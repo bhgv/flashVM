@@ -1,236 +1,184 @@
 diff --git a/README.md b/README.md
-index 5470d9724404278524555a0a78c9382ea1265d2d..f509d4a63d0afc150669e279f6094f8b37d829cc 100644
+index 0415c7d7c7f0fd674cae34b2835d5c813a0cf8ad..a2ad95649f3830f64475f0e7a7bd48ee2dea4c39 100644
 --- a/README.md
 +++ b/README.md
 @@ -12,7 +12,7 @@
  
  [First steps / Первые шаги](README-FIRSTSTEPS.md) · [English](README-FIRSTSTEPS.en.md)
  
--Development version **0.2614**. [Русская версия](README.ru.md).
-+Development version **0.2615**. [Русская версия](README.ru.md).
+-Development version **0.2616**. [Русская версия](README.ru.md).
++Development version **0.2617**. [Русская версия](README.ru.md).
  [Source-only builds and binary policy](docs/SOURCE-ONLY.md)
  
  
 diff --git a/README.ru.md b/README.ru.md
-index 10ae873f433e1ab0edb82cb69c9b7219ee3c38cc..d53ee5bf0d84f957accfea3efad474af7199437b 100644
+index b05e0f94dc9e426cc3f7a234770d283784b08259..9de44b91c72e4972cb861ec90082bcc2a6173c47 100644
 --- a/README.ru.md
 +++ b/README.ru.md
 @@ -16,7 +16,7 @@
  
  [First steps / Первые шаги](README-FIRSTSTEPS.md) · [English](README-FIRSTSTEPS.en.md)
  
--Версия разработки **0.2614**. [English](README.md).
-+Версия разработки **0.2615**. [English](README.md).
+-Версия разработки **0.2616**. [English](README.md).
++Версия разработки **0.2617**. [English](README.md).
  [Сборка из исходников и запрет бинарей в Git](docs/SOURCE-ONLY.ru.md)
  
  
 diff --git a/flashVM/README.md b/flashVM/README.md
-index ec10d42fb29a769e4ee9d16f26df7a30b5afee01..e01243eb94d594c962df411481a06e6115220a91 100644
+index 3e02c3ea754bacbd4f053f8f68254a42fd1cb104..4baef36cb373d8d8cc062bfb70da763e832d9062 100644
 --- a/flashVM/README.md
 +++ b/flashVM/README.md
 @@ -16,7 +16,7 @@
  
  [Source-only builds and binary policy](../docs/SOURCE-ONLY.md)
  
--Development version **0.2614** (see [VERSION.txt](VERSION.txt)). New commit subjects
-+Development version **0.2615** (see [VERSION.txt](VERSION.txt)). New commit subjects
+-Development version **0.2616** (see [VERSION.txt](VERSION.txt)). New commit subjects
++Development version **0.2617** (see [VERSION.txt](VERSION.txt)). New commit subjects
  start with `v<version> ` and an English description. Increase the subversion before each
  commit and append `-v<version>` before `.zip` in delivered source/Git archive names.
  
 diff --git a/flashVM/README.ru.md b/flashVM/README.ru.md
-index f5dbd7723efb3c971692d39313b79b022fd9f5a4..e76c143493a471e80aef36299c152bf6ae0d8e82 100644
+index 48cd998e80948252db6e05e1708b7f50e1c7ef98..4498c93b21861710ac604c9bc01bec4c1b050b2b 100644
 --- a/flashVM/README.ru.md
 +++ b/flashVM/README.ru.md
 @@ -16,7 +16,7 @@
  
  [Сборка из исходников и запрет бинарей в Git](../docs/SOURCE-ONLY.ru.md)
  
--Версия разработки **0.2614** ([VERSION.txt](VERSION.txt)). Текущие этапы
-+Версия разработки **0.2615** ([VERSION.txt](VERSION.txt)). Текущие этапы
+-Версия разработки **0.2616** ([VERSION.txt](VERSION.txt)). Текущие этапы
++Версия разработки **0.2617** ([VERSION.txt](VERSION.txt)). Текущие этапы
  [роудмапа](doc/ROADMAP.md) остаются открытыми; текущие доказательства и
  ограничения описаны в [приёмке](doc/RELEASE_ACCEPTANCE.md).
  
 diff --git a/flashVM/VERSION.txt b/flashVM/VERSION.txt
-index 53d6982952ec3309013924f4244bd6304d181ca1..9345d35d0ee028ea54237497ac9a95fe07589cb4 100644
+index 9cb405e28c476415786b389e1b7afd58e4791dba..e104ca0521f28d5523d038929a554e521d5a2a0a 100644
 --- a/flashVM/VERSION.txt
 +++ b/flashVM/VERSION.txt
 @@ -1 +1 @@
--0.2614
-+0.2615
-diff --git a/flashVM/doc/AVM2_SWF10_GRAPHICS_SHADER_FILL.md b/flashVM/doc/AVM2_SWF10_GRAPHICS_SHADER_FILL.md
-index 8ac05c4f0cc7b64445da266aa0aa08895cf706e8..183e6c48fd6c29c69dbba8315791ef4b887750ba 100644
---- a/flashVM/doc/AVM2_SWF10_GRAPHICS_SHADER_FILL.md
-+++ b/flashVM/doc/AVM2_SWF10_GRAPHICS_SHADER_FILL.md
-@@ -45,16 +45,27 @@ the ordinary sampled path renderer applies coverage, color transform and
- composition. Image recording holds detached tile bytes; no managed references
- are needed during replay.
+-0.2616
++0.2617
+diff --git a/flashVM/doc/AVM2_SWF10_SHADER_FILTER.md b/flashVM/doc/AVM2_SWF10_SHADER_FILTER.md
+index b650ad8f5b7a891a334344d6ed2dd2b4ece6d767..a6d40e86664aa35ce3c574be58c7673c4b980abe 100644
+--- a/flashVM/doc/AVM2_SWF10_SHADER_FILTER.md
++++ b/flashVM/doc/AVM2_SWF10_SHADER_FILTER.md
+@@ -8,7 +8,20 @@
  
-+For a projected clip plane, the existing [inverse projective paint map](FVM_PROJECTIVE_PAINT.md)
-+maps the device pixel center to clip-local coordinates before the inverse shader
-+matrix. The [mapped grid C ABI](FVM_PBJ_NUMBER_GRID_RUN_MAPPED_RANGE.md)
-+skips hidden points (including texture reads) and records a separate visibility
-+mask. Color conversion uses that mask before composition, so additive alpha
-+cannot reveal a hidden point. The same path handles supported projected stroke
-+outlines. The private rectangular tile also evaluates visible points outside
-+the contour, which can consume work or fail a numerical plan even if a point
-+would not be covered. See the [projective paint and stroke tutorial](../examples/actionscript/swf10_shader_projective/README.md).
+ ## Finite CPU raster profile
+ 
+-`BitmapData.applyFilter(source, sourceRect, destPoint, filter)` executes a filter when sourceRect has zero x/y and finite width/height (rectangle dimensions are ignored), all extensions are zero, destPoint is converted to an AS3 signed word, PBJ output is float3/4 and the first declared texture has four channels. The first declared texture is overridden by source instead of its assigned ShaderInput, others use current ShaderData inputs. Outside centers return zero. Sources are snapshotted before execution, so in-place application is allowed. The same [grid service](../src/avm2/shader_grid.cpp) serves ShaderJob and ShaderFilter. The result is translated and clipped with the common C geometry, destination pixels outside the region are preserved and RGBA uses the common converter. No partial result on execution or budget failure. [Tutorial](../examples/actionscript/swf10_shader_filter_apply/README.md).
++`BitmapData.applyFilter(source, sourceRect, destPoint, filter)` executes a filter when sourceRect has zero x/y and finite width/height (rectangle dimensions are ignored), extensions are signed pixel counts, destPoint is converted to an AS3 signed word, PBJ output is float3/4 and the first declared texture has four channels. The first declared texture is overridden by source instead of its assigned ShaderInput, others use current ShaderData inputs. Outside centers return zero. Sources are snapshotted before execution, so in-place application is allowed. The same [grid service](../src/avm2/shader_grid.cpp) serves ShaderJob and ShaderFilter. The result is translated and clipped with the common C geometry, destination pixels outside the region are preserved and RGBA uses the common converter. No partial result on execution or budget failure. [Tutorial](../examples/actionscript/swf10_shader_filter_apply/README.md).
+ 
+-Nonzero-origin sourceRect, nonfinite rectangle dimensions, nonzero application extensions and display ShaderFilter assignment explicitly reject. GPU/async, historical alpha and complex coordinate comparisons remain open. Zero-origin behavior follows the observation in [the compatibility implementation](https://github.com/ruffle-rs/ruffle/blob/f6e1b2d7f1350948931688b242840338887be56a/core/src/avm2/globals/flash/display/bitmap_data.rs); nonzero origin and hardware differences need separate historical verification.
++The [extended grid C API](FVM_PBJ_FILTER_EXTENDED_GRID.md) plans the whole
++source-local output: the first center is (0.5 − leftExtension, 0.5 − topExtension),
++the original source origin remains at destPoint and each sample step is one pixel.
++Positive extensions enlarge the result and negative extensions crop it. PBJ sees
++the unmodified source snapshot; outside it the same zero sampling policy applies.
++The enlarged grid is evaluated privately before clipping and pixel conversion, so
++offscreen samples still consume work and can fail a numerical plan. A nonpositive
++extent is a no-op after validating the program and output arity, without preparing
++texture bindings; an unrepresentable or over-budget positive grid fails without
++destination publication. This is the explicit finite FlashVM CPU application
++profile based on the [documented extent purpose](https://m.3gpp2.org/cfdocs/htmldocs/ASDoc/flash/filters/ShaderFilter.html),
++not independently measured historical extension placement.
 +
- ## Supported scope and limits
++Nonzero-origin sourceRect, nonfinite rectangle dimensions and display ShaderFilter assignment explicitly reject. GPU/async, historical alpha and complex coordinate comparisons remain open. Zero-origin behavior follows the observation in [the compatibility implementation](https://github.com/ruffle-rs/ruffle/blob/f6e1b2d7f1350948931688b242840338887be56a/core/src/avm2/globals/flash/display/bitmap_data.rs); nonzero origin and hardware differences need separate historical verification.
+ [Affine PBJ grid](FVM_PBJ_NUMBER_GRID_RUN_AFFINE_RANGE.md) · [Retained Shader painting](AVM2_SWF10_GRAPHICS_SHADER_FILL.md).
+diff --git a/flashVM/doc/AVM2_SWF10_SHADER_FILTER.ru.md b/flashVM/doc/AVM2_SWF10_SHADER_FILTER.ru.md
+index 25cfa006d0196ebdd6029dddda033b1b15c647a4..186da55197ff70184726c6e9812b5d30ee90fdb3 100644
+--- a/flashVM/doc/AVM2_SWF10_SHADER_FILTER.ru.md
++++ b/flashVM/doc/AVM2_SWF10_SHADER_FILTER.ru.md
+@@ -8,7 +8,20 @@
  
- - SWF 10 and later calling profiles; SWF 9 excludes the class and the new methods.
--- Finite CPU affine paint on the native raster surface and BitmapData.draw.
-+- Finite CPU affine and ordinary projective paint on the native raster surface and BitmapData.draw.
-   Destination dimensions at most 4096 per side, existing grid/work/texture
-   reservation limits. Fills use clipped path bounds with one-pixel pad;
--  positive-width strokes currently evaluate the whole destination before clipping.
-+  positive-width affine strokes currently evaluate the whole destination before clipping; projected outlines use clipped bounds and a one-byte-per-sample mask.
- - Only native PBJ operations accepted by the shared numerical plan. Explicit UVT
--  mesh shader painting and perspective world projection are not supported;
--  these paths reject rather than use an incorrect UV or affine mapping.
-+  mesh shader painting remains unsupported and rejects rather than using incorrect
-+  UV coordinates. Perspective stroke modes outside the existing projected-outline
-+  profile are not certified.
- - GPU acceleration, original Player GPU color behavior, vector print/export,
-   optional bitmap cache preflight, full historical rounding and exact texture
-   buffer-length parity remain open. ByteArray/Vector texture admission uses
-diff --git a/flashVM/doc/AVM2_SWF10_GRAPHICS_SHADER_FILL.ru.md b/flashVM/doc/AVM2_SWF10_GRAPHICS_SHADER_FILL.ru.md
-index 1aa7d6205ebbb3d2af272a19d86df0e263388830..e061e105dab32081b192d880c4ce91cb68605a68 100644
---- a/flashVM/doc/AVM2_SWF10_GRAPHICS_SHADER_FILL.ru.md
-+++ b/flashVM/doc/AVM2_SWF10_GRAPHICS_SHADER_FILL.ru.md
-@@ -45,16 +45,27 @@ Matrix переводит пиксели шейдера в локальные п
- и композицию. Запись изображения хранит отдельные байты тайла, при повторном
- воспроизведении управляемые ссылки не нужны.
+ ## Растровый профиль CPU
  
-+Для проецируемой плоскости клипа существующая [обратная карта перспективы](FVM_PROJECTIVE_PAINT.ru.md)
-+переводит центр пикселя цели в локальные координаты до применения обратной
-+матрицы шейдера. [C ABI отображаемой сетки](FVM_PBJ_NUMBER_GRID_RUN_MAPPED_RANGE.ru.md)
-+пропускает скрытые точки (включая чтение текстур) и записывает отдельную маску
-+видимости. Преобразование цвета учитывает маску до композиции, поэтому
-+смещение альфы не делает скрытую точку видимой. Тот же путь используется
-+для поддерживаемых проецируемых контуров обводки. Частный прямоугольный тайл
-+также вычисляет видимые точки вне контура: они расходуют работу и могут вызвать
-+численную ошибку, даже если точка не покрывается. См. [туториал перспективной
-+заливки и обводки](../examples/actionscript/swf10_shader_projective/README.ru.md).
+-`BitmapData.applyFilter(source, sourceRect, destPoint, filter)` выполняет фильтр, когда sourceRect имеет нулевые x/y и конечные ширину/высоту (размеры прямоугольника игнорируются), все расширения нулевые, destPoint приводится к знаковому слову AS3, выход PBJ float3/4 и первая объявленная текстура имеет 4 канала. Первая объявленная текстура берётся из source вместо присвоенного ShaderInput, остальные — из текущих входов ShaderData. Внешние центры дают ноль. Снимки делаются до вычисления, поэтому разрешено фильтровать растр на месте. Общий [сервис сетки](../src/avm2/shader_grid.cpp) используется и для ShaderJob, и для ShaderFilter. Результат сдвигается и обрезается общей C-геометрией, пиксели назначения вне области сохраняются; RGBA проходит общую конверсию. Частичного результата при ошибке вычисления и бюджета нет. [Туториал](../examples/actionscript/swf10_shader_filter_apply/README.ru.md).
++`BitmapData.applyFilter(source, sourceRect, destPoint, filter)` выполняет фильтр, когда sourceRect имеет нулевые x/y и конечные ширину/высоту (размеры прямоугольника игнорируются), расширения — знаковые числа пикселей, destPoint приводится к знаковому слову AS3, выход PBJ float3/4 и первая объявленная текстура имеет 4 канала. Первая объявленная текстура берётся из source вместо присвоенного ShaderInput, остальные — из текущих входов ShaderData. Внешние центры дают ноль. Снимки делаются до вычисления, поэтому разрешено фильтровать растр на месте. Общий [сервис сетки](../src/avm2/shader_grid.cpp) используется и для ShaderJob, и для ShaderFilter. Результат сдвигается и обрезается общей C-геометрией, пиксели назначения вне области сохраняются; RGBA проходит общую конверсию. Частичного результата при ошибке вычисления и бюджета нет. [Туториал](../examples/actionscript/swf10_shader_filter_apply/README.ru.md).
+ 
+-Пока явно отклоняются sourceRect с ненулевым origin, неконечные размеры, ненулевые расширения при применении и присваивание ShaderFilter сцене. GPU/async, исторические сравнения альфы и сложных координат остаются открытыми. Поведение нулевого origin отражает наблюдение в [совместимой реализации](https://github.com/ruffle-rs/ruffle/blob/f6e1b2d7f1350948931688b242840338887be56a/core/src/avm2/globals/flash/display/bitmap_data.rs); ненулевой origin и аппаратные расхождения требуют отдельной исторической проверки.
++[C API расширенной сетки](FVM_PBJ_FILTER_EXTENDED_GRID.ru.md) планирует полный
++локальный выход: первый центр равен (0.5 − leftExtension, 0.5 − topExtension),
++исходное начало остаётся в destPoint, шаг отсчёта — один пиксель. Положительные
++расширения увеличивают результат, отрицательные обрезают его. PBJ видит неизменный
++снимок источника; за его границей применяется прежняя нулевая выборка.
++Расширенная сетка вычисляется отдельно до отсечения и преобразования пикселей,
++поэтому отсчёты вне назначения также расходуют работу и могут вызвать численный
++отказ. Неположительный размер даёт пустой результат после проверки программы
++и числа выходных каналов, без подготовки привязок текстур; непредставимая или
++превышающая бюджет положительная сетка отклоняется без публикации пикселей.
++Это явный конечный CPU-профиль FlashVM на основе [описанного назначения расширений](https://m.3gpp2.org/cfdocs/htmldocs/ASDoc/flash/filters/ShaderFilter.html),
++а не измеренное совпадение исторического расположения расширений.
 +
- ## Поддержка и ограничения
- 
- - Профиль вызывающего SWF 10 и выше; SWF 9 не содержит класса и новых методов.
--- Конечный CPU аффинный стиль в нативной растровой цели и BitmapData.draw.
-+- Конечный CPU аффинный и обычный перспективный стиль в нативной растровой цели и BitmapData.draw.
-   Размер цели до 4096 по каждой стороне, существующие пределы сетки, работы,
-   резерва текстур. Заливка использует отсечённые границы контура с запасом
--  в один пиксель; положительная толщина линии пока вычисляет всю цель до отсечения.
-+  в один пиксель; положительная толщина аффинной линии пока вычисляет всю цель до отсечения; проецируемые контуры используют отсечённые границы и маску по одному байту на отсчёт.
- - Только нативные PBJ-операции, допущенные общим числовым планом. Явные UVT сеток
--  и мировая перспективная проекция не поддерживаются; эти пути отклоняются
--  вместо использования неверной UV или аффинной карты.
-+  не поддерживаются и отклоняются вместо использования неверных UV. Режимы
-+  перспективной обводки вне имеющегося профиля проецируемых контуров не сертифицированы.
- - GPU, цвет исходного Player в GPU, векторная печать/экспорт, предварительная
-   проверка необязательного bitmap-кэша, полное историческое округление и точная
-   совместимость размеров текстур остаются открытыми. Текстуры ByteArray/Vector
-diff --git a/flashVM/doc/FVM_GRAPHICS_CLIP_SHADER_FILL.md b/flashVM/doc/FVM_GRAPHICS_CLIP_SHADER_FILL.md
-index 4e69726dbfbd44b1258496d70737e0c3a4dc50c8..5115c4e2dcd13524d8aaa9dfd21036e8ca2cc788 100644
---- a/flashVM/doc/FVM_GRAPHICS_CLIP_SHADER_FILL.md
-+++ b/flashVM/doc/FVM_GRAPHICS_CLIP_SHADER_FILL.md
-@@ -50,6 +50,8 @@ See [style implementation](../src/standard/shader_paint.cpp),
- [typed entry](../src/avm2/graphics_shader.cpp) and
- [affine grid API](FVM_PBJ_NUMBER_GRID_RUN_AFFINE_RANGE.md).
- 
-+For inverse projections or masked sample domains use the [mapped-range C API](FVM_PBJ_NUMBER_GRID_RUN_MAPPED_RANGE.md); hidden samples advance without PBJ execution or texture reads.
-+
- <!-- source-links:start -->
- ## Исходники / Source declarations
- 
-diff --git a/flashVM/doc/FVM_GRAPHICS_CLIP_SHADER_FILL.ru.md b/flashVM/doc/FVM_GRAPHICS_CLIP_SHADER_FILL.ru.md
-index 13347ca0f1a6f27576d72cb9130aa4987f85382c..d72033e1cb3a8846e1669526b799e7259fe5ebbf 100644
---- a/flashVM/doc/FVM_GRAPHICS_CLIP_SHADER_FILL.ru.md
-+++ b/flashVM/doc/FVM_GRAPHICS_CLIP_SHADER_FILL.ru.md
-@@ -50,6 +50,8 @@ FVM_Result fvm_graphics_clip_shader_fill(FVM_Context *context, FVM_Object *clip,
- [типизированный вход](../src/avm2/graphics_shader.cpp) и
- [API аффинной сетки](FVM_PBJ_NUMBER_GRID_RUN_AFFINE_RANGE.ru.md).
- 
-+Для обратных проекций или областей выборки с маской используйте [C API отображаемых интервалов](FVM_PBJ_NUMBER_GRID_RUN_MAPPED_RANGE.ru.md); скрытые отсчёты продвигают интервал без исполнения PBJ и чтения текстур.
-+
- <!-- source-links:start -->
- ## Исходники / Source declarations
- 
-diff --git a/flashVM/doc/FVM_PBJ_NUMBER_GRID_RUN_AFFINE_RANGE.md b/flashVM/doc/FVM_PBJ_NUMBER_GRID_RUN_AFFINE_RANGE.md
-index 6722c29e30dcb02ddca2943cf3813e2c89af67cd..19af5dc990e5b6fbeb44ad082e7ca1e65cf4cf99 100644
---- a/flashVM/doc/FVM_PBJ_NUMBER_GRID_RUN_AFFINE_RANGE.md
-+++ b/flashVM/doc/FVM_PBJ_NUMBER_GRID_RUN_AFFINE_RANGE.md
-@@ -39,6 +39,8 @@ No host or AS callbacks except the supplied sampler and poll. No shared scratch
- 
- [Implementation](../src/capi/pbj_grid.c) · [Regression](../tests/pbj_grid.c) · [exact integer resume](../tests/pbj_number.c).
- 
-+For inverse projections or masked sample domains use the [mapped-range C API](FVM_PBJ_NUMBER_GRID_RUN_MAPPED_RANGE.md); hidden samples advance without PBJ execution or texture reads.
-+
- <!-- source-links:start -->
- ## Исходники / Source declarations
- 
-diff --git a/flashVM/doc/FVM_PBJ_NUMBER_GRID_RUN_AFFINE_RANGE.ru.md b/flashVM/doc/FVM_PBJ_NUMBER_GRID_RUN_AFFINE_RANGE.ru.md
-index c8374f1ce744982c5d06639cb5b1be67083a6f6f..66b9fc6ef16bc6143552dca54a4d6ff6bb4b42e1 100644
---- a/flashVM/doc/FVM_PBJ_NUMBER_GRID_RUN_AFFINE_RANGE.ru.md
-+++ b/flashVM/doc/FVM_PBJ_NUMBER_GRID_RUN_AFFINE_RANGE.ru.md
-@@ -39,6 +39,8 @@ FVM_Result fvm_pbj_number_grid_run_affine_range(const FVM_PbjFloatPlan *plan,
- 
- [Реализация](../src/capi/pbj_grid.c) · [Регрессия](../tests/pbj_grid.c) · [продолжение точного целого плана](../tests/pbj_number.c).
- 
-+Для обратных проекций или областей выборки с маской используйте [C API отображаемых интервалов](FVM_PBJ_NUMBER_GRID_RUN_MAPPED_RANGE.ru.md); скрытые отсчёты продвигают интервал без исполнения PBJ и чтения текстур.
-+
- <!-- source-links:start -->
- ## Исходники / Source declarations
- 
-diff --git a/flashVM/doc/FVM_PBJ_NUMBER_GRID_RUN_MAPPED_RANGE.md b/flashVM/doc/FVM_PBJ_NUMBER_GRID_RUN_MAPPED_RANGE.md
++Пока явно отклоняются sourceRect с ненулевым origin, неконечные размеры и присваивание ShaderFilter сцене. GPU/async, исторические сравнения альфы и сложных координат остаются открытыми. Поведение нулевого origin отражает наблюдение в [совместимой реализации](https://github.com/ruffle-rs/ruffle/blob/f6e1b2d7f1350948931688b242840338887be56a/core/src/avm2/globals/flash/display/bitmap_data.rs); ненулевой origin и аппаратные расхождения требуют отдельной исторической проверки.
+ [Аффинная сетка PBJ](FVM_PBJ_NUMBER_GRID_RUN_AFFINE_RANGE.ru.md) · [Удерживаемый Shader-стиль](AVM2_SWF10_GRAPHICS_SHADER_FILL.ru.md).
+diff --git a/flashVM/doc/FVM_PBJ_FILTER_EXTENDED_GRID.md b/flashVM/doc/FVM_PBJ_FILTER_EXTENDED_GRID.md
 new file mode 100644
-index 0000000000000000000000000000000000000000..cb595a76f7739ff6502181e639f6f79d35a26cf1
+index 0000000000000000000000000000000000000000..1cae4cbca89040e55db8ec00eeed5f4e9ac82427
 --- /dev/null
-+++ b/flashVM/doc/FVM_PBJ_NUMBER_GRID_RUN_MAPPED_RANGE.md
-@@ -0,0 +1,68 @@
-+# fvm_pbj_number_grid_run_mapped_range
++++ b/flashVM/doc/FVM_PBJ_FILTER_EXTENDED_GRID.md
+@@ -0,0 +1,80 @@
++# fvm_pbj_filter_extended_grid
 +
-+[Русский](FVM_PBJ_NUMBER_GRID_RUN_MAPPED_RANGE.ru.md) · [Grid guide](PBJ_GRID.md) · [Tutorial](../examples/actionscript/swf10_shader_projective/README.md)
++[Русский](FVM_PBJ_FILTER_EXTENDED_GRID.ru.md) · [Concepts](PBJ_FILTER_BOUNDS.md) · [C tutorial](../examples/embedding/pbj_filter/README.md)
 +
-+Header: [flashvm/pbj_number_plan.h](../include/flashvm/pbj_number_plan.h). Library: flashvm; C90/C++98, since v0.2615.
++Header: [flashvm/pbj_filter.h](../include/flashvm/pbj_filter.h). Library: flashvm; C90/C++98 since 0.2617.
 +
-+Execute a bounded contiguous interval in the same complete row-major grid as [fvm_pbj_number_grid_run](FVM_PBJ_NUMBER_GRID_RUN.md). Coordinates, output offsets and polling indices remain absolute; a range crossing a row boundary does not change the coordinate convention. The function owns no persistent state and allocates no memory. A host can retain a detached snapshot and advance separate jobs cooperatively.
-+
-+Instead of using affine increments, a required external coordinate map can implement a projective inverse or a different sampling domain, while explicitly hiding points. No managed references are needed. [Affine grid](FVM_PBJ_NUMBER_GRID_RUN_AFFINE_RANGE.md) is a separate fast path.
++Plan the complete output domain for a whole-source ShaderFilter with signed extensions,
++without allocating pixels or accessing the VM. The original source origin maps to
++destination (x,y). Extensions increase or contract the domain relative to that origin.
++The returned grid describes pixel-center coordinates for a PBJ numerical plan; its
++clip member selects the visible destination intersection without moving the sampling origin.
 +
 +## Syntax
 +
 +```c
-+FVM_Result fvm_pbj_number_grid_run_mapped_range(const FVM_PbjFloatPlan *plan,
-+    const FVM_PbjFloatGrid *grid, FVM_PbjGridCoordinateMap map, void *map_opaque,
-+    const double *input, size_t input_count,
-+    size_t first, size_t count, FVM_PbjSampleFunction sample, void *sample_opaque,
-+    float *output, size_t output_count, unsigned char *valid, size_t valid_count,
-+    FVM_PbjGridPoll poll, void *poll_opaque,
-+    size_t *completed);
++FVM_Result fvm_pbj_filter_extended_grid(uint32_t source_width, uint32_t source_height,
++    const FVM_PbjFilterExtensions *extensions, uint32_t dest_width, uint32_t dest_height,
++    int32_t x, int32_t y, FVM_PbjFilterGrid *out);
 +```
 +
-+## Parameters
++| Argument | Meaning |
++|---|---|
++| source_width, source_height | Nonzero original bitmap dimensions, pixels. |
++| extensions | Required borrowed descriptor; left, top, right, bottom signed pixel counts. Default zero at the caller; negative values crop. |
++| dest_width, dest_height | Nonzero destination bitmap dimensions, pixels. |
++| x, y | Signed pixel translation of the original source origin, not of the extended rectangle. |
++| out | Required writable result; no ownership transferred. Must not overlap inputs. |
 +
-+- **plan:** required borrowed immutable plan; includes the exact float and signed32 input arities.
-+- **grid:** required borrowed full-grid descriptor. Positive width and height in samples; coordinate is the no-coordinate sentinel or two adjacent float input cells. Origin and step are ignored for this mapped variant.
-+- **map / map_opaque:** required synchronous coordinate callback and borrowed state. Signature: [FVM_Result](../include/flashvm/flashvm.h#L42) (*)(void *, size_t column, size_t row, double *x, double *y). Absolute grid column/row. [FVM_OK](../include/flashvm/flashvm.h#L44) supplies finite binary32-representable coordinates when requested; [FVM_NOT_FOUND](../include/flashvm/flashvm.h#L49) commits hidden sample (all float output lanes zero, mask zero) without running PBJ/sampler. Other results stop. Called after poll even for a uniform-only grid; all original affine coefficients ignored.
-+- **input / input_count:** borrowed array of double cells in declaration order, exact plan input count, NULL only when zero. Inputs are copied before the first poll of *each* call. Preserve their original values across calls for one logical execution; do not rely on overlap if a prior call modifies the original inputs.
-+- **first / count:** zero-based absolute first sample and exact number of samples to run, not float cells. Require first <= width * height and count <= width * height - first. A zero count is legal and calls neither poll nor sample.
-+- **sample / sample_opaque:** borrowed texture callback and state; required for a textured plan. See [sampler contract](PBJ_SAMPLE_PLAN.md). Keep texture snapshots stable across calls.
-+- **output / output_count:** required writable full-grid array, exact width * height * plan output arity, checked for overflow. Only successful samples within the requested interval are written.
-+- **valid / valid_count:** required separate writable byte mask, exact width*height. 1 for a successful evaluated sample, 0 for hidden. Do not overlap mask with output, inputs, completed or other borrowed data. Only committed samples are written.
-+- **poll / poll_opaque:** optional synchronous work/cancellation callback and borrowed state. Before each sample receives its absolute index and total number of samples in the whole grid. A non-OK result stops the call immediately.
-+- **completed:** optional separate writable absolute *next* sample index. Set to first before execution, incremented after each committed sample. Unchanged when structural admission fails.
++## Result and error behavior
 +
-+## Returns and lifetimes
++On [FVM_OK](../include/flashvm/flashvm.h#L44), origin_x = 0.5 − leftExtension, origin_y = 0.5 − topExtension.
++Grid width = source_width + leftExtension + rightExtension;
++height = source_height + topExtension + bottomExtension.
++The clip region's source_x/source_y are **indices in the extended grid** and its
++dest_x/dest_y are indices in the actual destination. The grid start in destination
++space is (x − leftExtension, y − topExtension). Use one-pixel steps and preserve the
++full origin even when the visible destination intersection is smaller.
 +
-+[FVM_OK](../include/flashvm/flashvm.h#L44) means all requested samples completed (including an empty interval). [FVM_INVALID_ARGUMENT](../include/flashvm/flashvm.h#L47) rejects invalid shape, count, range, coordinate bank or numeric input. [FVM_UNSUPPORTED](../include/flashvm/flashvm.h#L48) rejects a missing callback for a textured plan. [FVM_ERROR](../include/flashvm/flashvm.h#L45) indicates numerical failure. Non-OK callback results propagate except [FVM_NOT_FOUND](../include/flashvm/flashvm.h#L49) from the coordinate mapper. On execution failure the failing sample and unprocessed cells are untouched; cells outside the interval are always untouched. To publish a whole image atomically, keep a private output buffer and discard it after a failed job.
++An extent that is zero or negative gives both dimensions zero, with all clip fields zero;
++an entirely offscreen positive extent retains the full grid dimensions and has zero clip.
++Positive extents above UINT32_MAX return [FVM_OUT_OF_MEMORY](../include/flashvm/flashvm.h#L46) (representation bound);
++zero source/destination dimensions or null pointers return [FVM_INVALID_ARGUMENT](../include/flashvm/flashvm.h#L47).
++All failures preserve out. Integer-derived intermediate arithmetic uses exact double
++values, including shifts beyond int32 range. The function checks representation,
++not actual buffer memory or execution budgets; the caller must check and reserve them.
 +
-+No host or AS callbacks except the supplied mapper, sampler and poll. No shared scratch or VM references. The function does not yield by itself; the caller sets a bounded count and returns to its scheduler. Parallel calls are permitted with immutable inputs and separate outputs, or nonoverlapping output intervals and thread-safe callback state. Never destroy the plan or borrowed storage during a call. A resumed range uses the same full grid and stable inputs and map.
++No allocation, reads of bitmap data, callbacks, blocking or GC. Thread-safe with
++independent output storage. The existing [bounds](PBJ_FILTER_BOUNDS.md) operation
++retains signed negative sizes for generateFilterRect, whereas this raster planner
++normalizes nonpositive areas to an empty grid.
 +
-+[Implementation](../src/capi/pbj_grid.c) · [Regression](../tests/pbj_grid.c) · [exact integer resume](../tests/pbj_number.c).
++## Example
 +
-+Hidden samples count as completed and never call the texture sampler. A successful mapper does not write output directly; if evaluation fails, both the mask and output at that sample remain untouched. Map and poll must not modify the plan, grid or borrowed buffers.
++A 10 × 8 source extended by left/top/right/bottom 5/6/7/8 gives a 22 × 22 grid
++starting at center (−4.5,−5.5). For destination 8 × 6 and origin (2,1),
++the visible window starts at grid (3,5) and destination (0,0), size 8 × 6.
++Use the [sampled plan](PBJ_GRID.md) for all admitted grid samples and the window
++to publish only destination bytes in the intersection.
++
++[Implementation](../src/capi/pbj_filter.c) · [Regression](../tests/pbj_filter.c) ·
++[BitmapData adapter](AVM2_SWF10_SHADER_FILTER.md). This is the explicit finite
++FlashVM CPU geometry profile, not a claim of bit-exact historical Player behavior.
 +
 +<!-- source-links:start -->
 +## Исходники / Source declarations
@@ -241,70 +189,83 @@ index 0000000000000000000000000000000000000000..cb595a76f7739ff6502181e639f6f79d
 +
 +| Символ / Symbol | Вид / Kind | Исходник / Source |
 +| --- | --- | --- |
-+| `FVM_ERROR` | enum constant | [include/flashvm/flashvm.h:45](../include/flashvm/flashvm.h#L45) |
 +| `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
-+| `FVM_NOT_FOUND` | enum constant | [include/flashvm/flashvm.h:49](../include/flashvm/flashvm.h#L49) |
 +| `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
-+| `fvm_pbj_number_grid_run` | function | [include/flashvm/pbj_number_plan.h:47](../include/flashvm/pbj_number_plan.h#L47) |
-+| `fvm_pbj_number_grid_run_mapped_range` | function | [include/flashvm/pbj_number_plan.h:120](../include/flashvm/pbj_number_plan.h#L120) |
-+| `FVM_PbjFloatGrid` | struct | [include/flashvm/pbj_grid.h:21](../include/flashvm/pbj_grid.h#L21) |
-+| `FVM_PbjFloatPlan` | struct | [src/capi/pbj_float_private.h:113](../src/capi/pbj_float_private.h#L113) |
-+| `FVM_PbjGridCoordinateMap` | callback typedef | [include/flashvm/pbj_number_plan.h:101](../include/flashvm/pbj_number_plan.h#L101) |
-+| `FVM_PbjGridPoll` | callback typedef | [include/flashvm/pbj_grid.h:39](../include/flashvm/pbj_grid.h#L39) |
-+| `FVM_PbjSampleFunction` | callback typedef | [include/flashvm/pbj_sample_plan.h:23](../include/flashvm/pbj_sample_plan.h#L23) |
++| `FVM_OUT_OF_MEMORY` | enum constant | [include/flashvm/flashvm.h:46](../include/flashvm/flashvm.h#L46) |
++| `fvm_pbj_filter_extended_grid` | function | [include/flashvm/pbj_filter.h:95](../include/flashvm/pbj_filter.h#L95) |
++| `FVM_PbjFilterExtensions` | struct | [include/flashvm/pbj_filter.h:14](../include/flashvm/pbj_filter.h#L14) |
++| `FVM_PbjFilterGrid` | struct | [include/flashvm/pbj_filter.h:73](../include/flashvm/pbj_filter.h#L73) |
 +| `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |
-+| `FVM_UNSUPPORTED` | enum constant | [include/flashvm/flashvm.h:48](../include/flashvm/flashvm.h#L48) |
 +<!-- source-links:end -->
-diff --git a/flashVM/doc/FVM_PBJ_NUMBER_GRID_RUN_MAPPED_RANGE.ru.md b/flashVM/doc/FVM_PBJ_NUMBER_GRID_RUN_MAPPED_RANGE.ru.md
+diff --git a/flashVM/doc/FVM_PBJ_FILTER_EXTENDED_GRID.ru.md b/flashVM/doc/FVM_PBJ_FILTER_EXTENDED_GRID.ru.md
 new file mode 100644
-index 0000000000000000000000000000000000000000..4216bd185c03b05ccdf086d3e17b16295dd2672d
+index 0000000000000000000000000000000000000000..36c9155f0281b90996c8561fcda5995a11dd4cc1
 --- /dev/null
-+++ b/flashVM/doc/FVM_PBJ_NUMBER_GRID_RUN_MAPPED_RANGE.ru.md
-@@ -0,0 +1,68 @@
-+# fvm_pbj_number_grid_run_mapped_range
++++ b/flashVM/doc/FVM_PBJ_FILTER_EXTENDED_GRID.ru.md
+@@ -0,0 +1,81 @@
++# fvm_pbj_filter_extended_grid
 +
-+[English](FVM_PBJ_NUMBER_GRID_RUN_MAPPED_RANGE.md) · [Руководство сетки](PBJ_GRID.ru.md) · [Туториал](../examples/actionscript/swf10_shader_projective/README.ru.md)
++[English](FVM_PBJ_FILTER_EXTENDED_GRID.md) · [Описание](PBJ_FILTER_BOUNDS.ru.md) · [Туториал C](../examples/embedding/pbj_filter/README.ru.md)
 +
-+Заголовок: [flashvm/pbj_number_plan.h](../include/flashvm/pbj_number_plan.h). Библиотека: flashvm; C90/C++98, с v0.2615.
++Заголовок: [flashvm/pbj_filter.h](../include/flashvm/pbj_filter.h). Библиотека: flashvm; C90/C++98 с 0.2617.
 +
-+Исполнить ограниченный непрерывный интервал той же полной построчной сетки, что и [fvm_pbj_number_grid_run](FVM_PBJ_NUMBER_GRID_RUN.ru.md). Координаты, смещения выхода и индексы опроса остаются абсолютными; переход интервала на следующую строку не меняет соглашение о координатах. Функция не хранит состояния между вызовами и не выделяет память. Хост может сохранять отдельный снимок и кооперативно исполнять разные задания.
-+
-+Вместо аффинных шагов обязательное внешнее отображение может выполнять обратную перспективную проекцию либо иную область выборки с явным сокрытием точек. Управляемые ссылки не нужны. [Аффинная сетка](FVM_PBJ_NUMBER_GRID_RUN_AFFINE_RANGE.ru.md) — отдельный быстрый путь.
++Спланировать полную выходную область ShaderFilter целого растра со знаковыми
++расширениями, без выделения пикселей и доступа к VM. Начало исходного растра
++попадает в (x,y) назначения. Расширения увеличивают или сокращают область
++относительно этого начала. Возвращаемая сетка описывает координаты центров
++пикселей численного плана PBJ; поле clip выбирает видимое пересечение с назначением
++без смещения начала выборки.
 +
 +## Синтаксис
 +
 +```c
-+FVM_Result fvm_pbj_number_grid_run_mapped_range(const FVM_PbjFloatPlan *plan,
-+    const FVM_PbjFloatGrid *grid, FVM_PbjGridCoordinateMap map, void *map_opaque,
-+    const double *input, size_t input_count,
-+    size_t first, size_t count, FVM_PbjSampleFunction sample, void *sample_opaque,
-+    float *output, size_t output_count, unsigned char *valid, size_t valid_count,
-+    FVM_PbjGridPoll poll, void *poll_opaque,
-+    size_t *completed);
++FVM_Result fvm_pbj_filter_extended_grid(uint32_t source_width, uint32_t source_height,
++    const FVM_PbjFilterExtensions *extensions, uint32_t dest_width, uint32_t dest_height,
++    int32_t x, int32_t y, FVM_PbjFilterGrid *out);
 +```
 +
-+## Параметры
++| Аргумент | Назначение |
++|---|---|
++| source_width, source_height | Ненулевые размеры исходного растра, пиксели. |
++| extensions | Обязательный заимствованный дескриптор; знаковые числа пикселей слева, сверху, справа, снизу. По умолчанию вызывающий задаёт нули, отрицательные значения обрезают. |
++| dest_width, dest_height | Ненулевые размеры назначения, пиксели. |
++| x, y | Знаковый сдвиг исходного начала, не расширенного прямоугольника, в пикселях. |
++| out | Обязательный доступный для записи результат; без передачи владения. Не пересекается с входами. |
 +
-+- **plan:** обязательный заимствованный неизменяемый план; содержит точные арности float и signed32.
-+- **grid:** обязательное заимствованное описание полной сетки. Положительные ширина и высота в отсчётах; coordinate — маркер отсутствия координат либо индекс двух соседних float-ячеек. Начало и шаг в этом варианте игнорируются.
-+- **map / map_opaque:** обязательный синхронный callback координат и заимствованное состояние. Сигнатура [FVM_Result](../include/flashvm/flashvm.h#L42) (*)(void *, size_t column, size_t row, double *x, double *y). Абсолютные столбец/строка. [FVM_OK](../include/flashvm/flashvm.h#L44) передаёт конечные, представимые binary32 координаты при запросе; [FVM_NOT_FOUND](../include/flashvm/flashvm.h#L49) фиксирует скрытый отсчёт (все float-каналы и маска нулевые) без PBJ/выборки. Иной результат останавливает. Вызывается после poll даже без координатных входов; исходные аффинные коэффициенты игнорируются.
-+- **input / input_count:** заимствованный массив double-ячеек в порядке объявлений, точное число входов плана, NULL лишь при нуле. Снимок входов делается перед первым опросом *каждого* вызова. Сохраняйте исходные значения между вызовами одного задания; не полагайтесь на пересечение, если предыдущая порция изменила исходные данные.
-+- **first / count:** абсолютный индекс первого отсчёта с нуля и точное число отсчётов (не float-ячеек). Требования: first <= width * height, count <= width * height - first. При нулевом count не вызываются poll и sample.
-+- **sample / sample_opaque:** заимствованные функция выборки и состояние; функция обязательна при текстурах. См. [контракт семплера](PBJ_SAMPLE_PLAN.ru.md). Сохраняйте снимки текстур между вызовами.
-+- **output / output_count:** обязательный записываемый массив всей сетки, ровно width * height * арность выхода, с проверкой переполнения. Записываются только успешные отсчёты запрошенного интервала.
-+- **valid / valid_count:** обязательная отдельная записываемая байтовая маска, ровно width*height. 1 при успешно вычисленном отсчёте, 0 при скрытом. Не перекрывать с выходом, входом, completed и остальными данными. Записываются только зафиксированные отсчёты.
-+- **poll / poll_opaque:** необязательные синхронная функция учёта работы/отмены и заимствованное состояние. Перед отсчётом получает его абсолютный индекс и полное число отсчётов сетки. Не-OK немедленно останавливает вызов.
-+- **completed:** необязательный отдельный записываемый абсолютный индекс *следующего* отсчёта. Устанавливается в first перед вычислением и продвигается после каждой успешной записи. При структурной ошибке допуска не изменяется.
++## Результат и ошибки
 +
-+## Результаты и время жизни
++При [FVM_OK](../include/flashvm/flashvm.h#L44) origin_x = 0.5 − leftExtension, origin_y = 0.5 − topExtension.
++Ширина = source_width + leftExtension + rightExtension;
++высота = source_height + topExtension + bottomExtension.
++В clip source_x/source_y — **индексы расширенной сетки**, dest_x/dest_y — индексы
++самого назначения. Начало сетки в назначении равно (x − leftExtension, y − topExtension).
++Используйте шаг в один пиксель; сохраняйте полное начало независимо от размера
++видимого пересечения.
 +
-+[FVM_OK](../include/flashvm/flashvm.h#L44) означает завершение всех запрошенных отсчётов (в том числе пустого интервала). [FVM_INVALID_ARGUMENT](../include/flashvm/flashvm.h#L47) отвергает неверную форму, количество, диапазон, банк координат или числовой вход. [FVM_UNSUPPORTED](../include/flashvm/flashvm.h#L48) отвергает отсутствие выборки у текстурного плана. [FVM_ERROR](../include/flashvm/flashvm.h#L45) означает ошибку чисел. Не-OK функций обратного вызова передаётся наружу, кроме [FVM_NOT_FOUND](../include/flashvm/flashvm.h#L49) от отображения координат. При ошибке исполнения неудачный отсчёт и необработанные ячейки неизменны; вне интервала ячейки всегда неизменны. Для атомарной публикации всего изображения держите частный буфер и отбрасывайте его при отказе задания.
++Нулевой или отрицательный размер даёт оба размера нуль и нулевые поля clip;
++полностью невидимая положительная область сохраняет размеры сетки с нулевым clip.
++Положительные размеры выше UINT32_MAX возвращают [FVM_OUT_OF_MEMORY](../include/flashvm/flashvm.h#L46) (граница
++представления); нулевые размеры источника/назначения или null — [FVM_INVALID_ARGUMENT](../include/flashvm/flashvm.h#L47).
++При любой ошибке out неизменен. Промежуточная арифметика целых параметров точна в double,
++включая сдвиги вне int32. Функция проверяет представимость, а не физическую память
++или бюджет исполнения; вызывающий проверяет и резервирует их отдельно.
 +
-+Нет вызовов хоста или AS, кроме переданных map, sample и poll, общих регистров или управляемых ссылок. Функция сама не переключает задания; вызывающий ограничивает count и возвращает управление планировщику. Параллельные вызовы допустимы при неизменных входах и отдельных выходах либо непересекающихся интервалах выхода и потокобезопасном состоянии callback. Не освобождайте план и заимствованные данные во время вызова. Для продолжения используется та же полная сетка и стабильные входы и отображение.
++Без выделений, чтения пикселей, обратных вызовов, блокировок и GC.
++Потокобезопасна с независимым выходом. Существующая операция [границ](PBJ_FILTER_BOUNDS.ru.md)
++сохраняет отрицательные размеры для generateFilterRect, а планировщик растра
++нормализует неположительную область в пустую сетку.
 +
-+[Реализация](../src/capi/pbj_grid.c) · [Регрессия](../tests/pbj_grid.c) · [продолжение точного целого плана](../tests/pbj_number.c).
++## Пример
 +
-+Скрытые отсчёты считаются завершёнными и не обращаются к текстурной выборке. Успешный mapper сам выход не пишет; при отказе PBJ маска и выход неудачного отсчёта неизменны. Map и poll не должны менять plan, grid и заимствованные буферы.
++Источник 10 × 8 с расширениями слева/сверху/справа/снизу 5/6/7/8 даёт
++сетку 22 × 22 с первым центром (−4.5,−5.5). При назначении 8 × 6 и начале (2,1)
++видимое окно начинается в сетке (3,5), в назначении (0,0), размер 8 × 6.
++Вычислите [план выборки](PBJ_GRID.ru.md) для допущенных полных отсчётов,
++а окно используйте для публикации только пикселей назначения в пересечении.
++
++[Реализация](../src/capi/pbj_filter.c) · [Регрессия](../tests/pbj_filter.c) ·
++[Адаптер BitmapData](AVM2_SWF10_SHADER_FILTER.ru.md). Это явный конечный CPU-профиль
++FlashVM, а не заявление о побитовой исторической совместимости Player.
 +
 +<!-- source-links:start -->
 +## Исходники / Source declarations
@@ -315,1434 +276,601 @@ index 0000000000000000000000000000000000000000..4216bd185c03b05ccdf086d3e17b1629
 +
 +| Символ / Symbol | Вид / Kind | Исходник / Source |
 +| --- | --- | --- |
-+| `FVM_ERROR` | enum constant | [include/flashvm/flashvm.h:45](../include/flashvm/flashvm.h#L45) |
 +| `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
-+| `FVM_NOT_FOUND` | enum constant | [include/flashvm/flashvm.h:49](../include/flashvm/flashvm.h#L49) |
 +| `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
-+| `fvm_pbj_number_grid_run` | function | [include/flashvm/pbj_number_plan.h:47](../include/flashvm/pbj_number_plan.h#L47) |
-+| `fvm_pbj_number_grid_run_mapped_range` | function | [include/flashvm/pbj_number_plan.h:120](../include/flashvm/pbj_number_plan.h#L120) |
-+| `FVM_PbjFloatGrid` | struct | [include/flashvm/pbj_grid.h:21](../include/flashvm/pbj_grid.h#L21) |
-+| `FVM_PbjFloatPlan` | struct | [src/capi/pbj_float_private.h:113](../src/capi/pbj_float_private.h#L113) |
-+| `FVM_PbjGridCoordinateMap` | callback typedef | [include/flashvm/pbj_number_plan.h:101](../include/flashvm/pbj_number_plan.h#L101) |
-+| `FVM_PbjGridPoll` | callback typedef | [include/flashvm/pbj_grid.h:39](../include/flashvm/pbj_grid.h#L39) |
-+| `FVM_PbjSampleFunction` | callback typedef | [include/flashvm/pbj_sample_plan.h:23](../include/flashvm/pbj_sample_plan.h#L23) |
++| `FVM_OUT_OF_MEMORY` | enum constant | [include/flashvm/flashvm.h:46](../include/flashvm/flashvm.h#L46) |
++| `fvm_pbj_filter_extended_grid` | function | [include/flashvm/pbj_filter.h:95](../include/flashvm/pbj_filter.h#L95) |
++| `FVM_PbjFilterExtensions` | struct | [include/flashvm/pbj_filter.h:14](../include/flashvm/pbj_filter.h#L14) |
++| `FVM_PbjFilterGrid` | struct | [include/flashvm/pbj_filter.h:73](../include/flashvm/pbj_filter.h#L73) |
 +| `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |
-+| `FVM_UNSUPPORTED` | enum constant | [include/flashvm/flashvm.h:48](../include/flashvm/flashvm.h#L48) |
 +<!-- source-links:end -->
-diff --git a/flashVM/doc/FVM_PBJ_NUMBER_PLAN_CREATE_PROFILE.md b/flashVM/doc/FVM_PBJ_NUMBER_PLAN_CREATE_PROFILE.md
-index 5fba08c3d95777072e36d262469c9b2c2b52fb1e..1528198ec94280e04e93982c127795b70ea5fbfc 100644
---- a/flashVM/doc/FVM_PBJ_NUMBER_PLAN_CREATE_PROFILE.md
-+++ b/flashVM/doc/FVM_PBJ_NUMBER_PLAN_CREATE_PROFILE.md
-@@ -14,7 +14,7 @@ FVM_Result fvm_pbj_number_plan_create_profile(const FVM_Pbj *source,
- ```
+diff --git a/flashVM/doc/PBJ_FILTER_BOUNDS.md b/flashVM/doc/PBJ_FILTER_BOUNDS.md
+index 58cf795c43e1da4786a102f1fc1ce78da03f6bab..e08a1c63bcb20245942ddf2db018297f7d25a1a0 100644
+--- a/flashVM/doc/PBJ_FILTER_BOUNDS.md
++++ b/flashVM/doc/PBJ_FILTER_BOUNDS.md
+@@ -15,6 +15,8 @@ This is geometry, not an allocation or image filter. Extreme historical wrapping
  
- - **source:** live borrowed [PBJ catalogue](FVM_PBJ_OPEN.md). The compiled plan does not borrow its data.
--- **flags:** zero selects strict numeric execution; [`FVM_PBJ_NUMBER_SAMPLED`](../include/flashvm/pbj_number_plan.h#L92) admits supported texture sampling; [`FVM_PBJ_NUMBER_ZERO_OUTPUT`](../include/flashvm/pbj_number_plan.h#L93) initializes the selected last output to binary32 zero at the beginning of every sample. Combine flags with bitwise OR. No other bits are valid.
-+- **flags:** zero selects strict numeric execution; [`FVM_PBJ_NUMBER_SAMPLED`](../include/flashvm/pbj_number_plan.h#L128) admits supported texture sampling; [`FVM_PBJ_NUMBER_ZERO_OUTPUT`](../include/flashvm/pbj_number_plan.h#L129) initializes the selected last output to binary32 zero at the beginning of every sample. Combine flags with bitwise OR. No other bits are valid.
- - **out, info:** required writable destinations for an owned plan and its exact cell and operation counts.
+ `fvm_pbj_filter_region(source_width, source_height, dest_width, dest_height, x, y, out)` computes a source window offset and corresponding destination origin for a signed int32 translation. Dimensions are uint32; no intersection returns a zero region. Invalid size/pointer leaves out unchanged. It does not access pixels; the caller owns buffers and row publication.
  
- ## Results and lifetime
-@@ -38,10 +38,10 @@ Source line links describe the current checkout, including in historical notes.
- | `FVM_Pbj` | struct | [src/capi/pbj_private.h:15](../src/capi/pbj_private.h#L15) |
- | `fvm_pbj_float_plan_destroy` | function | [include/flashvm/pbj_float.h:65](../include/flashvm/pbj_float.h#L65) |
- | `fvm_pbj_number_grid_run_range` | function | [include/flashvm/pbj_number_plan.h:68](../include/flashvm/pbj_number_plan.h#L68) |
--| `fvm_pbj_number_plan_create_profile` | function | [include/flashvm/pbj_number_plan.h:107](../include/flashvm/pbj_number_plan.h#L107) |
-+| `fvm_pbj_number_plan_create_profile` | function | [include/flashvm/pbj_number_plan.h:143](../include/flashvm/pbj_number_plan.h#L143) |
- | `fvm_pbj_number_plan_run` | function | [include/flashvm/pbj_number_plan.h:37](../include/flashvm/pbj_number_plan.h#L37) |
--| `FVM_PBJ_NUMBER_SAMPLED` | macro / define | [include/flashvm/pbj_number_plan.h:92](../include/flashvm/pbj_number_plan.h#L92) |
--| `FVM_PBJ_NUMBER_ZERO_OUTPUT` | macro / define | [include/flashvm/pbj_number_plan.h:93](../include/flashvm/pbj_number_plan.h#L93) |
-+| `FVM_PBJ_NUMBER_SAMPLED` | macro / define | [include/flashvm/pbj_number_plan.h:128](../include/flashvm/pbj_number_plan.h#L128) |
-+| `FVM_PBJ_NUMBER_ZERO_OUTPUT` | macro / define | [include/flashvm/pbj_number_plan.h:129](../include/flashvm/pbj_number_plan.h#L129) |
- | `FVM_PbjFloatInfo` | struct | [include/flashvm/pbj_float.h:29](../include/flashvm/pbj_float.h#L29) |
- | `FVM_PbjFloatPlan` | struct | [src/capi/pbj_float_private.h:113](../src/capi/pbj_float_private.h#L113) |
- | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |
-diff --git a/flashVM/doc/FVM_PBJ_NUMBER_PLAN_CREATE_PROFILE.ru.md b/flashVM/doc/FVM_PBJ_NUMBER_PLAN_CREATE_PROFILE.ru.md
-index 29c927ef06e7a5603ec8a7e9d238a7705bc42221..ec13293d9fc653e7f6227463d02463a74b13d868 100644
---- a/flashVM/doc/FVM_PBJ_NUMBER_PLAN_CREATE_PROFILE.ru.md
-+++ b/flashVM/doc/FVM_PBJ_NUMBER_PLAN_CREATE_PROFILE.ru.md
-@@ -14,7 +14,7 @@ FVM_Result fvm_pbj_number_plan_create_profile(const FVM_Pbj *source,
- ```
- 
- - **source:** живой заимствованный [каталог PBJ](FVM_PBJ_OPEN.ru.md). План не заимствует его данные.
--- **flags:** ноль выбирает строгий числовой режим; [`FVM_PBJ_NUMBER_SAMPLED`](../include/flashvm/pbj_number_plan.h#L92) допускает поддержанную выборку текстур; [`FVM_PBJ_NUMBER_ZERO_OUTPUT`](../include/flashvm/pbj_number_plan.h#L93) инициализирует последний выбранный выход нулём binary32 в начале каждого отсчёта. Флаги объединяются побитовым ИЛИ. Другие биты недопустимы.
-+- **flags:** ноль выбирает строгий числовой режим; [`FVM_PBJ_NUMBER_SAMPLED`](../include/flashvm/pbj_number_plan.h#L128) допускает поддержанную выборку текстур; [`FVM_PBJ_NUMBER_ZERO_OUTPUT`](../include/flashvm/pbj_number_plan.h#L129) инициализирует последний выбранный выход нулём binary32 в начале каждого отсчёта. Флаги объединяются побитовым ИЛИ. Другие биты недопустимы.
- - **out, info:** обязательные записываемые адреса для владеющего плана и точных количеств ячеек и операций.
- 
- ## Результаты и время жизни
-@@ -38,10 +38,10 @@ Source line links describe the current checkout, including in historical notes.
- | `FVM_Pbj` | struct | [src/capi/pbj_private.h:15](../src/capi/pbj_private.h#L15) |
- | `fvm_pbj_float_plan_destroy` | function | [include/flashvm/pbj_float.h:65](../include/flashvm/pbj_float.h#L65) |
- | `fvm_pbj_number_grid_run_range` | function | [include/flashvm/pbj_number_plan.h:68](../include/flashvm/pbj_number_plan.h#L68) |
--| `fvm_pbj_number_plan_create_profile` | function | [include/flashvm/pbj_number_plan.h:107](../include/flashvm/pbj_number_plan.h#L107) |
-+| `fvm_pbj_number_plan_create_profile` | function | [include/flashvm/pbj_number_plan.h:143](../include/flashvm/pbj_number_plan.h#L143) |
- | `fvm_pbj_number_plan_run` | function | [include/flashvm/pbj_number_plan.h:37](../include/flashvm/pbj_number_plan.h#L37) |
--| `FVM_PBJ_NUMBER_SAMPLED` | macro / define | [include/flashvm/pbj_number_plan.h:92](../include/flashvm/pbj_number_plan.h#L92) |
--| `FVM_PBJ_NUMBER_ZERO_OUTPUT` | macro / define | [include/flashvm/pbj_number_plan.h:93](../include/flashvm/pbj_number_plan.h#L93) |
-+| `FVM_PBJ_NUMBER_SAMPLED` | macro / define | [include/flashvm/pbj_number_plan.h:128](../include/flashvm/pbj_number_plan.h#L128) |
-+| `FVM_PBJ_NUMBER_ZERO_OUTPUT` | macro / define | [include/flashvm/pbj_number_plan.h:129](../include/flashvm/pbj_number_plan.h#L129) |
- | `FVM_PbjFloatInfo` | struct | [include/flashvm/pbj_float.h:29](../include/flashvm/pbj_float.h#L29) |
- | `FVM_PbjFloatPlan` | struct | [src/capi/pbj_float_private.h:113](../src/capi/pbj_float_private.h#L113) |
- | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |
-diff --git a/flashVM/doc/FVM_PROJECTIVE_PAINT.md b/flashVM/doc/FVM_PROJECTIVE_PAINT.md
-index c9a5389784e67c2cda276e995edb73f164185de8..5eae2533c38da5bfcd3b5a7909199303a3c8681a 100644
---- a/flashVM/doc/FVM_PROJECTIVE_PAINT.md
-+++ b/flashVM/doc/FVM_PROJECTIVE_PAINT.md
-@@ -52,6 +52,8 @@ DisplayObject.filters and cacheAsBitmap use the shared native effect state,
- not an AVM1-prototype-dependent shadow property. Filter lists are copied
- before publication and read back as detached arrays.
- 
-+For inverse projections or masked sample domains use the [mapped-range C API](FVM_PBJ_NUMBER_GRID_RUN_MAPPED_RANGE.md); hidden samples advance without PBJ execution or texture reads.
++For actual filter application use [fvm_pbj_filter_extended_grid](FVM_PBJ_FILTER_EXTENDED_GRID.md) to preserve source-local coordinates and obtain the visible output window.
 +
  <!-- source-links:start -->
  ## Исходники / Source declarations
  
-diff --git a/flashVM/doc/FVM_PROJECTIVE_PAINT.ru.md b/flashVM/doc/FVM_PROJECTIVE_PAINT.ru.md
-index 99a765855f9db4555cfbe8c6cf7fb3cc08d60cf9..c8ad45ed128c0592872eeada8acfc67bdf35f702 100644
---- a/flashVM/doc/FVM_PROJECTIVE_PAINT.ru.md
-+++ b/flashVM/doc/FVM_PROJECTIVE_PAINT.ru.md
-@@ -52,6 +52,8 @@ DisplayObject.filters и cacheAsBitmap обращаются к общему на
- состоянию эффектов, а не к свойству, зависящему от прототипов AVM1.
- Списки фильтров копируются при присваивании и читаются отдельным массивом.
+@@ -25,6 +27,7 @@ Source line links describe the current checkout, including in historical notes.
+ | Символ / Symbol | Вид / Kind | Исходник / Source |
+ | --- | --- | --- |
+ | `fvm_pbj_filter_bounds` | function | [include/flashvm/pbj_filter.h:40](../include/flashvm/pbj_filter.h#L40) |
++| `fvm_pbj_filter_extended_grid` | function | [include/flashvm/pbj_filter.h:95](../include/flashvm/pbj_filter.h#L95) |
+ | `fvm_pbj_filter_region` | function | [include/flashvm/pbj_filter.h:64](../include/flashvm/pbj_filter.h#L64) |
+ | `FVM_PbjFilterBounds` | struct | [include/flashvm/pbj_filter.h:21](../include/flashvm/pbj_filter.h#L21) |
+ | `FVM_PbjFilterExtensions` | struct | [include/flashvm/pbj_filter.h:14](../include/flashvm/pbj_filter.h#L14) |
+diff --git a/flashVM/doc/PBJ_FILTER_BOUNDS.ru.md b/flashVM/doc/PBJ_FILTER_BOUNDS.ru.md
+index f4e7204dfaa30a08c42728809f8a477692d879b6..20fd79ea335096b5f06d486cee7f3a9855e3d8f5 100644
+--- a/flashVM/doc/PBJ_FILTER_BOUNDS.ru.md
++++ b/flashVM/doc/PBJ_FILTER_BOUNDS.ru.md
+@@ -15,6 +15,8 @@ FVM_Result fvm_pbj_filter_bounds(uint32_t width, uint32_t height,
  
-+Для обратных проекций или областей выборки с маской используйте [C API отображаемых интервалов](FVM_PBJ_NUMBER_GRID_RUN_MAPPED_RANGE.ru.md); скрытые отсчёты продвигают интервал без исполнения PBJ и чтения текстур.
+ `fvm_pbj_filter_region(source_width, source_height, dest_width, dest_height, x, y, out)` вычисляет смещение окна источника и совпадающее начало назначения со знаковым сдвигом int32. Все измерения uint32; при непересечении возвращает нулевую область, при неверном размере/указателе оставляет out неизменным. Не обращается к пикселям. Вызывающий отвечает за выделение буферов и копирование строк.
+ 
++Для применения фильтра используйте [fvm_pbj_filter_extended_grid](FVM_PBJ_FILTER_EXTENDED_GRID.ru.md), чтобы сохранить локальные координаты источника и получить видимое выходное окно.
 +
  <!-- source-links:start -->
  ## Исходники / Source declarations
  
-diff --git a/flashVM/doc/PBJ_GRID.md b/flashVM/doc/PBJ_GRID.md
-index 3ff0ae36c8aa91486fae0da87cac9339784706b7..43735815e1077d87c0667381ec6c74e21fd1d4a4 100644
---- a/flashVM/doc/PBJ_GRID.md
-+++ b/flashVM/doc/PBJ_GRID.md
-@@ -39,6 +39,8 @@ For finite RGB/RGBA targets, see the [shared RGBA8 conversion](FVM_PBJ_FLOAT_RGB
- 
- [Affine PBJ grid](FVM_PBJ_NUMBER_GRID_RUN_AFFINE_RANGE.md) · [Retained Shader painting](AVM2_SWF10_GRAPHICS_SHADER_FILL.md).
- 
-+For inverse projections or masked sample domains use the [mapped-range C API](FVM_PBJ_NUMBER_GRID_RUN_MAPPED_RANGE.md); hidden samples advance without PBJ execution or texture reads.
-+
- <!-- source-links:start -->
- ## Исходники / Source declarations
- 
-diff --git a/flashVM/doc/PBJ_GRID.ru.md b/flashVM/doc/PBJ_GRID.ru.md
-index dcc173f63b8c26ff2029be69d8647db6135cdfe0..25459dc1564a7166b8fb426227e8180d7fa81fb0 100644
---- a/flashVM/doc/PBJ_GRID.ru.md
-+++ b/flashVM/doc/PBJ_GRID.ru.md
-@@ -41,6 +41,8 @@
- 
- [Аффинная сетка PBJ](FVM_PBJ_NUMBER_GRID_RUN_AFFINE_RANGE.ru.md) · [Удерживаемый Shader-стиль](AVM2_SWF10_GRAPHICS_SHADER_FILL.ru.md).
- 
-+Для обратных проекций или областей выборки с маской используйте [C API отображаемых интервалов](FVM_PBJ_NUMBER_GRID_RUN_MAPPED_RANGE.ru.md); скрытые отсчёты продвигают интервал без исполнения PBJ и чтения текстур.
-+
- <!-- source-links:start -->
- ## Исходники / Source declarations
- 
+@@ -25,6 +27,7 @@ Source line links describe the current checkout, including in historical notes.
+ | Символ / Symbol | Вид / Kind | Исходник / Source |
+ | --- | --- | --- |
+ | `fvm_pbj_filter_bounds` | function | [include/flashvm/pbj_filter.h:40](../include/flashvm/pbj_filter.h#L40) |
++| `fvm_pbj_filter_extended_grid` | function | [include/flashvm/pbj_filter.h:95](../include/flashvm/pbj_filter.h#L95) |
+ | `fvm_pbj_filter_region` | function | [include/flashvm/pbj_filter.h:64](../include/flashvm/pbj_filter.h#L64) |
+ | `FVM_PbjFilterBounds` | struct | [include/flashvm/pbj_filter.h:21](../include/flashvm/pbj_filter.h#L21) |
+ | `FVM_PbjFilterExtensions` | struct | [include/flashvm/pbj_filter.h:14](../include/flashvm/pbj_filter.h#L14) |
 diff --git a/flashVM/doc/SWF13_3D_PROGRESS.md b/flashVM/doc/SWF13_3D_PROGRESS.md
-index da21ef35ec7138701fd943c5ed8acaedc8da9369..d5b0b5bfd2c169c1081df82fe04c62a9d71b5d6b 100644
+index be7119cdf12240c6ac63706192ceaf0f6d03b64e..a00ec20428244ed4fde99a246a93e06bbf573705 100644
 --- a/flashVM/doc/SWF13_3D_PROGRESS.md
 +++ b/flashVM/doc/SWF13_3D_PROGRESS.md
 @@ -4,6 +4,18 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
  
  [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
  
-+## 0.2615 — R08 · Projective retained CPU Shader paint
++## 0.2617 — R08 · Signed ShaderFilter output extensions
 +
-+The [mapped grid C ABI](FVM_PBJ_NUMBER_GRID_RUN_MAPPED_RANGE.md) runs bounded
-+absolute intervals with external coordinate mapping, hidden-sample visibility,
-+cancellation and transactional per-sample output. Projective Shader fill and
-+supported projected stroke outlines use the same detached execution and
-+existing inverse paint map. Source-only [two-movie tutorial](../examples/actionscript/swf10_shader_projective/README.md)
-+checks independent pixel probes for direct Stage and detached replay, masks,
-+filtered layers, near-plane crossing and GC, in both execution engines and ASC
-+optimization settings. Explicit UVT mesh shaders, GPU, cache/print and full
-+historical parity remain open. R08 continues.
++The whole-source [extended-grid C API](FVM_PBJ_FILTER_EXTENDED_GRID.md) preserves
++source-local sample centers, computes the signed enlargement/crop and clips the
++destination without overflow or allocation. The existing detached ShaderGrid
++executes the extended positive domain before atomic publication. Empty extents
++are no-ops after plan/output admission; positive overflows reject. [C tutorial](../examples/embedding/pbj_filter/README.md)
++and [AS3 tutorial](../examples/actionscript/swf10_shader_filter_apply/README.md)
++exercise asymmetric edges, clipping, negative/empty extents and shifted in-place
++application. Explicit finite CPU profile, not independently certified historical
++placement. Nonzero sourceRect origin, scene filtering and GPU parity remain open.
 +
- ## 0.2614 — R08 · Affine CPU Shader paint
+ ## 0.2616 — R08 · Projective Shader interoperability probes
  
- New [affine grid C API](FVM_PBJ_NUMBER_GRID_RUN_AFFINE_RANGE.md)
+ The existing projective Shader path is now explicitly exercised with indexed
 diff --git a/flashVM/doc/SWF13_3D_PROGRESS.ru.md b/flashVM/doc/SWF13_3D_PROGRESS.ru.md
-index 3f4433a652b37355acf64c190c9bd7f325c190fe..6be42757dbf36c9459f99c6ccf4ab2793072da5a 100644
+index 764c9f3eeb9d0367fc9e2e5476a9be43c08ca9c1..383e5ef4d23752a3c074c001ec603c0ee96200ae 100644
 --- a/flashVM/doc/SWF13_3D_PROGRESS.ru.md
 +++ b/flashVM/doc/SWF13_3D_PROGRESS.ru.md
 @@ -4,6 +4,19 @@
  
  [English](SWF13_3D_PROGRESS.md) · [Роадмап R01–R55](SWF13_3D_ROADMAP.ru.md)
  
-+## 0.2615 — R08 · Перспективные удерживаемые Shader-стили на CPU
++## 0.2617 — R08 · Знаковые расширения выхода ShaderFilter
 +
-+[C ABI отображаемой сетки](FVM_PBJ_NUMBER_GRID_RUN_MAPPED_RANGE.ru.md) выполняет
-+ограниченные абсолютные интервалы с внешним отображением координат, видимостью
-+отсчётов, отменой и транзакционным выходом каждого отсчёта. Перспективная
-+Shader-заливка и поддерживаемые проецируемые контуры обводок используют
-+общее отдельное исполнение и существующую обратную карту стиля.
-+[Туториал с двумя исходными роликами](../examples/actionscript/swf10_shader_projective/README.ru.md)
-+проверяет независимые пиксельные эталоны Stage и отдельного воспроизведения,
-+маски, фильтрованный слой, пересечение ближней плоскости и GC в обоих режимах
-+исполнения и оптимизации ASC. Явные UVT сеток с Shader, GPU, кэш/печать и полная
-+историческая совместимость остаются открытыми. R08 продолжается.
++[C API расширенной сетки](FVM_PBJ_FILTER_EXTENDED_GRID.ru.md) целого источника
++сохраняет локальные центры отсчётов, вычисляет знаковое расширение/обрезку и
++пересечение назначения без переполнения и выделения. Существующий отдельный
++ShaderGrid вычисляет положительную область до атомарной публикации. Пустая
++область не меняет цель после допуска плана и выхода; переполнение отклоняется.
++[Туториал C](../examples/embedding/pbj_filter/README.ru.md) и
++[туториал AS3](../examples/actionscript/swf10_shader_filter_apply/README.ru.md)
++проверяют несимметричные края, отсечение, отрицательный/пустой размер и применение
++на месте со сдвигом. Явный конечный CPU-профиль, не сертифицированное историческое
++размещение. Ненулевое начало sourceRect, фильтрация сцены и GPU остаются открытыми.
 +
- ## 0.2614 — R08 · Аффинный CPU Shader-стиль
+ ## 0.2616 — R08 · Проверки взаимодействия перспективных Shader-стилей
  
- Новый [C API аффинной сетки](FVM_PBJ_NUMBER_GRID_RUN_AFFINE_RANGE.ru.md)
+ Существующий путь перспективного Shader отдельно проверяется с индексированными
 diff --git a/flashVM/doc/SWF_HOST_LIMITS.md b/flashVM/doc/SWF_HOST_LIMITS.md
-index 0966108b3cf07c5d1d60c6f4113050b602ee82fb..3bf76c19679a44150ad75bafd398e50058bee1ab 100644
+index afdab29faa2a96f8ecb7a21f7d00c314c7071b29..82eb54a3a34ba94635dda7577925f30a30685598 100644
 --- a/flashVM/doc/SWF_HOST_LIMITS.md
 +++ b/flashVM/doc/SWF_HOST_LIMITS.md
-@@ -223,6 +223,8 @@ Use a stable ID, series/commit or run, date, exact attempted operation, observed
+@@ -229,6 +229,9 @@ Use a stable ID, series/commit or run, date, exact attempted operation, observed
  
- | L159 / 0.2614 | Local LeakSanitizer again unavailable under ptrace (L144); strict C90 ASan/UBSan with leak detection disabled. | CI runs the same C90 suite with leak detection enabled. Global help reachability passes; strict all-translation check still has 21 EN and 1090 RU untranslated legacy views. New pages have authored language pairs; remaining global translations are not accepted as complete. |
+ | L162 / 0.2615–0.2616 | [CI 52045653443](https://github.com/bhgv/flashVM/actions/runs/52045653443) passed native ARM64 and reached publication; master changed concurrently to dc2660c76 (two DesktopIDE commits). | Expected-head check prevented overwrite. Rebased on the newer master, checked FlashVM and IDE path trees independently. No force push; prior candidate native evidence retained. |
  
-+| L160 / 0.2615 | CPU Shader paint now uses mapped grid intervals for ordinary projected fills and supported stroke outlines. | Explicit UVT mesh, remaining stroke modes, GPU, cache/print and historical parity open. Hidden samples skip PBJ and texture reads; color offsets cannot reveal hidden centers. [Tutorial](../examples/actionscript/swf10_shader_projective/README.md). |
++| L163 / 0.2617 | Whole-source ShaderFilter signed extension rendering uses the shared C90 grid geometry; positive extent enlarged, negative extent cropped, empty extent no-op after plan admission. | Independent historical extension placement not certified. Nonzero sourceRect origin still rejects; pinned compatibility implementation explicitly notes platform-dependent crop/translation. Display ShaderFilter and GPU remain open. [Contract](AVM2_SWF10_SHADER_FILTER.md). |
++| L164 / 0.2617 | Local attempt to read pinned Ruffle promisor object core/src/bitmap/operations.rs failed with TLS self-signed certificate chain. | No bypass. Already available pinned bitmap_data.rs and documented extent purpose consulted; missing additional reference implementation does not certify historical behavior. |
 +
  <!-- source-links:start -->
  ## Исходники / Source declarations
  
 diff --git a/flashVM/doc/SWF_HOST_LIMITS.ru.md b/flashVM/doc/SWF_HOST_LIMITS.ru.md
-index a17b6e7484bd4db426108f1bd063ba5de194dd91..cb8e5192cfac81be12b21218271ff7d5f5cb9c4b 100644
+index 5d7f59b466ba9b6b4778586db536048b1fea7ba1..c48e53d77224225ccf657529035c7094b0921555 100644
 --- a/flashVM/doc/SWF_HOST_LIMITS.ru.md
 +++ b/flashVM/doc/SWF_HOST_LIMITS.ru.md
-@@ -223,6 +223,8 @@
+@@ -229,6 +229,9 @@
  
- | L159 / 0.2614 | Локальный LeakSanitizer снова недоступен из-за ptrace (L144); строгий C90 ASan/UBSan без проверки утечек. | CI запускает тот же набор C90 с проверкой утечек. Достижимость глобальной справки проходит; строгая проверка всех переводов по-прежнему находит 21 EN и 1090 RU непереведённых прежних представлений. Новые страницы имеют авторские пары; оставшиеся глобальные переводы не приняты. |
+ | L162 / 0.2615–0.2616 | [CI 52045653443](https://github.com/bhgv/flashVM/actions/runs/52045653443) прошёл нативный ARM64 и дошёл до публикации; параллельно master изменился на dc2660c76 (два коммита DesktopIDE). | Проверка ожидаемой головы не допустила перезапись. Перенос поверх нового master с независимой проверкой деревьев FlashVM и IDE. Без force push; свидетельство проверки прежнего нативного кандидата сохранено. |
  
-+| L160 / 0.2615 | CPU Shader-стили используют отображаемые интервалы сетки для обычных перспективных заливок и поддерживаемых контуров обводок. | Явные UVT сеток, остальные режимы обводки, GPU, кэш/печать и историческая совместимость открыты. Скрытые отсчёты пропускают PBJ и чтение текстур; смещение цвета не раскрывает скрытые центры. [Туториал](../examples/actionscript/swf10_shader_projective/README.ru.md). |
++| L163 / 0.2617 | Знаковые расширения ShaderFilter целого источника используют общую геометрию сетки C90; положительный размер расширяется, отрицательные расширения обрезают, пустая область не меняет цель после допуска плана. | Историческое размещение не сертифицировано. Ненулевое начало sourceRect по-прежнему отклоняется; закреплённая совместимая реализация явно отмечает платформенные различия отсечения/сдвига. ShaderFilter сцены и GPU открыты. [Контракт](AVM2_SWF10_SHADER_FILTER.ru.md). |
++| L164 / 0.2617 | Локальная попытка чтения закреплённого promisor-объекта Ruffle core/src/bitmap/operations.rs получила ошибку TLS self-signed certificate chain. | Без обхода. Использованы доступный закреплённый bitmap_data.rs и документированное назначение расширений; недостающий референс не сертифицирует историческое поведение. |
 +
  <!-- source-links:start -->
  ## Исходники / Source declarations
  
 diff --git a/flashVM/examples/README.md b/flashVM/examples/README.md
-index 2f710abb8c96a1388492c2837996ee3c1cd5e3b7..6e80ad4bda1ffee4576768a3575cb91e8dbf9a92 100644
+index cef83c3624cdd3bb5c58622e210d6be93fae89eb..e3b10720958ee6b64b352d0bf6e9c8ff6899e4bb 100644
 --- a/flashVM/examples/README.md
 +++ b/flashVM/examples/README.md
-@@ -48,6 +48,7 @@
-     - [swf10_shader_math](#example-actionscript-swf10_shader_math) — <small><em>Математика PBJ / PBJ math</em></small>
-     - [swf10_shader_matrix](#example-actionscript-swf10_shader_matrix) — <small><em>Матричная математика PBJ / PBJ matrix math</em></small>
-     - [swf10_shader_number](#example-actionscript-swf10_shader_number) — <small><em>Точные числовые параметры PBJ / Exact numeric PBJ uniforms</em></small>
-+    - [swf10_shader_projective](#example-actionscript-swf10_shader_projective) — <small><em>Перспективные Shader-стили / Projective Shader paint</em></small>
-     - [swf10_shader_texture](#example-actionscript-swf10_shader_texture) — <small><em>Текстуры ShaderJob / ShaderJob textures</em></small>
-     - [swf10_shader_typed](#example-actionscript-swf10_shader_typed) — <small><em>Типизированные регистры PBJ / Typed PBJ registers</em></small>
-     - [swf10_shader_vector_math](#example-actionscript-swf10_shader_vector_math) — <small><em>Векторная математика PBJ / PBJ vector math</em></small>
-@@ -804,6 +805,18 @@ Shader-заливка и обводка / Shader fill and stroke.
+@@ -715,7 +715,7 @@ Shader-заливка и обводка / Shader fill and stroke.
+ **Тип / Type:** исполняемый AS3 / runnable AS3.
+ **README:** [EN](actionscript/swf10_shader_filter_apply/README.md) / [RU](actionscript/swf10_shader_filter_apply/README.ru.md).
+ 
+-Применяет фильтр PBJ к растру с обрезкой и на месте. Applies PBJ filter with clipping and in-place output.
++Применяет фильтр PBJ к растру с расширением области, обрезкой и на месте. Applies PBJ filter with signed output extensions, clipping and in-place output.
+ 
+ [ShaderFilterApplyMovie.as](actionscript/swf10_shader_filter_apply/ShaderFilterApplyMovie.as) · [API EN](../doc/AVM2_SWF10_SHADER_FILTER.md) / [RU](../doc/AVM2_SWF10_SHADER_FILTER.ru.md).
+ 
+@@ -1726,9 +1726,9 @@ C90: аффинная и отображаемая сетка / Affine and mapped
+ **Тип / Type:** исполняемый C90 / runnable C90.
+ **README:** [EN](embedding/pbj_filter/README.md) / [RU](embedding/pbj_filter/README.ru.md).
+ 
+-Вычисляет расширенный прямоугольник фильтра без растра. Computes extended filter rectangle without a bitmap.
++Вычисляет расширенный прямоугольник и сетку фильтра с отсечением без растра. Computes extended filter bounds and clipped sample grid without a bitmap.
+ 
+-[main.c](embedding/pbj_filter/main.c) · [API EN](../doc/PBJ_FILTER_BOUNDS.md) / [RU](../doc/PBJ_FILTER_BOUNDS.ru.md).
++[main.c](embedding/pbj_filter/main.c) · [API EN](../doc/PBJ_FILTER_BOUNDS.md) / [RU](../doc/PBJ_FILTER_BOUNDS.ru.md) · [Grid EN](../doc/FVM_PBJ_FILTER_EXTENDED_GRID.md) / [RU](../doc/FVM_PBJ_FILTER_EXTENDED_GRID.ru.md).
  
  [К оглавлению](#оглавление).
  
-+<a id="example-actionscript-swf10_shader_projective"></a>
-+#### swf10_shader_projective
-+
-+**Тип / Type:** исполняемый / runnable AS3.
-+**README:** [EN](actionscript/swf10_shader_projective/README.md) / [RU](actionscript/swf10_shader_projective/README.ru.md).
-+
-+Перспективная Shader-заливка и обводка / Projective Shader fill and stroke.
-+
-+**Source / Исходники:** [GraphicsShaderProjectivePaintMovie.as](actionscript/swf10_shader_projective/GraphicsShaderProjectivePaintMovie.as) · [GraphicsShaderProjectiveStrokeMovie.as](actionscript/swf10_shader_projective/GraphicsShaderProjectiveStrokeMovie.as) · [API EN](../doc/AVM2_SWF10_GRAPHICS_SHADER_FILL.md) / [RU](../doc/AVM2_SWF10_GRAPHICS_SHADER_FILL.ru.md).
-+
-+[К оглавлению](#оглавление).
-+
- <a id="example-actionscript-swf10_shader_texture"></a>
- #### swf10_shader_texture
+diff --git a/flashVM/examples/actionscript/swf10_shader_filter_apply/README.md b/flashVM/examples/actionscript/swf10_shader_filter_apply/README.md
+index f1051d94871b6be0eb3351befd984bf0990676f4..71de7d35b1454c4e0530ddedee68ee15f3fe61d8 100644
+--- a/flashVM/examples/actionscript/swf10_shader_filter_apply/README.md
++++ b/flashVM/examples/actionscript/swf10_shader_filter_apply/README.md
+@@ -2,8 +2,8 @@
  
-@@ -3586,6 +3599,7 @@ Source line links describe the current checkout, including in historical notes.
- - [swf10_shader_math — actionscript/swf10_shader_math](#example-actionscript-swf10_shader_math)
- - [swf10_shader_matrix — actionscript/swf10_shader_matrix](#example-actionscript-swf10_shader_matrix)
- - [swf10_shader_number — actionscript/swf10_shader_number](#example-actionscript-swf10_shader_number)
-+- [swf10_shader_projective — actionscript/swf10_shader_projective](#example-actionscript-swf10_shader_projective)
- - [swf10_shader_texture — actionscript/swf10_shader_texture](#example-actionscript-swf10_shader_texture)
- - [swf10_shader_typed — actionscript/swf10_shader_typed](#example-actionscript-swf10_shader_typed)
- - [swf10_shader_vector_math — actionscript/swf10_shader_vector_math](#example-actionscript-swf10_shader_vector_math)
-diff --git a/flashVM/examples/actionscript/swf10_shader_control/README.md b/flashVM/examples/actionscript/swf10_shader_control/README.md
-index 23953e4a2631d1cf1307e4621101baff01ac5421..462af117dfe0230d42060fd10107338089457877 100644
---- a/flashVM/examples/actionscript/swf10_shader_control/README.md
-+++ b/flashVM/examples/actionscript/swf10_shader_control/README.md
-@@ -42,6 +42,6 @@ Source line links describe the current checkout, including in historical notes.
+ [Русский](README.ru.md) · [API](../../../doc/AVM2_SWF10_SHADER_FILTER.md) · [C bounds/clip](../../../doc/PBJ_FILTER_BOUNDS.md)
  
- | Символ / Symbol | Вид / Kind | Исходник / Source |
- | --- | --- | --- |
--| `fvm_pbj_number_plan_create_profile` | function | [include/flashvm/pbj_number_plan.h:107](../../../include/flashvm/pbj_number_plan.h#L107) |
-+| `fvm_pbj_number_plan_create_profile` | function | [include/flashvm/pbj_number_plan.h:143](../../../include/flashvm/pbj_number_plan.h#L143) |
- | `fvm_pbj_validate_control_banks` | function | [include/flashvm/pbj.h:122](../../../include/flashvm/pbj.h#L122) |
- <!-- source-links:end -->
-diff --git a/flashVM/examples/actionscript/swf10_shader_control/README.ru.md b/flashVM/examples/actionscript/swf10_shader_control/README.ru.md
-index f3bc899da71282a2e7410b7b4820016cea2fb2be..7668b99b2397fc27b12d13d3a834c6d77e386054 100644
---- a/flashVM/examples/actionscript/swf10_shader_control/README.ru.md
-+++ b/flashVM/examples/actionscript/swf10_shader_control/README.ru.md
-@@ -42,6 +42,6 @@ Source line links describe the current checkout, including in historical notes.
+-[ShaderFilterApplyMovie.as](ShaderFilterApplyMovie.as) assembles a small sampled PBJ program in memory. The first declared texture receives the entire source bitmap, even if its managed ShaderInput points elsewhere. The first trace tests transparent outside sampling; the second tests clipped negative destination offsets and unchanged managed input. The third transposes a bitmap in place. The final two show explicit rejection of currently unsupported nonzero origin and extensions.
++[ShaderFilterApplyMovie.as](ShaderFilterApplyMovie.as) assembles a small sampled PBJ program in memory. The first declared texture receives the entire source bitmap, even if its managed ShaderInput points elsewhere. The first trace tests transparent outside sampling; the second tests clipped negative destination offsets and unchanged managed input. The third transposes a bitmap in place. The nonzero-origin call still rejects. Subsequent traces cover asymmetric extension, clipping without changing shader coordinates, negative extension, empty output, and aliased sources with shifted extended output.
  
- | Символ / Symbol | Вид / Kind | Исходник / Source |
- | --- | --- | --- |
--| `fvm_pbj_number_plan_create_profile` | function | [include/flashvm/pbj_number_plan.h:107](../../../include/flashvm/pbj_number_plan.h#L107) |
-+| `fvm_pbj_number_plan_create_profile` | function | [include/flashvm/pbj_number_plan.h:143](../../../include/flashvm/pbj_number_plan.h#L143) |
- | `fvm_pbj_validate_control_banks` | function | [include/flashvm/pbj.h:122](../../../include/flashvm/pbj.h#L122) |
- <!-- source-links:end -->
-diff --git a/flashVM/examples/actionscript/swf10_shader_projective/GraphicsShaderProjectivePaintMovie.as b/flashVM/examples/actionscript/swf10_shader_projective/GraphicsShaderProjectivePaintMovie.as
-new file mode 100644
-index 0000000000000000000000000000000000000000..126338d405e957abf69aa5b81d36788b4bbffc8f
---- /dev/null
-+++ b/flashVM/examples/actionscript/swf10_shader_projective/GraphicsShaderProjectivePaintMovie.as
-@@ -0,0 +1,186 @@
-+/* Copyright (c) 2026 bhgv
-+ * EN: Shader paint variant of the source-only projective raster oracle.
-+ * RU: Shader-вариант исходного эталона перспективного растра.
-+ */
-+package
-+{
-+    import flash.display.MovieClip;
-+    import flash.display.BitmapData;
-+    import flash.display.Shader;
-+    import flash.utils.ByteArray;
-+    import flash.utils.Endian;
-+    import flash.filters.ColorMatrixFilter;
-+    import flash.geom.Matrix;
-+    import flash.geom.Matrix3D;
-+    import flash.geom.PerspectiveProjection;
-+    import flash.geom.Point;
-+
-+    public class GraphicsShaderProjectivePaintMovie extends MovieClip
-+    {
-+        // EN: Construct a deterministic scene for exact native raster probes; no arguments.
-+        // RU: Построить воспроизводимую сцену для точных пиксельных проб; без аргументов.
-+        public function GraphicsShaderProjectivePaintMovie()
-+        {
-+            super(); // EN: Initialize MovieClip. / RU: Инициализировать MovieClip.
-+            // EN: Make background opaque so missing pixels and accidental coverage differ.
-+            // RU: Непрозрачный фон отличает пропуск пикселей от лишнего покрытия.
-+            graphics.beginFill(0x112233);
-+            graphics.drawRect(0, 0, 320, 240);
-+            graphics.endFill();
-+
-+            // EN: Transpose and duplicate rows so the non-symmetric matrix
-+            // below produces the same four local color regions as the oracle.
-+            // RU: Транспонировать и удвоить строки, чтобы несимметричная
-+            // матрица сохранила четыре локальные области цветов эталона.
-+            var tex:BitmapData = new BitmapData(2, 4, false, 0xff0000);
-+            for (var row:int = 0; row < 4; ++row)
-+            {
-+                tex.setPixel(0, row, row < 2 ? 0xff0000 : 0x00ff00);
-+                tex.setPixel(1, row, row < 2 ? 0x0000ff : 0xffee00);
-+            }
-+
-+            // EN: Shader style maps shader coordinates to local pixels.
-+            // RU: Shader-стиль переводит координаты шейдера в локальные пиксели.
-+            var square:MovieClip = new MovieClip();
-+            addChild(square);
-+            tilt(square, 30, 20);
-+            square.graphics.beginShaderFill(shaderFromBitmap(tex), new Matrix(0, 40, 20, 0, 0, 0));
-+            square.graphics.drawPath(Vector.<int>([1,2,2,2,2,1,2,2,2,2]),
-+                Vector.<Number>([0,0,80,0,80,80,0,80,0,0,8,8,16,8,16,16,8,16,8,8]),
-+                "evenOdd");
-+            square.graphics.endFill();
-+
-+            // EN: A separate mask clips the projected path after sampling.
-+            // RU: Отдельная маска обрезает проецируемый контур после выборки.
-+            var maskClip:MovieClip = new MovieClip();
-+            addChild(maskClip);
-+            maskClip.graphics.beginFill(0xffffff);
-+            maskClip.graphics.drawRect(36, 24, 35, 67);
-+            maskClip.graphics.endFill();
-+            square.mask = maskClip;
-+
-+            // EN: Shader's local midpoint is x=40, not the midpoint of the
-+            // projected screen extent. Hard color stops distinguish the two.
-+            // RU: Локальная середина шейдера x=40, не середина проекции.
-+            // Резкая граница цветов различает эти варианты.
-+            var ramp:MovieClip = new MovieClip();
-+            addChild(ramp);
-+            tilt(ramp, 130, 20);
-+            var colors:BitmapData = new BitmapData(2, 1, false, 0xff0000);
-+            colors.setPixel(1, 0, 0x0000ff);
-+            ramp.graphics.beginShaderFill(shaderFromBitmap(colors), new Matrix(40,0,0,80,0,0));
-+            ramp.graphics.drawRect(0, 0, 80, 80);
-+            ramp.graphics.endFill();
-+            // EN: Swap red/green in a filtered layer; replay may crop its device origin.
-+            // RU: Поменять красный/зелёный в слое с фильтром; replay может сдвинуть начало.
-+            var filter:ColorMatrixFilter = new ColorMatrixFilter([
-+                0,1,0,0,0, 1,0,0,0,0, 0,0,1,0,0, 0,0,0,1,0
-+            ]);
-+            var filters:Array = [filter];
-+            ramp.filters = filters;
-+            filters.pop();
-+            filter.matrix = [1,0,0,0,0, 0,1,0,0,0, 0,0,1,0,0, 0,0,0,1,0];
-+            trace("filter snapshot " + (ramp.cacheAsBitmap && ramp.filters.length == 1 &&
-+                ramp.filters[0] !== filter && ramp.filters[0].matrix[1] == 1));
-+
-+            // EN: Near crossing: orange Shader without UVT, ordinary matrix.
-+            // RU: Near-пересечение: оранжевый Shader без UVT, обычная матрица.
-+            var crossing:MovieClip = new MovieClip();
-+            addChild(crossing);
-+            camera(crossing);
-+            crossing.transform.matrix3D = new Matrix3D(Vector.<Number>([
-+                250,200,250,0, 0,1,0,0, 0,0,1,0, 20,0,-250,1
-+            ]));
-+            var orange:BitmapData = new BitmapData(1, 1, false, 0xff8800);
-+            crossing.graphics.beginShaderFill(shaderFromBitmap(orange));
-+            crossing.graphics.drawRect(-1, -20, 5, 40);
-+            crossing.graphics.endFill();
-+
-+            // EN: Hidden Shader must not appear through a stale 2D transform.
-+            // RU: Скрытый Shader не должен появиться через старый 2D transform.
-+            var hidden:MovieClip = new MovieClip();
-+            addChild(hidden);
-+            camera(hidden);
-+            hidden.transform.matrix3D = new Matrix3D(Vector.<Number>([
-+                1,0,0,0, 0,1,0,0, 0,0,1,0, 200,20,-500,1
-+            ]));
-+            hidden.graphics.beginShaderFill(shaderFromBitmap(new BitmapData(1,1,false,0xffffff)));
-+            hidden.graphics.drawRect(0, 0, 40, 40);
-+            hidden.graphics.endFill();
-+
-+            trace("projective paint ready");
-+        }
-+
-+        // EN: Build a new Shader and bind the supplied live image.
-+        // RU: Создать Shader и привязать переданное живое изображение.
-+        private function shaderFromBitmap(image:BitmapData):Shader
-+        {
-+            var shader:Shader = new Shader(textureProgram()); // EN: Parse declarations. / RU: Разобрать объявления.
-+            shader.data.image.input = image; // EN: Bind live pixels. / RU: Привязать живые пиксели.
-+            return shader; // EN: Return managed reference. / RU: Вернуть управляемую ссылку.
-+        }
-+
-+
-+        // EN: Emit a nearest RGBA sample with local pixel coordinates.
-+        // RU: Записать ближайшую RGBA-выборку в локальных координатах.
-+        private function textureProgram():ByteArray
-+        {
-+            var b:ByteArray = new ByteArray(); // EN: Fresh PBJ source buffer. / RU: Новый буфер PBJ.
-+            b.endian = Endian.LITTLE_ENDIAN; // EN: PBJ integers. / RU: Порядок целых PBJ.
-+            b.writeByte(0xa5); // EN: Version record. / RU: Запись версии.
-+            b.writeInt(1); // EN: PBJ version 1. / RU: Версия PBJ 1.
-+            parameter(b, 1, 2, 0, "_OutCoord"); // EN: float2 coordinate input. / RU: Вход float2.
-+            parameter(b, 2, 4, 2, "output"); // EN: float4 result. / RU: Выход float4.
-+            b.writeByte(0xa3); // EN: Texture declaration. / RU: Объявление текстуры.
-+            b.writeByte(7); // EN: Binding index. / RU: Индекс привязки.
-+            b.writeByte(4); // EN: RGBA arity. / RU: Число каналов RGBA.
-+            b.writeUTFBytes("image"); // EN: ShaderInput name. / RU: Имя ShaderInput.
-+            b.writeByte(0); // EN: Name terminator. / RU: Конец имени.
-+            b.writeByte(0x30); // EN: SAMPLE_NEAREST. / RU: Ближайшая выборка.
-+            b.writeShort(2); // EN: Destination register. / RU: Регистр выхода.
-+            b.writeByte(0xf0); // EN: Write all four lanes. / RU: Записать четыре канала.
-+            b.writeShort(0); // EN: Coordinate register. / RU: Регистр координат.
-+            b.writeByte(0x10); // EN: XY swizzle. / RU: Выбор компонент XY.
-+            b.writeByte(7); // EN: Texture index. / RU: Индекс текстуры.
-+            return b; // EN: Shader owns the parsed program. / RU: Shader владеет разобранной программой.
-+        }
-+
-+
-+        // EN: Append a parameter to b: qualifier input/output, float channel count,
-+        // register index and null-terminated name. No result or ownership transfer.
-+        // RU: Добавить параметр в b: признак входа/выхода, число float-каналов,
-+        // номер регистра и имя с нулём. Без результата или передачи владения.
-+        private function parameter(b:ByteArray, qualifier:int, channels:int,
-+            reg:int, name:String):void
-+        {
-+            b.writeByte(0xa1); // EN: Parameter record. / RU: Запись параметра.
-+            b.writeByte(qualifier); // EN: Direction. / RU: Направление.
-+            b.writeByte(channels); // EN: Float type ID. / RU: ID типа float.
-+            b.writeShort(reg); // EN: Numeric register index. / RU: Номер регистра.
-+            b.writeByte(15 & (15 << (4 - channels))); // EN: Active lane mask. / RU: Маска компонент.
-+            b.writeUTFBytes(name); // EN: Reflection name. / RU: Имя для рефлексии.
-+            b.writeByte(0); // EN: End name. / RU: Конец имени.
-+        }
-+
-+
-+        // EN: Fixed focal length and origin. / RU: Фиксированный фокус и начало.
-+        private function camera(clip:MovieClip):void
-+        {
-+            clip.transform.perspectiveProjection = new PerspectiveProjection();
-+            var p:PerspectiveProjection = clip.transform.perspectiveProjection;
-+            p.focalLength = 250;
-+            p.projectionCenter = new Point(0, 0);
-+        }
-+
-+        // EN: Preserve the projected offset when depth rises with x.
-+        // RU: Сохранить смещение проекции при росте глубины с x.
-+        private function tilt(clip:MovieClip, x:Number, y:Number):void
-+        {
-+            camera(clip);
-+            clip.transform.matrix3D = new Matrix3D(Vector.<Number>([
-+                1 + x / 100, y / 100, 2.5, 0,
-+                0, 1, 0, 0, 0, 0, 1, 0, x, y, 0, 1
-+            ]));
-+        }
-+    }
-+}
-diff --git a/flashVM/examples/actionscript/swf10_shader_projective/GraphicsShaderProjectivePaintMovie.trace.txt b/flashVM/examples/actionscript/swf10_shader_projective/GraphicsShaderProjectivePaintMovie.trace.txt
-new file mode 100644
-index 0000000000000000000000000000000000000000..9ef1774faa0bd22ea7f88ae0faeeb9f3f499bd56
---- /dev/null
-+++ b/flashVM/examples/actionscript/swf10_shader_projective/GraphicsShaderProjectivePaintMovie.trace.txt
-@@ -0,0 +1,2 @@
-+filter snapshot true
-+projective paint ready
-diff --git a/flashVM/examples/actionscript/swf10_shader_projective/GraphicsShaderProjectiveStrokeMovie.as b/flashVM/examples/actionscript/swf10_shader_projective/GraphicsShaderProjectiveStrokeMovie.as
-new file mode 100644
-index 0000000000000000000000000000000000000000..fa9f9c102e04f1c177530e45ab53f7a4e2d6ee63
---- /dev/null
-+++ b/flashVM/examples/actionscript/swf10_shader_projective/GraphicsShaderProjectiveStrokeMovie.as
-@@ -0,0 +1,202 @@
-+/* Copyright (c) 2026 bhgv
-+ * EN: Shader variant of the source-only projective stroke oracle.
-+ * RU: Shader-вариант исходного эталона перспективных обводок.
-+ */
-+package
-+{
-+    import flash.display.MovieClip;
-+    import flash.display.BitmapData;
-+    import flash.display.Shader;
-+    import flash.utils.ByteArray;
-+    import flash.utils.Endian;
-+    import flash.display.GraphicsShaderFill;
-+    import flash.display.GraphicsPath;
-+    import flash.display.GraphicsStroke;
-+    import flash.display.IGraphicsData;
-+    import flash.geom.Matrix;
-+    import flash.geom.Matrix3D;
-+    import flash.geom.PerspectiveProjection;
-+    import flash.geom.Point;
-+
-+    public class GraphicsShaderProjectiveStrokeMovie extends MovieClip
-+    {
-+        // EN: Construct a deterministic scene for exact native raster probes; no arguments.
-+        // RU: Построить воспроизводимую сцену для точных пиксельных проб; без аргументов.
-+        public function GraphicsShaderProjectiveStrokeMovie()
-+        {
-+            super(); // EN: Initialize MovieClip. / RU: Инициализировать MovieClip.
-+            // EN: Make background opaque so missing pixels and accidental coverage differ.
-+            // RU: Непрозрачный фон отличает пропуск пикселей от лишнего покрытия.
-+            graphics.beginFill(0x112233);
-+            graphics.drawRect(0, 0, 320, 240);
-+            graphics.endFill();
-+
-+            // EN: Same local width gets thinner with depth; square caps project too.
-+            // RU: Локальная толщина убывает с глубиной; квадратные торцы проецируются.
-+            var solid:MovieClip = new MovieClip();
-+            addChild(solid);
-+            tilt(solid, 24, 30);
-+            solid.graphics.lineStyle(12, 0xff0000, 1, false, "normal", "square", "round");
-+            solid.graphics.moveTo(0, 0);
-+            solid.graphics.lineTo(80, 0);
-+
-+            var ramp:MovieClip = new MovieClip();
-+            addChild(ramp);
-+            tilt(ramp, 24, 80);
-+            var colors:BitmapData = new BitmapData(2, 1, false, 0xff0000);
-+            colors.setPixel(1, 0, 0x0000ff);
-+            ramp.graphics.lineStyle(12, 0, 1, false, "normal", "none");
-+            ramp.graphics.lineShaderStyle(shaderFromBitmap(colors), new Matrix(40,0,0,20,0,-10));
-+            ramp.graphics.moveTo(0, 0);
-+            ramp.graphics.lineTo(80, 0);
-+
-+            // EN: Retained stroke must pick its Shader descriptor, not a fill.
-+            // RU: Сохраняемая обводка выбирает свой Shader, не обычную заливку.
-+            var tex:BitmapData = new BitmapData(2, 1, false, 0x00eeee);
-+            tex.setPixel(1, 0, 0xee00ee);
-+            var bitmap:MovieClip = new MovieClip();
-+            addChild(bitmap);
-+            tilt(bitmap, 100, 30);
-+            var style:GraphicsShaderFill = new GraphicsShaderFill(shaderFromBitmap(tex), new Matrix(40,0,0,20,0,-10));
-+            var stroke:GraphicsStroke = new GraphicsStroke(12, false, "normal", "none", "miter", 3, style);
-+            var path:GraphicsPath = new GraphicsPath();
-+            path.moveTo(0, 0);
-+            path.lineTo(80, 0);
-+            bitmap.graphics.drawGraphicsData(Vector.<IGraphicsData>([stroke, path]));
-+            style.shader = null;
-+
-+            // EN: Area union should apply half alpha once on a self-overlap.
-+            // RU: В объединении покрытия alpha 0.5 применяется один раз.
-+            var overlap:MovieClip = new MovieClip();
-+            addChild(overlap);
-+            tilt(overlap, 100, 80);
-+            overlap.graphics.lineStyle(12, 0xff0000, 0.5, false, "normal", "none", "round");
-+            overlap.graphics.moveTo(0, 0);
-+            overlap.graphics.lineTo(80, 0);
-+            overlap.graphics.lineTo(20, 0);
-+
-+            // EN: The original rectangular coverage crosses the camera plane.
-+            // RU: Исходное прямоугольное покрытие пересекает плоскость камеры.
-+            var crossing:MovieClip = new MovieClip();
-+            addChild(crossing);
-+            camera(crossing, 250);
-+            crossing.transform.matrix3D = new Matrix3D(Vector.<Number>([
-+                250,200,250,0, 0,1,0,0, 0,0,1,0, 20,0,-250,1
-+            ]));
-+            crossing.graphics.lineStyle(40, 0, 1, false, "normal", "none");
-+            crossing.graphics.lineShaderStyle(shaderFromBitmap(new BitmapData(1,1,false,0xff8800)));
-+            crossing.graphics.moveTo(-1, 0);
-+            crossing.graphics.lineTo(4, 0);
-+
-+            // EN: A hidden stroke must not be visible at its old affine position.
-+            // RU: Скрытая обводка не должна появляться в старых affine-координатах.
-+            var hidden:MovieClip = new MovieClip();
-+            addChild(hidden);
-+            camera(hidden, 100);
-+            hidden.transform.matrix3D = new Matrix3D(Vector.<Number>([
-+                1,0,0,0, 0,1,0,0, 0,0,1,0, 200,50,-150,1
-+            ]));
-+            hidden.graphics.lineStyle(20, 0xffffff);
-+            hidden.graphics.moveTo(0,0);
-+            hidden.graphics.lineTo(80,0);
-+            // EN: Screen width is constant even though the centerline is projected.
-+            // RU: Экранная толщина постоянна при перспективной оси.
-+            var screen:MovieClip = new MovieClip();
-+            addChild(screen);
-+            tilt(screen, 24, 130);
-+            screen.graphics.lineStyle(12, 0x00ff00, 1, false, "none", "none");
-+            screen.graphics.moveTo(0,0);
-+            screen.graphics.lineTo(80,0);
-+
-+            // EN: A hidden hairline must not leak into its old affine position.
-+            // RU: Скрытая hairline не должна появиться в прежней affine-позиции.
-+            hidden.graphics.lineStyle(0, 0xffffff);
-+            hidden.graphics.moveTo(0,20);
-+            hidden.graphics.lineTo(80,20);
-+            // EN: A visible hairline covers one Stage pixel for hit testing.
-+            // RU: Видимая hairline при hit test покрывает один пиксель сцены.
-+            var hair:MovieClip = new MovieClip();
-+            addChild(hair);
-+            tilt(hair, 170, 110);
-+            hair.graphics.lineStyle(0, 0xffffff, 1, false, "normal", "none");
-+            hair.graphics.moveTo(0,0);
-+            hair.graphics.lineTo(80,0);
-+            trace("screen hits|" + screen.hitTestPoint(64,134,true) + "|" +
-+                screen.hitTestPoint(64,138,true) + "|" + hair.hitTestPoint(180,110.2,true) +
-+                "|" + hair.hitTestPoint(180,110.8,true) + "|" + hidden.hitTestPoint(220,70,true));
-+            trace("projective stroke ready");
-+        }
-+
-+        // EN: Build a new Shader and bind the supplied live image.
-+        // RU: Создать Shader и привязать переданное живое изображение.
-+        private function shaderFromBitmap(image:BitmapData):Shader
-+        {
-+            var shader:Shader = new Shader(textureProgram()); // EN: Parse declarations. / RU: Разобрать объявления.
-+            shader.data.image.input = image; // EN: Bind live pixels. / RU: Привязать живые пиксели.
-+            return shader; // EN: Return managed reference. / RU: Вернуть управляемую ссылку.
-+        }
-+
-+
-+        // EN: Emit a nearest RGBA sample with local pixel coordinates.
-+        // RU: Записать ближайшую RGBA-выборку в локальных координатах.
-+        private function textureProgram():ByteArray
-+        {
-+            var b:ByteArray = new ByteArray(); // EN: Fresh PBJ source buffer. / RU: Новый буфер PBJ.
-+            b.endian = Endian.LITTLE_ENDIAN; // EN: PBJ integers. / RU: Порядок целых PBJ.
-+            b.writeByte(0xa5); // EN: Version record. / RU: Запись версии.
-+            b.writeInt(1); // EN: PBJ version 1. / RU: Версия PBJ 1.
-+            parameter(b, 1, 2, 0, "_OutCoord"); // EN: float2 coordinate input. / RU: Вход float2.
-+            parameter(b, 2, 4, 2, "output"); // EN: float4 result. / RU: Выход float4.
-+            b.writeByte(0xa3); // EN: Texture declaration. / RU: Объявление текстуры.
-+            b.writeByte(7); // EN: Binding index. / RU: Индекс привязки.
-+            b.writeByte(4); // EN: RGBA arity. / RU: Число каналов RGBA.
-+            b.writeUTFBytes("image"); // EN: ShaderInput name. / RU: Имя ShaderInput.
-+            b.writeByte(0); // EN: Name terminator. / RU: Конец имени.
-+            b.writeByte(0x30); // EN: SAMPLE_NEAREST. / RU: Ближайшая выборка.
-+            b.writeShort(2); // EN: Destination register. / RU: Регистр выхода.
-+            b.writeByte(0xf0); // EN: Write all four lanes. / RU: Записать четыре канала.
-+            b.writeShort(0); // EN: Coordinate register. / RU: Регистр координат.
-+            b.writeByte(0x10); // EN: XY swizzle. / RU: Выбор компонент XY.
-+            b.writeByte(7); // EN: Texture index. / RU: Индекс текстуры.
-+            return b; // EN: Shader owns the parsed program. / RU: Shader владеет разобранной программой.
-+        }
-+
-+
-+        // EN: Append a parameter to b: qualifier input/output, float channel count,
-+        // register index and null-terminated name. No result or ownership transfer.
-+        // RU: Добавить параметр в b: признак входа/выхода, число float-каналов,
-+        // номер регистра и имя с нулём. Без результата или передачи владения.
-+        private function parameter(b:ByteArray, qualifier:int, channels:int,
-+            reg:int, name:String):void
-+        {
-+            b.writeByte(0xa1); // EN: Parameter record. / RU: Запись параметра.
-+            b.writeByte(qualifier); // EN: Direction. / RU: Направление.
-+            b.writeByte(channels); // EN: Float type ID. / RU: ID типа float.
-+            b.writeShort(reg); // EN: Numeric register index. / RU: Номер регистра.
-+            b.writeByte(15 & (15 << (4 - channels))); // EN: Active lane mask. / RU: Маска компонент.
-+            b.writeUTFBytes(name); // EN: Reflection name. / RU: Имя для рефлексии.
-+            b.writeByte(0); // EN: End name. / RU: Конец имени.
-+        }
-+
-+
-+        // EN: Attach camera to clip; focal is positive length in Stage pixels.
-+        // RU: Прикрепить камеру к clip; focal — положительный фокус в пикселях Stage.
-+        private function camera(clip:MovieClip, focal:Number):void
-+        {
-+            clip.transform.perspectiveProjection = new PerspectiveProjection();
-+            var p:PerspectiveProjection = clip.transform.perspectiveProjection;
-+            p.focalLength = focal;
-+            p.projectionCenter = new Point(0, 0);
-+        }
-+
-+        // EN: Stage coordinates are origin + local/(1+x/100).
-+        // RU: Координаты сцены равны origin + local/(1+x/100).
-+        private function tilt(clip:MovieClip, x:Number, y:Number):void
-+        {
-+            camera(clip, 100);
-+            clip.transform.matrix3D = new Matrix3D(Vector.<Number>([
-+                1 + x/100,y/100,1,0, 0,1,0,0, 0,0,1,0, x,y,0,1
-+            ]));
-+        }
-+    }
-+}
-diff --git a/flashVM/examples/actionscript/swf10_shader_projective/GraphicsShaderProjectiveStrokeMovie.trace.txt b/flashVM/examples/actionscript/swf10_shader_projective/GraphicsShaderProjectiveStrokeMovie.trace.txt
-new file mode 100644
-index 0000000000000000000000000000000000000000..f2b5b68dc5a974b678fdfc9f06d2ce811a7e79af
---- /dev/null
-+++ b/flashVM/examples/actionscript/swf10_shader_projective/GraphicsShaderProjectiveStrokeMovie.trace.txt
-@@ -0,0 +1,2 @@
-+screen hits|true|false|true|false|false
-+projective stroke ready
-diff --git a/flashVM/examples/actionscript/swf10_shader_projective/README.md b/flashVM/examples/actionscript/swf10_shader_projective/README.md
-new file mode 100644
-index 0000000000000000000000000000000000000000..6cb2fe4606157ecf556e05f6eaad73ac38ba38f1
---- /dev/null
-+++ b/flashVM/examples/actionscript/swf10_shader_projective/README.md
-@@ -0,0 +1,53 @@
-+# AS3 tutorial: projective Shader paint and stroke
-+
-+[Русский](README.ru.md) · [Shader paint guide](../../../doc/AVM2_SWF10_GRAPHICS_SHADER_FILL.md) · [Mapped grid C ABI](../../../doc/FVM_PBJ_NUMBER_GRID_RUN_MAPPED_RANGE.md)
-+
-+A Shader's coordinate plane must follow the shape when Matrix3D and PerspectiveProjection
-+are attached: the same texture coordinates cannot simply be interpolated across
-+screen-space bounds. These two source movies reuse the geometry and independent
-+pixel probes of the existing [projective paint](../swf10_projective_paint/README.md)
-+and [projective stroke](../swf10_projective_stroke/README.md) regressions.
-+Their paint is a PBJ nearest sampler built in the constructor instead of native
-+bitmap/gradient styles.
-+
-+## Build and run
-+
-+Prepare the pinned ASC toolchain and raster + native JIT profile as in the
-+[geometry tutorial](../swf10_geometry/README.md). From the repository root:
-+
-+```sh
-+cmake --build build-r04 --target flashvm_tests_avm2_graphics_projective_paint_render
-+cmake --build build-r04 --target flashvm_tests_avm2_graphics_projective_stroke_render
-+python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py --runner build-r04/flashvm_tests_avm2_graphics_projective_paint_render --ruffle ruffle-asc --swf-version 10 flashVM/examples/actionscript/swf10_shader_projective/GraphicsShaderProjectivePaintMovie.as
-+python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py --runner build-r04/flashvm_tests_avm2_graphics_projective_stroke_render --ruffle ruffle-asc --swf-version 10 flashVM/examples/actionscript/swf10_shader_projective/GraphicsShaderProjectiveStrokeMovie.as
-+```
-+
-+The two runners check direct Stage rasterization, detached replay after GC,
-+nonidentity host views and pixel probes in interpreter/native JIT, both ASC
-+optimization settings. A failed result or pixel mismatch fails the run.
-+
-+## Walkthrough
-+
-+1. In [paint movie](GraphicsShaderProjectivePaintMovie.as), `shaderFromBitmap`
-+   constructs PBJ version/declarations/one SAMPLE_NEAREST, then binds the RGBA
-+   image. The transposed 2 × 4 texture and nonsymmetric Matrix produce four
-+   local color regions in a projected path with a hole and a mask.
-+2. A two-color Shader samples a second projective shape; a ColorMatrixFilter
-+   swaps its channels. The same geometry crosses the near plane with a constant
-+   orange texture, and an entirely hidden clip must not appear.
-+3. In [stroke movie](GraphicsShaderProjectiveStrokeMovie.as) choose direct
-+   lineShaderStyle and nested GraphicsShaderFill in GraphicsStroke.
-+   Modify the record after submission; the old style must stay intact.
-+   A near-plane crossing and remaining non-shader/screen-space strokes
-+   exercise adjacent paths.
-+4. FlashVM maps each visible device pixel center through the common inverse
-+   map and the shader matrix; hidden samples set a zero mask so alpha offsets
-+   cannot reveal them. The detached recorder stores the finished tile.
-+
-+See [paint trace](GraphicsShaderProjectivePaintMovie.trace.txt),
-+[stroke trace](GraphicsShaderProjectiveStrokeMovie.trace.txt), and native
-+[pixel probes](../../../tests/avm2_graphics_projective_paint_render.cpp) /
-+[stroke probes](../../../tests/avm2_graphics_projective_stroke_render.cpp).
-+
-+Explicit mesh UVT, axis-dependent or hinted perspective strokes outside the
-+existing projected-outline profile, GPU and historical behavior remain open.
-diff --git a/flashVM/examples/actionscript/swf10_shader_projective/README.ru.md b/flashVM/examples/actionscript/swf10_shader_projective/README.ru.md
-new file mode 100644
-index 0000000000000000000000000000000000000000..902c79824e90ab6e15afc07b0a4732256247b937
---- /dev/null
-+++ b/flashVM/examples/actionscript/swf10_shader_projective/README.ru.md
-@@ -0,0 +1,51 @@
-+# Туториал AS3: перспективные Shader-заливки и обводки
-+
-+[English](README.md) · [Справка Shader-стилей](../../../doc/AVM2_SWF10_GRAPHICS_SHADER_FILL.ru.md) · [C ABI отображаемой сетки](../../../doc/FVM_PBJ_NUMBER_GRID_RUN_MAPPED_RANGE.ru.md)
-+
-+Плоскость координат Shader должна следовать за формой при Matrix3D и
-+PerspectiveProjection: нельзя просто интерполировать координаты текстуры
-+по экранным границам. Два ролика из исходников используют геометрию и независимые
-+пиксельные пробы [перспективных заливок](../swf10_projective_paint/README.ru.md)
-+и [обводок](../swf10_projective_stroke/README.ru.md). Вместо нативных
-+bitmap/gradient-стилей краской служит ближайшая выборка PBJ, созданная в конструкторе.
-+
-+## Сборка и запуск
-+
-+Подготовьте закреплённый ASC и растровый профиль с нативным JIT как в
-+[туториале геометрии](../swf10_geometry/README.ru.md). Из корня репозитория:
-+
-+```sh
-+cmake --build build-r04 --target flashvm_tests_avm2_graphics_projective_paint_render
-+cmake --build build-r04 --target flashvm_tests_avm2_graphics_projective_stroke_render
-+python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py --runner build-r04/flashvm_tests_avm2_graphics_projective_paint_render --ruffle ruffle-asc --swf-version 10 flashVM/examples/actionscript/swf10_shader_projective/GraphicsShaderProjectivePaintMovie.as
-+python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py --runner build-r04/flashvm_tests_avm2_graphics_projective_stroke_render --ruffle ruffle-asc --swf-version 10 flashVM/examples/actionscript/swf10_shader_projective/GraphicsShaderProjectiveStrokeMovie.as
-+```
-+
-+Два runner проверяют прямой растр Stage, отдельное воспроизведение после GC,
-+неединичные преобразования хоста и пиксельные пробы в интерпретаторе и нативном
-+JIT, при двух режимах оптимизации ASC. Отказ или несовпадение пикселя — ошибка.
-+
-+## Порядок действий
-+
-+1. В [ролике заливок](GraphicsShaderProjectivePaintMovie.as) `shaderFromBitmap`
-+   создаёт версию PBJ, объявления, один SAMPLE_NEAREST, привязывает RGBA-изображение.
-+   Транспонированная текстура 2 × 4 и несимметричная Matrix задают четыре
-+   локальные области цвета проецируемого контура с отверстием и маской.
-+2. Двухцветный Shader заполняет вторую проецируемую форму; ColorMatrixFilter
-+   меняет каналы местами. Оранжевая текстура пересекает near-плоскость,
-+   полностью скрытый клип не должен появиться.
-+3. В [ролике обводок](GraphicsShaderProjectiveStrokeMovie.as) используется
-+   lineShaderStyle и вложенная GraphicsShaderFill в GraphicsStroke.
-+   Изменение записи после публикации не меняет прежний стиль.
-+   Пересечение near и оставшиеся нешейдерные/экранные обводки проверяют соседние пути.
-+4. FlashVM отображает центр каждого видимого пикселя через общую обратную карту
-+   и матрицу шейдера; маска скрытых отсчётов нулевая, смещение альфы их не открывает.
-+   Отдельная запись хранит готовый тайл.
-+
-+См. [trace заливок](GraphicsShaderProjectivePaintMovie.trace.txt),
-+[trace линий](GraphicsShaderProjectiveStrokeMovie.trace.txt),
-+нативные [пиксельные пробы](../../../tests/avm2_graphics_projective_paint_render.cpp) /
-+[пробы обводок](../../../tests/avm2_graphics_projective_stroke_render.cpp).
-+
-+Явные UVT, одноосевые или hinted перспективные обводки вне существующего
-+профиля проекции контура, GPU и историческая совместимость открыты.
-diff --git a/flashVM/examples/embedding/pbj_player10/README.md b/flashVM/examples/embedding/pbj_player10/README.md
-index 7eb9957f53c82e0f0ac0655c837e3f61adc61b0b..a9f8e6adaf5866ff23ce37d0006b0de015c7d154 100644
---- a/flashVM/examples/embedding/pbj_player10/README.md
-+++ b/flashVM/examples/embedding/pbj_player10/README.md
-@@ -33,7 +33,7 @@ Source line links describe the current checkout, including in historical notes.
- | Символ / Symbol | Вид / Kind | Исходник / Source |
- | --- | --- | --- |
- | `fvm_pbj_float_plan_destroy` | function | [include/flashvm/pbj_float.h:65](../../../include/flashvm/pbj_float.h#L65) |
--| `fvm_pbj_number_plan_create_profile` | function | [include/flashvm/pbj_number_plan.h:107](../../../include/flashvm/pbj_number_plan.h#L107) |
-+| `fvm_pbj_number_plan_create_profile` | function | [include/flashvm/pbj_number_plan.h:143](../../../include/flashvm/pbj_number_plan.h#L143) |
- | `fvm_pbj_number_plan_run` | function | [include/flashvm/pbj_number_plan.h:37](../../../include/flashvm/pbj_number_plan.h#L37) |
- | `fvm_pbj_open` | function | [include/flashvm/pbj.h:70](../../../include/flashvm/pbj.h#L70) |
- | `fvm_pbj_validate_control_banks` | function | [include/flashvm/pbj.h:122](../../../include/flashvm/pbj.h#L122) |
-diff --git a/flashVM/examples/embedding/pbj_player10/README.ru.md b/flashVM/examples/embedding/pbj_player10/README.ru.md
-index 40813c50ff2e81b1a34a19554e87867703484296..c5d8bfefcb7ebfc9ebdc61f4a540bf2f02683c74 100644
---- a/flashVM/examples/embedding/pbj_player10/README.ru.md
-+++ b/flashVM/examples/embedding/pbj_player10/README.ru.md
-@@ -33,7 +33,7 @@ Source line links describe the current checkout, including in historical notes.
- | Символ / Symbol | Вид / Kind | Исходник / Source |
- | --- | --- | --- |
- | `fvm_pbj_float_plan_destroy` | function | [include/flashvm/pbj_float.h:65](../../../include/flashvm/pbj_float.h#L65) |
--| `fvm_pbj_number_plan_create_profile` | function | [include/flashvm/pbj_number_plan.h:107](../../../include/flashvm/pbj_number_plan.h#L107) |
-+| `fvm_pbj_number_plan_create_profile` | function | [include/flashvm/pbj_number_plan.h:143](../../../include/flashvm/pbj_number_plan.h#L143) |
- | `fvm_pbj_number_plan_run` | function | [include/flashvm/pbj_number_plan.h:37](../../../include/flashvm/pbj_number_plan.h#L37) |
- | `fvm_pbj_open` | function | [include/flashvm/pbj.h:70](../../../include/flashvm/pbj.h#L70) |
- | `fvm_pbj_validate_control_banks` | function | [include/flashvm/pbj.h:122](../../../include/flashvm/pbj.h#L122) |
-diff --git a/flashVM/include/flashvm/pbj_number_plan.h b/flashVM/include/flashvm/pbj_number_plan.h
-index b8d7d575265293a53b2844f977ec08494014abd2..4ccae91bddbced30d17db76d3cfc2e54095d0a3b 100644
---- a/flashVM/include/flashvm/pbj_number_plan.h
-+++ b/flashVM/include/flashvm/pbj_number_plan.h
-@@ -89,6 +89,42 @@ FVM_API FVM_Result fvm_pbj_number_grid_run_affine_range(const FVM_PbjFloatPlan *
-     size_t output_count, FVM_PbjGridPoll poll, void *poll_opaque, size_t *completed);
+ Use the SWF 10 ASC runner from [ShaderJob](../swf10_shader_job/README.md), replacing the movie path. Compare [trace](ShaderFilterApplyMovie.trace.txt) in interpreter and real JIT.
  
+-This finite CPU profile requires zero-origin sourceRect, zero extensions, destination coordinates converted to int32 and float3/4 output. It does not claim complete Flash GPU/alpha or sourceRect behavior.
++This finite CPU profile requires zero-origin sourceRect, signed extensions according to the [portable extended-grid profile](../../../doc/FVM_PBJ_FILTER_EXTENDED_GRID.md), destination coordinates converted to int32 and float3/4 output. It does not claim complete Flash GPU/alpha or sourceRect behavior.
+diff --git a/flashVM/examples/actionscript/swf10_shader_filter_apply/README.ru.md b/flashVM/examples/actionscript/swf10_shader_filter_apply/README.ru.md
+index 5554152a932824d8d26c54477ab11e7888bd9fb1..d4a3dfc0e5973a96e475ed86eb91c72894f268ae 100644
+--- a/flashVM/examples/actionscript/swf10_shader_filter_apply/README.ru.md
++++ b/flashVM/examples/actionscript/swf10_shader_filter_apply/README.ru.md
+@@ -2,8 +2,8 @@
  
-+/* EN: Map an absolute column/row to shader coordinates. Return FVM_NOT_FOUND
-+ * for a hidden sample: no PBJ instructions run and the output/mask are zero.
-+ * Other failures stop at that sample; OK supplies both finite coordinates
-+ * when coordinate inputs are used. Called even for a uniform-only grid.
-+ * RU: Отобразить абсолютный столбец/строку в координаты шейдера.
-+ * FVM_NOT_FOUND — скрытый отсчёт: PBJ не исполняется, выход и маска нулевые.
-+ * Иной отказ останавливает отсчёт; OK передаёт обе конечные координаты
-+ * при наличии координатных входов. Вызов даже без координатных входов.
-+ */
-+typedef FVM_Result (*FVM_PbjGridCoordinateMap)(void *opaque, size_t column,
-+    size_t row, double *x, double *y);
-+
-+
-+/* EN: Execute one absolute range using a required coordinate mapper instead
-+ * of affine coefficients. valid is a separate full-grid byte array of exact
-+ * width*height size, written with 1 on normal samples and 0 on hidden ones.
-+ * Mapping occurs after poll. Both mask and output preserve other intervals
-+ * and the failed sample; completed advances over hidden samples too.
-+ * No allocation; borrowed callback/state must remain stable and cannot
-+ * mutate plan/grid/buffers. All other parameters follow number_grid_run_range.
-+ * RU: Исполнить абсолютный диапазон с обязательным отображением координат
-+ * вместо аффинных коэффициентов. valid — отдельная полная байтовая маска
-+ * ровно width*height, 1 при обычном отсчёте, 0 при скрытом.
-+ * Отображение после poll. Маска/выход сохраняют остальные интервалы и
-+ * неудачный отсчёт; completed проходит и скрытые отсчёты.
-+ * Без аллокаций; заимствованные callback/состояние стабильны и не меняют
-+ * plan/grid/буферы. Остальные параметры как в number_grid_run_range.
-+ */
-+FVM_API FVM_Result fvm_pbj_number_grid_run_mapped_range(const FVM_PbjFloatPlan *plan,
-+    const FVM_PbjFloatGrid *grid, FVM_PbjGridCoordinateMap map, void *map_opaque,
-+    const double *input, size_t input_count, size_t first, size_t count,
-+    FVM_PbjSampleFunction sample, void *sample_opaque, float *output,
-+    size_t output_count, unsigned char *valid, size_t valid_count,
-+    FVM_PbjGridPoll poll, void *poll_opaque, size_t *completed);
-+
-+
- #define FVM_PBJ_NUMBER_SAMPLED 1U     /* EN: Admit textures; RU: допустить текстуры. */
- #define FVM_PBJ_NUMBER_ZERO_OUTPUT 2U /* EN: Initialize selected result only; RU: обнулить только выбранный выход. */
+ [English](README.md) · [API](../../../doc/AVM2_SWF10_SHADER_FILTER.ru.md) · [Границы/обрезка C](../../../doc/PBJ_FILTER_BOUNDS.ru.md)
  
-diff --git a/flashVM/src/avm2/shader_grid_execution.cpp b/flashVM/src/avm2/shader_grid_execution.cpp
-index 3e2595ead4c74caa8c203291ebaae16485e6aa5c..46611e052b3c9092ffb06fe9ef63a3aa8299c9c6 100644
---- a/flashVM/src/avm2/shader_grid_execution.cpp
-+++ b/flashVM/src/avm2/shader_grid_execution.cpp
-@@ -103,6 +103,32 @@ FVM_Result ShaderGridExecution::advance(FVM_ExecutionWorkScope &work, size_t max
- }
+-[ShaderFilterApplyMovie.as](ShaderFilterApplyMovie.as) собирает небольшую программу выборки PBJ в памяти. Первая объявленная текстура получает исходный растр целиком, даже если её управляемый ShaderInput указывает на другое изображение. Первая трасса проверяет прозрачную внешнюю выборку; вторая — отрицательное смещение с обрезкой и сохранение управляемого входа. Третья транспонирует растр на месте. Последние две проверяют явный отказ для пока неподдерживаемого ненулевого origin и расширений.
++[ShaderFilterApplyMovie.as](ShaderFilterApplyMovie.as) собирает небольшую программу выборки PBJ в памяти. Первая объявленная текстура получает исходный растр целиком, даже если её управляемый ShaderInput указывает на другое изображение. Первая трасса проверяет прозрачную внешнюю выборку; вторая — отрицательное смещение с обрезкой и сохранение управляемого входа. Третья транспонирует растр на месте. Вызов с ненулевым origin по-прежнему отклоняется. Следующие трассы проверяют несимметричное расширение, отсечение без сдвига координат, отрицательное расширение, пустой выход и совпадение источника с целью при сдвиге расширенного выхода.
  
+ Используйте запуск ASC для SWF 10 из [ShaderJob](../swf10_shader_job/README.ru.md), заменив путь к мувику. Сравните [трассу](ShaderFilterApplyMovie.trace.txt) в интерпретаторе и настоящем JIT.
  
-+/* EN/RU: See shader_grid_execution.hpp. / См. shader_grid_execution.hpp. */
-+FVM_Result ShaderGridExecution::advance_mapped(FVM_ExecutionWorkScope &work,
-+    size_t max_samples, FVM_PbjGridCoordinateMap map, void *map_opaque,
-+    unsigned char *valid, size_t count)
-+{
-+    if (!plan_ || taken_ || !max_samples || !map || !valid || count != total_)
-+    {
-+        return FVM_INVALID_ARGUMENT;
-+    }
-+    if (status_ != FVM_OK || !remaining())
-+    {
-+        return status_;
-+    }
-+    const size_t samples = max_samples < remaining() ? max_samples : remaining();
-+    SlicePoll state(work, info_.operation_count);
-+    status_ = fvm_pbj_number_grid_run_mapped_range(plan_, &grid_, map, map_opaque,
-+        input_, info_.input_count, next_, samples, ShaderTextures::sample, &textures_,
-+        output_.begin(), output_.size(), valid, count, poll, &state, &next_);
-+    if (status_ == FVM_ERROR && !state.stopped)
-+    {
-+        status_ = FVM_INVALID_ARGUMENT;
-+    }
-+    return status_;
-+}
-+
-+
- /* EN/RU: See shader_grid_execution.hpp. / См. shader_grid_execution.hpp. */
- FVM_Result ShaderGridExecution::take(fvm_detail::vector<float> &output)
- {
-diff --git a/flashVM/src/avm2/shader_grid_execution.hpp b/flashVM/src/avm2/shader_grid_execution.hpp
-index 7d52d1221d775f850b5579b9aa347538621e0277..0b46f652d907204d964bf6b8f853750be5ba2e7a 100644
---- a/flashVM/src/avm2/shader_grid_execution.hpp
-+++ b/flashVM/src/avm2/shader_grid_execution.hpp
-@@ -65,6 +65,16 @@ public:
-      * Ошибка окончательна; прогресс и буфер остаются внутренними. */
-     FVM_Result advance(FVM_ExecutionWorkScope &work, size_t max_samples);
+-Конечный профиль CPU требует нулевой origin sourceRect, нулевые расширения, координаты назначения приводятся к int32, выход float3/4. Это не заявление о полной исторической совместимости GPU/альфы или sourceRect.
++Конечный профиль CPU требует нулевой origin sourceRect, знаковые расширения в [переносимом профиле расширенной сетки](../../../doc/FVM_PBJ_FILTER_EXTENDED_GRID.ru.md), координаты назначения приводятся к int32, выход float3/4. Это не заявление о полной исторической совместимости GPU/альфы или sourceRect.
+diff --git a/flashVM/examples/actionscript/swf10_shader_filter_apply/ShaderFilterApplyMovie.as b/flashVM/examples/actionscript/swf10_shader_filter_apply/ShaderFilterApplyMovie.as
+index 2bf3c2ada6d55f0c10ddf388d56afbdf36199fda..f54d8907f973cf847aacc6ee4e4abd97a855228c 100644
+--- a/flashVM/examples/actionscript/swf10_shader_filter_apply/ShaderFilterApplyMovie.as
++++ b/flashVM/examples/actionscript/swf10_shader_filter_apply/ShaderFilterApplyMovie.as
+@@ -50,8 +50,8 @@ package
+             trace("alias", pixel(square, 0, 0), pixel(square, 1, 0),
+                 pixel(square, 0, 1), pixel(square, 1, 1));
  
-+    /* EN: Advance an absolute range with a borrowed coordinate map and full
-+     * byte visibility mask. Caller reserves mask memory during prepare and
-+     * retains identical map/mask across ranges; nothing is retained by VM.
-+     * RU: Продвинуть диапазон с заимствованным отображением координат и
-+     * полной байтовой маской видимости. Вызывающий учитывает память маски
-+     * при prepare, сохраняет отображение/маску между порциями; VM их не хранит. */
-+    FVM_Result advance_mapped(FVM_ExecutionWorkScope &work, size_t max_samples,
-+        FVM_PbjGridCoordinateMap map, void *map_opaque, unsigned char *valid, size_t count);
-+
-+
-     /* EN: Transfer the completed output once; destination unchanged otherwise.
-      * RU: Передать завершённый выход один раз, иначе не менять назначение. */
-     FVM_Result take(fvm_detail::vector<float> &output);
-diff --git a/flashVM/src/capi/pbj_grid.c b/flashVM/src/capi/pbj_grid.c
-index cdc3dc9c804bceec1130e5eb9eb5f289d3db41c5..db30ee464ea6992a688fcc704a3b9a4218528591 100644
---- a/flashVM/src/capi/pbj_grid.c
-+++ b/flashVM/src/capi/pbj_grid.c
-@@ -74,11 +74,13 @@ static FVM_Result grid_run(const FVM_PbjFloatPlan *plan,
-     int number_input, size_t input_count,
-     size_t first, size_t count, int whole,
-     FVM_PbjSampleFunction sample_fn, void *sample_opaque, float *output,
--    size_t output_count, FVM_PbjGridPoll poll, void *poll_opaque, size_t *completed)
-+    size_t output_count, FVM_PbjGridPoll poll, void *poll_opaque, size_t *completed,
-+    FVM_PbjGridCoordinateMap map, void *map_opaque, unsigned char *valid, size_t valid_count)
- {
-     double values[FVM_PBJ_FLOAT_INPUTS];
-     float coordinate_x;
-     float coordinate_y;
-+    double mapped_x, mapped_y;
-     size_t total;
-     size_t sample;
-     size_t end;
-@@ -91,6 +93,9 @@ static FVM_Result grid_run(const FVM_PbjFloatPlan *plan,
-         input_count, output, output_count, &total)) {
-         return FVM_INVALID_ARGUMENT;
-     }
-+    if (map != NULL && (valid == NULL || valid_count != total)) {
-+        return FVM_INVALID_ARGUMENT;
-+    }
-     if (whole) {
-         first = 0;
-         count = total;
-@@ -115,10 +120,37 @@ static FVM_Result grid_run(const FVM_PbjFloatPlan *plan,
-                 return status;
+-            // EN: Nonzero-origin subrectangles/extension rendering leave pixels unchanged.
+-            // RU: Подобласти с ненулевым origin/расширения оставляют пиксели неизменными.
++            // EN: Nonzero-origin subrectangles still require historical verification.
++            // RU: Подобласти с ненулевым origin требуют исторической проверки.
+             try
+             {
+                 square.applyFilter(square, new Rectangle(1, 0, 1, 1), new Point(), filter);
+@@ -61,16 +61,48 @@ package
+             {
+                 trace("rect blocked", pixel(square, 1, 0));
              }
-         }
--        if (grid->coordinate != FVM_PBJ_GRID_NO_COORDINATE) {
-+        x = y = 0;
-+        if (map != NULL || grid->coordinate != FVM_PBJ_GRID_NO_COORDINATE) {
-             x = sample % grid->width;
-             y = sample / grid->width;
--            if (!grid_coordinate(grid->origin_x, grid->step_x, x, x_per_row, y, &coordinate_x) ||
-+        }
-+        if (map != NULL) {
-+            mapped_x = mapped_y = 0.0;
-+            status = map(map_opaque, x, y, &mapped_x, &mapped_y);
-+            if (status == FVM_NOT_FOUND) {
-+                for (i = 0; i < plan->info.output_count; ++i) {
-+                    output[sample * plan->info.output_count + i] = 0.0f;
-+                }
-+                valid[sample] = 0;
-+                if (completed != NULL) {
-+                    *completed = sample + 1;
-+                }
-+                continue;
-+            }
-+            if (status != FVM_OK) {
-+                return status;
-+            }
-+        }
-+        if (grid->coordinate != FVM_PBJ_GRID_NO_COORDINATE) {
-+            if (map != NULL) {
-+                if (!(mapped_x >= -FLT_MAX && mapped_x <= FLT_MAX &&
-+                    mapped_y >= -FLT_MAX && mapped_y <= FLT_MAX)) {
-+                    return FVM_ERROR;
-+                }
-+                coordinate_x = (float)mapped_x;
-+                coordinate_y = (float)mapped_y;
-+            } else if (!grid_coordinate(grid->origin_x, grid->step_x, x, x_per_row, y, &coordinate_x) ||
-                 !grid_coordinate(grid->origin_y, grid->step_y, y, y_per_column, x, &coordinate_y)) {
-                 return FVM_ERROR;
-             }
-@@ -130,6 +162,9 @@ static FVM_Result grid_run(const FVM_PbjFloatPlan *plan,
-         if (status != FVM_OK) {
-             return status;
-         }
-+        if (map != NULL) {
-+            valid[sample] = 1;
-+        }
-         if (completed != NULL) {
-             *completed = sample + 1;
-         }
-@@ -145,7 +180,7 @@ FVM_Result fvm_pbj_number_grid_run(const FVM_PbjFloatPlan *plan,
-     size_t output_count, FVM_PbjGridPoll poll, void *poll_opaque, size_t *completed)
- {
-     return grid_run(plan, grid, 0.0, 0.0, NULL, input, 1, input_count, 0, 0, 1, sample, sample_opaque,
--        output, output_count, poll, poll_opaque, completed);
-+        output, output_count, poll, poll_opaque, completed, NULL, NULL, NULL, 0);
- }
- 
- 
-@@ -157,7 +192,7 @@ FVM_Result fvm_pbj_number_grid_run_range(const FVM_PbjFloatPlan *plan,
-     size_t *completed)
- {
-     return grid_run(plan, grid, 0.0, 0.0, NULL, input, 1, input_count, first, count, 0,
--        sample, sample_opaque, output, output_count, poll, poll_opaque, completed);
-+        sample, sample_opaque, output, output_count, poll, poll_opaque, completed, NULL, NULL, NULL, 0);
- }
- 
- 
-@@ -170,7 +205,24 @@ FVM_Result fvm_pbj_number_grid_run_affine_range(const FVM_PbjFloatPlan *plan,
- {
-     return grid_run(plan, grid, x_per_row, y_per_column, NULL, input, 1,
-         input_count, first, count, 0, sample, sample_opaque, output,
--        output_count, poll, poll_opaque, completed);
-+        output_count, poll, poll_opaque, completed, NULL, NULL, NULL, 0);
-+}
++            // EN: Extend asymmetrically around the original source origin.
++            // RU: Несимметрично расширить вокруг исходного начала координат.
++            filter.shader = new Shader(program(4, false, false));
+             filter.leftExtension = 1;
+-            try
+-            {
+-                square.applyFilter(square, square.rect, new Point(), filter);
+-                trace("unexpected extension");
+-            }
+-            catch (e:Error)
+-            {
+-                trace("extension blocked", pixel(square, 1, 0));
+-            }
++            filter.topExtension = 1;
++            filter.rightExtension = 2;
++            filter.bottomExtension = 1;
++            var expanded:BitmapData = new BitmapData(6, 4, true, 0xff0000ff);
++            expanded.applyFilter(source, source.rect, new Point(2, 1), filter);
++            trace("extended", pixel(expanded, 0, 1), pixel(expanded, 1, 1),
++                pixel(expanded, 2, 1), pixel(expanded, 3, 1), pixel(expanded, 4, 1),
++                pixel(expanded, 2, 0), pixel(expanded, 2, 2), pixel(expanded, 2, 3));
 +
++            // EN: Clip the enlarged grid without moving the shader's coordinates.
++            // RU: Отсечь расширенную сетку без сдвига координат шейдера.
++            target.fillRect(target.rect, 0xff0000ff);
++            target.applyFilter(source, source.rect, new Point(), filter);
++            trace("extended clip", pixel(target, 0, 0), pixel(target, 1, 0),
++                pixel(target, 2, 0), pixel(target, 0, 1));
 +
-+/* EN/RU: See pbj_number_plan.h. / См. pbj_number_plan.h. */
-+FVM_Result fvm_pbj_number_grid_run_mapped_range(const FVM_PbjFloatPlan *plan,
-+    const FVM_PbjFloatGrid *grid, FVM_PbjGridCoordinateMap map, void *map_opaque,
-+    const double *input, size_t input_count, size_t first, size_t count,
-+    FVM_PbjSampleFunction sample, void *sample_opaque, float *output,
-+    size_t output_count, unsigned char *valid, size_t valid_count,
-+    FVM_PbjGridPoll poll, void *poll_opaque, size_t *completed)
-+{
-+    if (map == NULL) {
-+        return FVM_INVALID_ARGUMENT;
-+    }
-+    return grid_run(plan, grid, 0.0, 0.0, NULL, input, 1, input_count,
-+        first, count, 0, sample, sample_opaque, output, output_count, poll,
-+        poll_opaque, completed, map, map_opaque, valid, valid_count);
- }
++            // EN: Negative extension removes the first original column.
++            // RU: Отрицательное расширение убирает первый исходный столбец.
++            filter.leftExtension = -1;
++            filter.topExtension = 0;
++            filter.rightExtension = 0;
++            filter.bottomExtension = 0;
++            target.fillRect(target.rect, 0xff0000ff);
++            target.applyFilter(source, source.rect, new Point(), filter);
++            trace("crop", pixel(target, 0, 0), pixel(target, 1, 0), pixel(target, 2, 0));
++
++            // EN: Empty output must not publish any pixels.
++            // RU: Пустой выход не должен публиковать пиксели.
++            filter.leftExtension = -2;
++            target.applyFilter(source, source.rect, new Point(), filter);
++            trace("empty", pixel(target, 0, 0), pixel(target, 1, 0), pixel(target, 2, 0));
++
++            // EN: Aliased source/target with extension and shifted origin.
++            // RU: Совпадающие источник и цель при расширении и сдвиге начала.
++            filter.leftExtension = 1;
++            square.applyFilter(square, square.rect, new Point(1, 0), filter);
++            trace("extended alias", pixel(square, 0, 0), pixel(square, 1, 0),
++                pixel(square, 0, 1), pixel(square, 1, 1));
+         }
  
  
-@@ -181,7 +233,7 @@ FVM_Result fvm_pbj_float_grid_run_sampled(const FVM_PbjFloatPlan *plan,
-     size_t output_count, FVM_PbjGridPoll poll, void *poll_opaque, size_t *completed)
+diff --git a/flashVM/examples/actionscript/swf10_shader_filter_apply/ShaderFilterApplyMovie.trace.txt b/flashVM/examples/actionscript/swf10_shader_filter_apply/ShaderFilterApplyMovie.trace.txt
+index 338d15004d92d024ecbecdfb3a5ab417b3a15751..294194b32c663698dfc5d92c24430e168a2be7f8 100644
+--- a/flashVM/examples/actionscript/swf10_shader_filter_apply/ShaderFilterApplyMovie.trace.txt
++++ b/flashVM/examples/actionscript/swf10_shader_filter_apply/ShaderFilterApplyMovie.trace.txt
+@@ -2,4 +2,8 @@ border ff0000ff ffff0000 0 ff0000ff
+ clip ff00ff00 ff0000ff true
+ alias ffff0000 ff0000ff ff00ff00 ffffffff
+ rect blocked ff0000ff
+-extension blocked ff0000ff
++extended ff0000ff 0 ffff0000 ff00ff00 0 0 0 ff0000ff
++extended clip ffff0000 ff00ff00 0 0
++crop ff0000ff ff00ff00 ff0000ff
++empty ff0000ff ff00ff00 ff0000ff
++extended alias ff000000 ffff0000 ff000000 ff00ff00
+diff --git a/flashVM/examples/embedding/pbj_filter/README.md b/flashVM/examples/embedding/pbj_filter/README.md
+index fc927b8427d9a883cf062d753c15390098a6a037..5a506e26ef0732ed01eed4bab68b174eb85bd007 100644
+--- a/flashVM/examples/embedding/pbj_filter/README.md
++++ b/flashVM/examples/embedding/pbj_filter/README.md
+@@ -11,3 +11,17 @@ cc -std=c90 -IflashVM/include flashVM/src/capi/pbj_filter.c \
+ ```
+ 
+ Expected lines: `-5 -6 112 94` and `2 0 0 1 8 5` (source window, destination origin, size). No renderer, Flash or Dis context is required.
++
++The third line, `-4.5 -5.5 22 22 | 3 5 0 0 8 6`, describes the full extended sampling grid and clipped destination. Read [fvm_pbj_filter_extended_grid](../../../doc/FVM_PBJ_FILTER_EXTENDED_GRID.md) for ownership, signed extensions, empty geometry and failure contracts.
++
++<!-- source-links:start -->
++## Исходники / Source declarations
++
++Ссылки ведут к объявлениям/определениям в текущем дереве исходников;
++номера строк обновляются скриптом `scripts/link_documentation_sources.py`.
++Source line links describe the current checkout, including in historical notes.
++
++| Символ / Symbol | Вид / Kind | Исходник / Source |
++| --- | --- | --- |
++| `fvm_pbj_filter_extended_grid` | function | [include/flashvm/pbj_filter.h:95](../../../include/flashvm/pbj_filter.h#L95) |
++<!-- source-links:end -->
+diff --git a/flashVM/examples/embedding/pbj_filter/README.ru.md b/flashVM/examples/embedding/pbj_filter/README.ru.md
+index a6ebf28933661390b619c64e069e32660ae74c32..91a837768efcf949e23fb18e6d3d1cc7c0712ba3 100644
+--- a/flashVM/examples/embedding/pbj_filter/README.ru.md
++++ b/flashVM/examples/embedding/pbj_filter/README.ru.md
+@@ -11,3 +11,17 @@ cc -std=c90 -IflashVM/include flashVM/src/capi/pbj_filter.c \
+ ```
+ 
+ Ожидаются строки `-5 -6 112 94` и `2 0 0 1 8 5` (окно источника, начало назначения, размеры). Рендерер и контексты Flash/Dis не нужны.
++
++Третья строка, `-4.5 -5.5 22 22 | 3 5 0 0 8 6`, описывает полную расширенную сетку выборки и обрезанное назначение. См. [fvm_pbj_filter_extended_grid](../../../doc/FVM_PBJ_FILTER_EXTENDED_GRID.ru.md) о владении, знаковых расширениях, пустой геометрии и ошибках.
++
++<!-- source-links:start -->
++## Исходники / Source declarations
++
++Ссылки ведут к объявлениям/определениям в текущем дереве исходников;
++номера строк обновляются скриптом `scripts/link_documentation_sources.py`.
++Source line links describe the current checkout, including in historical notes.
++
++| Символ / Symbol | Вид / Kind | Исходник / Source |
++| --- | --- | --- |
++| `fvm_pbj_filter_extended_grid` | function | [include/flashvm/pbj_filter.h:95](../../../include/flashvm/pbj_filter.h#L95) |
++<!-- source-links:end -->
+diff --git a/flashVM/examples/embedding/pbj_filter/main.c b/flashVM/examples/embedding/pbj_filter/main.c
+index 475c5f8a653613cac9847a52f93a3e0fa62fdb55..54dcde901247701adaf9cec946a1e0431d52f81c 100644
+--- a/flashVM/examples/embedding/pbj_filter/main.c
++++ b/flashVM/examples/embedding/pbj_filter/main.c
+@@ -6,11 +6,17 @@
+ #include "flashvm/pbj_filter.h"
+ 
+ 
++/* EN: Show extent, ordinary clipping and extended grid using stack values.
++ * No arguments, no allocated resources. Return 1 when any C API fails.
++ * RU: Показать размеры, обычное отсечение и расширенную сетку на стеке.
++ * Без аргументов и выделенных ресурсов. Вернуть 1 при отказе C API.
++ */
+ int main(void)
  {
-     return grid_run(plan, grid, 0.0, 0.0, input, NULL, 0, input_count, 0, 0, 1, sample, sample_opaque,
--        output, output_count, poll, poll_opaque, completed);
-+        output, output_count, poll, poll_opaque, completed, NULL, NULL, NULL, 0);
- }
- 
- 
-diff --git a/flashVM/src/standard/bitmap_fill.cpp b/flashVM/src/standard/bitmap_fill.cpp
-index 1193ab7ade89e07684fdaea1cfde679e07946a66..818ce7a6128f71f1df433eb715f90c0c80294cd9 100644
---- a/flashVM/src/standard/bitmap_fill.cpp
-+++ b/flashVM/src/standard/bitmap_fill.cpp
-@@ -241,12 +241,8 @@ FVM_Result fvm_movieclip_bitmap_draw(FVM_Context *c,
-     FVM_Object *record = b->second.object;
-     if (fvm_shader_paint_record(record))
-     {
--        if (projection)
--        {
--            return FVM_UNSUPPORTED;
--        }
-         return fvm_movieclip_shader_draw(c, *record, world, path, destination,
--            multiply_values, add, even_odd, stroke_width, cap, join, recording, miter_limit);
-+            multiply_values, add, even_odd, stroke_width, cap, join, recording, miter_limit, projection);
+     const FVM_PbjFilterExtensions extensions = {5, 6, 7, 8};
+     FVM_PbjFilterBounds bounds;
+     FVM_PbjFilterRegion region;
++    FVM_PbjFilterGrid grid;
+     if (fvm_pbj_filter_bounds(100, 80, &extensions, &bounds) != FVM_OK) {
+         return 1;
      }
-     Properties::iterator s = record->properties.find("source");
-     if (s == record->properties.end() || s->second.type != FVM_VALUE_OBJECT || !s->second.object ||
-diff --git a/flashVM/src/standard/shader_paint.hpp b/flashVM/src/standard/shader_paint.hpp
-index f71727a39fbd9a173fd2e20ef720db0c8ec8a230..0f9a4887d5011be237963d044d6dcb71e08302cf 100644
---- a/flashVM/src/standard/shader_paint.hpp
-+++ b/flashVM/src/standard/shader_paint.hpp
-@@ -20,13 +20,14 @@ FVM_Result fvm_movieclip_shader_style(FVM_Context *context, FVM_Object *data,
+@@ -21,5 +27,17 @@ int main(void)
+     printf("%lu %lu %lu %lu %lu %lu\n", (unsigned long)region.source_x, (unsigned long)region.source_y,
+         (unsigned long)region.dest_x, (unsigned long)region.dest_y,
+         (unsigned long)region.width, (unsigned long)region.height);
++    /* EN: The original bitmap origin lands at (2,1); the extension begins
++     * outside the target. Clip does not change the full-grid sample centers.
++     * RU: Исходный растр начинается в (2,1); расширение выходит за цель.
++     * Отсечение не меняет центры отсчётов полной сетки. */
++    if (fvm_pbj_filter_extended_grid(10, 8, &extensions, 8, 6, 2, 1, &grid) != FVM_OK) {
++        return 1;
++    }
++    printf("%.1f %.1f %lu %lu | %lu %lu %lu %lu %lu %lu\n",
++        grid.origin_x, grid.origin_y, (unsigned long)grid.width, (unsigned long)grid.height,
++        (unsigned long)grid.clip.source_x, (unsigned long)grid.clip.source_y,
++        (unsigned long)grid.clip.dest_x, (unsigned long)grid.clip.dest_y,
++        (unsigned long)grid.clip.width, (unsigned long)grid.clip.height);
+     return 0;
+ }
+diff --git a/flashVM/include/flashvm/pbj_filter.h b/flashVM/include/flashvm/pbj_filter.h
+index 4ceab07b084690a6546645cd3ff34ad0b7a23d2b..944f2ac7eb97d50b20be1a878ad29e8dcfcc27a8 100644
+--- a/flashVM/include/flashvm/pbj_filter.h
++++ b/flashVM/include/flashvm/pbj_filter.h
+@@ -64,6 +64,38 @@ typedef struct FVM_PbjFilterRegion {
+ FVM_API FVM_Result fvm_pbj_filter_region(uint32_t source_width, uint32_t source_height,
+     uint32_t dest_width, uint32_t dest_height, int32_t x, int32_t y, FVM_PbjFilterRegion *out);
  
- /* [GC:] EN: Evaluate a retained shader in destination-space affine coordinates.
-  * The detached raster recorder copies the resulting RGBA tile, not VM handles.
-- * A perspective map is rejected by the caller.
-+ * Optional projection maps device pixel centers into the clip-local plane.
-  * RU: Вычислить удержанный Shader в аффинных координатах назначения.
-  * Независимая запись растра копирует RGBA-тайл, не указатели VM.
-- * Перспективное отображение отклоняет вызывающий. */
-+ * Необязательная проекция переводит центры пикселей в плоскость клипа. */
- FVM_Result fvm_movieclip_shader_draw(FVM_Context *context, FVM_Object &record,
-     const FVM_Affine &world, const FVM_Path *path, FVM_RasterSurface *destination,
-     const double *multiply, const double *add, int even_odd, double stroke_width,
--    FVM_StrokeCaps cap, unsigned join, FVM_MovieRaster *recording, double miter_limit);
-+    FVM_StrokeCaps cap, unsigned join, FVM_MovieRaster *recording, double miter_limit,
-+    const FVM_ProjectivePaintMap *projection);
- 
++
++/* EN: Full extended grid in source-local pixels, plus its visible destination
++ * intersection. region.source_x/y index the extended grid, not the bitmap.
++ * RU: Полная расширенная сетка в локальных пикселях источника и видимое
++ * пересечение с назначением. region.source_x/y индексируют сетку, не растр.
++ */
++typedef struct FVM_PbjFilterGrid {
++    double origin_x;          /* EN: First sample center X. / RU: X центра первого отсчёта. */
++    double origin_y;          /* EN: First sample center Y. / RU: Y центра первого отсчёта. */
++    uint32_t width;           /* EN: Full grid columns. / RU: Столбцы всей сетки. */
++    uint32_t height;          /* EN: Full grid rows. / RU: Строки всей сетки. */
++    FVM_PbjFilterRegion clip; /* EN: Visible window. / RU: Видимое окно. */
++} FVM_PbjFilterGrid;
++
++
++/* EN: Plan a whole-source filter with signed extensions. The original source
++ * origin lands at (x,y); sample centers start at (0.5-left,0.5-top).
++ * A nonpositive extent gives an empty grid (both sizes and clip zero).
++ * Positive extents exceeding uint32 capacity give FVM_OUT_OF_MEMORY.
++ * Invalid dimensions/pointers give FVM_INVALID_ARGUMENT. Preserve out on
++ * failure; no allocation or pixel access. The caller budgets actual samples.
++ * RU: Спланировать фильтр целого источника со знаковыми расширениями.
++ * Начало источника попадает в (x,y); центры начинаются в (0.5-left,0.5-top).
++ * Неположительный размер даёт пустую сетку (оба размера и clip нулевые).
++ * Положительные размеры вне uint32 дают FVM_OUT_OF_MEMORY.
++ * Неверные размеры/указатели дают FVM_INVALID_ARGUMENT. При отказе out
++ * неизменен; без выделения памяти и чтения пикселей. Бюджет — у вызывающего.
++ */
++FVM_API FVM_Result fvm_pbj_filter_extended_grid(uint32_t source_width, uint32_t source_height,
++    const FVM_PbjFilterExtensions *extensions, uint32_t dest_width, uint32_t dest_height,
++    int32_t x, int32_t y, FVM_PbjFilterGrid *out);
++
+ #ifdef __cplusplus
+ }
  #endif
-diff --git a/flashVM/src/standard/shader_paint_render.cpp b/flashVM/src/standard/shader_paint_render.cpp
-index b6946fc3628abe61078cafaa1a07f1f3573e60b1..6d1ca8998e24edc71dff0572f1ca8797c9ec34fd 100644
---- a/flashVM/src/standard/shader_paint_render.cpp
-+++ b/flashVM/src/standard/shader_paint_render.cpp
-@@ -8,6 +8,8 @@
- #include "../avm2/loader_state.hpp"
- #include "../core/execution_work_scope.hpp"
- #include "../render/quality_internal.hpp"
-+#include "../render/raster_blit.h"
-+#include "../capi/projective_paint_internal.hpp"
- #include "flashvm/affine.h"
- #include "flashvm/pbj_rgba.h"
- #include <cmath>
-@@ -46,6 +48,86 @@ FVM_Result transform(FVM_Object &record, const FVM_Affine &world, FVM_Affine &ou
- }
- 
- 
-+/* EN: Numeric mapping of a tile's absolute device pixel centers through
-+ * the projected clip plane and the inverse shader matrix.
-+ * RU: Численное отображение центров пикселей тайла через плоскость
-+ * проецируемого клипа и обратную матрицу шейдера. */
-+struct ProjectiveCoordinates
-+{
-+    const FVM_ProjectivePaintMap *plane; /* EN: Borrowed validated map. / RU: Заимствованная карта. */
-+    FVM_Affine inverse;                   /* EN: Clip to shader. / RU: Клип в шейдер. */
-+    unsigned int x;                       /* EN: Tile origin X. / RU: Начало X. */
-+    unsigned int y;                       /* EN: Tile origin Y. / RU: Начало Y. */
-+};
-+
-+
-+/* EN: Invert device pixel center (column,row); hidden plane returns NOT_FOUND.
-+ * RU: Обратить центр пикселя (столбец,строка); скрытая плоскость — NOT_FOUND. */
-+FVM_Result map_sample(void *opaque, size_t column, size_t row, double *out_x, double *out_y)
-+{
-+    const ProjectiveCoordinates &map = *static_cast<ProjectiveCoordinates *>(opaque);
-+    double x, y;
-+    if (!fvm_projective_paint_local(*map.plane, map.x + column + 0.5,
-+        map.y + row + 0.5, x, y))
-+    {
-+        return FVM_NOT_FOUND;
-+    }
-+    *out_x = map.inverse.xx * x + map.inverse.xy * y + map.inverse.x0;
-+    *out_y = map.inverse.yx * x + map.inverse.yy * y + map.inverse.y0;
-+    return FVM_OK;
-+}
-+
-+
-+/* EN: Apply the existing bitmap color conversion to visible samples only.
-+ * Hidden plane samples must stay transparent even with alpha offsets; the
-+ * final path's sampled style therefore uses identity color coefficients.
-+ * RU: Применить имеющееся преобразование цвета только к видимым отсчётам.
-+ * Скрытые отсчёты прозрачны даже при смещении альфы; итоговый стиль контура
-+ * использует единичные коэффициенты цвета. */
-+FVM_Result projective_color(FVM_ExecutionWorkScope &work, FVM_BitmapPaint &paint,
-+    const fvm_detail::vector<unsigned char> &valid, FVM_RasterSurface &image)
-+{
-+    for (unsigned int k = 0; k < 4; ++k)
-+    {
-+        if (!(std::fabs(paint.multiply[k]) <= 65536 && std::fabs(paint.add[k]) <= 65536))
-+        {
-+            return FVM_INVALID_ARGUMENT;
-+        }
-+    }
-+    for (unsigned int row = 0; row < image.height; ++row)
-+    {
-+        for (unsigned int column = 0; column < image.width; ++column)
-+        {
-+            FVM_Result status = work.step();
-+            if (status != FVM_OK)
-+            {
-+                return status;
-+            }
-+            const size_t index = static_cast<size_t>(row) * image.width + column;
-+            unsigned char *pixel = image.pixels + index * 4U;
-+            if (valid[index])
-+            {
-+                status = fvm_bitmap_sample_rgba(paint, column + 0.5, row + 0.5, pixel);
-+                if (status != FVM_OK)
-+                {
-+                    return status;
-+                }
-+            }
-+            else
-+            {
-+                pixel[0] = pixel[1] = pixel[2] = pixel[3] = 0;
-+            }
-+        }
-+    }
-+    for (unsigned int k = 0; k < 4; ++k)
-+    {
-+        paint.multiply[k] = 1;
-+        paint.add[k] = 0;
-+    }
-+    return FVM_OK;
-+}
-+
-+
- /* EN: Clip a finite bound to a pixel edge before converting to an integer.
-  * RU: Отсечь конечную границу по пикселям перед приведением к целому. */
- unsigned int edge(double value, unsigned int limit)
-@@ -95,7 +177,8 @@ FVM_Result tile(const FVM_Path *path, double stroke_width, unsigned int width,
- FVM_Result fvm_movieclip_shader_draw(FVM_Context *context, FVM_Object &record,
-     const FVM_Affine &world, const FVM_Path *path, FVM_RasterSurface *destination,
-     const double *multiply, const double *add, int even_odd, double stroke_width,
--    FVM_StrokeCaps cap, unsigned join, FVM_MovieRaster *recording, double miter_limit)
-+    FVM_StrokeCaps cap, unsigned join, FVM_MovieRaster *recording, double miter_limit,
-+    const FVM_ProjectivePaintMap *projection)
- try
- {
-     using namespace fvm_avm2;
-@@ -109,7 +192,8 @@ try
-         width = destination->width;
-         height = destination->height;
-     }
--    if (!width || !height || width > 4096 || height > 4096 || !path)
-+    if (!width || !height || width > 4096 || height > 4096 || !path ||
-+        (projection && (stroke_width != 0 || !fvm_projective_paint_map_valid(*projection))))
+diff --git a/flashVM/src/avm2/shader_filter_bitmap.cpp b/flashVM/src/avm2/shader_filter_bitmap.cpp
+index bb5a1043cb34f3c271f1899085eb9e1f65c85e18..4385021f8085eeaa68b91e22e2b089dc4764fa94 100644
+--- a/flashVM/src/avm2/shader_filter_bitmap.cpp
++++ b/flashVM/src/avm2/shader_filter_bitmap.cpp
+@@ -135,13 +135,13 @@ FVM_Result apply_shader_filter(FVM_Object &target, const FVM_Value *args, FVM_Va
+     FVM_PbjFilterExtensions ext;
+     shader_filter_extensions(*args[3].object, ext);
+     if (rect[0] != 0 || rect[1] != 0 || !(rect[2] >= -DBL_MAX && rect[2] <= DBL_MAX) ||
+-        !(rect[3] >= -DBL_MAX && rect[3] <= DBL_MAX) || ext.left || ext.top || ext.right || ext.bottom)
++        !(rect[3] >= -DBL_MAX && rect[3] <= DBL_MAX))
      {
-         return FVM_INVALID_ARGUMENT;
+         return invalid(context, FVM_UNSUPPORTED);
      }
-@@ -121,15 +205,17 @@ try
-     }
-     FVM_Affine device;
-     status = transform(record, world, device);
--    FVM_PbjFloatGrid grid;
--    grid.width = tw;
--    grid.height = th;
--    grid.coordinate = FVM_PBJ_GRID_NO_COORDINATE;
-+    FVM_PbjFloatGrid grid = {tw, th, FVM_PBJ_GRID_NO_COORDINATE, 0, 0, 0, 0};
-+    ProjectiveCoordinates map;
-+    map.plane = projection;
-+    map.x = x;
-+    map.y = y;
-     double x_per_row = 0, y_per_column = 0;
-     if (status == FVM_OK)
+-    FVM_PbjFilterRegion region;
+-    status = fvm_pbj_filter_region(source->width, source->height, bitmap->width, bitmap->height,
+-        pixel_offset(point[0]), pixel_offset(point[1]), &region);
++    FVM_PbjFilterGrid geometry;
++    status = fvm_pbj_filter_extended_grid(source->width, source->height, &ext,
++        bitmap->width, bitmap->height, pixel_offset(point[0]), pixel_offset(point[1]), &geometry);
+     if (status != FVM_OK)
      {
-         status = fvm_affine_inverse_point(&device, FVM_AFFINE_POINT,
--            x + 0.5, y + 0.5, &grid.origin_x, &grid.origin_y);
-+            projection ? 0 : x + 0.5, projection ? 0 : y + 0.5,
-+            &grid.origin_x, &grid.origin_y);
-     }
-     if (status == FVM_OK)
+         return invalid(context, status);
+@@ -157,19 +157,28 @@ FVM_Result apply_shader_filter(FVM_Object &target, const FVM_Value *args, FVM_Va
      {
-@@ -141,6 +227,12 @@ try
-         status = fvm_affine_inverse_point(&device, FVM_AFFINE_VECTOR,
-             0, 1, &x_per_row, &grid.step_y);
+         return raise_error(context, NativeArgumentError, "Shader output incompatible with BitmapData", 2162);
      }
-+    if (projection && status == FVM_OK)
++    /* EN: No positive output area; the program was admitted, but there are
++     * no texture samples to prepare and no destination bytes to publish.
++     * RU: Нет положительной области выхода; программа допущена, но нет
++     * отсчётов для подготовки текстур и байтов назначения для публикации. */
++    if (!geometry.width || !geometry.height)
 +    {
-+        const FVM_Affine inverse = {grid.step_x, y_per_column, x_per_row, grid.step_y,
-+            grid.origin_x, grid.origin_y};
-+        map.inverse = inverse;
++        fvm_value_undefined(&out);
++        return FVM_OK;
 +    }
-     FVM_Value shader;
-     if (status == FVM_OK)
-     {
-@@ -167,13 +259,38 @@ try
+     FVM_PbjFloatGrid grid;
+-    grid.width = source->width;
+-    grid.height = source->height;
++    grid.width = geometry.width;
++    grid.height = geometry.height;
+     grid.coordinate = FVM_PBJ_GRID_NO_COORDINATE;
+-    grid.origin_x = 0.5;
+-    grid.origin_y = 0.5;
++    grid.origin_x = geometry.origin_x;
++    grid.origin_y = geometry.origin_y;
+     grid.step_x = 1.0;
+     grid.step_y = 1.0;
      fvm_detail::vector<float> output;
-     /* EN: Count both the RGBA tile and the recorder's private copy, if any.
-      * RU: Учесть RGBA-тайл и собственную копию записи при её наличии. */
--    status = loader.run(work, grid, recording ? bytes * 2U : bytes, 0, output,
--        x_per_row, y_per_column);
-+    const size_t target_bytes = recording ? bytes * 2U : bytes;
-+    fvm_detail::vector<unsigned char> valid;
-+    if (projection)
-+    {
-+        ShaderGridExecution execution;
-+        status = loader.prepare(work, grid, target_bytes + pixels, 0, execution);
-+        if (status == FVM_OK)
-+        {
-+            status = charge_byte_array(work, pixels);
-+        }
-+        if (status == FVM_OK)
-+        {
-+            valid.resize(pixels);
-+            while (status == FVM_OK && execution.remaining())
-+            {
-+                status = execution.advance_mapped(work, 64, map_sample, &map, valid.begin(), valid.size());
-+            }
-+        }
-+        if (status == FVM_OK)
-+        {
-+            status = execution.take(output);
-+        }
-+    }
-+    else
-+    {
-+        status = loader.run(work, grid, target_bytes, 0, output, x_per_row, y_per_column);
-+    }
-     if (status != FVM_OK)
+     status = plan.run(work, grid, bitmap->pixels.size(), source, output);
+     if (status == FVM_OK)
      {
-         return status;
+-        status = publish(target, *bitmap, work, region, grid.width, output,
++        status = publish(target, *bitmap, work, geometry.clip, grid.width, output,
+             static_cast<unsigned int>(plan.info().output_count));
      }
--    status = charge_byte_array(work, recording ? bytes * 2U : bytes);
-+    status = charge_byte_array(work, target_bytes);
-     if (status != FVM_OK)
-     {
-         return status;
-@@ -198,6 +315,14 @@ try
-         paint.multiply[i] = multiply[i];
-         paint.add[i] = add[i];
-     }
-+    if (projection)
-+    {
-+        status = projective_color(work, paint, valid, image);
-+        if (status != FVM_OK)
-+        {
-+            return status;
-+        }
-+    }
-     const bool aa = context->stage_quality != FVM_STAGE_QUALITY_LOW;
-     /* EN: No Shader VM object is retained by the detached raster command.
-      * RU: Независимая растровая команда не хранит Shader-объект VM. */
-diff --git a/flashVM/tests/pbj_grid.c b/flashVM/tests/pbj_grid.c
-index fac8aeb2093b8ba62316080137f249c1d65b13b3..8d95f705d117e7ad7f7c8a4a73c23d7a612b7424 100644
---- a/flashVM/tests/pbj_grid.c
-+++ b/flashVM/tests/pbj_grid.c
-@@ -208,6 +208,74 @@ static int affine_cases(const FVM_PbjFloatPlan *plan, FVM_PbjFloatGrid *grid)
+     if (status == FVM_OK)
+diff --git a/flashVM/src/capi/pbj_filter.c b/flashVM/src/capi/pbj_filter.c
+index 005a0f7111e10c3478dac257d18c681130607fba..864b00e62a79f49c3c6cee3c4494c7f5ce3ca91e 100644
+--- a/flashVM/src/capi/pbj_filter.c
++++ b/flashVM/src/capi/pbj_filter.c
+@@ -23,16 +23,19 @@ FVM_Result fvm_pbj_filter_bounds(uint32_t width, uint32_t height,
  }
  
  
-+/* EN: Map a test grid with one hidden cell and optional mapping error.
-+ * RU: Отобразить тестовую сетку с одним скрытым отсчётом и возможным отказом. */
-+static FVM_Result mapped(void *opaque, size_t x, size_t y, double *out_x, double *out_y)
-+{
-+    const int fail = *(const int *)opaque;
-+    if (x == 1 && y == 0) {
-+        return FVM_NOT_FOUND;
-+    }
-+    if (x == 1 && y == 1 && fail == 1) {
-+        return FVM_OUT_OF_MEMORY;
-+    }
-+    *out_x = x + 0.5;
-+    *out_y = (y + 0.5) / (x + 1);
-+    if (x == 1 && y == 1 && fail == 2) {
-+        *out_y = (double)FLT_MAX * 2;
-+    }
-+    return FVM_OK;
+-/* EN/RU: See pbj_filter.h. / См. pbj_filter.h. */
+-FVM_Result fvm_pbj_filter_region(uint32_t source_width, uint32_t source_height,
+-    uint32_t dest_width, uint32_t dest_height, int32_t x, int32_t y, FVM_PbjFilterRegion *out)
++/* EN: Intersect integer source extents translated by exact double offsets,
++ * which may exceed signed32 after an extension. Inputs already validated.
++ * Returns a by-value clipped window; no memory except local arithmetic.
++ * RU: Пересечь целые размеры источника при точном сдвиге double, который
++ * после расширения может выйти за signed32. Входы уже проверены.
++ * Возвращает отсечённое окно по значению; только локальная арифметика.
++ */
++static FVM_PbjFilterRegion clip_region(uint32_t source_width, uint32_t source_height,
++    uint32_t dest_width, uint32_t dest_height, double x, double y)
+ {
+     FVM_PbjFilterRegion value = {0, 0, 0, 0, 0, 0};
+     double left, top, right, bottom;
+ 
+-    if (!source_width || !source_height || !dest_width || !dest_height || !out) {
+-        return FVM_INVALID_ARGUMENT;
+-    }
+     left = x > 0 ? (double)x : 0.0;
+     top = y > 0 ? (double)y : 0.0;
+     right = (double)x + source_width;
+@@ -51,6 +54,49 @@ FVM_Result fvm_pbj_filter_region(uint32_t source_width, uint32_t source_height,
+         value.width = (uint32_t)(right - left);
+         value.height = (uint32_t)(bottom - top);
+     }
++    return value;
 +}
 +
 +
-+/* EN: Verify exact mapped mask, clipping, cancellation and callback failure.
-+ * RU: Проверить точную маску, отсечение, отмену и отказ отображения. */
-+static int mapped_cases(const FVM_PbjFloatPlan *plan, FVM_PbjFloatGrid *grid)
++/* EN/RU: See pbj_filter.h. / См. pbj_filter.h. */
++FVM_Result fvm_pbj_filter_region(uint32_t source_width, uint32_t source_height,
++    uint32_t dest_width, uint32_t dest_height, int32_t x, int32_t y, FVM_PbjFilterRegion *out)
 +{
-+    double input[2] = {4, -2};
-+    unsigned char mask[4] = {9, 9, 9, 9};
-+    float out[8];
-+    size_t next = 99;
-+    size_t limit = 2;
-+    int fail = 1;
-+    int ok;
-+
-+    reset(out, 8);
-+    ok = check(fvm_pbj_number_grid_run_mapped_range(plan, grid, mapped, &fail,
-+        input, 2, 0, 4, NULL, NULL, out, 8, mask, 3, NULL, NULL, &next) ==
-+        FVM_INVALID_ARGUMENT && next == 99 && mask[0] == 9 && out[0] == -9,
-+        "mapped admission requires exact full mask");
-+    ok = check(fvm_pbj_number_grid_run_mapped_range(plan, grid, mapped, &fail,
-+        input, 2, 0, 4, NULL, NULL, out, 8, mask, 4, stop, &limit, &next) ==
-+        FVM_ERROR && next == 2 && mask[0] == 1 && mask[1] == 0 && mask[2] == 9 &&
-+        out[0] == 0.5f && out[1] == 0.5f && out[2] == 0 && out[3] == 0 &&
-+        out[4] == -9 && out[7] == -9, "mapped cancel after hidden sample") && ok;
-+    ok = check(fvm_pbj_number_grid_run_mapped_range(plan, grid, mapped, &fail,
-+        input, 2, next, 2, NULL, NULL, out, 8, mask, 4, NULL, NULL, &next) ==
-+        FVM_OUT_OF_MEMORY && next == 3 && mask[2] == 1 && mask[3] == 9 &&
-+        out[4] == 0.5f && out[5] == 1.5f && out[6] == -9,
-+        "mapped callback error preserves sample and mask") && ok;
-+    fail = 2;
-+    ok = check(fvm_pbj_number_grid_run_mapped_range(plan, grid, mapped, &fail,
-+        input, 2, next, 1, NULL, NULL, out, 8, mask, 4, NULL, NULL, &next) ==
-+        FVM_ERROR && next == 3 && mask[3] == 9 && out[6] == -9,
-+        "mapped coordinate overflow preserves sample") && ok;
-+    fail = 0;
-+    ok = check(fvm_pbj_number_grid_run_mapped_range(plan, grid, mapped, &fail,
-+        input, 2, next, 1, NULL, NULL, out, 8, mask, 4, NULL, NULL, &next) ==
-+        FVM_OK && next == 4 && mask[3] == 1 && out[6] == 1.5f && out[7] == 0.75f,
-+        "mapped resume on absolute indices") && ok;
-+    grid->coordinate = FVM_PBJ_GRID_NO_COORDINATE;
-+    ok = check(fvm_pbj_number_grid_run_mapped_range(plan, grid, mapped, &fail,
-+        input, 2, 0, 4, NULL, NULL, out, 8, mask, 4, NULL, NULL, &next) ==
-+        FVM_OK && next == 4 && mask[1] == 0 && out[0] == 4 && out[1] == -2 &&
-+        out[2] == 0 && out[3] == 0 && out[6] == 4 && out[7] == -2,
-+        "uniform-only map still clips") && ok;
-+    grid->coordinate = 0;
-+    return ok;
-+}
-+
-+
- /* EN: Return coordinates as texture values, fail at the fourth sample if asked.
-  * RU: Вернуть координаты как значения текстуры, при запросе отказать на четвёртом отсчёте.
-  */
-@@ -227,6 +295,22 @@ static FVM_Result sample_coordinates(void *opaque, unsigned int image_index,
- }
- 
- 
-+/* EN: Count real texture callbacks; hidden coordinates must not reach it.
-+ * RU: Считать реальные обращения к текстуре; скрытые координаты не доходят. */
-+static FVM_Result count_samples(void *opaque, unsigned int image_index,
-+    FVM_PbjTextureFilter filter, float x, float y, float *result, size_t count)
-+{
-+    size_t *calls = (size_t *)opaque;
-+    ++*calls;
-+    if (image_index != 7 || count != 2 || filter != FVM_PBJ_TEXTURE_NEAREST) {
++    if (!source_width || !source_height || !dest_width || !dest_height || !out) {
 +        return FVM_INVALID_ARGUMENT;
 +    }
-+    result[0] = x;
-+    result[1] = y;
++    *out = clip_region(source_width, source_height, dest_width, dest_height, x, y);
 +    return FVM_OK;
 +}
 +
 +
- /* EN: Exercise sampled range and callback failure; no later sample is written.
-  * RU: Проверить текстурный интервал и отказ выборки; дальнейшие отсчёты не записываются.
-  */
-@@ -258,6 +342,16 @@ static int sampled_ranges(FVM_PbjFloatGrid *grid)
-         sample_coordinates, &fail, out, 8, NULL, NULL, &next) == FVM_OK &&
-         next == 4 && out[6] == 1.5f && out[7] == 1.5f && out[0] == -9,
-         "resume after callback failure with stable inputs") && ok;
-+    {
-+        unsigned char mask[4] = {9, 9, 9, 9};
-+        size_t calls = 0;
-+        fail = 0;
-+        next = 99;
-+        ok = check(fvm_pbj_number_grid_run_mapped_range(plan, grid, mapped, &fail,
-+            input, 2, 0, 4, count_samples, &calls, out, 8, mask, 4, NULL, NULL, &next) ==
-+            FVM_OK && calls == 3 && next == 4 && mask[1] == 0 &&
-+            out[2] == 0 && out[3] == 0, "hidden sample skips texture callback") && ok;
++/* EN/RU: See pbj_filter.h. / См. pbj_filter.h. */
++FVM_Result fvm_pbj_filter_extended_grid(uint32_t source_width, uint32_t source_height,
++    const FVM_PbjFilterExtensions *extensions, uint32_t dest_width, uint32_t dest_height,
++    int32_t x, int32_t y, FVM_PbjFilterGrid *out)
++{
++    FVM_PbjFilterBounds bounds;
++    FVM_PbjFilterGrid value = {0, 0, 0, 0, {0, 0, 0, 0, 0, 0}};
++    FVM_Result status;
++
++    if (!dest_width || !dest_height || !out) {
++        return FVM_INVALID_ARGUMENT;
 +    }
-     fvm_pbj_float_plan_destroy(plan);
-     return ok;
++    status = fvm_pbj_filter_bounds(source_width, source_height, extensions, &bounds);
++    if (status != FVM_OK) {
++        return status;
++    }
++    value.origin_x = bounds.x + 0.5;
++    value.origin_y = bounds.y + 0.5;
++    if (bounds.width > 0 && bounds.height > 0) {
++        if (bounds.width > UINT32_MAX || bounds.height > UINT32_MAX) {
++            return FVM_OUT_OF_MEMORY;
++        }
++        value.width = (uint32_t)bounds.width;
++        value.height = (uint32_t)bounds.height;
++        value.clip = clip_region(value.width, value.height, dest_width, dest_height,
++            (double)x + bounds.x, (double)y + bounds.y);
++    }
+     *out = value;
+     return FVM_OK;
  }
-@@ -333,6 +427,7 @@ int main(void)
-     grid.step_x = 1.0;
-     ok = range_cases(plan, &grid) && ok;
-     ok = affine_cases(plan, &grid) && ok;
-+    ok = mapped_cases(plan, &grid) && ok;
-     ok = sampled_ranges(&grid) && ok;
-     fvm_pbj_float_plan_destroy(plan);
+diff --git a/flashVM/tests/pbj_filter.c b/flashVM/tests/pbj_filter.c
+index 3b3843b9d493029d44a0654687a8ca529073e076..47d8d434f177fc5fdd2201cccf96a4b48dcfbf03 100644
+--- a/flashVM/tests/pbj_filter.c
++++ b/flashVM/tests/pbj_filter.c
+@@ -23,6 +23,7 @@ int main(void)
+     FVM_PbjFilterExtensions ext = {0, 0, 0, 0};
+     FVM_PbjFilterBounds bounds;
+     FVM_PbjFilterRegion region;
++    FVM_PbjFilterGrid grid;
+     int ok;
+ 
+     ok = check(fvm_pbj_filter_bounds(100, 80, &ext, &bounds) == FVM_OK &&
+@@ -66,8 +67,54 @@ int main(void)
+         "wide unsigned geometry") && ok;
+     ok = check(fvm_pbj_filter_region(0, 8, 8, 6, 0, 0, &region) == FVM_INVALID_ARGUMENT &&
+         region.width == 2147483647UL, "invalid dimensions unchanged") && ok;
++    ext.left = 1;
++    ext.top = 2;
++    ext.right = 3;
++    ext.bottom = 4;
++    ok = check(fvm_pbj_filter_extended_grid(4, 3, &ext, 10, 10, 0, 1, &grid) == FVM_OK &&
++        grid.origin_x == -0.5 && grid.origin_y == -1.5 && grid.width == 8 &&
++        grid.height == 9 && grid.clip.source_x == 1 && grid.clip.source_y == 1 &&
++        grid.clip.dest_x == 0 && grid.clip.dest_y == 0 &&
++        grid.clip.width == 7 && grid.clip.height == 8,
++        "asymmetric expansion clipped at left and top") && ok;
++    ok = check(fvm_pbj_filter_extended_grid(4, 3, &ext, 5, 6, 4, 5, &grid) == FVM_OK &&
++        grid.clip.source_x == 0 && grid.clip.source_y == 0 &&
++        grid.clip.dest_x == 3 && grid.clip.dest_y == 3 &&
++        grid.clip.width == 2 && grid.clip.height == 3,
++        "asymmetric expansion clipped at right and bottom") && ok;
++    ext.left = -1;
++    ext.top = -2;
++    ext.right = 1;
++    ext.bottom = 0;
++    ok = check(fvm_pbj_filter_extended_grid(4, 3, &ext, 10, 10, 1, 1, &grid) == FVM_OK &&
++        grid.origin_x == 1.5 && grid.origin_y == 2.5 && grid.width == 4 &&
++        grid.height == 1 && grid.clip.dest_x == 2 && grid.clip.dest_y == 3 &&
++        grid.clip.width == 4 && grid.clip.height == 1,
++        "signed crop retains original coordinate origin") && ok;
++    ext.top = -3;
++    ok = check(fvm_pbj_filter_extended_grid(4, 3, &ext, 10, 10, 1, 1, &grid) == FVM_OK &&
++        grid.origin_y == 3.5 && grid.width == 0 && grid.height == 0 &&
++        grid.clip.width == 0 && grid.clip.height == 0,
++        "empty crop") && ok;
++    ext.left = INT32_MAX;
++    ext.right = INT32_MAX;
++    ext.top = 0;
++    ok = check(fvm_pbj_filter_extended_grid(2, 1, &ext, 4, 4, 0, 0, &grid) == FVM_OUT_OF_MEMORY &&
++        grid.origin_y == 3.5 && grid.width == 0, "unrepresentable width preserves output") && ok;
++    ext.right = 0;
++    ok = check(fvm_pbj_filter_extended_grid(2, 1, &ext, 4, 4, INT32_MIN, 0, &grid) == FVM_OK &&
++        grid.width == 2147483649UL && grid.clip.width == 0 &&
++        grid.origin_x == -2147483646.5,
++        "translation below INT32_MIN does not wrap") && ok;
++    ext.left = INT32_MIN;
++    ext.right = INT32_MAX;
++    ok = check(fvm_pbj_filter_extended_grid(5, 1, &ext, 4, 4, INT32_MAX, 0, &grid) == FVM_OK &&
++        grid.width == 4 && grid.clip.width == 0 && grid.origin_x == 2147483648.5,
++        "translation above INT32_MAX does not wrap") && ok;
++    ok = check(fvm_pbj_filter_extended_grid(5, 1, NULL, 4, 4, 0, 0, &grid) == FVM_INVALID_ARGUMENT &&
++        grid.origin_x == 2147483648.5 && grid.width == 4, "invalid extended grid unchanged") && ok;
      if (ok) {
+-        puts("PBJ filter bounds signed and transactional geometry passed");
++        puts("PBJ filter bounds, extended grid, signed and transactional geometry passed");
+     }
+     return ok ? 0 : 1;
+ }
