@@ -1,7 +1,7 @@
 # Copyright (c) 2026 bhgv
 # EN: Publish the exact checked ShaderEvent and sampled PBJ source tree after native ARM64 validation.
 # RU: Опубликовать проверенное дерево ShaderEvent и текстурных PBJ после проверки ARM64.
-name: Verify all historical PBJ output widths and publish source tree
+name: Verify bounded PBJ grid ranges and detached GC lifecycle
 on:
     push:
         branches: [source-only-v02572-prep]
@@ -18,12 +18,12 @@ jobs:
             - name: Reproduce source candidate and install host tools
               run: |
                   set -eu
-                  base=a6d593eb6724564312147b4cbbd985fa5a3366ce
+                  base=1390c5b09569415286db6c7aeb3f1ec570511d9b
                   cp tools/network-cmake310-transfer.diff "$RUNNER_TEMP/candidate.diff"
                   git fetch --no-tags --depth=1 https://github.com/bhgv/flashVM.git "$base"
                   git checkout --detach FETCH_HEAD
                   git apply --index "$RUNNER_TEMP/candidate.diff"
-                  test "$(git write-tree)" = dd3b74117d4dff1b4f38b9236928633abf127e45
+                  test "$(git write-tree)" = 74a9281ac14fcc046cc884466bfc162bf3b811bc
                   sudo apt-get update
                   sudo apt-get install -y build-essential python3-fonttools python3-pil default-jre-headless ninja-build
             - name: Build original CMake 3.10.3 for ARM64
@@ -39,7 +39,7 @@ jobs:
                   make -j4
                   echo "CMAKE=$PWD/bin/cmake" >> "$GITHUB_ENV"
                   echo "CTEST=$PWD/bin/ctest" >> "$GITHUB_ENV"
-            - name: Verify native ARM64 padding proof, event retention and sample grids
+            - name: Verify native ARM64 detached execution, ranges, and grid rollback
               run: |
                   set -eu
                   root="$PWD"
@@ -59,6 +59,10 @@ jobs:
                   ./flashvm_tests_pbj_number
                   "$CMAKE" --build . --target flashvm_tests_pbj_sample_plan -- -j4
                   ./flashvm_tests_pbj_sample_plan
+                  "$CMAKE" --build . --target flashvm_tests_pbj_grid -- -j4
+                  ./flashvm_tests_pbj_grid
+                  "$CMAKE" --build . --target flashvm_tests_avm2_shader_grid_execution -- -j4
+                  ./flashvm_tests_avm2_shader_grid_execution
                   asc_dir="$root/flashVM/tests/fixtures/avm2/swf10"
                   ruffle=$(PYTHONPATH="$asc_dir" python3 -c 'from prepare_asc import prepare; print(prepare(None))')
                   git -C "$ruffle" sparse-checkout add tests/tests/swfs/avm2/pixelbender_shaderjob_output_channels
@@ -88,8 +92,8 @@ jobs:
               run: |
                   set -eu
                   repo=https://github.com/bhgv/flashVM.git
-                  base=a6d593eb6724564312147b4cbbd985fa5a3366ce
-                  expected=dd3b74117d4dff1b4f38b9236928633abf127e45
+                  base=1390c5b09569415286db6c7aeb3f1ec570511d9b
+                  expected=74a9281ac14fcc046cc884466bfc162bf3b811bc
                   cp tools/network-cmake310-transfer.diff "$RUNNER_TEMP/network-cmake310-transfer.diff"
                   git fetch --no-tags --depth=1 "$repo" "$base"
                   git checkout --detach FETCH_HEAD
@@ -106,10 +110,10 @@ jobs:
                       gcc -std=c90 -pedantic-errors -Wall -Wextra -Werror -fsanitize=address,undefined -fno-omit-frame-pointer -no-pie -g -IflashVM/include flashVM/src/capi/pbj*.c "$source" -lm -o "$RUNNER_TEMP/$name"
                       "$RUNNER_TEMP/$name"
                   done
-                  printf '#include "flashvm/pbj_info.h"\n' | g++ -x c++ -std=c++98 -pedantic-errors -fsyntax-only -IflashVM/include -
+                  printf '#include "flashvm/pbj_number_plan.h"\n' | g++ -x c++ -std=c++98 -pedantic-errors -fsyntax-only -IflashVM/include -
                   git config user.name bhgv
                   git config user.email bhgv@bhgv.bhgv
-                  git commit -m 'v0.2610 Prove unread PBJ padding before recovering finite errors' -m 'Preserve real arithmetic and callback failures; execute all historical scalar/vector output widths and add C and AS rollback regressions.'
+                  git commit -m 'v0.2611 Add bounded PBJ range API and detached grid execution' -m 'Share absolute coordinate traversal and native staging across synchronous jobs, filters and future owner-managed asynchronous execution; prove resume, GC and late-error rollback.'
                   test "$(git rev-parse HEAD^{tree})" = "$expected"
                   test "$(git ls-remote "$repo" refs/heads/master | cut -f1)" = "$base"
                   git push "$repo" HEAD:refs/heads/master
