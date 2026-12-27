@@ -23,8 +23,6 @@
 #include "graphics.hpp"
 #include "text_field.hpp"
 #include "graphics_path_value.hpp"
-#include "timeline_scenes.hpp"
-#include "caller_api_level.hpp"
 #include "graphics_data_value.hpp"
 #include "display_spatial.hpp"
 #include "transform_spatial.hpp"
@@ -256,7 +254,7 @@ FVM_Result ObjectPropertyOperation::call(const FVM_Value &receiver, const FVM_Va
     if (graphics_data_object(graphic_data))
     {
         const bool fixed = graphic_data == NativeGraphicsPath ?
-            graphics_path_property(key) || graphics_path_arity(key, context) != FVM_AVM2_NO_METHOD :
+            graphics_path_property(key) || graphics_path_arity(key) != FVM_AVM2_NO_METHOD :
             graphics_data_property(graphic_data, key);
         if (write)
         {
@@ -293,13 +291,12 @@ FVM_Result ObjectPropertyOperation::call(const FVM_Value &receiver, const FVM_Va
     const GlobalNative id = builtin_class_id(context, receiver);
     FVM_Value option;
     const bool static_option = swf10_option_class(id) && native_version_allowed(id, frame_.script_.movie.swf_version, frame_.script_.movie.api_profile) &&
-        read_option_constant(id, key, option, caller_fp11(context, frame_.script_.movie.swf_version)) == FVM_OK;
+        read_option_constant(id, key, option) == FVM_OK;
     bool fixed = (id == NativeFontType && text_constant(context, id, key, option) == FVM_OK) ||
         static_option || (id == NativeTextLine && core_name(key, "MAX_LINE_WIDTH")) ||
         fte_line_property(object, key) || (array && core_name(key, "length")) ||
         (loader_instance(context, DisplayObjectType, receiver) &&
-         (spatial_display_property(key, frame_.script_.movie.swf_version) ||
-          movieclip_playing_property(object, key, frame_.script_.movie.swf_version)));
+         spatial_display_property(key, frame_.script_.movie.swf_version));
     if (target.storage)
     {
         const TraitKey trait = {domain->public_namespace, key.string, fvm_value_string_size(&key)};

@@ -3,7 +3,6 @@
  * RU: GraphicsPath хранит живые ссылки AVM2 на векторы и использует общий C ABI.
  */
 #include "activation.hpp"
-#include "caller_api_level.hpp"
 #include "abc_ids.h"
 #include "core_members.hpp"
 #include "graphics_path_value.hpp"
@@ -37,20 +36,16 @@ const CommandMethod Methods[] = {
     {"lineTo", FVM_GRAPHICS_PATH_LINE_TO, 2, 0},
     {"curveTo", FVM_GRAPHICS_PATH_CURVE_TO, 4, 0},
     {"wideMoveTo", FVM_GRAPHICS_PATH_WIDE_MOVE_TO, 2, 2},
-    {"wideLineTo", FVM_GRAPHICS_PATH_WIDE_LINE_TO, 2, 2},
-    {"cubicCurveTo", FVM_GRAPHICS_PATH_CUBIC_CURVE_TO, 6, 0}
+    {"wideLineTo", FVM_GRAPHICS_PATH_WIDE_LINE_TO, 2, 2}
 };
 
-/* EN: The cubic command is FP11-only, including bound method lookup.
- * RU: Кубическая команда доступна с FP11, включая поиск связанного метода. */
-const CommandMethod *find_method(const FVM_Value &name, FVM_Context *context)
+const CommandMethod *find_method(const FVM_Value &name)
 {
     for (size_t i = 0; i < sizeof(Methods) / sizeof(*Methods); ++i)
     {
         if (core_name(name, Methods[i].name))
         {
-            return Methods[i].command != FVM_GRAPHICS_PATH_CUBIC_CURVE_TO || caller_fp11(context) ?
-                Methods + i : 0;
+            return Methods + i;
         }
     }
     return 0;
@@ -100,9 +95,9 @@ bool graphics_path_property(const FVM_Value &name)
 }
 
 
-size_t graphics_path_arity(const FVM_Value &name, FVM_Context *context)
+size_t graphics_path_arity(const FVM_Value &name)
 {
-    const CommandMethod *method = find_method(name, context);
+    const CommandMethod *method = find_method(name);
     return method ? method->count : FVM_AVM2_NO_METHOD;
 }
 
@@ -123,7 +118,7 @@ FVM_Result write_graphics_path_field(FVM_Object &path, const FVM_Value &name, co
 {
     const unsigned long slot = field_slot(name);
     FVM_Context *context = path.owner;
-    if (slot == LibraryFourth || find_method(name, context))
+    if (slot == LibraryFourth || find_method(name))
     {
         return raise_error(context, NativeReferenceError, "Read-only GraphicsPath member", FVM_AVM2_READ_ONLY_ERROR);
     }
@@ -205,7 +200,7 @@ FVM_Result LibraryOperation::graphics_path_method(FVM_Object &path, const FVM_Va
     size_t count, const FVM_Value *args, FVM_Value &out)
 {
     FVM_Context *context = path.owner;
-    const CommandMethod *method = find_method(name, context);
+    const CommandMethod *method = find_method(name);
     if (!method)
     {
         return FVM_NOT_FOUND;

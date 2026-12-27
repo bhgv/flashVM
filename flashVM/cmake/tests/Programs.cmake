@@ -108,18 +108,15 @@ function(fvm_add_program source)
                     "${PROJECT_SOURCE_DIR}/examples/actionscript/swf13_output_progress/OutputProgressMovie.as")
         elseif((target STREQUAL "flashvm_tests_avm2_remove_children" OR
                 target STREQUAL "flashvm_tests_avm2_net_stream_dispose" OR
-                target STREQUAL "flashvm_tests_avm2_gc_hint" OR
-                target STREQUAL "flashvm_tests_avm2_timeline_paths") AND
+                target STREQUAL "flashvm_tests_avm2_gc_hint") AND
                FVM_RUFFLE_ASC_ROOT AND NOT CMAKE_CROSSCOMPILING)
             find_package(PythonInterp 3 REQUIRED)
             if(target STREQUAL "flashvm_tests_avm2_remove_children")
                 set(asc_document "swf13_remove_children/RemoveChildrenMovie.as")
             elseif(target STREQUAL "flashvm_tests_avm2_net_stream_dispose")
                 set(asc_document "swf13_net_stream_dispose/NetStreamDisposeMovie.as")
-            elseif(target STREQUAL "flashvm_tests_avm2_gc_hint")
-                set(asc_document "swf13_gc_hint/GCHintMovie.as")
             else()
-                set(asc_document "swf13_timeline_paths/TimelinePathMovie.as")
+                set(asc_document "swf13_gc_hint/GCHintMovie.as")
             endif()
             add_test(NAME ${target}
                 COMMAND "${PYTHON_EXECUTABLE}"
@@ -421,7 +418,6 @@ function(fvm_add_program source)
               target STREQUAL "flashvm_tests_avm2_remove_children" OR
               target STREQUAL "flashvm_tests_avm2_net_stream_dispose" OR
               target STREQUAL "flashvm_tests_avm2_gc_hint" OR
-              target STREQUAL "flashvm_tests_avm2_timeline_paths" OR
               target STREQUAL "flashvm_tests_avm2_player9_host" OR
               target STREQUAL "flashvm_tests_avm2_sound_extract" OR
               target STREQUAL "flashvm_tests_avm2_sound_dynamic" OR
@@ -447,7 +443,6 @@ function(fvm_add_program source)
             target STREQUAL "flashvm_tests_avm2_remove_children" OR
             target STREQUAL "flashvm_tests_avm2_net_stream_dispose" OR
             target STREQUAL "flashvm_tests_avm2_gc_hint" OR
-            target STREQUAL "flashvm_tests_avm2_timeline_paths" OR
             target STREQUAL "flashvm_tests_avm2_cursor" OR
               target STREQUAL "flashvm_tests_avm2_microphone_enhanced" OR
               target STREQUAL "flashvm_tests_avm2_stage_video_objects" OR

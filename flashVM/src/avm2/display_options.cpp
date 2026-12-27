@@ -443,19 +443,8 @@ bool text_engine_option_value(GlobalNative id, const FVM_Value &value)
 
 
 /* EN/RU: See display_options.hpp. / См. display_options.hpp. */
-FVM_Result read_option_constant(GlobalNative id, const FVM_Value &key, FVM_Value &out, bool fp11)
+FVM_Result read_option_constant(GlobalNative id, const FVM_Value &key, FVM_Value &out)
 {
-    /* EN: New selector on a class already available in FP10.
-     * RU: Новый селектор в классе, уже доступном в FP10. */
-    if (id == NativeGraphicsPathCommand && core_name(key, "CUBIC_CURVE_TO"))
-    {
-        if (!fp11)
-        {
-            return FVM_NOT_FOUND;
-        }
-        fvm_value_number(&out, FVM_GRAPHICS_PATH_CUBIC_CURVE_TO);
-        return FVM_OK;
-    }
     const bool engine = text_engine_option_class(id);
     const OptionConstant *entries = engine ? EngineConstants : Constants;
     const size_t count = engine ? sizeof(EngineConstants) / sizeof(*EngineConstants) :

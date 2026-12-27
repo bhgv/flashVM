@@ -3,9 +3,6 @@
  * RU: Читать диапазоны сцен и снимки меток из нативной шкалы.
  */
 #include "timeline_scenes.hpp"
-#include "caller_api_level.hpp"
-#include "graphics.hpp"
-#include "flashvm/movieclip.h"
 #include "frame_phases.hpp"
 #include "loader_state.hpp"
 #include "../core/execution_work_scope.hpp"
@@ -294,28 +291,9 @@ bool has_timeline_property(const FVM_Value &name)
 }
 
 
-/* EN/RU: See timeline_scenes.hpp. / См. timeline_scenes.hpp. */
-bool movieclip_playing_property(FVM_Object *clip, const FVM_Value &name, unsigned int version)
-{
-    return clip && load_name(name, "isPlaying") && display_matches(clip, MovieClipType) &&
-        caller_fp11(clip->owner, version);
-}
-
-
 /* [GC:] EN/RU: See timeline_scenes.hpp. / См. timeline_scenes.hpp. */
 FVM_Result read_timeline_property(FVM_Object &clip, const FVM_Value &name, FVM_ExecutionWorkScope &work, FVM_Value &out)
 {
-    if (load_name(name, "isPlaying"))
-    {
-        FVM_MovieClipPlaybackInfo playback;
-        playback.struct_size = sizeof(playback);
-        const FVM_Result result = fvm_movieclip_get_playback_info(clip.owner, &clip, &playback);
-        if (result == FVM_OK)
-        {
-            fvm_value_boolean(&out, playback.playing);
-        }
-        return result;
-    }
     FVM_Object *data = 0;
     Timeline timeline;
     FVM_Result result = state(&clip, data);

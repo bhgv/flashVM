@@ -1,6 +1,5 @@
 # Global project help
 
-[MovieClip.isPlaying and cubic GraphicsPath FP11.0](../flashVM/doc/AVM2_TIMELINE_PATHS.md) · [Tutorial](../flashVM/examples/actionscript/swf13_timeline_paths/README.md).
 [System GC hint FP11.0](../flashVM/doc/AVM2_GC_HINT.md) · [Tutorial](../flashVM/examples/actionscript/swf13_gc_hint/README.md).
 
 [NetStream.dispose FP11.0](../flashVM/doc/AVM2_NET_STREAM_DISPOSE.md) · [Tutorial](../flashVM/examples/actionscript/swf13_net_stream_dispose/README.md).

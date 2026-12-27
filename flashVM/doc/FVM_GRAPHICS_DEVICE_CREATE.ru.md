@@ -1,0 +1,38 @@
+# fvm_graphics_device_create
+
+[English](FVM_GRAPHICS_DEVICE_CREATE.md) · [Устройство и провайдер](GRAPHICS_DEVICE.ru.md) · [Учебный пример](../examples/embedding/graphics_device/README.ru.md)
+
+Создать графическое устройство потока владельца с нативным провайдером.
+
+## Синтаксис
+
+```c
+#include <flashvm/graphics_device.h>
+FVM_Result fvm_graphics_device_create(const FVM_GraphicsDeviceConfig *config, const FVM_GraphicsBackend *backend, void *state, FVM_GraphicsDevice **out);
+```
+
+Библиотека: flashvm.
+
+## Параметры, владение и ограничения
+
+config: пределы точного размера. backend: ABI v1, все callback обязательны, таблица копируется. state: непрозрачное состояние, владение передаётся только при успехе. out: записываемый указатель; при ошибке неизменен.
+
+Вызывать только из потока владельца, без повторного входа из callback. Доступно в нативных сборках FlashVM, независимо от исторической версии SWF; привязка Stage3D пока отсутствует.
+
+## Результат и ошибки
+
+FVM_OK, FVM_INVALID_ARGUMENT для неверных входов, FVM_OUT_OF_MEMORY при нехватке памяти таблицы. При создании callback не вызываются.
+
+[Объявление](../include/flashvm/graphics_device.h#L104).
+
+<!-- source-links:start -->
+## Исходники / Source declarations
+
+Ссылки ведут к объявлениям/определениям в текущем дереве исходников;
+номера строк обновляются скриптом `scripts/link_documentation_sources.py`.
+Source line links describe the current checkout, including in historical notes.
+
+| Символ / Symbol | Вид / Kind | Исходник / Source |
+| --- | --- | --- |
+| `fvm_graphics_device_create` | function | [include/flashvm/graphics_device.h:104](../include/flashvm/graphics_device.h#L104) |
+<!-- source-links:end -->
