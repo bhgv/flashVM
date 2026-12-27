@@ -66,14 +66,16 @@ jobs:
                   for target in flashvm_player flashvm_frontend_cursor flashvm_frontend_cursor_shape flashvm_frontend_sdl_ownership flashvm_frontend_offscreen_window flashvm_tests_avm2_cursor; do
                       "$CMAKE" --build . --target "$target" -- -j4
                   done
-                  export SDL_AUDIODRIVER=dummy SDL_RENDER_DRIVER=software
-                  "$CTEST" -R '^(flashvm_frontend_(cursor|sdl_ownership|offscreen_window)|flashvm_player_legacy_cursor_(interpreter|jit)|flashvm_tests_avm2_cursor)$' -V
-                  # EN: Required X11 system shape check, not an accepted skip.
-                  # RU: Обязательная проверка системных форм X11, без принятия пропуска.
-                  SDL_VIDEODRIVER=x11 xvfb-run -a ./frontend/flashvm_frontend_cursor_shape
-                  xvfb-run -a python3 "$root/flashVM/frontend/tests/cursor_host_movie.py" --ruffle "$ruffle"                     --player "$PWD/frontend/flashvm_player"                     --source "$root/flashVM/examples/actionscript/swf10_mouse_cursor/CursorHostMovie.as"
+                  # EN: Existing fixtures own their SDL hint state. Run independent probes even if one fails.
+                  # RU: Прежние тесты владеют состоянием SDL hints. Запускать независимые проверки при отказе одной.
+                  unset SDL_RENDER_DRIVER SDL_AUDIODRIVER
+                  result=0
+                  "$CTEST" -R '^(flashvm_frontend_(cursor|sdl_ownership|offscreen_window)|flashvm_player_legacy_cursor_(interpreter|jit)|flashvm_tests_avm2_cursor)$' -V || result=1
+                  SDL_VIDEODRIVER=x11 SDL_RENDER_DRIVER=software xvfb-run -a ./frontend/flashvm_frontend_cursor_shape || result=1
+                  xvfb-run -a python3 "$root/flashVM/frontend/tests/cursor_host_movie.py" --ruffle "$ruffle" --player "$PWD/frontend/flashvm_player" --source "$root/flashVM/examples/actionscript/swf10_mouse_cursor/CursorHostMovie.as" || result=1
                   cd "$root"
                   python3 tools/check_source_only.py
+                  exit "$result"
     x86:
         runs-on: ubuntu-24.04
         timeout-minutes: 55
@@ -132,14 +134,16 @@ jobs:
                   for target in flashvm_player flashvm_frontend_cursor flashvm_frontend_cursor_shape flashvm_frontend_sdl_ownership flashvm_frontend_offscreen_window flashvm_tests_avm2_cursor; do
                       "$CMAKE" --build . --target "$target" -- -j4
                   done
-                  export SDL_AUDIODRIVER=dummy SDL_RENDER_DRIVER=software
-                  "$CTEST" -R '^(flashvm_frontend_(cursor|sdl_ownership|offscreen_window)|flashvm_player_legacy_cursor_(interpreter|jit)|flashvm_tests_avm2_cursor)$' -V
-                  # EN: Required X11 system shape check, not an accepted skip.
-                  # RU: Обязательная проверка системных форм X11, без принятия пропуска.
-                  SDL_VIDEODRIVER=x11 xvfb-run -a ./frontend/flashvm_frontend_cursor_shape
-                  xvfb-run -a python3 "$root/flashVM/frontend/tests/cursor_host_movie.py" --ruffle "$ruffle"                     --player "$PWD/frontend/flashvm_player"                     --source "$root/flashVM/examples/actionscript/swf10_mouse_cursor/CursorHostMovie.as"
+                  # EN: Existing fixtures own their SDL hint state. Run independent probes even if one fails.
+                  # RU: Прежние тесты владеют состоянием SDL hints. Запускать независимые проверки при отказе одной.
+                  unset SDL_RENDER_DRIVER SDL_AUDIODRIVER
+                  result=0
+                  "$CTEST" -R '^(flashvm_frontend_(cursor|sdl_ownership|offscreen_window)|flashvm_player_legacy_cursor_(interpreter|jit)|flashvm_tests_avm2_cursor)$' -V || result=1
+                  SDL_VIDEODRIVER=x11 SDL_RENDER_DRIVER=software xvfb-run -a ./frontend/flashvm_frontend_cursor_shape || result=1
+                  xvfb-run -a python3 "$root/flashVM/frontend/tests/cursor_host_movie.py" --ruffle "$ruffle" --player "$PWD/frontend/flashvm_player" --source "$root/flashVM/examples/actionscript/swf10_mouse_cursor/CursorHostMovie.as" || result=1
                   cd "$root"
                   python3 tools/check_source_only.py
+                  exit "$result"
     publish:
         needs: [arm, x86]
         runs-on: ubuntu-24.04
