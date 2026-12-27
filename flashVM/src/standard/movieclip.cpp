@@ -3681,7 +3681,7 @@ FVM_Result render_clip(FVM_Context *c,
             return FVM_UNSUPPORTED;
         }
         r = render_text(c, published, world, transform, depth, surface, coverage, recording);
-        return finish_viewport(temporary, surface, r == FVM_OK ? effects.finish(surface) : r);
+        return finish_viewport(c, temporary, surface, r == FVM_OK ? effects.finish(c, surface) : r);
     }
     r = FVM_UNSUPPORTED;
     if (!projection && c->preview_layers && viewport && !drawing_base && !inside_mask && !inside_grid &&
@@ -3721,7 +3721,7 @@ FVM_Result render_clip(FVM_Context *c,
             fvm_movie_raster_mark(parent_recording, (int)tag->second.number, first_paint, world, width, height, header);
         }
     }
-    return finish_viewport(temporary, surface, effects.finish(surface));
+    return finish_viewport(c, temporary, surface, effects.finish(c, surface));
 }
 
 
@@ -3736,6 +3736,9 @@ FVM_Result render(FVM_Context *c, FVM_Object *o, FVM_RasterSurface *surface, con
 {
     const unsigned long id = !silhouette && fvm_movie_raster_captures_clips(recording) ? fvm_debug_clip_id(c, o) : 0;
     const size_t first = id ? fvm_movie_raster_count(recording) : 0;
+    /* EN: Share sample work across all synchronous sublayers of this render.
+     * RU: Общий учёт отсчётов всех синхронных дочерних слоёв отрисовки. */
+    FVM_ExecutionWorkScope work(c, surface && !recording);
     const FVM_Result result = render_clip(c, o, surface, parent_color, depth, drawing_base, coverage, viewport,
         sink, sink_data, recording, inside_grid, inside_mask, silhouette, basis);
     return result == FVM_OK && id ? fvm_movie_raster_clip_span(recording, id, first) : result;

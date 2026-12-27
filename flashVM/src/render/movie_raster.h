@@ -4,14 +4,13 @@
  */
 #ifndef FVM_MOVIE_RASTER_H
 #define FVM_MOVIE_RASTER_H
-#include "flashvm/movieclip.h"
+#include "flashvm/movie_raster.h"
 #include "flashvm/graphics_mesh.h"
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
-typedef struct FVM_MovieRaster FVM_MovieRaster;
 typedef struct FVM_MovieDrag FVM_MovieDrag; /* Frozen layers from one displayed recording. */
 typedef struct FVM_MovieCamera FVM_MovieCamera; /* Stationary layers and two viewport-sized table planes. */
 
@@ -96,15 +95,6 @@ FVM_MovieRaster *fvm_movie_camera_settle(const FVM_MovieCamera *, const FVM_Movi
  * RU: Освободить слои после завершения рабочего потока. */
 void fvm_movie_camera_destroy(FVM_MovieCamera *);
 
-/* EN: Copy painter-ordered geometry and styles from the owner heap into a new job.
- * RU: Скопировать геометрию и стили из кучи владельца в порядке рисования. */
-FVM_Result fvm_movie_raster_capture(FVM_Context *, FVM_Object *, const FVM_Affine *,
-    unsigned width, unsigned height, FVM_RasterColor background, FVM_MovieRaster **);
-
-/* EN: Paint a detached job into a matching caller-owned raster. No VM access.
- * RU: Отрисовать независимую задачу в растр вызывающего. Не обращается к VM. */
-FVM_Result fvm_movie_raster_draw(const FVM_MovieRaster *, FVM_RasterSurface *);
-
 /* EN: Location of one copied pane in the painter's stack and its screen rectangle.
  * RU: Положение записанной панели в стеке рисования и её экранный прямоугольник. */
 typedef struct FVM_DesktopDamage
@@ -171,10 +161,6 @@ FVM_Result fvm_movie_raster_patch_desktop(FVM_MovieRaster *, FVM_RasterSurface *
  * RU: Обновить непустой полуоткрытый прямоугольник [left, top, right, bottom] внутри растра.
  * NULL выбирает видимую панель целиком. Другие пиксели остаются в плитке. */
 FVM_Result fvm_movie_raster_patch_desktop_rect(FVM_MovieRaster *, FVM_RasterSurface *, const int rect[4]);
-
-/* EN: Release the job and its captured data on either thread.
- * RU: Освободить задачу и её данные в любом из потоков. */
-void fvm_movie_raster_destroy(FVM_MovieRaster *);
 
 #ifdef __cplusplus
 }

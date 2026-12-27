@@ -136,6 +136,7 @@
     - [image_codecs](#example-embedding-image_codecs) — <small><em>Разбор SVG, растеризация и PNG</em></small>
     - [image_codecs_loading](#example-embedding-image_codecs_loading) — <small><em>C89: атомарная замена PNG, GC, RGBA и очистка без SDL</em></small>
     - [media](#example-embedding-media) — <small><em>Подключение звука и видео — AS-эскиз</em></small>
+    - [movie_raster_poll](#example-embedding-movie_raster_poll) — <small><em>C90: атомарный вывод сцены с опросом / Atomic polled scene replay</em></small>
     - [movieclip](#example-embedding-movieclip) — <small><em>Бюджеты ticks/ActionCall/init, глубины и отрисовка</em></small>
     - [parallel_render](#example-embedding-parallel_render) — <small><em>Синхронные задания и фоновая очередь кадров</em></small>
     - [pbj_affine_grid](#example-embedding-pbj_affine_grid) — <small><em>C90: аффинная и отображаемая сетка / Affine and mapped PBJ grid</em></small>
@@ -1715,6 +1716,18 @@ check, unload и сохранение own data. [README EN](embedding/image_code
 AS2-эскиз Sound/Video и заметка о подключении медиа backend. В этой папке нет запускаемого C-примера; поддержка конкретных операций проверяется отдельно по документации подсистемы.
 
 **Файлы:** [example_as2.as](embedding/media/example_as2.as).
+
+[К оглавлению](#оглавление).
+
+<a id="example-embedding-movie_raster_poll"></a>
+#### movie_raster_poll
+
+**Тип / Type:** исполняемый C90 / runnable C90.
+**README:** [EN](embedding/movie_raster_poll/README.md) / [RU](embedding/movie_raster_poll/README.ru.md).
+
+Захват сцены из AS3, вывод после уничтожения VM, отказ последнего отсчёта и атомарный повтор. AS3 scene capture, replay after VM destruction, last-sample refusal and atomic retry.
+
+[main.c](embedding/movie_raster_poll/main.c) · [RasterShaderPollMovie.as](embedding/movie_raster_poll/RasterShaderPollMovie.as) · [API EN](../doc/FVM_MOVIE_RASTER_DRAW_SHADER_POLL.md) / [RU](../doc/FVM_MOVIE_RASTER_DRAW_SHADER_POLL.ru.md).
 
 [К оглавлению](#оглавление).
 
@@ -3556,6 +3569,7 @@ Source line links describe the current checkout, including in historical notes.
 - [mouse_cursor — embedding/mouse_cursor](#example-embedding-mouse_cursor)
 - [mouse_listeners — embedding/mouse_listeners](#example-embedding-mouse_listeners)
 - [mouse_wheel — embedding/mouse_wheel](#example-embedding-mouse_wheel)
+- [movie_raster_poll — embedding/movie_raster_poll](#example-embedding-movie_raster_poll)
 - [movieclip — embedding/movieclip](#example-embedding-movieclip)
 - [movieclip — extending/movieclip](#example-extending-movieclip)
 - [muted_stream — player/muted_stream](#example-player-muted_stream)

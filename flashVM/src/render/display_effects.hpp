@@ -135,10 +135,30 @@ struct FVM_DisplayFilter
 };
 
 
+/* EN: Borrow the optional sample poll only during synchronous replay. Record
+ * its first failure so an optional cache or tile retry cannot hide cancellation.
+ * RU: Заимствовать необязательный опрос отсчётов только во время синхронного
+ * воспроизведения. Запомнить первый отказ, чтобы повтор кэша/плитки не скрыл отмену. */
+struct FVM_RasterShaderPoll
+{
+    FVM_PbjGridPoll callback; /* EN: Borrowed host callback. / RU: Заимствованный callback хоста. */
+    void *opaque;             /* EN: Borrowed host data. / RU: Заимствованные данные хоста. */
+    FVM_Result status;        /* EN: First non-OK result. / RU: Первый отказ. */
+
+    FVM_RasterShaderPoll(FVM_PbjGridPoll poll, void *data) : callback(poll), opaque(data), status(FVM_OK)
+    {
+    }
+
+    /* EN: Adapt the common C grid callback, never resume after failure.
+     * RU: Адаптировать callback общей C-сетки; не продолжать после отказа. */
+    static FVM_Result sample(void *opaque, size_t completed, size_t total);
+};
+
+
 /* EN: Apply an ordered list to the isolated, straight RGBA layer using the shared scratch budget.
  * RU: Применить фильтры по порядку к отдельному слою RGBA с общим лимитом памяти. */
 FVM_Result fvm_display_filters(FVM_RasterSurface &layer, const fvm_detail::vector<FVM_DisplayFilter> &filters,
-    size_t available, const FVM_PathBounds *geometry);
+    size_t available, const FVM_PathBounds *geometry, FVM_RasterShaderPoll *poll = 0);
 
 
 /* EN: Blend a same-size source into destination, with Layer ancestry for Alpha and Erase.

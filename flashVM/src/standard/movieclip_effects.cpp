@@ -6,6 +6,7 @@
 #include "clip_filters.hpp"
 #include "bitmap_state.hpp"
 #include "../core/runtime.hpp"
+#include "../core/execution_work_scope.hpp"
 #include "../render/movie_raster_cache.hpp"
 #include "movieclip_storage.hpp"
 #include "flashvm/property.h"
@@ -380,10 +381,31 @@ FVM_Result FVM_MovieEffectLayer::begin(FVM_Object *state, FVM_RasterSurface *tar
 }
 
 
-/* EN/RU: See movieclip_effects.hpp. / См. movieclip_effects.hpp. */
-FVM_Result FVM_MovieEffectLayer::finish(FVM_RasterSurface *target)
+namespace
 {
-    return owned_ ? fvm_movie_raster_composite(owned_, target) : FVM_OK;
+/* EN: Charge one native shader sample to the owner's already nested budget.
+ * RU: Учесть один нативный отсчёт шейдера в общем вложенном бюджете владельца. */
+FVM_Result owner_shader_sample(void *opaque, size_t, size_t)
+{
+    return static_cast<FVM_ExecutionWorkScope *>(opaque)->step();
+}
+}
+
+
+/* EN/RU: See movieclip_effects.hpp. / См. movieclip_effects.hpp. */
+FVM_Result fvm_movieclip_composite_owner(FVM_Context *context, FVM_MovieRaster *job,
+    FVM_RasterSurface *target)
+{
+    FVM_ExecutionWorkScope work(context);
+    FVM_RasterShaderPoll poll(owner_shader_sample, &work);
+    return fvm_movie_raster_composite(job, target, &poll);
+}
+
+
+/* EN/RU: See movieclip_effects.hpp. / См. movieclip_effects.hpp. */
+FVM_Result FVM_MovieEffectLayer::finish(FVM_Context *context, FVM_RasterSurface *target)
+{
+    return owned_ ? fvm_movieclip_composite_owner(context, owned_, target) : FVM_OK;
 }
 
 

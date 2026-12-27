@@ -338,5 +338,5 @@ FVM_Result render_children(FVM_Context *c, FVM_Object *o, FVM_Object *data, FVM_
             return result;
         }
     }
-    return temporary.job ? fvm_movie_raster_composite(temporary.job, surface) : FVM_OK;
+    return temporary.job ? fvm_movieclip_composite_owner(c, temporary.job, surface) : FVM_OK;
 }

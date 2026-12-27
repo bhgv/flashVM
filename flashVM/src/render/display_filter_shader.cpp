@@ -49,7 +49,8 @@ bool reserve(size_t width, size_t height, size_t element_bytes, size_t &availabl
 
 
 /* EN/RU: See display_filter_pixels.hpp. / См. display_filter_pixels.hpp. */
-FVM_Result fvm_display_shader(FVM_RasterSurface &surface, const FVM_DisplayFilter &filter, size_t available)
+FVM_Result fvm_display_shader(FVM_RasterSurface &surface, const FVM_DisplayFilter &filter, size_t available,
+    FVM_RasterShaderPoll *poll)
 try
 {
     if (!surface.pixels || !surface.width || !surface.height ||
@@ -158,6 +159,8 @@ try
     request.transparent = 1;
     request.extra = fvm_pbj_filter_texture_set_sample;
     request.extra_opaque = &extra;
+    request.poll = poll ? FVM_RasterShaderPoll::sample : 0;
+    request.poll_opaque = poll;
     status = fvm_pbj_filter_render_rgba8(&request, &source, source_bytes, &dest, target_bytes,
         texture.begin(), texture.size(), output.begin(), output.size());
     if (status == FVM_OK)

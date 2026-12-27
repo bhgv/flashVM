@@ -4,6 +4,32 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2625 — R08 · Source-built raster example registered in CTest
+
+The ordinary CTest suite registers the polled raster example without
+arguments if ASC is not configured. This now explicitly skips with exit
+77 rather than failing on the missing source-built movie. Configure
+`FVM_RUFFLE_ASC_ROOT` to compile the original AS3 twice and check the
+pixel/callback oracle through the same C90 target in interpreter and JIT
+mode. Actual x86-64 CMake 3.10.3 ran both cases: explicit skip without
+ASC, real pass with ASC (3 native entries per variant). The example is
+compiled as strict C90; no new runtime/build dependency or binary fixture.
+
+## 0.2624 — R08 · Public detached raster polling and atomic frame publication
+
+The [public C90 raster API](FVM_MOVIE_RASTER_DRAW_SHADER_POLL.md) exposes the
+opaque capture/draw/destroy lifecycle and a polled whole-frame transaction.
+The shared PBJ callback propagates through nested groups and masks; refusal
+cannot be suppressed by an optional cache/tile retry. Synchronous owner
+compositing uses the existing execution-work and worker-stop budget.
+The [C90 example](../examples/embedding/movie_raster_poll/README.md)
+builds an original AS3 SWF temporarily, captures in both engines, destroys
+the VM, refuses the final sample and retries with pixel/padding checks.
+Local CMake 3.10.3, C90/C++98 declarations, native poll/cache/budget tests,
+both ASC optimization modes with 3 JIT entries each, and previous layer
+regressions passed. Only real CPU PBJ sample work is polled; other draws,
+plan compilation, GPU and historical compatibility remain open.
+
 ## 0.2623 — R08 · Retained additional ShaderInput snapshots for display layers
 
 The [scene setter](PBJ_SHADER_LAYER.md) now uses the same input snapshot

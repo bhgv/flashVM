@@ -474,16 +474,17 @@ struct PaintPath
 
 /* EN: Replay a masked group with the same viewport and a shared scratch budget.
  * RU: Отрисовать группу с тем же преобразованием и общим лимитом временных буферов. */
-static FVM_Result draw_group(const PaintGroup &, FVM_RasterSurface *, int x, int y, size_t *budget, bool in_layer);
+static FVM_Result draw_group(const PaintGroup &, FVM_RasterSurface *, int x, int y, size_t *budget, bool in_layer, FVM_RasterShaderPoll *poll);
 
 
 /* EN: Replay an immutable command after an integer change of raster origin.
  * RU: Отрисовать неизменяемую команду с целочисленным сдвигом начала растера. */
-static FVM_Result draw(const Paint &p, FVM_RasterSurface *s, int x = 0, int y = 0, size_t *budget = 0, bool in_layer = false)
+static FVM_Result draw(const Paint &p, FVM_RasterSurface *s, int x = 0, int y = 0, size_t *budget = 0, bool in_layer = false,
+    FVM_RasterShaderPoll *poll = 0)
 {
     if (p.kind == Group)
     {
-        return draw_group(*p.group, s, x, y, budget, in_layer);
+        return draw_group(*p.group, s, x, y, budget, in_layer, poll);
     }
     const FVM_Path *path = p.path;
     PaintPath shifted;
@@ -591,12 +592,13 @@ static void clear(FVM_RasterSurface *surface, FVM_RasterColor color)
 }
 /* EN: Replay an ordered recording over existing pixels with a possible tile offset.
  * RU: Отрисовать запись поверх существующих пикселей с возможным смещением плитки. */
-static FVM_Result replay(const FVM_MovieRaster *job, FVM_RasterSurface *surface, int x, int y, size_t *budget)
+static FVM_Result replay(const FVM_MovieRaster *job, FVM_RasterSurface *surface, int x, int y, size_t *budget,
+    FVM_RasterShaderPoll *poll = 0)
 {
-    FVM_Result result = FVM_OK;
+    FVM_Result result = poll ? poll->status : FVM_OK;
     for (size_t i = 0; result == FVM_OK && i < job->paints.size(); ++i)
     {
-        result = draw(*job->paints[i], surface, x, y, budget, job->isolated);
+        result = draw(*job->paints[i], surface, x, y, budget, job->isolated, poll);
     }
     return result;
 }

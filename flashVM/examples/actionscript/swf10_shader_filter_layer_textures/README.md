@@ -64,5 +64,5 @@ The new managed profile retains 1–4-channel additional texture snapshots
 inside the existing aggregate 32 KiB code, uniform and packed-texture
 limit per list. The format uses finite LE binary32 cells; getter returns
 ByteArrays rather than original input identity/type. GPU, historical
-Player parity and VM-poll cancellation during scene replay remain open.
+Player parity and cancellation outside actual CPU PBJ samples remain open.
 See [compatibility journal](../../../doc/SWF_HOST_LIMITS.md).

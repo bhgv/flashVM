@@ -162,9 +162,9 @@ FVM_Result render_snapshot_selection(FVM_Context *context, FVM_Object &data, con
 
 /* EN: Composite a temporary viewport recording after the final paint or text pass.
  * RU: Объединить временную запись области после вывода геометрии или текста. */
-FVM_Result finish_viewport(MaskRecording &temporary, FVM_RasterSurface *surface, FVM_Result result)
+FVM_Result finish_viewport(FVM_Context *context, MaskRecording &temporary, FVM_RasterSurface *surface, FVM_Result result)
 {
-    return result == FVM_OK && temporary.job ? fvm_movie_raster_composite(temporary.job, surface) : result;
+    return result == FVM_OK && temporary.job ? fvm_movieclip_composite_owner(context, temporary.job, surface) : result;
 }
 
 

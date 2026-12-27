@@ -329,7 +329,7 @@ static void composite_tile(FVM_RasterSurface &target, const FVM_RasterSurface &c
 /* EN: Render an isolated effect tile and commit only after filters succeed.
  * RU: Отрисовать область эффекта отдельно и наложить её после успеха всех фильтров. */
 static FVM_Result draw_effect_tile(const PaintGroup &group, FVM_RasterSurface *target, int x, int y, size_t &budget,
-    bool in_layer, const FilterTile &tile, FVM_PathBounds geometry)
+    bool in_layer, const FilterTile &tile, FVM_PathBounds geometry, FVM_RasterShaderPoll *poll)
 {
     const int origin_x = x - tile.x, origin_y = y - tile.y;
     if (area(geometry))
@@ -357,11 +357,11 @@ static FVM_Result draw_effect_tile(const PaintGroup &group, FVM_RasterSurface *t
     FVM_RasterSurface &content = scratch.content.surface;
     if (result == FVM_OK)
     {
-        result = replay(group.content, &content, origin_x, origin_y, &budget);
+        result = replay(group.content, &content, origin_x, origin_y, &budget, poll);
     }
     if (result == FVM_OK)
     {
-        result = fvm_display_filters(content, group.filters, budget, area(geometry) ? &geometry : 0);
+        result = fvm_display_filters(content, group.filters, budget, area(geometry) ? &geometry : 0, poll);
     }
     if (result == FVM_OK)
     {
@@ -380,7 +380,7 @@ static FVM_Result draw_effect_tile(const PaintGroup &group, FVM_RasterSurface *t
  * RU: По возможности учесть исходные пиксели вне окна. При нехватке буфера
  * повторить простой фильтр на видимой области. */
 static FVM_Result draw_effect_group(const PaintGroup &group, FVM_RasterSurface *target, int x, int y, size_t &budget,
-    bool in_layer)
+    bool in_layer, FVM_RasterShaderPoll *poll)
 {
     const FilterTile viewport = {0, 0, target->width, target->height, {0, 0, target->width, target->height}};
     const FVM_PathBounds empty = {0, 0, 0, 0};
@@ -411,12 +411,12 @@ static FVM_Result draw_effect_group(const PaintGroup &group, FVM_RasterSurface *
         tile.height > tile.visible.bottom - tile.visible.top;
     if (shader || !outside || !leaf || group.filters.empty() || area(geometry))
     {
-        return draw_effect_tile(group, target, x, y, budget, in_layer, tile, geometry);
+        return draw_effect_tile(group, target, x, y, budget, in_layer, tile, geometry, poll);
     }
     try
     {
-        const FVM_Result result = draw_effect_tile(group, target, x, y, budget, in_layer, tile, geometry);
-        if (result != FVM_OUT_OF_MEMORY)
+        const FVM_Result result = draw_effect_tile(group, target, x, y, budget, in_layer, tile, geometry, poll);
+        if (result != FVM_OUT_OF_MEMORY || (poll && poll->status != FVM_OK))
         {
             return result;
         }
@@ -425,14 +425,14 @@ static FVM_Result draw_effect_group(const PaintGroup &group, FVM_RasterSurface *
     {
         /* EN: The expanded raster is temporary. / RU: Расширенный растр временный. */
     }
-    return draw_effect_tile(group, target, x, y, budget, in_layer, viewport, empty);
+    return draw_effect_tile(group, target, x, y, budget, in_layer, viewport, empty, poll);
 }
 
 
 /* EN: Replay a group with its real backdrop for masks or a transparent source for effects.
  * RU: Отрисовать группу с настоящим фоном для масок или пустым слоем для эффектов. */
 static FVM_Result draw_group(const PaintGroup &group, FVM_RasterSurface *target, int x, int y, size_t *available,
-    bool in_layer)
+    bool in_layer, FVM_RasterShaderPoll *poll)
 {
     FVM_RasterSurface region;
     if (group.cropped)
@@ -459,11 +459,11 @@ static FVM_Result draw_group(const PaintGroup &group, FVM_RasterSurface *target,
     {
         if (!group.cache_only)
         {
-            return draw_effect_group(group, target, x, y, budget, in_layer);
+            return draw_effect_group(group, target, x, y, budget, in_layer, poll);
         }
         try
         {
-            if (draw_effect_group(group, target, x, y, budget, in_layer) == FVM_OK)
+            if (draw_effect_group(group, target, x, y, budget, in_layer, poll) == FVM_OK)
             {
                 return FVM_OK;
             }
@@ -473,7 +473,13 @@ static FVM_Result draw_group(const PaintGroup &group, FVM_RasterSurface *target,
             /* EN: A declined optional cache never commits partial destination pixels.
              * RU: Отказ необязательного кэша оставляет целевой растр без частичной записи. */
         }
-        return replay(group.content, target, x, y, &budget);
+        /* EN: Optional cache fallback cannot swallow a shader poll refusal.
+         * RU: Отказ опроса шейдера нельзя скрыть обходом необязательного кэша. */
+        if (poll && poll->status != FVM_OK)
+        {
+            return poll->status;
+        }
+        return replay(group.content, target, x, y, &budget, poll);
     }
 
     GroupScratch scratch(budget);
@@ -488,17 +494,17 @@ static FVM_Result draw_group(const PaintGroup &group, FVM_RasterSurface *target,
         std::memcpy(content.pixels + row * content.stride, target->pixels + row * target->stride,
             (size_t)target->width * 4U);
     }
-    result = replay(group.content, &content, x, y, &budget);
+    result = replay(group.content, &content, x, y, &budget, poll);
     if (result != FVM_OK)
     {
         return result;
     }
-    result = replay(group.masks[0], &scratch.mask.surface, x, y, &budget);
+    result = replay(group.masks[0], &scratch.mask.surface, x, y, &budget, poll);
     for (size_t index = 1; result == FVM_OK && index < group.masks.size(); ++index)
     {
         const FVM_RasterColor transparent = {0, 0, 0, 0};
         clear(&scratch.next.surface, transparent);
-        result = replay(group.masks[index], &scratch.next.surface, x, y, &budget);
+        result = replay(group.masks[index], &scratch.next.surface, x, y, &budget, poll);
         if (result == FVM_OK)
         {
             intersect_mask(scratch.mask.surface, scratch.next.surface);

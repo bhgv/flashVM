@@ -90,8 +90,13 @@ the existing checked finite plan, straight RGBA and zero outside the
 source; no GPU or certified historical alpha/geometry parity. The native
 plane axis limit is 4096; private raster and float storage consume the
 existing replay scratch budget. Decoder/plan allocation is separately
-bounded by the C PBJ parser and compiler limits. Native replay is
-synchronous; there is no VM work-poll cancellation in this adapter yet.
+bounded by the C PBJ parser and compiler limits. Native replay is synchronous. Since 0.2624 the public
+[polled raster C ABI](FVM_MOVIE_RASTER_DRAW_SHADER_POLL.md) allows a host
+to refuse any actual PBJ output sample while preserving the previous
+destination frame. Synchronous owner-local replay uses the same poll
+with the existing work counter and worker-cancellation check. Cache
+hits do no sample work; other painting and plan compilation are not
+polled by this adapter.
 These boundaries are recorded in [the host/compatibility journal](SWF_HOST_LIMITS.md).
 
 The new [runnable C++98 tutorial](../examples/embedding/pbj_shader_layer/README.md)
@@ -100,7 +105,7 @@ opaque alpha, so two black pixels appear inside the viewport after
 expansion. The [regression](../tests/display_shader_filter.cpp) also checks
 negative margins, atomic budget refusal, preserved padding and cache
 invalidation after bytecode modification. The core filter service is C90;
-the internal C++ recording API is not a new public ABI. Next: historical source bounds/alpha and GPU profile comparisons, cancellable raster replay and larger resource profiles.
+the internal C++ append API remains private, while the opaque capture/replay lifecycle is now public C90. Next: historical source bounds/alpha and GPU profile comparisons, broader cancellation outside PBJ samples and larger resource profiles.
 
 <!-- source-links:start -->
 ## Исходники / Source declarations

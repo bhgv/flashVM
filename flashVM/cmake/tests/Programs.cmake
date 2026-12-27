@@ -2,6 +2,10 @@
 # EN: Register VM test/example executables with explicit SDK exclusions.
 # RU: Регистрация VM-тестов и примеров с явными исключениями для SDK.
 
+# EN: Reuse the optional, pinned ASC checkout also used by the desktop chooser.
+# RU: Использовать необязательную закреплённую копию ASC, как и SWF-диалог.
+set(FVM_RUFFLE_ASC_ROOT "" CACHE PATH "Existing pinned ASC checkout (optional offline SDK)")
+
 # EN: Register one source as a linked program, excluding unavailable SDK profiles.
 # RU: Зарегистрировать source как программу, исключая недоступные SDK-профили.
 function(fvm_add_program source)
@@ -50,6 +54,9 @@ function(fvm_add_program source)
         target_sources(${target} PRIVATE "${PROJECT_SOURCE_DIR}/examples/embedding/native_module/module.c")
         set_property(TARGET ${target} PROPERTY C_STANDARD 90)
     endif()
+    if(relative STREQUAL "examples/embedding/movie_raster_poll/main.c")
+        set_target_properties(${target} PROPERTIES C_STANDARD 90 C_STANDARD_REQUIRED YES C_EXTENSIONS OFF)
+    endif()
     target_include_directories(${target} PRIVATE ${PROJECT_SOURCE_DIR}/ports)
     target_link_libraries(${target} PRIVATE flashvm)
     if(TARGET fvm_test_fonts)
@@ -72,6 +79,17 @@ function(fvm_add_program source)
         if(target STREQUAL "flashvm_examples_player_muted_stream_main")
             add_test(NAME ${target} COMMAND ${target}
                 ${FVM_PLAYER_FIXTURES}/muted_stream/muted-stream.swf)
+        elseif(target STREQUAL "flashvm_examples_embedding_movie_raster_poll_main" AND
+               FVM_RUFFLE_ASC_ROOT AND NOT CMAKE_CROSSCOMPILING)
+            # EN: Compile the movie twice in temporary directories, using the existing source runner.
+            # RU: Собрать фильм дважды во временных каталогах существующим раннером исходников.
+            find_package(PythonInterp 3 REQUIRED)
+            add_test(NAME ${target}
+                COMMAND "${PYTHON_EXECUTABLE}"
+                    "${PROJECT_SOURCE_DIR}/tests/fixtures/avm2/swf10/run_asc_trace.py"
+                    --runner "$<TARGET_FILE:${target}>"
+                    --ruffle "${FVM_RUFFLE_ASC_ROOT}" --swf-version 10
+                    "${PROJECT_SOURCE_DIR}/examples/embedding/movie_raster_poll/RasterShaderPollMovie.as")
         elseif(target STREQUAL "flashvm_tests_avm2_document_class")
             add_test(NAME ${target} COMMAND ${target}
                 ${FVM_DOCUMENT_FIXTURES}/Main.swf
@@ -149,6 +167,7 @@ function(fvm_add_program source)
               target STREQUAL "flashvm_examples_embedding_graphics_mesh_draw_main" OR
               target STREQUAL "flashvm_examples_embedding_graphics_mesh_record_main" OR
               target STREQUAL "flashvm_examples_embedding_pbj_shader_layer_main" OR
+              target STREQUAL "flashvm_examples_embedding_movie_raster_poll_main" OR
               target STREQUAL "flashvm_examples_frontends_headless_main" OR
               target STREQUAL "flashvm_tests_avm1_local_connection_ipc" OR
               target STREQUAL "flashvm_tests_jit_macos_native" OR
@@ -158,6 +177,12 @@ function(fvm_add_program source)
               target STREQUAL "flashvm_tests_jit_native_instances")
             # Missing source-built movies, host capabilities or JIT backends skip explicitly.
             set_tests_properties(${target} PROPERTIES SKIP_RETURN_CODE 77)
+        endif()
+        if(target STREQUAL "flashvm_examples_embedding_movie_raster_poll_main" AND
+           FVM_RUFFLE_ASC_ROOT AND NOT CMAKE_CROSSCOMPILING)
+            # EN: The optional source compile has longer independent ASC timeouts.
+            # RU: Необязательная сборка из исходников использует более долгие лимиты ASC.
+            set_tests_properties(${target} PROPERTIES TIMEOUT 300)
         endif()
         if(target STREQUAL "flashvm_tests_avm1_clone_sprite_allocation" OR
               target STREQUAL "flashvm_tests_color_matrix_filter_allocation" OR

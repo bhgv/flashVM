@@ -62,4 +62,4 @@ This example uses one declared RGBA texture; the current layer also supports
 additional bound inputs (see the [multi-texture tutorial](../swf10_shader_filter_layer_textures/README.md)).
 The finite profile supports RGB/RGBA output, an aggregate 32 KiB PBJ payload
 per filter list, signed margins and device-pixel alpha coverage. It is not a
-claim of historical Flash Player equality. GPU and VM polling during replay remain open; see the [journal](../../../doc/SWF_HOST_LIMITS.md).
+claim of historical Flash Player equality. GPU and cancellation outside actual CPU PBJ samples remain open; see the [journal](../../../doc/SWF_HOST_LIMITS.md).

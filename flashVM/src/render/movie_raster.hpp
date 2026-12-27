@@ -55,7 +55,8 @@ size_t fvm_movie_raster_available(const FVM_MovieRaster *);
 
 /* EN: Overlay a recording without clearing a validated target; may throw on allocation failure.
  * RU: Наложить запись на проверенный растр без очистки. Ошибка выделения может бросить исключение. */
-FVM_Result fvm_movie_raster_composite(const FVM_MovieRaster *job, FVM_RasterSurface *target);
+FVM_Result fvm_movie_raster_composite(const FVM_MovieRaster *job, FVM_RasterSurface *target,
+    FVM_RasterShaderPoll *poll = 0);
 
 FVM_Result fvm_movie_raster_path(FVM_MovieRaster *, const FVM_Path *, FVM_RasterColor,
     double width, int even_odd, bool antialias, FVM_StrokeCaps cap = FVM_STROKE_CAP_ROUND,

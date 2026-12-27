@@ -6,6 +6,8 @@
 #include "../src/render/movie_raster.hpp"
 #include "../src/render/movie_raster_cache.hpp"
 #include "../src/standard/clip_filter_state.hpp"
+#include "../src/standard/movieclip_effects.hpp"
+#include "../src/core/execution_work_scope.hpp"
 #include "../src/core/object_root_scope.hpp"
 #include "../src/standard/movieclip_storage.hpp"
 #include "flashvm/gc.h"
@@ -264,6 +266,96 @@ FVM_Path *pixel_path(double x)
 }
 
 
+/* EN: Observe per-shader output progress and deliberately refuse one sample.
+ * RU: Наблюдать ход выхода шейдера и намеренно отклонить один отсчёт. */
+struct PollProbe
+{
+    size_t calls;
+    size_t fail_at;
+    size_t total;
+    FVM_Result failure;
+};
+
+
+FVM_Result poll_probe(void *opaque, size_t completed, size_t total)
+{
+    PollProbe &probe = *static_cast<PollProbe *>(opaque);
+    if (completed != probe.calls || completed >= total)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    probe.total = total;
+    ++probe.calls;
+    return completed == probe.fail_at ? probe.failure : FVM_OK;
+}
+
+
+/* EN: Refusal after earlier paints leaves the caller's whole frame intact.
+ * A completed cache hit performs no shader work. Owner replay uses the same
+ * sample boundary and shares its existing instruction work budget.
+ * RU: Отказ после ранних команд сохраняет весь растр вызывающего.
+ * Попадание готового кэша не исполняет шейдер. Владелец использует тот же
+ * рубеж отсчёта и общий существующий бюджет исполнения. */
+void polled_recording(FVM_Context *context)
+{
+    const FVM_RasterColor transparent = {0, 0, 0, 0};
+    const FVM_RasterColor red = {255, 0, 0, 255};
+    FVM_Path *path = pixel_path(1);
+    FVM_RasterCache *cache = fvm_raster_cache_create(0);
+    FVM_MovieRaster *owner = fvm_movie_raster_create(6, 3, transparent);
+    FVM_MovieRaster *group = 0;
+    fvm_detail::vector<FVM_DisplayFilter> filters;
+    filters.push_back(shader(true));
+    expect(owner && cache &&
+        fvm_movie_raster_path(owner, path, red, 0, 0, false) == FVM_OK &&
+        fvm_movie_raster_effect(owner, FVM_BLEND_NORMAL, filters, &group, cache, false) == FVM_OK &&
+        fvm_movie_raster_path(group, path, red, 0, 0, false) == FVM_OK, "record polled frame");
+    unsigned char pixels[84], original[84], expected[84];
+    std::memset(pixels, 77, sizeof(pixels));
+    std::memcpy(original, pixels, sizeof(pixels));
+    FVM_RasterSurface target = {pixels, 6, 3, 28};
+    PollProbe probe = {0, 3, 0, FVM_OUT_OF_MEMORY};
+    expect(fvm_movie_raster_draw_shader_poll(owner, &target, 4096, poll_probe, &probe) == FVM_OUT_OF_MEMORY &&
+        probe.calls == 4 && probe.total == 4 && !std::memcmp(pixels, original, sizeof(pixels)),
+        "last sample refusal preserves full destination and padding");
+    probe.calls = 0;
+    expect(fvm_movie_raster_draw_shader_poll(owner, &target, 1, poll_probe, &probe) == FVM_OUT_OF_MEMORY &&
+        probe.calls == 0 && !std::memcmp(pixels, original, sizeof(pixels)), "frame budget before paint");
+    probe.fail_at = 9;
+    expect(fvm_movie_raster_draw_shader_poll(owner, &target, 4096, poll_probe, &probe) == FVM_OK &&
+        probe.calls == 4 && pixels[24] == 77 && pixels[52] == 77 && pixels[80] == 77,
+        "success with all sample polls and untouched padding");
+    std::memcpy(expected, pixels, sizeof(pixels));
+    std::memset(pixels, 77, sizeof(pixels));
+    probe.calls = 0;
+    probe.fail_at = 0;
+    expect(fvm_movie_raster_draw_shader_poll(owner, &target, 4096, poll_probe, &probe) == FVM_OK &&
+        probe.calls == 0 && !std::memcmp(pixels, expected, sizeof(pixels)), "cache hit performs no samples");
+    fvm_movie_raster_destroy(owner);
+    fvm_raster_cache_release(cache);
+
+    owner = fvm_movie_raster_create(6, 3, transparent);
+    group = 0;
+    filters.clear();
+    filters.push_back(shader(true));
+    expect(owner && fvm_movie_raster_effect(owner, FVM_BLEND_NORMAL, filters, &group, 0, false) == FVM_OK &&
+        fvm_movie_raster_path(group, path, red, 0, 0, false) == FVM_OK, "record owner-local shader");
+    std::memcpy(pixels, original, sizeof(pixels));
+    const unsigned long limit = context->runtime->config.instruction_limit;
+    context->runtime->config.instruction_limit = 2;
+    {
+        FVM_ExecutionWorkScope outer(context);
+        expect(outer.step() == FVM_OK, "begin shared owner work");
+        expect(fvm_movieclip_composite_owner(context, owner, &target) == FVM_ERROR &&
+            context->avm1_steps == 2 && !std::memcmp(pixels, original, sizeof(pixels)),
+            "owner sample budget shares outer charge and atomic isolated layer");
+    }
+    context->runtime->config.instruction_limit = limit;
+    fvm_movie_raster_destroy(owner);
+    fvm_path_destroy(path);
+}
+
+
 /* EN: Replay an offscreen source with an extended visible filter and verify
  * cache reuse and invalidation on modified shader bytes.
  * RU: Воспроизвести источник за экраном с видимым расширенным фильтром,
@@ -383,11 +475,12 @@ int main()
         fvm_context_create(runtime, &context) == FVM_OK, "create managed scene owner");
     scene_record(context);
     secondary_record(context);
-    fvm_context_destroy(context);
-    fvm_runtime_destroy(runtime);
 #if !defined(NO_GRAPHICS)
+    polled_recording(context);
     recording();
 #endif
-    std::puts("Detached ShaderFilter: primary/secondary, crop, scene record, budget, offscreen and cache passed");
+    fvm_context_destroy(context);
+    fvm_runtime_destroy(runtime);
+    std::puts("Detached ShaderFilter: primary/secondary, crop, scene record, budget, offscreen, cache and sample poll passed");
     return 0;
 }
