@@ -1,0 +1,154 @@
+/* Copyright (c) 2026 bhgv
+ * [GC:] EN: Stage3D instance fields and fixed method metadata. The two
+ * execution engines use these same managed values and native operations.
+ * RU: Поля экземпляров Stage3D и метаданные методов. Оба движка
+ * используют одни управляемые значения и нативные операции.
+ */
+#include "stage3d_private.hpp"
+#include "abc_ids.h"
+#include "core_members.hpp"
+#include "host_bindings.hpp"
+#include "loader.hpp"
+#include "../core/object_root_scope.hpp"
+#include "../standard/movieclip_storage.hpp"
+#include "flashvm/stage.h"
+
+namespace fvm_avm2
+{
+namespace
+{
+using namespace fvm_movieclip_storage;
+
+
+/* EN: Return the mutable plane slot, or zero for other properties.
+ * RU: Вернуть изменяемое поле плоскости либо ноль для остальных свойств. */
+unsigned long mutable_slot(const FVM_Value &name)
+{
+    if (core_name(name, "x"))
+    {
+        return PlaneX;
+    }
+    if (core_name(name, "y"))
+    {
+        return PlaneY;
+    }
+    return core_name(name, "visible") ? PlaneVisible : 0;
+}
+
+
+/* EN: Match an admitted property; methods are handled separately.
+ * RU: Сопоставить допущенное свойство; методы обрабатываются отдельно. */
+bool property(GlobalNative id, const FVM_Value &name)
+{
+    return id == NativeStage3D ? mutable_slot(name) != 0 || core_name(name, "context3D") :
+        id == NativeContext3D && core_name(name, "driverInfo");
+}
+}
+
+
+/* EN/RU: See stage3d_objects.hpp. / См. stage3d_objects.hpp. */
+size_t stage3d_arity(GlobalNative id, const FVM_Value &name)
+{
+    if (id == NativeStage3D && core_name(name, "requestContext3D"))
+    {
+        return 1;
+    }
+    if (id == NativeContext3D)
+    {
+        if (core_name(name, "configureBackBuffer"))
+        {
+            return 4;
+        }
+        if (core_name(name, "clear"))
+        {
+            return 7;
+        }
+        if (core_name(name, "present"))
+        {
+            return 0;
+        }
+        if (core_name(name, "dispose"))
+        {
+            return 1;
+        }
+    }
+    return FVM_AVM2_NO_METHOD;
+}
+
+
+/* EN/RU: See stage3d_objects.hpp. / См. stage3d_objects.hpp. */
+bool stage3d_member(GlobalNative id, const FVM_Value &name)
+{
+    return property(id, name) || stage3d_arity(id, name) != FVM_AVM2_NO_METHOD;
+}
+
+
+/* EN/RU: See stage3d_objects.hpp. / См. stage3d_objects.hpp. */
+FVM_Result read_stage3d(FVM_Object &handle, GlobalNative id, const FVM_Value &name, FVM_Value &out)
+{
+    if (!property(id, name))
+    {
+        return FVM_NOT_FOUND;
+    }
+    if (id == NativeContext3D)
+    {
+        return fvm_value_string(&out, context3d_live(handle) ? "Software (FlashVM CPU RGBA8)" : "Disposed");
+    }
+    const unsigned long slot = mutable_slot(name);
+    if (!slot)
+    {
+        out = object(stage3d_live(handle) ? load_object(&handle, PlaneContext) : 0);
+        return FVM_OK;
+    }
+    out = load_slot(&handle, slot);
+    return FVM_OK;
+}
+
+
+/* [GC:] EN/RU: See stage3d_objects.hpp. / См. stage3d_objects.hpp. */
+FVM_Result write_stage3d(FVM_Object &handle, GlobalNative id, const FVM_Value &name, const FVM_Value &value)
+{
+    if (!stage3d_member(id, name))
+    {
+        return FVM_NOT_FOUND;
+    }
+    const unsigned long slot = id == NativeStage3D ? mutable_slot(name) : 0;
+    FVM_Context *context = handle.owner;
+    if (!slot)
+    {
+        return raise_error(context, NativeReferenceError, "Stage3D member is read-only", FVM_AVM2_READ_ONLY_ERROR);
+    }
+    FVM_Value converted = value;
+    FVM_ObjectRootScope retained(context, value.type == FVM_VALUE_OBJECT ? value.object : 0);
+    FVM_Result result = coerce(context, converted, slot == PlaneVisible ? BooleanType : NumberType);
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    if (!stage3d_live(handle))
+    {
+        return raise_error(context, NativeIllegalOperationError, "Stage3D plane is retired", 2014);
+    }
+    result = fvm_stage_request_update(context);
+    if (result == FVM_OK)
+    {
+        handle.indexed[slot] = converted;
+    }
+    return result;
+}
+
+
+/* EN/RU: See stage3d_objects.hpp. / См. stage3d_objects.hpp. */
+FVM_Result read_stage3d_mode(const FVM_Value &name, FVM_Value &out)
+{
+    if (core_name(name, "AUTO"))
+    {
+        return fvm_value_string(&out, "auto");
+    }
+    if (core_name(name, "SOFTWARE"))
+    {
+        return fvm_value_string(&out, "software");
+    }
+    return FVM_NOT_FOUND;
+}
+}

@@ -1,0 +1,74 @@
+/* Copyright (c) 2026 bhgv
+ * [GC:] EN: Stage-owned 3D plane and its native CPU graphics device.
+ * RU: 3D-плоскость Stage и её нативное графическое CPU-устройство.
+ */
+#ifndef FVM_AVM2_STAGE3D_OBJECTS_HPP
+#define FVM_AVM2_STAGE3D_OBJECTS_HPP
+#include "names.hpp"
+#include "flashvm/graphics_device.h"
+
+namespace fvm_avm2
+{
+
+
+/* EN: Match supported Stage3D instance classes by native identity.
+ * RU: Сопоставить классы экземпляров Stage3D по нативному маркеру. */
+bool stage3d_class(GlobalNative id);
+
+
+/* EN: Admit Stage3D for the calling movie's exact version/profile.
+ * RU: Допустить Stage3D по точной версии и профилю вызывающего фильма. */
+bool stage3d_visible(FVM_Object &stage, FVM_Object *caller);
+
+
+/* [GC:] EN: Return a rooted, fixed typed snapshot of current Stage3D handles.
+ * RU: Вернуть фиксированный типизированный снимок объектов текущей Stage3D. */
+FVM_Result read_stage3ds(FVM_Object &stage, FVM_Object *caller, FVM_Value &out);
+
+
+/* [GC:] EN: Complete one pending request at the owner presentation boundary.
+ * RU: Завершить один запрос на границе вывода потока владельца. */
+FVM_Result stage3d_render_event(FVM_Object &stage);
+
+
+/* EN: Retire native devices and pending events before successful movie replacement.
+ * RU: Удалить нативные устройства и запросы перед успешной заменой фильма. */
+void retire_stage3d(FVM_Context *context);
+
+
+/* EN: Borrow the live device at index only on the context owner; never allocate.
+ * RU: Заимствовать живое устройство index только у владельца, без выделений. */
+FVM_GraphicsDevice *stage3d_device(FVM_Context *context, unsigned int index);
+
+
+/* EN: Return the admitted arity or FVM_AVM2_NO_METHOD.
+ * RU: Вернуть допустимую арность либо FVM_AVM2_NO_METHOD. */
+size_t stage3d_arity(GlobalNative id, const FVM_Value &name);
+
+
+/* EN: Match fixed instance properties or methods without executing guest code.
+ * RU: Сопоставить фиксированные свойства/методы без исполнения гостевого кода. */
+bool stage3d_member(GlobalNative id, const FVM_Value &name);
+
+
+/* EN: Read a managed Stage3D/Context3D property or NOT_FOUND.
+ * RU: Прочитать управляемое свойство Stage3D/Context3D либо NOT_FOUND. */
+FVM_Result read_stage3d(FVM_Object &handle, GlobalNative id, const FVM_Value &name, FVM_Value &out);
+
+
+/* [GC:] EN: Coerce and write a mutable field; reject fixed read-only fields.
+ * RU: Преобразовать и записать изменяемое поле; отвергнуть поля только для чтения. */
+FVM_Result write_stage3d(FVM_Object &handle, GlobalNative id, const FVM_Value &name, const FVM_Value &value);
+
+
+/* EN: Return an exact Context3DRenderMode string constant.
+ * RU: Вернуть точную строковую константу Context3DRenderMode. */
+FVM_Result read_stage3d_mode(const FVM_Value &name, FVM_Value &out);
+
+
+/* [GC:] EN: Execute one supported method on a rooted owner-local handle.
+ * RU: Выполнить один поддержанный метод на удерживаемом объекте владельца. */
+FVM_Result call_stage3d(FVM_Object &handle, GlobalNative id, const FVM_Value &name,
+                        size_t count, const FVM_Value *args, FVM_Value &out);
+}
+#endif

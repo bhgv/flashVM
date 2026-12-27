@@ -256,7 +256,10 @@ enum Type
     StageVideoType, /* EN: Stage-owned plane or null. RU: Видеоплоскость Stage или null. */
     VectorStageVideoType, /* EN: Vector.<StageVideo> or null. RU: Вектор плоскостей или null. */
     MicrophoneEnhancedOptionsType, /* EN: Copied enhanced settings. RU: Копия настроек. */
-    OutputProgressEventType /* EN: Number-valued progress fields. RU: Числовые поля прогресса. */
+    OutputProgressEventType, /* EN: Number-valued progress fields. RU: Числовые поля прогресса. */
+    Stage3DType, /* EN: Managed Stage3D handle. RU: Управляемый Stage3D. */
+    Context3DType, /* EN: Managed graphics context. RU: Управляемый графический контекст. */
+    VectorStage3DType /* EN: Vector.<Stage3D>. RU: Вектор Stage3D. */
 };
 
 

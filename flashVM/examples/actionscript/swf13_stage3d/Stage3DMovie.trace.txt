@@ -1,0 +1,13 @@
+initial 1 true true true true 0 0
+placement 3 4 false
+pending true
+created 1 true true
+red true
+created 2 true true
+green true
+created 3 true true
+disposed true true
+created 4 true true
+blue true true
+created 5 true true
+stopped true

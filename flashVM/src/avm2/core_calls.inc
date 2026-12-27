@@ -27,7 +27,7 @@ FVM_Result Activation::call_core_member(const FVM_Value &receiver, const FVM_Val
     {
         return raise_error(script_.context, NativeReferenceError, "Sound.extract requires SWF 10", FVM_AVM2_SEALED_READ_ERROR);
     }
-    if ((shader_class(receiver_type) || graphics_data_object(receiver_type) || receiver_type == NativeFileReference || receiver_type == NativeSound || receiver_type == NativeStageVideo ||
+    if ((shader_class(receiver_type) || graphics_data_object(receiver_type) || receiver_type == NativeFileReference || receiver_type == NativeSound || receiver_type == NativeStageVideo || receiver_type == NativeStage3D || receiver_type == NativeContext3D ||
          receiver_type == NativeSocket ||
          receiver_type == NativeMicrophone || receiver_type == NativeMicrophoneEnhancedOptions ||
          builtin_class_id(script_.context, receiver) == NativeMicrophone ||

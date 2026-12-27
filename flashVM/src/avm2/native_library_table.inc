@@ -105,7 +105,10 @@ const LibraryClass LibraryClasses[] = {
     {NativeMouseCursorData, MouseCursorDataType, UiPackage, "flash.ui::MouseCursorData"},
     {NativeStageVideo, StageVideoType, MediaPackage, "flash.media::StageVideo"},
     {NativeMicrophoneEnhancedOptions, MicrophoneEnhancedOptionsType, MediaPackage, "flash.media::MicrophoneEnhancedOptions"},
-    {NativeMicrophoneEnhancedMode, AnyType, MediaPackage, "flash.media::MicrophoneEnhancedMode"}
+    {NativeMicrophoneEnhancedMode, AnyType, MediaPackage, "flash.media::MicrophoneEnhancedMode"},
+    {NativeStage3D, Stage3DType, DisplayPackage, "flash.display::Stage3D"},
+    {NativeContext3D, Context3DType, Display3DPackage, "flash.display3D::Context3D"},
+    {NativeContext3DRenderMode, AnyType, Display3DPackage, "flash.display3D::Context3DRenderMode"}
 };
 const LibraryFunction LibraryFunctions[] = {
     {NativeClearSamples, SamplerPackage, "clearSamples", 0, 0},
