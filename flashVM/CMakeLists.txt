@@ -55,8 +55,18 @@ target_compile_definitions(flashvm PUBLIC ${FVM_BUILD_KEYS})
 # optional probe. Missing SDK/loader/GPU never disables CPU execution.
 option(FVM_ENABLE_OPENCL_COMPUTE "Probe system OpenCL FP64 GPU/accelerator at runtime" ON)
 if(FVM_ENABLE_OPENCL_COMPUTE)
+    # EN: Prefer the checked-in core declarations, even with a cross-toolchain
+    # sysroot. An explicit SDK path remains supported.
+    # RU: По умолчанию встроенные объявления, даже при кросс-сборке;
+    # отдельно заданный путь к SDK сохраняется.
+    if(NOT FVM_OPENCL_HEADERS AND EXISTS "${PROJECT_SOURCE_DIR}/external/opencl/upstream/CL/cl.h")
+        set(FVM_OPENCL_HEADERS "${PROJECT_SOURCE_DIR}/external/opencl/upstream" CACHE PATH
+            "Path to Khronos OpenCL core headers" FORCE)
+    endif()
     find_path(FVM_OPENCL_HEADERS CL/cl.h)
-    if(FVM_OPENCL_HEADERS)
+    if(EXISTS "${FVM_OPENCL_HEADERS}/CL/cl.h" AND
+       EXISTS "${FVM_OPENCL_HEADERS}/CL/cl_platform.h" AND
+       EXISTS "${FVM_OPENCL_HEADERS}/CL/cl_version.h")
         target_include_directories(flashvm SYSTEM PRIVATE ${FVM_OPENCL_HEADERS})
         set_source_files_properties(ports/compute_opencl.cpp ports/compute_opencl_api.cpp
             PROPERTIES COMPILE_DEFINITIONS FVM_COMPUTE_OPENCL=1)

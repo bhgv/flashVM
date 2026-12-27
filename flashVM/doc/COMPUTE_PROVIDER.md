@@ -16,7 +16,9 @@ admitted length bits, not an assurance of every later device call.
 ## Build and startup
 
 The optional source adapter is built when `FVM_ENABLE_OPENCL_COMPUTE=ON`
-(default) and Khronos OpenCL headers are found. For a separate SDK:
+(default). The [pinned core Khronos declarations](../external/opencl/README.md)
+are bundled in source form: no installed development SDK is needed.
+For an explicit SDK override:
 ```sh
 cmake -S . -B build -DFVM_OPENCL_HEADERS=/path/to/OpenCL-Headers
 cmake --build build

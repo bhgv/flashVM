@@ -14,8 +14,10 @@ OpenCL. Наличие библиотеки не означает наличие
 
 ## Сборка и запуск
 
-Адаптер собирается при `FVM_ENABLE_OPENCL_COMPUTE=ON` (по умолчанию) и
-наличии заголовков Khronos OpenCL. При отдельном SDK:
+Адаптер собирается при `FVM_ENABLE_OPENCL_COMPUTE=ON` (по умолчанию).
+[Фиксированные исходные объявления Khronos](../external/opencl/README.ru.md)
+уже входят в репозиторий; отдельная установка SDK не требуется.
+Для явного выбора другого SDK:
 ```sh
 cmake -S . -B build -DFVM_OPENCL_HEADERS=/path/to/OpenCL-Headers
 cmake --build build

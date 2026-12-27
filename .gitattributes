@@ -13,3 +13,4 @@ disVM/patches/*.patch -text whitespace=-blank-at-eol,-blank-at-eof,-space-before
 ide/assets/fonts/*.ttf -text
 ide/assets/fonts/OFL.txt -text
 flashVM/external/lzma/upstream/** -text whitespace=-blank-at-eol,-blank-at-eof,-space-before-tab
+flashVM/external/opencl/upstream/** -text whitespace=-blank-at-eol,-blank-at-eof,-space-before-tab

@@ -4,6 +4,10 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2667 — OpenCL runtime probe in the default source build
+
+[Bundled Khronos core headers](../external/opencl/README.md) pinned under Apache-2.0; the normal build detects the runtime loader without a developer SDK. No driver/binary bundled, no hard OpenCL library dependency. Explicit OFF and SDK override retained; no additional physical device certification.
+
 ## 0.2666 — R11 · Bounded ZWS linker export
 
 [SWL 0.3.33](../../linker/swl_encode_zws.md) converts counted FWS13 to raw LZMA1 ZWS, retains the version and tags, caps both containers and encoder scratch and calls the writer only on successful encoding. No SWF8/9 promotion or additional Player 11 API claim. Independent Python raw decoder and C API/CLI tests; SWF13 execution checks include SWL output. FP11.0 catalogue, markerless encoder fixture, nested Loader and platform coverage remain open.
