@@ -1,7 +1,7 @@
 # Copyright (c) 2026 bhgv
 # EN: Validate native video plane paths on both CPUs, then publish the exact tree.
 # RU: Проверить нативные видеоплоскости на обоих CPU и опубликовать точное дерево.
-name: Verify native StageVideo crop and shared AS3 rendering on both architectures
+name: Verify Camera source and StageVideo sampling on both architectures
 on:
     push:
         branches: [source-only-v02572-prep]
@@ -21,19 +21,20 @@ jobs:
               id: candidate
               run: |
                   set -eu
-                  base=8883f945ceebf7ea90b38aae63e4504ef2c4a329
+                  base=29fc0ff96c0f464426a00aed576ca6986af38a10
                   cp tools/network-cmake310-transfer.diff "$RUNNER_TEMP/candidate.diff"
                   git fetch --no-tags --depth=1 https://github.com/bhgv/flashVM.git "$base"
                   git checkout --detach FETCH_HEAD
                   git apply --index "$RUNNER_TEMP/candidate.diff"
                   test "$(git rev-parse HEAD)" = "$base"
-                  test "$(cat flashVM/VERSION.txt)" = 0.2653
+                  test "$(cat flashVM/VERSION.txt)" = 0.2656
                   python3 flashVM/scripts/link_documentation_sources.py
                   git add -u
                   git diff --cached --check
                   python3 tools/test_source_only.py
                   python3 tools/check_source_only.py
                   python3 flashVM/scripts/link_documentation_sources.py --check
+                  test "$(git write-tree)" = eef7b28e51fe628d61d53bc56a0d57cddd0d199f
                   echo "tree=$(git write-tree)" >> "$GITHUB_OUTPUT"
                   sudo apt-get update
                   sudo apt-get install -y build-essential python3-fonttools python3-pil default-jre-headless ninja-build ffmpeg xvfb xauth libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxi-dev libxfixes-dev libxss-dev libxkbcommon-dev libgl1-mesa-dev libasound2-dev
@@ -69,29 +70,30 @@ jobs:
                           -DFVM_DEFS_FILE="$root/flashVM/cmake/profiles/player-media.defs" \
                           -DFVM_ENABLE_STYXRPC=OFF -DFVM_BUILD_DESKTOP_FRONTEND=ON -DFVM_ENABLE_RENDER=ON \
                           -DFVM_BUILD_TESTS=ON -DFVM_BUILD_EXAMPLES=ON -DFVM_RUFFLE_ASC_ROOT="$ruffle" -DSDL_WAYLAND=OFF
-                      for target in flashvm_tests_stage_video_planes flashvm_tests_stage_video_composite flashvm_examples_embedding_stage_video_main flashvm_tests_flv_avc flashvm_tests_flv_avc_playback flashvm_tests_avm2_avc_playback flashvm_tests_avm1_net_stream flashvm_tests_avm1_flv_audio flashvm_tests_avm2_media flashvm_tests_avm2_stage_render flashvm_tests_avm2_stage_video flashvm_tests_avm2_stage_video_events flashvm_tests_avm2_stage_video_render_events flashvm_tests_avm2_cursor_auto flashvm_tests_avm2_cursor_data flashvm_tests_avm2_api_profiles flashvm_player flashvm_frontend_frame_capture flashvm_frontend_offscreen_capture flashvm_frontend_offscreen_window flashvm_frontend_cursor flashvm_frontend_sdl_ownership; do
+                      for target in flashvm_tests_stage_video_planes flashvm_tests_stage_video_composite flashvm_examples_embedding_stage_video_main flashvm_tests_flv_avc flashvm_tests_flv_avc_playback flashvm_tests_avm2_avc_playback flashvm_tests_avm1_net_stream flashvm_tests_avm1_flv_audio flashvm_tests_avm2_media flashvm_tests_avm2_stage_render flashvm_tests_avm2_stage_video_camera flashvm_tests_avm2_stage_video_objects flashvm_tests_avm2_stage_video_events flashvm_tests_avm2_stage_video_render_events flashvm_tests_avm2_cursor_auto flashvm_tests_avm2_cursor_data flashvm_tests_avm2_api_profiles flashvm_player flashvm_frontend_frame_capture flashvm_frontend_offscreen_capture flashvm_frontend_offscreen_window flashvm_frontend_cursor flashvm_frontend_sdl_ownership; do
                           "$CMAKE" --build . --target "$target" -- -j4
                       done
-                      "$CTEST" -R '^(flashvm_tests_(stage_video_planes|stage_video_composite|flv_avc|flv_avc_playback|avm2_avc_playback|avm1_net_stream|avm1_flv_audio|avm2_media|avm2_stage_render|avm2_stage_video|avm2_stage_video_events|avm2_stage_video_events_swf10|avm2_stage_video_events_swf12|avm2_stage_video_render_events|avm2_cursor_auto|avm2_cursor_data|avm2_api_profiles)|flashvm_examples_embedding_stage_video_main)$' -V | tee "$RUNNER_TEMP/stage-video-media.log"
+                      "$CTEST" -R '^(flashvm_tests_(stage_video_planes|stage_video_composite|flv_avc|flv_avc_playback|avm2_avc_playback|avm1_net_stream|avm1_flv_audio|avm2_media|avm2_stage_render|avm2_stage_video_camera|avm2_stage_video_objects|avm2_stage_video_objects_swf10|avm2_stage_video_objects_swf12|avm2_stage_video_events|avm2_stage_video_events_swf10|avm2_stage_video_events_swf12|avm2_stage_video_render_events|avm2_cursor_auto|avm2_cursor_data|avm2_api_profiles)|flashvm_examples_embedding_stage_video_main)$' -V | tee "$RUNNER_TEMP/stage-video-media.log"
                       grep -F 'PASS StageVideo shared decoded ScreenVideo planes' "$RUNNER_TEMP/stage-video-media.log"
                       grep -F 'PASS AVC StageVideo planes mode 1' "$RUNNER_TEMP/stage-video-media.log"
                       grep -F 'PASS AVC StageVideo planes mode 2' "$RUNNER_TEMP/stage-video-media.log"
                       grep -F 'PASS StageVideo affine composition, alpha, depth, clipping, display order and atomic rejection' "$RUNNER_TEMP/stage-video-media.log"
                       grep -F 'PASS StageVideo crop center, corners, anisotropic zoom, stale revision, atomic range and reset' "$RUNNER_TEMP/stage-video-media.log"
                       grep -E 'PASS StageVideo events engine=2 initial=[02] native=[1-9][0-9]* fallback=0' "$RUNNER_TEMP/stage-video-media.log"
-                      test "$(grep -c 'StageVideo SWF .*: PASS' "$RUNNER_TEMP/stage-video-media.log")" = 192
+                      test "$(grep -c 'StageVideo camera SWF .*: PASS' "$RUNNER_TEMP/stage-video-media.log")" = 192
                       test "$(grep -c 'StageVideo events SWF .*: PASS' "$RUNNER_TEMP/stage-video-media.log")" = 192
                       grep -E 'StageVideo events SWF (11|12) profile (0|1002|1003) mode 2 host 2: PASS native=[1-9][0-9]*' "$RUNNER_TEMP/stage-video-media.log"
                       test "$(grep -c 'PASS Stage owner ASC' "$RUNNER_TEMP/stage-video-media.log")" = 4
-                      grep -E 'StageVideo SWF (11|12) profile (0|1002|1003) mode 2 host 2: PASS native=[1-9][0-9]*' "$RUNNER_TEMP/stage-video-media.log"
+                      grep -E 'StageVideo camera SWF (11|12) profile (0|1002|1003) mode 2 host 2: PASS native=[1-9][0-9]*' "$RUNNER_TEMP/stage-video-media.log"
+                      grep -E 'PASS StageVideo objects engine=2 native=[1-9][0-9]* fallback=0' "$RUNNER_TEMP/stage-video-media.log"
                       grep -E 'AUTO mode 2: PASS \([1-9][0-9]* native entries\)' "$RUNNER_TEMP/stage-video-media.log"
                       if grep -Eq 'Not Run|Skipped' "$RUNNER_TEMP/stage-video-media.log"; then exit 1; fi
                       grep -F 'PASS AVC StageVideo underlay and isolated movie raster mode 1' "$RUNNER_TEMP/stage-video-media.log"
                       grep -F 'PASS AVC StageVideo underlay and isolated movie raster mode 2' "$RUNNER_TEMP/stage-video-media.log"
                       unset SDL_RENDER_DRIVER SDL_AUDIODRIVER
-                      "$CTEST" -R '^(flashvm_(frame_capture|offscreen_capture)_(interpreter|jit)|flashvm_frontend_(offscreen_window|cursor|sdl_ownership))$' -V | tee "$RUNNER_TEMP/stage-video-desktop.log"
+                      "$CTEST" -R '^(flashvm_(frame_capture|offscreen_capture)_(interpreter|jit)|flashvm_frontend_(offscreen_window|cursor|sdl_ownership)|flashvm_stage_video_desktop_host)$' -V | tee "$RUNNER_TEMP/stage-video-desktop.log"
                       if grep -Eq 'Not Run|Skipped' "$RUNNER_TEMP/stage-video-desktop.log"; then exit 1; fi
-                      grep -F '100% tests passed, 0 tests failed out of 7' "$RUNNER_TEMP/stage-video-desktop.log"
+                      grep -F '100% tests passed, 0 tests failed out of 8' "$RUNNER_TEMP/stage-video-desktop.log"
                       grep -E 'PASS AVM2 AVC mode 2 native=[1-9][0-9]* fallback=0 decoded=12' "$RUNNER_TEMP/stage-video-media.log"
                   )
                   (
@@ -100,20 +102,21 @@ jobs:
                           -DFVM_DEFS_FILE="$root/flashVM/cmake/profiles/minimal-jit.defs" \
                           -DFVM_ENABLE_STYXRPC=OFF -DFVM_BUILD_DESKTOP_FRONTEND=OFF \
                           -DFVM_BUILD_TESTS=ON -DFVM_BUILD_EXAMPLES=ON -DFVM_RUFFLE_ASC_ROOT="$ruffle"
-                      for target in flashvm_tests_stage_video_planes flashvm_tests_stage_video_composite flashvm_examples_embedding_stage_video_main flashvm_tests_flv_avc_playback flashvm_tests_avm1_net_stream flashvm_tests_avm2_stage_video flashvm_tests_avm2_stage_video_events flashvm_tests_avm2_stage_video_render_events flashvm_tests_avm2_stage_render; do
+                      for target in flashvm_tests_stage_video_planes flashvm_tests_stage_video_composite flashvm_examples_embedding_stage_video_main flashvm_tests_flv_avc_playback flashvm_tests_avm1_net_stream flashvm_tests_avm2_stage_video_camera flashvm_tests_avm2_stage_video_objects flashvm_tests_avm2_stage_video_events flashvm_tests_avm2_stage_video_render_events flashvm_tests_avm2_stage_render; do
                           "$CMAKE" --build . --target "$target" -- -j4
                       done
-                      "$CTEST" -R '^(flashvm_tests_(stage_video_planes|stage_video_composite|flv_avc_playback|avm1_net_stream|avm2_stage_video|avm2_stage_video_events|avm2_stage_video_events_swf10|avm2_stage_video_events_swf12|avm2_stage_video_render_events|avm2_stage_render)|flashvm_examples_embedding_stage_video_main)$' -V | tee "$RUNNER_TEMP/stage-video-minimal.log"
+                      "$CTEST" -R '^(flashvm_tests_(stage_video_planes|stage_video_composite|flv_avc_playback|avm1_net_stream|avm2_stage_video_camera|avm2_stage_video_objects|avm2_stage_video_objects_swf10|avm2_stage_video_objects_swf12|avm2_stage_video_events|avm2_stage_video_events_swf10|avm2_stage_video_events_swf12|avm2_stage_video_render_events|avm2_stage_render)|flashvm_examples_embedding_stage_video_main)$' -V | tee "$RUNNER_TEMP/stage-video-minimal.log"
                       grep -F 'PASS StageVideo shared decoded ScreenVideo planes' "$RUNNER_TEMP/stage-video-minimal.log"
                       grep -F 'PASS StageVideo affine composition, alpha, depth, clipping, display order and atomic rejection' "$RUNNER_TEMP/stage-video-minimal.log"
                       grep -F 'PASS StageVideo crop center, corners, anisotropic zoom, stale revision, atomic range and reset' "$RUNNER_TEMP/stage-video-minimal.log"
                       grep -E 'PASS StageVideo events engine=2 initial=[02] native=[1-9][0-9]* fallback=0' "$RUNNER_TEMP/stage-video-minimal.log"
-                      test "$(grep -c 'StageVideo SWF .*: PASS' "$RUNNER_TEMP/stage-video-minimal.log")" = 192
+                      test "$(grep -c 'StageVideo camera SWF .*: PASS' "$RUNNER_TEMP/stage-video-minimal.log")" = 192
                       test "$(grep -c 'StageVideo events SWF .*: PASS' "$RUNNER_TEMP/stage-video-minimal.log")" = 192
                       grep -E 'StageVideo events SWF (11|12) profile (0|1002|1003) mode 2 host 2: PASS native=[1-9][0-9]*' "$RUNNER_TEMP/stage-video-minimal.log"
                       test "$(grep -c 'PASS Stage owner ASC' "$RUNNER_TEMP/stage-video-minimal.log")" = 4
                       if grep -Eq 'Not Run|Skipped' "$RUNNER_TEMP/stage-video-minimal.log"; then exit 1; fi
-                      grep -E 'StageVideo SWF (11|12) profile (0|1002|1003) mode 2 host 2: PASS native=[1-9][0-9]*' "$RUNNER_TEMP/stage-video-minimal.log"
+                      grep -E 'StageVideo camera SWF (11|12) profile (0|1002|1003) mode 2 host 2: PASS native=[1-9][0-9]*' "$RUNNER_TEMP/stage-video-minimal.log"
+                      grep -E 'PASS StageVideo objects engine=2 native=[1-9][0-9]* fallback=0' "$RUNNER_TEMP/stage-video-minimal.log"
                   )
                   cd "$root"
                   python3 tools/check_source_only.py
@@ -130,19 +133,20 @@ jobs:
               id: candidate
               run: |
                   set -eu
-                  base=8883f945ceebf7ea90b38aae63e4504ef2c4a329
+                  base=29fc0ff96c0f464426a00aed576ca6986af38a10
                   cp tools/network-cmake310-transfer.diff "$RUNNER_TEMP/candidate.diff"
                   git fetch --no-tags --depth=1 https://github.com/bhgv/flashVM.git "$base"
                   git checkout --detach FETCH_HEAD
                   git apply --index "$RUNNER_TEMP/candidate.diff"
                   test "$(git rev-parse HEAD)" = "$base"
-                  test "$(cat flashVM/VERSION.txt)" = 0.2653
+                  test "$(cat flashVM/VERSION.txt)" = 0.2656
                   python3 flashVM/scripts/link_documentation_sources.py
                   git add -u
                   git diff --cached --check
                   python3 tools/test_source_only.py
                   python3 tools/check_source_only.py
                   python3 flashVM/scripts/link_documentation_sources.py --check
+                  test "$(git write-tree)" = eef7b28e51fe628d61d53bc56a0d57cddd0d199f
                   echo "tree=$(git write-tree)" >> "$GITHUB_OUTPUT"
                   sudo apt-get update
                   sudo apt-get install -y build-essential python3-fonttools python3-pil default-jre-headless ninja-build ffmpeg xvfb xauth libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxi-dev libxfixes-dev libxss-dev libxkbcommon-dev libgl1-mesa-dev libasound2-dev
@@ -178,29 +182,30 @@ jobs:
                           -DFVM_DEFS_FILE="$root/flashVM/cmake/profiles/player-media.defs" \
                           -DFVM_ENABLE_STYXRPC=OFF -DFVM_BUILD_DESKTOP_FRONTEND=ON -DFVM_ENABLE_RENDER=ON \
                           -DFVM_BUILD_TESTS=ON -DFVM_BUILD_EXAMPLES=ON -DFVM_RUFFLE_ASC_ROOT="$ruffle" -DSDL_WAYLAND=OFF
-                      for target in flashvm_tests_stage_video_planes flashvm_tests_stage_video_composite flashvm_examples_embedding_stage_video_main flashvm_tests_flv_avc flashvm_tests_flv_avc_playback flashvm_tests_avm2_avc_playback flashvm_tests_avm1_net_stream flashvm_tests_avm1_flv_audio flashvm_tests_avm2_media flashvm_tests_avm2_stage_render flashvm_tests_avm2_stage_video flashvm_tests_avm2_stage_video_events flashvm_tests_avm2_stage_video_render_events flashvm_tests_avm2_cursor_auto flashvm_tests_avm2_cursor_data flashvm_tests_avm2_api_profiles flashvm_player flashvm_frontend_frame_capture flashvm_frontend_offscreen_capture flashvm_frontend_offscreen_window flashvm_frontend_cursor flashvm_frontend_sdl_ownership; do
+                      for target in flashvm_tests_stage_video_planes flashvm_tests_stage_video_composite flashvm_examples_embedding_stage_video_main flashvm_tests_flv_avc flashvm_tests_flv_avc_playback flashvm_tests_avm2_avc_playback flashvm_tests_avm1_net_stream flashvm_tests_avm1_flv_audio flashvm_tests_avm2_media flashvm_tests_avm2_stage_render flashvm_tests_avm2_stage_video_camera flashvm_tests_avm2_stage_video_objects flashvm_tests_avm2_stage_video_events flashvm_tests_avm2_stage_video_render_events flashvm_tests_avm2_cursor_auto flashvm_tests_avm2_cursor_data flashvm_tests_avm2_api_profiles flashvm_player flashvm_frontend_frame_capture flashvm_frontend_offscreen_capture flashvm_frontend_offscreen_window flashvm_frontend_cursor flashvm_frontend_sdl_ownership; do
                           "$CMAKE" --build . --target "$target" -- -j4
                       done
-                      "$CTEST" -R '^(flashvm_tests_(stage_video_planes|stage_video_composite|flv_avc|flv_avc_playback|avm2_avc_playback|avm1_net_stream|avm1_flv_audio|avm2_media|avm2_stage_render|avm2_stage_video|avm2_stage_video_events|avm2_stage_video_events_swf10|avm2_stage_video_events_swf12|avm2_stage_video_render_events|avm2_cursor_auto|avm2_cursor_data|avm2_api_profiles)|flashvm_examples_embedding_stage_video_main)$' -V | tee "$RUNNER_TEMP/stage-video-media.log"
+                      "$CTEST" -R '^(flashvm_tests_(stage_video_planes|stage_video_composite|flv_avc|flv_avc_playback|avm2_avc_playback|avm1_net_stream|avm1_flv_audio|avm2_media|avm2_stage_render|avm2_stage_video_camera|avm2_stage_video_objects|avm2_stage_video_objects_swf10|avm2_stage_video_objects_swf12|avm2_stage_video_events|avm2_stage_video_events_swf10|avm2_stage_video_events_swf12|avm2_stage_video_render_events|avm2_cursor_auto|avm2_cursor_data|avm2_api_profiles)|flashvm_examples_embedding_stage_video_main)$' -V | tee "$RUNNER_TEMP/stage-video-media.log"
                       grep -F 'PASS StageVideo shared decoded ScreenVideo planes' "$RUNNER_TEMP/stage-video-media.log"
                       grep -F 'PASS AVC StageVideo planes mode 1' "$RUNNER_TEMP/stage-video-media.log"
                       grep -F 'PASS AVC StageVideo planes mode 2' "$RUNNER_TEMP/stage-video-media.log"
                       grep -F 'PASS StageVideo affine composition, alpha, depth, clipping, display order and atomic rejection' "$RUNNER_TEMP/stage-video-media.log"
                       grep -F 'PASS StageVideo crop center, corners, anisotropic zoom, stale revision, atomic range and reset' "$RUNNER_TEMP/stage-video-media.log"
                       grep -E 'PASS StageVideo events engine=2 initial=[02] native=[1-9][0-9]* fallback=0' "$RUNNER_TEMP/stage-video-media.log"
-                      test "$(grep -c 'StageVideo SWF .*: PASS' "$RUNNER_TEMP/stage-video-media.log")" = 192
+                      test "$(grep -c 'StageVideo camera SWF .*: PASS' "$RUNNER_TEMP/stage-video-media.log")" = 192
                       test "$(grep -c 'StageVideo events SWF .*: PASS' "$RUNNER_TEMP/stage-video-media.log")" = 192
                       grep -E 'StageVideo events SWF (11|12) profile (0|1002|1003) mode 2 host 2: PASS native=[1-9][0-9]*' "$RUNNER_TEMP/stage-video-media.log"
                       test "$(grep -c 'PASS Stage owner ASC' "$RUNNER_TEMP/stage-video-media.log")" = 4
-                      grep -E 'StageVideo SWF (11|12) profile (0|1002|1003) mode 2 host 2: PASS native=[1-9][0-9]*' "$RUNNER_TEMP/stage-video-media.log"
+                      grep -E 'StageVideo camera SWF (11|12) profile (0|1002|1003) mode 2 host 2: PASS native=[1-9][0-9]*' "$RUNNER_TEMP/stage-video-media.log"
+                      grep -E 'PASS StageVideo objects engine=2 native=[1-9][0-9]* fallback=0' "$RUNNER_TEMP/stage-video-media.log"
                       grep -E 'AUTO mode 2: PASS \([1-9][0-9]* native entries\)' "$RUNNER_TEMP/stage-video-media.log"
                       if grep -Eq 'Not Run|Skipped' "$RUNNER_TEMP/stage-video-media.log"; then exit 1; fi
                       grep -F 'PASS AVC StageVideo underlay and isolated movie raster mode 1' "$RUNNER_TEMP/stage-video-media.log"
                       grep -F 'PASS AVC StageVideo underlay and isolated movie raster mode 2' "$RUNNER_TEMP/stage-video-media.log"
                       unset SDL_RENDER_DRIVER SDL_AUDIODRIVER
-                      "$CTEST" -R '^(flashvm_(frame_capture|offscreen_capture)_(interpreter|jit)|flashvm_frontend_(offscreen_window|cursor|sdl_ownership))$' -V | tee "$RUNNER_TEMP/stage-video-desktop.log"
+                      "$CTEST" -R '^(flashvm_(frame_capture|offscreen_capture)_(interpreter|jit)|flashvm_frontend_(offscreen_window|cursor|sdl_ownership)|flashvm_stage_video_desktop_host)$' -V | tee "$RUNNER_TEMP/stage-video-desktop.log"
                       if grep -Eq 'Not Run|Skipped' "$RUNNER_TEMP/stage-video-desktop.log"; then exit 1; fi
-                      grep -F '100% tests passed, 0 tests failed out of 7' "$RUNNER_TEMP/stage-video-desktop.log"
+                      grep -F '100% tests passed, 0 tests failed out of 8' "$RUNNER_TEMP/stage-video-desktop.log"
                       grep -E 'PASS AVM2 AVC mode 2 native=[1-9][0-9]* fallback=0 decoded=12' "$RUNNER_TEMP/stage-video-media.log"
                   )
                   (
@@ -209,20 +214,21 @@ jobs:
                           -DFVM_DEFS_FILE="$root/flashVM/cmake/profiles/minimal-jit.defs" \
                           -DFVM_ENABLE_STYXRPC=OFF -DFVM_BUILD_DESKTOP_FRONTEND=OFF \
                           -DFVM_BUILD_TESTS=ON -DFVM_BUILD_EXAMPLES=ON -DFVM_RUFFLE_ASC_ROOT="$ruffle"
-                      for target in flashvm_tests_stage_video_planes flashvm_tests_stage_video_composite flashvm_examples_embedding_stage_video_main flashvm_tests_flv_avc_playback flashvm_tests_avm1_net_stream flashvm_tests_avm2_stage_video flashvm_tests_avm2_stage_video_events flashvm_tests_avm2_stage_video_render_events flashvm_tests_avm2_stage_render; do
+                      for target in flashvm_tests_stage_video_planes flashvm_tests_stage_video_composite flashvm_examples_embedding_stage_video_main flashvm_tests_flv_avc_playback flashvm_tests_avm1_net_stream flashvm_tests_avm2_stage_video_camera flashvm_tests_avm2_stage_video_objects flashvm_tests_avm2_stage_video_events flashvm_tests_avm2_stage_video_render_events flashvm_tests_avm2_stage_render; do
                           "$CMAKE" --build . --target "$target" -- -j4
                       done
-                      "$CTEST" -R '^(flashvm_tests_(stage_video_planes|stage_video_composite|flv_avc_playback|avm1_net_stream|avm2_stage_video|avm2_stage_video_events|avm2_stage_video_events_swf10|avm2_stage_video_events_swf12|avm2_stage_video_render_events|avm2_stage_render)|flashvm_examples_embedding_stage_video_main)$' -V | tee "$RUNNER_TEMP/stage-video-minimal.log"
+                      "$CTEST" -R '^(flashvm_tests_(stage_video_planes|stage_video_composite|flv_avc_playback|avm1_net_stream|avm2_stage_video_camera|avm2_stage_video_objects|avm2_stage_video_objects_swf10|avm2_stage_video_objects_swf12|avm2_stage_video_events|avm2_stage_video_events_swf10|avm2_stage_video_events_swf12|avm2_stage_video_render_events|avm2_stage_render)|flashvm_examples_embedding_stage_video_main)$' -V | tee "$RUNNER_TEMP/stage-video-minimal.log"
                       grep -F 'PASS StageVideo shared decoded ScreenVideo planes' "$RUNNER_TEMP/stage-video-minimal.log"
                       grep -F 'PASS StageVideo affine composition, alpha, depth, clipping, display order and atomic rejection' "$RUNNER_TEMP/stage-video-minimal.log"
                       grep -F 'PASS StageVideo crop center, corners, anisotropic zoom, stale revision, atomic range and reset' "$RUNNER_TEMP/stage-video-minimal.log"
                       grep -E 'PASS StageVideo events engine=2 initial=[02] native=[1-9][0-9]* fallback=0' "$RUNNER_TEMP/stage-video-minimal.log"
-                      test "$(grep -c 'StageVideo SWF .*: PASS' "$RUNNER_TEMP/stage-video-minimal.log")" = 192
+                      test "$(grep -c 'StageVideo camera SWF .*: PASS' "$RUNNER_TEMP/stage-video-minimal.log")" = 192
                       test "$(grep -c 'StageVideo events SWF .*: PASS' "$RUNNER_TEMP/stage-video-minimal.log")" = 192
                       grep -E 'StageVideo events SWF (11|12) profile (0|1002|1003) mode 2 host 2: PASS native=[1-9][0-9]*' "$RUNNER_TEMP/stage-video-minimal.log"
                       test "$(grep -c 'PASS Stage owner ASC' "$RUNNER_TEMP/stage-video-minimal.log")" = 4
                       if grep -Eq 'Not Run|Skipped' "$RUNNER_TEMP/stage-video-minimal.log"; then exit 1; fi
-                      grep -E 'StageVideo SWF (11|12) profile (0|1002|1003) mode 2 host 2: PASS native=[1-9][0-9]*' "$RUNNER_TEMP/stage-video-minimal.log"
+                      grep -E 'StageVideo camera SWF (11|12) profile (0|1002|1003) mode 2 host 2: PASS native=[1-9][0-9]*' "$RUNNER_TEMP/stage-video-minimal.log"
+                      grep -E 'PASS StageVideo objects engine=2 native=[1-9][0-9]* fallback=0' "$RUNNER_TEMP/stage-video-minimal.log"
                   )
                   cd "$root"
                   python3 tools/check_source_only.py
@@ -237,7 +243,7 @@ jobs:
               run: |
                   set -eu
                   repo=https://github.com/bhgv/flashVM.git
-                  base=8883f945ceebf7ea90b38aae63e4504ef2c4a329
+                  base=29fc0ff96c0f464426a00aed576ca6986af38a10
                   arm="${{ needs.arm.outputs.tree }}"
                   x86="${{ needs.x86.outputs.tree }}"
                   printf '%s\n' "$arm" "$x86" | grep -Ex '[0-9a-f]{40}'
@@ -251,14 +257,14 @@ jobs:
                   git add -u
                   git diff --cached --check
                   test "$(git write-tree)" = "$arm"
-                  test "$(cat flashVM/VERSION.txt)" = 0.2653
+                  test "$(cat flashVM/VERSION.txt)" = 0.2656
                   python3 tools/check_source_only.py
                   python3 flashVM/scripts/link_documentation_sources.py --check
                   git config user.name bhgv
                   git config user.email bhgv@bhgv.bhgv
                   git config core.hooksPath tools/git-hooks
                   python3 tools/test_source_only.py
-                  git commit -m 'v0.2653 Add guest StageVideo, render events and sampling' -m 'Preserve upstream event availability, native compositor and desktop text rendering. Share StageVideo source sampling and render-state notifications through the existing C API and owner boundary. Generate all movies from sources; validate both architectures with CMake 3.10.3.'
+                  git commit -m 'v0.2656 Add Camera sources and sampling to managed StageVideo' -m 'Preserve upstream managed StageVideo handles, render-state delivery, native compositor and one-plane desktop host. Share camera and NetStream snapshots, sampling and render-state notifications through existing C APIs and owner boundaries; reserve guest attachCamera for FP11.4. Generate all movies from sources; validate both architectures with CMake 3.10.3.'
                   test "$(git rev-parse HEAD^{tree})" = "$arm"
                   current=$(git ls-remote "$repo" refs/heads/master | cut -f1)
                   test "$current" = "$base"
