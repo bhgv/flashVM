@@ -1,1207 +1,1801 @@
 diff --git a/README.md b/README.md
-index 4af8a108c..c5030340a 100644
+index c5030340a5b37aa81c6e4316c8bfd0a199126dd9..679674cc347c03e7c455a1fd0ccf2ccc4c33390c 100644
 --- a/README.md
 +++ b/README.md
 @@ -12,7 +12,7 @@
  
  [First steps / Первые шаги](README-FIRSTSTEPS.md) · [English](README-FIRSTSTEPS.en.md)
  
--Development version **0.2610**. [Русская версия](README.ru.md).
-+Development version **0.2611**. [Русская версия](README.ru.md).
+-Development version **0.2611**. [Русская версия](README.ru.md).
++Development version **0.2612**. [Русская версия](README.ru.md).
  [Source-only builds and binary policy](docs/SOURCE-ONLY.md)
  
  
 diff --git a/README.ru.md b/README.ru.md
-index 5b9f71dc2..f0e8d3d87 100644
+index f0e8d3d87ca797ed3455c2d227eaf24af0637cfb..7658b57a4799f2fdd8580f1731ecba9ba829f338 100644
 --- a/README.ru.md
 +++ b/README.ru.md
 @@ -16,7 +16,7 @@
  
  [First steps / Первые шаги](README-FIRSTSTEPS.md) · [English](README-FIRSTSTEPS.en.md)
  
--Версия разработки **0.2610**. [English](README.md).
-+Версия разработки **0.2611**. [English](README.md).
+-Версия разработки **0.2611**. [English](README.md).
++Версия разработки **0.2612**. [English](README.md).
  [Сборка из исходников и запрет бинарей в Git](docs/SOURCE-ONLY.ru.md)
  
  
 diff --git a/flashVM/README.md b/flashVM/README.md
-index 4a605d044..409a0033e 100644
+index 409a0033e8c545da71160f3dbfbeb5da22154bb6..f64fd2ccb5ac04010d27014fcc0cb56dc127e9a8 100644
 --- a/flashVM/README.md
 +++ b/flashVM/README.md
-@@ -16,13 +16,13 @@
+@@ -16,7 +16,7 @@
  
  [Source-only builds and binary policy](../docs/SOURCE-ONLY.md)
  
--Development version **0.2610** (see [VERSION.txt](VERSION.txt)). New commit subjects
-+Development version **0.2611** (see [VERSION.txt](VERSION.txt)). New commit subjects
+-Development version **0.2611** (see [VERSION.txt](VERSION.txt)). New commit subjects
++Development version **0.2612** (see [VERSION.txt](VERSION.txt)). New commit subjects
  start with `v<version> ` and an English description. Increase the subversion before each
  commit and append `-v<version>` before `.zip` in delivered source/Git archive names.
  
- [FTE content groups and editing](doc/AVM2_SWF10_GROUP_ELEMENT.md) · [TextBlock ownership and paragraph configuration](doc/AVM2_SWF10_TEXT_BLOCK.md) · [Native FTE line composition](doc/AVM2_FTE_LINE_LAYOUT.md) · [Native TextLine display](doc/AVM2_SWF10_TEXT_LINE.md) · [FTE atoms and validity](doc/AVM2_FTE_ATOMS.md) · [TextBlock boundary navigation](doc/AVM2_FTE_BOUNDARY.md) · [Homogeneous group layout](doc/AVM2_FTE_GROUP_LAYOUT.md) · [Mixed FTE faces](doc/AVM2_FTE_MIXED_FACES.md). · [FTE mixed colors and opacity](doc/AVM2_FTE_MIXED_PAINT.md) · [FTE tab stops and anchors](doc/AVM2_FTE_START_TABS.md) · [FTE interword justification](doc/AVM2_FTE_SPACE_JUSTIFIER.md)
- 
--[Pixel Bender PBJ record decoder](doc/PBJ_RECORDS.md) · [Pixel Bender float plan execution](doc/PBJ_FLOAT_PLAN.md) · [Pixel Bender typed metadata](doc/PBJ_INFO.md) · [SWF 10 Shader descriptors](doc/AVM2_SWF10_SHADER_DATA.md) · [SWF 10 synchronous ShaderJob](doc/AVM2_SWF10_SHADER_JOB.md) · [ShaderEvent](doc/AVM2_SWF10_SHADER_EVENT.md) · [PBJ RGBA8 conversion](doc/FVM_PBJ_FLOAT_RGBA8.md) · [Sampled PBJ plan](doc/PBJ_SAMPLE_PLAN.md) · [ShaderJob textures](examples/actionscript/swf10_shader_texture/README.md) · [ShaderFilter geometry](examples/actionscript/swf10_shader_filter/README.md) · [Raster ShaderFilter](examples/actionscript/swf10_shader_filter_apply/README.md) · [ShaderFilter snapshot](examples/actionscript/swf10_shader_filter_snapshot/README.md) · [PBJ math](examples/actionscript/swf10_shader_math/README.md) · [PBJ vector math](examples/actionscript/swf10_shader_vector_math/README.md) · [PBJ matrix math](examples/actionscript/swf10_shader_matrix/README.md)
-+[Pixel Bender PBJ record decoder](doc/PBJ_RECORDS.md) · [Pixel Bender float plan execution](doc/PBJ_FLOAT_PLAN.md) · [Pixel Bender typed metadata](doc/PBJ_INFO.md) · [SWF 10 Shader descriptors](doc/AVM2_SWF10_SHADER_DATA.md) · [SWF 10 synchronous ShaderJob](doc/AVM2_SWF10_SHADER_JOB.md) · [ShaderEvent](doc/AVM2_SWF10_SHADER_EVENT.md) · [PBJ RGBA8 conversion](doc/FVM_PBJ_FLOAT_RGBA8.md) · [Sampled PBJ plan](doc/PBJ_SAMPLE_PLAN.md) · [Bounded grid ranges](doc/FVM_PBJ_NUMBER_GRID_RUN_RANGE.md) · [ShaderJob textures](examples/actionscript/swf10_shader_texture/README.md) · [ShaderFilter geometry](examples/actionscript/swf10_shader_filter/README.md) · [Raster ShaderFilter](examples/actionscript/swf10_shader_filter_apply/README.md) · [ShaderFilter snapshot](examples/actionscript/swf10_shader_filter_snapshot/README.md) · [PBJ math](examples/actionscript/swf10_shader_math/README.md) · [PBJ vector math](examples/actionscript/swf10_shader_vector_math/README.md) · [PBJ matrix math](examples/actionscript/swf10_shader_matrix/README.md)
- 
- [SWF 10–51, 3D and AIR roadmap (R01–R55)](doc/SWF13_3D_ROADMAP.md) · [Progress](doc/SWF13_3D_PROGRESS.md) · [AS3 graphics paths](doc/AVM2_GRAPHICS_DRAWPATH.md) · [AS3 graphics triangles](doc/AVM2_GRAPHICS_DRAWTRIANGLES.md) · [Graphics options](doc/AVM2_SWF10_GRAPHICS_OPTIONS.md) · [Live GraphicsPath vectors](doc/FVM_GRAPHICS_PATH_VECTOR_APPEND.md) · [GraphicsPath object](doc/AVM2_SWF10_GRAPHICS_PATH_OBJECT.md) · [Graphics data records](doc/AVM2_SWF10_GRAPHICS_DATA.md) · [drawGraphicsData](doc/FVM_GRAPHICS_CLIP_DRAW_DATA.md) · [GraphicsBitmapFill](doc/AVM2_SWF10_GRAPHICS_BITMAP_FILL.md) · [GraphicsGradientFill](doc/AVM2_SWF10_GRAPHICS_GRADIENT_FILL.md) · [GraphicsStroke](doc/AVM2_SWF10_GRAPHICS_STROKE.md) · [Projected UV/UVT meshes](doc/FVM_GRAPHICS_MESH_PROJECT_DEVICE.md) · [Projective path paint](doc/FVM_PROJECTIVE_PAINT.md) · [Projective strokes](doc/FVM_PATH_STROKE_OUTLINE.md) · [Screen-width strokes](doc/FVM_SCENE3D_PROJECT_CENTERLINE_DEVICE.md) · [Shared screen coverage and hit test](doc/FVM_SCENE3D_SCREEN_STROKE_OUTLINE_DEVICE.md)
- 
 diff --git a/flashVM/README.ru.md b/flashVM/README.ru.md
-index 2280c55c5..137db1954 100644
+index 137db1954c54f2a1cccbd100b40770dc8d4434a5..38af23d21f49473d108d668f5a74c5a00fbe363a 100644
 --- a/flashVM/README.ru.md
 +++ b/flashVM/README.ru.md
-@@ -16,13 +16,13 @@
+@@ -16,7 +16,7 @@
  
  [Сборка из исходников и запрет бинарей в Git](../docs/SOURCE-ONLY.ru.md)
  
--Версия разработки **0.2610** ([VERSION.txt](VERSION.txt)). Текущие этапы
-+Версия разработки **0.2611** ([VERSION.txt](VERSION.txt)). Текущие этапы
+-Версия разработки **0.2611** ([VERSION.txt](VERSION.txt)). Текущие этапы
++Версия разработки **0.2612** ([VERSION.txt](VERSION.txt)). Текущие этапы
  [роудмапа](doc/ROADMAP.md) остаются открытыми; текущие доказательства и
  ограничения описаны в [приёмке](doc/RELEASE_ACCEPTANCE.md).
  
- [Группы содержимого FTE и редактирование](doc/AVM2_SWF10_GROUP_ELEMENT.ru.md) · [Владение TextBlock и настройки абзаца](doc/AVM2_SWF10_TEXT_BLOCK.ru.md) · [Нативная компоновка строки FTE](doc/AVM2_FTE_LINE_LAYOUT.ru.md) · [Нативные строки TextLine](doc/AVM2_SWF10_TEXT_LINE.ru.md) · [Атомы и validity FTE](doc/AVM2_FTE_ATOMS.ru.md) · [Навигация TextBlock](doc/AVM2_FTE_BOUNDARY.ru.md) · [Компоновка однородной группы](doc/AVM2_FTE_GROUP_LAYOUT.ru.md) · [Разные шрифты FTE](doc/AVM2_FTE_MIXED_FACES.ru.md). · [Разные цвета и прозрачность FTE](doc/AVM2_FTE_MIXED_PAINT.ru.md) · [Привязки табуляции FTE](doc/AVM2_FTE_START_TABS.ru.md) · [Межсловное выравнивание FTE](doc/AVM2_FTE_SPACE_JUSTIFIER.ru.md)
- 
--[Декодер записей Pixel Bender PBJ](doc/PBJ_RECORDS.ru.md) · [Исполнение float-плана Pixel Bender](doc/PBJ_FLOAT_PLAN.ru.md) · [Типизированные метаданные Pixel Bender](doc/PBJ_INFO.ru.md) · [Описания Shader SWF 10](doc/AVM2_SWF10_SHADER_DATA.ru.md) · [Синхронный ShaderJob SWF 10](doc/AVM2_SWF10_SHADER_JOB.ru.md) · [ShaderEvent](doc/AVM2_SWF10_SHADER_EVENT.ru.md) · [RGBA8 из PBJ](doc/FVM_PBJ_FLOAT_RGBA8.ru.md) · [Текстурный план PBJ](doc/PBJ_SAMPLE_PLAN.ru.md) · [Текстуры ShaderJob](examples/actionscript/swf10_shader_texture/README.ru.md) · [Геометрия ShaderFilter](examples/actionscript/swf10_shader_filter/README.ru.md) · [Растровый ShaderFilter](examples/actionscript/swf10_shader_filter_apply/README.ru.md) · [Снимок ShaderFilter](examples/actionscript/swf10_shader_filter_snapshot/README.ru.md) · [Математика PBJ](examples/actionscript/swf10_shader_math/README.ru.md) · [Векторная математика PBJ](examples/actionscript/swf10_shader_vector_math/README.ru.md) · [Матричная математика PBJ](examples/actionscript/swf10_shader_matrix/README.ru.md)
-+[Декодер записей Pixel Bender PBJ](doc/PBJ_RECORDS.ru.md) · [Исполнение float-плана Pixel Bender](doc/PBJ_FLOAT_PLAN.ru.md) · [Типизированные метаданные Pixel Bender](doc/PBJ_INFO.ru.md) · [Описания Shader SWF 10](doc/AVM2_SWF10_SHADER_DATA.ru.md) · [Синхронный ShaderJob SWF 10](doc/AVM2_SWF10_SHADER_JOB.ru.md) · [ShaderEvent](doc/AVM2_SWF10_SHADER_EVENT.ru.md) · [RGBA8 из PBJ](doc/FVM_PBJ_FLOAT_RGBA8.ru.md) · [Текстурный план PBJ](doc/PBJ_SAMPLE_PLAN.ru.md) · [Порционная сетка PBJ](doc/FVM_PBJ_NUMBER_GRID_RUN_RANGE.ru.md) · [Текстуры ShaderJob](examples/actionscript/swf10_shader_texture/README.ru.md) · [Геометрия ShaderFilter](examples/actionscript/swf10_shader_filter/README.ru.md) · [Растровый ShaderFilter](examples/actionscript/swf10_shader_filter_apply/README.ru.md) · [Снимок ShaderFilter](examples/actionscript/swf10_shader_filter_snapshot/README.ru.md) · [Математика PBJ](examples/actionscript/swf10_shader_math/README.ru.md) · [Векторная математика PBJ](examples/actionscript/swf10_shader_vector_math/README.ru.md) · [Матричная математика PBJ](examples/actionscript/swf10_shader_matrix/README.ru.md)
- 
- [Роадмап SWF 10–51, 3D и AIR (R01–R55)](doc/SWF13_3D_ROADMAP.ru.md) · [Статус](doc/SWF13_3D_PROGRESS.ru.md) · [Графические пути AS3](doc/AVM2_GRAPHICS_DRAWPATH.ru.md) · [Треугольники AS3](doc/AVM2_GRAPHICS_DRAWTRIANGLES.ru.md) · [Константы Graphics](doc/AVM2_SWF10_GRAPHICS_OPTIONS.ru.md) · [Живые векторы GraphicsPath](doc/FVM_GRAPHICS_PATH_VECTOR_APPEND.ru.md) · [Объект GraphicsPath](doc/AVM2_SWF10_GRAPHICS_PATH_OBJECT.ru.md) · [Графические записи](doc/AVM2_SWF10_GRAPHICS_DATA.ru.md) · [drawGraphicsData](doc/FVM_GRAPHICS_CLIP_DRAW_DATA.ru.md) · [GraphicsBitmapFill](doc/AVM2_SWF10_GRAPHICS_BITMAP_FILL.ru.md) · [GraphicsGradientFill](doc/AVM2_SWF10_GRAPHICS_GRADIENT_FILL.ru.md) · [GraphicsStroke](doc/AVM2_SWF10_GRAPHICS_STROKE.ru.md) · [Перспективные UV/UVT mesh](doc/FVM_GRAPHICS_MESH_PROJECT_DEVICE.ru.md) · [Перспективные заливки контуров](doc/FVM_PROJECTIVE_PAINT.ru.md) · [Перспективные обводки](doc/FVM_PATH_STROKE_OUTLINE.ru.md) · [Экранные обводки](doc/FVM_SCENE3D_PROJECT_CENTERLINE_DEVICE.ru.md) · [Общее покрытие и hit test](doc/FVM_SCENE3D_SCREEN_STROKE_OUTLINE_DEVICE.ru.md)
- 
 diff --git a/flashVM/VERSION.txt b/flashVM/VERSION.txt
-index e9f5cedc3..979b9dca5 100644
+index 979b9dca52e21207297a11b436e26713d55ef42c..439398a9011c19001506818548d3b47b5fcf6494 100644
 --- a/flashVM/VERSION.txt
 +++ b/flashVM/VERSION.txt
 @@ -1 +1 @@
--0.2610
-+0.2611
+-0.2611
++0.2612
+diff --git a/flashVM/doc/AVM2_SWF10_SHADER_EVENT.md b/flashVM/doc/AVM2_SWF10_SHADER_EVENT.md
+index 312a078fa8f6dc1ee1fdc85975dd278562a81adf..9b74061036a72fd274d77c9c67939ab49db961bd 100644
+--- a/flashVM/doc/AVM2_SWF10_SHADER_EVENT.md
++++ b/flashVM/doc/AVM2_SWF10_SHADER_EVENT.md
+@@ -20,6 +20,6 @@ The default flags match Event. A dynamic assignment still obeys the declared ref
+ 
+ ## Availability and limits
+ 
+-The class is admitted only at SWF 10 or later; the [SWF 9 reflection test](../tests/fixtures/avm2/swf9_spatial_gate/ShaderEventGateMovie.as) expects ReferenceError #1065. The [source tutorial](../examples/actionscript/swf10_shader_event/ShaderEventMovie.as) checks actual type, default flags, reflection, cloning, typed assignment, dispatch with cancellation, and retention across an explicit host collection. The synchronous ShaderJob CPU service does not dispatch ShaderEvent automatically. Asynchronous ShaderJob execution, progress and cancellation of an active job still need a native job lifecycle; do not model those by synchronous completion or synthesized events.
++The class is admitted only at SWF 10 or later; the [SWF 9 reflection test](../tests/fixtures/avm2/swf9_spatial_gate/ShaderEventGateMovie.as) expects ReferenceError #1065. The [source tutorial](../examples/actionscript/swf10_shader_event/ShaderEventMovie.as) checks actual type, default flags, reflection, cloning, typed assignment, dispatch with cancellation, and retention across an explicit host collection. The synchronous ShaderJob CPU service does not dispatch ShaderEvent automatically. Since 0.2612, a [cooperatively queued ShaderJob](AVM2_SWF10_SHADER_JOB.md) publishes the original target, sets progress to one, and emits COMPLETE once with its matching typed result reference. Cancellation and failed jobs emit no completion. [Source example](../examples/actionscript/swf10_shader_async/README.md). Historical timing and error events are not yet independently verified.
+ 
+ [Native payload definitions](../src/avm2/payload_events.cpp) · [Formatter](../src/avm2/event_string.inc) · [Dispatcher](../src/avm2/events.cpp).
+diff --git a/flashVM/doc/AVM2_SWF10_SHADER_EVENT.ru.md b/flashVM/doc/AVM2_SWF10_SHADER_EVENT.ru.md
+index ad4fe7770e52cad9efd3f2206b9f4829a3ad74d3..48939a90c0a485ed4b64c6b238d0ea29289beb46 100644
+--- a/flashVM/doc/AVM2_SWF10_SHADER_EVENT.ru.md
++++ b/flashVM/doc/AVM2_SWF10_SHADER_EVENT.ru.md
+@@ -20,6 +20,6 @@ ShaderEvent — подкласс Event для описания завершен
+ 
+ ## Доступность и ограничения
+ 
+-Класс допускается только начиная с SWF 10; [проверка рефлексии SWF 9](../tests/fixtures/avm2/swf9_spatial_gate/ShaderEventGateMovie.as) ожидает ReferenceError #1065. [Туториал из исходника](../examples/actionscript/swf10_shader_event/ShaderEventMovie.as) проверяет тип, исходные флаги, рефлексию, клонирование, типизированное присваивание, доставку с отменой и удержание через явную сборку хоста. Синхронный CPU-сервис ShaderJob не отправляет ShaderEvent автоматически. Асинхронному выполнению ShaderJob, прогрессу и отмене активного задания ещё нужен нативный жизненный цикл; не подменять эти операции синхронным вычислением или искусственным событием.
++Класс допускается только начиная с SWF 10; [проверка рефлексии SWF 9](../tests/fixtures/avm2/swf9_spatial_gate/ShaderEventGateMovie.as) ожидает ReferenceError #1065. [Туториал из исходника](../examples/actionscript/swf10_shader_event/ShaderEventMovie.as) проверяет тип, исходные флаги, рефлексию, клонирование, типизированное присваивание, доставку с отменой и удержание через явную сборку хоста. Синхронный CPU-сервис ShaderJob не отправляет ShaderEvent автоматически. С 0.2612 [кооперативное задание ShaderJob](AVM2_SWF10_SHADER_JOB.ru.md) публикует исходную цель, устанавливает progress в единицу и доставляет COMPLETE один раз с соответствующей типизированной ссылкой. Отмена и ошибка не порождают завершение. [Пример из исходников](../examples/actionscript/swf10_shader_async/README.ru.md). Историческое время и события ошибок ещё не сверены с независимым эталоном.
+ 
+ [Нативные описания данных](../src/avm2/payload_events.cpp) · [Форматирование](../src/avm2/event_string.inc) · [Диспетчер](../src/avm2/events.cpp).
 diff --git a/flashVM/doc/AVM2_SWF10_SHADER_JOB.md b/flashVM/doc/AVM2_SWF10_SHADER_JOB.md
-index 417ae1b0b..e5c2b00df 100644
+index e5c2b00df05d391bba0888b81df8eeb63083d1df..ee931133217877ca0da09972c5c3817e21038e03 100644
 --- a/flashVM/doc/AVM2_SWF10_SHADER_JOB.md
 +++ b/flashVM/doc/AVM2_SWF10_SHADER_JOB.md
-@@ -13,7 +13,7 @@ has no work to cancel. The [ShaderEvent class](AVM2_SWF10_SHADER_EVENT.md) can b
+@@ -1,13 +1,11 @@
+-# SWF 10 synchronous ShaderJob: finite raw and bitmap targets
++# SWF 10 ShaderJob: synchronous and cooperative raw/bitmap targets
  
- The original private ShaderData bytes feed the same C record decoder,
- [numeric plan](PBJ_NUMBER_PLAN.md) and
--[fvm_pbj_number_grid_run](FVM_PBJ_NUMBER_GRID_RUN.md) used by C hosts. A job that declares textures also uses the [sampled plan and grid](PBJ_SAMPLE_PLAN.md).
-+[fvm_pbj_number_grid_run_range](FVM_PBJ_NUMBER_GRID_RUN_RANGE.md) used by C hosts. A job that declares textures also uses the [sampled plan and grid](PBJ_SAMPLE_PLAN.md).
- The job packs input cells in declaration order. Float1–4 and integer/bool
- 1–4 consume their declared number of numeric Array cells. A matrix2x2/3x3/4x4
- consumes 4/9/16 cells in column-major order; see the [matrix tutorial](../examples/actionscript/swf10_shader_matrix/README.md). Missing own cells and short arrays supply zero; extra cells are ignored. Integer/bool numbers in the signed16 range truncate toward zero. Nonfinite, nonnumeric or out-of-range cells fail. Replacing/removing the ShaderParameter descriptor, or null/undefined in its value, uses the original defaultValue metadata or zero, not the replacement dynamic property. See the [numeric conversion contract](PBJ_NUMBER_PLAN.md). The hidden _OutCoord input, when
-@@ -26,6 +26,8 @@ operation. An invalid parameter, cancellation/limit or numerical failure
+ [Русский](AVM2_SWF10_SHADER_JOB.ru.md) · [ShaderData](AVM2_SWF10_SHADER_DATA.md) · [C grid API](PBJ_GRID.md) · [Tutorial](../examples/actionscript/swf10_shader_job/README.md)
+ 
+ In this CPU-only profile, create a ShaderJob with a Shader, a ByteArray
+ or Vector.<Number> target, positive width and height, or a live BitmapData target (dimensions taken from the bitmap). The constructor
+ and properties shader, target, width and height retain managed values.
+-Call start(true) to execute synchronously. progress is initially zero
+-and becomes one only upon successful publication. cancel() when idle
+-has no work to cancel. The [ShaderEvent class](AVM2_SWF10_SHADER_EVENT.md) can be constructed and dispatched by application code. Automatic job events and asynchronous start are not implemented; filters have a separate [adapter](AVM2_SWF10_SHADER_FILTER.md).
++Call start(true) to execute synchronously, or start(false) / start() to enqueue a cooperative job. progress is initially zero and reaches one only after successful publication. cancel() is a no-op when idle. A queued job delivers [ShaderEvent.COMPLETE](AVM2_SWF10_SHADER_EVENT.md) after publication; filters have a separate [adapter](AVM2_SWF10_SHADER_FILTER.md).
+ 
+ ## Execution
+ 
+@@ -26,7 +24,19 @@ operation. An invalid parameter, cancellation/limit or numerical failure
  does not publish partial target contents. The same native service is
  called from interpreted and JIT-compiled ABC.
  
-+Preparation is separate from execution: the [native execution state](../src/avm2/shader_grid_execution.cpp) owns the C plan, uniform and texture snapshots and private output, without retaining managed references. Synchronous ShaderJob and ShaderFilter run slices of at most 64 samples in the same work budget and publish only the complete successful result. Owner scheduling, cross-tick progress, cancellation and asynchronous events are not enabled yet.
+-Preparation is separate from execution: the [native execution state](../src/avm2/shader_grid_execution.cpp) owns the C plan, uniform and texture snapshots and private output, without retaining managed references. Synchronous ShaderJob and ShaderFilter run slices of at most 64 samples in the same work budget and publish only the complete successful result. Owner scheduling, cross-tick progress, cancellation and asynchronous events are not enabled yet.
++Preparation is separate from execution: the [native execution state](../src/avm2/shader_grid_execution.cpp) owns the C plan, uniform and texture snapshots and private output, without retaining managed references. Synchronous ShaderJob and ShaderFilter run slices of at most 64 samples in the same work budget and publish only the complete successful result. The [owner queue](../src/avm2/shader_job_async.cpp) uses the same range executor.
 +
++## Queued execution (since 0.2612)
++
++| Member | Contract |
++| --- | --- |
++| start(waitForCompletion:Boolean=false):void | true runs synchronously, without an automatic event; false admits and snapshots the job, then returns before computing. A second start while queued is explicitly rejected as IllegalOperationError. |
++| progress:Number | Read-only. For queued jobs: zero after admission, completed samples / total after each incomplete slice, one only after successful publication. |
++| cancel():void | Unlink the queued job, drop snapshots and pins; leave the last progress and original target contents unchanged; no completion event. |
++
++One 64-sample slice per owner frame or [fvm_timers_poll](TIMERS.md); incomplete jobs move to the tail, so multiple jobs make progress in FIFO round-robin order. The owner scheduler reports an immediate wake while there is queued work. The existing per-context byte staging limit is shared by queued reservations (raw output, texture descriptors and cells, and anticipated target copy); this is not a new unrelated global heap quota. The owner takes a fresh execution-work budget for each tick/poll. A native work or allocation failure terminates the current job and is returned by the host poll/tick; it does not dispatch COMPLETE. Historical async error events and cancellation/progress timing are not yet independently verified.
++
++The original target, program, dimensions and inputs are captured at start; later assignments to the job affect the next admission only. The receiver and original target are GC-pinned until cancel, completion, failure or context reset/destruction. Target shape/type/state is revalidated before publication (for example a disposed BitmapData or a resized fixed Vector); an invalid target fails without partial output. On success progress becomes one and exactly one nonbubbling, noncancelable ShaderEvent.COMPLETE is delivered with the original target in its corresponding typed field, others null. The receiver is no longer queued when the listener executes, so the listener may start a new job on it. [Runnable example](../examples/actionscript/swf10_shader_async/README.md) and [native owner/GC test](../tests/avm2_shader_job_async.cpp).
+ 
  ## Output
  
- - ByteArray: packed little-endian binary32 words in row-major order from
-@@ -63,5 +65,5 @@ Source line links describe the current checkout, including in historical notes.
- | Символ / Symbol | Вид / Kind | Исходник / Source |
+@@ -43,12 +53,11 @@ A ShaderInput may bind BitmapData, little-endian ByteArray or Vector.<Number>. E
+ 
+ [Typed int/bool temporaries](../examples/actionscript/swf10_shader_typed/README.md) use the same C plan. [Numeric uniforms](PBJ_NUMBER_PLAN.md) admit signed16 numeric int/bool arrays with truncation toward zero, preserving raw default metadata. No implicit resizing of fixed Vector, unsupported AS3 coercions,
+ matrix output, loops, unlisted integer/logical opcodes, nonfinite results, GPU submission, general historical texture-edge/color/alpha/rounding parity,
+-asynchronous progress/events or full historical compatibility
+-claim. Unsupported execution is explicit.
++independent asynchronous worker or full historical compatibility claim. Unsupported execution is explicit.
+ 
+ [Source movie](../examples/actionscript/swf10_shader_job/ShaderJobMovie.as)
+ generates a coordinate-add shader, tests both raw targets and checks
+-preservation on invalid inputs, fixed-size target, rejected async mode
++preservation on invalid inputs, fixed-size target, queued cancellation
+ and original defaults.
+ 
+ [Texture tutorial](../examples/actionscript/swf10_shader_texture/README.md).
+@@ -66,4 +75,5 @@ Source line links describe the current checkout, including in historical notes.
  | --- | --- | --- |
  | `fvm_pbj_float_rgba8` | function | [include/flashvm/pbj_rgba.h:26](../include/flashvm/pbj_rgba.h#L26) |
--| `fvm_pbj_number_grid_run` | function | [include/flashvm/pbj_number_plan.h:47](../include/flashvm/pbj_number_plan.h#L47) |
-+| `fvm_pbj_number_grid_run_range` | function | [include/flashvm/pbj_number_plan.h:68](../include/flashvm/pbj_number_plan.h#L68) |
+ | `fvm_pbj_number_grid_run_range` | function | [include/flashvm/pbj_number_plan.h:68](../include/flashvm/pbj_number_plan.h#L68) |
++| `fvm_timers_poll` | function | [include/flashvm/timers.h:22](../include/flashvm/timers.h#L22) |
  <!-- source-links:end -->
 diff --git a/flashVM/doc/AVM2_SWF10_SHADER_JOB.ru.md b/flashVM/doc/AVM2_SWF10_SHADER_JOB.ru.md
-index c323554ab..afb8c6227 100644
+index afb8c6227000fa85e2707321d35cce072b928f81..31786057e773611a522af67d13c8646c00401d66 100644
 --- a/flashVM/doc/AVM2_SWF10_SHADER_JOB.ru.md
 +++ b/flashVM/doc/AVM2_SWF10_SHADER_JOB.ru.md
-@@ -13,7 +13,7 @@
+@@ -1,13 +1,11 @@
+-# Синхронный ShaderJob SWF 10: конечные числовые и растровые цели
++# ShaderJob SWF 10: синхронные и кооперативные числовые/растровые цели
  
- Исходные закрытые байты ShaderData подаются в общий C-декодер записей,
- [числовой план](PBJ_NUMBER_PLAN.ru.md) и
--[fvm_pbj_number_grid_run](FVM_PBJ_NUMBER_GRID_RUN.ru.md), как и для C-хостов. Для задания с объявленными текстурами используется также [текстурный план и сетка](PBJ_SAMPLE_PLAN.ru.md).
-+[fvm_pbj_number_grid_run_range](FVM_PBJ_NUMBER_GRID_RUN_RANGE.ru.md), как и для C-хостов. Для задания с объявленными текстурами используется также [текстурный план и сетка](PBJ_SAMPLE_PLAN.ru.md).
- Задание упаковывает входы в порядке объявлений. Входы float1–4 и
- int/bool 1–4 читают объявленное число числовых ячеек Array.
- Вход matrix2x2/3x3/4x4 читает 4/9/16 ячеек по столбцам; см. [матричный туториал](../examples/actionscript/swf10_shader_matrix/README.ru.md). Отсутствующие собственные ячейки и короткие массивы дополняются нулями; лишние ячейки игнорируются. Числа int/bool в диапазоне signed16 усекаются к нулю. Неконечные, нечисловые и выходящие за диапазон ячейки отклоняются. Замена/удаление дескриптора ShaderParameter либо null/undefined в его value использует исходные метаданные defaultValue или ноль, не заменившее его динамическое свойство. См. [контракт числовых преобразований](PBJ_NUMBER_PLAN.ru.md).
-@@ -27,6 +27,8 @@ int/bool 1–4 читают объявленное число числовых 
+ [English](AVM2_SWF10_SHADER_JOB.md) · [ShaderData](AVM2_SWF10_SHADER_DATA.ru.md) · [C API сетки](PBJ_GRID.ru.md) · [Туториал](../examples/actionscript/swf10_shader_job/README.ru.md)
+ 
+ В этом CPU-профиле создайте ShaderJob с Shader, целью ByteArray
+ или Vector.<Number>, положительными width и height либо живым BitmapData (размеры определяет растр). Конструктор
+ и свойства shader, target, width и height удерживают управляемые
+-значения. Вызовите start(true) для синхронного исполнения. progress
+-сначала ноль и становится единицей только при успешной публикации.
+-При простое cancel() нечего отменять. Класс [ShaderEvent](AVM2_SWF10_SHADER_EVENT.ru.md) доступен для создания и доставки приложением. Автоматические события задания и асинхронный start не реализованы; для фильтров существует отдельный [адаптер](AVM2_SWF10_SHADER_FILTER.ru.md).
++значения. Вызовите start(true) для синхронного исполнения, start(false) или start() для кооперативной очереди. progress вначале ноль и становится единицей только при успешной публикации. При простое cancel() нечего делать. Для ожидающего задания после публикации доставляется [ShaderEvent.COMPLETE](AVM2_SWF10_SHADER_EVENT.ru.md); для фильтров существует отдельный [адаптер](AVM2_SWF10_SHADER_FILTER.ru.md).
+ 
+ ## Исполнение
+ 
+@@ -27,7 +25,38 @@ int/bool 1–4 читают объявленное число числовых 
  публикуют частичный результат. Интерпретируемый и JIT-компилированный
  ABC вызывают одну нативную службу.
  
-+Подготовка отделена от исполнения: [нативный исполнитель](../src/avm2/shader_grid_execution.cpp) владеет C-планом, снимками параметров и текстур, частным выходом, не удерживая управляемых ссылок. Синхронные ShaderJob и ShaderFilter исполняют порциями по максимум 64 отсчёта в том же бюджете работы и публикуют только весь успешный результат. Планировщик владельца, прогресс между тиком, отмена и асинхронные события ещё не включены.
+-Подготовка отделена от исполнения: [нативный исполнитель](../src/avm2/shader_grid_execution.cpp) владеет C-планом, снимками параметров и текстур, частным выходом, не удерживая управляемых ссылок. Синхронные ShaderJob и ShaderFilter исполняют порциями по максимум 64 отсчёта в том же бюджете работы и публикуют только весь успешный результат. Планировщик владельца, прогресс между тиком, отмена и асинхронные события ещё не включены.
++Подготовка отделена от исполнения: [нативный исполнитель](../src/avm2/shader_grid_execution.cpp) владеет C-планом, снимками параметров и текстур, частным выходом, не удерживая управляемых ссылок. Синхронные ShaderJob и ShaderFilter исполняют порциями по максимум 64 отсчёта в том же бюджете работы и публикуют только весь успешный результат. [Очередь владельца](../src/avm2/shader_job_async.cpp) использует тот же исполнитель диапазонов.
 +
++## Исполнение из очереди (с 0.2612)
++
++| Член | Контракт |
++| --- | --- |
++| start(waitForCompletion:Boolean=false):void | true — синхронная работа без автоматического события; false — допуск и снимок задания с возвратом до вычисления. Повторный запуск ожидающего задания явно отклоняется IllegalOperationError. |
++| progress:Number | Только чтение. В очереди: ноль после допуска, доля исполненных отсчётов после каждой незавершённой порции, единица только после успешной публикации. |
++| cancel():void | Извлечь ожидающее задание, освободить снимки и удержания; сохранить последний прогресс и содержимое исходной цели; без события завершения. |
++
++Одна порция максимум 64 отсчёта на кадр владельца или [fvm_timers_poll](TIMERS.ru.md);
++незавершённое задание перемещается в конец очереди FIFO. Планировщик сообщает
++о немедленной готовности при наличии заданий. Существующий лимит промежуточных
++байтов контекста делят резервы очереди (числовой выход, дескрипторы и ячейки
++текстур, предполагаемая копия цели); это не новый посторонний лимит всей кучи.
++На каждом тике/опросе используется новый бюджет работы владельца. Ошибка
++вычислений, выделения памяти или бюджета завершает текущее задание и
++возвращается хосту из опроса/тика; COMPLETE не доставляется. Исторические
++асинхронные события ошибок и точное время прогресса/отмены пока не сверены
++с независимым эталоном.
++
++Исходная цель, программа, размеры и входы снимаются при запуске; последующие
++присваивания полей задания действуют при следующем допуске. Получатель и исходная
++цель удерживаются через GC до отмены, завершения, ошибки или замены фильма/
++уничтожения контекста. Перед публикацией повторно проверяются форма, тип и
++состояние цели (например, освобождённый BitmapData или изменённый фиксированный Vector).
++Неверная цель не получает частичного выхода. При успехе progress становится
++единицей, доставляется ровно одно невсплывающее неотменяемое ShaderEvent.COMPLETE
++с исходной целью в соответствующем типизированном поле, прочие равны null.
++В момент вызова слушателя получатель уже извлечён из очереди и может быть
++снова запущен. [Исполняемый пример](../examples/actionscript/swf10_shader_async/README.ru.md)
++и [нативная проверка владельца/GC](../tests/avm2_shader_job_async.cpp).
+ 
  ## Выход
  
- - ByteArray: упакованные LE-слова binary32 по строкам с нулевого
-@@ -64,5 +66,5 @@ Source line links describe the current checkout, including in historical notes.
- | Символ / Symbol | Вид / Kind | Исходник / Source |
+@@ -43,14 +72,13 @@ ABC вызывают одну нативную службу.
+ ShaderInput может связывать BitmapData, little-endian ByteArray либо Vector.<Number>. Перед исполнением каждый объявленный вход снимается в конечные упакованные float-ячейки. BitmapData задаёт собственный размер и первые 1–4 прямых нормированных канала RGBA. Сырые входы используют width/height ShaderInput и требуют не меньше объявленного числа ячеек; слова ByteArray берутся с нулевого смещения независимо от позиции. Неверные сырые размеры или недостаток данных выдаёт #2165; неконечные ячейки отклоняются. Источник может быть собственной целью. Снимки и подготовка цели делят нативный бюджет. ShaderJob использует общий помощник nearest/linear с прижатием к краю.
+ 
+ [Типизированные временные int/bool](../examples/actionscript/swf10_shader_typed/README.ru.md) используют тот же план C. [Числовые параметры](PBJ_NUMBER_PLAN.ru.md) допускают числовые массивы int/bool в диапазоне signed16 с усечением к нулю и сохранением исходных метаданных. Нет неявного изменения длины фиксированного Vector, прочих приведений AS3, матричных выходов, циклов, прочих целочисленных и логических команд, неконечных результатов,
+-GPU-выполнения, общей исторической точности краёв текстуры/цвета/альфы/округления, асинхронного
+-прогресса/событий и заявления полной исторической совместимости.
++GPU-выполнения, общей исторической точности краёв текстуры/цвета/альфы/округления, независимого асинхронного потока и заявления полной исторической совместимости.
+ Неподдерживаемое выполнение явно отклоняется.
+ 
+ [Исходник фильма](../examples/actionscript/swf10_shader_job/ShaderJobMovie.as)
+ формирует шейдер сложения координат, проверяет две сырые цели и
+ сохранение результата при неверных входах, фиксированном размере,
+-отказе async и восстановлении исходного defaultValue.
++отмене отложенного задания и восстановлении исходного defaultValue.
+ 
+ [Туториал текстур](../examples/actionscript/swf10_shader_texture/README.ru.md).
+ 
+@@ -67,4 +95,5 @@ Source line links describe the current checkout, including in historical notes.
  | --- | --- | --- |
  | `fvm_pbj_float_rgba8` | function | [include/flashvm/pbj_rgba.h:26](../include/flashvm/pbj_rgba.h#L26) |
--| `fvm_pbj_number_grid_run` | function | [include/flashvm/pbj_number_plan.h:47](../include/flashvm/pbj_number_plan.h#L47) |
-+| `fvm_pbj_number_grid_run_range` | function | [include/flashvm/pbj_number_plan.h:68](../include/flashvm/pbj_number_plan.h#L68) |
- <!-- source-links:end -->
-diff --git a/flashVM/doc/FVM_PBJ_NUMBER_GRID_RUN.md b/flashVM/doc/FVM_PBJ_NUMBER_GRID_RUN.md
-index f1acadfc1..1acea8f05 100644
---- a/flashVM/doc/FVM_PBJ_NUMBER_GRID_RUN.md
-+++ b/flashVM/doc/FVM_PBJ_NUMBER_GRID_RUN.md
-@@ -30,6 +30,8 @@ FVM_Result fvm_pbj_number_grid_run(const FVM_PbjFloatPlan *plan,
- 
- Library: flashvm, C90/C++98, since v0.2604. [Grid contract](PBJ_GRID.md).
- 
-+[Range execution](FVM_PBJ_NUMBER_GRID_RUN_RANGE.md) retains the full geometry and absolute output positions.
-+
- <!-- source-links:start -->
- ## Исходники / Source declarations
- 
-diff --git a/flashVM/doc/FVM_PBJ_NUMBER_GRID_RUN.ru.md b/flashVM/doc/FVM_PBJ_NUMBER_GRID_RUN.ru.md
-index 1501a96e0..943fbb50e 100644
---- a/flashVM/doc/FVM_PBJ_NUMBER_GRID_RUN.ru.md
-+++ b/flashVM/doc/FVM_PBJ_NUMBER_GRID_RUN.ru.md
-@@ -30,6 +30,8 @@ FVM_Result fvm_pbj_number_grid_run(const FVM_PbjFloatPlan *plan,
- 
- Библиотека flashvm, C90/C++98, с v0.2604. [Контракт сетки](PBJ_GRID.ru.md).
- 
-+[Порционный вызов](FVM_PBJ_NUMBER_GRID_RUN_RANGE.ru.md) сохраняет абсолютную геометрию и позиции записи.
-+
- <!-- source-links:start -->
- ## Исходники / Source declarations
- 
-diff --git a/flashVM/doc/FVM_PBJ_NUMBER_GRID_RUN_RANGE.md b/flashVM/doc/FVM_PBJ_NUMBER_GRID_RUN_RANGE.md
-new file mode 100644
-index 000000000..c0565657e
---- /dev/null
-+++ b/flashVM/doc/FVM_PBJ_NUMBER_GRID_RUN_RANGE.md
-@@ -0,0 +1,58 @@
-+# fvm_pbj_number_grid_run_range
-+
-+[Русский](FVM_PBJ_NUMBER_GRID_RUN_RANGE.ru.md) · [Grid guide](PBJ_GRID.md) · [Tutorial](../examples/embedding/pbj_grid/README.md)
-+
-+Header: [flashvm/pbj_number_plan.h](../include/flashvm/pbj_number_plan.h). Library: flashvm; C90/C++98, since v0.2611.
-+
-+Execute a bounded contiguous interval in the same complete row-major grid as [fvm_pbj_number_grid_run](FVM_PBJ_NUMBER_GRID_RUN.md). Coordinates, output offsets and polling indices remain absolute; a range crossing a row boundary does not change the coordinate convention. The function owns no persistent state and allocates no memory. A host can retain a detached snapshot and advance separate jobs cooperatively.
-+
-+## Syntax
-+
-+```c
-+FVM_Result fvm_pbj_number_grid_run_range(const FVM_PbjFloatPlan *plan,
-+    const FVM_PbjFloatGrid *grid, const double *input, size_t input_count,
-+    size_t first, size_t count, FVM_PbjSampleFunction sample, void *sample_opaque,
-+    float *output, size_t output_count, FVM_PbjGridPoll poll, void *poll_opaque,
-+    size_t *completed);
-+```
-+
-+## Parameters
-+
-+- **plan:** required borrowed immutable plan; includes the exact float and signed32 input arities.
-+- **grid:** required borrowed full-grid descriptor. Positive width and height in samples; coordinate is the no-coordinate sentinel or two adjacent float input cells. Origin and step are in sample coordinates, exactly as for the whole grid.
-+- **input / input_count:** borrowed array of double cells in declaration order, exact plan input count, NULL only when zero. Inputs are copied before the first poll of *each* call. Preserve their original values across calls for one logical execution; do not rely on overlap if a prior call modifies the original inputs.
-+- **first / count:** zero-based absolute first sample and exact number of samples to run, not float cells. Require first <= width * height and count <= width * height - first. A zero count is legal and calls neither poll nor sample.
-+- **sample / sample_opaque:** borrowed texture callback and state; required for a textured plan. See [sampler contract](PBJ_SAMPLE_PLAN.md). Keep texture snapshots stable across calls.
-+- **output / output_count:** required writable full-grid array, exact width * height * plan output arity, checked for overflow. Only successful samples within the requested interval are written.
-+- **poll / poll_opaque:** optional synchronous work/cancellation callback and borrowed state. Before each sample receives its absolute index and total number of samples in the whole grid. A non-OK result stops the call immediately.
-+- **completed:** optional separate writable absolute *next* sample index. Set to first before execution, incremented after each committed sample. Unchanged when structural admission fails.
-+
-+## Returns and lifetimes
-+
-+[FVM_OK](../include/flashvm/flashvm.h#L44) means all requested samples completed (including an empty interval). [FVM_INVALID_ARGUMENT](../include/flashvm/flashvm.h#L47) rejects invalid shape, count, range, coordinate bank or numeric input. [FVM_UNSUPPORTED](../include/flashvm/flashvm.h#L48) rejects a missing callback for a textured plan. [FVM_ERROR](../include/flashvm/flashvm.h#L45) indicates numerical failure. Both callbacks' non-OK results propagate. On execution failure the failing sample and unprocessed cells are untouched; cells outside the interval are always untouched. To publish a whole image atomically, keep a private output buffer and discard it after a failed job.
-+
-+No host or AS callbacks except the supplied sampler and poll. No shared scratch or VM references. The function does not yield by itself; the caller sets a bounded count and returns to its scheduler. Parallel calls are permitted with immutable inputs and separate outputs, or nonoverlapping output intervals and thread-safe callback state. Never destroy the plan or borrowed storage during a call. A resumed range uses the same full grid and stable inputs.
-+
-+[Implementation](../src/capi/pbj_grid.c) · [Regression](../tests/pbj_grid.c) · [exact integer resume](../tests/pbj_number.c).
-+
-+<!-- source-links:start -->
-+## Исходники / Source declarations
-+
-+Ссылки ведут к объявлениям/определениям в текущем дереве исходников;
-+номера строк обновляются скриптом `scripts/link_documentation_sources.py`.
-+Source line links describe the current checkout, including in historical notes.
-+
-+| Символ / Symbol | Вид / Kind | Исходник / Source |
-+| --- | --- | --- |
-+| `FVM_ERROR` | enum constant | [include/flashvm/flashvm.h:45](../include/flashvm/flashvm.h#L45) |
-+| `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
-+| `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
-+| `fvm_pbj_number_grid_run` | function | [include/flashvm/pbj_number_plan.h:47](../include/flashvm/pbj_number_plan.h#L47) |
-+| `fvm_pbj_number_grid_run_range` | function | [include/flashvm/pbj_number_plan.h:68](../include/flashvm/pbj_number_plan.h#L68) |
-+| `FVM_PbjFloatGrid` | struct | [include/flashvm/pbj_grid.h:21](../include/flashvm/pbj_grid.h#L21) |
-+| `FVM_PbjFloatPlan` | struct | [src/capi/pbj_float_private.h:113](../src/capi/pbj_float_private.h#L113) |
-+| `FVM_PbjGridPoll` | callback typedef | [include/flashvm/pbj_grid.h:39](../include/flashvm/pbj_grid.h#L39) |
-+| `FVM_PbjSampleFunction` | callback typedef | [include/flashvm/pbj_sample_plan.h:23](../include/flashvm/pbj_sample_plan.h#L23) |
-+| `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |
-+| `FVM_UNSUPPORTED` | enum constant | [include/flashvm/flashvm.h:48](../include/flashvm/flashvm.h#L48) |
-+<!-- source-links:end -->
-diff --git a/flashVM/doc/FVM_PBJ_NUMBER_GRID_RUN_RANGE.ru.md b/flashVM/doc/FVM_PBJ_NUMBER_GRID_RUN_RANGE.ru.md
-new file mode 100644
-index 000000000..0b0f2fec6
---- /dev/null
-+++ b/flashVM/doc/FVM_PBJ_NUMBER_GRID_RUN_RANGE.ru.md
-@@ -0,0 +1,58 @@
-+# fvm_pbj_number_grid_run_range
-+
-+[English](FVM_PBJ_NUMBER_GRID_RUN_RANGE.md) · [Руководство сетки](PBJ_GRID.ru.md) · [Туториал](../examples/embedding/pbj_grid/README.ru.md)
-+
-+Заголовок: [flashvm/pbj_number_plan.h](../include/flashvm/pbj_number_plan.h). Библиотека: flashvm; C90/C++98, с v0.2611.
-+
-+Исполнить ограниченный непрерывный интервал той же полной построчной сетки, что и [fvm_pbj_number_grid_run](FVM_PBJ_NUMBER_GRID_RUN.ru.md). Координаты, смещения выхода и индексы опроса остаются абсолютными; переход интервала на следующую строку не меняет соглашение о координатах. Функция не хранит состояния между вызовами и не выделяет память. Хост может сохранять отдельный снимок и кооперативно исполнять разные задания.
-+
-+## Синтаксис
-+
-+```c
-+FVM_Result fvm_pbj_number_grid_run_range(const FVM_PbjFloatPlan *plan,
-+    const FVM_PbjFloatGrid *grid, const double *input, size_t input_count,
-+    size_t first, size_t count, FVM_PbjSampleFunction sample, void *sample_opaque,
-+    float *output, size_t output_count, FVM_PbjGridPoll poll, void *poll_opaque,
-+    size_t *completed);
-+```
-+
-+## Параметры
-+
-+- **plan:** обязательный заимствованный неизменяемый план; содержит точные арности float и signed32.
-+- **grid:** обязательное заимствованное описание полной сетки. Положительные ширина и высота в отсчётах; coordinate — маркер отсутствия координат либо индекс двух соседних float-ячеек. Начало и шаг заданы в координатах отсчётов, как у полной сетки.
-+- **input / input_count:** заимствованный массив double-ячеек в порядке объявлений, точное число входов плана, NULL лишь при нуле. Снимок входов делается перед первым опросом *каждого* вызова. Сохраняйте исходные значения между вызовами одного задания; не полагайтесь на пересечение, если предыдущая порция изменила исходные данные.
-+- **first / count:** абсолютный индекс первого отсчёта с нуля и точное число отсчётов (не float-ячеек). Требования: first <= width * height, count <= width * height - first. При нулевом count не вызываются poll и sample.
-+- **sample / sample_opaque:** заимствованные функция выборки и состояние; функция обязательна при текстурах. См. [контракт семплера](PBJ_SAMPLE_PLAN.ru.md). Сохраняйте снимки текстур между вызовами.
-+- **output / output_count:** обязательный записываемый массив всей сетки, ровно width * height * арность выхода, с проверкой переполнения. Записываются только успешные отсчёты запрошенного интервала.
-+- **poll / poll_opaque:** необязательные синхронная функция учёта работы/отмены и заимствованное состояние. Перед отсчётом получает его абсолютный индекс и полное число отсчётов сетки. Не-OK немедленно останавливает вызов.
-+- **completed:** необязательный отдельный записываемый абсолютный индекс *следующего* отсчёта. Устанавливается в first перед вычислением и продвигается после каждой успешной записи. При структурной ошибке допуска не изменяется.
-+
-+## Результаты и время жизни
-+
-+[FVM_OK](../include/flashvm/flashvm.h#L44) означает завершение всех запрошенных отсчётов (в том числе пустого интервала). [FVM_INVALID_ARGUMENT](../include/flashvm/flashvm.h#L47) отвергает неверную форму, количество, диапазон, банк координат или числовой вход. [FVM_UNSUPPORTED](../include/flashvm/flashvm.h#L48) отвергает отсутствие выборки у текстурного плана. [FVM_ERROR](../include/flashvm/flashvm.h#L45) означает ошибку чисел. Не-OK обеих функций обратного вызова передаётся наружу. При ошибке исполнения неудачный отсчёт и необработанные ячейки неизменны; вне интервала ячейки всегда неизменны. Для атомарной публикации всего изображения держите частный буфер и отбрасывайте его при отказе задания.
-+
-+Нет вызовов хоста или AS, кроме переданных sample и poll, общих регистров или управляемых ссылок. Функция сама не переключает задания; вызывающий ограничивает count и возвращает управление планировщику. Параллельные вызовы допустимы при неизменных входах и отдельных выходах либо непересекающихся интервалах выхода и потокобезопасном состоянии callback. Не освобождайте план и заимствованные данные во время вызова. Для продолжения используется та же полная сетка и стабильные входы.
-+
-+[Реализация](../src/capi/pbj_grid.c) · [Регрессия](../tests/pbj_grid.c) · [продолжение точного целого плана](../tests/pbj_number.c).
-+
-+<!-- source-links:start -->
-+## Исходники / Source declarations
-+
-+Ссылки ведут к объявлениям/определениям в текущем дереве исходников;
-+номера строк обновляются скриптом `scripts/link_documentation_sources.py`.
-+Source line links describe the current checkout, including in historical notes.
-+
-+| Символ / Symbol | Вид / Kind | Исходник / Source |
-+| --- | --- | --- |
-+| `FVM_ERROR` | enum constant | [include/flashvm/flashvm.h:45](../include/flashvm/flashvm.h#L45) |
-+| `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
-+| `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
-+| `fvm_pbj_number_grid_run` | function | [include/flashvm/pbj_number_plan.h:47](../include/flashvm/pbj_number_plan.h#L47) |
-+| `fvm_pbj_number_grid_run_range` | function | [include/flashvm/pbj_number_plan.h:68](../include/flashvm/pbj_number_plan.h#L68) |
-+| `FVM_PbjFloatGrid` | struct | [include/flashvm/pbj_grid.h:21](../include/flashvm/pbj_grid.h#L21) |
-+| `FVM_PbjFloatPlan` | struct | [src/capi/pbj_float_private.h:113](../src/capi/pbj_float_private.h#L113) |
-+| `FVM_PbjGridPoll` | callback typedef | [include/flashvm/pbj_grid.h:39](../include/flashvm/pbj_grid.h#L39) |
-+| `FVM_PbjSampleFunction` | callback typedef | [include/flashvm/pbj_sample_plan.h:23](../include/flashvm/pbj_sample_plan.h#L23) |
-+| `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |
-+| `FVM_UNSUPPORTED` | enum constant | [include/flashvm/flashvm.h:48](../include/flashvm/flashvm.h#L48) |
-+<!-- source-links:end -->
-diff --git a/flashVM/doc/PBJ_GRID.md b/flashVM/doc/PBJ_GRID.md
-index 75596df74..e689a60ca 100644
---- a/flashVM/doc/PBJ_GRID.md
-+++ b/flashVM/doc/PBJ_GRID.md
-@@ -33,6 +33,10 @@ builds a constant program in memory with no binary fixture.
- For finite RGB/RGBA targets, see the [shared RGBA8 conversion](FVM_PBJ_FLOAT_RGBA8.md).
- [Sampled extension](PBJ_SAMPLE_PLAN.md).
- 
-+## Bounded ranges
-+
-+[fvm_pbj_number_grid_run_range](FVM_PBJ_NUMBER_GRID_RUN_RANGE.md) executes an exact interval beginning at an absolute index, accepting the full output array. For 130 samples, first/count pairs 0/64, 64/64, 128/2 produce the same result as one whole call. Keep stable inputs and texture snapshots; completed reports the next absolute index. On failure discard private staging if a whole-job transaction is required. This is a cooperative scheduler primitive, not an asynchronous event source. Tests cover a row boundary, cancellation, empty and invalid intervals, callback failure and exact integer inputs.
-+
- <!-- source-links:start -->
- ## Исходники / Source declarations
- 
-@@ -43,4 +47,5 @@ Source line links describe the current checkout, including in historical notes.
- | Символ / Symbol | Вид / Kind | Исходник / Source |
- | --- | --- | --- |
- | `fvm_pbj_float_plan_create` | function | [include/flashvm/pbj_float.h:43](../include/flashvm/pbj_float.h#L43) |
-+| `fvm_pbj_number_grid_run_range` | function | [include/flashvm/pbj_number_plan.h:68](../include/flashvm/pbj_number_plan.h#L68) |
- <!-- source-links:end -->
-diff --git a/flashVM/doc/PBJ_GRID.ru.md b/flashVM/doc/PBJ_GRID.ru.md
-index 34bf10f40..2b94a9d8b 100644
---- a/flashVM/doc/PBJ_GRID.ru.md
-+++ b/flashVM/doc/PBJ_GRID.ru.md
-@@ -35,6 +35,10 @@
- Для конечных RGB/RGBA-целей см. [общее преобразование в RGBA8](FVM_PBJ_FLOAT_RGBA8.ru.md).
- [Текстурное расширение](PBJ_SAMPLE_PLAN.ru.md).
- 
-+## Исполнение порциями
-+
-+[fvm_pbj_number_grid_run_range](FVM_PBJ_NUMBER_GRID_RUN_RANGE.ru.md) исполняет точный интервал с абсолютного индекса и принимает весь массив выхода. Например, для 130 отсчётов вызовы first/count = 0/64, 64/64, 128/2 дают тот же результат, что единый вызов. Сохраняйте неизменные входы и снимки текстур; completed указывает следующий абсолютный индекс. При ошибке отбросьте частный буфер, если нужна транзакция всего задания. Это основа кооперативного планировщика, но сама функция не создаёт асинхронных событий. Тесты сверяют переход строки, отмену, пустой и неверный интервалы, ошибку выборки и точные целые входы.
-+
- <!-- source-links:start -->
- ## Исходники / Source declarations
- 
-@@ -45,4 +49,5 @@ Source line links describe the current checkout, including in historical notes.
- | Символ / Symbol | Вид / Kind | Исходник / Source |
- | --- | --- | --- |
- | `fvm_pbj_float_plan_create` | function | [include/flashvm/pbj_float.h:43](../include/flashvm/pbj_float.h#L43) |
-+| `fvm_pbj_number_grid_run_range` | function | [include/flashvm/pbj_number_plan.h:68](../include/flashvm/pbj_number_plan.h#L68) |
- <!-- source-links:end -->
-diff --git a/flashVM/doc/PBJ_NUMBER_PLAN.md b/flashVM/doc/PBJ_NUMBER_PLAN.md
-index bde831e3a..31cf93d0e 100644
---- a/flashVM/doc/PBJ_NUMBER_PLAN.md
-+++ b/flashVM/doc/PBJ_NUMBER_PLAN.md
-@@ -7,6 +7,7 @@ The [C90 header](../include/flashvm/pbj_number_plan.h) extends the same immutabl
- - [fvm_pbj_number_plan_create](FVM_PBJ_NUMBER_PLAN_CREATE.md): admits float, matrices and int/bool 1–4 inputs; textures only when sampled != 0. Int/bool require bank bit 0x8000 and the matching lane mask. Declarations must not overlap within a bank; identical indices in different banks are allowed. Output remains float/vector.
- - [fvm_pbj_number_plan_run](FVM_PBJ_NUMBER_PLAN_RUN.md): double preserves signed32 exactly. Reject nonfinite, fractional or out-of-range integers before conversion. Bool retains its raw integer; float within binary32 range is rounded. Publish output only on success.
- - [fvm_pbj_number_grid_run](FVM_PBJ_NUMBER_GRID_RUN.md): common traversal, input snapshot, float-only coordinate cells, work poll and sample callback. Failed samples and tail remain unmodified; completed identifies finished samples.
-+- [fvm_pbj_number_grid_run_range](FVM_PBJ_NUMBER_GRID_RUN_RANGE.md): bounded interval in the same full grid for cooperative execution with absolute next index.
- - Legacy float constructors still reject integer inputs; legacy runners reject such plans. Release with [fvm_pbj_float_plan_destroy](FVM_PBJ_FLOAT_PLAN_DESTROY.md).
- 
- At the AS3 boundary, finite numeric int/bool cells in the signed16 range truncate toward zero; bool retains the resulting raw integer. Empty/short Arrays and absent own elements supply zero; excess cells are ignored. A replaced or absent ShaderParameter descriptor uses the original metadata (or zero), not its replacement value. Null/undefined in the descriptor's value still restores metadata in FlashVM. Explicit nonnumeric cells, nonfinite and out-of-range values are rejected, without changing the ShaderJob target. The C host still requires exact signed32; the conversion is only at the AS3 boundary. Null-value and out-of-range historical behavior remain to be verified.
-@@ -28,6 +29,7 @@ Source line links describe the current checkout, including in historical notes.
- | --- | --- | --- |
- | `fvm_pbj_float_plan_destroy` | function | [include/flashvm/pbj_float.h:65](../include/flashvm/pbj_float.h#L65) |
- | `fvm_pbj_number_grid_run` | function | [include/flashvm/pbj_number_plan.h:47](../include/flashvm/pbj_number_plan.h#L47) |
-+| `fvm_pbj_number_grid_run_range` | function | [include/flashvm/pbj_number_plan.h:68](../include/flashvm/pbj_number_plan.h#L68) |
- | `fvm_pbj_number_plan_create` | function | [include/flashvm/pbj_number_plan.h:22](../include/flashvm/pbj_number_plan.h#L22) |
- | `fvm_pbj_number_plan_run` | function | [include/flashvm/pbj_number_plan.h:37](../include/flashvm/pbj_number_plan.h#L37) |
- <!-- source-links:end -->
-diff --git a/flashVM/doc/PBJ_NUMBER_PLAN.ru.md b/flashVM/doc/PBJ_NUMBER_PLAN.ru.md
-index 4c1c4dc37..5708ad733 100644
---- a/flashVM/doc/PBJ_NUMBER_PLAN.ru.md
-+++ b/flashVM/doc/PBJ_NUMBER_PLAN.ru.md
-@@ -7,6 +7,7 @@
- - [fvm_pbj_number_plan_create](FVM_PBJ_NUMBER_PLAN_CREATE.ru.md): разрешает float, матрицы и int/bool 1–4 как входы; текстуры только при sampled != 0. Для int/bool нужен бит банка 0x8000 и соответствующая маска каналов. Объявления не пересекаются внутри банка; один индекс допустим в разных банках. Выход остаётся float-вектором.
- - [fvm_pbj_number_plan_run](FVM_PBJ_NUMBER_PLAN_RUN.ru.md): double точно хранит signed32. Неконечные/дробные/выходящие за диапазон целые отклоняются до преобразования. Сырой bool сохраняется целым; float в диапазоне binary32 округляется. Выход записывается только при успехе.
- - [fvm_pbj_number_grid_run](FVM_PBJ_NUMBER_GRID_RUN.ru.md): единый обход сетки, снимок входов, координаты только во float-банке, опрос и функция выборки. При отказе отсчёта сохраняется его выход и хвост; completed указывает число завершённых отсчётов.
-+- [fvm_pbj_number_grid_run_range](FVM_PBJ_NUMBER_GRID_RUN_RANGE.ru.md): ограниченный интервал общей сетки для кооперативного исполнения с абсолютным следующим индексом.
- - Старые float-конструкторы по-прежнему не принимают целые входы; старые исполнители отвергают такой план. Освобождение прежним [fvm_pbj_float_plan_destroy](FVM_PBJ_FLOAT_PLAN_DESTROY.ru.md).
- 
- На границе AS3 конечные числовые ячейки int/bool в диапазоне signed16 усекаются к нулю; bool сохраняет полученное сырое целое. Пустой/короткий Array и отсутствующие собственные элементы дополняются нулём; лишние ячейки игнорируются. Замена или отсутствие дескриптора ShaderParameter использует исходные метаданные (или ноль), а не заменившее его значение. Null/undefined в value самого дескриптора пока восстанавливает метаданные во FlashVM. Явные нечисловые ячейки, неконечные и выходящие за диапазон значения отклоняются без изменения цели ShaderJob. C-хост по-прежнему требует точных signed32; преобразование происходит только на границе AS3. Историческое поведение null-value и выхода за диапазон ещё требует проверки.
-@@ -28,6 +29,7 @@ Source line links describe the current checkout, including in historical notes.
- | --- | --- | --- |
- | `fvm_pbj_float_plan_destroy` | function | [include/flashvm/pbj_float.h:65](../include/flashvm/pbj_float.h#L65) |
- | `fvm_pbj_number_grid_run` | function | [include/flashvm/pbj_number_plan.h:47](../include/flashvm/pbj_number_plan.h#L47) |
-+| `fvm_pbj_number_grid_run_range` | function | [include/flashvm/pbj_number_plan.h:68](../include/flashvm/pbj_number_plan.h#L68) |
- | `fvm_pbj_number_plan_create` | function | [include/flashvm/pbj_number_plan.h:22](../include/flashvm/pbj_number_plan.h#L22) |
- | `fvm_pbj_number_plan_run` | function | [include/flashvm/pbj_number_plan.h:37](../include/flashvm/pbj_number_plan.h#L37) |
+ | `fvm_pbj_number_grid_run_range` | function | [include/flashvm/pbj_number_plan.h:68](../include/flashvm/pbj_number_plan.h#L68) |
++| `fvm_timers_poll` | function | [include/flashvm/timers.h:22](../include/flashvm/timers.h#L22) |
  <!-- source-links:end -->
 diff --git a/flashVM/doc/SWF13_3D_PROGRESS.md b/flashVM/doc/SWF13_3D_PROGRESS.md
-index 6a13503f1..0c88aa06d 100644
+index 0c88aa06d3b92919548210c80373dac26730f3c5..5a8eedc6d084353f6b12266cc90b75218e632a41 100644
 --- a/flashVM/doc/SWF13_3D_PROGRESS.md
 +++ b/flashVM/doc/SWF13_3D_PROGRESS.md
-@@ -4,6 +4,35 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
+@@ -4,6 +4,20 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
  
  [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
  
-+## 0.2611 — R08 · Bounded grid ranges and detached execution
++## 0.2612 — R08 · Cooperative ShaderJob lifecycle
 +
-+The new [fvm_pbj_number_grid_run_range](FVM_PBJ_NUMBER_GRID_RUN_RANGE.md)
-+is the same C90 traversal with exact first/count bounds, absolute sample
-+and output indices, and one input snapshot per call. It supports textures,
-+mixed numeric plans, cancellation, empty intervals and transactional
-+per-sample failure. Independent intervals reproduce the whole grid,
-+including cross-row coordinates. The [C tutorial](../examples/embedding/pbj_grid/README.md)
-+demonstrates resume without an intermediate output copy.
++The [owner queue](../src/avm2/shader_job_async.cpp) snapshots the job before
++returning from start(false) or start(), advances one maximum-64-sample slice
++on a frame or explicit timer poll, and delivers typed ShaderEvent.COMPLETE
++only after atomic publication. Incomplete jobs move to the tail; cancellation,
++failure, reset and teardown drop the receiver and original target pins.
++Queued staging reserves the existing memory budget collectively. Both
++synchronous and queued jobs share the same prepared run and C90 range API.
++[Reference](AVM2_SWF10_SHADER_JOB.md) · [AS3 tutorial](../examples/actionscript/swf10_shader_async/README.md)
++· [Native owner, GC, cancellation, failure, reservation and teardown test](../tests/avm2_shader_job_async.cpp).
++Independent worker/GPU, historical error-event delivery and exact timing
++remain open; R08 is not complete.
 +
-+ShaderGrid now transfers plan ownership into a [detached native execution](../src/avm2/shader_grid_execution.cpp)
-+with copied uniforms, texture snapshots and private output. Synchronous
-+ShaderJob and ShaderFilter use 64-sample slices under the same work budget.
-+The [new C++ regression](../tests/avm2_shader_grid_execution.cpp) changes
-+the managed source after preparation, collects original managed objects,
-+resumes after another GC, and confirms the snapshot and one-time output
-+transfer. The expanded [AS3 texture tutorial](../examples/actionscript/swf10_shader_texture/README.md)
-+tests 150 samples across slice boundaries and an RCP error at sample 70;
-+the target remains unchanged and a corrected rerun succeeds. 62 native
-+JIT entries per ASC mode, both modes pass. No AS scheduler or async event
-+delivery is claimed yet; next work is the owner-managed job queue and
-+event/cancel lifecycle.
-+
-+[0.2610 native and publication checks](https://github.com/bhgv/flashVM/actions/runs/52036509908)
-+passed, including all four original output-channel fixtures, ARM64
-+CMake 3.10.3 and all strict C90 sanitizer suites. Verified
-+[master 1390c5b09](https://github.com/bhgv/flashVM/commit/1390c5b09569415286db6c7aeb3f1ec570511d9b).
-+No binary outputs tracked.
-+
- ## 0.2610 — R08 · Historical scalar PBJ output channels
+ ## 0.2611 — R08 · Bounded grid ranges and detached execution
  
- The common C90 [padding analysis](../src/capi/pbj_float_padding.c)
-@@ -2049,6 +2078,7 @@ Source line links describe the current checkout, including in historical notes.
- | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
- | `FVM_NOT_FOUND` | enum constant | [include/flashvm/flashvm.h:49](../include/flashvm/flashvm.h#L49) |
- | `fvm_pbj_float_rgba8` | function | [include/flashvm/pbj_rgba.h:26](../include/flashvm/pbj_rgba.h#L26) |
-+| `fvm_pbj_number_grid_run_range` | function | [include/flashvm/pbj_number_plan.h:68](../include/flashvm/pbj_number_plan.h#L68) |
- | `fvm_pbj_open` | function | [include/flashvm/pbj.h:70](../include/flashvm/pbj.h#L70) |
- | `fvm_scene3d_clip_get_pose` | function | [include/flashvm/scene3d.h:134](../include/flashvm/scene3d.h#L134) |
- | `fvm_scene3d_clip_relative_pose` | function | [include/flashvm/scene3d.h:362](../include/flashvm/scene3d.h#L362) |
+ The new [fvm_pbj_number_grid_run_range](FVM_PBJ_NUMBER_GRID_RUN_RANGE.md)
 diff --git a/flashVM/doc/SWF13_3D_PROGRESS.ru.md b/flashVM/doc/SWF13_3D_PROGRESS.ru.md
-index e32d39d23..f7cad92d9 100644
+index f7cad92d97c4ac0f854fa4dedd564c367c58e41d..d759339a5a8af94a60e6cb2b15dee18c67ecd1dc 100644
 --- a/flashVM/doc/SWF13_3D_PROGRESS.ru.md
 +++ b/flashVM/doc/SWF13_3D_PROGRESS.ru.md
-@@ -4,6 +4,35 @@
+@@ -4,6 +4,20 @@
  
  [English](SWF13_3D_PROGRESS.md) · [Роадмап R01–R55](SWF13_3D_ROADMAP.ru.md)
  
-+## 0.2611 — R08 · Исполнение сетки порциями и отдельный исполнитель
++## 0.2612 — R08 · Кооперативный жизненный цикл ShaderJob
 +
-+Новый [fvm_pbj_number_grid_run_range](FVM_PBJ_NUMBER_GRID_RUN_RANGE.ru.md) —
-+тот же обход C90 с точными границами first/count, абсолютными индексами
-+отсчётов и выхода и снимком входов на вызов. Поддерживает текстуры,
-+смешанные числовые планы, отмену, пустые интервалы и транзакцию отдельного
-+отсчёта. Раздельные интервалы воспроизводят всю сетку, включая переходы
-+строк. [C-туториал](../examples/embedding/pbj_grid/README.ru.md)
-+показывает продолжение без копирования промежуточного выхода.
++[Очередь владельца](../src/avm2/shader_job_async.cpp) снимает задание до
++возврата start(false) или start(), исполняет одну порцию максимум 64 отсчёта
++на кадр или явный опрос таймера, доставляет типизированный ShaderEvent.COMPLETE
++только после целой публикации. Незавершённое задание возвращается в конец очереди;
++отмена, ошибка, замена фильма и уничтожение снимают удержания получателя и
++исходной цели. Резервы очереди делят существующий бюджет буферов.
++Синхронные и отложенные задания используют одно подготовленное исполнение и C90 API диапазона.
++[Справка](AVM2_SWF10_SHADER_JOB.ru.md) · [Туториал AS3](../examples/actionscript/swf10_shader_async/README.ru.md)
++· [Нативная проверка владельца, GC, отмены, ошибки, резерва и уничтожения](../tests/avm2_shader_job_async.cpp).
++Отдельный поток/GPU, историческая доставка ошибок и точное время остаются открыты;
++R08 не завершён.
 +
-+ShaderGrid теперь передаёт владение планом [отдельному нативному исполнителю](../src/avm2/shader_grid_execution.cpp)
-+со снимками параметров, текстур и частным выходом. Синхронные ShaderJob
-+и ShaderFilter используют порции по 64 отсчёта в том же бюджете работы.
-+[Новая C++-регрессия](../tests/avm2_shader_grid_execution.cpp) изменяет
-+управляемый источник после подготовки, собирает исходные управляемые
-+объекты, продолжает после ещё одного GC и сверяет снимок и однократную
-+передачу выхода. Расширенный [AS3-туториал текстур](../examples/actionscript/swf10_shader_texture/README.ru.md)
-+проверяет 150 отсчётов через границы порций и ошибку RCP на отсчёте 70;
-+цель неизменна, повтор после исправления успешен. 62 нативных входа JIT
-+на режим ASC, оба режима прошли. Планировщик AS и асинхронная доставка
-+пока не заявляются; следующий шаг — очередь заданий владельца и
-+жизненный цикл событий/отмены.
+ ## 0.2611 — R08 · Исполнение сетки порциями и отдельный исполнитель
+ 
+ Новый [fvm_pbj_number_grid_run_range](FVM_PBJ_NUMBER_GRID_RUN_RANGE.ru.md) —
+diff --git a/flashVM/doc/SWF_HOST_LIMITS.md b/flashVM/doc/SWF_HOST_LIMITS.md
+index d629f7cbbd1c4df191b7214dd8cac5b5fcc467b7..1122757c1c807f6890dcc2aabc70f8bfcf189f75 100644
+--- a/flashVM/doc/SWF_HOST_LIMITS.md
++++ b/flashVM/doc/SWF_HOST_LIMITS.md
+@@ -215,6 +215,8 @@ Use a stable ID, series/commit or run, date, exact attempted operation, observed
+ | L154 / 0.2610 | L153: recovered the historical float1 case with a bounded padding-only and no-read proof for straight-line scalar float plans. | All four original external arities match; negative tests retain true numerical, callback and observed-lane failures. Remaining arbitrary NaN/Inf, complex-plan and GPU rules are not assumed. [Plan](PBJ_SAMPLE_PLAN.md). |
+ | L155 / 0.2609 | ARM64 and strict C90 validation [52035371375](https://github.com/bhgv/flashVM/actions/runs/52035371375) passed, but publication detected independent DesktopIDE commit a5f9d415f. | Rebase unchanged patch; verified [publication](https://github.com/bhgv/flashVM/actions/runs/52036021503) and actual master tree a6d593eb6. No force. |
+ 
++| L156 / 0.2612 | L153: queued CPU ShaderJob now snapshots inputs, cooperatively slices on the owner, reports progress, cancels and delivers typed completion after publication. | Source AS3 tests and native owner/GC test cover all targets, partial cancellation, retargeting, restart, failure and reservation. Independent worker/GPU and historical failure-event/progress/cancellation timing are still open. [Reference](AVM2_SWF10_SHADER_JOB.md). |
 +
-+[Нативные проверки и публикация 0.2610](https://github.com/bhgv/flashVM/actions/runs/52036509908)
-+прошли, включая четыре исходных эталона выходных каналов, ARM64
-+CMake 3.10.3 и все строгие C90-тесты санитайзеров. Проверен
-+[master 1390c5b09](https://github.com/bhgv/flashVM/commit/1390c5b09569415286db6c7aeb3f1ec570511d9b).
-+Готовые бинарные файлы не хранятся.
+ <!-- source-links:start -->
+ ## Исходники / Source declarations
+ 
+diff --git a/flashVM/doc/SWF_HOST_LIMITS.ru.md b/flashVM/doc/SWF_HOST_LIMITS.ru.md
+index 6b8dcfaaa38c61cfc2a63cb12b244c8e6ac7bb89..41fd46afd4b40c5ec124063b8b3c870448d5d6e1 100644
+--- a/flashVM/doc/SWF_HOST_LIMITS.ru.md
++++ b/flashVM/doc/SWF_HOST_LIMITS.ru.md
+@@ -215,6 +215,8 @@
+ | L154 / 0.2610 | L153: исторический float1 восстановлен ограниченным доказательством дополнения и отсутствия чтения для прямолинейного скалярного float-плана. | Все четыре независимые арности совпадают; негативные тесты сохраняют ошибки реальной арифметики, выборок и наблюдаемых каналов. Произвольные NaN/Inf, сложные планы и GPU пока не предполагаются. [План](PBJ_SAMPLE_PLAN.ru.md). |
+ | L155 / 0.2609 | ARM64 и строгие проверки C90 [52035371375](https://github.com/bhgv/flashVM/actions/runs/52035371375) прошли, но публикация обнаружила независимый коммит DesktopIDE a5f9d415f. | Перебазирован неизменённый патч; проверены [публикация](https://github.com/bhgv/flashVM/actions/runs/52036021503) и фактическое дерево master a6d593eb6. Без force. |
+ 
++| L156 / 0.2612 | L153: отложенный CPU ShaderJob снимает входы, исполняется порциями владельца, сообщает прогресс, отменяется и выдаёт типизированное завершение после публикации. | AS3 из исходников и нативный тест владельца/GC проверяют все цели, отмену порции, смену цели, перезапуск, ошибку и резерв. Отдельный поток/GPU и историческое время прогресса, отмены и событий ошибок остаются открыты. [Справка](AVM2_SWF10_SHADER_JOB.ru.md). |
 +
- ## 0.2610 — R08 · Исторические скалярные выходные каналы PBJ
+ <!-- source-links:start -->
+ ## Исходники / Source declarations
  
- Общий C90 [анализ дополнения](../src/capi/pbj_float_padding.c)
-@@ -2070,6 +2099,7 @@ Source line links describe the current checkout, including in historical notes.
- | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
- | `FVM_NOT_FOUND` | enum constant | [include/flashvm/flashvm.h:49](../include/flashvm/flashvm.h#L49) |
- | `fvm_pbj_float_rgba8` | function | [include/flashvm/pbj_rgba.h:26](../include/flashvm/pbj_rgba.h#L26) |
-+| `fvm_pbj_number_grid_run_range` | function | [include/flashvm/pbj_number_plan.h:68](../include/flashvm/pbj_number_plan.h#L68) |
- | `fvm_pbj_open` | function | [include/flashvm/pbj.h:70](../include/flashvm/pbj.h#L70) |
- | `fvm_scene3d_clip_get_pose` | function | [include/flashvm/scene3d.h:134](../include/flashvm/scene3d.h#L134) |
- | `fvm_scene3d_clip_relative_pose` | function | [include/flashvm/scene3d.h:362](../include/flashvm/scene3d.h#L362) |
-diff --git a/flashVM/examples/actionscript/swf10_shader_texture/README.md b/flashVM/examples/actionscript/swf10_shader_texture/README.md
-index 509ca30c6..892a9fa5e 100644
---- a/flashVM/examples/actionscript/swf10_shader_texture/README.md
-+++ b/flashVM/examples/actionscript/swf10_shader_texture/README.md
-@@ -9,3 +9,5 @@ Use the SWF10 ASC runner from [the raw target tutorial](../swf10_shader_job/READ
- The CPU profile snapshots declared textures before execution. BitmapData uses its actual dimensions and normalized straight RGBA channels. Raw inputs require width/height and sufficient finite cells (LE words for ByteArray). The common C sampler clamps at the edge for ShaderJob; alpha and rounding for all historical programs remain unverified. No compiled fixture is tracked.
+diff --git a/flashVM/doc/TIMERS.md b/flashVM/doc/TIMERS.md
+index 091ed352209becb85eb559ff367f71635405e73a..9bcec7399c77c3bf745858e1549d3e76735a0150 100644
+--- a/flashVM/doc/TIMERS.md
++++ b/flashVM/doc/TIMERS.md
+@@ -64,6 +64,8 @@ returns immediately without reading the clock. Otherwise it samples the clock
+ once and snapshots due IDs in registration order. Clock errors return [FVM_ERROR](../include/flashvm/flashvm.h#L45).
+ A timer is eligible when its unwrapped deadline is at or before that sample.
  
- In verifyWideChannels, prepare 24 consecutive numbers, 12 per row. wideProgram declares 1–4 channels but performs an RGBA sample, dividing every result lane by R of the full-mask scalar uniform. The uniform type consumes one cell; its tail is zero. Vector and ByteArray receive exactly 24 numbers and 96 bytes; every cell is compared. The last call with physical=true uses RGBA division without R broadcast on a single-channel texture. The wide-padding trace confirms all 24 numbers in both targets. In verifyPaddingFailure a real zero divisor and publishing all four lanes both raise ArgumentError #2004, preserving target length and contents. All four historical PBJ float1–4 programs pass the C test; see the [shared plan](../../../doc/PBJ_SAMPLE_PLAN.md) for admission boundaries.
++Since 0.2612 the owner poll also advances one cooperative [ShaderJob](AVM2_SWF10_SHADER_JOB.md) slice after capturing eligible timer IDs, even when no timers are registered. No clock is needed for shader-only work. Its COMPLETE listener does not increment delivered. Errors from the job or listener stop the poll; new timers registered by the listener are not in the captured batch.
 +
-+An additional 150-sample call crosses two native slice boundaries; it compares the complete Vector and ByteArray. verifyLateFailure encounters a zero input to RCP at index 70, after the first successful slice. The old target remains unchanged; adjusting the source and rerunning synchronously returns all 130 values. [Shared range grid](../../../doc/FVM_PBJ_NUMBER_GRID_RUN_RANGE.md).
-diff --git a/flashVM/examples/actionscript/swf10_shader_texture/README.ru.md b/flashVM/examples/actionscript/swf10_shader_texture/README.ru.md
-index 1539960f2..d66ee733f 100644
---- a/flashVM/examples/actionscript/swf10_shader_texture/README.ru.md
-+++ b/flashVM/examples/actionscript/swf10_shader_texture/README.ru.md
-@@ -9,3 +9,5 @@
- CPU-профиль снимает объявленные текстуры до исполнения. BitmapData использует собственные размеры и нормированные прямые RGBA-каналы. Сырые входы требуют width/height и достаточного числа конечных ячеек (LE-слова ByteArray). Общая C-выборка прижимает край для ShaderJob; альфа и округление всех исторических программ ещё не проверены. Готовая фикстура не хранится.
+ Each captured ID is attempted at most once. Cancelled entries are skipped; new
+ registrations wait for another poll, even if a callback advances the clock.
+ Before invocation a timeout is deleted; an interval is rearmed at sample+delay.
+diff --git a/flashVM/doc/TIMERS.ru.md b/flashVM/doc/TIMERS.ru.md
+index 7757701dc5cef50c8e0f26697c2bd705df44f814..8cced1ea34739ae37d022e870ab72af4490a8b77 100644
+--- a/flashVM/doc/TIMERS.ru.md
++++ b/flashVM/doc/TIMERS.ru.md
+@@ -54,6 +54,12 @@ ID не переиспользуются и не переполняются в 
+ в порядке регистрации. Ошибка часов — [FVM_ERROR](../include/flashvm/flashvm.h#L45). Готова запись, deadline которой
+ не больше отсчёта; deadline использует полное время без GetTime-переполнения.
  
- В verifyWideChannels формируются 24 последовательных числа, по 12 на строку. wideProgram объявляет 1–4 канала, но записывает выборку в RGBA и делит каждый канал результата на R скалярного параметра с полной маской. Тип входа задаёт одну ячейку; остальные нулевые. Цели Vector и ByteArray получают ровно 24 числа, 96 байт; сравнивается каждая ячейка. Последний вызов с physical=true использует деление RGBA без размножения R для текстуры из одного канала. Строка wide-padding подтверждает все 24 числа обоих результатов. В verifyPaddingFailure реальный нулевой делитель и публикация всех четырёх каналов дают ArgumentError #2004: размер и значения цели сохраняются. Независимые исторические PBJ float1–4 проходят C-тест; [общий план](../../../doc/PBJ_SAMPLE_PLAN.ru.md) описывает границы этого допуска.
++С 0.2612 опрос владельца также исполняет одну порцию кооперативного
++[ShaderJob](AVM2_SWF10_SHADER_JOB.ru.md) после снимка готовых ID таймеров, даже
++если таймеров нет. Для работы только шейдера чтение часов не требуется.
++Слушатель COMPLETE не увеличивает delivered. Ошибка задания или слушателя
++прерывает опрос; новые таймеры из этого слушателя не попадают в снятый пакет.
 +
-+Дополнительный вызов на 150 отсчётах пересекает две границы порций нативного исполнителя; проверяются весь Vector и ByteArray. verifyLateFailure встречает нулевой отсчёт для RCP на индексе 70, после первой успешной порции. Прежняя цель остаётся неизменной; затем источник исправляется и повторный синхронный запуск выдаёт все 130 значений. [Общая порционная сетка](../../../doc/FVM_PBJ_NUMBER_GRID_RUN_RANGE.ru.md).
-diff --git a/flashVM/examples/actionscript/swf10_shader_texture/ShaderTextureMovie.as b/flashVM/examples/actionscript/swf10_shader_texture/ShaderTextureMovie.as
-index 9181e5cd1..bcc9ebc5f 100644
---- a/flashVM/examples/actionscript/swf10_shader_texture/ShaderTextureMovie.as
-+++ b/flashVM/examples/actionscript/swf10_shader_texture/ShaderTextureMovie.as
-@@ -98,17 +98,21 @@ package
-             verifyWideChannels(1, true);
-             verifyPaddingFailure(false);
-             verifyPaddingFailure(true);
-+            verifyWideChannels(1, true, 75);
-+            verifyLateFailure();
-         }
+ Каждый ID вызывается не более одного раза. Отменённые записи пропускаются, новые
+ ждут следующего poll, даже если callback продвинул часы. До вызова timeout
+ удаляется, interval получает deadline=отсчёт+delay. Пропущенные интервалы
+diff --git a/flashVM/doc/TIMER_WAKEUP.md b/flashVM/doc/TIMER_WAKEUP.md
+index abd9c2a658913d9a7147464e04873809093cdf3f..8ba482719ee7b3522b31ea1b964346d2d4759f4d 100644
+--- a/flashVM/doc/TIMER_WAKEUP.md
++++ b/flashVM/doc/TIMER_WAKEUP.md
+@@ -19,6 +19,8 @@ integer millisecond. Due timers return zero. A positive fractional remainder
+ returns at least one unless the supplied ceiling is zero. Zero and ULONG_MAX
+ ceilings are supported; an empty queue returns even ULONG_MAX exactly.
  
++Since 0.2612 a pending cooperative [ShaderJob](AVM2_SWF10_SHADER_JOB.md) also sets pending=1 and wait=0, unless system-paused. If no timed callbacks are present, this readiness does not require the clock; it indicates work for the next owner poll, not a timer delivery.
++
+ [FVM_INVALID_ARGUMENT](../include/flashvm/flashvm.h#L47) rejects null context/outputs and destruction, collection or
+ release phases. Clock failure/invalid samples or exhausted execution work return
+ [FVM_ERROR](../include/flashvm/flashvm.h#L45). Every error preserves both outputs and all pending records/deadlines.
+diff --git a/flashVM/doc/TIMER_WAKEUP.ru.md b/flashVM/doc/TIMER_WAKEUP.ru.md
+index d9d4cd6324009631e8407593d4292490c91eda71..7b03f57e06478ce83511d6ba535c6904aba31f35 100644
+--- a/flashVM/doc/TIMER_WAKEUP.ru.md
++++ b/flashVM/doc/TIMER_WAKEUP.ru.md
+@@ -12,6 +12,11 @@ event loop временем до ближайшего callback. Запрос и
+ Выбирать предел, представимый API ожидания host. Память не выделяется,
+ callback/coercion пользователя не вызывается, управляемого результата для pin нет.
  
--        // EN: Two rows contain twelve declared cells each. Full RGBA sample
-+        // EN: Two rows contain rowCells declared cells each. Full RGBA sample
-         // writes and a padded uniform must not expand the public result.
--        // RU: Две строки содержат по двенадцать объявленных ячеек. Записи
-+        // RU: Две строки содержат по rowCells объявленных ячеек. Записи
-         // выборки RGBA и дополнение параметра не расширяют публичный результат.
--        private function verifyWideChannels(channels:int, physical:Boolean = false):void
-+        private function verifyWideChannels(channels:int, physical:Boolean = false,
-+            rowCells:int = 12):void
-         {
--            var width:int = 12 / channels;
--            var input:Vector.<Number> = new Vector.<Number>(24);
-+            var width:int = rowCells / channels;
-+            var count:int = rowCells * 2;
-+            var input:Vector.<Number> = new Vector.<Number>(count);
-             for (var i:int = 0; i < input.length; i++)
-             {
-                 input[i] = i + 1;
-@@ -124,8 +128,8 @@ package
-             bytes.endian = Endian.LITTLE_ENDIAN;
-             new ShaderJob(shader, vector, width, 2).start(true);
-             new ShaderJob(shader, bytes, width, 2).start(true);
--            var correct:Boolean = vector.length == 24 && bytes.length == 96;
--            for (i = 0; i < 24; i++)
-+            var correct:Boolean = vector.length == count && bytes.length == count * 4;
-+            for (i = 0; i < count; i++)
-             {
-                 var cell:Number = bytes.readFloat();
-                 correct = correct && vector[i] == (i + 1) / 2 && cell == vector[i];
-@@ -163,14 +167,50 @@ package
-         }
++С 0.2612 ожидающий кооперативный [ShaderJob](AVM2_SWF10_SHADER_JOB.ru.md)
++также даёт pending=1 и wait=0, кроме системной паузы. Если таймеров нет,
++такая готовность не требует чтения часов: это работа следующего опроса владельца,
++а не доставка таймера.
++
+ Пустая очередь даёт [FVM_OK](../include/flashvm/flashvm.h#L44), wait=max_wait_ms, pending=0 без чтения платформенных
+ часов. Непустая — pending=1 и минимум предела/ближайшей задержки с округлением
+ вверх до целой миллисекунды. Готовая запись даёт ноль. Положительный дробный
+diff --git a/flashVM/examples/README.md b/flashVM/examples/README.md
+index 8caf2f2d37da547293832b0111a681e12e92dcfa..5b7f2e8eb9d1506df05d83d866b75c3d6131282a 100644
+--- a/flashVM/examples/README.md
++++ b/flashVM/examples/README.md
+@@ -32,6 +32,7 @@
+     - [swf10_graphics_stroke](#example-actionscript-swf10_graphics_stroke) — <small><em>Живая обводка / Reusable stroke</em></small>
+     - [swf10_graphics_triangles](#example-actionscript-swf10_graphics_triangles) — <small><em>Индексированные треугольники и culling / Indexed triangles and culling</em></small>
+     - [swf10_group_element](#example-actionscript-swf10_group_element) — <small><em>Группы и редактирование содержимого / Content groups and editing</em></small>
++    - [swf10_shader_async](#example-actionscript-swf10_shader_async) — <small><em>Отложенный ShaderJob / Queued ShaderJob</em></small>
+     - [swf10_shader_bitmap](#example-actionscript-swf10_shader_bitmap) — <small><em>ShaderJob в BitmapData / ShaderJob into BitmapData</em></small>
+     - [swf10_shader_data](#example-actionscript-swf10_shader_data) — <small><em>Описания PBJ в AS3 / PBJ descriptors in AS3</em></small>
+     - [swf10_shader_declarations](#example-actionscript-swf10_shader_declarations) — <small><em>Квалификаторы PBJ и последний выход / PBJ qualifiers and last output</em></small>
+@@ -610,6 +611,18 @@ link demonstrated API functions to public headers and feature guides.
  
+ [GroupElementMovie.as](actionscript/swf10_group_element/GroupElementMovie.as) · [GroupElement](../doc/AVM2_SWF10_GROUP_ELEMENT.md) / [RU](../doc/AVM2_SWF10_GROUP_ELEMENT.ru.md).
  
-+        // EN: Fail after the first 64-sample slice, then rerun the same job
-+        // with a valid source. No partially computed Vector becomes visible.
-+        // RU: Отказать после первой порции из 64 отсчётов, затем повторить
-+        // задание с верным источником. Частично вычисленный Vector не виден.
-+        private function verifyLateFailure():void
++<a id="example-actionscript-swf10_shader_async"></a>
++#### swf10_shader_async
++
++**Тип / Type:** SWF/AS3 из исходников / source-built SWF/AS3.
++**README:** [EN](actionscript/swf10_shader_async/README.md) / [RU](actionscript/swf10_shader_async/README.ru.md).
++
++Порции владельца, GC, отмена и завершение ShaderJob. Owner slices, GC, cancellation and ShaderJob completion.
++
++[ShaderAsyncMovie.as](actionscript/swf10_shader_async/ShaderAsyncMovie.as) · [API EN](../doc/AVM2_SWF10_SHADER_JOB.md) / [RU](../doc/AVM2_SWF10_SHADER_JOB.ru.md).
++
++[К оглавлению](#оглавление).
++
+ <a id="example-actionscript-swf10_shader_bitmap"></a>
+ #### swf10_shader_bitmap
+ 
+@@ -3509,6 +3522,7 @@ Source line links describe the current checkout, including in historical notes.
+ - [swf10_graphics_stroke — actionscript/swf10_graphics_stroke](#example-actionscript-swf10_graphics_stroke)
+ - [swf10_graphics_triangles — actionscript/swf10_graphics_triangles](#example-actionscript-swf10_graphics_triangles)
+ - [swf10_group_element — actionscript/swf10_group_element](#example-actionscript-swf10_group_element)
++- [swf10_shader_async — actionscript/swf10_shader_async](#example-actionscript-swf10_shader_async)
+ - [swf10_shader_bitmap — actionscript/swf10_shader_bitmap](#example-actionscript-swf10_shader_bitmap)
+ - [swf10_shader_data — actionscript/swf10_shader_data](#example-actionscript-swf10_shader_data)
+ - [swf10_shader_declarations — actionscript/swf10_shader_declarations](#example-actionscript-swf10_shader_declarations)
+diff --git a/flashVM/examples/actionscript/swf10_shader_async/README.md b/flashVM/examples/actionscript/swf10_shader_async/README.md
+new file mode 100644
+index 0000000000000000000000000000000000000000..ecf367a9d6b4c7dccec19eed31b83ec7e756557d
+--- /dev/null
++++ b/flashVM/examples/actionscript/swf10_shader_async/README.md
+@@ -0,0 +1,46 @@
++# Cooperative ShaderJob: owner slices and completion
++
++[Русский](README.ru.md) · [ShaderJob reference](../../../doc/AVM2_SWF10_SHADER_JOB.md)
++· [ShaderEvent reference](../../../doc/AVM2_SWF10_SHADER_EVENT.md)
++· [Source movie](ShaderAsyncMovie.as)
++
++## What it demonstrates
++
++A constant float4 PBJ is constructed from readable records. The movie creates
++two long vector jobs and a short ByteArray and BitmapData job. It cancels the
++first vector job after a real slice, changes the second job's target before
++completion, then restarts that receiver in its completion listener.
++
++1. `start()` or `start(false)` admits the job and returns with progress zero.
++2. On each owner poll or frame tick FlashVM executes at most 64 samples of
++   one queued job, returning incomplete jobs to the end of the queue.
++3. Application code sees partial progress but no partial target writes.
++4. Completion publishes the original target first and sends one typed
++   `ShaderEvent.COMPLETE`. Queued receivers and original targets survive host GC.
++5. Cancellation removes a pending job without completing or writing it.
++
++## API used
++
++| API | Purpose |
++| --- | --- |
++| [ShaderJob](../../../doc/AVM2_SWF10_SHADER_JOB.md) | Constructor, shader, target, width, progress, start, cancel |
++| [ShaderEvent](../../../doc/AVM2_SWF10_SHADER_EVENT.md) | COMPLETE, bitmapData, byteArray, vector, event target |
++| [EventDispatcher](../../../doc/AVM2_SCENES_EVENTS.md) | Register and remove listeners |
++| [C range executor](../../../doc/FVM_PBJ_NUMBER_GRID_RUN_RANGE.md) | Shared native sample traversal |
++| [Owner timer poll](../../../doc/TIMERS.md) | Cooperatively advance the queue without a display tick |
++
++## Run from sources
++
++Build the timeline test runner with CMake 3.10 or earlier repository-supported
++options. From the repository root, with the ASC tool checkout at $RUFFLE:
++
++```sh
++python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py \
++    --runner build/workspace/vm/flashvm_tests_avm2_timeline \
++    --ruffle "$RUFFLE" --swf-version 10 --ticks 10 \
++    flashVM/examples/actionscript/swf10_shader_async/ShaderAsyncMovie.as
++```
++
++[Expected trace](ShaderAsyncMovie.trace.txt). Both ASC modes and the interpreter
++and native JIT are tested; the runner explicitly collects between ticks.
++This is cooperative CPU execution, not a GPU dispatch or independent worker.
+diff --git a/flashVM/examples/actionscript/swf10_shader_async/README.ru.md b/flashVM/examples/actionscript/swf10_shader_async/README.ru.md
+new file mode 100644
+index 0000000000000000000000000000000000000000..4cf8e992a955e0f6b0692d38b54a61ad0f145eeb
+--- /dev/null
++++ b/flashVM/examples/actionscript/swf10_shader_async/README.ru.md
+@@ -0,0 +1,46 @@
++# Кооперативный ShaderJob: порции владельца и завершение
++
++[English](README.md) · [Справка ShaderJob](../../../doc/AVM2_SWF10_SHADER_JOB.ru.md)
++· [Справка ShaderEvent](../../../doc/AVM2_SWF10_SHADER_EVENT.ru.md)
++· [Исходник фильма](ShaderAsyncMovie.as)
++
++## Что показывает пример
++
++Константный PBJ float4 формируется из читаемых записей. Фильм создаёт два
++длинных задания Vector и по короткому заданию ByteArray и BitmapData.
++Он отменяет первый Vector после настоящей порции, меняет цель второго
++до завершения, затем перезапускает получателя в обработчике завершения.
++
++1. `start()` или `start(false)` допускает задание и возвращает управление с нулевым прогрессом.
++2. На опросе владельца или тике кадра FlashVM исполняет максимум 64 отсчёта
++   одного задания, возвращая незавершённое задание в конец очереди.
++3. Приложение видит промежуточный прогресс, но не частичную запись цели.
++4. При завершении сначала публикуется исходная цель, затем доставляется
++   одно типизированное событие `ShaderEvent.COMPLETE`. Получатель и исходная цель переживают GC хоста.
++5. Отмена удаляет ожидающее задание без записи и завершения.
++
++## Используемый API
++
++| API | Назначение |
++| --- | --- |
++| [ShaderJob](../../../doc/AVM2_SWF10_SHADER_JOB.ru.md) | Конструктор, shader, target, width, progress, start, cancel |
++| [ShaderEvent](../../../doc/AVM2_SWF10_SHADER_EVENT.ru.md) | COMPLETE, bitmapData, byteArray, vector, цель события |
++| [EventDispatcher](../../../doc/AVM2_SCENES_EVENTS.ru.md) | Подписка и отписка |
++| [C-исполнитель диапазона](../../../doc/FVM_PBJ_NUMBER_GRID_RUN_RANGE.ru.md) | Общий нативный обход отсчётов |
++| [Опрос таймера владельца](../../../doc/TIMERS.ru.md) | Кооперативная очередь без тика сцены |
++
++## Запуск из исходников
++
++Соберите тестовый исполнитель timeline с CMake 3.10 и поддерживаемыми проектом
++параметрами. Из корня репозитория, с ASC в каталоге $RUFFLE:
++
++```sh
++python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py \
++    --runner build/workspace/vm/flashvm_tests_avm2_timeline \
++    --ruffle "$RUFFLE" --swf-version 10 --ticks 10 \
++    flashVM/examples/actionscript/swf10_shader_async/ShaderAsyncMovie.as
++```
++
++[Ожидаемая трасса](ShaderAsyncMovie.trace.txt). Проверяются оба режима ASC,
++интерпретатор и нативный JIT; исполнитель явно собирает мусор между тиками.
++Это кооперативное вычисление CPU, а не работа отдельного потока или GPU.
+diff --git a/flashVM/examples/actionscript/swf10_shader_async/ShaderAsyncMovie.as b/flashVM/examples/actionscript/swf10_shader_async/ShaderAsyncMovie.as
+new file mode 100644
+index 0000000000000000000000000000000000000000..3d6dcdd2dd423a89347f49dcb0a12b5df723802b
+--- /dev/null
++++ b/flashVM/examples/actionscript/swf10_shader_async/ShaderAsyncMovie.as
+@@ -0,0 +1,173 @@
++/* Copyright (c) 2026 bhgv
++ * EN: Owner-tick jobs, round-robin slices and typed completion.
++ * RU: Задания порциями владельца, циклическая очередь и типизированное завершение.
++ */
++package
++{
++    import flash.display.BitmapData;
++    import flash.display.MovieClip;
++    import flash.display.Shader;
++    import flash.display.ShaderJob;
++    import flash.events.Event;
++    import flash.events.ShaderEvent;
++    import flash.utils.ByteArray;
++    import flash.utils.Endian;
++    import flash.errors.IllegalOperationError;
++
++    public final class ShaderAsyncMovie extends MovieClip
++    {
++        private var job:ShaderJob;       // EN: Long vector job. RU: Длинное задание Vector.
++        private var cancelJob:ShaderJob; // EN: Partial cancellation. RU: Отмена порции.
++        private var replacement:Vector.<Number>; // EN: Next target. RU: Следующая цель.
++        private var cancelTarget:Vector.<Number>; // EN: Unchanged on cancel. RU: Не меняется при отмене.
++        private var age:int;             // EN: Owner frames seen. RU: Кадры владельца.
++        private var done:int;            // EN: Vector completions. RU: Завершения Vector.
++
++
++        // EN: Admit jobs, return before the first sample, detach original target.
++        // RU: Допустить задания, вернуть до отсчёта, отделить исходную цель.
++        public function ShaderAsyncMovie()
 +        {
-+            var shader:Shader = new Shader(wideProgram(1, false, false, true));
-+            var image:ShaderInput = shader.data.image;
-+            image.width = 65;
-+            image.height = 2;
-+            var source:Vector.<Number> = new Vector.<Number>(130);
-+            for (var i:int = 0; i < source.length; i++)
-+            {
-+                source[i] = 2;
-+            }
-+            source[70] = 0;
-+            image.input = source;
-+            var target:Vector.<Number> = new Vector.<Number>(2);
-+            target[0] = 91;
-+            target[1] = 92;
-+            var job:ShaderJob = new ShaderJob(shader, target, 65, 2);
++            var shader:Shader = new Shader(program());
++            var target:Vector.<Number> = new Vector.<Number>();
++            target.push(99);
++            cancelTarget = new Vector.<Number>();
++            cancelTarget.push(77);
++            cancelJob = new ShaderJob(shader, cancelTarget, 130, 1);
++            cancelJob.addEventListener(ShaderEvent.COMPLETE, unexpected);
++            cancelJob.start(false);
++            job = new ShaderJob(shader, target, 130, 1);
++            job.addEventListener(ShaderEvent.COMPLETE, vectorDone);
++            job.start();
++            trace("queued", job.progress, target.length, target[0]);
 +            try
 +            {
 +                job.start(true);
-+                trace("unexpected-late-success");
 +            }
-+            catch (e:ArgumentError)
++            catch (error:IllegalOperationError)
 +            {
-+                trace("late-error", e.errorID, target.length, target[0], target[1]);
++                trace("busy");
 +            }
-+            source[70] = 4;
-+            job.start(true);
-+            trace("late-retry", target.length, target[0], target[70], target[129]);
++
++            // EN: Later assignments affect a new admission, not the queued job.
++            // RU: Последующие присваивания влияют на новый допуск, но не на очередь.
++            replacement = new Vector.<Number>();
++            replacement.push(88);
++            job.target = replacement;
++            job.width = 1;
++
++            var bytes:ByteArray = new ByteArray();
++            bytes.endian = Endian.LITTLE_ENDIAN;
++            bytes.writeByte(55);
++            var byteJob:ShaderJob = new ShaderJob(shader, bytes, 1, 1);
++            byteJob.addEventListener(ShaderEvent.COMPLETE, bytesDone);
++            byteJob.start(false);
++            var bitmap:BitmapData = new BitmapData(1, 1, true, 0);
++            var bitmapJob:ShaderJob = new ShaderJob(shader, bitmap);
++            bitmapJob.addEventListener(ShaderEvent.COMPLETE, bitmapDone);
++            bitmapJob.start(false);
++            addEventListener(Event.ENTER_FRAME, onFrame);
 +        }
 +
 +
-         // EN: Emit a full-width sample; physical selects RGBA division
-         // instead of broadcasting the divisor's R lane, expose selects RGBA
--        // output instead of the declared texture width.
-+        // output instead of the declared texture width. reciprocal selects RCP(R).
-         // RU: Записать полную выборку; physical выбирает деление RGBA
-         // вместо размножения R делителя, expose выбирает выход RGBA
--        // вместо объявленной ширины текстуры.
-+        // вместо объявленной ширины текстуры; reciprocal выбирает RCP(R).
-         private function wideProgram(channels:int, physical:Boolean = false,
--            expose:Boolean = false):ByteArray
-+            expose:Boolean = false, reciprocal:Boolean = false):ByteArray
-         {
-             var b:ByteArray = new ByteArray();
-             b.endian = Endian.LITTLE_ENDIAN;
-@@ -190,10 +230,10 @@ package
-             b.writeShort(0);
-             b.writeByte(0x10);
-             b.writeByte(7);
--            b.writeByte(0x05);
-+            b.writeByte(reciprocal ? 0x04 : 0x05);
-             b.writeShort(2);
--            b.writeByte(0xf3);
--            b.writeShort(1);
-+            b.writeByte(reciprocal ? 0x80 : 0xf3);
-+            b.writeShort(reciprocal ? 2 : 1);
-             b.writeByte(physical ? 0x1b : 0);
-             b.writeByte(0);
-             return b;
-diff --git a/flashVM/examples/actionscript/swf10_shader_texture/ShaderTextureMovie.trace.txt b/flashVM/examples/actionscript/swf10_shader_texture/ShaderTextureMovie.trace.txt
-index 3adadadf8..ceb13dc54 100644
---- a/flashVM/examples/actionscript/swf10_shader_texture/ShaderTextureMovie.trace.txt
-+++ b/flashVM/examples/actionscript/swf10_shader_texture/ShaderTextureMovie.trace.txt
-@@ -10,3 +10,6 @@ wide 4 3 24 96 true
- wide-padding 1 12 24 96 true
- padding-error false 2004 2 91 92
- padding-error true 2004 2 91 92
-+wide-padding 1 75 150 600 true
-+late-error 2004 2 91 92
-+late-retry 130 0.5 0.25 0.5
-diff --git a/flashVM/examples/embedding/pbj_grid/README.md b/flashVM/examples/embedding/pbj_grid/README.md
-index efacfd030..207bc8508 100644
---- a/flashVM/examples/embedding/pbj_grid/README.md
-+++ b/flashVM/examples/embedding/pbj_grid/README.md
-@@ -8,11 +8,15 @@ directory. Then it executes four samples with no coordinate input.
- The output vector contains four values of 2.0.
- 
- ```sh
--cmake -S flashVM -B build -DFVM_BUILD_EXAMPLES=ON
--cmake --build build --target flashvm_examples_embedding_pbj_grid_main
--./build/flashvm_examples_embedding_pbj_grid_main
-+mkdir -p build/pbj-grid
-+cd build/pbj-grid
-+cmake ../../flashVM -DFVM_BUILD_EXAMPLES=ON
-+cmake --build . --target flashvm_examples_embedding_pbj_grid_main
-+./flashvm_examples_embedding_pbj_grid_main
++        // EN: Cancel after a real slice; target stays private until completion.
++        // RU: Отменить после настоящей порции; цель приватна до завершения.
++        private function onFrame(event:Event):void
++        {
++            ++age;
++            if (age == 1)
++            {
++                trace("partial cancel", cancelJob.progress > 0, cancelJob.progress < 1,
++                    cancelTarget.length, cancelTarget[0]);
++                cancelJob.cancel();
++            }
++            if (age == 2)
++            {
++                trace("partial vector", job.progress > 0, job.progress < 1,
++                    replacement.length, replacement[0]);
++            }
++        }
++
++
++        // EN: Cancellation must never emit a completion.
++        // RU: Отмена никогда не должна выдавать завершение.
++        private function unexpected(event:ShaderEvent):void
++        {
++            trace("unexpected cancelled completion");
++        }
++
++
++        // EN: Validate a retained original result and restart in its listener.
++        // RU: Проверить удержанный исходный результат и перезапустить из обработчика.
++        private function vectorDone(event:ShaderEvent):void
++        {
++            ++done;
++            var vector:Vector.<Number> = event.vector;
++            trace("vector", done, event.target === job, event.currentTarget === job,
++                event.bitmapData == null, event.byteArray == null, job.progress,
++                vector.length, vector[0], vector[vector.length - 1], vector === replacement);
++            if (done == 1)
++            {
++                job.start(false);
++                trace("restart", job.progress, replacement[0]);
++            }
++            else
++            {
++                trace("cancel stays", cancelJob.progress > 0, cancelTarget.length, cancelTarget[0]);
++                removeEventListener(Event.ENTER_FRAME, onFrame);
++            }
++        }
++
++
++        // EN: Other typed fields are null; preserve raw byte position.
++        // RU: Другие типизированные поля null; сохранить позицию байтов.
++        private function bytesDone(event:ShaderEvent):void
++        {
++            var result:ByteArray = event.byteArray;
++            var source:ShaderJob = ShaderJob(event.target);
++            trace("bytes", event.currentTarget === source, event.vector == null,
++                event.bitmapData == null, source.progress, result.length, result.position);
++            result.position = 0;
++            trace("byte values", result.readFloat(), result.readFloat(), result.readFloat(), result.readFloat());
++        }
++
++
++        // EN: Bitmap publication precedes the native completion message.
++        // RU: Публикация растра предшествует нативному сообщению завершения.
++        private function bitmapDone(event:ShaderEvent):void
++        {
++            var source:ShaderJob = ShaderJob(event.target);
++            trace("bitmap", event.currentTarget === source, event.byteArray == null,
++                event.vector == null, source.progress, event.bitmapData.getPixel32(0, 0) == uint(0xffff00ff));
++        }
++
++
++        // EN: Emit a constant float4 PBJ in source form, no tracked binary.
++        // RU: Сформировать константный PBJ float4 в исходнике, без бинарника в Git.
++        private function program():ByteArray
++        {
++            var bytes:ByteArray = new ByteArray();
++            bytes.endian = Endian.LITTLE_ENDIAN;
++            bytes.writeByte(0xa5);
++            bytes.writeInt(1);
++            bytes.writeByte(0xa1);
++            bytes.writeByte(2);
++            bytes.writeByte(4);
++            bytes.writeShort(0);
++            bytes.writeByte(15);
++            bytes.writeUTFBytes("output");
++            bytes.writeByte(0);
++            var values:Array = [1, 0, 1, 1];
++            for (var i:int = 0; i < values.length; ++i)
++            {
++                bytes.endian = Endian.LITTLE_ENDIAN;
++                bytes.writeByte(0x32);
++                bytes.writeShort(0);
++                bytes.writeByte(0x80 >> i);
++                bytes.endian = Endian.BIG_ENDIAN;
++                bytes.writeFloat(values[i]);
++            }
++            return bytes;
++        }
++    }
++}
+diff --git a/flashVM/examples/actionscript/swf10_shader_async/ShaderAsyncMovie.trace.txt b/flashVM/examples/actionscript/swf10_shader_async/ShaderAsyncMovie.trace.txt
+new file mode 100644
+index 0000000000000000000000000000000000000000..d204c24275bc4f5c5729ff6e7b3043b1ea0f4fe3
+--- /dev/null
++++ b/flashVM/examples/actionscript/swf10_shader_async/ShaderAsyncMovie.trace.txt
+@@ -0,0 +1,11 @@
++queued 0 1 99
++busy
++partial cancel true true 1 77
++partial vector true true 1 88
++bytes true true true 1 16 1
++byte values 1 0 1 1
++bitmap true true true 1 true
++vector 1 true true true true 1 520 1 1 false
++restart 0 88
++vector 2 true true true true 1 4 1 1 true
++cancel stays true 1 77
+diff --git a/flashVM/examples/actionscript/swf10_shader_job/README.md b/flashVM/examples/actionscript/swf10_shader_job/README.md
+index 58c0202154cca00cddfe1535ade04c7169f2f1b1..1cace1f2e734727c679839f652f4858d5ee903f5 100644
+--- a/flashVM/examples/actionscript/swf10_shader_job/README.md
++++ b/flashVM/examples/actionscript/swf10_shader_job/README.md
+@@ -18,4 +18,4 @@ python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py \
  ```
  
- Expected: `PBJ grid: 2.0 2.0 2.0 2.0`.
- Use the [grid guide](../../../doc/PBJ_GRID.md) for coordinates, capacity,
- cancellation and whole-target staging.
-+
-+The same grid is then executed in [two ranges](../../../doc/FVM_PBJ_NUMBER_GRID_RUN_RANGE.md): first/count 0/2 and 2/2. Before the second call the tail remains -1; completed advances from 2 to 4. The second line `PBJ range: 2.0 2.0 2.0 2.0` must match the first. The plan is reused and the buffer is published only after successful comparison.
-diff --git a/flashVM/examples/embedding/pbj_grid/README.ru.md b/flashVM/examples/embedding/pbj_grid/README.ru.md
-index 5f24abbaf..9b663f9da 100644
---- a/flashVM/examples/embedding/pbj_grid/README.ru.md
-+++ b/flashVM/examples/embedding/pbj_grid/README.ru.md
-@@ -8,11 +8,15 @@ C-декодером PBJ, строит независимый план и осв
- четыре значения 2.0.
- 
- ```sh
--cmake -S flashVM -B build -DFVM_BUILD_EXAMPLES=ON
--cmake --build build --target flashvm_examples_embedding_pbj_grid_main
--./build/flashvm_examples_embedding_pbj_grid_main
-+mkdir -p build/pbj-grid
-+cd build/pbj-grid
-+cmake ../../flashVM -DFVM_BUILD_EXAMPLES=ON
-+cmake --build . --target flashvm_examples_embedding_pbj_grid_main
-+./flashvm_examples_embedding_pbj_grid_main
+ [Expected trace](ShaderJobMovie.trace.txt). Both native execution modes
+-are checked. Only the finite synchronous CPU subset is demonstrated.
++are checked. The final queued job is cancelled before any sample. For real cross-tick progress, see the [queued ShaderJob tutorial](../swf10_shader_async/README.md).
+diff --git a/flashVM/examples/actionscript/swf10_shader_job/README.ru.md b/flashVM/examples/actionscript/swf10_shader_job/README.ru.md
+index cbf1d612cdb7aca3c4d61e6155b42d9d35c86150..7cfab08010eae44ac5a5af0b0c7dac3f6f8b4e3e 100644
+--- a/flashVM/examples/actionscript/swf10_shader_job/README.ru.md
++++ b/flashVM/examples/actionscript/swf10_shader_job/README.ru.md
+@@ -18,4 +18,4 @@ python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py \
  ```
  
- Ожидается: `PBJ grid: 2.0 2.0 2.0 2.0`.
- См. [руководство](../../../doc/PBJ_GRID.ru.md) по координатам,
- ёмкости, отмене и промежуточному буферу всей цели.
-+
-+Затем выполняется та же сетка [двумя интервалами](../../../doc/FVM_PBJ_NUMBER_GRID_RUN_RANGE.ru.md): first/count 0/2 и 2/2. До второго вызова хвост остаётся -1; completed продвигается с 2 до 4. Вторая строка `PBJ range: 2.0 2.0 2.0 2.0` должна совпасть с первой. Исходный план используется повторно, буфер выдаётся после успешного сравнения.
-diff --git a/flashVM/examples/embedding/pbj_grid/main.c b/flashVM/examples/embedding/pbj_grid/main.c
-index 4ad74c080..85df73cee 100644
---- a/flashVM/examples/embedding/pbj_grid/main.c
-+++ b/flashVM/examples/embedding/pbj_grid/main.c
-@@ -4,7 +4,7 @@
+ [Ожидаемая трасса](ShaderJobMovie.trace.txt). Проверяются оба режима
+-исполнения. Демонстрируется только конечное синхронное CPU-подмножество.
++исполнения. Последнее отложенное задание отменяется до первого отсчёта. Прогресс между тиками проверяется в [туториале очереди](../swf10_shader_async/README.ru.md).
+diff --git a/flashVM/examples/actionscript/swf10_shader_job/ShaderJobMovie.as b/flashVM/examples/actionscript/swf10_shader_job/ShaderJobMovie.as
+index 638d8f0cc761e2e8546f560b4224060b613e8ca3..f8e5f9df69c456f8b582cfaec91a45f51a16fc63 100644
+--- a/flashVM/examples/actionscript/swf10_shader_job/ShaderJobMovie.as
++++ b/flashVM/examples/actionscript/swf10_shader_job/ShaderJobMovie.as
+@@ -83,16 +83,10 @@ package
+             shader.data.gain = [20, 40];
+             job.start(true);
+             trace("replaced", values.length, values[0], values[1], values[6], values[7]);
+-            try
+-            {
+-                job.start(false);
+-            }
+-            catch (asyncError:Error)
+-            {
+-                trace("async rejected", values[0], job.progress);
+-            }
++            job.start(false);
++            trace("queued", values[0], job.progress);
+             job.cancel();
+-            trace("cancel idle", job.progress);
++            trace("cancel", job.progress);
+             job.width = 0;
+             try
+             {
+diff --git a/flashVM/examples/actionscript/swf10_shader_job/ShaderJobMovie.trace.txt b/flashVM/examples/actionscript/swf10_shader_job/ShaderJobMovie.trace.txt
+index 903dc75927fdf472fff7892ef0b34f0bb5253377..f2cca3ddc3c90db730a0afba98c2c697f6b343c2 100644
+--- a/flashVM/examples/actionscript/swf10_shader_job/ShaderJobMovie.trace.txt
++++ b/flashVM/examples/actionscript/swf10_shader_job/ShaderJobMovie.trace.txt
+@@ -7,6 +7,6 @@ short input 8 2.5 0.5 1.5
+ input 8 2.5 1.5
+ defaults 8 1.5 3.5 2.5 4.5
+ replaced 8 1.5 3.5 2.5 4.5
+-async rejected 1.5 1
+-cancel idle 1
++queued 1.5 0
++cancel 0
+ size 8 1.5
+diff --git a/flashVM/include/flashvm/timers.h b/flashVM/include/flashvm/timers.h
+index b25ff38477cb10e1dce9ef69f6d4111a79716368..afaeb5c8ff4ea635afc71a2948c7aca621ca0281 100644
+--- a/flashVM/include/flashvm/timers.h
++++ b/flashVM/include/flashvm/timers.h
+@@ -1,4 +1,4 @@
+-/* FlashVM: explicit owning-thread delivery of AS1/AS2 scheduled callbacks. */
++/* FlashVM: explicit owning-thread delivery of scheduled callbacks and native jobs. */
+ #ifndef FLASHVM_TIMERS_H
+ #define FLASHVM_TIMERS_H /* Guard the C89 timer-poll API. */
+ #include "flashvm.h"
+@@ -18,14 +18,14 @@ extern "C"
+  * [GC:] Pending callbacks and copied arguments are strong roots; active snapshots survive self-cancellation.
+  * Reentrant polling, GC/finalization/destruction phases are INVALID_ARGUMENT and preserve delivered.
+  * OOM, execution-work cancellation/limit and clock errors propagate. No arbitrary C callback preemption.
+- * See doc/TIMERS.md for bounded delay/argument/ID limits and unaccepted original-player behavior. */
++ * ShaderJob slices are not counted in delivered. / Порции ShaderJob не входят в delivered. See doc/TIMERS.md. */
+ FVM_API FVM_Result fvm_timers_poll(FVM_Context *, unsigned int *delivered);
+ 
+ 
+-/* Query the nearest pending deadline without delivering, allocating, sleeping or changing the queue.
++/* Query the nearest pending deadline or ready native job without delivering, allocating, sleeping or changing the queue.
+  * max_wait_ms is the host's ceiling (including zero); wait_ms and pending are required outputs.
+- * Empty queues return max_wait_ms and pending=0 without reading the clock. Otherwise pending=1 and
+- * wait_ms is min(max_wait_ms, ceil(nonnegative remaining milliseconds)); due entries return zero.
++ * Empty queues: max_wait_ms, pending=0, no clock. Ready ShaderJob: zero, pending=1. Otherwise pending=1 and
++ * wait_ms=min(max_wait_ms, ceil(nonnegative remaining milliseconds)); due timers return zero. / Готовые задания: 0.
+  * Call on the owner thread; a query during a callback is allowed and shares its execution budget.
+  * Clock/work/cancellation failures preserve both outputs; lifecycle guards match polling.
+  * Clock sampling can advance the context's retained elapsed sample even on a later work error.
+diff --git a/flashVM/src/avm2/frame_phases.cpp b/flashVM/src/avm2/frame_phases.cpp
+index 0f9507648aa67acccf9dbcb4d94d642576d96a2c..a9ee63bd04c8b6bd05e010bba8dade0c4f1f9469 100644
+--- a/flashVM/src/avm2/frame_phases.cpp
++++ b/flashVM/src/avm2/frame_phases.cpp
+@@ -3,6 +3,7 @@
+  * RU: Выполнять кадровые фазы AS3 на удерживаемых корнях сцены хоста.
   */
- #include <stdio.h>
- #include <string.h>
--#include "flashvm/pbj_grid.h"
-+#include "flashvm/pbj_number_plan.h"
+ #include "frame_phases.hpp"
++#include "shader_job_async.hpp"
+ #include "display_events.hpp"
+ #include "events.hpp"
+ #include "frame_subscriptions.hpp"
+@@ -326,7 +327,17 @@ FVM_Result FramePhases::construct_pending(FVM_Object &root, const fvm_detail::ve
+ FVM_Result FramePhases::begin(FVM_Object &root, const fvm_detail::vector<FVM_Object *> &levels)
+ {
+     recording_seeks_ = true;
+-    FVM_Result result = event(root, levels, EnterFrame);
++    FVM_ObjectRootScope retained(context_, &root);
++    FVM_Result result = FVM_OK;
++    if (context_ && context_->shader_jobs)
++    {
++        FVM_NativeCallGuard::RootedRegion rooted(guard_);
++        result = poll_shader_jobs(context_, work_);
++    }
++    if (result == FVM_OK)
++    {
++        result = event(root, levels, EnterFrame);
++    }
+     recording_seeks_ = false;
+     construction_.pause();
+     if (result == FVM_OK)
+diff --git a/flashVM/src/avm2/service_events.cpp b/flashVM/src/avm2/service_events.cpp
+index 21ea7ce69f2969c33263904de2df12ba1df95d12..712b158fd43f87a3895f827fad587d6ca9d90672 100644
+--- a/flashVM/src/avm2/service_events.cpp
++++ b/flashVM/src/avm2/service_events.cpp
+@@ -31,10 +31,11 @@ ServiceEventFrame::~ServiceEventFrame()
  
- 
- /* EN: Build version-1 PBJ and run a constant sample four times.
-@@ -19,6 +19,7 @@ int main(void)
-     FVM_PbjFloatInfo info;
-     FVM_PbjFloatGrid grid;
-     float output[4];
-+    float ranged[4] = {-1, -1, -1, -1};
-     FVM_Result status;
-     size_t samples;
- 
-@@ -61,10 +62,26 @@ int main(void)
-         status = fvm_pbj_float_grid_run(plan, &grid, NULL, 0, output, 4,
-             NULL, NULL, &samples);
-     }
-+    if (status == FVM_OK && samples == 4) {
-+        /* EN: First half only, with unchanged suffix.
-+         * RU: Только первая половина с неизменным остатком. */
-+        status = fvm_pbj_number_grid_run_range(plan, &grid, NULL, 0,
-+            0, 2, NULL, NULL, ranged, 4, NULL, NULL, &samples);
-+        if (status == FVM_OK && (samples != 2 || ranged[2] != -1 || ranged[3] != -1)) {
-+            status = FVM_ERROR;
+ /* [GC:] EN/RU: See service_events.hpp. / См. service_events.hpp. */
+ FVM_Result service_event(FVM_Object &target, GlobalNative klass, const char *type,
+-                        const FVM_Value *first, const FVM_Value *second, FVM_Value *final_data)
++                        const FVM_Value *first, const FVM_Value *second, FVM_Value *final_data,
++                        const FVM_Value *third)
+ {
+     FVM_ObjectRootScope target_root(target.owner, &target);
+-    FVM_Value args[5] = {};
++    FVM_Value args[6] = {};
+     FVM_Result result = fvm_value_string(args, type);
+     FVM_Object *listeners = 0;
+     if (result == FVM_OK)
+@@ -62,7 +63,11 @@ FVM_Result service_event(FVM_Object &target, GlobalNative klass, const char *typ
+         {
+             args[4] = *second;
+         }
+-        result = init_payload_event(*event, klass, second ? 5 : first ? 4 : 3, args);
++        if (third)
++        {
++            args[5] = *third;
 +        }
-+    }
-+    if (status == FVM_OK && samples == 2) {
-+        /* EN: Resume at the absolute index using the same full buffer.
-+         * RU: Продолжить с абсолютного индекса в том же полном буфере. */
-+        status = fvm_pbj_number_grid_run_range(plan, &grid, NULL, 0,
-+            samples, 2, NULL, NULL, ranged, 4, NULL, NULL, &samples);
-+    }
-     fvm_pbj_float_plan_destroy(plan);
--    if (status != FVM_OK || samples != 4) {
-+    if (status != FVM_OK || samples != 4 || memcmp(output, ranged, sizeof(output)) != 0) {
-         return 1;
++        result = init_payload_event(*event, klass, third ? 6 : second ? 5 : first ? 4 : 3, args);
      }
-     printf("PBJ grid: %.1f %.1f %.1f %.1f\n", output[0], output[1], output[2], output[3]);
-+    printf("PBJ range: %.1f %.1f %.1f %.1f\n", ranged[0], ranged[1], ranged[2], ranged[3]);
-     return 0;
- }
-diff --git a/flashVM/include/flashvm/pbj_number_plan.h b/flashVM/include/flashvm/pbj_number_plan.h
-index e19b4a570..9c69cbfa3 100644
---- a/flashVM/include/flashvm/pbj_number_plan.h
-+++ b/flashVM/include/flashvm/pbj_number_plan.h
-@@ -49,6 +49,28 @@ FVM_API FVM_Result fvm_pbj_number_grid_run(const FVM_PbjFloatPlan *plan,
-     FVM_PbjSampleFunction sample, void *sample_opaque, float *output,
-     size_t output_count, FVM_PbjGridPoll poll, void *poll_opaque, size_t *completed);
+     if (result == FVM_OK)
+     {
+diff --git a/flashVM/src/avm2/service_events.hpp b/flashVM/src/avm2/service_events.hpp
+index c0ca49eca69fe6ff907b4815d3a269393fcde017..0adc23903c4ddc022b02ee39fffaad6f075aa060 100644
+--- a/flashVM/src/avm2/service_events.hpp
++++ b/flashVM/src/avm2/service_events.hpp
+@@ -35,12 +35,13 @@ class ServiceEventFrame
  
-+
-+/* EN: Run exactly count samples starting at zero-based absolute first index
-+ * in the same full grid/output array; count may be zero. first <= total and
-+ * count <= total-first. No allocation; inputs are snapshotted for each call.
-+ * Poll receives absolute indices and full total; completed receives the next
-+ * absolute index (unchanged on invalid admission). Other cells untouched.
-+ * Keep borrowed plan, grid, input and texture snapshot stable across calls
-+ * for a single logical job; publish staging only after the whole job succeeds.
-+ * RU: Исполнить ровно count отсчётов с абсолютного индекса first с нуля
-+ * в той же полной сетке/массиве выхода; count может быть нулём. first <= total,
-+ * count <= total-first. Без выделения; вход копируется при каждом вызове.
-+ * Опрос получает абсолютные индексы и полный total; completed — следующий
-+ * абсолютный индекс (не меняется при ошибке допуска). Другие ячейки неизменны.
-+ * Сохранять план, сетку, вход и снимок текстур между вызовами одного задания;
-+ * публиковать промежуточный буфер только после успеха всего задания.
-+ */
-+FVM_API FVM_Result fvm_pbj_number_grid_run_range(const FVM_PbjFloatPlan *plan,
-+    const FVM_PbjFloatGrid *grid, const double *input, size_t input_count,
-+    size_t first, size_t count, FVM_PbjSampleFunction sample, void *sample_opaque,
-+    float *output, size_t output_count, FVM_PbjGridPoll poll, void *poll_opaque,
-+    size_t *completed);
-+
- #ifdef __cplusplus
+ 
+ /* [GC:] EN: Deliver a nonbubbling event of klass and type to rooted target on its
+- * owner. first and second are optional, rooted subclass constructor payloads.
++ * owner. first, second and third are optional, rooted subclass constructor payloads.
+  * final_data, when supplied, reads the final typed data field after dispatch.
+  * RU: Доставить невсплывающее событие klass с типом type удерживаемой цели
+- * в её потоке. first и second — необязательные удерживаемые аргументы подкласса.
++ * в её потоке. first, second и third — необязательные удерживаемые аргументы подкласса.
+  * final_data при наличии получает поле data после доставки. */
+ FVM_Result service_event(FVM_Object &target, GlobalNative klass, const char *type,
+-                        const FVM_Value *first = 0, const FVM_Value *second = 0, FVM_Value *final_data = 0);
++                        const FVM_Value *first = 0, const FVM_Value *second = 0, FVM_Value *final_data = 0,
++                        const FVM_Value *third = 0);
  }
  #endif
 diff --git a/flashVM/src/avm2/shader_grid.cpp b/flashVM/src/avm2/shader_grid.cpp
-index 1752bd611..f82babf0e 100644
+index f82babf0e50ee9264a43bcc38b747ef73ad7a35a..49c46f691e76c3361684e5a2b03b8aede899dc56 100644
 --- a/flashVM/src/avm2/shader_grid.cpp
 +++ b/flashVM/src/avm2/shader_grid.cpp
-@@ -14,38 +14,6 @@ namespace fvm_avm2
- namespace
- {
- using namespace fvm_movieclip_storage;
--
--
--/* EN: Charge the same active native budget per sample and decoded operation.
-- * RU: Учитывать отсчёт и декодированные команды в едином нативном бюджете. */
--struct Poll
--{
--    FVM_ExecutionWorkScope &work;
--    size_t operations;
--    bool stopped;
--
--    Poll(FVM_ExecutionWorkScope &scope, size_t count) : work(scope), operations(count), stopped(false)
--    {
--    }
--};
--
--
--/* EN: Report cancellation or budget failure before committing a sample.
-- * RU: Сообщить об отмене или исчерпании бюджета до записи отсчёта. */
--FVM_Result poll(void *opaque, size_t, size_t)
--{
--    Poll &state = *static_cast<Poll *>(opaque);
--    for (size_t i = 0; i <= state.operations; ++i)
--    {
--        const FVM_Result status = state.work.step();
--        if (status != FVM_OK)
--        {
--            state.stopped = true;
--            return status;
--        }
--    }
--    return FVM_OK;
--}
- }
- 
- 
-@@ -116,13 +84,14 @@ FVM_Result ShaderGrid::cell_count(const FVM_PbjFloatGrid &grid, size_t limit, si
- 
+@@ -85,14 +85,19 @@ FVM_Result ShaderGrid::cell_count(const FVM_PbjFloatGrid &grid, size_t limit, si
  
  /* EN/RU: See shader_grid.hpp. / См. shader_grid.hpp. */
--FVM_Result ShaderGrid::run(FVM_ExecutionWorkScope &work, FVM_PbjFloatGrid &grid,
--    size_t target_bytes, const FVM_BitmapState *source, fvm_detail::vector<float> &output)
-+FVM_Result ShaderGrid::prepare(FVM_ExecutionWorkScope &work, FVM_PbjFloatGrid &grid,
-+    size_t target_bytes, const FVM_BitmapState *source, ShaderGridExecution &execution)
+ FVM_Result ShaderGrid::prepare(FVM_ExecutionWorkScope &work, FVM_PbjFloatGrid &grid,
+-    size_t target_bytes, const FVM_BitmapState *source, ShaderGridExecution &execution)
++    size_t target_bytes, const FVM_BitmapState *source, ShaderGridExecution &execution, size_t reserved_bytes)
  {
--    if (!data_)
-+    if (!data_ || !plan_ || execution.attempted_)
+     if (!data_ || !plan_ || execution.attempted_)
      {
          return FVM_INVALID_ARGUMENT;
      }
-+    execution.attempted_ = true;
-     const size_t limit = byte_array_limit(data_->owner);
+     execution.attempted_ = true;
+-    const size_t limit = byte_array_limit(data_->owner);
++    const size_t owner_limit = byte_array_limit(data_->owner);
++    if (reserved_bytes > owner_limit)
++    {
++        return FVM_OUT_OF_MEMORY;
++    }
++    const size_t limit = owner_limit - reserved_bytes;
      size_t count = 0;
      FVM_Result status = cell_count(grid, limit, count);
-@@ -135,14 +104,13 @@ FVM_Result ShaderGrid::run(FVM_ExecutionWorkScope &work, FVM_PbjFloatGrid &grid,
+     if (status != FVM_OK)
+@@ -109,8 +114,8 @@ FVM_Result ShaderGrid::prepare(FVM_ExecutionWorkScope &work, FVM_PbjFloatGrid &g
      {
-         return FVM_OUT_OF_MEMORY;
+         return status;
      }
--    double inputs[FVM_PBJ_FLOAT_INPUTS];
--    status = gather_shader_uniforms(*data_, program_, info_, work, grid, inputs);
-+    status = gather_shader_uniforms(*data_, program_, info_, work, grid, execution.input_);
+-    status = execution.textures_.prepare(*data_, program_, plan_, work,
+-        limit - bytes - target_bytes, source);
++    size_t remaining = limit - bytes - target_bytes;
++    status = execution.textures_.prepare(*data_, program_, plan_, work, remaining, source);
      if (status != FVM_OK)
      {
          return status;
-     }
--    ShaderTextures textures;
--    status = textures.prepare(*data_, program_, plan_, work, limit - bytes - target_bytes, source);
-+    status = execution.textures_.prepare(*data_, program_, plan_, work,
-+        limit - bytes - target_bytes, source);
-     if (status != FVM_OK)
-     {
-         return status;
-@@ -152,18 +120,34 @@ FVM_Result ShaderGrid::run(FVM_ExecutionWorkScope &work, FVM_PbjFloatGrid &grid,
-     {
+@@ -121,6 +126,7 @@ FVM_Result ShaderGrid::prepare(FVM_ExecutionWorkScope &work, FVM_PbjFloatGrid &g
          return status;
      }
--    fvm_detail::vector<float> staged(count);
--    Poll state(work, info_.operation_count);
--    status = fvm_pbj_number_grid_run(plan_, &grid, inputs, info_.input_count,
--        ShaderTextures::sample, &textures, staged.begin(), staged.size(), poll, &state, 0);
--    if (status == FVM_ERROR && !state.stopped)
--    {
--        return FVM_INVALID_ARGUMENT;
--    }
--    if (status == FVM_OK)
-+    execution.output_.resize(count);
-+    execution.info_ = info_;
-+    execution.grid_ = grid;
-+    execution.total_ = grid.width * grid.height;
-+    execution.plan_ = plan_;
-+    execution.status_ = FVM_OK;
-+    plan_ = 0;
-+    fvm_pbj_close(program_);
-+    program_ = 0;
-+    data_ = 0;
-+    return FVM_OK;
+     execution.output_.resize(count);
++    execution.reservation_ = limit - remaining;
+     execution.info_ = info_;
+     execution.grid_ = grid;
+     execution.total_ = grid.width * grid.height;
+diff --git a/flashVM/src/avm2/shader_grid.hpp b/flashVM/src/avm2/shader_grid.hpp
+index 7a25997f6304dec0e5f0917d8263f196d82ce64e..6a153d25c0175d40895b2b556f7d2d4c93300c10 100644
+--- a/flashVM/src/avm2/shader_grid.hpp
++++ b/flashVM/src/avm2/shader_grid.hpp
+@@ -43,11 +43,13 @@ class ShaderGrid
+     /* [GC:] EN: Snapshot inputs/textures, reserve target and staging budget,
+      * and transfer the plan into a fresh execution on success. source optionally
+      * overrides the first texture; the caller retains its managed roots.
++     * reserved_bytes excludes staging already admitted by the same owner.
+      * RU: Снять входы/текстуры, зарезервировать бюджет цели и буфера,
+      * передать план свежему исполнению при успехе. source может заменить
+-     * первую текстуру; управляемые корни остаются у вызывающего. */
++     * первую текстуру; управляемые корни остаются у вызывающего.
++     * reserved_bytes исключает уже допущенные буферы того же владельца. */
+     FVM_Result prepare(FVM_ExecutionWorkScope &work, FVM_PbjFloatGrid &grid,
+-        size_t target_bytes, const FVM_BitmapState *source, ShaderGridExecution &execution);
++        size_t target_bytes, const FVM_BitmapState *source, ShaderGridExecution &execution, size_t reserved_bytes = 0);
+ 
+ 
+     /* [GC:] EN: Stage inputs/output under one memory cap and execute C plan.
+diff --git a/flashVM/src/avm2/shader_grid_execution.cpp b/flashVM/src/avm2/shader_grid_execution.cpp
+index 816dbb0aa2bd37376cdf3049581015f567e25e4e..21b7a084555c0d85bae19ea9f902c97306deae47 100644
+--- a/flashVM/src/avm2/shader_grid_execution.cpp
++++ b/flashVM/src/avm2/shader_grid_execution.cpp
+@@ -52,7 +52,7 @@ FVM_Result poll(void *opaque, size_t, size_t)
+ 
+ /* EN/RU: See shader_grid_execution.hpp. / См. shader_grid_execution.hpp. */
+ ShaderGridExecution::ShaderGridExecution() :
+-    plan_(0), total_(0), next_(0), status_(FVM_INVALID_ARGUMENT),
++    plan_(0), reservation_(0), total_(0), next_(0), status_(FVM_INVALID_ARGUMENT),
+     attempted_(false), taken_(false)
+ {
+ }
+@@ -72,6 +72,13 @@ size_t ShaderGridExecution::remaining() const
+ }
+ 
+ 
++/* EN/RU: See shader_grid_execution.hpp. / См. shader_grid_execution.hpp. */
++size_t ShaderGridExecution::reservation() const
++{
++    return reservation_;
 +}
 +
 +
-+/* EN/RU: See shader_grid.hpp. / См. shader_grid.hpp. */
-+FVM_Result ShaderGrid::run(FVM_ExecutionWorkScope &work, FVM_PbjFloatGrid &grid,
-+    size_t target_bytes, const FVM_BitmapState *source, fvm_detail::vector<float> &output)
-+{
-+    ShaderGridExecution execution;
-+    FVM_Result status = prepare(work, grid, target_bytes, source, execution);
-+    /* EN: Synchronous calls use the identical resumable engine, preserving the
-+     * one caller-owned work scope and private staging across slices.
-+     * RU: Синхронный вызов использует тот же возобновляемый исполнитель,
-+     * сохраняя один бюджет вызывающего и частный буфер между порциями. */
-+    while (status == FVM_OK && execution.remaining())
-     {
--        output.swap(staged);
-+        status = execution.advance(work, 64);
-     }
--    return status;
-+    return status == FVM_OK ? execution.take(output) : status;
- }
- }
-diff --git a/flashVM/src/avm2/shader_grid.hpp b/flashVM/src/avm2/shader_grid.hpp
-index 5de915360..7a25997f6 100644
---- a/flashVM/src/avm2/shader_grid.hpp
-+++ b/flashVM/src/avm2/shader_grid.hpp
-@@ -4,23 +4,23 @@
+ /* EN/RU: See shader_grid_execution.hpp. / См. shader_grid_execution.hpp. */
+ FVM_Result ShaderGridExecution::advance(FVM_ExecutionWorkScope &work, size_t max_samples)
+ {
+diff --git a/flashVM/src/avm2/shader_grid_execution.hpp b/flashVM/src/avm2/shader_grid_execution.hpp
+index 30b793a65d9deea82c6d753a99b0c23b88f3c6a2..bf7ba0b95cca45b6b9d85f30f5933f6975bf573a 100644
+--- a/flashVM/src/avm2/shader_grid_execution.hpp
++++ b/flashVM/src/avm2/shader_grid_execution.hpp
+@@ -29,6 +29,7 @@ class ShaderGridExecution
+     double input_[FVM_PBJ_FLOAT_INPUTS];     /* EN: Stable numeric inputs; RU: стабильные входы. */
+     ShaderTextures textures_;                /* EN: Detached textures; RU: снимки текстур. */
+     fvm_detail::vector<float> output_;       /* EN: Private staging; RU: частный буфер. */
++    size_t reservation_;                    /* EN: Staging reservation; RU: резерв буферов. */
+     size_t total_;                           /* EN: Total samples; RU: полный объём отсчётов. */
+     size_t next_;                            /* EN: Next absolute sample; RU: следующий абсолютный отсчёт. */
+     FVM_Result status_;                      /* EN: Terminal execution error or OK; RU: итоговая ошибка или OK. */
+@@ -52,6 +53,10 @@ public:
+      * RU: Вернуть количество ещё не исполненных отсчётов, не ячеек. */
+     size_t remaining() const;
+ 
++    /* EN: Admitted staging, including texture cells and future target copy.
++     * RU: Допущенные буферы, включая ячейки текстур и будущую копию цели. */
++    size_t reservation() const;
++
+     /* EN: Execute up to a positive max_samples with the caller's work budget.
+      * Errors are terminal; progress and staging stay internal.
+      * RU: Исполнить до положительного max_samples в бюджете вызывающего.
+diff --git a/flashVM/src/avm2/shader_job.cpp b/flashVM/src/avm2/shader_job.cpp
+index 8a11ac851980ebbca6c03d732563a8806756d9c5..815dd101030410a300294ca4f01571cd95b3292d 100644
+--- a/flashVM/src/avm2/shader_job.cpp
++++ b/flashVM/src/avm2/shader_job.cpp
+@@ -1,8 +1,9 @@
+ /* Copyright (c) 2026 bhgv
+- * [GC:] EN: Managed ShaderJob slots, property dispatch and synchronous admission.
+- * RU: Управляемые поля ShaderJob, диспетчер свойств и синхронный допуск.
++ * [GC:] EN: Managed ShaderJob slots, property dispatch and synchronous/queued admission.
++ * RU: Управляемые поля ShaderJob, диспетчер свойств и синхронный и отложенный допуск.
   */
- #ifndef FVM_AVM2_SHADER_GRID_HPP
- #define FVM_AVM2_SHADER_GRID_HPP
--#include "shader_job_texture.hpp"
-+#include "shader_grid_execution.hpp"
- #include "../standard/bitmap_state.hpp"
- #include "flashvm/pbj_grid.h"
+ #include "shader_job.hpp"
++#include "shader_job_async.hpp"
+ #include "activation.hpp"
+ #include "abc_ids.h"
+ #include "core_members.hpp"
+@@ -155,8 +156,7 @@ FVM_Result call_shader_job(FVM_Object &job, const FVM_Value &name, size_t count,
+     }
+     if (!arity)
+     {
+-        /* EN: No in-flight asynchronous job in this profile.
+-         * RU: В этом профиле нет выполняющегося асинхронного задания. */
++        cancel_shader_job_async(job);
+         fvm_value_undefined(&out);
+         return FVM_OK;
+     }
+@@ -171,12 +171,12 @@ FVM_Result call_shader_job(FVM_Object &job, const FVM_Value &name, size_t count,
+     {
+         return status;
+     }
+-    if (!wait.boolean)
++    if (shader_job_pending(job))
+     {
+-        return raise_error(job.owner, NativeIllegalOperationError, "Asynchronous ShaderJob is not implemented",
++        return raise_error(job.owner, NativeIllegalOperationError, "ShaderJob is already queued",
+                            FVM_AVM2_UNIMPLEMENTED_METHOD_ERROR);
+     }
+-    const FVM_Result result = run_shader_job(job);
++    const FVM_Result result = wait.boolean ? run_shader_job(job) : start_shader_job_async(job);
+     if (result == FVM_OK)
+     {
+         fvm_value_undefined(&out);
+diff --git a/flashVM/src/avm2/shader_job.hpp b/flashVM/src/avm2/shader_job.hpp
+index ce14517f62f34828b2f736b28accc7b4baf6b701..c657dea669f60bf02bf9ede2029ac936f87f3d04 100644
+--- a/flashVM/src/avm2/shader_job.hpp
++++ b/flashVM/src/avm2/shader_job.hpp
+@@ -1,6 +1,6 @@
+ /* Copyright (c) 2026 bhgv
+- * [GC:] EN: Synchronous finite-float ShaderJob over the common C grid API.
+- * RU: Синхронный ShaderJob конечных float поверх общего C API сетки.
++ * [GC:] EN: Finite-float ShaderJob over the common C grid API.
++ * RU: ShaderJob конечных float поверх общего C API сетки.
+  */
+ #ifndef FVM_AVM2_SHADER_JOB_HPP
+ #define FVM_AVM2_SHADER_JOB_HPP
+@@ -18,8 +18,8 @@ FVM_Result construct_shader_job(FVM_Context *context, size_t count,
+ FVM_Result read_shader_job(FVM_Object &job, const FVM_Value &name, FVM_Value &out);
+ FVM_Result write_shader_job(FVM_Object &job, const FVM_Value &name, const FVM_Value &value);
  
- namespace fvm_avm2
- {
+-/* [GC:] EN: Synchronous start/cancel; caller keeps receiver and args rooted.
+- * RU: Синхронные start/cancel; вызывающий удерживает получателя и аргументы. */
++/* [GC:] EN: Synchronous or queued start/cancel; caller keeps receiver and args rooted.
++ * RU: Синхронные или отложенные start/cancel; вызывающий удерживает получателя и аргументы. */
+ FVM_Result call_shader_job(FVM_Object &job, const FVM_Value &name, size_t count,
+                           const FVM_Value *args, FVM_Value &out);
  
--/* EN: Borrow ShaderData from the caller-rooted Shader throughout this run.
-- * Own the C program and plan; no output is exposed before complete execution.
-- * RU: Заимствовать ShaderData удержанного вызывающим Shader на время работы.
-- * Владеть C-программой и планом; не выдавать выход до завершения исполнения. */
-+/* EN: Borrow the rooted ShaderData only during open/prepare. Transfer plan
-+ * ownership to a detached execution; retain arity for target publication.
-+ * RU: Заимствовать удержанный ShaderData лишь во время open/prepare.
-+ * Передать план отдельному исполнению; сохранить арность для публикации цели. */
- class ShaderGrid
- {
--    FVM_Object *data_;
--    FVM_Pbj *program_;
--    FVM_PbjFloatPlan *plan_;
--    FVM_PbjFloatInfo info_;
-+    FVM_Object *data_;      /* EN: Borrowed rooted data; RU: заимствованные удержанные данные. */
-+    FVM_Pbj *program_;      /* EN: Owned decoder; RU: собственный декодер. */
-+    FVM_PbjFloatPlan *plan_; /* EN: Owned until prepare; RU: собственный до prepare. */
-+    FVM_PbjFloatInfo info_;  /* EN: Retained public arity; RU: сохранённая арность. */
- 
-     ShaderGrid(const ShaderGrid &);
-     ShaderGrid &operator=(const ShaderGrid &);
-@@ -40,6 +40,16 @@ class ShaderGrid
-      * RU: Ограничить число ячеек сетки и вернуть его без переполнения. */
-     FVM_Result cell_count(const FVM_PbjFloatGrid &grid, size_t limit, size_t &count) const;
- 
-+    /* [GC:] EN: Snapshot inputs/textures, reserve target and staging budget,
-+     * and transfer the plan into a fresh execution on success. source optionally
-+     * overrides the first texture; the caller retains its managed roots.
-+     * RU: Снять входы/текстуры, зарезервировать бюджет цели и буфера,
-+     * передать план свежему исполнению при успехе. source может заменить
-+     * первую текстуру; управляемые корни остаются у вызывающего. */
-+    FVM_Result prepare(FVM_ExecutionWorkScope &work, FVM_PbjFloatGrid &grid,
-+        size_t target_bytes, const FVM_BitmapState *source, ShaderGridExecution &execution);
-+
-+
-     /* [GC:] EN: Stage inputs/output under one memory cap and execute C plan.
-      * If source is supplied, bind it to the first declared texture instead of
-      * the managed input, with zero outside the texture. Otherwise clamp.
-diff --git a/flashVM/src/avm2/shader_grid_execution.cpp b/flashVM/src/avm2/shader_grid_execution.cpp
+diff --git a/flashVM/src/avm2/shader_job_async.cpp b/flashVM/src/avm2/shader_job_async.cpp
 new file mode 100644
-index 000000000..816dbb0aa
+index 0000000000000000000000000000000000000000..d30ec0a661a788c2f96f26548f99ba49e8fc54b3
 --- /dev/null
-+++ b/flashVM/src/avm2/shader_grid_execution.cpp
-@@ -0,0 +1,110 @@
++++ b/flashVM/src/avm2/shader_job_async.cpp
+@@ -0,0 +1,264 @@
 +/* Copyright (c) 2026 bhgv
-+ * EN: Bounded slices of the shared finite PBJ grid, preserving absolute coordinates.
-+ * RU: Ограниченные порции общего конечного плана PBJ с абсолютными координатами.
++ * [GC:] EN: Slice queued ShaderJob runs on their owner thread only. Pin the
++ * receiver and original target; release them on every terminal path.
++ * RU: Исполнять ShaderJob порциями только в потоке владельца. Удерживать
++ * получателя и исходную цель; освобождать их на каждом конечном пути.
 + */
-+#include "shader_grid_execution.hpp"
++#include "shader_job_async.hpp"
++#include "abc_ids.h"
++#include "library_values.hpp"
 +#include "../core/execution_work_scope.hpp"
++#include "../core/object_root_scope.hpp"
++#include "shader_job_run.hpp"
++#include "service_events.hpp"
++#include "bitmap.hpp"
++#include "byte_array.hpp"
++#include "loader_state.hpp"
++#include "core_members.hpp"
++#include "flashvm/gc.h"
++#include <memory>
++
++
++/* EN: Owner-private record, never transferred to a worker.
++ * RU: Частная запись владельца, никогда не передаётся другому потоку. */
++struct FVM_AsyncShaderJob
++{
++    FVM_AsyncShaderJob *next;      /* EN: FIFO successor; RU: следующий в FIFO. */
++    FVM_Object &job;              /* EN: Receiver; RU: получатель. */
++    fvm_avm2::ShaderJobRun run;   /* EN: Private execution; RU: частное исполнение. */
++    bool job_pinned;              /* EN: Own receiver pin; RU: удержание получателя. */
++    bool target_pinned;           /* EN: Own target pin; RU: удержание цели. */
++
++
++    /* EN: Borrow receiver until explicitly pinned.
++     * RU: Заимствовать получателя до явного удержания. */
++    explicit FVM_AsyncShaderJob(FVM_Object &receiver) :
++        next(0), job(receiver), job_pinned(false), target_pinned(false)
++    {
++    }
++
++
++    /* EN: Drop acquired pins, even after incomplete preparation.
++     * RU: Снять полученные удержания даже после незавершённой подготовки. */
++    ~FVM_AsyncShaderJob()
++    {
++        if (target_pinned)
++        {
++            fvm_gc_unpin(job.owner, run.target().object);
++        }
++        if (job_pinned)
++        {
++            fvm_gc_unpin(job.owner, &job);
++        }
++    }
++};
 +
 +
 +namespace fvm_avm2
 +{
 +namespace
 +{
++using namespace fvm_movieclip_storage;
 +
-+/* EN: Track native work accounting for a single range.
-+ * RU: Учёт нативного бюджета одного интервала.
-+ */
-+struct SlicePoll
++
++/* EN: Append a detached record; ownership transfers to the queue.
++ * RU: Добавить отдельную запись; владение переходит очереди. */
++void append(FVM_Context *context, FVM_AsyncShaderJob *entry)
 +{
-+    FVM_ExecutionWorkScope &work; /* EN: Borrowed budget; RU: заимствованный бюджет. */
-+    size_t operations;            /* EN: Commands per sample upper bound; RU: верхняя оценка команд. */
-+    bool stopped;                 /* EN: Distinguish budget from numeric error; RU: отделить бюджет от числа. */
-+
-+    /* EN: Borrow scope and decoded operation count for one slice.
-+     * RU: Заимствовать бюджет и число декодированных команд одной порции. */
-+    SlicePoll(FVM_ExecutionWorkScope &scope, size_t count) :
-+        work(scope), operations(count), stopped(false)
++    entry->next = 0;
++    if (context->shader_jobs_tail)
 +    {
++        context->shader_jobs_tail->next = entry;
++    }
++    else
++    {
++        context->shader_jobs = entry;
++    }
++    context->shader_jobs_tail = entry;
++}
++
++
++/* EN: Unlink one record, return ownership to caller.
++ * RU: Извлечь одну запись, передав владение вызывающему. */
++FVM_AsyncShaderJob *unlink(FVM_Context *context, FVM_AsyncShaderJob *previous)
++{
++    FVM_AsyncShaderJob *entry = previous ? previous->next : context->shader_jobs;
++    if (previous)
++    {
++        previous->next = entry->next;
++    }
++    else
++    {
++        context->shader_jobs = entry->next;
++    }
++    if (context->shader_jobs_tail == entry)
++    {
++        context->shader_jobs_tail = previous;
++    }
++    entry->next = 0;
++    return entry;
++}
++
++
++/* EN: Prevent nested owner polls during completion callbacks.
++ * RU: Предотвратить повторный вход опроса при обработке завершения. */
++class PollScope
++{
++    FVM_Context *context_; /* EN: Owner during poll; RU: владелец при опросе. */
++
++  public:
++
++    /* EN: Enter the polling scope. / RU: Войти в область опроса. */
++    explicit PollScope(FVM_Context *context) : context_(context)
++    {
++        context_->shader_jobs_polling = true;
++    }
++
++
++    /* EN: Restore polling flag even on errors.
++     * RU: Восстановить флаг опроса даже при ошибках. */
++    ~PollScope()
++    {
++        context_->shader_jobs_polling = false;
 +    }
 +};
 +
 +
-+/* EN: Charge identical work per sample and decoded command before execution.
-+ * RU: Учесть одинаковый бюджет на отсчёт и декодированную команду до исполнения.
-+ */
-+FVM_Result poll(void *opaque, size_t, size_t)
++/* [GC:] EN: Deliver exactly one typed completion event for the pinned target.
++ * RU: Доставить одно типизированное событие завершения удержанной цели. */
++FVM_Result complete(FVM_AsyncShaderJob &entry)
 +{
-+    SlicePoll &state = *static_cast<SlicePoll *>(opaque);
-+    for (size_t i = 0; i <= state.operations; ++i)
++    const FVM_Value &target = entry.run.target();
++    FVM_Context *context = entry.job.owner;
++    const FVM_Value empty = object(0);
++    const bool bitmap = bitmap_value_type(context, target) == BitmapDataType;
++    const bool bytes = byte_array(context, target) != 0;
++    return service_event(entry.job, NativeShaderEvent, "complete",
++        bitmap ? &target : &empty, bytes ? &target : &empty, 0,
++        !bitmap && !bytes ? &target : &empty);
++}
++
++}
++
++
++/* EN/RU: See shader_job_async.hpp. / См. shader_job_async.hpp. */
++bool shader_job_pending(const FVM_Object &job)
++{
++    for (const FVM_AsyncShaderJob *entry = job.owner->shader_jobs; entry; entry = entry->next)
 +    {
-+        const FVM_Result status = state.work.step();
-+        if (status != FVM_OK)
++        if (&entry->job == &job)
 +        {
-+            state.stopped = true;
-+            return status;
++            return true;
 +        }
 +    }
++    return false;
++}
++
++
++/* EN/RU: See shader_job_async.hpp. / См. shader_job_async.hpp. */
++FVM_Result start_shader_job_async(FVM_Object &job)
++{
++    FVM_Context *context = job.owner;
++    FVM_ObjectRootScope retained(context, &job);
++    FVM_ExecutionWorkScope work(context);
++    const size_t limit = byte_array_limit(context);
++    size_t reserved = 0;
++    for (const FVM_AsyncShaderJob *queued = context->shader_jobs; queued; queued = queued->next)
++    {
++        if (&queued->job == &job)
++        {
++            return FVM_INVALID_ARGUMENT;
++        }
++        if (queued->run.reservation() > limit - reserved)
++        {
++            return FVM_OUT_OF_MEMORY;
++        }
++        reserved += queued->run.reservation();
++        const FVM_Result charged = work.step();
++        if (charged != FVM_OK)
++        {
++            return charged;
++        }
++    }
++    std::auto_ptr<FVM_AsyncShaderJob> entry(new FVM_AsyncShaderJob(job));
++    FVM_Result status = entry->run.prepare(job, work, reserved);
++    if (status != FVM_OK)
++    {
++        return status;
++    }
++    status = fvm_gc_pin(context, &job);
++    if (status != FVM_OK)
++    {
++        return status;
++    }
++    entry->job_pinned = true;
++    status = fvm_gc_pin(context, entry->run.target().object);
++    if (status != FVM_OK)
++    {
++        return status;
++    }
++    entry->target_pinned = true;
++    append(context, entry.release());
++    job.indexed[LibraryFifth] = number(0);
 +    return FVM_OK;
 +}
 +
-+}
 +
-+
-+/* EN/RU: See shader_grid_execution.hpp. / См. shader_grid_execution.hpp. */
-+ShaderGridExecution::ShaderGridExecution() :
-+    plan_(0), total_(0), next_(0), status_(FVM_INVALID_ARGUMENT),
-+    attempted_(false), taken_(false)
++/* EN/RU: See shader_job_async.hpp. / См. shader_job_async.hpp. */
++void cancel_shader_job_async(FVM_Object &job)
 +{
-+}
-+
-+
-+/* EN/RU: See shader_grid_execution.hpp. / См. shader_grid_execution.hpp. */
-+ShaderGridExecution::~ShaderGridExecution()
-+{
-+    fvm_pbj_float_plan_destroy(plan_);
-+}
-+
-+
-+/* EN/RU: See shader_grid_execution.hpp. / См. shader_grid_execution.hpp. */
-+size_t ShaderGridExecution::remaining() const
-+{
-+    return total_ - next_;
-+}
-+
-+
-+/* EN/RU: See shader_grid_execution.hpp. / См. shader_grid_execution.hpp. */
-+FVM_Result ShaderGridExecution::advance(FVM_ExecutionWorkScope &work, size_t max_samples)
-+{
-+    if (!plan_ || taken_ || !max_samples)
++    FVM_Context *context = job.owner;
++    FVM_AsyncShaderJob *previous = 0;
++    for (FVM_AsyncShaderJob *entry = context->shader_jobs; entry; entry = entry->next)
 +    {
-+        return FVM_INVALID_ARGUMENT;
++        if (&entry->job == &job)
++        {
++            delete unlink(context, previous);
++            return;
++        }
++        previous = entry;
 +    }
-+    if (status_ != FVM_OK || !remaining())
-+    {
-+        return status_;
-+    }
-+    const size_t count = max_samples < remaining() ? max_samples : remaining();
-+    SlicePoll state(work, info_.operation_count);
-+    status_ = fvm_pbj_number_grid_run_range(plan_, &grid_, input_, info_.input_count,
-+        next_, count, ShaderTextures::sample, &textures_, output_.begin(),
-+        output_.size(), poll, &state, &next_);
-+    if (status_ == FVM_ERROR && !state.stopped)
-+    {
-+        status_ = FVM_INVALID_ARGUMENT;
-+    }
-+    return status_;
 +}
 +
 +
-+/* EN/RU: See shader_grid_execution.hpp. / См. shader_grid_execution.hpp. */
-+FVM_Result ShaderGridExecution::take(fvm_detail::vector<float> &output)
++/* EN/RU: See shader_job_async.hpp. / См. shader_job_async.hpp. */
++FVM_Result poll_shader_jobs(FVM_Context *context, FVM_ExecutionWorkScope &work)
 +{
-+    if (!plan_ || taken_ || remaining() || status_ != FVM_OK)
++    if (!context || !context->shader_jobs || context->shader_jobs_polling || context->player9_system_paused)
 +    {
-+        return FVM_INVALID_ARGUMENT;
++        return FVM_OK;
 +    }
-+    output.swap(output_);
-+    taken_ = true;
-+    return FVM_OK;
++    PollScope scope(context);
++    std::auto_ptr<FVM_AsyncShaderJob> entry(unlink(context, 0));
++    FVM_Result status = entry->run.advance(work, 64);
++    if (status != FVM_OK)
++    {
++        return status;
++    }
++    if (entry->run.remaining())
++    {
++        entry->job.indexed[LibraryFifth] = number(entry->run.progress());
++        append(context, entry.release());
++        return FVM_OK;
++    }
++    status = entry->run.publish(context, work);
++    if (status != FVM_OK)
++    {
++        return status;
++    }
++    entry->job.indexed[LibraryFifth] = number(1);
++    /* EN: Already unlinked; completion code may start the same receiver again.
++     * RU: Запись уже извлечена; обработчик может снова запустить получателя. */
++    return complete(*entry);
++}
++
++
++/* EN/RU: See shader_job_async.hpp. / См. shader_job_async.hpp. */
++void clear_shader_jobs(FVM_Context *context)
++{
++    while (context->shader_jobs)
++    {
++        delete unlink(context, 0);
++    }
 +}
 +}
-diff --git a/flashVM/src/avm2/shader_grid_execution.hpp b/flashVM/src/avm2/shader_grid_execution.hpp
+diff --git a/flashVM/src/avm2/shader_job_async.hpp b/flashVM/src/avm2/shader_job_async.hpp
 new file mode 100644
-index 000000000..30b793a65
+index 0000000000000000000000000000000000000000..36c44bb89fbded8d57f1995411b061dd9200d928
 --- /dev/null
-+++ b/flashVM/src/avm2/shader_grid_execution.hpp
-@@ -0,0 +1,67 @@
++++ b/flashVM/src/avm2/shader_job_async.hpp
+@@ -0,0 +1,38 @@
 +/* Copyright (c) 2026 bhgv
-+ * EN: Detached, resumable shader grid execution with private staging.
-+ * RU: Отдельное возобновляемое исполнение сетки шейдера с частным буфером.
++ * [GC:] EN: Owner-local cooperative ShaderJob queue and lifetime.
++ * RU: Кооперативная очередь и время жизни ShaderJob у владельца VM.
 + */
-+#ifndef FVM_AVM2_SHADER_GRID_EXECUTION_HPP
-+#define FVM_AVM2_SHADER_GRID_EXECUTION_HPP
++#ifndef FVM_AVM2_SHADER_JOB_ASYNC_HPP
++#define FVM_AVM2_SHADER_JOB_ASYNC_HPP
++#include "native_library.hpp"
 +
-+#include "shader_job_texture.hpp"
-+#include "flashvm/pbj_number_plan.h"
++class FVM_ExecutionWorkScope; /* EN: Borrowed work budget; RU: заимствованный бюджет. */
 +
 +
 +namespace fvm_avm2
 +{
 +
-+/* EN: Own the compiled C plan, copied uniforms, detached textures and private
-+ * output. No managed object or caller memory is retained after preparation.
-+ * Advance on one owner at a time; it may be suspended between calls.
-+ * RU: Владеть C-планом, копиями параметров, снимками текстур и частным выходом.
-+ * После подготовки нет управляемых объектов и памяти вызывающего.
-+ * Исполнять одним владельцем за раз; между вызовами допустима приостановка.
-+ */
-+class ShaderGridExecution
++/* EN: Test whether this job is waiting for an owner slice.
++ * RU: Проверить, ожидает ли задание порцию исполнения владельца. */
++bool shader_job_pending(const FVM_Object &job);
++
++/* [GC:] EN: Snapshot and enqueue a rooted job; no callback before return.
++ * RU: Снять снимки и поставить удержанное задание в очередь без вызова AS до возврата. */
++FVM_Result start_shader_job_async(FVM_Object &job);
++
++/* [GC:] EN: Remove a queued job and its pins; no publication or completion.
++ * RU: Удалить задание и удержания без публикации или завершения. */
++void cancel_shader_job_async(FVM_Object &job);
++
++/* [GC:] EN: Advance one FIFO slice on the owner, with its shared work budget.
++ * A completed target is published before its typed ShaderEvent is delivered.
++ * RU: Исполнить одну порцию FIFO у владельца в общем бюджете.
++ * Готовая цель публикуется до доставки типизированного ShaderEvent. */
++FVM_Result poll_shader_jobs(FVM_Context *context, FVM_ExecutionWorkScope &work);
++
++/* [GC:] EN: Cancel all queued jobs on context replacement/destruction.
++ * RU: Отменить все ожидающие задания при замене фильма/уничтожении контекста. */
++void clear_shader_jobs(FVM_Context *context);
++
++}
++#endif
+diff --git a/flashVM/src/avm2/shader_job_run.cpp b/flashVM/src/avm2/shader_job_run.cpp
+index 9cc43430dcee52d083fe2195aba2ca37eb66a109..51e77700fc1027287f1faa45bfbc370f981a7adf 100644
+--- a/flashVM/src/avm2/shader_job_run.cpp
++++ b/flashVM/src/avm2/shader_job_run.cpp
+@@ -5,6 +5,7 @@
+  * сырой результат только при успехе. Без рендерера, worker и вызова AS.
+  */
+ #include "shader_job.hpp"
++#include "shader_job_run.hpp"
+ #include "shader_job_bitmap.hpp"
+ #include "shader_grid.hpp"
+ #include "bitmap.hpp"
+@@ -19,15 +20,16 @@
+ #include "loader_state.hpp"
+ #include "vector_value.hpp"
+ #include "../standard/array_generic.hpp"
++#include "../core/object_root_scope.hpp"
+ #include <algorithm>
+ #include <cfloat>
+ #include <cstring>
+ 
+ namespace fvm_avm2
+ {
++using namespace fvm_movieclip_storage;
+ namespace
+ {
+-using namespace fvm_movieclip_storage;
+ 
+ 
+ /* EN: Write raw binary32 little endian from offset zero. Preserve existing
+@@ -125,8 +127,15 @@ FVM_Result invalid(FVM_Context *context, FVM_Result status)
+ }
+ 
+ 
+-/* EN/RU: See shader_job.hpp. / См. shader_job.hpp. */
+-FVM_Result run_shader_job(FVM_Object &job)
++/* EN/RU: See shader_job_run.hpp. / См. shader_job_run.hpp. */
++ShaderJobRun::ShaderJobRun() : width_(0), height_(0), channels_(0), total_(0)
 +{
-+    friend class ShaderGrid;
++    target_ = object(0);
++}
 +
-+    FVM_PbjFloatPlan *plan_;                 /* EN: Owned plan; RU: собственный план. */
-+    FVM_PbjFloatInfo info_;                  /* EN: Input/output arity and work; RU: арности и работа. */
-+    FVM_PbjFloatGrid grid_;                  /* EN: Absolute geometry; RU: абсолютная геометрия. */
-+    double input_[FVM_PBJ_FLOAT_INPUTS];     /* EN: Stable numeric inputs; RU: стабильные входы. */
-+    ShaderTextures textures_;                /* EN: Detached textures; RU: снимки текстур. */
-+    fvm_detail::vector<float> output_;       /* EN: Private staging; RU: частный буфер. */
-+    size_t total_;                           /* EN: Total samples; RU: полный объём отсчётов. */
-+    size_t next_;                            /* EN: Next absolute sample; RU: следующий абсолютный отсчёт. */
-+    FVM_Result status_;                      /* EN: Terminal execution error or OK; RU: итоговая ошибка или OK. */
-+    bool attempted_;                         /* EN: One preparation attempt; RU: одна попытка подготовки. */
-+    bool taken_;                             /* EN: Output already transferred; RU: выход передан. */
 +
-+    ShaderGridExecution(const ShaderGridExecution &);
-+    ShaderGridExecution &operator=(const ShaderGridExecution &);
++/* EN/RU: See shader_job_run.hpp. / См. shader_job_run.hpp. */
++FVM_Result ShaderJobRun::prepare(FVM_Object &job, FVM_ExecutionWorkScope &work, size_t reserved_bytes)
+ {
+     FVM_Context *context = job.owner;
+     const FVM_Value shader = load_slot(&job, LibraryFirst);
+@@ -154,7 +163,6 @@ FVM_Result run_shader_job(FVM_Object &job)
+     {
+         return invalid(context, FVM_INVALID_ARGUMENT);
+     }
+-    FVM_ExecutionWorkScope work(context);
+     ShaderGrid plan;
+     FVM_Result status = plan.open(context, shader, work);
+     if (status != FVM_OK)
+@@ -201,19 +209,108 @@ FVM_Result run_shader_job(FVM_Object &job)
+      * RU: Разделить бюджет подготовки между целью и снимками всех текстур. */
+     const size_t target_bytes = bytes ? std::max(count * sizeof(float), bytes->data.size()) :
+         bitmap ? bitmap->pixels.size() : count * sizeof(FVM_Value);
+-    fvm_detail::vector<float> output;
+-    status = plan.run(work, grid, target_bytes, 0, output);
++    status = plan.prepare(work, grid, target_bytes, 0, execution_, reserved_bytes);
+     if (status != FVM_OK)
+     {
+         return invalid(context, status);
+     }
+-    status = bitmap ? publish_shader_bitmap(*target.object, *bitmap, work, output,
+-        static_cast<unsigned int>(plan.info().output_count)) :
++    target_ = target;
++    width_ = grid.width;
++    height_ = grid.height;
++    channels_ = static_cast<unsigned int>(plan.info().output_count);
++    total_ = execution_.remaining();
++    return FVM_OK;
++}
 +
-+public:
 +
-+    /* EN: Initialize an empty, unprepared execution.
-+     * RU: Инициализировать пустое неподготовленное исполнение. */
-+    ShaderGridExecution();
++/* EN/RU: See shader_job_run.hpp. / См. shader_job_run.hpp. */
++FVM_Result ShaderJobRun::advance(FVM_ExecutionWorkScope &work, size_t count)
++{
++    return execution_.advance(work, count);
++}
 +
-+    /* EN: Release plan and private snapshots, including unfinished staging.
-+     * RU: Освободить план и снимки, включая незавершённый буфер. */
-+    ~ShaderGridExecution();
 +
-+    /* EN: Return number of samples still to execute, not cells.
-+     * RU: Вернуть количество ещё не исполненных отсчётов, не ячеек. */
++/* EN/RU: See shader_job_run.hpp. / См. shader_job_run.hpp. */
++size_t ShaderJobRun::remaining() const
++{
++    return execution_.remaining();
++}
++
++
++/* EN/RU: See shader_job_run.hpp. / См. shader_job_run.hpp. */
++size_t ShaderJobRun::reservation() const
++{
++    return execution_.reservation();
++}
++
++
++/* EN/RU: See shader_job_run.hpp. / См. shader_job_run.hpp. */
++double ShaderJobRun::progress() const
++{
++    return total_ ? static_cast<double>(total_ - remaining()) / total_ : 0.0;
++}
++
++
++/* EN/RU: See shader_job_run.hpp. / См. shader_job_run.hpp. */
++const FVM_Value &ShaderJobRun::target() const
++{
++    return target_;
++}
++
++
++/* EN/RU: See shader_job_run.hpp. / См. shader_job_run.hpp. */
++FVM_Result ShaderJobRun::publish(FVM_Context *context, FVM_ExecutionWorkScope &work)
++{
++    ByteArray *bytes = byte_array(context, target_);
++    VectorValue *vector = vector_value(context, target_);
++    FVM_BitmapState *bitmap = bitmap_value_type(context, target_) == BitmapDataType ?
++        fvm_bitmap_pixels(target_.object) : 0;
++    if (bitmap && (bitmap->disposed || bitmap->deferred ||
++        bitmap->width != width_ || bitmap->height != height_ ||
++        bitmap->pixels.size() != width_ * height_ * 4))
++    {
++        return FVM_INVALID_ARGUMENT;
++    }
++    if (!bitmap && ((!bytes || bytes->read_end != static_cast<size_t>(-1)) &&
++        (!vector || vector->type != VectorNumberType)))
++    {
++        return FVM_INVALID_ARGUMENT;
++    }
++    fvm_detail::vector<float> output;
++    const FVM_Result status = execution_.take(output);
++    if (status != FVM_OK)
++    {
++        return status;
++    }
++    return bitmap ? publish_shader_bitmap(*target_.object, *bitmap, work, output, channels_) :
+         bytes ? publish_bytes(context, work, *bytes, output) : publish_vector(context, work, *vector, output);
++}
++
++
++/* EN/RU: See shader_job.hpp. / См. shader_job.hpp. */
++FVM_Result run_shader_job(FVM_Object &job)
++{
++    const FVM_Value initial = load_slot(&job, LibrarySecond);
++    FVM_ObjectRootScope retained(job.owner, initial.type == FVM_VALUE_OBJECT ? initial.object : 0);
++    FVM_ExecutionWorkScope work(job.owner);
++    ShaderJobRun run;
++    FVM_Result status = run.prepare(job, work);
++    if (status != FVM_OK)
++    {
++        return status;
++    }
++    while (status == FVM_OK && run.remaining())
++    {
++        status = run.advance(work, 64);
++    }
++    if (status == FVM_OK)
++    {
++        status = run.publish(job.owner, work);
++    }
+     if (status == FVM_OK)
+     {
+         job.indexed[LibraryFifth] = number(1);
+     }
+-    return invalid(context, status);
++    return invalid(job.owner, status);
+ }
+ }
+diff --git a/flashVM/src/avm2/shader_job_run.hpp b/flashVM/src/avm2/shader_job_run.hpp
+new file mode 100644
+index 0000000000000000000000000000000000000000..b598c5db77d9f01ce2e276f0471701c5f13f0bd4
+--- /dev/null
++++ b/flashVM/src/avm2/shader_job_run.hpp
+@@ -0,0 +1,65 @@
++/* Copyright (c) 2026 bhgv
++ * [GC:] EN: One prepared ShaderJob, shared by synchronous and queued execution.
++ * RU: Одно подготовленное задание ShaderJob для синхронного исполнения и очереди.
++ */
++#ifndef FVM_AVM2_SHADER_JOB_RUN_HPP
++#define FVM_AVM2_SHADER_JOB_RUN_HPP
++#include "shader_grid_execution.hpp"
++
++
++namespace fvm_avm2
++{
++
++/* EN: Own the detached plan, borrow the target until publication. The caller
++ * must keep the actual target rooted, even after the job's fields change.
++ * RU: Владеть отдельным планом, заимствовать цель до публикации. Вызывающий
++ * удерживает настоящую цель даже после изменения полей задания. */
++class ShaderJobRun
++{
++    ShaderGridExecution execution_; /* EN: Detached plan; RU: отдельный план. */
++    FVM_Value target_;              /* EN: Borrowed target; RU: заимствованная цель. */
++    size_t width_;                  /* EN: Admitted width; RU: допущенная ширина. */
++    size_t height_;                 /* EN: Admitted height; RU: допущенная высота. */
++    unsigned int channels_;         /* EN: Output arity; RU: арность выхода. */
++    size_t total_;                  /* EN: Sample count; RU: количество отсчётов. */
++
++    ShaderJobRun(const ShaderJobRun &);
++    ShaderJobRun &operator=(const ShaderJobRun &);
++
++  public:
++
++    /* EN: Initialize an empty run. / RU: Инициализировать пустое исполнение. */
++    ShaderJobRun();
++
++    /* [GC:] EN: Validate a rooted job and snapshot its program and inputs.
++     * reserved_bytes describes other queued staging; return a typed admission
++     * error or a native budget/allocation error.
++     * RU: Проверить удержанное задание и снять программу и входы.
++     * reserved_bytes описывает буферы других заданий; вернуть типизированную
++     * ошибку допуска либо нативную ошибку бюджета/памяти. */
++    FVM_Result prepare(FVM_Object &job, FVM_ExecutionWorkScope &work, size_t reserved_bytes = 0);
++
++    /* EN: Execute up to count samples, with private output and terminal errors.
++     * RU: Исполнить до count отсчётов, с частным выходом и окончательными ошибками. */
++    FVM_Result advance(FVM_ExecutionWorkScope &work, size_t count);
++
++    /* EN: Number of remaining samples. / RU: Число оставшихся отсчётов. */
 +    size_t remaining() const;
 +
-+    /* EN: Execute up to a positive max_samples with the caller's work budget.
-+     * Errors are terminal; progress and staging stay internal.
-+     * RU: Исполнить до положительного max_samples в бюджете вызывающего.
-+     * Ошибка окончательна; прогресс и буфер остаются внутренними. */
-+    FVM_Result advance(FVM_ExecutionWorkScope &work, size_t max_samples);
++    /* EN: Admitted staging reservation. / RU: Допущенный резерв буферов. */
++    size_t reservation() const;
 +
-+    /* EN: Transfer the completed output once; destination unchanged otherwise.
-+     * RU: Передать завершённый выход один раз, иначе не менять назначение. */
-+    FVM_Result take(fvm_detail::vector<float> &output);
++    /* EN: Fraction computed, excluding publication. / RU: Доля вычислений без публикации. */
++    double progress() const;
++
++    /* EN: Return the originally admitted target, borrowed.
++     * RU: Вернуть исходную допущенную цель, заимствованную. */
++    const FVM_Value &target() const;
++
++    /* [GC:] EN: Revalidate target, transfer output once and publish atomically.
++     * RU: Повторно проверить цель, передать выход один раз и опубликовать целиком. */
++    FVM_Result publish(FVM_Context *context, FVM_ExecutionWorkScope &work);
 +};
 +
 +}
 +#endif
-diff --git a/flashVM/src/capi/pbj_grid.c b/flashVM/src/capi/pbj_grid.c
-index 3fe4a67ee..b2d69d691 100644
---- a/flashVM/src/capi/pbj_grid.c
-+++ b/flashVM/src/capi/pbj_grid.c
-@@ -58,11 +58,14 @@ static int grid_shape(const FVM_PbjFloatPlan *plan, const FVM_PbjFloatGrid *grid
- }
+diff --git a/flashVM/src/avm2/shader_job_texture.cpp b/flashVM/src/avm2/shader_job_texture.cpp
+index 6c695ebcb6b6ffff404ea56ff4d4a5dfa75f1658..b5a38ac9b3ae88c96f7f3446cc21873ab1272726 100644
+--- a/flashVM/src/avm2/shader_job_texture.cpp
++++ b/flashVM/src/avm2/shader_job_texture.cpp
+@@ -198,7 +198,7 @@ FVM_Result ShaderTextures::bind(FVM_Object &data, const FVM_PbjParameterInfo &pa
  
- 
--/* EN: Snapshot either input representation and use one traversal.
-- * RU: Скопировать любое представление входа и использовать единый обход. */
-+/* EN: Snapshot either input representation and use one traversal, whole or
-+ * bounded by first/count. completed is the absolute next sample index.
-+ * RU: Скопировать любое представление входа и выполнить единый обход,
-+ * весь либо в пределах first/count. completed — абсолютный следующий индекс. */
- static FVM_Result grid_run(const FVM_PbjFloatPlan *plan,
-     const FVM_PbjFloatGrid *grid, const float *narrow, const double *wide,
-     int number_input, size_t input_count,
-+    size_t first, size_t count, int whole,
-     FVM_PbjSampleFunction sample_fn, void *sample_opaque, float *output,
-     size_t output_count, FVM_PbjGridPoll poll, void *poll_opaque, size_t *completed)
+ /* EN/RU: See shader_job_texture.hpp. / См. shader_job_texture.hpp. */
+ FVM_Result ShaderTextures::prepare(FVM_Object &data, const FVM_Pbj *program,
+-    const FVM_PbjFloatPlan *plan, FVM_ExecutionWorkScope &work, size_t limit, const FVM_BitmapState *first_bitmap)
++    const FVM_PbjFloatPlan *plan, FVM_ExecutionWorkScope &work, size_t &limit, const FVM_BitmapState *first_bitmap)
  {
-@@ -71,6 +74,7 @@ static FVM_Result grid_run(const FVM_PbjFloatPlan *plan,
-     float coordinate_y;
-     size_t total;
-     size_t sample;
-+    size_t end;
-     size_t i;
-     size_t x;
-     size_t y;
-@@ -80,6 +84,13 @@ static FVM_Result grid_run(const FVM_PbjFloatPlan *plan,
-         input_count, output, output_count, &total)) {
-         return FVM_INVALID_ARGUMENT;
-     }
-+    if (whole) {
-+        first = 0;
-+        count = total;
-+    } else if (first > total || count > total - first) {
-+        return FVM_INVALID_ARGUMENT;
+     border_ = first_bitmap ? FVM_PBJ_TEXTURE_ZERO : FVM_PBJ_TEXTURE_CLAMP;
+     size_t count = 0;
+diff --git a/flashVM/src/avm2/shader_job_texture.hpp b/flashVM/src/avm2/shader_job_texture.hpp
+index 589ecbf7e4c6d2c0364140a1625f527fda15c82d..41205682bda1b74ea00a96484715ccecf4cdfccd 100644
+--- a/flashVM/src/avm2/shader_job_texture.hpp
++++ b/flashVM/src/avm2/shader_job_texture.hpp
+@@ -46,9 +46,11 @@ class ShaderTextures
+ 
+ 
+     /* [GC:] EN: Snapshot every declared texture before running the grid.
+-     * RU: Сделать снимки всех объявленных текстур до исполнения сетки. */
++     * On success decrease limit by admitted descriptor and cell storage.
++     * RU: Сделать снимки всех объявленных текстур до исполнения сетки.
++     * При успехе уменьшить limit на допущенные дескрипторы и ячейки. */
+     FVM_Result prepare(FVM_Object &data, const FVM_Pbj *program,
+-        const FVM_PbjFloatPlan *plan, FVM_ExecutionWorkScope &work, size_t limit,
++        const FVM_PbjFloatPlan *plan, FVM_ExecutionWorkScope &work, size_t &limit,
+         const FVM_BitmapState *first_bitmap = 0);
+ 
+ 
+diff --git a/flashVM/src/capi/flashvm_c.cpp b/flashVM/src/capi/flashvm_c.cpp
+index dbbdfa43712211e1eb890c6c558df1ac9b1406b6..3a50a3558fa68ce60e83b1da02cfadf3c5088937 100644
+--- a/flashVM/src/capi/flashvm_c.cpp
++++ b/flashVM/src/capi/flashvm_c.cpp
+@@ -17,6 +17,7 @@
+ #include "../core/capability_internal.hpp"
+ #include "../core/object_root_scope.hpp"
+ #include "../avm2/loader.hpp"
++#include "../avm2/shader_job_async.hpp"
+ #include "../swf/decode.hpp"
+ #include "../avm2/domain_resource.hpp"
+ #include "../standard/primitive_state.hpp"
+@@ -170,6 +171,9 @@ FVM_Result fvm_context_create(FVM_Runtime *runtime, FVM_Context **out_context)
+     /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
+     context->async_setup = FVM_AsyncWorkerSetup();
+     context->async_setup.mode = context->execution_mode.mode;
++    context->shader_jobs = 0;
++    context->shader_jobs_tail = 0;
++    context->shader_jobs_polling = false;
+     context->async_tasks = 0;
+     context->async_capture = 0;
+     context->async_capture_scope = 0;
+@@ -404,6 +408,7 @@ void fvm_context_destroy(FVM_Context *context)
+     fvm_connections::close_local_connections(context);
+     fvm_connections::close_xml_sockets(context);
+     fvm_linked_sound_clear(context);
++    fvm_avm2::clear_shader_jobs(context);
+     fvm_avm2::reset_loader(context);
+     context->destroying = true;
+     fvm_sampler_stop(*context);
+@@ -506,6 +511,7 @@ FVM_Result fvm_load_memory(FVM_Context *context, const void *data, size_t length
+     context->avm2_pending = domain;
+     context->avm2_display_sequence = 0;
+     context->swf_is_avm2 = domain != 0;
++    fvm_avm2::clear_shader_jobs(context);
+     fvm_avm2::reset_loader(context);
+     context->swf_bytes.swap(decoded);
+     fvm_debug_movie_replaced(context);
+diff --git a/flashVM/src/core/runtime.hpp b/flashVM/src/core/runtime.hpp
+index 70d3a547f2a54cd4c6f5120c5595e099d4f91c42..091715ab89403d0ab08dbd628a3151f5e7f03e66 100644
+--- a/flashVM/src/core/runtime.hpp
++++ b/flashVM/src/core/runtime.hpp
+@@ -355,7 +355,7 @@ struct FVM_ThisCell
+ };
+ 
+ 
+-/* Define FVM_Context struct and its representation. */
++struct FVM_AsyncShaderJob; /* EN: Owner shader queue entry; RU: запись очереди шейдеров. */
+ /* [GC:] Объявляем представление состояния сборщика или корней. */
+ struct FVM_AudioChannel; /* Host-owned callback state has no managed GC edges. */
+ struct FVM_AsyncTask; /* Private owner-side record for a detached ActionScript task. */
+@@ -422,6 +422,9 @@ struct FVM_Context
+     void (*release_local_channels)(FVM_StyxLocalChannels *); /* Root-owned teardown, after workers join. */
+     FVM_NativeFunction channel_constructor; /* Constructor for the admitted UniBus service. */
+     FVM_AsyncWorkerSetup async_setup;    /* Borrowed native capabilities for future script tasks. */
++    FVM_AsyncShaderJob *shader_jobs;      /* EN: Queue head; RU: начало очереди. */
++    FVM_AsyncShaderJob *shader_jobs_tail; /* EN: Queue tail; RU: конец очереди. */
++    bool shader_jobs_polling;            /* EN: Active owner poll; RU: активный опрос. */
+     FVM_AsyncTask *async_tasks;           /* Script tasks and released workers awaiting reaping. */
+     FVM_AsyncCapture *async_capture;      /* Publication state of this context's worker call. */
+     FVM_Object *async_capture_scope;      /* Pinned private scope of that worker call. */
+diff --git a/flashVM/src/standard/async_tasks.cpp b/flashVM/src/standard/async_tasks.cpp
+index 4aefb0ec890a423a710512dab852dd75e195f014..996d130fc909fc3e4ce26cd19db76729b6a83dc0 100644
+--- a/flashVM/src/standard/async_tasks.cpp
++++ b/flashVM/src/standard/async_tasks.cpp
+@@ -145,6 +145,10 @@ extern "C" FVM_Result fvm_async_owner_publish(FVM_Context *owner)
+ /* EN/RU: See async_worker.h. / См. async_worker.h. */
+ extern "C" int fvm_async_owner_ready(const FVM_Context *owner)
+ {
++    if (owner->shader_jobs && !owner->player9_system_paused)
++    {
++        return 1;
 +    }
-+    end = first + count;
-     if ((!number_input && plan->has_integer_inputs) ||
-         (plan->texture_count != 0 && sample_fn == NULL)) {
-         return FVM_UNSUPPORTED;
-@@ -88,9 +99,9 @@ static FVM_Result grid_run(const FVM_PbjFloatPlan *plan,
-         values[i] = number_input ? wide[i] : (double)narrow[i];
+     for (const FVM_AsyncTask *task = owner->async_tasks; task; task = task->next)
+     {
+         if (!worker_running(task) || (!task->released && fvm_async_capture_ready(task->setup.capture)))
+diff --git a/flashVM/src/standard/timer_poll.cpp b/flashVM/src/standard/timer_poll.cpp
+index 26157e426dd3642172a677330a8d068c6782c2f0..c82ba85c7f8cf967c6614f573569674ce54d0172 100644
+--- a/flashVM/src/standard/timer_poll.cpp
++++ b/flashVM/src/standard/timer_poll.cpp
+@@ -12,6 +12,7 @@
+ #include "../core/execution_work_scope.hpp"
+ #include "../avm2/bound_method.hpp"
+ #include "../avm2/timer.hpp"
++#include "../avm2/shader_job_async.hpp"
+ #include <cmath>
+ #include <limits>
+ #include <new>
+@@ -119,8 +120,8 @@ fvm_timers_next_delay(FVM_Context *c, unsigned long max_wait_ms, unsigned long *
+         }
      }
-     if (completed != NULL) {
--        *completed = 0;
-+        *completed = first;
-     }
--    for (sample = 0; sample < total; ++sample) {
-+    for (sample = first; sample < end; ++sample) {
-         if (poll != NULL) {
-             status = poll(poll_opaque, sample, total);
-             if (status != FVM_OK) {
-@@ -126,18 +137,30 @@ FVM_Result fvm_pbj_number_grid_run(const FVM_PbjFloatPlan *plan,
-     FVM_PbjSampleFunction sample, void *sample_opaque, float *output,
-     size_t output_count, FVM_PbjGridPoll poll, void *poll_opaque, size_t *completed)
- {
--    return grid_run(plan, grid, NULL, input, 1, input_count, sample, sample_opaque,
-+    return grid_run(plan, grid, NULL, input, 1, input_count, 0, 0, 1, sample, sample_opaque,
-         output, output_count, poll, poll_opaque, completed);
+     /* Publish both outputs only after the entire clock/scan/work operation succeeds. */
+-    *wait_ms = wait;
+-    *pending = c->scheduled_calls.empty() ? 0 : 1;
++    *wait_ms = c->shader_jobs ? 0 : wait;
++    *pending = c->shader_jobs || !c->scheduled_calls.empty() ? 1 : 0;
+     return FVM_OK;
  }
  
+@@ -157,15 +158,14 @@ extern "C" FVM_Result fvm_timers_poll(FVM_Context *c, unsigned int *delivered)
+         }
  
-+/* EN/RU: See pbj_number_plan.h. / См. pbj_number_plan.h. */
-+FVM_Result fvm_pbj_number_grid_run_range(const FVM_PbjFloatPlan *plan,
-+    const FVM_PbjFloatGrid *grid, const double *input, size_t input_count,
-+    size_t first, size_t count, FVM_PbjSampleFunction sample, void *sample_opaque,
-+    float *output, size_t output_count, FVM_PbjGridPoll poll, void *poll_opaque,
-+    size_t *completed)
-+{
-+    return grid_run(plan, grid, NULL, input, 1, input_count, first, count, 0,
-+        sample, sample_opaque, output, output_count, poll, poll_opaque, completed);
-+}
-+
-+
- /* EN/RU: See pbj_sample_plan.h. / См. pbj_sample_plan.h. */
- FVM_Result fvm_pbj_float_grid_run_sampled(const FVM_PbjFloatPlan *plan,
-     const FVM_PbjFloatGrid *grid, const float *input, size_t input_count,
-     FVM_PbjSampleFunction sample, void *sample_opaque, float *output,
-     size_t output_count, FVM_PbjGridPoll poll, void *poll_opaque, size_t *completed)
- {
--    return grid_run(plan, grid, input, NULL, 0, input_count, sample, sample_opaque,
-+    return grid_run(plan, grid, input, NULL, 0, input_count, 0, 0, 1, sample, sample_opaque,
-         output, output_count, poll, poll_opaque, completed);
- }
- 
-diff --git a/flashVM/tests/avm2_shader_grid_execution.cpp b/flashVM/tests/avm2_shader_grid_execution.cpp
+         FVM_ExecutionWorkScope work(c);
+-        if (c->scheduled_calls.empty())
++        FVM_Result result = FVM_OK;
++        if (!c->scheduled_calls.empty())
+         {
+-            fvm_async_tasks_exchange(c, false);
+-            return FVM_OK;
+-        }
+-        FVM_Result result = sample_scheduled_clock(c);
+-        if (result != FVM_OK)
+-        {
+-            return result;
++            result = sample_scheduled_clock(c);
++            if (result != FVM_OK)
++            {
++                return result;
++            }
+         }
+         const double now = c->timer_elapsed_ms;
+         fvm_detail::vector<unsigned long> due;
+@@ -183,6 +183,15 @@ extern "C" FVM_Result fvm_timers_poll(FVM_Context *c, unsigned int *delivered)
+                 due.push_back(it->first);
+             }
+         }
++        /* EN: Capture due timer IDs before any ShaderEvent listener can
++         * register a new timed callback in this poll.
++         * RU: Снять готовые ID таймеров до того, как слушатель ShaderEvent
++         * сможет зарегистрировать новый таймер в текущем опросе. */
++        result = fvm_avm2::poll_shader_jobs(c, work);
++        if (result != FVM_OK)
++        {
++            return result;
++        }
+         for (size_t i = 0; i < due.size() && !c->player9_system_paused; ++i)
+         {
+             fvm_detail::map<unsigned long, FVM_ScheduledCall *>::iterator found = c->scheduled_calls.find(due[i]);
+diff --git a/flashVM/tests/avm2_shader_job_async.cpp b/flashVM/tests/avm2_shader_job_async.cpp
 new file mode 100644
-index 000000000..abc1606b3
+index 0000000000000000000000000000000000000000..44d5d3a081622d94bf7b6f40f8f0449cda08b6c9
 --- /dev/null
-+++ b/flashVM/tests/avm2_shader_grid_execution.cpp
-@@ -0,0 +1,235 @@
++++ b/flashVM/tests/avm2_shader_job_async.cpp
+@@ -0,0 +1,241 @@
 +/* Copyright (c) 2026 bhgv
-+ * [GC:] EN: Prepare and resume detached ShaderGrid after managed sources die.
-+ * RU: Подготовить и продолжить ShaderGrid после освобождения управляемых источников.
++ * [GC:] EN: Exercise owner timer polling, queued ShaderJob pins and rollback.
++ * RU: Проверить опрос таймера владельца, удержания ShaderJob и откат.
 + */
 +#include "flashvm/flashvm.h"
 +#include "flashvm/gc.h"
-+#include "../src/avm2/shader_grid.hpp"
++#include "flashvm/timers.h"
++#include "flashvm/pbj.h"
++#include "flashvm/pbj_info.h"
++#include "../src/avm2/shader_job.hpp"
++#include "../src/avm2/shader_job_async.hpp"
 +#include "../src/avm2/shader_value.hpp"
++#include "../src/avm2/library_values.hpp"
++#include "../src/avm2/byte_array.hpp"
 +#include "../src/core/object_root_scope.hpp"
-+#include "../src/core/execution_work_scope.hpp"
++#include "../src/standard/movieclip_storage.hpp"
 +#include <cstdio>
 +#include <cstring>
 +
@@ -1209,213 +1803,213 @@ index 000000000..abc1606b3
 +namespace
 +{
 +using namespace fvm_avm2;
++using namespace fvm_movieclip_storage;
 +
 +
-+/* EN: Report failed native lifecycle test.
-+ * RU: Сообщить об ошибке проверки нативного жизненного цикла. */
++/* EN: Report the failed lifecycle invariant.
++ * RU: Сообщить о нарушенном инварианте жизненного цикла. */
 +bool check(bool good, const char *label)
 +{
 +    if (!good)
 +    {
-+        std::fprintf(stderr, "ShaderGrid execution: %s\n", label);
++        std::fprintf(stderr, "ShaderJob queue: %s\n", label);
 +    }
 +    return good;
 +}
 +
 +
-+/* EN: Emit a typed PBJ register and its zero-terminated name.
-+ * RU: Записать типизированный регистр PBJ и имя с нулевым окончанием. */
-+void parameter(Bytes &wire, unsigned int qualifier, unsigned int type,
-+    unsigned int reg, unsigned int mask, const char *name)
++/* [GC:] EN: Build a source-authored scalar literal shader and a raw output
++ * target, then construct the job, all while temporary values are rooted.
++ * The caller must root or enqueue the returned job before invoking GC.
++ * RU: Построить исходный скалярный шейдер и сырую цель, затем задание,
++ * удерживая временные значения. Вызывающий удерживает или ставит
++ * возвращённое задание в очередь до вызова GC. */
++bool make_job(FVM_Context *context, int width, FVM_Value &job, FVM_Value &target)
 +{
-+    wire.push_back(FVM_PBJ_OP_PARAMETER);
-+    wire.push_back(static_cast<unsigned char>(qualifier));
-+    wire.push_back(static_cast<unsigned char>(type));
-+    wire.push_back(static_cast<unsigned char>(reg));
-+    wire.push_back(0);
-+    wire.push_back(static_cast<unsigned char>(mask));
-+    for (; *name; ++name)
++    const unsigned char code[] = {
++        FVM_PBJ_OP_VERSION, 1, 0, 0, 0,
++        FVM_PBJ_OP_PARAMETER, 2, FVM_PBJ_TYPE_FLOAT, 0, 0, 8, 'o', 0,
++        FVM_PBJ_OP_LOAD, 0, 0, 0x80, 0x3f, 0x80, 0, 0
++    };
++    FVM_Value bytes;
++    if (new_byte_array(context, 3, bytes) != FVM_OK)
 +    {
-+        wire.push_back(static_cast<unsigned char>(*name));
++        return false;
 +    }
-+    wire.push_back(0);
++    FVM_ObjectRootScope retained(context, bytes.object);
++    Bytes &wire = byte_array(context, bytes)->data;
++    wire.assign(code, code + sizeof(code));
++    FVM_Value args[4];
++    if (construct_shader_value(context, NativeShader, 1, &bytes, args[0]) != FVM_OK)
++    {
++        return false;
++    }
++    FVM_ObjectRootScope shader_root(context, args[0].object);
++    if (new_byte_array(context, 3, args[1]) != FVM_OK)
++    {
++        return false;
++    }
++    FVM_ObjectRootScope target_root(context, args[1].object);
++    byte_array(context, args[1])->data.push_back(77);
++    args[2] = number(width);
++    args[3] = number(1);
++    target = args[1];
++    return construct_shader_job(context, 4, args, job) == FVM_OK;
 +}
 +
 +
-+/* EN: Build a one-channel sampler from original source records.
-+ * RU: Построить одноканальный семплер из исходных команд. */
-+void build_program(Bytes &wire)
++/* EN: Query the actual pin counter, not a local bookkeeping flag.
++ * RU: Прочитать фактический счётчик удержаний, а не локальный флаг. */
++bool pins(FVM_Context *context, const FVM_Value &value, unsigned long wanted)
 +{
-+    wire.push_back(FVM_PBJ_OP_VERSION);
-+    wire.push_back(1);
-+    wire.push_back(0);
-+    wire.push_back(0);
-+    wire.push_back(0);
-+    parameter(wire, 1, FVM_PBJ_TYPE_FLOAT2, 0, 12, "_OutCoord");
-+    parameter(wire, 2, FVM_PBJ_TYPE_FLOAT, 1, 8, "out");
-+    wire.push_back(FVM_PBJ_OP_TEXTURE);
-+    wire.push_back(7);
-+    wire.push_back(1);
-+    wire.push_back('t');
-+    wire.push_back(0);
-+    wire.push_back(FVM_PBJ_OP_SAMPLE_NEAREST);
-+    wire.push_back(1);
-+    wire.push_back(0);
-+    wire.push_back(0x81);
-+    wire.push_back(0);
-+    wire.push_back(0);
-+    wire.push_back(0x10);
-+    wire.push_back(7);
++    unsigned long count = 0;
++    return fvm_gc_pin_count(context, value.object, &count) == FVM_OK && count == wanted;
 +}
 +
 +
-+/* EN: Access a native descriptor property in a rooted receiver.
-+ * RU: Прочитать нативное свойство удержанного приёмника. */
-+FVM_Result read(FVM_Context *context, const FVM_Value &owner,
-+    GlobalNative id, const char *name, FVM_Value &out)
++/* EN: Query readiness from the public host scheduler without executing work.
++ * RU: Прочитать готовность через публичный планировщик хоста без вычислений. */
++bool ready(FVM_Context *context, bool pending)
 +{
-+    FVM_Value key;
-+    fvm_value_string(&key, name);
-+    return read_shader_value(context, owner, id, key, out);
++    unsigned long wait = 100;
++    int actual = -1;
++    return fvm_timers_next_delay(context, 100, &wait, &actual) == FVM_OK &&
++        actual == (pending ? 1 : 0) && wait == (pending ? 0UL : 100UL);
 +}
 +
 +
-+/* EN: Set a rooted ShaderInput property by its public spelling.
-+ * RU: Установить публичное свойство удержанного ShaderInput. */
-+FVM_Result write(FVM_Context *context, const FVM_Value &owner,
-+    const char *name, const FVM_Value &value)
++/* EN: One public timer-owner poll; no ordinary scheduled timer is delivered.
++ * RU: Один публичный опрос владельца; обычных таймеров не доставляется. */
++bool poll(FVM_Context *context, FVM_Result expected)
 +{
-+    FVM_Value key;
-+    fvm_value_string(&key, name);
-+    return write_shader_value(context, owner, NativeShaderInput, key, value);
++    unsigned int delivered = 99;
++    return fvm_timers_poll(context, &delivered) == expected && delivered == 0;
 +}
 +
 +
-+/* [GC:] EN: Prepare execution while each source is rooted; then alter the
-+ * source bytes and destroy all temporary roots on return. No managed value
-+ * is passed to the resumed execution.
-+ * RU: Подготовить исполнение при удержании источников; затем изменить
-+ * сырые данные и освободить временные корни. Возобновлённое исполнение
-+ * не получает управляемых значений. */
-+bool prepare(FVM_Context *context, ShaderGridExecution &execution)
++/* [GC:] EN: Real GC between owner polls, retargeting and private output.
++ * RU: Настоящая GC между опросами, смена цели и частный выход. */
++bool finish(FVM_Context *context)
 +{
-+    FVM_Value code, shader, data, image, source, two;
-+    if (new_byte_array(context, 3, code) != FVM_OK)
++    FVM_Value job, target;
++    if (!check(make_job(context, 130, job, target), "construct") ||
++        !check(start_shader_job_async(*job.object) == FVM_OK, "enqueue") ||
++        !check(ready(context, true) && pins(context, job, 1) && pins(context, target, 1),
++            "owner ready and both pins"))
 +    {
 +        return false;
 +    }
-+    FVM_ObjectRootScope code_root(context, code.object);
-+    build_program(byte_array(context, code)->data);
-+    if (construct_shader_value(context, NativeShader, 1, &code, shader) != FVM_OK)
-+    {
-+        return false;
-+    }
-+    FVM_ObjectRootScope shader_root(context, shader.object);
-+    if (read(context, shader, NativeShader, "data", data) != FVM_OK ||
-+        read(context, data, NativeShaderData, "t", image) != FVM_OK ||
-+        new_byte_array(context, 3, source) != FVM_OK)
-+    {
-+        return false;
-+    }
-+    FVM_ObjectRootScope source_root(context, source.object);
-+    ByteArray &raw = *byte_array(context, source);
-+    raw.little = true;
-+    raw.data.resize(4 * sizeof(float));
-+    const float cells[] = {1, 2, 3, 4};
-+    for (size_t i = 0; i < 4; ++i)
-+    {
-+        uint32_t bits = 0;
-+        std::memcpy(&bits, cells + i, sizeof(bits));
-+        write_byte_word(raw.data.begin() + i * 4, 4, true, bits);
-+    }
-+    fvm_value_number(&two, 2);
-+    if (write(context, image, "width", two) != FVM_OK ||
-+        write(context, image, "height", two) != FVM_OK ||
-+        write(context, image, "input", source) != FVM_OK)
-+    {
-+        return false;
-+    }
-+    FVM_ExecutionWorkScope work(context);
-+    ShaderGrid loader;
-+    FVM_PbjFloatGrid grid;
-+    grid.width = grid.height = 2;
-+    grid.coordinate = FVM_PBJ_GRID_NO_COORDINATE;
-+    grid.origin_x = grid.origin_y = 0.5;
-+    grid.step_x = grid.step_y = 1;
-+    if (!check(loader.open(context, shader, work) == FVM_OK, "open") ||
-+        !check(loader.prepare(work, grid, 0, 0, execution) == FVM_OK, "prepare"))
-+    {
-+        return false;
-+    }
-+    std::memset(raw.data.begin(), 0, raw.data.size());
-+    return true;
-+}
-+
-+
-+/* [GC:] EN: Collect sources between slices and transfer detached staging once.
-+ * RU: Собрать источники между порциями и передать отдельный результат один раз. */
-+bool exercise(FVM_Context *context)
-+{
-+    ShaderGridExecution execution;
-+    fvm_detail::vector<float> output(1);
-+    output[0] = 77;
-+    if (!check(prepare(context, execution), "prepare from managed source") ||
-+        !check(execution.remaining() == 4, "initial remaining samples") ||
-+        !check(execution.take(output) == FVM_INVALID_ARGUMENT && output.size() == 1 &&
-+            output[0] == 77, "no early publication"))
-+    {
-+        return false;
-+    }
++    job.object->indexed[LibraryFirst] = object(0);
++    job.object->indexed[LibrarySecond] = object(0);
 +    unsigned long reclaimed = 0;
-+    if (!check(fvm_gc_collect(context, &reclaimed) == FVM_OK && reclaimed != 0,
-+        "collect original managed sources"))
++    if (!check(fvm_gc_collect(context, &reclaimed) == FVM_OK && reclaimed,
++        "collect original shader while both pins survive") ||
++        !check(poll(context, FVM_OK) && ready(context, true) &&
++            byte_array(context, target)->data.size() == 1 && byte_array(context, target)->data[0] == 77,
++            "first slice stays private") ||
++        !check(fvm_gc_collect(context, 0) == FVM_OK && poll(context, FVM_OK) && ready(context, true),
++            "second slice after collection") ||
++        !check(poll(context, FVM_OK) && ready(context, false) &&
++            pins(context, job, 0) && pins(context, target, 0), "terminal pins dropped"))
 +    {
 +        return false;
 +    }
-+    {
-+        FVM_ExecutionWorkScope work(context);
-+        if (!check(execution.advance(work, 2) == FVM_OK, "first slice") ||
-+            !check(execution.remaining() == 2, "remaining after first slice") ||
-+            !check(execution.take(output) == FVM_INVALID_ARGUMENT && output[0] == 77,
-+                "partial staging hidden"))
-+        {
-+            return false;
-+        }
-+    }
-+    if (!check(fvm_gc_collect(context, 0) == FVM_OK, "collect between slices"))
++    const Bytes &raw = byte_array(context, target)->data;
++    return check(raw.size() == 130 * sizeof(float) && raw[2] == 0x80 && raw[3] == 0x3f &&
++        raw[raw.size() - 2] == 0x80 && raw[raw.size() - 1] == 0x3f &&
++        job.object->indexed[LibraryFifth].number == 1, "completed original target");
++}
++
++
++/* [GC:] EN: Cancel halfway, then invalidate another target before publication.
++ * The host sees the error; neither job retains pins nor writes its staging.
++ * RU: Отменить в процессе, затем испортить другую цель до публикации.
++ * Хост получает ошибку; задания не удерживают объекты и не пишут буфер. */
++bool cancel_and_fail(FVM_Context *context)
++{
++    FVM_Value job, target;
++    if (!check(make_job(context, 130, job, target) &&
++        start_shader_job_async(*job.object) == FVM_OK && poll(context, FVM_OK),
++        "admit cancellation case"))
 +    {
 +        return false;
 +    }
++    const double progress = job.object->indexed[LibraryFifth].number;
++    cancel_shader_job_async(*job.object);
++    if (!check(progress > 0 && progress < 1 && ready(context, false) && pins(context, job, 0) &&
++        pins(context, target, 0) && byte_array(context, target)->data[0] == 77 &&
++        byte_array(context, target)->data.size() == 1, "mid-run cancellation"))
 +    {
-+        FVM_ExecutionWorkScope work(context);
-+        if (!check(execution.advance(work, 9) == FVM_OK && execution.remaining() == 0,
-+            "clamp last slice"))
-+        {
-+            return false;
-+        }
++        return false;
 +    }
-+    return check(execution.take(output) == FVM_OK && output.size() == 4 &&
-+        output[0] == 1 && output[1] == 2 && output[2] == 3 && output[3] == 4,
-+        "detached snapshot survives replacement and GC") &&
-+        check(execution.take(output) == FVM_INVALID_ARGUMENT && output.size() == 4,
-+        "single publication");
++    if (!check(make_job(context, 1, job, target) && start_shader_job_async(*job.object) == FVM_OK,
++        "admit failure case"))
++    {
++        return false;
++    }
++    byte_array(context, target)->read_end = 0;
++    return check(poll(context, FVM_INVALID_ARGUMENT) && ready(context, false) &&
++        pins(context, job, 0) && pins(context, target, 0) && byte_array(context, target)->data.size() == 1 &&
++        byte_array(context, target)->data[0] == 77 && job.object->indexed[LibraryFifth].number == 0,
++        "revalidation failure releases pins and keeps target");
++}
++
++
++/* [GC:] EN: Queue staging uses the existing configured memory cap collectively.
++ * Cancel releases the reservation and permits an equivalent job.
++ * RU: Буферы очереди совместно учитывают существующий лимит памяти.
++ * Отмена освобождает резерв и допускает равнозначное задание. */
++bool reservation(FVM_Context *context)
++{
++    FVM_Value first, first_target, second, second_target;
++    if (!check(make_job(context, 80000, first, first_target) &&
++        start_shader_job_async(*first.object) == FVM_OK, "admit 640000 reserved bytes"))
++    {
++        return false;
++    }
++    if (!check(make_job(context, 80000, second, second_target), "construct second"))
++    {
++        return false;
++    }
++    FVM_ObjectRootScope retained(context, second.object);
++    if (!check(start_shader_job_async(*second.object) == FVM_OUT_OF_MEMORY &&
++        pins(context, second, 0) && pins(context, second_target, 0), "reject overcommitted snapshot"))
++    {
++        return false;
++    }
++    cancel_shader_job_async(*first.object);
++    if (!check(start_shader_job_async(*second.object) == FVM_OK, "admit once reserve released"))
++    {
++        return false;
++    }
++    clear_shader_jobs(context);
++    return check(ready(context, false) && pins(context, second, 0) && pins(context, second_target, 0),
++        "clear releases the queue");
 +}
 +
 +}
 +
 +
-+/* EN: Run the native lifecycle with an independent VM owner.
-+ * RU: Проверить нативный жизненный цикл в независимом владельце VM. */
++/* EN: Run native lifecycle checks, leaving a final admitted job for teardown.
++ * RU: Проверить нативный жизненный цикл, оставив последнее задание для уничтожения. */
 +int main()
 +{
 +    FVM_Config config;
 +    FVM_Runtime *runtime = 0;
 +    FVM_Context *context = 0;
-+    if (fvm_config_init(&config) != FVM_OK || fvm_runtime_create(&config, &runtime) != FVM_OK)
++    if (fvm_config_init(&config) != FVM_OK)
 +    {
 +        return 1;
 +    }
-+    const bool ok = fvm_context_create(runtime, &context) == FVM_OK && exercise(context);
++    config.memory_limit_bytes = 1024 * 1024;
++    if (fvm_runtime_create(&config, &runtime) != FVM_OK)
++    {
++        return 1;
++    }
++    FVM_Value job, target;
++    const bool ok = fvm_context_create(runtime, &context) == FVM_OK &&
++        finish(context) && cancel_and_fail(context) && reservation(context) &&
++        make_job(context, 130, job, target) && start_shader_job_async(*job.object) == FVM_OK;
 +    if (context)
 +    {
 +        fvm_context_destroy(context);
@@ -1423,219 +2017,7 @@ index 000000000..abc1606b3
 +    fvm_runtime_destroy(runtime);
 +    if (ok)
 +    {
-+        std::puts("ShaderGrid detached texture snapshot survives GC and resumed slices");
++        std::puts("ShaderJob queue: public poll, GC, cancel, failure, reservation and teardown passed");
 +    }
 +    return ok ? 0 : 1;
 +}
-diff --git a/flashVM/tests/pbj_grid.c b/flashVM/tests/pbj_grid.c
-index ae060f12e..49281af8e 100644
---- a/flashVM/tests/pbj_grid.c
-+++ b/flashVM/tests/pbj_grid.c
-@@ -5,7 +5,7 @@
- #include <stdio.h>
- #include <string.h>
- #include <float.h>
--#include "flashvm/pbj_grid.h"
-+#include "flashvm/pbj_number_plan.h"
- 
- #define GRID_MOV 0x1d  /* EN: MOV opcode; RU: копирование. */
- #define GRID_RG 12     /* EN: Two written channels; RU: два канала записи. */
-@@ -38,10 +38,12 @@ static size_t declare(unsigned char *dst, size_t pos, int output, unsigned int r
- }
- 
- 
--/* EN: Create independent plan copying the two input channels to output.
-- * RU: Создать независимый план копирования двух входных каналов на выход.
-+/* EN: Create a plan copying the two coordinate channels, or sampling texture
-+ * index 7 when sampled is nonzero.
-+ * RU: Создать план копирования двух координат либо выборки текстуры
-+ * с индексом 7 при ненулевом sampled.
-  */
--static FVM_PbjFloatPlan *make_plan(void)
-+static FVM_PbjFloatPlan *make_plan(int sampled)
- {
-     unsigned char data[80];
-     size_t pos;
-@@ -56,18 +58,25 @@ static FVM_PbjFloatPlan *make_plan(void)
-     pos += 3;
-     pos = declare(data, pos, 0, 0, "coordinates");
-     pos = declare(data, pos, 1, 1, "output");
--    data[pos++] = GRID_MOV;
-+    if (sampled) {
-+        data[pos++] = FVM_PBJ_OP_TEXTURE;
-+        data[pos++] = 7;
-+        data[pos++] = 2;
-+        memcpy(data + pos, "texture", 8);
-+        pos += 8;
-+    }
-+    data[pos++] = sampled ? FVM_PBJ_OP_SAMPLE_NEAREST : GRID_MOV;
-     data[pos++] = 1;
-     data[pos++] = 0;
-     data[pos++] = (GRID_RG << 4) | 1;
-     data[pos++] = 0;
-     data[pos++] = 0;
-     data[pos++] = 0x10;
--    data[pos++] = 0;
-+    data[pos++] = sampled ? 7 : 0;
-     program = NULL;
-     plan = NULL;
-     if (fvm_pbj_open(data, pos, &program, NULL) == FVM_OK) {
--        if (fvm_pbj_float_plan_create(program, &plan, &info) != FVM_OK) {
-+        if (fvm_pbj_number_plan_create(program, sampled, &plan, &info) != FVM_OK) {
-             plan = NULL;
-         }
-     }
-@@ -99,6 +108,113 @@ static void reset(float *output, size_t n)
- }
- 
- 
-+/* EN: Check disjoint intervals, absolute poll index, resume and admission.
-+ * RU: Проверить раздельные интервалы, абсолютный индекс опроса, продолжение и допуск.
-+ */
-+static int range_cases(const FVM_PbjFloatPlan *plan, FVM_PbjFloatGrid *grid)
-+{
-+    double input[2] = {0, 0};
-+    float out[8];
-+    float full[8];
-+    size_t next;
-+    size_t limit;
-+    int ok;
-+
-+    reset(out, 8);
-+    next = 99;
-+    ok = check(fvm_pbj_number_grid_run(plan, grid, input, 2, NULL, NULL,
-+        full, 8, NULL, NULL, NULL) == FVM_OK, "whole grid baseline");
-+    limit = 2;
-+    ok = check(fvm_pbj_number_grid_run_range(plan, grid, input, 2, 1, 2,
-+        NULL, NULL, out, 8, stop, &limit, &next) == FVM_ERROR && next == 2 &&
-+        out[0] == -9 && out[1] == -9 && out[2] == 1.5f && out[3] == 0.5f &&
-+        out[4] == -9 && out[7] == -9, "absolute poll stops within interval") && ok;
-+    ok = check(fvm_pbj_number_grid_run_range(plan, grid, input, 2, next, 2,
-+        NULL, NULL, out, 8, NULL, NULL, &next) == FVM_OK && next == 4 &&
-+        out[0] == -9 && out[4] == 0.5f && out[5] == 1.5f &&
-+        out[6] == 1.5f && out[7] == 1.5f, "resume across row with absolute coordinates") && ok;
-+    ok = check(fvm_pbj_number_grid_run_range(plan, grid, input, 2, 0, 1,
-+        NULL, NULL, out, 8, NULL, NULL, NULL) == FVM_OK &&
-+        memcmp(out, full, sizeof(out)) == 0, "disjoint intervals equal complete run") && ok;
-+    ok = check(fvm_pbj_number_grid_run_range(plan, grid, input, 2, 4, 0,
-+        NULL, NULL, out, 8, stop, &limit, &next) == FVM_OK && next == 4 &&
-+        memcmp(out, full, sizeof(out)) == 0, "empty terminal range does not poll") && ok;
-+    next = 99;
-+    ok = check(fvm_pbj_number_grid_run_range(plan, grid, input, 2, 5, 0,
-+        NULL, NULL, out, 8, NULL, NULL, &next) == FVM_INVALID_ARGUMENT && next == 99 &&
-+        memcmp(out, full, sizeof(out)) == 0, "invalid first rejection") && ok;
-+    ok = check(fvm_pbj_number_grid_run_range(plan, grid, input, 2, 1, (size_t)-1,
-+        NULL, NULL, out, 8, NULL, NULL, &next) == FVM_INVALID_ARGUMENT && next == 99 &&
-+        memcmp(out, full, sizeof(out)) == 0, "range overflow rejection") && ok;
-+    ok = check(fvm_pbj_number_grid_run_range(plan, grid, input, 2, 1, 1,
-+        NULL, NULL, out, 2, NULL, NULL, &next) == FVM_INVALID_ARGUMENT && next == 99,
-+        "range still requires full output capacity") && ok;
-+    reset(out, 8);
-+    grid->step_x = (double)FLT_MAX * 2.0;
-+    ok = check(fvm_pbj_number_grid_run_range(plan, grid, input, 2, 1, 1,
-+        NULL, NULL, out, 8, NULL, NULL, &next) == FVM_ERROR && next == 1 &&
-+        out[0] == -9 && out[2] == -9 && out[7] == -9,
-+        "failure at first requested sample leaves output untouched") && ok;
-+    grid->step_x = 1.0;
-+    return ok;
-+}
-+
-+
-+/* EN: Return coordinates as texture values, fail at the fourth sample if asked.
-+ * RU: Вернуть координаты как значения текстуры, при запросе отказать на четвёртом отсчёте.
-+ */
-+static FVM_Result sample_coordinates(void *opaque, unsigned int image_index,
-+    FVM_PbjTextureFilter filter, float x, float y, float *result, size_t count)
-+{
-+    int *fail;
-+
-+    fail = (int *)opaque;
-+    if (image_index != 7 || count != 2 || filter != FVM_PBJ_TEXTURE_NEAREST ||
-+        (*fail && x == 1.5f && y == 1.5f)) {
-+        return FVM_NOT_FOUND;
-+    }
-+    result[0] = x;
-+    result[1] = y;
-+    return FVM_OK;
-+}
-+
-+
-+/* EN: Exercise sampled range and callback failure; no later sample is written.
-+ * RU: Проверить текстурный интервал и отказ выборки; дальнейшие отсчёты не записываются.
-+ */
-+static int sampled_ranges(FVM_PbjFloatGrid *grid)
-+{
-+    FVM_PbjFloatPlan *plan;
-+    double input[2] = {0, 0};
-+    float out[8];
-+    int fail;
-+    size_t next;
-+    int ok;
-+
-+    plan = make_plan(1);
-+    if (!check(plan != NULL, "compile texture range plan")) {
-+        return 0;
-+    }
-+    reset(out, 8);
-+    next = 99;
-+    fail = 1;
-+    ok = check(fvm_pbj_number_grid_run_range(plan, grid, input, 2, 2, 2,
-+        NULL, NULL, out, 8, NULL, NULL, &next) == FVM_UNSUPPORTED && next == 99,
-+        "textured range requires callback");
-+    ok = check(fvm_pbj_number_grid_run_range(plan, grid, input, 2, 2, 2,
-+        sample_coordinates, &fail, out, 8, NULL, NULL, &next) == FVM_NOT_FOUND &&
-+        next == 3 && out[0] == -9 && out[3] == -9 && out[4] == 0.5f &&
-+        out[5] == 1.5f && out[6] == -9 && out[7] == -9, "sample callback failure") && ok;
-+    fail = 0;
-+    ok = check(fvm_pbj_number_grid_run_range(plan, grid, input, 2, next, 1,
-+        sample_coordinates, &fail, out, 8, NULL, NULL, &next) == FVM_OK &&
-+        next == 4 && out[6] == 1.5f && out[7] == 1.5f && out[0] == -9,
-+        "resume after callback failure with stable inputs") && ok;
-+    fvm_pbj_float_plan_destroy(plan);
-+    return ok;
-+}
-+
-+
- /* EN: Compare grid ordering, exact completed count and untouched suffix.
-  * RU: Сверить порядок сетки, точное число завершённых и неизменный остаток.
-  */
-@@ -112,7 +228,7 @@ int main(void)
-     size_t limit;
-     int ok;
- 
--    plan = make_plan();
-+    plan = make_plan(0);
-     if (!check(plan != NULL, "compile copy")) {
-         return 1;
-     }
-@@ -166,9 +282,12 @@ int main(void)
-         NULL, NULL, &completed) == FVM_ERROR && completed == 1 &&
-         output[0] == 0.5f && output[1] == 0.5f && output[2] == -9.0f,
-         "coordinate overflow leaves failing sample unchanged") && ok;
-+    grid.step_x = 1.0;
-+    ok = range_cases(plan, &grid) && ok;
-+    ok = sampled_ranges(&grid) && ok;
-     fvm_pbj_float_plan_destroy(plan);
-     if (ok) {
--        puts("PBJ grid coordinates, overlap, cancellation and overflow passed");
-+        puts("PBJ grid coordinates, overlap, cancellation, ranges and overflow passed");
-     }
-     return ok ? 0 : 1;
- }
-diff --git a/flashVM/tests/pbj_number.c b/flashVM/tests/pbj_number.c
-index f54d1dd81..081b205d2 100644
---- a/flashVM/tests/pbj_number.c
-+++ b/flashVM/tests/pbj_number.c
-@@ -211,6 +211,12 @@ int main(void)
-         poll, input, &completed) == FVM_ERROR && completed == 2 &&
-         out[0] == 1 && out[4] == 1 && out[3] == 0.5f && out[7] == 1.5f &&
-         out[8] == 99 && out[11] == 99, "grid snapshot, coordinate, cancellation");
-+    input[0] = 16777217.0;
-+    check(fvm_pbj_number_grid_run_range(plan, &grid, input, 5, completed, 1,
-+        NULL, NULL, out, 12, NULL, NULL, &completed) == FVM_OK &&
-+        completed == 3 && out[8] == 1 && out[9] == 1 && out[10] == -2 &&
-+        out[11] == 2.5f && out[3] == 0.5f && out[7] == 1.5f,
-+        "resume exact mixed numeric input");
-     fvm_pbj_float_plan_destroy(plan);
- 
-     bad_declaration(b, size, 9, 0, "integer type with float bank");
