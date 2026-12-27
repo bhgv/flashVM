@@ -1,5 +1,7 @@
 # Указатель C API FlashVM
 
+- DisplayObjectContainer.removeChildren: [EN](AVM2_REMOVE_CHILDREN.md) / [RU](AVM2_REMOVE_CHILDREN.ru.md).
+
 - [Допуск аппаратных FFT и DMA](COMPUTE_PROVIDER.ru.md): [fvm_runtime_create_with_compute](FVM_RUNTIME_CREATE_WITH_COMPUTE.ru.md) · [fvm_runtime_compute_info](FVM_RUNTIME_COMPUTE_INFO.ru.md).
 
 - [Ускорение вычислений при запуске](COMPUTE_ACCELERATION.ru.md): [fvm_runtime_acceleration](FVM_RUNTIME_ACCELERATION.ru.md) · [fvm_runtime_copy_backend](FVM_RUNTIME_COPY_BACKEND.ru.md) · [fvm_runtime_copy_bytes](FVM_RUNTIME_COPY_BYTES.ru.md).

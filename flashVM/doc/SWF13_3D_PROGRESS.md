@@ -4,14 +4,22 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2673 — R11 · DisplayObjectContainer.removeChildren and profile matrix
+
+[API](AVM2_REMOVE_CHILDREN.md) · [Tutorial](../examples/actionscript/swf13_remove_children/README.md).
+Inclusive ranges use a rooted snapshot before reentrant event delivery and
+the existing native scene/event primitives. FP11.0 caller admission is
+checked for direct and reflective access. The regression matrix extends
+SWF9–13, all seven requested profile choices and both execution modes,
+including independently loaded domains and real ASC source.
+
 ## 0.2671 — R11 · Independent markerless LZMA1 test
 
 [Container and oracle](SWF13_ZWS.md) · [Tutorial](../examples/actionscript/swf13_zws/README.md).
 The optional C90 test helper uses independent liblzma 5.4 or newer, verifies the
 raw stream without an end marker, and drives the real ASC corpus in both
 engines with valid, trailing and truncated cases. No dependency is added to
-FlashVM's runtime. The CI acceptance requires both engines and exact
-source-only tree checks; physical platform coverage remains separate.
+FlashVM's runtime. [CI 52139563705](https://github.com/bhgv/flashVM/actions/runs/52139563705) passed on both x86-64 and ARM64, CMake 3.10.3: three selected tests, 32 SWF13 executions on each architecture and source-only tree verification. Physical platform coverage remains separate.
 
 ## 0.2668 — R11 · TCP Socket output progress and FP11.0 profile
 

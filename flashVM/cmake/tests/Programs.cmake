@@ -106,6 +106,15 @@ function(fvm_add_program source)
                     --runner "$<TARGET_FILE:${target}>"
                     --ruffle "${FVM_RUFFLE_ASC_ROOT}"
                     "${PROJECT_SOURCE_DIR}/examples/actionscript/swf13_output_progress/OutputProgressMovie.as")
+        elseif(target STREQUAL "flashvm_tests_avm2_remove_children" AND
+               FVM_RUFFLE_ASC_ROOT AND NOT CMAKE_CROSSCOMPILING)
+            find_package(PythonInterp 3 REQUIRED)
+            add_test(NAME ${target}
+                COMMAND "${PYTHON_EXECUTABLE}"
+                    "${PROJECT_SOURCE_DIR}/tests/fixtures/avm2/swf10/run_asc_trace.py"
+                    --runner "$<TARGET_FILE:${target}>" --ruffle "${FVM_RUFFLE_ASC_ROOT}"
+                    --swf-version 13
+                    "${PROJECT_SOURCE_DIR}/examples/actionscript/swf13_remove_children/RemoveChildrenMovie.as")
         elseif(target STREQUAL "flashvm_tests_avm2_zws" AND FVM_RUFFLE_ASC_ROOT AND NOT CMAKE_CROSSCOMPILING)
             find_package(PythonInterp 3 REQUIRED)
             if(TARGET fvm_test_zws_markerless)
@@ -397,6 +406,7 @@ function(fvm_add_program source)
               target STREQUAL "flashvm_tests_avm2_socket_os_ports" OR
               target STREQUAL "flashvm_tests_avm2_output_progress" OR
               target STREQUAL "flashvm_tests_avm2_zws" OR
+              target STREQUAL "flashvm_tests_avm2_remove_children" OR
               target STREQUAL "flashvm_tests_avm2_player9_host" OR
               target STREQUAL "flashvm_tests_avm2_sound_extract" OR
               target STREQUAL "flashvm_tests_avm2_sound_dynamic" OR
@@ -419,6 +429,7 @@ function(fvm_add_program source)
         if((target STREQUAL "flashvm_examples_embedding_movie_raster_poll_main" OR
             target STREQUAL "flashvm_tests_avm2_output_progress" OR
             target STREQUAL "flashvm_tests_avm2_zws" OR
+            target STREQUAL "flashvm_tests_avm2_remove_children" OR
             target STREQUAL "flashvm_tests_avm2_cursor" OR
               target STREQUAL "flashvm_tests_avm2_microphone_enhanced" OR
               target STREQUAL "flashvm_tests_avm2_stage_video_objects" OR

@@ -79,6 +79,7 @@
     - [swf12_enhanced_microphone](#example-actionscript-swf12_enhanced_microphone) — <small><em>Enhanced microphone / Микрофон FP10.3</em></small>
     - [swf11_stage_video_objects](#example-actionscript-swf11_stage_video_objects) — <small><em>Объекты StageVideo / StageVideo objects</em></small>
     - [swf13_output_progress](#example-actionscript-swf13_output_progress) — <small><em>Ход записи TCP / TCP output progress</em></small>
+    - [swf13_remove_children](#example-actionscript-swf13_remove_children) — <small><em>Удаление диапазона / Child range removal</em></small>
     - [swf13_zws](#example-actionscript-swf13_zws) — <small><em>Один документ, три контейнера / One document, three containers</em></small>
     - [swf10_multitouch](#example-actionscript-swf10_multitouch) — <small><em>Возможности хоста и режим касаний / Host capabilities and requested touch mode</em></small>
     - [swf10_projective_mesh](#example-actionscript-swf10_projective_mesh) — <small><em>Перспективный bitmap mesh / Projected bitmap mesh</em></small>
@@ -1149,6 +1150,14 @@ SpaceJustifier uses common native interword layout across admitted mixed font/pa
 Ход записи двоичного Socket после flush / Binary Socket output progress after flush.
 [README EN](actionscript/swf13_output_progress/README.md) / [RU](actionscript/swf13_output_progress/README.ru.md).
 [OutputProgressMovie.as](actionscript/swf13_output_progress/OutputProgressMovie.as) · [API](../doc/AVM2_OUTPUT_PROGRESS.md) / [RU](../doc/AVM2_OUTPUT_PROGRESS.ru.md).
+
+<a id="example-actionscript-swf13_remove_children"></a>
+
+#### swf13_remove_children
+
+Удаление диапазона детей с вложенными событиями / Removing a child range with reentrant events.
+[README EN](actionscript/swf13_remove_children/README.md) / [RU](actionscript/swf13_remove_children/README.ru.md).
+[RemoveChildrenMovie.as](actionscript/swf13_remove_children/RemoveChildrenMovie.as) · [API](../doc/AVM2_REMOVE_CHILDREN.md) / [RU](../doc/AVM2_REMOVE_CHILDREN.ru.md).
 
 <a id="example-actionscript-swf13_zws"></a>
 
@@ -3990,6 +3999,7 @@ Source line links describe the current checkout, including in historical notes.
 - [swf12_enhanced_microphone — actionscript/swf12_enhanced_microphone](#example-actionscript-swf12_enhanced_microphone)
 - [swf11_stage_video_objects — actionscript/swf11_stage_video_objects](#example-actionscript-swf11_stage_video_objects)
 - [swf13_output_progress — actionscript/swf13_output_progress](#example-actionscript-swf13_output_progress)
+- [swf13_remove_children — actionscript/swf13_remove_children](#example-actionscript-swf13_remove_children)
 - [swf13_zws — actionscript/swf13_zws](#example-actionscript-swf13_zws)
 - [swf_audio — multimedia/swf_audio](#example-multimedia-swf_audio)
 - [swf_audio_queue — multimedia/swf_audio_queue](#example-multimedia-swf_audio_queue)

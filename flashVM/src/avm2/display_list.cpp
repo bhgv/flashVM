@@ -5,11 +5,13 @@
 #include "fte_line_display.hpp"
 #include "activation.hpp"
 #include "abc_ids.h"
+#include "builtin_version.hpp"
 #include "core_members.hpp"
 #include "display_list.hpp"
 #include "display_method_table.hpp"
 #include "movie_security.hpp"
 #include "../core/keyboard_state.hpp"
+#include "../core/numeric_constants.h"
 #include "display_events.hpp"
 #include "display_geometry.hpp"
 #include "input_events.hpp"
@@ -153,6 +155,70 @@ FVM_Result remove(FVM_Object &clip, FVM_Object *child, DisplayEvents &events, FV
 }
 
 
+/* [GC:] EN: Remove the inclusive begin/end range from the original ordered
+ * children of clip. Root every selected visible child before dispatch; callbacks
+ * may move a selected child to another parent or insert new, unselected children.
+ * Charge work to the caller; return the first error or undefined on success.
+ * RU: Удалить включительный диапазон begin/end исходного списка детей clip.
+ * Удержать выбранных видимых детей до событий; колбэк может перенести
+ * выбранного ребёнка другому родителю или вставить новых, невыбранных.
+ * Учитывать work вызывающего; вернуть первую ошибку либо undefined при успехе.
+ */
+FVM_Result remove_range(FVM_Object &clip, FVM_Object &children, const Order &order,
+    double begin, double end, FVM_ExecutionWorkScope &work, DisplayEvents &events, FVM_Value &out)
+{
+    const bool tail = end == FVM_INT32_MAX_NUMBER;
+    if (begin > end || (!tail && (begin < 0 || begin >= order.size() ||
+        end < 0 || end >= order.size())))
+    {
+        return raise_error(clip.owner, NativeRangeError, "Display child range is out of bounds",
+            FVM_AVM2_DISPLAY_CHILD_BOUNDS);
+    }
+    fvm_value_undefined(&out);
+    if (begin < 0 || begin >= order.size())
+    {
+        return FVM_OK;
+    }
+    const size_t last = tail ? order.size() - 1 : static_cast<size_t>(end);
+    fvm_detail::vector<FVM_Value> selected;
+    FVM_ValueVectorRootScope roots(clip.owner, selected);
+    for (size_t i = static_cast<size_t>(begin); i <= last; ++i)
+    {
+        const FVM_Result status = work.step();
+        if (status != FVM_OK)
+        {
+            return status;
+        }
+        FVM_Object *child = at(children, order, i);
+        if (child && FramePhases::visible_child(child))
+        {
+            selected.push_back(object(child));
+        }
+    }
+    for (size_t i = 0; i < selected.size(); ++i)
+    {
+        FVM_Result status = work.step();
+        if (status != FVM_OK)
+        {
+            return status;
+        }
+        FVM_Object *child = selected[i].object;
+        FVM_Object *current = parent(child);
+        if (current)
+        {
+            FVM_ObjectRootScope parent_root(clip.owner, current);
+            FVM_Value ignored;
+            status = remove(*current, child, events, ignored);
+            if (status != FVM_OK)
+            {
+                return status;
+            }
+        }
+    }
+    return FVM_OK;
+}
+
+
 /* [GC:] EN: Insert child at a validated index or transfer it from its previous parent.
  * RU: Вставить потомка по допустимому индексу либо перенести из прежнего родителя. */
 FVM_Result add(FVM_Object &clip, FVM_Object &children, Order &order, FVM_Object &child, size_t index,
@@ -249,7 +315,8 @@ FVM_Result DisplayOperation::call(FVM_Object &clip, const FVM_Value &name, size_
         return fte_atom_method(clip, name, count, args, out);
     }
     const DisplayMethod *method = find_method(name);
-    if (!method)
+    if (!method || (method->op == RemoveRange &&
+        native_api_level(frame_.script_.movie.swf_version, frame_.script_.movie.api_profile) < FVM_AVM2_API_FP11_0))
     {
         if (display_geometry_arity(name, &clip, frame_.script_.movie.swf_version) != FVM_AVM2_NO_METHOD)
         {
@@ -266,7 +333,8 @@ FVM_Result DisplayOperation::call(FVM_Object &clip, const FVM_Value &name, size_
     {
         return FVM_NOT_FOUND;
     }
-    if (count != (method->second == VoidType ? 1U : 2U))
+    const bool range = method->op == RemoveRange;
+    if (range ? count > 2 : count != (method->second == VoidType ? 1U : 2U))
     {
         return raise_error(context, NativeArgumentError, "Wrong number of display-list arguments", FVM_AVM2_ARGUMENT_COUNT_ERROR);
     }
@@ -280,11 +348,19 @@ FVM_Result DisplayOperation::call(FVM_Object &clip, const FVM_Value &name, size_
     }
     const Operation op = method->op;
     const Type types[] = {method->first, method->second};
-    fvm_detail::vector<FVM_Value> values(count);
+    const size_t operands = range ? 2 : count;
+    fvm_detail::vector<FVM_Value> values(operands);
     FVM_ValueVectorRootScope roots(context, values);
-    for (size_t i = 0; i < count; ++i)
+    for (size_t i = 0; i < operands; ++i)
     {
-        values[i] = args[i];
+        if (i < count)
+        {
+            values[i] = args[i];
+        }
+        else
+        {
+            fvm_value_number(&values[i], i == 0 ? 0.0 : FVM_INT32_MAX_NUMBER);
+        }
         const FVM_Result status = frame_.coerce_operand(values[i], types[i], FVM_AVM2_NO_CLASS);
         if (status != FVM_OK)
         {
@@ -336,6 +412,10 @@ FVM_Result DisplayOperation::call(FVM_Object &clip, const FVM_Value &name, size_
     if (status != FVM_OK)
     {
         return status;
+    }
+    if (op == RemoveRange)
+    {
+        return remove_range(clip, *table, order, values[0].number, values[1].number, work, events, out);
     }
     if (op == GetNamed)
     {

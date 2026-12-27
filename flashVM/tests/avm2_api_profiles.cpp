@@ -113,8 +113,8 @@ bool run(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes &film,
 }
 
 
-/* EN: Every generated image is checked in six profiles and two real engines.
- * RU: Каждый собранный образ проверяется в шести профилях и двух движках. */
+/* EN: Every generated image is checked in seven profiles and two real engines.
+ * RU: Каждый собранный образ проверяется в семи профилях и двух движках. */
 int main(int argc, char **argv)
 {
     if (argc != 4 || (std::strcmp(argv[1], "--static") && std::strcmp(argv[1], "--reflect")))
@@ -133,13 +133,13 @@ int main(int argc, char **argv)
     }
     FVM_Config config;
     FVM_Runtime *runtime = 0;
-    if (film.size() < 8 || trace.empty() || (film[3] < 9 || film[3] > 12) ||
+    if (film.size() < 8 || trace.empty() || (film[3] < 9 || film[3] > 13) ||
         fvm_config_init(&config) != FVM_OK || fvm_runtime_create(&config, &runtime) != FVM_OK)
     {
         return EXIT_FAILURE;
     }
     const FVM_AVM2ApiProfile profiles[] = {FVM_AVM2_API_AUTO, FVM_AVM2_API_FP9,
-        FVM_AVM2_API_FP10_0, FVM_AVM2_API_FP10_1, FVM_AVM2_API_FP10_2, FVM_AVM2_API_FP10_3};
+        FVM_AVM2_API_FP10_0, FVM_AVM2_API_FP10_1, FVM_AVM2_API_FP10_2, FVM_AVM2_API_FP10_3, FVM_AVM2_API_FP11_0};
     const bool static_name = !std::strcmp(argv[1], "--static");
     bool ok = true;
     for (size_t i = 0; i < sizeof(profiles) / sizeof(profiles[0]); ++i)

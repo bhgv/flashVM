@@ -4,6 +4,8 @@
  */
 #include "display_method_table.hpp"
 #include "activation.hpp"
+#include "builtin_version.hpp"
+#include "domain_resource.hpp"
 #include "core_members.hpp"
 #include "display_list.hpp"
 #include "display_geometry.hpp"
@@ -29,12 +31,13 @@ const DisplayMethod Methods[] = {
     {"areInaccessibleObjectsUnderPoint", RestrictedHits, PointType, VoidType, false},
     {"removeChild", Remove, DisplayObjectType, VoidType, true},
     {"removeChildAt", RemoveAt, IntType, VoidType, true},
+    {"removeChildren", RemoveRange, IntType, IntType, true},
     {"addChild", AppendChild, DisplayObjectType, VoidType, true},
     {"addChildAt", AddAt, DisplayObjectType, IntType, true},
     {"setChildIndex", SetIndex, DisplayObjectType, IntType, true},
     {"swapChildren", Swap, DisplayObjectType, DisplayObjectType, true},
     {"swapChildrenAt", SwapAt, IntType, IntType, true}
-}; /* Player 9 method declarations / Объявления методов Player 9. */
+}; /* Versioned display methods / Версионные методы сцены. */
 
 
 /* EN: Find a display method by exact counted key.
@@ -53,6 +56,24 @@ const DisplayMethod *find_method(const FVM_Value &name)
 }
 using namespace display_method_detail;
 
+/* EN: Check the FP11.0 member against the calling movie, or the requested
+ * profile and passed container version outside a guest activation.
+ * RU: Проверить метод FP11.0 по вызывающему фильму либо выбранному профилю
+ * и переданной версии контейнера вне кадра гостя. */
+static bool method_admitted(const DisplayMethod *method, FVM_Object *clip, unsigned int version)
+{
+    if (!method || method->op != RemoveRange)
+    {
+        return method != 0;
+    }
+    const FVM_AVM2Movie *caller = clip ?
+        fvm_avm2_domain_plan(clip->owner->avm2_calling_movie) : 0;
+    return caller ?
+        native_api_level(caller->swf_version, caller->api_profile) >= FVM_AVM2_API_FP11_0 :
+        native_api_level(version, clip ? clip->owner->avm2_api_profile : FVM_AVM2_API_AUTO) >= FVM_AVM2_API_FP11_0;
+}
+
+
 /* EN/RU: See display_list.hpp. / См. display_list.hpp. */
 size_t display_arity(FVM_Object *clip, const FVM_Value &name, unsigned int version)
 {
@@ -62,7 +83,7 @@ size_t display_arity(FVM_Object *clip, const FVM_Value &name, unsigned int versi
         return 0;
     }
     const DisplayMethod *method = find_method(name);
-    if (method && clip && loader_instance(clip->owner, DisplayContainerType, fvm_movieclip_storage::object(clip)))
+    if (method_admitted(method, clip, version) && clip && loader_instance(clip->owner, DisplayContainerType, fvm_movieclip_storage::object(clip)))
     {
         return method->second == VoidType ? 1 : 2;
     }
@@ -82,7 +103,7 @@ size_t display_arity(FVM_Object *clip, const FVM_Value &name, unsigned int versi
 bool has_display_method(FVM_Object *clip, const FVM_Value &name, unsigned int version)
 {
     return fte_atom_arity(clip, name) != FVM_AVM2_NO_METHOD ||
-        find_method(name) != 0 || display_geometry_arity(name, clip, version) != FVM_AVM2_NO_METHOD ||
+        method_admitted(find_method(name), clip, version) || display_geometry_arity(name, clip, version) != FVM_AVM2_NO_METHOD ||
         timeline_arity(name, true) != FVM_AVM2_NO_METHOD || dispatcher_method_name(name) ||
         (clip && clip->resource_kind == FVM_RESOURCE_AVM2_STAGE &&
             (core_name(name, "invalidate") || core_name(name, "isFocusInaccessible"))) ||

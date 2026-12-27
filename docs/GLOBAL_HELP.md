@@ -1,5 +1,7 @@
 # Global project help
 
+[FP11.0 display range removal](../flashVM/doc/AVM2_REMOVE_CHILDREN.md) · [Tutorial](../flashVM/examples/actionscript/swf13_remove_children/README.md).
+
 [Dedicated FFT and DMA admission](../flashVM/doc/COMPUTE_PROVIDER.md).
 
 [Runtime compute acceleration](../flashVM/doc/COMPUTE_ACCELERATION.md).
