@@ -66,6 +66,7 @@ struct Paint
     FVM_Affine matrix;
     FVM_TextFieldScrollInfo viewport;
     FVM_RasterCache *row_cache;           /* Shared native coverage cache, Text only. */
+    FVM_RasterCache *halo_cache;          /* Optional background coverage source, Text only. */
     fvm_detail::vector<size_t> row_ends; /* Exclusive command end of each distinct Text row. */
     bool projective; /* EN: Inverse homography for bitmap/gradient fills. / RU: Обратная гомография заливок. */
     FVM_ProjectivePaintMap projection;
@@ -83,12 +84,13 @@ struct Paint
     unsigned long memory_limit;
 
     /* EN: Initialize ownership before copying data. / RU: Подготовить владение перед копированием. */
-    Paint() : path(0), mesh(0), mesh_work(0), mesh_textured(false), group(0), deferred(0), row_cache(0),
+    Paint() : path(0), mesh(0), mesh_work(0), mesh_textured(false), group(0), deferred(0), row_cache(0), halo_cache(0),
         projective(false) {}
     /* EN: Retire the copied path. / RU: Освободить скопированный контур. */
     ~Paint()
     {
         fvm_raster_cache_release(row_cache);
+        fvm_raster_cache_release(halo_cache);
         fvm_deferred_raster_release(deferred);
         fvm_path_destroy(path);
         fvm_graphics_mesh_destroy(mesh);
@@ -416,7 +418,7 @@ FVM_Result fvm_movie_raster_gradient(FVM_MovieRaster *job, const FVM_Path *path,
 /* EN: Keep shaped glyph or selection geometry and its clip. / RU: Сохранить контуры текста или выделения и отсечение. */
 FVM_Result fvm_movie_raster_text(FVM_MovieRaster *job, const FVM_Path *path, const FVM_Affine &matrix,
     const FVM_TextFieldScrollInfo &viewport, FVM_RasterColor color, bool aa, unsigned long limit,
-    FVM_RasterCache *row_cache, const fvm_detail::vector<size_t> *row_ends)
+    FVM_RasterCache *row_cache, const fvm_detail::vector<size_t> *row_ends, FVM_RasterCache *halo)
 {
     Paint *paint;
     FVM_Result result = append(job, path, 0, Text, 0, 0, aa, 0, 0, FVM_STROKE_MITER_DEFAULT_LIMIT, &paint);
@@ -437,6 +439,11 @@ FVM_Result fvm_movie_raster_text(FVM_MovieRaster *job, const FVM_Path *path, con
                     paint->row_ends = *row_ends;
                     fvm_raster_cache_retain(row_cache);
                     paint->row_cache = row_cache;
+                    if (halo)
+                    {
+                        fvm_raster_cache_retain(halo);
+                        paint->halo_cache = halo;
+                    }
                     *job->budget_used += bytes;
                 }
                 catch (const std::bad_alloc &)
@@ -605,7 +612,7 @@ static FVM_Result draw(const Paint &p, FVM_RasterSurface *s, int x = 0, int y = 
         matrix.y0 += y;
 #ifdef FVM_HAS_AGG
         if (fvm_paint_text_rows(p.row_cache, p.row_ends, path, matrix, p.viewport,
-            p.color, p.antialias, p.memory_limit, s, parallel_text) == FVM_OK)
+            p.color, p.antialias, p.memory_limit, s, parallel_text, p.halo_cache) == FVM_OK)
         {
             return FVM_OK;
         }

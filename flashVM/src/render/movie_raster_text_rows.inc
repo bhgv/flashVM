@@ -108,7 +108,7 @@ bool text_row_key(const FVM_Path *glyphs, size_t first, size_t end, const FVM_Af
 
 /* EN: Prepare one clipped row and resolve its existing coverage, if available.
  * RU: Подготовить отсечённую строку и найти её готовое покрытие, если оно имеется. */
-bool prepare_text_row(FVM_RasterCache *cache, const FVM_Path *glyphs, size_t first, size_t end,
+bool prepare_text_row(FVM_RasterCache *cache, FVM_RasterCache *halo, const FVM_Path *glyphs, size_t first, size_t end,
     bool antialias, const FVM_Affine &world, const FVM_PathBounds &clip,
     int &last_bottom, size_t &available, TextRasterRow &row)
 {
@@ -155,6 +155,11 @@ bool prepare_text_row(FVM_RasterCache *cache, const FVM_Path *glyphs, size_t fir
     }
     if (fvm_raster_cache_find(cache, row.key, row.coverage))
     {
+        return true;
+    }
+    if (halo && fvm_raster_cache_find(halo, row.key, row.coverage))
+    {
+        fvm_raster_cache_store(cache, row.key, row.coverage);
         return true;
     }
     if (fvm_path_create(&row.path) != FVM_OK)
@@ -238,11 +243,11 @@ void blend_text_rows(const TextRasterRows &rows, size_t count, FVM_RasterColor i
  * RU: Использовать кэш строк, а при отказе отрисовать общий векторный контур. */
 FVM_Result fvm_paint_text_rows(FVM_RasterCache *cache, const fvm_detail::vector<size_t> &ends,
     const FVM_Path *glyphs, const FVM_Affine &world, const FVM_TextFieldScrollInfo &viewport,
-    FVM_RasterColor ink, bool antialias, unsigned long memory_limit, FVM_RasterSurface *target, bool parallel)
+    FVM_RasterColor ink, bool antialias, unsigned long memory_limit, FVM_RasterSurface *target, bool parallel, FVM_RasterCache *halo)
 {
     if (!cache || ends.empty() || ends.size() > FVM_TEXT_RASTER_ROW_LIMIT ||
         ends.back() != fvm_path_count(glyphs) || world.xy || world.yx || !(world.xx > 0) || !(world.yy > 0) ||
-        !target->height || !target->width || !target->pixels ||
+        !target->height || !target->width ||
         target->stride < (size_t)target->width * 4U || target->stride > (size_t)INT_MAX / target->height)
     {
         return FVM_NOT_FOUND;
@@ -279,7 +284,7 @@ FVM_Result fvm_paint_text_rows(FVM_RasterCache *cache, const fvm_detail::vector<
         for (size_t i = 0; i < ends.size(); ++i)
         {
             if (ends[i] <= first || ends[i] > ends.back() ||
-                !prepare_text_row(cache, glyphs, first, ends[i], antialias, world, clip, last_bottom, available,
+                !prepare_text_row(cache, halo, glyphs, first, ends[i], antialias, world, clip, last_bottom, available,
                     rows.rows[i]))
             {
                 return FVM_NOT_FOUND;
@@ -309,7 +314,10 @@ FVM_Result fvm_paint_text_rows(FVM_RasterCache *cache, const fvm_detail::vector<
                 }
             }
         }
-        blend_text_rows(rows, ends.size(), ink, *target);
+        if (target->pixels)
+        {
+            blend_text_rows(rows, ends.size(), ink, *target);
+        }
         return FVM_OK;
     }
     catch (const std::bad_alloc &)

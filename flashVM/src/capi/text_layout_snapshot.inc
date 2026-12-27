@@ -25,13 +25,15 @@ struct FVM_TextLayout
     FVM_Path *path;
     double ink_above, ink_below; /* Signed extreme ink offsets from any line baseline. */
     bool baselines_ordered;     /* Whether the lines can be searched by baseline. */
+    FVM_PortSync *sharing;     /* Created before the first worker reference is published. */
+    unsigned references;       /* Owner and worker references, guarded once shared. */
     int underline_winding;   /* Immutable aggregate font-outline direction after construction. */
     bool underline_conflict; /* Reject bars when nondegenerate glyph directions disagree. */
 
 
     /* Initialize Text Layout and its owned state. */
-    FVM_TextLayout() : path(0), ink_above(0), ink_below(0), baselines_ordered(true),
-        underline_winding(FVM_TEXT_LAYOUT_WINDING_NONE), underline_conflict(false)
+    FVM_TextLayout() : path(0), ink_above(0), ink_below(0), baselines_ordered(true), sharing(0),
+        references(1), underline_winding(FVM_TEXT_LAYOUT_WINDING_NONE), underline_conflict(false)
     {
         std::memset(&metrics, 0, sizeof(metrics));
     }
@@ -105,7 +107,37 @@ static FVM_Result copy_path(const FVM_Path *source, const FVM_Affine *matrix, FV
 /* Destroy text layout. */
 extern "C" void fvm_text_layout_destroy(FVM_TextLayout *layout)
 {
+    if (layout && layout->sharing)
+    {
+        FVM_PortSync *lock = layout->sharing;
+        fvm_port_sync_lock(lock);
+        const bool last = --layout->references == 0;
+        fvm_port_sync_unlock(lock);
+        if (!last)
+        {
+            return;
+        }
+        fvm_port_sync_destroy(lock);
+    }
     delete layout;
+}
+
+
+/* EN/RU: See text_layout_internal.hpp. / См. text_layout_internal.hpp. */
+bool fvm_text_layout_retain_for_render(FVM_TextLayout &layout)
+{
+    if (!layout.sharing)
+    {
+        layout.sharing = fvm_port_sync_create();
+        if (!layout.sharing)
+        {
+            return false;
+        }
+    }
+    fvm_port_sync_lock(layout.sharing);
+    ++layout.references;
+    fvm_port_sync_unlock(layout.sharing);
+    return true;
 }
 
 

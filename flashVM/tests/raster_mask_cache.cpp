@@ -14,6 +14,9 @@
 #if defined(FVM_HAS_FONTS) && defined(FVM_HAS_AGG)
 #include "fixtures/font_data.h"
 #include "../src/core/runtime.hpp"
+#ifdef RENDER_JOBS
+#include "../src/render/movie_raster_text_halo.hpp"
+#endif
 #include <string>
 #endif
 

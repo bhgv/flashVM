@@ -18,7 +18,7 @@ FVM_Result paint_text_layer(FVM_Context *c, const FVM_Path *path, const FVM_Affi
     }
 #endif
     return recording ? fvm_movie_raster_text(recording, path, world, viewport, ink, aa, limit,
-                           c->text_row_cache, row_ends)
+                           c->text_row_cache, row_ends, c->text_halo_cache)
                      : fvm_paint_text_tile(aa, limit, path, world, viewport, ink, surface);
 }
 
@@ -115,6 +115,12 @@ FVM_Result render_text(FVM_Context *c, FVM_Object *field, const FVM_Affine &pare
         result = fvm_textfield_visible_path(c, field, 0, 0, &glyphs, recording ? &row_ends : 0);
     }
     OwnedPath owner(glyphs);
+#if defined(FVM_HAS_FONTS) && defined(FVM_HAS_AGG) && defined(RENDER_JOBS)
+    if (result == FVM_OK && recording && (colored || !row_ends.empty()))
+    {
+        fvm_textfield_prepare_halo(*c, *field, world, viewport, *recording, rgb);
+    }
+#endif
     if (result == FVM_OK && glyphs && fvm_path_count(glyphs))
     {
         result = paint_text_layer(c, glyphs, world, viewport, color(rgb, opacity, transform), surface, recording, &row_ends);

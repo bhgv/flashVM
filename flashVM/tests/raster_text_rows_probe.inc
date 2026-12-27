@@ -69,7 +69,7 @@ void source_text_rows(FVM_Context *context)
     number(context, field.object, "_alpha", 65);
     const std::string prefix = "AA\nVV\nAV\nVA\nAVA\nVVA\nAAAAV\nVAV";
     std::string tail;
-    for (unsigned i = 0; i < 240; ++i)
+    for (unsigned i = 0; i < 228; ++i)
     {
         tail += "\nAVAAVAVVAVVAVVA";
     }
@@ -95,6 +95,38 @@ void source_text_rows(FVM_Context *context)
     number(context, field.object, "scroll", 2);
     text_frame(context, root);
     expect(fvm_raster_cache_hits(cache) >= hits + 3, "reuse rows still visible after scrolling");
+
+#ifdef RENDER_JOBS
+    number(context, field.object, "scroll", 1);
+    number(context, field.object, "_x", 11);
+    set_text(context, field.object, prefix + "\nVVAAAA\nAAAAVV\nVAAVVA" + tail);
+    FVM_TextFieldScrollInfo view;
+    view.struct_size = sizeof(view);
+    expect(fvm_textfield_scroll_info(context, field.object, &view) == FVM_OK, "measure the first page");
+    text_frame(context, root);
+    expect(context->text_halo_queue && context->text_halo_cache &&
+        fvm_text_halo_retire(context->text_halo_queue, true) == FVM_OK, "prepare the next screen on a native worker");
+    number(context, field.object, "scroll", 2);
+    text_frame(context, root);
+    expect(fvm_text_halo_retire(context->text_halo_queue, false) == FVM_NOT_FOUND,
+        "moving within a viewport does not submit another lookahead");
+    const unsigned long prepared_hits = fvm_raster_cache_hits(context->text_halo_cache);
+    number(context, field.object, "scroll", view.bottom_scroll + 1);
+    text_frame(context, root);
+    expect(fvm_raster_cache_hits(context->text_halo_cache) > prepared_hits, "use offscreen coverage on the next screen");
+
+    number(context, field.object, "_x", 12);
+    number(context, field.object, "scroll", 1);
+    set_text(context, field.object, std::string(13, 'A') + "VAAVAAAAVVV" + std::string(100, 'V') + prefix.substr(2) + tail);
+    expect(fvm_textfield_scroll_info(context, field.object, &view) == FVM_OK && view.maxhscroll > view.clip_width,
+        "measure a source extending beyond the horizontal viewport");
+    text_frame(context, root);
+    expect(fvm_text_halo_retire(context->text_halo_queue, true) == FVM_OK, "prepare the next horizontal viewport");
+    const unsigned long side_hits = fvm_raster_cache_hits(context->text_halo_cache);
+    number(context, field.object, "hscroll", view.clip_width);
+    text_frame(context, root);
+    expect(fvm_raster_cache_hits(context->text_halo_cache) > side_hits, "use offscreen coverage after horizontal scrolling");
+#endif
 
     number(context, field.object, "scroll", 200);
     number(context, field.object, "hscroll", 7);

@@ -28,6 +28,9 @@
 #include "../standard/shared/shared_object.hpp"
 #include "../standard/connection/connections.hpp"
 #include "../render/movie_raster_cache.hpp"
+#ifdef RENDER_JOBS
+#include "flashvm/render_queue.h"
+#endif
 #include "../standard/linked_sound_completion.hpp"
 #include "../standard/movieclip_legacy_options_constants.h"
 
@@ -373,6 +376,8 @@ FVM_Result fvm_context_create(FVM_Runtime *runtime, FVM_Context **out_context)
         context->stage_background.a = 0;
     context->raster_cache = 0;
     context->text_row_cache = 0;
+    context->text_halo_cache = 0;
+    context->text_halo_queue = 0;
     context->preview_layers = 0;
     /* [GC:] Выбираем безопасную ветку обработки состояния сборки или корней. */
     if (fvm_object_create(context, &context->global) != FVM_OK)
@@ -471,6 +476,10 @@ void fvm_context_destroy(FVM_Context *context)
     fvm_capability_context_cleanup(context);
     fvm_filesystem_cleanup(context);
     fvm_raster_cache_release(context->raster_cache);
+#ifdef RENDER_JOBS
+    fvm_render_queue_destroy(context->text_halo_queue);
+#endif
+    fvm_raster_cache_release(context->text_halo_cache);
     fvm_raster_cache_release(context->text_row_cache);
     fvm_cursor_image_cleanup(context);
     /* [GC:] Удаляем запись или область корней после завершения работы с ней. */

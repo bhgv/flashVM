@@ -81,9 +81,14 @@ can be reused even when the field's layout has been rebuilt. Layer composition
 keeps the original paint order. Large batches of missing rows and independent
 desktop panes can use native workers in render-jobs builds.
 
-The cache covers rows submitted for painting and retains up to 256 coverage
-entries and 8 MiB per FlashVM context within the configured cache budget.
-The current TextField still admits up to 4,096 Unicode scalars per buffer.
-Offscreen prefetch and a document-backed viewport for larger buffers are
-separate work. [Row renderer](../flashVM/src/render/movie_raster_text_rows.inc) ·
+The foreground cache keeps up to 256 coverage entries and 8 MiB per FlashVM
+context. A separate native worker prepares up to three neighboring viewports
+in each direction for eligible plain and syntax-colored multiline text. It
+keeps those masks in a separate cache with the same bounds. Crossing a
+viewport boundary submits the newly exposed pages on the moving axis.
+Foreground rendering promotes an exact mask when it is available.
+
+The current TextField admits up to 4,096 Unicode scalars. The AS2 editor
+projects a separate document buffer into this field. The AS3 editor still
+needs a document-backed viewport for larger buffers. [Row renderer](../flashVM/src/render/movie_raster_text_rows.inc) ·
 [Capture and pixel regression](../flashVM/tests/raster_text_rows_probe.inc)

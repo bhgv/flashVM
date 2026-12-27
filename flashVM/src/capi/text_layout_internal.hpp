@@ -29,6 +29,13 @@ FVM_Result fvm_text_layout_append_glyph(const FVM_TextLayout *layout, size_t ind
     const FVM_PathBounds *clip, FVM_Path *path);
 
 
+/* EN: On the layout owner, retain immutable geometry for a native worker.
+ * A successful retain has a matching destroy call on either thread.
+ * RU: Удержать неизменяемую геометрию в потоке владельца для нативной задачи.
+ * Успешный захват требует парного вызова destroy из любого потока. */
+bool fvm_text_layout_retain_for_render(FVM_TextLayout &layout);
+
+
 /* EN: Contiguous owner-local paint candidates. The end indices are exclusive.
  * RU: Непрерывный диапазон кандидатов на отрисовку, правые границы не включены. */
 struct FVM_TextLayoutVisibleRange

@@ -1348,6 +1348,25 @@ AVM2 и смешанного RPC прошли 12 парных прогонов �
 [Linux ABI matrix](CROSS_LINUX_ZIG.md#run-avm2-and-background-gc-under-qemu)
 
 
+## v0.2653 — Background text viewport preparation / Фоновая подготовка соседних экранов текста
+
+One detached worker per FlashVM context can prepare up to three neighboring
+viewports along each direction for axis-aligned AGG multiline fields with
+pixel-aligned clips. The work queue keeps the most recent pending request.
+The worker owns immutable layout and ink ranges. Foreground paint searches
+the separate lookahead cache on a miss and promotes matching coverage.
+The native regression checks transitions along both axes against direct pixels.
+
+Один независимый поток контекста FlashVM может готовить до трёх экранов
+в каждом направлении для многострочных полей AGG с выровненной по осям и
+пикселям рамкой. Очередь хранит последний ожидающий запрос. Поток удерживает
+неизменяемую раскладку и диапазоны цвета. При промахе основной кэш проверяет
+отдельный кэш подготовки и принимает совпавший растр. Нативный тест сверяет
+пиксели с прямой отрисовкой при переходах по обеим осям.
+
+[Lookahead renderer / Фоновый растер](../src/render/movie_raster_text_halo.inc) ·
+[Pixel fixture / Проверка пикселей](../tests/raster_text_rows_probe.inc)
+
 ## v0.2652 — Retained text row coverage / Кэш покрытия строк текста
 
 Visible text capture searches the line baselines with allowance for glyph

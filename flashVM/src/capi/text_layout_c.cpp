@@ -9,6 +9,7 @@
 #include "text_layout_tab_grid.hpp"
 #include "text_layout_internal.hpp"
 #include "../details/vector.hpp"
+#include "../../ports/channel_sync.h"
 #include <cstring>
 #include <new>
 #include <cmath>

@@ -70,15 +70,18 @@ FVM_Result fvm_movie_raster_gradient(FVM_MovieRaster *, const FVM_Path *, const 
     const FVM_ProjectivePaintMap *projection = 0);
 FVM_Result fvm_movie_raster_text(FVM_MovieRaster *, const FVM_Path *, const FVM_Affine &,
     const FVM_TextFieldScrollInfo &, FVM_RasterColor, bool antialias, unsigned long memory_limit,
-    FVM_RasterCache *row_cache = 0, const fvm_detail::vector<size_t> *row_ends = 0);
+    FVM_RasterCache *row_cache = 0, const fvm_detail::vector<size_t> *row_ends = 0, FVM_RasterCache *halo = 0);
 
 
 #ifdef FVM_HAS_AGG
 /* EN: Paint retained coverage of disjoint rows, or return NOT_FOUND before drawing.
- * RU: Нарисовать сохранённое покрытие непересекающихся строк либо вернуть NOT_FOUND до вывода. */
+ * A target without pixels warms the cache for the supplied raster dimensions.
+ * RU: Нарисовать покрытие непересекающихся строк либо вернуть NOT_FOUND до вывода.
+ * Цель без пикселей заполняет кэш для заданных размеров растера. */
 FVM_Result fvm_paint_text_rows(FVM_RasterCache *, const fvm_detail::vector<size_t> &,
     const FVM_Path *, const FVM_Affine &, const FVM_TextFieldScrollInfo &,
-    FVM_RasterColor, bool antialias, unsigned long memory_limit, FVM_RasterSurface *, bool parallel);
+    FVM_RasterColor, bool antialias, unsigned long memory_limit, FVM_RasterSurface *, bool parallel,
+    FVM_RasterCache *halo = 0);
 #endif
 FVM_Result fvm_paint_text_tile(bool antialias, unsigned long memory_limit, const FVM_Path *,
     const FVM_Affine &, const FVM_TextFieldScrollInfo &, FVM_RasterColor, FVM_RasterSurface *);

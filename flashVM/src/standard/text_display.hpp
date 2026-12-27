@@ -110,4 +110,12 @@ FVM_Result fvm_textfield_visible_path(FVM_Context *, FVM_Object *, const FVM_Tex
  * или общим подчёркиванием поля. Поток владельца получает отдельный контур. */
 FVM_Result fvm_textfield_html_visible_path(FVM_Context *, FVM_Object *, const FVM_TextPathRange *ranges,
     size_t count, FVM_TextRangeUnderline underline, FVM_Path **out, fvm_detail::vector<size_t> *row_ends = 0);
+#if defined(FVM_HAS_FONTS) && defined(FVM_HAS_AGG) && defined(RENDER_JOBS)
+struct FVM_MovieRaster;
+
+/* EN: Schedule newly exposed halo pages without changing the displayed viewport.
+ * RU: Запланировать новые соседние страницы без изменения видимой области. */
+void fvm_textfield_prepare_halo(FVM_Context &, FVM_Object &, const FVM_Affine &,
+    const FVM_TextFieldScrollInfo &, const FVM_MovieRaster &, double rgb);
+#endif
 #endif

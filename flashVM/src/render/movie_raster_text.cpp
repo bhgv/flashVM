@@ -129,3 +129,7 @@ FVM_Result fvm_paint_text_tile(bool antialias, unsigned long memory_limit, const
 #ifdef FVM_HAS_AGG
 #include "movie_raster_text_rows.inc"
 #endif
+
+#if defined(FVM_HAS_AGG) && defined(FVM_HAS_FONTS) && defined(RENDER_JOBS)
+#include "movie_raster_text_halo.inc"
+#endif
