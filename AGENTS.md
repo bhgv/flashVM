@@ -129,6 +129,8 @@ connected bhgv identity when local HTTPS credentials are unavailable.
   C supplies generic drawing, input, ownership and raster primitives; it does not
   become the IDE's theme/layout implementation. Use supported compiler/JIT paths
   and state actual coverage instead of assuming unimplemented language features.
+- Apply the [event-driven IDE rendering rules](ide/AGENTS.md#event-driven-ide-rendering)
+  to the desktop display tree, its native FlashVM capture and SDL presentation.
 
 # Active native development (2026-11-13)
 
