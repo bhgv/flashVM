@@ -103,6 +103,24 @@
   local cache cannot be used. Record a specific reason for every full rebuild.
   Acceptance tests for routine interactions must detect a fallback to it.
 
+### Independent composition planes
+
+- Each independently composited Clutter3D plane and each corresponding SDL3
+  texture target owns a separate render root, dirty revision, cached texture,
+  and persistent background coordinator. Dirty planes run concurrently. A clean
+  plane keeps its texture and schedules no raster work. Publish each ready
+  plane independently unless a mask, blend, or other dependency requires
+  another plane's output.
+- A plane coordinator may dispatch independent dirty branches concurrently.
+  Reuse worker threads under a shared concurrency budget. Compose a parent
+  once its required child results are ready. Keep a worker available for ready
+  tasks while dependent work awaits completion.
+- Keep compositor calls and presentation on the thread required by the backend.
+  Background workers receive immutable inputs and own separate output buffers.
+  Verify that two dirty planes can start before either finishes, that one can
+  be published while the other is still rendering, and that idle planes issue
+  no work. See the [host layer design](../flashVM/doc/HOST_LAYERS.md#independent-plane-roots).
+
 ### Правила отрисовки IDE
 
 - Ввод, изменения, постановка заданий и показ результата работают по событиям.
@@ -126,3 +144,21 @@
   кэша не повод пересобирать стол. Восстанавливать только затронутое поддерево.
   Для каждой полной пересборки записывать причину. Приёмочные тесты штатных
   действий должны обнаруживать переход на этот путь.
+
+### Независимые плоскости композиции
+
+- У каждой независимо компонуемой плоскости Clutter3D и соответствующей ей
+  текстуры SDL3 свой корень, ревизия, сохранённый растр и постоянный фоновый
+  координатор. Грязные плоскости работают параллельно. Чистая плоскость
+  сохраняет текстуру без задания на растеризацию. Готовую плоскость можно
+  показать сразу, если маска, смешивание или другая операция не требуют
+  результата соседней плоскости.
+- Координатор плоскости может параллельно отправлять независимые грязные
+  ветви рабочим потокам. Переиспользовать потоки с общим бюджетом
+  параллельной работы. Собирать родителя по готовности нужных потомков.
+  Пока зависимые задания ждут результатов, потоки должны брать готовую работу.
+- Вызовы композитора и показ выполнять в потоке, требуемом бэкендом.
+  Фоновые потоки получают неизменяемые входы и пишут в раздельные буферы.
+  Проверять, что две грязные плоскости могут начать одновременно, готовую
+  плоскость можно показать до завершения другой, а чистые не ставят заданий.
+  См. [архитектуру слоёв хоста](../flashVM/doc/HOST_LAYERS.ru.md#независимые-корни-плоскостей).
