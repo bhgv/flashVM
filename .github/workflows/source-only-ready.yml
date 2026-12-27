@@ -1,7 +1,7 @@
 # Copyright (c) 2026 bhgv
 # EN: Publish the identical checked bidirectional text tree after ARM64 validation.
 # RU: Опубликовать идентичное проверенное дерево bidi-текста после проверки ARM64.
-name: Verify mixed-face bidi wrapping and paint on native ARM64
+name: Verify canonical PBJ ANY and ALL reductions on native ARM64
 on:
     push:
         branches: [source-only-v02572-prep]
@@ -21,13 +21,13 @@ jobs:
               id: candidate
               run: |
                   set -eu
-                  base=da1cd729baaa195a382683604d8aa02edbb03878
+                  base=669ea375702adb8adbd0f5d8b1f27292b68ba09f
                   cp tools/network-cmake310-transfer.diff "$RUNNER_TEMP/candidate.diff"
                   git fetch --no-tags --depth=1 https://github.com/bhgv/flashVM.git "$base"
                   git checkout --detach FETCH_HEAD
                   git apply --index "$RUNNER_TEMP/candidate.diff"
                   test "$(git rev-parse HEAD)" = "$base"
-                  test "$(cat flashVM/VERSION.txt)" = 0.2632
+                  test "$(cat flashVM/VERSION.txt)" = 0.2633
                   git diff --cached --check
                   # EN: Generation only refreshes checked-in source reference links.
                   # RU: Генерация обновляет лишь ссылки на исходники в документации.
@@ -36,6 +36,10 @@ jobs:
                   git diff --cached --check
                   python3 tools/check_source_only.py
                   echo "tree=$(git write-tree)" >> "$GITHUB_OUTPUT"
+                  # EN: Read-only inventory for separate SWF/API profile work (R02/R09).
+                  # RU: Инвентаризация только чтения для разделения профилей SWF/API (R02/R09).
+                  git grep -n -e 'native_version_allowed' -e 'swf10_native' -- flashVM/src || true
+                  git grep -n -e 'swf_version =' -e 'swf_version(' -- flashVM/src/avm2 flashVM/src/core flashVM/src/swf || true
                   sudo apt-get update
                   sudo apt-get install -y build-essential python3-fonttools python3-pil default-jre-headless ninja-build
                   for source in flashVM/tests/pbj*.c; do
@@ -76,6 +80,8 @@ jobs:
                   "$RUNNER_TEMP/filter-render-example"
                   gcc -std=c90 -pedantic-errors -Wall -Wextra -Werror -I"$root/flashVM/include" "$root"/flashVM/src/capi/pbj*.c "$root/flashVM/examples/embedding/pbj_prepare/main.c" -lm -o "$RUNNER_TEMP/prepare-example"
                   "$RUNNER_TEMP/prepare-example"
+                  gcc -std=c90 -pedantic-errors -Wall -Wextra -Werror -I"$root/flashVM/include" "$root"/flashVM/src/capi/pbj*.c "$root/flashVM/examples/embedding/pbj_number/main.c" -lm -o "$RUNNER_TEMP/number-example"
+                  "$RUNNER_TEMP/number-example"
                   "$CMAKE" --build . --target flashvm_examples_embedding_pbj_shader_layer_main -- -j4
                   ./flashvm_examples_embedding_pbj_shader_layer_main
                   "$CMAKE" --build . --target flashvm_examples_embedding_pbj_filter_textures_main -- -j4
@@ -132,7 +138,7 @@ jobs:
               run: |
                   set -eu
                   repo=https://github.com/bhgv/flashVM.git
-                  base=da1cd729baaa195a382683604d8aa02edbb03878
+                  base=669ea375702adb8adbd0f5d8b1f27292b68ba09f
                   expected="${{ needs.native.outputs.tree }}"
                   printf '%s\n' "$expected" | grep -Eq '^[0-9a-f]{40}$'
                   cp tools/network-cmake310-transfer.diff "$RUNNER_TEMP/network-cmake310-transfer.diff"
@@ -142,7 +148,7 @@ jobs:
                   git apply --index "$RUNNER_TEMP/network-cmake310-transfer.diff"
                   python3 flashVM/scripts/link_documentation_sources.py
                   git add -u
-                  test "$(cat flashVM/VERSION.txt)" = 0.2632
+                  test "$(cat flashVM/VERSION.txt)" = 0.2633
                   test "$(git write-tree)" = "$expected"
                   git diff --cached --check
                   git config core.hooksPath tools/git-hooks
@@ -206,8 +212,8 @@ jobs:
                   python3 ide/tests/check_global_help.py "$RUNNER_TEMP/help"
                   git config user.name bhgv
                   git config user.email bhgv@bhgv.bhgv
-                  message='v0.2632 Compose mixed-font bidi wraps in visual paint order'
-                  details='Resolve whole-paragraph context for exact mixed font and paint spans, shape the requested line, and select each paint by absolute glyph cluster. Preserve logical rows and draw order across RTL boundaries. Verify mixed sizes, green/red/green paths, pixel positions and both real engines; update Russian and English documentation.'
+                  message='v0.2633 Add canonical PBJ ANY and ALL boolean reductions'
+                  details='Admit canonical bool2 to bool4 reductions in the shared C90 decoder and interpreter, validate every swizzled read and preserve aliased destinations until success. Add exhaustive truth tables, atomic refusal and C and real SWF examples in both execution modes. Update RU and EN references.'
                   git commit -m "$message" -m "$details"
                   test "$(git rev-parse HEAD^{tree})" = "$expected"
                   validated=$(git rev-parse HEAD)
