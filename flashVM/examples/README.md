@@ -715,7 +715,7 @@ Shader-заливка и обводка / Shader fill and stroke.
 **Тип / Type:** исполняемый AS3 / runnable AS3.
 **README:** [EN](actionscript/swf10_shader_filter_apply/README.md) / [RU](actionscript/swf10_shader_filter_apply/README.ru.md).
 
-Применяет фильтр PBJ к растру с обрезкой и на месте. Applies PBJ filter with clipping and in-place output.
+Применяет фильтр PBJ к растру с расширением области, обрезкой и на месте. Applies PBJ filter with signed output extensions, clipping and in-place output.
 
 [ShaderFilterApplyMovie.as](actionscript/swf10_shader_filter_apply/ShaderFilterApplyMovie.as) · [API EN](../doc/AVM2_SWF10_SHADER_FILTER.md) / [RU](../doc/AVM2_SWF10_SHADER_FILTER.ru.md).
 
@@ -1726,9 +1726,9 @@ C90: аффинная и отображаемая сетка / Affine and mapped
 **Тип / Type:** исполняемый C90 / runnable C90.
 **README:** [EN](embedding/pbj_filter/README.md) / [RU](embedding/pbj_filter/README.ru.md).
 
-Вычисляет расширенный прямоугольник фильтра без растра. Computes extended filter rectangle without a bitmap.
+Вычисляет расширенный прямоугольник и сетку фильтра с отсечением без растра. Computes extended filter bounds and clipped sample grid without a bitmap.
 
-[main.c](embedding/pbj_filter/main.c) · [API EN](../doc/PBJ_FILTER_BOUNDS.md) / [RU](../doc/PBJ_FILTER_BOUNDS.ru.md).
+[main.c](embedding/pbj_filter/main.c) · [API EN](../doc/PBJ_FILTER_BOUNDS.md) / [RU](../doc/PBJ_FILTER_BOUNDS.ru.md) · [Grid EN](../doc/FVM_PBJ_FILTER_EXTENDED_GRID.md) / [RU](../doc/FVM_PBJ_FILTER_EXTENDED_GRID.ru.md).
 
 [К оглавлению](#оглавление).
 

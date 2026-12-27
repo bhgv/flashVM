@@ -4,6 +4,18 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2617 — R08 · Signed ShaderFilter output extensions
+
+The whole-source [extended-grid C API](FVM_PBJ_FILTER_EXTENDED_GRID.md) preserves
+source-local sample centers, computes the signed enlargement/crop and clips the
+destination without overflow or allocation. The existing detached ShaderGrid
+executes the extended positive domain before atomic publication. Empty extents
+are no-ops after plan/output admission; positive overflows reject. [C tutorial](../examples/embedding/pbj_filter/README.md)
+and [AS3 tutorial](../examples/actionscript/swf10_shader_filter_apply/README.md)
+exercise asymmetric edges, clipping, negative/empty extents and shifted in-place
+application. Explicit finite CPU profile, not independently certified historical
+placement. Nonzero sourceRect origin, scene filtering and GPU parity remain open.
+
 ## 0.2616 — R08 · Projective Shader interoperability probes
 
 The existing projective Shader path is now explicitly exercised with indexed

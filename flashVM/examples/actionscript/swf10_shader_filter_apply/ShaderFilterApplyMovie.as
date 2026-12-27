@@ -50,8 +50,8 @@ package
             trace("alias", pixel(square, 0, 0), pixel(square, 1, 0),
                 pixel(square, 0, 1), pixel(square, 1, 1));
 
-            // EN: Nonzero-origin subrectangles/extension rendering leave pixels unchanged.
-            // RU: Подобласти с ненулевым origin/расширения оставляют пиксели неизменными.
+            // EN: Nonzero-origin subrectangles still require historical verification.
+            // RU: Подобласти с ненулевым origin требуют исторической проверки.
             try
             {
                 square.applyFilter(square, new Rectangle(1, 0, 1, 1), new Point(), filter);
@@ -61,16 +61,48 @@ package
             {
                 trace("rect blocked", pixel(square, 1, 0));
             }
+            // EN: Extend asymmetrically around the original source origin.
+            // RU: Несимметрично расширить вокруг исходного начала координат.
+            filter.shader = new Shader(program(4, false, false));
             filter.leftExtension = 1;
-            try
-            {
-                square.applyFilter(square, square.rect, new Point(), filter);
-                trace("unexpected extension");
-            }
-            catch (e:Error)
-            {
-                trace("extension blocked", pixel(square, 1, 0));
-            }
+            filter.topExtension = 1;
+            filter.rightExtension = 2;
+            filter.bottomExtension = 1;
+            var expanded:BitmapData = new BitmapData(6, 4, true, 0xff0000ff);
+            expanded.applyFilter(source, source.rect, new Point(2, 1), filter);
+            trace("extended", pixel(expanded, 0, 1), pixel(expanded, 1, 1),
+                pixel(expanded, 2, 1), pixel(expanded, 3, 1), pixel(expanded, 4, 1),
+                pixel(expanded, 2, 0), pixel(expanded, 2, 2), pixel(expanded, 2, 3));
+
+            // EN: Clip the enlarged grid without moving the shader's coordinates.
+            // RU: Отсечь расширенную сетку без сдвига координат шейдера.
+            target.fillRect(target.rect, 0xff0000ff);
+            target.applyFilter(source, source.rect, new Point(), filter);
+            trace("extended clip", pixel(target, 0, 0), pixel(target, 1, 0),
+                pixel(target, 2, 0), pixel(target, 0, 1));
+
+            // EN: Negative extension removes the first original column.
+            // RU: Отрицательное расширение убирает первый исходный столбец.
+            filter.leftExtension = -1;
+            filter.topExtension = 0;
+            filter.rightExtension = 0;
+            filter.bottomExtension = 0;
+            target.fillRect(target.rect, 0xff0000ff);
+            target.applyFilter(source, source.rect, new Point(), filter);
+            trace("crop", pixel(target, 0, 0), pixel(target, 1, 0), pixel(target, 2, 0));
+
+            // EN: Empty output must not publish any pixels.
+            // RU: Пустой выход не должен публиковать пиксели.
+            filter.leftExtension = -2;
+            target.applyFilter(source, source.rect, new Point(), filter);
+            trace("empty", pixel(target, 0, 0), pixel(target, 1, 0), pixel(target, 2, 0));
+
+            // EN: Aliased source/target with extension and shifted origin.
+            // RU: Совпадающие источник и цель при расширении и сдвиге начала.
+            filter.leftExtension = 1;
+            square.applyFilter(square, square.rect, new Point(1, 0), filter);
+            trace("extended alias", pixel(square, 0, 0), pixel(square, 1, 0),
+                pixel(square, 0, 1), pixel(square, 1, 1));
         }
 
 

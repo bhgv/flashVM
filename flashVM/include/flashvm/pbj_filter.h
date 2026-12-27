@@ -64,6 +64,38 @@ typedef struct FVM_PbjFilterRegion {
 FVM_API FVM_Result fvm_pbj_filter_region(uint32_t source_width, uint32_t source_height,
     uint32_t dest_width, uint32_t dest_height, int32_t x, int32_t y, FVM_PbjFilterRegion *out);
 
+
+/* EN: Full extended grid in source-local pixels, plus its visible destination
+ * intersection. region.source_x/y index the extended grid, not the bitmap.
+ * RU: Полная расширенная сетка в локальных пикселях источника и видимое
+ * пересечение с назначением. region.source_x/y индексируют сетку, не растр.
+ */
+typedef struct FVM_PbjFilterGrid {
+    double origin_x;          /* EN: First sample center X. / RU: X центра первого отсчёта. */
+    double origin_y;          /* EN: First sample center Y. / RU: Y центра первого отсчёта. */
+    uint32_t width;           /* EN: Full grid columns. / RU: Столбцы всей сетки. */
+    uint32_t height;          /* EN: Full grid rows. / RU: Строки всей сетки. */
+    FVM_PbjFilterRegion clip; /* EN: Visible window. / RU: Видимое окно. */
+} FVM_PbjFilterGrid;
+
+
+/* EN: Plan a whole-source filter with signed extensions. The original source
+ * origin lands at (x,y); sample centers start at (0.5-left,0.5-top).
+ * A nonpositive extent gives an empty grid (both sizes and clip zero).
+ * Positive extents exceeding uint32 capacity give FVM_OUT_OF_MEMORY.
+ * Invalid dimensions/pointers give FVM_INVALID_ARGUMENT. Preserve out on
+ * failure; no allocation or pixel access. The caller budgets actual samples.
+ * RU: Спланировать фильтр целого источника со знаковыми расширениями.
+ * Начало источника попадает в (x,y); центры начинаются в (0.5-left,0.5-top).
+ * Неположительный размер даёт пустую сетку (оба размера и clip нулевые).
+ * Положительные размеры вне uint32 дают FVM_OUT_OF_MEMORY.
+ * Неверные размеры/указатели дают FVM_INVALID_ARGUMENT. При отказе out
+ * неизменен; без выделения памяти и чтения пикселей. Бюджет — у вызывающего.
+ */
+FVM_API FVM_Result fvm_pbj_filter_extended_grid(uint32_t source_width, uint32_t source_height,
+    const FVM_PbjFilterExtensions *extensions, uint32_t dest_width, uint32_t dest_height,
+    int32_t x, int32_t y, FVM_PbjFilterGrid *out);
+
 #ifdef __cplusplus
 }
 #endif

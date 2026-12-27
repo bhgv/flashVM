@@ -8,7 +8,20 @@
 
 ## Finite CPU raster profile
 
-`BitmapData.applyFilter(source, sourceRect, destPoint, filter)` executes a filter when sourceRect has zero x/y and finite width/height (rectangle dimensions are ignored), all extensions are zero, destPoint is converted to an AS3 signed word, PBJ output is float3/4 and the first declared texture has four channels. The first declared texture is overridden by source instead of its assigned ShaderInput, others use current ShaderData inputs. Outside centers return zero. Sources are snapshotted before execution, so in-place application is allowed. The same [grid service](../src/avm2/shader_grid.cpp) serves ShaderJob and ShaderFilter. The result is translated and clipped with the common C geometry, destination pixels outside the region are preserved and RGBA uses the common converter. No partial result on execution or budget failure. [Tutorial](../examples/actionscript/swf10_shader_filter_apply/README.md).
+`BitmapData.applyFilter(source, sourceRect, destPoint, filter)` executes a filter when sourceRect has zero x/y and finite width/height (rectangle dimensions are ignored), extensions are signed pixel counts, destPoint is converted to an AS3 signed word, PBJ output is float3/4 and the first declared texture has four channels. The first declared texture is overridden by source instead of its assigned ShaderInput, others use current ShaderData inputs. Outside centers return zero. Sources are snapshotted before execution, so in-place application is allowed. The same [grid service](../src/avm2/shader_grid.cpp) serves ShaderJob and ShaderFilter. The result is translated and clipped with the common C geometry, destination pixels outside the region are preserved and RGBA uses the common converter. No partial result on execution or budget failure. [Tutorial](../examples/actionscript/swf10_shader_filter_apply/README.md).
 
-Nonzero-origin sourceRect, nonfinite rectangle dimensions, nonzero application extensions and display ShaderFilter assignment explicitly reject. GPU/async, historical alpha and complex coordinate comparisons remain open. Zero-origin behavior follows the observation in [the compatibility implementation](https://github.com/ruffle-rs/ruffle/blob/f6e1b2d7f1350948931688b242840338887be56a/core/src/avm2/globals/flash/display/bitmap_data.rs); nonzero origin and hardware differences need separate historical verification.
+The [extended grid C API](FVM_PBJ_FILTER_EXTENDED_GRID.md) plans the whole
+source-local output: the first center is (0.5 − leftExtension, 0.5 − topExtension),
+the original source origin remains at destPoint and each sample step is one pixel.
+Positive extensions enlarge the result and negative extensions crop it. PBJ sees
+the unmodified source snapshot; outside it the same zero sampling policy applies.
+The enlarged grid is evaluated privately before clipping and pixel conversion, so
+offscreen samples still consume work and can fail a numerical plan. A nonpositive
+extent is a no-op after validating the program and output arity, without preparing
+texture bindings; an unrepresentable or over-budget positive grid fails without
+destination publication. This is the explicit finite FlashVM CPU application
+profile based on the [documented extent purpose](https://m.3gpp2.org/cfdocs/htmldocs/ASDoc/flash/filters/ShaderFilter.html),
+not independently measured historical extension placement.
+
+Nonzero-origin sourceRect, nonfinite rectangle dimensions and display ShaderFilter assignment explicitly reject. GPU/async, historical alpha and complex coordinate comparisons remain open. Zero-origin behavior follows the observation in [the compatibility implementation](https://github.com/ruffle-rs/ruffle/blob/f6e1b2d7f1350948931688b242840338887be56a/core/src/avm2/globals/flash/display/bitmap_data.rs); nonzero origin and hardware differences need separate historical verification.
 [Affine PBJ grid](FVM_PBJ_NUMBER_GRID_RUN_AFFINE_RANGE.md) · [Retained Shader painting](AVM2_SWF10_GRAPHICS_SHADER_FILL.md).

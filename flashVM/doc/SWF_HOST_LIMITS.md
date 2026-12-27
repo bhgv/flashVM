@@ -229,6 +229,9 @@ Use a stable ID, series/commit or run, date, exact attempted operation, observed
 
 | L162 / 0.2615–0.2616 | [CI 52045653443](https://github.com/bhgv/flashVM/actions/runs/52045653443) passed native ARM64 and reached publication; master changed concurrently to dc2660c76 (two DesktopIDE commits). | Expected-head check prevented overwrite. Rebased on the newer master, checked FlashVM and IDE path trees independently. No force push; prior candidate native evidence retained. |
 
+| L163 / 0.2617 | Whole-source ShaderFilter signed extension rendering uses the shared C90 grid geometry; positive extent enlarged, negative extent cropped, empty extent no-op after plan admission. | Independent historical extension placement not certified. Nonzero sourceRect origin still rejects; pinned compatibility implementation explicitly notes platform-dependent crop/translation. Display ShaderFilter and GPU remain open. [Contract](AVM2_SWF10_SHADER_FILTER.md). |
+| L164 / 0.2617 | Local attempt to read pinned Ruffle promisor object core/src/bitmap/operations.rs failed with TLS self-signed certificate chain. | No bypass. Already available pinned bitmap_data.rs and documented extent purpose consulted; missing additional reference implementation does not certify historical behavior. |
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

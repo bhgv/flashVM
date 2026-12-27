@@ -135,13 +135,13 @@ FVM_Result apply_shader_filter(FVM_Object &target, const FVM_Value *args, FVM_Va
     FVM_PbjFilterExtensions ext;
     shader_filter_extensions(*args[3].object, ext);
     if (rect[0] != 0 || rect[1] != 0 || !(rect[2] >= -DBL_MAX && rect[2] <= DBL_MAX) ||
-        !(rect[3] >= -DBL_MAX && rect[3] <= DBL_MAX) || ext.left || ext.top || ext.right || ext.bottom)
+        !(rect[3] >= -DBL_MAX && rect[3] <= DBL_MAX))
     {
         return invalid(context, FVM_UNSUPPORTED);
     }
-    FVM_PbjFilterRegion region;
-    status = fvm_pbj_filter_region(source->width, source->height, bitmap->width, bitmap->height,
-        pixel_offset(point[0]), pixel_offset(point[1]), &region);
+    FVM_PbjFilterGrid geometry;
+    status = fvm_pbj_filter_extended_grid(source->width, source->height, &ext,
+        bitmap->width, bitmap->height, pixel_offset(point[0]), pixel_offset(point[1]), &geometry);
     if (status != FVM_OK)
     {
         return invalid(context, status);
@@ -157,19 +157,28 @@ FVM_Result apply_shader_filter(FVM_Object &target, const FVM_Value *args, FVM_Va
     {
         return raise_error(context, NativeArgumentError, "Shader output incompatible with BitmapData", 2162);
     }
+    /* EN: No positive output area; the program was admitted, but there are
+     * no texture samples to prepare and no destination bytes to publish.
+     * RU: Нет положительной области выхода; программа допущена, но нет
+     * отсчётов для подготовки текстур и байтов назначения для публикации. */
+    if (!geometry.width || !geometry.height)
+    {
+        fvm_value_undefined(&out);
+        return FVM_OK;
+    }
     FVM_PbjFloatGrid grid;
-    grid.width = source->width;
-    grid.height = source->height;
+    grid.width = geometry.width;
+    grid.height = geometry.height;
     grid.coordinate = FVM_PBJ_GRID_NO_COORDINATE;
-    grid.origin_x = 0.5;
-    grid.origin_y = 0.5;
+    grid.origin_x = geometry.origin_x;
+    grid.origin_y = geometry.origin_y;
     grid.step_x = 1.0;
     grid.step_y = 1.0;
     fvm_detail::vector<float> output;
     status = plan.run(work, grid, bitmap->pixels.size(), source, output);
     if (status == FVM_OK)
     {
-        status = publish(target, *bitmap, work, region, grid.width, output,
+        status = publish(target, *bitmap, work, geometry.clip, grid.width, output,
             static_cast<unsigned int>(plan.info().output_count));
     }
     if (status == FVM_OK)
