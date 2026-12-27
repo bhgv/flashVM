@@ -1,5 +1,8 @@
 [Global help for every component](../docs/GLOBAL_HELP.md)
 
+[Native AGAL1 programs (R14/R15)](doc/GRAPHICS_PROGRAM.md) · [C90 tutorial](examples/embedding/graphics_program/README.md).
+
+
 [AS3 textures (R14)](doc/AVM2_STAGE3D_TEXTURES.md) · [Layout](doc/FVM_GRAPHICS_TEXTURE_LAYOUT.md).
 
 [Native C API table v1 (R55)](doc/NATIVE_API.md) · [C89 tutorial](examples/extending/native_api/README.md).
@@ -38,7 +41,7 @@
 
 [Source-only builds and binary policy](../docs/SOURCE-ONLY.md)
 
-Development version **0.2687** (see [VERSION.txt](VERSION.txt)). New commit subjects
+Development version **0.2690** (see [VERSION.txt](VERSION.txt)). New commit subjects
 start with `v<version> ` and an English description. Increase the subversion before each
 commit and append `-v<version>` before `.zip` in delivered source/Git archive names.
 

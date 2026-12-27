@@ -101,7 +101,7 @@ FVM_API FVM_Result fvm_graphics_texture_layout(unsigned int width, unsigned int 
 static DeviceBuffer *texture_entry(FVM_GraphicsDevice *device, FVM_GraphicsHandle handle)
 {
     DeviceBuffer *entry = fvm_graphics_device_lookup(device, handle);
-    return entry && entry->texture.faces ? entry : NULL;
+    return entry && entry->native && entry->texture.faces ? entry : NULL;
 }
 
 

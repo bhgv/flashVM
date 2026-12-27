@@ -25,7 +25,7 @@ static FVM_Result validate_command(FVM_GraphicsDevice *device, const FVM_Graphic
     case FVM_GRAPHICS_COMMAND_UPLOAD:
         upload = &command->args.upload;
         entry = fvm_graphics_device_lookup(device, upload->handle);
-        if (!entry || entry->texture.faces || upload->offset > entry->bytes || upload->bytes > entry->bytes - upload->offset ||
+        if (!entry || !entry->native || entry->texture.faces || upload->offset > entry->bytes || upload->bytes > entry->bytes - upload->offset ||
             (upload->bytes && !upload->data))
         {
             return FVM_INVALID_ARGUMENT;

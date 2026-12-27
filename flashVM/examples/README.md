@@ -149,6 +149,7 @@
     - [geometry](#example-embedding-geometry) — <small><em>Point, Matrix и Rectangle — AS-исходник</em></small>
     - [gradients](#example-embedding-gradients) — <small><em>Градиенты, RGB/linearRGB и внутренние focal-позиции</em></small>
     - [graphics_buffers](#example-embedding-graphics_buffers) — <small><em>C90: буферы вершин и индексов / Vertex and index buffers</em></small>
+    - [graphics_program](#example-embedding-graphics_program) — <small><em>C90: пары AGAL1 / AGAL1 program pairs</em></small>
     - [graphics_mesh](#example-embedding-graphics_mesh) — <small><em>C89: индексы, отсечение и UVT треугольников / Triangle indices, culling and UVT</em></small>
     - [graphics_mesh_draw](#example-embedding-graphics_mesh_draw) — <small><em>C89: текстурный растр треугольников / Textured triangle raster</em></small>
     - [graphics_mesh_project](#example-embedding-graphics_mesh_project) — <small><em>C89: перспектива UVT / UVT projection</em></small>
@@ -1835,6 +1836,17 @@ AS2-исходник использует Point, Matrix и Rectangle: перен
 C89 helpers сравнивают spread-обводки, RGB/linearRGB midpoint и signed interior focal по реальным пикселям; путь и буфер сохраняют владение main.
 
 [К оглавлению](#оглавление).
+
+<a id="example-embedding-graphics_program"></a>
+
+#### graphics_program
+
+C90: создать пару AGAL1, вычислить цвет без GPU и освободить ресурс /
+Create an AGAL1 pair, evaluate color without GPU and release the resource.
+
+**README:** [EN](embedding/graphics_program/README.md) / [RU](embedding/graphics_program/README.ru.md).
+
+[main.c](embedding/graphics_program/main.c) · [API](../doc/GRAPHICS_PROGRAM.md) / [RU](../doc/GRAPHICS_PROGRAM.ru.md).
 
 <a id="example-embedding-graphics_buffers"></a>
 

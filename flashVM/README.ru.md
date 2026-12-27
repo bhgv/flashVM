@@ -1,5 +1,8 @@
 [Глобальная справка всех компонентов](../docs/GLOBAL_HELP.ru.md)
 
+[Нативные программы AGAL1 (R14/R15)](doc/GRAPHICS_PROGRAM.ru.md) · [Пример C90](examples/embedding/graphics_program/README.ru.md).
+
+
 [Текстуры AS3 (R14)](doc/AVM2_STAGE3D_TEXTURES.ru.md) · [Layout](doc/FVM_GRAPHICS_TEXTURE_LAYOUT.ru.md).
 
 [Таблица нативного C API v1 (R55)](doc/NATIVE_API.ru.md) · [Туториал C89](examples/extending/native_api/README.ru.md).
@@ -38,7 +41,7 @@
 
 [Сборка из исходников и запрет бинарей в Git](../docs/SOURCE-ONLY.ru.md)
 
-Версия разработки **0.2687** ([VERSION.txt](VERSION.txt)). Текущие этапы
+Версия разработки **0.2690** ([VERSION.txt](VERSION.txt)). Текущие этапы
 [роудмапа](doc/ROADMAP.md) остаются открытыми; текущие доказательства и
 ограничения описаны в [приёмке](doc/RELEASE_ACCEPTANCE.md).
 

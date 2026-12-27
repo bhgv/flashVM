@@ -1,5 +1,8 @@
 # Глобальная справка проекта
 
+[Нативные программы AGAL1 (R14/R15)](../flashVM/doc/GRAPHICS_PROGRAM.ru.md) · [Пример C90](../flashVM/examples/embedding/graphics_program/README.ru.md).
+
+
 [Таблица нативного C API v1 (R55)](../flashVM/doc/NATIVE_API.ru.md) · [Туториал C89](../flashVM/examples/extending/native_api/README.ru.md).
 
 [Бинарный текст Base64/hex: общий C API (R53)](../flashVM/doc/BINARY_TEXT.ru.md) · [Туториал C90](../flashVM/examples/embedding/binary_text/README.ru.md).

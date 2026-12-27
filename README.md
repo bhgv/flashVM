@@ -1,5 +1,8 @@
 [Global help for every component](docs/GLOBAL_HELP.md)
 
+[Native AGAL1 programs (R14/R15)](flashVM/doc/GRAPHICS_PROGRAM.md) · [C90 tutorial](flashVM/examples/embedding/graphics_program/README.md).
+
+
 [Editor idle waits and unchanged frames](disVM/runtime/EDITOR-IDLE.md).
 
 [Learn ActionScript 3 from scratch](ide/as3/course/README.md)
@@ -12,7 +15,7 @@
 
 [First steps / Первые шаги](README-FIRSTSTEPS.md) · [English](README-FIRSTSTEPS.en.md)
 
-Development version **0.2687**. [Русская версия](README.ru.md).
+Development version **0.2690**. [Русская версия](README.ru.md).
 [Source-only builds and binary policy](docs/SOURCE-ONLY.md)
 
 [Standard cursor requests](flashVM/doc/AVM2_MOUSE_CURSOR.md) · [SDL cursor shapes](flashVM/doc/AVM2_CURSOR_SDL.md) · [Custom cursor snapshots](flashVM/doc/AVM2_CURSOR_IMAGE.md) · [MouseCursorData](flashVM/doc/AVM2_CURSOR_DATA.md) · [AUTO cursor by target](flashVM/doc/FVM_INPUT_RESOLVE_CURSOR.md) · [Native StageVideo planes](flashVM/doc/STAGE_VIDEO_PLANES.md) · [CPU StageVideo composition](flashVM/doc/FVM_STAGE_VIDEO_COMPOSITE.md) · [StageVideo events](flashVM/doc/AVM2_STAGE_VIDEO_EVENTS.md) · [StageVideo objects](flashVM/doc/AVM2_STAGE_VIDEO.md).

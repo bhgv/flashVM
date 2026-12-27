@@ -36,7 +36,7 @@ Source line links describe the current checkout, including in historical notes.
 | --- | --- | --- |
 | `FVM_ERROR` | enum constant | [include/flashvm/flashvm.h:45](../include/flashvm/flashvm.h#L45) |
 | `fvm_graphics_device_get_pipeline` | function | [include/flashvm/graphics_device.h:344](../include/flashvm/graphics_device.h#L344) |
-| `FVM_GraphicsDevice` | struct | [src/capi/graphics_device_internal.h:32](../src/capi/graphics_device_internal.h#L32) |
+| `FVM_GraphicsDevice` | struct | [src/capi/graphics_device_internal.h:36](../src/capi/graphics_device_internal.h#L36) |
 | `FVM_GraphicsPipelineState` | struct | [include/flashvm/graphics_device.h:284](../include/flashvm/graphics_device.h#L284) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `FVM_NOT_FOUND` | enum constant | [include/flashvm/flashvm.h:49](../include/flashvm/flashvm.h#L49) |

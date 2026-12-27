@@ -41,7 +41,7 @@ DeviceBuffer *fvm_graphics_device_lookup(FVM_GraphicsDevice *device, FVM_Graphic
     for (i = 0; i < device->config.buffer_limit; ++i)
     {
         DeviceBuffer *entry = device->buffers + i;
-        if (entry->native && entry->token == handle.token)
+        if (entry->token == handle.token)
         {
             return entry;
         }
@@ -50,11 +50,69 @@ DeviceBuffer *fvm_graphics_device_lookup(FVM_GraphicsDevice *device, FVM_Graphic
 }
 
 
+/* EN: See graphics_device_internal.h. Preflight shared retained resource limits.
+ * RU: См. graphics_device_internal.h. Проверить общие пределы ресурсов. */
+FVM_Result fvm_graphics_device_prepare_storage(FVM_GraphicsDevice *device,
+    size_t bytes, DeviceBuffer **out)
+{
+    unsigned int i;
+    if (!device || !bytes || !out)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    if (device->info.lost)
+    {
+        return FVM_ERROR;
+    }
+    if (device->next_token == TOKEN_MAX)
+    {
+        return FVM_UNSUPPORTED;
+    }
+    if (bytes > device->config.byte_limit - device->info.used_bytes ||
+        device->info.buffers == device->config.buffer_limit)
+    {
+        return FVM_OUT_OF_MEMORY;
+    }
+    for (i = 0; i < device->config.buffer_limit; ++i)
+    {
+        DeviceBuffer *entry = device->buffers + i;
+        if (!entry->token)
+        {
+            *out = entry;
+            return FVM_OK;
+        }
+    }
+    return FVM_ERROR;
+}
+
+
+/* EN/RU: Contract/Договор — graphics_device_internal.h. */
+void fvm_graphics_device_publish_storage(FVM_GraphicsDevice *device,
+    DeviceBuffer *entry, size_t bytes, FVM_GraphicsHandle *out)
+{
+    entry->token = ++device->next_token;
+    entry->bytes = bytes;
+    ++device->info.buffers;
+    device->info.used_bytes += (unsigned long)bytes;
+    out->owner = device;
+    out->token = entry->token;
+}
+
+
 /* EN: Release one live entry; callback does not fail or re-enter the VM.
- * RU: Удалить живую запись; callback не падает и не входит в VM. */
+ * Common-only resources do not enter the provider's buffer callback.
+ * RU: Удалить живую запись; callback не падает и не входит в VM.
+ * Общие ресурсы не вызывают callback буфера провайдера. */
 void fvm_graphics_device_release_storage(FVM_GraphicsDevice *device, DeviceBuffer *entry)
 {
-    device->backend.buffer_dispose(device->state, entry->native);
+    if (entry->local_dispose)
+    {
+        entry->local_dispose(entry->local);
+    }
+    else
+    {
+        device->backend.buffer_dispose(device->state, entry->native);
+    }
     device->info.used_bytes -= (unsigned long)entry->bytes;
     --device->info.buffers;
     memset(entry, 0, sizeof(*entry));
@@ -237,51 +295,30 @@ FVM_API FVM_Result fvm_graphics_device_readback(FVM_GraphicsDevice *device, void
 /* EN/RU: Contract/Договор — graphics_device.h. */
 FVM_API FVM_Result fvm_graphics_buffer_create(FVM_GraphicsDevice *device, size_t bytes, FVM_GraphicsHandle *out)
 {
-    unsigned int i;
+    DeviceBuffer *entry;
     FVM_Result result;
     void *native = NULL;
-    if (!device || !out || !bytes)
+    if (!out)
     {
         return FVM_INVALID_ARGUMENT;
     }
-    if (device->info.lost)
+    result = fvm_graphics_device_prepare_storage(device, bytes, &entry);
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    result = device->backend.buffer_create(device->state, bytes, &native);
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    if (!native)
     {
         return FVM_ERROR;
     }
-    if (device->next_token == TOKEN_MAX)
-    {
-        return FVM_UNSUPPORTED;
-    }
-    if (bytes > device->config.byte_limit - device->info.used_bytes ||
-        device->info.buffers == device->config.buffer_limit)
-    {
-        return FVM_OUT_OF_MEMORY;
-    }
-    for (i = 0; i < device->config.buffer_limit; ++i)
-    {
-        DeviceBuffer *entry = device->buffers + i;
-        if (!entry->native)
-        {
-            result = device->backend.buffer_create(device->state, bytes, &native);
-            if (result != FVM_OK)
-            {
-                return result;
-            }
-            if (!native)
-            {
-                return FVM_ERROR;
-            }
-            entry->native = native;
-            entry->token = ++device->next_token;
-            entry->bytes = bytes;
-            ++device->info.buffers;
-            device->info.used_bytes += (unsigned long)bytes;
-            out->owner = device;
-            out->token = entry->token;
-            return FVM_OK;
-        }
-    }
-    return FVM_ERROR;
+    entry->native = native;
+    fvm_graphics_device_publish_storage(device, entry, bytes, out);
+    return FVM_OK;
 }
 
 
@@ -290,7 +327,7 @@ FVM_API FVM_Result fvm_graphics_buffer_upload(FVM_GraphicsDevice *device, FVM_Gr
     size_t offset, const void *data, size_t bytes)
 {
     DeviceBuffer *entry = fvm_graphics_device_lookup(device, handle);
-    if (!entry || entry->texture.faces || offset > entry->bytes || bytes > entry->bytes - offset || (bytes && !data))
+    if (!entry || !entry->native || entry->texture.faces || offset > entry->bytes || bytes > entry->bytes - offset || (bytes && !data))
     {
         return FVM_INVALID_ARGUMENT;
     }
@@ -302,7 +339,7 @@ FVM_API FVM_Result fvm_graphics_buffer_upload(FVM_GraphicsDevice *device, FVM_Gr
 FVM_API FVM_Result fvm_graphics_buffer_dispose(FVM_GraphicsDevice *device, FVM_GraphicsHandle handle)
 {
     DeviceBuffer *entry = fvm_graphics_device_lookup(device, handle);
-    if (!entry || entry->texture.faces)
+    if (!entry || !entry->native || entry->texture.faces)
     {
         return FVM_INVALID_ARGUMENT;
     }
@@ -337,7 +374,7 @@ FVM_API FVM_Result fvm_graphics_device_lose(FVM_GraphicsDevice *device)
     for (i = 0; i < device->config.buffer_limit; ++i)
     {
         DeviceBuffer *entry = device->buffers + i;
-        if (entry->native)
+        if (entry->token)
         {
             fvm_graphics_device_release_storage(device, entry);
         }

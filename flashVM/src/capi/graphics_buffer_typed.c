@@ -61,7 +61,7 @@ FVM_API FVM_Result fvm_graphics_buffer_info(FVM_GraphicsDevice *device,
     FVM_GraphicsHandle handle, FVM_GraphicsBufferInfo *out)
 {
     const DeviceBuffer *entry = fvm_graphics_device_lookup(device, handle);
-    if (!entry || entry->texture.faces || !out || out->struct_size != sizeof(*out))
+    if (!entry || !entry->native || entry->texture.faces || !out || out->struct_size != sizeof(*out))
     {
         return FVM_INVALID_ARGUMENT;
     }
@@ -79,7 +79,7 @@ FVM_API FVM_Result fvm_graphics_buffer_upload_elements(FVM_GraphicsDevice *devic
     FVM_GraphicsHandle handle, size_t start, size_t count, const void *data, size_t bytes)
 {
     const DeviceBuffer *entry = fvm_graphics_device_lookup(device, handle);
-    if (!entry || !entry->stride || start > entry->elements ||
+    if (!entry || !entry->native || !entry->stride || start > entry->elements ||
         count > entry->elements - start || bytes != count * entry->stride ||
         (bytes && !data))
     {
