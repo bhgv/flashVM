@@ -1,7 +1,7 @@
 # Copyright (c) 2026 bhgv
 # EN: Publish the identical checked bidirectional text tree after ARM64 validation.
 # RU: Опубликовать идентичное проверенное дерево bidi-текста после проверки ARM64.
-name: Verify bidirectional FTE complete paragraphs on native ARM64
+name: Verify paragraph-context FTE line wrapping on native ARM64
 on:
     push:
         branches: [source-only-v02572-prep]
@@ -21,13 +21,13 @@ jobs:
               id: candidate
               run: |
                   set -eu
-                  base=26c9241eb2ee84791d0126fe0a30aadc33f108d9
+                  base=b67e953f93de0cf17506131f5eb5cb8f6f014717
                   cp tools/network-cmake310-transfer.diff "$RUNNER_TEMP/candidate.diff"
                   git fetch --no-tags --depth=1 https://github.com/bhgv/flashVM.git "$base"
                   git checkout --detach FETCH_HEAD
                   git apply --index "$RUNNER_TEMP/candidate.diff"
                   test "$(git rev-parse HEAD)" = "$base"
-                  test "$(cat flashVM/VERSION.txt)" = 0.2630
+                  test "$(cat flashVM/VERSION.txt)" = 0.2631
                   git diff --cached --check
                   # EN: Generation only refreshes checked-in source reference links.
                   # RU: Генерация обновляет лишь ссылки на исходники в документации.
@@ -105,10 +105,10 @@ jobs:
                   "$CMAKE" --build . --target flashvm_examples_embedding_movie_raster_poll_main -- -j4
                   "$CMAKE" -DFVM_RUFFLE_ASC_ROOT="$ruffle" .
                   "$CTEST" -R '^flashvm_examples_embedding_movie_raster_poll_main$' -V
-                  for target in avm2_font_metrics_device font_fte_metrics; do
+                  for target in avm2_font_metrics_device font_fte_metrics text_layout_line_at; do
                       "$CMAKE" --build . --target "flashvm_tests_$target" -- -j4
                   done
-                  "$CTEST" -R '^flashvm_tests_(font_fte_metrics|avm2_font_metrics_device)$|^flashvm_fte_bidi_source$' -V
+                  "$CTEST" -R '^flashvm_tests_(font_fte_metrics|avm2_font_metrics_device|text_layout_line_at)$|^flashvm_fte_bidi_source$' -V
                   python3 "$asc_dir/run_asc_trace.py" --runner "$PWD/flashvm_tests_avm2_font_metrics_device" \
                       --ruffle "$ruffle" --swf-version 10 "$root/flashVM/examples/actionscript/swf10_font_metrics/DeviceMetricsMovie.as"
                   python3 "$asc_dir/run_asc_trace.py" --runner "$PWD/flashvm_tests_avm2_timeline" \
@@ -132,7 +132,7 @@ jobs:
               run: |
                   set -eu
                   repo=https://github.com/bhgv/flashVM.git
-                  base=26c9241eb2ee84791d0126fe0a30aadc33f108d9
+                  base=b67e953f93de0cf17506131f5eb5cb8f6f014717
                   expected="${{ needs.native.outputs.tree }}"
                   printf '%s\n' "$expected" | grep -Eq '^[0-9a-f]{40}$'
                   cp tools/network-cmake310-transfer.diff "$RUNNER_TEMP/network-cmake310-transfer.diff"
@@ -142,7 +142,7 @@ jobs:
                   git apply --index "$RUNNER_TEMP/network-cmake310-transfer.diff"
                   python3 flashVM/scripts/link_documentation_sources.py
                   git add -u
-                  test "$(cat flashVM/VERSION.txt)" = 0.2630
+                  test "$(cat flashVM/VERSION.txt)" = 0.2631
                   test "$(git write-tree)" = "$expected"
                   git diff --cached --check
                   git config core.hooksPath tools/git-hooks
@@ -184,10 +184,10 @@ jobs:
                           -DFVM_DEFS_FILE="$root/flashVM/cmake/profiles/text-jit.defs" \
                           -DFVM_ENABLE_STYXRPC=OFF -DFVM_BUILD_DESKTOP_FRONTEND=OFF \
                           -DFVM_BUILD_TESTS=ON -DFVM_BUILD_EXAMPLES=OFF -DFVM_RUFFLE_ASC_ROOT="$ruffle"
-                      for target in avm2_font_metrics_device font_fte_metrics; do
+                      for target in avm2_font_metrics_device font_fte_metrics text_layout_line_at; do
                           cmake --build . --target "flashvm_tests_$target" -- -j4
                       done
-                      ctest -R '^flashvm_tests_(font_fte_metrics|avm2_font_metrics_device)$|^flashvm_fte_bidi_source$' -V
+                      ctest -R '^flashvm_tests_(font_fte_metrics|avm2_font_metrics_device|text_layout_line_at)$|^flashvm_fte_bidi_source$' -V
                       python3 "$asc_dir/run_asc_trace.py" --runner "$PWD/flashvm_tests_avm2_font_metrics_device" \
                           --ruffle "$ruffle" --swf-version 10 "$root/flashVM/examples/actionscript/swf10_font_metrics/DeviceMetricsMovie.as"
                   )
@@ -199,13 +199,15 @@ jobs:
                           -DFVM_BUILD_TESTS=ON -DFVM_BUILD_EXAMPLES=OFF
                       cmake --build . --target flashvm_tests_avm2_font_metrics_device -- -j4
                       ./flashvm_tests_avm2_font_metrics_device
+                      cmake --build . --target flashvm_tests_text_layout_line_at -- -j4
+                      ./flashvm_tests_text_layout_line_at
                   )
                   python3 ide/build_desktop_help.py "$RUNNER_TEMP/help"
                   python3 ide/tests/check_global_help.py "$RUNNER_TEMP/help"
                   git config user.name bhgv
                   git config user.email bhgv@bhgv.bhgv
-                  message='v0.2630 Compose complete bidirectional FTE paragraphs'
-                  details='Retain resolved bidi levels, visual cluster pen geometry and logical atom ranges in the common FTE snapshot and scene API. Admit complete lines with RTL or mixed directions without guessing wrapped paragraph context. Verify source-authored CFF, traced GC, actual ink and both execution engines; update Russian and English guides.'
+                  message='v0.2631 Wrap FTE lines with full bidi paragraph context'
+                  details='Shape only the requested single-face line at its own width after resolving the full paragraph, retain original byte indices and UTF-16 atom geometry, and reject split source boundaries. Add direct C++98 layout and SWF regressions for a wrapped neutral, CRLF and RTL ownership; preserve existing mixed-face finite profile. Update Russian and English guides.'
                   git commit -m "$message" -m "$details"
                   test "$(git rev-parse HEAD^{tree})" = "$expected"
                   validated=$(git rev-parse HEAD)
