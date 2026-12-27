@@ -194,13 +194,17 @@ diff --git a/flashVM/src/avm2/library_members.cpp b/flashVM/src/avm2/library_mem
  #include "library_services.hpp"
  #include "display_options.hpp"
  #include "library_values.hpp"
-@@ -236,6 +237,10 @@
+@@ -236,6 +237,14 @@
  {
      const GlobalNative id = library_value_id(context, receiver);
      const GlobalNative klass = builtin_class_id(context, receiver);
-+    if (klass == NativeMouse && core_name(name, "cursor"))
++    if (klass == NativeMouse)
 +    {
-+        return write_cursor_kind(context, value);
++        const FVM_Result cursor = write_cursor_member(context, name, value);
++        if (cursor != FVM_NOT_FOUND)
++        {
++            return cursor;
++        }
 +    }
      if (klass == NativeMultitouch && core_name(name, "inputMode"))
      {
@@ -224,21 +228,22 @@ new file mode 100644
 + * RU: Прочитать константы и версионные статические члены Mouse. */
 +FVM_Result read_cursor_member(FVM_Context *, GlobalNative, const FVM_Value &, FVM_Value &);
 +
-+/* EN: Set the requested standard shape after validating the calling profile.
-+ * RU: Установить стандартную форму после проверки профиля вызывающего. */
-+FVM_Result write_cursor_kind(FVM_Context *, const FVM_Value &);
++/* EN: Write known Mouse members after validating the calling profile.
++ * RU: Записать известные члены Mouse после проверки профиля вызывающего. */
++FVM_Result write_cursor_member(FVM_Context *, const FVM_Value &, const FVM_Value &);
 +}
 +#endif
 diff --git a/flashVM/src/avm2/library_cursor.cpp b/flashVM/src/avm2/library_cursor.cpp
 new file mode 100644
 --- /dev/null
 +++ b/flashVM/src/avm2/library_cursor.cpp
-@@ -0,0 +1,120 @@
+@@ -0,0 +1,148 @@
 +/* Copyright (c) 2026 bhgv
 + * EN: Translate Mouse cursor names to owner-local host requests.
 + * RU: Преобразовать имена Mouse в запросы хоста контекста.
 + */
 +#include "library_cursor.hpp"
++#include "abc_ids.h"
 +#include "builtin_version.hpp"
 +#include "core_members.hpp"
 +#include "domain_resource.hpp"
@@ -280,33 +285,44 @@ new file mode 100644
 +FVM_Result read_cursor_member(FVM_Context *context, GlobalNative id, const FVM_Value &name, FVM_Value &out)
 +{
 +    const FVM_AVM2ApiProfile api = level(context);
-+    if (api < FVM_AVM2_API_FP10_0)
-+    {
-+        return FVM_NOT_FOUND;
-+    }
 +    if (id == NativeMouseCursor)
 +    {
 +        for (size_t i = 0; i < sizeof(Cursors) / sizeof(*Cursors); ++i)
 +        {
 +            if (core_name(name, Cursors[i].constant))
 +            {
++                if (api < FVM_AVM2_API_FP10_0)
++                {
++                    return raise_error(context, NativeReferenceError, "Unavailable MouseCursor constant",
++                        FVM_AVM2_SEALED_READ_ERROR);
++                }
 +                return fvm_value_string(&out, Cursors[i].value);
 +            }
 +        }
 +        return FVM_NOT_FOUND;
 +    }
 +    const bool shape = core_name(name, "cursor");
-+    const bool persistent = api >= FVM_AVM2_API_FP10_1 && core_name(name, "supportsCursor");
-+    if (api >= FVM_AVM2_API_FP10_2 && core_name(name, "supportsNativeCursor"))
++    const bool persistent = core_name(name, "supportsCursor");
++    const bool native = core_name(name, "supportsNativeCursor");
++    if (!shape && !persistent && !native)
++    {
++        return FVM_NOT_FOUND;
++    }
++    /* EN: A known but unavailable member raises a script exception, not a VM lookup error.
++     * RU: Известный, но недоступный член вызывает исключение AS, а не ошибку поиска VM. */
++    if ((shape && api < FVM_AVM2_API_FP10_0) ||
++        (persistent && api < FVM_AVM2_API_FP10_1) ||
++        (native && api < FVM_AVM2_API_FP10_2))
++    {
++        return raise_error(context, NativeReferenceError, "Unavailable Mouse member",
++            FVM_AVM2_SEALED_READ_ERROR);
++    }
++    if (native)
 +    {
 +        /* EN: Custom cursor registration is not implemented yet.
 +         * RU: Регистрация собственных курсоров ещё не реализована. */
 +        fvm_value_boolean(&out, 0);
 +        return FVM_OK;
-+    }
-+    if (!shape && !persistent)
-+    {
-+        return FVM_NOT_FOUND;
 +    }
 +    FVM_CursorState state;
 +    state.struct_size = sizeof(state);
@@ -332,11 +348,27 @@ new file mode 100644
 +
 +
 +/* EN/RU: See library_cursor.hpp. / См. library_cursor.hpp. */
-+FVM_Result write_cursor_kind(FVM_Context *context, const FVM_Value &input)
++FVM_Result write_cursor_member(FVM_Context *context, const FVM_Value &key, const FVM_Value &input)
 +{
-+    if (level(context) < FVM_AVM2_API_FP10_0)
++    const FVM_AVM2ApiProfile api = level(context);
++    const bool shape = core_name(key, "cursor");
++    const bool persistent = core_name(key, "supportsCursor");
++    const bool native = core_name(key, "supportsNativeCursor");
++    if (!shape && !persistent && !native)
 +    {
 +        return FVM_NOT_FOUND;
++    }
++    if ((shape && api < FVM_AVM2_API_FP10_0) ||
++        (persistent && api < FVM_AVM2_API_FP10_1) ||
++        (native && api < FVM_AVM2_API_FP10_2))
++    {
++        return raise_error(context, NativeReferenceError, "Unavailable Mouse member",
++            FVM_AVM2_SEALED_WRITE_ERROR);
++    }
++    if (!shape)
++    {
++        return raise_error(context, NativeReferenceError, "Read-only Mouse property",
++            FVM_AVM2_READ_ONLY_ERROR);
 +    }
 +    FVM_Value name = input;
 +    const FVM_Result result = coerce(context, name, StringType);
@@ -358,7 +390,7 @@ diff --git a/flashVM/examples/actionscript/swf10_mouse_cursor/CursorMovie.as b/f
 new file mode 100644
 --- /dev/null
 +++ b/flashVM/examples/actionscript/swf10_mouse_cursor/CursorMovie.as
-@@ -0,0 +1,53 @@
+@@ -0,0 +1,70 @@
 +// Copyright (c) 2026 bhgv
 +// EN: Request standard pointer shapes without touching the native window.
 +// RU: Запросить стандартные формы, не обращаясь к нативному окну.
@@ -394,6 +426,23 @@ new file mode 100644
 +            trace("final", Mouse.cursor);
 +            trace("persistent", capability("supportsCursor"));
 +            trace("native", capability("supportsNativeCursor"));
++            trace("write persistent", writeCapability("supportsCursor"));
++            trace("write native", writeCapability("supportsNativeCursor"));
++        }
++
++        // EN: Neither unavailable nor read-only properties may be assigned.
++        // RU: Нельзя записывать недоступные свойства и свойства только для чтения.
++        private function writeCapability(name:String):int
++        {
++            try
++            {
++                Mouse[name] = true;
++            }
++            catch (error:ReferenceError)
++            {
++                return error.errorID;
++            }
++            return 0;
 +        }
 +
 +        // EN: Older profiles do not expose newer properties.
@@ -407,7 +456,7 @@ new file mode 100644
 +            }
 +            catch (error:ReferenceError)
 +            {
-+                return "absent";
++                return "absent " + error.errorID;
 +            }
 +        }
 +    }
@@ -416,7 +465,7 @@ diff --git a/flashVM/tests/avm2_cursor.cpp b/flashVM/tests/avm2_cursor.cpp
 new file mode 100644
 --- /dev/null
 +++ b/flashVM/tests/avm2_cursor.cpp
-@@ -0,0 +1,138 @@
+@@ -0,0 +1,140 @@
 +/* Copyright (c) 2026 bhgv
 + * EN: Execute source-built cursor requests and verify the same public host state.
 + * RU: Выполнить собранные запросы курсора и проверить общее состояние C API.
@@ -497,9 +546,11 @@ new file mode 100644
 +        expected.push_back("hand hand");
 +        expected.push_back("invalid 2008");
 +        expected.push_back("final ibeam");
-+        expected.push_back(!cursor_cap ? "persistent absent" :
++        expected.push_back(!cursor_cap ? "persistent absent 1069" :
 +            persistent ? "persistent true" : "persistent false");
-+        expected.push_back(native_cap ? "native false" : "native absent");
++        expected.push_back(native_cap ? "native false" : "native absent 1069");
++        expected.push_back(cursor_cap ? "write persistent 1074" : "write persistent 1056");
++        expected.push_back(native_cap ? "write native 1074" : "write native 1056");
 +        ok = ok && result == FVM_OK && output.lines == expected &&
 +            state.kind == FVM_CURSOR_IBEAM && state.visible == 0 &&
 +            fvm_gc_collect(context, 0) == FVM_OK &&
@@ -642,7 +693,7 @@ diff --git a/flashVM/doc/AVM2_MOUSE_CURSOR.md b/flashVM/doc/AVM2_MOUSE_CURSOR.md
 new file mode 100644
 --- /dev/null
 +++ b/flashVM/doc/AVM2_MOUSE_CURSOR.md
-@@ -0,0 +1,53 @@
+@@ -0,0 +1,55 @@
 +# Standard Mouse cursors (R10)
 +
 +[Русский](AVM2_MOUSE_CURSOR.ru.md) · [AS3 tutorial](../examples/actionscript/swf10_mouse_cursor/README.md) · [API profiles](AVM2_API_PROFILE.md)
@@ -696,6 +747,8 @@ new file mode 100644
 +physical pointer guarantee. No new file, network or browser access checks.
 +
 +[Historical Mouse API version reference](https://docs.ruffle.rs/en_US/FlashPlatform/reference/actionscript/3/flash/ui/Mouse.html).
++
++A known property gated by the calling profile raises `ReferenceError` 1069 on read and 1056 on write. An admitted read-only capability raises 1074 on write. The source-built test exercises these paths through both engines.
 diff --git a/flashVM/examples/actionscript/swf10_mouse_cursor/README.md b/flashVM/examples/actionscript/swf10_mouse_cursor/README.md
 new file mode 100644
 --- /dev/null
@@ -726,7 +779,7 @@ diff --git a/flashVM/doc/AVM2_MOUSE_CURSOR.ru.md b/flashVM/doc/AVM2_MOUSE_CURSOR
 new file mode 100644
 --- /dev/null
 +++ b/flashVM/doc/AVM2_MOUSE_CURSOR.ru.md
-@@ -0,0 +1,56 @@
+@@ -0,0 +1,58 @@
 +# Стандартные курсоры Mouse (R10)
 +
 +[English](AVM2_MOUSE_CURSOR.md) · [Урок AS3](../examples/actionscript/swf10_mouse_cursor/README.ru.md) · [Профили API](AVM2_API_PROFILE.ru.md)
@@ -783,6 +836,8 @@ new file mode 100644
 +сетевых и браузерных разрешений нет.
 +
 +[Исторический справочник Mouse (версионность)](https://docs.ruffle.rs/en_US/FlashPlatform/reference/actionscript/3/flash/ui/Mouse.html).
++
++Известное свойство, недоступное профилю вызывающего, вызывает `ReferenceError` 1069 при чтении и 1056 при записи. Доступное свойство только для чтения при записи вызывает 1074. Тест из исходников проходит эти пути через оба движка.
 diff --git a/flashVM/examples/actionscript/swf10_mouse_cursor/README.ru.md b/flashVM/examples/actionscript/swf10_mouse_cursor/README.ru.md
 new file mode 100644
 --- /dev/null
@@ -1116,7 +1171,7 @@ diff --git a/flashVM/doc/SWF_HOST_LIMITS.md b/flashVM/doc/SWF_HOST_LIMITS.md
  | L186 / 0.2641 | Progressive H.264 via pinned MEDIA SDK; counted avcC/NAL, signed composition, delayed output and IDR seek. | Changed avcC, non-IDR seek anchors, MP4-specific NetStream demux, physical A/V latency and historical player acceptance remain open. No new public file/media access grant. Local executor unavailable; validate source-generated B pictures and native engines via CI. |
 -| L187 / 0.2642 | FWS/CWS 11/12 admit only the implemented AVM2 subset; 10.2/10.3 levels prepared for new names. | StageVideo, native cursor additions, enhanced microphone and physical devices still need implementation/verification. SWF 13/ZWS and new tags are not automatically admitted. Local executor unavailable, CI validation. [API profiles](AVM2_API_PROFILE.md). |
 +| L187 / 0.2642 | FWS/CWS 11/12 admit only the implemented AVM2 subset; 10.2/10.3 levels prepared for new names. | StageVideo, native cursor additions, enhanced microphone and physical devices still need implementation/verification. SWF 13/ZWS and new tags are not automatically admitted. Local executor unavailable, CI validation. [API profiles](AVM2_API_PROFILE.md). CI 52096639549: one `avm2_worker_domains` skip per architecture; `build-worker-domains.sh` requires FLEX_HOME and playerglobal 9.0 and the movies were not prepared. Local executor restart failed (409 environment_offline), followed by an executor configuration query failure. Other 337 tests passed per architecture. |
-+| L188 / 0.2643 | Standard shape and persistent cursor capability via shared C API. | Physical SDL shape application, custom cursors, AUTO target selection, devices and historical error edges remain open. [Contract](AVM2_MOUSE_CURSOR.md). |
++| L188 / 0.2643 | Standard shape and persistent cursor capability via shared C API. | Physical SDL shape application, custom cursors, AUTO target selection, devices and historical error edges remain open. [Contract](AVM2_MOUSE_CURSOR.md). Initial ARM candidate failed on an unavailable static member returning a VM lookup error; the corrected candidate raises AS ReferenceError (1069 read / 1056 write), or 1074 for a present read-only capability. |
  
  <!-- source-links:start -->
  ## Исходники / Source declarations
@@ -1174,7 +1229,7 @@ diff --git a/flashVM/doc/SWF_HOST_LIMITS.ru.md b/flashVM/doc/SWF_HOST_LIMITS.ru.
  | L186 / 0.2641 | Прогрессивный H.264 через закреплённый SDK MEDIA; счётные avcC/NAL, знаковая композиция, задержанный показ и IDR-перемотка. | Смена avcC, точки перемотки без IDR, демультиплексор MP4 NetStream, аппаратная задержка A/V и историческая приёмка открыты. Нового разрешения доступа нет. Локальная среда недоступна; проверка B-кадров из исходников и нативных движков через CI. |
 -| L187 / 0.2642 | Допуск FWS/CWS 11/12 лишь для реализованного подмножества AVM2; профили 10.2/10.3 готовы к добавлению имён. | StageVideo, новые курсоры, enhanced microphone и физические устройства ещё не реализованы/не проверены. SWF 13/ZWS и новые теги не допускаются автоматически. Локальная среда недоступна, проверка CI. [Профили API](AVM2_API_PROFILE.ru.md). |
 +| L187 / 0.2642 | Допуск FWS/CWS 11/12 лишь для реализованного подмножества AVM2; профили 10.2/10.3 готовы к добавлению имён. | StageVideo, новые курсоры, enhanced microphone и физические устройства ещё не реализованы/не проверены. SWF 13/ZWS и новые теги не допускаются автоматически. Локальная среда недоступна, проверка CI. [Профили API](AVM2_API_PROFILE.ru.md). CI 52096639549: один пропуск `avm2_worker_domains` на каждой архитектуре; `build-worker-domains.sh` требует FLEX_HOME и playerglobal 9.0, фильмы не подготовлены. Локальная среда не восстановилась (409 environment_offline), затем отказ запроса конфигурации исполнителя. Остальные 337 тестов прошли на каждой. |
-+| L188 / 0.2643 | Стандартная форма и capability постоянного указателя через общий C API. | Форма физического SDL-указателя пока не привязана; custom native cursor, AUTO по цели, устройства и исторические числовые ошибки открыты. [Контракт](AVM2_MOUSE_CURSOR.ru.md). |
++| L188 / 0.2643 | Стандартная форма и capability постоянного указателя через общий C API. | Форма физического SDL-указателя пока не привязана; custom native cursor, AUTO по цели, устройства и исторические числовые ошибки открыты. [Контракт](AVM2_MOUSE_CURSOR.ru.md). Первый кандидат ARM не прошёл: недоступный статический член возвращал ошибку поиска VM. Исправленный кандидат вызывает AS ReferenceError (1069 чтение / 1056 запись), либо 1074 для доступного свойства только для чтения. |
  
  <!-- source-links:start -->
  ## Исходники / Source declarations
