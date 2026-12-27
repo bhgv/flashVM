@@ -11,6 +11,7 @@ package desktop {
     public final class SourceTabHistory extends Sprite {
         private static var groups:* = {}; // EN/RU: Bounded by MDI group slots / ограничено слотами групп MDI.
         private var visits:* = []; // EN/RU: Canonical paths and captions, newest first / пути и подписи по давности.
+        private var closed:*; // EN/RU: Last closed paths, newest first / пути по времени закрытия.
         private var paths:*; // EN/RU: Acknowledged paths across all open editors / пути всех открытых редакторов.
         private var targets:*; // EN/RU: Live buttons or closed file paths / кнопки вкладок или пути закрытых файлов.
         private var tabs:*; // EN/RU: Current admitted tab controls / подтверждённые цели вкладок.
@@ -25,9 +26,19 @@ package desktop {
             var histories:* = SourceTabHistory.groups;
             var history:* = histories[key];
             if (history == null || history[0] != caption) {
-                history = [caption, []];
+                history = [caption, [], [], []];
                 histories[key] = history;
             }
+            var members:* = [];
+            var path:String = "";
+            for (var index:Number = 0; index < tabs.length; index = index + 1) {
+                path = tabs[index][6];
+                if (path.charAt(0) == "/") {
+                    members.push(path);
+                }
+            }
+            history[2] = members;
+            this.closed = history[3];
             this.visits = history[1];
             this.paths = paths;
             this.tabs = tabs;
@@ -41,6 +52,54 @@ package desktop {
             this.mouseEnabled = false;
         }
 
+
+        // EN: Observe retirements across all admitted layouts, even a vanished group.
+        // RU: Учитывать закрытия в каждой принятой раскладке, даже когда группа исчезла.
+        public static function observe(paths:*):void {
+            var histories:* = SourceTabHistory.groups;
+            var history:* = null;
+            var members:* = null;
+            var closed:* = null;
+            var path:String = "";
+            var previous:Number = 0;
+            var index:Number = 0;
+            for (var key:Number = 13; key <= 28; key = key + 1) {
+                history = histories[key];
+                if (history != null) {
+                    members = history[2];
+                    closed = history[3];
+                    for (index = members.length - 1; index >= 0; index = index - 1) {
+                        path = members[index];
+                        if (paths.indexOf(path) < 0) {
+                            members.splice(index, 1);
+                            previous = closed.indexOf(path);
+                            if (previous >= 0) {
+                                closed.splice(previous, 1);
+                            }
+                            closed.unshift(path);
+                            if (closed.length > 8) {
+                                closed.pop();
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // EN: Resolve the most recently closed named file that is still closed.
+        // RU: Найти последний закрытый именованный файл среди ещё закрытых.
+        public function lastClosed():String {
+            var closed:* = this.closed;
+            var paths:* = this.paths;
+            var path:String = "";
+            for (var index:Number = 0; index < closed.length; index = index + 1) {
+                path = closed[index];
+                if (paths.indexOf(path) < 0) {
+                    return path;
+                }
+            }
+            return "";
+        }
 
         // EN: Promote the selected tab certified by the incoming layout.
         // RU: Поднять выбранную вкладку, подтверждённую входящей раскладкой.
@@ -208,7 +267,7 @@ package desktop {
 
         // EN: Drop only these transient controls, retaining the current group's visit order.
         // RU: Удалить только временные контролы, сохранив порядок просмотров группы.
-        private function dismiss():void {
+        public function dismiss():void {
             var panel:* = this.menu;
             if (panel != null) {
                 this.removeChild(panel);

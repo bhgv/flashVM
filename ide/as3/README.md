@@ -115,6 +115,12 @@ Shift to extend the selection. Tab inserts spaces to the next four-column
 stop. Tab and Shift+Tab indent or outdent selected lines. Enter carries the
 leading indentation to the next line, expanding tabs to spaces.
 
+The **…** menu at the left of a source tab group offers **Close**,
+**Close Others** and **Reopen Last Closed**. **Close Others** keeps the
+selected tab and asks for confirmation on unsaved tabs. Cancel stops the
+remaining closes. **Reopen Last Closed** opens the most recently closed
+file in the group that is still closed, using the contents on disk.
+
 The arrow on the right of a source tab group lists recent files in viewing
 order. Select a row marked + to reopen a closed file from disk. To browse a
 compiled AS3 project, open **Project**

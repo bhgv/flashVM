@@ -19,6 +19,8 @@ package desktop {
         private var paths:* = []; // EN/RU: Open source paths by slot / пути открытых исходников по позиции.
         private var tabs:*; // EN/RU: Tab geometry and controls / геометрия и кнопки вкладок.
         private var sourceClose:Boolean = false; // EN/RU: Selected tab is code / выбрана вкладка кода.
+        private var russian:Boolean = false;
+        private var sourceMenu:* = null;
         private var sourceHistory:* = null; // EN/RU: Source tab picker / выбор вкладок исходников.
 
 
@@ -86,10 +88,11 @@ package desktop {
 
         // EN: Supply the live file paths for these acknowledged tab slots.
         // RU: Передать пути реально открытых файлов подтверждённым позициям вкладок.
-        public function bindSourcePaths(paths:*):void {
+        public function bindSourcePaths(paths:*, russian:Boolean):void {
             var tabs:* = this.tabs;
             var record:* = null;
             this.paths = paths;
+            this.russian = russian;
             for (var index:Number = 0; index < tabs.length; index = index + 1) {
                 record = tabs[index];
                 record[6] = paths[record[5]] == null ? "" : paths[record[5]];
@@ -105,11 +108,15 @@ package desktop {
             var history:* = this.sourceHistory;
             var heading:* = this.heading;
             var label:* = null;
+            var menu:* = null;
             var index:Number = 0;
             if (history == null) {
                 history = new SourceTabHistory(this.rootKey, heading.text, tabs, this.paths);
                 this.sourceHistory = history;
                 this.addChild(history);
+                menu = new SourceTabMenu(this.russian);
+                this.sourceMenu = menu;
+                this.addChild(menu);
                 for (index = 0; index < tabs.length; index = index + 1) {
                     if (tabs[index][4]) {
                         label = tabs[index][1];
@@ -129,6 +136,53 @@ package desktop {
         }
 
 
+        // EN: Route a menu hit with the current group's admitted tab state.
+        // RU: Обработать попадание в меню с подтверждёнными данными вкладок.
+        public function tabMenuChoice(target:*):String {
+            var menu:* = this.sourceMenu;
+            var history:* = this.sourceHistory;
+            var tabs:* = this.tabs;
+            if (menu == null) {
+                return "";
+            }
+            var action:String = menu.choose(target, tabs.length > 1, history.lastClosed() != "");
+            if (action != "") {
+                history.dismiss();
+            }
+            return action;
+        }
+
+        // EN: Close this group's command list when the hit is outside its controls.
+        // RU: Закрыть список команд группы при попадании за пределами её кнопок.
+        public function dismissTabMenu(target:*):void {
+            var menu:* = this.sourceMenu;
+            if (menu != null) {
+                menu.dismissOutside(target);
+            }
+        }
+
+        // EN: Return the current reopen target without relying on the visit order.
+        // RU: Вернуть путь для повторного открытия по порядку закрытия.
+        public function lastClosedSource():String {
+            var history:* = this.sourceHistory;
+            return history.lastClosed();
+        }
+
+        // EN: Copy the other presented slots from this group in tab order.
+        // RU: Скопировать остальные показанные слоты группы в порядке вкладок.
+        public function otherTabSlots():* {
+            var tabs:* = this.tabs;
+            var others:* = [];
+            var slot:Number = 0;
+            for (var index:Number = 0; index < tabs.length; index = index + 1) {
+                slot = tabs[index][5];
+                if (slot != this.slot) {
+                    others.push(slot);
+                }
+            }
+            return others;
+        }
+
         // EN: Repaint the provisional rectangle and preserve tab order during a drag.
         // RU: Нарисовать предварительный прямоугольник и сохранить порядок вкладок.
         public function previewSize(wide:Number, high:Number):void {
@@ -141,7 +195,10 @@ package desktop {
             var label:* = null;
             var history:* = this.sourceHistory;
             var picker:Boolean = history != null && (tabs.length > 1 || history.hasClosed()) && wide >= 160;
-            var cell:Number = tabs.length == 0 ? 0 : Math.floor((wide - 16 - (picker ? 26 : 0)) / tabs.length);
+            var menu:* = this.sourceMenu;
+            var top:Number = 0;
+            var left:Number = menu != null && wide >= 160 ? 26 : 0;
+            var cell:Number = tabs.length == 0 ? 0 : Math.floor((wide - 16 - left - (picker ? 26 : 0)) / tabs.length);
             this.wide = wide;
             this.high = high;
             WorkspaceLayout.mark(this, this.rootKey, wide, high);
@@ -158,13 +215,15 @@ package desktop {
                 record = tabs[index];
                 button = record[0];
                 label = record[1];
-                button.x = 8 + record[2] * cell;
+                button.x = 8 + left + record[2] * cell;
                 label.width = Math.max(0, cell - 12);
                 this.paintTab(button, cell - 2, record[3], record[4]);
             }
             if (history != null) {
                 button = tabs.length == 0 ? null : tabs[0][0];
-                history.place(wide, button == null ? 0 : button.y, picker);
+                top = button == null ? 0 : button.y;
+                history.place(wide, top, picker);
+                menu.place(wide, top, left != 0 && button != null);
             }
         }
 

@@ -25,6 +25,7 @@ package {
     import desktop.SourceExchange;
     import desktop.SourceGutter;
     import desktop.SourceTextDrag;
+    import desktop.SourceTabCloseBatch;
     import desktop.MovieSource;
     // EN/RU: Own the SWF 9 desktop view / владеть представлением рабочего стола SWF 9.
     public class DesktopView extends Sprite {
@@ -53,6 +54,7 @@ package {
         private var resizeDirty:Boolean = false; // EN/RU: New local chrome needs paint / нужно показать новую геометрию.
         private var resizeWanted:String = ""; // EN/RU: Latest native extent as two wire words / последний нативный размер.
         private var resizeSent:String = ""; // EN/RU: Extent awaiting layout receipt / размер в ожидании ответа.
+        private var tabCloses:*; // EN/RU: Sequenced source closures / серия закрытий вкладок.
         private var sourceClosing:Boolean = false; // EN/RU: Close or Quit awaiting a receipt / ожидание закрытия или выхода.
         private var stagedLayout:WorkspaceLayout; // EN/RU: Incoming desktop / входящий рабочий стол.
         private var layout:WorkspaceLayout; // EN/RU: Presented desktop / показанный рабочий стол.
@@ -100,6 +102,7 @@ package {
             movieDebug.sources = workspace;
             this.sources = workspace;
             this.gesture = new PaneGesture();
+            this.tabCloses = new SourceTabCloseBatch();
             this.addEventListener("click", this.handleClick);
             this.addEventListener("rightClick", this.handleClick);
             this.addEventListener("doubleClick", this.handleClick);
@@ -180,7 +183,6 @@ package {
             var menu:* = this.popup;
             var confirm:* = this.confirmation;
             var vectors:* = sources.vectors;
-            var tools:* = this.commands;
             if (removal.visible) {
                 if (!this.waiting && event.type == "click") {
                     this.pending = removal.removalRequest(pane, this.ticket);
@@ -225,11 +227,7 @@ package {
             if (this.fileTicket == "" && !this.waiting && this.ticket != "") {
                 if (event.type == "click" && (pane is DesktopPane || pane is WorkspaceGroup) &&
                     pane.titleControl(event.stageX, event.stageY) == "close") {
-                    if (tools.admit("00000008", false, confirm) && tools.begin("close-source", sources, pane.slot)) {
-                        this.sourceClosing = true;
-                        this.waiting = true;
-                        sources.flush(0);
-                    }
+                    this.closeSourceTab(pane.slot);
                     return;
                 }
                 if (menu.objectPointer(event, sources, this.activeSlot)) {
@@ -251,6 +249,49 @@ package {
             if (event.type == "click" || (event.type == "doubleClick" && this.fileTicket != "" && pane is DesktopPane)) {
                 this.activate(pane, event);
             }
+        }
+
+        // EN: Publish the editor draft before sending the existing addressed close request.
+        // RU: Перед адресным запросом закрытия опубликовать черновик редактора.
+        private function closeSourceTab(slot:Number):Boolean {
+            var tools:* = this.commands;
+            var sources:* = this.sources;
+            if (!tools.admit("00000008", this.waiting, this.confirmation) || !tools.begin("close-source", sources, slot)) {
+                return false;
+            }
+            this.sourceClosing = true;
+            this.waiting = true;
+            sources.flush(0);
+            return true;
+        }
+
+        // EN: Return focus to the retained tab after the last close or a cancellation.
+        // RU: Вернуть фокус оставленной вкладке после закрытий или отмены.
+        private function retainSourceTab(slot:Number):void {
+            var gesture:* = this.gesture;
+            if (slot != this.activeSlot) {
+                this.pending = gesture.restoreRequest(this.ticket, slot);
+                this.waiting = true;
+            }
+        }
+
+        // EN: Execute only the left menu's choices; the right picker follows its own order.
+        // RU: Выполнить команды левого меню. Правый список сохраняет свой порядок.
+        private function sourceTabAction(group:*, target:*):Boolean {
+            var choice:String = group.tabMenuChoice(target);
+            var batch:* = this.tabCloses;
+            if (choice == "") {
+                return false;
+            }
+            if (choice == "close") {
+                this.closeSourceTab(group.slot);
+            } else if (choice == "others") {
+                batch.start(group.slot, group.otherTabSlots(), this.sources);
+            } else if (choice == "reopen") {
+                this.requestTool("shelf:project-open:" + group.lastClosedSource());
+            }
+            this.redraw = true;
+            return true;
         }
 
         // EN: Route a gutter click without changing the source selection.
@@ -300,6 +341,9 @@ package {
             }
             var window:* = this.windowAt(target);
             if (window is WorkspaceGroup && this.fileTicket == "" && !this.waiting && this.ticket != "") {
+                if (this.sourceTabAction(window, target)) {
+                    return;
+                }
                 target = window.recentTarget(target);
                 if (typeof target == "string") {
                     this.requestTool("shelf:project-open:" + target);
@@ -533,6 +577,7 @@ package {
                     }
                 } else if (event.keyCode == 27) {
                     menu.dismiss();
+                    layout.dismissTabMenus(null);
                 } else if (event.keyCode == 13 || event.keyCode == 32) {
                     this.activate(event.target, null);
                 }
@@ -597,6 +642,12 @@ package {
                 this.pending = "fvd1:000000010000000100010025" + this.ticket + this.resizeSent;
                 this.waiting = true;
                 this.updateMenu();
+            }
+            var batch:* = this.tabCloses;
+            var removal:* = this.removal;
+            if (!this.waiting && this.pending == "" && this.ticket != "" && this.stagedTicket == "" &&
+                this.fileTicket == "" && !confirm.visible && !removal.visible && !gesture.captured()) {
+                batch.turn(sources, this.closeSourceTab, this.retainSourceTab);
             }
             if (!this.waiting && this.fileTicket == "" && !confirm.visible && !gesture.captured() && !vectors.editingInk()) {
                 if (this.queuedSourceSave != "") {
@@ -917,6 +968,7 @@ package {
             var hit:* = null;
             var textDrag:* = this.textDrag;
             textDrag.cancel();
+            layout.dismissTabMenus(pane);
             this.redraw = sources.diagnosticPointer(pane, event.stageX, event.stageY) || this.redraw;
             if (this.fileTicket == "" && this.ticket != "" && !confirm.visible && !removal.visible) {
                 hit = this.windowAt(pane);

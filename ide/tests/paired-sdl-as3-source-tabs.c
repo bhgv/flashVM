@@ -229,8 +229,7 @@ static int project_row(SDL_Renderer *renderer, int y)
 static void project(SDL_Renderer *renderer)
 {
     static int phase;
-    static SDL_Point tab;
-    const SDL_Rect table = {85, 24, 850, 575};
+
     const int dialog = pixel(renderer, 660, 283) == 0x293d53;
     const char *entry = "package { import flash.display.Sprite; import tools.scale; public class Entry "
                         "extends Sprite { public function Entry() { super(); trace(scale(21)); } } }";
@@ -261,18 +260,18 @@ static void project(SDL_Renderer *renderer)
         submit_path("/tools/scale.as3", 1);
         break;
     case 3:
-        if (dialog || !patch(renderer, table, 0x53616b, &tab))
+        if (dialog || pixel(renderer, 211, 44) != 0x53616b)
         {
             return;
         }
-        click(tab.x, tab.y);
+        click(211, 44);
         break;
     case 4:
-        if (pixel(renderer, tab.x, tab.y) != 0xb7d9e7)
+        if (pixel(renderer, 211, 44) != 0xb7d9e7)
         {
             return;
         }
-        click(tab.x + 222, tab.y + 55);
+        click(365, 113);
         copy_editor();
         break;
     case 5:

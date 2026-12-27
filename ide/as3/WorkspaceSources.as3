@@ -275,7 +275,7 @@ package desktop {
                 }
                 previews.bind(layout, slot, this.shelfIdentity(slot, false));
             }
-            layout.bindSourcePaths(paths);
+            layout.bindSourcePaths(paths, this.russian);
         }
 
 
@@ -342,6 +342,14 @@ package desktop {
             var buffers:* = this.buffers;
             var buffer:* = buffers[slot];
             return buffer is WorkspaceSource ? buffer.identity : "";
+        }
+
+        // EN: Check both the local buffer and the admitted save revision before a close.
+        // RU: Перед закрытием проверить локальный буфер и подтверждённую ревизию записи.
+        public function hasSourceDraft(slot:Number):Boolean {
+            var buffers:* = this.buffers;
+            var buffer:* = buffers[slot];
+            return buffer is WorkspaceSource && (buffer.dirty() || buffer.observed != buffer.savedRevision);
         }
 
         // EN: Re-read and refocus the searched document, including a selection-only change.

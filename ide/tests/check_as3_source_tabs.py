@@ -15,16 +15,21 @@ from check_as3_library import prepare_model
 
 # EN: Open, switch and close the editors through the installed SDL desktop.
 # RU: Открыть, переключить и закрыть редакторы в установленной IDE SDL.
-def replay(out, native_events, work, mode, timeout, project=False):
+def replay(out, native_events, work, mode, timeout, project=False, tab_menu=False):
     work.mkdir()
     original = MIXED_KEYS.encode()
     document = "/Scene.svg"
     if project:
         document = "/Entry.as3"
         (work / "tools").mkdir()
-        (work / "Entry.as3").write_text(
-            "package { import flash.display.Sprite; import tools.scale; public class Entry "
-            "extends Sprite { public function Entry() { super(); trace(scale(21)); } } }", encoding="utf-8")
+        entry = ("package { import flash.display.Sprite; import tools.scale; public class Entry "
+                 "extends Sprite { public function Entry() { super(); trace(scale(21)); } } }")
+        if tab_menu:
+            entry = entry.replace("import tools.scale;", "import tools.scale; import tools.bump;")
+            entry = entry.replace("scale(21)", "bump(scale(21))")
+            bump = b"package tools { public function bump(x:Number):Number { return x + 1; } }"
+            (work / "tools/bump.as3").write_bytes(bump)
+        (work / "Entry.as3").write_text(entry, encoding="utf-8")
         sibling = work / "tools/scale.as3"
         source = b"package tools { public function scale(x:Number):Number { return x * 2; } }"
         sibling.write_bytes(source)
@@ -48,7 +53,12 @@ def replay(out, native_events, work, mode, timeout, project=False):
             raise RuntimeError(f"{mode} source tabs timed out\n{report}") from None
     required = ("PASS switched between independent drafts", "PASS object tab returned",
                 "PASS frame tab returned", "independent panes and acknowledged shutdown")
-    if project:
+    if tab_menu:
+        required = ("PASS left menu closed and reopened the current tab from disk",
+                    "PASS cancel kept the selected tab, all peers and the dirty draft",
+                    "PASS close others retired both peers after discard",
+                    "PASS reopen followed closure order and restored the last file from disk", required[-1])
+    elif project:
         required = ("PASS standalone SWF grouped its imported source",
                     "PASS AS3 project shelf listed the two compiler-selected files",
                     "PASS AS3 project search opened the matching sibling editor",
@@ -59,7 +69,12 @@ def replay(out, native_events, work, mode, timeout, project=False):
                     "PASS AS3 recent source menu restored the previously viewed tab", required[-1])
     if process.returncode or any(marker not in report for marker in required):
         raise RuntimeError(report)
-    if project:
+    if tab_menu:
+        if (sibling.read_bytes() != source or (work / "tools/bump.as3").read_bytes() != bump
+                or (work / "Entry.as3").read_bytes() != entry.encode()):
+            raise RuntimeError(f"{mode}: the tab menu changed project files on disk")
+        print(f"PASS {mode} left tab menu, cancellation, discard and last-closed order", flush=True)
+    elif project:
         if sibling.read_bytes() != source + b"\n// edited":
             raise RuntimeError(f"{mode}: the saved file differs after discarding its later draft")
         print(f"PASS {mode} project files, search, closed tabs and saved edits after discard", flush=True)
@@ -85,6 +100,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("out", type=Path)
     parser.add_argument("--native-events", type=Path, required=True)
+    parser.add_argument("--menu-events", type=Path)
     parser.add_argument("--build", type=Path, required=True)
     parser.add_argument("--timeout", type=int, default=45)
     args = parser.parse_args()
@@ -95,6 +111,9 @@ def main():
             replay(out, args.native_events.resolve(), Path(directory) / mode[2:], mode, args.timeout)
             replay(out, args.native_events.resolve(), Path(directory) / (mode[2:] + "-project"), mode, args.timeout,
                    project=True)
+            if args.menu_events:
+                replay(out, args.menu_events.resolve(), Path(directory) / (mode[2:] + "-menu"),
+                       mode, args.timeout, project=True, tab_menu=True)
 
 
 if __name__ == "__main__":

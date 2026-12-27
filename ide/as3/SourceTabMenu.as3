@@ -1,0 +1,107 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Show the commands for the selected source tab.
+ * RU: Показать команды выбранной вкладки исходника.
+ */
+package desktop {
+    import flash.display.Sprite;
+
+    // EN: Own the trigger and the transient rows of a single group.
+    // RU: Владеть кнопкой и временными строками одного контейнера.
+    public final class SourceTabMenu extends Sprite {
+        private var trigger:*;
+        private var panel:* = null;
+        private var options:*;
+        private var widthPixels:Number = 0;
+
+        // EN: Set up a focusable trigger with commands in the workspace language.
+        // RU: Создать кнопку с клавиатурным фокусом и командами на языке среды.
+        public function SourceTabMenu(russian:Boolean) {
+            super();
+            this.mouseEnabled = false;
+            var button:* = new ToolbarButton("...", 0);
+            button.x = 0;
+            button.paper();
+            button.setWidth(24);
+            this.trigger = button;
+            this.addChild(button);
+            this.options = russian ? ["Закрыть", "Закрыть остальные", "Открыть последнюю закрытую"] :
+                ["Close", "Close Others", "Reopen Last Closed"];
+        }
+
+        // EN: Anchor the trigger at the left of the strip.
+        // RU: Привязать кнопку к левому краю полосы вкладок.
+        public function place(width:Number, top:Number, enabled:Boolean):void {
+            if (width != this.widthPixels || !enabled) {
+                this.dismissOutside(null);
+            }
+            this.widthPixels = width;
+            this.x = 8;
+            this.y = top;
+            this.visible = enabled;
+        }
+
+        // EN: Consume the trigger or one of its visible rows, returning the selected command.
+        // RU: Обработать кнопку или видимую строку и вернуть выбранную команду.
+        public function choose(target:*, others:Boolean, reopen:Boolean):String {
+            var panel:* = this.panel;
+            var choice:String = "";
+            if (target == this.trigger && this.visible) {
+                if (panel == null) {
+                    this.open(others, reopen);
+                } else {
+                    this.dismissOutside(null);
+                }
+                return "handled";
+            }
+            if (panel != null && target != null && target.parent == panel) {
+                choice = target.name;
+                this.dismissOutside(null);
+                return choice;
+            }
+            return "";
+        }
+
+        // EN: Draw all three rows, with disabled commands unavailable to Tab.
+        // RU: Показать три строки, исключив недоступные команды из обхода Tab.
+        private function open(others:Boolean, reopen:Boolean):void {
+            var panel:* = new Sprite();
+            var labels:* = this.options;
+            var commands:* = ["close", others ? "others" : "handled", reopen ? "reopen" : "handled"];
+            var button:* = null;
+            var width:Number = Math.min(256, this.widthPixels - 16);
+            panel.y = 25;
+            for (var index:Number = 0; index < labels.length; index = index + 1) {
+                button = new ToolbarButton(labels[index], 28 * index);
+                button.x = 0;
+                button.paper();
+                button.setWidth(width);
+                button.name = commands[index];
+                button.tabEnabled = button.name != "handled";
+                button.alpha = button.tabEnabled ? 1 : 0.65;
+                panel.addChild(button);
+            }
+            this.panel = panel;
+            button = this.trigger;
+            button.showSelection(true);
+            this.addChild(panel);
+        }
+
+        // EN: Close on an outside press or Escape, keeping keyboard focus off retired rows.
+        // RU: Закрыть по нажатию вне меню или Escape, убрав фокус с удаляемых строк.
+        public function dismissOutside(target:*):void {
+            var panel:* = this.panel;
+            var screen:* = this.stage;
+            var button:* = this.trigger;
+            var focus:* = screen == null ? null : screen.focus;
+            if (panel == null || target == button || (target != null && target.parent == panel)) {
+                return;
+            }
+            if (focus != null && focus.parent == panel) {
+                screen.focus = button;
+            }
+            this.removeChild(panel);
+            this.panel = null;
+            button.showSelection(false);
+        }
+    }
+}
