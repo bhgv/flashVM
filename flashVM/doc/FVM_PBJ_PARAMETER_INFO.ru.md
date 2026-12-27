@@ -32,7 +32,7 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_pbj_parameter_info` | function | [include/flashvm/pbj_info.h:119](../include/flashvm/pbj_info.h#L119) |
 | `FVM_PBJ_PARAMETER_INPUT` | enum constant | [include/flashvm/pbj_info.h:47](../include/flashvm/pbj_info.h#L47) |
 | `FVM_PBJ_PARAMETER_OUTPUT` | enum constant | [include/flashvm/pbj_info.h:48](../include/flashvm/pbj_info.h#L48) |
-| `fvm_pbj_record` | function | [include/flashvm/pbj.h:109](../include/flashvm/pbj.h#L109) |
+| `fvm_pbj_record` | function | [include/flashvm/pbj.h:148](../include/flashvm/pbj.h#L148) |
 | `FVM_PbjParameterInfo` | struct | [include/flashvm/pbj_info.h:60](../include/flashvm/pbj_info.h#L60) |
 | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |
 <!-- source-links:end -->

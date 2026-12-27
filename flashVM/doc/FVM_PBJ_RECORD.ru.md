@@ -32,11 +32,11 @@ Source line links describe the current checkout, including in historical notes.
 | `FVM_NOT_FOUND` | enum constant | [include/flashvm/flashvm.h:49](../include/flashvm/flashvm.h#L49) |
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
 | `FVM_Pbj` | struct | [src/capi/pbj_private.h:15](../src/capi/pbj_private.h#L15) |
-| `fvm_pbj_close` | function | [include/flashvm/pbj.h:95](../include/flashvm/pbj.h#L95) |
+| `fvm_pbj_close` | function | [include/flashvm/pbj.h:134](../include/flashvm/pbj.h#L134) |
 | `FVM_PBJ_NO_OWNER` | macro / define | [include/flashvm/pbj.h:19](../include/flashvm/pbj.h#L19) |
 | `fvm_pbj_open` | function | [include/flashvm/pbj.h:70](../include/flashvm/pbj.h#L70) |
-| `fvm_pbj_record` | function | [include/flashvm/pbj.h:109](../include/flashvm/pbj.h#L109) |
-| `fvm_pbj_record_count` | function | [include/flashvm/pbj.h:101](../include/flashvm/pbj.h#L101) |
+| `fvm_pbj_record` | function | [include/flashvm/pbj.h:148](../include/flashvm/pbj.h#L148) |
+| `fvm_pbj_record_count` | function | [include/flashvm/pbj.h:140](../include/flashvm/pbj.h#L140) |
 | `FVM_PbjRecord` | struct | [include/flashvm/pbj.h:48](../include/flashvm/pbj.h#L48) |
 | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |
 <!-- source-links:end -->

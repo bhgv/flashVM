@@ -25,10 +25,12 @@ struct FVM_Pbj {
  * structural errors, retaining all original result codes.
  * RU: Разбирает data длиной size. При records == NULL только считает, иначе
  * заполняет не более capacity записей. count, error_offset и issue обязательны.
+ * poll может отказать до каждой записи, выставив refused.
  * issue отличает неполную запись от прочих ошибок, сохраняя исходные коды.
  */
 FVM_Result fvm_pbj_scan(const unsigned char *data, size_t size,
                         FVM_PbjRecord *records, size_t capacity,
-                        size_t *count, size_t *error_offset, FVM_PbjOpenIssue *issue);
+                        size_t *count, size_t *error_offset, FVM_PbjOpenIssue *issue,
+                        FVM_PbjPreparePoll poll, void *opaque, int *refused);
 
 #endif

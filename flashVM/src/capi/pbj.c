@@ -14,13 +14,14 @@
  * RU: Создать объект владения из data/size; заполнить out только после двух
  * проходов (подсчёт и заполнение). error_offset необязателен.
  */
-FVM_Result fvm_pbj_open_diagnostic(const unsigned char *data, size_t size,
-    FVM_Pbj **out, size_t *error_offset, FVM_PbjOpenIssue *issue)
+FVM_Result fvm_pbj_open_diagnostic_poll(const unsigned char *data, size_t size,
+    FVM_Pbj **out, size_t *error_offset, FVM_PbjOpenIssue *issue, FVM_PbjPreparePoll poll, void *opaque)
 {
     FVM_Pbj *program;
     FVM_Result result;
     size_t offset;
     size_t count;
+    int refused = 0;
     FVM_PbjOpenIssue reason = FVM_PBJ_OPEN_OTHER;
 
     offset = 0;
@@ -50,7 +51,7 @@ FVM_Result fvm_pbj_open_diagnostic(const unsigned char *data, size_t size,
     }
     memcpy(program->data, data, size);
 
-    result = fvm_pbj_scan(program->data, size, NULL, 0, &count, &offset, &reason);
+    result = fvm_pbj_scan(program->data, size, NULL, 0, &count, &offset, &reason, poll, opaque, &refused);
     if (result == FVM_OK) {
         if (count > ((size_t)-1) / sizeof(*program->records)) {
             result = FVM_OUT_OF_MEMORY;
@@ -60,16 +61,16 @@ FVM_Result fvm_pbj_open_diagnostic(const unsigned char *data, size_t size,
                 result = FVM_OUT_OF_MEMORY;
             } else {
                 result = fvm_pbj_scan(program->data, size, program->records,
-                                      count, &program->count, &offset, &reason);
+                                      count, &program->count, &offset, &reason, poll, opaque, &refused);
             }
         }
     }
 
     if (result != FVM_OK) {
-        if (error_offset != NULL && result != FVM_OUT_OF_MEMORY) {
+        if (error_offset != NULL && !refused && result != FVM_OUT_OF_MEMORY) {
             *error_offset = offset;
         }
-        if (issue != NULL && result != FVM_OUT_OF_MEMORY) {
+        if (issue != NULL && !refused && result != FVM_OUT_OF_MEMORY) {
             *issue = reason;
         }
         fvm_pbj_close(program);
@@ -77,6 +78,15 @@ FVM_Result fvm_pbj_open_diagnostic(const unsigned char *data, size_t size,
     }
     *out = program;
     return FVM_OK;
+}
+
+
+/* EN: Preserve the diagnostic entry without a callback.
+ * RU: Сохранить диагностический вход без callback. */
+FVM_Result fvm_pbj_open_diagnostic(const unsigned char *data, size_t size,
+    FVM_Pbj **out, size_t *error_offset, FVM_PbjOpenIssue *issue)
+{
+    return fvm_pbj_open_diagnostic_poll(data, size, out, error_offset, issue, NULL, NULL);
 }
 
 

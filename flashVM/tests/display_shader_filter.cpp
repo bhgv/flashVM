@@ -348,7 +348,18 @@ void polled_recording(FVM_Context *context)
         expect(outer.step() == FVM_OK, "begin shared owner work");
         expect(fvm_movieclip_composite_owner(context, owner, &target) == FVM_ERROR &&
             context->avm1_steps == 2 && !std::memcmp(pixels, original, sizeof(pixels)),
-            "owner sample budget shares outer charge and atomic isolated layer");
+            "owner preparation shares outer charge and protects isolated layer");
+    }
+    /* EN: Six records twice + six compile + two eligibility + four samples
+     * of three units, plus one outer unit = 33. / RU: 6*2+6+2+4*3+1=33. */
+    for (unsigned long budget = 32; budget <= 33; ++budget)
+    {
+        context->runtime->config.instruction_limit = budget;
+        FVM_ExecutionWorkScope outer(context);
+        expect(outer.step() == FVM_OK, "charge outside shader");
+        expect(fvm_movieclip_composite_owner(context, owner, &target) == (budget == 32 ? FVM_ERROR : FVM_OK) &&
+            context->avm1_steps == budget && (budget == 32 ? !std::memcmp(pixels, original, sizeof(pixels)) :
+            pixels[28 + 7] == 255), "owner preparation and decoded operations charged exactly");
     }
     context->runtime->config.instruction_limit = limit;
     fvm_movie_raster_destroy(owner);

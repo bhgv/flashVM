@@ -3,6 +3,7 @@
  * RU: Выполнить отдельную конечную сетку PBJ с нативным бюджетом.
  */
 #include "shader_grid.hpp"
+#include "../core/pbj_work.hpp"
 #include "flashvm/pbj_number_plan.h"
 #include "shader_job_uniforms.hpp"
 #include "activation.hpp"
@@ -52,12 +53,13 @@ FVM_Result ShaderGrid::open(FVM_Context *context, const FVM_Value &shader, FVM_E
     FVM_Result status = charge_byte_array(work, bytes->data.size());
     if (status == FVM_OK)
     {
-        status = fvm_pbj_open(bytes->data.begin(), bytes->data.size(), &program_, 0);
+        status = fvm_pbj_open_diagnostic_poll(bytes->data.begin(), bytes->data.size(), &program_, 0, 0,
+            fvm_pbj_owner_prepare, &work);
     }
     if (status == FVM_OK)
     {
-        status = fvm_pbj_number_plan_create_profile(program_,
-            FVM_PBJ_NUMBER_SAMPLED | FVM_PBJ_NUMBER_ZERO_OUTPUT, &plan_, &info_);
+        status = fvm_pbj_number_plan_create_profile_poll(program_,
+            FVM_PBJ_NUMBER_SAMPLED | FVM_PBJ_NUMBER_ZERO_OUTPUT, &plan_, &info_, fvm_pbj_owner_prepare, &work);
     }
     if (status == FVM_OK)
     {

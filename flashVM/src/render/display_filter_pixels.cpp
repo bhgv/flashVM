@@ -52,9 +52,25 @@ FVM_FilterRect fvm_filter_expand(FVM_FilterRect bounds, const FVM_RasterSurface 
 FVM_Result FVM_RasterShaderPoll::sample(void *opaque, size_t completed, size_t total)
 {
     FVM_RasterShaderPoll &poll = *static_cast<FVM_RasterShaderPoll *>(opaque);
+    if (poll.status == FVM_OK && poll.sample_work)
+    {
+        poll.status = poll.sample_work(poll.opaque, completed, total, poll.operations);
+    }
     if (poll.status == FVM_OK && poll.callback)
     {
         poll.status = poll.callback(poll.opaque, completed, total);
+    }
+    return poll.status;
+}
+
+
+/* EN/RU: See display_effects.hpp. / См. display_effects.hpp. */
+FVM_Result FVM_RasterShaderPoll::prepare(void *opaque, FVM_PbjPrepareStage stage, size_t completed, size_t total)
+{
+    FVM_RasterShaderPoll &poll = *static_cast<FVM_RasterShaderPoll *>(opaque);
+    if (poll.status == FVM_OK && poll.prepare_callback)
+    {
+        poll.status = poll.prepare_callback(poll.opaque, stage, completed, total);
     }
     return poll.status;
 }

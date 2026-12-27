@@ -64,6 +64,8 @@ Unicode/преобразования метаданных, привязки Flas
 
 На уровне структуры теперь допустимы все значения квалификатора; исходный байт остаётся в записи. [Типизированная трактовка](FVM_PBJ_PARAMETER_INFO.ru.md) считает 2 выходом, остальные байты входом. [Последний выход](FVM_PBJ_LAST_OUTPUT.ru.md) — отдельный структурный запрос, поэтому декодер по-прежнему принимает заголовок без выхода.
 
+[Опрос подготовки](PBJ_PREPARE_POLL.ru.md) позволяет остановить оба разбора перед записью без публикации частичного каталога и без изменения диагностических выходов при отказе callback.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 
@@ -73,8 +75,8 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `fvm_pbj_close` | function | [include/flashvm/pbj.h:95](../include/flashvm/pbj.h#L95) |
+| `fvm_pbj_close` | function | [include/flashvm/pbj.h:134](../include/flashvm/pbj.h#L134) |
 | `fvm_pbj_open` | function | [include/flashvm/pbj.h:70](../include/flashvm/pbj.h#L70) |
-| `fvm_pbj_record` | function | [include/flashvm/pbj.h:109](../include/flashvm/pbj.h#L109) |
-| `fvm_pbj_record_count` | function | [include/flashvm/pbj.h:101](../include/flashvm/pbj.h#L101) |
+| `fvm_pbj_record` | function | [include/flashvm/pbj.h:148](../include/flashvm/pbj.h#L148) |
+| `fvm_pbj_record_count` | function | [include/flashvm/pbj.h:140](../include/flashvm/pbj.h#L140) |
 <!-- source-links:end -->

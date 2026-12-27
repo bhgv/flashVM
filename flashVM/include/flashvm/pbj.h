@@ -89,6 +89,45 @@ FVM_API FVM_Result fvm_pbj_open_diagnostic(const unsigned char *data, size_t siz
     FVM_Pbj **out, size_t *error_offset, FVM_PbjOpenIssue *issue);
 
 
+/* EN: Preparation passes, each with a separate zero-based progress domain.
+ * RU: Проходы подготовки, каждый со своей областью отсчёта от нуля. */
+typedef enum FVM_PbjPrepareStage {
+    FVM_PBJ_PREPARE_COUNT = 0,       /* EN: Structural count, bytes; RU: подсчёт записей, байты. */
+    FVM_PBJ_PREPARE_FILL = 1,        /* EN: Directory fill, bytes; RU: заполнение каталога, байты. */
+    FVM_PBJ_PREPARE_COMPILE = 2,     /* EN: Compile, records; RU: компиляция, записи. */
+    FVM_PBJ_PREPARE_CHECK = 3,       /* EN: Padding eligibility, ops; RU: допуск дополнения, команды. */
+    FVM_PBJ_PREPARE_FORWARD = 4,     /* EN: Padding provenance, ops; RU: происхождение, команды. */
+    FVM_PBJ_PREPARE_BACKWARD = 5     /* EN: Reverse liveness, ops; RU: обратная живость, команды. */
+} FVM_PbjPrepareStage;
+
+
+/* EN: Before processing the indicated byte offset (scan) or completed item
+ * count (compile/padding), return OK to continue or any other result to stop.
+ * total is the input size or pass item count. Optional passes may end early.
+ * opaque is borrowed only during the call; do not mutate inputs, output
+ * slots or reenter the preparation. No final callback is guaranteed.
+ * RU: Перед обработкой указанного байтового смещения (разбор) или числа
+ * обработанных элементов (компиляция/дополнение) вернуть OK или любой отказ.
+ * total — размер входа либо число элементов прохода. Проход может закончиться
+ * раньше. opaque заимствован до возврата; не менять входы, выходные ячейки
+ * и не входить повторно в подготовку. Конечный callback не гарантирован. */
+typedef FVM_Result (*FVM_PbjPreparePoll)(void *opaque, FVM_PbjPrepareStage stage,
+    size_t completed, size_t total);
+
+
+/* EN: Same as diagnostic open, with optional per-record polling on both
+ * scans. On callback refusal return its exact code, free private ownership
+ * and leave out, error_offset and issue unchanged. Copying at most 1 MiB,
+ * a single record and bounded final structural checks are not interrupted.
+ * RU: Как диагностическое открытие с необязательным опросом перед каждой
+ * записью обоих проходов. При отказе вернуть его точный код, освободить
+ * частные данные, оставить out, error_offset и issue прежними. Копирование
+ * до 1 МиБ, отдельная запись и конечные проверки структуры не прерываются. */
+FVM_API FVM_Result fvm_pbj_open_diagnostic_poll(const unsigned char *data, size_t size,
+    FVM_Pbj **out, size_t *error_offset, FVM_PbjOpenIssue *issue,
+    FVM_PbjPreparePoll poll, void *opaque);
+
+
 /* EN: Release owned program (NULL allowed); no concurrent reads may remain.
  * RU: Освободить программу (NULL допустим); параллельные чтения должны завершиться.
  */

@@ -152,6 +152,7 @@
     - [pbj_matrix](#example-embedding-pbj_matrix) — <small><em>C90: матричная математика PBJ / PBJ matrix math</em></small>
     - [pbj_number](#example-embedding-pbj_number) — <small><em>C90: точные входы signed32 / Exact signed32 inputs</em></small>
     - [pbj_player10](#example-embedding-pbj_player10) — <small><em>C90: явный исторический профиль PBJ / Explicit historical PBJ profile</em></small>
+    - [pbj_prepare](#example-embedding-pbj_prepare) — <small><em>C90: отмена подготовки PBJ / PBJ preparation cancellation</em></small>
     - [pbj_records](#example-embedding-pbj_records) — <small><em>C90: каталог записей PBJ / PBJ record directory</em></small>
     - [pbj_rgba](#example-embedding-pbj_rgba) — <small><em>C90: преобразование цвета PBJ / PBJ color conversion</em></small>
     - [pbj_sample_plan](#example-embedding-pbj_sample_plan) — <small><em>C90: текстурный план PBJ / Sampled PBJ plan</em></small>
@@ -1725,9 +1726,9 @@ AS2-эскиз Sound/Video и заметка о подключении меди�
 **Тип / Type:** исполняемый C90 / runnable C90.
 **README:** [EN](embedding/movie_raster_poll/README.md) / [RU](embedding/movie_raster_poll/README.ru.md).
 
-Захват сцены из AS3, вывод после уничтожения VM, отказ последнего отсчёта и атомарный повтор. AS3 scene capture, replay after VM destruction, last-sample refusal and atomic retry.
+Захват сцены из AS3, вывод после уничтожения VM, отказ подготовки и последнего отсчёта, учёт команд и атомарный повтор. AS3 scene capture, replay after VM destruction, preparation and last-sample refusal, operation accounting and atomic retry.
 
-[main.c](embedding/movie_raster_poll/main.c) · [RasterShaderPollMovie.as](embedding/movie_raster_poll/RasterShaderPollMovie.as) · [API EN](../doc/FVM_MOVIE_RASTER_DRAW_SHADER_POLL.md) / [RU](../doc/FVM_MOVIE_RASTER_DRAW_SHADER_POLL.ru.md).
+[main.c](embedding/movie_raster_poll/main.c) · [RasterShaderPollMovie.as](embedding/movie_raster_poll/RasterShaderPollMovie.as) · [API EN](../doc/FVM_MOVIE_RASTER_DRAW_SHADER_POLL.md) / [RU](../doc/FVM_MOVIE_RASTER_DRAW_SHADER_POLL.ru.md) · [Work API EN](../doc/FVM_MOVIE_RASTER_DRAW_SHADER_WORK_POLL.md) / [RU](../doc/FVM_MOVIE_RASTER_DRAW_SHADER_WORK_POLL.ru.md).
 
 [К оглавлению](#оглавление).
 
@@ -1905,6 +1906,18 @@ C90: точные входы signed32 / Exact signed32 inputs. Смешанны�
 C90: явный исторический профиль PBJ / Explicit historical PBJ profile.
 
 [main.c](embedding/pbj_player10/main.c) · [API EN](../doc/FVM_PBJ_NUMBER_PLAN_CREATE_PROFILE.md) / [RU](../doc/FVM_PBJ_NUMBER_PLAN_CREATE_PROFILE.ru.md).
+
+[К оглавлению](#оглавление).
+
+<a id="example-embedding-pbj_prepare"></a>
+#### pbj_prepare
+
+**Тип / Type:** исполняемый C90 / runnable C90.
+**README:** [EN](embedding/pbj_prepare/README.md) / [RU](embedding/pbj_prepare/README.ru.md).
+
+Прерывает компиляцию PBJ до публикации плана, повторяет подготовку и проверяет результат. Interrupts PBJ compilation before publishing a plan, retries preparation and checks the result.
+
+[main.c](embedding/pbj_prepare/main.c) · [API EN](../doc/PBJ_PREPARE_POLL.md) / [RU](../doc/PBJ_PREPARE_POLL.ru.md).
 
 [К оглавлению](#оглавление).
 
@@ -3609,6 +3622,7 @@ Source line links describe the current checkout, including in historical notes.
 - [pbj_matrix — embedding/pbj_matrix](#example-embedding-pbj_matrix)
 - [pbj_number — embedding/pbj_number](#example-embedding-pbj_number)
 - [pbj_player10 — embedding/pbj_player10](#example-embedding-pbj_player10)
+- [pbj_prepare — embedding/pbj_prepare](#example-embedding-pbj_prepare)
 - [pbj_records — embedding/pbj_records](#example-embedding-pbj_records)
 - [pbj_rgba — embedding/pbj_rgba](#example-embedding-pbj_rgba)
 - [pbj_sample_plan — embedding/pbj_sample_plan](#example-embedding-pbj_sample_plan)

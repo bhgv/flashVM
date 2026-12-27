@@ -117,6 +117,44 @@ static FVM_Result capture(const unsigned char *swf, size_t size,
 }
 
 
+/* EN: Observe a preparation refusal and the sample operation bound.
+ * RU: Наблюдать отказ подготовки и верхнюю оценку команд отсчёта. */
+typedef struct WorkState
+{
+    size_t prepared; /* EN: Visited preparation units. / RU: Посещённые единицы подготовки. */
+    size_t samples;  /* EN: Visited output samples. / RU: Посещённые выходные отсчёты. */
+    int cancel;      /* EN: Refuse compilation when set. / RU: При установке отказать компиляции. */
+} WorkState;
+
+
+/* EN: Refuse at the second compiled record, before any sample can run.
+ * RU: Отказать на второй записи компиляции, до первого отсчёта. */
+static FVM_Result prepare_poll(void *opaque, FVM_PbjPrepareStage stage, size_t completed, size_t total)
+{
+    WorkState *state = (WorkState *)opaque;
+    if (completed >= total)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    ++state->prepared;
+    return state->cancel && stage == FVM_PBJ_PREPARE_COMPILE && completed == 1 ? FVM_ERROR : FVM_OK;
+}
+
+
+/* EN: The original sampler has one operation and three extended samples.
+ * RU: Исходный семплер имеет одну команду и три отсчёта расширенного выхода. */
+static FVM_Result work_sample(void *opaque, size_t completed, size_t total, size_t operations)
+{
+    WorkState *state = (WorkState *)opaque;
+    if (completed != state->samples || total != 3 || operations != 1)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    ++state->samples;
+    return FVM_OK;
+}
+
+
 /* EN: Verify failure leaves every destination byte unchanged, then replay.
  * RU: Проверить сохранность всех байтов назначения при отказе, затем повторить. */
 static int draw(FVM_MovieRaster *job)
@@ -124,6 +162,7 @@ static int draw(FVM_MovieRaster *job)
     unsigned char pixels[84], original[84];
     FVM_RasterSurface target;
     PollState probe = {0, 2};
+    WorkState work = {0, 0, 1};
     target.pixels = pixels;
     target.width = 6;
     target.height = 3;
@@ -136,16 +175,23 @@ static int draw(FVM_MovieRaster *job)
         return 0;
     }
     printf("refused sample %lu: frame unchanged\n", (unsigned long)probe.stop_at);
-    probe.calls = 0;
-    probe.stop_at = 9;
-    if (fvm_movie_raster_draw_shader_poll(job, &target, 4096, sample_poll, &probe) != FVM_OK ||
-        probe.calls != 3 || pixels[36] != 255 || pixels[39] != 255 ||
+    if (fvm_movie_raster_draw_shader_work_poll(job, &target, 4096, prepare_poll, work_sample, &work) != FVM_ERROR ||
+        work.prepared != 12 || work.samples || memcmp(pixels, original, sizeof(pixels)) != 0)
+    {
+        return 0;
+    }
+    puts("refused compile record 1: frame unchanged");
+    work.prepared = 0;
+    work.cancel = 0;
+    if (fvm_movie_raster_draw_shader_work_poll(job, &target, 4096, prepare_poll, work_sample, &work) != FVM_OK ||
+        work.prepared != 16 || work.samples != 3 || pixels[36] != 255 || pixels[39] != 255 ||
         pixels[40] != 255 || pixels[43] != 255 || pixels[47] != 0 ||
         pixels[24] != 77 || pixels[52] != 77 || pixels[80] != 77)
     {
         return 0;
     }
     puts("completed: two red pixels; transparent extension and padding");
+    puts("work: 16 preparation units, three samples of one operation");
     return 1;
 }
 

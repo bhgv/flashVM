@@ -22,6 +22,8 @@
 
 [Аффинная сетка PBJ](FVM_PBJ_NUMBER_GRID_RUN_AFFINE_RANGE.ru.md) · [Удерживаемый Shader-стиль](AVM2_SWF10_GRAPHICS_SHADER_FILL.ru.md).
 
+[Опрос подготовки](PBJ_PREPARE_POLL.ru.md) прерывает компиляцию и анализ дополнения с прежним транзакционным владением планом.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

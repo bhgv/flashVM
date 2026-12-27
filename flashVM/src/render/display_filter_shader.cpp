@@ -73,13 +73,14 @@ try
     }
 
     FilterPlan decoded;
-    FVM_Result status = fvm_pbj_open(filter.shader_code.begin(), filter.shader_code.size(),
-        &decoded.program, 0);
+    const FVM_PbjPreparePoll prepare = poll && poll->prepare_callback ? FVM_RasterShaderPoll::prepare : 0;
+    FVM_Result status = fvm_pbj_open_diagnostic_poll(filter.shader_code.begin(), filter.shader_code.size(),
+        &decoded.program, 0, 0, prepare, poll);
     FVM_PbjFloatInfo info;
     if (status == FVM_OK)
     {
-        status = fvm_pbj_number_plan_create_profile(decoded.program,
-            FVM_PBJ_NUMBER_SAMPLED | FVM_PBJ_NUMBER_ZERO_OUTPUT, &decoded.plan, &info);
+        status = fvm_pbj_number_plan_create_profile_poll(decoded.program,
+            FVM_PBJ_NUMBER_SAMPLED | FVM_PBJ_NUMBER_ZERO_OUTPUT, &decoded.plan, &info, prepare, poll);
     }
     if (status != FVM_OK)
     {
@@ -159,6 +160,10 @@ try
     request.transparent = 1;
     request.extra = fvm_pbj_filter_texture_set_sample;
     request.extra_opaque = &extra;
+    if (poll)
+    {
+        poll->operations = info.operation_count;
+    }
     request.poll = poll ? FVM_RasterShaderPoll::sample : 0;
     request.poll_opaque = poll;
     status = fvm_pbj_filter_render_rgba8(&request, &source, source_bytes, &dest, target_bytes,

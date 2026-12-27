@@ -37,6 +37,10 @@ If ASC is not configured, the no-argument test reports an explicit skip
 (exit 77), not a success or a missing-file failure. A configured but
 invalid ASC or failed compile/render remains a test failure.
 
+See also the [work-aware C API](../../../doc/FVM_MOVIE_RASTER_DRAW_SHADER_WORK_POLL.md). It adds
+independent preparation and work-aware sample callbacks without changing the
+original sample-only entry.
+
 ## Walkthrough
 
 1. [RasterShaderPollMovie.as](RasterShaderPollMovie.as) declares a
@@ -50,24 +54,29 @@ invalid ASC or failed compile/render remains a test failure.
 4. Initialize all destination bytes to 77, with four padding bytes per row.
    The callback refuses sample 2 (the third and last sample); the API
    returns [FVM_ERROR](../../../include/flashvm/flashvm.h#L45) and every byte remains 77.
-5. Retry with the stop index beyond the grid. Three sample callbacks
-   occur, two red pixels and a transparent extension are drawn, and the
-   padding remains 77. Release the recording via
-   [`fvm_movie_raster_destroy`](../../../include/flashvm/movie_raster.h#L43).
+5. Retry through [`fvm_movie_raster_draw_shader_work_poll`](../../../include/flashvm/movie_raster.h#L63), first refusing
+   before compile record 1. The callback has visited 12 preparation units
+   and no sample. The whole destination still contains 77. Disarm refusal
+   and retry: 16 preparation visits (5+5+5+1), three samples with one decoded
+   operation each, two red pixels, one transparent extension and row padding
+   still 77. Release the recording via
+   [`fvm_movie_raster_destroy`](../../../include/flashvm/movie_raster.h#L70).
 
 Example output per mode:
 
 ```text
 capture mode 1 native 0
 refused sample 2: frame unchanged
+refused compile record 1: frame unchanged
 completed: two red pixels; transparent extension and padding
+work: 16 preparation units, three samples of one operation
 ```
 
 In supported JIT builds the second run reports mode 2 with nonzero native
 entries. The native regression additionally verifies a cache hit performs
 zero callbacks and that the owner's shared work limit prevents publication
-of a failed isolated layer. Only actual CPU PBJ samples are polled; see the
-[API contract](../../../doc/FVM_MOVIE_RASTER_DRAW_SHADER_POLL.md).
+of a failed isolated layer. The original API polls actual CPU PBJ samples only;
+the extended API also polls preparation. See the [new API contract](../../../doc/FVM_MOVIE_RASTER_DRAW_SHADER_WORK_POLL.md).
 
 <!-- source-links:start -->
 ## Исходники / Source declarations
@@ -80,5 +89,6 @@ Source line links describe the current checkout, including in historical notes.
 | --- | --- | --- |
 | `FVM_ERROR` | enum constant | [include/flashvm/flashvm.h:45](../../../include/flashvm/flashvm.h#L45) |
 | `fvm_movie_raster_capture` | function | [include/flashvm/movie_raster.h:19](../../../include/flashvm/movie_raster.h#L19) |
-| `fvm_movie_raster_destroy` | function | [include/flashvm/movie_raster.h:43](../../../include/flashvm/movie_raster.h#L43) |
+| `fvm_movie_raster_destroy` | function | [include/flashvm/movie_raster.h:70](../../../include/flashvm/movie_raster.h#L70) |
+| `fvm_movie_raster_draw_shader_work_poll` | function | [include/flashvm/movie_raster.h:63](../../../include/flashvm/movie_raster.h#L63) |
 <!-- source-links:end -->

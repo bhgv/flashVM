@@ -112,7 +112,7 @@ static void add_reads(const PbjfOp *op, unsigned char *live, unsigned int writte
  * ограниченных прохода определяют результаты только из дополнения, которые
  * не читаются до перезаписи или вывода. Выборки и наблюдаемая арифметика неизменны.
  */
-void pbjf_prepare_padding(FVM_PbjFloatPlan *plan)
+FVM_Result pbjf_prepare_padding(FVM_PbjFloatPlan *plan, FVM_PbjPreparePoll poll, void *opaque)
 {
     unsigned char masks[FVM_PBJ_FLOAT_REGISTERS];
     PbjfOp *op;
@@ -121,19 +121,26 @@ void pbjf_prepare_padding(FVM_PbjFloatPlan *plan)
     unsigned int padding;
     size_t i;
     int has_padding;
+    FVM_Result status;
 
     has_padding = plan->zero_input_count != 0;
     for (i = 0; i < plan->info.operation_count; ++i) {
+        if (poll != NULL) {
+            status = poll(opaque, FVM_PBJ_PREPARE_CHECK, i, plan->info.operation_count);
+            if (status != FVM_OK) {
+                return status;
+            }
+        }
         op = &plan->ops[i];
         if (!eligible(op)) {
-            return;
+            return FVM_OK;
         }
         if (is_sample(op) && op->count > op->texture_channels) {
             has_padding = 1;
         }
     }
     if (!has_padding) {
-        return;
+        return FVM_OK;
     }
     memset(masks, 0, sizeof(masks));
     for (i = 0; i < plan->zero_input_count; ++i) {
@@ -141,6 +148,12 @@ void pbjf_prepare_padding(FVM_PbjFloatPlan *plan)
         masks[cell.reg] |= (unsigned char)(PBJF_MASK_R >> cell.lane);
     }
     for (i = 0; i < plan->info.operation_count; ++i) {
+        if (poll != NULL) {
+            status = poll(opaque, FVM_PBJ_PREPARE_FORWARD, i, plan->info.operation_count);
+            if (status != FVM_OK) {
+                return status;
+            }
+        }
         op = &plan->ops[i];
         written = write_mask(op);
         padding = result_padding(op, masks);
@@ -155,10 +168,18 @@ void pbjf_prepare_padding(FVM_PbjFloatPlan *plan)
         masks[cell.reg] |= (unsigned char)(PBJF_MASK_R >> cell.lane);
     }
     for (i = plan->info.operation_count; i != 0; --i) {
+        if (poll != NULL) {
+            status = poll(opaque, FVM_PBJ_PREPARE_BACKWARD, plan->info.operation_count - i,
+                plan->info.operation_count);
+            if (status != FVM_OK) {
+                return status;
+            }
+        }
         op = &plan->ops[i - 1];
         written = write_mask(op);
         op->dead_padding &= (unsigned char)~masks[op->dst];
         masks[op->dst] &= (unsigned char)~written;
         add_reads(op, masks, written);
     }
+    return FVM_OK;
 }

@@ -143,6 +143,19 @@ FVM_API FVM_Result fvm_pbj_number_grid_run_mapped_range(const FVM_PbjFloatPlan *
 FVM_API FVM_Result fvm_pbj_number_plan_create_profile(const FVM_Pbj *source,
     unsigned int flags, FVM_PbjFloatPlan **out, FVM_PbjFloatInfo *info);
 
+
+/* EN: Identical numeric profile, with optional polls before each compiled
+ * record and each visited operation in the padding analysis. A refusal
+ * releases the candidate and returns its exact code, leaving out/info intact.
+ * No poll around bounded allocation, register bookkeeping or destruction.
+ * RU: Тот же числовой профиль с необязательным опросом перед каждой записью
+ * компиляции и каждой посещённой командой анализа дополнения. При отказе
+ * уничтожить план, вернуть точный код, оставить out/info неизменными.
+ * Ограниченные выделения, учёт регистров и освобождение не опрашиваются. */
+FVM_API FVM_Result fvm_pbj_number_plan_create_profile_poll(const FVM_Pbj *source,
+    unsigned int flags, FVM_PbjFloatPlan **out, FVM_PbjFloatInfo *info,
+    FVM_PbjPreparePoll poll, void *opaque);
+
 #ifdef __cplusplus
 }
 #endif

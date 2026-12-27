@@ -298,7 +298,8 @@ static FVM_Result pbj_instruction(PbjScan *scan, const FVM_PbjRecord *view)
  */
 FVM_Result fvm_pbj_scan(const unsigned char *data, size_t size,
                         FVM_PbjRecord *records, size_t capacity,
-                        size_t *count, size_t *error_offset, FVM_PbjOpenIssue *issue)
+                        size_t *count, size_t *error_offset, FVM_PbjOpenIssue *issue,
+                        FVM_PbjPreparePoll poll, void *opaque, int *refused)
 {
     PbjScan scan;
     FVM_PbjRecord view;
@@ -318,6 +319,14 @@ FVM_Result fvm_pbj_scan(const unsigned char *data, size_t size,
     index = 0;
 
     while (scan.pos < scan.size) {
+        if (poll != NULL) {
+            result = poll(opaque, records == NULL ? FVM_PBJ_PREPARE_COUNT : FVM_PBJ_PREPARE_FILL,
+                scan.pos, scan.size);
+            if (result != FVM_OK) {
+                *refused = 1;
+                return result;
+            }
+        }
         view.name = NULL;
         view.name_size = 0;
         view.offset = scan.pos;

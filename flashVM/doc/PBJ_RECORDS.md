@@ -66,6 +66,8 @@ The same decoder can report [the exact rejection category](FVM_PBJ_OPEN_DIAGNOST
 
 All qualifier values are now accepted at framing level; the raw qualifier remains in each record. [Typed parameter interpretation](FVM_PBJ_PARAMETER_INFO.md) maps exactly 2 to output and all other bytes to input. [Last output](FVM_PBJ_LAST_OUTPUT.md) is a separate structural query, so a header-only directory without output is still accepted by the decoder.
 
+The [preparation poll](PBJ_PREPARE_POLL.md) optionally interrupts both scans before a record without publishing an incomplete catalog or changing diagnostic outputs on callback refusal.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 
@@ -75,8 +77,8 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `fvm_pbj_close` | function | [include/flashvm/pbj.h:95](../include/flashvm/pbj.h#L95) |
+| `fvm_pbj_close` | function | [include/flashvm/pbj.h:134](../include/flashvm/pbj.h#L134) |
 | `fvm_pbj_open` | function | [include/flashvm/pbj.h:70](../include/flashvm/pbj.h#L70) |
-| `fvm_pbj_record` | function | [include/flashvm/pbj.h:109](../include/flashvm/pbj.h#L109) |
-| `fvm_pbj_record_count` | function | [include/flashvm/pbj.h:101](../include/flashvm/pbj.h#L101) |
+| `fvm_pbj_record` | function | [include/flashvm/pbj.h:148](../include/flashvm/pbj.h#L148) |
+| `fvm_pbj_record_count` | function | [include/flashvm/pbj.h:140](../include/flashvm/pbj.h#L140) |
 <!-- source-links:end -->

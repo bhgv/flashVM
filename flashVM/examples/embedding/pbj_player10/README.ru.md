@@ -36,5 +36,5 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_pbj_number_plan_create_profile` | function | [include/flashvm/pbj_number_plan.h:143](../../../include/flashvm/pbj_number_plan.h#L143) |
 | `fvm_pbj_number_plan_run` | function | [include/flashvm/pbj_number_plan.h:37](../../../include/flashvm/pbj_number_plan.h#L37) |
 | `fvm_pbj_open` | function | [include/flashvm/pbj.h:70](../../../include/flashvm/pbj.h#L70) |
-| `fvm_pbj_validate_control_banks` | function | [include/flashvm/pbj.h:122](../../../include/flashvm/pbj.h#L122) |
+| `fvm_pbj_validate_control_banks` | function | [include/flashvm/pbj.h:161](../../../include/flashvm/pbj.h#L161) |
 <!-- source-links:end -->

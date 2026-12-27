@@ -39,7 +39,7 @@ remain reusable even if a later layer refuses. A failed layer is not cached.
 
 The original [`fvm_movie_raster_draw`](../include/flashvm/movie_raster.h#L24) remains available for applications
 that do not need a full private output frame or a poll. Capture uses the
-owner thread; after success [`fvm_movie_raster_destroy`](../include/flashvm/movie_raster.h#L43) is used when the
+owner thread; after success [`fvm_movie_raster_destroy`](../include/flashvm/movie_raster.h#L70) is used when the
 recording is no longer needed. The public ABI is shared by interpreter and
 JIT-produced scenes.
 
@@ -63,6 +63,10 @@ Current scope: CPU PBJ sample polling only. Non-PBJ path rasterization,
 decoder/plan compilation, GPU scheduling and full physical-device
 validation are not covered by this poll.
 
+For owner-local replay, preparation and each sample's decoded operation count also participate in the shared budget; the host sample-only callback is unchanged. See [PBJ preparation polling](PBJ_PREPARE_POLL.md).
+
+The separate [work-aware atomic entry](FVM_MOVIE_RASTER_DRAW_SHADER_WORK_POLL.md) also supports host preparation polling and reports the static decoded operation count; this original entry remains sample-only.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 
@@ -73,7 +77,7 @@ Source line links describe the current checkout, including in historical notes.
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
 | `fvm_movie_raster_capture` | function | [include/flashvm/movie_raster.h:19](../include/flashvm/movie_raster.h#L19) |
-| `fvm_movie_raster_destroy` | function | [include/flashvm/movie_raster.h:43](../include/flashvm/movie_raster.h#L43) |
+| `fvm_movie_raster_destroy` | function | [include/flashvm/movie_raster.h:70](../include/flashvm/movie_raster.h#L70) |
 | `fvm_movie_raster_draw` | function | [include/flashvm/movie_raster.h:24](../include/flashvm/movie_raster.h#L24) |
 | `fvm_movie_raster_draw_shader_poll` | function | [include/flashvm/movie_raster.h:38](../include/flashvm/movie_raster.h#L38) |
 | `FVM_MovieRaster` | struct | [src/render/movie_raster.cpp:110](../src/render/movie_raster.cpp#L110) |

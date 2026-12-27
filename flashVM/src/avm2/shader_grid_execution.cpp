@@ -3,7 +3,7 @@
  * RU: Ограниченные порции общего конечного плана PBJ с абсолютными координатами.
  */
 #include "shader_grid_execution.hpp"
-#include "../core/execution_work_scope.hpp"
+#include "../core/pbj_work.hpp"
 
 
 namespace fvm_avm2
@@ -35,16 +35,12 @@ struct SlicePoll
 FVM_Result poll(void *opaque, size_t, size_t)
 {
     SlicePoll &state = *static_cast<SlicePoll *>(opaque);
-    for (size_t i = 0; i <= state.operations; ++i)
+    const FVM_Result status = fvm_pbj_owner_sample(&state.work, state.operations);
+    if (status != FVM_OK)
     {
-        const FVM_Result status = state.work.step();
-        if (status != FVM_OK)
-        {
-            state.stopped = true;
-            return status;
-        }
+        state.stopped = true;
     }
-    return FVM_OK;
+    return status;
 }
 
 }

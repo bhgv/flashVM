@@ -4,6 +4,42 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2627 — R08 · Detached raster C ABI with preparation and work polling
+
+The [new entry](FVM_MOVIE_RASTER_DRAW_SHADER_WORK_POLL.md) accepts two
+independent callbacks sharing borrowed host state: before a PBJ record
+or operation and before a sample with its decoded plan operation count.
+Both replay contracts share atomic frame staging; the old entry is
+unchanged. A two-layer regression checks second-layer compile refusal,
+last-sample retry, earlier completed cache reuse, zero calls on a
+completed cache hit, exact colors/work and row padding, and both
+optional callbacks independently. The [C90 tutorial](../examples/embedding/movie_raster_poll/README.md)
+extends the real source-built AS3 movie with preparation refusal and
+retry: 16 preparation visits and three samples of one operation each.
+Replay remains usable after destruction of the VM; GPU and other
+painting stages are outside these callbacks.
+Local CMake 3.10.3: all three affected CTest entries passed, including
+both ASC optimization variants and three native JIT entries in each;
+strict C90/C++98 header and C90 example syntax checks passed.
+
+## 0.2626 — R08 · Transactional PBJ preparation and shared work budget
+
+The [C90 preparation API](PBJ_PREPARE_POLL.md) adds two optional polled
+entries for both structural scans and numeric compile/padding passes. A
+refusal releases unpublished decoder/plan and branch snapshots, preserves
+all caller outputs and returns the exact result. The public sample-only
+raster poll is unchanged. The shared owner budget now charges each visited
+record/operation and the same static operation count per output sample in
+ShaderGrid and detached-layer compositing. ShaderData, snapshots and the
+capture/getter path use the identical decoder preparation adapter. Split
+getter reconstruction from the overlong layer adapter.
+The [new C90 tutorial](../examples/embedding/pbj_prepare/README.md) cancels
+then retries an original program. Local CMake 3.10.3: 10/10 affected
+CTest, 19 strict C90 ASan/UBSan tests (local leak detection unavailable),
+C90 and C++98 public headers; 26 ASC variants of 13 original movies in interpreter and native JIT. Native layer test checks exact 33-unit total
+and no publication at limit 32. The GPU and historical geometry, and
+polling within an individual record/copy or other raster operations remain open.
+
 ## 0.2625 — R08 · Source-built raster example registered in CTest
 
 The ordinary CTest suite registers the polled raster example without

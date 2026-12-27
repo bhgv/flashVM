@@ -5,6 +5,7 @@
  * C-декодер владеет байтами до копирования всех заимствованных представлений.
  */
 #include "shader_value.hpp"
+#include "../core/pbj_work.hpp"
 #include "activation.hpp"
 #include "abc_ids.h"
 #include "byte_array.hpp"
@@ -328,7 +329,8 @@ FVM_Result shader_data_create(FVM_Context *context, const FVM_Value &source, FVM
     FVM_PbjOpenIssue issue = FVM_PBJ_OPEN_OTHER;
     if (status == FVM_OK)
     {
-        status = fvm_pbj_open_diagnostic(bytes->data.begin(), size, &program.value, 0, &issue);
+        status = fvm_pbj_open_diagnostic_poll(bytes->data.begin(), size, &program.value, 0, &issue,
+            fvm_pbj_owner_prepare, &work);
     }
     if (status == FVM_INVALID_ARGUMENT || status == FVM_UNSUPPORTED)
     {

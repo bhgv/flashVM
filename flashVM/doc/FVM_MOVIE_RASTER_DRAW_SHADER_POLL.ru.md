@@ -41,7 +41,7 @@ Callback возвращает [FVM_OK](../include/flashvm/flashvm.h#L44) для 
 
 Прежний [`fvm_movie_raster_draw`](../include/flashvm/movie_raster.h#L24) доступен приложениям, которым не нужен
 приватный выходной кадр или опрос. Захват выполняет владелец, после успеха
-освобождать запись через [`fvm_movie_raster_destroy`](../include/flashvm/movie_raster.h#L43). Публичный ABI общий
+освобождать запись через [`fvm_movie_raster_destroy`](../include/flashvm/movie_raster.h#L70). Публичный ABI общий
 для сцен из интерпретатора и JIT.
 
 Синхронная композиция в потоке владельца использует тот же рубеж отсчёта
@@ -65,6 +65,10 @@ BitmapData.draw уже выполняет временную растериза�
 разборщик/компиляция плана, GPU и полные физические испытания этим опросом
 не покрыты.
 
+При выводе владельца подготовка и число декодированных команд на отсчёт также входят в общий бюджет. Callback хоста только для отсчётов не меняется. См. [опрос подготовки PBJ](PBJ_PREPARE_POLL.ru.md).
+
+[Отдельный атомарный вход с учётом работы](FVM_MOVIE_RASTER_DRAW_SHADER_WORK_POLL.ru.md) также опрашивает подготовку и сообщает статическое число команд; прежний вход остаётся только для отсчётов.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 
@@ -75,7 +79,7 @@ Source line links describe the current checkout, including in historical notes.
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
 | `fvm_movie_raster_capture` | function | [include/flashvm/movie_raster.h:19](../include/flashvm/movie_raster.h#L19) |
-| `fvm_movie_raster_destroy` | function | [include/flashvm/movie_raster.h:43](../include/flashvm/movie_raster.h#L43) |
+| `fvm_movie_raster_destroy` | function | [include/flashvm/movie_raster.h:70](../include/flashvm/movie_raster.h#L70) |
 | `fvm_movie_raster_draw` | function | [include/flashvm/movie_raster.h:24](../include/flashvm/movie_raster.h#L24) |
 | `fvm_movie_raster_draw_shader_poll` | function | [include/flashvm/movie_raster.h:38](../include/flashvm/movie_raster.h#L38) |
 | `FVM_MovieRaster` | struct | [src/render/movie_raster.cpp:110](../src/render/movie_raster.cpp#L110) |

@@ -12,8 +12,8 @@
 
 ## Конвейер
 
-1. Нативный вызывающий инициализирует внутренний [`FVM_DisplayFilter`](../src/render/display_effects.hpp#L88)
-   с видом [`FVM_FILTER_SHADER`](../src/render/display_effects.hpp#L27) и передаёт PBJ из исходников, копии входных
+1. Нативный вызывающий инициализирует внутренний [`FVM_DisplayFilter`](../src/render/display_effects.hpp#L89)
+   с видом [`FVM_FILTER_SHADER`](../src/render/display_effects.hpp#L28) и передаёт PBJ из исходников, копии входных
    ячеек, смещение координат или маркер, индекс источника и расширения.
 2. Внутренний [`fvm_movie_raster_effect`](../src/render/movie_raster.hpp#L48) забирает упорядоченный список
    фильтров в запись. Учёт памяти записи включает байты программы и
@@ -108,6 +108,8 @@ little-endian ByteArray с восстановленными размерами �
 фильтра на C90; внутренний C++ API добавления команд закрыт, а непрозрачный цикл захвата/вывода теперь публичный C90.
 Следующие шаги — сравнение исторических границ/альфы и профилей GPU, расширение отмены за пределы отсчётов PBJ и увеличение профиля нагрузки.
 
+Вывод владельца также учитывает подготовку декодера/плана и статическое число команд на отсчёт; см. [опрос подготовки PBJ](PBJ_PREPARE_POLL.ru.md). Независимый опрос только отсчётов не меняется. Для автономного хоста [расширенный C API](FVM_MOVIE_RASTER_DRAW_SHADER_WORK_POLL.ru.md) позволяет независимо опрашивать подготовку и оценивать работу отсчёта.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 
@@ -119,8 +121,8 @@ Source line links describe the current checkout, including in historical notes.
 | --- | --- | --- |
 | `fvm_clip_shader_restore` | function | [src/standard/clip_shader_state.cpp:256](../src/standard/clip_shader_state.cpp#L256) |
 | `fvm_clip_shader_store` | function | [src/standard/clip_shader_state.cpp:224](../src/standard/clip_shader_state.cpp#L224) |
-| `FVM_DisplayFilter` | struct | [src/render/display_effects.hpp:88](../src/render/display_effects.hpp#L88) |
-| `FVM_FILTER_SHADER` | enum constant | [src/render/display_effects.hpp:27](../src/render/display_effects.hpp#L27) |
+| `FVM_DisplayFilter` | struct | [src/render/display_effects.hpp:89](../src/render/display_effects.hpp#L89) |
+| `FVM_FILTER_SHADER` | enum constant | [src/render/display_effects.hpp:28](../src/render/display_effects.hpp#L28) |
 | `fvm_movie_raster_effect` | function | [src/render/movie_raster.hpp:48](../src/render/movie_raster.hpp#L48) |
 | `fvm_pbj_filter_render_rgba8` | function | [include/flashvm/pbj_filter_render.h:60](../include/flashvm/pbj_filter_render.h#L60) |
 <!-- source-links:end -->

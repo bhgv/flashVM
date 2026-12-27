@@ -203,7 +203,7 @@ static int pbjf_version(const FVM_PbjRecord *record)
  * Результат принадлежит plan.
  */
 static FVM_Result pbjf_compile_records(const FVM_Pbj *source, FVM_PbjFloatPlan *plan,
-    int sampled, int allow_integer, PbjfFlow *flow)
+    int sampled, int allow_integer, PbjfFlow *flow, FVM_PbjPreparePoll poll, void *opaque)
 {
     FVM_PbjRecord record;
     FVM_PbjParameterInfo param;
@@ -226,6 +226,12 @@ static FVM_Result pbjf_compile_records(const FVM_Pbj *source, FVM_PbjFloatPlan *
     count = fvm_pbj_record_count(source);
 
     for (i = 0; i < count; ++i) {
+        if (poll != NULL) {
+            result = poll(opaque, FVM_PBJ_PREPARE_COMPILE, i, count);
+            if (result != FVM_OK) {
+                return result;
+            }
+        }
         result = fvm_pbj_record(source, i, &record);
         if (result != FVM_OK) {
             return result;
@@ -313,14 +319,14 @@ static FVM_Result pbjf_compile_records(const FVM_Pbj *source, FVM_PbjFloatPlan *
 /* EN: Compile source and always discard temporary branch snapshots.
  * RU: Скомпилировать source и всегда освободить временные снимки ветвей. */
 static FVM_Result pbjf_compile(const FVM_Pbj *source, FVM_PbjFloatPlan *plan, int sampled,
-    int allow_integer)
+    int allow_integer, FVM_PbjPreparePoll poll, void *opaque)
 {
     PbjfFlow flow;
     FVM_Result result;
 
     flow.frames = NULL;
     flow.depth = 0;
-    result = pbjf_compile_records(source, plan, sampled, allow_integer, &flow);
+    result = pbjf_compile_records(source, plan, sampled, allow_integer, &flow, poll, opaque);
     pbjf_flow_destroy(&flow);
     return result;
 }
@@ -332,7 +338,8 @@ static FVM_Result pbjf_compile(const FVM_Pbj *source, FVM_PbjFloatPlan *plan, in
  * записываемые выходы, не меняются при ошибке.
  */
 static FVM_Result pbjf_plan_create(const FVM_Pbj *source,
-    FVM_PbjFloatPlan **out, FVM_PbjFloatInfo *info, int sampled, int allow_integer, int zero_output)
+    FVM_PbjFloatPlan **out, FVM_PbjFloatInfo *info, int sampled, int allow_integer, int zero_output,
+    FVM_PbjPreparePoll poll, void *opaque)
 {
     FVM_PbjFloatPlan *plan;
     FVM_Result result;
@@ -374,12 +381,14 @@ static FVM_Result pbjf_plan_create(const FVM_Pbj *source,
         return FVM_OUT_OF_MEMORY;
     }
 
-    result = pbjf_compile(source, plan, sampled, allow_integer);
+    result = pbjf_compile(source, plan, sampled, allow_integer, poll, opaque);
+    if (result == FVM_OK) {
+        result = pbjf_prepare_padding(plan, poll, opaque);
+    }
     if (result != FVM_OK) {
         fvm_pbj_float_plan_destroy(plan);
         return result;
     }
-    pbjf_prepare_padding(plan);
     *info = plan->info;
     *out = plan;
     return FVM_OK;
@@ -390,7 +399,7 @@ static FVM_Result pbjf_plan_create(const FVM_Pbj *source,
 FVM_Result fvm_pbj_float_plan_create(const FVM_Pbj *source,
     FVM_PbjFloatPlan **out, FVM_PbjFloatInfo *info)
 {
-    return pbjf_plan_create(source, out, info, 0, 0, 0);
+    return pbjf_plan_create(source, out, info, 0, 0, 0, NULL, NULL);
 }
 
 
@@ -398,7 +407,7 @@ FVM_Result fvm_pbj_float_plan_create(const FVM_Pbj *source,
 FVM_Result fvm_pbj_float_plan_create_sampled(const FVM_Pbj *source,
     FVM_PbjFloatPlan **out, FVM_PbjFloatInfo *info)
 {
-    return pbjf_plan_create(source, out, info, 1, 0, 0);
+    return pbjf_plan_create(source, out, info, 1, 0, 0, NULL, NULL);
 }
 
 
@@ -406,7 +415,7 @@ FVM_Result fvm_pbj_float_plan_create_sampled(const FVM_Pbj *source,
 FVM_Result fvm_pbj_number_plan_create(const FVM_Pbj *source, int sampled,
     FVM_PbjFloatPlan **out, FVM_PbjFloatInfo *info)
 {
-    return pbjf_plan_create(source, out, info, sampled != 0, 1, 0);
+    return pbjf_plan_create(source, out, info, sampled != 0, 1, 0, NULL, NULL);
 }
 
 
@@ -414,12 +423,21 @@ FVM_Result fvm_pbj_number_plan_create(const FVM_Pbj *source, int sampled,
 FVM_Result fvm_pbj_number_plan_create_profile(const FVM_Pbj *source,
     unsigned int flags, FVM_PbjFloatPlan **out, FVM_PbjFloatInfo *info)
 {
+    return fvm_pbj_number_plan_create_profile_poll(source, flags, out, info, NULL, NULL);
+}
+
+
+/* EN/RU: See pbj_number_plan.h. / См. pbj_number_plan.h. */
+FVM_Result fvm_pbj_number_plan_create_profile_poll(const FVM_Pbj *source,
+    unsigned int flags, FVM_PbjFloatPlan **out, FVM_PbjFloatInfo *info,
+    FVM_PbjPreparePoll poll, void *opaque)
+{
     if (flags & ~(FVM_PBJ_NUMBER_SAMPLED | FVM_PBJ_NUMBER_ZERO_OUTPUT)) {
         return FVM_INVALID_ARGUMENT;
     }
     return pbjf_plan_create(source, out, info,
         (flags & FVM_PBJ_NUMBER_SAMPLED) != 0, 1,
-        (flags & FVM_PBJ_NUMBER_ZERO_OUTPUT) != 0);
+        (flags & FVM_PBJ_NUMBER_ZERO_OUTPUT) != 0, poll, opaque);
 }
 
 

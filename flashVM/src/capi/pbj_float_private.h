@@ -175,7 +175,7 @@ FVM_Result pbjf_execute_typed(const PbjfOp *op, float registers[][PBJF_LANES],
 /* EN: Mark provably unread padding-derived scalar results in a validated plan.
  * RU: Отметить доказанно нечитаемые скалярные результаты дополнения в проверенном плане.
  */
-void pbjf_prepare_padding(FVM_PbjFloatPlan *plan);
+FVM_Result pbjf_prepare_padding(FVM_PbjFloatPlan *plan, FVM_PbjPreparePoll poll, void *opaque);
 
 
 /* EN: Decode record into op against initialized channel masks, updating

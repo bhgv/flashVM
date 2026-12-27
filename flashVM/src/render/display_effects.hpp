@@ -4,6 +4,7 @@
  */
 #ifndef FVM_RENDER_DISPLAY_EFFECTS_HPP
 #define FVM_RENDER_DISPLAY_EFFECTS_HPP /* Guard detached filter and blend state. */
+#include "flashvm/movie_raster.h"
 #include "flashvm/raster.h"
 #include "flashvm/path.h"
 #include "flashvm/pbj_filter_render.h"
@@ -144,14 +145,23 @@ struct FVM_RasterShaderPoll
     FVM_PbjGridPoll callback; /* EN: Borrowed host callback. / RU: Заимствованный callback хоста. */
     void *opaque;             /* EN: Borrowed host data. / RU: Заимствованные данные хоста. */
     FVM_Result status;        /* EN: First non-OK result. / RU: Первый отказ. */
+    FVM_PbjPreparePoll prepare_callback; /* EN: Optional preparation. / RU: Необязательная подготовка. */
+    FVM_MovieRasterShaderSamplePoll sample_work; /* EN: Work-aware sample. / RU: Отсчёт с учётом команд. */
+    size_t operations;        /* EN: Current plan operation count. / RU: Число команд текущего плана. */
 
-    FVM_RasterShaderPoll(FVM_PbjGridPoll poll, void *data) : callback(poll), opaque(data), status(FVM_OK)
+    FVM_RasterShaderPoll(FVM_PbjGridPoll poll, void *data) :
+        callback(poll), opaque(data), status(FVM_OK), prepare_callback(0), sample_work(0), operations(0)
     {
     }
 
     /* EN: Adapt the common C grid callback, never resume after failure.
      * RU: Адаптировать callback общей C-сетки; не продолжать после отказа. */
     static FVM_Result sample(void *opaque, size_t completed, size_t total);
+
+
+    /* EN: Record the first preparation refusal with the same sticky contract.
+     * RU: Запомнить первый отказ подготовки по тому же контракту. */
+    static FVM_Result prepare(void *opaque, FVM_PbjPrepareStage stage, size_t completed, size_t total);
 };
 
 

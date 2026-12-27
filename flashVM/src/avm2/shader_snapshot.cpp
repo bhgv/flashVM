@@ -3,6 +3,7 @@
  * RU: Снять поля исполнения, не раскрывая закрытую копию Shader.
  */
 #include "shader_snapshot.hpp"
+#include "../core/pbj_work.hpp"
 #include "activation.hpp"
 #include "abc_ids.h"
 #include "byte_array.hpp"
@@ -220,7 +221,8 @@ FVM_Result copy_data(FVM_Object &source, FVM_Value &out)
     Program program;
     if (status == FVM_OK)
     {
-        status = fvm_pbj_open(bytes->data.begin(), bytes->data.size(), &program.value, 0);
+        status = fvm_pbj_open_diagnostic_poll(bytes->data.begin(), bytes->data.size(), &program.value, 0, 0,
+            fvm_pbj_owner_prepare, &work);
     }
     if (status != FVM_OK)
     {

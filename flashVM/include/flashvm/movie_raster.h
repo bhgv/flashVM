@@ -38,6 +38,33 @@ FVM_API FVM_Result fvm_movie_raster_draw(const FVM_MovieRaster *, FVM_RasterSurf
 FVM_API FVM_Result fvm_movie_raster_draw_shader_poll(const FVM_MovieRaster *job, FVM_RasterSurface *surface,
     size_t scratch_limit, FVM_PbjGridPoll poll, void *opaque);
 
+
+
+/* EN: Before actual sample completed of total, report the static number of
+ * decoded operations in the current plan (including skipped branch arms).
+ * Return OK or the exact refusal code. Counts restart for each shader.
+ * RU: Перед фактическим отсчётом completed из total сообщить статическое
+ * число декодированных команд плана (включая пропущенные ветви).
+ * Вернуть OK либо точный отказ. Счётчики начинаются заново у каждого шейдера. */
+typedef FVM_Result (*FVM_MovieRasterShaderSamplePoll)(void *opaque,
+    size_t completed, size_t total, size_t operations);
+
+
+/* EN: Same atomic frame contract as draw_shader_poll, with independent
+ * optional preparation and sample-work callbacks sharing borrowed opaque.
+ * Preparation uses PBJ pass domains; no calls on a completed cache hit.
+ * Both callbacks null still stages the full frame. Refusal at either
+ * stage leaves all caller destination bytes unchanged. No VM access.
+ * RU: Тот же атомарный контракт кадра, что draw_shader_poll, с независимыми
+ * необязательными callback подготовки и отсчёта/работы, общий opaque
+ * заимствован. Подготовка использует проходы PBJ; готовый кэш без опроса.
+ * Оба callback NULL всё равно создают частный кадр. Отказ любой стадии
+ * сохраняет все байты назначения. Без доступа к VM. */
+FVM_API FVM_Result fvm_movie_raster_draw_shader_work_poll(const FVM_MovieRaster *job,
+    FVM_RasterSurface *surface, size_t scratch_limit, FVM_PbjPreparePoll prepare,
+    FVM_MovieRasterShaderSamplePoll sample, void *opaque);
+
+
 /* EN: Release the job and its captured data on either thread.
  * RU: Освободить задачу и её данные в любом из потоков. */
 FVM_API void fvm_movie_raster_destroy(FVM_MovieRaster *);
