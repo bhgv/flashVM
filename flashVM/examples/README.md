@@ -1858,9 +1858,9 @@ C90: явный исторический профиль PBJ / Explicit historica
 **Тип / Type:** исполняемый C90 / runnable C90.
 **README:** [EN](embedding/pbj_rgba/README.md) / [RU](embedding/pbj_rgba/README.ru.md).
 
-Преобразует нормированные RGB-отсчёты в RGBA8. Converts normalized RGB samples to RGBA8.
+Преобразует RGB-отсчёты и копирует отсечённый RGBA со строковым шагом. Converts RGB samples and copies clipped pitched RGBA.
 
-[main.c](embedding/pbj_rgba/main.c) · [C API EN](../doc/FVM_PBJ_FLOAT_RGBA8.md) / [RU](../doc/FVM_PBJ_FLOAT_RGBA8.ru.md).
+[main.c](embedding/pbj_rgba/main.c) · [C API EN](../doc/FVM_PBJ_FLOAT_RGBA8.md) / [RU](../doc/FVM_PBJ_FLOAT_RGBA8.ru.md) · [Texture EN](../doc/FVM_PBJ_RGBA8_TEXTURE.md) / [RU](../doc/FVM_PBJ_RGBA8_TEXTURE.ru.md) · [Region EN](../doc/FVM_PBJ_FLOAT_RGBA8_REGION.md) / [RU](../doc/FVM_PBJ_FLOAT_RGBA8_REGION.ru.md).
 
 [К оглавлению](#оглавление).
 

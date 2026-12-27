@@ -62,7 +62,8 @@ FVM_Result invalid(FVM_Context *context, FVM_Result status)
  * RU: Преобразовать обрезанные строки в целиком подготовленную цель;
  * опубликовать только один раз. */
 FVM_Result publish(FVM_Object &target, FVM_BitmapState &bitmap, FVM_ExecutionWorkScope &work,
-    const FVM_PbjFilterRegion &region, size_t grid_width, const fvm_detail::vector<float> &output,
+    const FVM_PbjFilterRegion &region, size_t grid_width, size_t grid_height,
+    const fvm_detail::vector<float> &output,
     unsigned int channels)
 {
     if (!region.width || !region.height)
@@ -82,17 +83,8 @@ FVM_Result publish(FVM_Object &target, FVM_BitmapState &bitmap, FVM_ExecutionWor
         return status;
     }
     std::memcpy(staged.begin(), bitmap.pixels.begin(), bitmap.pixels.size());
-    const size_t row_cells = static_cast<size_t>(region.width) * channels;
     for (size_t y = 0; y < region.height; ++y)
     {
-        const size_t source = ((region.source_y + y) * grid_width + region.source_x) * channels;
-        const size_t dest = ((region.dest_y + y) * bitmap.width + region.dest_x) * 4U;
-        status = fvm_pbj_float_rgba8(output.begin() + source, row_cells, region.width,
-            channels, bitmap.transparent, staged.begin() + dest, region.width * 4U);
-        if (status != FVM_OK)
-        {
-            return status;
-        }
         for (size_t x = 0; x < region.width; ++x)
         {
             status = work.step();
@@ -100,6 +92,22 @@ FVM_Result publish(FVM_Object &target, FVM_BitmapState &bitmap, FVM_ExecutionWor
             {
                 return status;
             }
+        }
+    }
+    FVM_RasterSurface surface = {staged.begin(), bitmap.width, bitmap.height,
+        static_cast<size_t>(bitmap.width) * 4U};
+    status = fvm_pbj_float_rgba8_region(output.begin(), output.size(), grid_width,
+        grid_height, channels, bitmap.transparent, &region,
+        &surface, staged.size());
+    if (status != FVM_OK)
+    {
+        return status;
+    }
+    for (size_t y = 0; y < region.height; ++y)
+    {
+        const size_t dest = ((region.dest_y + y) * bitmap.width + region.dest_x) * 4U;
+        for (size_t x = 0; x < region.width; ++x)
+        {
             bitmap_flash_rgb(staged.begin() + dest + x * 4U);
         }
     }
@@ -178,7 +186,7 @@ FVM_Result apply_shader_filter(FVM_Object &target, const FVM_Value *args, FVM_Va
     status = plan.run(work, grid, bitmap->pixels.size(), source, output);
     if (status == FVM_OK)
     {
-        status = publish(target, *bitmap, work, geometry.clip, grid.width, output,
+        status = publish(target, *bitmap, work, geometry.clip, grid.width, grid.height, output,
             static_cast<unsigned int>(plan.info().output_count));
     }
     if (status == FVM_OK)

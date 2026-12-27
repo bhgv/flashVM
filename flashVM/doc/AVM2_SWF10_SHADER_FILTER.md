@@ -25,3 +25,5 @@ not independently measured historical extension placement.
 
 Nonzero-origin sourceRect, nonfinite rectangle dimensions and display ShaderFilter assignment explicitly reject. GPU/async, historical alpha and complex coordinate comparisons remain open. Zero-origin behavior follows the observation in [the compatibility implementation](https://github.com/ruffle-rs/ruffle/blob/f6e1b2d7f1350948931688b242840338887be56a/core/src/avm2/globals/flash/display/bitmap_data.rs); nonzero origin and hardware differences need separate historical verification.
 [Affine PBJ grid](FVM_PBJ_NUMBER_GRID_RUN_AFFINE_RANGE.md) · [Retained Shader painting](AVM2_SWF10_GRAPHICS_SHADER_FILL.md).
+
+Texture snapshots and clipped publication use the [straight RGBA C API](FVM_PBJ_RGBA8_TEXTURE.md) and [region C API](FVM_PBJ_FLOAT_RGBA8_REGION.md). They retain no VM objects, accept row pitch, and leave the destination unchanged on invalid visible cells. These are building blocks for a detached layer filter, not scene ShaderFilter support.

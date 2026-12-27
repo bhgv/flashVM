@@ -4,6 +4,18 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2618 — R08 · VM-independent pitched RGBA exchange for PBJ
+
+The [texture snapshot C API](FVM_PBJ_RGBA8_TEXTURE.md) accepts a pitched
+raster buffer; the [region publication C API](FVM_PBJ_FLOAT_RGBA8_REGION.md)
+converts a clipped RGB/RGBA grid into the same raster type. Validate all
+visible cells before the first write; preserve padding and uncovered pixels.
+AVM2 ShaderInput/ShaderFilter shares this code in interpreter and JIT paths.
+The [C tutorial](../examples/embedding/pbj_rgba/README.md) shows a pitched
+round trip; tests cover capacity, overflow and atomic last-row rejection.
+This prepares an independent layer filter; assigning ShaderFilter to a
+scene object is not yet implemented.
+
 ## 0.2617 — R08 · Signed ShaderFilter output extensions
 
 The whole-source [extended-grid C API](FVM_PBJ_FILTER_EXTENDED_GRID.md) preserves
@@ -2153,7 +2165,7 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_fte_line_layout_dispose` | function | [src/avm2/fte_line_layout.h:102](../src/avm2/fte_line_layout.h#L102) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `FVM_NOT_FOUND` | enum constant | [include/flashvm/flashvm.h:49](../include/flashvm/flashvm.h#L49) |
-| `fvm_pbj_float_rgba8` | function | [include/flashvm/pbj_rgba.h:26](../include/flashvm/pbj_rgba.h#L26) |
+| `fvm_pbj_float_rgba8` | function | [include/flashvm/pbj_rgba.h:28](../include/flashvm/pbj_rgba.h#L28) |
 | `fvm_pbj_number_grid_run_range` | function | [include/flashvm/pbj_number_plan.h:68](../include/flashvm/pbj_number_plan.h#L68) |
 | `fvm_pbj_open` | function | [include/flashvm/pbj.h:70](../include/flashvm/pbj.h#L70) |
 | `fvm_scene3d_clip_get_pose` | function | [include/flashvm/scene3d.h:134](../include/flashvm/scene3d.h#L134) |

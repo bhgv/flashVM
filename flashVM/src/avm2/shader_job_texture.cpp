@@ -3,6 +3,7 @@
  * RU: Снять удержанные изображения ShaderInput как конечные float-текстуры.
  */
 #include "shader_job_texture.hpp"
+#include "flashvm/pbj_rgba.h"
 #include "activation.hpp"
 #include "bitmap.hpp"
 #include "core_members.hpp"
@@ -159,31 +160,55 @@ FVM_Result ShaderTextures::bind(FVM_Object &data, const FVM_PbjParameterInfo &pa
         return status;
     }
     binding.cells.resize(count);
-    for (size_t i = 0; i < count; ++i)
+    if (bitmap)
     {
-        status = work.step();
-        if (status != FVM_OK)
+        /* EN: Consume the original work budget one cell at a time; convert
+         * each admitted row through the common C, straight-RGBA8 adapter.
+         * RU: Учесть исходный бюджет по ячейкам; преобразовать допущенную
+         * строку общим C-адаптером прямого RGBA8. */
+        const size_t row_cells = width * param.texture_channels;
+        const size_t row_bytes = width * 4U;
+        for (size_t row = 0; row < height; ++row)
         {
-            return status;
+            for (size_t i = 0; i < row_cells; ++i)
+            {
+                status = work.step();
+                if (status != FVM_OK)
+                {
+                    return status;
+                }
+            }
+            status = fvm_pbj_rgba8_texture(bitmap->pixels.begin() + row * row_bytes,
+                row_bytes, width, 1, row_bytes, param.texture_channels,
+                binding.cells.begin() + row * row_cells, row_cells);
+            if (status != FVM_OK)
+            {
+                return status;
+            }
         }
-        float &out = binding.cells[i];
-        if (bitmap)
+    }
+    else
+    {
+        for (size_t i = 0; i < count; ++i)
         {
-            const size_t pixel = i / param.texture_channels;
-            const size_t channel = i % param.texture_channels;
-            out = static_cast<float>(bitmap->pixels[pixel * 4U + channel]) / 255.0f;
-        }
-        else if (bytes)
-        {
-            if (!byte_cell(*bytes, i, out))
+            status = work.step();
+            if (status != FVM_OK)
+            {
+                return status;
+            }
+            float &out = binding.cells[i];
+            if (bytes)
+            {
+                if (!byte_cell(*bytes, i, out))
+                {
+                    return FVM_INVALID_ARGUMENT;
+                }
+            }
+            else if (vector->elements[i].type != FVM_VALUE_NUMBER ||
+                     !cell(vector->elements[i].number, out))
             {
                 return FVM_INVALID_ARGUMENT;
             }
-        }
-        else if (vector->elements[i].type != FVM_VALUE_NUMBER ||
-                 !cell(vector->elements[i].number, out))
-        {
-            return FVM_INVALID_ARGUMENT;
         }
     }
     remaining -= count * sizeof(float);

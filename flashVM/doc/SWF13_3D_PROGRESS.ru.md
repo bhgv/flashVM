@@ -4,6 +4,18 @@
 
 [English](SWF13_3D_PROGRESS.md) · [Роадмап R01–R55](SWF13_3D_ROADMAP.ru.md)
 
+## 0.2618 — R08 · Независимый от VM обмен прямым RGBA для PBJ
+
+[C API снимка текстуры](FVM_PBJ_RGBA8_TEXTURE.ru.md) принимает растровый
+буфер со строковым шагом, а [C API записи области](FVM_PBJ_FLOAT_RGBA8_REGION.ru.md)
+преобразует отсечённую RGB/RGBA-сетку в такой же тип растра. Все видимые
+ячейки проверяются до первой записи; заполнение и внешние пиксели сохраняются.
+AVM2 ShaderInput/ShaderFilter использует этот код на путях интерпретатора и JIT.
+[Туториал C](../examples/embedding/pbj_rgba/README.ru.md) демонстрирует
+обмен с заполнением, тесты покрывают ёмкости, переполнение и атомарный
+отказ последней строки. Это подготовка независимого фильтра слоя;
+присваивание ShaderFilter объекту сцены ещё не реализовано.
+
 ## 0.2617 — R08 · Знаковые расширения выхода ShaderFilter
 
 [C API расширенной сетки](FVM_PBJ_FILTER_EXTENDED_GRID.ru.md) целого источника
@@ -2177,7 +2189,7 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_fte_line_layout_dispose` | function | [src/avm2/fte_line_layout.h:102](../src/avm2/fte_line_layout.h#L102) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `FVM_NOT_FOUND` | enum constant | [include/flashvm/flashvm.h:49](../include/flashvm/flashvm.h#L49) |
-| `fvm_pbj_float_rgba8` | function | [include/flashvm/pbj_rgba.h:26](../include/flashvm/pbj_rgba.h#L26) |
+| `fvm_pbj_float_rgba8` | function | [include/flashvm/pbj_rgba.h:28](../include/flashvm/pbj_rgba.h#L28) |
 | `fvm_pbj_number_grid_run_range` | function | [include/flashvm/pbj_number_plan.h:68](../include/flashvm/pbj_number_plan.h#L68) |
 | `fvm_pbj_open` | function | [include/flashvm/pbj.h:70](../include/flashvm/pbj.h#L70) |
 | `fvm_scene3d_clip_get_pose` | function | [include/flashvm/scene3d.h:134](../include/flashvm/scene3d.h#L134) |

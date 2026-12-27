@@ -10,6 +10,8 @@ Each finite cell is clamped to [0,1] and quantized to the nearest byte, halfway 
 
 See [implementation](../src/capi/pbj_rgba.c), [native tests](../tests/pbj_rgba.c) and [SWF 10 ShaderJob](AVM2_SWF10_SHADER_JOB.md). PBJ/GPU rounding and premultiplied-alpha compatibility are not claimed for arbitrary historical programs.
 
+For pitched input and clipped output, see [fvm_pbj_rgba8_texture](FVM_PBJ_RGBA8_TEXTURE.md) and [fvm_pbj_float_rgba8_region](FVM_PBJ_FLOAT_RGBA8_REGION.md).
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 
@@ -20,5 +22,7 @@ Source line links describe the current checkout, including in historical notes.
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
-| `fvm_pbj_float_rgba8` | function | [include/flashvm/pbj_rgba.h:26](../include/flashvm/pbj_rgba.h#L26) |
+| `fvm_pbj_float_rgba8` | function | [include/flashvm/pbj_rgba.h:28](../include/flashvm/pbj_rgba.h#L28) |
+| `fvm_pbj_float_rgba8_region` | function | [include/flashvm/pbj_rgba.h:61](../include/flashvm/pbj_rgba.h#L61) |
+| `fvm_pbj_rgba8_texture` | function | [include/flashvm/pbj_rgba.h:45](../include/flashvm/pbj_rgba.h#L45) |
 <!-- source-links:end -->

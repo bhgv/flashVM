@@ -25,3 +25,5 @@
 
 Пока явно отклоняются sourceRect с ненулевым origin, неконечные размеры и присваивание ShaderFilter сцене. GPU/async, исторические сравнения альфы и сложных координат остаются открытыми. Поведение нулевого origin отражает наблюдение в [совместимой реализации](https://github.com/ruffle-rs/ruffle/blob/f6e1b2d7f1350948931688b242840338887be56a/core/src/avm2/globals/flash/display/bitmap_data.rs); ненулевой origin и аппаратные расхождения требуют отдельной исторической проверки.
 [Аффинная сетка PBJ](FVM_PBJ_NUMBER_GRID_RUN_AFFINE_RANGE.ru.md) · [Удерживаемый Shader-стиль](AVM2_SWF10_GRAPHICS_SHADER_FILL.ru.md).
+
+Снимки текстур и отсечённая публикация используют [прямой RGBA C API](FVM_PBJ_RGBA8_TEXTURE.ru.md) и [C API записи области](FVM_PBJ_FLOAT_RGBA8_REGION.ru.md). Эти функции не удерживают объектов VM, учитывают шаг строк и не изменяют цель при некорректной видимой ячейке. Это базовые операции для будущего фильтра слоя, а не поддержка ShaderFilter на сцене.
