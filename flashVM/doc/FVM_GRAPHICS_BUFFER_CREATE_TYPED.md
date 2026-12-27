@@ -17,16 +17,16 @@ Library: flashvm.
 ## Parameters, ownership and limits
 
 - device: borrowed, live owner-thread device.
-- kind: FVM_GRAPHICS_BUFFER_VERTEX_F32 (packed IEEE binary32) or FVM_GRAPHICS_BUFFER_INDEX_U16 (packed unsigned 16-bit integers); RAW is not accepted here.
+- kind: [FVM_GRAPHICS_BUFFER_VERTEX_F32](../include/flashvm/graphics_buffer.h#L21) (packed IEEE binary32) or [FVM_GRAPHICS_BUFFER_INDEX_U16](../include/flashvm/graphics_buffer.h#L22) (packed unsigned 16-bit integers); RAW is not accepted here.
 - count: positive number of elements (vertices or indices).
 - components: 1..64 for vertices, exactly one for indices. Stride is components*4 or 2 bytes respectively.
-- out: writable handle, unchanged upon failure. The device owns the allocation; dispose using the existing fvm_graphics_buffer_dispose.
+- out: writable handle, unchanged upon failure. The device owns the allocation; dispose using the existing [fvm_graphics_buffer_dispose](../include/flashvm/graphics_device.h#L160).
 
 Owner thread only; no recursive call from provider callbacks. Native API independent of SWF profile; AS3 typed-buffer binding is not implemented in this slice.
 
 ## Returns
 
-FVM_OK publishes a typed handle. FVM_INVALID_ARGUMENT rejects invalid kinds, counts, pointers, layouts or a product exceeding FVM_GRAPHICS_DEVICE_MAX_BYTES. FVM_OUT_OF_MEMORY denotes budget/resource-limit or allocation failure. FVM_ERROR is possible for a lost device or provider failure; other provider errors propagate.
+[FVM_OK](../include/flashvm/flashvm.h#L44) publishes a typed handle. [FVM_INVALID_ARGUMENT](../include/flashvm/flashvm.h#L47) rejects invalid kinds, counts, pointers, layouts or a product exceeding [FVM_GRAPHICS_DEVICE_MAX_BYTES](../include/flashvm/graphics_device.h#L15). [FVM_OUT_OF_MEMORY](../include/flashvm/flashvm.h#L46) denotes budget/resource-limit or allocation failure. [FVM_ERROR](../include/flashvm/flashvm.h#L45) is possible for a lost device or provider failure; other provider errors propagate.
 
 ## Example
 
@@ -37,3 +37,27 @@ FVM_Result result = fvm_graphics_buffer_create_typed(device,
 ```
 
 [Legacy byte buffers](FVM_GRAPHICS_BUFFER_CREATE.md) · [Layout](FVM_GRAPHICS_BUFFER_INFO.md) · [Element upload](FVM_GRAPHICS_BUFFER_UPLOAD_ELEMENTS.md) · [Implementation](../src/capi/graphics_buffer_typed.c).
+
+<!-- source-links:start -->
+## Исходники / Source declarations
+
+Ссылки ведут к объявлениям/определениям в текущем дереве исходников;
+номера строк обновляются скриптом `scripts/link_documentation_sources.py`.
+Source line links describe the current checkout, including in historical notes.
+
+| Символ / Symbol | Вид / Kind | Исходник / Source |
+| --- | --- | --- |
+| `FVM_ERROR` | enum constant | [include/flashvm/flashvm.h:45](../include/flashvm/flashvm.h#L45) |
+| `fvm_graphics_buffer_create_typed` | function | [include/flashvm/graphics_buffer.h:47](../include/flashvm/graphics_buffer.h#L47) |
+| `fvm_graphics_buffer_dispose` | function | [include/flashvm/graphics_device.h:160](../include/flashvm/graphics_device.h#L160) |
+| `FVM_GRAPHICS_BUFFER_INDEX_U16` | enum constant | [include/flashvm/graphics_buffer.h:22](../include/flashvm/graphics_buffer.h#L22) |
+| `FVM_GRAPHICS_BUFFER_VERTEX_F32` | enum constant | [include/flashvm/graphics_buffer.h:21](../include/flashvm/graphics_buffer.h#L21) |
+| `FVM_GRAPHICS_DEVICE_MAX_BYTES` | macro / define | [include/flashvm/graphics_device.h:15](../include/flashvm/graphics_device.h#L15) |
+| `FVM_GraphicsBufferKind` | enum | [include/flashvm/graphics_buffer.h:18](../include/flashvm/graphics_buffer.h#L18) |
+| `FVM_GraphicsDevice` | struct | [src/capi/graphics_device_internal.h:30](../src/capi/graphics_device_internal.h#L30) |
+| `FVM_GraphicsHandle` | struct | [include/flashvm/graphics_device.h:23](../include/flashvm/graphics_device.h#L23) |
+| `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
+| `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
+| `FVM_OUT_OF_MEMORY` | enum constant | [include/flashvm/flashvm.h:46](../include/flashvm/flashvm.h#L46) |
+| `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |
+<!-- source-links:end -->

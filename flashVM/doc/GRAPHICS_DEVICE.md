@@ -114,8 +114,11 @@ Source line links describe the current checkout, including in historical notes.
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
 | `fvm_graphics_buffer_create` | function | [include/flashvm/graphics_device.h:149](../include/flashvm/graphics_device.h#L149) |
+| `fvm_graphics_buffer_create_typed` | function | [include/flashvm/graphics_buffer.h:47](../include/flashvm/graphics_buffer.h#L47) |
 | `fvm_graphics_buffer_dispose` | function | [include/flashvm/graphics_device.h:160](../include/flashvm/graphics_device.h#L160) |
+| `fvm_graphics_buffer_info` | function | [include/flashvm/graphics_buffer.h:55](../include/flashvm/graphics_buffer.h#L55) |
 | `fvm_graphics_buffer_upload` | function | [include/flashvm/graphics_device.h:154](../include/flashvm/graphics_device.h#L154) |
+| `fvm_graphics_buffer_upload_elements` | function | [include/flashvm/graphics_buffer.h:69](../include/flashvm/graphics_buffer.h#L69) |
 | `fvm_graphics_device_clear` | function | [include/flashvm/graphics_device.h:134](../include/flashvm/graphics_device.h#L134) |
 | `fvm_graphics_device_config_init` | function | [include/flashvm/graphics_device.h:95](../include/flashvm/graphics_device.h#L95) |
 | `fvm_graphics_device_configure` | function | [include/flashvm/graphics_device.h:128](../include/flashvm/graphics_device.h#L128) |

@@ -27,7 +27,7 @@ FVM_Result fvm_graphics_buffer_upload_elements(FVM_GraphicsDevice *device,
 
 ## Результаты
 
-FVM_OK после успешной копии (включая пустой диапазон). FVM_INVALID_ARGUMENT для чужих/удалённых/RAW-токенов, потери устройства, ошибок диапазона, размера или null непустого источника. Отказ провайдера сохраняет прежние байты по старому ABI. Координаты, индексы и данные шейдера здесь не интерпретируются.
+[FVM_OK](../include/flashvm/flashvm.h#L44) после успешной копии (включая пустой диапазон). [FVM_INVALID_ARGUMENT](../include/flashvm/flashvm.h#L47) для чужих/удалённых/RAW-токенов, потери устройства, ошибок диапазона, размера или null непустого источника. Отказ провайдера сохраняет прежние байты по старому ABI. Координаты, индексы и данные шейдера здесь не интерпретируются.
 
 ## Пример
 
@@ -38,3 +38,20 @@ FVM_Result result = fvm_graphics_buffer_upload_elements(device,
 ```
 
 [Старые байтовые буферы](FVM_GRAPHICS_BUFFER_CREATE.ru.md) · [Разметка](FVM_GRAPHICS_BUFFER_INFO.ru.md) · [Загрузка элементов](FVM_GRAPHICS_BUFFER_UPLOAD_ELEMENTS.ru.md) · [Реализация](../src/capi/graphics_buffer_typed.c).
+
+<!-- source-links:start -->
+## Исходники / Source declarations
+
+Ссылки ведут к объявлениям/определениям в текущем дереве исходников;
+номера строк обновляются скриптом `scripts/link_documentation_sources.py`.
+Source line links describe the current checkout, including in historical notes.
+
+| Символ / Symbol | Вид / Kind | Исходник / Source |
+| --- | --- | --- |
+| `fvm_graphics_buffer_upload_elements` | function | [include/flashvm/graphics_buffer.h:69](../include/flashvm/graphics_buffer.h#L69) |
+| `FVM_GraphicsDevice` | struct | [src/capi/graphics_device_internal.h:30](../src/capi/graphics_device_internal.h#L30) |
+| `FVM_GraphicsHandle` | struct | [include/flashvm/graphics_device.h:23](../include/flashvm/graphics_device.h#L23) |
+| `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
+| `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
+| `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |
+<!-- source-links:end -->
