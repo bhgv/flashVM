@@ -1,0 +1,141 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Real ASC document in three SWF encodings, malformed load rollback.
+ * RU: Реальный документ ASC в трёх кодировках SWF, откат неверной загрузки.
+ */
+#include "avm2_fixture.hpp"
+#include "flashvm/execution_mode.h"
+#include "flashvm/gc.h"
+#include <cstdio>
+#include <cstdlib>
+#include <fstream>
+#include <iterator>
+
+namespace
+{
+using namespace avm2_test;
+
+Bytes read_file(const char *path)
+{
+    std::ifstream input(path, std::ios::binary);
+    const std::istreambuf_iterator<char> start(input);
+    return Bytes(start, std::istreambuf_iterator<char>());
+}
+
+bool same_info(const FVM_SWFInfo &a, const FVM_SWFInfo &b)
+{
+    return a.version == b.version && a.frame_count == b.frame_count &&
+        a.frame_rate_fixed8 == b.frame_rate_fixed8 && a.declared_length == b.declared_length &&
+        a.tag_count == b.tag_count && a.action_tag_count == b.action_tag_count;
+}
+
+
+/* EN: Ensure error leaves the previous root and metadata intact.
+ * RU: Убедиться, что при ошибке прежние корень и метаданные сохранены. */
+bool reject(FVM_Context *context, FVM_Object *root, const FVM_SWFInfo &expected,
+    const Bytes &film, FVM_Result error)
+{
+    FVM_SWFInfo info;
+    info.struct_size = sizeof(info);
+    FVM_Object *actual = 0;
+    return !film.empty() && fvm_swf_inspect(&film[0], film.size(), &info) == error &&
+        fvm_load_memory(context, &film[0], film.size()) == error &&
+        fvm_swf_info(context, &info) == FVM_OK && same_info(info, expected) &&
+        fvm_swf_root(context, &actual) == FVM_OK && actual == root;
+}
+}
+
+int main(int argc, char **argv)
+{
+    if (argc == 1)
+    {
+        return 77; /* Independent compiler unavailable / Компилятор недоступен. */
+    }
+    const int valid = argc > 3 ? std::atoi(argv[1]) : 0;
+    const int invalid = argc > 3 ? std::atoi(argv[2]) : 0;
+    if (valid < 3 || invalid < 1 || argc != valid + invalid + 5)
+    {
+        return EXIT_FAILURE;
+    }
+    const Bytes fws = read_file(argv[3]);
+    FVM_SWFInfo reference;
+    reference.struct_size = sizeof(reference);
+    FVM_Config config;
+    FVM_Runtime *runtime = 0;
+    if (fws.empty() || fvm_swf_inspect(&fws[0], fws.size(), &reference) != FVM_OK ||
+        reference.version != 13 || reference.declared_length != fws.size() ||
+        fvm_config_init(&config) != FVM_OK || fvm_runtime_create(&config, &runtime) != FVM_OK)
+    {
+        return EXIT_FAILURE;
+    }
+    const FVM_ExecutionMode modes[] = {FVM_EXECUTION_INTERPRETER, FVM_EXECUTION_JIT};
+    bool ok = true;
+    for (size_t engine = 0; engine < sizeof(modes) / sizeof(*modes); ++engine)
+    {
+        for (int i = 0; i < valid; ++i)
+        {
+            FVM_Context *context = 0;
+            const Bytes film = read_file(argv[3 + i]);
+            Trace trace;
+            FVM_ExecutionStats stats;
+            stats.struct_size = sizeof(stats);
+            FVM_SWFInfo info;
+            info.struct_size = sizeof(info);
+            FVM_SWFStageBounds bounds;
+            bounds.struct_size = sizeof(bounds);
+            const FVM_Result inspect = film.empty() ? FVM_INVALID_ARGUMENT :
+                fvm_swf_inspect(&film[0], film.size(), &info);
+            const bool ready = inspect == FVM_OK && same_info(info, reference) &&
+                fvm_context_create(runtime, &context) == FVM_OK &&
+                fvm_execution_set_mode(context, modes[engine], 0) == FVM_OK &&
+                fvm_gc_string_mode(context, FVM_GC_STRINGS_TRACED) == FVM_OK;
+            const FVM_Result played = ready ? first_frame(film, trace, context) : FVM_ERROR;
+            bool pass = ready && played == FVM_OK &&
+                trace.lines.size() == 1 && trace.lines[0] == "zws 22" &&
+                fvm_swf_stage_bounds(context, &bounds) == FVM_OK &&
+                bounds.x_min == 0 && bounds.y_min == 0 && bounds.x_max == 6400 && bounds.y_max == 4800 &&
+                fvm_gc_collect(context, 0) == FVM_OK &&
+                fvm_execution_get_stats(context, &stats) == FVM_OK &&
+                (modes[engine] == FVM_EXECUTION_JIT && fvm_jit_available() ?
+                    stats.native_entries && !stats.fallbacks :
+                    stats.interpreter_entries && !stats.native_entries);
+            for (int j = 0; pass && j < invalid + 2; ++j)
+            {
+                const FVM_Result error = j < invalid ? FVM_INVALID_ARGUMENT :
+                    j == invalid ? FVM_OUT_OF_MEMORY : FVM_UNSUPPORTED;
+                if (!reject(context, trace.root, reference, read_file(argv[3 + valid + j]), error))
+                {
+                    std::fprintf(stderr, "Rejected case failed: %s\n", argv[3 + valid + j]);
+                    pass = false;
+                }
+            }
+            std::printf("SWF13 format=%c case=%d engine=%d: %s native=%lu\n",
+                film.empty() ? '?' : film[0], i, modes[engine], pass ? "PASS" : "FAIL",
+                static_cast<unsigned long>(pass ? stats.native_entries : 0));
+            if (!pass)
+            {
+                std::fprintf(stderr, "inspect=%d ready=%d play=%d lines=%lu\n",
+                    inspect, ready, played, static_cast<unsigned long>(trace.lines.size()));
+                for (size_t j = 0; j < trace.lines.size(); ++j)
+                {
+                    std::fprintf(stderr, "%s\n", trace.lines[j].c_str());
+                }
+            }
+            ok = pass && ok;
+            fvm_context_destroy(context);
+        }
+    }
+    fvm_runtime_destroy(runtime);
+
+    /* EN: A limit sufficient for output but not probability table must fail.
+     * RU: Бюджет на выход, недостаточный для таблицы вероятностей, даёт ошибку. */
+    const Bytes zws = read_file(argv[5]);
+    config.memory_limit_bytes = static_cast<unsigned long>(fws.size() + 1);
+    FVM_Context *limited = 0;
+    runtime = 0;
+    const bool bounded = fvm_runtime_create(&config, &runtime) == FVM_OK &&
+        fvm_context_create(runtime, &limited) == FVM_OK && !zws.empty() &&
+        fvm_load_memory(limited, &zws[0], zws.size()) == FVM_OUT_OF_MEMORY;
+    fvm_context_destroy(limited);
+    fvm_runtime_destroy(runtime);
+    return ok && bounded ? EXIT_SUCCESS : EXIT_FAILURE;
+}

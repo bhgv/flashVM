@@ -99,7 +99,8 @@ def check_launch(args, work, assets, mode):
     if args.gestures:
         expected += ("PASS installed wheel and pinch round trips",)
         if assets == args.as3:
-            expected += ("PASS AS3 wheel burst and reconciled scale",)
+            expected += ("PASS AS3 wheel burst and reconciled scale",
+                         "PASS AS3 pinched the SVG window and restored its original position and size")
     if pair.returncode or not all(line in report.splitlines() for line in expected):
         raise RuntimeError(f"{mode}: installed view failed in {assets}\n{report}")
     return measurement(report, start) if args.measure else ""

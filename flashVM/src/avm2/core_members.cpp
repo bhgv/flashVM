@@ -154,11 +154,28 @@ static FVM_Result read_event_phase(const FVM_Value &key, FVM_Value &out)
 }
 
 
+/* EN: Map the four public gesture phases to their exact AS3 strings.
+ * RU: Сопоставить четыре открытые фазы жеста точным строкам AS3. */
+static FVM_Result read_gesture_phase(const FVM_Value &key, FVM_Value &out)
+{
+    const char *const names[] = {"ALL", "BEGIN", "END", "UPDATE"};
+    const char *const phases[] = {"all", "begin", "end", "update"};
+    for (size_t i = 0; i < sizeof(names) / sizeof(*names); ++i)
+    {
+        if (core_name(key, names[i]))
+        {
+            return fvm_value_string(&out, phases[i]);
+        }
+    }
+    return FVM_NOT_FOUND;
+}
+
+
 /* EN/RU: See core_members.hpp. / См. core_members.hpp. */
 bool intrinsic_receiver(FVM_Context *context, const FVM_Value &receiver)
 {
     const GlobalNative id = builtin_class_id(context, receiver);
-    return id == NativeTextLine || swf10_option_class(id) || id == NativeFontType || id == NativeFont || id == NativeXml || id == NativeRef || id == NativeError || library_class(id) ||
+    return id == NativeGesturePhase || id == NativeTextLine || swf10_option_class(id) || id == NativeFontType || id == NativeFont || id == NativeXml || id == NativeRef || id == NativeError || library_class(id) ||
         library_value_id(context, receiver) != NoNative ||
         record_value_id(context, receiver) != NoNative || url_variables(context, receiver) ||
         receiver.type == FVM_VALUE_STRING || receiver.type == FVM_VALUE_NUMBER || receiver.type == FVM_VALUE_BOOLEAN ||
@@ -227,6 +244,7 @@ FVM_Result protect_core_constant(FVM_Context *context, const FVM_Value &receiver
         constructor_length(id, key) || (id == NativeProjection && core_name(key, "length")) ||
         (event_constructor(id) && read_event_constant(context, receiver, id, key, constant) == FVM_OK) ||
         (id == NativeEventPhase && read_event_phase(key, constant) == FVM_OK) ||
+        (id == NativeGesturePhase && read_gesture_phase(key, constant) == FVM_OK) ||
         (id == NativePixelSnapping && read_pixel_snapping(context, key, constant) == FVM_OK) ||
         ((id == NativePoint || id == NativeBitmapData) &&
             bitmap_arity(id == NativePoint ? PointType : BitmapDataType, key, true) != FVM_AVM2_NO_METHOD) ||
@@ -245,7 +263,7 @@ FVM_Result protect_core_constant(FVM_Context *context, const FVM_Value &receiver
 
 /* EN/RU: See core_members.hpp. / См. core_members.hpp. */
 FVM_Result read_core_member(FVM_Context *context, const FVM_Value &receiver, const FVM_Value &key, FVM_Value &out,
-                            unsigned int version)
+                            unsigned int version, FVM_AVM2ApiProfile profile)
 {
     const FVM_Result library = read_library_member(context, receiver, key, out);
     if (library != FVM_NOT_FOUND)
@@ -315,7 +333,7 @@ FVM_Result read_core_member(FVM_Context *context, const FVM_Value &receiver, con
         return status;
     }
     const GlobalNative id = builtin_class_id(context, receiver);
-    if (id == NativeTextLine && core_name(key, "MAX_LINE_WIDTH") && native_version_allowed(id, version))
+    if (id == NativeTextLine && core_name(key, "MAX_LINE_WIDTH") && native_version_allowed(id, version, profile))
     {
         fvm_value_number(&out, FVM_FTE_MAX_LINE_WIDTH);
         return FVM_OK;
@@ -336,7 +354,7 @@ FVM_Result read_core_member(FVM_Context *context, const FVM_Value &receiver, con
     }
     if (option_class_name(id))
     {
-        return native_version_allowed(id, version) ? read_option_constant(id, key, out) : FVM_NOT_FOUND;
+        return native_version_allowed(id, version, profile) ? read_option_constant(id, key, out) : FVM_NOT_FOUND;
     }
     if (gradient_option_class(id))
     {
@@ -362,6 +380,10 @@ FVM_Result read_core_member(FVM_Context *context, const FVM_Value &receiver, con
     if (id == NativeEventPhase)
     {
         return read_event_phase(key, out);
+    }
+    if (id == NativeGesturePhase)
+    {
+        return read_gesture_phase(key, out);
     }
     if (id == NativePixelSnapping)
     {
@@ -399,116 +421,6 @@ static size_t boolean_member_arity(const FVM_Value &key)
 #include "core_calls.inc"
 
 
-/* EN/RU: See activation.hpp. / См. activation.hpp. */
-FVM_Result Activation::read_core_property(const FVM_Value &receiver, const FVM_Value &key, FVM_Value &out,
-                                         bool as3_namespace)
-{
-    const Matrix3DData *matrix3d = matrix3d_value(script_.context, receiver);
-    const ProjectionData *camera = projection_value(script_.context, receiver);
-    FVM_Result read = camera ? ProjectionOperation(*this).read(*receiver.object, key, out) :
-        matrix3d ? Matrix3DOperation(*this).read(*matrix3d, key, out) :
-        LibraryOperation(*this).contextual(receiver, key, out);
-    if (read == FVM_NOT_FOUND)
-    {
-        read = read_core_member(script_.context, receiver, key, out, script_.movie.swf_version);
-    }
-    if (read != FVM_NOT_FOUND)
-    {
-        return read;
-    }
-    const bool font_type = builtin_class_id(script_.context, receiver) == NativeFontType;
-    if (font_type && core_name(key, "EMBEDDED_CFF"))
-    {
-        return raise_error(script_.context, NativeReferenceError, "FontType.EMBEDDED_CFF requires SWF 10", FVM_AVM2_SEALED_READ_ERROR);
-    }
-    if (font_type || swf10_option_class(builtin_class_id(script_.context, receiver)) ||
-        graphics_data_object(library_value_id(script_.context, receiver)) ||
-        library_value_id(script_.context, receiver) == NativeFontDescription ||
-        library_value_id(script_.context, receiver) == NativeElementFormat ||
-        library_value_id(script_.context, receiver) == NativeFontMetrics ||
-        fte_config_class(library_value_id(script_.context, receiver)) ||
-        fte_config_class(builtin_class_id(script_.context, receiver)) ||
-        content_element_class(library_value_id(script_.context, receiver)) ||
-        content_element_class(builtin_class_id(script_.context, receiver)) ||
-        library_value_id(script_.context, receiver) == NativeFileReference ||
-        library_value_id(script_.context, receiver) == NativeSound)
-    {
-        read = read_object_property(script_, receiver, key, out);
-        if (read != FVM_NOT_FOUND)
-        {
-            return read;
-        }
-    }
-    const FVM_Result extension = read_extension_method(script_, receiver, key, out);
-    if (extension != FVM_NOT_FOUND)
-    {
-        return extension;
-    }
-    const GlobalNative id = builtin_class_id(script_.context, receiver);
-    const size_t library = library_method_arity(script_.context, receiver, key);
-    if (library != FVM_AVM2_NO_METHOD)
-    {
-        return bind_core_method(script_, receiver, key, library, out);
-    }
-    if (id == NativeLoaderInfo && core_name(key, "getLoaderInfoByDefinition"))
-    {
-        return bind_core_method(script_, receiver, key, 1, out);
-    }
-    const bool array = array_receiver(script_.context, receiver);
-    const Type bitmap = bitmap_value_type(script_.context, receiver);
-    const size_t arity = array ? array_member_arity(key) :
-        regex_pattern(script_.context, receiver) ? regexp_arity(key) :
-        vector_value(script_.context, receiver) ? vector_arity(key) :
-        byte_array(script_.context, receiver) ? byte_array_arity(key) :
-        fvm_date_calendar::native(script_.context, receiver) ? date_arity(key, false) :
-        id == NativeDate ? date_arity(key, true) :
-        graphics_owner(script_.context, receiver) ? graphics_arity(key, script_.movie.swf_version) :
-        camera && core_name(key, "toMatrix3D") ? 0 :
-        id == NativeMatrix3D ? matrix3d_arity(key, true) :
-        matrix3d ? matrix3d_arity(key) :
-        matrix_value(script_.context, receiver) ? matrix_arity(key) :
-        transform_target(script_.context, receiver) ? spatial_transform_arity(key, script_.movie.swf_version) :
-        (id == NativeVector3D || vector3d_value(script_.context, receiver)) ?
-            vector3d_arity(key, id == NativeVector3D) :
-        timer_value(script_.context, receiver) ? timer_arity(key) :
-        bitmap != AnyType ? bitmap_arity(bitmap, key) :
-        (id == NativePoint || id == NativeBitmapData) ?
-            bitmap_arity(id == NativePoint ? PointType : BitmapDataType, key, true) :
-        url_variables(script_.context, receiver) ? url_variables_arity(key) :
-        record_clone(script_.context, receiver, key) ||
-            (filter_value_id(script_.context, receiver) != NoNative && core_name(key, "clone")) ? 0 :
-        receiver.type == FVM_VALUE_STRING ? string_member_arity(key) :
-        receiver.type == FVM_VALUE_NUMBER ? number_member_arity(key) :
-        receiver.type == FVM_VALUE_BOOLEAN ? boolean_member_arity(key) :
-        id == NativeUtils3D ? utils3d_arity(key) :
-        id == NativeMath ? math_member_arity(key) :
-        id == NativeFont || loader_instance(script_.context, FontType, receiver) ? font_arity(key, id == NativeFont) :
-        id == NativeString && core_name(key, "fromCharCode") ? 0 : FVM_AVM2_NO_METHOD;
-    if (arity == FVM_AVM2_NO_METHOD)
-    {
-        return FVM_NOT_FOUND;
-    }
-    if (array && !as3_namespace)
-    {
-        int own = 0;
-        const FVM_Result status = fvm_object_has_own_bytes(script_.context, receiver.object, key.string,
-                                                         fvm_string_size(key), &own);
-        if (status != FVM_OK)
-        {
-            return status;
-        }
-        if (own)
-        {
-            return get_native(script_.context, receiver, key, out);
-        }
-    }
-    FVM_Value bound = receiver;
-    if (array && !as3_namespace)
-    {
-        fvm_value_undefined(&bound);
-    }
-    return bind_core_method(script_, bound, key, arity, out);
-}
-
+#include "core_property_read.inc"
 
 }

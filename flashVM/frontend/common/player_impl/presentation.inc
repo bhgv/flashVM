@@ -4,6 +4,9 @@
  */
 
 
+#include "flashvm/stage_video.h"
+
+
 /* One copied native observer policy and run-wide presentation count, shared across roots. */
 typedef struct FVM_DesktopFrameSession
 {
@@ -86,6 +89,12 @@ static int present_stage(FVM_Context *context,
         return 0;
     }
     if (!fvm_desktop_window_stage_raster(window, surface, &visible) || !clear_stage(context, surface))
+    {
+        return 0;
+    }
+    /* EN: Video lies below display objects and above the cleared stage color.
+     * RU: Видео под объектами сцены, но над очищенным цветом фона. */
+    if (!checked(fvm_stage_video_composite(context, surface, &visible), "stage video composition", path))
     {
         return 0;
     }

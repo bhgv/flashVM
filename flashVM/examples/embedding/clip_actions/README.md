@@ -45,7 +45,7 @@ its once-only lifecycle policy. This API does not call a native onLoad method.
 | [fvm_config_init](../../../include/flashvm/flashvm.h#L70) | Initialize the host configuration ABI before runtime creation. |
 | [fvm_runtime_create](../../../include/flashvm/flashvm.h#L74) | Copy configuration and acquire the outer owner; no worker or device is opened. |
 | [fvm_context_create](../../../include/flashvm/flashvm.h#L82) | Acquire the managed heap; use its owner thread for all later calls. |
-| [fvm_standard_install](../../../include/flashvm/standard.h#L22) | Install classes and methods before constructing the loaded scene. |
+| [fvm_standard_install](../../../include/flashvm/standard.h#L23) | Install classes and methods before constructing the loaded scene. |
 | [fvm_movieclip_load_swf](../../../include/flashvm/movieclip.h#L130) | Copy/inspect the embedded SWF and retain private handlers; returned root is borrowed, no script runs while loading. |
 | [fvm_gc_pin](../../../include/flashvm/gc.h#L60) | Keep the complete root/actor/library graph reachable between host calls; this example releases its pin by destroying the context. |
 | [fvm_movieclip_advance](../../../include/flashvm/movieclip.h#L167) | Perform one tick, place the actor and deliver its EnterFrame record; does not automatically deliver Load. |
@@ -73,7 +73,7 @@ redraw requests coalesce. [Method contract](../../../doc/CLIP_INPUT_METHODS.md).
 | [`fvm_input_set_pointer`](../../../include/flashvm/input.h#L91) | Publish coordinates synchronously; no event delivery or target selection. |
 | [`fvm_movieclip_dispatch_clip_input`](../../../include/flashvm/clip_actions.h#L76) | Traverse the retained tree for MouseMove records only; completed effects survive errors. |
 | [`fvm_movieclip_dispatch_input`](../../../include/flashvm/clip_actions.h#L93) | Use the same pinned root for records then optional method; errors skip the rest of the batch. |
-| [`fvm_stage_take_update`](../../../include/flashvm/stage.h#L63) | Consume one coalesced redraw flag without rendering or advancing timeline. |
+| [`fvm_stage_take_update`](../../../include/flashvm/stage.h#L111) | Consume one coalesced redraw flag without rendering or advancing timeline. |
 | [`fvm_object_define_method_rooted`](../../../include/flashvm/value.h#L171) | Register the native method on the borrowed actor; userdata/root are null, with no temporary capture. |
 | [`fvm_object_set`](../../../include/flashvm/value.h#L106) | Write the scalar marker synchronously; propagate errors without rolling back the preceding record. |
 | [`fvm_value_number`](../../../include/flashvm/value.h#L50) | Construct an unmanaged numeric scalar in the local [FVM_Value](../../../include/flashvm/value.h#L26). |
@@ -122,8 +122,8 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_object_set` | function | [include/flashvm/value.h:106](../../../include/flashvm/value.h#L106) |
 | `fvm_runtime_create` | function | [include/flashvm/flashvm.h:74](../../../include/flashvm/flashvm.h#L74) |
 | `fvm_runtime_destroy` | function | [include/flashvm/flashvm.h:78](../../../include/flashvm/flashvm.h#L78) |
-| `fvm_stage_take_update` | function | [include/flashvm/stage.h:63](../../../include/flashvm/stage.h#L63) |
-| `fvm_standard_install` | function | [include/flashvm/standard.h:22](../../../include/flashvm/standard.h#L22) |
+| `fvm_stage_take_update` | function | [include/flashvm/stage.h:111](../../../include/flashvm/stage.h#L111) |
+| `fvm_standard_install` | function | [include/flashvm/standard.h:23](../../../include/flashvm/standard.h#L23) |
 | `FVM_Value` | struct | [include/flashvm/value.h:26](../../../include/flashvm/value.h#L26) |
 | `fvm_value_number` | function | [include/flashvm/value.h:50](../../../include/flashvm/value.h#L50) |
 <!-- source-links:end -->

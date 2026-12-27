@@ -2,6 +2,8 @@
 #include "../avm2/input_events.hpp"
 #include "../standard/stage_update.hpp"
 #include "../core/mouse_state.hpp"
+#include "../core/touch_validation.hpp"
+#include "../core/gesture_event_validation.hpp"
 #include "../core/optional_method.hpp"
 #include "../core/mouse_limits.h"
 #include "../core/value_vector_root_scope.hpp"
@@ -177,6 +179,133 @@ extern "C" FVM_Result fvm_input_dispatch_mouse_wheel(FVM_Context *context, doubl
     FVM_Value value;
     fvm_value_number(&value, delta);
     return dispatch(context, "onMouseWheel", FVM_MOUSE_EVENT_MOVE, x, y, FVM_MOUSE_WHEEL_DELTA_ARGS, &value, false);
+}
+
+
+/* [GC:] EN/RU: See touch.h. / См. touch.h. */
+extern "C" FVM_Result fvm_input_dispatch_touch(FVM_Context *context, FVM_TouchPhase phase,
+                                                const FVM_TouchSample *sample)
+{
+    if (!fvm_mouse_context_usable(context) || context->mouse_dispatching ||
+        !fvm_touch_sample_valid(phase, sample))
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    const FVM_TouchSample snapshot = *sample;
+    try
+    {
+        DeliveryScope guard(context);
+        FVM_ExecutionWorkScope work(context);
+        return fvm_avm2::touch_stage_event(context, phase, snapshot, work);
+    }
+    catch (const std::bad_alloc &)
+    {
+        return FVM_OUT_OF_MEMORY;
+    }
+    catch (...)
+    {
+        return FVM_ERROR;
+    }
+}
+
+
+/* [GC:] EN/RU: See gesture_event.h. / См. gesture_event.h. */
+extern "C" FVM_Result fvm_input_dispatch_gesture_event(FVM_Context *context,
+                                                        const FVM_GestureEventSample *sample)
+{
+    if (!fvm_mouse_context_usable(context) || context->mouse_dispatching ||
+        !fvm_gesture_event_valid(sample))
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    const FVM_GestureEventSample snapshot = *sample;
+    try
+    {
+        DeliveryScope guard(context);
+        FVM_ExecutionWorkScope work(context);
+        return fvm_avm2::gesture_stage_event(context, snapshot, work);
+    }
+    catch (const std::bad_alloc &)
+    {
+        return FVM_OUT_OF_MEMORY;
+    }
+    catch (...)
+    {
+        return FVM_ERROR;
+    }
+}
+
+
+/* EN/RU: See gesture_event.h. / См. gesture_event.h. */
+extern "C" FVM_Result fvm_input_set_gesture_event_mask(FVM_Context *context, unsigned long mask)
+{
+    if (!fvm_mouse_context_usable(context) || (mask & ~FVM_GESTURE_EVENT_MASK_ALL))
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    context->gesture_event_mask = mask;
+    return FVM_OK;
+}
+
+
+/* EN/RU: See gesture_event.h. / См. gesture_event.h. */
+extern "C" FVM_Result fvm_input_get_gesture_event_mask(FVM_Context *context, unsigned long *mask)
+{
+    if (!fvm_mouse_context_usable(context) || !mask)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    *mask = context->gesture_event_mask;
+    return FVM_OK;
+}
+
+
+/* EN/RU: See touch.h. / См. touch.h. */
+extern "C" FVM_Result fvm_input_set_max_touch_points(FVM_Context *context, unsigned long count)
+{
+    if (!fvm_mouse_context_usable(context) || count > 2147483647UL)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    context->max_touch_points = count;
+    return FVM_OK;
+}
+
+
+/* EN/RU: See touch.h. / См. touch.h. */
+extern "C" FVM_Result fvm_input_get_max_touch_points(FVM_Context *context, unsigned long *count)
+{
+    if (!fvm_mouse_context_usable(context) || !count)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    *count = context->max_touch_points;
+    return FVM_OK;
+}
+
+
+/* EN/RU: See touch.h. / См. touch.h. */
+extern "C" FVM_Result fvm_input_set_multitouch_mode(FVM_Context *context, FVM_MultitouchMode mode)
+{
+    if (!fvm_mouse_context_usable(context) || (mode != FVM_MULTITOUCH_MODE_NONE &&
+        mode != FVM_MULTITOUCH_MODE_GESTURE && mode != FVM_MULTITOUCH_MODE_TOUCH_POINT))
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    context->multitouch_mode = mode;
+    return FVM_OK;
+}
+
+
+/* EN/RU: See touch.h. / См. touch.h. */
+extern "C" FVM_Result fvm_input_get_multitouch_mode(FVM_Context *context, FVM_MultitouchMode *mode)
+{
+    if (!fvm_mouse_context_usable(context) || !mode)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    *mode = context->multitouch_mode;
+    return FVM_OK;
 }
 
 

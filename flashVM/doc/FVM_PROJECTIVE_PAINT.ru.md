@@ -52,6 +52,8 @@ DisplayObject.filters и cacheAsBitmap обращаются к общему на
 состоянию эффектов, а не к свойству, зависящему от прототипов AVM1.
 Списки фильтров копируются при присваивании и читаются отдельным массивом.
 
+Для обратных проекций или областей выборки с маской используйте [C API отображаемых интервалов](FVM_PBJ_NUMBER_GRID_RUN_MAPPED_RANGE.ru.md); скрытые отсчёты продвигают интервал без исполнения PBJ и чтения текстур.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 
@@ -67,7 +69,7 @@ Source line links describe the current checkout, including in historical notes.
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `FVM_NOT_FOUND` | enum constant | [include/flashvm/flashvm.h:49](../include/flashvm/flashvm.h#L49) |
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
-| `FVM_Path` | struct | [src/capi/path_c.cpp:33](../src/capi/path_c.cpp#L33) |
+| `FVM_Path` | struct | [src/capi/path_c.cpp:34](../src/capi/path_c.cpp#L34) |
 | `fvm_path_draw_projective_bitmap` | function | [include/flashvm/projective_paint.h:53](../include/flashvm/projective_paint.h#L53) |
 | `fvm_path_draw_projective_gradient` | function | [include/flashvm/projective_paint.h:58](../include/flashvm/projective_paint.h#L58) |
 | `fvm_projective_paint_map_prepare` | function | [include/flashvm/projective_paint.h:33](../include/flashvm/projective_paint.h#L33) |

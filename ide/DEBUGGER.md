@@ -132,6 +132,14 @@ opens the nearest declaration or built-in help. Right-click a variable and
 choose **Add to Watch** to keep it visible across steps. A right-click on a
 symbol without a captured value opens its declaration or help directly.
 
+In a bound source editor, right-click an identifier or dotted path and choose
+**Add to Watch**. The resulting card follows the corresponding compiled source.
+Two clips can watch the same name independently. When execution pauses in
+another source, the card shows that its current value is out of scope.
+
+Open **Breakpoints** at the bottom of Movie Watch to browse acknowledged
+points. Select a row to open its compiled file and line in Movie Source.
+
 Expand an object or array in **Tree** or **Watch**. Right-click a child row to
 watch that field as a separate entry, change its display format, or open
 **Links** for a reference. Numbers support decimal, hex and binary

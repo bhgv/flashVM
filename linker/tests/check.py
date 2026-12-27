@@ -238,6 +238,8 @@ with tempfile.TemporaryDirectory() as tmp:
     svg = p / "shape.svg"
     wav = p / "tone.wav"
     root = Path(__file__).resolve().parents[1] / "examples"
+    subprocess.run([sys.executable, root / "build-assets.py", p], check=True)
+
     call(
         "link",
         out,
@@ -246,10 +248,10 @@ with tempfile.TemporaryDirectory() as tmp:
         root / "panel.svg",
         "--jpeg",
         "tile",
-        root / "tile.jpg",
+        p / "tile.jpg",
         "--wav",
         "tone",
-        root / "tone.wav",
+        p / "tone.wav",
         "--place",
         "panel",
         "20",
@@ -294,7 +296,7 @@ with tempfile.TemporaryDirectory() as tmp:
     if not (edges == [(0, 2400), (1, 1600), (0, -2400), (1, -1600)] and b.read(6) == 0):
         raise AssertionError("condition check failed: linker/tests/check.py:214")
     # JPEG is preserved byte-for-byte; its generated display shape has another ID.
-    if not (records[1][1][2:] == (root / "tile.jpg").read_bytes()):
+    if not (records[1][1][2:] == (p / "tile.jpg").read_bytes()):
         raise AssertionError("condition check failed: linker/tests/check.py:216")
     if not (
         struct.unpack_from("<H", records[2][1])[0] != struct.unpack_from("<H", records[1][1])[0]
@@ -319,7 +321,7 @@ with tempfile.TemporaryDirectory() as tmp:
         raise AssertionError("condition check failed: linker/tests/check.py:227")
     import wave
 
-    with wave.open(str(root / "tone.wav"), "rb") as f:
+    with wave.open(str(p / "tone.wav"), "rb") as f:
         samples = f.readframes(f.getnframes())
         count = f.getnframes()
     sound = records[3][1]
@@ -396,7 +398,7 @@ with tempfile.TemporaryDirectory() as tmp:
     bounds, pos = rect(shape, 2)
     if bounds != [0, 40, 0, 20] or shape[pos:pos + 6] != b"\x01\x00\xcc\x55\xaa\x80":
         raise AssertionError("SVG size, fill, or alpha differs in DefineShape3")
-    for kind, source in [("jpeg", root / "tile.jpg"), ("wav", root / "tone.wav")]:
+    for kind, source in [("jpeg", p / "tile.jpg"), ("wav", p / "tone.wav")]:
         data = source.read_bytes()
         for cut in [0, 1, 4, 12, len(data) // 2, len(data) - 1]:
             wav.write_bytes(data[:cut])

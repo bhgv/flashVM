@@ -25,7 +25,7 @@ FVM_Result fvm_path_stroke_outline(
 | max_work | От 1 до [FVM_PATH_STROKE_OUTLINE_MAX_WORK](../include/flashvm/stroke_outline.h#L30), учитывает команды, разбиение и выдачу. |
 | out | Доступный для записи выходной указатель, владение при успехе у вызывающего. |
 
-Операция независима от SDK растеризации и VM. При ошибке out неизменен: неверные селекторы/координаты — [FVM_INVALID_ARGUMENT](../include/flashvm/flashvm.h#L47), бюджет/глубина исчерпаны — [FVM_UNSUPPORTED](../include/flashvm/flashvm.h#L48), отказ выделения — [FVM_OUT_OF_MEMORY](../include/flashvm/flashvm.h#L46). Пустой путь успешно возвращается. Координаты результата должны уложиться в прежние пределы [FVM_Path](../src/capi/path_c.cpp#L33).
+Операция независима от SDK растеризации и VM. При ошибке out неизменен: неверные селекторы/координаты — [FVM_INVALID_ARGUMENT](../include/flashvm/flashvm.h#L47), бюджет/глубина исчерпаны — [FVM_UNSUPPORTED](../include/flashvm/flashvm.h#L48), отказ выделения — [FVM_OUT_OF_MEMORY](../include/flashvm/flashvm.h#L46). Пустой путь успешно возвращается. Координаты результата должны уложиться в прежние пределы [FVM_Path](../src/capi/path_c.cpp#L34).
 
 ## Пространственная отрисовка
 
@@ -46,7 +46,7 @@ Source line links describe the current checkout, including in historical notes.
 | --- | --- | --- |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `FVM_OUT_OF_MEMORY` | enum constant | [include/flashvm/flashvm.h:46](../include/flashvm/flashvm.h#L46) |
-| `FVM_Path` | struct | [src/capi/path_c.cpp:33](../src/capi/path_c.cpp#L33) |
+| `FVM_Path` | struct | [src/capi/path_c.cpp:34](../src/capi/path_c.cpp#L34) |
 | `fvm_path_stroke_outline` | function | [include/flashvm/stroke_outline.h:48](../include/flashvm/stroke_outline.h#L48) |
 | `FVM_PATH_STROKE_OUTLINE_MAX_WORK` | macro / define | [include/flashvm/stroke_outline.h:30](../include/flashvm/stroke_outline.h#L30) |
 | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |

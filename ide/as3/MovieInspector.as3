@@ -15,7 +15,7 @@ package desktop {
         private var valueTarget:* = null; // EN/RU: Copied coordinate for the pending edit / координата редактируемого значения.
         private var task:Number = 0; // EN/RU: Current stopped task / текущая остановленная задача.
         private var watch:*; // EN/RU: Copied Watch graph / копия графа Watch.
-        private var watchShown:Boolean = false; // EN/RU: Graph instead of raw locals / граф вместо списка локальных значений.
+        private var watchShown:Boolean = true; // EN/RU: Graph instead of raw locals / граф вместо списка локальных значений.
         private var locals:*; // EN/RU: Active frame's values / значения выбранного кадра.
         private var lineEntry:*; // EN/RU: User-selected breakpoint line / строка для точки останова.
         private var unit:Number = 0; // EN/RU: Mapped source unit at this stop / единица исходника остановки.
@@ -31,6 +31,7 @@ package desktop {
         private var live:Boolean = false; // EN/RU: Running or paused session / запущенный или остановленный сеанс.
         private var locationText:String = ""; // EN/RU: Last stopped location / последняя позиция остановки.
         private var tabs:*; // EN/RU: Views of the current debug session / виды текущего сеанса отладки.
+        public var pointList:*; // EN/RU: Navigable acknowledged points / переходы по подтверждённым точкам.
         private var tab:Number = 0; // EN/RU: Selected inspector view / выбранный вид инспектора.
         private var layerRows:* = null; // EN/RU: Frozen authoring layer headers / заголовки слоёв снимка.
         private var russian:Boolean = false; // EN/RU: Inspector language / язык инспектора.
@@ -55,7 +56,7 @@ package desktop {
             entry.multiline = false;
             entry.wordWrap = false;
             this.lineEntry = entry;
-            this.breakpoints = new MovieBreakpoints(this.label(78, 304, 323, 24, 0x26374a));
+            this.breakpoints = new MovieBreakpoints(this.label(78, 304, 208, 24, 0x26374a));
             entry = this.label(4, 304, 397, 24, 0x395769);
             entry.type = "input";
             entry.multiline = false;
@@ -64,6 +65,8 @@ package desktop {
             this.valueInput = entry;
             this.canvas = new MovieWatchCanvas(this.pageCard, this.cardCommand);
             this.addChild(this.canvas);
+            this.pointList = new MovieBreakpointList(this.breakpoints);
+            this.addChild(this.pointList);
         }
 
         // EN/RU: Read a page only while the copied stop is current / прочитать страницу текущей остановки.
@@ -113,6 +116,8 @@ package desktop {
             entry.y = footer;
             input.y = footer;
             points.position(footer);
+            var list:* = this.pointList;
+            list.footer(footer);
             this.graphics.clear();
             DesktopSkin.box(this.graphics, 0, 0, 406, footer + 29, 0x192331, 1);
             panel.parent.fitHeight(footer + 29);
@@ -163,6 +168,7 @@ package desktop {
                 points.prompt(unit);
             }
             this.unit = unit;
+            watch.sourceUnit = stop > 0 ? unit : 0;
             if (this.task != task) {
                 canvas.reset();
             }
@@ -201,13 +207,18 @@ package desktop {
             var points:* = this.breakpoints;
             var canvas:* = this.canvas;
             points.reset(rebuilt);
-            if (!rebuilt) {
+            var watch:* = this.watch;
+            if (rebuilt) {
+                watch.sourcePins = new MovieSourceWatches();
+            } else {
                 this.watch = new MovieWatch();
                 canvas.reset();
                 this.open = true;
-                this.watchShown = false;
+                this.watchShown = true;
                 this.tab = 0;
             }
+            var list:* = this.pointList;
+            list.close();
             this.copy(0, "", 0, 0, 0, null, null);
         }
 
@@ -260,7 +271,7 @@ package desktop {
             var locals:* = this.locals;
             var panel:* = this;
             var canvas:* = this.canvas;
-            var useWatch:Boolean = !this.visible || !this.watchShown;
+            var useWatch:Boolean = !this.visible || this.tab == 0 || !this.watchShown;
             if (this.visible && this.tab == 4 && canvas.key(code, ctrl, port)) {
                 return true;
             }
@@ -282,7 +293,7 @@ package desktop {
                 return true;
             }
             var action:Number = WatchValueFormat.command(code, ctrl, shift);
-            if (this.visible && this.retainedStop > 0 && this.watchShown && this.tab != 3) {
+            if (this.visible && this.retainedStop > 0 && this.watchShown) {
                 if (action == 14) {
                     return watch.showLinks(this.graph, this);
                 }
@@ -295,13 +306,14 @@ package desktop {
                     this.openValue(watch.editTarget());
                     return true;
                 }
-                if (!ctrl && watch.key(code, port, guest)) {
+                if ((!ctrl && (this.tab != 0 || (code != 38 && code != 40)) ||
+                    (ctrl && this.tab == 0 && (code == 38 || code == 40))) && watch.key(code, port, guest)) {
                     this.paint();
                     return true;
                 }
             }
             if (!this.visible || this.retainedStop == 0 || this.tab == 3 ||
-                (ctrl && !this.watchShown) || (!ctrl && this.watchShown) ||
+                (this.tab != 0 && !ctrl) ||
                 (code != 38 && code != 40)) {
                 return false;
             }
@@ -320,7 +332,7 @@ package desktop {
             if (this.valueTarget != null) {
                 return "debug-edit";
             }
-            return !this.visible ? "debug-movie" : this.watchShown ? "debug-movie-watch" : "debug-stack";
+            return !this.visible ? "debug-movie" : this.tab == 0 || !this.watchShown ? "debug-stack" : "debug-movie-watch";
         }
 
 
@@ -328,9 +340,11 @@ package desktop {
         // RU: Принять язык стола для подписей вкладок и состояния слоёв.
         public function language(russian:Boolean):void {
             var tabs:* = this.tabs;
+            var list:* = this.pointList;
             if (russian != this.russian) {
                 this.russian = russian;
                 tabs.language(russian);
+                list.language(russian);
                 if (this.visible && (this.tab == 3 || this.tab == 4)) {
                     this.paint();
                 }
@@ -347,11 +361,10 @@ package desktop {
 
         // EN: Pin an exact named path and reveal its Watch tab on explicit request.
         // RU: Закрепить именованный путь и показать вкладку Watch по явной команде.
-        public function watchName(name:String):void {
+        public function watchName(name:String, unit:Number, label:String):void {
             var watch:* = this.watch;
             var panel:* = this;
-            this.selected = 0;
-            watch.pinName(this.selected, name);
+            watch.pinName(this.selected, name, unit, label);
             this.open = true;
             this.visible = true;
             this.chooseView(4);
@@ -363,7 +376,9 @@ package desktop {
         // RU: Переключить вкладку, не меняя снимок и состояние гостя.
         private function chooseView(tab:Number):void {
             this.tab = tab;
-            this.watchShown = tab == 1 || tab == 2 || tab == 4;
+            this.watchShown = tab != 3;
+            var list:* = this.pointList;
+            list.close();
             this.paint();
         }
 
@@ -484,9 +499,8 @@ package desktop {
                 return;
             }
             locals.backgroundColor = this.watchShown ? 0x243b52 : 0x233d48;
-            locals.wordWrap = !this.watchShown;
-            locals.text = this.watchShown ? watch.render(this.selected, this.tab == 2 || this.tab == 4) : "Locals   #" + this.selected + "\n" +
-                (values[this.selected] == null ? "No copied values" : values[this.selected]);
+            locals.wordWrap = false;
+            locals.text = watch.render(this.selected, this.tab == 2 || this.tab == 4);
             this.refreshCanvas();
             if (this.watchShown) {
                 locals.scrollV = watch.scrollLine();

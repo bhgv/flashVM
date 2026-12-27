@@ -199,14 +199,37 @@ static void advance(SDL_Renderer *renderer)
 }
 
 
+/* EN: Wait for the disk save in this test workspace before creating a new draft.
+ * RU: Дождаться сохранения на диске тестового проекта, затем создать новый черновик. */
+static int saved_source(const char *text)
+{
+    FILE *file = fopen("tools/scale.as3", "rb");
+    char bytes[256];
+    if (!file)
+    {
+        return 0;
+    }
+    const size_t size = fread(bytes, 1, sizeof(bytes), file);
+    fclose(file);
+    return size == strlen(text) && memcmp(bytes, text, size) == 0;
+}
+
+
+#include "paired-sdl-as3-project-switch.inc"
 /* EN: Build a standalone SWF, then verify both source files in its tabs.
  * RU: Собрать отдельный SWF и проверить оба исходника на его вкладках. */
 static void project(SDL_Renderer *renderer)
 {
     static int phase;
-    static SDL_Point tab;
-    const SDL_Rect table = {85, 24, 850, 575};
+    static int result_focus;
+
     const int dialog = pixel(renderer, 660, 283) == 0x293d53;
+    const char *entry = "package { import flash.display.Sprite; import tools.scale; public class Entry "
+                        "extends Sprite { public function Entry() { super(); trace(scale(21)); } } }";
+    const char *scale = "package tools { public function scale(x:Number):Number { return x * 2; } }";
+    const char *saved = "package tools { public function scale(x:Number):Number { return x * 2; } }\n// edited";
+    const int confirmation = pixel(renderer, 870, 52) == 0x293d53;
+    const unsigned row_color = pixel(renderer, 923, 161);
     switch (phase)
     {
     case 0:
@@ -231,28 +254,205 @@ static void project(SDL_Renderer *renderer)
         submit_path("/tools/scale.as3", 1);
         break;
     case 3:
-        if (dialog || !patch(renderer, table, 0x53616b, &tab))
+        if (dialog || pixel(renderer, 211, 44) != 0x53616b)
         {
             return;
         }
-        click(tab.x, tab.y);
+        click(211, 44);
         break;
     case 4:
-        if (pixel(renderer, tab.x, tab.y) != 0xb7d9e7)
+        if (pixel(renderer, 211, 44) != 0xb7d9e7)
         {
             return;
         }
-        click(tab.x + 222, tab.y + 55);
+        click(365, 113);
         copy_editor();
         break;
     case 5:
-        if (!copied("package { import flash.display.Sprite; import tools.scale; public class Entry "
-                    "extends Sprite { public function Entry() { super(); trace(scale(21)); } } }"))
+        if (!copied(entry))
         {
             return;
         }
         puts("PASS standalone SWF grouped its imported source");
-        close_native_window(renderer);
+        click(896, 59);
+        break;
+    case 6:
+        if (pixel(renderer, 705, 114) != 0xdce5ee || pixel(renderer, 923, 153) != 0xf6f9fc)
+        {
+            return;
+        }
+        click(790, 92);
+        break;
+    case 7:
+        if (!project_switch(renderer))
+        {
+            return;
+        }
+        puts("PASS AS3 project shelf listed the two compiler-selected files");
+        click(846, 92);
+        break;
+    case 8:
+        if (pixel(renderer, 920, 121) != 0xffffff)
+        {
+            return;
+        }
+        click(744, 121);
+        type_text("return x");
+        chord(SDLK_RETURN, SDL_SCANCODE_RETURN, KMOD_NONE);
+        break;
+    case 9:
+        if ((result_focus == 0 || result_focus == 2) && row_color == 0xf6f9fc)
+        {
+            ++result_focus;
+            chord(SDLK_DOWN, SDL_SCANCODE_DOWN, KMOD_NONE);
+            return;
+        }
+        if (result_focus == 1 && row_color == 0xcfe8fb)
+        {
+            ++result_focus;
+            chord(SDLK_ESCAPE, SDL_SCANCODE_ESCAPE, KMOD_NONE);
+            return;
+        }
+        if (result_focus != 3 || row_color != 0xcfe8fb)
+        {
+            return;
+        }
+        chord(SDLK_RETURN, SDL_SCANCODE_RETURN, KMOD_NONE);
+        break;
+    case 10:
+        if (pixel(renderer, 432, 50) != 0xb7d9e7 || !source_visible(renderer, 300, 65))
+        {
+            return;
+        }
+        click(365, 113);
+        copy_editor();
+        break;
+    case 11:
+        if (!copied(scale))
+        {
+            copy_editor();
+            return;
+        }
+        puts("PASS AS3 opened a project search result with Down and Enter");
+        chord(SDLK_END, SDL_SCANCODE_END, KMOD_CTRL);
+        type_text("\n// edited");
+        click(905, 93);
+        break;
+    case 12:
+        if (pixel(renderer, 923, 153) != 0xf6f9fc)
+        {
+            return;
+        }
+        click(794, 153);
+        chord(SDLK_END, SDL_SCANCODE_END, KMOD_SHIFT);
+        SDL_SetClipboardText("");
+        chord(SDLK_c, SDL_SCANCODE_C, KMOD_CTRL);
+        break;
+    case 13:
+        if (!copied("// edited"))
+        {
+            return;
+        }
+        puts("PASS AS3 project edits opened the changed line");
+        chord(SDLK_s, SDL_SCANCODE_S, KMOD_CTRL);
+        break;
+    case 14:
+        if (pixel(renderer, 274, 122) != 0x3278cf || !saved_source(saved))
+        {
+            return;
+        }
+        chord(SDLK_END, SDL_SCANCODE_END, KMOD_CTRL);
+        type_text("\n// discard");
+        break;
+    case 15:
+        if (!project_row(renderer, 181))
+        {
+            return;
+        }
+        click(450, 21);
+        break;
+    case 16:
+        if (!confirmation)
+        {
+            return;
+        }
+        click(630, 119);
+        break;
+    case 17:
+        if (confirmation || pixel(renderer, 250, 50) != 0xb7d9e7 ||
+            project_row(renderer, 181) || !project_row(renderer, 153))
+        {
+            return;
+        }
+        puts("PASS AS3 discarded project draft disappeared and saved edit remained");
+        click(465, 51);
+        break;
+    case 18:
+        if (pixel(renderer, 466, 107) != 0xf6f9fc)
+        {
+            return;
+        }
+        click(400, 107);
+        break;
+    case 19:
+        if (pixel(renderer, 250, 50) != 0x53616b || pixel(renderer, 432, 50) != 0xb7d9e7 ||
+            pixel(renderer, 274, 122) != 0x3278cf)
+        {
+            return;
+        }
+        click(365, 113);
+        copy_editor();
+        break;
+    case 20:
+        if (!copied(saved))
+        {
+            click(365, 113);
+            copy_editor();
+            return;
+        }
+        puts("PASS AS3 recent source menu reopened a closed tab with the exact disk text");
+        click(450, 21);
+        break;
+    case 21:
+        if (confirmation || pixel(renderer, 250, 50) != 0xb7d9e7 || !project_row(renderer, 153))
+        {
+            return;
+        }
+        click(794, 153);
+        break;
+    case 22:
+        if (pixel(renderer, 250, 50) != 0x53616b || pixel(renderer, 432, 50) != 0xb7d9e7 ||
+            pixel(renderer, 274, 122) != 0x3278cf)
+        {
+            return;
+        }
+        SDL_SetClipboardText("");
+        chord(SDLK_END, SDL_SCANCODE_END, KMOD_SHIFT);
+        chord(SDLK_c, SDL_SCANCODE_C, KMOD_CTRL);
+        break;
+    case 23:
+        if (!copied("// edited"))
+        {
+            return;
+        }
+        puts("PASS AS3 project edit reopened the saved file at its changed line");
+        click(465, 51);
+        break;
+    case 24:
+        if (pixel(renderer, 466, 107) != 0xf6f9fc)
+        {
+            return;
+        }
+        click(400, 107);
+        break;
+    case 25:
+        if (pixel(renderer, 250, 50) != 0xb7d9e7)
+        {
+            return;
+        }
+        project_close_after_copy(renderer, entry);
+        click(365, 113);
+        copy_editor();
         break;
     default:
         return;
@@ -273,6 +473,7 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
     }
     if (getenv("FVM_REPLAY_PROJECT_SOURCE_TABS"))
     {
+        project_present_marker();
         project(renderer);
     }
     else

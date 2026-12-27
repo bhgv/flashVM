@@ -69,6 +69,7 @@ const Member LegacyMembers[] = {
     READ(NativeCamera, "activityLevel"), READ(NativeCamera, "motionLevel"), READ(NativeCamera, "motionTimeout"),
     METHOD(NativeCamera, "setMotionLevel", 1, 2),
     SREAD(NativeMicrophone, "names"), STATIC(NativeMicrophone, "getMicrophone", 0, 1),
+    STATIC(NativeMicrophone, "getEnhancedMicrophone", 0, 1),
     READ(NativeMicrophone, "name"), READ(NativeMicrophone, "index"), READ(NativeMicrophone, "muted"),
     FIELD(NativeMicrophone, "gain", NumberType), FIELD(NativeMicrophone, "rate", IntType),
     READ(NativeMicrophone, "silenceLevel"), READ(NativeMicrophone, "silenceTimeout"), READ(NativeMicrophone, "activityLevel"),

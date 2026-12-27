@@ -326,6 +326,15 @@ package desktop {
         }
 
 
+        // EN: Select a scene tool without changing the active SVG or its authored data.
+        // RU: Показать инструмент сцены без смены активного SVG и его данных.
+        public function showSceneTool(tab:Number):* {
+            var palette:* = this.palette;
+            palette.selectTab(tab);
+            return palette;
+        }
+
+
         // EN: Apply a palette fill to the retained local selection in brush Selection mode.
         // RU: Применить цвет заливки палитры к сохранённому выделению в режиме кисти Selection.
         public function recolorInk(rgb:Number):Boolean {

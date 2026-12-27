@@ -129,6 +129,8 @@ connected bhgv identity when local HTTPS credentials are unavailable.
   C supplies generic drawing, input, ownership and raster primitives; it does not
   become the IDE's theme/layout implementation. Use supported compiler/JIT paths
   and state actual coverage instead of assuming unimplemented language features.
+- Apply the [event-driven IDE rendering rules](ide/AGENTS.md#event-driven-ide-rendering)
+  to the desktop display tree, its native FlashVM capture and SDL presentation.
 
 # Active native development (2026-11-13)
 
@@ -169,3 +171,41 @@ retained historical code is not authorization to reactivate those profiles.
   supports them, including replies, failures and cleanup. Run the DisVM cases
   in the interpreter and JIT. The existing
   [integration tests](lib/styxrpc/cmake/DisvmTests.cmake) are the starting point.
+
+# Mandatory source-only Git/GitHub rule (2026-12-26)
+
+- User instruction: **never commit or publish any generated binary**, including
+  SWF/ABC/Dis/SBL/SWO/SWC, objects, executables, libraries, APKs, archives,
+  generated media/fonts or compiled payloads hidden in C arrays, hex or base64.
+  Build them from human-readable source in ignored build/output directories.
+  Do not upload build artifacts to GitHub Actions or GitHub Releases. CI may
+  build and run them transiently, with normal test logs.
+- Before any commit/push run `python3 tools/check_source_only.py` against the
+  actual index; install the hook via `git config core.hooksPath tools/git-hooks`.
+  Do not bypass the guard or extend the legacy exception list without the
+  user's express approval. Existing upstream legal/reference assets and old
+  non-reproducible resources are listed by exact hash, not a path wildcard.
+- RU: Никаких скомпилированных бинарей в Git и GitHub, даже в виде
+  массивов C/base64/hex. Только читаемые исходники и сборочные рецепты;
+  файлы генерируются локально в игнорируемом каталоге. Не загружать
+  бинарные артефакты GitHub Actions/Release. Перед коммитом проверять индекс;
+  исключения для прежних недоступных исходников не расширять самостоятельно.
+- Existing history remains untouched; removing old blobs from history requires
+  a separate explicitly authorized migration.
+
+# Keep remote branches tidy (2026-12-26)
+
+- Prepare and preserve work in local branches/worktrees and local text patches.
+  Publish tested changes directly to GitHub master with a fast-forward,
+  expected-head check and verified author. Do not accumulate per-series
+  backup, ready, fast, full or verify branches on GitHub. If remote CI is
+  essential and cannot run directly, reuse at most one existing temporary
+  branch; never create a new branch for each trial.
+- Audit old remote refs against the complete master history and exact file
+  changes. Never delete existing remote branches with unverified changes or
+  user work, nor rewrite history; ask before deleting old refs.
+- RU: Рабочие и резервные ветки держать локально; проверенные изменения
+  публиковать непосредственно в master. Не плодить удалённые ветки для CI.
+  При необходимости использовать одну уже существующую временную ветку.
+  Старые ветки удалять только после проверки сохранности изменений и
+  согласования с автором; пользовательскую работу не удалять.

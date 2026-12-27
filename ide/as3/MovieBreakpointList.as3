@@ -1,0 +1,171 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Browse acknowledged Movie breakpoints and open their exact compiled source.
+ * RU: Просматривать подтверждённые точки ролика и открывать их собранные исходники.
+ */
+package desktop {
+    import flash.display.Sprite;
+    import flash.text.TextField;
+
+    public final class MovieBreakpointList extends Sprite {
+        private var buttons:* = [];
+        private var rows:* = [];
+        private var surface:*;
+        private var trigger:*;
+        private var status:*;
+        private var points:*;
+        private var index:*;
+        private var openSource:*;
+        private var revision:Number = -1;
+        private var generation:Number = -1;
+        private var offset:Number = 0;
+        private var dirty:Boolean = false;
+        private var russian:Boolean = false;
+
+        public function MovieBreakpointList(points:*) {
+            super();
+            this.points = points;
+            this.mouseEnabled = false;
+            var panel:* = new Sprite();
+            panel.x = 4;
+            panel.y = 43;
+            panel.visible = false;
+            DesktopSkin.box(panel.graphics, 0, 0, 397, 257, 0x233d48, 1);
+            this.surface = panel;
+            this.addChild(panel);
+            var button:* = new ToolbarButton("Breakpoints", 304);
+            button.x = 292;
+            button.setWidth(109);
+            button.compact();
+            this.trigger = button;
+            this.addChild(button);
+            var buttons:* = this.buttons;
+            for (var i:Number = 0; i < 9; i = i + 1) {
+                button = new ToolbarButton("", 5 + i * 25);
+                button.x = 5;
+                button.setWidth(386);
+                button.compact();
+                panel.addChild(button);
+                buttons.push(button);
+            }
+            var status:* = new TextField();
+            status.x = 6;
+            status.y = 232;
+            status.width = 385;
+            status.height = 21;
+            status.textColor = 0xe9eff5;
+            status.selectable = false;
+            status.mouseEnabled = false;
+            panel.addChild(status);
+            this.status = status;
+            this.addEventListener("click", this.choose);
+            panel.addEventListener("mouseWheel", this.scroll);
+        }
+
+        // EN: Use the manifest of the same guest that acknowledged these points.
+        // RU: Использовать манифест того же гостя, который подтвердил точки.
+        public function bind(index:*, openSource:*):void {
+            this.index = index;
+            this.openSource = openSource;
+        }
+
+        public function footer(y:Number):void {
+            var trigger:* = this.trigger;
+            trigger.y = y;
+        }
+
+        public function language(russian:Boolean):void {
+            var trigger:* = this.trigger;
+            this.russian = russian;
+            trigger.setCaption(russian ? "Точки останова" : "Breakpoints");
+            this.paint();
+        }
+
+        public function close():void {
+            var panel:* = this.surface;
+            panel.visible = false;
+            this.offset = 0;
+            this.dirty = true;
+        }
+
+        // EN: Rebuild only on an acknowledged point change or a new guest manifest.
+        // RU: Пересчитать список только по подтверждению точки или смене манифеста.
+        public function refresh():Boolean {
+            var changed:Boolean = this.dirty;
+            this.dirty = false;
+            var panel:* = this.surface;
+            var points:* = this.points;
+            var index:* = this.index;
+            if (!panel.visible || index == null ||
+                (this.revision == points.revision && this.generation == index.revision)) {
+                return changed;
+            }
+            this.revision = points.revision;
+            this.generation = index.revision;
+            var entries:* = points.entries();
+            var point:* = null;
+            var source:* = null;
+            var next:* = [];
+            for (var i:Number = 0; i < entries.length; i = i + 1) {
+                point = entries[i];
+                source = index.source(point[0]);
+                if (source != null) {
+                    next.push([point[0], point[1], source[0], point[2]]);
+                }
+            }
+            this.rows = next;
+            this.paint();
+            return true;
+        }
+
+        private function paint():void {
+            var rows:* = this.rows;
+            var buttons:* = this.buttons;
+            var status:* = this.status;
+            var button:* = null;
+            var entry:* = null;
+            var caption:String = "";
+            this.offset = Math.max(0, Math.min(this.offset, rows.length - buttons.length));
+            for (var i:Number = 0; i < buttons.length; i = i + 1) {
+                entry = rows[this.offset + i];
+                button = buttons[i];
+                button.visible = entry != null;
+                if (entry != null) {
+                    caption = entry[2] + ":" + entry[1] + (entry[3] == "" ? "" : "  " + entry[3]);
+                    button.setCaption(caption);
+                }
+            }
+            status.text = rows.length == 0 ? (this.russian ? "Нет точек останова" : "No breakpoints") :
+                (this.offset + 1) + "–" + Math.min(this.offset + buttons.length, rows.length) + " / " + rows.length;
+        }
+
+        private function choose(event:*):void {
+            var panel:* = this.surface;
+            var buttons:* = this.buttons;
+            var rows:* = this.rows;
+            var openSource:* = this.openSource;
+            var at:Number = buttons.indexOf(event.target);
+            var entry:* = null;
+            if (event.target == this.trigger) {
+                panel.visible = !panel.visible;
+                this.refresh();
+                this.dirty = true;
+            } else if (panel.visible && at >= 0 && !this.refresh()) {
+                entry = rows[this.offset + at];
+                if (entry != null && openSource != null) {
+                    openSource(entry[0], entry[1]);
+                    this.dirty = true;
+                }
+            } else {
+                return;
+            }
+            event.stopPropagation();
+        }
+
+        private function scroll(event:*):void {
+            this.dirty = true;
+            this.offset = this.offset + (event.delta < 0 ? 1 : -1);
+            this.paint();
+            event.stopPropagation();
+        }
+    }
+}

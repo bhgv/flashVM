@@ -25,7 +25,8 @@ typedef enum FVM_TextAlignment
     FVM_TEXT_ALIGN_CENTER /* Text alignment: center. */,
     FVM_TEXT_ALIGN_RIGHT /* Text alignment: right. */,
     FVM_TEXT_ALIGN_START /* Text alignment: start. */,
-    FVM_TEXT_ALIGN_JUSTIFY /* LTR interword expansion on nonfinal wrapped lines. */
+    FVM_TEXT_ALIGN_JUSTIFY,     /* LTR interword expansion on nonfinal wrapped lines. */
+    FVM_TEXT_ALIGN_JUSTIFY_ALL /* LTR interword expansion including final line. */
 } FVM_TextAlignment;
 
 
@@ -187,6 +188,18 @@ FVM_API FVM_Result fvm_text_layout_metrics(const FVM_TextLayout *, FVM_TextLayou
 
 /* Implement text layout line for this subsystem. */
 FVM_API FVM_Result fvm_text_layout_line(const FVM_TextLayout *, size_t, FVM_TextLayoutLine *);
+
+/* EN: Return the natural logical width of line index in pixels, before interword
+ * expansion. When justification trims trailing spaces, the natural width excludes
+ * them. Nonjustified lines return their regular advance. The immutable layout
+ * stays borrowed; bad index or null argument leaves out unchanged.
+ * RU: Вернуть естественную логическую ширину строки index в пикселях до
+ * растяжения пробелов. При выравнивании конечные пробелы не учитываются.
+ * Без выравнивания возвращается обычное advance. Раскладка заимствуется;
+ * неверный индекс или null оставляет out неизменным. */
+FVM_Result fvm_text_layout_line_unjustified_advance(const FVM_TextLayout *layout,
+    size_t index, double *out);
+
 
 
 /* Implement text layout glyph for this subsystem. */

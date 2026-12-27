@@ -4,6 +4,1170 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2671 — R11 · Independent markerless LZMA1 test
+
+[Container and oracle](SWF13_ZWS.md) · [Tutorial](../examples/actionscript/swf13_zws/README.md).
+The optional C90 test helper uses independent liblzma 5.4 or newer, verifies the
+raw stream without an end marker, and drives the real ASC corpus in both
+engines with valid, trailing and truncated cases. No dependency is added to
+FlashVM's runtime. The CI acceptance requires both engines and exact
+source-only tree checks; physical platform coverage remains separate.
+
+## 0.2668 — R11 · TCP Socket output progress and FP11.0 profile
+
+[ActionScript API](AVM2_OUTPUT_PROGRESS.md) · [C host API](FVM_AVM2_SOCKET_PENDING.md) · [Tutorial](../examples/actionscript/swf13_output_progress/README.md).
+The native TCP worker reports actual accepted writes; the owner coalesces
+snapshots, dispatches OutputProgressEvent and retires stale attempts.
+Historical profile admission covers the class, the read-only bytesPending
+property and reflection. Interpreter and native JIT share the C implementation.
+On this integrated tree, Linux x86-64, CMake 3.10.3, 10/10 selected CTest (including compute provider fixtures); 48 independent ASC executions
+across optimization choices, profiles and engines, 16 real TCP connections,
+reconnect, GC, exact exception IDs and native JIT entries without fallback.
+Public header checked in strict C90. [ARM64 CI on the exact published tree](https://github.com/bhgv/flashVM/actions/runs/52136320788) also passed the 10 selected CTest; remaining physical/platform-specific transport checks are tracked in L208.
+
+## 0.2667 — OpenCL runtime probe in the default source build
+
+[Bundled Khronos core headers](../external/opencl/README.md) pinned under Apache-2.0; the normal build detects the runtime loader without a developer SDK. No driver/binary bundled, no hard OpenCL library dependency. Explicit OFF and SDK override retained; no additional physical device certification.
+
+## 0.2666 — R11 · Bounded ZWS linker export
+
+[SWL 0.3.33](../../linker/swl_encode_zws.md) converts counted FWS13 to raw LZMA1 ZWS, retains the version and tags, caps both containers and encoder scratch and calls the writer only on successful encoding. No SWF8/9 promotion or additional Player 11 API claim. Independent Python raw decoder and C API/CLI tests; SWF13 execution checks include SWL output. FP11.0 catalogue, markerless encoder fixture, nested Loader and platform coverage remain open.
+
+## 0.2665 — Dedicated compute provider admission
+
+[OpenCL and host DMA contract](COMPUTE_PROVIDER.md). Dynamically probe FP64 GPU/accelerator (no CPU device), compile radix-two source kernel, admit tested lengths and retain CPU fallback. Copy trusted provider table at startup, test asynchronous-boundary-free DMA contract and replay entire disjoint copies on refusal. Linux loader present, no OpenCL platforms; actual GPU/DMA device runs remain open.
+
+## 0.2663 — Cross-stage CPU compute acceleration
+
+[Architecture and C89 API](COMPUTE_ACCELERATION.md). Startup CPUID/OSXSAVE and AArch64 capability check, shared bounded scalar/SSE2/AVX2/NEON FFT for microphone and mixer, calibrated SIMD/libc copy for ByteArray. Independent DFT/round-trip and exact transfer tests; no dedicated GPU/DMA claim.
+
+## 0.2662 — R11 · Decode SWF 13 ZWS/LZMA1
+
+[Container](SWF13_ZWS.md) · [ASC tutorial](../examples/actionscript/swf13_zws/README.md).
+LZMA SDK 26.06 sources, shared canonical FWS, bounded input/output and
+scratch allocation, exact compressed length and atomic rollback.
+Linux x86-64 and ARM64 CMake 3.10.3: 10/10 selected CTest on the published tree
+([Actions 52127714333](https://github.com/bhgv/flashVM/actions/runs/52127714333)); 24 executions per architecture (6 encodings × 2 engines × 2 ASC
+optimization choices), native JIT entries without fallback;
+12 independent streams and 36 malformed/budget decoder cases.
+R11 remains open: FP11.0 catalogue, ZWS export (implemented in 0.2666), independent markerless
+stream, nested Loader/mixed cases, other platforms.
+
+## 0.2661 — R10 · Experimental five-to-three microphone FFT isolation
+
+[Algorithm and test evidence](MICROPHONE_SPECTRAL.md) · [Host control](FVM_AVM1_MICROPHONE_SET_SPECTRAL_MODE.md).
+Implement the author's repeating five-band transfer with three bins per
+band, fifth to third, others zero. Radix-two Hann STFT with 75% overlap,
+global phase correction and saturation; fixed bounded storage, no FFT
+allocations per block. Optional per-grant mode, OFF by default, processed
+PCM drives existing activity/publication/monitor. Reset on mute/rate
+change/revoke; one-window latency (~46 ms). Offline PCM tutorial runs
+the exact same algorithm with delay compensation.
+
+Linux x86-64, NO_MEDIA + AGG: 6/6 selected CTest passed. Tests on all four
+rates verified exact relocated tones, centered rejection and off-bin
+leakage peak 14 for input amplitude 12000, arbitrary partitions and
+actual owner PCM lifecycle. Strict C++98 tutorial built independently
+and preserved raw sample count. No conversation or physical acoustic
+tests; this is experimental spectral isolation, not adaptive AEC.
+R10 remains open: physical AEC, negotiated color, hardware
+presentation and historical compatibility.
+
+## 0.2660 — R10 · Enhanced microphone negotiation and historical Camera gate
+
+[FP10.3 capture](AVM2_MICROPHONE_ENHANCED.md) · [C host tutorial](../examples/embedding/enhanced_microphone/README.md).
+The VM exposes MicrophoneEnhancedOptions, MicrophoneEnhancedMode,
+getEnhancedMicrophone and enhancedOptions only in FP10.3. Confirmed options
+and requested options are separate, with owner-safe-point tickets,
+coalescing, rejection, replacement and VAD status. Interpreter and JIT
+share the C89 mailbox; without a real initialized adapter the guest receives
+null and the old audio path remains available. No acoustic DSP is simulated.
+Also correct the historical guest Camera method boundary: native Camera
+attachment stays functional, guest StageVideo.attachCamera is reserved for
+FP11.4 / SWF 17 at R23. Preserve the existing master Camera revoke semantics.
+
+The x86-64 CMake 3.10.3 NO_MEDIA/JIT candidate with public microphone
+reference passed 14/14 selected tests (including 288 enhanced capture fixtures). Actual acoustic
+AEC and physical devices were not tested.
+
+## 0.2658 — R10 · Public owner microphone reference
+
+[Request API](FVM_AVM1_MICROPHONE_ECHO_REQUESTED.md) · [Reference API](FVM_AVM1_MICROPHONE_FRAME_WITH_REFERENCE.md).
+Expose the existing software echo-suppression preference and optional
+already-played 4 kHz mono reference to embedding hosts without SDL
+internals. The bounded 1024-sample reference is copied for this owner call,
+validated before state mutation, and routed through the existing
+PCM gain pipeline. Rejected reference calls do not publish audio.
+A muted or revoked grant is handled by the existing lifecycle.
+This is correlation-based bounded gain reduction, not adaptive AEC.
+
+Linux x86-64, NO_MEDIA + AGG: 9/9 selected CTest passed including the public
+API, exact processed PCM, no-reference recovery, invalid rollback, regrant,
+SDL audio queue, ungranted camera interpreter/JIT, legacy Video/Camera and
+desktop/offscreen captures. Independent strict C90 example compiled and ran.
+R10 remains open: enhanced microphone with actual AEC when available,
+negotiated color, hardware presentation, historical compatibility.
+
+## 0.2657 — R10 · Authorized Camera presentation on StageVideo
+
+[AS3 camera binding](AVM2_STAGE_VIDEO.md#live-camera) · [C89 camera attachment](FVM_STAGE_VIDEO_ATTACH_CAMERA.md).
+The existing host camera grant supplies local RGBA previews to the same
+source-slot table as NetStream. Camera attachment copies a cached snapshot
+and later owner frames, shares storage among planes, retains placement and
+crop, and does not request another device or permission. Mute preserves
+the attachment without a picture; revocation/replacement detaches every
+consumer of that camera. Wrong types and revoked sources are rejected.
+Tests cover the original padded input, exact pixels and viewport, shared
+snapshots, GC, revision, owner render-state transitions and cross-context
+rejection.
+
+Linux x86-64, NO_MEDIA + AGG: 14/14 selected CTest passed, including
+SWF 10 rejection, SWF 11–12 with both engines and ASC modes, native shared
+Camera/NetStream planes, legacy Video/Camera, CPU raster and desktop capture.
+JIT StageVideo object runs: 45 native entries, zero fallbacks. Strict
+C90 tutorial compiled independently and ran. Two further desktop ungranted-camera
+tests passed (interpreter/JIT). No physical camera/GPU tested.
+
+R10 remains open: negotiated color metadata, enhanced microphone/AEC,
+hardware presentation and historical compatibility.
+
+## 0.2656 — R10 · Source pan/zoom and colorSpace discovery boundary
+
+[AS3 API](AVM2_STAGE_VIDEO.md#source-sampling) · [C89 source sampling](FVM_STAGE_VIDEO_SET_SAMPLING.md).
+Independent pan and zoom axes are copied through the public host API and
+the AVM2 Point properties. Nearest sampling selects the normalized crop
+under the same viewport, including affine mapping; raw RGBA copies and
+dimensions stay intact. Changes advance revision; invalid or repeated
+values do not. Retirement/reset restores default sampling. colorSpaces
+is a fresh typed empty vector for this unnegotiated CPU path, not a claim
+of BT.601/BT.709 support.
+
+Linux x86-64, NO_MEDIA + AGG: 13/13 selected CTest passed, including AS3
+SWF 10 rejection and SWF 11–12 with both engines and ASC modes; distinct CPU
+source pixels, axis crop, rotation, raw copy/revision, rollback and desktop
+capture. Strict C90 tutorial compiled and ran. StageVideo object JIT runs:
+39 native entries, zero fallbacks. No physical devices tested.
+
+R10 remains open: camera, negotiated color metadata, enhanced microphone/AEC,
+hardware presentation and historical compatibility.
+
+## 0.2655 — R10 · Owner-bound StageVideo renderState
+
+[Contract and AS3 source](AVM2_STAGE_VIDEO_EVENTS.md#owner-renderstate-delivery).
+Cached managed handles receive initial and changed CPU snapshot availability
+after Stage availability and before ordinary render. Only successfully
+published frames report software; no accelerated flag or guessed color
+space. Roots protect receivers across earlier callbacks; removed handles
+are skipped. Decode and native attachment never invoke guest callbacks.
+Frame/placement changes of the same state do not resend it; rapid attach
+and detach changes coalesce at the owner boundary.
+
+Linux x86-64, NO_MEDIA + AGG: 13/13 selected CTest passed, including
+SWF 10 rejection, SWF 11–12 with both ASC optimizations and engines, native
+planes/composition and desktop/offscreen capture. JIT StageVideo object runs:
+34 native entries, zero fallbacks. No physical devices tested.
+
+R10 remains open: camera, pan/zoom and color metadata, enhanced microphone/AEC,
+hardware presentation and historical compatibility.
+
+## 0.2654 — R10 · Managed StageVideo objects and desktop host integration
+
+[API and samples](AVM2_STAGE_VIDEO.md).
+FP10.2 adds Stage.stageVideos, typed vector snapshots and stable managed
+StageVideo identities. The active handle provides copied Rectangle viewport,
+signed depth, read-only presented dimensions and same-context NetStream
+attachment/detachment. Pool shrink and movie reset retire handles without
+reusing old identities; managed cache edges are traced by GC. Desktop and
+offscreen players declare one CPU plane for SWF 11+, embedding still opts in.
+
+Linux x86-64, NO_MEDIA + AGG: 8/8 StageVideo CTest passed, including
+SWF 10 rejection and SWF 11–12 with both ASC optimizations and VM engines.
+Four of these were rerun with a real compressed original ScreenVideo frame
+attached from AS3; decoded RGBA, composite placement and guest dimensions
+passed. 5/5 desktop/dummy and offscreen CTest passed, including source-built
+SWF 11–12 testing initial availability-before-render and the default pool.
+No physical device or GPU tested.
+
+R10 remains open: automatic renderState events, camera, pan/zoom and color
+metadata, enhanced microphone/AEC, hardware presentation and historical
+compatibility; the current stageVideos path is a logical CPU presentation.
+
+## 0.2651 — R10 · StageVideo event classes and owner availability
+
+[API and example](AVM2_STAGE_VIDEO_EVENTS.md).
+Adds FP10.2-gated StageVideoAvailabilityEvent, StageVideoEvent and
+StageVideoAvailability constants, nullable typed payloads, native reflection
+and shared event dispatch. The active Stage receives initial and changed
+host plane availability at the owner presentation boundary; changes before
+one boundary coalesce, and a nonzero count means logical host planes only.
+
+Linux x86-64, NO_MEDIA + AGG: 8/8 selected CTest passed (ASC SWF 10
+rejection, SWF 11–12 with both ASC optimizations and engines; gesture,
+AUTO cursor and native planes/composition regressions); 4/4 desktop/dummy
+and offscreen capture CTest passed. Four separately source-built
+StageRender/StageFrameRate runs passed in both VM engines. JIT StageVideo
+runs reported 7 native entries and zero fallbacks. No physical GPU or
+media device tested.
+
+R10 remains open: guest StageVideo/stageVideos and attachment, automatic
+renderState notifications, camera, enhanced microphone/AEC and hardware
+presentation. This is not a full historical StageVideo implementation.
+
+## 0.2650 — R10 · CPU composition of native StageVideo planes
+
+[Contract](FVM_STAGE_VIDEO_COMPOSITE.md) · [Native planes](STAGE_VIDEO_PLANES.md).
+The owner can composite current snapshots before ordinary display-list rendering;
+the desktop player clears the background, renders video, then the ordinary scene.
+Stable depth/index order, nearest sampling with straight alpha, affine size,
+rotation/shear, clipping and preflight before any raster write. No extra
+decoder, guest pixel access, permission, allocation or VM execution.
+
+Local Linux x86-64, NO_MEDIA + AGG: 9/9 selected CTest passed, including
+a real decoded ScreenVideo plane, deterministic overlap/padding/alpha tests,
+ordinary display-list foreground, and desktop/dummy and offscreen capture
+in interpreter and JIT. The C90 embedding example also passed strict compilation
+and execution. Hardware presentation and physical devices were not tested.
+
+R10 remains open: AS3 StageVideo class/events and stageVideos, camera attachment,
+hardware/other backends, enhanced microphone and historical compatibility.
+
+## 0.2649 — R10 · Target-sensitive AVM2 AUTO cursor
+
+[Resolver C API](FVM_INPUT_RESOLVE_CURSOR.md) and [SDL presentation](AVM2_CURSOR_SDL.md).
+The current Stage hit target and attached ancestors select ARROW, HAND
+or IBEAM without dispatching input or changing the requested Mouse.cursor.
+The nearest button-like ancestor controls useHandCursor; input and selectable
+text are supported. Explicit and custom requests keep their previous meaning.
+SDL resolves on the owner thread from the last published Stage coordinates.
+
+Local Linux x86-64: original AS3 button and selectable/input text movies
+passed with and without ASC optimization in interpreter and native JIT
+(11 and 6 native entries respectively, no fallback); the button test also
+passed in the no-font profile. The SDL dummy driver verifies the unavailable
+shape capability, not actual cursor presentation. Physical devices, positive
+SDL X11/Wayland and historical player equivalence remain unverified.
+
+R10 remains open: StageVideo API/events and composition, enhanced microphone, physical devices,
+AVM1/other backends and exact historical cursor/error behavior.
+
+## 0.2648 — R10 · Native StageVideo source planes
+
+[Contract](STAGE_VIDEO_PLANES.md) · [C90 tutorial](../examples/embedding/stage_video/README.md).
+A host declares up to four planes with stage-pixel rectangles and depth.
+One retained snapshot per attached NetStream follows the existing due-frame
+boundary, not speculative decoder output. Context GC roots, separate copy
+revisions, redraw, track toggling, close and movie replacement are covered by
+generated ScreenVideo and AVC regressions; the latter also drives actual
+AS3 interpreter and JIT entry points. No new decoder or permissions.
+
+R10 remains open: AS3 StageVideo class/events and stage composition, camera
+sources, hardware paths, enhanced microphone and physical device verification.
+
+## 0.2647 — R10 · Native animated SDL cursors
+
+[Contract and tests](AVM2_CURSOR_SDL.md). Real SDL color objects from the
+shared RGBA8 C API, a single lease for standard and custom shapes.
+Hotspot, animation, SDL tick wrap, cursor wait deadline independent of
+movie FPS/host pause, replacement and lease restoration on focus loss.
+The adapter retains no VM pointers. A source AS3 movie checks both
+host declarations before its first frame.
+
+R10 remains open: target-specific AUTO, StageVideo, enhanced microphone,
+physical devices and other window backends. X11/Xvfb is not a physical device.
+
+## 0.2646 — R10 · MouseCursorData and AS3 registration
+
+FP10.2 admits managed data, frameRate and hotSpot properties and
+register/unregister through the shared native C API. BitmapData pixels
+are copied at registration, independent of later mutation and GC.
+Declaring profile and failed replacement are covered.
+[Contract](AVM2_CURSOR_DATA.md) · [Tutorial](../examples/actionscript/swf11_mouse_cursor_data/README.md).
+
+R10 remains open: SDL raster/animation, AUTO by target, StageVideo,
+enhanced microphone, physical devices and exact historical error edges.
+
+## 0.2645 — R10 · Custom cursor snapshot registry
+
+Copied RGBA8 frames, counted UTF-8/WTF-8 names, snapshot revisions,
+independent contexts, bounded budget and native capability declaration;
+Mouse.cursor on FP10.2+ selects host-registered names. Exact nullable
+Vector.<BitmapData> prepares MouseCursorData. Both engines use the common
+C API with no escaped GC pointers. SDL still renders standard shapes.
+[Contract](AVM2_CURSOR_IMAGE.md) · [C90](../examples/embedding/cursor_image/README.md).
+
+R10 remains open: MouseCursorData, AS3 registration, SDL raster/animation,
+target-specific AUTO, StageVideo, enhanced microphone and physical devices.
+
+[CI 52105426366](https://github.com/bhgv/flashVM/actions/runs/52105426366): 28/28 CTest per architecture, 192 AS3 cases, C90, SDL X11 and dummy, native JIT without fallback, CMake 3.10.3. [Commit a72c8d46](https://github.com/bhgv/flashVM/commit/a72c8d4626a1db38ab7271fcdd6d1080a9a9f1ce) in master.
+
+## 0.2644 — R10 · SDL standard shape presentation
+
+The context request is applied on the SDL owner thread with actual mouse
+focus. Native shapes belong to each window; the single global cursor
+lease transfers between windows and ends on AUTO, focus loss, background
+or close. Capability is declared before the first movie advance. X11/Xvfb
+checks actual SDL objects; original AS3 exercises both engines and the
+X11/dummy host declarations. File/network policy is unchanged.
+[Contract](AVM2_CURSOR_SDL.md).
+
+R10 remains open: MouseCursorData, target-specific AUTO, StageVideo,
+enhanced microphone and physical-device tests.
+
+[CI 52103761628](https://github.com/bhgv/flashVM/actions/runs/52103761628): 6/6 CTest and 192 source AS3 cases per architecture, real SDL X11 and dummy, JIT without fallback, CMake 3.10.3 on both. [Commit de9e6021](https://github.com/bhgv/flashVM/commit/de9e6021ccd05bc18f3f1d7c76cd92e2a3610bf0) verified in master.
+
+## 0.2643 — R10 · Standard cursor requests
+
+MouseCursor and Mouse.cursor are admitted from profile 10.0. Shape,
+visibility and persistent pointer capability are separate context C API
+state. supportsCursor from 10.1 reports the host declaration;
+supportsNativeCursor from 10.2 is false for now. Member admission follows
+the calling plan; an invalid shape leaves the request unchanged. Source
+AS3 tests use both engines; C90 demonstrates independent contexts
+without window SDKs.
+[Contract](AVM2_MOUSE_CURSOR.md) · [AS3](../examples/actionscript/swf10_mouse_cursor/README.md) · [C](../examples/embedding/cursor_state/README.md).
+
+R10 is open: SDL application, automatic shape selection by target,
+MouseCursorData, custom registration/animation, StageVideo and enhanced microphone.
+
+[CI 52100794910](https://github.com/bhgv/flashVM/actions/runs/52100794910): 12/12 CTest and 192 source AS3 cases on each architecture; ARM64 CMake 3.10.3, real JIT without fallback. [Commit 0a365ea4](https://github.com/bhgv/flashVM/commit/0a365ea4f0a694fd48ee670e6c205f0d643fd2c9).
+
+## 0.2642 — R10 · SWF 11/12 containers and FP10.2/10.3 levels
+
+FWS/CWS 11/12 admit the existing verified AVM2 subset. The declaring
+container caps the native-name profile; AUTO for SWF 10 remains 10.0,
+for 11/12 it selects 10.2/10.3. One static/reflection gate preserves
+independent plans. ABI 4 is unchanged. Regressions: 192 independent
+plan combinations, 384 real AS3 FWS/CWS cases in both engines; rejected
+SWF 13 and truncated CWS leave the active root unchanged.
+[API](AVM2_API_PROFILE.md) · [C](../examples/embedding/avm2_api_profile/README.md) · [AS3](../examples/actionscript/swf10_api_profile/README.md).
+
+[CI 52096639549](https://github.com/bhgv/flashVM/actions/runs/52096639549): 337 passed CTest on each x86-64/ARM64, one worker_domains skip each; 384 source AS3 cases and 192 plan combinations, native JIT and ARM64 CMake 3.10.3. [Commit 807090ca](https://github.com/bhgv/flashVM/commit/807090ca02fc362c554554ee5290cb28308e7622) verified in master.
+
+R10 remains open: new StageVideo, MouseCursorData, enhanced microphone
+and actual host adapters. AVM1 admission is not extended.
+
+## 0.2641 — R09 · Progressive H.264 (AVC) through the pinned MEDIA SDK
+
+FLV codec 7 uses the shared native NetStream path and validates avcC, signed
+composition and length-prefixed units before the SDK. Decode in DTS order,
+present the actual decoded PTS, drain delayed B pictures at EOF and seek by
+IDR presentation timestamps. The source-built fixture and AS3 movie exercise
+both engines, partial delivery, render and NO_MEDIA rejection.
+[Guide](FLV_AVC_PLAYBACK.md) · [Tutorial](../examples/actionscript/swf10_avc_playback/README.md).
+
+[CI 52094500704](https://github.com/bhgv/flashVM/actions/runs/52094500704): x86-64/ARM64 6/6 CTest, 12 frames and 11 native JIT entries with zero fallback on each (both ASC modes), NO_MEDIA; ARM64 CMake 3.10.3. [Commit 18e620ab](https://github.com/bhgv/flashVM/commit/18e620ab0ef008974e70e4067c54069e3dd9f615) verified in master.
+
+R09 remains open: changing AVC configuration, MP4-specific NetStream support,
+historical temporal parity, physical touch/audio/video and hardware backends.
+
+## 0.2640 — R09 · Explicit host gestures and declared capabilities
+
+The [C API](AVM2_GESTURE_EVENTS.md) injects six recognized gesture kinds,
+synchronously or as copied entries in the existing FIFO. Capability masks
+are independent per context; Multitouch.supportedGestures returns a detached
+exact String vector or null. Both gesture anchor and second tap point
+are mapped through the shared scene input path. [AS3 example](../examples/actionscript/swf10_host_gestures/README.md)
+and [C90 example](../examples/embedding/host_gestures/README.md).
+The old host gesture-to-mouse mapper remains separate.
+
+R09 remains open: automatic device routing/recognition, hardware acceptance,
+remaining milestone APIs, and historical/platform comparisons.
+
+## 0.2639 — R08/R09 · String and nested String vectors
+
+Exact specialization identities, nullable string defaults, coercion,
+collection operations, reflection and GC use the existing shared Vector path.
+AMF3 object-vector names use the registered String/Object alias; selected
+FP9 is rejected even in SWF10. Test exact independent wire bytes and shared
+identity, and run source-built [String-vector tutorial](../examples/actionscript/swf10_string_vectors/README.md).
+Unregistered String vectors decode as Object vectors. Nested typed
+vectors and unknown aliases remain incomplete in AMF3.
+
+## 0.2638 — R09 · Native script-created gesture events
+
+FP10.1: GestureEvent, GesturePhase, TransformGestureEvent and
+PressAndTapGestureEvent. Shared fields, constructors, inheritance, clone,
+two positions and the common display-event path. [Contract](AVM2_GESTURE_EVENTS.md),
+[source example](../examples/actionscript/swf10_gesture_events/README.md),
+and bilingual IDE help. Tests cover earlier profiles, both engines and GC.
+
+R09 remains open: host-recognized gesture delivery, capability reporting,
+device routing, physical acceptance and remaining milestone tasks.
+
+## 0.2637 — R09 · Multitouch capabilities and requested mode
+
+The FP10.1/SWF10 profile admits Multitouch and MultitouchInputMode.
+Four C API calls and AS3 share context state; the host declares contact
+capacity, initially 0, and the default mode is gesture.
+[AS3 tutorial](../examples/actionscript/swf10_multitouch/README.md) /
+[C90 tutorial](../examples/embedding/touch_input/README.md) and
+[contract](AVM2_MULTITOUCH.md). Source-built tests cover two live contexts,
+mode, errors, reflection, SWF 9, GC and both engines.
+
+R09 remains open: gesture events, automatic device input translation,
+hardware acceptance and the remaining work of the milestone.
+
+## 0.2636 — R09 · TouchEvent contacts in the existing input FIFO
+
+The [common queue](INPUT_QUEUE.md) copies phase and contact by value,
+alongside mouse, keyboard, wheel and recognized gestures; it reuses the
+existing budget, cancellation and synchronous dispatcher. A real SWF
+regression checks order, snapshot independence, capacity, failed-entry
+consumption, GC, callback entry-batch bounds and both engines.
+Disambiguate the new raw-event constants as [FVM_TOUCH_EVENT_BEGIN](../include/flashvm/touch.h#L14)/MOVE/END/TAP
+from existing [FVM_TouchAction](../include/flashvm/gesture_recognizer.h#L17) without changing numeric values.
+The C90 tutorial demonstrates immediate and deferred input with a checked
+source-built SWF in the build directory.
+R09 remains open: Multitouch, gesture events and hardware acceptance.
+
+## 0.2635 — R09 · Explicit host TouchEvent delivery
+
+The separate FP10.1/SWF10 profile admits TouchEvent statically and through
+reflection. The [C API](AVM2_TOUCH_EVENT.md) accepts an explicit contact
+snapshot with ID, primary flag, stage coordinates, size and pressure.
+Shared event delivery resolves the target, transforms local coordinates
+and traverses ancestors without modifying the mouse state. AS3 exercises
+construction, clone, fields, two contacts, scaled targets, bubbling and redraw.
+[AS3](../examples/actionscript/swf10_touch/README.md) /
+[C90](../examples/embedding/touch_input/README.md).
+R09 remains open: Multitouch, gestures, queued input, physical devices
+and automatic phase generation are not implemented in this slice.
+
+## 0.2634 — R02/R09 · API name profile independent of the SWF container
+
+The [C interface](AVM2_API_PROFILE.md) retains the request in the context,
+verified plan and worker copy. Static and reflective native names use one
+gate. AUTO preserves existing admission; selecting catalogue 9 for SWF 10
+does not alter container admission. The 10.1 selection is distinct, but its
+implemented catalogue still equals 10.0. [AS3 tutorial](../examples/actionscript/swf10_api_profile/README.md),
+[C90 tutorial](../examples/embedding/avm2_api_profile/README.md) and
+regressions exercise both engines, mixed plans and worker replay.
+R02/R09 remain open: member versioning, the full 10.1 catalogue and external
+mixed-version libraries are not accepted yet. Access policy is unchanged.
+
+## 0.2633 — R08 · Pixel Bender boolean ANY/ALL reductions
+
+The common typed C90 decoder/executor admits 0x3d/0x3e for two to four
+canonical int-bank bool cells and one explicit destination lane. Validate
+initialized swizzles and every operand even after the truth value is decided;
+an aliased destination is not written until all cells are checked.
+[C regression](../tests/pbj_integer.c) adds 56 truth-table cases and 12
+rejection checks; the [C tutorial](../examples/embedding/pbj_number/README.md)
+and [SWF tutorial](../examples/actionscript/swf10_shader_number/README.md)
+verify repeated execution and output atomicity. No historical equivalence
+claim for raw noncanonical cells or other mask forms; vector comparisons remain open.
+
+## 0.2632 — R08 · Mixed-face and paint bidi wrapping
+
+Mixed layout uses absolute full-source spans and resolved levels of the
+current paragraph. Detached snapshots choose paint by the original glyph
+cluster bytes, grouping real paths in visual order.
+[BidiMovie](../examples/actionscript/swf10_font_metrics/BidiMovie.as) and
+[C regression](../tests/avm2_fte_bidi_checks.hpp) check 20/10 px faces,
+a red hyphen between green paths, advances, indices and actual pixels
+after GC. Two logical spans produce three visual paint records. Public
+C ABI is unchanged. All group fonts must be available during composition.
+Complex bidi/tab/justification policies, historical metrics, atom order
+and caret parity remain open.
+
+## 0.2631 — R08 · FTE wrapping with full bidi paragraph context
+
+Single-face layout now resolves the entire current paragraph but
+shapes only one line, retaining original byte indices at its own width.
+Starts inside UTF-8, a grapheme or CRLF are rejected. Atom snapshots
+use absolute indices; hard separators are consumed without atoms.
+New [C++98](../tests/text_layout_line_at.cpp) and
+[SWF](../examples/actionscript/swf10_font_metrics/BidiMovie.as) checks
+cover a neutral hyphen following a wrap, changing width, two paragraphs
+and independent snapshot ownership. Public C ABI is unchanged.
+Mixed-face bidi wrapping, tabs and justification with nonzero levels,
+historical atom ordering and exact caret semantics remain open.
+
+## 0.2630 — R08 · Bidirectional FTE complete paragraphs
+
+The shared FriBidi/HarfBuzz layout supplies visual glyph order and
+embedding levels instead of assuming LTR. The detached atom table and
+managed numeric rows retain actual levels, logical UTF-16 ranges, visual
+pen positions and the direction-sensitive word boundary on the left.
+A base level of 1 uses the same composer with RTL direction. Complete
+one-line paragraphs with no tabs/justification are admitted; wrapped
+bidi needs full paragraph context across calls and is still refused.
+The [new source-only SWF](../examples/actionscript/swf10_font_metrics/BidiMovie.as)
+and [C regression](../tests/avm2_fte_bidi_checks.hpp) check mixed levels,
+logical ranges, visual hit tests, chain rollback and actual contour pixels
+after GC. The fixture font gains two codepoint mappings to existing
+original shapes, not a binary resource. The optional source CTest runs
+both ASC variants and execution modes. Historical ordering and caret
+equivalence remain open. Local executor remains unavailable.
+
+## 0.2629 — R08 · Canonical boolean XOR and B2I instructions
+
+The private typed C90 decoder and evaluator now admit XOR and B2I
+for canonical bool cells in the int bank. Each supports scalar and vector
+masks, initialized reads and overlapping source/destination with snapshot
+semantics. The C regression covers the full XOR truth table, bank errors,
+aliased swizzles and late lane failure without partial publication.
+The [numeric C tutorial](../examples/embedding/pbj_number/README.md)
+converts the comparison result via B2I; the
+[SWF 10 ShaderJob tutorial](../examples/actionscript/swf10_shader_number/README.md)
+exercises changed uniform values and target preservation. The public ABI is
+unchanged. Historical noncanonical XOR/B2I and vector reductions remain
+open; this is a documented finite CPU profile. The local executor remains
+offline; native CI validates the candidate.
+
+## 0.2628 — R08 · Immutable PBJ directory summary
+
+The directory fill pass retains the last output index and IF/SELECT
+bank-check result; the existing queries are O(1) without extra traversal.
+Structural parsing still admits invalid bank combinations and a refused
+fill never publishes partial state. The regression checks last wire-order
+output rather than register order, invalid SELECT followed by valid IF,
+independent immutable copies, missing output and refusal after summary
+preparation. Extended [contracts](FVM_PBJ_LAST_OUTPUT.md) and the
+[C90 tutorial](../examples/embedding/pbj_prepare/README.md).
+ABI, preparation visit counts and work-budget boundaries are unchanged.
+The local executor disconnected; CI validates the exact source candidate,
+including real SWF execution in interpreter and ARM64 native JIT.
+
+## 0.2627 — R08 · Detached raster C ABI with preparation and work polling
+
+The [new entry](FVM_MOVIE_RASTER_DRAW_SHADER_WORK_POLL.md) accepts two
+independent callbacks sharing borrowed host state: before a PBJ record
+or operation and before a sample with its decoded plan operation count.
+Both replay contracts share atomic frame staging; the old entry is
+unchanged. A two-layer regression checks second-layer compile refusal,
+last-sample retry, earlier completed cache reuse, zero calls on a
+completed cache hit, exact colors/work and row padding, and both
+optional callbacks independently. The [C90 tutorial](../examples/embedding/movie_raster_poll/README.md)
+extends the real source-built AS3 movie with preparation refusal and
+retry: 16 preparation visits and three samples of one operation each.
+Replay remains usable after destruction of the VM; GPU and other
+painting stages are outside these callbacks.
+Local CMake 3.10.3: all three affected CTest entries passed, including
+both ASC optimization variants and three native JIT entries in each;
+strict C90/C++98 header and C90 example syntax checks passed.
+
+## 0.2626 — R08 · Transactional PBJ preparation and shared work budget
+
+The [C90 preparation API](PBJ_PREPARE_POLL.md) adds two optional polled
+entries for both structural scans and numeric compile/padding passes. A
+refusal releases unpublished decoder/plan and branch snapshots, preserves
+all caller outputs and returns the exact result. The public sample-only
+raster poll is unchanged. The shared owner budget now charges each visited
+record/operation and the same static operation count per output sample in
+ShaderGrid and detached-layer compositing. ShaderData, snapshots and the
+capture/getter path use the identical decoder preparation adapter. Split
+getter reconstruction from the overlong layer adapter.
+The [new C90 tutorial](../examples/embedding/pbj_prepare/README.md) cancels
+then retries an original program. Local CMake 3.10.3: 10/10 affected
+CTest, 19 strict C90 ASan/UBSan tests (local leak detection unavailable),
+C90 and C++98 public headers; 26 ASC variants of 13 original movies in interpreter and native JIT. Native layer test checks exact 33-unit total
+and no publication at limit 32. The GPU and historical geometry, and
+polling within an individual record/copy or other raster operations remain open.
+
+## 0.2625 — R08 · Source-built raster example registered in CTest
+
+The ordinary CTest suite registers the polled raster example without
+arguments if ASC is not configured. This now explicitly skips with exit
+77 rather than failing on the missing source-built movie. Configure
+`FVM_RUFFLE_ASC_ROOT` to compile the original AS3 twice and check the
+pixel/callback oracle through the same C90 target in interpreter and JIT
+mode. Actual x86-64 CMake 3.10.3 ran both cases: explicit skip without
+ASC, real pass with ASC (3 native entries per variant). The example is
+compiled as strict C90; no new runtime/build dependency or binary fixture.
+
+## 0.2624 — R08 · Public detached raster polling and atomic frame publication
+
+The [public C90 raster API](FVM_MOVIE_RASTER_DRAW_SHADER_POLL.md) exposes the
+opaque capture/draw/destroy lifecycle and a polled whole-frame transaction.
+The shared PBJ callback propagates through nested groups and masks; refusal
+cannot be suppressed by an optional cache/tile retry. Synchronous owner
+compositing uses the existing execution-work and worker-stop budget.
+The [C90 example](../examples/embedding/movie_raster_poll/README.md)
+builds an original AS3 SWF temporarily, captures in both engines, destroys
+the VM, refuses the final sample and retries with pixel/padding checks.
+Local CMake 3.10.3, C90/C++98 declarations, native poll/cache/budget tests,
+both ASC optimization modes with 3 JIT entries each, and previous layer
+regressions passed. Only real CPU PBJ sample work is polled; other draws,
+plan compilation, GPU and historical compatibility remain open.
+
+## 0.2623 — R08 · Retained additional ShaderInput snapshots for display layers
+
+The [scene setter](PBJ_SHADER_LAYER.md) now uses the same input snapshot
+adapter as ShaderJob, binds the first declared RGBA source, and copies
+the remaining BitmapData, little-endian ByteArray or Number Vector cells
+in wire order. The optional portable graph block stores dimensions and
+exact LE binary32 cells within the existing aggregate 32 KiB bound.
+The typed getter restores independent LE ByteArrays; missing and invalid
+bindings reject before publishing a replacement. The [AS3 tutorial](../examples/actionscript/swf10_shader_filter_layer_textures/README.md)
+verifies assignment timing, independent getters, reassignment, missing
+input, zero border and GC. Local CMake 3.10.3, both ASC variants and
+interpreter/JIT (20 native entries each optimized/unoptimized) passed,
+as did native record, raster, ShaderGrid and ShaderJob tests. GPU,
+historical geometry and cancellation remain open; R08 is not complete.
+Global help: 8130 original documents, 9768 language views, 11086 reachable
+pages (inherited untranslated EN=21, RU=1090).
+
+## 0.2622 — R08 · Additional native PBJ layer textures
+
+The [C binding set](FVM_PBJ_FILTER_TEXTURE_SET_INIT.md) validates all declared
+nonprimary wire indices and exact packed shapes without allocation.
+The [callback](FVM_PBJ_FILTER_TEXTURE_SET_SAMPLE.md) uses the common zero-border
+sampler. Native display records own their additional float textures and
+charge all cells to recording and exact cache inputs. The [C tutorial](../examples/embedding/pbj_filter_textures/README.md)
+and regressions cover missing/duplicate bindings, source selection, refusal,
+cache changes and payload charge. The AS3 owner snapshot remains single-source;
+capturing additional ShaderInput objects is the next step.
+
+## 0.2621 — R08 · Managed DisplayObject ShaderFilter assignment
+
+The [scene adapter](PBJ_SHADER_LAYER.md) admits the single-primary texture
+profile on the owner thread, stores only copied executable fields, and
+reconstructs independent typed getters. A mixed ordered list is published
+once; an invalid shader leaves it intact. The [AS3 tutorial](../examples/actionscript/swf10_shader_filter_layer/README.md)
+checks signed edges, actual source sampling, getter edits, reassignments and
+GC between ticks in interpreter and native JIT. Native tests verify portable
+record round-trip, malformed coordinate/index and aggregate payload bound.
+[Corrected validation](https://github.com/bhgv/flashVM/actions/runs/52053269521)
+passed on ARM64 and x86-64; the permanent workflow edit was deferred (L166a).
+Retained additional textures, historical geometry and GPU remain open.
+
+## 0.2620 — R08 · Detached ShaderFilter layer in the native renderer
+
+The [native PBJ layer](PBJ_SHADER_LAYER.md) retains program bytes, numbers,
+texture index and margins without VM references. The recorder accounts for
+their storage and full cache key; raster replay preserves the complete
+offscreen source and replaces the isolated plane via the common C90 filter
+on success. The [C++98 tutorial](../examples/embedding/pbj_shader_layer/README.md)
+and regression cover offscreen input, crop, padding, budget refusal and cache
+identity. Initial native one-texture nonzero-alpha bounds profile; managed
+DisplayObject.filters assignment, layer extra textures, VM cancellation
+and historical geometry remain open.
+
+## 0.2619 — R08 · Independent native PBJ raster filter execution
+
+[fvm_pbj_filter_render_rgba8](FVM_PBJ_FILTER_RENDER_RGBA8.md) combines texture
+snapshots, the extended grid and atomic clipped straight-RGBA8 publication
+in one C90 call without managed references or hidden allocation. Accepts a
+compiled plan, exact uniforms, explicit primary texture index, additional
+sampler and work poll. The source-built [C tutorial](../examples/embedding/pbj_filter_render/README.md)
+checks transparent expansion and preserved pitch padding. Native regression
+checks overlapping rasters, extra texture, capacity failures and last-sample
+cancellation. This is an independent raster layer service; retaining filters
+on scene objects and replay integration remain open.
+
+## 0.2618 — R08 · VM-independent pitched RGBA exchange for PBJ
+
+The [texture snapshot C API](FVM_PBJ_RGBA8_TEXTURE.md) accepts a pitched
+raster buffer; the [region publication C API](FVM_PBJ_FLOAT_RGBA8_REGION.md)
+converts a clipped RGB/RGBA grid into the same raster type. Validate all
+visible cells before the first write; preserve padding and uncovered pixels.
+AVM2 ShaderInput/ShaderFilter shares this code in interpreter and JIT paths.
+The [C tutorial](../examples/embedding/pbj_rgba/README.md) shows a pitched
+round trip; tests cover capacity, overflow and atomic last-row rejection.
+This prepares an independent layer filter; assigning ShaderFilter to a
+scene object is not yet implemented.
+
+## 0.2617 — R08 · Signed ShaderFilter output extensions
+
+The whole-source [extended-grid C API](FVM_PBJ_FILTER_EXTENDED_GRID.md) preserves
+source-local sample centers, computes the signed enlargement/crop and clips the
+destination without overflow or allocation. The existing detached ShaderGrid
+executes the extended positive domain before atomic publication. Empty extents
+are no-ops after plan/output admission; positive overflows reject. [C tutorial](../examples/embedding/pbj_filter/README.md)
+and [AS3 tutorial](../examples/actionscript/swf10_shader_filter_apply/README.md)
+exercise asymmetric edges, clipping, negative/empty extents and shifted in-place
+application. Explicit finite CPU profile, not independently certified historical
+placement. Nonzero sourceRect origin, scene filtering and GPU parity remain open.
+
+## 0.2616 — R08 · Projective Shader interoperability probes
+
+The existing projective Shader path is now explicitly exercised with indexed
+triangles without UVT, non-hinted screen-space strokes and hairlines, and
+color/alpha offsets on visible and hidden geometry. The [source tutorial](../examples/actionscript/swf10_shader_projective/README.md)
+retains the independent pixel expectations in both execution modes and ASC
+optimization settings. The [C90 mapped-grid tutorial](../examples/embedding/pbj_affine_grid/README.md)
+demonstrates independent mask storage and absolute resume across a hidden sample.
+No new execution engine or historical UVT compatibility claim.
+
+## 0.2615 — R08 · Projective retained CPU Shader paint
+
+The [mapped grid C ABI](FVM_PBJ_NUMBER_GRID_RUN_MAPPED_RANGE.md) runs bounded
+absolute intervals with external coordinate mapping, hidden-sample visibility,
+cancellation and transactional per-sample output. Projective Shader fill and
+supported projected stroke outlines use the same detached execution and
+existing inverse paint map. Source-only [two-movie tutorial](../examples/actionscript/swf10_shader_projective/README.md)
+checks independent pixel probes for direct Stage and detached replay, masks,
+filtered layers, near-plane crossing and GC, in both execution engines and ASC
+optimization settings. Explicit UVT mesh shaders, GPU, cache/print and full
+historical parity remain open. R08 continues.
+
+## 0.2614 — R08 · Affine CPU Shader paint
+
+New [affine grid C API](FVM_PBJ_NUMBER_GRID_RUN_AFFINE_RANGE.md)
+shares the sample traversal with ShaderJob and ShaderFilter.
+[GraphicsShaderFill, beginShaderFill and lineShaderStyle](AVM2_SWF10_GRAPHICS_SHADER_FILL.md)
+now capture finite RGB/RGBA paint through one [C ABI](FVM_GRAPHICS_CLIP_SHADER_FILL.md).
+Direct and transactional records, nested strokes, inverse affine coordinates,
+live texture pixels and GC, detached BitmapData.draw, error rollback, SWF9
+reflection/read/call gates are tested with source-generated SWF in both modes.
+[AS3 tutorial](../examples/actionscript/swf10_graphics_shader_fill/README.md) ·
+[C90 tutorial](../examples/embedding/pbj_affine_grid/README.md).
+GPU, perspective/explicit UVT, cache/print and full historical parity remain open.
+
+## 0.2613 — R08 · Historical PBJ control banks and selected output
+
+The [explicit numerical profile](FVM_PBJ_NUMBER_PLAN_CREATE_PROFILE.md)
+zeroes only the last selected result at sample entry for ShaderJob and ShaderFilter.
+Legacy C constructors and arbitrary temporary reads remain strict.
+[Control-bank checking](FVM_PBJ_VALIDATE_CONTROL_BANKS.md) rejects float conditions
+and mixed SELECT banks at ShaderData creation before descriptor publication.
+Historical IF checks any nonzero integer; SELECT checks exactly one;
+wide conditions use the first swizzle lane. The native regression can read 14
+original reference PBJ files from the pinned external fixture checkout.
+[Native test](../tests/pbj_player10.c) · [C tutorial](../examples/embedding/pbj_player10/README.md)
+· [AS3 tutorial](../examples/actionscript/swf10_shader_control/README.md).
+No reference binaries are committed. Nonfinite arithmetic, arbitrary temporary
+initialization, full historical GPU and corpus acceptance remain open. R08 continues.
+
+## 0.2612 — R08 · Cooperative ShaderJob lifecycle
+
+The [owner queue](../src/avm2/shader_job_async.cpp) snapshots the job before
+returning from start(false) or start(), advances one maximum-64-sample slice
+on a frame or explicit timer poll, and delivers typed ShaderEvent.COMPLETE
+only after atomic publication. Incomplete jobs move to the tail; cancellation,
+failure, reset and teardown drop the receiver and original target pins.
+Queued staging reserves the existing memory budget collectively. Both
+synchronous and queued jobs share the same prepared run and C90 range API.
+[Reference](AVM2_SWF10_SHADER_JOB.md) · [AS3 tutorial](../examples/actionscript/swf10_shader_async/README.md)
+· [Native owner, GC, cancellation, failure, reservation and teardown test](../tests/avm2_shader_job_async.cpp).
+Independent worker/GPU, historical error-event delivery and exact timing
+remain open; R08 is not complete.
+
+## 0.2611 — R08 · Bounded grid ranges and detached execution
+
+The new [fvm_pbj_number_grid_run_range](FVM_PBJ_NUMBER_GRID_RUN_RANGE.md)
+is the same C90 traversal with exact first/count bounds, absolute sample
+and output indices, and one input snapshot per call. It supports textures,
+mixed numeric plans, cancellation, empty intervals and transactional
+per-sample failure. Independent intervals reproduce the whole grid,
+including cross-row coordinates. The [C tutorial](../examples/embedding/pbj_grid/README.md)
+demonstrates resume without an intermediate output copy.
+
+ShaderGrid now transfers plan ownership into a [detached native execution](../src/avm2/shader_grid_execution.cpp)
+with copied uniforms, texture snapshots and private output. Synchronous
+ShaderJob and ShaderFilter use 64-sample slices under the same work budget.
+The [new C++ regression](../tests/avm2_shader_grid_execution.cpp) changes
+the managed source after preparation, collects original managed objects,
+resumes after another GC, and confirms the snapshot and one-time output
+transfer. The expanded [AS3 texture tutorial](../examples/actionscript/swf10_shader_texture/README.md)
+tests 150 samples across slice boundaries and an RCP error at sample 70;
+the target remains unchanged and a corrected rerun succeeds. 62 native
+JIT entries per ASC mode, both modes pass. No AS scheduler or async event
+delivery is claimed yet; next work is the owner-managed job queue and
+event/cancel lifecycle.
+
+[0.2610 native and publication checks](https://github.com/bhgv/flashVM/actions/runs/52036509908)
+passed, including all four original output-channel fixtures, ARM64
+CMake 3.10.3 and all strict C90 sanitizer suites. Verified
+[master 1390c5b09](https://github.com/bhgv/flashVM/commit/1390c5b09569415286db6c7aeb3f1ec570511d9b).
+No binary outputs tracked.
+
+## 0.2610 — R08 · Historical scalar PBJ output channels
+
+The common C90 [padding analysis](../src/capi/pbj_float_padding.c)
+recognizes synthetic zero padding when the program is an independent
+scalar float instruction stream. A forward provenance scan and backward
+read-before-overwrite proof identify only unread padding-derived results.
+A genuine arithmetic error in such a lane becomes zero; a real operand,
+later read, published padded channel or callback failure remains an error.
+Vector reductions, matrix or typed operations and control flow disable
+the proof. No public ABI or separate JIT implementation is needed.
+
+All four original historical [output-channel shaders](https://github.com/ruffle-rs/ruffle/tree/02ba23c03a2c777d05ccc74af0cd5d733a23aebd/tests/tests/swfs/avm2/pixelbender_shaderjob_output_channels)
+match their two-row numeric grid on the shared C plan. The
+[source-built AS3 texture example](../examples/actionscript/swf10_shader_texture/README.md)
+checks 24 cells on both raw targets and real failure rollback; 51 genuine
+JIT entries per ASC mode, both modes pass. All 15 strict C90 ASan/UBSan
+suites pass locally (LSan disabled). No new binary is tracked.
+[Sampled plan](PBJ_SAMPLE_PLAN.md) · [C tutorial](../examples/embedding/pbj_sample_plan/README.md).
+
+0.2609 passed the native ARM64 and strict sanitizer tests in
+[52035371375](https://github.com/bhgv/flashVM/actions/runs/52035371375);
+the publication guard detected independent DesktopIDE menu commit
+a5f9d415f. Rebased unchanged source diff and published in
+[52036021503](https://github.com/bhgv/flashVM/actions/runs/52036021503):
+[canonical master](https://github.com/bhgv/flashVM/commit/a6d593eb6724564312147b4cbbd985fa5a3366ce).
+No force or unrelated overwrite. Async ShaderJob, general nonfinite
+semantics and historical GPU/texture-edge precision remain open.
+
+## 0.2609 — R08 · Managed ShaderEvent and wide PBJ sample masks
+
+The native [ShaderEvent class](AVM2_SWF10_SHADER_EVENT.md) shares the Event
+constructor, typed field access, clone, formatter, and dispatcher with
+other payload classes. It exposes COMPLETE and three separately writable
+GC-traced references. Dynamic type failure raises TypeError #1034 without
+replacing the stored object; no automatic event is emitted by synchronous
+ShaderJob. The [source tutorial](../examples/actionscript/swf10_shader_event/README.md)
+checks two owner ticks with host GC and typed cancellation on ShaderJob.
+SWF 9 reflection rejects this SWF 10 definition; older payload and audio
+event regressions pass.
+
+The [shared sampled plan](PBJ_SAMPLE_PLAN.md) admits a full RGBA destination
+for 1–3 declared texture channels. Callbacks still request only the
+declared count, and padded CPU lanes are zero. A narrow float input with
+a full RGBA declaration consumes its actual width and initializes the
+remaining claimed lanes to zero. Public output counts are unchanged.
+Three original [historical programs](https://github.com/ruffle-rs/ruffle/tree/02ba23c03a2c777d05ccc74af0cd5d733a23aebd/tests/tests/swfs/avm2/pixelbender_shaderjob_output_channels)
+(float2/3/4) match all cells of a two-row grid; float1's full-width
+division by padded zero lanes still fails the finite profile. The
+[source-built variant](../examples/actionscript/swf10_shader_texture/README.md)
+uses an R broadcast and verifies every cell of Vector and ByteArray
+targets for all four arities. GPU padding/precision, dead-lane
+nonfinite semantics and actual async delivery remain open.
+
+All 15 strict C90 ASan/UBSan suites pass locally (LSan disabled).
+ShaderEvent: 7 genuine native entries in both ASC modes, zero
+interpreter entries and fallbacks in JIT. Texture movie: 34 native
+entries per ASC mode. No binary fixture is tracked. Previous 0.2608
+ARM64 validation [52033450745](https://github.com/bhgv/flashVM/actions/runs/52033450745)
+passed; [rebased publication 52034444653](https://github.com/bhgv/flashVM/actions/runs/52034444653)
+preserved the independent QEMU timeout fix and verified the new master
+tree. [0.2607 matrix](https://github.com/bhgv/flashVM/actions/runs/52032363136)
+passed Linux socket/curl x86-64, ARM64, Windows and macOS with CMake 3.10.3.
+
+## 0.2608 — R08 · Historical PBJ qualifiers and last output
+
+The [typed descriptor API](PBJ_INFO.md) normalizes wire qualifier 2 to an
+output and every other byte to an input while preserving raw record bytes.
+All VM descriptor and C plan bindings use identical interpretation;
+the new [last output query](FVM_PBJ_LAST_OUTPUT.md) distinguishes a
+structurally valid input-only directory from a shader, and ShaderData
+raises ArgumentError #2004 before publishing replacement data.
+For multiple supported float outputs, the final declaration in wire order
+sets output arity, regardless of register number. Previous output
+declarations remain disjoint, uninitialized register claims; no
+unsupported bank or implicit register read is admitted.
+
+Evidence: [qualifier traces](https://github.com/ruffle-rs/ruffle/blob/02ba23c03a2c777d05ccc74af0cd5d733a23aebd/tests/tests/swfs/avm2/pixelbender_param_qualifier/output.txt),
+[missing output](https://github.com/ruffle-rs/ruffle/blob/02ba23c03a2c777d05ccc74af0cd5d733a23aebd/tests/tests/swfs/avm2/pixelbender_no_out_param/output.txt),
+[multiple outputs](https://github.com/ruffle-rs/ruffle/blob/02ba23c03a2c777d05ccc74af0cd5d733a23aebd/tests/tests/swfs/avm2/pixelbender_multiple_out_params/output.txt).
+Local original C source tests cover every byte, 255 alias executions,
+float/matrix/exact mixed numeric bindings, missing and uninitialized
+last output, overlap rejection and borrowed record lifetime. The independent
+multiple-output PBJ fixture was read outside the checkout: all four
+float cells matched. All 15 strict C90 ASan/UBSan suites passed locally
+(LSan disabled), public header C++98. The 15 source-authored Shader
+movies passed in both ASC modes and execution modes on CMake 3.10.3;
+the [new declaration movie](../examples/actionscript/swf10_shader_declarations/README.md)
+had 1058 native entries, zero interpreter entries and fallbacks in JIT.
+[C tutorial](../examples/embedding/pbj_info/README.md).
+No binary fixture is tracked. Full NOP, integer/matrix outputs, other
+unverified malformed-input edge cases, async ShaderJob and GPU parity remain open.
+
+## 0.2607 — R08 · Distinguish incomplete PBJ records and stabilize deadline tests
+
+The [new diagnostic C API](FVM_PBJ_OPEN_DIAGNOSTIC.md) shares structural
+decoding with [fvm_pbj_open](../include/flashvm/pbj.h#L70) and preserves its result, offset and ownership
+contracts. ShaderData reports EOFError #2030 for incomplete known records
+and the historical single-byte NOP case rather than ArgumentError #2004.
+Empty, unsupported and otherwise invalid input retains the argument error.
+Full NOP decoding, multiple outputs, nonstandard qualifiers and other
+unverified malformed-input edge cases remain open. No shader or SWF binary
+is tracked. [C tutorial](../examples/embedding/pbj_records/README.md) ·
+[AS3 tutorial](../examples/actionscript/swf10_shader_data/README.md).
+
+The old-CMake Windows build passed with Schannel and SDK identity, and
+macOS passed with native TLS and Objective-C++ STT in
+[52030527396](https://github.com/bhgv/flashVM/actions/runs/52030527396).
+Adjust only the network test's deadline and playback rate to allow TLS
+setup and still require cancellation of a stalled partial body before
+the two-second server delay. No runtime timeout or protocol changes.
+Local CMake 3.10.3: 24/24 real socket/RTMP/TLS tests, 14 Shader tutorials
+with both ASC optimization choices and both execution modes (49 native
+entries in ShaderData, zero interpreter entries). All 15 strict C90
+ASan/UBSan suites passed locally (without LSan).
+
+## 0.2606 — R08 · Historical PBJ instruction padding
+
+The immutable [shared PBJ plan](PBJ_FLOAT_PLAN.md) now ignores only the
+observed unused bytes in IF/ELSE/ENDIF, scalar SELECT and ordinary MOV.
+The [historical trace](https://github.com/ruffle-rs/ruffle/blob/02ba23c03a2c777d05ccc74af0cd5d733a23aebd/tests/tests/swfs/avm2/pixelbender_padding_bytes/output.txt)
+supports this compatibility correction. Record framing, register bank and
+lane validation, assignment and nested branch checks are unchanged;
+the record API retains all raw bytes. Nonzero padding does not enter the
+execution plan or affect either branch. No relaxation for matrix or other
+unverified instruction encodings.
+[C regressions](../tests/pbj_flow.c) · [C tutorial](../examples/embedding/pbj_flow/README.md)
+· [AS3 tutorial](../examples/actionscript/swf10_shader_flow/README.md).
+
+Local: 49 flow cases (24 additional, including the 22 historical padding
+positions, combined padding and wrong condition bank); all 15 strict C90
+ASan/UBSan suites (LSan disabled locally), 15/15 native PBJ CTest on actual
+CMake 3.10.3, the C tutorial and 14 native Shader tutorials in both ASC modes.
+New flow example has 44 native JIT entries, zero interpreter entries in
+both builds. Historical malformed-data exception distinctions, multiple
+output declarations, nonstandard qualifiers, remaining opcodes, asynchronous
+ShaderJob and GPU parity remain open. No binary fixture is tracked.
+
+## 0.2605 — R08 · Historical numeric parameter array handling
+
+The [numeric uniform contract](PBJ_NUMBER_PLAN.md) now distinguishes a
+missing cell, explicit nonnumeric value and replaced ShaderParameter.
+The shared ShaderJob adapter truncates signed16-range int/bool numbers
+toward zero, zero-pads short/sparse float, matrix and integer Arrays,
+ignores excess cells, and recovers original metadata when a descriptor
+is replaced or deleted. ShaderFilter snapshots retain holes. C90 host
+numeric inputs remain exact signed32; no separate JIT implementation.
+[Numeric example](../examples/actionscript/swf10_shader_number/README.md) ·
+[Matrix example](../examples/actionscript/swf10_shader_matrix/README.md) ·
+[Filter snapshot example](../examples/actionscript/swf10_shader_filter_snapshot/README.md).
+Local real CMake 3.10.3, 14 Shader tutorials, both ASC modes, native
+interpreter/JIT agree (21 native entries in the expanded numeric movie,
+32 in the filter snapshot; zero in interpreter). Historical out-of-range,
+nonfinite and null-value conversion, GPU precision and asynchronous jobs
+remain open.
+
+[Network CI 52029113204](https://github.com/bhgv/flashVM/actions/runs/52029113204):
+all three Linux profiles passed, including ARM64 with actual CMake 3.10.3, and
+[macOS](https://github.com/bhgv/flashVM/actions/runs/52029113204/job/160871001827)
+built the TLS and Objective-C++ STT player and passed SDK identity and version.
+Windows reached native code after the curl include fix, revealing two
+mixed declarations in the Win32 caption menu. Move both declarations
+to the C90 block head, retaining the exact call order and flags. Repeat
+Windows acceptance; the latest local curl/media protocol tests passed 19/19,
+15/15 PBJ CTest plus SDK identity, and the global help contains 8056 original
+documents, 9694 language views and 10986 reachable pages with no stale source links.
+
+## 0.2604 — R08 · Exact mixed numeric PBJ uniforms
+
+The [numeric C90 plan](PBJ_NUMBER_PLAN.md) adds float/matrix and exact signed32
+int/bool uniforms without rounding integer data through binary32. Independent
+register banks, the same decoder, sample executor and grid, and the same
+ShaderJob bridge serve interpreter and native JIT. Legacy float constructors
+and runners reject integer inputs; AS3 admits the conservative exact signed16
+numeric subset with wire defaults and transactional target publication.
+[C regression](../tests/pbj_number.c) · [C tutorial](../examples/embedding/pbj_number/README.md)
+· [AS3](../examples/actionscript/swf10_shader_number/README.md).
+Local: 15 PBJ C suites under strict C90 ASan/UBSan (LSan disabled), 22 new
+checks, linked C tutorial, native SWF 10 with 19 JIT entries and zero
+interpreter entries in both ASC modes. Historical coercion, XOR, vector
+comparisons and full GPU parity remain open.
+
+Native CMake 3.10.3 CTest: 15/15 PBJ, all 14 Shader tutorials in both ASC
+optimization modes (28 source-to-SWF runs in each VM mode).
+[Network CI 52027907011](https://github.com/bhgv/flashVM/actions/runs/52027907011)
+revealed a MinGW header diagnostic and the Apple SDL2 framework requirement.
+Both build-description corrections keep strict C90 and actual strong/weak
+framework semantics; all 20 framework expressions passed the local script
+check. Native Windows/macOS reruns remain required.
+
+## 0.2603 — Source network SDKs on CMake 3.10
+
+The pinned AWS-LC, libcurl, librtmp and FFmpeg sources now build together on
+CMake 3.10.3 without a newer generator or a system network/media SDK. The
+curl build-description adapter is checked against the exact upstream hash;
+codecs, transports, TLS trust and pins are unchanged. C90/C++98 remains the
+VM baseline; the newer C header mode is confined to the two TLS bridges.
+[Build and regression tutorial](../../external/NETWORK_BUILD.md) ·
+[SDK identity probe](../frontend/tests/bundled_network_sdk.c).
+Linux x86-64 on real CMake 3.10.3: 18/18 curl protocol regressions with
+player-jit plus the linked-SDK probe; 19/19 curl tests with player-media
+(including SDK identity); 24/24 native socket regressions with player-media. Both include interpreter and JIT, HTTPS and RTMPS. Direct
+dependencies contain no system curl/TLS/RTMP/FFmpeg shared SDK.
+The same CMake 3.10.3 player-media core passes the SWF 10 integer shader
+trace in both ASC modes: 54 native JIT entries and zero in interpreter mode.
+The version-specific CI workflow also defines ARM64, Windows and macOS
+checks; their results are separate from local Linux acceptance.
+
+## 0.2602 — R08 · Checked PBJ integer arithmetic and historical logic
+
+The common [C90 plan](PBJ_FLOAT_PLAN.md) adds signed32 ADD/SUB/MUL/DIV/MOD/MIN/MAX and logical AND/OR, bitwise historical NOT, I2B preservation and B2F zero following the pinned reference. Division/remainder use unsigned magnitudes for portable signed truncation; signed32 overflow rejects without publication. All typed decoding/evaluation lives in [one module](../src/capi/pbj_float_typed.c). [C regression](../tests/pbj_integer.c) · [C tutorial](../examples/embedding/pbj_integer/README.md) · [AS3](../examples/actionscript/swf10_shader_integer/README.md). Local predecessor passed 32 cases in strict C90 ASan/UBSan before executor disconnection; reconstructed source candidate and both language tutorials are checked on CI before publication. Public int/bool uniforms, XOR, vector comparison, other conversions and historical GPU overflow remain open.
+
+[CI 52023036944](https://github.com/bhgv/flashVM/actions/runs/52023036944) passed all four profiles and publication of [4fa55fc7](https://github.com/bhgv/flashVM/commit/4fa55fc7a6de341bd054db2ced50a00c1f90ba55): 27 PBJ C regressions/tutorials, SWF 9 rejection, SWF 10 with 54 native JIT entries and no interpreter entries on x86-64 with both ASC modes, 5 FTE, 18 AVM2, 217 text and 2 SDL tests in their corresponding profiles. Documentation: 8042 documents, 9680 views, 10968 reachable pages.
+
+## 0.2601 — R08 · Structured PBJ control flow
+
+The [C90 plan](PBJ_FLOAT_PLAN.md) executes forward IF/ELSE/ENDIF and SELECT with a scalar integer condition: IF tests nonzero, SELECT equality to one. Compilation validates both register banks on every path, intersects definite assignments at joins, and bounds nesting and instruction count. Skipped branches do not execute; failure in the chosen arm does not publish output. [C regression](../tests/pbj_flow.c) · [C tutorial](../examples/embedding/pbj_flow/README.md) · [AS3](../examples/actionscript/swf10_shader_flow/README.md). Locally 25 new cases and all 13 PBJ suites passed strict C90 and ASan/UBSan (local LSan disabled). Loops, general integer arithmetic, remaining logical operations and historical GPU precision remain open.
+
+[CI 52021156051](https://github.com/bhgv/flashVM/actions/runs/52021156051) passed all four profiles and publication: 25/25 PBJ tests/tutorials, SWF 9 rejected, SWF 10 with 35 native JIT and zero interpreter entries on x86-64/ARM64 for both ASC modes; 5/5 FTE, 18/18 AVM2, 217/217 text tests in text-jit and 2/2 SDL in minimal-jit. Help 8,038 documents, 9,676 language views, 10,960 reachable pages, zero stale source links; 27 unchanged historical source-only exceptions. [Commit 960dba84](https://github.com/bhgv/flashVM/commit/960dba845bbeea1f024691178bae6e6650e26e9d) verified in master.
+
+## 0.2600 — R08 · Typed PBJ temporary registers
+
+The common [C90 plan](PBJ_FLOAT_PLAN.md) adds an independent signed32 bank, LOAD/MOV, FLOAT_INT, INT_FLOAT, FLOAT_BOOL and scalar EQ/NE/LT/LE writing i0.r. Public cells remain float; definite assignment, register bounds and transactional output are shared by ShaderJob in interpreter and JIT. [C regression](../tests/pbj_typed.c) · [C tutorial](../examples/embedding/pbj_typed/README.md) · [AS3](../examples/actionscript/swf10_shader_typed/README.md). Locally all 12 PBJ suites, including 16 new cases, passed strict C90 and ASan/UBSan (local LSan disabled). Historical GPU precision, public int/bool uniforms, general integer arithmetic and control flow remain open.
+
+[CI 52019966160](https://github.com/bhgv/flashVM/actions/runs/52019966160) passed all four profiles and publication: 23/23 PBJ, 39 native JIT entries and zero interpreter entries on x86-64/ARM64 (ASC optimized and unoptimized), SWF 9 rejected; 5/5 FTE, 18/18 AVM2, 217/217 text tests in text-jit, 2/2 SDL in minimal-jit. Help: 8,034 documents, 9,672 language views, 10,952 reachable pages, zero stale source links; 27 unchanged historical source-only exceptions. [Commit 99c54cce](https://github.com/bhgv/flashVM/commit/99c54cceff89af0c4f9a26566e38f770538be0dc) verified in master.
+
+## 0.2599 — Bundled FFmpeg and CMake 3.10
+
+Default MEDIA builds pinned FFmpeg 6.1.6 from source alongside bundled zlib and Flash decoders. NO_MEDIA profiles remain available. No implicit system encoder is used. [Build and test](../external/ffmpeg/README.md). Local menu and installation checks: 45 and 16; reproducible SWF generation passed. FFmpeg build verification runs in CI: the local TLS proxy restricts submodule retrieval.
+
+The first real run [52016685645](https://github.com/bhgv/flashVM/actions/runs/52016685645) linked the SDK on x86-64/CMake 3.10.3 and ARM64/Ninja, but revealed missing ScreenVideo2 keyframe metadata and Git-format SDK version. Added independent [C90 packet classification](../src/capi/video_screen2_key.c) and a separate [test](../tests/screen2_key.c). V4L2 is enabled after disabling all components.
+
+[CI 52017579061](https://github.com/bhgv/flashVM/actions/runs/52017579061) built FFmpeg and passed 6/6 tests per architecture; x86-64 additionally built the SDL2 player with CMake 3.10.3 and ran `--help`. Publication stopped because master received an independent IDE change [b546a5f](https://github.com/bhgv/flashVM/commit/b546a5f0c0800ff48c2552064a32dbaa7a869ef2); the changes have no overlapping paths. Workspace builds forward the menu job count to FFmpeg.
+
+## 0.2598 — Build menu and ADPCM tutorial repair
+
+Empty Enter at the component prompt selects `all`; subsequent questions remain.
+Explicit `--projects all` and positional `all` stay unattended. [Menu test](../../tools/test_build_menu.py).
+The ADPCM generator emits complete packets from source with Python 3 alone; the system FFmpeg
+encoder is no longer a build prerequisite. Legacy `--ffmpeg` is accepted and ignored.
+[Generation regression](../tests/test_player_movie_generation.py) · [Tutorial](../examples/player/pcm_stream/README.md).
+Local verification: 45 menu tests, reproducible SWF without an external encoder, independent FFmpeg 7.1.6
+decoded eight packets of 4096 samples. The user's installed FFmpeg version is not known from the screenshot.
+[Matrix CI 52013482717](https://github.com/bhgv/flashVM/actions/runs/52013482717) passed all four profiles and publication
+[422e146](https://github.com/bhgv/flashVM/commit/422e146db41ca5dab786450f5166350048f87669).
+
+## 0.2597 — R08 · Finite PBJ matrix inputs and multiplication
+
+The [C90 PBJ float plan](PBJ_FLOAT_PLAN.md) admits matrix2x2/3x3/4x4 inputs, packed column-major, and matrix MOV, MATMAT, MATVEC and VECMAT with explicit shape, register bounds and definite assignment. Private staged operands and finite transactional results preserve overlapping registers. ShaderJob flattens matrix uniforms in the same order. [C regression](../tests/pbj_matrix.c) · [C tutorial](../examples/embedding/pbj_matrix/README.md) · [AS3 tutorial](../examples/actionscript/swf10_shader_matrix/README.md). Historical bit-exact GPU behavior, additional matrix opcodes, int/bool and control flow remain open.
+
+[CI 52012280200](https://github.com/bhgv/flashVM/actions/runs/52012280200) confirmed 0.2596 math and vector reductions in four profiles and publication. Commit [f887d67](https://github.com/bhgv/flashVM/commit/f887d6717b573e1ad9a49fd096e021f274dd54fa) verified in master.
+
+## 0.2596 — R08 · Finite PBJ vector reductions and products
+
+The common [C90 PBJ float plan](PBJ_FLOAT_PLAN.md) adds NORMALIZE, LENGTH, DISTANCE, DOT and CROSS, with independent length source/destination arities, broadcast reduction results, and exactly three cross-product lanes. Source and old destination lanes are detached before publication even for self-swizzle. Double intermediates, explicit degenerate normalization/range failure, transactional output. [C regression](../tests/pbj_vector.c) · [C tutorial](../examples/embedding/pbj_vector/README.md) · [AS3 tutorial](../examples/actionscript/swf10_shader_vector_math/README.md). Historical bit-exact GPU math, matrices, integer/bool and control flow remain open.
+
+[CI 52010181167](https://github.com/bhgv/flashVM/actions/runs/52010181167) passed all four math build profiles; publication stopped because master advanced independently. The first combined run [52011538879](https://github.com/bhgv/flashVM/actions/runs/52011538879) passed C90 sanitizers and rejected the AS3 helper name colliding with DisplayObject.mask; renamed before publication. The math and vector changes are now tested together on the updated base [6f05dc4](https://github.com/bhgv/flashVM/commit/6f05dc48efad657f9f47dc3ddfc398e6a026b699).
+
+## 0.2595 — R08 · Extended finite scalar/vector PBJ math
+
+The common [C90 PBJ float plan](PBJ_FLOAT_PLAN.md) admits ATAN2, POW, MOD, STEP, SIN, COS, TAN, ASIN, ACOS, ATAN, EXP, EXP2, LOG, LOG2, SQRT, RSQRT, SIGN and FRACT. Decoder validates initialized lanes and exact operand counts; libm double intermediates are converted to binary32, with explicit domain/range failures and transactional output. [C regression](../tests/pbj_math.c) · [C tutorial](../examples/embedding/pbj_math/README.md) · [AS3 tutorial](../examples/actionscript/swf10_shader_math/README.md). Historical bit-exact GPU math, vector reductions, matrices, integer/bool and control flow remain open.
+
+[CI 52009055150](https://github.com/bhgv/flashVM/actions/runs/52009055150) confirmed 0.2594 private filter snapshot and zero-origin behavior in four profiles and publication; 24 native JIT entries per CPU/profile, help 8,017 documents and zero stale links. Commit [ee688bf](https://github.com/bhgv/flashVM/commit/ee688bf35790ebb8582dd7cc143d707202a99436) verified in master.
+
+## 0.2594 — R08 · ShaderFilter private assignment snapshot
+
+[ShaderFilter](AVM2_SWF10_SHADER_FILTER.md) preserves the public Shader identity but captures private program state, numeric parameter arrays and image input bindings at assignment, as documented by Adobe. Zero-origin sourceRect uses the whole source regardless of finite rectangle size; destination converts to AS3 signed word. First implicit input is image4. [Source regression](../examples/actionscript/swf10_shader_filter_snapshot/README.md). Nonzero origin, actual extension rendering, display/fill and historical alpha/GPU behavior remain open.
+
+[CI 52007456821](https://github.com/bhgv/flashVM/actions/runs/52007456821) initially rejected 0.2593 due to missing native exception and library slot header includes; no master publication occurred. Corrected [CI 52008041535](https://github.com/bhgv/flashVM/actions/runs/52008041535) passed all four profiles and publication; 15/15 PBJ, 26 native JIT entries in filter SWF per CPU/profile, help 8,015 documents and zero stale links. Commit [5818b9e](https://github.com/bhgv/flashVM/commit/5818b9e370acc2fd3a230fb7dfee25f5bb4d0fcf) verified in master.
+
+## 0.2593 — R08 · Synchronous whole-bitmap ShaderFilter
+
+[ShaderFilter](AVM2_SWF10_SHADER_FILTER.md) now applies a finite sampled PBJ filter to the entire source with zero extensions, integral translation and clipped destination. The first declared texture receives the source snapshot regardless of its managed input, other textures use ShaderData; outside centers return zero. In-place application is staged; common C grid, clip and RGBA functions are shared with ShaderJob where applicable. [Example](../examples/actionscript/swf10_shader_filter_apply/README.md). Subrectangles, fractional destination positions, application extensions, scene/fill and historical alpha/GPU behavior remain open.
+
+[CI 52006296233](https://github.com/bhgv/flashVM/actions/runs/52006296233) passed 0.2592: four profiles and publication; 15/15 PBJ tests/tutorials, SWF 9 denial and SWF 10 trace with 9 real JIT entries per CPU/profile, zero in interpreter. Help 8,013 documents, 9,652 language views, 10,912 reachable, zero stale links and 27 unchanged legacy exceptions. Commit [75dc507](https://github.com/bhgv/flashVM/commit/75dc507f33798579a7ec28d9efe239e772d24f0b) verified in master.
+
+## 0.2592 — R08 · ShaderFilter descriptor and bounds
+
+[ShaderFilter](AVM2_SWF10_SHADER_FILTER.md) is admitted from SWF 10 with managed Shader references and signed extensions. BitmapData.generateFilterRect uses the whole bitmap and the common [C geometry](PBJ_FILTER_BOUNDS.md). [Example](../examples/actionscript/swf10_shader_filter/README.md). Raster and scene application explicitly reject until actual integration; historical extreme wrap remains unverified.
+
+[CI 52004059458](https://github.com/bhgv/flashVM/actions/runs/52004059458) passed 0.2591: four profiles and publication; native SWF 10 texture trace had 14 JIT entries on each CPU/profile and zero interpreter JIT entries. Help 8,005 documents, 9,644 language views, 10,900 reachable pages, zero stale links; 27 unchanged legacy exceptions. Commit [d96c5c3](https://github.com/bhgv/flashVM/commit/d96c5c39178cf2fa160cf05170f15a8a9eba900f) verified in master.
+
+## 0.2591 — R08 · Synchronous ShaderInput texture snapshots
+
+[ShaderJob](AVM2_SWF10_SHADER_JOB.md) now snapshots declared ShaderInput BitmapData, little-endian ByteArray and Vector.<Number> sources, including in-place target use, before executing the common sampled C plan/grid. Raw dimensions and finite cells are validated, ByteArray cursor unchanged, memory staging budget shared, nearest/linear with edge clamp. The uniform reader is split from the job runner; no second executor. [Source tutorial](../examples/actionscript/swf10_shader_texture/README.md). Historical premultiplied-alpha/rounding comparisons, async/events and filter/fill remain open.
+
+[CI 52002914073](https://github.com/bhgv/flashVM/actions/runs/52002914073) passed 0.2590: four profiles and publication; 13/13 native PBJ tests/tutorials, all previous native SWF/JIT traces, 5/5 FTE, 18/18 AVM2 (five Flex disabled), 217/217 text per text-jit and SDL 2/2 per CPU. Help 8,003 documents, 9,642 language views, 10,896 reachable pages, zero stale links; 27 unchanged legacy exceptions. Commit [9c5d6c1](https://github.com/bhgv/flashVM/commit/9c5d6c118f209934af683e63b0755c089fb3ad0e) verified in master.
+
+## 0.2590 — R08 · Common sampled PBJ plan and finite texture lookup
+
+[Sampled plan](PBJ_SAMPLE_PLAN.md) admits texture declarations, sampleNearest/sampleLinear and two initialized coordinates, requiring the destination arity to match declared channels. The original constructor and runner remain texture-free. The same IR executor calls a host sampling function; the C texture view provides nearest/linear and explicit clamp/zero policies. Grid sampling propagates errors before the failing sample is published. AS ShaderInput execution remains a separate integration step.
+
+[CI 52001352311](https://github.com/bhgv/flashVM/actions/runs/52001352311) passed 0.2589: four profiles and publication, 11 native JIT entries per ShaderBitmap variant on x86-64/ARM64, SWF9 rejected; 10/10 PBJ tests/tutorials, 5/5 FTE, 18/18 AVM2 (five Flex disabled), 217/217 text per text-jit and SDL 2/2 per CPU. Help 7,987 documents, 9,626 language views, 10,878 reachable pages, zero stale source links; 27 unchanged legacy exceptions. [Commit 438f6a8](https://github.com/bhgv/flashVM/commit/438f6a8273f30bbe866ca6b4535271c9d36691f1) verified in master.
+
+## 0.2589 — R08 · Common normalized RGBA8 and ShaderJob BitmapData
+
+[fvm_pbj_float_rgba8](FVM_PBJ_FLOAT_RGBA8.md) converts a complete finite float3/4 grid into straight RGBA8 with clamp and half-up quantization, exact shapes and transactional validation. [ShaderJob](AVM2_SWF10_SHADER_JOB.md) now uses live BitmapData dimensions and existing alpha-rounding and presentation, while raw targets keep their numeric arities. Wrong bitmap arity raises #2162, invalid target #2004, disposed bitmap #2015. The source-built movie covers float3/4 target, dimensions, opacity and errors. Wider historical alpha/rounding comparisons are still pending.
+
+[CI 52000305492](https://github.com/bhgv/flashVM/actions/runs/52000305492) passed 0.2588: all four profiles, 13 native JIT entries per ShaderJob variant on x86-64/ARM64, SWF9 rejected; 8/8 native PBJ tests/tutorials, pinned float1–4/shaderdata fixtures, 5/5 FTE, 18/18 AVM2 (five Flex disabled), 217/217 text per text-jit and SDL 2/2 per CPU. Help 7,981 documents, 9,620 language views, 10,868 reachable pages and zero stale links. 27 unchanged legacy exceptions. Commit [7af2b41](https://github.com/bhgv/flashVM/commit/7af2b410862b04aa5dc96cff25a70e426ca51faf) verified in master.
+
+## 0.2588 — R08 · Common PBJ grid and synchronous raw ShaderJob
+
+[Grid](PBJ_GRID.md) traverses finite float plans in row-major order, with optional coordinate lanes, exact dimensions, snapshot uniforms and a cancellation/work poll. Each sample is transactional, the caller stages the whole target. [ShaderJob](AVM2_SWF10_SHADER_JOB.md) synchronously gathers AS input arrays, uses the shared C executor and publishes packed LE float ByteArray or numeric Vector only on success. No textures, BitmapData target, async events, filters or graphics fills.
+
+[CI 51996753459](https://github.com/bhgv/flashVM/actions/runs/51996753459) passed 0.2587: four profiles, 39 native JIT entries per ShaderData variant and 5 for the GC movie, SWF 9 correctly rejected in both modes. Six native PBJ tests/tutorials, pinned float1–4/shaderdata fixtures, 5/5 FTE, 18/18 AVM2 (five Flex disabled), 217/217 text per text-jit and SDL 2/2 per CPU. Help 7,971 documents, 9,610 language views, 10,854 reachable pages, zero stale source links; 27 unchanged legacy exceptions. [Commit 49249dc](https://github.com/bhgv/flashVM/commit/49249dcae4f4a3e37ca922d7011d9b3b3e0179d3) verified in master.
+
+## 0.2587 — R08 · AVM2 Shader data and parameter objects
+
+[Shader descriptors](AVM2_SWF10_SHADER_DATA.md): native SWF 10 Shader, ShaderData, ShaderParameter, ShaderInput and parameter type/precision constants. Common C decoder, managed metadata and values, private byte snapshot, separate public parameter/texture ordinals and transactional byteCode replacement. Real source-built SWF, dynamic names, readonly access, GC and version admission. No ShaderJob/filter/fill execution yet.
+
+[CI 51994440042](https://github.com/bhgv/flashVM/actions/runs/51994440042) passed 0.2586: standalone strict C90 ASan/UBSan, C++98 header, six PBJ native tests/tutorials, pinned float1–4 and shaderdata fixtures, four profiles; 5/5 focused FTE, 18/18 AVM2 (five Flex disabled), 217/217 text per text-jit and SDL 2/2 per CPU. Global help 7,967 documents, 9,606 language views, 10,848 reachable pages. Source-only guard: 27 unchanged legacy exceptions. [Commit 5ffa4ba](https://github.com/bhgv/flashVM/commit/5ffa4ba8fa1be87b7d9d17cd436ca100ffcf093b) verified in master.
+
+## 0.2586 — R08 · Typed PBJ descriptors and metadata
+
+[Metadata](PBJ_INFO.md): C90 queries for parameter/texture names, wire type, register bank and channel mask, metadata owner and typed numeric or raw text values. Preserve all sixteen wire types and exact binary32 bits (including nonfinite payloads). Share finite conversion with the CPU-plan decoder; views are borrowed from the immutable record owner. Source-generated native test and example, pinned independent shaderdata fixture. AS ShaderData and JIT access are not implemented by this layer.
+
+[CI 51991583868](https://github.com/bhgv/flashVM/actions/runs/51991583868) passed 0.2585: four profiles, 4/4 PBJ tests/tutorials and independent float1–4 fixtures, 5/5 focused FTE, 18/18 AVM2 (five Flex disabled), 217/217 text per text-jit and SDL 2/2 per CPU. Native 29 DeviceMetrics and 9 SpaceJustifier entries per variant, no interpreter fallback. Global help 7,955 source documents, 9,594 language views and 10,834 reachable pages. [Commit eaf9a98](https://github.com/bhgv/flashVM/commit/eaf9a98c897d7b8f2ffae69e3ffe17198be72f88) verified in master.
+
+## 0.2585 — R08 · Bounded finite-float CPU plan for PBJ
+
+[Plan](PBJ_FLOAT_PLAN.md): compile independent typed channel maps and operations, require initialized reads and output, support finite LOAD/MOV, binary arithmetic, reciprocal, ABS, FLOOR and CEIL. Capture swizzle before destination writes, allocate only during plan creation, transactional one-sample output. Native source-built regression plus pinned independent external PBJ output arities, without adding binary fixtures. ShaderData, target handling, filter and native JIT bindings remain open.
+
+[CI 51990578490](https://github.com/bhgv/flashVM/actions/runs/51990578490) passed 0.2584: standalone C90 ASan/UBSan, C++98 header, 2/2 PBJ tests/tutorial, 5/5 focused FTE, 18/18 AVM2 (five Flex disabled), 217/217 text per text-jit; SDL 2/2 both CPUs. Global help 7,945 documents, 9,584 language views, 10,822 reachable pages; zero stale source links. [Commit 924bde4](https://github.com/bhgv/flashVM/commit/924bde434bd2e78040bdb9589d1c90d09f98a30c) verified in master.
+
+## 0.2584 — R08 · Bounded Pixel Bender record decoder
+
+[Native PBJ C90](PBJ_RECORDS.md): immutable input copy, counted record directory, metadata ownership, bounded IF nesting, complete texture references, explicit unknown-opcode/type rejection. NOP framing differs between reference implementations; unsupported until independent evidence. Source-built native probes and tutorial; semantic validation, shader evaluator and AS/JIT API binding remain open. Local executor unavailable, so the reused source-only CI branch is the reproducible source candidate; no binary artifact or new branch.
+
+[CI 51986197944](https://github.com/bhgv/flashVM/actions/runs/51986197944) verified 0.2583: four profiles, 5/5 focused, 18/18 AVM2 (five Flex disabled), 217/217 text per text-jit, two SDL probes per CPU. Both variants of SpaceJustifier 9 native JIT entries, DeviceMetricsMovie 29, zero interpreter entries. [Commit 9b329fd](https://github.com/bhgv/flashVM/commit/9b329fd55c690aebcb6e5a7269308c73c0274f55) verified in master.
+
+## 0.2583 — R08 · Mixed-face and hard-break SpaceJustifier
+
+[Interword composition](AVM2_FTE_SPACE_JUSTIFIER.md) uses actual advances of mixed fonts and separate paints with a common shaping policy. allButLast distinguishes the final block line from a hard break before more text; CRLF consumes two UTF-16 units. Public C JUSTIFY preserves the old natural width of each paragraph end. Probes: 90/60 widths for CRLF, 60 for terminal LF, 90 for ALL, mixed sizes/paints 90/48 and positions 24/78. Justified tabs, letter expansion, other settings and historical Player remain open.
+
+[CI 51985295635](https://github.com/bhgv/flashVM/actions/runs/51985295635) verified 0.2582: four profiles, 5/5, 18/18 AVM2 (five Flex disabled), 217/217 text tests per text-jit; both SDL checks on both architectures. 29 native JIT entries and zero in interpreter for both DeviceMetricsMovie variants. [Commit e4dea9ca](https://github.com/bhgv/flashVM/commit/e4dea9ca044d67ca8a77a809abdc070a0deccd5d) verified in master. Global help: 7,933 source documents, 9,572 language views, 10,808 reachable pages.
+
+## 0.2582 — R08 · Aligned tab fields
+
+[START/CENTER/END/DECIMAL](FVM_FTE_COMPOSE_LINE_ALIGNED_TABS.md) use actual shaped field advances in each trial and final line. C90 takes parallel anchor descriptors and the existing offset. A multi-byte UTF-8 token is matched at scalar boundaries and must start on a shaping cluster; empty or absent token uses the field end. Probes: AS positions 19/50 and 13/50, native collisions, tokens, wrapping, periodic tail, offset and unchanged outputs. Historical geometry, complex bidi and other profiles remain open.
+
+[CI 51983209632](https://github.com/bhgv/flashVM/actions/runs/51983209632) verified 0.2581: four profiles, 5/5 focused, 18/18 AVM2 (five Flex disabled), 217/217 text tests per text-jit, both SDL probes on both CPUs. Nine SpaceJustifier native entries, zero in interpreter. [Commit a899b07c](https://github.com/bhgv/flashVM/commit/a899b07c48991f4df70837e7aad394ef5a7774bc) verified in master.
+
+## 0.2581 — R08 · SpaceJustifier interword layout
+
+[SpaceJustifier](AVM2_FTE_SPACE_JUSTIFIER.md) admits allButLast and allIncludingLast for a single explicitly formatted LTR paragraph. Expand internal ordinary spaces only; retain natural width separately from actual width. New internal C90 FTE entry and public native layout query. Probes: 90/60 widths, gap 42, V at x=66, zero-width trailing atom, natural final line, tab/hard-break/letter-spacing rejection. Complex profiles remain unclaimed.
+
+[CI 51981775654](https://github.com/bhgv/flashVM/actions/runs/51981775654) checked 0.2580: all four compile/test jobs succeeded (3/3 and 18/18 each; 216/216 per text-jit; both SDL checks on both architectures). Publication was refused because the optional workflow edit requires extra GitHub permission. Remove that edit, retain the guard self-test; recheck the combined series without rewriting master or creating a new remote ref.
+
+## 0.2580 — R08 · Source-built CFF and SWF8 event probes
+
+Remove three compiled C arrays: CFF and two ClipActions movies. The [CFF recipe](../tests/fixtures/avm2/font4/build_face.py) and [input-record recipe](../frontend/tests/build_clip_movies.py) produce the data in the build tree. Compared against the former contents: 872/261/237 bytes respectively, every byte identical locally (fontTools 4.61.1). The AS3 packer calls the same CFF recipe directly. The index guard rejects those paths and long arrays with signatures or generator marks, including forced additions. [Source-only rules and self-test](../../docs/SOURCE-ONLY.md). History remains untouched.
+
+[CI 51980533879](https://github.com/bhgv/flashVM/actions/runs/51980533879) verified 0.2579: 3/3 focused, 18/18 executed AVM2 (five Flex-dependent disabled) per four profiles, 216/216 in each text-jit. Both ASC variants: 30 native entries in the FTE metrics probe, zero in interpreter. [Commit 0a909a50](https://github.com/bhgv/flashVM/commit/0a909a50ecf1d32b791ccebce4a843a8f45e1a46) verified in master.
+
+## 0.2579 — R08 · Independent tab-grid lineOffset
+
+[START grid offset](AVM2_FTE_START_TABS.md) transforms global stops to local line coordinates, drops already passed stops and continues the period when the explicit table is exhausted. Line width and the display object's origin are not shifted. A C90 entry accepts lineOffset independently; existing entries retain zero offset. Checks cover positions 14/80 at offset 6, default grid width 42 px, both signs and unchanged outputs. Normalized positions beyond the native extent reject explicitly. Historical Player comparison, CENTER/END/DECIMAL, complex bidi and other properties remain open.
+
+[CI 51979738787](https://github.com/bhgv/flashVM/actions/runs/51979738787) verified the 0.2578 tree: 3/3 focused, 18/18 executed AVM2 (five Flex-dependent disabled) per four profiles, 216/216 text on both text-jit jobs. Both ASC variants: 31 native JIT entries, zero in interpreter, no fallback. [Commit 9c130783a](https://github.com/bhgv/flashVM/commit/9c130783a110b2f760da11419ff7a8fdb341d52b) verified in master.
+
+## 0.2578 — R08 · START tabs
+
+[Explicit START positions](AVM2_FTE_START_TABS.md) use the shared native layout with 36 px repetition past the last stop. A C90 entry accepts an array; the AS adapter consumes the copied Vector.<TabStop>. Existing finite and periodic native APIs retain their behavior. Tests check positions 20, 50, 86 px, width 98 px, copy isolation and CENTER refusal; also check a tab atom and unchanged C outputs. Split the oversized text_layout_c.cpp into responsibility-based modules under 500 lines without rearranging implementation order. Nonzero lineOffset, other alignments and the exact continuation origin against historical Player remain open.
+
+[CI 51978680108](https://github.com/bhgv/flashVM/actions/runs/51978680108) verified the combined 0.2577 tree: 3/3 focused, 18/18 executed AVM2 (five Flex-dependent disabled) per each of four profiles, 216/216 text on both text-jit jobs. Both ASC variants: 29 native JIT entries, zero in interpreter, no fallback. [Commit fa8058b92](https://github.com/bhgv/flashVM/commit/fa8058b92125c9c121d8d4e0b3130c4699a953a0) verified in master; independent IDE fix preserved.
+
+## 0.2577 — R08 · FTE paint runs
+
+[Mixed colors and opacity](AVM2_FTE_MIXED_PAINT.md): new independent paint paths use the shared shaped layout, preserve logical metrics and copy into the ordinary Graphics scene. C90 ownership now uses [`fvm_fte_line_layout_dispose`](../src/avm2/fte_line_layout.h#L102) to release aggregate and separate paint paths; atoms remain independent. Tests check suffix paint, grapheme-edge rejection, isolated paths and post-GC RGBA8 samples. R08 remains open.
+
+[CI 51977756970](https://github.com/bhgv/flashVM/actions/runs/51977756970) for candidate 0.2576: all four compile jobs passed 3/3 focused, 18/18 executed AVM2 (five Flex-dependent disabled), 216/216 text on each x86-64/ARM64 text-jit; both ASC variants recorded 27 native JIT entries and zero in interpreter. Publication stopped at the expected-head check because of the independent [IDE commit b827b1f0a](https://github.com/bhgv/flashVM/commit/b827b1f0a6c1e37d04756f8fd5498cbca29d2818). Combine 0.2576 and 0.2577 on that commit and retest the exact tree.
+
+## 0.2576 — R08 · Actual FTE font spans
+
+[Mixed faces and sizes](AVM2_FTE_MIXED_FACES.md) extend nested group composition: adjacent equal requests merge while distinct exact face spans use the existing variable-height layout engine. Original UTF-16 positions, full word boundaries and chain validity are preserved. Different sizes and faces with shared paint/locale/flags are admitted; a face change inside a grapheme or a missing font rejects without substitution. The [tutorial](../examples/actionscript/swf10_font_metrics/README.md) checks 20/10 px metrics, width 18 and wrapping, grapheme rejection and missing exact face. Mixed paints, complex bidi and other per-run parameters remain open.
+
+[CI 51976698381](https://github.com/bhgv/flashVM/actions/runs/51976698381) verified the exact 0.2575 tree: 3/3 focused, 18/18 executed AVM2 with five Flex-dependent tests disabled in each Linux x86-64/ARM64 minimal-jit/text-jit job; 216/216 text per text-jit. Both ASC DeviceMetricsMovie variants: 24 native JIT entries, zero in interpreter, no fallback. [Commit 0.2575](https://github.com/bhgv/flashVM/commit/3952e4e67106077d614aae7a046f699596602ac0) verified in master. [L093–L095](SWF_HOST_LIMITS.md) record limits. R08 remains open.
+
+## 0.2575 — R08 · Homogeneous nested GroupElement composition
+
+[Group layout](AVM2_FTE_GROUP_LAYOUT.md) validates the tree and assembles logical text without altering live records, original parents or TextBlock links. Leaves sharing one locked ElementFormat shape as one sequence, so a grapheme can cross leaf boundaries. The same C90 helper serves the compositor, line chain and navigation without guest callbacks. The [tutorial](../examples/actionscript/swf10_font_metrics/README.md) checks nesting, UTF-16, atoms after GC, descendant invalidation, mixed-format rejection and recomposition. Mixed runs, inline graphics, independent group formatting, complex bidi and mirrors remain open.
+
+[CI 51975732323](https://github.com/bhgv/flashVM/actions/runs/51975732323) verified the exact 0.2574 tree on Linux x86-64/ARM64 minimal-jit/text-jit: 3/3 focused, 18/18 executed AVM2 with five Flex-dependent tests disabled; 216/216 text per text-jit. Both ASC DeviceMetricsMovie variants: 22 native JIT entries, zero in interpreter, no fallback. [Commit 0.2574](https://github.com/bhgv/flashVM/commit/2d65902627e5f74e827d6cb53a85789c2f0f258a) verified in master. [L090–L092](SWF_HOST_LIMITS.md) record admitted profile and test limits. R08 remains open.
+
+## 0.2574 — R08 · TextBlock atom and word boundary navigation
+
+[Navigation reference](AVM2_FTE_BOUNDARY.md) adds four TextBlock methods through one internal C90 entry shared by both engines. Atom queries use saved clusters and line edges, including CRLF; word queries classify the whole leaf using the same routine as composition, without inventing word breaks at soft wraps. Invalid or absent coverage rejects without modifying source state. The [tutorial](../examples/actionscript/swf10_font_metrics/README.md) adds strict boundary, combining/supplementary scalar, wrapping and range tests. R08 remains open: mixed content, complex bidi/justification, reuse, mirror regions and other Player 10 APIs.
+
+[CI 51974614142](https://github.com/bhgv/flashVM/actions/runs/51974614142) verified the exact source-only 0.2573 tree, all four profiles, 3/3 focused and 18/18 executed AVM2 per job with five Flex-dependent tests disabled; 216/216 text tests per text-jit job. Both ASC DeviceMetricsMovie variants: 18 native JIT entries, zero in interpreter. [Commit 0.2573](https://github.com/bhgv/flashVM/commit/3d43d4081bdfa0eb625a775f473460659a1aad83) in master. [L087–L089](SWF_HOST_LIMITS.md) record limits.
+
+## 0.2573 — R08 · Shaped FTE atoms, word boundaries and line validity
+
+[Atom and validity reference](AVM2_FTE_ATOMS.md) connects actual cluster/grapheme intervals, UTF-16 positions, full-leaf word boundaries, logical boxes and Stage point queries to native TextLine. The C90 table and scene-query entry points share one implementation between interpreter and native JIT. Validity changes manage the attached prefix/suffix atomically; static preserves contours and display children while releasing paragraph links and atom metadata. Ordinary invalid lines retain the old snapshots. The [device-face tutorial](../examples/actionscript/swf10_font_metrics/README.md) tests transformed hits, tabs, invalidity, range errors, GC, and zero fallback.
+
+[Candidate CI 51970131166](https://github.com/bhgv/flashVM/actions/runs/51970131166) passed 3/3 focused, 23/23 AVM2 in all four Linux x86-64/ARM64 minimal-jit/text-jit jobs and 216/216 text tests per text-jit job before rebasing onto the source-only 0.2572 base. Both ASC variants of DeviceMetricsMovie ran with 18 native entries in JIT, none in interpreter. [L083–L086](SWF_HOST_LIMITS.md) record the exact profile, source-only rebuild and documentation limits. Next: block-wide boundary navigation, line recreation/reuse, mixed runs, complex alignment, mirroring and the remaining R08 subsystems. R08 remains open.
+
 ## 0.2571 — R08 · Real native TextLine display and line chains
 
 [TextLine](AVM2_SWF10_TEXT_LINE.md) connects the detached composer to TextBlock with an actual native DisplayObjectContainer role, managed line/paragraph/sibling links and baseline-local glyph contours in the existing scene path renderer. The same C90 entry points serve interpreter and native JIT adapters; create/release/index lookup, documented creation outcomes, UTF-16 indices, scalar metrics, userData, conservative invalidation, atomic range errors and empty/unsupported cases are tested. [Host tutorial](../examples/actionscript/swf10_font_metrics/README.md) checks composed lines from real SWF, post-GC scene pixels and direct C-chain queries; [no-font tutorial](../examples/actionscript/swf10_text_block/README.md) covers empty and unavailable layouts.
@@ -218,7 +1382,7 @@ python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py --ruffle ruffle-asc -
 
 AS3 filters and `cacheAsBitmap` use the shared native retained state instead of the AVM1 prototype shadow; a separate SWF9 fixture verifies detached filter snapshots and reset.
 
-Acceptance: [full CI](https://github.com/bhgv/flashVM/actions/runs/51908792518), Linux x86-64 and ARM64, 173 successful real-SWF interpreter/JIT pairs per architecture (including two ASC variants of the projective-paint fixture: 17 independent pixel probes, two views, nine native JIT entries). Also 12 SWF9 admission pairs and two SWF13 rejection pairs. CTest groups: 16/43/6/461 (434 passed, 27 skipped)/9/278 (276 passed, two separately exercised)/22; minimal build 10. Legacy Flex `FiltersMovie` compiled with ASC fails with `FVM_INVALID_ARGUMENT` (-3) in both engines with both the original and new display bindings; this known compatibility gap is not counted as passed.
+Acceptance: [full CI](https://github.com/bhgv/flashVM/actions/runs/51908792518), Linux x86-64 and ARM64, 173 successful real-SWF interpreter/JIT pairs per architecture (including two ASC variants of the projective-paint fixture: 17 independent pixel probes, two views, nine native JIT entries). Also 12 SWF9 admission pairs and two SWF13 rejection pairs. CTest groups: 16/43/6/461 (434 passed, 27 skipped)/9/278 (276 passed, two separately exercised)/22; minimal build 10. Legacy Flex `FiltersMovie` compiled with ASC fails with [`FVM_INVALID_ARGUMENT`](../include/flashvm/flashvm.h#L47) (-3) in both engines with both the original and new display bindings; this known compatibility gap is not counted as passed.
 
 Near/horizon visibility and the local coordinate bound are FlashVM numerical policies. Perspective strokes, explicit gradient UV/UVT, precise historical AA and full BitmapData.draw spatial semantics remain open; no Stage3D or SWF 13 admission.
 
@@ -1606,7 +2770,7 @@ Base: master 2fc97b47e8679bb49da50e1f94a81cd20dce3b7f.
 | Series | Status | Evidence / remaining work |
 | --- | --- | --- |
 | R01 | In progress | Initial Linux x86-64 Release player-jit build identified stale shape-reader test calls after the SWF version parameter was introduced. Pass the original SWF 8 version explicitly to preserve the reserved-bit tests. Full baseline and other ABIs/physical devices still need a clean run. |
-| R02 | In progress | AVM2 SWF 10 accepts the existing checked ABC and tag profile without requiring a Shape4 winding flag; AVM1 admission remains unchanged. Future container versions are unsupported before decompression. Versioned Player 10.0/10.1 API catalogues, domain version gates and mixed-version libraries remain open. |
+| R02 | In progress | AVM2 SWF 10 accepts the existing checked ABC and tag profile without requiring a Shape4 winding flag; AVM1 admission remains unchanged. Future container versions are unsupported before decompression. Native-name profile selection is independent of the container; complete Player 10.0/10.1 catalogues, member versioning and mixed-version libraries remain open. |
 | R03–R25 | Open | See the roadmap. No full SWF 10, SWF 13, Stage3D or Player 13 compatibility claim. |
 
 The [SWF parser](../src/swf/parser.cpp) now separates the AVM2 and AVM1
@@ -1650,7 +2814,13 @@ Source line links describe the current checkout, including in historical notes.
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
 | `fvm_abc_numeric` | function | [src/avm2/handlers.cpp:99](../src/avm2/handlers.cpp#L99) |
+| `fvm_fte_line_layout_dispose` | function | [src/avm2/fte_line_layout.h:102](../src/avm2/fte_line_layout.h#L102) |
+| `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `FVM_NOT_FOUND` | enum constant | [include/flashvm/flashvm.h:49](../include/flashvm/flashvm.h#L49) |
+| `fvm_pbj_filter_render_rgba8` | function | [include/flashvm/pbj_filter_render.h:60](../include/flashvm/pbj_filter_render.h#L60) |
+| `fvm_pbj_float_rgba8` | function | [include/flashvm/pbj_rgba.h:28](../include/flashvm/pbj_rgba.h#L28) |
+| `fvm_pbj_number_grid_run_range` | function | [include/flashvm/pbj_number_plan.h:68](../include/flashvm/pbj_number_plan.h#L68) |
+| `fvm_pbj_open` | function | [include/flashvm/pbj.h:70](../include/flashvm/pbj.h#L70) |
 | `fvm_scene3d_clip_get_pose` | function | [include/flashvm/scene3d.h:134](../include/flashvm/scene3d.h#L134) |
 | `fvm_scene3d_clip_relative_pose` | function | [include/flashvm/scene3d.h:362](../include/flashvm/scene3d.h#L362) |
 | `fvm_scene3d_clip_set_pose` | function | [include/flashvm/scene3d.h:126](../include/flashvm/scene3d.h#L126) |
@@ -1661,5 +2831,7 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_scene3d_project` | function | [include/flashvm/scene3d.h:99](../include/flashvm/scene3d.h#L99) |
 | `fvm_scene3d_relative` | function | [include/flashvm/scene3d.h:87](../include/flashvm/scene3d.h#L87) |
 | `fvm_scene3d_unproject` | function | [include/flashvm/scene3d.h:111](../include/flashvm/scene3d.h#L111) |
+| `FVM_TOUCH_EVENT_BEGIN` | enum constant | [include/flashvm/touch.h:14](../include/flashvm/touch.h#L14) |
+| `FVM_TouchAction` | enum | [include/flashvm/gesture_recognizer.h:17](../include/flashvm/gesture_recognizer.h#L17) |
 | `FVM_UNSUPPORTED` | enum constant | [include/flashvm/flashvm.h:48](../include/flashvm/flashvm.h#L48) |
 <!-- source-links:end -->

@@ -124,6 +124,17 @@ bool loader_instance(FVM_Context *context, Type type, const FVM_Value &value)
         return kind == FVM_RESOURCE_AVM2_URL_REQUEST;
     case EventType:
         return kind == FVM_RESOURCE_AVM2_LOAD_EVENT;
+    case GestureEventType:
+        return kind == FVM_RESOURCE_AVM2_LOAD_EVENT &&
+            (load_slot(object, EventClass).number == NativeGestureEvent ||
+             load_slot(object, EventClass).number == NativeTransformGestureEvent ||
+             load_slot(object, EventClass).number == NativePressAndTapGestureEvent);
+    case TransformGestureEventType:
+        return kind == FVM_RESOURCE_AVM2_LOAD_EVENT && load_slot(object, EventClass).number == NativeTransformGestureEvent;
+    case PressAndTapGestureEventType:
+        return kind == FVM_RESOURCE_AVM2_LOAD_EVENT && load_slot(object, EventClass).number == NativePressAndTapGestureEvent;
+    case TouchEventType:
+        return kind == FVM_RESOURCE_AVM2_LOAD_EVENT && load_slot(object, EventClass).number == NativeTouchEvent;
     case MouseEventType:
         return kind == FVM_RESOURCE_AVM2_LOAD_EVENT && load_slot(object, EventClass).number == NativeMouseEvent;
     case KeyboardEventType:
@@ -155,6 +166,10 @@ bool loader_instance(FVM_Context *context, Type type, const FVM_Value &value)
     case NetStatusEventType:
     case SyncEventType:
     case SampleDataEventType:
+    case ShaderEventType:
+    case StageVideoAvailabilityEventType:
+    case StageVideoEventType:
+    case OutputProgressEventType:
         return payload_event_matches(*object, type);
     default:
         return false;

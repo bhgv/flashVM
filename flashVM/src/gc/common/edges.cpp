@@ -94,6 +94,10 @@ void fvm_gc_visit_roots(const FVM_Context *context, const FVM_GCVisitor &visitor
     object_edge(visitor, context->avm1_base_clip);
     object_edge(visitor, context->avm1_target_clip);
     object_edge(visitor, context->swf_root);
+    for (unsigned int i = 0; i < FVM_STAGE_VIDEO_MAX_PLANES; ++i)
+    {
+        object_edge(visitor, context->stage_video.sources[i].object);
+    }
     object_edge(visitor, context->avm2_pending);
     object_edge(visitor, context->avm2_font_registry);
     objects(context->avm2_loads, visitor);

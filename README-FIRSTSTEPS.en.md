@@ -3,7 +3,7 @@
 [Русский](README-FIRSTSTEPS.md) · [Build reference](BUILDING.md) ·
 [Source provenance](tools/UPSTREAMS.md)
 
-Run `python3 build_menu.py`, enter `all`, and accept the defaults. Post-build
+Run `python3 build_menu.py` to open the interactive build menu. Press Enter at the component prompt to choose `all`; the backend, FlashVM presentation, advanced settings and test questions still follow. Use `--projects all` (or positional `all`) for unattended builds. Post-build
 choices include the real FlashVM window (2), native Dis example (4), interactive
 Dis editor (5), IDE service demonstration (6), the actual multi-window MovieClip
 IDE (8), the separate older single editor (9), and portable lifecycle/pointer
@@ -253,7 +253,7 @@ SDL2 SDK при необходимости собирается автомати
 
 ## Interactive build and launch
 
-Run `python3 build_menu.py`, enter `all`, then accept the defaults with Enter.
+Run `python3 build_menu.py`, press Enter for `all`, then choose or accept the remaining defaults.
 The menu explicitly selects the real window/input/audio AGG/JIT player and
 installs binaries and examples. It also offers the windowed interpreter, both
 variants, and console-only builds. Advanced menu settings cover jobs,
@@ -309,3 +309,10 @@ window. Bundled OFL Noto Sans Mono starts at size 11; no font-location prompt. [
 integration does not yet execute AS workers or connect the debugger.
 
 [IDE application entry on our own DisVM](ide/dis/app/README.md) · [Запуск IDE и границы готовности](ide/dis/app/README.ru.md).
+
+## Source-built FFmpeg
+
+The regular MEDIA profile builds FFmpeg 6.1.6 from `external/ffmpeg/upstream` using CMake 3.10.
+`git submodule update --init external/ffmpeg/upstream` prepares sources once.
+`--vm-profiles agg` or `minimal` omits FFmpeg; `player-media` selects graphics, JIT and FFmpeg.
+[Commands, codecs and diagnostics](flashVM/external/ffmpeg/README.md).

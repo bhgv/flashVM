@@ -155,8 +155,8 @@ stays visible when the native cursor is hidden, like a custom cursor MovieClip.
 
 | API | Parameters, lifetime and meaning |
 | --- | --- |
-| [`fvm_input_get_cursor_visible`](../../include/flashvm/mouse.h#L53) | Live owner-thread context, mandatory writable int: copy requested 0/1, no allocation/GC/SDK call; preserve output on invalid input. [Contract](../../doc/MOUSE.md#cursor-visibility-request). |
-| [`fvm_input_set_cursor_visible`](../../include/flashvm/mouse.h#L60) | Context, visible=0/1, mandatory previous int: atomically request and return old logical 0/1; no native acknowledgement. [Contract](../../doc/MOUSE.md#cursor-visibility-request). |
+| [`fvm_input_get_cursor_visible`](../../include/flashvm/mouse.h#L68) | Live owner-thread context, mandatory writable int: copy requested 0/1, no allocation/GC/SDK call; preserve output on invalid input. [Contract](../../doc/MOUSE.md#cursor-visibility-request). |
+| [`fvm_input_set_cursor_visible`](../../include/flashvm/mouse.h#L75) | Context, visible=0/1, mandatory previous int: atomically request and return old logical 0/1; no native acknowledgement. [Contract](../../doc/MOUSE.md#cursor-visibility-request). |
 
 SDL_ShowCursor is global to SDL: this standalone one-window tutorial saves it
 before applying and restores it before SDK shutdown, including failure exits.
@@ -201,9 +201,9 @@ Source line links describe the current checkout, including in historical notes.
 | `FVM_HostPresentCallback` | callback typedef | [include/flashvm/host.h:14](../../include/flashvm/host.h#L14) |
 | `fvm_input_dispatch_mouse` | function | [include/flashvm/mouse.h:37](../../include/flashvm/mouse.h#L37) |
 | `fvm_input_dispatch_mouse_wheel` | function | [include/flashvm/mouse.h:46](../../include/flashvm/mouse.h#L46) |
-| `fvm_input_get_cursor_visible` | function | [include/flashvm/mouse.h:53](../../include/flashvm/mouse.h#L53) |
+| `fvm_input_get_cursor_visible` | function | [include/flashvm/mouse.h:68](../../include/flashvm/mouse.h#L68) |
 | `fvm_input_get_pointer` | function | [include/flashvm/input.h:96](../../include/flashvm/input.h#L96) |
-| `fvm_input_set_cursor_visible` | function | [include/flashvm/mouse.h:60](../../include/flashvm/mouse.h#L60) |
+| `fvm_input_set_cursor_visible` | function | [include/flashvm/mouse.h:75](../../include/flashvm/mouse.h#L75) |
 | `fvm_input_set_pointer` | function | [include/flashvm/input.h:91](../../include/flashvm/input.h#L91) |
 | `fvm_raster_fill_polygon` | function | [include/flashvm/raster.h:46](../../include/flashvm/raster.h#L46) |
 | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../../include/flashvm/flashvm.h#L42) |

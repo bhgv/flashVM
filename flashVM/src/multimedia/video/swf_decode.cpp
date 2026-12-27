@@ -3,6 +3,7 @@
  * RU: Декодирование встроенных видеопакетов в порядке кадров шкалы SWF.
  */
 #include "swf_backends.hpp" /* Use the common private codec interface. */
+#include "swf_screen2.h" /* EN: Packet key classification. RU: Классификация ключевого кадра. */
 #include "../common/ffmpeg.hpp" /* Import the optional FFmpeg SDK types and helpers. */
 #include <cstring> /* Copy compressed packets and converted pixels. */
 #include <new> /* Use nonthrowing allocation for native handles. */
@@ -30,6 +31,7 @@ struct FVM_FFmpegVideo /* Define the per-instance decoder handle. */
 namespace /* Keep the parsing helpers local to this translation unit. */
 { /* Begin the local decoder helpers. */
 
+const unsigned AVCSelector = 0x100U; /* Private AVC selector, not a SWF or FLV wire value. */
 const unsigned ChannelMax = 255; /* Largest value in an eight-bit RGBA channel. */
 const size_t AlphaChannel = 3;    /* Index of alpha after the three RGB channels. */
 
@@ -62,6 +64,7 @@ AVCodecID codec_id(unsigned codec) /* Read the codec selector in the SWF definit
     case FVM_VIDEO_VP6: return AV_CODEC_ID_VP6F; /* Use the Flash packet profile of VP6. */
     case FVM_VIDEO_VP6_ALPHA: return AV_CODEC_ID_VP6A; /* Use the VP6 decoder that returns a separate alpha plane. */
     case FVM_VIDEO_SCREEN2: return AV_CODEC_ID_FLASHSV2; /* Select the second ScreenVideo decoder. */
+    case AVCSelector: return AV_CODEC_ID_H264; /* Only the private timed AVC constructor uses this. */
     default: return AV_CODEC_ID_NONE; /* Reject selectors without an FFmpeg mapping. */
     } /* End the codec selector mapping. */
 } /* End the native operation. */
@@ -162,7 +165,7 @@ FVM_Result fvm_ffmpeg_video_pixels(FVM_FFmpegVideo *decoder, fvm_detail::vector<
 /* EN/RU: See swf_backends.hpp. / См. swf_backends.hpp. */
 bool fvm_ffmpeg_video_has(unsigned codec) /* Implement the backend contract documented above. */
 { /* Begin the native operation. */
-    return avcodec_find_decoder(codec_id(codec)) != 0; /* Check the decoders present in the selected SDK. */
+    return codec != AVCSelector && avcodec_find_decoder(codec_id(codec)) != 0; /* Check the decoders present in the selected SDK. */
 } /* End the native operation. */
 
 
@@ -182,9 +185,10 @@ void fvm_ffmpeg_video_destroy(FVM_FFmpegVideo *decoder) /* Implement the backend
 } /* End the native operation. */
 
 
-/* EN/RU: See swf_backends.hpp. / См. swf_backends.hpp. */
-FVM_Result fvm_ffmpeg_video_create(unsigned codec, unsigned width, unsigned height, unsigned deblocking, /* Implement the backend contract documented above. */
-    FVM_FFmpegVideo **out, unsigned adjustment) /* Provide the destination for the transferred backend owner. */
+/* EN: Open a shared codec with either VP6 crop or a counted AVC configuration.
+ * RU: Открыть общий кодек либо с обрезкой VP6, либо со счётной конфигурацией AVC. */
+static FVM_Result create_codec(unsigned codec, unsigned width, unsigned height, unsigned deblocking,
+    FVM_FFmpegVideo **out, unsigned adjustment, const unsigned char *config, size_t config_size)
 { /* Begin the native operation. */
     const AVCodec *implementation = avcodec_find_decoder(codec_id(codec)); /* Resolve the requested SDK decoder. */
     if (!implementation) /* Detect a codec excluded by the supplied static SDK. */
@@ -192,7 +196,7 @@ FVM_Result fvm_ffmpeg_video_create(unsigned codec, unsigned width, unsigned heig
         return FVM_UNSUPPORTED; /* Report that this backend cannot perform the operation. */
     } /* End the conditional operation. */
     if ((width == 0) != (height == 0) || width > FVM_VIDEO_MAX_EXTENT || height > FVM_VIDEO_MAX_EXTENT ||
-        adjustment > 0xffU) /* Enforce representable visible dimensions before narrowing. */
+        adjustment > 0xffU || (codec == AVCSelector && (!config || !config_size || config_size > FVM_VIDEO_MAX_PACKET)))
     { /* Begin the conditional operation. */
         return FVM_INVALID_ARGUMENT; /* Reject the invalid parameter or packet. */
     } /* End the conditional operation. */
@@ -224,6 +228,19 @@ FVM_Result fvm_ffmpeg_video_create(unsigned codec, unsigned width, unsigned heig
         context->extradata[0] = static_cast<unsigned char>(adjustment);
         context->extradata_size = 1;
     }
+    if (codec == AVCSelector)
+    {
+        context->extradata = static_cast<unsigned char *>(av_mallocz(config_size + AV_INPUT_BUFFER_PADDING_SIZE));
+        if (!context->extradata)
+        {
+            fvm_ffmpeg_video_destroy(decoder);
+            return FVM_OUT_OF_MEMORY;
+        }
+        std::memcpy(context->extradata, config, config_size);
+        context->extradata_size = static_cast<int>(config_size);
+        context->pkt_timebase.num = 1;
+        context->pkt_timebase.den = 1000;
+    }
     context->max_pixels = (FVM_VIDEO_MAX_EXTENT + 64L) * (FVM_VIDEO_MAX_EXTENT + 64L); /* Cap coded dimensions while permitting codec padding. */
     /* Each SWF packet advances a picture without frame-thread delay. */
     context->thread_count = 1; /* Decode packets in order without frame-thread delay. */
@@ -237,6 +254,28 @@ FVM_Result fvm_ffmpeg_video_create(unsigned codec, unsigned width, unsigned heig
     *out = decoder; /* Transfer ownership of the opened decoder. */
     return FVM_OK; /* Return success for this native operation. */
 } /* End the native operation. */
+
+
+/* EN/RU: See swf_backends.hpp. / См. swf_backends.hpp. */
+FVM_Result fvm_ffmpeg_video_create(unsigned codec, unsigned width, unsigned height, unsigned deblocking,
+    FVM_FFmpegVideo **out, unsigned adjustment)
+{
+    return codec == AVCSelector ? FVM_UNSUPPORTED : create_codec(codec, width, height, deblocking, out, adjustment, 0, 0);
+}
+
+
+/* EN/RU: See swf_backends.hpp. / См. swf_backends.hpp. */
+bool fvm_ffmpeg_avc_has()
+{
+    return avcodec_find_decoder(AV_CODEC_ID_H264) != 0;
+}
+
+
+/* EN/RU: See swf_backends.hpp. / См. swf_backends.hpp. */
+FVM_Result fvm_ffmpeg_avc_create(const unsigned char *config, size_t size, FVM_FFmpegVideo **out)
+{
+    return create_codec(AVCSelector, 0, 0, 0, out, 0, config, size);
+}
 
 
 /* EN/RU: See swf_backends.hpp. / См. swf_backends.hpp. */
@@ -258,6 +297,16 @@ FVM_Result fvm_ffmpeg_video_push(FVM_FFmpegVideo *decoder, const unsigned char *
         return FVM_OUT_OF_MEMORY; /* Return an allocation failure to the owner. */
     } /* End the conditional operation. */
     std::memcpy(decoder->packet->data, packet, size); /* Copy retained SWF data into writable codec storage. */
+    /* EN: SWF VideoFrame lacks FLV's frame-type byte; mark independently coded
+     * ScreenVideo2 tiles so the SDK retains their priming dictionary.
+     * RU: В SWF VideoFrame нет байта типа кадра FLV; отметить независимые блоки
+     * ScreenVideo2, чтобы SDK сохранил словарь для следующих зависимых кадров.
+     */
+    if (decoder->codec->codec_id == AV_CODEC_ID_FLASHSV2 &&
+        fvm_screen2_packet_is_key(packet, size))
+    {
+        decoder->packet->flags |= AV_PKT_FLAG_KEY;
+    }
     const bool valid = decoder->codec->codec_id != AV_CODEC_ID_VP6A || alpha_offset(decoder->packet->data, size); /* Normalize the alpha offset only for VP6 with alpha. */
     const int sent = valid ? avcodec_send_packet(decoder->codec, decoder->packet) : AVERROR_INVALIDDATA; /* Submit valid bytes to the codec in timeline order. */
     av_packet_unref(decoder->packet); /* Release this packet after FFmpeg accepts or rejects it. */
@@ -275,7 +324,84 @@ FVM_Result fvm_ffmpeg_video_push(FVM_FFmpegVideo *decoder, const unsigned char *
     decoded = true; /* Tell the timeline a fresh picture is ready. */
     return FVM_OK; /* Return success for this native operation. */
 } /* End the native operation. */
+/* EN/RU: See swf_backends.hpp. / См. swf_backends.hpp. */
+FVM_Result fvm_ffmpeg_avc_send(FVM_FFmpegVideo *decoder, const unsigned char *packet, size_t size,
+                               unsigned long dts, double pts, bool key)
+{
+    if (!decoder || decoder->codec->codec_id != AV_CODEC_ID_H264 ||
+        (packet == 0) != (size == 0) || size > FVM_VIDEO_MAX_PACKET || dts > FVM_AVC_DTS_MAX ||
+        !(pts >= FVM_AVC_PTS_MIN && pts <= FVM_AVC_PTS_MAX))
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    int sent;
+    if (packet)
+    {
+        if (av_new_packet(decoder->packet, static_cast<int>(size)) < 0)
+        {
+            return FVM_OUT_OF_MEMORY;
+        }
+        std::memcpy(decoder->packet->data, packet, size);
+        decoder->packet->dts = static_cast<int64_t>(dts);
+        decoder->packet->pts = static_cast<int64_t>(pts);
+        if (key)
+        {
+            decoder->packet->flags |= AV_PKT_FLAG_KEY;
+        }
+        sent = avcodec_send_packet(decoder->codec, decoder->packet);
+        av_packet_unref(decoder->packet);
+    }
+    else
+    {
+        sent = avcodec_send_packet(decoder->codec, 0);
+    }
+    return sent < 0 ? (sent == AVERROR(ENOMEM) ? FVM_OUT_OF_MEMORY : FVM_INVALID_ARGUMENT) : FVM_OK;
+}
+
+
+/* EN/RU: See swf_backends.hpp. / См. swf_backends.hpp. */
+FVM_Result fvm_ffmpeg_avc_receive(FVM_FFmpegVideo *decoder, FVM_AVCReceive &state, double &timestamp)
+{
+    if (!decoder || decoder->codec->codec_id != AV_CODEC_ID_H264)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    const int received = avcodec_receive_frame(decoder->codec, decoder->frame);
+    if (received == AVERROR(EAGAIN) || received == AVERROR_EOF)
+    {
+        state = received == AVERROR_EOF ? FVM_AVC_DRAINED : FVM_AVC_NEEDS_INPUT;
+        return FVM_OK;
+    }
+    if (received < 0)
+    {
+        return received == AVERROR(ENOMEM) ? FVM_OUT_OF_MEMORY : FVM_INVALID_ARGUMENT;
+    }
+    const int64_t pts = decoder->frame->pts == AV_NOPTS_VALUE ? decoder->frame->best_effort_timestamp :
+        decoder->frame->pts;
+    if (pts == AV_NOPTS_VALUE || static_cast<double>(pts) < FVM_AVC_PTS_MIN || static_cast<double>(pts) > FVM_AVC_PTS_MAX)
+    {
+        av_frame_unref(decoder->frame);
+        return FVM_INVALID_ARGUMENT;
+    }
+    av_frame_unref(decoder->picture);
+    av_frame_move_ref(decoder->picture, decoder->frame);
+    unsigned width, height;
+    const FVM_Result result = fvm_ffmpeg_video_extent(decoder, width, height);
+    if (result == FVM_OK)
+    {
+        timestamp = static_cast<double>(pts);
+        state = FVM_AVC_PICTURE;
+    }
+    return result;
+}
 #else /* Supply the unavailable-codec branch without FFmpeg headers. */
+bool fvm_ffmpeg_avc_has() { return false; }
+FVM_Result fvm_ffmpeg_avc_create(const unsigned char *, size_t, FVM_FFmpegVideo **) { return FVM_UNSUPPORTED; }
+FVM_Result fvm_ffmpeg_avc_send(FVM_FFmpegVideo *, const unsigned char *, size_t, unsigned long, double, bool)
+{
+    return FVM_UNSUPPORTED;
+}
+FVM_Result fvm_ffmpeg_avc_receive(FVM_FFmpegVideo *, FVM_AVCReceive &, double &) { return FVM_UNSUPPORTED; }
 /* EN: Core builds report unavailable video explicitly. / RU: Базовая сборка сообщает об отсутствии видео. */
 bool fvm_ffmpeg_video_has(unsigned) { return false; } /* The optional FFmpeg SDK is absent. */
 void fvm_ffmpeg_video_destroy(FVM_FFmpegVideo *) { } /* No FFmpeg state exists in this build. */

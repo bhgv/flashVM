@@ -1,0 +1,165 @@
+# Copyright (c) 2026 bhgv
+# EN: Exercise both source network providers with actual CMake 3.10.3.
+# RU: Проверить оба сетевых провайдера из исходников на настоящем CMake 3.10.3.
+name: Source network SDK on CMake 3.10
+on:
+    workflow_dispatch:
+    push:
+        branches: [master]
+        paths:
+            - '.gitmodules'
+            - 'external/Dependencies.cmake'
+            - 'external/Upstream.cmake'
+            - 'external/curl/**'
+            - 'external/aws-lc/**'
+            - 'external/librtmp/**'
+            - 'external/ffmpeg/**'
+            - 'external/sdl2/**'
+            - 'external/tests/sdl2-apple/**'
+            - 'external/tests/network-build.sh'
+            - 'flashVM/CMakeLists.txt'
+            - 'flashVM/frontend/**'
+            - 'flashVM/ports/network/**'
+            - 'flashVM/cmake/profiles/**'
+            - '.github/workflows/network-cmake310.yml'
+permissions:
+    contents: read
+jobs:
+    linux:
+        runs-on: ${{ matrix.runner }}
+        timeout-minutes: 60
+        strategy:
+            fail-fast: false
+            matrix:
+                include:
+                    - runner: ubuntu-24.04
+                      provider: curl
+                      profile: player-media
+                      cmake_source: false
+                    - runner: ubuntu-24.04
+                      provider: socket
+                      profile: player-jit
+                      cmake_source: false
+                    - runner: ubuntu-24.04-arm
+                      provider: curl
+                      profile: player-jit
+                      cmake_source: true
+        steps:
+            - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+              with:
+                  persist-credentials: false
+            - name: Install host tools
+              run: sudo apt-get update && sudo apt-get install -y build-essential binutils python3-fonttools python3-pil default-jre-headless openssl
+            - name: Install original CMake 3.10.3 x86-64
+              if: matrix.cmake_source == false
+              run: |
+                  set -eu
+                  cd "$RUNNER_TEMP"
+                  archive=cmake-3.10.3-Linux-x86_64.tar.gz
+                  curl --fail --location --retry 3 "https://cmake.org/files/v3.10/$archive" -o "$archive"
+                  echo "9e7c48b797484f74c5ee3ae55132b40b16ed8e81ee762402da8971205b0a896b  $archive" | sha256sum --check
+                  tar -xzf "$archive"
+                  echo "CMAKE=$RUNNER_TEMP/cmake-3.10.3-Linux-x86_64/bin/cmake" >> "$GITHUB_ENV"
+                  echo "CTEST=$RUNNER_TEMP/cmake-3.10.3-Linux-x86_64/bin/ctest" >> "$GITHUB_ENV"
+            - name: Bootstrap CMake 3.10.3 from source on ARM64
+              if: matrix.cmake_source
+              run: |
+                  set -eu
+                  cd "$RUNNER_TEMP"
+                  archive=cmake-3.10.3.tar.gz
+                  curl --fail --location --retry 3 "https://cmake.org/files/v3.10/$archive" -o "$archive"
+                  echo "0c3a1dcf0be03e40cf4f341dda79c96ffb6c35ae35f2f911845b72dab3559cf8  $archive" | sha256sum --check
+                  tar -xzf "$archive"
+                  cd cmake-3.10.3
+                  CXXFLAGS=-std=c++11 ./bootstrap --parallel=4 -- -DCMAKE_USE_OPENSSL=OFF -DBUILD_TESTING=OFF
+                  make -j4
+                  echo "CMAKE=$PWD/bin/cmake" >> "$GITHUB_ENV"
+                  echo "CTEST=$PWD/bin/ctest" >> "$GITHUB_ENV"
+            - name: Build network player and run real protocol regressions
+              run: |
+                  "$CMAKE" --version | grep -Fx 'cmake version 3.10.3'
+                  bash external/tests/network-build.sh "$RUNNER_TEMP/network-build" '${{ matrix.provider }}' '${{ matrix.profile }}'
+            - name: Check SDL2 framework translation and numeric PBJ JIT
+              run: |
+                  set -eu
+                  root="$PWD"
+                  mkdir -p "$RUNNER_TEMP/sdl2-apple-check"
+                  (cd "$RUNNER_TEMP/sdl2-apple-check" && "$CMAKE" "$root/external/tests/sdl2-apple")
+                  cd "$RUNNER_TEMP/network-build"
+                  "$CMAKE" --build . --target flashvm_tests_pbj_number -- -j4
+                  ./flashvm_tests_pbj_number
+                  asc_dir="$root/flashVM/tests/fixtures/avm2/swf10"
+                  ruffle=$(PYTHONPATH="$asc_dir" python3 -c 'from prepare_asc import prepare; print(prepare(None))')
+                  python3 "$asc_dir/run_asc_trace.py" --runner "$PWD/flashvm_tests_avm2_timeline" \
+                      --ruffle "$ruffle" --swf-version 10 \
+                      "$root/flashVM/examples/actionscript/swf10_shader_number/ShaderNumberMovie.as"
+
+
+    macos:
+        runs-on: macos-15-intel
+        timeout-minutes: 40
+        steps:
+            - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+              with:
+                  persist-credentials: false
+            - name: Select original Intel macOS CMake 3.10.3
+              run: |
+                  set -eu
+                  cd "$RUNNER_TEMP"
+                  archive=cmake-3.10.3-Darwin-x86_64.tar.gz
+                  curl --fail --location --retry 3 "https://cmake.org/files/v3.10/$archive" -o "$archive"
+                  echo "e88d31a5200274407b7ea83cb2195ffc18cd6ceb1278b36c0501be6a118039a8  $archive" | shasum -a 256 -c -
+                  tar -xzf "$archive"
+                  cmake=$(find "$RUNNER_TEMP/cmake-3.10.3-Darwin-x86_64" -type f -path '*/Contents/bin/cmake' | head -1)
+                  test -x "$cmake"
+                  echo "CMAKE=$cmake" >> "$GITHUB_ENV"
+            - name: Compile the Mac player with TLS and Objective-C++ STT enabled
+              run: |
+                  set -eu
+                  root="$PWD"
+                  git submodule update --init external/curl/upstream external/aws-lc/upstream external/sdl2/upstream
+                  python3 -m venv "$RUNNER_TEMP/net-py"
+                  "$RUNNER_TEMP/net-py/bin/python" -m pip install fonttools
+                  mkdir -p "$RUNNER_TEMP/network-macos"
+                  cd "$RUNNER_TEMP/network-macos"
+                  "$CMAKE" --version | grep -Fx 'cmake version 3.10.3'
+                  "$CMAKE" "$root/flashVM" -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_DEPLOYMENT_TARGET=10.15 \
+                      -DCMAKE_OSX_SYSROOT="$(xcrun --sdk macosx --show-sdk-path)" \
+                      -DFVM_DEFS_FILE="$root/flashVM/cmake/profiles/player-jit.defs" -DFVM_BUILD_DESKTOP_FRONTEND=ON \
+                      -DFVM_ENABLE_SDL_AUDIO=ON -DFVM_ENABLE_MACOS_STT=ON -DFVM_ENABLE_STYXRPC=OFF \
+                      -DFVM_BUILD_TESTS=ON -DFVM_BUILD_EXAMPLES=OFF -DFVM_PLAYER_HTTP=ON \
+                      -DPYTHON_EXECUTABLE="$RUNNER_TEMP/net-py/bin/python"
+                  "$CMAKE" --build . --target flashvm_player -- -j4
+                  "$CMAKE" --build . --target flashvm_frontend_bundled_network_sdk -- -j4
+                  ./frontend/flashvm_frontend_bundled_network_sdk
+                  ./frontend/flashvm_player --version
+
+    windows:
+        runs-on: windows-2022
+        timeout-minutes: 40
+        steps:
+            - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+              with:
+                  persist-credentials: false
+            - name: Select original Windows CMake 3.10.3 and host tools
+              shell: pwsh
+              run: |
+                  $archive = Join-Path $env:RUNNER_TEMP 'cmake-3.10.3-win64-x64.zip'
+                  Invoke-WebRequest 'https://cmake.org/files/v3.10/cmake-3.10.3-win64-x64.zip' -OutFile $archive
+                  if ((Get-FileHash $archive -Algorithm SHA256).Hash.ToLowerInvariant() -ne '3bd57d1cfcf720a4cc72db77bda4c76a7b700fb0341821ad868963ad28856cd0') { throw 'CMake archive checksum mismatch' }
+                  Expand-Archive $archive -DestinationPath $env:RUNNER_TEMP
+                  "CMAKE=$env:RUNNER_TEMP\cmake-3.10.3-win64-x64\bin\cmake.exe" >> $env:GITHUB_ENV
+                  git submodule update --init external/curl/upstream external/sdl2/upstream
+                  python -m pip install fonttools
+            - name: Compile and run Schannel SDK identity with the original CMake
+              shell: cmd
+              run: |
+                  call "C:\Program Files\Microsoft Visual Studio\2022\Enterprise\VC\Auxiliary\Build\vcvars64.bat" || exit /b 1
+                  "%CMAKE%" --version || exit /b 1
+                  mkdir "%RUNNER_TEMP%\network-win"
+                  cd /d "%RUNNER_TEMP%\network-win"
+                  "%CMAKE%" -G Ninja "%GITHUB_WORKSPACE%\flashVM" -DCMAKE_BUILD_TYPE=Release -DFVM_DEFS_FILE="%GITHUB_WORKSPACE%\flashVM\cmake\profiles\player-jit.defs" -DFVM_BUILD_DESKTOP_FRONTEND=ON -DFVM_ENABLE_SDL_AUDIO=ON -DFVM_ENABLE_STYXRPC=OFF -DFVM_BUILD_TESTS=ON -DFVM_BUILD_EXAMPLES=OFF -DFVM_PLAYER_HTTP=ON || exit /b 1
+                  "%CMAKE%" --build . --target flashvm_player -- -j4 || exit /b 1
+                  "%CMAKE%" --build . --target flashvm_frontend_bundled_network_sdk -- -j4 || exit /b 1
+                  frontend\flashvm_frontend_bundled_network_sdk.exe || exit /b 1
+                  frontend\flashvm_player.exe --version || exit /b 1

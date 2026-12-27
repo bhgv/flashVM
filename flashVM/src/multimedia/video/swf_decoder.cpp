@@ -119,3 +119,50 @@ FVM_Result fvm_video_decoder_extent(FVM_VideoDecoder *decoder, unsigned &width, 
     height = decoder->height;
     return FVM_OK;
 }
+
+
+/* EN/RU: See avc_decoder.hpp. / См. avc_decoder.hpp. */
+bool fvm_avc_decoder_has()
+{
+    return fvm_ffmpeg_avc_has();
+}
+
+
+/* EN/RU: See avc_decoder.hpp. / См. avc_decoder.hpp. */
+FVM_Result fvm_avc_decoder_create(const unsigned char *config, size_t size, FVM_VideoDecoder **out)
+{
+    if (!out || !config || !size || size > FVM_VIDEO_MAX_PACKET)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    FVM_VideoDecoder *decoder = new (std::nothrow) FVM_VideoDecoder(0, 0);
+    if (!decoder)
+    {
+        return FVM_OUT_OF_MEMORY;
+    }
+    const FVM_Result result = fvm_ffmpeg_avc_create(config, size, &decoder->ffmpeg);
+    if (result != FVM_OK)
+    {
+        delete decoder;
+        return result;
+    }
+    *out = decoder;
+    return FVM_OK;
+}
+
+
+/* EN/RU: See avc_decoder.hpp. / См. avc_decoder.hpp. */
+FVM_Result fvm_avc_decoder_send(FVM_VideoDecoder *decoder, const unsigned char *packet,
+                                size_t size, unsigned long dts, double pts, bool key)
+{
+    return decoder && decoder->ffmpeg ? fvm_ffmpeg_avc_send(decoder->ffmpeg, packet, size, dts, pts, key) :
+        FVM_INVALID_ARGUMENT;
+}
+
+
+/* EN/RU: See avc_decoder.hpp. / См. avc_decoder.hpp. */
+FVM_Result fvm_avc_decoder_receive(FVM_VideoDecoder *decoder, FVM_AVCReceive &state, double &timestamp)
+{
+    return decoder && decoder->ffmpeg ? fvm_ffmpeg_avc_receive(decoder->ffmpeg, state, timestamp) :
+        FVM_INVALID_ARGUMENT;
+}

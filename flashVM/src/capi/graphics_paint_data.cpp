@@ -3,6 +3,7 @@
  * RU: Нативные данные стилей для общего сохраняющего C ABI Graphics.
  */
 #include "graphics_paint_data.hpp"
+#include "../standard/shader_paint.hpp"
 #include "graphics_gradient_data.hpp"
 #include "../avm2/graphics_data_value.hpp"
 #include "../avm2/matrix.hpp"
@@ -82,6 +83,27 @@ FVM_Result fvm_graphics_batch_bitmap(FVM_Context *context, FVM_Object &record,
 
 
 /* [GC:] EN/RU: See graphics_paint_data.hpp. / См. graphics_paint_data.hpp. */
+FVM_Result fvm_graphics_batch_shader(FVM_Context *context, FVM_Object &record,
+    FVM_Object &data, bool stroke)
+{
+    using namespace fvm_avm2;
+    const FVM_Value shader = load_slot(&record, LibraryFirst);
+    const FVM_Value matrix = load_slot(&record, LibrarySecond);
+    FVM_Affine transform = {1, 0, 0, 1, 0, 0};
+    if (matrix.type != FVM_VALUE_NULL)
+    {
+        const FVM_Object *value = matrix_value(context, matrix);
+        if (!value)
+        {
+            return FVM_INVALID_ARGUMENT;
+        }
+        transform = matrix_snapshot(*value);
+    }
+    return fvm_movieclip_shader_style(context, &data, shader, transform, stroke);
+}
+
+
+/* [GC:] EN/RU: See graphics_paint_data.hpp. / См. graphics_paint_data.hpp. */
 FVM_Result fvm_graphics_batch_stroke(FVM_Context *context, FVM_ExecutionWorkScope &work,
     FVM_Object &record, FVM_Object &data, size_t &remaining)
 {
@@ -107,7 +129,7 @@ FVM_Result fvm_graphics_batch_stroke(FVM_Context *context, FVM_ExecutionWorkScop
     const GlobalNative paint = library_value_id(context, fill);
     if (fill.type != FVM_VALUE_NULL && paint != NativeGraphicsSolidFill &&
         paint != NativeGraphicsGradientFill && paint != NativeGraphicsBitmapFill &&
-        paint != NativeGraphicsEndFill)
+        paint != NativeGraphicsEndFill && paint != NativeGraphicsShaderFill)
     {
         return FVM_INVALID_ARGUMENT;
     }
@@ -148,6 +170,10 @@ FVM_Result fvm_graphics_batch_stroke(FVM_Context *context, FVM_ExecutionWorkScop
     if (style.enabled && paint == NativeGraphicsGradientFill)
     {
         return fvm_graphics_batch_gradient(context, work, *fill.object, data, remaining, true);
+    }
+    if (style.enabled && paint == NativeGraphicsShaderFill)
+    {
+        return fvm_graphics_batch_shader(context, *fill.object, data, true);
     }
     if (style.enabled && paint == NativeGraphicsBitmapFill)
     {

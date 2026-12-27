@@ -378,6 +378,7 @@ recvdesktopinput(desktop: ref DesktopState): (ref Uibridge->Message, ref PairedI
             desktop.previewbusy = 0;
             if (windows[preview.slot-1] == preview.owner) {
                 if (preview.movie == nil) {
+                    revealvectorfailure(desktop, preview);
                     objectnote(desktop, preview.error, 0);
                 } else {
                     if (preview.debug) {

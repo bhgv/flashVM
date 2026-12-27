@@ -77,3 +77,88 @@
   is an owner-loop callback and does not meet that separate-thread requirement.
   Do not label syntax-only recognition or native preview callbacks as completed
   AS closure/task lowering. Track executable coverage and pending UI ports.
+
+
+## Event-driven IDE rendering
+
+- IDE input, mutations, raster submission and presentation are event-driven.
+  SWF frame events are reserved for compatibility. A presentation shows a
+  completed revision and does not schedule another pass by itself.
+- A visual change marks the changed node and all compositing ancestors up to
+  the owning render root. The change immediately schedules background work.
+  Pass immutable inputs to a bounded worker pool and combine results in painter
+  order. The display owner accepts only results for a current revision.
+- Test each node's clean state before visiting its children. Composite a clean
+  node as a single cached bitmap without enumerating descendants or rerecording
+  their paints. At a dirty parent, follow only dirty branches and composite clean
+  siblings from cache. If the root is clean, reuse the presented texture.
+- Track content changes separately from placement changes. For an eligible
+  move, keep the bitmap and update the union of the old and new bounds. Include
+  affected overlap, masks and blend dependencies in damage calculations.
+  Compose and upload only the changed area.
+- A full traversal or repaint is reserved for initialization or a global
+  invalidation with no usable retained pixels. Ordinary input, edits, tab
+  switches, scrolling, dragging, exposes and misses in a local cache never
+  justify rebuilding the desktop. Recover only the affected subtree when a
+  local cache cannot be used. Record a specific reason for every full rebuild.
+  Acceptance tests for routine interactions must detect a fallback to it.
+
+### Independent composition planes
+
+- Each independently composited Clutter3D plane and each corresponding SDL3
+  texture target owns a separate render root, dirty revision, cached texture,
+  and persistent background coordinator. Dirty planes run concurrently. A clean
+  plane keeps its texture and schedules no raster work. Publish each ready
+  plane independently unless a mask, blend, or other dependency requires
+  another plane's output.
+- A plane coordinator may dispatch independent dirty branches concurrently.
+  Reuse worker threads under a shared concurrency budget. Compose a parent
+  once its required child results are ready. Keep a worker available for ready
+  tasks while dependent work awaits completion.
+- Keep compositor calls and presentation on the thread required by the backend.
+  Background workers receive immutable inputs and own separate output buffers.
+  Verify that two dirty planes can start before either finishes, that one can
+  be published while the other is still rendering, and that idle planes issue
+  no work. See the [host layer design](../flashVM/doc/HOST_LAYERS.md#independent-plane-roots).
+
+### Правила отрисовки IDE
+
+- Ввод, изменения, постановка заданий и показ результата работают по событиям.
+  Кадровые события SWF оставлены для совместимости. Показ готовой ревизии сам
+  по себе не запускает следующий проход.
+- Изменение помечает визуальный узел и всех его композитных предков до корня
+  отрисовки и сразу ставит фоновое задание. Ограниченный пул потоков получает
+  неизменяемые данные, результаты собираются в порядке наложения. Владелец
+  отображения принимает только актуальную ревизию.
+- Проверять признак изменения до обхода детей. Чистый узел брать одним готовым
+  битмапом без перечисления потомков и повторной записи их команд. В грязном
+  узле обходить только грязные ветви, а чистые соседние ветви брать из кэша.
+  При чистом корне использовать уже показанную текстуру.
+- Различать изменения содержимого и положения. Когда перенос сохраняет растр,
+  использовать прежний битмап и обновлять объединение старой и новой областей.
+  Учитывать перекрытия, маски и зависимости смешивания. Собирать и загружать
+  только изменившуюся область.
+- Полный обход или перерисовка допустимы только при инициализации или глобальной
+  инвалидизации, когда сохранённые пиксели больше нельзя использовать. Ввод,
+  правка, смена вкладки, прокрутка, перетаскивание, expose и промах локального
+  кэша не повод пересобирать стол. Восстанавливать только затронутое поддерево.
+  Для каждой полной пересборки записывать причину. Приёмочные тесты штатных
+  действий должны обнаруживать переход на этот путь.
+
+### Независимые плоскости композиции
+
+- У каждой независимо компонуемой плоскости Clutter3D и соответствующей ей
+  текстуры SDL3 свой корень, ревизия, сохранённый растр и постоянный фоновый
+  координатор. Грязные плоскости работают параллельно. Чистая плоскость
+  сохраняет текстуру без задания на растеризацию. Готовую плоскость можно
+  показать сразу, если маска, смешивание или другая операция не требуют
+  результата соседней плоскости.
+- Координатор плоскости может параллельно отправлять независимые грязные
+  ветви рабочим потокам. Переиспользовать потоки с общим бюджетом
+  параллельной работы. Собирать родителя по готовности нужных потомков.
+  Пока зависимые задания ждут результатов, потоки должны брать готовую работу.
+- Вызовы композитора и показ выполнять в потоке, требуемом бэкендом.
+  Фоновые потоки получают неизменяемые входы и пишут в раздельные буферы.
+  Проверять, что две грязные плоскости могут начать одновременно, готовую
+  плоскость можно показать до завершения другой, а чистые не ставят заданий.
+  См. [архитектуру слоёв хоста](../flashVM/doc/HOST_LAYERS.ru.md#независимые-корни-плоскостей).

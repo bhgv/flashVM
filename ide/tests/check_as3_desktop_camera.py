@@ -316,7 +316,8 @@ def replay(out, work, mode, scenario, filename="Scene.svg", timeout=35, view="AS
                     "PASS Debug Movie source gutter cleared the guest-confirmed breakpoint",
                     "PASS Debug Movie refused an unmapped line without drawing a breakpoint", expected[-1]]
     if scenario == "text-scroll":
-        expected = ["PASS AS3 source scrolled both axes, cancelled and released outside with Dis paused", expected[-1]]
+        expected = ["PASS AS3 source consumed fractional wheel vertically and with Shift horizontally, "
+                    "cancelled and released outside with Dis paused", expected[-1]]
     if scenario == "terminal-scroll":
         expected = ["PASS AS3 terminal kept scrollback and followed new output only from the end", expected[-1]]
     if scenario == "debug-session":
@@ -523,7 +524,7 @@ def replay(out, work, mode, scenario, filename="Scene.svg", timeout=35, view="AS
         if (work / filename).read_bytes() != VIEWPORT_SOURCE.encode() or any(
                 line.startswith("FVM_PAIRED_CAMERA move ") for line in lines):
             raise RuntimeError(f"{mode} text scroll changed the source file or moved the desktop")
-        print(f"PASS {mode} AS3 local source viewport and scrollbar capture with Dis paused", flush=True)
+        print(f"PASS {mode} AS3 fine wheel and Shift-wheel over the source viewport with Dis paused", flush=True)
         return
     if scenario == "terminal-scroll":
         if (work / filename).read_bytes() != SCROLL_PROGRAM.encode():

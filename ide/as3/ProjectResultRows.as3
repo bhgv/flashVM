@@ -1,0 +1,84 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Own the bounded project result list and certify its current pixels to the desktop.
+ * RU: Владеть ограниченным списком результатов и подтверждать его текущие пиксели рабочему столу.
+ */
+package desktop {
+    import flash.display.Sprite;
+    import flashvm.StyxTerminal;
+
+
+    public final class ProjectResultRows extends Sprite {
+        public var buttons:* = []; // EN/RU: Recycled input controls / переиспользуемые кнопки.
+        private var revision:Number = 0; // EN/RU: Visual changes to this layer / изменения рисунка этого слоя.
+        private var stamped:Boolean = false; // EN/RU: The host holds the current revision / владелец получил текущую ревизию.
+
+
+        // EN: Build ten rows in the result rectangle, with room for their full button extents.
+        // RU: Разместить десять строк в прямоугольнике результатов по полному размеру их кнопок.
+        public function ProjectResultRows() {
+            super();
+            this.x = 4;
+            this.y = 62;
+            this.mouseEnabled = false;
+            var buttons:* = this.buttons;
+            var button:* = null;
+            for (var index:Number = 0; index < 10; index = index + 1) {
+                button = new ToolbarButton("", index * 28);
+                button.x = 0;
+                button.paper();
+                button.setWidth(224);
+                button.visible = false;
+                button.observePaint(this.changed);
+                this.addChild(button);
+                buttons.push(button);
+            }
+            WorkspaceLayout.mark(this, 64, 224, 280);
+            this.changed();
+        }
+
+
+        // EN: Return the live layer when its exact visual revision is available to the host.
+        // RU: Вернуть живой слой, если владелец отрисовки получил точную ревизию его рисунка.
+        public function retainedRoot():* {
+            return this.stamped ? this : null;
+        }
+
+
+        // EN: Advance the visual revision when a row's appearance or visibility changes.
+        // RU: Продвинуть ревизию рисунка при изменении вида или видимости строки.
+        private function changed():void {
+            var port:* = StyxTerminal;
+            this.stamped = false;
+            if (this.revision == 4294967295) {
+                return;
+            }
+            this.revision = this.revision + 1;
+            this.stamped = port != null && port.stampProjectRows != null &&
+                port.stampProjectRows(this, this.revision);
+        }
+
+
+        // EN: Show up to ten rows beginning at offset, without changing their input targets.
+        // RU: Показать до десяти строк начиная со смещения offset, сохраняя их цели ввода.
+        public function show(rows:*, offset:Number):void {
+            var buttons:* = this.buttons;
+            var button:* = null;
+            var row:* = null;
+            var path:* = null;
+            var name:String = "";
+            for (var index:Number = 0; index < buttons.length; index = index + 1) {
+                button = buttons[index];
+                row = rows[offset + index];
+                if (button.visible != (row != null)) {
+                    button.visible = row != null;
+                    this.changed();
+                }
+                if (row != null) {
+                    path = row[1];
+                    name = path.substr(path.lastIndexOf("/") + 1);
+                    button.setCaption(row[0] == "f" ? path : name + ":" + row[2] + "  " + row[3]);
+                }
+            }
+        }
+    }
+}

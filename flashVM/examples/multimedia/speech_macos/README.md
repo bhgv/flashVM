@@ -7,7 +7,7 @@ standalone executable. Он показывает то, что библиотек
 
 ## Подготовка приложения / Host preparation
 
-- Соберите CMake 3.16+ с настоящим Apple SDK, macOS deployment/runtime 10.15+, включённым
+- Соберите CMake 3.10+ с Apple Clang Objective-C++ и настоящим Apple SDK, macOS deployment/runtime 10.15+, включённым
   FVM_ENABLE_MACOS_STT. Link frameworks: Speech, AVFoundation, Foundation;
   ApplicationServices используется TTS. Подключите static FlashVM к app target.
 - Добавьте prepare.mm в Objective-C++ host target, сохраните C++98 для C++ части,

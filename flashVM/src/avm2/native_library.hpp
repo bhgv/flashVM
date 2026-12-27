@@ -22,6 +22,18 @@ bool library_reference(Type type);
 bool library_instance(FVM_Context *context, const FVM_Value &receiver, Type type);
 GlobalNative library_value_id(FVM_Context *context, const FVM_Value &receiver);
 
+
+/* EN: Shader classes and their dynamic instances (SWF 10).
+ * RU: Классы Shader и их динамические экземпляры (SWF 10). */
+inline bool shader_class(GlobalNative id)
+{
+    return id >= NativeShader && id <= NativeShaderFilter;
+}
+inline bool shader_dynamic(GlobalNative id)
+{
+    return id >= NativeShaderData && id <= NativeShaderInput;
+}
+
 /* [GC:] EN: Resolve a namespace value or a function in the current lexical domain.
  * RU: Разрешить значение пространства имён либо функцию в текущем домене. */
 bool library_namespace(GlobalNative id);

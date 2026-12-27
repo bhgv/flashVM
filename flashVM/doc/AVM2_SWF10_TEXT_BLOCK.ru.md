@@ -21,7 +21,7 @@ TextBlock(content:ContentElement = null, tabStops:Vector.<TabStop> = null,
 | textJustifier | TextJustifier | Чтение/запись: независимая копия настроек. Null в конструкторе выбирает SpaceJustifier("en"). |
 | lineRotation | String | Чтение/запись: rotate0, rotate90, rotate180, rotate270. |
 | baselineZero | String | Чтение/запись: именованная базовая линия (не useDominantBaseline). |
-| bidiLevel | int | Чтение/запись: неотрицательный уровень вложения. |
+| bidiLevel | int | Чтение/запись: неотрицательный уровень вложения; компоновка принимает 0 или 1, ненулевые уровни в [строке с контекстом абзаца](AVM2_FTE_ATOMS.ru.md). |
 | applyNonLinearFontScaling | Boolean | Чтение/запись: запрошенная политика масштабирования. |
 | baselineFontDescription | FontDescription | Чтение/запись: удерживаемое описание или null. |
 | baselineFontSize | Number | Чтение/запись: неотрицательный размер в пикселях. |
@@ -38,7 +38,7 @@ TabStop(alignment:String = "start", position:Number = 0,
     decimalAlignmentToken:String = "")
 ```
 
-Три поля конструктора доступны для записи. Выравнивание: start, center, end, decimal. Позиция — неотрицательное смещение в пикселях, токен — строка с длиной для десятичного выравнивания. Среда проверяет настройки, но пока не компонует строки с табуляцией. TextBlock требует строго возрастающих позиций и конкретных ненулевых объектов TabStop. При чтении и записи выполняется копирование вектора и всех записей табуляции: изменения возвращённого объекта не влияют на блок. Независимый вектор сохраняет обычное поведение типизированного Vector.
+Три поля конструктора доступны для записи. Выравнивание: start, center, end, decimal. Позиция — неотрицательное смещение в пикселях, токен — строка с длиной для десятичного выравнивания. [Компоновка табуляции](AVM2_FTE_START_TABS.ru.md) использует явные позиции START/CENTER/END/DECIMAL; [контракт](FVM_FTE_COMPOSE_LINE_ALIGNED_TABS.ru.md) описывает ограничения токена и привязки. TextBlock требует строго возрастающих позиций и конкретных ненулевых объектов TabStop. При чтении и записи выполняется копирование вектора и всех записей табуляции: изменения возвращённого объекта не влияют на блок. Независимый вектор сохраняет обычное поведение типизированного Vector.
 
 ## TextJustifier, SpaceJustifier и EastAsianJustifier
 
@@ -63,7 +63,9 @@ TextJustifier — абстрактный класс. Конкретные экз
 
 ## Оставшаяся совместимость
 
-[Нативные строки TextLine](AVM2_SWF10_TEXT_LINE.ru.md) используют [компоновщик](AVM2_FTE_LINE_LAYOUT.ru.md) для явного горизонтального профиля одного листа. Создание, освобождение, поиск строки и инвалидирование реализованы; атомы/слова, смешанное содержимое, расширенная табуляция и выравнивание пока нет. Более поздние поля AIR/Flash и recreateTextLine не допущены. Исторический порядок ошибок и точная совместимость требуют эталонной проверки.
+[Нативные строки TextLine](AVM2_SWF10_TEXT_LINE.ru.md) используют [компоновщик](AVM2_FTE_LINE_LAYOUT.ru.md) для явного горизонтального профиля листа или [однородной группы](AVM2_FTE_GROUP_LAYOUT.ru.md). Создание, освобождение, поиск строки и инвалидирование реализованы; [запросы атомов TextLine и границ слов](AVM2_FTE_ATOMS.ru.md) поддержаны для профиля листа или [однородной группы](AVM2_FTE_GROUP_LAYOUT.ru.md); [навигация всего TextBlock](AVM2_FTE_BOUNDARY.ru.md) поддержана в действительном скомпонованном префиксе; расширенная табуляция и сложные режимы выравнивания пока нет. [SpaceJustifier](AVM2_FTE_SPACE_JUSTIFIER.ru.md) поддерживает межсловные режимы allButLast/allIncludingLast в одноформатном абзаце LTR. Более поздние поля AIR/Flash и recreateTextLine не допущены. Исторический порядок ошибок и точная совместимость требуют эталонной проверки.
+
+[Разные шрифты и размеры](AVM2_FTE_MIXED_FACES.ru.md) допустимы с общей политикой шейпинга. [Разные цвета и прозрачность](AVM2_FTE_MIXED_PAINT.ru.md) используют отдельные нативные контуры; другие смешанные политики пока открыты.
 
 Сигнатуры: [TextBlock](https://airsdk.dev/reference/actionscript/3.0/flash/text/engine/TextBlock.html), [TabStop](https://airsdk.dev/reference/actionscript/3.0/flash/text/engine/TabStop.html), [TextJustifier](https://airsdk.dev/reference/actionscript/3.0/flash/text/engine/TextJustifier.html), [SpaceJustifier](https://airsdk.dev/reference/actionscript/3.0/flash/text/engine/SpaceJustifier.html), [EastAsianJustifier](https://airsdk.dev/reference/actionscript/3.0/flash/text/engine/EastAsianJustifier.html).
 

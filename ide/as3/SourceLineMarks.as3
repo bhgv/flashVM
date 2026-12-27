@@ -6,6 +6,8 @@ package desktop {
     public final class SourceLineMarks {
         private var original:* = null; // EN/RU: Opened text / текст при открытии.
         private var saved:* = null; // EN/RU: Last saved text / последний сохранённый текст.
+        private var openedRows:*; // EN/RU: Parsed opening baseline / строки при открытии.
+        private var savedRows:*; // EN/RU: Parsed saved baseline / строки сохранённого файла.
         private var current:* = null; // EN/RU: Last live draft / последний живой черновик.
         private var lines:* = []; // EN/RU: Logical rows of the draft / логические строки черновика.
         private var bookmarks:* = []; // EN/RU: Bookmarked draft row indexes / индексы строк с закладками.
@@ -16,9 +18,10 @@ package desktop {
 
         // EN: Adopt the first source image as both the opening and saved baseline.
         // RU: Принять первый снимок исходника за исходное и сохранённое состояние.
-        public function open(text:String):void {
+        public function open(text:String, baseline:* = null):void {
             if (this.original == null) {
-                this.original = text;
+                this.original = baseline == null ? text : baseline;
+                this.openedRows = SourceLineMarks.rows(this.original);
                 this.save(text);
             }
         }
@@ -26,11 +29,38 @@ package desktop {
 
         // EN: Record the exact owner-acknowledged saved text.
         // RU: Запомнить точный подтверждённый владельцем сохранённый текст.
-        public function save(text:String):void {
+        public function save(text:String):Boolean {
             if (text != this.saved) {
                 this.saved = text;
+                this.savedRows = text == this.original ? this.openedRows : SourceLineMarks.rows(text);
                 this.current = null;
+                return true;
             }
+            return false;
+        }
+
+
+        // EN: Export changed rows of the saved text without referencing the live draft.
+        // RU: Передать правки сохранённого текста без ссылок на незаписанный черновик.
+        public function savedRecord():* {
+            var source:* = this.original;
+            var saved:* = this.saved;
+            if (source == null || saved == null || source == saved) {
+                return null;
+            }
+            var lines:* = this.savedRows;
+            var changed:* = this.changed(this.openedRows, lines);
+            var result:* = [];
+            var preview:* = null;
+            var units:Number = source.length + saved.length;
+            for (var index:Number = 0; index < lines.length; index = index + 1) {
+                if (changed[index]) {
+                    preview = lines[index].substr(0, 120).split("\t").join(" ");
+                    result.push([index + 1, preview]);
+                    units = units + preview.length + 16;
+                }
+            }
+            return [source, saved, result, units];
         }
 
 
@@ -49,8 +79,9 @@ package desktop {
                 this.bookmarks = this.relocate(this.align(prior, rows), bookmarks);
             }
             this.lines = rows;
-            this.dirty = this.changed(this.saved, text, rows);
-            this.committed = this.changed(this.original, text, rows);
+            this.dirty = text == this.saved ? [] : this.changed(this.savedRows, rows);
+            this.committed = this.saved == this.original ? this.dirty :
+                text == this.original ? [] : this.changed(this.openedRows, rows);
             this.revision = this.revision + 1;
         }
 
@@ -63,6 +94,22 @@ package desktop {
             var committed:* = this.committed;
             var bookmarks:* = this.bookmarks;
             return (dirty[index] ? 1 : committed[index] ? 2 : 0) + (bookmarks.indexOf(index) >= 0 ? 4 : 0);
+        }
+
+
+        // EN: Return one-based logical lines changed since save or opening, excluding bookmarks.
+        // RU: Вернуть логические строки с правками после сохранения или открытия, без закладок.
+        public function changedRows():* {
+            var lines:* = this.lines;
+            var dirty:* = this.dirty;
+            var committed:* = this.committed;
+            var changed:* = [];
+            for (var index:Number = 0; index < lines.length; index = index + 1) {
+                if (dirty[index] || committed[index]) {
+                    changed.push([index + 1, lines[index]]);
+                }
+            }
+            return changed;
         }
 
 
@@ -191,11 +238,7 @@ package desktop {
 
         // EN: Flag inserted or edited rows. A pure deletion marks its nearest visible edge.
         // RU: Отметить добавленные и изменённые строки. Чистое удаление отметить на ближайшей строке.
-        private function changed(base:String, text:String, rows:*):* {
-            if (base == text) {
-                return [];
-            }
-            var before:* = SourceLineMarks.rows(base);
+        private function changed(before:*, rows:*):* {
             var pairs:* = this.align(before, rows);
             var marked:* = [];
             var old:Number = 0;

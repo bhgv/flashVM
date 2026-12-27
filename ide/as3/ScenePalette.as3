@@ -23,6 +23,7 @@ package desktop {
         private var title:String; // EN/RU: Document name / имя документа.
         private var wire:String; // EN/RU: Current exposure / экспозиция.
         private var timeline:* = new VectorTimeline(); // EN/RU: Key strip / сетка кадров.
+        private var thumbnailDirty:Boolean = false; // EN/RU: Coalesce artwork previews after paint / объединить эскизы после перерисовки.
         private var tab:Number = 0; // EN/RU: Local page / локальная вкладка.
         private var positioned:Boolean = false; // EN/RU: Initial placement / начальное положение.
         private var drag:* = null; // EN/RU: Screen capture / захват заголовка.
@@ -189,6 +190,16 @@ package desktop {
             this.raise();
         }
 
+        // EN: Open the selected scene view, even when its window was minimized.
+        // RU: Открыть выбранную вкладку сцены, даже если окно было свёрнуто.
+        public function selectTab(tab:Number):void {
+            if (this.tab != tab) {
+                this.tab = tab;
+                this.paint();
+            }
+            this.reveal();
+        }
+
         // EN: Raise from a title, body or control press.
         // RU: Поднять при нажатии на заголовок, тело или контрол.
         public function raise():void {
@@ -217,7 +228,7 @@ package desktop {
                     }
                     this.visible = !this.hidden;
                     if (layout != null) {
-                        layout.palette(this, true);
+                        layout.palette(this, false);
                     }
                     this.mouseChildren = true;
                     return true;
@@ -226,6 +237,11 @@ package desktop {
             }
             if (this.flight == "" && this.requested != this.painted && input.send(this.requested, 1)) {
                 this.flight = this.requested;
+            }
+            if (this.thumbnailDirty && layout != null && this.visible) {
+                this.thumbnailDirty = false;
+                layout.palette(this, false);
+                return true;
             }
             return false;
         }
@@ -367,10 +383,7 @@ package desktop {
                 this.label(DesktopSkin.vectorText("Export from the root scene", this.russian), 10, 55, 390, 0x213948);
             }
             this.epoch = this.epoch + 1;
-            var layout:* = this.layout;
-            if (layout != null) {
-                layout.palette(this, true);
-            }
+            this.thumbnailDirty = true;
         }
 
 
@@ -483,12 +496,14 @@ package desktop {
             var point:* = plane.globalToLocal(new Point(x, y));
             var layout:* = this.layout;
             layout.moveRoot(panel, drag[2] + point.x - drag[0], drag[3] + point.y - drag[1]);
-            layout.palette(this, false);
             var port:* = StyxTerminal;
             var position:* = plane.localToGlobal(new Point(this.x, this.y));
             if (port != null && port.previewPaneDrag != null && (this.renderedDrag || x != drag[4] || y != drag[5])) {
                 this.renderedDrag = port.previewPaneDrag(this.windowKey(), drag[4], drag[5],
                     position.x - drag[6].x, position.y - drag[6].y, false);
+            }
+            if (!this.renderedDrag) {
+                layout.palette(this, false);
             }
         }
 
@@ -520,6 +535,8 @@ package desktop {
         public function releaseFrame(ticket:String, x:Number, y:Number):String {
             this.moveFrame(x, y);
             this.stopDrag();
+            var layout:* = this.layout;
+            layout.palette(this, false);
             return "";
         }
 

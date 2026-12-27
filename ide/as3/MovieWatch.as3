@@ -21,6 +21,8 @@ package desktop {
         private var lastAuto:String = ""; // EN/RU: Tried stop and cursor / проверенные остановка и курсор.
         private var pagePending:String = ""; // EN/RU: Exact query still outstanding / точный ожидающий запрос.
         private var pinnedRows:Number = 0; // EN/RU: Pinned rows before the graph listing / строки наблюдений перед полями.
+        public var sourceUnit:Number = 0; // EN/RU: Exact current source unit / текущая единица исходника.
+        public var sourcePins:* = new MovieSourceWatches(); // EN/RU: Guest manifest pins / наблюдения манифеста гостя.
         public var lastFrame:Number = 0; // EN/RU: Last captured frame with values / последний кадр со значениями.
 
 
@@ -248,8 +250,10 @@ package desktop {
         // RU: Передать на холст только имена, значения и номера объектов из текущей копии.
         public function display(canvas:*, frame:Number, russian:Boolean, stopped:Boolean, writable:Boolean):void {
             var memory:* = this.memory;
+            var sourcePins:* = this.sourcePins;
             var pins:* = memory.displays(frame, this.fields);
-            canvas.show(frame, pins.concat(memory.formulaDisplays(frame)), this.cardSnapshot(frame), russian,
+            canvas.show(frame, pins.concat(sourcePins.displays(stopped ? this.sourceUnit : 0, this.fields, memory, this.token, russian),
+                memory.formulaDisplays(frame)), this.cardSnapshot(frame), russian,
                 [stopped, writable && this.task == 0]);
         }
 
@@ -266,6 +270,11 @@ package desktop {
         // RU: Выполнить команду по точному имени карточки в кадре, сохранив выделение во вкладке «Поля».
         public function cardAction(command:String, path:String, port:*, guest:*, graph:*, host:*, stopped:Boolean):* {
             var memory:* = this.memory;
+            var sourcePins:* = this.sourcePins;
+            if (path.charAt(0) == "@") {
+                sourcePins.action(command, path, port);
+                return null;
+            }
             if (path.charAt(0) == "=") {
                 memory.formulaAction(command, this.frame, path.substr(1), port);
                 return null;
@@ -325,13 +334,18 @@ package desktop {
 
         // EN: Resolve an explicitly selected dotted name against copied frame fields at each stop.
         // RU: На каждой остановке искать явно выбранное составное имя в копии полей кадра.
-        public function pinName(frame:Number, name:String):void {
+        public function pinName(frame:Number, name:String, unit:Number, label:String):void {
             var path:* = name.split(".");
             var memory:* = this.memory;
             for (var i:Number = 0; i < path.length; i = i + 1) {
                 path[i] = MovieDebugData.hex(path[i]);
             }
-            memory.pin(frame, path.join("/"));
+            var sourcePins:* = this.sourcePins;
+            if (unit > 0) {
+                sourcePins.pin(unit, name, label, path.join("/"));
+            } else {
+                memory.pin(frame, path.join("/"));
+            }
         }
 
 

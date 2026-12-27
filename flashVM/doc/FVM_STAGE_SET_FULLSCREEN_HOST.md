@@ -4,7 +4,7 @@
 
 [`fvm_stage_set_fullscreen_host`](../include/flashvm/stage_fullscreen.h#L57) in [flashvm/stage_fullscreen.h](../include/flashvm/stage_fullscreen.h)
 registers an optional window adapter in `libflashvm`. Call it on the VM owner
-after importing the AS3 root with `fvm_swf_root` and before the first tick. Pass the loaded
+after importing the AS3 root with [`fvm_swf_root`](../include/flashvm/swf.h#L146) and before the first tick. Pass the loaded
 `context`, the `host` function and its `userdata`. A null function clears
 the binding. The adapter is borrowed through the last call or context
 destruction. Replacing or clearing an active binding first requests exit
@@ -58,5 +58,6 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_stage_set_fullscreen_host` | function | [include/flashvm/stage_fullscreen.h:57](../include/flashvm/stage_fullscreen.h#L57) |
 | `fvm_stage_sync_fullscreen` | function | [include/flashvm/stage_fullscreen.h:64](../include/flashvm/stage_fullscreen.h#L64) |
 | `FVM_StageFullscreenDisplay` | struct | [include/flashvm/stage_fullscreen.h:20](../include/flashvm/stage_fullscreen.h#L20) |
+| `fvm_swf_root` | function | [include/flashvm/swf.h:146](../include/flashvm/swf.h#L146) |
 | `FVM_UNSUPPORTED` | enum constant | [include/flashvm/flashvm.h:48](../include/flashvm/flashvm.h#L48) |
 <!-- source-links:end -->

@@ -81,7 +81,7 @@ foreach(optimized IN ITEMS false true)
         if(FVM_ENABLE_AGG OR FVM_ENABLE_CAIRO)
             add_test(NAME "flashvm_swf9_MarkupLayout_${optimized}" COMMAND flashvm_test_avm2_player9_sources
                 --markup-layout "${FVM_SWF9_FIXTURES}/MarkupLayout-${optimized}.swf"
-                "${PROJECT_SOURCE_DIR}/tests/fixtures/geometry.ttf")
+                "${FVM_TEST_FONT_DIR}/geometry.ttf")
             set_tests_properties("flashvm_swf9_MarkupLayout_${optimized}" PROPERTIES LABELS "swf9-corpus;swf9-pixels" TIMEOUT 30)
         endif()
     endif()
@@ -181,40 +181,40 @@ if(FVM_ENABLE_FONTS AND (FVM_ENABLE_AGG OR FVM_ENABLE_CAIRO))
         target_link_libraries(flashvm_test_avm2_text_composition PRIVATE flashvm_player_host)
     endif()
     add_test(NAME flashvm_swf9_Text COMMAND flashvm_tests_avm2_text
-        "${PROJECT_SOURCE_DIR}/tests/fixtures/geometry.ttf"
+        "${FVM_TEST_FONT_DIR}/geometry.ttf"
         "${FVM_SWF9_FIXTURES}/Text-true.swf" "${FVM_SWF9_FIXTURES}/Text-false.swf")
     set_tests_properties(flashvm_swf9_Text PROPERTIES LABELS swf9-corpus TIMEOUT 30)
     add_test(NAME flashvm_swf9_TextSelection COMMAND flashvm_tests_avm2_text --selection
-        "${PROJECT_SOURCE_DIR}/tests/fixtures/geometry.ttf"
+        "${FVM_TEST_FONT_DIR}/geometry.ttf"
         "${FVM_SWF9_FIXTURES}/TextSelection-false.swf" "${FVM_SWF9_FIXTURES}/TextSelection-true.swf")
     set_tests_properties(flashvm_swf9_TextSelection PROPERTIES LABELS swf9-corpus TIMEOUT 30)
     foreach(optimized IN ITEMS false true)
         if(EXISTS "${FVM_SWF9_FIXTURES}/Font-${optimized}.swf" AND
            EXISTS "${FVM_SWF9_FIXTURES}/FontLibrary-${optimized}.swf")
             add_test(NAME "flashvm_swf9_Player9FontLibrary_${optimized}" COMMAND flashvm_tests_avm2_text --registered-fonts
-                "${PROJECT_SOURCE_DIR}/tests/fixtures/geometry.ttf"
+                "${FVM_TEST_FONT_DIR}/geometry.ttf"
                 "${FVM_SWF9_FIXTURES}/Font-${optimized}.swf" "${FVM_SWF9_FIXTURES}/FontLibrary-${optimized}.swf")
             set_tests_properties("flashvm_swf9_Player9FontLibrary_${optimized}" PROPERTIES LABELS swf9-corpus TIMEOUT 30)
         endif()
         add_test(NAME "flashvm_swf9_TextCharacters_${optimized}" COMMAND flashvm_tests_avm2_text --reference
-            "${PROJECT_SOURCE_DIR}/tests/fixtures/geometry.ttf"
+            "${FVM_TEST_FONT_DIR}/geometry.ttf"
             "${FVM_SWF9_FIXTURES}/TextCharacters-${optimized}.swf" "${swf9_traces}/text-characters.txt")
         set_tests_properties("flashvm_swf9_TextCharacters_${optimized}" PROPERTIES LABELS swf9-corpus TIMEOUT 30)
         add_test(NAME "flashvm_swf9_TextComposition_${optimized}" COMMAND flashvm_test_avm2_text_composition
-            "${FVM_SWF9_FIXTURES}/TextComposition-${optimized}.swf" "${PROJECT_SOURCE_DIR}/tests/fixtures/geometry.ttf")
+            "${FVM_SWF9_FIXTURES}/TextComposition-${optimized}.swf" "${FVM_TEST_FONT_DIR}/geometry.ttf")
         set_tests_properties("flashvm_swf9_TextComposition_${optimized}" PROPERTIES LABELS swf9-corpus TIMEOUT 30)
         if(TARGET flashvm_player_host AND NOT ANDROID)
             add_test(NAME "flashvm_swf9_SDLTextComposition_${optimized}" COMMAND flashvm_test_avm2_text_composition
-                "${FVM_SWF9_FIXTURES}/TextComposition-${optimized}.swf" "${PROJECT_SOURCE_DIR}/tests/fixtures/geometry.ttf" --sdl)
+                "${FVM_SWF9_FIXTURES}/TextComposition-${optimized}.swf" "${FVM_TEST_FONT_DIR}/geometry.ttf" --sdl)
             set_tests_properties("flashvm_swf9_SDLTextComposition_${optimized}" PROPERTIES TIMEOUT 30
                 ENVIRONMENT "SDL_VIDEODRIVER=dummy;SDL_RENDER_DRIVER=software")
         endif()
         add_test(NAME "flashvm_swf9_Player9TextField_${optimized}" COMMAND flashvm_tests_avm2_text --wheel
-            "${PROJECT_SOURCE_DIR}/tests/fixtures/geometry.ttf"
+            "${FVM_TEST_FONT_DIR}/geometry.ttf"
             "${FVM_SWF9_FIXTURES}/Player9TextField-${optimized}.swf" "${swf9_traces}/player9-text-field.txt")
         set_tests_properties("flashvm_swf9_Player9TextField_${optimized}" PROPERTIES LABELS swf9-corpus TIMEOUT 30)
         add_test(NAME "flashvm_swf9_Player9TextOptions_${optimized}" COMMAND flashvm_tests_avm2_text --reference
-            "${PROJECT_SOURCE_DIR}/tests/fixtures/geometry.ttf"
+            "${FVM_TEST_FONT_DIR}/geometry.ttf"
             "${FVM_SWF9_FIXTURES}/Player9TextOptions-${optimized}.swf" "${swf9_traces}/player9-text-options.txt")
         set_tests_properties("flashvm_swf9_Player9TextOptions_${optimized}" PROPERTIES LABELS swf9-corpus TIMEOUT 30)
     endforeach()

@@ -183,10 +183,10 @@ voice. Its C API is deprecated on newer SDKs but remains an explicit native
 adapter; no claim of modern AVSpeech feature parity is made. Keep voice lifecycle
 on the host main thread and configure audible output/installed voice beforehand.
 
-STT requires macOS 10.15+, CMake 3.16+ Objective-C++ support, an appropriate SDK and
+STT requires macOS 10.15+, an Apple Clang Objective-C++ compiler, CMake 3.10+ and an appropriate SDK. Enable
 FVM_ENABLE_MACOS_STT=ON (default on Apple). CMake links Speech, AVFoundation and
 Foundation and compiles the `.mm` adapter without ARC, retaining C++98 for its C++
-portion. Older SDKs can disable this provider; the STT factory then reports
+portion. On CMake 3.10–3.15 the sources explicitly use Clang Objective-C++ through the CXX language; the newer OBJCXX language is not required. Older SDKs can disable this provider; the STT factory then reports
 UNSUPPORTED. The host's deployment target/runtime must actually support these
 frameworks; a Linux compile does not verify that deployment.
 

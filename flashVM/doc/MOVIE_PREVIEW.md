@@ -2,10 +2,10 @@
 
 [Русский](MOVIE_PREVIEW.ru.md) · [C debugger API](DEBUG_API.md) · [IDE debugger](../../ide/DEBUGGER.md)
 
-[`fvm_paired_preview_install`](../include/flashvm/movie_preview.h#L18) adds
+[`fvm_paired_preview_install`](../include/flashvm/movie_preview.h#L20) adds
 `openMoviePreview` and `openMovieDebug` to a host-owned ActionScript
 object. Include `flashvm/movie_preview.h` and link `flashvm`. Call the
-function on the owning thread with the object's [`FVM_Context`](../src/core/runtime.hpp#L353) and a rooted
+function on the owning thread with the object's [`FVM_Context`](../src/core/runtime.hpp#L379) and a rooted
 input object. It returns [`FVM_OK`](../include/flashvm/flashvm.h#L44) or the registration error. The caller
 owns the input object and publishes it to ActionScript.
 
@@ -78,7 +78,7 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `FVM_Context` | struct | [src/core/runtime.hpp:353](../src/core/runtime.hpp#L353) |
+| `FVM_Context` | struct | [src/core/runtime.hpp:379](../src/core/runtime.hpp#L379) |
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
-| `fvm_paired_preview_install` | function | [include/flashvm/movie_preview.h:18](../include/flashvm/movie_preview.h#L18) |
+| `fvm_paired_preview_install` | function | [include/flashvm/movie_preview.h:20](../include/flashvm/movie_preview.h#L20) |
 <!-- source-links:end -->

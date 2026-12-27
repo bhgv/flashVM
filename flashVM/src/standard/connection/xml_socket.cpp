@@ -290,6 +290,20 @@ FVM_Result dispatch(FVM_Context *context, FVM_XmlSocketConnection *entry)
 {
     for (unsigned int i = 0; entry->active && i < pump_events; ++i)
     {
+        size_t queued = 0;
+        double total = 0;
+        // EN: Deliver write progress only after connect, before retiring at EOF.
+        // RU: Доставить ход записи после connect, до освобождения при EOF.
+        if (entry->binary && entry->connected &&
+            fvm_xml_socket_job_progress(entry->job, true, queued, total))
+        {
+            const FVM_Result progress = fvm_avm2::binary_socket_progress(*entry->object, queued, total);
+            if (progress != FVM_OK)
+            {
+                return progress;
+            }
+            continue;
+        }
         FVM_XmlSocketPacket *packet = 0;
         const FVM_XmlSocketEvent event = entry->job
             ? fvm_xml_socket_job_next(entry->job, &packet) : FVM_XML_SOCKET_FAILED;
@@ -353,68 +367,7 @@ FVM_Result dispatch(FVM_Context *context, FVM_XmlSocketConnection *entry)
 #endif
 }
 
-/* EN/RU: See binary_socket.hpp. / См. binary_socket.hpp. */
-FVM_Result connect_binary_socket(FVM_Object &socket, const FVM_Value &value, int port)
-{
-#ifdef OS_PORTS
-    const Origin source = origin(socket.owner);
-    const fvm_detail::string host = value.type == FVM_VALUE_NULL ? source.domain :
-        hostname(value.string, fvm_string_size(value));
-    if (host.empty() || port < FVM_XML_SOCKET_FIRST_PORT || port > FVM_XML_SOCKET_LAST_PORT)
-    {
-        return FVM_INVALID_ARGUMENT;
-    }
-    FVM_Value accepted;
-    fvm_value_boolean(&accepted, false);
-    const FVM_Result result = start(socket.owner, &socket, source, host, static_cast<unsigned int>(port), &accepted, true);
-    return result == FVM_OK && !accepted.boolean ? FVM_OUT_OF_MEMORY : result;
-#else
-    (void)socket;
-    (void)value;
-    (void)port;
-    return FVM_UNSUPPORTED;
-#endif
-}
-
-
-/* EN/RU: See binary_socket.hpp. / См. binary_socket.hpp. */
-bool binary_socket_connected(FVM_Object &socket)
-{
-#ifdef OS_PORTS
-    const FVM_XmlSocketConnection *entry = current(socket.owner, &socket);
-    return entry && entry->connected;
-#else
-    (void)socket;
-    return false;
-#endif
-}
-
-
-/* EN/RU: See binary_socket.hpp. / См. binary_socket.hpp. */
-FVM_Result send_binary_socket(FVM_Object &socket, const unsigned char *data, size_t count)
-{
-#ifdef OS_PORTS
-    FVM_XmlSocketConnection *entry = current(socket.owner, &socket);
-    if (!entry || !entry->connected)
-    {
-        return FVM_NOT_FOUND;
-    }
-    return !count || fvm_xml_socket_job_send(entry->job, reinterpret_cast<const char *>(data), count) ? FVM_OK : FVM_ERROR;
-#else
-    (void)socket;
-    (void)data;
-    (void)count;
-    return FVM_UNSUPPORTED;
-#endif
-}
-
-
-/* EN/RU: See binary_socket.hpp. / См. binary_socket.hpp. */
-void close_binary_socket(FVM_Object &socket)
-{
-    FVM_Value ignored;
-    close(socket.owner, &socket, 0, 0, &ignored, 0);
-}
+#include "xml_socket_binary.inc"
 
 
 const Binding xml_socket_bindings[] = { /* Append-only XMLSocket callback IDs. */

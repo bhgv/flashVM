@@ -271,6 +271,28 @@ sourceopenpath(desktop: ref DesktopState, slot: int, path: string): string
 }
 
 
+# EN: Return only paths of the live compiler-selected project for this editor.
+# RU: Вернуть только пути живого проекта, выбранного компилятором для этого редактора.
+sourceprojectpaths(desktop: ref DesktopState, slot: int): Idedeskpane->Reply
+{
+    entry := sourcetabentry(desktop, slot);
+    result: Idedeskpane->Reply;
+    result.status = Idecore->NotFound;
+    project := desktop.projecttabs[entry-1];
+    if (project == nil || project.owner != desktop.windows[entry-1] || project.entry != sourcetabpath(desktop, entry)) {
+        return result;
+    }
+    result.status = Idecore->Ok;
+    for (paths := project.paths; paths != nil; paths = tl paths) {
+        path := hd paths;
+        if (len path > 0) {
+            result.transfer += path + "\n";
+        }
+    }
+    return result;
+}
+
+
 # EN: Group the currently opened source files that resolve to this SWF entry.
 # RU: Собрать открытые исходники, относящиеся к этой точке входа SWF.
 groupprojecttabs(desktop: ref DesktopState, entry: int)
@@ -334,6 +356,20 @@ rememberprojecttabs(desktop: ref DesktopState, entry: int, data: array of byte)
 }
 
 
+# EN: A compact focus receipt can select a peer tab without replacing its container.
+# RU: Короткое подтверждение выбирает соседнюю вкладку без перестройки контейнера.
+sourcetabcontainer(items: array of ref Idedesktop->Item, slot: int): int
+{
+    for (i := 0; i < len items; i++) {
+        item := items[i];
+        if (item.id == 29 + slot && item.parent >= 5 && item.parent <= 12) {
+            return item.parent;
+        }
+    }
+    return 0;
+}
+
+
 # EN: Admit tab or shelf selection and follow its scene binding on that owner.
 # RU: Принять выбор вкладки или ячейки полки и показать привязку на её сцене.
 selectsourcewindow(desktop: ref DesktopState, event: ref Uibridge->Message): int
@@ -342,6 +378,18 @@ selectsourcewindow(desktop: ref DesktopState, event: ref Uibridge->Message): int
     if ((event.first != desk->ChromeSelect || event.text != "") &&
         (event.first != desk->ChromeMaximize || (event.text != "0" && event.text != "1"))) {
         return 0;
+    }
+    previous := desktop.active;
+    before := desktop.view;
+    group := 0;
+    if (desktop.snapshotmode == "paired-as3" && event.first == desk->ChromeSelect &&
+        event.second >= 1 && event.second <= len desktop.windows && event.second != previous &&
+        desktop.shown[previous-1].kind == desktop.panes->Editor &&
+        desktop.shown[event.second-1].kind == desktop.panes->Editor) {
+        group = sourcetabcontainer(before.items, previous);
+        if (group != sourcetabcontainer(before.items, event.second)) {
+            group = 0;
+        }
     }
     desktop.request.operation = desk->Select;
     if (event.first == desk->ChromeMaximize) {
@@ -354,7 +402,20 @@ selectsourcewindow(desktop: ref DesktopState, event: ref Uibridge->Message): int
     if (desktop.view.status == desk->Ok) {
         focusobjectdraft(desktop, desktop.view.focus);
         if (event.first == desk->ChromeSelect) {
-            followboundsource(desktop, desktop.active);
+            view := desktop.view;
+            retained := group != 0 && desktop.active == event.second && view.drawer == before.drawer &&
+                view.scroll == before.scroll && view.pan == before.pan && view.zoom == before.zoom;
+            if (retained) {
+                # EN: Acknowledge the peer before projecting the instance that belongs to it.
+                # RU: Подтвердить соседнюю вкладку до проекции привязанного экземпляра.
+                desktop.focusbase = event.flags;
+                desktop.refresh = 0;
+                presentdesktop(desktop);
+            }
+            followed := followboundsource(desktop, desktop.active);
+            if (retained && !followed) {
+                desktop.pointercredit = 1;
+            }
         }
     }
     desktop.refresh = 0;

@@ -145,6 +145,10 @@ extern "C" FVM_Result fvm_async_owner_publish(FVM_Context *owner)
 /* EN/RU: See async_worker.h. / См. async_worker.h. */
 extern "C" int fvm_async_owner_ready(const FVM_Context *owner)
 {
+    if (owner->shader_jobs && !owner->player9_system_paused)
+    {
+        return 1;
+    }
     for (const FVM_AsyncTask *task = owner->async_tasks; task; task = task->next)
     {
         if (!worker_running(task) || (!task->released && fvm_async_capture_ready(task->setup.capture)))
@@ -226,6 +230,7 @@ static FVM_Result start_task(FVM_Context *context, FVM_Object *function, unsigne
         task->setup = context->async_setup;
         task->setup.mode = context->execution_mode.mode;
         task->setup.movie_version = context->swf_loaded ? context->swf_info.version : 0;
+        task->setup.api_profile = context->avm2_api_profile;
         task->setup.discard_result = discard_result;
         FVM_Object *descriptor = binding ? function->resource_result.object : 0;
         if (descriptor)

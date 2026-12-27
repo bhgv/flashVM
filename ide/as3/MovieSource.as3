@@ -44,6 +44,7 @@ package desktop {
             var field:* = this.textField(26, 312, 0x212f3d);
             field.mouseWheelEnabled = false;
             this.sourceField = field;
+            var keys:* = new SourceEditorKeys(field, null);
             this.pointNote = this.textField(338, 23, 0x26374a);
             var gutter:* = new SourceGutter();
             gutter.localMenu(this.menuPoint);
@@ -109,7 +110,13 @@ package desktop {
         // EN: Follow a new copied stop while the source window is open. Do not steal focus.
         // RU: Следовать новой скопированной остановке открытого исходника без перехвата фокуса.
         public function follow(stop:Number, unit:Number, line:Number):Boolean {
-            if (!this.visible || this.busy()) {
+            if (!this.visible) {
+                this.retainedStop = stop;
+                this.stoppedUnit = unit;
+                this.stoppedLine = line;
+                return false;
+            }
+            if (this.busy()) {
                 return false;
             }
             if (stop == 0) {
@@ -126,7 +133,7 @@ package desktop {
 
         // EN: Show the exact source at line. Only explicit opens raise the window and focus the field.
         // RU: Показать точный исходник на строке. Только явное открытие поднимает окно и меняет фокус.
-        public function reveal(stop:Number, unit:Number, line:Number, focus:Boolean = true):void {
+        public function reveal(stop:Number, unit:Number, line:Number, focus:Boolean = true, browse:Boolean = false):void {
             var index:* = this.index;
             var entry:* = index.source(unit);
             var field:* = this.sourceField;
@@ -142,16 +149,18 @@ package desktop {
             if (this.visible && this.busy()) {
                 return;
             }
-            if (focus && this.visible && window != null) {
-                window.reveal();
-            }
             if (this.visible && !same) {
                 this.remember();
             }
             this.visible = true;
-            this.retainedStop = stop;
-            this.stoppedUnit = unit;
-            this.stoppedLine = line;
+            if (!browse) {
+                this.retainedStop = stop;
+                this.stoppedUnit = unit;
+                this.stoppedLine = line;
+            }
+            if (focus && window != null) {
+                window.reveal();
+            }
             if (entry == null || line <= 0) {
                 this.shownUnit = 0;
                 this.shownPath = "";
@@ -187,6 +196,13 @@ package desktop {
                 this.selectStoppedLine(field, line);
             }
             this.paintRows();
+        }
+
+
+        // EN: Open a listed point without publishing a false execution location.
+        // RU: Открыть точку из списка без смены реального места исполнения.
+        public function browsePoint(unit:Number, line:Number):void {
+            this.reveal(this.retainedStop, unit, line, true, true);
         }
 
 
@@ -247,7 +263,7 @@ package desktop {
             if (!gutter.visible) {
                 return false;
             }
-            gutter.execution = this.guest != null && field.text == this.compiledText ? this.stoppedLine : 0;
+            gutter.execution = field.text == this.compiledText ? editor.execution(unit) : 0;
             return gutter.paint(this, field, null, field.text == this.compiledText ? points.lines(unit) : null, width);
         }
 

@@ -49,10 +49,10 @@ Source line links describe the current checkout, including in historical notes.
 | --- | --- | --- |
 | `fvm_gc_collect` | function | [include/flashvm/gc.h:54](../../../include/flashvm/gc.h#L54) |
 | `fvm_gc_pin` | function | [include/flashvm/gc.h:60](../../../include/flashvm/gc.h#L60) |
-| `fvm_graphics_clip_append_mesh` | function | [include/flashvm/graphics_mesh.h:113](../../../include/flashvm/graphics_mesh.h#L113) |
-| `fvm_graphics_clip_draw_triangles` | function | [include/flashvm/graphics_mesh.h:118](../../../include/flashvm/graphics_mesh.h#L118) |
-| `fvm_graphics_mesh_build` | function | [include/flashvm/graphics_mesh.h:64](../../../include/flashvm/graphics_mesh.h#L64) |
-| `fvm_graphics_mesh_destroy` | function | [include/flashvm/graphics_mesh.h:70](../../../include/flashvm/graphics_mesh.h#L70) |
+| `fvm_graphics_clip_append_mesh` | function | [include/flashvm/graphics_mesh.h:131](../../../include/flashvm/graphics_mesh.h#L131) |
+| `fvm_graphics_clip_draw_triangles` | function | [include/flashvm/graphics_mesh.h:136](../../../include/flashvm/graphics_mesh.h#L136) |
+| `fvm_graphics_mesh_build` | function | [include/flashvm/graphics_mesh.h:66](../../../include/flashvm/graphics_mesh.h#L66) |
+| `fvm_graphics_mesh_destroy` | function | [include/flashvm/graphics_mesh.h:72](../../../include/flashvm/graphics_mesh.h#L72) |
 | `fvm_movieclip_create` | function | [include/flashvm/movieclip.h:121](../../../include/flashvm/movieclip.h#L121) |
 | `fvm_scene3d_clip_hit_shape` | function | [include/flashvm/scene3d.h:445](../../../include/flashvm/scene3d.h#L445) |
 <!-- source-links:end -->

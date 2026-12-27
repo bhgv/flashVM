@@ -13,9 +13,9 @@ struct FVM_RasterCache;
 class RasterPlane;
 
 
-/* EN: Create one optional cache within the runtime's configured memory limit.
- * RU: Создать необязательный кэш в пределах настроенного лимита памяти рантайма. */
-FVM_RasterCache *fvm_raster_cache_create(unsigned long memory_limit);
+/* EN: Create one optional cache, with a larger entry limit for text rows.
+ * RU: Создать необязательный кэш с увеличенным числом записей для строк текста. */
+FVM_RasterCache *fvm_raster_cache_create(unsigned long memory_limit, bool text_rows = false);
 
 
 /* EN: Retain an owned cache for a detached recording. / RU: Удержать кэш для независимой записи. */

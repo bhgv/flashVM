@@ -30,6 +30,11 @@
 #include "text_html.hpp"
 #include "text_constants.h"
 #include "text_display.hpp"
+#if defined(FVM_HAS_FONTS) && defined(FVM_HAS_AGG) && defined(RENDER_JOBS)
+#include "../render/movie_raster.hpp"
+#include "../render/movie_raster_cache.hpp"
+#include "../render/movie_raster_text_halo.hpp"
+#endif
 #include "text_embedded_font.hpp"
 #include "clip_filters.hpp"
 #include "movieclip_scene.hpp"
@@ -193,6 +198,21 @@ static FVM_Result indent_policy(FVM_Context *context, const Style &style)
 }
 
 
+#if defined(FVM_HAS_FONTS) && defined(FVM_HAS_AGG) && defined(RENDER_JOBS)
+/* EN: Last submitted lookahead grid for a field.
+ * RU: Последнее отправленное окно упреждающей отрисовки поля. */
+struct TextHaloPosition
+{
+    FVM_Affine world;    /* Previous device projection. */
+    double x, y;         /* Integer grid origin in horizontal pixels and rows. */
+    double rows, columns; /* Vertical and horizontal viewport strides. */
+    double line_height;   /* Pixel height of one vertical scroll step. */
+    bool antialias;       /* Last planned coverage mode. */
+    bool valid;           /* This field has submitted a grid. */
+};
+#endif
+
+
 /* Define Field struct and its representation. */
 struct Field
 {
@@ -209,6 +229,9 @@ struct Field
     unsigned long anchor;          /* Left, center or right automatic horizontal anchor. */
     unsigned long scroll, hscroll; /* Stored one-based line and zero-based pixel requests. */
     FVM_TextLayout *layout;        /* Owned cache, replaced only after a successful measured edit. */
+#if defined(FVM_HAS_FONTS) && defined(FVM_HAS_AGG) && defined(RENDER_JOBS)
+    TextHaloPosition halo;          /* Native preparation grid, local to the current layout. */
+#endif
     bool layout_markup;           /* EN: This cache may depend on HTML images awaiting dimensions.
                                     * RU: Размеры HTML-изображений в этом кэше могут уточняться. */
     bool preview;                  /* Whether the application published a selection for display. */
@@ -222,6 +245,9 @@ struct Field
     Field()
         : owner(0), text(""), text_size(0), width(100), height(100), multiline(false), wrap(false), auto_size_left(false),
           password(false), avm2_markup(false), x(0), y(0), anchor(FVM_TEXT_ANCHOR_LEFT), scroll(1), hscroll(0), layout(0),
+#if defined(FVM_HAS_FONTS) && defined(FVM_HAS_AGG) && defined(RENDER_JOBS)
+          halo(),
+#endif
           layout_markup(false), preview(false),
           preview_anchor(0), preview_caret(0), preview_fill(0), preview_ink(0)
     {
@@ -3032,6 +3058,7 @@ static double field_line_shift(const Field *field, const FVM_TextLayoutLine &lin
 
 
 #include "text_display.inc"
+#include "text_display_halo.inc"
 #include "text_line_queries.inc"
 #include "text_character_queries.inc"
 

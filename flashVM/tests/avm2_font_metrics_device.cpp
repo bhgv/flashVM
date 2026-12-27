@@ -4,6 +4,8 @@
  */
 #include "avm2_fixture.hpp"
 #include "avm2_fte_line_checks.hpp"
+#include "avm2_fte_bidi_checks.hpp"
+#include "avm2_fte_aligned_tab_checks.hpp"
 #include "../src/avm2/font_lookup.h"
 #include "../src/avm2/initializer.hpp"
 #include "flashvm/standard_text.h"
@@ -60,7 +62,8 @@ bool direct(FVM_Context *context)
     }
     fvm_value_string(&name, "fvm device");
     return fvm_avm2_font_metrics(context, &movie, &name, FVM_TEXT_FONT_REGULAR, 0, 40, &result) == FVM_NOT_FOUND &&
-        result.em_size == 20 && avm2_fte_line_test::direct(context, movie);
+        result.em_size == 20 && avm2_fte_line_test::direct(context, movie) &&
+        avm2_fte_line_test::aligned_grids(face, sizeof(face));
 #else
     return registered == FVM_UNSUPPORTED &&
         fvm_avm2_font_metrics(context, &movie, &name, FVM_TEXT_FONT_BOLD, 0, 20, &result) == FVM_UNSUPPORTED &&
@@ -93,7 +96,8 @@ bool run(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes &image,
         fvm_execution_get_stats(context, &stats) == FVM_OK &&
         (native ? fvm_jit_available() && stats.native_entries && !stats.interpreter_entries && !stats.fallbacks :
             !stats.native_entries && stats.interpreter_entries) &&
-        avm2_fte_line_test::check(context, output.root);
+        (avm2_fte_bidi_test::is_document(output.root) ? avm2_fte_bidi_test::run(context, output.root) :
+            avm2_fte_line_test::check(context, output.root));
     if (passed)
     {
         std::printf("Device FontMetrics and FTE line layout mode %d on %s, %lu native entries\n",

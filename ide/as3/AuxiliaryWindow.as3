@@ -27,6 +27,7 @@ package desktop {
         private var drag:* = null; // EN/RU: Copied stage and table origins for a drag / начала жеста на сцене и столе.
         private var nativeDrag:Boolean = false; // EN/RU: Native layers are previewing the drag / нативный предпросмотр жеста.
         private var paintVersion:Number = 0; // EN/RU: Thumbnail presentation sequence / номер показа эскиза.
+        private var visibilityDirty:Boolean = false; // EN/RU: Repaint after a local visibility change / кадр после смены видимости.
         private var shelfDirty:Boolean = false; // EN/RU: Latest pane pixels await a shelf refresh / новые пиксели ждут обновления эскиза.
         private var placement:* = null; // EN/RU: Per-window placement channels and owner / каналы и поток размещения окна.
         private var placementFrom:* = null; // EN/RU: Position before an asynchronous placement / позиция до фонового размещения.
@@ -90,7 +91,8 @@ package desktop {
             var panel:* = this;
             var previous:* = this.layout;
             var plane:* = layout.palettePlane();
-            var changed:Boolean = false;
+            var changed:Boolean = this.visibilityDirty;
+            this.visibilityDirty = false;
             var origin:* = null;
             var placement:* = this.placement;
             var input:* = null;
@@ -99,7 +101,7 @@ package desktop {
             var from:* = this.placementFrom;
             if (panel.parent != plane) {
                 plane.addChild(panel);
-                changed = this.opened;
+                changed = changed || this.opened;
             }
             if (!body.visible) {
                 if (this.opened) {
@@ -285,6 +287,7 @@ package desktop {
             layout.unfocusPalette(this);
             this.hidden = true;
             this.visible = false;
+            this.visibilityDirty = true;
             layout.palette(this, false);
             event.stopPropagation();
         }
@@ -298,6 +301,7 @@ package desktop {
             layout.unfocusPalette(this);
             close();
             this.visible = false;
+            this.visibilityDirty = true;
             event.stopPropagation();
         }
 
@@ -329,11 +333,13 @@ package desktop {
             var position:* = null;
             var origin:* = start[6];
             layout.moveRoot(this, start[4] + current.x - start[2], start[5] + current.y - start[3]);
-            layout.palette(this, false);
             if (port != null && port.previewPaneDrag != null && (this.nativeDrag || x != start[0] || y != start[1])) {
                 position = plane.localToGlobal(new Point(this.x, this.y));
                 this.nativeDrag = port.previewPaneDrag(this.key, start[0], start[1],
                     position.x - origin.x, position.y - origin.y, false);
+            }
+            if (!this.nativeDrag) {
+                layout.palette(this, false);
             }
         }
 
@@ -364,6 +370,8 @@ package desktop {
         public function releaseFrame(ticket:String, x:Number, y:Number):String {
             this.moveFrame(x, y);
             this.finishMotion();
+            var layout:* = this.layout;
+            layout.palette(this, false);
             return "";
         }
     }

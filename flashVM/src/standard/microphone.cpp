@@ -4,8 +4,10 @@
  */
 #include "microphone.hpp"
 #include "microphone_echo.h"
+#include "microphone_spectral.hpp"
 #include "linked_sound_completion.hpp"
 #include <cfloat>
+#include <climits>
 #include "base_state.hpp"
 #include "connection/rtmp_session.hpp"
 #include "../core/native_call_guard.hpp"
@@ -52,23 +54,36 @@ struct State
     double profile[1 + FVM_SCRIPT_SOUND_MATRIX_SIZE]; /* Volume, LL, LR, RL, RR for local monitoring. */
     unsigned long voice; /* Active local mixer identity, zero when inactive. */
     double echo_gain; /* Current smoothed capture gain from the suppressor. */
+    FVM_MicrophoneSpectral *spectral; /* Optional owner FFT filter / Фильтр FFT владельца. */
     bool echo;        /* Script requests playback echo suppression. */
     bool monitor;        /* Request capture independently of RTMP publication. */
     bool muted;       /* Capture currently has no native samples. */
     bool active;      /* Last reported onActivity state. */
+    unsigned int enhanced_modes; /* Initialized adapter modes / Режимы адаптера. */
+    unsigned long enhanced_ticket; /* Latest request or 0 / Последний запрос. */
+    bool enhanced_pending; /* Waiting for owner take / Ожидает владельца. */
+    FVM_MicrophoneEnhancedOptions enhanced_effective; /* Confirmed settings / Подтверждённые. */
+    FVM_MicrophoneEnhancedOptions enhanced_requested; /* Requested settings / Запрошенные. */
 
 
     /* EN: Prepare inactive capture at the default supported rate.
      * RU: Подготовить отключённый захват с частотой по умолчанию. */
     State() : hz(FVM_AVM1_MICROPHONE_DEFAULT_HZ), gain(unit_gain), level(-1), silence(default_silence),
-        timeout(default_timeout), last_loud(0), voice(0), echo_gain(1), echo(false), monitor(false), muted(true), active(false)
+        timeout(default_timeout), last_loud(0), voice(0), echo_gain(1), spectral(0), echo(false), monitor(false), muted(true), active(false),
+        enhanced_modes(0), enhanced_ticket(0), enhanced_pending(false), enhanced_effective(), enhanced_requested()
     {
+        fvm_avm1_microphone_enhanced_init(&enhanced_effective);
+        fvm_avm1_microphone_enhanced_init(&enhanced_requested);
         profile[0] = 1;
         profile[1 + FVM_SCRIPT_SOUND_LL] = 1;
         profile[1 + FVM_SCRIPT_SOUND_LR] = 0;
         profile[1 + FVM_SCRIPT_SOUND_RL] = 0;
         profile[1 + FVM_SCRIPT_SOUND_RR] = 1;
     }
+
+
+    /* EN: Free optional FFT storage. / RU: Освободить память FFT. */
+    ~State() { delete spectral; }
 };
 
 
@@ -289,6 +304,10 @@ FVM_Result set_rate(FVM_Context *context, FVM_Object *self, unsigned int count, 
                     return stopped;
                 }
                 source->hz = next;
+                if (source->spectral)
+                {
+                    source->spectral->configure(next);
+                }
             }
         }
     }
@@ -384,6 +403,13 @@ FVM_Result notify(FVM_Context *context, FVM_Object *microphone, State &source, b
     return result;
 }
 
+/* EN: Do not suppress a second time after actual enhanced capture processing.
+ * RU: Не подавлять эхо повторно после реальной enhanced-обработки захвата. */
+bool legacy_echo_enabled(const State &source)
+{
+    return source.echo && (!source.enhanced_modes || source.enhanced_effective.mode == FVM_MIC_ENHANCED_OFF);
+}
+
 
 #include "microphone_gain.inc"
 }
@@ -447,35 +473,10 @@ FVM_Result stage(FVM_Context *context, Properties &globals)
 }
 
 
-/* EN/RU: See microphone.hpp. / См. microphone.hpp. */
-unsigned long callback_id(FVM_NativeFunction callback)
-{
-    if (callback == get || callback == names)
-    {
-        return callback_base + (callback == names ? 1UL : 0UL);
-    }
-    for (size_t i = 0; i < member_count; ++i)
-    {
-        if (callback == members[i].invoke)
-        {
-            return callback_base + 2UL + i;
-        }
-    }
-    return 0;
+#include "microphone_callback_ids.inc"
+
 }
 
 
-/* EN/RU: See microphone.hpp. / См. microphone.hpp. */
-FVM_NativeFunction callback_from_id(unsigned long id)
-{
-    if (id == callback_base || id == callback_base + 1UL)
-    {
-        return id == callback_base ? get : names;
-    }
-    return id >= callback_base + 2UL && id - callback_base - 2UL < member_count ?
-        members[id - callback_base - 2UL].invoke : 0;
-}
-}
-
-
+#include "microphone_enhanced.inc"
 #include "microphone_pcm.inc"

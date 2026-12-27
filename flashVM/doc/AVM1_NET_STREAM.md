@@ -82,7 +82,8 @@ For FLV version 1 the core uses its bundled zlib decoder for ScreenVideo v1
 and supports mono or stereo PCM (native and little-endian), SWF ADPCM, MP3
 and the 8 kHz MP3 selector. ADPCM tags carry no sample count. The decoder
 counts all complete sample codes in each encoded tag. A MEDIA build adds Sorenson Spark, VP6, VP6 with alpha,
-ScreenVideo v2, AAC and mono Nellymoser when the SDK supplies those decoders.
+ScreenVideo v2, AAC, H.264 (AVC) and mono Nellymoser when the SDK supplies those decoders.
+See [progressive AVC timing and limits](FLV_AVC_PLAYBACK.md).
 The Nellymoser selectors for 8 and 16 kHz override the descriptor rate.
 The generic selector keeps that rate. Each Nellymoser tag holds at most 32
 complete blocks of 64 bytes.

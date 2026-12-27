@@ -73,6 +73,16 @@
     {
         goto cleanup;
     }
+    /* EN: The CPU compositor has one explicit logical plane in the player.
+     * The embedding API still starts at zero; never claim hardware decoding.
+     * RU: У CPU-композитора плеера одна явная логическая плоскость.
+     * API встраивания остаётся с нулём по умолчанию, без декларации HW. */
+    if (info.version >= FVM_DESKTOP_STAGE_VIDEO_SWF_MIN &&
+        !checked(fvm_stage_video_configure(context, FVM_DESKTOP_STAGE_VIDEO_PLANES),
+                 "CPU StageVideo plane", path))
+    {
+        goto cleanup;
+    }
     if (!checked(fvm_swf_stage_bounds(context, &bounds), "stage rectangle", path))
     {
         goto cleanup;
@@ -231,6 +241,12 @@
     if (!window)
     {
         fprintf(stderr, "%s: cannot initialize presentation: %s\n", path, fvm_desktop_window_error());
+        goto cleanup;
+    }
+    /* EN: Publish cursor capability before the first movie advance.
+     * RU: Объявить возможности указателя до первого продвижения фильма. */
+    if (!checked(fvm_desktop_window_bind_cursor(window, context), "cursor capability", path))
+    {
         goto cleanup;
     }
     if (!checked(fvm_desktop_window_sync_stage(window, context), "stage viewport", path))

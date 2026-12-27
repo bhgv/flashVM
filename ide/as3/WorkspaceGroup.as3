@@ -16,8 +16,13 @@ package desktop {
         private var high:Number; // EN/RU: Logical height / логическая высота.
         private var heading:*; // EN/RU: Shared title field / общее поле заголовка.
         private var body:* = null; // EN/RU: Selected pane / выбранное окно.
+        private var sourceBodies:* = []; // EN/RU: Detached source panes for this layout / снятые окна исходников этой раскладки.
+        private var paths:* = []; // EN/RU: Open source paths by slot / пути открытых исходников по позиции.
         private var tabs:*; // EN/RU: Tab geometry and controls / геометрия и кнопки вкладок.
         private var sourceClose:Boolean = false; // EN/RU: Selected tab is code / выбрана вкладка кода.
+        private var russian:Boolean = false;
+        private var sourceMenu:* = null;
+        private var sourceHistory:* = null; // EN/RU: Source tab picker / выбор вкладок исходников.
 
 
         // EN: Position a container and draw the shared title and background.
@@ -59,6 +64,83 @@ package desktop {
         }
 
 
+
+        // EN: Select an admitted sibling. Reuse an ordinary source pane within this layout.
+        // RU: Выбрать подтверждённую соседнюю вкладку, переиспользуя окно исходника в этой раскладке.
+        public function selectPane(slot:Number):* {
+            var tabs:* = this.tabs;
+            var old:* = this.body;
+            var record:* = null;
+            var picked:* = null;
+            var history:* = this.sourceHistory;
+            var paths:* = this.paths;
+            var bodies:* = this.sourceBodies;
+            var pane:* = null;
+            var retain:Boolean = false;
+            if (old == null) {
+                return null;
+            }
+            for (var i:Number = 0; i < tabs.length; i = i + 1) {
+                record = tabs[i];
+                if (record[5] == slot) {
+                    picked = record;
+                    break;
+                }
+            }
+            if (picked == null) {
+                return null;
+            }
+            retain = history != null && paths[old.slot] != null && paths[old.slot] != "" && picked[6] != "";
+            if (retain) {
+                bodies[old.slot] = old;
+                pane = bodies[slot];
+                bodies[slot] = null;
+            } else {
+                this.sourceBodies = [];
+            }
+            if (pane == null) {
+                pane = new DesktopPane(slot, old.x, old.y, old.paneWidth(), old.paneHeight(), picked[1].text, true, 2);
+            }
+            pane.x = old.x;
+            pane.y = old.y;
+            pane.manual = old.manual;
+            this.selectTabs(slot, retain);
+            if (history != null) {
+                history.viewed(picked[1].text, picked[6]);
+            }
+            this.removeChild(old);
+            this.addPane(pane);
+            if (retain) {
+                pane.previewSize(this.wide - 16, this.high - 68);
+            } else {
+                this.previewSize(this.wide, this.high);
+            }
+            return pane;
+        }
+
+
+        // EN: Update the old and new selected tabs at their already committed sizes.
+        // RU: Обновить прежнюю и новую выбранные вкладки в уже подтверждённых размерах.
+        private function selectTabs(slot:Number, repaint:Boolean):void {
+            var tabs:* = this.tabs;
+            var record:* = null;
+            var label:* = null;
+            var selected:Boolean = false;
+            for (var i:Number = 0; i < tabs.length; i = i + 1) {
+                record = tabs[i];
+                selected = record[5] == slot;
+                if (record[4] != selected) {
+                    record[4] = selected;
+                    label = record[1];
+                    label.textColor = selected ? 0x202936 : 0xf6f6f6;
+                    if (repaint) {
+                        this.paintTab(record[0], record[7], record[3], selected);
+                    }
+                }
+            }
+        }
+
+
         // EN: Return the rectangle width in table pixels.
         // RU: Вернуть ширину прямоугольника в пикселях стола.
         public function paneWidth():Number {
@@ -82,13 +164,105 @@ package desktop {
         }
 
 
+        // EN: Supply the live file paths for these acknowledged tab slots.
+        // RU: Передать пути реально открытых файлов подтверждённым позициям вкладок.
+        public function bindSourcePaths(paths:*, russian:Boolean):void {
+            var tabs:* = this.tabs;
+            var record:* = null;
+            this.paths = paths;
+            this.russian = russian;
+            for (var index:Number = 0; index < tabs.length; index = index + 1) {
+                record = tabs[index];
+                record[6] = paths[record[5]] == null ? "" : paths[record[5]];
+            }
+        }
+
+
         // EN: Enable closing the selected source tab from the shared title.
         // RU: Разрешить закрытие выбранной вкладки исходника из общего заголовка.
         public function enableSourceClose():void {
+            if (this.sourceClose) {
+                return;
+            }
             this.sourceClose = true;
+            var tabs:* = this.tabs;
+            var history:* = this.sourceHistory;
+            var heading:* = this.heading;
+            var label:* = null;
+            var menu:* = null;
+            var index:Number = 0;
+            if (history == null) {
+                history = new SourceTabHistory(this.rootKey, heading.text, tabs, this.paths);
+                this.sourceHistory = history;
+                this.addChild(history);
+                menu = new SourceTabMenu(this.russian);
+                this.sourceMenu = menu;
+                this.addChild(menu);
+                for (index = 0; index < tabs.length; index = index + 1) {
+                    if (tabs[index][4]) {
+                        label = tabs[index][1];
+                        history.viewed(label.text, tabs[index][6]);
+                    }
+                }
+            }
             this.previewSize(this.wide, this.high);
         }
 
+
+        // EN: Map a live recent row to its regular tab control.
+        // RU: Сопоставить строку списка недавних с обычной вкладкой.
+        public function recentTarget(target:*):* {
+            var history:* = this.sourceHistory;
+            return history == null ? target : history.tabTarget(target);
+        }
+
+
+        // EN: Route a menu hit with the current group's admitted tab state.
+        // RU: Обработать попадание в меню с подтверждёнными данными вкладок.
+        public function tabMenuChoice(target:*):String {
+            var menu:* = this.sourceMenu;
+            var history:* = this.sourceHistory;
+            var tabs:* = this.tabs;
+            if (menu == null) {
+                return "";
+            }
+            var action:String = menu.choose(target, tabs.length > 1, history.lastClosed() != "");
+            if (action != "") {
+                history.dismiss();
+            }
+            return action;
+        }
+
+        // EN: Close this group's command list when the hit is outside its controls.
+        // RU: Закрыть список команд группы при попадании за пределами её кнопок.
+        public function dismissTabMenu(target:*):void {
+            var menu:* = this.sourceMenu;
+            if (menu != null) {
+                menu.dismissOutside(target);
+            }
+        }
+
+        // EN: Return the current reopen target without relying on the visit order.
+        // RU: Вернуть путь для повторного открытия по порядку закрытия.
+        public function lastClosedSource():String {
+            var history:* = this.sourceHistory;
+            return history.lastClosed();
+        }
+
+        // EN: Copy the other presented slots from this group in tab order.
+        // RU: Скопировать остальные показанные слоты группы в порядке вкладок.
+        public function otherTabSlots():* {
+            var tabs:* = this.tabs;
+            var others:* = [];
+            var slot:Number = 0;
+            for (var index:Number = 0; index < tabs.length; index = index + 1) {
+                slot = tabs[index][5];
+                if (slot != this.slot) {
+                    others.push(slot);
+                }
+            }
+            return others;
+        }
 
         // EN: Repaint the provisional rectangle and preserve tab order during a drag.
         // RU: Нарисовать предварительный прямоугольник и сохранить порядок вкладок.
@@ -100,7 +274,12 @@ package desktop {
             var record:* = null;
             var button:* = null;
             var label:* = null;
-            var cell:Number = tabs.length == 0 ? 0 : Math.floor((wide - 16) / tabs.length);
+            var history:* = this.sourceHistory;
+            var picker:Boolean = history != null && (tabs.length > 1 || history.hasClosed()) && wide >= 160;
+            var menu:* = this.sourceMenu;
+            var top:Number = 0;
+            var left:Number = menu != null && wide >= 160 ? 26 : 0;
+            var cell:Number = tabs.length == 0 ? 0 : Math.floor((wide - 16 - left - (picker ? 26 : 0)) / tabs.length);
             this.wide = wide;
             this.high = high;
             WorkspaceLayout.mark(this, this.rootKey, wide, high);
@@ -117,9 +296,16 @@ package desktop {
                 record = tabs[index];
                 button = record[0];
                 label = record[1];
-                button.x = 8 + record[2] * cell;
+                button.x = 8 + left + record[2] * cell;
                 label.width = Math.max(0, cell - 12);
-                this.paintTab(button, cell - 2, record[3], record[4]);
+                record[7] = cell - 2;
+                this.paintTab(button, record[7], record[3], record[4]);
+            }
+            if (history != null) {
+                button = tabs.length == 0 ? null : tabs[0][0];
+                top = button == null ? 0 : button.y;
+                history.place(wide, top, picker);
+                menu.place(wide, top, left != 0 && button != null);
             }
         }
 
@@ -136,7 +322,7 @@ package desktop {
 
         // EN: Attach a pointer and keyboard target for one admitted tab rectangle.
         // RU: Присоединить цель указателя и клавиатуры для принятого прямоугольника вкладки.
-        public function tab(left:Number, top:Number, wide:Number, high:Number, caption:String, selected:Boolean):* {
+        public function tab(left:Number, top:Number, wide:Number, high:Number, caption:String, selected:Boolean, slot:Number):* {
             var button:* = new Sprite();
             button.x = left;
             button.y = top;
@@ -154,7 +340,7 @@ package desktop {
             button.addChild(label);
             this.addChildAt(button, this.numChildren - 1);
             var tabs:* = this.tabs;
-            tabs.push([button, label, Math.round((left - 8) / (wide + 2)), high, selected]);
+            tabs.push([button, label, Math.round((left - 8) / (wide + 2)), high, selected, slot, "", wide]);
             return button;
         }
     }

@@ -25,6 +25,7 @@ package {
     import desktop.SourceExchange;
     import desktop.SourceGutter;
     import desktop.SourceTextDrag;
+    import desktop.SourceTabCloseBatch;
     import desktop.MovieSource;
     // EN/RU: Own the SWF 9 desktop view / владеть представлением рабочего стола SWF 9.
     public class DesktopView extends Sprite {
@@ -49,11 +50,15 @@ package {
         private var pending:String = ""; // EN/RU: One unsent command / одна неотправленная команда.
         private var commands:DesktopCommands; // EN/RU: Tools awaiting source synchronization / команды после публикации правок.
         private var waiting:Boolean = false; // EN/RU: Waiting for a result / ожидание результата.
+        private var tabPaint:Boolean = false; // EN/RU: Show the selected tab before the drawing reply / показать вкладку до снимка рисунка.
+        private var dragMenuDirty:Boolean = false; // EN/RU: Deferred debugger menu refresh / отложенное меню отладчика.
         private var redraw:Boolean = false; // EN/RU: Updated pixels to show / новые пиксели для показа.
         private var resizeDirty:Boolean = false; // EN/RU: New local chrome needs paint / нужно показать новую геометрию.
         private var resizeWanted:String = ""; // EN/RU: Latest native extent as two wire words / последний нативный размер.
         private var resizeSent:String = ""; // EN/RU: Extent awaiting layout receipt / размер в ожидании ответа.
+        private var tabCloses:*; // EN/RU: Sequenced source closures / серия закрытий вкладок.
         private var sourceClosing:Boolean = false; // EN/RU: Close or Quit awaiting a receipt / ожидание закрытия или выхода.
+        private var deferredEnd:String = ""; // EN/RU: Completed view waiting for a companion drop / снимок до отпускания окна.
         private var stagedLayout:WorkspaceLayout; // EN/RU: Incoming desktop / входящий рабочий стол.
         private var layout:WorkspaceLayout; // EN/RU: Presented desktop / показанный рабочий стол.
         private var docking:Boolean = false; // EN/RU: Awaiting shelf refresh / ожидание обновления полки.
@@ -100,6 +105,7 @@ package {
             movieDebug.sources = workspace;
             this.sources = workspace;
             this.gesture = new PaneGesture();
+            this.tabCloses = new SourceTabCloseBatch();
             this.addEventListener("click", this.handleClick);
             this.addEventListener("rightClick", this.handleClick);
             this.addEventListener("doubleClick", this.handleClick);
@@ -180,7 +186,6 @@ package {
             var menu:* = this.popup;
             var confirm:* = this.confirmation;
             var vectors:* = sources.vectors;
-            var tools:* = this.commands;
             if (removal.visible) {
                 if (!this.waiting && event.type == "click") {
                     this.pending = removal.removalRequest(pane, this.ticket);
@@ -225,11 +230,7 @@ package {
             if (this.fileTicket == "" && !this.waiting && this.ticket != "") {
                 if (event.type == "click" && (pane is DesktopPane || pane is WorkspaceGroup) &&
                     pane.titleControl(event.stageX, event.stageY) == "close") {
-                    if (tools.admit("00000008", false, confirm) && tools.begin("close-source", sources, pane.slot)) {
-                        this.sourceClosing = true;
-                        this.waiting = true;
-                        sources.flush(0);
-                    }
+                    this.closeSourceTab(pane.slot);
                     return;
                 }
                 if (menu.objectPointer(event, sources, this.activeSlot)) {
@@ -251,6 +252,49 @@ package {
             if (event.type == "click" || (event.type == "doubleClick" && this.fileTicket != "" && pane is DesktopPane)) {
                 this.activate(pane, event);
             }
+        }
+
+        // EN: Publish the editor draft before sending the existing addressed close request.
+        // RU: Перед адресным запросом закрытия опубликовать черновик редактора.
+        private function closeSourceTab(slot:Number):Boolean {
+            var tools:* = this.commands;
+            var sources:* = this.sources;
+            if (!tools.admit("00000008", this.waiting, this.confirmation) || !tools.begin("close-source", sources, slot)) {
+                return false;
+            }
+            this.sourceClosing = true;
+            this.waiting = true;
+            sources.flush(0);
+            return true;
+        }
+
+        // EN: Return focus to the retained tab after the last close or a cancellation.
+        // RU: Вернуть фокус оставленной вкладке после закрытий или отмены.
+        private function retainSourceTab(slot:Number):void {
+            var gesture:* = this.gesture;
+            if (slot != this.activeSlot) {
+                this.pending = gesture.restoreRequest(this.ticket, slot);
+                this.waiting = true;
+            }
+        }
+
+        // EN: Execute only the left menu's choices; the right picker follows its own order.
+        // RU: Выполнить команды левого меню. Правый список сохраняет свой порядок.
+        private function sourceTabAction(group:*, target:*):Boolean {
+            var choice:String = group.tabMenuChoice(target);
+            var batch:* = this.tabCloses;
+            if (choice == "") {
+                return false;
+            }
+            if (choice == "close") {
+                this.closeSourceTab(group.slot);
+            } else if (choice == "others") {
+                batch.start(group.slot, group.otherTabSlots(), this.sources);
+            } else if (choice == "reopen") {
+                this.requestTool("shelf:project-open:" + group.lastClosedSource());
+            }
+            this.redraw = true;
+            return true;
         }
 
         // EN: Route a gutter click without changing the source selection.
@@ -287,18 +331,23 @@ package {
             var menu:* = this.popup;
             var dialog:* = this.dialog;
             var auxiliary:* = layout.paletteTarget(target);
-            var camera:* = null;
             if (auxiliary != null && this.fileTicket == "" && !this.waiting && this.ticket != "") {
                 auxiliary.reveal();
-                if (layout.revealPalette(auxiliary)) {
-                    camera = layout.tableCamera();
-                    this.pending = gesture.cameraRequest(this.ticket, camera);
-                    this.waiting = true;
-                }
+                this.fitAuxiliary(auxiliary);
                 menu.dismiss();
                 return;
             }
             var window:* = this.windowAt(target);
+            if (window is WorkspaceGroup && this.fileTicket == "" && !this.waiting && this.ticket != "") {
+                if (this.sourceTabAction(window, target)) {
+                    return;
+                }
+                target = window.recentTarget(target);
+                if (typeof target == "string") {
+                    this.requestTool("shelf:project-open:" + target);
+                    return;
+                }
+            }
             var docked:Number = layout.shelfSlot(target);
             var objectAction:String = this.fileTicket == "" && this.ticket != "" ? menu.objectChoice(target) : "";
             if (objectAction != "") {
@@ -338,6 +387,17 @@ package {
                 }
             }
         }
+        // EN: Bring the selected companion window into the visible desktop.
+        // RU: Переместить видимую область стола к выбранному вспомогательному окну.
+        private function fitAuxiliary(window:*):void {
+            var layout:* = this.layout;
+            var gesture:* = this.gesture;
+            if (layout.revealPalette(window)) {
+                this.pending = gesture.cameraRequest(this.ticket, layout.tableCamera());
+                this.waiting = true;
+            }
+            this.redraw = true;
+        }
         // EN/RU: Toggle the rail menu / переключить меню панели.
         private function toggle(button:ToolbarButton):void {
             var menu:* = this.popup;
@@ -362,6 +422,14 @@ package {
             var vectors:* = sources.vectors;
             var confirm:* = this.confirmation;
             menu.dismiss();
+            if (this.ticket != "" && this.fileTicket == "" && !this.waiting && !confirm.visible &&
+                (action == "shelf:show-scene-timeline" || action == "shelf:show-scene-library")) {
+                owner = vectors.objectOwner(slot);
+                if (owner != null) {
+                    this.fitAuxiliary(owner.showSceneTool(action == "shelf:show-scene-timeline" ? 1 : 2));
+                }
+                return;
+            }
             if (this.fileTicket == "" && !confirm.visible && (action == "00000017" || action == "00000018")) {
                 if (vectors.inkHistory(slot, action == "00000018")) {
                     this.redraw = true;
@@ -526,6 +594,7 @@ package {
                     }
                 } else if (event.keyCode == 27) {
                     menu.dismiss();
+                    layout.dismissTabMenus(null);
                 } else if (event.keyCode == 13 || event.keyCode == 32) {
                     this.activate(event.target, null);
                 }
@@ -537,22 +606,43 @@ package {
             this.resizeDirty = false;
             var port:* = this.terminal;
             var sources:* = this.sources;
-            var packet:* = port.recv();
+            var gesture:* = this.gesture;
+            if (this.dragMenuDirty && !gesture.movingWindow()) {
+                this.dragMenuDirty = false;
+                this.updateMenu();
+                this.redraw = true;
+            }
+            var packet:* = null;
+            if (this.deferredEnd != "") {
+                if (gesture.movingCompanion()) {
+                    return -1;
+                }
+                this.receiveFrame(this.deferredEnd);
+                this.deferredEnd = "";
+            }
+            packet = port.recv();
             var count:Number = 0;
             var queued:String = "";
             var budget:Number = 16;
             while (packet != null) {
                 this.receiveFrame(packet);
+                if (this.deferredEnd != "") {
+                    return -1;
+                }
+                if (this.tabPaint) {
+                    break;
+                }
                 count = count + 1;
                 if (count == 16) {
-                    return this.redraw ? true : 0;
+                    return this.redraw && !gesture.movingWindow() ? true : 0;
                 }
                 packet = port.recv();
             }
-            var gesture:* = this.gesture;
             var confirm:* = this.confirmation;
-            var changed:Boolean = !gesture.movingWindow() && sources.update(this.activeSlot, this.sourceEditAllowed());
-            changed = gesture.preview.turn() || changed;
+            var sourceChanged:Boolean = !gesture.movingWindow() && sources.update(this.activeSlot, this.sourceEditAllowed());
+            var selectedRetainedTab:Boolean = this.tabPaint;
+            this.tabPaint = false;
+            var changed:Boolean = gesture.preview.turn() || sourceChanged;
             var result:Number = 0;
             var tools:* = this.commands;
             var movie:* = this.movie;
@@ -590,6 +680,12 @@ package {
                 this.pending = "fvd1:000000010000000100010025" + this.ticket + this.resizeSent;
                 this.waiting = true;
                 this.updateMenu();
+            }
+            var batch:* = this.tabCloses;
+            var removal:* = this.removal;
+            if (!this.waiting && this.pending == "" && this.ticket != "" && this.stagedTicket == "" &&
+                this.fileTicket == "" && !confirm.visible && !removal.visible && !gesture.captured()) {
+                batch.turn(sources, this.closeSourceTab, this.retainSourceTab);
             }
             if (!this.waiting && this.fileTicket == "" && !confirm.visible && !gesture.captured() && !vectors.editingInk()) {
                 if (this.queuedSourceSave != "") {
@@ -636,7 +732,7 @@ package {
             }
             var help:Number = menu.helpTurn();
             var next:* = tools.nextTurn(menu.debugRail, movie, port,
-                this.fileTicket != "" || confirm.visible || menu.expanded(), dialog.takePreview() || changed || this.redraw || help == 0,
+                this.fileTicket != "" || confirm.visible || menu.expanded(), dialog.takePreview() || changed || selectedRetainedTab || this.redraw || help == 0,
                 sources.busy() || (this.pending != "" && this.pending != "camera"));
             if (next !== true && help > 0) {
                 next = tools.reportDelay(next, help);
@@ -652,8 +748,30 @@ package {
                     return true;
                 }
             }
+            if (next === true && this.publishLocalPanes(port, menu, sources,
+                !this.redraw && (sourceChanged || selectedRetainedTab))) {
+                return 0;
+            }
             return gesture.preview.delay(port, this.pending, windowsChanged ? true : next);
         }
+
+
+        // EN: Publish the owner-verified panes and the visible project list through the paired port.
+        // RU: Передать подтверждённые окна и видимый список проекта через парный терминал.
+        private function publishLocalPanes(port:*, menu:*, sources:*, documents:Boolean):Boolean {
+            if (port.repaintRetainedPanes == null) {
+                return false;
+            }
+            var clean:* = documents ? sources.retainedPaneRoots(this.activeSlot) : [];
+            var shelf:* = menu.shelf;
+            var project:* = shelf.project;
+            var rows:* = project == null ? null : project.retainedRows();
+            if (rows != null) {
+                clean.unshift(rows);
+            }
+            return clean.length > 0 && port.repaintRetainedPanes(clean);
+        }
+
 
         // EN: Transfer local strokes only when an explicit document command requires them.
         // RU: Передавать локальные мазки только когда они нужны явной команде документа.
@@ -771,8 +889,12 @@ package {
                 }
             } else if (code == "00010039" || code == "0001003b" || code == "0001003c" || code == "0001003f") {
                 tools.debugFrame(code, wire, current.panes);
-                this.updateMenu();
-                this.redraw = true;
+                if (gesture.movingWindow()) {
+                    this.dragMenuDirty = true;
+                } else {
+                    this.updateMenu();
+                    this.redraw = true;
+                }
             } else if (code == "00010030" && view == this.stagedTicket) {
                 sources.stageDiagnostic(frame);
             } else if ((code == "00010036" || code == "0001003e") && view == this.stagedTicket) {
@@ -783,6 +905,12 @@ package {
                     this.stagedPath = wire.substr((mode <= 2 || mode >= 6) ? 61 : 53);
                 }
             } else if (code == "00010023" && view == this.stagedTicket) {
+                // EN: Keep the native composition until a purely local header drag completes.
+                // RU: Сохранить нативные слои до конца перетаскивания локального окна.
+                if (gesture.movingCompanion() && this.stagedFile == "" && this.fileTicket == "") {
+                    this.deferredEnd = frame;
+                    return;
+                }
                 this.ticket = view;
                 this.stagedTicket = "";
                 gesture.clear();
@@ -839,7 +967,7 @@ package {
                 this.pending = gesture.finishWheel(this.ticket, current, this.sources, this.fileTicket);
                 this.waiting = this.pending != "";
                 this.updateMenu();
-                this.redraw = true;
+                this.redraw = this.redraw || wire.length != 53 || !this.tabPaint;
             } else if (code == "0001002c" && view == this.ticket && wire.length == 53) {
                 this.ticket = wire.substr(37, 8);
                 if (this.docking) {
@@ -888,14 +1016,20 @@ package {
         // EN/RU: Apply the acknowledged focus / применить подтверждённый фокус.
         private function applyFocus(slot:Number):void {
             var layout:* = this.layout;
+            var screen:* = this.stage;
+            var focused:* = screen == null ? null : screen.focus;
+            var previousRoot:* = focused != null && focused.parent is DesktopPane ?
+                layout.panePaintRoot(focused.parent.slot) : null;
+            var selected:Boolean = layout.selectRetainedSource(slot);
             this.activeSlot = slot;
+            this.tabPaint = selected || this.tabPaint;
             layout.focus(slot);
             var sources:* = this.sources;
             sources.focusSource(slot);
             var menu:* = this.popup;
             menu.shelfDesktop(false);
-            this.updateMenu();
-            this.redraw = true;
+            this.redraw = this.redraw || !selected ||
+                (previousRoot != null && previousRoot != layout.panePaintRoot(slot));
         }
         // EN/RU: Start local pointer capture / начать локальный захват указателя.
         private function beginDrag(event:MouseEvent):void {
@@ -910,6 +1044,7 @@ package {
             var hit:* = null;
             var textDrag:* = this.textDrag;
             textDrag.cancel();
+            layout.dismissTabMenus(pane);
             this.redraw = sources.diagnosticPointer(pane, event.stageX, event.stageY) || this.redraw;
             if (this.fileTicket == "" && this.ticket != "" && !confirm.visible && !removal.visible) {
                 hit = this.windowAt(pane);
@@ -931,6 +1066,10 @@ package {
         // EN/RU: Preview motion until release / показывать движение до отпускания.
         private function moveDrag(event:MouseEvent):void {
             var gesture:* = this.gesture;
+            if (gesture.movingWindow()) {
+                gesture.move(event.stageX, event.stageY);
+                return;
+            }
             var movie:* = this.movie;
             var sources:* = this.sources;
             var vectors:* = sources.vectors;
@@ -961,10 +1100,13 @@ package {
             var vectors:* = sources.vectors;
             this.redraw = vectors.endDeferredPick(event.stageX, event.stageY) || this.redraw;
             var slot:Number = gesture.slot();
+            var moving:Boolean = gesture.movingWindow();
             var result:* = gesture.finish(this.ticket, event.stageX, event.stageY, this.sources);
+            this.redraw = moving || this.redraw;
             if (result != null) {
                 if (slot > 0) {
                     this.applyFocus(slot);
+                    this.updateMenu();
                 }
                 this.pending = result[0];
                 this.docking = result[1];

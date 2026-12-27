@@ -3,6 +3,7 @@
  * RU: Направлять вызовы BitmapData, Point и Rectangle AS3 в общую нативную реализацию.
  */
 #include "bitmap.hpp"
+#include "shader_filter.hpp"
 #include "../standard/bitmap_draw.hpp"
 #include "activation.hpp"
 #include "byte_array.hpp"
@@ -407,6 +408,11 @@ FVM_Result BitmapOperation::method(FVM_Object &target, Type type, const FVM_Valu
             return FVM_OK;
         }
         return raise_error(context, NativeArgumentError, "Invalid BitmapData", BitmapError);
+    }
+    const FVM_Result shader = type == BitmapDataType ? shader_filter_bitmap_method(target, name, count, values.begin(), out) : FVM_NOT_FOUND;
+    if (shader != FVM_NOT_FOUND)
+    {
+        return shader;
     }
     if (type == BitmapDataType && core_name(name, "draw"))
     {

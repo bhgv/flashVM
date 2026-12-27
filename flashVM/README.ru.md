@@ -1,8 +1,14 @@
 [Глобальная справка всех компонентов](../docs/GLOBAL_HELP.ru.md)
 
+[Допуск аппаратных FFT и DMA](doc/COMPUTE_PROVIDER.ru.md).
+
+[Ускорение вычислений при запуске](doc/COMPUTE_ACCELERATION.ru.md).
+
+
+[Enhanced microphone FP10.3](doc/AVM2_MICROPHONE_ENHANCED.ru.md).
 [Текст из SWF](doc/SWF_AUTHORED_TEXT.ru.md) · [Кнопки и Scale9](doc/SWF_BUTTON_GRID.ru.md) · [Команды сцены, маски и эффекты](doc/SWF_SCENE_CONTROLS.md) · [Встроенное видео](../examples/firststeps/video/README.md)
 
-[История SWF 1–43 и Flash Player 1–32](doc/SWF_HISTORY.ru.md)
+[История SWF 1–43 и Flash Player 1–32](doc/SWF_HISTORY.ru.md) · [TouchEvent и контакты хоста](doc/AVM2_TOUCH_EVENT.ru.md) · [Multitouch](doc/AVM2_MULTITOUCH.ru.md) · [События жестов](doc/AVM2_GESTURE_EVENTS.ru.md) · [Прогрессивный H.264 / AVC](doc/FLV_AVC_PLAYBACK.ru.md)
 
 [XML и LoadVars из ActionScript](doc/AVM1_XML_DATA.ru.md) · [XMLSocket и LocalConnection](doc/AVM1_CONNECTIONS.ru.md) · [MovieClipLoader](doc/AVM1_MOVIE_LOADER.ru.md) · [Локальный SharedObject](doc/AVM1_SHARED_OBJECT.ru.md) · [Фильтры](doc/AVM1_DISPLAY_FILTERS.ru.md) · [Совместимость SWF 1–8](doc/SWF8_ROADMAP.ru.md) · [Сервисы контейнера SWF 8](doc/AVM1_HOST_SERVICES.ru.md) · [Роадмап SWF 9 и AVM2](doc/AVM2_ROADMAP.ru.md) · [Загрузка SWF из AS3](doc/AVM2_SWF_LOADER.ru.md) · [Наследование AS3](doc/AVM2_INHERITANCE.ru.md)
 
@@ -14,13 +20,19 @@
 
 [Exclusive binary file creation / Эксклюзивное создание](doc/EXCLUSIVE_FILES.md)
 
-Версия разработки **0.2571** ([VERSION.txt](VERSION.txt)). Текущие этапы
+[Сборка из исходников и запрет бинарей в Git](../docs/SOURCE-ONLY.ru.md)
+
+Версия разработки **0.2671** ([VERSION.txt](VERSION.txt)). Текущие этапы
 [роудмапа](doc/ROADMAP.md) остаются открытыми; текущие доказательства и
 ограничения описаны в [приёмке](doc/RELEASE_ACCEPTANCE.md).
 
-[Группы содержимого FTE и редактирование](doc/AVM2_SWF10_GROUP_ELEMENT.ru.md) · [Владение TextBlock и настройки абзаца](doc/AVM2_SWF10_TEXT_BLOCK.ru.md) · [Нативная компоновка строки FTE](doc/AVM2_FTE_LINE_LAYOUT.ru.md) · [Нативные строки TextLine](doc/AVM2_SWF10_TEXT_LINE.ru.md).
+[Стандартные курсоры](doc/AVM2_MOUSE_CURSOR.ru.md) · [Формы SDL](doc/AVM2_CURSOR_SDL.ru.md) · [Снимки собственных курсоров](doc/AVM2_CURSOR_IMAGE.ru.md) · [MouseCursorData](doc/AVM2_CURSOR_DATA.ru.md) · [AUTO по цели](doc/FVM_INPUT_RESOLVE_CURSOR.ru.md) · [Нативные видеоплоскости StageVideo](doc/STAGE_VIDEO_PLANES.ru.md) · [CPU-композиция StageVideo](doc/FVM_STAGE_VIDEO_COMPOSITE.ru.md) · [События StageVideo](doc/AVM2_STAGE_VIDEO_EVENTS.ru.md) · [Объекты StageVideo](doc/AVM2_STAGE_VIDEO.ru.md).
 
-[Роадмап SWF 10–51, 3D и AIR (R01–R55)](doc/SWF13_3D_ROADMAP.ru.md) · [Статус](doc/SWF13_3D_PROGRESS.ru.md) · [Графические пути AS3](doc/AVM2_GRAPHICS_DRAWPATH.ru.md) · [Треугольники AS3](doc/AVM2_GRAPHICS_DRAWTRIANGLES.ru.md) · [Константы Graphics](doc/AVM2_SWF10_GRAPHICS_OPTIONS.ru.md) · [Живые векторы GraphicsPath](doc/FVM_GRAPHICS_PATH_VECTOR_APPEND.ru.md) · [Объект GraphicsPath](doc/AVM2_SWF10_GRAPHICS_PATH_OBJECT.ru.md) · [Графические записи](doc/AVM2_SWF10_GRAPHICS_DATA.ru.md) · [drawGraphicsData](doc/FVM_GRAPHICS_CLIP_DRAW_DATA.ru.md) · [GraphicsBitmapFill](doc/AVM2_SWF10_GRAPHICS_BITMAP_FILL.ru.md) · [GraphicsGradientFill](doc/AVM2_SWF10_GRAPHICS_GRADIENT_FILL.ru.md) · [GraphicsStroke](doc/AVM2_SWF10_GRAPHICS_STROKE.ru.md) · [Перспективные UV/UVT mesh](doc/FVM_GRAPHICS_MESH_PROJECT_DEVICE.ru.md) · [Перспективные заливки контуров](doc/FVM_PROJECTIVE_PAINT.ru.md) · [Перспективные обводки](doc/FVM_PATH_STROKE_OUTLINE.ru.md) · [Экранные обводки](doc/FVM_SCENE3D_PROJECT_CENTERLINE_DEVICE.ru.md) · [Общее покрытие и hit test](doc/FVM_SCENE3D_SCREEN_STROKE_OUTLINE_DEVICE.ru.md)
+[Группы содержимого FTE и редактирование](doc/AVM2_SWF10_GROUP_ELEMENT.ru.md) · [Владение TextBlock и настройки абзаца](doc/AVM2_SWF10_TEXT_BLOCK.ru.md) · [Нативная компоновка строки FTE](doc/AVM2_FTE_LINE_LAYOUT.ru.md) · [Нативные строки TextLine](doc/AVM2_SWF10_TEXT_LINE.ru.md) · [Атомы и validity FTE](doc/AVM2_FTE_ATOMS.ru.md) · [Навигация TextBlock](doc/AVM2_FTE_BOUNDARY.ru.md) · [Компоновка однородной группы](doc/AVM2_FTE_GROUP_LAYOUT.ru.md) · [Разные шрифты FTE](doc/AVM2_FTE_MIXED_FACES.ru.md). · [Разные цвета и прозрачность FTE](doc/AVM2_FTE_MIXED_PAINT.ru.md) · [Привязки табуляции FTE](doc/AVM2_FTE_START_TABS.ru.md) · [Межсловное выравнивание FTE](doc/AVM2_FTE_SPACE_JUSTIFIER.ru.md)
+
+[Декодер записей Pixel Bender PBJ](doc/PBJ_RECORDS.ru.md) · [Исполнение float-плана Pixel Bender](doc/PBJ_FLOAT_PLAN.ru.md) · [Типизированные метаданные Pixel Bender](doc/PBJ_INFO.ru.md) · [Описания Shader SWF 10](doc/AVM2_SWF10_SHADER_DATA.ru.md) · [Синхронный ShaderJob SWF 10](doc/AVM2_SWF10_SHADER_JOB.ru.md) · [ShaderEvent](doc/AVM2_SWF10_SHADER_EVENT.ru.md) · [RGBA8 из PBJ](doc/FVM_PBJ_FLOAT_RGBA8.ru.md) · [Текстурный план PBJ](doc/PBJ_SAMPLE_PLAN.ru.md) · [Порционная сетка PBJ](doc/FVM_PBJ_NUMBER_GRID_RUN_RANGE.ru.md) · [Текстуры ShaderJob](examples/actionscript/swf10_shader_texture/README.ru.md) · [Геометрия ShaderFilter](examples/actionscript/swf10_shader_filter/README.ru.md) · [Растровый ShaderFilter](examples/actionscript/swf10_shader_filter_apply/README.ru.md) · [Снимок ShaderFilter](examples/actionscript/swf10_shader_filter_snapshot/README.ru.md) · [Математика PBJ](examples/actionscript/swf10_shader_math/README.ru.md) · [Векторная математика PBJ](examples/actionscript/swf10_shader_vector_math/README.ru.md) · [Матричная математика PBJ](examples/actionscript/swf10_shader_matrix/README.ru.md)
+
+[Ход записи Socket](doc/AVM2_OUTPUT_PROGRESS.ru.md) · [Загрузка ZWS SWF 13](doc/SWF13_ZWS.ru.md) · [Роадмап SWF 10–51, 3D и AIR (R01–R55)](doc/SWF13_3D_ROADMAP.ru.md) · [Статус](doc/SWF13_3D_PROGRESS.ru.md) · [Графические пути AS3](doc/AVM2_GRAPHICS_DRAWPATH.ru.md) · [Треугольники AS3](doc/AVM2_GRAPHICS_DRAWTRIANGLES.ru.md) · [Константы Graphics](doc/AVM2_SWF10_GRAPHICS_OPTIONS.ru.md) · [Живые векторы GraphicsPath](doc/FVM_GRAPHICS_PATH_VECTOR_APPEND.ru.md) · [Объект GraphicsPath](doc/AVM2_SWF10_GRAPHICS_PATH_OBJECT.ru.md) · [Графические записи](doc/AVM2_SWF10_GRAPHICS_DATA.ru.md) · [drawGraphicsData](doc/FVM_GRAPHICS_CLIP_DRAW_DATA.ru.md) · [GraphicsBitmapFill](doc/AVM2_SWF10_GRAPHICS_BITMAP_FILL.ru.md) · [GraphicsGradientFill](doc/AVM2_SWF10_GRAPHICS_GRADIENT_FILL.ru.md) · [GraphicsStroke](doc/AVM2_SWF10_GRAPHICS_STROKE.ru.md) · [Перспективные UV/UVT mesh](doc/FVM_GRAPHICS_MESH_PROJECT_DEVICE.ru.md) · [Перспективные заливки контуров](doc/FVM_PROJECTIVE_PAINT.ru.md) · [Перспективные обводки](doc/FVM_PATH_STROKE_OUTLINE.ru.md) · [Экранные обводки](doc/FVM_SCENE3D_PROJECT_CENTERLINE_DEVICE.ru.md) · [Общее покрытие и hit test](doc/FVM_SCENE3D_SCREEN_STROKE_OUTLINE_DEVICE.ru.md)
 
 [AIR и SWF 44–51: R49–R55, C ABI, DisVM и ANE/FRE](doc/AIR_COMPATIBILITY_ROADMAP.ru.md)
 

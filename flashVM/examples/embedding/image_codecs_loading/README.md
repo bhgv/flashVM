@@ -41,17 +41,17 @@ specified in IMAGE_LOADING.md. This small example does not certify every codec.
 | [`fvm_config_init`](../../../include/flashvm/flashvm.h#L70) | Initialize caller configuration before runtime creation; API_INDEX.md. |
 | [`fvm_runtime_create`](../../../include/flashvm/flashvm.h#L74) | Create enclosing owner, released last; API_INDEX.md. |
 | [`fvm_context_create`](../../../include/flashvm/flashvm.h#L82) | Create managed object owner; API_INDEX.md. |
-| [`fvm_standard_install`](../../../include/flashvm/standard.h#L22) | Install trusted native classes; API_INDEX.md. |
+| [`fvm_standard_install`](../../../include/flashvm/standard.h#L23) | Install trusted native classes; API_INDEX.md. |
 | [`fvm_movieclip_create`](../../../include/flashvm/movieclip.h#L121) | Return borrowed native instance; MOVIECLIP_TICKS.md. |
 | [`fvm_gc_pin`](../../../include/flashvm/gc.h#L60) | Retain graph across later calls; GC.md. |
 | [`fvm_value_string_size`](../../../include/flashvm/value.h#L67) | Read counted borrowed source length without allocation or ownership transfer; API_INDEX.md. |
 | [`fvm_value_number`](../../../include/flashvm/value.h#L50) | Initialize a scalar with no managed storage; API_INDEX.md. |
 | [`fvm_object_set`](../../../include/flashvm/value.h#L106) | Copy own data or invoke a named dimension setter synchronously; API_INDEX.md. |
-| [`fvm_movieclip_replace_image`](../../../include/flashvm/movieclip.h#L264) | Borrow image/source during atomic owner-safe replacement; IMAGE_LOADING.md. |
-| [`fvm_movieclip_replace_resource`](../../../include/flashvm/movieclip.h#L270) | Select SWF/image by bytes with the same transaction; IMAGE_LOADING.md. |
+| [`fvm_movieclip_replace_image`](../../../include/flashvm/movieclip.h#L267) | Borrow image/source during atomic owner-safe replacement; IMAGE_LOADING.md. |
+| [`fvm_movieclip_replace_resource`](../../../include/flashvm/movieclip.h#L273) | Select SWF/image by bytes with the same transaction; IMAGE_LOADING.md. |
 | [`fvm_gc_collect`](../../../include/flashvm/gc.h#L54) | Collect while pin retains the clip; GC.md. |
-| [`fvm_movieclip_render`](../../../include/flashvm/movieclip.h#L181) | Borrow caller RGBA during synchronous native rendering; IMAGE_LOADING.md. |
-| [`fvm_movieclip_unload`](../../../include/flashvm/movieclip.h#L299) | Clear content, retain identity/data; MOVIE_UNLOAD.md. |
+| [`fvm_movieclip_render`](../../../include/flashvm/movieclip.h#L183) | Borrow caller RGBA during synchronous native rendering; IMAGE_LOADING.md. |
+| [`fvm_movieclip_unload`](../../../include/flashvm/movieclip.h#L302) | Clear content, retain identity/data; MOVIE_UNLOAD.md. |
 | [`fvm_object_get`](../../../include/flashvm/value.h#L102) | Read scalars or a borrowed managed source string; API_INDEX.md. |
 | [`fvm_context_destroy`](../../../include/flashvm/flashvm.h#L86) | Release graph/pin before runtime; API_INDEX.md. |
 | [`fvm_runtime_destroy`](../../../include/flashvm/flashvm.h#L78) | Release enclosing runtime after context; API_INDEX.md. |
@@ -85,16 +85,16 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_movieclip_content_info_init` | function | [include/flashvm/movieclip.h:73](../../../include/flashvm/movieclip.h#L73) |
 | `fvm_movieclip_create` | function | [include/flashvm/movieclip.h:121](../../../include/flashvm/movieclip.h#L121) |
 | `fvm_movieclip_get_content_info` | function | [include/flashvm/movieclip.h:84](../../../include/flashvm/movieclip.h#L84) |
-| `fvm_movieclip_render` | function | [include/flashvm/movieclip.h:181](../../../include/flashvm/movieclip.h#L181) |
-| `fvm_movieclip_replace_image` | function | [include/flashvm/movieclip.h:264](../../../include/flashvm/movieclip.h#L264) |
-| `fvm_movieclip_replace_resource` | function | [include/flashvm/movieclip.h:270](../../../include/flashvm/movieclip.h#L270) |
-| `fvm_movieclip_unload` | function | [include/flashvm/movieclip.h:299](../../../include/flashvm/movieclip.h#L299) |
+| `fvm_movieclip_render` | function | [include/flashvm/movieclip.h:183](../../../include/flashvm/movieclip.h#L183) |
+| `fvm_movieclip_replace_image` | function | [include/flashvm/movieclip.h:267](../../../include/flashvm/movieclip.h#L267) |
+| `fvm_movieclip_replace_resource` | function | [include/flashvm/movieclip.h:273](../../../include/flashvm/movieclip.h#L273) |
+| `fvm_movieclip_unload` | function | [include/flashvm/movieclip.h:302](../../../include/flashvm/movieclip.h#L302) |
 | `FVM_MovieClipContentInfo` | struct | [include/flashvm/movieclip.h:60](../../../include/flashvm/movieclip.h#L60) |
 | `fvm_object_get` | function | [include/flashvm/value.h:102](../../../include/flashvm/value.h#L102) |
 | `fvm_object_set` | function | [include/flashvm/value.h:106](../../../include/flashvm/value.h#L106) |
 | `fvm_runtime_create` | function | [include/flashvm/flashvm.h:74](../../../include/flashvm/flashvm.h#L74) |
 | `fvm_runtime_destroy` | function | [include/flashvm/flashvm.h:78](../../../include/flashvm/flashvm.h#L78) |
-| `fvm_standard_install` | function | [include/flashvm/standard.h:22](../../../include/flashvm/standard.h#L22) |
+| `fvm_standard_install` | function | [include/flashvm/standard.h:23](../../../include/flashvm/standard.h#L23) |
 | `fvm_value_number` | function | [include/flashvm/value.h:50](../../../include/flashvm/value.h#L50) |
 | `fvm_value_string_size` | function | [include/flashvm/value.h:67](../../../include/flashvm/value.h#L67) |
 <!-- source-links:end -->

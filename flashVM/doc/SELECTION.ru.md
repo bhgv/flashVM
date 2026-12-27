@@ -8,7 +8,7 @@ Selection.getFocus/setFocus работают с нативными MovieClip и 
 ## Установка
 
 `fvm_standard_selection_install(context)` принимает заимствованный ненулевой живой
-контекст с уже установленными через [`fvm_standard_install`](../include/flashvm/standard.h#L22) стандартными объектами.
+контекст с уже установленными через [`fvm_standard_install`](../include/flashvm/standard.h#L23) стандартными объектами.
 Вызывать в потоке-владельце VM, вне уничтожения и сборки/освобождения GC.
 Синхронно готовит namespace с getFocus/setFocus/addListener/removeListener и
 accessor-снимком _listeners и атомарно публикует
@@ -196,7 +196,7 @@ SWF ClipActions и сравнение граничных случаев/поря
 Тесты VM/хоста и кросс-сборки не равны приёмке физической клавиатуры/устройств.
 См. [текущее состояние роудмапа](ROADMAP_STATUS.md).
 
-Implementation / Реализация: [`fvm_selection_set_focus`](../src/standard/selection.cpp#L191), [`fvm_selection_get_focus`](../src/standard/selection.cpp#L276)
+Implementation / Реализация: [`fvm_selection_set_focus`](../src/standard/selection.cpp#L188), [`fvm_selection_get_focus`](../src/standard/selection.cpp#L273)
 in [src/standard/selection.cpp](../src/standard/selection.cpp).
 
 
@@ -221,11 +221,11 @@ Source line links describe the current checkout, including in historical notes.
 | `FVM_MOVIECLIP_REMOVE_MAX_ANCESTORS` | macro / define | [src/standard/movieclip_constants.h:92](../src/standard/movieclip_constants.h#L92) |
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
 | `FVM_OUT_OF_MEMORY` | enum constant | [include/flashvm/flashvm.h:46](../include/flashvm/flashvm.h#L46) |
-| `fvm_selection_get_focus` | function | [src/standard/selection.cpp:276](../src/standard/selection.cpp#L276) |
+| `fvm_selection_get_focus` | function | [src/standard/selection.cpp:273](../src/standard/selection.cpp#L273) |
 | `FVM_SELECTION_MAX_LISTENERS` | macro / define | [src/standard/selection_listeners.hpp:7](../src/standard/selection_listeners.hpp#L7) |
 | `FVM_SELECTION_MIN_SWF_VERSION` | macro / define | [include/flashvm/keyboard.h:5](../include/flashvm/keyboard.h#L5) |
-| `fvm_selection_set_focus` | function | [src/standard/selection.cpp:191](../src/standard/selection.cpp#L191) |
-| `fvm_standard_install` | function | [include/flashvm/standard.h:22](../include/flashvm/standard.h#L22) |
+| `fvm_selection_set_focus` | function | [src/standard/selection.cpp:188](../src/standard/selection.cpp#L188) |
+| `fvm_standard_install` | function | [include/flashvm/standard.h:23](../include/flashvm/standard.h#L23) |
 | `fvm_standard_selection_install` | function | [include/flashvm/keyboard.h:123](../include/flashvm/keyboard.h#L123) |
 | `FVM_UNSUPPORTED` | enum constant | [include/flashvm/flashvm.h:48](../include/flashvm/flashvm.h#L48) |
 <!-- source-links:end -->

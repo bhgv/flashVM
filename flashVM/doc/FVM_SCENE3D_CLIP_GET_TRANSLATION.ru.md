@@ -25,7 +25,7 @@ ABI C89, с 0.2512. Общая операция интерпретатора, JI
 |---|---|
 | context | Живой контекст в потоке-владельце. |
 | clip | Удерживаемый нативный клип этого контекста. |
-| axis | [FVM_SCENE3D_AXIS_X](../include/flashvm/scene3d.h#L186), [FVM_SCENE3D_AXIS_Y](../include/flashvm/scene3d.h#L187) или [FVM_SCENE3D_AXIS_Z](../include/flashvm/scene3d.h#L188). |
+| axis | [FVM_SCENE3D_AXIS_X](../include/flashvm/scene3d.h#L229), [FVM_SCENE3D_AXIS_Y](../include/flashvm/scene3d.h#L230) или [FVM_SCENE3D_AXIS_Z](../include/flashvm/scene3d.h#L231). |
 | out | Указатель на доступный для записи double. При ошибке значение сохраняется. |
 
 - [FVM_OK](../include/flashvm/flashvm.h#L44): результат записан в out.
@@ -54,15 +54,15 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `FVM_Context` | struct | [src/core/runtime.hpp:373](../src/core/runtime.hpp#L373) |
+| `FVM_Context` | struct | [src/core/runtime.hpp:379](../src/core/runtime.hpp#L379) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `FVM_NOT_FOUND` | enum constant | [include/flashvm/flashvm.h:49](../include/flashvm/flashvm.h#L49) |
-| `FVM_Object` | struct | [src/core/runtime.hpp:229](../src/core/runtime.hpp#L229) |
+| `FVM_Object` | struct | [src/core/runtime.hpp:232](../src/core/runtime.hpp#L232) |
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
 | `FVM_OUT_OF_MEMORY` | enum constant | [include/flashvm/flashvm.h:46](../include/flashvm/flashvm.h#L46) |
 | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |
-| `FVM_SCENE3D_AXIS_X` | enum constant | [include/flashvm/scene3d.h:186](../include/flashvm/scene3d.h#L186) |
-| `FVM_SCENE3D_AXIS_Y` | enum constant | [include/flashvm/scene3d.h:187](../include/flashvm/scene3d.h#L187) |
-| `FVM_SCENE3D_AXIS_Z` | enum constant | [include/flashvm/scene3d.h:188](../include/flashvm/scene3d.h#L188) |
-| `fvm_scene3d_clip_get_translation` | function | [include/flashvm/scene3d.h:199](../include/flashvm/scene3d.h#L199) |
+| `FVM_SCENE3D_AXIS_X` | enum constant | [include/flashvm/scene3d.h:229](../include/flashvm/scene3d.h#L229) |
+| `FVM_SCENE3D_AXIS_Y` | enum constant | [include/flashvm/scene3d.h:230](../include/flashvm/scene3d.h#L230) |
+| `FVM_SCENE3D_AXIS_Z` | enum constant | [include/flashvm/scene3d.h:231](../include/flashvm/scene3d.h#L231) |
+| `fvm_scene3d_clip_get_translation` | function | [include/flashvm/scene3d.h:242](../include/flashvm/scene3d.h#L242) |
 <!-- source-links:end -->

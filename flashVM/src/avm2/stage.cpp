@@ -4,6 +4,7 @@
  */
 #include "stage.hpp"
 #include "stage_fullscreen.hpp"
+#include "stage_video_objects.hpp"
 #include "display_spatial.hpp"
 #include "../core/keyboard_state.hpp"
 #include "abc_ids.h"
@@ -63,6 +64,8 @@ using namespace fvm_movieclip_storage;
 const char StageKey[] = "avm2_stage"; /* Private edge from the root to its Stage. */
 const unsigned long StageRoot = 0;    /* Private Stage edge back to the presented root. */
 const unsigned long StageRenderPending = 1; /* Coalesced request on this stage only. */
+/* EN: Index 2 holds reported availability; slots 3..6 hold StageVideo handles.
+ * RU: Индекс 2 хранит доступность, 3..6 — объекты StageVideo. */
 const char *const RestrictedSetters[] = {
     "accessibilityImplementation", "accessibilityProperties", "alpha", "blendMode", "cacheAsBitmap",
     "contextMenu", "filters", "focusRect", "height", "mask", "mouseEnabled", "name", "opaqueBackground",
@@ -222,6 +225,16 @@ FVM_Result stage_render_event(FVM_Context *context)
     {
         return result;
     }
+    result = stage_video_availability_event(*stage);
+    if (result != FVM_OK || !stage_document(*stage))
+    {
+        return result;
+    }
+    result = stage_video_render_state_events(*stage);
+    if (result != FVM_OK || !stage_document(*stage))
+    {
+        return result;
+    }
     Slots::iterator pending = stage->indexed.find(StageRenderPending);
     if (pending == stage->indexed.end() || !pending->second.boolean)
     {
@@ -317,6 +330,10 @@ FVM_Result read_stage(FVM_Object &stage, FVM_Object *caller, const FVM_Value &na
     if (!current_stage(stage))
     {
         return FVM_NOT_FOUND;
+    }
+    if (load_name(name, "stageVideos") && stage_video_visible(stage, caller))
+    {
+        return read_stage_videos(stage, caller, out);
     }
     const FVM_Result fullscreen = read_fullscreen(stage, caller, name, out);
     if (fullscreen != FVM_NOT_FOUND)

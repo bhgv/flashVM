@@ -22,6 +22,8 @@ def check(directory, require_translations=False):
         lessons = archive.read("tutorials/lessons.tsv").decode()
         if "Global reference\tГлобальная справка" not in sections or "global-index\t" not in lessons:
             raise RuntimeError("global navigation is not in the installed Help menu")
+        as3 = {row[0]: row[1] for row in (line.split("\t") for line in
+               archive.read("catalog/as3.tsv").decode().splitlines())}
         shards = {locale: archive.read(f"search/global-{locale}.tsv").decode().splitlines()
                   for locale in ("en", "ru")}
     volumes = {name: ZipFile(directory / (name + ".zip")) for name in set(locations.values())}
@@ -32,6 +34,69 @@ def check(directory, require_translations=False):
         return volumes[locations[path]].read(path).decode()
 
     try:
+        # EN: Check the real public owner and both installed localized API articles.
+        # RU: Проверить настоящего владельца и установленные статьи API на двух языках.
+        owner = "flash.events.TouchEvent"
+        expected_touch = (
+            "TOUCH_BEGIN", "TOUCH_END", "TOUCH_MOVE", "TOUCH_TAP",
+            "TOUCH_OVER", "TOUCH_OUT", "TOUCH_ROLL_OVER", "TOUCH_ROLL_OUT",
+            "touchPointID", "isPrimaryTouchPoint", "localX", "localY",
+            "stageX", "stageY", "sizeX", "sizeY",
+            "pressure", "relatedObject", "ctrlKey", "altKey",
+            "shiftKey", "commandKey", "controlKey", "isRelatedObjectInaccessible",
+            "clone", "toString", "updateAfterEvent",
+        )
+        if as3.get(owner) != "class" or any(
+                as3.get(owner + "." + member) !=
+                ("constant" if member.startswith("TOUCH_") else
+                 "method" if member in ("clone", "toString", "updateAfterEvent") else "property")
+                for member in expected_touch):
+            raise RuntimeError("TouchEvent catalogue missing class or verified member")
+        if any(name.startswith("flash.events.Event.TOUCH_") for name in as3):
+            raise RuntimeError("TouchEvent constant has the wrong public owner")
+        for locale in ("en", "ru"):
+            prefix = f"reference/as3/{locale}/{owner}"
+            if "FP10.1" not in read(prefix + ".md"):
+                raise RuntimeError(f"missing 10.1 profile in {locale} TouchEvent article")
+            for member in expected_touch:
+                read(prefix + "." + member + ".md")
+        # EN: Verify static Multitouch classes, properties and mode constants.
+        # RU: Проверить статические классы, свойства и константы Multitouch.
+        modes = ("NONE", "GESTURE", "TOUCH_POINT")
+        capabilities = ("inputMode", "maxTouchPoints", "supportsTouchEvents",
+                        "supportsGestureEvents", "supportedGestures")
+        for owner, members, kind in (
+                ("flash.ui.Multitouch", capabilities, "property"),
+                ("flash.ui.MultitouchInputMode", modes, "constant")):
+            if as3.get(owner) != "class" or any(
+                    as3.get(owner + "." + member) != kind for member in members):
+                raise RuntimeError(f"incomplete {owner} catalogue")
+            for locale in ("en", "ru"):
+                prefix = f"reference/as3/{locale}/{owner}"
+                read(prefix + ".md")
+                for member in members:
+                    read(prefix + "." + member + ".md")
+        # EN: Check gesture type and member ownership in both installed languages.
+        # RU: Проверить классы и владение членами жестов на двух языках.
+        if any(name.startswith("flash.events.Event.GESTURE_") for name in as3):
+            raise RuntimeError("gesture constant has the wrong public owner")
+        gesture_classes = (
+            ("flash.events.GestureEvent", ("phase", "localX", "localY", "stageX", "stageY", "ctrlKey", "altKey", "shiftKey", "commandKey", "controlKey"), ("GESTURE_TWO_FINGER_TAP",), ("clone", "toString", "updateAfterEvent")),
+            ("flash.events.TransformGestureEvent", ("scaleX", "scaleY", "rotation", "offsetX", "offsetY"), ("GESTURE_PAN", "GESTURE_ROTATE", "GESTURE_SWIPE", "GESTURE_ZOOM"), ("clone", "toString")),
+            ("flash.events.PressAndTapGestureEvent", ("tapLocalX", "tapLocalY", "tapStageX", "tapStageY"), ("GESTURE_PRESS_AND_TAP",), ("clone", "toString")),
+            ("flash.events.GesturePhase", (), ("ALL", "BEGIN", "END", "UPDATE"), ()),
+        )
+        for owner, properties, constants, methods in gesture_classes:
+            if as3.get(owner) != "class":
+                raise RuntimeError(f"missing class {owner}")
+            for members, kind in ((properties, "property"), (constants, "constant"), (methods, "method")):
+                for member in members:
+                    if as3.get(owner + "." + member) != kind:
+                        raise RuntimeError(f"missing {owner}.{member}")
+                    for locale in ("en", "ru"):
+                        read(f"reference/as3/{locale}/{owner}.{member}.md")
+            for locale in ("en", "ru"):
+                read(f"reference/as3/{locale}/{owner}.md")
         pairs, sources = inventory()
         rows = [line.split("\t") for line in read("global/sources.tsv").splitlines()]
         expected = {path.relative_to(ROOT).as_posix() for path in source_documents()}

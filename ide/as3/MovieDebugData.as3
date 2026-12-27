@@ -116,6 +116,14 @@ package desktop {
         }
 
 
+        // EN: Resolve a frozen, unique source path without depending on current editor text.
+        // RU: Найти уникальный путь сборки независимо от текста открытого черновика.
+        public function namedUnit(path:String):Number {
+            var paths:* = this.paths("");
+            return path == "" ? 0 : Math.max(0, paths.indexOf(this.transcode(path, true)));
+        }
+
+
         // EN: Return exact hex path identifiers in unit order for the current or replacement manifest.
         // RU: Вернуть точные шестнадцатеричные пути по номерам текущего манифеста или его замены.
         public function paths(symbols:String):* {

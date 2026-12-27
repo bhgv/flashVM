@@ -85,12 +85,12 @@ capture source. `mic.useEchoSuppression` reports the setting and starts
 at false. The SDL player compares microphone audio against up to 256 ms of
 recent playback. When a captured block is highly correlated with the
 playback, it smoothly reduces its amplitude by up to 12 dB before activity
-measurement, publication and monitoring. Hosts using the PCM-only input
-API supply no playback reference. Those input blocks retain their regular
-gain. The AS3 capture fixture checks attenuation, release and disabling
+measurement, publication and monitoring. Embedding hosts may read [the current request](FVM_AVM1_MICROPHONE_ECHO_REQUESTED.md) and supply already-played samples using [the C89 reference API](FVM_AVM1_MICROPHONE_FRAME_WITH_REFERENCE.md). PCM-only input provides no reference and the suppressor returns smoothly toward normal gain. This bounded gain suppressor is not full-duplex adaptive AEC. The AS3 capture fixture checks attenuation, release and disabling
 with known PCM samples.
 [Suppressor](../src/standard/microphone_echo.cpp) ·
 [Capture assertions](../tests/reference/player9_capture_controls.inc)
+
+An independent optional [FFT five-band isolation mode](MICROPHONE_SPECTRAL.md) transposes each fifth band to third. It is host-controlled, OFF by default, and not an adaptive AEC.
 
 ## Local monitoring in AS3
 
@@ -124,7 +124,7 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `fvm_avm1_microphone_frame` | function | [include/flashvm/avm1_microphone.h:45](../include/flashvm/avm1_microphone.h#L45) |
-| `fvm_avm1_microphone_rate` | function | [include/flashvm/avm1_microphone.h:32](../include/flashvm/avm1_microphone.h#L32) |
-| `fvm_avm1_set_microphone_source` | function | [include/flashvm/avm1_microphone.h:25](../include/flashvm/avm1_microphone.h#L25) |
+| `fvm_avm1_microphone_frame` | function | [include/flashvm/avm1_microphone.h:47](../include/flashvm/avm1_microphone.h#L47) |
+| `fvm_avm1_microphone_rate` | function | [include/flashvm/avm1_microphone.h:34](../include/flashvm/avm1_microphone.h#L34) |
+| `fvm_avm1_set_microphone_source` | function | [include/flashvm/avm1_microphone.h:27](../include/flashvm/avm1_microphone.h#L27) |
 <!-- source-links:end -->

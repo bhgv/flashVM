@@ -7,9 +7,13 @@
 typedef struct PairedRasterFrame
 {
     double capture_ms;                  /* Monotonic capture start, zero if timing is disabled. */
+    double walk_ms;                     /* Elapsed owner-side display traversal and recording. */
+    FVM_DesktopRasterStats raster_stats; /* Worker-side raster and composition timings. */
     FVM_MovieRaster *recording;
     FVM_RasterSurface surface;
     unsigned long owner, revision, scene;
+    unsigned long presented_inputs;     /* Input count sampled with the owner's capture. */
+    int scoped;                         /* Capture used a revision-specific clean-pane certificate. */
     unsigned pane_slot;                 /* One plus the rooted damage slot, or zero for a full frame. */
     unsigned long pane_serial;          /* Exact invalidation admitted to the worker. */
     int pane_edges[4];                   /* Visible intersection of the pane's tile. */
@@ -21,6 +25,8 @@ typedef struct PairedRasterFrame
     int dy;                             /* Shift of the pane bitmap in stage pixels. */
     int resize;                         /* Scale the retained pane around its origin. */
     int hidden;                         /* Compose only background and front layers. */
+    FVM_DesktopDragPose previous_drag;   /* Preview actually shown before this submission. */
+    int drag_damage[4];                  /* Device rectangle owned by this preview result. */
     const FVM_MovieRaster *drag_source;  /* Borrowed retained paint tree for preparation. */
     const FVM_MovieDrag *drag_layers;    /* Borrowed immutable planes after preparation. */
     FVM_MovieDrag *prepared;             /* Owned result of a first drag job. */
@@ -64,6 +70,7 @@ static FVM_Result execute_raster(void *job)
     }
     if (frame->drag_key)
     {
+        FVM_DesktopDragPose next;
         if (!frame->drag_layers)
         {
             FVM_Result result = fvm_movie_drag_prepare(frame->drag_source, frame->drag_key, &frame->prepared);
@@ -73,14 +80,19 @@ static FVM_Result execute_raster(void *job)
             }
             frame->drag_layers = frame->prepared;
         }
-        return fvm_movie_drag_draw(frame->drag_layers, frame->dx, frame->dy, frame->hidden,
-            frame->resize, &frame->surface);
+        next.dx = frame->dx;
+        next.dy = frame->dy;
+        next.hidden = frame->hidden;
+        next.resize = frame->resize;
+        return fvm_movie_drag_draw_damage(frame->drag_layers, &frame->previous_drag, &next,
+            &frame->surface, frame->drag_damage);
     }
     if (frame->pane_slot)
     {
         return fvm_movie_raster_patch_desktop_rect(frame->recording, &frame->surface, frame->pane_edges);
     }
-    return fvm_movie_raster_draw_desktop(frame->recording, &frame->surface);
+    return fvm_movie_raster_draw_desktop_profiled(frame->recording, &frame->surface,
+        frame->capture_ms > 0 ? &frame->raster_stats : NULL);
 }
 
 /* EN: Transfer the current scene to the raster worker, with no live heap edges.
@@ -91,8 +103,18 @@ static int submit_raster(FVM_PairedView *view, FVM_Context *context, FVM_Object 
     FVM_Affine viewport;
     FVM_RasterColor background = {255, 255, 255, 255};
     double start = paired_frame_start(view);
-    FVM_Result result = fvm_stage_prepare_render(context);
+    FVM_ExecutionStats before = {0}, after = {0};
+    FVM_DesktopCapture capture = {0};
+    int scoped = revision && revision == view->retained_revision && view->displayed_recording &&
+        view->seen_input == view->retained_input;
+    FVM_Result result;
     PairedRasterFrame *frame;
+    before.struct_size = after.struct_size = sizeof(before);
+    if (scoped && fvm_execution_get_stats(context, &before) != FVM_OK)
+    {
+        scoped = 0;
+    }
+    result = fvm_stage_prepare_render(context);
     if (result != FVM_OK)
     {
         return 0;
@@ -107,8 +129,17 @@ static int submit_raster(FVM_PairedView *view, FVM_Context *context, FVM_Object 
     {
         return 0;
     }
+    if (scoped && fvm_execution_get_stats(context, &after) == FVM_OK &&
+        before.interpreter_entries == after.interpreter_entries && before.native_entries == after.native_entries)
+    {
+        capture.base = view->displayed_recording;
+        capture.clean_keys = view->retained_keys;
+        capture.clean_count = view->retained_count;
+    }
     frame->capture_ms = start;
     frame->owner = view->input_serial;
+    frame->presented_inputs = view->seen_input;
+    frame->scoped = capture.base != NULL;
     frame->revision = revision;
     frame->scene = scene;
     frame->surface = view->surface;
@@ -124,11 +155,19 @@ static int submit_raster(FVM_PairedView *view, FVM_Context *context, FVM_Object 
     {
         frame->surface.pixels = malloc(frame->surface.stride * frame->surface.height);
     }
-    if (!frame->surface.pixels || fvm_movie_raster_capture(context, root, &viewport,
-        frame->surface.width, frame->surface.height, background, &frame->recording) != FVM_OK)
     {
-        release_raster(frame);
-        return 0;
+        const double walk = paired_frame_start(view);
+        double done;
+        if (!frame->surface.pixels || fvm_movie_raster_capture_desktop(context, root, &viewport,
+            frame->surface.width, frame->surface.height, background, &capture, &frame->recording) != FVM_OK)
+        {
+            release_raster(frame);
+            return 0;
+        }
+        if (walk > 0 && fvm_port_monotonic_ms(&done))
+        {
+            frame->walk_ms = done - walk;
+        }
     }
     if (fvm_render_queue_submit(view->raster_queue, frame) != FVM_OK)
     {
@@ -161,6 +200,10 @@ static int submit_drag(FVM_PairedView *view)
     frame->drag_source = view->displayed_recording;
     frame->hidden = view->drag_hidden;
     frame->resize = view->drag_resize;
+    frame->previous_drag.dx = view->drag_painted_x;
+    frame->previous_drag.dy = view->drag_painted_y;
+    frame->previous_drag.hidden = view->drag_painted_hidden;
+    frame->previous_drag.resize = view->drag_shown && view->drag_painted_resize;
     frame->drag_layers = view->drag_layers_epoch == view->drag_epoch ? view->drag_layers : NULL;
     frame->surface = view->surface;
     if (view->drag_bytes != bytes)
@@ -241,8 +284,7 @@ static int take_raster(FVM_PairedView *view, FVM_Context *context, unsigned long
                 if (frame->hidden == view->drag_hidden &&
                     (!view->drag_drop_revision || (frame->dx == view->drag_dx && frame->dy == view->drag_dy)))
                 {
-                    success = fvm_desktop_window_present(view->window, &frame->surface,
-                        frame->surface.stride * frame->surface.height);
+                    success = fvm_desktop_window_present_region(view->window, &frame->surface, frame->drag_damage);
                     if (success && view->trace_frames)
                     {
                         fprintf(stderr, "FVM_PAIRED_%s %u %d %d\n", frame->resize ? "RESIZE" : "DRAG",
@@ -251,6 +293,7 @@ static int take_raster(FVM_PairedView *view, FVM_Context *context, unsigned long
                     view->drag_painted_x = frame->dx;
                     view->drag_painted_y = frame->dy;
                     view->drag_painted_hidden = frame->hidden;
+                    view->drag_painted_resize = frame->resize;
                     view->drag_shown = 1;
                 }
             }
@@ -274,20 +317,31 @@ static int take_raster(FVM_PairedView *view, FVM_Context *context, unsigned long
         return success;
     }
     if (frame->owner == view->input_serial && frame->scene == scene &&
-        frame->revision > view->painted_revision && frame->revision <= revision)
+        frame->revision > view->painted_revision && frame->revision <= revision &&
+        (!frame->scoped || (frame->revision == revision && frame->presented_inputs == view->seen_input)))
     {
         size_t bytes = frame->surface.stride * frame->surface.height;
+        const double present_start = paired_frame_start(view);
         success = rendered == FVM_OK &&
             (!resize_policy(context, bounds) ||
                 fvm_desktop_window_canvas(view->window, frame->surface.width, frame->surface.height)) &&
-            (view->camera_cache_from
+            (view->camera_cache_from || frame->scoped
                 ? fvm_desktop_window_present_delta(view->window, &frame->surface, bytes, 0)
                 : fvm_desktop_window_present(view->window, &frame->surface, bytes));
         if (success)
         {
+            double presented;
             paired_frame_finish(frame->capture_ms);
+            if (present_start > 0 && fvm_port_monotonic_ms(&presented))
+            {
+                fprintf(stderr, "FVM_PAIRED_PHASES walk=%.3f raster=%.3f compose=%.3f sdl=%.3f reused=%lu scoped=%d fixed_reused=%d\n",
+                    frame->walk_ms, frame->raster_stats.raster_ms, frame->raster_stats.compose_ms,
+                    presented - present_start, (unsigned long)fvm_movie_raster_reused_panes(frame->recording),
+                    frame->scoped, fvm_movie_raster_reused_project_rows(frame->recording));
+            }
             release_camera(view);
             view->painted_revision = frame->revision;
+            view->presented_inputs = frame->presented_inputs;
             view->displayed_scene = frame->scene;
             ++view->activity;
             fvm_movie_drag_destroy(view->drag_layers);

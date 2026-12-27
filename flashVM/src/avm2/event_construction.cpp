@@ -20,7 +20,8 @@ using namespace fvm_movieclip_storage;
 bool event_constructor(GlobalNative id)
 {
     return id == NativeEvent || id == NativeEventDispatcher || id == NativeMouseEvent ||
-        id == NativeKeyboardEvent || id == NativeFocusEvent || id == NativeTimerEvent || payload_event_class(id);
+        id == NativeKeyboardEvent || id == NativeFocusEvent || id == NativeTouchEvent ||
+        id == NativeTimerEvent || gesture_event_class(id) || payload_event_class(id);
 }
 
 
@@ -94,7 +95,8 @@ FVM_Result EventOperation::initialize(FVM_Object &receiver, GlobalNative id, siz
     {
         return result;
     }
-    unsigned int flags = (id == NativeMouseEvent || id == NativeKeyboardEvent || id == NativeFocusEvent) && count < 2 ?
+    unsigned int flags = (id == NativeMouseEvent || id == NativeKeyboardEvent || id == NativeFocusEvent ||
+        id == NativeTouchEvent || gesture_event_class(id)) && count < 2 ?
         FVM_AVM2_EVENT_BUBBLES : 0;
     for (size_t i = 1; i < count && i < 3; ++i)
     {

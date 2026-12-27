@@ -1,6 +1,6 @@
 /* Embedded startup with child/form loading; see README.md / README.ru.md. */
 #include "../../../frontend/common/player.h" /* Shared C89 runner and scalar options. */
-#include "startup.h"                         /* Startup movie is linked, not opened as a file. */
+#include "loading/startup.h"                         /* Startup movie is linked, not opened as a file. */
 #define EXAMPLE_LOADING_REQUESTS 8UL         /* Include startup, child and both variable requests. */
 #define EXAMPLE_LOADING_FRAMES 3UL           /* The last frame asserts the loaded values. */
 #define EXAMPLE_LOADING_FPS 30.0             /* Keep the preview visible at a normal cadence. */

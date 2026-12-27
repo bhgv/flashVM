@@ -8,7 +8,10 @@
 #include "host_bindings.hpp"
 #include "library_services.hpp"
 #include "../swf/sound_analysis.h"
+#include "../core/fft_plan.hpp"
 #include <cmath>
+#include <memory>
+#include <new>
 #include <cstring>
 
 #define FVM_SOUND_ANALYSIS_FFT 2048U /* Complex transform length, including zero padding. */
@@ -20,56 +23,18 @@ namespace fvm_avm2
 {
 namespace
 {
-struct Complex
+/* EN: Transform one PCM channel through the common CPU FFT plan.
+ * RU: Преобразовать канал PCM общим CPU-планом FFT. */
+void transform(const FVM_FFTPlan &plan, double *real, double *imag,
+    const short *pcm, size_t channel)
 {
-    double real;      /* Real component. */
-    double imaginary; /* Quadrature component. */
-};
-
-
-/* EN: Transform one interleaved channel into real and quadrature frequency coefficients.
- * RU: Преобразовать чередующийся канал в действительные и квадратурные коэффициенты частот. */
-void transform(fvm_detail::vector<Complex> &bins, const short *pcm, size_t channel)
-{
-    size_t reversed = 0;
     for (size_t i = 0; i < FVM_SOUND_ANALYSIS_FFT; ++i)
     {
-        bins[reversed].real = i < FVM_SOUND_ANALYSIS_FRAMES ?
+        real[i] = i < FVM_SOUND_ANALYSIS_FRAMES ?
             pcm[i * FVM_SOUND_ANALYSIS_CHANNELS + channel] / FVM_SOUND_ANALYSIS_S16_SCALE : 0;
-        bins[reversed].imaginary = 0;
-        if (i + 1U < FVM_SOUND_ANALYSIS_FFT)
-        {
-            size_t bit = FVM_SOUND_ANALYSIS_FFT / 2U;
-            while (reversed & bit)
-            {
-                reversed ^= bit;
-                bit /= 2U;
-            }
-            reversed |= bit;
-        }
+        imag[i] = 0;
     }
-
-    const double circle = 6.28318530717958647692;
-    for (size_t width = 2; width <= FVM_SOUND_ANALYSIS_FFT; width *= 2U)
-    {
-        const size_t half = width / 2U;
-        for (size_t j = 0; j < half; ++j)
-        {
-            const double angle = -circle * j / width;
-            const double cosine = std::cos(angle), sine = std::sin(angle);
-            for (size_t left = j; left < FVM_SOUND_ANALYSIS_FFT; left += width)
-            {
-                Complex &a = bins[left];
-                Complex &b = bins[left + half];
-                const double real = b.real * cosine - b.imaginary * sine;
-                const double imaginary = b.real * sine + b.imaginary * cosine;
-                b.real = a.real - real;
-                b.imaginary = a.imaginary - imaginary;
-                a.real += real;
-                a.imaginary += imaginary;
-            }
-        }
-    }
+    plan.transform(real, imag, false);
 }
 
 
@@ -85,12 +50,23 @@ FVM_Result write_spectrum(Script &script, ByteArray &out, const FVM_SoundAnalysi
         return status;
     }
     const size_t repeats = stretch > 2 ? static_cast<size_t>(stretch - 1) : 1U;
-    fvm_detail::vector<Complex> bins(fft ? FVM_SOUND_ANALYSIS_FFT : 0);
+    std::auto_ptr<FVM_FFTPlan> plan(fft ? new (std::nothrow) FVM_FFTPlan(
+        script.context->runtime->acceleration_backend, script.context->runtime->compute) : 0);
+    if (fft && !plan.get())
+    {
+        return FVM_OUT_OF_MEMORY;
+    }
+    fvm_detail::vector<double> real(fft ? FVM_SOUND_ANALYSIS_FFT : 0);
+    fvm_detail::vector<double> imag(fft ? FVM_SOUND_ANALYSIS_FFT : 0);
+    if (fft && !plan->configure(FVM_SOUND_ANALYSIS_FFT))
+    {
+        return FVM_ERROR;
+    }
     for (size_t channel = 0; channel < FVM_SOUND_ANALYSIS_CHANNELS; ++channel)
     {
         if (fft)
         {
-            transform(bins, sample.pcm, channel);
+            transform(*plan, real.begin(), imag.begin(), sample.pcm, channel);
         }
         for (size_t i = 0; i < FVM_SOUND_ANALYSIS_BINS; ++i)
         {
@@ -98,7 +74,7 @@ FVM_Result write_spectrum(Script &script, ByteArray &out, const FVM_SoundAnalysi
             float value;
             if (fft)
             {
-                const double magnitude = std::fabs(bins[index].real);
+                const double magnitude = std::fabs(real[index]);
                 value = magnitude > 1 ? static_cast<float>(std::log(magnitude) * 0.25) : 0;
             }
             else

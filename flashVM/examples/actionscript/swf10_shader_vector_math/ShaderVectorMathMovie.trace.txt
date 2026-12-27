@@ -1,0 +1,6 @@
+length 1 5
+normalize 3 0 1 0
+dot 32 32 32
+distance 5 5 5
+cross alias 1 7 -5
+zero 3 1 7 -5

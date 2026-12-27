@@ -17,7 +17,7 @@ Detach the callback before adapter destruction, and disconnect sessions before
 dispatcher destruction. Service deterministically queues commands here. A real
 transport must wait with cancellation, authenticated identity, quotas and lost-
 wakeup protection. Never reenter/collect/destroy this context from service. This
-example does not open sockets or demonstrate a [FVM_Channel](../../../src/capi/channel_c.c#L30) graph bridge, workers,
+example does not open sockets or demonstrate a [FVM_Channel](../../../src/capi/channel_c.c#L31) graph bridge, workers,
 remote authentication or 9P.
 
 | API | Purpose and ownership |
@@ -25,8 +25,8 @@ remote authentication or 9P.
 | [`fvm_config_init`](../../../include/flashvm/flashvm.h#L70) | Initialize the owned configuration before runtime creation. [Contract](../../../doc/API_INDEX.md). |
 | [`fvm_context_create`](../../../include/flashvm/flashvm.h#L82) | Allocate the VM context used only by its owner thread. [Contract](../../../doc/API_INDEX.md). |
 | [`fvm_context_destroy`](../../../include/flashvm/flashvm.h#L86) | Release managed state after callback detachment and unpin. [Contract](../../../doc/API_INDEX.md). |
-| [`fvm_debug_set_breakpoint`](../../../include/flashvm/debug.h#L60) | Owner sets an exact bytecode breakpoint; original interpreter fallback applies. [Contract](../../../doc/RESOURCE_DEBUGGER.md). |
-| [`fvm_debug_set_breakpoint_handler`](../../../include/flashvm/debug.h#L65) | Install/clear the borrowed callback explicitly; clear before freeing userdata. [Contract](../../../doc/RESOURCE_DEBUGGER.md). |
+| [`fvm_debug_set_breakpoint`](../../../include/flashvm/debug.h#L68) | Owner sets an exact bytecode breakpoint; original interpreter fallback applies. [Contract](../../../doc/RESOURCE_DEBUGGER.md). |
+| [`fvm_debug_set_breakpoint_handler`](../../../include/flashvm/debug.h#L73) | Install/clear the borrowed callback explicitly; clear before freeing userdata. [Contract](../../../doc/RESOURCE_DEBUGGER.md). |
 | [`fvm_function_create_avm1`](../../../include/flashvm/function.h#L62) | Copy AVM1 bytecode into a managed function, with caller pinning across setup. [Contract](../../../doc/API_INDEX.md). |
 | [`fvm_function_invoke`](../../../include/flashvm/function.h#L79) | Execute on the owner; result 42 proves progress after resume. [Contract](../../../doc/API_INDEX.md). |
 | [`fvm_gc_pin`](../../../include/flashvm/gc.h#L60) | Retain the managed function across host allocations and calls. [Contract](../../../doc/API_INDEX.md). |
@@ -57,12 +57,12 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `FVM_Channel` | struct | [src/capi/channel_c.c:30](../../../src/capi/channel_c.c#L30) |
+| `FVM_Channel` | struct | [src/capi/channel_c.c:31](../../../src/capi/channel_c.c#L31) |
 | `fvm_config_init` | function | [include/flashvm/flashvm.h:70](../../../include/flashvm/flashvm.h#L70) |
 | `fvm_context_create` | function | [include/flashvm/flashvm.h:82](../../../include/flashvm/flashvm.h#L82) |
 | `fvm_context_destroy` | function | [include/flashvm/flashvm.h:86](../../../include/flashvm/flashvm.h#L86) |
-| `fvm_debug_set_breakpoint` | function | [include/flashvm/debug.h:60](../../../include/flashvm/debug.h#L60) |
-| `fvm_debug_set_breakpoint_handler` | function | [include/flashvm/debug.h:65](../../../include/flashvm/debug.h#L65) |
+| `fvm_debug_set_breakpoint` | function | [include/flashvm/debug.h:68](../../../include/flashvm/debug.h#L68) |
+| `fvm_debug_set_breakpoint_handler` | function | [include/flashvm/debug.h:73](../../../include/flashvm/debug.h#L73) |
 | `fvm_function_create_avm1` | function | [include/flashvm/function.h:62](../../../include/flashvm/function.h#L62) |
 | `fvm_function_invoke` | function | [include/flashvm/function.h:79](../../../include/flashvm/function.h#L79) |
 | `fvm_gc_pin` | function | [include/flashvm/gc.h:60](../../../include/flashvm/gc.h#L60) |

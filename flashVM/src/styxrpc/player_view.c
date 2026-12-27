@@ -18,6 +18,7 @@
 #include "flashvm/standard.h"
 #include "flashvm/swf.h"
 #include "flashvm/function.h"
+#include "flashvm/execution_mode.h"
 #include "flashvm/gc_roots.h"
 #include "../../ports/monotonic_port.h"
 #ifdef FVM_STYXRPC_WINDOW
@@ -94,6 +95,11 @@ struct FVM_PairedView
     int drag_pending;   /* One preview job borrows the displayed recording or layers. */
     PairedDamage damage[PAIRED_DAMAGE_LIMIT]; /* Pending pane invalidations in publication order. */
     unsigned damage_count;                  /* Occupied entries in the owner FIFO. */
+    unsigned retained_keys[PAIRED_DAMAGE_LIMIT]; /* Clean pane roots certified by the active owner. */
+    unsigned retained_count;                /* Number of known-clean keys in the scoped revision. */
+    unsigned long retained_revision;        /* Exact revision for which the certificate is valid. */
+    unsigned long retained_input;           /* Native input count sampled when publishing that certificate. */
+    unsigned long presented_inputs;         /* Native input count recorded with the displayed frame. */
     PairedInk ink;                          /* Native incremental stroke scoped to this view. */
     unsigned long stage_revision; /* EN/RU: AVM2 sequence / счётчик AVM2. */
     int stage_bound;               /* EN/RU: Stage opts in / сцена подключена. */
@@ -133,6 +139,7 @@ struct FVM_PairedView
     double drag_drop_y;         /* Exact snapped screen displacement before pixel rounding. */
     int drag_resize;            /* Apply size deltas to the retained pane. */
     int drag_hidden;            /* Latest local visibility after a drop. */
+    int drag_painted_resize; /* Whether the previous footprint used the resize interpretation. */
     int drag_painted_hidden;    /* Visibility of the last presented composite. */
     int drag_shelf_width;       /* Right edge of the drop zone in stage pixels. */
     int drag_shelf_top;         /* Top edge of the drop zone in stage pixels. */

@@ -1,0 +1,71 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Sequence the existing targeted close requests for one source group.
+ * RU: Выполнить штатные адресные запросы закрытия вкладок одной группы.
+ */
+package desktop {
+    // EN: Track admitted slot generations until closure, cancellation or refusal.
+    // RU: Следить за поколениями слотов до закрытия, отмены или отказа.
+    public final class SourceTabCloseBatch {
+        private var kept:* = null; // EN/RU: Retained [slot, generation identity] / сохраняемая вкладка.
+        private var pending:* = []; // EN/RU: Remaining [slot, identity] pairs / оставшиеся цели.
+        private var awaiting:* = null; // EN/RU: Sent close awaiting settlement / отправленное закрытие.
+
+        // EN: Start without pending targets.
+        // RU: Начать без ожидающих целей.
+        public function SourceTabCloseBatch() {
+        }
+
+        // EN: Snapshot the exact targets, offering confirmation for dirty tabs first.
+        // RU: Зафиксировать точные цели, начиная со вкладок, которым нужно подтверждение.
+        public function start(slot:Number, others:*, sources:*):void {
+            this.kept = [slot, sources.sourceTarget(slot)];
+            this.awaiting = null;
+            var dirty:* = [];
+            var clean:* = [];
+            var target:Number = 0;
+            var identity:String = "";
+            for (var index:Number = 0; index < others.length; index = index + 1) {
+                target = others[index];
+                identity = sources.sourceTarget(target);
+                if (identity != "") {
+                    if (sources.hasSourceDraft(target)) {
+                        dirty.push([target, identity]);
+                    } else {
+                        clean.push([target, identity]);
+                    }
+                }
+            }
+            this.pending = dirty.concat(clean);
+        }
+
+        // EN: Send one close per settled receipt. A still-open target stops the batch.
+        // RU: Отправлять одно закрытие на подтверждение. Оставшаяся вкладка останавливает серию.
+        public function turn(sources:*, close:*, focus:*):void {
+            var keep:* = this.kept;
+            if (keep == null) {
+                return;
+            }
+            var waiting:* = this.awaiting;
+            var targets:* = this.pending;
+            var target:* = null;
+            if (sources.sourceTarget(keep[0]) == keep[1]) {
+                if (waiting == null || sources.sourceTarget(waiting[0]) != waiting[1]) {
+                    while (targets.length > 0) {
+                        target = targets.shift();
+                        if (sources.sourceTarget(target[0]) == target[1]) {
+                            if (close(target[0])) {
+                                this.awaiting = target;
+                                return;
+                            }
+                            break;
+                        }
+                    }
+                }
+                focus(keep[0]);
+            }
+            this.kept = null;
+            this.pending = [];
+            this.awaiting = null;
+        }
+    }
+}

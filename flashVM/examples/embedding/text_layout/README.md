@@ -29,7 +29,7 @@ cmake --build build-examples --target flashvm_examples_embedding_text_layout_mai
 | --- | --- |
 | [`fvm_font_destroy`](../../../include/flashvm/font.h#L69) | Release the owned face after layout creation; copied layout/path storage survives. No VM or device. [EN](../../../doc/TEXT_KERNING.md) / [RU](../../../doc/TEXT_KERNING.ru.md). |
 | [`fvm_font_average_width`](../../../include/flashvm/font.h#L82) | Borrow a caller-serialized font and copy its declared positive average advance; no allocation/VM/GC. Clear output on failure, missing metric gives UNSUPPORTED. [EN](../../../doc/TEXT_DEFAULT_TABS.md) / [RU](../../../doc/TEXT_DEFAULT_TABS.ru.md); [declaration](../../../include/flashvm/font.h). |
-| [`fvm_text_layout_create_periodic`](../../../include/flashvm/text_layout.h#L179) | Borrow counted text/options/font with a positive repeating interval, return an owned independent layout; destroy normally. Invalid input clears output, unsupported geometry and allocation errors propagate. No VM/GC; serialize font access. [EN](../../../doc/TEXT_DEFAULT_TABS.md) / [RU](../../../doc/TEXT_DEFAULT_TABS.ru.md); [declaration](../../../include/flashvm/text_layout.h). |
+| [`fvm_text_layout_create_periodic`](../../../include/flashvm/text_layout.h#L180) | Borrow counted text/options/font with a positive repeating interval, return an owned independent layout; destroy normally. Invalid input clears output, unsupported geometry and allocation errors propagate. No VM/GC; serialize font access. [EN](../../../doc/TEXT_DEFAULT_TABS.md) / [RU](../../../doc/TEXT_DEFAULT_TABS.ru.md); [declaration](../../../include/flashvm/text_layout.h). |
 | [`fvm_font_underline_metrics`](../../../include/flashvm/font.h#L90) | Borrow the font and copy scaled center/thickness before face destruction; missing metrics fail explicitly with cleared output. No allocation/VM/GC, serialized font access. [EN](../../../doc/TEXT_UNDERLINE.md) / [RU](../../../doc/TEXT_UNDERLINE.ru.md). |
 | [`fvm_font_read`](../../../include/flashvm/font.h#L64) | Copy and validate embedded TTF at 40 pixels; caller destroys the returned single-owner font. Errors publish null. [EN](../../../doc/TEXT_KERNING.md) / [RU](../../../doc/TEXT_KERNING.ru.md). |
 | [`fvm_path_append`](../../../include/flashvm/path.h#L91) | Borrow destination/source paths and identity transform; synchronously copy line bars into caller-owned geometry, then release the temporary source. Status is checked before continuation. [EN](../../../doc/TEXT_UNDERLINE.md) / [RU](../../../doc/TEXT_UNDERLINE.ru.md). |
@@ -37,15 +37,15 @@ cmake --build build-examples --target flashvm_examples_embedding_text_layout_mai
 | [`fvm_path_destroy`](../../../include/flashvm/path.h#L64) | Release an owned copied path; null is accepted. All path borrows must end before destruction. [EN](../../../doc/TEXT_KERNING.md) / [RU](../../../doc/TEXT_KERNING.ru.md). |
 | [`fvm_path_draw`](../../../include/flashvm/path.h#L111) | Synchronously rasterize copied contours into the caller RGBA buffer; caller owns pixels and paths. No device or VM. [EN](../../../doc/TEXT_KERNING.md) / [RU](../../../doc/TEXT_KERNING.ru.md). |
 | [`fvm_path_transform`](../../../include/flashvm/path.h#L87) | Modify the owned copied contours with the explicit affine matrix; font/layout are unaffected. [EN](../../../doc/TEXT_KERNING.md) / [RU](../../../doc/TEXT_KERNING.ru.md). |
-| [`fvm_text_layout_create_tabbed`](../../../include/flashvm/text_layout.h#L163) | Borrow font, counted text/options and sorted stop table during synchronous layout. Return an owned independent layout with empty tab outlines and actual advances; bad table clears output with INVALID_ARGUMENT, unsupported bidi/defaults with UNSUPPORTED, allocation failure with OUT_OF_MEMORY. No VM/GC; serialize mutable font use. [Contract](../../../doc/TEXT_TABS.md). |
-| [`fvm_text_layout_create_indented`](../../../include/flashvm/text_layout.h#L142) | Borrow font, counted UTF-8/options and shaping parameters during synchronous layout; signed first-line offsets change first-line width and paths. Returns independently owned layout, clears output on invalid/unsupported/allocation errors. Serialize mutable font access; no VM/GC. [EN](../../../doc/TEXT_INDENT.md) / [RU](../../../doc/TEXT_INDENT.ru.md). |
-| [`fvm_text_layout_create_spaced`](../../../include/flashvm/text_layout.h#L122) | Borrow font, counted UTF-8 and options during synchronous bounded shaping with flags and signed pixel spacing; return an owned independent layout. Nonzero spacing disables optional liga/clig; required/ambiguous clusters are UNSUPPORTED. Invalid flags/spacing clear output. No VM/GC; serialize shared mutable font access. [EN](../../../doc/TEXT_LIGATURE_TRACKING.md) / [RU](../../../doc/TEXT_LIGATURE_TRACKING.ru.md). |
-| [`fvm_text_layout_destroy`](../../../include/flashvm/text_layout.h#L99) | Release layout glyph/outline storage after readers finish; independent exported paths survive. [EN](../../../doc/TEXT_KERNING.md) / [RU](../../../doc/TEXT_KERNING.ru.md). |
-| [`fvm_text_layout_glyph_path`](../../../include/flashvm/text_layout.h#L218) | Copy one positioned glyph outline into a new owned path; caller destroys it. No font or VM is needed. [EN](../../../doc/TEXT_KERNING.md) / [RU](../../../doc/TEXT_KERNING.ru.md). |
-| [`fvm_text_layout_line`](../../../include/flashvm/text_layout.h#L189) | Copy line bounds, baseline and direction by ordinal without allocation; layout remains borrowed. [EN](../../../doc/TEXT_KERNING.md) / [RU](../../../doc/TEXT_KERNING.ru.md). |
-| [`fvm_text_layout_line_underline_path`](../../../include/flashvm/text_layout.h#L213) | Borrow a placed layout, line index and copied center/thickness; return an independent bar path or an owned empty path for zero advance. Errors clear output; caller destroys it. Independent immutable readers are allowed. [EN](../../../doc/TEXT_UNDERLINE.md) / [RU](../../../doc/TEXT_UNDERLINE.ru.md). |
-| [`fvm_text_layout_metrics`](../../../include/flashvm/text_layout.h#L185) | Copy whole-layout advances, ink bounds and counts without allocation; no VM or device. [EN](../../../doc/TEXT_KERNING.md) / [RU](../../../doc/TEXT_KERNING.ru.md). |
-| [`fvm_text_layout_path`](../../../include/flashvm/text_layout.h#L199) | Copy complete placed contours into a new owned path; caller releases it independently of layout. [EN](../../../doc/TEXT_KERNING.md) / [RU](../../../doc/TEXT_KERNING.ru.md). |
+| [`fvm_text_layout_create_tabbed`](../../../include/flashvm/text_layout.h#L164) | Borrow font, counted text/options and sorted stop table during synchronous layout. Return an owned independent layout with empty tab outlines and actual advances; bad table clears output with INVALID_ARGUMENT, unsupported bidi/defaults with UNSUPPORTED, allocation failure with OUT_OF_MEMORY. No VM/GC; serialize mutable font use. [Contract](../../../doc/TEXT_TABS.md). |
+| [`fvm_text_layout_create_indented`](../../../include/flashvm/text_layout.h#L143) | Borrow font, counted UTF-8/options and shaping parameters during synchronous layout; signed first-line offsets change first-line width and paths. Returns independently owned layout, clears output on invalid/unsupported/allocation errors. Serialize mutable font access; no VM/GC. [EN](../../../doc/TEXT_INDENT.md) / [RU](../../../doc/TEXT_INDENT.ru.md). |
+| [`fvm_text_layout_create_spaced`](../../../include/flashvm/text_layout.h#L123) | Borrow font, counted UTF-8 and options during synchronous bounded shaping with flags and signed pixel spacing; return an owned independent layout. Nonzero spacing disables optional liga/clig; required/ambiguous clusters are UNSUPPORTED. Invalid flags/spacing clear output. No VM/GC; serialize shared mutable font access. [EN](../../../doc/TEXT_LIGATURE_TRACKING.md) / [RU](../../../doc/TEXT_LIGATURE_TRACKING.ru.md). |
+| [`fvm_text_layout_destroy`](../../../include/flashvm/text_layout.h#L100) | Release layout glyph/outline storage after readers finish; independent exported paths survive. [EN](../../../doc/TEXT_KERNING.md) / [RU](../../../doc/TEXT_KERNING.ru.md). |
+| [`fvm_text_layout_glyph_path`](../../../include/flashvm/text_layout.h#L231) | Copy one positioned glyph outline into a new owned path; caller destroys it. No font or VM is needed. [EN](../../../doc/TEXT_KERNING.md) / [RU](../../../doc/TEXT_KERNING.ru.md). |
+| [`fvm_text_layout_line`](../../../include/flashvm/text_layout.h#L190) | Copy line bounds, baseline and direction by ordinal without allocation; layout remains borrowed. [EN](../../../doc/TEXT_KERNING.md) / [RU](../../../doc/TEXT_KERNING.ru.md). |
+| [`fvm_text_layout_line_underline_path`](../../../include/flashvm/text_layout.h#L226) | Borrow a placed layout, line index and copied center/thickness; return an independent bar path or an owned empty path for zero advance. Errors clear output; caller destroys it. Independent immutable readers are allowed. [EN](../../../doc/TEXT_UNDERLINE.md) / [RU](../../../doc/TEXT_UNDERLINE.ru.md). |
+| [`fvm_text_layout_metrics`](../../../include/flashvm/text_layout.h#L186) | Copy whole-layout advances, ink bounds and counts without allocation; no VM or device. [EN](../../../doc/TEXT_KERNING.md) / [RU](../../../doc/TEXT_KERNING.ru.md). |
+| [`fvm_text_layout_path`](../../../include/flashvm/text_layout.h#L212) | Copy complete placed contours into a new owned path; caller releases it independently of layout. [EN](../../../doc/TEXT_KERNING.md) / [RU](../../../doc/TEXT_KERNING.ru.md). |
 
 [Описание в общем каталоге](../../README.md#example-embedding-text_layout).
 <!-- example-catalog-api:end -->
@@ -148,7 +148,7 @@ are justified; exact Flash/CJK/bidi conformance remains open.
 Прежний порядок font/layout/path и растеризация выполняются без окна/устройства.
 Поддержаны однозначные U+0020 в LTR; точная совместимость Flash/CJK/bidi открыта.
 
-[fvm_text_layout_line](../../../include/flashvm/text_layout.h#L189) borrows an immutable layout and copies scalar/byte/glyph
+[fvm_text_layout_line](../../../include/flashvm/text_layout.h#L190) borrows an immutable layout and copies scalar/byte/glyph
 ranges into caller storage; no allocation or ownership transfer occurs. Invalid
 layout/output/index returns INVALID_ARGUMENT. No VM/GC is involved; independent
 readers may query immutable layout data. The three layout constructors borrow
@@ -217,14 +217,14 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_path_draw` | function | [include/flashvm/path.h:111](../../../include/flashvm/path.h#L111) |
 | `fvm_path_transform` | function | [include/flashvm/path.h:87](../../../include/flashvm/path.h#L87) |
 | `FVM_TEXT_ALIGN_JUSTIFY` | enum constant | [include/flashvm/text_layout.h:28](../../../include/flashvm/text_layout.h#L28) |
-| `fvm_text_layout_create_indented` | function | [include/flashvm/text_layout.h:142](../../../include/flashvm/text_layout.h#L142) |
-| `fvm_text_layout_create_periodic` | function | [include/flashvm/text_layout.h:179](../../../include/flashvm/text_layout.h#L179) |
-| `fvm_text_layout_create_spaced` | function | [include/flashvm/text_layout.h:122](../../../include/flashvm/text_layout.h#L122) |
-| `fvm_text_layout_create_tabbed` | function | [include/flashvm/text_layout.h:163](../../../include/flashvm/text_layout.h#L163) |
-| `fvm_text_layout_destroy` | function | [include/flashvm/text_layout.h:99](../../../include/flashvm/text_layout.h#L99) |
-| `fvm_text_layout_glyph_path` | function | [include/flashvm/text_layout.h:218](../../../include/flashvm/text_layout.h#L218) |
-| `fvm_text_layout_line` | function | [include/flashvm/text_layout.h:189](../../../include/flashvm/text_layout.h#L189) |
-| `fvm_text_layout_line_underline_path` | function | [include/flashvm/text_layout.h:213](../../../include/flashvm/text_layout.h#L213) |
-| `fvm_text_layout_metrics` | function | [include/flashvm/text_layout.h:185](../../../include/flashvm/text_layout.h#L185) |
-| `fvm_text_layout_path` | function | [include/flashvm/text_layout.h:199](../../../include/flashvm/text_layout.h#L199) |
+| `fvm_text_layout_create_indented` | function | [include/flashvm/text_layout.h:143](../../../include/flashvm/text_layout.h#L143) |
+| `fvm_text_layout_create_periodic` | function | [include/flashvm/text_layout.h:180](../../../include/flashvm/text_layout.h#L180) |
+| `fvm_text_layout_create_spaced` | function | [include/flashvm/text_layout.h:123](../../../include/flashvm/text_layout.h#L123) |
+| `fvm_text_layout_create_tabbed` | function | [include/flashvm/text_layout.h:164](../../../include/flashvm/text_layout.h#L164) |
+| `fvm_text_layout_destroy` | function | [include/flashvm/text_layout.h:100](../../../include/flashvm/text_layout.h#L100) |
+| `fvm_text_layout_glyph_path` | function | [include/flashvm/text_layout.h:231](../../../include/flashvm/text_layout.h#L231) |
+| `fvm_text_layout_line` | function | [include/flashvm/text_layout.h:190](../../../include/flashvm/text_layout.h#L190) |
+| `fvm_text_layout_line_underline_path` | function | [include/flashvm/text_layout.h:226](../../../include/flashvm/text_layout.h#L226) |
+| `fvm_text_layout_metrics` | function | [include/flashvm/text_layout.h:186](../../../include/flashvm/text_layout.h#L186) |
+| `fvm_text_layout_path` | function | [include/flashvm/text_layout.h:212](../../../include/flashvm/text_layout.h#L212) |
 <!-- source-links:end -->

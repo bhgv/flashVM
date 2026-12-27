@@ -26,12 +26,15 @@ static size_t justify_scalar(const Paragraph &p, size_t start, size_t end, unsig
 
 /* EN: Trim logical trailing spaces and distribute extra width after the final
  * visual tab. p and [start, end) describe the source. glyphs and advance are
- * updated in visual order. A merged or missing space is unsupported.
+ * updated in visual order. natural_out, when present, receives width before expansion.
+ * A merged or missing space is unsupported.
  * RU: Удалить ширину конечных пробелов и распределить её после последней
  * видимой табуляции. p и [start, end) описывают текст, glyphs и advance
- * обновляются в зрительном порядке. Слитые или потерянные пробелы недопустимы. */
+ * обновляются в зрительном порядке. natural_out при наличии получает ширину до
+ * растяжения. Слитые или потерянные пробелы недопустимы. */
 static FVM_Result justify_line(const Paragraph &p, size_t start, size_t end,
-    fvm_detail::vector<FVM_TextLayoutGlyph> &glyphs, double width, bool expand, double &advance)
+    fvm_detail::vector<FVM_TextLayoutGlyph> &glyphs, double width, bool expand, double &advance,
+    double *natural_out = 0)
 {
     size_t first = start, visible = end;
     while (first < end && p.chars[first] == FVM_TEXT_LAYOUT_JUSTIFY_SPACE)
@@ -122,5 +125,9 @@ static FVM_Result justify_line(const Paragraph &p, size_t start, size_t end,
         }
     }
     advance = extra > 0 ? width : natural;
+    if (natural_out)
+    {
+        *natural_out = natural;
+    }
     return FVM_OK;
 }

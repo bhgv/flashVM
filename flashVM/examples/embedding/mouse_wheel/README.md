@@ -53,8 +53,8 @@ See [full wheel contract](../../../doc/MOUSE.md#wheel-events) and
 | [`fvm_config_init`](../../../include/flashvm/flashvm.h#L70) | config output: initialize ABI defaults, acquire no VM. [Embedding](../../../doc/EMBEDDING_API.md), [Mouse](../../../doc/MOUSE.md). |
 | [`fvm_runtime_create`](../../../include/flashvm/flashvm.h#L74) | initialized config, runtime output: acquire outer owner, destroy after context. [Embedding](../../../doc/EMBEDDING_API.md), [Mouse](../../../doc/MOUSE.md). |
 | [`fvm_context_create`](../../../include/flashvm/flashvm.h#L82) | live runtime, context output: acquire independent input/listener state. [Embedding](../../../doc/EMBEDDING_API.md), [Mouse](../../../doc/MOUSE.md). |
-| [`fvm_standard_install`](../../../include/flashvm/standard.h#L22) | context: explicitly install ordinary Object/Array support before optional Mouse. [Embedding](../../../doc/EMBEDDING_API.md), [Mouse](../../../doc/MOUSE.md). |
-| [`fvm_standard_mouse_install`](../../../include/flashvm/mouse.h#L66) | context: install SWF6–8 listener namespace atomically; retain conflicts unchanged; not required for direct native delivery. [Embedding](../../../doc/EMBEDDING_API.md), [Mouse](../../../doc/MOUSE.md). |
+| [`fvm_standard_install`](../../../include/flashvm/standard.h#L23) | context: explicitly install ordinary Object/Array support before optional Mouse. [Embedding](../../../doc/EMBEDDING_API.md), [Mouse](../../../doc/MOUSE.md). |
+| [`fvm_standard_mouse_install`](../../../include/flashvm/mouse.h#L138) | context: install SWF6–8 listener namespace atomically; retain conflicts unchanged; not required for direct native delivery. [Embedding](../../../doc/EMBEDDING_API.md), [Mouse](../../../doc/MOUSE.md). |
 | [`fvm_object_create`](../../../include/flashvm/value.h#L84) | context, receiver output: context-managed object; temporarily pin before allocating its method. [Embedding](../../../doc/EMBEDDING_API.md), [Mouse](../../../doc/MOUSE.md). |
 | [`fvm_gc_pin`](../../../include/flashvm/gc.h#L60) | context, receiver: retain construction graph until cleanup; [GC:] pair only acquired pins with unpin. [Embedding](../../../doc/EMBEDDING_API.md), [Mouse](../../../doc/MOUSE.md). |
 | [`fvm_object_define_method_rooted`](../../../include/flashvm/value.h#L171) | context, receiver, onMouseWheel, receive callback, counter userdata, null capture: receiver-bound native handler, borrow userdata until no delivery can occur. [Embedding](../../../doc/EMBEDDING_API.md), [Mouse](../../../doc/MOUSE.md). |
@@ -74,10 +74,10 @@ whether to deliver zero/fractional lines. See the API contract for statuses,
 GC/lifecycle barriers, mutation/error semantics and reference-platform limitations.
 ## Queued wheel / Колесо в очереди (v0.606)
 
-[fvm_input_enqueue_mouse_wheel](../../../include/flashvm/input_queue.h#L36)(context, delta, world_x, world_y) copies finite
+[fvm_input_enqueue_mouse_wheel](../../../include/flashvm/input_queue.h#L38)(context, delta, world_x, world_y) copies finite
 line delta and event-time world position; it runs no receiver and shares the
-1024-item capacity with gesture/pointer/Key entries. [fvm_input_pending](../../../include/flashvm/input_queue.h#L62)(context,
-count_output) reports the total count without dispatch. [fvm_input_pump](../../../include/flashvm/input_queue.h#L57)(context,
+1024-item capacity with gesture/pointer/Key entries. [fvm_input_pending](../../../include/flashvm/input_queue.h#L82)(context,
+count_output) reports the total count without dispatch. [fvm_input_pump](../../../include/flashvm/input_queue.h#L77)(context,
 entry_limit, processed_output) delivers only the entry batch (0 means all on
 entry); callback additions wait for a later pump. This tutorial verifies one
 successful delivery. The public [queue contract](../../../doc/INPUT_QUEUE.md)
@@ -105,16 +105,16 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_gc_unpin` | function | [include/flashvm/gc.h:70](../../../include/flashvm/gc.h#L70) |
 | `fvm_input_add_mouse_listener` | function | [include/flashvm/mouse.h:26](../../../include/flashvm/mouse.h#L26) |
 | `fvm_input_dispatch_mouse_wheel` | function | [include/flashvm/mouse.h:46](../../../include/flashvm/mouse.h#L46) |
-| `fvm_input_enqueue_mouse_wheel` | function | [include/flashvm/input_queue.h:36](../../../include/flashvm/input_queue.h#L36) |
+| `fvm_input_enqueue_mouse_wheel` | function | [include/flashvm/input_queue.h:38](../../../include/flashvm/input_queue.h#L38) |
 | `fvm_input_get_pointer` | function | [include/flashvm/input.h:96](../../../include/flashvm/input.h#L96) |
-| `fvm_input_pending` | function | [include/flashvm/input_queue.h:62](../../../include/flashvm/input_queue.h#L62) |
-| `fvm_input_pump` | function | [include/flashvm/input_queue.h:57](../../../include/flashvm/input_queue.h#L57) |
+| `fvm_input_pending` | function | [include/flashvm/input_queue.h:82](../../../include/flashvm/input_queue.h#L82) |
+| `fvm_input_pump` | function | [include/flashvm/input_queue.h:77](../../../include/flashvm/input_queue.h#L77) |
 | `fvm_input_remove_mouse_listener` | function | [include/flashvm/mouse.h:30](../../../include/flashvm/mouse.h#L30) |
 | `fvm_object_create` | function | [include/flashvm/value.h:84](../../../include/flashvm/value.h#L84) |
 | `fvm_object_define_method_rooted` | function | [include/flashvm/value.h:171](../../../include/flashvm/value.h#L171) |
 | `fvm_runtime_create` | function | [include/flashvm/flashvm.h:74](../../../include/flashvm/flashvm.h#L74) |
 | `fvm_runtime_destroy` | function | [include/flashvm/flashvm.h:78](../../../include/flashvm/flashvm.h#L78) |
-| `fvm_standard_install` | function | [include/flashvm/standard.h:22](../../../include/flashvm/standard.h#L22) |
-| `fvm_standard_mouse_install` | function | [include/flashvm/mouse.h:66](../../../include/flashvm/mouse.h#L66) |
+| `fvm_standard_install` | function | [include/flashvm/standard.h:23](../../../include/flashvm/standard.h#L23) |
+| `fvm_standard_mouse_install` | function | [include/flashvm/mouse.h:138](../../../include/flashvm/mouse.h#L138) |
 | `fvm_value_undefined` | function | [include/flashvm/value.h:46](../../../include/flashvm/value.h#L46) |
 <!-- source-links:end -->

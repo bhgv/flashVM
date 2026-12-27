@@ -6,7 +6,7 @@ from functools import lru_cache
 from pathlib import Path
 import re
 
-from as3_reference_examples import OPERATIONS
+from as3_reference_examples import ARRAY_FLAGS, CONSTANT_FAMILIES, OPERATIONS, constant_example
 from reference_parameters import declaration_parameters, parameter_note
 
 DATA = Path(__file__).with_name("reference") / "as3"  # Checked declarations / проверенные объявления.
@@ -71,40 +71,6 @@ PARAMETERS = {  # Shared operand roles where the spelling identifies the purpose
     "child": ("Display object to place or remove.", "Объект отображения, который добавляется или удаляется."),
 }
 
-ARRAY_FLAGS = {  # Each sorting flag changes a different part of the call contract.
-    "CASEINSENSITIVE": ("Ignores case in string comparisons.", "Игнорирует регистр при сравнении строк.", '["Z", "a"]', "a,Z"),
-    "DESCENDING": ("Orders larger values before smaller values.", "Ставит большие значения перед меньшими.", "[2, 1, 3]", "3,2,1"),
-    "UNIQUESORT": ("Causes sorting to return 0 and keep the original array when two keys compare equal.",
-                  "Если два ключа равны, сортировка возвращает 0 и сохраняет исходный массив.", "[2, 1, 2]", "0"),
-    "RETURNINDEXEDARRAY": ("Returns the ordered indices without rearranging the array.",
-                           "Возвращает упорядоченные индексы, не переставляя элементы массива.", "[2, 1, 3]", "1,0,2"),
-    "NUMERIC": ("Uses numeric rather than string comparison.", "Сравнивает числа по значениям.", "[20, 3, 10]", "3,10,20"),
-}
-
-CONSTANT_FAMILIES = {  # Purpose shared across options of one concrete AS3 type.
-    "BitmapDataChannel": ("Bit selecting a component in pixel channel operations.",
-                          "Бит, выбирающий компонент при операциях с каналами пикселей."),
-    "BlendMode": ("Compositing mode assigned to a display object's blendMode property.",
-                  "Режим композиции для свойства blendMode объекта отображения."),
-    "StageAlign": ("Alignment value for Stage.align.", "Значение выравнивания для Stage.align."),
-    "StageScaleMode": ("Scaling policy for Stage.scaleMode.", "Политика масштабирования для Stage.scaleMode."),
-    "StageQuality": ("Rendering quality option for Stage.quality.", "Режим качества отрисовки для Stage.quality."),
-    "TextFieldType": ("Controls whether a TextField is display-only or editable.",
-                      "Задаёт режим TextField: отображение или редактирование."),
-    "TextFormatAlign": ("Paragraph alignment assigned to TextFormat.align.",
-                        "Выравнивание абзаца для TextFormat.align."),
-    "URLRequestMethod": ("HTTP method assigned to URLRequest.method.", "Метод HTTP для свойства URLRequest.method."),
-    "URLLoaderDataFormat": ("Result representation selected through URLLoader.dataFormat.",
-                            "Представление результата, выбираемое свойством URLLoader.dataFormat."),
-    "Keyboard": ("Key code compared with KeyboardEvent.keyCode.", "Код клавиши для сравнения с KeyboardEvent.keyCode."),
-    "Endian": ("Byte order assigned to ByteArray.endian.", "Порядок байтов для ByteArray.endian."),
-    "ObjectEncoding": ("AMF format assigned to objectEncoding for serialization.",
-                       "Формат AMF, который задают через objectEncoding для сериализации."),
-    "EventPhase": ("Propagation phase read from Event.eventPhase.", "Фаза распространения из Event.eventPhase."),
-    "Math": ("Numeric constant defined by the Math class.", "Числовая константа класса Math."),
-}
-
-
 @dataclass(frozen=True)
 class Declaration:
     """One public API declaration. / Одно публичное объявление API."""
@@ -129,7 +95,7 @@ def declarations():
             valid_scope = scope in {"global", "static", "instance"}
             if kind == "property":
                 member, separator, value_type = signature.partition(":")
-                valid_scope = scope == "instance" and bool(name.rpartition(".")[0])
+                valid_scope = scope in {"instance", "static"} and bool(name.rpartition(".")[0])
                 valid_kind = member == name.rsplit(".", 1)[-1] and bool(separator and value_type)
             if name in result or not valid_kind or not valid_scope or not signature:
                 raise ValueError(f"{filename}: duplicate or invalid declaration {name}")
@@ -195,47 +161,6 @@ def call_example(name, declaration, parameters, types):
         f"function call{member[0].upper() + member[1:]}({', '.join(declarations_)}):{result} {{\n    {statement}\n}}")
 
 
-# EN: Use each constant in its actual option, listener or sampled-object context.
-# RU: Использовать константу в её реальном контексте параметра, события или образца.
-def constant_example(name, declaration):
-    owner, _, member = name.rpartition(".")
-    short = owner.rsplit(".", 1)[-1]
-    import_ = f"import {owner};\n" if "." in owner else ""
-    if owner == "Array" and member in ARRAY_FLAGS:
-        _, _, items, result = ARRAY_FLAGS[member]
-        return f"var items:Array = {items};\nvar result:* = items.sort(Array.{member});\ntrace(result); // {result}"
-    if declaration.scope == "instance":
-        return f"{import_}function inspect(sample:{short}):void {{\n    trace(sample.{member});\n}}"
-    if owner.startswith("flash.events.") and short.endswith("Event"):
-        return (f"{import_}addEventListener({short}.{member}, function(event:{short}):void {{\n"
-                "    trace(event.type);\n});")
-    if short == "Keyboard":
-        return (f"{import_}import flash.events.KeyboardEvent;\n"
-                "function isPressed(event:KeyboardEvent):Boolean {\n"
-                f"    return event.keyCode == Keyboard.{member};\n}}")
-    if short == "Endian":
-        return f"{import_}import flash.utils.ByteArray;\nvar bytes:ByteArray = new ByteArray();\nbytes.endian = Endian.{member};"
-    if short == "ObjectEncoding":
-        return f"{import_}import flash.utils.ByteArray;\nvar bytes:ByteArray = new ByteArray();\nbytes.objectEncoding = ObjectEncoding.{member};"
-    if short in {"URLRequestMethod", "URLLoaderDataFormat", "TextFieldType", "TextFormatAlign"}:
-        receiver, property_, argument = {
-            "URLRequestMethod": ("flash.net.URLRequest", "method", '"status"'),
-            "URLLoaderDataFormat": ("flash.net.URLLoader", "dataFormat", ""),
-            "TextFieldType": ("flash.text.TextField", "type", ""),
-            "TextFormatAlign": ("flash.text.TextFormat", "align", ""),
-        }[short]
-        type_ = receiver.rsplit(".", 1)[-1]
-        return (f"{import_}import {receiver};\nvar target:{type_} = new {type_}({argument});\n"
-                f"target.{property_} = {short}.{member};")
-    assignments = {
-        "StageAlign": "stage.align", "StageScaleMode": "stage.scaleMode", "StageQuality": "stage.quality",
-        "BlendMode": "blendMode", "StageDisplayState": "stage.displayState",
-    }
-    if short in assignments:
-        return f"{import_}{assignments[short]} = {short}.{member};"
-    return f"{import_}trace({short + '.' if short else ''}{member});"
-
-
 # EN: Render an authored usage or a typed invocation consistent with the declaration.
 # RU: Вывести авторский пример или типизированный вызов по объявлению.
 def article_sections(name, declaration, ru, types):
@@ -250,7 +175,13 @@ def article_sections(name, declaration, ru, types):
         return property_sections(name, declaration, ru, syntax, value_heading, example_heading, guide_heading)
     parameters = declaration_parameters(declaration.syntax, "as3")
     result = declaration.syntax.rsplit("):", 1)[-1]
-    if name == "flash.text.engine.ElementFormat.getFontMetrics":
+    if name == "flash.media.Microphone.getEnhancedMicrophone":
+        intro = ("FP10.3: возвращает текущий Microphone только при наличии enhanced-адаптера; иначе null."
+                 if ru else "FP10.3: returns the current Microphone only when an enhanced adapter is available; otherwise null.")
+        example = ("import flash.media.Microphone;\n"
+                   "var mic:Microphone = Microphone.getEnhancedMicrophone();\n"
+                   "if (mic != null) trace(mic.enhancedOptions.mode);")
+    elif name == "flash.text.engine.ElementFormat.getFontMetrics":
         intro = ("Создаёт независимый снимок метрик зарегистрированного или встроенного CFF-шрифта."
                  if ru else "Create an independent design metric snapshot for a registered or embedded CFF face.")
         example = ("import flash.text.engine.ElementFormat;\nimport flash.text.engine.FontDescription;\n"
@@ -320,7 +251,135 @@ def property_sections(name, declaration, ru, heading, value_heading, example_hea
               f"public function set {member}(value:{value_type}):void")
     intro = (f"Свойство экземпляра `{short}` для чтения и записи." if ru else
              f"Readable and writable instance property of `{short}`.")
-    if owner == "flash.text.engine.FontDescription":
+    # EN: Stage-owned read-only data, not directly constructible values.
+    # RU: Данные владельца Stage, а не самостоятельно создаваемые объекты.
+    if name == "flash.media.Microphone.enhancedOptions":
+        note = ("Независимый снимок подтверждённых параметров или null; запись отправляет запрос владельцу."
+                if ru else "Independent confirmed snapshot or null; assignment submits a request to the owner.")
+        example = ("import flash.media.Microphone;\nimport flash.media.MicrophoneEnhancedOptions;\n"
+                   "var mic:Microphone = Microphone.getEnhancedMicrophone();\n"
+                   "if (mic != null) {\n    var opt:MicrophoneEnhancedOptions = mic.enhancedOptions;\n"
+                   "    opt.echoPath = 256;\n    mic.enhancedOptions = opt;\n}")
+    elif name == "flash.net.Socket.bytesPending":
+        syntax = syntax.split("\n", 1)[0]
+        intro = "Свойство только для чтения в профиле FP11.0." if ru else "Read-only property in the FP11.0 profile."
+        note = ("Байты буфера и неотправленной очереди TCP. Это не подтверждение получателя."
+                if ru else "Staged and unsent TCP bytes. This is not a remote acknowledgement.")
+        example = ("import flash.net.Socket;\nfunction inspect(socket:Socket):void {\n"
+                   "    trace(socket.bytesPending);\n}")
+    elif owner == "flash.events.OutputProgressEvent":
+        note = (("Неотправленные байты снимка очереди flush." if ru else "Unsent bytes in the flushed queue snapshot.")
+                if member == "bytesPending" else
+                ("Всего принято байтов flush за соединение." if ru else "Cumulative accepted flush bytes per connection."))
+        example = ("import flash.events.OutputProgressEvent;\n"
+                   "var event:OutputProgressEvent = new OutputProgressEvent(\"outputProgress\", false, false, 5, 10);\n"
+                   f"trace(event.{member});")
+    elif owner == "flash.media.MicrophoneEnhancedOptions":
+        values = {"echoPath": "256", "isVoiceDetected": "-1", "mode": '"headset"', "nonLinearProcessing": "false"}
+        notes = {
+            "echoPath": ("Длина эхотракта: 128/256 мс.", "Echo path: 128/256 ms."),
+            "isVoiceDetected": ("-1 недоступно, 0 нет голоса, 1 есть голос.", "-1 unavailable, 0 absent, 1 voice."),
+            "mode": ("Режим обработки из MicrophoneEnhancedMode.", "Processing mode from MicrophoneEnhancedMode."),
+            "nonLinearProcessing": ("Запрос нелинейной обработки.", "Request nonlinear processing."),
+        }
+        note = notes[member][0 if ru else 1]
+        example = (f"import {owner};\nvar opt:{short} = new {short}();\n"
+                   f"opt.{member} = {values[member]};\ntrace(opt.{member});")
+    elif owner in {"flash.media.StageVideo", "flash.events.StageVideoAvailabilityEvent",
+                 "flash.events.StageVideoEvent"} or name == "flash.display.Stage.stageVideos":
+        notes = {
+            "stageVideos": ("Новый фиксированный вектор доступных плоскостей.", "Fresh fixed vector of available planes."),
+            "depth": ("Знаковая глубина среди видеоплоскостей.", "Signed depth among video planes."),
+            "viewPort": ("Независимый Rectangle в пикселях сцены.", "Independent Rectangle in logical stage pixels."),
+            "pan": ("Независимый Point; диапазон от -1 до 1 на ось.", "Detached Point; range -1 to 1 per axis."),
+            "zoom": ("Независимый Point; диапазон от 1 до 8 на ось.", "Detached Point; range 1 to 8 per axis."),
+            "videoWidth": ("Ширина представленного кадра; 0 без кадра.", "Presented frame width; 0 without a frame."),
+            "videoHeight": ("Высота представленного кадра; 0 без кадра.", "Presented frame height; 0 without a frame."),
+            "availability": ("Доступность плоскостей хоста.", "Host plane availability."),
+            "status": ("Состояние реального вывода; CPU не является ускорением.", "Presentation state; CPU is not acceleration."),
+            "colorSpaces": ("Пустой фиксированный вектор без согласованных цветовых пространств.", "Empty fixed vector without negotiated color spaces."),
+            "colorSpace": ("null, если цветовое пространство неизвестно.", "null if source color space is unknown."),
+        }
+        note = notes[member][0 if ru else 1]
+        example = (f"import {owner};\n"
+                   f"function inspect(sample:{short}):void {{\n    trace(sample.{member});\n}}")
+        if member not in {"depth", "viewPort", "pan", "zoom"}:
+            syntax = syntax.split("\n", 1)[0]
+            intro = "Свойство только для чтения." if ru else "Read-only property."
+    elif owner in {"flash.display.Shader", "flash.display.ShaderParameter", "flash.display.ShaderInput", "flash.display.ShaderJob"}:
+        readonly = (short == "ShaderParameter" and member in {"index", "type"} or
+                    short == "ShaderInput" and member in {"index", "channels"} or
+                    short == "ShaderJob" and member == "progress")
+        writeonly = short == "Shader" and member == "byteCode"
+        if readonly:
+            syntax = syntax.split("\n", 1)[0]
+            intro = ("Свойство только для чтения." if ru else "Read-only property.")
+        if writeonly:
+            syntax = syntax.split("\n", 1)[1]
+            intro = ("Свойство только для записи." if ru else "Write-only property.")
+        note = (("Синхронный конечный CPU-профиль." if ru else "Synchronous finite CPU profile.") if short == "ShaderJob" else
+                ("Управляемые описания PBJ." if ru else "Managed PBJ descriptors."))
+        example = (f"import {owner};\n" +
+                   ("import flash.utils.ByteArray;\nfunction install(s:Shader, pbj:ByteArray):void {\n    s.byteCode = pbj;\n}"
+                    if writeonly else f"function inspect(sample:{short}):void {{\n    trace(sample.{member});\n}}"))
+    elif owner == "flash.ui.Multitouch":
+        syntax = f"public static function get {member}():{value_type}"
+        if member == "inputMode":
+            syntax += "\npublic static function set inputMode(value:String):void"
+            intro = ("Запрос режима ввода для хоста в профиле FP10.1."
+                     if ru else "Host input-mode request in the FP10.1 profile.")
+            note = ("Начальный режим gesture. Явные вызовы C API не синтезируют мышь."
+                    if ru else "Initial mode is gesture. Explicit C API calls do not synthesize mouse events.")
+            example = ("import flash.ui.Multitouch;\nimport flash.ui.MultitouchInputMode;\n"
+                       "Multitouch.inputMode = MultitouchInputMode.TOUCH_POINT;\n"
+                       "trace(Multitouch.inputMode);")
+        else:
+            intro = ("Статическое свойство только для чтения."
+                     if ru else "Read-only static property.")
+            notes = {
+                "maxTouchPoints": ("Количество контактов, заявленное хостом.", "Host-declared concurrent contact count."),
+                "supportsTouchEvents": ("Истина при ненулевом количестве контактов от хоста.", "True for a nonzero host-declared contact count."),
+                "supportsGestureEvents": ("True при ненулевой заявленной хостом маске жестов.", "True when the host declares at least one recognized gesture kind."),
+                "supportedGestures": ("Новый фиксированный Vector.<String> заявленных имён или null при нулевой маске.", "Fresh fixed Vector.<String> of declared event names, or null for a zero mask."),
+            }
+            note = notes[member][0 if ru else 1]
+            example = f"import flash.ui.Multitouch;\ntrace(Multitouch.{member});"
+    elif owner in {"flash.events.GestureEvent", "flash.events.TransformGestureEvent", "flash.events.PressAndTapGestureEvent"}:
+        if member in {"stageX", "stageY", "tapStageX", "tapStageY"}:
+            syntax = syntax.split("\n", 1)[0]
+            intro = "Свойство только для чтения." if ru else "Read-only property."
+            note = ("Координата сцены в пикселях, вычисленная по матрице цели."
+                    if ru else "Stage coordinate in pixels computed from the target matrix.")
+        else:
+            note = ("Поле события жеста FP10.1, создаваемого скриптом."
+                    if ru else "Field of a script-created FP10.1 gesture event.")
+        example = (f"import {owner};\n"
+                   f"function inspect(sample:{short}):void {{\n    trace(sample.{member});\n}}")
+    elif owner == "flash.events.TouchEvent":
+        if member in {"stageX", "stageY"}:
+            syntax = syntax.split("\n", 1)[0]
+            intro = "Свойство только для чтения." if ru else "Read-only property."
+            note = ("Координата сцены в пикселях; для хоста хранится точный снимок."
+                    if ru else "Stage coordinate in pixels; host delivery retains the exact snapshot.")
+        elif member in {"sizeX", "sizeY", "pressure"}:
+            note = ("Данные датчика; NaN обозначает неизвестное значение."
+                    if ru else "Sensor data; NaN denotes an unavailable value.")
+        elif member in {"commandKey", "controlKey"}:
+            note = ("Дополнительное поле AIR как данные события, не системный опрос."
+                    if ru else "Additional AIR event data, not a physical modifier poll.")
+        elif member == "isRelatedObjectInaccessible":
+            note = ("Флаг данных события; не вводит отдельную проверку доступа."
+                    if ru else "Event-data flag; does not introduce an access check.")
+        else:
+            note = ("Поле отдельного контакта в профиле FP10.1."
+                    if ru else "An individual contact field in the FP10.1 profile.")
+        example = (f"import {owner};\n"
+                   f"function inspect(sample:{short}):void {{\n    trace(sample.{member});\n}}")
+    elif owner == "flash.filters.ShaderFilter":
+        note = ("Геометрия расширений и конечный профиль CPU-фильтра." if ru else
+                "Extension geometry and finite CPU filter profile.")
+        example = f"import {owner};\nfunction inspect(filter:ShaderFilter):void {{\n    trace(filter.{member});\n}}"
+    elif owner == "flash.text.engine.FontDescription":
         values = {
             "fontName": '"Title"', "fontWeight": '"bold"', "fontPosture": '"italic"',
             "fontLookup": '"embeddedCFF"', "renderingMode": '"normal"',

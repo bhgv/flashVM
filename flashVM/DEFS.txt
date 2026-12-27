@@ -47,9 +47,9 @@ RENDER_JOBS
 INTERPRETER
 # JIT
 
-# Media / Мультимедиа: MEDIA requires FVM_FFMPEG_ROOT / MEDIA требует статический FFmpeg SDK.
-NO_MEDIA
-# MEDIA
+# Media / Мультимедиа: build pinned FFmpeg sources / сборка закреплённых исходников FFmpeg.
+MEDIA
+# NO_MEDIA
 
 # Image libraries / Библиотеки изображений: read/write PNG, GIF, JPEG and SVG.
 # SVG: NanoSVG reader/rasterizer + Cairo writer; restricted read profile.

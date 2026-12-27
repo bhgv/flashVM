@@ -55,7 +55,7 @@ pin защищают частичное построение и позднее �
 | [`fvm_config_init`](../../../include/flashvm/flashvm.h#L70) | config: задать ABI по умолчанию; ресурсы не создаются. [Guide](../../../doc/AS_BROADCASTER.ru.md#установка-и-владение). |
 | [`fvm_runtime_create`](../../../include/flashvm/flashvm.h#L74) | config и выход runtime: создать внешнего владельца; разрушить после контекста. [Guide](../../../doc/AS_BROADCASTER.ru.md#установка-и-владение). |
 | [`fvm_context_create`](../../../include/flashvm/flashvm.h#L82) | runtime и выход context: создать отдельную управляемую кучу. [Guide](../../../doc/AS_BROADCASTER.ru.md#установка-и-владение). |
-| [`fvm_standard_install`](../../../include/flashvm/standard.h#L22) | context: синхронно установить необходимые Object/Array с выделением памяти. [Guide](../../../doc/AS_BROADCASTER.ru.md#установка-и-владение). |
+| [`fvm_standard_install`](../../../include/flashvm/standard.h#L23) | context: синхронно установить необходимые Object/Array с выделением памяти. [Guide](../../../doc/AS_BROADCASTER.ru.md#установка-и-владение). |
 | [`fvm_standard_broadcaster_install`](../../../include/flashvm/broadcaster.h#L16) | context: явно установить пространство имён скрипта, сохраняя конфликты. [Guide](../../../doc/AS_BROADCASTER.ru.md#установка-и-владение). |
 | [`fvm_broadcaster_initialize`](../../../include/flashvm/broadcaster.h#L24) | context, source того же контекста: после проверки привязок атомарно установить методы и живой Array. [Guide](../../../doc/AS_BROADCASTER.ru.md#установка-и-владение). |
 | [`fvm_object_create`](../../../include/flashvm/value.h#L84) | context, выход object: создать принадлежащий контексту объект; указатель заимствован. [Guide](../../../doc/AS_BROADCASTER.ru.md#установка-и-владение). |
@@ -77,8 +77,8 @@ pin защищают частичное построение и позднее �
 
 ## Callback и значения
 
-[`FVM_Config`](../../../include/flashvm/flashvm.h#L55) хранится у хоста; [`FVM_Runtime`](../../../src/core/runtime.hpp#L268) и [`FVM_Context`](../../../src/core/runtime.hpp#L352) — приобретённые
-владельцы. [`FVM_Object`](../../../src/core/runtime.hpp#L217) заимствован и защищается pin/достижимостью. [`FVM_Value`](../../../include/flashvm/value.h#L26)
+[`FVM_Config`](../../../include/flashvm/flashvm.h#L55) хранится у хоста; [`FVM_Runtime`](../../../src/core/runtime.hpp#L286) и [`FVM_Context`](../../../src/core/runtime.hpp#L379) — приобретённые
+владельцы. [`FVM_Object`](../../../src/core/runtime.hpp#L232) заимствован и защищается pin/достижимостью. [`FVM_Value`](../../../include/flashvm/value.h#L26)
 содержит тег: [`FVM_VALUE_OBJECT`](../../../include/flashvm/value.h#L21) выбирает object, [`FVM_VALUE_NUMBER`](../../../include/flashvm/value.h#L19) — number.
 [`FVM_Result`](../../../include/flashvm/flashvm.h#L42) передаёт статус без скрытой замены ошибки.
 
@@ -118,7 +118,7 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_channel_send_value` | function | [include/flashvm/transfer.h:24](../../../include/flashvm/transfer.h#L24) |
 | `FVM_Config` | struct | [include/flashvm/flashvm.h:55](../../../include/flashvm/flashvm.h#L55) |
 | `fvm_config_init` | function | [include/flashvm/flashvm.h:70](../../../include/flashvm/flashvm.h#L70) |
-| `FVM_Context` | struct | [src/core/runtime.hpp:352](../../../src/core/runtime.hpp#L352) |
+| `FVM_Context` | struct | [src/core/runtime.hpp:379](../../../src/core/runtime.hpp#L379) |
 | `fvm_context_create` | function | [include/flashvm/flashvm.h:82](../../../include/flashvm/flashvm.h#L82) |
 | `fvm_context_destroy` | function | [include/flashvm/flashvm.h:86](../../../include/flashvm/flashvm.h#L86) |
 | `FVM_ERROR` | enum constant | [include/flashvm/flashvm.h:45](../../../include/flashvm/flashvm.h#L45) |
@@ -126,17 +126,17 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_gc_pin` | function | [include/flashvm/gc.h:60](../../../include/flashvm/gc.h#L60) |
 | `fvm_gc_unpin` | function | [include/flashvm/gc.h:70](../../../include/flashvm/gc.h#L70) |
 | `FVM_NOT_FOUND` | enum constant | [include/flashvm/flashvm.h:49](../../../include/flashvm/flashvm.h#L49) |
-| `FVM_Object` | struct | [src/core/runtime.hpp:217](../../../src/core/runtime.hpp#L217) |
+| `FVM_Object` | struct | [src/core/runtime.hpp:232](../../../src/core/runtime.hpp#L232) |
 | `fvm_object_call` | function | [include/flashvm/value.h:184](../../../include/flashvm/value.h#L184) |
 | `fvm_object_create` | function | [include/flashvm/value.h:84](../../../include/flashvm/value.h#L84) |
 | `fvm_object_define_method_rooted` | function | [include/flashvm/value.h:171](../../../include/flashvm/value.h#L171) |
 | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../../../include/flashvm/flashvm.h#L42) |
-| `FVM_Runtime` | struct | [src/core/runtime.hpp:268](../../../src/core/runtime.hpp#L268) |
+| `FVM_Runtime` | struct | [src/core/runtime.hpp:286](../../../src/core/runtime.hpp#L286) |
 | `fvm_runtime_create` | function | [include/flashvm/flashvm.h:74](../../../include/flashvm/flashvm.h#L74) |
 | `fvm_runtime_destroy` | function | [include/flashvm/flashvm.h:78](../../../include/flashvm/flashvm.h#L78) |
 | `fvm_serialization_register_callback` | function | [include/flashvm/serialization.h:38](../../../include/flashvm/serialization.h#L38) |
 | `fvm_standard_broadcaster_install` | function | [include/flashvm/broadcaster.h:16](../../../include/flashvm/broadcaster.h#L16) |
-| `fvm_standard_install` | function | [include/flashvm/standard.h:22](../../../include/flashvm/standard.h#L22) |
+| `fvm_standard_install` | function | [include/flashvm/standard.h:23](../../../include/flashvm/standard.h#L23) |
 | `FVM_Value` | struct | [include/flashvm/value.h:26](../../../include/flashvm/value.h#L26) |
 | `FVM_VALUE_NUMBER` | enum constant | [include/flashvm/value.h:19](../../../include/flashvm/value.h#L19) |
 | `fvm_value_number` | function | [include/flashvm/value.h:50](../../../include/flashvm/value.h#L50) |

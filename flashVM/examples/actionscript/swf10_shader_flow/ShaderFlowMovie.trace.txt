@@ -1,0 +1,8 @@
+zero 9 9
+one 7 7
+two 7 9
+minus 7 9
+padded false 9 9
+padded true 7 7
+skipped 0 0
+failed 2 0 0

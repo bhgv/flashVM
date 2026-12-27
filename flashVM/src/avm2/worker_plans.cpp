@@ -82,6 +82,7 @@ struct WorkerPlans::Image
     size_t group;                                 /* Private application domain ordinal. */
     size_t globals_offset;                        /* First global slot in the common packet. */
     unsigned int swf_version;                     /* Originating container version for private replay. */
+    FVM_AVM2ApiProfile api_profile;                /* EN: Original selection. RU: Исходный профиль. */
     uint64_t transfer_id;                         /* Original declaration identity, independent of the heap. */
 
 
@@ -109,6 +110,7 @@ struct WorkerPlans::Image
         }
         const fvm_detail::vector<FVM_AVM2SymbolSource> symbols;
         plan.swf_version = swf_version;
+        plan.api_profile = api_profile;
         plan.enabled = true;
         return fvm_avm2_prepare(plan, sources, symbols, limit, &scope);
     }
@@ -325,6 +327,7 @@ FVM_Result WorkerPlans::capture_code(const FVM_AVM2Movie &source, FVM_Object &ta
             image.group = group;
             image.visible = plan->visible;
             image.swf_version = plan->swf_version;
+            image.api_profile = plan->api_profile;
             image.transfer_id = plan->transfer_id;
         }
     }

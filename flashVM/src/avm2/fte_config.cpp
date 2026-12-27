@@ -4,6 +4,7 @@
  */
 #include "fte_line_display.hpp"
 #include "fte_config.hpp"
+#include "fte_boundary.hpp"
 #include "activation.hpp"
 #include "abc_ids.h"
 #include "core_members.hpp"
@@ -266,7 +267,8 @@ size_t fte_config_arity(GlobalNative id, const FVM_Value &name)
         {
             return 2;
         }
-        if (core_name(name, "getTextLineAtCharIndex"))
+        FVM_FTEBoundaryKind boundary;
+        if (core_name(name, "getTextLineAtCharIndex") || fte_boundary_method(name, boundary))
         {
             return 1;
         }

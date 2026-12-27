@@ -2,10 +2,14 @@
  * [GC:] EN: Read and update verified slots in the native Player 9 library values.
  * RU: Читать и обновлять проверенные поля нативных значений библиотеки Player 9.
  */
+#include "library_microphone_enhanced.hpp"
 #include "player9_services.hpp"
 #include "abc_ids.h"
 #include "core_members.hpp"
 #include "font_description.hpp"
+#include "shader_value.hpp"
+#include "shader_job.hpp"
+#include "shader_filter.hpp"
 #include "element_format.hpp"
 #include "fte_style_members.hpp"
 #include "content_element.hpp"
@@ -13,6 +17,9 @@
 #include "xml_settings.hpp"
 #include "host_bindings.hpp"
 #include "library_host.hpp"
+#include "library_cursor.hpp"
+#include "library_cursor_data.hpp"
+#include "stage_video_objects.hpp"
 #include "library_services.hpp"
 #include "display_options.hpp"
 #include "library_values.hpp"
@@ -156,6 +163,30 @@ FVM_Result read_library_member(FVM_Context *context, const FVM_Value &receiver, 
 {
     const GlobalNative id = library_value_id(context, receiver);
     const GlobalNative klass = builtin_class_id(context, receiver);
+    if (id == NativeMicrophoneEnhancedOptions)
+    {
+        return read_enhanced_option(*receiver.object, name, out);
+    }
+    if (klass == NativeMicrophoneEnhancedMode)
+    {
+        return read_enhanced_mode(name, out);
+    }
+    if (id == NativeStageVideo)
+    {
+        return read_stage_video(*receiver.object, name, out);
+    }
+    if (id == NativeMouseCursorData)
+    {
+        return read_cursor_data(*receiver.object, name, out);
+    }
+    if (shader_class(id))
+    {
+        return read_shader_value(context, receiver, id, name, out);
+    }
+    if (shader_class(klass))
+    {
+        return read_shader_constant(klass, name, out);
+    }
     if (id == NativeFontDescription)
     {
         return read_description(*receiver.object, name, out);
@@ -225,6 +256,34 @@ FVM_Result write_library_member(FVM_Context *context, const FVM_Value &receiver,
 {
     const GlobalNative id = library_value_id(context, receiver);
     const GlobalNative klass = builtin_class_id(context, receiver);
+    if (klass == NativeMouse)
+    {
+        const FVM_Result cursor = write_cursor_member(context, name, value);
+        if (cursor != FVM_NOT_FOUND)
+        {
+            return cursor;
+        }
+    }
+    if (klass == NativeMultitouch && core_name(name, "inputMode"))
+    {
+        return write_multitouch_mode(context, value);
+    }
+    if (id == NativeMicrophoneEnhancedOptions)
+    {
+        return write_enhanced_option(*receiver.object, name, value);
+    }
+    if (id == NativeStageVideo)
+    {
+        return write_stage_video(*receiver.object, name, value);
+    }
+    if (id == NativeMouseCursorData)
+    {
+        return write_cursor_data(*receiver.object, name, value);
+    }
+    if (shader_class(id))
+    {
+        return write_shader_value(context, receiver, id, name, value);
+    }
     if (id == NativeFontDescription)
     {
         return write_description(*receiver.object, name, value);
@@ -328,6 +387,18 @@ FVM_Result write_library_member(FVM_Context *context, const FVM_Value &receiver,
 size_t library_method_arity(FVM_Context *context, const FVM_Value &receiver, const FVM_Value &name)
 {
     const GlobalNative id = library_value_id(context, receiver);
+    if (id == NativeStageVideo && stage_video_method(name))
+    {
+        return 1;
+    }
+    if (id == NativeShaderFilter)
+    {
+        return shader_filter_arity(name);
+    }
+    if (id == NativeShaderJob)
+    {
+        return shader_job_arity(name);
+    }
     if (fte_style_class(id))
     {
         return fte_style_arity(id, name);

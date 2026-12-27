@@ -4,8 +4,10 @@
  */
 #ifndef FVM_RENDER_DISPLAY_EFFECTS_HPP
 #define FVM_RENDER_DISPLAY_EFFECTS_HPP /* Guard detached filter and blend state. */
+#include "flashvm/movie_raster.h"
 #include "flashvm/raster.h"
 #include "flashvm/path.h"
+#include "flashvm/pbj_filter_render.h"
 #include "displacement.hpp"
 #include "../details/vector.hpp"
 
@@ -22,7 +24,8 @@ enum FVM_DisplayFilterKind
     FVM_FILTER_CONVOLUTION = 5,     /* User-supplied image kernel. */
     FVM_FILTER_COLOR_MATRIX = 6,    /* Four affine color equations. */
     FVM_FILTER_GRADIENT_BEVEL = 7,  /* Bevel shaded by a color ramp. */
-    FVM_FILTER_DISPLACEMENT = 8     /* Script-only displacement. Never a SWF filter tag. */
+    FVM_FILTER_DISPLACEMENT = 8,    /* Script-only displacement. Never a SWF filter tag. */
+    FVM_FILTER_SHADER = 9           /* EN: Native PBJ effect, no SWF tag. / RU: Нативный PBJ, не тег SWF. */
 };
 
 
@@ -63,6 +66,24 @@ struct FVM_FilterStop
 };
 
 
+/* EN: Own packed immutable cells for an additional PBJ texture.
+ * RU: Владеть неизменяемыми упакованными ячейками дополнительной текстуры PBJ. */
+struct FVM_DisplayShaderTexture
+{
+    unsigned int index;              /* EN: Wire index. / RU: Индекс формата. */
+    size_t width;                    /* EN: Columns. / RU: Столбцы. */
+    size_t height;                   /* EN: Rows. / RU: Строки. */
+    unsigned int channels;           /* EN: Cells per pixel. / RU: Ячейки пикселя. */
+    fvm_detail::vector<float> cells; /* EN: Packed owned cells. / RU: Собственные ячейки. */
+
+
+    /* EN: Begin without a texture. / RU: Начать без текстуры. */
+    FVM_DisplayShaderTexture() : index(0), width(0), height(0), channels(0)
+    {
+    }
+};
+
+
 /* EN: Own all decoded parameters for one replayable filter.
  * RU: Владеть параметрами одного воспроизводимого фильтра. */
 struct FVM_DisplayFilter
@@ -92,13 +113,20 @@ struct FVM_DisplayFilter
     unsigned int map_width;                 /* Width of detached RGBA map pixels. */
     unsigned int map_height;                /* Height of detached RGBA map pixels. */
     fvm_detail::vector<unsigned char> map_pixels; /* Copied map data safe for raster workers. */
+    fvm_detail::vector<unsigned char> shader_code; /* EN: Detached PBJ program. / RU: Независимый PBJ. */
+    fvm_detail::vector<double> shader_input; /* EN: Copied exact uniforms. / RU: Копии параметров. */
+    FVM_PbjFilterExtensions shader_extensions; /* EN: Signed raster margins. / RU: Знаковые поля. */
+    size_t shader_coordinate; /* EN: XY cell or sentinel. / RU: Ячейка XY или маркер. */
+    unsigned int shader_source; /* EN: Source texture index. / RU: Индекс текстуры. */
+    fvm_detail::vector<FVM_DisplayShaderTexture> shader_textures; /* EN: Additional copied textures. / RU: Дополнительные копии текстур. */
 
 
     /* EN: Prepare neutral options before reading the variant.
      * RU: Инициализировать общие поля перед разбором варианта. */
     FVM_DisplayFilter() : kind(0), passes(0), inner(false), knockout(false), composite(true),
         on_top(false), clamp(false), preserve_alpha(false), blur_x(0), blur_y(0), distance(0), angle(0),
-        strength(1), divisor(1), bias(0), columns(0), rows(0), view_scale(), map_width(0), map_height(0)
+        strength(1), divisor(1), bias(0), columns(0), rows(0), view_scale(), map_width(0), map_height(0), shader_extensions(),
+        shader_coordinate(FVM_PBJ_GRID_NO_COORDINATE), shader_source(0)
     {
         const FVM_RasterColor transparent = {0, 0, 0, 0};
         colors[0] = transparent;
@@ -108,10 +136,39 @@ struct FVM_DisplayFilter
 };
 
 
+/* EN: Borrow the optional sample poll only during synchronous replay. Record
+ * its first failure so an optional cache or tile retry cannot hide cancellation.
+ * RU: Заимствовать необязательный опрос отсчётов только во время синхронного
+ * воспроизведения. Запомнить первый отказ, чтобы повтор кэша/плитки не скрыл отмену. */
+struct FVM_RasterShaderPoll
+{
+    FVM_PbjGridPoll callback; /* EN: Borrowed host callback. / RU: Заимствованный callback хоста. */
+    void *opaque;             /* EN: Borrowed host data. / RU: Заимствованные данные хоста. */
+    FVM_Result status;        /* EN: First non-OK result. / RU: Первый отказ. */
+    FVM_PbjPreparePoll prepare_callback; /* EN: Optional preparation. / RU: Необязательная подготовка. */
+    FVM_MovieRasterShaderSamplePoll sample_work; /* EN: Work-aware sample. / RU: Отсчёт с учётом команд. */
+    size_t operations;        /* EN: Current plan operation count. / RU: Число команд текущего плана. */
+
+    FVM_RasterShaderPoll(FVM_PbjGridPoll poll, void *data) :
+        callback(poll), opaque(data), status(FVM_OK), prepare_callback(0), sample_work(0), operations(0)
+    {
+    }
+
+    /* EN: Adapt the common C grid callback, never resume after failure.
+     * RU: Адаптировать callback общей C-сетки; не продолжать после отказа. */
+    static FVM_Result sample(void *opaque, size_t completed, size_t total);
+
+
+    /* EN: Record the first preparation refusal with the same sticky contract.
+     * RU: Запомнить первый отказ подготовки по тому же контракту. */
+    static FVM_Result prepare(void *opaque, FVM_PbjPrepareStage stage, size_t completed, size_t total);
+};
+
+
 /* EN: Apply an ordered list to the isolated, straight RGBA layer using the shared scratch budget.
  * RU: Применить фильтры по порядку к отдельному слою RGBA с общим лимитом памяти. */
 FVM_Result fvm_display_filters(FVM_RasterSurface &layer, const fvm_detail::vector<FVM_DisplayFilter> &filters,
-    size_t available, const FVM_PathBounds *geometry);
+    size_t available, const FVM_PathBounds *geometry, FVM_RasterShaderPoll *poll = 0);
 
 
 /* EN: Blend a same-size source into destination, with Layer ancestry for Alpha and Erase.

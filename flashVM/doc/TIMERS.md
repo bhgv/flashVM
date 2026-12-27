@@ -1,6 +1,6 @@
 # Explicitly polled AS1/AS2 timers — v0.621
 
-[Русский](TIMERS.ru.md). [fvm_standard_install](../include/flashvm/standard.h#L22) publishes `setInterval`,
+[Русский](TIMERS.ru.md). [fvm_standard_install](../include/flashvm/standard.h#L23) publishes `setInterval`,
 `clearInterval` (host/SWF6–8), `setTimeout`, `clearTimeout` (host/SWF8).
 Availability is checked on each call, including installation before SWF loading.
 These functions use the existing [context clock](GET_TIMER.md). The public
@@ -63,6 +63,8 @@ without changing the count. A valid call resets the count to zero; an empty queu
 returns immediately without reading the clock. Otherwise it samples the clock
 once and snapshots due IDs in registration order. Clock errors return [FVM_ERROR](../include/flashvm/flashvm.h#L45).
 A timer is eligible when its unwrapped deadline is at or before that sample.
+
+Since 0.2612 the owner poll also advances one cooperative [ShaderJob](AVM2_SWF10_SHADER_JOB.md) slice after capturing eligible timer IDs, even when no timers are registered. No clock is needed for shader-only work. Its COMPLETE listener does not increment delivered. Errors from the job or listener stop the poll; new timers registered by the listener are not in the captured batch.
 
 Each captured ID is attempted at most once. Cancelled entries are skipped; new
 registrations wait for another poll, even if a callback advances the clock.
@@ -134,7 +136,7 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_exception_clear` | function | [include/flashvm/exception.h:74](../include/flashvm/exception.h#L74) |
 | `FVM_ExecutionWorkScope` | class | [src/core/execution_work_scope.hpp:11](../src/core/execution_work_scope.hpp#L11) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
-| `fvm_standard_install` | function | [include/flashvm/standard.h:22](../include/flashvm/standard.h#L22) |
+| `fvm_standard_install` | function | [include/flashvm/standard.h:23](../include/flashvm/standard.h#L23) |
 | `FVM_TIMERS_MAX_ARGUMENTS` | macro / define | [src/standard/timer_constants.h:5](../src/standard/timer_constants.h#L5) |
 | `FVM_TIMERS_MAX_DELAY` | macro / define | [src/standard/timer_constants.h:7](../src/standard/timer_constants.h#L7) |
 | `FVM_TIMERS_MAX_ID` | macro / define | [src/standard/timer_constants.h:8](../src/standard/timer_constants.h#L8) |

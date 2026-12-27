@@ -59,7 +59,7 @@ movie tick. Здесь очередь не нужна: синхронный C-х
 | [`fvm_config_init`](../../../include/flashvm/flashvm.h#L70) | Initialize caller-owned defaults; [EMBEDDING_API.md](../../../doc/EMBEDDING_API.md). |
 | [`fvm_runtime_create`](../../../include/flashvm/flashvm.h#L74) | Acquire the runtime owner; [EMBEDDING_API.md](../../../doc/EMBEDDING_API.md). |
 | [`fvm_context_create`](../../../include/flashvm/flashvm.h#L82) | Acquire independent state/registrations; [EMBEDDING_API.md](../../../doc/EMBEDDING_API.md). |
-| [`fvm_standard_install`](../../../include/flashvm/standard.h#L22) | Install standard objects before Key; [KEYBOARD.md](../../../doc/KEYBOARD.md#installation). |
+| [`fvm_standard_install`](../../../include/flashvm/standard.h#L23) | Install standard objects before Key; [KEYBOARD.md](../../../doc/KEYBOARD.md#installation). |
 | [`fvm_standard_keyboard_install`](../../../include/flashvm/keyboard.h#L127) | Explicitly publish Key methods and inspection getter; [KEYBOARD_LISTENERS.md](../../../doc/KEYBOARD_LISTENERS.md#script-interface). |
 | [`fvm_object_create`](../../../include/flashvm/value.h#L84) | Create the managed callback receiver; [EMBEDDING_API.md](../../../doc/EMBEDDING_API.md). |
 | [`fvm_gc_pin`](../../../include/flashvm/gc.h#L60) | Protect construction-time object lifetime; [GARBAGE_COLLECTION.md](../../../doc/GARBAGE_COLLECTION.md). |
@@ -131,7 +131,7 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_object_define_method_rooted` | function | [include/flashvm/value.h:171](../../../include/flashvm/value.h#L171) |
 | `fvm_runtime_create` | function | [include/flashvm/flashvm.h:74](../../../include/flashvm/flashvm.h#L74) |
 | `fvm_runtime_destroy` | function | [include/flashvm/flashvm.h:78](../../../include/flashvm/flashvm.h#L78) |
-| `fvm_standard_install` | function | [include/flashvm/standard.h:22](../../../include/flashvm/standard.h#L22) |
+| `fvm_standard_install` | function | [include/flashvm/standard.h:23](../../../include/flashvm/standard.h#L23) |
 | `fvm_standard_keyboard_install` | function | [include/flashvm/keyboard.h:127](../../../include/flashvm/keyboard.h#L127) |
 | `fvm_value_undefined` | function | [include/flashvm/value.h:46](../../../include/flashvm/value.h#L46) |
 <!-- source-links:end -->

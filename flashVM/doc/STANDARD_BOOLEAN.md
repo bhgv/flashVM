@@ -1,6 +1,6 @@
 # Boolean wrappers and native prototype methods
 
-[`fvm_standard_install`](../include/flashvm/standard.h#L22) now installs global Boolean class metadata and a dedicated
+[`fvm_standard_install`](../include/flashvm/standard.h#L23) now installs global Boolean class metadata and a dedicated
 Boolean constructor alongside the existing numeric functions. `Boolean(value)`
 through [fvm_call](../include/flashvm/value.h#L204)/AVM1 CallFunction still returns a primitive; `new Boolean(value)`
 through [fvm_construct](../include/flashvm/value.h#L232)/AVM1 NewObject returns a GC-owned object. Fixed-arity
@@ -94,5 +94,5 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_object_define_method_rooted` | function | [include/flashvm/value.h:171](../include/flashvm/value.h#L171) |
 | `fvm_object_get` | function | [include/flashvm/value.h:102](../include/flashvm/value.h#L102) |
 | `fvm_object_has_own` | function | [include/flashvm/value.h:98](../include/flashvm/value.h#L98) |
-| `fvm_standard_install` | function | [include/flashvm/standard.h:22](../include/flashvm/standard.h#L22) |
+| `fvm_standard_install` | function | [include/flashvm/standard.h:23](../include/flashvm/standard.h#L23) |
 <!-- source-links:end -->

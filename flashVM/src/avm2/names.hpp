@@ -356,7 +356,31 @@ enum GlobalNative
     NativeEastAsianJustifier, /* East Asian justification / Восточноазиатское выравнивание. */
     NativeTextBlock, /* Text block owner / Владелец текстового блока. */
     NativeVectorTabStop, /* Vector.<flash.text.engine.TabStop>. */
-    NativeTextLine /* Created by TextBlock / Создаётся TextBlock. */
+    NativeTextLine, /* Created by TextBlock / Создаётся TextBlock. */
+    NativeShader, /* Shader owner / Владелец шейдера. */
+    NativeShaderData, /* Managed PBJ metadata / Управляемые метаданные PBJ. */
+    NativeShaderParameter, /* Register descriptor / Описание регистра. */
+    NativeShaderInput, /* Texture descriptor / Описание текстуры. */
+    NativeShaderParameterType, /* Type constants / Константы типов. */
+    NativeShaderPrecision, /* Precision constants / Константы точности. */
+    NativeShaderJob, /* Synchronous shader job / Синхронное задание Shader. */
+    NativeShaderFilter, /* Shader filter / Шейдерный фильтр. */
+    NativeShaderEvent, /* EN: Managed completion payload. / RU: Управляемые данные завершения. */
+    NativeGraphicsShaderFill, /* EN: Managed Shader/Matrix record. / RU: Запись Shader/Matrix. */
+    NativeTouchEvent, /* EN: FP10.1 touch payload. RU: Данные касания FP10.1. */
+    NativeMultitouch, NativeMultitouchInputMode, /* EN: FP10.1 host input policy. RU: Политика ввода FP10.1. */
+    NativeGestureEvent, NativeGesturePhase, NativeTransformGestureEvent, NativePressAndTapGestureEvent,
+    NativeVectorString, NativeVectorNestedString, /* EN: Exact String bindings. RU: Точные типы String. */
+    NativeMouseCursor, /* EN: FP10.0 standard cursor constants. RU: Константы курсора FP10.0. */
+    NativeVectorBitmapData, /* EN: Exact Vector.<BitmapData>. RU: Точный Vector.<BitmapData>. */
+    NativeMouseCursorData, /* EN: FP10.2 cursor frames. RU: Кадры курсора FP10.2. */
+    NativeStageVideoAvailabilityEvent, /* EN: Availability event. RU: Событие доступности. */
+    NativeStageVideoEvent, /* EN: Render status event. RU: Событие состояния вывода. */
+    NativeStageVideoAvailability, /* EN: Availability constants. RU: Константы доступности. */
+    NativeStageVideo, /* EN: Stage-owned video plane. RU: Видеоплоскость Stage. */
+    NativeVectorStageVideo, /* EN: Typed list of planes. RU: Типизированный список плоскостей. */
+    NativeMicrophoneEnhancedOptions, NativeMicrophoneEnhancedMode, /* EN: FP10.3 capture. RU: Захват FP10.3. */
+    NativeOutputProgressEvent /* EN: FP11.0 output progress. RU: Прогресс вывода FP11.0. */
 };
 
 

@@ -116,11 +116,17 @@ if(FVM_ENABLE_STYXRPC)
                 endif()
             endif()
             add_test(NAME flashvm_tests_styxrpc_avm2_movies COMMAND flashvm_tests_styxrpc_avm2_movies
-                ${PROJECT_SOURCE_DIR}/tests/fixtures/avm2/DomainMain.swf
-                ${PROJECT_SOURCE_DIR}/tests/fixtures/avm2/DomainSeparate.swf
-                ${PROJECT_SOURCE_DIR}/tests/fixtures/avm2/LoadMain.swf
-                ${PROJECT_SOURCE_DIR}/tests/fixtures/avm2/LoadChild.swf
-                ${PROJECT_SOURCE_DIR}/tests/fixtures/avm2/Main.swf)
+                ${FVM_DOCUMENT_FIXTURES}/DomainMain.swf
+                ${FVM_DOCUMENT_FIXTURES}/DomainSeparate.swf
+                ${FVM_DOCUMENT_FIXTURES}/LoadMain.swf
+                ${FVM_DOCUMENT_FIXTURES}/LoadChild.swf
+                ${FVM_DOCUMENT_FIXTURES}/Main.swf)
+            if(TARGET fvm_document_movies)
+                add_dependencies(flashvm_tests_styxrpc_avm2_movies fvm_document_movies)
+            else()
+                set_tests_properties(flashvm_tests_styxrpc_avm2_movies PROPERTIES DISABLED TRUE)
+            endif()
+
             set_tests_properties(flashvm_tests_styxrpc_avm2_movies PROPERTIES TIMEOUT 30)
             if(FVM_SWF9_FIXTURES AND EXISTS "${FVM_SWF9_FIXTURES}/URLStreamStyx-false.swf")
                 add_executable(flashvm_tests_styxrpc_avm2_url_stream tests/styxrpc/avm2-url-stream.c

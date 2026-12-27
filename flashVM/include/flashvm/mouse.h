@@ -75,6 +75,63 @@ FVM_API FVM_Result fvm_input_get_cursor_visible(FVM_Context *, int *visible);
 FVM_API FVM_Result fvm_input_set_cursor_visible(FVM_Context *, int visible, int *previous);
 
 
+/* EN: Standard pointer shape request; AUTO leaves selection to the presenter.
+ * RU: Запрос стандартной формы; AUTO оставляет выбор отображающему адаптеру. */
+typedef enum FVM_CursorKind
+{
+    FVM_CURSOR_AUTO = 0,
+    FVM_CURSOR_ARROW = 1,
+    FVM_CURSOR_BUTTON = 2,
+    FVM_CURSOR_HAND = 3,
+    FVM_CURSOR_IBEAM = 4,
+    FVM_CURSOR_CUSTOM = 5 /* Registered name / Зарегистрированное имя: cursor_image.h. */
+} FVM_CursorKind;
+
+
+/* EN: Logical request and host-declared persistent pointer, not OS handles.
+ * Initialize struct_size to sizeof(FVM_CursorState).
+ * RU: Логический запрос и декларация хоста, без дескрипторов ОС.
+ * Заполнить struct_size = sizeof(FVM_CursorState). */
+typedef struct FVM_CursorState
+{
+    size_t struct_size;
+    FVM_CursorKind kind;
+    int visible;
+    int persistent;
+} FVM_CursorState;
+
+
+/* EN: Owner-thread query. Invalid calls leave the whole output unchanged.
+ * RU: Запрос потока владельца. При ошибке снимок целиком сохранён. */
+FVM_API FVM_Result fvm_input_get_cursor_state(FVM_Context *, FVM_CursorState *);
+
+
+/* EN: Resolve the current request at finite stage coordinates for presentation.
+ * Explicit standard/custom kinds pass through. AUTO consults the active AVM2
+ * Stage and returns ARROW, HAND or IBEAM; without an existing Stage, returns AUTO.
+ * Owner thread; bounded scene traversal may allocate. No pointer event, request
+ * or coordinate change. Invalid inputs and traversal errors preserve *out.
+ * RU: Разрешить текущий запрос в конечных координатах сцены для вывода.
+ * Явные формы проходят без изменений; AUTO выбирает ARROW, HAND или IBEAM
+ * на активной AVM2 Stage; без существующей Stage возвращает AUTO.
+ * Поток владельца; ограниченный обход может выделять память. Без события
+ * мыши, изменения запроса или координат. При ошибке *out сохраняется. */
+FVM_API FVM_Result fvm_input_resolve_cursor(FVM_Context *context, double stage_x, double stage_y,
+                                             FVM_CursorKind *out);
+
+
+/* EN: Set a standard kind without changing visibility, position or capabilities.
+ * RU: Задать стандартную форму, не меняя видимость, позицию и возможности. */
+FVM_API FVM_Result fvm_input_set_cursor_kind(FVM_Context *, FVM_CursorKind);
+
+
+/* EN: Host declaration of persistent cursor support, initially false.
+ * Valid 0/1 only; does not control cursor visibility or pointer events.
+ * RU: Декларация хостом постоянного указателя; по умолчанию false.
+ * Только 0/1; не влияет на видимость и события указателя. */
+FVM_API FVM_Result fvm_input_set_cursor_persistent(FVM_Context *, int);
+
+
 /* Atomically install Mouse.hide/show for SWF5--8 and the SWF6--8 listener subset after standard
  * objects. Listener members are present but return UNSUPPORTED in SWF5, including preinstalled
  * namespaces. Conflicts are preserved. No physical cursor is owned; does not install Key/Selection. */

@@ -7,6 +7,8 @@ FlashVM context. The application opens or stops its capture device and owns
 its permissions. The source is visible to movies running in that context.
 Choose a context whose movies should share that access.
 
+SWF 11–12 can also show this source in a [StageVideo plane](AVM2_STAGE_VIDEO.md#live-camera). Revocation removes all such bindings.
+
 Install the standard library, then call [`fvm_avm1_set_camera_source`](../include/flashvm/avm1_camera.h#L34) on the
 owner thread with a nonempty UTF-8 display name. SWF 6 and later see a single
 `Camera.names` entry. `Camera.get()` and `Camera.get(0)` return that camera.
@@ -124,7 +126,7 @@ Source line links describe the current checkout, including in historical notes.
 | `FVM_AVM1_CAMERA_NAME_MAX_BYTES` | macro / define | [include/flashvm/avm1_camera.h:13](../include/flashvm/avm1_camera.h#L13) |
 | `fvm_avm1_set_camera_source` | function | [include/flashvm/avm1_camera.h:34](../include/flashvm/avm1_camera.h#L34) |
 | `fvm_camera_open` | function | [include/flashvm/multimedia.h:156](../include/flashvm/multimedia.h#L156) |
-| `FVM_Context` | struct | [src/core/runtime.hpp:371](../src/core/runtime.hpp#L371) |
+| `FVM_Context` | struct | [src/core/runtime.hpp:379](../src/core/runtime.hpp#L379) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `fvm_media_read` | function | [include/flashvm/multimedia.h:161](../include/flashvm/multimedia.h#L161) |
 | `FVM_MEDIA_VIDEO` | macro / define | [include/flashvm/multimedia.h:21](../include/flashvm/multimedia.h#L21) |

@@ -17,7 +17,7 @@ After installation the menu lists the available launch options. GLX and GLES2
 Clutter3D builds have separate packages and launch entries. The framebuffer
 entry asks for the device path and offers evdev, mousedev or display without
 input. The console entry accepts the packaged `constant.swf` or your own file.
-`build_menu.py` opens the same menu.
+`python3 build_menu.py` opens the same menu.
 With DesktopIDE selected, the build packages its SDL2 window host alongside the
 selected graphical demo.
 

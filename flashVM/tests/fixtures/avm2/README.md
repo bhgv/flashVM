@@ -1,5 +1,7 @@
 # SWF 9 document class and domain fixtures
 
+**Important:** SWF outputs are not tracked in Git. Use the source build recipe and output directory; see [source-only](../../../../docs/SOURCE-ONLY.md).
+
 [Русский](README.ru.md) · [ABC playback profile](../../../doc/SWF_DOCUMENT_METADATA.md#abc-container)
 
 ## Flex library with a native AS3 project

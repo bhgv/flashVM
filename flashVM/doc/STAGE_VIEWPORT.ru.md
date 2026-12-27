@@ -16,9 +16,23 @@ SDL сообщает размер клиентской области в око�
 
 Подключите [flashvm/stage.h](../include/flashvm/stage.h) и слинкуйте FlashVM. Вызывайте функции в потоке-владельце контекста.
 
-- `fvm_stage_set_viewport(context, width, height)` передаёт два положительных размера в логических пикселях. Первый вызов задаёт начальный размер. Последующие изменения могут синхронно исполнять ActionScript. Недопустимый или рекурсивный вызов возвращает `FVM_INVALID_ARGUMENT`. Ошибка слушателя возвращается после публикации нового размера.
+- `fvm_stage_set_viewport(context, width, height)` передаёт два положительных размера в логических пикселях. Первый вызов задаёт начальный размер. Последующие изменения могут синхронно исполнять ActionScript. Недопустимый или рекурсивный вызов возвращает [`FVM_INVALID_ARGUMENT`](../include/flashvm/flashvm.h#L47). Ошибка слушателя возвращается после публикации нового размера.
 - `fvm_stage_get_layout(context, frame_width, frame_height, viewport_width, viewport_height, &layout)` принимает положительные размеры в логических пикселях. При успехе заполняет смещения, коэффициенты масштаба и настройку контекстного меню без выделения памяти и вызова скриптов. При недопустимом аргументе результат не меняется.
 
 Задайте размер до первого кадра. Обновляйте его при изменении области хоста. Хост с внеэкранным выводом может сообщить фиксированный размер. Хост с собственным отрисовщиком может применять рассчитанное размещение при выводе кадра.
 
 [Качество отрисовки и фон](STAGE_QUALITY.md) · [Реализация API](../src/standard/stage_avm1.cpp)
+
+<!-- source-links:start -->
+## Исходники / Source declarations
+
+Ссылки ведут к объявлениям/определениям в текущем дереве исходников;
+номера строк обновляются скриптом `scripts/link_documentation_sources.py`.
+Source line links describe the current checkout, including in historical notes.
+
+| Символ / Symbol | Вид / Kind | Исходник / Source |
+| --- | --- | --- |
+| `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
+| `fvm_stage_get_layout` | function | [include/flashvm/stage.h:58](../include/flashvm/stage.h#L58) |
+| `fvm_stage_set_viewport` | function | [include/flashvm/stage.h:44](../include/flashvm/stage.h#L44) |
+<!-- source-links:end -->

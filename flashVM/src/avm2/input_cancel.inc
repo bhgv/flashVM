@@ -8,7 +8,7 @@
 FVM_Result cancel_primary_pointer(FVM_Context *context, FVM_ExecutionWorkScope &work)
 {
     FVM_Object *stage = 0;
-    FVM_Result result = input_stage(context, stage);
+    FVM_Result result = find_input_stage(context, stage);
     if (result != FVM_OK || !stage)
     {
         return result;
@@ -35,7 +35,7 @@ FVM_Result cancel_primary_pointer(FVM_Context *context, FVM_ExecutionWorkScope &
 FVM_Result window_stage_close(FVM_Context *context, FVM_ExecutionWorkScope &work)
 {
     FVM_Object *stage = 0;
-    const FVM_Result result = input_stage(context, stage);
+    const FVM_Result result = find_input_stage(context, stage);
     if (result != FVM_OK || !stage)
     {
         return result;

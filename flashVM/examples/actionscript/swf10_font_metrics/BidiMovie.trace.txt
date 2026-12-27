@@ -1,0 +1,10 @@
+mixed 4 4 48 0 24 12 36
+levels 0 1 1 0
+logical 1 2 2 2
+wrapped context 2 2 3 1 1 0 12 0 24 0 true
+paragraphs 4 2 4 2 1 12 0 -1
+mixed wrap 2 2 3 24 6 0 18 1 1 0
+rtl 2 24 12 0 1 1
+word false true
+point 1 0 -1
+complete true complete

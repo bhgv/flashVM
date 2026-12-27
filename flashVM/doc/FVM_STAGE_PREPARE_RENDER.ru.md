@@ -18,6 +18,8 @@ FVM_Result fvm_stage_prepare_render(FVM_Context *context);
 операции с контекстом последовательно. Подключите библиотеку FlashVM.
 Функция не принимает владение и не возвращает заимствованные указатели.
 
+Функция доставляет ожидающее уведомление fullscreen, затем [доступность StageVideo и renderState плоскостей](AVM2_STAGE_VIDEO_EVENTS.ru.md), затем обычные события render.
+
 По запросу `Stage.invalidate()` функция собирает действующие слабые
 подписки объектов сцены на `Event.RENDER`. Затем снимает запрос и вызывает
 слушателей в потоке владельца. Слушатель может изменить список отображения
@@ -70,14 +72,14 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `FVM_Context` | struct | [src/core/runtime.hpp:371](../src/core/runtime.hpp#L371) |
+| `FVM_Context` | struct | [src/core/runtime.hpp:379](../src/core/runtime.hpp#L379) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `fvm_movieclip_render` | function | [include/flashvm/movieclip.h:183](../include/flashvm/movieclip.h#L183) |
-| `FVM_Object` | struct | [src/core/runtime.hpp:229](../src/core/runtime.hpp#L229) |
+| `FVM_Object` | struct | [src/core/runtime.hpp:232](../src/core/runtime.hpp#L232) |
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
 | `FVM_OUT_OF_MEMORY` | enum constant | [include/flashvm/flashvm.h:46](../include/flashvm/flashvm.h#L46) |
 | `FVM_RasterSurface` | struct | [include/flashvm/raster.h:16](../include/flashvm/raster.h#L16) |
 | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |
-| `fvm_stage_prepare_render` | function | [include/flashvm/stage.h:111](../include/flashvm/stage.h#L111) |
-| `fvm_stage_take_update` | function | [include/flashvm/stage.h:104](../include/flashvm/stage.h#L104) |
+| `fvm_stage_prepare_render` | function | [include/flashvm/stage.h:118](../include/flashvm/stage.h#L118) |
+| `fvm_stage_take_update` | function | [include/flashvm/stage.h:111](../include/flashvm/stage.h#L111) |
 <!-- source-links:end -->

@@ -35,6 +35,7 @@ static int update_input_owner(FVM_PairedView *view, FVM_Context *c)
         memset(view->clipboard_writes, 0, sizeof(view->clipboard_writes));
 #ifdef FVM_STYXRPC_ASYNC_RASTER
         view->displayed_scene = 0;
+        view->retained_revision = 0;
         view->stage_bound = view->stage_motion = view->stage_rebound = 0;
         view->stage_movie_preview = 0;
         view->stage_revision = 0;

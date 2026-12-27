@@ -90,3 +90,10 @@ mk. Неподдерживаемый полный набор отвергает�
 3.10.2 для тестов линкера и с Make при отсутствующих CMake/Meson.
 
 [Сборка mk/iyacc/Limbo из исходников и компиляция IDE без emu](README-FIRSTSTEPS.md)
+
+## FFmpeg из исходников
+
+Штатный профиль MEDIA собирает FFmpeg 6.1.6 из `external/ffmpeg/upstream` с CMake 3.10.
+`git submodule update --init external/ffmpeg/upstream` подготавливает исходники один раз.
+`--vm-profiles agg` или `minimal` оставляет сборку без FFmpeg; `player-media` выбирает графику, JIT и FFmpeg.
+[Команды, кодеки и диагностика](flashVM/external/ffmpeg/README.ru.md).

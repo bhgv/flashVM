@@ -2,19 +2,24 @@
 
 Obtain the pinned source trees once from the repository root to configure and
 build offline. If the SDL2, libarchive or libgit2 submodule is empty, the build
-can download and verify its pinned source archive in the build cache.
+can download and verify its pinned source archive in the build cache. If CMake 3.10
+was built without HTTPS, its resolver optionally retries via an installed system
+`curl` (HTTPS only, certificate verification and the same pinned SHA-256). A
+verified cached archive or initialized submodule needs neither downloader.
 
 ```sh
 git submodule update --init --recursive
-cmake -S flashVM -B build-player -DCMAKE_BUILD_TYPE=Release \
-  -DFVM_BUILD_DESKTOP_FRONTEND=ON -DFVM_ENABLE_SDL_AUDIO=ON -DFVM_PLAYER_HTTP=ON
-cmake --build build-player --config Release --target flashvm_player --parallel
+mkdir -p build-player
+(cd build-player && cmake ../flashVM -DCMAKE_BUILD_TYPE=Release \
+  -DFVM_BUILD_DESKTOP_FRONTEND=ON -DFVM_ENABLE_SDL_AUDIO=ON -DFVM_PLAYER_HTTP=ON)
+cmake --build build-player --config Release --target flashvm_player
 ```
 
 Add the CMake toolchain arguments for the target to either build below. The
-bundled player HTTP(S)/RTMP profiles use CMake 3.18+ and the native or cross SDK.
+bundled player HTTP(S)/RTMP profiles use the CMake 3.10 baseline and the native or cross SDK.
+[Network build and tests (EN)](NETWORK_BUILD.md) · [RU](NETWORK_BUILD.ru.md).
 The DisVM runtime and standalone volume libraries build with CMake 3.10+.
-Source-built `MEDIA` uses CMake 3.26+, a POSIX shell and GNU Make. The GitHub workflow builds the
+Source-built `MEDIA` uses CMake 3.10+, a POSIX shell and GNU Make. The GitHub workflow builds the
 player and volume libraries for Linux, Windows, macOS and Android arm64.
 
 | Sources | Profile |
@@ -26,7 +31,7 @@ player and volume libraries for Linux, Windows, macOS and Android arm64.
 | [librtmp](librtmp/upstream) | Linux persistent RTMP sessions. The host supplies verified RTMPS |
 | [libarchive 3.8.11](libarchive/upstream) | DisVM ZIP, TAR, gzip and ISO9660 drivers |
 | [libgit2 1.9.7](libgit2/upstream) | DisVM local Git object database, including packed objects |
-| [FFmpeg 6.1.6](ffmpeg/upstream) | Optional `MEDIA` profile, [configure and cross-build instructions](../flashVM/external/ffmpeg/README.md) |
+| [FFmpeg 6.1.6](ffmpeg/upstream) | Default `MEDIA` profile, [configure and cross-build instructions](../flashVM/external/ffmpeg/README.md) |
 
 Build the volume libraries independently from the repository root:
 
@@ -49,12 +54,17 @@ use `FVM_PLAYER_RTMP_SESSIONS` instead.
 
 Для сборки без сети сначала выполните `git submodule update --init --recursive` из корня.
 Если подмодуль SDL2, libarchive или libgit2 пуст, сборка может загрузить
-закреплённый архив исходников и проверить его в каталоге сборки. Для Linux, Windows и macOS
+закреплённый архив исходников и проверить его в каталоге сборки. Если CMake 3.10
+собран без HTTPS, резолвер может повторить запрос через уже установленный
+`curl` (только HTTPS, проверка сертификата и тот же SHA-256). Проверенный кэш
+или заполненный подмодуль не требуют загрузчиков. Для Linux, Windows и macOS
 нужен целевой C/C++ toolchain. Для Android добавьте
 `-DCMAKE_TOOLCHAIN_FILE="$NDK/build/cmake/android.toolchain.cmake"`,
 `-DANDROID_ABI=arm64-v8a` и `-DANDROID_PLATFORM=android-23`.
 [Сборка APK](../flashVM/frontend/android/README.md).
 
+Сетевые профили HTTP(S)/RTMP/RTMPS также используют CMake 3.10.
+[Сборка и проверка сети](NETWORK_BUILD.ru.md).
 Библиотеки для томов и рантайм DisVM собираются на CMake 3.10+. Для отдельной
 сборки библиотек используйте команды выше с тем же целевым toolchain.
 Сам рантайм DisVM использует их в Linux64. Для оконных

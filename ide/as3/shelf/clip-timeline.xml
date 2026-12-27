@@ -41,4 +41,8 @@
     </menu>
   </menu>
   <command label="Clips" label_ru="Клипы" action="library" />
+  <menu label="Scene" label_ru="Сцена">
+    <command label="Timeline" label_ru="Кадры" action="show-scene-timeline" />
+    <command label="Library" label_ru="Библиотека" action="show-scene-library" />
+  </menu>
 </shelf>

@@ -1,0 +1,3 @@
+ready auto true
+click auto
+click auto

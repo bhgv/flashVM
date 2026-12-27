@@ -44,6 +44,8 @@ AS3_DECLARATIONS = (  # AS3 language references implemented as editor help data 
     ("flash.events", "module", "flash.events", "Event dispatch, listeners and input event classes."),
     ("flash.events.Event", "class", "Event", "A dispatched notification with a type and propagation state."),
     ("flash.events.Event.COMPLETE", "constant", "COMPLETE:String", "Event type used when a completed operation publishes its result."),
+    ("flash.events.TouchEvent", "class", "TouchEvent(type:String, bubbles:Boolean = true, cancelable:Boolean = false, touchPointID:int = 0, isPrimaryTouchPoint:Boolean = false, localX:Number = NaN, localY:Number = NaN, sizeX:Number = NaN, sizeY:Number = NaN, pressure:Number = NaN, relatedObject:InteractiveObject = null, ctrlKey:Boolean = false, altKey:Boolean = false, shiftKey:Boolean = false)",
+     "FP10.1/SWF10 explicit host contact or script-generated event; not automatic gesture recognition."),
     ("flash.events.SampleDataEvent", "class", "SampleDataEvent(type:String, bubbles:Boolean = false, cancelable:Boolean = false, position:Number = 0, data:ByteArray = null)",
      "SWF 10 audio event with a managed buffer; not an audio producer."),
     ("flash.events.SampleDataEvent.position", "property", "position:Number", "Read/write audio sample position."),

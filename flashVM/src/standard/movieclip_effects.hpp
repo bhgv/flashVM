@@ -41,6 +41,14 @@ FVM_NativeFunction fvm_movie_effect_callback_from_id(unsigned long);
 FVM_Result fvm_movieclip_apply_effects(FVM_Object *state, FVM_Object *placement);
 
 
+/* EN: Replay an owner-local temporary recording using the shared execution
+ * work counter for uncached shader samples. No VM pointer is stored in the job.
+ * RU: Воспроизвести временную запись владельца с общим счётчиком работы
+ * для отсчётов шейдера вне кэша. Указатель VM в запись не помещается. */
+FVM_Result fvm_movieclip_composite_owner(FVM_Context *context, FVM_MovieRaster *job,
+    FVM_RasterSurface *target);
+
+
 /* EN: Own a synchronous recording when an effect needs isolation. For an existing
  * detached paint job append the layer there and leave its lifetime with the owner.
  * RU: Владеть синхронной записью для отдельного слоя или добавить слой к записи владельца. */
@@ -71,6 +79,6 @@ class FVM_MovieEffectLayer
 
     /* EN: Composite the synchronous job after a complete capture.
      * RU: Наложить синхронную запись после полного сбора команд. */
-    FVM_Result finish(FVM_RasterSurface *target);
+    FVM_Result finish(FVM_Context *context, FVM_RasterSurface *target);
 };
 #endif

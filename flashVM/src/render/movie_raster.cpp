@@ -8,6 +8,10 @@
 #include "movie_raster_cache.hpp"
 #include "display_filter_pixels.hpp"
 #include "raster_blit.h"
+#include "../../ports/monotonic_port.h"
+#ifdef RENDER_JOBS
+#include "flashvm/render_jobs.h"
+#endif
 #include "../capi/graphics_mesh_internal.hpp"
 #include "../capi/projective_paint_internal.hpp"
 #include "../details/vector.hpp"
@@ -20,7 +24,7 @@
 namespace
 {
 const size_t max_recording_bytes = 96U * 1024U * 1024U; /* Bounds copied paints per frame. */
-enum PaintKind { Solid, Bitmap, Gradient, Text, Group, Mesh };
+enum PaintKind { Solid, Bitmap, Gradient, Text, Group, Mesh, FrozenPane };
 
 /* EN: Retain a clipped run while borrowing silhouettes from the parent recording.
  * RU: Владеть группой рисования, заимствуя маски из родительской записи. */
@@ -59,9 +63,14 @@ struct Paint
     bool mesh_textured; /* Mesh uses the copied bitmap style when true. */
     PaintGroup *group; /* Own a clipped run for Group commands only. */
     FVM_DeferredRaster *deferred;
+    RasterPlane *frozen; /* Shared immutable pixels, for FrozenPane only. */
+    int frozen_x, frozen_y; /* Pane origin in this snapshot's device coordinates. */
     FVM_RasterColor color;
     FVM_Affine matrix;
     FVM_TextFieldScrollInfo viewport;
+    FVM_RasterCache *row_cache;           /* Shared native coverage cache, Text only. */
+    FVM_RasterCache *halo_cache;          /* Optional background coverage source, Text only. */
+    fvm_detail::vector<size_t> row_ends; /* Exclusive command end of each distinct Text row. */
     bool projective; /* EN: Inverse homography for bitmap/gradient fills. / RU: Обратная гомография заливок. */
     FVM_ProjectivePaintMap projection;
     FVM_BitmapPaint bitmap;
@@ -78,9 +87,19 @@ struct Paint
     unsigned long memory_limit;
 
     /* EN: Initialize ownership before copying data. / RU: Подготовить владение перед копированием. */
-    Paint() : path(0), mesh(0), mesh_work(0), mesh_textured(false), group(0), deferred(0), projective(false) {}
+    Paint() : path(0), mesh(0), mesh_work(0), mesh_textured(false), group(0), deferred(0), frozen(0), row_cache(0), halo_cache(0),
+        projective(false) {}
     /* EN: Retire the copied path. / RU: Освободить скопированный контур. */
-    ~Paint() { fvm_deferred_raster_release(deferred); fvm_path_destroy(path); fvm_graphics_mesh_destroy(mesh); delete group; }
+    ~Paint()
+    {
+        fvm_raster_cache_release(row_cache);
+        fvm_raster_cache_release(halo_cache);
+        fvm_deferred_raster_release(deferred);
+        delete frozen;
+        fvm_path_destroy(path);
+        fvm_graphics_mesh_destroy(mesh);
+        delete group;
+    }
 };
 }
 
@@ -114,7 +133,11 @@ struct FVM_MovieRaster
     fvm_detail::vector<ClipPaintSpan> clip_spans; /* Paint ranges copied for the debugger only. */
     bool record_clip_spans; /* Propagate clip capture to nested recording layers. */
     std::vector<PaneTile *> panes; /* Worker-built tiles in current painter order. */
+    PaneTile *project_rows; /* Independent fixed result list used by the foreground. */
     DesktopPlanes *desktop; /* Optional fixed layers for reusable local placements. */
+    const FVM_DesktopCapture *capture; /* Borrowed owner-only policy, cleared before transfer. */
+    size_t reused_panes; /* Count of panes retained before visiting descendants. */
+    bool reused_project_rows; /* The fixed result list used the previously displayed pixels. */
     size_t movable_panes;  /* End of both movable bands, below the fixed upper range. */
     size_t floating_start; /* First tile in the independently raised floating band. */
     size_t preview_tile; /* One plus the derived tile index for a transient recording. */
@@ -131,6 +154,7 @@ struct FVM_MovieRaster
     ~FVM_MovieRaster()
     {
         delete desktop;
+        delete project_rows;
         for (size_t i = 0; i < panes.size(); ++i)
         {
             delete panes[i];
@@ -161,6 +185,10 @@ FVM_MovieRaster *fvm_movie_raster_create(unsigned width, unsigned height, FVM_Ra
         job->record_clip_spans = false;
         job->isolated = false;
         job->desktop = 0;
+        job->project_rows = 0;
+        job->capture = 0;
+        job->reused_panes = 0;
+        job->reused_project_rows = false;
         job->movable_panes = 0;
         job->floating_start = 0;
         job->preview_tile = 0;
@@ -402,7 +430,8 @@ FVM_Result fvm_movie_raster_gradient(FVM_MovieRaster *job, const FVM_Path *path,
 
 /* EN: Keep shaped glyph or selection geometry and its clip. / RU: Сохранить контуры текста или выделения и отсечение. */
 FVM_Result fvm_movie_raster_text(FVM_MovieRaster *job, const FVM_Path *path, const FVM_Affine &matrix,
-    const FVM_TextFieldScrollInfo &viewport, FVM_RasterColor color, bool aa, unsigned long limit)
+    const FVM_TextFieldScrollInfo &viewport, FVM_RasterColor color, bool aa, unsigned long limit,
+    FVM_RasterCache *row_cache, const fvm_detail::vector<size_t> *row_ends, FVM_RasterCache *halo)
 {
     Paint *paint;
     FVM_Result result = append(job, path, 0, Text, 0, 0, aa, 0, 0, FVM_STROKE_MITER_DEFAULT_LIMIT, &paint);
@@ -413,6 +442,30 @@ FVM_Result fvm_movie_raster_text(FVM_MovieRaster *job, const FVM_Path *path, con
         const FVM_RasterColor opaque = {255, 255, 255, 255};
         paint->color = job->silhouette ? opaque : color;
         paint->memory_limit = limit;
+        if (row_cache && row_ends && !row_ends->empty())
+        {
+            const size_t bytes = row_ends->size() * sizeof(size_t);
+            if (bytes <= fvm_movie_raster_available(job))
+            {
+                try
+                {
+                    paint->row_ends = *row_ends;
+                    fvm_raster_cache_retain(row_cache);
+                    paint->row_cache = row_cache;
+                    if (halo)
+                    {
+                        fvm_raster_cache_retain(halo);
+                        paint->halo_cache = halo;
+                    }
+                    *job->budget_used += bytes;
+                }
+                catch (const std::bad_alloc &)
+                {
+                    /* EN: Optional row hints cannot prevent vector replay.
+                     * RU: Необязательные метки строк не препятствуют выводу контура. */
+                }
+            }
+        }
     }
     return result;
 }
@@ -439,28 +492,7 @@ size_t fvm_movie_raster_count(const FVM_MovieRaster *job)
 }
 
 
-/* EN: Retain a native range for a visible axis-aligned pane or table.
- * RU: Сохранить нативный диапазон видимой прямоугольной панели или стола. */
-void fvm_movie_raster_mark(FVM_MovieRaster *job, int key, size_t first, const FVM_Affine &world,
-    double width, double height, double header)
-{
-    RasterMark mark = {key, first, job->paints.size(), 0, 0, 0, 0,
-        world.x0, world.y0, width * world.xx, height * world.yy, header * world.yy, world.xx};
-    if (key > 0)
-    {
-        const double w = width * world.xx, h = height * world.yy;
-        if (world.xy || world.yx || !(w > 0 && w < 4088 && h > 0 && h < 4088) ||
-            !(world.x0 >= -4096 && world.x0 <= 4096 && world.y0 >= -4096 && world.y0 <= 4096))
-        {
-            return;
-        }
-        mark.x = (int)std::floor(world.x0) - 2;
-        mark.y = (int)std::floor(world.y0) - 2;
-        mark.w = (unsigned)(std::ceil(world.x0 + w) + 2 - mark.x);
-        mark.h = (unsigned)(std::ceil(world.y0 + h) + 2 - mark.y);
-    }
-    job->marks.push_back(mark);
-}
+#include "movie_raster_retained.inc"
 
 
 /* EN: Own an optional tile-local copy of one path. / RU: Владеть копией пути в координатах плитки. */
@@ -474,16 +506,25 @@ struct PaintPath
 
 /* EN: Replay a masked group with the same viewport and a shared scratch budget.
  * RU: Отрисовать группу с тем же преобразованием и общим лимитом временных буферов. */
-static FVM_Result draw_group(const PaintGroup &, FVM_RasterSurface *, int x, int y, size_t *budget, bool in_layer);
+static FVM_Result draw_group(const PaintGroup &, FVM_RasterSurface *, int x, int y, size_t *budget, bool in_layer, FVM_RasterShaderPoll *poll);
 
 
 /* EN: Replay an immutable command after an integer change of raster origin.
  * RU: Отрисовать неизменяемую команду с целочисленным сдвигом начала растера. */
-static FVM_Result draw(const Paint &p, FVM_RasterSurface *s, int x = 0, int y = 0, size_t *budget = 0, bool in_layer = false)
+static FVM_Result draw(const Paint &p, FVM_RasterSurface *s, int x = 0, int y = 0, size_t *budget = 0, bool in_layer = false,
+    FVM_RasterShaderPoll *poll = 0, bool parallel_text = true)
 {
+#ifndef FVM_HAS_AGG
+    (void)parallel_text;
+#endif
     if (p.kind == Group)
     {
-        return draw_group(*p.group, s, x, y, budget, in_layer);
+        return draw_group(*p.group, s, x, y, budget, in_layer, poll);
+    }
+    if (p.kind == FrozenPane)
+    {
+        fvm_raster_over(s, &p.frozen->surface, p.frozen_x + x, p.frozen_y + y);
+        return FVM_OK;
     }
     const FVM_Path *path = p.path;
     PaintPath shifted;
@@ -504,7 +545,8 @@ static FVM_Result draw(const Paint &p, FVM_RasterSurface *s, int x = 0, int y = 
     switch (p.kind)
     {
     case Group:
-        return FVM_ERROR; /* Groups dispatch before path shifting. */
+    case FrozenPane:
+        return FVM_ERROR; /* These kinds dispatch before path shifting. */
     case Mesh:
     {
         const FVM_BitmapPaint *bitmap = p.mesh_textured ? &p.bitmap : 0;
@@ -566,6 +608,13 @@ static FVM_Result draw(const Paint &p, FVM_RasterSurface *s, int x = 0, int y = 
         FVM_Affine matrix = p.matrix;
         matrix.x0 += x;
         matrix.y0 += y;
+#ifdef FVM_HAS_AGG
+        if (fvm_paint_text_rows(p.row_cache, p.row_ends, path, matrix, p.viewport,
+            p.color, p.antialias, p.memory_limit, s, parallel_text, p.halo_cache) == FVM_OK)
+        {
+            return FVM_OK;
+        }
+#endif
         return fvm_paint_text_tile(p.antialias, p.memory_limit, path, matrix, p.viewport, p.color, s);
     }
     }
@@ -591,12 +640,13 @@ static void clear(FVM_RasterSurface *surface, FVM_RasterColor color)
 }
 /* EN: Replay an ordered recording over existing pixels with a possible tile offset.
  * RU: Отрисовать запись поверх существующих пикселей с возможным смещением плитки. */
-static FVM_Result replay(const FVM_MovieRaster *job, FVM_RasterSurface *surface, int x, int y, size_t *budget)
+static FVM_Result replay(const FVM_MovieRaster *job, FVM_RasterSurface *surface, int x, int y, size_t *budget,
+    FVM_RasterShaderPoll *poll = 0)
 {
-    FVM_Result result = FVM_OK;
+    FVM_Result result = poll ? poll->status : FVM_OK;
     for (size_t i = 0; result == FVM_OK && i < job->paints.size(); ++i)
     {
-        result = draw(*job->paints[i], surface, x, y, budget, job->isolated);
+        result = draw(*job->paints[i], surface, x, y, budget, job->isolated, poll);
     }
     return result;
 }
@@ -609,5 +659,8 @@ static FVM_Result replay(const FVM_MovieRaster *job, FVM_RasterSurface *surface,
 
 #include "movie_raster_camera_bounds.inc"
 #include "movie_raster_tiles.inc"
+#include "movie_raster_overlay.inc"
+#include "movie_raster_ink.inc"
+#include "movie_raster_desktop_draw.inc"
 #include "movie_raster_drag.inc"
 #include "movie_raster_camera.inc"

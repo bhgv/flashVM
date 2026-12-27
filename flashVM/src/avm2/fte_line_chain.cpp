@@ -2,15 +2,17 @@
  * [GC:] EN: TextBlock owns a doubly linked list of real line display objects.
  * RU: TextBlock владеет двусвязным списком настоящих объектов строк сцены.
  */
-#include "fte_line_display.hpp"
+#include "fte_line_prepare.hpp"
+#include "fte_layout_source.h"
+#include "../core/value_vector_root_scope.hpp"
 #include "fte_config.hpp"
 #include "content_storage.hpp"
 #include "initializer.hpp"
 #include "core_members.hpp"
 #include "vector_value.hpp"
+#include "flashvm/text_layout.h"
 #include "../core/execution_work_scope.hpp"
 #include "../core/object_root_scope.hpp"
-#include "../core/string_internal.hpp"
 #include <new>
 
 namespace
@@ -54,7 +56,7 @@ bool valid_block(FVM_Context *context, FVM_Object *block)
 
 /* [GC:] EN: Validate all links before any mutation; charge bounded traversal work.
  * RU: Проверить все ссылки до изменений; учесть ограниченную работу обхода. */
-FVM_Result validate_chain(FVM_Object *block, FVM_Object *first, FVM_Object *last)
+FVM_Result validate_chain(FVM_Object *block, FVM_Object *first, FVM_Object *last, bool prefix = false)
 {
     FVM_ExecutionWorkScope work(block->owner);
     FVM_Object *prev = 0;
@@ -71,6 +73,10 @@ FVM_Result validate_chain(FVM_Object *block, FVM_Object *first, FVM_Object *last
         }
         if (++count > MaxLines || line->owner != block->owner || !line_record(line) ||
             line_load(line, LineBlock).object != block || line_load(line, LinePrev).object != prev)
+        {
+            return FVM_INVALID_ARGUMENT;
+        }
+        if (prefix && !seen_first && !core_name(line_load(line, LineValidity), "valid"))
         {
             return FVM_INVALID_ARGUMENT;
         }
@@ -132,53 +138,13 @@ void detach(FVM_Object *block, FVM_Object *first, FVM_Object *last)
     first_invalid(block);
 }
 
-/* [GC:] EN: Admit only configurations actually honored by the composer.
- * RU: Допускать только настройки, реально поддержанные компоновщиком. */
-bool simple_block(FVM_Object *block)
-{
-    const FVM_Value tabs = field(block, BlockTabs);
-    const VectorValue *vector = vector_value(block->owner, tabs);
-    const FVM_Value justifier = field(block, BlockJustifier);
-    return (tabs.type == FVM_VALUE_NULL || (vector && vector->elements.empty())) &&
-        library_value_id(block->owner, justifier) == NativeSpaceJustifier &&
-        core_name(load_slot(justifier.object, LibraryFirst + 1), "unjustified") &&
-        !load_slot(justifier.object, LibraryFirst + 2).boolean &&
-        core_name(field(block, BlockRotation), "rotate0") &&
-        core_name(field(block, BlockBaseline), "roman") &&
-        field(block, BlockBidi).number == 0 &&
-        field(block, BlockScaling).boolean && field(block, BlockFont).type == FVM_VALUE_NULL;
-}
-
-/* EN: Own the detached outline on every return. RU: Владеть отдельным контуром при любом выходе. */
-struct Layout
-{
-    FVM_FTELineLayout value; /* Detached snapshot / Независимый снимок. */
-
-
-    /* EN: Prepare empty output storage. RU: Подготовить свободный выход. */
-    Layout() : value()
-    {
-    }
-
-
-    /* EN: Destroy the owned path on return. RU: Освободить свой контур при выходе. */
-    ~Layout()
-    {
-        fvm_path_destroy(value.path);
-    }
-
-private:
-    Layout(const Layout &);            /* Unique owner / Единственный владелец. */
-    Layout &operator=(const Layout &); /* No copying / Без копирования. */
-};
-
 /* [GC:] EN: Prepare completely before updating the rooted chain.
  * RU: Полностью подготовить строку до обновления удерживаемой цепочки. */
 FVM_Result create(FVM_Context *context, const FVM_AVM2Movie *movie, FVM_Object *block,
     FVM_Object *previous, double width, double offset, int fit, FVM_Value *out)
 {
     FVM_ExecutionWorkScope work(context);
-    FVM_Result status = validate_chain(block, previous, previous);
+    FVM_Result status = validate_chain(block, previous, previous, true);
     if (status != FVM_OK)
     {
         return status;
@@ -190,23 +156,53 @@ FVM_Result create(FVM_Context *context, const FVM_AVM2Movie *movie, FVM_Object *
     const size_t start = previous ? static_cast<size_t>(line_load(previous, LineBegin).number +
         line_load(previous, LineLength).number) : 0;
     const FVM_Value element = field(block, BlockContent);
-    Layout layout;
+    FTEPreparedLine layout;
     layout.value.outcome = FVM_FTE_LINE_COMPLETE;
     if (element.type != FVM_VALUE_NULL)
     {
-        if (library_value_id(context, element) != NativeTextElement)
+        fvm_detail::vector<FVM_Value> values(1);
+        FVM_ValueVectorRootScope roots(context, values);
+        FVM_Object *leaf = 0;
+        status = fvm_fte_layout_source(context, element.object, &values[0], &leaf);
+        if (status != FVM_OK)
         {
-            return FVM_UNSUPPORTED;
+            return status;
         }
-        const FVM_Value raw = content_slot(*element.object, Raw);
+        const FVM_Value &raw = values[0];
         if (raw.type != FVM_VALUE_NULL && fvm_value_string_size(&raw))
         {
-            if (offset != 0 || !simple_block(block))
+            const int mode = fte_block_justification(block);
+            const int base_level = field(block, BlockBidi).number == 1 ? 1 : 0;
+            if (mode < 0 || (base_level && mode != FVM_FTE_JUSTIFY_NONE))
             {
                 return FVM_UNSUPPORTED;
             }
-            status = fvm_fte_compose_line(context, movie, element.object, start,
-                width < 0 ? 0 : width, fit, &layout.value);
+            double stops[FVM_TEXT_LAYOUT_MAX_TAB_STOPS];
+            FVM_TextTabAlignment alignments[FVM_TEXT_LAYOUT_MAX_TAB_STOPS];
+            size_t count = 0;
+            status = read_fte_tabs(context, field(block, BlockTabs), stops, alignments,
+                FVM_TEXT_LAYOUT_MAX_TAB_STOPS, count);
+            if (status == FVM_OK)
+            {
+                if (base_level)
+                {
+                    // EN: Nonzero base uses the paragraph-context bidi entry.
+                    // RU: Ненулевой базовый уровень использует вход с контекстом абзаца.
+                    status = count || offset != 0 ? FVM_UNSUPPORTED :
+                        fvm_fte_compose_line_bidi(context, movie, element.object, start,
+                            width < 0 ? 0 : width, fit, base_level, &layout.value, &layout.atoms);
+                }
+                else if (mode == FVM_FTE_JUSTIFY_NONE)
+                {
+                    status = fvm_fte_compose_line_aligned_tabs(context, movie, element.object, start,
+                        width < 0 ? 0 : width, fit, stops, alignments, count, offset, &layout.value, &layout.atoms);
+                }
+                else
+                {
+                    status = fvm_fte_compose_line_justified(context, movie, element.object, start,
+                        width < 0 ? 0 : width, fit, mode, &layout.value, &layout.atoms);
+                }
+            }
             if (status != FVM_OK)
             {
                 return status;
@@ -223,7 +219,7 @@ FVM_Result create(FVM_Context *context, const FVM_AVM2Movie *movie, FVM_Object *
     if (layout.value.outcome == FVM_FTE_LINE_SUCCESS)
     {
         layout.value.specified_width = width;
-        status = make_fte_line(context, movie->library, layout.value, created);
+        status = make_fte_line(context, movie->library, layout.value, layout.atoms, created);
         if (status != FVM_OK)
         {
             return status;
@@ -336,6 +332,7 @@ extern "C" FVM_Result fvm_fte_release_lines(FVM_Context *context, FVM_Object *bl
 
 /* [GC:] EN/RU: See fte_line_chain.h. / См. fte_line_chain.h. */
 extern "C" FVM_Result fvm_fte_line_at_char(FVM_Context *context, FVM_Object *block, long index, FVM_Value *out)
+try
 {
     if (!valid_block(context, block) || !out || index < 0)
     {
@@ -352,11 +349,15 @@ extern "C" FVM_Result fvm_fte_line_at_char(FVM_Context *context, FVM_Object *blo
     {
         return FVM_INVALID_ARGUMENT;
     }
-    if (library_value_id(context, element) != NativeTextElement)
+    fvm_detail::vector<FVM_Value> values(1);
+    FVM_ValueVectorRootScope roots(context, values);
+    FVM_Object *leaf = 0;
+    status = fvm_fte_layout_source(context, element.object, &values[0], &leaf);
+    if (status != FVM_OK)
     {
-        return FVM_UNSUPPORTED;
+        return status;
     }
-    const FVM_Value raw = content_slot(*element.object, Raw);
+    const FVM_Value &raw = values[0];
     size_t units = 0;
     if (raw.type != FVM_VALUE_NULL)
     {
@@ -395,4 +396,90 @@ extern "C" FVM_Result fvm_fte_line_at_char(FVM_Context *context, FVM_Object *blo
     }
     *out = object(found);
     return FVM_OK;
+}
+catch (const std::bad_alloc &)
+{
+    return FVM_OUT_OF_MEMORY;
+}
+catch (...)
+{
+    return FVM_ERROR;
+}
+
+
+/* [GC:] EN/RU: Contract in fte_line_chain.h. / Контракт в fte_line_chain.h. */
+extern "C" FVM_Result fvm_fte_set_line_validity(FVM_Context *context, FVM_Object *line, const FVM_Value *value)
+try
+{
+    if (!context || !line || line->owner != context || !line_record(line) || !value ||
+        value->type != FVM_VALUE_STRING || !value->string || core_name(*value, "possiblyInvalid"))
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    const FVM_Value old = line_load(line, LineValidity);
+    const bool freeze = core_name(*value, "static");
+    if (core_name(old, "static") || (core_name(old, "invalid") && !freeze) ||
+        (core_name(old, "possiblyInvalid") && core_name(*value, "valid")))
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    FVM_ExecutionWorkScope work(context);
+    FVM_Object *block = line_load(line, LineBlock).object;
+    if (block)
+    {
+        if (!valid_block(context, block))
+        {
+            return FVM_INVALID_ARGUMENT;
+        }
+        const FVM_Result status = validate_chain(block, line, line);
+        if (status != FVM_OK)
+        {
+            return status;
+        }
+    }
+    else if (!freeze || line_load(line, LinePrev).object || line_load(line, LineNext).object)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    const size_t size = fvm_value_string_size(value);
+    if (size > 16384)
+    {
+        return FVM_UNSUPPORTED;
+    }
+    for (size_t i = 0; i < size; ++i)
+    {
+        const FVM_Result status = work.step();
+        if (status != FVM_OK)
+        {
+            return status;
+        }
+    }
+    FVM_Value prepared = *value;
+    const FVM_Result status = fvm_native_result(context, FVM_OK, &prepared);
+    if (status != FVM_OK)
+    {
+        return status;
+    }
+    if (freeze)
+    {
+        if (block)
+        {
+            detach(block, line, line);
+        }
+        line_store(line, LineAtoms, object(0));
+    }
+    line_store(line, LineValidity, prepared);
+    if (block && !freeze)
+    {
+        first_invalid(block);
+    }
+    return FVM_OK;
+}
+catch (const std::bad_alloc &)
+{
+    return FVM_OUT_OF_MEMORY;
+}
+catch (...)
+{
+    return FVM_ERROR;
 }

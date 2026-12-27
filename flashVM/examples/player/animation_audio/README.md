@@ -1,5 +1,8 @@
 # Animation, input and event audio / Анимация, ввод и событийный звук
 
+**Build:** executable files are generated from source; see [source-only builds](../../../../docs/SOURCE-ONLY.md).
+
+
 Три готовых SWF8 для ручной проверки настоящего плеера, без внешнего AS-компилятора.
 **Это исполняемые SWF, не эскизы.** [make_movies.py](make_movies.py) подробно
 показывает самостоятельную запись RECT, MATRIX, Shape3/Sprite, PCM/ADPCM и AVM1.
@@ -52,9 +55,9 @@ counters through [ordered listeners](../../../doc/KEYBOARD_LISTENERS.md) /
 
 | File | What to check / Что проверять |
 | --- | --- |
-| [01-animation-audio.swf](01-animation-audio.swf) | Оранжевый квадрат движется вправо и по синусоиде; синий движется навстречу. Раз в пять секунд начинается новая последовательность трёх тонов. Не требует ввода. |
-| [02-input-audio.swf](02-input-audio.swf) | Оранжевая анимация продолжается. Стрелки двигают синий квадрат; Space увеличивает его по X, отпускание восстанавливает размер. Розовый квадрат следует мыши/основному касанию и расширяется при удержании кнопки. Зелёный индикатор меняет X по коду последней клавиши. Жёлтый с каждым кликом смещается на 20 px. |
-| [03-stop-sounds.swf](03-stop-sounds.swf) | Начальный 440 Hz тон отменяется в том же кадре; loop начинается на кадре 24 и обрывается на 30. Поздние stereo/ADPCM звучат как в 01; анимация продолжается. Проверяет StopSounds в interpreter/JIT. |
+| `01-animation-audio.swf` | Оранжевый квадрат движется вправо и по синусоиде; синий движется навстречу. Раз в пять секунд начинается новая последовательность трёх тонов. Не требует ввода. |
+| `02-input-audio.swf` | Оранжевая анимация продолжается. Стрелки двигают синий квадрат; Space увеличивает его по X, отпускание восстанавливает размер. Розовый квадрат следует мыши/основному касанию и расширяется при удержании кнопки. Зелёный индикатор меняет X по коду последней клавиши. Жёлтый с каждым кликом смещается на 20 px. |
+| `03-stop-sounds.swf` | Начальный 440 Hz тон отменяется в том же кадре; loop начинается на кадре 24 и обрывается на 30. Поздние stereo/ADPCM звучат как в 01; анимация продолжается. Проверяет StopSounds в interpreter/JIT. |
 
 Кликните окно для фокуса клавиатуры. Зажмите стрелку примерно на полсекунды.
 Короткие нажатия между кадрами сохраняются в счётчиках, но held-флаг может уже
@@ -128,7 +131,7 @@ these individual C APIs; ownership and error contracts are in the linked guides.
 | API | Behavior / Где читать |
 | --- | --- |
 | [`fvm_movieclip_advance`](../../../include/flashvm/movieclip.h#L167) | Выполняет очередной реальный кадр и его AVM1; [desktop host](../../../doc/DESKTOP_FRONTEND.md). |
-| [`fvm_movieclip_render_view`](../../../include/flashvm/movieclip.h#L186) | Растеризует сцену с отдельной viewport-проекцией; [render contract](../../../doc/DESKTOP_FRONTEND.md#new-public-vm-api). |
+| [`fvm_movieclip_render_view`](../../../include/flashvm/movieclip.h#L189) | Растеризует сцену с отдельной viewport-проекцией; [render contract](../../../doc/DESKTOP_FRONTEND.md#new-public-vm-api). |
 | [`fvm_input_set_pointer`](../../../include/flashvm/input.h#L91) | Публикует scene/world координаты без callback; [input](../../../doc/INPUT_POINTER.md). |
 | [`fvm_set_global`](../../../include/flashvm/value.h#L129) | Привязывает HostInput в context; [API index](../../../doc/API_INDEX.md). |
 | [`fvm_object_set`](../../../include/flashvm/value.h#L106) | Обновляет отдельные scalar-поля host-снимка перед кадром; [API index](../../../doc/API_INDEX.md). |
@@ -185,7 +188,7 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_gc_unpin` | function | [include/flashvm/gc.h:70](../../../include/flashvm/gc.h#L70) |
 | `fvm_input_set_pointer` | function | [include/flashvm/input.h:91](../../../include/flashvm/input.h#L91) |
 | `fvm_movieclip_advance` | function | [include/flashvm/movieclip.h:167](../../../include/flashvm/movieclip.h#L167) |
-| `fvm_movieclip_render_view` | function | [include/flashvm/movieclip.h:186](../../../include/flashvm/movieclip.h#L186) |
+| `fvm_movieclip_render_view` | function | [include/flashvm/movieclip.h:189](../../../include/flashvm/movieclip.h#L189) |
 | `fvm_movieclip_set_sound_callback` | function | [include/flashvm/movieclip.h:26](../../../include/flashvm/movieclip.h#L26) |
 | `fvm_object_set` | function | [include/flashvm/value.h:106](../../../include/flashvm/value.h#L106) |
 | `fvm_set_global` | function | [include/flashvm/value.h:129](../../../include/flashvm/value.h#L129) |

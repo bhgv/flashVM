@@ -16,7 +16,8 @@ IDE = HERE.parent
 sys.path.insert(0, str(IDE))
 sys.path.insert(0, str(IDE.parent / "flashVM/tests/fixtures/avm2/swf10"))
 from build_tutorials import illustration
-from run_asc_trace import build_imports, movie
+from run_asc_trace import asc_timeout, build_imports, movie
+from prepare_asc import prepare
 
 # EN/RU: Exact per-movie dependencies / точные зависимости каждого фильма.
 PARTS = {
@@ -79,20 +80,27 @@ def assemble(name, data):
 def main():
     """Compile each document independently. / Собрать каждый документ отдельно."""
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--ruffle", type=Path, required=True)
+    parser.add_argument("--ruffle", type=Path, help="existing pinned ASC checkout (offline)")
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--markdown", type=Path, default=IDE / "tutorials/add-layer.md")
     parser.add_argument("--svg", type=Path, default=IDE / "tutorials/images/add-layer.svg")
     parser.add_argument("--image-key", default="images/add-layer.svg")
     parser.add_argument("--listing", type=Path, default=HERE / "rows.txt")
     parser.add_argument("--code", type=Path, default=HERE / "sample.as")
-    parser.add_argument("--only", choices=PARTS)
+    parser.add_argument("--only", choices=(*PARTS, "FileWindow"))
     args = parser.parse_args()
     args.output.mkdir(parents=True, exist_ok=True)
+    ruffle = prepare(args.ruffle)
+    if not args.only or args.only == "FileWindow":
+        chooser = IDE.parent / "flashVM/frontend/linux/chooser/build.py"
+        subprocess.run([sys.executable, chooser, "--ruffle", ruffle,
+                        "--output", args.output.resolve()], check=True)
+    if args.only == "FileWindow":
+        return
     data = project(args)
     with tempfile.TemporaryDirectory() as work:
         root = Path(work)
-        jar, imports = build_imports(args.ruffle.resolve(), root)
+        jar, imports = build_imports(ruffle, root)
         for name in PARTS:
             if args.only and args.only != name:
                 continue
@@ -100,7 +108,7 @@ def main():
             script.write_text(assemble(name, data), encoding="utf-8")
             subprocess.run(["java", "-cp", jar, "macromedia.asc.embedding.Main",
                             "-AS3", "-md", "-optimize", "-import", imports, script.name],
-                           cwd=root, check=True, timeout=60)
+                           cwd=root, check=True, timeout=asc_timeout(60))
             abc = script.with_suffix(".abc").read_bytes()
             (args.output / (name + ".swf")).write_bytes(movie(abc, "desktop." + name, 9, 580, 340))
 

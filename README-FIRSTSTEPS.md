@@ -9,7 +9,10 @@
 python3 build_menu.py
 ```
 
-Введите `all`, остальные вопросы можно подтвердить Enter. Меню собирает оконный
+Без аргументов открывается интерактивное меню. Пустой Enter в выборе компонентов означает `all`; вопросы о сборщике, варианте FlashVM, дополнительных настройках и тестах сохраняются. Для сборки без вопросов используйте `--projects all` (или позиционный аргумент `all`).
+
+В меню можно выбрать `all` или просто нажать Enter, затем выбрать остальные настройки.
+Полная сборка включает оконный
 FlashVM, инструменты и экспериментальный Linux AMD64 Dis-runtime, затем
 устанавливает пакеты в `out/`. SDL2 и генераторы собираются автоматически из
 закреплённых исходников. После сборки: **1** — проверки, **2** — окно FlashVM,
@@ -410,7 +413,7 @@ SDL2 собирается из исходников, закреплённых в
 
 ## Сборка и запуск из меню без ключей
 
-Запустите `python3 build_menu.py`, введите `all`, остальные вопросы можно
+Запустите `python3 build_menu.py`, нажмите Enter для `all`, остальные вопросы можно
 подтверждать Enter. По умолчанию выбираются auto, настоящий оконный FlashVM
 с AGG/JIT, вводом и звуком, установка бинарных файлов и примеров в `out/`.
 SDL2 собирается из исходников, закреплённых в `external/`.
@@ -472,3 +475,10 @@ window. Bundled OFL Noto Sans Mono starts at size 11; no font-location prompt. [
 integration does not yet execute AS workers or connect the debugger.
 
 [IDE application entry on our own DisVM](ide/dis/app/README.md) · [Запуск IDE и границы готовности](ide/dis/app/README.ru.md).
+
+## FFmpeg из исходников
+
+Штатный профиль MEDIA собирает FFmpeg 6.1.6 из `external/ffmpeg/upstream` с CMake 3.10.
+`git submodule update --init external/ffmpeg/upstream` подготавливает исходники один раз.
+`--vm-profiles agg` или `minimal` оставляет сборку без FFmpeg; `player-media` выбирает графику, JIT и FFmpeg.
+[Команды, кодеки и диагностика](flashVM/external/ffmpeg/README.ru.md).

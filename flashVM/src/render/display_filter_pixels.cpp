@@ -49,14 +49,44 @@ FVM_FilterRect fvm_filter_expand(FVM_FilterRect bounds, const FVM_RasterSurface 
 
 
 /* EN/RU: See display_effects.hpp. / См. display_effects.hpp. */
+FVM_Result FVM_RasterShaderPoll::sample(void *opaque, size_t completed, size_t total)
+{
+    FVM_RasterShaderPoll &poll = *static_cast<FVM_RasterShaderPoll *>(opaque);
+    if (poll.status == FVM_OK && poll.sample_work)
+    {
+        poll.status = poll.sample_work(poll.opaque, completed, total, poll.operations);
+    }
+    if (poll.status == FVM_OK && poll.callback)
+    {
+        poll.status = poll.callback(poll.opaque, completed, total);
+    }
+    return poll.status;
+}
+
+
+/* EN/RU: See display_effects.hpp. / См. display_effects.hpp. */
+FVM_Result FVM_RasterShaderPoll::prepare(void *opaque, FVM_PbjPrepareStage stage, size_t completed, size_t total)
+{
+    FVM_RasterShaderPoll &poll = *static_cast<FVM_RasterShaderPoll *>(opaque);
+    if (poll.status == FVM_OK && poll.prepare_callback)
+    {
+        poll.status = poll.prepare_callback(poll.opaque, stage, completed, total);
+    }
+    return poll.status;
+}
+
+
+/* EN/RU: See display_effects.hpp. / См. display_effects.hpp. */
 FVM_Result fvm_display_filters(FVM_RasterSurface &layer, const fvm_detail::vector<FVM_DisplayFilter> &filters,
-    size_t available, const FVM_PathBounds *geometry)
+    size_t available, const FVM_PathBounds *geometry, FVM_RasterShaderPoll *poll)
 {
     for (size_t index = 0; index < filters.size(); ++index)
     {
         const FVM_DisplayFilter &filter = filters[index];
         const bool pointwise = filter.kind == FVM_FILTER_CONVOLUTION || filter.kind == FVM_FILTER_COLOR_MATRIX;
-        FVM_Result result = filter.kind == FVM_FILTER_DISPLACEMENT ?
+        FVM_Result result = filter.kind == FVM_FILTER_SHADER ?
+            fvm_display_shader(layer, filter, available, poll) :
+            filter.kind == FVM_FILTER_DISPLACEMENT ?
             fvm_display_displace(layer, filter, available, geometry) :
             pointwise ? fvm_display_adjust(layer, filter, available) : fvm_display_shade(layer, filter, available);
         if (result != FVM_OK)

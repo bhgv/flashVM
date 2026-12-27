@@ -22,7 +22,7 @@ evidence, not complete Flash text or platform/device acceptance.
 
 ## Owned per-line paths (v0.838)
 
-[`fvm_text_layout_line_underline_path`](../include/flashvm/text_layout.h#L213) borrows an immutable layout and line index,
+[`fvm_text_layout_line_underline_path`](../include/flashvm/text_layout.h#L226) borrows an immutable layout and line index,
 font-derived center/thickness and required output pointer. It returns one owned
 closed rectangle spanning line.x through line.x+advance at baseline+center.
 Whitespace and signed tracking are included. A zero-advance line returns an
@@ -106,6 +106,6 @@ Source line links describe the current checkout, including in historical notes.
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
 | `fvm_path_append` | function | [include/flashvm/path.h:91](../include/flashvm/path.h#L91) |
 | `fvm_path_count` | function | [include/flashvm/path.h:72](../include/flashvm/path.h#L72) |
-| `fvm_text_layout_line_underline_path` | function | [include/flashvm/text_layout.h:213](../include/flashvm/text_layout.h#L213) |
+| `fvm_text_layout_line_underline_path` | function | [include/flashvm/text_layout.h:226](../include/flashvm/text_layout.h#L226) |
 | `fvm_textfield_path` | function | [include/flashvm/standard_text.h:91](../include/flashvm/standard_text.h#L91) |
 <!-- source-links:end -->

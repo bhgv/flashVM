@@ -21,7 +21,7 @@ if (line != null)
 
 | Метод | Параметры и поведение |
 |---|---|
-| `createTextLine(previousLine:TextLine=null, width:Number=1000000, lineOffset:Number=0, fitSomething:Boolean=false):TextLine` | Начинает с нуля при null, иначе после действительной строки этого блока. Ширина в пикселях (0–1 000 000; отрицательная до −1 000 000 только с fitSomething). Для непустого входа пока допускается лишь нулевое смещение. fitSomething разрешает слишком широкую первую графему. При успехе публикуется новая строка и отсоединяется прежний хвост. Возвращает null при завершении или недостатке ширины. Недостаток ширины сохраняет цепочку. |
+| `createTextLine(previousLine:TextLine=null, width:Number=1000000, lineOffset:Number=0, fitSomething:Boolean=false):TextLine` | Начинает с нуля при null, иначе после действительной строки этого блока при действительном префиксе. Ширина в пикселях (0–1 000 000; отрицательная до −1 000 000 только с fitSomething). [Смещение](AVM2_FTE_START_TABS.ru.md#вход-со-смещением-и-геометрия) задаёт начало строки относительно сетки табуляции, не перемещая объект сцены. fitSomething разрешает слишком широкую первую графему. При успехе публикуется новая строка и отсоединяется прежний хвост. Возвращает null при завершении или недостатке ширины. Недостаток ширины сохраняет цепочку. |
 | `releaseLines(firstLine:TextLine, lastLine:TextLine):void` | Обе границы должны принадлежать этому блоку в порядке цепочки. Освобождает включительный диапазон, очищает ссылки на блок/соседей, инвалидирует удалённые строки и оставшийся хвост. Не удаляет строку со сцены. |
 | `getTextLineAtCharIndex(charIndex:int):TextLine` | Индекс UTF-16 с нуля в текущем единственном листе, включая единицы перевода строки. Возвращает действительную строку с индексом либо null для нескомпонованного/недействительного диапазона. Вне содержимого — RangeError. |
 | `releaseLineCreationData():void` | В этом профиле нет сохраняемого кэша компоновки. Не меняет цепочку, сцену или контуры. |
@@ -33,15 +33,16 @@ if (line != null)
 | Член | Интерпретация |
 |---|---|
 | textBlock, previousLine, nextLine | Управляемые ссылки только для чтения; null после освобождения или при отсутствии соседа. |
-| validity | В этом подмножестве только снимок для чтения: valid или invalid. Правка содержимого или настройки компоновки инвалидирует все связанные строки. Недействительную нарисованную строку можно отображать, пока приложение не снимет/заменит её. |
+| validity | Чтение/запись: valid, invalid, пользовательская метка, static. Runtime-правка заменяет метку на invalid. STATIC отсоединяет строку и освобождает атомы, сохраняя контур. [Переходы и запросы атомов](AVM2_FTE_ATOMS.ru.md). |
 | textBlockBeginIndex, rawTextLength | Начало и количество единиц UTF-16, включая перевод строки. |
-| specifiedWidth, textWidth, unjustifiedTextWidth | Запрошенная ширина и фактическое горизонтальное продвижение в пикселях с пробелами; выравнивания пока нет. Не габариты сцены. |
+| specifiedWidth, textWidth, unjustifiedTextWidth | Запрошенная, фактическая и естественная логические ширины в пикселях; см. [SpaceJustifier](AVM2_FTE_SPACE_JUSTIFIER.ru.md). Не габариты сцены. |
 | ascent, descent, textHeight | Метрики в пикселях над/под латинской базовой линией; высота ascent + descent. |
 | hasTabs, hasGraphicElement | Флаг реально потреблённой табуляции; false для встроенной графики в текстовом профиле. |
+| atomCount | Только чтение: число сформированных атомов, STATIC вызывает Error. [Методы атомов](AVM2_FTE_ATOMS.ru.md). |
 | userData | Управляемые данные для чтения/записи. Не вызывает перекомпоновку. |
 | MAX_LINE_WIDTH | Статическая константа, 1 000 000 пикселей. |
 
-Создавать через TextBlock, а не new TextLine(). Роль не предоставляет публичное перо graphics, не разрешает гостевое изменение дерева детей, отклоняет запись ограниченных интерактивных свойств/табуляции. Строку можно обычным образом помещать в другой контейнер.
+Создавать через TextBlock, а не new TextLine(). Роль не предоставляет публичное перо graphics и отклоняет запись ограниченных интерактивных свойств/табуляции. Строку можно помещать в другой контейнер и добавлять или удалять гостевых детей обычными методами DisplayObjectContainer. [Атомы и validity](AVM2_FTE_ATOMS.ru.md).
 
 ## Общий внутренний C API
 
@@ -55,9 +56,12 @@ if (line != null)
 
 ## Границы
 
-Один явно форматированный TextElement, горизонтальный латинский LTR уровень ноль, штатный векторный путь без хинтинга, без отдельного базового шрифта, SpaceJustifier по умолчанию (unjustified, без межбуквенного выравнивания), стандартная сетка табуляции либо пустой вектор; 16 384 байта UTF-8 / 4 096 скаляров Unicode на лист. GroupElement и встроенная графика, пользовательские табуляции, выравнивание, повороты, сложный bidi, явные базовые шрифты/смещения и ненулевой lineOffset пока не реализованы. Атомы и слова, зеркальные области, исторический setter validity/STATIC, точное инкрементальное переиспользование и порядок исторических ошибок остаются открытыми. Полная совместимость FTE Player 10 не заявляется.
+Явно форматированный TextElement или [однородная группа](AVM2_FTE_GROUP_LAYOUT.ru.md), горизонтальный латинский LTR либо [bidi с контекстом абзаца](AVM2_FTE_ATOMS.ru.md), штатный векторный путь без хинтинга, без отдельного базового шрифта, SpaceJustifier ([межсловной профиль](AVM2_FTE_SPACE_JUSTIFIER.ru.md), без межбуквенного растяжения), [стандартная или явная сетка с привязками](AVM2_FTE_START_TABS.ru.md); 16 384 байта UTF-8 / 4 096 скаляров Unicode на лист. Прочие смешанные параметры и встроенная графика, остальные режимы выравнивания, повороты, сложный bidi, явные базовые шрифты/смещения пока не реализованы. [Атомы, границы слов и setter validity/STATIC](AVM2_FTE_ATOMS.ru.md) поддержаны в данном профиле. [Навигация всего TextBlock](AVM2_FTE_BOUNDARY.ru.md) поддержана в действительном скомпонованном префиксе; зеркальные области, точное инкрементальное переиспользование и порядок исторических ошибок остаются открытыми. Полная совместимость FTE Player 10 не заявляется.
+
+[Разные шрифты и размеры](AVM2_FTE_MIXED_FACES.ru.md) допустимы с общей политикой шейпинга. [Разные цвета и прозрачность](AVM2_FTE_MIXED_PAINT.ru.md) используют отдельные нативные контуры; другие смешанные политики пока открыты.
 
 [Справочник TextLine Adobe AIR SDK](https://airsdk.dev/reference/actionscript/3.0/flash/text/engine/TextLine.html) · [Справочник TextBlock](https://airsdk.dev/reference/actionscript/3.0/flash/text/engine/TextBlock.html).
+[Привязки START/CENTER/END/DECIMAL](AVM2_FTE_START_TABS.ru.md) поддержаны при положительном и отрицательном lineOffset в горизонтальном LTR-профиле.
 
 <!-- source-links:start -->
 ## Исходники / Source declarations
@@ -69,9 +73,9 @@ Source line links describe the current checkout, including in historical notes.
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
 | `FVM_ERROR` | enum constant | [include/flashvm/flashvm.h:45](../include/flashvm/flashvm.h#L45) |
-| `fvm_fte_create_text_line` | function | [src/avm2/fte_line_chain.cpp:296](../src/avm2/fte_line_chain.cpp#L296) |
-| `fvm_fte_line_at_char` | function | [src/avm2/fte_line_chain.cpp:338](../src/avm2/fte_line_chain.cpp#L338) |
-| `fvm_fte_release_lines` | function | [src/avm2/fte_line_chain.cpp:322](../src/avm2/fte_line_chain.cpp#L322) |
+| `fvm_fte_create_text_line` | function | [src/avm2/fte_line_chain.cpp:292](../src/avm2/fte_line_chain.cpp#L292) |
+| `fvm_fte_line_at_char` | function | [src/avm2/fte_line_chain.cpp:334](../src/avm2/fte_line_chain.cpp#L334) |
+| `fvm_fte_release_lines` | function | [src/avm2/fte_line_chain.cpp:318](../src/avm2/fte_line_chain.cpp#L318) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `FVM_NOT_FOUND` | enum constant | [include/flashvm/flashvm.h:49](../include/flashvm/flashvm.h#L49) |
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |

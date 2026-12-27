@@ -208,8 +208,17 @@ int fvm_desktop_window_events(FVM_DesktopWindow *, int timeout_ms);
 int fvm_desktop_window_wait(FVM_DesktopWindow *, int timeout_ms, unsigned wake_type, int *woke);
 
 
-/* Apply the VM visibility request on the SDL owner thread. Background calls defer
- * application; close restores the visibility captured when this host opened. */
+/* EN: Declare cursor capability before any movie execution. Offscreen reports false.
+ * RU: Объявить возможности указателя до исполнения фильма. Offscreen объявляет false. */
+FVM_Result fvm_desktop_window_bind_cursor(FVM_DesktopWindow *, FVM_Context *);
+
+
+/* EN: Apply VM visibility and standard shape on the SDL owner thread.
+ * A shape lease ends on focus loss, background, AUTO or close. The embedding host
+ * retains any borrowed baseline cursor for the lease lifetime.
+ * RU: Применить видимость и форму в потоке SDL. Владение формой завершается
+ * при потере фокуса, background, AUTO или close. Хост сохраняет заимствованный
+ * исходный курсор до завершения владения. */
 FVM_Result fvm_desktop_window_sync_cursor(FVM_DesktopWindow *, FVM_Context *);
 
 

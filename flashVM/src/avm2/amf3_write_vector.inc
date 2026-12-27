@@ -25,14 +25,10 @@
         *append(1) = vector.fixed ? FVM_AMF3_VECTOR_FIXED : FVM_AMF3_VECTOR_VARIABLE;
         if (marker == FVM_AMF3_VECTOR_OBJECT)
         {
-            if (vector.type == VectorAnyType)
-            {
-                string("*", 1);
-            }
-            else
-            {
-                inline_header(0); /* Object has no registered alias. */
-            }
+            FVM_Value alias;
+            const FVM_Result named = vector_amf_alias(*script_, vector.type, alias);
+            require(named == FVM_OK, named);
+            string(alias.string, fvm_string_size(alias));
             require(count <= limit_ / sizeof(FVM_Value), FVM_OUT_OF_MEMORY);
             reserve(count * sizeof(FVM_Value));
             const FVM_Result charged = charge_byte_array(work_, count * sizeof(FVM_Value));

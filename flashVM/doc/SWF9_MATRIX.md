@@ -63,7 +63,7 @@ of each class object. Instance, static and detached method calls use the
 receiver's class environment. `callstatic` selects the first registered
 environment. The independent movies verify captures `50` and `70`, then the
 base calls `99` and `67`, in interpreter and JIT. Worker snapshots address
-classes by descriptor and report `FVM_UNSUPPORTED` for alternate identities.
+classes by descriptor and report [`FVM_UNSUPPORTED`](../include/flashvm/flashvm.h#L48) for alternate identities.
 [Class token and capture](../src/avm2/class_token.inc) · [Capture reference](https://github.com/ruffle-rs/ruffle/tree/02ba23c03a2c777d05ccc74af0cd5d733a23aebd/tests/tests/swfs/avm2/getouterscope_two_classobjects) · [Super call reference](https://github.com/ruffle-rs/ruffle/tree/02ba23c03a2c777d05ccc74af0cd5d733a23aebd/tests/tests/swfs/avm2/supercall_two_classobjects)
 
 In v0.2281, the constructor of a class with a directly initialized native
@@ -242,3 +242,15 @@ Physical input and the remaining scenarios are listed in the
 Record differences by fixture, engine and profile. Add new evidence to the
 relevant inventory and update the
 [release checklist](SWF9_COMPLETION.md#remaining-work-in-order).
+
+<!-- source-links:start -->
+## Исходники / Source declarations
+
+Ссылки ведут к объявлениям/определениям в текущем дереве исходников;
+номера строк обновляются скриптом `scripts/link_documentation_sources.py`.
+Source line links describe the current checkout, including in historical notes.
+
+| Символ / Symbol | Вид / Kind | Исходник / Source |
+| --- | --- | --- |
+| `FVM_UNSUPPORTED` | enum constant | [include/flashvm/flashvm.h:48](../include/flashvm/flashvm.h#L48) |
+<!-- source-links:end -->

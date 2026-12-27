@@ -9,6 +9,39 @@ flash.events.MouseEvent.RIGHT_CLICK	constant	static	RIGHT_CLICK:String = "rightC
 flash.events.SampleDataEvent.SAMPLE_DATA	constant	static	SAMPLE_DATA:String = "sampleData"
 flash.events.SampleDataEvent.clone	method	instance	clone():Event	AVM2_SWF10_SAMPLE_DATA_EVENT
 flash.events.SampleDataEvent.toString	method	instance	toString():String	AVM2_SWF10_SAMPLE_DATA_EVENT
+flash.events.TouchEvent.TOUCH_BEGIN	constant	static	TOUCH_BEGIN:String = "touchBegin"	AVM2_TOUCH_EVENT
+flash.events.TouchEvent.TOUCH_END	constant	static	TOUCH_END:String = "touchEnd"	AVM2_TOUCH_EVENT
+flash.events.TouchEvent.TOUCH_MOVE	constant	static	TOUCH_MOVE:String = "touchMove"	AVM2_TOUCH_EVENT
+flash.events.TouchEvent.TOUCH_TAP	constant	static	TOUCH_TAP:String = "touchTap"	AVM2_TOUCH_EVENT
+flash.events.TouchEvent.TOUCH_OVER	constant	static	TOUCH_OVER:String = "touchOver"	AVM2_TOUCH_EVENT
+flash.events.TouchEvent.TOUCH_OUT	constant	static	TOUCH_OUT:String = "touchOut"	AVM2_TOUCH_EVENT
+flash.events.TouchEvent.TOUCH_ROLL_OVER	constant	static	TOUCH_ROLL_OVER:String = "touchRollOver"	AVM2_TOUCH_EVENT
+flash.events.TouchEvent.TOUCH_ROLL_OUT	constant	static	TOUCH_ROLL_OUT:String = "touchRollOut"	AVM2_TOUCH_EVENT
+flash.events.TouchEvent.touchPointID	property	instance	touchPointID:int	AVM2_TOUCH_EVENT
+flash.events.TouchEvent.isPrimaryTouchPoint	property	instance	isPrimaryTouchPoint:Boolean	AVM2_TOUCH_EVENT
+flash.events.TouchEvent.localX	property	instance	localX:Number	AVM2_TOUCH_EVENT
+flash.events.TouchEvent.localY	property	instance	localY:Number	AVM2_TOUCH_EVENT
+flash.events.TouchEvent.stageX	property	instance	stageX:Number	AVM2_TOUCH_EVENT
+flash.events.TouchEvent.stageY	property	instance	stageY:Number	AVM2_TOUCH_EVENT
+flash.events.TouchEvent.sizeX	property	instance	sizeX:Number	AVM2_TOUCH_EVENT
+flash.events.TouchEvent.sizeY	property	instance	sizeY:Number	AVM2_TOUCH_EVENT
+flash.events.TouchEvent.pressure	property	instance	pressure:Number	AVM2_TOUCH_EVENT
+flash.events.TouchEvent.relatedObject	property	instance	relatedObject:InteractiveObject	AVM2_TOUCH_EVENT
+flash.events.TouchEvent.ctrlKey	property	instance	ctrlKey:Boolean	AVM2_TOUCH_EVENT
+flash.events.TouchEvent.altKey	property	instance	altKey:Boolean	AVM2_TOUCH_EVENT
+flash.events.TouchEvent.shiftKey	property	instance	shiftKey:Boolean	AVM2_TOUCH_EVENT
+flash.events.TouchEvent.commandKey	property	instance	commandKey:Boolean	AVM2_TOUCH_EVENT
+flash.events.TouchEvent.controlKey	property	instance	controlKey:Boolean	AVM2_TOUCH_EVENT
+flash.events.TouchEvent.isRelatedObjectInaccessible	property	instance	isRelatedObjectInaccessible:Boolean	AVM2_TOUCH_EVENT
+flash.events.TouchEvent.clone	method	instance	clone():Event	AVM2_TOUCH_EVENT
+flash.events.TouchEvent.toString	method	instance	toString():String	AVM2_TOUCH_EVENT
+flash.events.TouchEvent.updateAfterEvent	method	instance	updateAfterEvent():void	AVM2_TOUCH_EVENT
+flash.events.ShaderEvent.COMPLETE	constant	static	COMPLETE:String = "complete"	AVM2_SWF10_SHADER_EVENT
+flash.events.ShaderEvent.bitmapData	property	instance	bitmapData:BitmapData	AVM2_SWF10_SHADER_EVENT
+flash.events.ShaderEvent.byteArray	property	instance	byteArray:ByteArray	AVM2_SWF10_SHADER_EVENT
+flash.events.ShaderEvent.vector	property	instance	vector:Vector.<Number>	AVM2_SWF10_SHADER_EVENT
+flash.events.ShaderEvent.clone	method	instance	clone():Event	AVM2_SWF10_SHADER_EVENT
+flash.events.ShaderEvent.toString	method	instance	toString():String	AVM2_SWF10_SHADER_EVENT
 flash.media.Sound.extract	method	instance	extract(target:ByteArray, length:Number, startPosition:Number = -1):Number	AVM2_SOUND_EXTRACT
 flash.net.FileReference.load	method	instance	load():void	AVM2_FILE_REFERENCE_LOAD
 flash.net.FileReference.save	method	instance	save(data:*, defaultFileName:String = null):void	AVM2_FILE_REFERENCE_SAVE
@@ -200,10 +233,10 @@ flash.text.engine.GroupElement.ungroupElements	method	instance	ungroupElements(g
 flash.text.engine.EastAsianJustifier.clone	method	instance	clone():TextJustifier	AVM2_SWF10_TEXT_BLOCK
 flash.text.engine.EastAsianJustifier.justificationStyle	property	instance	justificationStyle:String	AVM2_SWF10_TEXT_BLOCK
 flash.text.engine.SpaceJustifier.clone	method	instance	clone():TextJustifier	AVM2_SWF10_TEXT_BLOCK
-flash.text.engine.SpaceJustifier.letterSpacing	property	instance	letterSpacing:Boolean	AVM2_SWF10_TEXT_BLOCK
-flash.text.engine.TabStop.alignment	property	instance	alignment:String	AVM2_SWF10_TEXT_BLOCK
-flash.text.engine.TabStop.decimalAlignmentToken	property	instance	decimalAlignmentToken:String	AVM2_SWF10_TEXT_BLOCK
-flash.text.engine.TabStop.position	property	instance	position:Number	AVM2_SWF10_TEXT_BLOCK
+flash.text.engine.SpaceJustifier.letterSpacing	property	instance	letterSpacing:Boolean	AVM2_FTE_SPACE_JUSTIFIER
+flash.text.engine.TabStop.alignment	property	instance	alignment:String	AVM2_FTE_START_TABS
+flash.text.engine.TabStop.decimalAlignmentToken	property	instance	decimalAlignmentToken:String	AVM2_FTE_START_TABS
+flash.text.engine.TabStop.position	property	instance	position:Number	AVM2_FTE_START_TABS
 flash.text.engine.TextBlock.applyNonLinearFontScaling	property	instance	applyNonLinearFontScaling:Boolean	AVM2_SWF10_TEXT_BLOCK
 flash.text.engine.TextBlock.baselineFontDescription	property	instance	baselineFontDescription:FontDescription	AVM2_SWF10_TEXT_BLOCK
 flash.text.engine.TextBlock.baselineFontSize	property	instance	baselineFontSize:Number	AVM2_SWF10_TEXT_BLOCK
@@ -220,11 +253,15 @@ flash.text.engine.TextBlock.textLineCreationResult	property	instance	textLineCre
 flash.text.engine.TextBlock.userData	property	instance	userData:*	AVM2_SWF10_TEXT_BLOCK
 flash.text.engine.TextJustifier.clone	method	instance	clone():TextJustifier	AVM2_SWF10_TEXT_BLOCK
 flash.text.engine.TextJustifier.getJustifierForLocale	method	static	getJustifierForLocale(locale:String):TextJustifier	AVM2_SWF10_TEXT_BLOCK
-flash.text.engine.TextJustifier.lineJustification	property	instance	lineJustification:String	AVM2_SWF10_TEXT_BLOCK
+flash.text.engine.TextJustifier.lineJustification	property	instance	lineJustification:String	AVM2_FTE_SPACE_JUSTIFIER
 flash.text.engine.TextJustifier.locale	property	instance	locale:String	AVM2_SWF10_TEXT_BLOCK
 flash.text.engine.TextBlock.createTextLine	method	instance	createTextLine(previousLine:TextLine = null, width:Number = 1000000, lineOffset:Number = 0, fitSomething:Boolean = false):TextLine	AVM2_SWF10_TEXT_LINE
 flash.text.engine.TextBlock.releaseLines	method	instance	releaseLines(firstLine:TextLine, lastLine:TextLine):void	AVM2_SWF10_TEXT_LINE
 flash.text.engine.TextBlock.getTextLineAtCharIndex	method	instance	getTextLineAtCharIndex(charIndex:int):TextLine	AVM2_SWF10_TEXT_LINE
+flash.text.engine.TextBlock.findNextAtomBoundary	method	instance	findNextAtomBoundary(afterCharIndex:int):int	AVM2_FTE_BOUNDARY
+flash.text.engine.TextBlock.findNextWordBoundary	method	instance	findNextWordBoundary(afterCharIndex:int):int	AVM2_FTE_BOUNDARY
+flash.text.engine.TextBlock.findPreviousAtomBoundary	method	instance	findPreviousAtomBoundary(beforeCharIndex:int):int	AVM2_FTE_BOUNDARY
+flash.text.engine.TextBlock.findPreviousWordBoundary	method	instance	findPreviousWordBoundary(beforeCharIndex:int):int	AVM2_FTE_BOUNDARY
 flash.text.engine.TextBlock.releaseLineCreationData	method	instance	releaseLineCreationData():void	AVM2_SWF10_TEXT_LINE
 flash.text.engine.TextLine.textBlock	property	instance	textBlock:TextBlock	AVM2_SWF10_TEXT_LINE
 flash.text.engine.TextLine.previousLine	property	instance	previousLine:TextLine	AVM2_SWF10_TEXT_LINE
@@ -234,7 +271,7 @@ flash.text.engine.TextLine.textBlockBeginIndex	property	instance	textBlockBeginI
 flash.text.engine.TextLine.rawTextLength	property	instance	rawTextLength:int	AVM2_SWF10_TEXT_LINE
 flash.text.engine.TextLine.specifiedWidth	property	instance	specifiedWidth:Number	AVM2_SWF10_TEXT_LINE
 flash.text.engine.TextLine.textWidth	property	instance	textWidth:Number	AVM2_SWF10_TEXT_LINE
-flash.text.engine.TextLine.unjustifiedTextWidth	property	instance	unjustifiedTextWidth:Number	AVM2_SWF10_TEXT_LINE
+flash.text.engine.TextLine.unjustifiedTextWidth	property	instance	unjustifiedTextWidth:Number	AVM2_FTE_SPACE_JUSTIFIER
 flash.text.engine.TextLine.ascent	property	instance	ascent:Number	AVM2_SWF10_TEXT_LINE
 flash.text.engine.TextLine.descent	property	instance	descent:Number	AVM2_SWF10_TEXT_LINE
 flash.text.engine.TextLine.textHeight	property	instance	textHeight:Number	AVM2_SWF10_TEXT_LINE
@@ -242,3 +279,139 @@ flash.text.engine.TextLine.hasTabs	property	instance	hasTabs:Boolean	AVM2_SWF10_
 flash.text.engine.TextLine.hasGraphicElement	property	instance	hasGraphicElement:Boolean	AVM2_SWF10_TEXT_LINE
 flash.text.engine.TextLine.userData	property	instance	userData:*	AVM2_SWF10_TEXT_LINE
 flash.text.engine.TextLine.MAX_LINE_WIDTH	constant	static	MAX_LINE_WIDTH:int = 1000000	AVM2_SWF10_TEXT_LINE
+flash.text.engine.TextLine.atomCount	property	instance	atomCount:int	AVM2_FTE_ATOMS
+flash.text.engine.TextLine.getAtomBounds	method	instance	getAtomBounds(atomIndex:int):Rectangle	AVM2_FTE_ATOMS
+flash.text.engine.TextLine.getAtomCenter	method	instance	getAtomCenter(atomIndex:int):Number	AVM2_FTE_ATOMS
+flash.text.engine.TextLine.getAtomTextBlockBeginIndex	method	instance	getAtomTextBlockBeginIndex(atomIndex:int):int	AVM2_FTE_ATOMS
+flash.text.engine.TextLine.getAtomTextBlockEndIndex	method	instance	getAtomTextBlockEndIndex(atomIndex:int):int	AVM2_FTE_ATOMS
+flash.text.engine.TextLine.getAtomIndexAtCharIndex	method	instance	getAtomIndexAtCharIndex(charIndex:int):int	AVM2_FTE_ATOMS
+flash.text.engine.TextLine.getAtomIndexAtPoint	method	instance	getAtomIndexAtPoint(stageX:Number, stageY:Number):int	AVM2_FTE_ATOMS
+flash.text.engine.TextLine.getAtomBidiLevel	method	instance	getAtomBidiLevel(atomIndex:int):int	AVM2_FTE_ATOMS
+flash.text.engine.TextLine.getAtomTextRotation	method	instance	getAtomTextRotation(atomIndex:int):String	AVM2_FTE_ATOMS
+flash.text.engine.TextLine.getAtomGraphic	method	instance	getAtomGraphic(atomIndex:int):DisplayObject	AVM2_FTE_ATOMS
+flash.text.engine.TextLine.getAtomWordBoundaryOnLeft	method	instance	getAtomWordBoundaryOnLeft(atomIndex:int):Boolean	AVM2_FTE_ATOMS
+flash.display.Shader.byteCode	property	instance	byteCode:ByteArray	AVM2_SWF10_SHADER_DATA
+flash.display.Shader.data	property	instance	data:ShaderData	AVM2_SWF10_SHADER_DATA
+flash.display.Shader.precisionHint	property	instance	precisionHint:String	AVM2_SWF10_SHADER_DATA
+flash.display.ShaderParameter.index	property	instance	index:int	AVM2_SWF10_SHADER_DATA
+flash.display.ShaderParameter.type	property	instance	type:String	AVM2_SWF10_SHADER_DATA
+flash.display.ShaderParameter.value	property	instance	value:Array	AVM2_SWF10_SHADER_DATA
+flash.display.ShaderInput.index	property	instance	index:int	AVM2_SWF10_SHADER_DATA
+flash.display.ShaderInput.channels	property	instance	channels:int	AVM2_SWF10_SHADER_DATA
+flash.display.ShaderInput.width	property	instance	width:int	AVM2_SWF10_SHADER_DATA
+flash.display.ShaderInput.height	property	instance	height:int	AVM2_SWF10_SHADER_DATA
+flash.display.ShaderInput.input	property	instance	input:Object	AVM2_SWF10_SHADER_DATA
+flash.display.ShaderParameterType.FLOAT	constant	static	FLOAT:String = "float"	AVM2_SWF10_SHADER_DATA
+flash.display.ShaderParameterType.FLOAT2	constant	static	FLOAT2:String = "float2"	AVM2_SWF10_SHADER_DATA
+flash.display.ShaderParameterType.FLOAT3	constant	static	FLOAT3:String = "float3"	AVM2_SWF10_SHADER_DATA
+flash.display.ShaderParameterType.FLOAT4	constant	static	FLOAT4:String = "float4"	AVM2_SWF10_SHADER_DATA
+flash.display.ShaderParameterType.MATRIX2X2	constant	static	MATRIX2X2:String = "matrix2x2"	AVM2_SWF10_SHADER_DATA
+flash.display.ShaderParameterType.MATRIX3X3	constant	static	MATRIX3X3:String = "matrix3x3"	AVM2_SWF10_SHADER_DATA
+flash.display.ShaderParameterType.MATRIX4X4	constant	static	MATRIX4X4:String = "matrix4x4"	AVM2_SWF10_SHADER_DATA
+flash.display.ShaderParameterType.INT	constant	static	INT:String = "int"	AVM2_SWF10_SHADER_DATA
+flash.display.ShaderParameterType.INT2	constant	static	INT2:String = "int2"	AVM2_SWF10_SHADER_DATA
+flash.display.ShaderParameterType.INT3	constant	static	INT3:String = "int3"	AVM2_SWF10_SHADER_DATA
+flash.display.ShaderParameterType.INT4	constant	static	INT4:String = "int4"	AVM2_SWF10_SHADER_DATA
+flash.display.ShaderParameterType.BOOL	constant	static	BOOL:String = "bool"	AVM2_SWF10_SHADER_DATA
+flash.display.ShaderParameterType.BOOL2	constant	static	BOOL2:String = "bool2"	AVM2_SWF10_SHADER_DATA
+flash.display.ShaderParameterType.BOOL3	constant	static	BOOL3:String = "bool3"	AVM2_SWF10_SHADER_DATA
+flash.display.ShaderParameterType.BOOL4	constant	static	BOOL4:String = "bool4"	AVM2_SWF10_SHADER_DATA
+flash.display.ShaderPrecision.FULL	constant	static	FULL:String = "full"	AVM2_SWF10_SHADER_DATA
+flash.display.ShaderPrecision.FAST	constant	static	FAST:String = "fast"	AVM2_SWF10_SHADER_DATA
+flash.display.ShaderJob.shader	property	instance	shader:Shader	AVM2_SWF10_SHADER_JOB
+flash.display.ShaderJob.target	property	instance	target:Object	AVM2_SWF10_SHADER_JOB
+flash.display.ShaderJob.width	property	instance	width:int	AVM2_SWF10_SHADER_JOB
+flash.display.ShaderJob.height	property	instance	height:int	AVM2_SWF10_SHADER_JOB
+flash.display.ShaderJob.progress	property	instance	progress:Number	AVM2_SWF10_SHADER_JOB
+flash.display.ShaderJob.start	method	instance	start(waitForCompletion:Boolean = false):void	AVM2_SWF10_SHADER_JOB
+flash.display.ShaderJob.cancel	method	instance	cancel():void	AVM2_SWF10_SHADER_JOB
+flash.filters.ShaderFilter.shader	property	instance	shader:Shader	AVM2_SWF10_SHADER_FILTER
+flash.filters.ShaderFilter.leftExtension	property	instance	leftExtension:int	AVM2_SWF10_SHADER_FILTER
+flash.filters.ShaderFilter.topExtension	property	instance	topExtension:int	AVM2_SWF10_SHADER_FILTER
+flash.filters.ShaderFilter.rightExtension	property	instance	rightExtension:int	AVM2_SWF10_SHADER_FILTER
+flash.filters.ShaderFilter.bottomExtension	property	instance	bottomExtension:int	AVM2_SWF10_SHADER_FILTER
+flash.filters.ShaderFilter.clone	method	instance	clone():BitmapFilter	AVM2_SWF10_SHADER_FILTER
+
+# FP10.1 host input request / Запрос ввода хоста FP10.1.
+flash.ui.Multitouch.inputMode	property	static	inputMode:String	AVM2_MULTITOUCH
+flash.ui.Multitouch.maxTouchPoints	property	static	maxTouchPoints:int	AVM2_MULTITOUCH
+flash.ui.Multitouch.supportsTouchEvents	property	static	supportsTouchEvents:Boolean	AVM2_MULTITOUCH
+flash.ui.Multitouch.supportsGestureEvents	property	static	supportsGestureEvents:Boolean	AVM2_MULTITOUCH
+flash.ui.Multitouch.supportedGestures	property	static	supportedGestures:Vector.<String>	AVM2_MULTITOUCH
+flash.ui.MultitouchInputMode.NONE	constant	static	NONE:String = "none"	AVM2_MULTITOUCH
+flash.ui.MultitouchInputMode.GESTURE	constant	static	GESTURE:String = "gesture"	AVM2_MULTITOUCH
+flash.ui.MultitouchInputMode.TOUCH_POINT	constant	static	TOUCH_POINT:String = "touchPoint"	AVM2_MULTITOUCH
+flash.events.GestureEvent.phase	property	instance	phase:String	AVM2_GESTURE_EVENTS
+flash.events.GestureEvent.localX	property	instance	localX:Number	AVM2_GESTURE_EVENTS
+flash.events.GestureEvent.localY	property	instance	localY:Number	AVM2_GESTURE_EVENTS
+flash.events.GestureEvent.stageX	property	instance	stageX:Number	AVM2_GESTURE_EVENTS
+flash.events.GestureEvent.stageY	property	instance	stageY:Number	AVM2_GESTURE_EVENTS
+flash.events.GestureEvent.ctrlKey	property	instance	ctrlKey:Boolean	AVM2_GESTURE_EVENTS
+flash.events.GestureEvent.altKey	property	instance	altKey:Boolean	AVM2_GESTURE_EVENTS
+flash.events.GestureEvent.shiftKey	property	instance	shiftKey:Boolean	AVM2_GESTURE_EVENTS
+flash.events.GestureEvent.commandKey	property	instance	commandKey:Boolean	AVM2_GESTURE_EVENTS
+flash.events.GestureEvent.controlKey	property	instance	controlKey:Boolean	AVM2_GESTURE_EVENTS
+flash.events.GestureEvent.GESTURE_TWO_FINGER_TAP	constant	static	GESTURE_TWO_FINGER_TAP:String = "gestureTwoFingerTap"	AVM2_GESTURE_EVENTS
+flash.events.GestureEvent.clone	method	instance	clone():Event	AVM2_GESTURE_EVENTS
+flash.events.GestureEvent.toString	method	instance	toString():String	AVM2_GESTURE_EVENTS
+flash.events.GestureEvent.updateAfterEvent	method	instance	updateAfterEvent():void	AVM2_GESTURE_EVENTS
+flash.events.TransformGestureEvent.scaleX	property	instance	scaleX:Number	AVM2_GESTURE_EVENTS
+flash.events.TransformGestureEvent.scaleY	property	instance	scaleY:Number	AVM2_GESTURE_EVENTS
+flash.events.TransformGestureEvent.rotation	property	instance	rotation:Number	AVM2_GESTURE_EVENTS
+flash.events.TransformGestureEvent.offsetX	property	instance	offsetX:Number	AVM2_GESTURE_EVENTS
+flash.events.TransformGestureEvent.offsetY	property	instance	offsetY:Number	AVM2_GESTURE_EVENTS
+flash.events.TransformGestureEvent.GESTURE_PAN	constant	static	GESTURE_PAN:String = "gesturePan"	AVM2_GESTURE_EVENTS
+flash.events.TransformGestureEvent.GESTURE_ROTATE	constant	static	GESTURE_ROTATE:String = "gestureRotate"	AVM2_GESTURE_EVENTS
+flash.events.TransformGestureEvent.GESTURE_SWIPE	constant	static	GESTURE_SWIPE:String = "gestureSwipe"	AVM2_GESTURE_EVENTS
+flash.events.TransformGestureEvent.GESTURE_ZOOM	constant	static	GESTURE_ZOOM:String = "gestureZoom"	AVM2_GESTURE_EVENTS
+flash.events.TransformGestureEvent.clone	method	instance	clone():Event	AVM2_GESTURE_EVENTS
+flash.events.TransformGestureEvent.toString	method	instance	toString():String	AVM2_GESTURE_EVENTS
+flash.events.PressAndTapGestureEvent.tapLocalX	property	instance	tapLocalX:Number	AVM2_GESTURE_EVENTS
+flash.events.PressAndTapGestureEvent.tapLocalY	property	instance	tapLocalY:Number	AVM2_GESTURE_EVENTS
+flash.events.PressAndTapGestureEvent.tapStageX	property	instance	tapStageX:Number	AVM2_GESTURE_EVENTS
+flash.events.PressAndTapGestureEvent.tapStageY	property	instance	tapStageY:Number	AVM2_GESTURE_EVENTS
+flash.events.PressAndTapGestureEvent.GESTURE_PRESS_AND_TAP	constant	static	GESTURE_PRESS_AND_TAP:String = "gesturePressAndTap"	AVM2_GESTURE_EVENTS
+flash.events.PressAndTapGestureEvent.clone	method	instance	clone():Event	AVM2_GESTURE_EVENTS
+flash.events.PressAndTapGestureEvent.toString	method	instance	toString():String	AVM2_GESTURE_EVENTS
+flash.events.GesturePhase.ALL	constant	static	ALL:String = "all"	AVM2_GESTURE_EVENTS
+flash.events.GesturePhase.BEGIN	constant	static	BEGIN:String = "begin"	AVM2_GESTURE_EVENTS
+flash.events.GesturePhase.END	constant	static	END:String = "end"	AVM2_GESTURE_EVENTS
+flash.events.GesturePhase.UPDATE	constant	static	UPDATE:String = "update"	AVM2_GESTURE_EVENTS
+flash.display.Stage.stageVideos	property	instance	stageVideos:Vector.<StageVideo>	AVM2_STAGE_VIDEO
+flash.media.StageVideo.depth	property	instance	depth:int	AVM2_STAGE_VIDEO
+flash.media.StageVideo.viewPort	property	instance	viewPort:Rectangle	AVM2_STAGE_VIDEO
+flash.media.StageVideo.videoWidth	property	instance	videoWidth:int	AVM2_STAGE_VIDEO
+flash.media.StageVideo.videoHeight	property	instance	videoHeight:int	AVM2_STAGE_VIDEO
+flash.media.StageVideo.attachNetStream	method	instance	attachNetStream(netStream:NetStream):void	AVM2_STAGE_VIDEO
+flash.media.StageVideoAvailability.AVAILABLE	constant	static	AVAILABLE:String = "available"	AVM2_STAGE_VIDEO_EVENTS
+flash.media.StageVideoAvailability.UNAVAILABLE	constant	static	UNAVAILABLE:String = "unavailable"	AVM2_STAGE_VIDEO_EVENTS
+flash.events.StageVideoAvailabilityEvent.STAGE_VIDEO_AVAILABILITY	constant	static	STAGE_VIDEO_AVAILABILITY:String = "stageVideoAvailability"	AVM2_STAGE_VIDEO_EVENTS
+flash.events.StageVideoAvailabilityEvent.availability	property	instance	availability:String	AVM2_STAGE_VIDEO_EVENTS
+flash.events.StageVideoAvailabilityEvent.clone	method	instance	clone():Event	AVM2_STAGE_VIDEO_EVENTS
+flash.events.StageVideoEvent.RENDER_STATE	constant	static	RENDER_STATE:String = "renderState"	AVM2_STAGE_VIDEO_EVENTS
+flash.events.StageVideoEvent.RENDER_STATUS_ACCELERATED	constant	static	RENDER_STATUS_ACCELERATED:String = "accelerated"	AVM2_STAGE_VIDEO_EVENTS
+flash.events.StageVideoEvent.RENDER_STATUS_SOFTWARE	constant	static	RENDER_STATUS_SOFTWARE:String = "software"	AVM2_STAGE_VIDEO_EVENTS
+flash.events.StageVideoEvent.RENDER_STATUS_UNAVAILABLE	constant	static	RENDER_STATUS_UNAVAILABLE:String = "unavailable"	AVM2_STAGE_VIDEO_EVENTS
+flash.events.StageVideoEvent.status	property	instance	status:String	AVM2_STAGE_VIDEO_EVENTS
+flash.events.StageVideoEvent.colorSpace	property	instance	colorSpace:String	AVM2_STAGE_VIDEO_EVENTS
+flash.events.StageVideoEvent.clone	method	instance	clone():Event	AVM2_STAGE_VIDEO_EVENTS
+flash.media.StageVideo.pan	property	instance	pan:Point	AVM2_STAGE_VIDEO
+flash.media.StageVideo.zoom	property	instance	zoom:Point	AVM2_STAGE_VIDEO
+flash.media.StageVideo.colorSpaces	property	instance	colorSpaces:Vector.<String>	AVM2_STAGE_VIDEO
+flash.media.Microphone.getEnhancedMicrophone	method	static	getEnhancedMicrophone(index:int=-1):Microphone	AVM2_MICROPHONE_ENHANCED
+flash.media.Microphone.enhancedOptions	property	instance	enhancedOptions:MicrophoneEnhancedOptions	AVM2_MICROPHONE_ENHANCED
+flash.media.MicrophoneEnhancedOptions.echoPath	property	instance	echoPath:int	AVM2_MICROPHONE_ENHANCED
+flash.media.MicrophoneEnhancedOptions.isVoiceDetected	property	instance	isVoiceDetected:int	AVM2_MICROPHONE_ENHANCED
+flash.media.MicrophoneEnhancedOptions.mode	property	instance	mode:String	AVM2_MICROPHONE_ENHANCED
+flash.media.MicrophoneEnhancedOptions.nonLinearProcessing	property	instance	nonLinearProcessing:Boolean	AVM2_MICROPHONE_ENHANCED
+flash.media.MicrophoneEnhancedMode.OFF	constant	static	OFF:String = "off"	AVM2_MICROPHONE_ENHANCED
+flash.media.MicrophoneEnhancedMode.FULL_DUPLEX	constant	static	FULL_DUPLEX:String = "fullDuplex"	AVM2_MICROPHONE_ENHANCED
+flash.media.MicrophoneEnhancedMode.HALF_DUPLEX	constant	static	HALF_DUPLEX:String = "halfDuplex"	AVM2_MICROPHONE_ENHANCED
+flash.media.MicrophoneEnhancedMode.HEADSET	constant	static	HEADSET:String = "headset"	AVM2_MICROPHONE_ENHANCED
+flash.media.MicrophoneEnhancedMode.SPEAKER_MUTE	constant	static	SPEAKER_MUTE:String = "speakerMute"	AVM2_MICROPHONE_ENHANCED
+flash.events.OutputProgressEvent.OUTPUT_PROGRESS	constant	static	OUTPUT_PROGRESS:String = "outputProgress"	AVM2_OUTPUT_PROGRESS
+flash.events.OutputProgressEvent.bytesPending	property	instance	bytesPending:Number	AVM2_OUTPUT_PROGRESS
+flash.events.OutputProgressEvent.bytesTotal	property	instance	bytesTotal:Number	AVM2_OUTPUT_PROGRESS
+flash.events.OutputProgressEvent.clone	method	instance	clone():Event	AVM2_OUTPUT_PROGRESS
+flash.events.OutputProgressEvent.toString	method	instance	toString():String	AVM2_OUTPUT_PROGRESS
+flash.net.Socket.bytesPending	property	instance	bytesPending:uint	AVM2_OUTPUT_PROGRESS

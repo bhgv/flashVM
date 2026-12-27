@@ -27,7 +27,11 @@ FVM_Result Activation::call_core_member(const FVM_Value &receiver, const FVM_Val
     {
         return raise_error(script_.context, NativeReferenceError, "Sound.extract requires SWF 10", FVM_AVM2_SEALED_READ_ERROR);
     }
-    if ((graphics_data_object(receiver_type) || receiver_type == NativeFileReference || receiver_type == NativeSound) &&
+    if ((shader_class(receiver_type) || graphics_data_object(receiver_type) || receiver_type == NativeFileReference || receiver_type == NativeSound || receiver_type == NativeStageVideo ||
+         receiver_type == NativeSocket ||
+         receiver_type == NativeMicrophone || receiver_type == NativeMicrophoneEnhancedOptions ||
+         builtin_class_id(script_.context, receiver) == NativeMicrophone ||
+         builtin_class_id(script_.context, receiver) == NativeMicrophoneEnhancedMode) &&
         object_property_arity(key) != FVM_AVM2_NO_METHOD)
     {
         return ObjectPropertyOperation(*this).call(receiver, key, count, args, out);
@@ -176,7 +180,7 @@ FVM_Result Activation::call_core_member(const FVM_Value &receiver, const FVM_Val
         }
     }
     const GlobalNative id = builtin_class_id(script_.context, receiver);
-    if ((id == NativeFontType || (swf10_option_class(id) && native_version_allowed(id, script_.movie.swf_version))) &&
+    if ((id == NativeFontType || (swf10_option_class(id) && native_version_allowed(id, script_.movie.swf_version, script_.movie.api_profile))) &&
         object_property_arity(key) != FVM_AVM2_NO_METHOD)
     {
         return ObjectPropertyOperation(*this).call(receiver, key, count, args, out);

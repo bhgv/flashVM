@@ -8,6 +8,7 @@
 
 #include "../multimedia/audio/channel.hpp" /* Stop registered host outputs before releasing the context. */
 #include "../core/runtime.hpp"
+#include "../core/cursor_image.hpp"
 #include "../core/source_origin.hpp"
 #include "../gc/background/workers.hpp"
 #include "../core/filesystem_internal.h"
@@ -17,6 +18,7 @@
 #include "../core/capability_internal.hpp"
 #include "../core/object_root_scope.hpp"
 #include "../avm2/loader.hpp"
+#include "../avm2/shader_job_async.hpp"
 #include "../swf/decode.hpp"
 #include "../avm2/domain_resource.hpp"
 #include "../standard/primitive_state.hpp"
@@ -26,6 +28,11 @@
 #include "../standard/shared/shared_object.hpp"
 #include "../standard/connection/connections.hpp"
 #include "../render/movie_raster_cache.hpp"
+#include "../../ports/compute_acceleration.h"
+#include "../core/compute_provider.hpp"
+#ifdef RENDER_JOBS
+#include "flashvm/render_queue.h"
+#endif
 #include "../standard/linked_sound_completion.hpp"
 #include "../standard/movieclip_legacy_options_constants.h"
 
@@ -58,13 +65,21 @@ FVM_Result fvm_config_init(FVM_Config *config)
 /* Create runtime. */
 FVM_Result fvm_runtime_create(const FVM_Config *config, FVM_Runtime **out_runtime)
 {
+    return fvm_runtime_create_with_compute(config, 0, out_runtime);
+}
+
+
+/* EN/RU: See flashvm/compute_provider.h / См. flashvm/compute_provider.h. */
+FVM_Result fvm_runtime_create_with_compute(const FVM_Config *config,
+    const FVM_ComputeProvider *provider, FVM_Runtime **out_runtime)
+{
     FVM_Runtime *runtime;
     if (!out_runtime)
     {
         return FVM_INVALID_ARGUMENT;
     }
     *out_runtime = 0;
-    if (!config || config->struct_size != sizeof(FVM_Config))
+    if (!config || config->struct_size != sizeof(FVM_Config) || !fvm_compute_provider_valid(provider))
     {
         return FVM_INVALID_ARGUMENT;
     }
@@ -80,6 +95,9 @@ FVM_Result fvm_runtime_create(const FVM_Config *config, FVM_Runtime **out_runtim
 
     /* Computation / Вычисление и обновление состояния. */
     runtime->config = *config;
+    runtime->acceleration_backend = fvm_port_detect_acceleration();
+    runtime->copy_backend = fvm_port_select_copy_backend(runtime->acceleration_backend);
+    runtime->compute = fvm_compute_start(provider, runtime->acceleration_backend);
     runtime->gc_workers = 0;
     *out_runtime = runtime;
     return FVM_OK;
@@ -92,6 +110,7 @@ void fvm_runtime_destroy(FVM_Runtime *runtime)
     if (runtime)
     {
         fvm_gc_workers_destroy(runtime->gc_workers);
+        fvm_compute_stop(runtime->compute);
     }
     delete runtime;
 }
@@ -170,6 +189,9 @@ FVM_Result fvm_context_create(FVM_Runtime *runtime, FVM_Context **out_context)
     /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
     context->async_setup = FVM_AsyncWorkerSetup();
     context->async_setup.mode = context->execution_mode.mode;
+    context->shader_jobs = 0;
+    context->shader_jobs_tail = 0;
+    context->shader_jobs_polling = false;
     context->async_tasks = 0;
     context->async_capture = 0;
     context->async_capture_scope = 0;
@@ -193,6 +215,7 @@ FVM_Result fvm_context_create(FVM_Runtime *runtime, FVM_Context **out_context)
     context->video_read_scope = 0;
     context->avm1_camera = 0;
     context->avm1_microphone = 0;
+    context->microphone_enhanced_sequence = 0;
     context->remoting_head = context->remoting_tail = 0;
     context->remoting_count = 0;
     context->xml_sockets = 0;
@@ -214,6 +237,7 @@ FVM_Result fvm_context_create(FVM_Runtime *runtime, FVM_Context **out_context)
     context->avm2_pending = 0;
     context->avm2_font_registry = 0;
     context->avm2_domains = 0;
+    context->avm2_api_profile = FVM_AVM2_API_AUTO;
     context->avm2_frame_phases = 0;
     context->avm2_service_frame = 0;
     context->avm2_frame_subscriptions = 0;
@@ -262,6 +286,10 @@ FVM_Result fvm_context_create(FVM_Runtime *runtime, FVM_Context **out_context)
     context->clip_input_dispatching = false;
     context->mouse_dispatching = false;
     context->cursor_visible = true;
+    context->cursor_kind = FVM_CURSOR_AUTO;
+    context->cursor_registry = 0;
+    context->cursor_native = false;
+    context->cursor_persistent = false;
     context->avm2_sampler = 0;
     context->avm2_sample_frame = 0;
     context->avm2_sample_identity = 0;
@@ -336,6 +364,9 @@ FVM_Result fvm_context_create(FVM_Runtime *runtime, FVM_Context **out_context)
     context->pointer_world_x = context->pointer_world_y = 0;
     context->pumping_input = false;
     context->input_queue_epoch = 0;
+    context->max_touch_points = 0;
+    context->gesture_event_mask = 0;
+    context->multitouch_mode = FVM_MULTITOUCH_MODE_GESTURE;
     /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
     context->input_callback = 0;
     /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
@@ -359,6 +390,9 @@ FVM_Result fvm_context_create(FVM_Runtime *runtime, FVM_Context **out_context)
     context->stage_background.r = context->stage_background.g = context->stage_background.b =
         context->stage_background.a = 0;
     context->raster_cache = 0;
+    context->text_row_cache = 0;
+    context->text_halo_cache = 0;
+    context->text_halo_queue = 0;
     context->preview_layers = 0;
     /* [GC:] Выбираем безопасную ветку обработки состояния сборки или корней. */
     if (fvm_object_create(context, &context->global) != FVM_OK)
@@ -404,6 +438,7 @@ void fvm_context_destroy(FVM_Context *context)
     fvm_connections::close_local_connections(context);
     fvm_connections::close_xml_sockets(context);
     fvm_linked_sound_clear(context);
+    fvm_avm2::clear_shader_jobs(context);
     fvm_avm2::reset_loader(context);
     context->destroying = true;
     fvm_sampler_stop(*context);
@@ -456,73 +491,14 @@ void fvm_context_destroy(FVM_Context *context)
     fvm_capability_context_cleanup(context);
     fvm_filesystem_cleanup(context);
     fvm_raster_cache_release(context->raster_cache);
+#ifdef RENDER_JOBS
+    fvm_render_queue_destroy(context->text_halo_queue);
+#endif
+    fvm_raster_cache_release(context->text_halo_cache);
+    fvm_raster_cache_release(context->text_row_cache);
+    fvm_cursor_image_cleanup(context);
     /* [GC:] Удаляем запись или область корней после завершения работы с ней. */
     delete context;
     /* [GC:] Граница блока, управляющего жизненным циклом объектов или корней. */
-}
-
-
-/* EN: Replace context's canonical SWF from length borrowed bytes on success.
- * RU: При успехе заменить SWF контекста из length заимствованных байтов. */
-FVM_Result fvm_load_memory(FVM_Context *context, const void *data, size_t length)
-{
-    if (!context || (!data && length) || context->movieclip_sound_busy || context->swf_advancing || context->swf_importing ||
-        context->destroying || context->gc_collecting || context->gc_releasing ||
-        context->avm2_running || context->avm2_loading)
-    {
-        return FVM_INVALID_ARGUMENT;
-    }
-    FVM_SWFInfo info;
-    info.struct_size = sizeof(info);
-
-    /* Initialization / Инициализация локального состояния. */
-    fvm_detail::vector<unsigned char> decoded;
-    unsigned long configured = context->runtime->config.memory_limit_bytes;
-    size_t limit = configured ? (size_t)configured : (size_t)FVM_SWF_DEFAULT_LIMIT;
-    FVM_AVM2Movie plan;
-    FVM_Result result = fvm_swf_decode(data, length, limit, decoded, &info, &plan);
-    if (result != FVM_OK)
-    {
-        return result;
-    }
-
-    FVM_Object *domain = 0;
-    result = fvm_avm2_make_domain(context, plan, &domain);
-    if (result != FVM_OK)
-    {
-        return result;
-    }
-    FVM_ObjectRootScope retained(context, domain);
-    result = fvm_primitive_activate_loaded(context);
-    if (result != FVM_OK)
-    {
-        if (domain)
-        {
-            fvm_release_object_resource(context, domain);
-        }
-        return result;
-    }
-    fvm_linked_sound_clear(context);
-    context->avm2_pending = domain;
-    context->avm2_display_sequence = 0;
-    context->swf_is_avm2 = domain != 0;
-    fvm_avm2::reset_loader(context);
-    context->swf_bytes.swap(decoded);
-    fvm_debug_movie_replaced(context);
-    context->swf_info = info;
-    context->swf_loaded = true;
-    context->swf_source_size = length;
-    if (context->keyboard_focus_offstage)
-    {
-        context->keyboard_focus = 0; /* [GC:] Retire the old Stage's unpublished selection. */
-        context->keyboard_focus_offstage = false;
-        ++context->keyboard_focus_revision;
-    }
-    context->swf_root = 0;
-    context->swf_levels = 0;
-    context->swf_rate_override = 0;
-    context->swf_frame_fraction = 0;
-    context->player9_system_paused = false;
-    return FVM_OK;
 }
 }

@@ -1,6 +1,6 @@
 # Явно опрашиваемые таймеры AS1/AS2 — v0.621
 
-[English](TIMERS.md). [fvm_standard_install](../include/flashvm/standard.h#L22) добавляет `setInterval`, `clearInterval`
+[English](TIMERS.md). [fvm_standard_install](../include/flashvm/standard.h#L23) добавляет `setInterval`, `clearInterval`
 для host/SWF6–8 и `setTimeout`, `clearTimeout` для host/SWF8. Версия проверяется
 при каждом вызове, в том числе после установки до загрузки SWF. Используются
 существующие [часы контекста](GET_TIMER.ru.md). [fvm_timers_poll](../include/flashvm/timers.h#L22) выполняет явную
@@ -53,6 +53,12 @@ ID не переиспользуются и не переполняются в �
 пустая очередь не читает часы. Иначе один отсчёт часов определяет снимок due ID
 в порядке регистрации. Ошибка часов — [FVM_ERROR](../include/flashvm/flashvm.h#L45). Готова запись, deadline которой
 не больше отсчёта; deadline использует полное время без GetTime-переполнения.
+
+С 0.2612 опрос владельца также исполняет одну порцию кооперативного
+[ShaderJob](AVM2_SWF10_SHADER_JOB.ru.md) после снимка готовых ID таймеров, даже
+если таймеров нет. Для работы только шейдера чтение часов не требуется.
+Слушатель COMPLETE не увеличивает delivered. Ошибка задания или слушателя
+прерывает опрос; новые таймеры из этого слушателя не попадают в снятый пакет.
 
 Каждый ID вызывается не более одного раза. Отменённые записи пропускаются, новые
 ждут следующего poll, даже если callback продвинул часы. До вызова timeout
@@ -122,7 +128,7 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_exception_clear` | function | [include/flashvm/exception.h:74](../include/flashvm/exception.h#L74) |
 | `FVM_ExecutionWorkScope` | class | [src/core/execution_work_scope.hpp:11](../src/core/execution_work_scope.hpp#L11) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
-| `fvm_standard_install` | function | [include/flashvm/standard.h:22](../include/flashvm/standard.h#L22) |
+| `fvm_standard_install` | function | [include/flashvm/standard.h:23](../include/flashvm/standard.h#L23) |
 | `FVM_TIMERS_MAX_ARGUMENTS` | macro / define | [src/standard/timer_constants.h:5](../src/standard/timer_constants.h#L5) |
 | `FVM_TIMERS_MAX_DELAY` | macro / define | [src/standard/timer_constants.h:7](../src/standard/timer_constants.h#L7) |
 | `FVM_TIMERS_MAX_ID` | macro / define | [src/standard/timer_constants.h:8](../src/standard/timer_constants.h#L8) |

@@ -107,7 +107,7 @@ FVM_Result render_scale_grid(FVM_Context *context, FVM_Object *clip, FVM_Object 
     }
     if (result == FVM_OK)
     {
-        result = effects.finish(surface);
+        result = effects.finish(context, surface);
     }
-    return result == FVM_OK && temporary.job ? fvm_movie_raster_composite(temporary.job, surface) : result;
+    return result == FVM_OK && temporary.job ? fvm_movieclip_composite_owner(context, temporary.job, surface) : result;
 }

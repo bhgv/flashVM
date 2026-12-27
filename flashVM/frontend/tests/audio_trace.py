@@ -34,7 +34,7 @@ def main():
     parser.add_argument("executable", type=Path)
     parser.add_argument("--audio-driver", default="dummy", help="SDL playback driver (default: dummy)")
     args = parser.parse_args()
-    movies = Path(__file__).resolve().parents[2] / "examples/player/animation_audio"
+    movies = Path(sys.argv[2])
     levels = {}
     with tempfile.TemporaryDirectory(prefix="flashvm-audio-evidence-") as directory:
         for movie in ("01-animation-audio", "02-input-audio", "03-stop-sounds"):

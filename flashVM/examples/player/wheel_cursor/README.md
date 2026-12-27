@@ -1,6 +1,9 @@
 # Wheel and native cursor tutorial
 
-Run the supplied [SWF8](wheel-cursor.swf) in the optional SDL player. Its stopped
+**Build:** executable files are generated from source; see [source-only builds](../../../../docs/SOURCE-ONLY.md).
+
+
+Run the supplied `SWF8` in the optional SDL player. Its stopped
 320×200 blue-grey scene stays responsive: scrolling traces signed vertical lines;
 pressing the primary button hides the cursor; releasing shows it. This demonstrates
 input on a stopped timeline and native presentation without extra script frames.

@@ -2,6 +2,12 @@
 # EN: Register VM test/example executables with explicit SDK exclusions.
 # RU: Регистрация VM-тестов и примеров с явными исключениями для SDK.
 
+# EN: Reuse the optional, pinned ASC checkout also used by the desktop chooser.
+# RU: Использовать необязательную закреплённую копию ASC, как и SWF-диалог.
+set(FVM_RUFFLE_ASC_ROOT "" CACHE PATH "Existing pinned ASC checkout (optional offline SDK)")
+find_program(FVM_TEST_FFMPEG ffmpeg) # EN: Fixture encoder only. RU: Только кодировщик теста.
+include(cmake/tests/ZwsMarkerless.cmake)
+
 # EN: Register one source as a linked program, excluding unavailable SDK profiles.
 # RU: Зарегистрировать source как программу, исключая недоступные SDK-профили.
 function(fvm_add_program source)
@@ -36,7 +42,7 @@ function(fvm_add_program source)
     if(relative MATCHES "sqlite" AND NOT FVM_ENABLE_SQLITE)
         return()
     endif()
-    if(relative MATCHES "os_ports" AND NOT FVM_ENABLE_OS_PORTS)
+    if(relative MATCHES "(os_ports|avm2_output_progress)" AND NOT FVM_ENABLE_OS_PORTS)
         return()
     endif()
     if(relative MATCHES "(render_jobs|parallel_render)" AND NOT FVM_ENABLE_RENDER_JOBS)
@@ -50,8 +56,19 @@ function(fvm_add_program source)
         target_sources(${target} PRIVATE "${PROJECT_SOURCE_DIR}/examples/embedding/native_module/module.c")
         set_property(TARGET ${target} PROPERTY C_STANDARD 90)
     endif()
+    if(relative STREQUAL "examples/embedding/movie_raster_poll/main.c" OR
+       relative STREQUAL "examples/embedding/avm2_api_profile/main.c" OR
+       relative STREQUAL "examples/embedding/touch_input/main.c" OR
+       relative STREQUAL "examples/embedding/host_gestures/main.c" OR
+       relative STREQUAL "examples/embedding/stage_video/main.c" OR
+       relative STREQUAL "examples/embedding/enhanced_microphone/main.c")
+        set_target_properties(${target} PROPERTIES C_STANDARD 90 C_STANDARD_REQUIRED YES C_EXTENSIONS OFF)
+    endif()
     target_include_directories(${target} PRIVATE ${PROJECT_SOURCE_DIR}/ports)
     target_link_libraries(${target} PRIVATE flashvm)
+    if(TARGET fvm_test_fonts)
+        add_dependencies(${target} fvm_test_fonts)
+    endif()
     if(target MATCHES "^flashvm_tests_avm2_(async|worker_values)$" AND FVM_HAS_LOCAL_STYX_CHANNELS)
         target_compile_definitions(${target} PRIVATE FVM_TEST_ASYNC_STYX)
     endif()
@@ -68,38 +85,272 @@ function(fvm_add_program source)
     if(FVM_BUILD_TESTS)
         if(target STREQUAL "flashvm_examples_player_muted_stream_main")
             add_test(NAME ${target} COMMAND ${target}
-                ${PROJECT_SOURCE_DIR}/examples/player/muted_stream/muted-stream.swf)
+                ${FVM_PLAYER_FIXTURES}/muted_stream/muted-stream.swf)
+        elseif(target STREQUAL "flashvm_examples_embedding_movie_raster_poll_main" AND
+               FVM_RUFFLE_ASC_ROOT AND NOT CMAKE_CROSSCOMPILING)
+            # EN: Compile the movie twice in temporary directories, using the existing source runner.
+            # RU: Собрать фильм дважды во временных каталогах существующим раннером исходников.
+            find_package(PythonInterp 3 REQUIRED)
+            add_test(NAME ${target}
+                COMMAND "${PYTHON_EXECUTABLE}"
+                    "${PROJECT_SOURCE_DIR}/tests/fixtures/avm2/swf10/run_asc_trace.py"
+                    --runner "$<TARGET_FILE:${target}>"
+                    --ruffle "${FVM_RUFFLE_ASC_ROOT}" --swf-version 10
+                    "${PROJECT_SOURCE_DIR}/examples/embedding/movie_raster_poll/RasterShaderPollMovie.as")
+        elseif(target STREQUAL "flashvm_tests_avm2_output_progress" AND FVM_RUFFLE_ASC_ROOT AND
+               FVM_ENABLE_OS_PORTS AND NOT CMAKE_CROSSCOMPILING)
+            find_package(PythonInterp 3 REQUIRED)
+            add_test(NAME ${target}
+                COMMAND "${PYTHON_EXECUTABLE}"
+                    "${PROJECT_SOURCE_DIR}/tests/fixtures/avm2/swf13/run_output_progress.py"
+                    --runner "$<TARGET_FILE:${target}>"
+                    --ruffle "${FVM_RUFFLE_ASC_ROOT}"
+                    "${PROJECT_SOURCE_DIR}/examples/actionscript/swf13_output_progress/OutputProgressMovie.as")
+        elseif(target STREQUAL "flashvm_tests_avm2_zws" AND FVM_RUFFLE_ASC_ROOT AND NOT CMAKE_CROSSCOMPILING)
+            find_package(PythonInterp 3 REQUIRED)
+            if(TARGET fvm_test_zws_markerless)
+                add_dependencies(${target} fvm_test_zws_markerless)
+            endif()
+            add_test(NAME ${target}
+                COMMAND "${PYTHON_EXECUTABLE}"
+                    "${PROJECT_SOURCE_DIR}/tests/fixtures/avm2/swf13/run_zws.py"
+                    --runner "$<TARGET_FILE:${target}>"
+                    --ruffle "${FVM_RUFFLE_ASC_ROOT}"
+                    ${FVM_ZWS_MARKERLESS_ARGS}
+                    "${PROJECT_SOURCE_DIR}/examples/actionscript/swf13_zws/ZwsMovie.as")
+        elseif(target STREQUAL "flashvm_tests_flv_avc_playback" AND
+               FVM_TEST_FFMPEG AND NOT CMAKE_CROSSCOMPILING)
+            find_package(PythonInterp 3 REQUIRED)
+            set(avc_mode NO_MEDIA)
+            if(FVM_ENABLE_MEDIA)
+                set(avc_mode MEDIA)
+            endif()
+            add_test(NAME ${target}
+                COMMAND "${PYTHON_EXECUTABLE}"
+                    "${PROJECT_SOURCE_DIR}/tests/fixtures/avc/run_generated.py"
+                    --ffmpeg "${FVM_TEST_FFMPEG}" --mode "${avc_mode}"
+                    --runner "$<TARGET_FILE:${target}>")
+            set_tests_properties(${target} PROPERTIES TIMEOUT 120)
+        elseif(target STREQUAL "flashvm_tests_avm2_avc_playback" AND
+               FVM_ENABLE_MEDIA AND FVM_ENABLE_JIT AND (FVM_ENABLE_AGG OR FVM_ENABLE_CAIRO) AND
+               FVM_RUFFLE_ASC_ROOT AND FVM_TEST_FFMPEG AND NOT CMAKE_CROSSCOMPILING)
+            find_package(PythonInterp 3 REQUIRED)
+            add_test(NAME ${target}
+                COMMAND "${PYTHON_EXECUTABLE}"
+                    "${PROJECT_SOURCE_DIR}/tests/fixtures/avc/run_generated.py"
+                    --ffmpeg "${FVM_TEST_FFMPEG}" --mode MEDIA
+                    --runner "$<TARGET_FILE:${target}>" --asc "${FVM_RUFFLE_ASC_ROOT}"
+                    --source "${PROJECT_SOURCE_DIR}/examples/actionscript/swf10_avc_playback/AVCPlaybackMovie.as")
+            set_tests_properties(${target} PROPERTIES TIMEOUT 300)
+        elseif(target STREQUAL "flashvm_tests_avm2_touch" AND
+               FVM_RUFFLE_ASC_ROOT AND NOT CMAKE_CROSSCOMPILING)
+            find_package(PythonInterp 3 REQUIRED)
+            add_test(NAME ${target}
+                COMMAND "${PYTHON_EXECUTABLE}"
+                    "${PROJECT_SOURCE_DIR}/tests/fixtures/avm2/swf10/run_asc_trace.py"
+                    --runner "$<TARGET_FILE:${target}>" --ruffle "${FVM_RUFFLE_ASC_ROOT}" --swf-version 10
+                    "${PROJECT_SOURCE_DIR}/examples/actionscript/swf10_touch/TouchMovie.as")
+            add_test(NAME ${target}_swf9
+                COMMAND "${PYTHON_EXECUTABLE}"
+                    "${PROJECT_SOURCE_DIR}/tests/fixtures/avm2/swf10/run_asc_trace.py"
+                    --runner "$<TARGET_FILE:${target}>" --ruffle "${FVM_RUFFLE_ASC_ROOT}" --swf-version 9
+                    --expect-unsupported "${PROJECT_SOURCE_DIR}/examples/actionscript/swf10_touch/TouchMovie.as")
+            set_tests_properties(${target}_swf9 PROPERTIES TIMEOUT 300)
+        elseif(target STREQUAL "flashvm_tests_avm2_multitouch" AND
+               FVM_RUFFLE_ASC_ROOT AND NOT CMAKE_CROSSCOMPILING)
+            find_package(PythonInterp 3 REQUIRED)
+            add_test(NAME ${target}
+                COMMAND "${PYTHON_EXECUTABLE}"
+                    "${PROJECT_SOURCE_DIR}/tests/fixtures/avm2/swf10/run_asc_trace.py"
+                    --runner "$<TARGET_FILE:${target}>" --ruffle "${FVM_RUFFLE_ASC_ROOT}" --swf-version 10
+                    "${PROJECT_SOURCE_DIR}/examples/actionscript/swf10_multitouch/MultitouchMovie.as")
+            add_test(NAME ${target}_swf9
+                COMMAND "${PYTHON_EXECUTABLE}"
+                    "${PROJECT_SOURCE_DIR}/tests/fixtures/avm2/swf10/run_asc_trace.py"
+                    --runner "$<TARGET_FILE:${target}>" --ruffle "${FVM_RUFFLE_ASC_ROOT}" --swf-version 9
+                    --expect-unsupported "${PROJECT_SOURCE_DIR}/examples/actionscript/swf10_multitouch/MultitouchMovie.as")
+            set_tests_properties(${target}_swf9 PROPERTIES TIMEOUT 300)
+        elseif(target STREQUAL "flashvm_tests_avm2_gesture_events" AND
+               FVM_RUFFLE_ASC_ROOT AND NOT CMAKE_CROSSCOMPILING)
+            find_package(PythonInterp 3 REQUIRED)
+            add_test(NAME ${target}
+                COMMAND "${PYTHON_EXECUTABLE}"
+                    "${PROJECT_SOURCE_DIR}/tests/fixtures/avm2/swf10/run_asc_trace.py"
+                    --runner "$<TARGET_FILE:${target}>" --ruffle "${FVM_RUFFLE_ASC_ROOT}" --swf-version 10
+                    "${PROJECT_SOURCE_DIR}/examples/actionscript/swf10_gesture_events/GestureMovie.as")
+            add_test(NAME ${target}_swf9
+                COMMAND "${PYTHON_EXECUTABLE}"
+                    "${PROJECT_SOURCE_DIR}/tests/fixtures/avm2/swf10/run_asc_trace.py"
+                    --runner "$<TARGET_FILE:${target}>" --ruffle "${FVM_RUFFLE_ASC_ROOT}" --swf-version 9
+                    --expect-unsupported "${PROJECT_SOURCE_DIR}/examples/actionscript/swf10_gesture_events/GestureMovie.as")
+            set_tests_properties(${target}_swf9 PROPERTIES TIMEOUT 300)
+        elseif(target STREQUAL "flashvm_tests_avm2_host_gestures" AND
+               FVM_RUFFLE_ASC_ROOT AND NOT CMAKE_CROSSCOMPILING)
+            find_package(PythonInterp 3 REQUIRED)
+            add_test(NAME ${target}
+                COMMAND "${PYTHON_EXECUTABLE}"
+                    "${PROJECT_SOURCE_DIR}/tests/fixtures/avm2/swf10/run_asc_trace.py"
+                    --runner "$<TARGET_FILE:${target}>" --ruffle "${FVM_RUFFLE_ASC_ROOT}" --swf-version 10
+                    "${PROJECT_SOURCE_DIR}/examples/actionscript/swf10_host_gestures/HostGestureMovie.as")
+            add_test(NAME ${target}_swf9
+                COMMAND "${PYTHON_EXECUTABLE}"
+                    "${PROJECT_SOURCE_DIR}/tests/fixtures/avm2/swf10/run_asc_trace.py"
+                    --runner "$<TARGET_FILE:${target}>" --ruffle "${FVM_RUFFLE_ASC_ROOT}" --swf-version 9
+                    --expect-unsupported "${PROJECT_SOURCE_DIR}/examples/actionscript/swf10_host_gestures/HostGestureMovie.as")
+            set_tests_properties(${target}_swf9 PROPERTIES TIMEOUT 300)
+        elseif(target STREQUAL "flashvm_tests_avm2_string_vectors" AND
+               FVM_RUFFLE_ASC_ROOT AND NOT CMAKE_CROSSCOMPILING)
+            find_package(PythonInterp 3 REQUIRED)
+            add_test(NAME ${target}
+                COMMAND "${PYTHON_EXECUTABLE}"
+                    "${PROJECT_SOURCE_DIR}/tests/fixtures/avm2/swf10/run_asc_trace.py"
+                    --runner "$<TARGET_FILE:${target}>" --ruffle "${FVM_RUFFLE_ASC_ROOT}" --swf-version 10
+                    "${PROJECT_SOURCE_DIR}/examples/actionscript/swf10_string_vectors/StringVectorMovie.as")
+            add_test(NAME ${target}_swf9
+                COMMAND "${PYTHON_EXECUTABLE}"
+                    "${PROJECT_SOURCE_DIR}/tests/fixtures/avm2/swf10/run_asc_trace.py"
+                    --runner "$<TARGET_FILE:${target}>" --ruffle "${FVM_RUFFLE_ASC_ROOT}" --swf-version 9
+                    --expect-unsupported "${PROJECT_SOURCE_DIR}/examples/actionscript/swf10_string_vectors/StringVectorMovie.as")
+            set_tests_properties(${target}_swf9 PROPERTIES TIMEOUT 300)
+        elseif(target STREQUAL "flashvm_tests_avm2_cursor" AND
+               FVM_RUFFLE_ASC_ROOT AND NOT CMAKE_CROSSCOMPILING)
+            find_package(PythonInterp 3 REQUIRED)
+            add_test(NAME ${target}
+                COMMAND "${PYTHON_EXECUTABLE}"
+                    "${PROJECT_SOURCE_DIR}/tests/fixtures/avm2/swf10/run_cursor.py"
+                    --runner "$<TARGET_FILE:${target}>"
+                    --ruffle "${FVM_RUFFLE_ASC_ROOT}"
+                    --source "${PROJECT_SOURCE_DIR}/examples/actionscript/swf10_mouse_cursor/CursorMovie.as")
+        elseif(target STREQUAL "flashvm_tests_avm2_stage_video_events" AND
+               FVM_RUFFLE_ASC_ROOT AND NOT CMAKE_CROSSCOMPILING)
+            find_package(PythonInterp 3 REQUIRED)
+            add_test(NAME ${target}
+                COMMAND "${PYTHON_EXECUTABLE}"
+                    "${PROJECT_SOURCE_DIR}/tests/fixtures/avm2/swf10/run_asc_trace.py"
+                    --runner "$<TARGET_FILE:${target}>" --ruffle "${FVM_RUFFLE_ASC_ROOT}" --swf-version 11
+                    "${PROJECT_SOURCE_DIR}/examples/actionscript/swf11_stage_video_events/StageVideoEventsMovie.as")
+            add_test(NAME ${target}_swf10
+                COMMAND "${PYTHON_EXECUTABLE}"
+                    "${PROJECT_SOURCE_DIR}/tests/fixtures/avm2/swf10/run_asc_trace.py"
+                    --runner "$<TARGET_FILE:${target}>" --ruffle "${FVM_RUFFLE_ASC_ROOT}" --swf-version 10
+                    --expect-unsupported "${PROJECT_SOURCE_DIR}/examples/actionscript/swf11_stage_video_events/StageVideoEventsMovie.as")
+            add_test(NAME ${target}_swf12
+                COMMAND "${PYTHON_EXECUTABLE}"
+                    "${PROJECT_SOURCE_DIR}/tests/fixtures/avm2/swf10/run_asc_trace.py"
+                    --runner "$<TARGET_FILE:${target}>" --ruffle "${FVM_RUFFLE_ASC_ROOT}" --swf-version 12
+                    "${PROJECT_SOURCE_DIR}/examples/actionscript/swf11_stage_video_events/StageVideoEventsMovie.as")
+            set_tests_properties(${target}_swf10 ${target}_swf12 PROPERTIES TIMEOUT 300)
+        elseif(target STREQUAL "flashvm_tests_avm2_stage_render" AND
+               FVM_RUFFLE_ASC_ROOT AND NOT CMAKE_CROSSCOMPILING)
+            find_package(PythonInterp 3 REQUIRED)
+            add_test(NAME ${target}
+                COMMAND "${PYTHON_EXECUTABLE}"
+                    "${PROJECT_SOURCE_DIR}/tests/fixtures/avm2/swf10/run_stage_render.py"
+                    --runner "$<TARGET_FILE:${target}>"
+                    --ruffle "${FVM_RUFFLE_ASC_ROOT}")
+            set_tests_properties(${target} PROPERTIES TIMEOUT 300)
+        elseif(target STREQUAL "flashvm_tests_avm2_microphone_enhanced" AND
+               FVM_RUFFLE_ASC_ROOT AND NOT CMAKE_CROSSCOMPILING)
+            find_package(PythonInterp 3 REQUIRED)
+            add_test(NAME ${target}
+                COMMAND "${PYTHON_EXECUTABLE}"
+                    "${PROJECT_SOURCE_DIR}/tests/fixtures/avm2/swf10/run_cursor.py"
+                    --runner "$<TARGET_FILE:${target}>"
+                    --ruffle "${FVM_RUFFLE_ASC_ROOT}"
+                    --source "${PROJECT_SOURCE_DIR}/examples/actionscript/swf12_enhanced_microphone/EnhancedMicrophoneMovie.as")
+        elseif(target STREQUAL "flashvm_tests_avm2_stage_video_objects" AND
+               FVM_RUFFLE_ASC_ROOT AND NOT CMAKE_CROSSCOMPILING)
+            find_package(PythonInterp 3 REQUIRED)
+            add_test(NAME ${target}
+                COMMAND "${PYTHON_EXECUTABLE}"
+                    "${PROJECT_SOURCE_DIR}/tests/fixtures/avm2/swf10/run_asc_trace.py"
+                    --runner "$<TARGET_FILE:${target}>" --ruffle "${FVM_RUFFLE_ASC_ROOT}" --swf-version 11
+                    "${PROJECT_SOURCE_DIR}/examples/actionscript/swf11_stage_video_objects/StageVideoObjectsMovie.as")
+            add_test(NAME ${target}_swf10
+                COMMAND "${PYTHON_EXECUTABLE}"
+                    "${PROJECT_SOURCE_DIR}/tests/fixtures/avm2/swf10/run_asc_trace.py"
+                    --runner "$<TARGET_FILE:${target}>" --ruffle "${FVM_RUFFLE_ASC_ROOT}" --swf-version 10
+                    --expect-unsupported "${PROJECT_SOURCE_DIR}/examples/actionscript/swf11_stage_video_objects/StageVideoObjectsMovie.as")
+            add_test(NAME ${target}_swf12
+                COMMAND "${PYTHON_EXECUTABLE}"
+                    "${PROJECT_SOURCE_DIR}/tests/fixtures/avm2/swf10/run_asc_trace.py"
+                    --runner "$<TARGET_FILE:${target}>" --ruffle "${FVM_RUFFLE_ASC_ROOT}" --swf-version 12
+                    "${PROJECT_SOURCE_DIR}/examples/actionscript/swf11_stage_video_objects/StageVideoObjectsMovie.as")
+            set_tests_properties(${target}_swf10 ${target}_swf12 PROPERTIES TIMEOUT 300)
+        elseif(target STREQUAL "flashvm_tests_avm2_cursor_auto" AND
+               FVM_RUFFLE_ASC_ROOT AND NOT CMAKE_CROSSCOMPILING)
+            find_package(PythonInterp 3 REQUIRED)
+            add_test(NAME ${target}
+                COMMAND "${PYTHON_EXECUTABLE}"
+                    "${PROJECT_SOURCE_DIR}/tests/fixtures/avm2/swf10/run_asc_trace.py"
+                    --runner "$<TARGET_FILE:${target}>" --ruffle "${FVM_RUFFLE_ASC_ROOT}" --swf-version 11
+                    "${PROJECT_SOURCE_DIR}/examples/actionscript/swf10_mouse_cursor/AutoCursorMovie.as")
+            if(FVM_ENABLE_FONTS)
+                add_test(NAME ${target}_text
+                    COMMAND "${PYTHON_EXECUTABLE}"
+                        "${PROJECT_SOURCE_DIR}/tests/fixtures/avm2/swf10/run_asc_trace.py"
+                        --runner "$<TARGET_FILE:${target}>" --ruffle "${FVM_RUFFLE_ASC_ROOT}" --swf-version 11
+                        "${PROJECT_SOURCE_DIR}/examples/actionscript/swf10_mouse_cursor/AutoCursorTextMovie.as")
+                set_tests_properties(${target}_text PROPERTIES TIMEOUT 300)
+            endif()
+        elseif(target STREQUAL "flashvm_tests_avm2_cursor_data" AND
+               FVM_RUFFLE_ASC_ROOT AND NOT CMAKE_CROSSCOMPILING)
+            find_package(PythonInterp 3 REQUIRED)
+            add_test(NAME ${target}
+                COMMAND "${PYTHON_EXECUTABLE}"
+                    "${PROJECT_SOURCE_DIR}/tests/fixtures/avm2/swf10/run_cursor.py"
+                    --runner "$<TARGET_FILE:${target}>"
+                    --ruffle "${FVM_RUFFLE_ASC_ROOT}"
+                    --source "${PROJECT_SOURCE_DIR}/examples/actionscript/swf11_mouse_cursor_data/CursorDataMovie.as")
+        elseif(target STREQUAL "flashvm_tests_avm2_api_profiles" AND
+               FVM_RUFFLE_ASC_ROOT AND NOT CMAKE_CROSSCOMPILING)
+            find_package(PythonInterp 3 REQUIRED)
+            add_test(NAME ${target}
+                COMMAND "${PYTHON_EXECUTABLE}"
+                    "${PROJECT_SOURCE_DIR}/tests/fixtures/avm2/swf10/run_api_profile.py"
+                    --runner "$<TARGET_FILE:${target}>"
+                    --ruffle "${FVM_RUFFLE_ASC_ROOT}"
+                    --reflect "${PROJECT_SOURCE_DIR}/examples/actionscript/swf10_api_profile/ProfileReflectionMovie.as")
         elseif(target STREQUAL "flashvm_tests_avm2_document_class")
             add_test(NAME ${target} COMMAND ${target}
-                ${PROJECT_SOURCE_DIR}/tests/fixtures/avm2/Main.swf
-                ${PROJECT_SOURCE_DIR}/tests/fixtures/avm2/Fails.swf)
+                ${FVM_DOCUMENT_FIXTURES}/Main.swf
+                ${FVM_DOCUMENT_FIXTURES}/Fails.swf)
         elseif(target STREQUAL "flashvm_tests_avm2_movie_domains")
             add_test(NAME ${target} COMMAND ${target}
-                ${PROJECT_SOURCE_DIR}/tests/fixtures/avm2/DomainMain.swf
-                ${PROJECT_SOURCE_DIR}/tests/fixtures/avm2/DomainSeparate.swf)
+                ${FVM_DOCUMENT_FIXTURES}/DomainMain.swf
+                ${FVM_DOCUMENT_FIXTURES}/DomainSeparate.swf)
         elseif(target STREQUAL "flashvm_tests_avm2_linked_symbols")
             add_test(NAME ${target} COMMAND ${target}
-                ${PROJECT_SOURCE_DIR}/tests/fixtures/avm2/SymbolMovie.swf
-                ${PROJECT_SOURCE_DIR}/tests/fixtures/avm2/SymbolMovieSeparate.swf)
+                ${FVM_DOCUMENT_FIXTURES}/SymbolMovie.swf
+                ${FVM_DOCUMENT_FIXTURES}/SymbolMovieSeparate.swf)
         elseif(target STREQUAL "flashvm_tests_avm2_loader")
             add_test(NAME ${target} COMMAND ${target}
-                ${PROJECT_SOURCE_DIR}/tests/fixtures/avm2/LoadMain.swf
-                ${PROJECT_SOURCE_DIR}/tests/fixtures/avm2/LoadChild.swf
-                ${PROJECT_SOURCE_DIR}/tests/fixtures/avm2/Main.swf)
+                ${FVM_DOCUMENT_FIXTURES}/LoadMain.swf
+                ${FVM_DOCUMENT_FIXTURES}/LoadChild.swf
+                ${FVM_DOCUMENT_FIXTURES}/Main.swf)
         elseif(target STREQUAL "flashvm_tests_avm2_exceptions")
             add_test(NAME ${target} COMMAND ${target}
-                ${PROJECT_SOURCE_DIR}/tests/fixtures/avm2/ExceptionsMovie.swf
-                ${PROJECT_SOURCE_DIR}/tests/fixtures/avm2/ExceptionsSeparate.swf)
+                ${FVM_DOCUMENT_FIXTURES}/ExceptionsMovie.swf
+                ${FVM_DOCUMENT_FIXTURES}/ExceptionsSeparate.swf)
         elseif(target STREQUAL "flashvm_tests_avm2_interfaces")
             add_test(NAME ${target} COMMAND ${target}
-                ${PROJECT_SOURCE_DIR}/tests/fixtures/avm2/InterfaceMovie.swf
-                ${PROJECT_SOURCE_DIR}/tests/fixtures/avm2/InterfaceSeparate.swf)
+                ${FVM_DOCUMENT_FIXTURES}/InterfaceMovie.swf
+                ${FVM_DOCUMENT_FIXTURES}/InterfaceSeparate.swf)
         elseif(target STREQUAL "flashvm_tests_avm2_inheritance")
             add_test(NAME ${target} COMMAND ${target}
-                ${PROJECT_SOURCE_DIR}/tests/fixtures/avm2/InheritedMovie.swf
-                ${PROJECT_SOURCE_DIR}/tests/fixtures/avm2/InheritedSeparate.swf)
+                ${FVM_DOCUMENT_FIXTURES}/InheritedMovie.swf
+                ${FVM_DOCUMENT_FIXTURES}/InheritedSeparate.swf)
         else()
             add_test(NAME ${target} COMMAND ${target})
+        endif()
+        if(target MATCHES "^flashvm_tests_avm2_(document_class|movie_domains|linked_symbols|loader|exceptions|interfaces|inheritance)$")
+            if(TARGET fvm_document_movies)
+                add_dependencies(${target} fvm_document_movies)
+            else()
+                set_tests_properties(${target} PROPERTIES DISABLED TRUE)
+            endif()
+        elseif(target STREQUAL "flashvm_examples_player_muted_stream_main")
+            add_dependencies(${target} fvm_player_movies)
         endif()
         set_tests_properties(${target} PROPERTIES TIMEOUT 30)
         if(target STREQUAL "flashvm_tests_avm2_bitmaps" OR
@@ -124,18 +375,37 @@ function(fvm_add_program source)
               target STREQUAL "flashvm_tests_avm2_focus_same_tab" OR
               target STREQUAL "flashvm_tests_avm2_loader_bytes" OR
               target STREQUAL "flashvm_tests_avm2_loader_stream" OR
+              target STREQUAL "flashvm_tests_avm2_touch" OR
+              target STREQUAL "flashvm_tests_avm2_multitouch" OR
+              target STREQUAL "flashvm_tests_avm2_gesture_events" OR
+              target STREQUAL "flashvm_tests_avm2_host_gestures" OR
+              target STREQUAL "flashvm_tests_flv_avc_playback" OR
+              target STREQUAL "flashvm_tests_avm2_avc_playback" OR
+              target STREQUAL "flashvm_tests_avm2_string_vectors" OR
+              target STREQUAL "flashvm_tests_avm2_cursor" OR
+              target STREQUAL "flashvm_tests_avm2_microphone_enhanced" OR
+              target STREQUAL "flashvm_tests_avm2_stage_video_objects" OR
+              target STREQUAL "flashvm_tests_avm2_stage_video_events" OR
+              target STREQUAL "flashvm_tests_avm2_cursor_auto" OR
+              target STREQUAL "flashvm_tests_avm2_cursor_data" OR
+              target STREQUAL "flashvm_tests_avm2_api_profiles" OR
               target STREQUAL "flashvm_tests_avm2_worker_domains" OR
               target STREQUAL "flashvm_tests_avm2_desktop_toolbar" OR
               target STREQUAL "flashvm_tests_avm2_native_document" OR
               target STREQUAL "flashvm_tests_avm2_source_debug" OR
               target STREQUAL "flashvm_tests_avm2_scalar_build" OR
               target STREQUAL "flashvm_tests_avm2_socket_os_ports" OR
+              target STREQUAL "flashvm_tests_avm2_output_progress" OR
+              target STREQUAL "flashvm_tests_avm2_zws" OR
               target STREQUAL "flashvm_tests_avm2_player9_host" OR
               target STREQUAL "flashvm_tests_avm2_sound_extract" OR
               target STREQUAL "flashvm_tests_avm2_sound_dynamic" OR
               target STREQUAL "flashvm_tests_avm2_file_save" OR
               target STREQUAL "flashvm_examples_embedding_graphics_mesh_draw_main" OR
               target STREQUAL "flashvm_examples_embedding_graphics_mesh_record_main" OR
+              target STREQUAL "flashvm_examples_embedding_pbj_shader_layer_main" OR
+              target STREQUAL "flashvm_examples_embedding_movie_raster_poll_main" OR
+              target STREQUAL "flashvm_tests_display_shader_work_poll" OR
               target STREQUAL "flashvm_examples_frontends_headless_main" OR
               target STREQUAL "flashvm_tests_avm1_local_connection_ipc" OR
               target STREQUAL "flashvm_tests_jit_macos_native" OR
@@ -145,6 +415,26 @@ function(fvm_add_program source)
               target STREQUAL "flashvm_tests_jit_native_instances")
             # Missing source-built movies, host capabilities or JIT backends skip explicitly.
             set_tests_properties(${target} PROPERTIES SKIP_RETURN_CODE 77)
+        endif()
+        if((target STREQUAL "flashvm_examples_embedding_movie_raster_poll_main" OR
+            target STREQUAL "flashvm_tests_avm2_output_progress" OR
+            target STREQUAL "flashvm_tests_avm2_zws" OR
+            target STREQUAL "flashvm_tests_avm2_cursor" OR
+              target STREQUAL "flashvm_tests_avm2_microphone_enhanced" OR
+              target STREQUAL "flashvm_tests_avm2_stage_video_objects" OR
+              target STREQUAL "flashvm_tests_avm2_stage_video_events" OR
+              target STREQUAL "flashvm_tests_avm2_cursor_auto" OR
+              target STREQUAL "flashvm_tests_avm2_cursor_data" OR
+            target STREQUAL "flashvm_tests_avm2_api_profiles" OR
+            target STREQUAL "flashvm_tests_avm2_touch" OR
+            target STREQUAL "flashvm_tests_avm2_multitouch" OR
+            target STREQUAL "flashvm_tests_avm2_gesture_events" OR
+            target STREQUAL "flashvm_tests_avm2_host_gestures" OR
+            target STREQUAL "flashvm_tests_avm2_string_vectors") AND
+           FVM_RUFFLE_ASC_ROOT AND NOT CMAKE_CROSSCOMPILING)
+            # EN: The optional source compile has longer independent ASC timeouts.
+            # RU: Необязательная сборка из исходников использует более долгие лимиты ASC.
+            set_tests_properties(${target} PROPERTIES TIMEOUT 300)
         endif()
         if(target STREQUAL "flashvm_tests_avm1_clone_sprite_allocation" OR
               target STREQUAL "flashvm_tests_color_matrix_filter_allocation" OR
@@ -171,6 +461,20 @@ if(FVM_BUILD_EXAMPLES)
     foreach(source ${FVM_EXAMPLE_SOURCES})
         fvm_add_program(${source})
     endforeach()
+endif()
+
+# EN: Compile the font-registered bidi SWF from source and test both engines.
+# RU: Собрать bidi SWF со шрифтом из исходников и проверить оба движка.
+if(FVM_BUILD_TESTS AND FVM_ENABLE_FONTS AND FVM_ENABLE_JIT AND
+   FVM_RUFFLE_ASC_ROOT AND NOT CMAKE_CROSSCOMPILING)
+    find_package(PythonInterp 3 REQUIRED)
+    add_test(NAME flashvm_fte_bidi_source
+        COMMAND "${PYTHON_EXECUTABLE}"
+            "${PROJECT_SOURCE_DIR}/tests/fixtures/avm2/swf10/run_asc_trace.py"
+            --runner "$<TARGET_FILE:flashvm_tests_avm2_font_metrics_device>"
+            --ruffle "${FVM_RUFFLE_ASC_ROOT}" --swf-version 10
+            "${PROJECT_SOURCE_DIR}/examples/actionscript/swf10_font_metrics/BidiMovie.as")
+    set_tests_properties(flashvm_fte_bidi_source PROPERTIES TIMEOUT 300)
 endif()
 
 if(FVM_BUILD_EXAMPLES OR FVM_EXAMPLE_SDL3_GPU OR FVM_EXAMPLE_CLUTTER3D OR FVM_EXAMPLE_LINUX_FB)

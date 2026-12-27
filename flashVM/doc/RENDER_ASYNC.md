@@ -15,9 +15,9 @@ independently: this checkpoint implements that separation in the Dis desktop.
 
 ## Desktop preparation and execution
 
-[`fvm_movieclip_capture_paths`](../include/flashvm/movieclip.h#L205) follows the ordinary protected MovieClip traversal,
+[`fvm_movieclip_capture_paths`](../include/flashvm/movieclip.h#L208) follows the ordinary protected MovieClip traversal,
 including world transforms, ancestor color, visibility and signed child depth.
-Its [`FVM_MoviePathSink`](../include/flashvm/movieclip.h#L193) receives borrowed solid contours, copied color, winding
+Its [`FVM_MoviePathSink`](../include/flashvm/movieclip.h#L196) receives borrowed solid contours, copied color, winding
 rule and round stroke width. Copy each contour during the callback. Capture runs
 on the VM owner; it neither advances the timeline nor rasterizes pixels.
 
@@ -38,6 +38,38 @@ so clean canvas areas do not monopolize a worker partition. One dirty tile uses
 the coordinator itself; an unchanged scene starts no tile workers.
 
 ## Damage and composition
+
+The paired AS3 desktop can declare specific document panes unchanged for the next
+frame. FlashVM checks a pane's identity, inherited rendering state, extent and
+pixel alignment before visiting its contents. A hit inserts one shared immutable
+bitmap at that pane's current position in painter order. An integer translation
+keeps that bitmap, while a changed extent or fractional shift needs fresh paint.
+Other panes and the surrounding chrome are captured normally. Compositions that
+depend on an external mask or special blending use the regular display path.
+
+When switching between source tabs in the same project, the open Project panel
+retains its result rows independently of the editor. Each change to row content
+or appearance advances the list's visual revision. FlashVM can reuse the list
+across input or pending frames while its visual revision still matches. The
+selected editor and surrounding controls are captured from their current state.
+
+The raster coordinator sends independent dirty pane ranges to workers and
+composes the returned planes in painter order. A kept pane can outlive the
+displayed snapshot that supplied its pixels. The SDL owner accepts a scoped
+result only for the matching revision and input state. Expose uses the existing
+texture. During a native move or resize, the compositor restores the saved
+background and repaints within the union of the old and new window footprints.
+SDL uploads that region. An ordinary scoped refresh uploads pixel differences.
+
+Set `FVM_PAIRED_FRAME_TIMING=1` for `FVM_PAIRED_PHASES`. The `walk`, `raster`,
+`compose` and `sdl` fields measure display-list capture, worker rasterization,
+plane composition and SDL update/present respectively, in milliseconds.
+`reused` counts skipped subtrees, `scoped` identifies an owner-certified frame,
+and `fixed_reused` records a hit for the fixed project result list.
+Scoped reuse is available on the paired AS3 desktop. Other captures and dirty
+panes use their existing rendering paths.
+
+### Dis native tiles
 
 Desktop pixels are divided into 64×64 tiles. Exact contour/scalar comparisons
 against the **last displayed** snapshot identify old and new damaged bounds.
@@ -105,8 +137,8 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `fvm_movieclip_capture_paths` | function | [include/flashvm/movieclip.h:205](../include/flashvm/movieclip.h#L205) |
-| `FVM_MoviePathSink` | callback typedef | [include/flashvm/movieclip.h:193](../include/flashvm/movieclip.h#L193) |
+| `fvm_movieclip_capture_paths` | function | [include/flashvm/movieclip.h:208](../include/flashvm/movieclip.h#L208) |
+| `FVM_MoviePathSink` | callback typedef | [include/flashvm/movieclip.h:196](../include/flashvm/movieclip.h#L196) |
 | `fvm_render_jobs_run` | function | [include/flashvm/render_jobs.h:25](../include/flashvm/render_jobs.h#L25) |
 | `fvm_render_queue_create` | function | [include/flashvm/render_queue.h:32](../include/flashvm/render_queue.h#L32) |
 | `fvm_render_queue_destroy` | function | [include/flashvm/render_queue.h:54](../include/flashvm/render_queue.h#L54) |

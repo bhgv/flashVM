@@ -51,6 +51,12 @@ FVM_Result fvm_display_displace(FVM_RasterSurface &surface, const FVM_DisplayFil
     const FVM_PathBounds *geometry);
 
 
+/* EN: Execute a detached PBJ layer filter into a staged raster with optional sample poll.
+ * RU: Исполнить независимый PBJ-фильтр слоя в частный растр с необязательным опросом. */
+FVM_Result fvm_display_shader(FVM_RasterSurface &surface, const FVM_DisplayFilter &filter, size_t available,
+    FVM_RasterShaderPoll *poll = 0);
+
+
 /* EN: Clamp one finite arithmetic component to a straight byte.
  * RU: Ограничить конечное значение компонента диапазоном байта. */
 inline unsigned char fvm_filter_byte(double value)

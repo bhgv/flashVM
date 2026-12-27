@@ -219,6 +219,7 @@ FVM_Result import_movie(ImportSession &session, const void *input, size_t size, 
         const size_t limit = session.remaining;
         FVM_Result r = FVM_OK;
         FVM_AVM2Movie plan;
+        plan.api_profile = c->avm2_api_profile;
         FVM_Object *domain = input ? 0 : c->avm2_pending;
         if (input)
         {

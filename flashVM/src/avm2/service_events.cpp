@@ -31,10 +31,11 @@ ServiceEventFrame::~ServiceEventFrame()
 
 /* [GC:] EN/RU: See service_events.hpp. / См. service_events.hpp. */
 FVM_Result service_event(FVM_Object &target, GlobalNative klass, const char *type,
-                        const FVM_Value *first, const FVM_Value *second, FVM_Value *final_data)
+                        const FVM_Value *first, const FVM_Value *second, FVM_Value *final_data,
+                        const FVM_Value *third)
 {
     FVM_ObjectRootScope target_root(target.owner, &target);
-    FVM_Value args[5] = {};
+    FVM_Value args[6] = {};
     FVM_Result result = fvm_value_string(args, type);
     FVM_Object *listeners = 0;
     if (result == FVM_OK)
@@ -62,7 +63,11 @@ FVM_Result service_event(FVM_Object &target, GlobalNative klass, const char *typ
         {
             args[4] = *second;
         }
-        result = init_payload_event(*event, klass, second ? 5 : first ? 4 : 3, args);
+        if (third)
+        {
+            args[5] = *third;
+        }
+        result = init_payload_event(*event, klass, third ? 6 : second ? 5 : first ? 4 : 3, args);
     }
     if (result == FVM_OK)
     {

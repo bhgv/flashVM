@@ -1,10 +1,10 @@
 # Ограниченное выравнивание native-абзацев по ширине
 
-v0.877 добавляет [FVM_TEXT_ALIGN_JUSTIFY](../include/flashvm/text_layout.h#L28) в [FVM_TextLayoutOptions](../include/flashvm/text_layout.h#L33) для прежних
-[fvm_text_layout_create](../include/flashvm/text_layout.h#L94), [fvm_text_layout_create_configured](../include/flashvm/text_layout.h#L106) и
-[fvm_text_layout_create_spaced](../include/flashvm/text_layout.h#L122). Layout публичной структуры и прежние значения enum
+v0.877 добавляет [FVM_TEXT_ALIGN_JUSTIFY](../include/flashvm/text_layout.h#L28) в [FVM_TextLayoutOptions](../include/flashvm/text_layout.h#L34) для прежних
+[fvm_text_layout_create](../include/flashvm/text_layout.h#L95), [fvm_text_layout_create_configured](../include/flashvm/text_layout.h#L107) и
+[fvm_text_layout_create_spaced](../include/flashvm/text_layout.h#L123). Layout публичной структуры и прежние значения enum
 не меняются. Вызовы заимствуют шрифт, counted UTF-8 и options; возвращают независимый
-[FVM_TextLayout](../src/capi/text_layout_c.cpp#L16), освобождаемый через [fvm_text_layout_destroy](../include/flashvm/text_layout.h#L99). Экспортированные
+[FVM_TextLayout](../src/capi/text_layout_snapshot.inc#L7), освобождаемый через [fvm_text_layout_destroy](../include/flashvm/text_layout.h#L100). Экспортированные
 контуры отдельно принадлежат вызывающему и переживают font/layout. Общий изменяемый
 шрифт требует синхронизации вызывающего; неизменяемый layout читается независимо
 в потоках. VM, GC и устройства не используются.
@@ -62,6 +62,15 @@ v0.883 добавляет построчно аннотированный C89-п
 
 Проверки v0.884: прошли 96 native/tutorial, девять целевых ASan/UBSan и 12 NO_FONTS тестов. Семь переборов отказов памяти выполнены в обычной сборке. Доступность native JIT проверена отдельно, AVM1-тест проверяет счётчики входов в native-код. LeakSanitizer выключен из-за недоступности /proc; проверка утечек не заявляется. Копия отслеживаемых файлов с переименованным компонентом конфигурируется; скопированная проверка примера проходит на native-программе, отдельная detached-сборка не заявляется. Проверки исходных ссылок и аннотированных примеров проходят. Полное Unicode/bidi-выравнивание, сравнение с Flash, устройства/платформы и все девять стадий остаются открыты.
 
+В 0.2581 добавлено [FVM_TEXT_ALIGN_JUSTIFY_ALL](../include/flashvm/text_layout.h#L29): тот же межсловный алгоритм
+применяется и к последней строке. Старый [FVM_TEXT_ALIGN_JUSTIFY](../include/flashvm/text_layout.h#L28) сохраняет
+прежнее поведение. [fvm_text_layout_line_unjustified_advance](FVM_TEXT_LAYOUT_LINE_UNJUSTIFIED_ADVANCE.ru.md)
+возвращает естественную ширину после обнуления конечных пробелов и до растяжения.
+Размеры структур публичного C API и прежние значения перечисления не изменились.
+[SpaceJustifier FTE](AVM2_FTE_SPACE_JUSTIFIER.ru.md) использует этот же алгоритм.
+
+С 0.2583 внутренний профиль FTE отдельно различает конец целого TextBlock и конец абзаца. Публичный JUSTIFY не изменён: окончание каждого абзаца сохраняет естественную ширину. См. [SpaceJustifier](AVM2_FTE_SPACE_JUSTIFIER.ru.md).
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 
@@ -72,10 +81,12 @@ Source line links describe the current checkout, including in historical notes.
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
 | `FVM_TEXT_ALIGN_JUSTIFY` | enum constant | [include/flashvm/text_layout.h:28](../include/flashvm/text_layout.h#L28) |
-| `fvm_text_layout_create` | function | [include/flashvm/text_layout.h:94](../include/flashvm/text_layout.h#L94) |
-| `fvm_text_layout_create_configured` | function | [include/flashvm/text_layout.h:106](../include/flashvm/text_layout.h#L106) |
-| `fvm_text_layout_create_spaced` | function | [include/flashvm/text_layout.h:122](../include/flashvm/text_layout.h#L122) |
-| `fvm_text_layout_destroy` | function | [include/flashvm/text_layout.h:99](../include/flashvm/text_layout.h#L99) |
-| `FVM_TextLayout` | struct | [src/capi/text_layout_c.cpp:16](../src/capi/text_layout_c.cpp#L16) |
-| `FVM_TextLayoutOptions` | struct | [include/flashvm/text_layout.h:33](../include/flashvm/text_layout.h#L33) |
+| `FVM_TEXT_ALIGN_JUSTIFY_ALL` | enum constant | [include/flashvm/text_layout.h:29](../include/flashvm/text_layout.h#L29) |
+| `fvm_text_layout_create` | function | [include/flashvm/text_layout.h:95](../include/flashvm/text_layout.h#L95) |
+| `fvm_text_layout_create_configured` | function | [include/flashvm/text_layout.h:107](../include/flashvm/text_layout.h#L107) |
+| `fvm_text_layout_create_spaced` | function | [include/flashvm/text_layout.h:123](../include/flashvm/text_layout.h#L123) |
+| `fvm_text_layout_destroy` | function | [include/flashvm/text_layout.h:100](../include/flashvm/text_layout.h#L100) |
+| `fvm_text_layout_line_unjustified_advance` | function | [include/flashvm/text_layout.h:200](../include/flashvm/text_layout.h#L200) |
+| `FVM_TextLayout` | struct | [src/capi/text_layout_snapshot.inc:16](../src/capi/text_layout_snapshot.inc#L16) |
+| `FVM_TextLayoutOptions` | struct | [include/flashvm/text_layout.h:34](../include/flashvm/text_layout.h#L34) |
 <!-- source-links:end -->

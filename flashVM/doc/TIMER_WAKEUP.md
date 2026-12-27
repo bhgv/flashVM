@@ -19,6 +19,8 @@ integer millisecond. Due timers return zero. A positive fractional remainder
 returns at least one unless the supplied ceiling is zero. Zero and ULONG_MAX
 ceilings are supported; an empty queue returns even ULONG_MAX exactly.
 
+Since 0.2612 a pending cooperative [ShaderJob](AVM2_SWF10_SHADER_JOB.md) also sets pending=1 and wait=0, unless system-paused. If no timed callbacks are present, this readiness does not require the clock; it indicates work for the next owner poll, not a timer delivery.
+
 [FVM_INVALID_ARGUMENT](../include/flashvm/flashvm.h#L47) rejects null context/outputs and destruction, collection or
 release phases. Clock failure/invalid samples or exhausted execution work return
 [FVM_ERROR](../include/flashvm/flashvm.h#L45). Every error preserves both outputs and all pending records/deadlines.

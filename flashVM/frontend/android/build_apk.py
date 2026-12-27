@@ -6,6 +6,7 @@ from pathlib import Path
 import shutil
 import struct
 import subprocess
+import sys
 import zipfile
 
 
@@ -168,7 +169,10 @@ def main():
         + classes,
         environment,
     )
-    for movie in (component / "examples/player/animation_audio").glob("*.swf"):
+    movies = work / "generated-player"
+    subprocess.run([sys.executable, str(component / "scripts/build_player_movies.py"),
+                    "--output", str(movies)], check=True)
+    for movie in (movies / "animation_audio").glob("*.swf"):
         shutil.copy2(movie, work / "assets" / movie.name)
     add_course_movie(args.course_movie, work / "assets")
     licenses = work / "assets/licenses"

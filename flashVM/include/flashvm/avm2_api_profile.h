@@ -1,0 +1,44 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Select AS3 native API name admission independently of the SWF container.
+ * RU: Выбирать допуск имён нативного API AS3 независимо от контейнера SWF.
+ */
+#ifndef FVM_AVM2_API_PROFILE_H
+#define FVM_AVM2_API_PROFILE_H
+#include "flashvm.h"
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+/* EN: Version identifiers, not SWF file versions or host capability flags.
+ * RU: Идентификаторы версий, а не номера SWF или признаки возможностей хоста. */
+typedef enum FVM_AVM2ApiProfile
+{
+    FVM_AVM2_API_AUTO = 0,       /* EN: Infer from SWF. RU: По SWF. */
+    FVM_AVM2_API_FP9 = 900,
+    FVM_AVM2_API_FP10_0 = 1000,
+    FVM_AVM2_API_FP10_1 = 1001,
+    FVM_AVM2_API_FP10_2 = 1002,
+    FVM_AVM2_API_FP10_3 = 1003,
+    FVM_AVM2_API_FP11_0 = 1100
+} FVM_AVM2ApiProfile;
+
+/* EN: Set the requested native-name profile on the owning thread before a
+ * canonical movie or retained AVM2 domain exists. AUTO is the default.
+ * A failed call leaves the selection unchanged. This does not change SWF tag
+ * admission, AVM1 behavior, host permissions or the supported API catalogue.
+ * RU: Установить запрошенный профиль имён в потоке владельца до появления
+ * канонического фильма или удерживаемого домена AVM2. AUTO — по умолчанию.
+ * При ошибке выбор сохранён. Не меняет допуск тегов SWF, поведение AVM1,
+ * права хоста или каталог реализованных API. */
+FVM_API FVM_Result fvm_context_set_avm2_api_profile(FVM_Context *context, FVM_AVM2ApiProfile profile);
+
+/* EN: Read the requested profile, not the effective level of any particular
+ * movie. On failure out is unchanged. Call on the context's owning thread.
+ * RU: Прочитать запрошенный профиль, а не уровень конкретного фильма.
+ * При ошибке out сохранён. Вызывать в потоке владельца контекста. */
+FVM_API FVM_Result fvm_context_get_avm2_api_profile(const FVM_Context *context, FVM_AVM2ApiProfile *out);
+
+#ifdef __cplusplus
+}
+#endif
+#endif

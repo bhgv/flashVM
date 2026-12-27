@@ -1,0 +1,7 @@
+original true ff000000 ffff0000 ffff0000
+reassigned ff00ff00 ff00ff00 ffff0000
+sparse snapshot ff0000ff ff0000ff
+replacement ff000000 ff000000
+old program ff00ff00 ff00ff00
+old binding ffffffff ffffffff true
+new binding ff0000ff ff0000ff

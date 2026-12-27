@@ -18,11 +18,17 @@ class FrontendTests(unittest.TestCase):
 
     # EN: Run project and options with an optional simulated compiler failure. Return process and argv logs.
     # RU: Вызвать project с options и, при необходимости, имитацией ошибки компилятора. Вернуть процесс и журнал аргументов.
-    def probe_builder(self, options, project="vm", build_failure="", sdl3_sdk=""):
+    def probe_builder(self, options, project="vm", build_failure="", sdl3_sdk="", media=False):
         with tempfile.TemporaryDirectory(prefix="GUI selection ") as directory:
             root = Path(directory)
             (root / "flashVM").mkdir()
-            (root / "flashVM/DEFS.txt").write_text("GRAPHICS_AGG\nHEADLESS\n")
+            (root / "flashVM/DEFS.txt").write_text("GRAPHICS_AGG\nHEADLESS\n" +
+                                                  ("MEDIA\n" if media else "NO_MEDIA\n"))
+            if media:
+                upstream = root / "external/ffmpeg/upstream"
+                upstream.mkdir(parents=True)
+                (upstream / "configure").write_text("#!/bin/sh\n")
+
             (root / "flashVM/cmake/profiles").mkdir(parents=True)
             (root / "flashVM/cmake/profiles/minimal.defs").write_text("NO_GRAPHICS\nHEADLESS\n")
             (root / "clutter sdk").mkdir()
@@ -101,6 +107,17 @@ class FrontendTests(unittest.TestCase):
         self.assertIn("-DFVM_BUILD_DESKTOP_FRONTEND=ON", log)
         self.assertIn("-DFVM_ENABLE_SDL_AUDIO=ON", log)
         self.assertIn("-DSDL2_DIR=\n", log)
+
+
+    # EN: Preserve the selected build parallelism when compiling FFmpeg.
+    # RU: Сохранять выбранное число задач при компиляции FFmpeg.
+    def test_media_uses_selected_job_count(self):
+        result, log = self.probe_builder(["--jobs", "1"], media=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("-DFVM_FFMPEG_JOBS=1", log)
+        result, log = self.probe_builder(["--jobs", "1"], media=False)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertNotIn("-DFVM_FFMPEG_JOBS=", log)
 
 
     # EN: Retry the bundled SDL compile once after the generated Wayland error.

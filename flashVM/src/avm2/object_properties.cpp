@@ -2,6 +2,9 @@
  * [GC:] EN: Keep Object reflection consistent with the separate AVM2 dynamic property table.
  * RU: Согласовывать рефлексию Object с отдельной таблицей динамических свойств AVM2.
  */
+#include "library_microphone_enhanced.hpp"
+#include "stage_video_objects.hpp"
+#include "socket.hpp"
 #include "fte_line_display.hpp"
 #include "object_properties.hpp"
 #include "activation.hpp"
@@ -9,6 +12,7 @@
 #include "bound_method.hpp"
 #include "core_members.hpp"
 #include "font_description.hpp"
+#include "shader_value.hpp"
 #include "element_format.hpp"
 #include "fte_style_members.hpp"
 #include "content_element.hpp"
@@ -61,10 +65,12 @@ FVM_Result read_object_property(Script &script, const FVM_Value &receiver, const
     const Instance target = domain ? instance(*domain, receiver) : Instance();
     const bool array = receiver.object->resource_kind == FVM_RESOURCE_ARRAY;
     const GlobalNative id = builtin_class_id(script.context, receiver);
-    const bool static_option = swf10_option_class(id) && native_version_allowed(id, script.movie.swf_version);
+    const bool static_option = swf10_option_class(id) && native_version_allowed(id, script.movie.swf_version, script.movie.api_profile);
     const GlobalNative library = library_value_id(script.context, receiver);
     if (!target.storage && !array && id != NativeFontType && !static_option && !graphics_data_object(library) &&
-        !fte_style_class(library) && !fte_config_class(id) && !content_element_class(library) && !content_element_class(id) && library != NativeFileReference && !native_data_object(script.context, receiver.object) &&
+        !fte_style_class(library) && !fte_config_class(id) && !content_element_class(library) && !content_element_class(id) && library != NativeFileReference && library != NativeStageVideo &&
+        library != NativeMicrophone && library != NativeMicrophoneEnhancedOptions && library != NativeSocket &&
+        id != NativeMicrophone && id != NativeMicrophoneEnhancedMode && !shader_class(library) && !native_data_object(script.context, receiver.object) &&
         !transform_target(script.context, receiver) && !graphics_owner(script.context, receiver) && !loader_instance(script.context, DisplayObjectType, receiver))
     {
         return FVM_NOT_FOUND;
@@ -143,6 +149,54 @@ FVM_Result ObjectPropertyOperation::call(const FVM_Value &receiver, const FVM_Va
         return FVM_OK;
     }
     const GlobalNative graphic_data = library_value_id(context, receiver);
+    /* EN: StageVideo members are fixed and non-enumerable.
+     * RU: Члены StageVideo фиксированные и неперечисляемые. */
+    if (enhanced_microphone_trait(graphic_data, builtin_class_id(context, receiver), key))
+    {
+        const bool fixed = enhanced_microphone_admitted(context);
+        if (write)
+        {
+            fvm_value_undefined(&out);
+            return fixed ? FVM_OK : raise_error(context, NativeReferenceError,
+                "Cannot enumerate an unavailable microphone member", FVM_AVM2_SEALED_WRITE_ERROR);
+        }
+        fvm_value_boolean(&out, fixed && core_name(name, "hasOwnProperty"));
+        return FVM_OK;
+    }
+    if (graphic_data == NativeSocket)
+    {
+        const bool fixed = socket_member(*receiver.object, key);
+        if (write)
+        {
+            fvm_value_undefined(&out);
+            return fixed ? FVM_OK : raise_error(context, NativeReferenceError,
+                "Cannot enumerate an unavailable Socket member", FVM_AVM2_SEALED_WRITE_ERROR);
+        }
+        fvm_value_boolean(&out, fixed && core_name(name, "hasOwnProperty"));
+        return FVM_OK;
+    }
+    if (graphic_data == NativeStageVideo)
+    {
+        const bool fixed = stage_video_member(key);
+        if (write)
+        {
+            fvm_value_undefined(&out);
+            return fixed ? FVM_OK : raise_error(context, NativeReferenceError,
+                "Cannot enumerate a missing StageVideo member", FVM_AVM2_SEALED_WRITE_ERROR);
+        }
+        fvm_value_boolean(&out, fixed && core_name(name, "hasOwnProperty"));
+        return FVM_OK;
+    }
+    if (shader_class(graphic_data) && shader_fixed(graphic_data, key))
+    {
+        if (write)
+        {
+            fvm_value_undefined(&out);
+            return FVM_OK;
+        }
+        fvm_value_boolean(&out, core_name(name, "hasOwnProperty"));
+        return FVM_OK;
+    }
     if (fte_style_class(graphic_data))
     {
         const bool fixed = fte_style_member(graphic_data, key);
@@ -209,7 +263,7 @@ FVM_Result ObjectPropertyOperation::call(const FVM_Value &receiver, const FVM_Va
      * RU: Константы Graphics и FTE — собственные фиксированные неперечисляемые трейты. */
     const GlobalNative id = builtin_class_id(context, receiver);
     FVM_Value option;
-    const bool static_option = swf10_option_class(id) && native_version_allowed(id, frame_.script_.movie.swf_version) &&
+    const bool static_option = swf10_option_class(id) && native_version_allowed(id, frame_.script_.movie.swf_version, frame_.script_.movie.api_profile) &&
         read_option_constant(id, key, option) == FVM_OK;
     bool fixed = (id == NativeFontType && text_constant(context, id, key, option) == FVM_OK) ||
         static_option || (id == NativeTextLine && core_name(key, "MAX_LINE_WIDTH")) ||

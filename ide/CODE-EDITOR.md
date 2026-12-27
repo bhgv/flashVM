@@ -68,3 +68,27 @@ Build require a current snapshot. [Close regression](tests/check_editor_close.py
 [Synchronization](as2/desktop-paired-editor-sync.as)
 
 [Code tools regression](tests/check_code_tools.py) opens actual paired windows for all six suffixes. The [reference regression](tests/check_reference_help.py) checks link clicks, code copying and SQLite history across two player processes. The [SDL editor fixture](tests/paired-sdl-editor.inc) exercises editing while DisVM is suspended. [Coco/R for ActionScript](../tools/coco-r-as/README.md) provides the standalone parser generator and a working attributed-grammar example.
+
+Open **Tags**, **Files**, **Find**, or **Edits** directly on the right of a named source editor. The project list comes from the last successful build. Edits show changed lines in open drafts and retained saves, including edits whose tabs are closed. Discarding a draft removes its unsaved lines.
+
+Selecting a sibling source tab reuses the visible desktop. The drawing follows the selected authored source after the editor selection is presented.
+
+During native capture, the editor exports only glyphs and decorations from
+rows that can reach the viewport. The AGG renderer retains the pixel coverage
+of disjoint rows for pixel-aligned clips. An integer translation or a color
+change can reuse the same coverage. For an edit, coverage from identical rows
+can be reused even when the field's layout has been rebuilt. Layer composition
+keeps the original paint order. Large batches of missing rows and independent
+desktop panes can use native workers in render-jobs builds.
+
+The foreground cache keeps up to 256 coverage entries and 8 MiB per FlashVM
+context. A separate native worker prepares up to three neighboring viewports
+in each direction for eligible plain and syntax-colored multiline text. It
+keeps those masks in a separate cache with the same bounds. Crossing a
+viewport boundary submits the newly exposed pages on the moving axis.
+Foreground rendering promotes an exact mask when it is available.
+
+The current TextField admits up to 4,096 Unicode scalars. The AS2 editor
+projects a separate document buffer into this field. The AS3 editor still
+needs a document-backed viewport for larger buffers. [Row renderer](../flashVM/src/render/movie_raster_text_rows.inc) ·
+[Capture and pixel regression](../flashVM/tests/raster_text_rows_probe.inc)

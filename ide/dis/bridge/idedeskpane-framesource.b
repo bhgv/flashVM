@@ -34,6 +34,9 @@ framesourcecontrol(cursor: ref SceneCursor, vector: Idevector, doc: ref Idevecto
         if (event.flags != cursor.epoch || frame < 1 || frame > cursor.extent) {
             return (Idecore->Conflict, "", 0);
         }
+    } else if (event.id == 1 && event.code == ReadFrameSource && event.flags == doc.revision &&
+        event.second >= 1 && event.second <= cursor.extent && event.text == "") {
+        frame = event.second;
     } else if (event.id || event.flags != doc.revision || event.second || event.text != "") {
         return (Idecore->Conflict, "", 0);
     }
@@ -47,7 +50,9 @@ framesourcecontrol(cursor: ref SceneCursor, vector: Idevector, doc: ref Idevecto
     if (saved == "") {
         saved = "~";
     }
-    stopscene(cursor);
+    if (event.id == 0 || applying) {
+        stopscene(cursor);
+    }
     if (event.code == ReadFrameSource) {
         token := sourcetoken(cursor, string profile, frame);
         return (Idecore->Ok, sys->sprint("%d|0|%d|Frame %d|", cursor.epoch, token, frame) + saved, frame);

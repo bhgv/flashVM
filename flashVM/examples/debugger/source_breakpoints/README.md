@@ -83,10 +83,10 @@ function links to its detailed reference or public ownership contract.
 | Функция | Где читать подробнее |
 | --- | --- |
 | [`fvm_avm1_execute`](../../../include/flashvm/avm1.h#L46) | [AVM1_FUNCTIONS.md](../../../doc/AVM1_FUNCTIONS.md) — AVM1-вызовы и связь с host API. |
-| [`fvm_debug_clear_symbols`](../../../include/flashvm/source_debug.h#L29) | [DEBUG_API.md#fvm_debug_clear_symbols](../../../doc/DEBUG_API.md#fvm_debug_clear_symbols) — Параметры, статусы, время жизни и ограничения вызова. |
-| [`fvm_debug_current_source`](../../../include/flashvm/source_debug.h#L51) | [DEBUG_API.md#fvm_debug_current_source](../../../doc/DEBUG_API.md#fvm_debug_current_source) — Параметры, статусы, время жизни и ограничения вызова. |
-| [`fvm_debug_load_swd`](../../../include/flashvm/source_debug.h#L24) | [DEBUG_API.md#fvm_debug_load_swd](../../../doc/DEBUG_API.md#fvm_debug_load_swd) — Параметры, статусы, время жизни и ограничения вызова. |
-| [`fvm_debug_set_source_breakpoint`](../../../include/flashvm/source_debug.h#L57) | [DEBUG_API.md#fvm_debug_set_source_breakpoint](../../../doc/DEBUG_API.md#fvm_debug_set_source_breakpoint) — Ставит или снимает точку на строке. Точка принадлежит набору символов. |
+| [`fvm_debug_clear_symbols`](../../../include/flashvm/source_debug.h#L30) | [DEBUG_API.md#fvm_debug_clear_symbols](../../../doc/DEBUG_API.md#fvm_debug_clear_symbols) — Параметры, статусы, время жизни и ограничения вызова. |
+| [`fvm_debug_current_source`](../../../include/flashvm/source_debug.h#L52) | [DEBUG_API.md#fvm_debug_current_source](../../../doc/DEBUG_API.md#fvm_debug_current_source) — Параметры, статусы, время жизни и ограничения вызова. |
+| [`fvm_debug_load_swd`](../../../include/flashvm/source_debug.h#L25) | [DEBUG_API.md#fvm_debug_load_swd](../../../doc/DEBUG_API.md#fvm_debug_load_swd) — Параметры, статусы, время жизни и ограничения вызова. |
+| [`fvm_debug_set_source_breakpoint`](../../../include/flashvm/source_debug.h#L58) | [DEBUG_API.md#fvm_debug_set_source_breakpoint](../../../doc/DEBUG_API.md#fvm_debug_set_source_breakpoint) — Ставит или снимает точку на строке. Точка принадлежит набору символов. |
 | [`fvm_debug_set_breakpoint_handler`](../../../include/flashvm/debug.h#L73) | [DEBUG_API.md#fvm_debug_set_breakpoint_handler](../../../doc/DEBUG_API.md#fvm_debug_set_breakpoint_handler) — Параметры, статусы, время жизни и ограничения вызова. |
 | [`fvm_exception_clear`](../../../include/flashvm/exception.h#L74) | [STANDARD_ERROR.md](../../../doc/STANDARD_ERROR.md) — Ошибки и сохранение исходного исключения. |
 | [`fvm_execution_set_mode`](../../../include/flashvm/execution_mode.h#L79) | [DEBUG_API.md#fvm_execution_set_mode](../../../doc/DEBUG_API.md#fvm_execution_set_mode) — Параметры, статусы, время жизни и ограничения вызова. |
@@ -104,11 +104,11 @@ Source line links describe the current checkout, including in historical notes.
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
 | `fvm_avm1_execute` | function | [include/flashvm/avm1.h:46](../../../include/flashvm/avm1.h#L46) |
-| `fvm_debug_clear_symbols` | function | [include/flashvm/source_debug.h:29](../../../include/flashvm/source_debug.h#L29) |
-| `fvm_debug_current_source` | function | [include/flashvm/source_debug.h:51](../../../include/flashvm/source_debug.h#L51) |
-| `fvm_debug_load_swd` | function | [include/flashvm/source_debug.h:24](../../../include/flashvm/source_debug.h#L24) |
+| `fvm_debug_clear_symbols` | function | [include/flashvm/source_debug.h:30](../../../include/flashvm/source_debug.h#L30) |
+| `fvm_debug_current_source` | function | [include/flashvm/source_debug.h:52](../../../include/flashvm/source_debug.h#L52) |
+| `fvm_debug_load_swd` | function | [include/flashvm/source_debug.h:25](../../../include/flashvm/source_debug.h#L25) |
 | `fvm_debug_set_breakpoint_handler` | function | [include/flashvm/debug.h:73](../../../include/flashvm/debug.h#L73) |
-| `fvm_debug_set_source_breakpoint` | function | [include/flashvm/source_debug.h:57](../../../include/flashvm/source_debug.h#L57) |
+| `fvm_debug_set_source_breakpoint` | function | [include/flashvm/source_debug.h:58](../../../include/flashvm/source_debug.h#L58) |
 | `fvm_exception_clear` | function | [include/flashvm/exception.h:74](../../../include/flashvm/exception.h#L74) |
 | `fvm_execution_set_mode` | function | [include/flashvm/execution_mode.h:79](../../../include/flashvm/execution_mode.h#L79) |
 <!-- source-links:end -->

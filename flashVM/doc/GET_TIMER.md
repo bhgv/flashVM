@@ -22,7 +22,7 @@ not implement `setInterval`, `clearInterval` or `setTimeout`.
 
 ## Calls, errors and ownership
 
-Call [fvm_standard_install](../include/flashvm/standard.h#L22) before [fvm_call](../include/flashvm/value.h#L204) with name `getTimer`, zero arguments
+Call [fvm_standard_install](../include/flashvm/standard.h#L23) before [fvm_call](../include/flashvm/value.h#L204) with name `getTimer`, zero arguments
 and a non-null output. Installation preserves conflicting own names using active
 SWF case rules and returns [FVM_INVALID_ARGUMENT](../include/flashvm/flashvm.h#L47); repeated installation validates
 registered identities. Loaded versions below SWF4 are unsupported by the callback.
@@ -75,6 +75,6 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_gc_pin` | function | [include/flashvm/gc.h:60](../include/flashvm/gc.h#L60) |
 | `fvm_gc_unpin` | function | [include/flashvm/gc.h:70](../include/flashvm/gc.h#L70) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
-| `fvm_standard_install` | function | [include/flashvm/standard.h:22](../include/flashvm/standard.h#L22) |
+| `fvm_standard_install` | function | [include/flashvm/standard.h:23](../include/flashvm/standard.h#L23) |
 | `FVM_TIME_GET_TIMER_CALLBACK` | macro / define | [src/standard/time_constants.h:5](../src/standard/time_constants.h#L5) |
 <!-- source-links:end -->

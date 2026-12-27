@@ -3,6 +3,7 @@
  * RU: Опубликовать проверенный путь через нативное сохраняемое перо.
  */
 #include "graphics_retained.hpp"
+#include "../standard/shader_paint.hpp"
 #include "../core/native_call_guard.hpp"
 #include "../standard/movieclip_storage.hpp"
 #include <new>
@@ -107,7 +108,9 @@ FVM_Result store_mesh(FVM_Context *context, FVM_Object &part, const FVM_Graphics
     {
         return FVM_OK;
     }
-    if (gradient)
+    FVM_Object *paint = 0;
+    if (gradient || (bitmap && private_object(&part, "bitmap", paint) == FVM_OK &&
+        fvm_shader_paint_record(paint)))
     {
         return FVM_UNSUPPORTED;
     }

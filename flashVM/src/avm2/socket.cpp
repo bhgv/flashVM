@@ -6,12 +6,17 @@
 #include "activation.hpp"
 #include "amf3.hpp"
 #include "amf_contracts.hpp"
+#include "builtin_version.hpp"
+#include "domain_resource.hpp"
+#include "service_events.hpp"
+#include "flashvm/avm2_socket.h"
 #include "core_members.hpp"
 #include "host_bindings.hpp"
 #include "library_values.hpp"
 #include "loader.hpp"
 #include "loader_state.hpp"
 #include "../core/execution_work_scope.hpp"
+#include "../core/numeric_constants.h"
 #include "../core/object_root_scope.hpp"
 #include "../standard/connection/binary_socket.hpp"
 #include "../standard/movieclip_storage.hpp"
@@ -28,8 +33,14 @@ struct SocketBuffers
     ByteArray input;  /* Received bytes and the read cursor. */
     ByteArray output; /* Bytes staged by the guest until flush. */
 
-    /* EN: Start a pair of empty big-endian buffers. / RU: Создать два пустых буфера в big-endian. */
-    explicit SocketBuffers(unsigned int mode) : input(mode), output(mode) {}
+    bool progress;    /* EN: Declaring movie admits progress. RU: Профиль допускает событие. */
+
+
+    /* EN: Start empty big-endian buffers with the declaration's profile.
+     * RU: Создать пустые буферы big-endian с профилем объявления. */
+    SocketBuffers(unsigned int mode, bool enabled) : input(mode), output(mode), progress(enabled)
+    {
+    }
 };
 
 
@@ -79,6 +90,18 @@ FVM_Result append_socket_input(ByteArray &input, const unsigned char *data, size
 }
 
 
+/* EN: Select caller profile for a property, using the declaration when called
+ * from the host without an active AS frame. It never uses the root's version.
+ * RU: Выбрать профиль вызывающего для свойства, без кадра AS использовать
+ * профиль объявления, а не версию корня. */
+bool socket_pending_admitted(FVM_Object &socket)
+{
+    const FVM_AVM2Movie *caller = fvm_avm2_domain_plan(socket.owner->avm2_calling_movie);
+    return caller ? native_version_allowed(NativeOutputProgressEvent, caller->swf_version, caller->api_profile) :
+        buffers(socket).progress;
+}
+
+
 /* [GC:] EN/RU: See binary_socket.hpp. / См. binary_socket.hpp. */
 FVM_Result binary_socket_event(FVM_Object &socket, FVM_BinarySocketEvent event, const unsigned char *data, size_t size)
 {
@@ -116,6 +139,22 @@ FVM_Result binary_socket_event(FVM_Object &socket, FVM_BinarySocketEvent event, 
 }
 
 
+/* [GC:] EN/RU: See binary_socket.hpp. / См. binary_socket.hpp. */
+FVM_Result binary_socket_progress(FVM_Object &socket, size_t queued, double total)
+{
+    if (!buffers(socket).progress)
+    {
+        return FVM_OK;
+    }
+    FVM_ObjectRootScope root(socket.owner, &socket);
+    FVM_Value pending_value;
+    FVM_Value total_value;
+    fvm_value_number(&pending_value, static_cast<double>(queued));
+    fvm_value_number(&total_value, total);
+    return service_event(socket, NativeOutputProgressEvent, "outputProgress", &pending_value, &total_value);
+}
+
+
 /* EN/RU: See socket.hpp. / См. socket.hpp. */
 FVM_Result read_socket(FVM_Object &socket, const FVM_Value &name, FVM_Value &out)
 {
@@ -123,6 +162,18 @@ FVM_Result read_socket(FVM_Object &socket, const FVM_Value &name, FVM_Value &out
     {
         fvm_value_boolean(&out, fvm_connections::binary_socket_connected(socket));
         return FVM_OK;
+    }
+    if (core_name(name, "bytesPending") && socket_pending_admitted(socket))
+    {
+        size_t pending = 0;
+        const FVM_Result result = fvm_avm2_socket_pending(socket.owner, &socket, &pending);
+        if (result == FVM_OK)
+        {
+            // EN: The historical AS3 property is uint. The C ABI retains size_t.
+            // RU: Историческое свойство AS3 имеет тип uint, C ABI сохраняет size_t.
+            fvm_value_number(&out, static_cast<double>(pending > FVM_UINT32_MASK ? FVM_UINT32_MASK : pending));
+        }
+        return result;
     }
     if (core_name(name, "bytesAvailable") || core_name(name, "endian") || core_name(name, "objectEncoding"))
     {
@@ -136,6 +187,13 @@ FVM_Result read_socket(FVM_Object &socket, const FVM_Value &name, FVM_Value &out
 FVM_Result write_socket(FVM_Object &socket, const FVM_Value &name, const FVM_Value &value)
 {
     SocketBuffers &state = buffers(socket);
+    if (core_name(name, "bytesPending"))
+    {
+        const bool admitted = socket_pending_admitted(socket);
+        return raise_error(socket.owner, NativeReferenceError, admitted ?
+            "Socket.bytesPending is read-only" : "Socket.bytesPending is unavailable",
+            admitted ? FVM_AVM2_READ_ONLY_ERROR : FVM_AVM2_SEALED_WRITE_ERROR);
+    }
     if (core_name(name, "endian"))
     {
         FVM_Value order = value;
@@ -183,6 +241,19 @@ size_t socket_arity(const FVM_Value &name)
     }
     const size_t input = amf_stream_arity(NativeObjectInput, name);
     return input == FVM_AVM2_NO_METHOD ? amf_stream_arity(NativeObjectOutput, name) : input;
+}
+
+
+/* EN/RU: See socket.hpp. / См. socket.hpp. */
+bool socket_member(FVM_Object &socket, const FVM_Value &name)
+{
+    if (core_name(name, "bytesPending"))
+    {
+        return socket_pending_admitted(socket);
+    }
+    return core_name(name, "connected") || core_name(name, "bytesAvailable") ||
+        core_name(name, "endian") || core_name(name, "objectEncoding") ||
+        socket_arity(name) != FVM_AVM2_NO_METHOD;
 }
 
 
@@ -234,7 +305,8 @@ FVM_Result SocketOperation::construct(size_t count, const FVM_Value *args, FVM_V
         return result;
     }
     FVM_Object &socket = *out.object;
-    SocketBuffers *state = new (std::nothrow) SocketBuffers(FVM_AMF_ENCODING_3);
+    SocketBuffers *state = new (std::nothrow) SocketBuffers(FVM_AMF_ENCODING_3,
+        native_version_allowed(NativeOutputProgressEvent, script.movie.swf_version, script.movie.api_profile));
     if (!state)
     {
         return FVM_OUT_OF_MEMORY;
@@ -301,4 +373,33 @@ FVM_Result SocketOperation::call(FVM_Object &socket, const FVM_Value &name,
     }
     return ByteArrayOperation(frame_).method(output ? state.output : state.input, name, count, args, out);
 }
+}
+
+
+/* EN/RU: See flashvm/avm2_socket.h. / См. flashvm/avm2_socket.h. */
+extern "C" FVM_Result fvm_avm2_socket_pending(FVM_Context *context, FVM_Object *socket, size_t *out)
+{
+    if (!context || !socket || !out || socket->owner != context ||
+        context->destroying || context->gc_collecting || context->gc_releasing)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    const FVM_Value value = fvm_movieclip_storage::object(socket);
+    if (fvm_avm2::library_value_id(context, value) != fvm_avm2::NativeSocket || !socket->resource)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    size_t pending = 0;
+    if (fvm_connections::binary_socket_connected(*socket))
+    {
+        const size_t staged = fvm_avm2::buffers(*socket).output.data.size();
+        const size_t queued = fvm_connections::binary_socket_pending(*socket);
+        if (queued > static_cast<size_t>(-1) - staged)
+        {
+            return FVM_ERROR;
+        }
+        pending = staged + queued;
+    }
+    *out = pending;
+    return FVM_OK;
 }

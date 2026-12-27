@@ -6,6 +6,7 @@
 #include "clip_filters.hpp"
 #include "bitmap_state.hpp"
 #include "../core/runtime.hpp"
+#include "../core/pbj_work.hpp"
 #include "../render/movie_raster_cache.hpp"
 #include "movieclip_storage.hpp"
 #include "flashvm/property.h"
@@ -380,10 +381,35 @@ FVM_Result FVM_MovieEffectLayer::begin(FVM_Object *state, FVM_RasterSurface *tar
 }
 
 
-/* EN/RU: See movieclip_effects.hpp. / См. movieclip_effects.hpp. */
-FVM_Result FVM_MovieEffectLayer::finish(FVM_RasterSurface *target)
+namespace
 {
-    return owned_ ? fvm_movie_raster_composite(owned_, target) : FVM_OK;
+/* EN: Borrow the owner work scope; sample indices describe the grid but only
+ * its admitted operation count contributes to this charge.
+ * RU: Заимствовать бюджет владельца; номера отсчётов описывают сетку,
+ * но в учёт входит только число допущенных команд. */
+FVM_Result owner_shader_sample(void *opaque, size_t, size_t, size_t operations)
+{
+    return fvm_pbj_owner_sample(opaque, operations);
+}
+}
+
+
+/* EN/RU: See movieclip_effects.hpp. / См. movieclip_effects.hpp. */
+FVM_Result fvm_movieclip_composite_owner(FVM_Context *context, FVM_MovieRaster *job,
+    FVM_RasterSurface *target)
+{
+    FVM_ExecutionWorkScope work(context);
+    FVM_RasterShaderPoll poll(0, &work);
+    poll.prepare_callback = fvm_pbj_owner_prepare;
+    poll.sample_work = owner_shader_sample;
+    return fvm_movie_raster_composite(job, target, &poll);
+}
+
+
+/* EN/RU: See movieclip_effects.hpp. / См. movieclip_effects.hpp. */
+FVM_Result FVM_MovieEffectLayer::finish(FVM_Context *context, FVM_RasterSurface *target)
+{
+    return owned_ ? fvm_movieclip_composite_owner(context, owned_, target) : FVM_OK;
 }
 
 

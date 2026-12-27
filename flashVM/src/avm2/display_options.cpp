@@ -92,6 +92,8 @@ struct OptionConstant
 };
 
 const OptionConstant Constants[] = {
+    {NativeStageVideoAvailability, "AVAILABLE", "available", 0},
+    {NativeStageVideoAvailability, "UNAVAILABLE", "unavailable", 0},
     {NativeActionScriptVersion, "ACTIONSCRIPT2", 0, 2},
     {NativeActionScriptVersion, "ACTIONSCRIPT3", 0, 3},
     {NativeBitmapDataChannel, "RED", 0, 1},
@@ -289,6 +291,10 @@ const OptionConstant EngineConstants[] = {
 /* EN/RU: See display_options.hpp. / См. display_options.hpp. */
 GlobalNative option_class_id(const FVM_Value &name, unsigned int packages)
 {
+    if ((packages & MediaPackage) && core_name(name, "StageVideoAvailability"))
+    {
+        return NativeStageVideoAvailability;
+    }
     if (packages & TextEnginePackage)
     {
         for (size_t i = 0; i < sizeof(EngineNames) / sizeof(*EngineNames); ++i)
@@ -343,6 +349,8 @@ const char *option_class_name(GlobalNative id)
     }
     switch (id)
     {
+    case NativeStageVideoAvailability:
+        return "flash.media::StageVideoAvailability";
     case NativeOrientation3D:
         return "flash.geom::Orientation3D";
     case NativeGraphicsPathCommand:
@@ -377,6 +385,8 @@ Type option_reference_type(GlobalNative id)
     }
     switch (id)
     {
+    case NativeStageVideoAvailability:
+        return StageVideoAvailabilityType;
     case NativeGradientType:
         return GradientTypeType;
     case NativeInterpolationMethod:

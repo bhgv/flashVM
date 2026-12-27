@@ -48,4 +48,8 @@
     <command label="Remove nearest guide" label_ru="Убрать ближайшую направляющую" action="guide-remove" />
     <command label="Clear guides and reset origin" label_ru="Убрать все и сбросить начало" action="guide-clear" />
   </menu>
+  <menu label="Scene" label_ru="Сцена">
+    <command label="Timeline" label_ru="Кадры" action="show-scene-timeline" />
+    <command label="Library" label_ru="Библиотека" action="show-scene-library" />
+  </menu>
 </shelf>

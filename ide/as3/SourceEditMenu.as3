@@ -22,7 +22,9 @@ package desktop {
             var labels:* = russian ? ["Автодополнение", "Копировать", "Вырезать", "Вставить", "Выбрать всё"] :
                 ["Complete", "Copy", "Cut", "Paste", "Select all"];
             if (target != null) {
-                labels.push(russian ? "Точка на строке" : "Toggle breakpoint");
+                if (target[1] > 0) {
+                    labels.push(russian ? "Точка на строке" : "Toggle breakpoint");
+                }
                 if (target[3] != "") {
                     labels.push(russian ? "Добавить в Watch" : "Add to Watch");
                 }
@@ -41,12 +43,12 @@ package desktop {
             var target:* = this.menuTarget;
             var debug:* = this.menuDebug;
             if (command >= codes.length) {
-                if (target != null && target[1] == debug.editorUnit(editor)) {
-                    if (command == codes.length) {
+                if (target != null && target[1] > 0 && command == codes.length) {
+                    if (target[1] == debug.editorUnit(editor)) {
                         debug.toggle(target[1], target[2]);
-                    } else {
-                        debug.addWatch(target);
                     }
+                } else if (target != null && target[4] == debug.watchUnit(editor)) {
+                    debug.addWatch(target);
                 }
                 return;
             }

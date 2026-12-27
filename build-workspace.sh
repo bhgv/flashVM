@@ -39,7 +39,7 @@ Usage: ./build-workspace.sh [options]
   --config NAME      CMake configuration (default Release)
   --out DIR          Install local packages here (default out/)
   --no-install       Explicitly skip local product installation
-  --vm-profiles LIST Build selected VM variants: default,minimal,agg,cairo,player
+  --vm-profiles LIST Build selected VM variants: default,minimal,agg,cairo,player,media,player-media
   --frontend NAME    sdl (default), sdl3-gpu, clutter3d, fb or none for FlashVM
   --clutter-renderer NAME  glx (default) or gles2 for the managed Linux SDK
   --clutter-sdk DIR  Prepared FlashVM Clutter/Cogl SDK (or FVM_CLUTTER3D_SDK)
@@ -64,7 +64,8 @@ Optional explicit SDK overrides:
 The default SDL VM build uses the SDL2 submodule or fetches its pinned release into the build cache.
 Clutter3D and framebuffer builds install their native demos alongside the console SWF runner.
 The framebuffer frontend targets Linux and accepts evdev and mousedev paths at runtime.
-No administrator/system installation or upstream writes; --no-player keeps VM builds offline.
+No administrator/system installation or upstream writes.
+MEDIA uses the pinned FFmpeg checkout; minimal/agg/player omit FFmpeg.
 Successful products are installed locally under out/ unless --no-install is used.
 HELP
 }
@@ -205,7 +206,7 @@ if [[ -n "$vm_profiles" ]]; then
     IFS=, read -r -a requested_profiles <<<"$vm_profiles"
     for profile in "${requested_profiles[@]}"; do
         case "$profile" in
-            default | minimal | agg | cairo | player) ;;
+            default | minimal | agg | cairo | player | media | player-media) ;;
             *)
                 fail "Unknown VM profile: $profile"
                 ;;
@@ -339,7 +340,7 @@ if has vm && [[ "$player" != OFF ]]; then
     else
         for profile in "${requested_profiles[@]}"; do
             case "$profile" in
-                minimal) ;;
+                minimal | media) ;;
                 default)
                     if ! grep -q '^NO_GRAPHICS[[:space:]]*$' "$ROOT/flashVM/DEFS.txt"; then
                         graphical_vm=1

@@ -40,11 +40,14 @@ function(fvm_add_sqlite)
     fvm_add_external(sqlite fvm_sqlite)
 endfunction()
 
-# Only the host adapters that include AWS-LC headers need a newer C language mode.
+# EN: Only source (one host adapter with AWS-LC headers) needs a newer C mode.
+# Use COMPILE_FLAGS, supported per source in 3.10; SOURCE COMPILE_OPTIONS is newer.
+# RU: Только source (один адаптер хоста с заголовками AWS-LC) требует нового C.
+# COMPILE_FLAGS поддерживается для исходника в 3.10; SOURCE COMPILE_OPTIONS новее.
 function(fvm_use_tls_headers source)
     if(MSVC)
-        set_property(SOURCE "${source}" APPEND PROPERTY COMPILE_OPTIONS /std:c11)
+        set_property(SOURCE "${source}" APPEND_STRING PROPERTY COMPILE_FLAGS " /std:c11")
     elseif(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
-        set_property(SOURCE "${source}" APPEND PROPERTY COMPILE_OPTIONS -std=c99)
+        set_property(SOURCE "${source}" APPEND_STRING PROPERTY COMPILE_FLAGS " -std=c99")
     endif()
 endfunction()

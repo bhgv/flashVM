@@ -1,5 +1,8 @@
 # Embedded startup, child movie and loadVariables
 
+**Build:** executable files are generated from source; see [source-only builds](../../../../docs/SOURCE-ONLY.md).
+
+
 [Русский](README.ru.md) · [Catalog](../../README.md#example-player-loading) ·
 [Source/loading contract](../../../doc/PLAYER_SOURCES.md).
 

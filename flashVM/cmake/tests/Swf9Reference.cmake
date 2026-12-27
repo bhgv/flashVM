@@ -119,7 +119,7 @@ if(FVM_BUILD_TESTS AND FVM_SWF9_SOURCE_REFERENCE_FIXTURES)
         foreach(fixture IN LISTS swf9_source_text_movies)
             set(folder "${FVM_SWF9_SOURCE_REFERENCE_FIXTURES}/${fixture}")
             add_test(NAME "flashvm_swf9_reference_${fixture}"
-                COMMAND flashvm_tests_avm2_text --reference "${PROJECT_SOURCE_DIR}/tests/fixtures/geometry.ttf"
+                COMMAND flashvm_tests_avm2_text --reference "${FVM_TEST_FONT_DIR}/geometry.ttf"
                     "${folder}/Test-v9.swf" "${folder}/output.txt")
             set_tests_properties("flashvm_swf9_reference_${fixture}"
                 PROPERTIES LABELS "swf9-reference;swf9-source-reference" TIMEOUT 30)

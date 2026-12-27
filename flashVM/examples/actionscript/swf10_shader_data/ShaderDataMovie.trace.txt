@@ -1,0 +1,18 @@
+header sample 1 7 full flash.display::ShaderData
+gain gain 0 float 2 Gain
+bounds 1 float2 4 8 2 true
+image image 0 4 0 0 true
+types true true true float2 matrix4x4 bool3 fast
+hidden false false true
+enumeration 5 true true true false
+dynamic local true true
+edit 3 2 12 5 pixels fast
+readonly 0
+invalid true 2030 true
+replace true 2 3
+assigned true
+empty 2004 false true
+nop eof 2030 true false
+name eof 2030 true false
+version eof 2030 true false
+unknown 2004 false true

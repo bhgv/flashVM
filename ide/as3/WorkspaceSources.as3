@@ -10,6 +10,7 @@ package desktop {
         private var navigating:Boolean = false; // EN/RU: Local replies pending / ожидаются локальные ответы.
         private var analyzing:* = null; // EN/RU: Sole request on the read-only port / единственный запрос фонового разбора.
         private var size:Number = 0; // EN/RU: Accepted editor font size / подтверждённый кегль.
+        private var history:* = new SourceEditHistory(); // EN/RU: Confirmed file saves / подтверждённые сохранения.
         private var bound:*; // EN/RU: Committed editor bindings / подтверждённые привязки редакторов.
         private var staged:*; // EN/RU: Headers from the pending scene / заголовки подготовленной сцены.
         private var buffers:*; // EN/RU: One retained buffer per editor slot / буфер на каждое окно редактора.
@@ -18,9 +19,11 @@ package desktop {
         private var pointer:* = null; // EN/RU: Last pointer in stage coordinates / последняя точка мыши на сцене.
         private var diagnosticHover:Number = 0; // EN/RU: Last hovered pane / последнее окно под указателем.
         private var retiring:*; // EN/RU: Workers awaiting retirement / завершающиеся потоки.
+        private var cleanPaneRoots:* = null; // EN/RU: Last proven-clean roots / проверенные неизменившиеся окна.
         private var scene:*; // EN/RU: Current visible panes by slot / видимые окна по номерам.
         private var layout:*; // EN/RU: Current shelf owner / владелец видимой полки.
         private var previews:*; // EN/RU: Copied shelf previews / копии для полки.
+        private var projectReading:Boolean = false; // EN/RU: Project scan owns the source stream / поток исходников занят обходом проекта.
         private var flight:* = null; // EN/RU: Sole in-flight request on the shared named stream / единственный запрос в общем канале.
         private var flushing:Boolean = false; // EN/RU: Flush before a desktop command / публикация правок до команды.
         private var writeFailed:Boolean = false; // EN/RU: Upload refused / отказ принять правки.
@@ -233,6 +236,7 @@ package desktop {
             this.layout = layout;
             this.diagnostics = this.stagedDiagnostics;
             var bound:* = this.bound;
+            var paths:* = [];
             for (var slot:Number = 1; slot <= 8; slot = slot + 1) {
                 key = headers[slot];
                 bound[slot] = key != null && key.substr(26, 1) == "c";
@@ -250,7 +254,7 @@ package desktop {
                 }
                 if (key != null) {
                     if (buffer == null) {
-                        buffer = kind == "t" ? new WorkspaceTerminal(identity) : new WorkspaceSource(identity);
+                        buffer = kind == "t" ? new WorkspaceTerminal(identity) : new WorkspaceSource(identity, this.history);
                         buffers[slot] = buffer;
                         // EN: Focus a newly opened script only after its first source reply.
                         // RU: Передать фокус новому скрипту только после получения исходника.
@@ -262,6 +266,8 @@ package desktop {
                         buffer.documentPath = key.substr(36);
                         buffer.observed = key.substr(17, 8);
                         buffer.savedRevision = key.substr(28, 8);
+                        buffer.confirmSaved();
+                        paths[slot] = bound[slot] ? "" : buffer.documentPath;
                         buffer.language(Number(key.substr(25, 1)), bound[slot]);
                         if (key.charAt(27) == "e") {
                             buffer.seedEmpty();
@@ -270,6 +276,7 @@ package desktop {
                 }
                 previews.bind(layout, slot, this.shelfIdentity(slot, false));
             }
+            layout.bindSourcePaths(paths, this.russian);
         }
 
 
@@ -338,6 +345,14 @@ package desktop {
             return buffer is WorkspaceSource ? buffer.identity : "";
         }
 
+        // EN: Check both the local buffer and the admitted save revision before a close.
+        // RU: Перед закрытием проверить локальный буфер и подтверждённую ревизию записи.
+        public function hasSourceDraft(slot:Number):Boolean {
+            var buffers:* = this.buffers;
+            var buffer:* = buffers[slot];
+            return buffer is WorkspaceSource && (buffer.dirty() || buffer.observed != buffer.savedRevision);
+        }
+
         // EN: Re-read and refocus the searched document, including a selection-only change.
         // RU: Перечитать окно поиска и вернуть ему фокус, даже если изменилось лишь выделение.
         public function reload(slot:Number):void {
@@ -352,7 +367,7 @@ package desktop {
         // EN: Report the completed barrier, or zero while an exchange still owns the stream.
         // RU: Вернуть результат завершённой публикации или ноль, пока канал занят.
         public function status():Number {
-            if (this.flushing) {
+            if (this.flushing || this.projectReading) {
                 return 0;
             }
             var search:* = this.search;
@@ -388,8 +403,11 @@ package desktop {
             var parentStage:* = null;
             var vectors:* = this.vectors;
             var changed:Boolean = vectors.turn();
+            var clean:* = changed ? null : [];
+            this.cleanPaneRoots = clean;
             var search:* = this.search;
             var paneChanged:Boolean = false;
+            var cardChanged:Boolean = false;
             var reserve:Number = 0;
             var gutterWidth:Number = 0;
             var gutter:* = null;
@@ -415,7 +433,7 @@ package desktop {
                     }
                 }
             }
-            if (this.flushing && this.flight == null) {
+            if (!this.projectReading && this.flushing && this.flight == null) {
                 for (slot = 1; slot <= 8 && this.flight == null; slot = slot + 1) {
                     buffer = buffers[slot];
                     if (buffer is WorkspaceSource && (buffer.dirty() || slot == this.selection)) {
@@ -431,7 +449,7 @@ package desktop {
                     }
                 }
                 this.flushing = this.flight != null;
-            } else if (this.flight == null && !this.flushing) {
+            } else if (!this.projectReading && this.flight == null && !this.flushing) {
                 buffer = buffers[active];
                 if (buffer is WorkspaceTerminal) {
                     if (buffer.advance()) {
@@ -481,6 +499,8 @@ package desktop {
                             parentStage = field.stage;
                             parentStage.focus = field;
                             this.restoreFocus = "";
+                            this.cleanPaneRoots = null;
+                            clean = null;
                         }
                         if (editable && slot == active) {
                             paneChanged = search.selectMatch(buffer) || paneChanged;
@@ -504,12 +524,44 @@ package desktop {
                     }
                     if (pane != null) {
                         paneChanged = pane.paintScrollbars() || paneChanged;
-                        changed = previews.capture(layout, slot, this.shelfIdentity(slot, true), pane,
-                            vectors.shelfEpoch(slot), paneChanged) || paneChanged || changed;
+                        cardChanged = previews.capture(layout, slot, this.shelfIdentity(slot, true), pane,
+                            vectors.shelfEpoch(slot), paneChanged);
+                        if (clean != null && !paneChanged && !cardChanged && this.retainsPane(slot, buffer)) {
+                            clean[slot] = layout.panePaintRoot(slot);
+                        }
+                        changed = cardChanged || paneChanged || changed;
                     }
                 }
             }
             return changed || reply == "read";
+        }
+
+
+        // EN: Certify only a loaded editor or a vector document with accepted paint.
+        // RU: Подтвердить только загруженный редактор или векторный документ с принятым растром.
+        private function retainsPane(slot:Number, buffer:*):Boolean {
+            var vectors:* = this.vectors;
+            if (buffer is WorkspaceSource) {
+                return buffer.field != null;
+            }
+            return buffer == null && vectors.shelfIdentity(slot, true) != "";
+        }
+
+
+        // EN: Return the unchanged document roots from the last update, excluding the focused pane.
+        // RU: Вернуть неизменившиеся окна документов из последнего обхода без активного окна.
+        public function retainedPaneRoots(exceptSlot:Number):* {
+            var clean:* = this.cleanPaneRoots;
+            var result:* = [];
+            var slot:Number = 0;
+            if (clean != null) {
+                for (slot = 1; slot <= 8; slot = slot + 1) {
+                    if (slot != exceptSlot && clean[slot] != null) {
+                        result.push(clean[slot]);
+                    }
+                }
+            }
+            return result;
         }
 
 
@@ -519,6 +571,55 @@ package desktop {
             var buffers:* = this.buffers;
             return buffers[slot] is WorkspaceSource;
         }
+
+
+        // EN: Reserve the single named source stream for one project scan, without blocking.
+        // RU: Зарезервировать именованный поток исходников для одного обхода проекта без ожидания.
+        public function reserveProjectRead():Boolean {
+            var search:* = this.search;
+            if (this.flight != null || this.flushing || this.projectReading || search.pending) {
+                return false;
+            }
+            this.projectReading = true;
+            return true;
+        }
+
+
+        // EN: Make the source stream available to the regular editors after the scan.
+        // RU: Вернуть именованный поток штатным редакторам после окончания обхода проекта.
+        public function releaseProjectRead():void {
+            this.projectReading = false;
+        }
+
+
+        // EN: Lend current source buffers to the project shelf on the display owner.
+        // RU: Передать текущие буферы полке проекта только в потоке интерфейса.
+        public function projectBuffers(slot:Number):* {
+            var buffers:* = this.buffers;
+            var active:* = buffers[slot];
+            var open:* = [];
+            for (var index:Number = 1; index <= 8; index = index + 1) {
+                if (buffers[index] is WorkspaceSource) {
+                    open.push(buffers[index]);
+                }
+            }
+            return [active is WorkspaceSource ? active : null, open, this.history];
+        }
+
+        // EN: Keep a project scan across a selection change within the same live named group.
+        // RU: Сохранить обход проекта при выборе другой живой вкладки той же именованной группы.
+        public function sameSourceProject(previous:*, active:*):Boolean {
+            if (previous == null || active == null || previous.documentPath == "" || active.documentPath == "") {
+                return false;
+            }
+            var from:Number = Number("0x" + previous.identity.substr(0, 8));
+            var to:Number = Number("0x" + active.identity.substr(0, 8));
+            var buffers:* = this.buffers;
+            var layout:* = this.layout;
+            return buffers[from] === previous && buffers[to] === active && !this.boundSource(from) &&
+                !this.boundSource(to) && layout != null && layout.sameTabGroup(from, to);
+        }
+
 
         // EN: Report the committed terminal kind independently of its pane title.
         // RU: Сообщить тип опубликованного терминала независимо от заголовка.
@@ -609,11 +710,12 @@ package desktop {
             }
             var pane:* = field.parent;
             var unit:Number = movie.editorUnit(buffer);
-            if (debugOnly && unit == 0) {
+            var watchUnit:Number = movie.watchUnit(buffer);
+            if (debugOnly && unit == 0 && watchUnit == 0) {
                 return false;
             }
             buffer.sourceMenu(pane, pane.globalToLocal(new Point(event.stageX, event.stageY)), port, this.russian,
-                movie, unit > 0 ? movie.target(event, unit) : null);
+                movie, unit > 0 || watchUnit > 0 ? movie.target(event, unit, watchUnit) : null);
             return true;
         }
 

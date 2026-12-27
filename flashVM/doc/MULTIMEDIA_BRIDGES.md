@@ -17,7 +17,7 @@ StopSounds управляет явно зарегистрированными к
 [Остановка звука](AUDIO_CHANNELS.md)
 
 The C ABI separates decoding/capture, host playback/presentation and native
-input. Default NO_MEDIA retains custom bridges; MEDIA enables the real static
+input. NO_MEDIA profiles retain custom bridges; default MEDIA enables the real static
 FFmpeg decoder. No process invocation, hidden device open, background thread,
 implicit network connection or automatic input ActionScript dispatch is performed.
 Context output registration and AVM1/global stopping are documented in
@@ -63,7 +63,7 @@ MEDIA и OS_PORTS. Для speech/TTS/STT используется такой ж�
 Хостовые UI/device службы могут дополнительно требовать главный поток ОС.
 
 Sessions use unmanaged native allocations, not VM objects or the VM memory
-budget. No [FVM_Context](../src/core/runtime.hpp#L352) is retained. Host userdata, referenced labels and output
+budget. No [FVM_Context](../src/core/runtime.hpp#L379) is retained. Host userdata, referenced labels and output
 handles must outlive calls/sessions. [GC:] Managed VM values kept by a host
 callback need explicit existing VM roots; an opaque pointer is not a GC edge.
 Do not call VM APIs from an arbitrary device callback thread; enqueue a host-owned
@@ -346,7 +346,7 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_audio_stop` | function | [include/flashvm/multimedia.h:185](../include/flashvm/multimedia.h#L185) |
 | `fvm_audio_write` | function | [include/flashvm/multimedia.h:175](../include/flashvm/multimedia.h#L175) |
 | `fvm_camera_open` | function | [include/flashvm/multimedia.h:156](../include/flashvm/multimedia.h#L156) |
-| `FVM_Context` | struct | [src/core/runtime.hpp:352](../src/core/runtime.hpp#L352) |
+| `FVM_Context` | struct | [src/core/runtime.hpp:379](../src/core/runtime.hpp#L379) |
 | `fvm_device_poll` | function | [include/flashvm/multimedia.h:194](../include/flashvm/multimedia.h#L194) |
 | `FVM_DEVICE_WINDOWS_VK_MAX` | macro / define | [include/flashvm/multimedia.h:12](../include/flashvm/multimedia.h#L12) |
 | `FVM_DeviceBridge` | struct | [include/flashvm/multimedia.h:132](../include/flashvm/multimedia.h#L132) |

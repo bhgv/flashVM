@@ -1,11 +1,26 @@
 # FlashVM C89/C++98 API index
 
+- [Dedicated FFT and DMA admission](COMPUTE_PROVIDER.md): [fvm_runtime_create_with_compute](FVM_RUNTIME_CREATE_WITH_COMPUTE.md) · [fvm_runtime_compute_info](FVM_RUNTIME_COMPUTE_INFO.md).
+
+- [Runtime compute acceleration](COMPUTE_ACCELERATION.md): [fvm_runtime_acceleration](FVM_RUNTIME_ACCELERATION.md) · [fvm_runtime_copy_backend](FVM_RUNTIME_COPY_BACKEND.md) · [fvm_runtime_copy_bytes](FVM_RUNTIME_COPY_BYTES.md).
+
 - Linux SWF file window and independent IDE widgets: [EN](LINUX_SWF_FILE_WINDOW.md) / [RU](LINUX_SWF_FILE_WINDOW.ru.md).
 - SWF 1–43 and Flash Player 1–32 history: [EN](SWF_HISTORY.md) / [RU](SWF_HISTORY.ru.md).
 - SWF 10–51 / FP32 + AIR roadmap (R01–R55): [EN](SWF13_3D_ROADMAP.md) / [RU](SWF13_3D_ROADMAP.ru.md).
 
 [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](AIR_COMPATIBILITY_ROADMAP.md)
 - Limitations and access ledger: [EN](SWF_HOST_LIMITS.md) / [RU](SWF_HOST_LIMITS.ru.md).
+- Enhanced microphone, confirmed adapter and owner mailbox: [EN](AVM2_MICROPHONE_ENHANCED.md) / [RU](AVM2_MICROPHONE_ENHANCED.ru.md).
+  - [fvm_avm1_microphone_enhanced_init](FVM_AVM1_MICROPHONE_ENHANCED_INIT.md) · [fvm_avm1_microphone_enhanced_adapter](FVM_AVM1_MICROPHONE_ENHANCED_ADAPTER.md) · [fvm_avm1_microphone_enhanced_read](FVM_AVM1_MICROPHONE_ENHANCED_READ.md) · [fvm_avm1_microphone_enhanced_request](FVM_AVM1_MICROPHONE_ENHANCED_REQUEST.md) · [fvm_avm1_microphone_enhanced_take](FVM_AVM1_MICROPHONE_ENHANCED_TAKE.md) · [fvm_avm1_microphone_enhanced_complete](FVM_AVM1_MICROPHONE_ENHANCED_COMPLETE.md) · [fvm_avm1_microphone_enhanced_report_voice](FVM_AVM1_MICROPHONE_ENHANCED_REPORT_VOICE.md).
+
+- AVM2 API name profiles / Профили имён API: [EN](AVM2_API_PROFILE.md) / [RU](AVM2_API_PROFILE.ru.md).
+- Socket output progress / Ход записи Socket: [EN](AVM2_OUTPUT_PROGRESS.md) / [RU](AVM2_OUTPUT_PROGRESS.ru.md); [fvm_avm2_socket_pending](FVM_AVM2_SOCKET_PENDING.md).
+- SWF 13 bounded ZWS / Ограниченный ZWS: [EN](SWF13_ZWS.md) / [RU](SWF13_ZWS.ru.md). [Linker encoder](../../linker/swl_encode_zws.md).
+- TouchEvent and explicit host contacts / TouchEvent и явные контакты хоста: [EN](AVM2_TOUCH_EVENT.md) / [RU](AVM2_TOUCH_EVENT.ru.md); [shared FIFO / общая FIFO](INPUT_QUEUE.md).
+- Multitouch host capabilities and mode / Возможности и режим касаний: [EN](AVM2_MULTITOUCH.md) / [RU](AVM2_MULTITOUCH.ru.md).
+  - [fvm_input_set_max_touch_points](FVM_INPUT_SET_MAX_TOUCH_POINTS.md) · [fvm_input_get_max_touch_points](FVM_INPUT_GET_MAX_TOUCH_POINTS.md) · [fvm_input_set_multitouch_mode](FVM_INPUT_SET_MULTITOUCH_MODE.md) · [fvm_input_get_multitouch_mode](FVM_INPUT_GET_MULTITOUCH_MODE.md).
+- Gesture events / События жестов: [EN](AVM2_GESTURE_EVENTS.md) / [RU](AVM2_GESTURE_EVENTS.ru.md).
+  - [fvm_input_dispatch_gesture_event](FVM_INPUT_DISPATCH_GESTURE_EVENT.md) · [fvm_input_enqueue_gesture_event](FVM_INPUT_ENQUEUE_GESTURE_EVENT.md) · [fvm_input_set_gesture_event_mask](FVM_INPUT_SET_GESTURE_EVENT_MASK.md) · [fvm_input_get_gesture_event_mask](FVM_INPUT_GET_GESTURE_EVENT_MASK.md).
 
 - DisVM → FlashVM · AS3 [EN](DIS_AS3_PLAYBACK.md) / [RU](DIS_AS3_PLAYBACK.ru.md).
 - SWF 10 ContentElement, TextElement, GraphicElement / Элементы содержимого FTE: [EN](AVM2_SWF10_CONTENT_ELEMENT.md) / [RU](AVM2_SWF10_CONTENT_ELEMENT.ru.md).
@@ -13,6 +28,12 @@
 - SWF 10 FontMetrics / Метрики шрифта: [EN](AVM2_SWF10_FONT_METRICS.md) / [RU](AVM2_SWF10_FONT_METRICS.ru.md) · [getFontMetrics](AVM2_ELEMENT_FORMAT_GET_FONT_METRICS.md).
 - SWF 10 GroupElement / Составное содержимое FTE: [EN](AVM2_SWF10_GROUP_ELEMENT.md) / [RU](AVM2_SWF10_GROUP_ELEMENT.ru.md).
 - SWF 10 TextBlock, TabStop, TextJustifier / Настройки абзаца FTE: [EN](AVM2_SWF10_TEXT_BLOCK.md) / [RU](AVM2_SWF10_TEXT_BLOCK.ru.md).
+- FTE logical atoms and validity / Атомы FTE и validity: [EN](AVM2_FTE_ATOMS.md) / [RU](AVM2_FTE_ATOMS.ru.md).
+- TextBlock navigation / Навигация TextBlock: [EN](AVM2_FTE_BOUNDARY.md) / [RU](AVM2_FTE_BOUNDARY.ru.md).
+- Homogeneous FTE group layout / Компоновка однородных групп FTE: [EN](AVM2_FTE_GROUP_LAYOUT.md) / [RU](AVM2_FTE_GROUP_LAYOUT.ru.md).
+- FTE mixed faces and sizes / Разные шрифты и размеры FTE: [EN](AVM2_FTE_MIXED_FACES.md) / [RU](AVM2_FTE_MIXED_FACES.ru.md).
+- FTE mixed colors and opacity / Разные цвета и прозрачность FTE: [EN](AVM2_FTE_MIXED_PAINT.md) / [RU](AVM2_FTE_MIXED_PAINT.ru.md).
+- FTE START tab stops / Позиции табуляции START: [EN](AVM2_FTE_START_TABS.md) / [RU](AVM2_FTE_START_TABS.ru.md).
 - Native TextLine scene and chain / Нативные строки TextLine: [EN](AVM2_SWF10_TEXT_LINE.md) / [RU](AVM2_SWF10_TEXT_LINE.ru.md).
 - Native FTE first line composition / Нативная компоновка строки: [EN](AVM2_FTE_LINE_LAYOUT.md) / [RU](AVM2_FTE_LINE_LAYOUT.ru.md).
 - SWF 10 FontDescription · CFF [EN](AVM2_SWF10_FONT_DESCRIPTION.md) / [RU](AVM2_SWF10_FONT_DESCRIPTION.ru.md).
@@ -75,6 +96,10 @@
 - [stage.h](../include/flashvm/stage.h): host background/quality plus [fvm_stage_request_update](../include/flashvm/stage.h#L100), [fvm_stage_get_update](../include/flashvm/stage.h#L105) and [fvm_stage_take_update](../include/flashvm/stage.h#L111) ([EN](UPDATE_AFTER_EVENT.md) / [RU](UPDATE_AFTER_EVENT.ru.md)).
 - [`fvm_stage_prepare_render`](../include/flashvm/stage.h#L118) delivers pending AS3 render events before a fresh stage capture ([EN](FVM_STAGE_PREPARE_RENDER.md) / [RU](FVM_STAGE_PREPARE_RENDER.ru.md)).
 - [`fvm_stage_get_frame_rate`](FVM_STAGE_GET_FRAME_RATE.md) reads the effective playback clock in frames per second. [Русский](FVM_STAGE_GET_FRAME_RATE.ru.md)
+- [StageVideo objects, viewport, NetStream and Camera](AVM2_STAGE_VIDEO.md) ([Русский](AVM2_STAGE_VIDEO.ru.md)).
+- [StageVideo source crop: read](FVM_STAGE_VIDEO_GET_SAMPLING.md) · [set](FVM_STAGE_VIDEO_SET_SAMPLING.md) · [Camera attachment](FVM_STAGE_VIDEO_ATTACH_CAMERA.md).
+- [StageVideo event classes and owner notifications](AVM2_STAGE_VIDEO_EVENTS.md) ([Русский](AVM2_STAGE_VIDEO_EVENTS.ru.md)).
+- [Native video planes](STAGE_VIDEO_PLANES.md): shared owner C API for NetStream and Camera frame presentation, viewport and revisioned RGBA snapshots. [Русский](STAGE_VIDEO_PLANES.ru.md)
 - [clip_actions.h](../include/flashvm/clip_actions.h): [fvm_movieclip_dispatch_clip_actions](../include/flashvm/clip_actions.h#L58), [`fvm_movieclip_dispatch_clip_input`](../include/flashvm/clip_actions.h#L76) for retained scene records, [`fvm_movieclip_dispatch_input`](../include/flashvm/clip_actions.h#L93) for records plus methods ([EN](CLIP_INPUT_METHODS.md) / [RU](CLIP_INPUT_METHODS.ru.md)), and individual FVM_CLIP_EVENT_* selectors ([EN](CLIP_ACTIONS.md) / [RU](CLIP_ACTIONS.ru.md)).
 - [movieclip.h](../include/flashvm/movieclip.h): host-authored clip frames, vector rendering and [fvm_movieclip_advance](../include/flashvm/movieclip.h#L167) ([EN ticks](MOVIECLIP_TICKS.md) / [RU](MOVIECLIP_TICKS.ru.md)).
 - `include/flashvm/standard.h`: standard installation and primitive conversion.
@@ -160,7 +185,8 @@ Persistent RTMP receiver [setup](FVM_AVM1_SET_RTMP_TRANSPORT.md) and
 
 Microphone capture [setup](AVM1_MICROPHONE.md),
 [source registration](FVM_AVM1_SET_MICROPHONE_SOURCE.md),
-[capture rate](FVM_AVM1_MICROPHONE_RATE.md) and [PCM block](FVM_AVM1_MICROPHONE_FRAME.md).
+[capture rate](FVM_AVM1_MICROPHONE_RATE.md) and [PCM block](FVM_AVM1_MICROPHONE_FRAME.md). [Echo request](FVM_AVM1_MICROPHONE_ECHO_REQUESTED.md) · [PCM reference](FVM_AVM1_MICROPHONE_FRAME_WITH_REFERENCE.md).
+[Microphone FFT mode](MICROPHONE_SPECTRAL.md) · [set](FVM_AVM1_MICROPHONE_SET_SPECTRAL_MODE.md) · [get](FVM_AVM1_MICROPHONE_GET_SPECTRAL_MODE.md).
 Захват микрофона · [Настройка](AVM1_MICROPHONE.ru.md) ·
 [Регистрация](FVM_AVM1_SET_MICROPHONE_SOURCE.ru.md) ·
 [Частота](FVM_AVM1_MICROPHONE_RATE.ru.md) · [Блок PCM](FVM_AVM1_MICROPHONE_FRAME.ru.md).
@@ -215,6 +241,10 @@ macOS Intel classic JIT memory policy, frame chain and host preparation / пам
 [`fvm_movieclip_render_view`](../include/flashvm/movieclip.h#L189) projects rendering without modifying script poses.
 Full parameters, ownership, errors and restrictions:
 [EN](DESKTOP_FRONTEND.md#new-public-vm-api) / [RU](DESKTOP_FRONTEND.ru.md#новые-публичные-функции-vm).
+Native StageVideo: [plane ownership and C API](STAGE_VIDEO_PLANES.md) /
+[РУ](STAGE_VIDEO_PLANES.ru.md); [fvm_stage_video_composite](FVM_STAGE_VIDEO_COMPOSITE.md)
+places snapshots beneath the display list ([RU](FVM_STAGE_VIDEO_COMPOSITE.ru.md)).
+
 ## Incremental StartSound mixing
 
 [`fvm_swf_sound_mixer_create`](../include/flashvm/swf_sound_mixer.h#L88), [`fvm_swf_sound_mixer_submit`](../include/flashvm/swf_sound_mixer.h#L95),
@@ -327,8 +357,16 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_audio_stop_binding_close` | function | [include/flashvm/audio_stop.h:24](../include/flashvm/audio_stop.h#L24) |
 | `fvm_audio_stop_binding_create` | function | [include/flashvm/audio_stop.h:19](../include/flashvm/audio_stop.h#L19) |
 | `FVM_AudioQueueBackend` | struct | [include/flashvm/swf_sound_output.h:18](../include/flashvm/swf_sound_output.h#L18) |
+| `fvm_avm1_microphone_enhanced_adapter` | function | [include/flashvm/avm1_microphone.h:123](../include/flashvm/avm1_microphone.h#L123) |
+| `fvm_avm1_microphone_enhanced_complete` | function | [include/flashvm/avm1_microphone.h:163](../include/flashvm/avm1_microphone.h#L163) |
+| `fvm_avm1_microphone_enhanced_init` | function | [include/flashvm/avm1_microphone.h:111](../include/flashvm/avm1_microphone.h#L111) |
+| `fvm_avm1_microphone_enhanced_read` | function | [include/flashvm/avm1_microphone.h:133](../include/flashvm/avm1_microphone.h#L133) |
+| `fvm_avm1_microphone_enhanced_report_voice` | function | [include/flashvm/avm1_microphone.h:170](../include/flashvm/avm1_microphone.h#L170) |
+| `fvm_avm1_microphone_enhanced_request` | function | [include/flashvm/avm1_microphone.h:143](../include/flashvm/avm1_microphone.h#L143) |
+| `fvm_avm1_microphone_enhanced_take` | function | [include/flashvm/avm1_microphone.h:153](../include/flashvm/avm1_microphone.h#L153) |
 | `fvm_avm1_set_file_host_ex` | function | [include/flashvm/avm1_file_reference.h:107](../include/flashvm/avm1_file_reference.h#L107) |
 | `fvm_avm2_file_load_complete` | function | [include/flashvm/avm1_file_reference.h:136](../include/flashvm/avm1_file_reference.h#L136) |
+| `fvm_avm2_socket_pending` | function | [include/flashvm/avm2_socket.h:27](../include/flashvm/avm2_socket.h#L27) |
 | `fvm_call` | function | [include/flashvm/value.h:204](../include/flashvm/value.h#L204) |
 | `FVM_Config` | struct | [include/flashvm/flashvm.h:55](../include/flashvm/flashvm.h#L55) |
 | `fvm_config_init` | function | [include/flashvm/flashvm.h:70](../include/flashvm/flashvm.h#L70) |
@@ -336,14 +374,22 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_context_destroy` | function | [include/flashvm/flashvm.h:86](../include/flashvm/flashvm.h#L86) |
 | `fvm_input_add_key_listener` | function | [include/flashvm/keyboard.h:88](../include/flashvm/keyboard.h#L88) |
 | `fvm_input_clip_key_code` | function | [include/flashvm/keyboard.h:68](../include/flashvm/keyboard.h#L68) |
+| `fvm_input_dispatch_gesture_event` | function | [include/flashvm/gesture_event.h:62](../include/flashvm/gesture_event.h#L62) |
 | `fvm_input_dispatch_key_listeners` | function | [include/flashvm/keyboard.h:117](../include/flashvm/keyboard.h#L117) |
 | `fvm_input_dispatch_keyboard` | function | [include/flashvm/keyboard.h:108](../include/flashvm/keyboard.h#L108) |
+| `fvm_input_enqueue_gesture_event` | function | [include/flashvm/input_queue.h:63](../include/flashvm/input_queue.h#L63) |
+| `fvm_input_get_gesture_event_mask` | function | [include/flashvm/gesture_event.h:71](../include/flashvm/gesture_event.h#L71) |
 | `fvm_input_get_keyboard` | function | [include/flashvm/keyboard.h:77](../include/flashvm/keyboard.h#L77) |
 | `fvm_input_get_keyboard_focus` | function | [include/flashvm/keyboard.h:102](../include/flashvm/keyboard.h#L102) |
+| `fvm_input_get_max_touch_points` | function | [include/flashvm/touch.h:69](../include/flashvm/touch.h#L69) |
+| `fvm_input_get_multitouch_mode` | function | [include/flashvm/touch.h:78](../include/flashvm/touch.h#L78) |
 | `fvm_input_remove_key_listener` | function | [include/flashvm/keyboard.h:92](../include/flashvm/keyboard.h#L92) |
 | `fvm_input_reset_keyboard` | function | [include/flashvm/keyboard.h:81](../include/flashvm/keyboard.h#L81) |
+| `fvm_input_set_gesture_event_mask` | function | [include/flashvm/gesture_event.h:70](../include/flashvm/gesture_event.h#L70) |
 | `fvm_input_set_keyboard` | function | [include/flashvm/keyboard.h:73](../include/flashvm/keyboard.h#L73) |
 | `fvm_input_set_keyboard_focus` | function | [include/flashvm/keyboard.h:97](../include/flashvm/keyboard.h#L97) |
+| `fvm_input_set_max_touch_points` | function | [include/flashvm/touch.h:68](../include/flashvm/touch.h#L68) |
+| `fvm_input_set_multitouch_mode` | function | [include/flashvm/touch.h:77](../include/flashvm/touch.h#L77) |
 | `FVM_MEDIA_AUDIO_MIX_MAX_INPUTS` | macro / define | [include/flashvm/multimedia.h:19](../include/flashvm/multimedia.h#L19) |
 | `fvm_meta_call` | function | [include/flashvm/meta_call.h:22](../include/flashvm/meta_call.h#L22) |
 | `fvm_meta_register` | function | [include/flashvm/metamethod.h:22](../include/flashvm/metamethod.h#L22) |
@@ -356,11 +402,16 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_movieclip_set_sound_callback` | function | [include/flashvm/movieclip.h:26](../include/flashvm/movieclip.h#L26) |
 | `fvm_movieclip_swf_document_info` | function | [include/flashvm/movieclip.h:42](../include/flashvm/movieclip.h#L42) |
 | `FVM_MovieClipSoundCallback` | callback typedef | [include/flashvm/movieclip.h:21](../include/flashvm/movieclip.h#L21) |
-| `FVM_Object` | struct | [src/core/runtime.hpp:230](../src/core/runtime.hpp#L230) |
+| `FVM_Object` | struct | [src/core/runtime.hpp:232](../src/core/runtime.hpp#L232) |
 | `fvm_object_call` | function | [include/flashvm/value.h:184](../include/flashvm/value.h#L184) |
 | `fvm_register_function` | function | [include/flashvm/value.h:153](../include/flashvm/value.h#L153) |
 | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |
+| `fvm_runtime_acceleration` | function | [include/flashvm/acceleration.h:26](../include/flashvm/acceleration.h#L26) |
+| `fvm_runtime_compute_info` | function | [include/flashvm/compute_provider.h:82](../include/flashvm/compute_provider.h#L82) |
+| `fvm_runtime_copy_backend` | function | [include/flashvm/acceleration.h:33](../include/flashvm/acceleration.h#L33) |
+| `fvm_runtime_copy_bytes` | function | [include/flashvm/acceleration.h:44](../include/flashvm/acceleration.h#L44) |
 | `fvm_runtime_create` | function | [include/flashvm/flashvm.h:74](../include/flashvm/flashvm.h#L74) |
+| `fvm_runtime_create_with_compute` | function | [include/flashvm/compute_provider.h:72](../include/flashvm/compute_provider.h#L72) |
 | `fvm_runtime_destroy` | function | [include/flashvm/flashvm.h:78](../include/flashvm/flashvm.h#L78) |
 | `fvm_scene3d_clip_get_pose` | function | [include/flashvm/scene3d.h:134](../include/flashvm/scene3d.h#L134) |
 | `fvm_scene3d_clip_relative_pose` | function | [include/flashvm/scene3d.h:362](../include/flashvm/scene3d.h#L362) |
@@ -385,6 +436,7 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_stage_set_quality` | function | [include/flashvm/stage.h:67](../include/flashvm/stage.h#L67) |
 | `fvm_stage_take_update` | function | [include/flashvm/stage.h:111](../include/flashvm/stage.h#L111) |
 | `fvm_stage_toggle_quality` | function | [include/flashvm/stage.h:72](../include/flashvm/stage.h#L72) |
+| `fvm_stage_video_composite` | function | [include/flashvm/stage_video.h:153](../include/flashvm/stage_video.h#L153) |
 | `fvm_standard_keyboard_install` | function | [include/flashvm/keyboard.h:127](../include/flashvm/keyboard.h#L127) |
 | `fvm_standard_selection_install` | function | [include/flashvm/keyboard.h:123](../include/flashvm/keyboard.h#L123) |
 | `fvm_swf_font4_open` | function | [include/flashvm/swf_font4.h:34](../include/flashvm/swf_font4.h#L34) |

@@ -4,6 +4,7 @@
 #include "../render/quality_internal.hpp"
 
 #include "bitmap_fill.hpp"
+#include "shader_paint.hpp"
 #include "bitmap_state.hpp"
 #include "connection/net_video_access.hpp"
 #include "movieclip_scene.hpp"
@@ -238,6 +239,11 @@ FVM_Result fvm_movieclip_bitmap_draw(FVM_Context *c,
     }
     /* [GC:] The scene paint retains this descriptor throughout the native render barrier. */
     FVM_Object *record = b->second.object;
+    if (fvm_shader_paint_record(record))
+    {
+        return fvm_movieclip_shader_draw(c, *record, world, path, destination,
+            multiply_values, add, even_odd, stroke_width, cap, join, recording, miter_limit, projection);
+    }
     Properties::iterator s = record->properties.find("source");
     if (s == record->properties.end() || s->second.type != FVM_VALUE_OBJECT || !s->second.object ||
         s->second.object->owner != c)
@@ -357,6 +363,10 @@ FVM_Result fvm_movieclip_bitmap_draw_mesh(FVM_Context *c, FVM_Object *part,
         return FVM_INVALID_ARGUMENT;
     }
     FVM_Object *record = b->second.object;
+    if (fvm_shader_paint_record(record))
+    {
+        return FVM_UNSUPPORTED;
+    }
     Properties::iterator source_field = record->properties.find("source");
     if (source_field == record->properties.end() || source_field->second.type != FVM_VALUE_OBJECT ||
         !source_field->second.object || source_field->second.object->owner != c)

@@ -203,7 +203,9 @@ int main()
     const bool ok = amf_playback(runtime, FVM_EXECUTION_INTERPRETER, 10, graph, verify) &&
         amf_playback(runtime, FVM_EXECUTION_INTERPRETER, 9, graph, verify) &&
         amf_playback(runtime, FVM_EXECUTION_JIT, 10, graph, verify) &&
-        amf_playback(runtime, FVM_EXECUTION_JIT, 9, graph, verify);
+        amf_playback(runtime, FVM_EXECUTION_JIT, 9, graph, verify) &&
+        amf_playback(runtime, FVM_EXECUTION_INTERPRETER, 10, graph, verify, FVM_AVM2_API_FP9) &&
+        amf_playback(runtime, FVM_EXECUTION_JIT, 10, graph, verify, FVM_AVM2_API_FP9);
     fvm_runtime_destroy(runtime);
     if (ok)
     {

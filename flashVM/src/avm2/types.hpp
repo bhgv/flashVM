@@ -240,7 +240,23 @@ enum Type
     GroupElementType, /* Composite FTE content / Составное содержимое FTE. */
     TabStopType, TextJustifierType, SpaceJustifierType, EastAsianJustifierType, TextBlockType,
     VectorTabStopType, /* Vector.<TabStop> or null / Вектор табуляции или null. */
-    TextLineType /* Native text line display node / Нативный узел строки. */
+    TextLineType, /* Native text line display node / Нативный узел строки. */
+    ShaderType, ShaderDataType, ShaderParameterType, ShaderInputType,
+    ShaderParameterTypeType, ShaderPrecisionType, ShaderJobType, ShaderFilterType, /* Shader references / Ссылки Shader. */
+    ShaderEventType, /* EN: ShaderEvent reference or null. / RU: Ссылка ShaderEvent или null. */
+    GraphicsShaderFillType, /* EN: GraphicsShaderFill reference or null. / RU: Ссылка GraphicsShaderFill или null. */
+    TouchEventType, /* EN: TouchEvent reference or null. RU: Ссылка TouchEvent или null. */
+    GestureEventType, TransformGestureEventType, PressAndTapGestureEventType,
+    VectorStringType, VectorNestedStringType, /* EN: String vectors. RU: Векторы строк. */
+    VectorBitmapDataType, /* EN: BitmapData reference vector. RU: Вектор ссылок BitmapData. */
+    MouseCursorDataType, /* EN: Cursor metadata and frame references. RU: Метаданные и ссылки кадров. */
+    StageVideoAvailabilityEventType, /* EN: Managed availability event. RU: Управляемое событие доступности. */
+    StageVideoEventType, /* EN: Managed render state event. RU: Управляемое событие состояния вывода. */
+    StageVideoAvailabilityType, /* EN: Availability constants class. RU: Класс констант доступности. */
+    StageVideoType, /* EN: Stage-owned plane or null. RU: Видеоплоскость Stage или null. */
+    VectorStageVideoType, /* EN: Vector.<StageVideo> or null. RU: Вектор плоскостей или null. */
+    MicrophoneEnhancedOptionsType, /* EN: Copied enhanced settings. RU: Копия настроек. */
+    OutputProgressEventType /* EN: Number-valued progress fields. RU: Числовые поля прогресса. */
 };
 
 
@@ -249,6 +265,15 @@ enum Type
 inline bool is_error_type(Type type)
 {
     return type >= ErrorType && type <= StackOverflowErrorType;
+}
+
+
+/* EN: Identify appended payload event reference types.
+ * RU: Распознать добавленные ссылочные типы событий с данными. */
+inline bool appended_payload_event_type(Type type)
+{
+    return type == StageVideoAvailabilityEventType || type == StageVideoEventType ||
+        type == OutputProgressEventType;
 }
 
 

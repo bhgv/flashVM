@@ -105,7 +105,12 @@ package desktop {
 
         // EN/RU: Keep document presentation out of a window drag / отложить показ документа до отпускания окна.
         public function movingWindow():Boolean {
-            return this.pane != null || this.paneControl is ScenePalette || this.paneControl is AuxiliaryWindow;
+            return this.pane != null || this.movingCompanion();
+        }
+
+        // EN/RU: A companion moves locally / вспомогательное окно перемещается локально.
+        public function movingCompanion():Boolean {
+            return this.paneControl is ScenePalette || this.paneControl is AuxiliaryWindow;
         }
 
         public function captured():Boolean {
@@ -257,15 +262,18 @@ package desktop {
                 layout.moveRoot(target, Math.max(near.x, Math.min(far.x, this.left + dx)),
                     Math.max(near.y, Math.min(far.y, this.top + dy)));
             }
-            var mini:* = layout.atlas;
-            mini.place(target.slot, target);
-            if (!this.resize && (dx != 0 || dy != 0 || this.renderedDrag)) {
+            if (!released && !this.resize && (dx != 0 || dy != 0 || this.renderedDrag)) {
                 position = plane.localToGlobal(new Point(target.x, target.y));
                 if (port != null && port.previewPaneDrag != null) {
                     this.renderedDrag = port.previewPaneDrag(key, origin[0], origin[1],
                         position.x - origin[2].x, position.y - origin[2].y, this.atShelf(target));
+                    if (this.renderedDrag) {
+                        return;
+                    }
                 }
             }
+            var mini:* = layout.atlas;
+            mini.place(target.slot, target);
         }
 
         // EN: Dock once only the right edge remains under the left rail.

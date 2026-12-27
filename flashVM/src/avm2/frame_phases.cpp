@@ -3,6 +3,7 @@
  * RU: Выполнять кадровые фазы AS3 на удерживаемых корнях сцены хоста.
  */
 #include "frame_phases.hpp"
+#include "shader_job_async.hpp"
 #include "display_events.hpp"
 #include "events.hpp"
 #include "frame_subscriptions.hpp"
@@ -326,7 +327,17 @@ FVM_Result FramePhases::construct_pending(FVM_Object &root, const fvm_detail::ve
 FVM_Result FramePhases::begin(FVM_Object &root, const fvm_detail::vector<FVM_Object *> &levels)
 {
     recording_seeks_ = true;
-    FVM_Result result = event(root, levels, EnterFrame);
+    FVM_ObjectRootScope retained(context_, &root);
+    FVM_Result result = FVM_OK;
+    if (context_ && context_->shader_jobs)
+    {
+        FVM_NativeCallGuard::RootedRegion rooted(guard_);
+        result = poll_shader_jobs(context_, work_);
+    }
+    if (result == FVM_OK)
+    {
+        result = event(root, levels, EnterFrame);
+    }
     recording_seeks_ = false;
     construction_.pause();
     if (result == FVM_OK)

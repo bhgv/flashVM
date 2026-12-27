@@ -807,6 +807,11 @@ static FVM_Result script_worker(FVM_Context *c, const FVM_Value *in, FVM_Value *
             return r;
         }
     }
+    binding = fvm_context_set_avm2_api_profile(c, t->setup.api_profile);
+    if (binding != FVM_OK)
+    {
+        return binding;
+    }
     if (t->setup.movie_version)
     {
         FVM_Result status = fvm_primitive_activate_loaded(c);
@@ -948,6 +953,7 @@ static FVM_Result run_worker(FVM_Context *c, unsigned int n, const FVM_Value *a,
     t->setup = c->async_setup;
     t->setup.mode = c->execution_mode.mode;
     t->setup.movie_version = c->swf_loaded ? c->swf_info.version : 0;
+    t->setup.api_profile = c->avm2_api_profile;
     try
     {
         t->name = a[0].string;

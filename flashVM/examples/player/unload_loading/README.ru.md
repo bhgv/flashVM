@@ -1,5 +1,8 @@
 # Очистка клипа, отмена загрузок и новая загрузка
 
+**Сборка:** готовые файлы создаются из исходников; см. [сборку без бинарей в Git](../../../../docs/SOURCE-ONLY.ru.md).
+
+
 [English](README.md) · [Каталог](../../README.md#example-player-unload_loading) ·
 [Точный контракт](../../../doc/MOVIE_UNLOAD.ru.md).
 
@@ -10,7 +13,7 @@ grandchild и новая загрузка формы в прежний экзе�
 удаление имени ребёнка, отсутствие poison из отменённого ответа и новые значения.
 
 Файлы: построчно прокомментированный [C](main.c), [AS-эскиз](start.as),
-самостоятельный [генератор](make_movies.py), готовый [SWF](start.swf),
+самостоятельный [генератор](make_movies.py), готовый `SWF`,
 формы [slow](slow.txt)/[never](never.txt)/[peer](peer.txt)/[fresh](fresh.txt),
 локальный [сервер с задержкой](serve.py). AS — пояснение кадров; SWF непосредственно
 создаётся генератором без импорта тестов и без незавершённого backend компилятора.
@@ -73,7 +76,7 @@ close/error выполняется join, принудительного унич
 ./build-unload/frontend/flashvm_example_unload_loading --embedded http://127.0.0.1:8000/start.swf
 ```
 
-Генератор также создаёт [movie.inc](movie.inc), неизменяемый массив SWF, линкуемый
+Генератор также создаёт `movie.inc`, неизменяемый массив SWF, линкуемый
 с C-программой. Источник [FVM_DESKTOP_SOURCE_MEMORY](../../../frontend/common/source.h#L6) заимствует массив; размер берётся
 через sizeof, не strlen. URL задаёт происхождение, стартовый ресурс не скачивается.
 Относительные slow/peer/fresh используют его сетевой каталог, в том числе после
@@ -83,7 +86,7 @@ close/error выполняется join, принудительного унич
 
 ## Корневой вариант и звук с v0.697
 
-Генератор создаёт [root_start.swf](root_start.swf), [root_movie.inc](root_movie.inc)
+Генератор создаёт `root_start.swf`, `root_movie.inc`
 и пояснительный [AS](root_start.as). Сохранённый onEnterFrame очищает `_level0`,
 проверяет собственное свойство/пустой timeline и ждёт относительную форму fresh.
 Отменяются child и root запросы; peer здесь не сохраняется, поскольку всё дерево
@@ -102,8 +105,8 @@ child/root × URL/embedded. `--root` выбирает встроенный root 
 в глобальную loadVariables. Цель сохраняет точную идентичность без target.toString;
 объектная, строковая и method формы используют общую ограниченную owner-очередь.
 
-Генератор также создаёт [numbered_start.swf](numbered_start.swf) и
-[numbered_next.swf](numbered_next.swf); пояснение — [numbered.as](numbered.as).
+Генератор также создаёт `numbered_start.swf` и
+`numbered_next.swf`; пояснение — [numbered.as](numbered.as).
 Тот же C-хост запускается с `http://127.0.0.1:8000/numbered_start.swf` (URL mode).
 Он отменяет старые child/root запросы через unloadMovieNum(0), загружает новый
 корень через loadMovieNum(..., "0", "GET") и ждёт относительный fresh.txt.

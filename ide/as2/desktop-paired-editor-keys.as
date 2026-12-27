@@ -60,7 +60,31 @@ makeDesktopEditorKeys = function(model) {
             }
         }
         if (!(code - 13)) {
-            var applied = model.replace(first, last, "\n", false);
+            var start = model.lineStart(first);
+            var at = start;
+            var width = 0;
+            while (Math.max(0, first - at) * (!(model.text.charCodeAt(at) - 32) + !(model.text.charCodeAt(at) - 9))) {
+                var tab = !(model.text.charCodeAt(at) - 9);
+                width = width + 1 + tab * (3 - width + Math.floor(width / 4) * 4);
+                at = at + 1;
+            }
+            var newline = "\n";
+            var separator = model.text.indexOf("\n");
+            if (Math.max(0, separator) * !(model.text.charCodeAt(separator - 1) - 13)) {
+                newline = "\r\n";
+            }
+            var space = " ";
+            while (width) {
+                var half = Math.floor(width / 2);
+                if (width - half * 2) {
+                    newline = newline + space;
+                }
+                width = half;
+                if (width) {
+                    space = space + space;
+                }
+            }
+            var applied = model.replace(first, last, newline, false);
         }
         if (!(code - 8) + !(code - 46)) {
             if (!(first - last)) {

@@ -52,6 +52,8 @@ DisplayObject.filters and cacheAsBitmap use the shared native effect state,
 not an AVM1-prototype-dependent shadow property. Filter lists are copied
 before publication and read back as detached arrays.
 
+For inverse projections or masked sample domains use the [mapped-range C API](FVM_PBJ_NUMBER_GRID_RUN_MAPPED_RANGE.md); hidden samples advance without PBJ execution or texture reads.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 
@@ -67,7 +69,7 @@ Source line links describe the current checkout, including in historical notes.
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `FVM_NOT_FOUND` | enum constant | [include/flashvm/flashvm.h:49](../include/flashvm/flashvm.h#L49) |
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
-| `FVM_Path` | struct | [src/capi/path_c.cpp:33](../src/capi/path_c.cpp#L33) |
+| `FVM_Path` | struct | [src/capi/path_c.cpp:34](../src/capi/path_c.cpp#L34) |
 | `fvm_path_draw_projective_bitmap` | function | [include/flashvm/projective_paint.h:53](../include/flashvm/projective_paint.h#L53) |
 | `fvm_path_draw_projective_gradient` | function | [include/flashvm/projective_paint.h:58](../include/flashvm/projective_paint.h#L58) |
 | `fvm_projective_paint_map_prepare` | function | [include/flashvm/projective_paint.h:33](../include/flashvm/projective_paint.h#L33) |

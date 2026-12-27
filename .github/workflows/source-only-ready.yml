@@ -1,15 +1,19 @@
 # Copyright (c) 2026 bhgv
-# EN: Validate source-only FP11.0 Socket output progress, ZWS and SIMD on ARM64.
-# RU: Проверить ход Socket FP11.0, ZWS и SIMD на ARM64 из исходников.
-name: R11 Socket published tree ARM64
+# EN: Verify independent markerless ZWS corpus on native x86-64 and ARM64.
+# RU: Проверить независимый корпус ZWS без маркера на x86-64 и ARM64.
+name: R11 independent markerless ZWS
 on:
     push:
         branches: [source-only-v02572-prep]
 permissions:
     contents: read
 jobs:
-    arm:
-        runs-on: ubuntu-24.04-arm
+    native:
+        strategy:
+            fail-fast: false
+            matrix:
+                runner: [ubuntu-24.04, ubuntu-24.04-arm]
+        runs-on: ${{ matrix.runner }}
         timeout-minutes: 55
         outputs:
             tree: ${{ steps.candidate.outputs.tree }}
@@ -17,25 +21,22 @@ jobs:
             - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
               with:
                   fetch-depth: 1
-            - name: Verify published tree and prepare the test host
+            - name: Verify exact candidate tree and prepare the test host
               id: candidate
               run: |
                   set -eu
-                  base=5b58bf1c11fe7535aa5cbc932028b74bbc82a07d
+                  base=f435034ec95ccaab22c85ee0d725b4929d2466b6
                   git fetch --no-tags --depth=1 https://github.com/bhgv/flashVM.git "$base"
-                  git checkout --detach FETCH_HEAD
-                  test "$(git rev-parse HEAD)" = "$base"
-                  test "$(cat flashVM/VERSION.txt)" = 0.2668
-                  python3 flashVM/scripts/link_documentation_sources.py
-                  git add -u
-                  git diff --cached --check
+                  git rm .github/workflows/source-only-ready.yml
+                  git diff --cached "$base" --check
+                  test "$(cat flashVM/VERSION.txt)" = 0.2671
                   python3 tools/test_source_only.py
                   python3 tools/check_source_only.py
                   python3 flashVM/scripts/link_documentation_sources.py --check
-                  test "$(git write-tree)" = b3962abdfac252ccd5f97692398ff64dab0ce081
+                  test "$(git write-tree)" = 03933e5464cb2fc1725bbc2d4d5054f961ff5282
                   echo "tree=$(git write-tree)" >> "$GITHUB_OUTPUT"
                   sudo apt-get update
-                  sudo apt-get install -y build-essential python3-fonttools python3-pil default-jre-headless ninja-build
+                  sudo apt-get install -y build-essential python3-fonttools python3-pil default-jre-headless ninja-build liblzma-dev
                   python3 ide/build_desktop_help.py "$RUNNER_TEMP/help"
                   python3 ide/tests/check_global_help.py "$RUNNER_TEMP/help"
             - name: Build original CMake 3.10.3
@@ -51,7 +52,7 @@ jobs:
                   make -j4
                   echo "CMAKE=$PWD/bin/cmake" >> "$GITHUB_ENV"
                   echo "CTEST=$PWD/bin/ctest" >> "$GITHUB_ENV"
-            - name: Test real interpreter and JIT, historical profiles and C90 host
+            - name: Test both engines with strict independent LZMA1 streams
               run: |
                   set -euo pipefail
                   root="$PWD"
@@ -63,13 +64,15 @@ jobs:
                   "$CMAKE" -G Ninja "$root/flashVM" -DCMAKE_BUILD_TYPE=Release \
                       -DFVM_DEFS_FILE="$root/flashVM/cmake/profiles/minimal-jit.defs" \
                       -DFVM_ENABLE_STYXRPC=OFF -DFVM_BUILD_DESKTOP_FRONTEND=OFF \
-                      -DFVM_BUILD_TESTS=ON -DFVM_BUILD_EXAMPLES=ON -DFVM_RUFFLE_ASC_ROOT="$ruffle"
-                  for target in flashvm_tests_avm2_output_progress flashvm_tests_avm2_zws flashvm_tests_avm2_api_profiles flashvm_tests_avm1_xml_socket_os_ports flashvm_tests_swf_compressed flashvm_examples_embedding_avm2_api_profile_main flashvm_tests_compute_acceleration flashvm_tests_compute_provider flashvm_tests_microphone_spectral flashvm_examples_embedding_compute_acceleration_main; do
+                      -DFVM_BUILD_TESTS=ON -DFVM_BUILD_EXAMPLES=ON -DFVM_RUFFLE_ASC_ROOT="$ruffle" \
+                      -DFVM_TEST_ZWS_MARKERLESS=ON
+                  for target in flashvm_tests_avm2_zws flashvm_tests_swf_compressed flashvm_tests_avm2_output_progress; do
                       "$CMAKE" --build . --target "$target" -- -j4
                   done
-                  "$CTEST" -V -j3 -R '^(flashvm_tests_(avm2_output_progress|avm2_zws|avm2_api_profiles|avm1_xml_socket_os_ports|swf_compressed|compute_acceleration|compute_provider|microphone_spectral)|flashvm_examples_embedding_(avm2_api_profile|compute_acceleration)_main)$' | tee "$RUNNER_TEMP/arm-tests.log"
-                  grep -F '100% tests passed, 0 tests failed out of 10' "$RUNNER_TEMP/arm-tests.log"
-                  test "$(grep -c 'Output progress SWF .*: PASS native=' "$RUNNER_TEMP/arm-tests.log")" = 48
-                  grep -E 'Output progress SWF 13 profile (0|1100) engine 2 network 1: PASS native=[1-9]' "$RUNNER_TEMP/arm-tests.log"
-                  grep -E 'Startup FFT CPU backend=' "$RUNNER_TEMP/arm-tests.log"
-                  if grep -Eq 'Not Run|Skipped' "$RUNNER_TEMP/arm-tests.log"; then exit 1; fi
+                  "$CTEST" -V -j3 -R '^flashvm_tests_(avm2_zws|swf_compressed|avm2_output_progress)$' | tee "$RUNNER_TEMP/native-tests.log"
+                  grep -F '100% tests passed, 0 tests failed out of 3' "$RUNNER_TEMP/native-tests.log"
+                  test "$(grep -c 'PASS liblzma strict markerless stream' "$RUNNER_TEMP/native-tests.log")" = 4
+                  test "$(grep -c 'Independent no-end-marker cases: 2 valid, 4 invalid' "$RUNNER_TEMP/native-tests.log")" = 2
+                  test "$(grep -c 'SWF13 format=.*: PASS native=' "$RUNNER_TEMP/native-tests.log")" = 32
+                  test "$(grep -Ec 'SWF13 format=Z case=[67] engine=2: PASS native=[1-9]' "$RUNNER_TEMP/native-tests.log")" = 4
+                  if grep -Eq 'Not Run|Skipped' "$RUNNER_TEMP/native-tests.log"; then exit 1; fi

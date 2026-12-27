@@ -121,6 +121,19 @@ void filter_coverage(FVM_PathBounds &box, const fvm_detail::vector<FVM_DisplayFi
     for (size_t i = 0; i < filters.size(); ++i)
     {
         const FVM_DisplayFilter &filter = filters[i];
+        if (filter.kind == FVM_FILTER_SHADER)
+        {
+            /* EN: Expand only positive margins for conservative allocation.
+             * Cropping happens at the filter's actual pixel publication.
+             * RU: Для консервативного выделения учесть лишь положительные поля.
+             * Обрезка выполняется при фактической публикации пикселей фильтра. */
+            const FVM_PbjFilterExtensions &ext = filter.shader_extensions;
+            box.x_min -= ext.left > 0 ? ext.left : 0;
+            box.y_min -= ext.top > 0 ? ext.top : 0;
+            box.x_max += ext.right > 0 ? ext.right : 0;
+            box.y_max += ext.bottom > 0 ? ext.bottom : 0;
+            continue;
+        }
         if (filter.kind == FVM_FILTER_DISPLACEMENT || filter.kind == FVM_FILTER_COLOR_MATRIX ||
             filter.kind == FVM_FILTER_CONVOLUTION)
         {
@@ -154,6 +167,14 @@ LayerBounds measure_paints(const FVM_MovieRaster &job, size_t first = 0, size_t 
                 limit_bounds(next.geometry, group.crop);
                 limit_bounds(next.coverage, group.crop);
             }
+        }
+        else if (paint.kind == FrozenPane)
+        {
+            const FVM_PathBounds box = {(double)paint.frozen_x, (double)paint.frozen_y,
+                paint.frozen_x + (double)paint.frozen->surface.width,
+                paint.frozen_y + (double)paint.frozen->surface.height};
+            next.geometry = box;
+            next.coverage = box;
         }
         else
         {
@@ -213,11 +234,13 @@ bool effect_tile(const PaintGroup &group, const FVM_RasterSurface &target,
     int x, int y, bool in_layer, size_t budget, bool leaf, FilterTile &tile, FVM_PathBounds &geometry)
 {
     bool mapped = false;
-    for (size_t i = 0; i < group.filters.size() && !mapped; ++i)
+    bool shader = false;
+    for (size_t i = 0; i < group.filters.size(); ++i)
     {
-        mapped = !group.filters[i].map_pixels.empty();
+        mapped = mapped || !group.filters[i].map_pixels.empty();
+        shader = shader || group.filters[i].kind == FVM_FILTER_SHADER;
     }
-    const bool full_source = mapped || (leaf && !group.filters.empty());
+    const bool full_source = mapped || shader || (leaf && !group.filters.empty());
     if (!full_source && !(leaf && group.cache))
     {
         return false;

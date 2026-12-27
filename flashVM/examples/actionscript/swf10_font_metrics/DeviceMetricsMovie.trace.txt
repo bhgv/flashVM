@@ -5,11 +5,54 @@ type flash.text.engine::TextLine flash.display::DisplayObjectContainer true 1000
 first 0 5 100 24 16 4 20 false
 second 5 3 48 true false true complete
 chain true true true true true true true true
+atoms 2 3 12 -16 12 20 12 24 18
+indices 0 1 1 3 0 1 1 -1 -1 1
+cluster 6 7 0 rotate0 true true true
+atom range 2
+word context true false 1
+grapheme 2 0 2 0
+blank 0 1 -1 1 1
+atom nav 3 5 3 3 8 7 -1 -1
+word gap
+word nav 4 0 -1 -1 3
+combined nav 2 0 2 1 0
+boundary range
+boundary invalid
+boundary restored 3 true true
+pending layout-pending true 2 valid
+prefix true
+restored true
+cannot set possible valid
 narrow true insufficientWidth true valid
-offset true
+offset 42 30 true
 range true
 release true true true true invalid
+detached static static true
 invalid invalid invalid true true
+runtime invalid invalid
 forced 1 12 emergency true true
 recreated valid valid 73 true
+point 0 1 -1 -1
+scaled 1
+child 1 true true 0
+projected 1
+static static true true true true invalid true
+static count rejected
+static atom rejected
+static immutable static
+group layout 3 3 2 2 2 3 true true
+group invalid invalid true
+group policy rejected true invalid
+group restored true 2 valid true true
+mixed faces 2 18 16 4 12 12 6 2
+mixed wrap 1 12 16 1 6 8 2
+mixed grapheme rejected true
+mixed face missing true invalid
+paint atoms 2 24 12 2
+paint wrap 1 1 12 true
+paint grapheme rejected true
+start tabs 7 98 true 20 50 86
+offset tabs 14 80
+aligned tabs 19 50 98
+end tabs 13 50 98
 style absent 0

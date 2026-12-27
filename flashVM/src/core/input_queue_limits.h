@@ -5,4 +5,6 @@
 #define FVM_QUEUED_MOUSE 2U           /* Primary-pointer transition delivered through Mouse listeners. */
 #define FVM_QUEUED_KEYBOARD 3U        /* Complete key snapshot plus event-time pointer position. */
 #define FVM_QUEUED_MOUSE_WHEEL 4U     /* Signed normalized wheel lines plus captured world position. */
+#define FVM_QUEUED_TOUCH 5U         /* Explicit copied contact / Явный контакт по значению. */
+#define FVM_QUEUED_AVM2_GESTURE 6U /* EN: Native gesture payload. RU: Нативные данные жеста. */
 #endif

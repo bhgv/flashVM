@@ -1,0 +1,21 @@
+list 2 true true true true true true
+view 3 4 50 40 -3 0 0 true true
+sampling 0 0 1 1 -0.5 0.25 2 3 true true true true true
+independent true true
+state first unavailable true true false false
+state second unavailable true true false false
+state first software true true false false
+shrink 1 true true 2 1 1
+grow 2 true true true
+state first unavailable true true false false
+state replacement unavailable true true false false
+state first software true true false false
+state first unavailable true true false false
+zero 0 true true
+again 1 true true 0 0 1 1
+camera attached true 2 2 false
+camera-state software true true 2 2
+camera-state unavailable true true 0 0
+camera-state software true true 2 2
+camera-state unavailable true true 0 0
+revoked true true

@@ -7,7 +7,7 @@
 #endif                                            /* No transport is required for local or embedded movies. */
 #include <stdio.h>                                /* Report copied counters and borrowed errors. */
 #include <string.h>                               /* Compare this executable's small command-line vocabulary. */
-#include "movie.inc"                              /* Immutable SWF bytes whose lifetime covers the complete run. */
+#include "playback_control/movie.inc"                              /* Immutable SWF bytes whose lifetime covers the complete run. */
 #define EXAMPLE_CONTROL_MAX_STEPS 10000UL         /* Bound the tutorial's decimal argument and frame count. */
 #define EXAMPLE_CONTROL_PAUSE_MS 150.0            /* Demonstrate owner services during a brief timeline pause. */
 #define EXAMPLE_CONTROL_RUN_TICKS 5UL             /* Default sequence ends after five completed host advances. */

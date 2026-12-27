@@ -6,6 +6,7 @@
 #define FVM_AVM2_FTE_CONFIG_HPP
 #include "library_values.hpp"
 #include "fte_block.h"
+#include "../capi/text_layout_tab_alignment.h"
 
 namespace fvm_avm2
 {
@@ -41,5 +42,17 @@ FVM_Result clone_fte_config(FVM_Object &record, FVM_Value &out);
 /* [GC:] EN: Copy/validate a rooted tab Vector; deep copy its individual records.
  * RU: Проверить и глубоко скопировать удерживаемый Vector и его записи табуляции. */
 FVM_Result copy_fte_tabs(FVM_Context *context, const FVM_Value &input, FVM_Value &out);
+
+/* [GC:] EN: Borrow the rooted block's private copied TabStop vector. Fill
+ * positions and alignments up to capacity, set count on success; token bytes
+ * remain borrowed from input, which must stay rooted through composition.
+ * Null/empty returns count zero; over-limit returns UNSUPPORTED.
+ * RU: Заимствовать закрытую копию вектора TabStop удерживаемого блока.
+ * Заполнить positions и alignments до capacity, count только при успехе.
+ * Байты токена заимствуются из input, который должен оставаться удержанным
+ * до окончания компоновки. Null/пустой вектор даёт ноль; лимит — UNSUPPORTED. */
+FVM_Result read_fte_tabs(FVM_Context *context, const FVM_Value &input,
+    double *positions, FVM_TextTabAlignment *alignments, size_t capacity, size_t &count);
+
 }
 #endif

@@ -34,7 +34,20 @@ if(STYXRPC_FLASHVM_TOOLS)
         endif()
         list(APPEND tool_args "--${flag}" "${path}")
     endforeach()
-    foreach(mode IN ITEMS interpreter jit)
+    # EN/RU: Independent Flex input, generated only when that SDK is supplied.
+# Независимый тест Flex генерируется при наличии соответствующего SDK.
+set(STYXRPC_FLASHVM_INTERFACE_MOVIE "" CACHE FILEPATH "Externally source-built CellMovie.swf")
+if(STYXRPC_FLASHVM_PLAYER AND NOT STYXRPC_FLASHVM_INTERFACE_MOVIE AND DEFINED ENV{FLEX_HOME})
+    set(STYXRPC_FLASHVM_INTERFACE_MOVIE "${CMAKE_CURRENT_BINARY_DIR}/generated-cells/CellMovie.swf")
+    add_custom_target(styxrpc_cell_movie ALL
+        COMMAND sh "${CMAKE_CURRENT_SOURCE_DIR}/tests/flashvm/fixtures/avm2/build-cell.sh"
+            "${CMAKE_CURRENT_BINARY_DIR}/generated-cells" VERBATIM)
+endif()
+if(STYXRPC_FLASHVM_PLAYER AND NOT STYXRPC_FLASHVM_INTERFACE_MOVIE)
+    message(STATUS "CellMovie interface tests disabled: configure FLEX_HOME or STYXRPC_FLASHVM_INTERFACE_MOVIE")
+endif()
+
+foreach(mode IN ITEMS interpreter jit)
         set(mode_args)
         if(mode STREQUAL "jit")
             list(APPEND mode_args --jit)
@@ -89,9 +102,13 @@ foreach(mode IN ITEMS interpreter jit)
             add_test(NAME "${test_name}"
                 COMMAND "${disvm_command}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/flashvm/avm2_cells.py"
                     ${disvm_common} --source "${STYXRPC_DISVM_SOURCE}" --player "${STYXRPC_FLASHVM_PLAYER}"
-                    --interface-movie "${CMAKE_CURRENT_SOURCE_DIR}/tests/flashvm/fixtures/avm2/CellMovie.swf"
+                    --interface-movie "${STYXRPC_FLASHVM_INTERFACE_MOVIE}"
                     ${mode_args} ${transport_args})
             set_tests_properties("${test_name}" PROPERTIES TIMEOUT 60)
+            if(NOT STYXRPC_FLASHVM_INTERFACE_MOVIE)
+                set_tests_properties("${test_name}" PROPERTIES DISABLED TRUE)
+            endif()
+
             if(STYXRPC_FLASHVM_STATIC_CELL_MOVIE)
                 set(test_name "styxrpc-avm2-class-cells-${mode}-${transport}")
                 add_test(NAME "${test_name}"

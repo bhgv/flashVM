@@ -39,9 +39,11 @@
 #include "../details/string.hpp"
 #include "../details/vector.hpp"
 #include "xml_settings.hpp"
+#include "stage_video.hpp"
 
 struct FVM_AudioStopBinding; /* Native stop-control registrations have no managed values. */
 struct FVM_FontSource;
+struct FVM_CursorRegistry; /* EN: Native copied cursor frames. RU: Нативные копии кадров курсора. */
 struct FVM_Stack;
 struct FVM_Worker;
 struct FVM_Channel;
@@ -284,7 +286,7 @@ struct FVM_Object
 struct FVM_Runtime
 {
     FVM_Config config; /* Configuration used by this runtime. */
-    FVM_GCWorkers *gc_workers; /* [GC:] Lazily created native queues, joined at runtime teardown. */
+#include "runtime_host_state.inc"
 };
 
 
@@ -313,13 +315,16 @@ struct FVM_ScriptFunction
 /* Define FVM_QueuedInput struct and its representation. */
 struct FVM_QueuedInput
 {
-    unsigned int kind;             /* Private discriminant: gesture, primary pointer, keyboard or wheel. */
+    unsigned int kind;             /* Private discriminant: gesture, pointer, keyboard, wheel or contact. */
     FVM_InputEvent event;          /* Gesture payload; x/y carry event-time world pixels for all variants. */
     FVM_KeyboardState keyboard;    /* Copied native state, with no managed pointers. */
     FVM_MouseEventType mouse_type; /* Down/move/up for the primary-pointer variant. */
     int pressed;                   /* Keyboard transition polarity, normalized to zero or one. */
     double wheel_delta;            /* Native copied scroll lines for the wheel variant; no managed edges. */
     FVM_InputPhase phase;          /* Input event delivery phase. */
+    FVM_TouchPhase touch_phase;     /* Explicit contact phase / Явная фаза контакта. */
+    FVM_TouchSample touch;          /* Copied sensor values / Копия значений датчиков. */
+    FVM_GestureEventSample gesture_sample; /* EN: Recognized AVM2 gesture. RU: Распознанный жест AVM2. */
 };
 
 
@@ -355,7 +360,7 @@ struct FVM_ThisCell
 };
 
 
-/* Define FVM_Context struct and its representation. */
+struct FVM_AsyncShaderJob; /* EN: Owner shader queue entry; RU: запись очереди шейдеров. */
 /* [GC:] Объявляем представление состояния сборщика или корней. */
 struct FVM_AudioChannel; /* Host-owned callback state has no managed GC edges. */
 struct FVM_AsyncTask; /* Private owner-side record for a detached ActionScript task. */
@@ -422,6 +427,9 @@ struct FVM_Context
     void (*release_local_channels)(FVM_StyxLocalChannels *); /* Root-owned teardown, after workers join. */
     FVM_NativeFunction channel_constructor; /* Constructor for the admitted UniBus service. */
     FVM_AsyncWorkerSetup async_setup;    /* Borrowed native capabilities for future script tasks. */
+    FVM_AsyncShaderJob *shader_jobs;      /* EN: Queue head; RU: начало очереди. */
+    FVM_AsyncShaderJob *shader_jobs_tail; /* EN: Queue tail; RU: конец очереди. */
+    bool shader_jobs_polling;            /* EN: Active owner poll; RU: активный опрос. */
     FVM_AsyncTask *async_tasks;           /* Script tasks and released workers awaiting reaping. */
     FVM_AsyncCapture *async_capture;      /* Publication state of this context's worker call. */
     FVM_Object *async_capture_scope;      /* Pinned private scope of that worker call. */
@@ -494,6 +502,7 @@ struct FVM_Context
     FVM_Object *avm2_pending;                    /* [GC:] Canonical AVM2 domain until the root is imported. */
     FVM_Object *avm2_font_registry;              /* [GC:] Explicitly registered outlines for this owner. */
     size_t avm2_domains;                         /* Live native domains in this heap. */
+    FVM_AVM2ApiProfile avm2_api_profile;          /* EN: Requested selection. RU: Запрошенный профиль. */
     fvm_avm2::FramePhases *avm2_frame_phases;      /* Borrowed owner-thread tick coordinator, or null. */
     fvm_avm2::FrameSubscription *avm2_frame_subscriptions; /* Owner-thread list of frame subscriptions. */
     const fvm_avm2::ServiceEventFrame *avm2_service_frame;  /* Active legacy service call, or null. */
@@ -542,6 +551,7 @@ struct FVM_Context
     bool audio_busy;                  /* Reject nested channel mutation while a host output callback runs. */
     unsigned long redraw_outline_rgb; /* RGB of the diagnostic presentation border. */
     bool redraw_outline;             /* Whether to outline the whole presented viewport. */
+    FVM_StageVideoHost stage_video;   /* [GC:] Native planes and stream roots / Видеоплоскости. */
     bool stage_update_pending;        /* Coalesced host presentation request; never a GC edge. */
     bool stage_update_allowed;        /* Dynamic eligibility of supported input/interval callback chains. */
     FVM_StageQuality stage_quality;   /* Context-wide vector rendering policy, default HIGH. */
@@ -585,11 +595,18 @@ struct FVM_Context
     bool keyboard_focus_offstage; /* Stage.focus selected before attachment; skip host key delivery. */
     unsigned long keyboard_focus_revision; /* Detect reentrant changes during AVM2 focus delivery. */
     fvm_detail::vector<FVM_Object *> mouse_listeners; /* [GC:] Context-owned primary-pointer observers. */
+    FVM_CursorKind cursor_kind; /* EN: Requested shape or custom image. RU: Запрос формы или растра. */
+    FVM_CursorRegistry *cursor_registry; /* No GC edges / Без ссылок GC. */
+    bool cursor_native; /* Host declaration / Декларация хоста. */
+    bool cursor_persistent; /* EN: Host declaration only. RU: Только декларация хоста. */
     bool cursor_visible; /* Native requested cursor visibility; host applies it to its own window, no GC edges. */
     bool clip_input_dispatching;     /* Reject recursive scene-input delivery; no managed or exported state. */
     bool mouse_dispatching;          /* Reject recursive Mouse delivery and teardown during a callback. */
     bool keyboard_dispatching;       /* Reject recursive keyboard notification and context destruction. */
     FVM_KeyboardState keyboard;      /* Context-local native snapshot; no managed roots or serialized state. */
+    unsigned long gesture_event_mask; /* EN: Host-declared gestures. RU: Жесты от хоста. */
+    unsigned long max_touch_points; /* EN: Host-declared count. RU: Число от хоста. */
+    FVM_MultitouchMode multitouch_mode; /* EN: Context request. RU: Запрос контекста. */
     unsigned long input_queue_epoch; /* Incremented when cancellation invalidates an entry batch. */
     bool pumping_input;              /* [GC:] Whether input delivery is already in progress. */
     /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
@@ -627,9 +644,13 @@ struct FVM_Context
     FVM_Object *pending_finalizer;  /* [GC:] Resolved finalizer whose user-code entry is not yet
                                       committed. */
     FVM_RasterCache *raster_cache;  /* Lazy bitmap cache with no managed heap references. */
+    FVM_RasterCache *text_row_cache; /* Optional retained native text rasters across recordings. */
+    FVM_RasterCache *text_halo_cache; /* Independent cache for lookahead coverage, if enabled. */
+    struct FVM_RenderQueue *text_halo_queue; /* Context-owned worker for detached lookahead. */
     FVM_PreviewLayers *preview_layers; /* Borrowed only during an interactive preview render. */
     FVM_Object *avm1_camera;        /* [GC:] Explicitly pinned active host camera, null when unbound. */
     FVM_Object *avm1_microphone;    /* [GC:] Explicitly pinned host Microphone, null when unbound. */
+    unsigned long microphone_enhanced_sequence; /* Owner request tickets / Номера запросов. */
     class FVM_VideoReadScope *video_read_scope; /* Borrowed while script extraction runs on the owner. */
 };
 

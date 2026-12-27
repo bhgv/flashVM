@@ -1,0 +1,9 @@
+constants available unavailable stageVideoAvailability renderState accelerated software unavailable
+default true true true false false
+payload true available true software BT.709 true
+lookup true true true
+render software BT.709 true
+dispatch false
+host unavailable true true false false
+host available true true false false
+host unavailable true true false false

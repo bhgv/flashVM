@@ -1,8 +1,14 @@
 [Global help for every component](../docs/GLOBAL_HELP.md)
 
+[Dedicated FFT and DMA admission](doc/COMPUTE_PROVIDER.md).
+
+[Runtime compute acceleration](doc/COMPUTE_ACCELERATION.md).
+
+
+[Enhanced microphone FP10.3](doc/AVM2_MICROPHONE_ENHANCED.md).
 [Authored SWF text](doc/SWF_AUTHORED_TEXT.md) · [Buttons and Scale9](doc/SWF_BUTTON_GRID.md) · [Scene controls, masks and effects](doc/SWF_SCENE_CONTROLS.md) · [Embedded video](../examples/firststeps/video/README.md)
 
-[SWF 1–43 and Flash Player 1–32 history](doc/SWF_HISTORY.md)
+[SWF 1–43 and Flash Player 1–32 history](doc/SWF_HISTORY.md) · [TouchEvent and host contacts](doc/AVM2_TOUCH_EVENT.md) · [Multitouch](doc/AVM2_MULTITOUCH.md) · [Gesture events](doc/AVM2_GESTURE_EVENTS.md) · [Progressive H.264 / AVC](doc/FLV_AVC_PLAYBACK.md)
 
 [ActionScript XML and LoadVars](doc/AVM1_XML_DATA.md) · [XMLSocket and LocalConnection](doc/AVM1_CONNECTIONS.md) · [MovieClipLoader](doc/AVM1_MOVIE_LOADER.md) · [Local SharedObject](doc/AVM1_SHARED_OBJECT.md) · [Display filters](doc/AVM1_DISPLAY_FILTERS.md) · [SWF 1–8 compatibility](doc/SWF8_ROADMAP.md) · [SWF 8 container services](doc/AVM1_HOST_SERVICES.md) · [SWF 9 and AVM2 roadmap](doc/AVM2_ROADMAP.md) · [Load SWF from AS3](doc/AVM2_SWF_LOADER.md) · [AS3 inheritance](doc/AVM2_INHERITANCE.md)
 
@@ -14,13 +20,19 @@
 
 [Exclusive binary file creation / Эксклюзивное создание](doc/EXCLUSIVE_FILES.md)
 
-Development version **0.2571** (see [VERSION.txt](VERSION.txt)). New commit subjects
+[Source-only builds and binary policy](../docs/SOURCE-ONLY.md)
+
+Development version **0.2671** (see [VERSION.txt](VERSION.txt)). New commit subjects
 start with `v<version> ` and an English description. Increase the subversion before each
 commit and append `-v<version>` before `.zip` in delivered source/Git archive names.
 
-[FTE content groups and editing](doc/AVM2_SWF10_GROUP_ELEMENT.md) · [TextBlock ownership and paragraph configuration](doc/AVM2_SWF10_TEXT_BLOCK.md) · [Native FTE line composition](doc/AVM2_FTE_LINE_LAYOUT.md) · [Native TextLine display](doc/AVM2_SWF10_TEXT_LINE.md).
+[Standard cursor requests](doc/AVM2_MOUSE_CURSOR.md) · [SDL cursor shapes](doc/AVM2_CURSOR_SDL.md) · [Custom cursor snapshots](doc/AVM2_CURSOR_IMAGE.md) · [MouseCursorData](doc/AVM2_CURSOR_DATA.md) · [AUTO cursor by target](doc/FVM_INPUT_RESOLVE_CURSOR.md) · [Native StageVideo planes](doc/STAGE_VIDEO_PLANES.md) · [CPU StageVideo composition](doc/FVM_STAGE_VIDEO_COMPOSITE.md) · [StageVideo events](doc/AVM2_STAGE_VIDEO_EVENTS.md) · [StageVideo objects](doc/AVM2_STAGE_VIDEO.md).
 
-[SWF 10–51, 3D and AIR roadmap (R01–R55)](doc/SWF13_3D_ROADMAP.md) · [Progress](doc/SWF13_3D_PROGRESS.md) · [AS3 graphics paths](doc/AVM2_GRAPHICS_DRAWPATH.md) · [AS3 graphics triangles](doc/AVM2_GRAPHICS_DRAWTRIANGLES.md) · [Graphics options](doc/AVM2_SWF10_GRAPHICS_OPTIONS.md) · [Live GraphicsPath vectors](doc/FVM_GRAPHICS_PATH_VECTOR_APPEND.md) · [GraphicsPath object](doc/AVM2_SWF10_GRAPHICS_PATH_OBJECT.md) · [Graphics data records](doc/AVM2_SWF10_GRAPHICS_DATA.md) · [drawGraphicsData](doc/FVM_GRAPHICS_CLIP_DRAW_DATA.md) · [GraphicsBitmapFill](doc/AVM2_SWF10_GRAPHICS_BITMAP_FILL.md) · [GraphicsGradientFill](doc/AVM2_SWF10_GRAPHICS_GRADIENT_FILL.md) · [GraphicsStroke](doc/AVM2_SWF10_GRAPHICS_STROKE.md) · [Projected UV/UVT meshes](doc/FVM_GRAPHICS_MESH_PROJECT_DEVICE.md) · [Projective path paint](doc/FVM_PROJECTIVE_PAINT.md) · [Projective strokes](doc/FVM_PATH_STROKE_OUTLINE.md) · [Screen-width strokes](doc/FVM_SCENE3D_PROJECT_CENTERLINE_DEVICE.md) · [Shared screen coverage and hit test](doc/FVM_SCENE3D_SCREEN_STROKE_OUTLINE_DEVICE.md)
+[FTE content groups and editing](doc/AVM2_SWF10_GROUP_ELEMENT.md) · [TextBlock ownership and paragraph configuration](doc/AVM2_SWF10_TEXT_BLOCK.md) · [Native FTE line composition](doc/AVM2_FTE_LINE_LAYOUT.md) · [Native TextLine display](doc/AVM2_SWF10_TEXT_LINE.md) · [FTE atoms and validity](doc/AVM2_FTE_ATOMS.md) · [TextBlock boundary navigation](doc/AVM2_FTE_BOUNDARY.md) · [Homogeneous group layout](doc/AVM2_FTE_GROUP_LAYOUT.md) · [Mixed FTE faces](doc/AVM2_FTE_MIXED_FACES.md). · [FTE mixed colors and opacity](doc/AVM2_FTE_MIXED_PAINT.md) · [FTE tab stops and anchors](doc/AVM2_FTE_START_TABS.md) · [FTE interword justification](doc/AVM2_FTE_SPACE_JUSTIFIER.md)
+
+[Pixel Bender PBJ record decoder](doc/PBJ_RECORDS.md) · [Pixel Bender float plan execution](doc/PBJ_FLOAT_PLAN.md) · [Pixel Bender typed metadata](doc/PBJ_INFO.md) · [SWF 10 Shader descriptors](doc/AVM2_SWF10_SHADER_DATA.md) · [SWF 10 synchronous ShaderJob](doc/AVM2_SWF10_SHADER_JOB.md) · [ShaderEvent](doc/AVM2_SWF10_SHADER_EVENT.md) · [PBJ RGBA8 conversion](doc/FVM_PBJ_FLOAT_RGBA8.md) · [Sampled PBJ plan](doc/PBJ_SAMPLE_PLAN.md) · [Bounded grid ranges](doc/FVM_PBJ_NUMBER_GRID_RUN_RANGE.md) · [ShaderJob textures](examples/actionscript/swf10_shader_texture/README.md) · [ShaderFilter geometry](examples/actionscript/swf10_shader_filter/README.md) · [Raster ShaderFilter](examples/actionscript/swf10_shader_filter_apply/README.md) · [ShaderFilter snapshot](examples/actionscript/swf10_shader_filter_snapshot/README.md) · [PBJ math](examples/actionscript/swf10_shader_math/README.md) · [PBJ vector math](examples/actionscript/swf10_shader_vector_math/README.md) · [PBJ matrix math](examples/actionscript/swf10_shader_matrix/README.md)
+
+[Socket output progress](doc/AVM2_OUTPUT_PROGRESS.md) · [SWF 13 ZWS loading](doc/SWF13_ZWS.md) · [SWF 10–51, 3D and AIR roadmap (R01–R55)](doc/SWF13_3D_ROADMAP.md) · [Progress](doc/SWF13_3D_PROGRESS.md) · [AS3 graphics paths](doc/AVM2_GRAPHICS_DRAWPATH.md) · [AS3 graphics triangles](doc/AVM2_GRAPHICS_DRAWTRIANGLES.md) · [Graphics options](doc/AVM2_SWF10_GRAPHICS_OPTIONS.md) · [Live GraphicsPath vectors](doc/FVM_GRAPHICS_PATH_VECTOR_APPEND.md) · [GraphicsPath object](doc/AVM2_SWF10_GRAPHICS_PATH_OBJECT.md) · [Graphics data records](doc/AVM2_SWF10_GRAPHICS_DATA.md) · [drawGraphicsData](doc/FVM_GRAPHICS_CLIP_DRAW_DATA.md) · [GraphicsBitmapFill](doc/AVM2_SWF10_GRAPHICS_BITMAP_FILL.md) · [GraphicsGradientFill](doc/AVM2_SWF10_GRAPHICS_GRADIENT_FILL.md) · [GraphicsStroke](doc/AVM2_SWF10_GRAPHICS_STROKE.md) · [Projected UV/UVT meshes](doc/FVM_GRAPHICS_MESH_PROJECT_DEVICE.md) · [Projective path paint](doc/FVM_PROJECTIVE_PAINT.md) · [Projective strokes](doc/FVM_PATH_STROKE_OUTLINE.md) · [Screen-width strokes](doc/FVM_SCENE3D_PROJECT_CENTERLINE_DEVICE.md) · [Shared screen coverage and hit test](doc/FVM_SCENE3D_SCREEN_STROKE_OUTLINE_DEVICE.md)
 
 [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](doc/AIR_COMPATIBILITY_ROADMAP.md)
 
@@ -1800,16 +1812,14 @@ WaitForFrame/WaitForFrame2: [contracts and checks](doc/JIT_WAIT_FRAMES.md).
 GetURL/GetURL2/Call and stored-frame JIT: [contracts and checks](doc/JIT_DISPATCH.md).
 
 The current primary repository is [GitHub](https://github.com/bhgv/flashVM).
-Development commits are prepared on local work branches for downloadable format-patch
-files. The agent does not commit on master or push. The user applies each patch
-with git am --3way and publishes master from Termux. Author and committer must
-both be `bhgv <bhgv@bhgv.bhgv>`. Each delivered patch includes the exact commands.
+Prepare development commits on local work branches, retain a verified text
+format-patch and publish tested trees directly to master with an expected-head
+check, without force. See repository AGENTS.md for author and connector rules.
 
-Версия разработки: **0.629** ([VERSION.txt](VERSION.txt)). Сообщения новых коммитов
-начинаются с `v0.629 ` и описания на английском. Перед каждым коммитом повышается
-субверсия; имена архивов исходников/Git получают постфикс `-v<версия>` перед `.zip`.
-Полная совместимость с SWF 8 ещё
-не завершена; номер обозначает текущий этап разработки. CMake читает эту же версию.
+Текущая версия разработки: [VERSION.txt](VERSION.txt). Сообщения новых
+коммитов начинаются с `v<версия> ` и описания на английском. Перед каждым
+коммитом повышается субверсия; номер не подтверждает полную совместимость.
+CMake читает эту же версию.
 
 Сейчас основным является GitHub по полному адресу, указанному выше.
 Автор и коммитер: `bhgv <bhgv@bhgv.bhgv>`. Историю принудительно не переписывать.

@@ -13,6 +13,11 @@ namespace fvm_avm2
 FVM_Result read_host_member(FVM_Context *context, GlobalNative id, const FVM_Value &name, FVM_Value &out);
 
 
+/* [GC:] EN: Coerce and publish the verified Multitouch.inputMode request.
+ * RU: Преобразовать и опубликовать проверенный запрос Multitouch.inputMode. */
+FVM_Result write_multitouch_mode(FVM_Context *context, const FVM_Value &value);
+
+
 /* [GC:] EN: Borrow System.ime after a script has requested it.
  * RU: Заимствовать System.ime после первого обращения из сценария. */
 FVM_Object *ime_dispatcher(FVM_Context *context);

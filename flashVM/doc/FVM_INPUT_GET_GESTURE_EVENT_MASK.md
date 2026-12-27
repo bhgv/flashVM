@@ -1,0 +1,60 @@
+# fvm_input_get_gesture_event_mask
+
+[Русский](FVM_INPUT_GET_GESTURE_EVENT_MASK.ru.md) · [Gesture contract](AVM2_GESTURE_EVENTS.md) · [API](API_INDEX.md)
+
+## Purpose
+
+Read the owner-local declared gesture mask (initially zero). It is not a physical sensor query.
+
+## Synopsis
+
+[flashvm/gesture_event.h](../include/flashvm/gesture_event.h) · [Implementation](../src/capi/mouse_listeners.cpp)
+
+```c
+#include "flashvm/gesture_event.h"
+
+FVM_Result fvm_input_get_gesture_event_mask(FVM_Context *context, unsigned long *mask);
+```
+
+## Parameters
+
+- context — borrowed live VM context; call only on the owning thread.
+- mask — non-null writable output; receives the declared bits only on success.
+
+## Result and side effects
+
+[FVM_OK](../include/flashvm/flashvm.h#L44) on success; [FVM_INVALID_ARGUMENT](../include/flashvm/flashvm.h#L47) for invalid context/output, GC or teardown. No state change, no guest execution or retained pointer.
+
+## Example
+
+```c
+unsigned long mask;
+FVM_Result status = fvm_input_get_gesture_event_mask(context, &mask);
+```
+
+Check status before consuming the result. Complete example including VM creation and cleanup: [C90](../examples/embedding/host_gestures/README.md).
+
+## See also
+
+- [fvm_input_dispatch_gesture_event](FVM_INPUT_DISPATCH_GESTURE_EVENT.md)
+- [fvm_input_enqueue_gesture_event](FVM_INPUT_ENQUEUE_GESTURE_EVENT.md)
+- [fvm_input_set_gesture_event_mask](FVM_INPUT_SET_GESTURE_EVENT_MASK.md)
+
+<!-- source-links:start -->
+## Исходники / Source declarations
+
+Ссылки ведут к объявлениям/определениям в текущем дереве исходников;
+номера строк обновляются скриптом `scripts/link_documentation_sources.py`.
+Source line links describe the current checkout, including in historical notes.
+
+| Символ / Symbol | Вид / Kind | Исходник / Source |
+| --- | --- | --- |
+| `FVM_Context` | struct | [src/core/runtime.hpp:379](../src/core/runtime.hpp#L379) |
+| `fvm_input_dispatch_gesture_event` | function | [include/flashvm/gesture_event.h:62](../include/flashvm/gesture_event.h#L62) |
+| `fvm_input_enqueue_gesture_event` | function | [include/flashvm/input_queue.h:63](../include/flashvm/input_queue.h#L63) |
+| `fvm_input_get_gesture_event_mask` | function | [include/flashvm/gesture_event.h:71](../include/flashvm/gesture_event.h#L71) |
+| `fvm_input_set_gesture_event_mask` | function | [include/flashvm/gesture_event.h:70](../include/flashvm/gesture_event.h#L70) |
+| `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
+| `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
+| `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |
+<!-- source-links:end -->

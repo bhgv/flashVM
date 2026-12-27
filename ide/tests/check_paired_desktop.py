@@ -71,8 +71,9 @@ def check(args, directory, movie, mode):
     for module in args.assets.glob("*.dis"):
         copy2(module, directory / module.name)
     copy2(movie, directory / "desktop-view.swf")
-    font = (args.assets / "fonts/default.ttf" if getattr(args, "installed", False)
-            else ROOT / "ide/assets/fonts/NotoSansMono-Regular.ttf")
+    font = args.assets / "fonts/default.ttf"
+    if not font.is_file():
+        subprocess.run([sys.executable, ROOT / "ide/assets/fonts/prepare.py", font], check=True)
     (directory / "fonts").mkdir()
     copy2(font, directory / "fonts")
     if args.shell:
@@ -320,7 +321,8 @@ def check_vector_worker(args, root):
     workspace.mkdir()
     for module in ("desktop-paired.dis", "uibridge.dis", "idebulk.dis"):
         copy2(args.disvm / module, package)
-    copy2(ROOT / "ide/assets/fonts/NotoSansMono-Regular.ttf", package / "fonts")
+    subprocess.run([sys.executable, ROOT / "ide/assets/fonts/prepare.py",
+                    package / "fonts/default.ttf"], check=True)
     source = ROOT / "ide/dis/tests/paired-vector-worker.b"
     includes = ("disVM/upstream/module", "disVM/module", "ide/dis/bridge", "ide/dis/app")
     flags = [arg for directory in includes for arg in ("-I", ROOT / directory)]

@@ -1,6 +1,6 @@
 /* Copyright (c) 2026 bhgv
- * [GC:] EN: Construct, read and write the distinct fields of MouseEvent and KeyboardEvent.
- * RU: Создавать, читать и менять отдельные поля MouseEvent и KeyboardEvent.
+ * [GC:] EN: Construct, read and write typed pointer, focus and keyboard events.
+ * RU: Создавать, читать и менять поля событий указателя, фокуса и клавиатуры.
  */
 #include "input_events.hpp"
 #include "input_event_fields.hpp"
@@ -39,6 +39,43 @@ const Member Keyboard[] = {
     {"ctrlKey", InputCtrl, BooleanType}, {"altKey", InputAlt, BooleanType}, {"shiftKey", InputShift, BooleanType}
 }; /* KeyboardEvent arguments following type, bubbles and cancelable. */
 
+/* EN: FP10.1 positional fields followed by the extra non-constructor flag.
+ * RU: Позиционные поля FP10.1 и дополнительный признак вне конструктора. */
+const Member Touch[] = {
+    {"touchPointID", InputTouchId, IntType}, {"isPrimaryTouchPoint", InputPrimary, BooleanType},
+    {"localX", InputLocalX, NumberType}, {"localY", InputLocalY, NumberType},
+    {"sizeX", InputSizeX, NumberType}, {"sizeY", InputSizeY, NumberType},
+    {"pressure", InputPressure, NumberType}, {"relatedObject", InputRelated, InteractiveObjectType},
+    {"ctrlKey", InputCtrl, BooleanType}, {"altKey", InputAlt, BooleanType}, {"shiftKey", InputShift, BooleanType},
+    {"commandKey", InputCommand, BooleanType}, {"controlKey", InputControl, BooleanType},
+    {"isRelatedObjectInaccessible", InputRelatedInaccessible, BooleanType}
+};
+
+/* EN: Constructor order differs for each concrete gesture event class.
+ * RU: Порядок параметров конструктора различается у конкретных классов жестов. */
+const Member Gesture[] = {
+    {"phase", InputGesturePhase, StringType}, {"localX", InputLocalX, NumberType},
+    {"localY", InputLocalY, NumberType}, {"ctrlKey", InputCtrl, BooleanType},
+    {"altKey", InputAlt, BooleanType}, {"shiftKey", InputShift, BooleanType},
+    {"commandKey", InputCommand, BooleanType}, {"controlKey", InputControl, BooleanType}
+};
+const Member TransformGesture[] = {
+    {"phase", InputGesturePhase, StringType}, {"localX", InputLocalX, NumberType},
+    {"localY", InputLocalY, NumberType}, {"scaleX", InputScaleX, NumberType},
+    {"scaleY", InputScaleY, NumberType}, {"rotation", InputRotation, NumberType},
+    {"offsetX", InputOffsetX, NumberType}, {"offsetY", InputOffsetY, NumberType},
+    {"ctrlKey", InputCtrl, BooleanType}, {"altKey", InputAlt, BooleanType},
+    {"shiftKey", InputShift, BooleanType}, {"commandKey", InputCommand, BooleanType},
+    {"controlKey", InputControl, BooleanType}
+};
+const Member PressAndTap[] = {
+    {"phase", InputGesturePhase, StringType}, {"localX", InputLocalX, NumberType},
+    {"localY", InputLocalY, NumberType}, {"tapLocalX", InputTapLocalX, NumberType},
+    {"tapLocalY", InputTapLocalY, NumberType}, {"ctrlKey", InputCtrl, BooleanType},
+    {"altKey", InputAlt, BooleanType}, {"shiftKey", InputShift, BooleanType},
+    {"commandKey", InputCommand, BooleanType}, {"controlKey", InputControl, BooleanType}
+};
+
 const Member Focus[] = {
     {"relatedObject", InputRelated, InteractiveObjectType},
     {"shiftKey", InputShift, BooleanType}, {"keyCode", InputKey, UIntType}
@@ -53,6 +90,26 @@ const Member *members(GlobalNative id, size_t &count)
     {
         count = sizeof(Mouse) / sizeof(*Mouse);
         return Mouse;
+    }
+    if (id == NativeTouchEvent)
+    {
+        count = sizeof(Touch) / sizeof(*Touch);
+        return Touch;
+    }
+    if (id == NativeGestureEvent)
+    {
+        count = sizeof(Gesture) / sizeof(*Gesture);
+        return Gesture;
+    }
+    if (id == NativeTransformGestureEvent)
+    {
+        count = sizeof(TransformGesture) / sizeof(*TransformGesture);
+        return TransformGesture;
+    }
+    if (id == NativePressAndTapGestureEvent)
+    {
+        count = sizeof(PressAndTap) / sizeof(*PressAndTap);
+        return PressAndTap;
     }
     if (id == NativeKeyboardEvent)
     {
@@ -88,24 +145,32 @@ FVM_Value value_of(const FVM_Object &event, const Member &field)
         return value->second;
     }
     FVM_Value out;
-    default_value(field.type, out);
+    if (gesture_event_class(event_type(event)) && field.type == NumberType)
+    {
+        fvm_value_number(&out, field.slot == InputScaleX || field.slot == InputScaleY ? 1 : 0);
+    }
+    else
+    {
+        default_value(field.type, out);
+    }
     return out;
 }
 
 
 /* [GC:] EN: Return a native coordinate snapshot or project script-local x and y to Stage.
  * RU: Вернуть снимок координаты либо спроецировать локальные x и y скрипта на Stage. */
-FVM_Result stage_position(FVM_Object &event, bool horizontal, FVM_Value &out)
+FVM_Result stage_position(FVM_Object &event, bool horizontal, FVM_Value &out, bool tap = false)
 {
-    const InputSlot slot = horizontal ? InputStageX : InputStageY;
+    const InputSlot slot = tap ? (horizontal ? InputTapStageX : InputTapStageY) :
+        (horizontal ? InputStageX : InputStageY);
     out = load_slot(&event, slot);
     if (out.type == FVM_VALUE_NUMBER)
     {
         return FVM_OK;
     }
     FVM_Object *target = load_object(&event, EventTarget);
-    const double x = value_of(event, Mouse[0]).number;
-    const double y = value_of(event, Mouse[1]).number;
+    const double x = value_of(event, tap ? PressAndTap[3] : Mouse[0]).number;
+    const double y = value_of(event, tap ? PressAndTap[4] : Mouse[1]).number;
     if (!target || is_stage(event.owner, object(target)) || target->resource_kind != FVM_RESOURCE_MOVIECLIP)
     {
         out = number(horizontal ? x : y);
@@ -129,7 +194,7 @@ size_t input_event_arity(GlobalNative id)
 {
     size_t count = 0;
     members(id, count);
-    return 3 + count;
+    return 3 + count - (id == NativeTouchEvent ? 1 : 0);
 }
 
 
@@ -137,7 +202,9 @@ size_t input_event_arity(GlobalNative id)
 Type input_event_field_type(GlobalNative id, const FVM_Value &name, bool &writable)
 {
     writable = false;
-    if (id == NativeMouseEvent && (load_name(name, "stageX") || load_name(name, "stageY")))
+    if (((id == NativeMouseEvent || id == NativeTouchEvent || gesture_event_class(id)) &&
+        (load_name(name, "stageX") || load_name(name, "stageY"))) ||
+        (id == NativePressAndTapGestureEvent && (load_name(name, "tapStageX") || load_name(name, "tapStageY"))))
     {
         return NumberType;
     }
@@ -183,7 +250,12 @@ FVM_Result init_input_event(FVM_Object &event, GlobalNative id, size_t count, co
 FVM_Result read_input_event(FVM_Object &event, const FVM_Value &name, FVM_Value &out)
 {
     const GlobalNative type = event_type(event);
-    if (type == NativeMouseEvent && (load_name(name, "stageX") || load_name(name, "stageY")))
+    if (type == NativePressAndTapGestureEvent && (load_name(name, "tapStageX") || load_name(name, "tapStageY")))
+    {
+        return stage_position(event, load_name(name, "tapStageX"), out, true);
+    }
+    if ((type == NativeMouseEvent || type == NativeTouchEvent || gesture_event_class(type)) &&
+        (load_name(name, "stageX") || load_name(name, "stageY")))
     {
         return stage_position(event, load_name(name, "stageX"), out);
     }
@@ -220,6 +292,11 @@ FVM_Result write_input_event(FVM_Object &event, const FVM_Value &name, const FVM
                 {
                     event.indexed.erase(InputStageX);
                     event.indexed.erase(InputStageY);
+                }
+                else if (field.slot == InputTapLocalX || field.slot == InputTapLocalY)
+                {
+                    event.indexed.erase(InputTapStageX);
+                    event.indexed.erase(InputTapStageY);
                 }
             }
             return result;

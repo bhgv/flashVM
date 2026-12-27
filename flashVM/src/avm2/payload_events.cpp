@@ -34,8 +34,21 @@ enum PayloadSlot
     NetInfo,          /* Retained NetStatusEvent info value. */
     SyncChanges,      /* Retained SyncEvent change list. */
     SamplePosition,   /* EN: Audio sample position. / RU: Позиция аудиоотсчёта. */
-    SampleBytes       /* [GC:] EN: Retained ByteArray. / RU: Удерживаемый ByteArray. */
+    SampleBytes,      /* [GC:] EN: Retained ByteArray. / RU: Удерживаемый ByteArray. */
+    ShaderBitmap,     /* [GC:] EN: Retained shader bitmap. / RU: Удерживаемый растр шейдера. */
+    ShaderBytes,      /* [GC:] EN: Retained shader bytes. / RU: Удерживаемый буфер шейдера. */
+    ShaderVector,     /* [GC:] EN: Retained numeric Vector. / RU: Удерживаемый числовой Vector. */
+    VideoAvailability, /* EN: Nullable availability string. RU: Строка доступности или null. */
+    VideoStatus,       /* EN: Nullable render status. RU: Статус вывода или null. */
+    VideoColorSpace,   /* EN: Nullable color space. RU: Цветовое пространство или null. */
+    OutputBytesPending, /* EN: Number, not uint. RU: Number, не uint. */
+    OutputBytesTotal    /* EN: Total output. RU: Общий объём вывода. */
+
 };
+
+/* EN: Keep the old payload numbering disjoint from the appended touch range.
+ * RU: Сохранить старые номера полей отдельно от нового диапазона касаний. */
+typedef char PayloadSlotsBeforeTouch[(OutputBytesTotal < static_cast<int>(InputTouchId)) ? 1 : -1];
 
 struct Field
 {
@@ -52,6 +65,12 @@ const Field FullScreen = {"fullScreen", FullScreenState, BooleanType, false};
 const Field Status = {"status", HttpStatus, IntType, false};
 const Field SampleOffset = {"position", SamplePosition, NumberType, true};
 const Field SampleData = {"data", SampleBytes, ByteArrayType, true};
+const Field ShaderBitmapData = {"bitmapData", ShaderBitmap, BitmapDataType, true}; /* EN: Raster result. / RU: Растровый результат. */
+const Field ShaderByteArray = {"byteArray", ShaderBytes, ByteArrayType, true}; /* EN: Raw result. / RU: Сырой результат. */
+const Field ShaderNumbers = {"vector", ShaderVector, VectorNumberType, true}; /* EN: Numeric result. / RU: Числовой результат. */
+const Field Availability = {"availability", VideoAvailability, StringType, false}; /* EN: Read-only. RU: Только чтение. */
+const Field VideoRenderStatus = {"status", VideoStatus, StringType, false}; /* EN: Render status. RU: Статус вывода. */
+const Field ColorSpace = {"colorSpace", VideoColorSpace, StringType, false}; /* EN: Color space. RU: Цветовое пространство. */
 const Field Code = {"code", StatusCode, StringType, true};
 const Field Level = {"level", StatusLevel, StringType, true};
 const Field Error = {"error", AsyncError, ErrorType, true};
@@ -64,6 +83,9 @@ const Field ChangeList = {"changeList", SyncChanges, ArrayType, true};
 const Field BytesLoaded = {"bytesLoaded", EventBytes, UIntType, true}; /* Player 9 loaded or received count. */
 const Field BytesTotal = {"bytesTotal", EventBytesTotal, UIntType, true}; /* Player 9 expected byte count. */
 
+const Field PendingOutput = {"bytesPending", OutputBytesPending, NumberType, true};
+const Field TotalOutput = {"bytesTotal", OutputBytesTotal, NumberType, true};
+
 struct PayloadClass
 {
     GlobalNative id;          /* Exact class token. */
@@ -72,30 +94,44 @@ struct PayloadClass
     const char *qualified;    /* Reflection spelling. */
     const Field *first;       /* Constructor argument 4 and its toString field. */
     const Field *second;      /* Optional argument 5 and its toString field. */
+    const Field *third;       /* EN: Optional argument 6. / RU: Необязательный аргумент 6. */
 };
 
 const PayloadClass Classes[] = {
-    {NativeTextEvent, NativeEvent, TextEventType, "flash.events::TextEvent", &Text, 0},
-    {NativeErrorEvent, NativeTextEvent, ErrorEventType, "flash.events::ErrorEvent", &Text, 0},
-    {NativeSecurityErrorEvent, NativeErrorEvent, SecurityErrorEventType, "flash.events::SecurityErrorEvent", &Text, 0},
-    {NativeDataEvent, NativeTextEvent, DataEventType, "flash.events::DataEvent", &Data, 0},
-    {NativeActivityEvent, NativeEvent, ActivityEventType, "flash.events::ActivityEvent", &Activating, 0},
-    {NativeFullScreenEvent, NativeActivityEvent, FullScreenEventType, "flash.events::FullScreenEvent", &FullScreen, 0},
-    {NativeHTTPStatusEvent, NativeEvent, HTTPStatusEventType, "flash.events::HTTPStatusEvent", &Status, 0},
-    {NativeStatusEvent, NativeEvent, StatusEventType, "flash.events::StatusEvent", &Code, &Level},
-    {NativeAsyncErrorEvent, NativeErrorEvent, AsyncErrorEventType, "flash.events::AsyncErrorEvent", &Text, &Error},
-    {NativeContextMenuEvent, NativeEvent, ContextMenuEventType, "flash.events::ContextMenuEvent", &MouseTarget, &ContextMenuOwner},
-    {NativeIMEEvent, NativeTextEvent, IMEEventType, "flash.events::IMEEvent", &Text, 0},
-    {NativeNetFilterEvent, NativeEvent, NetFilterEventType, "flash.events::NetFilterEvent", &Header, &NetPayload},
-    {NativeNetStatusEvent, NativeEvent, NetStatusEventType, "flash.events::NetStatusEvent", &Info, 0},
-    {NativeSyncEvent, NativeEvent, SyncEventType, "flash.events::SyncEvent", &ChangeList, 0},
-    {NativeIOErrorEvent, NativeErrorEvent, IOErrorEventType, "flash.events::IOErrorEvent", &Text, 0}
+    {NativeTextEvent, NativeEvent, TextEventType, "flash.events::TextEvent", &Text, 0, 0},
+    {NativeErrorEvent, NativeTextEvent, ErrorEventType, "flash.events::ErrorEvent", &Text, 0, 0},
+    {NativeSecurityErrorEvent, NativeErrorEvent, SecurityErrorEventType, "flash.events::SecurityErrorEvent", &Text, 0, 0},
+    {NativeDataEvent, NativeTextEvent, DataEventType, "flash.events::DataEvent", &Data, 0, 0},
+    {NativeActivityEvent, NativeEvent, ActivityEventType, "flash.events::ActivityEvent", &Activating, 0, 0},
+    {NativeFullScreenEvent, NativeActivityEvent, FullScreenEventType, "flash.events::FullScreenEvent", &FullScreen, 0, 0},
+    {NativeHTTPStatusEvent, NativeEvent, HTTPStatusEventType, "flash.events::HTTPStatusEvent", &Status, 0, 0},
+    {NativeStatusEvent, NativeEvent, StatusEventType, "flash.events::StatusEvent", &Code, &Level, 0},
+    {NativeAsyncErrorEvent, NativeErrorEvent, AsyncErrorEventType, "flash.events::AsyncErrorEvent", &Text, &Error, 0},
+    {NativeContextMenuEvent, NativeEvent, ContextMenuEventType, "flash.events::ContextMenuEvent", &MouseTarget, &ContextMenuOwner, 0},
+    {NativeIMEEvent, NativeTextEvent, IMEEventType, "flash.events::IMEEvent", &Text, 0, 0},
+    {NativeNetFilterEvent, NativeEvent, NetFilterEventType, "flash.events::NetFilterEvent", &Header, &NetPayload, 0},
+    {NativeNetStatusEvent, NativeEvent, NetStatusEventType, "flash.events::NetStatusEvent", &Info, 0, 0},
+    {NativeSyncEvent, NativeEvent, SyncEventType, "flash.events::SyncEvent", &ChangeList, 0, 0},
+    {NativeIOErrorEvent, NativeErrorEvent, IOErrorEventType, "flash.events::IOErrorEvent", &Text, 0, 0}
 };
 const PayloadClass ProgressPayload = {NativeProgressEvent, NativeEvent, ProgressEventType,
-    "flash.events::ProgressEvent", &BytesLoaded, &BytesTotal}; /* Explicit and loader-delivered progress. */
+    "flash.events::ProgressEvent", &BytesLoaded, &BytesTotal, 0}; /* Explicit and loader-delivered progress. */
 
 const PayloadClass SamplePayload = {NativeSampleDataEvent, NativeEvent, SampleDataEventType,
-    "flash.events::SampleDataEvent", &SampleOffset, &SampleData}; /* EN: SWF 10 audio event. / RU: Аудиособытие SWF 10. */
+    "flash.events::SampleDataEvent", &SampleOffset, &SampleData, 0}; /* EN: SWF 10 audio event. / RU: Аудиособытие SWF 10. */
+
+const PayloadClass ShaderPayload = {NativeShaderEvent, NativeEvent, ShaderEventType,
+    "flash.events::ShaderEvent", &ShaderBitmapData, &ShaderByteArray, &ShaderNumbers}; /* EN: SWF 10 completion payload. / RU: Данные завершения SWF 10. */
+
+const PayloadClass VideoAvailabilityPayload = {NativeStageVideoAvailabilityEvent, NativeEvent,
+    StageVideoAvailabilityEventType, "flash.events::StageVideoAvailabilityEvent", &Availability, 0, 0}; /* EN: Availability. RU: Доступность. */
+
+const PayloadClass VideoRenderPayload = {NativeStageVideoEvent, NativeEvent,
+    StageVideoEventType, "flash.events::StageVideoEvent", &VideoRenderStatus, &ColorSpace, 0}; /* EN: Render state. RU: Состояние вывода. */
+
+
+const PayloadClass OutputPayload = {NativeOutputProgressEvent, NativeEvent,
+    OutputProgressEventType, "flash.events::OutputProgressEvent", &PendingOutput, &TotalOutput, 0};
 
 struct EventConstant
 {
@@ -125,7 +161,14 @@ const EventConstant Constants[] = {
     {NativeIOErrorEvent, "NETWORK_ERROR", "networkError"},
     {NativeIOErrorEvent, "DISK_ERROR", "diskError"},
     {NativeIOErrorEvent, "VERIFY_ERROR", "verifyError"},
-    {NativeSampleDataEvent, "SAMPLE_DATA", "sampleData"}
+    {NativeSampleDataEvent, "SAMPLE_DATA", "sampleData"},
+    {NativeShaderEvent, "COMPLETE", "complete"},
+    {NativeStageVideoAvailabilityEvent, "STAGE_VIDEO_AVAILABILITY", "stageVideoAvailability"},
+    {NativeStageVideoEvent, "RENDER_STATE", "renderState"},
+    {NativeStageVideoEvent, "RENDER_STATUS_ACCELERATED", "accelerated"},
+    {NativeStageVideoEvent, "RENDER_STATUS_SOFTWARE", "software"},
+    {NativeStageVideoEvent, "RENDER_STATUS_UNAVAILABLE", "unavailable"},
+    {NativeOutputProgressEvent, "OUTPUT_PROGRESS", "outputProgress"}
 };
 
 
@@ -137,6 +180,10 @@ const PayloadClass *payload_class(GlobalNative id)
     {
         return &Classes[sizeof(Classes) / sizeof(*Classes) - 1];
     }
+    if (id == NativeOutputProgressEvent)
+    {
+        return &OutputPayload;
+    }
     if (id == NativeProgressEvent)
     {
         return &ProgressPayload;
@@ -144,6 +191,18 @@ const PayloadClass *payload_class(GlobalNative id)
     if (id == NativeSampleDataEvent)
     {
         return &SamplePayload;
+    }
+    if (id == NativeStageVideoAvailabilityEvent)
+    {
+        return &VideoAvailabilityPayload;
+    }
+    if (id == NativeStageVideoEvent)
+    {
+        return &VideoRenderPayload;
+    }
+    if (id == NativeShaderEvent)
+    {
+        return &ShaderPayload;
     }
     return id >= NativeTextEvent && id <= NativeSyncEvent ? &Classes[id - NativeTextEvent] : 0;
 }
@@ -163,6 +222,10 @@ const Field *payload_field(GlobalNative id, const FVM_Value &name)
         {
             return entry->second;
         }
+        if (entry->third && load_name(name, entry->third->name))
+        {
+            return entry->third;
+        }
     }
     return 0;
 }
@@ -178,11 +241,13 @@ FVM_Value field_value(const FVM_Object &event, const Field &field)
         return stored->second;
     }
     FVM_Value value;
-    if (field.type == StringType)
+    if (field.type == StringType && field.slot != VideoAvailability &&
+        field.slot != VideoStatus && field.slot != VideoColorSpace)
     {
         fvm_value_string(&value, "");
     }
-    else if (field.slot == EventBytes || field.slot == EventBytesTotal || field.slot == SamplePosition)
+    else if (field.slot == EventBytes || field.slot == EventBytesTotal || field.slot == SamplePosition ||
+        field.slot == OutputBytesPending || field.slot == OutputBytesTotal)
     {
         value = number(0);
     }
@@ -202,6 +267,10 @@ FVM_Result store_field(FVM_Object &event, const Field &field, const FVM_Value &i
     FVM_ValueVectorRootScope root(event.owner, values);
     values[0] = input;
     const FVM_Result result = coerce(event.owner, values[0], field.type);
+    if (result == FVM_ERROR)
+    {
+        return raise_error(event.owner, NativeTypeError, "Invalid event payload type", FVM_AVM2_COERCION_ERROR);
+    }
     if (result == FVM_OK)
     {
         event.indexed[field.slot] = values[0];
@@ -315,7 +384,7 @@ bool payload_event_matches(const FVM_Object &event, Type type)
 size_t payload_event_arity(GlobalNative id)
 {
     const PayloadClass *entry = payload_class(id);
-    return entry && entry->second ? 5 : 4;
+    return entry && entry->third ? 6 : entry && entry->second ? 5 : 4;
 }
 
 
@@ -325,9 +394,13 @@ FVM_Result init_payload_event(FVM_Object &event, GlobalNative id, size_t count, 
     const PayloadClass *entry = payload_class(id);
     event.indexed[EventClass] = number(id);
     FVM_Result result = count > 3 ? store_field(event, *entry->first, args[3]) : FVM_OK;
-    if (result == FVM_OK && count > 4)
+    if (result == FVM_OK && count > 4 && entry->second)
     {
         result = store_field(event, *entry->second, args[4]);
+    }
+    if (result == FVM_OK && count > 5 && entry->third)
+    {
+        result = store_field(event, *entry->third, args[5]);
     }
     return result;
 }

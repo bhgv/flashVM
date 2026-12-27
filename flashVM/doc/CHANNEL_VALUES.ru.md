@@ -64,7 +64,7 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `FVM_Channel` | struct | [src/capi/channel_c.c:30](../src/capi/channel_c.c#L30) |
+| `FVM_Channel` | struct | [src/capi/channel_c.c:31](../src/capi/channel_c.c#L31) |
 | `fvm_channel_value_copy` | function | [include/flashvm/channel_value.h:32](../include/flashvm/channel_value.h#L32) |
 | `fvm_channel_value_create` | function | [include/flashvm/channel_value.h:24](../include/flashvm/channel_value.h#L24) |
 | `fvm_channel_value_from_channel` | function | [include/flashvm/channel_value.h:28](../include/flashvm/channel_value.h#L28) |

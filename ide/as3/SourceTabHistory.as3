@@ -1,0 +1,279 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Expose the source group's open and closed files in most recently viewed order.
+ * RU: Показывать открытые и закрытые вкладки группы в порядке последних просмотров.
+ */
+package desktop {
+    import flash.display.Sprite;
+
+
+    // EN: Retain names across scene snapshots. All actionable controls belong to the current snapshot.
+    // RU: Хранить имена между снимками сцены. Все цели действий относятся к текущему снимку.
+    public final class SourceTabHistory extends Sprite {
+        private static var groups:* = {}; // EN/RU: Bounded by MDI group slots / ограничено слотами групп MDI.
+        private var visits:* = []; // EN/RU: Canonical paths and captions, newest first / пути и подписи по давности.
+        private var closed:*; // EN/RU: Last closed paths, newest first / пути по времени закрытия.
+        private var paths:*; // EN/RU: Acknowledged paths across all open editors / пути всех открытых редакторов.
+        private var targets:*; // EN/RU: Live buttons or closed file paths / кнопки вкладок или пути закрытых файлов.
+        private var tabs:*; // EN/RU: Current admitted tab controls / подтверждённые цели вкладок.
+        private var menu:* = null; // EN/RU: Open list on this group / список этой группы.
+        private var widthPixels:Number = 0; // EN/RU: Group width / ширина группы.
+
+
+        // EN: Rebind the group's history only when its Limbo slot and source caption still match.
+        // RU: Подключить историю только при совпадении слота Limbo и заголовка исходников.
+        public function SourceTabHistory(key:Number, caption:String, tabs:*, paths:*) {
+            super();
+            var histories:* = SourceTabHistory.groups;
+            var history:* = histories[key];
+            if (history == null || history[0] != caption) {
+                history = [caption, [], [], []];
+                histories[key] = history;
+            }
+            var members:* = [];
+            var path:String = "";
+            for (var index:Number = 0; index < tabs.length; index = index + 1) {
+                path = tabs[index][6];
+                if (path.charAt(0) == "/") {
+                    members.push(path);
+                }
+            }
+            history[2] = members;
+            this.closed = history[3];
+            this.visits = history[1];
+            this.paths = paths;
+            this.tabs = tabs;
+            var arrow:* = new ToolbarButton("▼", 0);
+            arrow.paper();
+            arrow.x = 0;
+            arrow.setWidth(24);
+            arrow.addEventListener("click", this.toggle);
+            arrow.addEventListener("keyDown", this.key);
+            this.addChild(arrow);
+            this.mouseEnabled = false;
+        }
+
+
+        // EN: Observe retirements across all admitted layouts, even a vanished group.
+        // RU: Учитывать закрытия в каждой принятой раскладке, даже когда группа исчезла.
+        public static function observe(paths:*):void {
+            var histories:* = SourceTabHistory.groups;
+            var history:* = null;
+            var members:* = null;
+            var closed:* = null;
+            var path:String = "";
+            var previous:Number = 0;
+            var index:Number = 0;
+            for (var key:Number = 13; key <= 28; key = key + 1) {
+                history = histories[key];
+                if (history != null) {
+                    members = history[2];
+                    closed = history[3];
+                    for (index = members.length - 1; index >= 0; index = index - 1) {
+                        path = members[index];
+                        if (paths.indexOf(path) < 0) {
+                            members.splice(index, 1);
+                            previous = closed.indexOf(path);
+                            if (previous >= 0) {
+                                closed.splice(previous, 1);
+                            }
+                            closed.unshift(path);
+                            if (closed.length > 8) {
+                                closed.pop();
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // EN: Resolve the most recently closed named file that is still closed.
+        // RU: Найти последний закрытый именованный файл среди ещё закрытых.
+        public function lastClosed():String {
+            var closed:* = this.closed;
+            var paths:* = this.paths;
+            var path:String = "";
+            for (var index:Number = 0; index < closed.length; index = index + 1) {
+                path = closed[index];
+                if (paths.indexOf(path) < 0) {
+                    return path;
+                }
+            }
+            return "";
+        }
+
+        // EN: Promote the selected tab certified by the incoming layout.
+        // RU: Поднять выбранную вкладку, подтверждённую входящей раскладкой.
+        public function viewed(caption:String, path:String):void {
+            var visits:* = this.visits;
+            var key:String = path == "" ? caption : path;
+            for (var index:Number = 0; index < visits.length; index = index + 1) {
+                if (visits[index][0] == key) {
+                    visits.splice(index, 1);
+                    break;
+                }
+            }
+            visits.unshift([key, caption, path]);
+            if (visits.length > 8) {
+                visits.pop();
+            }
+        }
+
+
+        // EN: Keep the picker available with one remaining tab and a closed file.
+        // RU: Оставить список доступным для последней открытой вкладки при наличии закрытой.
+        public function hasClosed():Boolean {
+            var visits:* = this.visits;
+            var paths:* = this.paths;
+            var path:String = "";
+            for (var index:Number = 0; index < visits.length; index = index + 1) {
+                path = visits[index][2];
+                if (path.charAt(0) == "/" && paths.indexOf(path) < 0) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+
+        // EN: Anchor the picker at the right edge of the strip or dismiss it on resize.
+        // RU: Привязать список к правому краю полосы или закрыть его при смене размера.
+        public function place(width:Number, top:Number, enabled:Boolean):void {
+            if (this.widthPixels != width || !enabled) {
+                this.dismiss();
+            }
+            this.widthPixels = width;
+            this.x = width - 32;
+            this.y = top;
+            this.visible = enabled;
+        }
+
+
+        // EN: Consume the arrow locally without sending a window-focus command.
+        // RU: Обработать стрелку локально без отправки команды фокуса окна.
+        private function toggle(event:*):void {
+            event.stopPropagation();
+            if (this.menu == null) {
+                this.open();
+            } else {
+                this.dismiss();
+            }
+        }
+
+
+        // EN: Let the focused arrow open the list or dismiss it with Escape.
+        // RU: Открыть список клавишей на стрелке или закрыть его по Escape.
+        private function key(event:*):void {
+            if (event.keyCode == 13 || event.keyCode == 32 || event.keyCode == 40) {
+                this.toggle(event);
+            } else if (event.keyCode == 27 && this.menu != null) {
+                this.dismiss();
+                event.stopPropagation();
+            } else {
+                return;
+            }
+            event.preventDefault();
+        }
+
+
+        // EN: List recent visits, then any open tabs with no recorded visit.
+        // RU: Перечислить недавние просмотры, затем остальные открытые вкладки.
+        private function open():void {
+            var tabs:* = this.tabs;
+            var visits:* = this.visits;
+            var paths:* = this.paths;
+            var listed:* = [];
+            var rows:* = [];
+            var index:Number = 0;
+            var width:Number = Math.min(256, this.widthPixels - 16);
+            var button:* = null;
+            var item:* = null;
+            var source:* = null;
+            var caption:* = null;
+            var path:String = "";
+            var found:Boolean = false;
+            for (var visit:Number = 0; visit < visits.length; visit = visit + 1) {
+                item = visits[visit];
+                path = item[2];
+                found = false;
+                for (index = 0; index < tabs.length; index = index + 1) {
+                    source = tabs[index];
+                    caption = source[1];
+                    if (!listed[index] && (path == "" ? caption.text == item[1] : source[6] == path)) {
+                        listed[index] = true;
+                        rows.push([caption.text, source[0], source[4]]);
+                        found = true;
+                        break;
+                    }
+                }
+                if (!found && path.charAt(0) == "/" && paths.indexOf(path) < 0) {
+                    rows.push(["+ " + path, path, false]);
+                }
+            }
+            for (index = 0; index < tabs.length; index = index + 1) {
+                if (!listed[index]) {
+                    source = tabs[index];
+                    caption = source[1];
+                    rows.push([caption.text, source[0], source[4]]);
+                }
+            }
+            var panel:* = new Sprite();
+            panel.x = 24 - width;
+            panel.y = 25;
+            for (var row:Number = 0; row < rows.length; row = row + 1) {
+                item = rows[row];
+                button = new ToolbarButton(item[0], 28 * row);
+                button.x = 0;
+                button.name = String(row);
+                button.paper();
+                button.setWidth(width);
+                button.showSelection(item[2]);
+                button.addEventListener("keyDown", this.chooseKey);
+                panel.addChild(button);
+            }
+            this.targets = rows;
+            this.menu = panel;
+            this.addChild(panel);
+        }
+
+
+        // EN: Resolve a recent row to its admitted tab or to the path to reopen.
+        // RU: Вернуть подтверждённую вкладку или путь файла, который нужно открыть.
+        public function tabTarget(target:*):* {
+            var panel:* = target == null ? null : target.parent;
+            if (panel == null || panel != this.menu) {
+                return target;
+            }
+            var rows:* = this.targets;
+            var tab:* = rows[Number(target.name)][1];
+            this.dismiss();
+            return tab;
+        }
+
+
+        // EN: Close the list on Escape while letting the desktop activate Enter or Space.
+        // RU: Закрыть список по Escape, оставив активацию Enter или пробелом рабочему столу.
+        private function chooseKey(event:*):void {
+            var screen:* = this.stage;
+            if (event.keyCode == 27) {
+                this.dismiss();
+                if (screen != null) {
+                    screen.focus = this.getChildAt(0);
+                }
+                event.stopPropagation();
+                event.preventDefault();
+            }
+        }
+
+
+        // EN: Drop only these transient controls, retaining the current group's visit order.
+        // RU: Удалить только временные контролы, сохранив порядок просмотров группы.
+        public function dismiss():void {
+            var panel:* = this.menu;
+            if (panel != null) {
+                this.removeChild(panel);
+                this.menu = null;
+                this.targets = null;
+            }
+        }
+    }
+}

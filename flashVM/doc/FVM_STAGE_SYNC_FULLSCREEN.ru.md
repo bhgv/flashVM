@@ -19,7 +19,7 @@ Stage. Рисуйте эту часть Stage и применяйте обрат
 аргументах, недопустимом моменте вызова или неверных данных адаптера
 либо [`FVM_OUT_OF_MEMORY`](../include/flashvm/flashvm.h#L46) при сбое выделения памяти. Другие ошибки
 опроса возвращаются вызывающей стороне. Смена нативного режима
-запрашивает обновление. [`fvm_stage_prepare_render`](../include/flashvm/stage.h#L111) доставляет ожидающее
+запрашивает обновление. [`fvm_stage_prepare_render`](../include/flashvm/stage.h#L118) доставляет ожидающее
 FullScreenEvent до слушателей отрисовки, используя последний режим.
 
 ```c
@@ -46,7 +46,7 @@ Source line links describe the current checkout, including in historical notes.
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
 | `FVM_OUT_OF_MEMORY` | enum constant | [include/flashvm/flashvm.h:46](../include/flashvm/flashvm.h#L46) |
-| `fvm_stage_prepare_render` | function | [include/flashvm/stage.h:111](../include/flashvm/stage.h#L111) |
+| `fvm_stage_prepare_render` | function | [include/flashvm/stage.h:118](../include/flashvm/stage.h#L118) |
 | `fvm_stage_sync_fullscreen` | function | [include/flashvm/stage_fullscreen.h:64](../include/flashvm/stage_fullscreen.h#L64) |
 | `FVM_StageFullscreenView` | struct | [include/flashvm/stage_fullscreen.h:30](../include/flashvm/stage_fullscreen.h#L30) |
 <!-- source-links:end -->

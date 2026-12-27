@@ -26,7 +26,7 @@ roundtrip units: 8 (including NUL)
 | [`fvm_config_init`](../../../include/flashvm/flashvm.h#L70) | Initialize caller-owned configuration before creating its runtime. |
 | [`fvm_runtime_create`](../../../include/flashvm/flashvm.h#L74) | Acquire the runtime; copies configuration and outlives the context. |
 | [`fvm_context_create`](../../../include/flashvm/flashvm.h#L82) | Acquire the owning-thread heap for bindings and result strings. |
-| [`fvm_standard_install`](../../../include/flashvm/standard.h#L22) | Publish standard objects and the two URL functions transactionally; preserves conflicts and reports errors. |
+| [`fvm_standard_install`](../../../include/flashvm/standard.h#L23) | Publish standard objects and the two URL functions transactionally; preserves conflicts and reports errors. |
 | [`fvm_value_string_utf16`](../../../include/flashvm/value.h#L73) | Copy every supplied unit, including NUL, into a context-owned counted string. |
 | [`fvm_call`](../../../include/flashvm/value.h#L204) | Synchronously call `escape` or `unescape` with one rooted argument; conversion can allocate or execute user ToString but opens no network/device. |
 | [`fvm_value_get_utf16`](../../../include/flashvm/value.h#L80) | Copy decoded units into caller-owned bounded storage and return their counted length. |
@@ -55,7 +55,7 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_context_destroy` | function | [include/flashvm/flashvm.h:86](../../../include/flashvm/flashvm.h#L86) |
 | `fvm_runtime_create` | function | [include/flashvm/flashvm.h:74](../../../include/flashvm/flashvm.h#L74) |
 | `fvm_runtime_destroy` | function | [include/flashvm/flashvm.h:78](../../../include/flashvm/flashvm.h#L78) |
-| `fvm_standard_install` | function | [include/flashvm/standard.h:22](../../../include/flashvm/standard.h#L22) |
+| `fvm_standard_install` | function | [include/flashvm/standard.h:23](../../../include/flashvm/standard.h#L23) |
 | `fvm_value_get_utf16` | function | [include/flashvm/value.h:80](../../../include/flashvm/value.h#L80) |
 | `fvm_value_string_utf16` | function | [include/flashvm/value.h:73](../../../include/flashvm/value.h#L73) |
 <!-- source-links:end -->

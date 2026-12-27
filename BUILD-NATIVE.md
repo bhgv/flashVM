@@ -88,3 +88,10 @@ built all four frontends and linker in this series; auto selected real CMake
 3.10.2 for linker tests and Make when CMake/Meson paths were absent.
 
 [Source-only mk/iyacc/Limbo builds and emu-free IDE compilation](README-FIRSTSTEPS.en.md)
+
+## Source-built FFmpeg
+
+The regular MEDIA profile builds FFmpeg 6.1.6 from `external/ffmpeg/upstream` using CMake 3.10.
+`git submodule update --init external/ffmpeg/upstream` prepares sources once.
+`--vm-profiles agg` or `minimal` omits FFmpeg; `player-media` selects graphics, JIT and FFmpeg.
+[Commands, codecs and diagnostics](flashVM/external/ffmpeg/README.md).

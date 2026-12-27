@@ -1,0 +1,11 @@
+queued 0 1 99
+busy
+partial cancel true true 1 77
+partial vector true true 1 88
+bytes true true true 1 16 1
+byte values 1 0 1 1
+bitmap true true true 1 true
+vector 1 true true true true 1 520 1 1 false
+restart 0 88
+vector 2 true true true true 1 4 1 1 true
+cancel stays true 1 77

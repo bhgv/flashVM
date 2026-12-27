@@ -103,7 +103,8 @@ def verify_desktop(runtime, directory, mode, player):
         command.append(mode)
     subprocess.run(command, check=True, timeout=30)
     if player is not None:
-        font = ide / "assets/fonts/NotoSansMono-Regular.ttf"
+        font = directory / "fonts/default.ttf"
+        subprocess.run([sys.executable, ide / "assets/fonts/prepare.py", font], check=True)
         subprocess.run((player, movie, font), check=True, timeout=30)
 
 

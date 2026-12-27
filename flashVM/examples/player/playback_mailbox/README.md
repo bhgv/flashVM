@@ -1,5 +1,8 @@
 # A separate C89 player controller thread
 
+**Build:** executable files are generated from source; see [source-only builds](../../../../docs/SOURCE-ONLY.md).
+
+
 [Русский](README.ru.md) · [Catalog](../../README.md#example-player-playback_mailbox) ·
 [Mailbox contract](../../../doc/PLAYBACK_MAILBOX.md).
 
@@ -11,7 +14,7 @@ before posting the next STEP. Rapid duplicate STEP requests coalesce, rather tha
 count commands. The library never parses argv; only the thin main adapter does.
 
 [make_movie.py](make_movie.py) independently encodes real two-frame
-[start.swf](start.swf) and identical immutable [movie.inc](movie.inc) using Python
+`start.swf` and identical immutable `movie.inc` using Python
 stdlib. Frames alternate a blue square on the left and orange on the right.
 [start.as](start.as) is an explanatory AS2 sketch, not AS/FIR compiler acceptance.
 Every nonempty C/AS/linked-byte line is commented.

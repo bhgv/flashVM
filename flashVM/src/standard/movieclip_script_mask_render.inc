@@ -147,5 +147,5 @@ FVM_Result render_script_mask(FVM_Context *context, FVM_Object *clip, FVM_Raster
         result = render(context, clip, surface, color, depth, drawing_base, 0, viewport, 0, 0, group,
             false, true, false, basis);
     }
-    return result == FVM_OK && temporary.job ? fvm_movie_raster_composite(temporary.job, surface) : result;
+    return result == FVM_OK && temporary.job ? fvm_movieclip_composite_owner(context, temporary.job, surface) : result;
 }

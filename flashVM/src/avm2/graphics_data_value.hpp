@@ -10,13 +10,13 @@ namespace fvm_avm2
 {
 inline bool graphics_data_object(GlobalNative id)
 {
-    return (id >= NativeGraphicsPath && id <= NativeGraphicsEndFill) ||
+    return id == NativeGraphicsShaderFill || (id >= NativeGraphicsPath && id <= NativeGraphicsEndFill) ||
         (id >= NativeGraphicsBitmapFill && id <= NativeGraphicsStroke);
 }
 
 inline bool graphics_data_record(GlobalNative id)
 {
-    return (id >= NativeGraphicsTrianglePath && id <= NativeGraphicsEndFill) ||
+    return id == NativeGraphicsShaderFill || (id >= NativeGraphicsTrianglePath && id <= NativeGraphicsEndFill) ||
         (id >= NativeGraphicsBitmapFill && id <= NativeGraphicsStroke);
 }
 

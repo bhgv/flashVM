@@ -127,7 +127,10 @@ struct FVM_XmlSocketJob
     unsigned int destination;    /* Numeric TCP destination port. */
     FVM_XmlSocketPolicyProbe policy; /* Copied policy endpoints and source identity, or no probes. */
     Queue incoming, outgoing;    /* Copied messages owned by this attempt. */
-    bool raw;                    /* Transfer counted bytes without XMLSocket framing. */
+    size_t pending;               /* EN: Unsent raw bytes. RU: Неотправленные двоичные байты. */
+    double total;                 /* EN: Accepted raw bytes. RU: Принятые двоичные байты. */
+    bool progress_dirty;          /* EN: Native writes since poll. RU: Записи после опроса. */
+    bool raw;                     /* Transfer counted bytes without XMLSocket framing. */
     bool cancelled;              /* Owner no longer accepts events. */
     bool connected;              /* TCP establishment was published. */
     bool initial_delivered;       /* Owner consumed the success or failure notification. */
@@ -135,7 +138,8 @@ struct FVM_XmlSocketJob
 
 
     /* EN: Initialize flags before publication. / RU: Инициализировать флаги до публикации. */
-    FVM_XmlSocketJob() : thread(0), sync(0), destination(0), policy(), raw(false), cancelled(false), connected(false),
+    FVM_XmlSocketJob() : thread(0), sync(0), destination(0), policy(),
+        pending(0), total(0), progress_dirty(false), raw(false), cancelled(false), connected(false),
         initial_delivered(false), finished(false)
     {
     }
@@ -264,14 +268,25 @@ void transfer(FVM_XmlSocketJob *job, FVM_NetSocket *socket)
                 return;
             }
             offset += count;
-            if (offset == length)
+            FVM_XmlSocketPacket *sent = 0;
+            if (count || offset == length)
             {
                 fvm_port_sync_lock(job->sync);
-                FVM_XmlSocketPacket *sent = job->outgoing.pop();
+                // EN: Count only bytes accepted by the transport, not remote acknowledgements.
+                // RU: Учесть только байты, принятые транспортом, а не подтверждения удалённой стороны.
+                if (job->raw && count)
+                {
+                    job->pending -= count;
+                    job->progress_dirty = true;
+                }
+                if (offset == length)
+                {
+                    sent = job->outgoing.pop();
+                    offset = 0;
+                }
                 fvm_port_sync_unlock(job->sync);
-                std::free(sent);
-                offset = 0;
             }
+            std::free(sent);
         }
     }
 }
@@ -353,12 +368,46 @@ bool fvm_xml_socket_job_send(FVM_XmlSocketJob *job, const char *data, size_t siz
     }
     fvm_port_sync_lock(job->sync);
     const bool queued = !job->cancelled && !job->finished && job->outgoing.push(packet);
+    if (queued && job->raw)
+    {
+        job->pending += size;
+        job->total += static_cast<double>(size);
+    }
     fvm_port_sync_unlock(job->sync);
     if (!queued)
     {
         std::free(packet);
     }
     return queued;
+}
+
+
+/* EN/RU: See xml_socket_job.hpp. / См. xml_socket_job.hpp. */
+bool fvm_xml_socket_job_progress(FVM_XmlSocketJob *job, bool consume, size_t &pending, double &total)
+{
+    if (consume)
+    {
+        if (!fvm_port_sync_try_lock(job->sync))
+        {
+            return false;
+        }
+    }
+    else
+    {
+        fvm_port_sync_lock(job->sync);
+    }
+    const bool valid = job->raw && !job->cancelled && (!consume || job->progress_dirty);
+    if (valid)
+    {
+        pending = job->pending;
+        total = job->total;
+        if (consume)
+        {
+            job->progress_dirty = false;
+        }
+    }
+    fvm_port_sync_unlock(job->sync);
+    return valid;
 }
 
 

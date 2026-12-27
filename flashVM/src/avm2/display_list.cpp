@@ -7,6 +7,7 @@
 #include "abc_ids.h"
 #include "core_members.hpp"
 #include "display_list.hpp"
+#include "display_method_table.hpp"
 #include "movie_security.hpp"
 #include "../core/keyboard_state.hpp"
 #include "display_events.hpp"
@@ -32,69 +33,7 @@ namespace
 {
 using namespace fvm_movieclip_storage;
 using fvm_scene_order::Order;
-
-
-/* EN: Classify known DisplayObjectContainer methods.
- * RU: Различать поддерживаемые методы DisplayObjectContainer. */
-enum Operation
-{
-    GetAt,       /* Return a child by its current index. */
-    GetIndex,    /* Return the index of a direct child. */
-    GetNamed,    /* Find the bottommost direct child with a name. */
-    Contains,    /* Test ancestry including the receiver itself. */
-    GetHits,     /* Collect accessible objects below a stage point. */
-    RestrictedHits, /* Test whether a hit is omitted for its origin. */
-    Remove,      /* Detach a direct child. */
-    RemoveAt,    /* Detach a child selected by index. */
-    AppendChild,         /* Attach or move to the front of the list. */
-    AddAt,       /* Attach or move to a chosen index. */
-    SetIndex,    /* Move one current direct child. */
-    Swap,        /* Exchange two current direct children. */
-    SwapAt       /* Exchange children at two indices. */
-};
-
-
-/* EN: Describe positional operand types and whether the operation mutates the scene.
- * RU: Задать типы позиционных аргументов и признак изменения сцены. */
-struct DisplayMethod
-{
-    const char *name; /* Counted public lookup against this spelling. */
-    Operation op;   /* Native implementation. */
-    Type first;     /* Coercion for the first required operand. */
-    Type second;    /* Coercion for the second operand, or VoidType if absent. */
-    bool mutation;  /* Loader owns placement and disallows this method. */
-};
-
-const DisplayMethod Methods[] = {
-    {"getChildAt", GetAt, IntType, VoidType, false},
-    {"getChildIndex", GetIndex, DisplayObjectType, VoidType, false},
-    {"getChildByName", GetNamed, StringType, VoidType, false},
-    {"contains", Contains, DisplayObjectType, VoidType, false},
-    {"getObjectsUnderPoint", GetHits, PointType, VoidType, false},
-    {"areInaccessibleObjectsUnderPoint", RestrictedHits, PointType, VoidType, false},
-    {"removeChild", Remove, DisplayObjectType, VoidType, true},
-    {"removeChildAt", RemoveAt, IntType, VoidType, true},
-    {"addChild", AppendChild, DisplayObjectType, VoidType, true},
-    {"addChildAt", AddAt, DisplayObjectType, IntType, true},
-    {"setChildIndex", SetIndex, DisplayObjectType, IntType, true},
-    {"swapChildren", Swap, DisplayObjectType, DisplayObjectType, true},
-    {"swapChildrenAt", SwapAt, IntType, IntType, true}
-}; /* Standard Flash Player 9 containers and their declared arguments. */
-
-
-/* EN: Find a display method by exact counted key.
- * RU: Найти метод списка по точному ключу с известной длиной. */
-const DisplayMethod *find_method(const FVM_Value &name)
-{
-    for (size_t i = 0; i < sizeof(Methods) / sizeof(*Methods); ++i)
-    {
-        if (core_name(name, Methods[i].name))
-        {
-            return Methods + i;
-        }
-    }
-    return 0;
-}
+using namespace display_method_detail;
 
 
 /* EN: Checked conversion of a previously coerced int into a native ordinal.
@@ -288,41 +227,11 @@ FVM_Result add(FVM_Object &clip, FVM_Object &children, Order &order, FVM_Object 
 }
 
 
-/* EN/RU: See display_list.hpp. / См. display_list.hpp. */
-size_t display_arity(FVM_Object *clip, const FVM_Value &name, unsigned int version)
-{
-    if (clip && clip->resource_kind == FVM_RESOURCE_AVM2_STAGE &&
-        (core_name(name, "invalidate") || core_name(name, "isFocusInaccessible")))
-    {
-        return 0;
-    }
-    const DisplayMethod *method = find_method(name);
-    if (method && clip && loader_instance(clip->owner, DisplayContainerType, fvm_movieclip_storage::object(clip)))
-    {
-        return method->second == VoidType ? 1 : 2;
-    }
-    const size_t geometry = display_geometry_arity(name, clip, version);
-    const size_t field = clip ? text_arity(clip, name) : FVM_AVM2_NO_METHOD;
-    return geometry != FVM_AVM2_NO_METHOD ? geometry :
-        field != FVM_AVM2_NO_METHOD ? field : timeline_arity(name, display_matches(clip, MovieClipType));
-}
-
-
-/* EN/RU: See host_bindings.hpp. / См. host_bindings.hpp. */
-bool has_display_method(FVM_Object *clip, const FVM_Value &name, unsigned int version)
-{
-    return find_method(name) != 0 || display_geometry_arity(name, clip, version) != FVM_AVM2_NO_METHOD ||
-        timeline_arity(name, true) != FVM_AVM2_NO_METHOD || dispatcher_method_name(name) ||
-        (clip && clip->resource_kind == FVM_RESOURCE_AVM2_STAGE &&
-            (core_name(name, "invalidate") || core_name(name, "isFocusInaccessible"))) ||
-        (clip && text_arity(clip, name) != FVM_AVM2_NO_METHOD);
-}
-
-
 /* [GC:] EN/RU: See display_list.hpp. / См. display_list.hpp. */
 FVM_Result DisplayOperation::call(FVM_Object &clip, const FVM_Value &name, size_t count,
                                  const FVM_Value *args, FVM_Value &out)
 {
+    using namespace display_method_detail;
     FVM_Context *context = clip.owner;
     const bool focus = core_name(name, "isFocusInaccessible");
     if (clip.resource_kind == FVM_RESOURCE_AVM2_STAGE && (focus || core_name(name, "invalidate")))
@@ -334,6 +243,10 @@ FVM_Result DisplayOperation::call(FVM_Object &clip, const FVM_Value &name, size_
         }
         fvm_value_undefined(&out);
         return focus ? stage_focus_inaccessible(clip, frame_.script_.root, out) : invalidate_stage(clip);
+    }
+    if (fte_atom_arity(&clip, name) != FVM_AVM2_NO_METHOD)
+    {
+        return fte_atom_method(clip, name, count, args, out);
     }
     const DisplayMethod *method = find_method(name);
     if (!method)
@@ -356,10 +269,6 @@ FVM_Result DisplayOperation::call(FVM_Object &clip, const FVM_Value &name, size_
     if (count != (method->second == VoidType ? 1U : 2U))
     {
         return raise_error(context, NativeArgumentError, "Wrong number of display-list arguments", FVM_AVM2_ARGUMENT_COUNT_ERROR);
-    }
-    if (method->mutation && display_role(&clip) == NativeTextLine)
-    {
-        return raise_error(context, NativeIllegalOperationError, "TextLine owns its display list", 2181);
     }
     if (method->mutation && loader_info(&clip))
     {

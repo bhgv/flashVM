@@ -21,7 +21,7 @@ TextBlock(content:ContentElement = null, tabStops:Vector.<TabStop> = null,
 | textJustifier | TextJustifier | Read/write: independent configuration copy. Constructor null selects SpaceJustifier("en"). |
 | lineRotation | String | Read/write: rotate0, rotate90, rotate180, rotate270. |
 | baselineZero | String | Read/write: named non-relative baseline. |
-| bidiLevel | int | Read/write: nonnegative embedding level. |
+| bidiLevel | int | Read/write: nonnegative embedding level; composition accepts 0 or 1, nonzero resolved levels in a [line with paragraph context](AVM2_FTE_ATOMS.md). |
 | applyNonLinearFontScaling | Boolean | Read/write: requested scaling policy. |
 | baselineFontDescription | FontDescription | Read/write: retained descriptor or null. |
 | baselineFontSize | Number | Read/write: nonnegative pixel size. |
@@ -38,7 +38,7 @@ TabStop(alignment:String = "start", position:Number = 0,
     decimalAlignmentToken:String = "")
 ```
 
-The three constructor fields are writable. Alignment is start, center, end or decimal. Position is a nonnegative pixel offset. The token is a counted string used for decimal alignment. The runtime validates these settings but does not yet compose tabbed lines. TextBlock requires strictly increasing positions and concrete non-null TabStop entries. Both assignment and retrieval copy the vector and every tab record; changing a returned object never mutates the block. The independent vector retains the ordinary typed Vector behavior.
+The three constructor fields are writable. Alignment is start, center, end or decimal. Position is a nonnegative pixel offset. The token is a counted string used for decimal alignment. [Tab composition](AVM2_FTE_START_TABS.md) consumes explicit START/CENTER/END/DECIMAL positions; the [anchor contract](FVM_FTE_COMPOSE_LINE_ALIGNED_TABS.md) describes token and positioning limits. TextBlock requires strictly increasing positions and concrete non-null TabStop entries. Both assignment and retrieval copy the vector and every tab record; changing a returned object never mutates the block. The independent vector retains the ordinary typed Vector behavior.
 
 ## TextJustifier, SpaceJustifier and EastAsianJustifier
 
@@ -63,7 +63,9 @@ Incompatible typed operands give TypeError; invalid options, negative positions/
 
 ## Remaining compatibility
 
-[Native TextLine display](AVM2_SWF10_TEXT_LINE.md) uses the [compositor](AVM2_FTE_LINE_LAYOUT.md) for the explicit horizontal single-leaf profile. Creation, release, line lookup and invalidation are implemented; atom/word navigation, mixed content, advanced tabs and justification remain open. Later AIR/Flash properties and recreateTextLine are not admitted. Exact historical errors and compatibility still require an oracle.
+[Native TextLine display](AVM2_SWF10_TEXT_LINE.md) uses the [compositor](AVM2_FTE_LINE_LAYOUT.md) for the explicit horizontal leaf or [homogeneous group](AVM2_FTE_GROUP_LAYOUT.md) profile. Creation, release, line lookup and invalidation are implemented; [TextLine atom queries and word boundaries](AVM2_FTE_ATOMS.md) are implemented for the current single-leaf profile; [TextBlock-wide boundary navigation](AVM2_FTE_BOUNDARY.md) is implemented for valid composed single-leaf coverage; advanced tabs and complex justification remain open; [SpaceJustifier](AVM2_FTE_SPACE_JUSTIFIER.md) handles allButLast/allIncludingLast for one-style LTR paragraphs. Later AIR/Flash properties and recreateTextLine are not admitted. Exact historical errors and compatibility still require an oracle.
+
+[Mixed font faces and sizes](AVM2_FTE_MIXED_FACES.md) are admitted with common shaping policy. [Mixed colors and opacity](AVM2_FTE_MIXED_PAINT.md) use distinct native paint paths; other mixed policies remain open.
 
 Public reference signatures: [TextBlock](https://airsdk.dev/reference/actionscript/3.0/flash/text/engine/TextBlock.html), [TabStop](https://airsdk.dev/reference/actionscript/3.0/flash/text/engine/TabStop.html), [TextJustifier](https://airsdk.dev/reference/actionscript/3.0/flash/text/engine/TextJustifier.html), [SpaceJustifier](https://airsdk.dev/reference/actionscript/3.0/flash/text/engine/SpaceJustifier.html), [EastAsianJustifier](https://airsdk.dev/reference/actionscript/3.0/flash/text/engine/EastAsianJustifier.html).
 

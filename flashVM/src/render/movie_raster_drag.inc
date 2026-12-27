@@ -260,28 +260,111 @@ extern "C" FVM_Result fvm_movie_drag_prepare(const FVM_MovieRaster *job, unsigne
 }
 
 
+namespace
+{
+/* EN: Compute the pane rectangle in its frozen coordinate system.
+ * RU: Вычислить прямоугольник панели в координатах замороженных слоёв. */
+void drag_rectangle(const FVM_MovieDrag &layers, const FVM_DesktopDragPose &pose, int edges[4])
+{
+    edges[0] = layers.x + (pose.resize ? 0 : pose.dx);
+    edges[1] = layers.y + (pose.resize ? 0 : pose.dy);
+    const int width = (int)layers.contents->width + (pose.resize ? pose.dx : 0);
+    const int height = (int)layers.contents->height + (pose.resize ? pose.dy : 0);
+    edges[2] = edges[0] + (std::max)(0, width);
+    edges[3] = edges[1] + (std::max)(0, height);
+}
+
+
+/* EN: Check both preview coordinates and the target before using integer tile arithmetic.
+ * RU: Проверить координаты предпросмотра и целевой растр до вычисления границ. */
+bool valid_drag_target(const FVM_MovieDrag *layers, const FVM_DesktopDragPose *pose, const FVM_RasterSurface *dst)
+{
+    return layers && pose && dst && dst->pixels &&
+        pose->dx >= -drag_shift_limit && pose->dx <= drag_shift_limit &&
+        pose->dy >= -drag_shift_limit && pose->dy <= drag_shift_limit &&
+        dst->width == layers->back.surface.width && dst->height == layers->back.surface.height &&
+        dst->stride >= (size_t)dst->width * 4;
+}
+
+
+/* EN: Composite a cropped preview using the same sample origin as full drawing.
+ * RU: Собрать участок предпросмотра, сохраняя начало отсчёта полного растра. */
+void composite_drag(const FVM_MovieDrag &layers, const FVM_DesktopDragPose &pose,
+    FVM_RasterSurface *dst, const int edges[4])
+{
+    const int left = edges[0], top = edges[1];
+    if (left >= edges[2] || top >= edges[3])
+    {
+        return;
+    }
+    FVM_RasterSurface region = *dst;
+    region.pixels += (size_t)top * dst->stride + (size_t)left * 4;
+    region.width = (unsigned)(edges[2] - left);
+    region.height = (unsigned)(edges[3] - top);
+    const FVM_RasterSurface &back = layers.back.surface;
+    for (unsigned row = 0; row < region.height; ++row)
+    {
+        std::memcpy(region.pixels + row * region.stride,
+            back.pixels + (row + (unsigned)top) * back.stride + (size_t)left * 4, (size_t)region.width * 4);
+    }
+    if (pose.resize && (pose.dx || pose.dy))
+    {
+        fvm_raster_over_scaled(&region, layers.contents, layers.x - left, layers.y - top,
+            (int)layers.contents->width + pose.dx, (int)layers.contents->height + pose.dy);
+    }
+    else if (!pose.hidden)
+    {
+        fvm_raster_over(&region, layers.contents, layers.x + pose.dx - left, layers.y + pose.dy - top);
+    }
+    fvm_raster_over(&region, layers.overlay, -left, -top);
+}
+}
+
+
 /* EN/RU: See movie_raster.h. / См. movie_raster.h. */
 extern "C" FVM_Result fvm_movie_drag_draw(const FVM_MovieDrag *layers, int dx, int dy, int hidden,
     int resize, FVM_RasterSurface *dst)
 {
-    if (!layers || !dst || !dst->pixels ||
-        dx < -drag_shift_limit || dx > drag_shift_limit || dy < -drag_shift_limit || dy > drag_shift_limit ||
-        dst->width != layers->back.surface.width || dst->height != layers->back.surface.height ||
-        dst->stride < (size_t)dst->width * 4)
+    const FVM_DesktopDragPose pose = {dx, dy, hidden, resize};
+    if (!valid_drag_target(layers, &pose, dst))
     {
         return FVM_INVALID_ARGUMENT;
     }
-    copy_desktop_base(layers->back.surface, dst);
-    if (resize && (dx || dy))
+    const int edges[4] = {0, 0, (int)dst->width, (int)dst->height};
+    composite_drag(*layers, pose, dst, edges);
+    return FVM_OK;
+}
+
+
+/* EN/RU: See movie_raster.h. / См. movie_raster.h. */
+extern "C" FVM_Result fvm_movie_drag_draw_damage(const FVM_MovieDrag *layers,
+    const FVM_DesktopDragPose *previous, const FVM_DesktopDragPose *next, FVM_RasterSurface *dst, int edges[4])
+{
+    if (!edges || !valid_drag_target(layers, previous, dst) || !valid_drag_target(layers, next, dst))
     {
-        fvm_raster_over_scaled(dst, layers->contents, layers->x, layers->y,
-            (int)layers->contents->width + dx, (int)layers->contents->height + dy);
+        return FVM_INVALID_ARGUMENT;
     }
-    else if (!hidden)
+    int old_rect[4], new_rect[4];
+    drag_rectangle(*layers, *previous, old_rect);
+    drag_rectangle(*layers, *next, new_rect);
+    if (previous->hidden && !previous->resize)
     {
-        fvm_raster_over(dst, layers->contents, layers->x + dx, layers->y + dy);
+        std::memcpy(old_rect, new_rect, sizeof(old_rect));
     }
-    fvm_raster_over(dst, layers->overlay, 0, 0);
+    if (next->hidden && !next->resize)
+    {
+        std::memcpy(new_rect, old_rect, sizeof(new_rect));
+    }
+    if (previous->hidden && !previous->resize && next->hidden && !next->resize)
+    {
+        std::memset(edges, 0, 4 * sizeof(*edges));
+        return FVM_OK;
+    }
+    edges[0] = (std::min)((int)dst->width, (std::max)(0, (std::min)(old_rect[0], new_rect[0])));
+    edges[1] = (std::min)((int)dst->height, (std::max)(0, (std::min)(old_rect[1], new_rect[1])));
+    edges[2] = (std::max)(edges[0], (std::min)((int)dst->width, (std::max)(old_rect[2], new_rect[2])));
+    edges[3] = (std::max)(edges[1], (std::min)((int)dst->height, (std::max)(old_rect[3], new_rect[3])));
+    composite_drag(*layers, *next, dst, edges);
     return FVM_OK;
 }
 

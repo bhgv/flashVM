@@ -2,7 +2,7 @@
 fvm_add_sdl2()
 configure_file(common/build_version.h.in generated/desktop_build_version.h @ONLY)
 # Player.c is also compiled by protocol fixtures; share the generated metadata with each host.
-include_directories("${CMAKE_CURRENT_BINARY_DIR}/generated")
+include_directories("${CMAKE_CURRENT_BINARY_DIR}/generated" "${FVM_PLAYER_FIXTURES}")
 if(ANDROID)
   set(frontend_os android)
 elseif(WIN32)
@@ -120,9 +120,43 @@ if(FVM_PLAYER_RTMP_SESSIONS)
     target_link_libraries(flashvm_player_host PRIVATE OpenSSL::SSL)
   endif()
 endif()
+# EN: Check the actual linked source SDK, not a system libcurl or a compile flag.
+# RU: Проверить реально связанный SDK из исходников, не системный curl или флаг.
+if(FVM_BUILD_TESTS AND FVM_PLAYER_HTTP AND NOT FVM_PLAYER_RTMP_LOOPBACK AND NOT CMAKE_CROSSCOMPILING)
+  add_executable(flashvm_frontend_bundled_network_sdk tests/bundled_network_sdk.c)
+  target_link_libraries(flashvm_frontend_bundled_network_sdk PRIVATE CURL::libcurl)
+  if(FVM_PLAYER_RTMP_SESSIONS)
+    target_compile_definitions(flashvm_frontend_bundled_network_sdk PRIVATE FVM_TEST_BUNDLED_RTMP)
+    target_link_libraries(flashvm_frontend_bundled_network_sdk PRIVATE fvm_librtmp)
+  endif()
+  add_test(NAME flashvm_frontend_bundled_network_sdk COMMAND flashvm_frontend_bundled_network_sdk)
+endif()
 if(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND NOT ANDROID)
   target_sources(flashvm_player_host PRIVATE linux/camera.c)
   target_compile_definitions(flashvm_player_host PRIVATE FVM_DESKTOP_V4L2_CAMERA)
+  # EN/RU: Compile the trusted AS3 chooser at build time; never track its bytes.
+  # Собрать AS3-диалог при сборке, не сохранять байты в Git.
+  find_package(PythonInterp 3 REQUIRED)
+  set(FVM_RUFFLE_ASC_ROOT "" CACHE PATH "Existing pinned ASC checkout (optional offline SDK)")
+  set(chooser_asc_args)
+  if(FVM_RUFFLE_ASC_ROOT)
+    list(APPEND chooser_asc_args --ruffle "${FVM_RUFFLE_ASC_ROOT}")
+  endif()
+  set(chooser_dir "${CMAKE_CURRENT_BINARY_DIR}/generated/chooser")
+  set(chooser_root "${PROJECT_SOURCE_DIR}/../ide/as3")
+  if(NOT EXISTS "${chooser_root}/WorkspaceDialog.as3")
+    message(FATAL_ERROR "Linux chooser requires the IDE AS3 control sources from the workspace")
+  endif()
+  add_custom_command(OUTPUT "${chooser_dir}/file_window.inc" "${chooser_dir}/FileWindow.swf"
+    COMMAND "${PYTHON_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/linux/chooser/build.py"
+      ${chooser_asc_args} --output "${chooser_dir}"
+    DEPENDS linux/chooser/build.py linux/chooser/FileWindow.as
+      "${chooser_root}/WorkspaceDialog.as3" "${chooser_root}/ToolbarButton.as3"
+      "${chooser_root}/DesktopSkin.as3"
+      "${PROJECT_SOURCE_DIR}/tests/fixtures/avm2/swf10/prepare_asc.py"
+      "${PROJECT_SOURCE_DIR}/tests/fixtures/avm2/swf10/run_asc_trace.py" VERBATIM)
+  add_custom_target(fvm_file_window DEPENDS "${chooser_dir}/file_window.inc" "${chooser_dir}/FileWindow.swf")
+  add_dependencies(flashvm_player_host fvm_file_window)
   target_sources(flashvm_player_host PRIVATE linux/file_chooser.c linux/file_chooser_gtk.c linux/file_chooser_swf.c linux/file_transfer.c linux/file_save_worker.c)
   target_compile_definitions(flashvm_player_host PRIVATE FVM_DESKTOP_FILE_CHOOSER)
 endif()
@@ -206,7 +240,21 @@ if(FVM_BUILD_TESTS AND NOT ANDROID)
     target_compile_options(flashvm_frontend_pointer PRIVATE -UNDEBUG)
   endif()
   add_test(NAME flashvm_frontend_pointer COMMAND flashvm_frontend_pointer)
+  # EN: Keep the independent SWF8 wire records outside the source tree.
+  # RU: Собирать независимые эталонные записи SWF8 вне дерева исходников.
+  set(clip_fixture_dir "${CMAKE_CURRENT_BINARY_DIR}/generated")
+  add_custom_command(
+    OUTPUT "${clip_fixture_dir}/clip_input_movie.h" "${clip_fixture_dir}/clip_keypress_movie.h"
+    COMMAND "${PYTHON_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/build_clip_movies.py"
+      --output "${clip_fixture_dir}"
+    DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/tests/build_clip_movies.py"
+      "${CMAKE_CURRENT_SOURCE_DIR}/tests/smoke.py"
+      "${CMAKE_CURRENT_SOURCE_DIR}/tests/broadcaster.py"
+    VERBATIM)
+  add_custom_target(fvm_frontend_clip_movies
+    DEPENDS "${clip_fixture_dir}/clip_input_movie.h" "${clip_fixture_dir}/clip_keypress_movie.h")
   add_executable(flashvm_frontend_clip_input tests/clip_input.c)
+  add_dependencies(flashvm_frontend_clip_input fvm_frontend_clip_movies)
   target_link_libraries(flashvm_frontend_clip_input PRIVATE flashvm SDL2::SDL2)
   set_target_properties(flashvm_frontend_clip_input PROPERTIES C_STANDARD 90 C_STANDARD_REQUIRED YES C_EXTENSIONS OFF)
   if(MSVC)
@@ -216,6 +264,7 @@ if(FVM_BUILD_TESTS AND NOT ANDROID)
   endif()
   add_test(NAME flashvm_frontend_clip_input COMMAND flashvm_frontend_clip_input)
   add_executable(flashvm_frontend_clip_keypress tests/clip_keypress.c)
+  add_dependencies(flashvm_frontend_clip_keypress fvm_frontend_clip_movies)
   target_link_libraries(flashvm_frontend_clip_keypress PRIVATE flashvm SDL2::SDL2)
   set_target_properties(flashvm_frontend_clip_keypress PROPERTIES C_STANDARD 90 C_STANDARD_REQUIRED YES C_EXTENSIONS OFF)
   if(MSVC)
@@ -233,7 +282,7 @@ if(FVM_BUILD_TESTS AND NOT ANDROID)
     target_compile_options(flashvm_frontend_keyboard_movie PRIVATE -UNDEBUG)
   endif()
   add_test(NAME flashvm_frontend_keyboard_movie COMMAND flashvm_frontend_keyboard_movie
-    ${CMAKE_CURRENT_SOURCE_DIR}/../examples/player/animation_audio/02-input-audio.swf)
+    ${FVM_PLAYER_FIXTURES}/animation_audio/02-input-audio.swf)
   add_test(NAME flashvm_frontend_keyboard COMMAND flashvm_frontend_keyboard)
   add_test(NAME flashvm_frontend_options COMMAND flashvm_frontend_options)
   add_test(NAME flashvm_player_help COMMAND flashvm_player --help)
@@ -301,7 +350,7 @@ if(FVM_BUILD_TESTS AND NOT ANDROID)
     foreach(mode interpreter jit)
       add_test(NAME flashvm_player_muted_${mode} COMMAND ${Python3_EXECUTABLE}
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/muted_movies.py $<TARGET_FILE:flashvm_player>
-        ${CMAKE_CURRENT_SOURCE_DIR}/../examples/player/animation_audio --${mode})
+        ${FVM_PLAYER_FIXTURES}/animation_audio --${mode})
       set_tests_properties(flashvm_player_muted_${mode} PROPERTIES TIMEOUT 60)
     endforeach()
     foreach(mode interpreter jit)
@@ -361,7 +410,7 @@ if(FVM_BUILD_TESTS AND NOT ANDROID)
     set_tests_properties(flashvm_player_muted_jit PROPERTIES SKIP_RETURN_CODE 77)
   endif()
   add_test(NAME flashvm_player_audio_assets COMMAND ${Python3_EXECUTABLE}
-    ${CMAKE_CURRENT_SOURCE_DIR}/tests/audio_assets.py)
+    ${CMAKE_CURRENT_SOURCE_DIR}/tests/audio_assets.py "${FVM_PLAYER_FIXTURES}/animation_audio")
 endif()
 
 # Native display tests are opt-in: CI without a display must not silently count dummy-video runs.
@@ -417,14 +466,14 @@ if(FVM_BUILD_TESTS AND FVM_DESKTOP_DEMO_TESTS AND NOT CMAKE_CROSSCOMPILING AND N
     message(FATAL_ERROR "FVM_DESKTOP_DEMO_TESTS requires xdotool (or set FVM_XDOTOOL)")
   endif()
   add_test(NAME flashvm_player_demo_movies COMMAND ${Python3_EXECUTABLE}
-    ${CMAKE_CURRENT_SOURCE_DIR}/tests/demo_movies.py $<TARGET_FILE:flashvm_player> ${FVM_XDOTOOL})
+    ${CMAKE_CURRENT_SOURCE_DIR}/tests/demo_movies.py $<TARGET_FILE:flashvm_player> ${FVM_XDOTOOL} "${FVM_PLAYER_FIXTURES}/animation_audio")
   set_tests_properties(flashvm_player_demo_movies PROPERTIES TIMEOUT 60)
 endif()
 
 # Root events and actual AVM1 StopSounds share the real SDL output, with no hardware claim.
 if(FVM_BUILD_TESTS AND FVM_DESKTOP_WINDOW_TESTS AND FVM_ENABLE_SDL_AUDIO AND NOT CMAKE_CROSSCOMPILING AND NOT ANDROID)
   add_test(NAME flashvm_player_stop_sounds COMMAND ${Python3_EXECUTABLE}
-    ${CMAKE_CURRENT_SOURCE_DIR}/tests/stop_sounds.py $<TARGET_FILE:flashvm_player>)
+    ${CMAKE_CURRENT_SOURCE_DIR}/tests/stop_sounds.py $<TARGET_FILE:flashvm_player> "${FVM_PLAYER_FIXTURES}/animation_audio/03-stop-sounds.swf")
   set_tests_properties(flashvm_player_stop_sounds PROPERTIES TIMEOUT 30)
 endif()
 
@@ -582,7 +631,7 @@ endif()
 # Capture actual accepted SDL PCM, preserving source amplitude and StopSounds evidence in both modes.
 if(FVM_BUILD_TESTS AND FVM_DESKTOP_WINDOW_TESTS AND FVM_ENABLE_SDL_AUDIO AND NOT CMAKE_CROSSCOMPILING AND NOT ANDROID)
   add_test(NAME flashvm_player_audio_trace COMMAND ${Python3_EXECUTABLE}
-    ${CMAKE_CURRENT_SOURCE_DIR}/tests/audio_trace.py $<TARGET_FILE:flashvm_player>)
+    ${CMAKE_CURRENT_SOURCE_DIR}/tests/audio_trace.py $<TARGET_FILE:flashvm_player> "${FVM_PLAYER_FIXTURES}/animation_audio")
   set_tests_properties(flashvm_player_audio_trace PROPERTIES TIMEOUT 90)
 endif()
 
@@ -627,7 +676,7 @@ endif()
 
 # Real SDL renderer fixtures remain explicit host tests, never foreign/device certification.
 if(FVM_BUILD_TESTS AND NOT ANDROID)
-  foreach(fixture retained_frame lifecycle wheel cursor event_budget sdl_ownership)
+  foreach(fixture retained_frame lifecycle wheel cursor cursor_shape event_budget sdl_ownership)
   add_executable(flashvm_frontend_${fixture} tests/${fixture}.c)
   target_link_libraries(flashvm_frontend_${fixture} PRIVATE flashvm SDL2::SDL2)
   set_target_properties(flashvm_frontend_${fixture} PROPERTIES C_STANDARD 90 C_STANDARD_REQUIRED YES C_EXTENSIONS OFF)
@@ -639,6 +688,9 @@ if(FVM_BUILD_TESTS AND NOT ANDROID)
   add_test(NAME flashvm_frontend_${fixture} COMMAND flashvm_frontend_${fixture})
   set_tests_properties(flashvm_frontend_${fixture} PROPERTIES TIMEOUT 10)
   endforeach()
+  # EN: Video backend capability may be absent on headless runners.
+  # RU: Видеобэкенд может отсутствовать на headless runner.
+  set_tests_properties(flashvm_frontend_cursor_shape PROPERTIES SKIP_RETURN_CODE 77)
 endif()
 
 if(FVM_BUILD_TESTS AND NOT ANDROID AND NOT CMAKE_CROSSCOMPILING)
@@ -703,10 +755,10 @@ if(FVM_BUILD_TESTS AND NOT ANDROID AND NOT CMAKE_CROSSCOMPILING)
     ${CMAKE_CURRENT_SOURCE_DIR}/tests/stream_adpcm_inferred.py $<TARGET_FILE:flashvm_player>)
   set_tests_properties(flashvm_player_stream_adpcm_inferred PROPERTIES TIMEOUT 45 SKIP_RETURN_CODE 77)
   add_test(NAME flashvm_player_stream_segments COMMAND ${Python3_EXECUTABLE}
-    ${CMAKE_CURRENT_SOURCE_DIR}/tests/stream_segments.py $<TARGET_FILE:flashvm_player>)
+    ${CMAKE_CURRENT_SOURCE_DIR}/tests/stream_segments.py $<TARGET_FILE:flashvm_player> "${FVM_PLAYER_FIXTURES}/pcm_stream")
   set_tests_properties(flashvm_player_stream_segments PROPERTIES TIMEOUT 30)
   add_test(NAME flashvm_player_stream_audio COMMAND ${Python3_EXECUTABLE}
-    ${CMAKE_CURRENT_SOURCE_DIR}/tests/stream_audio.py $<TARGET_FILE:flashvm_player>)
+    ${CMAKE_CURRENT_SOURCE_DIR}/tests/stream_audio.py $<TARGET_FILE:flashvm_player> "${FVM_PLAYER_FIXTURES}/pcm_stream")
   set_tests_properties(flashvm_player_stream_audio PROPERTIES TIMEOUT 30)
   if(FVM_ENABLE_SDL_AUDIO AND FVM_SWF9_FIXTURES)
     foreach(mode interpreter jit)
@@ -817,7 +869,7 @@ if(FVM_BUILD_EXAMPLES AND NOT ANDROID)
   set_target_properties(flashvm_example_configured_host PROPERTIES C_STANDARD 90 C_STANDARD_REQUIRED YES C_EXTENSIONS OFF)
   if(FVM_BUILD_TESTS)
     add_test(NAME flashvm_example_configured_host COMMAND flashvm_example_configured_host
-      ${PROJECT_SOURCE_DIR}/examples/player/muted_stream/muted-stream.swf)
+      ${FVM_PLAYER_FIXTURES}/muted_stream/muted-stream.swf)
     set_tests_properties(flashvm_example_configured_host PROPERTIES TIMEOUT 15
       ENVIRONMENT "SDL_VIDEODRIVER=dummy;SDL_RENDER_DRIVER=software;SDL_AUDIODRIVER=flashvm-no-audio-driver")
   endif()
@@ -917,7 +969,7 @@ if(FVM_BUILD_EXAMPLES AND NOT ANDROID)
   target_link_libraries(flashvm_example_loading PRIVATE flashvm_player_host)
   if(FVM_BUILD_TESTS)
     add_test(NAME flashvm_example_loading COMMAND flashvm_example_loading
-      ${PROJECT_SOURCE_DIR}/examples/player/loading/embedded.swf)
+      ${FVM_PLAYER_FIXTURES}/loading/embedded.swf)
     set_tests_properties(flashvm_example_loading PROPERTIES TIMEOUT 15
       ENVIRONMENT "SDL_VIDEODRIVER=dummy;SDL_RENDER_DRIVER=software")
   endif()
@@ -1090,7 +1142,7 @@ if((FVM_PLAYER_HTTP OR FVM_PLAYER_SOCKET_HTTP) AND FVM_BUILD_EXAMPLES AND NOT AN
   if(FVM_BUILD_TESTS AND NOT CMAKE_CROSSCOMPILING)
     add_test(NAME flashvm_example_async_loading COMMAND ${Python3_EXECUTABLE}
       ${CMAKE_CURRENT_SOURCE_DIR}/tests/async_example.py $<TARGET_FILE:flashvm_example_async_loading>
-      ${PROJECT_SOURCE_DIR}/examples/player/async_loading)
+      ${FVM_PLAYER_FIXTURES}/async_loading)
     set_tests_properties(flashvm_example_async_loading PROPERTIES TIMEOUT 20 SKIP_RETURN_CODE 77)
   endif()
 endif()
@@ -1101,16 +1153,16 @@ if((FVM_PLAYER_HTTP OR FVM_PLAYER_SOCKET_HTTP) AND FVM_BUILD_TESTS AND NOT ANDRO
   if(NOT CMAKE_CROSSCOMPILING)
     add_test(NAME flashvm_load_monitor COMMAND ${Python3_EXECUTABLE}
       ${CMAKE_CURRENT_SOURCE_DIR}/tests/load_monitor.py $<TARGET_FILE:flashvm_load_monitor>
-      ${PROJECT_SOURCE_DIR}/examples/player/async_loading)
+      ${FVM_PLAYER_FIXTURES}/async_loading)
     set_tests_properties(flashvm_load_monitor PROPERTIES TIMEOUT 35 SKIP_RETURN_CODE 77)
     add_test(NAME flashvm_load_control_cli COMMAND ${Python3_EXECUTABLE}
       ${CMAKE_CURRENT_SOURCE_DIR}/tests/load_control_cli.py $<TARGET_FILE:flashvm_player>
-      ${PROJECT_SOURCE_DIR}/examples/player/async_loading)
+      ${FVM_PLAYER_FIXTURES}/async_loading)
     set_tests_properties(flashvm_load_control_cli PROPERTIES TIMEOUT 35 SKIP_RETURN_CODE 77)
     if(FVM_PLAYER_SOCKET_TLS AND FVM_OPENSSL_PROGRAM)
       add_test(NAME flashvm_load_monitor_tls COMMAND ${Python3_EXECUTABLE}
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/load_monitor.py $<TARGET_FILE:flashvm_load_monitor>
-        ${PROJECT_SOURCE_DIR}/examples/player/async_loading ${FVM_OPENSSL_PROGRAM})
+        ${FVM_PLAYER_FIXTURES}/async_loading ${FVM_OPENSSL_PROGRAM})
       set_tests_properties(flashvm_load_monitor_tls PROPERTIES TIMEOUT 40 SKIP_RETURN_CODE 77)
     endif()
   endif()
@@ -1122,7 +1174,7 @@ if((FVM_PLAYER_HTTP OR FVM_PLAYER_SOCKET_HTTP) AND FVM_BUILD_EXAMPLES AND NOT AN
   if(FVM_BUILD_TESTS AND NOT CMAKE_CROSSCOMPILING)
     add_test(NAME flashvm_example_monitored_loading COMMAND ${Python3_EXECUTABLE}
       ${CMAKE_CURRENT_SOURCE_DIR}/tests/async_example.py $<TARGET_FILE:flashvm_example_monitored_loading>
-      ${PROJECT_SOURCE_DIR}/examples/player/async_loading)
+      ${FVM_PLAYER_FIXTURES}/async_loading)
     set_tests_properties(flashvm_example_monitored_loading PROPERTIES TIMEOUT 20 SKIP_RETURN_CODE 77)
   endif()
 endif()
@@ -1200,7 +1252,7 @@ if((FVM_PLAYER_HTTP OR FVM_PLAYER_SOCKET_HTTP) AND FVM_BUILD_EXAMPLES AND NOT AN
   if(FVM_BUILD_TESTS AND NOT CMAKE_CROSSCOMPILING)
     add_test(NAME flashvm_example_unload_loading COMMAND ${Python3_EXECUTABLE}
       ${CMAKE_CURRENT_SOURCE_DIR}/tests/unload_example.py $<TARGET_FILE:flashvm_example_unload_loading>
-      ${PROJECT_SOURCE_DIR}/examples/player/unload_loading)
+      ${FVM_PLAYER_FIXTURES}/unload_loading)
     set_tests_properties(flashvm_example_unload_loading PROPERTIES TIMEOUT 20 SKIP_RETURN_CODE 77)
   endif()
 endif()
@@ -1268,7 +1320,7 @@ endif()
 if(TARGET flashvm_example_unload_loading AND FVM_BUILD_TESTS AND NOT CMAKE_CROSSCOMPILING)
   add_test(NAME flashvm_example_numbered_loading COMMAND ${Python3_EXECUTABLE}
     ${CMAKE_CURRENT_SOURCE_DIR}/tests/numbered_example.py $<TARGET_FILE:flashvm_example_unload_loading>
-    ${PROJECT_SOURCE_DIR}/examples/player/unload_loading)
+    ${FVM_PLAYER_FIXTURES}/unload_loading)
   set_tests_properties(flashvm_example_numbered_loading PROPERTIES TIMEOUT 20 SKIP_RETURN_CODE 77)
 endif()
 
@@ -1302,7 +1354,7 @@ endif()
 if(TARGET flashvm_example_image_loading AND FVM_BUILD_TESTS AND NOT CMAKE_CROSSCOMPILING)
   add_test(NAME flashvm_example_image_loading COMMAND ${Python3_EXECUTABLE}
     ${CMAKE_CURRENT_SOURCE_DIR}/tests/image_example.py $<TARGET_FILE:flashvm_example_image_loading>
-    ${PROJECT_SOURCE_DIR}/examples/player/image_loading)
+    ${FVM_PLAYER_FIXTURES}/image_loading)
   set_tests_properties(flashvm_example_image_loading PROPERTIES TIMEOUT 25 SKIP_RETURN_CODE 77)
 endif()
 
@@ -1327,7 +1379,7 @@ endif()
 if(TARGET flashvm_example_playback_control AND FVM_BUILD_TESTS AND Python3_Interpreter_FOUND AND NOT CMAKE_CROSSCOMPILING)
   add_test(NAME flashvm_example_playback_control COMMAND ${Python3_EXECUTABLE}
     ${CMAKE_CURRENT_SOURCE_DIR}/tests/playback_example.py $<TARGET_FILE:flashvm_example_playback_control>
-    ${PROJECT_SOURCE_DIR}/examples/player/playback_control)
+    ${FVM_PLAYER_FIXTURES}/playback_control)
   set_tests_properties(flashvm_example_playback_control PROPERTIES TIMEOUT 25)
   if(UNIX AND NOT APPLE)
     set_property(TEST flashvm_example_playback_control APPEND PROPERTY ENVIRONMENT
@@ -1381,7 +1433,7 @@ endif()
 if(TARGET flashvm_example_playback_mailbox AND FVM_BUILD_TESTS AND Python3_Interpreter_FOUND AND NOT CMAKE_CROSSCOMPILING)
   add_test(NAME flashvm_example_playback_mailbox COMMAND ${Python3_EXECUTABLE}
     ${CMAKE_CURRENT_SOURCE_DIR}/tests/playback_mailbox_example.py $<TARGET_FILE:flashvm_example_playback_mailbox>
-    ${PROJECT_SOURCE_DIR}/examples/player/playback_mailbox)
+    ${FVM_PLAYER_FIXTURES}/playback_mailbox)
   set_tests_properties(flashvm_example_playback_mailbox PROPERTIES TIMEOUT 25)
   if(UNIX AND NOT APPLE)
     set_property(TEST flashvm_example_playback_mailbox APPEND PROPERTY ENVIRONMENT
@@ -1413,6 +1465,17 @@ if(FVM_BUILD_TESTS AND NOT ANDROID)
   endif()
 endif()
 
+# EN: StageVideo CPU capability must be visible from a real desktop guest.
+# RU: Возможность CPU StageVideo должна быть видна реальному гостю desktop.
+if(FVM_BUILD_TESTS AND TARGET flashvm_player AND FVM_RUFFLE_ASC_ROOT AND
+   Python3_Interpreter_FOUND AND NOT CMAKE_CROSSCOMPILING AND NOT ANDROID)
+  add_test(NAME flashvm_stage_video_desktop_host COMMAND ${Python3_EXECUTABLE}
+    ${CMAKE_CURRENT_SOURCE_DIR}/tests/stage_video_host_movie.py
+    --player $<TARGET_FILE:flashvm_player> --ruffle "${FVM_RUFFLE_ASC_ROOT}"
+    --source "${PROJECT_SOURCE_DIR}/examples/actionscript/swf11_stage_video_objects/StageVideoPlayerMovie.as")
+  set_tests_properties(flashvm_stage_video_desktop_host PROPERTIES TIMEOUT 300)
+endif()
+
 # Pixel observer tutorial keeps file encoding outside the player/VM implementation.
 if(FVM_BUILD_EXAMPLES AND NOT ANDROID)
   add_executable(flashvm_example_frame_capture ../examples/player/frame_capture/main.c)
@@ -1422,7 +1485,7 @@ endif()
 if(TARGET flashvm_example_frame_capture AND FVM_BUILD_TESTS AND Python3_Interpreter_FOUND AND NOT CMAKE_CROSSCOMPILING)
   add_test(NAME flashvm_example_frame_capture COMMAND ${Python3_EXECUTABLE}
     ${CMAKE_CURRENT_SOURCE_DIR}/tests/frame_example.py $<TARGET_FILE:flashvm_example_frame_capture>
-    ${PROJECT_SOURCE_DIR}/examples/player/frame_capture)
+    ${FVM_PLAYER_FIXTURES}/frame_capture)
   set_tests_properties(flashvm_example_frame_capture PROPERTIES TIMEOUT 30)
   if(UNIX AND NOT APPLE)
     set_property(TEST flashvm_example_frame_capture APPEND PROPERTY ENVIRONMENT
@@ -1458,7 +1521,7 @@ endif()
 if(TARGET flashvm_example_frame_capture AND FVM_BUILD_TESTS AND Python3_Interpreter_FOUND AND NOT CMAKE_CROSSCOMPILING)
   add_test(NAME flashvm_example_offscreen_capture COMMAND ${Python3_EXECUTABLE}
     ${CMAKE_CURRENT_SOURCE_DIR}/tests/frame_example.py $<TARGET_FILE:flashvm_example_frame_capture>
-    ${PROJECT_SOURCE_DIR}/examples/player/frame_capture --offscreen)
+    ${FVM_PLAYER_FIXTURES}/frame_capture --offscreen)
   set_tests_properties(flashvm_example_offscreen_capture PROPERTIES TIMEOUT 30)
 endif()
 
@@ -1485,7 +1548,7 @@ endif()
 if(TARGET flashvm_example_frame_capture AND FVM_BUILD_TESTS AND Python3_Interpreter_FOUND AND NOT CMAKE_CROSSCOMPILING)
   add_test(NAME flashvm_resource_capture_example COMMAND ${Python3_EXECUTABLE}
     ${CMAKE_CURRENT_SOURCE_DIR}/tests/frame_example.py $<TARGET_FILE:flashvm_example_frame_capture>
-    ${PROJECT_SOURCE_DIR}/examples/player/frame_capture --offscreen --resource-control)
+    ${FVM_PLAYER_FIXTURES}/frame_capture --offscreen --resource-control)
   set_tests_properties(flashvm_resource_capture_example PROPERTIES TIMEOUT 30)
 endif()
 
@@ -1520,7 +1583,7 @@ endif()
 if(TARGET flashvm_example_frame_capture AND FVM_BUILD_TESTS AND Python3_Interpreter_FOUND AND NOT CMAKE_CROSSCOMPILING)
   add_test(NAME flashvm_resource_frames_example COMMAND ${Python3_EXECUTABLE}
     ${CMAKE_CURRENT_SOURCE_DIR}/tests/frame_example.py $<TARGET_FILE:flashvm_example_frame_capture>
-    ${PROJECT_SOURCE_DIR}/examples/player/frame_capture --offscreen --resource-frames)
+    ${FVM_PLAYER_FIXTURES}/frame_capture --offscreen --resource-frames)
   set_tests_properties(flashvm_resource_frames_example PROPERTIES TIMEOUT 30)
 endif()
 if(FVM_BUILD_TESTS AND Python3_Interpreter_FOUND AND NOT CMAKE_CROSSCOMPILING)
@@ -1607,4 +1670,15 @@ if(FVM_BUILD_TESTS AND Python3_Interpreter_FOUND AND NOT CMAKE_CROSSCOMPILING)
       set_tests_properties(flashvm_workspace_${check} PROPERTIES TIMEOUT 60)
     endif()
   endforeach()
+endif()
+
+# EN/RU: All desktop example/test targets consume build-local movies.
+# Все цели тестов/примеров desktop используют фильмы из каталога сборки.
+if(TARGET fvm_player_movies)
+    add_dependencies(flashvm_player_host fvm_player_movies)
+    foreach(example loading image_loading unload_loading playback_control playback_mailbox frame_capture frame_parts)
+        if(TARGET flashvm_example_${example})
+            add_dependencies(flashvm_example_${example} fvm_player_movies)
+        endif()
+    endforeach()
 endif()

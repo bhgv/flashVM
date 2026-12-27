@@ -412,6 +412,45 @@ package desktop {
         }
 
 
+        // EN: Associate projected tabs with confirmed source paths rather than captions.
+        // RU: Связать вкладки с подтверждёнными путями исходников, используя их номера.
+        public function bindSourcePaths(paths:*, russian:Boolean):void {
+            SourceTabHistory.observe(paths);
+            var groups:* = this.groups;
+            var group:* = null;
+            for (var index:Number = 1; index <= 8; index = index + 1) {
+                group = groups[index];
+                if (group != null) {
+                    group.bindSourcePaths(paths, russian);
+                }
+            }
+        }
+
+
+        // EN: Dismiss each tab menu whose controls do not own the current pointer hit.
+        // RU: Закрыть меню вкладок, которому не принадлежит текущее попадание указателя.
+        public function dismissTabMenus(target:*):void {
+            var groups:* = this.groups;
+            var group:* = null;
+            for (var index:Number = 1; index <= 8; index = index + 1) {
+                group = groups[index];
+                if (group != null) {
+                    group.dismissTabMenu(target);
+                }
+            }
+        }
+
+
+        // EN: Check both tab slots against the same group in the committed layout.
+        // RU: Проверить принадлежность обеих вкладок одной группе подтверждённой раскладки.
+        public function sameTabGroup(from:Number, to:Number):Boolean {
+            var tabs:* = this.tabs;
+            var first:* = tabs[from];
+            var second:* = tabs[to];
+            return first != null && second != null && first.parent == second.parent;
+        }
+
+
         // EN: Use a native shelf or tab target to recover the document slot.
         // RU: Определить номер документа по нативной кнопке полки или вкладки.
         public function shelfSlot(target:*):Number {
@@ -466,6 +505,14 @@ package desktop {
         public function displacedSlot(previous:Number, rank:Number):Number {
             var shelf:* = this.cards;
             return this.shelfSlot(shelf.getChildAt(rank + (rank > previous ? -1 : 1)));
+        }
+
+
+        // EN: Return the paint root that owns the pane and any tab chrome.
+        // RU: Вернуть корень отрисовки окна и принадлежащих ему вкладок.
+        public function panePaintRoot(slot:Number):* {
+            var roots:* = this.paneRoots;
+            return roots[slot];
         }
 
 
@@ -555,7 +602,7 @@ package desktop {
             } else if (parentId >= 5 && parentId <= 12 && key >= 30 && key <= 37) {
                 group = groups[parentId - 4];
                 if (group != null) {
-                    tabs[key - 29] = group.tab(left, top, wide, high, title, style % 2 == 1);
+                    tabs[key - 29] = group.tab(left, top, wide, high, title, style % 2 == 1, key - 29);
                 }
             }
         }
@@ -601,6 +648,33 @@ package desktop {
         // RU: Преобразовать 32-битное слово протокола в знаковую координату.
         private function signed(value:Number):Number {
             return value > 2147483647 ? value - 4294967296 : value;
+        }
+
+
+
+        // EN: Keep the scene and every other pane when an acknowledged sibling tab becomes active.
+        // RU: Сохранить сцену и остальные окна, когда подтверждена соседняя вкладка.
+        public function selectRetainedSource(slot:Number):Boolean {
+            var panes:* = this.panes;
+            var roots:* = this.paneRoots;
+            var tabs:* = this.tabs;
+            var current:Number = this.activeSlot;
+            if (slot == current || panes[slot] != null || !this.sameTabGroup(current, slot)) {
+                return false;
+            }
+            var group:* = tabs[slot].parent;
+            var pane:* = group.selectPane(slot);
+            if (pane == null) {
+                return false;
+            }
+            panes[current] = null;
+            roots[current] = null;
+            panes[slot] = pane;
+            roots[slot] = group;
+            var atlas:* = this.atlas;
+            atlas.card(current, null, null);
+            atlas.card(slot, group, null);
+            return true;
         }
 
 

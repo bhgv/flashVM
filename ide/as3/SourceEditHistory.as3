@@ -1,0 +1,89 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Retain acknowledged source saves on the desktop display owner.
+ * RU: Хранить подтверждённые сохранения исходников во владельце интерфейса.
+ */
+package desktop {
+    public final class SourceEditHistory {
+        private var entries:* = []; // EN/RU: Saved records in path order / снимки в порядке списка путей.
+        private var paths:* = []; // EN/RU: Most recently saved paths first / пути в порядке сохранения.
+        private var units:Number = 0; // EN/RU: Retained text and preview UTF-16 units / объём текста и фрагментов в UTF-16.
+        public var revision:Number = 0; // EN/RU: Change counter for the project shelf / счётчик обновлений полки.
+
+
+        // EN: Restore the opening baseline only for an exact match to the archived save.
+        // RU: Восстановить начальный снимок только при точном совпадении с сохранённым текстом.
+        public function baseline(path:String, text:String):String {
+            var entries:* = this.entries;
+            var paths:* = this.paths;
+            var index:Number = paths.indexOf(path);
+            var saved:* = index < 0 ? null : entries[index];
+            if (saved != null && saved[1] == text) {
+                return saved[0];
+            }
+            this.forget(path);
+            return text;
+        }
+
+
+        // EN: Retain the supplied disk baseline and line previews, with a session-wide size bound.
+        // RU: Хранить версию с диска и фрагменты строк с общим ограничением на сеанс IDE.
+        public function remember(path:String, record:*):void {
+            var entries:* = this.entries;
+            var paths:* = this.paths;
+            if (path == "" || path.charAt(0) != "/") {
+                return;
+            }
+            this.forget(path);
+            if (record == null || record[3] > 8388608) {
+                return;
+            }
+            entries.unshift(record);
+            paths.unshift(path);
+            this.units = this.units + record[3];
+            this.revision = this.revision + 1;
+            while (paths.length > 64 || this.units > 8388608) {
+                this.forget(paths[paths.length - 1]);
+            }
+        }
+
+
+        // EN: Return saved rows of closed project files, newest save first.
+        // RU: Вернуть строки закрытых файлов проекта, начиная с последнего сохранения.
+        public function closedRows(files:*, open:*):* {
+            var entries:* = this.entries;
+            var paths:* = this.paths;
+            var result:* = [];
+            var path:String = "";
+            var saved:* = null;
+            var row:* = null;
+            var line:Number = 0;
+            for (var index:Number = 0; index < paths.length; index = index + 1) {
+                path = paths[index];
+                if (!files[path] || open[path]) {
+                    continue;
+                }
+                saved = entries[index][2];
+                for (line = 0; line < saved.length; line = line + 1) {
+                    row = saved[line];
+                    result.push(["e", path, row[0], row[1]]);
+                }
+            }
+            return result;
+        }
+
+
+        // EN: Remove one archived path and release its copied text.
+        // RU: Удалить один путь из истории и освободить копии текста.
+        private function forget(path:String):void {
+            var paths:* = this.paths;
+            var entries:* = this.entries;
+            var index:Number = paths.indexOf(path);
+            if (index >= 0) {
+                this.units = this.units - entries[index][3];
+                entries.splice(index, 1);
+                paths.splice(index, 1);
+                this.revision = this.revision + 1;
+            }
+        }
+    }
+}

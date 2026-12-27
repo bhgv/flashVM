@@ -89,7 +89,23 @@ const LibraryClass LibraryClasses[] = {
     {NativeTextJustifier, TextJustifierType, TextEnginePackage, "flash.text.engine::TextJustifier"},
     {NativeSpaceJustifier, SpaceJustifierType, TextEnginePackage, "flash.text.engine::SpaceJustifier"},
     {NativeEastAsianJustifier, EastAsianJustifierType, TextEnginePackage, "flash.text.engine::EastAsianJustifier"},
-    {NativeTextBlock, TextBlockType, TextEnginePackage, "flash.text.engine::TextBlock"}
+    {NativeTextBlock, TextBlockType, TextEnginePackage, "flash.text.engine::TextBlock"},
+    {NativeShader, ShaderType, DisplayPackage, "flash.display::Shader"},
+    {NativeShaderData, ShaderDataType, DisplayPackage, "flash.display::ShaderData"},
+    {NativeShaderParameter, ShaderParameterType, DisplayPackage, "flash.display::ShaderParameter"},
+    {NativeShaderInput, ShaderInputType, DisplayPackage, "flash.display::ShaderInput"},
+    {NativeShaderParameterType, ShaderParameterTypeType, DisplayPackage, "flash.display::ShaderParameterType"},
+    {NativeShaderPrecision, ShaderPrecisionType, DisplayPackage, "flash.display::ShaderPrecision"},
+    {NativeShaderJob, ShaderJobType, DisplayPackage, "flash.display::ShaderJob"},
+    {NativeShaderFilter, ShaderFilterType, FiltersPackage, "flash.filters::ShaderFilter"},
+    {NativeGraphicsShaderFill, GraphicsShaderFillType, DisplayPackage, "flash.display::GraphicsShaderFill"},
+    {NativeMultitouch, AnyType, UiPackage, "flash.ui::Multitouch"},
+    {NativeMultitouchInputMode, AnyType, UiPackage, "flash.ui::MultitouchInputMode"},
+    {NativeMouseCursor, AnyType, UiPackage, "flash.ui::MouseCursor"},
+    {NativeMouseCursorData, MouseCursorDataType, UiPackage, "flash.ui::MouseCursorData"},
+    {NativeStageVideo, StageVideoType, MediaPackage, "flash.media::StageVideo"},
+    {NativeMicrophoneEnhancedOptions, MicrophoneEnhancedOptionsType, MediaPackage, "flash.media::MicrophoneEnhancedOptions"},
+    {NativeMicrophoneEnhancedMode, AnyType, MediaPackage, "flash.media::MicrophoneEnhancedMode"}
 };
 const LibraryFunction LibraryFunctions[] = {
     {NativeClearSamples, SamplerPackage, "clearSamples", 0, 0},

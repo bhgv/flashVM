@@ -15,6 +15,8 @@ package desktop {
         public var field:* = null; // EN/RU: Movie owner's editable source field / поле исходника владельца фильма.
         public var gutter:* = new SourceGutter(); // EN/RU: Resident gutter / колонка строк.
         public var lineMarks:* = new SourceLineMarks(); // EN/RU: Local row history / локальная история строк.
+        private var history:*; // EN/RU: Session save history / история сохранений в сеансе.
+        private var keys:*; // EN/RU: Retained field's caret controller / управление курсором живого поля.
         private var base:String = ""; // EN/RU: Accepted source revision / принятая ревизия.
         private var contents:String = ""; // EN/RU: Text at the accepted revision / текст принятой ревизии.
         private var attempted:String = ""; // EN/RU: Last attempted read revision / ревизия последнего запроса чтения.
@@ -38,9 +40,10 @@ package desktop {
         public var completion:* = new SourceCompletion(); // EN/RU: Per-draft completion / подсказки черновика.
 
 
-        // EN: Start a distinct worker for this slot generation.
-        // RU: Запустить отдельный поток для этого поколения окна.
-        public function WorkspaceSource(key:String) {
+        // EN: Start the worker for key and retain the view owner's save history.
+        // RU: Запустить поток для key и сохранить ссылку на историю владельца интерфейса.
+        public function WorkspaceSource(key:String, history:*) {
+            this.history = history;
             this.identity = key;
             this.exchange = new SourceExchange();
         }
@@ -203,12 +206,14 @@ package desktop {
         // подсветку и подсказки сразу при изменении черновика, до следующего ответа.
         public function paintAnalysis():Boolean {
             var input:* = this.field;
+            var keys:* = this.keys;
             var pending:* = this.ranges;
             var wire:* = null;
             var style:* = null;
             var colors:* = [0, 0, 0x165ca4, 0xa94410, 0x753a91, 0x526275];
             var offset:Number = 0;
             var middle:Number = 0;
+            keys.finishSelection();
             if (input.text != this.paintedText) {
                 this.clearColors(input, input.text);
                 return true;
@@ -374,23 +379,36 @@ package desktop {
         private function install(revision:String, text:String, anchor:Number, caret:Number):void {
             var field:* = this.field;
             var completion:* = this.completion;
+            var marks:* = this.lineMarks;
+            var history:* = this.history;
             if (field == null) {
+                marks.open(text, history.baseline(this.documentPath, text));
                 field = new TextField();
                 field.textColor = 0x143126;
                 field.multiline = true;
                 field.selectable = true;
                 field.addEventListener("textInput", completion.textInput);
                 field.addEventListener("change", this.editedSource);
+                this.keys = new SourceEditorKeys(field, completion);
                 this.field = field;
             }
             this.base = revision;
             this.contents = text;
-            var marks:* = this.lineMarks;
-            marks.open(text);
             if (field.text != text) {
                 field.text = text;
             }
             field.setSelection(text.scalarOffset(anchor), text.scalarOffset(caret));
+        }
+
+
+        // EN: Archive only the exact written revision acknowledged as saved by Dis.
+        // RU: Поместить в историю только точную ревизию, подтверждённую Dis как сохранённую.
+        public function confirmSaved():void {
+            var marks:* = this.lineMarks;
+            var history:* = this.history;
+            if (this.field != null && this.base == this.savedRevision && marks.save(this.contents)) {
+                history.remember(this.documentPath, marks.savedRecord());
+            }
         }
 
 
@@ -404,9 +422,7 @@ package desktop {
                 gutter.visible = false;
                 return false;
             }
-            if (this.base == this.savedRevision) {
-                marks.save(this.contents);
-            }
+            this.confirmSaved();
             marks.update(field.text);
             gutter.visible = true;
             gutter.slot = pane.slot;

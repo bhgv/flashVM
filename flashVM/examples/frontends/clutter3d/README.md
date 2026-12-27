@@ -243,5 +243,5 @@ Source line links describe the current checkout, including in historical notes.
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
 | `fvm_host_pointer_to_world` | function | [include/flashvm/host.h:33](../../../include/flashvm/host.h#L33) |
-| `fvm_input_get_cursor_visible` | function | [include/flashvm/mouse.h:53](../../../include/flashvm/mouse.h#L53) |
+| `fvm_input_get_cursor_visible` | function | [include/flashvm/mouse.h:68](../../../include/flashvm/mouse.h#L68) |
 <!-- source-links:end -->

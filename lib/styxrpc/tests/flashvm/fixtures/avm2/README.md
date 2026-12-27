@@ -1,5 +1,7 @@
 # SWF 9 interface calls over StyxRPC
 
+**Important:** SWF outputs are not tracked in Git. Use the source build recipe and output directory; see [source-only](../../../../../../docs/SOURCE-ONLY.md).
+
 [Русский](README.ru.md) · [AVM2 interfaces](../../../../../../flashVM/doc/AVM2_INHERITANCE.md#interfaces)
 
 [CellMovie.as](bridge/CellMovie.as) opens `/avm2-cells` and exchanges live

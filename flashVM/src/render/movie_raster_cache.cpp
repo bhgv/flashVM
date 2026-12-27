@@ -7,7 +7,8 @@
 #include <cstring>
 
 #define FVM_BITMAP_CACHE_BYTES (8U * 1024U * 1024U) /* Aggregate key and RGBA budget per context. */
-#define FVM_BITMAP_CACHE_ENTRIES 16U                /* Maximum simultaneously retained keys. */
+#define FVM_BITMAP_CACHE_ENTRIES 16U                /* Maximum retained general bitmap keys. */
+#define FVM_TEXT_ROW_CACHE_ENTRIES 256U             /* Maximum retained text row keys. */
 
 
 /* EN: Own one exact input key and reference immutable raster pixels.
@@ -26,7 +27,8 @@ struct FVM_RasterCache
 {
     FVM_PortSync *lock;                     /* Guards membership, reference count and hit statistics. */
     unsigned references;                   /* Owner and detached recording references. */
-    CacheEntry *entries[FVM_BITMAP_CACHE_ENTRIES]; /* Most recently used entry comes first. */
+    CacheEntry **entries;                   /* Owned array, most recently used entry comes first. */
+    unsigned capacity;                     /* Maximum active entries for this cache. */
     unsigned count;                        /* Number of active entries. */
     size_t bytes;                          /* Total retained bytes. */
     size_t limit;                          /* Configured key and RGBA limit. */
@@ -35,16 +37,24 @@ struct FVM_RasterCache
 
 
 /* EN/RU: See movie_raster_cache.hpp. / См. movie_raster_cache.hpp. */
-FVM_RasterCache *fvm_raster_cache_create(unsigned long memory_limit)
+FVM_RasterCache *fvm_raster_cache_create(unsigned long memory_limit, bool text_rows)
 {
     FVM_RasterCache *cache = new (std::nothrow) FVM_RasterCache;
     if (!cache)
     {
         return 0;
     }
+    cache->capacity = text_rows ? FVM_TEXT_ROW_CACHE_ENTRIES : FVM_BITMAP_CACHE_ENTRIES;
+    cache->entries = new (std::nothrow) CacheEntry *[cache->capacity];
+    if (!cache->entries)
+    {
+        delete cache;
+        return 0;
+    }
     cache->lock = fvm_port_sync_create();
     if (!cache->lock)
     {
+        delete[] cache->entries;
         delete cache;
         return 0;
     }
@@ -83,6 +93,7 @@ void fvm_raster_cache_release(FVM_RasterCache *cache)
             delete cache->entries[index];
         }
         fvm_port_sync_destroy(cache->lock);
+        delete[] cache->entries;
         delete cache;
     }
 }
@@ -150,7 +161,7 @@ void fvm_raster_cache_store(FVM_RasterCache *cache, fvm_detail::vector<unsigned 
         delete entry;
         return;
     }
-    while (cache->count == FVM_BITMAP_CACHE_ENTRIES || bytes > cache->limit - cache->bytes)
+    while (cache->count == cache->capacity || bytes > cache->limit - cache->bytes)
     {
         CacheEntry *old = cache->entries[--cache->count];
         cache->bytes -= old->bytes;

@@ -8,7 +8,7 @@
 
 ## Сборка и запуск
 
-Включите десктопный frontend и используйте обычный профиль с FONTS либо тестовый профиль ниже с системным SDK SDL2. Фильм поставляется массивом байтов C, поэтому Java и ASC нужны только для пересборки самого виджета.
+Доверенный фильм и C-заголовок компилируются из AS3 при desktop-сборке; Java/ASC нужны только при сборке, а не во время выполнения.
 
 Из корня репозитория:
 
@@ -54,7 +54,7 @@ build-desktop/frontend/flashvm_player --jit movie.swf
 
 ```sh
 python3 flashVM/frontend/linux/chooser/build.py --ruffle ruffle-asc --output generated
-cmp generated/file_window.inc flashVM/frontend/linux/chooser/file_window.inc
+sha256sum generated/FileWindow.swf
 export FLASHVM_TEST_CHOOSER=default FLASHVM_DIALOG_STATS=1
 xvfb-run -a bash -c 'export FLASHVM_NATIVE_CHOOSER_TEST_DISPLAY="$DISPLAY"; python3 flashVM/frontend/tests/native_file_save.py --player build-desktop/frontend/flashvm_player --ruffle ruffle-asc'
 ```

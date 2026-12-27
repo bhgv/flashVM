@@ -93,6 +93,7 @@ if [[ "$arch" != riscv64 ]]; then
     python3 ide/tests/check_as3_desktop_camera.py "$out" --scenario selection
     python3 ide/tests/check_as3_desktop_camera.py "$out" --scenario drawing
     python3 ide/tests/check_as3_desktop_camera.py "$out" --scenario outline
+    python3 ide/tests/check_as3_editor_keys.py "$out" --timeout "$timeout"
     python3 ide/tests/check_as3_desktop_camera.py "$out" --scenario text-scroll
     python3 ide/tests/check_as3_desktop_camera.py "$out" --scenario source-gutter --timeout "$timeout"
     python3 ide/tests/check_as3_desktop_camera.py "$out" --scenario movie-source --timeout "$timeout"
@@ -138,7 +139,13 @@ python3 ide/tests/check_as3_desktop_camera.py "$out" --scenario mixed-keys --tim
 python3 ide/tests/check_as3_desktop_camera.py "$out" --scenario timing --timeout "$timeout"
 python3 ide/tests/check_as3_desktop_camera.py "$out" --scenario frame-source --timeout "$timeout"
 cc -std=c99 -shared -fPIC "${flags[@]}" ide/tests/paired-sdl-as3-source-tabs.c -o "$build/source-tabs.so" -ldl
-python3 ide/tests/check_as3_source_tabs.py "$out" --build "$build" --native-events "$build/source-tabs.so" --timeout "$timeout"
+tab_menu=()
+if [[ "$arch" != riscv64 ]]; then
+    cc -std=c99 -shared -fPIC "${flags[@]}" ide/tests/paired-sdl-as3-tab-menu.c -o "$build/tab-menu.so" -ldl
+    tab_menu=(--menu-events "$build/tab-menu.so")
+fi
+python3 ide/tests/check_as3_source_tabs.py "$out" --build "$build" --native-events "$build/source-tabs.so" \
+    --timeout "$timeout" "${tab_menu[@]}"
 python3 ide/tests/check_as3_desktop_camera.py "$out" --scenario library-place --timeout "$timeout"
 python3 ide/tests/check_as3_desktop_camera.py "$out" --scenario image-import --timeout "$timeout"
 python3 ide/tests/check_as3_desktop_camera.py "$out" --scenario library-removal --timeout "$timeout"

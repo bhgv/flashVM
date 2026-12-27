@@ -9,9 +9,9 @@
 #include "paired-sdl-installed-timing.inc"
 
 
-/* EN: Find the fixture's distinct fill in the foreground document area.
- * RU: Найти отличимую заливку сценария в области активного документа. */
-static int painted_document(SDL_Renderer *renderer)
+/* EN: Count the fixture fill and copy the first matching surface coordinate.
+ * RU: Подсчитать пиксели заливки и скопировать координаты первого совпадения. */
+static int painted_document(SDL_Renderer *renderer, int *x, int *y)
 {
     enum { Width = 700, Height = 424 };
     const SDL_Rect region = {100, 54, Width, Height};
@@ -25,6 +25,11 @@ static int painted_document(SDL_Renderer *renderer)
     {
         if (pixels[i] == 0xe1 && pixels[i + 1] == 0x84 && pixels[i + 2] == 0x37)
         {
+            if (!matches)
+            {
+                *x = region.x + (int)(i / 3 % Width);
+                *y = region.y + (int)(i / 3 / Width);
+            }
             ++matches;
         }
     }
@@ -47,14 +52,15 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
             exit(2);
         }
     }
-    const int painted = done ? 0 : painted_document(renderer);
+    int x = 0, y = 0;
+    const int painted = done ? 0 : painted_document(renderer, &x, &y);
     present_real(renderer);
     if (painted <= 1000)
     {
         return;
     }
     if (getenv("FVM_INSTALLED_TIMING") ? installed_series(painted) :
-        (!getenv("FVM_INSTALLED_GESTURES") || installed_zoom(painted)))
+        (!getenv("FVM_INSTALLED_GESTURES") || installed_zoom(painted, x, y)))
     {
         puts("PASS installed SVG painted");
         fflush(stdout);

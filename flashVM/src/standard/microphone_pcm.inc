@@ -48,6 +48,11 @@ extern "C" FVM_Result fvm_avm1_set_microphone_source(FVM_Context *context, const
             fvm_net::revoke_microphone(context, previous);
             fvm_gc_unpin(context, previous);
             old->level = -1;
+            old->enhanced_modes = 0;
+            old->enhanced_ticket = 0;
+            old->enhanced_pending = false;
+            delete old->spectral;
+            old->spectral = 0;
             return notify(context, previous, *old, true, false);
         }
         return FVM_OK;
@@ -80,11 +85,52 @@ extern "C" FVM_Result fvm_avm1_microphone_frame(FVM_Context *context, const FVM_
 }
 
 
+/* EN/RU: See flashvm/avm1_microphone.h. / См. flashvm/avm1_microphone.h. */
+extern "C" FVM_Result fvm_avm1_microphone_echo_requested(FVM_Context *context, int *out)
+{
+    if (!available(context) || !out)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    const State *source = state(context, context->avm1_microphone);
+    if (!source)
+    {
+        return FVM_NOT_FOUND;
+    }
+    *out = source->echo ? 1 : 0;
+    return FVM_OK;
+}
+
+
+/* [GC:] EN/RU: See flashvm/avm1_microphone.h. / См. flashvm/avm1_microphone.h. */
+extern "C" FVM_Result fvm_avm1_microphone_frame_with_reference(FVM_Context *context,
+    const FVM_MediaFrame *frame, const short *reference, size_t count)
+{
+    if (!available(context) || count > FVM_AVM1_MICROPHONE_ECHO_MAX_SAMPLES ||
+        (count && (!reference || !frame)))
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    if (!state(context, context->avm1_microphone))
+    {
+        return FVM_NOT_FOUND;
+    }
+    if (!count)
+    {
+        return fvm_microphone_echo_frame(context, frame, 0);
+    }
+    FVM_MicrophoneReference snapshot;
+    snapshot.count = count;
+    std::memcpy(snapshot.samples, reference, count * sizeof(short));
+    return fvm_microphone_echo_frame(context, frame, &snapshot);
+}
+
+
 /* [GC:] EN/RU: See microphone_echo.h. / См. microphone_echo.h. */
 extern "C" int fvm_microphone_echo_enabled(FVM_Context *context)
 {
     const State *source = available(context) ? state(context, context->avm1_microphone) : 0;
-    return source && source->echo;
+    return source && legacy_echo_enabled(*source);
 }
 
 
@@ -122,10 +168,18 @@ extern "C" FVM_Result fvm_microphone_echo_frame(FVM_Context *context, const FVM_
             }
             source->level = -1;
             source->echo_gain = 1;
+            if (source->spectral)
+            {
+                source->spectral->reset();
+            }
             return notify(context, microphone, *source, true, false);
         }
         if (!(source->monitor && context->script_sound_progressive) && !fvm_net::uses_microphone(context, microphone))
         {
+            if (source->spectral)
+            {
+                source->spectral->reset();
+            }
             return FVM_OK;
         }
         short samples[FVM_AVM1_MICROPHONE_MAX_SAMPLES];
@@ -135,6 +189,10 @@ extern "C" FVM_Result fvm_microphone_echo_frame(FVM_Context *context, const FVM_
             received > duration ? received - duration : 0;
         const double end = start + duration;
         source->level = adjusted(*frame, *source, reference, samples);
+        if (source->spectral)
+        {
+            source->level = source->spectral->process(samples, frame->samples) * max_level / -s16_min;
+        }
         const bool loud = source->silence == 0 || source->level > source->silence;
         if (loud)
         {
@@ -154,3 +212,5 @@ extern "C" FVM_Result fvm_microphone_echo_frame(FVM_Context *context, const FVM_
         return FVM_OUT_OF_MEMORY;
     }
 }
+
+#include "microphone_spectral_api.inc"

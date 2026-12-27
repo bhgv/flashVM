@@ -58,13 +58,44 @@ const char *local_name(const char *qualified)
  * RU: Заимствовать постоянное описание класса для проверенного маркера. */
 const LibraryClass &class_entry(GlobalNative id)
 {
-    /* EN: New SWF10 entries follow the original contiguous library classes.
-     * RU: Новые записи SWF10 следуют за прежним непрерывным диапазоном. */
-    // EN: Appended token preserves the already published marker Vector IDs.
-    // RU: Добавленный токен сохраняет опубликованные ID векторов маркеров.
+    /* EN: Registry entries may be appended outside contiguous token ranges.
+     * RU: Записи реестра могут добавляться за пределами непрерывных диапазонов. */
+    /* EN: The old indexed ranges end before appended input classes.
+     * RU: Прежние индексируемые диапазоны до новых классов ввода. */
+    const size_t count = sizeof(LibraryClasses) / sizeof(*LibraryClasses) - 7U;
+    if (id == NativeMicrophoneEnhancedOptions || id == NativeMicrophoneEnhancedMode)
+    {
+        return LibraryClasses[count + (id == NativeMicrophoneEnhancedOptions ? 5U : 6U)];
+    }
+    if (id == NativeStageVideo)
+    {
+        return LibraryClasses[count + 4U];
+    }
+    if (id == NativeMouseCursorData)
+    {
+        return LibraryClasses[count + 3U];
+    }
+    if (id == NativeMouseCursor)
+    {
+        return LibraryClasses[count + 2U];
+    }
+    if (id == NativeMultitouch || id == NativeMultitouchInputMode)
+    {
+        return LibraryClasses[count + (id == NativeMultitouchInputMode ? 1U : 0U)];
+    }
+    if (id == NativeGraphicsShaderFill)
+    {
+        return LibraryClasses[count - 1];
+    }
+    const size_t shader_end = count - 2;
+    if (shader_class(id))
+    {
+        return LibraryClasses[shader_end - (NativeShaderFilter - id)];
+    }
+    const size_t shader_count = NativeShaderFilter - NativeShader + 1U;
     if (id >= NativeFontMetrics && id <= NativeTextBlock)
     {
-        return LibraryClasses[sizeof(LibraryClasses) / sizeof(*LibraryClasses) - 1 - (NativeTextBlock - id)];
+        return LibraryClasses[shader_end - shader_count - (NativeTextBlock - id)];
     }
     if (id >= NativeFontDescription && id <= NativeGraphicElement)
     {
@@ -134,7 +165,9 @@ bool library_name(const FVM_Value &name, unsigned int packages, Name &out)
 /* EN/RU: See native_library.hpp. / См. native_library.hpp. */
 bool library_class(GlobalNative id)
 {
-    return (id >= NativeFontMetrics && id <= NativeTextBlock) || (id >= NativeFontDescription && id <= NativeGraphicElement) || (id >= NativeNamespace && id <= NativeProductManager) ||
+    return id == NativeMicrophoneEnhancedOptions || id == NativeMicrophoneEnhancedMode ||
+        id == NativeStageVideo || id == NativeMouseCursorData || id == NativeMouseCursor || id == NativeMultitouch || id == NativeMultitouchInputMode ||
+        id == NativeGraphicsShaderFill || shader_class(id) || (id >= NativeFontMetrics && id <= NativeTextBlock) || (id >= NativeFontDescription && id <= NativeGraphicElement) || (id >= NativeNamespace && id <= NativeProductManager) ||
         (id >= NativeGraphicsPath && id <= NativeIGraphicsFill) || (id >= NativeGraphicsBitmapFill && id <= NativeIGraphicsStroke);
 }
 
@@ -199,7 +232,11 @@ GlobalNative library_base(GlobalNative id)
     case NativeCamera:
     case NativeMicrophone:
     case NativeContextMenu:
+    case NativeShaderJob:
+    case NativeStageVideo:
         return NativeEventDispatcher;
+    case NativeShaderFilter:
+        return NativeBitmapFilter;
     case NativeNewObjectSample:
     case NativeDeleteObjectSample:
         return NativeSample;
@@ -212,7 +249,7 @@ GlobalNative library_base(GlobalNative id)
 /* EN/RU: See native_library.hpp. / См. native_library.hpp. */
 bool library_reference(Type type)
 {
-    return (type >= FontMetricsType && type <= TextBlockType) || (type >= FontDescriptionType && type <= GraphicElementType) || (type >= NamespaceValueType && type <= ProductManagerType) ||
+    return type == MicrophoneEnhancedOptionsType || type == StageVideoType || type == StageVideoAvailabilityType || type == MouseCursorDataType || type == GraphicsShaderFillType || (type >= ShaderType && type <= ShaderFilterType) || (type >= FontMetricsType && type <= TextBlockType) || (type >= FontDescriptionType && type <= GraphicElementType) || (type >= NamespaceValueType && type <= ProductManagerType) ||
         (type >= ActionScriptVersionType && type <= ObjectEncodingType) || type == IMEType ||
         (type >= GraphicsPathType && type <= IGraphicsFillType) || (type >= GraphicsBitmapFillType && type <= IGraphicsStrokeType);
 }
@@ -242,7 +279,7 @@ bool library_instance(FVM_Context *context, const FVM_Value &receiver, Type type
     }
     if (type == IGraphicsFillType)
     {
-        return id == NativeGraphicsSolidFill || id == NativeGraphicsEndFill || (id >= NativeGraphicsBitmapFill && id <= NativeGraphicsGradientFill);
+        return id == NativeGraphicsShaderFill || id == NativeGraphicsSolidFill || id == NativeGraphicsEndFill || (id >= NativeGraphicsBitmapFill && id <= NativeGraphicsGradientFill);
     }
     if (type == IDynamicPropertyOutputType || type == IDynamicPropertyWriterType || type == IExternalizableType)
     {

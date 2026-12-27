@@ -5,6 +5,7 @@
 #include "activation.hpp"
 #include "native_library.hpp"
 #include "fte_line_chain.h"
+#include "fte_boundary.hpp"
 #include "core_members.hpp"
 #include "host_bindings.hpp"
 #include "loader_state.hpp"
@@ -22,7 +23,9 @@ FVM_Result LibraryOperation::fte_block_method(FVM_Object &record, const FVM_Valu
     const bool create = core_name(name, "createTextLine");
     const bool release = core_name(name, "releaseLines");
     const bool lookup = core_name(name, "getTextLineAtCharIndex");
-    const size_t arity = create ? 4 : release ? 2 : lookup ? 1 : 0;
+    FVM_FTEBoundaryKind kind;
+    const bool boundary = fte_boundary_method(name, kind);
+    const size_t arity = create ? 4 : release ? 2 : (lookup || boundary) ? 1 : 0;
     if (count > arity || (!create && count != arity))
     {
         return raise_error(context, NativeArgumentError, "Wrong TextBlock argument count", FVM_AVM2_ARGUMENT_COUNT_ERROR);
@@ -67,14 +70,27 @@ FVM_Result LibraryOperation::fte_block_method(FVM_Object &record, const FVM_Valu
             fvm_value_undefined(&out);
         }
     }
+    else if (boundary)
+    {
+        long index = -1;
+        status = fvm_fte_block_boundary(context, &record, static_cast<long>(values[0].number), kind, &index);
+        if (status == FVM_OK)
+        {
+            out = number(static_cast<double>(index));
+        }
+    }
     else
     {
         status = fvm_fte_line_at_char(context, &record, static_cast<long>(values[0].number), &out);
     }
     if (status == FVM_INVALID_ARGUMENT)
     {
-        return raise_error(context, lookup ? NativeRangeError : NativeArgumentError,
-            "Invalid TextBlock line range or options", lookup ? FVM_FTE_TEXT_RANGE_ERROR : 2004);
+        return raise_error(context, (lookup || boundary) ? NativeRangeError : NativeArgumentError,
+            "Invalid TextBlock line range or options", (lookup || boundary) ? FVM_FTE_TEXT_RANGE_ERROR : 2004);
+    }
+    if (boundary && status == FVM_NOT_FOUND)
+    {
+        return raise_error(context, NativeError, "TextBlock boundary requires valid composed lines", 0);
     }
     if (status == FVM_UNSUPPORTED || status == FVM_NOT_FOUND)
     {

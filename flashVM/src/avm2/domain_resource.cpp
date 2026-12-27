@@ -97,6 +97,7 @@ FVM_Result fvm_avm2_make_domain(FVM_Context *context, FVM_AVM2Movie &plan, FVM_O
     movie->transfer_id = identity;
     movie->resource = resource;
     movie->swf_version = plan.swf_version;
+    movie->api_profile = plan.api_profile;
     movie->enabled = true;
     movie->document_class = plan.document_class;
     movie->amf_output_namespace = plan.amf_output_namespace;

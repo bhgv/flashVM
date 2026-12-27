@@ -2,9 +2,9 @@
 
 Актуально с v0.917: пустая AS2-таблица включает default из метрик шрифта: [контракт](TEXT_DEFAULT_TABS.ru.md). Native create_tabbed с count=0 не изменён. Ограничения default ниже описывают контрольную точку v0.903–v0.914.
 
-v0.903 добавляет [fvm_text_layout_create_tabbed](../include/flashvm/text_layout.h#L163). Аргументы шрифта, UTF-8 с длиной,
+v0.903 добавляет [fvm_text_layout_create_tabbed](../include/flashvm/text_layout.h#L164). Аргументы шрифта, UTF-8 с длиной,
 параметров, флагов shaping, знаковых letterSpacing и отступа первой строки — как
-у [fvm_text_layout_create_indented](../include/flashvm/text_layout.h#L142); дополнительно stops и count. Таблица содержит
+у [fvm_text_layout_create_indented](../include/flashvm/text_layout.h#L143); дополнительно stops и count. Таблица содержит
 до [FVM_TEXT_LAYOUT_MAX_TAB_STOPS](../include/flashvm/text_layout.h#L14) (64) конечных, неотрицательных, строго возрастающих
 native-позиций не более 1 000 000 пикселей. NULL допустим только при count=0.
 Нулевой count сохраняет старый API, включая UNSUPPORTED для U+0009. Прежние
@@ -27,9 +27,9 @@ advance и пустым контуром. Экспорт не рисует .notd
 смещают целую строку. Размер исключает выравнивающее заполнение, включает исходный
 отступ и сохраняет диапазоны. Подчёркивание включает реальные advances tab.
 
-Шрифт/текст/параметры/таблица заимствуются только на вызов. [FVM_TextLayout](../src/capi/text_layout_c.cpp#L16) владеет
-метаданными, глифами и контурами; освобождение [fvm_text_layout_destroy](../include/flashvm/text_layout.h#L99). Экспорт
-[fvm_text_layout_path](../include/flashvm/text_layout.h#L199)/fvm_text_layout_glyph_path возвращает отдельные [FVM_Path](../src/capi/path_c.cpp#L33),
+Шрифт/текст/параметры/таблица заимствуются только на вызов. [FVM_TextLayout](../src/capi/text_layout_snapshot.inc#L7) владеет
+метаданными, глифами и контурами; освобождение [fvm_text_layout_destroy](../include/flashvm/text_layout.h#L100). Экспорт
+[fvm_text_layout_path](../include/flashvm/text_layout.h#L212)/fvm_text_layout_glyph_path возвращает отдельные [FVM_Path](../src/capi/path_c.cpp#L34),
 освобождаемые [fvm_path_destroy](../include/flashvm/path.h#L64) и способные пережить раскладку/шрифт. Шрифт должен
 быть действующим, text может быть NULL только при нулевой длине. NULL options
 выбирает неограниченную ширину, естественную высоту и AUTO/START. Границы флагов,
@@ -59,7 +59,7 @@ tab неподдержанным. Полное присваивание испо
 Изменение исходного массива/снимка не редактирует поле. Управляемые результаты
 нужно удерживать корнями через GC в потоке-владельце.
 
-[FVM_TEXT_STYLE_HAS_TABS](../src/standard/text_constants.h#L48) добавляет ограниченный u32 count и tagged числа после
+[FVM_TEXT_STYLE_HAS_TABS](../src/standard/text_constants.h#L50) добавляет ограниченный u32 count и tagged числа после
 необязательного indent. Старые записи получают пустую таблицу, текущий/будущий
 стили передаются отдельно, старые readers отклоняют новый флаг. Count проверяется
 до выделения; восстановление проверяет границы/порядок/целые значения и
@@ -84,14 +84,14 @@ Source line links describe the current checkout, including in historical notes.
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
 | `fvm_gc_collect` | function | [include/flashvm/gc.h:54](../include/flashvm/gc.h#L54) |
-| `FVM_Path` | struct | [src/capi/path_c.cpp:33](../src/capi/path_c.cpp#L33) |
+| `FVM_Path` | struct | [src/capi/path_c.cpp:34](../src/capi/path_c.cpp#L34) |
 | `fvm_path_destroy` | function | [include/flashvm/path.h:64](../include/flashvm/path.h#L64) |
-| `fvm_text_layout_create_indented` | function | [include/flashvm/text_layout.h:142](../include/flashvm/text_layout.h#L142) |
-| `fvm_text_layout_create_tabbed` | function | [include/flashvm/text_layout.h:163](../include/flashvm/text_layout.h#L163) |
-| `fvm_text_layout_destroy` | function | [include/flashvm/text_layout.h:99](../include/flashvm/text_layout.h#L99) |
-| `fvm_text_layout_glyph_path` | function | [include/flashvm/text_layout.h:218](../include/flashvm/text_layout.h#L218) |
+| `fvm_text_layout_create_indented` | function | [include/flashvm/text_layout.h:143](../include/flashvm/text_layout.h#L143) |
+| `fvm_text_layout_create_tabbed` | function | [include/flashvm/text_layout.h:164](../include/flashvm/text_layout.h#L164) |
+| `fvm_text_layout_destroy` | function | [include/flashvm/text_layout.h:100](../include/flashvm/text_layout.h#L100) |
+| `fvm_text_layout_glyph_path` | function | [include/flashvm/text_layout.h:231](../include/flashvm/text_layout.h#L231) |
 | `FVM_TEXT_LAYOUT_MAX_TAB_STOPS` | macro / define | [include/flashvm/text_layout.h:14](../include/flashvm/text_layout.h#L14) |
-| `fvm_text_layout_path` | function | [include/flashvm/text_layout.h:199](../include/flashvm/text_layout.h#L199) |
-| `FVM_TEXT_STYLE_HAS_TABS` | macro / define | [src/standard/text_constants.h:48](../src/standard/text_constants.h#L48) |
-| `FVM_TextLayout` | struct | [src/capi/text_layout_c.cpp:16](../src/capi/text_layout_c.cpp#L16) |
+| `fvm_text_layout_path` | function | [include/flashvm/text_layout.h:212](../include/flashvm/text_layout.h#L212) |
+| `FVM_TEXT_STYLE_HAS_TABS` | macro / define | [src/standard/text_constants.h:50](../src/standard/text_constants.h#L50) |
+| `FVM_TextLayout` | struct | [src/capi/text_layout_snapshot.inc:16](../src/capi/text_layout_snapshot.inc#L16) |
 <!-- source-links:end -->

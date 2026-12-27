@@ -211,6 +211,10 @@ FVM_Result batch_record(FVM_Context *context, FVM_ExecutionWorkScope &work,
     {
         return fvm_graphics_batch_bitmap(context, *entry.object, data, false);
     }
+    if (id == NativeGraphicsShaderFill)
+    {
+        return fvm_graphics_batch_shader(context, *entry.object, data, false);
+    }
     if (id == NativeGraphicsStroke)
     {
         return fvm_graphics_batch_stroke(context, work, *entry.object, data, remaining);

@@ -1,6 +1,6 @@
 # Глобальные преобразования и разбор числового префикса — v0.11
 
-[`fvm_standard_install`](../include/flashvm/standard.h#L22) добавляет нативные функции parseInt, parseFloat и String.
+[`fvm_standard_install`](../include/flashvm/standard.h#L23) добавляет нативные функции parseInt, parseFloat и String.
 Они вызываются по имени через [`fvm_call`](../include/flashvm/value.h#L204) и AVM1 CallFunction. Конфликты имён
 проверяются до установки; публикация атомарна, повторная установка проверяет методы.
 
@@ -168,5 +168,5 @@ Source line links describe the current checkout, including in historical notes.
 | --- | --- | --- |
 | `fvm_call` | function | [include/flashvm/value.h:204](../include/flashvm/value.h#L204) |
 | `FVM_OUT_OF_MEMORY` | enum constant | [include/flashvm/flashvm.h:46](../include/flashvm/flashvm.h#L46) |
-| `fvm_standard_install` | function | [include/flashvm/standard.h:22](../include/flashvm/standard.h#L22) |
+| `fvm_standard_install` | function | [include/flashvm/standard.h:23](../include/flashvm/standard.h#L23) |
 <!-- source-links:end -->

@@ -165,7 +165,7 @@ bool key_paint(PaintKey &key, const Paint &paint, int x, int y)
      * the affine outline cache key. Keep direct replay, not stale pixels.
      * RU: UVT mesh и обратные гомографии заливки не представлены в affine
      * ключе контура. Использовать replay без устаревших пикселей. */
-    if (paint.kind == Mesh || paint.projective)
+    if (paint.kind == Mesh || paint.kind == FrozenPane || paint.projective)
     {
         return false;
     }
@@ -229,6 +229,30 @@ void key_filter(PaintKey &key, const FVM_DisplayFilter &filter)
     }
     key.scalar(filter.matrix.size());
     key.append(filter.matrix.begin(), filter.matrix.size() * sizeof(double));
+    if (filter.kind == FVM_FILTER_SHADER)
+    {
+        key.scalar(filter.shader_code.size());
+        key.append(filter.shader_code.begin(), filter.shader_code.size());
+        key.scalar(filter.shader_input.size());
+        key.append(filter.shader_input.begin(), filter.shader_input.size() * sizeof(double));
+        key.scalar(filter.shader_coordinate);
+        key.scalar(filter.shader_source);
+        key.scalar(filter.shader_extensions.left);
+        key.scalar(filter.shader_extensions.top);
+        key.scalar(filter.shader_extensions.right);
+        key.scalar(filter.shader_extensions.bottom);
+        key.scalar(filter.shader_textures.size());
+        for (size_t i = 0; key.complete() && i < filter.shader_textures.size(); ++i)
+        {
+            const FVM_DisplayShaderTexture &texture = filter.shader_textures[i];
+            key.scalar(texture.index);
+            key.scalar(texture.width);
+            key.scalar(texture.height);
+            key.scalar(texture.channels);
+            key.scalar(texture.cells.size());
+            key.append(texture.cells.begin(), texture.cells.size() * sizeof(float));
+        }
+    }
     if (filter.kind == FVM_FILTER_DISPLACEMENT)
     {
         const FVM_Displacement &map = filter.displacement;

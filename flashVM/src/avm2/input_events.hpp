@@ -7,6 +7,8 @@
 #include "names.hpp"
 #include "flashvm/keyboard.h"
 #include "flashvm/mouse.h"
+#include "flashvm/touch.h"
+#include "flashvm/gesture_event.h"
 
 class FVM_ExecutionWorkScope; /* Shared budget between host input and guest callbacks. */
 
@@ -17,6 +19,14 @@ namespace fvm_avm2
 /* EN: Return the maximum constructor arity of a native Event class.
  * RU: Вернуть максимальное число аргументов конструктора нативного класса Event. */
 size_t input_event_arity(GlobalNative id);
+
+
+/* EN: True for the native base or concrete FP10.1 gesture event class.
+ * RU: Истина для базового или конкретного нативного класса жестов FP10.1. */
+inline bool gesture_event_class(GlobalNative id)
+{
+    return id == NativeGestureEvent || id == NativeTransformGestureEvent || id == NativePressAndTapGestureEvent;
+}
 
 
 /* EN: Find the type and mutability of the public field name on input event class id.
@@ -47,6 +57,19 @@ FVM_Result write_input_event(FVM_Object &event, const FVM_Value &name, const FVM
  * wheel выбирает прокрутку с delta. Work учитывает выбор цели и вызовы гостя. */
 FVM_Result mouse_stage_event(FVM_Context *context, FVM_MouseEventType type, double x, double y, bool wheel, double delta,
                              FVM_ExecutionWorkScope &work);
+
+
+/* [GC:] EN: Deliver an explicit sample using the existing scene path and work budget.
+ * RU: Доставить явный отсчёт, используя существующий путь сцены и бюджет. */
+FVM_Result touch_stage_event(FVM_Context *context, FVM_TouchPhase phase, const FVM_TouchSample &sample,
+                             FVM_ExecutionWorkScope &work);
+
+
+/* [GC:] EN: Deliver a recognized gesture and provide a detached capability snapshot.
+ * RU: Доставить распознанный жест и предоставить независимый снимок возможностей. */
+FVM_Result gesture_stage_event(FVM_Context *context, const FVM_GestureEventSample &sample,
+                               FVM_ExecutionWorkScope &work);
+FVM_Result gesture_capability_vector(FVM_Context *context, unsigned long mask, FVM_Value &out);
 
 
 /* [GC:] EN: Locate and root one AVM2 target for a secondary click without touching the primary gesture.

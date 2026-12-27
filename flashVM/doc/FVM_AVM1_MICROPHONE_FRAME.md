@@ -18,6 +18,8 @@ sample's nonnegative timestamp on the host's monotonic clock. With an
 unspecified timestamp the VM estimates the block start from receipt time
 and sample count. Keep the buffer alive until this call returns.
 
+Hosts with a recent played-audio reference can use [fvm_avm1_microphone_frame_with_reference](FVM_AVM1_MICROPHONE_FRAME_WITH_REFERENCE.md) instead.
+
 Pass null to mark the registered source muted after stopping capture.
 Microphone state changes can invoke `onStatus` or `onActivity` during the
 call. A publication receives PCM only from its attached current source.
@@ -43,10 +45,11 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `fvm_avm1_microphone_frame` | function | [include/flashvm/avm1_microphone.h:45](../include/flashvm/avm1_microphone.h#L45) |
+| `fvm_avm1_microphone_frame` | function | [include/flashvm/avm1_microphone.h:47](../include/flashvm/avm1_microphone.h#L47) |
+| `fvm_avm1_microphone_frame_with_reference` | function | [include/flashvm/avm1_microphone.h:72](../include/flashvm/avm1_microphone.h#L72) |
 | `FVM_AVM1_MICROPHONE_MAX_SAMPLES` | macro / define | [include/flashvm/avm1_microphone.h:14](../include/flashvm/avm1_microphone.h#L14) |
-| `fvm_avm1_microphone_rate` | function | [include/flashvm/avm1_microphone.h:32](../include/flashvm/avm1_microphone.h#L32) |
-| `FVM_Context` | struct | [src/core/runtime.hpp:371](../src/core/runtime.hpp#L371) |
+| `fvm_avm1_microphone_rate` | function | [include/flashvm/avm1_microphone.h:34](../include/flashvm/avm1_microphone.h#L34) |
+| `FVM_Context` | struct | [src/core/runtime.hpp:379](../src/core/runtime.hpp#L379) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `FVM_MEDIA_AUDIO` | macro / define | [include/flashvm/multimedia.h:20](../include/flashvm/multimedia.h#L20) |
 | `FVM_MediaFrame` | struct | [include/flashvm/multimedia.h:40](../include/flashvm/multimedia.h#L40) |

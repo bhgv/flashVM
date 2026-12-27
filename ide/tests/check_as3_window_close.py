@@ -37,7 +37,7 @@ def main():
         assets.mkdir()
         for module in modules.glob("*.dis"):
             shutil.copyfile(module, assets / module.name)
-        shutil.copytree(ROOT / "ide/assets/fonts", assets / "fonts")
+        shutil.copytree(modules / "fonts", assets / "fonts")
         for mode in ("--no-jit", "--jit"):
             build = ("--no-jit",) if mode == "--no-jit" else ()
             subprocess.run((sys.executable, ROOT / "ide/build_as3_view.py", assets / "desktop-view.swf",

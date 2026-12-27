@@ -15,7 +15,9 @@
     - [shared_mutex.as](#example-actionscript-shared_mutex-as) — <small><em>Общий mutex и канал между worker</em></small>
     - [sprite_resources.as](#example-actionscript-sprite_resources-as) — <small><em>Экземпляры спрайта из ресурсов SWF</em></small>
   - [swf10](#group-actionscript-swf10)
+    - [swf10_api_profile](#example-actionscript-swf10_api_profile) — <small><em>SWF 9–12: каталог имён AVM2 / AVM2 name catalogue</em></small>
     - [swf10_attached_projection](#example-actionscript-swf10_attached_projection) — <small><em>Привязанная камера и живые обёртки / Attached camera and live proxies</em></small>
+    - [swf10_avc_playback](#example-actionscript-swf10_avc_playback) — <small><em>Прогрессивный AVC и B-кадры / Progressive AVC and B frames</em></small>
     - [swf10_content_element](#example-actionscript-swf10_content_element) — <small><em>Листья FTE и UTF-16 / FTE leaves and UTF-16</em></small>
     - [swf10_draw_graphics_data](#example-actionscript-swf10_draw_graphics_data) — <small><em>Пакет путей и заливок / Ordered paths and fills</em></small>
     - [swf10_element_format](#example-actionscript-swf10_element_format) — <small><em>Управляемый формат текста / Managed text format</em></small>
@@ -23,15 +25,40 @@
     - [swf10_font_description](#example-actionscript-swf10_font_description) — <small><em>Независимые начертания / Independent font requests</em></small>
     - [swf10_font_metrics](#example-actionscript-swf10_font_metrics) — <small><em>Метрики шрифтов / Font design metrics</em></small>
     - [swf10_geometry](#example-actionscript-swf10_geometry) — <small><em>Матрицы, камера и проекция точки / Matrix, camera and point projection</em></small>
+    - [swf10_gesture_events](#example-actionscript-swf10_gesture_events) — <small><em>События жестов AS3 / AS3 gesture events</em></small>
+    - [swf10_host_gestures](#example-actionscript-swf10_host_gestures) — <small><em>Явные жесты хоста / Explicit host gestures</em></small>
     - [swf10_graphics_bitmap_fill](#example-actionscript-swf10_graphics_bitmap_fill) — <small><em>Живая bitmap-заливка / Live bitmap fill</em></small>
     - [swf10_graphics_data](#example-actionscript-swf10_graphics_data) — <small><em>Графические записи и типизированные маркеры / Graphics records and typed markers</em></small>
     - [swf10_graphics_gradient_fill](#example-actionscript-swf10_graphics_gradient_fill) — <small><em>Живой градиент / Live gradient fill</em></small>
     - [swf10_graphics_options](#example-actionscript-swf10_graphics_options) — <small><em>Именованные селекторы Graphics / Named Graphics selectors</em></small>
     - [swf10_graphics_path](#example-actionscript-swf10_graphics_path) — <small><em>Вложенные контуры и правило заливки / Nested contours and winding</em></small>
     - [swf10_graphics_path_object](#example-actionscript-swf10_graphics_path_object) — <small><em>Живой объект GraphicsPath / Live GraphicsPath object</em></small>
+    - [swf10_graphics_shader_fill](#example-actionscript-swf10_graphics_shader_fill) — <small><em>Shader-заливка и обводка / Shader fill and stroke</em></small>
     - [swf10_graphics_stroke](#example-actionscript-swf10_graphics_stroke) — <small><em>Живая обводка / Reusable stroke</em></small>
     - [swf10_graphics_triangles](#example-actionscript-swf10_graphics_triangles) — <small><em>Индексированные треугольники и culling / Indexed triangles and culling</em></small>
     - [swf10_group_element](#example-actionscript-swf10_group_element) — <small><em>Группы и редактирование содержимого / Content groups and editing</em></small>
+    - [swf10_shader_async](#example-actionscript-swf10_shader_async) — <small><em>Отложенный ShaderJob / Queued ShaderJob</em></small>
+    - [swf10_shader_bitmap](#example-actionscript-swf10_shader_bitmap) — <small><em>ShaderJob в BitmapData / ShaderJob into BitmapData</em></small>
+    - [swf10_shader_control](#example-actionscript-swf10_shader_control) — <small><em>Исторические IF/SELECT и обнуление выхода / Historical IF/SELECT and output initialization</em></small>
+    - [swf10_shader_data](#example-actionscript-swf10_shader_data) — <small><em>Описания PBJ в AS3 / PBJ descriptors in AS3</em></small>
+    - [swf10_shader_declarations](#example-actionscript-swf10_shader_declarations) — <small><em>Квалификаторы PBJ и последний выход / PBJ qualifiers and last output</em></small>
+    - [swf10_shader_event](#example-actionscript-swf10_shader_event) — <small><em>Событие шейдера и GC / ShaderEvent and GC</em></small>
+    - [swf10_shader_filter](#example-actionscript-swf10_shader_filter) — <small><em>Геометрия ShaderFilter / ShaderFilter geometry</em></small>
+    - [swf10_shader_filter_apply](#example-actionscript-swf10_shader_filter_apply) — <small><em>Применение ShaderFilter / ShaderFilter application</em></small>
+    - [swf10_shader_filter_layer](#example-actionscript-swf10_shader_filter_layer) — <small><em>Фильтр сцены ShaderFilter / ShaderFilter scene layer</em></small>
+    - [swf10_shader_filter_layer_textures](#example-actionscript-swf10_shader_filter_layer_textures) — <small><em>Дополнительные текстуры сцены / Additional layer textures</em></small>
+    - [swf10_shader_filter_snapshot](#example-actionscript-swf10_shader_filter_snapshot) — <small><em>Снимок ShaderFilter / ShaderFilter snapshot</em></small>
+    - [swf10_shader_flow](#example-actionscript-swf10_shader_flow) — <small><em>Условные ветви PBJ / PBJ conditions</em></small>
+    - [swf10_shader_integer](#example-actionscript-swf10_shader_integer) — <small><em>Целая арифметика PBJ / PBJ integer arithmetic</em></small>
+    - [swf10_shader_job](#example-actionscript-swf10_shader_job) — <small><em>Синхронная сетка PBJ / Synchronous PBJ grid</em></small>
+    - [swf10_shader_math](#example-actionscript-swf10_shader_math) — <small><em>Математика PBJ / PBJ math</em></small>
+    - [swf10_shader_matrix](#example-actionscript-swf10_shader_matrix) — <small><em>Матричная математика PBJ / PBJ matrix math</em></small>
+    - [swf10_shader_number](#example-actionscript-swf10_shader_number) — <small><em>Точные числовые параметры PBJ / Exact numeric PBJ uniforms</em></small>
+    - [swf10_shader_projective](#example-actionscript-swf10_shader_projective) — <small><em>Перспективные Shader-стили / Projective Shader paint</em></small>
+    - [swf10_shader_texture](#example-actionscript-swf10_shader_texture) — <small><em>Текстуры ShaderJob / ShaderJob textures</em></small>
+    - [swf10_shader_typed](#example-actionscript-swf10_shader_typed) — <small><em>Типизированные регистры PBJ / Typed PBJ registers</em></small>
+    - [swf10_shader_vector_math](#example-actionscript-swf10_shader_vector_math) — <small><em>Векторная математика PBJ / PBJ vector math</em></small>
+    - [swf10_space_justifier](#example-actionscript-swf10_space_justifier) — <small><em>Межсловное выравнивание / Interword justification</em></small>
     - [swf10_text_block](#example-actionscript-swf10_text_block) — <small><em>Владение абзацем и независимые настройки / Paragraph ownership and isolated settings</em></small>
     - [swf10_file_load](#example-actionscript-swf10_file_load) — <small><em>Локальная загрузка FileReference / Approved local file loading</em></small>
     - [swf10_file_save](#example-actionscript-swf10_file_save) — <small><em>Запись снимка FileReference / Approved snapshot save</em></small>
@@ -46,6 +73,14 @@
     - [swf10_spatial_bounds](#example-actionscript-swf10_spatial_bounds) — <small><em>Пространственные границы сцены / Projected Stage bounds</em></small>
     - [swf10_spatial_copy](#example-actionscript-swf10_spatial_copy) — <small><em>Копирование пространственного Transform / Spatial Transform copy</em></small>
     - [swf10_spatial_hit](#example-actionscript-swf10_spatial_hit) — <small><em>Пространственное попадание в форму / Spatial shape point query</em></small>
+    - [swf10_mouse_cursor](#example-actionscript-swf10_mouse_cursor) — <small><em>Стандартные запросы курсора / Standard cursor requests</em></small>
+    - [swf11_mouse_cursor_data](#example-actionscript-swf11_mouse_cursor_data) — <small><em>Регистрация курсора / Register custom cursor</em></small>
+    - [swf11_stage_video_events](#example-actionscript-swf11_stage_video_events) — <small><em>События StageVideo / StageVideo events</em></small>
+    - [swf12_enhanced_microphone](#example-actionscript-swf12_enhanced_microphone) — <small><em>Enhanced microphone / Микрофон FP10.3</em></small>
+    - [swf11_stage_video_objects](#example-actionscript-swf11_stage_video_objects) — <small><em>Объекты StageVideo / StageVideo objects</em></small>
+    - [swf13_output_progress](#example-actionscript-swf13_output_progress) — <small><em>Ход записи TCP / TCP output progress</em></small>
+    - [swf13_zws](#example-actionscript-swf13_zws) — <small><em>Один документ, три контейнера / One document, three containers</em></small>
+    - [swf10_multitouch](#example-actionscript-swf10_multitouch) — <small><em>Возможности хоста и режим касаний / Host capabilities and requested touch mode</em></small>
     - [swf10_projective_mesh](#example-actionscript-swf10_projective_mesh) — <small><em>Перспективный bitmap mesh / Projected bitmap mesh</em></small>
     - [swf10_projective_paint](#example-actionscript-swf10_projective_paint) — <small><em>Перспективные заливки / Projective path paint</em></small>
     - [swf10_projective_stroke](#example-actionscript-swf10_projective_stroke) — <small><em>Перспективные обводки / Projective strokes</em></small>
@@ -54,6 +89,8 @@
     - [swf10_spatial_render](#example-actionscript-swf10_spatial_render) — <small><em>Пространственная заливка, viewport и маска / Projective solid fill, viewport and mask</em></small>
     - [swf10_spatial_tree](#example-actionscript-swf10_spatial_tree) — <small><em>Пространственная поза и относительная матрица / Spatial pose and relative matrix</em></small>
     - [swf10_text_options](#example-actionscript-swf10_text_options) — <small><em>Константы FTE и версии / FTE constants and versions</em></small>
+    - [swf10_touch](#example-actionscript-swf10_touch) — <small><em>Явные контакты TouchEvent / Explicit TouchEvent contacts</em></small>
+    - [swf10_string_vectors](#example-actionscript-swf10_string_vectors) — <small><em>Векторы строк и AMF3 / String vectors and AMF3</em></small>
     - [swf10_typed_data](#example-actionscript-swf10_typed_data) — <small><em>Типизированный Vector и граф AMF3 / Typed Vector and AMF3 graph</em></small>
 - [debugger](#group-debugger)
   - [inspection](#group-debugger-inspection)
@@ -66,6 +103,10 @@
     - [resource_debugger](#example-debugger-resource_debugger) — <small><em>Два наблюдателя, claim и продолжение через очередь</em></small>
     - [source_breakpoints](#example-debugger-source_breakpoints) — <small><em>SWF/SWD, breakpoint и строка исходника</em></small>
 - [embedding](#group-embedding)
+  - [avm2_api_profile](#example-embedding-avm2_api_profile) — <small><em>Выбор профиля 9–10.3 / Name profile selection</em></small>
+  - [compute_acceleration](#example-embedding-compute_acceleration) — <small><em>Выбор CPU FFT и безопасная копия / CPU FFT and byte transfer</em></small>
+  - [cursor_image](#example-embedding-cursor_image) — <small><em>Снимки собственных курсоров / Custom cursor snapshots</em></small>
+  - [cursor_state](#example-embedding-cursor_state) — <small><em>Независимые запросы курсора / Independent cursor requests</em></small>
   - [channels](#group-embedding-channels)
     - [channel_cpp98](#example-embedding-channel_cpp98) — <small><em>RAII-владение каналом в C++98</em></small>
     - [channel_values](#example-embedding-channel_values) — <small><em>Копирование и освобождение channel handle</em></small>
@@ -113,8 +154,30 @@
     - [image_codecs](#example-embedding-image_codecs) — <small><em>Разбор SVG, растеризация и PNG</em></small>
     - [image_codecs_loading](#example-embedding-image_codecs_loading) — <small><em>C89: атомарная замена PNG, GC, RGBA и очистка без SDL</em></small>
     - [media](#example-embedding-media) — <small><em>Подключение звука и видео — AS-эскиз</em></small>
+    - [microphone_reference](#example-embedding-microphone_reference) — <small><em>C90: опора уже проигранного PCM / Played PCM reference</em></small>
+    - [movie_raster_poll](#example-embedding-movie_raster_poll) — <small><em>C90: атомарный вывод сцены с опросом / Atomic polled scene replay</em></small>
     - [movieclip](#example-embedding-movieclip) — <small><em>Бюджеты ticks/ActionCall/init, глубины и отрисовка</em></small>
     - [parallel_render](#example-embedding-parallel_render) — <small><em>Синхронные задания и фоновая очередь кадров</em></small>
+    - [pbj_affine_grid](#example-embedding-pbj_affine_grid) — <small><em>C90: аффинная и отображаемая сетка / Affine and mapped PBJ grid</em></small>
+    - [pbj_filter](#example-embedding-pbj_filter) — <small><em>C90: геометрия фильтра PBJ / PBJ filter geometry</em></small>
+    - [pbj_filter_render](#example-embedding-pbj_filter_render) — <small><em>C90: нативный растровый фильтр PBJ / Native PBJ raster filter</em></small>
+    - [pbj_filter_textures](#example-embedding-pbj_filter_textures) — <small><em>C90: дополнительные текстуры PBJ / Additional PBJ filter textures</em></small>
+    - [pbj_float](#example-embedding-pbj_float) — <small><em>C90: выполнение float-плана PBJ / PBJ float execution</em></small>
+    - [pbj_flow](#example-embedding-pbj_flow) — <small><em>C90: условные ветви PBJ / PBJ conditions</em></small>
+    - [pbj_grid](#example-embedding-pbj_grid) — <small><em>C90: исполнение сетки PBJ / PBJ grid execution</em></small>
+    - [pbj_info](#example-embedding-pbj_info) — <small><em>C90: типизированные метаданные PBJ / typed PBJ metadata</em></small>
+    - [pbj_integer](#example-embedding-pbj_integer) — <small><em>C90: целая арифметика PBJ / PBJ integer arithmetic</em></small>
+    - [pbj_math](#example-embedding-pbj_math) — <small><em>C90: конечная математика PBJ / PBJ finite math</em></small>
+    - [pbj_matrix](#example-embedding-pbj_matrix) — <small><em>C90: матричная математика PBJ / PBJ matrix math</em></small>
+    - [pbj_number](#example-embedding-pbj_number) — <small><em>C90: точные входы signed32 / Exact signed32 inputs</em></small>
+    - [pbj_player10](#example-embedding-pbj_player10) — <small><em>C90: явный исторический профиль PBJ / Explicit historical PBJ profile</em></small>
+    - [pbj_prepare](#example-embedding-pbj_prepare) — <small><em>C90: отмена подготовки PBJ / PBJ preparation cancellation</em></small>
+    - [pbj_records](#example-embedding-pbj_records) — <small><em>C90: каталог записей PBJ / PBJ record directory</em></small>
+    - [pbj_rgba](#example-embedding-pbj_rgba) — <small><em>C90: преобразование цвета PBJ / PBJ color conversion</em></small>
+    - [pbj_sample_plan](#example-embedding-pbj_sample_plan) — <small><em>C90: текстурный план PBJ / Sampled PBJ plan</em></small>
+    - [pbj_shader_layer](#example-embedding-pbj_shader_layer) — <small><em>C++98: независимый слой PBJ / Detached PBJ layer</em></small>
+    - [pbj_typed](#example-embedding-pbj_typed) — <small><em>C90: типизированные регистры PBJ / Typed PBJ registers</em></small>
+    - [pbj_vector](#example-embedding-pbj_vector) — <small><em>C90: векторная математика PBJ / PBJ vector math</em></small>
     - [projective_paint](#example-embedding-projective_paint) — <small><em>C89: обратная проекция / Inverse projection</em></small>
     - [scene3d_bounds](#example-embedding-scene3d_bounds) — <small><em>C89: пространственные границы сцены / Projected Stage bounds</em></small>
     - [scene3d_clip](#example-embedding-scene3d_clip) — <small><em>C89: поза реального дерева клипов / Native clip tree pose</em></small>
@@ -131,12 +194,15 @@
     - [sound_pcm_extract](#example-embedding-sound_pcm_extract) — <small><em>C89: PCM без VM / PCM conversion without VM</em></small>
     - [sound_sample_data](#example-embedding-sound_sample_data) — <small><em>C89: float32 в S16 / float32 to S16</em></small>
     - [stage_quality](#example-embedding-stage_quality) — <small><em>ToggleQuality и края треугольника LOW/HIGH</em></small>
+    - [enhanced_microphone](#example-embedding-enhanced_microphone) — <small><em>C90: согласование микрофона / Capture negotiation</em></small>
+    - [stage_video](#example-embedding-stage_video) — <small><em>C90: нативные видеоплоскости / Native video planes</em></small>
     - [stroke_outline](#example-embedding-stroke_outline) — <small><em>C89: покрытие обводки и проекция / Stroke coverage and projection</em></small>
     - [stroke_styles](#example-embedding-stroke_styles) — <small><em>C89: торцы, round/линейные кривые и bounds</em></small>
   - [input](#group-embedding-input)
     - [event_work_budget](#example-embedding-event_work_budget) — <small><em>Общий бюджет события и сохранение опубликованной позиции</em></small>
     - [gesture_dispatch](#example-embedding-gesture_dispatch) — <small><em>Жест преобразуется в C callback мыши</em></small>
     - [gesture_recognizer](#example-embedding-gesture_recognizer) — <small><em>Распознавание tap по событиям касания</em></small>
+    - [host_gestures](#example-embedding-host_gestures) — <small><em>Хост событий жестов C90 / C90 gesture-event host</em></small>
     - [input](#example-embedding-input) — <small><em>Правила преобразования tap и swipe</em></small>
     - [input_queue](#example-embedding-input_queue) — <small><em>Очередь ввода и обработка на VM-потоке</em></small>
     - [keyboard](#group-embedding-input-keyboard)
@@ -148,6 +214,7 @@
       - [mouse_cursor](#example-embedding-mouse_cursor) — <small><em>Запрос видимости курсора без оконного SDK</em></small>
     - [mouse_listeners](#example-embedding-mouse_listeners) — <small><em>Слушатели указателя: касание, движение и отпускание</em></small>
     - [mouse_wheel](#example-embedding-mouse_wheel) — <small><em>Знаковые строки колеса и onMouseWheel</em></small>
+    - [touch_input](#example-embedding-touch_input) — <small><em>Явные фазы контакта / Explicit contact phases</em></small>
   - [jit](#group-embedding-jit)
     - [execution_modes](#example-embedding-execution_modes) — <small><em>Режимы исполнения и replay ошибки</em></small>
     - [jit](#example-embedding-jit) — <small><em>Ручной JIT, сравнение с интерпретатором и подготовка ОС</em></small>
@@ -208,6 +275,7 @@
     - [audio_channels](#example-multimedia-audio_channels) — <small><em>Регистрация PCM-выхода и остановка через AVM1</em></small>
     - [custom_audio_bridge](#example-multimedia-custom_audio_bridge) — <small><em>Свой источник PCM через stdio</em></small>
     - [custom_video_output](#example-multimedia-custom_video_output) — <small><em>Свой вывод RGBA в реальный PPM файл</em></small>
+    - [microphone_spectral](#example-multimedia-microphone_spectral) — <small><em>FFT: пятая полоса в третью, офлайн-преобразование PCM</em></small>
     - [stop_binding](#example-multimedia-stop_binding) — <small><em>Остановка подготовленного звука через stopAllSounds</em></small>
   - [decoding](#group-multimedia-decoding)
     - [ffmpeg_decode](#example-multimedia-ffmpeg_decode) — <small><em>FFmpeg: декодирование файлов и явная камера</em></small>
@@ -397,6 +465,13 @@ link demonstrated API functions to public headers and feature guides.
 <a id="group-actionscript-swf10"></a>
 ### swf10
 
+<a id="example-actionscript-swf10_api_profile"></a>
+#### swf10_api_profile
+
+**README:** [EN](actionscript/swf10_api_profile/README.md) / [RU](actionscript/swf10_api_profile/README.ru.md).
+
+[ProfileReflectionMovie.as](actionscript/swf10_api_profile/ProfileReflectionMovie.as), [API guide](../doc/AVM2_API_PROFILE.md) / [RU](../doc/AVM2_API_PROFILE.ru.md).
+
 <a id="example-actionscript-swf10_attached_projection"></a>
 
 #### swf10_attached_projection
@@ -406,6 +481,15 @@ link demonstrated API functions to public headers and feature guides.
 Раздельные камеры Stage/корня, копия источника и две живые обёртки. Separate Stage/root cameras, copied assignment and two live proxies.
 
 [ProjectionTutorial.as](actionscript/swf10_attached_projection/ProjectionTutorial.as), [Transform.perspectiveProjection](../doc/AVM2_TRANSFORM_PERSPECTIVEPROJECTION.md) / [RU](../doc/AVM2_TRANSFORM_PERSPECTIVEPROJECTION.ru.md).
+
+<a id="example-actionscript-swf10_avc_playback"></a>
+#### swf10_avc_playback
+
+**README:** [EN](actionscript/swf10_avc_playback/README.md) / [RU](actionscript/swf10_avc_playback/README.ru.md).
+
+Порционная доставка FLV, декодирование B-кадров и показ по PTS. Progressive FLV delivery, B-frame decode and presentation by PTS.
+
+[AVCPlaybackMovie.as](actionscript/swf10_avc_playback/AVCPlaybackMovie.as) · [AVC guide](../doc/FLV_AVC_PLAYBACK.md) / [RU](../doc/FLV_AVC_PLAYBACK.ru.md).
 
 <a id="example-actionscript-swf10_content_element"></a>
 #### swf10_content_element
@@ -464,7 +548,7 @@ link demonstrated API functions to public headers and feature guides.
 
 Измерение проектных метрик встроенных и зарегистрированных шрифтов; независимые снимки. Measure embedded and host-registered font design metrics; independent snapshots.
 
-[FontMetricsMovie.as](actionscript/swf10_font_metrics/FontMetricsMovie.as) · [DeviceMetricsMovie.as](actionscript/swf10_font_metrics/DeviceMetricsMovie.as) · [FontMetrics](../doc/AVM2_SWF10_FONT_METRICS.md) / [RU](../doc/AVM2_SWF10_FONT_METRICS.ru.md) · [getFontMetrics](../doc/AVM2_ELEMENT_FORMAT_GET_FONT_METRICS.md) / [RU](../doc/AVM2_ELEMENT_FORMAT_GET_FONT_METRICS.ru.md) · [Native line composition](../doc/AVM2_FTE_LINE_LAYOUT.md) / [RU](../doc/AVM2_FTE_LINE_LAYOUT.ru.md) · [TextLine display](../doc/AVM2_SWF10_TEXT_LINE.md) / [RU](../doc/AVM2_SWF10_TEXT_LINE.ru.md).
+[FontMetricsMovie.as](actionscript/swf10_font_metrics/FontMetricsMovie.as) · [DeviceMetricsMovie.as](actionscript/swf10_font_metrics/DeviceMetricsMovie.as) · [FontMetrics](../doc/AVM2_SWF10_FONT_METRICS.md) / [RU](../doc/AVM2_SWF10_FONT_METRICS.ru.md) · [getFontMetrics](../doc/AVM2_ELEMENT_FORMAT_GET_FONT_METRICS.md) / [RU](../doc/AVM2_ELEMENT_FORMAT_GET_FONT_METRICS.ru.md) · [Native line composition](../doc/AVM2_FTE_LINE_LAYOUT.md) / [RU](../doc/AVM2_FTE_LINE_LAYOUT.ru.md) · [TextLine display](../doc/AVM2_SWF10_TEXT_LINE.md) / [RU](../doc/AVM2_SWF10_TEXT_LINE.ru.md) · [FTE atoms and validity](../doc/AVM2_FTE_ATOMS.md) / [RU](../doc/AVM2_FTE_ATOMS.ru.md) · [TextBlock navigation](../doc/AVM2_FTE_BOUNDARY.md) / [RU](../doc/AVM2_FTE_BOUNDARY.ru.md) · [Homogeneous group layout](../doc/AVM2_FTE_GROUP_LAYOUT.md) / [RU](../doc/AVM2_FTE_GROUP_LAYOUT.ru.md) · [Mixed faces](../doc/AVM2_FTE_MIXED_FACES.md) / [RU](../doc/AVM2_FTE_MIXED_FACES.ru.md) · [Aligned tab stops](../doc/AVM2_FTE_START_TABS.md) / [RU](../doc/AVM2_FTE_START_TABS.ru.md).
 
 <a id="example-actionscript-swf10_geometry"></a>
 #### swf10_geometry
@@ -476,6 +560,26 @@ link demonstrated API functions to public headers and feature guides.
 [GeometryTutorial.as](actionscript/swf10_geometry/GeometryTutorial.as), [API guide](../doc/AVM2_SWF10_GEOMETRY.md) / [RU](../doc/AVM2_SWF10_GEOMETRY.ru.md).
 
 [К оглавлению](#оглавление).
+
+<a id="example-actionscript-swf10_host_gestures"></a>
+#### swf10_host_gestures
+
+Шесть событий распознанных жестов, проекция, вектор возможностей и общая FIFO. Six recognized gesture events, projection, capabilities and shared FIFO.
+
+**README:** [EN](actionscript/swf10_host_gestures/README.md) / [RU](actionscript/swf10_host_gestures/README.ru.md).
+
+[HostGestureMovie.as](actionscript/swf10_host_gestures/HostGestureMovie.as) · [API EN](../doc/AVM2_GESTURE_EVENTS.md) / [RU](../doc/AVM2_GESTURE_EVENTS.ru.md).
+
+<a id="example-actionscript-swf10_gesture_events"></a>
+
+#### swf10_gesture_events
+
+Нативные классы жестов, две точки и распространение по сцене.
+Native gesture event classes, two locations and display-path delivery.
+
+**README:** [EN](actionscript/swf10_gesture_events/README.md) / [RU](actionscript/swf10_gesture_events/README.ru.md).
+
+[GestureMovie.as](actionscript/swf10_gesture_events/GestureMovie.as) · [Gesture events API](../doc/AVM2_GESTURE_EVENTS.md) / [RU](../doc/AVM2_GESTURE_EVENTS.ru.md).
 
 <a id="example-actionscript-swf10_graphics_bitmap_fill"></a>
 #### swf10_graphics_bitmap_fill
@@ -546,6 +650,15 @@ link demonstrated API functions to public headers and feature guides.
 
 [К оглавлению](#оглавление).
 
+<a id="example-actionscript-swf10_graphics_shader_fill"></a>
+#### swf10_graphics_shader_fill
+
+Shader-заливка и обводка / Shader fill and stroke.
+
+**README:** [EN](actionscript/swf10_graphics_shader_fill/README.md) / [RU](actionscript/swf10_graphics_shader_fill/README.ru.md).
+
+[GraphicsShaderFillMovie.as](actionscript/swf10_graphics_shader_fill/GraphicsShaderFillMovie.as) · [API](../doc/AVM2_SWF10_GRAPHICS_SHADER_FILL.md) / [RU](../doc/AVM2_SWF10_GRAPHICS_SHADER_FILL.ru.md).
+
 <a id="example-actionscript-swf10_graphics_stroke"></a>
 #### swf10_graphics_stroke
 
@@ -578,6 +691,267 @@ link demonstrated API functions to public headers and feature guides.
 Группировка и редактирование текста и встроенной графики с сохранением идентичности и GC. Compose and edit text and inline graphics while retaining identity and GC edges.
 
 [GroupElementMovie.as](actionscript/swf10_group_element/GroupElementMovie.as) · [GroupElement](../doc/AVM2_SWF10_GROUP_ELEMENT.md) / [RU](../doc/AVM2_SWF10_GROUP_ELEMENT.ru.md).
+
+<a id="example-actionscript-swf10_shader_async"></a>
+#### swf10_shader_async
+
+**Тип / Type:** SWF/AS3 из исходников / source-built SWF/AS3.
+**README:** [EN](actionscript/swf10_shader_async/README.md) / [RU](actionscript/swf10_shader_async/README.ru.md).
+
+Порции владельца, GC, отмена и завершение ShaderJob. Owner slices, GC, cancellation and ShaderJob completion.
+
+[ShaderAsyncMovie.as](actionscript/swf10_shader_async/ShaderAsyncMovie.as) · [API EN](../doc/AVM2_SWF10_SHADER_JOB.md) / [RU](../doc/AVM2_SWF10_SHADER_JOB.ru.md).
+
+[К оглавлению](#оглавление).
+
+<a id="example-actionscript-swf10_shader_bitmap"></a>
+#### swf10_shader_bitmap
+
+**Тип / Type:** исполняемый AS3 / runnable AS3.
+**README:** [EN](actionscript/swf10_shader_bitmap/README.md) / [RU](actionscript/swf10_shader_bitmap/README.ru.md).
+
+Формирует PBJ и выводит ShaderJob в прозрачный и непрозрачный растр. Builds PBJ and runs ShaderJob into transparent and opaque bitmaps.
+
+[ShaderBitmapMovie.as](actionscript/swf10_shader_bitmap/ShaderBitmapMovie.as) · [API EN](../doc/AVM2_SWF10_SHADER_JOB.md) / [RU](../doc/AVM2_SWF10_SHADER_JOB.ru.md).
+
+[К оглавлению](#оглавление).
+
+<a id="example-actionscript-swf10_shader_control"></a>
+#### swf10_shader_control
+
+**Тип / Type:** исполняемый / runnable AS3.
+**README:** [EN](actionscript/swf10_shader_control/README.md) / [RU](actionscript/swf10_shader_control/README.ru.md).
+
+Исторические IF/SELECT и обнуление выхода / Historical IF/SELECT and output initialization.
+
+[ShaderControlMovie.as](actionscript/swf10_shader_control/ShaderControlMovie.as) · [API EN](../doc/AVM2_SWF10_SHADER_JOB.md) / [RU](../doc/AVM2_SWF10_SHADER_JOB.ru.md).
+
+[К оглавлению](#оглавление).
+
+<a id="example-actionscript-swf10_shader_data"></a>
+#### swf10_shader_data
+
+**Тип / Type:** исполняемый AS3 / runnable AS3.
+**README:** [EN](actionscript/swf10_shader_data/README.md) / [RU](actionscript/swf10_shader_data/README.ru.md).
+
+Формирует PBJ в ByteArray и читает управляемые параметры и текстуры. Builds PBJ in ByteArray and reads managed register and texture descriptors.
+
+[ShaderDataMovie.as](actionscript/swf10_shader_data/ShaderDataMovie.as) · [API EN](../doc/AVM2_SWF10_SHADER_DATA.md) / [RU](../doc/AVM2_SWF10_SHADER_DATA.ru.md).
+
+[К оглавлению](#оглавление).
+
+<a id="example-actionscript-swf10_shader_declarations"></a>
+#### swf10_shader_declarations
+
+**Тип / Type:** исполняемый AS3 / runnable AS3.
+**README:** [EN](actionscript/swf10_shader_declarations/README.md) / [RU](actionscript/swf10_shader_declarations/README.ru.md).
+
+Проверяет все 256 квалификаторов, выбор последнего выхода и откат при отказе. Tests all 256 qualifiers, last output selection and rollback on rejection.
+
+[ShaderDeclarationsMovie.as](actionscript/swf10_shader_declarations/ShaderDeclarationsMovie.as) · [API EN](../doc/FVM_PBJ_LAST_OUTPUT.md) / [RU](../doc/FVM_PBJ_LAST_OUTPUT.ru.md).
+
+[К оглавлению](#оглавление).
+
+<a id="example-actionscript-swf10_shader_event"></a>
+#### swf10_shader_event
+
+**Тип / Type:** исполняемый AS3 / runnable AS3.
+**README:** [EN](actionscript/swf10_shader_event/README.md) / [RU](actionscript/swf10_shader_event/README.ru.md).
+
+Создаёт ShaderEvent, проверяет тип данных, клонирование, GC и доставку на ShaderJob. Constructs ShaderEvent and tests payload types, cloning, GC and dispatch on ShaderJob.
+
+[ShaderEventMovie.as](actionscript/swf10_shader_event/ShaderEventMovie.as) · [API EN](../doc/AVM2_SWF10_SHADER_EVENT.md) / [RU](../doc/AVM2_SWF10_SHADER_EVENT.ru.md).
+
+[К оглавлению](#оглавление).
+
+<a id="example-actionscript-swf10_shader_filter"></a>
+#### swf10_shader_filter
+
+**Тип / Type:** исполняемый AS3 / runnable AS3.
+**README:** [EN](actionscript/swf10_shader_filter/README.md) / [RU](actionscript/swf10_shader_filter/README.ru.md).
+
+Проверяет свойства и границы ShaderFilter. Checks ShaderFilter properties and bounds.
+
+[ShaderFilterMovie.as](actionscript/swf10_shader_filter/ShaderFilterMovie.as) · [API EN](../doc/AVM2_SWF10_SHADER_FILTER.md) / [RU](../doc/AVM2_SWF10_SHADER_FILTER.ru.md).
+
+[К оглавлению](#оглавление).
+
+<a id="example-actionscript-swf10_shader_filter_apply"></a>
+#### swf10_shader_filter_apply
+
+**Тип / Type:** исполняемый AS3 / runnable AS3.
+**README:** [EN](actionscript/swf10_shader_filter_apply/README.md) / [RU](actionscript/swf10_shader_filter_apply/README.ru.md).
+
+Применяет фильтр PBJ к растру с расширением области, обрезкой и на месте. Applies PBJ filter with signed output extensions, clipping and in-place output.
+
+[ShaderFilterApplyMovie.as](actionscript/swf10_shader_filter_apply/ShaderFilterApplyMovie.as) · [API EN](../doc/AVM2_SWF10_SHADER_FILTER.md) / [RU](../doc/AVM2_SWF10_SHADER_FILTER.ru.md).
+
+[К оглавлению](#оглавление).
+
+<a id="example-actionscript-swf10_shader_filter_layer"></a>
+#### swf10_shader_filter_layer
+
+**Тип / Type:** исполняемый AS3 / runnable AS3.
+**README:** [EN](actionscript/swf10_shader_filter_layer/README.md) / [RU](actionscript/swf10_shader_filter_layer/README.ru.md).
+
+Проверяет присваивание фильтра сцене, независимые getter, порядок, выборку и GC. Checks scene assignment, independent getters, filter order, source sampling and GC.
+
+[ShaderFilterLayerMovie.as](actionscript/swf10_shader_filter_layer/ShaderFilterLayerMovie.as) · [API EN](../doc/PBJ_SHADER_LAYER.md) / [RU](../doc/PBJ_SHADER_LAYER.ru.md).
+
+[К оглавлению](#оглавление).
+
+<a id="example-actionscript-swf10_shader_filter_layer_textures"></a>
+#### swf10_shader_filter_layer_textures
+
+**Тип / Type:** исполняемый AS3 / runnable AS3.
+**README:** [EN](actionscript/swf10_shader_filter_layer_textures/README.md) / [RU](actionscript/swf10_shader_filter_layer_textures/README.ru.md).
+
+Дополнительные входы ShaderFilter, копии BitmapData, Vector и ByteArray, повторное присваивание и GC. Additional ShaderFilter inputs, detached BitmapData, Vector and ByteArray, reassignment and GC.
+
+[ShaderFilterLayerTexturesMovie.as](actionscript/swf10_shader_filter_layer_textures/ShaderFilterLayerTexturesMovie.as) · [API EN](../doc/PBJ_SHADER_LAYER.md) / [RU](../doc/PBJ_SHADER_LAYER.ru.md).
+
+[К оглавлению](#оглавление).
+
+<a id="example-actionscript-swf10_shader_filter_snapshot"></a>
+#### swf10_shader_filter_snapshot
+
+**Тип / Type:** исполняемый AS3 / runnable AS3.
+**README:** [EN](actionscript/swf10_shader_filter_snapshot/README.md) / [RU](actionscript/swf10_shader_filter_snapshot/README.ru.md).
+
+Проверяет частный снимок программы, параметров и привязок ShaderFilter. Checks the private program, parameter and input-binding snapshot.
+
+[ShaderFilterSnapshotMovie.as](actionscript/swf10_shader_filter_snapshot/ShaderFilterSnapshotMovie.as) · [API EN](../doc/AVM2_SWF10_SHADER_FILTER.md) / [RU](../doc/AVM2_SWF10_SHADER_FILTER.ru.md).
+
+[К оглавлению](#оглавление).
+
+<a id="example-actionscript-swf10_shader_flow"></a>
+#### swf10_shader_flow
+
+**Тип / Type:** SWF/AS3 из исходников / source-built SWF/AS3.
+**README:** [EN](actionscript/swf10_shader_flow/README.md) / [RU](actionscript/swf10_shader_flow/README.ru.md).
+
+Структурные переходы и SELECT PBJ через ShaderJob. Structured PBJ branches and SELECT through ShaderJob.
+
+[ShaderFlowMovie.as](actionscript/swf10_shader_flow/ShaderFlowMovie.as) · [API EN](../doc/PBJ_FLOAT_PLAN.md) / [RU](../doc/PBJ_FLOAT_PLAN.ru.md).
+
+[К оглавлению](#оглавление).
+
+<a id="example-actionscript-swf10_shader_integer"></a>
+#### swf10_shader_integer
+
+**Тип / Type:** SWF/AS3 из исходников / source-built SWF/AS3.
+**README:** [EN](actionscript/swf10_shader_integer/README.md) / [RU](actionscript/swf10_shader_integer/README.ru.md).
+
+Проверенная целая арифметика и историческая логика PBJ через ShaderJob. Checked integer arithmetic and historical PBJ logic through ShaderJob.
+
+[ShaderIntegerMovie.as](actionscript/swf10_shader_integer/ShaderIntegerMovie.as) · [API EN](../doc/PBJ_FLOAT_PLAN.md) / [RU](../doc/PBJ_FLOAT_PLAN.ru.md).
+
+[К оглавлению](#оглавление).
+
+<a id="example-actionscript-swf10_shader_job"></a>
+#### swf10_shader_job
+
+**Тип / Type:** исполняемый AS3 / runnable AS3.
+**README:** [EN](actionscript/swf10_shader_job/README.md) / [RU](actionscript/swf10_shader_job/README.ru.md).
+
+Формирует PBJ и выполняет ShaderJob в ByteArray и Vector чисел. Builds PBJ and runs ShaderJob into ByteArray and numeric Vector.
+
+[ShaderJobMovie.as](actionscript/swf10_shader_job/ShaderJobMovie.as) · [API EN](../doc/AVM2_SWF10_SHADER_JOB.md) / [RU](../doc/AVM2_SWF10_SHADER_JOB.ru.md).
+
+[К оглавлению](#оглавление).
+
+<a id="example-actionscript-swf10_shader_math"></a>
+#### swf10_shader_math
+
+**Тип / Type:** исполняемый AS3 / runnable AS3.
+**README:** [EN](actionscript/swf10_shader_math/README.md) / [RU](actionscript/swf10_shader_math/README.ru.md).
+
+Выполняет конечную математику PBJ через ShaderJob и проверяет откат ошибки области. Executes finite PBJ math with ShaderJob and checks domain-error rollback.
+
+[ShaderMathMovie.as](actionscript/swf10_shader_math/ShaderMathMovie.as) · [API EN](../doc/PBJ_FLOAT_PLAN.md) / [RU](../doc/PBJ_FLOAT_PLAN.ru.md).
+
+[К оглавлению](#оглавление).
+
+<a id="example-actionscript-swf10_shader_matrix"></a>
+#### swf10_shader_matrix
+
+**Тип / Type:** исполняемый AS3 / runnable AS3.
+**README:** [EN](actionscript/swf10_shader_matrix/README.md) / [RU](actionscript/swf10_shader_matrix/README.ru.md).
+
+Вычисляет матричные произведения PBJ через ShaderJob. Computes PBJ matrix products through ShaderJob.
+
+[ShaderMatrixMovie.as](actionscript/swf10_shader_matrix/ShaderMatrixMovie.as) · [API EN](../doc/PBJ_FLOAT_PLAN.md) / [RU](../doc/PBJ_FLOAT_PLAN.ru.md).
+
+[К оглавлению](#оглавление).
+
+<a id="example-actionscript-swf10_shader_number"></a>
+#### swf10_shader_number
+
+**Тип / Type:** исполняемый / runnable AS3.
+**README:** [EN](actionscript/swf10_shader_number/README.md) / [RU](actionscript/swf10_shader_number/README.ru.md).
+
+Точные числовые параметры PBJ / Exact numeric PBJ uniforms. Смешанный числовой план с независимыми банками / Mixed numeric plan with independent banks.
+
+[ShaderNumberMovie.as](actionscript/swf10_shader_number/ShaderNumberMovie.as) · [API EN](../doc/PBJ_NUMBER_PLAN.md) / [RU](../doc/PBJ_NUMBER_PLAN.ru.md).
+
+[К оглавлению](#оглавление).
+
+<a id="example-actionscript-swf10_shader_projective"></a>
+#### swf10_shader_projective
+
+**Тип / Type:** исполняемый / runnable AS3.
+**README:** [EN](actionscript/swf10_shader_projective/README.md) / [RU](actionscript/swf10_shader_projective/README.ru.md).
+
+Перспективная Shader-заливка и обводка / Projective Shader fill and stroke.
+
+**Source / Исходники:** [GraphicsShaderProjectivePaintMovie.as](actionscript/swf10_shader_projective/GraphicsShaderProjectivePaintMovie.as) · [GraphicsShaderProjectiveStrokeMovie.as](actionscript/swf10_shader_projective/GraphicsShaderProjectiveStrokeMovie.as) · [API EN](../doc/AVM2_SWF10_GRAPHICS_SHADER_FILL.md) / [RU](../doc/AVM2_SWF10_GRAPHICS_SHADER_FILL.ru.md).
+
+[К оглавлению](#оглавление).
+
+<a id="example-actionscript-swf10_shader_texture"></a>
+#### swf10_shader_texture
+
+**Тип / Type:** исполняемый AS3 / runnable AS3.
+**README:** [EN](actionscript/swf10_shader_texture/README.md) / [RU](actionscript/swf10_shader_texture/README.ru.md).
+
+Выбирает текстуры из BitmapData, ByteArray и Vector, в том числе на месте. Samples BitmapData, ByteArray and Vector textures, including in-place output.
+
+[ShaderTextureMovie.as](actionscript/swf10_shader_texture/ShaderTextureMovie.as) · [API EN](../doc/AVM2_SWF10_SHADER_JOB.md) / [RU](../doc/AVM2_SWF10_SHADER_JOB.ru.md).
+
+[К оглавлению](#оглавление).
+
+<a id="example-actionscript-swf10_shader_typed"></a>
+#### swf10_shader_typed
+
+**Тип / Type:** SWF/AS3 из исходников / source-built SWF/AS3.
+**README:** [EN](actionscript/swf10_shader_typed/README.md) / [RU](actionscript/swf10_shader_typed/README.ru.md).
+
+Преобразования и сравнения PBJ через ShaderJob. PBJ conversions and comparisons through ShaderJob.
+
+[ShaderTypedMovie.as](actionscript/swf10_shader_typed/ShaderTypedMovie.as) · [API EN](../doc/PBJ_FLOAT_PLAN.md) / [RU](../doc/PBJ_FLOAT_PLAN.ru.md).
+
+[К оглавлению](#оглавление).
+
+<a id="example-actionscript-swf10_shader_vector_math"></a>
+#### swf10_shader_vector_math
+
+**Тип / Type:** исполняемый AS3 / runnable AS3.
+**README:** [EN](actionscript/swf10_shader_vector_math/README.md) / [RU](actionscript/swf10_shader_vector_math/README.ru.md).
+
+Выполняет векторные редукции и произведения PBJ через ShaderJob. Executes PBJ vector reductions/products through ShaderJob.
+
+[ShaderVectorMathMovie.as](actionscript/swf10_shader_vector_math/ShaderVectorMathMovie.as) · [API EN](../doc/PBJ_FLOAT_PLAN.md) / [RU](../doc/PBJ_FLOAT_PLAN.ru.md).
+
+[К оглавлению](#оглавление).
+
+<a id="example-actionscript-swf10_space_justifier"></a>
+#### swf10_space_justifier
+
+**README:** [EN](actionscript/swf10_space_justifier/README.md) / [RU](actionscript/swf10_space_justifier/README.ru.md).
+
+SpaceJustifier uses common native interword layout across admitted mixed font/paint spans and explicit breaks, preserving natural and placed widths. SpaceJustifier использует общую межсловную раскладку для допустимых участков шрифтов и краски и обязательных разрывов, сохраняя естественную и фактическую ширину.
+
+[SpaceJustifierMovie.as](actionscript/swf10_space_justifier/SpaceJustifierMovie.as) · [API EN](../doc/AVM2_FTE_SPACE_JUSTIFIER.md) / [RU](../doc/AVM2_FTE_SPACE_JUSTIFIER.ru.md).
 
 <a id="example-actionscript-swf10_text_block"></a>
 #### swf10_text_block
@@ -721,6 +1095,80 @@ link demonstrated API functions to public headers and feature guides.
 
 [SpatialHitTutorial.as](actionscript/swf10_spatial_hit/SpatialHitTutorial.as), [hitTestPoint](../doc/AVM2_DISPLAYOBJECT_SPATIAL_HIT.md) / [RU](../doc/AVM2_DISPLAYOBJECT_SPATIAL_HIT.ru.md).
 
+<a id="example-actionscript-swf10_mouse_cursor"></a>
+
+#### swf10_mouse_cursor
+
+Стандартная форма, AUTO по цели, видимость / Standard shape, AUTO by target and visibility.
+[README EN](actionscript/swf10_mouse_cursor/README.md) / [RU](actionscript/swf10_mouse_cursor/README.ru.md).
+[CursorMovie.as](actionscript/swf10_mouse_cursor/CursorMovie.as),
+[AutoCursorMovie.as](actionscript/swf10_mouse_cursor/AutoCursorMovie.as),
+[AutoCursorTextMovie.as](actionscript/swf10_mouse_cursor/AutoCursorTextMovie.as),
+[API](../doc/AVM2_MOUSE_CURSOR.md) / [RU](../doc/AVM2_MOUSE_CURSOR.ru.md).
+
+<a id="example-actionscript-swf11_mouse_cursor_data"></a>
+
+#### swf11_mouse_cursor_data
+
+Снимки кадров из AS3 / Cursor frames from AS3.
+[README EN](actionscript/swf11_mouse_cursor_data/README.md) / [RU](actionscript/swf11_mouse_cursor_data/README.ru.md).
+[CursorDataMovie.as](actionscript/swf11_mouse_cursor_data/CursorDataMovie.as),
+[API](../doc/AVM2_CURSOR_DATA.md) / [RU](../doc/AVM2_CURSOR_DATA.ru.md).
+
+<a id="example-actionscript-swf11_stage_video_events"></a>
+
+#### swf11_stage_video_events
+
+Типизированные события и уведомление о доступности плоскостей / Typed events and plane availability.
+[README EN](actionscript/swf11_stage_video_events/README.md) / [RU](actionscript/swf11_stage_video_events/README.ru.md).
+[StageVideoEventsMovie.as](actionscript/swf11_stage_video_events/StageVideoEventsMovie.as),
+[API](../doc/AVM2_STAGE_VIDEO_EVENTS.md) / [RU](../doc/AVM2_STAGE_VIDEO_EVENTS.ru.md).
+
+<a id="example-actionscript-swf12_enhanced_microphone"></a>
+
+#### swf12_enhanced_microphone
+
+Подтверждённое состояние адаптера / Confirmed adapter options.
+[README EN](actionscript/swf12_enhanced_microphone/README.md) / [RU](actionscript/swf12_enhanced_microphone/README.ru.md).
+[Source](actionscript/swf12_enhanced_microphone/EnhancedMicrophoneMovie.as), [API](../doc/AVM2_MICROPHONE_ENHANCED.md).
+
+<a id="example-actionscript-swf11_stage_video_objects"></a>
+
+#### swf11_stage_video_objects
+
+Объекты, viewport, NetStream и камера / Handles, viewport, NetStream and Camera.
+[README EN](actionscript/swf11_stage_video_objects/README.md) / [RU](actionscript/swf11_stage_video_objects/README.ru.md).
+[StageVideoObjectsMovie.as](actionscript/swf11_stage_video_objects/StageVideoObjectsMovie.as),
+[StageVideoPlayerMovie.as](actionscript/swf11_stage_video_objects/StageVideoPlayerMovie.as),
+[API](../doc/AVM2_STAGE_VIDEO.md) / [RU](../doc/AVM2_STAGE_VIDEO.ru.md).
+
+<a id="example-actionscript-swf13_output_progress"></a>
+
+#### swf13_output_progress
+
+Ход записи двоичного Socket после flush / Binary Socket output progress after flush.
+[README EN](actionscript/swf13_output_progress/README.md) / [RU](actionscript/swf13_output_progress/README.ru.md).
+[OutputProgressMovie.as](actionscript/swf13_output_progress/OutputProgressMovie.as) · [API](../doc/AVM2_OUTPUT_PROGRESS.md) / [RU](../doc/AVM2_OUTPUT_PROGRESS.ru.md).
+
+<a id="example-actionscript-swf13_zws"></a>
+
+#### swf13_zws
+
+Один ABC в FWS, CWS и ZWS; проверка отката / One ABC in FWS, CWS and ZWS; rollback.
+[README EN](actionscript/swf13_zws/README.md) / [RU](actionscript/swf13_zws/README.ru.md).
+[ZwsMovie.as](actionscript/swf13_zws/ZwsMovie.as) · [API](../doc/SWF13_ZWS.md) / [RU](../doc/SWF13_ZWS.ru.md).
+
+<a id="example-actionscript-swf10_multitouch"></a>
+
+#### swf10_multitouch
+
+Декларируемые хостом контакты, независимые контексты и запрос режима из AS3.
+Host-declared contacts, independent contexts and an AS3 mode request.
+
+**README:** [EN](actionscript/swf10_multitouch/README.md) / [RU](actionscript/swf10_multitouch/README.ru.md).
+
+[MultitouchMovie.as](actionscript/swf10_multitouch/MultitouchMovie.as) · [Multitouch API](../doc/AVM2_MULTITOUCH.md) / [RU](../doc/AVM2_MULTITOUCH.ru.md).
+
 <a id="example-actionscript-swf10_projective_mesh"></a>
 #### swf10_projective_mesh
 
@@ -803,6 +1251,27 @@ link demonstrated API functions to public headers and feature guides.
 Проверка пакета flash.text.engine и неизменяемости параметров. Resolve the text engine package and check read-only settings.
 
 [TextOptionsTutorial.as](actionscript/swf10_text_options/TextOptionsTutorial.as) · [FontLookup, FontWeight, TextBaseline, TextRotation and other settings](../doc/AVM2_SWF10_TEXT_OPTIONS.md) / [RU](../doc/AVM2_SWF10_TEXT_OPTIONS.ru.md).
+
+<a id="example-actionscript-swf10_touch"></a>
+#### swf10_touch
+
+**Тип / Type:** AS3, SWF 10 (FP10.1); source-only ASC runner.
+**README:** [EN](actionscript/swf10_touch/README.md) / [RU](actionscript/swf10_touch/README.ru.md).
+
+Два контакта, масштабированный объект, локальные и сценические координаты, всплытие.
+Two contacts, a scaled target, local and stage coordinates, bubbling.
+[TouchMovie.as](actionscript/swf10_touch/TouchMovie.as), [API](../doc/AVM2_TOUCH_EVENT.md) / [RU](../doc/AVM2_TOUCH_EVENT.ru.md).
+
+[К оглавлению](#оглавление).
+
+<a id="example-actionscript-swf10_string_vectors"></a>
+#### swf10_string_vectors
+
+Точный тип Vector.<String>, вложенный вектор, строки с нулевым кодом, псевдонимы AMF3 и проверка байтов. Exact String vectors, nested vectors, counted strings, AMF3 aliases and wire bytes.
+
+**README:** [EN](actionscript/swf10_string_vectors/README.md) / [RU](actionscript/swf10_string_vectors/README.ru.md).
+
+[StringVectorMovie.as](actionscript/swf10_string_vectors/StringVectorMovie.as) · [Typed container API](../doc/AVM2_SWF10_CONTAINERS.md) / [RU](../doc/AVM2_SWF10_CONTAINERS.ru.md).
 
 <a id="example-actionscript-swf10_typed_data"></a>
 #### swf10_typed_data
@@ -903,6 +1372,39 @@ listener и 9P. [main.c](debugger/resource_debugger/main.c), [контракт](
 
 <a id="group-embedding"></a>
 ## embedding
+
+<a id="example-embedding-avm2_api_profile"></a>
+### avm2_api_profile
+
+**README:** [EN](embedding/avm2_api_profile/README.md) / [RU](embedding/avm2_api_profile/README.ru.md).
+
+[main.c](embedding/avm2_api_profile/main.c), [API](../doc/AVM2_API_PROFILE.md) / [RU](../doc/AVM2_API_PROFILE.ru.md).
+
+<a id="example-embedding-compute_acceleration"></a>
+
+### compute_acceleration
+
+Стартовый выбор FFT CPU, измерение SIMD/libc и безопасные копии с перекрытием.
+[README EN](embedding/compute_acceleration/README.md) / [RU](embedding/compute_acceleration/README.ru.md),
+[main.c](embedding/compute_acceleration/main.c), [API](../doc/COMPUTE_ACCELERATION.ru.md).
+
+<a id="example-embedding-cursor_image"></a>
+
+### cursor_image
+
+Копии кадров, revision и Unicode-имена / Copied frames, revisions and Unicode names.
+[README EN](embedding/cursor_image/README.md) / [RU](embedding/cursor_image/README.ru.md).
+[main.c](embedding/cursor_image/main.c),
+[API](../doc/AVM2_CURSOR_IMAGE.md) / [RU](../doc/AVM2_CURSOR_IMAGE.ru.md).
+
+<a id="example-embedding-cursor_state"></a>
+
+### cursor_state
+
+Два контекста без оконного SDK / Two contexts without a window SDK.
+[README EN](embedding/cursor_state/README.md) / [RU](embedding/cursor_state/README.ru.md).
+[main.c](embedding/cursor_state/main.c),
+[API](../doc/AVM2_MOUSE_CURSOR.md) / [RU](../doc/AVM2_MOUSE_CURSOR.ru.md).
 
 <a id="group-embedding-channels"></a>
 ### channels
@@ -1162,7 +1664,7 @@ owner и читает ответ по одному байту с проверк�
 
 **Тип:** C/C++ — собираемый пример. **README:** [embedding/gc/README.md](embedding/gc/README.md).
 
-Создаёт объект, закрепляет его C-корнем, запускает сборку, снимает закрепление и собирает снова. Показывает, когда borrowed [FVM_Object](../src/core/runtime.hpp#L230) перестаёт быть допустимым для доступа.
+Создаёт объект, закрепляет его C-корнем, запускает сборку, снимает закрепление и собирает снова. Показывает, когда borrowed [FVM_Object](../src/core/runtime.hpp#L232) перестаёт быть допустимым для доступа.
 
 **Файлы:** [main.c](embedding/gc/main.c), [usage.as](embedding/gc/usage.as).
 
@@ -1406,6 +1908,29 @@ AS2-эскиз Sound/Video и заметка о подключении меди�
 
 [К оглавлению](#оглавление).
 
+<a id="example-embedding-microphone_reference"></a>
+#### microphone_reference
+
+**Тип / Type:** C90, публичный API владельца / Public owner API.
+
+Запрос подавления эха и необязательная опора PCM, без открытия устройства.
+Echo preference and optional played PCM reference without opening a device.
+
+[README EN](embedding/microphone_reference/README.md) / [RU](embedding/microphone_reference/README.ru.md).
+[main.c](embedding/microphone_reference/main.c) · [API EN](../doc/FVM_AVM1_MICROPHONE_FRAME_WITH_REFERENCE.md) / [RU](../doc/FVM_AVM1_MICROPHONE_FRAME_WITH_REFERENCE.ru.md).
+
+<a id="example-embedding-movie_raster_poll"></a>
+#### movie_raster_poll
+
+**Тип / Type:** исполняемый C90 / runnable C90.
+**README:** [EN](embedding/movie_raster_poll/README.md) / [RU](embedding/movie_raster_poll/README.ru.md).
+
+Захват сцены из AS3, вывод после уничтожения VM, отказ подготовки и последнего отсчёта, учёт команд и атомарный повтор. AS3 scene capture, replay after VM destruction, preparation and last-sample refusal, operation accounting and atomic retry.
+
+[main.c](embedding/movie_raster_poll/main.c) · [RasterShaderPollMovie.as](embedding/movie_raster_poll/RasterShaderPollMovie.as) · [API EN](../doc/FVM_MOVIE_RASTER_DRAW_SHADER_POLL.md) / [RU](../doc/FVM_MOVIE_RASTER_DRAW_SHADER_POLL.ru.md) · [Work API EN](../doc/FVM_MOVIE_RASTER_DRAW_SHADER_WORK_POLL.md) / [RU](../doc/FVM_MOVIE_RASTER_DRAW_SHADER_WORK_POLL.ru.md).
+
+[К оглавлению](#оглавление).
+
 <a id="example-embedding-movieclip"></a>
 #### movieclip
 
@@ -1425,6 +1950,245 @@ C89 host останавливает однокадровый MovieClip, реги
 Показывает пакет с ожиданием и постоянную фоновую очередь, передачу владения снимком и получение готовых пикселей. [Подробно по-русски](embedding/parallel_render/README.ru.md).
 
 **Файлы:** [example.as](embedding/parallel_render/example.as), [main.c](embedding/parallel_render/main.c).
+
+[К оглавлению](#оглавление).
+
+<a id="example-embedding-pbj_affine_grid"></a>
+#### pbj_affine_grid
+
+C90: аффинная и отображаемая сетка / Affine and mapped PBJ grid.
+
+**README:** [EN](embedding/pbj_affine_grid/README.md) / [RU](embedding/pbj_affine_grid/README.ru.md).
+
+[main.c](embedding/pbj_affine_grid/main.c) · [API](../doc/FVM_PBJ_NUMBER_GRID_RUN_AFFINE_RANGE.md) / [RU](../doc/FVM_PBJ_NUMBER_GRID_RUN_AFFINE_RANGE.ru.md).
+
+<a id="example-embedding-pbj_filter"></a>
+#### pbj_filter
+
+**Тип / Type:** исполняемый C90 / runnable C90.
+**README:** [EN](embedding/pbj_filter/README.md) / [RU](embedding/pbj_filter/README.ru.md).
+
+Вычисляет расширенный прямоугольник и сетку фильтра с отсечением без растра. Computes extended filter bounds and clipped sample grid without a bitmap.
+
+[main.c](embedding/pbj_filter/main.c) · [API EN](../doc/PBJ_FILTER_BOUNDS.md) / [RU](../doc/PBJ_FILTER_BOUNDS.ru.md) · [Grid EN](../doc/FVM_PBJ_FILTER_EXTENDED_GRID.md) / [RU](../doc/FVM_PBJ_FILTER_EXTENDED_GRID.ru.md).
+
+[К оглавлению](#оглавление).
+
+<a id="example-embedding-pbj_filter_render"></a>
+#### pbj_filter_render
+
+**Тип / Type:** исполняемый C90 / runnable C90.
+**README:** [EN](embedding/pbj_filter_render/README.md) / [RU](embedding/pbj_filter_render/README.ru.md).
+
+Исполняет PBJ над растровым слоем без VM с частными буферами. Runs PBJ over a native raster layer without VM using private buffers.
+
+[main.c](embedding/pbj_filter_render/main.c) · [C API EN](../doc/FVM_PBJ_FILTER_RENDER_RGBA8.md) / [RU](../doc/FVM_PBJ_FILTER_RENDER_RGBA8.ru.md).
+
+[К оглавлению](#оглавление).
+
+<a id="example-embedding-pbj_filter_textures"></a>
+#### pbj_filter_textures
+
+**Тип / Type:** исполняемый C90 / runnable C90.
+**README:** [EN](embedding/pbj_filter_textures/README.md) / [RU](embedding/pbj_filter_textures/README.ru.md).
+
+Дополнительные текстуры по индексам PBJ, нулевая рамка и атомарный RGBA8-результат. Bind additional textures by PBJ wire indices, zero border and atomic RGBA8 output.
+
+**API:** [`fvm_pbj_filter_texture_set_init`](../include/flashvm/pbj_filter_textures.h#L42), [`fvm_pbj_filter_texture_set_sample`](../include/flashvm/pbj_filter_textures.h#L59), [`fvm_pbj_filter_render_rgba8`](../include/flashvm/pbj_filter_render.h#L60).
+
+[main.c](embedding/pbj_filter_textures/main.c) · [Binding EN](../doc/FVM_PBJ_FILTER_TEXTURE_SET_INIT.md) / [RU](../doc/FVM_PBJ_FILTER_TEXTURE_SET_INIT.ru.md) · [Callback EN](../doc/FVM_PBJ_FILTER_TEXTURE_SET_SAMPLE.md) / [RU](../doc/FVM_PBJ_FILTER_TEXTURE_SET_SAMPLE.ru.md).
+
+[К оглавлению](#оглавление).
+
+<a id="example-embedding-pbj_float"></a>
+#### pbj_float
+
+**Тип / Type:** исполняемый C90 / runnable C90.
+**README:** [EN](embedding/pbj_float/README.md) / [RU](embedding/pbj_float/README.ru.md).
+
+Формирует PBJ с константой 2.0, компилирует собственный float-план и вычисляет сырой отсчёт. Builds PBJ with constant 2.0, compiles an independent float plan and evaluates a raw sample.
+
+[main.c](embedding/pbj_float/main.c), [Plan API](../doc/PBJ_FLOAT_PLAN.md) / [RU](../doc/PBJ_FLOAT_PLAN.ru.md).
+
+[К оглавлению](#оглавление).
+
+<a id="example-embedding-pbj_flow"></a>
+#### pbj_flow
+
+**Тип / Type:** исполняемый C90 / runnable C90.
+**README:** [EN](embedding/pbj_flow/README.md) / [RU](embedding/pbj_flow/README.ru.md).
+
+IF/ELSE и проверка инициализации PBJ. PBJ IF/ELSE and definite assignment.
+
+[main.c](embedding/pbj_flow/main.c) · [API EN](../doc/PBJ_FLOAT_PLAN.md) / [RU](../doc/PBJ_FLOAT_PLAN.ru.md).
+
+[К оглавлению](#оглавление).
+
+<a id="example-embedding-pbj_grid"></a>
+#### pbj_grid
+
+**Тип / Type:** исполняемый C90 / runnable C90.
+**README:** [EN](embedding/pbj_grid/README.md) / [RU](embedding/pbj_grid/README.ru.md).
+
+Собирает константный PBJ и вычисляет сетку 2 × 2. Builds constant PBJ and evaluates a 2 × 2 grid.
+
+[main.c](embedding/pbj_grid/main.c) · [C API EN](../doc/FVM_PBJ_FLOAT_GRID_RUN.md) / [RU](../doc/FVM_PBJ_FLOAT_GRID_RUN.ru.md).
+
+[К оглавлению](#оглавление).
+
+<a id="example-embedding-pbj_info"></a>
+#### pbj_info
+
+**Тип / Type:** исполняемый C90 / runnable C90.
+**README:** [EN](embedding/pbj_info/README.md) / [RU](embedding/pbj_info/README.ru.md).
+
+Формирует PBJ с параметром gain и метаданными defaultValue, читает тип и значение через C API. Builds PBJ with gain and defaultValue metadata, reads type and value through C API.
+
+[main.c](embedding/pbj_info/main.c), [Metadata API](../doc/PBJ_INFO.md) / [RU](../doc/PBJ_INFO.ru.md).
+
+[К оглавлению](#оглавление).
+
+<a id="example-embedding-pbj_integer"></a>
+#### pbj_integer
+
+**Тип / Type:** исполняемый C90 / runnable C90.
+**README:** [EN](embedding/pbj_integer/README.md) / [RU](embedding/pbj_integer/README.ru.md).
+
+Проверенная арифметика signed32 и историческое NOT. Checked signed32 arithmetic and historical NOT.
+
+[main.c](embedding/pbj_integer/main.c) · [API EN](../doc/PBJ_FLOAT_PLAN.md) / [RU](../doc/PBJ_FLOAT_PLAN.ru.md).
+
+[К оглавлению](#оглавление).
+
+<a id="example-embedding-pbj_math"></a>
+#### pbj_math
+
+**Тип / Type:** исполняемый C90 / runnable C90.
+**README:** [EN](embedding/pbj_math/README.md) / [RU](embedding/pbj_math/README.ru.md).
+
+Вычисляет корень программой PBJ и проверяет откат. Evaluates square root with PBJ and checks rollback.
+
+[main.c](embedding/pbj_math/main.c) · [API EN](../doc/PBJ_FLOAT_PLAN.md) / [RU](../doc/PBJ_FLOAT_PLAN.ru.md).
+
+[К оглавлению](#оглавление).
+
+<a id="example-embedding-pbj_matrix"></a>
+#### pbj_matrix
+
+**Тип / Type:** исполняемый C90 / runnable C90.
+**README:** [EN](embedding/pbj_matrix/README.md) / [RU](embedding/pbj_matrix/README.ru.md).
+
+Вычисляет произведение матрицы на вектор PBJ. Evaluates a PBJ matrix-vector product.
+
+[main.c](embedding/pbj_matrix/main.c) · [API EN](../doc/PBJ_FLOAT_PLAN.md) / [RU](../doc/PBJ_FLOAT_PLAN.ru.md).
+
+[К оглавлению](#оглавление).
+
+<a id="example-embedding-pbj_number"></a>
+#### pbj_number
+
+**Тип / Type:** исполняемый / runnable C90.
+**README:** [EN](embedding/pbj_number/README.md) / [RU](embedding/pbj_number/README.ru.md).
+
+C90: точные входы signed32 / Exact signed32 inputs. Смешанный числовой план с независимыми банками / Mixed numeric plan with independent banks.
+
+[main.c](embedding/pbj_number/main.c) · [API EN](../doc/PBJ_NUMBER_PLAN.md) / [RU](../doc/PBJ_NUMBER_PLAN.ru.md).
+
+[К оглавлению](#оглавление).
+
+<a id="example-embedding-pbj_player10"></a>
+#### pbj_player10
+
+**Тип / Type:** исполняемый / runnable C90.
+**README:** [EN](embedding/pbj_player10/README.md) / [RU](embedding/pbj_player10/README.ru.md).
+
+C90: явный исторический профиль PBJ / Explicit historical PBJ profile.
+
+[main.c](embedding/pbj_player10/main.c) · [API EN](../doc/FVM_PBJ_NUMBER_PLAN_CREATE_PROFILE.md) / [RU](../doc/FVM_PBJ_NUMBER_PLAN_CREATE_PROFILE.ru.md).
+
+[К оглавлению](#оглавление).
+
+<a id="example-embedding-pbj_prepare"></a>
+#### pbj_prepare
+
+**Тип / Type:** исполняемый C90 / runnable C90.
+**README:** [EN](embedding/pbj_prepare/README.md) / [RU](embedding/pbj_prepare/README.ru.md).
+
+Прерывает компиляцию PBJ до публикации плана, повторяет подготовку и проверяет результат. Interrupts PBJ compilation before publishing a plan, retries preparation and checks the result.
+
+[main.c](embedding/pbj_prepare/main.c) · [API EN](../doc/PBJ_PREPARE_POLL.md) / [RU](../doc/PBJ_PREPARE_POLL.ru.md).
+
+[К оглавлению](#оглавление).
+
+<a id="example-embedding-pbj_records"></a>
+#### pbj_records
+
+**Тип / Type:** исполняемый C90 / runnable C90.
+**README:** [EN](embedding/pbj_records/README.md) / [RU](embedding/pbj_records/README.ru.md).
+
+Формирует две записи PBJ в памяти, читает неизменяемый каталог и освобождает владеющий объект. Builds two PBJ records in memory, reads their immutable directory and releases the owner. Без исполнения шейдера / no shader execution.
+
+[main.c](embedding/pbj_records/main.c), [PBJ API](../doc/PBJ_RECORDS.md) / [RU](../doc/PBJ_RECORDS.ru.md).
+
+[К оглавлению](#оглавление).
+
+<a id="example-embedding-pbj_rgba"></a>
+#### pbj_rgba
+
+**Тип / Type:** исполняемый C90 / runnable C90.
+**README:** [EN](embedding/pbj_rgba/README.md) / [RU](embedding/pbj_rgba/README.ru.md).
+
+Преобразует RGB-отсчёты и копирует отсечённый RGBA со строковым шагом. Converts RGB samples and copies clipped pitched RGBA.
+
+[main.c](embedding/pbj_rgba/main.c) · [C API EN](../doc/FVM_PBJ_FLOAT_RGBA8.md) / [RU](../doc/FVM_PBJ_FLOAT_RGBA8.ru.md) · [Texture EN](../doc/FVM_PBJ_RGBA8_TEXTURE.md) / [RU](../doc/FVM_PBJ_RGBA8_TEXTURE.ru.md) · [Region EN](../doc/FVM_PBJ_FLOAT_RGBA8_REGION.md) / [RU](../doc/FVM_PBJ_FLOAT_RGBA8_REGION.ru.md).
+
+[К оглавлению](#оглавление).
+
+<a id="example-embedding-pbj_sample_plan"></a>
+#### pbj_sample_plan
+
+**Тип / Type:** исполняемый C90 / runnable C90.
+**README:** [EN](embedding/pbj_sample_plan/README.md) / [RU](embedding/pbj_sample_plan/README.ru.md).
+
+Формирует PBJ с текстурой, выполняет сетку через функцию выборки. Builds a textured PBJ and runs a grid using a sampling callback.
+
+[main.c](embedding/pbj_sample_plan/main.c) · [API EN](../doc/PBJ_SAMPLE_PLAN.md) / [RU](../doc/PBJ_SAMPLE_PLAN.ru.md).
+
+[К оглавлению](#оглавление).
+
+<a id="example-embedding-pbj_shader_layer"></a>
+#### pbj_shader_layer
+
+**Тип / Type:** исполняемый C++98 / runnable C++98.
+**README:** [EN](embedding/pbj_shader_layer/README.md) / [RU](embedding/pbj_shader_layer/README.ru.md).
+
+Записывает и воспроизводит независимый слой PBJ за пределами окна. Records and replays a detached offscreen PBJ layer.
+
+[main.cpp](embedding/pbj_shader_layer/main.cpp) · [Guide EN](../doc/PBJ_SHADER_LAYER.md) / [RU](../doc/PBJ_SHADER_LAYER.ru.md).
+
+[К оглавлению](#оглавление).
+
+<a id="example-embedding-pbj_typed"></a>
+#### pbj_typed
+
+**Тип / Type:** исполняемый C90 / runnable C90.
+**README:** [EN](embedding/pbj_typed/README.md) / [RU](embedding/pbj_typed/README.ru.md).
+
+Преобразование float в int и сравнение PBJ. PBJ float-to-int conversion and comparison.
+
+[main.c](embedding/pbj_typed/main.c) · [API EN](../doc/PBJ_FLOAT_PLAN.md) / [RU](../doc/PBJ_FLOAT_PLAN.ru.md).
+
+[К оглавлению](#оглавление).
+
+<a id="example-embedding-pbj_vector"></a>
+#### pbj_vector
+
+**Тип / Type:** исполняемый C90 / runnable C90.
+**README:** [EN](embedding/pbj_vector/README.md) / [RU](embedding/pbj_vector/README.ru.md).
+
+Вычисляет длину вектора с разными арностями программы PBJ. Computes vector length with different PBJ program arities.
+
+[main.c](embedding/pbj_vector/main.c) · [API EN](../doc/PBJ_FLOAT_PLAN.md) / [RU](../doc/PBJ_FLOAT_PLAN.ru.md).
 
 [К оглавлению](#оглавление).
 
@@ -1589,6 +2353,25 @@ AVM1 ToggleQuality и повторяет отрисовку в LOW. Печата
 
 [К оглавлению](#оглавление).
 
+<a id="example-embedding-enhanced_microphone"></a>
+
+#### enhanced_microphone
+
+Обмен с адаптером захвата / Owner capture negotiation.
+[README EN](embedding/enhanced_microphone/README.md) / [RU](embedding/enhanced_microphone/README.ru.md).
+[main.c](embedding/enhanced_microphone/main.c), [API](../doc/AVM2_MICROPHONE_ENHANCED.md).
+
+<a id="example-embedding-stage_video"></a>
+
+#### stage_video
+
+C90: объявляет независимые плоскости, задаёт геометрию и проверяет пустой
+кадр и очистку. / Configure independent video planes, placement, empty
+snapshot and cleanup. No MEDIA or native window dependency.
+
+[README EN](embedding/stage_video/README.md) / [RU](embedding/stage_video/README.ru.md).
+[main.c](embedding/stage_video/main.c), [API](../doc/STAGE_VIDEO_PLANES.md) / [RU](../doc/STAGE_VIDEO_PLANES.ru.md), [CPU-композиция](../doc/FVM_STAGE_VIDEO_COMPOSITE.ru.md).
+
 <a id="example-embedding-stroke_outline"></a>
 #### stroke_outline
 
@@ -1642,6 +2425,15 @@ butt/bevel-границы осевой, диагональной и компак
 **Файлы:** [example_as2.as](embedding/gesture_dispatch/example_as2.as), [main.c](embedding/gesture_dispatch/main.c).
 
 [К оглавлению](#оглавление).
+
+<a id="example-embedding-host_gestures"></a>
+#### host_gestures
+
+Хост C90 явно доставляет распознанные жесты, проверяет декларации и общий буфер FIFO. C90 host explicitly injects recognized gestures, declaration and shared FIFO.
+
+**README:** [EN](embedding/host_gestures/README.md) / [RU](embedding/host_gestures/README.ru.md).
+
+[main.c](embedding/host_gestures/main.c) · [API EN](../doc/AVM2_GESTURE_EVENTS.md) / [RU](../doc/AVM2_GESTURE_EVENTS.ru.md).
 
 <a id="example-embedding-gesture_recognizer"></a>
 #### gesture_recognizer
@@ -1773,6 +2565,16 @@ getFocus, уведомления onSetFocus/onKillFocus, регистрацию/
 сильная регистрация и снятие корней; без ОС/окна, scrollTarget и автоматической прокрутки.
 
 **Файл:** [main.c](embedding/mouse_wheel/main.c).
+
+<a id="example-embedding-touch_input"></a>
+### touch_input
+
+**Тип / Type:** C90, собираемый пример / runnable embedding example.
+**README:** [EN](embedding/touch_input/README.md) / [RU](embedding/touch_input/README.ru.md).
+
+Выбор FP10.1 и доставка явных фаз контакта через C API напрямую или через общую FIFO без изменения мыши.
+Select FP10.1 and submit explicit touch phases directly or through the common FIFO without changing mouse state.
+[main.c](embedding/touch_input/main.c), [API](../doc/AVM2_TOUCH_EVENT.md) / [RU](../doc/AVM2_TOUCH_EVENT.ru.md).
 
 <a id="group-embedding-jit"></a>
 ### jit
@@ -2357,6 +3159,18 @@ FILE и освобождает malloc. В session копируется табл�
 буфер не сохраняется после возврата callback. FILE принадлежит main и закрывается
 даже при неуспешной записи; проверяется также ошибка flush/close.
 
+<a id="example-multimedia-microphone_spectral"></a>
+#### microphone_spectral
+
+Экспериментальное FFT-разделение частотных полос голоса. Исполняемый C++98 пример:
+[README (EN)](multimedia/microphone_spectral/README.md), [README (RU)](multimedia/microphone_spectral/README.ru.md), [main.cpp](multimedia/microphone_spectral/main.cpp).
+Автономное преобразование raw mono S16 с компенсацией начальной задержки;
+используется тот же фильтр, что и при захвате микрофона владельцем.
+[Алгоритм](../doc/MICROPHONE_SPECTRAL.ru.md),
+[fvm_avm1_microphone_set_spectral_mode](../doc/FVM_AVM1_MICROPHONE_SET_SPECTRAL_MODE.ru.md),
+[fvm_avm1_microphone_get_spectral_mode](../doc/FVM_AVM1_MICROPHONE_GET_SPECTRAL_MODE.ru.md).
+Не открывает устройство и не является адаптивным AEC.
+
 <a id="example-multimedia-stop_binding"></a>
 #### stop_binding
 
@@ -2909,12 +3723,17 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
+| `fvm_avm1_microphone_get_spectral_mode` | function | [include/flashvm/microphone_spectral.h:38](../include/flashvm/microphone_spectral.h#L38) |
+| `fvm_avm1_microphone_set_spectral_mode` | function | [include/flashvm/microphone_spectral.h:29](../include/flashvm/microphone_spectral.h#L29) |
 | `FVM_DeviceBridge` | struct | [include/flashvm/multimedia.h:132](../include/flashvm/multimedia.h#L132) |
 | `FVM_ERROR` | enum constant | [include/flashvm/flashvm.h:45](../include/flashvm/flashvm.h#L45) |
 | `fvm_extensions_install` | function | [include/flashvm/extensions.h:19](../include/flashvm/extensions.h#L19) |
 | `FVM_JitCode` | struct | [src/jit/internal.hpp:84](../src/jit/internal.hpp#L84) |
 | `FVM_MediaOutput` | struct | [include/flashvm/multimedia.h:80](../include/flashvm/multimedia.h#L80) |
-| `FVM_Object` | struct | [src/core/runtime.hpp:230](../src/core/runtime.hpp#L230) |
+| `FVM_Object` | struct | [src/core/runtime.hpp:232](../src/core/runtime.hpp#L232) |
+| `fvm_pbj_filter_render_rgba8` | function | [include/flashvm/pbj_filter_render.h:60](../include/flashvm/pbj_filter_render.h#L60) |
+| `fvm_pbj_filter_texture_set_init` | function | [include/flashvm/pbj_filter_textures.h:42](../include/flashvm/pbj_filter_textures.h#L42) |
+| `fvm_pbj_filter_texture_set_sample` | function | [include/flashvm/pbj_filter_textures.h:59](../include/flashvm/pbj_filter_textures.h#L59) |
 | `fvm_scene3d_clip_hit_shape` | function | [include/flashvm/scene3d.h:445](../include/flashvm/scene3d.h#L445) |
 | `fvm_scene3d_clip_rect` | function | [include/flashvm/scene3d.h:511](../include/flashvm/scene3d.h#L511) |
 | `fvm_scene3d_project_fill_path` | function | [include/flashvm/scene3d.h:565](../include/flashvm/scene3d.h#L565) |
@@ -2949,6 +3768,7 @@ Source line links describe the current checkout, including in historical notes.
 - [clutter3d — frontends/clutter3d](#example-frontends-clutter3d)
 - [color_matrix_filter — embedding/color_matrix_filter](#example-embedding-color_matrix_filter)
 - [configured_host — player/configured_host](#example-player-configured_host)
+- [compute_acceleration — embedding/compute_acceleration](#example-embedding-compute_acceleration)
 - [cpp98_stack — embedding/cpp98_stack](#example-embedding-cpp98_stack)
 - [cubic_extrema — embedding/cubic_extrema](#example-embedding-cubic_extrema)
 - [custom_audio_bridge — multimedia/custom_audio_bridge](#example-multimedia-custom_audio_bridge)
@@ -3005,6 +3825,7 @@ Source line links describe the current checkout, including in historical notes.
 - [main — extending/main](#example-extending-main)
 - [manual_collection — embedding/manual_collection](#example-embedding-manual_collection)
 - [media — embedding/media](#example-embedding-media)
+- [microphone_reference — embedding/microphone_reference](#example-embedding-microphone_reference)
 - [media — extending/media](#example-extending-media)
 - [media_parts — embedding/media_parts](#example-embedding-media_parts)
 - [meta_call — extending/meta_call](#example-extending-meta_call)
@@ -3014,11 +3835,13 @@ Source line links describe the current checkout, including in historical notes.
 - [mouse_cursor — embedding/mouse_cursor](#example-embedding-mouse_cursor)
 - [mouse_listeners — embedding/mouse_listeners](#example-embedding-mouse_listeners)
 - [mouse_wheel — embedding/mouse_wheel](#example-embedding-mouse_wheel)
+- [movie_raster_poll — embedding/movie_raster_poll](#example-embedding-movie_raster_poll)
 - [movieclip — embedding/movieclip](#example-embedding-movieclip)
 - [movieclip — extending/movieclip](#example-extending-movieclip)
 - [muted_stream — player/muted_stream](#example-player-muted_stream)
 - [native_functions — extending/native_functions](#example-extending-native_functions)
 - [network — embedding/network](#example-embedding-network)
+- [microphone_spectral — multimedia/microphone_spectral](#example-multimedia-microphone_spectral)
 - [network — extending/network](#example-extending-network)
 - [object_methods — embedding/object_methods](#example-embedding-object_methods)
 - [objects — embedding/objects](#example-embedding-objects)
@@ -3040,6 +3863,26 @@ Source line links describe the current checkout, including in historical notes.
 - [resource_exceptions.as — actionscript/resource_exceptions.as](#example-actionscript-resource_exceptions-as)
 - [resource_snapshots — debugger/resource_snapshots](#example-debugger-resource_snapshots)
 - [resurrection — embedding/resurrection](#example-embedding-resurrection)
+- [pbj_affine_grid — embedding/pbj_affine_grid](#example-embedding-pbj_affine_grid)
+- [pbj_filter — embedding/pbj_filter](#example-embedding-pbj_filter)
+- [pbj_filter_render — embedding/pbj_filter_render](#example-embedding-pbj_filter_render)
+- [pbj_filter_textures — embedding/pbj_filter_textures](#example-embedding-pbj_filter_textures)
+- [pbj_float — embedding/pbj_float](#example-embedding-pbj_float)
+- [pbj_flow — embedding/pbj_flow](#example-embedding-pbj_flow)
+- [pbj_grid — embedding/pbj_grid](#example-embedding-pbj_grid)
+- [pbj_info — embedding/pbj_info](#example-embedding-pbj_info)
+- [pbj_integer — embedding/pbj_integer](#example-embedding-pbj_integer)
+- [pbj_math — embedding/pbj_math](#example-embedding-pbj_math)
+- [pbj_matrix — embedding/pbj_matrix](#example-embedding-pbj_matrix)
+- [pbj_number — embedding/pbj_number](#example-embedding-pbj_number)
+- [pbj_player10 — embedding/pbj_player10](#example-embedding-pbj_player10)
+- [pbj_prepare — embedding/pbj_prepare](#example-embedding-pbj_prepare)
+- [pbj_records — embedding/pbj_records](#example-embedding-pbj_records)
+- [pbj_rgba — embedding/pbj_rgba](#example-embedding-pbj_rgba)
+- [pbj_sample_plan — embedding/pbj_sample_plan](#example-embedding-pbj_sample_plan)
+- [pbj_shader_layer — embedding/pbj_shader_layer](#example-embedding-pbj_shader_layer)
+- [pbj_typed — embedding/pbj_typed](#example-embedding-pbj_typed)
+- [pbj_vector — embedding/pbj_vector](#example-embedding-pbj_vector)
 - [projective_paint — embedding/projective_paint](#example-embedding-projective_paint)
 - [scene3d_bounds — embedding/scene3d_bounds](#example-embedding-scene3d_bounds)
 - [scene3d_clip — embedding/scene3d_clip](#example-embedding-scene3d_clip)
@@ -3072,6 +3915,8 @@ Source line links describe the current checkout, including in historical notes.
 - [sound_pcm_extract — embedding/sound_pcm_extract](#example-embedding-sound_pcm_extract)
 - [sound_sample_data — embedding/sound_sample_data](#example-embedding-sound_sample_data)
 - [stage_quality — embedding/stage_quality](#example-embedding-stage_quality)
+- [enhanced_microphone — embedding/enhanced_microphone](#example-embedding-enhanced_microphone)
+- [stage_video — embedding/stage_video](#example-embedding-stage_video)
 - [standard_boolean — embedding/standard_boolean](#example-embedding-standard_boolean)
 - [standard_text — embedding/standard_text](#example-embedding-standard_text)
 - [stop_binding — multimedia/stop_binding](#example-multimedia-stop_binding)
@@ -3079,6 +3924,7 @@ Source line links describe the current checkout, including in historical notes.
 - [stroke_outline — embedding/stroke_outline](#example-embedding-stroke_outline)
 - [stroke_styles — embedding/stroke_styles](#example-embedding-stroke_styles)
 - [swf10_attached_projection — actionscript/swf10_attached_projection](#example-actionscript-swf10_attached_projection)
+- [swf10_avc_playback — actionscript/swf10_avc_playback](#example-actionscript-swf10_avc_playback)
 - [swf10_content_element — actionscript/swf10_content_element](#example-actionscript-swf10_content_element)
 - [swf10_draw_graphics_data — actionscript/swf10_draw_graphics_data](#example-actionscript-swf10_draw_graphics_data)
 - [swf10_element_format — actionscript/swf10_element_format](#example-actionscript-swf10_element_format)
@@ -3092,9 +3938,32 @@ Source line links describe the current checkout, including in historical notes.
 - [swf10_graphics_options — actionscript/swf10_graphics_options](#example-actionscript-swf10_graphics_options)
 - [swf10_graphics_path — actionscript/swf10_graphics_path](#example-actionscript-swf10_graphics_path)
 - [swf10_graphics_path_object — actionscript/swf10_graphics_path_object](#example-actionscript-swf10_graphics_path_object)
+- [swf10_graphics_shader_fill — actionscript/swf10_graphics_shader_fill](#example-actionscript-swf10_graphics_shader_fill)
 - [swf10_graphics_stroke — actionscript/swf10_graphics_stroke](#example-actionscript-swf10_graphics_stroke)
 - [swf10_graphics_triangles — actionscript/swf10_graphics_triangles](#example-actionscript-swf10_graphics_triangles)
 - [swf10_group_element — actionscript/swf10_group_element](#example-actionscript-swf10_group_element)
+- [swf10_shader_async — actionscript/swf10_shader_async](#example-actionscript-swf10_shader_async)
+- [swf10_shader_bitmap — actionscript/swf10_shader_bitmap](#example-actionscript-swf10_shader_bitmap)
+- [swf10_shader_control — actionscript/swf10_shader_control](#example-actionscript-swf10_shader_control)
+- [swf10_shader_data — actionscript/swf10_shader_data](#example-actionscript-swf10_shader_data)
+- [swf10_shader_declarations — actionscript/swf10_shader_declarations](#example-actionscript-swf10_shader_declarations)
+- [swf10_shader_event — actionscript/swf10_shader_event](#example-actionscript-swf10_shader_event)
+- [swf10_shader_filter — actionscript/swf10_shader_filter](#example-actionscript-swf10_shader_filter)
+- [swf10_shader_filter_apply — actionscript/swf10_shader_filter_apply](#example-actionscript-swf10_shader_filter_apply)
+- [swf10_shader_filter_layer — actionscript/swf10_shader_filter_layer](#example-actionscript-swf10_shader_filter_layer)
+- [swf10_shader_filter_layer_textures — actionscript/swf10_shader_filter_layer_textures](#example-actionscript-swf10_shader_filter_layer_textures)
+- [swf10_shader_filter_snapshot — actionscript/swf10_shader_filter_snapshot](#example-actionscript-swf10_shader_filter_snapshot)
+- [swf10_shader_flow — actionscript/swf10_shader_flow](#example-actionscript-swf10_shader_flow)
+- [swf10_shader_integer — actionscript/swf10_shader_integer](#example-actionscript-swf10_shader_integer)
+- [swf10_shader_job — actionscript/swf10_shader_job](#example-actionscript-swf10_shader_job)
+- [swf10_shader_math — actionscript/swf10_shader_math](#example-actionscript-swf10_shader_math)
+- [swf10_shader_matrix — actionscript/swf10_shader_matrix](#example-actionscript-swf10_shader_matrix)
+- [swf10_shader_number — actionscript/swf10_shader_number](#example-actionscript-swf10_shader_number)
+- [swf10_shader_projective — actionscript/swf10_shader_projective](#example-actionscript-swf10_shader_projective)
+- [swf10_shader_texture — actionscript/swf10_shader_texture](#example-actionscript-swf10_shader_texture)
+- [swf10_shader_typed — actionscript/swf10_shader_typed](#example-actionscript-swf10_shader_typed)
+- [swf10_shader_vector_math — actionscript/swf10_shader_vector_math](#example-actionscript-swf10_shader_vector_math)
+- [swf10_space_justifier — actionscript/swf10_space_justifier](#example-actionscript-swf10_space_justifier)
 - [swf10_text_block — actionscript/swf10_text_block](#example-actionscript-swf10_text_block)
 - [swf10_file_load — actionscript/swf10_file_load](#example-actionscript-swf10_file_load)
 - [swf10_native_file_load — actionscript/swf10_native_file_load](#example-actionscript-swf10_native_file_load)
@@ -3116,6 +3985,12 @@ Source line links describe the current checkout, including in historical notes.
 - [swf10_spatial_tree — actionscript/swf10_spatial_tree](#example-actionscript-swf10_spatial_tree)
 - [swf10_text_options — actionscript/swf10_text_options](#example-actionscript-swf10_text_options)
 - [swf10_typed_data — actionscript/swf10_typed_data](#example-actionscript-swf10_typed_data)
+- [swf11_mouse_cursor_data — actionscript/swf11_mouse_cursor_data](#example-actionscript-swf11_mouse_cursor_data)
+- [swf11_stage_video_events — actionscript/swf11_stage_video_events](#example-actionscript-swf11_stage_video_events)
+- [swf12_enhanced_microphone — actionscript/swf12_enhanced_microphone](#example-actionscript-swf12_enhanced_microphone)
+- [swf11_stage_video_objects — actionscript/swf11_stage_video_objects](#example-actionscript-swf11_stage_video_objects)
+- [swf13_output_progress — actionscript/swf13_output_progress](#example-actionscript-swf13_output_progress)
+- [swf13_zws — actionscript/swf13_zws](#example-actionscript-swf13_zws)
 - [swf_audio — multimedia/swf_audio](#example-multimedia-swf_audio)
 - [swf_audio_queue — multimedia/swf_audio_queue](#example-multimedia-swf_audio_queue)
 - [swf_event_mixer — multimedia/swf_event_mixer](#example-multimedia-swf_event_mixer)

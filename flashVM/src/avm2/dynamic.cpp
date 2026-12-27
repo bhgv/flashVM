@@ -2,8 +2,12 @@
  * [GC:] EN: Resolve public dynamic keys without exposing fixed slot storage.
  * RU: Разрешать публичные динамические ключи без доступа к фиксированному хранилищу.
  */
+#include "library_microphone_enhanced.hpp"
+#include "stage_video_objects.hpp"
+#include "socket.hpp"
 #include "proxy.hpp"
 #include "library_values.hpp"
+#include "shader_value.hpp"
 #include "library_files.hpp"
 #include "library_sound_extract.hpp"
 #include "fte_style_members.hpp"
@@ -124,6 +128,17 @@ FVM_Result Activation::remove_property(const FVM_Value &receiver, const FVM_Valu
     {
         return ProxyOperation(*this).call(receiver, ProxyDelete, name, 0, 0, out);
     }
+    const GlobalNative shader = library_value_id(script_.context, receiver);
+    if (!fixed && shader_dynamic(shader) && name.type == FVM_VALUE_STRING)
+    {
+        const bool removable = !shader_fixed(shader, name);
+        const FVM_Result status = removable ? delete_dynamic(receiver.object, name) : FVM_OK;
+        if (status == FVM_OK)
+        {
+            fvm_value_boolean(&out, removable);
+        }
+        return status;
+    }
     if (!fixed && name.type == FVM_VALUE_STRING)
     {
         const FVM_AVM2Movie *domain = instance_domain(script_.context, receiver);
@@ -173,6 +188,32 @@ FVM_Result Activation::has_public_member(const FVM_Value &receiver, const FVM_Va
     }
     const GlobalNative native = builtin_class_id(context, receiver);
     const GlobalNative library = library_value_id(context, receiver);
+    /* EN: Recognize the same StageVideo traits used by runtime dispatch.
+     * RU: Распознавать те же трейты StageVideo, что и при исполнении. */
+    if (enhanced_microphone_trait(library, native, name))
+    {
+        present = enhanced_microphone_admitted(context);
+        return FVM_OK;
+    }
+    if (library == NativeSocket)
+    {
+        present = socket_member(*receiver.object, name) || object_property_arity(name) != FVM_AVM2_NO_METHOD ||
+            core_name(name, "constructor");
+        return FVM_OK;
+    }
+    if (library == NativeStageVideo && stage_video_member(name))
+    {
+        present = 1;
+        return FVM_OK;
+    }
+    if (shader_class(library))
+    {
+        bool own = false;
+        const FVM_Result status = shader_dynamic(library) ? has_dynamic(receiver.object, name, own) : FVM_OK;
+        present = own || shader_fixed(library, name) || library_method_arity(context, receiver, name) != FVM_AVM2_NO_METHOD ||
+            object_property_arity(name) != FVM_AVM2_NO_METHOD;
+        return status;
+    }
     /* EN: Recognize FTE fixed names without invoking a getter or allocating a method.
      * RU: Распознать фиксированные имена FTE без геттера или выделения метода. */
     if (fte_style_class(library) || content_element_class(library))
@@ -259,7 +300,7 @@ FVM_Result Activation::has_public_member(const FVM_Value &receiver, const FVM_Va
     else if (native != NoNative)
     {
         FVM_Value constant;
-        present = read_core_member(context, receiver, name, constant, script_.movie.swf_version) == FVM_OK ||
+        present = read_core_member(context, receiver, name, constant, script_.movie.swf_version, script_.movie.api_profile) == FVM_OK ||
             (native == NativeDate && date_arity(name, true) != FVM_AVM2_NO_METHOD) ||
             ((native == NativePoint || native == NativeBitmapData) &&
                 bitmap_arity(native == NativePoint ? PointType : BitmapDataType, name, true) != FVM_AVM2_NO_METHOD) ||

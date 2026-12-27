@@ -60,5 +60,5 @@ FVM_Result render_text_html_images(FVM_Context *context, FVM_Object &field, cons
             return result;
         }
     }
-    return finish_viewport(temporary, surface, FVM_OK);
+    return finish_viewport(context, temporary, surface, FVM_OK);
 }

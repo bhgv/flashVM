@@ -82,6 +82,24 @@ int swl_emit(SwlContext *, SwlWriter, void *, char *, size_t);
 int swl_emit_uncompressed(SwlContext *, SwlWriter, void *, char *, size_t);
 
 
+#define SWL_ZWS_MAX_BYTES (64U * 1024U * 1024U) /* Full input/output container. / Весь контейнер. */
+
+
+/* EN: Return nonzero if this build contains the encoder.
+ * RU: Ненулевой результат, если кодировщик включён в сборку. */
+int swl_zws_available(void);
+
+
+/* EN: Encode a counted FWS13 as ZWS13; no change to SWF version, tags or ABC.
+ * Input and output capped at 64 MiB. Validates wire header, not tag semantics.
+ * Writer called once only after successful complete encoding; returns 1/0.
+ * RU: Закодировать FWS13 с точной длиной в ZWS13, не меняя версию, теги и ABC.
+ * Вход и выход до 64 МиБ. Проверяется заголовок, не семантика тегов.
+ * writer вызывается один раз после полной кодировки; результат 1/0. */
+int swl_encode_zws(const void *fws, size_t size, SwlWriter writer, void *user,
+    char *error, size_t capacity);
+
+
 /* EN: One compiled ABC 46.16 block and its DoABC header fields.
  * RU: Скомпилированный блок ABC 46.16 и его поля заголовка DoABC. */
 typedef struct

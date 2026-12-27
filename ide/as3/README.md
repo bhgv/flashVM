@@ -72,6 +72,10 @@ background or a window frame to scroll
 the table. Hold Ctrl and roll the wheel over the empty table to zoom the
 workspace, or over the title of an ordinary window to zoom that window.
 Pinch with two contacts to zoom from the same surfaces on a touch device.
+The installed SDL replay checks both directions over the AS3 window title,
+including cancellation of an initial one-finger drag. It compares the
+enlarged window with the Ctrl+wheel result and checks the original position
+and size after shrinking.
 
 Use the seven-page map at the bottom of the right rail to jump to a location
 or drag the yellow outline. Both rails stay fixed. A background drag starts
@@ -108,6 +112,39 @@ Ctrl+H opens the replacement prompts. Enter the text to find, then enter the
 replacement to change all matches in the current document. An empty
 replacement deletes the matches. Escape dismisses the prompt. Limbo searches
 the current draft and returns the selected range or the updated editor buffer.
+
+Up and Down keep the preferred column across short lines. Home and End go to
+the ends of a line. Ctrl+Home and Ctrl+End go to the ends of the file. Hold
+Shift to extend the selection. Tab inserts spaces to the next four-column
+stop. Tab and Shift+Tab indent or outdent selected lines. Enter carries the
+leading indentation to the next line, expanding tabs to spaces.
+
+Wheel events over the editor scroll its text. Hold Shift to scroll
+horizontally. The SDL replay checks half-detent samples over the text in
+both viewport axes with Dis paused. The current native input sends the
+vertical SDL wheel axis to AS3 and truncates each event to whole lines.
+A horizontal-only SDL sample or a fraction smaller than one line does not
+move the viewport.
+
+The **…** menu at the left of a source tab group offers **Close**,
+**Close Others** and **Reopen Last Closed**. **Close Others** keeps the
+selected tab and asks for confirmation on unsaved tabs. Cancel stops the
+remaining closes. **Reopen Last Closed** opens the most recently closed
+file in the group that is still closed, using the contents on disk.
+
+The arrow on the right of a source tab group lists recent files in viewing
+order. Select a row marked + to reopen a closed file from disk. To browse a
+compiled AS3 project, open **Project**
+on the right shelf. **Files** lists the compiler-selected sources. **Tags**
+indexes declarations in those files. **Find** finds matching lines,
+including unsaved text from open editors. Press Enter to apply the query.
+Use Up or Down to focus and browse results, then Enter to open the focused
+file at the matching line. Escape returns to the query.
+**Edits** lists live changes and retains recently saved lines after a project
+file closes during the same IDE session. Discarding a draft removes its
+unsaved rows and leaves earlier saves available. Select a row to open the
+file at that line. Use the wheel to scroll the list.
+
 The source editor colors Limbo and ActionScript with the toolchain's generated
 scanners. A background worker reads a copy of the active draft for highlighting
 and completion. The editor can save or close while the worker scans that copy.

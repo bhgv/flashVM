@@ -2,7 +2,7 @@
 
 ## Implemented API
 
-`include/flashvm/channel.h` declares an opaque [`FVM_Channel`](../src/capi/channel_c.c#L30) and the functions [`fvm_channel_create`](../include/flashvm/channel.h#L56), [`fvm_channel_send`](../include/flashvm/channel.h#L106), [`fvm_channel_recv`](../include/flashvm/channel.h#L110), [`fvm_channel_available`](../include/flashvm/channel.h#L139), [`fvm_channel_close`](../include/flashvm/channel.h#L85), and [`fvm_channel_destroy`](../include/flashvm/channel.h#L100).
+`include/flashvm/channel.h` declares an opaque [`FVM_Channel`](../src/capi/channel_c.c#L31) and the functions [`fvm_channel_create`](../include/flashvm/channel.h#L56), [`fvm_channel_send`](../include/flashvm/channel.h#L106), [`fvm_channel_recv`](../include/flashvm/channel.h#L110), [`fvm_channel_available`](../include/flashvm/channel.h#L139), [`fvm_channel_close`](../include/flashvm/channel.h#L85), and [`fvm_channel_destroy`](../include/flashvm/channel.h#L100).
 
 - Channels are unbounded, FIFO, and can be used by multiple producers and consumers. They are bidirectional in the sense that any participant can send or receive, but a message is consumed by exactly one receiver.
 - `send` copies the value, including the bytes of a NUL-terminated string. Objects are rejected because object ownership and deep copying between VM contexts have not been implemented.
@@ -27,7 +27,7 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `FVM_Channel` | struct | [src/capi/channel_c.c:30](../src/capi/channel_c.c#L30) |
+| `FVM_Channel` | struct | [src/capi/channel_c.c:31](../src/capi/channel_c.c#L31) |
 | `fvm_channel_available` | function | [include/flashvm/channel.h:139](../include/flashvm/channel.h#L139) |
 | `fvm_channel_close` | function | [include/flashvm/channel.h:85](../include/flashvm/channel.h#L85) |
 | `fvm_channel_create` | function | [include/flashvm/channel.h:56](../include/flashvm/channel.h#L56) |

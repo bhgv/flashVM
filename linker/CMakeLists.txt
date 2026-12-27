@@ -1,6 +1,6 @@
 # Autonomous C99 linker: no compiler, Coco/R or VM dependency.
 cmake_minimum_required(VERSION 3.10)
-project(swf_linker VERSION 0.3.32 LANGUAGES C)
+project(swf_linker VERSION 0.3.33 LANGUAGES C)
 set(CMAKE_C_STANDARD 99)
 set(CMAKE_C_STANDARD_REQUIRED ON)
 set(CMAKE_C_EXTENSIONS OFF)
@@ -14,6 +14,27 @@ if(NOT TARGET fvm_zlib)
   endif()
   add_subdirectory("${SWL_ZLIB_ROOT}" zlib EXCLUDE_FROM_ALL)
 endif()
+# EN/RU: Explicit pinned LZMA source SDK path / Путь к SDK исходников LZMA.
+set(SWL_LZMA_ROOT "${CMAKE_CURRENT_LIST_DIR}/../flashVM/external/lzma" CACHE PATH
+    "Path to the project's external/lzma source SDK")
+set(swl_zws_default OFF)
+if(EXISTS "${SWL_LZMA_ROOT}/upstream/LzmaEnc.c")
+  set(swl_zws_default ON)
+endif()
+option(SWL_ENABLE_ZWS "Enable SWF13 ZWS export using the pinned source SDK" ${swl_zws_default})
+if(SWL_ENABLE_ZWS)
+  if(NOT EXISTS "${SWL_LZMA_ROOT}/upstream/LzmaEnc.c")
+    message(FATAL_ERROR "Set SWL_LZMA_ROOT to the checked-in external/lzma source SDK")
+  endif()
+  # EN: Only this isolated upstream target builds the single-thread encoder.
+  # RU: Однопоточный кодировщик собирает только изолированная upstream-цель.
+  add_library(swl_lzma_objects OBJECT
+      "${SWL_LZMA_ROOT}/upstream/LzmaEnc.c"
+      "${SWL_LZMA_ROOT}/upstream/LzFind.c"
+      "${SWL_LZMA_ROOT}/upstream/CpuArch.c")
+  target_compile_definitions(swl_lzma_objects PRIVATE Z7_ST)
+  set_target_properties(swl_lzma_objects PROPERTIES POSITION_INDEPENDENT_CODE ON)
+endif()
 # Use the archive reader shipped with the pinned zlib SDK.
 get_target_property(swl_zlib_headers fvm_zlib INTERFACE_INCLUDE_DIRECTORIES)
 set(swl_minizip "${swl_zlib_headers}/contrib/minizip")
@@ -23,9 +44,14 @@ target_compile_definitions(swl_minizip_objects PRIVATE HAS_STDINT_H USE_FILE32AP
 set_target_properties(swl_minizip_objects PROPERTIES POSITION_INDEPENDENT_CODE ON)
 add_library(swl_core src/linker.c src/abc_movie.c src/archive.c src/assets.c src/inspect.c src/svg_rect.c
     src/swc.c src/swc_abc.c src/swc_pool.c src/swc_select.c src/swc_tags.c src/swc_shape.c src/swc_link.c $<TARGET_OBJECTS:swl_minizip_objects>
-    src/scene.c src/scene_debug.c src/scene_input.c src/scene_bits.c src/scene_shape.c src/scene_records.c)
+    src/zws.c src/scene.c src/scene_debug.c src/scene_input.c src/scene_bits.c src/scene_shape.c src/scene_records.c)
 target_include_directories(swl_core PUBLIC include)
 target_include_directories(swl_core PRIVATE "${swl_minizip}")
+if(SWL_ENABLE_ZWS)
+  target_sources(swl_core PRIVATE $<TARGET_OBJECTS:swl_lzma_objects>)
+  target_include_directories(swl_core PRIVATE "${SWL_LZMA_ROOT}/upstream")
+  target_compile_definitions(swl_core PRIVATE SWL_HAVE_ZWS=1)
+endif()
 target_link_libraries(swl_core PUBLIC fvm_zlib)
 if(UNIX)
   target_link_libraries(swl_core PUBLIC m)
@@ -73,4 +99,13 @@ if(BUILD_TESTING)
   add_executable(swl_scene_debug tests/scene_debug.c)
   target_link_libraries(swl_scene_debug PRIVATE swl_core)
   add_test(NAME swl_scene_debug_symbols COMMAND swl_scene_debug)
+endif()
+if(BUILD_TESTING)
+  add_executable(swl_zws tests/zws.c)
+  target_link_libraries(swl_zws PRIVATE swl_core)
+  add_test(NAME swl_zws_contract COMMAND swl_zws)
+  if(SWL_ENABLE_ZWS)
+    add_test(NAME swl_zws_independent COMMAND ${Python3_EXECUTABLE}
+        "${CMAKE_CURRENT_SOURCE_DIR}/tests/check_zws.py" $<TARGET_FILE:swl>)
+  endif()
 endif()

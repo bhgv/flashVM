@@ -104,6 +104,19 @@ package desktop {
         }
 
 
+        // EN: A Watch target needs the compiled identity, even when its open draft has changed.
+        // RU: Для Watch нужна идентичность сборки, даже если открытый черновик изменился.
+        public function watchUnit(buffer:*):Number {
+            if (this.retainedStop == 0) {
+                return 0;
+            }
+            var bound:* = this.bound;
+            var index:* = this.index;
+            var path:* = this.scene ? bound[buffer.identity] : buffer.documentPath;
+            return path != null && path.charAt(0) == "/" ? index.namedUnit(path) : this.editorUnit(buffer);
+        }
+
+
         // EN: Return only a retained stop's current execution line, and only for its source unit.
         // RU: Вернуть строку исполнения только для исходника подтверждённой остановки.
         public function execution(unit:Number):Number {
@@ -133,7 +146,7 @@ package desktop {
 
         // EN: Capture a clicked source line and a simple named property path, without evaluating code.
         // RU: Скопировать строку щелчка и простой путь свойства без выполнения кода.
-        public function target(event:*, unit:Number):* {
+        public function target(event:*, unit:Number, watchUnit:Number = 0):* {
             var field:* = event.target;
             var point:* = field.globalToLocal(new Point(event.stageX, event.stageY));
             var scalar:Number = field.getCharIndexAtPoint(point.x, point.y);
@@ -143,10 +156,13 @@ package desktop {
                 return null;
             }
             var name:String = "";
-            if (this.retainedStop > 0 && unit == this.unit) {
+            if (this.retainedStop > 0 && (unit > 0 || watchUnit > 0)) {
                 name = MovieEditorDebug.expression(contents, at);
             }
-            return [this.retainedStop, unit, contents.substr(0, at).split("\n").length, name];
+            var pane:* = field.parent;
+            var caption:String = pane is DesktopPane ? pane.documentTitle() : "";
+            return [this.retainedStop, unit, contents.substr(0, at).split("\n").length, name,
+                watchUnit > 0 ? watchUnit : unit, caption];
         }
 
 
@@ -188,8 +204,15 @@ package desktop {
         // RU: Добавить наблюдение лишь в ту остановку ролика, для которой было открыто меню.
         public function addWatch(target:*):void {
             var inspector:* = this.inspector;
-            if (target != null && this.retainedStop > 0 && target[0] == this.retainedStop && target[1] == this.unit && target[3] != "") {
-                inspector.watchName(target[3]);
+            var index:* = this.index;
+            var source:* = null;
+            var caption:String = "";
+            if (target != null && this.retainedStop > 0 && target[0] == this.retainedStop && target[4] > 0 && target[3] != "") {
+                source = index.source(target[4]);
+                if (source != null) {
+                    caption = target[5] == "" ? source[0].substr(source[0].lastIndexOf("/") + 1) : target[5];
+                    inspector.watchName(target[3], this.scene || target[4] != this.unit ? target[4] : 0, caption);
+                }
             }
         }
 

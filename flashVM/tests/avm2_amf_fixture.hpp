@@ -6,6 +6,7 @@
 #define FVM_TEST_AVM2_AMF_FIXTURE_HPP
 #include "avm2_fixture.hpp"
 #include "flashvm/exception.h"
+#include "flashvm/avm2_api_profile.h"
 #include "flashvm/execution_mode.h"
 #include "flashvm/gc.h"
 #include "flashvm/jit.h"
@@ -98,12 +99,13 @@ inline bool reject(fvm_avm2::Script &script, const unsigned char *wire, size_t s
 
 
 /* EN: Run graph in a fresh SWF of the selected version and mode. Require
- * rejection in SWF 9 or compare all re-encoded bytes and verify the rooted value.
- * RU: Выполнить graph в новом SWF заданной версии и режима. Для SWF 9 требовать
+ * rejection in SWF 9 or explicit FP9, or compare all re-encoded bytes and verify the rooted value.
+ * RU: Выполнить graph в новом SWF заданной версии и режима. Для SWF 9 или явного FP9 требовать
  * отказа, иначе сверить все записанные байты и проверить удерживаемое значение. */
 template <size_t Size>
 bool amf_playback(FVM_Runtime *runtime, FVM_ExecutionMode mode, unsigned char version,
-                  const unsigned char (&graph)[Size], bool (*verify)(fvm_avm2::Script &, const FVM_Value &))
+                  const unsigned char (&graph)[Size], bool (*verify)(fvm_avm2::Script &, const FVM_Value &),
+                  FVM_AVM2ApiProfile profile = FVM_AVM2_API_AUTO)
 {
     FVM_Context *context = 0;
     if (fvm_context_create(runtime, &context) != FVM_OK)
@@ -112,11 +114,12 @@ bool amf_playback(FVM_Runtime *runtime, FVM_ExecutionMode mode, unsigned char ve
     }
     Trace trace;
     const Bytes swf = movie_with_payload(version, graph, sizeof(graph));
-    const bool ready = fvm_execution_set_mode(context, mode, 0) == FVM_OK &&
+    const bool ready = fvm_context_set_avm2_api_profile(context, profile) == FVM_OK &&
+        fvm_execution_set_mode(context, mode, 0) == FVM_OK &&
         fvm_gc_string_mode(context, FVM_GC_STRINGS_TRACED) == FVM_OK;
     const FVM_Result status = ready ? first_frame(swf, trace, context) : FVM_ERROR;
     bool ok = engine(context, mode);
-    if (version == 9)
+    if (version == 9 || profile == FVM_AVM2_API_FP9)
     {
         FVM_Value error, id;
         ok = ok && status == FVM_EXCEPTION && fvm_exception_get(context, &error) == FVM_OK &&
@@ -145,7 +148,7 @@ bool amf_playback(FVM_Runtime *runtime, FVM_ExecutionMode mode, unsigned char ve
     }
     if (!ok)
     {
-        std::fprintf(stderr, "AMF3 SWF %u mode %d, status %d\n", version, mode, status);
+        std::fprintf(stderr, "AMF3 SWF %u profile %d mode %d, status %d\n", version, profile, mode, status);
     }
     fvm_context_destroy(context);
     return ok;

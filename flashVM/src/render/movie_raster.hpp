@@ -25,6 +25,35 @@ size_t fvm_movie_raster_count(const FVM_MovieRaster *);
 bool fvm_movie_raster_extent(const FVM_MovieRaster *, unsigned int &width, unsigned int &height);
 void fvm_movie_raster_mark(FVM_MovieRaster *, int key, size_t first, const FVM_Affine &, double width, double height, double header);
 
+
+/* EN: The visual inputs needed to identify the same marked pane in a later capture.
+ * RU: Параметры, определяющие ту же панель в новой записи. */
+struct FVM_DesktopPaneStamp
+{
+    unsigned long identity; /* Stable identity of the native display object. */
+    unsigned long revision; /* Fixed widget content revision, or zero for ordinary panes. */
+    unsigned quality;       /* Stage raster policy for this capture. */
+    double multiply[4];    /* Effective inherited RGBA multipliers. */
+    double add[4];         /* Effective inherited RGBA offsets. */
+};
+
+
+/* EN: Borrow the host's certification during owner traversal only.
+ * RU: Заимствовать подтверждение владельца только на время обхода. */
+void fvm_movie_raster_capture_policy(FVM_MovieRaster *, const FVM_DesktopCapture *);
+bool fvm_movie_raster_tracks_pane(const FVM_MovieRaster *);
+/* EN: Check whether a capture that skipped subtrees can use independent panes.
+ * RU: Проверить пригодность записи с пропусками поддеревьев для независимой композиции. */
+bool fvm_movie_raster_retained_compatible(const FVM_MovieRaster *);
+
+
+/* EN: Try a frozen pane before visiting children; on a miss leave job unchanged.
+ * RU: Проверить готовую панель до обхода детей; при промахе запись не менять. */
+bool fvm_movie_raster_retain_pane(FVM_MovieRaster *, int key, const FVM_Affine &,
+    double width, double height, double header, const FVM_DesktopPaneStamp &);
+void fvm_movie_raster_mark_pane(FVM_MovieRaster *, int key, size_t first, const FVM_Affine &,
+    double width, double height, double header, const FVM_DesktopPaneStamp &);
+
 FVM_MovieRaster *fvm_movie_raster_create(unsigned width, unsigned height, FVM_RasterColor background);
 /* EN: Own a mask layer in the parent recording. A silhouette uses geometry and
  * an alpha mask keeps the paint alpha and effects.
@@ -55,7 +84,8 @@ size_t fvm_movie_raster_available(const FVM_MovieRaster *);
 
 /* EN: Overlay a recording without clearing a validated target; may throw on allocation failure.
  * RU: Наложить запись на проверенный растр без очистки. Ошибка выделения может бросить исключение. */
-FVM_Result fvm_movie_raster_composite(const FVM_MovieRaster *job, FVM_RasterSurface *target);
+FVM_Result fvm_movie_raster_composite(const FVM_MovieRaster *job, FVM_RasterSurface *target,
+    FVM_RasterShaderPoll *poll = 0);
 
 FVM_Result fvm_movie_raster_path(FVM_MovieRaster *, const FVM_Path *, FVM_RasterColor,
     double width, int even_odd, bool antialias, FVM_StrokeCaps cap = FVM_STROKE_CAP_ROUND,
@@ -68,7 +98,20 @@ FVM_Result fvm_movie_raster_gradient(FVM_MovieRaster *, const FVM_Path *, const 
     bool antialias, FVM_StrokeCaps cap, unsigned join, double miter_limit = FVM_STROKE_MITER_DEFAULT_LIMIT,
     const FVM_ProjectivePaintMap *projection = 0);
 FVM_Result fvm_movie_raster_text(FVM_MovieRaster *, const FVM_Path *, const FVM_Affine &,
-    const FVM_TextFieldScrollInfo &, FVM_RasterColor, bool antialias, unsigned long memory_limit);
+    const FVM_TextFieldScrollInfo &, FVM_RasterColor, bool antialias, unsigned long memory_limit,
+    FVM_RasterCache *row_cache = 0, const fvm_detail::vector<size_t> *row_ends = 0, FVM_RasterCache *halo = 0);
+
+
+#ifdef FVM_HAS_AGG
+/* EN: Paint retained coverage of disjoint rows, or return NOT_FOUND before drawing.
+ * A target without pixels warms the cache for the supplied raster dimensions.
+ * RU: Нарисовать покрытие непересекающихся строк либо вернуть NOT_FOUND до вывода.
+ * Цель без пикселей заполняет кэш для заданных размеров растера. */
+FVM_Result fvm_paint_text_rows(FVM_RasterCache *, const fvm_detail::vector<size_t> &,
+    const FVM_Path *, const FVM_Affine &, const FVM_TextFieldScrollInfo &,
+    FVM_RasterColor, bool antialias, unsigned long memory_limit, FVM_RasterSurface *, bool parallel,
+    FVM_RasterCache *halo = 0);
+#endif
 FVM_Result fvm_paint_text_tile(bool antialias, unsigned long memory_limit, const FVM_Path *,
     const FVM_Affine &, const FVM_TextFieldScrollInfo &, FVM_RasterColor, FVM_RasterSurface *);
 #endif

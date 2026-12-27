@@ -1,0 +1,61 @@
+# Copyright (c) 2026 bhgv
+# EN: Verify pinned static FFmpeg on the oldest supported CMake and native ARM JIT.
+# RU: Проверить закреплённый статический FFmpeg на минимальном CMake и нативном ARM JIT.
+name: Source-built FFmpeg
+on:
+    workflow_dispatch:
+    push:
+        branches: [master]
+        paths:
+            - 'external/ffmpeg/**'
+            - 'flashVM/external/ffmpeg/**'
+            - 'flashVM/DEFS.txt'
+            - 'flashVM/cmake/profiles/**'
+            - 'flashVM/src/multimedia/**'
+            - 'flashVM/tests/ffmpeg_sdk.cpp'
+            - 'flashVM/tests/screen2_key.c'
+            - 'flashVM/src/capi/video_screen2_key.c'
+            - 'flashVM/CMakeLists.txt'
+            - '.github/workflows/ffmpeg-source.yml'
+permissions:
+    contents: read
+jobs:
+    native:
+        runs-on: ${{ matrix.runner }}
+        timeout-minutes: 45
+        strategy:
+            fail-fast: false
+            matrix:
+                include:
+                    - runner: ubuntu-24.04
+                      old: true
+                      profile: default
+                      generator: Unix Makefiles
+                      desktop: 'ON'
+                    - runner: ubuntu-24.04-arm
+                      old: false
+                      profile: player-media
+                      generator: Ninja
+                      desktop: 'OFF'
+        steps:
+            - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+              with:
+                  persist-credentials: false
+            - name: Install build tools
+              run: sudo apt-get update && sudo apt-get install -y build-essential ninja-build python3-fonttools python3-pil default-jre-headless
+            - name: Use actual CMake 3.10.3
+              if: matrix.old
+              run: |
+                  set -eu
+                  cd "$RUNNER_TEMP"
+                  release=https://cmake.org/files/v3.10
+                  archive=cmake-3.10.3-Linux-x86_64.tar.gz
+                  curl --fail --location --retry 3 "$release/$archive" -o "$archive"
+                  curl --fail --location --retry 3 "$release/cmake-3.10.3-SHA-256.txt" -o checksums
+                  grep -F "$archive" checksums | sha256sum --check
+                  tar -xzf "$archive"
+                  echo "CMAKE=$RUNNER_TEMP/cmake-3.10.3-Linux-x86_64/bin/cmake" >> "$GITHUB_ENV"
+                  echo "CTEST=$RUNNER_TEMP/cmake-3.10.3-Linux-x86_64/bin/ctest" >> "$GITHUB_ENV"
+            - name: Build and run native SDK regression
+              run: |
+                  bash external/ffmpeg/test-build.sh "$RUNNER_TEMP/ffmpeg-build" "${{ matrix.profile }}" "${{ matrix.generator }}" "${{ matrix.desktop }}"

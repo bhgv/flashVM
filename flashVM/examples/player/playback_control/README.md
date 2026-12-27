@@ -1,5 +1,8 @@
 # Pause and single-step playback from C89
 
+**Build:** executable files are generated from source; see [source-only builds](../../../../docs/SOURCE-ONLY.md).
+
+
 [Русский](README.ru.md) · [Catalog](../../README.md#example-player-playback_control) ·
 [Control contract](../../../doc/PLAYBACK_CONTROL.md).
 
@@ -10,8 +13,8 @@ C/linked-byte/AS line is annotated. This controls the timeline, not individual
 VM instructions. The thin CLI only fills descriptors; the library does not parse argv.
 
 [make_movie.py](make_movie.py) uses Python stdlib and independently emits a real
-two-frame [SWF8](start.swf): a blue square on the left, then an orange square on
-the right. [movie.inc](movie.inc) contains identical immutable linked bytes.
+two-frame `SWF8`: a blue square on the left, then an orange square on
+the right. `movie.inc` contains identical immutable linked bytes.
 [start.as](start.as) is an explanatory AS2 sketch, not AS/FIR compiler acceptance.
 
 ## Build and run

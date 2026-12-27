@@ -62,4 +62,8 @@
       <command label="Clear AS3" label_ru="Очистить AS3" action="frame-clear-as3" />
     </menu>
   </menu>
+  <menu label="Scene" label_ru="Сцена">
+    <command label="Timeline" label_ru="Кадры" action="show-scene-timeline" />
+    <command label="Library" label_ru="Библиотека" action="show-scene-library" />
+  </menu>
 </shelf>

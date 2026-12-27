@@ -4,6 +4,7 @@
 
 #include "flashvm/path.h"
 #include "path_geometry_constants.h"
+#include "path_internal.hpp"
 #include "../render/quality_internal.hpp"
 #include "../render/quality_constants.h"
 #include "../render/curve_bounds.hpp"
@@ -258,10 +259,11 @@ extern "C" FVM_Result fvm_path_append(FVM_Path *p, const FVM_Path *source, const
     }
 }
 
-/* Compute and return path bounds. */
-extern "C" FVM_Result fvm_path_bounds(const FVM_Path *p, FVM_PathBounds *out)
+/* EN/RU: See path_internal.hpp. / См. path_internal.hpp. */
+FVM_Result fvm_path_bounds_range(const FVM_Path &path, size_t begin, size_t end, FVM_PathBounds &out)
 {
-    if (!p || !out)
+    if (begin > end || end > path.commands.size() ||
+        (begin != end && path.commands[begin].verb != FVM_PATH_MOVE))
     {
         return FVM_INVALID_ARGUMENT;
     }
@@ -270,9 +272,9 @@ extern "C" FVM_Result fvm_path_bounds(const FVM_Path *p, FVM_PathBounds *out)
     FVM_PathBounds box = {0, 0, 0, 0};
     double x = 0, y = 0, sx = 0, sy = 0;
     bool first = true;
-    for (size_t i = 0; i < p->commands.size(); ++i)
+    for (size_t i = begin; i < end; ++i)
     {
-        const FVM_PathCommand &c = p->commands[i];
+        const FVM_PathCommand &c = path.commands[i];
         if (c.verb == FVM_PATH_CLOSE)
         {
             x = sx;
@@ -304,8 +306,15 @@ extern "C" FVM_Result fvm_path_bounds(const FVM_Path *p, FVM_PathBounds *out)
             sy = y;
         }
     }
-    *out = box;
+    out = box;
     return FVM_OK;
+}
+
+
+/* Compute and return path bounds. */
+extern "C" FVM_Result fvm_path_bounds(const FVM_Path *p, FVM_PathBounds *out)
+{
+    return p && out ? fvm_path_bounds_range(*p, 0, p->commands.size(), *out) : FVM_INVALID_ARGUMENT;
 }
 
 

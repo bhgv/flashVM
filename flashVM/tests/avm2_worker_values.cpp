@@ -26,6 +26,7 @@ struct Probe
     FVM_Context *owner;         /* Owner of the SWF and its task handles. */
     bool native;                /* Worker must enter native code when the backend is present. */
     unsigned int version;       /* Original SWF version, preserved on the receiving heap. */
+    FVM_AVM2ApiProfile profile;  /* EN: Requested selection. RU: Запрошенный профиль. */
     FVM_AsyncWorkerSetup host;  /* Original host services, inherited by the worker. */
     std::vector<std::string> lines; /* Collected only in the owner thread. */
 };
@@ -46,7 +47,9 @@ FVM_Result observe_worker(FVM_Context *context, FVM_Object *, unsigned count, co
     const FVM_AVM2Movie *plan = fvm_avm2_domain_plan(context->avm2_calling_movie);
     const bool active = probe.native ? stats.native_entries == 1 && !stats.interpreter_entries && !stats.fallbacks :
         stats.interpreter_entries == 1 && !stats.native_entries;
-    return active && plan && plan->swf_version == probe.version ? FVM_OK : FVM_ERROR;
+    FVM_AVM2ApiProfile selected = FVM_AVM2_API_AUTO;
+    return active && plan && plan->swf_version == probe.version && plan->api_profile == probe.profile &&
+        fvm_context_get_avm2_api_profile(context, &selected) == FVM_OK && selected == probe.profile ? FVM_OK : FVM_ERROR;
 }
 
 
@@ -77,15 +80,18 @@ FVM_Result observe_owner(FVM_Context *context, FVM_Object *, unsigned count, con
  * callback gets the result solely through the original Task's poll method.
  * RU: Доставить оба обработчика со сборкой у владельца между ними. Второй
  * обработчик получает результат только через poll исходной задачи. */
-bool run(FVM_Runtime *runtime, FVM_ExecutionMode mode, Variant variant, bool session = false, unsigned char version = 9)
+bool run(FVM_Runtime *runtime, FVM_ExecutionMode mode, Variant variant, bool session = false,
+         unsigned char version = 9, FVM_AVM2ApiProfile profile = FVM_AVM2_API_AUTO)
 {
     const Bytes image = movie(script(variant), 0, false, version);
     Probe probe;
     probe.owner = 0;
     probe.version = version;
+    probe.profile = profile;
     probe.native = mode == FVM_EXECUTION_JIT && fvm_jit_available();
     FVM_Object *root = 0;
     const bool ready = fvm_context_create(runtime, &probe.owner) == FVM_OK &&
+        fvm_context_set_avm2_api_profile(probe.owner, profile) == FVM_OK &&
         fvm_execution_set_mode(probe.owner, mode, 0) == FVM_OK &&
         fvm_load_memory(probe.owner, &image[0], image.size()) == FVM_OK &&
         fvm_standard_install(probe.owner) == FVM_OK && fvm_swf_root(probe.owner, &root) == FVM_OK &&
@@ -202,6 +208,12 @@ int main(int argc, char **argv)
         run(runtime, FVM_EXECUTION_JIT, Created, true) && run(runtime, FVM_EXECUTION_INTERPRETER, Dynamic, true) &&
         run(runtime, FVM_EXECUTION_JIT, Dynamic, true);
 #endif
+    const FVM_AVM2ApiProfile profiles[] = {FVM_AVM2_API_FP9, FVM_AVM2_API_FP10_0, FVM_AVM2_API_FP10_1};
+    for (size_t i = 0; passed && i < sizeof(profiles) / sizeof(profiles[0]); ++i)
+    {
+        passed = run(runtime, FVM_EXECUTION_INTERPRETER, Graph, false, 10, profiles[i]) &&
+            run(runtime, FVM_EXECUTION_JIT, Graph, false, 10, profiles[i]);
+    }
     fvm_runtime_destroy(runtime);
     return passed ? EXIT_SUCCESS : EXIT_FAILURE;
 }

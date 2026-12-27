@@ -38,17 +38,47 @@ list(REMOVE_ITEM FVM_CORE_SOURCES ${PROJECT_SOURCE_DIR}/src/capi/sqlite_c.cpp)
 include(cmake/ProtocolSources.cmake)
 add_library(flashvm_srecord STATIC ${FVM_PROTOCOL_SOURCES})
 target_include_directories(flashvm_srecord PUBLIC ${PROJECT_SOURCE_DIR}/include)
-add_library(flashvm STATIC ${FVM_PROTOCOL_SOURCES} ${FVM_CORE_SOURCES} src/render/raster_c.cpp
+add_library(flashvm STATIC ${FVM_PROTOCOL_SOURCES} ${FVM_CORE_SOURCES} src/standard/connection/flv_avc.c src/render/raster_c.cpp
     src/render/display_blend.cpp src/render/display_filter_pixels.cpp src/render/display_filter_adjust.cpp
-    src/render/display_filter_shade.cpp
+    src/render/display_filter_shade.cpp src/render/display_filter_shader.cpp
     src/render/displacement.cpp
     src/capi/program_syntax.c src/render/raster_blit.c src/render/movie_raster.cpp src/render/movie_raster_text.cpp src/render/movie_raster_deferred.cpp
     src/render/movie_raster_cache.cpp src/render/movie_layer_scene.cpp src/render/movie_preview_layers.cpp src/render/redraw_outline.cpp
+    ports/compute_detect.cpp ports/compute_fft.cpp ports/compute_copy.cpp ports/compute_copy_select.cpp
+    ports/compute_opencl.cpp ports/compute_opencl_api.cpp
     ports/code_port.c ports/mac/code_arm64.cpp ports/file_port.c ports/${FVM_PORT}/filesystem.c ports/network/resolver.c ports/calendar_port.c ports/${FVM_PORT}/clock.c ports/${FVM_PORT}/monotonic.c ports/${FVM_PORT}/thread.c ports/${FVM_PORT}/channel_sync.c
     external/mini_regex/mini_regex.c)
 target_include_directories(flashvm PUBLIC ${PROJECT_SOURCE_DIR}/include ${FVM_GENERATED_INCLUDE}
     PRIVATE ${PROJECT_SOURCE_DIR}/ports ${PROJECT_SOURCE_DIR}/external/mini_regex)
 target_compile_definitions(flashvm PUBLIC ${FVM_BUILD_KEYS})
+# OpenCL is dynamically loaded; only the headers are needed to compile the
+# optional probe. Missing SDK/loader/GPU never disables CPU execution.
+option(FVM_ENABLE_OPENCL_COMPUTE "Probe system OpenCL FP64 GPU/accelerator at runtime" ON)
+if(FVM_ENABLE_OPENCL_COMPUTE)
+    # EN: Prefer the checked-in core declarations, even with a cross-toolchain
+    # sysroot. An explicit SDK path remains supported.
+    # RU: По умолчанию встроенные объявления, даже при кросс-сборке;
+    # отдельно заданный путь к SDK сохраняется.
+    if(NOT FVM_OPENCL_HEADERS AND EXISTS "${PROJECT_SOURCE_DIR}/external/opencl/upstream/CL/cl.h")
+        set(FVM_OPENCL_HEADERS "${PROJECT_SOURCE_DIR}/external/opencl/upstream" CACHE PATH
+            "Path to Khronos OpenCL core headers" FORCE)
+    endif()
+    find_path(FVM_OPENCL_HEADERS CL/cl.h)
+    if(EXISTS "${FVM_OPENCL_HEADERS}/CL/cl.h" AND
+       EXISTS "${FVM_OPENCL_HEADERS}/CL/cl_platform.h" AND
+       EXISTS "${FVM_OPENCL_HEADERS}/CL/cl_version.h")
+        target_include_directories(flashvm SYSTEM PRIVATE ${FVM_OPENCL_HEADERS})
+        set_source_files_properties(ports/compute_opencl.cpp ports/compute_opencl_api.cpp
+            PROPERTIES COMPILE_DEFINITIONS FVM_COMPUTE_OPENCL=1)
+        if(CMAKE_DL_LIBS)
+            target_link_libraries(flashvm PUBLIC ${CMAKE_DL_LIBS})
+        endif()
+        message(STATUS "FlashVM optional runtime OpenCL probe enabled")
+    else()
+        message(STATUS "OpenCL headers unavailable; CPU compute fallback")
+    endif()
+endif()
+
 # Core SWF MP3 does not depend on the optional multimedia SDK or a system decoder.
 add_library(fvm_minimp3 STATIC external/minimp3/decoder.cpp)
 target_link_libraries(flashvm PUBLIC fvm_minimp3)
@@ -105,16 +135,9 @@ endif()
 if(APPLE)
     option(FVM_ENABLE_MACOS_STT "Build macOS 10.15+ Speech/AVFoundation recognition adapter" ON)
     if(FVM_ENABLE_MACOS_STT)
-        if(CMAKE_VERSION VERSION_LESS 3.16)
-            message(FATAL_ERROR "macOS STT requires CMake 3.16+ Objective-C++ support; or disable FVM_ENABLE_MACOS_STT")
-        endif()
         if(CMAKE_OSX_DEPLOYMENT_TARGET AND CMAKE_OSX_DEPLOYMENT_TARGET VERSION_LESS 10.15)
             message(FATAL_ERROR "macOS STT requires deployment target 10.15+; or disable FVM_ENABLE_MACOS_STT")
         endif()
-        enable_language(OBJC OBJCXX)
-        set(CMAKE_OBJCXX_STANDARD 98)
-        set(CMAKE_OBJCXX_STANDARD_REQUIRED ON)
-        set(CMAKE_OBJCXX_EXTENSIONS OFF)
         find_library(FVM_SPEECH_FRAMEWORK Speech)
         find_library(FVM_AVFOUNDATION_FRAMEWORK AVFoundation)
         find_library(FVM_FOUNDATION_FRAMEWORK Foundation)
@@ -124,9 +147,24 @@ if(APPLE)
         set(FVM_MACOS_STT_SOURCES src/multimedia/speech/stt/macos_service.mm
             src/multimedia/speech/stt/macos_open.mm src/multimedia/speech/stt/macos_poll.mm
             src/multimedia/speech/stt/macos_close.mm)
-        # Use the actual Objective-C++ frontend while retaining C++98 for the C++ portion.
-        set_source_files_properties(${FVM_MACOS_STT_SOURCES} PROPERTIES LANGUAGE OBJCXX
-            COMPILE_FLAGS "-fblocks -fno-objc-arc")
+        # EN: CMake 3.10 recognizes the Clang compiler, not the OBJCXX language.
+        # Select the actual Objective-C++ frontend just for these sources.
+        # RU: CMake 3.10 знает компилятор Clang, но не язык OBJCXX.
+        # Выбрать настоящий Objective-C++ только для этих исходников.
+        if(CMAKE_VERSION VERSION_LESS 3.16)
+            if(NOT CMAKE_CXX_COMPILER_ID MATCHES "Clang")
+                message(FATAL_ERROR "macOS STT on old CMake requires Apple Clang Objective-C++")
+            endif()
+            set_source_files_properties(${FVM_MACOS_STT_SOURCES} PROPERTIES LANGUAGE CXX
+                COMPILE_FLAGS "-x objective-c++ -fblocks -fno-objc-arc")
+        else()
+            enable_language(OBJC OBJCXX)
+            set(CMAKE_OBJCXX_STANDARD 98)
+            set(CMAKE_OBJCXX_STANDARD_REQUIRED ON)
+            set(CMAKE_OBJCXX_EXTENSIONS OFF)
+            set_source_files_properties(${FVM_MACOS_STT_SOURCES} PROPERTIES LANGUAGE OBJCXX
+                COMPILE_FLAGS "-fblocks -fno-objc-arc")
+        endif()
         target_sources(flashvm PRIVATE ${FVM_MACOS_STT_SOURCES})
         target_compile_definitions(flashvm PRIVATE FVM_HAS_MACOS_STT=1)
         target_link_libraries(flashvm PUBLIC ${FVM_SPEECH_FRAMEWORK}
@@ -155,13 +193,19 @@ if(FVM_ENABLE_LINUX_STT)
     target_compile_definitions(flashvm PRIVATE FVM_HAS_LINUX_STT=1)
     target_link_libraries(flashvm PUBLIC fvm_linux_stt)
 endif()
+fvm_add_zlib()
 if(FVM_ENABLE_MEDIA)
     add_subdirectory(external/ffmpeg)
     target_link_libraries(flashvm PUBLIC fvm_ffmpeg)
+    if(TARGET fvm_ffmpeg_sdk)
+        add_dependencies(flashvm fvm_ffmpeg_sdk)
+    endif()
 endif()
-
-fvm_add_zlib()
 target_link_libraries(flashvm PUBLIC fvm_zlib)
+# EN: Keep the decoder objects inside the existing VM archive.
+# RU: Сохранить объекты декодера в существующем архиве VM.
+add_subdirectory(external/lzma)
+target_sources(flashvm PRIVATE $<TARGET_OBJECTS:fvm_lzma_objects>)
 if(FVM_ENABLE_AGG)
     file(GLOB FVM_AGG_SOURCES external/agg/upstream/src/*.cpp)
     add_library(fvm_agg STATIC ${FVM_AGG_SOURCES})
@@ -228,6 +272,7 @@ endforeach()
 if(FVM_BUILD_TESTS)
     enable_testing()
 endif()
+include(cmake/GeneratedMovies.cmake)
 include(cmake/StyxRpc.cmake)
 include(cmake/tests/Programs.cmake)
 include(cmake/tests/Processes.cmake)

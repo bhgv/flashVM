@@ -7,6 +7,7 @@ would otherwise agree on the same audible defect.
 
 import math
 from pathlib import Path
+import sys
 import struct
 
 
@@ -187,7 +188,7 @@ def decode(payload):
 
 def main():
     """Catch full-level restart overload in all three shipped playback fixtures."""
-    folder = Path(__file__).resolve().parents[2] / "examples/player/animation_audio"
+    folder = Path(sys.argv[1])
     paths = sorted(folder.glob("*.swf"))
     if not (len(paths) == 3):
         raise AssertionError(paths)

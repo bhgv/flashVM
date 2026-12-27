@@ -1,0 +1,24 @@
+{
+  "name": "Khronos OpenCL-Headers, minimal core declaration subset",
+  "upstream_commit": "7bb4d0f409b4f8087e1a978f67f508d6fe9f2e7f",
+  "repository": "https://github.com/KhronosGroup/OpenCL-Headers",
+  "license": "Apache-2.0; original notices preserved; LICENSE included",
+  "files": {
+    "CL/cl.h": {
+      "git_blob": "8d1dc98c16a2a0197939de98f7654c1d6a81314b",
+      "sha256": "a5558d666fa0ab4a0a337b89fe72d82591e088d5e8a5532c63c6988a6258ecca"
+    },
+    "CL/cl_platform.h": {
+      "git_blob": "fde528c2822aa03b5ee580d3c596029948debae0",
+      "sha256": "4525bf75d1745114f384a88b49e7912b0d6b45f384e4d2e6f88ae96811a32bf0"
+    },
+    "CL/cl_version.h": {
+      "git_blob": "5d18e7f2269a19cc0a883b26d37fa6fef9f33765",
+      "sha256": "1e571dd68566330dd066cf778e07909a3cabeb2b969c5578c60f14baba7df1af"
+    },
+    "LICENSE": {
+      "git_blob": "d645695673349e3947e8e5ae42332d0ac3164cd7",
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+    }
+  }
+}

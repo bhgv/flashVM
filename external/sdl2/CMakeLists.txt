@@ -54,6 +54,12 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
         fvm_select_sdl2_wayland("${sdl2_sources}")
     endif()
 endif()
+# EN: SDL2's Apple branch uses framework generator expressions from 3.24.
+# RU: Apple-ветка SDL2 использует генераторные выражения frameworks из 3.24.
+if(APPLE AND CMAKE_VERSION VERSION_LESS 3.24)
+    include(PrepareAppleSources.cmake)
+    fvm_prepare_sdl2_apple_sources(sdl2_sources "${sdl2_sources}")
+endif()
 add_subdirectory("${sdl2_sources}" "${CMAKE_CURRENT_BINARY_DIR}/upstream" EXCLUDE_FROM_ALL)
 # Upstream headers use SDK-sized integer constants in inline helpers.
 get_target_property(sdl_headers "${sdl_target}" INTERFACE_INCLUDE_DIRECTORIES)

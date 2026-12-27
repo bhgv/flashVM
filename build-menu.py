@@ -2,7 +2,7 @@
 # Copyright (c) 2026 bhgv
 # EN: Build-engine/component selection; installed launchers and options are separate modules.
 # RU: Выбор сборщика и компонентов; установленные команды и настройки вынесены отдельно.
-"""Interactive native workspace build selector; delegates builds to Bash.
+"""Choose workspace products and build settings interactively by default.
 
 Uses only Python 3's standard library. Default dependencies are source-built from tools/. Explicit SDK overrides use
 COCOR_ROOT/COCOR_EXECUTABLE, LIMBO_EXECUTABLE, EMU_EXECUTABLE and
@@ -209,9 +209,9 @@ def choose_components():
     print("\nСборка FlashVM workspace\n")
     for number, (name, description) in enumerate(COMPONENTS, 1):
         print("  {}. {:10s} {}".format(number, name, description))
-    print("\nВведите номера/имена через пробел или запятую; all — всё, q — выход.")
+    print("\nВведите номера/имена через пробел или запятую; all или Enter — всё, q — выход.")
     while True:
-        value = input("Собирать: ").strip()
+        value = input("Собирать [all]: ").strip() or "all"
         if value.lower() in ("q", "quit", "выход"):
             return None
         try:
@@ -299,8 +299,15 @@ def build_command(args, projects, bash):
 def main(argv=None):
     """Parse CLI options or open a menu, then execute the common Bash builder."""
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument(
-        "--projects", help="Names/numbers separated by commas; all for every component"
+    selection_options = parser.add_mutually_exclusive_group()
+    selection_options.add_argument(
+        "all", nargs="?", choices=("all",), help="Build all products without interactive prompts"
+    )
+    selection_options.add_argument(
+        "--projects", help="Build selected names/numbers without interactive prompts; all for every component"
+    )
+    selection_options.add_argument(
+        "--menu", action="store_true", help="Choose components and settings interactively (also the default)"
     )
     parser.add_argument("--jobs", type=int, default=2, help="Parallel jobs (default 2)")
     parser.add_argument("--config", default="Release")
@@ -311,14 +318,14 @@ def main(argv=None):
         "--no-install", action="store_true", help="Explicitly skip local product installation"
     )
     parser.add_argument(
-        "--vm-profiles", help="Comma-separated VM profiles: default,minimal,agg,cairo,player"
+        "--vm-profiles", help="Comma-separated VM profiles: default,minimal,agg,cairo,player,media,player-media"
     )
     parser.add_argument("--frontend", choices=("sdl", "sdl3-gpu", "clutter3d", "fb", "none"), help="FlashVM host")
     parser.add_argument("--clutter-sdk", help="Prepared Clutter/Cogl SDK directory")
     parser.add_argument("--clutter-renderer", choices=("glx", "gles2"), help="Managed Clutter SDK renderer")
     presentation = parser.add_mutually_exclusive_group()
     presentation.add_argument(
-        "--no-player", action="store_true", help="Explicit console-only/offline VM build"
+        "--no-player", action="store_true", help="Explicit console-only VM build"
     )
     presentation.add_argument(
         "--player",
@@ -357,10 +364,12 @@ def main(argv=None):
         parser.error("--jobs must be positive")
     if not args.config or args.build_root == "":
         parser.error("Configuration and build root must not be empty")
-    interactive = args.projects is None
+    # EN: An omitted selection opens the menu. Enter only defaults the component choice.
+    # RU: Без явного выбора открыть меню. Enter задаёт только выбор компонентов.
+    interactive = args.menu or (args.projects is None and args.all is None)
     if interactive:
         if not sys.stdin.isatty():
-            parser.error("Use --projects when stdin is not a terminal")
+            parser.error("Interactive menu requires a terminal; use --projects all for automation")
         projects = choose_components()
         if projects is None:
             return 0
@@ -384,7 +393,7 @@ def main(argv=None):
                 )
     else:
         try:
-            projects = selection(args.projects)
+            projects = selection("all" if args.projects is None else args.projects)
         except ValueError as error:
             parser.error(str(error))
     if args.backend is None:

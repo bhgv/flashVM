@@ -1,4 +1,4 @@
-/* FlashVM: explicit owning-thread delivery of AS1/AS2 scheduled callbacks. */
+/* FlashVM: explicit owning-thread delivery of scheduled callbacks and native jobs. */
 #ifndef FLASHVM_TIMERS_H
 #define FLASHVM_TIMERS_H /* Guard the C89 timer-poll API. */
 #include "flashvm.h"
@@ -18,14 +18,14 @@ extern "C"
  * [GC:] Pending callbacks and copied arguments are strong roots; active snapshots survive self-cancellation.
  * Reentrant polling, GC/finalization/destruction phases are INVALID_ARGUMENT and preserve delivered.
  * OOM, execution-work cancellation/limit and clock errors propagate. No arbitrary C callback preemption.
- * See doc/TIMERS.md for bounded delay/argument/ID limits and unaccepted original-player behavior. */
+ * ShaderJob slices are not counted in delivered. / Порции ShaderJob не входят в delivered. See doc/TIMERS.md. */
 FVM_API FVM_Result fvm_timers_poll(FVM_Context *, unsigned int *delivered);
 
 
-/* Query the nearest pending deadline without delivering, allocating, sleeping or changing the queue.
+/* Query the nearest pending deadline or ready native job without delivering, allocating, sleeping or changing the queue.
  * max_wait_ms is the host's ceiling (including zero); wait_ms and pending are required outputs.
- * Empty queues return max_wait_ms and pending=0 without reading the clock. Otherwise pending=1 and
- * wait_ms is min(max_wait_ms, ceil(nonnegative remaining milliseconds)); due entries return zero.
+ * Empty queues: max_wait_ms, pending=0, no clock. Ready ShaderJob: zero, pending=1. Otherwise pending=1 and
+ * wait_ms=min(max_wait_ms, ceil(nonnegative remaining milliseconds)); due timers return zero. / Готовые задания: 0.
  * Call on the owner thread; a query during a callback is allowed and shares its execution budget.
  * Clock/work/cancellation failures preserve both outputs; lifecycle guards match polling.
  * Clock sampling can advance the context's retained elapsed sample even on a later work error.

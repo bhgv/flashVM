@@ -21,12 +21,33 @@ const char *const KeyboardFields[] = {"charCode", "keyCode", "keyLocation", "ctr
 const char *const MouseFields[] = {"localX", "localY", "stageX", "stageY", "relatedObject", "ctrlKey", "altKey",
     "shiftKey", "buttonDown", "delta"}; /* Pointer properties including derived stage coordinates. */
 
+/* EN: Explicit touch data, including derived stage coordinates.
+ * RU: Явные данные касания, включая вычисленные координаты сцены. */
+const char *const TouchFields[] = {"touchPointID", "isPrimaryTouchPoint", "localX", "localY",
+    "stageX", "stageY", "sizeX", "sizeY", "pressure", "relatedObject", "ctrlKey", "altKey",
+    "shiftKey", "commandKey", "controlKey", "isRelatedObjectInaccessible"};
+
+/* EN: Gesture fields in the readable native format. Historical subclass
+ * toString bugs are not emulated in this portable representation.
+ * RU: Поля жеста для читаемого нативного формата. Исторические ошибки
+ * toString подклассов в переносимом представлении не эмулируются. */
+const char *const GestureFields[] = {"phase", "localX", "localY", "stageX", "stageY",
+    "ctrlKey", "altKey", "shiftKey", "commandKey", "controlKey"};
+const char *const TransformGestureFields[] = {"phase", "localX", "localY", "stageX", "stageY",
+    "scaleX", "scaleY", "rotation", "offsetX", "offsetY", "ctrlKey", "altKey", "shiftKey", "commandKey", "controlKey"};
+const char *const PressAndTapFields[] = {"phase", "localX", "localY", "stageX", "stageY",
+    "tapLocalX", "tapLocalY", "tapStageX", "tapStageY", "ctrlKey", "altKey", "shiftKey", "commandKey", "controlKey"};
+
 const InputFormat InputFormats[] = {
     {NativeEvent, "Event", NULL, 0},
     {NativeTimerEvent, "TimerEvent", NULL, 0},
     {NativeFocusEvent, "FocusEvent", FocusFields, sizeof(FocusFields) / sizeof(*FocusFields)},
     {NativeKeyboardEvent, "KeyboardEvent", KeyboardFields, sizeof(KeyboardFields) / sizeof(*KeyboardFields)},
-    {NativeMouseEvent, "MouseEvent", MouseFields, sizeof(MouseFields) / sizeof(*MouseFields)}
+    {NativeMouseEvent, "MouseEvent", MouseFields, sizeof(MouseFields) / sizeof(*MouseFields)},
+    {NativeTouchEvent, "TouchEvent", TouchFields, sizeof(TouchFields) / sizeof(*TouchFields)},
+    {NativeGestureEvent, "GestureEvent", GestureFields, sizeof(GestureFields) / sizeof(*GestureFields)},
+    {NativeTransformGestureEvent, "TransformGestureEvent", TransformGestureFields, sizeof(TransformGestureFields) / sizeof(*TransformGestureFields)},
+    {NativePressAndTapGestureEvent, "PressAndTapGestureEvent", PressAndTapFields, sizeof(PressAndTapFields) / sizeof(*PressAndTapFields)}
 }; /* Display class and ordered properties of base and input events. */
 
 
@@ -65,9 +86,10 @@ FVM_Result EventOperation::format(FVM_Object &event, FVM_Value &out)
     const char *const common[] = {"type", "bubbles", "cancelable", "eventPhase"};
     const size_t count = sizeof(common) / sizeof(*common);
     const char *const extra[] = {entry ? entry->first->name : NULL,
-        entry && entry->second ? entry->second->name : NULL};
+        entry && entry->second ? entry->second->name : NULL,
+        entry && entry->third ? entry->third->name : NULL};
     const char *const *fields = entry ? extra : input.fields;
-    const size_t length = entry ? (entry->second ? 2 : 1) : input.count;
+    const size_t length = entry ? (entry->third ? 3 : entry->second ? 2 : 1) : input.count;
     fvm_detail::vector<char> buffer;
     append(buffer, "[", 1);
     append(buffer, local, std::strlen(local));
@@ -97,6 +119,10 @@ FVM_Result EventOperation::format(FVM_Object &event, FVM_Value &out)
         if (entry->second)
         {
             values[count + 1] = field_value(event, *entry->second);
+        }
+        if (entry->third)
+        {
+            values[count + 2] = field_value(event, *entry->third);
         }
     }
     else

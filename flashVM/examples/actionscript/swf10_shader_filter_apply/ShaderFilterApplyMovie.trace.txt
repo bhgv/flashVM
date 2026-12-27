@@ -1,0 +1,9 @@
+border ff0000ff ffff0000 0 ff0000ff
+clip ff00ff00 ff0000ff true
+alias ffff0000 ff0000ff ff00ff00 ffffffff
+rect blocked ff0000ff
+extended ff0000ff 0 ffff0000 ff00ff00 0 0 0 ff0000ff
+extended clip ffff0000 ff00ff00 0 0
+crop ff0000ff ff00ff00 ff0000ff
+empty ff0000ff ff00ff00 ff0000ff
+extended alias ff000000 ffff0000 ff000000 ff00ff00

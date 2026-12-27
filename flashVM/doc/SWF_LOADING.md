@@ -1,8 +1,8 @@
 # SWF 1-8 loading and current AVM1 additions
 
-The loader accepts FWS for versions 1-8 and zlib-compressed CWS for versions
-5-8, including SWF 5 as observed in Flash Player 7 and 8. ZWS and versions above 8
-are unsupported. Decoding produces canonical FWS
+The original SWF 1–8 checkpoint below is historical. The current loader
+admits FWS 1–13 and CWS 5–13, with existing per-tag and per-VM restrictions.
+SWF 13 additionally supports [bounded ZWS](SWF13_ZWS.md). Decoding produces canonical FWS
 bytes in context-owned storage before committing a successful load. Failure
 preserves the old movie. Inspection accepts the same formats and commits its
 output only on success.

@@ -2,18 +2,24 @@
  * [GC:] EN: Construct and operate on Player 9 names, menus and diagnostic values.
  * RU: Создавать имена, меню и значения диагностики Player 9 и выполнять их операции.
  */
+#include "library_microphone_enhanced.hpp"
 #include "fte_line_display.hpp"
 #include "activation.hpp"
 #include "player9_services.hpp"
 #include "abc_ids.h"
 #include "core_members.hpp"
 #include "font_description.hpp"
+#include "shader_value.hpp"
+#include "shader_job.hpp"
+#include "shader_filter.hpp"
 #include "element_format.hpp"
 #include "content_element.hpp"
 #include "fte_config.hpp"
 #include "content_text.h"
 #include "host_bindings.hpp"
 #include "library_values.hpp"
+#include "library_cursor_data.hpp"
+#include "stage_video_objects.hpp"
 #include "library_services.hpp"
 #include "loader.hpp"
 #include "loader_state.hpp"
@@ -176,6 +182,22 @@ FVM_Result LibraryOperation::construct(GlobalNative id, size_t count, const FVM_
 {
     Script &script = frame_.script_;
     FVM_Context *context = script.context;
+    if (id == NativeMicrophoneEnhancedOptions)
+    {
+        return construct_enhanced_options(context, count, out);
+    }
+    if (id == NativeStageVideo)
+    {
+        return raise_error(context, NativeArgumentError, "StageVideo is allocated by Stage", 1112);
+    }
+    if (id == NativeMouseCursorData)
+    {
+        return construct_cursor_data(context, count, out);
+    }
+    if (shader_class(id))
+    {
+        return construct_shader_value(context, id, count, args, out);
+    }
     if (player9_class(id))
     {
         return Player9Operation(frame_).construct(id, count, args, out);
@@ -299,6 +321,18 @@ FVM_Result LibraryOperation::call(const FVM_Value &receiver, const FVM_Value &na
     FVM_Context *context = frame_.script_.context;
     const GlobalNative id = library_value_id(context, receiver);
     const GlobalNative klass = builtin_class_id(context, receiver);
+    if (id == NativeStageVideo && stage_video_method(name))
+    {
+        return call_stage_video(*receiver.object, name, count, args, out);
+    }
+    if (id == NativeShaderFilter)
+    {
+        return call_shader_filter(*receiver.object, name, count, out);
+    }
+    if (id == NativeShaderJob)
+    {
+        return call_shader_job(*receiver.object, name, count, args, out);
+    }
     if (klass == NativeTextJustifier && core_name(name, "getJustifierForLocale"))
     {
         return fte_justifier_for_locale(count, args, out);

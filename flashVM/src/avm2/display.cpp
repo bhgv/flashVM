@@ -4,6 +4,7 @@
  */
 #include "fte_line_display.hpp"
 #include "native_library.hpp"
+#include "shader_filter.hpp"
 #include "host_bindings.hpp"
 #include "simple_button.hpp"
 #include "../standard/movieclip_button.hpp"
@@ -455,7 +456,7 @@ FVM_Result set_display_property(FVM_Context *context, FVM_Object *clip, const FV
     {
         FVM_Value converted = value;
         const FVM_Result result = coerce(context, converted, filters ? ArrayType : BooleanType);
-        return result == FVM_OK ? fvm_clip_effect_write(context, clip, filters, converted) : result;
+        return result != FVM_OK ? result : fvm_clip_effect_write(context, clip, filters, converted);
     }
     if (has_text_property(clip, name))
     {

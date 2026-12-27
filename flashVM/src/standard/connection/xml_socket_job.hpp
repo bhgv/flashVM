@@ -45,6 +45,17 @@ FVM_XmlSocketJob *fvm_xml_socket_job_start(const char *host, unsigned int port, 
 bool fvm_xml_socket_job_send(FVM_XmlSocketJob *, const char *, size_t);
 
 
+/* EN: Snapshot raw job's unsent pending bytes and cumulative accepted total.
+ * With consume=true, try-lock and clear a dirty notification only on success.
+ * No I/O, no guest objects; false leaves both outputs unchanged. The owner
+ * must keep job alive. The non-consuming read takes only the queue mutex.
+ * RU: Снять снимок pending (неотправленные байты) и total (всего принято).
+ * При consume=true не ждать мьютекс и сбрасывать уведомление при успехе.
+ * Нет ввода-вывода и объектов VM; при false выходы не меняются. Владелец
+ * удерживает job. Чтение без consume берёт только мьютекс очереди. */
+bool fvm_xml_socket_job_progress(FVM_XmlSocketJob *job, bool consume, size_t &pending, double &total);
+
+
 /* EN: Dequeue one available event. A data packet transfers malloc ownership to the caller.
  * RU: Извлечь одно готовое событие. Владение пакетом malloc передаётся вызывающему. */
 FVM_XmlSocketEvent fvm_xml_socket_job_next(FVM_XmlSocketJob *, FVM_XmlSocketPacket **);

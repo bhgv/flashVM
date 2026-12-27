@@ -251,6 +251,31 @@ static size_t glyph_range(const Range *ranges, size_t count, size_t cluster)
 }
 
 
+/* EN: Record a nonempty row boundary. Allocation failure drops the optional hints.
+ * RU: Сохранить границу непустой строки. При нехватке памяти сбросить метки. */
+static void text_paint_row_end(fvm_detail::vector<size_t> *&rows, const FVM_Path *path)
+{
+    if (!rows)
+    {
+        return;
+    }
+    const size_t end = fvm_path_count(path);
+    if (!end || (!rows->empty() && rows->back() == end))
+    {
+        return;
+    }
+    try
+    {
+        rows->push_back(end);
+    }
+    catch (const std::bad_alloc &)
+    {
+        rows->clear();
+        rows = 0;
+    }
+}
+
+
 /* EN: Export selected or uniform contours from the cached layout of object
  * in c. Validate count byte ranges if selected. An HTML selection may request
  * decorations of the chosen ranges, including an explicit underline.
@@ -264,8 +289,13 @@ static size_t glyph_range(const Range *ranges, size_t count, size_t cluster)
 static FVM_Result textfield_paths(
     FVM_Context *c, FVM_Object *object, const FVM_TextPathRange *ranges, size_t count, bool selected,
     bool visible, FVM_Path **out, bool html_selection = false,
-    FVM_TextRangeUnderline inline_underline = FVM_TEXT_UNDERLINE_INHERIT)
+    FVM_TextRangeUnderline inline_underline = FVM_TEXT_UNDERLINE_INHERIT,
+    fvm_detail::vector<size_t> *row_ends = 0)
 {
+    if (row_ends)
+    {
+        row_ends->clear();
+    }
     if (!out)
     {
         return FVM_INVALID_ARGUMENT;
@@ -338,6 +368,10 @@ static FVM_Result textfield_paths(
         }
     }
     const bool uniform_underline = !selected && !range_override && field->current.underline;
+    if (uniform_underline)
+    {
+        row_ends = 0; /* Its separate bars are appended after all glyphs. */
+    }
     FVM_FontUnderlineMetrics underline = {0, 0};
     if (uniform_underline || selected_underline || range_underline)
     {
@@ -358,25 +392,36 @@ static FVM_Result textfield_paths(
     {
         return result;
     }
-    FVM_TextLayoutMetrics metrics;
+    FVM_TextLayoutMetrics metrics = {};
     result = fvm_text_layout_metrics(field->layout, &metrics);
-    for (size_t i = 0; result == FVM_OK && i < metrics.glyph_count; ++i)
+    FVM_TextLayoutVisibleRange candidates = {0, metrics.line_count, 0, metrics.glyph_count};
+    if (result == FVM_OK && visible)
+    {
+        const double shift_y = 2 + viewport.offset_y;
+        candidates = fvm_text_layout_visible_range(*field->layout, clip.y_min - shift_y, clip.y_max - shift_y,
+            underline.center_y - underline.thickness / 2, underline.center_y + underline.thickness / 2);
+    }
+    size_t row = metrics.line_count;
+    FVM_TextLayoutLine line;
+    double x = 0;
+    for (size_t i = candidates.first_glyph; result == FVM_OK && i < candidates.end_glyph; ++i)
     {
         FVM_TextLayoutGlyph glyph;
-        FVM_TextLayoutLine line;
         result = fvm_text_layout_glyph(field->layout, i, &glyph);
         if (result == FVM_OK && selected && glyph_range(ranges, count, glyph.shaped.cluster) == count)
         {
             continue;
         }
 
-        if (result == FVM_OK)
+        if (result == FVM_OK && row != glyph.line)
         {
-            result = fvm_text_layout_line(field->layout, glyph.line, &line);
+            text_paint_row_end(row_ends, path);
+            row = glyph.line;
+            result = fvm_text_layout_line(field->layout, row, &line);
+            x = result == FVM_OK ? 2 + field_line_shift(field, line) + viewport.offset_x : 0;
         }
         if (result == FVM_OK)
         {
-            const double x = 2 + field_line_shift(field, line) + viewport.offset_x;
             result = fvm_text_layout_append_glyph(field->layout, i, x, 2 + viewport.offset_y,
                 visible ? &clip : 0, path);
             const size_t span = range_override && range_underline ?
@@ -393,9 +438,10 @@ static FVM_Result textfield_paths(
             }
         }
     }
+    text_paint_row_end(row_ends, path);
     if (result == FVM_OK && uniform_underline)
     {
-        for (size_t i = 0; result == FVM_OK && i < metrics.line_count; ++i)
+        for (size_t i = candidates.first_line; result == FVM_OK && i < candidates.end_line; ++i)
         {
             FVM_TextLayoutLine line;
             FVM_Path *bar = 0;
@@ -449,17 +495,18 @@ extern "C" FVM_Result fvm_textfield_path_ranges(
 
 /* EN/RU: See text_display.hpp. / См. text_display.hpp. */
 FVM_Result fvm_textfield_visible_path(FVM_Context *c, FVM_Object *object, const FVM_TextPathRange *ranges,
-    size_t count, FVM_Path **out)
+    size_t count, FVM_Path **out, fvm_detail::vector<size_t> *row_ends)
 {
-    return textfield_paths(c, object, ranges, count, ranges != 0, true, out);
+    return textfield_paths(c, object, ranges, count, ranges != 0, true, out, false,
+        FVM_TEXT_UNDERLINE_INHERIT, row_ends);
 }
 
 
 /* EN/RU: See text_display.hpp. / См. text_display.hpp. */
 FVM_Result fvm_textfield_html_visible_path(FVM_Context *c, FVM_Object *object, const FVM_TextPathRange *ranges,
-    size_t count, FVM_TextRangeUnderline underline, FVM_Path **out)
+    size_t count, FVM_TextRangeUnderline underline, FVM_Path **out, fvm_detail::vector<size_t> *row_ends)
 {
-    return textfield_paths(c, object, ranges, count, true, true, out, true, underline);
+    return textfield_paths(c, object, ranges, count, true, true, out, true, underline, row_ends);
 }
 
 

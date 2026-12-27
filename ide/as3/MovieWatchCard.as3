@@ -318,7 +318,10 @@ package desktop {
             var title:* = new TextField();
             var changed:Boolean = results[0] != null && results[0] != "?" && results[1] != null &&
                 results[1] != "?" && results[0] != results[1];
-            this.label(this.russian ? "Выражение" : "Expression", 4, 0, 158, 0xffffff);
+            var pin:* = this.pin;
+            var caption:String = pin[0].charAt(0) == "@" ? (this.russian ? "Из исходника" : "Source watch") :
+                (this.russian ? "Выражение" : "Expression");
+            this.label(caption, 4, 0, 158, 0xffffff);
             title.x = 4;
             title.y = 20;
             title.width = 158;

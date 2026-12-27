@@ -1,0 +1,15 @@
+bitmap ffff0000 ff0000ff ff00ff00 ffffffff
+bytes 6 2 4 6 8 6 8 2
+shared 2 10 20
+short 2165 2 10
+finite 2004 6 2
+wide 1 12 24 96 true
+wide 2 6 24 96 true
+wide 3 4 24 96 true
+wide 4 3 24 96 true
+wide-padding 1 12 24 96 true
+padding-error false 2004 2 91 92
+padding-error true 2004 2 91 92
+wide-padding 1 75 150 600 true
+late-error 2004 2 91 92
+late-retry 130 0.5 0.25 0.5

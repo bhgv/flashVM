@@ -6,8 +6,8 @@
 #define FVM_MICROPHONE_ECHO_H /* Private host and capture contract. */
 #include "flashvm/avm1_microphone.h"
 
-#define FVM_MICROPHONE_ECHO_RATE 4000U     /* Band-limited comparison clock, Hz. */
-#define FVM_MICROPHONE_ECHO_HISTORY 1024U  /* 256 ms of reference at the comparison clock. */
+#define FVM_MICROPHONE_ECHO_RATE FVM_AVM1_MICROPHONE_ECHO_REFERENCE_HZ     /* Band-limited comparison clock, Hz. */
+#define FVM_MICROPHONE_ECHO_HISTORY FVM_AVM1_MICROPHONE_ECHO_MAX_SAMPLES  /* 256 ms of reference at the comparison clock. */
 #define FVM_MICROPHONE_ECHO_WINDOW 64U     /* Compare up to 16 ms of one captured block. */
 #define FVM_MICROPHONE_ECHO_FLOOR 0.25     /* Maximum suppression is 12 dB of amplitude. */
 

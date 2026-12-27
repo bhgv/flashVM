@@ -14,7 +14,7 @@
 | Нативный ввод/TCP | OS_PORTS | NO_OS_PORTS |
 | Задания отрисовки | RENDER_JOBS | NO_RENDER_JOBS |
 | Исполнение | INTERPRETER | JIT — автоматическая компиляция с fallback в интерпретатор; режимы API: EXECUTION_MODES.md |
-| Мультимедиа | NO_MEDIA | MEDIA — пока не реализован |
+| Мультимедиа | MEDIA | NO_MEDIA — без встроенного SDK FFmpeg |
 
 [`AUTO_PLATFORM`](../cmake/BuildDefinitions.cmake#L8) выбирает целевую ОС из toolchain CMake. Явный ключ ОС должен
 совпадать с целью: замена LINUX на WINDOWS не превращает Linux-компилятор в
@@ -77,6 +77,7 @@ FONTS (по умолчанию) / NO_FONTS — FreeType, HarfBuzz, libunibreak �
 [подключение шрифтов](FONT_LIBRARIES.ru.md).
 
 See / см. [JIT build-default contract](JIT_BUILD_DEFAULT.md).
+[FFmpeg SDK / SDK FFmpeg](../external/ffmpeg/README.ru.md)
 
 <!-- source-links:start -->
 ## Исходники / Source declarations
