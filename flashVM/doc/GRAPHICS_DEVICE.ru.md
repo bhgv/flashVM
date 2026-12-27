@@ -57,6 +57,20 @@ callback и общий C API одиночных операций переисп�
 attachment отсутствует. Никакая отрисовка не заявлена; clear/present
 сохраняют прежнее поведение всей поверхности.
 
+## Типизированные буферы геометрии R14
+
+[Создание](FVM_GRAPHICS_BUFFER_CREATE_TYPED.ru.md) задаёт неизменяемую
+разметку: вершина содержит 1–64 компоненты IEEE binary32 (4 байта на
+компоненту), индекс — один uint16 (2 байта). Общий реестр устройства
+сохраняет размеры, число элементов и формат, не изменяя ABI провайдера.
+[Загрузка элементов](FVM_GRAPHICS_BUFFER_UPLOAD_ELEMENTS.ru.md) проверяет
+точный объём и диапазон перед обычной байтовой операцией; поток владельца
+передаёт плотный little-endian payload. [Info](FVM_GRAPHICS_BUFFER_INFO.ru.md)
+выдаёт копию разметки, в том числе прежнего RAW-буфера. Тестируется точное
+копирование, откат при отказе, бюджет, чужие и истёкшие токены.
+[Пример C90](../examples/embedding/graphics_buffers/README.ru.md).
+Гостевые VertexBuffer3D, IndexBuffer3D и рисование пока не подключены.
+
 ## Что пока не реализовано
 
 Начальная [CPU-привязка Stage3D](AVM2_STAGE3D.ru.md) использует это устройство для реальных clear/present/readback.
@@ -77,6 +91,9 @@ thread или очереди гостевых команд. Не считать 
 - [fvm_graphics_device_clear](FVM_GRAPHICS_DEVICE_CLEAR.ru.md) — Очистить только back-изображение.
 - [fvm_graphics_device_present](FVM_GRAPHICS_DEVICE_PRESENT.ru.md) — Опубликовать back-изображение для readback.
 - [fvm_graphics_device_readback](FVM_GRAPHICS_DEVICE_READBACK.ru.md) — Скопировать показанную front-поверхность в память хоста.
+- [fvm_graphics_buffer_create_typed](FVM_GRAPHICS_BUFFER_CREATE_TYPED.ru.md) — Создать типизированный буфер.
+- [fvm_graphics_buffer_info](FVM_GRAPHICS_BUFFER_INFO.ru.md) — Получить разметку.
+- [fvm_graphics_buffer_upload_elements](FVM_GRAPHICS_BUFFER_UPLOAD_ELEMENTS.ru.md) — Загрузить диапазон элементов.
 - [fvm_graphics_buffer_create](FVM_GRAPHICS_BUFFER_CREATE.ru.md) — Создать нулевой нативный буфер с непереиспользуемым токеном.
 - [fvm_graphics_buffer_upload](FVM_GRAPHICS_BUFFER_UPLOAD.ru.md) — Скопировать проверенный диапазон байт в существующий буфер.
 - [fvm_graphics_buffer_dispose](FVM_GRAPHICS_BUFFER_DISPOSE.ru.md) — Однократно освободить свой буфер.

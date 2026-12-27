@@ -1,0 +1,38 @@
+# fvm_graphics_buffer_info
+
+[English](FVM_GRAPHICS_BUFFER_INFO.md) · [Графическое устройство](GRAPHICS_DEVICE.ru.md) · [Учебный пример](../examples/embedding/graphics_buffers/README.ru.md)
+
+Скопировать неизменяемую разметку живого RAW или типизированного буфера.
+
+## Синтаксис
+
+```c
+#include <flashvm/graphics_buffer.h>
+FVM_Result fvm_graphics_buffer_info(FVM_GraphicsDevice *device,
+    FVM_GraphicsHandle handle, FVM_GraphicsBufferInfo *out);
+```
+
+Библиотека: flashvm.
+
+## Параметры, владение и ограничения
+
+- device: заимствованное устройство потока владельца.
+- handle: живой токен данного устройства; указатель провайдера не выдаётся.
+- out: записываемая структура точного размера, struct_size равно sizeof(*out). Содержит kind, elements, components, stride в байтах, полное число bytes. Для прежнего RAW элементы/components/stride нулевые; bytes остаётся содержательным.
+
+Только поток владельца; не входить повторно из callback провайдера. Нативный API независим от профиля SWF; привязка типизированных буферов AS3 в этой серии ещё не реализована.
+
+## Результаты
+
+FVM_OK копирует разметку. FVM_INVALID_ARGUMENT для null/неверного размера out, чужого/удалённого токена или потерянного устройства. При ошибке out неизменен. Нет callback провайдера или выделений.
+
+## Пример
+
+```c
+FVM_GraphicsBufferInfo layout;
+FVM_Result result;
+layout.struct_size = sizeof(layout);
+result = fvm_graphics_buffer_info(device, vertex, &layout);
+```
+
+[Старые байтовые буферы](FVM_GRAPHICS_BUFFER_CREATE.ru.md) · [Разметка](FVM_GRAPHICS_BUFFER_INFO.ru.md) · [Загрузка элементов](FVM_GRAPHICS_BUFFER_UPLOAD_ELEMENTS.ru.md) · [Реализация](../src/capi/graphics_buffer_typed.c).

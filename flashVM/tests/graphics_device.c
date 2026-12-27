@@ -3,6 +3,7 @@
  * RU: Испытать эталон CPU и независимый ограниченный mock через один ABI.
  */
 #include "flashvm/graphics_device.h"
+#include "flashvm/graphics_buffer.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -414,11 +415,12 @@ static int test_submit(void)
 
 
 #include "graphics_device_pipeline_fixture.inc"
+#include "graphics_buffer_typed_fixture.inc"
 
 
 /* EN: Test both providers; any failure yields nonzero process status.
  * RU: Проверить оба провайдера; при ошибке ненулевой статус процесса. */
 int main(void)
 {
-    return test_cpu() && test_mock() && test_submit() && test_pipeline() ? EXIT_SUCCESS : EXIT_FAILURE;
+    return test_cpu() && test_mock() && test_submit() && test_pipeline() && test_typed_buffers() ? EXIT_SUCCESS : EXIT_FAILURE;
 }

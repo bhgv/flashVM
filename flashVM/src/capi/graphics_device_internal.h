@@ -5,6 +5,7 @@
 #ifndef FLASHVM_GRAPHICS_DEVICE_INTERNAL_H
 #define FLASHVM_GRAPHICS_DEVICE_INTERNAL_H
 #include "flashvm/graphics_device.h"
+#include "flashvm/graphics_buffer.h"
 
 
 #define TOKEN_MAX 4294967295UL /* Same nonzero token space on ILP32/LP64 / Единый диапазон. */
@@ -17,6 +18,10 @@ typedef struct DeviceBuffer
     void *native;         /* Provider resource, never returned / Ресурс провайдера. */
     unsigned long token;  /* Valid when native is non-null / Действующий токен. */
     size_t bytes;         /* Retained logical bytes / Удерживаемые байты. */
+    FVM_GraphicsBufferKind kind; /* Immutable layout; zero RAW / Разметка. */
+    size_t elements;      /* Typed element count / Число элементов. */
+    unsigned int components; /* Per element / На элемент. */
+    size_t stride;        /* Typed element size in bytes / Размер элемента. */
 } DeviceBuffer;
 
 
