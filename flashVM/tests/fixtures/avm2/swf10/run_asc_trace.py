@@ -5,6 +5,7 @@
 """
 import argparse
 import hashlib
+import os
 from pathlib import Path
 import shutil
 import struct
@@ -56,6 +57,16 @@ def movie(abc, document, version, width=320, height=240):
     return struct.pack("<3sBI", b"FWS", version, 8 + len(body)) + body
 
 
+def asc_timeout(default):
+    """Return the ASC build timeout in seconds, using default outside configured runners.
+    Вернуть лимит сборки ASC в секундах, обычно используя значение default.
+    """
+    seconds = int(os.environ.get("FVM_ASC_BUILD_TIMEOUT", str(default)))
+    if seconds < 1:
+        raise ValueError("FVM_ASC_BUILD_TIMEOUT must be a positive number of seconds")
+    return seconds
+
+
 def build_imports(ruffle, directory):
     """Build ASC's compile-time declarations once. Never load these definitions into FlashVM.
     Собрать объявления для ASC один раз. В FlashVM эти определения не загружаются.
@@ -68,7 +79,7 @@ def build_imports(ruffle, directory):
         "java", "-cp", jar, "macromedia.asc.embedding.ScriptCompiler",
         "-optimize", "-builtin", "-apiversioning", "-outdir", directory, "-out", "playerglobal",
         globals_dir / "Toplevel.as", globals_dir / "globals.as",
-    ], cwd=directory, check=True, timeout=90)
+    ], cwd=directory, check=True, timeout=asc_timeout(90))
     imports = directory / "playerglobal.abc"
     if not imports.stat().st_size:
         raise ValueError("Empty ASC import library")
@@ -92,7 +103,7 @@ def check_source(source, runner, version, compiler, optimized, oracle=False, eag
         command = ["java", "-cp", jar, "macromedia.asc.embedding.Main", "-AS3", "-md", "-import", imports]
         if optimized:
             command.append("-optimize")
-        subprocess.run(command + [local.name], cwd=folder, check=True, timeout=45)
+        subprocess.run(command + [local.name], cwd=folder, check=True, timeout=asc_timeout(45))
         abc = local.with_suffix(".abc").read_bytes()
         if not abc:
             raise ValueError(f"Empty ABC for {source}")

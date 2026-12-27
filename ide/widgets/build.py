@@ -16,7 +16,7 @@ IDE = HERE.parent
 sys.path.insert(0, str(IDE))
 sys.path.insert(0, str(IDE.parent / "flashVM/tests/fixtures/avm2/swf10"))
 from build_tutorials import illustration
-from run_asc_trace import build_imports, movie
+from run_asc_trace import asc_timeout, build_imports, movie
 from prepare_asc import prepare
 
 # EN/RU: Exact per-movie dependencies / точные зависимости каждого фильма.
@@ -108,7 +108,7 @@ def main():
             script.write_text(assemble(name, data), encoding="utf-8")
             subprocess.run(["java", "-cp", jar, "macromedia.asc.embedding.Main",
                             "-AS3", "-md", "-optimize", "-import", imports, script.name],
-                           cwd=root, check=True, timeout=60)
+                           cwd=root, check=True, timeout=asc_timeout(60))
             abc = script.with_suffix(".abc").read_bytes()
             (args.output / (name + ".swf")).write_bytes(movie(abc, "desktop." + name, 9, 580, 340))
 
