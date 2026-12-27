@@ -4,6 +4,27 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2651 — R10 · StageVideo event classes and owner availability
+
+[API and example](AVM2_STAGE_VIDEO_EVENTS.md).
+Adds FP10.2-gated StageVideoAvailabilityEvent, StageVideoEvent and
+StageVideoAvailability constants, nullable typed payloads, native reflection
+and shared event dispatch. The active Stage receives initial and changed
+host plane availability at the owner presentation boundary; changes before
+one boundary coalesce, and a nonzero count means logical host planes only.
+
+Linux x86-64, NO_MEDIA + AGG: 8/8 selected CTest passed (ASC SWF 10
+rejection, SWF 11–12 with both ASC optimizations and engines; gesture,
+AUTO cursor and native planes/composition regressions); 4/4 desktop/dummy
+and offscreen capture CTest passed. Four separately source-built
+StageRender/StageFrameRate runs passed in both VM engines. JIT StageVideo
+runs reported 7 native entries and zero fallbacks. No physical GPU or
+media device tested.
+
+R10 remains open: guest StageVideo/stageVideos and attachment, automatic
+renderState notifications, camera, enhanced microphone/AEC and hardware
+presentation. This is not a full historical StageVideo implementation.
+
 ## 0.2650 — R10 · CPU composition of native StageVideo planes
 
 [Contract](FVM_STAGE_VIDEO_COMPOSITE.md) · [Native planes](STAGE_VIDEO_PLANES.md).

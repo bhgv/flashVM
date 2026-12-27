@@ -4,6 +4,27 @@
 
 [English](SWF13_3D_PROGRESS.md) · [Роадмап R01–R55](SWF13_3D_ROADMAP.ru.md)
 
+## 0.2651 — R10 · Классы событий StageVideo и доступность хоста
+
+[API и пример](AVM2_STAGE_VIDEO_EVENTS.ru.md).
+Добавлены StageVideoAvailabilityEvent, StageVideoEvent и константы
+StageVideoAvailability с допуском FP10.2, типизированными полями или null,
+нативной рефлексией и общим механизмом событий. Активная Stage получает
+начальную и изменившуюся доступность плоскостей на границе вывода владельца;
+изменения до одной границы объединяются, ненулевое число означает лишь
+логические плоскости хоста.
+
+Linux x86-64, NO_MEDIA + AGG: 8/8 выбранных CTest (отказ для SWF 10,
+SWF 11–12 с двумя режимами ASC и движками VM; регрессии жестов, AUTO-курсора,
+нативных плоскостей и композиции); 4/4 CTest desktop/dummy и offscreen capture.
+Четыре отдельно собранных из исходников запуска StageRender/StageFrameRate
+прошли в обоих движках. JIT StageVideo: 7 входов в нативный код, 0 fallback.
+Физический GPU и медиаустройство не проверялись.
+
+R10 открыт: StageVideo/stageVideos и привязка из скрипта, автоматические
+уведомления renderState, камера, enhanced microphone/AEC и аппаратный вывод.
+Это не полная историческая реализация StageVideo.
+
 ## 0.2650 — R10 · CPU-композиция нативных видеоплоскостей StageVideo
 
 [Контракт](FVM_STAGE_VIDEO_COMPOSITE.ru.md) · [Нативные плоскости](STAGE_VIDEO_PLANES.ru.md).

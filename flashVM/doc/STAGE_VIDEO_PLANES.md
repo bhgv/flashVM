@@ -7,7 +7,7 @@ not a new decoder and not an ordinary display-list Video. A host may use it
 to show video underneath UI, or forward a revisioned picture to a remote
 compositor. This checkpoint supplies the common native ownership and timing
 path for that work. CPU composition now places the snapshots under the normal display list.
-The historical AS3 StageVideo class and availability events are not exposed yet.
+[StageVideo event classes](AVM2_STAGE_VIDEO_EVENTS.md) now expose host availability; the full AS3 StageVideo class is not exposed yet.
 
 The decoder and playback clock remain the existing NetStream pipeline.
 When a frame is actually presented (including the existing cadence, seek and

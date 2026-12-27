@@ -64,6 +64,13 @@ FVM_Result stage_focus_inaccessible(FVM_Object &stage, FVM_Object *caller, FVM_V
 FVM_Result invalidate_stage(FVM_Object &stage);
 
 
+/* [GC:] EN: Deliver initial or changed native plane availability at the render
+ * boundary of the rooted current Stage. Returns dispatch/allocation errors.
+ * RU: Доставить начальную или изменённую доступность видеоплоскостей на границе
+ * вывода укоренённой активной Stage. Возвращает ошибки выделения/доставки. */
+FVM_Result stage_video_availability_event(FVM_Object &stage);
+
+
 /* [GC:] EN: Deliver a pending render broadcast on the context owner.
  * RU: Доставить ожидающую рассылку перед выводом в потоке владельца. */
 FVM_Result stage_render_event(FVM_Context *context);

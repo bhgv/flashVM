@@ -75,6 +75,7 @@
     - [swf10_spatial_hit](#example-actionscript-swf10_spatial_hit) — <small><em>Пространственное попадание в форму / Spatial shape point query</em></small>
     - [swf10_mouse_cursor](#example-actionscript-swf10_mouse_cursor) — <small><em>Стандартные запросы курсора / Standard cursor requests</em></small>
     - [swf11_mouse_cursor_data](#example-actionscript-swf11_mouse_cursor_data) — <small><em>Регистрация курсора / Register custom cursor</em></small>
+    - [swf11_stage_video_events](#example-actionscript-swf11_stage_video_events) — <small><em>События StageVideo / StageVideo events</em></small>
     - [swf10_multitouch](#example-actionscript-swf10_multitouch) — <small><em>Возможности хоста и режим касаний / Host capabilities and requested touch mode</em></small>
     - [swf10_projective_mesh](#example-actionscript-swf10_projective_mesh) — <small><em>Перспективный bitmap mesh / Projected bitmap mesh</em></small>
     - [swf10_projective_paint](#example-actionscript-swf10_projective_paint) — <small><em>Перспективные заливки / Projective path paint</em></small>
@@ -1105,6 +1106,15 @@ SpaceJustifier uses common native interword layout across admitted mixed font/pa
 [README EN](actionscript/swf11_mouse_cursor_data/README.md) / [RU](actionscript/swf11_mouse_cursor_data/README.ru.md).
 [CursorDataMovie.as](actionscript/swf11_mouse_cursor_data/CursorDataMovie.as),
 [API](../doc/AVM2_CURSOR_DATA.md) / [RU](../doc/AVM2_CURSOR_DATA.ru.md).
+
+<a id="example-actionscript-swf11_stage_video_events"></a>
+
+#### swf11_stage_video_events
+
+Типизированные события и уведомление о доступности плоскостей / Typed events and plane availability.
+[README EN](actionscript/swf11_stage_video_events/README.md) / [RU](actionscript/swf11_stage_video_events/README.ru.md).
+[StageVideoEventsMovie.as](actionscript/swf11_stage_video_events/StageVideoEventsMovie.as),
+[API](../doc/AVM2_STAGE_VIDEO_EVENTS.md) / [RU](../doc/AVM2_STAGE_VIDEO_EVENTS.ru.md).
 
 <a id="example-actionscript-swf10_multitouch"></a>
 
@@ -3888,6 +3898,8 @@ Source line links describe the current checkout, including in historical notes.
 - [swf10_spatial_tree — actionscript/swf10_spatial_tree](#example-actionscript-swf10_spatial_tree)
 - [swf10_text_options — actionscript/swf10_text_options](#example-actionscript-swf10_text_options)
 - [swf10_typed_data — actionscript/swf10_typed_data](#example-actionscript-swf10_typed_data)
+- [swf11_mouse_cursor_data — actionscript/swf11_mouse_cursor_data](#example-actionscript-swf11_mouse_cursor_data)
+- [swf11_stage_video_events — actionscript/swf11_stage_video_events](#example-actionscript-swf11_stage_video_events)
 - [swf_audio — multimedia/swf_audio](#example-multimedia-swf_audio)
 - [swf_audio_queue — multimedia/swf_audio_queue](#example-multimedia-swf_audio_queue)
 - [swf_event_mixer — multimedia/swf_event_mixer](#example-multimedia-swf_event_mixer)

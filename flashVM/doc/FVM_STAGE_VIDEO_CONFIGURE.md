@@ -7,7 +7,7 @@
 FVM_Result fvm_stage_video_configure(FVM_Context *context, unsigned int count);
 ```
 
-Select how many video planes this presentation host manages. count ranges from 0 to [FVM_STAGE_VIDEO_MAX_PLANES](../include/flashvm/stage_video.h#L14) (4); the default is 0. No native device is implied. Reducing the count detaches removed higher-index planes, frees their last source snapshots and releases their GC roots. Increasing preserves existing planes and creates detached, hidden slots. An unchanged count is a no-op. A changed count requests a redraw.
+Select how many video planes this presentation host manages. count ranges from 0 to [FVM_STAGE_VIDEO_MAX_PLANES](../include/flashvm/stage_video.h#L14) (4); the default is 0. No native device is implied. Reducing the count detaches removed higher-index planes, frees their last source snapshots and releases their GC roots. Increasing preserves existing planes and creates detached, hidden slots. An unchanged count is a no-op. A changed count requests a redraw. The next owner presentation can deliver [StageVideoAvailabilityEvent](AVM2_STAGE_VIDEO_EVENTS.md) for FP10.2 or newer.
 
 context is a live VM context. Owner thread only, outside collection, resource release or destruction. Synchronous, without waiting for a device or calling script. Include flashvm/stage_video.h and link FlashVM.
 

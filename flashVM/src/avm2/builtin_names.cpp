@@ -335,6 +335,8 @@ void builtins(const FVM_Value &text, unsigned int packages, Name &out)
         {EventsPackage, "ProgressEvent", NativeProgressEvent, ProgressEventType},
         {EventsPackage, "SampleDataEvent", NativeSampleDataEvent, SampleDataEventType},
         {EventsPackage, "ShaderEvent", NativeShaderEvent, ShaderEventType},
+        {EventsPackage, "StageVideoAvailabilityEvent", NativeStageVideoAvailabilityEvent, StageVideoAvailabilityEventType},
+        {EventsPackage, "StageVideoEvent", NativeStageVideoEvent, StageVideoEventType},
         {EventsPackage, "MouseEvent", NativeMouseEvent, MouseEventType},
         {EventsPackage, "TouchEvent", NativeTouchEvent, TouchEventType},
         {EventsPackage, "GestureEvent", NativeGestureEvent, GestureEventType},

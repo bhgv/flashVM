@@ -249,7 +249,10 @@ enum Type
     GestureEventType, TransformGestureEventType, PressAndTapGestureEventType,
     VectorStringType, VectorNestedStringType, /* EN: String vectors. RU: Векторы строк. */
     VectorBitmapDataType, /* EN: BitmapData reference vector. RU: Вектор ссылок BitmapData. */
-    MouseCursorDataType /* EN: Cursor metadata and frame references. RU: Метаданные и ссылки кадров. */
+    MouseCursorDataType, /* EN: Cursor metadata and frame references. RU: Метаданные и ссылки кадров. */
+    StageVideoAvailabilityEventType, /* EN: Managed availability event. RU: Управляемое событие доступности. */
+    StageVideoEventType, /* EN: Managed render state event. RU: Управляемое событие состояния вывода. */
+    StageVideoAvailabilityType /* EN: Availability constants class. RU: Класс констант доступности. */
 };
 
 
@@ -258,6 +261,14 @@ enum Type
 inline bool is_error_type(Type type)
 {
     return type >= ErrorType && type <= StackOverflowErrorType;
+}
+
+
+/* EN: Identify StageVideo payload event reference types.
+ * RU: Распознать ссылочные типы событий StageVideo с данными. */
+inline bool stage_video_event_type(Type type)
+{
+    return type == StageVideoAvailabilityEventType || type == StageVideoEventType;
 }
 
 

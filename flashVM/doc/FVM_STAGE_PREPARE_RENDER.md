@@ -18,6 +18,8 @@ Keep it alive throughout the call and serialize it with other work on that
 context. Link with FlashVM. The function takes no ownership and returns no
 borrowed pointers.
 
+The function delivers pending fullscreen notification, then [StageVideo availability](AVM2_STAGE_VIDEO_EVENTS.md), then ordinary render subscribers.
+
 A request from `Stage.invalidate()` gathers the current weak display
 subscriptions to `Event.RENDER`. The function consumes the request before
 calling those listeners on the owner thread. A listener can change display

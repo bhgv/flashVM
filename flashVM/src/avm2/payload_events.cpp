@@ -37,13 +37,16 @@ enum PayloadSlot
     SampleBytes,      /* [GC:] EN: Retained ByteArray. / RU: Удерживаемый ByteArray. */
     ShaderBitmap,     /* [GC:] EN: Retained shader bitmap. / RU: Удерживаемый растр шейдера. */
     ShaderBytes,      /* [GC:] EN: Retained shader bytes. / RU: Удерживаемый буфер шейдера. */
-    ShaderVector      /* [GC:] EN: Retained numeric Vector. / RU: Удерживаемый числовой Vector. */
+    ShaderVector,     /* [GC:] EN: Retained numeric Vector. / RU: Удерживаемый числовой Vector. */
+    VideoAvailability, /* EN: Nullable availability string. RU: Строка доступности или null. */
+    VideoStatus,       /* EN: Nullable render status. RU: Статус вывода или null. */
+    VideoColorSpace    /* EN: Nullable color space. RU: Цветовое пространство или null. */
 
 };
 
 /* EN: Keep the old payload numbering disjoint from the appended touch range.
  * RU: Сохранить старые номера полей отдельно от нового диапазона касаний. */
-typedef char PayloadSlotsBeforeTouch[(ShaderVector < static_cast<int>(InputTouchId)) ? 1 : -1];
+typedef char PayloadSlotsBeforeTouch[(VideoColorSpace < static_cast<int>(InputTouchId)) ? 1 : -1];
 
 struct Field
 {
@@ -63,6 +66,9 @@ const Field SampleData = {"data", SampleBytes, ByteArrayType, true};
 const Field ShaderBitmapData = {"bitmapData", ShaderBitmap, BitmapDataType, true}; /* EN: Raster result. / RU: Растровый результат. */
 const Field ShaderByteArray = {"byteArray", ShaderBytes, ByteArrayType, true}; /* EN: Raw result. / RU: Сырой результат. */
 const Field ShaderNumbers = {"vector", ShaderVector, VectorNumberType, true}; /* EN: Numeric result. / RU: Числовой результат. */
+const Field Availability = {"availability", VideoAvailability, StringType, false}; /* EN: Read-only. RU: Только чтение. */
+const Field VideoRenderStatus = {"status", VideoStatus, StringType, false}; /* EN: Render status. RU: Статус вывода. */
+const Field ColorSpace = {"colorSpace", VideoColorSpace, StringType, false}; /* EN: Color space. RU: Цветовое пространство. */
 const Field Code = {"code", StatusCode, StringType, true};
 const Field Level = {"level", StatusLevel, StringType, true};
 const Field Error = {"error", AsyncError, ErrorType, true};
@@ -112,6 +118,13 @@ const PayloadClass SamplePayload = {NativeSampleDataEvent, NativeEvent, SampleDa
 const PayloadClass ShaderPayload = {NativeShaderEvent, NativeEvent, ShaderEventType,
     "flash.events::ShaderEvent", &ShaderBitmapData, &ShaderByteArray, &ShaderNumbers}; /* EN: SWF 10 completion payload. / RU: Данные завершения SWF 10. */
 
+const PayloadClass VideoAvailabilityPayload = {NativeStageVideoAvailabilityEvent, NativeEvent,
+    StageVideoAvailabilityEventType, "flash.events::StageVideoAvailabilityEvent", &Availability, 0, 0}; /* EN: Availability. RU: Доступность. */
+
+const PayloadClass VideoRenderPayload = {NativeStageVideoEvent, NativeEvent,
+    StageVideoEventType, "flash.events::StageVideoEvent", &VideoRenderStatus, &ColorSpace, 0}; /* EN: Render state. RU: Состояние вывода. */
+
+
 struct EventConstant
 {
     GlobalNative owner; /* Declaring class. */
@@ -141,7 +154,12 @@ const EventConstant Constants[] = {
     {NativeIOErrorEvent, "DISK_ERROR", "diskError"},
     {NativeIOErrorEvent, "VERIFY_ERROR", "verifyError"},
     {NativeSampleDataEvent, "SAMPLE_DATA", "sampleData"},
-    {NativeShaderEvent, "COMPLETE", "complete"}
+    {NativeShaderEvent, "COMPLETE", "complete"},
+    {NativeStageVideoAvailabilityEvent, "STAGE_VIDEO_AVAILABILITY", "stageVideoAvailability"},
+    {NativeStageVideoEvent, "RENDER_STATE", "renderState"},
+    {NativeStageVideoEvent, "RENDER_STATUS_ACCELERATED", "accelerated"},
+    {NativeStageVideoEvent, "RENDER_STATUS_SOFTWARE", "software"},
+    {NativeStageVideoEvent, "RENDER_STATUS_UNAVAILABLE", "unavailable"}
 };
 
 
@@ -160,6 +178,14 @@ const PayloadClass *payload_class(GlobalNative id)
     if (id == NativeSampleDataEvent)
     {
         return &SamplePayload;
+    }
+    if (id == NativeStageVideoAvailabilityEvent)
+    {
+        return &VideoAvailabilityPayload;
+    }
+    if (id == NativeStageVideoEvent)
+    {
+        return &VideoRenderPayload;
     }
     if (id == NativeShaderEvent)
     {
@@ -202,7 +228,8 @@ FVM_Value field_value(const FVM_Object &event, const Field &field)
         return stored->second;
     }
     FVM_Value value;
-    if (field.type == StringType)
+    if (field.type == StringType && field.slot != VideoAvailability &&
+        field.slot != VideoStatus && field.slot != VideoColorSpace)
     {
         fvm_value_string(&value, "");
     }

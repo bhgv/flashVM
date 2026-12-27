@@ -63,6 +63,8 @@ using namespace fvm_movieclip_storage;
 const char StageKey[] = "avm2_stage"; /* Private edge from the root to its Stage. */
 const unsigned long StageRoot = 0;    /* Private Stage edge back to the presented root. */
 const unsigned long StageRenderPending = 1; /* Coalesced request on this stage only. */
+/* EN: Private index 2 is reserved in stage_video_events.cpp.
+ * RU: Закрытый индекс 2 занят в stage_video_events.cpp. */
 const char *const RestrictedSetters[] = {
     "accessibilityImplementation", "accessibilityProperties", "alpha", "blendMode", "cacheAsBitmap",
     "contextMenu", "filters", "focusRect", "height", "mask", "mouseEnabled", "name", "opaqueBackground",
@@ -219,6 +221,11 @@ FVM_Result stage_render_event(FVM_Context *context)
     FVM_ExecutionWorkScope work(context);
     result = fullscreen_event(*stage, work);
     if (result != FVM_OK)
+    {
+        return result;
+    }
+    result = stage_video_availability_event(*stage);
+    if (result != FVM_OK || !stage_document(*stage))
     {
         return result;
     }

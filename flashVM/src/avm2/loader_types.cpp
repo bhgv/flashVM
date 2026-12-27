@@ -167,6 +167,8 @@ bool loader_instance(FVM_Context *context, Type type, const FVM_Value &value)
     case SyncEventType:
     case SampleDataEventType:
     case ShaderEventType:
+    case StageVideoAvailabilityEventType:
+    case StageVideoEventType:
         return payload_event_matches(*object, type);
     default:
         return false;

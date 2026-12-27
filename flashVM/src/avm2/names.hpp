@@ -373,7 +373,10 @@ enum GlobalNative
     NativeVectorString, NativeVectorNestedString, /* EN: Exact String bindings. RU: Точные типы String. */
     NativeMouseCursor, /* EN: FP10.0 standard cursor constants. RU: Константы курсора FP10.0. */
     NativeVectorBitmapData, /* EN: Exact Vector.<BitmapData>. RU: Точный Vector.<BitmapData>. */
-    NativeMouseCursorData /* EN: FP10.2 cursor frames. RU: Кадры курсора FP10.2. */
+    NativeMouseCursorData, /* EN: FP10.2 cursor frames. RU: Кадры курсора FP10.2. */
+    NativeStageVideoAvailabilityEvent, /* EN: Availability event. RU: Событие доступности. */
+    NativeStageVideoEvent, /* EN: Render status event. RU: Событие состояния вывода. */
+    NativeStageVideoAvailability /* EN: Availability constants. RU: Константы доступности. */
 };
 
 
