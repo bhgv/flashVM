@@ -558,10 +558,10 @@ index ddeab4d8b..c9db4d4fb 100644
  
  ## Проверка
 diff --git a/flashVM/doc/SWF13_3D_PROGRESS.md b/flashVM/doc/SWF13_3D_PROGRESS.md
-index 253b23010..a347961a1 100644
+index 253b23010..11798eb90 100644
 --- a/flashVM/doc/SWF13_3D_PROGRESS.md
 +++ b/flashVM/doc/SWF13_3D_PROGRESS.md
-@@ -4,6 +4,34 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
+@@ -4,6 +4,37 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
  
  [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
  
@@ -587,7 +587,10 @@ index 253b23010..a347961a1 100644
 +master then received an independent 0.2650 compositor (a776f9d84). Its
 +implementation and tests are preserved; AS3 bindings, events, SDL/offscreen
 +declaration and real AVC regression are transferred on top without force.
-+The combined tree is subject to fresh verification.
++The combined tree is subject to fresh verification. Global help generation
++caught missing constant declarations; typed class/member references were
++completed. The Mouse getter branch was restored to its own handler and the
++event regression now also checks Mouse.cursor.
 +
 +R10 remains open: camera, pan/zoom/colorSpaces, exact historical timing,
 +enhanced microphone/AEC and physical devices. Actual accelerated StageVideo
@@ -597,10 +600,10 @@ index 253b23010..a347961a1 100644
  
  [Contract](FVM_STAGE_VIDEO_COMPOSITE.md) · [Native planes](STAGE_VIDEO_PLANES.md).
 diff --git a/flashVM/doc/SWF13_3D_PROGRESS.ru.md b/flashVM/doc/SWF13_3D_PROGRESS.ru.md
-index 30c0cf937..50923b18b 100644
+index 30c0cf937..c021acb3e 100644
 --- a/flashVM/doc/SWF13_3D_PROGRESS.ru.md
 +++ b/flashVM/doc/SWF13_3D_PROGRESS.ru.md
-@@ -4,6 +4,34 @@
+@@ -4,6 +4,37 @@
  
  [English](SWF13_3D_PROGRESS.md) · [Роадмап R01–R55](SWF13_3D_ROADMAP.ru.md)
  
@@ -626,7 +629,10 @@ index 30c0cf937..50923b18b 100644
 +ветка Flex сохранена. Master затем получил независимый композитор 0.2650
 +(a776f9d84). Используем его реализацию и тесты; код AS3, события, объявления
 +SDL/offscreen и регрессия реального AVC перенесены поверх неё без force.
-+Объединённое дерево перепроверяется.
++Объединённое дерево перепроверяется. Сборка глобальной справки выявила
++недостающие объявления констант; добавлены типизированные сведения о классах,
++константах и членах. Исправлена ветка Mouse, ошибочно попавшая в обработчик
++StageVideoAvailability; регрессия проверяет Mouse.cursor вместе с событиями.
 +
 +R10 открыт: камера, pan/zoom/colorSpaces, точный исторический тайминг,
 +enhanced microphone/AEC и физические устройства. Реальное ускорение
@@ -636,29 +642,31 @@ index 30c0cf937..50923b18b 100644
  
  [Контракт](FVM_STAGE_VIDEO_COMPOSITE.ru.md) · [Нативные плоскости](STAGE_VIDEO_PLANES.ru.md).
 diff --git a/flashVM/doc/SWF_HOST_LIMITS.md b/flashVM/doc/SWF_HOST_LIMITS.md
-index e1b83fd41..017c656ab 100644
+index e1b83fd41..67097b5a2 100644
 --- a/flashVM/doc/SWF_HOST_LIMITS.md
 +++ b/flashVM/doc/SWF_HOST_LIMITS.md
-@@ -277,6 +277,9 @@ Use a stable ID, series/commit or run, date, exact attempted operation, observed
+@@ -277,6 +277,10 @@ Use a stable ID, series/commit or run, date, exact attempted operation, observed
  | L194 / 0.2649 | AVM2 AUTO presentation using Stage hit target/ancestors; SDL owner thread queries last published Stage coordinates. | Local Linux x86-64 button and font-enabled text tests in interpreter/JIT. Dummy verifies negative capability only; positive SDL X11/Wayland, physical devices, resize before a new pointer position, AVM1 and historical cursor equivalence remain unverified. [Contract](FVM_INPUT_RESOLVE_CURSOR.md). |
  | L195 / 0.2650 | Owner-thread CPU composition of native StageVideo snapshots under normal display; affine transform, depth/index order, nearest RGBA8 and atomic invalid-input preflight. | Destination ≤4096 per side, up to 4 planes. Local Linux x86-64 9/9 CTest, strict C90 example. Guest StageVideo/events, camera, hardware, physical devices, detached recordings and exact historical presentation are still open. [Contract](FVM_STAGE_VIDEO_COMPOSITE.md). |
  
 +| L196 / 0.2651 | AS3 StageVideo, fixed Vector, identity, viewport/depth/NetStream through common C API. Availability and CPU render events. | colorSpace null, no accelerated status emitted; camera, pan/zoom, driver/reason/codecInfo, exact historical timing and physical devices open. [Contract](AVM2_STAGE_VIDEO.md) · [Events](AVM2_STAGE_VIDEO_EVENTS.md). |
 +| L197 / 0.2651 | StageRender/StageFrameRate existing AS3 sources compile with pinned ASC without Flex, authored 24 fps. | CI 52111868128: both compositor test jobs passed; publication stopped due to master AUTO cursor commit. CI 52113735886: 12 MEDIA tests passed per CPU, StageRender skipped without Flex, strict publication stopped. Master then received its own compositor 0.2650 (a776f9d84), preserved here. Local ASC StageRender/StageFrameRate passed; combined tree subject to fresh verification. |
++| L198 / 0.2651 | Global-help integration and existing Mouse getter preserved. | [CI 52115743878](https://github.com/bhgv/flashVM/actions/runs/52115743878) stopped before compilation in host preparation; local global-help generation independently found missing StageVideo event constant declarations. Added typed declarations, correct read-only properties and status examples; fixed accidental Mouse fall-through. Re-run both architecture jobs and cursor regressions before publishing. |
 +
  <!-- source-links:start -->
  ## Исходники / Source declarations
  
 diff --git a/flashVM/doc/SWF_HOST_LIMITS.ru.md b/flashVM/doc/SWF_HOST_LIMITS.ru.md
-index 279483172..2e3749a45 100644
+index 279483172..38d4e82b5 100644
 --- a/flashVM/doc/SWF_HOST_LIMITS.ru.md
 +++ b/flashVM/doc/SWF_HOST_LIMITS.ru.md
-@@ -277,6 +277,9 @@
+@@ -277,6 +277,10 @@
  | L194 / 0.2649 | AUTO-представление AVM2 по цели hit-test Stage и предкам; поток SDL использует последние опубликованные координаты Stage. | Локальные тесты кнопок и текста со шрифтами Linux x86-64 в интерпретаторе/JIT. Dummy проверяет только отрицательную capability; положительный SDL X11/Wayland, физические устройства, resize до новой позиции указателя, AVM1 и историческая эквивалентность курсоров не проверены. [Контракт](FVM_INPUT_RESOLVE_CURSOR.ru.md). |
  | L195 / 0.2650 | CPU-композиция снимков StageVideo у владельца под display list; аффинное преобразование, порядок depth/индекс, ближайшая RGBA8 выборка, отказ до записи. | Растр ≤4096 на сторону, до 4 плоскостей. Локально Linux x86-64 9/9 CTest, строгий пример C90. Гостевой StageVideo/события, камера, аппаратные пути, устройства, detached recording и историческое отображение открыты. [Контракт](FVM_STAGE_VIDEO_COMPOSITE.ru.md). |
  
 +| L196 / 0.2651 | Класс AS3 StageVideo, fixed Vector, идентичность, viewport/depth/NetStream через общий C API. События доступности и CPU-вывода. | colorSpace null, ускоренный статус не выдаётся; камера, pan/zoom, driver/reason/codecInfo, точный исторический тайминг и физические устройства открыты. [Контракт](AVM2_STAGE_VIDEO.ru.md) · [События](AVM2_STAGE_VIDEO_EVENTS.ru.md). |
 +| L197 / 0.2651 | StageRender/StageFrameRate из существующих AS3-исходников собираются закреплённым ASC без Flex; исходная частота 24 fps. | CI 52111868128: оба задания композитора прошли, публикация остановлена, т.к. master получил AUTO-курсор. CI 52113735886: 12 MEDIA-тестов прошли на CPU, StageRender пропущен без Flex, публикация остановлена. Master затем получил собственный композитор 0.2650 (a776f9d84), который сохранён. Локальный ASC StageRender/StageFrameRate прошёл; объединённое дерево проходит повторную проверку. |
++| L198 / 0.2651 | Интеграция глобальной справки и сохранение существующего getter Mouse. | [CI 52115743878](https://github.com/bhgv/flashVM/actions/runs/52115743878) остановился при подготовке хоста до компиляции; локально сборка глобальной справки выявила недостающие объявления констант событий StageVideo. Добавлены типизированные объявления, свойства только для чтения и примеры состояний; исправлен переход ветки Mouse. Повторить оба задания CPU и регрессии курсора до публикации. |
 +
  <!-- source-links:start -->
  ## Исходники / Source declarations
@@ -946,10 +954,10 @@ index 000000000..c4ed3e24f
 +GC, оба режима исполнения и профили. Графический адаптер и FFmpeg не нужны.
 diff --git a/flashVM/examples/actionscript/swf11_stage_video_events/StageVideoEventsMovie.as b/flashVM/examples/actionscript/swf11_stage_video_events/StageVideoEventsMovie.as
 new file mode 100644
-index 000000000..0a6b94277
+index 000000000..33b1d1bfc
 --- /dev/null
 +++ b/flashVM/examples/actionscript/swf11_stage_video_events/StageVideoEventsMovie.as
-@@ -0,0 +1,65 @@
+@@ -0,0 +1,70 @@
 +// Copyright (c) 2026 bhgv
 +// EN: Observe owner availability and real decoder presentation transitions.
 +// RU: Наблюдать доступность хоста и переходы реального вывода декодера.
@@ -962,6 +970,8 @@ index 000000000..0a6b94277
 +    import flash.media.StageVideoAvailability;
 +    import flash.net.NetConnection;
 +    import flash.net.NetStream;
++    import flash.ui.Mouse;
++    import flash.ui.MouseCursor;
 +
 +    public final class StageVideoEventsMovie extends MovieClip
 +    {
@@ -984,6 +994,9 @@ index 000000000..0a6b94277
 +            trace("constants", StageVideoAvailability.AVAILABLE, StageVideoAvailability.UNAVAILABLE,
 +                StageVideoEvent.RENDER_STATUS_ACCELERATED, StageVideoEvent.RENDER_STATUS_SOFTWARE,
 +                StageVideoEvent.RENDER_STATUS_UNAVAILABLE);
++            // EN: StageVideo constants must not shadow the existing Mouse getter.
++            // RU: Константы StageVideo не должны перекрывать существующий getter Mouse.
++            trace("mouse", Mouse.cursor == MouseCursor.AUTO);
 +            stage.addEventListener(StageVideoAvailabilityEvent.STAGE_VIDEO_AVAILABILITY, availability);
 +            if (stage.stageVideos.length != 0)
 +            {
@@ -1060,22 +1073,22 @@ index 8d0b15d91..e5a4580dd 100644
          return level >= FVM_AVM2_API_FP10_2;
      }
 diff --git a/flashVM/src/avm2/library_host.cpp b/flashVM/src/avm2/library_host.cpp
-index 862de96e0..1d89cae26 100644
+index 862de96e0..c305032f2 100644
 --- a/flashVM/src/avm2/library_host.cpp
 +++ b/flashVM/src/avm2/library_host.cpp
-@@ -232,6 +232,12 @@ FVM_Result read_host_member(FVM_Context *context, GlobalNative id, const FVM_Val
+@@ -231,6 +231,12 @@ FVM_Result read_host_member(FVM_Context *context, GlobalNative id, const FVM_Val
+ {
      switch (id)
      {
-     case NativeMouse:
 +    case NativeStageVideoAvailability:
 +        if (core_name(name, "AVAILABLE") || core_name(name, "UNAVAILABLE"))
 +        {
 +            return fvm_value_string(&out, core_name(name, "AVAILABLE") ? "available" : "unavailable");
 +        }
 +        break;
+     case NativeMouse:
      case NativeMouseCursor:
          return read_cursor_member(context, id, name, out);
-     case NativeKeyboard:
 diff --git a/flashVM/src/avm2/library_members.cpp b/flashVM/src/avm2/library_members.cpp
 index 3cb2447e1..0bf739a5f 100644
 --- a/flashVM/src/avm2/library_members.cpp
@@ -2323,7 +2336,7 @@ index 000000000..2b4dc40e6
 +}
 diff --git a/flashVM/tests/avm2_stage_video_events.cpp b/flashVM/tests/avm2_stage_video_events.cpp
 new file mode 100644
-index 000000000..ee9fe05aa
+index 000000000..5230cd8f7
 --- /dev/null
 +++ b/flashVM/tests/avm2_stage_video_events.cpp
 @@ -0,0 +1,219 @@
@@ -2395,7 +2408,7 @@ index 000000000..ee9fe05aa
 +{
 +    const char *common[] = {
 +        "defaults true true true", "clone custom color true true",
-+        "constants available unavailable accelerated software unavailable"};
++        "constants available unavailable accelerated software unavailable", "mouse true"};
 +    std::vector<std::string> expected(common, common + sizeof(common) / sizeof(*common));
 +    expected.push_back(count ? "availability available 2 true true false" :
 +        "availability unavailable 0 true true false");
@@ -2702,6 +2715,65 @@ index 000000000..a5940b2f0
 +}
 +}
 +#endif
+diff --git a/ide/as3_reference_api.py b/ide/as3_reference_api.py
+index 0ea59d70f..3b74a49ff 100644
+--- a/ide/as3_reference_api.py
++++ b/ide/as3_reference_api.py
+@@ -245,7 +245,27 @@ def property_sections(name, declaration, ru, heading, value_heading, example_hea
+               f"public function set {member}(value:{value_type}):void")
+     intro = (f"Свойство экземпляра `{short}` для чтения и записи." if ru else
+              f"Readable and writable instance property of `{short}`.")
+-    if owner in {"flash.display.Shader", "flash.display.ShaderParameter", "flash.display.ShaderInput", "flash.display.ShaderJob"}:
++    # EN: Stage-owned read-only data, not directly constructible values.
++    # RU: Данные владельца Stage, а не самостоятельно создаваемые объекты.
++    if owner in {"flash.media.StageVideo", "flash.events.StageVideoAvailabilityEvent",
++                 "flash.events.StageVideoEvent"} or name == "flash.display.Stage.stageVideos":
++        notes = {
++            "stageVideos": ("Новый фиксированный вектор доступных плоскостей.", "Fresh fixed vector of available planes."),
++            "depth": ("Знаковая глубина среди видеоплоскостей.", "Signed depth among video planes."),
++            "viewPort": ("Независимый Rectangle в пикселях сцены.", "Independent Rectangle in logical stage pixels."),
++            "videoWidth": ("Ширина представленного кадра; 0 без кадра.", "Presented frame width; 0 without a frame."),
++            "videoHeight": ("Высота представленного кадра; 0 без кадра.", "Presented frame height; 0 without a frame."),
++            "availability": ("Доступность плоскостей хоста.", "Host plane availability."),
++            "status": ("Состояние реального вывода; CPU не является ускорением.", "Presentation state; CPU is not acceleration."),
++            "colorSpace": ("null, если цветовое пространство неизвестно.", "null if source color space is unknown."),
++        }
++        note = notes[member][0 if ru else 1]
++        example = (f"import {owner};\n"
++                   f"function inspect(sample:{short}):void {{\n    trace(sample.{member});\n}}")
++        if member not in {"depth", "viewPort"}:
++            syntax = syntax.split("\n", 1)[0]
++            intro = "Свойство только для чтения." if ru else "Read-only property."
++    elif owner in {"flash.display.Shader", "flash.display.ShaderParameter", "flash.display.ShaderInput", "flash.display.ShaderJob"}:
+         readonly = (short == "ShaderParameter" and member in {"index", "type"} or
+                     short == "ShaderInput" and member in {"index", "channels"} or
+                     short == "ShaderJob" and member == "progress")
+@@ -448,6 +468,9 @@ def constant_sections(name, declaration, ru, heading, value_heading, example_hea
+     short = owner.rsplit(".", 1)[-1]
+     if owner == "Array" and member in ARRAY_FLAGS:
+         purpose = ARRAY_FLAGS[member][ru]
++    elif short == "StageVideoEvent" and member.startswith("RENDER_STATUS_"):
++        purpose = ("Значение поля status, не тип события." if ru else
++                   "Value of the status field, not an event type.")
+     elif owner.startswith("flash.events.") and short.endswith("Event"):
+         purpose = ("Строковый тип события для подписки через addEventListener." if ru else
+                    "Event type string for subscriptions through addEventListener.")
+diff --git a/ide/as3_reference_examples.py b/ide/as3_reference_examples.py
+index 3296097c9..467869791 100644
+--- a/ide/as3_reference_examples.py
++++ b/ide/as3_reference_examples.py
+@@ -431,6 +431,11 @@ def constant_example(name, declaration):
+         return f"var items:Array = {items};\nvar result:* = items.sort(Array.{member});\ntrace(result); // {result}"
+     if declaration.scope == "instance":
+         return f"{import_}function inspect(sample:{short}):void {{\n    trace(sample.{member});\n}}"
++    # EN: Status constants describe a payload, not a subscription.
++    # RU: Константы состояния описывают данные, а не подписку.
++    if short == "StageVideoEvent" and member.startswith("RENDER_STATUS_"):
++        return (f"{import_}function inspect(event:StageVideoEvent):void {{\n"
++                f"    trace(event.status == StageVideoEvent.{member});\n}}")
+     if owner.startswith("flash.events.") and short.endswith("Event"):
+         return (f"{import_}addEventListener({short}.{member}, function(event:{short}):void {{\n"
+                 "    trace(event.type);\n});")
 diff --git a/ide/reference/as3/en/flash.events.StageVideoAvailabilityEvent.md b/ide/reference/as3/en/flash.events.StageVideoAvailabilityEvent.md
 new file mode 100644
 index 000000000..a9c02b1a5
@@ -2752,6 +2824,32 @@ index 000000000..23c1baab0
 +
 +FP10.2: native owner event or availability constants for StageVideo.
 +[API and event fields](../../../../flashVM/doc/AVM2_STAGE_VIDEO_EVENTS.md) · [Tutorial](../../../../flashVM/examples/actionscript/swf11_stage_video_events/README.md).
+diff --git a/ide/reference/as3/flashvm.tsv b/ide/reference/as3/flashvm.tsv
+index 55abe456a..6cf1a583a 100644
+--- a/ide/reference/as3/flashvm.tsv
++++ b/ide/reference/as3/flashvm.tsv
+@@ -377,3 +377,21 @@ flash.events.GesturePhase.ALL	constant	static	ALL:String = "all"	AVM2_GESTURE_EV
+ flash.events.GesturePhase.BEGIN	constant	static	BEGIN:String = "begin"	AVM2_GESTURE_EVENTS
+ flash.events.GesturePhase.END	constant	static	END:String = "end"	AVM2_GESTURE_EVENTS
+ flash.events.GesturePhase.UPDATE	constant	static	UPDATE:String = "update"	AVM2_GESTURE_EVENTS
++flash.display.Stage.stageVideos	property	instance	stageVideos:Vector.<StageVideo>	AVM2_STAGE_VIDEO
++flash.media.StageVideo.depth	property	instance	depth:int	AVM2_STAGE_VIDEO
++flash.media.StageVideo.viewPort	property	instance	viewPort:Rectangle	AVM2_STAGE_VIDEO
++flash.media.StageVideo.videoWidth	property	instance	videoWidth:int	AVM2_STAGE_VIDEO
++flash.media.StageVideo.videoHeight	property	instance	videoHeight:int	AVM2_STAGE_VIDEO
++flash.media.StageVideo.attachNetStream	method	instance	attachNetStream(netStream:NetStream):void	AVM2_STAGE_VIDEO
++flash.media.StageVideoAvailability.AVAILABLE	constant	static	AVAILABLE:String = "available"	AVM2_STAGE_VIDEO_EVENTS
++flash.media.StageVideoAvailability.UNAVAILABLE	constant	static	UNAVAILABLE:String = "unavailable"	AVM2_STAGE_VIDEO_EVENTS
++flash.events.StageVideoAvailabilityEvent.STAGE_VIDEO_AVAILABILITY	constant	static	STAGE_VIDEO_AVAILABILITY:String = "stageVideoAvailability"	AVM2_STAGE_VIDEO_EVENTS
++flash.events.StageVideoAvailabilityEvent.availability	property	instance	availability:String	AVM2_STAGE_VIDEO_EVENTS
++flash.events.StageVideoAvailabilityEvent.clone	method	instance	clone():Event	AVM2_STAGE_VIDEO_EVENTS
++flash.events.StageVideoEvent.RENDER_STATE	constant	static	RENDER_STATE:String = "renderState"	AVM2_STAGE_VIDEO_EVENTS
++flash.events.StageVideoEvent.RENDER_STATUS_ACCELERATED	constant	static	RENDER_STATUS_ACCELERATED:String = "accelerated"	AVM2_STAGE_VIDEO_EVENTS
++flash.events.StageVideoEvent.RENDER_STATUS_SOFTWARE	constant	static	RENDER_STATUS_SOFTWARE:String = "software"	AVM2_STAGE_VIDEO_EVENTS
++flash.events.StageVideoEvent.RENDER_STATUS_UNAVAILABLE	constant	static	RENDER_STATUS_UNAVAILABLE:String = "unavailable"	AVM2_STAGE_VIDEO_EVENTS
++flash.events.StageVideoEvent.status	property	instance	status:String	AVM2_STAGE_VIDEO_EVENTS
++flash.events.StageVideoEvent.colorSpace	property	instance	colorSpace:String	AVM2_STAGE_VIDEO_EVENTS
++flash.events.StageVideoEvent.clone	method	instance	clone():Event	AVM2_STAGE_VIDEO_EVENTS
 diff --git a/ide/reference/as3/ru/flash.events.StageVideoAvailabilityEvent.md b/ide/reference/as3/ru/flash.events.StageVideoAvailabilityEvent.md
 new file mode 100644
 index 000000000..b44122102
