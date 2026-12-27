@@ -207,7 +207,7 @@ extern "C" FVM_Result fvm_movie_drag_prepare(const FVM_MovieRaster *job, unsigne
             {
                 layers->front.allocate(job->width, job->height);
                 compose_desktop_panes(*job, table_end, job->panes.size(), 0, &layers->front.surface);
-                compose_desktop_front(*job->desktop, &layers->front.surface, 0, 0);
+                compose_desktop_front(*job, &layers->front.surface, 0, 0);
                 layers->overlay = &layers->front.surface;
             }
             *out = layers;

@@ -323,7 +323,9 @@ static int take_raster(FVM_PairedView *view, FVM_Context *context, unsigned long
         return success;
     }
     if (frame->owner == view->input_serial && frame->scene == scene &&
-        frame->revision > view->painted_revision && frame->revision <= revision &&
+        (frame->revision > view->painted_revision ||
+            (view->tab_recover_scene && frame->revision == view->painted_revision && frame->scene != view->displayed_scene)) &&
+        frame->revision <= revision &&
         (!frame->scoped || (frame->revision == revision && frame->presented_inputs == view->seen_input)))
     {
         size_t bytes = frame->surface.stride * frame->surface.height;
@@ -337,6 +339,7 @@ static int take_raster(FVM_PairedView *view, FVM_Context *context, unsigned long
         if (success)
         {
             double presented;
+            view->tab_recover_scene = 0;
             paired_frame_finish(frame->capture_ms);
             if (present_start > 0 && fvm_port_monotonic_ms(&presented))
             {

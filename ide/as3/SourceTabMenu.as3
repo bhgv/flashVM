@@ -88,13 +88,13 @@ package desktop {
 
         // EN: Close on an outside press or Escape, keeping keyboard focus off retired rows.
         // RU: Закрыть по нажатию вне меню или Escape, убрав фокус с удаляемых строк.
-        public function dismissOutside(target:*):void {
+        public function dismissOutside(target:*):Boolean {
             var panel:* = this.panel;
             var screen:* = this.stage;
             var button:* = this.trigger;
             var focus:* = screen == null ? null : screen.focus;
             if (panel == null || target == button || (target != null && target.parent == panel)) {
-                return;
+                return false;
             }
             if (focus != null && focus.parent == panel) {
                 screen.focus = button;
@@ -102,6 +102,7 @@ package desktop {
             this.removeChild(panel);
             this.panel = null;
             button.showSelection(false);
+            return true;
         }
     }
 }

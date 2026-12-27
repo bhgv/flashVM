@@ -97,6 +97,12 @@ static int present_async(FVM_PairedView *view, FVM_Context *context, FVM_Object 
     else if (!view->drag_pending)
     {
         /* A pending preview still borrows the old displayed recording. */
+        if (view->raster_pending && view->detached_scene && priority_tab_pending(view))
+        {
+            /* The marked pane is checked against the displayed base before submission.
+             * If admitted, the queue drops the obsolete independent scene. */
+            (void)submit_damage(view, context, revision, scene);
+        }
         if (replace_detached_scene(view, scene))
         {
             const unsigned long superseded = view->detached_scene;
@@ -113,6 +119,12 @@ static int present_async(FVM_PairedView *view, FVM_Context *context, FVM_Object 
         {
             return 0;
         }
+        if (view->tab_presented)
+        {
+            view->tab_presented = 0;
+            *wait_ms = 0;
+            return 1;
+        }
         if (!view->raster_pending)
         {
             damage = submit_damage(view, context, revision, scene);
@@ -120,7 +132,8 @@ static int present_async(FVM_PairedView *view, FVM_Context *context, FVM_Object 
             {
                 *wait_ms = 0;
             }
-            if (damage < 0 || (!damage && revision != view->painted_revision &&
+            if (damage < 0 || (!damage && (revision != view->painted_revision ||
+                (view->tab_recover_scene && scene != view->displayed_scene)) &&
                 !submit_camera(view, context, root, revision, scene)))
             {
                 if (damage < 0)
@@ -154,6 +167,10 @@ static int present_async(FVM_PairedView *view, FVM_Context *context, FVM_Object 
                 }
             }
         }
+    }
+    if (!take_shelf_cards(view, context))
+    {
+        return 0;
     }
     if (shown != view->painted_revision)
     {

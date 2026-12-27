@@ -64,7 +64,7 @@ extern "C" FVM_Result fvm_movie_raster_draw_desktop_profiled(FVM_MovieRaster *jo
     {
         copy_desktop_base(job->desktop->stage.surface, surface);
         compose_desktop_panes(*job, 0, job->panes.size(), 0, surface);
-        compose_desktop_front(*job->desktop, surface, 0, 0);
+        compose_desktop_front(*job, surface, 0, 0);
         desktop_elapsed(start, stats ? &stats->compose_ms : 0);
         return FVM_OK;
     }
@@ -124,7 +124,7 @@ extern "C" FVM_Result fvm_movie_raster_draw_desktop_profiled(FVM_MovieRaster *jo
             const double compose = desktop_elapsed(start, stats ? &stats->raster_ms : 0);
             copy_desktop_base(job->desktop->stage.surface, surface);
             compose_desktop_panes(*job, 0, job->panes.size(), 0, surface);
-            compose_desktop_front(*job->desktop, surface, 0, 0);
+            compose_desktop_front(*job, surface, 0, 0);
             desktop_elapsed(compose, stats ? &stats->compose_ms : 0);
             return FVM_OK;
         }

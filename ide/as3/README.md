@@ -167,6 +167,13 @@ composes the affected rectangle from the saved layers. The project rows
 keep their cached pixels and visual revision. With frame timing enabled,
 `FVM_PAIRED_EDITOR_PATCH` identifies a pane shown by this path.
 
+When switching tabs in the foremost source group, the editor is published
+from its retained window tile. The same group keeps its map tile and the
+project list stays on screen. The left shelf's card highlights are rasterized
+on a separate worker, with only the latest pending selection kept. SDL
+adopts the shelf strip after higher-priority editor work. Timing traces label
+these presentations `FVM_PAIRED_TAB_EDITOR` and `FVM_PAIRED_TAB_SHELF`.
+
 The source editor colors Limbo and ActionScript with the toolchain's generated
 scanners. Each editor slot has an independent background analysis port for
 copied drafts. A scan still running for one tab can finish while another tab

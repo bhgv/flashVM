@@ -29,7 +29,7 @@ static void patch_desktop_overlay(const FVM_MovieRaster &job, const int rect[4],
             stage.pixels + (row + (unsigned)top) * stage.stride + (size_t)left * 4, (size_t)region.width * 4);
     }
     compose_desktop_panes(job, 0, job.panes.size(), 0, &region, left, top);
-    compose_desktop_front(*job.desktop, &region, left, top);
+    compose_desktop_front(job, &region, left, top);
 }
 
 
@@ -102,7 +102,7 @@ static FVM_Result draw_desktop_overlay(FVM_MovieRaster &job, FVM_RasterSurface *
     {
         copy_desktop_base(job.desktop->stage.surface, surface);
         compose_desktop_panes(job, 0, job.panes.size(), 0, surface);
-        compose_desktop_front(*job.desktop, surface, 0, 0);
+        compose_desktop_front(job, surface, 0, 0);
     }
     return FVM_OK;
 }
@@ -150,6 +150,53 @@ static bool matching_pane(const FVM_MovieRaster &recording, const RasterMark &pr
         mark.x == prior.x && mark.y == prior.y && mark.w == prior.w && mark.h == prior.h &&
         mark.left == prior.left && mark.top == prior.top && mark.width == prior.width &&
         mark.height == prior.height && mark.header == prior.header && mark.scale == prior.scale;
+}
+
+
+/* EN/RU: See movie_raster.h. / См. movie_raster.h. */
+extern "C" int fvm_movie_raster_has_shelf(const FVM_MovieRaster *base)
+{
+    return base && base->desktop && base->shelf_cards;
+}
+
+
+/* EN/RU: See movie_raster.h. / См. movie_raster.h. */
+extern "C" FVM_Result fvm_movie_raster_draw_shelf(FVM_MovieRaster *strip)
+{
+    const RasterMark *mark = strip ? shelf_strip(*strip, 0, strip->paints.size()) : 0;
+    if (!mark || !matching_pane(*strip, *mark) || has_display_effects(*strip))
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    // EN: Leave the shared text workers available to the editor.
+    // RU: Оставить общие потоки растра текста редактору.
+    strip->shelf_cards = raster_pane(*strip, *mark, false);
+    return strip->shelf_cards ? FVM_OK : FVM_OUT_OF_MEMORY;
+}
+
+
+/* EN/RU: See movie_raster.h. / См. movie_raster.h. */
+extern "C" int fvm_movie_raster_adopt_shelf(FVM_MovieRaster *base, FVM_MovieRaster *strip,
+    FVM_RasterSurface *surface, int edges[4])
+{
+    if (!fvm_movie_raster_has_shelf(base) || !strip || !strip->shelf_cards || !surface || !surface->pixels ||
+        surface->width != base->width ||
+        surface->height != base->height || !matching_pane(*strip, base->shelf_cards->mark))
+    {
+        return 0;
+    }
+    const RasterMark &mark = strip->shelf_cards->mark;
+    edges[0] = (std::max)(0, mark.x);
+    edges[1] = (std::max)(0, mark.y);
+    edges[2] = (std::min)((int)surface->width, mark.x + (int)mark.w);
+    edges[3] = (std::min)((int)surface->height, mark.y + (int)mark.h);
+    if (edges[0] >= edges[2] || edges[1] >= edges[3])
+    {
+        return 0;
+    }
+    std::swap(base->shelf_cards, strip->shelf_cards);
+    patch_desktop_overlay(*base, edges, surface);
+    return 1;
 }
 
 
@@ -212,6 +259,7 @@ extern "C" int fvm_movie_raster_overlay_at(FVM_MovieRaster *overlay, const FVM_M
         overlay->desktop = new DesktopPlanes;
         overlay->desktop->stage.retain(base->desktop->stage);
         retain_desktop_front(*overlay->desktop, *base->desktop);
+        retain_shelf_cards(*overlay, *base);
         // EN: A table patch keeps the fixed list and its capture stamp.
         // RU: Обновление окна сохраняет неподвижный список и его ревизию.
         if (base->project_rows)

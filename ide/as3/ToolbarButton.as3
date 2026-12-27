@@ -176,13 +176,15 @@ package desktop {
         }
 
 
-        // EN: Synchronize the active appearance with the owning desktop menu.
-        // RU: Синхронизировать выделение кнопки с открытым меню рабочего стола.
-        public function showSelection(active:Boolean):void {
+        // EN: Synchronize the active appearance and report whether it changed.
+        // RU: Синхронизировать выделение кнопки и сообщить об изменении.
+        public function showSelection(active:Boolean):Boolean {
             if (active != this.selected) {
                 this.selected = active;
                 this.paint();
+                return true;
             }
+            return false;
         }
 
 

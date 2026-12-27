@@ -133,6 +133,7 @@ struct FVM_MovieRaster
     fvm_detail::vector<ClipPaintSpan> clip_spans; /* Paint ranges copied for the debugger only. */
     bool record_clip_spans; /* Propagate clip capture to nested recording layers. */
     std::vector<PaneTile *> panes; /* Worker-built tiles in current painter order. */
+    PaneTile *shelf_cards; /* Fixed card strip below the camera outline. */
     PaneTile *project_rows; /* Independent fixed result list used by the foreground. */
     DesktopPlanes *desktop; /* Optional fixed layers for reusable local placements. */
     const FVM_DesktopCapture *capture; /* Borrowed owner-only policy, cleared before transfer. */
@@ -154,6 +155,7 @@ struct FVM_MovieRaster
     ~FVM_MovieRaster()
     {
         delete desktop;
+        delete shelf_cards;
         delete project_rows;
         for (size_t i = 0; i < panes.size(); ++i)
         {
@@ -185,6 +187,7 @@ FVM_MovieRaster *fvm_movie_raster_create(unsigned width, unsigned height, FVM_Ra
         job->record_clip_spans = false;
         job->isolated = false;
         job->desktop = 0;
+        job->shelf_cards = 0;
         job->project_rows = 0;
         job->capture = 0;
         job->reused_panes = 0;

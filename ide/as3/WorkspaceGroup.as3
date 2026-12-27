@@ -235,11 +235,9 @@ package desktop {
 
         // EN: Close this group's command list when the hit is outside its controls.
         // RU: Закрыть список команд группы при попадании за пределами её кнопок.
-        public function dismissTabMenu(target:*):void {
+        public function dismissTabMenu(target:*):Boolean {
             var menu:* = this.sourceMenu;
-            if (menu != null) {
-                menu.dismissOutside(target);
-            }
+            return menu != null && menu.dismissOutside(target);
         }
 
         // EN: Return the current reopen target without relying on the visit order.
