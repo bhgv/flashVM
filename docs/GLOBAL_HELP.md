@@ -1,5 +1,6 @@
 # Global project help
 
+[Graphics device: R12 C ABI](../flashVM/doc/GRAPHICS_DEVICE.md) · [Tutorial](../flashVM/examples/embedding/graphics_device/README.md).
 [MovieClip.isPlaying and cubic GraphicsPath FP11.0](../flashVM/doc/AVM2_TIMELINE_PATHS.md) · [Tutorial](../flashVM/examples/actionscript/swf13_timeline_paths/README.md).
 [System GC hint FP11.0](../flashVM/doc/AVM2_GC_HINT.md) · [Tutorial](../flashVM/examples/actionscript/swf13_gc_hint/README.md).
 

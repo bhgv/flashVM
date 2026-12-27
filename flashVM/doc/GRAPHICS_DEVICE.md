@@ -1,0 +1,89 @@
+# Graphics device: first C ABI layer (R12)
+
+[Русский](GRAPHICS_DEVICE.ru.md) · [Tutorial](../examples/embedding/graphics_device/README.md)
+
+## Purpose and architecture
+
+The portable engine needs a window-system-independent graphics resource
+contract. This layer does not replace the 2D compositor, Scene3D or the
+OpenCL compute provider. It creates a separate native device and common
+buffer registry; a future Context3D binding will own the device and submit
+interpreter/JIT calls through the same C ABI.
+
+```text
+           future Context3D / AS3 / JIT
+                        |
+             common graphics C ABI
+       limits, tokens, loss and restoration
+                   /          \
+             CPU reference   native backend
+                               (mock so far)
+```
+
+This first slice supplies a memory-only CPU provider and an independent
+native provider callback table. The device copies callbacks and takes
+state ownership only on success. All operations run on one owner thread;
+providers cannot re-enter the device or VM. A buffer token combines device
+identity with a monotonically increasing number never reused during that
+device's lifetime. Do not use any copy of a token after destroying the
+device itself. Native GL objects never escape to the host/AVM2.
+
+The logical budget includes two RGBA8 surfaces and buffer lengths, not
+RSS, metadata or transient replacement allocation peaks. Operations cover
+back clear, front publication, packed straight-alpha top-down readback,
+synchronous buffer copying, finish, context loss and empty restoration.
+Old tokens do not become valid again after loss. Configure and upload
+callbacks must be transactional; this trusted provider contract is not
+isolation against faulty native code.
+
+## Not implemented yet
+
+Stage3D, shaders, physical GPUs, vertex/texture formats, pipeline state,
+batched command submission and DisVM binding are not connected. The
+independent mock tests the shared contract and rollback, not GPU
+acceleration. Synchronization is owner-only; no render thread or guest
+command queue yet. R12 remains open.
+
+## Reference
+
+- [fvm_graphics_device_config_init](FVM_GRAPHICS_DEVICE_CONFIG_INIT.md) — Initialize the device limits before creation.
+- [fvm_graphics_device_create](FVM_GRAPHICS_DEVICE_CREATE.md) — Create an owner-thread graphics device with a native provider.
+- [fvm_graphics_device_create_cpu](FVM_GRAPHICS_DEVICE_CREATE_CPU.md) — Create the deterministic memory-only reference device.
+- [fvm_graphics_device_destroy](FVM_GRAPHICS_DEVICE_DESTROY.md) — Release buffers, surfaces, provider context and ownership.
+- [fvm_graphics_device_info](FVM_GRAPHICS_DEVICE_INFO.md) — Observe published scalar state without provider calls.
+- [fvm_graphics_device_configure](FVM_GRAPHICS_DEVICE_CONFIGURE.md) — Replace the back and front images atomically.
+- [fvm_graphics_device_clear](FVM_GRAPHICS_DEVICE_CLEAR.md) — Clear the back image only.
+- [fvm_graphics_device_present](FVM_GRAPHICS_DEVICE_PRESENT.md) — Publish the back image for readback.
+- [fvm_graphics_device_readback](FVM_GRAPHICS_DEVICE_READBACK.md) — Copy the presented front surface into host memory.
+- [fvm_graphics_buffer_create](FVM_GRAPHICS_BUFFER_CREATE.md) — Create a zero-filled native buffer with a non-reused token.
+- [fvm_graphics_buffer_upload](FVM_GRAPHICS_BUFFER_UPLOAD.md) — Copy a validated byte range into an existing buffer.
+- [fvm_graphics_buffer_dispose](FVM_GRAPHICS_BUFFER_DISPOSE.md) — Release a same-device buffer once.
+- [fvm_graphics_device_finish](FVM_GRAPHICS_DEVICE_FINISH.md) — Synchronize native provider work.
+- [fvm_graphics_device_lose](FVM_GRAPHICS_DEVICE_LOSE.md) — Explicitly lose the context and invalidate all resources.
+- [fvm_graphics_device_restore](FVM_GRAPHICS_DEVICE_RESTORE.md) — Restore an empty graphics context.
+
+<!-- source-links:start -->
+## Исходники / Source declarations
+
+Ссылки ведут к объявлениям/определениям в текущем дереве исходников;
+номера строк обновляются скриптом `scripts/link_documentation_sources.py`.
+Source line links describe the current checkout, including in historical notes.
+
+| Символ / Symbol | Вид / Kind | Исходник / Source |
+| --- | --- | --- |
+| `fvm_graphics_buffer_create` | function | [include/flashvm/graphics_device.h:149](../include/flashvm/graphics_device.h#L149) |
+| `fvm_graphics_buffer_dispose` | function | [include/flashvm/graphics_device.h:160](../include/flashvm/graphics_device.h#L160) |
+| `fvm_graphics_buffer_upload` | function | [include/flashvm/graphics_device.h:154](../include/flashvm/graphics_device.h#L154) |
+| `fvm_graphics_device_clear` | function | [include/flashvm/graphics_device.h:134](../include/flashvm/graphics_device.h#L134) |
+| `fvm_graphics_device_config_init` | function | [include/flashvm/graphics_device.h:95](../include/flashvm/graphics_device.h#L95) |
+| `fvm_graphics_device_configure` | function | [include/flashvm/graphics_device.h:128](../include/flashvm/graphics_device.h#L128) |
+| `fvm_graphics_device_create` | function | [include/flashvm/graphics_device.h:104](../include/flashvm/graphics_device.h#L104) |
+| `fvm_graphics_device_create_cpu` | function | [include/flashvm/graphics_device.h:110](../include/flashvm/graphics_device.h#L110) |
+| `fvm_graphics_device_destroy` | function | [include/flashvm/graphics_device.h:116](../include/flashvm/graphics_device.h#L116) |
+| `fvm_graphics_device_finish` | function | [include/flashvm/graphics_device.h:165](../include/flashvm/graphics_device.h#L165) |
+| `fvm_graphics_device_info` | function | [include/flashvm/graphics_device.h:121](../include/flashvm/graphics_device.h#L121) |
+| `fvm_graphics_device_lose` | function | [include/flashvm/graphics_device.h:170](../include/flashvm/graphics_device.h#L170) |
+| `fvm_graphics_device_present` | function | [include/flashvm/graphics_device.h:139](../include/flashvm/graphics_device.h#L139) |
+| `fvm_graphics_device_readback` | function | [include/flashvm/graphics_device.h:144](../include/flashvm/graphics_device.h#L144) |
+| `fvm_graphics_device_restore` | function | [include/flashvm/graphics_device.h:175](../include/flashvm/graphics_device.h#L175) |
+<!-- source-links:end -->

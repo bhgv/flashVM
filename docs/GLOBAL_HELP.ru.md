@@ -1,5 +1,6 @@
 # Глобальная справка проекта
 
+[Графическое устройство: C ABI R12](../flashVM/doc/GRAPHICS_DEVICE.ru.md) · [Пример](../flashVM/examples/embedding/graphics_device/README.ru.md).
 [MovieClip.isPlaying и кубический GraphicsPath FP11.0](../flashVM/doc/AVM2_TIMELINE_PATHS.ru.md) · [Пример](../flashVM/examples/actionscript/swf13_timeline_paths/README.ru.md).
 [System GC hint FP11.0](../flashVM/doc/AVM2_GC_HINT.ru.md) · [Урок](../flashVM/examples/actionscript/swf13_gc_hint/README.ru.md).
 

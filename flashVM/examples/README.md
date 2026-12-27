@@ -4065,3 +4065,7 @@ audio_underruns and optional bounded traces report observations, not DAC behavio
 ### FP11.0: timeline flag and cubic path / Флаг таймлайна и кубический контур
 
 [TimelinePathMovie.as](actionscript/swf13_timeline_paths/TimelinePathMovie.as) · [EN](actionscript/swf13_timeline_paths/README.md) / [RU](actionscript/swf13_timeline_paths/README.ru.md) · [API](../doc/AVM2_TIMELINE_PATHS.md).
+
+### Native graphics device / Нативное графическое устройство
+
+[main.c](embedding/graphics_device/main.c) · [EN](embedding/graphics_device/README.md) / [RU](embedding/graphics_device/README.ru.md) · [API](../doc/GRAPHICS_DEVICE.md).

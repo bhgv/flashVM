@@ -1,5 +1,6 @@
 [Глобальная справка всех компонентов](../docs/GLOBAL_HELP.ru.md)
 
+[Графическое устройство: C ABI, CPU и нативный провайдер (R12)](doc/GRAPHICS_DEVICE.ru.md).
 [MovieClip.isPlaying и кубический GraphicsPath FP11.0](doc/AVM2_TIMELINE_PATHS.ru.md).
 [System.pauseForGCIfCollectionImminent FP11.0](doc/AVM2_GC_HINT.ru.md).
 
@@ -29,7 +30,7 @@
 
 [Сборка из исходников и запрет бинарей в Git](../docs/SOURCE-ONLY.ru.md)
 
-Версия разработки **0.2676** ([VERSION.txt](VERSION.txt)). Текущие этапы
+Версия разработки **0.2677** ([VERSION.txt](VERSION.txt)). Текущие этапы
 [роудмапа](doc/ROADMAP.md) остаются открытыми; текущие доказательства и
 ограничения описаны в [приёмке](doc/RELEASE_ACCEPTANCE.md).
 

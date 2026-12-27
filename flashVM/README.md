@@ -1,5 +1,6 @@
 [Global help for every component](../docs/GLOBAL_HELP.md)
 
+[Graphics device: C ABI, CPU and native provider (R12)](doc/GRAPHICS_DEVICE.md).
 [MovieClip.isPlaying and cubic GraphicsPath FP11.0](doc/AVM2_TIMELINE_PATHS.md).
 [System.pauseForGCIfCollectionImminent FP11.0](doc/AVM2_GC_HINT.md).
 
@@ -29,7 +30,7 @@
 
 [Source-only builds and binary policy](../docs/SOURCE-ONLY.md)
 
-Development version **0.2676** (see [VERSION.txt](VERSION.txt)). New commit subjects
+Development version **0.2677** (see [VERSION.txt](VERSION.txt)). New commit subjects
 start with `v<version> ` and an English description. Increase the subversion before each
 commit and append `-v<version>` before `.zip` in delivered source/Git archive names.
 
