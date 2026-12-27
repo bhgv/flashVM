@@ -60,7 +60,7 @@ the expanded scope and historical reference links.
 | R14 | Vertex/index buffers, programs and textures; vector/byte/bitmap uploads, cube maps, mipmaps, ATF. | Original triangles, upload snapshots, ownership and bounds. |
 | R15 | AGAL 1 binary decoder, validation, IR, CPU evaluator and GLSL generation. | Independent instruction, register, sampler and malformed shader tests. |
 | R16 | Draw pipeline, depth, stencil, blend, culling, scissor, render targets, readback. | Deterministic reference images and readback. |
-| R17 | Desktop OpenGL and GLES/EGL, common Cogl adapter with optional bgfx/ANGLE, then SDL3 GPU and native provider integration; pinned source-first CMake 3.10. [Architecture/build](GRAPHICS_BACKEND_CHOICES.md). | Driver/device tests, explicit fallback, offline builds and provider-specific compiler isolation. |
+| R17 | Desktop OpenGL and GLES/EGL, native Cogl first, optional bgfx adapter/ANGLE where native graphics APIs are unsuitable, then SDL3 GPU and native provider integration; direct source-only vendoring and offline CMake 3.10. [Architecture/build](GRAPHICS_BACKEND_CHOICES.md). | Driver/device tests, explicit fallback, offline builds and provider-specific compiler isolation. |
 | R18 | StageVideo, Stage3D and 2D compositing; resize, visibility, viewport and presentation. | Video/3D/HUD examples with independent layers. |
 | R19 | JIT, GC, threads, budgets, GPU queues, context loss, profiling and debug. | Six ABI checks, unload, stress and teardown. |
 | R20 | Coco/R compiler, linker and Dis IDE: versioned API definitions, Vector, target SWF and ZWS. | Independent Flex/native examples, traces and debug maps. |
