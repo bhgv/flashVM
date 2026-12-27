@@ -89,8 +89,9 @@ ShaderTextures::ShaderTextures() : border_(FVM_PBJ_TEXTURE_CLAMP)
 
 
 /* EN/RU: See shader_job_texture.hpp. / См. shader_job_texture.hpp. */
-FVM_Result ShaderTextures::bind(FVM_Object &data, const FVM_PbjParameterInfo &param,
-    FVM_ExecutionWorkScope &work, size_t &remaining, Binding &binding, const FVM_BitmapState *override_bitmap)
+FVM_Result capture_shader_texture(FVM_Object &data, const FVM_PbjParameterInfo &param,
+    FVM_ExecutionWorkScope &work, size_t &remaining, fvm_detail::vector<float> &cells,
+    FVM_PbjTextureView &view, const FVM_BitmapState *override_bitmap)
 {
     FVM_Context *context = data.owner;
     FVM_Value key;
@@ -159,7 +160,7 @@ FVM_Result ShaderTextures::bind(FVM_Object &data, const FVM_PbjParameterInfo &pa
     {
         return status;
     }
-    binding.cells.resize(count);
+    cells.resize(count);
     if (bitmap)
     {
         /* EN: Consume the original work budget one cell at a time; convert
@@ -180,7 +181,7 @@ FVM_Result ShaderTextures::bind(FVM_Object &data, const FVM_PbjParameterInfo &pa
             }
             status = fvm_pbj_rgba8_texture(bitmap->pixels.begin() + row * row_bytes,
                 row_bytes, width, 1, row_bytes, param.texture_channels,
-                binding.cells.begin() + row * row_cells, row_cells);
+                cells.begin() + row * row_cells, row_cells);
             if (status != FVM_OK)
             {
                 return status;
@@ -196,7 +197,7 @@ FVM_Result ShaderTextures::bind(FVM_Object &data, const FVM_PbjParameterInfo &pa
             {
                 return status;
             }
-            float &out = binding.cells[i];
+            float &out = cells[i];
             if (bytes)
             {
                 if (!byte_cell(*bytes, i, out))
@@ -212,11 +213,11 @@ FVM_Result ShaderTextures::bind(FVM_Object &data, const FVM_PbjParameterInfo &pa
         }
     }
     remaining -= count * sizeof(float);
-    binding.view.cells = binding.cells.begin();
-    binding.view.cell_count = count;
-    binding.view.width = width;
-    binding.view.height = height;
-    binding.view.channels = param.texture_channels;
+    view.cells = cells.begin();
+    view.cell_count = count;
+    view.width = width;
+    view.height = height;
+    view.channels = param.texture_channels;
     return FVM_OK;
 }
 
@@ -276,7 +277,8 @@ FVM_Result ShaderTextures::prepare(FVM_Object &data, const FVM_Pbj *program,
         {
             return FVM_UNSUPPORTED;
         }
-        status = bind(data, param, work, limit, bindings_[offset], offset == 0 ? first_bitmap : 0);
+        status = capture_shader_texture(data, param, work, limit, bindings_[offset].cells,
+            bindings_[offset].view, offset == 0 ? first_bitmap : 0);
         if (status != FVM_OK)
         {
             return status;

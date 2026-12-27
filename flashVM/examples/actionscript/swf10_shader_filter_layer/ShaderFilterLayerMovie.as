@@ -69,8 +69,8 @@ package
             square.filters = [matrix, copy];
             pixels("blue", layer);
 
-            // EN: Reject a second declared texture before altering the old list.
-            // RU: Отвергнуть вторую объявленную текстуру до изменения списка.
+            // EN: Reject an unbound second declared texture before altering the old list.
+            // RU: Отвергнуть непривязанную вторую текстуру до изменения списка.
             try
             {
                 square.filters = [matrix, new ShaderFilter(new Shader(program(true)))];

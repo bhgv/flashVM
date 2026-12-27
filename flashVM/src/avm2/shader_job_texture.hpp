@@ -13,6 +13,17 @@ namespace fvm_avm2
 {
 
 
+/* [GC:] EN: Capture one declared texture into owned cells; use the optional
+ * primary BitmapData override for filter execution. remaining is charged
+ * only on success. No managed reference survives in cells/view.
+ * RU: Снять объявленную текстуру в собственные ячейки; необязательный
+ * основной BitmapData используется для фильтра. remaining уменьшается
+ * только при успехе. В cells/view не сохраняются управляемые ссылки. */
+FVM_Result capture_shader_texture(FVM_Object &data, const FVM_PbjParameterInfo &param,
+    FVM_ExecutionWorkScope &work, size_t &remaining, fvm_detail::vector<float> &cells,
+    FVM_PbjTextureView &view, const FVM_BitmapState *override_bitmap = 0);
+
+
 /* EN: One detached snapshot per declared texture. No AS value or borrowed
  * BitmapData/ByteArray memory is retained during grid execution.
  * RU: Один отдельный снимок на объявленную текстуру. Во время сетки
@@ -34,11 +45,6 @@ class ShaderTextures
     ShaderTextures(const ShaderTextures &);
     ShaderTextures &operator=(const ShaderTextures &);
 
-
-    /* [GC:] EN: Prepare one rooted descriptor and consume snapshot budget.
-     * RU: Подготовить одно удержанное описание, учесть бюджет снимка. */
-    FVM_Result bind(FVM_Object &data, const FVM_PbjParameterInfo &param,
-        FVM_ExecutionWorkScope &work, size_t &remaining, Binding &binding, const FVM_BitmapState *override_bitmap);
 
   public:
 

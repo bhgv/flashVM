@@ -46,10 +46,13 @@ ShaderFilter и Shader с метаданными формата и эффект�
 параметров снова присвойте Shader фильтру, затем присвойте список.
 Идентичность публичного Shader и произвольные динамические поля не
 сохраняются. Общая нативная нагрузка шейдеров ограничена существующим
-пределом списка 32 КиБ: считаются байты программы и точные ячейки double.
+пределом списка 32 КиБ: байты программы, точные параметры double и с 0.2623
+упакованные ячейки дополнительных текстур (четыре байта каждая плюс десять
+байт на дескриптор). Это существующая граница общей нагрузки, не разрешение
+на файл и не правило песочницы.
 
 См. адаптер владельца `read_shader_layer` и `make_shader_layer` в [исходниках](../src/avm2/shader_filter_layer.cpp),
-переносимую запись [`fvm_clip_shader_store`](../src/standard/clip_shader_state.cpp#L59) / [`fvm_clip_shader_restore`](../src/standard/clip_shader_state.cpp#L91) в [исходниках](../src/standard/clip_shader_state.cpp) и
+переносимую запись [`fvm_clip_shader_store`](../src/standard/clip_shader_state.cpp#L224) / [`fvm_clip_shader_restore`](../src/standard/clip_shader_state.cpp#L256) в [исходниках](../src/standard/clip_shader_state.cpp) и
 [туториал AS3](../examples/actionscript/swf10_shader_filter_layer/README.ru.md).
 Программа из исходника проверяет порядок смешанных фильтров, знаковые поля,
 независимые getter, отказ замены, GC, выборку источника и присваивание
@@ -64,8 +67,25 @@ ShaderFilter и Shader с метаданными формата и эффект�
 Каждая копия текстуры входит в бюджет записи и точный ключ кэша;
 [callback выборки](FVM_PBJ_FILTER_TEXTURE_SET_SAMPLE.ru.md) использует границу
 ZERO. При нехватке места ключа — обычное воспроизведение, без устаревшего
-растра. Setter AS3 пока принимает только одну текстуру; его переносимая
-запись отвергает дополнительные нативные нагрузки до реализации захвата. Используется существующий проверенный
+растра. С 0.2623 setter AS3 снимает все объявленные неосновные текстуры
+через общий сервис снимков владельца, используемый ShaderJob. Первая по
+порядку объявления текстура — четырёхканальный источник слоя, даже когда
+её индекс формата больше другого индекса. Другие входы принимают BitmapData,
+LE binary32 ByteArray или Vector.<Number> с допустимыми размерами и конечными
+ячейками. Отсутствие или ошибка входа отклоняют присваивание целого списка.
+Содержимое захватывается при присваивании списка сцене: правки после
+конструктора ShaderFilter, но перед присваиванием, видны; более поздние
+правки удерживаемый слой не меняют.
+
+Переносимая запись сцены хранит необязательные упакованные LE-слова (индекс,
+каналы, ширина, высота, ячейки binary32), точные конечные значения без
+ссылок VM. При чтении filters каждый дополнительный вход — новый
+little-endian ByteArray с восстановленными размерами и position=0; исходный
+тип и идентичность входа не сохраняются. После редактирования копии снова
+присвойте список для публикации новых текстур. [Туториал AS3 с несколькими текстурами](../examples/actionscript/swf10_shader_filter_layer_textures/README.ru.md)
+показывает порядок объявления, снятие BitmapData и Vector, ByteArray getter,
+повторное присваивание, отказ отсутствующего входа, нулевую границу и GC.
+Адаптер использует существующий проверенный
 конечный план, прямой RGBA, ноль за источником; без GPU и сертификации
 исторической альфы/геометрии. Предел оси рабочего растра — 4096;
 частные растровые и float-буферы учитываются в существующем временном
@@ -81,7 +101,7 @@ ZERO. При нехватке места ключа — обычное восп�
 также проверяет отрицательные поля, атомарный отказ бюджета, сохранение
 заполнения и инвалидирование кэша после изменения байткода. Ядро сервиса
 фильтра на C90; внутренний C++ API записи — не новый публичный ABI.
-Следующий шаг — снять дополнительные управляемые ShaderInput в собственные нативные текстуры и восстанавливать независимые дескрипторы.
+Следующие шаги — сравнение исторических границ/альфы и профилей GPU, отменяемое воспроизведение и увеличение профиля нагрузки.
 
 <!-- source-links:start -->
 ## Исходники / Source declarations
@@ -92,8 +112,8 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `fvm_clip_shader_restore` | function | [src/standard/clip_shader_state.cpp:91](../src/standard/clip_shader_state.cpp#L91) |
-| `fvm_clip_shader_store` | function | [src/standard/clip_shader_state.cpp:59](../src/standard/clip_shader_state.cpp#L59) |
+| `fvm_clip_shader_restore` | function | [src/standard/clip_shader_state.cpp:256](../src/standard/clip_shader_state.cpp#L256) |
+| `fvm_clip_shader_store` | function | [src/standard/clip_shader_state.cpp:224](../src/standard/clip_shader_state.cpp#L224) |
 | `FVM_DisplayFilter` | struct | [src/render/display_effects.hpp:88](../src/render/display_effects.hpp#L88) |
 | `FVM_FILTER_SHADER` | enum constant | [src/render/display_effects.hpp:27](../src/render/display_effects.hpp#L27) |
 | `fvm_movie_raster_effect` | function | [src/render/movie_raster.hpp:48](../src/render/movie_raster.hpp#L48) |

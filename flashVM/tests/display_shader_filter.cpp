@@ -193,6 +193,54 @@ void scene_record(FVM_Context *context)
 }
 
 
+/* [GC:] EN: Round-trip packed secondary textures through a portable record.
+ * Test exact cell bits including signed zero and reject malformed shape/index.
+ * RU: Сохранить и прочитать упакованные вторичные текстуры переносимой записи.
+ * Проверить точные биты, включая знаковый ноль, и отказ неверного размера/индекса. */
+void secondary_record(FVM_Context *context)
+{
+    using namespace fvm_movieclip_storage;
+    FVM_DisplayFilter filter = secondary_shader(1, 0);
+    filter.shader_textures[0].cells[1] = -0.0f;
+    fvm_detail::vector<FVM_DisplayFilter> values;
+    values.push_back(filter);
+    FVM_Object *maps[FVM_FILTER_MAX_COUNT] = {0};
+    FVM_Value saved;
+    expect(fvm_clip_filter_store(context, values, maps, saved) == FVM_OK, "store secondary record");
+    FVM_ObjectRootScope root(context, saved.object);
+    values[0].shader_textures[0].cells[0] = 0;
+    expect(fvm_gc_collect(context, 0) == FVM_OK, "GC with stored texture");
+    fvm_detail::vector<FVM_DisplayFilter> restored;
+    expect(fvm_clip_filter_restore(saved.object, restored, maps) == FVM_OK &&
+        restored.size() == 1 && restored[0].shader_textures.size() == 1 &&
+        restored[0].shader_textures[0].index == 2 &&
+        restored[0].shader_textures[0].channels == 4 &&
+        restored[0].shader_textures[0].width == 1 &&
+        !std::memcmp(restored[0].shader_textures[0].cells.begin(),
+            filter.shader_textures[0].cells.begin(), 4 * sizeof(float)), "exact secondary cells");
+    FVM_Object *record = saved.object->indexed.find(0)->second.object;
+    const unsigned long slot = 7 + FVM_PBJ_FLOAT_INPUTS;
+    const FVM_Value original = record->indexed.find(slot)->second;
+    FVM_Value malformed;
+    fvm_value_string(&malformed, "070401000000010000000000803f00000000000000000000803f");
+    record->indexed[slot] = malformed;
+    restored.clear();
+    expect(fvm_clip_filter_restore(saved.object, restored, maps) == FVM_INVALID_ARGUMENT,
+        "reject primary as secondary");
+    record->indexed[slot] = original;
+    filter.shader_textures[0].width = 2;
+    values[0] = filter;
+    FVM_Value rejected = number(19);
+    expect(fvm_clip_filter_store(context, values, maps, rejected) == FVM_OUT_OF_MEMORY &&
+        rejected.number == 19, "invalid dimensions before publication");
+    filter.shader_textures[0].width = FVM_FILTER_MAX_LIST_BYTES;
+    filter.shader_textures[0].cells.resize(FVM_FILTER_MAX_LIST_BYTES * 4U);
+    values[0] = filter;
+    expect(fvm_clip_filter_store(context, values, maps, rejected) == FVM_OUT_OF_MEMORY &&
+        rejected.number == 19, "packed cell budget before publication");
+}
+
+
 #if !defined(NO_GRAPHICS)
 /* EN: Build a filled one-pixel rectangle at an explicit horizontal location.
  * RU: Создать прямоугольник в один пиксель с заданной горизонтальной координатой. */
@@ -334,6 +382,7 @@ int main()
     expect(fvm_config_init(&config) == FVM_OK && fvm_runtime_create(&config, &runtime) == FVM_OK &&
         fvm_context_create(runtime, &context) == FVM_OK, "create managed scene owner");
     scene_record(context);
+    secondary_record(context);
     fvm_context_destroy(context);
     fvm_runtime_destroy(runtime);
 #if !defined(NO_GRAPHICS)

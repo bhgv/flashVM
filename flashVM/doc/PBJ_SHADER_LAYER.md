@@ -47,10 +47,13 @@ The returned list, Shader and arrays are independent; reassign the
 Shader to the filter after editing its parameters, then reassign the list.
 The public Shader identity and arbitrary dynamic fields are not preserved.
 The copied scene shader payload is bounded by the existing 32 KiB filter-list
-limit, counted as program bytes plus exact double cells.
+limit, counted as program bytes, exact double uniform cells, and since
+0.2623 packed additional texture cells (four bytes each plus ten bytes per
+descriptor). This is an existing aggregate payload bound, not a file
+permission or sandbox rule.
 
 See the owner adapter `read_shader_layer` and `make_shader_layer` in [source](../src/avm2/shader_filter_layer.cpp),
-portable record [`fvm_clip_shader_store`](../src/standard/clip_shader_state.cpp#L59) / [`fvm_clip_shader_restore`](../src/standard/clip_shader_state.cpp#L91) in [source](../src/standard/clip_shader_state.cpp), and
+portable record [`fvm_clip_shader_store`](../src/standard/clip_shader_state.cpp#L224) / [`fvm_clip_shader_restore`](../src/standard/clip_shader_state.cpp#L256) in [source](../src/standard/clip_shader_state.cpp), and
 [AS3 walkthrough](../examples/actionscript/swf10_shader_filter_layer/README.md).
 The source-built program exercises mixed order, signed margins, independent
 getters, rejected replacement, GC, actual source sampling and reassigning
@@ -65,8 +68,24 @@ admitted by [the shared C binding set](FVM_PBJ_FILTER_TEXTURE_SET_INIT.md).
 Each copied texture contributes to the recording budget and exact cache key;
 the [sample callback](FVM_PBJ_FILTER_TEXTURE_SET_SAMPLE.md) uses ZERO border.
 Insufficient cache-key capacity selects ordinary replay, never stale output.
-The AS3 setter still accepts only one texture; its portable owner record
-rejects additional native payloads until the managed capture is implemented. It uses
+Since 0.2623 the AS3 setter captures every nonprimary declared texture
+through the same owner-local snapshot service used by ShaderJob. The first
+texture in declaration order is the four-channel layer source, even if its
+wire index is larger than another index. Other inputs accept BitmapData,
+little-endian binary32 ByteArray, or Vector.<Number> with valid finite cells
+and dimensions. Missing or invalid inputs reject the entire assignment.
+Contents are captured when assigning the display list: mutations after
+constructing a ShaderFilter but before assigning the list are visible;
+mutations afterwards do not change the retained layer.
+
+The portable scene record stores optional packed LE words (index, channels,
+width, height, binary32 cells), with exact finite values and no VM reference.
+On reading filters each additional input is a new little-endian ByteArray
+with reconstructed dimensions and position zero; original input type and
+identity are not preserved. Reassign the list after editing the copy to
+publish new texture content. The [multi-texture AS3 tutorial](../examples/actionscript/swf10_shader_filter_layer_textures/README.md)
+demonstrates declaration order, bitmap and vector capture, getter ByteArray,
+reassignment, missing input refusal, zero border and GC. The adapter uses
 the existing checked finite plan, straight RGBA and zero outside the
 source; no GPU or certified historical alpha/geometry parity. The native
 plane axis limit is 4096; private raster and float storage consume the
@@ -81,7 +100,7 @@ opaque alpha, so two black pixels appear inside the viewport after
 expansion. The [regression](../tests/display_shader_filter.cpp) also checks
 negative margins, atomic budget refusal, preserved padding and cache
 invalidation after bytecode modification. The core filter service is C90;
-the internal C++ recording API is not a new public ABI. Next: capture additional managed ShaderInput objects into the owned native texture representation and reconstruct independent descriptors.
+the internal C++ recording API is not a new public ABI. Next: historical source bounds/alpha and GPU profile comparisons, cancellable raster replay and larger resource profiles.
 
 <!-- source-links:start -->
 ## Исходники / Source declarations
@@ -92,8 +111,8 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `fvm_clip_shader_restore` | function | [src/standard/clip_shader_state.cpp:91](../src/standard/clip_shader_state.cpp#L91) |
-| `fvm_clip_shader_store` | function | [src/standard/clip_shader_state.cpp:59](../src/standard/clip_shader_state.cpp#L59) |
+| `fvm_clip_shader_restore` | function | [src/standard/clip_shader_state.cpp:256](../src/standard/clip_shader_state.cpp#L256) |
+| `fvm_clip_shader_store` | function | [src/standard/clip_shader_state.cpp:224](../src/standard/clip_shader_state.cpp#L224) |
 | `FVM_DisplayFilter` | struct | [src/render/display_effects.hpp:88](../src/render/display_effects.hpp#L88) |
 | `FVM_FILTER_SHADER` | enum constant | [src/render/display_effects.hpp:27](../src/render/display_effects.hpp#L27) |
 | `fvm_movie_raster_effect` | function | [src/render/movie_raster.hpp:48](../src/render/movie_raster.hpp#L48) |

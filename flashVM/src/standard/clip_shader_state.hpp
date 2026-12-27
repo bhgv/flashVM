@@ -7,10 +7,12 @@
 #include "../render/display_effects.hpp"
 #include "flashvm/value.h"
 
+#define FVM_FILTER_TEXTURE_HEADER_BYTES 10U /* EN: index, channels, LE width/height. / RU: индекс, каналы, LE ширина/высота. */
 
-/* EN: Admit copied PBJ bytes and exact numeric cells in the list budget.
+
+/* EN: Admit copied PBJ bytes, exact numeric cells and packed textures in the list budget.
  * used receives the increased native payload size only on success.
- * RU: Допустить копии PBJ и точных числовых ячеек в бюджет списка.
+ * RU: Допустить копии PBJ, точных числовых ячеек и текстур в бюджет списка.
  * used увеличивается на размер нативной нагрузки только при успехе. */
 bool fvm_clip_shader_admit(const FVM_DisplayFilter &spec, size_t &used);
 

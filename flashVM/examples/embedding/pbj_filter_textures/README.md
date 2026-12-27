@@ -65,6 +65,6 @@ identity and recording budget.
 ## Current boundaries
 
 The internal renderer admits additional owned packed textures in 0.2622;
-the managed DisplayObject setter remains the single-source profile in
-0.2621. This C API introduces no new managed lifetime, GPU support or
-historical Player guarantee.
+since 0.2623 the [managed setter](../../actionscript/swf10_shader_filter_layer_textures/README.md)
+also captures such inputs. This C API introduces no GPU support or historical
+Player guarantee.

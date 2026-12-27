@@ -4,6 +4,23 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2623 — R08 · Retained additional ShaderInput snapshots for display layers
+
+The [scene setter](PBJ_SHADER_LAYER.md) now uses the same input snapshot
+adapter as ShaderJob, binds the first declared RGBA source, and copies
+the remaining BitmapData, little-endian ByteArray or Number Vector cells
+in wire order. The optional portable graph block stores dimensions and
+exact LE binary32 cells within the existing aggregate 32 KiB bound.
+The typed getter restores independent LE ByteArrays; missing and invalid
+bindings reject before publishing a replacement. The [AS3 tutorial](../examples/actionscript/swf10_shader_filter_layer_textures/README.md)
+verifies assignment timing, independent getters, reassignment, missing
+input, zero border and GC. Local CMake 3.10.3, both ASC variants and
+interpreter/JIT (20 native entries each optimized/unoptimized) passed,
+as did native record, raster, ShaderGrid and ShaderJob tests. GPU,
+historical geometry and cancellation remain open; R08 is not complete.
+Global help: 8130 original documents, 9768 language views, 11086 reachable
+pages (inherited untranslated EN=21, RU=1090).
+
 ## 0.2622 — R08 · Additional native PBJ layer textures
 
 The [C binding set](FVM_PBJ_FILTER_TEXTURE_SET_INIT.md) validates all declared
@@ -24,6 +41,8 @@ once; an invalid shader leaves it intact. The [AS3 tutorial](../examples/actions
 checks signed edges, actual source sampling, getter edits, reassignments and
 GC between ticks in interpreter and native JIT. Native tests verify portable
 record round-trip, malformed coordinate/index and aggregate payload bound.
+[Corrected validation](https://github.com/bhgv/flashVM/actions/runs/52053269521)
+passed on ARM64 and x86-64; the permanent workflow edit was deferred (L166a).
 Retained additional textures, historical geometry and GPU remain open.
 
 ## 0.2620 — R08 · Detached ShaderFilter layer in the native renderer

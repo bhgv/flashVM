@@ -6,6 +6,7 @@
 #include "shader_filter.hpp"
 #include "shader_value.hpp"
 #include "shader_job_uniforms.hpp"
+#include "shader_job_texture.hpp"
 #include "activation.hpp"
 #include "abc_ids.h"
 #include "host_bindings.hpp"
@@ -15,6 +16,7 @@
 #include "../core/object_root_scope.hpp"
 #include "../core/value_vector_root_scope.hpp"
 #include "../standard/base_state.hpp"
+#include "../standard/clip_shader_state.hpp"
 #include "flashvm/pbj_number_plan.h"
 #include <cstring>
 
@@ -69,32 +71,101 @@ struct Plan
 };
 
 
-/* EN: Admit exactly one four-channel texture and RGB/RGBA output. Return its
- * wire index in source only when the program fits the detached layer.
- * RU: Допустить ровно одну четырёхканальную текстуру и выход RGB/RGBA.
- * Вернуть индекс формата в source только для допустимого слоя. */
-FVM_Result primary(const Plan &plan, unsigned int &source)
+/* EN: The first declared texture, not the lowest wire index, is the RGBA
+ * isolated source. Additional declared inputs are independent snapshots.
+ * RU: Первая объявленная текстура, а не минимальный индекс, — отдельный
+ * RGBA-источник. Остальные объявленные входы — независимые снимки. */
+FVM_Result primary(const Plan &plan, FVM_ExecutionWorkScope &work, unsigned int &source)
 {
     if (plan.info.output_count < 3 || plan.info.output_count > 4)
     {
         return FVM_UNSUPPORTED;
     }
-    bool found = false;
-    for (unsigned int index = 0; index < 256; ++index)
+    const size_t records = fvm_pbj_record_count(plan.program);
+    for (size_t i = 0; i < records; ++i)
     {
-        const unsigned int channels = fvm_pbj_float_texture_channels(plan.value, index);
-        if (!channels)
+        FVM_Result status = work.step();
+        FVM_PbjParameterInfo param;
+        if (status == FVM_OK)
+        {
+            status = fvm_pbj_parameter_info(plan.program, i, &param);
+        }
+        if (status == FVM_NOT_FOUND)
         {
             continue;
         }
-        if (found || channels != 4)
+        if (status != FVM_OK)
         {
-            return FVM_UNSUPPORTED;
+            return status;
         }
-        found = true;
-        source = index;
+        if (param.kind == FVM_PBJ_PARAMETER_TEXTURE)
+        {
+            if (param.texture_channels != 4 ||
+                fvm_pbj_float_texture_channels(plan.value, param.texture_index) != 4)
+            {
+                return FVM_UNSUPPORTED;
+            }
+            source = param.texture_index;
+            return FVM_OK;
+        }
     }
-    return found ? FVM_OK : FVM_UNSUPPORTED;
+    return FVM_UNSUPPORTED;
+}
+
+
+/* [GC:] EN: Reuse ShaderJob's typed input snapshot adapter, excluding the
+ * isolated source. Limit the entire encoded shader payload before allocation.
+ * RU: Использовать адаптер снимков типизированных входов ShaderJob, исключив
+ * отдельный источник. Ограничить всю кодируемую нагрузку до выделения. */
+FVM_Result capture_textures(FVM_Object &data, const Plan &plan, FVM_ExecutionWorkScope &work,
+    FVM_DisplayFilter &spec)
+{
+    size_t used = 0;
+    if (!fvm_clip_shader_admit(spec, used))
+    {
+        return FVM_OUT_OF_MEMORY;
+    }
+    size_t remaining = FVM_FILTER_MAX_LIST_BYTES - used;
+    const size_t records = fvm_pbj_record_count(plan.program);
+    for (size_t i = 0; i < records; ++i)
+    {
+        FVM_Result status = work.step();
+        FVM_PbjParameterInfo param;
+        if (status == FVM_OK)
+        {
+            status = fvm_pbj_parameter_info(plan.program, i, &param);
+        }
+        if (status == FVM_NOT_FOUND)
+        {
+            continue;
+        }
+        if (status != FVM_OK)
+        {
+            return status;
+        }
+        if (param.kind != FVM_PBJ_PARAMETER_TEXTURE || param.texture_index == spec.shader_source)
+        {
+            continue;
+        }
+        if (remaining < FVM_FILTER_TEXTURE_HEADER_BYTES)
+        {
+            return FVM_OUT_OF_MEMORY;
+        }
+        remaining -= FVM_FILTER_TEXTURE_HEADER_BYTES;
+        FVM_DisplayShaderTexture texture;
+        FVM_PbjTextureView view;
+        status = capture_shader_texture(data, param, work, remaining, texture.cells, view);
+        if (status != FVM_OK)
+        {
+            return status;
+        }
+        texture.index = param.texture_index;
+        texture.width = view.width;
+        texture.height = view.height;
+        texture.channels = view.channels;
+        spec.shader_textures.push_back(texture);
+    }
+    return FVM_OK;
 }
 
 
@@ -195,6 +266,111 @@ FVM_Result restore_uniforms(FVM_Object &data, const Plan &plan,
 }
 
 
+/* [GC:] EN: Recreate an independently editable LE ByteArray and dimensions
+ * in a new ShaderInput. Caller owns the descriptor; no original input identity.
+ * RU: Воссоздать независимо редактируемый LE ByteArray и размеры в новом
+ * ShaderInput. Дескриптор у вызывающего; без исходной идентичности входа. */
+FVM_Result restore_texture(FVM_Object &data, const FVM_PbjParameterInfo &param,
+    const FVM_DisplayShaderTexture &texture, FVM_ExecutionWorkScope &work)
+{
+    FVM_Context *context = data.owner;
+    fvm_detail::vector<FVM_Value> values(3);
+    FVM_ValueVectorRootScope roots(context, values);
+    FVM_Result status = fvm_native_result(context, fvm_value_string_bytes(&values[0],
+        reinterpret_cast<const char *>(param.name), param.name_size), &values[0]);
+    if (status == FVM_OK)
+    {
+        status = read_dynamic(&data, values[0], values[1]);
+    }
+    if (status != FVM_OK || library_value_id(context, values[1]) != NativeShaderInput ||
+        param.texture_channels != texture.channels || sizeof(float) != 4)
+    {
+        return status == FVM_OK ? FVM_INVALID_ARGUMENT : status;
+    }
+    status = new_byte_array(context, 3, values[2]);
+    if (status != FVM_OK)
+    {
+        return status;
+    }
+    ByteArray *bytes = byte_array(context, values[2]);
+    status = resize_amf_bytes(work, bytes->data, texture.cells.size() * 4U, byte_array_limit(context));
+    if (status != FVM_OK)
+    {
+        return status;
+    }
+    bytes->little = true;
+    for (size_t i = 0; i < texture.cells.size(); ++i)
+    {
+        status = work.step();
+        if (status != FVM_OK)
+        {
+            return status;
+        }
+        uint32_t word = 0;
+        std::memcpy(&word, &texture.cells[i], 4U);
+        write_byte_word(bytes->data.begin() + i * 4U, 4U, true, word);
+    }
+    values[1].object->indexed[LibraryThird] = number(static_cast<double>(texture.width));
+    values[1].object->indexed[LibraryFourth] = number(static_cast<double>(texture.height));
+    values[1].object->indexed[LibraryFifth] = values[2];
+    return FVM_OK;
+}
+
+
+/* [GC:] EN: Validate all bindings against the wire declarations, skipping the
+ * unbound primary input. A malformed portable record cannot publish a getter.
+ * RU: Проверить все привязки по объявлениям, пропуская основной вход без
+ * привязки. Некорректная переносимая запись не публикует getter. */
+FVM_Result restore_textures(FVM_Object &data, const Plan &plan,
+    const FVM_DisplayFilter &spec, FVM_ExecutionWorkScope &work)
+{
+    const FVM_DisplayShaderTexture *bindings[256] = {};
+    for (size_t i = 0; i < spec.shader_textures.size(); ++i)
+    {
+        const FVM_DisplayShaderTexture &texture = spec.shader_textures[i];
+        if (texture.index >= 256 || bindings[texture.index] || texture.index == spec.shader_source)
+        {
+            return FVM_INVALID_ARGUMENT;
+        }
+        bindings[texture.index] = &texture;
+    }
+    size_t restored = 0;
+    const size_t records = fvm_pbj_record_count(plan.program);
+    for (size_t i = 0; i < records; ++i)
+    {
+        FVM_Result status = work.step();
+        FVM_PbjParameterInfo param;
+        if (status == FVM_OK)
+        {
+            status = fvm_pbj_parameter_info(plan.program, i, &param);
+        }
+        if (status == FVM_NOT_FOUND)
+        {
+            continue;
+        }
+        if (status != FVM_OK)
+        {
+            return status;
+        }
+        if (param.kind != FVM_PBJ_PARAMETER_TEXTURE || param.texture_index == spec.shader_source)
+        {
+            continue;
+        }
+        if (param.texture_index >= 256 || !bindings[param.texture_index])
+        {
+            return FVM_INVALID_ARGUMENT;
+        }
+        status = restore_texture(data, param, *bindings[param.texture_index], work);
+        if (status != FVM_OK)
+        {
+            return status;
+        }
+        ++restored;
+    }
+    return restored == spec.shader_textures.size() ? FVM_OK : FVM_INVALID_ARGUMENT;
+}
+
+
 /* [GC:] EN: Convert shader admission errors, while preserving engine failures.
  * RU: Преобразовать ошибки допуска, сохраняя ошибки исполнения движка. */
 FVM_Result admission_error(FVM_Context *context, FVM_Result status)
@@ -248,7 +424,7 @@ FVM_Result read_shader_layer(FVM_Context *context, FVM_Object *filter, FVM_Displ
     }
     if (status == FVM_OK)
     {
-        status = primary(plan, out.shader_source);
+        status = primary(plan, work, out.shader_source);
     }
     FVM_PbjFloatGrid grid = {};
     grid.coordinate = FVM_PBJ_GRID_NO_COORDINATE;
@@ -263,6 +439,7 @@ FVM_Result read_shader_layer(FVM_Context *context, FVM_Object *filter, FVM_Displ
         out.shader_coordinate = grid.coordinate;
         out.shader_code = bytes->data;
         shader_filter_extensions(*filter, out.shader_extensions);
+        status = capture_textures(*data.object, plan, work, out);
     }
     return admission_error(context, status);
 }
@@ -271,6 +448,11 @@ FVM_Result read_shader_layer(FVM_Context *context, FVM_Object *filter, FVM_Displ
 /* [GC:] EN/RU: See shader_filter_layer.hpp. / См. shader_filter_layer.hpp. */
 FVM_Result make_shader_layer(FVM_Context *context, const FVM_DisplayFilter &spec, FVM_Object **out)
 {
+    size_t used = 0;
+    if (!fvm_clip_shader_admit(spec, used))
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
     FVM_ExecutionWorkScope work(context);
     Plan plan;
     FVM_Result status = charge_byte_array(work, spec.shader_code.size());
@@ -281,7 +463,7 @@ FVM_Result make_shader_layer(FVM_Context *context, const FVM_DisplayFilter &spec
     unsigned int source = 0;
     if (status == FVM_OK)
     {
-        status = primary(plan, source);
+        status = primary(plan, work, source);
     }
     if (status != FVM_OK || plan.info.input_count != spec.shader_input.size() || source != spec.shader_source)
     {
@@ -305,6 +487,10 @@ FVM_Result make_shader_layer(FVM_Context *context, const FVM_DisplayFilter &spec
     {
         const FVM_Value data = load_slot(values[1].object, LibraryFirst);
         status = restore_uniforms(*data.object, plan, spec, work);
+        if (status == FVM_OK)
+        {
+            status = restore_textures(*data.object, plan, spec, work);
+        }
     }
     if (status == FVM_OK)
     {

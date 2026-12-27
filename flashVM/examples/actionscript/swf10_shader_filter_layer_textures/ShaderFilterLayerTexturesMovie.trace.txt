@@ -1,0 +1,10 @@
+captured 0 ffffff00 ff0000ff 0
+getter true 2 1 littleEndian 32 0.25
+cells 1 1 0 1
+getter detached 0 ffffff00 ff0000ff 0
+reassigned 0 ff00ffff ff0000ff 0
+missing rejected 1
+after rejection 0 ff00ffff ff0000ff 0
+after gc 0 1 1 1
+after gc pixels 0 ff00ffff ff0000ff 0
+cleared 0 ff00ff00 ff00ff00 0

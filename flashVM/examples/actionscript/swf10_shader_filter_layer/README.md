@@ -41,7 +41,7 @@ python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py \
    Edit its public Shader to blue and reassign that Shader to its filter:
    the scene stays red until the new list is published.
 5. Apply a ColorMatrixFilter after PBJ to map blue to green. Reverse the order
-   to leave blue. Introducing a shader with a second texture causes an
+   to leave blue. Introducing a shader with an unbound second texture causes an
    exception before replacing the old list.
 6. On the second ENTER_FRAME the old temporary objects have become
    unreachable; host GC occurred between ticks. Check the copied layer and
@@ -58,8 +58,8 @@ JIT case. Cleanup disposes temporary BitmapData and removes the event listener.
 
 ## Limits
 
-This initial finite layer profile supports one declared RGBA texture,
-RGB/RGBA output, a 32 KiB aggregate native PBJ-code/uniform payload per
-filter list, signed margins and device-pixel alpha coverage. It is not a
-claim of historical Flash Player equality. Additional retained textures,
-GPU and VM polling during replay remain open; see the [journal](../../../doc/SWF_HOST_LIMITS.md).
+This example uses one declared RGBA texture; the current layer also supports
+additional bound inputs (see the [multi-texture tutorial](../swf10_shader_filter_layer_textures/README.md)).
+The finite profile supports RGB/RGBA output, an aggregate 32 KiB PBJ payload
+per filter list, signed margins and device-pixel alpha coverage. It is not a
+claim of historical Flash Player equality. GPU and VM polling during replay remain open; see the [journal](../../../doc/SWF_HOST_LIMITS.md).
