@@ -24,6 +24,8 @@ The explicit [profile constructor](FVM_PBJ_NUMBER_PLAN_CREATE_PROFILE.md) can in
 
 The [preparation poll](PBJ_PREPARE_POLL.md) can interrupt compile and padding passes with the same transactional plan ownership as the original entry.
 
+Raw bool inputs are not normalized at the API boundary. The finite CPU [XOR/B2I profile](PBJ_FLOAT_PLAN.md) validates canonical 0/1 only when those instructions execute; a noncanonical operand refuses the current sample without publishing it.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

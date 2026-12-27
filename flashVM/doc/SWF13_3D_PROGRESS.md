@@ -4,6 +4,21 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2629 — R08 · Canonical boolean XOR and B2I instructions
+
+The private typed C90 decoder and evaluator now admit XOR and B2I
+for canonical bool cells in the int bank. Each supports scalar and vector
+masks, initialized reads and overlapping source/destination with snapshot
+semantics. The C regression covers the full XOR truth table, bank errors,
+aliased swizzles and late lane failure without partial publication.
+The [numeric C tutorial](../examples/embedding/pbj_number/README.md)
+converts the comparison result via B2I; the
+[SWF 10 ShaderJob tutorial](../examples/actionscript/swf10_shader_number/README.md)
+exercises changed uniform values and target preservation. The public ABI is
+unchanged. Historical noncanonical XOR/B2I and vector reductions remain
+open; this is a documented finite CPU profile. The local executor remains
+offline; native CI validates the candidate.
+
 ## 0.2628 — R08 · Immutable PBJ directory summary
 
 The directory fill pass retains the last output index and IF/SELECT

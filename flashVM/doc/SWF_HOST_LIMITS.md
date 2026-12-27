@@ -245,6 +245,8 @@ Use a stable ID, series/commit or run, date, exact attempted operation, observed
 | L172 / 0.2627 | Detached raster C ABI provides independent preparation and operation-aware sample callbacks without VM access. | Remaining rasterization is not polled; the static operation count is an upper bound, not an executed branch trace. Completed cache hits do not poll; a completed earlier cache can survive later-layer refusal. |
 | L173 / 0.2628 | Local executor disconnected after the strict C90 historical-bank and selected-output test. Directory summary replaces two additional traversals without changing bank semantics. | Local rerun unavailable. The source candidate is reproduced from published 0.2627 via GitHub; server-side source, regression and both-engine checks required. |
 
+| L174 / 0.2629 | The finite CPU XOR/B2I profile supports canonical boolean cells; raw noncanonical values fail the operation without replacing a published target. | Historical results for raw values, vector comparisons and ANY/ALL are unverified. Local executor remains offline. ARM64 attempt 1 caught a nonconstant aggregate initializer in the C90 regression; replace it with an assignment and repeat strict checks before publication. |
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

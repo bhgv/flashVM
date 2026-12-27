@@ -11,3 +11,6 @@ restored 8 4 -5 2 0.5 1.5
 type 8 4 -5 2 1.5
 null cell 8 4 -5 2 1.5
 nonfinite 8 4 -5 2 1.5
+boolean xor 4 1 0 1 0
+boolean updated 4 0 1 0 1
+boolean rejected 4 0 1 0 1

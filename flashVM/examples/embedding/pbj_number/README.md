@@ -2,16 +2,13 @@
 
 [Русский](README.ru.md) · [Guide](../../../doc/PBJ_NUMBER_PLAN.md) · [AS3 tutorial](../../actionscript/swf10_shader_number/README.md)
 
-The [example](main.c) passes 16777217 into an integer register. Float cannot represent this value exactly. Equality against an integer constant is evaluated before conversion to float, so it must return one.
+The [example](main.c) passes 16777217 into an integer register. Float cannot represent this value exactly. Equality against an integer constant is evaluated before conversion to float. B2I converts the canonical comparison result (0/1) to int, then I2F to float: expect one.
 
 ## Build and run from the repository root
 
 ```sh
 cc -std=c90 -pedantic-errors -IflashVM/include \
-  flashVM/src/capi/pbj.c flashVM/src/capi/pbj_scan.c \
-  flashVM/src/capi/pbj_binary32.c flashVM/src/capi/pbj_float_decode.c \
-  flashVM/src/capi/pbj_float_plan.c flashVM/src/capi/pbj_float_eval.c \
-  flashVM/src/capi/pbj_float_flow.c flashVM/src/capi/pbj_float_typed.c \
+  flashVM/src/capi/pbj*.c \
   flashVM/examples/embedding/pbj_number/main.c -lm -o /tmp/pbj-number
 /tmp/pbj-number
 ```

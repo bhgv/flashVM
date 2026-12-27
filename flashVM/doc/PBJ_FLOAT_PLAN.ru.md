@@ -70,8 +70,15 @@ CPU-слой компилирует неизменяемый каталог за
   [закреплённому рендереру Ruffle](https://github.com/ruffle-rs/ruffle/blob/02ba23c03a2c777d05ccc74af0cd5d733a23aebd/render/naga-pixelbender/src/lib.rs).
   Для NOT также есть [независимая историческая трасса](https://github.com/ruffle-rs/ruffle/tree/02ba23c03a2c777d05ccc74af0cd5d733a23aebd/tests/tests/swfs/avm2/pixelbender_logicalnot).
   Для публичных int/bool-входов используйте [числовой API](PBJ_NUMBER_PLAN.ru.md).
-  XOR, векторные сравнения и прочие
-  преобразования остаются открытыми. [Регрессия C](../tests/pbj_integer.c) ·
+  XOR (0x2f) и B2I (0x3a) допускают канонические bool-ячейки (0 или 1)
+  в int-банке: от одного до четырёх каналов равной ширины, обычные маски
+  и swizzle. XOR читает прежнее назначение и даёт 1 при неравенстве;
+  B2I копирует каноническое значение. Неканонический операнд вызывает
+  отказ при исполнении без публикации результата. Этот конечный CPU-профиль
+  опирается на [описание языка](https://www.mcjones.org/paul/PixelBenderReference.pdf)
+  и [закреплённый декодер команд](https://github.com/ruffle-rs/ruffle/blob/02ba23c03a2c777d05ccc74af0cd5d733a23aebd/render/pixel_bender/src/parser.rs);
+  они не устанавливают историческое поведение сырых bool.
+  Векторные сравнения, ANY/ALL и прочие преобразования остаются открытыми. [Регрессия C](../tests/pbj_integer.c) ·
   [Туториал C](../examples/embedding/pbj_integer/README.ru.md) ·
   [AS3](../examples/actionscript/swf10_shader_integer/README.ru.md).
 - Структурные IF/ELSE/ENDIF и скалярный SELECT. IF принимает

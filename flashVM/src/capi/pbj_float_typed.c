@@ -25,7 +25,8 @@ int pbjf_typed_opcode(unsigned int opcode)
         opcode == PBJF_OP_INT_FLOAT || opcode == PBJF_OP_FLOAT_BOOL ||
         opcode == PBJF_OP_BOOL_FLOAT || opcode == PBJF_OP_INT_BOOL ||
         opcode == PBJF_OP_LOGICAL_NOT || opcode == PBJF_OP_LOGICAL_AND ||
-        opcode == PBJF_OP_LOGICAL_OR;
+        opcode == PBJF_OP_LOGICAL_OR || opcode == PBJF_OP_LOGICAL_XOR ||
+        opcode == PBJF_OP_BOOL_INT;
 }
 
 
@@ -36,7 +37,8 @@ static int integer_binary(unsigned int opcode)
     return opcode == FVM_PBJ_OP_ADD || opcode == PBJF_OP_SUB ||
         opcode == PBJF_OP_MUL || opcode == PBJF_OP_DIV || opcode == PBJF_OP_MOD ||
         opcode == PBJF_OP_MIN || opcode == PBJF_OP_MAX ||
-        opcode == PBJF_OP_LOGICAL_AND || opcode == PBJF_OP_LOGICAL_OR;
+        opcode == PBJF_OP_LOGICAL_AND || opcode == PBJF_OP_LOGICAL_OR ||
+        opcode == PBJF_OP_LOGICAL_XOR;
 }
 
 
@@ -114,7 +116,8 @@ FVM_Result pbjf_decode_typed(const FVM_PbjRecord *record,
             return FVM_UNSUPPORTED;
         }
     } else if (record->opcode == PBJF_OP_MOV || record->opcode == PBJF_OP_INT_BOOL ||
-        record->opcode == PBJF_OP_LOGICAL_NOT || integer_binary(record->opcode)) {
+        record->opcode == PBJF_OP_LOGICAL_NOT || record->opcode == PBJF_OP_BOOL_INT ||
+        integer_binary(record->opcode)) {
         if (!dst_int || !src_int) {
             return FVM_UNSUPPORTED;
         }
@@ -159,6 +162,14 @@ FVM_Result pbjf_decode_typed(const FVM_PbjRecord *record,
 static unsigned long magnitude(long n)
 {
     return n < 0 ? (unsigned long)(-(n + 1L)) + 1UL : (unsigned long)n;
+}
+
+
+/* EN: Only canonical bool values have confirmed language semantics for XOR/B2I.
+ * RU: Только для канонических bool подтверждена семантика языка XOR/B2I. */
+static int canonical_boolean(long value)
+{
+    return value == 0 || value == 1;
 }
 
 
@@ -207,6 +218,12 @@ static FVM_Result integer_calculate(unsigned int opcode, long left, long right, 
         return FVM_OK;
     case PBJF_OP_LOGICAL_OR:
         *value = left != 0 || right != 0;
+        return FVM_OK;
+    case PBJF_OP_LOGICAL_XOR:
+        if (!canonical_boolean(left) || !canonical_boolean(right)) {
+            return FVM_ERROR;
+        }
+        *value = left != right;
         return FVM_OK;
     default:
         return FVM_UNSUPPORTED;
@@ -270,6 +287,14 @@ FVM_Result pbjf_execute_typed(const PbjfOp *op, float registers[][PBJF_LANES],
         case PBJF_OP_INT_FLOAT:
             values[i] = integers[op->src][op->src_lane[i]];
             break;
+        case PBJF_OP_BOOL_INT:
+            /* EN: Do not guess historical conversion of raw noncanonical cells.
+             * RU: Не угадывать историческое преобразование сырых неканонических ячеек. */
+            values[i] = integers[op->src][op->src_lane[i]];
+            if (!canonical_boolean(values[i])) {
+                return FVM_ERROR;
+            }
+            break;
         case PBJF_OP_BOOL_FLOAT:
             /* EN: Reference historical bool-to-float produces zero, unlike i2f.
              * RU: Историческое bool-to-float в эталоне выдаёт ноль, в отличие от i2f. */
@@ -289,6 +314,7 @@ FVM_Result pbjf_execute_typed(const PbjfOp *op, float registers[][PBJF_LANES],
         case PBJF_OP_MAX:
         case PBJF_OP_LOGICAL_AND:
         case PBJF_OP_LOGICAL_OR:
+        case PBJF_OP_LOGICAL_XOR:
             status = integer_calculate(op->opcode, integers[op->dst][op->dst_lane[i]],
                 integers[op->src][op->src_lane[i]], &values[i]);
             if (status != FVM_OK) {

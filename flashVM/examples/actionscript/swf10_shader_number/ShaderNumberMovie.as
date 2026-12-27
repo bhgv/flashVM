@@ -83,6 +83,50 @@ package
             verifyFailure(job, target, "null cell");
             integers.value = [NaN, 0];
             verifyFailure(job, target, "nonfinite");
+            checkBooleanOperations();
+        }
+
+
+        // EN: Execute two-lane XOR and B2I through the shared numeric plan.
+        // RU: Исполнить двухканальные XOR и B2I через общий числовой план.
+        private function checkBooleanOperations():void
+        {
+            var b:ByteArray = new ByteArray();
+            b.endian = Endian.LITTLE_ENDIAN;
+            b.writeByte(0xa5);
+            b.writeInt(1);
+            parameter(b, 1, 14, 0x8001, 12, "lhs");
+            parameter(b, 1, 14, 0x8002, 12, "rhs");
+            parameter(b, 2, 2, 0, 12, "output");
+            operation(b, 0x2f, 0x8001, 0xc1, 0x8002, 0x10);
+            operation(b, 0x3a, 0x8003, 0xc1, 0x8001, 0x10);
+            operation(b, 0x1f, 0, 0xc1, 0x8003, 0x10);
+
+            var shader:Shader = new Shader(b);
+            var lhs:ShaderParameter = shader.data.lhs;
+            var rhs:ShaderParameter = shader.data.rhs;
+            var target:Vector.<Number> = new Vector.<Number>();
+            var job:ShaderJob = new ShaderJob(shader, target, 2, 1);
+            lhs.value = [0, 1];
+            rhs.value = [1, 1];
+            job.start(true);
+            trace("boolean xor", target.length, target[0], target[1], target[2], target[3]);
+            lhs.value = [1, 1];
+            rhs.value = [1, 0];
+            job.start(true);
+            trace("boolean updated", target.length, target[0], target[1], target[2], target[3]);
+            // EN: A noncanonical second lane must not replace the target.
+            // RU: Неканонический второй канал не должен заменять результат.
+            rhs.value = [0, 2];
+            try
+            {
+                job.start(true);
+                trace("unexpected boolean success");
+            }
+            catch (e:Error)
+            {
+                trace("boolean rejected", target.length, target[0], target[1], target[2], target[3]);
+            }
         }
 
 

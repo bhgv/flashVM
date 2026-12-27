@@ -76,7 +76,7 @@ Source line links describe the current checkout, including in historical notes.
 | `FVM_PbjFilterRender` | struct | [include/flashvm/pbj_filter_render.h:18](../include/flashvm/pbj_filter_render.h#L18) |
 | `FVM_PbjFilterTextureBinding` | struct | [include/flashvm/pbj_filter_textures.h:18](../include/flashvm/pbj_filter_textures.h#L18) |
 | `FVM_PbjFilterTextureSet` | struct | [include/flashvm/pbj_filter_textures.h:26](../include/flashvm/pbj_filter_textures.h#L26) |
-| `FVM_PbjFloatPlan` | struct | [src/capi/pbj_float_private.h:113](../src/capi/pbj_float_private.h#L113) |
+| `FVM_PbjFloatPlan` | struct | [src/capi/pbj_float_private.h:115](../src/capi/pbj_float_private.h#L115) |
 | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |
 | `FVM_UNSUPPORTED` | enum constant | [include/flashvm/flashvm.h:48](../include/flashvm/flashvm.h#L48) |
 <!-- source-links:end -->

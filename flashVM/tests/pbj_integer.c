@@ -155,6 +155,45 @@ static int alias(void)
 }
 
 
+/* EN: XOR and B2I must snapshot overlapping lanes and reject a late
+ * noncanonical cell without publishing any output.
+ * RU: XOR и B2I сохраняют перекрывающиеся каналы и отвергают позднюю
+ * неканоническую ячейку без публикации результата. */
+static int boolean_vector(unsigned int op, unsigned long second, FVM_Result wanted)
+{
+    unsigned char b[128] = {FVM_PBJ_OP_VERSION, 1, 0, 0, 0};
+    float expected[2] = {1, 0};
+    size_t p = 5;
+
+    p = output_parameter(b, p, 2);
+    p = load_integer(b, p, 0x8001, 8, 0);
+    p = load_integer(b, p, 0x8001, 4, second);
+    expected[1] = op == 0x2f ? 1.0f : 0.0f;
+    p = operation(b, p, op, 0x8001, 0xc1, 0x8001, 0x40);
+    p = operation(b, p, 0x1f, 0, 0xc1, 0x8001, 0x10);
+    return verify(b, p, expected, 2, wanted, "aliased canonical boolean");
+}
+
+
+/* EN: Fail on the second lane, after evaluating the first; neither output
+ * cell can be published by the sampled plan.
+ * RU: Отказ на втором канале после вычисления первого; ни одна ячейка
+ * результата не может быть опубликована планом. */
+static int boolean_late_failure(unsigned int op)
+{
+    unsigned char b[128] = {FVM_PBJ_OP_VERSION, 1, 0, 0, 0};
+    size_t p = 5;
+
+    p = output_parameter(b, p, 2);
+    p = load_integer(b, p, 0x8001, 12, 1);
+    p = load_integer(b, p, 0x8002, 8, 0);
+    p = load_integer(b, p, 0x8002, 4, 2);
+    p = operation(b, p, op, 0x8001, 0xc1, 0x8002, 0x10);
+    p = operation(b, p, 0x1f, 0, 0xc1, 0x8001, 0x10);
+    return verify(b, p, NULL, 2, FVM_ERROR, "late boolean error");
+}
+
+
 /* EN: Reject uninitialized binary left operands and cross-bank logic.
  * RU: Отвергнуть неинициализированный левый операнд и логику разных банков. */
 static int rejected(unsigned int mode)
@@ -170,11 +209,19 @@ static int rejected(unsigned int mode)
         p = operation(b, p, 0x2d, 0x8002, 0x80, 0x8001, 0);
     } else if (mode == 2) {
         p = operation(b, p, 0x2c, 0, 0x80, 0x8001, 0);
-    } else {
+    } else if (mode == 3) {
         p = operation(b, p, 0x38, 0, 0x80, 0x8002, 0);
+    } else if (mode == 4) {
+        p = operation(b, p, 0x2f, 0x8002, 0x80, 0x8001, 0);
+    } else if (mode == 5) {
+        p = operation(b, p, 0x3a, 0x8001, 0x80, 0x8002, 0);
+    } else if (mode == 6) {
+        p = operation(b, p, 0x3a, 0, 0x80, 0x8001, 0);
+    } else {
+        p = operation(b, p, 0x2f, 0x8001, 0x80, 0, 0);
     }
     p = operation(b, p, 0x1f, 0, 0x80, 0x8001, 0);
-    return verify(b, p, NULL, 1, mode == 2 ? FVM_UNSUPPORTED : FVM_INVALID_ARGUMENT, "bad operand");
+    return verify(b, p, NULL, 1, (mode == 2 || mode >= 6) ? FVM_UNSUPPORTED : FVM_INVALID_ARGUMENT, "bad operand");
 }
 
 
@@ -208,15 +255,26 @@ int main(void)
     ok = binary(0x2d, 2, 0, 0, FVM_OK) && ok;
     ok = binary(0x2e, 0, 0xffffffffUL, 1, FVM_OK) && ok;
     ok = binary(0x2e, 0, 0, 0, FVM_OK) && ok;
+    ok = binary(0x2f, 0, 0, 0, FVM_OK) && ok;
+    ok = binary(0x2f, 0, 1, 1, FVM_OK) && ok;
+    ok = binary(0x2f, 1, 0, 1, FVM_OK) && ok;
+    ok = binary(0x2f, 1, 1, 0, FVM_OK) && ok;
+    ok = binary(0x2f, 2, 0, 0, FVM_ERROR) && ok;
+    ok = binary(0x2f, 1, 0xffffffffUL, 0, FVM_ERROR) && ok;
+    ok = boolean_vector(0x2f, 1, FVM_OK) && ok;
+    ok = boolean_vector(0x3a, 1, FVM_OK) && ok;
+    ok = boolean_vector(0x3a, 0xffffffffUL, FVM_ERROR) && ok;
+    ok = boolean_late_failure(0x2f) && ok;
+    ok = boolean_late_failure(0x3a) && ok;
     for (i = 0; i < sizeof(bits) / sizeof(bits[0]); ++i) {
         ok = historical(bits[i]) && ok;
     }
     ok = alias() && ok;
-    for (i = 0; i < 4; ++i) {
+    for (i = 0; i < 8; ++i) {
         ok = rejected(i) && ok;
     }
     if (ok) {
-        puts("PBJ checked integer and historical logic cases passed (32)");
+        puts("PBJ checked integer and historical logic cases passed (47)");
     }
     return ok ? 0 : 1;
 }

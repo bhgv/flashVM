@@ -70,8 +70,15 @@ backend for [ShaderJob](AVM2_SWF10_SHADER_JOB.md) via the [C grid API](PBJ_GRID.
   following the [pinned Ruffle renderer](https://github.com/ruffle-rs/ruffle/blob/02ba23c03a2c777d05ccc74af0cd5d733a23aebd/render/naga-pixelbender/src/lib.rs).
   NOT also has an [independent historical trace](https://github.com/ruffle-rs/ruffle/tree/02ba23c03a2c777d05ccc74af0cd5d733a23aebd/tests/tests/swfs/avm2/pixelbender_logicalnot).
   For public int/bool input use [the numeric API](PBJ_NUMBER_PLAN.md).
-  XOR, vector comparisons and unlisted
-  conversions remain open. [C regression](../tests/pbj_integer.c) ·
+  XOR (0x2f) and B2I (0x3a) admit canonical boolean cells (0 or 1)
+  in the int bank, one to four equal-width lanes, with ordinary masks and
+  swizzles. XOR reads the previous destination and returns 1 for unequal
+  operands; B2I copies the canonical value. Each rejects a noncanonical
+  operand at execution with no published output. This finite CPU profile follows
+  the [language reference](https://www.mcjones.org/paul/PixelBenderReference.pdf)
+  and the [pinned opcode parser](https://github.com/ruffle-rs/ruffle/blob/02ba23c03a2c777d05ccc74af0cd5d733a23aebd/render/pixel_bender/src/parser.rs);
+  the historical raw-bool behavior is not established by those sources.
+  Vector comparisons, ANY/ALL and unlisted conversions remain open. [C regression](../tests/pbj_integer.c) ·
   [C tutorial](../examples/embedding/pbj_integer/README.md) ·
   [AS3](../examples/actionscript/swf10_shader_integer/README.md).
 - Structured IF/ELSE/ENDIF and scalar SELECT. IF uses an initialized int-bank

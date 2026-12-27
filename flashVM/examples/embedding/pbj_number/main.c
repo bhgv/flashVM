@@ -22,6 +22,7 @@ int main(void)
         0xa1, 2, 1, 0, 0, 8, 'y', 0,             /* EN/RU: float output / выход. */
         0x32, 2, 128, 0x80, 1, 0, 0, 1,         /* EN: LOAD int; RU: загрузить int. */
         0x28, 1, 128, 0x80, 2, 128, 0, 0,       /* EN: EQ to i0.r; RU: сравнить. */
+        0x3a, 0, 128, 0x80, 0, 128, 0, 0,       /* EN: B2I; RU: bool в int. */
         0x1f, 0, 0, 0x80, 0, 128, 0, 0          /* EN: To float; RU: во float. */
     };
     FVM_Pbj *program = NULL;          /* EN: Owned parsed data; RU: владеемый каталог. */

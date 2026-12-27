@@ -2,16 +2,13 @@
 
 [English](README.md) · [Руководство](../../../doc/PBJ_NUMBER_PLAN.ru.md) · [Туториал AS3](../../actionscript/swf10_shader_number/README.ru.md)
 
-[Пример](main.c) передаёт 16777217 в целый регистр. Float не представляет это число точно. Сравнение с целой константой выполняется до преобразования результата во float, поэтому должно вернуть единицу.
+[Пример](main.c) передаёт 16777217 в целый регистр. Float не представляет это число точно. Сравнение с целой константой выполняется до преобразования результата во float. Канонический bool результата (0/1) преобразуется командой B2I в int, затем I2F во float: ожидается единица.
 
 ## Сборка и запуск из корня репозитория
 
 ```sh
 cc -std=c90 -pedantic-errors -IflashVM/include \
-  flashVM/src/capi/pbj.c flashVM/src/capi/pbj_scan.c \
-  flashVM/src/capi/pbj_binary32.c flashVM/src/capi/pbj_float_decode.c \
-  flashVM/src/capi/pbj_float_plan.c flashVM/src/capi/pbj_float_eval.c \
-  flashVM/src/capi/pbj_float_flow.c flashVM/src/capi/pbj_float_typed.c \
+  flashVM/src/capi/pbj*.c \
   flashVM/examples/embedding/pbj_number/main.c -lm -o /tmp/pbj-number
 /tmp/pbj-number
 ```
