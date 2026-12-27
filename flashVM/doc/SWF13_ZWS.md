@@ -34,9 +34,20 @@ SWF 13 is admitted for the existing verified ABC/tag subset. AUTO native
 API admission now selects FP11.0 with [the first Socket progress APIs](AVM2_OUTPUT_PROGRESS.md);
 this is not full FP11.0 compatibility. [Linker export](../../linker/swl_encode_zws.md)
 now converts an authored FWS13 to ZWS13 without promoting its version. Stage3D, later
-bytecode/library APIs, independent markerless encoder fixtures and platform
-coverage remain separate work. The previous FWS/CWS paths are unchanged
+bytecode/library APIs and platform coverage remain separate work. The previous FWS/CWS paths are unchanged
 apart from the additional admitted container version.
+
+## Independent no-end-marker fixture
+
+The [test encoder](../tests/fixtures/avm2/swf13/markerless_encoder.c) uses
+liblzma 5.4 or newer with its extended raw LZMA1 filter, a known output length
+and no end marker allowed. It decodes its own result with exact consumption and
+compares that result to the original SWF body before the VM receives it.
+Two independent sets of properties are exercised; the VM must reject the
+count-correct streams with an extra byte or a truncated final byte and retain
+the prior root. This is a test-only oracle, not the FlashVM decoder or a new
+runtime dependency. Enable it as shown in the [tutorial](../examples/actionscript/swf13_zws/README.md).
+The default corpus still runs without liblzma development headers.
 
 <!-- source-links:start -->
 ## Исходники / Source declarations

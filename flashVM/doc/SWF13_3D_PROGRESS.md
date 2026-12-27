@@ -4,6 +4,15 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2671 — R11 · Independent markerless LZMA1 test
+
+[Container and oracle](SWF13_ZWS.md) · [Tutorial](../examples/actionscript/swf13_zws/README.md).
+The optional C90 test helper uses independent liblzma 5.4 or newer, verifies the
+raw stream without an end marker, and drives the real ASC corpus in both
+engines with valid, trailing and truncated cases. No dependency is added to
+FlashVM's runtime. The CI acceptance requires both engines and exact
+source-only tree checks; physical platform coverage remains separate.
+
 ## 0.2668 — R11 · TCP Socket output progress and FP11.0 profile
 
 [ActionScript API](AVM2_OUTPUT_PROGRESS.md) · [C host API](FVM_AVM2_SOCKET_PENDING.md) · [Tutorial](../examples/actionscript/swf13_output_progress/README.md).
@@ -14,8 +23,7 @@ property and reflection. Interpreter and native JIT share the C implementation.
 On this integrated tree, Linux x86-64, CMake 3.10.3, 10/10 selected CTest (including compute provider fixtures); 48 independent ASC executions
 across optimization choices, profiles and engines, 16 real TCP connections,
 reconnect, GC, exact exception IDs and native JIT entries without fallback.
-Public header checked in strict C90. ARM64 and physical/platform-specific
-transport checks are tracked separately in L208.
+Public header checked in strict C90. [ARM64 CI on the exact published tree](https://github.com/bhgv/flashVM/actions/runs/52136320788) also passed the 10 selected CTest; remaining physical/platform-specific transport checks are tracked in L208.
 
 ## 0.2667 — OpenCL runtime probe in the default source build
 

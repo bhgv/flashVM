@@ -6,6 +6,7 @@
 # RU: Использовать необязательную закреплённую копию ASC, как и SWF-диалог.
 set(FVM_RUFFLE_ASC_ROOT "" CACHE PATH "Existing pinned ASC checkout (optional offline SDK)")
 find_program(FVM_TEST_FFMPEG ffmpeg) # EN: Fixture encoder only. RU: Только кодировщик теста.
+include(cmake/tests/ZwsMarkerless.cmake)
 
 # EN: Register one source as a linked program, excluding unavailable SDK profiles.
 # RU: Зарегистрировать source как программу, исключая недоступные SDK-профили.
@@ -107,11 +108,15 @@ function(fvm_add_program source)
                     "${PROJECT_SOURCE_DIR}/examples/actionscript/swf13_output_progress/OutputProgressMovie.as")
         elseif(target STREQUAL "flashvm_tests_avm2_zws" AND FVM_RUFFLE_ASC_ROOT AND NOT CMAKE_CROSSCOMPILING)
             find_package(PythonInterp 3 REQUIRED)
+            if(TARGET fvm_test_zws_markerless)
+                add_dependencies(${target} fvm_test_zws_markerless)
+            endif()
             add_test(NAME ${target}
                 COMMAND "${PYTHON_EXECUTABLE}"
                     "${PROJECT_SOURCE_DIR}/tests/fixtures/avm2/swf13/run_zws.py"
                     --runner "$<TARGET_FILE:${target}>"
                     --ruffle "${FVM_RUFFLE_ASC_ROOT}"
+                    ${FVM_ZWS_MARKERLESS_ARGS}
                     "${PROJECT_SOURCE_DIR}/examples/actionscript/swf13_zws/ZwsMovie.as")
         elseif(target STREQUAL "flashvm_tests_flv_avc_playback" AND
                FVM_TEST_FFMPEG AND NOT CMAKE_CROSSCOMPILING)

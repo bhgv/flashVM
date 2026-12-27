@@ -17,7 +17,10 @@ from run_asc_trace import build_imports, movie, asc_timeout
 
 
 def zws(fws, dictionary=65536, lc=3, lp=0, pb=2):
-    """SWF 13 uses raw LZMA1 after five properties. / Сырой LZMA1 после свойств."""
+    """Return a ZWS for fws using the given LZMA dictionary bytes, lc, lp, pb.
+    Вернуть ZWS для fws с заданными байтами словаря LZMA, lc, lp, pb.
+    The Python encoder emits an end marker. / Кодировщик Python пишет маркер.
+    """
     body = lzma.compress(fws[8:], format=lzma.FORMAT_RAW, filters=[{
         "id": lzma.FILTER_LZMA1, "dict_size": dictionary, "lc": lc, "lp": lp, "pb": pb
     }])
@@ -25,16 +28,48 @@ def zws(fws, dictionary=65536, lc=3, lp=0, pb=2):
     return b"Z" + fws[1:8] + struct.pack("<I", len(body)) + props + body
 
 
+
+def markerless_zws(fws, tool, directory, dictionary, lc, lp, pb):
+    """Return a ZWS with no end marker using the independent native encoder.
+    fws is borrowed, directory owns scratch files, tool is the helper executable;
+    dictionary is in bytes, lc/lp/pb are LZMA properties. Propagate tool errors.
+    Вернуть ZWS без маркера независимым кодировщиком tool. fws заимствован,
+    directory владеет временными файлами; dictionary в байтах, lc/lp/pb —
+    свойства LZMA. Ошибки кодировщика передаются вызывающему коду.
+    """
+    source = directory / "markerless-body.raw"
+    output = directory / "markerless-stream.raw"
+    source.write_bytes(fws[8:])
+    subprocess.run([str(tool.resolve()), str(source), str(output),
+                    str(dictionary), str(lc), str(lp), str(pb)],
+                   check=True, timeout=30)
+    body = output.read_bytes()
+    if not body:
+        raise ValueError("Empty markerless raw stream")
+    props = struct.pack("<BI", (pb * 5 + lp) * 9 + lc, dictionary)
+    return b"Z" + fws[1:8] + struct.pack("<I", len(body)) + props + body
+
+
 def replace(data, offset, value):
-    """Return a modified copy. / Вернуть изменённую копию."""
+    """Replace len(value) bytes of data at offset; return new bytes.
+    Заменить len(value) байтов data со смещения offset; вернуть новые байты.
+    """
     return data[:offset] + value + data[offset + len(value):]
 
 
+
 def main():
+    """Compile the supplied AS source twice and run the corpus.
+    CLI errors or failing subprocesses result in nonzero exit; temp files go away.
+    Дважды собрать указанный AS исходник и запустить корпус.
+    Ошибка CLI или дочернего процесса даёт ненулевой выход; временные файлы удаляются.
+    """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--runner", type=Path, required=True)
     parser.add_argument("--ruffle", type=Path, required=True)
     parser.add_argument("--encoder", type=Path, help="Optional SWL ZWS writer to verify")
+    parser.add_argument("--markerless-encoder", type=Path,
+                        help="Optional liblzma >= 5.4 markerless oracle helper")
     parser.add_argument("source", type=Path)
     args = parser.parse_args()
     with tempfile.TemporaryDirectory(prefix="flashvm-zws-") as work:
@@ -70,6 +105,24 @@ def main():
             valid = [fws, cws, compressed, zws(fws, 4096, 0, 0, 0),
                      zws(fws, 1048576, 2, 1, 4),
                      replace(compressed, 13, b"\xff\xff\xff\xff")]
+            if args.markerless_encoder:
+                for properties in ((65536, 3, 0, 2), (1048576, 2, 1, 4)):
+                    markerless = markerless_zws(fws, args.markerless_encoder,
+                                                directory, *properties)
+                    valid.append(markerless)
+                    # EN: Keep the counted size correct but corrupt the range stream.
+                    # RU: Сохранить верный размер, но испортить диапазонный поток.
+                    suffix = str(properties[0])
+                    invalid["markerless-trailing-" + suffix] = replace(
+                        markerless + b"\0", 8,
+                        struct.pack("<I", len(markerless) - 16))
+                    invalid["markerless-truncated-" + suffix] = replace(
+                        markerless[:-1], 8,
+                        struct.pack("<I", len(markerless) - 18))
+                print("Independent no-end-marker cases: 2 valid, 4 invalid", flush=True)
+            else:
+                print("Independent no-end-marker cases not run (helper not configured)",
+                      flush=True)
             if args.encoder:
                 original = directory / "linker-input.fws"
                 encoded = directory / "linker-output.swf"
