@@ -106,6 +106,20 @@ typedef struct FVM_CursorState
 FVM_API FVM_Result fvm_input_get_cursor_state(FVM_Context *, FVM_CursorState *);
 
 
+/* EN: Resolve the current request at finite stage coordinates for presentation.
+ * Explicit standard/custom kinds pass through. AUTO consults the active AVM2
+ * Stage and returns ARROW, HAND or IBEAM; without an existing Stage, returns AUTO.
+ * Owner thread; bounded scene traversal may allocate. No pointer event, request
+ * or coordinate change. Invalid inputs and traversal errors preserve *out.
+ * RU: Разрешить текущий запрос в конечных координатах сцены для вывода.
+ * Явные формы проходят без изменений; AUTO выбирает ARROW, HAND или IBEAM
+ * на активной AVM2 Stage; без существующей Stage возвращает AUTO.
+ * Поток владельца; ограниченный обход может выделять память. Без события
+ * мыши, изменения запроса или координат. При ошибке *out сохраняется. */
+FVM_API FVM_Result fvm_input_resolve_cursor(FVM_Context *context, double stage_x, double stage_y,
+                                             FVM_CursorKind *out);
+
+
 /* EN: Set a standard kind without changing visibility, position or capabilities.
  * RU: Задать стандартную форму, не меняя видимость, позицию и возможности. */
 FVM_API FVM_Result fvm_input_set_cursor_kind(FVM_Context *, FVM_CursorKind);

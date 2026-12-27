@@ -4,6 +4,25 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2649 — R10 · Target-sensitive AVM2 AUTO cursor
+
+[Resolver C API](FVM_INPUT_RESOLVE_CURSOR.md) and [SDL presentation](AVM2_CURSOR_SDL.md).
+The current Stage hit target and attached ancestors select ARROW, HAND
+or IBEAM without dispatching input or changing the requested Mouse.cursor.
+The nearest button-like ancestor controls useHandCursor; input and selectable
+text are supported. Explicit and custom requests keep their previous meaning.
+SDL resolves on the owner thread from the last published Stage coordinates.
+
+Local Linux x86-64: original AS3 button and selectable/input text movies
+passed with and without ASC optimization in interpreter and native JIT
+(11 and 6 native entries respectively, no fallback); the button test also
+passed in the no-font profile. The SDL dummy driver verifies the unavailable
+shape capability, not actual cursor presentation. Physical devices, positive
+SDL X11/Wayland and historical player equivalence remain unverified.
+
+R10 remains open: StageVideo API/events and composition, enhanced microphone, physical devices,
+AVM1/other backends and exact historical cursor/error behavior.
+
 ## 0.2648 — R10 · Native StageVideo source planes
 
 [Contract](STAGE_VIDEO_PLANES.md) · [C90 tutorial](../examples/embedding/stage_video/README.md).

@@ -31,3 +31,27 @@ Both standard and native color support: X11 true, dummy false.
 The source registers two frames and selects their custom name. The fixture is compiled in temporary directories
 and runs the real player in both modes with no fallback.
 [Run the SDL regression](../../../doc/AVM2_CURSOR_SDL.md).
+
+## Automatic target selection
+
+[AutoCursorMovie.as](AutoCursorMovie.as) makes a button-mode ancestor with
+a plain clickable child, an opt-out button and a SimpleButton with independent
+state geometry. The first click clears the hand preference; the second
+detaches the subtree. The host can resolve the cursor before and after each
+without manufacturing mouse motion. The logical Mouse.cursor remains auto.
+[AutoCursorTextMovie.as](AutoCursorTextMovie.as) adds three text fields with
+different selection/type flags; this variant requires FONTS (the test runner
+registers a generated original face, not a platform font).
+
+```sh
+cmake --build . --target flashvm_tests_avm2_cursor_auto
+ctest -R '^flashvm_tests_avm2_cursor_auto(_text)?$' -V
+```
+
+The [C API](../../../doc/FVM_INPUT_RESOLVE_CURSOR.md) probes finite stage
+coordinates; the first movie works without FONTS, the second is registered
+only with the FONTS profile. ASC builds both optimization variants; each
+runs interpreted and native JIT when available. Expected trace:
+`ready auto true`, `click auto` twice, or `text auto true` for text.
+Neither test creates an OS cursor; the SDL adapter independently consumes
+the same enum. No device or historical precedence claim.

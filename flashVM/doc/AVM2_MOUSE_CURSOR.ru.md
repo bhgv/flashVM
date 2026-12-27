@@ -44,14 +44,17 @@ if (status == FVM_OK)
 По умолчанию AUTO, видим, support=false. Хост объявляет
 persistent только если умеет показывать постоянный указатель;
 события указателя не зависят от этой декларации. Вызов
-[`fvm_input_set_cursor_kind`](../include/flashvm/mouse.h#L111) не обращается к ОС. Хост считывает состояние
+[`fvm_input_set_cursor_kind`](../include/flashvm/mouse.h#L125) не обращается к ОС. Хост считывает состояние
 и выполняет отображение своей реализацией.
+
+[fvm_input_resolve_cursor](FVM_INPUT_RESOLVE_CURSOR.ru.md) разрешает AUTO
+по текущей сцене в явных координатах.
 
 ## Ограничения
 
 [SDL-адаптер](AVM2_CURSOR_SDL.ru.md) применяет стандартные и анимированные цветные
 формы, сохраняет курсор хоста. [MouseCursorData и регистрация](AVM2_CURSOR_DATA.ru.md)
-используют общий реестр. Автоматический выбор по тексту и кнопкам и проверка физических
+используют общий реестр. Исторический приоритет выбора по тексту и кнопкам и проверка физических
 устройств остаются следующими работами. Гарантии физического указателя нет. Новых файловых,
 сетевых и браузерных разрешений нет.
 
@@ -75,8 +78,9 @@ Source line links describe the current checkout, including in historical notes.
 | `FVM_CURSOR_IBEAM` | enum constant | [include/flashvm/mouse.h:86](../include/flashvm/mouse.h#L86) |
 | `FVM_CursorState` | struct | [include/flashvm/mouse.h:95](../include/flashvm/mouse.h#L95) |
 | `fvm_input_get_cursor_state` | function | [include/flashvm/mouse.h:106](../include/flashvm/mouse.h#L106) |
-| `fvm_input_set_cursor_kind` | function | [include/flashvm/mouse.h:111](../include/flashvm/mouse.h#L111) |
-| `fvm_input_set_cursor_persistent` | function | [include/flashvm/mouse.h:118](../include/flashvm/mouse.h#L118) |
+| `fvm_input_resolve_cursor` | function | [include/flashvm/mouse.h:119](../include/flashvm/mouse.h#L119) |
+| `fvm_input_set_cursor_kind` | function | [include/flashvm/mouse.h:125](../include/flashvm/mouse.h#L125) |
+| `fvm_input_set_cursor_persistent` | function | [include/flashvm/mouse.h:132](../include/flashvm/mouse.h#L132) |
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
 | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |
 <!-- source-links:end -->

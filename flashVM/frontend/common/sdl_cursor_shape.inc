@@ -185,8 +185,8 @@ static int cursor_shape_apply(FVM_SdlCursorShape *shape, SDL_Cursor *selected)
 }
 
 
-/* EN: AUTO returns the cursor lease; target-specific AUTO is a later VM feature.
- * RU: AUTO возвращает владение курсором; AUTO по цели — следующий этап VM. */
+/* EN: Unresolved AUTO returns the cursor lease; the caller resolves scene targets.
+ * RU: Неразрешённый AUTO возвращает владение; вызывающая сторона определяет цель сцены. */
 static void cursor_shape_sync(FVM_SdlCursorShape *shape, FVM_CursorKind kind, int focused)
 {
     SDL_Cursor *selected;

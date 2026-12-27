@@ -1090,9 +1090,11 @@ SpaceJustifier uses common native interword layout across admitted mixed font/pa
 
 #### swf10_mouse_cursor
 
-Стандартная форма и видимость / Standard shape and visibility.
+Стандартная форма, AUTO по цели, видимость / Standard shape, AUTO by target and visibility.
 [README EN](actionscript/swf10_mouse_cursor/README.md) / [RU](actionscript/swf10_mouse_cursor/README.ru.md).
 [CursorMovie.as](actionscript/swf10_mouse_cursor/CursorMovie.as),
+[AutoCursorMovie.as](actionscript/swf10_mouse_cursor/AutoCursorMovie.as),
+[AutoCursorTextMovie.as](actionscript/swf10_mouse_cursor/AutoCursorTextMovie.as),
 [API](../doc/AVM2_MOUSE_CURSOR.md) / [RU](../doc/AVM2_MOUSE_CURSOR.ru.md).
 
 <a id="example-actionscript-swf11_mouse_cursor_data"></a>

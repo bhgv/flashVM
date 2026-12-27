@@ -11,7 +11,7 @@ write the same context request and the presentation loop reads it.
 | ARROW | SDL_SYSTEM_CURSOR_ARROW |
 | BUTTON, HAND | SDL_SYSTEM_CURSOR_HAND |
 | IBEAM | SDL_SYSTEM_CURSOR_IBEAM |
-| AUTO | Release our shape and restore the host's previous cursor |
+| AUTO | Resolve against live Stage; unresolved AUTO restores the host baseline |
 | CUSTOM | SDL_CreateRGBSurfaceFrom + SDL_CreateColorCursor from a copied RGBA8 frame |
 
 CUSTOM uses the [context image registry](AVM2_CURSOR_IMAGE.md). A native
@@ -37,8 +37,11 @@ A zero frame rate holds frame 0. Positive frame rates use a bounded
 monotonic SDL tick phase with wraparound and coalesce missed frames.
 The window wait is capped at the next millisecond cursor deadline,
 independently of movie FPS and host pause. No VM pointers are retained.
-Physical devices, non-X11 positive backends and AUTO selection by
-display-list target remain open.
+[Live AUTO selection](FVM_INPUT_RESOLVE_CURSOR.md) runs only for a focused
+window with standard shapes, using the last published stage coordinates.
+It does not change Mouse.cursor or dispatch events. A traversal failure
+releases the shape lease and propagates the error. Physical devices,
+non-X11 positive backends and host remapping after resize remain open.
 
 ## Reproduce the test
 

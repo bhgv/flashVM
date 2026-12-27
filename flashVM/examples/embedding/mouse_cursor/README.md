@@ -60,7 +60,7 @@ explains SWF5 cursor support, SWF6 listener guards and ignored arguments.
 | API | Parameters and behavior |
 | --- | --- |
 | [`fvm_standard_install`](../../../include/flashvm/standard.h#L23) | Live context: install ordinary objects; real allocation errors propagate. [Embedding](../../../doc/EMBEDDING_API.md). |
-| [`fvm_standard_mouse_install`](../../../include/flashvm/mouse.h#L124) | Standard-installed context: atomically install cursor/listener subset, preserve conflicts; version gates remain explicit. [Mouse](../../../doc/MOUSE.md#script-hide-and-show). |
+| [`fvm_standard_mouse_install`](../../../include/flashvm/mouse.h#L138) | Standard-installed context: atomically install cursor/listener subset, preserve conflicts; version gates remain explicit. [Mouse](../../../doc/MOUSE.md#script-hide-and-show). |
 | [`fvm_get_global`](../../../include/flashvm/value.h#L125) | Context, name Mouse, writable value output: borrow namespace retained by global binding, no host ownership transfer. [Embedding](../../../doc/EMBEDDING_API.md). |
 | [`fvm_object_call`](../../../include/flashvm/value.h#L184) | Context, borrowed receiver, hide/show name, count=0, NULL args, writable out: ordinary rooted native method lookup, return Number previous request; real lookup/callback errors propagate. [Mouse](../../../doc/MOUSE.md#script-hide-and-show). |
 
@@ -90,5 +90,5 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_runtime_create` | function | [include/flashvm/flashvm.h:74](../../../include/flashvm/flashvm.h#L74) |
 | `fvm_runtime_destroy` | function | [include/flashvm/flashvm.h:78](../../../include/flashvm/flashvm.h#L78) |
 | `fvm_standard_install` | function | [include/flashvm/standard.h:23](../../../include/flashvm/standard.h#L23) |
-| `fvm_standard_mouse_install` | function | [include/flashvm/mouse.h:124](../../../include/flashvm/mouse.h#L124) |
+| `fvm_standard_mouse_install` | function | [include/flashvm/mouse.h:138](../../../include/flashvm/mouse.h#L138) |
 <!-- source-links:end -->

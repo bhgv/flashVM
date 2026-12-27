@@ -42,15 +42,16 @@ Owner-thread calls only. Invalid struct size, shape or non-0/1 declaration
 changes neither state nor output. Initial AUTO, visible, support=false.
 The host declares persistent support only if it can present a persistent
 pointer; pointer events do not depend on that declaration.
-[`fvm_input_set_cursor_kind`](../include/flashvm/mouse.h#L111) does not call the OS. A presenter reads the
+[`fvm_input_set_cursor_kind`](../include/flashvm/mouse.h#L125) does not call the OS. A presenter reads the
 snapshot and applies the request using its own implementation.
+Resolve AUTO at explicit stage coordinates with [fvm_input_resolve_cursor](FVM_INPUT_RESOLVE_CURSOR.md).
 
 ## Limits
 
 The [SDL adapter](AVM2_CURSOR_SDL.md) applies standard and animated color shapes
 and restores the host cursor. [MouseCursorData and registration](AVM2_CURSOR_DATA.md)
-use the shared registry. Automatic text/button selection and physical device verification remain
-separate next steps. No physical pointer guarantee. No new file, network or browser access checks.
+use the shared registry. [Automatic text/button selection](FVM_INPUT_RESOLVE_CURSOR.md) uses the current
+scene; physical device and historical priority verification remain open. No physical pointer guarantee. No new file, network or browser access checks.
 
 [Historical Mouse API version reference](https://docs.ruffle.rs/en_US/FlashPlatform/reference/actionscript/3/flash/ui/Mouse.html).
 
@@ -72,8 +73,9 @@ Source line links describe the current checkout, including in historical notes.
 | `FVM_CURSOR_IBEAM` | enum constant | [include/flashvm/mouse.h:86](../include/flashvm/mouse.h#L86) |
 | `FVM_CursorState` | struct | [include/flashvm/mouse.h:95](../include/flashvm/mouse.h#L95) |
 | `fvm_input_get_cursor_state` | function | [include/flashvm/mouse.h:106](../include/flashvm/mouse.h#L106) |
-| `fvm_input_set_cursor_kind` | function | [include/flashvm/mouse.h:111](../include/flashvm/mouse.h#L111) |
-| `fvm_input_set_cursor_persistent` | function | [include/flashvm/mouse.h:118](../include/flashvm/mouse.h#L118) |
+| `fvm_input_resolve_cursor` | function | [include/flashvm/mouse.h:119](../include/flashvm/mouse.h#L119) |
+| `fvm_input_set_cursor_kind` | function | [include/flashvm/mouse.h:125](../include/flashvm/mouse.h#L125) |
+| `fvm_input_set_cursor_persistent` | function | [include/flashvm/mouse.h:132](../include/flashvm/mouse.h#L132) |
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
 | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |
 <!-- source-links:end -->

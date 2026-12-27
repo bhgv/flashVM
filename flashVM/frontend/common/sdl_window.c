@@ -1607,6 +1607,20 @@ FVM_Result fvm_desktop_window_sync_cursor(FVM_DesktopWindow *view, FVM_Context *
         return cursor_declare(view, context);
     }
     focused = !view->background && view->cursor_inside && SDL_GetMouseFocus() == view->window;
+    if (focused && state.kind == FVM_CURSOR_AUTO && cursor_shape_available(&view->cursor_shape))
+    {
+        double x, y;
+        result = fvm_input_get_pointer(context, &x, &y);
+        if (result == FVM_OK)
+        {
+            result = fvm_input_resolve_cursor(context, x, y, &state.kind);
+        }
+        if (result != FVM_OK)
+        {
+            cursor_shape_release(&view->cursor_shape);
+            return result;
+        }
+    }
     if (state.kind == FVM_CURSOR_CUSTOM)
     {
         cursor_shape_custom(&view->cursor_shape, context, focused, SDL_GetTicks());
