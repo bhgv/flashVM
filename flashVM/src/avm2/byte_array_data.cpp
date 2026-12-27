@@ -5,6 +5,7 @@
 #include "activation.hpp"
 #include "abc_ids.h"
 #include "byte_array.hpp"
+#include "flashvm/acceleration.h"
 #include "byte_array_ids.h"
 #include "host_bindings.hpp"
 #include "../core/numeric_constants.h"
@@ -214,7 +215,12 @@ FVM_Result ByteArrayOperation::copy(ByteArray &bytes, bool read, size_t count, c
     {
         if (amount)
         {
-            std::memmove(target.data.begin() + destination, source.data.begin() + start, amount);
+            status = fvm_runtime_copy_bytes(script.context->runtime, target.data.begin() + destination,
+                source.data.begin() + start, amount);
+            if (status != FVM_OK)
+            {
+                return status;
+            }
         }
         bytes.position += amount;
     }

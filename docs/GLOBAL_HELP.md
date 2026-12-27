@@ -1,5 +1,7 @@
 # Global project help
 
+[Runtime compute acceleration](../flashVM/doc/COMPUTE_ACCELERATION.md).
+
 [Enhanced microphone FP10.3](../flashVM/doc/AVM2_MICROPHONE_ENHANCED.md).
 [SWF13 ZWS](../flashVM/doc/SWF13_ZWS.md) · [Source example](../flashVM/examples/actionscript/swf13_zws/README.md)
 

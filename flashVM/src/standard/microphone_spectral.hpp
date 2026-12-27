@@ -5,6 +5,7 @@
 #ifndef FVM_MICROPHONE_SPECTRAL_HPP
 #define FVM_MICROPHONE_SPECTRAL_HPP
 #include "flashvm/microphone_spectral.h"
+#include "../core/fft_plan.hpp"
 
 
 /* EN: Windowed band transposition with fixed storage and no per-block allocation.
@@ -13,7 +14,7 @@ class FVM_MicrophoneSpectral
 {
   public:
     /* EN: Prepare inactive empty filter. / RU: Подготовить пустой фильтр. */
-    FVM_MicrophoneSpectral();
+    explicit FVM_MicrophoneSpectral(unsigned int backend = FVM_ACCELERATION_AUTO);
 
     /* EN: Select one of four supported capture rates; reset all history on success.
      * RU: Выбрать одну из четырёх частот; сбросить историю при успехе. */
@@ -41,12 +42,7 @@ class FVM_MicrophoneSpectral
     double real_[FVM_MICROPHONE_SPECTRAL_MAX_FFT]; /* Spectrum real / Действительная часть. */
     double imag_[FVM_MICROPHONE_SPECTRAL_MAX_FFT]; /* Spectrum imaginary / Мнимая часть. */
     double window_[FVM_MICROPHONE_SPECTRAL_MAX_FFT]; /* Periodic Hann / Окно Ханна. */
-    double cosine_[FVM_MICROPHONE_SPECTRAL_MAX_FFT / 2U]; /* FFT twiddle real / Косинус. */
-    double sine_[FVM_MICROPHONE_SPECTRAL_MAX_FFT / 2U]; /* FFT twiddle imaginary / Синус. */
-
-    /* EN: Iterative radix-two FFT with inverse normalization.
-     * RU: Итеративный radix-2 FFT с нормализацией обратного преобразования. */
-    void transform(bool inverse);
+    FVM_FFTPlan plan_; /* Shared immutable weights / Общий план FFT. */
 
     /* EN: Transform one overlapped window, translate allowed bins, synthesize.
      * RU: FFT окна, перенос разрешённых бинов, обратное преобразование. */

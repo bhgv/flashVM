@@ -28,6 +28,7 @@
 #include "../standard/shared/shared_object.hpp"
 #include "../standard/connection/connections.hpp"
 #include "../render/movie_raster_cache.hpp"
+#include "../../ports/compute_acceleration.h"
 #ifdef RENDER_JOBS
 #include "flashvm/render_queue.h"
 #endif
@@ -85,6 +86,8 @@ FVM_Result fvm_runtime_create(const FVM_Config *config, FVM_Runtime **out_runtim
 
     /* Computation / Вычисление и обновление состояния. */
     runtime->config = *config;
+    runtime->acceleration_backend = fvm_port_detect_acceleration();
+    runtime->copy_backend = fvm_port_select_copy_backend(runtime->acceleration_backend);
     runtime->gc_workers = 0;
     *out_runtime = runtime;
     return FVM_OK;

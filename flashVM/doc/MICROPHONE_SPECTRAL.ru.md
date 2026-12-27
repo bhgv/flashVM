@@ -1,5 +1,7 @@
 # Экспериментальное FFT-разделение полос микрофона (R10)
 
+[Ускорение вычислений при запуске](COMPUTE_ACCELERATION.ru.md).
+
 [English](MICROPHONE_SPECTRAL.md) · [Захват и запрос подавления](AVM1_MICROPHONE.ru.md) · [Офлайн-конвертер](../examples/multimedia/microphone_spectral/README.ru.md)
 
 Необязательный эксперимент реализует авторскую схему пяти полос, а не

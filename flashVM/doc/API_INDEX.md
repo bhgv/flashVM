@@ -1,5 +1,7 @@
 # FlashVM C89/C++98 API index
 
+- [Runtime compute acceleration](COMPUTE_ACCELERATION.md): [fvm_runtime_acceleration](FVM_RUNTIME_ACCELERATION.md) · [fvm_runtime_copy_backend](FVM_RUNTIME_COPY_BACKEND.md) · [fvm_runtime_copy_bytes](FVM_RUNTIME_COPY_BYTES.md).
+
 - Linux SWF file window and independent IDE widgets: [EN](LINUX_SWF_FILE_WINDOW.md) / [RU](LINUX_SWF_FILE_WINDOW.ru.md).
 - SWF 1–43 and Flash Player 1–32 history: [EN](SWF_HISTORY.md) / [RU](SWF_HISTORY.ru.md).
 - SWF 10–51 / FP32 + AIR roadmap (R01–R55): [EN](SWF13_3D_ROADMAP.md) / [RU](SWF13_3D_ROADMAP.ru.md).
@@ -400,6 +402,9 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_object_call` | function | [include/flashvm/value.h:184](../include/flashvm/value.h#L184) |
 | `fvm_register_function` | function | [include/flashvm/value.h:153](../include/flashvm/value.h#L153) |
 | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |
+| `fvm_runtime_acceleration` | function | [include/flashvm/acceleration.h:26](../include/flashvm/acceleration.h#L26) |
+| `fvm_runtime_copy_backend` | function | [include/flashvm/acceleration.h:33](../include/flashvm/acceleration.h#L33) |
+| `fvm_runtime_copy_bytes` | function | [include/flashvm/acceleration.h:42](../include/flashvm/acceleration.h#L42) |
 | `fvm_runtime_create` | function | [include/flashvm/flashvm.h:74](../include/flashvm/flashvm.h#L74) |
 | `fvm_runtime_destroy` | function | [include/flashvm/flashvm.h:78](../include/flashvm/flashvm.h#L78) |
 | `fvm_scene3d_clip_get_pose` | function | [include/flashvm/scene3d.h:134](../include/flashvm/scene3d.h#L134) |

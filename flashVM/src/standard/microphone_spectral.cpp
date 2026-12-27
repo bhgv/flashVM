@@ -48,8 +48,8 @@ short pcm(double value)
 
 
 /* EN/RU: See microphone_spectral.hpp. / См. microphone_spectral.hpp. */
-FVM_MicrophoneSpectral::FVM_MicrophoneSpectral()
-    : size_(0), cursor_(0), hop_(0), warmup_(0), negative_(false)
+FVM_MicrophoneSpectral::FVM_MicrophoneSpectral(unsigned int backend)
+    : size_(0), cursor_(0), hop_(0), warmup_(0), negative_(false), plan_(backend)
 {
 }
 
@@ -58,7 +58,7 @@ FVM_MicrophoneSpectral::FVM_MicrophoneSpectral()
 bool FVM_MicrophoneSpectral::configure(unsigned int rate)
 {
     const unsigned int size = fft_size(rate);
-    if (!size)
+    if (!size || !plan_.configure(size))
     {
         return false;
     }
@@ -67,11 +67,7 @@ bool FVM_MicrophoneSpectral::configure(unsigned int rate)
     {
         const double angle = 2.0 * Pi * i / size_;
         window_[i] = 0.5 - 0.5 * std::cos(angle);
-        if (i < size_ / 2U)
-        {
-            cosine_[i] = std::cos(angle);
-            sine_[i] = std::sin(angle);
-        }
+
     }
     reset();
     return true;
@@ -90,53 +86,6 @@ void FVM_MicrophoneSpectral::reset()
 
 
 /* EN/RU: See microphone_spectral.hpp. / См. microphone_spectral.hpp. */
-void FVM_MicrophoneSpectral::transform(bool inverse)
-{
-    unsigned int j = 0;
-    for (unsigned int i = 1; i < size_; ++i)
-    {
-        unsigned int bit = size_ / 2U;
-        while (j & bit)
-        {
-            j ^= bit;
-            bit >>= 1U;
-        }
-        j ^= bit;
-        if (i < j)
-        {
-            double temp = real_[i]; real_[i] = real_[j]; real_[j] = temp;
-            temp = imag_[i]; imag_[i] = imag_[j]; imag_[j] = temp;
-        }
-    }
-    for (unsigned int span = 2; span <= size_; span *= 2U)
-    {
-        const unsigned int half = span / 2U;
-        const unsigned int stride = size_ / span;
-        for (unsigned int base = 0; base < size_; base += span)
-        {
-            for (unsigned int k = 0; k < half; ++k)
-            {
-                const unsigned int a = base + k, b = a + half, angle = k * stride;
-                const double c = cosine_[angle], s = inverse ? sine_[angle] : -sine_[angle];
-                const double r = real_[b] * c - imag_[b] * s;
-                const double im = real_[b] * s + imag_[b] * c;
-                real_[b] = real_[a] - r; imag_[b] = imag_[a] - im;
-                real_[a] += r; imag_[a] += im;
-            }
-        }
-    }
-    if (inverse)
-    {
-        for (unsigned int i = 0; i < size_; ++i)
-        {
-            real_[i] /= size_;
-            imag_[i] /= size_;
-        }
-    }
-}
-
-
-/* EN/RU: See microphone_spectral.hpp. / См. microphone_spectral.hpp. */
 void FVM_MicrophoneSpectral::window_step()
 {
     for (unsigned int i = 0; i < size_; ++i)
@@ -144,7 +93,7 @@ void FVM_MicrophoneSpectral::window_step()
         real_[i] = input_[(cursor_ + i) % size_] * window_[i];
         imag_[i] = 0;
     }
-    transform(false);
+    plan_.transform(real_, imag_, false);
     const unsigned int half = size_ / 2U;
     const unsigned int band = FVM_MICROPHONE_SPECTRAL_BINS_PER_BAND;
     const unsigned int shift = (FVM_MICROPHONE_SPECTRAL_INPUT_BAND -
@@ -169,7 +118,7 @@ void FVM_MicrophoneSpectral::window_step()
         imag_[k] = im;
         imag_[size_ - k] = -im;
     }
-    transform(true);
+    plan_.transform(real_, imag_, true);
     for (unsigned int i = 0; i < size_; ++i)
     {
         output_[(cursor_ + i) % size_] += real_[i] * window_[i] * HannNormalization;

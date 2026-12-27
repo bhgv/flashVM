@@ -286,7 +286,7 @@ struct FVM_Object
 struct FVM_Runtime
 {
     FVM_Config config; /* Configuration used by this runtime. */
-    FVM_GCWorkers *gc_workers; /* [GC:] Lazily created native queues, joined at runtime teardown. */
+#include "runtime_host_state.inc"
 };
 
 

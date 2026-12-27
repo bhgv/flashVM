@@ -32,7 +32,7 @@ extern "C" FVM_Result fvm_avm1_microphone_set_spectral_mode(FVM_Context *context
     {
         return FVM_OUT_OF_MEMORY;
     }
-    FVM_MicrophoneSpectral *filter = new (std::nothrow) FVM_MicrophoneSpectral;
+    FVM_MicrophoneSpectral *filter = new (std::nothrow) FVM_MicrophoneSpectral(context->runtime->acceleration_backend);
     if (!filter)
     {
         return FVM_OUT_OF_MEMORY;

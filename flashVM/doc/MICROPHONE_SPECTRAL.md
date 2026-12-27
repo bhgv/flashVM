@@ -1,5 +1,7 @@
 # Experimental microphone FFT band isolation (R10)
 
+[Runtime compute acceleration](COMPUTE_ACCELERATION.md).
+
 [Русский](MICROPHONE_SPECTRAL.ru.md) · [Capture and echo preference](AVM1_MICROPHONE.md) · [Offline converter](../examples/multimedia/microphone_spectral/README.md)
 
 This opt-in experiment implements the author's five-band scheme, not an

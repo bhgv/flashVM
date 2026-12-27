@@ -4,6 +4,10 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2663 — Cross-stage CPU compute acceleration
+
+[Architecture and C89 API](COMPUTE_ACCELERATION.md). Startup CPUID/OSXSAVE and AArch64 capability check, shared bounded scalar/SSE2/AVX2/NEON FFT for microphone and mixer, calibrated SIMD/libc copy for ByteArray. Independent DFT/round-trip and exact transfer tests; no dedicated GPU/DMA claim.
+
 ## 0.2662 — R11 · Decode SWF 13 ZWS/LZMA1
 
 [Container](SWF13_ZWS.md) · [ASC tutorial](../examples/actionscript/swf13_zws/README.md).

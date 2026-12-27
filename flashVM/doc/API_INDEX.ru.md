@@ -1,5 +1,7 @@
 # Указатель C API FlashVM
 
+- [Ускорение вычислений при запуске](COMPUTE_ACCELERATION.ru.md): [fvm_runtime_acceleration](FVM_RUNTIME_ACCELERATION.ru.md) · [fvm_runtime_copy_backend](FVM_RUNTIME_COPY_BACKEND.ru.md) · [fvm_runtime_copy_bytes](FVM_RUNTIME_COPY_BYTES.ru.md).
+
 - Файловое окно Linux на SWF и независимые виджеты IDE: [EN](LINUX_SWF_FILE_WINDOW.md) / [RU](LINUX_SWF_FILE_WINDOW.ru.md).
 - История SWF 1–43 и Flash Player 1–32: [EN](SWF_HISTORY.md) / [RU](SWF_HISTORY.ru.md).
 - Роадмап SWF 10–51 / FP32 + AIR (R01–R55): [EN](SWF13_3D_ROADMAP.md) / [RU](SWF13_3D_ROADMAP.ru.md).
@@ -160,6 +162,9 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_input_set_multitouch_mode` | function | [include/flashvm/touch.h:77](../include/flashvm/touch.h#L77) |
 | `fvm_movieclip_dispatch_key_press` | function | [include/flashvm/clip_actions.h:106](../include/flashvm/clip_actions.h#L106) |
 | `fvm_movieclip_swf_document_info` | function | [include/flashvm/movieclip.h:42](../include/flashvm/movieclip.h#L42) |
+| `fvm_runtime_acceleration` | function | [include/flashvm/acceleration.h:26](../include/flashvm/acceleration.h#L26) |
+| `fvm_runtime_copy_backend` | function | [include/flashvm/acceleration.h:33](../include/flashvm/acceleration.h#L33) |
+| `fvm_runtime_copy_bytes` | function | [include/flashvm/acceleration.h:42](../include/flashvm/acceleration.h#L42) |
 | `fvm_scene3d_clip_get_pose` | function | [include/flashvm/scene3d.h:134](../include/flashvm/scene3d.h#L134) |
 | `fvm_scene3d_clip_relative_pose` | function | [include/flashvm/scene3d.h:362](../include/flashvm/scene3d.h#L362) |
 | `fvm_scene3d_clip_set_pose` | function | [include/flashvm/scene3d.h:126](../include/flashvm/scene3d.h#L126) |

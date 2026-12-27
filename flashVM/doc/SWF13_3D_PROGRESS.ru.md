@@ -4,6 +4,10 @@
 
 [English](SWF13_3D_PROGRESS.md) · [Роадмап R01–R55](SWF13_3D_ROADMAP.ru.md)
 
+## 0.2663 — Сквозное ускорение вычислений CPU
+
+[Архитектура и API C89](COMPUTE_ACCELERATION.ru.md). Проверка CPUID/OSXSAVE и возможностей AArch64 при запуске, общий ограниченный FFT scalar/SSE2/AVX2/NEON для микрофона и микшера, измеряемый выбор SIMD/libc для ByteArray. Независимый DFT, обратное преобразование и точные копии; без заявления GPU/DMA.
+
 ## 0.2662 — R11 · Разбор ZWS/LZMA1 SWF 13
 
 [Контейнер](SWF13_ZWS.ru.md) · [Пример ASC](../examples/actionscript/swf13_zws/README.ru.md).

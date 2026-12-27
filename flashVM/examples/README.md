@@ -103,6 +103,7 @@
     - [source_breakpoints](#example-debugger-source_breakpoints) — <small><em>SWF/SWD, breakpoint и строка исходника</em></small>
 - [embedding](#group-embedding)
   - [avm2_api_profile](#example-embedding-avm2_api_profile) — <small><em>Выбор профиля 9–10.3 / Name profile selection</em></small>
+  - [compute_acceleration](#example-embedding-compute_acceleration) — <small><em>Выбор CPU FFT и безопасная копия / CPU FFT and byte transfer</em></small>
   - [cursor_image](#example-embedding-cursor_image) — <small><em>Снимки собственных курсоров / Custom cursor snapshots</em></small>
   - [cursor_state](#example-embedding-cursor_state) — <small><em>Независимые запросы курсора / Independent cursor requests</em></small>
   - [channels](#group-embedding-channels)
@@ -1369,6 +1370,14 @@ listener и 9P. [main.c](debugger/resource_debugger/main.c), [контракт](
 **README:** [EN](embedding/avm2_api_profile/README.md) / [RU](embedding/avm2_api_profile/README.ru.md).
 
 [main.c](embedding/avm2_api_profile/main.c), [API](../doc/AVM2_API_PROFILE.md) / [RU](../doc/AVM2_API_PROFILE.ru.md).
+
+<a id="example-embedding-compute_acceleration"></a>
+
+### compute_acceleration
+
+Стартовый выбор FFT CPU, измерение SIMD/libc и безопасные копии с перекрытием.
+[README EN](embedding/compute_acceleration/README.md) / [RU](embedding/compute_acceleration/README.ru.md),
+[main.c](embedding/compute_acceleration/main.c), [API](../doc/COMPUTE_ACCELERATION.ru.md).
 
 <a id="example-embedding-cursor_image"></a>
 
@@ -3750,6 +3759,7 @@ Source line links describe the current checkout, including in historical notes.
 - [clutter3d — frontends/clutter3d](#example-frontends-clutter3d)
 - [color_matrix_filter — embedding/color_matrix_filter](#example-embedding-color_matrix_filter)
 - [configured_host — player/configured_host](#example-player-configured_host)
+- [compute_acceleration — embedding/compute_acceleration](#example-embedding-compute_acceleration)
 - [cpp98_stack — embedding/cpp98_stack](#example-embedding-cpp98_stack)
 - [cubic_extrema — embedding/cubic_extrema](#example-embedding-cubic_extrema)
 - [custom_audio_bridge — multimedia/custom_audio_bridge](#example-multimedia-custom_audio_bridge)
