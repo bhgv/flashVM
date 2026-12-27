@@ -24,7 +24,7 @@ VM сохраняет их идентичность при GC; Context3D вла�
 | `Stage3D.context3D:Context3D` | Только чтение; null до создания и после удаления. |
 | `Stage3D.x, y:Number` | Изменяемое положение в пикселях Stage, сначала 0. Хранится, пока не компонуется со списком отображения. |
 | `Stage3D.visible:Boolean` | Изначально true; хранится независимо от контекста и рендеринга. |
-| `Stage3D.requestContext3D(mode:String = "auto"):void` | Запланировать запрос у владельца; auto и software выбирают CPU; неизвестный режим вызывает ArgumentError. Ожидающие запросы объединяются. |
+| `Stage3D.requestContext3D(mode:String = "auto"):void` | Запланировать запрос у владельца; auto и software выбирают CPU; неизвестный режим вызывает ArgumentError. Каждый принятый запрос имеет свою границу завершения; очередь ограничена 1024. |
 | `Context3DRenderMode.AUTO, SOFTWARE` | Строковые константы auto и software. |
 | `Event.CONTEXT3D_CREATE` | Строка context3DCreate, событие плоскости после создания контекста. |
 | `ErrorEvent.ERROR` | Событие плоскости при отказе создания устройства. |
@@ -32,7 +32,7 @@ VM сохраняет их идентичность при GC; Context3D вла�
 | `Context3D.configureBackBuffer(width:int,height:int,antiAlias:int,enableDepthAndStencil:Boolean = true):void` | Положительные размеры ≤ 4096 пикселей и в пределах логического бюджета 32 МиБ. В этой серии явно передавать antiAlias=0 и false; depth/stencil или MSAA вызывают Error. При отказе прежние поверхности сохраняются. |
 | `Context3D.clear(red:Number=0,green:Number=0,blue:Number=0,alpha:Number=1,depth:Number=1,stencil:uint=0,mask:uint=0xffffffff):void` | Заполнить только back; компоненты ограничены [0,1] с округлением в RGBA8, NaN в ноль. Бит 0 mask выбирает цвет; отсутствующие depth/stencil не меняются. Нужна настроенная поверхность. |
 | `Context3D.present():void` | Копировать back во front и увеличить номер показа. Запросить перерисовку у хоста. |
-| `Context3D.dispose(recreate:Boolean=true):void` | Немедленно освободить поверхности и буферы. true планирует новый контекст при следующем выводе, false оставляет null. Старые ссылки остаются удалёнными. |
+| `Context3D.dispose(recreate:Boolean=true):void` | Немедленно освободить поверхности и буферы. true планирует новый контекст при следующем выводе, false оставляет null. Dispose отменяет ожидающие запросы. Старые ссылки остаются удалёнными. |
 
 ## Владение и последовательность вызовов
 
@@ -66,3 +66,17 @@ Readback хоста — расширение FlashVM, не API Adobe. Логич
 [Общие вызовы](../src/avm2/stage3d_calls.cpp) ·
 [Нативная регрессия](../tests/avm2_stage3d.cpp) ·
 [Роадмап R13–R18](SWF13_3D_ROADMAP.ru.md).
+
+<!-- source-links:start -->
+## Исходники / Source declarations
+
+Ссылки ведут к объявлениям/определениям в текущем дереве исходников;
+номера строк обновляются скриптом `scripts/link_documentation_sources.py`.
+Source line links describe the current checkout, including in historical notes.
+
+| Символ / Symbol | Вид / Kind | Исходник / Source |
+| --- | --- | --- |
+| `fvm_stage3d_info` | function | [include/flashvm/stage3d.h:20](../include/flashvm/stage3d.h#L20) |
+| `fvm_stage3d_readback` | function | [include/flashvm/stage3d.h:27](../include/flashvm/stage3d.h#L27) |
+| `fvm_stage_prepare_render` | function | [include/flashvm/stage.h:118](../include/flashvm/stage.h#L118) |
+<!-- source-links:end -->

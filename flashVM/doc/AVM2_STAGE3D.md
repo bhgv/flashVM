@@ -24,7 +24,7 @@ are introduced.
 | `Stage3D.context3D:Context3D` | Read-only; null until creation and after disposal. |
 | `Stage3D.x, y:Number` | Mutable placement in Stage pixels; starts at 0. Stored, not yet composited into the display list. |
 | `Stage3D.visible:Boolean` | Initially true; stored independently of context and rendering. |
-| `Stage3D.requestContext3D(mode:String = "auto"):void` | Queue an owner request; auto and software select CPU; unknown mode raises ArgumentError. Duplicate pending requests coalesce. |
+| `Stage3D.requestContext3D(mode:String = "auto"):void` | Queue an owner request; auto and software select CPU; unknown mode raises ArgumentError. Every accepted request has its own completion boundary; the pending queue is bounded to 1024. |
 | `Context3DRenderMode.AUTO, SOFTWARE` | Read-only strings auto and software. |
 | `Event.CONTEXT3D_CREATE` | String context3DCreate, delivered on the plane after a context exists. |
 | `ErrorEvent.ERROR` | Delivered on the plane on device-creation failure. |
@@ -32,7 +32,7 @@ are introduced.
 | `Context3D.configureBackBuffer(width:int,height:int,antiAlias:int,enableDepthAndStencil:Boolean = true):void` | Positive pixels ≤ 4096 and within the device's 32 MiB logical budget. In this slice pass antiAlias=0 and false explicitly; unsupported depth/stencil or MSAA raises Error. Prior surfaces survive refused configuration. |
 | `Context3D.clear(red:Number=0,green:Number=0,blue:Number=0,alpha:Number=1,depth:Number=1,stencil:uint=0,mask:uint=0xffffffff):void` | Fill the back surface only; components clamp to [0,1] and round to RGBA8, NaN to zero. Mask bit 0 selects color; absent depth/stencil have no effect. Requires configured surface. |
 | `Context3D.present():void` | Copy back to front and advance the native presentation serial. Request a host redraw. |
-| `Context3D.dispose(recreate:Boolean=true):void` | Release surfaces and handles immediately. If recreate is true, queue a new context at the next owner boundary; false leaves null. Old references remain disposed. |
+| `Context3D.dispose(recreate:Boolean=true):void` | Release surfaces and handles immediately. If recreate is true, queue a new context at the next owner boundary; false leaves null. Disposal cancels queued requests. Old references remain disposed. |
 
 ## Ownership and calling order
 
@@ -65,3 +65,17 @@ The logical budget is per device, not process RSS.
 [Common call implementation](../src/avm2/stage3d_calls.cpp) ·
 [Native regression](../tests/avm2_stage3d.cpp) ·
 [Roadmap R13–R18](SWF13_3D_ROADMAP.md).
+
+<!-- source-links:start -->
+## Исходники / Source declarations
+
+Ссылки ведут к объявлениям/определениям в текущем дереве исходников;
+номера строк обновляются скриптом `scripts/link_documentation_sources.py`.
+Source line links describe the current checkout, including in historical notes.
+
+| Символ / Symbol | Вид / Kind | Исходник / Source |
+| --- | --- | --- |
+| `fvm_stage3d_info` | function | [include/flashvm/stage3d.h:20](../include/flashvm/stage3d.h#L20) |
+| `fvm_stage3d_readback` | function | [include/flashvm/stage3d.h:27](../include/flashvm/stage3d.h#L27) |
+| `fvm_stage_prepare_render` | function | [include/flashvm/stage.h:118](../include/flashvm/stage.h#L118) |
+<!-- source-links:end -->

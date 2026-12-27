@@ -25,10 +25,10 @@ FVM_Result fvm_stage3d_readback(FVM_Context *context, unsigned int index, void *
 
 ## Результаты
 
-- FVM_OK: пиксели скопированы.
-- FVM_NOT_FOUND: нет живого контекста.
-- FVM_INVALID_ARGUMENT: недопустимые аргументы, малая capacity или запрещённая фаза жизненного цикла.
-- FVM_ERROR: устройство не настроено или потеряно.
+- [FVM_OK](../include/flashvm/flashvm.h#L44): пиксели скопированы.
+- [FVM_NOT_FOUND](../include/flashvm/flashvm.h#L49): нет живого контекста.
+- [FVM_INVALID_ARGUMENT](../include/flashvm/flashvm.h#L47): недопустимые аргументы, малая capacity или запрещённая фаза жизненного цикла.
+- [FVM_ERROR](../include/flashvm/flashvm.h#L45): устройство не настроено или потеряно.
 
 При ошибке память назначения сохраняется согласно договору текущего CPU-провайдера.
 
@@ -46,3 +46,22 @@ if (status == FVM_OK)
 ```
 
 [Readback нативного устройства](FVM_GRAPHICS_DEVICE_READBACK.ru.md) · [Реализация](../src/capi/stage3d_c.cpp).
+
+<!-- source-links:start -->
+## Исходники / Source declarations
+
+Ссылки ведут к объявлениям/определениям в текущем дереве исходников;
+номера строк обновляются скриптом `scripts/link_documentation_sources.py`.
+Source line links describe the current checkout, including in historical notes.
+
+| Символ / Symbol | Вид / Kind | Исходник / Source |
+| --- | --- | --- |
+| `FVM_Context` | struct | [src/core/runtime.hpp:379](../src/core/runtime.hpp#L379) |
+| `FVM_ERROR` | enum constant | [include/flashvm/flashvm.h:45](../include/flashvm/flashvm.h#L45) |
+| `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
+| `FVM_NOT_FOUND` | enum constant | [include/flashvm/flashvm.h:49](../include/flashvm/flashvm.h#L49) |
+| `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
+| `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |
+| `fvm_stage3d_info` | function | [include/flashvm/stage3d.h:20](../include/flashvm/stage3d.h#L20) |
+| `fvm_stage3d_readback` | function | [include/flashvm/stage3d.h:27](../include/flashvm/stage3d.h#L27) |
+<!-- source-links:end -->

@@ -155,7 +155,7 @@ FVM_Result dispose(FVM_Object &handle, fvm_detail::vector<FVM_Value> &values)
     FVM_Object *plane = load_object(&handle, ContextPlane);
     const bool recreate = values.empty() || values[0].boolean;
     context3d_dispose(handle);
-    fvm_value_boolean(&plane->indexed[PlanePending], false);
+    plane->indexed[PlanePending] = number(0);
     return recreate ? stage3d_request(*plane) : fvm_stage_request_update(handle.owner);
 }
 }

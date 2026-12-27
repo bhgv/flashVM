@@ -44,6 +44,11 @@ bool pixel(FVM_Context *context, unsigned char red, unsigned char green, unsigne
     {
         return false;
     }
+    unsigned char short_buffer = 61;
+    if (fvm_stage3d_readback(context, 0, &short_buffer, 1) != FVM_INVALID_ARGUMENT || short_buffer != 61)
+    {
+        return false;
+    }
     for (size_t i = 0; i < sizeof(rgba); i += 4)
     {
         if (rgba[i] != red || rgba[i + 1] != green || rgba[i + 2] != blue || rgba[i + 3] != 255)

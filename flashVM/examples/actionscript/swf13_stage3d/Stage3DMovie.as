@@ -31,6 +31,9 @@ package
             trace("placement", plane.x, plane.y, plane.visible);
             plane.addEventListener(Event.CONTEXT3D_CREATE, created);
             plane.requestContext3D(Context3DRenderMode.SOFTWARE);
+            // EN: A second request is delivered at the next owner boundary.
+            // RU: Второй запрос доставляется на следующей границе владельца.
+            plane.requestContext3D();
             trace("pending", plane.context3D == null);
         }
 
@@ -45,11 +48,19 @@ package
             {
                 previous = ctx;
                 ctx.configureBackBuffer(4, 3, 0, false);
-                ctx.clear(1, 0, 0, 1);
+                ctx.clear(2, -1, 0, 1);
                 ctx.present();
+                var rejected:Boolean = false;
+                try
+                {
+                    ctx.configureBackBuffer(6, 5, 0, true);
+                }
+                catch (error:Error)
+                {
+                    rejected = true;
+                }
                 ctx.clear(0, 1, 0, 1);
-                plane.requestContext3D();
-                trace("red", ctx === previous);
+                trace("red", ctx === previous, rejected);
             }
             else if (calls == 2)
             {
@@ -60,7 +71,16 @@ package
             else if (calls == 3)
             {
                 ctx.dispose(true);
-                trace("disposed", plane.context3D == null, previous.driverInfo == "Disposed");
+                var retired:Boolean = false;
+                try
+                {
+                    previous.present();
+                }
+                catch (error:Error)
+                {
+                    retired = true;
+                }
+                trace("disposed", plane.context3D == null, previous.driverInfo == "Disposed", retired);
             }
             else if (calls == 4)
             {

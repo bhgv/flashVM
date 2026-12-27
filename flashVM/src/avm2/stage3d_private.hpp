@@ -12,7 +12,8 @@ namespace fvm_avm2
 const unsigned long Stage3DPlaneSlot = 7; /* EN: After StageVideo slots 3..6. RU: После StageVideo 3..6. */
 const unsigned long PlaneStage = LibraryFirst; /* EN: Reciprocal Stage edge. RU: Обратная связь Stage. */
 const unsigned long PlaneContext = LibrarySecond; /* EN: Published context. RU: Опубликованный контекст. */
-const unsigned long PlanePending = LibraryThird; /* EN: Pending request boolean. RU: Флаг запроса. */
+const unsigned long PlanePending = LibraryThird; /* EN: Count of pending requests. RU: Число ожидающих запросов. */
+const unsigned int PlanePendingLimit = 1024; /* EN: Bounded backlog. RU: Ограниченная очередь. */
 const unsigned long PlaneX = LibraryFourth; /* EN: Horizontal position. RU: Положение по x. */
 const unsigned long PlaneY = LibraryFifth; /* EN: Vertical position. RU: Положение по y. */
 const unsigned long PlaneVisible = LibrarySixth; /* EN: Visibility flag. RU: Видимость. */

@@ -23,9 +23,9 @@ FVM_Result fvm_stage3d_info(FVM_Context *context, unsigned int index, FVM_Graphi
 
 ## Результаты
 
-- FVM_OK: снимок скопирован.
-- FVM_NOT_FOUND: нет живого контекста (до создания, после dispose или замены).
-- FVM_INVALID_ARGUMENT: недопустимы контекст, индекс, результат, размер или фаза жизненного цикла. При ошибке out сохраняется.
+- [FVM_OK](../include/flashvm/flashvm.h#L44): снимок скопирован.
+- [FVM_NOT_FOUND](../include/flashvm/flashvm.h#L49): нет живого контекста (до создания, после dispose или замены).
+- [FVM_INVALID_ARGUMENT](../include/flashvm/flashvm.h#L47): недопустимы контекст, индекс, результат, размер или фаза жизненного цикла. При ошибке out сохраняется.
 
 ## Пример
 
@@ -39,3 +39,21 @@ if (fvm_stage3d_info(context, 0, &info) == FVM_OK && info.width)
 ```
 
 [Readback](FVM_STAGE3D_READBACK.ru.md) · [Информация устройства](FVM_GRAPHICS_DEVICE_INFO.ru.md) · [Реализация](../src/capi/stage3d_c.cpp).
+
+<!-- source-links:start -->
+## Исходники / Source declarations
+
+Ссылки ведут к объявлениям/определениям в текущем дереве исходников;
+номера строк обновляются скриптом `scripts/link_documentation_sources.py`.
+Source line links describe the current checkout, including in historical notes.
+
+| Символ / Symbol | Вид / Kind | Исходник / Source |
+| --- | --- | --- |
+| `FVM_Context` | struct | [src/core/runtime.hpp:379](../src/core/runtime.hpp#L379) |
+| `FVM_GraphicsDeviceInfo` | struct | [include/flashvm/graphics_device.h:42](../include/flashvm/graphics_device.h#L42) |
+| `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
+| `FVM_NOT_FOUND` | enum constant | [include/flashvm/flashvm.h:49](../include/flashvm/flashvm.h#L49) |
+| `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
+| `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |
+| `fvm_stage3d_info` | function | [include/flashvm/stage3d.h:20](../include/flashvm/stage3d.h#L20) |
+<!-- source-links:end -->

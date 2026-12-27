@@ -52,7 +52,7 @@ FVM_Result plane_handle(FVM_Object &stage, FVM_Value &out)
     FVM_Object &plane = *out.object;
     plane.indexed[PlaneStage] = object(&stage);
     plane.indexed[PlaneContext] = object(0);
-    fvm_value_boolean(&plane.indexed[PlanePending], false);
+    plane.indexed[PlanePending] = number(0);
     plane.indexed[PlaneX] = number(0);
     plane.indexed[PlaneY] = number(0);
     fvm_value_boolean(&plane.indexed[PlaneVisible], true);
@@ -193,10 +193,15 @@ FVM_Result stage3d_request(FVM_Object &plane)
     {
         return raise_error(plane.owner, NativeIllegalOperationError, "Stage3D plane is retired", 2014);
     }
+    const FVM_Value pending = load_slot(&plane, PlanePending);
+    if (pending.number >= PlanePendingLimit)
+    {
+        return raise_error(plane.owner, NativeRangeError, "Too many pending Stage3D requests", 0);
+    }
     const FVM_Result result = fvm_stage_request_update(plane.owner);
     if (result == FVM_OK)
     {
-        fvm_value_boolean(&plane.indexed[PlanePending], true);
+        plane.indexed[PlanePending] = number(pending.number + 1);
     }
     return result;
 }
@@ -206,14 +211,24 @@ FVM_Result stage3d_request(FVM_Object &plane)
 FVM_Result stage3d_render_event(FVM_Object &stage)
 {
     FVM_Object *plane = load_object(&stage, Stage3DPlaneSlot);
-    if (!plane || !stage3d_live(*plane) || !load_slot(plane, PlanePending).boolean)
+    if (!plane || !stage3d_live(*plane) || load_slot(plane, PlanePending).number == 0)
     {
         return FVM_OK;
     }
     FVM_ObjectRootScope retained(stage.owner, plane);
-    /* EN: Consume before callbacks; another request belongs to a later boundary.
-     * RU: Поглотить до callback; новый запрос относится к следующей границе. */
-    fvm_value_boolean(&plane->indexed[PlanePending], false);
+    /* EN: Consume exactly one request before callbacks and schedule the next
+     * boundary when more remain. RU: Поглотить ровно один запрос до callback
+     * и запланировать следующую границу при наличии остальных. */
+    const double remaining = load_slot(plane, PlanePending).number - 1;
+    plane->indexed[PlanePending] = number(remaining);
+    if (remaining > 0)
+    {
+        const FVM_Result update = fvm_stage_request_update(stage.owner);
+        if (update != FVM_OK)
+        {
+            return update;
+        }
+    }
     FVM_Result result = load_object(plane, PlaneContext) ? FVM_OK : create_context(*plane);
     if (result == FVM_OK)
     {
@@ -233,7 +248,7 @@ void retire_stage3d(FVM_Context *context)
     {
         if (FVM_Object *plane = load_object(stage, Stage3DPlaneSlot))
         {
-            fvm_value_boolean(&plane->indexed[PlanePending], false);
+            plane->indexed[PlanePending] = number(0);
             if (FVM_Object *handle = load_object(plane, PlaneContext))
             {
                 context3d_dispose(*handle);

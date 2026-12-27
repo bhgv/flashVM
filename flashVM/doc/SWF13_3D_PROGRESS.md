@@ -12,6 +12,8 @@ RGBA8 surfaces, owner-boundary event, disposal/recreation, movie replacement
 and C info/readback. Triangles, depth/stencil, AGAL, hardware providers and
 Stage composition remain open.
 
+Intermediate [CI 52161414691](https://github.com/bhgv/flashVM/actions/runs/52161414691) passed 3/3 CTest on x86-64 and ARM64, including 56 ASC cases per architecture with native JIT. Final integration also tests the request queue and rejected operations.
+
 ## 0.2679 — R12 · Versioned pipeline state extension
 
 [API](FVM_GRAPHICS_DEVICE_SET_PIPELINE.md) · [Tutorial](../examples/embedding/graphics_device/README.md).

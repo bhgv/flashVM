@@ -36,11 +36,11 @@ movie and C host snapshots.
 - Request software. The constructor returns with context3D still null. The host
   performs its owner render boundary; only then does the first event arrive.
 - Configure 4 × 3 pixels, no depth/stencil or multisampling. Clear red, present,
-  then clear green without presenting. The host sees all 12 red pixels.
+  then clear green without presenting. The host sees all 12 red pixels. Out-of-range components clamp; a rejected depth-enabled reconfiguration leaves the original buffer intact.
 - On the next event, the same Context3D presents green. Dispose with recreation
   on the third event; host info and readback report NOT_FOUND. The fourth event
   contains a different object, renders blue; the old object's driverInfo is
-  still Disposed. On the fifth, dispose without recreation.
+  still Disposed, and present on it raises a guest exception. On the fifth, dispose without recreation.
 - The [expected trace](Stage3DMovie.trace.txt) records each transition. The
   [host runner](../../../tests/avm2_stage3d.cpp) checks pixel colors, presentation
   serials, GC between callbacks, movie replacement and historical admission.
@@ -50,3 +50,15 @@ outside guest execution, then [info](../../../doc/FVM_STAGE3D_INFO.md) and
 [readback](../../../doc/FVM_STAGE3D_READBACK.md). Do not use the example as a
 claim of GPU acceleration: depth, shaders, textures, triangles and composition
 still require the following roadmap stages.
+
+<!-- source-links:start -->
+## Исходники / Source declarations
+
+Ссылки ведут к объявлениям/определениям в текущем дереве исходников;
+номера строк обновляются скриптом `scripts/link_documentation_sources.py`.
+Source line links describe the current checkout, including in historical notes.
+
+| Символ / Symbol | Вид / Kind | Исходник / Source |
+| --- | --- | --- |
+| `fvm_stage_prepare_render` | function | [include/flashvm/stage.h:118](../../../include/flashvm/stage.h#L118) |
+<!-- source-links:end -->

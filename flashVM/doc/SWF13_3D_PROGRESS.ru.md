@@ -12,6 +12,8 @@
 фильма и C API info/readback. Треугольники, depth/stencil, AGAL, аппаратные
 провайдеры и композиция Stage остаются открытыми.
 
+Промежуточный [CI 52161414691](https://github.com/bhgv/flashVM/actions/runs/52161414691) прошёл 3/3 CTest на x86-64 и ARM64, включая 56 случаев ASC на архитектуру с нативным JIT. Финальная интеграция дополнительно проверяет очередь запросов и отказ операций.
+
 ## 0.2679 — R12 · Версионируемое расширение состояния pipeline
 
 [API](FVM_GRAPHICS_DEVICE_SET_PIPELINE.ru.md) · [Пример](../examples/embedding/graphics_device/README.ru.md).
