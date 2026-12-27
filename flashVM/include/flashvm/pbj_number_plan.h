@@ -89,6 +89,42 @@ FVM_API FVM_Result fvm_pbj_number_grid_run_affine_range(const FVM_PbjFloatPlan *
     size_t output_count, FVM_PbjGridPoll poll, void *poll_opaque, size_t *completed);
 
 
+/* EN: Map an absolute column/row to shader coordinates. Return FVM_NOT_FOUND
+ * for a hidden sample: no PBJ instructions run and the output/mask are zero.
+ * Other failures stop at that sample; OK supplies both finite coordinates
+ * when coordinate inputs are used. Called even for a uniform-only grid.
+ * RU: Отобразить абсолютный столбец/строку в координаты шейдера.
+ * FVM_NOT_FOUND — скрытый отсчёт: PBJ не исполняется, выход и маска нулевые.
+ * Иной отказ останавливает отсчёт; OK передаёт обе конечные координаты
+ * при наличии координатных входов. Вызов даже без координатных входов.
+ */
+typedef FVM_Result (*FVM_PbjGridCoordinateMap)(void *opaque, size_t column,
+    size_t row, double *x, double *y);
+
+
+/* EN: Execute one absolute range using a required coordinate mapper instead
+ * of affine coefficients. valid is a separate full-grid byte array of exact
+ * width*height size, written with 1 on normal samples and 0 on hidden ones.
+ * Mapping occurs after poll. Both mask and output preserve other intervals
+ * and the failed sample; completed advances over hidden samples too.
+ * No allocation; borrowed callback/state must remain stable and cannot
+ * mutate plan/grid/buffers. All other parameters follow number_grid_run_range.
+ * RU: Исполнить абсолютный диапазон с обязательным отображением координат
+ * вместо аффинных коэффициентов. valid — отдельная полная байтовая маска
+ * ровно width*height, 1 при обычном отсчёте, 0 при скрытом.
+ * Отображение после poll. Маска/выход сохраняют остальные интервалы и
+ * неудачный отсчёт; completed проходит и скрытые отсчёты.
+ * Без аллокаций; заимствованные callback/состояние стабильны и не меняют
+ * plan/grid/буферы. Остальные параметры как в number_grid_run_range.
+ */
+FVM_API FVM_Result fvm_pbj_number_grid_run_mapped_range(const FVM_PbjFloatPlan *plan,
+    const FVM_PbjFloatGrid *grid, FVM_PbjGridCoordinateMap map, void *map_opaque,
+    const double *input, size_t input_count, size_t first, size_t count,
+    FVM_PbjSampleFunction sample, void *sample_opaque, float *output,
+    size_t output_count, unsigned char *valid, size_t valid_count,
+    FVM_PbjGridPoll poll, void *poll_opaque, size_t *completed);
+
+
 #define FVM_PBJ_NUMBER_SAMPLED 1U     /* EN: Admit textures; RU: допустить текстуры. */
 #define FVM_PBJ_NUMBER_ZERO_OUTPUT 2U /* EN: Initialize selected result only; RU: обнулить только выбранный выход. */
 

@@ -74,11 +74,13 @@ static FVM_Result grid_run(const FVM_PbjFloatPlan *plan,
     int number_input, size_t input_count,
     size_t first, size_t count, int whole,
     FVM_PbjSampleFunction sample_fn, void *sample_opaque, float *output,
-    size_t output_count, FVM_PbjGridPoll poll, void *poll_opaque, size_t *completed)
+    size_t output_count, FVM_PbjGridPoll poll, void *poll_opaque, size_t *completed,
+    FVM_PbjGridCoordinateMap map, void *map_opaque, unsigned char *valid, size_t valid_count)
 {
     double values[FVM_PBJ_FLOAT_INPUTS];
     float coordinate_x;
     float coordinate_y;
+    double mapped_x, mapped_y;
     size_t total;
     size_t sample;
     size_t end;
@@ -89,6 +91,9 @@ static FVM_Result grid_run(const FVM_PbjFloatPlan *plan,
 
     if (!grid_shape(plan, grid, number_input ? (const void *)wide : (const void *)narrow,
         input_count, output, output_count, &total)) {
+        return FVM_INVALID_ARGUMENT;
+    }
+    if (map != NULL && (valid == NULL || valid_count != total)) {
         return FVM_INVALID_ARGUMENT;
     }
     if (whole) {
@@ -115,10 +120,37 @@ static FVM_Result grid_run(const FVM_PbjFloatPlan *plan,
                 return status;
             }
         }
-        if (grid->coordinate != FVM_PBJ_GRID_NO_COORDINATE) {
+        x = y = 0;
+        if (map != NULL || grid->coordinate != FVM_PBJ_GRID_NO_COORDINATE) {
             x = sample % grid->width;
             y = sample / grid->width;
-            if (!grid_coordinate(grid->origin_x, grid->step_x, x, x_per_row, y, &coordinate_x) ||
+        }
+        if (map != NULL) {
+            mapped_x = mapped_y = 0.0;
+            status = map(map_opaque, x, y, &mapped_x, &mapped_y);
+            if (status == FVM_NOT_FOUND) {
+                for (i = 0; i < plan->info.output_count; ++i) {
+                    output[sample * plan->info.output_count + i] = 0.0f;
+                }
+                valid[sample] = 0;
+                if (completed != NULL) {
+                    *completed = sample + 1;
+                }
+                continue;
+            }
+            if (status != FVM_OK) {
+                return status;
+            }
+        }
+        if (grid->coordinate != FVM_PBJ_GRID_NO_COORDINATE) {
+            if (map != NULL) {
+                if (!(mapped_x >= -FLT_MAX && mapped_x <= FLT_MAX &&
+                    mapped_y >= -FLT_MAX && mapped_y <= FLT_MAX)) {
+                    return FVM_ERROR;
+                }
+                coordinate_x = (float)mapped_x;
+                coordinate_y = (float)mapped_y;
+            } else if (!grid_coordinate(grid->origin_x, grid->step_x, x, x_per_row, y, &coordinate_x) ||
                 !grid_coordinate(grid->origin_y, grid->step_y, y, y_per_column, x, &coordinate_y)) {
                 return FVM_ERROR;
             }
@@ -129,6 +161,9 @@ static FVM_Result grid_run(const FVM_PbjFloatPlan *plan,
             output + sample * plan->info.output_count, plan->info.output_count);
         if (status != FVM_OK) {
             return status;
+        }
+        if (map != NULL) {
+            valid[sample] = 1;
         }
         if (completed != NULL) {
             *completed = sample + 1;
@@ -145,7 +180,7 @@ FVM_Result fvm_pbj_number_grid_run(const FVM_PbjFloatPlan *plan,
     size_t output_count, FVM_PbjGridPoll poll, void *poll_opaque, size_t *completed)
 {
     return grid_run(plan, grid, 0.0, 0.0, NULL, input, 1, input_count, 0, 0, 1, sample, sample_opaque,
-        output, output_count, poll, poll_opaque, completed);
+        output, output_count, poll, poll_opaque, completed, NULL, NULL, NULL, 0);
 }
 
 
@@ -157,7 +192,7 @@ FVM_Result fvm_pbj_number_grid_run_range(const FVM_PbjFloatPlan *plan,
     size_t *completed)
 {
     return grid_run(plan, grid, 0.0, 0.0, NULL, input, 1, input_count, first, count, 0,
-        sample, sample_opaque, output, output_count, poll, poll_opaque, completed);
+        sample, sample_opaque, output, output_count, poll, poll_opaque, completed, NULL, NULL, NULL, 0);
 }
 
 
@@ -170,7 +205,24 @@ FVM_Result fvm_pbj_number_grid_run_affine_range(const FVM_PbjFloatPlan *plan,
 {
     return grid_run(plan, grid, x_per_row, y_per_column, NULL, input, 1,
         input_count, first, count, 0, sample, sample_opaque, output,
-        output_count, poll, poll_opaque, completed);
+        output_count, poll, poll_opaque, completed, NULL, NULL, NULL, 0);
+}
+
+
+/* EN/RU: See pbj_number_plan.h. / См. pbj_number_plan.h. */
+FVM_Result fvm_pbj_number_grid_run_mapped_range(const FVM_PbjFloatPlan *plan,
+    const FVM_PbjFloatGrid *grid, FVM_PbjGridCoordinateMap map, void *map_opaque,
+    const double *input, size_t input_count, size_t first, size_t count,
+    FVM_PbjSampleFunction sample, void *sample_opaque, float *output,
+    size_t output_count, unsigned char *valid, size_t valid_count,
+    FVM_PbjGridPoll poll, void *poll_opaque, size_t *completed)
+{
+    if (map == NULL) {
+        return FVM_INVALID_ARGUMENT;
+    }
+    return grid_run(plan, grid, 0.0, 0.0, NULL, input, 1, input_count,
+        first, count, 0, sample, sample_opaque, output, output_count, poll,
+        poll_opaque, completed, map, map_opaque, valid, valid_count);
 }
 
 
@@ -181,7 +233,7 @@ FVM_Result fvm_pbj_float_grid_run_sampled(const FVM_PbjFloatPlan *plan,
     size_t output_count, FVM_PbjGridPoll poll, void *poll_opaque, size_t *completed)
 {
     return grid_run(plan, grid, 0.0, 0.0, input, NULL, 0, input_count, 0, 0, 1, sample, sample_opaque,
-        output, output_count, poll, poll_opaque, completed);
+        output, output_count, poll, poll_opaque, completed, NULL, NULL, NULL, 0);
 }
 
 

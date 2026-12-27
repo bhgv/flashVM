@@ -4,6 +4,18 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2615 — R08 · Projective retained CPU Shader paint
+
+The [mapped grid C ABI](FVM_PBJ_NUMBER_GRID_RUN_MAPPED_RANGE.md) runs bounded
+absolute intervals with external coordinate mapping, hidden-sample visibility,
+cancellation and transactional per-sample output. Projective Shader fill and
+supported projected stroke outlines use the same detached execution and
+existing inverse paint map. Source-only [two-movie tutorial](../examples/actionscript/swf10_shader_projective/README.md)
+checks independent pixel probes for direct Stage and detached replay, masks,
+filtered layers, near-plane crossing and GC, in both execution engines and ASC
+optimization settings. Explicit UVT mesh shaders, GPU, cache/print and full
+historical parity remain open. R08 continues.
+
 ## 0.2614 — R08 · Affine CPU Shader paint
 
 New [affine grid C API](FVM_PBJ_NUMBER_GRID_RUN_AFFINE_RANGE.md)

@@ -45,16 +45,27 @@ the ordinary sampled path renderer applies coverage, color transform and
 composition. Image recording holds detached tile bytes; no managed references
 are needed during replay.
 
+For a projected clip plane, the existing [inverse projective paint map](FVM_PROJECTIVE_PAINT.md)
+maps the device pixel center to clip-local coordinates before the inverse shader
+matrix. The [mapped grid C ABI](FVM_PBJ_NUMBER_GRID_RUN_MAPPED_RANGE.md)
+skips hidden points (including texture reads) and records a separate visibility
+mask. Color conversion uses that mask before composition, so additive alpha
+cannot reveal a hidden point. The same path handles supported projected stroke
+outlines. The private rectangular tile also evaluates visible points outside
+the contour, which can consume work or fail a numerical plan even if a point
+would not be covered. See the [projective paint and stroke tutorial](../examples/actionscript/swf10_shader_projective/README.md).
+
 ## Supported scope and limits
 
 - SWF 10 and later calling profiles; SWF 9 excludes the class and the new methods.
-- Finite CPU affine paint on the native raster surface and BitmapData.draw.
+- Finite CPU affine and ordinary projective paint on the native raster surface and BitmapData.draw.
   Destination dimensions at most 4096 per side, existing grid/work/texture
   reservation limits. Fills use clipped path bounds with one-pixel pad;
-  positive-width strokes currently evaluate the whole destination before clipping.
+  positive-width affine strokes currently evaluate the whole destination before clipping; projected outlines use clipped bounds and a one-byte-per-sample mask.
 - Only native PBJ operations accepted by the shared numerical plan. Explicit UVT
-  mesh shader painting and perspective world projection are not supported;
-  these paths reject rather than use an incorrect UV or affine mapping.
+  mesh shader painting remains unsupported and rejects rather than using incorrect
+  UV coordinates. Perspective stroke modes outside the existing projected-outline
+  profile are not certified.
 - GPU acceleration, original Player GPU color behavior, vector print/export,
   optional bitmap cache preflight, full historical rounding and exact texture
   buffer-length parity remain open. ByteArray/Vector texture admission uses

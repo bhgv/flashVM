@@ -39,6 +39,8 @@ FVM_Result fvm_pbj_number_grid_run_affine_range(const FVM_PbjFloatPlan *plan,
 
 [Реализация](../src/capi/pbj_grid.c) · [Регрессия](../tests/pbj_grid.c) · [продолжение точного целого плана](../tests/pbj_number.c).
 
+Для обратных проекций или областей выборки с маской используйте [C API отображаемых интервалов](FVM_PBJ_NUMBER_GRID_RUN_MAPPED_RANGE.ru.md); скрытые отсчёты продвигают интервал без исполнения PBJ и чтения текстур.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

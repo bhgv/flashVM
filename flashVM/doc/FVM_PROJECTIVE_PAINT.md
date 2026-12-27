@@ -52,6 +52,8 @@ DisplayObject.filters and cacheAsBitmap use the shared native effect state,
 not an AVM1-prototype-dependent shadow property. Filter lists are copied
 before publication and read back as detached arrays.
 
+For inverse projections or masked sample domains use the [mapped-range C API](FVM_PBJ_NUMBER_GRID_RUN_MAPPED_RANGE.md); hidden samples advance without PBJ execution or texture reads.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

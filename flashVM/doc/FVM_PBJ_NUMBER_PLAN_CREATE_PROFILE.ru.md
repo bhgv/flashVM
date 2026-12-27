@@ -14,7 +14,7 @@ FVM_Result fvm_pbj_number_plan_create_profile(const FVM_Pbj *source,
 ```
 
 - **source:** живой заимствованный [каталог PBJ](FVM_PBJ_OPEN.ru.md). План не заимствует его данные.
-- **flags:** ноль выбирает строгий числовой режим; [`FVM_PBJ_NUMBER_SAMPLED`](../include/flashvm/pbj_number_plan.h#L92) допускает поддержанную выборку текстур; [`FVM_PBJ_NUMBER_ZERO_OUTPUT`](../include/flashvm/pbj_number_plan.h#L93) инициализирует последний выбранный выход нулём binary32 в начале каждого отсчёта. Флаги объединяются побитовым ИЛИ. Другие биты недопустимы.
+- **flags:** ноль выбирает строгий числовой режим; [`FVM_PBJ_NUMBER_SAMPLED`](../include/flashvm/pbj_number_plan.h#L128) допускает поддержанную выборку текстур; [`FVM_PBJ_NUMBER_ZERO_OUTPUT`](../include/flashvm/pbj_number_plan.h#L129) инициализирует последний выбранный выход нулём binary32 в начале каждого отсчёта. Флаги объединяются побитовым ИЛИ. Другие биты недопустимы.
 - **out, info:** обязательные записываемые адреса для владеющего плана и точных количеств ячеек и операций.
 
 ## Результаты и время жизни
@@ -38,10 +38,10 @@ Source line links describe the current checkout, including in historical notes.
 | `FVM_Pbj` | struct | [src/capi/pbj_private.h:15](../src/capi/pbj_private.h#L15) |
 | `fvm_pbj_float_plan_destroy` | function | [include/flashvm/pbj_float.h:65](../include/flashvm/pbj_float.h#L65) |
 | `fvm_pbj_number_grid_run_range` | function | [include/flashvm/pbj_number_plan.h:68](../include/flashvm/pbj_number_plan.h#L68) |
-| `fvm_pbj_number_plan_create_profile` | function | [include/flashvm/pbj_number_plan.h:107](../include/flashvm/pbj_number_plan.h#L107) |
+| `fvm_pbj_number_plan_create_profile` | function | [include/flashvm/pbj_number_plan.h:143](../include/flashvm/pbj_number_plan.h#L143) |
 | `fvm_pbj_number_plan_run` | function | [include/flashvm/pbj_number_plan.h:37](../include/flashvm/pbj_number_plan.h#L37) |
-| `FVM_PBJ_NUMBER_SAMPLED` | macro / define | [include/flashvm/pbj_number_plan.h:92](../include/flashvm/pbj_number_plan.h#L92) |
-| `FVM_PBJ_NUMBER_ZERO_OUTPUT` | macro / define | [include/flashvm/pbj_number_plan.h:93](../include/flashvm/pbj_number_plan.h#L93) |
+| `FVM_PBJ_NUMBER_SAMPLED` | macro / define | [include/flashvm/pbj_number_plan.h:128](../include/flashvm/pbj_number_plan.h#L128) |
+| `FVM_PBJ_NUMBER_ZERO_OUTPUT` | macro / define | [include/flashvm/pbj_number_plan.h:129](../include/flashvm/pbj_number_plan.h#L129) |
 | `FVM_PbjFloatInfo` | struct | [include/flashvm/pbj_float.h:29](../include/flashvm/pbj_float.h#L29) |
 | `FVM_PbjFloatPlan` | struct | [src/capi/pbj_float_private.h:113](../src/capi/pbj_float_private.h#L113) |
 | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |

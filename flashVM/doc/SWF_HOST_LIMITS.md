@@ -223,6 +223,8 @@ Use a stable ID, series/commit or run, date, exact attempted operation, observed
 
 | L159 / 0.2614 | Local LeakSanitizer again unavailable under ptrace (L144); strict C90 ASan/UBSan with leak detection disabled. | CI runs the same C90 suite with leak detection enabled. Global help reachability passes; strict all-translation check still has 21 EN and 1090 RU untranslated legacy views. New pages have authored language pairs; remaining global translations are not accepted as complete. |
 
+| L160 / 0.2615 | CPU Shader paint now uses mapped grid intervals for ordinary projected fills and supported stroke outlines. | Explicit UVT mesh, remaining stroke modes, GPU, cache/print and historical parity open. Hidden samples skip PBJ and texture reads; color offsets cannot reveal hidden centers. [Tutorial](../examples/actionscript/swf10_shader_projective/README.md). |
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

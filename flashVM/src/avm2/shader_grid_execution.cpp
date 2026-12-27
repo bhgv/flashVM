@@ -104,6 +104,32 @@ FVM_Result ShaderGridExecution::advance(FVM_ExecutionWorkScope &work, size_t max
 
 
 /* EN/RU: See shader_grid_execution.hpp. / См. shader_grid_execution.hpp. */
+FVM_Result ShaderGridExecution::advance_mapped(FVM_ExecutionWorkScope &work,
+    size_t max_samples, FVM_PbjGridCoordinateMap map, void *map_opaque,
+    unsigned char *valid, size_t count)
+{
+    if (!plan_ || taken_ || !max_samples || !map || !valid || count != total_)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    if (status_ != FVM_OK || !remaining())
+    {
+        return status_;
+    }
+    const size_t samples = max_samples < remaining() ? max_samples : remaining();
+    SlicePoll state(work, info_.operation_count);
+    status_ = fvm_pbj_number_grid_run_mapped_range(plan_, &grid_, map, map_opaque,
+        input_, info_.input_count, next_, samples, ShaderTextures::sample, &textures_,
+        output_.begin(), output_.size(), valid, count, poll, &state, &next_);
+    if (status_ == FVM_ERROR && !state.stopped)
+    {
+        status_ = FVM_INVALID_ARGUMENT;
+    }
+    return status_;
+}
+
+
+/* EN/RU: See shader_grid_execution.hpp. / См. shader_grid_execution.hpp. */
 FVM_Result ShaderGridExecution::take(fvm_detail::vector<float> &output)
 {
     if (!plan_ || taken_ || remaining() || status_ != FVM_OK)

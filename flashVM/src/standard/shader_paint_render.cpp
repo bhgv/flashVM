@@ -8,6 +8,8 @@
 #include "../avm2/loader_state.hpp"
 #include "../core/execution_work_scope.hpp"
 #include "../render/quality_internal.hpp"
+#include "../render/raster_blit.h"
+#include "../capi/projective_paint_internal.hpp"
 #include "flashvm/affine.h"
 #include "flashvm/pbj_rgba.h"
 #include <cmath>
@@ -42,6 +44,86 @@ FVM_Result transform(FVM_Object &record, const FVM_Affine &world, FVM_Affine &ou
     out.yy = world.yx * local.xy + world.yy * local.yy;
     out.x0 = world.xx * local.x0 + world.xy * local.y0 + world.x0;
     out.y0 = world.yx * local.x0 + world.yy * local.y0 + world.y0;
+    return FVM_OK;
+}
+
+
+/* EN: Numeric mapping of a tile's absolute device pixel centers through
+ * the projected clip plane and the inverse shader matrix.
+ * RU: Численное отображение центров пикселей тайла через плоскость
+ * проецируемого клипа и обратную матрицу шейдера. */
+struct ProjectiveCoordinates
+{
+    const FVM_ProjectivePaintMap *plane; /* EN: Borrowed validated map. / RU: Заимствованная карта. */
+    FVM_Affine inverse;                   /* EN: Clip to shader. / RU: Клип в шейдер. */
+    unsigned int x;                       /* EN: Tile origin X. / RU: Начало X. */
+    unsigned int y;                       /* EN: Tile origin Y. / RU: Начало Y. */
+};
+
+
+/* EN: Invert device pixel center (column,row); hidden plane returns NOT_FOUND.
+ * RU: Обратить центр пикселя (столбец,строка); скрытая плоскость — NOT_FOUND. */
+FVM_Result map_sample(void *opaque, size_t column, size_t row, double *out_x, double *out_y)
+{
+    const ProjectiveCoordinates &map = *static_cast<ProjectiveCoordinates *>(opaque);
+    double x, y;
+    if (!fvm_projective_paint_local(*map.plane, map.x + column + 0.5,
+        map.y + row + 0.5, x, y))
+    {
+        return FVM_NOT_FOUND;
+    }
+    *out_x = map.inverse.xx * x + map.inverse.xy * y + map.inverse.x0;
+    *out_y = map.inverse.yx * x + map.inverse.yy * y + map.inverse.y0;
+    return FVM_OK;
+}
+
+
+/* EN: Apply the existing bitmap color conversion to visible samples only.
+ * Hidden plane samples must stay transparent even with alpha offsets; the
+ * final path's sampled style therefore uses identity color coefficients.
+ * RU: Применить имеющееся преобразование цвета только к видимым отсчётам.
+ * Скрытые отсчёты прозрачны даже при смещении альфы; итоговый стиль контура
+ * использует единичные коэффициенты цвета. */
+FVM_Result projective_color(FVM_ExecutionWorkScope &work, FVM_BitmapPaint &paint,
+    const fvm_detail::vector<unsigned char> &valid, FVM_RasterSurface &image)
+{
+    for (unsigned int k = 0; k < 4; ++k)
+    {
+        if (!(std::fabs(paint.multiply[k]) <= 65536 && std::fabs(paint.add[k]) <= 65536))
+        {
+            return FVM_INVALID_ARGUMENT;
+        }
+    }
+    for (unsigned int row = 0; row < image.height; ++row)
+    {
+        for (unsigned int column = 0; column < image.width; ++column)
+        {
+            FVM_Result status = work.step();
+            if (status != FVM_OK)
+            {
+                return status;
+            }
+            const size_t index = static_cast<size_t>(row) * image.width + column;
+            unsigned char *pixel = image.pixels + index * 4U;
+            if (valid[index])
+            {
+                status = fvm_bitmap_sample_rgba(paint, column + 0.5, row + 0.5, pixel);
+                if (status != FVM_OK)
+                {
+                    return status;
+                }
+            }
+            else
+            {
+                pixel[0] = pixel[1] = pixel[2] = pixel[3] = 0;
+            }
+        }
+    }
+    for (unsigned int k = 0; k < 4; ++k)
+    {
+        paint.multiply[k] = 1;
+        paint.add[k] = 0;
+    }
     return FVM_OK;
 }
 
@@ -95,7 +177,8 @@ FVM_Result tile(const FVM_Path *path, double stroke_width, unsigned int width,
 FVM_Result fvm_movieclip_shader_draw(FVM_Context *context, FVM_Object &record,
     const FVM_Affine &world, const FVM_Path *path, FVM_RasterSurface *destination,
     const double *multiply, const double *add, int even_odd, double stroke_width,
-    FVM_StrokeCaps cap, unsigned join, FVM_MovieRaster *recording, double miter_limit)
+    FVM_StrokeCaps cap, unsigned join, FVM_MovieRaster *recording, double miter_limit,
+    const FVM_ProjectivePaintMap *projection)
 try
 {
     using namespace fvm_avm2;
@@ -109,7 +192,8 @@ try
         width = destination->width;
         height = destination->height;
     }
-    if (!width || !height || width > 4096 || height > 4096 || !path)
+    if (!width || !height || width > 4096 || height > 4096 || !path ||
+        (projection && (stroke_width != 0 || !fvm_projective_paint_map_valid(*projection))))
     {
         return FVM_INVALID_ARGUMENT;
     }
@@ -121,15 +205,17 @@ try
     }
     FVM_Affine device;
     status = transform(record, world, device);
-    FVM_PbjFloatGrid grid;
-    grid.width = tw;
-    grid.height = th;
-    grid.coordinate = FVM_PBJ_GRID_NO_COORDINATE;
+    FVM_PbjFloatGrid grid = {tw, th, FVM_PBJ_GRID_NO_COORDINATE, 0, 0, 0, 0};
+    ProjectiveCoordinates map;
+    map.plane = projection;
+    map.x = x;
+    map.y = y;
     double x_per_row = 0, y_per_column = 0;
     if (status == FVM_OK)
     {
         status = fvm_affine_inverse_point(&device, FVM_AFFINE_POINT,
-            x + 0.5, y + 0.5, &grid.origin_x, &grid.origin_y);
+            projection ? 0 : x + 0.5, projection ? 0 : y + 0.5,
+            &grid.origin_x, &grid.origin_y);
     }
     if (status == FVM_OK)
     {
@@ -140,6 +226,12 @@ try
     {
         status = fvm_affine_inverse_point(&device, FVM_AFFINE_VECTOR,
             0, 1, &x_per_row, &grid.step_y);
+    }
+    if (projection && status == FVM_OK)
+    {
+        const FVM_Affine inverse = {grid.step_x, y_per_column, x_per_row, grid.step_y,
+            grid.origin_x, grid.origin_y};
+        map.inverse = inverse;
     }
     FVM_Value shader;
     if (status == FVM_OK)
@@ -167,13 +259,38 @@ try
     fvm_detail::vector<float> output;
     /* EN: Count both the RGBA tile and the recorder's private copy, if any.
      * RU: Учесть RGBA-тайл и собственную копию записи при её наличии. */
-    status = loader.run(work, grid, recording ? bytes * 2U : bytes, 0, output,
-        x_per_row, y_per_column);
+    const size_t target_bytes = recording ? bytes * 2U : bytes;
+    fvm_detail::vector<unsigned char> valid;
+    if (projection)
+    {
+        ShaderGridExecution execution;
+        status = loader.prepare(work, grid, target_bytes + pixels, 0, execution);
+        if (status == FVM_OK)
+        {
+            status = charge_byte_array(work, pixels);
+        }
+        if (status == FVM_OK)
+        {
+            valid.resize(pixels);
+            while (status == FVM_OK && execution.remaining())
+            {
+                status = execution.advance_mapped(work, 64, map_sample, &map, valid.begin(), valid.size());
+            }
+        }
+        if (status == FVM_OK)
+        {
+            status = execution.take(output);
+        }
+    }
+    else
+    {
+        status = loader.run(work, grid, target_bytes, 0, output, x_per_row, y_per_column);
+    }
     if (status != FVM_OK)
     {
         return status;
     }
-    status = charge_byte_array(work, recording ? bytes * 2U : bytes);
+    status = charge_byte_array(work, target_bytes);
     if (status != FVM_OK)
     {
         return status;
@@ -197,6 +314,14 @@ try
     {
         paint.multiply[i] = multiply[i];
         paint.add[i] = add[i];
+    }
+    if (projection)
+    {
+        status = projective_color(work, paint, valid, image);
+        if (status != FVM_OK)
+        {
+            return status;
+        }
     }
     const bool aa = context->stage_quality != FVM_STAGE_QUALITY_LOW;
     /* EN: No Shader VM object is retained by the detached raster command.

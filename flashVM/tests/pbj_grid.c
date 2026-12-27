@@ -208,6 +208,74 @@ static int affine_cases(const FVM_PbjFloatPlan *plan, FVM_PbjFloatGrid *grid)
 }
 
 
+/* EN: Map a test grid with one hidden cell and optional mapping error.
+ * RU: Отобразить тестовую сетку с одним скрытым отсчётом и возможным отказом. */
+static FVM_Result mapped(void *opaque, size_t x, size_t y, double *out_x, double *out_y)
+{
+    const int fail = *(const int *)opaque;
+    if (x == 1 && y == 0) {
+        return FVM_NOT_FOUND;
+    }
+    if (x == 1 && y == 1 && fail == 1) {
+        return FVM_OUT_OF_MEMORY;
+    }
+    *out_x = x + 0.5;
+    *out_y = (y + 0.5) / (x + 1);
+    if (x == 1 && y == 1 && fail == 2) {
+        *out_y = (double)FLT_MAX * 2;
+    }
+    return FVM_OK;
+}
+
+
+/* EN: Verify exact mapped mask, clipping, cancellation and callback failure.
+ * RU: Проверить точную маску, отсечение, отмену и отказ отображения. */
+static int mapped_cases(const FVM_PbjFloatPlan *plan, FVM_PbjFloatGrid *grid)
+{
+    double input[2] = {4, -2};
+    unsigned char mask[4] = {9, 9, 9, 9};
+    float out[8];
+    size_t next = 99;
+    size_t limit = 2;
+    int fail = 1;
+    int ok;
+
+    reset(out, 8);
+    ok = check(fvm_pbj_number_grid_run_mapped_range(plan, grid, mapped, &fail,
+        input, 2, 0, 4, NULL, NULL, out, 8, mask, 3, NULL, NULL, &next) ==
+        FVM_INVALID_ARGUMENT && next == 99 && mask[0] == 9 && out[0] == -9,
+        "mapped admission requires exact full mask");
+    ok = check(fvm_pbj_number_grid_run_mapped_range(plan, grid, mapped, &fail,
+        input, 2, 0, 4, NULL, NULL, out, 8, mask, 4, stop, &limit, &next) ==
+        FVM_ERROR && next == 2 && mask[0] == 1 && mask[1] == 0 && mask[2] == 9 &&
+        out[0] == 0.5f && out[1] == 0.5f && out[2] == 0 && out[3] == 0 &&
+        out[4] == -9 && out[7] == -9, "mapped cancel after hidden sample") && ok;
+    ok = check(fvm_pbj_number_grid_run_mapped_range(plan, grid, mapped, &fail,
+        input, 2, next, 2, NULL, NULL, out, 8, mask, 4, NULL, NULL, &next) ==
+        FVM_OUT_OF_MEMORY && next == 3 && mask[2] == 1 && mask[3] == 9 &&
+        out[4] == 0.5f && out[5] == 1.5f && out[6] == -9,
+        "mapped callback error preserves sample and mask") && ok;
+    fail = 2;
+    ok = check(fvm_pbj_number_grid_run_mapped_range(plan, grid, mapped, &fail,
+        input, 2, next, 1, NULL, NULL, out, 8, mask, 4, NULL, NULL, &next) ==
+        FVM_ERROR && next == 3 && mask[3] == 9 && out[6] == -9,
+        "mapped coordinate overflow preserves sample") && ok;
+    fail = 0;
+    ok = check(fvm_pbj_number_grid_run_mapped_range(plan, grid, mapped, &fail,
+        input, 2, next, 1, NULL, NULL, out, 8, mask, 4, NULL, NULL, &next) ==
+        FVM_OK && next == 4 && mask[3] == 1 && out[6] == 1.5f && out[7] == 0.75f,
+        "mapped resume on absolute indices") && ok;
+    grid->coordinate = FVM_PBJ_GRID_NO_COORDINATE;
+    ok = check(fvm_pbj_number_grid_run_mapped_range(plan, grid, mapped, &fail,
+        input, 2, 0, 4, NULL, NULL, out, 8, mask, 4, NULL, NULL, &next) ==
+        FVM_OK && next == 4 && mask[1] == 0 && out[0] == 4 && out[1] == -2 &&
+        out[2] == 0 && out[3] == 0 && out[6] == 4 && out[7] == -2,
+        "uniform-only map still clips") && ok;
+    grid->coordinate = 0;
+    return ok;
+}
+
+
 /* EN: Return coordinates as texture values, fail at the fourth sample if asked.
  * RU: Вернуть координаты как значения текстуры, при запросе отказать на четвёртом отсчёте.
  */
@@ -220,6 +288,22 @@ static FVM_Result sample_coordinates(void *opaque, unsigned int image_index,
     if (image_index != 7 || count != 2 || filter != FVM_PBJ_TEXTURE_NEAREST ||
         (*fail && x == 1.5f && y == 1.5f)) {
         return FVM_NOT_FOUND;
+    }
+    result[0] = x;
+    result[1] = y;
+    return FVM_OK;
+}
+
+
+/* EN: Count real texture callbacks; hidden coordinates must not reach it.
+ * RU: Считать реальные обращения к текстуре; скрытые координаты не доходят. */
+static FVM_Result count_samples(void *opaque, unsigned int image_index,
+    FVM_PbjTextureFilter filter, float x, float y, float *result, size_t count)
+{
+    size_t *calls = (size_t *)opaque;
+    ++*calls;
+    if (image_index != 7 || count != 2 || filter != FVM_PBJ_TEXTURE_NEAREST) {
+        return FVM_INVALID_ARGUMENT;
     }
     result[0] = x;
     result[1] = y;
@@ -258,6 +342,16 @@ static int sampled_ranges(FVM_PbjFloatGrid *grid)
         sample_coordinates, &fail, out, 8, NULL, NULL, &next) == FVM_OK &&
         next == 4 && out[6] == 1.5f && out[7] == 1.5f && out[0] == -9,
         "resume after callback failure with stable inputs") && ok;
+    {
+        unsigned char mask[4] = {9, 9, 9, 9};
+        size_t calls = 0;
+        fail = 0;
+        next = 99;
+        ok = check(fvm_pbj_number_grid_run_mapped_range(plan, grid, mapped, &fail,
+            input, 2, 0, 4, count_samples, &calls, out, 8, mask, 4, NULL, NULL, &next) ==
+            FVM_OK && calls == 3 && next == 4 && mask[1] == 0 &&
+            out[2] == 0 && out[3] == 0, "hidden sample skips texture callback") && ok;
+    }
     fvm_pbj_float_plan_destroy(plan);
     return ok;
 }
@@ -333,6 +427,7 @@ int main(void)
     grid.step_x = 1.0;
     ok = range_cases(plan, &grid) && ok;
     ok = affine_cases(plan, &grid) && ok;
+    ok = mapped_cases(plan, &grid) && ok;
     ok = sampled_ranges(&grid) && ok;
     fvm_pbj_float_plan_destroy(plan);
     if (ok) {

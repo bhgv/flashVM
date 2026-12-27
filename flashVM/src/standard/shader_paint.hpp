@@ -20,13 +20,14 @@ FVM_Result fvm_movieclip_shader_style(FVM_Context *context, FVM_Object *data,
 
 /* [GC:] EN: Evaluate a retained shader in destination-space affine coordinates.
  * The detached raster recorder copies the resulting RGBA tile, not VM handles.
- * A perspective map is rejected by the caller.
+ * Optional projection maps device pixel centers into the clip-local plane.
  * RU: Вычислить удержанный Shader в аффинных координатах назначения.
  * Независимая запись растра копирует RGBA-тайл, не указатели VM.
- * Перспективное отображение отклоняет вызывающий. */
+ * Необязательная проекция переводит центры пикселей в плоскость клипа. */
 FVM_Result fvm_movieclip_shader_draw(FVM_Context *context, FVM_Object &record,
     const FVM_Affine &world, const FVM_Path *path, FVM_RasterSurface *destination,
     const double *multiply, const double *add, int even_odd, double stroke_width,
-    FVM_StrokeCaps cap, unsigned join, FVM_MovieRaster *recording, double miter_limit);
+    FVM_StrokeCaps cap, unsigned join, FVM_MovieRaster *recording, double miter_limit,
+    const FVM_ProjectivePaintMap *projection);
 
 #endif

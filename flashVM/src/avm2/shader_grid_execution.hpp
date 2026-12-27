@@ -65,6 +65,16 @@ public:
      * Ошибка окончательна; прогресс и буфер остаются внутренними. */
     FVM_Result advance(FVM_ExecutionWorkScope &work, size_t max_samples);
 
+    /* EN: Advance an absolute range with a borrowed coordinate map and full
+     * byte visibility mask. Caller reserves mask memory during prepare and
+     * retains identical map/mask across ranges; nothing is retained by VM.
+     * RU: Продвинуть диапазон с заимствованным отображением координат и
+     * полной байтовой маской видимости. Вызывающий учитывает память маски
+     * при prepare, сохраняет отображение/маску между порциями; VM их не хранит. */
+    FVM_Result advance_mapped(FVM_ExecutionWorkScope &work, size_t max_samples,
+        FVM_PbjGridCoordinateMap map, void *map_opaque, unsigned char *valid, size_t count);
+
+
     /* EN: Transfer the completed output once; destination unchanged otherwise.
      * RU: Передать завершённый выход один раз, иначе не менять назначение. */
     FVM_Result take(fvm_detail::vector<float> &output);

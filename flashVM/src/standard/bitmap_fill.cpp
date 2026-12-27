@@ -241,12 +241,8 @@ FVM_Result fvm_movieclip_bitmap_draw(FVM_Context *c,
     FVM_Object *record = b->second.object;
     if (fvm_shader_paint_record(record))
     {
-        if (projection)
-        {
-            return FVM_UNSUPPORTED;
-        }
         return fvm_movieclip_shader_draw(c, *record, world, path, destination,
-            multiply_values, add, even_odd, stroke_width, cap, join, recording, miter_limit);
+            multiply_values, add, even_odd, stroke_width, cap, join, recording, miter_limit, projection);
     }
     Properties::iterator s = record->properties.find("source");
     if (s == record->properties.end() || s->second.type != FVM_VALUE_OBJECT || !s->second.object ||

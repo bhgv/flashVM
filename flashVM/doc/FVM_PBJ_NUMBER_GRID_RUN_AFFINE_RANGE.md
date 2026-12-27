@@ -39,6 +39,8 @@ No host or AS callbacks except the supplied sampler and poll. No shared scratch 
 
 [Implementation](../src/capi/pbj_grid.c) · [Regression](../tests/pbj_grid.c) · [exact integer resume](../tests/pbj_number.c).
 
+For inverse projections or masked sample domains use the [mapped-range C API](FVM_PBJ_NUMBER_GRID_RUN_MAPPED_RANGE.md); hidden samples advance without PBJ execution or texture reads.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

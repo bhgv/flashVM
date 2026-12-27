@@ -42,6 +42,6 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `fvm_pbj_number_plan_create_profile` | function | [include/flashvm/pbj_number_plan.h:107](../../../include/flashvm/pbj_number_plan.h#L107) |
+| `fvm_pbj_number_plan_create_profile` | function | [include/flashvm/pbj_number_plan.h:143](../../../include/flashvm/pbj_number_plan.h#L143) |
 | `fvm_pbj_validate_control_banks` | function | [include/flashvm/pbj.h:122](../../../include/flashvm/pbj.h#L122) |
 <!-- source-links:end -->

@@ -48,6 +48,7 @@
     - [swf10_shader_math](#example-actionscript-swf10_shader_math) — <small><em>Математика PBJ / PBJ math</em></small>
     - [swf10_shader_matrix](#example-actionscript-swf10_shader_matrix) — <small><em>Матричная математика PBJ / PBJ matrix math</em></small>
     - [swf10_shader_number](#example-actionscript-swf10_shader_number) — <small><em>Точные числовые параметры PBJ / Exact numeric PBJ uniforms</em></small>
+    - [swf10_shader_projective](#example-actionscript-swf10_shader_projective) — <small><em>Перспективные Shader-стили / Projective Shader paint</em></small>
     - [swf10_shader_texture](#example-actionscript-swf10_shader_texture) — <small><em>Текстуры ShaderJob / ShaderJob textures</em></small>
     - [swf10_shader_typed](#example-actionscript-swf10_shader_typed) — <small><em>Типизированные регистры PBJ / Typed PBJ registers</em></small>
     - [swf10_shader_vector_math](#example-actionscript-swf10_shader_vector_math) — <small><em>Векторная математика PBJ / PBJ vector math</em></small>
@@ -801,6 +802,18 @@ Shader-заливка и обводка / Shader fill and stroke.
 Точные числовые параметры PBJ / Exact numeric PBJ uniforms. Смешанный числовой план с независимыми банками / Mixed numeric plan with independent banks.
 
 [ShaderNumberMovie.as](actionscript/swf10_shader_number/ShaderNumberMovie.as) · [API EN](../doc/PBJ_NUMBER_PLAN.md) / [RU](../doc/PBJ_NUMBER_PLAN.ru.md).
+
+[К оглавлению](#оглавление).
+
+<a id="example-actionscript-swf10_shader_projective"></a>
+#### swf10_shader_projective
+
+**Тип / Type:** исполняемый / runnable AS3.
+**README:** [EN](actionscript/swf10_shader_projective/README.md) / [RU](actionscript/swf10_shader_projective/README.ru.md).
+
+Перспективная Shader-заливка и обводка / Projective Shader fill and stroke.
+
+**Source / Исходники:** [GraphicsShaderProjectivePaintMovie.as](actionscript/swf10_shader_projective/GraphicsShaderProjectivePaintMovie.as) · [GraphicsShaderProjectiveStrokeMovie.as](actionscript/swf10_shader_projective/GraphicsShaderProjectiveStrokeMovie.as) · [API EN](../doc/AVM2_SWF10_GRAPHICS_SHADER_FILL.md) / [RU](../doc/AVM2_SWF10_GRAPHICS_SHADER_FILL.ru.md).
 
 [К оглавлению](#оглавление).
 
@@ -3586,6 +3599,7 @@ Source line links describe the current checkout, including in historical notes.
 - [swf10_shader_math — actionscript/swf10_shader_math](#example-actionscript-swf10_shader_math)
 - [swf10_shader_matrix — actionscript/swf10_shader_matrix](#example-actionscript-swf10_shader_matrix)
 - [swf10_shader_number — actionscript/swf10_shader_number](#example-actionscript-swf10_shader_number)
+- [swf10_shader_projective — actionscript/swf10_shader_projective](#example-actionscript-swf10_shader_projective)
 - [swf10_shader_texture — actionscript/swf10_shader_texture](#example-actionscript-swf10_shader_texture)
 - [swf10_shader_typed — actionscript/swf10_shader_typed](#example-actionscript-swf10_shader_typed)
 - [swf10_shader_vector_math — actionscript/swf10_shader_vector_math](#example-actionscript-swf10_shader_vector_math)

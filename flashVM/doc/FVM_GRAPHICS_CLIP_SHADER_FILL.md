@@ -50,6 +50,8 @@ See [style implementation](../src/standard/shader_paint.cpp),
 [typed entry](../src/avm2/graphics_shader.cpp) and
 [affine grid API](FVM_PBJ_NUMBER_GRID_RUN_AFFINE_RANGE.md).
 
+For inverse projections or masked sample domains use the [mapped-range C API](FVM_PBJ_NUMBER_GRID_RUN_MAPPED_RANGE.md); hidden samples advance without PBJ execution or texture reads.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 
