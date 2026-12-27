@@ -1,7 +1,7 @@
 # Copyright (c) 2026 bhgv
-# EN: Publish the locally tested CMake 3.10 runtime tree, preserving author identity.
-# RU: Опубликовать локально испытанное дерево CMake 3.10 с сохранением авторства.
-name: Publish tested CMake 3.10 network sources
+# EN: Publish the exact locally verified PBJ and old-CMake host SDK source tree.
+# RU: Опубликовать точно проверенное локально дерево PBJ и SDK старого CMake.
+name: Publish tested numeric PBJ and platform SDK sources
 on:
     push:
         branches: [source-only-v02572-prep]
@@ -14,12 +14,12 @@ jobs:
             - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
               with:
                   fetch-depth: 1
-            - name: Apply exact checked source candidate and publish non-force
+            - name: Apply exact checked source candidate and validate
               run: |
                   set -eu
                   repo=https://github.com/bhgv/flashVM.git
-                  base=4fa55fc7a6de341bd054db2ced50a00c1f90ba55
-                  expected=607cac262f759ba121cd81b42539aed9ed10dc77
+                  base=c86c3d4a2450b8abac0c7282404a121d5dd7c901
+                  expected=5fd528ec9355ad8b6ee2b9fcc4c7190bb370a370
                   cp tools/network-cmake310-transfer.diff "$RUNNER_TEMP/network-cmake310-transfer.diff"
                   git fetch --no-tags --depth=1 "$repo" "$base"
                   git checkout --detach FETCH_HEAD
@@ -31,9 +31,16 @@ jobs:
                   python3 tools/test_source_only.py
                   python3 tools/check_source_only.py
                   python3 flashVM/scripts/link_documentation_sources.py --check
+                  for source in flashVM/tests/pbj*.c; do
+                      name=$(basename "$source" .c)
+                      gcc -std=c90 -pedantic-errors -Wall -Wextra -Werror -fsanitize=address,undefined -fno-omit-frame-pointer -no-pie -g -IflashVM/include flashVM/src/capi/pbj*.c "$source" -lm -o "$RUNNER_TEMP/$name"
+                      "$RUNNER_TEMP/$name"
+                  done
+                  printf '#include "flashvm/pbj_number_plan.h"\n' | g++ -x c++ -std=c++98 -pedantic-errors -fsyntax-only -IflashVM/include -
                   git config user.name bhgv
                   git config user.email bhgv@bhgv.bhgv
-                  git commit -m 'v0.2603 Build bundled network providers on CMake 3.10' -m 'Adapt pinned curl build scripts without modifying upstream or TLS features. Preserve C90/C++98 host flags and support old Apple Clang Objective-C++ builds. Add protocol and SDK regression profiles and bilingual build guides.'
+                  git commit -m 'v0.2604 Admit exact PBJ numeric uniforms and old-CMake host SDKs' -m 'Share integer and float declaration and execution paths across ShaderJob and the C ABI.
+                  Mark pinned curl headers as vendor headers and translate Apple SDL2 framework flags without changing source pins.'
                   test "$(git rev-parse HEAD^{tree})" = "$expected"
                   test "$(git ls-remote "$repo" refs/heads/master | cut -f1)" = "$base"
                   git push "$repo" HEAD:refs/heads/master
