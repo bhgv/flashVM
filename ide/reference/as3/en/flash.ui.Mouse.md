@@ -7,7 +7,8 @@ The SDL2 player applies standard shapes on its owner thread; dummy/offscreen do 
 Static interface for context-owned cursor requests. `hide()` and `show()`
 change visibility. From FP10.0, `cursor` selects a [standard shape](flash.ui.MouseCursor.md);
 an invalid string is rejected. From 10.1, `supportsCursor` reports a host
-declaration. From 10.2, `supportsNativeCursor` is currently false because custom
-cursor images are not implemented.
+declaration. From 10.2, `supportsNativeCursor` reads an independent host declaration,
+and `cursor` accepts [custom names registered by the host](../../../../flashVM/doc/AVM2_CURSOR_IMAGE.md).
+The SDL presenter still reports false for custom native images.
 
 [Contract](../../../../flashVM/doc/AVM2_MOUSE_CURSOR.md) · [Example](../../../../flashVM/examples/actionscript/swf10_mouse_cursor/README.md)

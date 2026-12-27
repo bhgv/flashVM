@@ -8,6 +8,8 @@ SDL2-плеер применяет стандартные формы в пото
 `hide()` и `show()` меняют видимость. С FP10.0 `cursor` выбирает
 [стандартную форму](flash.ui.MouseCursor.md); неверная строка отклоняется.
 С 10.1 свойство `supportsCursor` читает декларацию хоста. С 10.2
-`supportsNativeCursor` пока false: собственные изображения курсора не реализованы.
+`supportsNativeCursor` читает отдельную декларацию хоста, а `cursor`
+принимает [собственные имена, зарегистрированные хостом](../../../../flashVM/doc/AVM2_CURSOR_IMAGE.ru.md).
+SDL пока объявляет false для собственных нативных изображений.
 
 [Контракт](../../../../flashVM/doc/AVM2_MOUSE_CURSOR.ru.md) · [Пример](../../../../flashVM/examples/actionscript/swf10_mouse_cursor/README.ru.md)

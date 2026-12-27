@@ -4,6 +4,18 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2645 — R10 · Custom cursor snapshot registry
+
+Copied RGBA8 frames, counted UTF-8/WTF-8 names, snapshot revisions,
+independent contexts, bounded budget and native capability declaration;
+Mouse.cursor on FP10.2+ selects host-registered names. Exact nullable
+Vector.<BitmapData> prepares MouseCursorData. Both engines use the common
+C API with no escaped GC pointers. SDL still renders standard shapes.
+[Contract](AVM2_CURSOR_IMAGE.md) · [C90](../examples/embedding/cursor_image/README.md).
+
+R10 remains open: MouseCursorData, AS3 registration, SDL raster/animation,
+target-specific AUTO, StageVideo, enhanced microphone and physical devices.
+
 ## 0.2644 — R10 · SDL standard shape presentation
 
 The context request is applied on the SDL owner thread with actual mouse
@@ -16,6 +28,8 @@ X11/dummy host declarations. File/network policy is unchanged.
 
 R10 remains open: MouseCursorData, target-specific AUTO, StageVideo,
 enhanced microphone and physical-device tests.
+
+[CI 52103761628](https://github.com/bhgv/flashVM/actions/runs/52103761628): 6/6 CTest and 192 source AS3 cases per architecture, real SDL X11 and dummy, JIT without fallback, CMake 3.10.3 on both. [Commit de9e6021](https://github.com/bhgv/flashVM/commit/de9e6021ccd05bc18f3f1d7c76cd92e2a3610bf0) verified in master.
 
 ## 0.2643 — R10 · Standard cursor requests
 

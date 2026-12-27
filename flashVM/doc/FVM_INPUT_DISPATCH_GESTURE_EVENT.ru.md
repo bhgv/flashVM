@@ -48,7 +48,7 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `FVM_Context` | struct | [src/core/runtime.hpp:377](../src/core/runtime.hpp#L377) |
+| `FVM_Context` | struct | [src/core/runtime.hpp:378](../src/core/runtime.hpp#L378) |
 | `FVM_GestureEventSample` | struct | [include/flashvm/gesture_event.h:37](../include/flashvm/gesture_event.h#L37) |
 | `fvm_input_dispatch_gesture_event` | function | [include/flashvm/gesture_event.h:62](../include/flashvm/gesture_event.h#L62) |
 | `fvm_input_enqueue_gesture_event` | function | [include/flashvm/input_queue.h:63](../include/flashvm/input_queue.h#L63) |

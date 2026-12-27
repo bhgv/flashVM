@@ -8,6 +8,7 @@
 
 #include "../multimedia/audio/channel.hpp" /* Stop registered host outputs before releasing the context. */
 #include "../core/runtime.hpp"
+#include "../core/cursor_image.hpp"
 #include "../core/source_origin.hpp"
 #include "../gc/background/workers.hpp"
 #include "../core/filesystem_internal.h"
@@ -268,6 +269,8 @@ FVM_Result fvm_context_create(FVM_Runtime *runtime, FVM_Context **out_context)
     context->mouse_dispatching = false;
     context->cursor_visible = true;
     context->cursor_kind = FVM_CURSOR_AUTO;
+    context->cursor_registry = 0;
+    context->cursor_native = false;
     context->cursor_persistent = false;
     context->avm2_sampler = 0;
     context->avm2_sample_frame = 0;
@@ -467,6 +470,7 @@ void fvm_context_destroy(FVM_Context *context)
     fvm_capability_context_cleanup(context);
     fvm_filesystem_cleanup(context);
     fvm_raster_cache_release(context->raster_cache);
+    fvm_cursor_image_cleanup(context);
     /* [GC:] Удаляем запись или область корней после завершения работы с ней. */
     delete context;
     /* [GC:] Граница блока, управляющего жизненным циклом объектов или корней. */

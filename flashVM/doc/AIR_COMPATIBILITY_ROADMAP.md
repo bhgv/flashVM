@@ -62,7 +62,7 @@ Audit existing services first, retain independent C89 APIs and use them from bot
 
 ### Existing foundation (reuse, not replacement)
 
-- [C callback API](EXTENDING_API.md), [value.h](../include/flashvm/value.h), [embedding API](EMBEDDING_API.md): [FVM_NativeFunction](../include/flashvm/value.h#L41), [FVM_Context](../src/core/runtime.hpp#L377), [FVM_Value](../include/flashvm/value.h#L26), [fvm_register_function](../include/flashvm/value.h#L153), rooted registration and [fvm_call](../include/flashvm/value.h#L204). Audit current code/tests rather than treating older prototype prose as the entire implementation.
+- [C callback API](EXTENDING_API.md), [value.h](../include/flashvm/value.h), [embedding API](EMBEDDING_API.md): [FVM_NativeFunction](../include/flashvm/value.h#L41), [FVM_Context](../src/core/runtime.hpp#L378), [FVM_Value](../include/flashvm/value.h#L26), [fvm_register_function](../include/flashvm/value.h#L153), rooted registration and [fvm_call](../include/flashvm/value.h#L204). Audit current code/tests rather than treating older prototype prose as the entire implementation.
 - [ActionScript extensions](ACTIONSCRIPT_EXTENSIONS.md), [extensions.h](../include/flashvm/extensions.h): installed namespaces, GC, worker-specific contexts, mutexes, channels, cancellation, serialization and leases. Preserve ownership rules and [GC contract](GC_COMPLETION.md).
 - [Live Dis calls](STYX_RPC_LIVE_DIS.md), [typed values](STYX_RPC_VALUE_TYPES.md), [channels](STYX_RPC_CHANNELS.md), [hybrid tables](STYX_RPC_HYBRID.md), [independent C SDK](../../lib/styxrpc/README.md), [DisVM](../../disVM/README.md): reuse module discovery/load/call/unload, generation lifetimes, graph/reference/channel transport and reverse service calls. The existing native-cell Dis library mechanism is not a new ANE packaging requirement.
 
@@ -70,7 +70,7 @@ Audit existing services first, retain independent C89 APIs and use them from bot
 
 Keep existing C callback shape and portable C89 public headers (core C++98). A small versioned function-table/registration adapter, if required by the audit, extends the existing API without breaking source or binary compatibility; use size/version negotiation, explicit ABI/architecture checks and capability discovery. C extensions should be as easy to register as ordinary callbacks; do not require ANE, XML, ZIP, generated stubs or a new stack ABI. Audit dynamic loading, rooted values, per-context registration, teardown and export visibility; add only missing pieces. C++ exceptions never cross C ABI boundaries. In-process native code is trusted, not sandboxed merely by having an opaque context.
 
-The caller context is opaque to the extension; a local [FVM_Context](../src/core/runtime.hpp#L377) pointer is valid only in its owning address space and under its ownership contract. For a different thread, process or machine, pass an opaque local proxy/capability representing caller identity, session, generation and authorized operations, never serialize a raw pointer. A context reference may route through the existing transport to its owner. Keep local direct calls fast; route foreign calls via the existing queues/DisVM/StyxRPC/UniBus where appropriate. Preserve copied vs live-reference/channel semantics; distinguish delivery failure from remote execution failure, and do not retry side effects implicitly.
+The caller context is opaque to the extension; a local [FVM_Context](../src/core/runtime.hpp#L378) pointer is valid only in its owning address space and under its ownership contract. For a different thread, process or machine, pass an opaque local proxy/capability representing caller identity, session, generation and authorized operations, never serialize a raw pointer. A context reference may route through the existing transport to its owner. Keep local direct calls fast; route foreign calls via the existing queues/DisVM/StyxRPC/UniBus where appropriate. Preserve copied vs live-reference/channel semantics; distinguish delivery failure from remote execution failure, and do not retry side effects implicitly.
 
 Specify retain/release or equivalent existing lease operation, cancellation, deadlines, request IDs, bounded arguments/results, authentication and authorization for remote sessions, revocation on shutdown/disconnect, stale generation detection and explicit error mapping. Marshal VM operations to owner thread, root any queued managed values, avoid holding rendering/GC locks across remote waits, and guard reentrancy. Do not invent final public symbol names or wire IDs before auditing existing contracts. The same semantics apply to interpreter and JIT.
 
@@ -106,7 +106,7 @@ Source line links describe the current checkout, including in historical notes.
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
 | `fvm_call` | function | [include/flashvm/value.h:204](../include/flashvm/value.h#L204) |
-| `FVM_Context` | struct | [src/core/runtime.hpp:377](../src/core/runtime.hpp#L377) |
+| `FVM_Context` | struct | [src/core/runtime.hpp:378](../src/core/runtime.hpp#L378) |
 | `FVM_NativeFunction` | callback typedef | [include/flashvm/value.h:41](../include/flashvm/value.h#L41) |
 | `fvm_register_function` | function | [include/flashvm/value.h:153](../include/flashvm/value.h#L153) |
 | `FVM_Value` | struct | [include/flashvm/value.h:26](../include/flashvm/value.h#L26) |

@@ -1,5 +1,6 @@
 /* FlashVM: allocation-free context-owned cursor request, independent of native window SDKs. */
 #include "../core/mouse_state.hpp"
+#include "../core/cursor_image.hpp"
 
 
 /* Return requested visibility, not an OS cursor/global display state. */
@@ -49,6 +50,7 @@ extern "C" FVM_Result fvm_input_set_cursor_kind(FVM_Context *context, FVM_Cursor
     {
         return FVM_INVALID_ARGUMENT;
     }
+    fvm_cursor_image_clear_selection(context);
     context->cursor_kind = kind;
     return FVM_OK;
 }

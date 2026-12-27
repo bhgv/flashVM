@@ -10,6 +10,7 @@
 #include "host_bindings.hpp"
 #include "activation.hpp"
 #include "flashvm/mouse.h"
+#include "flashvm/cursor_image.h"
 
 namespace fvm_avm2
 {
@@ -79,10 +80,13 @@ FVM_Result read_cursor_member(FVM_Context *context, GlobalNative id, const FVM_V
     }
     if (native)
     {
-        /* EN: Custom cursor registration is not implemented yet.
-         * RU: Регистрация собственных курсоров ещё не реализована. */
-        fvm_value_boolean(&out, 0);
-        return FVM_OK;
+        int supported = 0;
+        const FVM_Result result = fvm_input_get_cursor_native(context, &supported);
+        if (result == FVM_OK)
+        {
+            fvm_value_boolean(&out, supported);
+        }
+        return result;
     }
     FVM_CursorState state;
     state.struct_size = sizeof(state);
@@ -95,6 +99,25 @@ FVM_Result read_cursor_member(FVM_Context *context, GlobalNative id, const FVM_V
     {
         fvm_value_boolean(&out, state.persistent);
         return FVM_OK;
+    }
+    if (state.kind == FVM_CURSOR_CUSTOM)
+    {
+        /* [GC:] EN: Convert copied bytes to a managed string, never return registry storage.
+         * RU: Создать управляемую строку из копии, не выдавать память реестра. */
+        char bytes[FVM_CURSOR_IMAGE_NAME_BYTES + 1U];
+        unsigned short units[FVM_CURSOR_IMAGE_NAME_BYTES];
+        size_t length = 0, count = 0;
+        FVM_Value borrowed;
+        FVM_Result read = fvm_input_get_cursor_name(context, bytes, sizeof(bytes), &length);
+        if (read == FVM_OK)
+        {
+            read = fvm_value_string_bytes(&borrowed, bytes, length);
+        }
+        if (read == FVM_OK)
+        {
+            read = fvm_value_get_utf16(&borrowed, units, FVM_CURSOR_IMAGE_NAME_BYTES, &count);
+        }
+        return read == FVM_OK ? fvm_value_string_utf16(context, units, count, &out) : read;
     }
     for (size_t i = 0; i < sizeof(Cursors) / sizeof(*Cursors); ++i)
     {
@@ -141,6 +164,16 @@ FVM_Result write_cursor_member(FVM_Context *context, const FVM_Value &key, const
         if (core_name(name, Cursors[i].value))
         {
             return fvm_input_set_cursor_kind(context, Cursors[i].kind);
+        }
+    }
+    /* EN: Only FP10.2+ may select a registered custom name through AS3.
+     * RU: Только FP10.2+ выбирает зарегистрированное собственное имя из AS3. */
+    if (api >= FVM_AVM2_API_FP10_2 && name.type == FVM_VALUE_STRING)
+    {
+        const FVM_Result selected = fvm_input_select_cursor(context, name.string, fvm_value_string_size(&name));
+        if (selected != FVM_NOT_FOUND && selected != FVM_INVALID_ARGUMENT)
+        {
+            return selected;
         }
     }
     return raise_error(context, NativeArgumentError, "Invalid Mouse.cursor", 2008);

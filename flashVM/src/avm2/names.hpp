@@ -371,7 +371,8 @@ enum GlobalNative
     NativeMultitouch, NativeMultitouchInputMode, /* EN: FP10.1 host input policy. RU: Политика ввода FP10.1. */
     NativeGestureEvent, NativeGesturePhase, NativeTransformGestureEvent, NativePressAndTapGestureEvent,
     NativeVectorString, NativeVectorNestedString, /* EN: Exact String bindings. RU: Точные типы String. */
-    NativeMouseCursor /* EN: FP10.0 standard cursor constants. RU: Константы курсора FP10.0. */
+    NativeMouseCursor, /* EN: FP10.0 standard cursor constants. RU: Константы курсора FP10.0. */
+    NativeVectorBitmapData /* EN: Exact Vector.<BitmapData>. RU: Точный Vector.<BitmapData>. */
 };
 
 

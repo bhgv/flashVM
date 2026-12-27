@@ -98,6 +98,7 @@
     - [source_breakpoints](#example-debugger-source_breakpoints) — <small><em>SWF/SWD, breakpoint и строка исходника</em></small>
 - [embedding](#group-embedding)
   - [avm2_api_profile](#example-embedding-avm2_api_profile) — <small><em>Выбор профиля 9–10.3 / Name profile selection</em></small>
+  - [cursor_image](#example-embedding-cursor_image) — <small><em>Снимки собственных курсоров / Custom cursor snapshots</em></small>
   - [cursor_state](#example-embedding-cursor_state) — <small><em>Независимые запросы курсора / Independent cursor requests</em></small>
   - [channels](#group-embedding-channels)
     - [channel_cpp98](#example-embedding-channel_cpp98) — <small><em>RAII-владение каналом в C++98</em></small>
@@ -1314,6 +1315,15 @@ listener и 9P. [main.c](debugger/resource_debugger/main.c), [контракт](
 
 [main.c](embedding/avm2_api_profile/main.c), [API](../doc/AVM2_API_PROFILE.md) / [RU](../doc/AVM2_API_PROFILE.ru.md).
 
+<a id="example-embedding-cursor_image"></a>
+
+### cursor_image
+
+Копии кадров, revision и Unicode-имена / Copied frames, revisions and Unicode names.
+[README EN](embedding/cursor_image/README.md) / [RU](embedding/cursor_image/README.ru.md).
+[main.c](embedding/cursor_image/main.c),
+[API](../doc/AVM2_CURSOR_IMAGE.md) / [RU](../doc/AVM2_CURSOR_IMAGE.ru.md).
+
 <a id="example-embedding-cursor_state"></a>
 
 ### cursor_state
@@ -1581,7 +1591,7 @@ owner и читает ответ по одному байту с проверк�
 
 **Тип:** C/C++ — собираемый пример. **README:** [embedding/gc/README.md](embedding/gc/README.md).
 
-Создаёт объект, закрепляет его C-корнем, запускает сборку, снимает закрепление и собирает снова. Показывает, когда borrowed [FVM_Object](../src/core/runtime.hpp#L230) перестаёт быть допустимым для доступа.
+Создаёт объект, закрепляет его C-корнем, запускает сборку, снимает закрепление и собирает снова. Показывает, когда borrowed [FVM_Object](../src/core/runtime.hpp#L231) перестаёт быть допустимым для доступа.
 
 **Файлы:** [main.c](embedding/gc/main.c), [usage.as](embedding/gc/usage.as).
 
@@ -3603,7 +3613,7 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_extensions_install` | function | [include/flashvm/extensions.h:19](../include/flashvm/extensions.h#L19) |
 | `FVM_JitCode` | struct | [src/jit/internal.hpp:84](../src/jit/internal.hpp#L84) |
 | `FVM_MediaOutput` | struct | [include/flashvm/multimedia.h:80](../include/flashvm/multimedia.h#L80) |
-| `FVM_Object` | struct | [src/core/runtime.hpp:230](../src/core/runtime.hpp#L230) |
+| `FVM_Object` | struct | [src/core/runtime.hpp:231](../src/core/runtime.hpp#L231) |
 | `fvm_pbj_filter_render_rgba8` | function | [include/flashvm/pbj_filter_render.h:60](../include/flashvm/pbj_filter_render.h#L60) |
 | `fvm_pbj_filter_texture_set_init` | function | [include/flashvm/pbj_filter_textures.h:42](../include/flashvm/pbj_filter_textures.h#L42) |
 | `fvm_pbj_filter_texture_set_sample` | function | [include/flashvm/pbj_filter_textures.h:59](../include/flashvm/pbj_filter_textures.h#L59) |

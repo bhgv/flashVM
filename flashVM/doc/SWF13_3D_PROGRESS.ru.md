@@ -4,6 +4,18 @@
 
 [English](SWF13_3D_PROGRESS.md) · [Роадмап R01–R55](SWF13_3D_ROADMAP.ru.md)
 
+## 0.2645 — R10 · Реестр снимков собственных курсоров
+
+Копии RGBA8, счётные UTF-8/WTF-8 имена, версии снимков, изоляция
+контекстов, ограниченный бюджет, независимая декларация native;
+Mouse.cursor с FP10.2 выбирает имя хоста. Точный nullable
+Vector.<BitmapData> готовит MouseCursorData. Общий C API обоих движков
+не выдаёт указатели GC. SDL пока применяет стандартные формы.
+[Контракт](AVM2_CURSOR_IMAGE.ru.md) · [C90](../examples/embedding/cursor_image/README.ru.md).
+
+R10 открыт: MouseCursorData, AS3-регистрация, SDL-растр/анимация, AUTO
+по цели, StageVideo, enhanced microphone и физические устройства.
+
 ## 0.2644 — R10 · SDL: применение стандартных форм
 
 Запрос контекста применяется в потоке владельца SDL при реальном фокусе
@@ -16,6 +28,8 @@ AUTO, потере фокуса, background или закрытии. Capability 
 
 R10 открыт: MouseCursorData, автоматическая форма по цели, StageVideo,
 enhanced microphone и испытания физических устройств.
+
+[CI 52103761628](https://github.com/bhgv/flashVM/actions/runs/52103761628): на каждой архитектуре 6/6 CTest, 192 случая AS3, настоящий SDL X11 и dummy, JIT без fallback, CMake 3.10.3. [Commit de9e6021](https://github.com/bhgv/flashVM/commit/de9e6021ccd05bc18f3f1d7c76cd92e2a3610bf0) в master.
 
 ## 0.2643 — R10 · Стандартные запросы курсора
 

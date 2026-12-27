@@ -16,8 +16,9 @@
 
 `Mouse.cursor` и класс MouseCursor доступны с профиля 10.0.
 `Mouse.supportsCursor` с 10.1 возвращает декларацию хоста,
-а `Mouse.supportsNativeCursor` с 10.2 пока false: регистрация
-собственных изображений и анимаций ещё не реализована.
+а `Mouse.supportsNativeCursor` с 10.2 читает независимую декларацию хоста
+(начально false). С 10.2 Mouse.cursor принимает и [зарегистрированное
+собственное имя](AVM2_CURSOR_IMAGE.ru.md).
 Профиль берётся из вызывающего плана, не из главного фильма.
 Неизвестная строка формы вызывает ArgumentError #2008, прежняя форма
 сохранена. Hide/Show меняют лишь видимость.
@@ -25,7 +26,7 @@
 ## C API
 
 [flashvm/mouse.h](../include/flashvm/mouse.h), новый независимый
-[`FVM_CursorState`](../include/flashvm/mouse.h#L94); ABI 4 не меняется. Например:
+[`FVM_CursorState`](../include/flashvm/mouse.h#L95); ABI 4 не меняется. Например:
 
 ```c
 FVM_CursorState state;
@@ -43,14 +44,14 @@ if (status == FVM_OK)
 По умолчанию AUTO, видим, support=false. Хост объявляет
 persistent только если умеет показывать постоянный указатель;
 события указателя не зависят от этой декларации. Вызов
-[`fvm_input_set_cursor_kind`](../include/flashvm/mouse.h#L110) не обращается к ОС. Хост считывает состояние
+[`fvm_input_set_cursor_kind`](../include/flashvm/mouse.h#L111) не обращается к ОС. Хост считывает состояние
 и выполняет отображение своей реализацией.
 
 ## Ограничения
 
 [SDL-адаптер](AVM2_CURSOR_SDL.ru.md) применяет стандартные формы и сохраняет
 курсор хоста. Автоматический выбор по тексту и кнопкам, MouseCursorData,
-регистрация и анимация курсоров остаются следующими
+регистрация из AS3 и физическая анимация курсоров остаются следующими
 работами. Гарантии физического указателя нет. Новых файловых,
 сетевых и браузерных разрешений нет.
 
@@ -72,10 +73,10 @@ Source line links describe the current checkout, including in historical notes.
 | `FVM_CURSOR_BUTTON` | enum constant | [include/flashvm/mouse.h:84](../include/flashvm/mouse.h#L84) |
 | `FVM_CURSOR_HAND` | enum constant | [include/flashvm/mouse.h:85](../include/flashvm/mouse.h#L85) |
 | `FVM_CURSOR_IBEAM` | enum constant | [include/flashvm/mouse.h:86](../include/flashvm/mouse.h#L86) |
-| `FVM_CursorState` | struct | [include/flashvm/mouse.h:94](../include/flashvm/mouse.h#L94) |
-| `fvm_input_get_cursor_state` | function | [include/flashvm/mouse.h:105](../include/flashvm/mouse.h#L105) |
-| `fvm_input_set_cursor_kind` | function | [include/flashvm/mouse.h:110](../include/flashvm/mouse.h#L110) |
-| `fvm_input_set_cursor_persistent` | function | [include/flashvm/mouse.h:117](../include/flashvm/mouse.h#L117) |
+| `FVM_CursorState` | struct | [include/flashvm/mouse.h:95](../include/flashvm/mouse.h#L95) |
+| `fvm_input_get_cursor_state` | function | [include/flashvm/mouse.h:106](../include/flashvm/mouse.h#L106) |
+| `fvm_input_set_cursor_kind` | function | [include/flashvm/mouse.h:111](../include/flashvm/mouse.h#L111) |
+| `fvm_input_set_cursor_persistent` | function | [include/flashvm/mouse.h:118](../include/flashvm/mouse.h#L118) |
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
 | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |
 <!-- source-links:end -->

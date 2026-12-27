@@ -11,7 +11,10 @@ write the same context request and the presentation loop reads it.
 | ARROW | SDL_SYSTEM_CURSOR_ARROW |
 | BUTTON, HAND | SDL_SYSTEM_CURSOR_HAND |
 | IBEAM | SDL_SYSTEM_CURSOR_IBEAM |
-| AUTO | Release our shape and restore the host's previous cursor |
+| AUTO, CUSTOM | Release our standard shape and restore the host's previous cursor |
+
+CUSTOM is a [logical image request](AVM2_CURSOR_IMAGE.md); this adapter
+currently declares false for native custom images.
 
 Shape and visibility remain independent. The shape adapter owns up to
 three SDL cursor objects per native window. It acquires a single

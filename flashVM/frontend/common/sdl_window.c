@@ -3,6 +3,7 @@
 #include "window.h"
 #include "flashvm/clip_actions.h"
 #include "flashvm/stage.h"
+#include "flashvm/cursor_image.h"
 #include "flashvm/stage_fullscreen.h"
 #include "keyboard_sdl.h"
 #include <SDL.h>
@@ -1563,12 +1564,16 @@ int fvm_desktop_window_wait(FVM_DesktopWindow *view, int timeout_ms, unsigned wa
 /* EN/RU: See window.h; no cursor query from the VM. / См. window.h. */
 FVM_Result fvm_desktop_window_bind_cursor(FVM_DesktopWindow *view, FVM_Context *context)
 {
+    FVM_Result declared;
     if (!view || !context)
     {
         return FVM_INVALID_ARGUMENT;
     }
-    return fvm_input_set_cursor_persistent(context, !view->offscreen &&
-        cursor_shape_available(&view->cursor_shape));
+    /* EN: This presenter owns only standard shapes for now.
+     * RU: Пока адаптер владеет лишь стандартными формами. */
+    declared = fvm_input_set_cursor_native(context, 0);
+    return declared == FVM_OK ? fvm_input_set_cursor_persistent(context, !view->offscreen &&
+        cursor_shape_available(&view->cursor_shape)) : declared;
 }
 
 

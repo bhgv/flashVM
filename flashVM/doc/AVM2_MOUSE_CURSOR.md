@@ -16,15 +16,16 @@ Visibility and shape are independent.
 
 `Mouse.cursor` and MouseCursor are admitted from profile 10.0.
 `Mouse.supportsCursor` from 10.1 reports the host declaration.
-`Mouse.supportsNativeCursor` from 10.2 remains false until custom native
-cursor registration is implemented. The calling plan selects the
+`Mouse.supportsNativeCursor` from 10.2 reads the independent host declaration
+(initially false). From 10.2, a [registered custom name](AVM2_CURSOR_IMAGE.md)
+is also accepted by Mouse.cursor. The calling plan selects the
 profile, not the root movie. An unknown shape string raises ArgumentError
 #2008 and leaves the previous request intact. Hide/Show change visibility only.
 
 ## C API
 
 [flashvm/mouse.h](../include/flashvm/mouse.h), independent
-[`FVM_CursorState`](../include/flashvm/mouse.h#L94) structure; ABI 4 unchanged. Example:
+[`FVM_CursorState`](../include/flashvm/mouse.h#L95) structure; ABI 4 unchanged. Example:
 
 ```c
 FVM_CursorState state;
@@ -41,14 +42,14 @@ Owner-thread calls only. Invalid struct size, shape or non-0/1 declaration
 changes neither state nor output. Initial AUTO, visible, support=false.
 The host declares persistent support only if it can present a persistent
 pointer; pointer events do not depend on that declaration.
-[`fvm_input_set_cursor_kind`](../include/flashvm/mouse.h#L110) does not call the OS. A presenter reads the
+[`fvm_input_set_cursor_kind`](../include/flashvm/mouse.h#L111) does not call the OS. A presenter reads the
 snapshot and applies the request using its own implementation.
 
 ## Limits
 
 The [SDL adapter](AVM2_CURSOR_SDL.md) applies standard shapes and restores
 the host cursor. Automatic text/button selection, MouseCursorData,
-custom cursor registration and animation remain separate next steps. No
+AS3 custom registration and physical animation remain separate next steps. No
 physical pointer guarantee. No new file, network or browser access checks.
 
 [Historical Mouse API version reference](https://docs.ruffle.rs/en_US/FlashPlatform/reference/actionscript/3/flash/ui/Mouse.html).
@@ -69,10 +70,10 @@ Source line links describe the current checkout, including in historical notes.
 | `FVM_CURSOR_BUTTON` | enum constant | [include/flashvm/mouse.h:84](../include/flashvm/mouse.h#L84) |
 | `FVM_CURSOR_HAND` | enum constant | [include/flashvm/mouse.h:85](../include/flashvm/mouse.h#L85) |
 | `FVM_CURSOR_IBEAM` | enum constant | [include/flashvm/mouse.h:86](../include/flashvm/mouse.h#L86) |
-| `FVM_CursorState` | struct | [include/flashvm/mouse.h:94](../include/flashvm/mouse.h#L94) |
-| `fvm_input_get_cursor_state` | function | [include/flashvm/mouse.h:105](../include/flashvm/mouse.h#L105) |
-| `fvm_input_set_cursor_kind` | function | [include/flashvm/mouse.h:110](../include/flashvm/mouse.h#L110) |
-| `fvm_input_set_cursor_persistent` | function | [include/flashvm/mouse.h:117](../include/flashvm/mouse.h#L117) |
+| `FVM_CursorState` | struct | [include/flashvm/mouse.h:95](../include/flashvm/mouse.h#L95) |
+| `fvm_input_get_cursor_state` | function | [include/flashvm/mouse.h:106](../include/flashvm/mouse.h#L106) |
+| `fvm_input_set_cursor_kind` | function | [include/flashvm/mouse.h:111](../include/flashvm/mouse.h#L111) |
+| `fvm_input_set_cursor_persistent` | function | [include/flashvm/mouse.h:118](../include/flashvm/mouse.h#L118) |
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
 | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |
 <!-- source-links:end -->

@@ -90,7 +90,7 @@ static void cursor_shape_sync(FVM_SdlCursorShape *shape, FVM_CursorKind kind, in
 {
     SDL_Cursor *selected;
     SDL_Cursor *current;
-    if (!focused || !cursor_shape_available(shape) || kind == FVM_CURSOR_AUTO)
+    if (!focused || !cursor_shape_available(shape) || (kind == FVM_CURSOR_AUTO || kind == FVM_CURSOR_CUSTOM))
     {
         cursor_shape_release(shape);
         return;

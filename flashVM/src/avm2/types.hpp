@@ -247,7 +247,8 @@ enum Type
     GraphicsShaderFillType, /* EN: GraphicsShaderFill reference or null. / RU: Ссылка GraphicsShaderFill или null. */
     TouchEventType, /* EN: TouchEvent reference or null. RU: Ссылка TouchEvent или null. */
     GestureEventType, TransformGestureEventType, PressAndTapGestureEventType,
-    VectorStringType, VectorNestedStringType /* EN: String vectors. RU: Векторы строк. */
+    VectorStringType, VectorNestedStringType, /* EN: String vectors. RU: Векторы строк. */
+    VectorBitmapDataType /* EN: BitmapData reference vector. RU: Вектор ссылок BitmapData. */
 };
 
 

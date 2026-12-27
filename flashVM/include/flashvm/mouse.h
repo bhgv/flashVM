@@ -83,7 +83,8 @@ typedef enum FVM_CursorKind
     FVM_CURSOR_ARROW = 1,
     FVM_CURSOR_BUTTON = 2,
     FVM_CURSOR_HAND = 3,
-    FVM_CURSOR_IBEAM = 4
+    FVM_CURSOR_IBEAM = 4,
+    FVM_CURSOR_CUSTOM = 5 /* Registered name / Зарегистрированное имя: cursor_image.h. */
 } FVM_CursorKind;
 
 
@@ -105,8 +106,8 @@ typedef struct FVM_CursorState
 FVM_API FVM_Result fvm_input_get_cursor_state(FVM_Context *, FVM_CursorState *);
 
 
-/* EN: Set the kind without changing visibility, position or capabilities.
- * RU: Задать форму, не меняя видимость, позицию и возможности. */
+/* EN: Set a standard kind without changing visibility, position or capabilities.
+ * RU: Задать стандартную форму, не меняя видимость, позицию и возможности. */
 FVM_API FVM_Result fvm_input_set_cursor_kind(FVM_Context *, FVM_CursorKind);
 
 

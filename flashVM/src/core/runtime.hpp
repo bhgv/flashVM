@@ -42,6 +42,7 @@
 
 struct FVM_AudioStopBinding; /* Native stop-control registrations have no managed values. */
 struct FVM_FontSource;
+struct FVM_CursorRegistry; /* EN: Native copied cursor frames. RU: Нативные копии кадров курсора. */
 struct FVM_Stack;
 struct FVM_Worker;
 struct FVM_Channel;
@@ -592,7 +593,9 @@ struct FVM_Context
     bool keyboard_focus_offstage; /* Stage.focus selected before attachment; skip host key delivery. */
     unsigned long keyboard_focus_revision; /* Detect reentrant changes during AVM2 focus delivery. */
     fvm_detail::vector<FVM_Object *> mouse_listeners; /* [GC:] Context-owned primary-pointer observers. */
-    FVM_CursorKind cursor_kind; /* EN: Standard shape. RU: Стандартная форма. */
+    FVM_CursorKind cursor_kind; /* EN: Requested shape or custom image. RU: Запрос формы или растра. */
+    FVM_CursorRegistry *cursor_registry; /* No GC edges / Без ссылок GC. */
+    bool cursor_native; /* Host declaration / Декларация хоста. */
     bool cursor_persistent; /* EN: Host declaration only. RU: Только декларация хоста. */
     bool cursor_visible; /* Native requested cursor visibility; host applies it to its own window, no GC edges. */
     bool clip_input_dispatching;     /* Reject recursive scene-input delivery; no managed or exported state. */

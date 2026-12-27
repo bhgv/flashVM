@@ -4,6 +4,8 @@
 package
 {
     import flash.display.MovieClip;
+    import flash.display.BitmapData;
+    import flash.utils.getQualifiedClassName;
     import flash.system.ApplicationDomain;
     import flash.ui.Mouse;
     import flash.ui.MouseCursor;
@@ -35,6 +37,43 @@ package
             trace("native", capability("supportsNativeCursor"));
             trace("write persistent", writeCapability("supportsCursor"));
             trace("write native", writeCapability("supportsNativeCursor"));
+            frameVector();
+
+            // EN: A host may register a name before running this movie.
+            // RU: Хост может зарегистрировать имя до запуска ролика.
+            try
+            {
+                Mouse.cursor = "demo";
+                var selected:String = Mouse.cursor;
+                Mouse.cursor = MouseCursor.IBEAM;
+                trace("custom copied", selected);
+                Mouse.cursor = "demo";
+                trace("custom", Mouse.cursor);
+            }
+            catch (error:ArgumentError)
+            {
+                trace("custom unavailable", error.errorID);
+            }
+        }
+
+        // EN: Exact nullable BitmapData vector, required for MouseCursorData.
+        // RU: Точный nullable Vector.<BitmapData>, необходимый для MouseCursorData.
+        private function frameVector():void
+        {
+            var images:Vector.<BitmapData> = new Vector.<BitmapData>(1);
+            trace("frame null", images[0] === null);
+            images[0] = new BitmapData(1, 1, true, 0x11223344);
+            trace("frames", getQualifiedClassName(images), images[0].width, images[0].height);
+            var untyped:Object = images;
+            try
+            {
+                untyped[0] = "invalid";
+            }
+            catch (error:TypeError)
+            {
+                trace("bad frame", error.errorID);
+            }
+            trace("frame preserved", images[0].width);
         }
 
         // EN: Neither unavailable nor read-only properties may be assigned.

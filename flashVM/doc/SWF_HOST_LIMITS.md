@@ -269,6 +269,8 @@ Use a stable ID, series/commit or run, date, exact attempted operation, observed
 | L188 / 0.2643 | Standard shape and persistent cursor capability via shared C API. | Physical SDL shape application, custom cursors, AUTO target selection, devices and historical error edges remain open. [Contract](AVM2_MOUSE_CURSOR.md). Initial ARM candidate failed on an unavailable static member returning a VM lookup error; the corrected candidate raises AS ReferenceError (1069 read / 1056 write), or 1074 for a present read-only capability. |
 | L189 / 0.2644 | Real SDL system forms, lease transfer, AUTO and baseline restoration. | X11/Xvfb and dummy are not physical devices. ARM64/x86-64 tested with CMake 3.10.3. Wayland, Windows, macOS, Android, custom cursors, target-specific AUTO and physical devices remain open. Local executor offline; GitHub Actions used. [Contract](AVM2_CURSOR_SDL.md). Initial builds on both architectures stopped before compilation: CMake 3.10.3 lacked HTTPS. The common resolver uses optional curl with the same SHA-256 and an official SDL mirror. Next ARM run built the player, but an inherited SDL_RENDER_DRIVER blocked the old hint-priority test; CI environment corrected without changing the test. |
 
+| L190 / 0.2645 | Context-owned RGBA8 frame and custom name registry; exact Vector.<BitmapData>. | Implementation bounds: 32×32, 64 frames and names, 255 name bytes, 8 MiB or lower configured limit. Not a browser access grant. SDL declares false for custom raster; AS3 registration, animation, AMF vector and physical presentation remain open. Local executor unavailable; GitHub Actions. [Contract](AVM2_CURSOR_IMAGE.md). |
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

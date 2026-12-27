@@ -9,7 +9,7 @@
 ## Namespace курсора SWF5 (v0.662)
 
 Проигрыватель теперь устанавливает Mouse для SWF5–8 по прежнему контракту
-[fvm_standard_mouse_install](../include/flashvm/mouse.h#L123). Mouse.hide/show возвращают предыдущий запрос
+[fvm_standard_mouse_install](../include/flashvm/mouse.h#L124). Mouse.hide/show возвращают предыдущий запрос
 видимости. addListener/removeListener для загруженного SWF5 остаются неподдержанными:
 наличие namespace не обходит версионный запрет. SWF1–4 идут прежним путём.
 Политика SDL основного потока и восстановление при закрытии не меняются.
@@ -117,7 +117,7 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_movieclip_load_swf_ex` | function | [include/flashvm/movieclip.h:226](../include/flashvm/movieclip.h#L226) |
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
 | `FVM_OUT_OF_MEMORY` | enum constant | [include/flashvm/flashvm.h:46](../include/flashvm/flashvm.h#L46) |
-| `fvm_standard_mouse_install` | function | [include/flashvm/mouse.h:123](../include/flashvm/mouse.h#L123) |
+| `fvm_standard_mouse_install` | function | [include/flashvm/mouse.h:124](../include/flashvm/mouse.h#L124) |
 | `FVM_SWF_IMPORT_MUTE_ROOT_STREAMS` | macro / define | [include/flashvm/movieclip.h:214](../include/flashvm/movieclip.h#L214) |
 | `fvm_swf_root_ex` | function | [include/flashvm/swf.h:153](../include/flashvm/swf.h#L153) |
 | `FVM_UNSUPPORTED` | enum constant | [include/flashvm/flashvm.h:48](../include/flashvm/flashvm.h#L48) |

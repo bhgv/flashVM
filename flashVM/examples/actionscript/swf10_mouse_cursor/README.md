@@ -20,6 +20,10 @@ temporary directory, no binaries enter Git.
 APIs: Mouse.cursor, Mouse.hide, Mouse.supportsCursor, Mouse.supportsNativeCursor,
 MouseCursor, [shared C API](../../../doc/AVM2_MOUSE_CURSOR.md).
 
+The host registers `demo` through the [snapshot C API](../../../doc/AVM2_CURSOR_IMAGE.md).
+The movie checks selection and lifetime of the name from FP10.2, rejection
+in older profiles, exact `Vector.<BitmapData>` and TypeError on a bad write.
+
 ## Real SDL player
 
 [CursorHostMovie.as](CursorHostMovie.as) checks the initial host declaration:

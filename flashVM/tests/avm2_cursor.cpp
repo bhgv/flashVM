@@ -7,6 +7,7 @@
 #include "flashvm/execution_mode.h"
 #include "flashvm/gc.h"
 #include "flashvm/mouse.h"
+#include "flashvm/cursor_image.h"
 #include <cstdio>
 #include <cstdlib>
 #include <fstream>
@@ -32,7 +33,18 @@ bool initial(FVM_Context *context, int persistent)
         return false;
     }
     state.struct_size = sizeof(state);
-    return fvm_input_set_cursor_kind(context, static_cast<FVM_CursorKind>(6)) == FVM_INVALID_ARGUMENT &&
+    const unsigned char pixels[4] = {23, 45, 67, 89};
+    FVM_CursorImage image;
+    image.struct_size = sizeof(image);
+    image.width = image.height = image.frame_count = 1;
+    image.hotspot_x = image.hotspot_y = 0;
+    image.frame_rate = 0;
+    image.rgba = pixels;
+    image.rgba_size = sizeof(pixels);
+    return fvm_input_register_cursor(context, "demo", 4, &image) == FVM_OK &&
+        fvm_input_set_cursor_native(context, !persistent) == FVM_OK &&
+        fvm_input_set_cursor_kind(context, FVM_CURSOR_CUSTOM) == FVM_INVALID_ARGUMENT &&
+        fvm_input_set_cursor_kind(context, static_cast<FVM_CursorKind>(6)) == FVM_INVALID_ARGUMENT &&
         fvm_input_set_cursor_persistent(context, 2) == FVM_INVALID_ARGUMENT &&
         fvm_input_get_cursor_state(context, &state) == FVM_OK &&
         state.kind == FVM_CURSOR_AUTO && state.visible == 1 && state.persistent == 0 &&
@@ -80,16 +92,44 @@ bool run(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes &film,
         expected.push_back("final ibeam");
         expected.push_back(!cursor_cap ? "persistent absent 1069" :
             persistent ? "persistent true" : "persistent false");
-        expected.push_back(native_cap ? "native false" : "native absent 1069");
+        expected.push_back(!native_cap ? "native absent 1069" : persistent ? "native false" : "native true");
         expected.push_back(cursor_cap ? "write persistent 1074" : "write persistent 1056");
         expected.push_back(native_cap ? "write native 1074" : "write native 1056");
+        expected.push_back("frame null true");
+        expected.push_back("frames __AS3__.vec::Vector.<flash.display::BitmapData> 1 1");
+        expected.push_back("bad frame 1034");
+        expected.push_back("frame preserved 1");
+        if (native_cap)
+        {
+            expected.push_back("custom copied demo");
+            expected.push_back("custom demo");
+        }
+        else
+        {
+            expected.push_back("custom unavailable 2008");
+        }
+        const FVM_CursorKind kind = native_cap ? FVM_CURSOR_CUSTOM : FVM_CURSOR_IBEAM;
         ok = ok && result == FVM_OK && output.lines == expected &&
-            state.kind == FVM_CURSOR_IBEAM && state.visible == 0 &&
+            state.kind == kind && state.visible == 0 &&
             fvm_gc_collect(context, 0) == FVM_OK &&
             fvm_input_get_cursor_state(context, &state) == FVM_OK &&
-            state.kind == FVM_CURSOR_IBEAM && state.visible == 0 &&
+            state.kind == kind && state.visible == 0 &&
             (mode == FVM_EXECUTION_JIT && fvm_jit_available() ?
                 stats.native_entries && !stats.fallbacks : stats.interpreter_entries && !stats.native_entries);
+        FVM_CursorImageInfo info;
+        info.struct_size = sizeof(info);
+        if (native_cap)
+        {
+            unsigned char pixel[4] = {0, 0, 0, 0};
+            ok = ok && fvm_input_get_cursor_image(context, &info) == FVM_OK &&
+                info.width == 1 && info.height == 1 && info.frame_bytes == 4 &&
+                fvm_input_copy_cursor_frame(context, info.revision, 0, pixel, sizeof(pixel)) == FVM_OK &&
+                pixel[0] == 23 && pixel[1] == 45 && pixel[2] == 67 && pixel[3] == 89;
+        }
+        else
+        {
+            ok = ok && fvm_input_get_cursor_image(context, &info) == FVM_NOT_FOUND;
+        }
     }
     std::printf("Cursor SWF %u profile %d mode %d host %d: %s native=%lu\n",
         unsigned(film[3]), int(profile), int(mode), persistent, ok ? "PASS" : "FAIL",

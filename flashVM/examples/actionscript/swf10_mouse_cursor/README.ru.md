@@ -20,6 +20,10 @@ ctest -R '^flashvm_tests_avm2_cursor$' -V
 API: Mouse.cursor, Mouse.hide, Mouse.supportsCursor, Mouse.supportsNativeCursor,
 MouseCursor, [общий C API](../../../doc/AVM2_MOUSE_CURSOR.ru.md).
 
+Хост регистрирует имя `demo` через [C API снимков](../../../doc/AVM2_CURSOR_IMAGE.ru.md).
+Фильм проверяет выбор и время жизни строки с FP10.2, отказ старых профилей,
+точный `Vector.<BitmapData>` и TypeError при ошибочной записи.
+
 ## Настоящий SDL-плеер
 
 [CursorHostMovie.as](CursorHostMovie.as) проверяет декларацию хоста до

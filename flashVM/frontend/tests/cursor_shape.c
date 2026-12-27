@@ -43,6 +43,9 @@ int main(void)
     SDL_Cursor *host_cursor, *replacement, *current;
     FVM_CursorState state;
     SDL_Event event;
+    int native;
+    FVM_CursorImage image;
+    unsigned char rgba[4] = {128, 64, 32, 255};
 
     SDL_SetMainReady();
     CHECK(fvm_config_init(&config) == FVM_OK);
@@ -50,7 +53,9 @@ int main(void)
     CHECK(fvm_context_create(runtime, &context) == FVM_OK);
     offscreen = fvm_desktop_window_open_offscreen(8, 8);
     CHECK(offscreen && fvm_input_set_cursor_persistent(context, 1) == FVM_OK);
+    CHECK(fvm_input_set_cursor_native(context, 1) == FVM_OK);
     CHECK(fvm_desktop_window_bind_cursor(offscreen, context) == FVM_OK);
+    CHECK(fvm_input_get_cursor_native(context, &native) == FVM_OK && !native);
     state.struct_size = sizeof(state);
     CHECK(fvm_input_get_cursor_state(context, &state) == FVM_OK && state.persistent == 0);
     CHECK(fvm_input_set_cursor_kind(context, FVM_CURSOR_HAND) == FVM_OK);
@@ -97,6 +102,23 @@ int main(void)
     CHECK(SDL_GetCursor() == view->cursor_shape.ibeam);
     CHECK(fvm_desktop_window_sync_cursor(view, context) == FVM_OK);
     CHECK(SDL_GetCursor() == view->cursor_shape.ibeam && view->cursor_shape.baseline == host_cursor);
+
+    /* EN: A custom request releases the standard lease; no fake native capability.
+     * RU: Собственный запрос освобождает стандартную форму, без ложного capability. */
+    image.struct_size = sizeof(image);
+    image.width = image.height = image.frame_count = 1;
+    image.hotspot_x = image.hotspot_y = 0;
+    image.frame_rate = 0;
+    image.rgba = rgba;
+    image.rgba_size = sizeof(rgba);
+    CHECK(fvm_input_register_cursor(context, "demo", 4, &image) == FVM_OK);
+    CHECK(fvm_input_select_cursor(context, "demo", 4) == FVM_OK);
+    CHECK(fvm_desktop_window_sync_cursor(view, context) == FVM_OK);
+    CHECK(SDL_GetCursor() == host_cursor && !cursor_shape_owner);
+    CHECK(fvm_input_get_cursor_native(context, &native) == FVM_OK && !native);
+    CHECK(fvm_input_set_cursor_kind(context, FVM_CURSOR_HAND) == FVM_OK);
+    CHECK(fvm_desktop_window_sync_cursor(view, context) == FVM_OK);
+    CHECK(SDL_GetCursor() == view->cursor_shape.hand);
     CHECK(fvm_input_set_cursor_kind(context, FVM_CURSOR_AUTO) == FVM_OK);
     CHECK(fvm_desktop_window_sync_cursor(view, context) == FVM_OK);
     CHECK(SDL_GetCursor() == host_cursor && !cursor_shape_owner);
