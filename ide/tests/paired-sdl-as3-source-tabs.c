@@ -229,6 +229,7 @@ static int project_row(SDL_Renderer *renderer, int y)
 static void project(SDL_Renderer *renderer)
 {
     static int phase;
+    static int result_focus;
 
     const int dialog = pixel(renderer, 660, 283) == 0x293d53;
     const char *entry = "package { import flash.display.Sprite; import tools.scale; public class Entry "
@@ -236,6 +237,7 @@ static void project(SDL_Renderer *renderer)
     const char *scale = "package tools { public function scale(x:Number):Number { return x * 2; } }";
     const char *saved = "package tools { public function scale(x:Number):Number { return x * 2; } }\n// edited";
     const int confirmation = pixel(renderer, 870, 52) == 0x293d53;
+    const unsigned row_color = pixel(renderer, 923, 161);
     switch (phase)
     {
     case 0:
@@ -307,11 +309,23 @@ static void project(SDL_Renderer *renderer)
         chord(SDLK_RETURN, SDL_SCANCODE_RETURN, KMOD_NONE);
         break;
     case 9:
-        if (pixel(renderer, 923, 161) != 0xf6f9fc)
+        if ((result_focus == 0 || result_focus == 2) && row_color == 0xf6f9fc)
+        {
+            ++result_focus;
+            chord(SDLK_DOWN, SDL_SCANCODE_DOWN, KMOD_NONE);
+            return;
+        }
+        if (result_focus == 1 && row_color == 0xcfe8fb)
+        {
+            ++result_focus;
+            chord(SDLK_ESCAPE, SDL_SCANCODE_ESCAPE, KMOD_NONE);
+            return;
+        }
+        if (result_focus != 3 || row_color != 0xcfe8fb)
         {
             return;
         }
-        click(794, 153);
+        chord(SDLK_RETURN, SDL_SCANCODE_RETURN, KMOD_NONE);
         break;
     case 10:
         if (pixel(renderer, 432, 50) != 0xb7d9e7 || !source_visible(renderer, 300, 65))
@@ -327,7 +341,7 @@ static void project(SDL_Renderer *renderer)
             copy_editor();
             return;
         }
-        puts("PASS AS3 project search opened the matching sibling editor");
+        puts("PASS AS3 opened a project search result with Down and Enter");
         chord(SDLK_END, SDL_SCANCODE_END, KMOD_CTRL);
         type_text("\n// edited");
         click(905, 93);

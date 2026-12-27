@@ -25,6 +25,7 @@ package desktop {
         private var sources:*; // EN/RU: Open source buffers on the display owner / открытые буферы владельца.
         private var mailbox:*; // EN/RU: Copied scan replies / копии ответов поиска.
         private var task:*; // EN/RU: In-flight project scan / текущий обход проекта.
+        private var filter:String = ""; // EN/RU: Submitted query snapshot / снимок отправленного запроса.
         private var queued:Boolean = false; // EN/RU: A newer selection or query awaits scanning / ждёт новый запрос.
         private var epoch:Number = 0; // EN/RU: Current result generation / поколение результата.
         private var running:Number = -1; // EN/RU: In-flight result generation / поколение текущего обхода.
@@ -73,6 +74,9 @@ package desktop {
             this.query = input;
             for (index = 0; index < 10; index = index + 1) {
                 button = this.button("", 4, 62 + index * 28, 224);
+                button.addEventListener("keyDown", this.resultKey);
+                button.addEventListener("focusIn", this.resultFocus);
+                button.addEventListener("focusOut", this.resultFocus);
                 surface.addChild(button);
                 buttons.push(button);
             }
@@ -200,14 +204,74 @@ package desktop {
         }
 
 
-        // EN: Keep query keystrokes inside the shelf and start a search on Enter.
-        // RU: Оставлять ввод запроса на полке и запускать поиск по Enter.
+        // EN: Submit on Enter or move to the first or last visible result with an arrow.
+        // RU: Отправить запрос по Enter или перейти стрелкой к первой либо последней видимой строке.
         private function queryKey(event:*):void {
+            var query:* = this.query;
+            var rows:* = this.rows;
             event.stopPropagation();
             if (event.keyCode == 13) {
                 event.preventDefault();
                 this.schedule();
+            } else if ((event.keyCode == 38 || event.keyCode == 40) && query.text == this.filter && rows.length > 0) {
+                this.focusResult(this.offset + (event.keyCode == 38 ? 9 : 0));
+                event.preventDefault();
             }
+        }
+
+
+        // EN: Move across result pages and leave activation to the ordinary desktop command.
+        // RU: Перемещаться по страницам результатов, оставляя открытие штатной команде IDE.
+        private function resultKey(event:*):void {
+            var buttons:* = this.buttons;
+            if (event.keyCode == 38 || event.keyCode == 40) {
+                this.focusResult(this.offset + buttons.indexOf(event.currentTarget) + (event.keyCode == 38 ? -1 : 1));
+            } else if (event.keyCode == 27) {
+                this.focusSearchControl();
+            } else {
+                return;
+            }
+            event.stopPropagation();
+            event.preventDefault();
+        }
+
+
+        // EN: Reveal the requested row in the recycled controls before moving focus.
+        // RU: Показать запрошенную строку в переиспользуемых кнопках, затем передать фокус.
+        private function focusResult(index:Number):void {
+            var rows:* = this.rows;
+            var buttons:* = this.buttons;
+            var screen:* = this.stage;
+            if (rows.length == 0 || screen == null) {
+                return;
+            }
+            index = Math.max(0, Math.min(rows.length - 1, index));
+            var first:Number = Math.max(index - buttons.length + 1, Math.min(this.offset, index));
+            if (first != this.offset) {
+                this.offset = first;
+                this.paint();
+            }
+            screen.focus = buttons[index - first];
+        }
+
+
+        // EN: Return focus to the query or the active tab when the panel has no query.
+        // RU: Вернуть фокус строке запроса или активной вкладке, если строки запроса нет.
+        private function focusSearchControl():void {
+            var screen:* = this.stage;
+            var input:* = this.query;
+            var tabs:* = this.tabs;
+            if (screen != null) {
+                screen.focus = this.mode == 0 || this.mode == 2 ? input : tabs[this.mode];
+            }
+        }
+
+
+        // EN: Give the focused result the same visible selection feedback as a tab.
+        // RU: Подсветить строку с клавиатурным фокусом так же, как выбранную вкладку.
+        private function resultFocus(event:*):void {
+            var button:* = event.currentTarget;
+            button.showSelection(event.type == "focusIn");
         }
 
 
@@ -225,6 +289,13 @@ package desktop {
         // RU: Устаревший ответ заменяется без блокировки владельца и дополнительных потоков.
         private function schedule():void {
             var surface:* = this.surface;
+            var screen:* = this.stage;
+            var buttons:* = this.buttons;
+            var query:* = this.query;
+            if (screen != null && buttons.indexOf(screen.focus) >= 0) {
+                this.focusSearchControl();
+            }
+            this.filter = query.text;
             this.epoch = this.epoch + 1;
             this.queued = surface.visible && this.visible && this.source != null;
             this.offset = 0;
@@ -265,7 +336,6 @@ package desktop {
             var surface:* = this.surface;
             var state:* = null;
             var source:* = this.source;
-            var query:* = this.query;
             var registry:* = this.registry;
             this.jump();
             if (task != null) {
@@ -289,7 +359,7 @@ package desktop {
                 mailbox = new Channel("local", 1);
                 this.mailbox = mailbox;
                 this.running = this.epoch;
-                this.task = ProjectShelfScan.run(mailbox, source.identity, this.mode, query.text, this.drafts());
+                this.task = ProjectShelfScan.run(mailbox, source.identity, this.mode, this.filter, this.drafts());
                 return 35;
             }
             if (surface.visible && this.mode == 3 && this.updateChanges()) {

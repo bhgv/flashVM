@@ -138,6 +138,8 @@ compiled AS3 project, open **Project**
 on the right shelf. **Files** lists the compiler-selected sources. **Tags**
 indexes declarations in those files. **Find** finds matching lines,
 including unsaved text from open editors. Press Enter to apply the query.
+Use Up or Down to focus and browse results, then Enter to open the focused
+file at the matching line. Escape returns to the query.
 **Edits** lists live changes and retains recently saved lines after a project
 file closes during the same IDE session. Discarding a draft removes its
 unsaved rows and leaves earlier saves available. Select a row to open the
