@@ -100,6 +100,8 @@ FVM_Result fvm_pbj_filter_render_rgba8(
 Это нативный растровый сервис. См. [нативный адаптер воспроизведения слоя](PBJ_SHADER_LAYER.ru.md).
 Присваивание ShaderFilter объекту сцены и управляемый снимок ещё открыты.
 
+[Карта независимых дополнительных текстур](FVM_PBJ_FILTER_TEXTURE_SET_INIT.ru.md) предоставляет callback без управляемого состояния.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

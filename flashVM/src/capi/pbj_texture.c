@@ -4,12 +4,12 @@
  */
 #include <float.h>
 #include <math.h>
-#include "flashvm/pbj_texture.h"
+#include "pbj_texture_private.h"
 
 
 /* EN: Check counts before pointer arithmetic.
  * RU: Проверить количества перед арифметикой указателей. */
-static int texture_shape(const FVM_PbjTextureView *view, size_t count)
+int pbj_texture_shape(const FVM_PbjTextureView *view, size_t count)
 {
     size_t samples;
 
@@ -84,7 +84,7 @@ FVM_Result fvm_pbj_texture_sample(const FVM_PbjTextureView *view,
     double frac_y;
     size_t i;
 
-    if (!texture_shape(view, result_count) || result == NULL ||
+    if (!pbj_texture_shape(view, result_count) || result == NULL ||
         !(x >= -FLT_MAX && x <= FLT_MAX && y >= -FLT_MAX && y <= FLT_MAX) ||
         (filter != FVM_PBJ_TEXTURE_NEAREST && filter != FVM_PBJ_TEXTURE_LINEAR) ||
         (border != FVM_PBJ_TEXTURE_CLAMP && border != FVM_PBJ_TEXTURE_ZERO)) {

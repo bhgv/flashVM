@@ -4,6 +4,17 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2622 — R08 · Additional native PBJ layer textures
+
+The [C binding set](FVM_PBJ_FILTER_TEXTURE_SET_INIT.md) validates all declared
+nonprimary wire indices and exact packed shapes without allocation.
+The [callback](FVM_PBJ_FILTER_TEXTURE_SET_SAMPLE.md) uses the common zero-border
+sampler. Native display records own their additional float textures and
+charge all cells to recording and exact cache inputs. The [C tutorial](../examples/embedding/pbj_filter_textures/README.md)
+and regressions cover missing/duplicate bindings, source selection, refusal,
+cache changes and payload charge. The AS3 owner snapshot remains single-source;
+capturing additional ShaderInput objects is the next step.
+
 ## 0.2621 — R08 · Managed DisplayObject ShaderFilter assignment
 
 The [scene adapter](PBJ_SHADER_LAYER.md) admits the single-primary texture

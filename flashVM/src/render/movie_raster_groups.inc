@@ -49,6 +49,21 @@ FVM_Result record_group(FVM_MovieRaster *owner, FVM_MovieRaster *const *masks, s
                     return FVM_INVALID_ARGUMENT;
                 }
                 bytes += shader.shader_code.size() + shader.shader_input.size() * sizeof(double);
+                if (shader.shader_textures.size() >= 256U || bytes > max_recording_bytes ||
+                    shader.shader_textures.size() > (max_recording_bytes - bytes) / sizeof(FVM_DisplayShaderTexture))
+                {
+                    return FVM_OUT_OF_MEMORY;
+                }
+                bytes += shader.shader_textures.size() * sizeof(FVM_DisplayShaderTexture);
+                for (size_t texture = 0; texture < shader.shader_textures.size(); ++texture)
+                {
+                    const size_t cells = shader.shader_textures[texture].cells.size();
+                    if (cells > (max_recording_bytes - bytes) / sizeof(float))
+                    {
+                        return FVM_OUT_OF_MEMORY;
+                    }
+                    bytes += cells * sizeof(float);
+                }
             }
         }
     }

@@ -241,6 +241,17 @@ void key_filter(PaintKey &key, const FVM_DisplayFilter &filter)
         key.scalar(filter.shader_extensions.top);
         key.scalar(filter.shader_extensions.right);
         key.scalar(filter.shader_extensions.bottom);
+        key.scalar(filter.shader_textures.size());
+        for (size_t i = 0; key.complete() && i < filter.shader_textures.size(); ++i)
+        {
+            const FVM_DisplayShaderTexture &texture = filter.shader_textures[i];
+            key.scalar(texture.index);
+            key.scalar(texture.width);
+            key.scalar(texture.height);
+            key.scalar(texture.channels);
+            key.scalar(texture.cells.size());
+            key.append(texture.cells.begin(), texture.cells.size() * sizeof(float));
+        }
     }
     if (filter.kind == FVM_FILTER_DISPLACEMENT)
     {

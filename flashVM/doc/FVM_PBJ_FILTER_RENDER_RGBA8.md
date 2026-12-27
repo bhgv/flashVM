@@ -98,6 +98,8 @@ Related: [fvm_pbj_number_plan_create](PBJ_NUMBER_PLAN.md),
 This is a native raster service. The managed display-list ShaderFilter
 assignment and managed snapshot remain open; the [native layer replay adapter](PBJ_SHADER_LAYER.md) uses this service.
 
+[Detached extra texture binding set](FVM_PBJ_FILTER_TEXTURE_SET_INIT.md) provides the callback without managed state.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

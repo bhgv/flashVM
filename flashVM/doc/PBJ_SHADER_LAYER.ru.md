@@ -12,7 +12,7 @@
 
 ## Конвейер
 
-1. Нативный вызывающий инициализирует внутренний [`FVM_DisplayFilter`](../src/render/display_effects.hpp#L70)
+1. Нативный вызывающий инициализирует внутренний [`FVM_DisplayFilter`](../src/render/display_effects.hpp#L88)
    с видом [`FVM_FILTER_SHADER`](../src/render/display_effects.hpp#L27) и передаёт PBJ из исходников, копии входных
    ячеек, смещение координат или маркер, индекс источника и расширения.
 2. Внутренний [`fvm_movie_raster_effect`](../src/render/movie_raster.hpp#L48) забирает упорядоченный список
@@ -57,10 +57,15 @@ ShaderFilter и Shader с метаданными формата и эффект�
 
 Источник — плотный прямоугольник ненулевой альфы текущего отдельного растра
 в экранных пикселях. Пустое покрытие не требует операции; пустой выход
-очищает слой. Текущий нативный профиль принимает одну объявленную
-четырёхканальную текстуру и выход RGB/RGBA, копии ячеек параметров и явный
-индекс источника. Прочие текстуры поддерживает независимый C API, но пока
-не удерживаемая нагрузка слоя. Используется существующий проверенный
+очищает слой. Профиль слоя принимает основной четырёхканальный источник и выход RGB/RGBA,
+копии ячеек параметров и явный индекс. С 0.2622 нативная запись может также
+владеть упакованными дополнительными текстурами с 1–4 объявленными каналами,
+допущенными [общей C-таблицей](FVM_PBJ_FILTER_TEXTURE_SET_INIT.ru.md).
+Каждая копия текстуры входит в бюджет записи и точный ключ кэша;
+[callback выборки](FVM_PBJ_FILTER_TEXTURE_SET_SAMPLE.ru.md) использует границу
+ZERO. При нехватке места ключа — обычное воспроизведение, без устаревшего
+растра. Setter AS3 пока принимает только одну текстуру; его переносимая
+запись отвергает дополнительные нативные нагрузки до реализации захвата. Используется существующий проверенный
 конечный план, прямой RGBA, ноль за источником; без GPU и сертификации
 исторической альфы/геометрии. Предел оси рабочего растра — 4096;
 частные растровые и float-буферы учитываются в существующем временном
@@ -76,7 +81,7 @@ ShaderFilter и Shader с метаданными формата и эффект�
 также проверяет отрицательные поля, атомарный отказ бюджета, сохранение
 заполнения и инвалидирование кэша после изменения байткода. Ядро сервиса
 фильтра на C90; внутренний C++ API записи — не новый публичный ABI.
-Следующий шаг — дополнительные текстуры без живых ссылок VM в растровой записи.
+Следующий шаг — снять дополнительные управляемые ShaderInput в собственные нативные текстуры и восстанавливать независимые дескрипторы.
 
 <!-- source-links:start -->
 ## Исходники / Source declarations
@@ -89,7 +94,7 @@ Source line links describe the current checkout, including in historical notes.
 | --- | --- | --- |
 | `fvm_clip_shader_restore` | function | [src/standard/clip_shader_state.cpp:91](../src/standard/clip_shader_state.cpp#L91) |
 | `fvm_clip_shader_store` | function | [src/standard/clip_shader_state.cpp:59](../src/standard/clip_shader_state.cpp#L59) |
-| `FVM_DisplayFilter` | struct | [src/render/display_effects.hpp:70](../src/render/display_effects.hpp#L70) |
+| `FVM_DisplayFilter` | struct | [src/render/display_effects.hpp:88](../src/render/display_effects.hpp#L88) |
 | `FVM_FILTER_SHADER` | enum constant | [src/render/display_effects.hpp:27](../src/render/display_effects.hpp#L27) |
 | `fvm_movie_raster_effect` | function | [src/render/movie_raster.hpp:48](../src/render/movie_raster.hpp#L48) |
 | `fvm_pbj_filter_render_rgba8` | function | [include/flashvm/pbj_filter_render.h:60](../include/flashvm/pbj_filter_render.h#L60) |

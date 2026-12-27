@@ -43,7 +43,7 @@ bool fvm_clip_shader_admit(const FVM_DisplayFilter &spec, size_t &used)
     {
         return true;
     }
-    if (used > FVM_FILTER_MAX_LIST_BYTES ||
+    if (!spec.shader_textures.empty() || used > FVM_FILTER_MAX_LIST_BYTES ||
         spec.shader_code.empty() || spec.shader_code.size() > FVM_FILTER_MAX_LIST_BYTES - used ||
         spec.shader_input.size() > FVM_PBJ_FLOAT_INPUTS ||
         spec.shader_input.size() > (FVM_FILTER_MAX_LIST_BYTES - used - spec.shader_code.size()) / sizeof(double))

@@ -65,6 +65,24 @@ struct FVM_FilterStop
 };
 
 
+/* EN: Own packed immutable cells for an additional PBJ texture.
+ * RU: Владеть неизменяемыми упакованными ячейками дополнительной текстуры PBJ. */
+struct FVM_DisplayShaderTexture
+{
+    unsigned int index;              /* EN: Wire index. / RU: Индекс формата. */
+    size_t width;                    /* EN: Columns. / RU: Столбцы. */
+    size_t height;                   /* EN: Rows. / RU: Строки. */
+    unsigned int channels;           /* EN: Cells per pixel. / RU: Ячейки пикселя. */
+    fvm_detail::vector<float> cells; /* EN: Packed owned cells. / RU: Собственные ячейки. */
+
+
+    /* EN: Begin without a texture. / RU: Начать без текстуры. */
+    FVM_DisplayShaderTexture() : index(0), width(0), height(0), channels(0)
+    {
+    }
+};
+
+
 /* EN: Own all decoded parameters for one replayable filter.
  * RU: Владеть параметрами одного воспроизводимого фильтра. */
 struct FVM_DisplayFilter
@@ -99,6 +117,7 @@ struct FVM_DisplayFilter
     FVM_PbjFilterExtensions shader_extensions; /* EN: Signed raster margins. / RU: Знаковые поля. */
     size_t shader_coordinate; /* EN: XY cell or sentinel. / RU: Ячейка XY или маркер. */
     unsigned int shader_source; /* EN: Source texture index. / RU: Индекс текстуры. */
+    fvm_detail::vector<FVM_DisplayShaderTexture> shader_textures; /* EN: Additional copied textures. / RU: Дополнительные копии текстур. */
 
 
     /* EN: Prepare neutral options before reading the variant.

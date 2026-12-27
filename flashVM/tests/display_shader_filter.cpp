@@ -58,6 +58,61 @@ FVM_DisplayFilter shader(bool alpha)
 }
 
 
+/* EN: Build a program sampling a secondary RGBA source, not the primary.
+ * RU: Построить программу выборки вторичного RGBA, а не основного. */
+FVM_DisplayFilter secondary_shader(float red, float blue)
+{
+    FVM_DisplayFilter filter = shader(false);
+    const unsigned char texture[] = {FVM_PBJ_OP_TEXTURE, 2, 4, 's', 'e', 'c', 0};
+    const unsigned char sample[] = {FVM_PBJ_OP_SAMPLE_NEAREST, 1, 0, 0xf0, 0, 0, 0x10, 2};
+    const size_t declarations = filter.shader_code.size() - sizeof(sample);
+    filter.shader_code.resize(declarations);
+    for (size_t i = 0; i < sizeof(texture); ++i)
+    {
+        filter.shader_code.push_back(texture[i]);
+    }
+    for (size_t i = 0; i < sizeof(sample); ++i)
+    {
+        filter.shader_code.push_back(sample[i]);
+    }
+    FVM_DisplayShaderTexture binding;
+    binding.index = 2;
+    binding.width = binding.height = 1;
+    binding.channels = 4;
+    const float cells[] = {red, 0, blue, 1};
+    binding.cells.assign(cells, cells + 4);
+    filter.shader_textures.push_back(binding);
+    return filter;
+}
+
+
+/* EN: Sample detached secondary cells, reject mismatched or missing binding
+ * before changing the isolated surface, preserve its pitch and failure state.
+ * RU: Выбирать независимые вторичные ячейки, отвергать неверную или отсутствующую
+ * привязку до изменения слоя, сохранять шаг и прежнее состояние при отказе. */
+void secondary_layer()
+{
+    unsigned char pixels[18] = {0, 0, 0, 0, 0, 255, 0, 255, 0, 0, 0, 0,
+        0, 0, 0, 0, 77, 77};
+    unsigned char before[18];
+    std::memcpy(before, pixels, sizeof(pixels));
+    FVM_RasterSurface surface = {pixels, 4, 1, 18};
+    FVM_DisplayFilter filter = secondary_shader(1, 0);
+    FVM_DisplayFilter invalid = filter;
+    invalid.shader_textures.clear();
+    expect(fvm_display_shader(surface, invalid, 2048) == FVM_INVALID_ARGUMENT &&
+        !std::memcmp(pixels, before, sizeof(pixels)), "missing secondary preserves layer");
+    invalid = filter;
+    invalid.shader_textures[0].channels = 3;
+    expect(fvm_display_shader(surface, invalid, 2048) == FVM_INVALID_ARGUMENT &&
+        !std::memcmp(pixels, before, sizeof(pixels)), "wrong secondary channels preserve layer");
+    expect(fvm_display_shader(surface, filter, 2048) == FVM_OK &&
+        pixels[4] == 255 && !pixels[5] && !pixels[6] && pixels[7] == 255 &&
+        !pixels[3] && !pixels[11] && !pixels[15] && pixels[16] == 77,
+        "secondary sampling replaces primary, zero border and padding preserved");
+}
+
+
 /* EN: Check padding, growth, negative crop and rejection without publication.
  * RU: Проверить заполнение строк, рост, отрицательную обрезку и отказ без публикации. */
 void layer()
@@ -190,6 +245,62 @@ void recording()
         expect(fvm_raster_cache_hits(cache) == (pass ? 1UL : 0UL), "cache identity includes shader bytes");
         fvm_movie_raster_destroy(owner);
     }
+    /* EN: The same shader bytes and uniforms must miss the cache when only
+     * independent texture pixels change. The earlier red entry is reusable.
+     * RU: Те же байты и параметры должны дать промах при изменении лишь
+     * независимых пикселей текстуры. Прежняя красная запись переиспользуется. */
+    FVM_Path *visible = pixel_path(1);
+    const unsigned long hits = fvm_raster_cache_hits(cache);
+    for (unsigned int pass = 0; pass < 3; ++pass)
+    {
+        const bool blue = pass == 1;
+        FVM_MovieRaster *owner = fvm_movie_raster_create(4, 3, transparent);
+        FVM_MovieRaster *group = 0;
+        fvm_detail::vector<FVM_DisplayFilter> filters;
+        filters.push_back(secondary_shader(blue ? 0 : 1, blue ? 1 : 0));
+        expect(owner && fvm_movie_raster_effect(owner, FVM_BLEND_NORMAL, filters,
+            &group, cache, false) == FVM_OK &&
+            fvm_movie_raster_path(group, visible, red, 0, 0, false) == FVM_OK &&
+            fvm_movie_raster_draw(owner, &surface) == FVM_OK &&
+            pixels[20] == (blue ? 0 : 255) && pixels[22] == (blue ? 255 : 0) &&
+            pixels[23] == 255, "same PBJ, changed extra texture changes pixels");
+        expect(fvm_raster_cache_hits(cache) == hits + (pass == 2 ? 1UL : 0UL),
+            "cache identity includes detached texture bytes");
+        fvm_movie_raster_destroy(owner);
+    }
+    fvm_path_destroy(visible);
+    /* EN: Account for exact owned texture cells when recording. Invalid
+     * binding count must not transfer the list or spend the owner's budget.
+     * RU: Учесть точные собственные ячейки при записи. При неверном числе
+     * привязок не передавать список и не расходовать бюджет владельца. */
+    size_t charges[2];
+    for (size_t pass = 0; pass < 2; ++pass)
+    {
+        FVM_MovieRaster *owner = fvm_movie_raster_create(4, 3, transparent);
+        FVM_MovieRaster *group = 0;
+        fvm_detail::vector<FVM_DisplayFilter> filters;
+        filters.push_back(secondary_shader(1, 0));
+        filters[0].shader_textures[0].width = pass + 1;
+        filters[0].shader_textures[0].cells.resize((pass + 1) * 4U);
+        expect(owner != 0, "create texture budget owner");
+        const size_t before = fvm_movie_raster_available(owner);
+        expect(fvm_movie_raster_effect(owner, FVM_BLEND_NORMAL, filters, &group, 0, false) == FVM_OK,
+            "record actual texture payload");
+        charges[pass] = before - fvm_movie_raster_available(owner);
+        fvm_movie_raster_destroy(owner);
+    }
+    expect(charges[1] == charges[0] + 4U * sizeof(float), "record budget includes packed texture cells");
+    FVM_MovieRaster *refused = fvm_movie_raster_create(4, 3, transparent);
+    FVM_MovieRaster *refused_group = 0;
+    fvm_detail::vector<FVM_DisplayFilter> excessive;
+    excessive.push_back(secondary_shader(1, 0));
+    excessive[0].shader_textures.resize(256);
+    expect(refused != 0, "create refusal budget owner");
+    const size_t before = fvm_movie_raster_available(refused);
+    expect(fvm_movie_raster_effect(refused, FVM_BLEND_NORMAL, excessive, &refused_group, 0, false) == FVM_OUT_OF_MEMORY &&
+        !refused_group && excessive.size() == 1 && fvm_movie_raster_available(refused) == before,
+        "oversized texture descriptor count leaves list and recording unchanged");
+    fvm_movie_raster_destroy(refused);
     /* EN: A required oversized work plane must not silently use the viewport.
      * RU: Слишком большой обязательный слой не должен подменяться окном. */
     FVM_MovieRaster *owner = fvm_movie_raster_create(4, 3, transparent);
@@ -216,6 +327,7 @@ void recording()
 int main()
 {
     layer();
+    secondary_layer();
     FVM_Config config;
     FVM_Runtime *runtime = 0;
     FVM_Context *context = 0;
@@ -227,6 +339,6 @@ int main()
 #if !defined(NO_GRAPHICS)
     recording();
 #endif
-    std::puts("Detached ShaderFilter: layer, crop, scene record, budget, offscreen and cache passed");
+    std::puts("Detached ShaderFilter: primary/secondary, crop, scene record, budget, offscreen and cache passed");
     return 0;
 }

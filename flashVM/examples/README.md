@@ -140,6 +140,7 @@
     - [pbj_affine_grid](#example-embedding-pbj_affine_grid) — <small><em>C90: аффинная и отображаемая сетка / Affine and mapped PBJ grid</em></small>
     - [pbj_filter](#example-embedding-pbj_filter) — <small><em>C90: геометрия фильтра PBJ / PBJ filter geometry</em></small>
     - [pbj_filter_render](#example-embedding-pbj_filter_render) — <small><em>C90: нативный растровый фильтр PBJ / Native PBJ raster filter</em></small>
+    - [pbj_filter_textures](#example-embedding-pbj_filter_textures) — <small><em>C90: дополнительные текстуры PBJ / Additional PBJ filter textures</em></small>
     - [pbj_float](#example-embedding-pbj_float) — <small><em>C90: выполнение float-плана PBJ / PBJ float execution</em></small>
     - [pbj_flow](#example-embedding-pbj_flow) — <small><em>C90: условные ветви PBJ / PBJ conditions</em></small>
     - [pbj_grid](#example-embedding-pbj_grid) — <small><em>C90: исполнение сетки PBJ / PBJ grid execution</em></small>
@@ -1756,6 +1757,20 @@ C90: аффинная и отображаемая сетка / Affine and mapped
 Исполняет PBJ над растровым слоем без VM с частными буферами. Runs PBJ over a native raster layer without VM using private buffers.
 
 [main.c](embedding/pbj_filter_render/main.c) · [C API EN](../doc/FVM_PBJ_FILTER_RENDER_RGBA8.md) / [RU](../doc/FVM_PBJ_FILTER_RENDER_RGBA8.ru.md).
+
+[К оглавлению](#оглавление).
+
+<a id="example-embedding-pbj_filter_textures"></a>
+#### pbj_filter_textures
+
+**Тип / Type:** исполняемый C90 / runnable C90.
+**README:** [EN](embedding/pbj_filter_textures/README.md) / [RU](embedding/pbj_filter_textures/README.ru.md).
+
+Дополнительные текстуры по индексам PBJ, нулевая рамка и атомарный RGBA8-результат. Bind additional textures by PBJ wire indices, zero border and atomic RGBA8 output.
+
+**API:** [`fvm_pbj_filter_texture_set_init`](../include/flashvm/pbj_filter_textures.h#L42), [`fvm_pbj_filter_texture_set_sample`](../include/flashvm/pbj_filter_textures.h#L59), [`fvm_pbj_filter_render_rgba8`](../include/flashvm/pbj_filter_render.h#L60).
+
+[main.c](embedding/pbj_filter_textures/main.c) · [Binding EN](../doc/FVM_PBJ_FILTER_TEXTURE_SET_INIT.md) / [RU](../doc/FVM_PBJ_FILTER_TEXTURE_SET_INIT.ru.md) · [Callback EN](../doc/FVM_PBJ_FILTER_TEXTURE_SET_SAMPLE.md) / [RU](../doc/FVM_PBJ_FILTER_TEXTURE_SET_SAMPLE.ru.md).
 
 [К оглавлению](#оглавление).
 
@@ -3426,6 +3441,9 @@ Source line links describe the current checkout, including in historical notes.
 | `FVM_JitCode` | struct | [src/jit/internal.hpp:84](../src/jit/internal.hpp#L84) |
 | `FVM_MediaOutput` | struct | [include/flashvm/multimedia.h:80](../include/flashvm/multimedia.h#L80) |
 | `FVM_Object` | struct | [src/core/runtime.hpp:230](../src/core/runtime.hpp#L230) |
+| `fvm_pbj_filter_render_rgba8` | function | [include/flashvm/pbj_filter_render.h:60](../include/flashvm/pbj_filter_render.h#L60) |
+| `fvm_pbj_filter_texture_set_init` | function | [include/flashvm/pbj_filter_textures.h:42](../include/flashvm/pbj_filter_textures.h#L42) |
+| `fvm_pbj_filter_texture_set_sample` | function | [include/flashvm/pbj_filter_textures.h:59](../include/flashvm/pbj_filter_textures.h#L59) |
 | `fvm_scene3d_clip_hit_shape` | function | [include/flashvm/scene3d.h:445](../include/flashvm/scene3d.h#L445) |
 | `fvm_scene3d_clip_rect` | function | [include/flashvm/scene3d.h:511](../include/flashvm/scene3d.h#L511) |
 | `fvm_scene3d_project_fill_path` | function | [include/flashvm/scene3d.h:565](../include/flashvm/scene3d.h#L565) |
@@ -3554,6 +3572,7 @@ Source line links describe the current checkout, including in historical notes.
 - [pbj_affine_grid — embedding/pbj_affine_grid](#example-embedding-pbj_affine_grid)
 - [pbj_filter — embedding/pbj_filter](#example-embedding-pbj_filter)
 - [pbj_filter_render — embedding/pbj_filter_render](#example-embedding-pbj_filter_render)
+- [pbj_filter_textures — embedding/pbj_filter_textures](#example-embedding-pbj_filter_textures)
 - [pbj_float — embedding/pbj_float](#example-embedding-pbj_float)
 - [pbj_flow — embedding/pbj_flow](#example-embedding-pbj_flow)
 - [pbj_grid — embedding/pbj_grid](#example-embedding-pbj_grid)

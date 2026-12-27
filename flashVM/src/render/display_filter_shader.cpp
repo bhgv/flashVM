@@ -1,8 +1,9 @@
 /* Copyright (c) 2026 bhgv
- * EN: Replay a single-source PBJ shader on a detached raster layer.
- * RU: Воспроизвести PBJ-шейдер одного источника над независимым растровым слоем.
+ * EN: Replay a primary-source PBJ shader on a detached raster layer.
+ * RU: Воспроизвести PBJ-шейдер с основным источником над независимым растровым слоем.
  */
 #include "display_filter_pixels.hpp"
+#include "flashvm/pbj_filter_textures.h"
 #include <cstring>
 #include <new>
 
@@ -89,14 +90,32 @@ try
     {
         return FVM_INVALID_ARGUMENT;
     }
-    /* EN: Initial detached-layer profile has one explicitly bound RGBA input.
-     * RU: Начальный профиль независимого слоя имеет один явно заданный RGBA-вход. */
-    for (unsigned int index = 0; index < 256; ++index)
+    if (filter.shader_textures.size() >= FVM_PBJ_TEXTURE_INDICES)
     {
-        if (index != filter.shader_source && fvm_pbj_float_texture_channels(decoded.plan, index))
-        {
-            return FVM_UNSUPPORTED;
-        }
+        return FVM_INVALID_ARGUMENT;
+    }
+    if (filter.shader_textures.size() > available / sizeof(FVM_PbjFilterTextureBinding))
+    {
+        return FVM_OUT_OF_MEMORY;
+    }
+    available -= filter.shader_textures.size() * sizeof(FVM_PbjFilterTextureBinding);
+    fvm_detail::vector<FVM_PbjFilterTextureBinding> bindings(filter.shader_textures.size());
+    for (size_t i = 0; i < filter.shader_textures.size(); ++i)
+    {
+        const FVM_DisplayShaderTexture &texture = filter.shader_textures[i];
+        bindings[i].index = texture.index;
+        bindings[i].view.cells = texture.cells.begin();
+        bindings[i].view.cell_count = texture.cells.size();
+        bindings[i].view.width = texture.width;
+        bindings[i].view.height = texture.height;
+        bindings[i].view.channels = texture.channels;
+    }
+    FVM_PbjFilterTextureSet extra;
+    status = fvm_pbj_filter_texture_set_init(decoded.plan, filter.shader_source,
+        bindings.begin(), bindings.size(), &extra);
+    if (status != FVM_OK)
+    {
+        return status;
     }
 
     FVM_RasterSurface source = {surface.pixels + bounds.top * surface.stride + bounds.left * 4U,
@@ -137,6 +156,8 @@ try
     request.x = bounds.left;
     request.y = bounds.top;
     request.transparent = 1;
+    request.extra = fvm_pbj_filter_texture_set_sample;
+    request.extra_opaque = &extra;
     status = fvm_pbj_filter_render_rgba8(&request, &source, source_bytes, &dest, target_bytes,
         texture.begin(), texture.size(), output.begin(), output.size());
     if (status == FVM_OK)

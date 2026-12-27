@@ -12,7 +12,7 @@ BitmapData or callback into ActionScript.
 
 ## Pipeline
 
-1. A native caller initializes an internal [`FVM_DisplayFilter`](../src/render/display_effects.hpp#L70) of kind
+1. A native caller initializes an internal [`FVM_DisplayFilter`](../src/render/display_effects.hpp#L88) of kind
    [`FVM_FILTER_SHADER`](../src/render/display_effects.hpp#L27) and supplies source-generated PBJ code, copied
    input cells, coordinate offset or sentinel, source index and extensions.
 2. The internal [`fvm_movie_raster_effect`](../src/render/movie_raster.hpp#L48) takes the ordered filter list into
@@ -58,10 +58,15 @@ a reconstructed shader in interpreter and JIT.
 
 The source is the tight nonzero-alpha rectangle of the current isolated
 raster, in device pixels. Empty coverage is a no-op; an empty output
-extent clears the layer. The current native layer profile accepts one
-four-channel declared texture and output RGB/RGBA, with copied uniform
-cells and explicit source index. Other textures are supported by the
-independent C API but not yet by the retained layer payload. It uses
+extent clears the layer. The layer profile accepts a four-channel primary texture and RGB/RGBA output,
+with copied uniform cells and explicit source index. Since 0.2622, a native
+record may also own packed additional textures with 1–4 declared channels,
+admitted by [the shared C binding set](FVM_PBJ_FILTER_TEXTURE_SET_INIT.md).
+Each copied texture contributes to the recording budget and exact cache key;
+the [sample callback](FVM_PBJ_FILTER_TEXTURE_SET_SAMPLE.md) uses ZERO border.
+Insufficient cache-key capacity selects ordinary replay, never stale output.
+The AS3 setter still accepts only one texture; its portable owner record
+rejects additional native payloads until the managed capture is implemented. It uses
 the existing checked finite plan, straight RGBA and zero outside the
 source; no GPU or certified historical alpha/geometry parity. The native
 plane axis limit is 4096; private raster and float storage consume the
@@ -76,7 +81,7 @@ opaque alpha, so two black pixels appear inside the viewport after
 expansion. The [regression](../tests/display_shader_filter.cpp) also checks
 negative margins, atomic budget refusal, preserved padding and cache
 invalidation after bytecode modification. The core filter service is C90;
-the internal C++ recording API is not a new public ABI. The next step is retaining additional textures without putting live VM references in the raster recording.
+the internal C++ recording API is not a new public ABI. Next: capture additional managed ShaderInput objects into the owned native texture representation and reconstruct independent descriptors.
 
 <!-- source-links:start -->
 ## Исходники / Source declarations
@@ -89,7 +94,7 @@ Source line links describe the current checkout, including in historical notes.
 | --- | --- | --- |
 | `fvm_clip_shader_restore` | function | [src/standard/clip_shader_state.cpp:91](../src/standard/clip_shader_state.cpp#L91) |
 | `fvm_clip_shader_store` | function | [src/standard/clip_shader_state.cpp:59](../src/standard/clip_shader_state.cpp#L59) |
-| `FVM_DisplayFilter` | struct | [src/render/display_effects.hpp:70](../src/render/display_effects.hpp#L70) |
+| `FVM_DisplayFilter` | struct | [src/render/display_effects.hpp:88](../src/render/display_effects.hpp#L88) |
 | `FVM_FILTER_SHADER` | enum constant | [src/render/display_effects.hpp:27](../src/render/display_effects.hpp#L27) |
 | `fvm_movie_raster_effect` | function | [src/render/movie_raster.hpp:48](../src/render/movie_raster.hpp#L48) |
 | `fvm_pbj_filter_render_rgba8` | function | [include/flashvm/pbj_filter_render.h:60](../include/flashvm/pbj_filter_render.h#L60) |
