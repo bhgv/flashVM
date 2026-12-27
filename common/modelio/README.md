@@ -15,7 +15,7 @@ triangle representation retains coordinates, winding and normals without
 implicit unit conversion. STL does not convey a complete scene or a CAD solid.
 The [architecture](doc/ARCHITECTURE.md) separates planned scene and precise CAD
 models from this first mesh codec. OBJ, glTF, GLB and STEP are not implemented
-by this library yet. No ActionScript binding or interactive viewer is claimed.
+by this library yet. [Vendored STEPcode](../../external/stepcode/README.md) now reads and writes four STEP schema profiles in trusted native-file tests; a controlled ModelIO C ABI and geometry/scene conversion are still open. No ActionScript binding or interactive viewer is claimed.
 
 ## Build and exercise
 

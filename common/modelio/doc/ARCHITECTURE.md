@@ -30,7 +30,7 @@ Do not use the triangle-only STL boundary as the final model/scene/CAD ABI.
 | OBJ/MTL | Planned | Planned | Polygon geometry, texture coordinates, normals, groups/materials; robust indices and triangulation. |
 | glTF 2.0/GLB | Planned | Planned | Scene hierarchy and instances, meshes, PBR materials, textures, skins, animation; extensions explicitly supported or rejected. |
 | PLY | Planned | Planned | Polygon or point cloud; ASCII and binary variants, preserve supported vertex attributes. |
-| STEP/STP | Planned | Planned | Exact CAD exchange, initial bounded profile; test topology, units and assembly semantics, not just tessellation. |
+| STEP/STP | Native STEPcode tested; ModelIO pending | Native STEPcode tested; ModelIO pending | Four pinned schema profiles; exact entity/reference exchange from trusted files. Bounded ModelIO, units, assembly semantics and tessellation remain open. |
 | 3MF | Later | Later | Print-oriented mesh and build/material metadata, with bounded package expansion. |
 | COLLADA/DAE | Later | Later | Scene/animation interchange; XML budgets and relative resources. |
 | FBX | Evaluate | Evaluate | Broad animated-model interchange if a suitable self-contained licensed codec exists. |
@@ -57,13 +57,25 @@ extensions and unknown required extensions cannot be silently ignored.
 ## STEP is a distinct CAD problem
 
 A STEP reader must handle entity references, units and topology as well as
-numerical geometry. Prefer evaluating the smallest practical STEP + CAD
-kernel source dependency closure (e.g. Open CASCADE's STEP exchange/modeling
-modules); do not import a complete CAD GUI, samples, tools or binaries.
+numerical geometry. [STEPcode](../../../external/stepcode/README.md) is now
+directly included with AP203, AP203e2, AP214 and AP242 EXPRESS schemas.
+It builds under CMake 3.10, reads/writes trusted native files and preserves
+the tested precise cylindrical surface and faceted B-rep entities. It is
+not a CAD modeler, a complete STEP edition conformance claim, or a bounded
+ModelIO guest API; the latter needs controlled streams and C ABI.
+
+**Deferred optional CAD kernel: OCCT (Open CASCADE Technology)**,
+[upstream source](https://github.com/Open-Cascade-SAS/OCCT).
+Evaluate only the necessary geometry/topology, solid modeling, Boolean,
+fillet/chamfer and tessellation source dependency closure when an editor
+actually needs CAD operations. Do not import OCCT now, or import its full
+GUI, samples, tools or binary builds. STEPcode performs exchange but does
+not replace algorithms for evaluating, changing and tessellating surfaces.
+
 A hand-written Part 21 syntax parser alone would not implement a geometric
 modeler or certified STEP export. Select an explicit interchange profile
-before promising broad coverage; AP203/214/242 support must be independently
-tested. Keep the original precise solid in an opaque CAD handle, generate a
+before promising broader coverage; add independent tests for units,
+assemblies and precise solids. Keep the original precise solid in an opaque CAD handle, generate a
 display mesh to a user-defined tolerance, and export the precise geometry.
 If only a triangle mesh was imported, refuse to claim exact reconstructed
 CAD surfaces or design-feature history. A faceted STEP export, if supported

@@ -111,7 +111,7 @@ ActionScript 3.0 — язык, ABC — формат байткода, AVM2 — �
 
 ### Обмен моделями и просмотрщик (независимое расширение)
 
-Параллельно R12–R18 используем [ModelIO](../../common/modelio/README.ru.md) для обмена моделями независимо от графики и [план сцены/CAD/просмотрщика ActionScript](../../common/modelio/doc/ARCHITECTURE.ru.md). Нативные чтение и запись STL ASCII/binary реализованы с лимитами памяти; OBJ/MTL, glTF/GLB, PLY и точное чтение/запись STEP, привязки AS и просмотрщик FlashVM ещё открыты. В R45/R47 проверять расширение сквозным запуском интерпретатора/JIT и доступных рендереров. Это не требование исторической совместимости Flash Player и не закрывает R17/R18.
+Параллельно R12–R18 используем [ModelIO](../../common/modelio/README.ru.md) для обмена моделями независимо от графики и [план сцены/CAD/просмотрщика ActionScript](../../common/modelio/doc/ARCHITECTURE.ru.md). Нативные чтение и запись STL ASCII/binary реализованы с лимитами памяти; [STEPcode в external](../../external/stepcode/README.ru.md) читает/записывает доверенные нативные STEP AP203/AP203e2/AP214/AP242. OCCT (Open CASCADE Technology) отложен до CAD-операций. OBJ/MTL, glTF/GLB, PLY, ограниченный C ABI STEP в ModelIO, привязки AS и просмотрщик FlashVM ещё открыты. В R45/R47 проверять расширение сквозным запуском интерпретатора/JIT и доступных рендереров. Это не требование исторической совместимости Flash Player и не закрывает R17/R18.
 
 ## 4. Два разных 3D-пути
 
