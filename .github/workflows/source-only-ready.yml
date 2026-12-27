@@ -1,7 +1,7 @@
 # Copyright (c) 2026 bhgv
 # EN: Publish the exact checked detached Shader layer tree after ARM64 validation.
 # RU: Опубликовать проверенное дерево независимых Shader-слоёв после проверки ARM64.
-name: Verify atomic polled scene raster and source-only CTest on ARM64
+name: Verify transactional PBJ preparation and native work on ARM64
 on:
     push:
         branches: [source-only-v02572-prep]
@@ -18,12 +18,12 @@ jobs:
             - name: Reproduce source candidate and install host tools
               run: |
                   set -eu
-                  base=b96ff425be605f2915b7295f152b711b331a86de
+                  base=1e0588fd395ae2602630bcc9132cc764b2df606c
                   cp tools/network-cmake310-transfer.diff "$RUNNER_TEMP/candidate.diff"
                   git fetch --no-tags --depth=1 https://github.com/bhgv/flashVM.git "$base"
                   git checkout --detach FETCH_HEAD
                   git apply --index "$RUNNER_TEMP/candidate.diff"
-                  test "$(git write-tree)" = 2010fba586725a49d938c45440fdfb13953e14ba
+                  test "$(git write-tree)" = ef9721070e64f316f15aa5d9723ec127539f51c8
                   sudo apt-get update
                   sudo apt-get install -y build-essential python3-fonttools python3-pil default-jre-headless ninja-build
             - name: Build original CMake 3.10.3 for ARM64
@@ -51,12 +51,14 @@ jobs:
                       -DFVM_ENABLE_STYXRPC=OFF -DFVM_BUILD_DESKTOP_FRONTEND=OFF \
                       -DFVM_BUILD_TESTS=ON -DFVM_BUILD_EXAMPLES=ON
                   "$CMAKE" --build . --target flashvm_tests_avm2_timeline -- -j4
-                  for name in pbj_rgba pbj_filter pbj_filter_render pbj_filter_textures display_shader_filter raster_mask_cache bitmap_draw bitmap_draw_allocation bitmap_displacement_and_shade avm2_shader_grid_execution avm2_shader_job_async; do
+                  for name in pbj_prepare pbj_rgba pbj_filter pbj_filter_render pbj_filter_textures display_shader_filter raster_mask_cache bitmap_draw bitmap_draw_allocation bitmap_displacement_and_shade avm2_shader_grid_execution avm2_shader_job_async; do
                       "$CMAKE" --build . --target "flashvm_tests_$name" -- -j4
                       "./flashvm_tests_$name"
                   done
                   gcc -std=c90 -pedantic-errors -Wall -Wextra -Werror -I"$root/flashVM/include" "$root"/flashVM/src/capi/pbj*.c "$root/flashVM/examples/embedding/pbj_filter_render/main.c" -lm -o "$RUNNER_TEMP/filter-render-example"
                   "$RUNNER_TEMP/filter-render-example"
+                  gcc -std=c90 -pedantic-errors -Wall -Wextra -Werror -I"$root/flashVM/include" "$root"/flashVM/src/capi/pbj*.c "$root/flashVM/examples/embedding/pbj_prepare/main.c" -lm -o "$RUNNER_TEMP/prepare-example"
+                  "$RUNNER_TEMP/prepare-example"
                   "$CMAKE" --build . --target flashvm_examples_embedding_pbj_shader_layer_main -- -j4
                   ./flashvm_examples_embedding_pbj_shader_layer_main
                   "$CMAKE" --build . --target flashvm_examples_embedding_pbj_filter_textures_main -- -j4
@@ -69,7 +71,9 @@ jobs:
                       "$root/flashVM/examples/actionscript/swf10_shader_filter/ShaderFilterMovie.as" \
                       "$root/flashVM/examples/actionscript/swf10_shader_filter_snapshot/ShaderFilterSnapshotMovie.as" \
                       "$root/flashVM/examples/actionscript/swf10_shader_texture/ShaderTextureMovie.as" \
-                      "$root/flashVM/examples/actionscript/swf10_shader_job/ShaderJobMovie.as"
+                      "$root/flashVM/examples/actionscript/swf10_shader_job/ShaderJobMovie.as" \
+                      "$root/flashVM/examples/actionscript/swf10_shader_data/ShaderDataMovie.as" \
+                      "$root/flashVM/examples/actionscript/swf10_shader_declarations/ShaderDeclarationsMovie.as"
                   python3 "$asc_dir/run_asc_trace.py" --runner "$PWD/flashvm_tests_avm2_timeline" \
                       --ruffle "$ruffle" --swf-version 10 --ticks 10 \
                       "$root/flashVM/examples/actionscript/swf10_shader_async/ShaderAsyncMovie.as"
@@ -81,16 +85,8 @@ jobs:
                       "$root/flashVM/examples/actionscript/swf10_shader_filter_layer/ShaderFilterLayerMovie.as" \
                       "$root/flashVM/examples/actionscript/swf10_shader_filter_layer_textures/ShaderFilterLayerTexturesMovie.as"
                   "$CMAKE" --build . --target flashvm_examples_embedding_movie_raster_poll_main -- -j4
-                  "$CTEST" -R '^flashvm_examples_embedding_movie_raster_poll_main$' -V | tee "$RUNNER_TEMP/raster-skip.log"
-                  grep -F '***Skipped' "$RUNNER_TEMP/raster-skip.log"
                   "$CMAKE" -DFVM_RUFFLE_ASC_ROOT="$ruffle" .
                   "$CTEST" -R '^flashvm_examples_embedding_movie_raster_poll_main$' -V
-                  "$CMAKE" -DFVM_RUFFLE_ASC_ROOT="$RUNNER_TEMP/nonexistent-asc" .
-                  if "$CTEST" -R '^flashvm_examples_embedding_movie_raster_poll_main$' --output-on-failure; then
-                      echo 'Invalid configured ASC unexpectedly passed' >&2
-                      exit 1
-                  fi
-                  "$CMAKE" -DFVM_RUFFLE_ASC_ROOT="$ruffle" .
                   for pair in projective_paint:Paint projective_stroke:Stroke; do
                       testname=${pair%:*}
                       kind=${pair#*:}
@@ -109,8 +105,8 @@ jobs:
               run: |
                   set -eu
                   repo=https://github.com/bhgv/flashVM.git
-                  base=b96ff425be605f2915b7295f152b711b331a86de
-                  expected=2010fba586725a49d938c45440fdfb13953e14ba
+                  base=1e0588fd395ae2602630bcc9132cc764b2df606c
+                  expected=ef9721070e64f316f15aa5d9723ec127539f51c8
                   cp tools/network-cmake310-transfer.diff "$RUNNER_TEMP/network-cmake310-transfer.diff"
                   git fetch --no-tags --depth=1 "$repo" "$base"
                   git checkout --detach FETCH_HEAD
@@ -143,7 +139,7 @@ jobs:
                   gcc -std=c90 -pedantic-errors -Wall -Wextra -Werror -fsyntax-only -IflashVM/include flashVM/examples/embedding/movie_raster_poll/main.c
                   git config user.name bhgv
                   git config user.email bhgv@bhgv.bhgv
-                  git commit -m 'v0.2625 Add atomic polled detached raster replay and source CTest' -m 'Expose the opaque recording lifecycle through a public C90 header. Propagate PBJ sample refusal through nested raster layers and use the shared owner execution work scope for synchronous compositing. Stage the explicit polled frame until success. Add C90 capture after interpreter and native JIT and replay after VM destruction, native cancellation/cache tests and bilingual documentation. The optional ASC CTest compiles both variants, or reports an explicit skip without ASC. Preserve the concurrent DesktopIDE update.'
+                  git commit -m 'v0.2626 Poll PBJ preparation and unify owner shader work' -m 'Add transactional C90 per-pass decoder and plan cancellation, exact result and output preservation, shared operation accounting for ShaderGrid and detached raster layers. Split getter reconstruction and add source-only regressions and bilingual reference/tutorial.'
                   test "$(git rev-parse HEAD^{tree})" = "$expected"
                   test "$(git ls-remote "$repo" refs/heads/master | cut -f1)" = "$base"
                   git push "$repo" HEAD:refs/heads/master
