@@ -8,8 +8,8 @@ and OSXSAVE/XGETBV must admit XMM and YMM state before AVX2 can be executed.
 A GCC/Clang x86 fallback checks SSE2; MSVC x64 uses its required SSE2 ABI.
 AArch64 GCC/Clang selects Advanced SIMD, with Linux/Android HWCAP ASIMD
 checking; other builds use baseline code. Individual target functions carry
-ISA attributes, not global compiler flags. This is hardware CPU SIMD, not a
-dedicated FFT DSP, GPU or DMA device.
+ISA attributes, not global compiler flags. This section describes hardware CPU SIMD. Optional dedicated
+[GPU and DMA adapters](COMPUTE_PROVIDER.md) are probed independently.
 
 ## FFT
 
@@ -47,10 +47,10 @@ past an end, asynchronous callback or script access to pointers is added.
 - [fvm_runtime_copy_bytes](FVM_RUNTIME_COPY_BYTES.md)
 
 A dedicated accelerator is not inferred from processor family or presence of
-a library. Future explicit accelerator adapters must validate capability,
+a library. [Dedicated accelerator adapters](COMPUTE_PROVIDER.md) validate capability,
 numerics, synchrony, buffer ownership and failure fallback before selecting
 them. Ordinary virtual addresses cannot be handed to DMA without a trusted
-driver or registered mappings. No GPU or DMA device is claimed here.
+driver or registered mappings. The CPU route remains available when no device is admitted.
 
 The original synthetic FFT tests compare all lengths against scalar and
 independent DFT, with complex round trips. Copy tests cover boundaries,
@@ -68,5 +68,5 @@ Source line links describe the current checkout, including in historical notes.
 | --- | --- | --- |
 | `fvm_runtime_acceleration` | function | [include/flashvm/acceleration.h:26](../include/flashvm/acceleration.h#L26) |
 | `fvm_runtime_copy_backend` | function | [include/flashvm/acceleration.h:33](../include/flashvm/acceleration.h#L33) |
-| `fvm_runtime_copy_bytes` | function | [include/flashvm/acceleration.h:42](../include/flashvm/acceleration.h#L42) |
+| `fvm_runtime_copy_bytes` | function | [include/flashvm/acceleration.h:44](../include/flashvm/acceleration.h#L44) |
 <!-- source-links:end -->

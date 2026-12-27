@@ -45,11 +45,30 @@ add_library(flashvm STATIC ${FVM_PROTOCOL_SOURCES} ${FVM_CORE_SOURCES} src/stand
     src/capi/program_syntax.c src/render/raster_blit.c src/render/movie_raster.cpp src/render/movie_raster_text.cpp src/render/movie_raster_deferred.cpp
     src/render/movie_raster_cache.cpp src/render/movie_layer_scene.cpp src/render/movie_preview_layers.cpp src/render/redraw_outline.cpp
     ports/compute_detect.cpp ports/compute_fft.cpp ports/compute_copy.cpp ports/compute_copy_select.cpp
+    ports/compute_opencl.cpp ports/compute_opencl_api.cpp
     ports/code_port.c ports/mac/code_arm64.cpp ports/file_port.c ports/${FVM_PORT}/filesystem.c ports/network/resolver.c ports/calendar_port.c ports/${FVM_PORT}/clock.c ports/${FVM_PORT}/monotonic.c ports/${FVM_PORT}/thread.c ports/${FVM_PORT}/channel_sync.c
     external/mini_regex/mini_regex.c)
 target_include_directories(flashvm PUBLIC ${PROJECT_SOURCE_DIR}/include ${FVM_GENERATED_INCLUDE}
     PRIVATE ${PROJECT_SOURCE_DIR}/ports ${PROJECT_SOURCE_DIR}/external/mini_regex)
 target_compile_definitions(flashvm PUBLIC ${FVM_BUILD_KEYS})
+# OpenCL is dynamically loaded; only the headers are needed to compile the
+# optional probe. Missing SDK/loader/GPU never disables CPU execution.
+option(FVM_ENABLE_OPENCL_COMPUTE "Probe system OpenCL FP64 GPU/accelerator at runtime" ON)
+if(FVM_ENABLE_OPENCL_COMPUTE)
+    find_path(FVM_OPENCL_HEADERS CL/cl.h)
+    if(FVM_OPENCL_HEADERS)
+        target_include_directories(flashvm SYSTEM PRIVATE ${FVM_OPENCL_HEADERS})
+        set_source_files_properties(ports/compute_opencl.cpp ports/compute_opencl_api.cpp
+            PROPERTIES COMPILE_DEFINITIONS FVM_COMPUTE_OPENCL=1)
+        if(CMAKE_DL_LIBS)
+            target_link_libraries(flashvm PUBLIC ${CMAKE_DL_LIBS})
+        endif()
+        message(STATUS "FlashVM optional runtime OpenCL probe enabled")
+    else()
+        message(STATUS "OpenCL headers unavailable; CPU compute fallback")
+    endif()
+endif()
+
 # Core SWF MP3 does not depend on the optional multimedia SDK or a system decoder.
 add_library(fvm_minimp3 STATIC external/minimp3/decoder.cpp)
 target_link_libraries(flashvm PUBLIC fvm_minimp3)

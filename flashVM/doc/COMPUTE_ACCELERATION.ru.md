@@ -8,8 +8,8 @@
 Резерв x86 проверяет SSE2; MSVC x64 использует обязательный SSE2 ABI.
 AArch64 GCC/Clang выбирает Advanced SIMD, на Linux/Android проверяется
 HWCAP ASIMD; остальные сборки используют переносимый код. Атрибуты ISA
-даны отдельным функциям, а не всему бинарнику. Это аппаратный SIMD CPU,
-не отдельный FFT DSP, GPU или DMA.
+даны отдельным функциям, а не всему бинарнику. Раздел описывает аппаратный SIMD CPU. Необязательные
+[GPU/DMA адаптеры](COMPUTE_PROVIDER.ru.md) проверяются независимо.
 
 ## FFT
 
@@ -47,10 +47,10 @@ SIMD/ERMS. ByteArray readBytes/writeBytes используют перенос п
 - [fvm_runtime_copy_bytes](FVM_RUNTIME_COPY_BYTES.ru.md)
 
 Нельзя считать отдельный ускоритель доступным по семейству CPU или наличию
-библиотеки. Будущие явные адаптеры должны проверять возможность, числа,
+библиотеки. [Отдельные адаптеры](COMPUTE_PROVIDER.ru.md) проверяют возможность, числа,
 синхронность, владение буферами и fallback до выбора. Нельзя отдавать
 произвольные виртуальные адреса DMA без доверенного драйвера или регистрации
-отображений. Никакой GPU/DMA здесь не заявлен.
+отображений. CPU остаётся при отсутствии допущенного устройства.
 
 Исходные синтетические тесты сравнивают все длины со scalar и независимым
 DFT и проверяют комплексное обратное преобразование. Копии проверяются на
@@ -68,5 +68,5 @@ Source line links describe the current checkout, including in historical notes.
 | --- | --- | --- |
 | `fvm_runtime_acceleration` | function | [include/flashvm/acceleration.h:26](../include/flashvm/acceleration.h#L26) |
 | `fvm_runtime_copy_backend` | function | [include/flashvm/acceleration.h:33](../include/flashvm/acceleration.h#L33) |
-| `fvm_runtime_copy_bytes` | function | [include/flashvm/acceleration.h:42](../include/flashvm/acceleration.h#L42) |
+| `fvm_runtime_copy_bytes` | function | [include/flashvm/acceleration.h:44](../include/flashvm/acceleration.h#L44) |
 <!-- source-links:end -->

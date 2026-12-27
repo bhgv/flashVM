@@ -1,5 +1,7 @@
 # Global project help
 
+[Dedicated FFT and DMA admission](../flashVM/doc/COMPUTE_PROVIDER.md).
+
 [Runtime compute acceleration](../flashVM/doc/COMPUTE_ACCELERATION.md).
 
 [Enhanced microphone FP10.3](../flashVM/doc/AVM2_MICROPHONE_ENHANCED.md).

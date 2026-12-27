@@ -51,7 +51,7 @@ FVM_Result write_spectrum(Script &script, ByteArray &out, const FVM_SoundAnalysi
     }
     const size_t repeats = stretch > 2 ? static_cast<size_t>(stretch - 1) : 1U;
     std::auto_ptr<FVM_FFTPlan> plan(fft ? new (std::nothrow) FVM_FFTPlan(
-        script.context->runtime->acceleration_backend) : 0);
+        script.context->runtime->acceleration_backend, script.context->runtime->compute) : 0);
     if (fft && !plan.get())
     {
         return FVM_OUT_OF_MEMORY;

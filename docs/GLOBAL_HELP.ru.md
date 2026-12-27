@@ -1,5 +1,7 @@
 # Глобальная справка проекта
 
+[Допуск аппаратных FFT и DMA](../flashVM/doc/COMPUTE_PROVIDER.ru.md).
+
 [Ускорение вычислений при запуске](../flashVM/doc/COMPUTE_ACCELERATION.ru.md).
 
 [Enhanced microphone FP10.3](../flashVM/doc/AVM2_MICROPHONE_ENHANCED.ru.md).

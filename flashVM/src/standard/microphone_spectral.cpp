@@ -48,8 +48,8 @@ short pcm(double value)
 
 
 /* EN/RU: See microphone_spectral.hpp. / См. microphone_spectral.hpp. */
-FVM_MicrophoneSpectral::FVM_MicrophoneSpectral(unsigned int backend)
-    : size_(0), cursor_(0), hop_(0), warmup_(0), negative_(false), plan_(backend)
+FVM_MicrophoneSpectral::FVM_MicrophoneSpectral(unsigned int backend, const FVM_ComputeState *compute)
+    : size_(0), cursor_(0), hop_(0), warmup_(0), negative_(false), plan_(backend, compute)
 {
 }
 

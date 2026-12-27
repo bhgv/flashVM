@@ -12,6 +12,7 @@ Read the immutable baseline/SSE2/AVX2/NEON backend chosen at runtime creation; s
 runtime — borrowed live runtime; backend — non-null caller-owned unsigned integer output. [FVM_OK](../include/flashvm/flashvm.h#L44) writes the code (0–3); [FVM_INVALID_ARGUMENT](../include/flashvm/flashvm.h#L47) on null arguments, output unchanged. No allocation, callback, context/GC mutation or blocking work. Calls can run concurrently with contexts while the runtime lives; never race destruction.
 
 [Source declaration](../include/flashvm/acceleration.h) · [Example](../examples/embedding/compute_acceleration/README.md).
+The query describes CPU fallback, not dedicated accelerator admission; see [fvm_runtime_compute_info](FVM_RUNTIME_COMPUTE_INFO.md).
 
 <!-- source-links:start -->
 ## Исходники / Source declarations
@@ -27,4 +28,5 @@ Source line links describe the current checkout, including in historical notes.
 | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |
 | `FVM_Runtime` | struct | [src/core/runtime.hpp:286](../src/core/runtime.hpp#L286) |
 | `fvm_runtime_acceleration` | function | [include/flashvm/acceleration.h:26](../include/flashvm/acceleration.h#L26) |
+| `fvm_runtime_compute_info` | function | [include/flashvm/compute_provider.h:82](../include/flashvm/compute_provider.h#L82) |
 <!-- source-links:end -->

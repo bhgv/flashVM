@@ -29,6 +29,7 @@
 #include "../standard/connection/connections.hpp"
 #include "../render/movie_raster_cache.hpp"
 #include "../../ports/compute_acceleration.h"
+#include "../core/compute_provider.hpp"
 #ifdef RENDER_JOBS
 #include "flashvm/render_queue.h"
 #endif
@@ -64,13 +65,21 @@ FVM_Result fvm_config_init(FVM_Config *config)
 /* Create runtime. */
 FVM_Result fvm_runtime_create(const FVM_Config *config, FVM_Runtime **out_runtime)
 {
+    return fvm_runtime_create_with_compute(config, 0, out_runtime);
+}
+
+
+/* EN/RU: See flashvm/compute_provider.h / См. flashvm/compute_provider.h. */
+FVM_Result fvm_runtime_create_with_compute(const FVM_Config *config,
+    const FVM_ComputeProvider *provider, FVM_Runtime **out_runtime)
+{
     FVM_Runtime *runtime;
     if (!out_runtime)
     {
         return FVM_INVALID_ARGUMENT;
     }
     *out_runtime = 0;
-    if (!config || config->struct_size != sizeof(FVM_Config))
+    if (!config || config->struct_size != sizeof(FVM_Config) || !fvm_compute_provider_valid(provider))
     {
         return FVM_INVALID_ARGUMENT;
     }
@@ -88,6 +97,7 @@ FVM_Result fvm_runtime_create(const FVM_Config *config, FVM_Runtime **out_runtim
     runtime->config = *config;
     runtime->acceleration_backend = fvm_port_detect_acceleration();
     runtime->copy_backend = fvm_port_select_copy_backend(runtime->acceleration_backend);
+    runtime->compute = fvm_compute_start(provider, runtime->acceleration_backend);
     runtime->gc_workers = 0;
     *out_runtime = runtime;
     return FVM_OK;
@@ -100,6 +110,7 @@ void fvm_runtime_destroy(FVM_Runtime *runtime)
     if (runtime)
     {
         fvm_gc_workers_destroy(runtime->gc_workers);
+        fvm_compute_stop(runtime->compute);
     }
     delete runtime;
 }

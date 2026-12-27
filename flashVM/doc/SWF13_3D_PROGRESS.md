@@ -4,6 +4,10 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2665 — Dedicated compute provider admission
+
+[OpenCL and host DMA contract](COMPUTE_PROVIDER.md). Dynamically probe FP64 GPU/accelerator (no CPU device), compile radix-two source kernel, admit tested lengths and retain CPU fallback. Copy trusted provider table at startup, test asynchronous-boundary-free DMA contract and replay entire disjoint copies on refusal. Linux loader present, no OpenCL platforms; actual GPU/DMA device runs remain open.
+
 ## 0.2663 — Cross-stage CPU compute acceleration
 
 [Architecture and C89 API](COMPUTE_ACCELERATION.md). Startup CPUID/OSXSAVE and AArch64 capability check, shared bounded scalar/SSE2/AVX2/NEON FFT for microphone and mixer, calibrated SIMD/libc copy for ByteArray. Independent DFT/round-trip and exact transfer tests; no dedicated GPU/DMA claim.

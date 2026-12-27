@@ -1,5 +1,7 @@
 [Глобальная справка всех компонентов](../docs/GLOBAL_HELP.ru.md)
 
+[Допуск аппаратных FFT и DMA](doc/COMPUTE_PROVIDER.ru.md).
+
 [Ускорение вычислений при запуске](doc/COMPUTE_ACCELERATION.ru.md).
 
 
@@ -20,7 +22,7 @@
 
 [Сборка из исходников и запрет бинарей в Git](../docs/SOURCE-ONLY.ru.md)
 
-Версия разработки **0.2664** ([VERSION.txt](VERSION.txt)). Текущие этапы
+Версия разработки **0.2665** ([VERSION.txt](VERSION.txt)). Текущие этапы
 [роудмапа](doc/ROADMAP.md) остаются открытыми; текущие доказательства и
 ограничения описаны в [приёмке](doc/RELEASE_ACCEPTANCE.md).
 

@@ -23,6 +23,7 @@ cmake --build . --target flashvm_examples_embedding_compute_acceleration_main
 | [fvm_runtime_copy_bytes](../../../doc/FVM_RUNTIME_COPY_BYTES.ru.md) | Синхронно копировать доступные диапазоны владельца как memmove; при нулевом размере допустим null, перекрытие через libc. |
 
 Уничтожить среду после всех запросов и переносов. SDK устройств не нужен.
+[Отдельные аппаратные адаптеры](../../../doc/COMPUTE_PROVIDER.ru.md): пример читает также [fvm_runtime_compute_info](../../../doc/FVM_RUNTIME_COMPUTE_INFO.ru.md), копирующую неизменные биты допуска и маску FFT. Нулевая маска не подтверждает GPU/DMA.
 
 <!-- source-links:start -->
 ## Исходники / Source declarations
@@ -34,6 +35,7 @@ Source line links describe the current checkout, including in historical notes.
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
 | `fvm_runtime_acceleration` | function | [include/flashvm/acceleration.h:26](../../../include/flashvm/acceleration.h#L26) |
+| `fvm_runtime_compute_info` | function | [include/flashvm/compute_provider.h:82](../../../include/flashvm/compute_provider.h#L82) |
 | `fvm_runtime_copy_backend` | function | [include/flashvm/acceleration.h:33](../../../include/flashvm/acceleration.h#L33) |
-| `fvm_runtime_copy_bytes` | function | [include/flashvm/acceleration.h:42](../../../include/flashvm/acceleration.h#L42) |
+| `fvm_runtime_copy_bytes` | function | [include/flashvm/acceleration.h:44](../../../include/flashvm/acceleration.h#L44) |
 <!-- source-links:end -->

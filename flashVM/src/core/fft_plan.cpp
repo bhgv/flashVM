@@ -3,6 +3,9 @@
  * RU: Общий план FFT, перестановка, диспетчеризация и нормировка IFFT.
  */
 #include "fft_plan.hpp"
+#include "compute_provider.hpp"
+#include <cstring>
+#include <new>
 #include <cmath>
 
 namespace
@@ -11,11 +14,27 @@ const double Circle = 6.283185307179586476925286766559; /* 2*pi / Полный �
 }
 
 
-/* EN/RU: See fft_plan.hpp / См. fft_plan.hpp. */
-FVM_FFTPlan::FVM_FFTPlan(unsigned int backend)
-    : backend_(backend == FVM_ACCELERATION_AUTO ? fvm_port_detect_acceleration() : backend),
-      length_(0)
+/* EN: Separate output preserves input on device refusal or partial writes.
+ * RU: Отдельный выход сохраняет вход при отказе устройства. */
+struct FVM_FFTScratch
 {
+    double real[FVM_FFT_MAX_LENGTH]; /* Output / Выход. */
+    double imag[FVM_FFT_MAX_LENGTH]; /* Output / Выход. */
+};
+
+
+/* EN/RU: See fft_plan.hpp / См. fft_plan.hpp. */
+FVM_FFTPlan::FVM_FFTPlan(unsigned int backend, const FVM_ComputeState *compute)
+    : backend_(backend == FVM_ACCELERATION_AUTO ? fvm_port_detect_acceleration() : backend),
+      length_(0), compute_(compute), scratch_(0)
+{
+}
+
+
+/* EN/RU: See fft_plan.hpp / См. fft_plan.hpp. */
+FVM_FFTPlan::~FVM_FFTPlan()
+{
+    delete scratch_;
 }
 
 
@@ -31,6 +50,10 @@ bool FVM_FFTPlan::configure(unsigned int length)
         return true;
     }
     length_ = length;
+    if (!scratch_ && fvm_compute_can_fft(compute_, length_))
+    {
+        scratch_ = new (std::nothrow) FVM_FFTScratch;
+    }
     unsigned int reverse = 0;
     for (unsigned int i = 0; i < length_; ++i)
     {
@@ -66,6 +89,13 @@ bool FVM_FFTPlan::transform(double *real, double *imag, bool inverse) const
     if (!length_ || !real || !imag || real == imag)
     {
         return false;
+    }
+    if (scratch_ && fvm_compute_can_fft(compute_, length_) &&
+        fvm_compute_fft(compute_, length_, inverse, real, imag, scratch_->real, scratch_->imag))
+    {
+        std::memcpy(real, scratch_->real, length_ * sizeof(double));
+        std::memcpy(imag, scratch_->imag, length_ * sizeof(double));
+        return true;
     }
     for (unsigned int i = 0; i < length_; ++i)
     {

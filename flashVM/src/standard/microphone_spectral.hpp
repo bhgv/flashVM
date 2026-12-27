@@ -14,7 +14,8 @@ class FVM_MicrophoneSpectral
 {
   public:
     /* EN: Prepare inactive empty filter. / RU: Подготовить пустой фильтр. */
-    explicit FVM_MicrophoneSpectral(unsigned int backend = FVM_ACCELERATION_AUTO);
+    explicit FVM_MicrophoneSpectral(unsigned int backend = FVM_ACCELERATION_AUTO,
+        const FVM_ComputeState *compute = 0);
 
     /* EN: Select one of four supported capture rates; reset all history on success.
      * RU: Выбрать одну из четырёх частот; сбросить историю при успехе. */

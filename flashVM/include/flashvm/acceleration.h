@@ -35,10 +35,12 @@ FVM_API FVM_Result fvm_runtime_copy_backend(const FVM_Runtime *runtime, unsigned
 
 /* EN: Synchronously move size bytes, including overlapping ranges. Both
  * buffers must have valid extent; null is allowed only at size zero.
- * Runtime and buffers are borrowed until return. No allocation, no callback.
+ * Runtime and buffers are borrowed until return. An admitted synchronous
+ * host DMA callback may be attempted for a disjoint large range.
  * RU: Синхронно переместить size байтов, включая перекрытие. Буферы должны
  * иметь допустимый размер; null допустим только при size=0. Среда и буферы
- * заимствуются до возврата. Без выделения и callback. */
+ * заимствуются до возврата. Для большого непересекающегося диапазона
+ * возможен допущенный синхронный DMA callback хоста. */
 FVM_API FVM_Result fvm_runtime_copy_bytes(const FVM_Runtime *runtime, void *destination,
     const void *source, size_t size);
 

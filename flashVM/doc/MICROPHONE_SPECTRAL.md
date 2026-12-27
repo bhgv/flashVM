@@ -79,6 +79,7 @@ not physical acoustic echo-return-loss tests. Speech intelligibility,
 perceived pitch/coloration, interaction with real devices and end-to-end
 latency remain to be tested. The comb intentionally discards most input
 bands; audible timbre change is possible. No claim of full-duplex AEC.
+When a [dedicated FFT provider](COMPUTE_PROVIDER.md) is admitted for this window size, the common FFT plan attempts its synchronous path. CPU SIMD fallback preserves the same transform on refusal.
 
 <!-- source-links:start -->
 ## Исходники / Source declarations

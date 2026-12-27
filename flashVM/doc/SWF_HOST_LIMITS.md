@@ -286,6 +286,7 @@ Use a stable ID, series/commit or run, date, exact attempted operation, observed
 | L203 / 0.2661 | Optional FFT voice isolation, fifth band translated into third with guard bands. | Four sample rates, one-window delay, owner opt-in, no physical AEC claim. [DSP contract](MICROPHONE_SPECTRAL.md). |
 | L204 / 0.2662 | SWF13 ZWS: bounded decoder, FP10.3 API ceiling. | x86-64 CMake 3.10.3; check markerless streams, ARM64/Windows/Android, nested Loader and FP11.0 catalogue. Stage.stageWidth/Height not verified and omitted from AS3 fixture; RECT checked through C API. |
 | L205 / 0.2663 | Startup CPU SIMD FFT and calibrated ByteArray transfer using shared kernels. | Linux x86-64 tested, portable fallback; ARM64/MSVC, dedicated FFT and DMA devices remain unverified. [Contract](COMPUTE_ACCELERATION.md). |
+| L206 / 0.2665 | Startup OpenCL FP64 GPU/accelerator, per-length admission; trusted host FFT/DMA callback and complete CPU replay. | Loader and host fixtures tested; no physical GPU/DMA platform in Linux host. [Contract](COMPUTE_PROVIDER.md). |
 
 <!-- source-links:start -->
 ## Исходники / Source declarations

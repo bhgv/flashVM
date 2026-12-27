@@ -4,6 +4,7 @@
  */
 #include "flashvm/acceleration.h"
 #include "../core/runtime.hpp"
+#include "../core/compute_provider.hpp"
 #include "../../ports/compute_acceleration.h"
 #include <cstring>
 #include <stdint.h>
@@ -54,9 +55,22 @@ extern "C" FVM_Result fvm_runtime_copy_bytes(const FVM_Runtime *runtime, void *d
     {
         std::memmove(destination, source, size);
     }
-    else
+    else if (!fvm_compute_copy(runtime->compute, destination, source, size))
     {
         fvm_port_copy_disjoint(runtime->copy_backend, destination, source, size);
     }
+    return FVM_OK;
+}
+
+/* EN/RU: See flashvm/compute_provider.h / См. flashvm/compute_provider.h. */
+extern "C" FVM_Result fvm_runtime_compute_info(const FVM_Runtime *runtime,
+    unsigned int *capabilities, unsigned int *fft_lengths)
+{
+    if (!runtime || !capabilities || !fft_lengths || capabilities == fft_lengths)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    *capabilities = runtime->compute ? runtime->compute->capabilities : 0U;
+    *fft_lengths = runtime->compute ? runtime->compute->fft_lengths : 0U;
     return FVM_OK;
 }

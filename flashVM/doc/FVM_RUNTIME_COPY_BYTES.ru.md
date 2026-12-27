@@ -13,10 +13,9 @@ FVM_Result fvm_runtime_copy_bytes(const FVM_Runtime *runtime, void *destination,
 буферы владельца длиной не менее size, стабильные до возврата. При нуле
 допустимы оба null. [FVM_OK](../include/flashvm/flashvm.h#L44) — все байты перенесены либо no-op;
 [FVM_INVALID_ARGUMENT](../include/flashvm/flashvm.h#L47) при null среды либо null буфере с ненулевым размером,
-назначение при ошибке не меняется. Без устройства, выделений, callback или
-изменения VM. Нет асинхронного владения; вызывающий синхронизирует доступ
+назначение при ошибке не меняется. Без изменения VM; может вызываться доверенный допущенный DMA callback. Нет асинхронного владения; вызывающий синхронизирует доступ
 к буферам и уничтожение среды. Выбор CPU/libc при запуске; перекрытие
-всегда через libc. Это не операция DMA.
+всегда через libc. Для большого непересекающегося диапазона возможен синхронный [DMA-провайдер хоста](COMPUTE_PROVIDER.ru.md); при отказе CPU повторяет всю копию.
 
 [Source declaration](../include/flashvm/acceleration.h) · [Example](../examples/embedding/compute_acceleration/README.ru.md).
 
@@ -33,5 +32,5 @@ Source line links describe the current checkout, including in historical notes.
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
 | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |
 | `FVM_Runtime` | struct | [src/core/runtime.hpp:286](../src/core/runtime.hpp#L286) |
-| `fvm_runtime_copy_bytes` | function | [include/flashvm/acceleration.h:42](../include/flashvm/acceleration.h#L42) |
+| `fvm_runtime_copy_bytes` | function | [include/flashvm/acceleration.h:44](../include/flashvm/acceleration.h#L44) |
 <!-- source-links:end -->

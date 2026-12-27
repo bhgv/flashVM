@@ -286,6 +286,7 @@
 | L203 / 0.2661 | Необязательное FFT-разделение голоса: пятая полоса в третью с зазором. | Четыре частоты, задержка окна, выбор хозяина, без декларации физического AEC. [DSP](MICROPHONE_SPECTRAL.ru.md). |
 | L204 / 0.2662 | SWF13 ZWS: ограниченный декодер, потолок FP10.3. | x86-64 CMake 3.10.3; проверить поток без маркера, ARM64/Windows/Android, вложенный Loader, каталог FP11.0. Stage.stageWidth/Height ещё не проверены и исключены из AS3 фикстуры; проверка RECT через C API. |
 | L205 / 0.2663 | CPU SIMD FFT при запуске и измеряемое ускорение копий ByteArray, общие ядра. | Проверен Linux x86-64, переносимый fallback; ARM64/MSVC, отдельные FFT/DMA ещё не проверены. [Контракт](COMPUTE_ACCELERATION.ru.md). |
+| L206 / 0.2665 | OpenCL FP64 GPU/accelerator при запуске, допуск длин; доверенный callback FFT/DMA с повтором CPU. | Проверены загрузчик и фикстуры; физической GPU/DMA платформы в Linux хосте нет. [Контракт](COMPUTE_PROVIDER.ru.md). |
 
 <!-- source-links:start -->
 ## Исходники / Source declarations

@@ -12,11 +12,10 @@ Move size bytes synchronously, with memmove overlap semantics. runtime is
 borrowed and live; destination and source must name accessible memory for all
 size bytes, owned by caller and stable until return. At zero size both may
 be null. [FVM_OK](../include/flashvm/flashvm.h#L44) means all bytes moved or a no-op; [FVM_INVALID_ARGUMENT](../include/flashvm/flashvm.h#L47) if
-runtime is null or nonzero size has null buffers. No device, allocation, callback
-or VM mutation. Destination contents are unchanged on invalid arguments.
+runtime is null or nonzero size has null buffers. No VM mutation; the admitted trusted DMA callback may be invoked. Destination contents are unchanged on invalid arguments.
 No asynchronous ownership; caller must coordinate concurrent access to buffers
 and runtime lifetime. Copy uses the calibrated CPU/libc policy; overlap always
-uses libc. This is not a DMA operation.
+uses libc. For a large disjoint transfer an admitted [host DMA provider](COMPUTE_PROVIDER.md) may perform the synchronous copy; refusal triggers complete CPU replay.
 
 [Source declaration](../include/flashvm/acceleration.h) · [Example](../examples/embedding/compute_acceleration/README.md).
 
@@ -33,5 +32,5 @@ Source line links describe the current checkout, including in historical notes.
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
 | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |
 | `FVM_Runtime` | struct | [src/core/runtime.hpp:286](../src/core/runtime.hpp#L286) |
-| `fvm_runtime_copy_bytes` | function | [include/flashvm/acceleration.h:42](../include/flashvm/acceleration.h#L42) |
+| `fvm_runtime_copy_bytes` | function | [include/flashvm/acceleration.h:44](../include/flashvm/acceleration.h#L44) |
 <!-- source-links:end -->

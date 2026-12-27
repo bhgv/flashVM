@@ -12,6 +12,7 @@ FVM_Result fvm_runtime_acceleration(const FVM_Runtime *runtime, unsigned int *ba
 runtime — заимствованная живая среда; backend — ненулевой выходной указатель на unsigned int владельца. [FVM_OK](../include/flashvm/flashvm.h#L44) записывает код (0–3); [FVM_INVALID_ARGUMENT](../include/flashvm/flashvm.h#L47) при null, результат не меняется. Нет выделения, callback, изменения контекста/GC или блокировки. Допустимо параллельно с контекстами до уничтожения среды.
 
 [Source declaration](../include/flashvm/acceleration.h) · [Example](../examples/embedding/compute_acceleration/README.ru.md).
+Запрос описывает CPU fallback, не допуск отдельного ускорителя: [fvm_runtime_compute_info](FVM_RUNTIME_COMPUTE_INFO.ru.md).
 
 <!-- source-links:start -->
 ## Исходники / Source declarations
@@ -27,4 +28,5 @@ Source line links describe the current checkout, including in historical notes.
 | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |
 | `FVM_Runtime` | struct | [src/core/runtime.hpp:286](../src/core/runtime.hpp#L286) |
 | `fvm_runtime_acceleration` | function | [include/flashvm/acceleration.h:26](../include/flashvm/acceleration.h#L26) |
+| `fvm_runtime_compute_info` | function | [include/flashvm/compute_provider.h:82](../include/flashvm/compute_provider.h#L82) |
 <!-- source-links:end -->

@@ -1,5 +1,7 @@
 [Global help for every component](../docs/GLOBAL_HELP.md)
 
+[Dedicated FFT and DMA admission](doc/COMPUTE_PROVIDER.md).
+
 [Runtime compute acceleration](doc/COMPUTE_ACCELERATION.md).
 
 
@@ -20,7 +22,7 @@
 
 [Source-only builds and binary policy](../docs/SOURCE-ONLY.md)
 
-Development version **0.2664** (see [VERSION.txt](VERSION.txt)). New commit subjects
+Development version **0.2665** (see [VERSION.txt](VERSION.txt)). New commit subjects
 start with `v<version> ` and an English description. Increase the subversion before each
 commit and append `-v<version>` before `.zip` in delivered source/Git archive names.
 
@@ -1810,16 +1812,14 @@ WaitForFrame/WaitForFrame2: [contracts and checks](doc/JIT_WAIT_FRAMES.md).
 GetURL/GetURL2/Call and stored-frame JIT: [contracts and checks](doc/JIT_DISPATCH.md).
 
 The current primary repository is [GitHub](https://github.com/bhgv/flashVM).
-Development commits are prepared on local work branches for downloadable format-patch
-files. The agent does not commit on master or push. The user applies each patch
-with git am --3way and publishes master from Termux. Author and committer must
-both be `bhgv <bhgv@bhgv.bhgv>`. Each delivered patch includes the exact commands.
+Prepare development commits on local work branches, retain a verified text
+format-patch and publish tested trees directly to master with an expected-head
+check, without force. See repository AGENTS.md for author and connector rules.
 
-Версия разработки: **0.629** ([VERSION.txt](VERSION.txt)). Сообщения новых коммитов
-начинаются с `v0.629 ` и описания на английском. Перед каждым коммитом повышается
-субверсия; имена архивов исходников/Git получают постфикс `-v<версия>` перед `.zip`.
-Полная совместимость с SWF 8 ещё
-не завершена; номер обозначает текущий этап разработки. CMake читает эту же версию.
+Текущая версия разработки: [VERSION.txt](VERSION.txt). Сообщения новых
+коммитов начинаются с `v<версия> ` и описания на английском. Перед каждым
+коммитом повышается субверсия; номер не подтверждает полную совместимость.
+CMake читает эту же версию.
 
 Сейчас основным является GitHub по полному адресу, указанному выше.
 Автор и коммитер: `bhgv <bhgv@bhgv.bhgv>`. Историю принудительно не переписывать.
