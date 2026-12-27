@@ -253,6 +253,8 @@ Use a stable ID, series/commit or run, date, exact attempted operation, observed
 
 | L177 / 0.2632 | FTE admits mixed-face bidi wrapping with absolute paint spans. | All exact group fonts are opened, not just the current line; no substitution. Complex bidi/tab/justification, historical metrics/atoms/caret remain open. Local executor offline; CI. |
 
+| L178 / 0.2633 | ANY/ALL admit two to four canonical bool cells and one explicit int lane; late bad operands are checked. | Historical mask forms, raw values and vector comparisons remain open. Local executor offline; CI validation required. |
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

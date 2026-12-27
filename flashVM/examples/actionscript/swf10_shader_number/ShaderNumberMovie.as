@@ -84,6 +84,7 @@ package
             integers.value = [NaN, 0];
             verifyFailure(job, target, "nonfinite");
             checkBooleanOperations();
+            checkBooleanReductions();
         }
 
 
@@ -126,6 +127,48 @@ package
             catch (e:Error)
             {
                 trace("boolean rejected", target.length, target[0], target[1], target[2], target[3]);
+            }
+        }
+
+
+        // EN: Reduction of four canonical bool cells to two scalar results.
+        // RU: Свёртка четырёх канонических bool-ячеек в два скаляра.
+        private function checkBooleanReductions():void
+        {
+            var b:ByteArray = new ByteArray();
+            b.endian = Endian.LITTLE_ENDIAN;
+            b.writeByte(0xa5);
+            b.writeInt(1);
+            parameter(b, 1, 16, 0x8001, 15, "bits");
+            parameter(b, 2, 2, 0, 12, "output");
+            operation(b, 0x3d, 0x8002, 0x83, 0x8001, 0xe4);
+            operation(b, 0x3e, 0x8002, 0x43, 0x8001, 0xe4);
+            operation(b, 0x1f, 0, 0xc1, 0x8002, 0x10);
+
+            var shader:Shader = new Shader(b);
+            var bits:ShaderParameter = shader.data.bits;
+            var target:Vector.<Number> = new Vector.<Number>();
+            var job:ShaderJob = new ShaderJob(shader, target, 2, 1);
+            bits.value = [0, 0, 0, 0];
+            job.start(true);
+            trace("reduce none", target.length, target[0], target[1], target[2], target[3]);
+            bits.value = [1, 0, 1, 0];
+            job.start(true);
+            trace("reduce some", target.length, target[0], target[1], target[2], target[3]);
+            bits.value = [1, 1, 1, 1];
+            job.start(true);
+            trace("reduce all", target.length, target[0], target[1], target[2], target[3]);
+            // EN: Even after ANY is decided, validate the final swizzled cell.
+            // RU: Даже после определения ANY проверить последнюю ячейку swizzle.
+            bits.value = [2, 0, 0, 1];
+            try
+            {
+                job.start(true);
+                trace("unexpected reduction success");
+            }
+            catch (e:Error)
+            {
+                trace("reduce rejected", target.length, target[0], target[1], target[2], target[3]);
             }
         }
 

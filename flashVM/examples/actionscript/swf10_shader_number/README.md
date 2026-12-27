@@ -23,3 +23,5 @@ noncanonical second lane. The `boolean xor`, `boolean updated` and
 `boolean rejected` trace lines show both samples. This is the explicit
 [finite CPU profile](../../../doc/PBJ_FLOAT_PLAN.md), not a historical GPU
 oracle for arbitrary raw bool values.
+
+The third source-authored PBJ declares bool4 and executes ANY/ALL into distinct int lanes. Check `reduce none`, `reduce some`, and `reduce all` (0/0, 1/0, 1/1). The last reverse-swizzled cell becomes 2; `reduce rejected` verifies that even a decided ANY validates all operands and preserves the previously published pixels.

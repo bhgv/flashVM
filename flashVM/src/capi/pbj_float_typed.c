@@ -17,6 +17,14 @@ static int pbjf_comparison(unsigned int opcode)
 }
 
 
+/* EN: One scalar result from two to four canonical int-bank bool cells.
+ * RU: Один скалярный результат из двух–четырёх канонических bool int-банка. */
+static int boolean_reduction(unsigned int opcode)
+{
+    return opcode == PBJF_OP_BOOL_ANY || opcode == FVM_PBJ_OP_BOOL_ALL;
+}
+
+
 /* EN: Typed-only opcodes must reject accidental float-bank use.
  * RU: Типизированные коды должны отвергать случайное использование float-банка. */
 int pbjf_typed_opcode(unsigned int opcode)
@@ -26,7 +34,7 @@ int pbjf_typed_opcode(unsigned int opcode)
         opcode == PBJF_OP_BOOL_FLOAT || opcode == PBJF_OP_INT_BOOL ||
         opcode == PBJF_OP_LOGICAL_NOT || opcode == PBJF_OP_LOGICAL_AND ||
         opcode == PBJF_OP_LOGICAL_OR || opcode == PBJF_OP_LOGICAL_XOR ||
-        opcode == PBJF_OP_BOOL_INT;
+        opcode == PBJF_OP_BOOL_INT || boolean_reduction(opcode);
 }
 
 
@@ -106,12 +114,17 @@ FVM_Result pbjf_decode_typed(const FVM_PbjRecord *record,
     src_int = (src_word & PBJF_INTEGER_BANK) != 0;
     src = src_word & ~PBJF_INTEGER_BANK;
     count = (bytes[3] & PBJF_SRC_COUNT_MASK) + 1;
-    if (src >= FVM_PBJ_FLOAT_REGISTERS || count != op->count ||
+    if (src >= FVM_PBJ_FLOAT_REGISTERS ||
+        (!boolean_reduction(record->opcode) && count != op->count) ||
         (bytes[3] & PBJF_MATRIX_MASK) != 0 ||
         (record->opcode != PBJF_OP_MOV && bytes[7] != 0)) {
         return FVM_UNSUPPORTED;
     }
-    if (pbjf_comparison(record->opcode)) {
+    if (boolean_reduction(record->opcode)) {
+        if (!dst_int || !src_int || op->count != 1 || count < 2) {
+            return FVM_UNSUPPORTED;
+        }
+    } else if (pbjf_comparison(record->opcode)) {
         if (count != 1 || dst_int != src_int) {
             return FVM_UNSUPPORTED;
         }
@@ -165,8 +178,8 @@ static unsigned long magnitude(long n)
 }
 
 
-/* EN: Only canonical bool values have confirmed language semantics for XOR/B2I.
- * RU: Только для канонических bool подтверждена семантика языка XOR/B2I. */
+/* EN: Only canonical bool cells have confirmed language semantics for XOR/B2I/ANY/ALL.
+ * RU: Только для канонических bool подтверждена семантика языка XOR/B2I/ANY/ALL. */
 static int canonical_boolean(long value)
 {
     return value == 0 || value == 1;
@@ -236,6 +249,32 @@ static FVM_Result integer_calculate(unsigned int opcode, long left, long right, 
 }
 
 
+/* EN: Reduce every selected lane, even after its truth value is decided.
+ * Check all canonical cells before writing the possibly aliased destination.
+ * RU: Свернуть все выбранные каналы, даже когда результат уже известен.
+ * Проверить все канонические ячейки перед записью совмещённого назначения. */
+static FVM_Result reduce_boolean(const PbjfOp *op, long integers[][PBJF_LANES])
+{
+    unsigned int i;
+    long cell;
+    long value = op->opcode == FVM_PBJ_OP_BOOL_ALL;
+
+    for (i = 0; i < op->src_count; ++i) {
+        cell = integers[op->src][op->src_lane[i]];
+        if (!canonical_boolean(cell)) {
+            return FVM_ERROR;
+        }
+        if (op->opcode == FVM_PBJ_OP_BOOL_ALL) {
+            value = value && cell;
+        } else {
+            value = value || cell;
+        }
+    }
+    integers[op->dst][op->dst_lane[0]] = value;
+    return FVM_OK;
+}
+
+
 /* EN: Execute a typed register operation. Comparisons consume scalar inputs
  * and write i0.r. Conversions use nearest integer with half away from zero
  * and explicit signed32 range; no implementation-defined casts.
@@ -253,6 +292,9 @@ FVM_Result pbjf_execute_typed(const PbjfOp *op, float registers[][PBJF_LANES],
     unsigned int i;
     FVM_Result status;
 
+    if (boolean_reduction(op->opcode)) {
+        return reduce_boolean(op, integers);
+    }
     if (op->opcode >= PBJF_OP_EQUAL && op->opcode <= PBJF_OP_LESS_EQUAL) {
         if (op->bank_mode & PBJF_DST_INT) {
             left = (double)integers[op->dst][op->dst_lane[0]];

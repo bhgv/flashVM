@@ -194,6 +194,66 @@ static int boolean_late_failure(unsigned int op)
 }
 
 
+/* EN: Test every canonical vector truth table for arities 2..4,
+ * reverse swizzles and an overlapping scalar destination in lane A.
+ * RU: Все таблицы истинности арностей 2..4, обратный swizzle и
+ * совмещённое скалярное назначение в канале A. */
+static int reduce_truth(unsigned int op, unsigned int arity, unsigned int pattern)
+{
+    unsigned char b[128] = {FVM_PBJ_OP_VERSION, 1, 0, 0, 0};
+    size_t p = 5;
+    unsigned int i;
+    float expected[2];
+
+    p = output_parameter(b, p, 2);
+    for (i = 0; i < 4; ++i) {
+        p = load_integer(b, p, 0x8001, 1U << i, (pattern >> i) & 1U);
+    }
+    p = operation(b, p, op, 0x8001, 0x10 | (arity - 1), 0x8001, 0xe4);
+    p = operation(b, p, 0x1f, 0, 0xc1, 0x8001, 0xc0);
+    expected[0] = (float)(op == FVM_PBJ_OP_BOOL_ALL ? pattern == (1U << arity) - 1 : pattern != 0);
+    expected[1] = (float)((pattern >> 3) & 1U);
+    return verify(b, p, expected, 2, FVM_OK, "canonical bool reduction");
+}
+
+
+/* EN: Wrong arity, mask, bank or uninitialized read must fail at preparation.
+ * A late noncanonical reduction cell fails at execution even after a decisive
+ * first cell, leaving the sample unmodified.
+ * RU: Неверная арность, маска, банк или неинициализированное чтение — отказ
+ * подготовки. Поздняя неканоническая ячейка — отказ исполнения даже после
+ * решающей первой ячейки; отсчёт остаётся неизменным. */
+static int reduce_rejected(unsigned int op, unsigned int mode)
+{
+    unsigned char b[128] = {FVM_PBJ_OP_VERSION, 1, 0, 0, 0};
+    size_t p = 5;
+    unsigned int dst = 0x8001, src = 0x8001, flags = 0x81;
+    FVM_Result wanted = FVM_UNSUPPORTED;
+
+    p = output_parameter(b, p, 1);
+    p = load_integer(b, p, 0x8001, 8, op == FVM_PBJ_OP_BOOL_ALL ? 0 : 1);
+    if (mode != 4) {
+        p = load_integer(b, p, 0x8001, 4, mode == 5 ? 2 : 1);
+    }
+    if (mode == 0) {
+        flags = 0x80;
+    } else if (mode == 1) {
+        flags = 0xc1;
+    } else if (mode == 2) {
+        dst = 0;
+    } else if (mode == 3) {
+        src = 0;
+    } else if (mode == 4) {
+        wanted = FVM_INVALID_ARGUMENT;
+    } else {
+        wanted = FVM_ERROR;
+    }
+    p = operation(b, p, op, dst, flags, src, 0x10);
+    p = operation(b, p, 0x1f, 0, 0x80, 0x8001, 0);
+    return verify(b, p, NULL, 1, wanted, "rejected bool reduction");
+}
+
+
 /* EN: Reject uninitialized binary left operands and cross-bank logic.
  * RU: Отвергнуть неинициализированный левый операнд и логику разных банков. */
 static int rejected(unsigned int mode)
@@ -229,7 +289,7 @@ static int rejected(unsigned int mode)
  * RU: Проверить границы, знаковые деление/остаток, логику и банки. */
 int main(void)
 {
-    unsigned int i;
+    unsigned int i, arity, pattern;
     int ok = 1;
     static const unsigned long bits[] = {
         0, 1, 2, 0x7fffffffUL, 0x80000000UL, 0xffffffffUL, 0xfffffffeUL
@@ -273,8 +333,18 @@ int main(void)
     for (i = 0; i < 8; ++i) {
         ok = rejected(i) && ok;
     }
+    for (arity = 2; arity <= 4; ++arity) {
+        for (pattern = 0; pattern < (1U << arity); ++pattern) {
+            ok = reduce_truth(0x3d, arity, pattern) && ok;
+            ok = reduce_truth(FVM_PBJ_OP_BOOL_ALL, arity, pattern) && ok;
+        }
+    }
+    for (i = 0; i < 6; ++i) {
+        ok = reduce_rejected(0x3d, i) && ok;
+        ok = reduce_rejected(FVM_PBJ_OP_BOOL_ALL, i) && ok;
+    }
     if (ok) {
-        puts("PBJ checked integer and historical logic cases passed (47)");
+        puts("PBJ checked integer and historical logic cases passed (115)");
     }
     return ok ? 0 : 1;
 }

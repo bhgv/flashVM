@@ -116,7 +116,7 @@ Source line links describe the current checkout, including in historical notes.
 | `FVM_PBJ_PREPARE_FILL` | enum constant | [include/flashvm/pbj.h:96](../include/flashvm/pbj.h#L96) |
 | `FVM_PBJ_PREPARE_FORWARD` | enum constant | [include/flashvm/pbj.h:99](../include/flashvm/pbj.h#L99) |
 | `FVM_PbjFloatInfo` | struct | [include/flashvm/pbj_float.h:29](../include/flashvm/pbj_float.h#L29) |
-| `FVM_PbjFloatPlan` | struct | [src/capi/pbj_float_private.h:115](../src/capi/pbj_float_private.h#L115) |
+| `FVM_PbjFloatPlan` | struct | [src/capi/pbj_float_private.h:116](../src/capi/pbj_float_private.h#L116) |
 | `FVM_PbjOpenIssue` | enum | [include/flashvm/pbj.h:76](../include/flashvm/pbj.h#L76) |
 | `FVM_PbjPreparePoll` | callback typedef | [include/flashvm/pbj.h:114](../include/flashvm/pbj.h#L114) |
 | `FVM_PbjPrepareStage` | enum | [include/flashvm/pbj.h:94](../include/flashvm/pbj.h#L94) |

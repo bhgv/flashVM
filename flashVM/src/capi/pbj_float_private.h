@@ -58,6 +58,7 @@
 #define PBJF_OP_BOOL_FLOAT 0x38 /* EN: Historical zero result; RU: исторический нулевой результат. */
 #define PBJF_OP_INT_BOOL 0x39 /* EN: Historical int-preserving conversion; RU: историческое сохранение int. */
 #define PBJF_OP_BOOL_INT 0x3a /* EN: Canonical bool to int; RU: канонический bool в int. */
+#define PBJF_OP_BOOL_ANY 0x3d /* EN: Any canonical bool lane; RU: любой канонический bool. */
 #define PBJF_OP_FLOAT_BOOL 0x37 /* EN: Finite nonzero test; RU: проверка конечного ненуля. */
 #define PBJF_DST_INT 1          /* EN: Destination register in int bank; RU: назначение в int-банке. */
 #define PBJF_SRC_INT 2          /* EN: Source register in int bank; RU: источник в int-банке. */

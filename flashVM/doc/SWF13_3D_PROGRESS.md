@@ -4,6 +4,18 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2633 — R08 · Pixel Bender boolean ANY/ALL reductions
+
+The common typed C90 decoder/executor admits 0x3d/0x3e for two to four
+canonical int-bank bool cells and one explicit destination lane. Validate
+initialized swizzles and every operand even after the truth value is decided;
+an aliased destination is not written until all cells are checked.
+[C regression](../tests/pbj_integer.c) adds 56 truth-table cases and 12
+rejection checks; the [C tutorial](../examples/embedding/pbj_number/README.md)
+and [SWF tutorial](../examples/actionscript/swf10_shader_number/README.md)
+verify repeated execution and output atomicity. No historical equivalence
+claim for raw noncanonical cells or other mask forms; vector comparisons remain open.
+
 ## 0.2632 — R08 · Mixed-face and paint bidi wrapping
 
 Mixed layout uses absolute full-source spans and resolved levels of the

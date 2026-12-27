@@ -78,7 +78,7 @@ CPU-слой компилирует неизменяемый каталог за
   опирается на [описание языка](https://www.mcjones.org/paul/PixelBenderReference.pdf)
   и [закреплённый декодер команд](https://github.com/ruffle-rs/ruffle/blob/02ba23c03a2c777d05ccc74af0cd5d733a23aebd/render/pixel_bender/src/parser.rs);
   они не устанавливают историческое поведение сырых bool.
-  Векторные сравнения, ANY/ALL и прочие преобразования остаются открытыми. [Регрессия C](../tests/pbj_integer.c) ·
+  ANY (0x3d) и ALL (0x3e) принимают 2–4 канонические bool-ячейки int-банка и пишут один явно выбранный int-канал. Проверяются все выбранные swizzle ячейки, даже если результат уже известен; при позднем отказе выход не меняется. Векторные сравнения, сырые неканонические значения и прочие преобразования остаются открытыми. [Регрессия C](../tests/pbj_integer.c) ·
   [Туториал C](../examples/embedding/pbj_integer/README.ru.md) ·
   [AS3](../examples/actionscript/swf10_shader_integer/README.ru.md).
 - Структурные IF/ELSE/ENDIF и скалярный SELECT. IF принимает
@@ -152,6 +152,8 @@ FlashVM или releases.
 Необязательная независимая проверка нескольких выходов с локальной закреплённой ревизией Ruffle: `build/flashvm_tests_pbj_float /path/to/ruffle/tests/tests/swfs/avm2/pixelbender_multiple_out_params/multiple_out.pbj`. Проверяет четыре сырые ячейки последнего выхода; [пример AS3 из исходников](../examples/actionscript/swf10_shader_declarations/README.ru.md) проверяет растр и скалярный выход.
 
 Строгое правило выше сохраняется по умолчанию. Отдельный [числовой профиль](FVM_PBJ_NUMBER_PLAN_CREATE_PROFILE.ru.md) позволяет инициализировать выбранный результат при входе в отсчёт; остальные неинициализированные чтения не допускаются.
+
+Семантика свёрток `any`/`all` для bool2–bool4 описана в [Adobe Pixel Bender Reference](https://www.mcjones.org/paul/PixelBenderReference.pdf). Коды 0x3d/0x3e подтверждены [публичным описанием парсера Ruffle](https://fossies.org/linux/ruffle/render/pixel_bender/src/parser.rs). Это конечный CPU-профиль FlashVM с одним явным каналом назначения; исторические формы масок и сырые значения требуют независимого эталона.
 
 <!-- source-links:start -->
 ## Исходники / Source declarations

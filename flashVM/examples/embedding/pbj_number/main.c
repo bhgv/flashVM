@@ -6,6 +6,50 @@
 #include "flashvm/pbj_number_plan.h" /* EN: Public numeric plan ABI; RU: публичный ABI плана. */
 
 
+/* EN: Reduce a bool4 through the same detached numeric C plan; late invalid
+ * operands cannot modify either result. No VM, texture or binary asset.
+ * RU: Свернуть bool4 тем же независимым числовым планом C; поздний неверный
+ * операнд не меняет ни один результат. Без VM, текстуры и бинарных ресурсов. */
+static int reductions(void)
+{
+    static const unsigned char source[] = {
+        0xa5, 1, 0, 0, 0,                          /* EN/RU: PBJ v1. */
+        0xa1, 1, 16, 1, 128, 15, 'b', 0,           /* EN/RU: bool4 input / вход. */
+        0xa1, 2, 2, 0, 0, 12, 'y', 0,             /* EN/RU: float2 output / выход. */
+        0x3d, 2, 128, 0x83, 1, 128, 0xe4, 0,      /* EN/RU: ANY, reversed / обратный. */
+        0x3e, 2, 128, 0x43, 1, 128, 0xe4, 0,      /* EN/RU: ALL, reversed / обратный. */
+        0x1f, 0, 0, 0xc1, 2, 128, 0x10, 0         /* EN: Convert; RU: преобразовать. */
+    };
+    FVM_Pbj *program = NULL;
+    FVM_PbjFloatPlan *plan = NULL;
+    FVM_PbjFloatInfo info;
+    double input[4] = {1, 0, 1, 0};
+    float output[2] = {-1, -1};
+    FVM_Result status;
+    int ok;
+
+    status = fvm_pbj_open(source, sizeof(source), &program, NULL);
+    if (status == FVM_OK) {
+        status = fvm_pbj_number_plan_create(program, 0, &plan, &info);
+    }
+    fvm_pbj_close(program);
+    ok = status == FVM_OK && info.input_count == 4 && info.output_count == 2;
+    if (ok) {
+        status = fvm_pbj_number_plan_run(plan, input, 4, NULL, NULL, output, 2);
+        ok = status == FVM_OK && output[0] == 1 && output[1] == 0;
+    }
+    if (ok) {
+        input[0] = 2;
+        input[3] = 1;
+        status = fvm_pbj_number_plan_run(plan, input, 4, NULL, NULL, output, 2);
+        ok = status == FVM_ERROR && output[0] == 1 && output[1] == 0;
+    }
+    printf("reduction any/all = %.0f %.0f; atomic = %d\n", (double)output[0], (double)output[1], ok);
+    fvm_pbj_float_plan_destroy(plan);
+    return ok;
+}
+
+
 /* EN: Decode the authored test program and return failure if equality is lost.
  * No VM or external device is needed. All owned objects are released.
  * RU: Декодировать учебную программу и вернуть ошибку при потере равенства.
@@ -45,5 +89,5 @@ int main(void)
     }
     printf("input %.0f: exact equality = %.0f\n", input, (double)output);
     fvm_pbj_float_plan_destroy(plan); /* EN: Release plan. RU: Освободить план. */
-    return result != FVM_OK || output != 1.0f;
+    return result != FVM_OK || output != 1.0f || !reductions();
 }

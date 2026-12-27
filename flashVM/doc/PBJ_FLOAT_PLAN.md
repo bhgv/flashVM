@@ -78,7 +78,7 @@ backend for [ShaderJob](AVM2_SWF10_SHADER_JOB.md) via the [C grid API](PBJ_GRID.
   the [language reference](https://www.mcjones.org/paul/PixelBenderReference.pdf)
   and the [pinned opcode parser](https://github.com/ruffle-rs/ruffle/blob/02ba23c03a2c777d05ccc74af0cd5d733a23aebd/render/pixel_bender/src/parser.rs);
   the historical raw-bool behavior is not established by those sources.
-  Vector comparisons, ANY/ALL and unlisted conversions remain open. [C regression](../tests/pbj_integer.c) ·
+  ANY (0x3d) and ALL (0x3e) admit 2–4 canonical int-bank bool cells and write one explicit int-bank lane. All selected swizzle cells are validated even after the result is decided; a late refusal preserves output. Vector comparisons, raw noncanonical values and unlisted conversions remain open. [C regression](../tests/pbj_integer.c) ·
   [C tutorial](../examples/embedding/pbj_integer/README.md) ·
   [AS3](../examples/actionscript/swf10_shader_integer/README.md).
 - Structured IF/ELSE/ENDIF and scalar SELECT. IF uses an initialized int-bank
@@ -153,6 +153,8 @@ FlashVM Git or releases.
 The optional independent multiple-output probe can be run with a local pinned Ruffle checkout: `build/flashvm_tests_pbj_float /path/to/ruffle/tests/tests/swfs/avm2/pixelbender_multiple_out_params/multiple_out.pbj`. It validates the four raw cells of the last declared output; the [source-only AS3 tutorial](../examples/actionscript/swf10_shader_declarations/README.md) checks bitmap and scalar output.
 
 The strict rule above remains the default. The separate [numeric profile](FVM_PBJ_NUMBER_PLAN_CREATE_PROFILE.md) can initialize the selected result at sample entry; no other uninitialized reads are admitted.
+
+The language behavior of `any`/`all` for bool2–bool4 is defined in [Adobe Pixel Bender Reference](https://www.mcjones.org/paul/PixelBenderReference.pdf). Opcode identities 0x3d/0x3e are cross-checked against the [public Ruffle parser](https://fossies.org/linux/ruffle/render/pixel_bender/src/parser.rs). This is the finite FlashVM CPU profile with one explicit destination lane; independent historical verification of mask forms and raw values remains open.
 
 <!-- source-links:start -->
 ## Исходники / Source declarations

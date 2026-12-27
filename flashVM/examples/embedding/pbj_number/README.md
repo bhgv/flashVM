@@ -23,6 +23,8 @@ Expected output: `input 16777217: exact equality = 1`.
 
 The [regression](../../../tests/pbj_number.c) checks bounds, independent banks, coordinates, cancellation and legacy float rejection of integer inputs.
 
+The `reductions()` function passes bool4 `[1, 0, 1, 0]` through the same numeric plan. ANY/ALL produce `1 0` in two output lanes. The last reverse-swizzled cell then becomes 2: execution fails and both previous results survive. Expect `reduction any/all = 1 0; atomic = 1`.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

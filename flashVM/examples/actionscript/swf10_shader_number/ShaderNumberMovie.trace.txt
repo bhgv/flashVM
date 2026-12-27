@@ -14,3 +14,7 @@ nonfinite 8 4 -5 2 1.5
 boolean xor 4 1 0 1 0
 boolean updated 4 0 1 0 1
 boolean rejected 4 0 1 0 1
+reduce none 4 0 0 0 0
+reduce some 4 1 0 1 0
+reduce all 4 1 1 1 1
+reduce rejected 4 1 1 1 1
