@@ -1,5 +1,7 @@
 # Stage3D: программный контекст и граница владельца (FP11.0 / SWF 13)
 
+[Программы AS3 (R14)](AVM2_STAGE3D_PROGRAMS.ru.md).
+
 [English](AVM2_STAGE3D.md) · [ABI графического устройства](GRAPHICS_DEVICE.ru.md) · [Учебный пример AS3](../examples/actionscript/swf13_stage3d/README.ru.md)
 
 [Буферы геометрии AS3](AVM2_STAGE3D_BUFFERS.ru.md)

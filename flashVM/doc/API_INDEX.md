@@ -1,5 +1,8 @@
 # FlashVM C89/C++98 API index
 
+[AS3 programs (R14)](AVM2_STAGE3D_PROGRAMS.md).
+
+
 [Native AGAL1 programs (R14/R15)](GRAPHICS_PROGRAM.md) · [C90 tutorial](../examples/embedding/graphics_program/README.md).
 
 

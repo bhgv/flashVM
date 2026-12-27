@@ -73,6 +73,17 @@ FVM_Result call_stage3d_texture(FVM_Object &handle, GlobalNative id, const FVM_V
     fvm_detail::vector<FVM_Value> &values, FVM_Value &out, FVM_ExecutionWorkScope &work);
 
 
+/* EN: Return exact program arity or FVM_AVM2_NO_METHOD for unrelated names.
+ * RU: Вернуть точную арность программы либо FVM_AVM2_NO_METHOD. */
+size_t stage3d_program_arity(GlobalNative id, const FVM_Value &name);
+
+
+/* [GC:] EN: Execute owner-local Program3D operations with rooted values.
+ * RU: Выполнить локальные операции Program3D с удерживаемыми значениями. */
+FVM_Result call_stage3d_program(FVM_Object &handle, GlobalNative id, const FVM_Value &name,
+    fvm_detail::vector<FVM_Value> &values, FVM_Value &out, FVM_ExecutionWorkScope &work);
+
+
 /* EN: Borrow a device only for the exact published, live context.
  * RU: Заимствовать устройство только для точного живого контекста. */
 FVM_GraphicsDevice *context3d_live(FVM_Object &handle);

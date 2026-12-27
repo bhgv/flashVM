@@ -4,6 +4,10 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2691 — R14 · Program3D binding
+
+[AS3 API](AVM2_STAGE3D_PROGRAMS.md). Shared C API, GC roots, device lease, ByteArray upload and disposal. Local C++98 syntax checks; real ASC SWF in both engines require CI. setProgram, drawTriangles and sampling remain open.
+
 ## 0.2690 — R15 · Common AGAL plan to GLSL/ESSL
 
 [API](FVM_GRAPHICS_PROGRAM_GLSL.md) · [Tutorial](../examples/embedding/graphics_program/README.md). GLSL 1.20/ESSL 1.00, exact size, atomic emission, independent Mesa llvmpipe compiles all direct expressions and renders RGBA (64, 96, 128, 255) in both dialects. Samplers, indirect addressing, Program3D binding and GPU provider remain open.

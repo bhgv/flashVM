@@ -36,7 +36,7 @@ Source line links describe the current checkout, including in historical notes.
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
 | `FVM_ERROR` | enum constant | [include/flashvm/flashvm.h:45](../include/flashvm/flashvm.h#L45) |
-| `fvm_graphics_program_create` | function | [include/flashvm/graphics_program.h:54](../include/flashvm/graphics_program.h#L54) |
+| `fvm_graphics_program_create` | function | [include/flashvm/graphics_program.h:55](../include/flashvm/graphics_program.h#L55) |
 | `FVM_GraphicsDevice` | struct | [src/capi/graphics_device_internal.h:36](../src/capi/graphics_device_internal.h#L36) |
 | `FVM_GraphicsHandle` | struct | [include/flashvm/graphics_device.h:23](../include/flashvm/graphics_device.h#L23) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |

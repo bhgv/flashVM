@@ -309,6 +309,8 @@
 
 | L225 / 0.2690 | GLSL120/ESSL100 из того же AGAL IR. | [API](FVM_GRAPHICS_PROGRAM_GLSL.ru.md). Локально строгий C90, ASan/UBSan, Mesa 25.0.7 llvmpipe, GL 4.5 Compatibility и ES 3.2: все прямые выражения компилируются, пиксель совпадает с CPU. Shader text не означает GPU-провайдер; нет физического GPU, выборки, косвенных регистров, AS3 Program3D или отрисовки в VM. |
 
+| L226 / 0.2691 | Program3D загрузка/удаление, владелец, корни GC. | [API](AVM2_STAGE3D_PROGRAMS.ru.md). Локально синтаксис изменённых C++98 модулей и C-тестового раннера; реальные SWF/JIT должны пройти CI. Не поддержаны setProgram, drawTriangles, binding констант/атрибутов, выборка и GPU. |
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

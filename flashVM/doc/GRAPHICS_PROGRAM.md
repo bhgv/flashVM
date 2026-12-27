@@ -79,9 +79,9 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `fvm_graphics_program_create` | function | [include/flashvm/graphics_program.h:54](../include/flashvm/graphics_program.h#L54) |
-| `fvm_graphics_program_dispose` | function | [include/flashvm/graphics_program.h:84](../include/flashvm/graphics_program.h#L84) |
-| `fvm_graphics_program_glsl` | function | [include/flashvm/graphics_program.h:106](../include/flashvm/graphics_program.h#L106) |
-| `fvm_graphics_program_run` | function | [include/flashvm/graphics_program.h:77](../include/flashvm/graphics_program.h#L77) |
-| `fvm_graphics_program_upload` | function | [include/flashvm/graphics_program.h:66](../include/flashvm/graphics_program.h#L66) |
+| `fvm_graphics_program_create` | function | [include/flashvm/graphics_program.h:55](../include/flashvm/graphics_program.h#L55) |
+| `fvm_graphics_program_dispose` | function | [include/flashvm/graphics_program.h:85](../include/flashvm/graphics_program.h#L85) |
+| `fvm_graphics_program_glsl` | function | [include/flashvm/graphics_program.h:107](../include/flashvm/graphics_program.h#L107) |
+| `fvm_graphics_program_run` | function | [include/flashvm/graphics_program.h:78](../include/flashvm/graphics_program.h#L78) |
+| `fvm_graphics_program_upload` | function | [include/flashvm/graphics_program.h:67](../include/flashvm/graphics_program.h#L67) |
 <!-- source-links:end -->

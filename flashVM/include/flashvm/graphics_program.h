@@ -11,6 +11,7 @@ extern "C"
 {
 #endif
 
+#define FVM_GRAPHICS_AGAL_MAX_SHADER_BYTES 4807U /* 7 + 200*24 / Макс. размер AGAL1. */
 #define FVM_GRAPHICS_AGAL_ATTRIBUTES 8U  /* Vertex input registers / Атрибуты. */
 #define FVM_GRAPHICS_AGAL_CONSTANTS 128U /* Largest direct constant bank / Константы. */
 #define FVM_GRAPHICS_AGAL_VARYINGS 8U     /* Inter-stage registers / Между стадиями. */

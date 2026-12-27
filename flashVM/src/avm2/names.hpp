@@ -390,7 +390,8 @@ enum GlobalNative
     NativeTextureBase, /* EN: Abstract texture base. RU: Базовая текстура. */
     NativeTexture, /* EN: Managed 2D texture. RU: Двумерная текстура. */
     NativeCubeTexture, /* EN: Managed cube texture. RU: Кубическая текстура. */
-    NativeContext3DTextureFormat /* EN: Texture format constants. RU: Константы формата. */
+    NativeContext3DTextureFormat, /* EN: Texture format constants. RU: Константы формата. */
+    NativeProgram3D /* EN: Managed AGAL program. RU: Управляемая программа AGAL. */
 };
 
 

@@ -4,6 +4,10 @@
 
 [English](SWF13_3D_PROGRESS.md) · [Роадмап R01–R55](SWF13_3D_ROADMAP.ru.md)
 
+## 0.2691 — R14 · Привязка Program3D
+
+[AS3 API](AVM2_STAGE3D_PROGRAMS.ru.md). Общий C API, корни GC, запись устройства, загрузка ByteArray, dispose. C++98 синтаксис локально; реальные ASC SWF в обоих движках требуют CI. setProgram, drawTriangles и выборка не готовы.
+
 ## 0.2690 — R15 · Общий план AGAL в GLSL/ESSL
 
 [API](FVM_GRAPHICS_PROGRAM_GLSL.ru.md) · [Пример](../examples/embedding/graphics_program/README.ru.md). GLSL 1.20/ESSL 1.00, точный размер, атомарность выдачи, независимая Mesa llvmpipe компилирует все прямые выражения и рисует пиксель RGBA (64, 96, 128, 255) в обоих диалектах. Нет семплеров, косвенной адресации, привязки Program3D и GPU-провайдера.
