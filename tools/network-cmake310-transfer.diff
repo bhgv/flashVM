@@ -1,299 +1,205 @@
 diff --git a/README.md b/README.md
-index 47db7b5ad1b8b3d82a96efac09b3881a095ca6c9..12b74850acdaa3a6897f57feefae0482b833adce 100644
+index 12b74850acdaa3a6897f57feefae0482b833adce..1a9f4f7d93cb057bfd27bdeb6fcf28b7cf503fb9 100644
 --- a/README.md
 +++ b/README.md
 @@ -12,7 +12,7 @@
  
  [First steps / Первые шаги](README-FIRSTSTEPS.md) · [English](README-FIRSTSTEPS.en.md)
  
--Development version **0.2618**. [Русская версия](README.ru.md).
-+Development version **0.2619**. [Русская версия](README.ru.md).
+-Development version **0.2619**. [Русская версия](README.ru.md).
++Development version **0.2620**. [Русская версия](README.ru.md).
  [Source-only builds and binary policy](docs/SOURCE-ONLY.md)
  
  
 diff --git a/README.ru.md b/README.ru.md
-index f3a6988e69b483ef3c81e65e1dcbf1e00ee43fb6..9dfed4a6af5742f6d0fc927b1bc5e8388feb88a7 100644
+index 9dfed4a6af5742f6d0fc927b1bc5e8388feb88a7..563236ac61a56520b8c86a6252cfaa9afc3bfcdb 100644
 --- a/README.ru.md
 +++ b/README.ru.md
 @@ -16,7 +16,7 @@
  
  [First steps / Первые шаги](README-FIRSTSTEPS.md) · [English](README-FIRSTSTEPS.en.md)
  
--Версия разработки **0.2618**. [English](README.md).
-+Версия разработки **0.2619**. [English](README.md).
+-Версия разработки **0.2619**. [English](README.md).
++Версия разработки **0.2620**. [English](README.md).
  [Сборка из исходников и запрет бинарей в Git](docs/SOURCE-ONLY.ru.md)
  
  
+diff --git a/flashVM/CMakeLists.txt b/flashVM/CMakeLists.txt
+index c6efdd8e5138a7d98075d0d575def234ec5f8f33..9545d65da803ec9d0f287219fafaa32fff6c7a82 100644
+--- a/flashVM/CMakeLists.txt
++++ b/flashVM/CMakeLists.txt
+@@ -40,7 +40,7 @@ add_library(flashvm_srecord STATIC ${FVM_PROTOCOL_SOURCES})
+ target_include_directories(flashvm_srecord PUBLIC ${PROJECT_SOURCE_DIR}/include)
+ add_library(flashvm STATIC ${FVM_PROTOCOL_SOURCES} ${FVM_CORE_SOURCES} src/render/raster_c.cpp
+     src/render/display_blend.cpp src/render/display_filter_pixels.cpp src/render/display_filter_adjust.cpp
+-    src/render/display_filter_shade.cpp
++    src/render/display_filter_shade.cpp src/render/display_filter_shader.cpp
+     src/render/displacement.cpp
+     src/capi/program_syntax.c src/render/raster_blit.c src/render/movie_raster.cpp src/render/movie_raster_text.cpp src/render/movie_raster_deferred.cpp
+     src/render/movie_raster_cache.cpp src/render/movie_layer_scene.cpp src/render/movie_preview_layers.cpp src/render/redraw_outline.cpp
 diff --git a/flashVM/README.md b/flashVM/README.md
-index 6693263f22b8887bf7da80915c967cebb938aa9d..90966f95d1b53904fb962a619caf1fa14f2f6f92 100644
+index 90966f95d1b53904fb962a619caf1fa14f2f6f92..d3a10576eb9a542036c1551c3e8f29504d4cd0d2 100644
 --- a/flashVM/README.md
 +++ b/flashVM/README.md
 @@ -16,7 +16,7 @@
  
  [Source-only builds and binary policy](../docs/SOURCE-ONLY.md)
  
--Development version **0.2618** (see [VERSION.txt](VERSION.txt)). New commit subjects
-+Development version **0.2619** (see [VERSION.txt](VERSION.txt)). New commit subjects
+-Development version **0.2619** (see [VERSION.txt](VERSION.txt)). New commit subjects
++Development version **0.2620** (see [VERSION.txt](VERSION.txt)). New commit subjects
  start with `v<version> ` and an English description. Increase the subversion before each
  commit and append `-v<version>` before `.zip` in delivered source/Git archive names.
  
 diff --git a/flashVM/README.ru.md b/flashVM/README.ru.md
-index 2eb6e18037798b7fa2ca27d4c46f7bc1bc2c4fba..95bfca85f48da61d170e4e25b7135b3097f1b675 100644
+index 95bfca85f48da61d170e4e25b7135b3097f1b675..59e5dba6ce2ff7d9964724168fe46bb3d7ab23f1 100644
 --- a/flashVM/README.ru.md
 +++ b/flashVM/README.ru.md
 @@ -16,7 +16,7 @@
  
  [Сборка из исходников и запрет бинарей в Git](../docs/SOURCE-ONLY.ru.md)
  
--Версия разработки **0.2618** ([VERSION.txt](VERSION.txt)). Текущие этапы
-+Версия разработки **0.2619** ([VERSION.txt](VERSION.txt)). Текущие этапы
+-Версия разработки **0.2619** ([VERSION.txt](VERSION.txt)). Текущие этапы
++Версия разработки **0.2620** ([VERSION.txt](VERSION.txt)). Текущие этапы
  [роудмапа](doc/ROADMAP.md) остаются открытыми; текущие доказательства и
  ограничения описаны в [приёмке](doc/RELEASE_ACCEPTANCE.md).
  
 diff --git a/flashVM/VERSION.txt b/flashVM/VERSION.txt
-index fd2fd308f6d57652a5e37ddae0987699425d9cf3..b0319424acde1acd0058a3f36505b0f87bfa089d 100644
+index b0319424acde1acd0058a3f36505b0f87bfa089d..02a6eb2d080f16ac1a590db0079cdc32f22eb8e3 100644
 --- a/flashVM/VERSION.txt
 +++ b/flashVM/VERSION.txt
 @@ -1 +1 @@
--0.2618
-+0.2619
+-0.2619
++0.2620
+diff --git a/flashVM/cmake/tests/Programs.cmake b/flashVM/cmake/tests/Programs.cmake
+index fd1d22dc8ba06bd5f65bb6f73111e223e4c76c48..6347990a693a9670665811bee700fb02b4f5c022 100644
+--- a/flashVM/cmake/tests/Programs.cmake
++++ b/flashVM/cmake/tests/Programs.cmake
+@@ -148,6 +148,7 @@ function(fvm_add_program source)
+               target STREQUAL "flashvm_tests_avm2_file_save" OR
+               target STREQUAL "flashvm_examples_embedding_graphics_mesh_draw_main" OR
+               target STREQUAL "flashvm_examples_embedding_graphics_mesh_record_main" OR
++              target STREQUAL "flashvm_examples_embedding_pbj_shader_layer_main" OR
+               target STREQUAL "flashvm_examples_frontends_headless_main" OR
+               target STREQUAL "flashvm_tests_avm1_local_connection_ipc" OR
+               target STREQUAL "flashvm_tests_jit_macos_native" OR
+diff --git a/flashVM/doc/AVM2_SWF10_SHADER_FILTER.md b/flashVM/doc/AVM2_SWF10_SHADER_FILTER.md
+index 751d8149f43501e2284ce475e5a709a0b40d0b4f..5bbf81d366c02c94f5dcd477f1aa6086484fc046 100644
+--- a/flashVM/doc/AVM2_SWF10_SHADER_FILTER.md
++++ b/flashVM/doc/AVM2_SWF10_SHADER_FILTER.md
+@@ -27,3 +27,5 @@ Nonzero-origin sourceRect, nonfinite rectangle dimensions and display ShaderFilt
+ [Affine PBJ grid](FVM_PBJ_NUMBER_GRID_RUN_AFFINE_RANGE.md) · [Retained Shader painting](AVM2_SWF10_GRAPHICS_SHADER_FILL.md).
+ 
+ Texture snapshots and clipped publication use the [straight RGBA C API](FVM_PBJ_RGBA8_TEXTURE.md) and [region C API](FVM_PBJ_FLOAT_RGBA8_REGION.md). They retain no VM objects, accept row pitch, and leave the destination unchanged on invalid visible cells. These are building blocks for a detached layer filter, not scene ShaderFilter support.
++
++The [native detached PBJ layer](PBJ_SHADER_LAYER.md) now executes a copied single-texture filter over a raster recording. This is a separate renderer path; the managed ShaderFilter setter is not yet connected.
+diff --git a/flashVM/doc/AVM2_SWF10_SHADER_FILTER.ru.md b/flashVM/doc/AVM2_SWF10_SHADER_FILTER.ru.md
+index 41f7698c802d0907282e1b1ecff34817f36ad733..2dbd74a1a93b271f4b002cb301a97a540d5e8f4c 100644
+--- a/flashVM/doc/AVM2_SWF10_SHADER_FILTER.ru.md
++++ b/flashVM/doc/AVM2_SWF10_SHADER_FILTER.ru.md
+@@ -27,3 +27,5 @@
+ [Аффинная сетка PBJ](FVM_PBJ_NUMBER_GRID_RUN_AFFINE_RANGE.ru.md) · [Удерживаемый Shader-стиль](AVM2_SWF10_GRAPHICS_SHADER_FILL.ru.md).
+ 
+ Снимки текстур и отсечённая публикация используют [прямой RGBA C API](FVM_PBJ_RGBA8_TEXTURE.ru.md) и [C API записи области](FVM_PBJ_FLOAT_RGBA8_REGION.ru.md). Эти функции не удерживают объектов VM, учитывают шаг строк и не изменяют цель при некорректной видимой ячейке. Это базовые операции для будущего фильтра слоя, а не поддержка ShaderFilter на сцене.
++
++[Нативный независимый слой PBJ](PBJ_SHADER_LAYER.ru.md) теперь исполняет скопированный однотекстурный фильтр над записью растра. Это отдельный путь рендерера; управляемый setter ShaderFilter пока не связан с ним.
 diff --git a/flashVM/doc/FVM_PBJ_FILTER_RENDER_RGBA8.md b/flashVM/doc/FVM_PBJ_FILTER_RENDER_RGBA8.md
-new file mode 100644
-index 0000000000000000000000000000000000000000..e441c83cb60ce5f855a42eb65a652ca4f7c30ce2
---- /dev/null
+index e441c83cb60ce5f855a42eb65a652ca4f7c30ce2..74ee072ff05fd58197231ad97bca6bdd809575f6 100644
+--- a/flashVM/doc/FVM_PBJ_FILTER_RENDER_RGBA8.md
 +++ b/flashVM/doc/FVM_PBJ_FILTER_RENDER_RGBA8.md
-@@ -0,0 +1,124 @@
-+# fvm_pbj_filter_render_rgba8
-+
-+[Русский](FVM_PBJ_FILTER_RENDER_RGBA8.ru.md) · [PBJ filter geometry](PBJ_FILTER_BOUNDS.md) · [Runnable C tutorial](../examples/embedding/pbj_filter_render/README.md)
-+
-+## Purpose
-+
-+Run a compiled finite Pixel Bender CPU program over a native RGBA8 image.
-+Use this independent filter service for a host-side image or a future
-+detached display-list raster layer: it never calls ActionScript or needs a
-+VM object. The primary source is snapshotted, the full extended output is
-+evaluated in private float storage, and then only the visible intersection
-+is published. Source and destination may alias, even with different pitches.
-+It uses straight RGBA, not BitmapData's additional alpha-rounding rules.
-+
-+## Syntax
-+
-+Include [flashvm/pbj_filter_render.h](../include/flashvm/pbj_filter_render.h)
-+and link with the FlashVM PBJ C implementation or the library.
-+
-+```c
-+FVM_Result fvm_pbj_filter_render_rgba8(
-+    const FVM_PbjFilterRender *request,
-+    const FVM_RasterSurface *source, size_t source_bytes,
-+    FVM_RasterSurface *destination, size_t destination_bytes,
-+    float *source_cells, size_t source_count,
-+    float *output_cells, size_t output_count);
-+```
-+
-+| Argument | Meaning |
-+| --- | --- |
-+| request | Non-null filter settings (below). |
-+| source, destination | Read-only and writable raster descriptors respectively; positive pixel dimensions, non-null pixel buffers, straight RGBA8; stride at least width × 4 bytes. |
-+| source_bytes, destination_bytes | Accessible bytes, at least (height - 1) × stride + width × 4 for each surface. |
-+| source_cells, source_count | Private writable snapshot, exactly source width × height × 4 floats. |
-+| output_cells, output_count | Private writable result, exactly extended width × height × plan output arity floats. Compute extents with [fvm_pbj_filter_extended_grid](FVM_PBJ_FILTER_EXTENDED_GRID.md); empty extents need no scratch. |
-+
-+The two scratch arrays must be disjoint from one another, both rasters,
-+uniforms and request storage. For an empty extent, pass NULL/zero for scratch.
-+The source is limited to the exact half-pixel texture range
-+[`FVM_PBJ_TEXTURE_MAX_EXTENT`](../include/flashvm/pbj_texture.h#L13) on each axis.
-+
-+## Request fields
-+
-+| Field | Meaning |
-+| --- | --- |
-+| plan | Compiled sampled plan, output arity 3 or 4, kept alive by caller. |
-+| input, input_count | Exact numeric cells in plan input order, including coordinate cells if present; count equals plan arity. NULL allowed only for zero count. |
-+| coordinate | Zero-based input position of two adjacent float XY cells to replace at every sample, or [FVM_PBJ_GRID_NO_COORDINATE](../include/flashvm/pbj_grid.h#L13). |
-+| source_index | Declared four-channel texture wire index (0–255). Select the intended source explicitly; it need not be the first declared texture. |
-+| extensions | Signed left, top, right, bottom pixel counts; positive expands, negative crops. |
-+| x, y | Signed pixel translation of the original source origin into destination. |
-+| transparent | Zero forces alpha 255, nonzero preserves output alpha for RGBA. RGB is always opaque. |
-+| extra, extra_opaque | Optional sampler and its state for all other declared textures; mandatory if more than one texture is declared and the output is nonempty. The caller chooses their border policy. |
-+| poll, poll_opaque | Optional per-output-sample work/cancellation callback and state. |
-+
-+The source texture uses the same [ZERO edge policy](FVM_PBJ_TEXTURE_SAMPLE.md)
-+as the finite CPU ShaderFilter profile. Sample centers begin at
-+(0.5 − leftExtension, 0.5 − topExtension); the two step sizes are one pixel.
-+The entire positive grid is computed even if some or all samples are
-+offscreen. No target access from callbacks: they may only change their own
-+state, not the plan, uniforms, buffers or request.
-+
-+## Result, ownership, work and errors
-+
-+- [FVM_OK](../include/flashvm/flashvm.h#L44): the visible result is published, or the extent is empty.
-+- [FVM_INVALID_ARGUMENT](../include/flashvm/flashvm.h#L47): incorrect layout, input count, coordinate cells,
-+  scratch capacity or missing additional texture binding.
-+- [FVM_UNSUPPORTED](../include/flashvm/flashvm.h#L48): output arity outside RGB/RGBA, non-RGBA primary texture,
-+  or primary texture axis beyond the finite texture profile.
-+- [FVM_OUT_OF_MEMORY](../include/flashvm/flashvm.h#L46): extended-grid or scratch-size arithmetic overflow.
-+  No allocation is attempted here.
-+- Other statuses from the PBJ plan, texture sampling or poll are returned.
-+
-+On error, destination bytes (including alignment padding) remain unchanged.
-+Scratch may contain a snapshot or a partial grid. A valid empty extent
-+skips scratch and callbacks; it does not evaluate uniform values or
-+additional texture bindings. No default callback or implicit input
-+coercion. The poll is called before each output sample with absolute
-+completed count and full total; source snapshot and final conversion are
-+synchronous. The caller budgets their memory/work and must prevent concurrent
-+image, input and scratch mutation. A plan may be reused with independent
-+storage. No allocation, blocking operation, ownership transfer or VM access
-+during this call; it supports C90/C++98 clients and is independent of
-+platform and renderer. Construct and release the plan separately.
-+
-+## Tutorial and related entries
-+
-+The [native tutorial](../examples/embedding/pbj_filter_render/main.c)
-+builds a nearest-sampling PBJ plan from handwritten wire instructions,
-+expands a single RGBA pixel left/right, and prints transparent–source–transparent
-+with unmodified row padding. [Implementation](../src/capi/pbj_filter_render.c)
-+and [regression](../tests/pbj_filter_render.c) exercise in-place aliasing,
-+extra texture sampling and late cancellation.
-+
-+Related: [fvm_pbj_number_plan_create](PBJ_NUMBER_PLAN.md),
-+[fvm_pbj_rgba8_texture](FVM_PBJ_RGBA8_TEXTURE.md),
-+[fvm_pbj_float_rgba8_region](FVM_PBJ_FLOAT_RGBA8_REGION.md).
-+This is a native raster service. The managed display-list ShaderFilter
-+assignment, retained snapshot and layer replay adapter are still open.
-+
-+<!-- source-links:start -->
-+## Исходники / Source declarations
-+
-+Ссылки ведут к объявлениям/определениям в текущем дереве исходников;
-+номера строк обновляются скриптом `scripts/link_documentation_sources.py`.
-+Source line links describe the current checkout, including in historical notes.
-+
-+| Символ / Symbol | Вид / Kind | Исходник / Source |
-+| --- | --- | --- |
-+| `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
-+| `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
-+| `FVM_OUT_OF_MEMORY` | enum constant | [include/flashvm/flashvm.h:46](../include/flashvm/flashvm.h#L46) |
-+| `fvm_pbj_filter_extended_grid` | function | [include/flashvm/pbj_filter.h:95](../include/flashvm/pbj_filter.h#L95) |
-+| `fvm_pbj_filter_render_rgba8` | function | [include/flashvm/pbj_filter_render.h:60](../include/flashvm/pbj_filter_render.h#L60) |
-+| `fvm_pbj_float_rgba8_region` | function | [include/flashvm/pbj_rgba.h:61](../include/flashvm/pbj_rgba.h#L61) |
-+| `FVM_PBJ_GRID_NO_COORDINATE` | macro / define | [include/flashvm/pbj_grid.h:13](../include/flashvm/pbj_grid.h#L13) |
-+| `fvm_pbj_number_plan_create` | function | [include/flashvm/pbj_number_plan.h:22](../include/flashvm/pbj_number_plan.h#L22) |
-+| `fvm_pbj_rgba8_texture` | function | [include/flashvm/pbj_rgba.h:45](../include/flashvm/pbj_rgba.h#L45) |
-+| `FVM_PBJ_TEXTURE_MAX_EXTENT` | macro / define | [include/flashvm/pbj_texture.h:13](../include/flashvm/pbj_texture.h#L13) |
-+| `FVM_PbjFilterRender` | struct | [include/flashvm/pbj_filter_render.h:18](../include/flashvm/pbj_filter_render.h#L18) |
-+| `FVM_RasterSurface` | struct | [include/flashvm/raster.h:16](../include/flashvm/raster.h#L16) |
-+| `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |
-+| `FVM_UNSUPPORTED` | enum constant | [include/flashvm/flashvm.h:48](../include/flashvm/flashvm.h#L48) |
-+<!-- source-links:end -->
+@@ -96,7 +96,7 @@ Related: [fvm_pbj_number_plan_create](PBJ_NUMBER_PLAN.md),
+ [fvm_pbj_rgba8_texture](FVM_PBJ_RGBA8_TEXTURE.md),
+ [fvm_pbj_float_rgba8_region](FVM_PBJ_FLOAT_RGBA8_REGION.md).
+ This is a native raster service. The managed display-list ShaderFilter
+-assignment, retained snapshot and layer replay adapter are still open.
++assignment and managed snapshot remain open; the [native layer replay adapter](PBJ_SHADER_LAYER.md) uses this service.
+ 
+ <!-- source-links:start -->
+ ## Исходники / Source declarations
 diff --git a/flashVM/doc/FVM_PBJ_FILTER_RENDER_RGBA8.ru.md b/flashVM/doc/FVM_PBJ_FILTER_RENDER_RGBA8.ru.md
-new file mode 100644
-index 0000000000000000000000000000000000000000..cc6ec50c33785c0e5942791657123f7ac1ef7f67
---- /dev/null
+index cc6ec50c33785c0e5942791657123f7ac1ef7f67..a237dc7b7b8f286aced54e6dbb12d1b0a8b37204 100644
+--- a/flashVM/doc/FVM_PBJ_FILTER_RENDER_RGBA8.ru.md
 +++ b/flashVM/doc/FVM_PBJ_FILTER_RENDER_RGBA8.ru.md
-@@ -0,0 +1,126 @@
-+# fvm_pbj_filter_render_rgba8
+@@ -97,8 +97,8 @@ FVM_Result fvm_pbj_filter_render_rgba8(
+ Связанные функции: [fvm_pbj_number_plan_create](PBJ_NUMBER_PLAN.ru.md),
+ [fvm_pbj_rgba8_texture](FVM_PBJ_RGBA8_TEXTURE.ru.md),
+ [fvm_pbj_float_rgba8_region](FVM_PBJ_FLOAT_RGBA8_REGION.ru.md).
+-Это нативный растровый сервис. Присваивание ShaderFilter объекту сцены,
+-удерживаемый снимок и адаптер воспроизведения слоя ещё открыты.
++Это нативный растровый сервис. См. [нативный адаптер воспроизведения слоя](PBJ_SHADER_LAYER.ru.md).
++Присваивание ShaderFilter объекту сцены и управляемый снимок ещё открыты.
+ 
+ <!-- source-links:start -->
+ ## Исходники / Source declarations
+diff --git a/flashVM/doc/PBJ_SHADER_LAYER.md b/flashVM/doc/PBJ_SHADER_LAYER.md
+new file mode 100644
+index 0000000000000000000000000000000000000000..6d76511d726f419a6b7d652ca9da36c18fca78e4
+--- /dev/null
++++ b/flashVM/doc/PBJ_SHADER_LAYER.md
+@@ -0,0 +1,79 @@
++# Native retained PBJ raster layers
 +
-+[English](FVM_PBJ_FILTER_RENDER_RGBA8.md) · [Геометрия фильтра PBJ](PBJ_FILTER_BOUNDS.ru.md) · [Исполняемый туториал C](../examples/embedding/pbj_filter_render/README.ru.md)
++[Русский](PBJ_SHADER_LAYER.ru.md) · [Native C filter API](FVM_PBJ_FILTER_RENDER_RGBA8.md) · [Tutorial](../examples/embedding/pbj_shader_layer/README.md)
 +
-+## Назначение
++A detached movie raster recording owns its paint commands and numeric filter
++settings independently of the VM that originally authored the scene. The
++native PBJ layer variant now carries copied program bytes, exact uniforms,
++the XY coordinate offset, primary texture index and signed pixel margins.
++It uses the common [fvm_pbj_filter_render_rgba8](FVM_PBJ_FILTER_RENDER_RGBA8.md)
++C90 service for execution; it never stores a managed Shader, ShaderData,
++BitmapData or callback into ActionScript.
 +
-+Исполнить скомпилированную конечную программу Pixel Bender на CPU над нативным
-+растром RGBA8. Независимый сервис фильтра можно использовать для изображения
-+хоста или будущего независимого растрового слоя списка отображения; он не
-+вызывает ActionScript и не требует объекта VM. Основной источник снимается,
-+весь расширенный выход вычисляется в частном float-буфере, и затем
-+публикуется только видимое пересечение. Растры источника и назначения могут
-+пересекаться даже при разных шагах строк. Используется прямой RGBA, без
-+дополнительных правил округления BitmapData через альфу.
++## Pipeline
 +
-+## Синтаксис
++1. A native caller initializes an internal [`FVM_DisplayFilter`](../src/render/display_effects.hpp#L70) of kind
++   [`FVM_FILTER_SHADER`](../src/render/display_effects.hpp#L27) and supplies source-generated PBJ code, copied
++   input cells, coordinate offset or sentinel, source index and extensions.
++2. The internal [`fvm_movie_raster_effect`](../src/render/movie_raster.hpp#L48) takes the ordered filter list into
++   the recording. The record's memory accounting includes program bytes
++   and uniforms. The native cache key contains the full payload, not a
++   borrowed address.
++3. The recorder sizes the work layer conservatively using positive margins
++   on each side. The whole source is replayed before offscreen output
++   clipping. If a necessary work plane cannot be obtained, fail instead of
++   substituting a viewport-clipped source.
++4. The [native layer adapter](../src/render/display_filter_shader.cpp)
++   measures the current nonzero-alpha coverage, treats that rectangle as
++   its source, compiles the copied PBJ program and asks the C service to
++   compute the extended grid into a transparent private raster.
++5. The filter replaces the isolated plane only after success, including
++   clearing old pixels removed by negative extensions. Row padding is
++   untouched. Composition and the existing retained cache then use the
++   completed pixels.
 +
-+Подключить [flashvm/pbj_filter_render.h](../include/flashvm/pbj_filter_render.h)
-+и связать с реализацией FlashVM PBJ на C либо библиотекой.
++## Current finite profile and boundaries
 +
-+```c
-+FVM_Result fvm_pbj_filter_render_rgba8(
-+    const FVM_PbjFilterRender *request,
-+    const FVM_RasterSurface *source, size_t source_bytes,
-+    FVM_RasterSurface *destination, size_t destination_bytes,
-+    float *source_cells, size_t source_count,
-+    float *output_cells, size_t output_count);
-+```
++This is **native renderer support**, not yet the ActionScript
++`DisplayObject.filters = [new ShaderFilter(...)]` binding. The managed
++setter still explicitly rejects that variant; there is no silent fallback.
 +
-+| Аргумент | Назначение |
-+| --- | --- |
-+| request | Ненулевой указатель на параметры фильтра (ниже). |
-+| source, destination | Дескрипторы для чтения и записи соответственно: положительные размеры в пикселях, ненулевые буферы, прямой RGBA8; шаг не менее width × 4 байт. |
-+| source_bytes, destination_bytes | Доступные байты, не менее (height - 1) × stride + width × 4 для каждого растра. |
-+| source_cells, source_count | Частный изменяемый снимок, ровно ширина × высота источника × 4 float. |
-+| output_cells, output_count | Частный изменяемый результат, ровно расширенная ширина × высота × арность выхода плана float. Вычислить размеры через [fvm_pbj_filter_extended_grid](FVM_PBJ_FILTER_EXTENDED_GRID.ru.md); пустой размер не требует буферов. |
++The source is the tight nonzero-alpha rectangle of the current isolated
++raster, in device pixels. Empty coverage is a no-op; an empty output
++extent clears the layer. The current native layer profile accepts one
++four-channel declared texture and output RGB/RGBA, with copied uniform
++cells and explicit source index. Other textures are supported by the
++independent C API but not yet by the retained layer payload. It uses
++the existing checked finite plan, straight RGBA and zero outside the
++source; no GPU or certified historical alpha/geometry parity. The native
++plane axis limit is 4096; private raster and float storage consume the
++existing replay scratch budget. Decoder/plan allocation is separately
++bounded by the C PBJ parser and compiler limits. Native replay is
++synchronous; there is no VM work-poll cancellation in this adapter yet.
++These boundaries are recorded in [the host/compatibility journal](SWF_HOST_LIMITS.md).
 +
-+Два промежуточных массива не должны пересекаться друг с другом, обоими
-+растрами, параметрами и запросом. При пустом размере передать NULL/ноль.
-+Размер источника на каждой оси ограничен полупиксельной точностью
-+[`FVM_PBJ_TEXTURE_MAX_EXTENT`](../include/flashvm/pbj_texture.h#L13).
-+
-+## Поля запроса
-+
-+| Поле | Назначение |
-+| --- | --- |
-+| plan | Скомпилированный план с выборкой, арность выхода 3 или 4; удерживается вызывающим. |
-+| input, input_count | Точные числовые ячейки в порядке входов плана, включая ячейки координат при наличии; число равно арности входа. NULL допускается лишь при нулевом числе. |
-+| coordinate | Номер с нуля двух соседних float-ячеек XY, заменяемых в каждом отсчёте, либо [FVM_PBJ_GRID_NO_COORDINATE](../include/flashvm/pbj_grid.h#L13). |
-+| source_index | Индекс объявленной четырёхканальной текстуры формата (0–255). Источник указан явно и не обязан быть первым объявлением. |
-+| extensions | Знаковые размеры полей слева, сверху, справа, снизу; положительные расширяют, отрицательные обрезают. |
-+| x, y | Знаковый сдвиг исходного начала источника в назначении в пикселях. |
-+| transparent | Ноль задаёт альфу 255, ненулевое значение сохраняет альфу RGBA. RGB всегда непрозрачен. |
-+| extra, extra_opaque | Необязательная выборка прочих объявленных текстур и её данные; обязательна при нескольких текстурах и непустом выходе. Политика границ прочих текстур — у вызывающего. |
-+| poll, poll_opaque | Необязательный учёт работы/отмена до каждого отсчёта и его данные. |
-+
-+Для основной текстуры действует [нулевая политика границ](FVM_PBJ_TEXTURE_SAMPLE.ru.md)
-+как у конечного CPU ShaderFilter. Центры начинаются в
-+(0.5 − leftExtension, 0.5 − topExtension); шаг равен пикселю по обеим осям.
-+Вычисляется вся положительная сетка даже при частичном или полном выходе за
-+назначение. Обратные вызовы могут менять лишь собственные данные, а не
-+план, параметры, буферы или запрос.
-+
-+## Результат, владение, работа и ошибки
-+
-+- [FVM_OK](../include/flashvm/flashvm.h#L44): видимый результат опубликован либо размер пуст.
-+- [FVM_INVALID_ARGUMENT](../include/flashvm/flashvm.h#L47): неверная форма, число входов, координатные ячейки,
-+  ёмкость промежуточных буферов или отсутствующая дополнительная выборка.
-+- [FVM_UNSUPPORTED](../include/flashvm/flashvm.h#L48): арность не RGB/RGBA, основная текстура не RGBA либо
-+  ось основной текстуры превышает конечный профиль.
-+- [FVM_OUT_OF_MEMORY](../include/flashvm/flashvm.h#L46): переполнение расширенного размера либо размера буфера.
-+  Выделение здесь не выполняется.
-+- Иные статусы плана PBJ, выборки или опроса возвращаются вызывающему.
-+
-+При ошибке байты цели (включая заполнение выравнивания) неизменны.
-+Промежуточные буферы могут содержать снимок или частичную сетку. Корректный
-+пустой размер пропускает буферы и вызовы; значения параметров и дополнительные
-+привязки не вычисляются. Нет вызовов по умолчанию или неявных приведений входа.
-+Опрос вызывается до каждого отсчёта выхода с абсолютным счётчиком
-+завершённых и общим числом; снимок и финальное преобразование синхронны.
-+Вызывающий учитывает память и работу и исключает параллельное изменение
-+растров, входов и буферов. План можно переиспользовать с независимой памятью.
-+При вызове нет выделений, блокирования, передачи владения или доступа к VM;
-+работает с C90/C++98 независимо от платформы и рендерера. Создание и
-+освобождение плана — отдельно.
-+
-+## Туториал и связанные записи
-+
-+[Нативный пример](../examples/embedding/pbj_filter_render/main.c)
-+создаёт план ближайшей выборки PBJ из написанных вручную команд формата,
-+расширяет один пиксель RGBA слева/справа и выводит
-+прозрачный–источник–прозрачный с неизменным заполнением строки.
-+[Реализация](../src/capi/pbj_filter_render.c) и
-+[регрессия](../tests/pbj_filter_render.c) проверяют применение на месте,
-+выборку дополнительной текстуры и отмену на последнем отсчёте.
-+
-+Связанные функции: [fvm_pbj_number_plan_create](PBJ_NUMBER_PLAN.ru.md),
-+[fvm_pbj_rgba8_texture](FVM_PBJ_RGBA8_TEXTURE.ru.md),
-+[fvm_pbj_float_rgba8_region](FVM_PBJ_FLOAT_RGBA8_REGION.ru.md).
-+Это нативный растровый сервис. Присваивание ShaderFilter объекту сцены,
-+удерживаемый снимок и адаптер воспроизведения слоя ещё открыты.
++The new [runnable C++98 tutorial](../examples/embedding/pbj_shader_layer/README.md)
++uses an entirely offscreen red rectangle and an original shader forcing
++opaque alpha, so two black pixels appear inside the viewport after
++expansion. The [regression](../tests/display_shader_filter.cpp) also checks
++negative margins, atomic budget refusal, preserved padding and cache
++invalidation after bytecode modification. The core filter service is C90;
++the internal C++ recording API is not a new public ABI. The next step is
++capturing managed ShaderFilter state on the VM owner thread and passing it
++to this detached renderer, then exercising interpreter and JIT
++scene assignment against independent pixel expectations.
 +
 +<!-- source-links:start -->
 +## Исходники / Source declarations
@@ -304,232 +210,258 @@ index 0000000000000000000000000000000000000000..cc6ec50c33785c0e5942791657123f7a
 +
 +| Символ / Symbol | Вид / Kind | Исходник / Source |
 +| --- | --- | --- |
-+| `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
-+| `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
-+| `FVM_OUT_OF_MEMORY` | enum constant | [include/flashvm/flashvm.h:46](../include/flashvm/flashvm.h#L46) |
-+| `fvm_pbj_filter_extended_grid` | function | [include/flashvm/pbj_filter.h:95](../include/flashvm/pbj_filter.h#L95) |
++| `FVM_DisplayFilter` | struct | [src/render/display_effects.hpp:70](../src/render/display_effects.hpp#L70) |
++| `FVM_FILTER_SHADER` | enum constant | [src/render/display_effects.hpp:27](../src/render/display_effects.hpp#L27) |
++| `fvm_movie_raster_effect` | function | [src/render/movie_raster.hpp:48](../src/render/movie_raster.hpp#L48) |
 +| `fvm_pbj_filter_render_rgba8` | function | [include/flashvm/pbj_filter_render.h:60](../include/flashvm/pbj_filter_render.h#L60) |
-+| `fvm_pbj_float_rgba8_region` | function | [include/flashvm/pbj_rgba.h:61](../include/flashvm/pbj_rgba.h#L61) |
-+| `FVM_PBJ_GRID_NO_COORDINATE` | macro / define | [include/flashvm/pbj_grid.h:13](../include/flashvm/pbj_grid.h#L13) |
-+| `fvm_pbj_number_plan_create` | function | [include/flashvm/pbj_number_plan.h:22](../include/flashvm/pbj_number_plan.h#L22) |
-+| `fvm_pbj_rgba8_texture` | function | [include/flashvm/pbj_rgba.h:45](../include/flashvm/pbj_rgba.h#L45) |
-+| `FVM_PBJ_TEXTURE_MAX_EXTENT` | macro / define | [include/flashvm/pbj_texture.h:13](../include/flashvm/pbj_texture.h#L13) |
-+| `FVM_PbjFilterRender` | struct | [include/flashvm/pbj_filter_render.h:18](../include/flashvm/pbj_filter_render.h#L18) |
-+| `FVM_RasterSurface` | struct | [include/flashvm/raster.h:16](../include/flashvm/raster.h#L16) |
-+| `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |
-+| `FVM_UNSUPPORTED` | enum constant | [include/flashvm/flashvm.h:48](../include/flashvm/flashvm.h#L48) |
 +<!-- source-links:end -->
-diff --git a/flashVM/doc/PBJ_FILTER_BOUNDS.md b/flashVM/doc/PBJ_FILTER_BOUNDS.md
-index e08a1c63bcb20245942ddf2db018297f7d25a1a0..a5088e3c1b31271be405a2f94da2c35ebd06366a 100644
---- a/flashVM/doc/PBJ_FILTER_BOUNDS.md
-+++ b/flashVM/doc/PBJ_FILTER_BOUNDS.md
-@@ -17,6 +17,8 @@ This is geometry, not an allocation or image filter. Extreme historical wrapping
- 
- For actual filter application use [fvm_pbj_filter_extended_grid](FVM_PBJ_FILTER_EXTENDED_GRID.md) to preserve source-local coordinates and obtain the visible output window.
- 
-+See [fvm_pbj_filter_render_rgba8](FVM_PBJ_FILTER_RENDER_RGBA8.md) for complete native filter execution over RGBA using private scratch buffers.
+diff --git a/flashVM/doc/PBJ_SHADER_LAYER.ru.md b/flashVM/doc/PBJ_SHADER_LAYER.ru.md
+new file mode 100644
+index 0000000000000000000000000000000000000000..1ec20397392b7caa4230f6f9c47c05aa5a80724a
+--- /dev/null
++++ b/flashVM/doc/PBJ_SHADER_LAYER.ru.md
+@@ -0,0 +1,79 @@
++# Нативные удерживаемые растровые слои PBJ
 +
- <!-- source-links:start -->
- ## Исходники / Source declarations
- 
-@@ -29,6 +31,7 @@ Source line links describe the current checkout, including in historical notes.
- | `fvm_pbj_filter_bounds` | function | [include/flashvm/pbj_filter.h:40](../include/flashvm/pbj_filter.h#L40) |
- | `fvm_pbj_filter_extended_grid` | function | [include/flashvm/pbj_filter.h:95](../include/flashvm/pbj_filter.h#L95) |
- | `fvm_pbj_filter_region` | function | [include/flashvm/pbj_filter.h:64](../include/flashvm/pbj_filter.h#L64) |
-+| `fvm_pbj_filter_render_rgba8` | function | [include/flashvm/pbj_filter_render.h:60](../include/flashvm/pbj_filter_render.h#L60) |
- | `FVM_PbjFilterBounds` | struct | [include/flashvm/pbj_filter.h:21](../include/flashvm/pbj_filter.h#L21) |
- | `FVM_PbjFilterExtensions` | struct | [include/flashvm/pbj_filter.h:14](../include/flashvm/pbj_filter.h#L14) |
- | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |
-diff --git a/flashVM/doc/PBJ_FILTER_BOUNDS.ru.md b/flashVM/doc/PBJ_FILTER_BOUNDS.ru.md
-index 20fd79ea335096b5f06d486cee7f3a9855e3d8f5..a16128b2243c9a320bc5c2a30054ec40db6a139f 100644
---- a/flashVM/doc/PBJ_FILTER_BOUNDS.ru.md
-+++ b/flashVM/doc/PBJ_FILTER_BOUNDS.ru.md
-@@ -17,6 +17,8 @@ FVM_Result fvm_pbj_filter_bounds(uint32_t width, uint32_t height,
- 
- Для применения фильтра используйте [fvm_pbj_filter_extended_grid](FVM_PBJ_FILTER_EXTENDED_GRID.ru.md), чтобы сохранить локальные координаты источника и получить видимое выходное окно.
- 
-+См. [fvm_pbj_filter_render_rgba8](FVM_PBJ_FILTER_RENDER_RGBA8.ru.md) для полного исполнения нативного фильтра над RGBA с частными буферами.
++[English](PBJ_SHADER_LAYER.md) · [Нативный API фильтра C](FVM_PBJ_FILTER_RENDER_RGBA8.ru.md) · [Туториал](../examples/embedding/pbj_shader_layer/README.ru.md)
 +
- <!-- source-links:start -->
- ## Исходники / Source declarations
- 
-@@ -29,6 +31,7 @@ Source line links describe the current checkout, including in historical notes.
- | `fvm_pbj_filter_bounds` | function | [include/flashvm/pbj_filter.h:40](../include/flashvm/pbj_filter.h#L40) |
- | `fvm_pbj_filter_extended_grid` | function | [include/flashvm/pbj_filter.h:95](../include/flashvm/pbj_filter.h#L95) |
- | `fvm_pbj_filter_region` | function | [include/flashvm/pbj_filter.h:64](../include/flashvm/pbj_filter.h#L64) |
++Независимая растровая запись фильма владеет командами рисования и числовыми
++настройками фильтров отдельно от VM, в которой была создана сцена.
++Нативный вариант слоя PBJ теперь содержит копии байтов программы,
++точных параметров, смещения координат XY, индекса основной текстуры и
++знаковых полей в пикселях. Он исполняется через общий C90-сервис
++[fvm_pbj_filter_render_rgba8](FVM_PBJ_FILTER_RENDER_RGBA8.ru.md);
++не сохраняет управляемые Shader, ShaderData, BitmapData или вызов ActionScript.
++
++## Конвейер
++
++1. Нативный вызывающий инициализирует внутренний [`FVM_DisplayFilter`](../src/render/display_effects.hpp#L70)
++   с видом [`FVM_FILTER_SHADER`](../src/render/display_effects.hpp#L27) и передаёт PBJ из исходников, копии входных
++   ячеек, смещение координат или маркер, индекс источника и расширения.
++2. Внутренний [`fvm_movie_raster_effect`](../src/render/movie_raster.hpp#L48) забирает упорядоченный список
++   фильтров в запись. Учёт памяти записи включает байты программы и
++   параметры. Нативный ключ кэша содержит полные данные, а не указатель.
++3. Запись консервативно рассчитывает рабочий слой с положительными полями
++   с каждой стороны. Целый источник воспроизводится до обрезки выходных
++   пикселей по окну. Если необходимый рабочий растр получить нельзя,
++   вернуть отказ, а не подставлять источник, обрезанный окном.
++4. [Нативный адаптер слоя](../src/render/display_filter_shader.cpp)
++   измеряет текущее ненулевое альфа-покрытие, принимает этот прямоугольник
++   как источник, компилирует копию программы PBJ и запускает C-сервис для
++   вычисления расширенной сетки в приватный прозрачный растр.
++5. Фильтр заменяет отдельный слой только после успеха, включая очистку
++   старых пикселей, удалённых отрицательными полями. Заполнение строк не
++   меняется. Композиция и существующий удерживаемый кэш используют готовые
++   пиксели.
++
++## Текущий конечный профиль и границы
++
++Это **поддержка нативного рендерера**, а не привязка
++`DisplayObject.filters = [new ShaderFilter(...)]` в ActionScript.
++Управляемый setter пока явно отклоняет вариант; скрытой подмены нет.
++
++Источник — плотный прямоугольник ненулевой альфы текущего отдельного растра
++в экранных пикселях. Пустое покрытие не требует операции; пустой выход
++очищает слой. Текущий нативный профиль принимает одну объявленную
++четырёхканальную текстуру и выход RGB/RGBA, копии ячеек параметров и явный
++индекс источника. Прочие текстуры поддерживает независимый C API, но пока
++не удерживаемая нагрузка слоя. Используется существующий проверенный
++конечный план, прямой RGBA, ноль за источником; без GPU и сертификации
++исторической альфы/геометрии. Предел оси рабочего растра — 4096;
++частные растровые и float-буферы учитываются в существующем временном
++лимите воспроизведения. Выделения декодера и плана отдельно ограничены
++пределами C-разборщика и компилятора PBJ. Нативное исполнение синхронное;
++в этом адаптере пока нет отмены опросом VM. Границы внесены в
++[журнал хоста и совместимости](SWF_HOST_LIMITS.ru.md).
++
++Новый [исполняемый туториал C++98](../examples/embedding/pbj_shader_layer/README.ru.md)
++помещает красный прямоугольник полностью за окном и применяет оригинальный
++шейдер, принудительно задающий непрозрачную альфу: после расширения в окне
++видны два чёрных пикселя. [Регрессия](../tests/display_shader_filter.cpp)
++также проверяет отрицательные поля, атомарный отказ бюджета, сохранение
++заполнения и инвалидирование кэша после изменения байткода. Ядро сервиса
++фильтра на C90; внутренний C++ API записи — не новый публичный ABI.
++Следующий шаг — снять состояние управляемого ShaderFilter в
++потоке-владельце VM, передать его независимому рендереру и проверить
++присваивание фильтра сцене интерпретатором и JIT по независимым пиксельным
++ожиданиям.
++
++<!-- source-links:start -->
++## Исходники / Source declarations
++
++Ссылки ведут к объявлениям/определениям в текущем дереве исходников;
++номера строк обновляются скриптом `scripts/link_documentation_sources.py`.
++Source line links describe the current checkout, including in historical notes.
++
++| Символ / Symbol | Вид / Kind | Исходник / Source |
++| --- | --- | --- |
++| `FVM_DisplayFilter` | struct | [src/render/display_effects.hpp:70](../src/render/display_effects.hpp#L70) |
++| `FVM_FILTER_SHADER` | enum constant | [src/render/display_effects.hpp:27](../src/render/display_effects.hpp#L27) |
++| `fvm_movie_raster_effect` | function | [src/render/movie_raster.hpp:48](../src/render/movie_raster.hpp#L48) |
 +| `fvm_pbj_filter_render_rgba8` | function | [include/flashvm/pbj_filter_render.h:60](../include/flashvm/pbj_filter_render.h#L60) |
- | `FVM_PbjFilterBounds` | struct | [include/flashvm/pbj_filter.h:21](../include/flashvm/pbj_filter.h#L21) |
- | `FVM_PbjFilterExtensions` | struct | [include/flashvm/pbj_filter.h:14](../include/flashvm/pbj_filter.h#L14) |
- | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |
++<!-- source-links:end -->
 diff --git a/flashVM/doc/SWF13_3D_PROGRESS.md b/flashVM/doc/SWF13_3D_PROGRESS.md
-index 297e8f8b1640791e93899c47b23a66c320d4ab9f..7ae8d3a2d574802eadb50bf1f6476079f4adb46d 100644
+index 7ae8d3a2d574802eadb50bf1f6476079f4adb46d..721ae8ae4a4f03fda4ee0b24ab48d0b48a2192fc 100644
 --- a/flashVM/doc/SWF13_3D_PROGRESS.md
 +++ b/flashVM/doc/SWF13_3D_PROGRESS.md
 @@ -4,6 +4,18 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
  
  [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
  
-+## 0.2619 — R08 · Independent native PBJ raster filter execution
++## 0.2620 — R08 · Detached ShaderFilter layer in the native renderer
 +
-+[fvm_pbj_filter_render_rgba8](FVM_PBJ_FILTER_RENDER_RGBA8.md) combines texture
-+snapshots, the extended grid and atomic clipped straight-RGBA8 publication
-+in one C90 call without managed references or hidden allocation. Accepts a
-+compiled plan, exact uniforms, explicit primary texture index, additional
-+sampler and work poll. The source-built [C tutorial](../examples/embedding/pbj_filter_render/README.md)
-+checks transparent expansion and preserved pitch padding. Native regression
-+checks overlapping rasters, extra texture, capacity failures and last-sample
-+cancellation. This is an independent raster layer service; retaining filters
-+on scene objects and replay integration remain open.
++The [native PBJ layer](PBJ_SHADER_LAYER.md) retains program bytes, numbers,
++texture index and margins without VM references. The recorder accounts for
++their storage and full cache key; raster replay preserves the complete
++offscreen source and replaces the isolated plane via the common C90 filter
++on success. The [C++98 tutorial](../examples/embedding/pbj_shader_layer/README.md)
++and regression cover offscreen input, crop, padding, budget refusal and cache
++identity. Initial native one-texture nonzero-alpha bounds profile; managed
++DisplayObject.filters assignment, layer extra textures, VM cancellation
++and historical geometry remain open.
 +
- ## 0.2618 — R08 · VM-independent pitched RGBA exchange for PBJ
+ ## 0.2619 — R08 · Independent native PBJ raster filter execution
  
- The [texture snapshot C API](FVM_PBJ_RGBA8_TEXTURE.md) accepts a pitched
-@@ -2165,6 +2177,7 @@ Source line links describe the current checkout, including in historical notes.
- | `fvm_fte_line_layout_dispose` | function | [src/avm2/fte_line_layout.h:102](../src/avm2/fte_line_layout.h#L102) |
- | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
- | `FVM_NOT_FOUND` | enum constant | [include/flashvm/flashvm.h:49](../include/flashvm/flashvm.h#L49) |
-+| `fvm_pbj_filter_render_rgba8` | function | [include/flashvm/pbj_filter_render.h:60](../include/flashvm/pbj_filter_render.h#L60) |
- | `fvm_pbj_float_rgba8` | function | [include/flashvm/pbj_rgba.h:28](../include/flashvm/pbj_rgba.h#L28) |
- | `fvm_pbj_number_grid_run_range` | function | [include/flashvm/pbj_number_plan.h:68](../include/flashvm/pbj_number_plan.h#L68) |
- | `fvm_pbj_open` | function | [include/flashvm/pbj.h:70](../include/flashvm/pbj.h#L70) |
+ [fvm_pbj_filter_render_rgba8](FVM_PBJ_FILTER_RENDER_RGBA8.md) combines texture
 diff --git a/flashVM/doc/SWF13_3D_PROGRESS.ru.md b/flashVM/doc/SWF13_3D_PROGRESS.ru.md
-index 1eb1223a480cc712aab2695139a1bdde44befdef..097fe9daf961cb50853ea4cc7f3d0f61d0f62b9b 100644
+index 097fe9daf961cb50853ea4cc7f3d0f61d0f62b9b..97a7fcf36554a851d1da333d2b90a66ec31175b9 100644
 --- a/flashVM/doc/SWF13_3D_PROGRESS.ru.md
 +++ b/flashVM/doc/SWF13_3D_PROGRESS.ru.md
 @@ -4,6 +4,18 @@
  
  [English](SWF13_3D_PROGRESS.md) · [Роадмап R01–R55](SWF13_3D_ROADMAP.ru.md)
  
-+## 0.2619 — R08 · Независимое нативное исполнение фильтра PBJ
++## 0.2620 — R08 · Независимый слой ShaderFilter в нативном рендерере
 +
-+[fvm_pbj_filter_render_rgba8](FVM_PBJ_FILTER_RENDER_RGBA8.ru.md) объединяет
-+снимок текстуры, расширенную сетку и атомарную отсечённую публикацию RGBA
-+в одном C90-вызове без управляемых ссылок или скрытых выделений. Принимает
-+скомпилированный план, точные параметры, явно указанный индекс основной
-+текстуры, дополнительные выборки и опрос работы. [Туториал C](../examples/embedding/pbj_filter_render/README.ru.md)
-+из исходников проверяет прозрачность расширения и заполнение строк.
-+Нативная регрессия проверяет пересекающиеся растры, дополнительную текстуру,
-+ошибки ёмкости и отмену последнего отсчёта. Это самостоятельный сервис
-+растрового слоя; удержание фильтра объектом сцены и адаптер слоя ещё открыты.
++[Нативный слой PBJ](PBJ_SHADER_LAYER.ru.md) удерживает байты программы, числовые
++параметры, индекс текстуры и расширения без ссылок VM. Запись учитывает их
++размер и весь ключ кэша; растеризация сохраняет полный источник за пределами
++окна и заменяет отдельный слой через общий C90-фильтр при успехе.
++[Туториал C++98](../examples/embedding/pbj_shader_layer/README.ru.md) и регрессия
++проверяют внеэкранный источник, обрезку, заполнение строк, отказ бюджета и кэш.
++Это начальный нативный однотекстурный профиль по ненулевой альфа-области;
++управляемое присваивание DisplayObject.filters, прочие текстуры слоя,
++отмена опросом VM и историческая геометрия открыты.
 +
- ## 0.2618 — R08 · Независимый от VM обмен прямым RGBA для PBJ
+ ## 0.2619 — R08 · Независимое нативное исполнение фильтра PBJ
  
- [C API снимка текстуры](FVM_PBJ_RGBA8_TEXTURE.ru.md) принимает растровый
-@@ -2189,6 +2201,7 @@ Source line links describe the current checkout, including in historical notes.
- | `fvm_fte_line_layout_dispose` | function | [src/avm2/fte_line_layout.h:102](../src/avm2/fte_line_layout.h#L102) |
- | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
- | `FVM_NOT_FOUND` | enum constant | [include/flashvm/flashvm.h:49](../include/flashvm/flashvm.h#L49) |
-+| `fvm_pbj_filter_render_rgba8` | function | [include/flashvm/pbj_filter_render.h:60](../include/flashvm/pbj_filter_render.h#L60) |
- | `fvm_pbj_float_rgba8` | function | [include/flashvm/pbj_rgba.h:28](../include/flashvm/pbj_rgba.h#L28) |
- | `fvm_pbj_number_grid_run_range` | function | [include/flashvm/pbj_number_plan.h:68](../include/flashvm/pbj_number_plan.h#L68) |
- | `fvm_pbj_open` | function | [include/flashvm/pbj.h:70](../include/flashvm/pbj.h#L70) |
+ [fvm_pbj_filter_render_rgba8](FVM_PBJ_FILTER_RENDER_RGBA8.ru.md) объединяет
+diff --git a/flashVM/doc/SWF_HOST_LIMITS.md b/flashVM/doc/SWF_HOST_LIMITS.md
+index 82eb54a3a34ba94635dda7577925f30a30685598..293f2ce1013f3751a510885735e8022cf06c76e3 100644
+--- a/flashVM/doc/SWF_HOST_LIMITS.md
++++ b/flashVM/doc/SWF_HOST_LIMITS.md
+@@ -232,6 +232,8 @@ Use a stable ID, series/commit or run, date, exact attempted operation, observed
+ | L163 / 0.2617 | Whole-source ShaderFilter signed extension rendering uses the shared C90 grid geometry; positive extent enlarged, negative extent cropped, empty extent no-op after plan admission. | Independent historical extension placement not certified. Nonzero sourceRect origin still rejects; pinned compatibility implementation explicitly notes platform-dependent crop/translation. Display ShaderFilter and GPU remain open. [Contract](AVM2_SWF10_SHADER_FILTER.md). |
+ | L164 / 0.2617 | Local attempt to read pinned Ruffle promisor object core/src/bitmap/operations.rs failed with TLS self-signed certificate chain. | No bypass. Already available pinned bitmap_data.rs and documented extent purpose consulted; missing additional reference implementation does not certify historical behavior. |
+ 
++| L165 / 0.2620 | Native retained PBJ layer supports one RGBA source, current nonzero-alpha bounds in device pixels, 4096-pixel work-plane axes and existing raster scratch budget. | Extra retained textures, managed setter, historical alpha/geometry and VM work-poll cancellation remain open. No fallback to a viewport-clipped source on required tile failure. [Native profile](PBJ_SHADER_LAYER.md). |
++
+ <!-- source-links:start -->
+ ## Исходники / Source declarations
+ 
+diff --git a/flashVM/doc/SWF_HOST_LIMITS.ru.md b/flashVM/doc/SWF_HOST_LIMITS.ru.md
+index c48e53d77224225ccf657529035c7094b0921555..78f9d4760b2ab714775f1eb3391fd875d80fbad3 100644
+--- a/flashVM/doc/SWF_HOST_LIMITS.ru.md
++++ b/flashVM/doc/SWF_HOST_LIMITS.ru.md
+@@ -232,6 +232,8 @@
+ | L163 / 0.2617 | Знаковые расширения ShaderFilter целого источника используют общую геометрию сетки C90; положительный размер расширяется, отрицательные расширения обрезают, пустая область не меняет цель после допуска плана. | Историческое размещение не сертифицировано. Ненулевое начало sourceRect по-прежнему отклоняется; закреплённая совместимая реализация явно отмечает платформенные различия отсечения/сдвига. ShaderFilter сцены и GPU открыты. [Контракт](AVM2_SWF10_SHADER_FILTER.ru.md). |
+ | L164 / 0.2617 | Локальная попытка чтения закреплённого promisor-объекта Ruffle core/src/bitmap/operations.rs получила ошибку TLS self-signed certificate chain. | Без обхода. Использованы доступный закреплённый bitmap_data.rs и документированное назначение расширений; недостающий референс не сертифицирует историческое поведение. |
+ 
++| L165 / 0.2620 | Нативный удерживаемый слой PBJ поддерживает один RGBA-источник, текущие границы ненулевой альфы в экранных пикселях, оси рабочего растра до 4096 и существующий временный бюджет растра. | Дополнительные удерживаемые текстуры, управляемое присваивание, историческая альфа/геометрия и отмена опросом VM открыты. Нет подмены источника обрезанным окном при отказе необходимого тайла. [Нативный профиль](PBJ_SHADER_LAYER.ru.md). |
++
+ <!-- source-links:start -->
+ ## Исходники / Source declarations
+ 
 diff --git a/flashVM/examples/README.md b/flashVM/examples/README.md
-index 70a11078a030999c5afc2f37e4485595b8d5eedc..7b9e91939cefb7b6151717a385f59db7227f74cb 100644
+index 7b9e91939cefb7b6151717a385f59db7227f74cb..37eaae77b87931a61f6029d0bf1de2d4f79872d2 100644
 --- a/flashVM/examples/README.md
 +++ b/flashVM/examples/README.md
-@@ -138,6 +138,7 @@
-     - [parallel_render](#example-embedding-parallel_render) — <small><em>Синхронные задания и фоновая очередь кадров</em></small>
-     - [pbj_affine_grid](#example-embedding-pbj_affine_grid) — <small><em>C90: аффинная и отображаемая сетка / Affine and mapped PBJ grid</em></small>
-     - [pbj_filter](#example-embedding-pbj_filter) — <small><em>C90: геометрия фильтра PBJ / PBJ filter geometry</em></small>
-+    - [pbj_filter_render](#example-embedding-pbj_filter_render) — <small><em>C90: нативный растровый фильтр PBJ / Native PBJ raster filter</em></small>
-     - [pbj_float](#example-embedding-pbj_float) — <small><em>C90: выполнение float-плана PBJ / PBJ float execution</em></small>
-     - [pbj_flow](#example-embedding-pbj_flow) — <small><em>C90: условные ветви PBJ / PBJ conditions</em></small>
-     - [pbj_grid](#example-embedding-pbj_grid) — <small><em>C90: исполнение сетки PBJ / PBJ grid execution</em></small>
-@@ -1732,6 +1733,18 @@ C90: аффинная и отображаемая сетка / Affine and mapped
+@@ -151,6 +151,7 @@
+     - [pbj_records](#example-embedding-pbj_records) — <small><em>C90: каталог записей PBJ / PBJ record directory</em></small>
+     - [pbj_rgba](#example-embedding-pbj_rgba) — <small><em>C90: преобразование цвета PBJ / PBJ color conversion</em></small>
+     - [pbj_sample_plan](#example-embedding-pbj_sample_plan) — <small><em>C90: текстурный план PBJ / Sampled PBJ plan</em></small>
++    - [pbj_shader_layer](#example-embedding-pbj_shader_layer) — <small><em>C++98: независимый слой PBJ / Detached PBJ layer</em></small>
+     - [pbj_typed](#example-embedding-pbj_typed) — <small><em>C90: типизированные регистры PBJ / Typed PBJ registers</em></small>
+     - [pbj_vector](#example-embedding-pbj_vector) — <small><em>C90: векторная математика PBJ / PBJ vector math</em></small>
+     - [projective_paint](#example-embedding-projective_paint) — <small><em>C89: обратная проекция / Inverse projection</em></small>
+@@ -1889,6 +1890,18 @@ C90: явный исторический профиль PBJ / Explicit historica
  
  [К оглавлению](#оглавление).
  
-+<a id="example-embedding-pbj_filter_render"></a>
-+#### pbj_filter_render
++<a id="example-embedding-pbj_shader_layer"></a>
++#### pbj_shader_layer
 +
-+**Тип / Type:** исполняемый C90 / runnable C90.
-+**README:** [EN](embedding/pbj_filter_render/README.md) / [RU](embedding/pbj_filter_render/README.ru.md).
++**Тип / Type:** исполняемый C++98 / runnable C++98.
++**README:** [EN](embedding/pbj_shader_layer/README.md) / [RU](embedding/pbj_shader_layer/README.ru.md).
 +
-+Исполняет PBJ над растровым слоем без VM с частными буферами. Runs PBJ over a native raster layer without VM using private buffers.
++Записывает и воспроизводит независимый слой PBJ за пределами окна. Records and replays a detached offscreen PBJ layer.
 +
-+[main.c](embedding/pbj_filter_render/main.c) · [C API EN](../doc/FVM_PBJ_FILTER_RENDER_RGBA8.md) / [RU](../doc/FVM_PBJ_FILTER_RENDER_RGBA8.ru.md).
++[main.cpp](embedding/pbj_shader_layer/main.cpp) · [Guide EN](../doc/PBJ_SHADER_LAYER.md) / [RU](../doc/PBJ_SHADER_LAYER.ru.md).
 +
 +[К оглавлению](#оглавление).
 +
- <a id="example-embedding-pbj_float"></a>
- #### pbj_float
+ <a id="example-embedding-pbj_typed"></a>
+ #### pbj_typed
  
-@@ -3514,6 +3527,7 @@ Source line links describe the current checkout, including in historical notes.
- - [resurrection — embedding/resurrection](#example-embedding-resurrection)
- - [pbj_affine_grid — embedding/pbj_affine_grid](#example-embedding-pbj_affine_grid)
- - [pbj_filter — embedding/pbj_filter](#example-embedding-pbj_filter)
-+- [pbj_filter_render — embedding/pbj_filter_render](#example-embedding-pbj_filter_render)
- - [pbj_float — embedding/pbj_float](#example-embedding-pbj_float)
- - [pbj_flow — embedding/pbj_flow](#example-embedding-pbj_flow)
- - [pbj_grid — embedding/pbj_grid](#example-embedding-pbj_grid)
-diff --git a/flashVM/examples/embedding/pbj_filter_render/README.md b/flashVM/examples/embedding/pbj_filter_render/README.md
+@@ -3540,6 +3553,7 @@ Source line links describe the current checkout, including in historical notes.
+ - [pbj_records — embedding/pbj_records](#example-embedding-pbj_records)
+ - [pbj_rgba — embedding/pbj_rgba](#example-embedding-pbj_rgba)
+ - [pbj_sample_plan — embedding/pbj_sample_plan](#example-embedding-pbj_sample_plan)
++- [pbj_shader_layer — embedding/pbj_shader_layer](#example-embedding-pbj_shader_layer)
+ - [pbj_typed — embedding/pbj_typed](#example-embedding-pbj_typed)
+ - [pbj_vector — embedding/pbj_vector](#example-embedding-pbj_vector)
+ - [projective_paint — embedding/projective_paint](#example-embedding-projective_paint)
+diff --git a/flashVM/examples/embedding/pbj_shader_layer/README.md b/flashVM/examples/embedding/pbj_shader_layer/README.md
 new file mode 100644
-index 0000000000000000000000000000000000000000..52f3604de18bc7f82d12f1a95315fceb3168e154
+index 0000000000000000000000000000000000000000..7ee35afd0a11f4f7cfad33c940b7b2e70e0c5a92
 --- /dev/null
-+++ b/flashVM/examples/embedding/pbj_filter_render/README.md
-@@ -0,0 +1,78 @@
-+# Apply a native Pixel Bender raster filter
++++ b/flashVM/examples/embedding/pbj_shader_layer/README.md
+@@ -0,0 +1,58 @@
++# Record and replay a native PBJ layer
 +
-+[Русский](README.ru.md) · [API reference](../../../doc/FVM_PBJ_FILTER_RENDER_RGBA8.md)
++[Русский](README.ru.md) · [Native layer guide](../../../doc/PBJ_SHADER_LAYER.md) · [Public C filter API](../../../doc/FVM_PBJ_FILTER_RENDER_RGBA8.md)
 +
-+## What this example demonstrates
++## Build
 +
-+An application may use FlashVM's C PBJ filter path without constructing a
-+display list, a ShaderFilter object or a BitmapData. This example compiles
-+an original one-instruction shader and filters a host-owned RGBA image with
-+signed output extensions. The same low-level texture, grid and output
-+conversion services are used by AVM2 ShaderFilter. This is not yet a
-+display-list filter assignment example.
-+
-+## Build and run
-+
-+Enable FlashVM embedding examples in the usual build, and build target
-+`flashvm_examples_embedding_pbj_filter_render_main`. No Flex/ASC or graphics
-+backend is required. For a standalone C90 demonstration from the `flashVM`
-+component directory:
-+
-+```sh
-+cc -std=c90 -Iinclude src/capi/pbj*.c \
-+    examples/embedding/pbj_filter_render/main.c -lm -o /tmp/pbj-filter-render
-+/tmp/pbj-filter-render
-+```
++Enable an AGG or Cairo raster backend and the embedding examples in the
++usual FlashVM build. Build and run target
++`flashvm_examples_embedding_pbj_shader_layer_main`. A build without a raster
++backend explicitly skips the example (exit 77). The example is C++98 and
++uses the current internal recording interface without creating a VM.
 +
 +## Walkthrough
 +
-+1. [main.c](main.c) defines original PBJ wire instructions: version 1,
-+   float2 `_OutCoord` at register 0, float4 output at register 1, texture
-+   index 7, and nearest sample into register 1.
-+2. [fvm_pbj_open](../../../doc/PBJ_RECORDS.md) decodes the bytes.
-+   [fvm_pbj_number_plan_create](../../../doc/PBJ_NUMBER_PLAN.md) compiles
-+   a sampled CPU plan. The decoder can immediately be released.
-+3. The native source raster has one RGBA pixel. The destination has three
-+   pixels and two padding bytes initially filled with 42. A four-float
-+   texture snapshot and twelve-float output grid supply all temporary storage.
-+4. The request names source texture index 7 and coordinate offset 0.
-+   Extensions left/right = 1 put the original source at destination x=1.
-+   The source texture uses zero outside its extent. Set transparent=1,
-+   leaving RGB and alpha straight, and run
-+   [fvm_pbj_filter_render_rgba8](../../../doc/FVM_PBJ_FILTER_RENDER_RGBA8.md).
-+5. Destroy the compiled plan, check the return status, and print the target.
-+   The stack buffers need no release.
++- [main.cpp](main.cpp) constructs an original PBJ shader: sample the primary
++  RGBA image with nearest sampling, then load 1 into output alpha. The two
++  adjacent input cells hold _OutCoord for the grid. The recorded copy
++  names source texture index 7.
++- The right extension is two pixels. Create a 4 × 1 native viewport
++  and a one-pixel red path in x = -1…0, entirely outside it.
++- [`fvm_movie_raster_effect`](../../../src/render/movie_raster.hpp#L48) transfers the filter command into the
++  detached parent recording and returns its child recording; write the
++  rectangle into that child. The filter service
++  [fvm_pbj_filter_render_rgba8](../../../doc/FVM_PBJ_FILTER_RENDER_RGBA8.md)
++  receives the fully rendered source and computes the signed grid.
++- Replay into the host's RGBA array. Inside the extra two pixels, the
++  source is zero but the shader forces opaque alpha. The original source's
++  color stays outside the viewport. The last two pixels stay transparent.
++- Destroy the original path and the parent recording; the latter owns
++  its child. Check the replay status before reading the destination.
 +
 +Expected output:
 +
 +```text
++0 0 0 255
++0 0 0 255
 +0 0 0 0
-+23 45 67 255
 +0 0 0 0
-+padding: 42 42
 +```
 +
-+Change the scratch output count from 12 to 11: the call returns
-+[FVM_INVALID_ARGUMENT](../../../include/flashvm/flashvm.h#L47) and the program exits with code 2 before printing.
-+A program/decoder failure returns 1. The
-+[native regression](../../../tests/pbj_filter_render.c) also exercises
-+aliased images, extra texture callbacks and cancellation after all but the
-+last sample. For general dimensions use
-+[fvm_pbj_filter_extended_grid](../../../doc/FVM_PBJ_FILTER_EXTENDED_GRID.md)
-+to derive the output size and verify arithmetic before allocating arrays.
++Set the right extension to 1 to obtain just one visible black pixel.
++The internal [regression](../../../tests/display_shader_filter.cpp) verifies
++the full-source tile, negative extents, budget refusal, and cache invalidation.
++The example deliberately targets the native renderer; managed ShaderFilter
++assignment is not yet available.
 +
 +<!-- source-links:start -->
 +## Исходники / Source declarations
@@ -540,79 +472,58 @@ index 0000000000000000000000000000000000000000..52f3604de18bc7f82d12f1a95315fceb
 +
 +| Символ / Symbol | Вид / Kind | Исходник / Source |
 +| --- | --- | --- |
-+| `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../../../include/flashvm/flashvm.h#L47) |
-+| `fvm_pbj_filter_extended_grid` | function | [include/flashvm/pbj_filter.h:95](../../../include/flashvm/pbj_filter.h#L95) |
++| `fvm_movie_raster_effect` | function | [src/render/movie_raster.hpp:48](../../../src/render/movie_raster.hpp#L48) |
 +| `fvm_pbj_filter_render_rgba8` | function | [include/flashvm/pbj_filter_render.h:60](../../../include/flashvm/pbj_filter_render.h#L60) |
-+| `fvm_pbj_number_plan_create` | function | [include/flashvm/pbj_number_plan.h:22](../../../include/flashvm/pbj_number_plan.h#L22) |
-+| `fvm_pbj_open` | function | [include/flashvm/pbj.h:70](../../../include/flashvm/pbj.h#L70) |
 +<!-- source-links:end -->
-diff --git a/flashVM/examples/embedding/pbj_filter_render/README.ru.md b/flashVM/examples/embedding/pbj_filter_render/README.ru.md
+diff --git a/flashVM/examples/embedding/pbj_shader_layer/README.ru.md b/flashVM/examples/embedding/pbj_shader_layer/README.ru.md
 new file mode 100644
-index 0000000000000000000000000000000000000000..f5ffe519cd448d34efd988709e91aac88a4a63cd
+index 0000000000000000000000000000000000000000..b97bbf3723aae0b8894351f212eb0ab6540cba4b
 --- /dev/null
-+++ b/flashVM/examples/embedding/pbj_filter_render/README.ru.md
-@@ -0,0 +1,77 @@
-+# Применение нативного растрового фильтра Pixel Bender
++++ b/flashVM/examples/embedding/pbj_shader_layer/README.ru.md
+@@ -0,0 +1,56 @@
++# Запись и воспроизведение нативного слоя PBJ
 +
-+[English](README.md) · [Справочник API](../../../doc/FVM_PBJ_FILTER_RENDER_RGBA8.ru.md)
++[English](README.md) · [Описание нативного слоя](../../../doc/PBJ_SHADER_LAYER.ru.md) · [Публичный API фильтра C](../../../doc/FVM_PBJ_FILTER_RENDER_RGBA8.ru.md)
 +
-+## Что показывает пример
++## Сборка
 +
-+Приложение может использовать C-сервис PBJ FlashVM без создания списка
-+отображения, объекта ShaderFilter или BitmapData. Пример компилирует
-+оригинальный шейдер из одной команды и фильтрует принадлежащий хосту RGBA
-+со знаковыми расширениями результата. Те же нижние сервисы текстуры, сетки и
-+преобразования используются в AVM2 ShaderFilter. Это пока не пример
-+присваивания фильтра объекту сцены.
-+
-+## Сборка и запуск
-+
-+Включить примеры встраивания FlashVM обычной сборкой и собрать цель
-+`flashvm_examples_embedding_pbj_filter_render_main`. Flex/ASC или графический
-+бэкенд не нужны. Для отдельной демонстрации C90 из каталога компонента
-+`flashVM`:
-+
-+```sh
-+cc -std=c90 -Iinclude src/capi/pbj*.c \
-+    examples/embedding/pbj_filter_render/main.c -lm -o /tmp/pbj-filter-render
-+/tmp/pbj-filter-render
-+```
++Включить растр AGG или Cairo и примеры встраивания обычной сборкой FlashVM.
++Собрать и запустить цель `flashvm_examples_embedding_pbj_shader_layer_main`.
++Сборка без графического бэкенда явно пропускает пример (код 77).
++Пример на C++98 использует текущее внутреннее API записи без создания VM.
 +
 +## Разбор
 +
-+1. [main.c](main.c) задаёт оригинальные команды формата PBJ: версия 1,
-+   float2 `_OutCoord` в регистре 0, float4 выход в регистре 1, текстура с
-+   индексом 7 и ближайшая выборка в регистр 1.
-+2. [fvm_pbj_open](../../../doc/PBJ_RECORDS.ru.md) декодирует байты.
-+   [fvm_pbj_number_plan_create](../../../doc/PBJ_NUMBER_PLAN.ru.md) компилирует
-+   CPU-план с выборкой. Декодер немедленно освобождается.
-+3. Нативный источник — один пиксель RGBA. Цель имеет три пикселя и два
-+   байта заполнения, первоначально равных 42. Снимок из четырёх float и
-+   выход из двенадцати float дают всю промежуточную память.
-+4. Запрос указывает индекс текстуры источника 7 и смещение координат 0.
-+   Расширения слева/справа = 1 помещают исходный пиксель в x=1 назначения.
-+   За границами источника получается ноль. Установить transparent=1,
-+   сохраняя прямые RGB и альфу, и вызвать
-+   [fvm_pbj_filter_render_rgba8](../../../doc/FVM_PBJ_FILTER_RENDER_RGBA8.ru.md).
-+5. Освободить скомпилированный план, проверить статус и вывести цель.
-+   Буферы на стеке не требуют освобождения.
++- [main.cpp](main.cpp) создаёт оригинальный PBJ-шейдер: ближайшая выборка
++  основной картинки RGBA, затем загрузка 1 в выходную альфу. Две соседние
++  входные ячейки хранят _OutCoord для сетки. Записанная копия указывает
++  индекс источника 7.
++- Расширение справа равно двум пикселям. Создать нативное окно 4 × 1
++  и красный контур в один пиксель в x = -1…0, полностью за окном.
++- [`fvm_movie_raster_effect`](../../../src/render/movie_raster.hpp#L48) передаёт команду фильтра независимой записи
++  родителя и возвращает запись потомка; записать прямоугольник в потомка.
++  Сервис [fvm_pbj_filter_render_rgba8](../../../doc/FVM_PBJ_FILTER_RENDER_RGBA8.ru.md)
++  получает полностью отрисованный источник и вычисляет знаковую сетку.
++- Воспроизвести запись в массив RGBA хоста. В дополнительных двух пикселях
++  источник даёт ноль, но шейдер задаёт непрозрачную альфу. Цвет исходного
++  пикселя остаётся за окном. Последние два пикселя прозрачны.
++- Освободить исходный контур и запись родителя, которая владеет потомком.
++  Проверить статус воспроизведения до чтения назначения.
 +
 +Ожидаемый вывод:
 +
 +```text
++0 0 0 255
++0 0 0 255
 +0 0 0 0
-+23 45 67 255
 +0 0 0 0
-+padding: 42 42
 +```
 +
-+Замените число ячеек выходного буфера с 12 на 11: вызов вернёт
-+[FVM_INVALID_ARGUMENT](../../../include/flashvm/flashvm.h#L47), программа завершится с кодом 2 без вывода.
-+Ошибка программы или декодера даёт 1. [Нативная регрессия](../../../tests/pbj_filter_render.c)
-+дополнительно проверяет пересекающиеся растры, выборку внешней текстуры
-+и отмену после всех отсчётов, кроме последнего. Для произвольных размеров
-+используйте [fvm_pbj_filter_extended_grid](../../../doc/FVM_PBJ_FILTER_EXTENDED_GRID.ru.md),
-+чтобы получить размеры и проверить арифметику до выделения массивов.
++Установите правое расширение в 1, чтобы получить один видимый чёрный пиксель.
++Внутренняя [регрессия](../../../tests/display_shader_filter.cpp) проверяет
++полный рабочий растр источника, отрицательные поля, отказ бюджета и
++инвалидирование кэша. Этот пример предназначен для нативного рендерера;
++присваивание управляемого ShaderFilter ещё недоступно.
 +
 +<!-- source-links:start -->
 +## Исходники / Source declarations
@@ -623,31 +534,501 @@ index 0000000000000000000000000000000000000000..f5ffe519cd448d34efd988709e91aac8
 +
 +| Символ / Symbol | Вид / Kind | Исходник / Source |
 +| --- | --- | --- |
-+| `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../../../include/flashvm/flashvm.h#L47) |
-+| `fvm_pbj_filter_extended_grid` | function | [include/flashvm/pbj_filter.h:95](../../../include/flashvm/pbj_filter.h#L95) |
++| `fvm_movie_raster_effect` | function | [src/render/movie_raster.hpp:48](../../../src/render/movie_raster.hpp#L48) |
 +| `fvm_pbj_filter_render_rgba8` | function | [include/flashvm/pbj_filter_render.h:60](../../../include/flashvm/pbj_filter_render.h#L60) |
-+| `fvm_pbj_number_plan_create` | function | [include/flashvm/pbj_number_plan.h:22](../../../include/flashvm/pbj_number_plan.h#L22) |
-+| `fvm_pbj_open` | function | [include/flashvm/pbj.h:70](../../../include/flashvm/pbj.h#L70) |
 +<!-- source-links:end -->
-diff --git a/flashVM/examples/embedding/pbj_filter_render/main.c b/flashVM/examples/embedding/pbj_filter_render/main.c
+diff --git a/flashVM/examples/embedding/pbj_shader_layer/main.cpp b/flashVM/examples/embedding/pbj_shader_layer/main.cpp
 new file mode 100644
-index 0000000000000000000000000000000000000000..a149fb4533ecf2f1a93605c48196f48be9260c7d
+index 0000000000000000000000000000000000000000..34e928f905f19ed136b7be99776a589758f3b0fb
 --- /dev/null
-+++ b/flashVM/examples/embedding/pbj_filter_render/main.c
-@@ -0,0 +1,88 @@
++++ b/flashVM/examples/embedding/pbj_shader_layer/main.cpp
+@@ -0,0 +1,106 @@
 +/* Copyright (c) 2026 bhgv
-+ * EN: Apply an original nearest-sampling PBJ shader to pitched native RGBA.
-+ * RU: Применить оригинальный PBJ-шейдер ближайшей выборки к нативному RGBA.
++ * EN: Record a native filtered layer and replay its offscreen extension.
++ * RU: Записать нативный слой с фильтром и вывести расширение за пределы окна.
 + */
-+#include <stdio.h>
-+#include <string.h>
++#include "../../../src/render/movie_raster.hpp"
++#include <cstdio>
++
++#if !defined(NO_GRAPHICS)
++namespace
++{
++/* EN: Fill the private renderer descriptor with an original PBJ shader.
++ * RU: Заполнить закрытое описание рендерера оригинальным PBJ-шейдером. */
++FVM_DisplayFilter filter()
++{
++    const unsigned char code[] = {
++        FVM_PBJ_OP_VERSION, 1, 0, 0, 0,
++        FVM_PBJ_OP_PARAMETER, 1, 2, 0, 0, 12, '_', 'O', 'u', 't', 'C', 'o', 'o', 'r', 'd', 0,
++        FVM_PBJ_OP_PARAMETER, 2, 4, 1, 0, 15, 'o', 'u', 't', 0,
++        FVM_PBJ_OP_TEXTURE, 7, 4, 's', 'r', 'c', 0,
++        FVM_PBJ_OP_SAMPLE_NEAREST, 1, 0, 0xf0, 0, 0, 0x10, 7,
++        FVM_PBJ_OP_LOAD, 1, 0, 0x10, 0x3f, 0x80, 0, 0
++    };
++    FVM_DisplayFilter value;
++    value.kind = FVM_FILTER_SHADER;
++    value.shader_code.assign(code, code + sizeof(code));
++    value.shader_input.resize(2);
++    value.shader_coordinate = 0;
++    value.shader_source = 7;
++    value.shader_extensions.right = 2;
++    return value;
++}
++
++
++/* EN: Add a one-pixel offscreen rectangle to an allocated path.
++ * RU: Добавить прямоугольник в один пиксель вне окна в выделенный контур. */
++FVM_Result rectangle(FVM_Path *path)
++{
++    const FVM_PathCommand commands[] = {
++        {FVM_PATH_MOVE, {-1, 0, 0}, {0, 0, 0}},
++        {FVM_PATH_LINE, {0, 0, 0}, {0, 0, 0}},
++        {FVM_PATH_LINE, {0, 0, 0}, {1, 0, 0}},
++        {FVM_PATH_LINE, {-1, 0, 0}, {1, 0, 0}},
++        {FVM_PATH_CLOSE, {0, 0, 0}, {0, 0, 0}}
++    };
++    for (size_t i = 0; i < sizeof(commands) / sizeof(*commands); ++i)
++    {
++        const FVM_Result status = fvm_path_add(path, &commands[i]);
++        if (status != FVM_OK)
++        {
++            return status;
++        }
++    }
++    return FVM_OK;
++}
++}
++#endif
++
++
++/* EN: Create, draw and destroy a detached native recording.
++ * RU: Создать, нарисовать и освободить независимую нативную запись. */
++int main()
++{
++#if defined(NO_GRAPHICS)
++    std::puts("Requires an AGG or Cairo raster backend");
++    return 77;
++#else
++    const FVM_RasterColor transparent = {0, 0, 0, 0};
++    const FVM_RasterColor red = {255, 0, 0, 255};
++    FVM_MovieRaster *owner = fvm_movie_raster_create(4, 1, transparent);
++    FVM_MovieRaster *group = 0;
++    FVM_Path *path = 0;
++    unsigned char pixels[16];
++    FVM_RasterSurface target = {pixels, 4, 1, 16};
++    fvm_detail::vector<FVM_DisplayFilter> effects;
++    effects.push_back(filter());
++    FVM_Result status = owner ? fvm_path_create(&path) : FVM_OUT_OF_MEMORY;
++    if (status == FVM_OK)
++    {
++        status = rectangle(path);
++    }
++    if (status == FVM_OK)
++    {
++        status = fvm_movie_raster_effect(owner, FVM_BLEND_NORMAL, effects, &group, 0, false);
++    }
++    if (status == FVM_OK)
++    {
++        status = fvm_movie_raster_path(group, path, red, 0, 0, false);
++    }
++    if (status == FVM_OK)
++    {
++        status = fvm_movie_raster_draw(owner, &target);
++    }
++    fvm_path_destroy(path);
++    fvm_movie_raster_destroy(owner);
++    if (status != FVM_OK)
++    {
++        return 1;
++    }
++    for (size_t i = 0; i < sizeof(pixels); i += 4)
++    {
++        std::printf("%u %u %u %u\n", (unsigned int)pixels[i], (unsigned int)pixels[i + 1],
++            (unsigned int)pixels[i + 2], (unsigned int)pixels[i + 3]);
++    }
++    return 0;
++#endif
++}
+diff --git a/flashVM/src/render/display_effects.hpp b/flashVM/src/render/display_effects.hpp
+index b1aa4debdc7d76c3caf4e2a6ce7a9406c56e823a..4b7cbe4a1abce609a800a328f44a4d6215aeff00 100644
+--- a/flashVM/src/render/display_effects.hpp
++++ b/flashVM/src/render/display_effects.hpp
+@@ -6,6 +6,7 @@
+ #define FVM_RENDER_DISPLAY_EFFECTS_HPP /* Guard detached filter and blend state. */
+ #include "flashvm/raster.h"
+ #include "flashvm/path.h"
 +#include "flashvm/pbj_filter_render.h"
+ #include "displacement.hpp"
+ #include "../details/vector.hpp"
+ 
+@@ -22,7 +23,8 @@ enum FVM_DisplayFilterKind
+     FVM_FILTER_CONVOLUTION = 5,     /* User-supplied image kernel. */
+     FVM_FILTER_COLOR_MATRIX = 6,    /* Four affine color equations. */
+     FVM_FILTER_GRADIENT_BEVEL = 7,  /* Bevel shaded by a color ramp. */
+-    FVM_FILTER_DISPLACEMENT = 8     /* Script-only displacement. Never a SWF filter tag. */
++    FVM_FILTER_DISPLACEMENT = 8,    /* Script-only displacement. Never a SWF filter tag. */
++    FVM_FILTER_SHADER = 9           /* EN: Native PBJ effect, no SWF tag. / RU: Нативный PBJ, не тег SWF. */
+ };
+ 
+ 
+@@ -92,13 +94,19 @@ struct FVM_DisplayFilter
+     unsigned int map_width;                 /* Width of detached RGBA map pixels. */
+     unsigned int map_height;                /* Height of detached RGBA map pixels. */
+     fvm_detail::vector<unsigned char> map_pixels; /* Copied map data safe for raster workers. */
++    fvm_detail::vector<unsigned char> shader_code; /* EN: Detached PBJ program. / RU: Независимый PBJ. */
++    fvm_detail::vector<double> shader_input; /* EN: Copied exact uniforms. / RU: Копии параметров. */
++    FVM_PbjFilterExtensions shader_extensions; /* EN: Signed raster margins. / RU: Знаковые поля. */
++    size_t shader_coordinate; /* EN: XY cell or sentinel. / RU: Ячейка XY или маркер. */
++    unsigned int shader_source; /* EN: Source texture index. / RU: Индекс текстуры. */
+ 
+ 
+     /* EN: Prepare neutral options before reading the variant.
+      * RU: Инициализировать общие поля перед разбором варианта. */
+     FVM_DisplayFilter() : kind(0), passes(0), inner(false), knockout(false), composite(true),
+         on_top(false), clamp(false), preserve_alpha(false), blur_x(0), blur_y(0), distance(0), angle(0),
+-        strength(1), divisor(1), bias(0), columns(0), rows(0), view_scale(), map_width(0), map_height(0)
++        strength(1), divisor(1), bias(0), columns(0), rows(0), view_scale(), map_width(0), map_height(0), shader_extensions(),
++        shader_coordinate(FVM_PBJ_GRID_NO_COORDINATE), shader_source(0)
+     {
+         const FVM_RasterColor transparent = {0, 0, 0, 0};
+         colors[0] = transparent;
+diff --git a/flashVM/src/render/display_filter_pixels.cpp b/flashVM/src/render/display_filter_pixels.cpp
+index b13cb252d2912a167764adba5f126967421600d8..14a18d0291ebe0bbb9a08321d2bd4d1a2768472d 100644
+--- a/flashVM/src/render/display_filter_pixels.cpp
++++ b/flashVM/src/render/display_filter_pixels.cpp
+@@ -56,7 +56,9 @@ FVM_Result fvm_display_filters(FVM_RasterSurface &layer, const fvm_detail::vecto
+     {
+         const FVM_DisplayFilter &filter = filters[index];
+         const bool pointwise = filter.kind == FVM_FILTER_CONVOLUTION || filter.kind == FVM_FILTER_COLOR_MATRIX;
+-        FVM_Result result = filter.kind == FVM_FILTER_DISPLACEMENT ?
++        FVM_Result result = filter.kind == FVM_FILTER_SHADER ?
++            fvm_display_shader(layer, filter, available) :
++            filter.kind == FVM_FILTER_DISPLACEMENT ?
+             fvm_display_displace(layer, filter, available, geometry) :
+             pointwise ? fvm_display_adjust(layer, filter, available) : fvm_display_shade(layer, filter, available);
+         if (result != FVM_OK)
+diff --git a/flashVM/src/render/display_filter_pixels.hpp b/flashVM/src/render/display_filter_pixels.hpp
+index c2cadc82b7aaf23b19890d6a6ccabaf60cc3bd0b..a23fdd7b957ed5aeb430be2de1888f1a42a63b85 100644
+--- a/flashVM/src/render/display_filter_pixels.hpp
++++ b/flashVM/src/render/display_filter_pixels.hpp
+@@ -51,6 +51,11 @@ FVM_Result fvm_display_displace(FVM_RasterSurface &surface, const FVM_DisplayFil
+     const FVM_PathBounds *geometry);
+ 
+ 
++/* EN: Execute a detached, single-source PBJ layer filter into a staged raster.
++ * RU: Исполнить независимый PBJ-фильтр слоя с одним источником в частный растр. */
++FVM_Result fvm_display_shader(FVM_RasterSurface &surface, const FVM_DisplayFilter &filter, size_t available);
 +
 +
-+/* EN: Decode the source-authored wire instructions and compile the CPU plan.
-+ * RU: Декодировать команды формата из исходника и создать CPU-план.
+ /* EN: Clamp one finite arithmetic component to a straight byte.
+  * RU: Ограничить конечное значение компонента диапазоном байта. */
+ inline unsigned char fvm_filter_byte(double value)
+diff --git a/flashVM/src/render/display_filter_shader.cpp b/flashVM/src/render/display_filter_shader.cpp
+new file mode 100644
+index 0000000000000000000000000000000000000000..e68f4ee66cdb05b40ea249dc5b2e2e2337a6df76
+--- /dev/null
++++ b/flashVM/src/render/display_filter_shader.cpp
+@@ -0,0 +1,154 @@
++/* Copyright (c) 2026 bhgv
++ * EN: Replay a single-source PBJ shader on a detached raster layer.
++ * RU: Воспроизвести PBJ-шейдер одного источника над независимым растровым слоем.
 + */
-+static FVM_Result create_plan(FVM_PbjFloatPlan **plan, FVM_PbjFloatInfo *info)
++#include "display_filter_pixels.hpp"
++#include <cstring>
++#include <new>
++
++namespace
++{
++/* EN: Own the decoder and compiled plan during the native replay.
++ * RU: Владеть декодером и скомпилированным планом при нативном воспроизведении. */
++struct FilterPlan
++{
++    FVM_Pbj *program;       /* EN: Decoder. / RU: Декодер. */
++    FVM_PbjFloatPlan *plan; /* EN: CPU plan. / RU: CPU-план. */
++
++    /* EN: Start without ownership. / RU: Начать без владения. */
++    FilterPlan() : program(0), plan(0) {}
++
++    /* EN: Release both allocations. / RU: Освободить оба выделения. */
++    ~FilterPlan()
++    {
++        fvm_pbj_float_plan_destroy(plan);
++        fvm_pbj_close(program);
++    }
++
++private:
++    /* EN: Decoder/plan ownership is unique. / RU: Владение уникально. */
++    FilterPlan(const FilterPlan &);
++    FilterPlan &operator=(const FilterPlan &);
++};
++
++
++/* EN: Check a positive product and admit the corresponding scratch bytes.
++ * RU: Проверить положительное произведение и допустить байты буфера. */
++bool reserve(size_t width, size_t height, size_t element_bytes, size_t &available, size_t &bytes)
++{
++    if (!width || !height || !element_bytes || width > available / element_bytes / height)
++    {
++        return false;
++    }
++    bytes = width * height * element_bytes;
++    available -= bytes;
++    return true;
++}
++}
++
++
++/* EN/RU: See display_filter_pixels.hpp. / См. display_filter_pixels.hpp. */
++FVM_Result fvm_display_shader(FVM_RasterSurface &surface, const FVM_DisplayFilter &filter, size_t available)
++try
++{
++    if (!surface.pixels || !surface.width || !surface.height ||
++        surface.width > 4096 || surface.height > 4096 ||
++        surface.stride / 4 < surface.width ||
++        surface.height > static_cast<size_t>(-1) / surface.stride ||
++        filter.shader_code.empty() || filter.shader_code.size() > FVM_PBJ_MAX_BYTES ||
++        filter.shader_input.size() > FVM_PBJ_FLOAT_INPUTS)
++    {
++        return FVM_INVALID_ARGUMENT;
++    }
++    /* EN: Use the current nonzero-alpha coverage as the source window in
++     * raster coordinates. An empty layer has no finite filter domain.
++     * RU: Использовать текущее ненулевое альфа-покрытие как окно источника
++     * в координатах растра. Пустой слой не имеет конечной области фильтра. */
++    const FVM_FilterRect bounds = fvm_filter_bounds(surface);
++    if (bounds.left >= bounds.right || bounds.top >= bounds.bottom)
++    {
++        return FVM_OK;
++    }
++
++    FilterPlan decoded;
++    FVM_Result status = fvm_pbj_open(filter.shader_code.begin(), filter.shader_code.size(),
++        &decoded.program, 0);
++    FVM_PbjFloatInfo info;
++    if (status == FVM_OK)
++    {
++        status = fvm_pbj_number_plan_create_profile(decoded.program,
++            FVM_PBJ_NUMBER_SAMPLED | FVM_PBJ_NUMBER_ZERO_OUTPUT, &decoded.plan, &info);
++    }
++    if (status != FVM_OK)
++    {
++        return status;
++    }
++    if (info.output_count < 3 || info.output_count > 4 ||
++        fvm_pbj_float_texture_channels(decoded.plan, filter.shader_source) != 4 ||
++        info.input_count != filter.shader_input.size())
++    {
++        return FVM_INVALID_ARGUMENT;
++    }
++    /* EN: Initial detached-layer profile has one explicitly bound RGBA input.
++     * RU: Начальный профиль независимого слоя имеет один явно заданный RGBA-вход. */
++    for (unsigned int index = 0; index < 256; ++index)
++    {
++        if (index != filter.shader_source && fvm_pbj_float_texture_channels(decoded.plan, index))
++        {
++            return FVM_UNSUPPORTED;
++        }
++    }
++
++    FVM_RasterSurface source = {surface.pixels + bounds.top * surface.stride + bounds.left * 4U,
++        bounds.right - bounds.left, bounds.bottom - bounds.top, surface.stride};
++    const size_t source_bytes = (source.height - 1) * source.stride + source.width * 4U;
++    FVM_PbjFilterGrid grid;
++    status = fvm_pbj_filter_extended_grid(source.width, source.height, &filter.shader_extensions,
++        surface.width, surface.height, bounds.left, bounds.top, &grid);
++    if (status != FVM_OK)
++    {
++        return status;
++    }
++    size_t target_bytes = 0, texture_bytes = 0, output_bytes = 0;
++    if (!reserve(surface.width, surface.height, 4, available, target_bytes) ||
++        (grid.width && grid.height &&
++            (!reserve(source.width, source.height, 4 * sizeof(float), available, texture_bytes) ||
++             !reserve(grid.width, grid.height, info.output_count * sizeof(float), available, output_bytes))))
++    {
++        return FVM_OUT_OF_MEMORY;
++    }
++    /* EN: Start with a clear isolated plane so negative extensions remove old
++     * coverage. Publish only after the C service completes the whole grid.
++     * RU: Начать с прозрачного слоя, чтобы отрицательные поля убрали прежнее
++     * покрытие. Опубликовать только после исполнения всей сетки C-сервисом. */
++    fvm_detail::vector<unsigned char> target(target_bytes);
++    fvm_detail::vector<float> texture(texture_bytes / sizeof(float));
++    fvm_detail::vector<float> output(output_bytes / sizeof(float));
++    std::memset(target.begin(), 0, target.size());
++    FVM_RasterSurface dest = {target.begin(), surface.width, surface.height,
++        static_cast<size_t>(surface.width) * 4U};
++    FVM_PbjFilterRender request = {};
++    request.plan = decoded.plan;
++    request.input = filter.shader_input.begin();
++    request.input_count = filter.shader_input.size();
++    request.coordinate = filter.shader_coordinate;
++    request.source_index = filter.shader_source;
++    request.extensions = filter.shader_extensions;
++    request.x = bounds.left;
++    request.y = bounds.top;
++    request.transparent = 1;
++    status = fvm_pbj_filter_render_rgba8(&request, &source, source_bytes, &dest, target_bytes,
++        texture.begin(), texture.size(), output.begin(), output.size());
++    if (status == FVM_OK)
++    {
++        for (size_t row = 0; row < surface.height; ++row)
++        {
++            std::memcpy(surface.pixels + row * surface.stride, dest.pixels + row * dest.stride, dest.stride);
++        }
++    }
++    return status;
++}
++catch (const std::bad_alloc &)
++{
++    return FVM_OUT_OF_MEMORY;
++}
+diff --git a/flashVM/src/render/movie_raster_cache_key.inc b/flashVM/src/render/movie_raster_cache_key.inc
+index e7586fa736b87d044f40ee25206b11cb80e017f9..23620127aa2555ce6b09a898199c76a21868683e 100644
+--- a/flashVM/src/render/movie_raster_cache_key.inc
++++ b/flashVM/src/render/movie_raster_cache_key.inc
+@@ -229,6 +229,19 @@ void key_filter(PaintKey &key, const FVM_DisplayFilter &filter)
+     }
+     key.scalar(filter.matrix.size());
+     key.append(filter.matrix.begin(), filter.matrix.size() * sizeof(double));
++    if (filter.kind == FVM_FILTER_SHADER)
++    {
++        key.scalar(filter.shader_code.size());
++        key.append(filter.shader_code.begin(), filter.shader_code.size());
++        key.scalar(filter.shader_input.size());
++        key.append(filter.shader_input.begin(), filter.shader_input.size() * sizeof(double));
++        key.scalar(filter.shader_coordinate);
++        key.scalar(filter.shader_source);
++        key.scalar(filter.shader_extensions.left);
++        key.scalar(filter.shader_extensions.top);
++        key.scalar(filter.shader_extensions.right);
++        key.scalar(filter.shader_extensions.bottom);
++    }
+     if (filter.kind == FVM_FILTER_DISPLACEMENT)
+     {
+         const FVM_Displacement &map = filter.displacement;
+diff --git a/flashVM/src/render/movie_raster_filter_region.inc b/flashVM/src/render/movie_raster_filter_region.inc
+index 3de488f8f979fcf6a8c242b4c5aa67f105e3abdb..8466a9be6b9240043d267533fcdf7345d49572ad 100644
+--- a/flashVM/src/render/movie_raster_filter_region.inc
++++ b/flashVM/src/render/movie_raster_filter_region.inc
+@@ -121,6 +121,19 @@ void filter_coverage(FVM_PathBounds &box, const fvm_detail::vector<FVM_DisplayFi
+     for (size_t i = 0; i < filters.size(); ++i)
+     {
+         const FVM_DisplayFilter &filter = filters[i];
++        if (filter.kind == FVM_FILTER_SHADER)
++        {
++            /* EN: Expand only positive margins for conservative allocation.
++             * Cropping happens at the filter's actual pixel publication.
++             * RU: Для консервативного выделения учесть лишь положительные поля.
++             * Обрезка выполняется при фактической публикации пикселей фильтра. */
++            const FVM_PbjFilterExtensions &ext = filter.shader_extensions;
++            box.x_min -= ext.left > 0 ? ext.left : 0;
++            box.y_min -= ext.top > 0 ? ext.top : 0;
++            box.x_max += ext.right > 0 ? ext.right : 0;
++            box.y_max += ext.bottom > 0 ? ext.bottom : 0;
++            continue;
++        }
+         if (filter.kind == FVM_FILTER_DISPLACEMENT || filter.kind == FVM_FILTER_COLOR_MATRIX ||
+             filter.kind == FVM_FILTER_CONVOLUTION)
+         {
+@@ -213,11 +226,13 @@ bool effect_tile(const PaintGroup &group, const FVM_RasterSurface &target,
+     int x, int y, bool in_layer, size_t budget, bool leaf, FilterTile &tile, FVM_PathBounds &geometry)
+ {
+     bool mapped = false;
+-    for (size_t i = 0; i < group.filters.size() && !mapped; ++i)
++    bool shader = false;
++    for (size_t i = 0; i < group.filters.size(); ++i)
+     {
+-        mapped = !group.filters[i].map_pixels.empty();
++        mapped = mapped || !group.filters[i].map_pixels.empty();
++        shader = shader || group.filters[i].kind == FVM_FILTER_SHADER;
+     }
+-    const bool full_source = mapped || (leaf && !group.filters.empty());
++    const bool full_source = mapped || shader || (leaf && !group.filters.empty());
+     if (!full_source && !(leaf && group.cache))
+     {
+         return false;
+diff --git a/flashVM/src/render/movie_raster_groups.inc b/flashVM/src/render/movie_raster_groups.inc
+index 679a175ca8ab50eb239bb9af20ce35cb94ec4658..e824d2cb3ad99ab06bb5c809d7fae2d80a0c8868 100644
+--- a/flashVM/src/render/movie_raster_groups.inc
++++ b/flashVM/src/render/movie_raster_groups.inc
+@@ -40,6 +40,16 @@ FVM_Result record_group(FVM_MovieRaster *owner, FVM_MovieRaster *const *masks, s
+         {
+             bytes += (*filters)[i].matrix.size() * sizeof(double) + (*filters)[i].stops.size() * sizeof(FVM_FilterStop);
+             bytes += (*filters)[i].map_pixels.size();
++            if ((*filters)[i].kind == FVM_FILTER_SHADER)
++            {
++                const FVM_DisplayFilter &shader = (*filters)[i];
++                if (shader.shader_code.size() > FVM_PBJ_MAX_BYTES ||
++                    shader.shader_input.size() > FVM_PBJ_FLOAT_INPUTS)
++                {
++                    return FVM_INVALID_ARGUMENT;
++                }
++                bytes += shader.shader_code.size() + shader.shader_input.size() * sizeof(double);
++            }
+         }
+     }
+     if (bytes > max_recording_bytes - *owner->budget_used)
+@@ -367,13 +377,24 @@ static FVM_Result draw_effect_group(const PaintGroup &group, FVM_RasterSurface *
+     {
+         return FVM_OK;
+     }
++    bool shader = false;
++    for (size_t i = 0; i < group.filters.size(); ++i)
++    {
++        shader = shader || group.filters[i].kind == FVM_FILTER_SHADER;
++    }
++    if (shader && !tiled)
++    {
++        /* EN: The Shader source must not change when a work plane fails.
++         * RU: Источник Shader не должен меняться при отказе рабочего растра. */
++        return area(measure_paints(*group.content).coverage) ? FVM_OUT_OF_MEMORY : FVM_OK;
++    }
+     if (group.cache_only && !tiled)
+     {
+         return FVM_NOT_FOUND;
+     }
+     const bool outside = tile.x < 0 || tile.y < 0 || tile.width > tile.visible.right - tile.visible.left ||
+         tile.height > tile.visible.bottom - tile.visible.top;
+-    if (!outside || !leaf || group.filters.empty() || area(geometry))
++    if (shader || !outside || !leaf || group.filters.empty() || area(geometry))
+     {
+         return draw_effect_tile(group, target, x, y, budget, in_layer, tile, geometry);
+     }
+diff --git a/flashVM/tests/display_shader_filter.cpp b/flashVM/tests/display_shader_filter.cpp
+new file mode 100644
+index 0000000000000000000000000000000000000000..ecc134c7b40c576ab1f1501c7ec852e458ae4145
+--- /dev/null
++++ b/flashVM/tests/display_shader_filter.cpp
+@@ -0,0 +1,170 @@
++/* Copyright (c) 2026 bhgv
++ * EN: Native detached ShaderFilter raster layer, extent and cache regression.
++ * RU: Регрессия независимого растрового слоя ShaderFilter, размеров и кэша.
++ */
++#include "../src/render/display_filter_pixels.hpp"
++#include "../src/render/movie_raster.hpp"
++#include "../src/render/movie_raster_cache.hpp"
++#include <cstdio>
++#include <cstdlib>
++#include <cstring>
++
++namespace
++{
++/* EN: Stop on a failed invariant. / RU: Завершить тест при нарушении условия. */
++void expect(bool success, const char *description)
++{
++    if (!success)
++    {
++        std::fprintf(stderr, "display shader: %s\n", description);
++        std::exit(EXIT_FAILURE);
++    }
++}
++
++
++/* EN: Create an original nearest-sample shader, optionally force opaque alpha.
++ * RU: Создать оригинальный шейдер ближайшей выборки, при необходимости
++ * принудительно установить полную альфу. */
++FVM_DisplayFilter shader(bool alpha)
 +{
 +    const unsigned char code[] = {
 +        FVM_PBJ_OP_VERSION, 1, 0, 0, 0,
@@ -656,569 +1037,137 @@ index 0000000000000000000000000000000000000000..a149fb4533ecf2f1a93605c48196f48b
 +        FVM_PBJ_OP_TEXTURE, 7, 4, 's', 'r', 'c', 0,
 +        FVM_PBJ_OP_SAMPLE_NEAREST, 1, 0, 0xf0, 0, 0, 0x10, 7
 +    };
-+    FVM_Pbj *program = NULL;
-+    FVM_Result status;
-+
-+    status = fvm_pbj_open(code, sizeof(code), &program, NULL);
-+    if (status == FVM_OK) {
-+        status = fvm_pbj_number_plan_create(program, 1, plan, info);
++    const unsigned char opaque[] = {FVM_PBJ_OP_LOAD, 1, 0, 0x10, 0x3f, 0x80, 0, 0};
++    FVM_DisplayFilter filter;
++    filter.kind = FVM_FILTER_SHADER;
++    filter.shader_code.assign(code, code + sizeof(code));
++    if (alpha)
++    {
++        for (size_t i = 0; i < sizeof(opaque); ++i)
++        {
++            filter.shader_code.push_back(opaque[i]);
++        }
 +    }
-+    fvm_pbj_close(program);
-+    return status;
++    filter.shader_input.resize(2);
++    filter.shader_coordinate = 0;
++    filter.shader_source = 7;
++    filter.shader_extensions.left = 1;
++    filter.shader_extensions.right = 2;
++    return filter;
 +}
 +
 +
-+/* EN: Run a one-pixel image with left/right expansion and print three pixels.
-+ * RU: Исполнить фильтр пикселя с расширением слева/справа и вывести три пикселя.
-+ */
-+int main(void)
++/* EN: Check padding, growth, negative crop and rejection without publication.
++ * RU: Проверить заполнение строк, рост, отрицательную обрезку и отказ без публикации. */
++void layer()
 +{
-+    unsigned char input[4] = {23, 45, 67, 255};
-+    unsigned char output[14];
-+    float texture[4];
-+    float result[12];
-+    double uniform[2] = {0, 0};
-+    FVM_RasterSurface source;
-+    FVM_RasterSurface target;
-+    FVM_PbjFloatPlan *plan = NULL;
-+    FVM_PbjFloatInfo info;
-+    FVM_PbjFilterRender request = {0};
-+    FVM_Result status;
-+    size_t i;
++    unsigned char pixels[44];
++    std::memset(pixels, 0, sizeof(pixels));
++    pixels[20] = pixels[21] = pixels[42] = pixels[43] = 77;
++    pixels[8] = pixels[11] = 255;
++    FVM_RasterSurface surface = {pixels, 5, 2, 22};
++    FVM_DisplayFilter filter = shader(true);
++    unsigned char original[44];
++    std::memcpy(original, pixels, sizeof(pixels));
++    expect(fvm_display_shader(surface, filter, 1) == FVM_OUT_OF_MEMORY &&
++        !std::memcmp(original, pixels, sizeof(pixels)), "scratch refusal preserves surface");
++    expect(fvm_display_shader(surface, filter, 1024) == FVM_OK &&
++        pixels[3] == 0 && pixels[7] == 255 && pixels[8] == 255 && pixels[11] == 255 &&
++        pixels[15] == 255 && pixels[19] == 255 && pixels[20] == 77 && pixels[43] == 77,
++        "asymmetric extension expands isolated pixels and preserves padding");
++    filter = shader(false);
++    filter.shader_extensions.left = -1;
++    filter.shader_extensions.right = -2;
++    expect(fvm_display_shader(surface, filter, 1024) == FVM_OK &&
++        !pixels[7] && pixels[8] == 255 && pixels[11] == 255 && !pixels[15] && !pixels[19],
++        "negative extent clears cropped old pixels");
++    filter.shader_extensions.left = -2;
++    expect(fvm_display_shader(surface, filter, 1024) == FVM_OK && !pixels[11] &&
++        pixels[20] == 77, "empty extent clears layer, not padding");
++}
 +
-+    if (create_plan(&plan, &info) != FVM_OK) {
-+        return 1;
-+    }
-+    /* EN: Prepare named source binding and independent output storage.
-+     * RU: Подготовить привязку источника и независимый выходной буфер. */
-+    source.pixels = input;
-+    source.width = source.height = 1;
-+    source.stride = 4;
-+    memset(output, 42, sizeof(output));
-+    target.pixels = output;
-+    target.width = 3;
-+    target.height = 1;
-+    target.stride = 14;
-+    request.plan = plan;
-+    request.input = uniform;
-+    request.input_count = info.input_count;
-+    request.coordinate = 0;
-+    request.source_index = 7;
-+    request.x = 1;
-+    request.extensions.left = request.extensions.right = 1;
-+    request.transparent = 1;
 +
-+    /* EN: Run the full native filter; the target changes only after success.
-+     * RU: Исполнить весь нативный фильтр; цель меняется лишь после успеха. */
-+    status = fvm_pbj_filter_render_rgba8(&request, &source, sizeof(input),
-+        &target, sizeof(output), texture, 4, result, 12);
-+    fvm_pbj_float_plan_destroy(plan);
-+    if (status != FVM_OK) {
-+        return 2;
++#if !defined(NO_GRAPHICS)
++/* EN: Build a filled one-pixel rectangle at an explicit horizontal location.
++ * RU: Создать прямоугольник в один пиксель с заданной горизонтальной координатой. */
++FVM_Path *pixel_path(double x)
++{
++    FVM_Path *path = 0;
++    expect(fvm_path_create(&path) == FVM_OK, "create rectangle");
++    const double points[4][2] = {{x, 1}, {x + 1, 1}, {x + 1, 2}, {x, 2}};
++    FVM_PathCommand command;
++    std::memset(&command, 0, sizeof(command));
++    for (unsigned int i = 0; i < 4; ++i)
++    {
++        command.verb = i ? FVM_PATH_LINE : FVM_PATH_MOVE;
++        command.x[0] = points[i][0];
++        command.y[0] = points[i][1];
++        expect(fvm_path_add(path, &command) == FVM_OK, "add rectangle vertex");
 +    }
-+    for (i = 0; i < 12; i += 4) {
-+        printf("%u %u %u %u\n", (unsigned int)output[i], (unsigned int)output[i + 1],
-+            (unsigned int)output[i + 2], (unsigned int)output[i + 3]);
++    command.verb = FVM_PATH_CLOSE;
++    expect(fvm_path_add(path, &command) == FVM_OK, "close rectangle");
++    return path;
++}
++
++
++/* EN: Replay an offscreen source with an extended visible filter and verify
++ * cache reuse and invalidation on modified shader bytes.
++ * RU: Воспроизвести источник за экраном с видимым расширенным фильтром,
++ * проверить попадание кэша и инвалидирование при изменении PBJ. */
++void recording()
++{
++    const FVM_RasterColor transparent = {0, 0, 0, 0};
++    const FVM_RasterColor red = {255, 0, 0, 255};
++    FVM_Path *path = pixel_path(-1);
++    FVM_RasterCache *cache = fvm_raster_cache_create(0);
++    expect(cache != 0, "create raster cache");
++    unsigned char pixels[4 * 3 * 4];
++    FVM_RasterSurface surface = {pixels, 4, 3, 16};
++    for (unsigned int pass = 0; pass < 3; ++pass)
++    {
++        FVM_MovieRaster *owner = fvm_movie_raster_create(4, 3, transparent);
++        FVM_MovieRaster *group = 0;
++        fvm_detail::vector<FVM_DisplayFilter> filters;
++        filters.push_back(shader(pass != 2));
++        expect(owner && fvm_movie_raster_effect(owner, FVM_BLEND_NORMAL, filters,
++            &group, cache, false) == FVM_OK &&
++            fvm_movie_raster_path(group, path, red, 0, 0, false) == FVM_OK &&
++            fvm_movie_raster_draw(owner, &surface) == FVM_OK, "replay detached shader group");
++        expect(pixels[19] == (pass == 2 ? 0 : 255) &&
++            pixels[23] == (pass == 2 ? 0 : 255) && !pixels[27],
++            "offscreen source expands into viewport, changed code invalidates cache");
++        expect(fvm_raster_cache_hits(cache) == (pass ? 1UL : 0UL), "cache identity includes shader bytes");
++        fvm_movie_raster_destroy(owner);
 +    }
-+    printf("padding: %u %u\n", (unsigned int)output[12], (unsigned int)output[13]);
++    /* EN: A required oversized work plane must not silently use the viewport.
++     * RU: Слишком большой обязательный слой не должен подменяться окном. */
++    FVM_MovieRaster *owner = fvm_movie_raster_create(4, 3, transparent);
++    FVM_MovieRaster *group = 0;
++    fvm_detail::vector<FVM_DisplayFilter> oversized;
++    FVM_DisplayFilter large = shader(true);
++    large.shader_extensions.right = 5000;
++    oversized.push_back(large);
++    expect(owner && fvm_movie_raster_effect(owner, FVM_BLEND_NORMAL, oversized,
++        &group, 0, false) == FVM_OK &&
++        fvm_movie_raster_path(group, path, red, 0, 0, false) == FVM_OK &&
++        fvm_movie_raster_draw(owner, &surface) == FVM_OUT_OF_MEMORY,
++        "oversized required plane fails, no viewport fallback");
++    fvm_movie_raster_destroy(owner);
++    fvm_path_destroy(path);
++    fvm_raster_cache_release(cache);
++}
++#endif
++}
++
++
++/* EN: Exercise both paths when a renderer is compiled.
++ * RU: Проверить оба пути при наличии рендерера. */
++int main()
++{
++    layer();
++#if !defined(NO_GRAPHICS)
++    recording();
++#endif
++    std::puts("Detached ShaderFilter: layer, crop, budget, offscreen and cache passed");
 +    return 0;
-+}
-diff --git a/flashVM/include/flashvm/pbj_filter_render.h b/flashVM/include/flashvm/pbj_filter_render.h
-new file mode 100644
-index 0000000000000000000000000000000000000000..fd1f56a579a39f9d629bad8d659b59dfae90446b
---- /dev/null
-+++ b/flashVM/include/flashvm/pbj_filter_render.h
-@@ -0,0 +1,68 @@
-+/* Copyright (c) 2026 bhgv
-+ * EN: Execute a compiled Pixel Bender filter over native RGBA surfaces.
-+ * RU: Исполнить скомпилированный фильтр Pixel Bender над нативным RGBA.
-+ */
-+#ifndef FVM_PBJ_FILTER_RENDER_H
-+#define FVM_PBJ_FILTER_RENDER_H
-+
-+#include "flashvm/pbj_rgba.h"
-+#include "flashvm/pbj_number_plan.h"
-+
-+#ifdef __cplusplus
-+extern "C" {
-+#endif
-+
-+/* EN: Borrow immutable filter program and uniforms for one raster application.
-+ * RU: Заимствовать неизменяемые программу и параметры для одного применения.
-+ */
-+typedef struct FVM_PbjFilterRender {
-+    const FVM_PbjFloatPlan *plan;    /* EN: Compiled plan. / RU: Скомпилированный план. */
-+    const double *input;             /* EN: Exact numeric uniforms. / RU: Точные параметры. */
-+    size_t input_count;              /* EN: Input cells. / RU: Ячейки входа. */
-+    size_t coordinate;               /* EN: XY cell or sentinel. / RU: Ячейка XY или маркер. */
-+    unsigned int source_index;       /* EN: RGBA texture wire index. / RU: Индекс RGBA-текстуры. */
-+    FVM_PbjFilterExtensions extensions; /* EN: Signed pixel margins. / RU: Знаковые поля. */
-+    int32_t x;                       /* EN: Original source origin X. / RU: X начала источника. */
-+    int32_t y;                       /* EN: Original source origin Y. / RU: Y начала источника. */
-+    int transparent;                /* EN: Preserve output alpha. / RU: Сохранить альфу. */
-+    FVM_PbjSampleFunction extra;     /* EN: Other textures, optional. / RU: Прочие текстуры. */
-+    void *extra_opaque;              /* EN: Extra callback state. / RU: Данные выборки. */
-+    FVM_PbjGridPoll poll;            /* EN: Optional per-output-sample poll. / RU: Опрос. */
-+    void *poll_opaque;               /* EN: Poll callback state. / RU: Данные опроса. */
-+} FVM_PbjFilterRender;
-+
-+
-+/* EN: Run the complete extended grid on a whole-source RGBA8 snapshot,
-+ * substituting the specified four-channel texture with ZERO border.
-+ * Scratch source cells = source pixels * 4; output cells = extended grid
-+ * samples * plan arity (3 or 4). Both are private, caller-owned, exact-sized,
-+ * nonoverlapping and disjoint from both image buffers and request state.
-+ * Source and target images may alias. Optional extra callback handles all
-+ * other declared textures. Poll runs before each output sample. Publish
-+ * only the clipped straight-RGBA8 result after full success. Empty extent
-+ * needs no scratch, samples or callbacks. Target is unchanged on failure;
-+ * scratch may be altered. Callbacks may update their own state, but must
-+ * not change the request, plan, uniforms, scratch or image storage. No
-+ * ownership transfer, allocation or VM access.
-+ * RU: Исполнить всю расширенную сетку над снимком целого RGBA8-источника,
-+ * подставив указанную четырёхканальную текстуру с границей ZERO.
-+ * Ячейки снимка = пиксели источника * 4; ячейки выхода = число отсчётов
-+ * расширенной сетки * арность плана (3 или 4). Буферы частные, точного размера,
-+ * не пересекаются друг с другом, растрами и состоянием запроса.
-+ * Растры источника и назначения могут пересекаться. extra обрабатывает
-+ * прочие объявленные текстуры. poll вызывается до каждого отсчёта выхода.
-+ * Опубликовать только отсечённый прямой RGBA8 после полного успеха.
-+ * Пустой размер не требует буферов, отсчётов или вызовов. При отказе цель
-+ * неизменна, промежуточные буферы могут меняться. Без выделения, передачи
-+ * владения или обращений к VM. Обратные вызовы могут менять свои данные,
-+ * но не запрос, план, параметры, промежуточные буферы или память растра.
-+ */
-+FVM_API FVM_Result fvm_pbj_filter_render_rgba8(const FVM_PbjFilterRender *request,
-+    const FVM_RasterSurface *source, size_t source_bytes,
-+    FVM_RasterSurface *destination, size_t destination_bytes,
-+    float *source_cells, size_t source_count, float *output_cells, size_t output_count);
-+
-+#ifdef __cplusplus
-+}
-+#endif
-+#endif
-diff --git a/flashVM/src/capi/pbj_filter_render.c b/flashVM/src/capi/pbj_filter_render.c
-new file mode 100644
-index 0000000000000000000000000000000000000000..1a8128eb2dcb1d9fd5cf1ac497565b9b226417da
---- /dev/null
-+++ b/flashVM/src/capi/pbj_filter_render.c
-@@ -0,0 +1,144 @@
-+/* Copyright (c) 2026 bhgv
-+ * EN: Compose independent PBJ plan, texture snapshot and atomic raster output.
-+ * RU: Объединить независимый план PBJ, снимок текстуры и атомарный вывод растра.
-+ */
-+#include "flashvm/pbj_filter_render.h"
-+#include "pbj_float_private.h"
-+#include "pbj_rgba_private.h"
-+
-+
-+/* EN: Borrow the primary native source and forward other texture requests.
-+ * RU: Заимствовать основной нативный источник и передать прочую выборку.
-+ */
-+typedef struct FilterSamples {
-+    FVM_PbjTextureView source;          /* EN: Packed snapshot. / RU: Упакованный снимок. */
-+    const FVM_PbjFilterRender *request; /* EN: Immutable binding request. / RU: Запрос. */
-+} FilterSamples;
-+
-+
-+/* EN: Verify a pitched surface's accessible span before executing callbacks.
-+ * RU: Проверить доступность растра со строковым шагом до вызовов.
-+ */
-+static int surface_valid(const FVM_RasterSurface *surface, size_t bytes)
-+{
-+    return surface && surface->pixels &&
-+        pbj_rgba_span(surface->width, surface->height, surface->stride, bytes);
-+}
-+
-+
-+/* EN: Sample the overridden source with the whole-source zero-border policy.
-+ * Other texture bindings retain the caller's explicit sampling policy.
-+ * RU: Выбирать подставленный источник по нулевой границе целого растра.
-+ * Остальные текстуры используют политику выборки вызывающего.
-+ */
-+static FVM_Result sample_filter(void *opaque, unsigned int index, FVM_PbjTextureFilter filter,
-+    float x, float y, float *result, size_t count)
-+{
-+    FilterSamples *samples;
-+
-+    samples = (FilterSamples *)opaque;
-+    if (index == samples->request->source_index) {
-+        return fvm_pbj_texture_sample(&samples->source, x, y, filter,
-+            FVM_PBJ_TEXTURE_ZERO, result, count);
-+    }
-+    if (!samples->request->extra) {
-+        return FVM_NOT_FOUND;
-+    }
-+    return samples->request->extra(samples->request->extra_opaque, index,
-+        filter, x, y, result, count);
-+}
-+
-+
-+/* EN: Obtain an exact representable float array count or zero on overflow.
-+ * RU: Получить точное представимое число float-ячеек либо ноль при переполнении.
-+ */
-+static size_t cell_count(size_t width, size_t height, size_t channels)
-+{
-+    if (!width || !height || !channels || height > (size_t)-1 / width ||
-+        width * height > (size_t)-1 / sizeof(float) / channels) {
-+        return 0;
-+    }
-+    return width * height * channels;
-+}
-+
-+
-+/* EN/RU: See pbj_filter_render.h. / См. pbj_filter_render.h. */
-+FVM_Result fvm_pbj_filter_render_rgba8(const FVM_PbjFilterRender *request,
-+    const FVM_RasterSurface *source, size_t source_bytes,
-+    FVM_RasterSurface *destination, size_t destination_bytes,
-+    float *source_cells, size_t source_count, float *output_cells, size_t output_count)
-+{
-+    FVM_PbjFilterGrid geometry;
-+    FVM_PbjFloatGrid grid;
-+    FilterSamples samples;
-+    FVM_Result status;
-+    const FVM_PbjFloatPlan *plan;
-+    size_t needed_source;
-+    size_t needed_output;
-+
-+    if (!request || !request->plan || !surface_valid(source, source_bytes) ||
-+        !surface_valid(destination, destination_bytes)) {
-+        return FVM_INVALID_ARGUMENT;
-+    }
-+    plan = request->plan;
-+    if (plan->info.input_count != request->input_count ||
-+        (request->input_count && !request->input) ||
-+        (request->coordinate != FVM_PBJ_GRID_NO_COORDINATE &&
-+            (request->input_count < 2 || request->coordinate > request->input_count - 2 ||
-+                plan->input_bank[request->coordinate] || plan->input_bank[request->coordinate + 1]))) {
-+        return FVM_INVALID_ARGUMENT;
-+    }
-+    if (plan->info.output_count < 3 || plan->info.output_count > 4 ||
-+        fvm_pbj_float_texture_channels(plan, request->source_index) != 4 ||
-+        source->width > FVM_PBJ_TEXTURE_MAX_EXTENT || source->height > FVM_PBJ_TEXTURE_MAX_EXTENT) {
-+        return FVM_UNSUPPORTED;
-+    }
-+    status = fvm_pbj_filter_extended_grid(source->width, source->height,
-+        &request->extensions, destination->width, destination->height,
-+        request->x, request->y, &geometry);
-+    if (status != FVM_OK || !geometry.width || !geometry.height) {
-+        return status;
-+    }
-+    if (plan->texture_count > 1 && !request->extra) {
-+        return FVM_INVALID_ARGUMENT;
-+    }
-+    needed_source = cell_count(source->width, source->height, 4);
-+    needed_output = cell_count(geometry.width, geometry.height, plan->info.output_count);
-+    if (!needed_source || !needed_output) {
-+        return FVM_OUT_OF_MEMORY;
-+    }
-+    if (!source_cells || !output_cells || source_count != needed_source || output_count != needed_output) {
-+        return FVM_INVALID_ARGUMENT;
-+    }
-+
-+    /* EN: Source/destination aliasing is safe because sampling reads only
-+     * the private normalized snapshot until the final visible publication.
-+     * RU: Пересечение растров допустимо: выборка читает только частный
-+     * нормированный снимок вплоть до финальной видимой публикации.
-+     */
-+    status = fvm_pbj_rgba8_texture(source->pixels, source_bytes, source->width,
-+        source->height, source->stride, 4, source_cells, source_count);
-+    if (status != FVM_OK) {
-+        return status;
-+    }
-+    samples.source.cells = source_cells;
-+    samples.source.cell_count = source_count;
-+    samples.source.width = source->width;
-+    samples.source.height = source->height;
-+    samples.source.channels = 4;
-+    samples.request = request;
-+    grid.width = geometry.width;
-+    grid.height = geometry.height;
-+    grid.coordinate = request->coordinate;
-+    grid.origin_x = geometry.origin_x;
-+    grid.origin_y = geometry.origin_y;
-+    grid.step_x = grid.step_y = 1.0;
-+    status = fvm_pbj_number_grid_run(plan, &grid, request->input, request->input_count,
-+        sample_filter, &samples, output_cells, output_count, request->poll, request->poll_opaque, NULL);
-+    if (status != FVM_OK) {
-+        return status;
-+    }
-+    return fvm_pbj_float_rgba8_region(output_cells, output_count, geometry.width, geometry.height,
-+        (unsigned int)plan->info.output_count, request->transparent, &geometry.clip,
-+        destination, destination_bytes);
-+}
-diff --git a/flashVM/src/capi/pbj_rgba.c b/flashVM/src/capi/pbj_rgba.c
-index 641f9fca1d33520b3c5fa93f8950bdb36addb4f3..f026bb7142980b87b9ef23d58189598edb3bd678 100644
---- a/flashVM/src/capi/pbj_rgba.c
-+++ b/flashVM/src/capi/pbj_rgba.c
-@@ -4,6 +4,7 @@
-  */
- #include <float.h>
- #include "flashvm/pbj_rgba.h"
-+#include "pbj_rgba_private.h"
- 
- 
- /* EN: Quantize one admitted finite channel.
-@@ -66,7 +67,7 @@ FVM_Result fvm_pbj_float_rgba8(const float *cells, size_t cell_count,
- /* EN: Check the addressable pixel span, without requiring trailing padding.
-  * RU: Проверить доступный диапазон пикселей без требования конечного заполнения.
-  */
--static int rgba_span(size_t width, size_t height, size_t stride, size_t capacity)
-+int pbj_rgba_span(size_t width, size_t height, size_t stride, size_t capacity)
- {
-     size_t line;
- 
-@@ -101,7 +102,7 @@ FVM_Result fvm_pbj_rgba8_texture(const unsigned char *rgba, size_t rgba_count,
-     const unsigned char *row;
-     float *out;
- 
--    if (!rgba || !cells || !rgba_span(width, height, stride, rgba_count) ||
-+    if (!rgba || !cells || !pbj_rgba_span(width, height, stride, rgba_count) ||
-         !packed_cells(width, height, channels, cell_count)) {
-         return FVM_INVALID_ARGUMENT;
-     }
-@@ -132,7 +133,7 @@ FVM_Result fvm_pbj_float_rgba8_region(const float *cells, size_t cell_count,
-     if (!cells || !surface || !surface->pixels || !region ||
-         (channels != 3 && channels != 4) ||
-         !packed_cells(grid_width, grid_height, channels, cell_count) ||
--        !rgba_span(surface->width, surface->height, surface->stride, rgba_count)) {
-+        !pbj_rgba_span(surface->width, surface->height, surface->stride, rgba_count)) {
-         return FVM_INVALID_ARGUMENT;
-     }
-     if (!region->width || !region->height) {
-diff --git a/flashVM/src/capi/pbj_rgba_private.h b/flashVM/src/capi/pbj_rgba_private.h
-new file mode 100644
-index 0000000000000000000000000000000000000000..1fa651ffa25eed7b48d3106001240ef8c0fee8f1
---- /dev/null
-+++ b/flashVM/src/capi/pbj_rgba_private.h
-@@ -0,0 +1,19 @@
-+/* Copyright (c) 2026 bhgv
-+ * EN: Shared checked pixel-span admission for native PBJ raster adapters.
-+ * RU: Общий проверенный допуск диапазона пикселей для растровых адаптеров PBJ.
-+ */
-+#ifndef FVM_PBJ_RGBA_PRIVATE_H
-+#define FVM_PBJ_RGBA_PRIVATE_H
-+
-+#include <stddef.h>
-+
-+/* EN: Return nonzero when a positive RGBA8 image fits the supplied capacity.
-+ * width/height are pixels, stride and capacity are bytes. Last-row padding
-+ * is not required. No memory access.
-+ * RU: Ненулевой результат, когда положительный растр RGBA8 помещается.
-+ * width/height — пиксели, stride и capacity — байты. Заполнение последней
-+ * строки не обязательно. Без чтения памяти.
-+ */
-+int pbj_rgba_span(size_t width, size_t height, size_t stride, size_t capacity);
-+
-+#endif
-diff --git a/flashVM/tests/pbj_filter_render.c b/flashVM/tests/pbj_filter_render.c
-new file mode 100644
-index 0000000000000000000000000000000000000000..5435fff4bf880c8f888896df168f0c39b37a7947
---- /dev/null
-+++ b/flashVM/tests/pbj_filter_render.c
-@@ -0,0 +1,205 @@
-+/* Copyright (c) 2026 bhgv
-+ * EN: Native RGBA filter execution with source-generated PBJ and failure probes.
-+ * RU: Нативный RGBA-фильтр с PBJ из исходников и проверками отказов.
-+ */
-+#include <stdio.h>
-+#include <string.h>
-+#include "flashvm/pbj_filter_render.h"
-+
-+
-+/* EN: Report failed case. / RU: Сообщить о неудачной проверке. */
-+static int check(int ok, const char *label)
-+{
-+    if (!ok) {
-+        fprintf(stderr, "PBJ filter render: %s\n", label);
-+    }
-+    return ok;
-+}
-+
-+
-+/* EN: Compile a source-generated nearest-sampling RGBA shader, optionally
-+ * using a second declared texture. Free the decoder before executing.
-+ * RU: Скомпилировать RGBA-шейдер ближайшей выборки, при необходимости
-+ * используя вторую текстуру. Освободить декодер до исполнения.
-+ */
-+static FVM_Result make_plan(int extra, FVM_PbjFloatPlan **plan, FVM_PbjFloatInfo *info)
-+{
-+    const unsigned char header[] = {
-+        FVM_PBJ_OP_VERSION, 1, 0, 0, 0,
-+        FVM_PBJ_OP_PARAMETER, 1, 2, 0, 0, 12, '_', 'O', 'u', 't', 'C', 'o', 'o', 'r', 'd', 0,
-+        FVM_PBJ_OP_PARAMETER, 2, 4, 1, 0, 15, 'o', 'u', 't', 0,
-+        FVM_PBJ_OP_TEXTURE, 7, 4, 's', 'r', 'c', 0
-+    };
-+    const unsigned char extra_texture[] = {FVM_PBJ_OP_TEXTURE, 8, 4, 't', 'e', 'x', 0};
-+    unsigned char instruction[] = {FVM_PBJ_OP_SAMPLE_NEAREST, 1, 0, 0xf0, 0, 0, 0x10, 7};
-+    unsigned char bytes[128];
-+    size_t size;
-+    FVM_Pbj *decoded;
-+    FVM_Result result;
-+
-+    memcpy(bytes, header, sizeof(header));
-+    size = sizeof(header);
-+    if (extra) {
-+        memcpy(bytes + size, extra_texture, sizeof(extra_texture));
-+        size += sizeof(extra_texture);
-+        instruction[7] = 8;
-+    }
-+    memcpy(bytes + size, instruction, sizeof(instruction));
-+    size += sizeof(instruction);
-+    decoded = NULL;
-+    result = fvm_pbj_open(bytes, size, &decoded, NULL);
-+    if (result == FVM_OK) {
-+        result = fvm_pbj_number_plan_create(decoded, 1, plan, info);
-+    }
-+    fvm_pbj_close(decoded);
-+    return result;
-+}
-+
-+
-+/* EN: Cancel at the last output sample. / RU: Отменить на последнем отсчёте. */
-+static FVM_Result cancel_last(void *opaque, size_t completed, size_t total)
-+{
-+    size_t *calls;
-+
-+    calls = (size_t *)opaque;
-+    ++*calls;
-+    return completed + 1 == total ? FVM_ERROR : FVM_OK;
-+}
-+
-+
-+/* EN: Provide a deterministic additional texture, optionally failing.
-+ * RU: Предоставить определённую дополнительную текстуру с возможным отказом.
-+ */
-+static FVM_Result sample_extra(void *opaque, unsigned int index, FVM_PbjTextureFilter filter,
-+    float x, float y, float *result, size_t count)
-+{
-+    int *remaining;
-+
-+    remaining = (int *)opaque;
-+    (void)filter;
-+    (void)x;
-+    (void)y;
-+    if (index != 8 || count != 4 || *remaining == 0) {
-+        return FVM_NOT_FOUND;
-+    }
-+    --*remaining;
-+    result[0] = 1;
-+    result[1] = 0;
-+    result[2] = 1;
-+    result[3] = 0.5f;
-+    return FVM_OK;
-+}
-+
-+
-+/* EN: Exercise complete clipped publication, in-place aliasing and rollback.
-+ * RU: Проверить отсечённую публикацию, применение на месте и откат.
-+ */
-+int main(void)
-+{
-+    unsigned char input[18] = {
-+        255, 0, 0, 255, 0, 255, 0, 128, 99, 99,
-+        0, 0, 255, 255, 255, 255, 255, 64
-+    };
-+    unsigned char output[57];
-+    unsigned char expected[57];
-+    unsigned char previous[57];
-+    FVM_RasterSurface source;
-+    FVM_RasterSurface destination;
-+    FVM_PbjFilterRender request = {0};
-+    FVM_PbjFloatPlan *plan;
-+    FVM_PbjFloatInfo info;
-+    double uniforms[2] = {0, 0};
-+    float texture[16];
-+    float stage[48];
-+    size_t calls;
-+    int remaining;
-+    int ok;
-+
-+    plan = NULL;
-+    if (!check(make_plan(0, &plan, &info) == FVM_OK &&
-+        info.input_count == 2 && info.output_count == 4, "compile sample program")) {
-+        return 1;
-+    }
-+    source.pixels = input;
-+    source.width = source.height = 2;
-+    source.stride = 10;
-+    destination.pixels = output;
-+    destination.width = 4;
-+    destination.height = 3;
-+    destination.stride = 19;
-+    request.plan = plan;
-+    request.input = uniforms;
-+    request.input_count = 2;
-+    request.coordinate = 0;
-+    request.source_index = 7;
-+    request.x = 1;
-+    request.transparent = 1;
-+    request.extensions.left = request.extensions.right = request.extensions.bottom = 1;
-+    memset(output, 42, sizeof(output));
-+    memset(expected, 42, sizeof(expected));
-+    memset(expected, 0, 16);
-+    memset(expected + 19, 0, 16);
-+    memset(expected + 38, 0, 16);
-+    memcpy(expected + 4, input, 8);
-+    memcpy(expected + 23, input + 10, 8);
-+    ok = check(fvm_pbj_filter_render_rgba8(&request, &source, sizeof(input),
-+        &destination, sizeof(output), texture, 16, stage, 48) == FVM_OK &&
-+        memcmp(output, expected, sizeof(output)) == 0, "native extended pitched filter");
-+    memcpy(previous, output, sizeof(output));
-+    request.poll = cancel_last;
-+    calls = 0;
-+    request.poll_opaque = &calls;
-+    ok = check(fvm_pbj_filter_render_rgba8(&request, &source, sizeof(input),
-+        &destination, sizeof(output), texture, 16, stage, 48) == FVM_ERROR && calls == 12 &&
-+        memcmp(output, previous, sizeof(output)) == 0, "late cancel leaves target unchanged") && ok;
-+    ok = check(fvm_pbj_filter_render_rgba8(&request, &source, sizeof(input),
-+        &destination, 53, texture, 16, stage, 48) == FVM_INVALID_ARGUMENT && calls == 12 &&
-+        memcmp(output, previous, sizeof(output)) == 0, "short target rejected before poll") && ok;
-+    ok = check(fvm_pbj_filter_render_rgba8(&request, &source, sizeof(input),
-+        &destination, sizeof(output), texture, 16, stage, 47) == FVM_INVALID_ARGUMENT &&
-+        memcmp(output, previous, sizeof(output)) == 0, "short scratch rejected") && ok;
-+    request.extensions.left = -3;
-+    request.extensions.right = 0;
-+    ok = check(fvm_pbj_filter_render_rgba8(&request, &source, sizeof(input),
-+        &destination, sizeof(output), NULL, 0, NULL, 0) == FVM_OK && calls == 12 &&
-+        memcmp(output, previous, sizeof(output)) == 0, "empty extent needs no scratch") && ok;
-+    request.poll = NULL;
-+    request.extensions.left = request.extensions.right = request.extensions.bottom = 0;
-+    memcpy(previous, input, sizeof(input));
-+    ok = check(fvm_pbj_filter_render_rgba8(&request, &source, sizeof(input),
-+        &source, sizeof(input), texture, 16, stage, 16) == FVM_OK &&
-+        memcmp(input, previous, 4) == 0 && memcmp(input + 4, previous, 4) == 0 &&
-+        memcmp(input + 10, previous + 10, 4) == 0 && memcmp(input + 14, previous + 10, 4) == 0 &&
-+        input[8] == 99 && input[9] == 99, "shifted in-place copy uses snapshot") && ok;
-+    fvm_pbj_float_plan_destroy(plan);
-+
-+    plan = NULL;
-+    if (!check(make_plan(1, &plan, &info) == FVM_OK, "compile second texture program")) {
-+        return 1;
-+    }
-+    request.plan = plan;
-+    request.x = 0;
-+    memcpy(previous, output, sizeof(output));
-+    ok = check(fvm_pbj_filter_render_rgba8(&request, &source, sizeof(input),
-+        &destination, sizeof(output), texture, 16, stage, 16) == FVM_INVALID_ARGUMENT &&
-+        memcmp(output, previous, sizeof(output)) == 0, "require extra bindings") && ok;
-+    request.extra = sample_extra;
-+    request.extra_opaque = &remaining;
-+    remaining = 3;
-+    ok = check(fvm_pbj_filter_render_rgba8(&request, &source, sizeof(input),
-+        &destination, sizeof(output), texture, 16, stage, 16) == FVM_NOT_FOUND &&
-+        memcmp(output, previous, sizeof(output)) == 0, "extra texture failure rollback") && ok;
-+    remaining = 4;
-+    ok = check(fvm_pbj_filter_render_rgba8(&request, &source, sizeof(input),
-+        &destination, sizeof(output), texture, 16, stage, 16) == FVM_OK &&
-+        output[0] == 255 && output[1] == 0 && output[2] == 255 && output[3] == 128 &&
-+        output[19] == 255 && output[20] == 0 && output[21] == 255 && output[22] == 128 &&
-+        output[8] == previous[8] && output[18] == previous[18],
-+        "extra texture routing and clip") && ok;
-+    fvm_pbj_float_plan_destroy(plan);
-+
-+    if (ok) {
-+        puts("PBJ native filter render: extensions, alias, callback, cancel and atomic clip passed");
-+    }
-+    return ok ? 0 : 1;
 +}
