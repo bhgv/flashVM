@@ -1,7 +1,7 @@
 # Copyright (c) 2026 bhgv
 # EN: Publish only the source tree tested with both native engines.
 # RU: Опубликовать только дерево исходников, проверенное с обоими движками.
-name: Verify explicit FP10.1 TouchEvent delivery and native parity
+name: Verify shared touch FIFO and real C90 host source-built movies
 on:
     push:
         branches: [source-only-v02572-prep]
@@ -21,13 +21,13 @@ jobs:
               id: candidate
               run: |
                   set -eu
-                  base=f8497eb26c41f8709b61c4c5ee433f00690343d2
+                  base=67b9e2b372d0f007a30c7676f76a1521781d7941
                   cp tools/network-cmake310-transfer.diff "$RUNNER_TEMP/candidate.diff"
                   git fetch --no-tags --depth=1 https://github.com/bhgv/flashVM.git "$base"
                   git checkout --detach FETCH_HEAD
                   git apply --index "$RUNNER_TEMP/candidate.diff"
                   test "$(git rev-parse HEAD)" = "$base"
-                  test "$(cat flashVM/VERSION.txt)" = 0.2635
+                  test "$(cat flashVM/VERSION.txt)" = 0.2636
                   git diff --cached --check
                   # EN: Generation only refreshes checked-in source reference links.
                   # RU: Генерация обновляет лишь ссылки на исходники в документации.
@@ -121,6 +121,15 @@ jobs:
                   "$CMAKE" --build . --target flashvm_examples_embedding_touch_input_main -- -j4
                   ./flashvm_examples_embedding_touch_input_main
                   "$CTEST" -R '^flashvm_tests_avm2_(container_versions|worker_values|api_profiles|touch|touch_swf9)$' -V
+                  python3 "$asc_dir/run_asc_trace.py" --runner "$PWD/flashvm_tests_avm2_touch" \
+                      --ruffle "$ruffle" --swf-version 10 --optimized true --export-swf "$PWD/TouchMovie.swf" \
+                      "$root/flashVM/examples/actionscript/swf10_touch/TouchMovie.as"
+                  "$CMAKE" --build . --target flashvm_examples_embedding_touch_input_main -- -j4
+                  ./flashvm_examples_embedding_touch_input_main --queued
+                  "$CMAKE" --build . --target flashvm_examples_embedding_mixed_input_main -- -j4
+                  ./flashvm_examples_embedding_mixed_input_main
+                  ./flashvm_examples_embedding_touch_input_main "$PWD/TouchMovie.swf"
+                  ./flashvm_examples_embedding_touch_input_main --queued "$PWD/TouchMovie.swf"
                   "$CTEST" -R '^flashvm_examples_embedding_movie_raster_poll_main$' -V
                   for target in avm2_font_metrics_device font_fte_metrics text_layout_line_at; do
                       "$CMAKE" --build . --target "flashvm_tests_$target" -- -j4
@@ -149,7 +158,7 @@ jobs:
               run: |
                   set -eu
                   repo=https://github.com/bhgv/flashVM.git
-                  base=f8497eb26c41f8709b61c4c5ee433f00690343d2
+                  base=67b9e2b372d0f007a30c7676f76a1521781d7941
                   expected="${{ needs.native.outputs.tree }}"
                   printf '%s\n' "$expected" | grep -Eq '^[0-9a-f]{40}$'
                   cp tools/network-cmake310-transfer.diff "$RUNNER_TEMP/network-cmake310-transfer.diff"
@@ -159,7 +168,7 @@ jobs:
                   git apply --index "$RUNNER_TEMP/network-cmake310-transfer.diff"
                   python3 flashVM/scripts/link_documentation_sources.py
                   git add -u
-                  test "$(cat flashVM/VERSION.txt)" = 0.2635
+                  test "$(cat flashVM/VERSION.txt)" = 0.2636
                   test "$(git write-tree)" = "$expected"
                   git diff --cached --check
                   git config core.hooksPath tools/git-hooks
@@ -183,7 +192,7 @@ jobs:
                   "$RUNNER_TEMP/pbj-filter-textures"
                   gcc -std=c90 -pedantic-errors -Wall -Wextra -Werror -fsyntax-only -IflashVM/include flashVM/examples/embedding/avm2_api_profile/main.c
                   gcc -std=c90 -pedantic-errors -Wall -Wextra -Werror -fsyntax-only -IflashVM/include flashVM/examples/embedding/touch_input/main.c
-                  printf '#include "flashvm/touch.h"\n#include "flashvm/avm2_api_profile.h"\n#include "flashvm/pbj_number_plan.h"\n#include "flashvm/graphics_shader.h"\n#include "flashvm/pbj_rgba.h"\n#include "flashvm/pbj_filter_render.h"\n#include "flashvm/pbj_filter_textures.h"\n#include "flashvm/movie_raster.h"\n' > "$RUNNER_TEMP/pbj-headers.c"
+                  printf '#include "flashvm/gesture_recognizer.h"\n#include "flashvm/input_queue.h"\n#include "flashvm/touch.h"\n#include "flashvm/avm2_api_profile.h"\n#include "flashvm/pbj_number_plan.h"\n#include "flashvm/graphics_shader.h"\n#include "flashvm/pbj_rgba.h"\n#include "flashvm/pbj_filter_render.h"\n#include "flashvm/pbj_filter_textures.h"\n#include "flashvm/movie_raster.h"\n' > "$RUNNER_TEMP/pbj-headers.c"
                   gcc -std=c90 -pedantic-errors -fsyntax-only -IflashVM/include "$RUNNER_TEMP/pbj-headers.c"
                   g++ -x c++ -std=c++98 -pedantic-errors -fsyntax-only -IflashVM/include "$RUNNER_TEMP/pbj-headers.c"
                   gcc -std=c90 -pedantic-errors -Wall -Wextra -Werror -fsyntax-only -IflashVM/include flashVM/examples/embedding/movie_raster_poll/main.c
@@ -202,7 +211,7 @@ jobs:
                       cmake -G Ninja "$root/flashVM" -DCMAKE_BUILD_TYPE=Release \
                           -DFVM_DEFS_FILE="$root/flashVM/cmake/profiles/text-jit.defs" \
                           -DFVM_ENABLE_STYXRPC=OFF -DFVM_BUILD_DESKTOP_FRONTEND=OFF \
-                          -DFVM_BUILD_TESTS=ON -DFVM_BUILD_EXAMPLES=OFF -DFVM_RUFFLE_ASC_ROOT="$ruffle"
+                          -DFVM_BUILD_TESTS=ON -DFVM_BUILD_EXAMPLES=ON -DFVM_RUFFLE_ASC_ROOT="$ruffle"
                       for target in avm2_font_metrics_device font_fte_metrics text_layout_line_at; do
                           cmake --build . --target "flashvm_tests_$target" -- -j4
                       done
@@ -210,6 +219,15 @@ jobs:
                           cmake --build . --target "flashvm_tests_$target" -- -j4
                       done
                       ctest -R '^flashvm_tests_avm2_(container_versions|worker_values|api_profiles|touch|touch_swf9)$' -V
+                      python3 "$asc_dir/run_asc_trace.py" --runner "$PWD/flashvm_tests_avm2_touch" \
+                          --ruffle "$ruffle" --swf-version 10 --optimized true --export-swf "$PWD/TouchMovie.swf" \
+                          "$root/flashVM/examples/actionscript/swf10_touch/TouchMovie.as"
+                      cmake --build . --target flashvm_examples_embedding_touch_input_main -- -j4
+                      ./flashvm_examples_embedding_touch_input_main --queued
+                      ./flashvm_examples_embedding_touch_input_main "$PWD/TouchMovie.swf"
+                      ./flashvm_examples_embedding_touch_input_main --queued "$PWD/TouchMovie.swf"
+                      cmake --build . --target flashvm_examples_embedding_mixed_input_main -- -j4
+                      ./flashvm_examples_embedding_mixed_input_main
                       ctest -R '^flashvm_tests_(font_fte_metrics|avm2_font_metrics_device|text_layout_line_at)$|^flashvm_fte_bidi_source$' -V
                       python3 "$asc_dir/run_asc_trace.py" --runner "$PWD/flashvm_tests_avm2_font_metrics_device" \
                           --ruffle "$ruffle" --swf-version 10 "$root/flashVM/examples/actionscript/swf10_font_metrics/DeviceMetricsMovie.as"
@@ -229,8 +247,8 @@ jobs:
                   python3 ide/tests/check_global_help.py "$RUNNER_TEMP/help"
                   git config user.name bhgv
                   git config user.email bhgv@bhgv.bhgv
-                  message='v0.2635 Deliver explicit FP10.1 TouchEvent contacts via shared input path'
-                  details='Admit TouchEvent only in FP10.1/SWF10 and use the shared input event, hit-test and dispatch path. Add C90 contact delivery, actual two-target, two-contact ASC movies in both engines, GC and unchanged pointer state. Correct the global help event owner and provide verified RU/EN member articles and tests. Keep physical devices, gesture recognition and historical parity open.'
+                  message='v0.2636 Queue explicit touch samples in the existing mixed input FIFO'
+                  details='Copy touch samples into the existing bounded gesture, pointer, wheel and keyboard FIFO. Disambiguate the new raw-event enum from the existing gesture recognizer without changing numeric values. Share validation and synchronous dispatch; verify mixed order, snapshot independence, capacity, failure consumption, callback additions, GC and both engines. Export one validated source-built movie to the build directory and exercise both C90 tutorial modes. Update RU/EN docs and retain physical-device and gesture limits.'
                   git commit -m "$message" -m "$details"
                   test "$(git rev-parse HEAD^{tree})" = "$expected"
                   validated=$(git rev-parse HEAD)

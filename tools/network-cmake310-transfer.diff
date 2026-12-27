@@ -1,799 +1,350 @@
-diff --git a/flashVM/src/avm2/names.hpp b/flashVM/src/avm2/names.hpp
---- a/flashVM/src/avm2/names.hpp
-+++ b/flashVM/src/avm2/names.hpp
-@@ -366,7 +366,8 @@
-     NativeShaderJob, /* Synchronous shader job / Синхронное задание Shader. */
-     NativeShaderFilter, /* Shader filter / Шейдерный фильтр. */
-     NativeShaderEvent, /* EN: Managed completion payload. / RU: Управляемые данные завершения. */
--    NativeGraphicsShaderFill /* EN: Managed Shader/Matrix record. / RU: Запись Shader/Matrix. */
-+    NativeGraphicsShaderFill, /* EN: Managed Shader/Matrix record. / RU: Запись Shader/Matrix. */
-+    NativeTouchEvent /* EN: FP10.1 touch payload. RU: Данные касания FP10.1. */
- };
- 
- 
-diff --git a/flashVM/src/avm2/types.hpp b/flashVM/src/avm2/types.hpp
---- a/flashVM/src/avm2/types.hpp
-+++ b/flashVM/src/avm2/types.hpp
-@@ -244,7 +244,8 @@
-     ShaderType, ShaderDataType, ShaderParameterType, ShaderInputType,
-     ShaderParameterTypeType, ShaderPrecisionType, ShaderJobType, ShaderFilterType, /* Shader references / Ссылки Shader. */
-     ShaderEventType, /* EN: ShaderEvent reference or null. / RU: Ссылка ShaderEvent или null. */
--    GraphicsShaderFillType /* EN: GraphicsShaderFill reference or null. / RU: Ссылка GraphicsShaderFill или null. */
-+    GraphicsShaderFillType, /* EN: GraphicsShaderFill reference or null. / RU: Ссылка GraphicsShaderFill или null. */
-+    TouchEventType /* EN: TouchEvent reference or null. RU: Ссылка TouchEvent или null. */
- };
- 
- 
-diff --git a/flashVM/src/avm2/types.cpp b/flashVM/src/avm2/types.cpp
---- a/flashVM/src/avm2/types.cpp
-+++ b/flashVM/src/avm2/types.cpp
-@@ -146,6 +146,7 @@
-     case StageType:
-     case EventDispatcherType:
-     case InteractiveObjectType:
-+    case TouchEventType:
-     case MouseEventType:
-     case KeyboardEventType:
-     case TimerType:
-@@ -266,6 +267,7 @@
-     case StageType:
-     case EventDispatcherType:
-     case InteractiveObjectType:
-+    case TouchEventType:
-     case MouseEventType:
-     case KeyboardEventType:
-     case TimerType:
-@@ -422,6 +424,7 @@
-     case StageType:
-     case EventDispatcherType:
-     case InteractiveObjectType:
-+    case TouchEventType:
-     case MouseEventType:
-     case KeyboardEventType:
-     case TimerType:
-diff --git a/flashVM/src/avm2/scalar_classes.cpp b/flashVM/src/avm2/scalar_classes.cpp
---- a/flashVM/src/avm2/scalar_classes.cpp
-+++ b/flashVM/src/avm2/scalar_classes.cpp
-@@ -120,6 +120,8 @@
-         return ProgressEventType;
-     case NativeInteractiveObject:
-         return InteractiveObjectType;
-+    case NativeTouchEvent:
-+        return TouchEventType;
-     case NativeMouseEvent:
-         return MouseEventType;
-     case NativeKeyboardEvent:
-diff --git a/flashVM/src/avm2/builtin_names.cpp b/flashVM/src/avm2/builtin_names.cpp
---- a/flashVM/src/avm2/builtin_names.cpp
-+++ b/flashVM/src/avm2/builtin_names.cpp
-@@ -336,6 +336,7 @@
-         {EventsPackage, "SampleDataEvent", NativeSampleDataEvent, SampleDataEventType},
-         {EventsPackage, "ShaderEvent", NativeShaderEvent, ShaderEventType},
-         {EventsPackage, "MouseEvent", NativeMouseEvent, MouseEventType},
-+        {EventsPackage, "TouchEvent", NativeTouchEvent, TouchEventType},
-         {EventsPackage, "KeyboardEvent", NativeKeyboardEvent, KeyboardEventType},
-         {EventsPackage, "FocusEvent", NativeFocusEvent, FocusEventType},
-         {EventsPackage, "TimerEvent", NativeTimerEvent, TimerEventType}
-diff --git a/flashVM/src/avm2/builtin_version.hpp b/flashVM/src/avm2/builtin_version.hpp
---- a/flashVM/src/avm2/builtin_version.hpp
-+++ b/flashVM/src/avm2/builtin_version.hpp
-@@ -24,11 +24,11 @@
- 
- 
- /* EN: Resolve the name catalogue without admitting a newer container.
-- * Both FP10.0 and FP10.1 use SWF 10. Until the 10.1 catalogue is introduced,
-- * AUTO deliberately remains FP10.0. SWF 9 never inherits the later names.
-+ * Both FP10.0 and FP10.1 use SWF 10. AUTO deliberately remains FP10.0
-+ * for compatibility; 10.1 names are opt-in. SWF 9 never inherits them.
-  * RU: Определить каталог имён, не допуская более новый контейнер.
-- * FP10.0 и FP10.1 используют SWF 10. До появления каталога 10.1
-- * AUTO намеренно остаётся FP10.0. SWF 9 не наследует поздние имена. */
-+ * FP10.0 и FP10.1 используют SWF 10. AUTO сохраняет FP10.0 для
-+ * совместимости; имена 10.1 включаются явно. SWF 9 их не наследует. */
- inline FVM_AVM2ApiProfile native_api_level(unsigned int version, FVM_AVM2ApiProfile profile)
- {
-     if (version < FVM_SWF_VERSION_10 || profile == FVM_AVM2_API_FP9)
-@@ -43,7 +43,12 @@
-  * RU: Единый допуск статического и динамического разрешения нативных имён. */
- inline bool native_version_allowed(GlobalNative id, unsigned int version, FVM_AVM2ApiProfile profile)
- {
--    return native_api_level(version, profile) >= FVM_AVM2_API_FP10_0 || !swf10_native(id);
-+    const FVM_AVM2ApiProfile level = native_api_level(version, profile);
-+    if (id == NativeTouchEvent)
-+    {
-+        return level >= FVM_AVM2_API_FP10_1;
-+    }
-+    return level >= FVM_AVM2_API_FP10_0 || !swf10_native(id);
- }
- }
- #endif
-diff --git a/flashVM/src/avm2/loader_types.cpp b/flashVM/src/avm2/loader_types.cpp
---- a/flashVM/src/avm2/loader_types.cpp
-+++ b/flashVM/src/avm2/loader_types.cpp
-@@ -124,6 +124,8 @@
-         return kind == FVM_RESOURCE_AVM2_URL_REQUEST;
-     case EventType:
-         return kind == FVM_RESOURCE_AVM2_LOAD_EVENT;
-+    case TouchEventType:
-+        return kind == FVM_RESOURCE_AVM2_LOAD_EVENT && load_slot(object, EventClass).number == NativeTouchEvent;
-     case MouseEventType:
-         return kind == FVM_RESOURCE_AVM2_LOAD_EVENT && load_slot(object, EventClass).number == NativeMouseEvent;
-     case KeyboardEventType:
-diff --git a/flashVM/src/avm2/reflection.cpp b/flashVM/src/avm2/reflection.cpp
---- a/flashVM/src/avm2/reflection.cpp
-+++ b/flashVM/src/avm2/reflection.cpp
-@@ -123,6 +123,7 @@
-     {NativeEvent, "flash.events::Event", NativeObject},
-     {NativeKeyboardEvent, "flash.events::KeyboardEvent", NativeEvent},
-     {NativeMouseEvent, "flash.events::MouseEvent", NativeEvent},
-+    {NativeTouchEvent, "flash.events::TouchEvent", NativeEvent},
-     {NativeFocusEvent, "flash.events::FocusEvent", NativeEvent},
-     {NativeTimer, "flash.utils::Timer", NativeEventDispatcher},
-     {NativeTimerEvent, "flash.events::TimerEvent", NativeEvent}
-@@ -218,7 +219,8 @@
-             NativeSimpleButton, NativeFont,
-             NativeTextFormat, NativeByteArray, NativePoint, NativeRectangle, NativeMatrix, NativeVector3D, NativeMatrix3D,
-             NativeProjection, NativeKeyboardEvent,
--            NativeMouseEvent, NativeFocusEvent, NativeTimerEvent, NativeTimer, NativeEvent, NativeLoaderInfo, NativeEventDispatcher,
-+            NativeMouseEvent, NativeTouchEvent, NativeFocusEvent, NativeTimerEvent, NativeTimer, NativeEvent,
-+            NativeLoaderInfo, NativeEventDispatcher,
-             NativeColorTransform, NativeTransform, NativeURLVariables};
-         for (size_t i = 0; i < sizeof(ids) / sizeof(*ids); ++i)
-         {
-diff --git a/flashVM/src/avm2/event_construction.cpp b/flashVM/src/avm2/event_construction.cpp
---- a/flashVM/src/avm2/event_construction.cpp
-+++ b/flashVM/src/avm2/event_construction.cpp
-@@ -20,7 +20,8 @@
- bool event_constructor(GlobalNative id)
- {
-     return id == NativeEvent || id == NativeEventDispatcher || id == NativeMouseEvent ||
--        id == NativeKeyboardEvent || id == NativeFocusEvent || id == NativeTimerEvent || payload_event_class(id);
-+        id == NativeKeyboardEvent || id == NativeFocusEvent || id == NativeTouchEvent ||
-+        id == NativeTimerEvent || payload_event_class(id);
- }
- 
- 
-@@ -94,7 +95,8 @@
-     {
-         return result;
-     }
--    unsigned int flags = (id == NativeMouseEvent || id == NativeKeyboardEvent || id == NativeFocusEvent) && count < 2 ?
-+    unsigned int flags = (id == NativeMouseEvent || id == NativeKeyboardEvent || id == NativeFocusEvent ||
-+        id == NativeTouchEvent) && count < 2 ?
-         FVM_AVM2_EVENT_BUBBLES : 0;
-     for (size_t i = 1; i < count && i < 3; ++i)
-     {
-diff --git a/flashVM/src/avm2/event_members.cpp b/flashVM/src/avm2/event_members.cpp
---- a/flashVM/src/avm2/event_members.cpp
-+++ b/flashVM/src/avm2/event_members.cpp
-@@ -119,7 +119,7 @@
-         return UnknownMethod;
-     }
-     const bool redraw = id == NativeMouseEvent || id == NativeKeyboardEvent || id == NativeFocusEvent ||
--        id == NativeTimerEvent;
-+        id == NativeTimerEvent || id == NativeTouchEvent;
-     for (unsigned int i = dispatcher ? Listen : Stop; i < (dispatcher ? Stop : UnknownMethod); ++i)
-     {
-         if ((i != Redraw || redraw) && load_name(name, Methods[i].name))
-diff --git a/flashVM/src/avm2/loader_state.hpp b/flashVM/src/avm2/loader_state.hpp
---- a/flashVM/src/avm2/loader_state.hpp
-+++ b/flashVM/src/avm2/loader_state.hpp
-@@ -110,6 +110,8 @@
-     StageRender,  /* Last script phase before a host's fresh scene presentation. */
-     PointerCancel, /* The host cancelled a provisional primary pointer. */
-     MouseRightClick, /* An opted-in host delivered a secondary click. */
-+    TouchBegin, TouchEnd, TouchMove, TouchTap,  /* EN: Explicit contact transitions. RU: Переходы контакта. */
-+    TouchOver, TouchOut, TouchRollOver, TouchRollOut, /* EN: Hover names. RU: Имена входа/выхода. */
-     LoadUnknown   /* No supported event matches. */
- };
- 
-diff --git a/flashVM/src/avm2/loader_values.cpp b/flashVM/src/avm2/loader_values.cpp
---- a/flashVM/src/avm2/loader_values.cpp
-+++ b/flashVM/src/avm2/loader_values.cpp
-@@ -61,7 +61,9 @@
-     {"rollOut", "ROLL_OUT"}, {"rollOver", "ROLL_OVER"}, {"doubleClick", "DOUBLE_CLICK"},
-     {"frameConstructed", "FRAME_CONSTRUCTED"}, {"exitFrame", "EXIT_FRAME"}, {"soundComplete", "SOUND_COMPLETE"},
-     {"connect", "CONNECT"}, {"close", "CLOSE"}, {"socketData", "SOCKET_DATA"}, {"securityError", "SECURITY_ERROR"},
--    {"scroll", "SCROLL"}, {"render", "RENDER"}, {"cancel", "CANCEL"}, {"rightClick", "RIGHT_CLICK"}
-+    {"scroll", "SCROLL"}, {"render", "RENDER"}, {"cancel", "CANCEL"}, {"rightClick", "RIGHT_CLICK"},
-+    {"touchBegin", "TOUCH_BEGIN"}, {"touchEnd", "TOUCH_END"}, {"touchMove", "TOUCH_MOVE"}, {"touchTap", "TOUCH_TAP"},
-+    {"touchOver", "TOUCH_OVER"}, {"touchOut", "TOUCH_OUT"}, {"touchRollOver", "TOUCH_ROLL_OVER"}, {"touchRollOut", "TOUCH_ROLL_OUT"}
- }; /* Same order as LoaderEvent. */
- 
- const EventSpelling BaseEventConstants[] = {
-@@ -85,6 +87,10 @@
-         event == MouseRightClick)
-     {
-         return NativeMouseEvent;
-+    }
-+    if (event >= TouchBegin && event <= TouchRollOut)
-+    {
-+        return NativeTouchEvent;
-     }
-     if (event == KeyDown || event == KeyUp)
-     {
-diff --git a/flashVM/src/avm2/input_event_fields.hpp b/flashVM/src/avm2/input_event_fields.hpp
---- a/flashVM/src/avm2/input_event_fields.hpp
-+++ b/flashVM/src/avm2/input_event_fields.hpp
-@@ -26,7 +26,12 @@
-     InputStageY,    /* Native stage Y snapshot, or absent for script input. */
-     InputChar,      /* Host-provided character code. */
-     InputKey,       /* Host virtual key code. */
--    InputLocation   /* Standard, left, right or numpad location. */
-+    InputLocation,  /* Standard, left, right or numpad location. */
-+    InputTouchId = EventInput + 64, /* EN: Separate from legacy payload slots. RU: Отдельно от прежних полей. */
-+    InputPrimary,   /* EN: Primary contact flag. RU: Признак основного контакта. */
-+    InputSizeX, InputSizeY, InputPressure, /* EN: Sensor values. RU: Данные датчика. */
-+    InputCommand, InputControl, /* EN: Optional AIR modifiers. RU: Модификаторы AIR. */
-+    InputRelatedInaccessible /* EN: Event data only. RU: Только данные события. */
- };
- }
- #endif
-diff --git a/flashVM/src/avm2/payload_events.cpp b/flashVM/src/avm2/payload_events.cpp
---- a/flashVM/src/avm2/payload_events.cpp
-+++ b/flashVM/src/avm2/payload_events.cpp
-@@ -38,7 +38,12 @@
-     ShaderBitmap,     /* [GC:] EN: Retained shader bitmap. / RU: Удерживаемый растр шейдера. */
-     ShaderBytes,      /* [GC:] EN: Retained shader bytes. / RU: Удерживаемый буфер шейдера. */
-     ShaderVector      /* [GC:] EN: Retained numeric Vector. / RU: Удерживаемый числовой Vector. */
-+
- };
-+
-+/* EN: Keep the old payload numbering disjoint from the appended touch range.
-+ * RU: Сохранить старые номера полей отдельно от нового диапазона касаний. */
-+typedef char PayloadSlotsBeforeTouch[(ShaderVector < static_cast<int>(InputTouchId)) ? 1 : -1];
- 
- struct Field
- {
-diff --git a/flashVM/src/avm2/input_event_fields.cpp b/flashVM/src/avm2/input_event_fields.cpp
---- a/flashVM/src/avm2/input_event_fields.cpp
-+++ b/flashVM/src/avm2/input_event_fields.cpp
-@@ -1,6 +1,6 @@
- /* Copyright (c) 2026 bhgv
-- * [GC:] EN: Construct, read and write the distinct fields of MouseEvent and KeyboardEvent.
-- * RU: Создавать, читать и менять отдельные поля MouseEvent и KeyboardEvent.
-+ * [GC:] EN: Construct, read and write typed pointer, focus and keyboard events.
-+ * RU: Создавать, читать и менять поля событий указателя, фокуса и клавиатуры.
-  */
- #include "input_events.hpp"
- #include "input_event_fields.hpp"
-@@ -39,6 +39,18 @@
-     {"ctrlKey", InputCtrl, BooleanType}, {"altKey", InputAlt, BooleanType}, {"shiftKey", InputShift, BooleanType}
- }; /* KeyboardEvent arguments following type, bubbles and cancelable. */
- 
-+/* EN: FP10.1 positional fields followed by the extra non-constructor flag.
-+ * RU: Позиционные поля FP10.1 и дополнительный признак вне конструктора. */
-+const Member Touch[] = {
-+    {"touchPointID", InputTouchId, IntType}, {"isPrimaryTouchPoint", InputPrimary, BooleanType},
-+    {"localX", InputLocalX, NumberType}, {"localY", InputLocalY, NumberType},
-+    {"sizeX", InputSizeX, NumberType}, {"sizeY", InputSizeY, NumberType},
-+    {"pressure", InputPressure, NumberType}, {"relatedObject", InputRelated, InteractiveObjectType},
-+    {"ctrlKey", InputCtrl, BooleanType}, {"altKey", InputAlt, BooleanType}, {"shiftKey", InputShift, BooleanType},
-+    {"commandKey", InputCommand, BooleanType}, {"controlKey", InputControl, BooleanType},
-+    {"isRelatedObjectInaccessible", InputRelatedInaccessible, BooleanType}
-+};
-+
- const Member Focus[] = {
-     {"relatedObject", InputRelated, InteractiveObjectType},
-     {"shiftKey", InputShift, BooleanType}, {"keyCode", InputKey, UIntType}
-@@ -54,6 +66,11 @@
-         count = sizeof(Mouse) / sizeof(*Mouse);
-         return Mouse;
-     }
-+    if (id == NativeTouchEvent)
-+    {
-+        count = sizeof(Touch) / sizeof(*Touch);
-+        return Touch;
-+    }
-     if (id == NativeKeyboardEvent)
-     {
-         count = sizeof(Keyboard) / sizeof(*Keyboard);
-@@ -129,7 +146,7 @@
- {
-     size_t count = 0;
-     members(id, count);
--    return 3 + count;
-+    return 3 + count - (id == NativeTouchEvent ? 1 : 0);
- }
- 
- 
-@@ -137,7 +154,7 @@
- Type input_event_field_type(GlobalNative id, const FVM_Value &name, bool &writable)
- {
-     writable = false;
--    if (id == NativeMouseEvent && (load_name(name, "stageX") || load_name(name, "stageY")))
-+    if ((id == NativeMouseEvent || id == NativeTouchEvent) && (load_name(name, "stageX") || load_name(name, "stageY")))
-     {
-         return NumberType;
-     }
-@@ -183,7 +200,7 @@
- FVM_Result read_input_event(FVM_Object &event, const FVM_Value &name, FVM_Value &out)
- {
-     const GlobalNative type = event_type(event);
--    if (type == NativeMouseEvent && (load_name(name, "stageX") || load_name(name, "stageY")))
-+    if ((type == NativeMouseEvent || type == NativeTouchEvent) && (load_name(name, "stageX") || load_name(name, "stageY")))
-     {
-         return stage_position(event, load_name(name, "stageX"), out);
-     }
-diff --git a/flashVM/src/avm2/event_string.inc b/flashVM/src/avm2/event_string.inc
---- a/flashVM/src/avm2/event_string.inc
-+++ b/flashVM/src/avm2/event_string.inc
-@@ -21,12 +21,19 @@
- const char *const MouseFields[] = {"localX", "localY", "stageX", "stageY", "relatedObject", "ctrlKey", "altKey",
-     "shiftKey", "buttonDown", "delta"}; /* Pointer properties including derived stage coordinates. */
- 
-+/* EN: Explicit touch data, including derived stage coordinates.
-+ * RU: Явные данные касания, включая вычисленные координаты сцены. */
-+const char *const TouchFields[] = {"touchPointID", "isPrimaryTouchPoint", "localX", "localY",
-+    "stageX", "stageY", "sizeX", "sizeY", "pressure", "relatedObject", "ctrlKey", "altKey",
-+    "shiftKey", "commandKey", "controlKey", "isRelatedObjectInaccessible"};
-+
- const InputFormat InputFormats[] = {
-     {NativeEvent, "Event", NULL, 0},
-     {NativeTimerEvent, "TimerEvent", NULL, 0},
-     {NativeFocusEvent, "FocusEvent", FocusFields, sizeof(FocusFields) / sizeof(*FocusFields)},
-     {NativeKeyboardEvent, "KeyboardEvent", KeyboardFields, sizeof(KeyboardFields) / sizeof(*KeyboardFields)},
--    {NativeMouseEvent, "MouseEvent", MouseFields, sizeof(MouseFields) / sizeof(*MouseFields)}
-+    {NativeMouseEvent, "MouseEvent", MouseFields, sizeof(MouseFields) / sizeof(*MouseFields)},
-+    {NativeTouchEvent, "TouchEvent", TouchFields, sizeof(TouchFields) / sizeof(*TouchFields)}
- }; /* Display class and ordered properties of base and input events. */
- 
- 
-diff --git a/flashVM/include/flashvm/touch.h b/flashVM/include/flashvm/touch.h
+diff --git a/flashVM/src/core/touch_validation.hpp b/flashVM/src/core/touch_validation.hpp
 new file mode 100644
 --- /dev/null
-+++ b/flashVM/include/flashvm/touch.h
-@@ -0,0 +1,53 @@
++++ b/flashVM/src/core/touch_validation.hpp
+@@ -0,0 +1,31 @@
 +/* Copyright (c) 2026 bhgv
-+ * EN: Explicit host contact samples, independent of primary mouse emulation.
-+ * RU: Явные отсчёты контактов хоста отдельно от эмуляции основной мыши.
++ * EN: Shared, side-effect-free validation for immediate and queued contacts.
++ * RU: Общая проверка немедленных и отложенных контактов без побочных эффектов.
 + */
-+#ifndef FLASHVM_TOUCH_H
-+#define FLASHVM_TOUCH_H
-+#include "flashvm.h"
-+#ifdef __cplusplus
-+extern "C" {
-+#endif
-+
-+typedef enum FVM_TouchPhase
-+{
-+    FVM_TOUCH_BEGIN = 1,
-+    FVM_TOUCH_MOVE = 2,
-+    FVM_TOUCH_END = 3,
-+    FVM_TOUCH_TAP = 4
-+} FVM_TouchPhase;
-+
-+/* EN: One host sample. Coordinates are finite stage pixels. Contact size is
-+ * nonnegative and pressure is in [0,1]; NaN denotes an unavailable sensor.
-+ * The signed ID is limited to the AS3 int range. primary is exactly 0 or 1.
-+ * RU: Один отсчёт хоста. Координаты — конечные пиксели сцены. Размер контакта
-+ * неотрицательный, давление в [0,1]; NaN — датчик недоступен. Знаковый ID
-+ * ограничен диапазоном int AS3. primary равен 0 или 1. */
-+typedef struct FVM_TouchSample
-+{
-+    unsigned long struct_size;
-+    long point_id;
-+    int primary;
-+    double stage_x, stage_y;
-+    double size_x, size_y;
-+    double pressure;
-+} FVM_TouchSample;
-+
-+/* EN: Synchronously hit-test and dispatch one TouchEvent on the owning thread.
-+ * Requires an active AVM2 SWF 10 stage with API profile 10.1 selected.
-+ * The host supplies contact IDs and their phase sequence; this API does not
-+ * synthesize mouse events, maintain a device contact table, infer a tap or
-+ * change primary pointer position/focus. The sample is borrowed for this call.
-+ * Invalid samples/recursive delivery fail before executing any guest code.
-+ * RU: Синхронно выбрать цель и доставить TouchEvent в потоке владельца.
-+ * Требуется активная сцена AVM2 SWF 10 с выбранным профилем API 10.1.
-+ * ID контактов и последовательность фаз задаёт хост. API не создаёт мышиных
-+ * событий, таблицы контактов устройства или автоматических tap и не меняет
-+ * позицию основной мыши/фокус. Отсчёт заимствуется на время вызова.
-+ * Некорректный отсчёт/рекурсивный вызов отклоняется до исполнения скрипта. */
-+FVM_API FVM_Result fvm_input_dispatch_touch(FVM_Context *context, FVM_TouchPhase phase,
-+                                           const FVM_TouchSample *sample);
-+#ifdef __cplusplus
-+}
-+#endif
-+#endif
-diff --git a/flashVM/src/avm2/input_events.hpp b/flashVM/src/avm2/input_events.hpp
---- a/flashVM/src/avm2/input_events.hpp
-+++ b/flashVM/src/avm2/input_events.hpp
-@@ -7,6 +7,7 @@
- #include "names.hpp"
- #include "flashvm/keyboard.h"
- #include "flashvm/mouse.h"
++#ifndef FVM_CORE_TOUCH_VALIDATION_HPP
++#define FVM_CORE_TOUCH_VALIDATION_HPP
++#include "mouse_state.hpp"
 +#include "flashvm/touch.h"
- 
- class FVM_ExecutionWorkScope; /* Shared budget between host input and guest callbacks. */
- 
-@@ -46,6 +47,12 @@
-  * RU: Доставить действие основной кнопки в опубликованной точке сцены.
-  * wheel выбирает прокрутку с delta. Work учитывает выбор цели и вызовы гостя. */
- FVM_Result mouse_stage_event(FVM_Context *context, FVM_MouseEventType type, double x, double y, bool wheel, double delta,
-+                             FVM_ExecutionWorkScope &work);
 +
-+
-+/* [GC:] EN: Deliver an explicit sample using the existing scene path and work budget.
-+ * RU: Доставить явный отсчёт, используя существующий путь сцены и бюджет. */
-+FVM_Result touch_stage_event(FVM_Context *context, FVM_TouchPhase phase, const FVM_TouchSample &sample,
-                              FVM_ExecutionWorkScope &work);
- 
- 
-diff --git a/flashVM/src/avm2/input_events.cpp b/flashVM/src/avm2/input_events.cpp
---- a/flashVM/src/avm2/input_events.cpp
-+++ b/flashVM/src/avm2/input_events.cpp
-@@ -6,6 +6,7 @@
- #include "input_event_fields.hpp"
- #include "input_target.hpp"
- #include "domain_resource.hpp"
-+#include "builtin_version.hpp"
- #include "stage.hpp"
- #include "stage_fullscreen.hpp"
- #include "player9_input_scope.hpp"
-@@ -292,6 +293,69 @@
-     }
-     return fvm_selection_focus_clip(context, next);
- }
-+}
-+
-+
-+/* [GC:] EN/RU: See input_events.hpp. / См. input_events.hpp. */
-+FVM_Result touch_stage_event(FVM_Context *context, FVM_TouchPhase phase, const FVM_TouchSample &sample,
-+                             FVM_ExecutionWorkScope &work)
-+{
-+    if (!context->swf_loaded)
-+    {
-+        return FVM_NOT_FOUND;
-+    }
-+    if (!context->swf_is_avm2 ||
-+        !native_version_allowed(NativeTouchEvent, context->swf_info.version, context->avm2_api_profile))
-+    {
-+        return FVM_UNSUPPORTED;
-+    }
-+    FVM_Object *stage = 0;
-+    FVM_Result result = input_stage(context, stage);
-+    if (result != FVM_OK || !stage)
-+    {
-+        return result == FVM_OK ? FVM_NOT_FOUND : result;
-+    }
-+    FVM_ObjectRootScope retained_stage(context, stage);
-+    FVM_Object *target = 0;
-+    result = pointer_target(*stage, sample.stage_x, sample.stage_y, work, target);
-+    if (result != FVM_OK || !target)
-+    {
-+        return result == FVM_OK ? FVM_NOT_FOUND : result;
-+    }
-+    FVM_ObjectRootScope retained_target(context, target);
-+    const LoaderEvent id = phase == FVM_TOUCH_BEGIN ? TouchBegin : phase == FVM_TOUCH_MOVE ?
-+        TouchMove : phase == FVM_TOUCH_END ? TouchEnd : TouchTap;
-+    fvm_detail::vector<FVM_Value> path;
-+    FVM_ValueVectorRootScope roots(context, path);
-+    FVM_Object *event = 0;
-+    result = prepare(*target, id, path, work, event);
-+    if (result != FVM_OK || !event)
-+    {
-+        return result;
-+    }
-+    FVM_ObjectRootScope retained_event(context, event);
-+
-+    /* EN: Project once for the original target; bubbling retains this snapshot.
-+     * RU: Проецировать один раз для исходной цели; при всплытии сохранить снимок. */
-+    double x = sample.stage_x, y = sample.stage_y;
-+    result = target_local(*target, x, y);
-+    if (result != FVM_OK)
-+    {
-+        return result;
-+    }
-+    event->indexed[EventClass] = number(NativeTouchEvent);
-+    event->indexed[InputTouchId] = number(static_cast<double>(sample.point_id));
-+    fvm_value_boolean(&event->indexed[InputPrimary], sample.primary);
-+    event->indexed[InputStageX] = number(sample.stage_x);
-+    event->indexed[InputStageY] = number(sample.stage_y);
-+    event->indexed[InputLocalX] = number(x);
-+    event->indexed[InputLocalY] = number(y);
-+    event->indexed[InputSizeX] = number(sample.size_x);
-+    event->indexed[InputSizeY] = number(sample.size_y);
-+    event->indexed[InputPressure] = number(sample.pressure);
-+    modifiers(*event, context->keyboard);
-+    FVM_StageUpdateEventScope redraw(context, true);
-+    return deliver_event_path(*target, *event, path, work, 0, 0);
- }
- 
- 
-diff --git a/flashVM/src/capi/mouse_listeners.cpp b/flashVM/src/capi/mouse_listeners.cpp
---- a/flashVM/src/capi/mouse_listeners.cpp
-+++ b/flashVM/src/capi/mouse_listeners.cpp
-@@ -180,6 +180,49 @@
- }
- 
- 
-+/* EN: NaN is an explicit unknown sensor value; infinities/negatives are not.
-+ * RU: NaN явно обозначает отсутствие данных датчика; бесконечность/минус — нет. */
-+static bool touch_sensor(double value, double maximum)
++/* EN: NaN denotes an unavailable sensor; infinity and negative values fail.
++ * RU: NaN означает отсутствие данных датчика; бесконечность и минус недопустимы. */
++inline bool fvm_touch_sensor_valid(double value, double maximum)
 +{
 +    return value != value || (value >= 0 && value <= maximum);
 +}
 +
 +
-+/* [GC:] EN/RU: See touch.h. / См. touch.h. */
-+extern "C" FVM_Result fvm_input_dispatch_touch(FVM_Context *context, FVM_TouchPhase phase,
-+                                                const FVM_TouchSample *sample)
++/* EN: Read only a complete known-size sample, without executing guest code.
++ * RU: Прочитать полный отсчёт известного размера без запуска скрипта. */
++inline bool fvm_touch_sample_valid(FVM_TouchPhase phase, const FVM_TouchSample *sample)
 +{
-+    if (!fvm_mouse_context_usable(context) || context->mouse_dispatching || !sample ||
-+        sample->struct_size != sizeof(*sample) || phase < FVM_TOUCH_BEGIN || phase > FVM_TOUCH_TAP)
-+    {
-+        return FVM_INVALID_ARGUMENT;
-+    }
-+    const FVM_TouchSample snapshot = *sample;
-+    if (snapshot.point_id < -2147483647L - 1L || snapshot.point_id > 2147483647L ||
-+        (snapshot.primary != 0 && snapshot.primary != 1) ||
-+        !fvm_mouse_event_valid(FVM_MOUSE_EVENT_MOVE, snapshot.stage_x, snapshot.stage_y) ||
-+        !touch_sensor(snapshot.size_x, DBL_MAX) || !touch_sensor(snapshot.size_y, DBL_MAX) ||
-+        !touch_sensor(snapshot.pressure, 1))
-+    {
-+        return FVM_INVALID_ARGUMENT;
-+    }
-+    try
-+    {
-+        DeliveryScope guard(context);
-+        FVM_ExecutionWorkScope work(context);
-+        return fvm_avm2::touch_stage_event(context, phase, snapshot, work);
-+    }
-+    catch (const std::bad_alloc &)
-+    {
-+        return FVM_OUT_OF_MEMORY;
-+    }
-+    catch (...)
-+    {
-+        return FVM_ERROR;
-+    }
++    return sample && sample->struct_size == sizeof(*sample) &&
++           phase >= FVM_TOUCH_EVENT_BEGIN && phase <= FVM_TOUCH_EVENT_TAP &&
++           sample->point_id >= -2147483647L - 1L && sample->point_id <= 2147483647L &&
++           (sample->primary == 0 || sample->primary == 1) &&
++           fvm_mouse_event_valid(FVM_MOUSE_EVENT_MOVE, sample->stage_x, sample->stage_y) &&
++           fvm_touch_sensor_valid(sample->size_x, DBL_MAX) &&
++           fvm_touch_sensor_valid(sample->size_y, DBL_MAX) &&
++           fvm_touch_sensor_valid(sample->pressure, 1);
 +}
-+
-+
- /* [GC:] EN/RU: See mouse.h. / См. mouse.h. */
- extern "C" FVM_Result fvm_input_dispatch_secondary_click(FVM_Context *context, double x, double y)
++#endif
+diff --git a/flashVM/src/capi/mouse_listeners.cpp b/flashVM/src/capi/mouse_listeners.cpp
+--- a/flashVM/src/capi/mouse_listeners.cpp
++++ b/flashVM/src/capi/mouse_listeners.cpp
+@@ -2,6 +2,7 @@
+ #include "../avm2/input_events.hpp"
+ #include "../standard/stage_update.hpp"
+ #include "../core/mouse_state.hpp"
++#include "../core/touch_validation.hpp"
+ #include "../core/optional_method.hpp"
+ #include "../core/mouse_limits.h"
+ #include "../core/value_vector_root_scope.hpp"
+@@ -180,32 +181,16 @@
+ }
+ 
+ 
+-/* EN: NaN is an explicit unknown sensor value; infinities/negatives are not.
+- * RU: NaN явно обозначает отсутствие данных датчика; бесконечность/минус — нет. */
+-static bool touch_sensor(double value, double maximum)
+-{
+-    return value != value || (value >= 0 && value <= maximum);
+-}
+-
+-
+ /* [GC:] EN/RU: See touch.h. / См. touch.h. */
+ extern "C" FVM_Result fvm_input_dispatch_touch(FVM_Context *context, FVM_TouchPhase phase,
+                                                 const FVM_TouchSample *sample)
  {
-diff --git a/flashVM/examples/actionscript/swf10_touch/TouchMovie.as b/flashVM/examples/actionscript/swf10_touch/TouchMovie.as
-new file mode 100644
---- /dev/null
-+++ b/flashVM/examples/actionscript/swf10_touch/TouchMovie.as
-@@ -0,0 +1,108 @@
-+// Copyright (c) 2026 bhgv
-+// EN: Independent contact IDs, typed data, clone and real scene delivery.
-+// RU: Независимые ID, типизированные данные, клон и доставка по сцене.
-+package
-+{
-+    import flash.display.MovieClip;
-+    import flash.display.Sprite;
-+    import flash.events.Event;
-+    import flash.events.MouseEvent;
-+    import flash.events.TouchEvent;
-+    import flash.utils.getDefinitionByName;
-+    import flash.utils.getQualifiedClassName;
-+    import flash.utils.getQualifiedSuperclassName;
+-    if (!fvm_mouse_context_usable(context) || context->mouse_dispatching || !sample ||
+-        sample->struct_size != sizeof(*sample) || phase < FVM_TOUCH_BEGIN || phase > FVM_TOUCH_TAP)
++    if (!fvm_mouse_context_usable(context) || context->mouse_dispatching ||
++        !fvm_touch_sample_valid(phase, sample))
+     {
+         return FVM_INVALID_ARGUMENT;
+     }
+     const FVM_TouchSample snapshot = *sample;
+-    if (snapshot.point_id < -2147483647L - 1L || snapshot.point_id > 2147483647L ||
+-        (snapshot.primary != 0 && snapshot.primary != 1) ||
+-        !fvm_mouse_event_valid(FVM_MOUSE_EVENT_MOVE, snapshot.stage_x, snapshot.stage_y) ||
+-        !touch_sensor(snapshot.size_x, DBL_MAX) || !touch_sensor(snapshot.size_y, DBL_MAX) ||
+-        !touch_sensor(snapshot.pressure, 1))
+-    {
+-        return FVM_INVALID_ARGUMENT;
+-    }
+     try
+     {
+         DeliveryScope guard(context);
+diff --git a/flashVM/include/flashvm/input_queue.h b/flashVM/include/flashvm/input_queue.h
+--- a/flashVM/include/flashvm/input_queue.h
++++ b/flashVM/include/flashvm/input_queue.h
+@@ -8,6 +8,7 @@
+ #include "input.h"
+ #include "keyboard.h"
+ #include "mouse.h"
++#include "touch.h"
+ #ifdef __cplusplus
+ extern "C"
+ {
+@@ -42,6 +43,17 @@
+ FVM_API FVM_Result fvm_input_enqueue_keyboard(FVM_Context *, const FVM_KeyboardState *,
+                                               int pressed, double world_x, double world_y);
+ 
 +
-+    public final class TouchMovie extends MovieClip
++/* EN: Copy an explicit contact into the existing bounded FIFO. The phase,
++ * ID, coordinates and sensors are retained by value; no script or pointer
++ * publication occurs. Profile/stage admission and hit testing occur on pump.
++ * The current keyboard state is taken in delivery order.
++ * RU: Копировать явный контакт в существующую ограниченную FIFO. Фаза,
++ * ID, координаты и датчики хранятся по значению; скрипт и мышь не меняются.
++ * Допуск профиля/сцены и выбор цели выполняются на pump. Состояние клавиатуры
++ * читается в порядке доставки. */
++FVM_API FVM_Result fvm_input_enqueue_touch(FVM_Context *, FVM_TouchPhase,
++                                            const FVM_TouchSample *);
+ 
+ /* Cancel all pending variants without callbacks or polling-state changes. No allocation.
+      * Callable during pump callbacks: stop the old batch even if new work is then enqueued.
+diff --git a/flashVM/src/core/runtime.hpp b/flashVM/src/core/runtime.hpp
+--- a/flashVM/src/core/runtime.hpp
++++ b/flashVM/src/core/runtime.hpp
+@@ -313,13 +313,15 @@
+ /* Define FVM_QueuedInput struct and its representation. */
+ struct FVM_QueuedInput
+ {
+-    unsigned int kind;             /* Private discriminant: gesture, primary pointer, keyboard or wheel. */
++    unsigned int kind;             /* Private discriminant: gesture, pointer, keyboard, wheel or contact. */
+     FVM_InputEvent event;          /* Gesture payload; x/y carry event-time world pixels for all variants. */
+     FVM_KeyboardState keyboard;    /* Copied native state, with no managed pointers. */
+     FVM_MouseEventType mouse_type; /* Down/move/up for the primary-pointer variant. */
+     int pressed;                   /* Keyboard transition polarity, normalized to zero or one. */
+     double wheel_delta;            /* Native copied scroll lines for the wheel variant; no managed edges. */
+     FVM_InputPhase phase;          /* Input event delivery phase. */
++    FVM_TouchPhase touch_phase;     /* Explicit contact phase / Явная фаза контакта. */
++    FVM_TouchSample touch;          /* Copied sensor values / Копия значений датчиков. */
+ };
+ 
+ 
+diff --git a/flashVM/src/core/input_queue_limits.h b/flashVM/src/core/input_queue_limits.h
+--- a/flashVM/src/core/input_queue_limits.h
++++ b/flashVM/src/core/input_queue_limits.h
+@@ -5,4 +5,5 @@
+ #define FVM_QUEUED_MOUSE 2U           /* Primary-pointer transition delivered through Mouse listeners. */
+ #define FVM_QUEUED_KEYBOARD 3U        /* Complete key snapshot plus event-time pointer position. */
+ #define FVM_QUEUED_MOUSE_WHEEL 4U     /* Signed normalized wheel lines plus captured world position. */
++#define FVM_QUEUED_TOUCH 5U         /* Explicit copied contact / Явный контакт по значению. */
+ #endif
+diff --git a/flashVM/src/capi/input_queue_c.cpp b/flashVM/src/capi/input_queue_c.cpp
+--- a/flashVM/src/capi/input_queue_c.cpp
++++ b/flashVM/src/capi/input_queue_c.cpp
+@@ -3,6 +3,7 @@
+ #include "../core/input_validation.hpp"
+ #include "../core/keyboard_state.hpp"
+ #include "../core/mouse_state.hpp"
++#include "../core/touch_validation.hpp"
+ #include "../core/input_queue_limits.h"
+ #include <new>
+ 
+@@ -126,6 +127,23 @@
+ }
+ 
+ 
++/* EN: Validate and copy before appending; no device or script side effects.
++ * RU: Проверить и скопировать до добавления; без действий ОС или скрипта. */
++extern "C" FVM_Result fvm_input_enqueue_touch(FVM_Context *context, FVM_TouchPhase phase,
++                                              const FVM_TouchSample *sample)
++{
++    if (!fvm_mouse_context_usable(context) || !fvm_touch_sample_valid(phase, sample))
 +    {
-+        private var a:Sprite;
-+        private var b:Sprite;
-+
-+        public function TouchMovie()
-+        {
-+            super();
-+            stop();
-+            a = box(20, 30, 2, 0x0080ff);
-+            b = box(100, 50, 1, 0xff8000);
-+            var empty:TouchEvent = new TouchEvent(TouchEvent.TOUCH_BEGIN);
-+            trace("defaults", empty.type, empty.bubbles, empty.cancelable, empty.touchPointID,
-+                empty.isPrimaryTouchPoint, isNaN(empty.localX), isNaN(empty.localY),
-+                isNaN(empty.sizeX), isNaN(empty.sizeY), isNaN(empty.pressure), empty.relatedObject === null);
-+            trace("class", getQualifiedClassName(empty), getQualifiedSuperclassName(empty),
-+                getDefinitionByName("flash.events::TouchEvent") === TouchEvent);
-+            trace("constants", TouchEvent.TOUCH_BEGIN, TouchEvent.TOUCH_END, TouchEvent.TOUCH_MOVE,
-+                TouchEvent.TOUCH_TAP, TouchEvent.TOUCH_OVER, TouchEvent.TOUCH_OUT,
-+                TouchEvent.TOUCH_ROLL_OVER, TouchEvent.TOUCH_ROLL_OUT);
-+
-+            // EN: The original and copy keep independent scalar fields and the same related object.
-+            // RU: Оригинал и клон имеют независимые скаляры и один связанный объект.
-+            var custom:TouchEvent = new TouchEvent("customTouch", true, true, -7, true,
-+                3.5, 4.25, 4, 5, 0.5, b, true, false, true);
-+            custom.isRelatedObjectInaccessible = true;
-+            var copy:TouchEvent = custom.clone() as TouchEvent;
-+            custom.touchPointID = 8;
-+            custom.pressure = 0.25;
-+            trace("clone", copy !== custom, copy is Event, copy.touchPointID, copy.pressure,
-+                copy.relatedObject === b, copy.ctrlKey, copy.altKey, copy.shiftKey,
-+                copy.isRelatedObjectInaccessible, custom.touchPointID, custom.pressure);
-+            trace("format", empty.toString().indexOf("[TouchEvent") == 0,
-+                empty.toString().indexOf("touchPointID=0") >= 0);
-+            a.addEventListener("customTouch", synthetic);
-+            a.dispatchEvent(custom);
-+
-+            // EN: Host delivers two independent points, not two virtual mouse presses.
-+            // RU: Хост доставляет два независимых контакта, а не два нажатия мыши.
-+            listen(a);
-+            listen(b);
-+            addEventListener(TouchEvent.TOUCH_BEGIN, bubble);
-+            addEventListener(TouchEvent.TOUCH_END, bubble);
-+            addEventListener(MouseEvent.MOUSE_DOWN, unexpectedMouse);
-+        }
-+
-+        private function box(x:Number, y:Number, scale:Number, color:uint):Sprite
-+        {
-+            var sprite:Sprite = new Sprite();
-+            sprite.x = x;
-+            sprite.y = y;
-+            sprite.scaleX = scale;
-+            sprite.scaleY = scale;
-+            sprite.graphics.beginFill(color);
-+            sprite.graphics.drawRect(0, 0, 20, 20);
-+            sprite.graphics.endFill();
-+            addChild(sprite);
-+            return sprite;
-+        }
-+
-+        private function listen(sprite:Sprite):void
-+        {
-+            sprite.addEventListener(TouchEvent.TOUCH_BEGIN, contact);
-+            sprite.addEventListener(TouchEvent.TOUCH_MOVE, contact);
-+            sprite.addEventListener(TouchEvent.TOUCH_END, contact);
-+            sprite.addEventListener(TouchEvent.TOUCH_TAP, contact);
-+        }
-+
-+        private function synthetic(event:TouchEvent):void
-+        {
-+            trace("synthetic", event.target === a, event.localX, event.localY, event.stageX, event.stageY);
-+        }
-+
-+        private function contact(event:TouchEvent):void
-+        {
-+            trace("contact", event.type, event.touchPointID, event.isPrimaryTouchPoint,
-+                event.target === a ? "a" : "b", event.currentTarget === event.target,
-+                event.localX, event.localY, event.stageX, event.stageY,
-+                event.sizeX, event.sizeY, event.pressure);
-+            event.updateAfterEvent();
-+        }
-+
-+        private function bubble(event:TouchEvent):void
-+        {
-+            trace("bubble", event.touchPointID, event.target === a ? "a" : "b",
-+                event.currentTarget === this, event.eventPhase);
-+        }
-+
-+        private function unexpectedMouse(event:MouseEvent):void
-+        {
-+            trace("unexpected mouse");
-+        }
++        return FVM_INVALID_ARGUMENT;
 +    }
++    FVM_QueuedInput item = FVM_QueuedInput();
++    item.kind = FVM_QUEUED_TOUCH;
++    item.touch_phase = phase;
++    item.touch = *sample;
++    return append(context, item);
 +}
-diff --git a/flashVM/examples/actionscript/swf10_touch/TouchMovie.trace.txt b/flashVM/examples/actionscript/swf10_touch/TouchMovie.trace.txt
-new file mode 100644
---- /dev/null
-+++ b/flashVM/examples/actionscript/swf10_touch/TouchMovie.trace.txt
-@@ -0,0 +1,17 @@
-+defaults touchBegin true false 0 false true true true true true true
-+class flash.events::TouchEvent flash.events::Event true
-+constants touchBegin touchEnd touchMove touchTap touchOver touchOut touchRollOver touchRollOut
-+clone true true -7 0.5 true true false true true 8 0.25
-+format true true
-+synthetic true 3.5 4.25 27 38.5
-+contact touchBegin 11 true a true 5 5 30 40 4 6 0.5
-+bubble 11 a true 3
-+contact touchBegin 22 false b true 10 10 110 60 4 6 0.5
-+bubble 22 b true 3
-+contact touchMove 11 true a true 6 7 32 44 4 6 0.5
-+contact touchMove 11 true a true 6 7 32 44 NaN NaN NaN
-+contact touchEnd 22 false b true 12 14 112 64 4 6 0.5
-+bubble 22 b true 3
-+contact touchEnd 11 true a true 6 7 32 44 4 6 0.5
-+bubble 11 a true 3
-+contact touchTap 11 true a true 6 7 32 44 4 6 0.5
++
++
+ /* Cancel pending work and invalidate a callback's current entry batch without allocating. */
+ extern "C" FVM_Result fvm_input_clear_queue(FVM_Context *context)
+ {
+@@ -188,6 +206,10 @@
+         else if (item.kind == FVM_QUEUED_MOUSE_WHEEL)
+         {
+             result = fvm_input_dispatch_mouse_wheel(context, item.wheel_delta, item.event.x, item.event.y);
++        }
++        else if (item.kind == FVM_QUEUED_TOUCH)
++        {
++            result = fvm_input_dispatch_touch(context, item.touch_phase, &item.touch);
+         }
+         else
+         {
 diff --git a/flashVM/tests/avm2_touch.cpp b/flashVM/tests/avm2_touch.cpp
-new file mode 100644
---- /dev/null
+--- a/flashVM/tests/avm2_touch.cpp
 +++ b/flashVM/tests/avm2_touch.cpp
-@@ -0,0 +1,175 @@
-+/* Copyright (c) 2026 bhgv
-+ * EN: Real ASC SWF touch event fields and interleaved contact delivery.
-+ * RU: Поля событий касания ASC SWF и чередование контактов.
-+ */
-+#include "avm2_fixture.hpp"
-+#include "flashvm/avm2_api_profile.h"
-+#include "flashvm/execution_mode.h"
-+#include "flashvm/input.h"
-+#include "flashvm/touch.h"
-+#include "flashvm/gc.h"
-+#include <cstdio>
-+#include <cstdlib>
-+#include <fstream>
-+#include <iterator>
-+#include <limits>
-+
-+namespace
+@@ -6,6 +6,7 @@
+ #include "flashvm/avm2_api_profile.h"
+ #include "flashvm/execution_mode.h"
+ #include "flashvm/input.h"
++#include "flashvm/input_queue.h"
+ #include "flashvm/touch.h"
+ #include "flashvm/gc.h"
+ #include <cstdio>
+@@ -65,7 +66,7 @@
+     bool ok = fvm_context_create(runtime, &context) == FVM_OK &&
+         fvm_context_set_avm2_api_profile(context, FVM_AVM2_API_FP10_1) == FVM_OK &&
+         fvm_execution_set_mode(context, mode, 0) == FVM_OK &&
+-        fvm_input_dispatch_touch(context, FVM_TOUCH_BEGIN, &a) == FVM_NOT_FOUND &&
++        fvm_input_dispatch_touch(context, FVM_TOUCH_EVENT_BEGIN, &a) == FVM_NOT_FOUND &&
+         first_frame(film, output, context) == FVM_OK &&
+         fvm_input_set_pointer(context, 1, 2) == FVM_OK;
+     if (ok)
+@@ -73,30 +74,30 @@
+         const size_t count = output.lines.size();
+         FVM_TouchSample invalid = a;
+         invalid.pressure = -1;
+-        ok = fvm_input_dispatch_touch(context, FVM_TOUCH_BEGIN, &invalid) == FVM_INVALID_ARGUMENT;
++        ok = fvm_input_dispatch_touch(context, FVM_TOUCH_EVENT_BEGIN, &invalid) == FVM_INVALID_ARGUMENT;
+         invalid = a;
+         invalid.primary = 2;
+-        ok = ok && fvm_input_dispatch_touch(context, FVM_TOUCH_BEGIN, &invalid) == FVM_INVALID_ARGUMENT;
++        ok = ok && fvm_input_dispatch_touch(context, FVM_TOUCH_EVENT_BEGIN, &invalid) == FVM_INVALID_ARGUMENT;
+         invalid = a;
+         invalid.stage_x = std::numeric_limits<double>::infinity();
+-        ok = ok && fvm_input_dispatch_touch(context, FVM_TOUCH_BEGIN, &invalid) == FVM_INVALID_ARGUMENT;
++        ok = ok && fvm_input_dispatch_touch(context, FVM_TOUCH_EVENT_BEGIN, &invalid) == FVM_INVALID_ARGUMENT;
+         invalid = a;
+         invalid.struct_size = 0;
+-        ok = ok && fvm_input_dispatch_touch(context, FVM_TOUCH_BEGIN, &invalid) == FVM_INVALID_ARGUMENT &&
++        ok = ok && fvm_input_dispatch_touch(context, FVM_TOUCH_EVENT_BEGIN, &invalid) == FVM_INVALID_ARGUMENT &&
+             output.lines.size() == count &&
+-            fvm_input_dispatch_touch(context, FVM_TOUCH_BEGIN, &a) == FVM_OK &&
+-            fvm_input_dispatch_touch(context, FVM_TOUCH_BEGIN, &b) == FVM_OK &&
++            fvm_input_dispatch_touch(context, FVM_TOUCH_EVENT_BEGIN, &a) == FVM_OK &&
++            fvm_input_dispatch_touch(context, FVM_TOUCH_EVENT_BEGIN, &b) == FVM_OK &&
+             fvm_gc_collect(context, 0) == FVM_OK;
+         a.stage_x = 32; a.stage_y = 44;
+         b.stage_x = 112; b.stage_y = 64;
+-        ok = ok && fvm_input_dispatch_touch(context, FVM_TOUCH_MOVE, &a) == FVM_OK;
++        ok = ok && fvm_input_dispatch_touch(context, FVM_TOUCH_EVENT_MOVE, &a) == FVM_OK;
+         FVM_TouchSample unknown = a;
+         unknown.size_x = unknown.size_y = unknown.pressure = std::numeric_limits<double>::quiet_NaN();
+-        ok = ok && fvm_input_dispatch_touch(context, FVM_TOUCH_MOVE, &unknown) == FVM_OK &&
+-            fvm_input_dispatch_touch(context, FVM_TOUCH_END, &b) == FVM_OK &&
++        ok = ok && fvm_input_dispatch_touch(context, FVM_TOUCH_EVENT_MOVE, &unknown) == FVM_OK &&
++            fvm_input_dispatch_touch(context, FVM_TOUCH_EVENT_END, &b) == FVM_OK &&
+             fvm_gc_collect(context, 0) == FVM_OK &&
+-            fvm_input_dispatch_touch(context, FVM_TOUCH_END, &a) == FVM_OK &&
+-            fvm_input_dispatch_touch(context, FVM_TOUCH_TAP, &a) == FVM_OK;
++            fvm_input_dispatch_touch(context, FVM_TOUCH_EVENT_END, &a) == FVM_OK &&
++            fvm_input_dispatch_touch(context, FVM_TOUCH_EVENT_TAP, &a) == FVM_OK;
+         double x = 0, y = 0;
+         FVM_ExecutionStats stats;
+         stats.struct_size = sizeof(stats);
+@@ -120,9 +121,127 @@
+     fvm_context_destroy(context);
+     return ok;
+ }
++/* EN: A native gesture interleaved with touch proves there is one FIFO.
++ * RU: Нативный жест между касаниями доказывает существование одной FIFO. */
++struct QueueTrace
 +{
-+using namespace avm2_test;
++    Trace *output;
++    FVM_TouchSample tail;
++    bool called, valid;
++};
 +
 +
-+/* EN: Construct a known, counted sensor sample.
-+ * RU: Создать известный отсчёт датчика с указанным размером. */
-+FVM_TouchSample point(long id, int primary, double x, double y)
++void queue_marker(FVM_Context *context, const FVM_InputEvent *, FVM_InputPhase phase,
++                  FVM_MouseButton, void *data)
 +{
-+    FVM_TouchSample sample;
-+    sample.struct_size = sizeof(sample);
-+    sample.point_id = id;
-+    sample.primary = primary;
-+    sample.stage_x = x;
-+    sample.stage_y = y;
-+    sample.size_x = 4;
-+    sample.size_y = 6;
-+    sample.pressure = 0.5;
-+    return sample;
++    QueueTrace &marker = *static_cast<QueueTrace *>(data);
++    unsigned int processed = 99;
++    marker.valid = !marker.called && phase == FVM_INPUT_END &&
++        marker.output->lines.size() == 8 &&
++        fvm_input_pump(context, 0, &processed) == FVM_INVALID_ARGUMENT && processed == 0 &&
++        fvm_input_enqueue_touch(context, FVM_TOUCH_EVENT_TAP, &marker.tail) == FVM_OK;
++    marker.called = true;
+ }
+ 
+ 
++/* EN: Queue failures consume only the failing item; clearing cancels all variants.
++ * RU: Ошибка очереди удаляет только ошибочный элемент; очистка отменяет все виды. */
++bool queue_empty_scene(FVM_Context *context, const FVM_TouchSample &sample)
++{
++    unsigned int pending = 0, processed = 99;
++    FVM_TouchSample invalid = sample;
++    invalid.size_y = -1;
++    const FVM_InputEvent gesture = {FVM_GESTURE_TAP, 2, 0, 1, 2};
++    bool ok = fvm_input_enqueue_touch(context, FVM_TOUCH_EVENT_BEGIN, &invalid) == FVM_INVALID_ARGUMENT &&
++        fvm_input_enqueue_touch(context, FVM_TOUCH_EVENT_BEGIN, &sample) == FVM_OK &&
++        fvm_input_enqueue(context, &gesture, FVM_INPUT_END) == FVM_OK &&
++        fvm_input_pump(context, 0, &processed) == FVM_NOT_FOUND && processed == 0 &&
++        fvm_input_pending(context, &pending) == FVM_OK && pending == 1;
++    for (unsigned int i = 1; ok && i < FVM_INPUT_MAX_PENDING_EVENTS; ++i)
++    {
++        ok = fvm_input_enqueue_touch(context, FVM_TOUCH_EVENT_MOVE, &sample) == FVM_OK;
++    }
++    return ok &&
++        fvm_input_enqueue_touch(context, FVM_TOUCH_EVENT_END, &sample) == FVM_ERROR &&
++        fvm_input_enqueue(context, &gesture, FVM_INPUT_END) == FVM_ERROR &&
++        fvm_input_pending(context, &pending) == FVM_OK && pending == FVM_INPUT_MAX_PENDING_EVENTS &&
++        fvm_input_clear_queue(context) == FVM_OK &&
++        fvm_input_pending(context, &pending) == FVM_OK && pending == 0;
 +}
 +
 +
-+/* EN: Reject static names before running any guest code in older profiles.
-+ * RU: Отклонить статические имена до исполнения в старых профилях. */
-+bool deny(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes &film, FVM_AVM2ApiProfile profile)
-+{
-+    FVM_Context *context = 0;
-+    FVM_ExecutionStats stats;
-+    stats.struct_size = sizeof(stats);
-+    const bool ok = fvm_context_create(runtime, &context) == FVM_OK &&
-+        fvm_context_set_avm2_api_profile(context, profile) == FVM_OK &&
-+        fvm_execution_set_mode(context, mode, 0) == FVM_OK &&
-+        fvm_load_memory(context, &film[0], film.size()) == FVM_UNSUPPORTED &&
-+        fvm_execution_get_stats(context, &stats) == FVM_OK && !stats.native_entries && !stats.interpreter_entries;
-+    fvm_context_destroy(context);
-+    return ok;
-+}
-+
-+
-+/* EN: Deliver two unrelated points through the existing scene path and GC.
-+ * RU: Доставить два независимых контакта через существующий путь сцены и GC. */
-+bool play(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes &film,
-+          const std::vector<std::string> &expected)
++/* EN: Real SWF delivery from copied FIFO snapshots with callback-bounded batches.
++ * RU: Доставка реальному SWF из копий FIFO с ограничением пакета при callback. */
++bool play_queue(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes &film,
++                const std::vector<std::string> &expected)
 +{
 +    FVM_Context *context = 0;
 +    FVM_TouchSample a = point(11, 1, 30, 40);
 +    FVM_TouchSample b = point(22, 0, 110, 60);
 +    Trace output;
++    QueueTrace marker;
++    marker.output = &output;
++    marker.tail = point(11, 1, 32, 44);
++    marker.called = marker.valid = false;
 +    bool ok = fvm_context_create(runtime, &context) == FVM_OK &&
 +        fvm_context_set_avm2_api_profile(context, FVM_AVM2_API_FP10_1) == FVM_OK &&
 +        fvm_execution_set_mode(context, mode, 0) == FVM_OK &&
-+        fvm_input_dispatch_touch(context, FVM_TOUCH_BEGIN, &a) == FVM_NOT_FOUND &&
++        queue_empty_scene(context, a) &&
 +        first_frame(film, output, context) == FVM_OK &&
-+        fvm_input_set_pointer(context, 1, 2) == FVM_OK;
++        fvm_input_set_pointer(context, 1, 2) == FVM_OK &&
++        fvm_input_set_callback(context, queue_marker, &marker) == FVM_OK;
 +    if (ok)
 +    {
++        const FVM_InputEvent gesture = {FVM_GESTURE_TAP, 2, 0, 1, 2};
 +        const size_t count = output.lines.size();
-+        FVM_TouchSample invalid = a;
-+        invalid.pressure = -1;
-+        ok = fvm_input_dispatch_touch(context, FVM_TOUCH_BEGIN, &invalid) == FVM_INVALID_ARGUMENT;
-+        invalid = a;
-+        invalid.primary = 2;
-+        ok = ok && fvm_input_dispatch_touch(context, FVM_TOUCH_BEGIN, &invalid) == FVM_INVALID_ARGUMENT;
-+        invalid = a;
-+        invalid.stage_x = std::numeric_limits<double>::infinity();
-+        ok = ok && fvm_input_dispatch_touch(context, FVM_TOUCH_BEGIN, &invalid) == FVM_INVALID_ARGUMENT;
-+        invalid = a;
-+        invalid.struct_size = 0;
-+        ok = ok && fvm_input_dispatch_touch(context, FVM_TOUCH_BEGIN, &invalid) == FVM_INVALID_ARGUMENT &&
-+            output.lines.size() == count &&
-+            fvm_input_dispatch_touch(context, FVM_TOUCH_BEGIN, &a) == FVM_OK &&
-+            fvm_input_dispatch_touch(context, FVM_TOUCH_BEGIN, &b) == FVM_OK &&
-+            fvm_gc_collect(context, 0) == FVM_OK;
++        unsigned int pending = 0, processed = 0;
++        ok = fvm_input_enqueue_touch(context, FVM_TOUCH_EVENT_BEGIN, &a) == FVM_OK &&
++            fvm_input_enqueue(context, &gesture, FVM_INPUT_END) == FVM_OK &&
++            fvm_input_enqueue_touch(context, FVM_TOUCH_EVENT_BEGIN, &b) == FVM_OK;
 +        a.stage_x = 32; a.stage_y = 44;
 +        b.stage_x = 112; b.stage_y = 64;
-+        ok = ok && fvm_input_dispatch_touch(context, FVM_TOUCH_MOVE, &a) == FVM_OK;
 +        FVM_TouchSample unknown = a;
 +        unknown.size_x = unknown.size_y = unknown.pressure = std::numeric_limits<double>::quiet_NaN();
-+        ok = ok && fvm_input_dispatch_touch(context, FVM_TOUCH_MOVE, &unknown) == FVM_OK &&
-+            fvm_input_dispatch_touch(context, FVM_TOUCH_END, &b) == FVM_OK &&
-+            fvm_gc_collect(context, 0) == FVM_OK &&
-+            fvm_input_dispatch_touch(context, FVM_TOUCH_END, &a) == FVM_OK &&
-+            fvm_input_dispatch_touch(context, FVM_TOUCH_TAP, &a) == FVM_OK;
++        ok = ok && fvm_input_enqueue_touch(context, FVM_TOUCH_EVENT_MOVE, &a) == FVM_OK &&
++            fvm_input_enqueue_touch(context, FVM_TOUCH_EVENT_MOVE, &unknown) == FVM_OK &&
++            fvm_input_enqueue_touch(context, FVM_TOUCH_EVENT_END, &b) == FVM_OK &&
++            fvm_input_enqueue_touch(context, FVM_TOUCH_EVENT_END, &a) == FVM_OK &&
++            fvm_input_pending(context, &pending) == FVM_OK && pending == 7 &&
++            output.lines.size() == count && !marker.called;
++        a.point_id = b.point_id = unknown.point_id = 1234;
++        ok = ok && fvm_gc_collect(context, 0) == FVM_OK &&
++            fvm_input_pump(context, 0, &processed) == FVM_OK && processed == 7 &&
++            marker.called && marker.valid &&
++            fvm_input_pending(context, &pending) == FVM_OK && pending == 1 &&
++            output.lines.size() + 1 == expected.size() &&
++            fvm_input_pump(context, 1, &processed) == FVM_OK && processed == 1 &&
++            fvm_input_pending(context, &pending) == FVM_OK && pending == 0;
 +        double x = 0, y = 0;
 +        FVM_ExecutionStats stats;
 +        stats.struct_size = sizeof(stats);
@@ -803,7 +354,7 @@ new file mode 100644
 +            stats.native_entries && !stats.fallbacks : stats.interpreter_entries && !stats.native_entries);
 +        if (ok)
 +        {
-+            std::printf("PASS contact delivery mode %d native=%lu fallback=%lu\n", mode,
++            std::printf("PASS queued contact delivery mode %d native=%lu fallback=%lu\n", mode,
 +                static_cast<unsigned long>(stats.native_entries), static_cast<unsigned long>(stats.fallbacks));
 +        }
 +    }
@@ -820,616 +371,563 @@ new file mode 100644
 +}
 +
 +
-+/* EN: ASC runner supplies its source-built SWF and trace.
-+ * RU: ASC-раннер передаёт собранный из исходника SWF и трассу. */
-+int main(int argc, char **argv)
-+{
-+    if (argc != 5 || std::strcmp(argv[4], "1"))
-+    {
-+        return argc == 1 ? 77 : EXIT_FAILURE;
-+    }
-+    const bool old = !std::strcmp(argv[1], "--unsupported-reference");
-+    if (!old && std::strcmp(argv[1], "--reference"))
-+    {
-+        return EXIT_FAILURE;
-+    }
-+    std::ifstream input(argv[2], std::ios::binary);
-+    const std::istreambuf_iterator<char> start(input);
-+    const Bytes film(start, std::istreambuf_iterator<char>());
-+    std::ifstream trace(argv[3]);
-+    std::vector<std::string> expected;
-+    std::string line;
-+    while (std::getline(trace, line))
-+    {
-+        expected.push_back(line);
-+    }
-+    FVM_Config config;
-+    FVM_Runtime *runtime = 0;
-+    if (film.size() < 8 || film[3] != (old ? 9 : 10) || expected.empty() ||
-+        fvm_config_init(&config) != FVM_OK || fvm_runtime_create(&config, &runtime) != FVM_OK)
-+    {
-+        return EXIT_FAILURE;
-+    }
-+    const FVM_AVM2ApiProfile excluded[] = {FVM_AVM2_API_AUTO, FVM_AVM2_API_FP9, FVM_AVM2_API_FP10_0};
-+    bool ok = true;
-+    for (size_t i = 0; i < sizeof(excluded) / sizeof(excluded[0]); ++i)
-+    {
-+        ok = deny(runtime, FVM_EXECUTION_INTERPRETER, film, excluded[i]) &&
-+            deny(runtime, FVM_EXECUTION_JIT, film, excluded[i]) && ok;
-+    }
-+    if (old)
-+    {
-+        ok = deny(runtime, FVM_EXECUTION_INTERPRETER, film, FVM_AVM2_API_FP10_1) &&
-+            deny(runtime, FVM_EXECUTION_JIT, film, FVM_AVM2_API_FP10_1) && ok;
-+    }
-+    else
-+    {
-+        ok = play(runtime, FVM_EXECUTION_INTERPRETER, film, expected) &&
-+            play(runtime, FVM_EXECUTION_JIT, film, expected) && ok;
-+    }
-+    fvm_runtime_destroy(runtime);
-+    return ok ? EXIT_SUCCESS : EXIT_FAILURE;
-+}
-diff --git a/flashVM/examples/actionscript/swf10_api_profile/ProfileReflectionMovie.as b/flashVM/examples/actionscript/swf10_api_profile/ProfileReflectionMovie.as
---- a/flashVM/examples/actionscript/swf10_api_profile/ProfileReflectionMovie.as
-+++ b/flashVM/examples/actionscript/swf10_api_profile/ProfileReflectionMovie.as
-@@ -30,6 +30,7 @@
-             }
-             trace("lookup", found);
-             trace("old", ApplicationDomain.currentDomain.hasDefinition("flash.events.Event"));
-+            trace("touch", ApplicationDomain.currentDomain.hasDefinition("flash.events.TouchEvent"));
-         }
+ /* EN: ASC runner supplies its source-built SWF and trace.
+  * RU: ASC-раннер передаёт собранный из исходника SWF и трассу. */
+ int main(int argc, char **argv)
+@@ -168,7 +287,9 @@
+     else
+     {
+         ok = play(runtime, FVM_EXECUTION_INTERPRETER, film, expected) &&
+-            play(runtime, FVM_EXECUTION_JIT, film, expected) && ok;
++            play(runtime, FVM_EXECUTION_JIT, film, expected) &&
++            play_queue(runtime, FVM_EXECUTION_INTERPRETER, film, expected) &&
++            play_queue(runtime, FVM_EXECUTION_JIT, film, expected) && ok;
      }
- }
-diff --git a/flashVM/examples/actionscript/swf10_api_profile/ProfileReflectionMovie.trace.txt b/flashVM/examples/actionscript/swf10_api_profile/ProfileReflectionMovie.trace.txt
---- a/flashVM/examples/actionscript/swf10_api_profile/ProfileReflectionMovie.trace.txt
-+++ b/flashVM/examples/actionscript/swf10_api_profile/ProfileReflectionMovie.trace.txt
-@@ -2,3 +2,4 @@
- vector3d true
- lookup true
- old true
-+touch false
-diff --git a/flashVM/tests/avm2_api_profiles.cpp b/flashVM/tests/avm2_api_profiles.cpp
---- a/flashVM/tests/avm2_api_profiles.cpp
-+++ b/flashVM/tests/avm2_api_profiles.cpp
-@@ -6,6 +6,7 @@
- #include "flashvm/avm2_api_profile.h"
- #include "flashvm/execution_mode.h"
- #include "flashvm/gc.h"
-+#include "flashvm/touch.h"
- #include <cstdio>
- #include <cstdlib>
- #include <fstream>
-@@ -53,11 +54,24 @@
-             expected.push_back("vector3d false");
-             expected.push_back("lookup false");
-             expected.push_back("old true");
-+            expected.push_back("touch false");
-         }
-+        const bool touch_visible = film[3] == 10 && profile == FVM_AVM2_API_FP10_1;
-+        if (!static_name && touch_visible)
-+        {
-+            expected.back() = "touch true";
-+        }
-         ok = ok && result == FVM_OK && output.lines == expected &&
-             fvm_context_set_avm2_api_profile(context, FVM_AVM2_API_AUTO) == FVM_INVALID_ARGUMENT &&
-             fvm_context_get_avm2_api_profile(context, &selected) == FVM_OK && selected == profile &&
-             fvm_gc_collect(context, 0) == FVM_OK;
-+        if (ok && !static_name)
-+        {
-+            FVM_TouchSample sample = {sizeof(FVM_TouchSample), 1, 1, 0, 0, 1, 1, 1};
-+            const size_t count = output.lines.size();
-+            ok = fvm_input_dispatch_touch(context, FVM_TOUCH_BEGIN, &sample) ==
-+                (touch_visible ? FVM_OK : FVM_UNSUPPORTED) && output.lines.size() == count;
-+        }
-         ok = ok && (mode == FVM_EXECUTION_JIT && fvm_jit_available() ?
-             stats.native_entries && !stats.fallbacks : stats.interpreter_entries && !stats.native_entries);
-     }
-diff --git a/flashVM/cmake/tests/Programs.cmake b/flashVM/cmake/tests/Programs.cmake
---- a/flashVM/cmake/tests/Programs.cmake
-+++ b/flashVM/cmake/tests/Programs.cmake
-@@ -55,7 +55,8 @@
-         set_property(TARGET ${target} PROPERTY C_STANDARD 90)
-     endif()
-     if(relative STREQUAL "examples/embedding/movie_raster_poll/main.c" OR
--       relative STREQUAL "examples/embedding/avm2_api_profile/main.c")
-+       relative STREQUAL "examples/embedding/avm2_api_profile/main.c" OR
-+       relative STREQUAL "examples/embedding/touch_input/main.c")
-         set_target_properties(${target} PROPERTIES C_STANDARD 90 C_STANDARD_REQUIRED YES C_EXTENSIONS OFF)
-     endif()
-     target_include_directories(${target} PRIVATE ${PROJECT_SOURCE_DIR}/ports)
-@@ -91,6 +92,20 @@
-                     --runner "$<TARGET_FILE:${target}>"
-                     --ruffle "${FVM_RUFFLE_ASC_ROOT}" --swf-version 10
-                     "${PROJECT_SOURCE_DIR}/examples/embedding/movie_raster_poll/RasterShaderPollMovie.as")
-+        elseif(target STREQUAL "flashvm_tests_avm2_touch" AND
-+               FVM_RUFFLE_ASC_ROOT AND NOT CMAKE_CROSSCOMPILING)
-+            find_package(PythonInterp 3 REQUIRED)
-+            add_test(NAME ${target}
-+                COMMAND "${PYTHON_EXECUTABLE}"
-+                    "${PROJECT_SOURCE_DIR}/tests/fixtures/avm2/swf10/run_asc_trace.py"
-+                    --runner "$<TARGET_FILE:${target}>" --ruffle "${FVM_RUFFLE_ASC_ROOT}" --swf-version 10
-+                    "${PROJECT_SOURCE_DIR}/examples/actionscript/swf10_touch/TouchMovie.as")
-+            add_test(NAME ${target}_swf9
-+                COMMAND "${PYTHON_EXECUTABLE}"
-+                    "${PROJECT_SOURCE_DIR}/tests/fixtures/avm2/swf10/run_asc_trace.py"
-+                    --runner "$<TARGET_FILE:${target}>" --ruffle "${FVM_RUFFLE_ASC_ROOT}" --swf-version 9
-+                    --expect-unsupported "${PROJECT_SOURCE_DIR}/examples/actionscript/swf10_touch/TouchMovie.as")
-+            set_tests_properties(${target}_swf9 PROPERTIES TIMEOUT 300)
-         elseif(target STREQUAL "flashvm_tests_avm2_api_profiles" AND
-                FVM_RUFFLE_ASC_ROOT AND NOT CMAKE_CROSSCOMPILING)
-             find_package(PythonInterp 3 REQUIRED)
-@@ -164,6 +179,7 @@
-               target STREQUAL "flashvm_tests_avm2_focus_same_tab" OR
-               target STREQUAL "flashvm_tests_avm2_loader_bytes" OR
-               target STREQUAL "flashvm_tests_avm2_loader_stream" OR
-+              target STREQUAL "flashvm_tests_avm2_touch" OR
-               target STREQUAL "flashvm_tests_avm2_api_profiles" OR
-               target STREQUAL "flashvm_tests_avm2_worker_domains" OR
-               target STREQUAL "flashvm_tests_avm2_desktop_toolbar" OR
-@@ -191,7 +207,8 @@
-             set_tests_properties(${target} PROPERTIES SKIP_RETURN_CODE 77)
-         endif()
-         if((target STREQUAL "flashvm_examples_embedding_movie_raster_poll_main" OR
--            target STREQUAL "flashvm_tests_avm2_api_profiles") AND
-+            target STREQUAL "flashvm_tests_avm2_api_profiles" OR
-+            target STREQUAL "flashvm_tests_avm2_touch") AND
-            FVM_RUFFLE_ASC_ROOT AND NOT CMAKE_CROSSCOMPILING)
-             # EN: The optional source compile has longer independent ASC timeouts.
-             # RU: Необязательная сборка из исходников использует более долгие лимиты ASC.
-diff --git a/flashVM/examples/embedding/touch_input/main.c b/flashVM/examples/embedding/touch_input/main.c
-new file mode 100644
---- /dev/null
-+++ b/flashVM/examples/embedding/touch_input/main.c
-@@ -0,0 +1,172 @@
-+/* Copyright (c) 2026 bhgv
-+ * EN: Drive two explicit contacts from a portable C90 host.
-+ * RU: Доставить два явных касания из переносимого хоста C90.
-+ */
-+#include "flashvm/touch.h"
-+#include "flashvm/avm2_api_profile.h"
-+#include "flashvm/avm1.h"
-+#include "flashvm/movieclip.h"
-+#include "flashvm/standard.h"
-+#include "flashvm/swf.h"
-+#include <stdio.h>
-+#include <stdlib.h>
+     fvm_runtime_destroy(runtime);
+     return ok ? EXIT_SUCCESS : EXIT_FAILURE;
+diff --git a/flashVM/doc/INPUT_QUEUE.md b/flashVM/doc/INPUT_QUEUE.md
+--- a/flashVM/doc/INPUT_QUEUE.md
++++ b/flashVM/doc/INPUT_QUEUE.md
+@@ -3,7 +3,8 @@
+ ## English contract (v0.603, wheel extension v0.606)
+ 
+ `flashvm/input_queue.h` exposes one per-context FIFO for recognized gestures,
+-primary Mouse transitions, wheel deltas and complete Key snapshots. All variants preserve
++primary Mouse transitions, wheel deltas, complete Key snapshots and explicit
++FP10.1 TouchEvent contacts. All variants preserve
+ capture order together. It contains native copies only, no borrowed event,
+ managed object, SDK handle or callback userdata. No window SDK is required.
+ Capacity is [`FVM_INPUT_MAX_PENDING_EVENTS`](../include/flashvm/input_limits.h#L7) (1024 total entries, not per variant).
+@@ -168,6 +169,28 @@
+ 
+ [C89 wheel tutorial](../examples/embedding/mouse_wheel/README.md),
+ [direct wheel contract](MOUSE.md#wheel-events), [RU](MOUSE.ru.md#колесо-прокрутки).
 +
++## Queued touch / Касания в очереди (v0.2636)
 +
-+/* EN: Read a source-built movie, with a bounded file size in this tutorial.
-+ * RU: Прочитать собранный из исходника фильм с ограниченным размером. */
-+static FVM_Result read_movie(FVM_Context *context, const char *path)
-+{
-+    FILE *file;
-+    long size;
-+    unsigned char *data;
-+    FVM_Result result = FVM_ERROR;
-+    file = fopen(path, "rb");
-+    if (!file)
-+    {
-+        return FVM_NOT_FOUND;
-+    }
-+    if (!fseek(file, 0, SEEK_END) && (size = ftell(file)) > 0 &&
-+        size <= 64L * 1024L * 1024L && !fseek(file, 0, SEEK_SET))
-+    {
-+        data = (unsigned char *)malloc((size_t)size);
-+        if (!data)
-+        {
-+            result = FVM_OUT_OF_MEMORY;
-+        }
-+        else
-+        {
-+            if (fread(data, 1, (size_t)size, file) == (size_t)size)
-+            {
-+                result = fvm_load_memory(context, data, (size_t)size);
-+            }
-+            free(data);
-+        }
-+    }
-+    fclose(file);
-+    return result;
-+}
++`fvm_input_enqueue_touch(context, phase, &sample)` copies a validated
++[FVM_TouchSample](AVM2_TOUCH_EVENT.md) into the same bounded FIFO. The caller
++can reuse storage immediately. The native dispatcher checks the Stage and API
++profile on delivery, not capture; invalid profile or missing Stage consumes
++the failed item and retains later items as for other variants. No polling
++pointer change or managed reference is introduced. Gesture and Key deliveries
++remain ordered with contacts; modifiers are read from the current keyboard
++snapshot at dispatch. Callback additions wait for the next pump, and clear
++drops contacts without generating any TouchEvent or mouse events.
 +
-+
-+/* EN: Print counted script trace messages; their lifetime ends on return.
-+ * RU: Печатать строки trace известной длины; срок их жизни — этот вызов. */
-+static FVM_Result trace(FVM_Context *context, FVM_Object *receiver,
-+                        unsigned int count, const FVM_Value *args, FVM_Value *out, void *data)
-+{
-+    (void)context;
-+    (void)receiver;
-+    (void)out;
-+    (void)data;
-+    if (count != 1 || args[0].type != FVM_VALUE_STRING)
-+    {
-+        return FVM_INVALID_ARGUMENT;
-+    }
-+    fwrite(args[0].string, 1, fvm_value_string_size(args), stdout);
-+    puts("");
-+    return FVM_OK;
-+}
-+
-+
-+/* EN: The caller owns contact identity and explicitly sends every phase.
-+ * RU: Идентичность контакта у хоста; он явно посылает каждую фазу. */
-+static FVM_Result contacts(FVM_Context *context)
-+{
-+    FVM_TouchSample a, b;
-+    FVM_Result result;
-+    a.struct_size = (unsigned long)sizeof(a);
-+    a.point_id = 11;
-+    a.primary = 1;
-+    a.stage_x = 30;
-+    a.stage_y = 40;
-+    a.size_x = 4;
-+    a.size_y = 6;
-+    a.pressure = 0.5;
-+    b = a;
-+    b.point_id = 22;
-+    b.primary = 0;
-+    b.stage_x = 110;
-+    b.stage_y = 60;
-+
-+    result = fvm_input_dispatch_touch(context, FVM_TOUCH_BEGIN, &a);
-+    if (result == FVM_OK)
-+    {
-+        result = fvm_input_dispatch_touch(context, FVM_TOUCH_BEGIN, &b);
-+    }
-+    if (result == FVM_OK)
-+    {
-+        a.stage_x += 2;
-+        a.stage_y += 4;
-+        result = fvm_input_dispatch_touch(context, FVM_TOUCH_MOVE, &a);
-+    }
-+    if (result == FVM_OK)
-+    {
-+        result = fvm_input_dispatch_touch(context, FVM_TOUCH_END, &b);
-+    }
-+    if (result == FVM_OK)
-+    {
-+        result = fvm_input_dispatch_touch(context, FVM_TOUCH_END, &a);
-+    }
-+    return result;
-+}
-+
-+
-+int main(int argc, char **argv)
-+{
-+    FVM_Config config;
-+    FVM_Runtime *runtime = 0;
-+    FVM_Context *context = 0;
-+    FVM_Object *root = 0;
-+    FVM_Result result;
-+
-+    if (argc != 1 && argc != 2)
-+    {
-+        fprintf(stderr, "usage: %s [movie.swf]\n", argv[0]);
-+        return EXIT_FAILURE;
-+    }
-+    result = fvm_config_init(&config);
-+    if (result == FVM_OK)
-+    {
-+        result = fvm_runtime_create(&config, &runtime);
-+    }
-+    if (result == FVM_OK)
-+    {
-+        result = fvm_context_create(runtime, &context);
-+    }
-+    if (result == FVM_OK)
-+    {
-+        result = fvm_context_set_avm2_api_profile(context, FVM_AVM2_API_FP10_1);
-+    }
-+    if (result == FVM_OK && argc == 2)
-+    {
-+        result = read_movie(context, argv[1]);
-+        if (result == FVM_OK)
-+        {
-+            result = fvm_standard_install(context);
-+        }
-+        if (result == FVM_OK)
-+        {
-+            result = fvm_swf_root(context, &root);
-+        }
-+        if (result == FVM_OK)
-+        {
-+            result = fvm_avm1_set_trace_rooted(context, trace, NULL, NULL);
-+        }
-+        if (result == FVM_OK)
-+        {
-+            result = fvm_movieclip_advance(context, root, 1);
-+        }
-+        if (result == FVM_OK)
-+        {
-+            result = contacts(context);
-+        }
-+    }
-+    else if (result == FVM_OK)
-+    {
-+        /* EN: A context without a stage must not fabricate a touch target.
-+         * RU: Контекст без сцены не должен создавать фиктивную цель касания. */
-+        result = contacts(context) == FVM_NOT_FOUND ? FVM_OK : FVM_ERROR;
-+    }
-+    printf("Touch input: %d\n", (int)result);
-+    fvm_context_destroy(context);
-+    fvm_runtime_destroy(runtime);
-+    return result == FVM_OK ? EXIT_SUCCESS : EXIT_FAILURE;
-+}
++`fvm_input_enqueue_touch(context, phase, &sample)` копирует проверенный
++[FVM_TouchSample](AVM2_TOUCH_EVENT.ru.md) в ту же ограниченную FIFO.
++Память источника можно переиспользовать немедленно. Сцена и профиль
++проверяются при доставке, не при захвате; отсутствие сцены или несовместимый
++профиль удаляет ошибочный элемент и оставляет последующие. Нет изменения
++координат указателя или управляемых ссылок. Жесты, клавиши и контакты идут
++в общем порядке; модификаторы берутся из текущего состояния клавиатуры.
++Добавления из callback ждут следующего pump; clear удаляет контакты без
++генерации TouchEvent или событий мыши.
+ 
+ <!-- source-links:start -->
+ ## Исходники / Source declarations
 diff --git a/flashVM/doc/AVM2_TOUCH_EVENT.md b/flashVM/doc/AVM2_TOUCH_EVENT.md
-new file mode 100644
---- /dev/null
+--- a/flashVM/doc/AVM2_TOUCH_EVENT.md
 +++ b/flashVM/doc/AVM2_TOUCH_EVENT.md
-@@ -0,0 +1,72 @@
-+# Player 10.1 TouchEvent and explicit host contacts (R09)
-+
-+[Русский](AVM2_TOUCH_EVENT.ru.md) · [API profiles](AVM2_API_PROFILE.md) ·
-+[AS3 tutorial](../examples/actionscript/swf10_touch/README.md) ·
-+[C90 host tutorial](../examples/embedding/touch_input/README.md)
-+
-+## Native class
-+
-+The first 10.1-only class admitted by the new name gate is
+@@ -7,7 +7,7 @@
+ ## Native class
+ 
+ The first 10.1-only class admitted by the new name gate is
+-flash.events.TouchEvent. Select [FVM_AVM2_API_FP10_1](../include/flashvm/avm2_api_profile.h#L19) before loading SWF 10.
 +flash.events.TouchEvent. Select FVM_AVM2_API_FP10_1 before loading SWF 10.
-+AUTO, FP10.0, FP9 and SWF 9 cannot resolve this class, whether by static
-+ABC names or reflection. The constructor exposes the type, bubbles,
-+cancelable flags, signed ID, primary flag, local coordinates, size,
-+pressure, related object and modifier values. The shared input-event
-+table handles setters, clone, toString and typed access; ordinary Event
-+dispatch supplies bubbling and cancellation. The related-object
-+inaccessibility flag is only event data, not a new access check.
-+
-+The eight TOUCH_* event constants are available. updateAfterEvent uses
-+the existing Stage redraw scheduling. Script-generated events use the
-+same local/stage conversion path as MouseEvent; host samples preserve
-+the exact stage coordinate snapshot and inverse hit-test coordinates.
-+
-+## Portable C90 host contract
-+
-+Include [flashvm/touch.h](../include/flashvm/touch.h). The synchronous call
-+`fvm_input_dispatch_touch(context, phase, &sample)` uses the existing
-+input dispatch guard, scene hit testing, rooted ancestor path and work
-+budget. The data are copied before dispatch; no device is opened.
-+
-+| Field | Meaning |
-+| --- | --- |
+ AUTO, FP10.0, FP9 and SWF 9 cannot resolve this class, whether by static
+ ABC names or reflection. The constructor exposes the type, bubbles,
+ cancelable flags, signed ID, primary flag, local coordinates, size,
+@@ -30,7 +30,7 @@
+ 
+ | Field | Meaning |
+ | --- | --- |
+-| struct_size | Set to sizeof([FVM_TouchSample](../include/flashvm/touch.h#L26)) |
 +| struct_size | Set to sizeof(FVM_TouchSample) |
-+| point_id | Signed AS3 int contact identity |
-+| primary | 0 or 1, provided by the host |
-+| stage_x, stage_y | Finite stage pixels |
-+| size_x, size_y | Nonnegative sensor extents or NaN |
-+| pressure | In [0,1] or NaN |
-+
-+```c
-+FVM_TouchSample contact;
-+contact.struct_size = (unsigned long)sizeof(contact);
-+contact.point_id = 11;
-+contact.primary = 1;
-+contact.stage_x = 30;
-+contact.stage_y = 40;
-+contact.size_x = 4;
-+contact.size_y = 6;
-+contact.pressure = 0.5;
-+status = fvm_input_dispatch_touch(context, FVM_TOUCH_BEGIN, &contact);
-+```
-+
-+The host sends BEGIN, MOVE, END or TAP. Every sample is hit-tested
-+independently. Multiple IDs can be interleaved without altering the
-+primary mouse position, press, drag or focus. Missing Stage returns
+ | point_id | Signed AS3 int contact identity |
+ | primary | 0 or 1, provided by the host |
+ | stage_x, stage_y | Finite stage pixels |
+@@ -47,22 +47,35 @@
+ contact.size_x = 4;
+ contact.size_y = 6;
+ contact.pressure = 0.5;
+-status = fvm_input_dispatch_touch(context, FVM_TOUCH_BEGIN, &contact);
++status = fvm_input_dispatch_touch(context, FVM_TOUCH_EVENT_BEGIN, &contact);
+ ```
+ 
+-The host sends BEGIN, MOVE, END or TAP. Every sample is hit-tested
++The host supplies FVM_TOUCH_EVENT_BEGIN/MOVE/END/TAP. In early 0.2635
++the BEGIN/MOVE/END names collided with FVM_TouchAction; the new names are
++distinct and the numeric values are unchanged. Every sample is hit-tested
+ independently. Multiple IDs can be interleaved without altering the
+ primary mouse position, press, drag or focus. Missing Stage returns
+-[FVM_NOT_FOUND](../include/flashvm/flashvm.h#L49); an incompatible active movie returns [FVM_UNSUPPORTED](../include/flashvm/flashvm.h#L48);
+-invalid data or recursive input returns [FVM_INVALID_ARGUMENT](../include/flashvm/flashvm.h#L47) before
 +FVM_NOT_FOUND; an incompatible active movie returns FVM_UNSUPPORTED;
 +invalid data or recursive input returns FVM_INVALID_ARGUMENT before
-+guest execution. Listener or work-budget failures are propagated.
+ guest execution. Listener or work-budget failures are propagated.
+ 
++## Deferred delivery
 +
-+## Explicitly not yet implemented
++Include [flashvm/input_queue.h](../include/flashvm/input_queue.h).
++`fvm_input_enqueue_touch(context, phase, &sample)` copies a validated
++sample into the common gesture, mouse and keyboard FIFO. Capture does not
++execute script; `fvm_input_pump` checks Stage and profile, resolves the target
++and invokes the same synchronous dispatcher. A failure consumes only the
++current entry; callback additions are not part of the current entry batch.
++See [FIFO contract](INPUT_QUEUE.md).
++The capacity remains 1024 shared entries on the VM-owning thread.
 +
-+This is an individual contact delivery contract. It does not own device
-+lifecycle, infer tap or hover transitions, synthesize primary mouse
-+events, provide Multitouch.inputMode, dispatch gesture events, queue
-+touch samples, or open a hardware device. AIR command/control modifier
-+fields are accepted as event values; system modifier detection is not
-+claimed. Historical exact string ordering, script-generated 3D stage
-+coordinate parity and mixed-version Stage behavior remain open.
-+The native input adapter for SDL/Android/other ports must be tested
-+on actual hardware separately.
-+
-+Reference: [Flash Platform API TouchEvent](https://docs.ruffle.rs/en_US/FlashPlatform/reference/actionscript/3/flash/events/TouchEvent.html).
-diff --git a/flashVM/doc/AVM2_TOUCH_EVENT.ru.md b/flashVM/doc/AVM2_TOUCH_EVENT.ru.md
-new file mode 100644
---- /dev/null
-+++ b/flashVM/doc/AVM2_TOUCH_EVENT.ru.md
-@@ -0,0 +1,75 @@
-+# Player 10.1 TouchEvent и явные касания хоста (R09)
-+
-+[English](AVM2_TOUCH_EVENT.md) · [Профили API](AVM2_API_PROFILE.ru.md) ·
-+[Урок AS3](../examples/actionscript/swf10_touch/README.ru.md) ·
-+[Урок хоста C90](../examples/embedding/touch_input/README.ru.md)
-+
-+## Нативный класс
-+
-+Первый класс, доступный только в профиле 10.1 нового фильтра имён —
-+flash.events.TouchEvent. До загрузки SWF 10 выберите FVM_AVM2_API_FP10_1.
-+AUTO, FP10.0, FP9 и SWF 9 не разрешают этот класс ни статически в ABC,
-+ни через рефлексию. Конструктор принимает тип, признаки всплытия и
-+отмены, знаковый ID, признак основного контакта, локальные координаты,
-+размер, давление, связанный объект и модификаторы. Единая таблица
-+событий ввода обслуживает запись, clone, toString и типизированный
-+доступ. Обычная доставка Event обеспечивает всплытие и отмену.
-+Признак недоступности связанного объекта — только данные события,
-+а не новая проверка доступа.
-+
-+Доступны восемь констант TOUCH_*. updateAfterEvent использует прежний
-+механизм запроса перерисовки Stage. Для событий скрипта используется
-+то же преобразование координат, что у MouseEvent; отсчёт хоста хранит
-+точные координаты сцены и результат обратного hit-test.
-+
-+## Переносимый контракт хоста C90
-+
-+Подключите [flashvm/touch.h](../include/flashvm/touch.h). Синхронный
-+вызов `fvm_input_dispatch_touch(context, phase, &sample)` использует
-+существующий защитный блок доставки, hit-test, удерживаемый путь
-+предков и бюджет работы. До доставки данные копируются; устройства
-+не открываются.
-+
-+| Поле | Значение |
-+| --- | --- |
-+| struct_size | Установить sizeof(FVM_TouchSample) |
-+| point_id | Знаковый ID контакта int AS3 |
-+| primary | 0 или 1, задаёт хост |
-+| stage_x, stage_y | Конечные пиксели сцены |
-+| size_x, size_y | Неотрицательный размер контакта или NaN |
-+| pressure | В [0,1] либо NaN |
-+
-+```c
-+FVM_TouchSample contact;
-+contact.struct_size = (unsigned long)sizeof(contact);
-+contact.point_id = 11;
-+contact.primary = 1;
-+contact.stage_x = 30;
-+contact.stage_y = 40;
-+contact.size_x = 4;
-+contact.size_y = 6;
-+contact.pressure = 0.5;
-+status = fvm_input_dispatch_touch(context, FVM_TOUCH_BEGIN, &contact);
-+```
-+
-+Хост передаёт BEGIN, MOVE, END или TAP. Каждый отсчёт независимо
-+проходит hit-test. Можно чередовать несколько ID без изменения основной
-+мыши, кнопки, перетаскивания и фокуса. Если нет Stage — FVM_NOT_FOUND;
-+несовместимая активная VM — FVM_UNSUPPORTED; некорректные данные или
-+рекурсивный ввод — FVM_INVALID_ARGUMENT до исполнения скрипта.
-+Ошибки обработчиков или бюджета возвращаются хосту.
-+
-+## Пока не реализовано
-+
-+Это контракт доставки отдельных контактов. Он не ведёт таблицу
-+контактов устройства, не распознаёт tap или переходы наведения, не
-+создаёт мышиные события, не предоставляет Multitouch.inputMode, жестовые
-+события, очередь касаний и не открывает физическое устройство.
-+Поля AIR command/control доступны как данные; системное распознавание
-+модификаторов не заявлено. Точный исторический порядок строк,
-+преобразование 3D-координат для синтетических событий и межверсионная
-+доставка Stage требуют отдельной проверки.
-+Нативную привязку SDL/Android/других портов необходимо испытать
-+на реальных устройствах.
-+
-+Справка: [Flash Platform API TouchEvent](https://docs.ruffle.rs/en_US/FlashPlatform/reference/actionscript/3/flash/events/TouchEvent.html).
-diff --git a/flashVM/examples/actionscript/swf10_touch/README.md b/flashVM/examples/actionscript/swf10_touch/README.md
-new file mode 100644
---- /dev/null
-+++ b/flashVM/examples/actionscript/swf10_touch/README.md
-@@ -0,0 +1,25 @@
-+# Two interleaved AS3 TouchEvent contacts
-+
-+[Русский](README.ru.md) · [API](../../../doc/AVM2_TOUCH_EVENT.md) · [Source](TouchMovie.as) · [Trace](TouchMovie.trace.txt)
-+
-+The movie creates two colored sprites, one scaled by two. It first
-+checks constructor defaults, class reflection, clone and synthetic
-+coordinates, then installs listeners for actual host contact IDs.
-+No hardware device is needed for the source regression.
-+
-+With tests enabled and the existing pinned ASC checkout specified via
-+`-DFVM_RUFFLE_ASC_ROOT=/path/to/ruffle`, run in the build directory:
-+
-+```sh
-+cmake --build . --target flashvm_tests_avm2_touch
-+ctest -R '^flashvm_tests_avm2_touch(_swf9)?$' -V
-+```
-+
-+The host sends contacts 11 and 22 to different targets and checks
-+transformed local/stage coordinates, bubbling, the original mouse
-+position, NaN sensor data and actual native entries without fallback.
-+SWF 9 and old name profiles are rejected before execution. Without ASC
-+the source test explicitly skips (77). Generated SWFs are temporary.
-+
-+APIs: TouchEvent, Event, Sprite, addEventListener, dispatchEvent,
-+updateAfterEvent, getDefinitionByName; [C90 host](../../embedding/touch_input/README.md).
-diff --git a/flashVM/examples/actionscript/swf10_touch/README.ru.md b/flashVM/examples/actionscript/swf10_touch/README.ru.md
-new file mode 100644
---- /dev/null
-+++ b/flashVM/examples/actionscript/swf10_touch/README.ru.md
-@@ -0,0 +1,25 @@
-+# Два чередующихся контакта AS3 TouchEvent
-+
-+[English](README.md) · [API](../../../doc/AVM2_TOUCH_EVENT.ru.md) · [Исходник](TouchMovie.as) · [Трасса](TouchMovie.trace.txt)
-+
-+Фильм создаёт два цветных Sprite, один масштабирован вдвое. Сначала
-+проверяются значения конструктора, рефлексия, clone и синтетические
-+координаты; затем устанавливаются обработчики контактов хоста.
-+Для теста исходников физическое устройство не требуется.
-+
-+Включите тесты и укажите закреплённую копию исходников ASC через
-+`-DFVM_RUFFLE_ASC_ROOT=/path/to/ruffle`. В каталоге сборки:
-+
-+```sh
-+cmake --build . --target flashvm_tests_avm2_touch
-+ctest -R '^flashvm_tests_avm2_touch(_swf9)?$' -V
-+```
-+
-+Хост доставляет контакты 11 и 22 разным целям и проверяет локальные
-+и сценические координаты, всплытие, неизменность позиции мыши, NaN
-+в данных датчика и нативные входы без fallback.
-+SWF 9 и прежние профили имён отклоняются до исполнения. Без ASC
-+тест явно пропускается (77). SWF собирается во временный каталог.
-+
-+API: TouchEvent, Event, Sprite, addEventListener, dispatchEvent,
-+updateAfterEvent, getDefinitionByName; [хост C90](../../embedding/touch_input/README.ru.md).
+ ## Explicitly not yet implemented
+ 
+ This is an individual contact delivery contract. It does not own device
+ lifecycle, infer tap or hover transitions, synthesize primary mouse
+-events, provide Multitouch.inputMode, dispatch gesture events, queue
+-touch samples, or open a hardware device. AIR command/control modifier
++events, provide Multitouch.inputMode, dispatch gesture events or open a
++hardware device. AIR command/control modifier
+ fields are accepted as event values; system modifier detection is not
+ claimed. Historical exact string ordering, script-generated 3D stage
+ coordinate parity and mixed-version Stage behavior remain open.
+@@ -70,21 +83,3 @@
+ on actual hardware separately.
+ 
+ Reference: [Flash Platform API TouchEvent](https://docs.ruffle.rs/en_US/FlashPlatform/reference/actionscript/3/flash/events/TouchEvent.html).
+-
+-<!-- source-links:start -->
+-## Исходники / Source declarations
+-
+-Ссылки ведут к объявлениям/определениям в текущем дереве исходников;
+-номера строк обновляются скриптом `scripts/link_documentation_sources.py`.
+-Source line links describe the current checkout, including in historical notes.
+-
+-| Символ / Symbol | Вид / Kind | Исходник / Source |
+-| --- | --- | --- |
+-| `FVM_AVM2_API_FP10_1` | enum constant | [include/flashvm/avm2_api_profile.h:19](../include/flashvm/avm2_api_profile.h#L19) |
+-| `fvm_input_dispatch_touch` | function | [include/flashvm/touch.h:48](../include/flashvm/touch.h#L48) |
+-| `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
+-| `FVM_NOT_FOUND` | enum constant | [include/flashvm/flashvm.h:49](../include/flashvm/flashvm.h#L49) |
+-| `FVM_TOUCH_BEGIN` | enum constant | [include/flashvm/gesture_recognizer.h:19](../include/flashvm/gesture_recognizer.h#L19) |
+-| `FVM_TouchSample` | struct | [include/flashvm/touch.h:26](../include/flashvm/touch.h#L26) |
+-| `FVM_UNSUPPORTED` | enum constant | [include/flashvm/flashvm.h:48](../include/flashvm/flashvm.h#L48) |
+-<!-- source-links:end -->
 diff --git a/flashVM/examples/embedding/touch_input/README.md b/flashVM/examples/embedding/touch_input/README.md
-new file mode 100644
---- /dev/null
+--- a/flashVM/examples/embedding/touch_input/README.md
 +++ b/flashVM/examples/embedding/touch_input/README.md
-@@ -0,0 +1,24 @@
-+# Portable C90 touch host
-+
-+[Русский](README.ru.md) · [API](../../../doc/AVM2_TOUCH_EVENT.md) · [Source](main.c) · [AS3 example](../../actionscript/swf10_touch/README.md)
-+
-+Enable examples in the ordinary build and run:
-+
+@@ -18,23 +18,31 @@
+ ./flashvm_examples_embedding_touch_input_main /tmp/TouchMovie.swf
+ ```
+ 
+-The example sends synthetic samples, not OS input; no physical sensor
+-or window SDK is required. API: [fvm_context_set_avm2_api_profile](../../../include/flashvm/avm2_api_profile.h#L30),
+-[fvm_input_dispatch_touch](../../../include/flashvm/touch.h#L48), [fvm_load_memory](../../../include/flashvm/flashvm.h#L90), [fvm_swf_root](../../../include/flashvm/swf.h#L146),
+-[fvm_movieclip_advance](../../../include/flashvm/movieclip.h#L167), and the trace sink. See [touch API](../../../doc/AVM2_TOUCH_EVENT.md).
++Pass the additional `--queued` argument before the movie path to copy all
++samples into the common FIFO and then deliver them using `fvm_input_pump`.
++Without a movie, capture succeeds and pump reports FVM_NOT_FOUND.
+ 
+-<!-- source-links:start -->
+-## Исходники / Source declarations
 +```sh
-+cmake --build . --target flashvm_examples_embedding_touch_input_main
-+./flashvm_examples_embedding_touch_input_main
++./flashvm_examples_embedding_touch_input_main --queued /tmp/TouchMovie.swf
++```
+ 
+-Ссылки ведут к объявлениям/определениям в текущем дереве исходников;
+-номера строк обновляются скриптом `scripts/link_documentation_sources.py`.
+-Source line links describe the current checkout, including in historical notes.
++Build and validate the movie from AS3 without tracking a SWF. From the
++build directory, with absolute FlashVM root and pinned Ruffle/ASC paths:
+ 
+-| Символ / Symbol | Вид / Kind | Исходник / Source |
+-| --- | --- | --- |
+-| `fvm_context_set_avm2_api_profile` | function | [include/flashvm/avm2_api_profile.h:30](../../../include/flashvm/avm2_api_profile.h#L30) |
+-| `fvm_input_dispatch_touch` | function | [include/flashvm/touch.h:48](../../../include/flashvm/touch.h#L48) |
+-| `fvm_load_memory` | function | [include/flashvm/flashvm.h:90](../../../include/flashvm/flashvm.h#L90) |
+-| `fvm_movieclip_advance` | function | [include/flashvm/movieclip.h:167](../../../include/flashvm/movieclip.h#L167) |
+-| `fvm_swf_root` | function | [include/flashvm/swf.h:146](../../../include/flashvm/swf.h#L146) |
+-<!-- source-links:end -->
++```sh
++python3 "$ROOT/flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py" \
++  --runner "$PWD/flashvm_tests_avm2_touch" --ruffle "$RUFFLE" \
++  --swf-version 10 --optimized true --export-swf "$PWD/TouchMovie.swf" \
++  "$ROOT/flashVM/examples/actionscript/swf10_touch/TouchMovie.as"
++./flashvm_examples_embedding_touch_input_main "$PWD/TouchMovie.swf"
++./flashvm_examples_embedding_touch_input_main --queued "$PWD/TouchMovie.swf"
 +```
 +
-+Without a movie the example checks that no touch target is invented.
-+Pass the path to a movie built from TouchMovie.as to load it, install
-+the standard library, run the first frame and deliver two interleaved
-+contact IDs. The owning host supplies the exact phase sequence.
-+
-+```sh
-+./flashvm_examples_embedding_touch_input_main /tmp/TouchMovie.swf
-+```
++Build `flashvm_tests_avm2_touch` first with tests enabled.
++The SWF is exported only after successful validation; keep it in the
++build directory, never in Git.
 +
 +The example sends synthetic samples, not OS input; no physical sensor
 +or window SDK is required. API: fvm_context_set_avm2_api_profile,
-+fvm_input_dispatch_touch, fvm_load_memory, fvm_swf_root,
++fvm_input_dispatch_touch, fvm_input_enqueue_touch, fvm_input_pump, fvm_load_memory, fvm_swf_root,
 +fvm_movieclip_advance, and the trace sink. See [touch API](../../../doc/AVM2_TOUCH_EVENT.md).
+diff --git a/flashVM/doc/AVM2_TOUCH_EVENT.ru.md b/flashVM/doc/AVM2_TOUCH_EVENT.ru.md
+--- a/flashVM/doc/AVM2_TOUCH_EVENT.ru.md
++++ b/flashVM/doc/AVM2_TOUCH_EVENT.ru.md
+@@ -7,7 +7,7 @@
+ ## Нативный класс
+ 
+ Первый класс, доступный только в профиле 10.1 нового фильтра имён —
+-flash.events.TouchEvent. До загрузки SWF 10 выберите [FVM_AVM2_API_FP10_1](../include/flashvm/avm2_api_profile.h#L19).
++flash.events.TouchEvent. До загрузки SWF 10 выберите FVM_AVM2_API_FP10_1.
+ AUTO, FP10.0, FP9 и SWF 9 не разрешают этот класс ни статически в ABC,
+ ни через рефлексию. Конструктор принимает тип, признаки всплытия и
+ отмены, знаковый ID, признак основного контакта, локальные координаты,
+@@ -32,7 +32,7 @@
+ 
+ | Поле | Значение |
+ | --- | --- |
+-| struct_size | Установить sizeof([FVM_TouchSample](../include/flashvm/touch.h#L26)) |
++| struct_size | Установить sizeof(FVM_TouchSample) |
+ | point_id | Знаковый ID контакта int AS3 |
+ | primary | 0 или 1, задаёт хост |
+ | stage_x, stage_y | Конечные пиксели сцены |
+@@ -49,22 +49,35 @@
+ contact.size_x = 4;
+ contact.size_y = 6;
+ contact.pressure = 0.5;
+-status = fvm_input_dispatch_touch(context, FVM_TOUCH_BEGIN, &contact);
++status = fvm_input_dispatch_touch(context, FVM_TOUCH_EVENT_BEGIN, &contact);
+ ```
+ 
+-Хост передаёт BEGIN, MOVE, END или TAP. Каждый отсчёт независимо
++Хост передаёт фазы FVM_TOUCH_EVENT_BEGIN/MOVE/END/TAP. В 0.2635
++названия BEGIN/MOVE/END конфликтовали с прежним FVM_TouchAction;
++теперь имена отдельные, числовые значения не изменились. Каждый отсчёт независимо
+ проходит hit-test. Можно чередовать несколько ID без изменения основной
+-мыши, кнопки, перетаскивания и фокуса. Если нет Stage — [FVM_NOT_FOUND](../include/flashvm/flashvm.h#L49);
+-несовместимая активная VM — [FVM_UNSUPPORTED](../include/flashvm/flashvm.h#L48); некорректные данные или
+-рекурсивный ввод — [FVM_INVALID_ARGUMENT](../include/flashvm/flashvm.h#L47) до исполнения скрипта.
++мыши, кнопки, перетаскивания и фокуса. Если нет Stage — FVM_NOT_FOUND;
++несовместимая активная VM — FVM_UNSUPPORTED; некорректные данные или
++рекурсивный ввод — FVM_INVALID_ARGUMENT до исполнения скрипта.
+ Ошибки обработчиков или бюджета возвращаются хосту.
+ 
++## Отложенная доставка
++
++Подключите [flashvm/input_queue.h](../include/flashvm/input_queue.h).
++`fvm_input_enqueue_touch(context, phase, &sample)` копирует проверенный
++отсчёт в общую FIFO жестов, мыши и клавиатуры. При захвате скрипт не
++выполняется. При `fvm_input_pump` проверяются сцена и профиль, выбирается
++цель, вызывается тот же синхронный диспетчер. Ошибка потребляет только
++текущий элемент; новые элементы из callback не попадают в начальный пакет.
++См. [контракт FIFO](INPUT_QUEUE.md).
++Размер FIFO остаётся 1024 общих элемента; очередь привязана к потоку VM.
++
+ ## Пока не реализовано
+ 
+ Это контракт доставки отдельных контактов. Он не ведёт таблицу
+ контактов устройства, не распознаёт tap или переходы наведения, не
+ создаёт мышиные события, не предоставляет Multitouch.inputMode, жестовые
+-события, очередь касаний и не открывает физическое устройство.
++события и не открывает физическое устройство.
+ Поля AIR command/control доступны как данные; системное распознавание
+ модификаторов не заявлено. Точный исторический порядок строк,
+ преобразование 3D-координат для синтетических событий и межверсионная
+@@ -73,21 +86,3 @@
+ на реальных устройствах.
+ 
+ Справка: [Flash Platform API TouchEvent](https://docs.ruffle.rs/en_US/FlashPlatform/reference/actionscript/3/flash/events/TouchEvent.html).
+-
+-<!-- source-links:start -->
+-## Исходники / Source declarations
+-
+-Ссылки ведут к объявлениям/определениям в текущем дереве исходников;
+-номера строк обновляются скриптом `scripts/link_documentation_sources.py`.
+-Source line links describe the current checkout, including in historical notes.
+-
+-| Символ / Symbol | Вид / Kind | Исходник / Source |
+-| --- | --- | --- |
+-| `FVM_AVM2_API_FP10_1` | enum constant | [include/flashvm/avm2_api_profile.h:19](../include/flashvm/avm2_api_profile.h#L19) |
+-| `fvm_input_dispatch_touch` | function | [include/flashvm/touch.h:48](../include/flashvm/touch.h#L48) |
+-| `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
+-| `FVM_NOT_FOUND` | enum constant | [include/flashvm/flashvm.h:49](../include/flashvm/flashvm.h#L49) |
+-| `FVM_TOUCH_BEGIN` | enum constant | [include/flashvm/gesture_recognizer.h:19](../include/flashvm/gesture_recognizer.h#L19) |
+-| `FVM_TouchSample` | struct | [include/flashvm/touch.h:26](../include/flashvm/touch.h#L26) |
+-| `FVM_UNSUPPORTED` | enum constant | [include/flashvm/flashvm.h:48](../include/flashvm/flashvm.h#L48) |
+-<!-- source-links:end -->
 diff --git a/flashVM/examples/embedding/touch_input/README.ru.md b/flashVM/examples/embedding/touch_input/README.ru.md
-new file mode 100644
---- /dev/null
+--- a/flashVM/examples/embedding/touch_input/README.ru.md
 +++ b/flashVM/examples/embedding/touch_input/README.ru.md
-@@ -0,0 +1,25 @@
-+# Переносимый хост касаний C90
-+
-+[English](README.md) · [API](../../../doc/AVM2_TOUCH_EVENT.ru.md) · [Исходник](main.c) · [Пример AS3](../../actionscript/swf10_touch/README.ru.md)
-+
-+Включите примеры в обычной сборке и выполните:
-+
+@@ -18,24 +18,34 @@
+ ./flashvm_examples_embedding_touch_input_main /tmp/TouchMovie.swf
+ ```
+ 
+-Пример передаёт синтетические отсчёты, а не системные события.
+-Физический датчик и оконный SDK не нужны.
+-API: [fvm_context_set_avm2_api_profile](../../../include/flashvm/avm2_api_profile.h#L30), [fvm_input_dispatch_touch](../../../include/flashvm/touch.h#L48),
+-[fvm_load_memory](../../../include/flashvm/flashvm.h#L90), [fvm_swf_root](../../../include/flashvm/swf.h#L146), [fvm_movieclip_advance](../../../include/flashvm/movieclip.h#L167) и приём trace.
+-См. [API касаний](../../../doc/AVM2_TOUCH_EVENT.ru.md).
++Передайте дополнительный параметр `--queued` перед путём к фильму,
++чтобы сначала скопировать все отсчёты в общую FIFO, затем доставить их
++пакетом через `fvm_input_pump`. Без фильма проверяется доставка ошибки
++FVM_NOT_FOUND при pump; сама постановка корректного отсчёта успешна.
+ 
+-<!-- source-links:start -->
+-## Исходники / Source declarations
 +```sh
-+cmake --build . --target flashvm_examples_embedding_touch_input_main
-+./flashvm_examples_embedding_touch_input_main
++./flashvm_examples_embedding_touch_input_main --queued /tmp/TouchMovie.swf
++```
+ 
+-Ссылки ведут к объявлениям/определениям в текущем дереве исходников;
+-номера строк обновляются скриптом `scripts/link_documentation_sources.py`.
+-Source line links describe the current checkout, including in historical notes.
++Соберите проверенный SWF из AS3, не добавляя его в репозиторий.
++В каталоге сборки (укажите абсолютные пути к исходникам FlashVM и
++закреплённому Ruffle/ASC):
+ 
+-| Символ / Symbol | Вид / Kind | Исходник / Source |
+-| --- | --- | --- |
+-| `fvm_context_set_avm2_api_profile` | function | [include/flashvm/avm2_api_profile.h:30](../../../include/flashvm/avm2_api_profile.h#L30) |
+-| `fvm_input_dispatch_touch` | function | [include/flashvm/touch.h:48](../../../include/flashvm/touch.h#L48) |
+-| `fvm_load_memory` | function | [include/flashvm/flashvm.h:90](../../../include/flashvm/flashvm.h#L90) |
+-| `fvm_movieclip_advance` | function | [include/flashvm/movieclip.h:167](../../../include/flashvm/movieclip.h#L167) |
+-| `fvm_swf_root` | function | [include/flashvm/swf.h:146](../../../include/flashvm/swf.h#L146) |
+-<!-- source-links:end -->
++```sh
++python3 "$ROOT/flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py" \
++  --runner "$PWD/flashvm_tests_avm2_touch" --ruffle "$RUFFLE" \
++  --swf-version 10 --optimized true --export-swf "$PWD/TouchMovie.swf" \
++  "$ROOT/flashVM/examples/actionscript/swf10_touch/TouchMovie.as"
++./flashvm_examples_embedding_touch_input_main "$PWD/TouchMovie.swf"
++./flashvm_examples_embedding_touch_input_main --queued "$PWD/TouchMovie.swf"
 +```
 +
-+Без фильма пример проверяет, что не создаётся фиктивная цель касания.
-+Передайте путь к фильму из TouchMovie.as: пример загружает его,
-+устанавливает стандартную библиотеку, запускает первый кадр и
-+чередует два ID контактов. Хост явно задаёт последовательность фаз.
-+
-+```sh
-+./flashvm_examples_embedding_touch_input_main /tmp/TouchMovie.swf
-+```
++Сначала соберите цель `flashvm_tests_avm2_touch` с включёнными тестами.
++SWF создаётся только после успешной проверки; храните его в каталоге
++сборки, не в Git.
 +
 +Пример передаёт синтетические отсчёты, а не системные события.
 +Физический датчик и оконный SDK не нужны.
-+API: fvm_context_set_avm2_api_profile, fvm_input_dispatch_touch,
++API: fvm_context_set_avm2_api_profile, fvm_input_dispatch_touch, fvm_input_enqueue_touch, fvm_input_pump,
 +fvm_load_memory, fvm_swf_root, fvm_movieclip_advance и приём trace.
 +См. [API касаний](../../../doc/AVM2_TOUCH_EVENT.ru.md).
+diff --git a/flashVM/examples/embedding/touch_input/main.c b/flashVM/examples/embedding/touch_input/main.c
+--- a/flashVM/examples/embedding/touch_input/main.c
++++ b/flashVM/examples/embedding/touch_input/main.c
+@@ -3,6 +3,7 @@
+  * RU: Доставить два явных касания из переносимого хоста C90.
+  */
+ #include "flashvm/touch.h"
++#include "flashvm/input_queue.h"
+ #include "flashvm/avm2_api_profile.h"
+ #include "flashvm/avm1.h"
+ #include "flashvm/movieclip.h"
+@@ -10,6 +11,7 @@
+ #include "flashvm/swf.h"
+ #include <stdio.h>
+ #include <stdlib.h>
++#include <string.h>
+ 
+ 
+ /* EN: Read a source-built movie, with a bounded file size in this tutorial.
+@@ -68,8 +70,16 @@
+ 
+ /* EN: The caller owns contact identity and explicitly sends every phase.
+  * RU: Идентичность контакта у хоста; он явно посылает каждую фазу. */
+-static FVM_Result contacts(FVM_Context *context)
++static FVM_Result submit(FVM_Context *context, FVM_TouchPhase phase,
++                         const FVM_TouchSample *sample, int queued)
+ {
++    return queued ? fvm_input_enqueue_touch(context, phase, sample) :
++                    fvm_input_dispatch_touch(context, phase, sample);
++}
++
++
++static FVM_Result contacts(FVM_Context *context, int queued)
++{
+     FVM_TouchSample a, b;
+     FVM_Result result;
+     a.struct_size = (unsigned long)sizeof(a);
+@@ -86,25 +96,34 @@
+     b.stage_x = 110;
+     b.stage_y = 60;
+ 
+-    result = fvm_input_dispatch_touch(context, FVM_TOUCH_BEGIN, &a);
++    result = submit(context, FVM_TOUCH_EVENT_BEGIN, &a, queued);
+     if (result == FVM_OK)
+     {
+-        result = fvm_input_dispatch_touch(context, FVM_TOUCH_BEGIN, &b);
++        result = submit(context, FVM_TOUCH_EVENT_BEGIN, &b, queued);
+     }
+     if (result == FVM_OK)
+     {
+         a.stage_x += 2;
+         a.stage_y += 4;
+-        result = fvm_input_dispatch_touch(context, FVM_TOUCH_MOVE, &a);
++        result = submit(context, FVM_TOUCH_EVENT_MOVE, &a, queued);
+     }
+     if (result == FVM_OK)
+     {
+-        result = fvm_input_dispatch_touch(context, FVM_TOUCH_END, &b);
++        result = submit(context, FVM_TOUCH_EVENT_END, &b, queued);
+     }
+     if (result == FVM_OK)
+     {
+-        result = fvm_input_dispatch_touch(context, FVM_TOUCH_END, &a);
++        result = submit(context, FVM_TOUCH_EVENT_END, &a, queued);
+     }
++    if (result == FVM_OK && queued)
++    {
++        unsigned int processed = 0;
++        result = fvm_input_pump(context, 0, &processed);
++        if (result == FVM_OK && processed != 5)
++        {
++            result = FVM_ERROR;
++        }
++    }
+     return result;
+ }
+ 
+@@ -116,10 +135,16 @@
+     FVM_Context *context = 0;
+     FVM_Object *root = 0;
+     FVM_Result result;
++    int first = 1;
++    int queued = argc > 1 && strcmp(argv[1], "--queued") == 0;
+ 
+-    if (argc != 1 && argc != 2)
++    if (queued)
+     {
+-        fprintf(stderr, "usage: %s [movie.swf]\n", argv[0]);
++        ++first;
++    }
++    if (argc != first && argc != first + 1)
++    {
++        fprintf(stderr, "usage: %s [--queued] [movie.swf]\n", argv[0]);
+         return EXIT_FAILURE;
+     }
+     result = fvm_config_init(&config);
+@@ -135,9 +160,9 @@
+     {
+         result = fvm_context_set_avm2_api_profile(context, FVM_AVM2_API_FP10_1);
+     }
+-    if (result == FVM_OK && argc == 2)
++    if (result == FVM_OK && argc == first + 1)
+     {
+-        result = read_movie(context, argv[1]);
++        result = read_movie(context, argv[first]);
+         if (result == FVM_OK)
+         {
+             result = fvm_standard_install(context);
+@@ -156,14 +181,14 @@
+         }
+         if (result == FVM_OK)
+         {
+-            result = contacts(context);
++            result = contacts(context, queued);
+         }
+     }
+     else if (result == FVM_OK)
+     {
+         /* EN: A context without a stage must not fabricate a touch target.
+          * RU: Контекст без сцены не должен создавать фиктивную цель касания. */
+-        result = contacts(context) == FVM_NOT_FOUND ? FVM_OK : FVM_ERROR;
++        result = contacts(context, queued) == FVM_NOT_FOUND ? FVM_OK : FVM_ERROR;
+     }
+     printf("Touch input: %d\n", (int)result);
+     fvm_context_destroy(context);
+diff --git a/flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py b/flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py
+--- a/flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py
++++ b/flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py
+@@ -88,7 +88,7 @@
+ 
+ def check_source(source, runner, version, compiler, optimized, oracle=False, eager=False,
+                  width=320, height=240, numeric=False, expect_unsupported=False, ticks=1,
+-                 document_class=None):
++                 document_class=None, export_swf=None):
+     """Compile source in isolation. Compare local or external reference lines in both engines.
+     Собрать source отдельно и сравнить с локальной или внешней трассой в обоих движках.
+     """
+@@ -114,6 +114,10 @@
+         swf.write_bytes(movie(abc, document, version, width, height))
+         mode = "--unsupported-reference" if expect_unsupported else "--numeric-reference" if numeric else "--reference"
+         subprocess.run([runner, mode, swf, trace, str(ticks)], cwd=folder, check=True, timeout=45)
++        # EN: Export only a successfully checked movie, when explicitly requested.
++        # RU: Вывести успешно проверенный ролик только по явному запросу.
++        if export_swf is not None:
++            shutil.copyfile(swf, export_swf)
+ 
+ 
+ def main():
+@@ -128,6 +132,7 @@
+     # RU: Многотиковые тесты удерживают реальные объекты через явный GC хоста.
+     parser.add_argument("--ticks", type=int, default=1, help="Reference runner ticks (1 to 1000)")
+     parser.add_argument("--document-class", help="Qualified SymbolClass name for one movie (e.g. demo.FiltersMovie)")
++    parser.add_argument("--export-swf", type=Path, help="Copy one validated SWF to an explicit build output path")
+     parser.add_argument("--vector-oracles", action="store_true", help="Include the four pinned Ruffle Vector cases")
+     parser.add_argument("sources", type=Path, nargs="+", help="Standalone document classes with matching .trace.txt")
+     args = parser.parse_args()
+@@ -135,6 +140,13 @@
+         parser.error('ticks must be 1..1000; admission checks require one tick')
+     if args.document_class and (len(args.sources) != 1 or args.vector_oracles):
+         parser.error("--document-class requires exactly one source without vector oracles")
++    if args.export_swf is not None:
++        if (len(args.sources) != 1 or args.vector_oracles or args.expect_unsupported or
++                args.optimized == "both" or args.export_swf.suffix.lower() != ".swf"):
++            parser.error("--export-swf requires one supported source, one optimization mode and a .swf path")
++        args.export_swf = args.export_swf.resolve()
++        if not args.export_swf.parent.is_dir():
++            parser.error("--export-swf parent directory must exist")
+     with TemporaryDirectory(prefix="flashvm-asc-imports-") as folder:
+         compiler = build_imports(args.ruffle.resolve(), Path(folder))
+         cases = [(source.resolve(), False, False) for source in args.sources]
+@@ -147,7 +159,7 @@
+                 if args.optimized == "both" or args.optimized == str(optimized).lower():
+                     check_source(source, args.runner.resolve(), args.swf_version, compiler, optimized, oracle, eager,
+                                  expect_unsupported=args.expect_unsupported, ticks=args.ticks,
+-                                 document_class=args.document_class)
++                                 document_class=args.document_class, export_swf=args.export_swf)
+ 
+ 
+ if __name__ == "__main__":
+diff --git a/flashVM/include/flashvm/touch.h b/flashVM/include/flashvm/touch.h
+--- a/flashVM/include/flashvm/touch.h
++++ b/flashVM/include/flashvm/touch.h
+@@ -11,10 +11,10 @@
+ 
+ typedef enum FVM_TouchPhase
+ {
+-    FVM_TOUCH_BEGIN = 1,
+-    FVM_TOUCH_MOVE = 2,
+-    FVM_TOUCH_END = 3,
+-    FVM_TOUCH_TAP = 4
++    FVM_TOUCH_EVENT_BEGIN = 1,
++    FVM_TOUCH_EVENT_MOVE = 2,
++    FVM_TOUCH_EVENT_END = 3,
++    FVM_TOUCH_EVENT_TAP = 4
+ } FVM_TouchPhase;
+ 
+ /* EN: One host sample. Coordinates are finite stage pixels. Contact size is
+diff --git a/flashVM/src/avm2/input_events.cpp b/flashVM/src/avm2/input_events.cpp
+--- a/flashVM/src/avm2/input_events.cpp
++++ b/flashVM/src/avm2/input_events.cpp
+@@ -323,8 +323,8 @@
+         return result == FVM_OK ? FVM_NOT_FOUND : result;
+     }
+     FVM_ObjectRootScope retained_target(context, target);
+-    const LoaderEvent id = phase == FVM_TOUCH_BEGIN ? TouchBegin : phase == FVM_TOUCH_MOVE ?
+-        TouchMove : phase == FVM_TOUCH_END ? TouchEnd : TouchTap;
++    const LoaderEvent id = phase == FVM_TOUCH_EVENT_BEGIN ? TouchBegin : phase == FVM_TOUCH_EVENT_MOVE ?
++        TouchMove : phase == FVM_TOUCH_EVENT_END ? TouchEnd : TouchTap;
+     fvm_detail::vector<FVM_Value> path;
+     FVM_ValueVectorRootScope roots(context, path);
+     FVM_Object *event = 0;
+diff --git a/flashVM/tests/avm2_api_profiles.cpp b/flashVM/tests/avm2_api_profiles.cpp
+--- a/flashVM/tests/avm2_api_profiles.cpp
++++ b/flashVM/tests/avm2_api_profiles.cpp
+@@ -69,7 +69,7 @@
+         {
+             FVM_TouchSample sample = {sizeof(FVM_TouchSample), 1, 1, 0, 0, 1, 1, 1};
+             const size_t count = output.lines.size();
+-            ok = fvm_input_dispatch_touch(context, FVM_TOUCH_BEGIN, &sample) ==
++            ok = fvm_input_dispatch_touch(context, FVM_TOUCH_EVENT_BEGIN, &sample) ==
+                 (touch_visible ? FVM_OK : FVM_UNSUPPORTED) && output.lines.size() == count;
+         }
+         ok = ok && (mode == FVM_EXECUTION_JIT && fvm_jit_available() ?
 diff --git a/README.md b/README.md
 --- a/README.md
 +++ b/README.md
@@ -1437,8 +935,8 @@ diff --git a/README.md b/README.md
  
  [First steps / Первые шаги](README-FIRSTSTEPS.md) · [English](README-FIRSTSTEPS.en.md)
  
--Development version **0.2634**. [Русская версия](README.ru.md).
-+Development version **0.2635**. [Русская версия](README.ru.md).
+-Development version **0.2635**. [Русская версия](README.ru.md).
++Development version **0.2636**. [Русская версия](README.ru.md).
  [Source-only builds and binary policy](docs/SOURCE-ONLY.md)
  
  
@@ -1449,50 +947,32 @@ diff --git a/README.ru.md b/README.ru.md
  
  [First steps / Первые шаги](README-FIRSTSTEPS.md) · [English](README-FIRSTSTEPS.en.md)
  
--Версия разработки **0.2634**. [English](README.md).
-+Версия разработки **0.2635**. [English](README.md).
+-Версия разработки **0.2635**. [English](README.md).
++Версия разработки **0.2636**. [English](README.md).
  [Сборка из исходников и запрет бинарей в Git](docs/SOURCE-ONLY.ru.md)
  
  
 diff --git a/flashVM/README.md b/flashVM/README.md
 --- a/flashVM/README.md
 +++ b/flashVM/README.md
-@@ -2,7 +2,7 @@
- 
- [Authored SWF text](doc/SWF_AUTHORED_TEXT.md) · [Buttons and Scale9](doc/SWF_BUTTON_GRID.md) · [Scene controls, masks and effects](doc/SWF_SCENE_CONTROLS.md) · [Embedded video](../examples/firststeps/video/README.md)
- 
--[SWF 1–43 and Flash Player 1–32 history](doc/SWF_HISTORY.md)
-+[SWF 1–43 and Flash Player 1–32 history](doc/SWF_HISTORY.md) · [TouchEvent and host contacts](doc/AVM2_TOUCH_EVENT.md)
- 
- [ActionScript XML and LoadVars](doc/AVM1_XML_DATA.md) · [XMLSocket and LocalConnection](doc/AVM1_CONNECTIONS.md) · [MovieClipLoader](doc/AVM1_MOVIE_LOADER.md) · [Local SharedObject](doc/AVM1_SHARED_OBJECT.md) · [Display filters](doc/AVM1_DISPLAY_FILTERS.md) · [SWF 1–8 compatibility](doc/SWF8_ROADMAP.md) · [SWF 8 container services](doc/AVM1_HOST_SERVICES.md) · [SWF 9 and AVM2 roadmap](doc/AVM2_ROADMAP.md) · [Load SWF from AS3](doc/AVM2_SWF_LOADER.md) · [AS3 inheritance](doc/AVM2_INHERITANCE.md)
- 
 @@ -16,7 +16,7 @@
  
  [Source-only builds and binary policy](../docs/SOURCE-ONLY.md)
  
--Development version **0.2634** (see [VERSION.txt](VERSION.txt)). New commit subjects
-+Development version **0.2635** (see [VERSION.txt](VERSION.txt)). New commit subjects
+-Development version **0.2635** (see [VERSION.txt](VERSION.txt)). New commit subjects
++Development version **0.2636** (see [VERSION.txt](VERSION.txt)). New commit subjects
  start with `v<version> ` and an English description. Increase the subversion before each
  commit and append `-v<version>` before `.zip` in delivered source/Git archive names.
  
 diff --git a/flashVM/README.ru.md b/flashVM/README.ru.md
 --- a/flashVM/README.ru.md
 +++ b/flashVM/README.ru.md
-@@ -2,7 +2,7 @@
- 
- [Текст из SWF](doc/SWF_AUTHORED_TEXT.ru.md) · [Кнопки и Scale9](doc/SWF_BUTTON_GRID.ru.md) · [Команды сцены, маски и эффекты](doc/SWF_SCENE_CONTROLS.md) · [Встроенное видео](../examples/firststeps/video/README.md)
- 
--[История SWF 1–43 и Flash Player 1–32](doc/SWF_HISTORY.ru.md)
-+[История SWF 1–43 и Flash Player 1–32](doc/SWF_HISTORY.ru.md) · [TouchEvent и контакты хоста](doc/AVM2_TOUCH_EVENT.ru.md)
- 
- [XML и LoadVars из ActionScript](doc/AVM1_XML_DATA.ru.md) · [XMLSocket и LocalConnection](doc/AVM1_CONNECTIONS.ru.md) · [MovieClipLoader](doc/AVM1_MOVIE_LOADER.ru.md) · [Локальный SharedObject](doc/AVM1_SHARED_OBJECT.ru.md) · [Фильтры](doc/AVM1_DISPLAY_FILTERS.ru.md) · [Совместимость SWF 1–8](doc/SWF8_ROADMAP.ru.md) · [Сервисы контейнера SWF 8](doc/AVM1_HOST_SERVICES.ru.md) · [Роадмап SWF 9 и AVM2](doc/AVM2_ROADMAP.ru.md) · [Загрузка SWF из AS3](doc/AVM2_SWF_LOADER.ru.md) · [Наследование AS3](doc/AVM2_INHERITANCE.ru.md)
- 
 @@ -16,7 +16,7 @@
  
  [Сборка из исходников и запрет бинарей в Git](../docs/SOURCE-ONLY.ru.md)
  
--Версия разработки **0.2634** ([VERSION.txt](VERSION.txt)). Текущие этапы
-+Версия разработки **0.2635** ([VERSION.txt](VERSION.txt)). Текущие этапы
+-Версия разработки **0.2635** ([VERSION.txt](VERSION.txt)). Текущие этапы
++Версия разработки **0.2636** ([VERSION.txt](VERSION.txt)). Текущие этапы
  [роудмапа](doc/ROADMAP.md) остаются открытыми; текущие доказательства и
  ограничения описаны в [приёмке](doc/RELEASE_ACCEPTANCE.md).
  
@@ -1500,8 +980,8 @@ diff --git a/flashVM/VERSION.txt b/flashVM/VERSION.txt
 --- a/flashVM/VERSION.txt
 +++ b/flashVM/VERSION.txt
 @@ -1,1 +1,1 @@
--0.2634
-+0.2635
+-0.2635
++0.2636
 diff --git a/flashVM/doc/SWF13_3D_PROGRESS.md b/flashVM/doc/SWF13_3D_PROGRESS.md
 --- a/flashVM/doc/SWF13_3D_PROGRESS.md
 +++ b/flashVM/doc/SWF13_3D_PROGRESS.md
@@ -1509,30 +989,30 @@ diff --git a/flashVM/doc/SWF13_3D_PROGRESS.md b/flashVM/doc/SWF13_3D_PROGRESS.md
  
  [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
  
-+## 0.2635 — R09 · Explicit host TouchEvent delivery
++## 0.2636 — R09 · TouchEvent contacts in the existing input FIFO
 +
-+The separate FP10.1/SWF10 profile admits TouchEvent statically and through
-+reflection. The [C API](AVM2_TOUCH_EVENT.md) accepts an explicit contact
-+snapshot with ID, primary flag, stage coordinates, size and pressure.
-+Shared event delivery resolves the target, transforms local coordinates
-+and traverses ancestors without modifying the mouse state. AS3 exercises
-+construction, clone, fields, two contacts, scaled targets, bubbling and redraw.
-+[AS3](../examples/actionscript/swf10_touch/README.md) /
-+[C90](../examples/embedding/touch_input/README.md).
-+R09 remains open: Multitouch, gestures, queued input, physical devices
-+and automatic phase generation are not implemented in this slice.
++The [common queue](INPUT_QUEUE.md) copies phase and contact by value,
++alongside mouse, keyboard, wheel and recognized gestures; it reuses the
++existing budget, cancellation and synchronous dispatcher. A real SWF
++regression checks order, snapshot independence, capacity, failed-entry
++consumption, GC, callback entry-batch bounds and both engines.
++Disambiguate the new raw-event constants as FVM_TOUCH_EVENT_BEGIN/MOVE/END/TAP
++from existing FVM_TouchAction without changing numeric values.
++The C90 tutorial demonstrates immediate and deferred input with a checked
++source-built SWF in the build directory.
++R09 remains open: Multitouch, gesture events and hardware acceptance.
 +
- ## 0.2634 — R02/R09 · API name profile independent of the SWF container
+ ## 0.2635 — R09 · Explicit host TouchEvent delivery
  
- The [C interface](AVM2_API_PROFILE.md) retains the request in the context,
+ The separate FP10.1/SWF10 profile admits TouchEvent statically and through
 diff --git a/flashVM/doc/SWF_HOST_LIMITS.md b/flashVM/doc/SWF_HOST_LIMITS.md
 --- a/flashVM/doc/SWF_HOST_LIMITS.md
 +++ b/flashVM/doc/SWF_HOST_LIMITS.md
-@@ -257,6 +257,8 @@
+@@ -259,6 +259,8 @@
  
- | L179 / 0.2634 | AVM2 native-name selection is independent of the container; AUTO preserves the existing gate. | The 10.1 catalogue still equals 10.0; member versioning, external mixed-version libraries and full historical parity remain open. No change to host/Dis access. Local executor offline; CI validation. The first ARM64 build exposed an omitted dynamic core-member call; pass the plan selection there and copy it in legacy extension workers before repeating the run. |
+ | L180 / 0.2635 | Explicit TouchEvent delivery through the common path, FP10.1/SWF10 only. | The host supplies phases; no automatic contact synthesis, Multitouch mode, gestures, queue, additional device adapters or mouse synthesis. Local executor offline; CI with ASC sources, no physical device evidence. Host/Dis access unchanged. First x86-64 run passed VM tests but the global help classifier assigned TOUCH_* to Event. Correct the owner, add declarations/articles and check installed catalogue. |
  
-+| L180 / 0.2635 | Explicit TouchEvent delivery through the common path, FP10.1/SWF10 only. | The host supplies phases; no automatic contact synthesis, Multitouch mode, gestures, queue, additional device adapters or mouse synthesis. Local executor offline; CI with ASC sources, no physical device evidence. Host/Dis access unchanged. First x86-64 run passed VM tests but the global help classifier assigned TOUCH_* to Event. Correct the owner, add declarations/articles and check installed catalogue. |
++| L181 / 0.2636 | Contacts share the existing copied FIFO; new event constants are distinct from the existing gesture recognizer. | In early 0.2635 FVM_TOUCH_BEGIN/MOVE/END collided with FVM_TouchAction. Use FVM_TOUCH_EVENT_*; numeric values and C ABI layout are unchanged. Test combined headers in C90/C++98. No automatic tap, mouse synthesis, Multitouch or device adapter. Local executor offline; CI validation. |
 +
  <!-- source-links:start -->
  ## Исходники / Source declarations
@@ -1540,77 +1020,45 @@ diff --git a/flashVM/doc/SWF_HOST_LIMITS.md b/flashVM/doc/SWF_HOST_LIMITS.md
 diff --git a/flashVM/doc/API_INDEX.md b/flashVM/doc/API_INDEX.md
 --- a/flashVM/doc/API_INDEX.md
 +++ b/flashVM/doc/API_INDEX.md
-@@ -7,6 +7,7 @@
+@@ -7,7 +7,7 @@
  [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](AIR_COMPATIBILITY_ROADMAP.md)
  - Limitations and access ledger: [EN](SWF_HOST_LIMITS.md) / [RU](SWF_HOST_LIMITS.ru.md).
  - AVM2 API name profiles / Профили имён API: [EN](AVM2_API_PROFILE.md) / [RU](AVM2_API_PROFILE.ru.md).
-+- TouchEvent and explicit host contacts / TouchEvent и явные контакты хоста: [EN](AVM2_TOUCH_EVENT.md) / [RU](AVM2_TOUCH_EVENT.ru.md).
+-- TouchEvent and explicit host contacts / TouchEvent и явные контакты хоста: [EN](AVM2_TOUCH_EVENT.md) / [RU](AVM2_TOUCH_EVENT.ru.md).
++- TouchEvent and explicit host contacts / TouchEvent и явные контакты хоста: [EN](AVM2_TOUCH_EVENT.md) / [RU](AVM2_TOUCH_EVENT.ru.md); [shared FIFO / общая FIFO](INPUT_QUEUE.md).
  
  - DisVM → FlashVM · AS3 [EN](DIS_AS3_PLAYBACK.md) / [RU](DIS_AS3_PLAYBACK.ru.md).
  - SWF 10 ContentElement, TextElement, GraphicElement / Элементы содержимого FTE: [EN](AVM2_SWF10_CONTENT_ELEMENT.md) / [RU](AVM2_SWF10_CONTENT_ELEMENT.ru.md).
-diff --git a/flashVM/doc/AVM2_API_PROFILE.md b/flashVM/doc/AVM2_API_PROFILE.md
---- a/flashVM/doc/AVM2_API_PROFILE.md
-+++ b/flashVM/doc/AVM2_API_PROFILE.md
-@@ -21,9 +21,9 @@
- | [`FVM_AVM2_API_FP10_0`](../include/flashvm/avm2_api_profile.h#L18) (1000) | 9 | 10.0 |
- | [`FVM_AVM2_API_FP10_1`](../include/flashvm/avm2_api_profile.h#L19) (1001) | 9 | 10.1 selection |
- 
--The last row selects the distinct profile for future 10.1 names. Its
--implemented name set currently equals 10.0; it introduces no unimplemented
--classes or methods. AUTO preserves existing behavior.
-+The last row selects the separate 10.1 profile: the 10.0 catalogue is
-+extended with [TouchEvent](AVM2_TOUCH_EVENT.md). The full 10.1 catalogue
-+is not implemented yet. AUTO deliberately preserves existing behavior.
- 
- - `fvm_context_set_avm2_api_profile(context, profile)`: owner-thread only,
-   before a canonical movie, live AVM2 domain or active task/import exists.
-diff --git a/flashVM/examples/actionscript/swf10_api_profile/README.md b/flashVM/examples/actionscript/swf10_api_profile/README.md
---- a/flashVM/examples/actionscript/swf10_api_profile/README.md
-+++ b/flashVM/examples/actionscript/swf10_api_profile/README.md
-@@ -3,9 +3,9 @@
- [Русский](README.ru.md) · [API](../../../doc/AVM2_API_PROFILE.md) ·
- [Source](ProfileReflectionMovie.as) · [Trace](ProfileReflectionMovie.trace.txt)
- 
--The same ABC asks about SampleDataEvent, Vector3D and Event by name,
--without static references to newer classes. Catalogue 9 sees only Event;
--SWF 10 with 10.0 or 10.1 selected sees all three.
-+The same ABC asks about SampleDataEvent, Vector3D, TouchEvent and Event
-+by name, without static references to newer classes. Catalogue 9 sees only
-+Event, 10.0 also sees SampleDataEvent and Vector3D, and 10.1 adds TouchEvent.
- 
- Configure the build with tests and the pinned ASC source checkout using
- `-DFVM_RUFFLE_ASC_ROOT=/path/to/ruffle`. In the build directory:
 diff --git a/flashVM/doc/SWF13_3D_PROGRESS.ru.md b/flashVM/doc/SWF13_3D_PROGRESS.ru.md
 --- a/flashVM/doc/SWF13_3D_PROGRESS.ru.md
 +++ b/flashVM/doc/SWF13_3D_PROGRESS.ru.md
-@@ -4,6 +4,19 @@
+@@ -4,6 +4,18 @@
  
  [English](SWF13_3D_PROGRESS.md) · [Роадмап R01–R55](SWF13_3D_ROADMAP.ru.md)
  
-+## 0.2635 — R09 · Явная доставка TouchEvent от хоста
++## 0.2636 — R09 · Контакты TouchEvent в общей FIFO ввода
 +
-+Отдельный профиль FP10.1/SWF10 допускает TouchEvent статически и через
-+рефлексию. [C API](AVM2_TOUCH_EVENT.ru.md) принимает явный снимок контакта
-+с ID, признаком основного контакта, координатами сцены, размерами и давлением.
-+Общий путь событий выбирает объект, переводит координаты и доставляет
-+событие по цепочке предков без изменения состояния мыши. AS3 проверяет
-+конструктор, clone, поля, два контакта, масштаб объекта, всплытие и redraw.
-+[AS3](../examples/actionscript/swf10_touch/README.ru.md) /
-+[C90](../examples/embedding/touch_input/README.ru.md).
-+R09 остаётся открытым: Multitouch, жесты, очередь, физические устройства
-+и автоматическая генерация фаз не реализованы в этой серии.
++[Общая очередь](INPUT_QUEUE.md) копирует контакт и фазу по значению вместе
++с мышью, клавиатурой, колесом и распознанными жестами; используется тот же
++бюджет, отмена и синхронный диспетчер. Регрессия реального SWF проверяет
++порядок, неизменность копий, переполнение, потребление ошибочного элемента,
++GC, ограничение пакета при callback и оба движка. Уточнены имена констант
++нового API: FVM_TOUCH_EVENT_BEGIN/MOVE/END/TAP, чтобы не конфликтовать
++с прежним FVM_TouchAction (значения сохранены). C90-урок демонстрирует
++немедленный и отложенный ввод на проверенном SWF из каталога сборки.
++R09 открыт: ещё нет Multitouch, жестовых событий и аппаратной приёмки.
 +
- ## 0.2634 — R02/R09 · Профиль имён API отдельно от контейнера SWF
+ ## 0.2635 — R09 · Явная доставка TouchEvent от хоста
  
- [Интерфейс C](AVM2_API_PROFILE.ru.md) сохраняет выбор в контексте, плане
+ Отдельный профиль FP10.1/SWF10 допускает TouchEvent статически и через
 diff --git a/flashVM/doc/SWF_HOST_LIMITS.ru.md b/flashVM/doc/SWF_HOST_LIMITS.ru.md
 --- a/flashVM/doc/SWF_HOST_LIMITS.ru.md
 +++ b/flashVM/doc/SWF_HOST_LIMITS.ru.md
-@@ -257,6 +257,8 @@
+@@ -259,6 +259,8 @@
  
- | L179 / 0.2634 | Выбор нативных имён AVM2 отдельно от контейнера; AUTO сохраняет прежний допуск. | Каталог 10.1 ещё равен 10.0; версионность членов, внешние межверсионные библиотеки и полное историческое соответствие не приняты. Не изменяет доступ хоста/Dis. Локальная среда offline; проверка CI. Первая сборка ARM64 обнаружила пропущенный вызов чтения динамического члена; передать профиль плана и копировать его в старых потоках расширений перед повторной проверкой. |
+ | L180 / 0.2635 | Явная доставка TouchEvent по общему пути, только FP10.1/SWF10. | Фазы задаёт хост; нет автоматической генерации касаний, режима Multitouch, жестов, очереди, дополнительных аппаратных адаптеров или синтеза мыши. Локальная среда offline; проверка CI с исходниками ASC, реальных устройств пока нет. Доступ хоста/Dis не изменён. Первый прогон x86-64 прошёл VM-тесты, но классификатор глобальной справки ошибочно относил TOUCH_* к Event. Исправлен владелец, добавлены декларации, статьи и проверка установленного каталога. |
  
-+| L180 / 0.2635 | Явная доставка TouchEvent по общему пути, только FP10.1/SWF10. | Фазы задаёт хост; нет автоматической генерации касаний, режима Multitouch, жестов, очереди, дополнительных аппаратных адаптеров или синтеза мыши. Локальная среда offline; проверка CI с исходниками ASC, реальных устройств пока нет. Доступ хоста/Dis не изменён. Первый прогон x86-64 прошёл VM-тесты, но классификатор глобальной справки ошибочно относил TOUCH_* к Event. Исправлен владелец, добавлены декларации, статьи и проверка установленного каталога. |
++| L181 / 0.2636 | Контакты копируются в общую FIFO; константы нового API разведены с прежним распознавателем жестов. | В раннем 0.2635 FVM_TOUCH_BEGIN/MOVE/END совпадали с прежним FVM_TouchAction. Использовать FVM_TOUCH_EVENT_*; значения и структура C ABI прежние. Проверять совместное включение заголовков C90/C++98. Не вводит автоматический tap, mouse, Multitouch или аппаратный адаптер. Локальная среда offline; проверка CI. |
 +
  <!-- source-links:start -->
  ## Исходники / Source declarations
@@ -1618,368 +1066,26 @@ diff --git a/flashVM/doc/SWF_HOST_LIMITS.ru.md b/flashVM/doc/SWF_HOST_LIMITS.ru.
 diff --git a/flashVM/doc/API_INDEX.ru.md b/flashVM/doc/API_INDEX.ru.md
 --- a/flashVM/doc/API_INDEX.ru.md
 +++ b/flashVM/doc/API_INDEX.ru.md
-@@ -7,6 +7,7 @@
+@@ -7,7 +7,7 @@
  [AIR и SWF 44–51: R49–R55, C ABI, DisVM и ANE/FRE](AIR_COMPATIBILITY_ROADMAP.ru.md)
  - Журнал ограничений и доступа: [EN](SWF_HOST_LIMITS.md) / [RU](SWF_HOST_LIMITS.ru.md).
  - AVM2 API name profiles / Профили имён API: [EN](AVM2_API_PROFILE.md) / [RU](AVM2_API_PROFILE.ru.md).
-+- TouchEvent and explicit host contacts / TouchEvent и явные контакты хоста: [EN](AVM2_TOUCH_EVENT.md) / [RU](AVM2_TOUCH_EVENT.ru.md).
+-- TouchEvent and explicit host contacts / TouchEvent и явные контакты хоста: [EN](AVM2_TOUCH_EVENT.md) / [RU](AVM2_TOUCH_EVENT.ru.md).
++- TouchEvent and explicit host contacts / TouchEvent и явные контакты хоста: [EN](AVM2_TOUCH_EVENT.md) / [RU](AVM2_TOUCH_EVENT.ru.md); [shared FIFO / общая FIFO](INPUT_QUEUE.md).
  
  - DisVM → FlashVM · AS3 [EN](DIS_AS3_PLAYBACK.md) / [RU](DIS_AS3_PLAYBACK.ru.md).
  - SWF 10 ContentElement, TextElement, GraphicElement / Элементы содержимого FTE: [EN](AVM2_SWF10_CONTENT_ELEMENT.md) / [RU](AVM2_SWF10_CONTENT_ELEMENT.ru.md).
-diff --git a/flashVM/doc/AVM2_API_PROFILE.ru.md b/flashVM/doc/AVM2_API_PROFILE.ru.md
---- a/flashVM/doc/AVM2_API_PROFILE.ru.md
-+++ b/flashVM/doc/AVM2_API_PROFILE.ru.md
-@@ -20,9 +20,9 @@
- | [`FVM_AVM2_API_FP10_0`](../include/flashvm/avm2_api_profile.h#L18) (1000) | 9 | 10.0 |
- | [`FVM_AVM2_API_FP10_1`](../include/flashvm/avm2_api_profile.h#L19) (1001) | 9 | выбор 10.1 |
- 
--Последняя строка выбирает отдельный профиль для будущих имён 10.1.
--Реализованный каталог пока равен 10.0; выбор не создаёт ещё не
--реализованные классы и методы. AUTO сохраняет прежнее поведение.
-+Последняя строка выбирает отдельный профиль 10.1: к каталогу 10.0
-+добавлен [TouchEvent](AVM2_TOUCH_EVENT.ru.md). Полный каталог 10.1 ещё
-+не реализован. AUTO намеренно сохраняет прежнее поведение.
- 
- - `fvm_context_set_avm2_api_profile(context, profile)`: вызывать в потоке
-   владельца до появления канонического фильма, живого домена AVM2,
-diff --git a/flashVM/examples/actionscript/swf10_api_profile/README.ru.md b/flashVM/examples/actionscript/swf10_api_profile/README.ru.md
---- a/flashVM/examples/actionscript/swf10_api_profile/README.ru.md
-+++ b/flashVM/examples/actionscript/swf10_api_profile/README.ru.md
-@@ -3,9 +3,9 @@
- [English](README.md) · [API](../../../doc/AVM2_API_PROFILE.ru.md) ·
- [Исходник](ProfileReflectionMovie.as) · [Трасса](ProfileReflectionMovie.trace.txt)
- 
--Один ABC запрашивает SampleDataEvent, Vector3D и Event по полным именам.
--Статических ссылок на поздние классы нет. В каталоге 9 виден только
--Event; при выборе 10.0 или 10.1 и контейнере SWF 10 видны все три.
-+Один ABC запрашивает SampleDataEvent, Vector3D, TouchEvent и Event по
-+полным именам. Статических ссылок на поздние классы нет. Каталог 9 видит
-+только Event, 10.0 — первые два и Event, 10.1 — также TouchEvent.
- 
- Настройте сборку с тестами и закреплённой копией исходников ASC через
- `-DFVM_RUFFLE_ASC_ROOT=/path/to/ruffle`. В каталоге сборки:
 diff --git a/flashVM/examples/README.md b/flashVM/examples/README.md
 --- a/flashVM/examples/README.md
 +++ b/flashVM/examples/README.md
-@@ -78,6 +78,7 @@
-     - [swf10_spatial_render](#example-actionscript-swf10_spatial_render) — <small><em>Пространственная заливка, viewport и маска / Projective solid fill, viewport and mask</em></small>
-     - [swf10_spatial_tree](#example-actionscript-swf10_spatial_tree) — <small><em>Пространственная поза и относительная матрица / Spatial pose and relative matrix</em></small>
-     - [swf10_text_options](#example-actionscript-swf10_text_options) — <small><em>Константы FTE и версии / FTE constants and versions</em></small>
-+    - [swf10_touch](#example-actionscript-swf10_touch) — <small><em>Явные контакты TouchEvent / Explicit TouchEvent contacts</em></small>
-     - [swf10_typed_data](#example-actionscript-swf10_typed_data) — <small><em>Типизированный Vector и граф AMF3 / Typed Vector and AMF3 graph</em></small>
- - [debugger](#group-debugger)
-   - [inspection](#group-debugger-inspection)
-@@ -194,6 +195,7 @@
-       - [mouse_cursor](#example-embedding-mouse_cursor) — <small><em>Запрос видимости курсора без оконного SDK</em></small>
-     - [mouse_listeners](#example-embedding-mouse_listeners) — <small><em>Слушатели указателя: касание, движение и отпускание</em></small>
-     - [mouse_wheel](#example-embedding-mouse_wheel) — <small><em>Знаковые строки колеса и onMouseWheel</em></small>
-+    - [touch_input](#example-embedding-touch_input) — <small><em>Явные фазы контакта / Explicit contact phases</em></small>
-   - [jit](#group-embedding-jit)
-     - [execution_modes](#example-embedding-execution_modes) — <small><em>Режимы исполнения и replay ошибки</em></small>
-     - [jit](#example-embedding-jit) — <small><em>Ручной JIT, сравнение с интерпретатором и подготовка ОС</em></small>
-@@ -1127,6 +1129,18 @@
+@@ -2375,8 +2375,8 @@
+ **Тип / Type:** C90, собираемый пример / runnable embedding example.
+ **README:** [EN](embedding/touch_input/README.md) / [RU](embedding/touch_input/README.ru.md).
  
- [TextOptionsTutorial.as](actionscript/swf10_text_options/TextOptionsTutorial.as) · [FontLookup, FontWeight, TextBaseline, TextRotation and other settings](../doc/AVM2_SWF10_TEXT_OPTIONS.md) / [RU](../doc/AVM2_SWF10_TEXT_OPTIONS.ru.md).
- 
-+<a id="example-actionscript-swf10_touch"></a>
-+#### swf10_touch
-+
-+**Тип / Type:** AS3, SWF 10 (FP10.1); source-only ASC runner.
-+**README:** [EN](actionscript/swf10_touch/README.md) / [RU](actionscript/swf10_touch/README.ru.md).
-+
-+Два контакта, масштабированный объект, локальные и сценические координаты, всплытие.
-+Two contacts, a scaled target, local and stage coordinates, bubbling.
-+[TouchMovie.as](actionscript/swf10_touch/TouchMovie.as), [API](../doc/AVM2_TOUCH_EVENT.md) / [RU](../doc/AVM2_TOUCH_EVENT.ru.md).
-+
-+[К оглавлению](#оглавление).
-+
- <a id="example-actionscript-swf10_typed_data"></a>
- #### swf10_typed_data
- 
-@@ -2354,6 +2368,16 @@
- сильная регистрация и снятие корней; без ОС/окна, scrollTarget и автоматической прокрутки.
- 
- **Файл:** [main.c](embedding/mouse_wheel/main.c).
-+
-+<a id="example-embedding-touch_input"></a>
-+### touch_input
-+
-+**Тип / Type:** C90, собираемый пример / runnable embedding example.
-+**README:** [EN](embedding/touch_input/README.md) / [RU](embedding/touch_input/README.ru.md).
-+
-+Выбор FP10.1 и доставка явных фаз контакта через C API без изменения мыши.
-+Select FP10.1 and submit explicit touch phases without changing mouse state.
-+[main.c](embedding/touch_input/main.c), [API](../doc/AVM2_TOUCH_EVENT.md) / [RU](../doc/AVM2_TOUCH_EVENT.ru.md).
+-Выбор FP10.1 и доставка явных фаз контакта через C API без изменения мыши.
+-Select FP10.1 and submit explicit touch phases without changing mouse state.
++Выбор FP10.1 и доставка явных фаз контакта через C API напрямую или через общую FIFO без изменения мыши.
++Select FP10.1 and submit explicit touch phases directly or through the common FIFO without changing mouse state.
+ [main.c](embedding/touch_input/main.c), [API](../doc/AVM2_TOUCH_EVENT.md) / [RU](../doc/AVM2_TOUCH_EVENT.ru.md).
  
  <a id="group-embedding-jit"></a>
- ### jit
-diff --git a/ide/as3_catalog.py b/ide/as3_catalog.py
---- a/ide/as3_catalog.py
-+++ b/ide/as3_catalog.py
-@@ -92,6 +92,8 @@
-         if name.startswith(("ROLL_", "MOUSE_")) and name not in ("MOUSE_LEAVE", "MOUSE_FOCUS_CHANGE") or name in (
-                 "CLICK", "DOUBLE_CLICK", "RIGHT_CLICK"):
-             owner = "MouseEvent"
-+        elif name.startswith("TOUCH_"):
-+            owner = "TouchEvent"
-         elif name.startswith("KEY_") and name != "KEY_FOCUS_CHANGE":
-             owner = "KeyboardEvent"
-         elif name.startswith("TIMER"):
-diff --git a/ide/reference/as3/flashvm.tsv b/ide/reference/as3/flashvm.tsv
---- a/ide/reference/as3/flashvm.tsv
-+++ b/ide/reference/as3/flashvm.tsv
-@@ -9,6 +9,33 @@
- flash.events.SampleDataEvent.SAMPLE_DATA	constant	static	SAMPLE_DATA:String = "sampleData"
- flash.events.SampleDataEvent.clone	method	instance	clone():Event	AVM2_SWF10_SAMPLE_DATA_EVENT
- flash.events.SampleDataEvent.toString	method	instance	toString():String	AVM2_SWF10_SAMPLE_DATA_EVENT
-+flash.events.TouchEvent.TOUCH_BEGIN	constant	static	TOUCH_BEGIN:String = "touchBegin"	AVM2_TOUCH_EVENT
-+flash.events.TouchEvent.TOUCH_END	constant	static	TOUCH_END:String = "touchEnd"	AVM2_TOUCH_EVENT
-+flash.events.TouchEvent.TOUCH_MOVE	constant	static	TOUCH_MOVE:String = "touchMove"	AVM2_TOUCH_EVENT
-+flash.events.TouchEvent.TOUCH_TAP	constant	static	TOUCH_TAP:String = "touchTap"	AVM2_TOUCH_EVENT
-+flash.events.TouchEvent.TOUCH_OVER	constant	static	TOUCH_OVER:String = "touchOver"	AVM2_TOUCH_EVENT
-+flash.events.TouchEvent.TOUCH_OUT	constant	static	TOUCH_OUT:String = "touchOut"	AVM2_TOUCH_EVENT
-+flash.events.TouchEvent.TOUCH_ROLL_OVER	constant	static	TOUCH_ROLL_OVER:String = "touchRollOver"	AVM2_TOUCH_EVENT
-+flash.events.TouchEvent.TOUCH_ROLL_OUT	constant	static	TOUCH_ROLL_OUT:String = "touchRollOut"	AVM2_TOUCH_EVENT
-+flash.events.TouchEvent.touchPointID	property	instance	touchPointID:int	AVM2_TOUCH_EVENT
-+flash.events.TouchEvent.isPrimaryTouchPoint	property	instance	isPrimaryTouchPoint:Boolean	AVM2_TOUCH_EVENT
-+flash.events.TouchEvent.localX	property	instance	localX:Number	AVM2_TOUCH_EVENT
-+flash.events.TouchEvent.localY	property	instance	localY:Number	AVM2_TOUCH_EVENT
-+flash.events.TouchEvent.stageX	property	instance	stageX:Number	AVM2_TOUCH_EVENT
-+flash.events.TouchEvent.stageY	property	instance	stageY:Number	AVM2_TOUCH_EVENT
-+flash.events.TouchEvent.sizeX	property	instance	sizeX:Number	AVM2_TOUCH_EVENT
-+flash.events.TouchEvent.sizeY	property	instance	sizeY:Number	AVM2_TOUCH_EVENT
-+flash.events.TouchEvent.pressure	property	instance	pressure:Number	AVM2_TOUCH_EVENT
-+flash.events.TouchEvent.relatedObject	property	instance	relatedObject:InteractiveObject	AVM2_TOUCH_EVENT
-+flash.events.TouchEvent.ctrlKey	property	instance	ctrlKey:Boolean	AVM2_TOUCH_EVENT
-+flash.events.TouchEvent.altKey	property	instance	altKey:Boolean	AVM2_TOUCH_EVENT
-+flash.events.TouchEvent.shiftKey	property	instance	shiftKey:Boolean	AVM2_TOUCH_EVENT
-+flash.events.TouchEvent.commandKey	property	instance	commandKey:Boolean	AVM2_TOUCH_EVENT
-+flash.events.TouchEvent.controlKey	property	instance	controlKey:Boolean	AVM2_TOUCH_EVENT
-+flash.events.TouchEvent.isRelatedObjectInaccessible	property	instance	isRelatedObjectInaccessible:Boolean	AVM2_TOUCH_EVENT
-+flash.events.TouchEvent.clone	method	instance	clone():Event	AVM2_TOUCH_EVENT
-+flash.events.TouchEvent.toString	method	instance	toString():String	AVM2_TOUCH_EVENT
-+flash.events.TouchEvent.updateAfterEvent	method	instance	updateAfterEvent():void	AVM2_TOUCH_EVENT
- flash.events.ShaderEvent.COMPLETE	constant	static	COMPLETE:String = "complete"	AVM2_SWF10_SHADER_EVENT
- flash.events.ShaderEvent.bitmapData	property	instance	bitmapData:BitmapData	AVM2_SWF10_SHADER_EVENT
- flash.events.ShaderEvent.byteArray	property	instance	byteArray:ByteArray	AVM2_SWF10_SHADER_EVENT
-diff --git a/ide/build_editor_catalog.py b/ide/build_editor_catalog.py
---- a/ide/build_editor_catalog.py
-+++ b/ide/build_editor_catalog.py
-@@ -44,6 +44,8 @@
-     ("flash.events", "module", "flash.events", "Event dispatch, listeners and input event classes."),
-     ("flash.events.Event", "class", "Event", "A dispatched notification with a type and propagation state."),
-     ("flash.events.Event.COMPLETE", "constant", "COMPLETE:String", "Event type used when a completed operation publishes its result."),
-+    ("flash.events.TouchEvent", "class", "TouchEvent(type:String, bubbles:Boolean = true, cancelable:Boolean = false, touchPointID:int = 0, isPrimaryTouchPoint:Boolean = false, localX:Number = NaN, localY:Number = NaN, sizeX:Number = NaN, sizeY:Number = NaN, pressure:Number = NaN, relatedObject:InteractiveObject = null, ctrlKey:Boolean = false, altKey:Boolean = false, shiftKey:Boolean = false)",
-+     "FP10.1/SWF10 explicit host contact or script-generated event; not automatic gesture recognition."),
-     ("flash.events.SampleDataEvent", "class", "SampleDataEvent(type:String, bubbles:Boolean = false, cancelable:Boolean = false, position:Number = 0, data:ByteArray = null)",
-      "SWF 10 audio event with a managed buffer; not an audio producer."),
-     ("flash.events.SampleDataEvent.position", "property", "position:Number", "Read/write audio sample position."),
-diff --git a/ide/as3_reference_api.py b/ide/as3_reference_api.py
---- a/ide/as3_reference_api.py
-+++ b/ide/as3_reference_api.py
-@@ -338,6 +338,26 @@
-         example = (f"import {owner};\n" +
-                    ("import flash.utils.ByteArray;\nfunction install(s:Shader, pbj:ByteArray):void {\n    s.byteCode = pbj;\n}"
-                     if writeonly else f"function inspect(sample:{short}):void {{\n    trace(sample.{member});\n}}"))
-+    elif owner == "flash.events.TouchEvent":
-+        if member in {"stageX", "stageY"}:
-+            syntax = syntax.split("\n", 1)[0]
-+            intro = "Свойство только для чтения." if ru else "Read-only property."
-+            note = ("Координата сцены в пикселях; для хоста хранится точный снимок."
-+                    if ru else "Stage coordinate in pixels; host delivery retains the exact snapshot.")
-+        elif member in {"sizeX", "sizeY", "pressure"}:
-+            note = ("Данные датчика; NaN обозначает неизвестное значение."
-+                    if ru else "Sensor data; NaN denotes an unavailable value.")
-+        elif member in {"commandKey", "controlKey"}:
-+            note = ("Дополнительное поле AIR как данные события, не системный опрос."
-+                    if ru else "Additional AIR event data, not a physical modifier poll.")
-+        elif member == "isRelatedObjectInaccessible":
-+            note = ("Флаг данных события; не вводит отдельную проверку доступа."
-+                    if ru else "Event-data flag; does not introduce an access check.")
-+        else:
-+            note = ("Поле отдельного контакта в профиле FP10.1."
-+                    if ru else "An individual contact field in the FP10.1 profile.")
-+        example = (f"import {owner};\n"
-+                   f"function inspect(sample:{short}):void {{\n    trace(sample.{member});\n}}")
-     elif owner == "flash.filters.ShaderFilter":
-         note = ("Геометрия расширений и конечный профиль CPU-фильтра." if ru else
-                 "Extension geometry and finite CPU filter profile.")
-diff --git a/ide/reference/as3/en/flash.events.TouchEvent.md b/ide/reference/as3/en/flash.events.TouchEvent.md
-new file mode 100644
---- /dev/null
-+++ b/ide/reference/as3/en/flash.events.TouchEvent.md
-@@ -0,0 +1,62 @@
-+# flash.events.TouchEvent
-+
-+[Русский](../ru/flash.events.TouchEvent.md)
-+
-+FP10.1/SWF10: an individual contact event. The profile must be selected explicitly; AUTO preserves FP10.0. The host supplies phases and IDs through the C API. Physical sensors, automatic gestures, hover and Multitouch.inputMode are not implemented yet.
-+
-+## Constructor
-+
-+```actionscript
-+new TouchEvent(type:String, bubbles:Boolean = true,
-+               cancelable:Boolean = false, touchPointID:int = 0,
-+               isPrimaryTouchPoint:Boolean = false, localX:Number = NaN,
-+               localY:Number = NaN, sizeX:Number = NaN, sizeY:Number = NaN,
-+               pressure:Number = NaN, relatedObject:InteractiveObject = null,
-+               ctrlKey:Boolean = false, altKey:Boolean = false,
-+               shiftKey:Boolean = false)
-+```
-+
-+The signed ID distinguishes contacts; local coordinates are pixels and unknown size/pressure values are NaN. clone retains an independent field snapshot and shares the related-object reference. stageX and stageY are read-only.
-+
-+## Members
-+
-+- [TOUCH_BEGIN](flash.events.TouchEvent.TOUCH_BEGIN.md)
-+- [TOUCH_END](flash.events.TouchEvent.TOUCH_END.md)
-+- [TOUCH_MOVE](flash.events.TouchEvent.TOUCH_MOVE.md)
-+- [TOUCH_TAP](flash.events.TouchEvent.TOUCH_TAP.md)
-+- [TOUCH_OVER](flash.events.TouchEvent.TOUCH_OVER.md)
-+- [TOUCH_OUT](flash.events.TouchEvent.TOUCH_OUT.md)
-+- [TOUCH_ROLL_OVER](flash.events.TouchEvent.TOUCH_ROLL_OVER.md)
-+- [TOUCH_ROLL_OUT](flash.events.TouchEvent.TOUCH_ROLL_OUT.md)
-+- [touchPointID](flash.events.TouchEvent.touchPointID.md)
-+- [isPrimaryTouchPoint](flash.events.TouchEvent.isPrimaryTouchPoint.md)
-+- [localX](flash.events.TouchEvent.localX.md)
-+- [localY](flash.events.TouchEvent.localY.md)
-+- [stageX](flash.events.TouchEvent.stageX.md)
-+- [stageY](flash.events.TouchEvent.stageY.md)
-+- [sizeX](flash.events.TouchEvent.sizeX.md)
-+- [sizeY](flash.events.TouchEvent.sizeY.md)
-+- [pressure](flash.events.TouchEvent.pressure.md)
-+- [relatedObject](flash.events.TouchEvent.relatedObject.md)
-+- [ctrlKey](flash.events.TouchEvent.ctrlKey.md)
-+- [altKey](flash.events.TouchEvent.altKey.md)
-+- [shiftKey](flash.events.TouchEvent.shiftKey.md)
-+- [commandKey](flash.events.TouchEvent.commandKey.md)
-+- [controlKey](flash.events.TouchEvent.controlKey.md)
-+- [isRelatedObjectInaccessible](flash.events.TouchEvent.isRelatedObjectInaccessible.md)
-+- [clone](flash.events.TouchEvent.clone.md)
-+- [toString](flash.events.TouchEvent.toString.md)
-+- [updateAfterEvent](flash.events.TouchEvent.updateAfterEvent.md)
-+
-+## Example
-+
-+```actionscript
-+import flash.events.TouchEvent;
-+
-+addEventListener(TouchEvent.TOUCH_BEGIN, function(event:TouchEvent):void {
-+    trace(event.touchPointID, event.stageX, event.stageY);
-+    event.updateAfterEvent();
-+});
-+```
-+
-+[Detailed API guide](../../../../flashVM/doc/AVM2_TOUCH_EVENT.md) · [Runnable tutorial](../../../../flashVM/examples/actionscript/swf10_touch/README.md)
-diff --git a/ide/reference/as3/ru/flash.events.TouchEvent.md b/ide/reference/as3/ru/flash.events.TouchEvent.md
-new file mode 100644
---- /dev/null
-+++ b/ide/reference/as3/ru/flash.events.TouchEvent.md
-@@ -0,0 +1,62 @@
-+# flash.events.TouchEvent
-+
-+[English](../en/flash.events.TouchEvent.md)
-+
-+FP10.1/SWF10: событие отдельного контакта. Выбор профиля должен быть явным; AUTO сохраняет FP10.0. Хост передаёт фазы и ID через C API. Физические датчики, автоматические жесты, hover и Multitouch.inputMode пока не реализованы.
-+
-+## Конструктор
-+
-+```actionscript
-+new TouchEvent(type:String, bubbles:Boolean = true,
-+               cancelable:Boolean = false, touchPointID:int = 0,
-+               isPrimaryTouchPoint:Boolean = false, localX:Number = NaN,
-+               localY:Number = NaN, sizeX:Number = NaN, sizeY:Number = NaN,
-+               pressure:Number = NaN, relatedObject:InteractiveObject = null,
-+               ctrlKey:Boolean = false, altKey:Boolean = false,
-+               shiftKey:Boolean = false)
-+```
-+
-+Знаковый ID различает контакты; локальные координаты измеряются в пикселях, неизвестные размеры и давление обозначаются NaN. clone сохраняет поля независимым снимком, связанный объект остаётся общей ссылкой. Стадия доступна в stageX/stageY только для чтения.
-+
-+## Члены
-+
-+- [TOUCH_BEGIN](flash.events.TouchEvent.TOUCH_BEGIN.md)
-+- [TOUCH_END](flash.events.TouchEvent.TOUCH_END.md)
-+- [TOUCH_MOVE](flash.events.TouchEvent.TOUCH_MOVE.md)
-+- [TOUCH_TAP](flash.events.TouchEvent.TOUCH_TAP.md)
-+- [TOUCH_OVER](flash.events.TouchEvent.TOUCH_OVER.md)
-+- [TOUCH_OUT](flash.events.TouchEvent.TOUCH_OUT.md)
-+- [TOUCH_ROLL_OVER](flash.events.TouchEvent.TOUCH_ROLL_OVER.md)
-+- [TOUCH_ROLL_OUT](flash.events.TouchEvent.TOUCH_ROLL_OUT.md)
-+- [touchPointID](flash.events.TouchEvent.touchPointID.md)
-+- [isPrimaryTouchPoint](flash.events.TouchEvent.isPrimaryTouchPoint.md)
-+- [localX](flash.events.TouchEvent.localX.md)
-+- [localY](flash.events.TouchEvent.localY.md)
-+- [stageX](flash.events.TouchEvent.stageX.md)
-+- [stageY](flash.events.TouchEvent.stageY.md)
-+- [sizeX](flash.events.TouchEvent.sizeX.md)
-+- [sizeY](flash.events.TouchEvent.sizeY.md)
-+- [pressure](flash.events.TouchEvent.pressure.md)
-+- [relatedObject](flash.events.TouchEvent.relatedObject.md)
-+- [ctrlKey](flash.events.TouchEvent.ctrlKey.md)
-+- [altKey](flash.events.TouchEvent.altKey.md)
-+- [shiftKey](flash.events.TouchEvent.shiftKey.md)
-+- [commandKey](flash.events.TouchEvent.commandKey.md)
-+- [controlKey](flash.events.TouchEvent.controlKey.md)
-+- [isRelatedObjectInaccessible](flash.events.TouchEvent.isRelatedObjectInaccessible.md)
-+- [clone](flash.events.TouchEvent.clone.md)
-+- [toString](flash.events.TouchEvent.toString.md)
-+- [updateAfterEvent](flash.events.TouchEvent.updateAfterEvent.md)
-+
-+## Пример
-+
-+```actionscript
-+import flash.events.TouchEvent;
-+
-+addEventListener(TouchEvent.TOUCH_BEGIN, function(event:TouchEvent):void {
-+    trace(event.touchPointID, event.stageX, event.stageY);
-+    event.updateAfterEvent();
-+});
-+```
-+
-+[Подробный API](../../../../flashVM/doc/AVM2_TOUCH_EVENT.ru.md) · [Запускаемый урок](../../../../flashVM/examples/actionscript/swf10_touch/README.ru.md)
-diff --git a/ide/tests/check_global_help.py b/ide/tests/check_global_help.py
---- a/ide/tests/check_global_help.py
-+++ b/ide/tests/check_global_help.py
-@@ -22,6 +22,8 @@
-         lessons = archive.read("tutorials/lessons.tsv").decode()
-         if "Global reference\tГлобальная справка" not in sections or "global-index\t" not in lessons:
-             raise RuntimeError("global navigation is not in the installed Help menu")
-+        as3 = {row[0]: row[1] for row in (line.split("\t") for line in
-+               archive.read("catalog/as3.tsv").decode().splitlines())}
-         shards = {locale: archive.read(f"search/global-{locale}.tsv").decode().splitlines()
-                   for locale in ("en", "ru")}
-     volumes = {name: ZipFile(directory / (name + ".zip")) for name in set(locations.values())}
-@@ -32,6 +34,32 @@
-         return volumes[locations[path]].read(path).decode()
- 
-     try:
-+        # EN: Check the real public owner and both installed localized API articles.
-+        # RU: Проверить настоящего владельца и установленные статьи API на двух языках.
-+        owner = "flash.events.TouchEvent"
-+        expected_touch = (
-+            "TOUCH_BEGIN", "TOUCH_END", "TOUCH_MOVE", "TOUCH_TAP",
-+            "TOUCH_OVER", "TOUCH_OUT", "TOUCH_ROLL_OVER", "TOUCH_ROLL_OUT",
-+            "touchPointID", "isPrimaryTouchPoint", "localX", "localY",
-+            "stageX", "stageY", "sizeX", "sizeY",
-+            "pressure", "relatedObject", "ctrlKey", "altKey",
-+            "shiftKey", "commandKey", "controlKey", "isRelatedObjectInaccessible",
-+            "clone", "toString", "updateAfterEvent",
-+        )
-+        if as3.get(owner) != "class" or any(
-+                as3.get(owner + "." + member) !=
-+                ("constant" if member.startswith("TOUCH_") else
-+                 "method" if member in ("clone", "toString", "updateAfterEvent") else "property")
-+                for member in expected_touch):
-+            raise RuntimeError("TouchEvent catalogue missing class or verified member")
-+        if any(name.startswith("flash.events.Event.TOUCH_") for name in as3):
-+            raise RuntimeError("TouchEvent constant has the wrong public owner")
-+        for locale in ("en", "ru"):
-+            prefix = f"reference/as3/{locale}/{owner}"
-+            if "FP10.1" not in read(prefix + ".md"):
-+                raise RuntimeError(f"missing 10.1 profile in {locale} TouchEvent article")
-+            for member in expected_touch:
-+                read(prefix + "." + member + ".md")
-         pairs, sources = inventory()
-         rows = [line.split("\t") for line in read("global/sources.tsv").splitlines()]
-         expected = {path.relative_to(ROOT).as_posix() for path in source_documents()}
