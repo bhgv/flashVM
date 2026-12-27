@@ -1,0 +1,26 @@
+# fvm_graphics_pipeline_init
+
+[Русский](FVM_GRAPHICS_PIPELINE_INIT.ru.md) · [Graphics device](GRAPHICS_DEVICE.md) · [Tutorial](../examples/embedding/graphics_device/README.md).
+
+Initialize a generic native pipeline snapshot.
+
+## Synopsis
+
+```c
+#include <flashvm/graphics_device.h>
+FVM_Result fvm_graphics_pipeline_init(FVM_GraphicsPipelineState *out, unsigned int width, unsigned int height);
+```
+
+Library: flashvm.
+
+## Parameters, ownership and limits
+
+out: writable structure. width/height: positive side lengths, each at most 4096 pixels. Sets full viewport, scissor disabled, cull none, replace blending, depth disabled, compare always, all color channels. This is native default state, not Stage3D historical defaults.
+
+One owner thread; no recursive callback entry. This is a native state contract, not Stage3D drawing/pipeline yet: no shaders, depth attachment, physical GPU or Adobe API parity claim.
+
+## Returns and errors
+
+FVM_OK or FVM_INVALID_ARGUMENT. Output stays unchanged on error.
+
+[Declaration](../include/flashvm/graphics_device.h#L319).

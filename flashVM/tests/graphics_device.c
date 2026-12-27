@@ -119,6 +119,8 @@ typedef struct MockDevice
     int finishes;            /* Sync calls / Синхронизации. */
     int disposes;            /* State releases / Удаления state. */
     int order_error;         /* Release ordering error / Ошибка порядка. */
+    int pipeline_calls;      /* Accepted pipeline calls / Принятые вызовы. */
+    FVM_GraphicsPipelineState pipeline; /* Copied state / Скопированное состояние. */
 } MockDevice;
 
 
@@ -411,9 +413,12 @@ static int test_submit(void)
 }
 
 
+#include "graphics_device_pipeline_fixture.inc"
+
+
 /* EN: Test both providers; any failure yields nonzero process status.
  * RU: Проверить оба провайдера; при ошибке ненулевой статус процесса. */
 int main(void)
 {
-    return test_cpu() && test_mock() && test_submit() ? EXIT_SUCCESS : EXIT_FAILURE;
+    return test_cpu() && test_mock() && test_submit() && test_pipeline() ? EXIT_SUCCESS : EXIT_FAILURE;
 }

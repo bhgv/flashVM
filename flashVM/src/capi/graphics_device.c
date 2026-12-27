@@ -2,36 +2,9 @@
  * EN: Common bounded device and resource lifetime, independent of provider.
  * RU: Общие пределы устройства и жизнь ресурсов независимо от провайдера.
  */
-#include "flashvm/graphics_device.h"
+#include "graphics_device_internal.h"
 #include <stdlib.h>
 #include <string.h>
-
-
-#define TOKEN_MAX 4294967295UL /* Same nonzero token space on ILP32/LP64 / Единый диапазон. */
-
-
-/* EN: One active entry owns its opaque provider buffer.
- * RU: Одна активная запись владеет непрозрачным буфером провайдера. */
-typedef struct DeviceBuffer
-{
-    void *native;         /* Provider resource, never returned / Ресурс провайдера. */
-    unsigned long token;  /* Valid when native is non-null / Действующий токен. */
-    size_t bytes;         /* Retained logical bytes / Удерживаемые байты. */
-} DeviceBuffer;
-
-
-/* EN: Owner-thread device; callback state and table survive until destruction.
- * RU: Устройство потока владельца; state и таблица живут до удаления. */
-struct FVM_GraphicsDevice
-{
-    FVM_GraphicsDeviceConfig config; /* Copied bounds / Скопированные пределы. */
-    FVM_GraphicsBackend backend;     /* Copied callbacks / Скопированные callback. */
-    void *state;                     /* Transferred provider state / Переданный state. */
-    DeviceBuffer *buffers;           /* Fixed table, owned / Собственная таблица. */
-    FVM_GraphicsDeviceInfo info;     /* Published scalar snapshot / Снимок. */
-    unsigned long next_token;        /* Zero until first creation / Последний токен. */
-    unsigned long surface_bytes;     /* Two surfaces included in used_bytes / Две поверхности. */
-};
 
 
 /* EN: Validate all required callbacks before ownership transfer.
@@ -58,7 +31,7 @@ static int valid_config(const FVM_GraphicsDeviceConfig *config)
 
 /* EN: Resolve a live same-device token; do not dereference a foreign owner.
  * RU: Разрешить живой свой токен, не разыменовывать чужого владельца. */
-static DeviceBuffer *lookup(FVM_GraphicsDevice *device, FVM_GraphicsHandle handle)
+DeviceBuffer *fvm_graphics_device_lookup(FVM_GraphicsDevice *device, FVM_GraphicsHandle handle)
 {
     unsigned int i;
     if (!device || handle.owner != device || !handle.token || device->info.lost)
@@ -104,8 +77,9 @@ FVM_API FVM_Result fvm_graphics_device_config_init(FVM_GraphicsDeviceConfig *con
 
 
 /* EN/RU: Contract/Договор — graphics_device.h. */
-FVM_API FVM_Result fvm_graphics_device_create(const FVM_GraphicsDeviceConfig *config,
-    const FVM_GraphicsBackend *backend, void *state, FVM_GraphicsDevice **out)
+static FVM_Result create_device(const FVM_GraphicsDeviceConfig *config,
+    const FVM_GraphicsBackend *backend, const FVM_GraphicsPipelineBackend *pipeline,
+    void *state, FVM_GraphicsDevice **out)
 {
     FVM_GraphicsDevice *device;
     if (!valid_config(config) || !valid_backend(backend) || !out)
@@ -125,10 +99,36 @@ FVM_API FVM_Result fvm_graphics_device_create(const FVM_GraphicsDeviceConfig *co
     }
     device->config = *config;
     device->backend = *backend;
+    if (pipeline)
+    {
+        device->pipeline = *pipeline;
+    }
     device->state = state;
     device->info.struct_size = sizeof(device->info);
     *out = device;
     return FVM_OK;
+}
+
+
+/* EN/RU: Contract/Договор — graphics_device.h. */
+FVM_API FVM_Result fvm_graphics_device_create(const FVM_GraphicsDeviceConfig *config,
+    const FVM_GraphicsBackend *backend, void *state, FVM_GraphicsDevice **out)
+{
+    return create_device(config, backend, NULL, state, out);
+}
+
+
+/* EN/RU: Contract/Договор — graphics_device.h. */
+FVM_API FVM_Result fvm_graphics_device_create_with_pipeline(const FVM_GraphicsDeviceConfig *config,
+    const FVM_GraphicsBackend *backend, const FVM_GraphicsPipelineBackend *pipeline,
+    void *state, FVM_GraphicsDevice **out)
+{
+    if (!pipeline || pipeline->struct_size != sizeof(*pipeline) ||
+        pipeline->abi != FVM_GRAPHICS_PIPELINE_ABI || !pipeline->configure_state)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    return create_device(config, backend, pipeline, state, out);
 }
 
 
@@ -169,6 +169,7 @@ FVM_API FVM_Result fvm_graphics_device_configure(FVM_GraphicsDevice *device,
     result = device->backend.configure(device->state, width, height);
     if (result == FVM_OK)
     {
+        device->pipeline_valid = 0;
         device->info.width = width;
         device->info.height = height;
         device->surface_bytes = bytes;
@@ -180,7 +181,7 @@ FVM_API FVM_Result fvm_graphics_device_configure(FVM_GraphicsDevice *device,
 
 /* EN: Require an active configured device without evaluating absent callbacks.
  * RU: Требовать активное настроенное устройство без обращения к отсутствующим callback. */
-static FVM_Result ready_surface(const FVM_GraphicsDevice *device)
+FVM_Result fvm_graphics_device_ready_surface(const FVM_GraphicsDevice *device)
 {
     if (!device)
     {
@@ -193,7 +194,7 @@ static FVM_Result ready_surface(const FVM_GraphicsDevice *device)
 /* EN/RU: Contract/Договор — graphics_device.h. */
 FVM_API FVM_Result fvm_graphics_device_clear(FVM_GraphicsDevice *device, FVM_RasterColor color)
 {
-    FVM_Result result = ready_surface(device);
+    FVM_Result result = fvm_graphics_device_ready_surface(device);
     return result == FVM_OK ? device->backend.clear(device->state, color) : result;
 }
 
@@ -201,7 +202,7 @@ FVM_API FVM_Result fvm_graphics_device_clear(FVM_GraphicsDevice *device, FVM_Ras
 /* EN/RU: Contract/Договор — graphics_device.h. */
 FVM_API FVM_Result fvm_graphics_device_present(FVM_GraphicsDevice *device)
 {
-    FVM_Result result = ready_surface(device);
+    FVM_Result result = fvm_graphics_device_ready_surface(device);
     if (result == FVM_OK)
     {
         result = device->backend.present(device->state);
@@ -218,7 +219,7 @@ FVM_API FVM_Result fvm_graphics_device_present(FVM_GraphicsDevice *device)
 /* EN/RU: Contract/Договор — graphics_device.h. */
 FVM_API FVM_Result fvm_graphics_device_readback(FVM_GraphicsDevice *device, void *pixels, size_t capacity)
 {
-    FVM_Result result = ready_surface(device);
+    FVM_Result result = fvm_graphics_device_ready_surface(device);
     size_t bytes;
     if (result != FVM_OK)
     {
@@ -288,7 +289,7 @@ FVM_API FVM_Result fvm_graphics_buffer_create(FVM_GraphicsDevice *device, size_t
 FVM_API FVM_Result fvm_graphics_buffer_upload(FVM_GraphicsDevice *device, FVM_GraphicsHandle handle,
     size_t offset, const void *data, size_t bytes)
 {
-    DeviceBuffer *entry = lookup(device, handle);
+    DeviceBuffer *entry = fvm_graphics_device_lookup(device, handle);
     if (!entry || offset > entry->bytes || bytes > entry->bytes - offset || (bytes && !data))
     {
         return FVM_INVALID_ARGUMENT;
@@ -300,7 +301,7 @@ FVM_API FVM_Result fvm_graphics_buffer_upload(FVM_GraphicsDevice *device, FVM_Gr
 /* EN/RU: Contract/Договор — graphics_device.h. */
 FVM_API FVM_Result fvm_graphics_buffer_dispose(FVM_GraphicsDevice *device, FVM_GraphicsHandle handle)
 {
-    DeviceBuffer *entry = lookup(device, handle);
+    DeviceBuffer *entry = fvm_graphics_device_lookup(device, handle);
     if (!entry)
     {
         return FVM_INVALID_ARGUMENT;
@@ -344,6 +345,7 @@ FVM_API FVM_Result fvm_graphics_device_lose(FVM_GraphicsDevice *device)
     device->backend.drop(device->state);
     device->backend.lose(device->state);
     device->info.lost = 1;
+    device->pipeline_valid = 0;
     device->info.width = 0;
     device->info.height = 0;
     device->info.used_bytes = 0;
@@ -383,96 +385,4 @@ FVM_API void fvm_graphics_device_destroy(FVM_GraphicsDevice *device)
         free(device->buffers);
         free(device);
     }
-}
-
-
-/* EN: Validate a single immutable command without changing device/provider state.
- * RU: Проверить одну неизменяемую команду без изменения устройства/провайдера. */
-static FVM_Result validate_command(FVM_GraphicsDevice *device, const FVM_GraphicsCommand *command)
-{
-    const FVM_GraphicsUpload *upload;
-    DeviceBuffer *entry;
-    if (command->struct_size != sizeof(*command))
-    {
-        return FVM_INVALID_ARGUMENT;
-    }
-    switch (command->kind)
-    {
-    case FVM_GRAPHICS_COMMAND_CLEAR:
-    case FVM_GRAPHICS_COMMAND_PRESENT:
-        return ready_surface(device);
-    case FVM_GRAPHICS_COMMAND_FINISH:
-        return FVM_OK;
-    case FVM_GRAPHICS_COMMAND_UPLOAD:
-        upload = &command->args.upload;
-        entry = lookup(device, upload->handle);
-        if (!entry || upload->offset > entry->bytes || upload->bytes > entry->bytes - upload->offset ||
-            (upload->bytes && !upload->data))
-        {
-            return FVM_INVALID_ARGUMENT;
-        }
-        return FVM_OK;
-    default:
-        return FVM_INVALID_ARGUMENT;
-    }
-}
-
-
-/* EN: Dispatch a validated command through existing single-operation handlers.
- * RU: Передать проверенную команду существующим обработчикам операций. */
-static FVM_Result execute_command(FVM_GraphicsDevice *device, const FVM_GraphicsCommand *command)
-{
-    const FVM_GraphicsUpload *upload;
-    switch (command->kind)
-    {
-    case FVM_GRAPHICS_COMMAND_CLEAR:
-        return fvm_graphics_device_clear(device, command->args.color);
-    case FVM_GRAPHICS_COMMAND_PRESENT:
-        return fvm_graphics_device_present(device);
-    case FVM_GRAPHICS_COMMAND_FINISH:
-        return fvm_graphics_device_finish(device);
-    case FVM_GRAPHICS_COMMAND_UPLOAD:
-        upload = &command->args.upload;
-        return fvm_graphics_buffer_upload(device, upload->handle, upload->offset, upload->data, upload->bytes);
-    default:
-        return FVM_INVALID_ARGUMENT;
-    }
-}
-
-
-/* EN/RU: Contract/Договор — graphics_device.h. */
-FVM_API FVM_Result fvm_graphics_device_submit(FVM_GraphicsDevice *device,
-    const FVM_GraphicsCommand *commands, size_t count, size_t *completed)
-{
-    size_t i;
-    FVM_Result result = FVM_OK;
-    if (!device || (count && !commands) || count > FVM_GRAPHICS_MAX_COMMANDS)
-    {
-        return FVM_INVALID_ARGUMENT;
-    }
-    if (device->info.lost)
-    {
-        return FVM_ERROR;
-    }
-    for (i = 0; i < count; ++i)
-    {
-        result = validate_command(device, commands + i);
-        if (result != FVM_OK)
-        {
-            return result;
-        }
-    }
-    for (i = 0; i < count; ++i)
-    {
-        result = execute_command(device, commands + i);
-        if (result != FVM_OK)
-        {
-            break;
-        }
-    }
-    if (completed)
-    {
-        *completed = i;
-    }
-    return result;
 }

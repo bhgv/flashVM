@@ -231,6 +231,119 @@ typedef struct FVM_GraphicsCommand
 FVM_API FVM_Result fvm_graphics_device_submit(FVM_GraphicsDevice *device,
     const FVM_GraphicsCommand *commands, size_t count, size_t *completed);
 
+
+#define FVM_GRAPHICS_PIPELINE_ABI 1UL /* Separate state provider contract / Отдельное ABI. */
+#define FVM_GRAPHICS_WRITE_RED 1U     /* R channel / Канал R. */
+#define FVM_GRAPHICS_WRITE_GREEN 2U   /* G channel / Канал G. */
+#define FVM_GRAPHICS_WRITE_BLUE 4U    /* B channel / Канал B. */
+#define FVM_GRAPHICS_WRITE_ALPHA 8U   /* A channel / Канал A. */
+#define FVM_GRAPHICS_WRITE_ALL 15U    /* All channels / Все каналы. */
+
+
+/* EN: Positive, top-left pixel rectangle, inside configured backbuffer.
+ * RU: Положительный прямоугольник в пикселях от верхнего левого угла. */
+typedef struct FVM_GraphicsRect
+{
+    unsigned int x;      /* Left / Слева. */
+    unsigned int y;      /* Top / Сверху. */
+    unsigned int width;  /* Positive width / Положительная ширина. */
+    unsigned int height; /* Positive height / Положительная высота. */
+} FVM_GraphicsRect;
+
+
+typedef enum FVM_GraphicsCull
+{
+    FVM_GRAPHICS_CULL_NONE = 0,  /* No culling / Без отсечения. */
+    FVM_GRAPHICS_CULL_FRONT = 1, /* Front-facing / Лицевые. */
+    FVM_GRAPHICS_CULL_BACK = 2   /* Back-facing / Обратные. */
+} FVM_GraphicsCull;
+
+
+typedef enum FVM_GraphicsBlend
+{
+    FVM_GRAPHICS_BLEND_REPLACE = 0, /* Replace / Замена. */
+    FVM_GRAPHICS_BLEND_SOURCE_OVER = 1 /* Straight-alpha source over / Прямая альфа. */
+} FVM_GraphicsBlend;
+
+
+typedef enum FVM_GraphicsCompare
+{
+    FVM_GRAPHICS_COMPARE_NEVER = 0,        /* Never / Никогда. */
+    FVM_GRAPHICS_COMPARE_LESS = 1,         /* Less / Меньше. */
+    FVM_GRAPHICS_COMPARE_EQUAL = 2,        /* Equal / Равно. */
+    FVM_GRAPHICS_COMPARE_LESS_EQUAL = 3,   /* Less or equal / Меньше либо равно. */
+    FVM_GRAPHICS_COMPARE_GREATER = 4,      /* Greater / Больше. */
+    FVM_GRAPHICS_COMPARE_NOT_EQUAL = 5,    /* Not equal / Не равно. */
+    FVM_GRAPHICS_COMPARE_GREATER_EQUAL = 6,/* Greater or equal / Больше либо равно. */
+    FVM_GRAPHICS_COMPARE_ALWAYS = 7        /* Always / Всегда. */
+} FVM_GraphicsCompare;
+
+
+/* EN: Copy-only native state, not an Adobe profile or a GPU capability claim.
+ * RU: Копируемое нативное состояние, не профиль Adobe и не заявление GPU. */
+typedef struct FVM_GraphicsPipelineState
+{
+    size_t struct_size;           /* Exact sizeof / Точный размер. */
+    FVM_GraphicsRect viewport;     /* Positive inside backbuffer / Внутри backbuffer. */
+    int scissor_enabled;           /* Canonical 0/1 / Точно 0/1. */
+    FVM_GraphicsRect scissor;      /* Used only when enabled / Если включён. */
+    FVM_GraphicsCull cull;        /* Closed enum / Закрытый enum. */
+    FVM_GraphicsBlend blend;      /* Closed enum / Закрытый enum. */
+    int depth_test;               /* Canonical 0/1 / Точно 0/1. */
+    int depth_write;              /* Canonical 0/1 / Точно 0/1. */
+    FVM_GraphicsCompare compare;  /* Depth compare / Сравнение глубины. */
+    unsigned int color_mask;      /* FVM_GRAPHICS_WRITE_* bits / Биты каналов. */
+} FVM_GraphicsPipelineState;
+
+
+/* EN: Optional extension to the existing device provider table. State is the
+ * same transferred provider state, not another owner; configure_state copies
+ * accepted scalars and preserves the previous state on any error. A successful
+ * surface configure or context loss invalidates previous pipeline state.
+ * RU: Необязательное расширение существующей таблицы провайдера. State —
+ * то же переданное состояние, не второй владелец; configure_state копирует
+ * принятые скаляры и сохраняет старое состояние при любой ошибке. Успешная
+ * настройка поверхности или потеря контекста аннулирует прежний pipeline. */
+typedef struct FVM_GraphicsPipelineBackend
+{
+    size_t struct_size;    /* Exact sizeof / Точный размер. */
+    unsigned long abi;     /* FVM_GRAPHICS_PIPELINE_ABI / Версия расширения. */
+    FVM_Result (*configure_state)(void *, const FVM_GraphicsPipelineState *); /* Copy / Копия. */
+} FVM_GraphicsPipelineBackend;
+
+
+/* EN: Initialize generic full-size viewport, scissor off, no cull, replace,
+ * depth off, compare always, all color channels; dimensions positive pixels.
+ * RU: Установить полный viewport, scissor выключен, без cull, replace,
+ * depth выключен, compare always, все каналы; размеры положительные пиксели. */
+FVM_API FVM_Result fvm_graphics_pipeline_init(FVM_GraphicsPipelineState *out,
+    unsigned int width, unsigned int height);
+
+
+/* EN: Same ownership/failure rules as device_create, but require a valid
+ * separate pipeline table. Existing ABI v1 providers remain unchanged.
+ * RU: Правила владения/ошибок как у create, но нужна отдельная таблица
+ * pipeline. Существующие провайдеры ABI v1 остаются без изменений. */
+FVM_API FVM_Result fvm_graphics_device_create_with_pipeline(const FVM_GraphicsDeviceConfig *config,
+    const FVM_GraphicsBackend *backend, const FVM_GraphicsPipelineBackend *pipeline,
+    void *state, FVM_GraphicsDevice **out);
+
+
+/* EN: Validate and publish scalar pipeline state against the configured device.
+ * The provider may reject unsupported state; keep previous copy on failure.
+ * RU: Проверить и опубликовать скалярное состояние настроенного устройства.
+ * Провайдер может отказать; при ошибке сохранять прежнюю копию. */
+FVM_API FVM_Result fvm_graphics_device_set_pipeline(FVM_GraphicsDevice *device,
+    const FVM_GraphicsPipelineState *state);
+
+
+/* EN: Copy accepted state into exact-size out; NOT_FOUND until accepted
+ * after configure/restore, UNSUPPORTED for a provider without the extension.
+ * RU: Скопировать принятое состояние в out точного размера; NOT_FOUND до
+ * принятия после configure/restore, UNSUPPORTED без расширения провайдера. */
+FVM_API FVM_Result fvm_graphics_device_get_pipeline(const FVM_GraphicsDevice *device,
+    FVM_GraphicsPipelineState *out);
+
 #ifdef __cplusplus
 }
 #endif
