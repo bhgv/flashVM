@@ -1,7 +1,7 @@
 # Copyright (c) 2026 bhgv
 # EN: Publish the exact checked detached Shader layer tree after ARM64 validation.
 # RU: Опубликовать проверенное дерево независимых Shader-слоёв после проверки ARM64.
-name: Verify retained secondary ShaderInput scenes on ARM64
+name: Verify atomic polled detached scene raster on ARM64
 on:
     push:
         branches: [source-only-v02572-prep]
@@ -18,12 +18,12 @@ jobs:
             - name: Reproduce source candidate and install host tools
               run: |
                   set -eu
-                  base=f1eca7e8f27fbc28b796911bb51cfcc7f0f49d22
+                  base=4ba6c61e862eabf924afea2757837666c77a9d12
                   cp tools/network-cmake310-transfer.diff "$RUNNER_TEMP/candidate.diff"
                   git fetch --no-tags --depth=1 https://github.com/bhgv/flashVM.git "$base"
                   git checkout --detach FETCH_HEAD
                   git apply --index "$RUNNER_TEMP/candidate.diff"
-                  test "$(git write-tree)" = a0aa63c2f2466e2b673f7d4f99c90a8ecf3eb697
+                  test "$(git write-tree)" = bf539202dff664ff3fec0adac90dde0a669501dc
                   sudo apt-get update
                   sudo apt-get install -y build-essential python3-fonttools python3-pil default-jre-headless ninja-build
             - name: Build original CMake 3.10.3 for ARM64
@@ -51,7 +51,7 @@ jobs:
                       -DFVM_ENABLE_STYXRPC=OFF -DFVM_BUILD_DESKTOP_FRONTEND=OFF \
                       -DFVM_BUILD_TESTS=ON -DFVM_BUILD_EXAMPLES=ON
                   "$CMAKE" --build . --target flashvm_tests_avm2_timeline -- -j4
-                  for name in pbj_rgba pbj_filter pbj_filter_render pbj_filter_textures display_shader_filter raster_mask_cache bitmap_displacement_and_shade avm2_shader_grid_execution avm2_shader_job_async; do
+                  for name in pbj_rgba pbj_filter pbj_filter_render pbj_filter_textures display_shader_filter raster_mask_cache bitmap_draw bitmap_draw_allocation bitmap_displacement_and_shade avm2_shader_grid_execution avm2_shader_job_async; do
                       "$CMAKE" --build . --target "flashvm_tests_$name" -- -j4
                       "./flashvm_tests_$name"
                   done
@@ -80,6 +80,10 @@ jobs:
                       --ruffle "$ruffle" --swf-version 10 --ticks 3 \
                       "$root/flashVM/examples/actionscript/swf10_shader_filter_layer/ShaderFilterLayerMovie.as" \
                       "$root/flashVM/examples/actionscript/swf10_shader_filter_layer_textures/ShaderFilterLayerTexturesMovie.as"
+                  "$CMAKE" --build . --target flashvm_examples_embedding_movie_raster_poll_main -- -j4
+                  python3 "$asc_dir/run_asc_trace.py" --runner "$PWD/flashvm_examples_embedding_movie_raster_poll_main" \
+                      --ruffle "$ruffle" --swf-version 10 \
+                      "$root/flashVM/examples/embedding/movie_raster_poll/RasterShaderPollMovie.as"
                   for pair in projective_paint:Paint projective_stroke:Stroke; do
                       testname=${pair%:*}
                       kind=${pair#*:}
@@ -98,8 +102,8 @@ jobs:
               run: |
                   set -eu
                   repo=https://github.com/bhgv/flashVM.git
-                  base=f1eca7e8f27fbc28b796911bb51cfcc7f0f49d22
-                  expected=a0aa63c2f2466e2b673f7d4f99c90a8ecf3eb697
+                  base=4ba6c61e862eabf924afea2757837666c77a9d12
+                  expected=bf539202dff664ff3fec0adac90dde0a669501dc
                   cp tools/network-cmake310-transfer.diff "$RUNNER_TEMP/network-cmake310-transfer.diff"
                   git fetch --no-tags --depth=1 "$repo" "$base"
                   git checkout --detach FETCH_HEAD
@@ -126,12 +130,13 @@ jobs:
                   "$RUNNER_TEMP/pbj-filter-render"
                   gcc -std=c90 -pedantic-errors -Wall -Wextra -Werror -IflashVM/include flashVM/src/capi/pbj*.c flashVM/examples/embedding/pbj_filter_textures/main.c -lm -o "$RUNNER_TEMP/pbj-filter-textures"
                   "$RUNNER_TEMP/pbj-filter-textures"
-                  printf '#include "flashvm/pbj_number_plan.h"\n#include "flashvm/graphics_shader.h"\n#include "flashvm/pbj_rgba.h"\n#include "flashvm/pbj_filter_render.h"\n#include "flashvm/pbj_filter_textures.h"\n' > "$RUNNER_TEMP/pbj-headers.c"
+                  printf '#include "flashvm/pbj_number_plan.h"\n#include "flashvm/graphics_shader.h"\n#include "flashvm/pbj_rgba.h"\n#include "flashvm/pbj_filter_render.h"\n#include "flashvm/pbj_filter_textures.h"\n#include "flashvm/movie_raster.h"\n' > "$RUNNER_TEMP/pbj-headers.c"
                   gcc -std=c90 -pedantic-errors -fsyntax-only -IflashVM/include "$RUNNER_TEMP/pbj-headers.c"
                   g++ -x c++ -std=c++98 -pedantic-errors -fsyntax-only -IflashVM/include "$RUNNER_TEMP/pbj-headers.c"
+                  gcc -std=c90 -pedantic-errors -Wall -Wextra -Werror -fsyntax-only -IflashVM/include flashVM/examples/embedding/movie_raster_poll/main.c
                   git config user.name bhgv
                   git config user.email bhgv@bhgv.bhgv
-                  git commit -m 'v0.2623 Snapshot secondary ShaderInput scene textures' -m 'Share the managed texture capture adapter with ShaderJob, honor declaration order for the isolated primary and encode secondary finite float cells in portable owner records. Recreate independent LE ByteArray inputs in typed filter getters. Add source-only AS3 and native record regressions, RU/EN tutorial and compatibility journal.'
+                  git commit -m 'v0.2624 Add atomic polled detached raster replay' -m 'Expose the opaque recording lifecycle through a public C90 header. Propagate PBJ sample refusal through nested raster layers and use the shared owner execution work scope for synchronous compositing. Stage the explicit polled frame until success. Add C90 capture after interpreter and native JIT and replay after VM destruction, native cancellation/cache tests and bilingual documentation.'
                   test "$(git rev-parse HEAD^{tree})" = "$expected"
                   test "$(git ls-remote "$repo" refs/heads/master | cut -f1)" = "$base"
                   git push "$repo" HEAD:refs/heads/master
