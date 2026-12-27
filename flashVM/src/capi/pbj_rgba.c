@@ -4,6 +4,7 @@
  */
 #include <float.h>
 #include "flashvm/pbj_rgba.h"
+#include "pbj_rgba_private.h"
 
 
 /* EN: Quantize one admitted finite channel.
@@ -66,7 +67,7 @@ FVM_Result fvm_pbj_float_rgba8(const float *cells, size_t cell_count,
 /* EN: Check the addressable pixel span, without requiring trailing padding.
  * RU: Проверить доступный диапазон пикселей без требования конечного заполнения.
  */
-static int rgba_span(size_t width, size_t height, size_t stride, size_t capacity)
+int pbj_rgba_span(size_t width, size_t height, size_t stride, size_t capacity)
 {
     size_t line;
 
@@ -101,7 +102,7 @@ FVM_Result fvm_pbj_rgba8_texture(const unsigned char *rgba, size_t rgba_count,
     const unsigned char *row;
     float *out;
 
-    if (!rgba || !cells || !rgba_span(width, height, stride, rgba_count) ||
+    if (!rgba || !cells || !pbj_rgba_span(width, height, stride, rgba_count) ||
         !packed_cells(width, height, channels, cell_count)) {
         return FVM_INVALID_ARGUMENT;
     }
@@ -132,7 +133,7 @@ FVM_Result fvm_pbj_float_rgba8_region(const float *cells, size_t cell_count,
     if (!cells || !surface || !surface->pixels || !region ||
         (channels != 3 && channels != 4) ||
         !packed_cells(grid_width, grid_height, channels, cell_count) ||
-        !rgba_span(surface->width, surface->height, surface->stride, rgba_count)) {
+        !pbj_rgba_span(surface->width, surface->height, surface->stride, rgba_count)) {
         return FVM_INVALID_ARGUMENT;
     }
     if (!region->width || !region->height) {

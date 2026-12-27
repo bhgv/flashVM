@@ -138,6 +138,7 @@
     - [parallel_render](#example-embedding-parallel_render) — <small><em>Синхронные задания и фоновая очередь кадров</em></small>
     - [pbj_affine_grid](#example-embedding-pbj_affine_grid) — <small><em>C90: аффинная и отображаемая сетка / Affine and mapped PBJ grid</em></small>
     - [pbj_filter](#example-embedding-pbj_filter) — <small><em>C90: геометрия фильтра PBJ / PBJ filter geometry</em></small>
+    - [pbj_filter_render](#example-embedding-pbj_filter_render) — <small><em>C90: нативный растровый фильтр PBJ / Native PBJ raster filter</em></small>
     - [pbj_float](#example-embedding-pbj_float) — <small><em>C90: выполнение float-плана PBJ / PBJ float execution</em></small>
     - [pbj_flow](#example-embedding-pbj_flow) — <small><em>C90: условные ветви PBJ / PBJ conditions</em></small>
     - [pbj_grid](#example-embedding-pbj_grid) — <small><em>C90: исполнение сетки PBJ / PBJ grid execution</em></small>
@@ -1729,6 +1730,18 @@ C90: аффинная и отображаемая сетка / Affine and mapped
 Вычисляет расширенный прямоугольник и сетку фильтра с отсечением без растра. Computes extended filter bounds and clipped sample grid without a bitmap.
 
 [main.c](embedding/pbj_filter/main.c) · [API EN](../doc/PBJ_FILTER_BOUNDS.md) / [RU](../doc/PBJ_FILTER_BOUNDS.ru.md) · [Grid EN](../doc/FVM_PBJ_FILTER_EXTENDED_GRID.md) / [RU](../doc/FVM_PBJ_FILTER_EXTENDED_GRID.ru.md).
+
+[К оглавлению](#оглавление).
+
+<a id="example-embedding-pbj_filter_render"></a>
+#### pbj_filter_render
+
+**Тип / Type:** исполняемый C90 / runnable C90.
+**README:** [EN](embedding/pbj_filter_render/README.md) / [RU](embedding/pbj_filter_render/README.ru.md).
+
+Исполняет PBJ над растровым слоем без VM с частными буферами. Runs PBJ over a native raster layer without VM using private buffers.
+
+[main.c](embedding/pbj_filter_render/main.c) · [C API EN](../doc/FVM_PBJ_FILTER_RENDER_RGBA8.md) / [RU](../doc/FVM_PBJ_FILTER_RENDER_RGBA8.ru.md).
 
 [К оглавлению](#оглавление).
 
@@ -3514,6 +3527,7 @@ Source line links describe the current checkout, including in historical notes.
 - [resurrection — embedding/resurrection](#example-embedding-resurrection)
 - [pbj_affine_grid — embedding/pbj_affine_grid](#example-embedding-pbj_affine_grid)
 - [pbj_filter — embedding/pbj_filter](#example-embedding-pbj_filter)
+- [pbj_filter_render — embedding/pbj_filter_render](#example-embedding-pbj_filter_render)
 - [pbj_float — embedding/pbj_float](#example-embedding-pbj_float)
 - [pbj_flow — embedding/pbj_flow](#example-embedding-pbj_flow)
 - [pbj_grid — embedding/pbj_grid](#example-embedding-pbj_grid)

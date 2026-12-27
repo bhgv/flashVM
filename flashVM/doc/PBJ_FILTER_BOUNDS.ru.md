@@ -17,6 +17,8 @@ FVM_Result fvm_pbj_filter_bounds(uint32_t width, uint32_t height,
 
 Для применения фильтра используйте [fvm_pbj_filter_extended_grid](FVM_PBJ_FILTER_EXTENDED_GRID.ru.md), чтобы сохранить локальные координаты источника и получить видимое выходное окно.
 
+См. [fvm_pbj_filter_render_rgba8](FVM_PBJ_FILTER_RENDER_RGBA8.ru.md) для полного исполнения нативного фильтра над RGBA с частными буферами.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 
@@ -29,6 +31,7 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_pbj_filter_bounds` | function | [include/flashvm/pbj_filter.h:40](../include/flashvm/pbj_filter.h#L40) |
 | `fvm_pbj_filter_extended_grid` | function | [include/flashvm/pbj_filter.h:95](../include/flashvm/pbj_filter.h#L95) |
 | `fvm_pbj_filter_region` | function | [include/flashvm/pbj_filter.h:64](../include/flashvm/pbj_filter.h#L64) |
+| `fvm_pbj_filter_render_rgba8` | function | [include/flashvm/pbj_filter_render.h:60](../include/flashvm/pbj_filter_render.h#L60) |
 | `FVM_PbjFilterBounds` | struct | [include/flashvm/pbj_filter.h:21](../include/flashvm/pbj_filter.h#L21) |
 | `FVM_PbjFilterExtensions` | struct | [include/flashvm/pbj_filter.h:14](../include/flashvm/pbj_filter.h#L14) |
 | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |

@@ -4,6 +4,18 @@
 
 [English](SWF13_3D_PROGRESS.md) · [Роадмап R01–R55](SWF13_3D_ROADMAP.ru.md)
 
+## 0.2619 — R08 · Независимое нативное исполнение фильтра PBJ
+
+[fvm_pbj_filter_render_rgba8](FVM_PBJ_FILTER_RENDER_RGBA8.ru.md) объединяет
+снимок текстуры, расширенную сетку и атомарную отсечённую публикацию RGBA
+в одном C90-вызове без управляемых ссылок или скрытых выделений. Принимает
+скомпилированный план, точные параметры, явно указанный индекс основной
+текстуры, дополнительные выборки и опрос работы. [Туториал C](../examples/embedding/pbj_filter_render/README.ru.md)
+из исходников проверяет прозрачность расширения и заполнение строк.
+Нативная регрессия проверяет пересекающиеся растры, дополнительную текстуру,
+ошибки ёмкости и отмену последнего отсчёта. Это самостоятельный сервис
+растрового слоя; удержание фильтра объектом сцены и адаптер слоя ещё открыты.
+
 ## 0.2618 — R08 · Независимый от VM обмен прямым RGBA для PBJ
 
 [C API снимка текстуры](FVM_PBJ_RGBA8_TEXTURE.ru.md) принимает растровый
@@ -2189,6 +2201,7 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_fte_line_layout_dispose` | function | [src/avm2/fte_line_layout.h:102](../src/avm2/fte_line_layout.h#L102) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `FVM_NOT_FOUND` | enum constant | [include/flashvm/flashvm.h:49](../include/flashvm/flashvm.h#L49) |
+| `fvm_pbj_filter_render_rgba8` | function | [include/flashvm/pbj_filter_render.h:60](../include/flashvm/pbj_filter_render.h#L60) |
 | `fvm_pbj_float_rgba8` | function | [include/flashvm/pbj_rgba.h:28](../include/flashvm/pbj_rgba.h#L28) |
 | `fvm_pbj_number_grid_run_range` | function | [include/flashvm/pbj_number_plan.h:68](../include/flashvm/pbj_number_plan.h#L68) |
 | `fvm_pbj_open` | function | [include/flashvm/pbj.h:70](../include/flashvm/pbj.h#L70) |

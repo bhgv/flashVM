@@ -4,6 +4,18 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2619 — R08 · Independent native PBJ raster filter execution
+
+[fvm_pbj_filter_render_rgba8](FVM_PBJ_FILTER_RENDER_RGBA8.md) combines texture
+snapshots, the extended grid and atomic clipped straight-RGBA8 publication
+in one C90 call without managed references or hidden allocation. Accepts a
+compiled plan, exact uniforms, explicit primary texture index, additional
+sampler and work poll. The source-built [C tutorial](../examples/embedding/pbj_filter_render/README.md)
+checks transparent expansion and preserved pitch padding. Native regression
+checks overlapping rasters, extra texture, capacity failures and last-sample
+cancellation. This is an independent raster layer service; retaining filters
+on scene objects and replay integration remain open.
+
 ## 0.2618 — R08 · VM-independent pitched RGBA exchange for PBJ
 
 The [texture snapshot C API](FVM_PBJ_RGBA8_TEXTURE.md) accepts a pitched
@@ -2165,6 +2177,7 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_fte_line_layout_dispose` | function | [src/avm2/fte_line_layout.h:102](../src/avm2/fte_line_layout.h#L102) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `FVM_NOT_FOUND` | enum constant | [include/flashvm/flashvm.h:49](../include/flashvm/flashvm.h#L49) |
+| `fvm_pbj_filter_render_rgba8` | function | [include/flashvm/pbj_filter_render.h:60](../include/flashvm/pbj_filter_render.h#L60) |
 | `fvm_pbj_float_rgba8` | function | [include/flashvm/pbj_rgba.h:28](../include/flashvm/pbj_rgba.h#L28) |
 | `fvm_pbj_number_grid_run_range` | function | [include/flashvm/pbj_number_plan.h:68](../include/flashvm/pbj_number_plan.h#L68) |
 | `fvm_pbj_open` | function | [include/flashvm/pbj.h:70](../include/flashvm/pbj.h#L70) |
