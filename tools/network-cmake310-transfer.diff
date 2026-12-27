@@ -1,922 +1,1138 @@
-diff --git a/flashVM/include/flashvm/avm2_api_profile.h b/flashVM/include/flashvm/avm2_api_profile.h
---- a/flashVM/include/flashvm/avm2_api_profile.h
-+++ b/flashVM/include/flashvm/avm2_api_profile.h
-@@ -16,7 +16,9 @@
-     FVM_AVM2_API_AUTO = 0,       /* EN: Infer from SWF. RU: По SWF. */
-     FVM_AVM2_API_FP9 = 900,
-     FVM_AVM2_API_FP10_0 = 1000,
--    FVM_AVM2_API_FP10_1 = 1001
-+    FVM_AVM2_API_FP10_1 = 1001,
-+    FVM_AVM2_API_FP10_2 = 1002,
-+    FVM_AVM2_API_FP10_3 = 1003
- } FVM_AVM2ApiProfile;
+diff --git a/flashVM/include/flashvm/mouse.h b/flashVM/include/flashvm/mouse.h
+--- a/flashVM/include/flashvm/mouse.h
++++ b/flashVM/include/flashvm/mouse.h
+@@ -75,6 +75,48 @@
+ FVM_API FVM_Result fvm_input_set_cursor_visible(FVM_Context *, int visible, int *previous);
  
- /* EN: Set the requested native-name profile on the owning thread before a
-diff --git a/flashVM/src/swf/format_constants.h b/flashVM/src/swf/format_constants.h
---- a/flashVM/src/swf/format_constants.h
-+++ b/flashVM/src/swf/format_constants.h
-@@ -124,6 +124,8 @@
- #define FVM_SWF_VERSION_8 8U
- #define FVM_SWF_VERSION_9 9U
- #define FVM_SWF_VERSION_10 10U /* First Vector specializations and domain memory. */
-+#define FVM_SWF_VERSION_11 11U /* Player 10.2 container / Контейнер 10.2. */
-+#define FVM_SWF_VERSION_12 12U /* Player 10.3 container / Контейнер 10.3. */
- #define FVM_SWF_VERSION_13 13U /* AS3::map and fractional comparator fixes, independent of movie admission. */
- /* Solid fill style discriminator. */
- #define FVM_SWF_FILL_SOLID 0x00U
-@@ -188,8 +190,8 @@
- #define FVM_SWF_TAG_DO_ABC 82U /* Flags and terminated name followed by ABC. */
- #define FVM_SWF_ABC_MIN_VERSION FVM_SWF_VERSION_9 /* Earliest SWF with AVM2 scripts. */
- #define FVM_SWF_AVM1_PLAYBACK_MAX_VERSION FVM_SWF_VERSION_9 /* AVM1 library and connection profile. */
--#define FVM_SWF_AVM2_PLAYBACK_MAX_VERSION FVM_SWF_VERSION_10 /* Verified ABC/tag subset, not full Player 10. */
--#define FVM_SWF_SCENE_PLAYBACK_MAX_VERSION FVM_SWF_VERSION_10 /* Timeline and retained scene metadata. */
-+#define FVM_SWF_AVM2_PLAYBACK_MAX_VERSION FVM_SWF_VERSION_12 /* Verified ABC/tag subset / Проверенное подмножество. */
-+#define FVM_SWF_SCENE_PLAYBACK_MAX_VERSION FVM_SWF_VERSION_12 /* Timeline and retained scene metadata. */
- /* Flags represented in the root document without enabling new host operations. */
- #define FVM_SWF_FILE_ATTRIBUTES_PLAYBACK_FLAGS (FVM_SWF_FILE_ATTRIBUTES_METADATA | FVM_SWF_FILE_ATTRIBUTES_NETWORK)
- #endif
-diff --git a/flashVM/src/avm2/builtin_version.hpp b/flashVM/src/avm2/builtin_version.hpp
---- a/flashVM/src/avm2/builtin_version.hpp
-+++ b/flashVM/src/avm2/builtin_version.hpp
-@@ -23,19 +23,26 @@
+ 
++/* EN: Standard pointer shape request; AUTO leaves selection to the presenter.
++ * RU: Запрос стандартной формы; AUTO оставляет выбор отображающему адаптеру. */
++typedef enum FVM_CursorKind
++{
++    FVM_CURSOR_AUTO = 0,
++    FVM_CURSOR_ARROW = 1,
++    FVM_CURSOR_BUTTON = 2,
++    FVM_CURSOR_HAND = 3,
++    FVM_CURSOR_IBEAM = 4
++} FVM_CursorKind;
++
++
++/* EN: Logical request and host-declared persistent pointer, not OS handles.
++ * Initialize struct_size to sizeof(FVM_CursorState).
++ * RU: Логический запрос и декларация хоста, без дескрипторов ОС.
++ * Заполнить struct_size = sizeof(FVM_CursorState). */
++typedef struct FVM_CursorState
++{
++    size_t struct_size;
++    FVM_CursorKind kind;
++    int visible;
++    int persistent;
++} FVM_CursorState;
++
++
++/* EN: Owner-thread query. Invalid calls leave the whole output unchanged.
++ * RU: Запрос потока владельца. При ошибке снимок целиком сохранён. */
++FVM_API FVM_Result fvm_input_get_cursor_state(FVM_Context *, FVM_CursorState *);
++
++
++/* EN: Set the kind without changing visibility, position or capabilities.
++ * RU: Задать форму, не меняя видимость, позицию и возможности. */
++FVM_API FVM_Result fvm_input_set_cursor_kind(FVM_Context *, FVM_CursorKind);
++
++
++/* EN: Host declaration of persistent cursor support, initially false.
++ * Valid 0/1 only; does not control cursor visibility or pointer events.
++ * RU: Декларация хостом постоянного указателя; по умолчанию false.
++ * Только 0/1; не влияет на видимость и события указателя. */
++FVM_API FVM_Result fvm_input_set_cursor_persistent(FVM_Context *, int);
++
++
+ /* Atomically install Mouse.hide/show for SWF5--8 and the SWF6--8 listener subset after standard
+  * objects. Listener members are present but return UNSUPPORTED in SWF5, including preinstalled
+  * namespaces. Conflicts are preserved. No physical cursor is owned; does not install Key/Selection. */
+diff --git a/flashVM/src/core/runtime.hpp b/flashVM/src/core/runtime.hpp
+--- a/flashVM/src/core/runtime.hpp
++++ b/flashVM/src/core/runtime.hpp
+@@ -592,6 +592,8 @@
+     bool keyboard_focus_offstage; /* Stage.focus selected before attachment; skip host key delivery. */
+     unsigned long keyboard_focus_revision; /* Detect reentrant changes during AVM2 focus delivery. */
+     fvm_detail::vector<FVM_Object *> mouse_listeners; /* [GC:] Context-owned primary-pointer observers. */
++    FVM_CursorKind cursor_kind; /* EN: Standard shape. RU: Стандартная форма. */
++    bool cursor_persistent; /* EN: Host declaration only. RU: Только декларация хоста. */
+     bool cursor_visible; /* Native requested cursor visibility; host applies it to its own window, no GC edges. */
+     bool clip_input_dispatching;     /* Reject recursive scene-input delivery; no managed or exported state. */
+     bool mouse_dispatching;          /* Reject recursive Mouse delivery and teardown during a callback. */
+diff --git a/flashVM/src/capi/input_cursor.cpp b/flashVM/src/capi/input_cursor.cpp
+--- a/flashVM/src/capi/input_cursor.cpp
++++ b/flashVM/src/capi/input_cursor.cpp
+@@ -26,3 +26,41 @@
+     *previous = before;
+     return FVM_OK;
  }
- 
- 
--/* EN: Resolve the name catalogue without admitting a newer container.
-- * Both FP10.0 and FP10.1 use SWF 10. AUTO deliberately remains FP10.0
-- * for compatibility; 10.1 names are opt-in. SWF 9 never inherits them.
-- * RU: Определить каталог имён, не допуская более новый контейнер.
-- * FP10.0 и FP10.1 используют SWF 10. AUTO сохраняет FP10.0 для
-- * совместимости; имена 10.1 включаются явно. SWF 9 их не наследует. */
-+/* EN: Effective names follow the declaring container's ceiling, not the
-+ * root's version. SWF 10 AUTO still means FP10.0; newer names opt in to
-+ * 10.1 there. SWF 11 and 12 identify FP10.2 and FP10.3 respectively.
-+ * RU: Имена ограничены версией контейнера объявления, а не корня.
-+ * Для SWF 10 AUTO по-прежнему означает FP10.0; 10.1 выбирается явно.
-+ * SWF 11 и 12 соответствуют FP10.2 и FP10.3 соответственно. */
- inline FVM_AVM2ApiProfile native_api_level(unsigned int version, FVM_AVM2ApiProfile profile)
- {
--    if (version < FVM_SWF_VERSION_10 || profile == FVM_AVM2_API_FP9)
-+    if (version < FVM_SWF_VERSION_10)
-     {
-         return FVM_AVM2_API_FP9;
-     }
--    return profile == FVM_AVM2_API_FP10_1 ? FVM_AVM2_API_FP10_1 : FVM_AVM2_API_FP10_0;
-+    const FVM_AVM2ApiProfile ceiling = version >= FVM_SWF_VERSION_12 ?
-+        FVM_AVM2_API_FP10_3 : version == FVM_SWF_VERSION_11 ?
-+        FVM_AVM2_API_FP10_2 : FVM_AVM2_API_FP10_1;
-+    if (profile == FVM_AVM2_API_AUTO)
++
++
++/* EN/RU: See flashvm/mouse.h. / См. flashvm/mouse.h. */
++extern "C" FVM_Result fvm_input_get_cursor_state(FVM_Context *context, FVM_CursorState *state)
++{
++    if (!fvm_mouse_context_usable(context) || !state || state->struct_size != sizeof(*state))
 +    {
-+        return version == FVM_SWF_VERSION_10 ? FVM_AVM2_API_FP10_0 : ceiling;
++        return FVM_INVALID_ARGUMENT;
 +    }
-+    return profile < ceiling ? profile : ceiling;
- }
++    state->kind = context->cursor_kind;
++    state->visible = context->cursor_visible ? 1 : 0;
++    state->persistent = context->cursor_persistent ? 1 : 0;
++    return FVM_OK;
++}
++
++
++/* EN/RU: See flashvm/mouse.h. / См. flashvm/mouse.h. */
++extern "C" FVM_Result fvm_input_set_cursor_kind(FVM_Context *context, FVM_CursorKind kind)
++{
++    if (!fvm_mouse_context_usable(context) || kind < FVM_CURSOR_AUTO || kind > FVM_CURSOR_IBEAM)
++    {
++        return FVM_INVALID_ARGUMENT;
++    }
++    context->cursor_kind = kind;
++    return FVM_OK;
++}
++
++
++/* EN/RU: See flashvm/mouse.h. / См. flashvm/mouse.h. */
++extern "C" FVM_Result fvm_input_set_cursor_persistent(FVM_Context *context, int persistent)
++{
++    if (!fvm_mouse_context_usable(context) || (persistent != 0 && persistent != 1))
++    {
++        return FVM_INVALID_ARGUMENT;
++    }
++    context->cursor_persistent = persistent != 0;
++    return FVM_OK;
++}
+diff --git a/flashVM/src/avm2/names.hpp b/flashVM/src/avm2/names.hpp
+--- a/flashVM/src/avm2/names.hpp
++++ b/flashVM/src/avm2/names.hpp
+@@ -370,7 +370,8 @@
+     NativeTouchEvent, /* EN: FP10.1 touch payload. RU: Данные касания FP10.1. */
+     NativeMultitouch, NativeMultitouchInputMode, /* EN: FP10.1 host input policy. RU: Политика ввода FP10.1. */
+     NativeGestureEvent, NativeGesturePhase, NativeTransformGestureEvent, NativePressAndTapGestureEvent,
+-    NativeVectorString, NativeVectorNestedString /* EN: Exact String bindings. RU: Точные типы String. */
++    NativeVectorString, NativeVectorNestedString, /* EN: Exact String bindings. RU: Точные типы String. */
++    NativeMouseCursor /* EN: FP10.0 standard cursor constants. RU: Константы курсора FP10.0. */
+ };
  
  
-diff --git a/flashVM/src/capi/flashvm_c.cpp b/flashVM/src/capi/flashvm_c.cpp
---- a/flashVM/src/capi/flashvm_c.cpp
-+++ b/flashVM/src/capi/flashvm_c.cpp
-@@ -469,103 +469,4 @@
-     delete context;
-     /* [GC:] Граница блока, управляющего жизненным циклом объектов или корней. */
+diff --git a/flashVM/src/avm2/native_library_table.inc b/flashVM/src/avm2/native_library_table.inc
+--- a/flashVM/src/avm2/native_library_table.inc
++++ b/flashVM/src/avm2/native_library_table.inc
+@@ -100,7 +100,8 @@
+     {NativeShaderFilter, ShaderFilterType, FiltersPackage, "flash.filters::ShaderFilter"},
+     {NativeGraphicsShaderFill, GraphicsShaderFillType, DisplayPackage, "flash.display::GraphicsShaderFill"},
+     {NativeMultitouch, AnyType, UiPackage, "flash.ui::Multitouch"},
+-    {NativeMultitouchInputMode, AnyType, UiPackage, "flash.ui::MultitouchInputMode"}
++    {NativeMultitouchInputMode, AnyType, UiPackage, "flash.ui::MultitouchInputMode"},
++    {NativeMouseCursor, AnyType, UiPackage, "flash.ui::MouseCursor"}
+ };
+ const LibraryFunction LibraryFunctions[] = {
+     {NativeClearSamples, SamplerPackage, "clearSamples", 0, 0},
+diff --git a/flashVM/src/avm2/native_library.cpp b/flashVM/src/avm2/native_library.cpp
+--- a/flashVM/src/avm2/native_library.cpp
++++ b/flashVM/src/avm2/native_library.cpp
+@@ -60,9 +60,13 @@
+ {
+     /* EN: Registry entries may be appended outside contiguous token ranges.
+      * RU: Записи реестра могут добавляться за пределами непрерывных диапазонов. */
+-    /* EN: The original indexed ranges end before the two FP10.1 entries.
+-     * RU: Прежние индексируемые диапазоны заканчиваются до двух записей FP10.1. */
+-    const size_t count = sizeof(LibraryClasses) / sizeof(*LibraryClasses) - 2U;
++    /* EN: The old indexed ranges end before appended input classes.
++     * RU: Прежние индексируемые диапазоны до новых классов ввода. */
++    const size_t count = sizeof(LibraryClasses) / sizeof(*LibraryClasses) - 3U;
++    if (id == NativeMouseCursor)
++    {
++        return LibraryClasses[count + 2U];
++    }
+     if (id == NativeMultitouch || id == NativeMultitouchInputMode)
+     {
+         return LibraryClasses[count + (id == NativeMultitouchInputMode ? 1U : 0U)];
+@@ -149,7 +153,7 @@
+ /* EN/RU: See native_library.hpp. / См. native_library.hpp. */
+ bool library_class(GlobalNative id)
+ {
+-    return id == NativeMultitouch || id == NativeMultitouchInputMode ||
++    return id == NativeMouseCursor || id == NativeMultitouch || id == NativeMultitouchInputMode ||
+         id == NativeGraphicsShaderFill || shader_class(id) || (id >= NativeFontMetrics && id <= NativeTextBlock) || (id >= NativeFontDescription && id <= NativeGraphicElement) || (id >= NativeNamespace && id <= NativeProductManager) ||
+         (id >= NativeGraphicsPath && id <= NativeIGraphicsFill) || (id >= NativeGraphicsBitmapFill && id <= NativeIGraphicsStroke);
  }
--
--
--/* EN/RU: See flashvm/avm2_api_profile.h. / См. flashvm/avm2_api_profile.h. */
--FVM_Result fvm_context_set_avm2_api_profile(FVM_Context *context, FVM_AVM2ApiProfile profile)
--{
--    if (!context || (profile != FVM_AVM2_API_AUTO && profile != FVM_AVM2_API_FP9 &&
--        profile != FVM_AVM2_API_FP10_0 && profile != FVM_AVM2_API_FP10_1))
--    {
--        return FVM_INVALID_ARGUMENT;
--    }
--    if (context->swf_loaded || context->avm2_domains || context->swf_importing ||
--        context->swf_advancing || context->avm2_running || context->avm2_loading ||
--        context->destroying || context->gc_collecting || context->gc_releasing ||
--        context->gc_native_depth || context->async_tasks)
--    {
--        return FVM_INVALID_ARGUMENT;
--    }
--    context->avm2_api_profile = profile;
--    return FVM_OK;
--}
--
--
--/* EN/RU: See flashvm/avm2_api_profile.h. / См. flashvm/avm2_api_profile.h. */
--FVM_Result fvm_context_get_avm2_api_profile(const FVM_Context *context, FVM_AVM2ApiProfile *out)
--{
--    if (!context || !out || context->destroying)
--    {
--        return FVM_INVALID_ARGUMENT;
--    }
--    *out = context->avm2_api_profile;
--    return FVM_OK;
--}
--
--
--/* EN: Replace context's canonical SWF from length borrowed bytes on success.
-- * RU: При успехе заменить SWF контекста из length заимствованных байтов. */
--FVM_Result fvm_load_memory(FVM_Context *context, const void *data, size_t length)
--{
--    if (!context || (!data && length) || context->movieclip_sound_busy || context->swf_advancing || context->swf_importing ||
--        context->destroying || context->gc_collecting || context->gc_releasing ||
--        context->avm2_running || context->avm2_loading)
--    {
--        return FVM_INVALID_ARGUMENT;
--    }
--    FVM_SWFInfo info;
--    info.struct_size = sizeof(info);
--
--    /* Initialization / Инициализация локального состояния. */
--    fvm_detail::vector<unsigned char> decoded;
--    unsigned long configured = context->runtime->config.memory_limit_bytes;
--    size_t limit = configured ? (size_t)configured : (size_t)FVM_SWF_DEFAULT_LIMIT;
--    FVM_AVM2Movie plan;
--    plan.api_profile = context->avm2_api_profile;
--    FVM_Result result = fvm_swf_decode(data, length, limit, decoded, &info, &plan);
--    if (result != FVM_OK)
--    {
--        return result;
--    }
--
--    FVM_Object *domain = 0;
--    result = fvm_avm2_make_domain(context, plan, &domain);
--    if (result != FVM_OK)
--    {
--        return result;
--    }
--    FVM_ObjectRootScope retained(context, domain);
--    result = fvm_primitive_activate_loaded(context);
--    if (result != FVM_OK)
--    {
--        if (domain)
--        {
--            fvm_release_object_resource(context, domain);
--        }
--        return result;
--    }
--    fvm_linked_sound_clear(context);
--    context->avm2_pending = domain;
--    context->avm2_display_sequence = 0;
--    context->swf_is_avm2 = domain != 0;
--    fvm_avm2::clear_shader_jobs(context);
--    fvm_avm2::reset_loader(context);
--    context->swf_bytes.swap(decoded);
--    fvm_debug_movie_replaced(context);
--    context->swf_info = info;
--    context->swf_loaded = true;
--    context->swf_source_size = length;
--    if (context->keyboard_focus_offstage)
--    {
--        context->keyboard_focus = 0; /* [GC:] Retire the old Stage's unpublished selection. */
--        context->keyboard_focus_offstage = false;
--        ++context->keyboard_focus_revision;
--    }
--    context->swf_root = 0;
--    context->swf_levels = 0;
--    context->swf_rate_override = 0;
--    context->swf_frame_fraction = 0;
--    context->player9_system_paused = false;
--    return FVM_OK;
--}
- }
-diff --git a/flashVM/src/capi/movie_load.cpp b/flashVM/src/capi/movie_load.cpp
+diff --git a/flashVM/src/avm2/library_host.cpp b/flashVM/src/avm2/library_host.cpp
+--- a/flashVM/src/avm2/library_host.cpp
++++ b/flashVM/src/avm2/library_host.cpp
+@@ -8,6 +8,7 @@
+ #include "core_members.hpp"
+ #include "host_bindings.hpp"
+ #include "library_host.hpp"
++#include "library_cursor.hpp"
+ #include "input_events.hpp"
+ #include "flashvm/gesture_event.h"
+ #include "library_services.hpp"
+@@ -229,6 +230,9 @@
+ {
+     switch (id)
+     {
++    case NativeMouse:
++    case NativeMouseCursor:
++        return read_cursor_member(context, id, name, out);
+     case NativeKeyboard:
+         return keyboard(context, name, out);
+     case NativeMultitouch:
+diff --git a/flashVM/src/avm2/library_members.cpp b/flashVM/src/avm2/library_members.cpp
+--- a/flashVM/src/avm2/library_members.cpp
++++ b/flashVM/src/avm2/library_members.cpp
+@@ -16,6 +16,7 @@
+ #include "xml_settings.hpp"
+ #include "host_bindings.hpp"
+ #include "library_host.hpp"
++#include "library_cursor.hpp"
+ #include "library_services.hpp"
+ #include "display_options.hpp"
+ #include "library_values.hpp"
+@@ -236,6 +237,10 @@
+ {
+     const GlobalNative id = library_value_id(context, receiver);
+     const GlobalNative klass = builtin_class_id(context, receiver);
++    if (klass == NativeMouse && core_name(name, "cursor"))
++    {
++        return write_cursor_kind(context, value);
++    }
+     if (klass == NativeMultitouch && core_name(name, "inputMode"))
+     {
+         return write_multitouch_mode(context, value);
+diff --git a/flashVM/src/avm2/library_cursor.hpp b/flashVM/src/avm2/library_cursor.hpp
 new file mode 100644
 --- /dev/null
-+++ b/flashVM/src/capi/movie_load.cpp
-@@ -0,0 +1,136 @@
++++ b/flashVM/src/avm2/library_cursor.hpp
+@@ -0,0 +1,19 @@
 +/* Copyright (c) 2026 bhgv
-+ * EN: Canonical movie replacement and pre-load native API profile selection.
-+ * RU: Замена канонического фильма и выбор профиля нативных имён до загрузки.
++ * EN: Bind standard cursor requests to the portable C API.
++ * RU: Связать стандартный запрос курсора с переносимым C API.
 + */
-+#include "../core/sampler_state.hpp"
-+#include "../standard/async_tasks.hpp" /* Reap detached script workers at teardown. */
-+#include "../standard/timers.hpp" /* Context-owned timer initialization and teardown. */
++#ifndef FVM_AVM2_LIBRARY_CURSOR_HPP
++#define FVM_AVM2_LIBRARY_CURSOR_HPP
++#include "names.hpp"
 +
-+
-+#include "../multimedia/audio/channel.hpp" /* Stop registered host outputs before releasing the context. */
-+#include "../core/runtime.hpp"
-+#include "../core/source_origin.hpp"
-+#include "../gc/background/workers.hpp"
-+#include "../core/filesystem_internal.h"
-+#include "../core/call_scope_constants.h"
-+#include "../core/random_constants.h"
-+#include "../core/timer.hpp"
-+#include "../core/capability_internal.hpp"
-+#include "../core/object_root_scope.hpp"
-+#include "../avm2/loader.hpp"
-+#include "../avm2/shader_job_async.hpp"
-+#include "../swf/decode.hpp"
-+#include "../avm2/domain_resource.hpp"
-+#include "../standard/primitive_state.hpp"
-+#include <new>
-+#include <cstring>
-+#include "flashvm/metamethod.h"
-+#include "../standard/shared/shared_object.hpp"
-+#include "../standard/connection/connections.hpp"
-+#include "../render/movie_raster_cache.hpp"
-+#include "../standard/linked_sound_completion.hpp"
-+#include "../standard/movieclip_legacy_options_constants.h"
-+
-+extern "C"
++namespace fvm_avm2
 +{
++/* EN: Read class constants and versioned static members of Mouse.
++ * RU: Прочитать константы и версионные статические члены Mouse. */
++FVM_Result read_cursor_member(FVM_Context *, GlobalNative, const FVM_Value &, FVM_Value &);
 +
++/* EN: Set the requested standard shape after validating the calling profile.
++ * RU: Установить стандартную форму после проверки профиля вызывающего. */
++FVM_Result write_cursor_kind(FVM_Context *, const FVM_Value &);
++}
++#endif
+diff --git a/flashVM/src/avm2/library_cursor.cpp b/flashVM/src/avm2/library_cursor.cpp
+new file mode 100644
+--- /dev/null
++++ b/flashVM/src/avm2/library_cursor.cpp
+@@ -0,0 +1,120 @@
++/* Copyright (c) 2026 bhgv
++ * EN: Translate Mouse cursor names to owner-local host requests.
++ * RU: Преобразовать имена Mouse в запросы хоста контекста.
++ */
++#include "library_cursor.hpp"
++#include "builtin_version.hpp"
++#include "core_members.hpp"
++#include "domain_resource.hpp"
++#include "host_bindings.hpp"
++#include "activation.hpp"
++#include "flashvm/mouse.h"
 +
-+/* EN/RU: See flashvm/avm2_api_profile.h. / См. flashvm/avm2_api_profile.h. */
-+FVM_Result fvm_context_set_avm2_api_profile(FVM_Context *context, FVM_AVM2ApiProfile profile)
++namespace fvm_avm2
 +{
-+    if (!context || (profile != FVM_AVM2_API_AUTO && profile != FVM_AVM2_API_FP9 &&
-+        profile != FVM_AVM2_API_FP10_0 && profile != FVM_AVM2_API_FP10_1 &&
-+        profile != FVM_AVM2_API_FP10_2 && profile != FVM_AVM2_API_FP10_3))
-+    {
-+        return FVM_INVALID_ARGUMENT;
-+    }
-+    if (context->swf_loaded || context->avm2_domains || context->swf_importing ||
-+        context->swf_advancing || context->avm2_running || context->avm2_loading ||
-+        context->destroying || context->gc_collecting || context->gc_releasing ||
-+        context->gc_native_depth || context->async_tasks)
-+    {
-+        return FVM_INVALID_ARGUMENT;
-+    }
-+    context->avm2_api_profile = profile;
-+    return FVM_OK;
-+}
-+
-+
-+/* EN/RU: See flashvm/avm2_api_profile.h. / См. flashvm/avm2_api_profile.h. */
-+FVM_Result fvm_context_get_avm2_api_profile(const FVM_Context *context, FVM_AVM2ApiProfile *out)
++namespace
 +{
-+    if (!context || !out || context->destroying)
-+    {
-+        return FVM_INVALID_ARGUMENT;
-+    }
-+    *out = context->avm2_api_profile;
-+    return FVM_OK;
-+}
-+
-+
-+/* EN: Replace context's canonical SWF from length borrowed bytes on success.
-+ * RU: При успехе заменить SWF контекста из length заимствованных байтов. */
-+FVM_Result fvm_load_memory(FVM_Context *context, const void *data, size_t length)
++struct CursorEntry
 +{
-+    if (!context || (!data && length) || context->movieclip_sound_busy || context->swf_advancing || context->swf_importing ||
-+        context->destroying || context->gc_collecting || context->gc_releasing ||
-+        context->avm2_running || context->avm2_loading)
-+    {
-+        return FVM_INVALID_ARGUMENT;
-+    }
-+    FVM_SWFInfo info;
-+    info.struct_size = sizeof(info);
++    FVM_CursorKind kind;
++    const char *constant;
++    const char *value;
++};
 +
-+    /* Initialization / Инициализация локального состояния. */
-+    fvm_detail::vector<unsigned char> decoded;
-+    unsigned long configured = context->runtime->config.memory_limit_bytes;
-+    size_t limit = configured ? (size_t)configured : (size_t)FVM_SWF_DEFAULT_LIMIT;
-+    FVM_AVM2Movie plan;
-+    plan.api_profile = context->avm2_api_profile;
-+    FVM_Result result = fvm_swf_decode(data, length, limit, decoded, &info, &plan);
-+    if (result != FVM_OK)
-+    {
-+        return result;
-+    }
-+
-+    FVM_Object *domain = 0;
-+    result = fvm_avm2_make_domain(context, plan, &domain);
-+    if (result != FVM_OK)
-+    {
-+        return result;
-+    }
-+    FVM_ObjectRootScope retained(context, domain);
-+    result = fvm_primitive_activate_loaded(context);
-+    if (result != FVM_OK)
-+    {
-+        if (domain)
-+        {
-+            fvm_release_object_resource(context, domain);
-+        }
-+        return result;
-+    }
-+    fvm_linked_sound_clear(context);
-+    context->avm2_pending = domain;
-+    context->avm2_display_sequence = 0;
-+    context->swf_is_avm2 = domain != 0;
-+    fvm_avm2::clear_shader_jobs(context);
-+    fvm_avm2::reset_loader(context);
-+    context->swf_bytes.swap(decoded);
-+    fvm_debug_movie_replaced(context);
-+    context->swf_info = info;
-+    context->swf_loaded = true;
-+    context->swf_source_size = length;
-+    if (context->keyboard_focus_offstage)
-+    {
-+        context->keyboard_focus = 0; /* [GC:] Retire the old Stage's unpublished selection. */
-+        context->keyboard_focus_offstage = false;
-+        ++context->keyboard_focus_revision;
-+    }
-+    context->swf_root = 0;
-+    context->swf_levels = 0;
-+    context->swf_rate_override = 0;
-+    context->swf_frame_fraction = 0;
-+    context->player9_system_paused = false;
-+    return FVM_OK;
-+}
-+}
-diff --git a/flashVM/examples/embedding/avm2_api_profile/main.c b/flashVM/examples/embedding/avm2_api_profile/main.c
---- a/flashVM/examples/embedding/avm2_api_profile/main.c
-+++ b/flashVM/examples/embedding/avm2_api_profile/main.c
-@@ -55,7 +55,7 @@
- 
-     if (argc != 1 && argc != 3)
-     {
--        fprintf(stderr, "usage: %s [auto|9|10.0|10.1 movie.swf]\n", argv[0]);
-+        fprintf(stderr, "usage: %s [auto|9|10.0|10.1|10.2|10.3 movie.swf]\n", argv[0]);
-         return EXIT_FAILURE;
-     }
-     if (argc == 3)
-@@ -71,6 +71,14 @@
-         else if (!strcmp(argv[1], "10.0"))
-         {
-             profile = FVM_AVM2_API_FP10_0;
-+        }
-+        else if (!strcmp(argv[1], "10.2"))
-+        {
-+            profile = FVM_AVM2_API_FP10_2;
-+        }
-+        else if (!strcmp(argv[1], "10.3"))
-+        {
-+            profile = FVM_AVM2_API_FP10_3;
-         }
-         else if (strcmp(argv[1], "10.1"))
-         {
-diff --git a/flashVM/tests/avm2_container_versions.cpp b/flashVM/tests/avm2_container_versions.cpp
---- a/flashVM/tests/avm2_container_versions.cpp
-+++ b/flashVM/tests/avm2_container_versions.cpp
-@@ -14,8 +14,8 @@
- {
- using namespace avm2_test;
- 
--/* EN: One verified initializer, identical bytecode in both container versions.
-- * RU: Один проверенный инициализатор, одинаковый байткод для обеих версий. */
-+/* EN: One verified initializer, identical bytecode in all four container versions.
-+ * RU: Один проверенный инициализатор, одинаковый байткод для четырёх версий. */
- Bytes image(unsigned char version)
- {
-     const unsigned char code[] = {
-@@ -34,13 +34,47 @@
- }
- 
- 
-+/* EN: Independent expected matrix, indexed by requested profile and SWF.
-+ * RU: Независимая матрица ожидаемых уровней, по профилю и версии SWF. */
-+const FVM_AVM2ApiProfile profiles[] = {FVM_AVM2_API_AUTO, FVM_AVM2_API_FP9,
-+    FVM_AVM2_API_FP10_0, FVM_AVM2_API_FP10_1, FVM_AVM2_API_FP10_2, FVM_AVM2_API_FP10_3};
-+const unsigned int expected[6][4] = {
-+    {900, 1000, 1002, 1003}, {900, 900, 900, 900}, {900, 1000, 1000, 1000},
-+    {900, 1001, 1001, 1001}, {900, 1001, 1002, 1002}, {900, 1001, 1002, 1003}
++const CursorEntry Cursors[] = {
++    {FVM_CURSOR_AUTO, "AUTO", "auto"},
++    {FVM_CURSOR_ARROW, "ARROW", "arrow"},
++    {FVM_CURSOR_BUTTON, "BUTTON", "button"},
++    {FVM_CURSOR_HAND, "HAND", "hand"},
++    {FVM_CURSOR_IBEAM, "IBEAM", "ibeam"}
 +};
 +
 +
-+/* EN: Reject a later unimplemented container and a new-version AVM1 movie.
-+ * Neither failure may replace the active movie or its domain.
-+ * RU: Отклонить будущий контейнер и AVM1 в новой версии.
-+ * Ни одна ошибка не должна подменять активный фильм или домен. */
-+bool rejection(FVM_Context *context, FVM_Object *root)
++/* EN: Use the calling domain, never the main stage's SWF header.
++ * RU: Использовать вызывающий домен, а не заголовок SWF главной сцены. */
++FVM_AVM2ApiProfile level(FVM_Context *context)
 +{
-+    const Bytes future = image(13);
-+    Bytes legacy = image(12);
-+    legacy.resize(14);
-+    const unsigned char attributes[] = {0, 0, 0, 0};
-+    tag(legacy, 69, attributes, sizeof(attributes));
-+    tag(legacy, 1);
-+    tag(legacy, 0);
-+    legacy[4] = static_cast<unsigned char>(legacy.size());
-+    legacy[5] = legacy[6] = legacy[7] = 0;
-+    FVM_Object *current = 0;
-+    const FVM_AVM2Movie *before = plan(root);
-+    return fvm_load_memory(context, &future[0], future.size()) == FVM_UNSUPPORTED &&
-+        fvm_load_memory(context, &legacy[0], legacy.size()) == FVM_UNSUPPORTED &&
-+        fvm_swf_root(context, &current) == FVM_OK && current == root &&
-+        plan(root) == before;
++    const FVM_AVM2Movie *movie = fvm_avm2_domain_plan(context->avm2_calling_movie);
++    return movie ? native_api_level(movie->swf_version, movie->api_profile) : FVM_AVM2_API_FP9;
++}
 +}
 +
 +
- /* EN: Load the other version into an independent clip; verify plan identity
-  * and source version before and after executing both initializers and collecting.
-  * RU: Загрузить другую версию отдельно; проверить план и его версию до и
-  * после исполнения обоих инициализаторов и сборки мусора. */
--bool run(FVM_Runtime *runtime, FVM_ExecutionMode mode, unsigned char first, FVM_AVM2ApiProfile profile)
-+bool run(FVM_Runtime *runtime, FVM_ExecutionMode mode, unsigned char first, unsigned char second, size_t selection)
- {
--    const unsigned char second = first == 9 ? 10 : 9;
-+    const FVM_AVM2ApiProfile profile = profiles[selection];
-     const Bytes main = image(first), nested = image(second);
-     FVM_Context *context = 0;
-     FVM_Object *root = 0, *detached = 0;
-@@ -60,9 +94,8 @@
-         const FVM_AVM2Movie *a = plan(root), *b = plan(detached);
-         ok = a && b && a != b && a->swf_version == first && b->swf_version == second &&
-             a->api_profile == profile && b->api_profile == profile &&
--            fvm_avm2::native_api_level(a->swf_version, a->api_profile) ==
--                (first == 9 || profile == FVM_AVM2_API_FP9 ? FVM_AVM2_API_FP9 :
--                profile == FVM_AVM2_API_FP10_1 ? FVM_AVM2_API_FP10_1 : FVM_AVM2_API_FP10_0) &&
-+            fvm_avm2::native_api_level(a->swf_version, a->api_profile) == expected[selection][first - 9] &&
-+            fvm_avm2::native_api_level(b->swf_version, b->api_profile) == expected[selection][second - 9] &&
-             fvm_context_set_avm2_api_profile(context, FVM_AVM2_API_AUTO) == FVM_INVALID_ARGUMENT &&
-             fvm_context_get_avm2_api_profile(context, &selected) == FVM_OK && selected == profile &&
-             fvm_movieclip_advance(context, root, 1) == FVM_OK &&
-@@ -71,6 +104,7 @@
-             plan(root) == a && plan(detached) == b &&
-             a->swf_version == first && b->swf_version == second &&
-             a->api_profile == profile && b->api_profile == profile &&
-+            rejection(context, root) &&
-             fvm_execution_get_stats(context, &stats) == FVM_OK;
-         if (ok)
-         {
-@@ -95,15 +129,22 @@
-     {
-         return 1;
-     }
--    const FVM_AVM2ApiProfile profiles[] = {FVM_AVM2_API_AUTO, FVM_AVM2_API_FP9,
--        FVM_AVM2_API_FP10_0, FVM_AVM2_API_FP10_1};
-     bool ok = true;
-     for (size_t i = 0; i < sizeof(profiles) / sizeof(profiles[0]) && ok; ++i)
-     {
--        ok = run(runtime, FVM_EXECUTION_INTERPRETER, 9, profiles[i]) &&
--            run(runtime, FVM_EXECUTION_JIT, 9, profiles[i]) &&
--            run(runtime, FVM_EXECUTION_INTERPRETER, 10, profiles[i]) &&
--            run(runtime, FVM_EXECUTION_JIT, 10, profiles[i]);
-+        for (unsigned char first = 9; first <= 12 && ok; ++first)
++/* EN/RU: See library_cursor.hpp. / См. library_cursor.hpp. */
++FVM_Result read_cursor_member(FVM_Context *context, GlobalNative id, const FVM_Value &name, FVM_Value &out)
++{
++    const FVM_AVM2ApiProfile api = level(context);
++    if (api < FVM_AVM2_API_FP10_0)
++    {
++        return FVM_NOT_FOUND;
++    }
++    if (id == NativeMouseCursor)
++    {
++        for (size_t i = 0; i < sizeof(Cursors) / sizeof(*Cursors); ++i)
 +        {
-+            for (unsigned char second = 9; second <= 12 && ok; ++second)
++            if (core_name(name, Cursors[i].constant))
 +            {
-+                ok = run(runtime, FVM_EXECUTION_INTERPRETER, first, second, i) &&
-+                    run(runtime, FVM_EXECUTION_JIT, first, second, i);
-+                if (!ok)
-+                {
-+                    std::fprintf(stderr, "root=%u nested=%u requested=%d\n",
-+                        unsigned(first), unsigned(second), int(profiles[i]));
-+                }
++                return fvm_value_string(&out, Cursors[i].value);
 +            }
 +        }
-     }
-     fvm_runtime_destroy(runtime);
-     if (!ok)
-@@ -111,6 +152,7 @@
-         std::fputs("AVM2 declaring container version was not retained\n", stderr);
-         return 1;
-     }
--    std::puts("PASS 16 mixed SWF 9/10 profile cases in interpreter and JIT");
-+    std::puts("PASS 192 SWF 9-12 independent-plan cases in interpreter and requested JIT");
-+    std::printf("Native JIT available: %d\n", fvm_jit_available() ? 1 : 0);
-     return 0;
- }
-diff --git a/flashVM/tests/avm2_api_profiles.cpp b/flashVM/tests/avm2_api_profiles.cpp
---- a/flashVM/tests/avm2_api_profiles.cpp
-+++ b/flashVM/tests/avm2_api_profiles.cpp
-@@ -58,7 +58,8 @@
-             expected.push_back("multitouch false false");
-             expected.push_back("gestures false false false false");
-         }
--        const bool touch_visible = film[3] == 10 && profile == FVM_AVM2_API_FP10_1;
-+        const bool touch_visible = film[3] >= 10 &&
-+            (profile >= FVM_AVM2_API_FP10_1 || (film[3] >= 11 && profile == FVM_AVM2_API_AUTO));
-         if (!static_name && touch_visible)
-         {
-             expected[expected.size() - 3] = "touch true";
-@@ -76,11 +77,28 @@
-             ok = fvm_input_dispatch_touch(context, FVM_TOUCH_EVENT_BEGIN, &sample) ==
-                 (touch_visible ? FVM_OK : FVM_UNSUPPORTED) && output.lines.size() == count;
-         }
-+        // EN: Invalid replacement must retain the loaded root and its catalogue.
-+        // RU: Ошибочная замена не должна менять корень и его каталог.
-+        if (ok)
++        return FVM_NOT_FOUND;
++    }
++    const bool shape = core_name(name, "cursor");
++    const bool persistent = api >= FVM_AVM2_API_FP10_1 && core_name(name, "supportsCursor");
++    if (api >= FVM_AVM2_API_FP10_2 && core_name(name, "supportsNativeCursor"))
++    {
++        /* EN: Custom cursor registration is not implemented yet.
++         * RU: Регистрация собственных курсоров ещё не реализована. */
++        fvm_value_boolean(&out, 0);
++        return FVM_OK;
++    }
++    if (!shape && !persistent)
++    {
++        return FVM_NOT_FOUND;
++    }
++    FVM_CursorState state;
++    state.struct_size = sizeof(state);
++    const FVM_Result result = fvm_input_get_cursor_state(context, &state);
++    if (result != FVM_OK)
++    {
++        return result;
++    }
++    if (persistent)
++    {
++        fvm_value_boolean(&out, state.persistent);
++        return FVM_OK;
++    }
++    for (size_t i = 0; i < sizeof(Cursors) / sizeof(*Cursors); ++i)
++    {
++        if (state.kind == Cursors[i].kind)
 +        {
-+            Bytes future = film;
-+            future[3] = 13;
-+            FVM_Object *current = 0;
-+            ok = fvm_load_memory(context, &future[0], future.size()) == FVM_UNSUPPORTED &&
-+                fvm_swf_root(context, &current) == FVM_OK && current == output.root;
-+            if (ok && film[0] == 'C')
++            return fvm_value_string(&out, Cursors[i].value);
++        }
++    }
++    return FVM_ERROR;
++}
++
++
++/* EN/RU: See library_cursor.hpp. / См. library_cursor.hpp. */
++FVM_Result write_cursor_kind(FVM_Context *context, const FVM_Value &input)
++{
++    if (level(context) < FVM_AVM2_API_FP10_0)
++    {
++        return FVM_NOT_FOUND;
++    }
++    FVM_Value name = input;
++    const FVM_Result result = coerce(context, name, StringType);
++    if (result != FVM_OK)
++    {
++        return result;
++    }
++    for (size_t i = 0; i < sizeof(Cursors) / sizeof(*Cursors); ++i)
++    {
++        if (core_name(name, Cursors[i].value))
++        {
++            return fvm_input_set_cursor_kind(context, Cursors[i].kind);
++        }
++    }
++    return raise_error(context, NativeArgumentError, "Invalid Mouse.cursor", 2008);
++}
++}
+diff --git a/flashVM/examples/actionscript/swf10_mouse_cursor/CursorMovie.as b/flashVM/examples/actionscript/swf10_mouse_cursor/CursorMovie.as
+new file mode 100644
+--- /dev/null
++++ b/flashVM/examples/actionscript/swf10_mouse_cursor/CursorMovie.as
+@@ -0,0 +1,53 @@
++// Copyright (c) 2026 bhgv
++// EN: Request standard pointer shapes without touching the native window.
++// RU: Запросить стандартные формы, не обращаясь к нативному окну.
++package
++{
++    import flash.display.MovieClip;
++    import flash.system.ApplicationDomain;
++    import flash.ui.Mouse;
++    import flash.ui.MouseCursor;
++
++    public final class CursorMovie extends MovieClip
++    {
++        public function CursorMovie()
++        {
++            super();
++            stop();
++            trace("constants", MouseCursor.AUTO, MouseCursor.ARROW, MouseCursor.BUTTON,
++                MouseCursor.HAND, MouseCursor.IBEAM);
++            trace("reflected", ApplicationDomain.currentDomain.hasDefinition("flash.ui.MouseCursor"));
++            trace("initial", Mouse.cursor);
++            Mouse.cursor = MouseCursor.HAND;
++            trace("hand", Mouse.cursor);
++            Mouse.hide();
++            Mouse.cursor = MouseCursor.IBEAM;
++            try
 +            {
-+                Bytes truncated = film;
-+                truncated.pop_back();
-+                ok = fvm_load_memory(context, &truncated[0], truncated.size()) == FVM_INVALID_ARGUMENT &&
-+                    fvm_swf_root(context, &current) == FVM_OK && current == output.root;
++                Mouse.cursor = "invalid";
++            }
++            catch (error:ArgumentError)
++            {
++                trace("invalid", error.errorID);
++            }
++            trace("final", Mouse.cursor);
++            trace("persistent", capability("supportsCursor"));
++            trace("native", capability("supportsNativeCursor"));
++        }
++
++        // EN: Older profiles do not expose newer properties.
++        // RU: Старые профили не предоставляют поздние свойства.
++        private function capability(name:String):String
++        {
++            try
++            {
++                var value:* = Mouse[name];
++                return value === undefined ? "absent" : String(value);
++            }
++            catch (error:ReferenceError)
++            {
++                return "absent";
 +            }
 +        }
-         ok = ok && (mode == FVM_EXECUTION_JIT && fvm_jit_available() ?
-             stats.native_entries && !stats.fallbacks : stats.interpreter_entries && !stats.native_entries);
-     }
--    std::printf("SWF %u profile %d mode %d static=%d: %s (%d; native=%lu)\n",
--        static_cast<unsigned int>(film[3]), profile, mode, static_name,
-+    std::printf("%cWS %u profile %d mode %d static=%d: %s (%d; native=%lu)\n",
-+        film[0], static_cast<unsigned int>(film[3]), profile, mode, static_name,
-         ok ? "PASS" : "FAIL", result, static_cast<unsigned long>(ok ? stats.native_entries : 0));
-     if (!ok)
-     {
-@@ -95,8 +113,8 @@
- }
- 
- 
--/* EN: Every generated image is checked in four profiles and two real engines.
-- * RU: Каждый собранный образ проверяется в четырёх профилях и двух движках. */
-+/* EN: Every generated image is checked in six profiles and two real engines.
-+ * RU: Каждый собранный образ проверяется в шести профилях и двух движках. */
- int main(int argc, char **argv)
- {
-     if (argc != 4 || (std::strcmp(argv[1], "--static") && std::strcmp(argv[1], "--reflect")))
-@@ -115,13 +133,13 @@
-     }
-     FVM_Config config;
-     FVM_Runtime *runtime = 0;
--    if (film.size() < 8 || trace.empty() || (film[3] != 9 && film[3] != 10) ||
-+    if (film.size() < 8 || trace.empty() || (film[3] < 9 || film[3] > 12) ||
-         fvm_config_init(&config) != FVM_OK || fvm_runtime_create(&config, &runtime) != FVM_OK)
-     {
-         return EXIT_FAILURE;
-     }
-     const FVM_AVM2ApiProfile profiles[] = {FVM_AVM2_API_AUTO, FVM_AVM2_API_FP9,
--        FVM_AVM2_API_FP10_0, FVM_AVM2_API_FP10_1};
++    }
++}
+diff --git a/flashVM/tests/avm2_cursor.cpp b/flashVM/tests/avm2_cursor.cpp
+new file mode 100644
+--- /dev/null
++++ b/flashVM/tests/avm2_cursor.cpp
+@@ -0,0 +1,138 @@
++/* Copyright (c) 2026 bhgv
++ * EN: Execute source-built cursor requests and verify the same public host state.
++ * RU: Выполнить собранные запросы курсора и проверить общее состояние C API.
++ */
++#include "avm2_fixture.hpp"
++#include "flashvm/avm2_api_profile.h"
++#include "flashvm/execution_mode.h"
++#include "flashvm/gc.h"
++#include "flashvm/mouse.h"
++#include <cstdio>
++#include <cstdlib>
++#include <fstream>
++#include <iterator>
++
++namespace
++{
++using namespace avm2_test;
++
++
++/* EN: Verify invalid inputs, independently owned state and the initial request.
++ * RU: Проверить ошибочные параметры, независимое состояние и исходный запрос. */
++bool initial(FVM_Context *context, int persistent)
++{
++    FVM_CursorState state;
++    state.struct_size = 0;
++    state.kind = FVM_CURSOR_HAND;
++    state.visible = 7;
++    state.persistent = 9;
++    if (fvm_input_get_cursor_state(context, &state) != FVM_INVALID_ARGUMENT ||
++        state.kind != FVM_CURSOR_HAND || state.visible != 7 || state.persistent != 9)
++    {
++        return false;
++    }
++    state.struct_size = sizeof(state);
++    return fvm_input_set_cursor_kind(context, static_cast<FVM_CursorKind>(6)) == FVM_INVALID_ARGUMENT &&
++        fvm_input_set_cursor_persistent(context, 2) == FVM_INVALID_ARGUMENT &&
++        fvm_input_get_cursor_state(context, &state) == FVM_OK &&
++        state.kind == FVM_CURSOR_AUTO && state.visible == 1 && state.persistent == 0 &&
++        fvm_input_set_cursor_persistent(context, persistent) == FVM_OK;
++}
++
++
++/* EN: Each case uses a new context and an independent declaring profile.
++ * RU: Каждый случай использует новый контекст и независимый профиль объявления. */
++bool run(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes &film,
++         FVM_AVM2ApiProfile profile, int persistent)
++{
++    const bool present = film[3] >= 10 && profile != FVM_AVM2_API_FP9;
++    const bool cursor_cap = film[3] >= 10 &&
++        (profile >= FVM_AVM2_API_FP10_1 || (film[3] >= 11 && profile == FVM_AVM2_API_AUTO));
++    const bool native_cap = film[3] >= 11 &&
++        (profile >= FVM_AVM2_API_FP10_2 || profile == FVM_AVM2_API_AUTO);
++    FVM_Context *context = 0;
++    bool ok = fvm_context_create(runtime, &context) == FVM_OK &&
++        initial(context, persistent) &&
++        fvm_context_set_avm2_api_profile(context, profile) == FVM_OK &&
++        fvm_execution_set_mode(context, mode, 0) == FVM_OK;
++    Trace output;
++    const FVM_Result result = ok ? first_frame(film, output, context) : FVM_ERROR;
++    FVM_ExecutionStats stats;
++    stats.struct_size = sizeof(stats);
++    FVM_CursorState state;
++    state.struct_size = sizeof(state);
++    ok = ok && fvm_execution_get_stats(context, &stats) == FVM_OK &&
++        fvm_input_get_cursor_state(context, &state) == FVM_OK && state.persistent == persistent;
++    if (!present)
++    {
++        ok = ok && result == FVM_UNSUPPORTED && output.lines.empty() &&
++            !stats.native_entries && !stats.interpreter_entries &&
++            state.kind == FVM_CURSOR_AUTO && state.visible == 1;
++    }
++    else
++    {
++        std::vector<std::string> expected;
++        expected.push_back("constants auto arrow button hand ibeam");
++        expected.push_back("reflected true");
++        expected.push_back("initial auto");
++        expected.push_back("hand hand");
++        expected.push_back("invalid 2008");
++        expected.push_back("final ibeam");
++        expected.push_back(!cursor_cap ? "persistent absent" :
++            persistent ? "persistent true" : "persistent false");
++        expected.push_back(native_cap ? "native false" : "native absent");
++        ok = ok && result == FVM_OK && output.lines == expected &&
++            state.kind == FVM_CURSOR_IBEAM && state.visible == 0 &&
++            fvm_gc_collect(context, 0) == FVM_OK &&
++            fvm_input_get_cursor_state(context, &state) == FVM_OK &&
++            state.kind == FVM_CURSOR_IBEAM && state.visible == 0 &&
++            (mode == FVM_EXECUTION_JIT && fvm_jit_available() ?
++                stats.native_entries && !stats.fallbacks : stats.interpreter_entries && !stats.native_entries);
++    }
++    std::printf("Cursor SWF %u profile %d mode %d host %d: %s native=%lu\n",
++        unsigned(film[3]), int(profile), int(mode), persistent, ok ? "PASS" : "FAIL",
++        static_cast<unsigned long>(ok ? stats.native_entries : 0));
++    if (!ok)
++    {
++        std::fprintf(stderr, "result %d\n", result);
++        for (size_t i = 0; i < output.lines.size(); ++i)
++        {
++            std::fprintf(stderr, "%s\n", output.lines[i].c_str());
++        }
++    }
++    fvm_context_destroy(context);
++    return ok;
++}
++}
++
++
++int main(int argc, char **argv)
++{
++    if (argc != 2)
++    {
++        return argc == 1 ? 77 : EXIT_FAILURE;
++    }
++    std::ifstream input(argv[1], std::ios::binary);
++    const std::istreambuf_iterator<char> start(input);
++    const Bytes film(start, std::istreambuf_iterator<char>());
++    FVM_Config config;
++    FVM_Runtime *runtime = 0;
++    if (film.size() < 8 || film[3] < 9 || film[3] > 12 ||
++        fvm_config_init(&config) != FVM_OK || fvm_runtime_create(&config, &runtime) != FVM_OK)
++    {
++        return EXIT_FAILURE;
++    }
++    const FVM_AVM2ApiProfile profiles[] = {FVM_AVM2_API_AUTO, FVM_AVM2_API_FP9,
 +        FVM_AVM2_API_FP10_0, FVM_AVM2_API_FP10_1, FVM_AVM2_API_FP10_2, FVM_AVM2_API_FP10_3};
-     const bool static_name = !std::strcmp(argv[1], "--static");
-     bool ok = true;
-     for (size_t i = 0; i < sizeof(profiles) / sizeof(profiles[0]); ++i)
-diff --git a/flashVM/tests/fixtures/avm2/swf10/run_api_profile.py b/flashVM/tests/fixtures/avm2/swf10/run_api_profile.py
---- a/flashVM/tests/fixtures/avm2/swf10/run_api_profile.py
-+++ b/flashVM/tests/fixtures/avm2/swf10/run_api_profile.py
-@@ -1,12 +1,13 @@
- #!/usr/bin/env python3
- # Copyright (c) 2026 bhgv
--"""Compile one static and one reflective AS3 movie; test both actual containers.
--Собрать статический и рефлективный AS3-ролики; проверить оба контейнера.
-+"""Compile one static and one reflective AS3 movie; test four versions in FWS and CWS.
-+Собрать статический и рефлективный AS3-ролики; проверить четыре версии в FWS и CWS.
- """
- import argparse
- from pathlib import Path
- import shutil
- import subprocess
-+import zlib
- from tempfile import TemporaryDirectory
- from run_asc_trace import asc_timeout, build_imports, movie
- 
-@@ -35,14 +36,16 @@
-                 abc = local.with_suffix(".abc").read_bytes()
-                 if not abc:
-                     raise ValueError("Empty ABC")
--                # EN: The exact same ABC is evaluated in SWF 9 and SWF 10.
--                # RU: В SWF 9 и SWF 10 проверяется один и тот же ABC.
--                for version in (9, 10):
-+                # EN: Use identical ABC in both encodings and all four versions.
-+                # RU: Один и тот же ABC во всех четырёх версиях и обоих форматах.
-+                for version in (9, 10, 11, 12):
-                     swf = local.with_suffix(".swf")
--                    swf.write_bytes(movie(abc, source.stem, version))
--                    subprocess.run([args.runner.resolve(), option, swf,
--                                    source.with_suffix(".trace.txt")], cwd=folder,
--                                   check=True, timeout=45)
-+                    fws = movie(abc, source.stem, version)
-+                    for payload in (fws, b"C" + fws[1:8] + zlib.compress(fws[8:])):
-+                        swf.write_bytes(payload)
-+                        subprocess.run([args.runner.resolve(), option, swf,
-+                                        source.with_suffix(".trace.txt")], cwd=folder,
-+                                       check=True, timeout=45)
- 
- 
- if __name__ == "__main__":
-diff --git a/flashVM/doc/AVM2_API_PROFILE.md b/flashVM/doc/AVM2_API_PROFILE.md
---- a/flashVM/doc/AVM2_API_PROFILE.md
-+++ b/flashVM/doc/AVM2_API_PROFILE.md
-@@ -1,10 +1,11 @@
--# AVM2 API name profiles (R02/R09)
-+# AVM2 API name profiles (R02/R09/R10)
- 
- [Русский](AVM2_API_PROFILE.ru.md) · [Roadmap](SWF13_3D_ROADMAP.md) ·
- [C tutorial](../examples/embedding/avm2_api_profile/README.md) ·
- [AS3 tutorial](../examples/actionscript/swf10_api_profile/README.md)
- 
--SWF 10 is shared by Player 10.0 and 10.1. The originating SWF container and
-+SWF 10 is shared by Player 10.0 and 10.1; Player 10.2 uses SWF 11,
-+and Player 10.3 uses SWF 12 (FWS/CWS). The originating SWF container and
- the requested native-name profile are retained separately in each
- verified AVM2 plan, including separate movies and copies in script workers.
- The opaque context owns the selection without changing ABI 4 or
-@@ -14,18 +15,20 @@
- 
- Include [flashvm/avm2_api_profile.h](../include/flashvm/avm2_api_profile.h).
- 
--| Selection | Effective catalogue for SWF 9 | For SWF 10 |
--| --- | --- | --- |
--| [`FVM_AVM2_API_AUTO`](../include/flashvm/avm2_api_profile.h#L16) (0) | 9 | 10.0 |
--| [`FVM_AVM2_API_FP9`](../include/flashvm/avm2_api_profile.h#L17) (900) | 9 | 9 |
--| [`FVM_AVM2_API_FP10_0`](../include/flashvm/avm2_api_profile.h#L18) (1000) | 9 | 10.0 |
--| [`FVM_AVM2_API_FP10_1`](../include/flashvm/avm2_api_profile.h#L19) (1001) | 9 | 10.1 selection |
-+| Requested profile | SWF 9 | SWF 10 | SWF 11 | SWF 12 |
-+| --- | --- | --- | --- | --- |
-+| `FVM_AVM2_API_AUTO` (0) | 9 | 10.0 | 10.2 | 10.3 |
-+| `FVM_AVM2_API_FP9` (900) | 9 | 9 | 9 | 9 |
-+| `FVM_AVM2_API_FP10_0` (1000) | 9 | 10.0 | 10.0 | 10.0 |
-+| `FVM_AVM2_API_FP10_1` (1001) | 9 | 10.1 | 10.1 | 10.1 |
-+| `FVM_AVM2_API_FP10_2` (1002) | 9 | 10.1 | 10.2 | 10.2 |
-+| `FVM_AVM2_API_FP10_3` (1003) | 9 | 10.1 | 10.2 | 10.3 |
- 
--The last row selects the separate 10.1 profile: the 10.0 catalogue is
--extended with [TouchEvent](AVM2_TOUCH_EVENT.md) and
-+The 10.1 catalogue extends 10.0 with [TouchEvent](AVM2_TOUCH_EVENT.md) and
- [Multitouch / MultitouchInputMode](AVM2_MULTITOUCH.md) and
--[gesture event classes](AVM2_GESTURE_EVENTS.md). The full 10.1 catalogue
--is not implemented yet. AUTO deliberately preserves existing behavior.
-+[gesture event classes](AVM2_GESTURE_EVENTS.md). The full 10.1 catalogue is not implemented yet. AUTO deliberately preserves
-+existing SWF 10 behavior. The 10.2/10.3 catalogues currently expose the
-+implemented 10.1 names; new native classes will be added separately.
- 
- - `fvm_context_set_avm2_api_profile(context, profile)`: owner-thread only,
-   before a canonical movie, live AVM2 domain or active task/import exists.
-@@ -54,9 +57,11 @@
- ## Limits
- 
- This is native class/generic/option name admission, not full historical API
--emulation. Complete 10.0/10.1 catalogues, member and opcode versioning,
--later SWF levels, and external mixed-version libraries remain open.
--SWF tag admission and AVM1 are unchanged. No new file, network or browser
-+emulation. Complete 10.0–10.3 catalogues, member and opcode versioning, later SWF
-+levels and external mixed-version libraries remain open. SWF 11/12 admit
-+only the previously verified ABC/tag subset for AVM2; a new version byte
-+does not enable new tags or instructions. AVM1 is not extended. SWF 13
-+and ZWS are still outside admission. No new file, network or browser
- access checks; capabilities and access remain the responsibility of the
- host/Dis VFS. Static names outside the selected catalogue fail with
- [FVM_UNSUPPORTED](../include/flashvm/flashvm.h#L48) before execution; absent dynamic names retain the existing
-@@ -65,8 +70,10 @@
- ## Validation
- 
- The source-only ASC runner compiles static SampleDataEvent and string-only
--reflection movies with and without optimization, wraps identical ABC as
--SWF 9 and SWF 10, and evaluates all four selections in both engines.
-+reflection movies with and without optimization, wraps identical ABC into
-+SWF 9–12 in FWS and CWS and evaluates all six selections in both engines:
-+384 cases including both ASC modes and both sources. Mixed plans are
-+checked in 192 combinations, including failed movie replacements.
- The mixed-plan and worker tests check profile retention after GC and
- require actual native entries without fallback when JIT is available.
- 
-diff --git a/flashVM/examples/actionscript/swf10_api_profile/README.md b/flashVM/examples/actionscript/swf10_api_profile/README.md
---- a/flashVM/examples/actionscript/swf10_api_profile/README.md
-+++ b/flashVM/examples/actionscript/swf10_api_profile/README.md
-@@ -1,4 +1,4 @@
--# SWF 9/10 · Native name reflection
-+# SWF 9–12 · Native name reflection
- 
- [Русский](README.ru.md) · [API](../../../doc/AVM2_API_PROFILE.md) ·
- [Source](ProfileReflectionMovie.as) · [Trace](ProfileReflectionMovie.trace.txt)
-@@ -16,7 +16,11 @@
- ctest -R '^flashvm_tests_avm2_api_profiles$' -V
- ```
- 
--Both sources, containers, every selection and both engines are checked.
-+Both sources, SWF 9–12 in FWS/CWS, all six selections and both engines
-+are checked. AUTO chooses 10.2 for SWF 11 and 10.3 for SWF 12; the host
-+may select an older catalogue. New 10.2/10.3 class implementations are
-+not included yet. A rejected SWF 13 or truncated CWS leaves the old root
-+active.
- Without ASC the test explicitly skips (77). No generated SWF enters Git.
- 
- APIs: ApplicationDomain.currentDomain, hasDefinition, getDefinitionByName,
-diff --git a/flashVM/examples/embedding/avm2_api_profile/README.md b/flashVM/examples/embedding/avm2_api_profile/README.md
---- a/flashVM/examples/embedding/avm2_api_profile/README.md
-+++ b/flashVM/examples/embedding/avm2_api_profile/README.md
-@@ -10,11 +10,14 @@
- ```
- 
- The example selects 10.1 in a fresh context and reads back 1001.
--Optionally pass auto, 9, 10.0 or 10.1 and a movie built from your source:
-+Optionally pass auto, 9, 10.0, 10.1, 10.2 or 10.3 and a movie built from your source:
- 
- ```sh
--./flashvm_examples_embedding_avm2_api_profile_main 10.0 movie.swf
-+./flashvm_examples_embedding_avm2_api_profile_main 10.3 movie.swf
- ```
++    bool ok = true;
++    for (size_t i = 0; i < sizeof(profiles) / sizeof(*profiles); ++i)
++    {
++        for (int persistent = 0; persistent <= 1; ++persistent)
++        {
++            ok = run(runtime, FVM_EXECUTION_INTERPRETER, film, profiles[i], persistent) && ok;
++            ok = run(runtime, FVM_EXECUTION_JIT, film, profiles[i], persistent) && ok;
++        }
++    }
++    fvm_runtime_destroy(runtime);
++    return ok ? EXIT_SUCCESS : EXIT_FAILURE;
++}
+diff --git a/flashVM/tests/fixtures/avm2/swf10/run_cursor.py b/flashVM/tests/fixtures/avm2/swf10/run_cursor.py
+new file mode 100644
+--- /dev/null
++++ b/flashVM/tests/fixtures/avm2/swf10/run_cursor.py
+@@ -0,0 +1,43 @@
++#!/usr/bin/env python3
++# Copyright (c) 2026 bhgv
++"""Build original cursor AS3 in SWF 9–12 and exercise the real engines.
++Собрать исходный AS3 курсора в SWF 9–12 и проверить оба движка.
++"""
++import argparse
++from pathlib import Path
++import shutil
++import subprocess
++from tempfile import TemporaryDirectory
++from run_asc_trace import asc_timeout, build_imports, movie
 +
-+Requesting 10.3 does not upgrade the movie: SWF 10 remains capped at
-+10.1, and SWF 12 can use catalogue 10.3.
- 
- It checks file reads and admission status, then destroys the context.
- It does not execute or display the movie. See [AS3 tutorial](../../actionscript/swf10_api_profile/README.md).
-diff --git a/flashVM/doc/AVM2_API_PROFILE.ru.md b/flashVM/doc/AVM2_API_PROFILE.ru.md
---- a/flashVM/doc/AVM2_API_PROFILE.ru.md
-+++ b/flashVM/doc/AVM2_API_PROFILE.ru.md
-@@ -1,10 +1,11 @@
--# Профили имён API AVM2 (R02/R09)
-+# Профили имён API AVM2 (R02/R09/R10)
- 
- [English](AVM2_API_PROFILE.md) · [Роадмап](SWF13_3D_ROADMAP.ru.md) ·
- [Урок C](../examples/embedding/avm2_api_profile/README.ru.md) ·
- [Урок AS3](../examples/actionscript/swf10_api_profile/README.ru.md)
- 
--Player 10.0 и 10.1 используют SWF 10. Версия исходного контейнера и
-+Player 10.0 и 10.1 используют SWF 10, Player 10.2 — SWF 11,
-+Player 10.3 — SWF 12 (FWS/CWS). Версия исходного контейнера и
- запрошенный профиль нативных имён хранятся отдельно в каждом
- проверенном плане AVM2, включая независимые фильмы и копии рабочих VM.
- Выбор хранится в непрозрачном контексте без изменения ABI 4 и [FVM_Config](../include/flashvm/flashvm.h#L55).
-@@ -13,18 +14,21 @@
- 
- Подключите [flashvm/avm2_api_profile.h](../include/flashvm/avm2_api_profile.h).
- 
--| Выбор | Эффективный каталог для SWF 9 | Для SWF 10 |
--| --- | --- | --- |
--| [`FVM_AVM2_API_AUTO`](../include/flashvm/avm2_api_profile.h#L16) (0) | 9 | 10.0 |
--| [`FVM_AVM2_API_FP9`](../include/flashvm/avm2_api_profile.h#L17) (900) | 9 | 9 |
--| [`FVM_AVM2_API_FP10_0`](../include/flashvm/avm2_api_profile.h#L18) (1000) | 9 | 10.0 |
--| [`FVM_AVM2_API_FP10_1`](../include/flashvm/avm2_api_profile.h#L19) (1001) | 9 | выбор 10.1 |
-+| Запрошенный профиль | SWF 9 | SWF 10 | SWF 11 | SWF 12 |
-+| --- | --- | --- | --- | --- |
-+| `FVM_AVM2_API_AUTO` (0) | 9 | 10.0 | 10.2 | 10.3 |
-+| `FVM_AVM2_API_FP9` (900) | 9 | 9 | 9 | 9 |
-+| `FVM_AVM2_API_FP10_0` (1000) | 9 | 10.0 | 10.0 | 10.0 |
-+| `FVM_AVM2_API_FP10_1` (1001) | 9 | 10.1 | 10.1 | 10.1 |
-+| `FVM_AVM2_API_FP10_2` (1002) | 9 | 10.1 | 10.2 | 10.2 |
-+| `FVM_AVM2_API_FP10_3` (1003) | 9 | 10.1 | 10.2 | 10.3 |
- 
--Последняя строка выбирает отдельный профиль 10.1: к каталогу 10.0
-+Профиль 10.1 дополняет каталог 10.0:
- добавлены [TouchEvent](AVM2_TOUCH_EVENT.ru.md) и
- [Multitouch / MultitouchInputMode](AVM2_MULTITOUCH.ru.md), а также
--[классы событий жестов](AVM2_GESTURE_EVENTS.ru.md). Полный каталог 10.1 ещё
--не реализован. AUTO намеренно сохраняет прежнее поведение.
-+[классы событий жестов](AVM2_GESTURE_EVENTS.ru.md). Полный каталог 10.1 ещё не реализован. Для SWF 10 AUTO намеренно
-+сохраняет прежнее поведение. Каталоги 10.2/10.3 пока предоставляют уже
-+реализованные имена 10.1; новые классы будут добавляться отдельно.
- 
- - `fvm_context_set_avm2_api_profile(context, profile)`: вызывать в потоке
-   владельца до появления канонического фильма, живого домена AVM2,
-@@ -54,9 +58,11 @@
- ## Ограничения
- 
- Это допуск имён классов, обобщённых типов и селекторов, а не полная
--историческая эмуляция API. Полные каталоги 10.0/10.1, версионность
--членов и опкодов, будущие SWF и внешние межверсионные библиотеки
--остаются открытыми. Допуск тегов SWF и AVM1 не меняется. Новые проверки
-+историческая эмуляция API. Полные каталоги 10.0–10.3, версионность членов и опкодов, будущие SWF
-+и внешние межверсионные библиотеки остаются открытыми. Для SWF 11/12
-+допущено лишь прежнее проверяемое подмножество ABC и тегов AVM2;
-+новые теги и опкоды от одного номера версии не становятся доступными.
-+AVM1 не расширяется. SWF 13 и ZWS по-прежнему за границей допуска. Новые проверки
- файловых, сетевых и браузерных разрешений не вводятся; за доступ и
- возможности отвечает хост/Dis VFS. Статическое имя вне каталога
- отклоняется с [FVM_UNSUPPORTED](../include/flashvm/flashvm.h#L48) до исполнения. При отсутствии динамического
-@@ -66,8 +72,10 @@
- 
- ASC-раннер собирает статический пример SampleDataEvent и рефлективный
- пример с поиском по строке с оптимизацией и без неё. Один ABC
--упаковывается в SWF 9 и SWF 10 и проверяется во всех четырёх профилях
--в обоих движках. Тесты смешанных планов и рабочих потоков проверяют
-+упаковывается в SWF 9–12 (FWS и CWS) и проверяется во всех шести
-+профилях в обоих движках: 384 случая с учётом двух режимов ASC и двух
-+исходников. Смешанные планы проверяются в 192 сочетаниях, в том числе
-+при отказах замены фильма. Тесты смешанных планов и рабочих потоков проверяют
- сохранение профиля после GC и требуют нативных входов без fallback при
- наличии JIT.
- 
-diff --git a/flashVM/examples/actionscript/swf10_api_profile/README.ru.md b/flashVM/examples/actionscript/swf10_api_profile/README.ru.md
---- a/flashVM/examples/actionscript/swf10_api_profile/README.ru.md
-+++ b/flashVM/examples/actionscript/swf10_api_profile/README.ru.md
-@@ -1,4 +1,4 @@
--# SWF 9/10 · Рефлексия нативных имён
-+# SWF 9–12 · Рефлексия нативных имён
- 
- [English](README.md) · [API](../../../doc/AVM2_API_PROFILE.ru.md) ·
- [Исходник](ProfileReflectionMovie.as) · [Трасса](ProfileReflectionMovie.trace.txt)
-@@ -16,7 +16,11 @@
- ctest -R '^flashvm_tests_avm2_api_profiles$' -V
- ```
- 
--Проверяются оба исходника, два контейнера, все профили и оба движка.
-+Проверяются оба исходника, SWF 9–12 в FWS/CWS, все шесть профилей и
-+оба движка. AUTO выбирает 10.2 для SWF 11 и 10.3 для SWF 12; старшим
-+контейнерам можно задать младший каталог. Новые классы 10.2/10.3 пока
-+не добавлены. После отказа загрузить SWF 13 или усечённый CWS старый
-+корень остаётся активным.
- Без ASC тест явно пропускается (77). Собранные SWF не добавляются в Git.
- 
- API: ApplicationDomain.currentDomain, hasDefinition, getDefinitionByName,
-diff --git a/flashVM/examples/embedding/avm2_api_profile/README.ru.md b/flashVM/examples/embedding/avm2_api_profile/README.ru.md
---- a/flashVM/examples/embedding/avm2_api_profile/README.ru.md
-+++ b/flashVM/examples/embedding/avm2_api_profile/README.ru.md
-@@ -10,11 +10,14 @@
- ```
- 
- Пример выбирает 10.1 в новом контексте и читает 1001. Можно передать
--auto, 9, 10.0 или 10.1 вместе с фильмом, собранным из своих исходников:
-+auto, 9, 10.0, 10.1, 10.2 или 10.3 вместе с фильмом, собранным из своих исходников:
- 
- ```sh
--./flashvm_examples_embedding_avm2_api_profile_main 10.0 movie.swf
-+./flashvm_examples_embedding_avm2_api_profile_main 10.3 movie.swf
- ```
 +
-+Эффективный каталог ограничен версией SWF: при явном выборе 10.3
-+SWF 10 получает 10.1, SWF 12 — 10.3.
- 
- Проверяются чтение и код допуска, затем контекст уничтожается. Фильм
- не исполняется и не отображается. См. [урок AS3](../../actionscript/swf10_api_profile/README.ru.md).
++def main():
++    parser = argparse.ArgumentParser(description=__doc__)
++    parser.add_argument("--ruffle", type=Path, required=True)
++    parser.add_argument("--runner", type=Path, required=True)
++    parser.add_argument("--source", type=Path, required=True)
++    args = parser.parse_args()
++    with TemporaryDirectory(prefix="flashvm-cursor-") as work:
++        folder = Path(work)
++        jar, imports = build_imports(args.ruffle.resolve(), folder)
++        source = folder / args.source.name
++        shutil.copyfile(args.source, source)
++        for optimized in (False, True):
++            command = ["java", "-cp", jar, "macromedia.asc.embedding.Main",
++                       "-AS3", "-md", "-import", imports]
++            if optimized:
++                command.append("-optimize")
++            subprocess.run(command + [source.name], cwd=folder, check=True,
++                           timeout=asc_timeout(45))
++            abc = source.with_suffix(".abc").read_bytes()
++            if not abc:
++                raise ValueError("Empty ABC")
++            for version in (9, 10, 11, 12):
++                swf = source.with_suffix(".swf")
++                swf.write_bytes(movie(abc, source.stem, version))
++                subprocess.run([args.runner.resolve(), swf], cwd=folder,
++                               check=True, timeout=60)
++
++
++if __name__ == "__main__":
++    main()
+diff --git a/flashVM/cmake/tests/Programs.cmake b/flashVM/cmake/tests/Programs.cmake
+--- a/flashVM/cmake/tests/Programs.cmake
++++ b/flashVM/cmake/tests/Programs.cmake
+@@ -188,6 +188,15 @@
+                     --runner "$<TARGET_FILE:${target}>" --ruffle "${FVM_RUFFLE_ASC_ROOT}" --swf-version 9
+                     --expect-unsupported "${PROJECT_SOURCE_DIR}/examples/actionscript/swf10_string_vectors/StringVectorMovie.as")
+             set_tests_properties(${target}_swf9 PROPERTIES TIMEOUT 300)
++        elseif(target STREQUAL "flashvm_tests_avm2_cursor" AND
++               FVM_RUFFLE_ASC_ROOT AND NOT CMAKE_CROSSCOMPILING)
++            find_package(PythonInterp 3 REQUIRED)
++            add_test(NAME ${target}
++                COMMAND "${PYTHON_EXECUTABLE}"
++                    "${PROJECT_SOURCE_DIR}/tests/fixtures/avm2/swf10/run_cursor.py"
++                    --runner "$<TARGET_FILE:${target}>"
++                    --ruffle "${FVM_RUFFLE_ASC_ROOT}"
++                    --source "${PROJECT_SOURCE_DIR}/examples/actionscript/swf10_mouse_cursor/CursorMovie.as")
+         elseif(target STREQUAL "flashvm_tests_avm2_api_profiles" AND
+                FVM_RUFFLE_ASC_ROOT AND NOT CMAKE_CROSSCOMPILING)
+             find_package(PythonInterp 3 REQUIRED)
+@@ -268,6 +277,7 @@
+               target STREQUAL "flashvm_tests_flv_avc_playback" OR
+               target STREQUAL "flashvm_tests_avm2_avc_playback" OR
+               target STREQUAL "flashvm_tests_avm2_string_vectors" OR
++              target STREQUAL "flashvm_tests_avm2_cursor" OR
+               target STREQUAL "flashvm_tests_avm2_api_profiles" OR
+               target STREQUAL "flashvm_tests_avm2_worker_domains" OR
+               target STREQUAL "flashvm_tests_avm2_desktop_toolbar" OR
+@@ -295,6 +305,7 @@
+             set_tests_properties(${target} PROPERTIES SKIP_RETURN_CODE 77)
+         endif()
+         if((target STREQUAL "flashvm_examples_embedding_movie_raster_poll_main" OR
++            target STREQUAL "flashvm_tests_avm2_cursor" OR
+             target STREQUAL "flashvm_tests_avm2_api_profiles" OR
+             target STREQUAL "flashvm_tests_avm2_touch" OR
+             target STREQUAL "flashvm_tests_avm2_multitouch" OR
+diff --git a/flashVM/doc/AVM2_MOUSE_CURSOR.md b/flashVM/doc/AVM2_MOUSE_CURSOR.md
+new file mode 100644
+--- /dev/null
++++ b/flashVM/doc/AVM2_MOUSE_CURSOR.md
+@@ -0,0 +1,53 @@
++# Standard Mouse cursors (R10)
++
++[Русский](AVM2_MOUSE_CURSOR.ru.md) · [AS3 tutorial](../examples/actionscript/swf10_mouse_cursor/README.md) · [API profiles](AVM2_API_PROFILE.md)
++
++A standard cursor is an opaque-context request, not a window handle or OS
++global. The interpreter and JIT share the C API used by the embedding host.
++Visibility and shape are independent.
++
++| AS3 name | Value | C |
++| --- | --- | --- |
++| MouseCursor.AUTO | auto | `FVM_CURSOR_AUTO` |
++| MouseCursor.ARROW | arrow | `FVM_CURSOR_ARROW` |
++| MouseCursor.BUTTON | button | `FVM_CURSOR_BUTTON` |
++| MouseCursor.HAND | hand | `FVM_CURSOR_HAND` |
++| MouseCursor.IBEAM | ibeam | `FVM_CURSOR_IBEAM` |
++
++`Mouse.cursor` and MouseCursor are admitted from profile 10.0.
++`Mouse.supportsCursor` from 10.1 reports the host declaration.
++`Mouse.supportsNativeCursor` from 10.2 remains false until custom native
++cursor registration is implemented. The calling plan selects the
++profile, not the root movie. An unknown shape string raises ArgumentError
++#2008 and leaves the previous request intact. Hide/Show change visibility only.
++
++## C API
++
++[flashvm/mouse.h](../include/flashvm/mouse.h), independent
++`FVM_CursorState` structure; ABI 4 unchanged. Example:
++
++```c
++FVM_CursorState state;
++FVM_Result status;
++state.struct_size = sizeof(state);
++status = fvm_input_set_cursor_persistent(context, 1);
++if (status == FVM_OK)
++{
++    status = fvm_input_get_cursor_state(context, &state);
++}
++```
++
++Owner-thread calls only. Invalid struct size, shape or non-0/1 declaration
++changes neither state nor output. Initial AUTO, visible, support=false.
++The host declares persistent support only if it can present a persistent
++pointer; pointer events do not depend on that declaration.
++`fvm_input_set_cursor_kind` does not call the OS. A presenter reads the
++snapshot and applies the request using its own implementation.
++
++## Limits
++
++SDL shape application, automatic text/button selection, MouseCursorData,
++custom cursor registration and animation are separate next steps. No
++physical pointer guarantee. No new file, network or browser access checks.
++
++[Historical Mouse API version reference](https://docs.ruffle.rs/en_US/FlashPlatform/reference/actionscript/3/flash/ui/Mouse.html).
+diff --git a/flashVM/examples/actionscript/swf10_mouse_cursor/README.md b/flashVM/examples/actionscript/swf10_mouse_cursor/README.md
+new file mode 100644
+--- /dev/null
++++ b/flashVM/examples/actionscript/swf10_mouse_cursor/README.md
+@@ -0,0 +1,21 @@
++# SWF 10–12 · Standard cursor request
++
++[Русский](README.ru.md) · [API](../../../doc/AVM2_MOUSE_CURSOR.md) · [Source](CursorMovie.as)
++
++Read MouseCursor constants, select hand and ibeam, hide the cursor, and
++verify that an invalid string leaves the shape unchanged. The test host
++explicitly enables/disables persistent pointer support. No physical
++cursor is required for this regression.
++
++Configure with tests and `-DFVM_RUFFLE_ASC_ROOT=/path/to/ruffle`:
++
++```sh
++cmake --build . --target flashvm_tests_avm2_cursor
++ctest -R '^flashvm_tests_avm2_cursor$' -V
++```
++
++192 cases: 4 SWF versions, 6 profiles, 2 host declarations, 2 engines,
++2 ASC modes. Older profiles reject static names. SWFs are generated in a
++temporary directory, no binaries enter Git.
++APIs: Mouse.cursor, Mouse.hide, Mouse.supportsCursor, Mouse.supportsNativeCursor,
++MouseCursor, [shared C API](../../../doc/AVM2_MOUSE_CURSOR.md).
+diff --git a/flashVM/doc/AVM2_MOUSE_CURSOR.ru.md b/flashVM/doc/AVM2_MOUSE_CURSOR.ru.md
+new file mode 100644
+--- /dev/null
++++ b/flashVM/doc/AVM2_MOUSE_CURSOR.ru.md
+@@ -0,0 +1,56 @@
++# Стандартные курсоры Mouse (R10)
++
++[English](AVM2_MOUSE_CURSOR.md) · [Урок AS3](../examples/actionscript/swf10_mouse_cursor/README.ru.md) · [Профили API](AVM2_API_PROFILE.ru.md)
++
++Стандартный курсор — запрос непрозрачного контекста, а не дескриптор
++окна или глобальная переменная системы. Интерпретатор и JIT используют
++тот же C API, что и встраивающий хост. Видимость и форма независимы.
++
++| Имя AS3 | Значение | C |
++| --- | --- | --- |
++| MouseCursor.AUTO | auto | `FVM_CURSOR_AUTO` |
++| MouseCursor.ARROW | arrow | `FVM_CURSOR_ARROW` |
++| MouseCursor.BUTTON | button | `FVM_CURSOR_BUTTON` |
++| MouseCursor.HAND | hand | `FVM_CURSOR_HAND` |
++| MouseCursor.IBEAM | ibeam | `FVM_CURSOR_IBEAM` |
++
++`Mouse.cursor` и класс MouseCursor доступны с профиля 10.0.
++`Mouse.supportsCursor` с 10.1 возвращает декларацию хоста,
++а `Mouse.supportsNativeCursor` с 10.2 пока false: регистрация
++собственных изображений и анимаций ещё не реализована.
++Профиль берётся из вызывающего плана, не из главного фильма.
++Неизвестная строка формы вызывает ArgumentError #2008, прежняя форма
++сохранена. Hide/Show меняют лишь видимость.
++
++## C API
++
++[flashvm/mouse.h](../include/flashvm/mouse.h), новый независимый
++`FVM_CursorState`; ABI 4 не меняется. Например:
++
++```c
++FVM_CursorState state;
++FVM_Result status;
++state.struct_size = sizeof(state);
++status = fvm_input_set_cursor_persistent(context, 1);
++if (status == FVM_OK)
++{
++    status = fvm_input_get_cursor_state(context, &state);
++}
++```
++
++Вызовы — только в потоке владельца. Неверный размер структуры,
++недопустимая форма или не 0/1 не меняют состояние и выход.
++По умолчанию AUTO, видим, support=false. Хост объявляет
++persistent только если умеет показывать постоянный указатель;
++события указателя не зависят от этой декларации. Вызов
++`fvm_input_set_cursor_kind` не обращается к ОС. Хост считывает состояние
++и выполняет отображение своей реализацией.
++
++## Ограничения
++
++Нативный SDL-адаптер формы, автоматический выбор по тексту и кнопкам,
++MouseCursorData, регистрация и анимация курсоров остаются следующими
++работами. Гарантии физического указателя нет. Новых файловых,
++сетевых и браузерных разрешений нет.
++
++[Исторический справочник Mouse (версионность)](https://docs.ruffle.rs/en_US/FlashPlatform/reference/actionscript/3/flash/ui/Mouse.html).
+diff --git a/flashVM/examples/actionscript/swf10_mouse_cursor/README.ru.md b/flashVM/examples/actionscript/swf10_mouse_cursor/README.ru.md
+new file mode 100644
+--- /dev/null
++++ b/flashVM/examples/actionscript/swf10_mouse_cursor/README.ru.md
+@@ -0,0 +1,21 @@
++# SWF 10–12 · Запрос стандартного курсора
++
++[English](README.md) · [API](../../../doc/AVM2_MOUSE_CURSOR.ru.md) · [Исходник](CursorMovie.as)
++
++Пример читает константы MouseCursor, задаёт hand и ibeam, скрывает
++курсор и проверяет, что ошибочная строка не меняет форму.
++Хост теста явно включает и выключает наличие постоянного указателя.
++Физическая иконка не требуется для проверки.
++
++Настройте сборку с тестами и `-DFVM_RUFFLE_ASC_ROOT=/path/to/ruffle`:
++
++```sh
++cmake --build . --target flashvm_tests_avm2_cursor
++ctest -R '^flashvm_tests_avm2_cursor$' -V
++```
++
++Проверяются 192 случая: 4 версии SWF, 6 профилей, 2 декларации хоста,
++2 движка, 2 режима ASC. Старые профили отклоняют статические имена.
++Сборка SWF — во временном каталоге, бинарники в Git не добавляются.
++API: Mouse.cursor, Mouse.hide, Mouse.supportsCursor, Mouse.supportsNativeCursor,
++MouseCursor, [общий C API](../../../doc/AVM2_MOUSE_CURSOR.ru.md).
+diff --git a/ide/reference/as3/en/flash.ui.Mouse.md b/ide/reference/as3/en/flash.ui.Mouse.md
+new file mode 100644
+--- /dev/null
++++ b/ide/reference/as3/en/flash.ui.Mouse.md
+@@ -0,0 +1,11 @@
++# flash.ui.Mouse
++
++[Русский](../ru/flash.ui.Mouse.md)
++
++Static interface for context-owned cursor requests. `hide()` and `show()`
++change visibility. From FP10.0, `cursor` selects a [standard shape](flash.ui.MouseCursor.md);
++an invalid string is rejected. From 10.1, `supportsCursor` reports a host
++declaration. From 10.2, `supportsNativeCursor` is currently false because custom
++cursor images are not implemented.
++
++[Contract](../../../../flashVM/doc/AVM2_MOUSE_CURSOR.md) · [Example](../../../../flashVM/examples/actionscript/swf10_mouse_cursor/README.md)
+diff --git a/ide/reference/as3/en/flash.ui.MouseCursor.md b/ide/reference/as3/en/flash.ui.MouseCursor.md
+new file mode 100644
+--- /dev/null
++++ b/ide/reference/as3/en/flash.ui.MouseCursor.md
+@@ -0,0 +1,9 @@
++# flash.ui.MouseCursor
++
++[Русский](../ru/flash.ui.MouseCursor.md)
++
++Native FP10.0 constant class: AUTO ("auto"), ARROW ("arrow"), BUTTON
++("button"), HAND ("hand"), IBEAM ("ibeam"). Use [Mouse.cursor](flash.ui.Mouse.md)
++to select a standard shape. AUTO leaves the selection to the presenter.
++
++[Contract](../../../../flashVM/doc/AVM2_MOUSE_CURSOR.md)
+diff --git a/ide/reference/as3/ru/flash.ui.Mouse.md b/ide/reference/as3/ru/flash.ui.Mouse.md
+new file mode 100644
+--- /dev/null
++++ b/ide/reference/as3/ru/flash.ui.Mouse.md
+@@ -0,0 +1,11 @@
++# flash.ui.Mouse
++
++[English](../en/flash.ui.Mouse.md)
++
++Статический интерфейс запросов курсора контекста FlashVM.
++`hide()` и `show()` меняют видимость. С FP10.0 `cursor` выбирает
++[стандартную форму](flash.ui.MouseCursor.md); неверная строка отклоняется.
++С 10.1 свойство `supportsCursor` читает декларацию хоста. С 10.2
++`supportsNativeCursor` пока false: собственные изображения курсора не реализованы.
++
++[Контракт](../../../../flashVM/doc/AVM2_MOUSE_CURSOR.ru.md) · [Пример](../../../../flashVM/examples/actionscript/swf10_mouse_cursor/README.ru.md)
+diff --git a/ide/reference/as3/ru/flash.ui.MouseCursor.md b/ide/reference/as3/ru/flash.ui.MouseCursor.md
+new file mode 100644
+--- /dev/null
++++ b/ide/reference/as3/ru/flash.ui.MouseCursor.md
+@@ -0,0 +1,10 @@
++# flash.ui.MouseCursor
++
++[English](../en/flash.ui.MouseCursor.md)
++
++Нативный класс констант профиля FP10.0: AUTO ("auto"), ARROW ("arrow"),
++BUTTON ("button"), HAND ("hand"), IBEAM ("ibeam").
++Используйте [Mouse.cursor](flash.ui.Mouse.md) для выбора формы.
++AUTO передаёт выбор отображающему адаптеру.
++
++[Контракт](../../../../flashVM/doc/AVM2_MOUSE_CURSOR.ru.md)
+diff --git a/flashVM/examples/embedding/cursor_state/main.c b/flashVM/examples/embedding/cursor_state/main.c
+new file mode 100644
+--- /dev/null
++++ b/flashVM/examples/embedding/cursor_state/main.c
+@@ -0,0 +1,59 @@
++/* Copyright (c) 2026 bhgv
++ * EN: Read/change a portable cursor without any window toolkit.
++ * RU: Прочитать и изменить переносимый курсор без оконного SDK.
++ */
++#include "flashvm/mouse.h"
++#include <stdio.h>
++#include <stdlib.h>
++
++
++/* EN: Read the owner-local state and verify its three independent fields.
++ * RU: Прочитать состояние владельца и проверить три независимых поля. */
++static int matches(FVM_Context *context, FVM_CursorKind kind, int visible, int persistent)
++{
++    FVM_CursorState state;
++    state.struct_size = sizeof(state);
++    return fvm_input_get_cursor_state(context, &state) == FVM_OK &&
++        state.kind == kind && state.visible == visible && state.persistent == persistent;
++}
++
++
++int main(void)
++{
++    FVM_Config config;
++    FVM_Runtime *runtime = 0;
++    FVM_Context *first = 0;
++    FVM_Context *other = 0;
++    int previous = 0;
++    int ok;
++
++    ok = fvm_config_init(&config) == FVM_OK &&
++        fvm_runtime_create(&config, &runtime) == FVM_OK &&
++        fvm_context_create(runtime, &first) == FVM_OK &&
++        fvm_context_create(runtime, &other) == FVM_OK &&
++        matches(first, FVM_CURSOR_AUTO, 1, 0) &&
++        matches(other, FVM_CURSOR_AUTO, 1, 0);
++
++    /* EN: A presenter declares a capability and can apply each request itself.
++     * RU: Отображающий адаптер объявляет возможность и сам применяет запрос. */
++    ok = ok && fvm_input_set_cursor_persistent(first, 1) == FVM_OK &&
++        fvm_input_set_cursor_kind(first, FVM_CURSOR_HAND) == FVM_OK &&
++        fvm_input_set_cursor_visible(first, 0, &previous) == FVM_OK &&
++        previous == 1 && matches(first, FVM_CURSOR_HAND, 0, 1) &&
++        matches(other, FVM_CURSOR_AUTO, 1, 0) &&
++        fvm_input_set_cursor_kind(first, FVM_CURSOR_IBEAM) == FVM_OK &&
++        matches(first, FVM_CURSOR_IBEAM, 0, 1) &&
++        fvm_input_set_cursor_visible(first, 1, &previous) == FVM_OK &&
++        previous == 0 && matches(first, FVM_CURSOR_IBEAM, 1, 1);
++
++    fvm_context_destroy(other);
++    fvm_context_destroy(first);
++    fvm_runtime_destroy(runtime);
++    if (!ok)
++    {
++        fputs("Cursor request failed\n", stderr);
++        return EXIT_FAILURE;
++    }
++    puts("PASS independent C90 cursor requests");
++    return EXIT_SUCCESS;
++}
+diff --git a/flashVM/examples/embedding/cursor_state/README.md b/flashVM/examples/embedding/cursor_state/README.md
+new file mode 100644
+--- /dev/null
++++ b/flashVM/examples/embedding/cursor_state/README.md
+@@ -0,0 +1,19 @@
++# Portable C90 cursor
++
++[Русский](README.ru.md) · [API](../../../doc/AVM2_MOUSE_CURSOR.md) · [Source](main.c)
++
++Two independent contexts without SDL, GTK or native windows. The first
++declares persistent support, requests HAND and hides, then requests IBEAM
++and shows. Snapshots of the other context remain unchanged.
++
++Build with examples enabled:
++
++```sh
++cmake --build . --target flashvm_examples_embedding_cursor_state_main
++./flashvm_examples_embedding_cursor_state_main
++```
++
++APIs: `fvm_input_get_cursor_state`, `fvm_input_set_cursor_kind`,
++`fvm_input_set_cursor_persistent`, `fvm_input_set_cursor_visible`,
++VM creation/destruction. See the [contract](../../../doc/AVM2_MOUSE_CURSOR.md)
++and [AS3](../../actionscript/swf10_mouse_cursor/README.md).
+diff --git a/flashVM/examples/embedding/cursor_state/README.ru.md b/flashVM/examples/embedding/cursor_state/README.ru.md
+new file mode 100644
+--- /dev/null
++++ b/flashVM/examples/embedding/cursor_state/README.ru.md
+@@ -0,0 +1,19 @@
++# Переносимый курсор C90
++
++[English](README.md) · [API](../../../doc/AVM2_MOUSE_CURSOR.ru.md) · [Исходник](main.c)
++
++Два независимых контекста без SDL, GTK и системного окна. В первом
++объявляется поддержка указателя, устанавливается HAND и скрытие,
++затем IBEAM и показ. Снимки второго контекста неизменны.
++
++В сборке с включёнными примерами:
++
++```sh
++cmake --build . --target flashvm_examples_embedding_cursor_state_main
++./flashvm_examples_embedding_cursor_state_main
++```
++
++API: `fvm_input_get_cursor_state`, `fvm_input_set_cursor_kind`,
++`fvm_input_set_cursor_persistent`, `fvm_input_set_cursor_visible`,
++создание и уничтожение VM. См. [контракт](../../../doc/AVM2_MOUSE_CURSOR.ru.md)
++и [AS3](../../actionscript/swf10_mouse_cursor/README.ru.md).
+diff --git a/flashVM/src/capi/flashvm_c.cpp b/flashVM/src/capi/flashvm_c.cpp
+--- a/flashVM/src/capi/flashvm_c.cpp
++++ b/flashVM/src/capi/flashvm_c.cpp
+@@ -267,6 +267,8 @@
+     context->clip_input_dispatching = false;
+     context->mouse_dispatching = false;
+     context->cursor_visible = true;
++    context->cursor_kind = FVM_CURSOR_AUTO;
++    context->cursor_persistent = false;
+     context->avm2_sampler = 0;
+     context->avm2_sample_frame = 0;
+     context->avm2_sample_identity = 0;
+diff --git a/flashVM/src/avm2/builtin_version.hpp b/flashVM/src/avm2/builtin_version.hpp
+--- a/flashVM/src/avm2/builtin_version.hpp
++++ b/flashVM/src/avm2/builtin_version.hpp
+@@ -16,7 +16,7 @@
+  * RU: Геометрия SWF 10, типизированные векторы, селекторы Graphics, FTE и аудиособытия. */
+ inline bool swf10_native(GlobalNative id)
+ {
+-    return id == NativeGraphicsShaderFill || (id >= NativeShader && id <= NativeShaderFilter) || id == NativeTextLine || (id >= NativeFontMetrics && id <= NativeTextBlock) || (id >= NativeFontDescription && id <= NativeGraphicElement) || id == NativeSampleDataEvent || id == NativeShaderEvent || vector_class_id(id) || id == NativeProjection || id == NativeUtils3D ||
++    return id == NativeMouseCursor || id == NativeGraphicsShaderFill || (id >= NativeShader && id <= NativeShaderFilter) || id == NativeTextLine || (id >= NativeFontMetrics && id <= NativeTextBlock) || (id >= NativeFontDescription && id <= NativeGraphicElement) || id == NativeSampleDataEvent || id == NativeShaderEvent || vector_class_id(id) || id == NativeProjection || id == NativeUtils3D ||
+         id == NativeVector3D || id == NativeMatrix3D || id == NativeOrientation3D ||
+         swf10_option_class(id) || (id >= NativeGraphicsPath && id <= NativeIGraphicsFill) ||
+         (id >= NativeGraphicsBitmapFill && id <= NativeIGraphicsStroke);
 diff --git a/README.md b/README.md
 --- a/README.md
 +++ b/README.md
-@@ -12,7 +12,7 @@
+@@ -12,8 +12,10 @@
  
  [First steps / Первые шаги](README-FIRSTSTEPS.md) · [English](README-FIRSTSTEPS.en.md)
  
--Development version **0.2641**. [Русская версия](README.ru.md).
-+Development version **0.2642**. [Русская версия](README.ru.md).
+-Development version **0.2642**. [Русская версия](README.ru.md).
++Development version **0.2643**. [Русская версия](README.ru.md).
  [Source-only builds and binary policy](docs/SOURCE-ONLY.md)
++
++[Standard cursor requests](flashVM/doc/AVM2_MOUSE_CURSOR.md).
  
  
+ [FTE content groups and editing](flashVM/doc/AVM2_SWF10_GROUP_ELEMENT.md) · [TextBlock ownership and paragraph configuration](flashVM/doc/AVM2_SWF10_TEXT_BLOCK.md) · [Native FTE line composition](flashVM/doc/AVM2_FTE_LINE_LAYOUT.md) · [Native TextLine display](flashVM/doc/AVM2_SWF10_TEXT_LINE.md) · [FTE atoms and validity](flashVM/doc/AVM2_FTE_ATOMS.md) · [TextBlock boundary navigation](flashVM/doc/AVM2_FTE_BOUNDARY.md) · [Homogeneous group layout](flashVM/doc/AVM2_FTE_GROUP_LAYOUT.md) · [Mixed FTE faces](flashVM/doc/AVM2_FTE_MIXED_FACES.md). · [FTE mixed colors and opacity](flashVM/doc/AVM2_FTE_MIXED_PAINT.md) · [FTE tab stops and anchors](flashVM/doc/AVM2_FTE_START_TABS.md) · [FTE interword justification](flashVM/doc/AVM2_FTE_SPACE_JUSTIFIER.md)
 diff --git a/README.ru.md b/README.ru.md
 --- a/README.ru.md
 +++ b/README.ru.md
-@@ -16,7 +16,7 @@
+@@ -16,8 +16,10 @@
  
  [First steps / Первые шаги](README-FIRSTSTEPS.md) · [English](README-FIRSTSTEPS.en.md)
  
--Версия разработки **0.2641**. [English](README.md).
-+Версия разработки **0.2642**. [English](README.md).
+-Версия разработки **0.2642**. [English](README.md).
++Версия разработки **0.2643**. [English](README.md).
  [Сборка из исходников и запрет бинарей в Git](docs/SOURCE-ONLY.ru.md)
++
++[Стандартные курсоры](flashVM/doc/AVM2_MOUSE_CURSOR.ru.md).
  
  
+ [Группы содержимого FTE и редактирование](flashVM/doc/AVM2_SWF10_GROUP_ELEMENT.ru.md) · [Владение TextBlock и настройки абзаца](flashVM/doc/AVM2_SWF10_TEXT_BLOCK.ru.md) · [Нативная компоновка строки FTE](flashVM/doc/AVM2_FTE_LINE_LAYOUT.ru.md) · [Нативные строки TextLine](flashVM/doc/AVM2_SWF10_TEXT_LINE.ru.md) · [Атомы и validity FTE](flashVM/doc/AVM2_FTE_ATOMS.ru.md) · [Навигация TextBlock](flashVM/doc/AVM2_FTE_BOUNDARY.ru.md) · [Компоновка однородной группы](flashVM/doc/AVM2_FTE_GROUP_LAYOUT.ru.md) · [Разные шрифты FTE](flashVM/doc/AVM2_FTE_MIXED_FACES.ru.md). · [Разные цвета и прозрачность FTE](flashVM/doc/AVM2_FTE_MIXED_PAINT.ru.md) · [Привязки табуляции FTE](flashVM/doc/AVM2_FTE_START_TABS.ru.md) · [Межсловное выравнивание FTE](flashVM/doc/AVM2_FTE_SPACE_JUSTIFIER.ru.md)
 diff --git a/flashVM/README.md b/flashVM/README.md
 --- a/flashVM/README.md
 +++ b/flashVM/README.md
-@@ -16,7 +16,7 @@
+@@ -16,9 +16,11 @@
  
  [Source-only builds and binary policy](../docs/SOURCE-ONLY.md)
  
--Development version **0.2641** (see [VERSION.txt](VERSION.txt)). New commit subjects
-+Development version **0.2642** (see [VERSION.txt](VERSION.txt)). New commit subjects
+-Development version **0.2642** (see [VERSION.txt](VERSION.txt)). New commit subjects
++Development version **0.2643** (see [VERSION.txt](VERSION.txt)). New commit subjects
  start with `v<version> ` and an English description. Increase the subversion before each
  commit and append `-v<version>` before `.zip` in delivered source/Git archive names.
++
++[Standard cursor requests](doc/AVM2_MOUSE_CURSOR.md).
+ 
+ [FTE content groups and editing](doc/AVM2_SWF10_GROUP_ELEMENT.md) · [TextBlock ownership and paragraph configuration](doc/AVM2_SWF10_TEXT_BLOCK.md) · [Native FTE line composition](doc/AVM2_FTE_LINE_LAYOUT.md) · [Native TextLine display](doc/AVM2_SWF10_TEXT_LINE.md) · [FTE atoms and validity](doc/AVM2_FTE_ATOMS.md) · [TextBlock boundary navigation](doc/AVM2_FTE_BOUNDARY.md) · [Homogeneous group layout](doc/AVM2_FTE_GROUP_LAYOUT.md) · [Mixed FTE faces](doc/AVM2_FTE_MIXED_FACES.md). · [FTE mixed colors and opacity](doc/AVM2_FTE_MIXED_PAINT.md) · [FTE tab stops and anchors](doc/AVM2_FTE_START_TABS.md) · [FTE interword justification](doc/AVM2_FTE_SPACE_JUSTIFIER.md)
  
 diff --git a/flashVM/README.ru.md b/flashVM/README.ru.md
 --- a/flashVM/README.ru.md
 +++ b/flashVM/README.ru.md
-@@ -16,7 +16,7 @@
+@@ -16,9 +16,11 @@
  
  [Сборка из исходников и запрет бинарей в Git](../docs/SOURCE-ONLY.ru.md)
  
--Версия разработки **0.2641** ([VERSION.txt](VERSION.txt)). Текущие этапы
-+Версия разработки **0.2642** ([VERSION.txt](VERSION.txt)). Текущие этапы
+-Версия разработки **0.2642** ([VERSION.txt](VERSION.txt)). Текущие этапы
++Версия разработки **0.2643** ([VERSION.txt](VERSION.txt)). Текущие этапы
  [роудмапа](doc/ROADMAP.md) остаются открытыми; текущие доказательства и
  ограничения описаны в [приёмке](doc/RELEASE_ACCEPTANCE.md).
++
++[Стандартные курсоры](doc/AVM2_MOUSE_CURSOR.ru.md).
+ 
+ [Группы содержимого FTE и редактирование](doc/AVM2_SWF10_GROUP_ELEMENT.ru.md) · [Владение TextBlock и настройки абзаца](doc/AVM2_SWF10_TEXT_BLOCK.ru.md) · [Нативная компоновка строки FTE](doc/AVM2_FTE_LINE_LAYOUT.ru.md) · [Нативные строки TextLine](doc/AVM2_SWF10_TEXT_LINE.ru.md) · [Атомы и validity FTE](doc/AVM2_FTE_ATOMS.ru.md) · [Навигация TextBlock](doc/AVM2_FTE_BOUNDARY.ru.md) · [Компоновка однородной группы](doc/AVM2_FTE_GROUP_LAYOUT.ru.md) · [Разные шрифты FTE](doc/AVM2_FTE_MIXED_FACES.ru.md). · [Разные цвета и прозрачность FTE](doc/AVM2_FTE_MIXED_PAINT.ru.md) · [Привязки табуляции FTE](doc/AVM2_FTE_START_TABS.ru.md) · [Межсловное выравнивание FTE](doc/AVM2_FTE_SPACE_JUSTIFIER.ru.md)
  
 diff --git a/flashVM/VERSION.txt b/flashVM/VERSION.txt
 --- a/flashVM/VERSION.txt
 +++ b/flashVM/VERSION.txt
 @@ -1,1 +1,1 @@
--0.2641
-+0.2642
+-0.2642
++0.2643
 diff --git a/flashVM/doc/SWF13_3D_PROGRESS.md b/flashVM/doc/SWF13_3D_PROGRESS.md
 --- a/flashVM/doc/SWF13_3D_PROGRESS.md
 +++ b/flashVM/doc/SWF13_3D_PROGRESS.md
-@@ -4,6 +4,19 @@
+@@ -4,6 +4,20 @@
  
  [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
  
-+## 0.2642 — R10 · SWF 11/12 containers and FP10.2/10.3 levels
++## 0.2643 — R10 · Standard cursor requests
 +
-+FWS/CWS 11/12 admit the existing verified AVM2 subset. The declaring
-+container caps the native-name profile; AUTO for SWF 10 remains 10.0,
-+for 11/12 it selects 10.2/10.3. One static/reflection gate preserves
-+independent plans. ABI 4 is unchanged. Regressions: 192 independent
-+plan combinations, 384 real AS3 FWS/CWS cases in both engines; rejected
-+SWF 13 and truncated CWS leave the active root unchanged.
-+[API](AVM2_API_PROFILE.md) · [C](../examples/embedding/avm2_api_profile/README.md) · [AS3](../examples/actionscript/swf10_api_profile/README.md).
++MouseCursor and Mouse.cursor are admitted from profile 10.0. Shape,
++visibility and persistent pointer capability are separate context C API
++state. supportsCursor from 10.1 reports the host declaration;
++supportsNativeCursor from 10.2 is false for now. Member admission follows
++the calling plan; an invalid shape leaves the request unchanged. Source
++AS3 tests use both engines; C90 demonstrates independent contexts
++without window SDKs.
++[Contract](AVM2_MOUSE_CURSOR.md) · [AS3](../examples/actionscript/swf10_mouse_cursor/README.md) · [C](../examples/embedding/cursor_state/README.md).
 +
-+R10 remains open: new StageVideo, MouseCursorData, enhanced microphone
-+and actual host adapters. AVM1 admission is not extended.
++R10 is open: SDL application, automatic shape selection by target,
++MouseCursorData, custom registration/animation, StageVideo and enhanced microphone.
 +
- ## 0.2641 — R09 · Progressive H.264 (AVC) through the pinned MEDIA SDK
+ ## 0.2642 — R10 · SWF 11/12 containers and FP10.2/10.3 levels
  
- FLV codec 7 uses the shared native NetStream path and validates avcC, signed
-@@ -12,6 +25,8 @@
- IDR presentation timestamps. The source-built fixture and AS3 movie exercise
- both engines, partial delivery, render and NO_MEDIA rejection.
- [Guide](FLV_AVC_PLAYBACK.md) · [Tutorial](../examples/actionscript/swf10_avc_playback/README.md).
+ FWS/CWS 11/12 admit the existing verified AVM2 subset. The declaring
+@@ -13,6 +27,8 @@
+ plan combinations, 384 real AS3 FWS/CWS cases in both engines; rejected
+ SWF 13 and truncated CWS leave the active root unchanged.
+ [API](AVM2_API_PROFILE.md) · [C](../examples/embedding/avm2_api_profile/README.md) · [AS3](../examples/actionscript/swf10_api_profile/README.md).
 +
-+[CI 52094500704](https://github.com/bhgv/flashVM/actions/runs/52094500704): x86-64/ARM64 6/6 CTest, 12 frames and 11 native JIT entries with zero fallback on each (both ASC modes), NO_MEDIA; ARM64 CMake 3.10.3. [Commit 18e620ab](https://github.com/bhgv/flashVM/commit/18e620ab0ef008974e70e4067c54069e3dd9f615) verified in master.
++[CI 52096639549](https://github.com/bhgv/flashVM/actions/runs/52096639549): 337 passed CTest on each x86-64/ARM64, one worker_domains skip each; 384 source AS3 cases and 192 plan combinations, native JIT and ARM64 CMake 3.10.3. [Commit 807090ca](https://github.com/bhgv/flashVM/commit/807090ca02fc362c554554ee5290cb28308e7622) verified in master.
  
- R09 remains open: changing AVC configuration, MP4-specific NetStream support,
- historical temporal parity, physical touch/audio/video and hardware backends.
+ R10 remains open: new StageVideo, MouseCursorData, enhanced microphone
+ and actual host adapters. AVM1 admission is not extended.
 diff --git a/flashVM/doc/SWF_HOST_LIMITS.md b/flashVM/doc/SWF_HOST_LIMITS.md
 --- a/flashVM/doc/SWF_HOST_LIMITS.md
 +++ b/flashVM/doc/SWF_HOST_LIMITS.md
-@@ -265,6 +265,7 @@
+@@ -265,7 +265,8 @@
  | L184 / 0.2639 | Exact String and nested String vectors; AMF3 object-vector wire aliases for String/Object; codec checks selected profile. | No generic user-class vectors or third nesting level; nested String vectors are not AMF3-serializable. Unknown aliases still reject; multiple aliases use the existing registry's first match rather than historical replacement. No physical gesture support yet. Local executor unavailable; CI with source-only movies. [Initial ARM64 run](https://github.com/bhgv/flashVM/actions/runs/52085954287) passed all 18 existing regressions including AMF3 profile admission; ASC rejected the duplicate static fromCharCode trait. Resolve the String class dynamically in the new fixture and rerun. |
  | L185 / 0.2640 | Six recognized gesture types admit explicit host injection and a copied FIFO; exact detached capability vector by host declaration; both stage points snapshotted. | No physical device recognition or automatic mode routing; pan offsets supplied in AS3 units, swipe direction normalized; command modifier and historical 3D or platform parity pending. Existing mouse recognizer and host/Dis access rules unchanged. Local executor remains unavailable; CI source-built tests. Initial ARM64 compile found two remaining calls to the extracted stage helper in input_cancel.inc; corrected before publication. |
  | L186 / 0.2641 | Progressive H.264 via pinned MEDIA SDK; counted avcC/NAL, signed composition, delayed output and IDR seek. | Changed avcC, non-IDR seek anchors, MP4-specific NetStream demux, physical A/V latency and historical player acceptance remain open. No new public file/media access grant. Local executor unavailable; validate source-generated B pictures and native engines via CI. |
-+| L187 / 0.2642 | FWS/CWS 11/12 admit only the implemented AVM2 subset; 10.2/10.3 levels prepared for new names. | StageVideo, native cursor additions, enhanced microphone and physical devices still need implementation/verification. SWF 13/ZWS and new tags are not automatically admitted. Local executor unavailable, CI validation. [API profiles](AVM2_API_PROFILE.md). |
+-| L187 / 0.2642 | FWS/CWS 11/12 admit only the implemented AVM2 subset; 10.2/10.3 levels prepared for new names. | StageVideo, native cursor additions, enhanced microphone and physical devices still need implementation/verification. SWF 13/ZWS and new tags are not automatically admitted. Local executor unavailable, CI validation. [API profiles](AVM2_API_PROFILE.md). |
++| L187 / 0.2642 | FWS/CWS 11/12 admit only the implemented AVM2 subset; 10.2/10.3 levels prepared for new names. | StageVideo, native cursor additions, enhanced microphone and physical devices still need implementation/verification. SWF 13/ZWS and new tags are not automatically admitted. Local executor unavailable, CI validation. [API profiles](AVM2_API_PROFILE.md). CI 52096639549: one `avm2_worker_domains` skip per architecture; `build-worker-domains.sh` requires FLEX_HOME and playerglobal 9.0 and the movies were not prepared. Local executor restart failed (409 environment_offline), followed by an executor configuration query failure. Other 337 tests passed per architecture. |
++| L188 / 0.2643 | Standard shape and persistent cursor capability via shared C API. | Physical SDL shape application, custom cursors, AUTO target selection, devices and historical error edges remain open. [Contract](AVM2_MOUSE_CURSOR.md). |
  
  <!-- source-links:start -->
  ## Исходники / Source declarations
+diff --git a/flashVM/doc/AVM2_API_PROFILE.md b/flashVM/doc/AVM2_API_PROFILE.md
+--- a/flashVM/doc/AVM2_API_PROFILE.md
++++ b/flashVM/doc/AVM2_API_PROFILE.md
+@@ -30,6 +30,9 @@
+ existing SWF 10 behavior. The 10.2/10.3 catalogues currently expose the
+ implemented 10.1 names; new native classes will be added separately.
+ 
++[MouseCursor and Mouse.cursor](AVM2_MOUSE_CURSOR.md) belong to the 10.0
++catalogue; supportsCursor / supportsNativeCursor are versioned separately.
++
+ - `fvm_context_set_avm2_api_profile(context, profile)`: owner-thread only,
+   before a canonical movie, live AVM2 domain or active task/import exists.
+   Returns [FVM_OK](../include/flashvm/flashvm.h#L44) or [FVM_INVALID_ARGUMENT](../include/flashvm/flashvm.h#L47). Failure preserves the selection.
 diff --git a/flashVM/doc/SWF13_3D_PROGRESS.ru.md b/flashVM/doc/SWF13_3D_PROGRESS.ru.md
 --- a/flashVM/doc/SWF13_3D_PROGRESS.ru.md
 +++ b/flashVM/doc/SWF13_3D_PROGRESS.ru.md
@@ -924,60 +1140,105 @@ diff --git a/flashVM/doc/SWF13_3D_PROGRESS.ru.md b/flashVM/doc/SWF13_3D_PROGRESS
  
  [English](SWF13_3D_PROGRESS.md) · [Роадмап R01–R55](SWF13_3D_ROADMAP.ru.md)
  
-+## 0.2642 — R10 · Контейнеры SWF 11/12 и уровни FP10.2/10.3
++## 0.2643 — R10 · Стандартные запросы курсора
 +
-+FWS/CWS 11/12 допускаются для прежнего проверенного подмножества AVM2.
-+Номер контейнера задаёт потолок имён; AUTO для SWF 10 остаётся 10.0,
-+для 11/12 — 10.2/10.3. Общий фильтр статического и динамического
-+разрешения сохраняет изоляцию планов. ABI 4 не меняется. Регрессии:
-+192 сочетания независимых планов, 384 случая настоящих AS3 FWS/CWS
-+в двух движках; отказ SWF 13 и усечённого CWS не подменяет корень.
-+[API](AVM2_API_PROFILE.ru.md) · [C](../examples/embedding/avm2_api_profile/README.ru.md) · [AS3](../examples/actionscript/swf10_api_profile/README.ru.md).
++MouseCursor и Mouse.cursor доступны с профиля 10.0. Форма, видимость и
++поддержка постоянного указателя разделены в C API контекста.
++supportsCursor с 10.1 читает декларацию хоста, supportsNativeCursor с
++10.2 пока false. Версионность берётся из вызывающего плана; ошибочная
++форма не меняет запрос. Исходный AS3 тест выполняется через оба движка,
++C90 показывает независимые контексты без оконных SDK.
++[Контракт](AVM2_MOUSE_CURSOR.ru.md) · [AS3](../examples/actionscript/swf10_mouse_cursor/README.ru.md) · [C](../examples/embedding/cursor_state/README.ru.md).
 +
-+R10 открыт: реализация новых API StageVideo, MouseCursorData, улучшенного
-+микрофона и конкретных хостовых адаптеров. Допуск AVM1 не расширен.
++R10 открыт: SDL-применение формы, автоматический курсор по цели,
++MouseCursorData, регистрация и анимация, StageVideo и enhanced microphone.
 +
- ## 0.2641 — R09 · Прогрессивный H.264 (AVC) через закреплённый SDK MEDIA
+ ## 0.2642 — R10 · Контейнеры SWF 11/12 и уровни FP10.2/10.3
  
- Кодек FLV 7 использует общий нативный NetStream, проверяет avcC, знаковое
-@@ -12,6 +25,8 @@
- перемотка по PTS IDR. Исходные тесты и AS3-ролик проверяют оба движка,
- порции, растеризацию и отказ NO_MEDIA.
- [Руководство](FLV_AVC_PLAYBACK.ru.md) · [Туториал](../examples/actionscript/swf10_avc_playback/README.ru.md).
+ FWS/CWS 11/12 допускаются для прежнего проверенного подмножества AVM2.
+@@ -13,6 +26,8 @@
+ 192 сочетания независимых планов, 384 случая настоящих AS3 FWS/CWS
+ в двух движках; отказ SWF 13 и усечённого CWS не подменяет корень.
+ [API](AVM2_API_PROFILE.ru.md) · [C](../examples/embedding/avm2_api_profile/README.ru.md) · [AS3](../examples/actionscript/swf10_api_profile/README.ru.md).
 +
-+[CI 52094500704](https://github.com/bhgv/flashVM/actions/runs/52094500704): x86-64/ARM64 6/6 CTest, на каждом 12 кадров, 11 нативных входов JIT без fallback (оба режима ASC), NO_MEDIA; ARM64 CMake 3.10.3. [Коммит 18e620ab](https://github.com/bhgv/flashVM/commit/18e620ab0ef008974e70e4067c54069e3dd9f615) проверен в master.
++[CI 52096639549](https://github.com/bhgv/flashVM/actions/runs/52096639549): по 337 пройденных CTest на x86-64/ARM64, один пропуск worker_domains на каждой; 384 исходных AS3 случая и 192 комбинации планов, нативный JIT, ARM64 CMake 3.10.3. [Коммит 807090ca](https://github.com/bhgv/flashVM/commit/807090ca02fc362c554554ee5290cb28308e7622) проверен в master.
  
- R09 открыт: смена конфигурации AVC, специфическая поддержка MP4 в NetStream,
- историческая временная совместимость, реальные touch/audio/video и аппаратные backend.
+ R10 открыт: реализация новых API StageVideo, MouseCursorData, улучшенного
+ микрофона и конкретных хостовых адаптеров. Допуск AVM1 не расширен.
 diff --git a/flashVM/doc/SWF_HOST_LIMITS.ru.md b/flashVM/doc/SWF_HOST_LIMITS.ru.md
 --- a/flashVM/doc/SWF_HOST_LIMITS.ru.md
 +++ b/flashVM/doc/SWF_HOST_LIMITS.ru.md
-@@ -265,6 +265,7 @@
+@@ -265,7 +265,8 @@
  | L184 / 0.2639 | Точные String и вложенные String Vector; псевдонимы объектных Vector String/Object в AMF3; учёт выбранного профиля кодеком. | Нет Vector пользовательских классов и третьего уровня; вложенные векторы String не сериализуются в AMF3. Неизвестные псевдонимы пока отклоняются; из нескольких выбирается первый по существующему реестру, а не по исторической замене. Нет физической поддержки жестов. Локальная среда недоступна; CI с роликами из исходников. Первая сборка ARM64 обнаружила два оставшихся вызова выделенного помощника сцены в input_cancel.inc; исправлено до публикации. [Первый ARM64-прогон](https://github.com/bhgv/flashVM/actions/runs/52085954287) прошёл все 18 существующих регрессий, включая допуск AMF3 по профилю; ASC отклонил двойное объявление статического fromCharCode. Разрешить класс String динамически в новом тесте и повторить запуск. |
  | L185 / 0.2640 | Шесть распознанных жестов допускают явную доставку хостом и FIFO-копии; точный независимый вектор возможностей по декларации; снимки обеих точек сцены. | Нет аппаратного распознавания и автоматической маршрутизации режимов; смещения pan в единицах AS3 от хоста, направление swipe нормализовано; модификатор command, историческая совместимость 3D и платформы ещё открыты. Прежний распознаватель мыши и правила доступа хоста/Dis не меняются. Локальная среда недоступна; CI с роликами из исходников. Первая сборка ARM64 обнаружила два оставшихся вызова выделенного помощника сцены в input_cancel.inc; исправлено до публикации. |
  | L186 / 0.2641 | Прогрессивный H.264 через закреплённый SDK MEDIA; счётные avcC/NAL, знаковая композиция, задержанный показ и IDR-перемотка. | Смена avcC, точки перемотки без IDR, демультиплексор MP4 NetStream, аппаратная задержка A/V и историческая приёмка открыты. Нового разрешения доступа нет. Локальная среда недоступна; проверка B-кадров из исходников и нативных движков через CI. |
-+| L187 / 0.2642 | Допуск FWS/CWS 11/12 лишь для реализованного подмножества AVM2; профили 10.2/10.3 готовы к добавлению имён. | StageVideo, новые курсоры, enhanced microphone и физические устройства ещё не реализованы/не проверены. SWF 13/ZWS и новые теги не допускаются автоматически. Локальная среда недоступна, проверка CI. [Профили API](AVM2_API_PROFILE.ru.md). |
+-| L187 / 0.2642 | Допуск FWS/CWS 11/12 лишь для реализованного подмножества AVM2; профили 10.2/10.3 готовы к добавлению имён. | StageVideo, новые курсоры, enhanced microphone и физические устройства ещё не реализованы/не проверены. SWF 13/ZWS и новые теги не допускаются автоматически. Локальная среда недоступна, проверка CI. [Профили API](AVM2_API_PROFILE.ru.md). |
++| L187 / 0.2642 | Допуск FWS/CWS 11/12 лишь для реализованного подмножества AVM2; профили 10.2/10.3 готовы к добавлению имён. | StageVideo, новые курсоры, enhanced microphone и физические устройства ещё не реализованы/не проверены. SWF 13/ZWS и новые теги не допускаются автоматически. Локальная среда недоступна, проверка CI. [Профили API](AVM2_API_PROFILE.ru.md). CI 52096639549: один пропуск `avm2_worker_domains` на каждой архитектуре; `build-worker-domains.sh` требует FLEX_HOME и playerglobal 9.0, фильмы не подготовлены. Локальная среда не восстановилась (409 environment_offline), затем отказ запроса конфигурации исполнителя. Остальные 337 тестов прошли на каждой. |
++| L188 / 0.2643 | Стандартная форма и capability постоянного указателя через общий C API. | Форма физического SDL-указателя пока не привязана; custom native cursor, AUTO по цели, устройства и исторические числовые ошибки открыты. [Контракт](AVM2_MOUSE_CURSOR.ru.md). |
  
  <!-- source-links:start -->
  ## Исходники / Source declarations
+diff --git a/flashVM/doc/AVM2_API_PROFILE.ru.md b/flashVM/doc/AVM2_API_PROFILE.ru.md
+--- a/flashVM/doc/AVM2_API_PROFILE.ru.md
++++ b/flashVM/doc/AVM2_API_PROFILE.ru.md
+@@ -30,6 +30,9 @@
+ сохраняет прежнее поведение. Каталоги 10.2/10.3 пока предоставляют уже
+ реализованные имена 10.1; новые классы будут добавляться отдельно.
+ 
++[MouseCursor и Mouse.cursor](AVM2_MOUSE_CURSOR.ru.md) входят в каталог 10.0;
++члены supportsCursor / supportsNativeCursor версионируются отдельно.
++
+ - `fvm_context_set_avm2_api_profile(context, profile)`: вызывать в потоке
+   владельца до появления канонического фильма, живого домена AVM2,
+   активной задачи или импорта. Возвращает [FVM_OK](../include/flashvm/flashvm.h#L44) либо [FVM_INVALID_ARGUMENT](../include/flashvm/flashvm.h#L47).
 diff --git a/flashVM/examples/README.md b/flashVM/examples/README.md
 --- a/flashVM/examples/README.md
 +++ b/flashVM/examples/README.md
-@@ -15,7 +15,7 @@
-     - [shared_mutex.as](#example-actionscript-shared_mutex-as) — <small><em>Общий mutex и канал между worker</em></small>
-     - [sprite_resources.as](#example-actionscript-sprite_resources-as) — <small><em>Экземпляры спрайта из ресурсов SWF</em></small>
-   - [swf10](#group-actionscript-swf10)
--    - [swf10_api_profile](#example-actionscript-swf10_api_profile) — <small><em>Каталог имён AVM2 / AVM2 name catalogue</em></small>
-+    - [swf10_api_profile](#example-actionscript-swf10_api_profile) — <small><em>SWF 9–12: каталог имён AVM2 / AVM2 name catalogue</em></small>
-     - [swf10_attached_projection](#example-actionscript-swf10_attached_projection) — <small><em>Привязанная камера и живые обёртки / Attached camera and live proxies</em></small>
-     - [swf10_avc_playback](#example-actionscript-swf10_avc_playback) — <small><em>Прогрессивный AVC и B-кадры / Progressive AVC and B frames</em></small>
-     - [swf10_content_element](#example-actionscript-swf10_content_element) — <small><em>Листья FTE и UTF-16 / FTE leaves and UTF-16</em></small>
-@@ -96,7 +96,7 @@
-     - [resource_debugger](#example-debugger-resource_debugger) — <small><em>Два наблюдателя, claim и продолжение через очередь</em></small>
+@@ -73,6 +73,7 @@
+     - [swf10_spatial_bounds](#example-actionscript-swf10_spatial_bounds) — <small><em>Пространственные границы сцены / Projected Stage bounds</em></small>
+     - [swf10_spatial_copy](#example-actionscript-swf10_spatial_copy) — <small><em>Копирование пространственного Transform / Spatial Transform copy</em></small>
+     - [swf10_spatial_hit](#example-actionscript-swf10_spatial_hit) — <small><em>Пространственное попадание в форму / Spatial shape point query</em></small>
++    - [swf10_mouse_cursor](#example-actionscript-swf10_mouse_cursor) — <small><em>Стандартные запросы курсора / Standard cursor requests</em></small>
+     - [swf10_multitouch](#example-actionscript-swf10_multitouch) — <small><em>Возможности хоста и режим касаний / Host capabilities and requested touch mode</em></small>
+     - [swf10_projective_mesh](#example-actionscript-swf10_projective_mesh) — <small><em>Перспективный bitmap mesh / Projected bitmap mesh</em></small>
+     - [swf10_projective_paint](#example-actionscript-swf10_projective_paint) — <small><em>Перспективные заливки / Projective path paint</em></small>
+@@ -97,6 +98,7 @@
      - [source_breakpoints](#example-debugger-source_breakpoints) — <small><em>SWF/SWD, breakpoint и строка исходника</em></small>
  - [embedding](#group-embedding)
--  - [avm2_api_profile](#example-embedding-avm2_api_profile) — <small><em>Выбор профиля имён / Name profile selection</em></small>
-+  - [avm2_api_profile](#example-embedding-avm2_api_profile) — <small><em>Выбор профиля 9–10.3 / Name profile selection</em></small>
+   - [avm2_api_profile](#example-embedding-avm2_api_profile) — <small><em>Выбор профиля 9–10.3 / Name profile selection</em></small>
++  - [cursor_state](#example-embedding-cursor_state) — <small><em>Независимые запросы курсора / Independent cursor requests</em></small>
    - [channels](#group-embedding-channels)
      - [channel_cpp98](#example-embedding-channel_cpp98) — <small><em>RAII-владение каналом в C++98</em></small>
      - [channel_values](#example-embedding-channel_values) — <small><em>Копирование и освобождение channel handle</em></small>
+@@ -1081,6 +1083,15 @@
+ 
+ [SpatialHitTutorial.as](actionscript/swf10_spatial_hit/SpatialHitTutorial.as), [hitTestPoint](../doc/AVM2_DISPLAYOBJECT_SPATIAL_HIT.md) / [RU](../doc/AVM2_DISPLAYOBJECT_SPATIAL_HIT.ru.md).
+ 
++<a id="example-actionscript-swf10_mouse_cursor"></a>
++
++#### swf10_mouse_cursor
++
++Стандартная форма и видимость / Standard shape and visibility.
++[README EN](actionscript/swf10_mouse_cursor/README.md) / [RU](actionscript/swf10_mouse_cursor/README.ru.md).
++[CursorMovie.as](actionscript/swf10_mouse_cursor/CursorMovie.as),
++[API](../doc/AVM2_MOUSE_CURSOR.md) / [RU](../doc/AVM2_MOUSE_CURSOR.ru.md).
++
+ <a id="example-actionscript-swf10_multitouch"></a>
+ 
+ #### swf10_multitouch
+@@ -1302,6 +1313,15 @@
+ **README:** [EN](embedding/avm2_api_profile/README.md) / [RU](embedding/avm2_api_profile/README.ru.md).
+ 
+ [main.c](embedding/avm2_api_profile/main.c), [API](../doc/AVM2_API_PROFILE.md) / [RU](../doc/AVM2_API_PROFILE.ru.md).
++
++<a id="example-embedding-cursor_state"></a>
++
++### cursor_state
++
++Два контекста без оконного SDK / Two contexts without a window SDK.
++[README EN](embedding/cursor_state/README.md) / [RU](embedding/cursor_state/README.ru.md).
++[main.c](embedding/cursor_state/main.c),
++[API](../doc/AVM2_MOUSE_CURSOR.md) / [RU](../doc/AVM2_MOUSE_CURSOR.ru.md).
+ 
+ <a id="group-embedding-channels"></a>
+ ### channels
