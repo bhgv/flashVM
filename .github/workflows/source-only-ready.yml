@@ -1,7 +1,7 @@
 # Copyright (c) 2026 bhgv
 # EN: Publish only the source tree tested with both native engines.
 # RU: Опубликовать только дерево исходников, проверенное с обоими движками.
-name: Verify progressive AVC with pinned FFmpeg and both native engines
+name: Verify SWF 11 and 12 profiles in both native engines
 on:
     push:
         branches: [source-only-v02572-prep]
@@ -21,13 +21,13 @@ jobs:
               id: candidate
               run: |
                   set -eu
-                  base=0eddcf758d8c14cd15b1f2043bbbaff832f5ef53
+                  base=18e620ab0ef008974e70e4067c54069e3dd9f615
                   cp tools/network-cmake310-transfer.diff "$RUNNER_TEMP/candidate.diff"
                   git fetch --no-tags --depth=1 https://github.com/bhgv/flashVM.git "$base"
                   git checkout --detach FETCH_HEAD
                   git apply --index "$RUNNER_TEMP/candidate.diff"
                   test "$(git rev-parse HEAD)" = "$base"
-                  test "$(cat flashVM/VERSION.txt)" = 0.2641
+                  test "$(cat flashVM/VERSION.txt)" = 0.2642
                   git diff --cached --check
                   # EN: Generation only refreshes checked-in source reference links.
                   # RU: Генерация обновляет лишь ссылки на исходники в документации.
@@ -38,13 +38,9 @@ jobs:
                   python3 tools/check_source_only.py
                   echo "tree=$(git write-tree)" >> "$GITHUB_OUTPUT"
                   sudo apt-get update
-                  sudo apt-get install -y build-essential python3-fonttools python3-pil default-jre-headless ninja-build ffmpeg
-                  git submodule update --init --depth=1 external/ffmpeg/upstream
-                  test "$(git -C external/ffmpeg/upstream rev-parse HEAD)" = "$(git rev-parse :external/ffmpeg/upstream)"
+                  sudo apt-get install -y build-essential python3-fonttools python3-pil default-jre-headless ninja-build
                   python3 ide/build_desktop_help.py "$RUNNER_TEMP/help-preflight"
                   python3 ide/tests/check_global_help.py "$RUNNER_TEMP/help-preflight"
-                  gcc -std=c90 -pedantic-errors -Wall -Wextra -Werror -IflashVM/include flashVM/src/standard/connection/flv_avc.c flashVM/tests/flv_avc.c -o "$RUNNER_TEMP/flv-avc"
-                  "$RUNNER_TEMP/flv-avc"
             - name: Build original CMake 3.10.3 for ARM64
               run: |
                   set -eu
@@ -58,36 +54,38 @@ jobs:
                   make -j4
                   echo "CMAKE=$PWD/bin/cmake" >> "$GITHUB_ENV"
                   echo "CTEST=$PWD/bin/ctest" >> "$GITHUB_ENV"
-            - name: Verify source-built AVC and existing NetStream paths on ARM64
+            - name: Verify version ceilings and real AS3 FWS/CWS on ARM64
               run: |
                   set -euo pipefail
-                  root="$PWD"
                   "$CMAKE" --version | grep -Fx 'cmake version 3.10.3'
+                  root="$PWD"
                   asc_dir="$root/flashVM/tests/fixtures/avm2/swf10"
                   ruffle=$(PYTHONPATH="$asc_dir" python3 -c 'from prepare_asc import prepare; print(prepare(None))')
-                  mkdir -p "$RUNNER_TEMP/media-arm" "$RUNNER_TEMP/core-arm"
-                  (
-                      cd "$RUNNER_TEMP/media-arm"
-                      "$CMAKE" -G Ninja "$root/flashVM" -DCMAKE_BUILD_TYPE=Release \
-                          -DFVM_DEFS_FILE="$root/flashVM/cmake/profiles/player-media.defs" \
-                          -DFVM_ENABLE_STYXRPC=OFF -DFVM_BUILD_DESKTOP_FRONTEND=OFF \
-                          -DFVM_BUILD_TESTS=ON -DFVM_BUILD_EXAMPLES=OFF -DFVM_RUFFLE_ASC_ROOT="$ruffle"
-                      for target in flv_avc flv_avc_playback avm2_avc_playback avm1_net_stream avm1_flv_audio avm2_media; do
-                          "$CMAKE" --build . --target "flashvm_tests_$target" -- -j4
-                      done
-                      "$CTEST" -R '^flashvm_tests_(flv_avc|flv_avc_playback|avm2_avc_playback|avm1_net_stream|avm1_flv_audio|avm2_media)$' -V
-                      python3 "$root/flashVM/tests/fixtures/avc/run_generated.py" --ffmpeg ffmpeg --mode MEDIA --runner "$PWD/flashvm_tests_flv_avc_playback"
-                      python3 "$root/flashVM/tests/fixtures/avc/run_generated.py" --ffmpeg ffmpeg --mode MEDIA --runner "$PWD/flashvm_tests_avm2_avc_playback" --asc "$ruffle" --source "$root/flashVM/examples/actionscript/swf10_avc_playback/AVCPlaybackMovie.as"
-                  )
-                  (
-                      cd "$RUNNER_TEMP/core-arm"
-                      "$CMAKE" -G Ninja "$root/flashVM" -DCMAKE_BUILD_TYPE=Release \
-                          -DFVM_DEFS_FILE="$root/flashVM/cmake/profiles/minimal-jit.defs" \
-                          -DFVM_ENABLE_STYXRPC=OFF -DFVM_BUILD_DESKTOP_FRONTEND=OFF \
-                          -DFVM_BUILD_TESTS=ON -DFVM_BUILD_EXAMPLES=OFF
-                      "$CMAKE" --build . --target flashvm_tests_flv_avc_playback -- -j4
-                      python3 "$root/flashVM/tests/fixtures/avc/run_generated.py" --ffmpeg ffmpeg --mode NO_MEDIA --runner "$PWD/flashvm_tests_flv_avc_playback"
-                  )
+                  git grep -n -E 'FVM_AVM2_API_FP10_1|FVM_SWF_AVM2_PLAYBACK_MAX_VERSION|FVM_SWF_SCENE_PLAYBACK_MAX_VERSION' -- flashVM/src flashVM/tests
+                  mkdir -p "$RUNNER_TEMP/profile-build"
+                  cd "$RUNNER_TEMP/profile-build"
+                  "$CMAKE" -G Ninja "$root/flashVM" -DCMAKE_BUILD_TYPE=Release \
+                      -DFVM_DEFS_FILE="$root/flashVM/cmake/profiles/minimal-jit.defs" \
+                      -DFVM_ENABLE_STYXRPC=OFF -DFVM_BUILD_DESKTOP_FRONTEND=OFF \
+                      -DFVM_BUILD_TESTS=ON -DFVM_BUILD_EXAMPLES=ON -DFVM_RUFFLE_ASC_ROOT="$ruffle"
+                  # EN: Build the profile-specific tests and all available SWF/container regressions.
+                  # RU: Собрать профильные тесты и доступные регрессии SWF/контейнеров.
+                  re='^flashvm_tests_(swf.*|avm2_container_versions|avm2_api_profiles|avm2_.*(touch|gesture|worker|domain).*|avm1_.*(container|version).*|property_version.*)$'
+                  targets=$(ninja -t targets all | cut -d: -f1 | grep -E "$re" | sort -u)
+                  printf '%s\n' "$targets"
+                  for target in $targets; do
+                      "$CMAKE" --build . --target "$target" -- -j4
+                  done
+                  "$CMAKE" --build . --target flashvm_examples_embedding_avm2_api_profile_main -- -j4
+                  "$CTEST" -R '^(flashvm_tests_(swf.*|avm2_container_versions|avm2_api_profiles|avm2_.*(touch|gesture|worker|domain).*|avm1_.*(container|version).*|property_version.*)|flashvm_examples_embedding_avm2_api_profile_main)$' -V
+                  ./flashvm_tests_avm2_container_versions | tee "$RUNNER_TEMP/mixed-profiles.log"
+                  grep -F 'PASS 192 SWF 9-12 independent-plan cases' "$RUNNER_TEMP/mixed-profiles.log"
+                  grep -Fx 'Native JIT available: 1' "$RUNNER_TEMP/mixed-profiles.log"
+                  python3 "$asc_dir/run_api_profile.py" --ruffle "$ruffle" --runner "$PWD/flashvm_tests_avm2_api_profiles" \
+                      --reflect "$root/flashVM/examples/actionscript/swf10_api_profile/ProfileReflectionMovie.as" | tee "$RUNNER_TEMP/source-profiles.log"
+                  test "$(grep -cE '^[FC]WS (9|10|11|12) profile .*: PASS ' "$RUNNER_TEMP/source-profiles.log")" = 384
+                  grep -E '^[FC]WS 12 profile 1003 mode 2 static=[01]: PASS .*native=[1-9]' "$RUNNER_TEMP/source-profiles.log"
+                  ./flashvm_examples_embedding_avm2_api_profile_main
     publish:
         needs: native
         runs-on: ubuntu-24.04
@@ -99,7 +97,7 @@ jobs:
               run: |
                   set -eu
                   repo=https://github.com/bhgv/flashVM.git
-                  base=0eddcf758d8c14cd15b1f2043bbbaff832f5ef53
+                  base=18e620ab0ef008974e70e4067c54069e3dd9f615
                   expected="${{ needs.native.outputs.tree }}"
                   printf '%s\n' "$expected" | grep -Eq '^[0-9a-f]{40}$'
                   cp tools/network-cmake310-transfer.diff "$RUNNER_TEMP/network-cmake310-transfer.diff"
@@ -109,52 +107,51 @@ jobs:
                   git apply --index "$RUNNER_TEMP/network-cmake310-transfer.diff"
                   python3 flashVM/scripts/link_documentation_sources.py
                   git add -u
-                  test "$(cat flashVM/VERSION.txt)" = 0.2641
+                  test "$(cat flashVM/VERSION.txt)" = 0.2642
                   test "$(git write-tree)" = "$expected"
                   git diff --cached --check
                   git config core.hooksPath tools/git-hooks
                   python3 tools/test_source_only.py
                   python3 tools/check_source_only.py
                   python3 flashVM/scripts/link_documentation_sources.py --check
-                  gcc -std=c90 -pedantic-errors -Wall -Wextra -Werror -fsanitize=address,undefined -fno-omit-frame-pointer -no-pie -g -IflashVM/include flashVM/src/standard/connection/flv_avc.c flashVM/tests/flv_avc.c -o "$RUNNER_TEMP/flv-avc"
-                  "$RUNNER_TEMP/flv-avc"
                   sudo apt-get update
-                  sudo apt-get install -y build-essential python3-fonttools python3-pil default-jre-headless ninja-build ffmpeg
-                  git submodule update --init --depth=1 external/ffmpeg/upstream
-                  test "$(git -C external/ffmpeg/upstream rev-parse HEAD)" = "$(git rev-parse :external/ffmpeg/upstream)"
+                  sudo apt-get install -y build-essential python3-fonttools python3-pil default-jre-headless ninja-build
                   set -euo pipefail
                   root="$PWD"
                   asc_dir="$root/flashVM/tests/fixtures/avm2/swf10"
                   ruffle=$(PYTHONPATH="$asc_dir" python3 -c 'from prepare_asc import prepare; print(prepare(None))')
-                  mkdir -p "$RUNNER_TEMP/media-x86" "$RUNNER_TEMP/core-x86"
-                  (
-                      cd "$RUNNER_TEMP/media-x86"
-                      cmake -G Ninja "$root/flashVM" -DCMAKE_BUILD_TYPE=Release \
-                          -DFVM_DEFS_FILE="$root/flashVM/cmake/profiles/player-media.defs" \
-                          -DFVM_ENABLE_STYXRPC=OFF -DFVM_BUILD_DESKTOP_FRONTEND=OFF \
-                          -DFVM_BUILD_TESTS=ON -DFVM_BUILD_EXAMPLES=OFF -DFVM_RUFFLE_ASC_ROOT="$ruffle"
-                      for target in flv_avc flv_avc_playback avm2_avc_playback avm1_net_stream avm1_flv_audio avm2_media; do
-                          cmake --build . --target "flashvm_tests_$target" -- -j4
-                      done
-                      ctest -R '^flashvm_tests_(flv_avc|flv_avc_playback|avm2_avc_playback|avm1_net_stream|avm1_flv_audio|avm2_media)$' -V
-                      python3 "$root/flashVM/tests/fixtures/avc/run_generated.py" --ffmpeg ffmpeg --mode MEDIA --runner "$PWD/flashvm_tests_flv_avc_playback"
-                      python3 "$root/flashVM/tests/fixtures/avc/run_generated.py" --ffmpeg ffmpeg --mode MEDIA --runner "$PWD/flashvm_tests_avm2_avc_playback" --asc "$ruffle" --source "$root/flashVM/examples/actionscript/swf10_avc_playback/AVCPlaybackMovie.as"
-                  )
-                  (
-                      cd "$RUNNER_TEMP/core-x86"
-                      cmake -G Ninja "$root/flashVM" -DCMAKE_BUILD_TYPE=Release \
-                          -DFVM_DEFS_FILE="$root/flashVM/cmake/profiles/minimal-jit.defs" \
-                          -DFVM_ENABLE_STYXRPC=OFF -DFVM_BUILD_DESKTOP_FRONTEND=OFF \
-                          -DFVM_BUILD_TESTS=ON -DFVM_BUILD_EXAMPLES=OFF
-                      cmake --build . --target flashvm_tests_flv_avc_playback -- -j4
-                      python3 "$root/flashVM/tests/fixtures/avc/run_generated.py" --ffmpeg ffmpeg --mode NO_MEDIA --runner "$PWD/flashvm_tests_flv_avc_playback"
-                  )
+                  git grep -n -E 'FVM_AVM2_API_FP10_1|FVM_SWF_AVM2_PLAYBACK_MAX_VERSION|FVM_SWF_SCENE_PLAYBACK_MAX_VERSION' -- flashVM/src flashVM/tests
+                  mkdir -p "$RUNNER_TEMP/profile-build"
+                  cd "$RUNNER_TEMP/profile-build"
+                  cmake -G Ninja "$root/flashVM" -DCMAKE_BUILD_TYPE=Release \
+                      -DFVM_DEFS_FILE="$root/flashVM/cmake/profiles/minimal-jit.defs" \
+                      -DFVM_ENABLE_STYXRPC=OFF -DFVM_BUILD_DESKTOP_FRONTEND=OFF \
+                      -DFVM_BUILD_TESTS=ON -DFVM_BUILD_EXAMPLES=ON -DFVM_RUFFLE_ASC_ROOT="$ruffle"
+                  # EN: Build the profile-specific tests and all available SWF/container regressions.
+                  # RU: Собрать профильные тесты и доступные регрессии SWF/контейнеров.
+                  re='^flashvm_tests_(swf.*|avm2_container_versions|avm2_api_profiles|avm2_.*(touch|gesture|worker|domain).*|avm1_.*(container|version).*|property_version.*)$'
+                  targets=$(ninja -t targets all | cut -d: -f1 | grep -E "$re" | sort -u)
+                  printf '%s\n' "$targets"
+                  for target in $targets; do
+                      cmake --build . --target "$target" -- -j4
+                  done
+                  cmake --build . --target flashvm_examples_embedding_avm2_api_profile_main -- -j4
+                  ctest -R '^(flashvm_tests_(swf.*|avm2_container_versions|avm2_api_profiles|avm2_.*(touch|gesture|worker|domain).*|avm1_.*(container|version).*|property_version.*)|flashvm_examples_embedding_avm2_api_profile_main)$' -V
+                  ./flashvm_tests_avm2_container_versions | tee "$RUNNER_TEMP/mixed-profiles.log"
+                  grep -F 'PASS 192 SWF 9-12 independent-plan cases' "$RUNNER_TEMP/mixed-profiles.log"
+                  grep -Fx 'Native JIT available: 1' "$RUNNER_TEMP/mixed-profiles.log"
+                  python3 "$asc_dir/run_api_profile.py" --ruffle "$ruffle" --runner "$PWD/flashvm_tests_avm2_api_profiles" \
+                      --reflect "$root/flashVM/examples/actionscript/swf10_api_profile/ProfileReflectionMovie.as" | tee "$RUNNER_TEMP/source-profiles.log"
+                  test "$(grep -cE '^[FC]WS (9|10|11|12) profile .*: PASS ' "$RUNNER_TEMP/source-profiles.log")" = 384
+                  grep -E '^[FC]WS 12 profile 1003 mode 2 static=[01]: PASS .*native=[1-9]' "$RUNNER_TEMP/source-profiles.log"
+                  ./flashvm_examples_embedding_avm2_api_profile_main
+                  cd "$root"
                   python3 ide/build_desktop_help.py "$RUNNER_TEMP/help"
                   python3 ide/tests/check_global_help.py "$RUNNER_TEMP/help"
                   git config user.name bhgv
                   git config user.email bhgv@bhgv.bhgv
-                  message='v0.2641 Decode progressive FLV AVC with ordered presentation'
-                  details='Validate AVC configuration and signed composition, decode via the pinned MEDIA SDK in DTS order and present according to decoded PTS. Drain delayed frames, index IDR seeks and preserve the common NetStream C API. Add original source-generated fixtures and bilingual guides.'
+                  message='v0.2642 Admit the verified AVM2 subset in SWF 11 and 12'
+                  details='Retain the native API profile per declaring plan, cap selected levels at the container version, preserve SWF 10 AUTO and AVM1 admission, verify FWS/CWS and transactional rejection using source-built AS3 in both engines.'
                   git commit -m "$message" -m "$details"
                   test "$(git rev-parse HEAD^{tree})" = "$expected"
                   validated=$(git rev-parse HEAD)

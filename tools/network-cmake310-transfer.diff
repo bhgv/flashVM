@@ -1,2175 +1,825 @@
-diff --git a/flashVM/src/standard/connection/flv_avc.h b/flashVM/src/standard/connection/flv_avc.h
-new file mode 100644
---- /dev/null
-+++ b/flashVM/src/standard/connection/flv_avc.h
-@@ -0,0 +1,49 @@
-+/* Copyright (c) 2026 bhgv
-+ * EN: Counted AVC fields in FLV video tags, independent of the decoder SDK.
-+ * RU: Счётные поля AVC в видеозаписях FLV, независимо от SDK декодера.
-+ */
-+#ifndef FVM_FLV_AVC_H
-+#define FVM_FLV_AVC_H
-+#include "flashvm/flashvm.h"
-+#ifdef __cplusplus
-+extern "C" {
-+#endif
-+
-+#define FVM_FLV_AVC_CODEC 7U /* FLV only; never a DefineVideoStream codec. */
-+
-+typedef enum FVM_FLVAVCPacketKind
-+{
-+    FVM_FLV_AVC_CONFIGURATION = 0,
-+    FVM_FLV_AVC_ACCESS_UNIT = 1,
-+    FVM_FLV_AVC_END = 2
-+} FVM_FLVAVCPacketKind;
-+
-+typedef struct FVM_FLVAVCPacket
-+{
-+    FVM_FLVAVCPacketKind kind; /* EN: FLV AVC packet selector. RU: Вид AVC-пакета FLV. */
-+    long composition_ms;     /* EN: Signed PTS-DTS in milliseconds. RU: Знаковое PTS-DTS в мс. */
-+    const unsigned char *data; /* EN: Borrowed bounded payload. RU: Заимствованный диапазон. */
-+    size_t size;              /* EN: Counted payload bytes. RU: Число байтов. */
-+} FVM_FLVAVCPacket;
-+
-+/* EN: Inspect the AVC header following the video descriptor, with no decoder calls.
-+ * RU: Разобрать заголовок AVC после дескриптора видео, не вызывая декодер. */
-+FVM_Result fvm_flv_avc_packet(const unsigned char *data, size_t size, FVM_FLVAVCPacket *out);
-+
-+/* EN: Verify AVCDecoderConfigurationRecord and return the NAL prefix width.
-+ * All SPS/PPS records must fit; malformed input cannot change the output.
-+ * RU: Проверить AVCDecoderConfigurationRecord и вернуть размер префикса NAL.
-+ * Все SPS/PPS должны помещаться; ошибочный ввод не меняет результат. */
-+FVM_Result fvm_flv_avc_configuration(const unsigned char *data, size_t size, unsigned int *nal_length);
-+
-+/* EN: Validate all length-prefixed NALs before handing an access unit to the SDK.
-+ * Set idr if an independent coded slice is present. No bitstream decoding here.
-+ * RU: Проверить все NAL с префиксом длины до передачи пакета SDK.
-+ * Установить idr при наличии независимого кодированного среза. Без декодирования битов. */
-+FVM_Result fvm_flv_avc_access_unit(const unsigned char *data, size_t size,
-+                                   unsigned int nal_length, int *idr);
-+
-+#ifdef __cplusplus
-+}
-+#endif
-+#endif
-diff --git a/flashVM/src/standard/connection/flv_avc.c b/flashVM/src/standard/connection/flv_avc.c
-new file mode 100644
---- /dev/null
-+++ b/flashVM/src/standard/connection/flv_avc.c
-@@ -0,0 +1,174 @@
-+/* Copyright (c) 2026 bhgv
-+ * EN: Parse FLV AVC without retaining borrowed pointers beyond the call.
-+ * RU: Разбор FLV AVC без сохранения заимствованных указателей после вызова.
-+ */
-+#include "flv_avc.h"
-+
-+#define AVC_HEADER_BYTES 4U
-+#define AVC_CONFIG_PREFIX 6U
-+#define AVC_NAL_TYPE_MASK 31U
-+#define AVC_NAL_FORBIDDEN 128U
-+#define AVC_SPS 7U
-+#define AVC_PPS 8U
-+#define AVC_SPS_EXTENSION 13U
-+#define AVC_IDR 5U
-+#define AVC_COMPOSITION_SIGN 0x800000UL /* EN: Signed 24-bit flag. RU: Знак 24 бит. */
-+#define AVC_COMPOSITION_RANGE 0x1000000L /* EN: Sign extension range. RU: Диапазон знака. */
-+
-+/* EN: Advance over counted parameter sets without unchecked addition.
-+ * RU: Пропустить счётные наборы параметров без непроверенного сложения. */
-+static int parameter_sets(const unsigned char **data, size_t *size, unsigned int count,
-+                          unsigned int expected_type)
-+{
-+    while (count--)
-+    {
-+        size_t length;
-+        if (*size < 2)
-+        {
-+            return 0;
-+        }
-+        length = ((size_t)(*data)[0] << 8) | (*data)[1];
-+        *data += 2;
-+        *size -= 2;
-+        if (!length || length > *size || ((*data)[0] & AVC_NAL_FORBIDDEN) ||
-+            ((*data)[0] & AVC_NAL_TYPE_MASK) != expected_type)
-+        {
-+            return 0;
-+        }
-+        *data += length;
-+        *size -= length;
-+    }
-+    return 1;
-+}
-+
-+
-+/* EN: Profiles that can carry the optional extended avcC fields.
-+ * RU: Профили, допускающие дополнительные поля avcC. */
-+static int extended_profile(unsigned int profile)
-+{
-+    switch (profile)
-+    {
-+    case 44: case 83: case 86: case 100: case 110: case 118:
-+    case 122: case 128: case 134: case 135: case 138: case 139:
-+    case 144: case 244:
-+        return 1;
-+    default:
-+        return 0;
-+    }
-+}
-+
-+
-+/* EN/RU: See flv_avc.h. / См. flv_avc.h. */
-+FVM_Result fvm_flv_avc_packet(const unsigned char *data, size_t size, FVM_FLVAVCPacket *out)
-+{
-+    FVM_FLVAVCPacket packet;
-+    unsigned long composition;
-+    if (!data || !out || size < AVC_HEADER_BYTES || data[0] > FVM_FLV_AVC_END)
-+    {
-+        return FVM_INVALID_ARGUMENT;
-+    }
-+    composition = ((unsigned long)data[1] << 16) | ((unsigned long)data[2] << 8) | data[3];
-+    /* EN: Sign-extend a 24-bit field without implementation-defined casts.
-+     * RU: Расширить знак 24-битного поля без платформенно-зависимых приведений. */
-+    packet.composition_ms = (composition & AVC_COMPOSITION_SIGN) ?
-+        (long)composition - AVC_COMPOSITION_RANGE : (long)composition;
-+    packet.kind = (FVM_FLVAVCPacketKind)data[0];
-+    packet.data = data + AVC_HEADER_BYTES;
-+    packet.size = size - AVC_HEADER_BYTES;
-+    if ((packet.kind == FVM_FLV_AVC_END && packet.size) ||
-+        (packet.kind != FVM_FLV_AVC_END && !packet.size) ||
-+        (packet.kind != FVM_FLV_AVC_ACCESS_UNIT && packet.composition_ms))
-+    {
-+        return FVM_INVALID_ARGUMENT;
-+    }
-+    *out = packet;
-+    return FVM_OK;
-+}
-+
-+
-+/* EN/RU: See flv_avc.h. / См. flv_avc.h. */
-+FVM_Result fvm_flv_avc_configuration(const unsigned char *data, size_t size, unsigned int *nal_length)
-+{
-+    unsigned int prefix, profile, count;
-+    if (!data || !nal_length || size < AVC_CONFIG_PREFIX || data[0] != 1 ||
-+        (data[4] & 0xfcU) != 0xfcU || (data[5] & 0xe0U) != 0xe0U)
-+    {
-+        return FVM_INVALID_ARGUMENT;
-+    }
-+    profile = data[1];
-+    prefix = (data[4] & 3U) + 1U;
-+    count = data[5] & 31U;
-+    data += AVC_CONFIG_PREFIX;
-+    size -= AVC_CONFIG_PREFIX;
-+    if (prefix == 3 || !count || !parameter_sets(&data, &size, count, AVC_SPS) || !size)
-+    {
-+        return FVM_INVALID_ARGUMENT;
-+    }
-+    count = *data++;
-+    --size;
-+    if (!count || !parameter_sets(&data, &size, count, AVC_PPS))
-+    {
-+        return FVM_INVALID_ARGUMENT;
-+    }
-+    /* EN: Older muxers omit the optional high-profile extension.
-+     * RU: Старые мультиплексоры могут опускать необязательное расширение. */
-+    if (size)
-+    {
-+        if (!extended_profile(profile) || size < 4 || (data[0] & 0xfcU) != 0xfcU ||
-+            (data[1] & 0xf8U) != 0xf8U || (data[2] & 0xf8U) != 0xf8U ||
-+            (data[1] & 7U) == 7U || (data[2] & 7U) == 7U)
-+        {
-+            return FVM_INVALID_ARGUMENT;
-+        }
-+        count = data[3];
-+        data += 4;
-+        size -= 4;
-+        if (!parameter_sets(&data, &size, count, AVC_SPS_EXTENSION) || size)
-+        {
-+            return FVM_INVALID_ARGUMENT;
-+        }
-+    }
-+    *nal_length = prefix;
-+    return FVM_OK;
-+}
-+
-+
-+/* EN/RU: See flv_avc.h. / См. flv_avc.h. */
-+FVM_Result fvm_flv_avc_access_unit(const unsigned char *data, size_t size,
-+                                   unsigned int nal_length, int *idr)
-+{
-+    int independent = 0;
-+    if (!data || !size || !idr || (nal_length != 1 && nal_length != 2 && nal_length != 4))
-+    {
-+        return FVM_INVALID_ARGUMENT;
-+    }
-+    while (size)
-+    {
-+        unsigned long length = 0;
-+        unsigned int i, type;
-+        if (size < nal_length)
-+        {
-+            return FVM_INVALID_ARGUMENT;
-+        }
-+        for (i = 0; i < nal_length; ++i)
-+        {
-+            length = (length << 8) | data[i];
-+        }
-+        data += nal_length;
-+        size -= nal_length;
-+        if (!length || length > size || (data[0] & AVC_NAL_FORBIDDEN))
-+        {
-+            return FVM_INVALID_ARGUMENT;
-+        }
-+        type = data[0] & AVC_NAL_TYPE_MASK;
-+        if (!type || type >= 24U)
-+        {
-+            return FVM_INVALID_ARGUMENT;
-+        }
-+        independent |= type == AVC_IDR;
-+        data += (size_t)length;
-+        size -= (size_t)length;
-+    }
-+    *idr = independent;
-+    return FVM_OK;
-+}
-diff --git a/flashVM/tests/flv_avc.c b/flashVM/tests/flv_avc.c
-new file mode 100644
---- /dev/null
-+++ b/flashVM/tests/flv_avc.c
-@@ -0,0 +1,133 @@
-+/* Copyright (c) 2026 bhgv
-+ * EN: Check the FLV AVC envelope without using copyrighted or binary fixtures.
-+ * RU: Проверить оболочку FLV AVC без защищённых или бинарных тестовых файлов.
-+ */
-+#include "../src/standard/connection/flv_avc.h"
-+#include <stdio.h>
-+#include <stdlib.h>
-+#include <string.h>
-+
-+/* EN: These are structural test records, not decodable H.264 pictures.
-+ * RU: Это структурные тестовые записи, а не декодируемые кадры H.264. */
-+static const unsigned char configuration[] = {
-+    1, 66, 0, 30, 0xff, 0xe1, 0, 2, 0x67, 0x00, 1, 0, 2, 0x68, 0x00
-+};
-+static const unsigned char high_configuration[] = {
-+    1, 100, 0, 40, 0xfd, 0xe1, 0, 2, 0x67, 0, 1, 0, 2, 0x68, 0,
-+    0xfd, 0xf8, 0xf8, 1, 0, 2, 0x6d, 0
-+};
-+static const unsigned char access_unit[] = {0, 0, 0, 2, 0x09, 0xf0, 0, 0, 0, 2, 0x65, 0};
-+static const unsigned char access_one[] = {1, 0x61};
-+static const unsigned char access_two[] = {0, 1, 0x65};
-+
-+static void check(int ok, const char *description)
-+{
-+    if (!ok)
-+    {
-+        fprintf(stderr, "%s\n", description);
-+        exit(EXIT_FAILURE);
-+    }
-+}
-+
-+
-+/* EN: Signed composition offsets include the whole 24-bit range.
-+ * RU: Знаковые смещения композиции покрывают весь диапазон 24 бита. */
-+static void headers(void)
-+{
-+    FVM_FLVAVCPacket packet;
-+    unsigned char input[] = {1, 0x80, 0, 0, 0x22};
-+    check(fvm_flv_avc_packet(input, sizeof(input), &packet) == FVM_OK &&
-+        packet.kind == FVM_FLV_AVC_ACCESS_UNIT && packet.composition_ms == -8388608L &&
-+        packet.data == input + 4 && packet.size == 1, "negative composition");
-+    input[1] = 0x7f;
-+    input[2] = input[3] = 0xff;
-+    check(fvm_flv_avc_packet(input, sizeof(input), &packet) == FVM_OK &&
-+        packet.composition_ms == 8388607L, "positive composition");
-+    input[0] = 0;
-+    check(fvm_flv_avc_packet(input, sizeof(input), &packet) == FVM_INVALID_ARGUMENT &&
-+        packet.kind == FVM_FLV_AVC_ACCESS_UNIT, "configuration composition must be zero");
-+    input[0] = 2;
-+    input[1] = input[2] = input[3] = 0;
-+    check(fvm_flv_avc_packet(input, sizeof(input), &packet) == FVM_INVALID_ARGUMENT,
-+        "EOS has no payload");
-+    check(fvm_flv_avc_packet(input, 4, &packet) == FVM_OK &&
-+        packet.kind == FVM_FLV_AVC_END && packet.size == 0, "valid EOS");
-+    input[0] = 1;
-+    check(fvm_flv_avc_packet(input, 4, &packet) == FVM_INVALID_ARGUMENT, "empty access unit");
-+    input[0] = 3;
-+    check(fvm_flv_avc_packet(input, sizeof(input), &packet) == FVM_INVALID_ARGUMENT, "unknown packet kind");
-+}
-+
-+
-+/* EN: Counted NAL bytes and the extended config cannot run beyond the input.
-+ * RU: Счётные байты NAL и расширенная конфигурация не выходят за пределы ввода. */
-+static void configurations(void)
-+{
-+    unsigned char broken[sizeof(configuration)];
-+    unsigned int prefix = 0;
-+    size_t i;
-+    check(fvm_flv_avc_configuration(configuration, sizeof(configuration), &prefix) == FVM_OK &&
-+        prefix == 4, "four-byte NAL length");
-+    check(fvm_flv_avc_configuration(high_configuration, sizeof(high_configuration), &prefix) == FVM_OK &&
-+        prefix == 2, "high profile extension");
-+    for (i = 0; i < sizeof(configuration); ++i)
-+    {
-+        check(fvm_flv_avc_configuration(configuration, i, &prefix) == FVM_INVALID_ARGUMENT &&
-+            prefix == 2, "truncate every byte without changing output");
-+    }
-+    memcpy(broken, configuration, sizeof(broken));
-+    broken[4] = 0xfe;
-+    check(fvm_flv_avc_configuration(broken, sizeof(broken), &prefix) == FVM_INVALID_ARGUMENT,
-+        "reserved three-byte NAL length");
-+    broken[4] = 0xfc;
-+    check(fvm_flv_avc_configuration(broken, sizeof(broken), &prefix) == FVM_OK &&
-+        prefix == 1, "one-byte NAL length");
-+    broken[8] = 0x68;
-+    check(fvm_flv_avc_configuration(broken, sizeof(broken), &prefix) == FVM_INVALID_ARGUMENT,
-+        "wrong SPS NAL type");
-+    memcpy(broken, configuration, sizeof(broken));
-+    broken[6] = 0xff;
-+    check(fvm_flv_avc_configuration(broken, sizeof(broken), &prefix) == FVM_INVALID_ARGUMENT,
-+        "SPS length beyond configuration");
-+}
-+
-+
-+/* EN: Reject truncated envelopes, oversized lengths and forbidden NAL headers.
-+ * RU: Отклонить обрезанные пакеты, чрезмерную длину и запрещённые заголовки NAL. */
-+static void units(void)
-+{
-+    unsigned char bad[sizeof(access_unit)];
-+    int idr = -1;
-+    check(fvm_flv_avc_access_unit(access_unit, sizeof(access_unit), 4, &idr) == FVM_OK &&
-+        idr == 1, "IDR follows AUD");
-+    check(fvm_flv_avc_access_unit(access_one, sizeof(access_one), 1, &idr) == FVM_OK &&
-+        idr == 0, "non-IDR");
-+    check(fvm_flv_avc_access_unit(access_two, sizeof(access_two), 2, &idr) == FVM_OK &&
-+        idr == 1, "two-byte prefix");
-+    check(fvm_flv_avc_access_unit(access_unit, sizeof(access_unit) - 1, 4, &idr) == FVM_INVALID_ARGUMENT &&
-+        idr == 1, "truncated second NAL");
-+    memcpy(bad, access_unit, sizeof(bad));
-+    bad[0] = 0xff;
-+    check(fvm_flv_avc_access_unit(bad, sizeof(bad), 4, &idr) == FVM_INVALID_ARGUMENT, "overflowing NAL");
-+    memcpy(bad, access_unit, sizeof(bad));
-+    bad[4] = 0x89;
-+    check(fvm_flv_avc_access_unit(bad, sizeof(bad), 4, &idr) == FVM_INVALID_ARGUMENT,
-+        "forbidden NAL header");
-+    bad[4] = 0;
-+    check(fvm_flv_avc_access_unit(bad, sizeof(bad), 4, &idr) == FVM_INVALID_ARGUMENT,
-+        "unspecified NAL type");
-+    bad[4] = 9;
-+    bad[3] = 0;
-+    check(fvm_flv_avc_access_unit(bad, sizeof(bad), 4, &idr) == FVM_INVALID_ARGUMENT,
-+        "zero NAL length");
-+}
-+
-+
-+int main(void)
-+{
-+    headers();
-+    configurations();
-+    units();
-+    puts("PASS FLV AVC envelopes and signed composition offsets");
-+    return EXIT_SUCCESS;
-+}
-diff --git a/flashVM/src/multimedia/video/avc_decoder.hpp b/flashVM/src/multimedia/video/avc_decoder.hpp
-new file mode 100644
---- /dev/null
-+++ b/flashVM/src/multimedia/video/avc_decoder.hpp
-@@ -0,0 +1,37 @@
-+/* Copyright (c) 2026 bhgv
-+ * EN: Private timestamped AVC decoder for FLV, separate from SWF frame selectors.
-+ * RU: Закрытый декодер AVC с временными отметками для FLV, отдельно от кодеков SWF.
-+ */
-+#ifndef FVM_VIDEO_AVC_DECODER_HPP
-+#define FVM_VIDEO_AVC_DECODER_HPP
-+#include "../../swf/video.hpp"
-+
-+#define FVM_AVC_DTS_MAX 0xffffffffUL /* FLV unsigned timestamp bound. / Граница DTS FLV. */
-+#define FVM_AVC_PTS_MIN (-8388608.0) /* Signed composition minimum at DTS zero. / Минимум PTS. */
-+#define FVM_AVC_PTS_MAX 4303355902.0 /* UINT32_MAX + INT24_MAX. / Максимум PTS. */
-+
-+enum FVM_AVCReceive
-+{
-+    FVM_AVC_NEEDS_INPUT, /* EN: Decoder needs a packet. RU: Нужен пакет. */
-+    FVM_AVC_PICTURE,     /* EN: Latest picture can be read. RU: Последний кадр доступен. */
-+    FVM_AVC_DRAINED      /* EN: End of delayed pictures. RU: Задержанных кадров больше нет. */
-+};
-+
-+/* EN: Open the optional native decoder using the counted avcC configuration.
-+ * RU: Открыть дополнительный нативный декодер по счётной конфигурации avcC. */
-+bool fvm_avc_decoder_has();
-+FVM_Result fvm_avc_decoder_create(const unsigned char *config, size_t size, FVM_VideoDecoder **out);
-+
-+/* EN: Send after receive requested input. A null/zero packet drains at EOF.
-+ * dts and pts are exact millisecond timestamps from the retained FLV.
-+ * RU: Отправить после запроса ввода от receive. Пустой пакет завершает поток.
-+ * dts и pts — точные миллисекундные отметки сохранённого FLV. */
-+FVM_Result fvm_avc_decoder_send(FVM_VideoDecoder *decoder, const unsigned char *packet,
-+                                size_t size, unsigned long dts, double pts, bool key);
-+
-+/* EN: Receive in presentation order; timestamp is valid only for PICTURE.
-+ * Caller must consume or retain the picture before the next receive.
-+ * RU: Получить кадр в порядке показа; timestamp действителен только при PICTURE.
-+ * Вызывающий использует или сохраняет кадр до следующего receive. */
-+FVM_Result fvm_avc_decoder_receive(FVM_VideoDecoder *decoder, FVM_AVCReceive &state, double &timestamp);
-+#endif
-diff --git a/flashVM/src/multimedia/video/swf_backends.hpp b/flashVM/src/multimedia/video/swf_backends.hpp
---- a/flashVM/src/multimedia/video/swf_backends.hpp
-+++ b/flashVM/src/multimedia/video/swf_backends.hpp
-@@ -4,7 +4,7 @@
-  */
- #ifndef FVM_SWF_VIDEO_BACKENDS_HPP /* Exclude repeated declarations. */
- #define FVM_SWF_VIDEO_BACKENDS_HPP /* Guard codec implementation declarations. */
--#include "../../swf/video.hpp" /* Use the SWF packet and resource bounds. */
-+#include "avc_decoder.hpp" /* Shared packet bounds and timed decoder contract. */
+diff --git a/flashVM/include/flashvm/avm2_api_profile.h b/flashVM/include/flashvm/avm2_api_profile.h
+--- a/flashVM/include/flashvm/avm2_api_profile.h
++++ b/flashVM/include/flashvm/avm2_api_profile.h
+@@ -16,7 +16,9 @@
+     FVM_AVM2_API_AUTO = 0,       /* EN: Infer from SWF. RU: По SWF. */
+     FVM_AVM2_API_FP9 = 900,
+     FVM_AVM2_API_FP10_0 = 1000,
+-    FVM_AVM2_API_FP10_1 = 1001
++    FVM_AVM2_API_FP10_1 = 1001,
++    FVM_AVM2_API_FP10_2 = 1002,
++    FVM_AVM2_API_FP10_3 = 1003
+ } FVM_AVM2ApiProfile;
  
- struct FVM_FFmpegVideo; /* Owner-thread history for one FFmpeg stream. */
- struct FVM_ScreenVideo; /* Owner-thread history for one ZLIB ScreenVideo stream. */
-@@ -15,6 +15,14 @@
- /* EN: Create one FFmpeg decoder in out. / RU: Создать декодер FFmpeg в out. */
- FVM_Result fvm_ffmpeg_video_create(unsigned codec, unsigned width, unsigned height, unsigned deblocking, /* Implement the backend contract documented above. */
-     FVM_FFmpegVideo **out, unsigned adjustment); /* Provide the destination for the transferred backend owner. */
-+
-+/* EN: AVC uses counted configuration and independent send/receive timing.
-+ * RU: AVC использует счётную конфигурацию и раздельную отправку/приём. */
-+bool fvm_ffmpeg_avc_has();
-+FVM_Result fvm_ffmpeg_avc_create(const unsigned char *config, size_t size, FVM_FFmpegVideo **out);
-+FVM_Result fvm_ffmpeg_avc_send(FVM_FFmpegVideo *decoder, const unsigned char *packet,
-+                               size_t size, unsigned long dts, double pts, bool key);
-+FVM_Result fvm_ffmpeg_avc_receive(FVM_FFmpegVideo *decoder, FVM_AVCReceive &state, double &timestamp);
- 
- /* EN: Release decoder and history. / RU: Освободить декодер и историю. */
- void fvm_ffmpeg_video_destroy(FVM_FFmpegVideo *decoder); /* Declare the native backend entry above. */
-diff --git a/flashVM/src/multimedia/video/swf_decoder.cpp b/flashVM/src/multimedia/video/swf_decoder.cpp
---- a/flashVM/src/multimedia/video/swf_decoder.cpp
-+++ b/flashVM/src/multimedia/video/swf_decoder.cpp
-@@ -119,3 +119,50 @@
-     height = decoder->height;
-     return FVM_OK;
+ /* EN: Set the requested native-name profile on the owning thread before a
+diff --git a/flashVM/src/swf/format_constants.h b/flashVM/src/swf/format_constants.h
+--- a/flashVM/src/swf/format_constants.h
++++ b/flashVM/src/swf/format_constants.h
+@@ -124,6 +124,8 @@
+ #define FVM_SWF_VERSION_8 8U
+ #define FVM_SWF_VERSION_9 9U
+ #define FVM_SWF_VERSION_10 10U /* First Vector specializations and domain memory. */
++#define FVM_SWF_VERSION_11 11U /* Player 10.2 container / Контейнер 10.2. */
++#define FVM_SWF_VERSION_12 12U /* Player 10.3 container / Контейнер 10.3. */
+ #define FVM_SWF_VERSION_13 13U /* AS3::map and fractional comparator fixes, independent of movie admission. */
+ /* Solid fill style discriminator. */
+ #define FVM_SWF_FILL_SOLID 0x00U
+@@ -188,8 +190,8 @@
+ #define FVM_SWF_TAG_DO_ABC 82U /* Flags and terminated name followed by ABC. */
+ #define FVM_SWF_ABC_MIN_VERSION FVM_SWF_VERSION_9 /* Earliest SWF with AVM2 scripts. */
+ #define FVM_SWF_AVM1_PLAYBACK_MAX_VERSION FVM_SWF_VERSION_9 /* AVM1 library and connection profile. */
+-#define FVM_SWF_AVM2_PLAYBACK_MAX_VERSION FVM_SWF_VERSION_10 /* Verified ABC/tag subset, not full Player 10. */
+-#define FVM_SWF_SCENE_PLAYBACK_MAX_VERSION FVM_SWF_VERSION_10 /* Timeline and retained scene metadata. */
++#define FVM_SWF_AVM2_PLAYBACK_MAX_VERSION FVM_SWF_VERSION_12 /* Verified ABC/tag subset / Проверенное подмножество. */
++#define FVM_SWF_SCENE_PLAYBACK_MAX_VERSION FVM_SWF_VERSION_12 /* Timeline and retained scene metadata. */
+ /* Flags represented in the root document without enabling new host operations. */
+ #define FVM_SWF_FILE_ATTRIBUTES_PLAYBACK_FLAGS (FVM_SWF_FILE_ATTRIBUTES_METADATA | FVM_SWF_FILE_ATTRIBUTES_NETWORK)
+ #endif
+diff --git a/flashVM/src/avm2/builtin_version.hpp b/flashVM/src/avm2/builtin_version.hpp
+--- a/flashVM/src/avm2/builtin_version.hpp
++++ b/flashVM/src/avm2/builtin_version.hpp
+@@ -23,19 +23,26 @@
  }
-+
-+
-+/* EN/RU: See avc_decoder.hpp. / См. avc_decoder.hpp. */
-+bool fvm_avc_decoder_has()
-+{
-+    return fvm_ffmpeg_avc_has();
-+}
-+
-+
-+/* EN/RU: See avc_decoder.hpp. / См. avc_decoder.hpp. */
-+FVM_Result fvm_avc_decoder_create(const unsigned char *config, size_t size, FVM_VideoDecoder **out)
-+{
-+    if (!out || !config || !size || size > FVM_VIDEO_MAX_PACKET)
-+    {
-+        return FVM_INVALID_ARGUMENT;
-+    }
-+    FVM_VideoDecoder *decoder = new (std::nothrow) FVM_VideoDecoder(0, 0);
-+    if (!decoder)
-+    {
-+        return FVM_OUT_OF_MEMORY;
-+    }
-+    const FVM_Result result = fvm_ffmpeg_avc_create(config, size, &decoder->ffmpeg);
-+    if (result != FVM_OK)
-+    {
-+        delete decoder;
-+        return result;
-+    }
-+    *out = decoder;
-+    return FVM_OK;
-+}
-+
-+
-+/* EN/RU: See avc_decoder.hpp. / См. avc_decoder.hpp. */
-+FVM_Result fvm_avc_decoder_send(FVM_VideoDecoder *decoder, const unsigned char *packet,
-+                                size_t size, unsigned long dts, double pts, bool key)
-+{
-+    return decoder && decoder->ffmpeg ? fvm_ffmpeg_avc_send(decoder->ffmpeg, packet, size, dts, pts, key) :
-+        FVM_INVALID_ARGUMENT;
-+}
-+
-+
-+/* EN/RU: See avc_decoder.hpp. / См. avc_decoder.hpp. */
-+FVM_Result fvm_avc_decoder_receive(FVM_VideoDecoder *decoder, FVM_AVCReceive &state, double &timestamp)
-+{
-+    return decoder && decoder->ffmpeg ? fvm_ffmpeg_avc_receive(decoder->ffmpeg, state, timestamp) :
-+        FVM_INVALID_ARGUMENT;
-+}
-diff --git a/flashVM/src/multimedia/video/swf_decode.cpp b/flashVM/src/multimedia/video/swf_decode.cpp
---- a/flashVM/src/multimedia/video/swf_decode.cpp
-+++ b/flashVM/src/multimedia/video/swf_decode.cpp
-@@ -31,6 +31,7 @@
- namespace /* Keep the parsing helpers local to this translation unit. */
- { /* Begin the local decoder helpers. */
- 
-+const unsigned AVCSelector = 0x100U; /* Private AVC selector, not a SWF or FLV wire value. */
- const unsigned ChannelMax = 255; /* Largest value in an eight-bit RGBA channel. */
- const size_t AlphaChannel = 3;    /* Index of alpha after the three RGB channels. */
- 
-@@ -63,6 +64,7 @@
-     case FVM_VIDEO_VP6: return AV_CODEC_ID_VP6F; /* Use the Flash packet profile of VP6. */
-     case FVM_VIDEO_VP6_ALPHA: return AV_CODEC_ID_VP6A; /* Use the VP6 decoder that returns a separate alpha plane. */
-     case FVM_VIDEO_SCREEN2: return AV_CODEC_ID_FLASHSV2; /* Select the second ScreenVideo decoder. */
-+    case AVCSelector: return AV_CODEC_ID_H264; /* Only the private timed AVC constructor uses this. */
-     default: return AV_CODEC_ID_NONE; /* Reject selectors without an FFmpeg mapping. */
-     } /* End the codec selector mapping. */
- } /* End the native operation. */
-@@ -163,7 +165,7 @@
- /* EN/RU: See swf_backends.hpp. / См. swf_backends.hpp. */
- bool fvm_ffmpeg_video_has(unsigned codec) /* Implement the backend contract documented above. */
- { /* Begin the native operation. */
--    return avcodec_find_decoder(codec_id(codec)) != 0; /* Check the decoders present in the selected SDK. */
-+    return codec != AVCSelector && avcodec_find_decoder(codec_id(codec)) != 0; /* Check the decoders present in the selected SDK. */
- } /* End the native operation. */
  
  
-@@ -183,9 +185,10 @@
- } /* End the native operation. */
- 
- 
--/* EN/RU: See swf_backends.hpp. / См. swf_backends.hpp. */
--FVM_Result fvm_ffmpeg_video_create(unsigned codec, unsigned width, unsigned height, unsigned deblocking, /* Implement the backend contract documented above. */
--    FVM_FFmpegVideo **out, unsigned adjustment) /* Provide the destination for the transferred backend owner. */
-+/* EN: Open a shared codec with either VP6 crop or a counted AVC configuration.
-+ * RU: Открыть общий кодек либо с обрезкой VP6, либо со счётной конфигурацией AVC. */
-+static FVM_Result create_codec(unsigned codec, unsigned width, unsigned height, unsigned deblocking,
-+    FVM_FFmpegVideo **out, unsigned adjustment, const unsigned char *config, size_t config_size)
- { /* Begin the native operation. */
-     const AVCodec *implementation = avcodec_find_decoder(codec_id(codec)); /* Resolve the requested SDK decoder. */
-     if (!implementation) /* Detect a codec excluded by the supplied static SDK. */
-@@ -193,7 +196,7 @@
-         return FVM_UNSUPPORTED; /* Report that this backend cannot perform the operation. */
-     } /* End the conditional operation. */
-     if ((width == 0) != (height == 0) || width > FVM_VIDEO_MAX_EXTENT || height > FVM_VIDEO_MAX_EXTENT ||
--        adjustment > 0xffU) /* Enforce representable visible dimensions before narrowing. */
-+        adjustment > 0xffU || (codec == AVCSelector && (!config || !config_size || config_size > FVM_VIDEO_MAX_PACKET)))
-     { /* Begin the conditional operation. */
-         return FVM_INVALID_ARGUMENT; /* Reject the invalid parameter or packet. */
-     } /* End the conditional operation. */
-@@ -225,6 +228,19 @@
-         context->extradata[0] = static_cast<unsigned char>(adjustment);
-         context->extradata_size = 1;
-     }
-+    if (codec == AVCSelector)
-+    {
-+        context->extradata = static_cast<unsigned char *>(av_mallocz(config_size + AV_INPUT_BUFFER_PADDING_SIZE));
-+        if (!context->extradata)
-+        {
-+            fvm_ffmpeg_video_destroy(decoder);
-+            return FVM_OUT_OF_MEMORY;
-+        }
-+        std::memcpy(context->extradata, config, config_size);
-+        context->extradata_size = static_cast<int>(config_size);
-+        context->pkt_timebase.num = 1;
-+        context->pkt_timebase.den = 1000;
-+    }
-     context->max_pixels = (FVM_VIDEO_MAX_EXTENT + 64L) * (FVM_VIDEO_MAX_EXTENT + 64L); /* Cap coded dimensions while permitting codec padding. */
-     /* Each SWF packet advances a picture without frame-thread delay. */
-     context->thread_count = 1; /* Decode packets in order without frame-thread delay. */
-@@ -241,6 +257,28 @@
- 
- 
- /* EN/RU: See swf_backends.hpp. / См. swf_backends.hpp. */
-+FVM_Result fvm_ffmpeg_video_create(unsigned codec, unsigned width, unsigned height, unsigned deblocking,
-+    FVM_FFmpegVideo **out, unsigned adjustment)
-+{
-+    return codec == AVCSelector ? FVM_UNSUPPORTED : create_codec(codec, width, height, deblocking, out, adjustment, 0, 0);
-+}
-+
-+
-+/* EN/RU: See swf_backends.hpp. / См. swf_backends.hpp. */
-+bool fvm_ffmpeg_avc_has()
-+{
-+    return avcodec_find_decoder(AV_CODEC_ID_H264) != 0;
-+}
-+
-+
-+/* EN/RU: See swf_backends.hpp. / См. swf_backends.hpp. */
-+FVM_Result fvm_ffmpeg_avc_create(const unsigned char *config, size_t size, FVM_FFmpegVideo **out)
-+{
-+    return create_codec(AVCSelector, 0, 0, 0, out, 0, config, size);
-+}
-+
-+
-+/* EN/RU: See swf_backends.hpp. / См. swf_backends.hpp. */
- void fvm_ffmpeg_video_deblocking(FVM_FFmpegVideo *decoder, unsigned deblocking) /* Implement the backend contract documented above. */
- { /* Begin the native operation. */
-     decoder->codec->skip_loop_filter = deblocking == FVM_VIDEO_DEBLOCKING_DISABLED ? AVDISCARD_ALL : AVDISCARD_DEFAULT; /* Disable or restore the codec's default filter for later packets. */
-@@ -286,7 +324,84 @@
-     decoded = true; /* Tell the timeline a fresh picture is ready. */
-     return FVM_OK; /* Return success for this native operation. */
- } /* End the native operation. */
-+/* EN/RU: See swf_backends.hpp. / См. swf_backends.hpp. */
-+FVM_Result fvm_ffmpeg_avc_send(FVM_FFmpegVideo *decoder, const unsigned char *packet, size_t size,
-+                               unsigned long dts, double pts, bool key)
-+{
-+    if (!decoder || decoder->codec->codec_id != AV_CODEC_ID_H264 ||
-+        (packet == 0) != (size == 0) || size > FVM_VIDEO_MAX_PACKET || dts > FVM_AVC_DTS_MAX ||
-+        !(pts >= FVM_AVC_PTS_MIN && pts <= FVM_AVC_PTS_MAX))
-+    {
-+        return FVM_INVALID_ARGUMENT;
-+    }
-+    int sent;
-+    if (packet)
-+    {
-+        if (av_new_packet(decoder->packet, static_cast<int>(size)) < 0)
-+        {
-+            return FVM_OUT_OF_MEMORY;
-+        }
-+        std::memcpy(decoder->packet->data, packet, size);
-+        decoder->packet->dts = static_cast<int64_t>(dts);
-+        decoder->packet->pts = static_cast<int64_t>(pts);
-+        if (key)
-+        {
-+            decoder->packet->flags |= AV_PKT_FLAG_KEY;
-+        }
-+        sent = avcodec_send_packet(decoder->codec, decoder->packet);
-+        av_packet_unref(decoder->packet);
-+    }
-+    else
-+    {
-+        sent = avcodec_send_packet(decoder->codec, 0);
-+    }
-+    return sent < 0 ? (sent == AVERROR(ENOMEM) ? FVM_OUT_OF_MEMORY : FVM_INVALID_ARGUMENT) : FVM_OK;
-+}
-+
-+
-+/* EN/RU: See swf_backends.hpp. / См. swf_backends.hpp. */
-+FVM_Result fvm_ffmpeg_avc_receive(FVM_FFmpegVideo *decoder, FVM_AVCReceive &state, double &timestamp)
-+{
-+    if (!decoder || decoder->codec->codec_id != AV_CODEC_ID_H264)
-+    {
-+        return FVM_INVALID_ARGUMENT;
-+    }
-+    const int received = avcodec_receive_frame(decoder->codec, decoder->frame);
-+    if (received == AVERROR(EAGAIN) || received == AVERROR_EOF)
-+    {
-+        state = received == AVERROR_EOF ? FVM_AVC_DRAINED : FVM_AVC_NEEDS_INPUT;
-+        return FVM_OK;
-+    }
-+    if (received < 0)
-+    {
-+        return received == AVERROR(ENOMEM) ? FVM_OUT_OF_MEMORY : FVM_INVALID_ARGUMENT;
-+    }
-+    const int64_t pts = decoder->frame->pts == AV_NOPTS_VALUE ? decoder->frame->best_effort_timestamp :
-+        decoder->frame->pts;
-+    if (pts == AV_NOPTS_VALUE || static_cast<double>(pts) < FVM_AVC_PTS_MIN || static_cast<double>(pts) > FVM_AVC_PTS_MAX)
-+    {
-+        av_frame_unref(decoder->frame);
-+        return FVM_INVALID_ARGUMENT;
-+    }
-+    av_frame_unref(decoder->picture);
-+    av_frame_move_ref(decoder->picture, decoder->frame);
-+    unsigned width, height;
-+    const FVM_Result result = fvm_ffmpeg_video_extent(decoder, width, height);
-+    if (result == FVM_OK)
-+    {
-+        timestamp = static_cast<double>(pts);
-+        state = FVM_AVC_PICTURE;
-+    }
-+    return result;
-+}
- #else /* Supply the unavailable-codec branch without FFmpeg headers. */
-+bool fvm_ffmpeg_avc_has() { return false; }
-+FVM_Result fvm_ffmpeg_avc_create(const unsigned char *, size_t, FVM_FFmpegVideo **) { return FVM_UNSUPPORTED; }
-+FVM_Result fvm_ffmpeg_avc_send(FVM_FFmpegVideo *, const unsigned char *, size_t, unsigned long, double, bool)
-+{
-+    return FVM_UNSUPPORTED;
-+}
-+FVM_Result fvm_ffmpeg_avc_receive(FVM_FFmpegVideo *, FVM_AVCReceive &, double &) { return FVM_UNSUPPORTED; }
- /* EN: Core builds report unavailable video explicitly. / RU: Базовая сборка сообщает об отсутствии видео. */
- bool fvm_ffmpeg_video_has(unsigned) { return false; } /* The optional FFmpeg SDK is absent. */
- void fvm_ffmpeg_video_destroy(FVM_FFmpegVideo *) { } /* No FFmpeg state exists in this build. */
-diff --git a/flashVM/src/standard/connection/flv_playback.hpp b/flashVM/src/standard/connection/flv_playback.hpp
---- a/flashVM/src/standard/connection/flv_playback.hpp
-+++ b/flashVM/src/standard/connection/flv_playback.hpp
-@@ -6,6 +6,7 @@
- #define FVM_FLV_PLAYBACK_HPP /* Private retained FLV decoder and timestamp index. */
- #include "../../swf/video.hpp"
- #include "flv_audio.hpp"
-+#include "flv_avc.h"
- 
- #define FVM_FLV_MAX_SOURCE (16UL * 1024UL * 1024UL) /* Maximum buffered FLV size per stream. */
- #define FVM_FLV_MAX_FRAMES 65535U                   /* Maximum video records in a retained file. */
-@@ -20,9 +21,34 @@
-     size_t offset;          /* First compressed byte in the retained body. */
-     size_t size;            /* Counted compressed data length. */
-     size_t key;             /* Index of nearest preceding keyframe. */
--    unsigned long time;    /* Original FLV timestamp, in milliseconds. */
-+    unsigned long time;    /* Decode timestamp (DTS) in milliseconds. */
-+    double presentation;    /* Presentation timestamp (PTS), including signed composition. */
- };
- 
-+/* EN: Keep AVC indexing and the delayed presentation state separate from older codecs.
-+ * RU: Хранить индекс AVC и состояние отложенного показа отдельно от прежних кодеков. */
-+struct FVM_FLVAVCState
-+{
-+    size_t config_offset;            /* avcC offset. / Смещение avcC. */
-+    size_t config_size;              /* avcC length. / Длина avcC. */
-+    unsigned int nal_length;         /* NAL prefix width. / Ширина префикса NAL. */
-+    fvm_detail::vector<size_t> keys;  /* IDR index by PTS. / Индекс IDR по PTS. */
-+    double last_presentation;        /* Maximum PTS in ms. / Наибольший PTS, мс. */
-+    double picture_time;             /* Pending frame PTS. / PTS ожидающего кадра. */
-+    bool eos;                        /* AVC sequence end. / Конец последовательности AVC. */
-+    bool final;                      /* Complete FLV input. / Весь FLV принят. */
-+    bool pending_picture;            /* Waiting for PTS. / Ожидание PTS. */
-+    bool need_input;                 /* Decoder requests a packet. / Нужен пакет. */
-+    bool draining;                   /* EOF packet sent. / Пакет EOF отправлен. */
-+    bool drained;                    /* All pictures received. / Все кадры получены. */
-+    bool caught_up;                  /* Settled at requested time. / Достигнута позиция. */
-+
-+    FVM_FLVAVCState();
-+    void reset();
-+    void reset_decoder();
-+};
-+
-+
- /* EN: Own one validated FLV and a rewindable decoder on the VM thread.
-  * RU: Владеть одним проверенным FLV и декодером в потоке VM. */
- struct FVM_FLVPlayback
-@@ -39,6 +65,7 @@
-     unsigned adjustment;                     /* VP6 packed right/bottom crop from the first packet. */
-     size_t metadata_offset;                   /* Payload offset of the first recognized onMetaData. */
-     size_t metadata_size;                     /* AMF0 value size, zero if absent. */
-+    FVM_FLVAVCState avc;                       /* Timed AVC decoder/index state. */
-     FVM_FLVAudio audio;                        /* Rewindable audio buffer and playback identity. */
-     unsigned width;                          /* Pixel dimensions of all pictures in this file. */
-     unsigned height;                         /* Pixel dimensions of all pictures in this file. */
-@@ -62,6 +89,11 @@
-      * использовать общий интервал известных дорожек. */
-     double end_time(bool complete = true) const;
- 
-+    /* EN: Decoder history can outlive its final compressed packet.
-+     * RU: История декодера может оставаться после последнего сжатого пакета. */
-+    bool playback_complete() const;
-+    bool caught_up(double time_ms) const;
-+
-     /* EN: Reset decoding to the preceding video keyframe for time_ms, or keep
-      * the requested audio position before the first video packet. Return the new time.
-      * RU: Сбросить декодирование к предыдущему ключевому кадру для time_ms.
-@@ -77,6 +109,11 @@
-     /* EN: Consume up to the per-poll packet budget until time_ms. Set changed on a new picture.
-      * RU: Обработать ограниченное число пакетов до time_ms. Установить changed при новом кадре. */
-     FVM_Result advance(FVM_Context *context, double time_ms, bool &changed);
-+
-+    /* EN: Shared AVC helpers in flv_avc_playback.cpp. / RU: Общие помощники AVC. */
-+    FVM_Result append_avc(const unsigned char *body, size_t offset, size_t size, unsigned long dts, unsigned int kind);
-+    FVM_Result advance_avc(FVM_Context *context, double time_ms, bool &changed);
-+    double seek_avc(double time_ms);
- 
-   private:
- 
-diff --git a/flashVM/src/standard/connection/flv_playback.cpp b/flashVM/src/standard/connection/flv_playback.cpp
---- a/flashVM/src/standard/connection/flv_playback.cpp
-+++ b/flashVM/src/standard/connection/flv_playback.cpp
-@@ -37,8 +37,12 @@
-     const unsigned descriptor = body[offset++];
-     const unsigned codec = descriptor & FVM_FLV_CODEC_MASK;
-     const unsigned kind = descriptor >> FVM_FLV_FRAME_SHIFT;
--    if (codec < FVM_VIDEO_SORENSON || codec > FVM_VIDEO_SCREEN2 || !fvm_video_decoder_has(codec))
-+    if (codec == FVM_FLV_AVC_CODEC)
-     {
-+        return media.append_avc(body, offset, size - 1, timestamp, kind);
-+    }
-+    if (media.codec == FVM_FLV_AVC_CODEC || codec < FVM_VIDEO_SORENSON || codec > FVM_VIDEO_SCREEN2 || !fvm_video_decoder_has(codec))
-+    {
-         return FVM_UNSUPPORTED;
-     }
-     if (kind < FVM_FLV_KEYFRAME || kind > FVM_FLV_DISPOSABLE)
-@@ -78,7 +82,8 @@
-     {
-         return FVM_INVALID_ARGUMENT;
-     }
--    const FVM_FLVFrame frame = {offset, size, key ? media.frames.size() : media.frames.back().key, timestamp};
-+    const FVM_FLVFrame frame = {offset, size, key ? media.frames.size() : media.frames.back().key, timestamp,
-+        static_cast<double>(timestamp)};
-     media.frames.push_back(frame);
-     return FVM_OK;
- }
-@@ -142,6 +147,7 @@
-     origin = codec = adjustment = 0;
-     metadata_offset = metadata_size = 0;
-     clear_frame = false;
-+    avc.reset();
-     audio.reset();
-     width = height = 0;
-     fvm_detail::vector<unsigned char>().swap(bytes);
-@@ -171,8 +177,13 @@
- /* EN/RU: See flv_playback.hpp. / См. flv_playback.hpp. */
- double FVM_FLVPlayback::end_time(bool complete) const
+-/* EN: Resolve the name catalogue without admitting a newer container.
+- * Both FP10.0 and FP10.1 use SWF 10. AUTO deliberately remains FP10.0
+- * for compatibility; 10.1 names are opt-in. SWF 9 never inherits them.
+- * RU: Определить каталог имён, не допуская более новый контейнер.
+- * FP10.0 и FP10.1 используют SWF 10. AUTO сохраняет FP10.0 для
+- * совместимости; имена 10.1 включаются явно. SWF 9 их не наследует. */
++/* EN: Effective names follow the declaring container's ceiling, not the
++ * root's version. SWF 10 AUTO still means FP10.0; newer names opt in to
++ * 10.1 there. SWF 11 and 12 identify FP10.2 and FP10.3 respectively.
++ * RU: Имена ограничены версией контейнера объявления, а не корня.
++ * Для SWF 10 AUTO по-прежнему означает FP10.0; 10.1 выбирается явно.
++ * SWF 11 и 12 соответствуют FP10.2 и FP10.3 соответственно. */
+ inline FVM_AVM2ApiProfile native_api_level(unsigned int version, FVM_AVM2ApiProfile profile)
  {
--    const double video_end = frames.empty() || frames.back().time < origin ? 0 :
-+    double video_end = frames.empty() || frames.back().time < origin ? 0 :
-         static_cast<double>(frames.back().time - origin);
-+    if (codec == FVM_FLV_AVC_CODEC && !frames.empty())
-+    {
-+        const double presentation_end = avc.last_presentation > origin ? avc.last_presentation - origin : 0;
-+        video_end = (complete || avc.eos || presentation_end < video_end) ? presentation_end : video_end;
-+    }
-     const double audio_end = audio.end_time(origin);
-     if (!complete && !frames.empty() && audio.has_samples())
+-    if (version < FVM_SWF_VERSION_10 || profile == FVM_AVM2_API_FP9)
++    if (version < FVM_SWF_VERSION_10)
      {
-@@ -185,6 +196,10 @@
- /* EN/RU: See flv_playback.hpp. / См. flv_playback.hpp. */
- double FVM_FLVPlayback::seek(double time_ms)
- {
-+    if (codec == FVM_FLV_AVC_CODEC && !frames.empty())
-+    {
-+        return seek_avc(time_ms);
-+    }
-     size_t begin = 0, end = frames.size();
-     while (begin < end)
-     {
-@@ -321,6 +336,7 @@
-         {
-             return FVM_UNSUPPORTED;
-         }
-+        avc.final = true;
+         return FVM_AVM2_API_FP9;
      }
-     return FVM_OK;
+-    return profile == FVM_AVM2_API_FP10_1 ? FVM_AVM2_API_FP10_1 : FVM_AVM2_API_FP10_0;
++    const FVM_AVM2ApiProfile ceiling = version >= FVM_SWF_VERSION_12 ?
++        FVM_AVM2_API_FP10_3 : version == FVM_SWF_VERSION_11 ?
++        FVM_AVM2_API_FP10_2 : FVM_AVM2_API_FP10_1;
++    if (profile == FVM_AVM2_API_AUTO)
++    {
++        return version == FVM_SWF_VERSION_10 ? FVM_AVM2_API_FP10_0 : ceiling;
++    }
++    return profile < ceiling ? profile : ceiling;
  }
-@@ -330,6 +346,10 @@
- FVM_Result FVM_FLVPlayback::advance(FVM_Context *context, double time_ms, bool &changed)
- {
-     changed = false;
-+    if (codec == FVM_FLV_AVC_CODEC && !frames.empty())
-+    {
-+        return advance_avc(context, time_ms, changed);
-+    }
-     time_ms += origin;
-     if (next >= frames.size() || frames[next].time > time_ms)
-     {
-@@ -383,4 +403,20 @@
-         result = fvm_video_decoder_pixels(decoder, pixels);
-     }
-     return result;
-+}
-+
-+
-+/* EN/RU: See flv_playback.hpp. / См. flv_playback.hpp. */
-+bool FVM_FLVPlayback::playback_complete() const
-+{
-+    return codec == FVM_FLV_AVC_CODEC && !frames.empty() ?
-+        avc.drained && !avc.pending_picture : next == frames.size();
-+}
-+
-+
-+/* EN/RU: See flv_playback.hpp. / См. flv_playback.hpp. */
-+bool FVM_FLVPlayback::caught_up(double time_ms) const
-+{
-+    return codec == FVM_FLV_AVC_CODEC && !frames.empty() ? avc.caught_up :
-+        next == frames.size() || frames[next].time > origin + time_ms;
+ 
+ 
+diff --git a/flashVM/src/capi/flashvm_c.cpp b/flashVM/src/capi/flashvm_c.cpp
+--- a/flashVM/src/capi/flashvm_c.cpp
++++ b/flashVM/src/capi/flashvm_c.cpp
+@@ -469,103 +469,4 @@
+     delete context;
+     /* [GC:] Граница блока, управляющего жизненным циклом объектов или корней. */
  }
-diff --git a/flashVM/src/standard/connection/net_stream_playback.cpp b/flashVM/src/standard/connection/net_stream_playback.cpp
---- a/flashVM/src/standard/connection/net_stream_playback.cpp
-+++ b/flashVM/src/standard/connection/net_stream_playback.cpp
-@@ -345,6 +345,11 @@
-             return result;
-         }
-     }
-+    if (stream->paused && stream->media.codec == FVM_FLV_AVC_CODEC && stream->media.pixels.empty() &&
-+        !stream->media.frames.empty())
-+    {
-+        stream->seeking = true;
-+    }
-     if (stream->paused && stream->ticking && !stream->seek_pending &&
-         playable_lead(*stream, stream->media.end_time(stream->source_complete)))
-     {
-@@ -434,9 +439,9 @@
-         }
-         else if (result == FVM_OK)
-         {
--            const bool complete = stream->media.next == stream->media.frames.size();
-+            const bool complete = stream->media.playback_complete();
-             const bool mixed = !stream->media.frames.empty() && stream->media.audio.has_samples();
--            if (complete || stream->media.frames[stream->media.next].time > stream->media.origin + stream->time)
-+            if (stream->media.caught_up(stream->time))
-             {
-                 stream->seeking = false;
-             }
-diff --git a/flashVM/src/standard/connection/flv_avc_playback.cpp b/flashVM/src/standard/connection/flv_avc_playback.cpp
+-
+-
+-/* EN/RU: See flashvm/avm2_api_profile.h. / См. flashvm/avm2_api_profile.h. */
+-FVM_Result fvm_context_set_avm2_api_profile(FVM_Context *context, FVM_AVM2ApiProfile profile)
+-{
+-    if (!context || (profile != FVM_AVM2_API_AUTO && profile != FVM_AVM2_API_FP9 &&
+-        profile != FVM_AVM2_API_FP10_0 && profile != FVM_AVM2_API_FP10_1))
+-    {
+-        return FVM_INVALID_ARGUMENT;
+-    }
+-    if (context->swf_loaded || context->avm2_domains || context->swf_importing ||
+-        context->swf_advancing || context->avm2_running || context->avm2_loading ||
+-        context->destroying || context->gc_collecting || context->gc_releasing ||
+-        context->gc_native_depth || context->async_tasks)
+-    {
+-        return FVM_INVALID_ARGUMENT;
+-    }
+-    context->avm2_api_profile = profile;
+-    return FVM_OK;
+-}
+-
+-
+-/* EN/RU: See flashvm/avm2_api_profile.h. / См. flashvm/avm2_api_profile.h. */
+-FVM_Result fvm_context_get_avm2_api_profile(const FVM_Context *context, FVM_AVM2ApiProfile *out)
+-{
+-    if (!context || !out || context->destroying)
+-    {
+-        return FVM_INVALID_ARGUMENT;
+-    }
+-    *out = context->avm2_api_profile;
+-    return FVM_OK;
+-}
+-
+-
+-/* EN: Replace context's canonical SWF from length borrowed bytes on success.
+- * RU: При успехе заменить SWF контекста из length заимствованных байтов. */
+-FVM_Result fvm_load_memory(FVM_Context *context, const void *data, size_t length)
+-{
+-    if (!context || (!data && length) || context->movieclip_sound_busy || context->swf_advancing || context->swf_importing ||
+-        context->destroying || context->gc_collecting || context->gc_releasing ||
+-        context->avm2_running || context->avm2_loading)
+-    {
+-        return FVM_INVALID_ARGUMENT;
+-    }
+-    FVM_SWFInfo info;
+-    info.struct_size = sizeof(info);
+-
+-    /* Initialization / Инициализация локального состояния. */
+-    fvm_detail::vector<unsigned char> decoded;
+-    unsigned long configured = context->runtime->config.memory_limit_bytes;
+-    size_t limit = configured ? (size_t)configured : (size_t)FVM_SWF_DEFAULT_LIMIT;
+-    FVM_AVM2Movie plan;
+-    plan.api_profile = context->avm2_api_profile;
+-    FVM_Result result = fvm_swf_decode(data, length, limit, decoded, &info, &plan);
+-    if (result != FVM_OK)
+-    {
+-        return result;
+-    }
+-
+-    FVM_Object *domain = 0;
+-    result = fvm_avm2_make_domain(context, plan, &domain);
+-    if (result != FVM_OK)
+-    {
+-        return result;
+-    }
+-    FVM_ObjectRootScope retained(context, domain);
+-    result = fvm_primitive_activate_loaded(context);
+-    if (result != FVM_OK)
+-    {
+-        if (domain)
+-        {
+-            fvm_release_object_resource(context, domain);
+-        }
+-        return result;
+-    }
+-    fvm_linked_sound_clear(context);
+-    context->avm2_pending = domain;
+-    context->avm2_display_sequence = 0;
+-    context->swf_is_avm2 = domain != 0;
+-    fvm_avm2::clear_shader_jobs(context);
+-    fvm_avm2::reset_loader(context);
+-    context->swf_bytes.swap(decoded);
+-    fvm_debug_movie_replaced(context);
+-    context->swf_info = info;
+-    context->swf_loaded = true;
+-    context->swf_source_size = length;
+-    if (context->keyboard_focus_offstage)
+-    {
+-        context->keyboard_focus = 0; /* [GC:] Retire the old Stage's unpublished selection. */
+-        context->keyboard_focus_offstage = false;
+-        ++context->keyboard_focus_revision;
+-    }
+-    context->swf_root = 0;
+-    context->swf_levels = 0;
+-    context->swf_rate_override = 0;
+-    context->swf_frame_fraction = 0;
+-    context->player9_system_paused = false;
+-    return FVM_OK;
+-}
+ }
+diff --git a/flashVM/src/capi/movie_load.cpp b/flashVM/src/capi/movie_load.cpp
 new file mode 100644
 --- /dev/null
-+++ b/flashVM/src/standard/connection/flv_avc_playback.cpp
-@@ -0,0 +1,257 @@
++++ b/flashVM/src/capi/movie_load.cpp
+@@ -0,0 +1,136 @@
 +/* Copyright (c) 2026 bhgv
-+ * EN: Index FLV AVC packets in decode order and present by the decoded PTS.
-+ * RU: Индексировать AVC FLV в порядке декодирования, показывать по PTS кадра.
++ * EN: Canonical movie replacement and pre-load native API profile selection.
++ * RU: Замена канонического фильма и выбор профиля нативных имён до загрузки.
 + */
-+#include "flv_playback.hpp"
-+#include "flv_playback_constants.h"
-+#include "../../multimedia/video/avc_decoder.hpp"
-+#include "../../core/execution_work_scope.hpp"
++#include "../core/sampler_state.hpp"
++#include "../standard/async_tasks.hpp" /* Reap detached script workers at teardown. */
++#include "../standard/timers.hpp" /* Context-owned timer initialization and teardown. */
++
++
++#include "../multimedia/audio/channel.hpp" /* Stop registered host outputs before releasing the context. */
++#include "../core/runtime.hpp"
++#include "../core/source_origin.hpp"
++#include "../gc/background/workers.hpp"
++#include "../core/filesystem_internal.h"
++#include "../core/call_scope_constants.h"
++#include "../core/random_constants.h"
++#include "../core/timer.hpp"
++#include "../core/capability_internal.hpp"
++#include "../core/object_root_scope.hpp"
++#include "../avm2/loader.hpp"
++#include "../avm2/shader_job_async.hpp"
++#include "../swf/decode.hpp"
++#include "../avm2/domain_resource.hpp"
++#include "../standard/primitive_state.hpp"
++#include <new>
 +#include <cstring>
++#include "flashvm/metamethod.h"
++#include "../standard/shared/shared_object.hpp"
++#include "../standard/connection/connections.hpp"
++#include "../render/movie_raster_cache.hpp"
++#include "../standard/linked_sound_completion.hpp"
++#include "../standard/movieclip_legacy_options_constants.h"
 +
-+FVM_FLVAVCState::FVM_FLVAVCState() : config_offset(0), config_size(0), nal_length(0),
-+    last_presentation(FVM_AVC_PTS_MIN), picture_time(0), eos(false), final(false),
-+    pending_picture(false), need_input(true), draining(false), drained(false), caught_up(false)
++extern "C"
 +{
-+}
 +
 +
-+/* EN: Return to the unconfigured source state. / RU: Вернуться к состоянию без источника. */
-+void FVM_FLVAVCState::reset()
++/* EN/RU: See flashvm/avm2_api_profile.h. / См. flashvm/avm2_api_profile.h. */
++FVM_Result fvm_context_set_avm2_api_profile(FVM_Context *context, FVM_AVM2ApiProfile profile)
 +{
-+    config_offset = config_size = 0;
-+    nal_length = 0;
-+    last_presentation = FVM_AVC_PTS_MIN;
-+    eos = final = false;
-+    fvm_detail::vector<size_t>().swap(keys);
-+    reset_decoder();
-+}
-+
-+
-+/* EN: Clear only the decoding state, preserving the retained source index.
-+ * RU: Сбросить лишь состояние декодирования, сохранить индекс источника. */
-+void FVM_FLVAVCState::reset_decoder()
-+{
-+    picture_time = 0;
-+    pending_picture = draining = drained = caught_up = false;
-+    need_input = true;
-+}
-+
-+
-+/* EN/RU: See flv_playback.hpp. / См. flv_playback.hpp. */
-+FVM_Result FVM_FLVPlayback::append_avc(const unsigned char *body, size_t offset,
-+                                      size_t size, unsigned long dts, unsigned int kind)
-+{
-+    if ((codec && codec != FVM_FLV_AVC_CODEC) || !fvm_avc_decoder_has())
-+    {
-+        return FVM_UNSUPPORTED;
-+    }
-+    if (kind < FVM_FLV_KEYFRAME || kind > FVM_FLV_DISPOSABLE)
++    if (!context || (profile != FVM_AVM2_API_AUTO && profile != FVM_AVM2_API_FP9 &&
++        profile != FVM_AVM2_API_FP10_0 && profile != FVM_AVM2_API_FP10_1 &&
++        profile != FVM_AVM2_API_FP10_2 && profile != FVM_AVM2_API_FP10_3))
 +    {
 +        return FVM_INVALID_ARGUMENT;
 +    }
-+    FVM_FLVAVCPacket packet;
-+    FVM_Result result = fvm_flv_avc_packet(body + offset, size, &packet);
-+    if (result != FVM_OK)
-+    {
-+        return result;
-+    }
-+    if (packet.kind == FVM_FLV_AVC_CONFIGURATION)
-+    {
-+        unsigned int prefix;
-+        result = fvm_flv_avc_configuration(packet.data, packet.size, &prefix);
-+        if (result != FVM_OK)
-+        {
-+            return result;
-+        }
-+        if (kind != FVM_FLV_KEYFRAME || avc.eos)
-+        {
-+            return FVM_INVALID_ARGUMENT;
-+        }
-+        if (avc.config_size)
-+        {
-+            /* EN: Do not silently reuse the wrong configuration after a stream switch.
-+             * RU: Не переиспользовать неверную конфигурацию после смены потока. */
-+            return packet.size == avc.config_size &&
-+                !std::memcmp(body + avc.config_offset, packet.data, packet.size) ? FVM_OK : FVM_UNSUPPORTED;
-+        }
-+        codec = FVM_FLV_AVC_CODEC;
-+        avc.config_offset = static_cast<size_t>(packet.data - body);
-+        avc.config_size = packet.size;
-+        avc.nal_length = prefix;
-+        return FVM_OK;
-+    }
-+    if (!avc.config_size || avc.eos)
++    if (context->swf_loaded || context->avm2_domains || context->swf_importing ||
++        context->swf_advancing || context->avm2_running || context->avm2_loading ||
++        context->destroying || context->gc_collecting || context->gc_releasing ||
++        context->gc_native_depth || context->async_tasks)
 +    {
 +        return FVM_INVALID_ARGUMENT;
 +    }
-+    if (packet.kind == FVM_FLV_AVC_END)
-+    {
-+        avc.eos = true;
-+        return FVM_OK;
-+    }
-+
-+    int idr;
-+    result = fvm_flv_avc_access_unit(packet.data, packet.size, avc.nal_length, &idr);
-+    if (result != FVM_OK)
-+    {
-+        return result;
-+    }
-+    const bool key = kind == FVM_FLV_KEYFRAME;
-+    const double pts = static_cast<double>(dts) + packet.composition_ms;
-+    if ((key && !idr) || (!key && frames.empty()))
-+    {
-+        return FVM_UNSUPPORTED; /* Seek currently requires independent IDR access units. */
-+    }
-+    if ((!frames.empty() && dts < frames.back().time) ||
-+        (key && !avc.keys.empty() && pts < frames[avc.keys.back()].presentation))
-+    {
-+        return FVM_INVALID_ARGUMENT;
-+    }
-+    const size_t index = frames.size();
-+    const FVM_FLVFrame frame = {static_cast<size_t>(packet.data - body), packet.size,
-+        key ? index : frames.back().key, dts, pts};
-+    frames.push_back(frame);
-+    if (key)
-+    {
-+        avc.keys.push_back(index);
-+    }
-+    if (pts > avc.last_presentation)
-+    {
-+        avc.last_presentation = pts;
-+    }
++    context->avm2_api_profile = profile;
 +    return FVM_OK;
 +}
 +
 +
-+/* EN/RU: See flv_playback.hpp. / См. flv_playback.hpp. */
-+double FVM_FLVPlayback::seek_avc(double time_ms)
++/* EN/RU: See flashvm/avm2_api_profile.h. / См. flashvm/avm2_api_profile.h. */
++FVM_Result fvm_context_get_avm2_api_profile(const FVM_Context *context, FVM_AVM2ApiProfile *out)
 +{
-+    size_t begin = 0, end = avc.keys.size();
-+    const double absolute = origin + time_ms;
-+    while (begin < end)
++    if (!context || !out || context->destroying)
 +    {
-+        const size_t middle = begin + (end - begin) / 2;
-+        if (frames[avc.keys[middle]].presentation <= absolute)
-+        {
-+            begin = middle + 1;
-+        }
-+        else
-+        {
-+            end = middle;
-+        }
++        return FVM_INVALID_ARGUMENT;
 +    }
-+    next = begin ? avc.keys[begin - 1] : 0;
-+    const double position = begin ? frames[next].presentation - origin : time_ms;
-+    const double clamped = position > 0 ? position : 0;
-+    clear_frame = !begin && !pixels.empty();
-+    fvm_video_decoder_destroy(decoder);
-+    decoder = 0;
-+    avc.reset_decoder();
-+    audio.seek(clamped, origin);
-+    return clamped;
++    *out = context->avm2_api_profile;
++    return FVM_OK;
 +}
 +
 +
-+/* EN/RU: See flv_playback.hpp. / См. flv_playback.hpp. */
-+FVM_Result FVM_FLVPlayback::advance_avc(FVM_Context *context, double time_ms, bool &changed)
++/* EN: Replace context's canonical SWF from length borrowed bytes on success.
++ * RU: При успехе заменить SWF контекста из length заимствованных байтов. */
++FVM_Result fvm_load_memory(FVM_Context *context, const void *data, size_t length)
 +{
-+    const double absolute = time_ms + origin;
-+    if (!decoder)
++    if (!context || (!data && length) || context->movieclip_sound_busy || context->swf_advancing || context->swf_importing ||
++        context->destroying || context->gc_collecting || context->gc_releasing ||
++        context->avm2_running || context->avm2_loading)
 +    {
-+        const FVM_Result opened = fvm_avc_decoder_create(bytes.begin() + avc.config_offset,
-+            avc.config_size, &decoder);
-+        if (opened != FVM_OK)
-+        {
-+            return opened;
-+        }
++        return FVM_INVALID_ARGUMENT;
 +    }
-+    avc.caught_up = false;
-+    FVM_ExecutionWorkScope work(context);
-+    for (unsigned int i = 0; i < FVM_FLV_FRAMES_PER_POLL; ++i)
++    FVM_SWFInfo info;
++    info.struct_size = sizeof(info);
++
++    /* Initialization / Инициализация локального состояния. */
++    fvm_detail::vector<unsigned char> decoded;
++    unsigned long configured = context->runtime->config.memory_limit_bytes;
++    size_t limit = configured ? (size_t)configured : (size_t)FVM_SWF_DEFAULT_LIMIT;
++    FVM_AVM2Movie plan;
++    plan.api_profile = context->avm2_api_profile;
++    FVM_Result result = fvm_swf_decode(data, length, limit, decoded, &info, &plan);
++    if (result != FVM_OK)
 +    {
-+        FVM_Result result = work.step();
-+        if (result != FVM_OK)
++        return result;
++    }
++
++    FVM_Object *domain = 0;
++    result = fvm_avm2_make_domain(context, plan, &domain);
++    if (result != FVM_OK)
++    {
++        return result;
++    }
++    FVM_ObjectRootScope retained(context, domain);
++    result = fvm_primitive_activate_loaded(context);
++    if (result != FVM_OK)
++    {
++        if (domain)
 +        {
-+            return result;
++            fvm_release_object_resource(context, domain);
 +        }
-+        if (avc.pending_picture)
++        return result;
++    }
++    fvm_linked_sound_clear(context);
++    context->avm2_pending = domain;
++    context->avm2_display_sequence = 0;
++    context->swf_is_avm2 = domain != 0;
++    fvm_avm2::clear_shader_jobs(context);
++    fvm_avm2::reset_loader(context);
++    context->swf_bytes.swap(decoded);
++    fvm_debug_movie_replaced(context);
++    context->swf_info = info;
++    context->swf_loaded = true;
++    context->swf_source_size = length;
++    if (context->keyboard_focus_offstage)
++    {
++        context->keyboard_focus = 0; /* [GC:] Retire the old Stage's unpublished selection. */
++        context->keyboard_focus_offstage = false;
++        ++context->keyboard_focus_revision;
++    }
++    context->swf_root = 0;
++    context->swf_levels = 0;
++    context->swf_rate_override = 0;
++    context->swf_frame_fraction = 0;
++    context->player9_system_paused = false;
++    return FVM_OK;
++}
++}
+diff --git a/flashVM/examples/embedding/avm2_api_profile/main.c b/flashVM/examples/embedding/avm2_api_profile/main.c
+--- a/flashVM/examples/embedding/avm2_api_profile/main.c
++++ b/flashVM/examples/embedding/avm2_api_profile/main.c
+@@ -55,7 +55,7 @@
+ 
+     if (argc != 1 && argc != 3)
+     {
+-        fprintf(stderr, "usage: %s [auto|9|10.0|10.1 movie.swf]\n", argv[0]);
++        fprintf(stderr, "usage: %s [auto|9|10.0|10.1|10.2|10.3 movie.swf]\n", argv[0]);
+         return EXIT_FAILURE;
+     }
+     if (argc == 3)
+@@ -71,6 +71,14 @@
+         else if (!strcmp(argv[1], "10.0"))
+         {
+             profile = FVM_AVM2_API_FP10_0;
++        }
++        else if (!strcmp(argv[1], "10.2"))
 +        {
-+            if (avc.picture_time > absolute)
++            profile = FVM_AVM2_API_FP10_2;
++        }
++        else if (!strcmp(argv[1], "10.3"))
++        {
++            profile = FVM_AVM2_API_FP10_3;
+         }
+         else if (strcmp(argv[1], "10.1"))
+         {
+diff --git a/flashVM/tests/avm2_container_versions.cpp b/flashVM/tests/avm2_container_versions.cpp
+--- a/flashVM/tests/avm2_container_versions.cpp
++++ b/flashVM/tests/avm2_container_versions.cpp
+@@ -14,8 +14,8 @@
+ {
+ using namespace avm2_test;
+ 
+-/* EN: One verified initializer, identical bytecode in both container versions.
+- * RU: Один проверенный инициализатор, одинаковый байткод для обеих версий. */
++/* EN: One verified initializer, identical bytecode in all four container versions.
++ * RU: Один проверенный инициализатор, одинаковый байткод для четырёх версий. */
+ Bytes image(unsigned char version)
+ {
+     const unsigned char code[] = {
+@@ -34,13 +34,47 @@
+ }
+ 
+ 
++/* EN: Independent expected matrix, indexed by requested profile and SWF.
++ * RU: Независимая матрица ожидаемых уровней, по профилю и версии SWF. */
++const FVM_AVM2ApiProfile profiles[] = {FVM_AVM2_API_AUTO, FVM_AVM2_API_FP9,
++    FVM_AVM2_API_FP10_0, FVM_AVM2_API_FP10_1, FVM_AVM2_API_FP10_2, FVM_AVM2_API_FP10_3};
++const unsigned int expected[6][4] = {
++    {900, 1000, 1002, 1003}, {900, 900, 900, 900}, {900, 1000, 1000, 1000},
++    {900, 1001, 1001, 1001}, {900, 1001, 1002, 1002}, {900, 1001, 1002, 1003}
++};
++
++
++/* EN: Reject a later unimplemented container and a new-version AVM1 movie.
++ * Neither failure may replace the active movie or its domain.
++ * RU: Отклонить будущий контейнер и AVM1 в новой версии.
++ * Ни одна ошибка не должна подменять активный фильм или домен. */
++bool rejection(FVM_Context *context, FVM_Object *root)
++{
++    const Bytes future = image(13);
++    Bytes legacy = image(12);
++    legacy.resize(14);
++    const unsigned char attributes[] = {0, 0, 0, 0};
++    tag(legacy, 69, attributes, sizeof(attributes));
++    tag(legacy, 1);
++    tag(legacy, 0);
++    legacy[4] = static_cast<unsigned char>(legacy.size());
++    legacy[5] = legacy[6] = legacy[7] = 0;
++    FVM_Object *current = 0;
++    const FVM_AVM2Movie *before = plan(root);
++    return fvm_load_memory(context, &future[0], future.size()) == FVM_UNSUPPORTED &&
++        fvm_load_memory(context, &legacy[0], legacy.size()) == FVM_UNSUPPORTED &&
++        fvm_swf_root(context, &current) == FVM_OK && current == root &&
++        plan(root) == before;
++}
++
++
+ /* EN: Load the other version into an independent clip; verify plan identity
+  * and source version before and after executing both initializers and collecting.
+  * RU: Загрузить другую версию отдельно; проверить план и его версию до и
+  * после исполнения обоих инициализаторов и сборки мусора. */
+-bool run(FVM_Runtime *runtime, FVM_ExecutionMode mode, unsigned char first, FVM_AVM2ApiProfile profile)
++bool run(FVM_Runtime *runtime, FVM_ExecutionMode mode, unsigned char first, unsigned char second, size_t selection)
+ {
+-    const unsigned char second = first == 9 ? 10 : 9;
++    const FVM_AVM2ApiProfile profile = profiles[selection];
+     const Bytes main = image(first), nested = image(second);
+     FVM_Context *context = 0;
+     FVM_Object *root = 0, *detached = 0;
+@@ -60,9 +94,8 @@
+         const FVM_AVM2Movie *a = plan(root), *b = plan(detached);
+         ok = a && b && a != b && a->swf_version == first && b->swf_version == second &&
+             a->api_profile == profile && b->api_profile == profile &&
+-            fvm_avm2::native_api_level(a->swf_version, a->api_profile) ==
+-                (first == 9 || profile == FVM_AVM2_API_FP9 ? FVM_AVM2_API_FP9 :
+-                profile == FVM_AVM2_API_FP10_1 ? FVM_AVM2_API_FP10_1 : FVM_AVM2_API_FP10_0) &&
++            fvm_avm2::native_api_level(a->swf_version, a->api_profile) == expected[selection][first - 9] &&
++            fvm_avm2::native_api_level(b->swf_version, b->api_profile) == expected[selection][second - 9] &&
+             fvm_context_set_avm2_api_profile(context, FVM_AVM2_API_AUTO) == FVM_INVALID_ARGUMENT &&
+             fvm_context_get_avm2_api_profile(context, &selected) == FVM_OK && selected == profile &&
+             fvm_movieclip_advance(context, root, 1) == FVM_OK &&
+@@ -71,6 +104,7 @@
+             plan(root) == a && plan(detached) == b &&
+             a->swf_version == first && b->swf_version == second &&
+             a->api_profile == profile && b->api_profile == profile &&
++            rejection(context, root) &&
+             fvm_execution_get_stats(context, &stats) == FVM_OK;
+         if (ok)
+         {
+@@ -95,15 +129,22 @@
+     {
+         return 1;
+     }
+-    const FVM_AVM2ApiProfile profiles[] = {FVM_AVM2_API_AUTO, FVM_AVM2_API_FP9,
+-        FVM_AVM2_API_FP10_0, FVM_AVM2_API_FP10_1};
+     bool ok = true;
+     for (size_t i = 0; i < sizeof(profiles) / sizeof(profiles[0]) && ok; ++i)
+     {
+-        ok = run(runtime, FVM_EXECUTION_INTERPRETER, 9, profiles[i]) &&
+-            run(runtime, FVM_EXECUTION_JIT, 9, profiles[i]) &&
+-            run(runtime, FVM_EXECUTION_INTERPRETER, 10, profiles[i]) &&
+-            run(runtime, FVM_EXECUTION_JIT, 10, profiles[i]);
++        for (unsigned char first = 9; first <= 12 && ok; ++first)
++        {
++            for (unsigned char second = 9; second <= 12 && ok; ++second)
 +            {
-+                if (clear_frame)
++                ok = run(runtime, FVM_EXECUTION_INTERPRETER, first, second, i) &&
++                    run(runtime, FVM_EXECUTION_JIT, first, second, i);
++                if (!ok)
 +                {
-+                    pixels.clear();
-+                    clear_frame = false;
-+                    changed = true;
-+                }
-+                avc.caught_up = true;
-+                break;
-+            }
-+            result = fvm_video_decoder_extent(decoder, width, height);
-+            if (result == FVM_OK)
-+            {
-+                result = fvm_video_decoder_pixels(decoder, pixels);
-+            }
-+            if (result != FVM_OK)
-+            {
-+                return result;
-+            }
-+            avc.pending_picture = clear_frame = false;
-+            changed = true;
-+        }
-+        else if (avc.drained)
-+        {
-+            avc.caught_up = true;
-+            break;
-+        }
-+        else if (avc.need_input)
-+        {
-+            if (next < frames.size())
-+            {
-+                const FVM_FLVFrame &frame = frames[next];
-+                result = fvm_avc_decoder_send(decoder, bytes.begin() + frame.offset,
-+                    frame.size, frame.time, frame.presentation, frame.key == next);
-+                if (result == FVM_OK)
-+                {
-+                    ++next;
++                    std::fprintf(stderr, "root=%u nested=%u requested=%d\n",
++                        unsigned(first), unsigned(second), int(profiles[i]));
 +                }
 +            }
-+            else if (!avc.final && !avc.eos)
++        }
+     }
+     fvm_runtime_destroy(runtime);
+     if (!ok)
+@@ -111,6 +152,7 @@
+         std::fputs("AVM2 declaring container version was not retained\n", stderr);
+         return 1;
+     }
+-    std::puts("PASS 16 mixed SWF 9/10 profile cases in interpreter and JIT");
++    std::puts("PASS 192 SWF 9-12 independent-plan cases in interpreter and requested JIT");
++    std::printf("Native JIT available: %d\n", fvm_jit_available() ? 1 : 0);
+     return 0;
+ }
+diff --git a/flashVM/tests/avm2_api_profiles.cpp b/flashVM/tests/avm2_api_profiles.cpp
+--- a/flashVM/tests/avm2_api_profiles.cpp
++++ b/flashVM/tests/avm2_api_profiles.cpp
+@@ -58,7 +58,8 @@
+             expected.push_back("multitouch false false");
+             expected.push_back("gestures false false false false");
+         }
+-        const bool touch_visible = film[3] == 10 && profile == FVM_AVM2_API_FP10_1;
++        const bool touch_visible = film[3] >= 10 &&
++            (profile >= FVM_AVM2_API_FP10_1 || (film[3] >= 11 && profile == FVM_AVM2_API_AUTO));
+         if (!static_name && touch_visible)
+         {
+             expected[expected.size() - 3] = "touch true";
+@@ -76,11 +77,28 @@
+             ok = fvm_input_dispatch_touch(context, FVM_TOUCH_EVENT_BEGIN, &sample) ==
+                 (touch_visible ? FVM_OK : FVM_UNSUPPORTED) && output.lines.size() == count;
+         }
++        // EN: Invalid replacement must retain the loaded root and its catalogue.
++        // RU: Ошибочная замена не должна менять корень и его каталог.
++        if (ok)
++        {
++            Bytes future = film;
++            future[3] = 13;
++            FVM_Object *current = 0;
++            ok = fvm_load_memory(context, &future[0], future.size()) == FVM_UNSUPPORTED &&
++                fvm_swf_root(context, &current) == FVM_OK && current == output.root;
++            if (ok && film[0] == 'C')
 +            {
-+                avc.caught_up = true;
-+                break;
++                Bytes truncated = film;
++                truncated.pop_back();
++                ok = fvm_load_memory(context, &truncated[0], truncated.size()) == FVM_INVALID_ARGUMENT &&
++                    fvm_swf_root(context, &current) == FVM_OK && current == output.root;
 +            }
-+            else if (!avc.draining)
-+            {
-+                result = fvm_avc_decoder_send(decoder, 0, 0, 0, 0, false);
-+                avc.draining = result == FVM_OK;
-+            }
-+            else
-+            {
-+                return FVM_INVALID_ARGUMENT;
-+            }
-+            if (result != FVM_OK)
-+            {
-+                return result;
-+            }
-+            avc.need_input = false;
 +        }
-+        else
-+        {
-+            FVM_AVCReceive state;
-+            result = fvm_avc_decoder_receive(decoder, state, avc.picture_time);
-+            if (result != FVM_OK)
-+            {
-+                return result;
-+            }
-+            avc.need_input = state == FVM_AVC_NEEDS_INPUT;
-+            avc.drained = state == FVM_AVC_DRAINED;
-+            avc.pending_picture = state == FVM_AVC_PICTURE;
-+            if (avc.pending_picture && decoded_frames < FVM_FLV_DECODED_FRAMES_MAX)
-+            {
-+                ++decoded_frames;
-+            }
-+        }
-+    }
-+    return FVM_OK;
-+}
-diff --git a/flashVM/CMakeLists.txt b/flashVM/CMakeLists.txt
---- a/flashVM/CMakeLists.txt
-+++ b/flashVM/CMakeLists.txt
-@@ -38,7 +38,7 @@
- include(cmake/ProtocolSources.cmake)
- add_library(flashvm_srecord STATIC ${FVM_PROTOCOL_SOURCES})
- target_include_directories(flashvm_srecord PUBLIC ${PROJECT_SOURCE_DIR}/include)
--add_library(flashvm STATIC ${FVM_PROTOCOL_SOURCES} ${FVM_CORE_SOURCES} src/render/raster_c.cpp
-+add_library(flashvm STATIC ${FVM_PROTOCOL_SOURCES} ${FVM_CORE_SOURCES} src/standard/connection/flv_avc.c src/render/raster_c.cpp
-     src/render/display_blend.cpp src/render/display_filter_pixels.cpp src/render/display_filter_adjust.cpp
-     src/render/display_filter_shade.cpp src/render/display_filter_shader.cpp
-     src/render/displacement.cpp
-diff --git a/flashVM/tests/flv_avc_fixture.hpp b/flashVM/tests/flv_avc_fixture.hpp
-new file mode 100644
---- /dev/null
-+++ b/flashVM/tests/flv_avc_fixture.hpp
-@@ -0,0 +1,59 @@
-+/* Copyright (c) 2026 bhgv
-+ * EN: Shared original synthetic AVC movie and expected-color helpers.
-+ * RU: Общие помощники оригинального синтетического AVC и ожидаемых цветов.
-+ */
-+#ifndef FVM_TEST_FLV_AVC_FIXTURE_HPP
-+#define FVM_TEST_FLV_AVC_FIXTURE_HPP
-+#include <cstdlib>
-+#include <fstream>
-+#include <iterator>
-+#include <vector>
-+
-+namespace flv_avc_test
-+{
-+typedef std::vector<unsigned char> Bytes;
-+const unsigned int Width = 32;  /* Coded width in pixels. / Ширина в пикселях. */
-+const unsigned int Height = 32; /* Coded height in pixels. / Высота в пикселях. */
-+const unsigned int Period = 200; /* Frame interval in ms. / Интервал кадров, мс. */
-+const unsigned int Colors[][3] = {
-+    {235,20,20}, {20,235,20}, {20,20,235}, {235,235,20},
-+    {235,20,235}, {20,235,235}, {70,70,70}, {200,200,200},
-+    {235,100,20}, {100,20,235}, {20,100,235}, {20,235,100}
-+}; /* Independent raw RGB generator palette. / Палитра генератора RGB. */
-+const size_t FrameCount = sizeof(Colors) / sizeof(*Colors); /* Expected count. / Число кадров. */
-+const int Tolerance = 24; /* YUV420 compression and conversion. / Допуск сжатия и преобразования. */
-+
-+
-+/* EN: Read a temporary FLV generated by the fixture driver.
-+ * RU: Прочитать временный FLV, созданный тестовым генератором. */
-+inline Bytes read_fixture(const char *path)
-+{
-+    if (!path)
-+    {
-+        return Bytes();
-+    }
-+    std::ifstream input(path, std::ios::binary);
-+    const std::istreambuf_iterator<char> first(input), last;
-+    return Bytes(first, last);
-+}
-+
-+
-+/* EN: Compare a decoded RGBA sample, allowing lossy YUV conversion.
-+ * RU: Сверить отсчёт RGBA с допуском преобразования YUV. */
-+inline bool color(const unsigned char *pixels, size_t index)
-+{
-+    if (!pixels || index >= FrameCount || pixels[3] != 255)
-+    {
-+        return false;
-+    }
-+    for (unsigned int c = 0; c < 3; ++c)
-+    {
-+        if (std::abs(static_cast<int>(pixels[c]) - static_cast<int>(Colors[index][c])) > Tolerance)
-+        {
-+            return false;
-+        }
-+    }
-+    return true;
-+}
-+}
-+#endif
-diff --git a/flashVM/tests/flv_avc_playback.cpp b/flashVM/tests/flv_avc_playback.cpp
-new file mode 100644
---- /dev/null
-+++ b/flashVM/tests/flv_avc_playback.cpp
-@@ -0,0 +1,189 @@
-+/* Copyright (c) 2026 bhgv
-+ * EN: Check decoded presentation order, progressive EOF and IDR seek with actual AVC.
-+ * RU: Проверить порядок показа, прогрессивный EOF и IDR-перемотку на реальном AVC.
-+ */
-+#include "flv_avc_fixture.hpp"
-+#include "../src/standard/connection/flv_playback.hpp"
-+#include "../src/multimedia/video/avc_decoder.hpp"
-+#include <algorithm>
-+#include <cstdio>
-+#include <cstring>
-+
-+namespace
-+{
-+using namespace flv_avc_test;
-+
-+
-+/* EN: Advance the existing owner path until the requested timestamp is settled.
-+ * RU: Продвинуть штатный путь владельца до указанной отметки. */
-+bool settle(FVM_Context *context, FVM_FLVPlayback &media, double time)
-+{
-+    for (unsigned int poll = 0; poll < 64; ++poll)
-+    {
-+        bool changed = false;
-+        if (media.advance(context, time, changed) != FVM_OK)
-+        {
-+            return false;
-+        }
-+        if (media.caught_up(time))
-+        {
-+            return true;
-+        }
-+    }
-+    return false;
-+}
-+
-+
-+/* EN: Verify dimensions and the actual decoded center pixel of one frame.
-+ * RU: Проверить размер и действительный центральный пиксель кадра. */
-+bool picture(const FVM_FLVPlayback &media, size_t index)
-+{
-+    return media.width == Width && media.height == Height &&
-+        media.pixels.size() == Width * Height * 4 &&
-+        color(media.pixels.begin() + (Width * (Height / 2) + Width / 2) * 4, index);
-+}
-+
-+
-+/* EN: Feed consecutive small parts across headers, NALs and backwards links.
-+ * RU: Подать небольшие части через границы заголовков, NAL и обратных ссылок. */
-+bool chunks(FVM_Context *context, FVM_FLVPlayback &media, const Bytes &file, size_t end)
-+{
-+    size_t cursor = 0;
-+    while (cursor < end)
-+    {
-+        const size_t count = std::min(static_cast<size_t>(1 + cursor % 37), end - cursor);
-+        if (media.append(context, &file[cursor], count, false) != FVM_OK)
-+        {
-+            return false;
-+        }
-+        cursor += count;
-+        if (media.ready() && !media.origin)
-+        {
-+            media.origin = media.first_time();
-+        }
-+    }
-+    return true;
-+}
-+
-+
-+/* EN: Check one complete source against the independent raw frame sequence.
-+ * RU: Проверить полный источник по независимой последовательности исходных кадров. */
-+bool complete(FVM_Context *context, FVM_FLVPlayback &media)
-+{
-+    if (media.frames.size() != FrameCount || media.avc.keys.size() != 2)
-+    {
-+        return false;
-+    }
-+    const double first = media.frames[0].presentation - media.origin;
-+    const double last = first + (FrameCount - 1) * Period;
-+    bool reordered = false;
-+    for (size_t i = 1; i < media.frames.size(); ++i)
-+    {
-+        reordered = reordered || media.frames[i].presentation < media.frames[i - 1].presentation;
-+    }
-+    if (!reordered || media.end_time() != last || media.playback_complete())
-+    {
-+        return false;
-+    }
-+    if (first > 0 && (!settle(context, media, first - 1) || !media.pixels.empty()))
-+    {
-+        return false;
-+    }
-+    for (size_t i = 0; i < FrameCount; ++i)
-+    {
-+        const double time = first + i * Period;
-+        if (i && (!settle(context, media, time - 1) || !picture(media, i - 1)))
-+        {
-+            std::fprintf(stderr, "AVC early frame at %lu\n", static_cast<unsigned long>(i));
-+            return false;
-+        }
-+        if (!settle(context, media, time) || !picture(media, i))
-+        {
-+            std::fprintf(stderr, "AVC presentation mismatch at %lu (time %.0f)\n",
-+                static_cast<unsigned long>(i), time);
-+            return false;
-+        }
-+    }
-+    if (!media.playback_complete() || media.decoded_frames != FrameCount)
-+    {
-+        return false;
-+    }
-+    const double second_key = first + 6 * Period;
-+    if (media.seek(second_key + Period) != second_key ||
-+        !settle(context, media, second_key) || !picture(media, 6) ||
-+        !settle(context, media, second_key + Period) || !picture(media, 7))
-+    {
-+        return false;
-+    }
-+    if (media.seek(0) != 0 || !settle(context, media, 0) ||
-+        (first > 0 && !media.pixels.empty()) ||
-+        !settle(context, media, first) || !picture(media, 0))
-+    {
-+        return false;
-+    }
-+    return true;
-+}
-+
-+
-+/* EN: Announce EOF only after the last partial tag; do not drain delayed pictures early.
-+ * RU: Сообщить EOF после последнего неполного тега; не сбрасывать задержанные кадры раньше. */
-+bool progressive(FVM_Context *context, const Bytes &file)
-+{
-+    FVM_FLVPlayback media;
-+    const size_t tail = file.size() - 3;
-+    if (!chunks(context, media, file, tail) || !media.ready() || media.avc.final || media.avc.eos)
-+    {
-+        return false;
-+    }
-+    const double first = media.frames[0].presentation - media.origin;
-+    if (!settle(context, media, first) || !picture(media, 0) ||
-+        !settle(context, media, media.end_time(false)) || media.playback_complete() ||
-+        media.avc.draining)
-+    {
-+        return false;
-+    }
-+    if (media.append(context, &file[tail], file.size() - tail, true) != FVM_OK ||
-+        !media.avc.final || !settle(context, media, media.end_time()) ||
-+        !media.playback_complete() || media.decoded_frames != FrameCount ||
-+        !picture(media, FrameCount - 1))
-+    {
-+        return false;
-+    }
-+    return true;
-+}
-+}
-+
-+
-+/* EN: Require the selected decoder profile; never count a missing decoder as MEDIA success.
-+ * RU: Требовать выбранный профиль; не считать отсутствие декодера успехом MEDIA. */
-+int main(int argc, char **argv)
-+{
-+    if (argc != 3)
-+    {
-+        return argc == 1 ? 77 : EXIT_FAILURE;
-+    }
-+    const Bytes file = read_fixture(argv[1]);
-+    const bool require_media = !std::strcmp(argv[2], "MEDIA");
-+    FVM_Runtime *runtime = 0;
-+    FVM_Context *context = 0;
-+    FVM_Config config;
-+    if (file.size() < 32 || (require_media != fvm_avc_decoder_has()) ||
-+        fvm_config_init(&config) != FVM_OK || fvm_runtime_create(&config, &runtime) != FVM_OK ||
-+        fvm_context_create(runtime, &context) != FVM_OK)
-+    {
-+        return EXIT_FAILURE;
-+    }
-+    bool ok;
-+    {
-+        FVM_FLVPlayback media;
-+        const FVM_Result read = media.append(context, &file[0], file.size(), true);
-+        media.origin = media.first_time();
-+        ok = require_media ? read == FVM_OK && complete(context, media) && progressive(context, file) :
-+            read == FVM_UNSUPPORTED && !media.ready() && !media.decoder;
-+    }
-+    fvm_context_destroy(context);
-+    fvm_runtime_destroy(runtime);
-+    std::printf("%s FLV AVC %s (source-generated B frames, delayed EOF and rewind)\n",
-+                ok ? "PASS" : "FAIL", require_media ? "MEDIA" : "NO_MEDIA");
-+    return ok ? EXIT_SUCCESS : EXIT_FAILURE;
-+}
-diff --git a/flashVM/examples/actionscript/swf10_avc_playback/AVCPlaybackMovie.as b/flashVM/examples/actionscript/swf10_avc_playback/AVCPlaybackMovie.as
-new file mode 100644
---- /dev/null
-+++ b/flashVM/examples/actionscript/swf10_avc_playback/AVCPlaybackMovie.as
-@@ -0,0 +1,54 @@
-+// Copyright (c) 2026 bhgv
-+// EN: Play an original AVC FLV through the normal owner-supplied NetStream transport.
-+// RU: Воспроизвести оригинальный AVC FLV через обычный транспорт NetStream.
-+package // EN: Public document class. RU: Открытый класс документа.
-+{
-+    import flash.display.MovieClip; // EN: Root timeline. RU: Корневая шкала.
-+    import flash.events.NetStatusEvent; // EN: Native asynchronous status. RU: Асинхронный статус.
-+    import flash.media.Video; // EN: Display surface. RU: Поверхность показа.
-+    import flash.net.NetConnection; // EN: Connection to a local source. RU: Локальное соединение.
-+    import flash.net.NetStream; // EN: Progressive media owner. RU: Владелец прогрессивного медиа.
-+
-+    public final class AVCPlaybackMovie extends MovieClip // EN: One persistent document. RU: Один документ.
-+    {
-+        private var connection:NetConnection; // EN: Retain the source connection. RU: Хранить соединение.
-+        private var stream:NetStream; // EN: Retain the asynchronous playback. RU: Хранить поток.
-+        private var screen:Video; // EN: Retain the display target. RU: Хранить цель показа.
-+
-+        // EN: Set up a local request and leave all timing to the VM's owner thread.
-+        // RU: Настроить локальный запрос, оставив время потоку-владельцу VM.
-+        public function AVCPlaybackMovie()
-+        {
-+            super(); // EN: Initialize MovieClip. RU: Инициализировать MovieClip.
-+            stop(); // EN: Keep the document alive without repeating setup. RU: Не повторять настройку.
-+            connection = new NetConnection(); // EN: Create the local transport connection. RU: Соединение.
-+            connection.connect(null); // EN: No remote RTMP server is required. RU: Без сервера RTMP.
-+            stream = new NetStream(connection); // EN: Create the file playback state. RU: Состояние потока.
-+            stream.bufferTime = 0.1; // EN: Start with 100 ms of buffered data. RU: Буфер 100 мс.
-+            screen = new Video(32, 32); // EN: Display the fixture at its authored extent. RU: Размер кадра.
-+            addChild(screen); // EN: Add to the display list. RU: Добавить на сцену.
-+            screen.attachNetStream(stream); // EN: Attach the shared native decoder. RU: Связать декодер.
-+            stream.addEventListener(NetStatusEvent.NET_STATUS, report); // EN: Observe owner callbacks. RU: Статусы.
-+            stream.play("clip.flv"); // EN: Ask the host for progressive bytes. RU: Запросить порции.
-+            trace("request"); // EN: The request is accepted before receiving any bytes. RU: Запрос принят.
-+        } // EN: Construction complete. RU: Настройка завершена.
-+
-+        // EN: Report only the start, natural end or failure (not sampled buffer notices).
-+        // RU: Сообщить о старте, естественном EOF или сбое (без опросных сообщений буфера).
-+        private function report(event:NetStatusEvent):void
-+        {
-+            if (event.info.code == "NetStream.Play.Start") // EN: First playable packet. RU: Первый пакет.
-+            {
-+                trace("start", stream.videoCodec); // EN: FLV codec 7 for AVC. RU: Кодек FLV 7.
-+            } // EN: Start branch complete. RU: Старт завершён.
-+            else if (event.info.code == "NetStream.Play.Stop") // EN: EOF after presentation. RU: Конец.
-+            {
-+                trace("stop", stream.decodedFrames, screen.videoWidth, screen.videoHeight); // EN: Real counts. RU: Счётчики.
-+            } // EN: End branch complete. RU: EOF завершён.
-+            else if (event.info.code == "NetStream.Play.Failed") // EN: Report unsupported/invalid media. RU: Ошибка.
-+            {
-+                trace("failed"); // EN: Do not silently pretend playback succeeded. RU: Явно сообщить отказ.
-+            } // EN: Failure branch complete. RU: Ошибка завершена.
-+        } // EN: Return to playback. RU: Вернуться в поток.
-+    } // EN: End document. RU: Конец документа.
-+} // EN: End package. RU: Конец пакета.
-diff --git a/flashVM/examples/actionscript/swf10_avc_playback/AVCPlaybackMovie.trace.txt b/flashVM/examples/actionscript/swf10_avc_playback/AVCPlaybackMovie.trace.txt
-new file mode 100644
---- /dev/null
-+++ b/flashVM/examples/actionscript/swf10_avc_playback/AVCPlaybackMovie.trace.txt
-@@ -0,0 +1,3 @@
-+request
-+start 7
-+stop 12 32 32
-diff --git a/flashVM/tests/avm2_avc_playback.cpp b/flashVM/tests/avm2_avc_playback.cpp
-new file mode 100644
---- /dev/null
-+++ b/flashVM/tests/avm2_avc_playback.cpp
-@@ -0,0 +1,201 @@
-+/* Copyright (c) 2026 bhgv
-+ * EN: Drive the source-built AVM2 movie through the existing progressive data C API.
-+ * RU: Запустить AVM2-ролик из исходников через существующий C API прогрессивных данных.
-+ */
-+#include "avm2_fixture.hpp"
-+#include "flv_avc_fixture.hpp"
-+#include "flashvm/avm1_data.h"
-+#include "flashvm/avm1_connections.h"
-+#include "flashvm/avm2_api_profile.h"
-+#include "flashvm/execution_mode.h"
-+#include "flashvm/gc.h"
-+#include "flashvm/jit.h"
-+#include "../src/standard/connection/net_stream.hpp"
-+#include <cstdio>
-+
-+namespace
-+{
-+using namespace flv_avc_test;
-+double Clock = 1000; /* Independent milliseconds for the owner. / Время владельца в мс. */
-+
-+struct Source
-+{
-+    FVM_Object *stream;     /* Borrowed pinned request destination. / Цель запроса. */
-+    unsigned long serial;  /* Exact accepted request serial. / Номер запроса. */
-+    unsigned int requests; /* Expected to be one. / Ожидается один запрос. */
-+
-+    Source() : stream(0), serial(0), requests(0)
-+    {
-+    }
-+};
-+
-+
-+/* [GC:] EN: Accept the one original local fixture; deliver its bytes later on the owner.
-+ * RU: Принять один локальный источник; передать байты позже из потока владельца. */
-+FVM_Result acquire(FVM_Context *, FVM_Object *object, const FVM_AVM1DataRequestInfo *info,
-+                   unsigned long serial, void *userdata)
-+{
-+    Source &source = *static_cast<Source *>(userdata);
-+    if (++source.requests != 1 || info->method != FVM_AVM1_DATA_GET ||
-+        !(info->flags & FVM_AVM1_DATA_STREAM_BODY) || info->url_size != 8 ||
-+        std::memcmp(info->url, "clip.flv", 8))
-+    {
-+        return FVM_INVALID_ARGUMENT;
-+    }
-+    source.stream = object;
-+    source.serial = serial;
-+    return FVM_OK;
-+}
-+
-+
-+/* EN: Capture exact script trace strings without changing the owner clock.
-+ * RU: Сохранить точные строки trace, не меняя часы владельца. */
-+FVM_Result trace(FVM_Context *, FVM_Object *, unsigned int count, const FVM_Value *args, FVM_Value *, void *data)
-+{
-+    if (count != 1 || args[0].type != FVM_VALUE_STRING)
-+    {
-+        return FVM_INVALID_ARGUMENT;
-+    }
-+    avm2_test::Trace &output = *static_cast<avm2_test::Trace *>(data);
-+    output.lines.push_back(std::string(args[0].string, fvm_value_string_size(args)));
-+    return FVM_OK;
-+}
-+
-+
-+/* EN: Advance the existing owner poll; only the port clock is replaced in the test.
-+ * RU: Продвинуть штатный опрос владельца; подменены только часы порта. */
-+bool tick(FVM_Context *context, unsigned int milliseconds)
-+{
-+    Clock += milliseconds;
-+    return fvm_avm1_poll_connections(context, 0) == FVM_OK;
-+}
-+
-+
-+/* EN: Read the actual rendered surface, not the decoder's internal counters.
-+ * RU: Прочитать реально отрисованную поверхность, а не только счётчики декодера. */
-+bool picture(FVM_Context *context, FVM_Object *root)
-+{
-+    const unsigned int extent_x = 320, extent_y = 240;
-+    Bytes image(extent_x * extent_y * 4, 0);
-+    FVM_RasterSurface surface = {&image[0], extent_x, extent_y, extent_x * 4};
-+    return fvm_movieclip_render(context, root, &surface) == FVM_OK &&
-+        color(&image[(extent_x * (Height / 2) + Width / 2) * 4], FrameCount - 1);
-+}
-+
-+
-+/* EN: Verify one actual script engine, with a stalled transfer and later EOF.
-+ * RU: Проверить один реальный движок, с остановкой загрузки и последующим EOF. */
-+bool play(FVM_Runtime *runtime, FVM_ExecutionMode engine, const Bytes &film, const Bytes &file,
-+          size_t split, const std::vector<std::string> &expected)
-+{
-+    FVM_Context *context = 0;
-+    Source source;
-+    avm2_test::Trace output;
-+    output.image = &film;
-+    output.root = 0;
-+    Clock = 1000;
-+    bool ok = fvm_context_create(runtime, &context) == FVM_OK &&
-+        fvm_context_set_avm2_api_profile(context, FVM_AVM2_API_FP10_1) == FVM_OK &&
-+        fvm_execution_set_mode(context, engine, 0) == FVM_OK &&
-+        fvm_avm1_set_data_request_ex(context, acquire, &source) == FVM_OK &&
-+        fvm_load_memory(context, &film[0], film.size()) == FVM_OK &&
-+        fvm_standard_install(context) == FVM_OK &&
-+        fvm_swf_root(context, &output.root) == FVM_OK &&
-+        fvm_avm1_set_trace_rooted(context, trace, &output, 0) == FVM_OK &&
-+        fvm_movieclip_advance(context, output.root, 1) == FVM_OK &&
-+        source.requests == 1 && source.stream && output.lines.size() == 1 &&
-+        fvm_avm1_data_update(context, source.stream, source.serial, FVM_AVM1_DATA_CHUNK, &file[0], split) == FVM_OK;
-+    FVM_NetStreamState *native = ok ? fvm_net::state(context, source.stream) : 0;
-+    ok = ok && native && !native->source_complete && output.lines.size() == 2;
-+    for (unsigned int i = 0; ok && i < 16; ++i)
-+    {
-+        ok = tick(context, Period);
-+    }
-+    // EN: The pending source must not look complete while the clock is stalled.
-+    // RU: При остановке часов незавершённый источник не должен быть законченным.
-+    ok = ok && output.lines.size() == 2 && native->time == native->media.end_time(false) &&
-+        native->media.decoded_frames > 0 && !native->media.pixels.empty() &&
-+        native->buffering == FVM_NET_BUFFER_STARVED && fvm_gc_collect(context, 0) == FVM_OK &&
-+        fvm_avm1_data_update(context, source.stream, source.serial, FVM_AVM1_DATA_COMPLETE, &file[0], file.size()) == FVM_OK;
-+    for (unsigned int i = 0; ok && i < 24; ++i)
-+    {
-+        ok = tick(context, Period);
-+    }
-+    FVM_ExecutionStats stats;
-+    stats.struct_size = sizeof(stats);
-+    ok = ok && native->source_complete && native->media.playback_complete() &&
-+        native->media.decoded_frames == FrameCount && picture(context, output.root) &&
-+        output.lines == expected && fvm_execution_get_stats(context, &stats) == FVM_OK &&
-+        (engine == FVM_EXECUTION_JIT && fvm_jit_available() ?
-+            stats.native_entries && !stats.fallbacks : stats.interpreter_entries && !stats.native_entries);
-+    if (ok)
-+    {
-+        std::printf("PASS AVM2 AVC mode %d native=%lu fallback=%lu decoded=%lu\n", engine,
-+            static_cast<unsigned long>(stats.native_entries), static_cast<unsigned long>(stats.fallbacks),
-+            native->media.decoded_frames);
-+    }
-+    else
-+    {
-+        for (size_t i = 0; i < output.lines.size(); ++i)
-+        {
-+            std::fprintf(stderr, "%s\n", output.lines[i].c_str());
-+        }
-+        if (native)
-+        {
-+            std::fprintf(stderr, "AVC time=%f end=%f frames=%lu decoded=%lu buffering=%d complete=%d\n",
-+                native->time, native->media.end_time(native->source_complete),
-+                static_cast<unsigned long>(native->media.frames.size()), native->media.decoded_frames,
-+                native->buffering, native->source_complete);
-+        }
-+    }
-+    fvm_context_destroy(context);
-+    return ok;
-+}
-+}
-+
-+
-+/* EN: Supply deterministic milliseconds through the standard monotonic port contract.
-+ * RU: Предоставить детерминированное время через обычный порт монотонных часов. */
-+extern "C" int fvm_port_monotonic_ms(double *out)
-+{
-+    if (!out)
-+    {
-+        return 0;
-+    }
-+    *out = Clock;
-+    return 1;
-+}
-+
-+
-+/* EN: Run the ASC-generated document with the independently generated local AVC source.
-+ * RU: Запустить документ ASC с независимо созданным локальным AVC-источником. */
-+int main(int argc, char **argv)
-+{
-+    if (argc != 5 || std::strcmp(argv[1], "--reference") || std::strcmp(argv[4], "1"))
-+    {
-+        return argc == 1 ? 77 : EXIT_FAILURE;
-+    }
-+    const Bytes film = read_fixture(argv[2]);
-+    const Bytes file = read_fixture(std::getenv("FVM_AVC_FIXTURE"));
-+    const char *boundary = std::getenv("FVM_AVC_FIRST_CHUNK");
-+    const size_t split = boundary ? static_cast<size_t>(std::strtoul(boundary, 0, 10)) : 0;
-+    std::ifstream input(argv[3]);
-+    std::vector<std::string> expected;
-+    std::string line;
-+    while (std::getline(input, line))
-+    {
-+        expected.push_back(line);
-+    }
-+    FVM_Config config;
-+    FVM_Runtime *runtime = 0;
-+    if (film.size() < 8 || film[3] != 10 || !split || split >= file.size() || expected.size() != 3 ||
-+        !fvm_jit_available() ||
-+        fvm_config_init(&config) != FVM_OK || fvm_runtime_create(&config, &runtime) != FVM_OK)
-+    {
-+        return EXIT_FAILURE;
-+    }
-+    const bool ok = play(runtime, FVM_EXECUTION_INTERPRETER, film, file, split, expected) &&
-+        play(runtime, FVM_EXECUTION_JIT, film, file, split, expected);
-+    fvm_runtime_destroy(runtime);
-+    return ok ? EXIT_SUCCESS : EXIT_FAILURE;
-+}
-diff --git a/flashVM/tests/fixtures/avc/run_generated.py b/flashVM/tests/fixtures/avc/run_generated.py
-new file mode 100644
---- /dev/null
-+++ b/flashVM/tests/fixtures/avc/run_generated.py
-@@ -0,0 +1,109 @@
-+#!/usr/bin/env python3
-+# Copyright (c) 2026 bhgv
-+"""Generate original AVC frames, verify reordered FLV timestamps, run native tests.
-+Создать оригинальные кадры AVC, проверить перестановку отметок FLV, запустить тесты.
-+"""
-+import argparse
-+import os
-+from pathlib import Path
-+import subprocess
-+import sys
-+import tempfile
-+
-+# EN: Independently authored RGB source, synchronized with the C++ pixel oracle.
-+# RU: Независимый источник RGB, согласованный с проверкой пикселей C++.
-+COLORS = ((235, 20, 20), (20, 235, 20), (20, 20, 235), (235, 235, 20),
-+          (235, 20, 235), (20, 235, 235), (70, 70, 70), (200, 200, 200),
-+          (235, 100, 20), (100, 20, 235), (20, 100, 235), (20, 235, 100))
-+WIDTH = HEIGHT = 32  # EN: Coded extent. RU: Размер кадра.
-+PERIOD = 200  # EN: Milliseconds at five frames per second. RU: Интервал в мс.
-+
-+
-+def generate(ffmpeg, folder):
-+    """EN: Use the CLI as fixture encoder only, never as the VM decoder.
-+    RU: Использовать CLI лишь для кодирования теста, не для декодирования в VM.
-+    """
-+    filename = folder / "clip.flv"
-+    source = b"".join(bytes(color) * (WIDTH * HEIGHT) for color in COLORS)
-+    command = [ffmpeg, "-nostdin", "-hide_banner", "-loglevel", "error", "-f", "rawvideo",
-+               "-pixel_format", "rgb24", "-video_size", "{}x{}".format(WIDTH, HEIGHT),
-+               "-framerate", "5", "-i", "pipe:0", "-an", "-c:v", "libx264",
-+               "-preset", "medium", "-threads", "1", "-pix_fmt", "yuv420p",
-+               "-g", "6", "-keyint_min", "6", "-sc_threshold", "0", "-bf", "2",
-+               "-x264-params", "b-adapt=0:open-gop=0", "-f", "flv", str(filename)]
-+    subprocess.run(command, input=source, check=True, timeout=30)
-+    return filename
-+
-+
-+def inspect(data):
-+    """EN: Walk the independent FLV envelope and return the first-GOP-plus split.
-+    RU: Пройти независимую оболочку FLV и вернуть границу после первого GOP.
-+    """
-+    if data[:4] != b"FLV\x01":
-+        raise ValueError("fixture is not FLV 1")
-+    cursor = int.from_bytes(data[5:9], "big") + 4
-+    pts, dts, keys = [], [], []
-+    split = 0
-+    last_kind = None
-+    while cursor + 15 <= len(data):
-+        size = int.from_bytes(data[cursor + 1:cursor + 4], "big")
-+        timestamp = (data[cursor + 7] << 24) | int.from_bytes(data[cursor + 4:cursor + 7], "big")
-+        start = cursor + 11
-+        end = start + size
-+        if end + 4 > len(data) or int.from_bytes(data[end:end + 4], "big") != 11 + size:
-+            raise ValueError("fixture FLV back link")
-+        body = data[start:end]
-+        if data[cursor] == 9:
-+            if len(body) < 5 or (body[0] & 15) != 7:
-+                raise ValueError("fixture is not AVC")
-+            last_kind = body[1]
-+            if last_kind == 1:
-+                composition = int.from_bytes(body[2:5], "big", signed=True)
-+                pts.append(timestamp + composition)
-+                dts.append(timestamp)
-+                if body[0] >> 4 == 1:
-+                    keys.append(pts[-1])
-+                if len(pts) == 7:
-+                    split = end + 4
-+        cursor = end + 4
-+    if cursor != len(data) or not split or last_kind != 2 or len(pts) != len(COLORS):
-+        raise ValueError("fixture did not contain one AVC sequence and explicit EOS")
-+    if pts == sorted(pts) or dts != sorted(dts) or len(keys) != 2:
-+        raise ValueError("fixture did not actually use B-frame reordering and two IDRs")
-+    ordered = sorted(pts)
-+    if ordered != [ordered[0] + PERIOD * i for i in range(len(COLORS))] or keys != [ordered[0], ordered[6]]:
-+        raise ValueError("fixture timing differs from independent source clock")
-+    print("AVC source fixture: DTS", dts, "PTS", pts, "IDR", keys, flush=True)
-+    return split
-+
-+
-+def main():
-+    """EN: Keep every generated byte in a temporary directory.
-+    RU: Хранить все сгенерированные байты только во временном каталоге.
-+    """
-+    parser = argparse.ArgumentParser(description=__doc__)
-+    parser.add_argument("--ffmpeg", required=True)
-+    parser.add_argument("--runner", type=Path, required=True)
-+    parser.add_argument("--mode", choices=("MEDIA", "NO_MEDIA"), required=True)
-+    parser.add_argument("--asc", type=Path)
-+    parser.add_argument("--source", type=Path)
-+    args = parser.parse_args()
-+    if bool(args.asc) != bool(args.source):
-+        parser.error("--asc and --source must be provided together")
-+    with tempfile.TemporaryDirectory(prefix="flashvm-avc-") as directory:
-+        filename = generate(args.ffmpeg, Path(directory))
-+        split = inspect(filename.read_bytes())
-+        if args.asc:
-+            paths = Path(__file__).resolve().parents[1]
-+            env = os.environ.copy()
-+            env["FVM_AVC_FIXTURE"] = str(filename)
-+            env["FVM_AVC_FIRST_CHUNK"] = str(split)
-+            subprocess.run([sys.executable, str(paths / "avm2" / "swf10" / "run_asc_trace.py"),
-+                            "--runner", str(args.runner.resolve()), "--ruffle", str(args.asc.resolve()),
-+                            "--swf-version", "10", str(args.source.resolve())], check=True, env=env)
-+        else:
-+            subprocess.run([str(args.runner.resolve()), str(filename), args.mode], check=True, timeout=45)
-+
-+
-+if __name__ == "__main__":
-+    main()
-diff --git a/flashVM/cmake/tests/Programs.cmake b/flashVM/cmake/tests/Programs.cmake
---- a/flashVM/cmake/tests/Programs.cmake
-+++ b/flashVM/cmake/tests/Programs.cmake
-@@ -5,6 +5,7 @@
- # EN: Reuse the optional, pinned ASC checkout also used by the desktop chooser.
- # RU: Использовать необязательную закреплённую копию ASC, как и SWF-диалог.
- set(FVM_RUFFLE_ASC_ROOT "" CACHE PATH "Existing pinned ASC checkout (optional offline SDK)")
-+find_program(FVM_TEST_FFMPEG ffmpeg) # EN: Fixture encoder only. RU: Только кодировщик теста.
+         ok = ok && (mode == FVM_EXECUTION_JIT && fvm_jit_available() ?
+             stats.native_entries && !stats.fallbacks : stats.interpreter_entries && !stats.native_entries);
+     }
+-    std::printf("SWF %u profile %d mode %d static=%d: %s (%d; native=%lu)\n",
+-        static_cast<unsigned int>(film[3]), profile, mode, static_name,
++    std::printf("%cWS %u profile %d mode %d static=%d: %s (%d; native=%lu)\n",
++        film[0], static_cast<unsigned int>(film[3]), profile, mode, static_name,
+         ok ? "PASS" : "FAIL", result, static_cast<unsigned long>(ok ? stats.native_entries : 0));
+     if (!ok)
+     {
+@@ -95,8 +113,8 @@
+ }
  
- # EN: Register one source as a linked program, excluding unavailable SDK profiles.
- # RU: Зарегистрировать source как программу, исключая недоступные SDK-профили.
-@@ -93,6 +94,30 @@
-                     --runner "$<TARGET_FILE:${target}>"
-                     --ruffle "${FVM_RUFFLE_ASC_ROOT}" --swf-version 10
-                     "${PROJECT_SOURCE_DIR}/examples/embedding/movie_raster_poll/RasterShaderPollMovie.as")
-+        elseif(target STREQUAL "flashvm_tests_flv_avc_playback" AND
-+               FVM_TEST_FFMPEG AND NOT CMAKE_CROSSCOMPILING)
-+            find_package(PythonInterp 3 REQUIRED)
-+            set(avc_mode NO_MEDIA)
-+            if(FVM_ENABLE_MEDIA)
-+                set(avc_mode MEDIA)
-+            endif()
-+            add_test(NAME ${target}
-+                COMMAND "${PYTHON_EXECUTABLE}"
-+                    "${PROJECT_SOURCE_DIR}/tests/fixtures/avc/run_generated.py"
-+                    --ffmpeg "${FVM_TEST_FFMPEG}" --mode "${avc_mode}"
-+                    --runner "$<TARGET_FILE:${target}>")
-+            set_tests_properties(${target} PROPERTIES TIMEOUT 120)
-+        elseif(target STREQUAL "flashvm_tests_avm2_avc_playback" AND
-+               FVM_ENABLE_MEDIA AND FVM_ENABLE_JIT AND (FVM_ENABLE_AGG OR FVM_ENABLE_CAIRO) AND
-+               FVM_RUFFLE_ASC_ROOT AND FVM_TEST_FFMPEG AND NOT CMAKE_CROSSCOMPILING)
-+            find_package(PythonInterp 3 REQUIRED)
-+            add_test(NAME ${target}
-+                COMMAND "${PYTHON_EXECUTABLE}"
-+                    "${PROJECT_SOURCE_DIR}/tests/fixtures/avc/run_generated.py"
-+                    --ffmpeg "${FVM_TEST_FFMPEG}" --mode MEDIA
-+                    --runner "$<TARGET_FILE:${target}>" --asc "${FVM_RUFFLE_ASC_ROOT}"
-+                    --source "${PROJECT_SOURCE_DIR}/examples/actionscript/swf10_avc_playback/AVCPlaybackMovie.as")
-+            set_tests_properties(${target} PROPERTIES TIMEOUT 300)
-         elseif(target STREQUAL "flashvm_tests_avm2_touch" AND
-                FVM_RUFFLE_ASC_ROOT AND NOT CMAKE_CROSSCOMPILING)
-             find_package(PythonInterp 3 REQUIRED)
-@@ -240,6 +265,8 @@
-               target STREQUAL "flashvm_tests_avm2_multitouch" OR
-               target STREQUAL "flashvm_tests_avm2_gesture_events" OR
-               target STREQUAL "flashvm_tests_avm2_host_gestures" OR
-+              target STREQUAL "flashvm_tests_flv_avc_playback" OR
-+              target STREQUAL "flashvm_tests_avm2_avc_playback" OR
-               target STREQUAL "flashvm_tests_avm2_string_vectors" OR
-               target STREQUAL "flashvm_tests_avm2_api_profiles" OR
-               target STREQUAL "flashvm_tests_avm2_worker_domains" OR
-diff --git a/flashVM/examples/actionscript/swf10_avc_playback/README.md b/flashVM/examples/actionscript/swf10_avc_playback/README.md
-new file mode 100644
---- /dev/null
-+++ b/flashVM/examples/actionscript/swf10_avc_playback/README.md
-@@ -0,0 +1,72 @@
-+# Progressive AVC playback from ActionScript 3
+ 
+-/* EN: Every generated image is checked in four profiles and two real engines.
+- * RU: Каждый собранный образ проверяется в четырёх профилях и двух движках. */
++/* EN: Every generated image is checked in six profiles and two real engines.
++ * RU: Каждый собранный образ проверяется в шести профилях и двух движках. */
+ int main(int argc, char **argv)
+ {
+     if (argc != 4 || (std::strcmp(argv[1], "--static") && std::strcmp(argv[1], "--reflect")))
+@@ -115,13 +133,13 @@
+     }
+     FVM_Config config;
+     FVM_Runtime *runtime = 0;
+-    if (film.size() < 8 || trace.empty() || (film[3] != 9 && film[3] != 10) ||
++    if (film.size() < 8 || trace.empty() || (film[3] < 9 || film[3] > 12) ||
+         fvm_config_init(&config) != FVM_OK || fvm_runtime_create(&config, &runtime) != FVM_OK)
+     {
+         return EXIT_FAILURE;
+     }
+     const FVM_AVM2ApiProfile profiles[] = {FVM_AVM2_API_AUTO, FVM_AVM2_API_FP9,
+-        FVM_AVM2_API_FP10_0, FVM_AVM2_API_FP10_1};
++        FVM_AVM2_API_FP10_0, FVM_AVM2_API_FP10_1, FVM_AVM2_API_FP10_2, FVM_AVM2_API_FP10_3};
+     const bool static_name = !std::strcmp(argv[1], "--static");
+     bool ok = true;
+     for (size_t i = 0; i < sizeof(profiles) / sizeof(profiles[0]); ++i)
+diff --git a/flashVM/tests/fixtures/avm2/swf10/run_api_profile.py b/flashVM/tests/fixtures/avm2/swf10/run_api_profile.py
+--- a/flashVM/tests/fixtures/avm2/swf10/run_api_profile.py
++++ b/flashVM/tests/fixtures/avm2/swf10/run_api_profile.py
+@@ -1,12 +1,13 @@
+ #!/usr/bin/env python3
+ # Copyright (c) 2026 bhgv
+-"""Compile one static and one reflective AS3 movie; test both actual containers.
+-Собрать статический и рефлективный AS3-ролики; проверить оба контейнера.
++"""Compile one static and one reflective AS3 movie; test four versions in FWS and CWS.
++Собрать статический и рефлективный AS3-ролики; проверить четыре версии в FWS и CWS.
+ """
+ import argparse
+ from pathlib import Path
+ import shutil
+ import subprocess
++import zlib
+ from tempfile import TemporaryDirectory
+ from run_asc_trace import asc_timeout, build_imports, movie
+ 
+@@ -35,14 +36,16 @@
+                 abc = local.with_suffix(".abc").read_bytes()
+                 if not abc:
+                     raise ValueError("Empty ABC")
+-                # EN: The exact same ABC is evaluated in SWF 9 and SWF 10.
+-                # RU: В SWF 9 и SWF 10 проверяется один и тот же ABC.
+-                for version in (9, 10):
++                # EN: Use identical ABC in both encodings and all four versions.
++                # RU: Один и тот же ABC во всех четырёх версиях и обоих форматах.
++                for version in (9, 10, 11, 12):
+                     swf = local.with_suffix(".swf")
+-                    swf.write_bytes(movie(abc, source.stem, version))
+-                    subprocess.run([args.runner.resolve(), option, swf,
+-                                    source.with_suffix(".trace.txt")], cwd=folder,
+-                                   check=True, timeout=45)
++                    fws = movie(abc, source.stem, version)
++                    for payload in (fws, b"C" + fws[1:8] + zlib.compress(fws[8:])):
++                        swf.write_bytes(payload)
++                        subprocess.run([args.runner.resolve(), option, swf,
++                                        source.with_suffix(".trace.txt")], cwd=folder,
++                                       check=True, timeout=45)
+ 
+ 
+ if __name__ == "__main__":
+diff --git a/flashVM/doc/AVM2_API_PROFILE.md b/flashVM/doc/AVM2_API_PROFILE.md
+--- a/flashVM/doc/AVM2_API_PROFILE.md
++++ b/flashVM/doc/AVM2_API_PROFILE.md
+@@ -1,10 +1,11 @@
+-# AVM2 API name profiles (R02/R09)
++# AVM2 API name profiles (R02/R09/R10)
+ 
+ [Русский](AVM2_API_PROFILE.ru.md) · [Roadmap](SWF13_3D_ROADMAP.md) ·
+ [C tutorial](../examples/embedding/avm2_api_profile/README.md) ·
+ [AS3 tutorial](../examples/actionscript/swf10_api_profile/README.md)
+ 
+-SWF 10 is shared by Player 10.0 and 10.1. The originating SWF container and
++SWF 10 is shared by Player 10.0 and 10.1; Player 10.2 uses SWF 11,
++and Player 10.3 uses SWF 12 (FWS/CWS). The originating SWF container and
+ the requested native-name profile are retained separately in each
+ verified AVM2 plan, including separate movies and copies in script workers.
+ The opaque context owns the selection without changing ABI 4 or
+@@ -14,18 +15,20 @@
+ 
+ Include [flashvm/avm2_api_profile.h](../include/flashvm/avm2_api_profile.h).
+ 
+-| Selection | Effective catalogue for SWF 9 | For SWF 10 |
+-| --- | --- | --- |
+-| [`FVM_AVM2_API_AUTO`](../include/flashvm/avm2_api_profile.h#L16) (0) | 9 | 10.0 |
+-| [`FVM_AVM2_API_FP9`](../include/flashvm/avm2_api_profile.h#L17) (900) | 9 | 9 |
+-| [`FVM_AVM2_API_FP10_0`](../include/flashvm/avm2_api_profile.h#L18) (1000) | 9 | 10.0 |
+-| [`FVM_AVM2_API_FP10_1`](../include/flashvm/avm2_api_profile.h#L19) (1001) | 9 | 10.1 selection |
++| Requested profile | SWF 9 | SWF 10 | SWF 11 | SWF 12 |
++| --- | --- | --- | --- | --- |
++| `FVM_AVM2_API_AUTO` (0) | 9 | 10.0 | 10.2 | 10.3 |
++| `FVM_AVM2_API_FP9` (900) | 9 | 9 | 9 | 9 |
++| `FVM_AVM2_API_FP10_0` (1000) | 9 | 10.0 | 10.0 | 10.0 |
++| `FVM_AVM2_API_FP10_1` (1001) | 9 | 10.1 | 10.1 | 10.1 |
++| `FVM_AVM2_API_FP10_2` (1002) | 9 | 10.1 | 10.2 | 10.2 |
++| `FVM_AVM2_API_FP10_3` (1003) | 9 | 10.1 | 10.2 | 10.3 |
+ 
+-The last row selects the separate 10.1 profile: the 10.0 catalogue is
+-extended with [TouchEvent](AVM2_TOUCH_EVENT.md) and
++The 10.1 catalogue extends 10.0 with [TouchEvent](AVM2_TOUCH_EVENT.md) and
+ [Multitouch / MultitouchInputMode](AVM2_MULTITOUCH.md) and
+-[gesture event classes](AVM2_GESTURE_EVENTS.md). The full 10.1 catalogue
+-is not implemented yet. AUTO deliberately preserves existing behavior.
++[gesture event classes](AVM2_GESTURE_EVENTS.md). The full 10.1 catalogue is not implemented yet. AUTO deliberately preserves
++existing SWF 10 behavior. The 10.2/10.3 catalogues currently expose the
++implemented 10.1 names; new native classes will be added separately.
+ 
+ - `fvm_context_set_avm2_api_profile(context, profile)`: owner-thread only,
+   before a canonical movie, live AVM2 domain or active task/import exists.
+@@ -54,9 +57,11 @@
+ ## Limits
+ 
+ This is native class/generic/option name admission, not full historical API
+-emulation. Complete 10.0/10.1 catalogues, member and opcode versioning,
+-later SWF levels, and external mixed-version libraries remain open.
+-SWF tag admission and AVM1 are unchanged. No new file, network or browser
++emulation. Complete 10.0–10.3 catalogues, member and opcode versioning, later SWF
++levels and external mixed-version libraries remain open. SWF 11/12 admit
++only the previously verified ABC/tag subset for AVM2; a new version byte
++does not enable new tags or instructions. AVM1 is not extended. SWF 13
++and ZWS are still outside admission. No new file, network or browser
+ access checks; capabilities and access remain the responsibility of the
+ host/Dis VFS. Static names outside the selected catalogue fail with
+ [FVM_UNSUPPORTED](../include/flashvm/flashvm.h#L48) before execution; absent dynamic names retain the existing
+@@ -65,8 +70,10 @@
+ ## Validation
+ 
+ The source-only ASC runner compiles static SampleDataEvent and string-only
+-reflection movies with and without optimization, wraps identical ABC as
+-SWF 9 and SWF 10, and evaluates all four selections in both engines.
++reflection movies with and without optimization, wraps identical ABC into
++SWF 9–12 in FWS and CWS and evaluates all six selections in both engines:
++384 cases including both ASC modes and both sources. Mixed plans are
++checked in 192 combinations, including failed movie replacements.
+ The mixed-plan and worker tests check profile retention after GC and
+ require actual native entries without fallback when JIT is available.
+ 
+diff --git a/flashVM/examples/actionscript/swf10_api_profile/README.md b/flashVM/examples/actionscript/swf10_api_profile/README.md
+--- a/flashVM/examples/actionscript/swf10_api_profile/README.md
++++ b/flashVM/examples/actionscript/swf10_api_profile/README.md
+@@ -1,4 +1,4 @@
+-# SWF 9/10 · Native name reflection
++# SWF 9–12 · Native name reflection
+ 
+ [Русский](README.ru.md) · [API](../../../doc/AVM2_API_PROFILE.md) ·
+ [Source](ProfileReflectionMovie.as) · [Trace](ProfileReflectionMovie.trace.txt)
+@@ -16,7 +16,11 @@
+ ctest -R '^flashvm_tests_avm2_api_profiles$' -V
+ ```
+ 
+-Both sources, containers, every selection and both engines are checked.
++Both sources, SWF 9–12 in FWS/CWS, all six selections and both engines
++are checked. AUTO chooses 10.2 for SWF 11 and 10.3 for SWF 12; the host
++may select an older catalogue. New 10.2/10.3 class implementations are
++not included yet. A rejected SWF 13 or truncated CWS leaves the old root
++active.
+ Without ASC the test explicitly skips (77). No generated SWF enters Git.
+ 
+ APIs: ApplicationDomain.currentDomain, hasDefinition, getDefinitionByName,
+diff --git a/flashVM/examples/embedding/avm2_api_profile/README.md b/flashVM/examples/embedding/avm2_api_profile/README.md
+--- a/flashVM/examples/embedding/avm2_api_profile/README.md
++++ b/flashVM/examples/embedding/avm2_api_profile/README.md
+@@ -10,11 +10,14 @@
+ ```
+ 
+ The example selects 10.1 in a fresh context and reads back 1001.
+-Optionally pass auto, 9, 10.0 or 10.1 and a movie built from your source:
++Optionally pass auto, 9, 10.0, 10.1, 10.2 or 10.3 and a movie built from your source:
+ 
+ ```sh
+-./flashvm_examples_embedding_avm2_api_profile_main 10.0 movie.swf
++./flashvm_examples_embedding_avm2_api_profile_main 10.3 movie.swf
+ ```
 +
-+[Русский](README.ru.md) · [NetStream architecture](../../../doc/AVM1_NET_STREAM.md) · [AVC guide](../../../doc/FLV_AVC_PLAYBACK.md)
++Requesting 10.3 does not upgrade the movie: SWF 10 remains capped at
++10.1, and SWF 12 can use catalogue 10.3.
+ 
+ It checks file reads and admission status, then destroys the context.
+ It does not execute or display the movie. See [AS3 tutorial](../../actionscript/swf10_api_profile/README.md).
+diff --git a/flashVM/doc/AVM2_API_PROFILE.ru.md b/flashVM/doc/AVM2_API_PROFILE.ru.md
+--- a/flashVM/doc/AVM2_API_PROFILE.ru.md
++++ b/flashVM/doc/AVM2_API_PROFILE.ru.md
+@@ -1,10 +1,11 @@
+-# Профили имён API AVM2 (R02/R09)
++# Профили имён API AVM2 (R02/R09/R10)
+ 
+ [English](AVM2_API_PROFILE.md) · [Роадмап](SWF13_3D_ROADMAP.ru.md) ·
+ [Урок C](../examples/embedding/avm2_api_profile/README.ru.md) ·
+ [Урок AS3](../examples/actionscript/swf10_api_profile/README.ru.md)
+ 
+-Player 10.0 и 10.1 используют SWF 10. Версия исходного контейнера и
++Player 10.0 и 10.1 используют SWF 10, Player 10.2 — SWF 11,
++Player 10.3 — SWF 12 (FWS/CWS). Версия исходного контейнера и
+ запрошенный профиль нативных имён хранятся отдельно в каждом
+ проверенном плане AVM2, включая независимые фильмы и копии рабочих VM.
+ Выбор хранится в непрозрачном контексте без изменения ABI 4 и [FVM_Config](../include/flashvm/flashvm.h#L55).
+@@ -13,18 +14,21 @@
+ 
+ Подключите [flashvm/avm2_api_profile.h](../include/flashvm/avm2_api_profile.h).
+ 
+-| Выбор | Эффективный каталог для SWF 9 | Для SWF 10 |
+-| --- | --- | --- |
+-| [`FVM_AVM2_API_AUTO`](../include/flashvm/avm2_api_profile.h#L16) (0) | 9 | 10.0 |
+-| [`FVM_AVM2_API_FP9`](../include/flashvm/avm2_api_profile.h#L17) (900) | 9 | 9 |
+-| [`FVM_AVM2_API_FP10_0`](../include/flashvm/avm2_api_profile.h#L18) (1000) | 9 | 10.0 |
+-| [`FVM_AVM2_API_FP10_1`](../include/flashvm/avm2_api_profile.h#L19) (1001) | 9 | выбор 10.1 |
++| Запрошенный профиль | SWF 9 | SWF 10 | SWF 11 | SWF 12 |
++| --- | --- | --- | --- | --- |
++| `FVM_AVM2_API_AUTO` (0) | 9 | 10.0 | 10.2 | 10.3 |
++| `FVM_AVM2_API_FP9` (900) | 9 | 9 | 9 | 9 |
++| `FVM_AVM2_API_FP10_0` (1000) | 9 | 10.0 | 10.0 | 10.0 |
++| `FVM_AVM2_API_FP10_1` (1001) | 9 | 10.1 | 10.1 | 10.1 |
++| `FVM_AVM2_API_FP10_2` (1002) | 9 | 10.1 | 10.2 | 10.2 |
++| `FVM_AVM2_API_FP10_3` (1003) | 9 | 10.1 | 10.2 | 10.3 |
+ 
+-Последняя строка выбирает отдельный профиль 10.1: к каталогу 10.0
++Профиль 10.1 дополняет каталог 10.0:
+ добавлены [TouchEvent](AVM2_TOUCH_EVENT.ru.md) и
+ [Multitouch / MultitouchInputMode](AVM2_MULTITOUCH.ru.md), а также
+-[классы событий жестов](AVM2_GESTURE_EVENTS.ru.md). Полный каталог 10.1 ещё
+-не реализован. AUTO намеренно сохраняет прежнее поведение.
++[классы событий жестов](AVM2_GESTURE_EVENTS.ru.md). Полный каталог 10.1 ещё не реализован. Для SWF 10 AUTO намеренно
++сохраняет прежнее поведение. Каталоги 10.2/10.3 пока предоставляют уже
++реализованные имена 10.1; новые классы будут добавляться отдельно.
+ 
+ - `fvm_context_set_avm2_api_profile(context, profile)`: вызывать в потоке
+   владельца до появления канонического фильма, живого домена AVM2,
+@@ -54,9 +58,11 @@
+ ## Ограничения
+ 
+ Это допуск имён классов, обобщённых типов и селекторов, а не полная
+-историческая эмуляция API. Полные каталоги 10.0/10.1, версионность
+-членов и опкодов, будущие SWF и внешние межверсионные библиотеки
+-остаются открытыми. Допуск тегов SWF и AVM1 не меняется. Новые проверки
++историческая эмуляция API. Полные каталоги 10.0–10.3, версионность членов и опкодов, будущие SWF
++и внешние межверсионные библиотеки остаются открытыми. Для SWF 11/12
++допущено лишь прежнее проверяемое подмножество ABC и тегов AVM2;
++новые теги и опкоды от одного номера версии не становятся доступными.
++AVM1 не расширяется. SWF 13 и ZWS по-прежнему за границей допуска. Новые проверки
+ файловых, сетевых и браузерных разрешений не вводятся; за доступ и
+ возможности отвечает хост/Dis VFS. Статическое имя вне каталога
+ отклоняется с [FVM_UNSUPPORTED](../include/flashvm/flashvm.h#L48) до исполнения. При отсутствии динамического
+@@ -66,8 +72,10 @@
+ 
+ ASC-раннер собирает статический пример SampleDataEvent и рефлективный
+ пример с поиском по строке с оптимизацией и без неё. Один ABC
+-упаковывается в SWF 9 и SWF 10 и проверяется во всех четырёх профилях
+-в обоих движках. Тесты смешанных планов и рабочих потоков проверяют
++упаковывается в SWF 9–12 (FWS и CWS) и проверяется во всех шести
++профилях в обоих движках: 384 случая с учётом двух режимов ASC и двух
++исходников. Смешанные планы проверяются в 192 сочетаниях, в том числе
++при отказах замены фильма. Тесты смешанных планов и рабочих потоков проверяют
+ сохранение профиля после GC и требуют нативных входов без fallback при
+ наличии JIT.
+ 
+diff --git a/flashVM/examples/actionscript/swf10_api_profile/README.ru.md b/flashVM/examples/actionscript/swf10_api_profile/README.ru.md
+--- a/flashVM/examples/actionscript/swf10_api_profile/README.ru.md
++++ b/flashVM/examples/actionscript/swf10_api_profile/README.ru.md
+@@ -1,4 +1,4 @@
+-# SWF 9/10 · Рефлексия нативных имён
++# SWF 9–12 · Рефлексия нативных имён
+ 
+ [English](README.md) · [API](../../../doc/AVM2_API_PROFILE.ru.md) ·
+ [Исходник](ProfileReflectionMovie.as) · [Трасса](ProfileReflectionMovie.trace.txt)
+@@ -16,7 +16,11 @@
+ ctest -R '^flashvm_tests_avm2_api_profiles$' -V
+ ```
+ 
+-Проверяются оба исходника, два контейнера, все профили и оба движка.
++Проверяются оба исходника, SWF 9–12 в FWS/CWS, все шесть профилей и
++оба движка. AUTO выбирает 10.2 для SWF 11 и 10.3 для SWF 12; старшим
++контейнерам можно задать младший каталог. Новые классы 10.2/10.3 пока
++не добавлены. После отказа загрузить SWF 13 или усечённый CWS старый
++корень остаётся активным.
+ Без ASC тест явно пропускается (77). Собранные SWF не добавляются в Git.
+ 
+ API: ApplicationDomain.currentDomain, hasDefinition, getDefinitionByName,
+diff --git a/flashVM/examples/embedding/avm2_api_profile/README.ru.md b/flashVM/examples/embedding/avm2_api_profile/README.ru.md
+--- a/flashVM/examples/embedding/avm2_api_profile/README.ru.md
++++ b/flashVM/examples/embedding/avm2_api_profile/README.ru.md
+@@ -10,11 +10,14 @@
+ ```
+ 
+ Пример выбирает 10.1 в новом контексте и читает 1001. Можно передать
+-auto, 9, 10.0 или 10.1 вместе с фильмом, собранным из своих исходников:
++auto, 9, 10.0, 10.1, 10.2 или 10.3 вместе с фильмом, собранным из своих исходников:
+ 
+ ```sh
+-./flashvm_examples_embedding_avm2_api_profile_main 10.0 movie.swf
++./flashvm_examples_embedding_avm2_api_profile_main 10.3 movie.swf
+ ```
 +
-+Use the ordinary `NetConnection`, `NetStream` and `Video` objects to play a
-+local FLV carrying H.264 (AVC). The owner supplies the bytes through its
-+existing data-request callback. The same native implementation services the
-+interpreter and JIT; the application does not open a second media player.
-+
-+## Build and run
-+
-+Initialize the pinned FFmpeg checkout from the repository root:
-+
-+```sh
-+git submodule update --init external/ffmpeg/upstream
-+mkdir -p build/avc-tutorial
-+cd build/avc-tutorial
-+cmake ../../flashVM -DFVM_DEFS_FILE="$PWD/../../flashVM/cmake/profiles/player-media.defs" \
-+  -DFVM_BUILD_TESTS=ON -DFVM_BUILD_DESKTOP_FRONTEND=OFF -DFVM_ENABLE_STYXRPC=OFF
-+cmake --build . --target flashvm_tests_avm2_avc_playback
-+```
-+
-+The test also needs Python 3, Java and an existing pinned ASC checkout
-+(the [source fixture preparation](../../../tests/fixtures/avm2/swf10/prepare_asc.py)
-+can prepare it). An FFmpeg command-line encoder with `libx264` generates twelve
-+original color frames, including B pictures, in a temporary directory. It is
-+only the *fixture encoder*: the running VM uses its compiled, pinned SDK decoder.
-+
-+From the build directory (substitute the actual ASC root for the placeholder):
-+
-+```sh
-+python3 ../../flashVM/tests/fixtures/avc/run_generated.py \
-+  --ffmpeg ffmpeg --mode MEDIA --runner ./flashvm_tests_avm2_avc_playback \
-+  --asc /path/to/ruffle-asc \
-+  --source ../../flashVM/examples/actionscript/swf10_avc_playback/AVCPlaybackMovie.as
-+```
-+
-+Expected trace for each interpreter/JIT run:
-+
-+```text
-+request
-+start 7
-+stop 12 32 32
-+```
-+
-+The harness delivers a partial response, holds the playhead at the buffered
-+end, supplies the terminal body, and checks the final rendered color and
-+native execution counts. The source-built SWF and FLV are temporary and are
-+not committed. A MEDIA build must actually have H.264 support; a NO_MEDIA
-+build rejects this codec explicitly.
-+
-+## Read the code
-+
-+[AVCPlaybackMovie.as](AVCPlaybackMovie.as) keeps the connection, stream and
-+Video alive on the document. `connect(null)` selects local playback; the
-+owner's URL/provider determines where bytes come from. `bufferTime=0.1`
-+requests 100 ms of buffered data; it is not an output latency guarantee.
-+`attachNetStream` binds a display, and `NetStatusEvent.NET_STATUS` reports
-+start, finish or a media error. The owner polls; the script does not read
-+the native decoder's internal pointers.
-+
-+| API | Use |
-+| --- | --- |
-+| `NetConnection.connect(null)`, `NetStream.play` | Select a local source and request consecutive bytes. [Native stream](../../../src/standard/connection/net_stream.cpp) |
-+| `NetStream.bufferTime`, `bufferLength`, `seek` | Control the playback lead and position in seconds. [Timing](../../../src/standard/connection/net_stream_playback.cpp) |
-+| `NetStream.videoCodec`, `decodedFrames` | FLV codec 7 and number of successful decoder pictures. [AS3 bindings](../../../src/avm2/library_connections.cpp), [counters](../../../src/avm2/library_net_options.cpp) |
-+| `Video.attachNetStream`, `videoWidth`, `videoHeight` | Attach decoded pictures and read their dimensions. [Implementation](../../../src/avm2/library_video.cpp) |
-+| [`fvm_avm1_set_data_request_ex`](../../../include/flashvm/avm1_data.h), [`fvm_avm1_data_update`](../../../include/flashvm/avm1_data.h) | The host supplies ordered borrowed chunks and a complete response; FlashVM owns its retained copy. |
-+| [`fvm_avm1_poll_connections`](../../../include/flashvm/avm1_connections.h) | Poll on the VM owner thread and deliver asynchronous script callbacks. |
-+
-+Changing the AVC configuration midstream, an adaptive network source or
-+physical audio/video-device timing are not part of this fixture.
-diff --git a/flashVM/examples/actionscript/swf10_avc_playback/README.ru.md b/flashVM/examples/actionscript/swf10_avc_playback/README.ru.md
-new file mode 100644
---- /dev/null
-+++ b/flashVM/examples/actionscript/swf10_avc_playback/README.ru.md
-@@ -0,0 +1,72 @@
-+# Прогрессивное воспроизведение AVC из ActionScript 3
-+
-+[English](README.md) · [Архитектура NetStream](../../../doc/AVM1_NET_STREAM.ru.md) · [Руководство AVC](../../../doc/FLV_AVC_PLAYBACK.ru.md)
-+
-+Обычные объекты `NetConnection`, `NetStream` и `Video` воспроизводят
-+локальный FLV с H.264 (AVC). Владелец передаёт байты через существующий
-+обработчик запроса данных. Интерпретатор и JIT используют один нативный путь,
-+без запуска стороннего проигрывателя.
-+
-+## Сборка и запуск
-+
-+Инициализируйте закреплённые исходники FFmpeg из корня репозитория:
-+
-+```sh
-+git submodule update --init external/ffmpeg/upstream
-+mkdir -p build/avc-tutorial
-+cd build/avc-tutorial
-+cmake ../../flashVM -DFVM_DEFS_FILE="$PWD/../../flashVM/cmake/profiles/player-media.defs" \
-+  -DFVM_BUILD_TESTS=ON -DFVM_BUILD_DESKTOP_FRONTEND=OFF -DFVM_ENABLE_STYXRPC=OFF
-+cmake --build . --target flashvm_tests_avm2_avc_playback
-+```
-+
-+Нужны также Python 3, Java и закреплённая копия ASC
-+(её подготавливает [скрипт исходных тестов](../../../tests/fixtures/avm2/swf10/prepare_asc.py)).
-+Консольная утилита FFmpeg с `libx264` создаёт двенадцать оригинальных
-+цветных кадров с B-кадрами во временном каталоге. Утилита служит только
-+*кодировщиком теста*: VM работает с собственным закреплённым SDK.
-+
-+Из каталога сборки (подставьте фактический путь к ASC):
-+
-+```sh
-+python3 ../../flashVM/tests/fixtures/avc/run_generated.py \
-+  --ffmpeg ffmpeg --mode MEDIA --runner ./flashvm_tests_avm2_avc_playback \
-+  --asc /path/to/ruffle-asc \
-+  --source ../../flashVM/examples/actionscript/swf10_avc_playback/AVCPlaybackMovie.as
-+```
-+
-+Ожидаемая трасса каждого прогона интерпретатора/JIT:
-+
-+```text
-+request
-+start 7
-+stop 12 32 32
-+```
-+
-+Обвязка передаёт часть ответа, удерживает позицию у края буфера,
-+затем передаёт полный ответ, проверяет цвет последнего показанного кадра
-+и счётчики нативного исполнения. SWF и FLV создаются из исходников только
-+временно и не коммитятся. Профиль MEDIA требует действительного декодера H.264,
-+NO_MEDIA явно отклоняет этот кодек.
-+
-+## Разбор кода
-+
-+[AVCPlaybackMovie.as](AVCPlaybackMovie.as) удерживает соединение, поток и
-+Video в документе. `connect(null)` выбирает локальное воспроизведение;
-+URL и поставщик владельца задают источник байтов. `bufferTime=0.1`
-+запрашивает 100 мс буферизации, но не гарантирует задержку устройства вывода.
-+`attachNetStream` связывает поверхность, `NetStatusEvent.NET_STATUS`
-+сообщает об открытии, конце либо ошибке. Опрос выполняет владелец,
-+скрипт не читает внутренние указатели декодера.
-+
-+| API | Назначение |
-+| --- | --- |
-+| `NetConnection.connect(null)`, `NetStream.play` | Выбор источника и запрос последовательных байтов. [Нативный поток](../../../src/standard/connection/net_stream.cpp) |
-+| `NetStream.bufferTime`, `bufferLength`, `seek` | Буфер и позиция в секундах. [Временная семантика](../../../src/standard/connection/net_stream_playback.cpp) |
-+| `NetStream.videoCodec`, `decodedFrames` | Кодек FLV 7 и число успешно декодированных кадров. [Привязки AS3](../../../src/avm2/library_connections.cpp), [счётчики](../../../src/avm2/library_net_options.cpp) |
-+| `Video.attachNetStream`, `videoWidth`, `videoHeight` | Привязка кадров и их размеры. [Реализация](../../../src/avm2/library_video.cpp) |
-+| [`fvm_avm1_set_data_request_ex`](../../../include/flashvm/avm1_data.h), [`fvm_avm1_data_update`](../../../include/flashvm/avm1_data.h) | Хост передаёт заимствованные порции и полный ответ; FlashVM владеет копией. |
-+| [`fvm_avm1_poll_connections`](../../../include/flashvm/avm1_connections.h) | Опрос в потоке-владельце VM и передача асинхронных событий. |
-+
-+Смена конфигурации AVC в потоке, адаптивный источник и аппаратная
-+временная синхронизация аудио/видео этой проверкой не охватываются.
-diff --git a/flashVM/doc/FLV_AVC_PLAYBACK.md b/flashVM/doc/FLV_AVC_PLAYBACK.md
-new file mode 100644
---- /dev/null
-+++ b/flashVM/doc/FLV_AVC_PLAYBACK.md
-@@ -0,0 +1,76 @@
-+# H.264 (AVC) in progressive FLV playback
-+
-+[Русский](FLV_AVC_PLAYBACK.ru.md) · [NetStream](AVM1_NET_STREAM.md) · [AS3 tutorial](../examples/actionscript/swf10_avc_playback/README.md)
-+
-+## Architecture
-+
-+A MEDIA build can decode AVC video carried by FLV codec 7 using the existing
-+source-built FFmpeg SDK. The generic FLV parser, the retained source buffer,
-+the native NetStream state and Video attachment are shared by AVM1 and AVM2,
-+in both interpreters and JIT. No new public ABI or independent playback loop
-+is required. SWF DefineVideoStream retains its existing set of codecs;
-+FLV codec 7 is not a new SWF video-tag codec.
-+
-+```text
-+host/VFS -> counted sequential FLV bytes -> retained FLV index
-+           -> avcC + access units in DTS order -> FFmpeg decoder
-+           -> decoded picture retained until PTS -> RGBA -> Video
-+```
-+
-+The private [FLV AVC parser](../src/standard/connection/flv_avc.h) validates
-+the configuration record, the signed 24-bit composition time and every
-+length-prefixed NAL unit before it reaches the SDK. It does not interpret
-+slice content or replace the H.264 decoder. The [FLV index](../src/standard/connection/flv_playback.hpp)
-+uses offsets, not pointers into relocatable storage. The [timed backend](../src/multimedia/video/avc_decoder.hpp)
-+copies configuration and packets into the SDK, receives decoded frames in
-+presentation order and shares the existing RGBA conversion.
-+
-+## Timing and ownership
-+
-+- DTS is the unsigned FLV tag timestamp, milliseconds. PTS is DTS plus
-+  the signed composition offset, also in milliseconds. Use DTS for compressed
-+  packet order and the actual decoded PTS for display. A future picture
-+  remains owned by the decoder until its presentation time.
-+- The playhead keeps the existing NetStream clock and buffer reports.
-+  A partial video buffer is bounded by the known presentation end and the
-+  last decode timestamp; when the video sequence or source ends, the
-+  buffered end includes the last PTS. Audio keeps the existing shared
-+  clock and lead calculation. Script time remains in seconds.
-+- At EOF, the decoder receives a null packet and delivers delayed pictures.
-+  `NetStream.Play.Stop` follows presentation of the retained final frame,
-+  not merely delivery of its compressed packet. The existing audio completion
-+  conditions continue to apply.
-+- Seek uses the indexed IDR presentation times. Decoder history is discarded,
-+  then rebuilt starting at the preceding independent picture. The displayed
-+  picture is not replaced until a decoded picture is due.
-+- Each owner poll performs up to eight bounded decoder operations; a
-+  decoded future picture does not become an unbounded RGBA queue. Existing
-+  source-size, packet and dimension ceilings remain in force. The
-+  [owner data API](../include/flashvm/avm1_data.h) retains the source copy and
-+  consumes borrowed response bytes synchronously.
-+
-+## Availability and limits
-+
-+The codec is offered only when the actual linked SDK supplies H.264.
-+NO_MEDIA returns unsupported and NetStream reports `NetStream.Play.Failed`.
-+The SDK selection is not a claim that historical Player 7 or 8 decoded AVC;
-+historical player-profile parity remains a separate test. The first video
-+access unit and seeking points require tagged IDR pictures. A repeated
-+identical avcC is accepted; a changed avcC during the retained source is
-+explicitly unsupported in this implementation. Hardware AVC decoding,
-+MP4-specific NetStream demux, adaptive/live configuration changes and
-+physical device A/V latency require separate validation.
-+
-+## Reproduce the tests
-+
-+Use [the runnable source example](../examples/actionscript/swf10_avc_playback/README.md).
-+The [AVC envelope test](../tests/flv_avc.c) exercises malformed lengths and
-+signed composition values in C90. The [presentation test](../tests/flv_avc_playback.cpp)
-+uses independently generated color frames and actual B-frame reorder, checks
-+every displayed color with tolerance for YUV conversion, partial input,
-+drain at EOF and seek to a preceding IDR. The
-+[AVM2 test](../tests/avm2_avc_playback.cpp) drives a real source-built movie
-+through the existing host API and both engines, with a stalled transfer,
-+decoder counters and raster output. The [generator](../tests/fixtures/avc/run_generated.py)
-+uses system FFmpeg only for encoding the fixture; the VM uses its pinned
-+SDK. No media file is committed.
-diff --git a/flashVM/doc/FLV_AVC_PLAYBACK.ru.md b/flashVM/doc/FLV_AVC_PLAYBACK.ru.md
-new file mode 100644
---- /dev/null
-+++ b/flashVM/doc/FLV_AVC_PLAYBACK.ru.md
-@@ -0,0 +1,76 @@
-+# H.264 (AVC) в прогрессивном воспроизведении FLV
-+
-+[English](FLV_AVC_PLAYBACK.md) · [NetStream](AVM1_NET_STREAM.ru.md) · [Туториал AS3](../examples/actionscript/swf10_avc_playback/README.ru.md)
-+
-+## Архитектура
-+
-+Сборка MEDIA декодирует AVC с кодом FLV 7 существующим закреплённым SDK
-+FFmpeg, собранным из исходников. Общий разбор FLV, сохранённый буфер,
-+нативный NetStream и привязка Video используются из AVM1 и AVM2,
-+интерпретаторов и JIT. Новый открытый ABI и отдельный цикл воспроизведения
-+не нужны. Набор кодеков тега SWF DefineVideoStream не расширяется:
-+код FLV 7 не является новым кодеком тега SWF.
-+
-+```text
-+хост/VFS -> счётные последовательные байты FLV -> индекс источника
-+          -> avcC + пакеты в порядке DTS -> декодер FFmpeg
-+          -> удержание кадра до PTS -> RGBA -> Video
-+```
-+
-+Закрытый [парсер AVC FLV](../src/standard/connection/flv_avc.h) проверяет
-+запись конфигурации, знаковое 24-битное время композиции и каждый NAL с
-+префиксом длины до передачи в SDK. Он не интерпретирует содержимое срезов
-+и не заменяет декодер H.264. [Индекс FLV](../src/standard/connection/flv_playback.hpp)
-+хранит смещения вместо указателей в перемещаемый буфер.
-+[Временной backend](../src/multimedia/video/avc_decoder.hpp) копирует
-+конфигурацию и пакеты в SDK, получает кадры в порядке показа и использует
-+существующее преобразование RGBA.
-+
-+## Время и владение
-+
-+- DTS — беззнаковая отметка тега FLV в миллисекундах. PTS — DTS плюс
-+  знаковое смещение композиции, также в мс. DTS задаёт порядок сжатых
-+  пакетов, фактический PTS декодированного кадра задаёт показ. Будущий
-+  кадр остаётся у декодера до своей отметки.
-+- Позиция использует существующие часы NetStream и уведомления буфера.
-+  Частичный видеобуфер ограничен известным концом PTS и последним DTS;
-+  после конца видеопоследовательности или источника учитывается последний
-+  PTS. Аудио сохраняет общие часы и расчёт готового интервала. Время AS
-+  остаётся в секундах.
-+- При EOF декодер получает пустой пакет и выдаёт задержанные кадры.
-+  `NetStream.Play.Stop` следует после показа последнего сохранённого кадра,
-+  а не просто последнего сжатого пакета. Сохраняются условия окончания звука.
-+- Перемотка использует индекс PTS кадров IDR. История сбрасывается, затем
-+  восстанавливается от предыдущего независимого кадра. Видимый кадр
-+  заменяется лишь в момент готовности его PTS.
-+- За опрос владельца выполняется до восьми ограниченных операций декодера;
-+  будущий кадр не превращается в неограниченную очередь RGBA.
-+  Сохраняются пределы источника, пакета и размеров.
-+  [C API передачи данных](../include/flashvm/avm1_data.h) синхронно принимает
-+  заимствованные байты и владеет сохранённой копией.
-+
-+## Доступность и ограничения
-+
-+Кодек доступен только при действительном H.264 в скомпонованном SDK.
-+NO_MEDIA возвращает отказ, NetStream сообщает `NetStream.Play.Failed`.
-+Подключение SDK не означает, что исторические Player 7 или 8 поддерживали
-+AVC; соответствие профилям проверяется отдельно. Первый видеопакет и
-+точки перемотки требуют отмеченных IDR. Повтор идентичного avcC допустим,
-+смена avcC в сохранённом источнике в этой реализации явно не поддержана.
-+Аппаратное декодирование, специфический демультиплексор MP4 для NetStream,
-+адаптивная или живая смена конфигурации и реальная задержка устройств
-+требуют отдельной проверки.
-+
-+## Воспроизведение тестов
-+
-+См. [исполняемый пример из исходников](../examples/actionscript/swf10_avc_playback/README.ru.md).
-+[Тест структуры AVC](../tests/flv_avc.c) проверяет неверные длины и знаковые
-+смещения композиции на C90. [Тест показа](../tests/flv_avc_playback.cpp)
-+использует независимо созданные цветные кадры и перестановку B-кадров,
-+сверяет каждый цвет с допуском YUV, порции, выдачу задержанных кадров при EOF
-+и перемотку к IDR. [Тест AVM2](../tests/avm2_avc_playback.cpp) запускает
-+реальный ролик из исходников через штатный C API хоста и оба движка,
-+проверяет остановку загрузки, счётчики и растр.
-+[Генератор](../tests/fixtures/avc/run_generated.py) использует консольный FFmpeg
-+только для кодирования теста; VM использует закреплённый SDK.
-+Никакие медиафайлы не коммитятся.
++Эффективный каталог ограничен версией SWF: при явном выборе 10.3
++SWF 10 получает 10.1, SWF 12 — 10.3.
+ 
+ Проверяются чтение и код допуска, затем контекст уничтожается. Фильм
+ не исполняется и не отображается. См. [урок AS3](../../actionscript/swf10_api_profile/README.ru.md).
 diff --git a/README.md b/README.md
 --- a/README.md
 +++ b/README.md
@@ -2177,8 +827,8 @@ diff --git a/README.md b/README.md
  
  [First steps / Первые шаги](README-FIRSTSTEPS.md) · [English](README-FIRSTSTEPS.en.md)
  
--Development version **0.2640**. [Русская версия](README.ru.md).
-+Development version **0.2641**. [Русская версия](README.ru.md).
+-Development version **0.2641**. [Русская версия](README.ru.md).
++Development version **0.2642**. [Русская версия](README.ru.md).
  [Source-only builds and binary policy](docs/SOURCE-ONLY.md)
  
  
@@ -2189,50 +839,32 @@ diff --git a/README.ru.md b/README.ru.md
  
  [First steps / Первые шаги](README-FIRSTSTEPS.md) · [English](README-FIRSTSTEPS.en.md)
  
--Версия разработки **0.2640**. [English](README.md).
-+Версия разработки **0.2641**. [English](README.md).
+-Версия разработки **0.2641**. [English](README.md).
++Версия разработки **0.2642**. [English](README.md).
  [Сборка из исходников и запрет бинарей в Git](docs/SOURCE-ONLY.ru.md)
  
  
 diff --git a/flashVM/README.md b/flashVM/README.md
 --- a/flashVM/README.md
 +++ b/flashVM/README.md
-@@ -2,7 +2,7 @@
- 
- [Authored SWF text](doc/SWF_AUTHORED_TEXT.md) · [Buttons and Scale9](doc/SWF_BUTTON_GRID.md) · [Scene controls, masks and effects](doc/SWF_SCENE_CONTROLS.md) · [Embedded video](../examples/firststeps/video/README.md)
- 
--[SWF 1–43 and Flash Player 1–32 history](doc/SWF_HISTORY.md) · [TouchEvent and host contacts](doc/AVM2_TOUCH_EVENT.md) · [Multitouch](doc/AVM2_MULTITOUCH.md) · [Gesture events](doc/AVM2_GESTURE_EVENTS.md)
-+[SWF 1–43 and Flash Player 1–32 history](doc/SWF_HISTORY.md) · [TouchEvent and host contacts](doc/AVM2_TOUCH_EVENT.md) · [Multitouch](doc/AVM2_MULTITOUCH.md) · [Gesture events](doc/AVM2_GESTURE_EVENTS.md) · [Progressive H.264 / AVC](doc/FLV_AVC_PLAYBACK.md)
- 
- [ActionScript XML and LoadVars](doc/AVM1_XML_DATA.md) · [XMLSocket and LocalConnection](doc/AVM1_CONNECTIONS.md) · [MovieClipLoader](doc/AVM1_MOVIE_LOADER.md) · [Local SharedObject](doc/AVM1_SHARED_OBJECT.md) · [Display filters](doc/AVM1_DISPLAY_FILTERS.md) · [SWF 1–8 compatibility](doc/SWF8_ROADMAP.md) · [SWF 8 container services](doc/AVM1_HOST_SERVICES.md) · [SWF 9 and AVM2 roadmap](doc/AVM2_ROADMAP.md) · [Load SWF from AS3](doc/AVM2_SWF_LOADER.md) · [AS3 inheritance](doc/AVM2_INHERITANCE.md)
- 
 @@ -16,7 +16,7 @@
  
  [Source-only builds and binary policy](../docs/SOURCE-ONLY.md)
  
--Development version **0.2640** (see [VERSION.txt](VERSION.txt)). New commit subjects
-+Development version **0.2641** (see [VERSION.txt](VERSION.txt)). New commit subjects
+-Development version **0.2641** (see [VERSION.txt](VERSION.txt)). New commit subjects
++Development version **0.2642** (see [VERSION.txt](VERSION.txt)). New commit subjects
  start with `v<version> ` and an English description. Increase the subversion before each
  commit and append `-v<version>` before `.zip` in delivered source/Git archive names.
  
 diff --git a/flashVM/README.ru.md b/flashVM/README.ru.md
 --- a/flashVM/README.ru.md
 +++ b/flashVM/README.ru.md
-@@ -2,7 +2,7 @@
- 
- [Текст из SWF](doc/SWF_AUTHORED_TEXT.ru.md) · [Кнопки и Scale9](doc/SWF_BUTTON_GRID.ru.md) · [Команды сцены, маски и эффекты](doc/SWF_SCENE_CONTROLS.md) · [Встроенное видео](../examples/firststeps/video/README.md)
- 
--[История SWF 1–43 и Flash Player 1–32](doc/SWF_HISTORY.ru.md) · [TouchEvent и контакты хоста](doc/AVM2_TOUCH_EVENT.ru.md) · [Multitouch](doc/AVM2_MULTITOUCH.ru.md) · [События жестов](doc/AVM2_GESTURE_EVENTS.ru.md)
-+[История SWF 1–43 и Flash Player 1–32](doc/SWF_HISTORY.ru.md) · [TouchEvent и контакты хоста](doc/AVM2_TOUCH_EVENT.ru.md) · [Multitouch](doc/AVM2_MULTITOUCH.ru.md) · [События жестов](doc/AVM2_GESTURE_EVENTS.ru.md) · [Прогрессивный H.264 / AVC](doc/FLV_AVC_PLAYBACK.ru.md)
- 
- [XML и LoadVars из ActionScript](doc/AVM1_XML_DATA.ru.md) · [XMLSocket и LocalConnection](doc/AVM1_CONNECTIONS.ru.md) · [MovieClipLoader](doc/AVM1_MOVIE_LOADER.ru.md) · [Локальный SharedObject](doc/AVM1_SHARED_OBJECT.ru.md) · [Фильтры](doc/AVM1_DISPLAY_FILTERS.ru.md) · [Совместимость SWF 1–8](doc/SWF8_ROADMAP.ru.md) · [Сервисы контейнера SWF 8](doc/AVM1_HOST_SERVICES.ru.md) · [Роадмап SWF 9 и AVM2](doc/AVM2_ROADMAP.ru.md) · [Загрузка SWF из AS3](doc/AVM2_SWF_LOADER.ru.md) · [Наследование AS3](doc/AVM2_INHERITANCE.ru.md)
- 
 @@ -16,7 +16,7 @@
  
  [Сборка из исходников и запрет бинарей в Git](../docs/SOURCE-ONLY.ru.md)
  
--Версия разработки **0.2640** ([VERSION.txt](VERSION.txt)). Текущие этапы
-+Версия разработки **0.2641** ([VERSION.txt](VERSION.txt)). Текущие этапы
+-Версия разработки **0.2641** ([VERSION.txt](VERSION.txt)). Текущие этапы
++Версия разработки **0.2642** ([VERSION.txt](VERSION.txt)). Текущие этапы
  [роудмапа](doc/ROADMAP.md) остаются открытыми; текущие доказательства и
  ограничения описаны в [приёмке](doc/RELEASE_ACCEPTANCE.md).
  
@@ -2240,191 +872,112 @@ diff --git a/flashVM/VERSION.txt b/flashVM/VERSION.txt
 --- a/flashVM/VERSION.txt
 +++ b/flashVM/VERSION.txt
 @@ -1,1 +1,1 @@
--0.2640
-+0.2641
-diff --git a/flashVM/doc/AVM1_NET_STREAM.md b/flashVM/doc/AVM1_NET_STREAM.md
---- a/flashVM/doc/AVM1_NET_STREAM.md
-+++ b/flashVM/doc/AVM1_NET_STREAM.md
-@@ -82,7 +82,8 @@
- and supports mono or stereo PCM (native and little-endian), SWF ADPCM, MP3
- and the 8 kHz MP3 selector. ADPCM tags carry no sample count. The decoder
- counts all complete sample codes in each encoded tag. A MEDIA build adds Sorenson Spark, VP6, VP6 with alpha,
--ScreenVideo v2, AAC and mono Nellymoser when the SDK supplies those decoders.
-+ScreenVideo v2, AAC, H.264 (AVC) and mono Nellymoser when the SDK supplies those decoders.
-+See [progressive AVC timing and limits](FLV_AVC_PLAYBACK.md).
- The Nellymoser selectors for 8 and 16 kHz override the descriptor rate.
- The generic selector keeps that rate. Each Nellymoser tag holds at most 32
- complete blocks of 64 bytes.
-diff --git a/flashVM/doc/AVM1_NET_STREAM.ru.md b/flashVM/doc/AVM1_NET_STREAM.ru.md
---- a/flashVM/doc/AVM1_NET_STREAM.ru.md
-+++ b/flashVM/doc/AVM1_NET_STREAM.ru.md
-@@ -82,7 +82,8 @@
- SWF ADPCM, MP3 и вариант MP3 с частотой 8 кГц. Тег ADPCM не хранит число
- отсчётов. Декодер учитывает все полные коды отсчётов в пределах тега.
- В сборке MEDIA также доступны Sorenson Spark, VP6, VP6 с альфа-каналом,
--ScreenVideo v2, AAC и монофонический Nellymoser при наличии декодеров в SDK.
-+ScreenVideo v2, AAC, H.264 (AVC) и монофонический Nellymoser при наличии декодеров в SDK.
-+См. [временную семантику и пределы AVC](FLV_AVC_PLAYBACK.ru.md).
- Специальные коды Nellymoser задают частоту 8 или 16 кГц без учёта поля
- SoundRate. Общий код использует частоту из дескриптора. В одном теге
- Nellymoser не более 32 полных блоков по 64 байта.
-diff --git a/flashVM/examples/README.md b/flashVM/examples/README.md
---- a/flashVM/examples/README.md
-+++ b/flashVM/examples/README.md
-@@ -17,6 +17,7 @@
-   - [swf10](#group-actionscript-swf10)
-     - [swf10_api_profile](#example-actionscript-swf10_api_profile) — <small><em>Каталог имён AVM2 / AVM2 name catalogue</em></small>
-     - [swf10_attached_projection](#example-actionscript-swf10_attached_projection) — <small><em>Привязанная камера и живые обёртки / Attached camera and live proxies</em></small>
-+    - [swf10_avc_playback](#example-actionscript-swf10_avc_playback) — <small><em>Прогрессивный AVC и B-кадры / Progressive AVC and B frames</em></small>
-     - [swf10_content_element](#example-actionscript-swf10_content_element) — <small><em>Листья FTE и UTF-16 / FTE leaves and UTF-16</em></small>
-     - [swf10_draw_graphics_data](#example-actionscript-swf10_draw_graphics_data) — <small><em>Пакет путей и заливок / Ordered paths and fills</em></small>
-     - [swf10_element_format](#example-actionscript-swf10_element_format) — <small><em>Управляемый формат текста / Managed text format</em></small>
-@@ -467,6 +468,15 @@
- 
- [ProjectionTutorial.as](actionscript/swf10_attached_projection/ProjectionTutorial.as), [Transform.perspectiveProjection](../doc/AVM2_TRANSFORM_PERSPECTIVEPROJECTION.md) / [RU](../doc/AVM2_TRANSFORM_PERSPECTIVEPROJECTION.ru.md).
- 
-+<a id="example-actionscript-swf10_avc_playback"></a>
-+#### swf10_avc_playback
-+
-+**README:** [EN](actionscript/swf10_avc_playback/README.md) / [RU](actionscript/swf10_avc_playback/README.ru.md).
-+
-+Порционная доставка FLV, декодирование B-кадров и показ по PTS. Progressive FLV delivery, B-frame decode and presentation by PTS.
-+
-+[AVCPlaybackMovie.as](actionscript/swf10_avc_playback/AVCPlaybackMovie.as) · [AVC guide](../doc/FLV_AVC_PLAYBACK.md) / [RU](../doc/FLV_AVC_PLAYBACK.ru.md).
-+
- <a id="example-actionscript-swf10_content_element"></a>
- #### swf10_content_element
- 
-@@ -3762,6 +3772,7 @@
- - [stroke_outline — embedding/stroke_outline](#example-embedding-stroke_outline)
- - [stroke_styles — embedding/stroke_styles](#example-embedding-stroke_styles)
- - [swf10_attached_projection — actionscript/swf10_attached_projection](#example-actionscript-swf10_attached_projection)
-+- [swf10_avc_playback — actionscript/swf10_avc_playback](#example-actionscript-swf10_avc_playback)
- - [swf10_content_element — actionscript/swf10_content_element](#example-actionscript-swf10_content_element)
- - [swf10_draw_graphics_data — actionscript/swf10_draw_graphics_data](#example-actionscript-swf10_draw_graphics_data)
- - [swf10_element_format — actionscript/swf10_element_format](#example-actionscript-swf10_element_format)
+-0.2641
++0.2642
 diff --git a/flashVM/doc/SWF13_3D_PROGRESS.md b/flashVM/doc/SWF13_3D_PROGRESS.md
 --- a/flashVM/doc/SWF13_3D_PROGRESS.md
 +++ b/flashVM/doc/SWF13_3D_PROGRESS.md
-@@ -4,6 +4,18 @@
+@@ -4,6 +4,19 @@
  
  [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
  
-+## 0.2641 — R09 · Progressive H.264 (AVC) through the pinned MEDIA SDK
++## 0.2642 — R10 · SWF 11/12 containers and FP10.2/10.3 levels
 +
-+FLV codec 7 uses the shared native NetStream path and validates avcC, signed
-+composition and length-prefixed units before the SDK. Decode in DTS order,
-+present the actual decoded PTS, drain delayed B pictures at EOF and seek by
-+IDR presentation timestamps. The source-built fixture and AS3 movie exercise
-+both engines, partial delivery, render and NO_MEDIA rejection.
-+[Guide](FLV_AVC_PLAYBACK.md) · [Tutorial](../examples/actionscript/swf10_avc_playback/README.md).
++FWS/CWS 11/12 admit the existing verified AVM2 subset. The declaring
++container caps the native-name profile; AUTO for SWF 10 remains 10.0,
++for 11/12 it selects 10.2/10.3. One static/reflection gate preserves
++independent plans. ABI 4 is unchanged. Regressions: 192 independent
++plan combinations, 384 real AS3 FWS/CWS cases in both engines; rejected
++SWF 13 and truncated CWS leave the active root unchanged.
++[API](AVM2_API_PROFILE.md) · [C](../examples/embedding/avm2_api_profile/README.md) · [AS3](../examples/actionscript/swf10_api_profile/README.md).
 +
-+R09 remains open: changing AVC configuration, MP4-specific NetStream support,
-+historical temporal parity, physical touch/audio/video and hardware backends.
++R10 remains open: new StageVideo, MouseCursorData, enhanced microphone
++and actual host adapters. AVM1 admission is not extended.
 +
- ## 0.2640 — R09 · Explicit host gestures and declared capabilities
+ ## 0.2641 — R09 · Progressive H.264 (AVC) through the pinned MEDIA SDK
  
- The [C API](AVM2_GESTURE_EVENTS.md) injects six recognized gesture kinds,
-diff --git a/flashVM/doc/SWF13_3D_PROGRESS.ru.md b/flashVM/doc/SWF13_3D_PROGRESS.ru.md
---- a/flashVM/doc/SWF13_3D_PROGRESS.ru.md
-+++ b/flashVM/doc/SWF13_3D_PROGRESS.ru.md
-@@ -4,6 +4,18 @@
- 
- [English](SWF13_3D_PROGRESS.md) · [Роадмап R01–R55](SWF13_3D_ROADMAP.ru.md)
- 
-+## 0.2641 — R09 · Прогрессивный H.264 (AVC) через закреплённый SDK MEDIA
+ FLV codec 7 uses the shared native NetStream path and validates avcC, signed
+@@ -12,6 +25,8 @@
+ IDR presentation timestamps. The source-built fixture and AS3 movie exercise
+ both engines, partial delivery, render and NO_MEDIA rejection.
+ [Guide](FLV_AVC_PLAYBACK.md) · [Tutorial](../examples/actionscript/swf10_avc_playback/README.md).
 +
-+Кодек FLV 7 использует общий нативный NetStream, проверяет avcC, знаковое
-+смещение композиции и счётные NAL до SDK. Декодирование в порядке DTS,
-+показ по действительному PTS, выдача задержанных B-кадров при EOF и
-+перемотка по PTS IDR. Исходные тесты и AS3-ролик проверяют оба движка,
-+порции, растеризацию и отказ NO_MEDIA.
-+[Руководство](FLV_AVC_PLAYBACK.ru.md) · [Туториал](../examples/actionscript/swf10_avc_playback/README.ru.md).
-+
-+R09 открыт: смена конфигурации AVC, специфическая поддержка MP4 в NetStream,
-+историческая временная совместимость, реальные touch/audio/video и аппаратные backend.
-+
- ## 0.2640 — R09 · Явные жесты хоста и декларация возможностей
++[CI 52094500704](https://github.com/bhgv/flashVM/actions/runs/52094500704): x86-64/ARM64 6/6 CTest, 12 frames and 11 native JIT entries with zero fallback on each (both ASC modes), NO_MEDIA; ARM64 CMake 3.10.3. [Commit 18e620ab](https://github.com/bhgv/flashVM/commit/18e620ab0ef008974e70e4067c54069e3dd9f615) verified in master.
  
- [C API](AVM2_GESTURE_EVENTS.ru.md) доставляет шесть распознанных видов
+ R09 remains open: changing AVC configuration, MP4-specific NetStream support,
+ historical temporal parity, physical touch/audio/video and hardware backends.
 diff --git a/flashVM/doc/SWF_HOST_LIMITS.md b/flashVM/doc/SWF_HOST_LIMITS.md
 --- a/flashVM/doc/SWF_HOST_LIMITS.md
 +++ b/flashVM/doc/SWF_HOST_LIMITS.md
-@@ -264,6 +264,7 @@
- | L183 / 0.2638 | Native payloads and script-created gesture dispatch. | Host delivery and recognition remain open; no physical support claimed. Later AIR velocity/directional tap are not added to FP10.1. Readable diagnostic toString does not emulate historical bugs. The initial CI help pass exposed incorrect generic Event ownership for the new constants; map them to their concrete gesture classes. Run flashvm_tests_avm2_gesture_events and verify devices and 3D positions separately. |
+@@ -265,6 +265,7 @@
  | L184 / 0.2639 | Exact String and nested String vectors; AMF3 object-vector wire aliases for String/Object; codec checks selected profile. | No generic user-class vectors or third nesting level; nested String vectors are not AMF3-serializable. Unknown aliases still reject; multiple aliases use the existing registry's first match rather than historical replacement. No physical gesture support yet. Local executor unavailable; CI with source-only movies. [Initial ARM64 run](https://github.com/bhgv/flashVM/actions/runs/52085954287) passed all 18 existing regressions including AMF3 profile admission; ASC rejected the duplicate static fromCharCode trait. Resolve the String class dynamically in the new fixture and rerun. |
  | L185 / 0.2640 | Six recognized gesture types admit explicit host injection and a copied FIFO; exact detached capability vector by host declaration; both stage points snapshotted. | No physical device recognition or automatic mode routing; pan offsets supplied in AS3 units, swipe direction normalized; command modifier and historical 3D or platform parity pending. Existing mouse recognizer and host/Dis access rules unchanged. Local executor remains unavailable; CI source-built tests. Initial ARM64 compile found two remaining calls to the extracted stage helper in input_cancel.inc; corrected before publication. |
-+| L186 / 0.2641 | Progressive H.264 via pinned MEDIA SDK; counted avcC/NAL, signed composition, delayed output and IDR seek. | Changed avcC, non-IDR seek anchors, MP4-specific NetStream demux, physical A/V latency and historical player acceptance remain open. No new public file/media access grant. Local executor unavailable; validate source-generated B pictures and native engines via CI. |
+ | L186 / 0.2641 | Progressive H.264 via pinned MEDIA SDK; counted avcC/NAL, signed composition, delayed output and IDR seek. | Changed avcC, non-IDR seek anchors, MP4-specific NetStream demux, physical A/V latency and historical player acceptance remain open. No new public file/media access grant. Local executor unavailable; validate source-generated B pictures and native engines via CI. |
++| L187 / 0.2642 | FWS/CWS 11/12 admit only the implemented AVM2 subset; 10.2/10.3 levels prepared for new names. | StageVideo, native cursor additions, enhanced microphone and physical devices still need implementation/verification. SWF 13/ZWS and new tags are not automatically admitted. Local executor unavailable, CI validation. [API profiles](AVM2_API_PROFILE.md). |
  
  <!-- source-links:start -->
  ## Исходники / Source declarations
+diff --git a/flashVM/doc/SWF13_3D_PROGRESS.ru.md b/flashVM/doc/SWF13_3D_PROGRESS.ru.md
+--- a/flashVM/doc/SWF13_3D_PROGRESS.ru.md
++++ b/flashVM/doc/SWF13_3D_PROGRESS.ru.md
+@@ -4,6 +4,19 @@
+ 
+ [English](SWF13_3D_PROGRESS.md) · [Роадмап R01–R55](SWF13_3D_ROADMAP.ru.md)
+ 
++## 0.2642 — R10 · Контейнеры SWF 11/12 и уровни FP10.2/10.3
++
++FWS/CWS 11/12 допускаются для прежнего проверенного подмножества AVM2.
++Номер контейнера задаёт потолок имён; AUTO для SWF 10 остаётся 10.0,
++для 11/12 — 10.2/10.3. Общий фильтр статического и динамического
++разрешения сохраняет изоляцию планов. ABI 4 не меняется. Регрессии:
++192 сочетания независимых планов, 384 случая настоящих AS3 FWS/CWS
++в двух движках; отказ SWF 13 и усечённого CWS не подменяет корень.
++[API](AVM2_API_PROFILE.ru.md) · [C](../examples/embedding/avm2_api_profile/README.ru.md) · [AS3](../examples/actionscript/swf10_api_profile/README.ru.md).
++
++R10 открыт: реализация новых API StageVideo, MouseCursorData, улучшенного
++микрофона и конкретных хостовых адаптеров. Допуск AVM1 не расширен.
++
+ ## 0.2641 — R09 · Прогрессивный H.264 (AVC) через закреплённый SDK MEDIA
+ 
+ Кодек FLV 7 использует общий нативный NetStream, проверяет avcC, знаковое
+@@ -12,6 +25,8 @@
+ перемотка по PTS IDR. Исходные тесты и AS3-ролик проверяют оба движка,
+ порции, растеризацию и отказ NO_MEDIA.
+ [Руководство](FLV_AVC_PLAYBACK.ru.md) · [Туториал](../examples/actionscript/swf10_avc_playback/README.ru.md).
++
++[CI 52094500704](https://github.com/bhgv/flashVM/actions/runs/52094500704): x86-64/ARM64 6/6 CTest, на каждом 12 кадров, 11 нативных входов JIT без fallback (оба режима ASC), NO_MEDIA; ARM64 CMake 3.10.3. [Коммит 18e620ab](https://github.com/bhgv/flashVM/commit/18e620ab0ef008974e70e4067c54069e3dd9f615) проверен в master.
+ 
+ R09 открыт: смена конфигурации AVC, специфическая поддержка MP4 в NetStream,
+ историческая временная совместимость, реальные touch/audio/video и аппаратные backend.
 diff --git a/flashVM/doc/SWF_HOST_LIMITS.ru.md b/flashVM/doc/SWF_HOST_LIMITS.ru.md
 --- a/flashVM/doc/SWF_HOST_LIMITS.ru.md
 +++ b/flashVM/doc/SWF_HOST_LIMITS.ru.md
-@@ -263,7 +263,8 @@
- | L182 / 0.2637 | Multitouch отражает явную декларацию хоста, независимо для контекстов. | Физические датчики не опрашиваются; жесты пока false/null. Явная доставка контактов независима от режима; автоматический выбор маршрута ввода — работа адаптера. Закреплённый ASC не объявляет getters возможностей, тест использует отражённый нативный класс. Первичная сборка ARM64 обнаружила отсутствующий fvm_value_null; используется прежнее представление null fvm_movieclip_storage::object(0) (без квалификатора вторая сборка не нашла имя). Локальная среда offline; проверить CTest flashvm_tests_avm2_multitouch и аппаратные адаптеры отдельно. |
- | L183 / 0.2638 | Реализованы нативные данные и доставка скриптовых жестовых событий. | Хостовая доставка и распознавание ещё открыты; поддержка не заявляется. Поздние AIR velocity/directional tap не добавлены в FP10.1. Формат toString диагностический, без воспроизведения исторических ошибок. Первичная проверка справки выявила ошибочное владение константами общим Event; исправлена привязка к конкретным классам жестов. Проверить тесты flashvm_tests_avm2_gesture_events, аппаратные устройства и 3D координаты отдельно. |
+@@ -265,6 +265,7 @@
  | L184 / 0.2639 | Точные String и вложенные String Vector; псевдонимы объектных Vector String/Object в AMF3; учёт выбранного профиля кодеком. | Нет Vector пользовательских классов и третьего уровня; вложенные векторы String не сериализуются в AMF3. Неизвестные псевдонимы пока отклоняются; из нескольких выбирается первый по существующему реестру, а не по исторической замене. Нет физической поддержки жестов. Локальная среда недоступна; CI с роликами из исходников. Первая сборка ARM64 обнаружила два оставшихся вызова выделенного помощника сцены в input_cancel.inc; исправлено до публикации. [Первый ARM64-прогон](https://github.com/bhgv/flashVM/actions/runs/52085954287) прошёл все 18 существующих регрессий, включая допуск AMF3 по профилю; ASC отклонил двойное объявление статического fromCharCode. Разрешить класс String динамически в новом тесте и повторить запуск. |
--| L185 / 0.2640 | Шесть распознанных жестов допускают явную доставку хостом и FIFO-копии; точный независимый вектор возможностей по декларации; снимки обеих точек сцены. | Нет аппаратного распознавания и автоматической маршрутизации режимов; смещения pan в единицах AS3 от хоста, направление swipe нормализовано; модификатор command, историческая совместимость 3D и платформы ещё открыты. Прежний распознаватель мыши и правила доступа хоста/Dis не меняются. Локальная среда недоступна; CI с роликами из исходников. |
-+| L185 / 0.2640 | Шесть распознанных жестов допускают явную доставку хостом и FIFO-копии; точный независимый вектор возможностей по декларации; снимки обеих точек сцены. | Нет аппаратного распознавания и автоматической маршрутизации режимов; смещения pan в единицах AS3 от хоста, направление swipe нормализовано; модификатор command, историческая совместимость 3D и платформы ещё открыты. Прежний распознаватель мыши и правила доступа хоста/Dis не меняются. Локальная среда недоступна; CI с роликами из исходников. Первая сборка ARM64 обнаружила два оставшихся вызова выделенного помощника сцены в input_cancel.inc; исправлено до публикации. |
-+| L186 / 0.2641 | Прогрессивный H.264 через закреплённый SDK MEDIA; счётные avcC/NAL, знаковая композиция, задержанный показ и IDR-перемотка. | Смена avcC, точки перемотки без IDR, демультиплексор MP4 NetStream, аппаратная задержка A/V и историческая приёмка открыты. Нового разрешения доступа нет. Локальная среда недоступна; проверка B-кадров из исходников и нативных движков через CI. |
+ | L185 / 0.2640 | Шесть распознанных жестов допускают явную доставку хостом и FIFO-копии; точный независимый вектор возможностей по декларации; снимки обеих точек сцены. | Нет аппаратного распознавания и автоматической маршрутизации режимов; смещения pan в единицах AS3 от хоста, направление swipe нормализовано; модификатор command, историческая совместимость 3D и платформы ещё открыты. Прежний распознаватель мыши и правила доступа хоста/Dis не меняются. Локальная среда недоступна; CI с роликами из исходников. Первая сборка ARM64 обнаружила два оставшихся вызова выделенного помощника сцены в input_cancel.inc; исправлено до публикации. |
+ | L186 / 0.2641 | Прогрессивный H.264 через закреплённый SDK MEDIA; счётные avcC/NAL, знаковая композиция, задержанный показ и IDR-перемотка. | Смена avcC, точки перемотки без IDR, демультиплексор MP4 NetStream, аппаратная задержка A/V и историческая приёмка открыты. Нового разрешения доступа нет. Локальная среда недоступна; проверка B-кадров из исходников и нативных движков через CI. |
++| L187 / 0.2642 | Допуск FWS/CWS 11/12 лишь для реализованного подмножества AVM2; профили 10.2/10.3 готовы к добавлению имён. | StageVideo, новые курсоры, enhanced microphone и физические устройства ещё не реализованы/не проверены. SWF 13/ZWS и новые теги не допускаются автоматически. Локальная среда недоступна, проверка CI. [Профили API](AVM2_API_PROFILE.ru.md). |
  
  <!-- source-links:start -->
  ## Исходники / Source declarations
-diff --git a/ide/reference/as3/en/flash.net.NetStream.md b/ide/reference/as3/en/flash.net.NetStream.md
-new file mode 100644
---- /dev/null
-+++ b/ide/reference/as3/en/flash.net.NetStream.md
-@@ -0,0 +1,23 @@
-+# flash.net.NetStream
-+
-+[Русский](../ru/flash.net.NetStream.md)
-+
-+A stream created on a `NetConnection` retains playback state and requests
-+media through the owner's existing transport. `Video.attachNetStream`
-+connects the decoded picture to the display list. A local connection is
-+opened with `connect(null)`; the owner resolves and provides the source.
-+
-+## Playback
-+
-+- [play](flash.net.NetStream.play.md) requests the media and replaces the previous source.
-+- [seek](flash.net.NetStream.seek.md) queues a position in seconds.
-+- `bufferTime` requests a playable lead; `bufferLength` is the available lead.
-+- `time` is the committed playhead in seconds, `decodedFrames` counts decoder pictures.
-+- `videoCodec` reports the FLV codec. 7 denotes AVC/H.264 in a MEDIA build.
-+
-+Events are delivered by the shared owner poll. For progressive AVC, compressed
-+packets are processed in DTS order, decoded pictures are shown by PTS and
-+the delayed pictures are drained before `NetStream.Play.Stop`. An unsupported
-+codec or malformed source reports `NetStream.Play.Failed`.
-+
-+[NetStream contract](../../../../flashVM/doc/AVM1_NET_STREAM.md) · [H.264 timing and availability](../../../../flashVM/doc/FLV_AVC_PLAYBACK.md) · [Runnable AS3 example](../../../../flashVM/examples/actionscript/swf10_avc_playback/README.md)
-diff --git a/ide/reference/as3/ru/flash.net.NetStream.md b/ide/reference/as3/ru/flash.net.NetStream.md
-new file mode 100644
---- /dev/null
-+++ b/ide/reference/as3/ru/flash.net.NetStream.md
-@@ -0,0 +1,24 @@
-+# flash.net.NetStream
-+
-+[English](../en/flash.net.NetStream.md)
-+
-+Поток, созданный на `NetConnection`, хранит состояние воспроизведения и
-+запрашивает медиа через существующий транспорт владельца.
-+`Video.attachNetStream` связывает декодированный кадр со сценой.
-+`connect(null)` открывает локальное соединение; владелец разрешает и
-+предоставляет источник.
-+
-+## Воспроизведение
-+
-+- [play](flash.net.NetStream.play.md) запрашивает медиа и заменяет прежний источник.
-+- [seek](flash.net.NetStream.seek.md) ставит позицию в секундах в очередь.
-+- `bufferTime` задаёт требуемую буферизацию, `bufferLength` — доступный интервал.
-+- `time` — подтверждённая позиция в секундах, `decodedFrames` — число декодированных кадров.
-+- `videoCodec` сообщает кодек FLV; 7 означает AVC/H.264 в сборке MEDIA.
-+
-+События передаются при общем опросе владельца. Для прогрессивного AVC
-+сжатые пакеты принимаются по DTS, декодированные кадры показываются по PTS,
-+задержанные кадры выдаются до `NetStream.Play.Stop`. Неподдерживаемый
-+кодек или дефектный источник вызывает `NetStream.Play.Failed`.
-+
-+[Контракт NetStream](../../../../flashVM/doc/AVM1_NET_STREAM.ru.md) · [Время и доступность H.264](../../../../flashVM/doc/FLV_AVC_PLAYBACK.ru.md) · [Исполняемый пример AS3](../../../../flashVM/examples/actionscript/swf10_avc_playback/README.ru.md)
+diff --git a/flashVM/examples/README.md b/flashVM/examples/README.md
+--- a/flashVM/examples/README.md
++++ b/flashVM/examples/README.md
+@@ -15,7 +15,7 @@
+     - [shared_mutex.as](#example-actionscript-shared_mutex-as) — <small><em>Общий mutex и канал между worker</em></small>
+     - [sprite_resources.as](#example-actionscript-sprite_resources-as) — <small><em>Экземпляры спрайта из ресурсов SWF</em></small>
+   - [swf10](#group-actionscript-swf10)
+-    - [swf10_api_profile](#example-actionscript-swf10_api_profile) — <small><em>Каталог имён AVM2 / AVM2 name catalogue</em></small>
++    - [swf10_api_profile](#example-actionscript-swf10_api_profile) — <small><em>SWF 9–12: каталог имён AVM2 / AVM2 name catalogue</em></small>
+     - [swf10_attached_projection](#example-actionscript-swf10_attached_projection) — <small><em>Привязанная камера и живые обёртки / Attached camera and live proxies</em></small>
+     - [swf10_avc_playback](#example-actionscript-swf10_avc_playback) — <small><em>Прогрессивный AVC и B-кадры / Progressive AVC and B frames</em></small>
+     - [swf10_content_element](#example-actionscript-swf10_content_element) — <small><em>Листья FTE и UTF-16 / FTE leaves and UTF-16</em></small>
+@@ -96,7 +96,7 @@
+     - [resource_debugger](#example-debugger-resource_debugger) — <small><em>Два наблюдателя, claim и продолжение через очередь</em></small>
+     - [source_breakpoints](#example-debugger-source_breakpoints) — <small><em>SWF/SWD, breakpoint и строка исходника</em></small>
+ - [embedding](#group-embedding)
+-  - [avm2_api_profile](#example-embedding-avm2_api_profile) — <small><em>Выбор профиля имён / Name profile selection</em></small>
++  - [avm2_api_profile](#example-embedding-avm2_api_profile) — <small><em>Выбор профиля 9–10.3 / Name profile selection</em></small>
+   - [channels](#group-embedding-channels)
+     - [channel_cpp98](#example-embedding-channel_cpp98) — <small><em>RAII-владение каналом в C++98</em></small>
+     - [channel_values](#example-embedding-channel_values) — <small><em>Копирование и освобождение channel handle</em></small>
