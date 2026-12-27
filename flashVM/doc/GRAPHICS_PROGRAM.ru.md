@@ -41,6 +41,18 @@ CPU использует регистры binary32 и промежуточные
 Потеря контекста и dispose освобождают программу; восстановление не оживляет
 токен. Исходники шейдера и внутренние дескрипторы не выдаются через ABI.
 
+## Выдача GLSL
+
+Общий проверенный план выдаёт GLSL 1.20 и ESSL 1.00 без выделений.
+Имена: `fvm_vaN` — атрибуты, `fvm_vcN`/`fvm_fcN` — прямые константы,
+`fvm_vN` — varying; используются только нужные регистры. В ES varying
+mediump с обеих сторон, fragment highp при наличии, иначе mediump.
+Временный vec4 сохраняет алиасинг, записи учитывают маску; kill — discard.
+Выходы gl_Position/gl_FragColor без конверсии координат Z и цвета.
+Поведение драйвера для неопределённых областей и точность не гарантируются.
+Программная Mesa проверила компиляцию всех принятых выражений на обоих
+диалектах и пиксель треугольника, но это не интеграция провайдера.
+
 ## API
 
 | Функция | Назначение |
@@ -49,12 +61,13 @@ CPU использует регистры binary32 и промежуточные
 | [fvm_graphics_program_upload](FVM_GRAPHICS_PROGRAM_UPLOAD.ru.md) | Атомарное декодирование и связывание. |
 | [fvm_graphics_program_run](FVM_GRAPHICS_PROGRAM_RUN.ru.md) | Вычисление выбранной стадии. |
 | [fvm_graphics_program_dispose](FVM_GRAPHICS_PROGRAM_DISPOSE.ru.md) | Освобождение токена. |
+| [fvm_graphics_program_glsl](FVM_GRAPHICS_PROGRAM_GLSL.ru.md) | Выдать текст GLSL. |
 
 Тесты генерируют записи из читаемых рецептов и проверяют все перечисленные
 команды, строки матриц, маски/swizzle, алиасинг, связь, ошибочный вход,
 откат замены, неопределённые вычисления, discard и потерю контекста.
 Выборка текстур, косвенная адресация, полная историческая валидация,
-генерация GLSL, AS3 Program3D, интерполяция и отрисовка ещё не реализованы.
+AS3 Program3D, интерполяция и отрисовка ещё не реализованы.
 Вычисление не зависит от оконной системы и графических SDK.
 
 <!-- source-links:start -->
@@ -68,6 +81,7 @@ Source line links describe the current checkout, including in historical notes.
 | --- | --- | --- |
 | `fvm_graphics_program_create` | function | [include/flashvm/graphics_program.h:54](../include/flashvm/graphics_program.h#L54) |
 | `fvm_graphics_program_dispose` | function | [include/flashvm/graphics_program.h:84](../include/flashvm/graphics_program.h#L84) |
+| `fvm_graphics_program_glsl` | function | [include/flashvm/graphics_program.h:106](../include/flashvm/graphics_program.h#L106) |
 | `fvm_graphics_program_run` | function | [include/flashvm/graphics_program.h:77](../include/flashvm/graphics_program.h#L77) |
 | `fvm_graphics_program_upload` | function | [include/flashvm/graphics_program.h:66](../include/flashvm/graphics_program.h#L66) |
 <!-- source-links:end -->

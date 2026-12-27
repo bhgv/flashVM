@@ -4,6 +4,10 @@
 
 [English](SWF13_3D_PROGRESS.md) · [Роадмап R01–R55](SWF13_3D_ROADMAP.ru.md)
 
+## 0.2690 — R15 · Общий план AGAL в GLSL/ESSL
+
+[API](FVM_GRAPHICS_PROGRAM_GLSL.ru.md) · [Пример](../examples/embedding/graphics_program/README.ru.md). GLSL 1.20/ESSL 1.00, точный размер, атомарность выдачи, независимая Mesa llvmpipe компилирует все прямые выражения и рисует пиксель RGBA (64, 96, 128, 255) в обоих диалектах. Нет семплеров, косвенной адресации, привязки Program3D и GPU-провайдера.
+
 ## 0.2689 — R14/R15 · Нативные пары программ AGAL1
 
 [Общий API](GRAPHICS_PROGRAM.ru.md) · [Пример](../examples/embedding/graphics_program/README.ru.md). Общая таблица ресурсов, транзакционная загрузка пары, проверка компонент, 31 прямая операция, CPU-вычислитель. Локально C90 и ASan/UBSan прошли; GLSL, семплеры, косвенная адресация, AS3 Program3D, GPU и отрисовка не готовы.

@@ -21,6 +21,24 @@ shader data from checked-in shader sources into ignored build directories,
 rather than rely on bundled generated payloads. Do not copy upstream binary
 tools, shaders, libraries or sample executables into this repository.
 
+## Direct vendoring policy (next import)
+
+Replace the three temporary Git links with regular editable source files
+under the same directories. Preserve the upstream revision, copyright,
+licenses and notices for all included third-party code. Record the original
+source inventory, omitted material and local modifications. Import the
+needed renderer, dependencies and source build tools, not upstream binary
+tools, sample assets or compiled shader arrays. Before dropping Git links,
+verify that the imported files form a complete source-only dependency set
+for the selected targets; regenerate required shaders in the build tree.
+Remove the nested Git checkout/clean-tree requirement for vendored files:
+local edits are tracked and reviewed in FlashVM itself. An ordinary clone
+or source export must then suffice for the graphics group, with CMake 3.10
+orchestration and no network access at configure or build time. Preserve
+the C99 interface check and keep the real provider opt-in. The current
+Git links and clean-checkout requirement remain until this migration is
+complete; the instructions below describe the current implementation.
+
 ## Prepare and compile the C interface check
 
 From the repository root, initialize only the selected source group once:

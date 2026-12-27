@@ -38,3 +38,35 @@ cmake --build . --target flashvm_examples_embedding_graphics_program_main
 Настроенная поверхность не нужна. Нет выборки, компиляции драйвером и
 отрисовки. C90 тест `flashvm_tests_graphics_program` генерирует гораздо
 более широкий корпус.
+
+
+## Независимый GLSL тест (необязательно)
+
+После сборки `flashvm_tests_graphics_program_glsl` использовать библиотеки
+Mesa EGL/GLES тестового хоста (новой зависимости runtime нет).
+Все выходные файлы находятся в игнорируемом build:
+
+```sh
+cmake --build . --target flashvm_tests_graphics_program_glsl
+mkdir -p shaders
+./flashvm_tests_graphics_program_glsl shaders/v120.vert shaders/f120.frag shaders/all120.frag shaders/v100.vert shaders/f100.frag shaders/all100.frag
+python3 "$ROOT/flashVM/tests/graphics_program_mesa.py" shaders/v120.vert shaders/f120.frag shaders/all120.frag shaders/v100.vert shaders/f100.frag shaders/all100.frag
+```
+
+Тест C проверяет точный размер, откат при малом буфере и детерминированный
+текст. Mesa компилирует корпус выражений и рисует треугольник в каждом
+диалекте. Пиксель RGBA (64, 96, 128, 255) совпадает с CPU.
+См. [fvm_graphics_program_glsl](../../../doc/FVM_GRAPHICS_PROGRAM_GLSL.ru.md).
+Физический GPU и отрисовка внутри плеера не участвуют.
+
+<!-- source-links:start -->
+## Исходники / Source declarations
+
+Ссылки ведут к объявлениям/определениям в текущем дереве исходников;
+номера строк обновляются скриптом `scripts/link_documentation_sources.py`.
+Source line links describe the current checkout, including in historical notes.
+
+| Символ / Symbol | Вид / Kind | Исходник / Source |
+| --- | --- | --- |
+| `fvm_graphics_program_glsl` | function | [include/flashvm/graphics_program.h:106](../../../include/flashvm/graphics_program.h#L106) |
+<!-- source-links:end -->

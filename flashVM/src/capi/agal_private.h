@@ -125,4 +125,11 @@ unsigned int fvm_agal_arity(unsigned int opcode);
 FVM_Result fvm_agal_evaluate(const AgalPlan *plan, const FVM_GraphicsShaderInputs *inputs,
     FVM_GraphicsShaderOutputs *out);
 
+
+/* EN: Emit already validated plan, or count if text is null; includes NUL.
+ * Caller guarantees sufficient capacity on actual emission.
+ * RU: Выдать проверенный план или посчитать при text=null, включая NUL.
+ * При выдаче вызывающий обеспечивает достаточный размер. */
+size_t fvm_agal_glsl(const AgalPlan *plan, FVM_GraphicsShaderDialect dialect, char *text);
+
 #endif

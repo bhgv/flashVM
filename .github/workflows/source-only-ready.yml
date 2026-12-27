@@ -1,7 +1,7 @@
 # Copyright (c) 2026 bhgv
 # EN: Verify R14/R15 native programs and prior graphics/AVM2 regressions on x86-64 and ARM64.
 # RU: Проверить программы R14/R15 и прежние регрессии графики/AVM2 на x86-64 и ARM64.
-name: R14 R15 native AGAL program and cumulative R55 checks
+name: R15 GLSL emission and cumulative R55 checks
 on:
     push:
         branches: [source-only-v02572-prep]
@@ -25,11 +25,11 @@ jobs:
               id: candidate
               run: |
                   set -eu
-                  base=05e6eb59951ad6c7618631d3a6faa81f4a59c695
+                  base=5190e46afb43bc1b7f65b55d5710563c2e597c6f
                   git fetch --no-tags --depth=1 https://github.com/bhgv/flashVM.git "$base"
                   git rm .github/workflows/source-only-ready.yml
                   git diff --cached "$base" --check
-                  test "$(cat flashVM/VERSION.txt)" = 0.2689
+                  test "$(cat flashVM/VERSION.txt)" = 0.2690
                   python3 tools/test_source_only.py
                   python3 tools/check_source_only.py
                   if ! python3 flashVM/scripts/link_documentation_sources.py --check; then
@@ -38,10 +38,10 @@ jobs:
                       git diff -- flashVM/doc flashVM/examples flashVM/README.md flashVM/README.ru.md
                       exit 1
                   fi
-                  test "$(git write-tree)" = d38804a3a07751cc36b130edf16e5e61541153d1
+                  test "$(git write-tree)" = 8f2bfe7ef1005261d8270a4f16c0ec57f899c555
                   echo "tree=$(git write-tree)" >> "$GITHUB_OUTPUT"
                   sudo apt-get update
-                  sudo apt-get install -y build-essential python3-fonttools python3-pil default-jre-headless ninja-build liblzma-dev
+                  sudo apt-get install -y build-essential python3-fonttools python3-pil default-jre-headless ninja-build liblzma-dev libegl1 libgl1 libgles2 libgl1-mesa-dri
                   python3 ide/build_desktop_help.py "$RUNNER_TEMP/help"
                   python3 ide/tests/check_global_help.py "$RUNNER_TEMP/help"
             - name: Build original CMake 3.10.3
@@ -73,9 +73,17 @@ jobs:
                       -DFVM_BUILD_TESTS=ON -DFVM_BUILD_EXAMPLES=ON -DFVM_RUFFLE_ASC_ROOT="$ruffle" \
                       -DFVM_TEST_ZWS_MARKERLESS=ON
                   printf '#include "flashvm/avm2_net_stream.h"\n#include "flashvm/gc.h"\n#include "flashvm/graphics_device.h"\n#include "flashvm/stage3d.h"\n#include "flashvm/graphics_buffer.h"\n#include "flashvm/graphics_texture.h"\n#include "flashvm/binary_text.h"\n#include "flashvm/native_api.h"\n#include "flashvm/graphics_program.h"\n' | cc -std=c90 -pedantic-errors -I"$root/flashVM/include" -x c -fsyntax-only -
-                  for target in flashvm_tests_native_api flashvm_tests_auxlib flashvm_tests_gc_api_stack_capture flashvm_tests_gc_callback_captures flashvm_tests_native_counted_members flashvm_tests_native_constructor_values flashvm_examples_extending_native_api_main flashvm_tests_binary_text flashvm_tests_image_codecs_binary_text flashvm_examples_embedding_binary_text_main flashvm_tests_avm2_stage3d flashvm_tests_graphics_device flashvm_tests_graphics_program flashvm_examples_embedding_graphics_program_main flashvm_examples_embedding_graphics_device_main flashvm_examples_embedding_graphics_buffers_main flashvm_examples_embedding_graphics_textures_main flashvm_tests_async_render_jobs flashvm_tests_avm2_timeline_paths flashvm_tests_gc_modes flashvm_tests_gc_background flashvm_tests_gc_native_reentry flashvm_tests_avm2_background_gc flashvm_tests_avm2_gc_hint flashvm_tests_avm2_net_stream_dispose flashvm_tests_avm2_remove_children flashvm_tests_avm2_container_versions flashvm_tests_avm2_api_profiles flashvm_tests_avm2_display_events flashvm_tests_avm2_zws flashvm_tests_avm2_output_progress; do
+                  for target in flashvm_tests_native_api flashvm_tests_auxlib flashvm_tests_gc_api_stack_capture flashvm_tests_gc_callback_captures flashvm_tests_native_counted_members flashvm_tests_native_constructor_values flashvm_examples_extending_native_api_main flashvm_tests_binary_text flashvm_tests_image_codecs_binary_text flashvm_examples_embedding_binary_text_main flashvm_tests_avm2_stage3d flashvm_tests_graphics_device flashvm_tests_graphics_program flashvm_tests_graphics_program_glsl flashvm_examples_embedding_graphics_program_main flashvm_examples_embedding_graphics_device_main flashvm_examples_embedding_graphics_buffers_main flashvm_examples_embedding_graphics_textures_main flashvm_tests_async_render_jobs flashvm_tests_avm2_timeline_paths flashvm_tests_gc_modes flashvm_tests_gc_background flashvm_tests_gc_native_reentry flashvm_tests_avm2_background_gc flashvm_tests_avm2_gc_hint flashvm_tests_avm2_net_stream_dispose flashvm_tests_avm2_remove_children flashvm_tests_avm2_container_versions flashvm_tests_avm2_api_profiles flashvm_tests_avm2_display_events flashvm_tests_avm2_zws flashvm_tests_avm2_output_progress; do
                       "$CMAKE" --build . --target "$target" -- -j4
                   done
+                  shader_dir="$RUNNER_TEMP/agal-shaders"
+                  mkdir "$shader_dir"
+                  ./flashvm_tests_graphics_program_glsl "$shader_dir/v120.vert" "$shader_dir/f120.frag" "$shader_dir/all120.frag" "$shader_dir/v100.vert" "$shader_dir/f100.frag" "$shader_dir/all100.frag"
+                  python3 "$root/flashVM/tests/graphics_program_mesa.py" "$shader_dir/v120.vert" "$shader_dir/f120.frag" "$shader_dir/all120.frag" "$shader_dir/v100.vert" "$shader_dir/f100.frag" "$shader_dir/all100.frag" | tee "$RUNNER_TEMP/mesa.log"
+                  grep -F 'GLSL120 all direct expressions: PASS' "$RUNNER_TEMP/mesa.log"
+                  grep -F 'ESSL100 all direct expressions: PASS' "$RUNNER_TEMP/mesa.log"
+                  grep -F 'GLSL120 RGBA (64, 96, 128, 255): PASS' "$RUNNER_TEMP/mesa.log"
+                  grep -F 'ESSL100 RGBA (64, 96, 128, 255): PASS' "$RUNNER_TEMP/mesa.log"
                   ./flashvm_examples_embedding_graphics_program_main | tee "$RUNNER_TEMP/program-example.log"
                   grep -Fx 'AGAL color: 0.25 0.50 0.75 1.00' "$RUNNER_TEMP/program-example.log"
                   ./flashvm_examples_embedding_graphics_device_main | tee "$RUNNER_TEMP/graphics-example.log"
@@ -94,8 +102,8 @@ jobs:
                   grep -Fx 'Restored: 3 bytes' "$RUNNER_TEMP/binary-example.log"
                   ./flashvm_examples_extending_native_api_main | tee "$RUNNER_TEMP/native-api-example.log"
                   grep -Fx 'Native ABI v1: twice(21) = 42' "$RUNNER_TEMP/native-api-example.log"
-                  "$CTEST" -V -j3 -R '^flashvm_tests_(native_api|auxlib|gc_api_stack_capture|gc_callback_captures|native_counted_members|native_constructor_values|binary_text|image_codecs_binary_text|async_render_jobs|graphics_device|graphics_program|gc_modes|gc_background|gc_native_reentry|avm2_(stage3d|timeline_paths|background_gc|gc_hint|net_stream_dispose|remove_children|container_versions|api_profiles|display_events|zws|output_progress))$' | tee "$RUNNER_TEMP/native-tests.log"
-                  grep -F '100% tests passed, 0 tests failed out of 25' "$RUNNER_TEMP/native-tests.log"
+                  "$CTEST" -V -j3 -R '^flashvm_tests_(native_api|auxlib|gc_api_stack_capture|gc_callback_captures|native_counted_members|native_constructor_values|binary_text|image_codecs_binary_text|async_render_jobs|graphics_device|graphics_program|graphics_program_glsl|gc_modes|gc_background|gc_native_reentry|avm2_(stage3d|timeline_paths|background_gc|gc_hint|net_stream_dispose|remove_children|container_versions|api_profiles|display_events|zws|output_progress))$' | tee "$RUNNER_TEMP/native-tests.log"
+                  grep -F '100% tests passed, 0 tests failed out of 26' "$RUNNER_TEMP/native-tests.log"
                   grep -F 'GraphicsDevice CPU RGBA8, ownership, budget and loss: PASS' "$RUNNER_TEMP/native-tests.log"
                   grep -F 'GraphicsDevice independent provider rollback and lifecycle: PASS' "$RUNNER_TEMP/native-tests.log"
                   grep -F 'GraphicsDevice command validation, partial prefix and CPU dispatch: PASS' "$RUNNER_TEMP/native-tests.log"
@@ -107,6 +115,7 @@ jobs:
                   grep -F 'GraphicsProgram AGAL1 direct ALU, vector and matrix arithmetic: PASS' "$RUNNER_TEMP/native-tests.log"
                   grep -F 'GraphicsProgram AGAL1 masks, linking, malformed input, rollback and kill: PASS' "$RUNNER_TEMP/native-tests.log"
                   grep -F 'GraphicsProgram lifecycle and common device storage: PASS' "$RUNNER_TEMP/native-tests.log"
+                  grep -F 'GraphicsProgram GLSL 120 and ESSL 100 exact size, rollback and deterministic text: PASS' "$RUNNER_TEMP/native-tests.log"
                   grep -F 'NativeApi engine 1: PASS native=0 fallback=0' "$RUNNER_TEMP/native-tests.log"
                   grep -E 'NativeApi engine 2: PASS native=[1-9][0-9]* fallback=0' "$RUNNER_TEMP/native-tests.log"
                   grep -F 'BinaryText RFC vectors, all byte values, bounds and rollback: PASS' "$RUNNER_TEMP/native-tests.log"

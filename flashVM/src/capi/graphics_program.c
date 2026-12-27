@@ -144,3 +144,39 @@ FVM_API FVM_Result fvm_graphics_program_dispose(FVM_GraphicsDevice *device, FVM_
     fvm_graphics_device_release_storage(device, entry);
     return FVM_OK;
 }
+
+
+/* EN/RU: Contract/Договор — graphics_program.h. */
+FVM_API FVM_Result fvm_graphics_program_glsl(FVM_GraphicsDevice *device,
+    FVM_GraphicsHandle handle, FVM_GraphicsShaderStage stage, FVM_GraphicsShaderDialect dialect,
+    char *text, size_t capacity, size_t *required)
+{
+    DeviceBuffer *entry = program_entry(device, handle);
+    const GraphicsProgram *program;
+    const AgalPlan *plan;
+    size_t bytes;
+    if (!entry || !required || (!text && capacity) ||
+        (stage != FVM_GRAPHICS_SHADER_VERTEX && stage != FVM_GRAPHICS_SHADER_FRAGMENT) ||
+        (dialect != FVM_GRAPHICS_GLSL_120 && dialect != FVM_GRAPHICS_ESSL_100))
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    program = (const GraphicsProgram *)entry->local;
+    if (!program->ready)
+    {
+        return FVM_ERROR;
+    }
+    plan = stage == FVM_GRAPHICS_SHADER_VERTEX ? &program->vertex : &program->fragment;
+    bytes = fvm_agal_glsl(plan, dialect, NULL);
+    if (text && capacity < bytes)
+    {
+        *required = bytes;
+        return FVM_OUT_OF_MEMORY;
+    }
+    if (text)
+    {
+        fvm_agal_glsl(plan, dialect, text);
+    }
+    *required = bytes;
+    return FVM_OK;
+}

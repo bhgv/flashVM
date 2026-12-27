@@ -84,6 +84,29 @@ FVM_API FVM_Result fvm_graphics_program_run(FVM_GraphicsDevice *device,
 FVM_API FVM_Result fvm_graphics_program_dispose(FVM_GraphicsDevice *device,
     FVM_GraphicsHandle handle);
 
+
+/* EN: Closed text profiles, independent of provider or device capabilities.
+ * RU: Закрытые текстовые профили независимо от возможностей провайдера. */
+typedef enum FVM_GraphicsShaderDialect
+{
+    FVM_GRAPHICS_GLSL_120 = 1, /* Desktop GLSL 1.20 / Настольный GLSL. */
+    FVM_GRAPHICS_ESSL_100 = 2  /* GLSL ES 1.00 / Вариант GLES. */
+} FVM_GraphicsShaderDialect;
+
+
+/* EN: Emit GLSL from the retained validated plan, not from caller bytecode.
+ * required receives the exact byte count including NUL. Null text with
+ * capacity zero is a size query. Too small non-null text returns
+ * FVM_OUT_OF_MEMORY and required, leaving text unchanged. All other errors
+ * leave both outputs unchanged. Text and required must not overlap.
+ * RU: Выдать GLSL из удерживаемого проверенного плана, не из байтов вызывающего.
+ * required получает точный объём с NUL. text=null и capacity=0 — запрос.
+ * Малый ненулевой буфер даёт FVM_OUT_OF_MEMORY и required, text неизменен.
+ * При других ошибках оба выхода неизменны. text и required не пересекаются. */
+FVM_API FVM_Result fvm_graphics_program_glsl(FVM_GraphicsDevice *device,
+    FVM_GraphicsHandle handle, FVM_GraphicsShaderStage stage, FVM_GraphicsShaderDialect dialect,
+    char *text, size_t capacity, size_t *required);
+
 #ifdef __cplusplus
 }
 #endif

@@ -1,0 +1,168 @@
+#!/usr/bin/env python3
+# Copyright (c) 2026 bhgv
+# EN: Optional host-only independent EGL/Mesa compiler and pixel test.
+# RU: Необязательная независимая проверка компилятора EGL/Mesa и пикселя.
+# No runtime dependency; generated shader paths are supplied by the C test.
+import ctypes as C
+import os
+import sys
+from pathlib import Path
+
+
+# EN: Bind a counted ctypes interface without accessing a developer SDK.
+# RU: Связать ctypes-интерфейс без установленного SDK.
+def bind(lib, name, result, *args):
+    func = getattr(lib, name)
+    func.restype = result
+    func.argtypes = args
+    return func
+
+
+# EN: Report errors explicitly, including release-mode Python.
+# RU: Явно сообщить ошибку даже в оптимизированном Python.
+def check(ok, message):
+    if not ok:
+        raise RuntimeError(message)
+
+
+# EN: Compile a generated shader and report the independent compiler log.
+# RU: Скомпилировать сгенерированный шейдер и сообщить журнал компилятора.
+def compile_shader(gl, kind, path):
+    shader = gl.create_shader(kind)
+    source = C.c_char_p(Path(path).read_bytes())
+    gl.shader_source(shader, 1, C.byref(source), None)
+    gl.compile_shader(shader)
+    status = C.c_int()
+    gl.shader_iv(shader, 0x8B81, C.byref(status))
+    log = C.create_string_buffer(8192)
+    if not status.value:
+        gl.shader_log(shader, len(log), None, log)
+        raise RuntimeError(f"{path}: {log.value.decode(errors='replace')}")
+    return shader
+
+
+# EN: Set up independent GL calls using the exact ABI types.
+# RU: Настроить независимые вызовы GL с точными типами ABI.
+class GL:
+    # EN: Copy function references from an already loaded library.
+    # RU: Скопировать ссылки на функции загруженной библиотеки.
+    def __init__(self, library):
+        u, i, f, p = C.c_uint, C.c_int, C.c_float, C.c_void_p
+        pi = C.POINTER(i)
+        self.create_shader = bind(library, "glCreateShader", u, u)
+        self.shader_source = bind(library, "glShaderSource", None, u, i, C.POINTER(C.c_char_p), pi)
+        self.compile_shader = bind(library, "glCompileShader", None, u)
+        self.shader_iv = bind(library, "glGetShaderiv", None, u, u, pi)
+        self.shader_log = bind(library, "glGetShaderInfoLog", None, u, i, pi, p)
+        self.create_program = bind(library, "glCreateProgram", u)
+        self.attach = bind(library, "glAttachShader", None, u, u)
+        self.link = bind(library, "glLinkProgram", None, u)
+        self.program_iv = bind(library, "glGetProgramiv", None, u, u, pi)
+        self.program_log = bind(library, "glGetProgramInfoLog", None, u, i, pi, p)
+        self.use = bind(library, "glUseProgram", None, u)
+        self.attrib = bind(library, "glGetAttribLocation", i, u, C.c_char_p)
+        self.uniform = bind(library, "glGetUniformLocation", i, u, C.c_char_p)
+        self.uniform4f = bind(library, "glUniform4f", None, i, f, f, f, f)
+        self.enable_attrib = bind(library, "glEnableVertexAttribArray", None, u)
+        self.attrib_pointer = bind(library, "glVertexAttribPointer", None, u, i, u, C.c_ubyte, i, p)
+        self.viewport = bind(library, "glViewport", None, i, i, i, i)
+        self.disable = bind(library, "glDisable", None, u)
+        self.draw = bind(library, "glDrawArrays", None, u, i, i)
+        self.finish = bind(library, "glFinish", None)
+        self.read = bind(library, "glReadPixels", None, i, i, i, i, u, u, p)
+        self.delete_shader = bind(library, "glDeleteShader", None, u)
+        self.delete_program = bind(library, "glDeleteProgram", None, u)
+        self.string = bind(library, "glGetString", C.c_char_p, u)
+        self.error = bind(library, "glGetError", u)
+
+
+# EN: Create one surfaceless pbuffer and test an independently compiled pair.
+# RU: Создать один surfaceless pbuffer и проверить независимо скомпилированную пару.
+def render(es, vertex, fragment, all_ops):
+    p, i, u = C.c_void_p, C.c_int, C.c_uint
+    pi = C.POINTER(i)
+    egl = C.CDLL("libEGL.so.1")
+    get_display = bind(egl, "eglGetDisplay", p, p)
+    initialize = bind(egl, "eglInitialize", u, p, pi, pi)
+    choose = bind(egl, "eglChooseConfig", u, p, pi, C.POINTER(p), i, pi)
+    bind_api = bind(egl, "eglBindAPI", u, u)
+    surface_new = bind(egl, "eglCreatePbufferSurface", p, p, p, pi)
+    context_new = bind(egl, "eglCreateContext", p, p, p, p, pi)
+    make_current = bind(egl, "eglMakeCurrent", u, p, p, p, p)
+    destroy_context = bind(egl, "eglDestroyContext", u, p, p)
+    destroy_surface = bind(egl, "eglDestroySurface", u, p, p)
+    terminate = bind(egl, "eglTerminate", u, p)
+    display = get_display(None)
+    major, minor = i(), i()
+    check(display and initialize(display, C.byref(major), C.byref(minor)), "eglInitialize")
+    surface = context = None
+    try:
+        # EN: RGBA8 pbuffer and desktop OpenGL or ES2 renderable config.
+        # RU: RGBA8 pbuffer с конфигурацией OpenGL или ES2.
+        fields = (i * 13)(0x3033, 1, 0x3040, 4 if es else 8, 0x3024, 8,
+                          0x3023, 8, 0x3022, 8, 0x3021, 8, 0x3038)
+        config, count = p(), i()
+        check(choose(display, fields, C.byref(config), 1, C.byref(count)) and count.value, "eglChooseConfig")
+        check(bind_api(0x30A0 if es else 0x30A2), "eglBindAPI")
+        surface = surface_new(display, config, (i * 5)(0x3057, 4, 0x3056, 4, 0x3038))
+        check(surface, "eglCreatePbufferSurface")
+        attrib = (i * 3)(0x3098, 2, 0x3038) if es else (i * 1)(0x3038)
+        context = context_new(display, config, None, attrib)
+        check(context and make_current(display, surface, surface, context), "eglMakeCurrent")
+        gl = GL(C.CDLL("libGLESv2.so.2" if es else "libGL.so.1"))
+        vs = compile_shader(gl, 0x8B31, vertex)
+        fs = compile_shader(gl, 0x8B30, fragment)
+        corpus = compile_shader(gl, 0x8B30, all_ops)
+        print(f"{'ESSL100' if es else 'GLSL120'} all direct expressions: PASS")
+        program = gl.create_program()
+        gl.attach(program, vs)
+        gl.attach(program, fs)
+        gl.link(program)
+        status = i()
+        gl.program_iv(program, 0x8B82, C.byref(status))
+        if not status.value:
+            log = C.create_string_buffer(8192)
+            gl.program_log(program, len(log), None, log)
+            raise RuntimeError(log.value.decode(errors="replace"))
+        gl.use(program)
+        attr = gl.attrib(program, b"fvm_va0")
+        uniform = gl.uniform(program, b"fvm_vc0")
+        check(attr >= 0 and uniform >= 0, "linked register names")
+        vertices = (C.c_float * 12)(-1, -1, 0, 1, 3, -1, 0, 1, -1, 3, 0, 1)
+        gl.uniform4f(uniform, 64 / 255.0, 96 / 255.0, 128 / 255.0, 1.0)
+        gl.viewport(0, 0, 4, 4)
+        gl.disable(0x0BD0)  # Dither / Дизеринг.
+        gl.enable_attrib(attr)
+        gl.attrib_pointer(attr, 4, 0x1406, 0, 0, C.cast(vertices, p))
+        gl.draw(0x0004, 0, 3)
+        gl.finish()
+        pixel = (C.c_ubyte * 4)()
+        gl.read(1, 1, 1, 1, 0x1908, 0x1401, pixel)
+        check(gl.error() == 0 and tuple(pixel) == (64, 96, 128, 255), f"RGBA {tuple(pixel)}")
+        print(f"{'ESSL100' if es else 'GLSL120'} RGBA {tuple(pixel)}: PASS; "
+              f"{gl.string(0x1F01).decode()} / {gl.string(0x1F02).decode()}")
+        gl.delete_program(program)
+        for shader in (vs, fs, corpus):
+            gl.delete_shader(shader)
+    finally:
+        make_current(display, None, None, None)
+        if context:
+            destroy_context(display, context)
+        if surface:
+            destroy_surface(display, surface)
+        terminate(display)
+
+
+# EN: Require explicit fixture paths; force Mesa software/surfaceless only here.
+# RU: Требовать пути тестовых шейдеров; программная Mesa только для этого теста.
+def main():
+    if len(sys.argv) != 7:
+        raise SystemExit("usage: graphics_program_mesa.py v120 f120 all120 v100 f100 all100")
+    os.environ["EGL_PLATFORM"] = "surfaceless"
+    os.environ["LIBGL_ALWAYS_SOFTWARE"] = "1"
+    render(False, *sys.argv[1:4])
+    render(True, *sys.argv[4:7])
+
+
+if __name__ == "__main__":
+    main()

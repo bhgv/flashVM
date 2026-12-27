@@ -77,10 +77,18 @@ static int scalar(unsigned int op, double a, double b, double *out)
     double value;
     switch (op)
     {
-    case AGAL_MOV: value = a; break;
-    case AGAL_ADD: value = a + b; break;
-    case AGAL_SUB: value = a - b; break;
-    case AGAL_MUL: value = a * b; break;
+    case AGAL_MOV:
+        value = a;
+        break;
+    case AGAL_ADD:
+        value = a + b;
+        break;
+    case AGAL_SUB:
+        value = a - b;
+        break;
+    case AGAL_MUL:
+        value = a * b;
+        break;
     case AGAL_DIV:
         if (b == 0.0)
         {
@@ -95,9 +103,15 @@ static int scalar(unsigned int op, double a, double b, double *out)
         }
         value = 1.0 / a;
         break;
-    case AGAL_MIN: value = a < b ? a : b; break;
-    case AGAL_MAX: value = a > b ? a : b; break;
-    case AGAL_FRC: value = a - floor(a); break;
+    case AGAL_MIN:
+        value = a < b ? a : b;
+        break;
+    case AGAL_MAX:
+        value = a > b ? a : b;
+        break;
+    case AGAL_FRC:
+        value = a - floor(a);
+        break;
     case AGAL_SQT:
         if (a < 0.0)
         {
@@ -126,17 +140,39 @@ static int scalar(unsigned int op, double a, double b, double *out)
         }
         value = log(a) / log(2.0);
         break;
-    case AGAL_EXP: value = pow(2.0, a); break;
-    case AGAL_SIN: value = sin(a); break;
-    case AGAL_COS: value = cos(a); break;
-    case AGAL_ABS: value = fabs(a); break;
-    case AGAL_NEG: value = -a; break;
-    case AGAL_SAT: value = a < 0.0 ? 0.0 : (a > 1.0 ? 1.0 : a); break;
-    case AGAL_SGE: value = a >= b ? 1.0 : 0.0; break;
-    case AGAL_SLT: value = a < b ? 1.0 : 0.0; break;
-    case AGAL_SGN: value = a < 0.0 ? -1.0 : (a > 0.0 ? 1.0 : 0.0); break;
-    case AGAL_SEQ: value = a == b ? 1.0 : 0.0; break;
-    case AGAL_SNE: value = a != b ? 1.0 : 0.0; break;
+    case AGAL_EXP:
+        value = pow(2.0, a);
+        break;
+    case AGAL_SIN:
+        value = sin(a);
+        break;
+    case AGAL_COS:
+        value = cos(a);
+        break;
+    case AGAL_ABS:
+        value = fabs(a);
+        break;
+    case AGAL_NEG:
+        value = -a;
+        break;
+    case AGAL_SAT:
+        value = a < 0.0 ? 0.0 : (a > 1.0 ? 1.0 : a);
+        break;
+    case AGAL_SGE:
+        value = a >= b ? 1.0 : 0.0;
+        break;
+    case AGAL_SLT:
+        value = a < b ? 1.0 : 0.0;
+        break;
+    case AGAL_SGN:
+        value = a < 0.0 ? -1.0 : (a > 0.0 ? 1.0 : 0.0);
+        break;
+    case AGAL_SEQ:
+        value = a == b ? 1.0 : 0.0;
+        break;
+    case AGAL_SNE:
+        value = a != b ? 1.0 : 0.0;
+        break;
     default:
         return 0;
     }

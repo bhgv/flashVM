@@ -43,6 +43,23 @@ equivalent to GL: Cogl has GL-specific snippets, pipeline caches and direct
 GL calls. First separate common resource/render-pass/shader/synchronization
 operations, retain GL-only extensions conditionally and probe actual caps.
 
+### Backend selection policy (planned)
+
+Keep working native Cogl GL/GLES paths first; do not route them through bgfx
+merely for uniformity. A future native Cogl Vulkan driver may take the same
+role after validation. The bgfx adapter is opt-in at build time (modern
+C++ is needed only for that provider), and useful where the native Cogl
+driver is unavailable or unsuitable, for example on a supported platform
+with Direct3D, Metal or Vulkan. This is a graphics API/driver coverage
+decision, not a CPU architecture restriction: the linked provider must
+also support the target architecture. ANGLE is a separate optional
+EGL/GLES fallback when native GLES is unsuitable. Choose among compiled
+providers by requested features, device/context creation and capability
+tests. Allow explicit provider selection for testing; do not silently
+choose a different provider when an explicit request fails. With no
+admitted GPU path, keep the independent CPU provider. The optional
+providers and this runtime selection policy are not implemented yet.
+
 One AGAL path: validated common IR to GLSL/ESSL or the provider's target
 shader format. Reuse useful ideas from other libraries: pipeline caches,
 descriptor bindings, barriers and lifetimes; reuse licensed sources with
@@ -57,7 +74,12 @@ inside explicitly chosen providers.
 
 [Common graphics source group](../../external/graphics/README.md).
 Pin Cogl/Clutter, bgfx/bx/bimg, ANGLE and necessary transitive dependencies
-under external. Build from sources under the common CMake 3.10 driver;
+under external as ordinary editable files in the main repository, not
+permanent Git submodules. Keep exact source provenance and licenses, omit
+compiled assets, and generate necessary data in the build tree. Existing
+bgfx Git links are temporary until a complete source-only import and
+offline build admission are verified. Build from sources under the common
+CMake 3.10 driver;
 no default installed SDK discovery or build-time downloads. The old Cogl
 Autotools and ANGLE GN/Ninja steps must be isolated under CMake orchestration,
 not general VM requirements. The compatible bgfx source group is pinned;

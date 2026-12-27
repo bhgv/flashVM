@@ -36,3 +36,35 @@ Expected output: `AGAL color: 0.25 0.50 0.75 1.00`.
 The example does not need a configured surface. No sampling, shader-driver
 compilation or drawing occurs. The C90 test target is
 `flashvm_tests_graphics_program`; it generates a much larger corpus.
+
+
+## Independent GLSL test (optional)
+
+After building `flashvm_tests_graphics_program_glsl`, use the host-only
+Mesa EGL/GLES libraries (no new runtime dependency). All generated files go
+into the ignored build directory:
+
+```sh
+cmake --build . --target flashvm_tests_graphics_program_glsl
+mkdir -p shaders
+./flashvm_tests_graphics_program_glsl shaders/v120.vert shaders/f120.frag shaders/all120.frag shaders/v100.vert shaders/f100.frag shaders/all100.frag
+python3 "$ROOT/flashVM/tests/graphics_program_mesa.py" shaders/v120.vert shaders/f120.frag shaders/all120.frag shaders/v100.vert shaders/f100.frag shaders/all100.frag
+```
+
+The C test verifies exact size, short-buffer rollback and deterministic text.
+Mesa compiles the full expression corpus and draws one triangle through each
+dialect. A pixel of RGBA (64, 96, 128, 255) matches a CPU invocation.
+See [fvm_graphics_program_glsl](../../../doc/FVM_GRAPHICS_PROGRAM_GLSL.md).
+No physical GPU or in-player rendering is involved.
+
+<!-- source-links:start -->
+## Исходники / Source declarations
+
+Ссылки ведут к объявлениям/определениям в текущем дереве исходников;
+номера строк обновляются скриптом `scripts/link_documentation_sources.py`.
+Source line links describe the current checkout, including in historical notes.
+
+| Символ / Symbol | Вид / Kind | Исходник / Source |
+| --- | --- | --- |
+| `fvm_graphics_program_glsl` | function | [include/flashvm/graphics_program.h:106](../../../include/flashvm/graphics_program.h#L106) |
+<!-- source-links:end -->

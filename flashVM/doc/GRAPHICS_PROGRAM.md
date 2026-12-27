@@ -41,6 +41,18 @@ Programs occupy a resource slot and never call provider buffer operations.
 Loss/disposal frees them; restoration does not revive tokens. Neither
 shader source nor native provider handles escape the ABI.
 
+## GLSL source lowering
+
+The common validated plan emits GLSL 1.20 and ESSL 1.00 without allocation.
+Names: `fvm_vaN` attributes, `fvm_vcN`/`fvm_fcN` direct constants,
+`fvm_vN` varying; only used registers are declared. ES varyings are
+mediump on both sides; fragment highp when available, otherwise mediump.
+A temporary vec4 preserves aliasing, writes respect masks, kill is discard.
+Outputs gl_Position/gl_FragColor have no clip-Z or color conversion.
+Driver behavior on undefined domains and precision is not guaranteed.
+Software Mesa compiled every admitted expression in both dialects and
+rendered a triangle pixel; this is not provider integration.
+
 ## API
 
 | Function | Responsibility |
@@ -49,12 +61,13 @@ shader source nor native provider handles escape the ABI.
 | [fvm_graphics_program_upload](FVM_GRAPHICS_PROGRAM_UPLOAD.md) | Decode and link atomically. |
 | [fvm_graphics_program_run](FVM_GRAPHICS_PROGRAM_RUN.md) | Evaluate a selected stage. |
 | [fvm_graphics_program_dispose](FVM_GRAPHICS_PROGRAM_DISPOSE.md) | Release a token. |
+| [fvm_graphics_program_glsl](FVM_GRAPHICS_PROGRAM_GLSL.md) | Emit GLSL text. |
 
 Tests generate wire records from source recipes. They cover all listed
 opcodes, matrix rows, masks/swizzle, temporary aliasing, linking, malformed
 input, rejected replacement, undefined arithmetic, discard and loss.
 Sampling, indirect addressing, full historical AGAL validation rules,
-GLSL generation, AS3 Program3D, interpolation and drawing remain open.
+AS3 Program3D, interpolation and drawing remain open.
 The current execution is independent of window systems and graphics SDKs.
 
 <!-- source-links:start -->
@@ -68,6 +81,7 @@ Source line links describe the current checkout, including in historical notes.
 | --- | --- | --- |
 | `fvm_graphics_program_create` | function | [include/flashvm/graphics_program.h:54](../include/flashvm/graphics_program.h#L54) |
 | `fvm_graphics_program_dispose` | function | [include/flashvm/graphics_program.h:84](../include/flashvm/graphics_program.h#L84) |
+| `fvm_graphics_program_glsl` | function | [include/flashvm/graphics_program.h:106](../include/flashvm/graphics_program.h#L106) |
 | `fvm_graphics_program_run` | function | [include/flashvm/graphics_program.h:77](../include/flashvm/graphics_program.h#L77) |
 | `fvm_graphics_program_upload` | function | [include/flashvm/graphics_program.h:66](../include/flashvm/graphics_program.h#L66) |
 <!-- source-links:end -->
