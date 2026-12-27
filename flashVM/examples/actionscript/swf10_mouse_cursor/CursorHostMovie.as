@@ -6,6 +6,8 @@ package
     import flash.display.MovieClip;
     import flash.ui.Mouse;
     import flash.ui.MouseCursor;
+    import flash.ui.MouseCursorData;
+    import flash.display.BitmapData;
 
     public final class CursorHostMovie extends MovieClip
     {
@@ -17,7 +19,7 @@ package
         {
             super();
             stop();
-            if (Mouse.supportsCursor != EXPECTED_PERSISTENT || Mouse.supportsNativeCursor)
+            if (Mouse.supportsCursor != EXPECTED_PERSISTENT || Mouse.supportsNativeCursor != EXPECTED_PERSISTENT)
             {
                 throw new Error("host cursor capability mismatch");
             }
@@ -29,6 +31,20 @@ package
                 throw new Error("host cursor request mismatch");
             }
             Mouse.show();
+            // EN: Build a color cursor from source pixels, including on a headless host.
+            // RU: Собрать цветной курсор из исходных пикселей, в том числе без окна.
+            var data:MouseCursorData = new MouseCursorData();
+            var frames:Vector.<BitmapData> = new Vector.<BitmapData>(2);
+            frames[0] = new BitmapData(2, 2, true, 0xff228844);
+            frames[1] = new BitmapData(2, 2, true, 0x88882244);
+            data.data = frames;
+            data.frameRate = 12.5;
+            Mouse.registerCursor("host example", data);
+            Mouse.cursor = "host example";
+            if (Mouse.cursor != "host example")
+            {
+                throw new Error("host custom cursor mismatch");
+            }
         }
     }
 }

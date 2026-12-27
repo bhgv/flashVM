@@ -4,6 +4,7 @@
  */
 #include <stdio.h>
 #include <stdlib.h>
+#include "flashvm/gc.h"
 #include "../common/sdl_window.c"
 
 #define CHECK(x) do { if (!(x)) { \
@@ -45,7 +46,7 @@ int main(void)
     SDL_Event event;
     int native;
     FVM_CursorImage image;
-    unsigned char rgba[4] = {128, 64, 32, 255};
+    unsigned char rgba[8] = {128, 64, 32, 255, 64, 128, 32, 192};
 
     SDL_SetMainReady();
     CHECK(fvm_config_init(&config) == FVM_OK);
@@ -85,6 +86,7 @@ int main(void)
         return 77;
     }
     CHECK(state.persistent);
+    CHECK(fvm_input_get_cursor_native(context, &native) == FVM_OK && native);
     host_cursor = SDL_CreateSystemCursor(SDL_SYSTEM_CURSOR_CROSSHAIR);
     replacement = SDL_CreateSystemCursor(SDL_SYSTEM_CURSOR_WAIT);
     CHECK(host_cursor && replacement);
@@ -103,19 +105,43 @@ int main(void)
     CHECK(fvm_desktop_window_sync_cursor(view, context) == FVM_OK);
     CHECK(SDL_GetCursor() == view->cursor_shape.ibeam && view->cursor_shape.baseline == host_cursor);
 
-    /* EN: A custom request releases the standard lease; no fake native capability.
-     * RU: Собственный запрос освобождает стандартную форму, без ложного capability. */
+    /* EN: Both shapes and color frames share the actual SDL lease.
+     * RU: Формы и цветные кадры используют настоящее владение SDL. */
     image.struct_size = sizeof(image);
-    image.width = image.height = image.frame_count = 1;
+    image.width = image.height = 1;
+    image.frame_count = 2;
     image.hotspot_x = image.hotspot_y = 0;
-    image.frame_rate = 0;
+    image.frame_rate = 12.5;
     image.rgba = rgba;
     image.rgba_size = sizeof(rgba);
     CHECK(fvm_input_register_cursor(context, "demo", 4, &image) == FVM_OK);
     CHECK(fvm_input_select_cursor(context, "demo", 4) == FVM_OK);
     CHECK(fvm_desktop_window_sync_cursor(view, context) == FVM_OK);
+    CHECK(view->cursor_shape.custom && SDL_GetCursor() == view->cursor_shape.custom);
+    CHECK(view->cursor_shape.baseline == host_cursor && view->cursor_shape.pixels[0] == 128);
+    CHECK(fvm_input_get_cursor_native(context, &native) == FVM_OK && native);
+    /* EN: Deterministic phase across SDL tick wrap, no wall-clock race.
+     * RU: Детерминированная фаза при переполнении ticks, без гонки часов. */
+    view->cursor_shape.animation_revision = 0;
+    cursor_shape_custom(&view->cursor_shape, context, 1, (Uint32)-40);
+    CHECK(cursor_shape_wait(&view->cursor_shape, -1, (Uint32)-40) == 80);
+    CHECK(cursor_shape_wait(&view->cursor_shape, 500, 20) == 20);
+    CHECK(cursor_shape_wait(&view->cursor_shape, 10, 20) == 10);
+    CHECK(cursor_shape_wait(&view->cursor_shape, 500, 40) == 0);
+    current = view->cursor_shape.custom;
+    cursor_shape_custom(&view->cursor_shape, context, 1, 40);
+    CHECK(view->cursor_shape.custom != current && SDL_GetCursor() == view->cursor_shape.custom);
+    CHECK(view->cursor_shape.pixels[0] == 64 && view->cursor_shape.pixels[3] == 192);
+    cursor_shape_custom(&view->cursor_shape, context, 0, 40);
     CHECK(SDL_GetCursor() == host_cursor && !cursor_shape_owner);
-    CHECK(fvm_input_get_cursor_native(context, &native) == FVM_OK && !native);
+    CHECK(cursor_shape_wait(&view->cursor_shape, 500, 40) == 500);
+    cursor_shape_custom(&view->cursor_shape, context, 1, 50);
+    CHECK(SDL_GetCursor() == view->cursor_shape.custom && view->cursor_shape.pixels[0] == 128);
+    CHECK(fvm_gc_collect(context, 0) == FVM_OK);
+    rgba[0] = 77;
+    CHECK(fvm_input_register_cursor(context, "demo", 4, &image) == FVM_OK);
+    cursor_shape_custom(&view->cursor_shape, context, 1, 60);
+    CHECK(SDL_GetCursor() == view->cursor_shape.custom && view->cursor_shape.pixels[0] == 77);
     CHECK(fvm_input_set_cursor_kind(context, FVM_CURSOR_HAND) == FVM_OK);
     CHECK(fvm_desktop_window_sync_cursor(view, context) == FVM_OK);
     CHECK(SDL_GetCursor() == view->cursor_shape.hand);
@@ -159,6 +185,6 @@ int main(void)
     SDL_QuitSubSystem(SDL_INIT_VIDEO);
     fvm_context_destroy(context);
     fvm_runtime_destroy(runtime);
-    puts("PASS SDL system shapes, AUTO, focus lease, two windows, external cursor, offscreen capability");
+    puts("PASS SDL system and animated RGBA cursors, tick wrap, replacement, AUTO, focus lease, two windows, external cursor, offscreen capability");
     return EXIT_SUCCESS;
 }

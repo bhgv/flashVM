@@ -1,6 +1,6 @@
 # Desktop SWF frontend
 
-Standard Mouse shapes use the existing SDL2 adapter; see [native cursor lease and test](../doc/AVM2_CURSOR_SDL.md).
+Standard and animated color Mouse shapes use the existing SDL2 adapter; see [native cursor lease and test](../doc/AVM2_CURSOR_SDL.md).
 
 The [SWF file window](../doc/LINUX_SWF_FILE_WINDOW.md) is the default on Linux/X11 or Wayland with FONTS. It uses existing SDL2 and font support. No environment setting or GTK3 runtime is required. Select `FLASHVM_FILE_CHOOSER=gtk3` explicitly for GTK, or `FLASHVM_FILE_CHOOSER=off` to disable the local adapter.
 

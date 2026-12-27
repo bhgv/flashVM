@@ -12,7 +12,7 @@
 
 [First steps / Первые шаги](README-FIRSTSTEPS.md) · [English](README-FIRSTSTEPS.en.md)
 
-Development version **0.2646**. [Русская версия](README.ru.md).
+Development version **0.2647**. [Русская версия](README.ru.md).
 [Source-only builds and binary policy](docs/SOURCE-ONLY.md)
 
 [Standard cursor requests](flashVM/doc/AVM2_MOUSE_CURSOR.md) · [SDL cursor shapes](flashVM/doc/AVM2_CURSOR_SDL.md) · [Custom cursor snapshots](flashVM/doc/AVM2_CURSOR_IMAGE.md) · [MouseCursorData](flashVM/doc/AVM2_CURSOR_DATA.md).

@@ -28,6 +28,7 @@ subclass rejection are not claimed as historical parity.
 
 Native pointer presentation is the presenter's responsibility;
 supportsNativeCursor is the separate host declaration.
+The [SDL presenter](AVM2_CURSOR_SDL.md) consumes and animates the copied frames.
 The registry works without a window. Registration does not claim
 physical pointer support and introduces no file/network permissions.
 

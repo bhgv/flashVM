@@ -18,3 +18,5 @@ SWF 9–12 in temporary directories, checks 96 combinations (two ASC modes,
 six profiles, two engines, four containers), replacement rollback,
 AUTO after unregister, and C API snapshot copies after GC.
 [Snapshot C API](../../../doc/AVM2_CURSOR_IMAGE.md).
+
+For visible native animation and the real host movie, see the [SDL tutorial](../../../doc/AVM2_CURSOR_SDL.md).

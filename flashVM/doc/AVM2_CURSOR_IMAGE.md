@@ -44,10 +44,10 @@ AMF serialization of this specific vector is not added.
 
 On FP10.2+ `Mouse.supportsNativeCursor` reads the explicit host
 declaration, independently of supportsCursor; it does not block
-registry operations. SDL currently presents standard forms only and
-declares false for custom native images. A custom request releases its
-standard shape lease. Custom frame animation, physical presentation and
-target-specific AUTO remain separate work.
+registry operations. The [SDL presenter](AVM2_CURSOR_SDL.md) probes
+native color support and uses these snapshots to animate real SDL cursors.
+It releases its lease on AUTO, focus loss or unsupported presentation.
+Physical devices and target-specific AUTO remain separate work.
 
 ## Reproduce
 

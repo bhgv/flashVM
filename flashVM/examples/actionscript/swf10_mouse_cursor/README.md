@@ -27,6 +27,7 @@ in older profiles, exact `Vector.<BitmapData>` and TypeError on a bad write.
 ## Real SDL player
 
 [CursorHostMovie.as](CursorHostMovie.as) checks the initial host declaration:
-X11 true, dummy false. The fixture is compiled in temporary directories
+Both standard and native color support: X11 true, dummy false.
+The source registers two frames and selects their custom name. The fixture is compiled in temporary directories
 and runs the real player in both modes with no fallback.
 [Run the SDL regression](../../../doc/AVM2_CURSOR_SDL.md).

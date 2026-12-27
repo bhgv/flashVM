@@ -4,6 +4,18 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2647 — R10 · Native animated SDL cursors
+
+[Contract and tests](AVM2_CURSOR_SDL.md). Real SDL color objects from the
+shared RGBA8 C API, a single lease for standard and custom shapes.
+Hotspot, animation, SDL tick wrap, cursor wait deadline independent of
+movie FPS/host pause, replacement and lease restoration on focus loss.
+The adapter retains no VM pointers. A source AS3 movie checks both
+host declarations before its first frame.
+
+R10 remains open: target-specific AUTO, StageVideo, enhanced microphone,
+physical devices and other window backends. X11/Xvfb is not a physical device.
+
 ## 0.2646 — R10 · MouseCursorData and AS3 registration
 
 FP10.2 admits managed data, frameRate and hotSpot properties and

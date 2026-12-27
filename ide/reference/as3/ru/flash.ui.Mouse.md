@@ -1,6 +1,6 @@
 # flash.ui.Mouse
 
-SDL2-плеер применяет стандартные формы в потоке владельца; dummy/offscreen не объявляют постоянный указатель. [SDL](../../../../flashVM/doc/AVM2_CURSOR_SDL.ru.md).
+SDL2-плеер применяет стандартные и анимированные цветные формы в потоке владельца; dummy/offscreen не объявляют постоянный указатель. [SDL](../../../../flashVM/doc/AVM2_CURSOR_SDL.ru.md).
 
 [English](../en/flash.ui.Mouse.md)
 
@@ -10,7 +10,7 @@ SDL2-плеер применяет стандартные формы в пото
 С 10.1 свойство `supportsCursor` читает декларацию хоста. С 10.2
 `supportsNativeCursor` читает отдельную декларацию хоста, а `cursor`
 принимает [собственные имена, зарегистрированные хостом](../../../../flashVM/doc/AVM2_CURSOR_IMAGE.ru.md).
-SDL пока объявляет false для собственных нативных изображений.
+SDL объявляет нативную поддержку после успешного создания пробного цветного курсора.
 
 С FP10.2 доступны `registerCursor` и `unregisterCursor`, использующие
 [MouseCursorData](flash.ui.MouseCursorData.md) и общий C API снимков.

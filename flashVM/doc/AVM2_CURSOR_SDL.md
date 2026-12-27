@@ -1,4 +1,4 @@
-# SDL standard cursor presentation
+# SDL standard and animated color cursor presentation
 
 [Русский](AVM2_CURSOR_SDL.ru.md) · [Common cursor API](AVM2_MOUSE_CURSOR.md)
 
@@ -11,13 +11,16 @@ write the same context request and the presentation loop reads it.
 | ARROW | SDL_SYSTEM_CURSOR_ARROW |
 | BUTTON, HAND | SDL_SYSTEM_CURSOR_HAND |
 | IBEAM | SDL_SYSTEM_CURSOR_IBEAM |
-| AUTO, CUSTOM | Release our standard shape and restore the host's previous cursor |
+| AUTO | Release our shape and restore the host's previous cursor |
+| CUSTOM | SDL_CreateRGBSurfaceFrom + SDL_CreateColorCursor from a copied RGBA8 frame |
 
-CUSTOM is a [logical image request](AVM2_CURSOR_IMAGE.md); this adapter
-currently declares false for native custom images.
+CUSTOM uses the [context image registry](AVM2_CURSOR_IMAGE.md). A native
+color creation probe must succeed before the adapter declares native
+support; subsequent color creation failure clears only that capability.
 
 Shape and visibility remain independent. The shape adapter owns up to
-three SDL cursor objects per native window. It acquires a single
+three standard cursor objects and one current color cursor per native
+window (a replacement is briefly owned before freeing the previous one). It acquires a single
 SDL-global shape lease only while its mouse focus is current and it is
 not in the background. Transfer between player windows first releases the
 previous lease. A later external cursor replacement is not overwritten
@@ -27,8 +30,15 @@ alive until release. Closing a window frees only the shapes it owns.
 The timer-only, dummy, offscreen and Android paths declare false for
 persistent pointer support. A backend unable to create all three shapes
 also declares false; this does not disable logical requests or general
-pointer input. Physical-device testing, custom MouseCursorData,
-animated cursors and AUTO selection by display-list target remain open.
+pointer input. The color image is copied on the owner thread, using explicit endian
+masks and the requested hotspot. Identical frames reuse the native shape.
+A new snapshot, explicit binding or loss of the lease restarts at frame 0.
+A zero frame rate holds frame 0. Positive frame rates use a bounded
+monotonic SDL tick phase with wraparound and coalesce missed frames.
+The window wait is capped at the next millisecond cursor deadline,
+independently of movie FPS and host pause. No VM pointers are retained.
+Physical devices, non-X11 positive backends and AUTO selection by
+display-list target remain open.
 
 ## Reproduce the test
 
@@ -42,9 +52,10 @@ SDL_VIDEODRIVER=x11 SDL_RENDER_DRIVER=software xvfb-run -a \
   ./frontend/flashvm_frontend_cursor_shape
 ```
 
-The test checks the actual SDL cursor object, AUTO, focused-window
-application, leave events, ownership transfer, external host replacement
-and the offscreen capability. Exit 77 means a video backend cannot
+The test checks actual standard and color SDL cursor objects, two copied
+frames and their alpha, replacement after GC, tick wrap and wait deadline,
+AUTO, focused-window application, leave events, ownership transfer,
+external host replacement and the offscreen capability. Exit 77 means a video backend cannot
 provide system shapes; it is not evidence of physical cursor support.
 The existing legacy visibility and SDL subsystem ownership regressions
 remain separate.

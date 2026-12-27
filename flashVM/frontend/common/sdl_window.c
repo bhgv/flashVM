@@ -1490,6 +1490,7 @@ int fvm_desktop_window_events(FVM_DesktopWindow *view, int timeout_ms)
     {
         return 1; /* Yield to input delivery/timers/GC; do not block behind queued records. */
     }
+    timeout_ms = cursor_shape_wait(&view->cursor_shape, timeout_ms, SDL_GetTicks());
     if (timeout_ms > 0 && SDL_WaitEventTimeout(&event, timeout_ms))
     {
         return handle_event(view, &event);
@@ -1533,6 +1534,7 @@ int fvm_desktop_window_wait(FVM_DesktopWindow *view, int timeout_ms, unsigned wa
     {
         return wait_with_full_input(view, timeout_ms, wake_type, woke);
     }
+    timeout_ms = cursor_shape_wait(&view->cursor_shape, timeout_ms, SDL_GetTicks());
     SDL_ClearError();
     if (!SDL_WaitEventTimeout(&event, timeout_ms))
     {
@@ -1562,18 +1564,25 @@ int fvm_desktop_window_wait(FVM_DesktopWindow *view, int timeout_ms, unsigned wa
 
 
 /* EN/RU: See window.h; no cursor query from the VM. / См. window.h. */
+static FVM_Result cursor_declare(FVM_DesktopWindow *view, FVM_Context *context)
+{
+    FVM_Result declared = fvm_input_set_cursor_native(context,
+        !view->offscreen && view->cursor_shape.native_supported);
+    return declared == FVM_OK ? fvm_input_set_cursor_persistent(context, !view->offscreen &&
+        cursor_shape_available(&view->cursor_shape)) : declared;
+}
+
+
+/* EN: Explicit bind starts a new animation timeline, including context reuse.
+ * RU: Явное связывание начинает новую шкалу анимации, в том числе при смене контекста. */
 FVM_Result fvm_desktop_window_bind_cursor(FVM_DesktopWindow *view, FVM_Context *context)
 {
-    FVM_Result declared;
     if (!view || !context)
     {
         return FVM_INVALID_ARGUMENT;
     }
-    /* EN: This presenter owns only standard shapes for now.
-     * RU: Пока адаптер владеет лишь стандартными формами. */
-    declared = fvm_input_set_cursor_native(context, 0);
-    return declared == FVM_OK ? fvm_input_set_cursor_persistent(context, !view->offscreen &&
-        cursor_shape_available(&view->cursor_shape)) : declared;
+    view->cursor_shape.animation_revision = 0;
+    return cursor_declare(view, context);
 }
 
 
@@ -1581,7 +1590,7 @@ FVM_Result fvm_desktop_window_bind_cursor(FVM_DesktopWindow *view, FVM_Context *
 FVM_Result fvm_desktop_window_sync_cursor(FVM_DesktopWindow *view, FVM_Context *context)
 {
     FVM_CursorState state;
-    int visible;
+    int visible, focused;
     FVM_Result result;
     if (!view || !context)
     {
@@ -1595,11 +1604,18 @@ FVM_Result fvm_desktop_window_sync_cursor(FVM_DesktopWindow *view, FVM_Context *
     }
     if (view->offscreen)
     {
-        return fvm_desktop_window_bind_cursor(view, context);
+        return cursor_declare(view, context);
     }
-    cursor_shape_sync(&view->cursor_shape, state.kind,
-        !view->background && view->cursor_inside && SDL_GetMouseFocus() == view->window);
-    result = fvm_desktop_window_bind_cursor(view, context);
+    focused = !view->background && view->cursor_inside && SDL_GetMouseFocus() == view->window;
+    if (state.kind == FVM_CURSOR_CUSTOM)
+    {
+        cursor_shape_custom(&view->cursor_shape, context, focused, SDL_GetTicks());
+    }
+    else
+    {
+        cursor_shape_sync(&view->cursor_shape, state.kind, focused);
+    }
+    result = cursor_declare(view, context);
     if (result != FVM_OK)
     {
         return result;
