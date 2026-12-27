@@ -29,6 +29,7 @@ class ShaderGridExecution
     double input_[FVM_PBJ_FLOAT_INPUTS];     /* EN: Stable numeric inputs; RU: стабильные входы. */
     ShaderTextures textures_;                /* EN: Detached textures; RU: снимки текстур. */
     fvm_detail::vector<float> output_;       /* EN: Private staging; RU: частный буфер. */
+    size_t reservation_;                    /* EN: Staging reservation; RU: резерв буферов. */
     size_t total_;                           /* EN: Total samples; RU: полный объём отсчётов. */
     size_t next_;                            /* EN: Next absolute sample; RU: следующий абсолютный отсчёт. */
     FVM_Result status_;                      /* EN: Terminal execution error or OK; RU: итоговая ошибка или OK. */
@@ -51,6 +52,10 @@ public:
     /* EN: Return number of samples still to execute, not cells.
      * RU: Вернуть количество ещё не исполненных отсчётов, не ячеек. */
     size_t remaining() const;
+
+    /* EN: Admitted staging, including texture cells and future target copy.
+     * RU: Допущенные буферы, включая ячейки текстур и будущую копию цели. */
+    size_t reservation() const;
 
     /* EN: Execute up to a positive max_samples with the caller's work budget.
      * Errors are terminal; progress and staging stay internal.

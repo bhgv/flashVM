@@ -215,6 +215,8 @@ Use a stable ID, series/commit or run, date, exact attempted operation, observed
 | L154 / 0.2610 | L153: recovered the historical float1 case with a bounded padding-only and no-read proof for straight-line scalar float plans. | All four original external arities match; negative tests retain true numerical, callback and observed-lane failures. Remaining arbitrary NaN/Inf, complex-plan and GPU rules are not assumed. [Plan](PBJ_SAMPLE_PLAN.md). |
 | L155 / 0.2609 | ARM64 and strict C90 validation [52035371375](https://github.com/bhgv/flashVM/actions/runs/52035371375) passed, but publication detected independent DesktopIDE commit a5f9d415f. | Rebase unchanged patch; verified [publication](https://github.com/bhgv/flashVM/actions/runs/52036021503) and actual master tree a6d593eb6. No force. |
 
+| L156 / 0.2612 | L153: queued CPU ShaderJob now snapshots inputs, cooperatively slices on the owner, reports progress, cancels and delivers typed completion after publication. | Source AS3 tests and native owner/GC test cover all targets, partial cancellation, retargeting, restart, failure and reservation. Independent worker/GPU and historical failure-event/progress/cancellation timing are still open. [Reference](AVM2_SWF10_SHADER_JOB.md). |
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

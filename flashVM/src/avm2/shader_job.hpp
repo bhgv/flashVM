@@ -1,6 +1,6 @@
 /* Copyright (c) 2026 bhgv
- * [GC:] EN: Synchronous finite-float ShaderJob over the common C grid API.
- * RU: Синхронный ShaderJob конечных float поверх общего C API сетки.
+ * [GC:] EN: Finite-float ShaderJob over the common C grid API.
+ * RU: ShaderJob конечных float поверх общего C API сетки.
  */
 #ifndef FVM_AVM2_SHADER_JOB_HPP
 #define FVM_AVM2_SHADER_JOB_HPP
@@ -18,8 +18,8 @@ FVM_Result construct_shader_job(FVM_Context *context, size_t count,
 FVM_Result read_shader_job(FVM_Object &job, const FVM_Value &name, FVM_Value &out);
 FVM_Result write_shader_job(FVM_Object &job, const FVM_Value &name, const FVM_Value &value);
 
-/* [GC:] EN: Synchronous start/cancel; caller keeps receiver and args rooted.
- * RU: Синхронные start/cancel; вызывающий удерживает получателя и аргументы. */
+/* [GC:] EN: Synchronous or queued start/cancel; caller keeps receiver and args rooted.
+ * RU: Синхронные или отложенные start/cancel; вызывающий удерживает получателя и аргументы. */
 FVM_Result call_shader_job(FVM_Object &job, const FVM_Value &name, size_t count,
                           const FVM_Value *args, FVM_Value &out);
 

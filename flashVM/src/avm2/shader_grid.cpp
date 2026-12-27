@@ -85,14 +85,19 @@ FVM_Result ShaderGrid::cell_count(const FVM_PbjFloatGrid &grid, size_t limit, si
 
 /* EN/RU: See shader_grid.hpp. / См. shader_grid.hpp. */
 FVM_Result ShaderGrid::prepare(FVM_ExecutionWorkScope &work, FVM_PbjFloatGrid &grid,
-    size_t target_bytes, const FVM_BitmapState *source, ShaderGridExecution &execution)
+    size_t target_bytes, const FVM_BitmapState *source, ShaderGridExecution &execution, size_t reserved_bytes)
 {
     if (!data_ || !plan_ || execution.attempted_)
     {
         return FVM_INVALID_ARGUMENT;
     }
     execution.attempted_ = true;
-    const size_t limit = byte_array_limit(data_->owner);
+    const size_t owner_limit = byte_array_limit(data_->owner);
+    if (reserved_bytes > owner_limit)
+    {
+        return FVM_OUT_OF_MEMORY;
+    }
+    const size_t limit = owner_limit - reserved_bytes;
     size_t count = 0;
     FVM_Result status = cell_count(grid, limit, count);
     if (status != FVM_OK)
@@ -109,8 +114,8 @@ FVM_Result ShaderGrid::prepare(FVM_ExecutionWorkScope &work, FVM_PbjFloatGrid &g
     {
         return status;
     }
-    status = execution.textures_.prepare(*data_, program_, plan_, work,
-        limit - bytes - target_bytes, source);
+    size_t remaining = limit - bytes - target_bytes;
+    status = execution.textures_.prepare(*data_, program_, plan_, work, remaining, source);
     if (status != FVM_OK)
     {
         return status;
@@ -121,6 +126,7 @@ FVM_Result ShaderGrid::prepare(FVM_ExecutionWorkScope &work, FVM_PbjFloatGrid &g
         return status;
     }
     execution.output_.resize(count);
+    execution.reservation_ = limit - remaining;
     execution.info_ = info_;
     execution.grid_ = grid;
     execution.total_ = grid.width * grid.height;

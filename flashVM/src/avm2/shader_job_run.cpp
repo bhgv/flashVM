@@ -5,6 +5,7 @@
  * сырой результат только при успехе. Без рендерера, worker и вызова AS.
  */
 #include "shader_job.hpp"
+#include "shader_job_run.hpp"
 #include "shader_job_bitmap.hpp"
 #include "shader_grid.hpp"
 #include "bitmap.hpp"
@@ -19,15 +20,16 @@
 #include "loader_state.hpp"
 #include "vector_value.hpp"
 #include "../standard/array_generic.hpp"
+#include "../core/object_root_scope.hpp"
 #include <algorithm>
 #include <cfloat>
 #include <cstring>
 
 namespace fvm_avm2
 {
+using namespace fvm_movieclip_storage;
 namespace
 {
-using namespace fvm_movieclip_storage;
 
 
 /* EN: Write raw binary32 little endian from offset zero. Preserve existing
@@ -125,8 +127,15 @@ FVM_Result invalid(FVM_Context *context, FVM_Result status)
 }
 
 
-/* EN/RU: See shader_job.hpp. / См. shader_job.hpp. */
-FVM_Result run_shader_job(FVM_Object &job)
+/* EN/RU: See shader_job_run.hpp. / См. shader_job_run.hpp. */
+ShaderJobRun::ShaderJobRun() : width_(0), height_(0), channels_(0), total_(0)
+{
+    target_ = object(0);
+}
+
+
+/* EN/RU: See shader_job_run.hpp. / См. shader_job_run.hpp. */
+FVM_Result ShaderJobRun::prepare(FVM_Object &job, FVM_ExecutionWorkScope &work, size_t reserved_bytes)
 {
     FVM_Context *context = job.owner;
     const FVM_Value shader = load_slot(&job, LibraryFirst);
@@ -154,7 +163,6 @@ FVM_Result run_shader_job(FVM_Object &job)
     {
         return invalid(context, FVM_INVALID_ARGUMENT);
     }
-    FVM_ExecutionWorkScope work(context);
     ShaderGrid plan;
     FVM_Result status = plan.open(context, shader, work);
     if (status != FVM_OK)
@@ -201,19 +209,108 @@ FVM_Result run_shader_job(FVM_Object &job)
      * RU: Разделить бюджет подготовки между целью и снимками всех текстур. */
     const size_t target_bytes = bytes ? std::max(count * sizeof(float), bytes->data.size()) :
         bitmap ? bitmap->pixels.size() : count * sizeof(FVM_Value);
-    fvm_detail::vector<float> output;
-    status = plan.run(work, grid, target_bytes, 0, output);
+    status = plan.prepare(work, grid, target_bytes, 0, execution_, reserved_bytes);
     if (status != FVM_OK)
     {
         return invalid(context, status);
     }
-    status = bitmap ? publish_shader_bitmap(*target.object, *bitmap, work, output,
-        static_cast<unsigned int>(plan.info().output_count)) :
+    target_ = target;
+    width_ = grid.width;
+    height_ = grid.height;
+    channels_ = static_cast<unsigned int>(plan.info().output_count);
+    total_ = execution_.remaining();
+    return FVM_OK;
+}
+
+
+/* EN/RU: See shader_job_run.hpp. / См. shader_job_run.hpp. */
+FVM_Result ShaderJobRun::advance(FVM_ExecutionWorkScope &work, size_t count)
+{
+    return execution_.advance(work, count);
+}
+
+
+/* EN/RU: See shader_job_run.hpp. / См. shader_job_run.hpp. */
+size_t ShaderJobRun::remaining() const
+{
+    return execution_.remaining();
+}
+
+
+/* EN/RU: See shader_job_run.hpp. / См. shader_job_run.hpp. */
+size_t ShaderJobRun::reservation() const
+{
+    return execution_.reservation();
+}
+
+
+/* EN/RU: See shader_job_run.hpp. / См. shader_job_run.hpp. */
+double ShaderJobRun::progress() const
+{
+    return total_ ? static_cast<double>(total_ - remaining()) / total_ : 0.0;
+}
+
+
+/* EN/RU: See shader_job_run.hpp. / См. shader_job_run.hpp. */
+const FVM_Value &ShaderJobRun::target() const
+{
+    return target_;
+}
+
+
+/* EN/RU: See shader_job_run.hpp. / См. shader_job_run.hpp. */
+FVM_Result ShaderJobRun::publish(FVM_Context *context, FVM_ExecutionWorkScope &work)
+{
+    ByteArray *bytes = byte_array(context, target_);
+    VectorValue *vector = vector_value(context, target_);
+    FVM_BitmapState *bitmap = bitmap_value_type(context, target_) == BitmapDataType ?
+        fvm_bitmap_pixels(target_.object) : 0;
+    if (bitmap && (bitmap->disposed || bitmap->deferred ||
+        bitmap->width != width_ || bitmap->height != height_ ||
+        bitmap->pixels.size() != width_ * height_ * 4))
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    if (!bitmap && ((!bytes || bytes->read_end != static_cast<size_t>(-1)) &&
+        (!vector || vector->type != VectorNumberType)))
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    fvm_detail::vector<float> output;
+    const FVM_Result status = execution_.take(output);
+    if (status != FVM_OK)
+    {
+        return status;
+    }
+    return bitmap ? publish_shader_bitmap(*target_.object, *bitmap, work, output, channels_) :
         bytes ? publish_bytes(context, work, *bytes, output) : publish_vector(context, work, *vector, output);
+}
+
+
+/* EN/RU: See shader_job.hpp. / См. shader_job.hpp. */
+FVM_Result run_shader_job(FVM_Object &job)
+{
+    const FVM_Value initial = load_slot(&job, LibrarySecond);
+    FVM_ObjectRootScope retained(job.owner, initial.type == FVM_VALUE_OBJECT ? initial.object : 0);
+    FVM_ExecutionWorkScope work(job.owner);
+    ShaderJobRun run;
+    FVM_Result status = run.prepare(job, work);
+    if (status != FVM_OK)
+    {
+        return status;
+    }
+    while (status == FVM_OK && run.remaining())
+    {
+        status = run.advance(work, 64);
+    }
+    if (status == FVM_OK)
+    {
+        status = run.publish(job.owner, work);
+    }
     if (status == FVM_OK)
     {
         job.indexed[LibraryFifth] = number(1);
     }
-    return invalid(context, status);
+    return invalid(job.owner, status);
 }
 }

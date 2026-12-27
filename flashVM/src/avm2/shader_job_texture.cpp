@@ -198,7 +198,7 @@ FVM_Result ShaderTextures::bind(FVM_Object &data, const FVM_PbjParameterInfo &pa
 
 /* EN/RU: See shader_job_texture.hpp. / См. shader_job_texture.hpp. */
 FVM_Result ShaderTextures::prepare(FVM_Object &data, const FVM_Pbj *program,
-    const FVM_PbjFloatPlan *plan, FVM_ExecutionWorkScope &work, size_t limit, const FVM_BitmapState *first_bitmap)
+    const FVM_PbjFloatPlan *plan, FVM_ExecutionWorkScope &work, size_t &limit, const FVM_BitmapState *first_bitmap)
 {
     border_ = first_bitmap ? FVM_PBJ_TEXTURE_ZERO : FVM_PBJ_TEXTURE_CLAMP;
     size_t count = 0;

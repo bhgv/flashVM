@@ -1,8 +1,9 @@
 /* Copyright (c) 2026 bhgv
- * [GC:] EN: Managed ShaderJob slots, property dispatch and synchronous admission.
- * RU: Управляемые поля ShaderJob, диспетчер свойств и синхронный допуск.
+ * [GC:] EN: Managed ShaderJob slots, property dispatch and synchronous/queued admission.
+ * RU: Управляемые поля ShaderJob, диспетчер свойств и синхронный и отложенный допуск.
  */
 #include "shader_job.hpp"
+#include "shader_job_async.hpp"
 #include "activation.hpp"
 #include "abc_ids.h"
 #include "core_members.hpp"
@@ -155,8 +156,7 @@ FVM_Result call_shader_job(FVM_Object &job, const FVM_Value &name, size_t count,
     }
     if (!arity)
     {
-        /* EN: No in-flight asynchronous job in this profile.
-         * RU: В этом профиле нет выполняющегося асинхронного задания. */
+        cancel_shader_job_async(job);
         fvm_value_undefined(&out);
         return FVM_OK;
     }
@@ -171,12 +171,12 @@ FVM_Result call_shader_job(FVM_Object &job, const FVM_Value &name, size_t count,
     {
         return status;
     }
-    if (!wait.boolean)
+    if (shader_job_pending(job))
     {
-        return raise_error(job.owner, NativeIllegalOperationError, "Asynchronous ShaderJob is not implemented",
+        return raise_error(job.owner, NativeIllegalOperationError, "ShaderJob is already queued",
                            FVM_AVM2_UNIMPLEMENTED_METHOD_ERROR);
     }
-    const FVM_Result result = run_shader_job(job);
+    const FVM_Result result = wait.boolean ? run_shader_job(job) : start_shader_job_async(job);
     if (result == FVM_OK)
     {
         fvm_value_undefined(&out);

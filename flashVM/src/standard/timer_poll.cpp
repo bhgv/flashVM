@@ -12,6 +12,7 @@
 #include "../core/execution_work_scope.hpp"
 #include "../avm2/bound_method.hpp"
 #include "../avm2/timer.hpp"
+#include "../avm2/shader_job_async.hpp"
 #include <cmath>
 #include <limits>
 #include <new>
@@ -119,8 +120,8 @@ fvm_timers_next_delay(FVM_Context *c, unsigned long max_wait_ms, unsigned long *
         }
     }
     /* Publish both outputs only after the entire clock/scan/work operation succeeds. */
-    *wait_ms = wait;
-    *pending = c->scheduled_calls.empty() ? 0 : 1;
+    *wait_ms = c->shader_jobs ? 0 : wait;
+    *pending = c->shader_jobs || !c->scheduled_calls.empty() ? 1 : 0;
     return FVM_OK;
 }
 
@@ -157,15 +158,14 @@ extern "C" FVM_Result fvm_timers_poll(FVM_Context *c, unsigned int *delivered)
         }
 
         FVM_ExecutionWorkScope work(c);
-        if (c->scheduled_calls.empty())
+        FVM_Result result = FVM_OK;
+        if (!c->scheduled_calls.empty())
         {
-            fvm_async_tasks_exchange(c, false);
-            return FVM_OK;
-        }
-        FVM_Result result = sample_scheduled_clock(c);
-        if (result != FVM_OK)
-        {
-            return result;
+            result = sample_scheduled_clock(c);
+            if (result != FVM_OK)
+            {
+                return result;
+            }
         }
         const double now = c->timer_elapsed_ms;
         fvm_detail::vector<unsigned long> due;
@@ -182,6 +182,15 @@ extern "C" FVM_Result fvm_timers_poll(FVM_Context *c, unsigned int *delivered)
             {
                 due.push_back(it->first);
             }
+        }
+        /* EN: Capture due timer IDs before any ShaderEvent listener can
+         * register a new timed callback in this poll.
+         * RU: Снять готовые ID таймеров до того, как слушатель ShaderEvent
+         * сможет зарегистрировать новый таймер в текущем опросе. */
+        result = fvm_avm2::poll_shader_jobs(c, work);
+        if (result != FVM_OK)
+        {
+            return result;
         }
         for (size_t i = 0; i < due.size() && !c->player9_system_paused; ++i)
         {

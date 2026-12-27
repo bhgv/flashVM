@@ -1,13 +1,11 @@
-# SWF 10 synchronous ShaderJob: finite raw and bitmap targets
+# SWF 10 ShaderJob: synchronous and cooperative raw/bitmap targets
 
 [Русский](AVM2_SWF10_SHADER_JOB.ru.md) · [ShaderData](AVM2_SWF10_SHADER_DATA.md) · [C grid API](PBJ_GRID.md) · [Tutorial](../examples/actionscript/swf10_shader_job/README.md)
 
 In this CPU-only profile, create a ShaderJob with a Shader, a ByteArray
 or Vector.<Number> target, positive width and height, or a live BitmapData target (dimensions taken from the bitmap). The constructor
 and properties shader, target, width and height retain managed values.
-Call start(true) to execute synchronously. progress is initially zero
-and becomes one only upon successful publication. cancel() when idle
-has no work to cancel. The [ShaderEvent class](AVM2_SWF10_SHADER_EVENT.md) can be constructed and dispatched by application code. Automatic job events and asynchronous start are not implemented; filters have a separate [adapter](AVM2_SWF10_SHADER_FILTER.md).
+Call start(true) to execute synchronously, or start(false) / start() to enqueue a cooperative job. progress is initially zero and reaches one only after successful publication. cancel() is a no-op when idle. A queued job delivers [ShaderEvent.COMPLETE](AVM2_SWF10_SHADER_EVENT.md) after publication; filters have a separate [adapter](AVM2_SWF10_SHADER_FILTER.md).
 
 ## Execution
 
@@ -26,7 +24,19 @@ operation. An invalid parameter, cancellation/limit or numerical failure
 does not publish partial target contents. The same native service is
 called from interpreted and JIT-compiled ABC.
 
-Preparation is separate from execution: the [native execution state](../src/avm2/shader_grid_execution.cpp) owns the C plan, uniform and texture snapshots and private output, without retaining managed references. Synchronous ShaderJob and ShaderFilter run slices of at most 64 samples in the same work budget and publish only the complete successful result. Owner scheduling, cross-tick progress, cancellation and asynchronous events are not enabled yet.
+Preparation is separate from execution: the [native execution state](../src/avm2/shader_grid_execution.cpp) owns the C plan, uniform and texture snapshots and private output, without retaining managed references. Synchronous ShaderJob and ShaderFilter run slices of at most 64 samples in the same work budget and publish only the complete successful result. The [owner queue](../src/avm2/shader_job_async.cpp) uses the same range executor.
+
+## Queued execution (since 0.2612)
+
+| Member | Contract |
+| --- | --- |
+| start(waitForCompletion:Boolean=false):void | true runs synchronously, without an automatic event; false admits and snapshots the job, then returns before computing. A second start while queued is explicitly rejected as IllegalOperationError. |
+| progress:Number | Read-only. For queued jobs: zero after admission, completed samples / total after each incomplete slice, one only after successful publication. |
+| cancel():void | Unlink the queued job, drop snapshots and pins; leave the last progress and original target contents unchanged; no completion event. |
+
+One 64-sample slice per owner frame or [fvm_timers_poll](TIMERS.md); incomplete jobs move to the tail, so multiple jobs make progress in FIFO round-robin order. The owner scheduler reports an immediate wake while there is queued work. The existing per-context byte staging limit is shared by queued reservations (raw output, texture descriptors and cells, and anticipated target copy); this is not a new unrelated global heap quota. The owner takes a fresh execution-work budget for each tick/poll. A native work or allocation failure terminates the current job and is returned by the host poll/tick; it does not dispatch COMPLETE. Historical async error events and cancellation/progress timing are not yet independently verified.
+
+The original target, program, dimensions and inputs are captured at start; later assignments to the job affect the next admission only. The receiver and original target are GC-pinned until cancel, completion, failure or context reset/destruction. Target shape/type/state is revalidated before publication (for example a disposed BitmapData or a resized fixed Vector); an invalid target fails without partial output. On success progress becomes one and exactly one nonbubbling, noncancelable ShaderEvent.COMPLETE is delivered with the original target in its corresponding typed field, others null. The receiver is no longer queued when the listener executes, so the listener may start a new job on it. [Runnable example](../examples/actionscript/swf10_shader_async/README.md) and [native owner/GC test](../tests/avm2_shader_job_async.cpp).
 
 ## Output
 
@@ -43,12 +53,11 @@ A ShaderInput may bind BitmapData, little-endian ByteArray or Vector.<Number>. E
 
 [Typed int/bool temporaries](../examples/actionscript/swf10_shader_typed/README.md) use the same C plan. [Numeric uniforms](PBJ_NUMBER_PLAN.md) admit signed16 numeric int/bool arrays with truncation toward zero, preserving raw default metadata. No implicit resizing of fixed Vector, unsupported AS3 coercions,
 matrix output, loops, unlisted integer/logical opcodes, nonfinite results, GPU submission, general historical texture-edge/color/alpha/rounding parity,
-asynchronous progress/events or full historical compatibility
-claim. Unsupported execution is explicit.
+independent asynchronous worker or full historical compatibility claim. Unsupported execution is explicit.
 
 [Source movie](../examples/actionscript/swf10_shader_job/ShaderJobMovie.as)
 generates a coordinate-add shader, tests both raw targets and checks
-preservation on invalid inputs, fixed-size target, rejected async mode
+preservation on invalid inputs, fixed-size target, queued cancellation
 and original defaults.
 
 [Texture tutorial](../examples/actionscript/swf10_shader_texture/README.md).
@@ -66,4 +75,5 @@ Source line links describe the current checkout, including in historical notes.
 | --- | --- | --- |
 | `fvm_pbj_float_rgba8` | function | [include/flashvm/pbj_rgba.h:26](../include/flashvm/pbj_rgba.h#L26) |
 | `fvm_pbj_number_grid_run_range` | function | [include/flashvm/pbj_number_plan.h:68](../include/flashvm/pbj_number_plan.h#L68) |
+| `fvm_timers_poll` | function | [include/flashvm/timers.h:22](../include/flashvm/timers.h#L22) |
 <!-- source-links:end -->

@@ -7,6 +7,6 @@ short input 8 2.5 0.5 1.5
 input 8 2.5 1.5
 defaults 8 1.5 3.5 2.5 4.5
 replaced 8 1.5 3.5 2.5 4.5
-async rejected 1.5 1
-cancel idle 1
+queued 1.5 0
+cancel 0
 size 8 1.5

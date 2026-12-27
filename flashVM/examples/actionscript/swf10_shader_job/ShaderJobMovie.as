@@ -83,16 +83,10 @@ package
             shader.data.gain = [20, 40];
             job.start(true);
             trace("replaced", values.length, values[0], values[1], values[6], values[7]);
-            try
-            {
-                job.start(false);
-            }
-            catch (asyncError:Error)
-            {
-                trace("async rejected", values[0], job.progress);
-            }
+            job.start(false);
+            trace("queued", values[0], job.progress);
             job.cancel();
-            trace("cancel idle", job.progress);
+            trace("cancel", job.progress);
             job.width = 0;
             try
             {

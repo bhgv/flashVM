@@ -46,9 +46,11 @@ class ShaderTextures
 
 
     /* [GC:] EN: Snapshot every declared texture before running the grid.
-     * RU: Сделать снимки всех объявленных текстур до исполнения сетки. */
+     * On success decrease limit by admitted descriptor and cell storage.
+     * RU: Сделать снимки всех объявленных текстур до исполнения сетки.
+     * При успехе уменьшить limit на допущенные дескрипторы и ячейки. */
     FVM_Result prepare(FVM_Object &data, const FVM_Pbj *program,
-        const FVM_PbjFloatPlan *plan, FVM_ExecutionWorkScope &work, size_t limit,
+        const FVM_PbjFloatPlan *plan, FVM_ExecutionWorkScope &work, size_t &limit,
         const FVM_BitmapState *first_bitmap = 0);
 
 

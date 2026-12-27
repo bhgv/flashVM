@@ -355,7 +355,7 @@ struct FVM_ThisCell
 };
 
 
-/* Define FVM_Context struct and its representation. */
+struct FVM_AsyncShaderJob; /* EN: Owner shader queue entry; RU: запись очереди шейдеров. */
 /* [GC:] Объявляем представление состояния сборщика или корней. */
 struct FVM_AudioChannel; /* Host-owned callback state has no managed GC edges. */
 struct FVM_AsyncTask; /* Private owner-side record for a detached ActionScript task. */
@@ -422,6 +422,9 @@ struct FVM_Context
     void (*release_local_channels)(FVM_StyxLocalChannels *); /* Root-owned teardown, after workers join. */
     FVM_NativeFunction channel_constructor; /* Constructor for the admitted UniBus service. */
     FVM_AsyncWorkerSetup async_setup;    /* Borrowed native capabilities for future script tasks. */
+    FVM_AsyncShaderJob *shader_jobs;      /* EN: Queue head; RU: начало очереди. */
+    FVM_AsyncShaderJob *shader_jobs_tail; /* EN: Queue tail; RU: конец очереди. */
+    bool shader_jobs_polling;            /* EN: Active owner poll; RU: активный опрос. */
     FVM_AsyncTask *async_tasks;           /* Script tasks and released workers awaiting reaping. */
     FVM_AsyncCapture *async_capture;      /* Publication state of this context's worker call. */
     FVM_Object *async_capture_scope;      /* Pinned private scope of that worker call. */

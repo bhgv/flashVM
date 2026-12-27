@@ -18,4 +18,4 @@ python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py \
 ```
 
 [Expected trace](ShaderJobMovie.trace.txt). Both native execution modes
-are checked. Only the finite synchronous CPU subset is demonstrated.
+are checked. The final queued job is cancelled before any sample. For real cross-tick progress, see the [queued ShaderJob tutorial](../swf10_shader_async/README.md).

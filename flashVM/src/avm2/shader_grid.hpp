@@ -43,11 +43,13 @@ class ShaderGrid
     /* [GC:] EN: Snapshot inputs/textures, reserve target and staging budget,
      * and transfer the plan into a fresh execution on success. source optionally
      * overrides the first texture; the caller retains its managed roots.
+     * reserved_bytes excludes staging already admitted by the same owner.
      * RU: Снять входы/текстуры, зарезервировать бюджет цели и буфера,
      * передать план свежему исполнению при успехе. source может заменить
-     * первую текстуру; управляемые корни остаются у вызывающего. */
+     * первую текстуру; управляемые корни остаются у вызывающего.
+     * reserved_bytes исключает уже допущенные буферы того же владельца. */
     FVM_Result prepare(FVM_ExecutionWorkScope &work, FVM_PbjFloatGrid &grid,
-        size_t target_bytes, const FVM_BitmapState *source, ShaderGridExecution &execution);
+        size_t target_bytes, const FVM_BitmapState *source, ShaderGridExecution &execution, size_t reserved_bytes = 0);
 
 
     /* [GC:] EN: Stage inputs/output under one memory cap and execute C plan.

@@ -145,6 +145,10 @@ extern "C" FVM_Result fvm_async_owner_publish(FVM_Context *owner)
 /* EN/RU: See async_worker.h. / См. async_worker.h. */
 extern "C" int fvm_async_owner_ready(const FVM_Context *owner)
 {
+    if (owner->shader_jobs && !owner->player9_system_paused)
+    {
+        return 1;
+    }
     for (const FVM_AsyncTask *task = owner->async_tasks; task; task = task->next)
     {
         if (!worker_running(task) || (!task->released && fvm_async_capture_ready(task->setup.capture)))

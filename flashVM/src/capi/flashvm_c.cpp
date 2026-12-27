@@ -17,6 +17,7 @@
 #include "../core/capability_internal.hpp"
 #include "../core/object_root_scope.hpp"
 #include "../avm2/loader.hpp"
+#include "../avm2/shader_job_async.hpp"
 #include "../swf/decode.hpp"
 #include "../avm2/domain_resource.hpp"
 #include "../standard/primitive_state.hpp"
@@ -170,6 +171,9 @@ FVM_Result fvm_context_create(FVM_Runtime *runtime, FVM_Context **out_context)
     /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
     context->async_setup = FVM_AsyncWorkerSetup();
     context->async_setup.mode = context->execution_mode.mode;
+    context->shader_jobs = 0;
+    context->shader_jobs_tail = 0;
+    context->shader_jobs_polling = false;
     context->async_tasks = 0;
     context->async_capture = 0;
     context->async_capture_scope = 0;
@@ -404,6 +408,7 @@ void fvm_context_destroy(FVM_Context *context)
     fvm_connections::close_local_connections(context);
     fvm_connections::close_xml_sockets(context);
     fvm_linked_sound_clear(context);
+    fvm_avm2::clear_shader_jobs(context);
     fvm_avm2::reset_loader(context);
     context->destroying = true;
     fvm_sampler_stop(*context);
@@ -506,6 +511,7 @@ FVM_Result fvm_load_memory(FVM_Context *context, const void *data, size_t length
     context->avm2_pending = domain;
     context->avm2_display_sequence = 0;
     context->swf_is_avm2 = domain != 0;
+    fvm_avm2::clear_shader_jobs(context);
     fvm_avm2::reset_loader(context);
     context->swf_bytes.swap(decoded);
     fvm_debug_movie_replaced(context);

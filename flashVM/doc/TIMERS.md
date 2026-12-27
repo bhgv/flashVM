@@ -64,6 +64,8 @@ returns immediately without reading the clock. Otherwise it samples the clock
 once and snapshots due IDs in registration order. Clock errors return [FVM_ERROR](../include/flashvm/flashvm.h#L45).
 A timer is eligible when its unwrapped deadline is at or before that sample.
 
+Since 0.2612 the owner poll also advances one cooperative [ShaderJob](AVM2_SWF10_SHADER_JOB.md) slice after capturing eligible timer IDs, even when no timers are registered. No clock is needed for shader-only work. Its COMPLETE listener does not increment delivered. Errors from the job or listener stop the poll; new timers registered by the listener are not in the captured batch.
+
 Each captured ID is attempted at most once. Cancelled entries are skipped; new
 registrations wait for another poll, even if a callback advances the clock.
 Before invocation a timeout is deleted; an interval is rearmed at sample+delay.

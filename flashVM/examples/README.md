@@ -32,6 +32,7 @@
     - [swf10_graphics_stroke](#example-actionscript-swf10_graphics_stroke) — <small><em>Живая обводка / Reusable stroke</em></small>
     - [swf10_graphics_triangles](#example-actionscript-swf10_graphics_triangles) — <small><em>Индексированные треугольники и culling / Indexed triangles and culling</em></small>
     - [swf10_group_element](#example-actionscript-swf10_group_element) — <small><em>Группы и редактирование содержимого / Content groups and editing</em></small>
+    - [swf10_shader_async](#example-actionscript-swf10_shader_async) — <small><em>Отложенный ShaderJob / Queued ShaderJob</em></small>
     - [swf10_shader_bitmap](#example-actionscript-swf10_shader_bitmap) — <small><em>ShaderJob в BitmapData / ShaderJob into BitmapData</em></small>
     - [swf10_shader_data](#example-actionscript-swf10_shader_data) — <small><em>Описания PBJ в AS3 / PBJ descriptors in AS3</em></small>
     - [swf10_shader_declarations](#example-actionscript-swf10_shader_declarations) — <small><em>Квалификаторы PBJ и последний выход / PBJ qualifiers and last output</em></small>
@@ -609,6 +610,18 @@ link demonstrated API functions to public headers and feature guides.
 Группировка и редактирование текста и встроенной графики с сохранением идентичности и GC. Compose and edit text and inline graphics while retaining identity and GC edges.
 
 [GroupElementMovie.as](actionscript/swf10_group_element/GroupElementMovie.as) · [GroupElement](../doc/AVM2_SWF10_GROUP_ELEMENT.md) / [RU](../doc/AVM2_SWF10_GROUP_ELEMENT.ru.md).
+
+<a id="example-actionscript-swf10_shader_async"></a>
+#### swf10_shader_async
+
+**Тип / Type:** SWF/AS3 из исходников / source-built SWF/AS3.
+**README:** [EN](actionscript/swf10_shader_async/README.md) / [RU](actionscript/swf10_shader_async/README.ru.md).
+
+Порции владельца, GC, отмена и завершение ShaderJob. Owner slices, GC, cancellation and ShaderJob completion.
+
+[ShaderAsyncMovie.as](actionscript/swf10_shader_async/ShaderAsyncMovie.as) · [API EN](../doc/AVM2_SWF10_SHADER_JOB.md) / [RU](../doc/AVM2_SWF10_SHADER_JOB.ru.md).
+
+[К оглавлению](#оглавление).
 
 <a id="example-actionscript-swf10_shader_bitmap"></a>
 #### swf10_shader_bitmap
@@ -3509,6 +3522,7 @@ Source line links describe the current checkout, including in historical notes.
 - [swf10_graphics_stroke — actionscript/swf10_graphics_stroke](#example-actionscript-swf10_graphics_stroke)
 - [swf10_graphics_triangles — actionscript/swf10_graphics_triangles](#example-actionscript-swf10_graphics_triangles)
 - [swf10_group_element — actionscript/swf10_group_element](#example-actionscript-swf10_group_element)
+- [swf10_shader_async — actionscript/swf10_shader_async](#example-actionscript-swf10_shader_async)
 - [swf10_shader_bitmap — actionscript/swf10_shader_bitmap](#example-actionscript-swf10_shader_bitmap)
 - [swf10_shader_data — actionscript/swf10_shader_data](#example-actionscript-swf10_shader_data)
 - [swf10_shader_declarations — actionscript/swf10_shader_declarations](#example-actionscript-swf10_shader_declarations)

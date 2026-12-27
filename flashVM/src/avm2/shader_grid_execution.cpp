@@ -52,7 +52,7 @@ FVM_Result poll(void *opaque, size_t, size_t)
 
 /* EN/RU: See shader_grid_execution.hpp. / См. shader_grid_execution.hpp. */
 ShaderGridExecution::ShaderGridExecution() :
-    plan_(0), total_(0), next_(0), status_(FVM_INVALID_ARGUMENT),
+    plan_(0), reservation_(0), total_(0), next_(0), status_(FVM_INVALID_ARGUMENT),
     attempted_(false), taken_(false)
 {
 }
@@ -69,6 +69,13 @@ ShaderGridExecution::~ShaderGridExecution()
 size_t ShaderGridExecution::remaining() const
 {
     return total_ - next_;
+}
+
+
+/* EN/RU: See shader_grid_execution.hpp. / См. shader_grid_execution.hpp. */
+size_t ShaderGridExecution::reservation() const
+{
+    return reservation_;
 }
 
 

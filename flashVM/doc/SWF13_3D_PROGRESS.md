@@ -4,6 +4,20 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2612 — R08 · Cooperative ShaderJob lifecycle
+
+The [owner queue](../src/avm2/shader_job_async.cpp) snapshots the job before
+returning from start(false) or start(), advances one maximum-64-sample slice
+on a frame or explicit timer poll, and delivers typed ShaderEvent.COMPLETE
+only after atomic publication. Incomplete jobs move to the tail; cancellation,
+failure, reset and teardown drop the receiver and original target pins.
+Queued staging reserves the existing memory budget collectively. Both
+synchronous and queued jobs share the same prepared run and C90 range API.
+[Reference](AVM2_SWF10_SHADER_JOB.md) · [AS3 tutorial](../examples/actionscript/swf10_shader_async/README.md)
+· [Native owner, GC, cancellation, failure, reservation and teardown test](../tests/avm2_shader_job_async.cpp).
+Independent worker/GPU, historical error-event delivery and exact timing
+remain open; R08 is not complete.
+
 ## 0.2611 — R08 · Bounded grid ranges and detached execution
 
 The new [fvm_pbj_number_grid_run_range](FVM_PBJ_NUMBER_GRID_RUN_RANGE.md)
