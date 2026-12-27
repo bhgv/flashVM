@@ -41,7 +41,8 @@ enum PackageFlag
     AdobeUtilsPackage = 16777216U, /* adobe.utils. */
     VectorPackage = 33554432U, /* __AS3__.vec. */
     TextEnginePackage = 67108864U, /* flash.text.engine. */
-    Display3DPackage = 134217728U /* flash.display3D. */
+    Display3DPackage = 134217728U, /* flash.display3D. */
+    TexturesPackage = 268435456U /* flash.display3D.textures. */
 };
 
 

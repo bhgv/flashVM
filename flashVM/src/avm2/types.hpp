@@ -261,7 +261,10 @@ enum Type
     Context3DType, /* EN: Managed graphics context. RU: Управляемый графический контекст. */
     VectorStage3DType, /* EN: Vector.<Stage3D>. RU: Вектор Stage3D. */
     VertexBuffer3DType, /* EN: Vertex buffer reference. RU: Ссылка на буфер вершин. */
-    IndexBuffer3DType /* EN: Index buffer reference. RU: Ссылка на буфер индексов. */
+    IndexBuffer3DType, /* EN: Index buffer reference. RU: Ссылка на буфер индексов. */
+    TextureBaseType, /* EN: Base texture reference. RU: Ссылка на базовую текстуру. */
+    TextureType, /* EN: 2D texture reference. RU: Ссылка на двумерную текстуру. */
+    CubeTextureType /* EN: Cube texture reference. RU: Ссылка на кубическую текстуру. */
 };
 
 

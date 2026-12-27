@@ -1,0 +1,330 @@
+/* Copyright (c) 2026 bhgv
+ * [GC:] EN: Managed Texture and CubeTexture staging over the shared GraphicsDevice.
+ * All storage uses its owner lease; no GPU sampling or managed pointers in the provider.
+ * RU: Управляемые Texture и CubeTexture поверх общего GraphicsDevice.
+ * Хранилище принадлежит устройству; без GPU-сэмплинга и управляемых указателей в провайдере.
+ */
+#include "stage3d_private.hpp"
+#include "abc_ids.h"
+#include "byte_array.hpp"
+#include "core_members.hpp"
+#include "host_bindings.hpp"
+#include "../core/object_root_scope.hpp"
+#include "../standard/bitmap_state.hpp"
+#include "flashvm/graphics_texture.h"
+#include <new>
+
+namespace fvm_avm2
+{
+namespace
+{
+
+
+/* EN: Native ownership only; survives collection in either context/texture order.
+ * RU: Только нативное владение; порядок сборки контекста и текстуры произволен. */
+struct TextureResource
+{
+    Stage3DDeviceLease *lease; /* Retained lease / Удерживаемая запись. */
+    FVM_GraphicsHandle handle; /* Same-device token / Токен устройства. */
+};
+
+
+/* EN: Retire opaque texture storage and release its lease, if still live.
+ * Called from explicit disposal or GC, never accesses a managed object.
+ * RU: Освободить непрозрачную текстуру и ссылку на запись, если устройство живо.
+ * Вызывается при dispose или GC; не обращается к управляемым объектам. */
+void release_texture(void *opaque)
+{
+    TextureResource *texture = static_cast<TextureResource *>(opaque);
+    if (texture->lease->device)
+    {
+        fvm_graphics_texture_dispose(texture->lease->device, texture->handle);
+    }
+    release_stage3d_lease(texture->lease);
+    delete texture;
+}
+
+
+/* [GC:] EN: Reject a range before allocating or modifying the device.
+ * RU: Отклонить диапазон до выделения и изменения устройства. */
+FVM_Result range_error(FVM_Context *context)
+{
+    return raise_error(context, NativeRangeError, "Texture range is invalid", 0);
+}
+
+
+/* [GC:] EN: Create one zero-filled Texture/CubeTexture through the owner lease.
+ * Rooted values have the factory signature. Validate and charge exact native
+ * layout before allocation. Unsupported formats or render targets stay absent.
+ * RU: Создать обнулённую Texture/CubeTexture через запись владельца.
+ * Удерживаемые values соответствуют фабрике. Проверить и учесть точную
+ * разметку до выделения. Неподдерживаемые форматы и render target не создаются. */
+FVM_Result create(FVM_Object &context_handle, bool cube, fvm_detail::vector<FVM_Value> &values,
+                  FVM_Value &out, FVM_ExecutionWorkScope &work)
+{
+    FVM_Context *context = context_handle.owner;
+    const size_t format_index = cube ? 1U : 2U;
+    for (size_t i = 0; i < values.size(); ++i)
+    {
+        const Type type = i < format_index ? IntType :
+            i == format_index ? StringType : BooleanType;
+        const FVM_Result result = coerce(context, values[i], type);
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+    }
+    if (!core_name(values[format_index], "bgra") || values[format_index + 1U].boolean)
+    {
+        return context3d_result(context, FVM_UNSUPPORTED);
+    }
+    Stage3DDeviceLease *lease = context3d_live_lease(context_handle);
+    if (!lease || !lease->device)
+    {
+        return context3d_result(context, FVM_NOT_FOUND);
+    }
+    const double height = cube ? values[0].number : values[1].number;
+    if (values[0].number <= 0 || values[0].number > FVM_GRAPHICS_TEXTURE_MAX_DIM ||
+        height <= 0 || height > FVM_GRAPHICS_TEXTURE_MAX_DIM)
+    {
+        return range_error(context);
+    }
+    const unsigned int w = static_cast<unsigned int>(values[0].number);
+    const unsigned int h = static_cast<unsigned int>(height);
+    const unsigned int faces = cube ? FVM_GRAPHICS_TEXTURE_CUBE : FVM_GRAPHICS_TEXTURE_2D;
+    FVM_GraphicsTextureInfo layout;
+    layout.struct_size = sizeof(layout);
+    FVM_Result result = fvm_graphics_texture_layout(w, h, faces, 0, &layout);
+    if (result != FVM_OK || layout.bytes > byte_array_limit(context))
+    {
+        return range_error(context);
+    }
+    result = charge_byte_array(work, layout.bytes);
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    FVM_Value value;
+    result = new_library_value(context, cube ? NativeCubeTexture : NativeTexture, value);
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    FVM_ObjectRootScope root(context, value.object);
+    TextureResource *texture = new (std::nothrow) TextureResource;
+    if (!texture)
+    {
+        return FVM_OUT_OF_MEMORY;
+    }
+    result = fvm_graphics_texture_create(lease->device, w, h, faces, 0, &texture->handle);
+    if (result != FVM_OK)
+    {
+        delete texture;
+        return context3d_result(context, result);
+    }
+    texture->lease = lease;
+    ++lease->owners;
+    value.object->resource = texture;
+    value.object->release_resource = release_texture;
+    out = value;
+    return FVM_OK;
+}
+
+
+/* [GC:] EN: Upload one matching mip rectangle from a rooted live BitmapData.
+ * FlashVM's writable BitmapData storage already uses straight RGBA8. Copy
+ * that exact representation through the C API; the provider never retains it.
+ * RU: Загрузить совпадающий уровень из удерживаемого живого BitmapData.
+ * Изменяемое BitmapData FlashVM уже содержит straight RGBA8. Копировать
+ * именно эти байты через C API; провайдер не удерживает указатель. */
+FVM_Result upload_bitmap(FVM_Context *context, TextureResource &texture,
+    const FVM_Value &source, unsigned int face, unsigned int mip,
+    const FVM_GraphicsTextureLevel &level, FVM_ExecutionWorkScope &work)
+{
+    const FVM_BitmapState *bitmap = source.type == FVM_VALUE_OBJECT && source.object &&
+        source.object->owner == context ? fvm_bitmap_pixels(source.object) : 0;
+    if (!bitmap)
+    {
+        return raise_error(context, NativeTypeError, "Texture upload requires BitmapData", 1034);
+    }
+    if (bitmap->disposed || bitmap->deferred)
+    {
+        return context3d_result(context, FVM_INVALID_ARGUMENT);
+    }
+    if (bitmap->width != level.width || bitmap->height != level.height ||
+        bitmap->pixels.size() != level.bytes)
+    {
+        return range_error(context);
+    }
+    const FVM_Result result = charge_byte_array(work, level.bytes);
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    return context3d_result(context, fvm_graphics_texture_upload(texture.lease->device,
+        texture.handle, face, mip, &bitmap->pixels[0], level.bytes));
+}
+
+
+/* [GC:] EN: Snapshot complete packed BGRA bytes at an absolute source offset,
+ * convert to native RGBA8, and upload. No ByteArray position/endian changes.
+ * RU: Скопировать все плотные BGRA-байты с абсолютного смещения,
+ * преобразовать в нативный RGBA8 и загрузить. Не менять position/endian. */
+FVM_Result upload_bytes(FVM_Context *context, TextureResource &texture,
+    const FVM_Value &source, size_t offset, unsigned int face, unsigned int mip,
+    const FVM_GraphicsTextureLevel &level, FVM_ExecutionWorkScope &work)
+{
+    const ByteArray *bytes = byte_array(context, source);
+    if (!bytes)
+    {
+        return raise_error(context, NativeTypeError, "Texture upload requires ByteArray", 1034);
+    }
+    const size_t end = bytes->read_end < bytes->data.size() ? bytes->read_end : bytes->data.size();
+    if (offset > end || level.bytes > end - offset)
+    {
+        return range_error(context);
+    }
+    if (level.bytes > byte_array_limit(context))
+    {
+        return FVM_OUT_OF_MEMORY;
+    }
+    const FVM_Result result = charge_byte_array(work, level.bytes);
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    Bytes rgba(level.bytes);
+    for (size_t i = 0; i < level.bytes; i += 4)
+    {
+        rgba[i] = bytes->data[offset + i + 2];
+        rgba[i + 1] = bytes->data[offset + i + 1];
+        rgba[i + 2] = bytes->data[offset + i];
+        rgba[i + 3] = bytes->data[offset + i + 3];
+    }
+    return context3d_result(context, fvm_graphics_texture_upload(texture.lease->device,
+        texture.handle, face, mip, &rgba[0], level.bytes));
+}
+
+
+/* [GC:] EN: Coerce all numeric args before borrowing the resource; reentrant
+ * conversions may dispose the texture or device. Resolve exact mip bounds.
+ * RU: Преобразовать все числа до заимствования ресурса: преобразование
+ * может удалить текстуру или устройство. Разрешить точные границы уровня. */
+FVM_Result upload(FVM_Object &handle, bool cube, bool bytes,
+    fvm_detail::vector<FVM_Value> &values, FVM_ExecutionWorkScope &work)
+{
+    FVM_Context *context = handle.owner;
+    for (size_t i = 1; i < values.size(); ++i)
+    {
+        const FVM_Result result = coerce(context, values[i], UIntType);
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+    }
+    TextureResource *texture = static_cast<TextureResource *>(handle.resource);
+    if (!texture || !texture->lease->device)
+    {
+        return context3d_result(context, FVM_NOT_FOUND);
+    }
+    const size_t side_index = bytes ? 2U : 1U;
+    const size_t mip_index = side_index + (cube ? 1U : 0U);
+    const unsigned int face = cube ? static_cast<unsigned int>(values[side_index].number) : 0U;
+    const unsigned int mip = values.size() > mip_index ?
+        static_cast<unsigned int>(values[mip_index].number) : 0U;
+    FVM_GraphicsTextureLevel level;
+    level.struct_size = sizeof(level);
+    const FVM_Result result = fvm_graphics_texture_level(texture->lease->device,
+        texture->handle, face, mip, &level);
+    if (result != FVM_OK)
+    {
+        return result == FVM_INVALID_ARGUMENT ? range_error(context) : context3d_result(context, result);
+    }
+    return bytes ? upload_bytes(context, *texture, values[0],
+        static_cast<size_t>(values[1].number), face, mip, level, work) :
+        upload_bitmap(context, *texture, values[0], face, mip, level, work);
+}
+}
+
+
+/* EN/RU: Contract/Договор — stage3d_objects.hpp. */
+FVM_Result read_stage3d_texture_format(const FVM_Value &name, FVM_Value &out)
+{
+    if (core_name(name, "BGRA"))
+    {
+        return fvm_value_string(&out, "bgra");
+    }
+    if (core_name(name, "COMPRESSED"))
+    {
+        return fvm_value_string(&out, "compressed");
+    }
+    return FVM_NOT_FOUND;
+}
+
+
+/* EN/RU: Contract/Договор — stage3d_private.hpp. */
+size_t stage3d_texture_arity(GlobalNative id, const FVM_Value &name)
+{
+    if (id == NativeContext3D)
+    {
+        if (core_name(name, "createTexture"))
+        {
+            return 4;
+        }
+        if (core_name(name, "createCubeTexture"))
+        {
+            return 3;
+        }
+    }
+    if (id == NativeTexture || id == NativeCubeTexture || id == NativeTextureBase)
+    {
+        if (core_name(name, "dispose"))
+        {
+            return 0;
+        }
+        if (id != NativeTextureBase)
+        {
+            if (core_name(name, "uploadFromBitmapData"))
+            {
+                return id == NativeCubeTexture ? 3 : 2;
+            }
+            if (core_name(name, "uploadFromByteArray"))
+            {
+                return id == NativeCubeTexture ? 4 : 3;
+            }
+        }
+    }
+    return FVM_AVM2_NO_METHOD;
+}
+
+
+/* EN/RU: Contract/Договор — stage3d_private.hpp. */
+size_t stage3d_texture_minimum(GlobalNative id, const FVM_Value &name)
+{
+    const size_t maximum = stage3d_texture_arity(id, name);
+    return maximum == FVM_AVM2_NO_METHOD || id == NativeContext3D || maximum == 0 ?
+        maximum : maximum - 1U;
+}
+
+
+/* [GC:] EN/RU: Contract/Договор — stage3d_private.hpp. */
+FVM_Result call_stage3d_texture(FVM_Object &handle, GlobalNative id, const FVM_Value &name,
+    fvm_detail::vector<FVM_Value> &values, FVM_Value &out, FVM_ExecutionWorkScope &work)
+{
+    if (id == NativeContext3D)
+    {
+        return create(handle, core_name(name, "createCubeTexture"), values, out, work);
+    }
+    if (core_name(name, "dispose"))
+    {
+        if (handle.resource)
+        {
+            release_texture(handle.resource);
+            handle.resource = 0;
+            handle.release_resource = 0;
+        }
+        return FVM_OK;
+    }
+    return upload(handle, id == NativeCubeTexture, core_name(name, "uploadFromByteArray"), values, work);
+}
+}

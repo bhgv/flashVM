@@ -1,5 +1,7 @@
 [Global help for every component](../docs/GLOBAL_HELP.md)
 
+[AS3 textures (R14)](doc/AVM2_STAGE3D_TEXTURES.md) · [Layout](doc/FVM_GRAPHICS_TEXTURE_LAYOUT.md).
+
 [Native C API table v1 (R55)](doc/NATIVE_API.md) · [C89 tutorial](examples/extending/native_api/README.md).
 
 [Base64/hex binary text: common C API (R53)](doc/BINARY_TEXT.md) · [C90 tutorial](examples/embedding/binary_text/README.md).

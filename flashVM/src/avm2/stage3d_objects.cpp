@@ -111,7 +111,8 @@ FVM_Result create_context(FVM_Object &plane)
 bool stage3d_class(GlobalNative id)
 {
     return id == NativeStage3D || id == NativeContext3D ||
-        id == NativeVertexBuffer3D || id == NativeIndexBuffer3D;
+        id == NativeVertexBuffer3D || id == NativeIndexBuffer3D ||
+        id == NativeTextureBase || id == NativeTexture || id == NativeCubeTexture;
 }
 
 

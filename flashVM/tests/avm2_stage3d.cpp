@@ -84,7 +84,7 @@ bool geometry(FVM_Context *context, bool index_expected)
     for (unsigned int i = 0; i < device->config.buffer_limit; ++i)
     {
         const DeviceBuffer &entry = device->buffers[i];
-        if (!entry.native)
+        if (!entry.native || entry.texture.faces)
         {
             continue;
         }
@@ -106,6 +106,57 @@ bool geometry(FVM_Context *context, bool index_expected)
         }
     }
     return found_vertices == 1 && found_indices == (index_expected ? 1U : 0U);
+}
+
+
+/* EN: Compare the actual native texture payload, including every untouched
+ * mip/face byte. The original bitmap and byte array are modified by the movie.
+ * RU: Сравнить настоящее хранилище текстур, включая каждый нетронутый
+ * байт уровней и граней. Фильм изменяет исходные bitmap и ByteArray. */
+bool textures(FVM_Context *context, bool cube_expected)
+{
+    const FVM_GraphicsDevice *device = fvm_avm2::stage3d_device(context, 0);
+    if (!device)
+    {
+        return false;
+    }
+    const unsigned char image[] = {
+        0x12,0x34,0x56,0xff, 0x78,0x9a,0xbc,0xff,
+        0x12,0x34,0x56,0xff, 0x12,0x34,0x56,0xff, 1,2,3,4
+    };
+    unsigned char cube[120] = {0};
+    std::memcpy(cube + 40, image, 16);
+    std::memcpy(cube + 116, image + 16, 4);
+    unsigned int found_image = 0;
+    unsigned int found_cube = 0;
+    for (unsigned int i = 0; i < device->config.buffer_limit; ++i)
+    {
+        const DeviceBuffer &entry = device->buffers[i];
+        if (!entry.native || !entry.texture.faces)
+        {
+            continue;
+        }
+        if (entry.texture.width != 2 || entry.texture.height != 2 ||
+            entry.texture.levels != 2 || entry.texture.face_bytes != 20)
+        {
+            return false;
+        }
+        if (entry.texture.faces == 1 && entry.bytes == sizeof(image) &&
+            std::memcmp(entry.native, image, sizeof(image)) == 0)
+        {
+            ++found_image;
+        }
+        else if (entry.texture.faces == 6 && entry.bytes == sizeof(cube) &&
+                 std::memcmp(entry.native, cube, sizeof(cube)) == 0)
+        {
+            ++found_cube;
+        }
+        else
+        {
+            return false;
+        }
+    }
+    return found_image == 1 && found_cube == (cube_expected ? 1U : 0U);
 }
 
 
@@ -151,12 +202,12 @@ bool run(FVM_Runtime *runtime, const Bytes &film, FVM_AVM2ApiProfile profile,
     if (allowed)
     {
         ok = ok && result == FVM_OK && output.lines.size() == 3 && absent(context) &&
-            render(context, output, 6) && pixel(context, 255, 0, 0, 1, 2, 32) && geometry(context, true) &&
-            render(context, output, 8) && pixel(context, 0, 255, 0, 2, 1, 24) && geometry(context, false) &&
-            render(context, output, 10) && absent(context) &&
-            render(context, output, 12) && pixel(context, 0, 0, 255, 1, 0, 0) &&
-            render(context, output, 14) && absent(context) &&
-            render(context, output, 14) && output.lines == expected &&
+            render(context, output, 7) && pixel(context, 255, 0, 0, 1, 4, 172) && geometry(context, true) && textures(context, true) &&
+            render(context, output, 9) && pixel(context, 0, 255, 0, 2, 2, 44) && geometry(context, false) && textures(context, false) &&
+            render(context, output, 11) && absent(context) &&
+            render(context, output, 13) && pixel(context, 0, 0, 255, 1, 0, 0) &&
+            render(context, output, 15) && absent(context) &&
+            render(context, output, 15) && output.lines == expected &&
             fvm_execution_get_stats(context, &stats) == FVM_OK &&
             (mode == FVM_EXECUTION_JIT ? stats.native_entries && !stats.fallbacks :
                 stats.interpreter_entries && !stats.native_entries);
@@ -166,7 +217,7 @@ bool run(FVM_Runtime *runtime, const Bytes &film, FVM_AVM2ApiProfile profile,
              * RU: Заменить фильм с живым контекстом до dispose; старой плоскости нет. */
             output.lines.clear();
             ok = first_frame(film, output, context) == FVM_OK &&
-                render(context, output, 6) && pixel(context, 255, 0, 0, 1, 2, 32) && geometry(context, true) &&
+                render(context, output, 7) && pixel(context, 255, 0, 0, 1, 4, 172) && geometry(context, true) && textures(context, true) &&
                 fvm_load_memory(context, &film[0], film.size()) == FVM_OK && absent(context);
         }
     }
@@ -216,7 +267,7 @@ int main(int argc, char **argv)
     }
     FVM_Config config;
     FVM_Runtime *runtime = 0;
-    if (film.size() < 8 || film[0] != 'F' || film[3] != 13 || expected.size() != 14 ||
+    if (film.size() < 8 || film[0] != 'F' || film[3] != 13 || expected.size() != 15 ||
         fvm_config_init(&config) != FVM_OK || fvm_runtime_create(&config, &runtime) != FVM_OK)
     {
         return EXIT_FAILURE;

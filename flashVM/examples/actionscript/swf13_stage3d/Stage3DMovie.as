@@ -8,6 +8,12 @@ package
     import flash.display3D.Context3D;
     import flash.display3D.Context3DRenderMode;
     import flash.events.Event;
+    import flash.events.EventDispatcher;
+    import flash.display.BitmapData;
+    import flash.display3D.Context3DTextureFormat;
+    import flash.display3D.textures.TextureBase;
+    import flash.display3D.textures.Texture;
+    import flash.display3D.textures.CubeTexture;
     import flash.display3D.VertexBuffer3D;
     import flash.display3D.IndexBuffer3D;
     import flash.utils.ByteArray;
@@ -19,6 +25,8 @@ package
         private var previous:Context3D; // Retained old context / Удерживаемый старый контекст.
         private var vertices:VertexBuffer3D; // Retained across disposal / Живёт после dispose.
         private var indices:IndexBuffer3D; // Explicitly disposed later / Удаляется явно.
+        private var texture:Texture; // Retained across disposal / Живёт после dispose.
+        private var cube:CubeTexture; // Explicitly disposed later / Удаляется явно.
         private var calls:int = 0; // Owner completion count / Число событий владельца.
 
         // EN: Request a device; the creation event must not execute synchronously.
@@ -95,6 +103,128 @@ package
                   raw.position, packed.position, rejects);
         }
 
+        // EN: Upload exact BitmapData and BGRA bytes; the native test inspects
+        // all mip/face bytes, including untouched zero-filled ranges.
+        // RU: Загрузить BitmapData и BGRA; тест проверяет все mip/face-байты,
+        // включая нетронутые нулевые диапазоны.
+        private function textures(ctx:Context3D):void
+        {
+            texture = ctx.createTexture(2, 2, Context3DTextureFormat.BGRA, false);
+            cube = ctx.createCubeTexture(2, Context3DTextureFormat.BGRA, false);
+            var base:TextureBase = texture;
+            var bitmap:BitmapData = new BitmapData(2, 2, true, 0xff123456);
+            bitmap.setPixel32(1, 0, 0xff789abc);
+            texture.uploadFromBitmapData(bitmap);
+            cube.uploadFromBitmapData(bitmap, 2);
+            bitmap.setPixel32(0, 0, 0xffffffff);
+            var raw:ByteArray = new ByteArray();
+            raw.endian = Endian.BIG_ENDIAN;
+            raw.writeByte(99);
+            raw.writeByte(3);
+            raw.writeByte(2);
+            raw.writeByte(1);
+            raw.writeByte(4);
+            raw.position = 2;
+            texture.uploadFromByteArray(raw, 1, 1);
+            cube.uploadFromByteArray(raw, 1, 5, 1);
+            raw[1] = 77;
+            var rejects:int = 0;
+            try
+            {
+                texture.uploadFromBitmapData(bitmap, 1);
+            }
+            catch (error:RangeError)
+            {
+                rejects++;
+            }
+            try
+            {
+                texture.uploadFromByteArray(raw, 2, 1);
+            }
+            catch (error:RangeError)
+            {
+                rejects++;
+            }
+            try
+            {
+                cube.uploadFromByteArray(raw, 1, 6, 1);
+            }
+            catch (error:RangeError)
+            {
+                rejects++;
+            }
+            try
+            {
+                cube.uploadFromBitmapData(bitmap, 0, 2);
+            }
+            catch (error:RangeError)
+            {
+                rejects++;
+            }
+            try
+            {
+                texture.uploadFromBitmapData(null);
+            }
+            catch (error:TypeError)
+            {
+                rejects++;
+            }
+            bitmap.dispose();
+            try
+            {
+                texture.uploadFromBitmapData(bitmap);
+            }
+            catch (error:ArgumentError)
+            {
+                rejects++;
+            }
+            try
+            {
+                ctx.createTexture(3, 2, Context3DTextureFormat.BGRA, false);
+            }
+            catch (error:RangeError)
+            {
+                rejects++;
+            }
+            try
+            {
+                ctx.createCubeTexture(2, Context3DTextureFormat.COMPRESSED, false);
+            }
+            catch (error:ArgumentError)
+            {
+                rejects++;
+            }
+            try
+            {
+                ctx.createTexture(2, 2, Context3DTextureFormat.BGRA, true);
+            }
+            catch (error:ArgumentError)
+            {
+                rejects++;
+            }
+            // EN: Temporary texture is released by GC. / RU: Временную текстуру удаляет GC.
+            ctx.createTexture(1, 1, Context3DTextureFormat.BGRA, false);
+            trace("textures", base === texture, texture is TextureBase, cube is CubeTexture,
+                  cube is EventDispatcher, raw.position, raw.endian == Endian.BIG_ENDIAN, rejects);
+        }
+
+        // EN: Test an old wrapper against the current owner lease.
+        // RU: Проверить прежнюю обёртку относительно текущей записи владения.
+        private function staleTexture():Boolean
+        {
+            var raw:ByteArray = new ByteArray();
+            raw.writeUnsignedInt(0xffffffff);
+            try
+            {
+                texture.uploadFromByteArray(raw, 0, 1);
+            }
+            catch (error:Error)
+            {
+                return true;
+            }
+            return false;
+        }
+
         // EN: Confirm a retained buffer never aliases a new context's tokens.
         // RU: Проверить, что прежний буфер не обращается к токенам нового контекста.
         private function stale():Boolean
@@ -130,6 +260,7 @@ package
                 }
                 ctx.clear(0, 1, 0, 1);
                 geometry(ctx);
+                textures(ctx);
                 trace("red", ctx === previous, rejected);
             }
             else if (calls == 2)
@@ -138,6 +269,8 @@ package
                 plane.requestContext3D();
                 indices.dispose();
                 indices.dispose();
+                cube.dispose();
+                cube.dispose();
                 trace("green", ctx === previous);
             }
             else if (calls == 3)
@@ -152,7 +285,7 @@ package
                 {
                     retired = true;
                 }
-                trace("disposed", plane.context3D == null, previous.driverInfo == "Disposed", retired, stale());
+                trace("disposed", plane.context3D == null, previous.driverInfo == "Disposed", retired, stale(), staleTexture());
             }
             else if (calls == 4)
             {
@@ -164,7 +297,12 @@ package
                 vertices.dispose();
                 vertices.dispose();
                 fresh.dispose();
-                trace("blue", ctx !== previous, previous.driverInfo == "Disposed", rejectedOld);
+                var freshTexture:Texture = ctx.createTexture(1, 1, Context3DTextureFormat.BGRA, false);
+                var rejectedTexture:Boolean = staleTexture();
+                texture.dispose();
+                texture.dispose();
+                freshTexture.dispose();
+                trace("blue", ctx !== previous, previous.driverInfo == "Disposed", rejectedOld, rejectedTexture);
                 plane.requestContext3D(Context3DRenderMode.AUTO);
             }
             else

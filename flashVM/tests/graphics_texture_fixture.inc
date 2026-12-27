@@ -27,6 +27,14 @@ static int test_texture_cpu(void)
     unsigned int face;
     unsigned int i;
     CHECK(fvm_graphics_device_config_init(&config) == FVM_OK);
+    layout.struct_size = sizeof(layout);
+    CHECK(fvm_graphics_texture_layout(4, 2, FVM_GRAPHICS_TEXTURE_2D, 0, &layout) == FVM_OK &&
+        layout.width == 4 && layout.bytes == 44 && layout.levels == 3);
+    CHECK(fvm_graphics_texture_layout(3, 2, FVM_GRAPHICS_TEXTURE_2D, 0, &layout) == FVM_INVALID_ARGUMENT &&
+        layout.width == 4 && layout.bytes == 44);
+    layout.struct_size = 0;
+    CHECK(fvm_graphics_texture_layout(2, 2, FVM_GRAPHICS_TEXTURE_CUBE, 0, &layout) == FVM_INVALID_ARGUMENT &&
+        layout.width == 4 && layout.bytes == 44);
     config.byte_limit = 180;
     config.buffer_limit = 3;
     CHECK(fvm_graphics_device_create_cpu(&config, &device) == FVM_OK);

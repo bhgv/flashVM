@@ -5,7 +5,7 @@
 R14 добавляет настоящее обнулённое плотное хранилище текстур поверх
 существующего ABI буферов провайдера. Каждая текстура занимает одну запись;
 лимиты объёма и числа записей общие с геометрией и парой поверхностей.
-Это переносимое промежуточное хранилище для будущих текстур Stage3D
+Это переносимое промежуточное хранилище для текстур Stage3D
 и загрузки GPU, не текстура видеокарты для выборки в шейдере.
 Не требуется изменения ABI провайдера или зависимостей GL/Vulkan.
 
@@ -14,7 +14,7 @@ cube — шесть квадратных граней. Ноль уровней �
 до 1x1, положительное число — её начало. Байты R,G,B,A по одному байту
 без выравнивания строк; сначала грани, затем уровни. У прямоугольного mip
 обе стороны делятся на два, каждая не меньше единицы. Номера граней 0..5;
-ориентацию назначит будущий гостевой адаптер. Нет неявной генерации mip,
+гостевой адаптер использует эти номера; ориентация выборки ещё не реализована. Нет неявной генерации mip,
 преобразования формата/альфы или распаковки ATF.
 
 Владелец вызывает create, info/level, upload, dispose. Токен текстуры
@@ -22,6 +22,7 @@ cube — шесть квадратных граней. Ноль уровней �
 текстурный API также отклоняет обычные, чужие, удалённые и потерянные
 токены. Потеря/удаление устройства освобождает текстуры и геометрию.
 
+- [fvm_graphics_texture_layout](FVM_GRAPHICS_TEXTURE_LAYOUT.ru.md)
 - [fvm_graphics_texture_create](FVM_GRAPHICS_TEXTURE_CREATE.ru.md)
 - [fvm_graphics_texture_info](FVM_GRAPHICS_TEXTURE_INFO.ru.md)
 - [fvm_graphics_texture_level](FVM_GRAPHICS_TEXTURE_LEVEL.ru.md)
@@ -31,9 +32,8 @@ cube — шесть квадратных граней. Ноль уровней �
 Независимый [тест C90](../tests/graphics_texture_fixture.inc) проверяет
 прямоугольную цепочку 4x2, все шесть граней cube 2x2, точные байты и откат,
 общий бюджет, старые и чужие токены, отказ пакета и внедрённый отказ
-независимого mock. Гостевые Texture/TextureBase, ввод BitmapData/ByteArray,
-преобразование BGRA, сжатые форматы, настоящие GPU-текстуры и выборка
-остаются открытыми.
+независимого mock. [Гостевые текстуры AS3](AVM2_STAGE3D_TEXTURES.ru.md) используют это хранилище.
+Сжатые форматы, настоящие GPU-текстуры и выборка остаются открытыми.
 
 <!-- source-links:start -->
 ## Исходники / Source declarations
@@ -47,6 +47,7 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_graphics_texture_create` | function | [include/flashvm/graphics_texture.h:52](../include/flashvm/graphics_texture.h#L52) |
 | `fvm_graphics_texture_dispose` | function | [include/flashvm/graphics_texture.h:89](../include/flashvm/graphics_texture.h#L89) |
 | `fvm_graphics_texture_info` | function | [include/flashvm/graphics_texture.h:61](../include/flashvm/graphics_texture.h#L61) |
+| `fvm_graphics_texture_layout` | function | [include/flashvm/graphics_texture.h:97](../include/flashvm/graphics_texture.h#L97) |
 | `fvm_graphics_texture_level` | function | [include/flashvm/graphics_texture.h:69](../include/flashvm/graphics_texture.h#L69) |
 | `fvm_graphics_texture_upload` | function | [include/flashvm/graphics_texture.h:81](../include/flashvm/graphics_texture.h#L81) |
 <!-- source-links:end -->

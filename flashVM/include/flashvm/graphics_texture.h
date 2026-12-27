@@ -88,6 +88,16 @@ FVM_API FVM_Result fvm_graphics_texture_upload(FVM_GraphicsDevice *device,
  * потерянный, просроченный или неверного типа токен недопустим. */
 FVM_API FVM_Result fvm_graphics_texture_dispose(FVM_GraphicsDevice *device, FVM_GraphicsHandle handle);
 
+/* EN: Compute the exact storage layout without a device or allocation.
+ * Dimension/face/level rules match create; caller supplies exact struct_size.
+ * On error out remains unchanged. Safe independent of device/thread.
+ * RU: Вычислить точную разметку без устройства и выделений.
+ * Правила размеров, граней и уровней совпадают с create; точный struct_size.
+ * При ошибке out неизменен. Не зависит от устройства и потока. */
+FVM_API FVM_Result fvm_graphics_texture_layout(unsigned int width, unsigned int height,
+    unsigned int faces, unsigned int levels, FVM_GraphicsTextureInfo *out);
+
+
 #ifdef __cplusplus
 }
 #endif
