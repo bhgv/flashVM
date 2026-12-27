@@ -1,5 +1,8 @@
 # Указатель C API FlashVM
 
+[Нативные программы AGAL1 (R14/R15)](GRAPHICS_PROGRAM.ru.md) · [Пример C90](../examples/embedding/graphics_program/README.ru.md).
+
+
 [Таблица нативного C API v1 (R55)](NATIVE_API.ru.md) · [Туториал C89](../examples/extending/native_api/README.ru.md).
 
 [Бинарный текст Base64/hex: общий C API (R53)](BINARY_TEXT.ru.md) · [Туториал C90](../examples/embedding/binary_text/README.ru.md).

@@ -1,5 +1,7 @@
 # Графическое устройство: первый слой C ABI (R12)
 
+[Нативные программы AGAL1 (R14/R15)](GRAPHICS_PROGRAM.ru.md).
+
 [Хранилище текстур RGBA8](GRAPHICS_TEXTURE.ru.md). Счётчик buffers включает записи staging.
 
 [English](GRAPHICS_DEVICE.md) · [Учебный пример](../examples/embedding/graphics_device/README.ru.md)

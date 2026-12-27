@@ -4,6 +4,10 @@
 
 [English](SWF13_3D_PROGRESS.md) · [Роадмап R01–R55](SWF13_3D_ROADMAP.ru.md)
 
+## 0.2689 — R14/R15 · Нативные пары программ AGAL1
+
+[Общий API](GRAPHICS_PROGRAM.ru.md) · [Пример](../examples/embedding/graphics_program/README.ru.md). Общая таблица ресурсов, транзакционная загрузка пары, проверка компонент, 31 прямая операция, CPU-вычислитель. Локально C90 и ASan/UBSan прошли; GLSL, семплеры, косвенная адресация, AS3 Program3D, GPU и отрисовка не готовы.
+
 ## 0.2688 — R14 · Текстуры AS3 (staging)
 
 [Текстуры AS3](AVM2_STAGE3D_TEXTURES.ru.md) · [Layout](FVM_GRAPHICS_TEXTURE_LAYOUT.ru.md). Управляемые Texture/CubeTexture, загрузка BitmapData и BGRA ByteArray, проверка точного размера mip-цепочки, общий C API и запись владения. ATF, сэмплинг, render-to-texture, premultiplied-alpha и GPU не завершены.

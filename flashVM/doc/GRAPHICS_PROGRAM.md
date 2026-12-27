@@ -1,0 +1,73 @@
+# Native AGAL1 program pairs (R14/R15)
+
+[Русский](GRAPHICS_PROGRAM.ru.md) · [Device](GRAPHICS_DEVICE.md) · [Tutorial](../examples/embedding/graphics_program/README.md)
+
+A program is an owner-thread resource in the same bounded token table as
+vertex/index buffers and staging textures. The C interface lets a future
+AVM2 interpreter and JIT binding, a DisVM host or an independent renderer
+use one decoder and reference evaluator. This version does not expose
+ActionScript Program3D yet.
+
+## Architecture and admitted subset
+
+The 7-byte AGAL1 header declares version and vertex/fragment stage; each
+instruction is exactly 24 bytes. Decode explicit little-endian fields into
+a fixed, typed intermediate plan. Admit 1–200 instructions per stage.
+Require direct sources, initialized temporary lanes, legal destination
+banks and a fully written output. Check each swizzle and the fragment's
+varying reads against the vertex's written lanes. Do not retain caller
+byte arrays. A rejected upload leaves the previous pair intact.
+
+Supported direct operations: mov, add, sub, mul, div, rcp, min, max,
+frc, sqt, rsq, pow, log, exp, nrm, sin, cos, crs, dp3, dp4, abs,
+neg, sat, m33, m44, m34, kil, sge, slt, sgn, seq, sne.
+The xyz results of nrm, crs, m33 and m34 must not write w.
+Matrix sources are consecutive direct constants; only selected rows
+are read. kil is fragment-only. Vertex banks: 8 attributes, 128 constants,
+8 temporaries, 8 varying outputs and op. Fragment banks: 28 constants,
+8 temporaries, 8 varying inputs and oc. No output register reads.
+
+CPU evaluation uses binary32 registers and double intermediates.
+Read only selected source lanes, copy result lanes after all operands have
+been evaluated, reject undefined domains, nonfinite reads and overflow.
+It is a finite reference, not a claim of bit-identical GPU precision.
+Fragment discard returns an explicit flag and zero outputs. Input and
+output are exact-size caller records, with no allocation in an invocation.
+
+The fixed plan pair is charged to the device budget even before upload.
+Replacement temporarily allocates one additional bounded scratch pair.
+The logical budget excludes allocator metadata and transient scratch.
+Programs occupy a resource slot and never call provider buffer operations.
+Loss/disposal frees them; restoration does not revive tokens. Neither
+shader source nor native provider handles escape the ABI.
+
+## API
+
+| Function | Responsibility |
+| --- | --- |
+| [fvm_graphics_program_create](FVM_GRAPHICS_PROGRAM_CREATE.md) | Create empty resource. |
+| [fvm_graphics_program_upload](FVM_GRAPHICS_PROGRAM_UPLOAD.md) | Decode and link atomically. |
+| [fvm_graphics_program_run](FVM_GRAPHICS_PROGRAM_RUN.md) | Evaluate a selected stage. |
+| [fvm_graphics_program_dispose](FVM_GRAPHICS_PROGRAM_DISPOSE.md) | Release a token. |
+
+Tests generate wire records from source recipes. They cover all listed
+opcodes, matrix rows, masks/swizzle, temporary aliasing, linking, malformed
+input, rejected replacement, undefined arithmetic, discard and loss.
+Sampling, indirect addressing, full historical AGAL validation rules,
+GLSL generation, AS3 Program3D, interpolation and drawing remain open.
+The current execution is independent of window systems and graphics SDKs.
+
+<!-- source-links:start -->
+## Исходники / Source declarations
+
+Ссылки ведут к объявлениям/определениям в текущем дереве исходников;
+номера строк обновляются скриптом `scripts/link_documentation_sources.py`.
+Source line links describe the current checkout, including in historical notes.
+
+| Символ / Symbol | Вид / Kind | Исходник / Source |
+| --- | --- | --- |
+| `fvm_graphics_program_create` | function | [include/flashvm/graphics_program.h:54](../include/flashvm/graphics_program.h#L54) |
+| `fvm_graphics_program_dispose` | function | [include/flashvm/graphics_program.h:84](../include/flashvm/graphics_program.h#L84) |
+| `fvm_graphics_program_run` | function | [include/flashvm/graphics_program.h:77](../include/flashvm/graphics_program.h#L77) |
+| `fvm_graphics_program_upload` | function | [include/flashvm/graphics_program.h:66](../include/flashvm/graphics_program.h#L66) |
+<!-- source-links:end -->

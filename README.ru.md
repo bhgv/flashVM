@@ -1,5 +1,8 @@
 [Глобальная справка всех компонентов](docs/GLOBAL_HELP.ru.md)
 
+[Нативные программы AGAL1 (R14/R15)](flashVM/doc/GRAPHICS_PROGRAM.ru.md) · [Пример C90](flashVM/examples/embedding/graphics_program/README.ru.md).
+
+
 [Простой редактора и неизменные кадры](disVM/runtime/EDITOR-IDLE.ru.md).
 
 [Курс ActionScript 3 с нуля](ide/as3/course/README.ru.md)
@@ -16,7 +19,7 @@
 
 [First steps / Первые шаги](README-FIRSTSTEPS.md) · [English](README-FIRSTSTEPS.en.md)
 
-Версия разработки **0.2687**. [English](README.md).
+Версия разработки **0.2689**. [English](README.md).
 [Сборка из исходников и запрет бинарей в Git](docs/SOURCE-ONLY.ru.md)
 
 [Стандартные курсоры](flashVM/doc/AVM2_MOUSE_CURSOR.ru.md) · [Формы SDL](flashVM/doc/AVM2_CURSOR_SDL.ru.md) · [Снимки собственных курсоров](flashVM/doc/AVM2_CURSOR_IMAGE.ru.md) · [MouseCursorData](flashVM/doc/AVM2_CURSOR_DATA.ru.md) · [AUTO по цели](flashVM/doc/FVM_INPUT_RESOLVE_CURSOR.ru.md) · [Нативные видеоплоскости StageVideo](flashVM/doc/STAGE_VIDEO_PLANES.ru.md) · [CPU-композиция StageVideo](flashVM/doc/FVM_STAGE_VIDEO_COMPOSITE.ru.md) · [События StageVideo](flashVM/doc/AVM2_STAGE_VIDEO_EVENTS.ru.md) · [Объекты StageVideo](flashVM/doc/AVM2_STAGE_VIDEO.ru.md).

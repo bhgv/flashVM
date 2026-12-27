@@ -12,12 +12,16 @@
 #define TOKEN_MAX 4294967295UL /* Same nonzero token space on ILP32/LP64 / Единый диапазон. */
 
 
-/* EN: One active entry owns its opaque provider buffer.
- * RU: Одна активная запись владеет непрозрачным буфером провайдера. */
+/* EN: One active entry owns either a provider buffer or a common resource.
+ * A nonzero token denotes a live entry, regardless of provider storage.
+ * RU: Одна активная запись владеет буфером провайдера или общим ресурсом.
+ * Ненулевой токен означает живую запись независимо от хранилища. */
 typedef struct DeviceBuffer
 {
-    void *native;         /* Provider resource, never returned / Ресурс провайдера. */
-    unsigned long token;  /* Valid when native is non-null / Действующий токен. */
+    void *native;                 /* Provider buffer or null / Буфер провайдера или null. */
+    void *local;                  /* Common payload or null / Общие данные или null. */
+    void (*local_dispose)(void *); /* Releases common payload / Удаляет общие данные. */
+    unsigned long token;          /* Nonzero for live entry / Ненулевой для живой записи. */
     size_t bytes;         /* Retained logical bytes / Удерживаемые байты. */
     FVM_GraphicsBufferKind kind; /* Immutable layout; zero RAW / Разметка. */
     size_t elements;      /* Typed element count / Число элементов. */
@@ -47,6 +51,28 @@ struct FVM_GraphicsDevice
 /* EN: Resolve live same-device handle or null, without provider callbacks.
  * RU: Разрешить живой свой токен или null без callback провайдера. */
 DeviceBuffer *fvm_graphics_device_lookup(FVM_GraphicsDevice *device, FVM_GraphicsHandle handle);
+
+
+/* EN: Preflight bytes and a vacant entry in an active owner-thread device.
+ * Return borrowed entry in out only on success. No allocation, reservation or
+ * provider callback; caller must not re-enter or mutate device before publish.
+ * RU: Проверить байты и свободную запись активного устройства потока владельца.
+ * Передать заимствованную запись в out только при успехе. Без выделения,
+ * резервирования или callback; до публикации нельзя менять устройство. */
+FVM_Result fvm_graphics_device_prepare_storage(FVM_GraphicsDevice *device,
+    size_t bytes, DeviceBuffer **out);
+
+
+/* EN: Publish a previously checked entry after successful resource creation.
+ * Caller sets exactly one owned native buffer or local payload with destructor.
+ * bytes is the preflighted retained size; out receives a new monotonic handle.
+ * No callback, allocation or failure. Only the device owner may call.
+ * RU: Опубликовать проверенную запись после успешного создания ресурса.
+ * Вызывающий задаёт ровно один нативный буфер или общие данные с деструктором.
+ * bytes — проверенный размер; out получает новый монотонный токен.
+ * Без callback, выделения и ошибок. Только поток владельца устройства. */
+void fvm_graphics_device_publish_storage(FVM_GraphicsDevice *device,
+    DeviceBuffer *entry, size_t bytes, FVM_GraphicsHandle *out);
 
 
 /* EN: Release one known live storage entry and update common counters.

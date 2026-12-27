@@ -13,13 +13,13 @@ extern "C"
 #define FVM_GRAPHICS_DEVICE_ABI 1UL          /* Provider contract / Договор провайдера. */
 #define FVM_GRAPHICS_DEVICE_MAX_DIM 4096U   /* Maximum side in pixels / Макс. сторона. */
 #define FVM_GRAPHICS_DEVICE_MAX_BYTES 268435456UL /* Retained payload cap / Предел данных. */
-#define FVM_GRAPHICS_DEVICE_MAX_RESOURCES 4096U   /* Live buffer cap / Предел буферов. */
+#define FVM_GRAPHICS_DEVICE_MAX_RESOURCES 4096U   /* Live resource cap / Предел ресурсов. */
 
 typedef struct FVM_GraphicsDevice FVM_GraphicsDevice; /* Opaque host-owned device / Устройство хоста. */
 
 
-/* EN: Unique buffer token for the lifetime of a device; zero is invalid.
- * RU: Уникальный токен буфера на время жизни устройства; ноль недопустим. */
+/* EN: Unique resource token for the lifetime of a device; zero is invalid.
+ * RU: Уникальный токен ресурса на время жизни устройства; ноль недопустим. */
 typedef struct FVM_GraphicsHandle
 {
     const FVM_GraphicsDevice *owner; /* Device identity, not a GPU object / Владелец. */
@@ -33,7 +33,7 @@ typedef struct FVM_GraphicsDeviceConfig
 {
     size_t struct_size;         /* Exact sizeof / Точный размер. */
     unsigned long byte_limit;   /* Positive, bounded / Положительный предел. */
-    unsigned int buffer_limit;  /* Positive, bounded / Предел числа буферов. */
+    unsigned int buffer_limit;  /* Positive, bounded / Предел числа ресурсов. */
 } FVM_GraphicsDeviceConfig;
 
 
@@ -149,14 +149,14 @@ FVM_API FVM_Result fvm_graphics_device_readback(FVM_GraphicsDevice *device, void
 FVM_API FVM_Result fvm_graphics_buffer_create(FVM_GraphicsDevice *device, size_t bytes, FVM_GraphicsHandle *out);
 
 
-/* EN: Upload a copied range into a live same-device non-texture buffer; zero bytes permits null data.
- * RU: Скопировать диапазон в живой свой буфер (не текстуру); ноль байт допускает null data. */
+/* EN: Upload a copied range into a live same-device buffer (not textures or programs); zero bytes permits null data.
+ * RU: Скопировать диапазон в живой свой буфер (не текстуру/программу); ноль байт допускает null data. */
 FVM_API FVM_Result fvm_graphics_buffer_upload(FVM_GraphicsDevice *device, FVM_GraphicsHandle handle,
     size_t offset, const void *data, size_t bytes);
 
 
-/* EN: Release buffer and invalidate handle; rejects foreign/expired/texture handles.
- * RU: Освободить буфер и аннулировать токен; чужие/истёкшие/текстуры отклоняются. */
+/* EN: Release buffer and invalidate handle; rejects foreign/expired/texture/program handles.
+ * RU: Освободить буфер и аннулировать токен; чужие/истёкшие/текстуры/программы отклоняются. */
 FVM_API FVM_Result fvm_graphics_buffer_dispose(FVM_GraphicsDevice *device, FVM_GraphicsHandle handle);
 
 

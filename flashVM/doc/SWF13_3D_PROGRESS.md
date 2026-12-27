@@ -4,6 +4,10 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2689 — R14/R15 · Native AGAL1 program pairs
+
+[Common API](GRAPHICS_PROGRAM.md) · [Tutorial](../examples/embedding/graphics_program/README.md). Shared resource table, transactional pair upload, lane validation, 31 direct operations and CPU reference. Local C90 and ASan/UBSan checks passed; GLSL, samplers, indirect addressing, AS3 Program3D, GPU and draw remain open.
+
 ## 0.2688 — R14 · Managed AS3 staging textures
 
 [AS3 textures](AVM2_STAGE3D_TEXTURES.md) · [Layout](FVM_GRAPHICS_TEXTURE_LAYOUT.md). Managed Texture/CubeTexture, BitmapData and BGRA ByteArray upload, exact mip layout query, shared C API and owner lease. ATF, sampling, render-to-texture, premultiplied-alpha compatibility and GPU remain open.

@@ -1,0 +1,292 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Exact AGAL1 wire decoder and lane-level straight-line validation.
+ * RU: Точный декодер AGAL1 и проверка компонент линейной программы.
+ */
+#include "agal_private.h"
+#include <string.h>
+
+
+/* EN: Read unaligned little-endian uint32 without host byte-order assumptions.
+ * RU: Прочитать невыровненный uint32 little endian независимо от хоста. */
+static unsigned long word(const unsigned char *p)
+{
+    return (unsigned long)p[0] | ((unsigned long)p[1] << 8) |
+        ((unsigned long)p[2] << 16) | ((unsigned long)p[3] << 24);
+}
+
+
+/* EN: Test whether an unused operand consists entirely of zero bytes.
+ * RU: Проверить нулевые байты неиспользуемого операнда. */
+static int zero_bytes(const unsigned char *p, unsigned int count)
+{
+    unsigned int i;
+    for (i = 0; i < count; ++i)
+    {
+        if (p[i])
+        {
+            return 0;
+        }
+    }
+    return 1;
+}
+
+
+/* EN: Return number of actual sources; zero means unknown or unsupported.
+ * RU: Вернуть число источников; ноль для неизвестной или неподдержанной команды. */
+unsigned int fvm_agal_arity(unsigned int op)
+{
+    if (op <= AGAL_M34 || op == AGAL_KIL || (op >= AGAL_SGE && op <= AGAL_SNE))
+    {
+        switch (op)
+        {
+        case AGAL_MOV: case AGAL_RCP: case AGAL_FRC: case AGAL_SQT:
+        case AGAL_RSQ: case AGAL_LOG: case AGAL_EXP: case AGAL_NRM:
+        case AGAL_SIN: case AGAL_COS: case AGAL_ABS: case AGAL_NEG:
+        case AGAL_SAT: case AGAL_KIL: case AGAL_SGN:
+            return 1U;
+        default:
+            return 2U;
+        }
+    }
+    return 0U;
+}
+
+
+/* EN: Identify read lanes before swizzle for direct scalar/vector operations.
+ * RU: Определить читаемые компоненты до применения swizzle. */
+unsigned int fvm_agal_read_mask(unsigned int op, unsigned int mask)
+{
+    switch (op)
+    {
+    case AGAL_NRM: case AGAL_CRS: case AGAL_DP3: case AGAL_M33:
+        return AGAL_XYZ;
+    case AGAL_DP4: case AGAL_M44: case AGAL_M34: case AGAL_KIL:
+        return AGAL_ALL;
+    default:
+        return mask;
+    }
+}
+
+
+/* EN: Compute the mask in the original register after swizzle.
+ * RU: Вычислить маску исходного регистра через swizzle. */
+static unsigned int selected(unsigned int swizzle, unsigned int mask)
+{
+    unsigned int i;
+    unsigned int result = 0;
+    for (i = 0; i < 4U; ++i)
+    {
+        if (mask & (1U << i))
+        {
+            result |= 1U << ((swizzle >> (2U * i)) & 3U);
+        }
+    }
+    return result;
+}
+
+
+/* EN: Read a direct source and validate every referenced lane of one row.
+ * RU: Прочитать прямой источник и проверить компоненты одной строки. */
+static FVM_Result source(const unsigned char *p, AgalSource *out, AgalPlan *plan,
+    const unsigned char *temps, unsigned int mask, unsigned int row)
+{
+    unsigned int reg = p[0] + ((unsigned int)p[1] << 8);
+    unsigned int type = p[4];
+    unsigned int lanes = selected(p[3], mask);
+    if (p[7] & AGAL_INDIRECT_FLAG)
+    {
+        return FVM_UNSUPPORTED;
+    }
+    if (p[2] || p[5] || p[6] || p[7] || reg > 127U || row > 127U - reg)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    reg += row;
+    switch (type)
+    {
+    case AGAL_ATTRIBUTE:
+        if (plan->stage || reg >= FVM_GRAPHICS_AGAL_ATTRIBUTES)
+        {
+            return FVM_INVALID_ARGUMENT;
+        }
+        break;
+    case AGAL_CONSTANT:
+        if (reg >= (plan->stage ? AGAL_FRAGMENT_CONSTANTS : FVM_GRAPHICS_AGAL_CONSTANTS))
+        {
+            return FVM_INVALID_ARGUMENT;
+        }
+        break;
+    case AGAL_TEMP:
+        if (reg >= AGAL_TEMPS || (temps[reg] & lanes) != lanes)
+        {
+            return FVM_INVALID_ARGUMENT;
+        }
+        break;
+    case AGAL_VARYING:
+        if (!plan->stage || reg >= FVM_GRAPHICS_AGAL_VARYINGS)
+        {
+            return FVM_INVALID_ARGUMENT;
+        }
+        plan->reads[reg] |= (unsigned char)lanes;
+        break;
+    default:
+        return FVM_INVALID_ARGUMENT;
+    }
+    out->reg = p[0];
+    out->type = (unsigned char)type;
+    out->swizzle = p[3];
+    return FVM_OK;
+}
+
+
+/* EN: Validate destination without making its lanes readable early.
+ * RU: Проверить назначение, не делая его компоненты читаемыми раньше времени. */
+static int destination(const unsigned char *p, AgalInstruction *ins, unsigned int stage)
+{
+    unsigned int type = p[3];
+    unsigned int reg = p[0];
+    unsigned int mask = p[2];
+    if (p[1] || !mask || mask > AGAL_ALL ||
+        !((type == AGAL_TEMP && reg < AGAL_TEMPS) ||
+          (type == AGAL_OUTPUT && !reg) ||
+          (type == AGAL_VARYING && !stage && reg < FVM_GRAPHICS_AGAL_VARYINGS)))
+    {
+        return 0;
+    }
+    if ((ins->opcode == AGAL_NRM || ins->opcode == AGAL_CRS ||
+         ins->opcode == AGAL_M33 || ins->opcode == AGAL_M34) && (mask & 8U))
+    {
+        return 0;
+    }
+    ins->reg = (unsigned char)reg;
+    ins->mask = (unsigned char)mask;
+    ins->type = (unsigned char)type;
+    return 1;
+}
+
+
+/* EN: Decode one record and validate all sources before destination publication.
+ * RU: Декодировать одну команду, проверяя источники до публикации назначения. */
+static FVM_Result instruction(const unsigned char *p, AgalPlan *plan,
+    AgalInstruction *ins, unsigned char *temps, unsigned int *output)
+{
+    unsigned long opcode = word(p);
+    unsigned int arity = opcode <= AGAL_SNE ? fvm_agal_arity((unsigned int)opcode) : 0U;
+    unsigned int read_mask;
+    unsigned int row;
+    FVM_Result result;
+    if (!arity)
+    {
+        return FVM_UNSUPPORTED;
+    }
+    ins->opcode = (unsigned char)opcode;
+    if (opcode == AGAL_KIL)
+    {
+        if (!plan->stage || !zero_bytes(p + 4, 4))
+        {
+            return FVM_INVALID_ARGUMENT;
+        }
+    }
+    else if (!destination(p + 4, ins, plan->stage))
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    read_mask = fvm_agal_read_mask((unsigned int)opcode, ins->mask);
+    result = source(p + 8, &ins->a, plan, temps, read_mask, 0);
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    if (arity == 1U)
+    {
+        if (!zero_bytes(p + 16, 8))
+        {
+            return FVM_INVALID_ARGUMENT;
+        }
+    }
+    else if (opcode >= AGAL_M33 && opcode <= AGAL_M34)
+    {
+        /* EN: Direct matrix rows must be consecutive constants.
+         * RU: Строки прямой матрицы — последовательные константы. */
+        if (p[20] != AGAL_CONSTANT)
+        {
+            return FVM_INVALID_ARGUMENT;
+        }
+        for (row = 0; row < 4U; ++row)
+        {
+            if (ins->mask & (1U << row))
+            {
+                result = source(p + 16, &ins->b, plan, temps, read_mask, row);
+                if (result != FVM_OK)
+                {
+                    return result;
+                }
+            }
+        }
+    }
+    else
+    {
+        result = source(p + 16, &ins->b, plan, temps, read_mask, 0);
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+    }
+    if (opcode != AGAL_KIL)
+    {
+        if (ins->type == AGAL_TEMP)
+        {
+            temps[ins->reg] |= ins->mask;
+        }
+        else if (ins->type == AGAL_VARYING)
+        {
+            plan->writes[ins->reg] |= ins->mask;
+        }
+        else
+        {
+            *output |= ins->mask;
+        }
+    }
+    return FVM_OK;
+}
+
+
+/* EN/RU: Contract/Договор — agal_private.h. */
+FVM_Result fvm_agal_decode(const void *data, size_t bytes, unsigned int stage, AgalPlan *plan)
+{
+    const unsigned char *p = (const unsigned char *)data;
+    unsigned char temps[AGAL_TEMPS];
+    unsigned int output = 0;
+    unsigned int i;
+    size_t count;
+    FVM_Result result;
+    if (!p || !plan || stage > 1U || bytes < AGAL_HEADER_BYTES ||
+        p[0] != AGAL_MAGIC || p[5] != AGAL_STAGE_MARKER || p[6] != stage)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    if (word(p + 1) != AGAL_VERSION)
+    {
+        return FVM_UNSUPPORTED;
+    }
+    count = (bytes - AGAL_HEADER_BYTES) / AGAL_RECORD_BYTES;
+    if (!count || count > AGAL_MAX_INSTRUCTIONS ||
+        (bytes - AGAL_HEADER_BYTES) % AGAL_RECORD_BYTES)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    memset(plan, 0, sizeof(*plan));
+    memset(temps, 0, sizeof(temps));
+    plan->stage = stage;
+    plan->count = (unsigned int)count;
+    p += AGAL_HEADER_BYTES;
+    for (i = 0; i < plan->count; ++i, p += AGAL_RECORD_BYTES)
+    {
+        result = instruction(p, plan, plan->code + i, temps, &output);
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+    }
+    return output == AGAL_ALL ? FVM_OK : FVM_INVALID_ARGUMENT;
+}
