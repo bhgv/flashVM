@@ -14,6 +14,11 @@ namespace fvm_avm2
  * RU: Перевести имя члена AS3 в имя обработчика общей службы. */
 const char *legacy_service_name(GlobalNative id, const char *name);
 
+
+/* EN: Admit the FP11.0 dispose trait by context's active calling movie.
+ * RU: Допустить трейт dispose FP11.0 по активному вызывающему фильму context. */
+bool net_stream_dispose_admitted(FVM_Context *context);
+
 /* [GC:] EN: Borrow the rooted receiver's current callback object, or the receiver by default.
  * RU: Заимствовать текущий объект обработчиков получателя или сам получатель по умолчанию. */
 FVM_Object *connection_client(FVM_Object &receiver);

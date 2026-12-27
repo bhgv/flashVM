@@ -3,6 +3,7 @@
  * RU: Разрешать публичные динамические ключи без доступа к фиксированному хранилищу.
  */
 #include "library_microphone_enhanced.hpp"
+#include "library_connections.hpp"
 #include "stage_video_objects.hpp"
 #include "socket.hpp"
 #include "proxy.hpp"
@@ -193,6 +194,11 @@ FVM_Result Activation::has_public_member(const FVM_Value &receiver, const FVM_Va
     if (enhanced_microphone_trait(library, native, name))
     {
         present = enhanced_microphone_admitted(context);
+        return FVM_OK;
+    }
+    if (library == NativeNetStream && core_name(name, "dispose"))
+    {
+        present = net_stream_dispose_admitted(context);
         return FVM_OK;
     }
     if (library == NativeSocket)

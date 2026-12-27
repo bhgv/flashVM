@@ -3,6 +3,7 @@
  * RU: Согласовывать рефлексию Object с отдельной таблицей динамических свойств AVM2.
  */
 #include "library_microphone_enhanced.hpp"
+#include "library_connections.hpp"
 #include "stage_video_objects.hpp"
 #include "socket.hpp"
 #include "fte_line_display.hpp"
@@ -159,6 +160,18 @@ FVM_Result ObjectPropertyOperation::call(const FVM_Value &receiver, const FVM_Va
             fvm_value_undefined(&out);
             return fixed ? FVM_OK : raise_error(context, NativeReferenceError,
                 "Cannot enumerate an unavailable microphone member", FVM_AVM2_SEALED_WRITE_ERROR);
+        }
+        fvm_value_boolean(&out, fixed && core_name(name, "hasOwnProperty"));
+        return FVM_OK;
+    }
+    if (graphic_data == NativeNetStream && core_name(key, "dispose"))
+    {
+        const bool fixed = net_stream_dispose_admitted(context);
+        if (write)
+        {
+            fvm_value_undefined(&out);
+            return fixed ? FVM_OK : raise_error(context, NativeReferenceError,
+                "Cannot enumerate an unavailable NetStream member", FVM_AVM2_SEALED_WRITE_ERROR);
         }
         fvm_value_boolean(&out, fixed && core_name(name, "hasOwnProperty"));
         return FVM_OK;

@@ -3,6 +3,8 @@
  * RU: Хранить клиентов обработчиков и разрешения доменов на типизированных соединениях.
  */
 #include "library_connections.hpp"
+#include "builtin_version.hpp"
+#include "domain_resource.hpp"
 #include "abc_ids.h"
 #include "activation.hpp"
 #include "bound_method.hpp"
@@ -53,6 +55,14 @@ bool granted(const FVM_Object *domains, const char *domain)
     return domains && (domains->properties.find(domain) != domains->properties.end() ||
                        domains->properties.find("*") != domains->properties.end());
 }
+}
+
+
+/* EN/RU: See library_connections.hpp. / См. library_connections.hpp. */
+bool net_stream_dispose_admitted(FVM_Context *context)
+{
+    const FVM_AVM2Movie *movie = fvm_avm2_domain_plan(context->avm2_calling_movie);
+    return movie && native_api_level(movie->swf_version, movie->api_profile) >= FVM_AVM2_API_FP11_0;
 }
 
 

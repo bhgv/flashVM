@@ -26,7 +26,13 @@ package
             connection = new NetConnection();
             connection.connect(null);
             stream = new NetStream(connection);
-            if (!("dispose" in stream))
+            var available:Boolean = "dispose" in stream;
+            if (stream.hasOwnProperty("dispose") != available || stream.propertyIsEnumerable("dispose"))
+            {
+                trace("reflection error");
+                return;
+            }
+            if (!available)
             {
                 trace("hidden");
                 return;
