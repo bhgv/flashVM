@@ -4,6 +4,7 @@
  */
 #include "avm2_fixture.hpp"
 #include "avm2_fte_line_checks.hpp"
+#include "avm2_fte_bidi_checks.hpp"
 #include "avm2_fte_aligned_tab_checks.hpp"
 #include "../src/avm2/font_lookup.h"
 #include "../src/avm2/initializer.hpp"
@@ -95,7 +96,8 @@ bool run(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes &image,
         fvm_execution_get_stats(context, &stats) == FVM_OK &&
         (native ? fvm_jit_available() && stats.native_entries && !stats.interpreter_entries && !stats.fallbacks :
             !stats.native_entries && stats.interpreter_entries) &&
-        avm2_fte_line_test::check(context, output.root);
+        (avm2_fte_bidi_test::is_document(output.root) ? avm2_fte_bidi_test::run(context, output.root) :
+            avm2_fte_line_test::check(context, output.root));
     if (passed)
     {
         std::printf("Device FontMetrics and FTE line layout mode %d on %s, %lu native entries\n",

@@ -19,10 +19,10 @@ Use a line from [TextBlock.createTextLine](AVM2_SWF10_TEXT_LINE.md). Atom indice
 | `getAtomTextBlockEndIndex(atomIndex:int):int` | Exclusive UTF-16 end in the block. |
 | `getAtomIndexAtCharIndex(charIndex:int):int` | Matching atom, or −1 for a character outside the stored shaped span (including hard breaks). |
 | `getAtomIndexAtPoint(stageX:Number, stageY:Number):int` | Stage-coordinate hit in a logical box using the native inverse 2D/spatial projection. Half-open rectangles, zero-width atoms do not hit. Singular projection, nonfinite point and outside return −1. |
-| `getAtomBidiLevel(atomIndex:int):int` | Actual admitted level 0; the compositor rejects nonzero levels. |
+| `getAtomBidiLevel(atomIndex:int):int` | Actual resolved glyph-cluster embedding level. |
 | `getAtomTextRotation(atomIndex:int):String` | Resolved rotate0 in the admitted horizontal profile. |
 | `getAtomGraphic(atomIndex:int):DisplayObject` | Null in this character-only profile, which rejects GraphicElement. |
-| `getAtomWordBoundaryOnLeft(atomIndex:int):Boolean` | Word boundary at the atom start in the full leaf. The first atom of a wrapped line need not begin a word. |
+| `getAtomWordBoundaryOnLeft(atomIndex:int):Boolean` | Word boundary on the visual left: logical start for even levels, logical end for odd levels. The first atom of a wrapped LTR line need not begin a word. |
 
 Invalid atom indices raise RangeError. STATIC rejects atom queries and atomCount with Error. Ordinary invalid and user-invalid lines keep their old atom and contour snapshots until replaced or frozen. Querying the old snapshot does not claim that it matches edited content. Rectangle values are new objects; modifying one never changes the snapshot. No GTK/system font search dependency is added.
 
@@ -32,13 +32,35 @@ Invalid atom indices raise RangeError. STATIC rejects atom queries and atomCount
 
 Setting static detaches the line, clears block and neighbor links, drops its atom metadata and invalidates any remaining suffix. The line's original native contours, display transform, guest children and userData remain, allowing persistent scene decoration without paragraph or atom ownership. A static line cannot change validity again. Null labels and forbidden transitions raise ArgumentError. Native work/resource errors propagate separately. Guest children can now be added/removed using ordinary DisplayObjectContainer methods; TextLine still has no public graphics pen.
 
+## Bidirectional complete lines
+
+The common FriBidi/HarfBuzz layout supplies glyphs in visual order and
+their resolved levels. For a complete paragraph in one line, the atom
+snapshot collects visual pen intervals, then enumerates their logical UTF-16
+ranges; visual positions are not inferred by reversing characters. In
+the native FlashVM profile rows have logical order even when x decreases.
+Word-boundary-on-left uses the logical end for odd levels. Clusters must
+remain contiguous in visual order and at one resolved level; a grapheme
+split between clusters can merge only with adjacent geometry and a common
+level. A nonzero-level paragraph that wraps, contains a tab or a hard
+separator, or is entered at a nonzero offset remains unsupported. A
+nonzero base level uses the same composer with explicit RTL base direction.
+Historical Player atom ordering and exact caret semantics in bidi are
+not yet independently established.
+
+[Source-only bidi tutorial](../examples/actionscript/swf10_font_metrics/BidiMovie.as)
+checks mixed directions, real logical ranges, visual hit tests and rollback
+on a requested wrap; [host checks](../tests/avm2_fte_bidi_checks.hpp)
+repeat C queries after GC and verify independently owned contour pixels.
+
 ## Internal C90 entry points
 
 Include [fte_atoms.h](../src/avm2/fte_atoms.h) and [fte_line_chain.h](../src/avm2/fte_line_chain.h). These remain internal APIs. The interpreter and native JIT adapters use them; do not export them as a stable embedding ABI yet.
 
 - `fvm_fte_compose_line_atoms(context, movie, element, start, width, fit, out, atoms)`: equivalent to the [detached line compositor](AVM2_FTE_LINE_LAYOUT.md), adding the caller-owned `FVM_FTEAtomTable *` output. Borrow rooted same-context input on the owner thread. Outputs must be unused storage; success with a composed line transfers two independently owned results. Complete/insufficient width transfer neither handle. Failures leave both outputs unchanged. No guest callbacks or scene writes. An atom snapshot rejects a start within a full-source grapheme even if it is at a scalar boundary.
+- `fvm_fte_compose_line_bidi(context, movie, element, start, width, fit, base_level, out, atoms)`: explicit paragraph base level 0 or 1; ownership and transactional contract match compose_line_atoms. See complete-line admission above.
 - `fvm_fte_atom_table_count(table)`, `fvm_fte_atom_table_get(table, index, out)`, `fvm_fte_atom_table_destroy(table)`: count (null yields zero), copy one row by index or destroy owned table (null allowed). Independent of the VM, immutable readers may share it until release. Dispose the line layout separately with [fvm_fte_line_layout_dispose](AVM2_FTE_MIXED_PAINT.md#native-c90-api).
-- `fvm_fte_line_atom_count(context, line, out)` and `fvm_fte_line_atom(context, line, index, out)`: borrow rooted owner-local line; return count or copy a logical atom. [`FVM_FTEAtom`](../src/avm2/fte_atoms.h#L16) holds begin/end, x/y, width/height and word_boundary (0 or 1).
+- `fvm_fte_line_atom_count(context, line, out)` and `fvm_fte_line_atom(context, line, index, out)`: borrow rooted owner-local line; return count or copy a logical atom. [`FVM_FTEAtom`](../src/avm2/fte_atoms.h#L16) holds begin/end, x/y, width/height, word_boundary (0 or 1), and resolved bidi_level.
 - `fvm_fte_line_atom_at_char(context, line, index, out)` and `fvm_fte_line_atom_at_point(context, line, stage_x, stage_y, out)`: use counted UTF-16 index or Stage pixels. [FVM_OK](../include/flashvm/flashvm.h#L44) sets a signed index or −1 for a miss. Budgeted work, no guest callbacks.
 - `fvm_fte_set_line_validity(context, line, value)`: borrow rooted local line and counted String; copy non-context labels before publishing. See transitions above. [FVM_OK](../include/flashvm/flashvm.h#L44) updates line and block links consistently.
 
@@ -46,7 +68,7 @@ Scene queries and setter run on the owner thread. [FVM_INVALID_ARGUMENT](../incl
 
 ## Limits and related sources
 
-This series admits an explicit LTR leaf or [homogeneous group](AVM2_FTE_GROUP_LAYOUT.md) with one font, not general multi-run FTE. Exact historical atom bounds (ink vs logical coverage), end-index behavior, line reuse and validity/error sequencing require a historical runtime oracle. No fake atom data for mixed content, no full possiblyInvalid/recreateTextLine reuse, no inline graphic or event mirror, [TextBlock-wide navigation](AVM2_FTE_BOUNDARY.md) covers the valid composed prefix. Font support is required for composition, but no new optional font dependency is introduced.
+The LTR profile admits an explicit leaf or [homogeneous group](AVM2_FTE_GROUP_LAYOUT.md); nonzero bidi levels are also admitted for a complete one-line paragraph with no tabs or justification. Exact historical atom bounds (ink vs logical coverage), end-index behavior, line reuse and validity/error sequencing require a historical runtime oracle. No fake atom data for mixed content, no full possiblyInvalid/recreateTextLine reuse, no inline graphic or event mirror, [TextBlock-wide navigation](AVM2_FTE_BOUNDARY.md) covers the valid composed prefix. Font support is required for composition, but no new optional font dependency is introduced.
 
 [Mixed font faces and sizes](AVM2_FTE_MIXED_FACES.md) are admitted with common shaping policy. [Mixed colors and opacity](AVM2_FTE_MIXED_PAINT.md) use distinct native paint paths; other mixed policies remain open.
 
@@ -62,16 +84,17 @@ Source line links describe the current checkout, including in historical notes.
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
 | `FVM_ERROR` | enum constant | [include/flashvm/flashvm.h:45](../include/flashvm/flashvm.h#L45) |
-| `fvm_fte_atom_table_count` | function | [src/avm2/fte_atoms.h:121](../src/avm2/fte_atoms.h#L121) |
-| `fvm_fte_atom_table_destroy` | function | [src/avm2/fte_atoms.h:123](../src/avm2/fte_atoms.h#L123) |
-| `fvm_fte_atom_table_get` | function | [src/avm2/fte_atoms.h:122](../src/avm2/fte_atoms.h#L122) |
-| `fvm_fte_compose_line_atoms` | function | [src/avm2/fte_atoms.h:35](../src/avm2/fte_atoms.h#L35) |
-| `fvm_fte_line_atom` | function | [src/avm2/fte_atoms.h:134](../src/avm2/fte_atoms.h#L134) |
-| `fvm_fte_line_atom_at_char` | function | [src/avm2/fte_atoms.h:135](../src/avm2/fte_atoms.h#L135) |
-| `fvm_fte_line_atom_at_point` | function | [src/avm2/fte_atoms.h:136](../src/avm2/fte_atoms.h#L136) |
-| `fvm_fte_line_atom_count` | function | [src/avm2/fte_atoms.h:133](../src/avm2/fte_atoms.h#L133) |
+| `fvm_fte_atom_table_count` | function | [src/avm2/fte_atoms.h:134](../src/avm2/fte_atoms.h#L134) |
+| `fvm_fte_atom_table_destroy` | function | [src/avm2/fte_atoms.h:136](../src/avm2/fte_atoms.h#L136) |
+| `fvm_fte_atom_table_get` | function | [src/avm2/fte_atoms.h:135](../src/avm2/fte_atoms.h#L135) |
+| `fvm_fte_compose_line_atoms` | function | [src/avm2/fte_atoms.h:36](../src/avm2/fte_atoms.h#L36) |
+| `fvm_fte_compose_line_bidi` | function | [src/avm2/fte_atoms.h:125](../src/avm2/fte_atoms.h#L125) |
+| `fvm_fte_line_atom` | function | [src/avm2/fte_atoms.h:147](../src/avm2/fte_atoms.h#L147) |
+| `fvm_fte_line_atom_at_char` | function | [src/avm2/fte_atoms.h:148](../src/avm2/fte_atoms.h#L148) |
+| `fvm_fte_line_atom_at_point` | function | [src/avm2/fte_atoms.h:149](../src/avm2/fte_atoms.h#L149) |
+| `fvm_fte_line_atom_count` | function | [src/avm2/fte_atoms.h:146](../src/avm2/fte_atoms.h#L146) |
 | `fvm_fte_line_layout_dispose` | function | [src/avm2/fte_line_layout.h:102](../src/avm2/fte_line_layout.h#L102) |
-| `fvm_fte_set_line_validity` | function | [src/avm2/fte_line_chain.cpp:402](../src/avm2/fte_line_chain.cpp#L402) |
+| `fvm_fte_set_line_validity` | function | [src/avm2/fte_line_chain.cpp:411](../src/avm2/fte_line_chain.cpp#L411) |
 | `FVM_FTEAtom` | struct | [src/avm2/fte_atoms.h:16](../src/avm2/fte_atoms.h#L16) |
 | `FVM_FTEAtomTable` | struct | [src/avm2/fte_atoms_snapshot.hpp:13](../src/avm2/fte_atoms_snapshot.hpp#L13) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |

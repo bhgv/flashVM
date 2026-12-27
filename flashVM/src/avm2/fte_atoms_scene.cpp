@@ -25,6 +25,7 @@ enum AtomField
     AtomWidth,    /* Pen advance / Продвижение пера. */
     AtomHeight,   /* Logical line height / Логическая высота строки. */
     AtomWord,     /* Word boundary on left / Граница слова слева. */
+    AtomLevel,    /* Resolved bidi level / Уровень bidi. */
     AtomFields   /* Values per row / Значений на запись. */
 };
 const size_t MaxAtoms = 4096; /* Bounded leaf scalar count / Ограниченный размер листа. */
@@ -65,6 +66,7 @@ void read_atom(const VectorValue &vector, size_t i, FVM_FTEAtom &atom)
     atom.width = row[AtomWidth].number;
     atom.height = row[AtomHeight].number;
     atom.word_boundary = row[AtomWord].number != 0;
+    atom.bidi_level = static_cast<unsigned int>(row[AtomLevel].number);
 }
 
 
@@ -120,6 +122,7 @@ FVM_Result make_fte_atom_vector(FVM_Context *context, const FVM_FTEAtomTable *at
         row[AtomWidth] = number(atom.width);
         row[AtomHeight] = number(atom.height);
         row[AtomWord] = number(atom.word_boundary);
+        row[AtomLevel] = number(atom.bidi_level);
     }
     out = created;
     return FVM_OK;

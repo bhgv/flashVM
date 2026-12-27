@@ -1,0 +1,8 @@
+mixed 4 4 48 0 24 12 36
+levels 0 1 1 0
+logical 1 2 2 2
+wrap rejected true valid
+rtl 2 24 12 0 1 1
+word false true
+point 1 0 -1
+complete true complete

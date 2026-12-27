@@ -4,6 +4,23 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2630 — R08 · Bidirectional FTE complete paragraphs
+
+The shared FriBidi/HarfBuzz layout supplies visual glyph order and
+embedding levels instead of assuming LTR. The detached atom table and
+managed numeric rows retain actual levels, logical UTF-16 ranges, visual
+pen positions and the direction-sensitive word boundary on the left.
+A base level of 1 uses the same composer with RTL direction. Complete
+one-line paragraphs with no tabs/justification are admitted; wrapped
+bidi needs full paragraph context across calls and is still refused.
+The [new source-only SWF](../examples/actionscript/swf10_font_metrics/BidiMovie.as)
+and [C regression](../tests/avm2_fte_bidi_checks.hpp) check mixed levels,
+logical ranges, visual hit tests, chain rollback and actual contour pixels
+after GC. The fixture font gains two codepoint mappings to existing
+original shapes, not a binary resource. The optional source CTest runs
+both ASC variants and execution modes. Historical ordering and caret
+equivalence remain open. Local executor remains unavailable.
+
 ## 0.2629 — R08 · Canonical boolean XOR and B2I instructions
 
 The private typed C90 decoder and evaluator now admit XOR and B2I

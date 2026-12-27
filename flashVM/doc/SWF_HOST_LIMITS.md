@@ -247,6 +247,8 @@ Use a stable ID, series/commit or run, date, exact attempted operation, observed
 
 | L174 / 0.2629 | The finite CPU XOR/B2I profile supports canonical boolean cells; raw noncanonical values fail the operation without replacing a published target. | Historical results for raw values, vector comparisons and ANY/ALL are unverified. Local executor remains offline. ARM64 attempt 1 caught a nonconstant aggregate initializer in the C90 regression; replace it with an assignment and repeat strict checks before publication. |
 
+| L175 / 0.2630 | FTE admits actual bidi in a complete one-line paragraph, retaining visual positions and levels; logical row order is an explicit FlashVM profile. | Wrapped/multiple paragraphs, tabs/justification with nonzero levels, base levels above 1 and historical atom ordering/caret semantics remain open. Local executor offline; font-enabled CI. The CMake 3.10.3 run caught a multi-target --build invocation; replaced it with one target per call in CI and both tutorials. |
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

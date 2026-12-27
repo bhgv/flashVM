@@ -21,7 +21,7 @@ TextBlock(content:ContentElement = null, tabStops:Vector.<TabStop> = null,
 | textJustifier | TextJustifier | Чтение/запись: независимая копия настроек. Null в конструкторе выбирает SpaceJustifier("en"). |
 | lineRotation | String | Чтение/запись: rotate0, rotate90, rotate180, rotate270. |
 | baselineZero | String | Чтение/запись: именованная базовая линия (не useDominantBaseline). |
-| bidiLevel | int | Чтение/запись: неотрицательный уровень вложения. |
+| bidiLevel | int | Чтение/запись: неотрицательный уровень вложения; компоновка принимает 0 или 1, ненулевые уровни в [полном однострочном абзаце](AVM2_FTE_ATOMS.ru.md). |
 | applyNonLinearFontScaling | Boolean | Чтение/запись: запрошенная политика масштабирования. |
 | baselineFontDescription | FontDescription | Чтение/запись: удерживаемое описание или null. |
 | baselineFontSize | Number | Чтение/запись: неотрицательный размер в пикселях. |

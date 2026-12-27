@@ -16,7 +16,10 @@ def face():
     order = [".notdef", "peak", "box"]
     builder = FontBuilder(1000, isTTF=False)
     builder.setupGlyphOrder(order)
-    builder.setupCharacterMap({65: "peak", 0x411: "box", 0x1F7E5: "box"})
+    # EN: Map two RTL scalars to distinct synthetic outlines for visual-order tests.
+    # RU: Два RTL-скаляра с разными тестовыми контурами для проверки визуального порядка.
+    builder.setupCharacterMap({65: "peak", 0x411: "box", 0x05D0: "peak",
+                               0x05D1: "box", 0x1F7E5: "box"})
     builder.setupHorizontalMetrics({name: (600, 0) for name in order})
     builder.setupHorizontalHeader(ascent=800, descent=-200)
     builder.setupNameTable({"familyName": "FVM Shapes", "styleName": "Regular",

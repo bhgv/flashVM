@@ -2,23 +2,29 @@
 
 [Русский](README.ru.md) · [API](../../../doc/AVM2_SWF10_FONT_METRICS.md) · [getFontMetrics](../../../doc/AVM2_ELEMENT_FORMAT_GET_FONT_METRICS.md) · [C host runner](../../../tests/avm2_font_metrics_device.cpp)
 
-This example has two standalone SWF 10 document classes and a companion linked CFF movie. Use FontMetricsMovie for the typed object contract in any build, DeviceMetricsMovie for measuring a face installed by C, and the [Font4Movie](../swf10_font4/README.md) for a movie-owned CFF. None need a system font or a window.
+This example has three standalone SWF 10 document classes and a companion linked CFF movie. Use FontMetricsMovie for the typed object contract in any build, DeviceMetricsMovie for measuring a face installed by C, BidiMovie for bidirectional text, and the [Font4Movie](../swf10_font4/README.md) for a movie-owned CFF. None need a system font or a window.
 
 ## Build and run
 
-From the repository root, use Git, C/C++ toolchain, CMake, Ninja, Python 3 and Java. Skip the first three commands if the pinned ASC checkout is already present. The CFF test face is already checked in; no dependency on platform fonts.
+From the repository root, use Git, C/C++ toolchain, CMake, Ninja, Python 3 and Java. Skip the first three commands if the pinned ASC checkout is already present. The original CFF fixture is generated at build time from Python source; no platform font is required.
 
 ```sh
 git clone --filter=blob:none --no-checkout https://github.com/ruffle-rs/ruffle.git ruffle-asc
 git -C ruffle-asc sparse-checkout set tools/asc core/src/avm2/globals
 git -C ruffle-asc checkout 02ba23c03a2c777d05ccc74af0cd5d733a23aebd
-cmake -S flashVM -B build-text -G Ninja -DCMAKE_BUILD_TYPE=Release \
-  -DFVM_DEFS_FILE="$PWD/flashVM/cmake/profiles/text-jit.defs" \
-  -DFVM_ENABLE_STYXRPC=OFF -DFVM_BUILD_EXAMPLES=OFF
-cmake --build build-text --parallel 4 --target flashvm_tests_avm2_timeline \
-  flashvm_tests_font_fte_metrics flashvm_tests_avm2_font_metrics_device
-ctest --test-dir build-text --output-on-failure --no-tests=error \
-  -R '^flashvm_tests_(font_fte_metrics|avm2_font_metrics_device)$'
+root="$PWD"
+mkdir -p build-text
+(
+  cd build-text
+  cmake "$root/flashVM" -G Ninja -DCMAKE_BUILD_TYPE=Release \
+    -DFVM_DEFS_FILE="$root/flashVM/cmake/profiles/text-jit.defs" \
+    -DFVM_RUFFLE_ASC_ROOT="$root/ruffle-asc" \
+    -DFVM_ENABLE_STYXRPC=OFF -DFVM_BUILD_EXAMPLES=OFF
+  for target in avm2_timeline font_fte_metrics avm2_font_metrics_device; do
+    cmake --build . --target "flashvm_tests_$target" -- -j4
+  done
+  ctest --output-on-failure -R '^flashvm_tests_(font_fte_metrics|avm2_font_metrics_device)$|^flashvm_fte_bidi_source$'
+)
 python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py \
   --runner build-text/flashvm_tests_avm2_timeline --ruffle ruffle-asc --swf-version 10 \
   flashVM/examples/actionscript/swf10_font_metrics/FontMetricsMovie.as
@@ -57,3 +63,16 @@ The checkMixedPaint procedure uses two A leaves, red alpha 1 and green alpha 0.5
 The checkStartTabs procedure verifies stops at 20, 50 and 86, width 98 px, copied vector isolation. CENTER at 25 then aligns the letter midpoint and DECIMAL at 50 the start of token A (positions 19 and 50); END at 25 instead gives position 13. Reassigning the vector invalidates the old line; createTextLine creates a new snapshot. See [tab stops](../../../doc/AVM2_FTE_START_TABS.md) and [C90](../../../doc/FVM_FTE_COMPOSE_LINE_ALIGNED_TABS.md).
 
 With lineOffset 6 verify local START positions 14 and 80 instead of 20 and 86, plus a default-grid line width of 42 px. C tests cover both signs of grid origin.
+
+### Bidirectional lines
+
+[BidiMovie.as](BidiMovie.as) builds a mixed LTR/RTL line and a pure
+RTL line with base level 1. In the [trace](BidiMovie.trace.txt), four
+logical indices correspond to visual x = 0, 24, 12, 36; odd levels 1
+belong to RTL clusters. Two RTL atoms test word boundaries at visual left,
+Stage hit testing, rejection of wrapping without chain changes, and
+completion of a full paragraph. The synthetic CFF maps two Hebrew scalars
+to distinct original geometric outlines; the host checks pixels and C
+queries after GC. These outlines are not a substitute for a real text font.
+Use CTest `flashvm_fte_bidi_source` above; ABC/SWF/font are generated
+from source.

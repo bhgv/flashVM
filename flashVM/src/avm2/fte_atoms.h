@@ -21,7 +21,8 @@ typedef struct FVM_FTEAtom
     double y;           /* Top relative to baseline / Верх относительно базовой линии. */
     double width;       /* Cluster pen advance / Продвижение кластера. */
     double height;      /* Line metric height / Высота метрик строки. */
-    int word_boundary;  /* Unicode boundary at begin / Граница Unicode в начале. */
+    int word_boundary;  /* Unicode boundary at visual left / Граница Unicode визуально слева. */
+    unsigned int bidi_level; /* Resolved embedding level / Уровень bidi. */
 } FVM_FTEAtom;
 
 typedef struct FVM_FTEAtomTable FVM_FTEAtomTable; /* Detached immutable table / Независимая таблица. */
@@ -112,6 +113,18 @@ typedef enum FVM_FTEJustification
 FVM_Result fvm_fte_compose_line_justified(FVM_Context *context, const struct FVM_AVM2Movie *movie,
     FVM_Object *element, size_t start, double width, int fit, int mode, FVM_FTELineLayout *out,
     FVM_FTEAtomTable **atoms);
+
+
+/* [GC:] EN: Explicit base level 0 (LTR) or 1 (RTL), no tabs or justification
+ * for nonzero resolved levels. Bidi admission requires a complete paragraph
+ * at start zero in one line; output rows use logical UTF-16 order and visual x.
+ * Other ownership/rollback rules match compose_line_atoms.
+ * RU: Явный базовый уровень 0 (LTR) либо 1 (RTL), без табуляции и выравнивания
+ * при ненулевых уровнях. Bidi допускает полный абзац с нулевого start в одной
+ * строке; записи идут по UTF-16, x — визуальный. Владение и откат как у compose_line_atoms. */
+FVM_Result fvm_fte_compose_line_bidi(FVM_Context *context, const struct FVM_AVM2Movie *movie,
+    FVM_Object *element, size_t start, double width, int fit, int base_level,
+    FVM_FTELineLayout *out, FVM_FTEAtomTable **atoms);
 
 
 /* EN: Read immutable table count/index or release the owned table (null allowed).

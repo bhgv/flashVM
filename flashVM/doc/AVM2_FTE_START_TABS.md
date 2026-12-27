@@ -22,7 +22,7 @@ Header: [fte_atoms.h](../src/avm2/fte_atoms.h).
 - `stops`: borrowed array of strictly increasing finite pixel positions; null allowed only with zero count. `count`: 0 through 64. The array need only live until the call returns; no borrowed array escapes.
 - `out`: unused output storage for a detached line. `atoms`: pointer to unused output handle storage for the independent atom table.
 
-[FVM_OK](../include/flashvm/flashvm.h#L44) publishes both outputs according to the existing success/complete/insufficientWidth outcomes. [FVM_INVALID_ARGUMENT](../include/flashvm/flashvm.h#L47) rejects a malformed array or handles before composition; remaining shaping, work and resource errors follow the base API, with both outputs unchanged. Dispose the line via [`fvm_fte_line_layout_dispose`](../src/avm2/fte_line_layout.h#L102) and the table via [`fvm_fte_atom_table_destroy`](../src/avm2/fte_atoms.h#L123). No guest callbacks or modifications to the content graph.
+[FVM_OK](../include/flashvm/flashvm.h#L44) publishes both outputs according to the existing success/complete/insufficientWidth outcomes. [FVM_INVALID_ARGUMENT](../include/flashvm/flashvm.h#L47) rejects a malformed array or handles before composition; remaining shaping, work and resource errors follow the base API, with both outputs unchanged. Dispose the line via [`fvm_fte_line_layout_dispose`](../src/avm2/fte_line_layout.h#L102) and the table via [`fvm_fte_atom_table_destroy`](../src/avm2/fte_atoms.h#L136). No guest callbacks or modifications to the content graph.
 
 ## Offset entry and geometry
 
@@ -43,10 +43,10 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `fvm_fte_atom_table_destroy` | function | [src/avm2/fte_atoms.h:123](../src/avm2/fte_atoms.h#L123) |
-| `fvm_fte_compose_line` | function | [src/avm2/fte_line_layout.cpp:428](../src/avm2/fte_line_layout.cpp#L428) |
-| `fvm_fte_compose_line_start_tabs` | function | [src/avm2/fte_atoms.h:49](../src/avm2/fte_atoms.h#L49) |
-| `fvm_fte_compose_line_tab_offset` | function | [src/avm2/fte_atoms.h:61](../src/avm2/fte_atoms.h#L61) |
+| `fvm_fte_atom_table_destroy` | function | [src/avm2/fte_atoms.h:136](../src/avm2/fte_atoms.h#L136) |
+| `fvm_fte_compose_line` | function | [src/avm2/fte_line_layout.cpp:433](../src/avm2/fte_line_layout.cpp#L433) |
+| `fvm_fte_compose_line_start_tabs` | function | [src/avm2/fte_atoms.h:50](../src/avm2/fte_atoms.h#L50) |
+| `fvm_fte_compose_line_tab_offset` | function | [src/avm2/fte_atoms.h:62](../src/avm2/fte_atoms.h#L62) |
 | `fvm_fte_line_layout_dispose` | function | [src/avm2/fte_line_layout.h:102](../src/avm2/fte_line_layout.h#L102) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |

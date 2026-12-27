@@ -26,7 +26,8 @@ inline int fte_block_justification(FVM_Object *block)
         load_slot(justifier.object, LibraryFirst + 2).boolean ||
         !core_name(load_slot(block, LibraryFirst + BlockRotation), "rotate0") ||
         !core_name(load_slot(block, LibraryFirst + BlockBaseline), "roman") ||
-        load_slot(block, LibraryFirst + BlockBidi).number != 0 ||
+        (load_slot(block, LibraryFirst + BlockBidi).number != 0 &&
+            load_slot(block, LibraryFirst + BlockBidi).number != 1) ||
         !load_slot(block, LibraryFirst + BlockScaling).boolean ||
         load_slot(block, LibraryFirst + BlockFont).type != FVM_VALUE_NULL)
     {

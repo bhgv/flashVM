@@ -32,7 +32,6 @@ const size_t MaxTextBytes = 16384;   /* Native layout input limit / Лимит �
 const size_t MaxScalars = 4096;      /* Native scalar limit / Лимит скаляров раскладки. */
 const double DefaultTabPeriod = 36; /* Default tab grid (px) / Шаг табуляции (px). */
 
-
 /* EN: Own independent font/layout/path handles until return or transfer.
  * RU: Владеть независимыми шрифтом, раскладкой и контуром до возврата/передачи. */
 struct Resources
@@ -61,7 +60,6 @@ private:
     Resources(const Resources &);            /* Unique owner / Единственный владелец. */
     Resources &operator=(const Resources &); /* No copying / Без копирования. */
 };
-
 
 /* EN: Map UTF-16 start to a byte boundary; reject split surrogates/CRLF and
  * malformed or lone-surrogate input, and account for the complete leaf scan.
@@ -117,12 +115,9 @@ FVM_Result source_offset(const FVM_Value &text, size_t start, FVM_ExecutionWorkS
     return FVM_OK;
 }
 
-
-/* EN: Verify shaped suffix remains in the admitted LTR level-zero profile.
- * Reject rather than approximate bidi paragraph context across calls.
- * RU: Проверить уровень 0 LTR во всём сформированном остатке.
- * Отклонить сложный bidi вместо приближённого контекста между вызовами. */
-FVM_Result verify_levels(const FVM_TextLayout *layout, FVM_ExecutionWorkScope &work)
+/* EN: Detect bidi anywhere in the shaped suffix, budgeted as before.
+ * RU: Определить bidi во всём сформированном остатке, с прежним учётом работы. */
+FVM_Result detect_bidi(const FVM_TextLayout *layout, FVM_ExecutionWorkScope &work, bool &bidi)
 {
     FVM_TextLayoutMetrics metrics;
     FVM_Result status = fvm_text_layout_metrics(layout, &metrics);
@@ -136,12 +131,11 @@ FVM_Result verify_levels(const FVM_TextLayout *layout, FVM_ExecutionWorkScope &w
         }
         if (status == FVM_OK && glyph.bidi_level != 0)
         {
-            return FVM_UNSUPPORTED;
+            bidi = true;
         }
     }
     return status;
 }
-
 
 /* EN: Copy line-zero metrics and its glyph contours into an owned baseline-local
  * path. Source is a borrowed UTF-8 suffix; length counts consumed UTF-16 units.
@@ -151,7 +145,7 @@ FVM_Result verify_levels(const FVM_TextLayout *layout, FVM_ExecutionWorkScope &w
 FVM_Result snapshot(Resources &resources, const FVM_Value &text, size_t offset,
     const char *language, double width, int fit, FVM_ExecutionWorkScope &work,
     FVM_FTELineLayout &line, FVM_FTEAtomTable *atoms,
-    const fvm_detail::vector<FVM_FTELayoutRun> &runs, const fvm_detail::vector<size_t> &ends)
+    const fvm_detail::vector<FVM_FTELayoutRun> &runs, const fvm_detail::vector<size_t> &ends, bool bidi)
 {
     const char *source = text.string + offset;
     const size_t size = fvm_value_string_size(&text) - offset;
@@ -161,7 +155,7 @@ FVM_Result snapshot(Resources &resources, const FVM_Value &text, size_t offset,
     {
         return status;
     }
-    if (first.direction != FVM_TEXT_LTR || first.byte_start != 0 || !first.byte_next ||
+    if ((!bidi && first.direction != FVM_TEXT_LTR) || first.byte_start != 0 || !first.byte_next ||
         first.byte_next > size)
     {
         return FVM_UNSUPPORTED;
@@ -170,6 +164,12 @@ FVM_Result snapshot(Resources &resources, const FVM_Value &text, size_t offset,
     {
         line.outcome = FVM_FTE_LINE_INSUFFICIENT_WIDTH;
         return FVM_OK;
+    }
+    // EN: Never approximate bidi context for wrapped or partial paragraphs.
+    // RU: Не приближать bidi-контекст переноса или частичного абзаца.
+    if (bidi && (offset || first.byte_end != size || first.byte_next != size || std::memchr(source, '\t', size)))
+    {
+        return FVM_UNSUPPORTED;
     }
     FVM_Value consumed;
     status = fvm_value_string_bytes(&consumed, source, first.byte_next);
@@ -189,7 +189,7 @@ FVM_Result snapshot(Resources &resources, const FVM_Value &text, size_t offset,
     if (atoms)
     {
         status = fvm_fte_snapshot_atoms(resources.layout, first, text, offset, language,
-            box.ascent, box.descent, work, *atoms);
+            box.ascent, box.descent, work, *atoms, bidi);
         if (status != FVM_OK)
         {
             return status;
@@ -214,7 +214,6 @@ FVM_Result snapshot(Resources &resources, const FVM_Value &text, size_t offset,
     }
     return status;
 }
-
 
 /* EN: Admit source for SpaceJustifier with its current no-tabs policy.
  * Hard separators are allowed; charge each decoded source scalar.
@@ -251,7 +250,7 @@ FVM_Result justify_source(const FVM_Value &text, FVM_ExecutionWorkScope &work)
 FVM_Result compose(FVM_Context *context, const FVM_AVM2Movie *movie,
     FVM_Object &element, size_t start, double width, int fit, const double *stops, size_t count,
     int mode, const FVM_TextTabAlignment *alignments, FVM_FTELineLayout &line,
-    FVM_FTEAtomTable *atoms)
+    FVM_FTEAtomTable *atoms, int base_level)
 {
     FVM_ExecutionWorkScope work(context);
     fvm_detail::vector<FVM_Value> values(1);
@@ -310,7 +309,7 @@ FVM_Result compose(FVM_Context *context, const FVM_AVM2Movie *movie,
     FVM_TextLayoutOptions options;
     options.max_width = width > 0 ? width : FVM_TEXT_LAYOUT_MIN_WIDTH;
     options.line_height = 0;
-    options.direction = FVM_TEXT_LTR;
+    options.direction = base_level ? FVM_TEXT_RTL : FVM_TEXT_LTR;
     options.alignment = mode == FVM_FTE_JUSTIFY_NONFINAL ? FVM_TEXT_ALIGN_JUSTIFY :
         mode == FVM_FTE_JUSTIFY_ALL ? FVM_TEXT_ALIGN_JUSTIFY_ALL : FVM_TEXT_ALIGN_LEFT;
     options.language = style.language;
@@ -331,15 +330,20 @@ FVM_Result compose(FVM_Context *context, const FVM_AVM2Movie *movie,
                 mode == FVM_FTE_JUSTIFY_NONFINAL);
         }
     }
+    bool bidi = base_level != 0;
     if (status == FVM_OK)
     {
-        status = verify_levels(resources.layout, work);
+        status = detect_bidi(resources.layout, work, bidi);
+    }
+    if (status == FVM_OK && bidi && mode != FVM_FTE_JUSTIFY_NONE)
+    {
+        return FVM_UNSUPPORTED;
     }
     if (status == FVM_OK)
     {
         line.color = style.color;
         line.alpha = style.alpha;
-        status = snapshot(resources, text, byte, style.language, width, fit, work, line, atoms, runs, ends);
+        status = snapshot(resources, text, byte, style.language, width, fit, work, line, atoms, runs, ends, bidi);
     }
     return status;
 }
@@ -350,7 +354,7 @@ FVM_Result compose(FVM_Context *context, const FVM_AVM2Movie *movie,
 FVM_Result compose_entry(FVM_Context *context, const FVM_AVM2Movie *movie,
     FVM_Object *element, size_t start, double width, int fit, const double *stops, size_t count,
     double offset, int mode, const FVM_TextTabAlignment *alignments,
-    FVM_FTELineLayout *out, FVM_FTEAtomTable **atoms)
+    FVM_FTELineLayout *out, FVM_FTEAtomTable **atoms, int base_level = 0)
 {
     using namespace fvm_avm2;
     using namespace fvm_movieclip_storage;
@@ -360,7 +364,8 @@ FVM_Result compose_entry(FVM_Context *context, const FVM_AVM2Movie *movie,
             library_value_id(context, object(element)) != NativeGroupElement) ||
         !(width >= 0 && width <= FVM_TEXT_LAYOUT_MAX_EXTENT) ||
         !(offset >= -FVM_TEXT_LAYOUT_MAX_EXTENT && offset <= FVM_TEXT_LAYOUT_MAX_EXTENT) ||
-        (fit != 0 && fit != 1) || mode < FVM_FTE_JUSTIFY_NONE || mode > FVM_FTE_JUSTIFY_ALL)
+        (fit != 0 && fit != 1) || mode < FVM_FTE_JUSTIFY_NONE || mode > FVM_FTE_JUSTIFY_ALL ||
+        (base_level != 0 && base_level != 1))
     {
         return FVM_INVALID_ARGUMENT;
     }
@@ -401,7 +406,8 @@ FVM_Result compose_entry(FVM_Context *context, const FVM_AVM2Movie *movie,
     {
         FVM_FTELineLayout prepared = FVM_FTELineLayout();
         std::auto_ptr<FVM_FTEAtomTable> table(atoms ? new FVM_FTEAtomTable : 0);
-        const FVM_Result status = compose(context, movie, *element, start, width, fit, stops, count, mode, alignments, prepared, table.get());
+        const FVM_Result status = compose(context, movie, *element, start, width, fit, stops, count,
+            mode, alignments, prepared, table.get(), base_level);
         if (status == FVM_OK)
         {
             *out = prepared;
@@ -423,14 +429,12 @@ FVM_Result compose_entry(FVM_Context *context, const FVM_AVM2Movie *movie,
 }
 }
 
-
 /* EN/RU: Contract in fte_line_layout.h. / Контракт в fte_line_layout.h. */
 extern "C" FVM_Result fvm_fte_compose_line(FVM_Context *context, const FVM_AVM2Movie *movie,
     FVM_Object *element, size_t start, double width, int fit, FVM_FTELineLayout *out)
 {
     return compose_entry(context, movie, element, start, width, fit, 0, 0, 0, FVM_FTE_JUSTIFY_NONE, 0, out, 0);
 }
-
 
 /* EN/RU: Contract in fte_atoms.h. / Контракт в fte_atoms.h. */
 extern "C" FVM_Result fvm_fte_compose_line_atoms(FVM_Context *context, const FVM_AVM2Movie *movie,
@@ -457,7 +461,6 @@ extern "C" FVM_Result fvm_fte_compose_line_tab_offset(FVM_Context *context, cons
         : FVM_INVALID_ARGUMENT;
 }
 
-
 /* EN/RU: Contract in fte_atoms.h. / Контракт в fte_atoms.h. */
 extern "C" FVM_Result fvm_fte_compose_line_aligned_tabs(FVM_Context *context, const FVM_AVM2Movie *movie,
     FVM_Object *element, size_t start, double width, int fit, const double *stops,
@@ -468,7 +471,6 @@ extern "C" FVM_Result fvm_fte_compose_line_aligned_tabs(FVM_Context *context, co
         offset, FVM_FTE_JUSTIFY_NONE, alignments, out, atoms) : FVM_INVALID_ARGUMENT;
 }
 
-
 /* EN/RU: Contract in fte_atoms.h. / Контракт в fte_atoms.h. */
 extern "C" FVM_Result fvm_fte_compose_line_justified(FVM_Context *context, const FVM_AVM2Movie *movie,
     FVM_Object *element, size_t start, double width, int fit, int mode, FVM_FTELineLayout *out,
@@ -476,4 +478,13 @@ extern "C" FVM_Result fvm_fte_compose_line_justified(FVM_Context *context, const
 {
     return atoms ? compose_entry(context, movie, element, start, width, fit, 0, 0, 0, mode, 0, out, atoms)
         : FVM_INVALID_ARGUMENT;
+}
+
+/* EN/RU: Contract in fte_atoms.h. / Контракт в fte_atoms.h. */
+extern "C" FVM_Result fvm_fte_compose_line_bidi(FVM_Context *context, const FVM_AVM2Movie *movie,
+    FVM_Object *element, size_t start, double width, int fit, int base_level,
+    FVM_FTELineLayout *out, FVM_FTEAtomTable **atoms)
+{
+    return atoms ? compose_entry(context, movie, element, start, width, fit, 0, 0, 0,
+        FVM_FTE_JUSTIFY_NONE, 0, out, atoms, base_level) : FVM_INVALID_ARGUMENT;
 }

@@ -212,6 +212,20 @@ if(FVM_BUILD_EXAMPLES)
     endforeach()
 endif()
 
+# EN: Compile the font-registered bidi SWF from source and test both engines.
+# RU: Собрать bidi SWF со шрифтом из исходников и проверить оба движка.
+if(FVM_BUILD_TESTS AND FVM_ENABLE_FONTS AND FVM_ENABLE_JIT AND
+   FVM_RUFFLE_ASC_ROOT AND NOT CMAKE_CROSSCOMPILING)
+    find_package(PythonInterp 3 REQUIRED)
+    add_test(NAME flashvm_fte_bidi_source
+        COMMAND "${PYTHON_EXECUTABLE}"
+            "${PROJECT_SOURCE_DIR}/tests/fixtures/avm2/swf10/run_asc_trace.py"
+            --runner "$<TARGET_FILE:flashvm_tests_avm2_font_metrics_device>"
+            --ruffle "${FVM_RUFFLE_ASC_ROOT}" --swf-version 10
+            "${PROJECT_SOURCE_DIR}/examples/actionscript/swf10_font_metrics/BidiMovie.as")
+    set_tests_properties(flashvm_fte_bidi_source PROPERTIES TIMEOUT 300)
+endif()
+
 if(FVM_BUILD_EXAMPLES OR FVM_EXAMPLE_SDL3_GPU OR FVM_EXAMPLE_CLUTTER3D OR FVM_EXAMPLE_LINUX_FB)
     add_subdirectory(examples/frontends)
 endif()

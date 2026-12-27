@@ -172,7 +172,8 @@ FVM_Result create(FVM_Context *context, const FVM_AVM2Movie *movie, FVM_Object *
         if (raw.type != FVM_VALUE_NULL && fvm_value_string_size(&raw))
         {
             const int mode = fte_block_justification(block);
-            if (mode < 0)
+            const int base_level = field(block, BlockBidi).number == 1 ? 1 : 0;
+            if (mode < 0 || (base_level && mode != FVM_FTE_JUSTIFY_NONE))
             {
                 return FVM_UNSUPPORTED;
             }
@@ -183,7 +184,15 @@ FVM_Result create(FVM_Context *context, const FVM_AVM2Movie *movie, FVM_Object *
                 FVM_TEXT_LAYOUT_MAX_TAB_STOPS, count);
             if (status == FVM_OK)
             {
-                if (mode == FVM_FTE_JUSTIFY_NONE)
+                if (base_level)
+                {
+                    // EN: Nonzero base uses the complete-paragraph bidi entry.
+                    // RU: Ненулевой базовый уровень использует вход полного абзаца bidi.
+                    status = count || offset != 0 ? FVM_UNSUPPORTED :
+                        fvm_fte_compose_line_bidi(context, movie, element.object, start,
+                            width < 0 ? 0 : width, fit, base_level, &layout.value, &layout.atoms);
+                }
+                else if (mode == FVM_FTE_JUSTIFY_NONE)
                 {
                     status = fvm_fte_compose_line_aligned_tabs(context, movie, element.object, start,
                         width < 0 ? 0 : width, fit, stops, alignments, count, offset, &layout.value, &layout.atoms);

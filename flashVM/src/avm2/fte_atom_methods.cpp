@@ -143,9 +143,7 @@ FVM_Result DisplayOperation::fte_atom_method(FVM_Object &clip, const FVM_Value &
         out = number(static_cast<double>(atom.end));
         break;
     case AtomBidi:
-        // EN: The original composer rejects every nonzero level.
-        // RU: Исходный компоновщик отклоняет любой ненулевой уровень.
-        out = number(0);
+        out = number(atom.bidi_level);
         break;
     case AtomRotation:
         return fvm_value_string(&out, "rotate0");
