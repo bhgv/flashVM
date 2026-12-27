@@ -213,10 +213,10 @@ diff --git a/flashVM/src/avm2/library_host.cpp b/flashVM/src/avm2/library_host.c
  #include "flashvm/property.h"
  #include <limits>
  
-@@ -126,12 +127,117 @@
+@@ -125,6 +126,99 @@
+ }
  
  
- /* EN/RU: See library_host.hpp. / См. library_host.hpp. */
 +/* EN: String constants and the corresponding portable request.
 + * RU: Строковые константы и соответствующий переносимый запрос. */
 +namespace
@@ -282,7 +282,7 @@ diff --git a/flashVM/src/avm2/library_host.cpp b/flashVM/src/avm2/library_host.c
 +    }
 +    if (core_name(name, "supportedGestures"))
 +    {
-+        fvm_value_null(&out);
++        out = object(0);
 +        return FVM_OK;
 +    }
 +    return FVM_NOT_FOUND;
@@ -310,10 +310,10 @@ diff --git a/flashVM/src/avm2/library_host.cpp b/flashVM/src/avm2/library_host.c
 +}
 +
 +
-+/* EN/RU: See library_host.hpp. / См. library_host.hpp. */
+ /* EN/RU: See library_host.hpp. / См. library_host.hpp. */
  FVM_Result read_host_member(FVM_Context *context, GlobalNative id, const FVM_Value &name, FVM_Value &out)
  {
-     switch (id)
+@@ -132,6 +226,17 @@
      {
      case NativeKeyboard:
          return keyboard(context, name, out);
@@ -1495,7 +1495,7 @@ diff --git a/flashVM/doc/SWF_HOST_LIMITS.md b/flashVM/doc/SWF_HOST_LIMITS.md
  | L180 / 0.2635 | Explicit TouchEvent delivery through the common path, FP10.1/SWF10 only. | The host supplies phases; no automatic contact synthesis, Multitouch mode, gestures, queue, additional device adapters or mouse synthesis. Local executor offline; CI with ASC sources, no physical device evidence. Host/Dis access unchanged. First x86-64 run passed VM tests but the global help classifier assigned TOUCH_* to Event. Correct the owner, add declarations/articles and check installed catalogue. |
  
  | L181 / 0.2636 | Contacts share the existing copied FIFO; new event constants are distinct from the existing gesture recognizer. | In early 0.2635 [FVM_TOUCH_BEGIN](../include/flashvm/gesture_recognizer.h#L19)/MOVE/END collided with [FVM_TouchAction](../include/flashvm/gesture_recognizer.h#L17). Use FVM_TOUCH_EVENT_*; numeric values and C ABI layout are unchanged. Test combined headers in C90/C++98. No automatic tap, mouse synthesis, Multitouch or device adapter. Local executor offline; CI validation. |
-+| L182 / 0.2637 | Multitouch exposes an explicit host declaration independently per context. | No physical sensor query; gestures remain false/null. Explicit contact injection is mode-independent; automatic routing belongs to the adapter. Pinned ASC lacks capability getters; the test uses the reflected native class. Local executor offline; run CTest flashvm_tests_avm2_multitouch and verify hardware adapters separately. |
++| L182 / 0.2637 | Multitouch exposes an explicit host declaration independently per context. | No physical sensor query; gestures remain false/null. Explicit contact injection is mode-independent; automatic routing belongs to the adapter. Pinned ASC lacks capability getters; the test uses the reflected native class. Initial ARM64 compile found a nonexistent fvm_value_null helper; use the existing object(0) null representation. Local executor offline; run CTest flashvm_tests_avm2_multitouch and verify hardware adapters separately. |
  
  <!-- source-links:start -->
  ## Исходники / Source declarations
@@ -1506,7 +1506,7 @@ diff --git a/flashVM/doc/SWF_HOST_LIMITS.ru.md b/flashVM/doc/SWF_HOST_LIMITS.ru.
  | L180 / 0.2635 | Явная доставка TouchEvent по общему пути, только FP10.1/SWF10. | Фазы задаёт хост; нет автоматической генерации касаний, режима Multitouch, жестов, очереди, дополнительных аппаратных адаптеров или синтеза мыши. Локальная среда offline; проверка CI с исходниками ASC, реальных устройств пока нет. Доступ хоста/Dis не изменён. Первый прогон x86-64 прошёл VM-тесты, но классификатор глобальной справки ошибочно относил TOUCH_* к Event. Исправлен владелец, добавлены декларации, статьи и проверка установленного каталога. |
  
  | L181 / 0.2636 | Контакты копируются в общую FIFO; константы нового API разведены с прежним распознавателем жестов. | В раннем 0.2635 [FVM_TOUCH_BEGIN](../include/flashvm/gesture_recognizer.h#L19)/MOVE/END совпадали с прежним [FVM_TouchAction](../include/flashvm/gesture_recognizer.h#L17). Использовать FVM_TOUCH_EVENT_*; значения и структура C ABI прежние. Проверять совместное включение заголовков C90/C++98. Не вводит автоматический tap, mouse, Multitouch или аппаратный адаптер. Локальная среда offline; проверка CI. |
-+| L182 / 0.2637 | Multitouch отражает явную декларацию хоста, независимо для контекстов. | Физические датчики не опрашиваются; жесты пока false/null. Явная доставка контактов независима от режима; автоматический выбор маршрута ввода — работа адаптера. Закреплённый ASC не объявляет getters возможностей, тест использует отражённый нативный класс. Локальная среда offline; проверить CTest flashvm_tests_avm2_multitouch и аппаратные адаптеры отдельно. |
++| L182 / 0.2637 | Multitouch отражает явную декларацию хоста, независимо для контекстов. | Физические датчики не опрашиваются; жесты пока false/null. Явная доставка контактов независима от режима; автоматический выбор маршрута ввода — работа адаптера. Закреплённый ASC не объявляет getters возможностей, тест использует отражённый нативный класс. Первичная сборка ARM64 обнаружила отсутствующий fvm_value_null; используется прежнее представление null object(0). Локальная среда offline; проверить CTest flashvm_tests_avm2_multitouch и аппаратные адаптеры отдельно. |
  
  <!-- source-links:start -->
  ## Исходники / Source declarations
