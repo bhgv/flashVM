@@ -1,5 +1,7 @@
 # FlashVM C89/C++98 API index
 
+[Native C API table v1 (R55)](NATIVE_API.md) · [C89 tutorial](../examples/extending/native_api/README.md).
+
 [Base64/hex binary text: common C API (R53)](BINARY_TEXT.md) · [C90 tutorial](../examples/embedding/binary_text/README.md).
 
 [RGBA8 texture staging](GRAPHICS_TEXTURE.md).

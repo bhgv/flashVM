@@ -256,6 +256,7 @@
     - [lua_style](#example-extending-lua_style) — <small><em>Native add через Lua-подобный API</em></small>
     - [main](#example-extending-main) — <small><em>Регистрация makePoint и возврат объекта</em></small>
     - [meta_call](#example-extending-meta_call) — <small><em>Явный __call — описание тестового сценария</em></small>
+    - [native_api](#example-extending-native_api) — <small><em>C89: согласование таблицы нативных функций / Native API negotiation</em></small>
     - [native_functions](#example-extending-native_functions) — <small><em>Вызов функции хоста — AS-эскиз</em></small>
     - [stack_c](#example-extending-stack_c) — <small><em>Стековый C callback и один результат</em></small>
   - [integration](#group-extending-integration)
@@ -2981,6 +2982,16 @@ README ссылается на tests/meta_call.c: объекты связыва�
 
 [К оглавлению](#оглавление).
 
+<a id="example-extending-native_api"></a>
+
+#### native_api
+
+Согласование локальной C-таблицы и регистрация callback /
+Local C table negotiation and callback registration.
+
+[README EN](extending/native_api/README.md) / [RU](extending/native_api/README.ru.md).
+[main.c](extending/native_api/main.c) · [API EN](../doc/NATIVE_API.md) / [RU](../doc/NATIVE_API.ru.md).
+
 <a id="example-extending-native_functions"></a>
 #### native_functions
 
@@ -3913,6 +3924,7 @@ Source line links describe the current checkout, including in historical notes.
 - [movieclip — embedding/movieclip](#example-embedding-movieclip)
 - [movieclip — extending/movieclip](#example-extending-movieclip)
 - [muted_stream — player/muted_stream](#example-player-muted_stream)
+- [native_api — extending/native_api](#example-extending-native_api)
 - [native_functions — extending/native_functions](#example-extending-native_functions)
 - [network — embedding/network](#example-embedding-network)
 - [microphone_spectral — multimedia/microphone_spectral](#example-multimedia-microphone_spectral)

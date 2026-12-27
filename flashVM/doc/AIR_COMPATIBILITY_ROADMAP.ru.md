@@ -62,6 +62,8 @@ Release notes AIR 50 объясняют переход SWF44 → SWF50 избе�
 
 ## R55: нативные расширения, контексты и DisVM
 
+Начальная локальная [таблица функций v1](NATIVE_API.ru.md) повторно использует существующие указатели C API. Загрузчик, безопасная выгрузка, ANE/FRE и удалённые контексты не закрыты.
+
 ### Существующая основа (повторное использование, не замена)
 
 - [C API callback](EXTENDING_API.ru.md), [value.h](../include/flashvm/value.h), [embedding API](EMBEDDING_API.ru.md): [FVM_NativeFunction](../include/flashvm/value.h#L41), [FVM_Context](../src/core/runtime.hpp#L379), [FVM_Value](../include/flashvm/value.h#L26), [fvm_register_function](../include/flashvm/value.h#L153), регистрация с корнями и [fvm_call](../include/flashvm/value.h#L204). Проверять актуальный код/тесты, не считать старое описание прототипа исчерпывающим.

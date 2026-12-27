@@ -1,5 +1,7 @@
 # Глобальная справка проекта
 
+[Таблица нативного C API v1 (R55)](../flashVM/doc/NATIVE_API.ru.md) · [Туториал C89](../flashVM/examples/extending/native_api/README.ru.md).
+
 [Бинарный текст Base64/hex: общий C API (R53)](../flashVM/doc/BINARY_TEXT.ru.md) · [Туториал C90](../flashVM/examples/embedding/binary_text/README.ru.md).
 
 [Хранилище текстур RGBA8](../flashVM/doc/GRAPHICS_TEXTURE.ru.md).

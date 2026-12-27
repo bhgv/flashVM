@@ -1,5 +1,7 @@
 # Указатель C API FlashVM
 
+[Таблица нативного C API v1 (R55)](NATIVE_API.ru.md) · [Туториал C89](../examples/extending/native_api/README.ru.md).
+
 [Бинарный текст Base64/hex: общий C API (R53)](BINARY_TEXT.ru.md) · [Туториал C90](../examples/embedding/binary_text/README.ru.md).
 
 [Хранилище текстур RGBA8](GRAPHICS_TEXTURE.ru.md).

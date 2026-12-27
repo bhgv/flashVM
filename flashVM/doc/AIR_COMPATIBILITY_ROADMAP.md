@@ -62,6 +62,8 @@ Audit existing services first, retain independent C89 APIs and use them from bot
 
 ## R55: native extensions, contexts and DisVM
 
+The initial local [function table v1](NATIVE_API.md) reuses existing C API addresses. Loader, safe unload, ANE/FRE and remote contexts are still open.
+
 ### Existing foundation (reuse, not replacement)
 
 - [C callback API](EXTENDING_API.md), [value.h](../include/flashvm/value.h), [embedding API](EMBEDDING_API.md): [FVM_NativeFunction](../include/flashvm/value.h#L41), [FVM_Context](../src/core/runtime.hpp#L379), [FVM_Value](../include/flashvm/value.h#L26), [fvm_register_function](../include/flashvm/value.h#L153), rooted registration and [fvm_call](../include/flashvm/value.h#L204). Audit current code/tests rather than treating older prototype prose as the entire implementation.
