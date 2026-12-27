@@ -1,623 +1,1180 @@
 diff --git a/README.md b/README.md
-index a4d70e746..e9550d398 100644
+index e9550d398..1ec1ddc84 100644
 --- a/README.md
 +++ b/README.md
 @@ -12,7 +12,7 @@
  
  [First steps / Первые шаги](README-FIRSTSTEPS.md) · [English](README-FIRSTSTEPS.en.md)
  
--Development version **0.2605**. [Русская версия](README.ru.md).
-+Development version **0.2606**. [Русская версия](README.ru.md).
+-Development version **0.2606**. [Русская версия](README.ru.md).
++Development version **0.2607**. [Русская версия](README.ru.md).
  [Source-only builds and binary policy](docs/SOURCE-ONLY.md)
  
  
 diff --git a/README.ru.md b/README.ru.md
-index 3cb24f544..944191c06 100644
+index 944191c06..c321ca8bf 100644
 --- a/README.ru.md
 +++ b/README.ru.md
 @@ -16,7 +16,7 @@
  
  [First steps / Первые шаги](README-FIRSTSTEPS.md) · [English](README-FIRSTSTEPS.en.md)
  
--Версия разработки **0.2605**. [English](README.md).
-+Версия разработки **0.2606**. [English](README.md).
+-Версия разработки **0.2606**. [English](README.md).
++Версия разработки **0.2607**. [English](README.md).
  [Сборка из исходников и запрет бинарей в Git](docs/SOURCE-ONLY.ru.md)
  
  
 diff --git a/flashVM/README.md b/flashVM/README.md
-index e732b2930..80019c50e 100644
+index 80019c50e..ac00484fc 100644
 --- a/flashVM/README.md
 +++ b/flashVM/README.md
 @@ -16,7 +16,7 @@
  
  [Source-only builds and binary policy](../docs/SOURCE-ONLY.md)
  
--Development version **0.2605** (see [VERSION.txt](VERSION.txt)). New commit subjects
-+Development version **0.2606** (see [VERSION.txt](VERSION.txt)). New commit subjects
+-Development version **0.2606** (see [VERSION.txt](VERSION.txt)). New commit subjects
++Development version **0.2607** (see [VERSION.txt](VERSION.txt)). New commit subjects
  start with `v<version> ` and an English description. Increase the subversion before each
  commit and append `-v<version>` before `.zip` in delivered source/Git archive names.
  
 diff --git a/flashVM/README.ru.md b/flashVM/README.ru.md
-index bc69e6a25..584837032 100644
+index 584837032..20926b31f 100644
 --- a/flashVM/README.ru.md
 +++ b/flashVM/README.ru.md
 @@ -16,7 +16,7 @@
  
  [Сборка из исходников и запрет бинарей в Git](../docs/SOURCE-ONLY.ru.md)
  
--Версия разработки **0.2605** ([VERSION.txt](VERSION.txt)). Текущие этапы
-+Версия разработки **0.2606** ([VERSION.txt](VERSION.txt)). Текущие этапы
+-Версия разработки **0.2606** ([VERSION.txt](VERSION.txt)). Текущие этапы
++Версия разработки **0.2607** ([VERSION.txt](VERSION.txt)). Текущие этапы
  [роудмапа](doc/ROADMAP.md) остаются открытыми; текущие доказательства и
  ограничения описаны в [приёмке](doc/RELEASE_ACCEPTANCE.md).
  
 diff --git a/flashVM/VERSION.txt b/flashVM/VERSION.txt
-index 2696655b4..c762d8f34 100644
+index c762d8f34..4ecd5b9f6 100644
 --- a/flashVM/VERSION.txt
 +++ b/flashVM/VERSION.txt
 @@ -1 +1 @@
--0.2605
-+0.2606
-diff --git a/flashVM/doc/PBJ_FLOAT_PLAN.md b/flashVM/doc/PBJ_FLOAT_PLAN.md
-index 64900dd10..34a9c1fdf 100644
---- a/flashVM/doc/PBJ_FLOAT_PLAN.md
-+++ b/flashVM/doc/PBJ_FLOAT_PLAN.md
-@@ -23,7 +23,8 @@ backend for [ShaderJob](AVM2_SWF10_SHADER_JOB.md) via the [C grid API](PBJ_GRID.
-   ADD, SUB, MUL, DIV, MIN, MAX, ATAN2, POW, MOD and STEP read destination
-   as left operand. STEP returns zero if old destination is below the source edge,
-   otherwise one. MOD is the signed truncating remainder (fmod), FRACT is x-floor(x). Source lane count must equal
--  selected destination lane count except LENGTH. No padding extensions for ordinary vector operations.
-+  selected destination lane count except LENGTH. The ordinary float/int MOV
-+  final byte is unused; other vector opcode tails remain checked in this slice.
- - NORMALIZE divides selected lanes by their Euclidean length; zero length fails.
-   LENGTH admits independently one to four input and output lanes, replicating
-   length over selected output lanes. DISTANCE and DOT read the old destination
-@@ -81,6 +82,16 @@ backend for [ShaderJob](AVM2_SWF10_SHADER_JOB.md) via the [C grid API](PBJ_GRID.
-   IFs and 4,096 decoded operations including all arms. Runtime executes only
-   the chosen arm, so skipped numerical/sample failures do not occur. Work
-   budgets still charge the static total as a conservative upper bound.
-+  The [historical padding trace](https://github.com/ruffle-rs/ruffle/blob/02ba23c03a2c777d05ccc74af0cd5d733a23aebd/tests/tests/swfs/avm2/pixelbender_padding_bytes/output.txt)
-+  establishes that unused bytes must not affect execution. Offsets from the
-+  beginning of each record (opcode at 0): IF ignores 1–3 and 7; ELSE/ENDIF
-+  ignore 1–7; SELECT ignores 7, 11, 15; ordinary MOV ignores 7. The same
-+  MOV encoding is accepted for the int bank. Record sizes, bank selectors,
-+  masks, swizzles, initialized reads, type checks, and nesting are unchanged.
-+  Matrix and unverified other opcode encodings retain their checks. The C
-+  record API still exposes the original bytes intact. The FlashVM C test
-+  mutates all 22 positions individually, then in combination; the original
-+  historical fixture changed one byte at a time.
-   The IF/SELECT distinction is based on the [pinned Ruffle renderer](https://github.com/ruffle-rs/ruffle/blob/02ba23c03a2c777d05ccc74af0cd5d733a23aebd/render/naga-pixelbender/src/lib.rs);
-   full historical Player/GPU parity is not claimed.
-   [C regression](../tests/pbj_flow.c) · [C tutorial](../examples/embedding/pbj_flow/README.md) ·
-diff --git a/flashVM/doc/PBJ_FLOAT_PLAN.ru.md b/flashVM/doc/PBJ_FLOAT_PLAN.ru.md
-index 658e32104..459f08b67 100644
---- a/flashVM/doc/PBJ_FLOAT_PLAN.ru.md
-+++ b/flashVM/doc/PBJ_FLOAT_PLAN.ru.md
-@@ -23,7 +23,8 @@ CPU-слой компилирует неизменяемый каталог за
-   ADD, SUB, MUL, DIV, MIN, MAX, ATAN2, POW, MOD и STEP читают назначение
-   как левый операнд. STEP даёт ноль, если прежнее назначение ниже порога
-   источника, иначе один. MOD — знаковый остаток с усечением (fmod), FRACT — x-floor(x). Число каналов источника
--  должно равняться числу каналов назначения, кроме LENGTH. В обычных векторных командах заполнение не поддерживается.
-+  должно равняться числу каналов назначения, кроме LENGTH. Последний байт обычной MOV float/int не используется;
-+  хвосты прочих векторных команд в этом срезе по-прежнему проверяются.
- - NORMALIZE делит выбранный вектор на его евклидову длину; нулевая длина — ошибка.
-   LENGTH допускает отдельно от 1 до 4 каналов источника и назначения,
-   записывает длину во все выбранные каналы назначения. DISTANCE и DOT читают
-@@ -80,6 +81,16 @@ CPU-слой компилирует неизменяемый каталог за
-   до исполнения; до 64 вложенных IF и 4096 декодированных команд всех ветвей.
-   Выполняется только выбранная ветвь, без ошибок чисел/выборки пропущенного пути.
-   Бюджет консервативно начисляет полное статическое число команд.
-+  [Историческая трасса заполнения](https://github.com/ruffle-rs/ruffle/blob/02ba23c03a2c777d05ccc74af0cd5d733a23aebd/tests/tests/swfs/avm2/pixelbender_padding_bytes/output.txt)
-+  подтверждает, что неиспользуемые байты не должны менять исполнение.
-+  Смещения от начала записи (код команды в 0): IF игнорирует 1–3 и 7;
-+  ELSE/ENDIF — 1–7; SELECT — 7, 11, 15; обычная MOV — 7. Та же
-+  кодировка MOV допускается в int-банке. Не изменены размеры записей,
-+  выбор банков, маски, swizzle, проверка инициализации, типов и вложенности.
-+  Матричные и непроверенные кодировки других команд сохраняют проверки.
-+  C API каталога по-прежнему открывает исходные байты без изменений.
-+  C-тест FlashVM изменяет все 22 позиции по отдельности и вместе;
-+  исходная историческая проверка изменяла один байт за раз.
-   Различие IF/SELECT основано на [закреплённом рендерере Ruffle](https://github.com/ruffle-rs/ruffle/blob/02ba23c03a2c777d05ccc74af0cd5d733a23aebd/render/naga-pixelbender/src/lib.rs);
-   полная историческая точность Player/GPU не заявляется.
-   [Регрессия C](../tests/pbj_flow.c) · [Туториал C](../examples/embedding/pbj_flow/README.ru.md) ·
+-0.2606
++0.2607
+diff --git a/flashVM/doc/AVM2_SWF10_SHADER_DATA.md b/flashVM/doc/AVM2_SWF10_SHADER_DATA.md
+index ecf5b88de..df8c39553 100644
+--- a/flashVM/doc/AVM2_SWF10_SHADER_DATA.md
++++ b/flashVM/doc/AVM2_SWF10_SHADER_DATA.md
+@@ -57,6 +57,8 @@ reflection/prototype compatibility is claimed. C inspection preserves
+ nonfinite raw bits. See the [roadmap](SWF13_3D_ROADMAP.md) and
+ [limits log](SWF_HOST_LIMITS.md).
+ 
++The shared [diagnostic decoder](FVM_PBJ_OPEN_DIAGNOSTIC.md) reports EOFError #2030 for a missing record payload, and ArgumentError #2004 for empty or otherwise rejected input. A complete unsupported NOP is not admitted.
++
+ <!-- source-links:start -->
+ ## Исходники / Source declarations
+ 
+diff --git a/flashVM/doc/AVM2_SWF10_SHADER_DATA.ru.md b/flashVM/doc/AVM2_SWF10_SHADER_DATA.ru.md
+index 481ea71b0..7fa7f8c0c 100644
+--- a/flashVM/doc/AVM2_SWF10_SHADER_DATA.ru.md
++++ b/flashVM/doc/AVM2_SWF10_SHADER_DATA.ru.md
+@@ -59,6 +59,8 @@ BitmapData, заливки Graphics или какой-либо рендерер.
+ См. [роадмап](SWF13_3D_ROADMAP.ru.md) и [журнал границ](SWF_HOST_LIMITS.ru.md).
+ Для проверки и снимков входов при исполнении см. [ShaderJob](AVM2_SWF10_SHADER_JOB.ru.md#входы-текстур).
+ 
++Общий [декодер с диагностикой](FVM_PBJ_OPEN_DIAGNOSTIC.ru.md) выдаёт EOFError #2030 при нехватке байтов записи, ArgumentError #2004 при пустом или ином отклонённом входе. Полный неподдерживаемый NOP не принимается.
++
+ <!-- source-links:start -->
+ ## Исходники / Source declarations
+ 
+diff --git a/flashVM/doc/FVM_PBJ_CLOSE.md b/flashVM/doc/FVM_PBJ_CLOSE.md
+index b1d07ab58..0a438669c 100644
+--- a/flashVM/doc/FVM_PBJ_CLOSE.md
++++ b/flashVM/doc/FVM_PBJ_CLOSE.md
+@@ -20,6 +20,6 @@ Source line links describe the current checkout, including in historical notes.
+ | Символ / Symbol | Вид / Kind | Исходник / Source |
+ | --- | --- | --- |
+ | `FVM_Pbj` | struct | [src/capi/pbj_private.h:15](../src/capi/pbj_private.h#L15) |
+-| `fvm_pbj_close` | function | [include/flashvm/pbj.h:77](../include/flashvm/pbj.h#L77) |
++| `fvm_pbj_close` | function | [include/flashvm/pbj.h:95](../include/flashvm/pbj.h#L95) |
+ | `fvm_pbj_open` | function | [include/flashvm/pbj.h:70](../include/flashvm/pbj.h#L70) |
+ <!-- source-links:end -->
+diff --git a/flashVM/doc/FVM_PBJ_CLOSE.ru.md b/flashVM/doc/FVM_PBJ_CLOSE.ru.md
+index a1deb3da4..d799d126a 100644
+--- a/flashVM/doc/FVM_PBJ_CLOSE.ru.md
++++ b/flashVM/doc/FVM_PBJ_CLOSE.ru.md
+@@ -20,6 +20,6 @@ Source line links describe the current checkout, including in historical notes.
+ | Символ / Symbol | Вид / Kind | Исходник / Source |
+ | --- | --- | --- |
+ | `FVM_Pbj` | struct | [src/capi/pbj_private.h:15](../src/capi/pbj_private.h#L15) |
+-| `fvm_pbj_close` | function | [include/flashvm/pbj.h:77](../include/flashvm/pbj.h#L77) |
++| `fvm_pbj_close` | function | [include/flashvm/pbj.h:95](../include/flashvm/pbj.h#L95) |
+ | `fvm_pbj_open` | function | [include/flashvm/pbj.h:70](../include/flashvm/pbj.h#L70) |
+ <!-- source-links:end -->
+diff --git a/flashVM/doc/FVM_PBJ_OPEN.md b/flashVM/doc/FVM_PBJ_OPEN.md
+index 773420114..188ca0b23 100644
+--- a/flashVM/doc/FVM_PBJ_OPEN.md
++++ b/flashVM/doc/FVM_PBJ_OPEN.md
+@@ -22,6 +22,8 @@ Make an owned immutable copy of a nonempty PBJ byte stream and construct its rec
+ 
+ For a complete working invocation see the [tutorial](../examples/embedding/pbj_records/README.md).
+ 
++For a precise distinction between EOF and other rejected input, use [fvm_pbj_open_diagnostic](FVM_PBJ_OPEN_DIAGNOSTIC.md).
++
+ <!-- source-links:start -->
+ ## Исходники / Source declarations
+ 
+@@ -35,8 +37,9 @@ Source line links describe the current checkout, including in historical notes.
+ | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
+ | `FVM_OUT_OF_MEMORY` | enum constant | [include/flashvm/flashvm.h:46](../include/flashvm/flashvm.h#L46) |
+ | `FVM_Pbj` | struct | [src/capi/pbj_private.h:15](../src/capi/pbj_private.h#L15) |
+-| `fvm_pbj_close` | function | [include/flashvm/pbj.h:77](../include/flashvm/pbj.h#L77) |
++| `fvm_pbj_close` | function | [include/flashvm/pbj.h:95](../include/flashvm/pbj.h#L95) |
+ | `fvm_pbj_open` | function | [include/flashvm/pbj.h:70](../include/flashvm/pbj.h#L70) |
++| `fvm_pbj_open_diagnostic` | function | [include/flashvm/pbj.h:88](../include/flashvm/pbj.h#L88) |
+ | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |
+ | `FVM_UNSUPPORTED` | enum constant | [include/flashvm/flashvm.h:48](../include/flashvm/flashvm.h#L48) |
+ <!-- source-links:end -->
+diff --git a/flashVM/doc/FVM_PBJ_OPEN.ru.md b/flashVM/doc/FVM_PBJ_OPEN.ru.md
+index ba091a799..0fd085afa 100644
+--- a/flashVM/doc/FVM_PBJ_OPEN.ru.md
++++ b/flashVM/doc/FVM_PBJ_OPEN.ru.md
+@@ -22,6 +22,8 @@ FVM_Result fvm_pbj_open(const unsigned char *data, size_t size,
+ 
+ Полный рабочий вызов — в [туториале](../examples/embedding/pbj_records/README.ru.md).
+ 
++Для различения конца данных и иных отказов используйте [fvm_pbj_open_diagnostic](FVM_PBJ_OPEN_DIAGNOSTIC.ru.md).
++
+ <!-- source-links:start -->
+ ## Исходники / Source declarations
+ 
+@@ -35,8 +37,9 @@ Source line links describe the current checkout, including in historical notes.
+ | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
+ | `FVM_OUT_OF_MEMORY` | enum constant | [include/flashvm/flashvm.h:46](../include/flashvm/flashvm.h#L46) |
+ | `FVM_Pbj` | struct | [src/capi/pbj_private.h:15](../src/capi/pbj_private.h#L15) |
+-| `fvm_pbj_close` | function | [include/flashvm/pbj.h:77](../include/flashvm/pbj.h#L77) |
++| `fvm_pbj_close` | function | [include/flashvm/pbj.h:95](../include/flashvm/pbj.h#L95) |
+ | `fvm_pbj_open` | function | [include/flashvm/pbj.h:70](../include/flashvm/pbj.h#L70) |
++| `fvm_pbj_open_diagnostic` | function | [include/flashvm/pbj.h:88](../include/flashvm/pbj.h#L88) |
+ | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |
+ | `FVM_UNSUPPORTED` | enum constant | [include/flashvm/flashvm.h:48](../include/flashvm/flashvm.h#L48) |
+ <!-- source-links:end -->
+diff --git a/flashVM/doc/FVM_PBJ_OPEN_DIAGNOSTIC.md b/flashVM/doc/FVM_PBJ_OPEN_DIAGNOSTIC.md
+new file mode 100644
+index 000000000..6ebc8603f
+--- /dev/null
++++ b/flashVM/doc/FVM_PBJ_OPEN_DIAGNOSTIC.md
+@@ -0,0 +1,62 @@
++# fvm_pbj_open_diagnostic
++
++[Русский](FVM_PBJ_OPEN_DIAGNOSTIC.ru.md) · [PBJ decoder](PBJ_RECORDS.md) · [fvm_pbj_open](FVM_PBJ_OPEN.md)
++
++Header: [flashvm/pbj.h](../include/flashvm/pbj.h). Library: flashvm. C90 / C++98; since 0.2607.
++
++```c
++FVM_Result fvm_pbj_open_diagnostic(const unsigned char *data, size_t size,
++    FVM_Pbj **out, size_t *error_offset, FVM_PbjOpenIssue *issue);
++```
++
++Open an independent immutable record directory using exactly the same decoder,
++ownership and result codes as [fvm_pbj_open](FVM_PBJ_OPEN.md). The optional
++extra diagnostic allows the VM or embedding host to distinguish a missing
++record payload from other rejected input without a second diagnostic scan.
++
++| Parameter | Meaning |
++| --- | --- |
++| data, size | Borrowed contiguous bytes, 1–1,048,576, valid until return. |
++| out | Required writable handle storage; receives an owned handle on success, otherwise unchanged. Close with [fvm_pbj_close](FVM_PBJ_CLOSE.md). |
++| error_offset | Optional writable offset; contract identical to [fvm_pbj_open](../include/flashvm/pbj.h#L70). |
++| issue | Optional writable enum storage, separate from other outputs and input. Unchanged on success, allocation failure or unsupported host byte width. |
++
++| Diagnostic | Meaning |
++| --- | --- |
++| [FVM_PBJ_OPEN_TRUNCATED](../include/flashvm/pbj.h#L78) | Required bytes of a known record or its terminator are missing; also the observed one-byte NOP-at-EOF case. |
++| [FVM_PBJ_OPEN_OTHER](../include/flashvm/pbj.h#L77) | Invalid arguments (including empty input), unsupported encoding, semantic framing or decoder-limit rejection. An unclosed IF with complete records belongs here. |
++
++**Result:** unchanged from [fvm_pbj_open](../include/flashvm/pbj.h#L70): [FVM_OK](../include/flashvm/flashvm.h#L44), [FVM_INVALID_ARGUMENT](../include/flashvm/flashvm.h#L47),
++[FVM_UNSUPPORTED](../include/flashvm/flashvm.h#L48) or [FVM_OUT_OF_MEMORY](../include/flashvm/flashvm.h#L46). NOP remains unsupported; no assumed
++length for other NOP encodings. This diagnostic is not a general shader
++semantic checker. No I/O, callbacks or shared mutable state.
++
++The shared [ShaderData adapter](AVM2_SWF10_SHADER_DATA.md) uses it to select
++EOFError #2030 versus ArgumentError #2004. The byte cursor and previously
++published data are unchanged on rejection.
++
++[Source-built C tutorial](../examples/embedding/pbj_records/README.md) ·
++[AS3 example](../examples/actionscript/swf10_shader_data/README.md).
++
++<!-- source-links:start -->
++## Исходники / Source declarations
++
++Ссылки ведут к объявлениям/определениям в текущем дереве исходников;
++номера строк обновляются скриптом `scripts/link_documentation_sources.py`.
++Source line links describe the current checkout, including in historical notes.
++
++| Символ / Symbol | Вид / Kind | Исходник / Source |
++| --- | --- | --- |
++| `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
++| `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
++| `FVM_OUT_OF_MEMORY` | enum constant | [include/flashvm/flashvm.h:46](../include/flashvm/flashvm.h#L46) |
++| `FVM_Pbj` | struct | [src/capi/pbj_private.h:15](../src/capi/pbj_private.h#L15) |
++| `fvm_pbj_close` | function | [include/flashvm/pbj.h:95](../include/flashvm/pbj.h#L95) |
++| `fvm_pbj_open` | function | [include/flashvm/pbj.h:70](../include/flashvm/pbj.h#L70) |
++| `fvm_pbj_open_diagnostic` | function | [include/flashvm/pbj.h:88](../include/flashvm/pbj.h#L88) |
++| `FVM_PBJ_OPEN_OTHER` | enum constant | [include/flashvm/pbj.h:77](../include/flashvm/pbj.h#L77) |
++| `FVM_PBJ_OPEN_TRUNCATED` | enum constant | [include/flashvm/pbj.h:78](../include/flashvm/pbj.h#L78) |
++| `FVM_PbjOpenIssue` | enum | [include/flashvm/pbj.h:76](../include/flashvm/pbj.h#L76) |
++| `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |
++| `FVM_UNSUPPORTED` | enum constant | [include/flashvm/flashvm.h:48](../include/flashvm/flashvm.h#L48) |
++<!-- source-links:end -->
+diff --git a/flashVM/doc/FVM_PBJ_OPEN_DIAGNOSTIC.ru.md b/flashVM/doc/FVM_PBJ_OPEN_DIAGNOSTIC.ru.md
+new file mode 100644
+index 000000000..d43476e06
+--- /dev/null
++++ b/flashVM/doc/FVM_PBJ_OPEN_DIAGNOSTIC.ru.md
+@@ -0,0 +1,62 @@
++# fvm_pbj_open_diagnostic
++
++[English](FVM_PBJ_OPEN_DIAGNOSTIC.md) · [Декодер PBJ](PBJ_RECORDS.ru.md) · [fvm_pbj_open](FVM_PBJ_OPEN.ru.md)
++
++Заголовок: [flashvm/pbj.h](../include/flashvm/pbj.h). Библиотека: flashvm. C90 / C++98; с 0.2607.
++
++```c
++FVM_Result fvm_pbj_open_diagnostic(const unsigned char *data, size_t size,
++    FVM_Pbj **out, size_t *error_offset, FVM_PbjOpenIssue *issue);
++```
++
++Открывает независимый неизменяемый каталог записей с тем же декодером,
++владением и кодами результата, что и [fvm_pbj_open](FVM_PBJ_OPEN.ru.md).
++Дополнительная необязательная диагностика позволяет VM или встраивающему
++приложению отличить неполную запись от другого отказа без нового прохода.
++
++| Параметр | Назначение |
++| --- | --- |
++| data, size | Заимствованные непрерывные байты, 1–1 048 576; действительны до возврата. |
++| out | Обязательное место для дескриптора; получает объект во владение при успехе, иначе не меняется. Освобождение: [fvm_pbj_close](FVM_PBJ_CLOSE.ru.md). |
++| error_offset | Необязательное смещение; контракт как у [fvm_pbj_open](../include/flashvm/pbj.h#L70). |
++| issue | Необязательное отдельное место для перечисления, не пересекающееся с входом и другими выходами. Не меняется при успехе, нехватке памяти или неподдерживаемой ширине байта. |
++
++| Диагностика | Значение |
++| --- | --- |
++| [FVM_PBJ_OPEN_TRUNCATED](../include/flashvm/pbj.h#L78) | Нет обязательных байтов известной записи или терминатора; также подтверждённый случай однобайтового NOP в конце. |
++| [FVM_PBJ_OPEN_OTHER](../include/flashvm/pbj.h#L77) | Некорректные аргументы (включая пустой вход), неизвестное кодирование, нарушение структуры или лимитов декодера. Сюда относится незакрытый IF из полных записей. |
++
++**Результат:** как у [fvm_pbj_open](../include/flashvm/pbj.h#L70): [FVM_OK](../include/flashvm/flashvm.h#L44), [FVM_INVALID_ARGUMENT](../include/flashvm/flashvm.h#L47),
++[FVM_UNSUPPORTED](../include/flashvm/flashvm.h#L48) или [FVM_OUT_OF_MEMORY](../include/flashvm/flashvm.h#L46). NOP остаётся неподдержанным;
++длина иных кодирований NOP не угадывается. Это не общая семантическая
++проверка шейдера. Нет ввода/вывода, callbacks или общего изменяемого состояния.
++
++Общий [адаптер ShaderData](AVM2_SWF10_SHADER_DATA.ru.md) выбирает
++EOFError #2030 либо ArgumentError #2004. При отказе позиция байтового
++чтения и прежние опубликованные данные не меняются.
++
++[Пример C из исходников](../examples/embedding/pbj_records/README.ru.md) ·
++[Пример AS3](../examples/actionscript/swf10_shader_data/README.ru.md).
++
++<!-- source-links:start -->
++## Исходники / Source declarations
++
++Ссылки ведут к объявлениям/определениям в текущем дереве исходников;
++номера строк обновляются скриптом `scripts/link_documentation_sources.py`.
++Source line links describe the current checkout, including in historical notes.
++
++| Символ / Symbol | Вид / Kind | Исходник / Source |
++| --- | --- | --- |
++| `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
++| `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
++| `FVM_OUT_OF_MEMORY` | enum constant | [include/flashvm/flashvm.h:46](../include/flashvm/flashvm.h#L46) |
++| `FVM_Pbj` | struct | [src/capi/pbj_private.h:15](../src/capi/pbj_private.h#L15) |
++| `fvm_pbj_close` | function | [include/flashvm/pbj.h:95](../include/flashvm/pbj.h#L95) |
++| `fvm_pbj_open` | function | [include/flashvm/pbj.h:70](../include/flashvm/pbj.h#L70) |
++| `fvm_pbj_open_diagnostic` | function | [include/flashvm/pbj.h:88](../include/flashvm/pbj.h#L88) |
++| `FVM_PBJ_OPEN_OTHER` | enum constant | [include/flashvm/pbj.h:77](../include/flashvm/pbj.h#L77) |
++| `FVM_PBJ_OPEN_TRUNCATED` | enum constant | [include/flashvm/pbj.h:78](../include/flashvm/pbj.h#L78) |
++| `FVM_PbjOpenIssue` | enum | [include/flashvm/pbj.h:76](../include/flashvm/pbj.h#L76) |
++| `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |
++| `FVM_UNSUPPORTED` | enum constant | [include/flashvm/flashvm.h:48](../include/flashvm/flashvm.h#L48) |
++<!-- source-links:end -->
+diff --git a/flashVM/doc/FVM_PBJ_RECORD.md b/flashVM/doc/FVM_PBJ_RECORD.md
+index 0a3db98a8..f9408469a 100644
+--- a/flashVM/doc/FVM_PBJ_RECORD.md
++++ b/flashVM/doc/FVM_PBJ_RECORD.md
+@@ -32,11 +32,11 @@ Source line links describe the current checkout, including in historical notes.
+ | `FVM_NOT_FOUND` | enum constant | [include/flashvm/flashvm.h:49](../include/flashvm/flashvm.h#L49) |
+ | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
+ | `FVM_Pbj` | struct | [src/capi/pbj_private.h:15](../src/capi/pbj_private.h#L15) |
+-| `fvm_pbj_close` | function | [include/flashvm/pbj.h:77](../include/flashvm/pbj.h#L77) |
++| `fvm_pbj_close` | function | [include/flashvm/pbj.h:95](../include/flashvm/pbj.h#L95) |
+ | `FVM_PBJ_NO_OWNER` | macro / define | [include/flashvm/pbj.h:19](../include/flashvm/pbj.h#L19) |
+ | `fvm_pbj_open` | function | [include/flashvm/pbj.h:70](../include/flashvm/pbj.h#L70) |
+-| `fvm_pbj_record` | function | [include/flashvm/pbj.h:91](../include/flashvm/pbj.h#L91) |
+-| `fvm_pbj_record_count` | function | [include/flashvm/pbj.h:83](../include/flashvm/pbj.h#L83) |
++| `fvm_pbj_record` | function | [include/flashvm/pbj.h:109](../include/flashvm/pbj.h#L109) |
++| `fvm_pbj_record_count` | function | [include/flashvm/pbj.h:101](../include/flashvm/pbj.h#L101) |
+ | `FVM_PbjRecord` | struct | [include/flashvm/pbj.h:48](../include/flashvm/pbj.h#L48) |
+ | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |
+ <!-- source-links:end -->
+diff --git a/flashVM/doc/FVM_PBJ_RECORD.ru.md b/flashVM/doc/FVM_PBJ_RECORD.ru.md
+index d942abdd0..8a7a3970f 100644
+--- a/flashVM/doc/FVM_PBJ_RECORD.ru.md
++++ b/flashVM/doc/FVM_PBJ_RECORD.ru.md
+@@ -32,11 +32,11 @@ Source line links describe the current checkout, including in historical notes.
+ | `FVM_NOT_FOUND` | enum constant | [include/flashvm/flashvm.h:49](../include/flashvm/flashvm.h#L49) |
+ | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
+ | `FVM_Pbj` | struct | [src/capi/pbj_private.h:15](../src/capi/pbj_private.h#L15) |
+-| `fvm_pbj_close` | function | [include/flashvm/pbj.h:77](../include/flashvm/pbj.h#L77) |
++| `fvm_pbj_close` | function | [include/flashvm/pbj.h:95](../include/flashvm/pbj.h#L95) |
+ | `FVM_PBJ_NO_OWNER` | macro / define | [include/flashvm/pbj.h:19](../include/flashvm/pbj.h#L19) |
+ | `fvm_pbj_open` | function | [include/flashvm/pbj.h:70](../include/flashvm/pbj.h#L70) |
+-| `fvm_pbj_record` | function | [include/flashvm/pbj.h:91](../include/flashvm/pbj.h#L91) |
+-| `fvm_pbj_record_count` | function | [include/flashvm/pbj.h:83](../include/flashvm/pbj.h#L83) |
++| `fvm_pbj_record` | function | [include/flashvm/pbj.h:109](../include/flashvm/pbj.h#L109) |
++| `fvm_pbj_record_count` | function | [include/flashvm/pbj.h:101](../include/flashvm/pbj.h#L101) |
+ | `FVM_PbjRecord` | struct | [include/flashvm/pbj.h:48](../include/flashvm/pbj.h#L48) |
+ | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |
+ <!-- source-links:end -->
+diff --git a/flashVM/doc/FVM_PBJ_RECORD_COUNT.md b/flashVM/doc/FVM_PBJ_RECORD_COUNT.md
+index 45526e6e5..fe9438e9f 100644
+--- a/flashVM/doc/FVM_PBJ_RECORD_COUNT.md
++++ b/flashVM/doc/FVM_PBJ_RECORD_COUNT.md
+@@ -23,6 +23,6 @@ Source line links describe the current checkout, including in historical notes.
+ | --- | --- | --- |
+ | `FVM_Pbj` | struct | [src/capi/pbj_private.h:15](../src/capi/pbj_private.h#L15) |
+ | `fvm_pbj_open` | function | [include/flashvm/pbj.h:70](../include/flashvm/pbj.h#L70) |
+-| `fvm_pbj_record` | function | [include/flashvm/pbj.h:91](../include/flashvm/pbj.h#L91) |
+-| `fvm_pbj_record_count` | function | [include/flashvm/pbj.h:83](../include/flashvm/pbj.h#L83) |
++| `fvm_pbj_record` | function | [include/flashvm/pbj.h:109](../include/flashvm/pbj.h#L109) |
++| `fvm_pbj_record_count` | function | [include/flashvm/pbj.h:101](../include/flashvm/pbj.h#L101) |
+ <!-- source-links:end -->
+diff --git a/flashVM/doc/FVM_PBJ_RECORD_COUNT.ru.md b/flashVM/doc/FVM_PBJ_RECORD_COUNT.ru.md
+index 264aa6c91..5c6c211af 100644
+--- a/flashVM/doc/FVM_PBJ_RECORD_COUNT.ru.md
++++ b/flashVM/doc/FVM_PBJ_RECORD_COUNT.ru.md
+@@ -23,6 +23,6 @@ Source line links describe the current checkout, including in historical notes.
+ | --- | --- | --- |
+ | `FVM_Pbj` | struct | [src/capi/pbj_private.h:15](../src/capi/pbj_private.h#L15) |
+ | `fvm_pbj_open` | function | [include/flashvm/pbj.h:70](../include/flashvm/pbj.h#L70) |
+-| `fvm_pbj_record` | function | [include/flashvm/pbj.h:91](../include/flashvm/pbj.h#L91) |
+-| `fvm_pbj_record_count` | function | [include/flashvm/pbj.h:83](../include/flashvm/pbj.h#L83) |
++| `fvm_pbj_record` | function | [include/flashvm/pbj.h:109](../include/flashvm/pbj.h#L109) |
++| `fvm_pbj_record_count` | function | [include/flashvm/pbj.h:101](../include/flashvm/pbj.h#L101) |
+ <!-- source-links:end -->
+diff --git a/flashVM/doc/PBJ_RECORDS.md b/flashVM/doc/PBJ_RECORDS.md
+index 54d917fe9..6130cccc9 100644
+--- a/flashVM/doc/PBJ_RECORDS.md
++++ b/flashVM/doc/PBJ_RECORDS.md
+@@ -62,6 +62,8 @@ resource limits, and requires no checked-in PBJ binaries.
+ Historical Player equivalence and external compiler-generated PBJ are not yet
+ verified.
+ 
++The same decoder can report [the exact rejection category](FVM_PBJ_OPEN_DIAGNOSTIC.md) without changing the existing C result codes.
++
+ <!-- source-links:start -->
+ ## Исходники / Source declarations
+ 
+@@ -71,8 +73,8 @@ Source line links describe the current checkout, including in historical notes.
+ 
+ | Символ / Symbol | Вид / Kind | Исходник / Source |
+ | --- | --- | --- |
+-| `fvm_pbj_close` | function | [include/flashvm/pbj.h:77](../include/flashvm/pbj.h#L77) |
++| `fvm_pbj_close` | function | [include/flashvm/pbj.h:95](../include/flashvm/pbj.h#L95) |
+ | `fvm_pbj_open` | function | [include/flashvm/pbj.h:70](../include/flashvm/pbj.h#L70) |
+-| `fvm_pbj_record` | function | [include/flashvm/pbj.h:91](../include/flashvm/pbj.h#L91) |
+-| `fvm_pbj_record_count` | function | [include/flashvm/pbj.h:83](../include/flashvm/pbj.h#L83) |
++| `fvm_pbj_record` | function | [include/flashvm/pbj.h:109](../include/flashvm/pbj.h#L109) |
++| `fvm_pbj_record_count` | function | [include/flashvm/pbj.h:101](../include/flashvm/pbj.h#L101) |
+ <!-- source-links:end -->
+diff --git a/flashVM/doc/PBJ_RECORDS.ru.md b/flashVM/doc/PBJ_RECORDS.ru.md
+index 23472d774..eaf887bea 100644
+--- a/flashVM/doc/PBJ_RECORDS.ru.md
++++ b/flashVM/doc/PBJ_RECORDS.ru.md
+@@ -60,6 +60,8 @@ Unicode/преобразования метаданных, привязки Flas
+ требуя бинарного PBJ в Git. Исторический Player и PBJ внешнего компилятора
+ пока не проверены.
+ 
++Тот же декодер уточняет [категорию отказа](FVM_PBJ_OPEN_DIAGNOSTIC.ru.md) без смены прежних кодов результата C.
++
+ <!-- source-links:start -->
+ ## Исходники / Source declarations
+ 
+@@ -69,8 +71,8 @@ Source line links describe the current checkout, including in historical notes.
+ 
+ | Символ / Symbol | Вид / Kind | Исходник / Source |
+ | --- | --- | --- |
+-| `fvm_pbj_close` | function | [include/flashvm/pbj.h:77](../include/flashvm/pbj.h#L77) |
++| `fvm_pbj_close` | function | [include/flashvm/pbj.h:95](../include/flashvm/pbj.h#L95) |
+ | `fvm_pbj_open` | function | [include/flashvm/pbj.h:70](../include/flashvm/pbj.h#L70) |
+-| `fvm_pbj_record` | function | [include/flashvm/pbj.h:91](../include/flashvm/pbj.h#L91) |
+-| `fvm_pbj_record_count` | function | [include/flashvm/pbj.h:83](../include/flashvm/pbj.h#L83) |
++| `fvm_pbj_record` | function | [include/flashvm/pbj.h:109](../include/flashvm/pbj.h#L109) |
++| `fvm_pbj_record_count` | function | [include/flashvm/pbj.h:101](../include/flashvm/pbj.h#L101) |
+ <!-- source-links:end -->
 diff --git a/flashVM/doc/SWF13_3D_PROGRESS.md b/flashVM/doc/SWF13_3D_PROGRESS.md
-index 61fff0fc1..424441407 100644
+index 424441407..c3d216895 100644
 --- a/flashVM/doc/SWF13_3D_PROGRESS.md
 +++ b/flashVM/doc/SWF13_3D_PROGRESS.md
-@@ -4,6 +4,28 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
+@@ -4,6 +4,29 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
  
  [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
  
-+## 0.2606 — R08 · Historical PBJ instruction padding
++## 0.2607 — R08 · Distinguish incomplete PBJ records and stabilize deadline tests
 +
-+The immutable [shared PBJ plan](PBJ_FLOAT_PLAN.md) now ignores only the
-+observed unused bytes in IF/ELSE/ENDIF, scalar SELECT and ordinary MOV.
-+The [historical trace](https://github.com/ruffle-rs/ruffle/blob/02ba23c03a2c777d05ccc74af0cd5d733a23aebd/tests/tests/swfs/avm2/pixelbender_padding_bytes/output.txt)
-+supports this compatibility correction. Record framing, register bank and
-+lane validation, assignment and nested branch checks are unchanged;
-+the record API retains all raw bytes. Nonzero padding does not enter the
-+execution plan or affect either branch. No relaxation for matrix or other
-+unverified instruction encodings.
-+[C regressions](../tests/pbj_flow.c) · [C tutorial](../examples/embedding/pbj_flow/README.md)
-+· [AS3 tutorial](../examples/actionscript/swf10_shader_flow/README.md).
++The [new diagnostic C API](FVM_PBJ_OPEN_DIAGNOSTIC.md) shares structural
++decoding with [fvm_pbj_open](../include/flashvm/pbj.h#L70) and preserves its result, offset and ownership
++contracts. ShaderData reports EOFError #2030 for incomplete known records
++and the historical single-byte NOP case rather than ArgumentError #2004.
++Empty, unsupported and otherwise invalid input retains the argument error.
++Full NOP decoding, multiple outputs, nonstandard qualifiers and other
++unverified malformed-input edge cases remain open. No shader or SWF binary
++is tracked. [C tutorial](../examples/embedding/pbj_records/README.md) ·
++[AS3 tutorial](../examples/actionscript/swf10_shader_data/README.md).
 +
-+Local: 49 flow cases (24 additional, including the 22 historical padding
-+positions, combined padding and wrong condition bank); all 15 strict C90
-+ASan/UBSan suites (LSan disabled locally), 15/15 native PBJ CTest on actual
-+CMake 3.10.3, the C tutorial and 14 native Shader tutorials in both ASC modes.
-+New flow example has 44 native JIT entries, zero interpreter entries in
-+both builds. Historical malformed-data exception distinctions, multiple
-+output declarations, nonstandard qualifiers, remaining opcodes, asynchronous
-+ShaderJob and GPU parity remain open. No binary fixture is tracked.
++The old-CMake Windows build passed with Schannel and SDK identity, and
++macOS passed with native TLS and Objective-C++ STT in
++[52030527396](https://github.com/bhgv/flashVM/actions/runs/52030527396).
++Adjust only the network test's deadline and playback rate to allow TLS
++setup and still require cancellation of a stalled partial body before
++the two-second server delay. No runtime timeout or protocol changes.
++Local CMake 3.10.3: 24/24 real socket/RTMP/TLS tests, 14 Shader tutorials
++with both ASC optimization choices and both execution modes (49 native
++entries in ShaderData, zero interpreter entries). All 15 strict C90
++ASan/UBSan suites passed locally (without LSan).
 +
- ## 0.2605 — R08 · Historical numeric parameter array handling
+ ## 0.2606 — R08 · Historical PBJ instruction padding
  
- The [numeric uniform contract](PBJ_NUMBER_PLAN.md) now distinguishes a
+ The immutable [shared PBJ plan](PBJ_FLOAT_PLAN.md) now ignores only the
+@@ -1934,6 +1957,7 @@ Source line links describe the current checkout, including in historical notes.
+ | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
+ | `FVM_NOT_FOUND` | enum constant | [include/flashvm/flashvm.h:49](../include/flashvm/flashvm.h#L49) |
+ | `fvm_pbj_float_rgba8` | function | [include/flashvm/pbj_rgba.h:26](../include/flashvm/pbj_rgba.h#L26) |
++| `fvm_pbj_open` | function | [include/flashvm/pbj.h:70](../include/flashvm/pbj.h#L70) |
+ | `fvm_scene3d_clip_get_pose` | function | [include/flashvm/scene3d.h:134](../include/flashvm/scene3d.h#L134) |
+ | `fvm_scene3d_clip_relative_pose` | function | [include/flashvm/scene3d.h:362](../include/flashvm/scene3d.h#L362) |
+ | `fvm_scene3d_clip_set_pose` | function | [include/flashvm/scene3d.h:126](../include/flashvm/scene3d.h#L126) |
 diff --git a/flashVM/doc/SWF13_3D_PROGRESS.ru.md b/flashVM/doc/SWF13_3D_PROGRESS.ru.md
-index 48c539796..7f7215df7 100644
+index 7f7215df7..3df7a0a70 100644
 --- a/flashVM/doc/SWF13_3D_PROGRESS.ru.md
 +++ b/flashVM/doc/SWF13_3D_PROGRESS.ru.md
-@@ -4,6 +4,30 @@
+@@ -4,6 +4,29 @@
  
  [English](SWF13_3D_PROGRESS.md) · [Роадмап R01–R55](SWF13_3D_ROADMAP.ru.md)
  
-+## 0.2606 — R08 · Историческое заполнение команд PBJ
++## 0.2607 — R08 · Различение неполных записей PBJ и стабилизация теста дедлайнов
 +
-+Неизменяемый [общий план PBJ](PBJ_FLOAT_PLAN.ru.md) игнорирует только
-+подтверждённые неиспользуемые байты IF/ELSE/ENDIF, скалярной SELECT и
-+обычной MOV.
-+[Историческая трасса](https://github.com/ruffle-rs/ruffle/blob/02ba23c03a2c777d05ccc74af0cd5d733a23aebd/tests/tests/swfs/avm2/pixelbender_padding_bytes/output.txt)
-+подтверждает эту поправку совместимости. Границы записей, проверка банков
-+и каналов, инициализации и вложенных ветвей не изменены; API каталога
-+сохраняет все исходные байты. Ненулевое заполнение не попадает в план
-+исполнения и не влияет на ветви. Проверки матричных и других непроверенных
-+кодировок не ослабляются.
-+[Регрессии C](../tests/pbj_flow.c) · [Туториал C](../examples/embedding/pbj_flow/README.ru.md)
-+· [Туториал AS3](../examples/actionscript/swf10_shader_flow/README.ru.md).
++[Новая диагностика C API](FVM_PBJ_OPEN_DIAGNOSTIC.ru.md) использует общий
++разбор с [fvm_pbj_open](../include/flashvm/pbj.h#L70) и сохраняет контракты результата, смещения и владения.
++ShaderData выдаёт EOFError #2030 вместо ArgumentError #2004 для неполных
++известных записей и подтверждённого случая однобайтового NOP.
++Пустой, неизвестный и иной некорректный вход сохраняет ошибку аргумента.
++Полный разбор NOP, множественные выходы, нестандартные квалификаторы и прочие
++непроверенные случаи повреждения ещё открыты. Бинарные шейдеры и SWF
++не добавлены. [Пример C](../examples/embedding/pbj_records/README.ru.md) ·
++[Пример AS3](../examples/actionscript/swf10_shader_data/README.ru.md).
 +
-+Локально: 49 проверок flow (24 дополнительных, включая 22 исторические
-+позиции заполнения, совмещение заполнения и неверный банк условия); все
-+15 наборов строгого C90 ASan/UBSan (LSan локально отключён), 15/15 PBJ CTest
-+на настоящем CMake 3.10.3, туториал C и 14 нативных Shader-туториалов в
-+обоих режимах ASC. Новый пример flow: 44 нативных входа JIT, ноль в
-+интерпретаторе в обоих вариантах сборки. Различия исключений неверных
-+данных, несколько выходных объявлений, нестандартные квалификаторы,
-+остальные команды, асинхронный ShaderJob и точность GPU остаются открытыми.
-+Бинарные тестовые файлы не сохраняются в Git.
++На старом CMake Windows прошёл проверку Schannel и идентичности SDK,
++macOS — нативный TLS и Objective-C++ STT
++в [52030527396](https://github.com/bhgv/flashVM/actions/runs/52030527396).
++Изменены только дедлайн и частота кадров сетевого теста: оставить время
++на TLS и по-прежнему требовать отмены частичного тела до двухсекундной
++задержки сервера. Таймауты runtime и протоколы не изменены.
++Локально CMake 3.10.3: 24/24 реальных тестов socket/RTMP/TLS, 14 примеров
++Shader в двух режимах оптимизации ASC и двух режимах исполнения (49
++нативных входов ShaderData, ноль в интерпретаторе). Все 15 строгих
++C90-тестов ASan/UBSan прошли локально (без LSan).
 +
- ## 0.2605 — R08 · Историческая обработка массивов числовых параметров
+ ## 0.2606 — R08 · Историческое заполнение команд PBJ
  
- [Контракт числовых параметров](PBJ_NUMBER_PLAN.ru.md) различает
-diff --git a/flashVM/examples/actionscript/swf10_shader_flow/README.md b/flashVM/examples/actionscript/swf10_shader_flow/README.md
-index 0fc61b6e5..f970c1ab7 100644
---- a/flashVM/examples/actionscript/swf10_shader_flow/README.md
-+++ b/flashVM/examples/actionscript/swf10_shader_flow/README.md
-@@ -2,7 +2,7 @@
+ Неизменяемый [общий план PBJ](PBJ_FLOAT_PLAN.ru.md) игнорирует только
+@@ -1952,6 +1975,7 @@ Source line links describe the current checkout, including in historical notes.
+ | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
+ | `FVM_NOT_FOUND` | enum constant | [include/flashvm/flashvm.h:49](../include/flashvm/flashvm.h#L49) |
+ | `fvm_pbj_float_rgba8` | function | [include/flashvm/pbj_rgba.h:26](../include/flashvm/pbj_rgba.h#L26) |
++| `fvm_pbj_open` | function | [include/flashvm/pbj.h:70](../include/flashvm/pbj.h#L70) |
+ | `fvm_scene3d_clip_get_pose` | function | [include/flashvm/scene3d.h:134](../include/flashvm/scene3d.h#L134) |
+ | `fvm_scene3d_clip_relative_pose` | function | [include/flashvm/scene3d.h:362](../include/flashvm/scene3d.h#L362) |
+ | `fvm_scene3d_clip_set_pose` | function | [include/flashvm/scene3d.h:126](../include/flashvm/scene3d.h#L126) |
+diff --git a/flashVM/doc/SWF_HOST_LIMITS.md b/flashVM/doc/SWF_HOST_LIMITS.md
+index 6faeb8165..ea38fc29c 100644
+--- a/flashVM/doc/SWF_HOST_LIMITS.md
++++ b/flashVM/doc/SWF_HOST_LIMITS.md
+@@ -206,6 +206,8 @@ Use a stable ID, series/commit or run, date, exact attempted operation, observed
  
- [Русский](README.ru.md) · [Plan API](../../../doc/PBJ_FLOAT_PLAN.md) · [C tutorial](../../embedding/pbj_flow/README.md)
+ | L150 / 0.2605 | [Windows old-CMake rerun](https://github.com/bhgv/flashVM/actions/runs/52029113204/job/160871001840) passed the previously failing curl host compilation, but MinGW strict C90 diagnosed two declarations after statements in the Win32 caption menu. | Move declarations before statements without moving calls or changing SDL behavior. Repeat native Windows build and SDK identity test. No language-mode relaxation. |
  
--[ShaderFlowMovie.as](ShaderFlowMovie.as) emits a PBJ version-1 program directly into a ByteArray. The first float input is converted to the condition register i0.r, and the remaining two inputs (7, 9) are choices. IF/ELSE/ENDIF write the first output lane, SELECT writes the second. IF tests nonzero; SELECT tests equality to one. The example changes only the condition and verifies both outcomes. It also checks that a division by zero in a skipped branch does not execute, and that executing the same failing branch preserves the previous result.
-+[ShaderFlowMovie.as](ShaderFlowMovie.as) emits a PBJ version-1 program directly into a ByteArray. The first float input is converted to the condition register i0.r, and the remaining two inputs (7, 9) are choices. IF/ELSE/ENDIF write the first output lane, SELECT writes the second. IF tests nonzero; SELECT tests equality to one. The example changes only the condition and verifies both outcomes. A second program fills the documented unused IF, ELSE, ENDIF, SELECT and MOV bytes with 0x9d; both outcomes must be identical. It also checks that a division by zero in a skipped branch does not execute, and that executing the same failing branch preserves the previous result.
- 
- ## Build and run
- 
-@@ -14,4 +14,4 @@ python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py \
-     --swf-version 10 flashVM/examples/actionscript/swf10_shader_flow/ShaderFlowMovie.as
- ```
- 
--The [expected trace](ShaderFlowMovie.trace.txt) runs separately in interpreter and JIT. The SWF and ABC files are temporary and are not tracked. Bytecode branches may only move forward; no looping, general integer arithmetic or historical GPU precision is claimed.
-+The [expected trace](ShaderFlowMovie.trace.txt) runs separately in interpreter and JIT. The SWF and ABC files are temporary and are not tracked. Bytecode branches may only move forward; no looping or full historical GPU precision is claimed.
-diff --git a/flashVM/examples/actionscript/swf10_shader_flow/README.ru.md b/flashVM/examples/actionscript/swf10_shader_flow/README.ru.md
-index d404d4a5c..492e4618c 100644
---- a/flashVM/examples/actionscript/swf10_shader_flow/README.ru.md
-+++ b/flashVM/examples/actionscript/swf10_shader_flow/README.ru.md
-@@ -2,7 +2,7 @@
- 
- [English](README.md) · [API плана](../../../doc/PBJ_FLOAT_PLAN.ru.md) · [Туториал C](../../embedding/pbj_flow/README.ru.md)
- 
--[ShaderFlowMovie.as](ShaderFlowMovie.as) формирует программу PBJ версии 1 непосредственно в ByteArray. Первый float-вход преобразуется в регистр условия i0.r, два оставшихся (7, 9) — варианты выбора. IF/ELSE/ENDIF записывают первый канал выхода, SELECT — второй. IF проверяет ненулевое значение, SELECT — равенство единице. Пример меняет только условие и проверяет оба результата. Также проверяет, что деление на ноль в пропущенной ветви не исполняется, а выполнение той же ошибочной ветви сохраняет предыдущий результат.
-+[ShaderFlowMovie.as](ShaderFlowMovie.as) формирует программу PBJ версии 1 непосредственно в ByteArray. Первый float-вход преобразуется в регистр условия i0.r, два оставшихся (7, 9) — варианты выбора. IF/ELSE/ENDIF записывают первый канал выхода, SELECT — второй. IF проверяет ненулевое значение, SELECT — равенство единице. Пример меняет только условие и проверяет оба результата. Вторая программа заполняет подтверждённые неиспользуемые байты IF, ELSE, ENDIF, SELECT и MOV значением 0x9d; оба результата должны совпадать. Также проверяет, что деление на ноль в пропущенной ветви не исполняется, а выполнение той же ошибочной ветви сохраняет предыдущий результат.
- 
- ## Сборка и запуск
- 
-@@ -14,4 +14,4 @@ python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py \
-     --swf-version 10 flashVM/examples/actionscript/swf10_shader_flow/ShaderFlowMovie.as
- ```
- 
--[Ожидаемая трасса](ShaderFlowMovie.trace.txt) проверяется отдельно в интерпретаторе и JIT. SWF и ABC — временные файлы, не хранятся в Git. Переходы байткода идут только вперёд; циклы, общая целочисленная арифметика и историческая точность GPU не заявлены.
-+[Ожидаемая трасса](ShaderFlowMovie.trace.txt) проверяется отдельно в интерпретаторе и JIT. SWF и ABC — временные файлы, не хранятся в Git. Переходы байткода идут только вперёд; циклы и полная историческая точность GPU не заявлены.
-diff --git a/flashVM/examples/actionscript/swf10_shader_flow/ShaderFlowMovie.as b/flashVM/examples/actionscript/swf10_shader_flow/ShaderFlowMovie.as
-index 8efa115c4..0d3524111 100644
---- a/flashVM/examples/actionscript/swf10_shader_flow/ShaderFlowMovie.as
-+++ b/flashVM/examples/actionscript/swf10_shader_flow/ShaderFlowMovie.as
-@@ -33,6 +33,17 @@ package
-             job.start(true);
-             trace("minus", target[0], target[1]);
- 
-+            // EN: Unused wire bytes do not alter the structured program.
-+            // RU: Неиспользуемые байты не изменяют структурную программу.
-+            shader = new Shader(program(false, 0x9d));
-+            job.shader = shader;
-+            shader.data.values.value = [0, 7, 9];
-+            job.start(true);
-+            trace("padded false", target[0], target[1]);
-+            shader.data.values.value = [1, 7, 9];
-+            job.start(true);
-+            trace("padded true", target[0], target[1]);
++| L151 / 0.2607 | [Linux socket CI](https://github.com/bhgv/flashVM/actions/runs/52030527396/job/160875639239) timed out before the first TLS body bytes (80 ms test deadline); the test requires a partial body. | Test only: use a 500 ms deadline and 100 fps for the two deadline cases, still requiring a partial body, owner callback, no subsequent import, and termination before the 2 s server stall. Windows [native job](https://github.com/bhgv/flashVM/actions/runs/52030527396/job/160875638893) recovered L148/L150. |
 +
-             shader = new Shader(program(true));
-             job.shader = shader;
-             shader.data.values.value = [0, 7, 0];
-@@ -69,41 +80,52 @@ package
-         // EN: Emit ordinary opcode with bank words, lane mask and source swizzle.
-         // RU: Записать обычный код со словами банков, маской и swizzle источника.
-         private function operation(b:ByteArray, op:int, dst:int, mode:int,
--                                   src:int, swizzle:int):void
-+                                   src:int, swizzle:int, padding:int = 0):void
-         {
-             b.writeByte(op);
-             b.writeShort(dst);
-             b.writeByte(mode);
-             b.writeShort(src);
-             b.writeByte(swizzle);
--            b.writeByte(0);
-+            b.writeByte(padding);
-         }
+ <!-- source-links:start -->
+ ## Исходники / Source declarations
  
+diff --git a/flashVM/doc/SWF_HOST_LIMITS.ru.md b/flashVM/doc/SWF_HOST_LIMITS.ru.md
+index 14bc8fa11..a8de14820 100644
+--- a/flashVM/doc/SWF_HOST_LIMITS.ru.md
++++ b/flashVM/doc/SWF_HOST_LIMITS.ru.md
+@@ -206,6 +206,8 @@
  
--        // EN: Write scalar source descriptor and reserved zero.
--        // RU: Записать описание скалярного источника и зарезервированный ноль.
--        private function operand(b:ByteArray, reg:int, lane:int):void
-+        // EN: Write scalar source descriptor and its unused trailing byte.
-+        // RU: Записать описание скалярного источника и неиспользуемый хвост.
-+        private function operand(b:ByteArray, reg:int, lane:int, padding:int = 0):void
-         {
-             b.writeShort(reg);
-             b.writeByte(lane << 6);
--            b.writeByte(0);
-+            b.writeByte(padding);
-         }
+ | L150 / 0.2605 | [Повторный Windows-тест старого CMake](https://github.com/bhgv/flashVM/actions/runs/52029113204/job/160871001840) прошёл прежнее место отказа компиляции хоста curl, но строгий MinGW C90 обнаружил две декларации после операторов в Win32-меню заголовка. | Перенести декларации перед операторами без перестановки вызовов и изменения поведения SDL. Повторить нативную сборку Windows и тест идентичности SDK. Не ослаблять стандарт языка. |
  
++| L151 / 0.2607 | [Linux socket CI](https://github.com/bhgv/flashVM/actions/runs/52030527396/job/160875639239) достиг дедлайна теста 80 мс до первых байтов TLS; тест требует частичное тело. | Только тест: дедлайн 500 мс и 100 fps в двух сценариях; по-прежнему требуются частичное тело, callback владельца, отсутствие следующего импорта и завершение до двухсекундной задержки сервера. [Нативный Windows](https://github.com/bhgv/flashVM/actions/runs/52030527396/job/160875638893) закрыл L148/L150. |
++
+ <!-- source-links:start -->
+ ## Исходники / Source declarations
  
--        // EN: IF has a scalar int condition; ELSE and ENDIF have zero padding.
--        // RU: IF имеет скалярное int-условие; ELSE и ENDIF — нулевое заполнение.
--        private function branch(b:ByteArray, op:int, condition:int):void
-+        // EN: IF has a scalar int condition; ELSE/ENDIF have no operands.
-+        // RU: IF имеет скалярное int-условие; ELSE/ENDIF не имеют операндов.
-+        private function branch(b:ByteArray, op:int, condition:int, padding:int):void
-         {
-             b.writeByte(op);
--            b.writeShort(0);
--            b.writeByte(0);
--            operand(b, condition, 0);
-+            b.writeByte(padding);
-+            b.writeByte(padding);
-+            b.writeByte(padding);
-+            if (op == 0x34)
-+            {
-+                operand(b, condition, 0, padding);
-+            }
-+            else
-+            {
-+                for (var i:int = 0; i < 4; i++)
-+                {
-+                    b.writeByte(padding);
-+                }
-+            }
-         }
+diff --git a/flashVM/examples/actionscript/swf10_shader_data/README.md b/flashVM/examples/actionscript/swf10_shader_data/README.md
+index 3d73089fc..94de57b8a 100644
+--- a/flashVM/examples/actionscript/swf10_shader_data/README.md
++++ b/flashVM/examples/actionscript/swf10_shader_data/README.md
+@@ -24,3 +24,5 @@ python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py \
  
+ [Expected trace](ShaderDataMovie.trace.txt). Both native execution modes
+ are checked. This example does not calculate pixels or call ShaderJob.
++
++The final probes distinguish incomplete NAME/version records and the historical single-byte NOP (EOFError #2030) from empty or unknown input (ArgumentError #2004). Rejection leaves the old ShaderData intact.
+diff --git a/flashVM/examples/actionscript/swf10_shader_data/README.ru.md b/flashVM/examples/actionscript/swf10_shader_data/README.ru.md
+index 236daf328..305765a16 100644
+--- a/flashVM/examples/actionscript/swf10_shader_data/README.ru.md
++++ b/flashVM/examples/actionscript/swf10_shader_data/README.ru.md
+@@ -24,3 +24,5 @@ python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py \
  
-         // EN: Choose via IF into output.r and SELECT into output.g.
-         // RU: Выбор IF в output.r, SELECT в output.g.
--        private function program(divide:Boolean):ByteArray
-+        private function program(divide:Boolean, padding:int = 0):ByteArray
-         {
-             var b:ByteArray = new ByteArray();
-             b.endian = Endian.LITTLE_ENDIAN;
-@@ -112,21 +134,21 @@ package
-             parameter(b, 1, 0, 3, "values");
-             parameter(b, 2, 1, 2, "output");
-             operation(b, 0x1e, 0x8000, 0x80, 0, 0);
--            branch(b, 0x34, 0x8000);
--            operation(b, 0x1d, 1, 0x80, 0, 0x40);
-+            branch(b, 0x34, 0x8000, padding);
-+            operation(b, 0x1d, 1, 0x80, 0, 0x40, padding);
-             if (divide)
-             {
-                 operation(b, 0x05, 1, 0x80, 0, 0x80);
+ [Ожидаемая трасса](ShaderDataMovie.trace.txt). Проверяются оба режима
+ исполнения. Пример не вычисляет пиксели и не вызывает ShaderJob.
++
++Последние проверки отличают неполные записи NAME/версии и исторический однобайтовый NOP (EOFError #2030) от пустого или неизвестного входа (ArgumentError #2004). Отказ сохраняет прежний ShaderData.
+diff --git a/flashVM/examples/actionscript/swf10_shader_data/ShaderDataMovie.as b/flashVM/examples/actionscript/swf10_shader_data/ShaderDataMovie.as
+index 03da5f44f..9904cbb4b 100644
+--- a/flashVM/examples/actionscript/swf10_shader_data/ShaderDataMovie.as
++++ b/flashVM/examples/actionscript/swf10_shader_data/ShaderDataMovie.as
+@@ -10,6 +10,7 @@ package
+     import flash.display.ShaderInput;
+     import flash.display.ShaderParameterType;
+     import flash.display.ShaderPrecision;
++    import flash.errors.EOFError;
+     import flash.utils.ByteArray;
+     import flash.utils.Endian;
+     import flash.utils.getQualifiedClassName;
+@@ -82,13 +83,40 @@ package
              }
--            branch(b, 0x35, 0);
--            operation(b, 0x1d, 1, 0x80, 0, 0x80);
--            branch(b, 0x36, 0);
-+            branch(b, 0x35, 0, padding);
-+            operation(b, 0x1d, 1, 0x80, 0, 0x80, padding);
-+            branch(b, 0x36, 0, padding);
-             b.writeByte(0x33);
-             b.writeShort(1);
-             b.writeByte(0x40);
--            operand(b, 0x8000, 0);
--            operand(b, 0, 1);
--            operand(b, 0, 2);
-+            operand(b, 0x8000, 0, padding);
-+            operand(b, 0, 1, padding);
-+            operand(b, 0, 2, padding);
-             return b;
+             catch (bad:Error)
+             {
+-                trace("invalid", shader.data === data);
++                trace("invalid", shader.data === data, bad.errorID, bad is EOFError);
+             }
+             shader.byteCode = program();
+             trace("replace", shader.data !== data, shader.data.gain.value[0],
+                 data.gain.value[0]);
+             shader.data = data;
+             trace("assigned", shader.data === data);
++
++            var broken:ByteArray = new ByteArray();
++            probe(broken, "empty");
++            broken.writeByte(0);
++            probe(broken, "nop eof");
++            broken[0] = 0xa4;
++            probe(broken, "name eof");
++            broken[0] = 0xa5;
++            probe(broken, "version eof");
++            broken[0] = 0xff;
++            probe(broken, "unknown");
++        }
++
++
++        // EN: A missing record payload is different from an invalid program.
++        // RU: Отсутствие данных записи отличается от некорректной программы.
++        private function probe(bytes:ByteArray, label:String):void
++        {
++            try
++            {
++                new ShaderData(bytes);
++                trace("unexpected", label);
++            }
++            catch (e:Error)
++            {
++                trace(label, e.errorID, e is EOFError, e is ArgumentError);
++            }
          }
-     }
-diff --git a/flashVM/examples/actionscript/swf10_shader_flow/ShaderFlowMovie.trace.txt b/flashVM/examples/actionscript/swf10_shader_flow/ShaderFlowMovie.trace.txt
-index 0995ff363..9f0644561 100644
---- a/flashVM/examples/actionscript/swf10_shader_flow/ShaderFlowMovie.trace.txt
-+++ b/flashVM/examples/actionscript/swf10_shader_flow/ShaderFlowMovie.trace.txt
-@@ -2,5 +2,7 @@ zero 9 9
- one 7 7
- two 7 9
- minus 7 9
-+padded false 9 9
-+padded true 7 7
- skipped 0 0
- failed 2 0 0
+ 
+ 
+diff --git a/flashVM/examples/actionscript/swf10_shader_data/ShaderDataMovie.trace.txt b/flashVM/examples/actionscript/swf10_shader_data/ShaderDataMovie.trace.txt
+index 1fa268e11..9d87fe88a 100644
+--- a/flashVM/examples/actionscript/swf10_shader_data/ShaderDataMovie.trace.txt
++++ b/flashVM/examples/actionscript/swf10_shader_data/ShaderDataMovie.trace.txt
+@@ -8,6 +8,11 @@ enumeration 5 true true true false
+ dynamic local true true
+ edit 3 2 12 5 pixels fast
+ readonly 0
+-invalid true
++invalid true 2030 true
+ replace true 2 3
+ assigned true
++empty 2004 false true
++nop eof 2030 true false
++name eof 2030 true false
++version eof 2030 true false
++unknown 2004 false true
+diff --git a/flashVM/examples/embedding/pbj_float/README.md b/flashVM/examples/embedding/pbj_float/README.md
+index 08d1f4af7..95cc70b99 100644
+--- a/flashVM/examples/embedding/pbj_float/README.md
++++ b/flashVM/examples/embedding/pbj_float/README.md
+@@ -45,7 +45,7 @@ Source line links describe the current checkout, including in historical notes.
+ 
+ | Символ / Symbol | Вид / Kind | Исходник / Source |
+ | --- | --- | --- |
+-| `fvm_pbj_close` | function | [include/flashvm/pbj.h:77](../../../include/flashvm/pbj.h#L77) |
++| `fvm_pbj_close` | function | [include/flashvm/pbj.h:95](../../../include/flashvm/pbj.h#L95) |
+ | `fvm_pbj_float_plan_create` | function | [include/flashvm/pbj_float.h:43](../../../include/flashvm/pbj_float.h#L43) |
+ | `fvm_pbj_float_plan_destroy` | function | [include/flashvm/pbj_float.h:65](../../../include/flashvm/pbj_float.h#L65) |
+ | `fvm_pbj_float_plan_run` | function | [include/flashvm/pbj_float.h:57](../../../include/flashvm/pbj_float.h#L57) |
+diff --git a/flashVM/examples/embedding/pbj_float/README.ru.md b/flashVM/examples/embedding/pbj_float/README.ru.md
+index 0f30ea876..7e3977c60 100644
+--- a/flashVM/examples/embedding/pbj_float/README.ru.md
++++ b/flashVM/examples/embedding/pbj_float/README.ru.md
+@@ -45,7 +45,7 @@ Source line links describe the current checkout, including in historical notes.
+ 
+ | Символ / Symbol | Вид / Kind | Исходник / Source |
+ | --- | --- | --- |
+-| `fvm_pbj_close` | function | [include/flashvm/pbj.h:77](../../../include/flashvm/pbj.h#L77) |
++| `fvm_pbj_close` | function | [include/flashvm/pbj.h:95](../../../include/flashvm/pbj.h#L95) |
+ | `fvm_pbj_float_plan_create` | function | [include/flashvm/pbj_float.h:43](../../../include/flashvm/pbj_float.h#L43) |
+ | `fvm_pbj_float_plan_destroy` | function | [include/flashvm/pbj_float.h:65](../../../include/flashvm/pbj_float.h#L65) |
+ | `fvm_pbj_float_plan_run` | function | [include/flashvm/pbj_float.h:57](../../../include/flashvm/pbj_float.h#L57) |
 diff --git a/flashVM/examples/embedding/pbj_flow/README.md b/flashVM/examples/embedding/pbj_flow/README.md
-index 95aff311e..60dfc3d27 100644
+index 60dfc3d27..4375b6d9c 100644
 --- a/flashVM/examples/embedding/pbj_flow/README.md
 +++ b/flashVM/examples/embedding/pbj_flow/README.md
-@@ -2,7 +2,7 @@
+@@ -40,7 +40,7 @@ Source line links describe the current checkout, including in historical notes.
  
- [Русский](README.ru.md) · [Plan API](../../../doc/PBJ_FLOAT_PLAN.md) · [AS3 tutorial](../../actionscript/swf10_shader_flow/README.md)
- 
--Native hosts can create a bounded conditional PBJ program without AVM or GPU support. The [example](main.c) declares a float3 input (condition, true value, false value), a float1 output, and a forward IF/ELSE block. Both branches assign the output, so the plan compiler can prove it is initialized on every path.
-+Native hosts can create a bounded conditional PBJ program without AVM or GPU support. The [example](main.c) declares a float3 input (condition, true value, false value), a float1 output, and a forward IF/ELSE block. The wire program intentionally uses nonzero padding in the historical unused IF, ELSE, ENDIF and regular MOV positions. These bytes cannot modify the condition, destination or choice. Both branches assign the output, so the plan compiler can prove it is initialized on every path.
- 
- ## Build and run from the repository root
- 
+ | Символ / Symbol | Вид / Kind | Исходник / Source |
+ | --- | --- | --- |
+-| `fvm_pbj_close` | function | [include/flashvm/pbj.h:77](../../../include/flashvm/pbj.h#L77) |
++| `fvm_pbj_close` | function | [include/flashvm/pbj.h:95](../../../include/flashvm/pbj.h#L95) |
+ | `fvm_pbj_float_plan_create` | function | [include/flashvm/pbj_float.h:43](../../../include/flashvm/pbj_float.h#L43) |
+ | `fvm_pbj_float_plan_destroy` | function | [include/flashvm/pbj_float.h:65](../../../include/flashvm/pbj_float.h#L65) |
+ | `fvm_pbj_float_plan_run` | function | [include/flashvm/pbj_float.h:57](../../../include/flashvm/pbj_float.h#L57) |
 diff --git a/flashVM/examples/embedding/pbj_flow/README.ru.md b/flashVM/examples/embedding/pbj_flow/README.ru.md
-index 3e90e7c6e..fc84aa56d 100644
+index fc84aa56d..62bda2c81 100644
 --- a/flashVM/examples/embedding/pbj_flow/README.ru.md
 +++ b/flashVM/examples/embedding/pbj_flow/README.ru.md
-@@ -2,7 +2,7 @@
+@@ -40,7 +40,7 @@ Source line links describe the current checkout, including in historical notes.
  
- [English](README.md) · [API плана](../../../doc/PBJ_FLOAT_PLAN.ru.md) · [Туториал AS3](../../actionscript/swf10_shader_flow/README.ru.md)
+ | Символ / Symbol | Вид / Kind | Исходник / Source |
+ | --- | --- | --- |
+-| `fvm_pbj_close` | function | [include/flashvm/pbj.h:77](../../../include/flashvm/pbj.h#L77) |
++| `fvm_pbj_close` | function | [include/flashvm/pbj.h:95](../../../include/flashvm/pbj.h#L95) |
+ | `fvm_pbj_float_plan_create` | function | [include/flashvm/pbj_float.h:43](../../../include/flashvm/pbj_float.h#L43) |
+ | `fvm_pbj_float_plan_destroy` | function | [include/flashvm/pbj_float.h:65](../../../include/flashvm/pbj_float.h#L65) |
+ | `fvm_pbj_float_plan_run` | function | [include/flashvm/pbj_float.h:57](../../../include/flashvm/pbj_float.h#L57) |
+diff --git a/flashVM/examples/embedding/pbj_info/README.md b/flashVM/examples/embedding/pbj_info/README.md
+index b2ad80ec8..f74a3e67c 100644
+--- a/flashVM/examples/embedding/pbj_info/README.md
++++ b/flashVM/examples/embedding/pbj_info/README.md
+@@ -47,7 +47,7 @@ Source line links describe the current checkout, including in historical notes.
+ | Символ / Symbol | Вид / Kind | Исходник / Source |
+ | --- | --- | --- |
+ | `fvm_pbj_binary32_number` | function | [include/flashvm/pbj_info.h:147](../../../include/flashvm/pbj_info.h#L147) |
+-| `fvm_pbj_close` | function | [include/flashvm/pbj.h:77](../../../include/flashvm/pbj.h#L77) |
++| `fvm_pbj_close` | function | [include/flashvm/pbj.h:95](../../../include/flashvm/pbj.h#L95) |
+ | `fvm_pbj_metadata_info` | function | [include/flashvm/pbj_info.h:129](../../../include/flashvm/pbj_info.h#L129) |
+ | `fvm_pbj_open` | function | [include/flashvm/pbj.h:70](../../../include/flashvm/pbj.h#L70) |
+ | `fvm_pbj_parameter_info` | function | [include/flashvm/pbj_info.h:119](../../../include/flashvm/pbj_info.h#L119) |
+diff --git a/flashVM/examples/embedding/pbj_info/README.ru.md b/flashVM/examples/embedding/pbj_info/README.ru.md
+index 808e4d6d9..aa10c27d3 100644
+--- a/flashVM/examples/embedding/pbj_info/README.ru.md
++++ b/flashVM/examples/embedding/pbj_info/README.ru.md
+@@ -47,7 +47,7 @@ Source line links describe the current checkout, including in historical notes.
+ | Символ / Symbol | Вид / Kind | Исходник / Source |
+ | --- | --- | --- |
+ | `fvm_pbj_binary32_number` | function | [include/flashvm/pbj_info.h:147](../../../include/flashvm/pbj_info.h#L147) |
+-| `fvm_pbj_close` | function | [include/flashvm/pbj.h:77](../../../include/flashvm/pbj.h#L77) |
++| `fvm_pbj_close` | function | [include/flashvm/pbj.h:95](../../../include/flashvm/pbj.h#L95) |
+ | `fvm_pbj_metadata_info` | function | [include/flashvm/pbj_info.h:129](../../../include/flashvm/pbj_info.h#L129) |
+ | `fvm_pbj_open` | function | [include/flashvm/pbj.h:70](../../../include/flashvm/pbj.h#L70) |
+ | `fvm_pbj_parameter_info` | function | [include/flashvm/pbj_info.h:119](../../../include/flashvm/pbj_info.h#L119) |
+diff --git a/flashVM/examples/embedding/pbj_integer/README.md b/flashVM/examples/embedding/pbj_integer/README.md
+index 4d1f776a2..415b23bba 100644
+--- a/flashVM/examples/embedding/pbj_integer/README.md
++++ b/flashVM/examples/embedding/pbj_integer/README.md
+@@ -34,7 +34,7 @@ Source line links describe the current checkout, including in historical notes.
  
--Нативный хост создаёт ограниченную условную программу PBJ без поддержки AVM и GPU. [Пример](main.c) объявляет float3-вход (условие, значение при истине, значение при лжи), float1-выход и прямой блок IF/ELSE. Обе ветви записывают выход, поэтому компилятор плана может доказать его инициализацию на каждом пути.
-+Нативный хост создаёт ограниченную условную программу PBJ без поддержки AVM и GPU. [Пример](main.c) объявляет float3-вход (условие, значение при истине, значение при лжи), float1-выход и прямой блок IF/ELSE. Поток намеренно содержит ненулевое заполнение исторически неиспользуемых позиций IF, ELSE, ENDIF и обычной MOV. Эти байты не могут менять условие, назначение или выбор. Обе ветви записывают выход, поэтому компилятор плана может доказать его инициализацию на каждом пути.
+ | Символ / Symbol | Вид / Kind | Исходник / Source |
+ | --- | --- | --- |
+-| `fvm_pbj_close` | function | [include/flashvm/pbj.h:77](../../../include/flashvm/pbj.h#L77) |
++| `fvm_pbj_close` | function | [include/flashvm/pbj.h:95](../../../include/flashvm/pbj.h#L95) |
+ | `fvm_pbj_float_plan_create` | function | [include/flashvm/pbj_float.h:43](../../../include/flashvm/pbj_float.h#L43) |
+ | `fvm_pbj_float_plan_destroy` | function | [include/flashvm/pbj_float.h:65](../../../include/flashvm/pbj_float.h#L65) |
+ | `fvm_pbj_float_plan_run` | function | [include/flashvm/pbj_float.h:57](../../../include/flashvm/pbj_float.h#L57) |
+diff --git a/flashVM/examples/embedding/pbj_integer/README.ru.md b/flashVM/examples/embedding/pbj_integer/README.ru.md
+index 019876fc7..c2f226f11 100644
+--- a/flashVM/examples/embedding/pbj_integer/README.ru.md
++++ b/flashVM/examples/embedding/pbj_integer/README.ru.md
+@@ -34,7 +34,7 @@ Source line links describe the current checkout, including in historical notes.
  
- ## Сборка и запуск из корня репозитория
+ | Символ / Symbol | Вид / Kind | Исходник / Source |
+ | --- | --- | --- |
+-| `fvm_pbj_close` | function | [include/flashvm/pbj.h:77](../../../include/flashvm/pbj.h#L77) |
++| `fvm_pbj_close` | function | [include/flashvm/pbj.h:95](../../../include/flashvm/pbj.h#L95) |
+ | `fvm_pbj_float_plan_create` | function | [include/flashvm/pbj_float.h:43](../../../include/flashvm/pbj_float.h#L43) |
+ | `fvm_pbj_float_plan_destroy` | function | [include/flashvm/pbj_float.h:65](../../../include/flashvm/pbj_float.h#L65) |
+ | `fvm_pbj_float_plan_run` | function | [include/flashvm/pbj_float.h:57](../../../include/flashvm/pbj_float.h#L57) |
+diff --git a/flashVM/examples/embedding/pbj_records/README.md b/flashVM/examples/embedding/pbj_records/README.md
+index f6b89fa45..6f671fde8 100644
+--- a/flashVM/examples/embedding/pbj_records/README.md
++++ b/flashVM/examples/embedding/pbj_records/README.md
+@@ -12,7 +12,8 @@ a runnable shader. No external file, GPU, font SDK or AS compiler is required.
+ From the repository root, using the existing minimal profile:
  
-diff --git a/flashVM/examples/embedding/pbj_flow/main.c b/flashVM/examples/embedding/pbj_flow/main.c
-index e09659b34..8183edc0f 100644
---- a/flashVM/examples/embedding/pbj_flow/main.c
-+++ b/flashVM/examples/embedding/pbj_flow/main.c
-@@ -11,17 +11,19 @@
- int main(void)
- {
-     /* EN: Version, x=(condition,true,false), y, F2I, IF, MOV, ELSE, MOV, ENDIF.
--     * RU: Версия, x=(условие,истина,ложь), y, F2I, IF, MOV, ELSE, MOV, ENDIF. */
-+     * Use nonzero padding in the same unused bytes as historical Player.
-+     * RU: Версия, x=(условие,истина,ложь), y, F2I, IF, MOV, ELSE, MOV, ENDIF.
-+     * Ненулевое заполнение только в неиспользуемых байтах Player. */
-     const unsigned char code[] = {
-         0xa5, 1, 0, 0, 0,
-         0xa1, 1, 3, 0, 0, 14, 'x', 0,
-         0xa1, 2, 1, 1, 0, 8, 'y', 0,
-         0x1e, 0, 0x80, 0x80, 0, 0, 0, 0,
--        0x34, 0, 0, 0, 0, 0x80, 0, 0,
--        0x1d, 1, 0, 0x80, 0, 0, 0x40, 0,
--        0x35, 0, 0, 0, 0, 0, 0, 0,
--        0x1d, 1, 0, 0x80, 0, 0, 0x80, 0,
--        0x36, 0, 0, 0, 0, 0, 0, 0
-+        0x34, 1, 2, 3, 0, 0x80, 0, 4,
-+        0x1d, 1, 0, 0x80, 0, 0, 0x40, 5,
-+        0x35, 6, 7, 8, 9, 10, 11, 12,
-+        0x1d, 1, 0, 0x80, 0, 0, 0x80, 13,
-+        0x36, 14, 15, 16, 17, 18, 19, 20
-     };
-     float input[3] = {0, 7, 9};
-     float output = -1;
-diff --git a/flashVM/src/capi/pbj_float_decode.c b/flashVM/src/capi/pbj_float_decode.c
-index dc3aadc59..85799e408 100644
---- a/flashVM/src/capi/pbj_float_decode.c
-+++ b/flashVM/src/capi/pbj_float_decode.c
-@@ -241,12 +241,15 @@ FVM_Result pbjf_decode(const FVM_PbjRecord *record, unsigned char *initialized,
-             return FVM_UNSUPPORTED;
-         }
-     } else {
-+        /* EN: Ordinary MOV tail is padding, not an operand.
-+         * RU: Последний байт обычной MOV — заполнение, не операнд. */
-         src = pbjf_register(bytes + 4);
-         src_count = (bytes[3] & PBJF_SRC_COUNT_MASK) + 1;
-         if ((bytes[3] & PBJF_MATRIX_MASK) != 0 || (src & PBJF_INTEGER_BANK) != 0 ||
-             src >= FVM_PBJ_FLOAT_REGISTERS ||
-             (record->opcode != PBJF_OP_LENGTH && src_count != op->count) ||
--            (record->opcode == PBJF_OP_CROSS && src_count != 3) || bytes[7] != 0) {
-+            (record->opcode == PBJF_OP_CROSS && src_count != 3) ||
-+            (record->opcode != PBJF_OP_MOV && bytes[7] != 0)) {
-             return FVM_UNSUPPORTED;
-         }
-         op->src = (unsigned short)src;
-diff --git a/flashVM/src/capi/pbj_float_flow.c b/flashVM/src/capi/pbj_float_flow.c
-index 425643288..5d79b23c6 100644
---- a/flashVM/src/capi/pbj_float_flow.c
-+++ b/flashVM/src/capi/pbj_float_flow.c
-@@ -29,7 +29,9 @@ static unsigned int word(const unsigned char *bytes)
+ ```sh
+-cmake -S flashVM -B build-pbj -DFVM_DEFS_FILE="$PWD/flashVM/cmake/profiles/minimal-jit.defs" -DFVM_ENABLE_STYXRPC=OFF -DFVM_BUILD_EXAMPLES=ON
++mkdir -p build-pbj
++(cd build-pbj && cmake ../flashVM -DFVM_DEFS_FILE="$PWD/../flashVM/cmake/profiles/minimal-jit.defs" -DFVM_ENABLE_STYXRPC=OFF -DFVM_BUILD_EXAMPLES=ON)
+ cmake --build build-pbj --target flashvm_examples_embedding_pbj_records_main
+ ./build-pbj/flashvm_examples_embedding_pbj_records_main
+ ```
+@@ -41,6 +42,8 @@ The source comments explain the individual fields and cleanup paths. The
+ unknown opcodes, control nesting and allocation limits. No shader execution,
+ GPU or historical Player acceptance is inferred from this example.
  
++The last check intentionally removes one version byte: [fvm_pbj_open_diagnostic](../../../include/flashvm/pbj.h#L88) reports [FVM_PBJ_OPEN_TRUNCATED](../../../include/flashvm/pbj.h#L78) at byte 7, without publishing an object. [API](../../../doc/FVM_PBJ_OPEN_DIAGNOSTIC.md).
++
+ <!-- source-links:start -->
+ ## Исходники / Source declarations
  
- /* EN: Validate a one-lane source descriptor against the requested bank.
-- * RU: Проверить описание одноканального источника указанного банка. */
-+ * The fourth byte is padding, not a lane or bank selector.
-+ * RU: Проверить описание одноканального источника указанного банка.
-+ * Четвёртый байт — заполнение, не выбор канала или банка. */
- static FVM_Result scalar(const unsigned char *bytes, int integer,
-     const unsigned char *initialized, PbjfCell *cell)
- {
-@@ -38,7 +40,7 @@ static FVM_Result scalar(const unsigned char *bytes, int integer,
+@@ -50,8 +53,10 @@ Source line links describe the current checkout, including in historical notes.
  
-     reg = word(bytes);
-     lane = bytes[2] >> 6;
--    if (((reg & PBJF_INTEGER_BANK) != 0) != integer || bytes[3] != 0) {
-+    if (((reg & PBJF_INTEGER_BANK) != 0) != integer) {
-         return FVM_UNSUPPORTED;
+ | Символ / Symbol | Вид / Kind | Исходник / Source |
+ | --- | --- | --- |
+-| `fvm_pbj_close` | function | [include/flashvm/pbj.h:77](../../../include/flashvm/pbj.h#L77) |
++| `fvm_pbj_close` | function | [include/flashvm/pbj.h:95](../../../include/flashvm/pbj.h#L95) |
+ | `fvm_pbj_open` | function | [include/flashvm/pbj.h:70](../../../include/flashvm/pbj.h#L70) |
+-| `fvm_pbj_record` | function | [include/flashvm/pbj.h:91](../../../include/flashvm/pbj.h#L91) |
+-| `fvm_pbj_record_count` | function | [include/flashvm/pbj.h:83](../../../include/flashvm/pbj.h#L83) |
++| `fvm_pbj_open_diagnostic` | function | [include/flashvm/pbj.h:88](../../../include/flashvm/pbj.h#L88) |
++| `FVM_PBJ_OPEN_TRUNCATED` | enum constant | [include/flashvm/pbj.h:78](../../../include/flashvm/pbj.h#L78) |
++| `fvm_pbj_record` | function | [include/flashvm/pbj.h:109](../../../include/flashvm/pbj.h#L109) |
++| `fvm_pbj_record_count` | function | [include/flashvm/pbj.h:101](../../../include/flashvm/pbj.h#L101) |
+ <!-- source-links:end -->
+diff --git a/flashVM/examples/embedding/pbj_records/README.ru.md b/flashVM/examples/embedding/pbj_records/README.ru.md
+index 9b5548a9a..7e21e613c 100644
+--- a/flashVM/examples/embedding/pbj_records/README.ru.md
++++ b/flashVM/examples/embedding/pbj_records/README.ru.md
+@@ -12,7 +12,8 @@ GPU, SDK шрифтов или компилятор AS.
+ Из корня репозитория в существующем минимальном профиле:
+ 
+ ```sh
+-cmake -S flashVM -B build-pbj -DFVM_DEFS_FILE="$PWD/flashVM/cmake/profiles/minimal-jit.defs" -DFVM_ENABLE_STYXRPC=OFF -DFVM_BUILD_EXAMPLES=ON
++mkdir -p build-pbj
++(cd build-pbj && cmake ../flashVM -DFVM_DEFS_FILE="$PWD/../flashVM/cmake/profiles/minimal-jit.defs" -DFVM_ENABLE_STYXRPC=OFF -DFVM_BUILD_EXAMPLES=ON)
+ cmake --build build-pbj --target flashvm_examples_embedding_pbj_records_main
+ ./build-pbj/flashvm_examples_embedding_pbj_records_main
+ ```
+@@ -42,6 +43,8 @@ cmake --build build-pbj --target flashvm_examples_embedding_pbj_records_main
+ неизвестные коды, вложенность условий и ограничения памяти. Урок не доказывает
+ исполнение шейдера, работу GPU или совместимость с историческим Player.
+ 
++Последняя проверка удаляет байт версии: [fvm_pbj_open_diagnostic](../../../include/flashvm/pbj.h#L88) сообщает [FVM_PBJ_OPEN_TRUNCATED](../../../include/flashvm/pbj.h#L78) на смещении 7, не публикуя объект. [API](../../../doc/FVM_PBJ_OPEN_DIAGNOSTIC.ru.md).
++
+ <!-- source-links:start -->
+ ## Исходники / Source declarations
+ 
+@@ -51,8 +54,10 @@ Source line links describe the current checkout, including in historical notes.
+ 
+ | Символ / Symbol | Вид / Kind | Исходник / Source |
+ | --- | --- | --- |
+-| `fvm_pbj_close` | function | [include/flashvm/pbj.h:77](../../../include/flashvm/pbj.h#L77) |
++| `fvm_pbj_close` | function | [include/flashvm/pbj.h:95](../../../include/flashvm/pbj.h#L95) |
+ | `fvm_pbj_open` | function | [include/flashvm/pbj.h:70](../../../include/flashvm/pbj.h#L70) |
+-| `fvm_pbj_record` | function | [include/flashvm/pbj.h:91](../../../include/flashvm/pbj.h#L91) |
+-| `fvm_pbj_record_count` | function | [include/flashvm/pbj.h:83](../../../include/flashvm/pbj.h#L83) |
++| `fvm_pbj_open_diagnostic` | function | [include/flashvm/pbj.h:88](../../../include/flashvm/pbj.h#L88) |
++| `FVM_PBJ_OPEN_TRUNCATED` | enum constant | [include/flashvm/pbj.h:78](../../../include/flashvm/pbj.h#L78) |
++| `fvm_pbj_record` | function | [include/flashvm/pbj.h:109](../../../include/flashvm/pbj.h#L109) |
++| `fvm_pbj_record_count` | function | [include/flashvm/pbj.h:101](../../../include/flashvm/pbj.h#L101) |
+ <!-- source-links:end -->
+diff --git a/flashVM/examples/embedding/pbj_records/main.c b/flashVM/examples/embedding/pbj_records/main.c
+index 68cc18c97..39f7db399 100644
+--- a/flashVM/examples/embedding/pbj_records/main.c
++++ b/flashVM/examples/embedding/pbj_records/main.c
+@@ -17,6 +17,7 @@ int main(void)
+     size_t pos;              /* EN: Bytes written; RU: записанные байты. */
+     size_t error;            /* EN: Failure offset; RU: смещение ошибки. */
+     FVM_Pbj *program;        /* EN: Owned result; RU: результат во владении. */
++    FVM_PbjOpenIssue issue;  /* EN: Rejection reason; RU: причина отказа. */
+     FVM_PbjRecord view;      /* EN: Borrowed record; RU: заимствованная запись. */
+ 
+     pos = 0;                         /* EN: Start stream; RU: начало потока. */
+@@ -44,5 +45,16 @@ int main(void)
+     printf("PBJ: %lu records, first name %.*s\n", /* EN: Counted print; RU: вывод с длиной. */
+            (unsigned long)fvm_pbj_record_count(program), (int)view.name_size, (const char *)view.name); /* EN: Never require NUL; RU: NUL не требуется. */
+     fvm_pbj_close(program);          /* EN: Invalidate all borrowed views; RU: завершить жизнь представлений. */
++    /* EN: Remove the final version byte: no new handle, precise diagnostic.
++     * RU: Удалить последний байт версии: без нового объекта, точный отказ. */
++    program = NULL;
++    issue = FVM_PBJ_OPEN_OTHER;
++    if (fvm_pbj_open_diagnostic(input, pos - 1, &program, &error, &issue) !=
++            FVM_INVALID_ARGUMENT || program != NULL ||
++            issue != FVM_PBJ_OPEN_TRUNCATED) {
++        fvm_pbj_close(program);
++        return 1;
++    }
++    printf("PBJ: truncated record at byte %lu\n", (unsigned long)error);
+     return 0;                       /* EN: Success; RU: успех. */
+ }                                   /* EN: End tutorial; RU: конец примера. */
+diff --git a/flashVM/examples/embedding/pbj_typed/README.md b/flashVM/examples/embedding/pbj_typed/README.md
+index 6590b7575..68f320e80 100644
+--- a/flashVM/examples/embedding/pbj_typed/README.md
++++ b/flashVM/examples/embedding/pbj_typed/README.md
+@@ -38,7 +38,7 @@ Source line links describe the current checkout, including in historical notes.
+ 
+ | Символ / Symbol | Вид / Kind | Исходник / Source |
+ | --- | --- | --- |
+-| `fvm_pbj_close` | function | [include/flashvm/pbj.h:77](../../../include/flashvm/pbj.h#L77) |
++| `fvm_pbj_close` | function | [include/flashvm/pbj.h:95](../../../include/flashvm/pbj.h#L95) |
+ | `fvm_pbj_float_plan_create` | function | [include/flashvm/pbj_float.h:43](../../../include/flashvm/pbj_float.h#L43) |
+ | `fvm_pbj_float_plan_destroy` | function | [include/flashvm/pbj_float.h:65](../../../include/flashvm/pbj_float.h#L65) |
+ | `fvm_pbj_float_plan_run` | function | [include/flashvm/pbj_float.h:57](../../../include/flashvm/pbj_float.h#L57) |
+diff --git a/flashVM/examples/embedding/pbj_typed/README.ru.md b/flashVM/examples/embedding/pbj_typed/README.ru.md
+index edc695c6a..ee376ca47 100644
+--- a/flashVM/examples/embedding/pbj_typed/README.ru.md
++++ b/flashVM/examples/embedding/pbj_typed/README.ru.md
+@@ -38,7 +38,7 @@ Source line links describe the current checkout, including in historical notes.
+ 
+ | Символ / Symbol | Вид / Kind | Исходник / Source |
+ | --- | --- | --- |
+-| `fvm_pbj_close` | function | [include/flashvm/pbj.h:77](../../../include/flashvm/pbj.h#L77) |
++| `fvm_pbj_close` | function | [include/flashvm/pbj.h:95](../../../include/flashvm/pbj.h#L95) |
+ | `fvm_pbj_float_plan_create` | function | [include/flashvm/pbj_float.h:43](../../../include/flashvm/pbj_float.h#L43) |
+ | `fvm_pbj_float_plan_destroy` | function | [include/flashvm/pbj_float.h:65](../../../include/flashvm/pbj_float.h#L65) |
+ | `fvm_pbj_float_plan_run` | function | [include/flashvm/pbj_float.h:57](../../../include/flashvm/pbj_float.h#L57) |
+diff --git a/flashVM/frontend/tests/load_monitor.c b/flashVM/frontend/tests/load_monitor.c
+index 61f65e0b6..e387470d1 100644
+--- a/flashVM/frontend/tests/load_monitor.c
++++ b/flashVM/frontend/tests/load_monitor.c
+@@ -198,7 +198,19 @@ int main(int argc, char **argv)
+     monitor.userdata = &state;
+     if (state.mode == 3 || state.mode == 5)
+     {
+-        monitor.timeout_ms = 80;
++        /* EN: Exercise a deadline after partial body delivery, not a race
++         * against the TLS handshake on a loaded CI runner. The server stalls
++         * the remaining body for 2000 ms; keep the transfer deadline well
++         * below that delay. At 100 fps 500 ms is 50 ticks, before the
++         * authored timeline's missing-child guard (the old 80 ms at
++         * 1000 fps was 80 ticks).
++         * RU: Проверить дедлайн после частичного тела, не гонку с TLS
++         * на загруженном CI. Сервер задерживает хвост на 2000 мс;
++         * дедлайн меньше задержки. При 100 fps 500 мс — 50 тактов,
++         * до проверки отсутствующего дочернего ролика в исходном SWF
++         * (прежние 80 мс при 1000 fps составляли 80 тактов). */
++        monitor.timeout_ms = 500;
++        options.fps = 100;
      }
-     reg &= ~PBJF_INTEGER_BANK;
-@@ -63,8 +65,9 @@ static FVM_Result open_if(const unsigned char *bytes, PbjfFlow *flow,
-     PbjfFlowFrame *frame;
+     if (state.mode == 8)
+     {
+diff --git a/flashVM/include/flashvm/pbj.h b/flashVM/include/flashvm/pbj.h
+index 0e70c9362..4db5b8c58 100644
+--- a/flashVM/include/flashvm/pbj.h
++++ b/flashVM/include/flashvm/pbj.h
+@@ -71,6 +71,24 @@ FVM_API FVM_Result fvm_pbj_open(const unsigned char *data, size_t size,
+                               FVM_Pbj **out, size_t *error_offset);
+ 
+ 
++/* EN: More precise reason for rejected structural input; no new result codes.
++ * RU: Уточнение причины отказа структурного разбора; без новых кодов результата. */
++typedef enum FVM_PbjOpenIssue {
++    FVM_PBJ_OPEN_OTHER = 0,     /* EN: Non-EOF rejection; RU: отказ не из-за конца данных. */
++    FVM_PBJ_OPEN_TRUNCATED = 1  /* EN: Required record bytes absent; RU: нет необходимых байтов. */
++} FVM_PbjOpenIssue;
++
++
++/* EN: Same ownership, result codes and offset contract as fvm_pbj_open.
++ * On rejected input optionally set issue to OTHER or TRUNCATED; leave it
++ * unchanged on success, OOM or unsupported host byte width. No extra scan.
++ * RU: Владение, коды и смещение как у fvm_pbj_open. При отказе по входу
++ * необязательный issue получает OTHER или TRUNCATED; при успехе, нехватке
++ * памяти или неподдерживаемой ширине байта не меняется. Без нового прохода. */
++FVM_API FVM_Result fvm_pbj_open_diagnostic(const unsigned char *data, size_t size,
++    FVM_Pbj **out, size_t *error_offset, FVM_PbjOpenIssue *issue);
++
++
+ /* EN: Release owned program (NULL allowed); no concurrent reads may remain.
+  * RU: Освободить программу (NULL допустим); параллельные чтения должны завершиться.
+  */
+diff --git a/flashVM/src/avm2/shader_data.cpp b/flashVM/src/avm2/shader_data.cpp
+index d0589e86f..b5ca2f760 100644
+--- a/flashVM/src/avm2/shader_data.cpp
++++ b/flashVM/src/avm2/shader_data.cpp
+@@ -8,6 +8,7 @@
+ #include "activation.hpp"
+ #include "abc_ids.h"
+ #include "byte_array.hpp"
++#include "byte_array_ids.h"
+ #include "core_members.hpp"
+ #include "library_values.hpp"
+ #include "instance.hpp"
+@@ -324,12 +325,17 @@ FVM_Result shader_data_create(FVM_Context *context, const FVM_Value &source, FVM
+     FVM_ExecutionWorkScope work(context);
+     FVM_Result status = charge_byte_array(work, size);
+     Program program;
++    FVM_PbjOpenIssue issue = FVM_PBJ_OPEN_OTHER;
+     if (status == FVM_OK)
+     {
+-        status = fvm_pbj_open(bytes->data.begin(), size, &program.value, 0);
++        status = fvm_pbj_open_diagnostic(bytes->data.begin(), size, &program.value, 0, &issue);
+     }
+     if (status == FVM_INVALID_ARGUMENT || status == FVM_UNSUPPORTED)
+     {
++        if (issue == FVM_PBJ_OPEN_TRUNCATED)
++        {
++            return raise_error(context, NativeEOFError, "End of PBJ bytecode", FVM_AVM2_BYTES_EOF);
++        }
+         return raise_error(context, NativeArgumentError, "Invalid or unsupported PBJ", 2004);
+     }
+     if (status != FVM_OK)
+diff --git a/flashVM/src/capi/pbj.c b/flashVM/src/capi/pbj.c
+index c41509eb5..bd820522f 100644
+--- a/flashVM/src/capi/pbj.c
++++ b/flashVM/src/capi/pbj.c
+@@ -14,19 +14,23 @@
+  * RU: Создать объект владения из data/size; заполнить out только после двух
+  * проходов (подсчёт и заполнение). error_offset необязателен.
+  */
+-FVM_Result fvm_pbj_open(const unsigned char *data, size_t size,
+-                       FVM_Pbj **out, size_t *error_offset)
++FVM_Result fvm_pbj_open_diagnostic(const unsigned char *data, size_t size,
++    FVM_Pbj **out, size_t *error_offset, FVM_PbjOpenIssue *issue)
+ {
+     FVM_Pbj *program;
      FVM_Result result;
+     size_t offset;
+     size_t count;
++    FVM_PbjOpenIssue reason = FVM_PBJ_OPEN_OTHER;
  
--    if (bytes[1] != 0 || bytes[2] != 0 || bytes[3] != 0 ||
--        flow->depth >= FVM_PBJ_MAX_NESTING) {
-+    /* EN: IF has no destination; bytes 1–3 are unused.
-+     * RU: У IF нет назначения; байты 1–3 не используются. */
-+    if (flow->depth >= FVM_PBJ_MAX_NESTING) {
-         return FVM_UNSUPPORTED;
-     }
-     result = scalar(bytes + 4, 1, int_initialized, &op->condition);
-@@ -86,21 +89,6 @@ static FVM_Result open_if(const unsigned char *bytes, PbjfFlow *flow,
- }
- 
- 
--/* EN: Require zero reserved bytes for ELSE and ENDIF records.
-- * RU: Требовать нулевые зарезервированные байты записей ELSE и ENDIF. */
--static int padding(const unsigned char *bytes)
--{
--    unsigned int i;
--
--    for (i = 1; i < 8; ++i) {
--        if (bytes[i] != 0) {
--            return 0;
--        }
--    }
--    return 1;
--}
--
--
- /* EN: Compile one structured record, modifying only forward PC and assignment masks.
-  * RU: Скомпилировать одну структурную запись, меняя лишь прямой PC и маски инициализации. */
- FVM_Result pbjf_flow_control(const FVM_PbjRecord *record, PbjfFlow *flow,
-@@ -120,7 +108,9 @@ FVM_Result pbjf_flow_control(const FVM_PbjRecord *record, PbjfFlow *flow,
-     if (record->opcode == FVM_PBJ_OP_IF) {
-         return open_if(record->bytes, flow, initialized, int_initialized, op, pc);
-     }
--    if (flow->depth == 0 || !padding(record->bytes)) {
-+    /* EN: ELSE and ENDIF have no operands, but must be structurally balanced.
-+     * RU: ELSE и ENDIF не имеют операндов, но должны быть сбалансированы. */
-+    if (flow->depth == 0) {
+     offset = 0;
+     if (out == NULL || data == NULL || size == 0 || size > FVM_PBJ_MAX_BYTES) {
+         if (error_offset != NULL) {
+             *error_offset = offset;
+         }
++        if (issue != NULL) {
++            *issue = reason;
++        }
          return FVM_INVALID_ARGUMENT;
      }
-     frame = &flow->frames[flow->depth - 1];
-@@ -171,9 +161,9 @@ void pbjf_flow_destroy(PbjfFlow *flow)
- 
- 
- /* EN: Decode scalar SELECT: condition in int bank, both choices in destination
-- * bank, reserved padding zero and exact definite assignment for both choices.
-- * RU: Декодировать SELECT: условие в int-банке, оба выбора в банке назначения,
-- * заполнение нулевое и определённая инициализация обоих вариантов. */
-+ * bank, ignore source-descriptor padding, verify both choices are initialized.
-+ * RU: Декодировать SELECT: условие в int-банке, оба выбора в банке назначения;
-+ * игнорировать заполнение источников, проверить инициализацию обоих вариантов. */
- FVM_Result pbjf_decode_select(const FVM_PbjRecord *record, unsigned char *initialized,
-     unsigned char *int_initialized, PbjfOp *op)
- {
-diff --git a/flashVM/src/capi/pbj_float_typed.c b/flashVM/src/capi/pbj_float_typed.c
-index 9f04fb0a0..714972e91 100644
---- a/flashVM/src/capi/pbj_float_typed.c
-+++ b/flashVM/src/capi/pbj_float_typed.c
-@@ -98,12 +98,15 @@ FVM_Result pbjf_decode_typed(const FVM_PbjRecord *record,
-         dst_init[dst] |= (unsigned char)mask;
-         return FVM_OK;
+     if (CHAR_BIT != 8) {
+@@ -46,7 +50,7 @@ FVM_Result fvm_pbj_open(const unsigned char *data, size_t size,
      }
-+    /* EN: Integer MOV has the same unused tail as ordinary float MOV.
-+     * RU: У целой MOV тот же неиспользуемый хвост, что у обычной float MOV. */
-     src_word = pbjf_register(bytes + 4);
-     src_int = (src_word & PBJF_INTEGER_BANK) != 0;
-     src = src_word & ~PBJF_INTEGER_BANK;
-     count = (bytes[3] & PBJF_SRC_COUNT_MASK) + 1;
-     if (src >= FVM_PBJ_FLOAT_REGISTERS || count != op->count ||
--        (bytes[3] & PBJF_MATRIX_MASK) != 0 || bytes[7] != 0) {
-+        (bytes[3] & PBJF_MATRIX_MASK) != 0 ||
-+        (record->opcode != PBJF_OP_MOV && bytes[7] != 0)) {
-         return FVM_UNSUPPORTED;
+     memcpy(program->data, data, size);
+ 
+-    result = fvm_pbj_scan(program->data, size, NULL, 0, &count, &offset);
++    result = fvm_pbj_scan(program->data, size, NULL, 0, &count, &offset, &reason);
+     if (result == FVM_OK) {
+         if (count > ((size_t)-1) / sizeof(*program->records)) {
+             result = FVM_OUT_OF_MEMORY;
+@@ -56,7 +60,7 @@ FVM_Result fvm_pbj_open(const unsigned char *data, size_t size,
+                 result = FVM_OUT_OF_MEMORY;
+             } else {
+                 result = fvm_pbj_scan(program->data, size, program->records,
+-                                      count, &program->count, &offset);
++                                      count, &program->count, &offset, &reason);
+             }
+         }
      }
-     if (pbjf_comparison(record->opcode)) {
-diff --git a/flashVM/tests/pbj_flow.c b/flashVM/tests/pbj_flow.c
-index e2de3cbd1..5b66199b5 100644
---- a/flashVM/tests/pbj_flow.c
-+++ b/flashVM/tests/pbj_flow.c
-@@ -365,6 +365,70 @@ static int skipped_sample(void)
+@@ -65,6 +69,9 @@ FVM_Result fvm_pbj_open(const unsigned char *data, size_t size,
+         if (error_offset != NULL && result != FVM_OUT_OF_MEMORY) {
+             *error_offset = offset;
+         }
++        if (issue != NULL && result != FVM_OUT_OF_MEMORY) {
++            *issue = reason;
++        }
+         fvm_pbj_close(program);
+         return result;
+     }
+@@ -73,6 +80,15 @@ FVM_Result fvm_pbj_open(const unsigned char *data, size_t size,
  }
  
  
-+/* EN: Mutate each observed padding byte independently, then together.
-+ * The authored stream still chooses the right lanes; a semantic error
-+ * in the condition bank remains rejected even with nonzero padding.
-+ * RU: Изменить каждый подтверждённый байт заполнения по отдельности,
-+ * затем все вместе. Поток сохраняет выбор каналов; ошибка банка условия
-+ * отвергается и при ненулевом заполнении. */
-+static int padding_cases(void)
++/* EN: Legacy entry reuses the same scan and preserves its result contract.
++ * RU: Прежний вход использует тот же разбор и сохраняет контракт результата. */
++FVM_Result fvm_pbj_open(const unsigned char *data, size_t size,
++                       FVM_Pbj **out, size_t *error_offset)
 +{
-+    unsigned char b[200] = {FVM_PBJ_OP_VERSION, 1, 0, 0, 0};
-+    size_t offsets[22];
-+    const float input[3] = {1, 7, 9};
-+    const float expected[2] = {7, 7};
-+    size_t p = 5;
-+    size_t condition;
-+    size_t n = 0;
-+    size_t i;
-+    int ok = 1;
-+
-+    p = parameter(b, p, 1, 0, 3, 'x');
-+    p = parameter(b, p, 2, 1, 2, 'y');
-+    p = load_int(b, p, 0x8001, 1);
-+    /* EN: Test ordinary int MOV as well as float MOV.
-+     * RU: Проверить обычную целую MOV наряду с float MOV. */
-+    p = operation(b, p, 0x1d, 0x8000, 0x80, 0x8001, 0);
-+    b[p - 1] = 0xa5;
-+    condition = p + 5;
-+    offsets[n++] = p + 1;
-+    offsets[n++] = p + 2;
-+    offsets[n++] = p + 3;
-+    offsets[n++] = p + 7;
-+    p = branch(b, p, FVM_PBJ_OP_IF, 0x8000, 0);
-+    p = operation(b, p, 0x1d, 1, 0x80, 0, 0x40);
-+    offsets[n++] = p - 1;
-+    for (i = 1; i < 8; ++i) {
-+        offsets[n++] = p + i;
-+    }
-+    p = branch(b, p, FVM_PBJ_OP_ELSE, 0, 0);
-+    p = operation(b, p, 0x1d, 1, 0x80, 0, 0x80);
-+    for (i = 1; i < 8; ++i) {
-+        offsets[n++] = p + i;
-+    }
-+    p = branch(b, p, FVM_PBJ_OP_ENDIF, 0, 0);
-+    offsets[n++] = p + 7;
-+    offsets[n++] = p + 11;
-+    offsets[n++] = p + 15;
-+    p = select_scalar(b, p, 1, 4, 0x8000, 0, 0);
-+    /* EN: SELECT chooses x.g or x.b via two independent scalar descriptors.
-+     * RU: SELECT выбирает x.g или x.b через независимые описания скаляров. */
-+    b[p - 6] = 0x40;
-+    b[p - 2] = 0x80;
-+    for (i = 0; i < n; ++i) {
-+        b[offsets[i]] = (unsigned char)(i + 1);
-+        ok = verify(b, p, input, 3, expected, 2, FVM_OK, "single padding") && ok;
-+        b[offsets[i]] = 0;
-+    }
-+    for (i = 0; i < n; ++i) {
-+        b[offsets[i]] = 0xff;
-+    }
-+    ok = verify(b, p, input, 3, expected, 2, FVM_OK, "combined padding") && ok;
-+    b[condition] = 0;
-+    return verify(b, p, NULL, 0, NULL, 2, FVM_UNSUPPORTED, "condition bank") && ok;
++    return fvm_pbj_open_diagnostic(data, size, out, error_offset, NULL);
 +}
 +
 +
- /* EN: Run independent path, condition, aliasing and rejection cases.
-  * RU: Проверить независимые пути, условия, совмещение операндов и ошибки. */
- int main(void)
-@@ -388,8 +452,9 @@ int main(void)
-     ok = depth(FVM_PBJ_MAX_NESTING) && ok;
-     ok = depth(FVM_PBJ_MAX_NESTING + 1) && ok;
-     ok = skipped_sample() && ok;
-+    ok = padding_cases() && ok;
-     if (ok) {
--        puts("PBJ structured branch and SELECT cases passed (25)");
-+        puts("PBJ structured branch, SELECT and padding cases passed (49)");
+ /* EN: Release program's owned directory and copy; NULL is harmless.
+  * RU: Освободить каталог и копию program; NULL безвреден.
+  */
+diff --git a/flashVM/src/capi/pbj_private.h b/flashVM/src/capi/pbj_private.h
+index 55dd7fd59..d527b2a46 100644
+--- a/flashVM/src/capi/pbj_private.h
++++ b/flashVM/src/capi/pbj_private.h
+@@ -20,12 +20,15 @@ struct FVM_Pbj {
+ 
+ 
+ /* EN: Scan data of size bytes. With records == NULL only count; otherwise
+- * fill at most capacity entries. count and error_offset are required outputs.
++ * fill at most capacity entries. count, error_offset and issue are required
++ * internal outputs. issue distinguishes incomplete record bytes from other
++ * structural errors, retaining all original result codes.
+  * RU: Разбирает data длиной size. При records == NULL только считает, иначе
+- * заполняет не более capacity записей. count и error_offset обязательны.
++ * заполняет не более capacity записей. count, error_offset и issue обязательны.
++ * issue отличает неполную запись от прочих ошибок, сохраняя исходные коды.
+  */
+ FVM_Result fvm_pbj_scan(const unsigned char *data, size_t size,
+                         FVM_PbjRecord *records, size_t capacity,
+-                        size_t *count, size_t *error_offset);
++                        size_t *count, size_t *error_offset, FVM_PbjOpenIssue *issue);
+ 
+ #endif
+diff --git a/flashVM/src/capi/pbj_scan.c b/flashVM/src/capi/pbj_scan.c
+index ad16f4d26..b2321e0ff 100644
+--- a/flashVM/src/capi/pbj_scan.c
++++ b/flashVM/src/capi/pbj_scan.c
+@@ -38,6 +38,7 @@ typedef struct PbjScan {
+     size_t pos;                                 /* EN: Next byte; RU: следующий байт. */
+     size_t owner;                               /* EN: Last parameter record; RU: последний параметр. */
+     size_t depth;                               /* EN: Open IFs; RU: открытые IF. */
++    int truncated;                             /* EN: Read reached EOF; RU: чтение вышло за конец. */
+     unsigned char seen_else[FVM_PBJ_MAX_NESTING]; /* EN: ELSE flags; RU: признаки ELSE. */
+     unsigned char textures[PBJ_TEXTURE_COUNT];  /* EN: Declared indices; RU: объявленные индексы. */
+     size_t sample_offsets[PBJ_TEXTURE_COUNT];    /* EN: First use per texture or sentinel; RU: первое использование текстуры или маркер. */
+@@ -50,6 +51,7 @@ typedef struct PbjScan {
+ static int pbj_take(PbjScan *scan, size_t n, const unsigned char **bytes)
+ {
+     if (n > scan->size - scan->pos) {
++        scan->truncated = 1;
+         return 0;
      }
-     return ok ? 0 : 1;
+     if (bytes != NULL) {
+@@ -80,6 +82,9 @@ static int pbj_string(PbjScan *scan, size_t limit,
+     }
+     end = (const unsigned char *)memchr(first, 0, available);
+     if (end == NULL) {
++        /* EN: More bytes could complete the name only below its length limit.
++         * RU: Новые байты могут завершить имя лишь до предела его длины. */
++        scan->truncated = available <= limit;
+         return 0;
+     }
+     n = (size_t)(end - first);
+@@ -243,6 +248,13 @@ static FVM_Result pbj_instruction(PbjScan *scan, const FVM_PbjRecord *view)
+ 
+     op = view->opcode;
+     if (op < FVM_PBJ_OP_ADD || op > FVM_PBJ_OP_BOOL_ALL) {
++        /* EN: The historical one-byte NOP fixture fails at EOF. Do not
++         * guess a complete NOP width (public encoders disagree).
++         * RU: Историческая однобайтовая NOP завершается EOF. Не угадывать
++         * длину полной NOP (публичные кодировщики расходятся). */
++        if (op == FVM_PBJ_OP_NOP && scan->pos == scan->size) {
++            scan->truncated = 1;
++        }
+         return FVM_UNSUPPORTED;
+     }
+ 
+@@ -287,7 +299,7 @@ static FVM_Result pbj_instruction(PbjScan *scan, const FVM_PbjRecord *view)
+  */
+ FVM_Result fvm_pbj_scan(const unsigned char *data, size_t size,
+                         FVM_PbjRecord *records, size_t capacity,
+-                        size_t *count, size_t *error_offset)
++                        size_t *count, size_t *error_offset, FVM_PbjOpenIssue *issue)
+ {
+     PbjScan scan;
+     FVM_PbjRecord view;
+@@ -296,6 +308,7 @@ FVM_Result fvm_pbj_scan(const unsigned char *data, size_t size,
+     size_t unresolved;
+     unsigned int texture;
+ 
++    *issue = FVM_PBJ_OPEN_OTHER;
+     memset(&scan, 0, sizeof(scan));
+     scan.data = data;
+     scan.size = size;
+@@ -327,6 +340,9 @@ FVM_Result fvm_pbj_scan(const unsigned char *data, size_t size,
+             result = pbj_instruction(&scan, &view);
+         }
+         if (result != FVM_OK) {
++            if (scan.truncated) {
++                *issue = FVM_PBJ_OPEN_TRUNCATED;
++            }
+             return result;
+         }
+         view.size = scan.pos - view.offset;
+diff --git a/flashVM/tests/pbj_records.c b/flashVM/tests/pbj_records.c
+index 7442c26ab..86938ede4 100644
+--- a/flashVM/tests/pbj_records.c
++++ b/flashVM/tests/pbj_records.c
+@@ -330,6 +330,7 @@ static int record_truncation(void)
+     size_t n;
+     size_t size;
+     size_t error;
++    FVM_PbjOpenIssue issue;
+     int ok;
+ 
+     size = fixture(data);
+@@ -352,6 +353,14 @@ static int record_truncation(void)
+                        partial == NULL && error == record.offset,
+                        "truncation inside record") && ok;
+             fvm_pbj_close(partial);
++            partial = NULL;
++            error = (size_t)-1;
++            issue = FVM_PBJ_OPEN_OTHER;
++            ok = check(fvm_pbj_open_diagnostic(data, record.offset + n, &partial,
++                    &error, &issue) == FVM_INVALID_ARGUMENT &&
++                    partial == NULL && error == record.offset &&
++                    issue == FVM_PBJ_OPEN_TRUNCATED, "EOF inside record") && ok;
++            fvm_pbj_close(partial);
+         }
+     }
+     fvm_pbj_close(program);
+@@ -370,6 +379,46 @@ static int record_truncation(void)
+ }
+ 
+ 
++/* EN: Distinguish missing record bytes from invalid/unsupported input without
++ * changing the old API's result, offset or handle ownership. The issue
++ * remains untouched on structural success.
++ * RU: Отличить недостающие байты от неверного/неподдерживаемого входа,
++ * сохраняя прежний код, смещение и владение. При успехе issue не меняется. */
++static int diagnostic(void)
++{
++    unsigned char data[8] = {FVM_PBJ_OP_VERSION, 1, 0, 0, 0, 0, 0, 0};
++    FVM_Pbj *program = NULL;
++    FVM_PbjOpenIssue issue = FVM_PBJ_OPEN_TRUNCATED;
++    size_t offset = (size_t)-1;
++    int ok;
++
++    ok = check(fvm_pbj_open_diagnostic(data, 5, &program, &offset, &issue) == FVM_OK &&
++        program != NULL && issue == FVM_PBJ_OPEN_TRUNCATED && offset == (size_t)-1,
++        "success preserves diagnostics");
++    fvm_pbj_close(program);
++    program = NULL;
++    ok = check(fvm_pbj_open_diagnostic(data, 0, &program, &offset, &issue) == FVM_INVALID_ARGUMENT &&
++        program == NULL && issue == FVM_PBJ_OPEN_OTHER && offset == 0, "empty input") && ok;
++    data[0] = FVM_PBJ_OP_NOP;
++    ok = check(fvm_pbj_open_diagnostic(data, 1, &program, &offset, &issue) == FVM_UNSUPPORTED &&
++        program == NULL && issue == FVM_PBJ_OPEN_TRUNCATED && offset == 0, "one-byte NOP EOF") && ok;
++    ok = check(fvm_pbj_open_diagnostic(data, 8, &program, &offset, &issue) == FVM_UNSUPPORTED &&
++        program == NULL && issue == FVM_PBJ_OPEN_OTHER && offset == 0, "unknown NOP width") && ok;
++    data[0] = 0xff;
++    ok = check(fvm_pbj_open_diagnostic(data, 1, &program, &offset, &issue) == FVM_UNSUPPORTED &&
++        program == NULL && issue == FVM_PBJ_OPEN_OTHER, "unknown opcode") && ok;
++    operation(data, 0, FVM_PBJ_OP_IF, 8);
++    ok = check(fvm_pbj_open_diagnostic(data, 8, &program, &offset, &issue) == FVM_INVALID_ARGUMENT &&
++        program == NULL && issue == FVM_PBJ_OPEN_OTHER && offset == 8, "unclosed block") && ok;
++    operation(data, 0, FVM_PBJ_OP_PARAMETER, 8);
++    data[2] = 1;
++    data[5] = 8;
++    ok = check(fvm_pbj_open_diagnostic(data, 8, &program, &offset, &issue) == FVM_INVALID_ARGUMENT &&
++        program == NULL && issue == FVM_PBJ_OPEN_OTHER, "invalid qualifier") && ok;
++    return ok;
++}
++
++
+ /* EN: Run independent native probes; zero on success, one on failure.
+  * RU: Запустить независимые нативные проверки; ноль при успехе, один при ошибке.
+  */
+@@ -382,9 +431,10 @@ int main(void)
+     ok = malformed() && ok;
+     ok = record_limit() && ok;
+     ok = record_truncation() && ok;
++    ok = diagnostic() && ok;
+     if (!ok) {
+         return 1;
+     }
+-    puts("PBJ record framing, ownership, conditional and resource limits passed");
++    puts("PBJ record framing, ownership, conditional, EOF and resource limits passed");
+     return 0;
  }
