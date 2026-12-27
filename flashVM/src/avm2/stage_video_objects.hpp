@@ -51,6 +51,11 @@ FVM_Result write_stage_video(FVM_Object &handle, const FVM_Value &name, const FV
 bool stage_video_method(const FVM_Value &name);
 
 
+/* EN: Recognize fixed traits without invoking a getter or allocating a bound method.
+ * RU: Распознать фиксированные трейты без вызова getter и выделения метода. */
+bool stage_video_member(const FVM_Value &name);
+
+
 /* [GC:] EN: Attach/detach a rooted same-context typed NetStream or authorized Camera to a live handle.
  * count/args are the current activation's rooted operands; no device call.
  * RU: Привязать/отвязать удерживаемый NetStream или разрешённую Camera того же контекста к живому

@@ -2,6 +2,7 @@
  * [GC:] EN: Read and update verified slots in the native Player 9 library values.
  * RU: Читать и обновлять проверенные поля нативных значений библиотеки Player 9.
  */
+#include "library_microphone_enhanced.hpp"
 #include "player9_services.hpp"
 #include "abc_ids.h"
 #include "core_members.hpp"
@@ -162,6 +163,14 @@ FVM_Result read_library_member(FVM_Context *context, const FVM_Value &receiver, 
 {
     const GlobalNative id = library_value_id(context, receiver);
     const GlobalNative klass = builtin_class_id(context, receiver);
+    if (id == NativeMicrophoneEnhancedOptions)
+    {
+        return read_enhanced_option(*receiver.object, name, out);
+    }
+    if (klass == NativeMicrophoneEnhancedMode)
+    {
+        return read_enhanced_mode(name, out);
+    }
     if (id == NativeStageVideo)
     {
         return read_stage_video(*receiver.object, name, out);
@@ -258,6 +267,10 @@ FVM_Result write_library_member(FVM_Context *context, const FVM_Value &receiver,
     if (klass == NativeMultitouch && core_name(name, "inputMode"))
     {
         return write_multitouch_mode(context, value);
+    }
+    if (id == NativeMicrophoneEnhancedOptions)
+    {
+        return write_enhanced_option(*receiver.object, name, value);
     }
     if (id == NativeStageVideo)
     {

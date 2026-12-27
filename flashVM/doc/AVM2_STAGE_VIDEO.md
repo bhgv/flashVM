@@ -26,7 +26,6 @@ document's sandbox cannot obtain the document's plane list.
 | `StageVideo.depth:int` | Signed ordering among video planes; ascending order, then host index, below normal display objects. |
 | `StageVideo.videoWidth:int`, `videoHeight:int` | Read-only dimensions of the currently retained presented source picture, zero if none. |
 | `StageVideo.attachNetStream(netStream:NetStream):void` | Retain a same-context stream and present its existing snapshots. Passing null detaches it. No new decoder, network permission, or pixel-access permission. |
-| `StageVideo.attachCamera(camera:Camera):void` | Bind the existing authorized same-context camera or detach with null. A revoked camera raises IllegalOperationError; no new device access. |
 | `StageVideo.pan:Point` | Copied normalized offset on each axis [-1,1], initially (0,0). |
 | `StageVideo.zoom:Point` | Copied magnification on each axis [1,8], initially (1,1). |
 | `StageVideo.colorSpaces:Vector.<String>` | Read-only, fresh initially fixed empty vector; this CPU RGBA path reports no negotiated color capabilities. |
@@ -57,14 +56,18 @@ handle; no host stub supplies the implementation.
 
 ## Live camera
 
-A StageVideo can bind the existing Camera returned by Camera.getCamera,
-provided the owner has authorized it using [the camera host API](AVM1_CAMERA.md).
-The first picture is the cached preview; later owner frames update the same
-snapshot. Mute clears video dimensions and picture but retains the binding;
-explicit host revocation/replacement detaches all planes for that camera.
-A new grant requires a new attachment. Wrong type raises TypeError; a revoked
-Camera raises IllegalOperationError. Either attach method accepts null to
-detach. The CPU renderState remains software/unavailable, not hardware.
+The owner attaches its current Camera via
+[fvm_stage_video_attach_camera](FVM_STAGE_VIDEO_ATTACH_CAMERA.md) after
+registering the source through the [camera API](AVM1_CAMERA.md).
+Cached and subsequent RGBA frames share the same native snapshot. Mute
+clears the picture and dimensions without detaching; revocation/replacement
+detaches all consumers of the old source. A new source needs a new binding.
+Wrong/revoked objects are rejected by the C API; passing null detaches.
+CPU renderState remains software/unavailable.
+
+Guest StageVideo.attachCamera was introduced in FP11.4/AIR 3.4 (R23,
+SWF 17), not FP10.2/10.3. The native API remains available to autonomous
+hosts independently of the historical profile.
 
 ## Source sampling
 
@@ -109,5 +112,6 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
+| `fvm_stage_video_attach_camera` | function | [include/flashvm/stage_video.h:93](../include/flashvm/stage_video.h#L93) |
 | `fvm_stage_video_configure` | function | [include/flashvm/stage_video.h:68](../include/flashvm/stage_video.h#L68) |
 <!-- source-links:end -->

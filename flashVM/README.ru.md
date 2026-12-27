@@ -1,5 +1,7 @@
 [Глобальная справка всех компонентов](../docs/GLOBAL_HELP.ru.md)
 
+
+[Enhanced microphone FP10.3](doc/AVM2_MICROPHONE_ENHANCED.ru.md).
 [Текст из SWF](doc/SWF_AUTHORED_TEXT.ru.md) · [Кнопки и Scale9](doc/SWF_BUTTON_GRID.ru.md) · [Команды сцены, маски и эффекты](doc/SWF_SCENE_CONTROLS.md) · [Встроенное видео](../examples/firststeps/video/README.md)
 
 [История SWF 1–43 и Flash Player 1–32](doc/SWF_HISTORY.ru.md) · [TouchEvent и контакты хоста](doc/AVM2_TOUCH_EVENT.ru.md) · [Multitouch](doc/AVM2_MULTITOUCH.ru.md) · [События жестов](doc/AVM2_GESTURE_EVENTS.ru.md) · [Прогрессивный H.264 / AVC](doc/FLV_AVC_PLAYBACK.ru.md)
@@ -16,7 +18,7 @@
 
 [Сборка из исходников и запрет бинарей в Git](../docs/SOURCE-ONLY.ru.md)
 
-Версия разработки **0.2659** ([VERSION.txt](VERSION.txt)). Текущие этапы
+Версия разработки **0.2660** ([VERSION.txt](VERSION.txt)). Текущие этапы
 [роудмапа](doc/ROADMAP.md) остаются открытыми; текущие доказательства и
 ограничения описаны в [приёмке](doc/RELEASE_ACCEPTANCE.md).
 

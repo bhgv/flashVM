@@ -2,6 +2,7 @@
  * [GC:] EN: Expose selected Player 9 contracts over the shared VM-side service instances.
  * RU: Подключить контракты Player 9 к общим объектам служб виртуальной машины.
  */
+#include "library_microphone_enhanced.hpp"
 #include "socket.hpp"
 #include "amf_contracts.hpp"
 #include "activation.hpp"
@@ -24,6 +25,7 @@
 #include "../standard/xml/xml_internal.hpp"
 #include "../core/object_root_scope.hpp"
 #include "flashvm/function.h"
+#include "flashvm/avm1_microphone.h"
 
 namespace fvm_avm2
 {
@@ -63,6 +65,11 @@ struct Member
  * RU: Найти разрешённый член без обращения к свойствам кода гостя. */
 const Member *find_member(FVM_Context *context, GlobalNative id, bool static_member, const FVM_Value &name)
 {
+    if (id == NativeMicrophone && static_member && core_name(name, "getEnhancedMicrophone") &&
+        !enhanced_microphone_admitted(context))
+    {
+        return 0;
+    }
     if (id == NativeFileReference && file_load_member(name) &&
         !file_load_supported(context))
     {
@@ -247,6 +254,10 @@ FVM_Result read_service_member(FVM_Context *context, const FVM_Value &receiver, 
     {
         return raise_error(context, NativeReferenceError, "Sound.extract requires SWF 10", FVM_AVM2_SEALED_READ_ERROR);
     }
+    if (id == NativeMicrophone && core_name(name, "enhancedOptions"))
+    {
+        return read_enhanced_microphone(context, receiver.object, out);
+    }
     const Member *member = find_member(context, id == NoNative ? klass : id, id == NoNative, name);
     if (!member || member->method)
     {
@@ -376,6 +387,10 @@ FVM_Result write_service_member(FVM_Context *context, const FVM_Value &receiver,
     {
         return raise_error(context, NativeReferenceError, "Cannot write Sound.extract",
             sound_extract_supported(context) ? FVM_AVM2_READ_ONLY_ERROR : FVM_AVM2_SEALED_WRITE_ERROR);
+    }
+    if (id == NativeMicrophone && core_name(name, "enhancedOptions"))
+    {
+        return write_enhanced_microphone(context, receiver.object, value);
     }
     const Member *member = find_member(context, id, false, name);
     if (!member)

@@ -60,7 +60,8 @@ bool granted(const FVM_Object *domains, const char *domain)
 const char *legacy_service_name(GlobalNative id, const char *name)
 {
     if ((id == NativeCamera && !std::strcmp(name, "getCamera")) ||
-        (id == NativeMicrophone && !std::strcmp(name, "getMicrophone")))
+        (id == NativeMicrophone && (!std::strcmp(name, "getMicrophone") ||
+            !std::strcmp(name, "getEnhancedMicrophone"))))
     {
         return "get";
     }

@@ -62,7 +62,11 @@ const LibraryClass &class_entry(GlobalNative id)
      * RU: Записи реестра могут добавляться за пределами непрерывных диапазонов. */
     /* EN: The old indexed ranges end before appended input classes.
      * RU: Прежние индексируемые диапазоны до новых классов ввода. */
-    const size_t count = sizeof(LibraryClasses) / sizeof(*LibraryClasses) - 5U;
+    const size_t count = sizeof(LibraryClasses) / sizeof(*LibraryClasses) - 7U;
+    if (id == NativeMicrophoneEnhancedOptions || id == NativeMicrophoneEnhancedMode)
+    {
+        return LibraryClasses[count + (id == NativeMicrophoneEnhancedOptions ? 5U : 6U)];
+    }
     if (id == NativeStageVideo)
     {
         return LibraryClasses[count + 4U];
@@ -161,7 +165,8 @@ bool library_name(const FVM_Value &name, unsigned int packages, Name &out)
 /* EN/RU: See native_library.hpp. / См. native_library.hpp. */
 bool library_class(GlobalNative id)
 {
-    return id == NativeStageVideo || id == NativeMouseCursorData || id == NativeMouseCursor || id == NativeMultitouch || id == NativeMultitouchInputMode ||
+    return id == NativeMicrophoneEnhancedOptions || id == NativeMicrophoneEnhancedMode ||
+        id == NativeStageVideo || id == NativeMouseCursorData || id == NativeMouseCursor || id == NativeMultitouch || id == NativeMultitouchInputMode ||
         id == NativeGraphicsShaderFill || shader_class(id) || (id >= NativeFontMetrics && id <= NativeTextBlock) || (id >= NativeFontDescription && id <= NativeGraphicElement) || (id >= NativeNamespace && id <= NativeProductManager) ||
         (id >= NativeGraphicsPath && id <= NativeIGraphicsFill) || (id >= NativeGraphicsBitmapFill && id <= NativeIGraphicsStroke);
 }
@@ -244,7 +249,7 @@ GlobalNative library_base(GlobalNative id)
 /* EN/RU: See native_library.hpp. / См. native_library.hpp. */
 bool library_reference(Type type)
 {
-    return type == StageVideoType || type == StageVideoAvailabilityType || type == MouseCursorDataType || type == GraphicsShaderFillType || (type >= ShaderType && type <= ShaderFilterType) || (type >= FontMetricsType && type <= TextBlockType) || (type >= FontDescriptionType && type <= GraphicElementType) || (type >= NamespaceValueType && type <= ProductManagerType) ||
+    return type == MicrophoneEnhancedOptionsType || type == StageVideoType || type == StageVideoAvailabilityType || type == MouseCursorDataType || type == GraphicsShaderFillType || (type >= ShaderType && type <= ShaderFilterType) || (type >= FontMetricsType && type <= TextBlockType) || (type >= FontDescriptionType && type <= GraphicElementType) || (type >= NamespaceValueType && type <= ProductManagerType) ||
         (type >= ActionScriptVersionType && type <= ObjectEncodingType) || type == IMEType ||
         (type >= GraphicsPathType && type <= IGraphicsFillType) || (type >= GraphicsBitmapFillType && type <= IGraphicsStrokeType);
 }

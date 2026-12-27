@@ -650,6 +650,7 @@ struct FVM_Context
     FVM_PreviewLayers *preview_layers; /* Borrowed only during an interactive preview render. */
     FVM_Object *avm1_camera;        /* [GC:] Explicitly pinned active host camera, null when unbound. */
     FVM_Object *avm1_microphone;    /* [GC:] Explicitly pinned host Microphone, null when unbound. */
+    unsigned long microphone_enhanced_sequence; /* Owner request tickets / Номера запросов. */
     class FVM_VideoReadScope *video_read_scope; /* Borrowed while script extraction runs on the owner. */
 };
 

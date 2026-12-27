@@ -3,6 +3,7 @@
  * RU: Проверить реальные привязки ASC StageVideo через общий C API плоскостей.
  */
 #include "avm2_fixture.hpp"
+#include "../src/core/runtime.hpp"
 #include "stage_video_screen_fixture.hpp"
 #include "flashvm/avm1_data.h"
 #include "flashvm/avm1_camera.h"
@@ -126,7 +127,9 @@ bool camera_lifecycle(FVM_Context *context, Source &source, const Trace &trace)
 {
     FVM_StageVideoInfo info;
     info.struct_size = sizeof(info);
-    return camera_snapshot(context) && trace.lines.size() == 16 &&
+    FVM_Object *camera = context->avm1_camera;
+    return camera && fvm_gc_pin(context, camera) == FVM_OK &&
+        camera_snapshot(context) && trace.lines.size() == 16 &&
         fvm_stage_video_attach_camera(context, 0, source.stream) == FVM_INVALID_ARGUMENT &&
         camera_snapshot(context) &&
         fvm_gc_collect(context, 0) == FVM_OK &&
@@ -138,6 +141,8 @@ bool camera_lifecycle(FVM_Context *context, Source &source, const Trace &trace)
         camera_picture(context) && camera_snapshot(context) && trace.lines.size() == 18 &&
         fvm_stage_prepare_render(context) == FVM_OK && trace.lines.size() == 19 &&
         fvm_avm1_set_camera_source(context, 0) == FVM_OK && trace.lines.size() == 19 &&
+        fvm_stage_video_attach_camera(context, 0, camera) == FVM_INVALID_ARGUMENT &&
+        fvm_gc_unpin(context, camera) == FVM_OK &&
         fvm_stage_video_info(context, 0, &info) == FVM_OK && !info.attached &&
         info.frame_status == FVM_NOT_FOUND && !info.video_width && !info.video_height && !info.frame_bytes &&
         fvm_gc_collect(context, 0) == FVM_OK &&
@@ -224,6 +229,7 @@ bool play(FVM_Runtime *runtime, FVM_ExecutionMode engine, const Bytes &film,
         fvm_avm1_set_camera_source(context, "Fixture Video") == FVM_OK &&
         camera_picture(context) &&
         fvm_stage_video_configure(context, 1) == FVM_OK &&
+        fvm_stage_video_attach_camera(context, 0, context->avm1_camera) == FVM_OK &&
         fvm_stage_prepare_render(context) == FVM_OK &&
         fvm_stage_video_info(context, 0, &info) == FVM_OK && info.attached &&
         info.placement.x == 3 && info.placement.width == 4 &&

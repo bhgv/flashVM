@@ -378,7 +378,8 @@ enum GlobalNative
     NativeStageVideoEvent, /* EN: Render status event. RU: Событие состояния вывода. */
     NativeStageVideoAvailability, /* EN: Availability constants. RU: Константы доступности. */
     NativeStageVideo, /* EN: Stage-owned video plane. RU: Видеоплоскость Stage. */
-    NativeVectorStageVideo /* EN: Typed list of planes. RU: Типизированный список плоскостей. */
+    NativeVectorStageVideo, /* EN: Typed list of planes. RU: Типизированный список плоскостей. */
+    NativeMicrophoneEnhancedOptions, NativeMicrophoneEnhancedMode /* EN: FP10.3 capture. RU: Захват FP10.3. */
 };
 
 

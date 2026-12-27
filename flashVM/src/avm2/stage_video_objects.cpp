@@ -441,9 +441,20 @@ FVM_Result write_stage_video(FVM_Object &handle, const FVM_Value &name, const FV
 /* EN/RU: See stage_video_objects.hpp. / См. stage_video_objects.hpp. */
 bool stage_video_method(const FVM_Value &name)
 {
-    return core_name(name, "attachNetStream") || core_name(name, "attachCamera");
+    /* EN: Guest attachCamera begins with FP11.4/AIR 3.4 (R23), not FP10.2.
+     * The owner C API remains available for autonomous application hosts.
+     * RU: Гостевой attachCamera появляется в FP11.4/AIR 3.4 (R23), не FP10.2.
+     * C API владельца доступен автономному хосту. */
+    return core_name(name, "attachNetStream");
 }
 
+
+
+/* EN/RU: See stage_video_objects.hpp. / См. stage_video_objects.hpp. */
+bool stage_video_member(const FVM_Value &name)
+{
+    return property(name) != NoProperty || stage_video_method(name);
+}
 
 /* [GC:] EN/RU: See stage_video_objects.hpp. / См. stage_video_objects.hpp. */
 FVM_Result call_stage_video(FVM_Object &handle, const FVM_Value &name, size_t count,
@@ -454,13 +465,12 @@ FVM_Result call_stage_video(FVM_Object &handle, const FVM_Value &name, size_t co
         return FVM_NOT_FOUND;
     }
     FVM_Context *context = handle.owner;
-    const bool camera = core_name(name, "attachCamera");
     if (count != 1)
     {
         return raise_error(context, NativeArgumentError, "StageVideo attachment expects one argument", FVM_AVM2_ARGUMENT_COUNT_ERROR);
     }
     FVM_Value source = args[0];
-    const FVM_Result converted = coerce(context, source, camera ? CameraType : NetStreamType);
+    const FVM_Result converted = coerce(context, source, NetStreamType);
     if (converted != FVM_OK)
     {
         return converted == FVM_ERROR ?
@@ -475,9 +485,6 @@ FVM_Result call_stage_video(FVM_Object &handle, const FVM_Value &name, size_t co
     }
     fvm_value_undefined(&out);
     FVM_Object *object = source.type == FVM_VALUE_OBJECT ? source.object : 0;
-    const FVM_Result result = camera ? fvm_stage_video_attach_camera(context, index, object) :
-        fvm_stage_video_attach(context, index, object);
-    return camera && result == FVM_INVALID_ARGUMENT ?
-        raise_error(context, NativeIllegalOperationError, "Camera source is not authorized", RetiredHandle) : result;
+    return fvm_stage_video_attach(context, index, object);
 }
 }

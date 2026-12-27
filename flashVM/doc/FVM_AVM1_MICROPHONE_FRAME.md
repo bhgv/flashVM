@@ -46,7 +46,7 @@ Source line links describe the current checkout, including in historical notes.
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
 | `fvm_avm1_microphone_frame` | function | [include/flashvm/avm1_microphone.h:47](../include/flashvm/avm1_microphone.h#L47) |
-| `fvm_avm1_microphone_frame_with_reference` | function | [include/flashvm/avm1_microphone.h:71](../include/flashvm/avm1_microphone.h#L71) |
+| `fvm_avm1_microphone_frame_with_reference` | function | [include/flashvm/avm1_microphone.h:72](../include/flashvm/avm1_microphone.h#L72) |
 | `FVM_AVM1_MICROPHONE_MAX_SAMPLES` | macro / define | [include/flashvm/avm1_microphone.h:14](../include/flashvm/avm1_microphone.h#L14) |
 | `fvm_avm1_microphone_rate` | function | [include/flashvm/avm1_microphone.h:34](../include/flashvm/avm1_microphone.h#L34) |
 | `FVM_Context` | struct | [src/core/runtime.hpp:379](../src/core/runtime.hpp#L379) |

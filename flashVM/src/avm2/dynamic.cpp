@@ -2,6 +2,8 @@
  * [GC:] EN: Resolve public dynamic keys without exposing fixed slot storage.
  * RU: Разрешать публичные динамические ключи без доступа к фиксированному хранилищу.
  */
+#include "library_microphone_enhanced.hpp"
+#include "stage_video_objects.hpp"
 #include "proxy.hpp"
 #include "library_values.hpp"
 #include "shader_value.hpp"
@@ -185,6 +187,18 @@ FVM_Result Activation::has_public_member(const FVM_Value &receiver, const FVM_Va
     }
     const GlobalNative native = builtin_class_id(context, receiver);
     const GlobalNative library = library_value_id(context, receiver);
+    /* EN: Recognize the same StageVideo traits used by runtime dispatch.
+     * RU: Распознавать те же трейты StageVideo, что и при исполнении. */
+    if (enhanced_microphone_trait(library, native, name))
+    {
+        present = enhanced_microphone_admitted(context);
+        return FVM_OK;
+    }
+    if (library == NativeStageVideo && stage_video_member(name))
+    {
+        present = 1;
+        return FVM_OK;
+    }
     if (shader_class(library))
     {
         bool own = false;

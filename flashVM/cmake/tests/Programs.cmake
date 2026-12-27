@@ -59,7 +59,8 @@ function(fvm_add_program source)
        relative STREQUAL "examples/embedding/avm2_api_profile/main.c" OR
        relative STREQUAL "examples/embedding/touch_input/main.c" OR
        relative STREQUAL "examples/embedding/host_gestures/main.c" OR
-       relative STREQUAL "examples/embedding/stage_video/main.c")
+       relative STREQUAL "examples/embedding/stage_video/main.c" OR
+       relative STREQUAL "examples/embedding/enhanced_microphone/main.c")
         set_target_properties(${target} PROPERTIES C_STANDARD 90 C_STANDARD_REQUIRED YES C_EXTENSIONS OFF)
     endif()
     target_include_directories(${target} PRIVATE ${PROJECT_SOURCE_DIR}/ports)
@@ -217,6 +218,24 @@ function(fvm_add_program source)
                     --runner "$<TARGET_FILE:${target}>" --ruffle "${FVM_RUFFLE_ASC_ROOT}" --swf-version 12
                     "${PROJECT_SOURCE_DIR}/examples/actionscript/swf11_stage_video_events/StageVideoEventsMovie.as")
             set_tests_properties(${target}_swf10 ${target}_swf12 PROPERTIES TIMEOUT 300)
+        elseif(target STREQUAL "flashvm_tests_avm2_stage_render" AND
+               FVM_RUFFLE_ASC_ROOT AND NOT CMAKE_CROSSCOMPILING)
+            find_package(PythonInterp 3 REQUIRED)
+            add_test(NAME ${target}
+                COMMAND "${PYTHON_EXECUTABLE}"
+                    "${PROJECT_SOURCE_DIR}/tests/fixtures/avm2/swf10/run_stage_render.py"
+                    --runner "$<TARGET_FILE:${target}>"
+                    --ruffle "${FVM_RUFFLE_ASC_ROOT}")
+            set_tests_properties(${target} PROPERTIES TIMEOUT 300)
+        elseif(target STREQUAL "flashvm_tests_avm2_microphone_enhanced" AND
+               FVM_RUFFLE_ASC_ROOT AND NOT CMAKE_CROSSCOMPILING)
+            find_package(PythonInterp 3 REQUIRED)
+            add_test(NAME ${target}
+                COMMAND "${PYTHON_EXECUTABLE}"
+                    "${PROJECT_SOURCE_DIR}/tests/fixtures/avm2/swf10/run_cursor.py"
+                    --runner "$<TARGET_FILE:${target}>"
+                    --ruffle "${FVM_RUFFLE_ASC_ROOT}"
+                    --source "${PROJECT_SOURCE_DIR}/examples/actionscript/swf12_enhanced_microphone/EnhancedMicrophoneMovie.as")
         elseif(target STREQUAL "flashvm_tests_avm2_stage_video_objects" AND
                FVM_RUFFLE_ASC_ROOT AND NOT CMAKE_CROSSCOMPILING)
             find_package(PythonInterp 3 REQUIRED)
@@ -342,6 +361,7 @@ function(fvm_add_program source)
               target STREQUAL "flashvm_tests_avm2_avc_playback" OR
               target STREQUAL "flashvm_tests_avm2_string_vectors" OR
               target STREQUAL "flashvm_tests_avm2_cursor" OR
+              target STREQUAL "flashvm_tests_avm2_microphone_enhanced" OR
               target STREQUAL "flashvm_tests_avm2_stage_video_objects" OR
               target STREQUAL "flashvm_tests_avm2_stage_video_events" OR
               target STREQUAL "flashvm_tests_avm2_cursor_auto" OR
@@ -374,6 +394,7 @@ function(fvm_add_program source)
         endif()
         if((target STREQUAL "flashvm_examples_embedding_movie_raster_poll_main" OR
             target STREQUAL "flashvm_tests_avm2_cursor" OR
+              target STREQUAL "flashvm_tests_avm2_microphone_enhanced" OR
               target STREQUAL "flashvm_tests_avm2_stage_video_objects" OR
               target STREQUAL "flashvm_tests_avm2_stage_video_events" OR
               target STREQUAL "flashvm_tests_avm2_cursor_auto" OR

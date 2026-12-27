@@ -28,7 +28,7 @@ Source line links describe the current checkout, including in historical notes.
 | `FVM_AVM1_MICROPHONE_ECHO_MAX_SAMPLES` | macro / define | [include/flashvm/avm1_microphone.h:20](../include/flashvm/avm1_microphone.h#L20) |
 | `FVM_AVM1_MICROPHONE_ECHO_REFERENCE_HZ` | macro / define | [include/flashvm/avm1_microphone.h:19](../include/flashvm/avm1_microphone.h#L19) |
 | `fvm_avm1_microphone_frame` | function | [include/flashvm/avm1_microphone.h:47](../include/flashvm/avm1_microphone.h#L47) |
-| `fvm_avm1_microphone_frame_with_reference` | function | [include/flashvm/avm1_microphone.h:71](../include/flashvm/avm1_microphone.h#L71) |
+| `fvm_avm1_microphone_frame_with_reference` | function | [include/flashvm/avm1_microphone.h:72](../include/flashvm/avm1_microphone.h#L72) |
 | `FVM_Context` | struct | [src/core/runtime.hpp:379](../src/core/runtime.hpp#L379) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `FVM_MediaFrame` | struct | [include/flashvm/multimedia.h:40](../include/flashvm/multimedia.h#L40) |

@@ -1,5 +1,7 @@
 # SWF 11–12 · Объекты StageVideo, NetStream и Camera
 
+
+**Исторический профиль:** Camera теперь привязывает хозяин через C API; гостевой attachCamera отсутствует до FP11.4 (R23).
 [English](README.md) · [API](../../../doc/AVM2_STAGE_VIDEO.ru.md) · [Исходник](StageVideoObjectsMovie.as)
 
 Сконфигурируйте FlashVM вне дерева исходников с `-DFVM_RUFFLE_ASC_ROOT=/path/to/ruffle`.

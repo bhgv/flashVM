@@ -207,16 +207,9 @@ package
                 event.target === cameraPlane, cameraPlane.videoWidth, cameraPlane.videoHeight);
             if (event.status === StageVideoEvent.RENDER_STATUS_UNAVAILABLE && Camera.getCamera() === null)
             {
-                var rejected:Boolean = false;
-                try
-                {
-                    cameraPlane.attachCamera(camera);
-                }
-                catch (error:IllegalOperationError)
-                {
-                    rejected = true;
-                }
-                trace("revoked", rejected, Camera.getCamera() === null);
+                // EN: The retired Camera is no longer selectable by the guest.
+                // RU: Отозванная Camera больше не выбирается гостем.
+                trace("revoked", camera !== null, Camera.getCamera() === null);
             }
         }
 
@@ -251,18 +244,11 @@ package
                     cameraPlane.pan.x, cameraPlane.pan.y, cameraPlane.zoom.x, cameraPlane.zoom.y);
                 camera = Camera.getCamera("Fixture Video");
                 cameraPlane.viewPort = new Rectangle(3, 4, 4, 4);
-                cameraPlane.attachCamera(camera);
                 cameraPlane.addEventListener(StageVideoEvent.RENDER_STATE, onCameraState);
-                var mismatch:Boolean = false;
-                try
-                {
-                    cameraPlane.attachCamera(stream);
-                }
-                catch (badType:TypeError)
-                {
-                    mismatch = true;
-                }
-                trace("camera attached", camera !== null, cameraPlane.videoWidth, cameraPlane.videoHeight, mismatch);
+                // EN: The native owner attaches Camera; guest attachCamera is FP11.4.
+                // RU: Камеру привязывает нативный владелец; guest attachCamera — FP11.4.
+                trace("camera attached", camera !== null, cameraPlane.videoWidth, cameraPlane.videoHeight,
+                    "attachCamera" in cameraPlane);
                 return;
             }
             if (phase < 4)

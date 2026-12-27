@@ -377,3 +377,35 @@ flash.events.GesturePhase.ALL	constant	static	ALL:String = "all"	AVM2_GESTURE_EV
 flash.events.GesturePhase.BEGIN	constant	static	BEGIN:String = "begin"	AVM2_GESTURE_EVENTS
 flash.events.GesturePhase.END	constant	static	END:String = "end"	AVM2_GESTURE_EVENTS
 flash.events.GesturePhase.UPDATE	constant	static	UPDATE:String = "update"	AVM2_GESTURE_EVENTS
+flash.display.Stage.stageVideos	property	instance	stageVideos:Vector.<StageVideo>	AVM2_STAGE_VIDEO
+flash.media.StageVideo.depth	property	instance	depth:int	AVM2_STAGE_VIDEO
+flash.media.StageVideo.viewPort	property	instance	viewPort:Rectangle	AVM2_STAGE_VIDEO
+flash.media.StageVideo.videoWidth	property	instance	videoWidth:int	AVM2_STAGE_VIDEO
+flash.media.StageVideo.videoHeight	property	instance	videoHeight:int	AVM2_STAGE_VIDEO
+flash.media.StageVideo.attachNetStream	method	instance	attachNetStream(netStream:NetStream):void	AVM2_STAGE_VIDEO
+flash.media.StageVideoAvailability.AVAILABLE	constant	static	AVAILABLE:String = "available"	AVM2_STAGE_VIDEO_EVENTS
+flash.media.StageVideoAvailability.UNAVAILABLE	constant	static	UNAVAILABLE:String = "unavailable"	AVM2_STAGE_VIDEO_EVENTS
+flash.events.StageVideoAvailabilityEvent.STAGE_VIDEO_AVAILABILITY	constant	static	STAGE_VIDEO_AVAILABILITY:String = "stageVideoAvailability"	AVM2_STAGE_VIDEO_EVENTS
+flash.events.StageVideoAvailabilityEvent.availability	property	instance	availability:String	AVM2_STAGE_VIDEO_EVENTS
+flash.events.StageVideoAvailabilityEvent.clone	method	instance	clone():Event	AVM2_STAGE_VIDEO_EVENTS
+flash.events.StageVideoEvent.RENDER_STATE	constant	static	RENDER_STATE:String = "renderState"	AVM2_STAGE_VIDEO_EVENTS
+flash.events.StageVideoEvent.RENDER_STATUS_ACCELERATED	constant	static	RENDER_STATUS_ACCELERATED:String = "accelerated"	AVM2_STAGE_VIDEO_EVENTS
+flash.events.StageVideoEvent.RENDER_STATUS_SOFTWARE	constant	static	RENDER_STATUS_SOFTWARE:String = "software"	AVM2_STAGE_VIDEO_EVENTS
+flash.events.StageVideoEvent.RENDER_STATUS_UNAVAILABLE	constant	static	RENDER_STATUS_UNAVAILABLE:String = "unavailable"	AVM2_STAGE_VIDEO_EVENTS
+flash.events.StageVideoEvent.status	property	instance	status:String	AVM2_STAGE_VIDEO_EVENTS
+flash.events.StageVideoEvent.colorSpace	property	instance	colorSpace:String	AVM2_STAGE_VIDEO_EVENTS
+flash.events.StageVideoEvent.clone	method	instance	clone():Event	AVM2_STAGE_VIDEO_EVENTS
+flash.media.StageVideo.pan	property	instance	pan:Point	AVM2_STAGE_VIDEO
+flash.media.StageVideo.zoom	property	instance	zoom:Point	AVM2_STAGE_VIDEO
+flash.media.StageVideo.colorSpaces	property	instance	colorSpaces:Vector.<String>	AVM2_STAGE_VIDEO
+flash.media.Microphone.getEnhancedMicrophone	method	static	getEnhancedMicrophone(index:int=-1):Microphone	AVM2_MICROPHONE_ENHANCED
+flash.media.Microphone.enhancedOptions	property	instance	enhancedOptions:MicrophoneEnhancedOptions	AVM2_MICROPHONE_ENHANCED
+flash.media.MicrophoneEnhancedOptions.echoPath	property	instance	echoPath:int	AVM2_MICROPHONE_ENHANCED
+flash.media.MicrophoneEnhancedOptions.isVoiceDetected	property	instance	isVoiceDetected:int	AVM2_MICROPHONE_ENHANCED
+flash.media.MicrophoneEnhancedOptions.mode	property	instance	mode:String	AVM2_MICROPHONE_ENHANCED
+flash.media.MicrophoneEnhancedOptions.nonLinearProcessing	property	instance	nonLinearProcessing:Boolean	AVM2_MICROPHONE_ENHANCED
+flash.media.MicrophoneEnhancedMode.OFF	constant	static	OFF:String = "off"	AVM2_MICROPHONE_ENHANCED
+flash.media.MicrophoneEnhancedMode.FULL_DUPLEX	constant	static	FULL_DUPLEX:String = "fullDuplex"	AVM2_MICROPHONE_ENHANCED
+flash.media.MicrophoneEnhancedMode.HALF_DUPLEX	constant	static	HALF_DUPLEX:String = "halfDuplex"	AVM2_MICROPHONE_ENHANCED
+flash.media.MicrophoneEnhancedMode.HEADSET	constant	static	HEADSET:String = "headset"	AVM2_MICROPHONE_ENHANCED
+flash.media.MicrophoneEnhancedMode.SPEAKER_MUTE	constant	static	SPEAKER_MUTE:String = "speakerMute"	AVM2_MICROPHONE_ENHANCED

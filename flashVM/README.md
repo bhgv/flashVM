@@ -1,5 +1,7 @@
 [Global help for every component](../docs/GLOBAL_HELP.md)
 
+
+[Enhanced microphone FP10.3](doc/AVM2_MICROPHONE_ENHANCED.md).
 [Authored SWF text](doc/SWF_AUTHORED_TEXT.md) · [Buttons and Scale9](doc/SWF_BUTTON_GRID.md) · [Scene controls, masks and effects](doc/SWF_SCENE_CONTROLS.md) · [Embedded video](../examples/firststeps/video/README.md)
 
 [SWF 1–43 and Flash Player 1–32 history](doc/SWF_HISTORY.md) · [TouchEvent and host contacts](doc/AVM2_TOUCH_EVENT.md) · [Multitouch](doc/AVM2_MULTITOUCH.md) · [Gesture events](doc/AVM2_GESTURE_EVENTS.md) · [Progressive H.264 / AVC](doc/FLV_AVC_PLAYBACK.md)
@@ -16,7 +18,7 @@
 
 [Source-only builds and binary policy](../docs/SOURCE-ONLY.md)
 
-Development version **0.2659** (see [VERSION.txt](VERSION.txt)). New commit subjects
+Development version **0.2660** (see [VERSION.txt](VERSION.txt)). New commit subjects
 start with `v<version> ` and an English description. Increase the subversion before each
 commit and append `-v<version>` before `.zip` in delivered source/Git archive names.
 

@@ -13,7 +13,7 @@ state first software true true false false
 state first unavailable true true false false
 zero 0 true true
 again 1 true true 0 0 1 1
-camera attached true 2 2 true
+camera attached true 2 2 false
 camera-state software true true 2 2
 camera-state unavailable true true 0 0
 camera-state software true true 2 2

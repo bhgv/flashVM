@@ -51,6 +51,10 @@ inline FVM_AVM2ApiProfile native_api_level(unsigned int version, FVM_AVM2ApiProf
 inline bool native_version_allowed(GlobalNative id, unsigned int version, FVM_AVM2ApiProfile profile)
 {
     const FVM_AVM2ApiProfile level = native_api_level(version, profile);
+    if (id == NativeMicrophoneEnhancedOptions || id == NativeMicrophoneEnhancedMode)
+    {
+        return level >= FVM_AVM2_API_FP10_3;
+    }
     if (id == NativeMouseCursorData || id == NativeStageVideoAvailabilityEvent ||
         id == NativeStageVideoEvent || id == NativeStageVideoAvailability ||
         id == NativeStageVideo || id == NativeVectorStageVideo)

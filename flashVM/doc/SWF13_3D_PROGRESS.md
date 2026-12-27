@@ -4,6 +4,23 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2660 — R10 · Enhanced microphone negotiation and historical Camera gate
+
+[FP10.3 capture](AVM2_MICROPHONE_ENHANCED.md) · [C host tutorial](../examples/embedding/enhanced_microphone/README.md).
+The VM exposes MicrophoneEnhancedOptions, MicrophoneEnhancedMode,
+getEnhancedMicrophone and enhancedOptions only in FP10.3. Confirmed options
+and requested options are separate, with owner-safe-point tickets,
+coalescing, rejection, replacement and VAD status. Interpreter and JIT
+share the C89 mailbox; without a real initialized adapter the guest receives
+null and the old audio path remains available. No acoustic DSP is simulated.
+Also correct the historical guest Camera method boundary: native Camera
+attachment stays functional, guest StageVideo.attachCamera is reserved for
+FP11.4 / SWF 17 at R23. Preserve the existing master Camera revoke semantics.
+
+The x86-64 CMake 3.10.3 NO_MEDIA/JIT candidate with public microphone
+reference passed 14/14 selected tests (including 288 enhanced capture fixtures). Actual acoustic
+AEC and physical devices were not tested.
+
 ## 0.2658 — R10 · Public owner microphone reference
 
 [Request API](FVM_AVM1_MICROPHONE_ECHO_REQUESTED.md) · [Reference API](FVM_AVM1_MICROPHONE_FRAME_WITH_REFERENCE.md).

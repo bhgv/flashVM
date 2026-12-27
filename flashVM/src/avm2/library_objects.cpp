@@ -2,6 +2,7 @@
  * [GC:] EN: Construct and operate on Player 9 names, menus and diagnostic values.
  * RU: Создавать имена, меню и значения диагностики Player 9 и выполнять их операции.
  */
+#include "library_microphone_enhanced.hpp"
 #include "fte_line_display.hpp"
 #include "activation.hpp"
 #include "player9_services.hpp"
@@ -181,6 +182,10 @@ FVM_Result LibraryOperation::construct(GlobalNative id, size_t count, const FVM_
 {
     Script &script = frame_.script_;
     FVM_Context *context = script.context;
+    if (id == NativeMicrophoneEnhancedOptions)
+    {
+        return construct_enhanced_options(context, count, out);
+    }
     if (id == NativeStageVideo)
     {
         return raise_error(context, NativeArgumentError, "StageVideo is allocated by Stage", 1112);

@@ -27,7 +27,7 @@ def tag(code, payload=b""):
     return header + payload
 
 
-def movie(abc, document, version, width=320, height=240):
+def movie(abc, document, version, width=320, height=240, frame_rate=12):
     """Wrap ABC in one SWF frame. A missing document runs top-level statements eagerly.
     Упаковать ABC в кадр SWF. Без класса документа выполнить скрипт сразу.
     """
@@ -47,8 +47,12 @@ def movie(abc, document, version, width=320, height=240):
     count = 5 + 4 * bits
     padding = (-count) % 8
     rectangle = (rectangle_value << padding).to_bytes((count + padding) // 8, "big")
+    # EN: Authored integer frames per second in SWF's unsigned FIXED8.
+    # RU: Целая авторская частота кадров в беззнаковом FIXED8 SWF.
+    if not isinstance(frame_rate, int) or not 1 <= frame_rate <= 255:
+        raise ValueError("Invalid SWF frame rate")
     body = b"".join((
-        rectangle, struct.pack("<HH", 12 << 8, 1),
+        rectangle, struct.pack("<HH", frame_rate << 8, 1),
         tag(69, struct.pack("<I", 8)),  # FileAttributes, ActionScript 3
         tag(82, struct.pack("<I", int(bool(document))) + b"\0" + abc),  # DoABC
         tag(76, struct.pack("<HH", 1, 0) + document.encode("utf-8") + b"\0") if document else b"",  # SymbolClass

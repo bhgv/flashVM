@@ -6,6 +6,7 @@
 #include "microphone_echo.h"
 #include "linked_sound_completion.hpp"
 #include <cfloat>
+#include <climits>
 #include "base_state.hpp"
 #include "connection/rtmp_session.hpp"
 #include "../core/native_call_guard.hpp"
@@ -56,13 +57,21 @@ struct State
     bool monitor;        /* Request capture independently of RTMP publication. */
     bool muted;       /* Capture currently has no native samples. */
     bool active;      /* Last reported onActivity state. */
+    unsigned int enhanced_modes; /* Initialized adapter modes / Режимы адаптера. */
+    unsigned long enhanced_ticket; /* Latest request or 0 / Последний запрос. */
+    bool enhanced_pending; /* Waiting for owner take / Ожидает владельца. */
+    FVM_MicrophoneEnhancedOptions enhanced_effective; /* Confirmed settings / Подтверждённые. */
+    FVM_MicrophoneEnhancedOptions enhanced_requested; /* Requested settings / Запрошенные. */
 
 
     /* EN: Prepare inactive capture at the default supported rate.
      * RU: Подготовить отключённый захват с частотой по умолчанию. */
     State() : hz(FVM_AVM1_MICROPHONE_DEFAULT_HZ), gain(unit_gain), level(-1), silence(default_silence),
-        timeout(default_timeout), last_loud(0), voice(0), echo_gain(1), echo(false), monitor(false), muted(true), active(false)
+        timeout(default_timeout), last_loud(0), voice(0), echo_gain(1), echo(false), monitor(false), muted(true), active(false),
+        enhanced_modes(0), enhanced_ticket(0), enhanced_pending(false), enhanced_effective(), enhanced_requested()
     {
+        fvm_avm1_microphone_enhanced_init(&enhanced_effective);
+        fvm_avm1_microphone_enhanced_init(&enhanced_requested);
         profile[0] = 1;
         profile[1 + FVM_SCRIPT_SOUND_LL] = 1;
         profile[1 + FVM_SCRIPT_SOUND_LR] = 0;
@@ -384,6 +393,13 @@ FVM_Result notify(FVM_Context *context, FVM_Object *microphone, State &source, b
     return result;
 }
 
+/* EN: Do not suppress a second time after actual enhanced capture processing.
+ * RU: Не подавлять эхо повторно после реальной enhanced-обработки захвата. */
+bool legacy_echo_enabled(const State &source)
+{
+    return source.echo && (!source.enhanced_modes || source.enhanced_effective.mode == FVM_MIC_ENHANCED_OFF);
+}
+
 
 #include "microphone_gain.inc"
 }
@@ -478,4 +494,5 @@ FVM_NativeFunction callback_from_id(unsigned long id)
 }
 
 
+#include "microphone_enhanced.inc"
 #include "microphone_pcm.inc"

@@ -76,6 +76,7 @@
     - [swf10_mouse_cursor](#example-actionscript-swf10_mouse_cursor) — <small><em>Стандартные запросы курсора / Standard cursor requests</em></small>
     - [swf11_mouse_cursor_data](#example-actionscript-swf11_mouse_cursor_data) — <small><em>Регистрация курсора / Register custom cursor</em></small>
     - [swf11_stage_video_events](#example-actionscript-swf11_stage_video_events) — <small><em>События StageVideo / StageVideo events</em></small>
+    - [swf12_enhanced_microphone](#example-actionscript-swf12_enhanced_microphone) — <small><em>Enhanced microphone / Микрофон FP10.3</em></small>
     - [swf11_stage_video_objects](#example-actionscript-swf11_stage_video_objects) — <small><em>Объекты StageVideo / StageVideo objects</em></small>
     - [swf10_multitouch](#example-actionscript-swf10_multitouch) — <small><em>Возможности хоста и режим касаний / Host capabilities and requested touch mode</em></small>
     - [swf10_projective_mesh](#example-actionscript-swf10_projective_mesh) — <small><em>Перспективный bitmap mesh / Projected bitmap mesh</em></small>
@@ -190,6 +191,7 @@
     - [sound_pcm_extract](#example-embedding-sound_pcm_extract) — <small><em>C89: PCM без VM / PCM conversion without VM</em></small>
     - [sound_sample_data](#example-embedding-sound_sample_data) — <small><em>C89: float32 в S16 / float32 to S16</em></small>
     - [stage_quality](#example-embedding-stage_quality) — <small><em>ToggleQuality и края треугольника LOW/HIGH</em></small>
+    - [enhanced_microphone](#example-embedding-enhanced_microphone) — <small><em>C90: согласование микрофона / Capture negotiation</em></small>
     - [stage_video](#example-embedding-stage_video) — <small><em>C90: нативные видеоплоскости / Native video planes</em></small>
     - [stroke_outline](#example-embedding-stroke_outline) — <small><em>C89: покрытие обводки и проекция / Stroke coverage and projection</em></small>
     - [stroke_styles](#example-embedding-stroke_styles) — <small><em>C89: торцы, round/линейные кривые и bounds</em></small>
@@ -1117,6 +1119,14 @@ SpaceJustifier uses common native interword layout across admitted mixed font/pa
 [README EN](actionscript/swf11_stage_video_events/README.md) / [RU](actionscript/swf11_stage_video_events/README.ru.md).
 [StageVideoEventsMovie.as](actionscript/swf11_stage_video_events/StageVideoEventsMovie.as),
 [API](../doc/AVM2_STAGE_VIDEO_EVENTS.md) / [RU](../doc/AVM2_STAGE_VIDEO_EVENTS.ru.md).
+
+<a id="example-actionscript-swf12_enhanced_microphone"></a>
+
+#### swf12_enhanced_microphone
+
+Подтверждённое состояние адаптера / Confirmed adapter options.
+[README EN](actionscript/swf12_enhanced_microphone/README.md) / [RU](actionscript/swf12_enhanced_microphone/README.ru.md).
+[Source](actionscript/swf12_enhanced_microphone/EnhancedMicrophoneMovie.as), [API](../doc/AVM2_MICROPHONE_ENHANCED.md).
 
 <a id="example-actionscript-swf11_stage_video_objects"></a>
 
@@ -2314,6 +2324,14 @@ AVM1 ToggleQuality и повторяет отрисовку в LOW. Печата
 **Файлы:** [main.c](embedding/stage_quality/main.c).
 
 [К оглавлению](#оглавление).
+
+<a id="example-embedding-enhanced_microphone"></a>
+
+#### enhanced_microphone
+
+Обмен с адаптером захвата / Owner capture negotiation.
+[README EN](embedding/enhanced_microphone/README.md) / [RU](embedding/enhanced_microphone/README.ru.md).
+[main.c](embedding/enhanced_microphone/main.c), [API](../doc/AVM2_MICROPHONE_ENHANCED.md).
 
 <a id="example-embedding-stage_video"></a>
 
@@ -3853,6 +3871,7 @@ Source line links describe the current checkout, including in historical notes.
 - [sound_pcm_extract — embedding/sound_pcm_extract](#example-embedding-sound_pcm_extract)
 - [sound_sample_data — embedding/sound_sample_data](#example-embedding-sound_sample_data)
 - [stage_quality — embedding/stage_quality](#example-embedding-stage_quality)
+- [enhanced_microphone — embedding/enhanced_microphone](#example-embedding-enhanced_microphone)
 - [stage_video — embedding/stage_video](#example-embedding-stage_video)
 - [standard_boolean — embedding/standard_boolean](#example-embedding-standard_boolean)
 - [standard_text — embedding/standard_text](#example-embedding-standard_text)
@@ -3924,6 +3943,7 @@ Source line links describe the current checkout, including in historical notes.
 - [swf10_typed_data — actionscript/swf10_typed_data](#example-actionscript-swf10_typed_data)
 - [swf11_mouse_cursor_data — actionscript/swf11_mouse_cursor_data](#example-actionscript-swf11_mouse_cursor_data)
 - [swf11_stage_video_events — actionscript/swf11_stage_video_events](#example-actionscript-swf11_stage_video_events)
+- [swf12_enhanced_microphone — actionscript/swf12_enhanced_microphone](#example-actionscript-swf12_enhanced_microphone)
 - [swf11_stage_video_objects — actionscript/swf11_stage_video_objects](#example-actionscript-swf11_stage_video_objects)
 - [swf_audio — multimedia/swf_audio](#example-multimedia-swf_audio)
 - [swf_audio_queue — multimedia/swf_audio_queue](#example-multimedia-swf_audio_queue)

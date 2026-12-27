@@ -1,5 +1,7 @@
 # SWF 11–12 · StageVideo objects, NetStream and Camera
 
+
+**Historical profile:** Camera is attached by the native owner C API; guest attachCamera is unavailable until FP11.4 (R23).
 [Русский](README.ru.md) · [API](../../../doc/AVM2_STAGE_VIDEO.md) · [Source](StageVideoObjectsMovie.as)
 
 Configure FlashVM out of tree with `-DFVM_RUFFLE_ASC_ROOT=/path/to/ruffle`.

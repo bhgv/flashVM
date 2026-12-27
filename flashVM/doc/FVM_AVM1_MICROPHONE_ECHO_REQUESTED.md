@@ -23,7 +23,7 @@ Source line links describe the current checkout, including in historical notes.
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
 | `fvm_avm1_microphone_echo_requested` | function | [include/flashvm/avm1_microphone.h:56](../include/flashvm/avm1_microphone.h#L56) |
-| `fvm_avm1_microphone_frame_with_reference` | function | [include/flashvm/avm1_microphone.h:71](../include/flashvm/avm1_microphone.h#L71) |
+| `fvm_avm1_microphone_frame_with_reference` | function | [include/flashvm/avm1_microphone.h:72](../include/flashvm/avm1_microphone.h#L72) |
 | `fvm_avm1_set_microphone_source` | function | [include/flashvm/avm1_microphone.h:27](../include/flashvm/avm1_microphone.h#L27) |
 | `FVM_Context` | struct | [src/core/runtime.hpp:379](../src/core/runtime.hpp#L379) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |

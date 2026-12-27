@@ -4,6 +4,23 @@
 
 [English](SWF13_3D_PROGRESS.md) · [Роадмап R01–R55](SWF13_3D_ROADMAP.ru.md)
 
+## 0.2660 — R10 · Согласование расширенного микрофона и исторический допуск Camera
+
+[Захват FP10.3](AVM2_MICROPHONE_ENHANCED.ru.md) · [Урок C хоста](../examples/embedding/enhanced_microphone/README.ru.md).
+VM предоставляет MicrophoneEnhancedOptions, MicrophoneEnhancedMode,
+getEnhancedMicrophone и enhancedOptions только в FP10.3. Подтверждённые и
+запрошенные параметры разделены; ticket, объединение, отказ, замена и VAD
+обрабатываются в безопасной точке владельца. Интерпретатор и JIT используют
+один C89 API; без реального инициализированного адаптера гость получает null,
+обычный захват остаётся. Никакой акустический DSP не имитируется.
+Исправлена историческая граница Camera: нативная привязка рабочая,
+гостевой StageVideo.attachCamera зарезервирован для FP11.4 / SWF 17 на R23.
+Семантика отзыва Camera текущего master сохранена.
+
+Кандидат с публичной опорой микрофона прошёл 14/14 выбранных тестов
+на x86-64, CMake 3.10.3, NO_MEDIA/JIT (включая 288 сценариев enhanced capture).
+Реальный акустический AEC и физические устройства не испытаны.
+
 ## 0.2658 — R10 · Публичная опора микрофона владельца
 
 [Запрос](FVM_AVM1_MICROPHONE_ECHO_REQUESTED.ru.md) · [Опора](FVM_AVM1_MICROPHONE_FRAME_WITH_REFERENCE.ru.md).

@@ -48,6 +48,9 @@ extern "C" FVM_Result fvm_avm1_set_microphone_source(FVM_Context *context, const
             fvm_net::revoke_microphone(context, previous);
             fvm_gc_unpin(context, previous);
             old->level = -1;
+            old->enhanced_modes = 0;
+            old->enhanced_ticket = 0;
+            old->enhanced_pending = false;
             return notify(context, previous, *old, true, false);
         }
         return FVM_OK;
@@ -124,8 +127,8 @@ extern "C" FVM_Result fvm_avm1_microphone_frame_with_reference(FVM_Context *cont
 /* [GC:] EN/RU: See microphone_echo.h. / См. microphone_echo.h. */
 extern "C" int fvm_microphone_echo_enabled(FVM_Context *context)
 {
-    int requested = 0;
-    return fvm_avm1_microphone_echo_requested(context, &requested) == FVM_OK && requested;
+    const State *source = available(context) ? state(context, context->avm1_microphone) : 0;
+    return source && legacy_echo_enabled(*source);
 }
 
 

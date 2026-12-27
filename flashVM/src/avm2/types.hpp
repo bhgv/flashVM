@@ -254,7 +254,8 @@ enum Type
     StageVideoEventType, /* EN: Managed render state event. RU: Управляемое событие состояния вывода. */
     StageVideoAvailabilityType, /* EN: Availability constants class. RU: Класс констант доступности. */
     StageVideoType, /* EN: Stage-owned plane or null. RU: Видеоплоскость Stage или null. */
-    VectorStageVideoType /* EN: Vector.<StageVideo> or null. RU: Вектор плоскостей или null. */
+    VectorStageVideoType, /* EN: Vector.<StageVideo> or null. RU: Вектор плоскостей или null. */
+    MicrophoneEnhancedOptionsType /* EN: Copied enhanced settings. RU: Копия настроек. */
 };
 
 

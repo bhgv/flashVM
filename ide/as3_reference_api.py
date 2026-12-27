@@ -175,7 +175,13 @@ def article_sections(name, declaration, ru, types):
         return property_sections(name, declaration, ru, syntax, value_heading, example_heading, guide_heading)
     parameters = declaration_parameters(declaration.syntax, "as3")
     result = declaration.syntax.rsplit("):", 1)[-1]
-    if name == "flash.text.engine.ElementFormat.getFontMetrics":
+    if name == "flash.media.Microphone.getEnhancedMicrophone":
+        intro = ("FP10.3: возвращает текущий Microphone только при наличии enhanced-адаптера; иначе null."
+                 if ru else "FP10.3: returns the current Microphone only when an enhanced adapter is available; otherwise null.")
+        example = ("import flash.media.Microphone;\n"
+                   "var mic:Microphone = Microphone.getEnhancedMicrophone();\n"
+                   "if (mic != null) trace(mic.enhancedOptions.mode);")
+    elif name == "flash.text.engine.ElementFormat.getFontMetrics":
         intro = ("Создаёт независимый снимок метрик зарегистрированного или встроенного CFF-шрифта."
                  if ru else "Create an independent design metric snapshot for a registered or embedded CFF face.")
         example = ("import flash.text.engine.ElementFormat;\nimport flash.text.engine.FontDescription;\n"
@@ -245,7 +251,48 @@ def property_sections(name, declaration, ru, heading, value_heading, example_hea
               f"public function set {member}(value:{value_type}):void")
     intro = (f"Свойство экземпляра `{short}` для чтения и записи." if ru else
              f"Readable and writable instance property of `{short}`.")
-    if owner in {"flash.display.Shader", "flash.display.ShaderParameter", "flash.display.ShaderInput", "flash.display.ShaderJob"}:
+    # EN: Stage-owned read-only data, not directly constructible values.
+    # RU: Данные владельца Stage, а не самостоятельно создаваемые объекты.
+    if name == "flash.media.Microphone.enhancedOptions":
+        note = ("Независимый снимок подтверждённых параметров или null; запись отправляет запрос владельцу."
+                if ru else "Independent confirmed snapshot or null; assignment submits a request to the owner.")
+        example = ("import flash.media.Microphone;\nimport flash.media.MicrophoneEnhancedOptions;\n"
+                   "var mic:Microphone = Microphone.getEnhancedMicrophone();\n"
+                   "if (mic != null) {\n    var opt:MicrophoneEnhancedOptions = mic.enhancedOptions;\n"
+                   "    opt.echoPath = 256;\n    mic.enhancedOptions = opt;\n}")
+    elif owner == "flash.media.MicrophoneEnhancedOptions":
+        values = {"echoPath": "256", "isVoiceDetected": "-1", "mode": '"headset"', "nonLinearProcessing": "false"}
+        notes = {
+            "echoPath": ("Длина эхотракта: 128/256 мс.", "Echo path: 128/256 ms."),
+            "isVoiceDetected": ("-1 недоступно, 0 нет голоса, 1 есть голос.", "-1 unavailable, 0 absent, 1 voice."),
+            "mode": ("Режим обработки из MicrophoneEnhancedMode.", "Processing mode from MicrophoneEnhancedMode."),
+            "nonLinearProcessing": ("Запрос нелинейной обработки.", "Request nonlinear processing."),
+        }
+        note = notes[member][0 if ru else 1]
+        example = (f"import {owner};\nvar opt:{short} = new {short}();\n"
+                   f"opt.{member} = {values[member]};\ntrace(opt.{member});")
+    elif owner in {"flash.media.StageVideo", "flash.events.StageVideoAvailabilityEvent",
+                 "flash.events.StageVideoEvent"} or name == "flash.display.Stage.stageVideos":
+        notes = {
+            "stageVideos": ("Новый фиксированный вектор доступных плоскостей.", "Fresh fixed vector of available planes."),
+            "depth": ("Знаковая глубина среди видеоплоскостей.", "Signed depth among video planes."),
+            "viewPort": ("Независимый Rectangle в пикселях сцены.", "Independent Rectangle in logical stage pixels."),
+            "pan": ("Независимый Point; диапазон от -1 до 1 на ось.", "Detached Point; range -1 to 1 per axis."),
+            "zoom": ("Независимый Point; диапазон от 1 до 8 на ось.", "Detached Point; range 1 to 8 per axis."),
+            "videoWidth": ("Ширина представленного кадра; 0 без кадра.", "Presented frame width; 0 without a frame."),
+            "videoHeight": ("Высота представленного кадра; 0 без кадра.", "Presented frame height; 0 without a frame."),
+            "availability": ("Доступность плоскостей хоста.", "Host plane availability."),
+            "status": ("Состояние реального вывода; CPU не является ускорением.", "Presentation state; CPU is not acceleration."),
+            "colorSpaces": ("Пустой фиксированный вектор без согласованных цветовых пространств.", "Empty fixed vector without negotiated color spaces."),
+            "colorSpace": ("null, если цветовое пространство неизвестно.", "null if source color space is unknown."),
+        }
+        note = notes[member][0 if ru else 1]
+        example = (f"import {owner};\n"
+                   f"function inspect(sample:{short}):void {{\n    trace(sample.{member});\n}}")
+        if member not in {"depth", "viewPort", "pan", "zoom"}:
+            syntax = syntax.split("\n", 1)[0]
+            intro = "Свойство только для чтения." if ru else "Read-only property."
+    elif owner in {"flash.display.Shader", "flash.display.ShaderParameter", "flash.display.ShaderInput", "flash.display.ShaderJob"}:
         readonly = (short == "ShaderParameter" and member in {"index", "type"} or
                     short == "ShaderInput" and member in {"index", "channels"} or
                     short == "ShaderJob" and member == "progress")

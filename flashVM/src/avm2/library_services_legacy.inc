@@ -90,6 +90,21 @@ FVM_Result ServiceOperation::legacy_call(const FVM_Value &receiver, GlobalNative
         count = core_name(name, "togglePause") ? 0 : 1;
     }
     const FVM_Result result = invoke_legacy(*target, receiver, id, is_static, name, method, count, args, out);
+    if (result == FVM_OK && is_static && id == NativeMicrophone && core_name(name, "getEnhancedMicrophone") &&
+        out.type == FVM_VALUE_OBJECT && out.object)
+    {
+        FVM_MicrophoneEnhancedOptions options;
+        fvm_avm1_microphone_enhanced_init(&options);
+        const FVM_Result available = fvm_avm1_microphone_enhanced_read(context, out.object, &options);
+        if (available == FVM_NOT_FOUND)
+        {
+            out = object(0);
+        }
+        else if (available != FVM_OK)
+        {
+            return available;
+        }
+    }
     if (result == FVM_OK && is_static && out.type == FVM_VALUE_OBJECT && out.object &&
         (id == NativeCamera || id == NativeMicrophone || id == NativeSharedObject))
     {
