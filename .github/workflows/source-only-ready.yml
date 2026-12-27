@@ -1,7 +1,7 @@
 # Copyright (c) 2026 bhgv
-# EN: Publish the exact checked detached Shader layer tree after ARM64 validation.
-# RU: Опубликовать проверенное дерево независимых Shader-слоёв после проверки ARM64.
-name: Verify transactional PBJ preparation and work-aware raster replay
+# EN: Publish the identical checked PBJ catalogue tree after ARM64 validation.
+# RU: Опубликовать идентичное проверенное дерево каталога PBJ после проверки ARM64.
+name: Verify immutable PBJ directory summary on native ARM64
 on:
     push:
         branches: [source-only-v02572-prep]
@@ -11,19 +11,31 @@ jobs:
     native:
         runs-on: ubuntu-24.04-arm
         timeout-minutes: 50
+        outputs:
+            tree: ${{ steps.candidate.outputs.tree }}
         steps:
             - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
               with:
                   fetch-depth: 1
             - name: Reproduce source candidate and install host tools
+              id: candidate
               run: |
                   set -eu
-                  base=418a9368863304ba0ac0db9b07178ed886cd60ed
+                  base=0229eb9d06685d15f89106a336444771d768b216
                   cp tools/network-cmake310-transfer.diff "$RUNNER_TEMP/candidate.diff"
                   git fetch --no-tags --depth=1 https://github.com/bhgv/flashVM.git "$base"
                   git checkout --detach FETCH_HEAD
                   git apply --index "$RUNNER_TEMP/candidate.diff"
-                  test "$(git write-tree)" = 1a6f31a82a1e7c5ae2269c6c79740b1fde23bcd7
+                  test "$(git rev-parse HEAD)" = "$base"
+                  test "$(cat flashVM/VERSION.txt)" = 0.2628
+                  git diff --cached --check
+                  # EN: Generation only refreshes checked-in source reference links.
+                  # RU: Генерация обновляет лишь ссылки на исходники в документации.
+                  python3 flashVM/scripts/link_documentation_sources.py
+                  git add -u
+                  git diff --cached --check
+                  python3 tools/check_source_only.py
+                  echo "tree=$(git write-tree)" >> "$GITHUB_OUTPUT"
                   sudo apt-get update
                   sudo apt-get install -y build-essential python3-fonttools python3-pil default-jre-headless ninja-build
             - name: Build original CMake 3.10.3 for ARM64
@@ -105,13 +117,17 @@ jobs:
               run: |
                   set -eu
                   repo=https://github.com/bhgv/flashVM.git
-                  base=418a9368863304ba0ac0db9b07178ed886cd60ed
-                  expected=1a6f31a82a1e7c5ae2269c6c79740b1fde23bcd7
+                  base=0229eb9d06685d15f89106a336444771d768b216
+                  expected="${{ needs.native.outputs.tree }}"
+                  printf '%s\n' "$expected" | grep -Eq '^[0-9a-f]{40}$'
                   cp tools/network-cmake310-transfer.diff "$RUNNER_TEMP/network-cmake310-transfer.diff"
                   git fetch --no-tags --depth=1 "$repo" "$base"
                   git checkout --detach FETCH_HEAD
                   test "$(git rev-parse HEAD)" = "$base"
                   git apply --index "$RUNNER_TEMP/network-cmake310-transfer.diff"
+                  python3 flashVM/scripts/link_documentation_sources.py
+                  git add -u
+                  test "$(cat flashVM/VERSION.txt)" = 0.2628
                   test "$(git write-tree)" = "$expected"
                   git diff --cached --check
                   git config core.hooksPath tools/git-hooks
@@ -137,13 +153,19 @@ jobs:
                   gcc -std=c90 -pedantic-errors -fsyntax-only -IflashVM/include "$RUNNER_TEMP/pbj-headers.c"
                   g++ -x c++ -std=c++98 -pedantic-errors -fsyntax-only -IflashVM/include "$RUNNER_TEMP/pbj-headers.c"
                   gcc -std=c90 -pedantic-errors -Wall -Wextra -Werror -fsyntax-only -IflashVM/include flashVM/examples/embedding/movie_raster_poll/main.c
+                  gcc -std=c90 -pedantic-errors -Wall -Wextra -Werror -IflashVM/include flashVM/src/capi/pbj*.c flashVM/examples/embedding/pbj_prepare/main.c -lm -o "$RUNNER_TEMP/prepare-example"
+                  "$RUNNER_TEMP/prepare-example"
+                  python3 ide/build_desktop_help.py "$RUNNER_TEMP/help"
+                  python3 ide/tests/check_global_help.py "$RUNNER_TEMP/help"
                   git config user.name bhgv
                   git config user.email bhgv@bhgv.bhgv
-                  message='v0.2627 Poll PBJ preparation and expose work-aware raster replay'
-                  details='Add polled transactional decoder and plan passes, shared owner budget, independent preparation and operation-aware sample callbacks, atomic late-layer refusal, and source-built bilingual examples.'
+                  message='v0.2628 Cache immutable PBJ directory query results'
+                  details='Collect the selected output and first control bank failure during the existing fill scan, without changing structural admission or callback counts. Verify immutable summaries, late refusal and separate copies; update both languages and the source-only tutorial.'
                   git commit -m "$message" -m "$details"
                   test "$(git rev-parse HEAD^{tree})" = "$expected"
                   validated=$(git rev-parse HEAD)
+                  validated_flashvm=$(git rev-parse HEAD:flashVM)
+                  git diff --full-index "$base" "$validated" > "$RUNNER_TEMP/validated.diff"
                   # EN: Late IDE-only changes do not modify any validated FlashVM source.
                   # RU: Поздние изменения исключительно IDE не меняют проверенный код FlashVM.
                   for attempt in 1 2 3; do
@@ -158,7 +180,7 @@ jobs:
                               exit 1
                           fi
                           git checkout --detach "$current"
-                          git apply --index "$RUNNER_TEMP/network-cmake310-transfer.diff"
+                          git apply --index "$RUNNER_TEMP/validated.diff"
                           git diff --cached --check
                           git commit -m "$message" -m "$details" -m "Preserve independently advanced IDE head $current; all non-IDE paths match the tested tree."
                           git diff --exit-code "$validated" HEAD -- . ':(exclude)ide/**'
@@ -166,7 +188,7 @@ jobs:
                       else
                           git checkout --detach "$validated"
                       fi
-                      test "$(git rev-parse HEAD:flashVM)" = 10b6e30f6aac72822b2c6a4f79d6454d88ca01c3
+                      test "$(git rev-parse HEAD:flashVM)" = "$validated_flashvm"
                       if git push "$repo" HEAD:refs/heads/master; then
                           published=$(git rev-parse HEAD)
                           latest=$(git ls-remote "$repo" refs/heads/master | cut -f1)
