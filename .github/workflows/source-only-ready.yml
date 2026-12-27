@@ -1,7 +1,7 @@
 # Copyright (c) 2026 bhgv
 # EN: Publish only the source tree tested with both native engines.
 # RU: Опубликовать только дерево исходников, проверенное с обоими движками.
-name: Verify FP10.1 Multitouch and shared host declarations
+name: Verify FP10.1 native script gesture event family
 on:
     push:
         branches: [source-only-v02572-prep]
@@ -21,13 +21,13 @@ jobs:
               id: candidate
               run: |
                   set -eu
-                  base=8790ec73ca186c297dd5d5f041f0ab4aacbd637b
+                  base=0d744214c082a292e2429694abd6f9d532837db1
                   cp tools/network-cmake310-transfer.diff "$RUNNER_TEMP/candidate.diff"
                   git fetch --no-tags --depth=1 https://github.com/bhgv/flashVM.git "$base"
                   git checkout --detach FETCH_HEAD
                   git apply --index "$RUNNER_TEMP/candidate.diff"
                   test "$(git rev-parse HEAD)" = "$base"
-                  test "$(cat flashVM/VERSION.txt)" = 0.2637
+                  test "$(cat flashVM/VERSION.txt)" = 0.2638
                   git diff --cached --check
                   # EN: Generation only refreshes checked-in source reference links.
                   # RU: Генерация обновляет лишь ссылки на исходники в документации.
@@ -113,14 +113,14 @@ jobs:
                       "$root/flashVM/examples/actionscript/swf10_shader_filter_layer_textures/ShaderFilterLayerTexturesMovie.as"
                   "$CMAKE" --build . --target flashvm_examples_embedding_movie_raster_poll_main -- -j4
                   "$CMAKE" -DFVM_RUFFLE_ASC_ROOT="$ruffle" .
-                  for target in avm2_container_versions avm2_worker_values avm2_api_profiles avm2_touch avm2_multitouch; do
+                  for target in avm2_container_versions avm2_worker_values avm2_api_profiles avm2_touch avm2_multitouch avm2_gesture_events; do
                       "$CMAKE" --build . --target "flashvm_tests_$target" -- -j4
                   done
                   "$CMAKE" --build . --target flashvm_examples_embedding_avm2_api_profile_main -- -j4
                   ./flashvm_examples_embedding_avm2_api_profile_main
                   "$CMAKE" --build . --target flashvm_examples_embedding_touch_input_main -- -j4
                   ./flashvm_examples_embedding_touch_input_main
-                  "$CTEST" -R '^flashvm_tests_avm2_(container_versions|worker_values|api_profiles|touch|touch_swf9|multitouch|multitouch_swf9)$' -V
+                  "$CTEST" -R '^flashvm_tests_avm2_(container_versions|worker_values|api_profiles|touch|touch_swf9|multitouch|multitouch_swf9|gesture_events|gesture_events_swf9)$' -V
                   python3 "$asc_dir/run_asc_trace.py" --runner "$PWD/flashvm_tests_avm2_touch" \
                       --ruffle "$ruffle" --swf-version 10 --optimized true --export-swf "$PWD/TouchMovie.swf" \
                       "$root/flashVM/examples/actionscript/swf10_touch/TouchMovie.as"
@@ -158,7 +158,7 @@ jobs:
               run: |
                   set -eu
                   repo=https://github.com/bhgv/flashVM.git
-                  base=8790ec73ca186c297dd5d5f041f0ab4aacbd637b
+                  base=0d744214c082a292e2429694abd6f9d532837db1
                   expected="${{ needs.native.outputs.tree }}"
                   printf '%s\n' "$expected" | grep -Eq '^[0-9a-f]{40}$'
                   cp tools/network-cmake310-transfer.diff "$RUNNER_TEMP/network-cmake310-transfer.diff"
@@ -168,7 +168,7 @@ jobs:
                   git apply --index "$RUNNER_TEMP/network-cmake310-transfer.diff"
                   python3 flashVM/scripts/link_documentation_sources.py
                   git add -u
-                  test "$(cat flashVM/VERSION.txt)" = 0.2637
+                  test "$(cat flashVM/VERSION.txt)" = 0.2638
                   test "$(git write-tree)" = "$expected"
                   git diff --cached --check
                   git config core.hooksPath tools/git-hooks
@@ -215,10 +215,10 @@ jobs:
                       for target in avm2_font_metrics_device font_fte_metrics text_layout_line_at; do
                           cmake --build . --target "flashvm_tests_$target" -- -j4
                       done
-                      for target in avm2_container_versions avm2_worker_values avm2_api_profiles avm2_touch avm2_multitouch; do
+                      for target in avm2_container_versions avm2_worker_values avm2_api_profiles avm2_touch avm2_multitouch avm2_gesture_events; do
                           cmake --build . --target "flashvm_tests_$target" -- -j4
                       done
-                      ctest -R '^flashvm_tests_avm2_(container_versions|worker_values|api_profiles|touch|touch_swf9|multitouch|multitouch_swf9)$' -V
+                      ctest -R '^flashvm_tests_avm2_(container_versions|worker_values|api_profiles|touch|touch_swf9|multitouch|multitouch_swf9|gesture_events|gesture_events_swf9)$' -V
                       python3 "$asc_dir/run_asc_trace.py" --runner "$PWD/flashvm_tests_avm2_touch" \
                           --ruffle "$ruffle" --swf-version 10 --optimized true --export-swf "$PWD/TouchMovie.swf" \
                           "$root/flashVM/examples/actionscript/swf10_touch/TouchMovie.as"
@@ -247,8 +247,8 @@ jobs:
                   python3 ide/tests/check_global_help.py "$RUNNER_TEMP/help"
                   git config user.name bhgv
                   git config user.email bhgv@bhgv.bhgv
-                  message='v0.2637 Implement FP10.1 Multitouch and shared host declarations'
-                  details='Expose FP10.1 static Multitouch and MultitouchInputMode through the common native dispatch and per-context C API. Check host declarations, shared mode, errors, reflection, two independent live contexts, GC, SWF 9 rejection and interpreter/native JIT. Preserve raw contact FIFO and run source-built C90 tutorials. Document RU/EN and record gesture and hardware limits.'
+                  message='v0.2638 Implement FP10.1 native gesture event classes'
+                  details='Add native GestureEvent, GesturePhase, TransformGestureEvent and PressAndTapGestureEvent to FP10.1. Share event field storage, construction, clone, inheritance, reflection, coordinate transforms and dispatch between interpreter and JIT. Keep physical recognition and host delivery separate. Add source-only AS3 tutorial, individual C API references, RU/EN help and regression tests.'
                   git commit -m "$message" -m "$details"
                   test "$(git rev-parse HEAD^{tree})" = "$expected"
                   validated=$(git rev-parse HEAD)

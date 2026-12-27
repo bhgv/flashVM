@@ -1,442 +1,698 @@
-diff --git a/flashVM/include/flashvm/touch.h b/flashVM/include/flashvm/touch.h
---- a/flashVM/include/flashvm/touch.h
-+++ b/flashVM/include/flashvm/touch.h
-@@ -47,6 +47,35 @@
-  * Некорректный отсчёт/рекурсивный вызов отклоняется до исполнения скрипта. */
- FVM_API FVM_Result fvm_input_dispatch_touch(FVM_Context *context, FVM_TouchPhase phase,
-                                            const FVM_TouchSample *sample);
-+
-+/* EN: Requested script input policy. The backend decides how to map device
-+ * input; explicit fvm_input_dispatch_touch remains a low-level injection API.
-+ * RU: Запрошенная скриптом политика. Преобразование событий устройства
-+ * выполняет backend; fvm_input_dispatch_touch остаётся явным низкоуровневым API. */
-+typedef enum FVM_MultitouchMode
-+{
-+    FVM_MULTITOUCH_MODE_NONE = 0,
-+    FVM_MULTITOUCH_MODE_GESTURE = 1,
-+    FVM_MULTITOUCH_MODE_TOUCH_POINT = 2
-+} FVM_MultitouchMode;
-+
-+/* EN: Set/read the maximum concurrent contacts reported by this host.
-+ * Zero means no declared touch hardware. Range: 0..2147483647.
-+ * This is a capability declaration, not a sensor query or contact-table limit.
-+ * RU: Задать/прочитать число одновременных контактов по данным хоста.
-+ * Ноль — оборудование не заявлено. Диапазон: 0..2147483647.
-+ * Это декларация возможностей, не опрос датчика или предел таблицы контактов. */
-+FVM_API FVM_Result fvm_input_set_max_touch_points(FVM_Context *context, unsigned long count);
-+FVM_API FVM_Result fvm_input_get_max_touch_points(FVM_Context *context, unsigned long *count);
-+
-+/* EN: Set/read the per-context request shared with AS3 Multitouch.inputMode.
-+ * Initial mode is GESTURE. Invalid requests preserve the previous setting.
-+ * Owner thread only; no automatic device changes, events or mouse synthesis.
-+ * RU: Задать/прочитать запрос контекста, общий с AS3 Multitouch.inputMode.
-+ * Начальный режим GESTURE. Ошибочный запрос сохраняет прежний выбор.
-+ * Поток владельца; без автоматической настройки устройства или синтеза событий. */
-+FVM_API FVM_Result fvm_input_set_multitouch_mode(FVM_Context *context, FVM_MultitouchMode mode);
-+FVM_API FVM_Result fvm_input_get_multitouch_mode(FVM_Context *context, FVM_MultitouchMode *mode);
- #ifdef __cplusplus
- }
- #endif
-diff --git a/flashVM/src/core/runtime.hpp b/flashVM/src/core/runtime.hpp
---- a/flashVM/src/core/runtime.hpp
-+++ b/flashVM/src/core/runtime.hpp
-@@ -596,6 +596,8 @@
-     bool mouse_dispatching;          /* Reject recursive Mouse delivery and teardown during a callback. */
-     bool keyboard_dispatching;       /* Reject recursive keyboard notification and context destruction. */
-     FVM_KeyboardState keyboard;      /* Context-local native snapshot; no managed roots or serialized state. */
-+    unsigned long max_touch_points; /* EN: Host-declared count. RU: Число от хоста. */
-+    FVM_MultitouchMode multitouch_mode; /* EN: Context request. RU: Запрос контекста. */
-     unsigned long input_queue_epoch; /* Incremented when cancellation invalidates an entry batch. */
-     bool pumping_input;              /* [GC:] Whether input delivery is already in progress. */
-     /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
-diff --git a/flashVM/src/capi/flashvm_c.cpp b/flashVM/src/capi/flashvm_c.cpp
---- a/flashVM/src/capi/flashvm_c.cpp
-+++ b/flashVM/src/capi/flashvm_c.cpp
-@@ -341,6 +341,8 @@
-     context->pointer_world_x = context->pointer_world_y = 0;
-     context->pumping_input = false;
-     context->input_queue_epoch = 0;
-+    context->max_touch_points = 0;
-+    context->multitouch_mode = FVM_MULTITOUCH_MODE_GESTURE;
-     /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
-     context->input_callback = 0;
-     /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
-diff --git a/flashVM/src/capi/mouse_listeners.cpp b/flashVM/src/capi/mouse_listeners.cpp
---- a/flashVM/src/capi/mouse_listeners.cpp
-+++ b/flashVM/src/capi/mouse_listeners.cpp
-@@ -208,6 +208,55 @@
- }
- 
- 
-+/* EN/RU: See touch.h. / См. touch.h. */
-+extern "C" FVM_Result fvm_input_set_max_touch_points(FVM_Context *context, unsigned long count)
-+{
-+    if (!fvm_mouse_context_usable(context) || count > 2147483647UL)
-+    {
-+        return FVM_INVALID_ARGUMENT;
-+    }
-+    context->max_touch_points = count;
-+    return FVM_OK;
-+}
-+
-+
-+/* EN/RU: See touch.h. / См. touch.h. */
-+extern "C" FVM_Result fvm_input_get_max_touch_points(FVM_Context *context, unsigned long *count)
-+{
-+    if (!fvm_mouse_context_usable(context) || !count)
-+    {
-+        return FVM_INVALID_ARGUMENT;
-+    }
-+    *count = context->max_touch_points;
-+    return FVM_OK;
-+}
-+
-+
-+/* EN/RU: See touch.h. / См. touch.h. */
-+extern "C" FVM_Result fvm_input_set_multitouch_mode(FVM_Context *context, FVM_MultitouchMode mode)
-+{
-+    if (!fvm_mouse_context_usable(context) || (mode != FVM_MULTITOUCH_MODE_NONE &&
-+        mode != FVM_MULTITOUCH_MODE_GESTURE && mode != FVM_MULTITOUCH_MODE_TOUCH_POINT))
-+    {
-+        return FVM_INVALID_ARGUMENT;
-+    }
-+    context->multitouch_mode = mode;
-+    return FVM_OK;
-+}
-+
-+
-+/* EN/RU: See touch.h. / См. touch.h. */
-+extern "C" FVM_Result fvm_input_get_multitouch_mode(FVM_Context *context, FVM_MultitouchMode *mode)
-+{
-+    if (!fvm_mouse_context_usable(context) || !mode)
-+    {
-+        return FVM_INVALID_ARGUMENT;
-+    }
-+    *mode = context->multitouch_mode;
-+    return FVM_OK;
-+}
-+
-+
- /* [GC:] EN/RU: See mouse.h. / См. mouse.h. */
- extern "C" FVM_Result fvm_input_dispatch_secondary_click(FVM_Context *context, double x, double y)
- {
 diff --git a/flashVM/src/avm2/names.hpp b/flashVM/src/avm2/names.hpp
 --- a/flashVM/src/avm2/names.hpp
 +++ b/flashVM/src/avm2/names.hpp
-@@ -367,7 +367,8 @@
-     NativeShaderFilter, /* Shader filter / Шейдерный фильтр. */
+@@ -368,7 +368,8 @@
      NativeShaderEvent, /* EN: Managed completion payload. / RU: Управляемые данные завершения. */
      NativeGraphicsShaderFill, /* EN: Managed Shader/Matrix record. / RU: Запись Shader/Matrix. */
--    NativeTouchEvent /* EN: FP10.1 touch payload. RU: Данные касания FP10.1. */
-+    NativeTouchEvent, /* EN: FP10.1 touch payload. RU: Данные касания FP10.1. */
-+    NativeMultitouch, NativeMultitouchInputMode /* EN: FP10.1 host input policy. RU: Политика ввода FP10.1. */
+     NativeTouchEvent, /* EN: FP10.1 touch payload. RU: Данные касания FP10.1. */
+-    NativeMultitouch, NativeMultitouchInputMode /* EN: FP10.1 host input policy. RU: Политика ввода FP10.1. */
++    NativeMultitouch, NativeMultitouchInputMode, /* EN: FP10.1 host input policy. RU: Политика ввода FP10.1. */
++    NativeGestureEvent, NativeGesturePhase, NativeTransformGestureEvent, NativePressAndTapGestureEvent
  };
  
  
-diff --git a/flashVM/src/avm2/native_library_table.inc b/flashVM/src/avm2/native_library_table.inc
---- a/flashVM/src/avm2/native_library_table.inc
-+++ b/flashVM/src/avm2/native_library_table.inc
-@@ -98,7 +98,9 @@
-     {NativeShaderPrecision, ShaderPrecisionType, DisplayPackage, "flash.display::ShaderPrecision"},
-     {NativeShaderJob, ShaderJobType, DisplayPackage, "flash.display::ShaderJob"},
-     {NativeShaderFilter, ShaderFilterType, FiltersPackage, "flash.filters::ShaderFilter"},
--    {NativeGraphicsShaderFill, GraphicsShaderFillType, DisplayPackage, "flash.display::GraphicsShaderFill"}
-+    {NativeGraphicsShaderFill, GraphicsShaderFillType, DisplayPackage, "flash.display::GraphicsShaderFill"},
-+    {NativeMultitouch, AnyType, UiPackage, "flash.ui::Multitouch"},
-+    {NativeMultitouchInputMode, AnyType, UiPackage, "flash.ui::MultitouchInputMode"}
+diff --git a/flashVM/src/avm2/types.hpp b/flashVM/src/avm2/types.hpp
+--- a/flashVM/src/avm2/types.hpp
++++ b/flashVM/src/avm2/types.hpp
+@@ -245,7 +245,8 @@
+     ShaderParameterTypeType, ShaderPrecisionType, ShaderJobType, ShaderFilterType, /* Shader references / Ссылки Shader. */
+     ShaderEventType, /* EN: ShaderEvent reference or null. / RU: Ссылка ShaderEvent или null. */
+     GraphicsShaderFillType, /* EN: GraphicsShaderFill reference or null. / RU: Ссылка GraphicsShaderFill или null. */
+-    TouchEventType /* EN: TouchEvent reference or null. RU: Ссылка TouchEvent или null. */
++    TouchEventType, /* EN: TouchEvent reference or null. RU: Ссылка TouchEvent или null. */
++    GestureEventType, TransformGestureEventType, PressAndTapGestureEventType
  };
- const LibraryFunction LibraryFunctions[] = {
-     {NativeClearSamples, SamplerPackage, "clearSamples", 0, 0},
-diff --git a/flashVM/src/avm2/native_library.cpp b/flashVM/src/avm2/native_library.cpp
---- a/flashVM/src/avm2/native_library.cpp
-+++ b/flashVM/src/avm2/native_library.cpp
-@@ -60,7 +60,13 @@
- {
-     /* EN: Registry entries may be appended outside contiguous token ranges.
-      * RU: Записи реестра могут добавляться за пределами непрерывных диапазонов. */
--    const size_t count = sizeof(LibraryClasses) / sizeof(*LibraryClasses);
-+    /* EN: The original indexed ranges end before the two FP10.1 entries.
-+     * RU: Прежние индексируемые диапазоны заканчиваются до двух записей FP10.1. */
-+    const size_t count = sizeof(LibraryClasses) / sizeof(*LibraryClasses) - 2U;
-+    if (id == NativeMultitouch || id == NativeMultitouchInputMode)
-+    {
-+        return LibraryClasses[count + (id == NativeMultitouchInputMode ? 1U : 0U)];
-+    }
-     if (id == NativeGraphicsShaderFill)
-     {
-         return LibraryClasses[count - 1];
-@@ -143,7 +149,8 @@
- /* EN/RU: See native_library.hpp. / См. native_library.hpp. */
- bool library_class(GlobalNative id)
- {
--    return id == NativeGraphicsShaderFill || shader_class(id) || (id >= NativeFontMetrics && id <= NativeTextBlock) || (id >= NativeFontDescription && id <= NativeGraphicElement) || (id >= NativeNamespace && id <= NativeProductManager) ||
-+    return id == NativeMultitouch || id == NativeMultitouchInputMode ||
-+        id == NativeGraphicsShaderFill || shader_class(id) || (id >= NativeFontMetrics && id <= NativeTextBlock) || (id >= NativeFontDescription && id <= NativeGraphicElement) || (id >= NativeNamespace && id <= NativeProductManager) ||
-         (id >= NativeGraphicsPath && id <= NativeIGraphicsFill) || (id >= NativeGraphicsBitmapFill && id <= NativeIGraphicsStroke);
- }
  
+ 
+diff --git a/flashVM/src/avm2/types.cpp b/flashVM/src/avm2/types.cpp
+--- a/flashVM/src/avm2/types.cpp
++++ b/flashVM/src/avm2/types.cpp
+@@ -146,6 +146,9 @@
+     case StageType:
+     case EventDispatcherType:
+     case InteractiveObjectType:
++    case GestureEventType:
++    case TransformGestureEventType:
++    case PressAndTapGestureEventType:
+     case TouchEventType:
+     case MouseEventType:
+     case KeyboardEventType:
+@@ -267,6 +270,9 @@
+     case StageType:
+     case EventDispatcherType:
+     case InteractiveObjectType:
++    case GestureEventType:
++    case TransformGestureEventType:
++    case PressAndTapGestureEventType:
+     case TouchEventType:
+     case MouseEventType:
+     case KeyboardEventType:
+@@ -424,6 +430,9 @@
+     case StageType:
+     case EventDispatcherType:
+     case InteractiveObjectType:
++    case GestureEventType:
++    case TransformGestureEventType:
++    case PressAndTapGestureEventType:
+     case TouchEventType:
+     case MouseEventType:
+     case KeyboardEventType:
+diff --git a/flashVM/src/avm2/builtin_names.cpp b/flashVM/src/avm2/builtin_names.cpp
+--- a/flashVM/src/avm2/builtin_names.cpp
++++ b/flashVM/src/avm2/builtin_names.cpp
+@@ -337,6 +337,10 @@
+         {EventsPackage, "ShaderEvent", NativeShaderEvent, ShaderEventType},
+         {EventsPackage, "MouseEvent", NativeMouseEvent, MouseEventType},
+         {EventsPackage, "TouchEvent", NativeTouchEvent, TouchEventType},
++        {EventsPackage, "GestureEvent", NativeGestureEvent, GestureEventType},
++        {EventsPackage, "GesturePhase", NativeGesturePhase, AnyType},
++        {EventsPackage, "TransformGestureEvent", NativeTransformGestureEvent, TransformGestureEventType},
++        {EventsPackage, "PressAndTapGestureEvent", NativePressAndTapGestureEvent, PressAndTapGestureEventType},
+         {EventsPackage, "KeyboardEvent", NativeKeyboardEvent, KeyboardEventType},
+         {EventsPackage, "FocusEvent", NativeFocusEvent, FocusEventType},
+         {EventsPackage, "TimerEvent", NativeTimerEvent, TimerEventType}
+diff --git a/flashVM/src/avm2/scalar_classes.cpp b/flashVM/src/avm2/scalar_classes.cpp
+--- a/flashVM/src/avm2/scalar_classes.cpp
++++ b/flashVM/src/avm2/scalar_classes.cpp
+@@ -122,6 +122,12 @@
+         return InteractiveObjectType;
+     case NativeTouchEvent:
+         return TouchEventType;
++    case NativeGestureEvent:
++        return GestureEventType;
++    case NativeTransformGestureEvent:
++        return TransformGestureEventType;
++    case NativePressAndTapGestureEvent:
++        return PressAndTapGestureEventType;
+     case NativeMouseEvent:
+         return MouseEventType;
+     case NativeKeyboardEvent:
 diff --git a/flashVM/src/avm2/builtin_version.hpp b/flashVM/src/avm2/builtin_version.hpp
 --- a/flashVM/src/avm2/builtin_version.hpp
 +++ b/flashVM/src/avm2/builtin_version.hpp
-@@ -44,7 +44,7 @@
+@@ -44,7 +44,9 @@
  inline bool native_version_allowed(GlobalNative id, unsigned int version, FVM_AVM2ApiProfile profile)
  {
      const FVM_AVM2ApiProfile level = native_api_level(version, profile);
--    if (id == NativeTouchEvent)
-+    if (id == NativeTouchEvent || id == NativeMultitouch || id == NativeMultitouchInputMode)
+-    if (id == NativeTouchEvent || id == NativeMultitouch || id == NativeMultitouchInputMode)
++    if (id == NativeTouchEvent || id == NativeMultitouch || id == NativeMultitouchInputMode ||
++        id == NativeGestureEvent || id == NativeGesturePhase ||
++        id == NativeTransformGestureEvent || id == NativePressAndTapGestureEvent)
      {
          return level >= FVM_AVM2_API_FP10_1;
      }
-diff --git a/flashVM/src/avm2/library_host.hpp b/flashVM/src/avm2/library_host.hpp
---- a/flashVM/src/avm2/library_host.hpp
-+++ b/flashVM/src/avm2/library_host.hpp
-@@ -13,6 +13,11 @@
- FVM_Result read_host_member(FVM_Context *context, GlobalNative id, const FVM_Value &name, FVM_Value &out);
+diff --git a/flashVM/src/avm2/loader_types.cpp b/flashVM/src/avm2/loader_types.cpp
+--- a/flashVM/src/avm2/loader_types.cpp
++++ b/flashVM/src/avm2/loader_types.cpp
+@@ -124,6 +124,15 @@
+         return kind == FVM_RESOURCE_AVM2_URL_REQUEST;
+     case EventType:
+         return kind == FVM_RESOURCE_AVM2_LOAD_EVENT;
++    case GestureEventType:
++        return kind == FVM_RESOURCE_AVM2_LOAD_EVENT &&
++            (load_slot(object, EventClass).number == NativeGestureEvent ||
++             load_slot(object, EventClass).number == NativeTransformGestureEvent ||
++             load_slot(object, EventClass).number == NativePressAndTapGestureEvent);
++    case TransformGestureEventType:
++        return kind == FVM_RESOURCE_AVM2_LOAD_EVENT && load_slot(object, EventClass).number == NativeTransformGestureEvent;
++    case PressAndTapGestureEventType:
++        return kind == FVM_RESOURCE_AVM2_LOAD_EVENT && load_slot(object, EventClass).number == NativePressAndTapGestureEvent;
+     case TouchEventType:
+         return kind == FVM_RESOURCE_AVM2_LOAD_EVENT && load_slot(object, EventClass).number == NativeTouchEvent;
+     case MouseEventType:
+diff --git a/flashVM/src/avm2/reflection.cpp b/flashVM/src/avm2/reflection.cpp
+--- a/flashVM/src/avm2/reflection.cpp
++++ b/flashVM/src/avm2/reflection.cpp
+@@ -39,95 +39,7 @@
+     /* Indexed by the contiguous NativeGetDefinitionByName family. */
  
  
-+/* [GC:] EN: Coerce and publish the verified Multitouch.inputMode request.
-+ * RU: Преобразовать и опубликовать проверенный запрос Multitouch.inputMode. */
-+FVM_Result write_multitouch_mode(FVM_Context *context, const FVM_Value &value);
-+
-+
- /* [GC:] EN: Borrow System.ime after a script has requested it.
-  * RU: Заимствовать System.ime после первого обращения из сценария. */
- FVM_Object *ime_dispatcher(FVM_Context *context);
-diff --git a/flashVM/src/avm2/library_host.cpp b/flashVM/src/avm2/library_host.cpp
---- a/flashVM/src/avm2/library_host.cpp
-+++ b/flashVM/src/avm2/library_host.cpp
-@@ -18,6 +18,7 @@
- #include "flashvm/gc.h"
- #include "flashvm/keyboard.h"
- #include "flashvm/mouse.h"
-+#include "flashvm/touch.h"
- #include "flashvm/property.h"
- #include <limits>
+-/* EN: Describe a native class used by reflection, including its nearest supported base.
+- * RU: Описать нативный класс для рефлексии с ближайшей поддерживаемой базой. */
+-struct NativeName
+-{
+-    GlobalNative id;    /* Class token identity. */
+-    const char *name;   /* Qualified ActionScript spelling. */
+-    GlobalNative base;  /* Direct base, or NoNative for Object. */
+-};
+-
+-const NativeName Names[] = {
+-    {NativeObject, "Object", NoNative}, {NativeArray, "Array", NativeObject},
+-    {NativeMath, "Math", NativeObject},
+-    {NativeFunction, "Function", NativeObject}, {NativeClass, "Class", NativeObject},
+-    {NativeDate, "Date", NativeObject},
+-    {NativeRegExp, "RegExp", NativeObject}, {NativeNumber, "Number", NativeObject},
+-    {NativeXml, "XML", NativeObject}, {NativeXmlList, "XMLList", NativeObject},
+-    {NativeInt, "int", NativeObject}, {NativeUInt, "uint", NativeObject},
+-    {NativeString, "String", NativeObject}, {NativeBoolean, "Boolean", NativeObject},
+-    {NativeBitmapData, "flash.display::BitmapData", NativeObject},
+-    {NativeBitmapFilter, "flash.filters::BitmapFilter", NativeObject},
+-    {NativeBlurFilter, "flash.filters::BlurFilter", NativeBitmapFilter},
+-    {NativeColorMatrixFilter, "flash.filters::ColorMatrixFilter", NativeBitmapFilter},
+-    {NativeDropShadowFilter, "flash.filters::DropShadowFilter", NativeBitmapFilter},
+-    {NativeGlowFilter, "flash.filters::GlowFilter", NativeBitmapFilter},
+-    {NativeBevelFilter, "flash.filters::BevelFilter", NativeBitmapFilter},
+-    {NativeGradientGlowFilter, "flash.filters::GradientGlowFilter", NativeBitmapFilter},
+-    {NativeGradientBevelFilter, "flash.filters::GradientBevelFilter", NativeBitmapFilter},
+-    {NativeConvolutionFilter, "flash.filters::ConvolutionFilter", NativeBitmapFilter},
+-    {NativeDisplacementMapFilter, "flash.filters::DisplacementMapFilter", NativeBitmapFilter},
+-    {NativeBitmapFilterQuality, "flash.filters::BitmapFilterQuality", NativeObject},
+-    {NativeBitmapFilterType, "flash.filters::BitmapFilterType", NativeObject},
+-    {NativeDisplacementMapFilterMode, "flash.filters::DisplacementMapFilterMode", NativeObject},
+-    {NativeBitmap, "flash.display::Bitmap", NativeDisplayObject},
+-    {NativeShape, "flash.display::Shape", NativeDisplayObject},
+-    {NativeTextLine, "flash.text.engine::TextLine", NativeDisplayContainer},
+-    {NativeEventDispatcher, "flash.events::EventDispatcher", NativeObject},
+-    {NativeIEventDispatcher, "flash.events::IEventDispatcher", NoNative},
+-    {NativeURLVariables, "flash.net::URLVariables", NativeObject},
+-    {NativeEventPhase, "flash.events::EventPhase", NativeObject},
+-    {NativeDisplayObject, "flash.display::DisplayObject", NativeEventDispatcher},
+-    {NativeInteractiveObject, "flash.display::InteractiveObject", NativeDisplayObject},
+-    {NativeDisplayContainer, "flash.display::DisplayObjectContainer", NativeInteractiveObject},
+-    {NativeSprite, "flash.display::Sprite", NativeDisplayContainer},
+-    {NativeMovieClip, "flash.display::MovieClip", NativeSprite},
+-    {NativeSimpleButton, "flash.display::SimpleButton", NativeInteractiveObject},
+-    {NativeStage, "flash.display::Stage", NativeDisplayContainer},
+-    {NativeLoader, "flash.display::Loader", NativeDisplayContainer},
+-    {NativeLoaderInfo, "flash.display::LoaderInfo", NativeEventDispatcher},
+-    {NativeGraphics, "flash.display::Graphics", NativeObject},
+-    {NativeGradientType, "flash.display::GradientType", NativeObject},
+-    {NativeInterpolationMethod, "flash.display::InterpolationMethod", NativeObject},
+-    {NativeSpreadMethod, "flash.display::SpreadMethod", NativeObject},
+-    {NativePixelSnapping, "flash.display::PixelSnapping", NativeObject},
+-    {NativeTextField, "flash.text::TextField", NativeInteractiveObject},
+-    {NativeTextFormat, "flash.text::TextFormat", NativeObject},
+-    {NativeTextFieldAutoSize, "flash.text::TextFieldAutoSize", NativeObject},
+-    {NativeTextFieldType, "flash.text::TextFieldType", NativeObject},
+-    {NativeTextFormatAlign, "flash.text::TextFormatAlign", NativeObject},
+-    {NativeFontStyle, "flash.text::FontStyle", NativeObject},
+-    {NativeFontType, "flash.text::FontType", NativeObject},
+-    {NativeFont, "flash.text::Font", NativeObject},
+-    {NativeByteArray, "flash.utils::ByteArray", NativeObject},
+-    {NativeVector, "__AS3__.vec::Vector", NativeObject},
+-    {NativeEndian, "flash.utils::Endian", NativeObject},
+-    {NativeObjectEncoding, "flash.net::ObjectEncoding", NativeObject},
+-    {NativePoint, "flash.geom::Point", NativeObject},
+-    {NativeRectangle, "flash.geom::Rectangle", NativeObject},
+-    {NativeMatrix, "flash.geom::Matrix", NativeObject},
+-    {NativeUtils3D, "flash.geom::Utils3D", NativeObject},
+-    {NativeVector3D, "flash.geom::Vector3D", NativeObject},
+-    {NativeProjection, "flash.geom::PerspectiveProjection", NativeObject},
+-    {NativeMatrix3D, "flash.geom::Matrix3D", NativeObject},
+-    {NativeColorTransform, "flash.geom::ColorTransform", NativeObject},
+-    {NativeTransform, "flash.geom::Transform", NativeObject},
+-    {NativeChannel, "flashvm::Channel", NativeObject},
+-    {NativeMutex, "flashvm::Mutex", NativeObject},
+-    {NativeTable, "flashvm::Table", NativeObject},
+-    {NativeRef, "flashvm::Ref", NativeObject},
+-    {NativeAsync, "flashvm::Async", NativeObject},
+-    {NativeTask, "flashvm::Task", NativeObject},
+-    {NativeTaskResult, "flashvm::TaskResult", NativeObject},
+-    {NativeEvent, "flash.events::Event", NativeObject},
+-    {NativeKeyboardEvent, "flash.events::KeyboardEvent", NativeEvent},
+-    {NativeMouseEvent, "flash.events::MouseEvent", NativeEvent},
+-    {NativeTouchEvent, "flash.events::TouchEvent", NativeEvent},
+-    {NativeFocusEvent, "flash.events::FocusEvent", NativeEvent},
+-    {NativeTimer, "flash.utils::Timer", NativeEventDispatcher},
+-    {NativeTimerEvent, "flash.events::TimerEvent", NativeEvent}
+-}; /* Names shared by instance and superclass queries. */
++#include "reflection_native_names.inc"
  
-@@ -125,6 +126,99 @@
+ 
+ /* EN: Read a supported native identity, preferring concrete display and event types.
+@@ -219,7 +131,8 @@
+             NativeSimpleButton, NativeFont,
+             NativeTextFormat, NativeByteArray, NativePoint, NativeRectangle, NativeMatrix, NativeVector3D, NativeMatrix3D,
+             NativeProjection, NativeKeyboardEvent,
+-            NativeMouseEvent, NativeTouchEvent, NativeFocusEvent, NativeTimerEvent, NativeTimer, NativeEvent,
++            NativeMouseEvent, NativeTouchEvent, NativeTransformGestureEvent, NativePressAndTapGestureEvent,
++            NativeGestureEvent, NativeFocusEvent, NativeTimerEvent, NativeTimer, NativeEvent,
+             NativeLoaderInfo, NativeEventDispatcher,
+             NativeColorTransform, NativeTransform, NativeURLVariables};
+         for (size_t i = 0; i < sizeof(ids) / sizeof(*ids); ++i)
+diff --git a/flashVM/src/avm2/loader_state.hpp b/flashVM/src/avm2/loader_state.hpp
+--- a/flashVM/src/avm2/loader_state.hpp
++++ b/flashVM/src/avm2/loader_state.hpp
+@@ -112,6 +112,7 @@
+     MouseRightClick, /* An opted-in host delivered a secondary click. */
+     TouchBegin, TouchEnd, TouchMove, TouchTap,  /* EN: Explicit contact transitions. RU: Переходы контакта. */
+     TouchOver, TouchOut, TouchRollOver, TouchRollOut, /* EN: Hover names. RU: Имена входа/выхода. */
++    GestureTwoFingerTap, GesturePan, GestureRotate, GestureSwipe, GestureZoom, GesturePressAndTap,
+     LoadUnknown   /* No supported event matches. */
+ };
+ 
+diff --git a/flashVM/src/avm2/loader_values.cpp b/flashVM/src/avm2/loader_values.cpp
+--- a/flashVM/src/avm2/loader_values.cpp
++++ b/flashVM/src/avm2/loader_values.cpp
+@@ -63,7 +63,10 @@
+     {"connect", "CONNECT"}, {"close", "CLOSE"}, {"socketData", "SOCKET_DATA"}, {"securityError", "SECURITY_ERROR"},
+     {"scroll", "SCROLL"}, {"render", "RENDER"}, {"cancel", "CANCEL"}, {"rightClick", "RIGHT_CLICK"},
+     {"touchBegin", "TOUCH_BEGIN"}, {"touchEnd", "TOUCH_END"}, {"touchMove", "TOUCH_MOVE"}, {"touchTap", "TOUCH_TAP"},
+-    {"touchOver", "TOUCH_OVER"}, {"touchOut", "TOUCH_OUT"}, {"touchRollOver", "TOUCH_ROLL_OVER"}, {"touchRollOut", "TOUCH_ROLL_OUT"}
++    {"touchOver", "TOUCH_OVER"}, {"touchOut", "TOUCH_OUT"}, {"touchRollOver", "TOUCH_ROLL_OVER"}, {"touchRollOut", "TOUCH_ROLL_OUT"},
++    {"gestureTwoFingerTap", "GESTURE_TWO_FINGER_TAP"}, {"gesturePan", "GESTURE_PAN"},
++    {"gestureRotate", "GESTURE_ROTATE"}, {"gestureSwipe", "GESTURE_SWIPE"},
++    {"gestureZoom", "GESTURE_ZOOM"}, {"gesturePressAndTap", "GESTURE_PRESS_AND_TAP"}
+ }; /* Same order as LoaderEvent. */
+ 
+ const EventSpelling BaseEventConstants[] = {
+@@ -92,6 +95,18 @@
+     {
+         return NativeTouchEvent;
+     }
++    if (event == GestureTwoFingerTap)
++    {
++        return NativeGestureEvent;
++    }
++    if (event >= GesturePan && event <= GestureZoom)
++    {
++        return NativeTransformGestureEvent;
++    }
++    if (event == GesturePressAndTap)
++    {
++        return NativePressAndTapGestureEvent;
++    }
+     if (event == KeyDown || event == KeyUp)
+     {
+         return NativeKeyboardEvent;
+@@ -226,7 +241,7 @@
+ {
+     return vector_class_id(id) || library_class(id) || id == NativeMath || id == NativeUtils3D ||
+         id == NativeEndian || id == NativeObjectEncoding || id == NativePixelSnapping ||
+-        id == NativeEventPhase || option_class_name(id) ||
++        id == NativeEventPhase || id == NativeGesturePhase || option_class_name(id) ||
+         text_option_class(id) || gradient_option_class(id) || filter_option_class(id) ||
+         (id >= NativeEventDispatcher && id <= NativeProgressEvent) || core_class_type(id) != AnyType;
+ }
+diff --git a/flashVM/src/avm2/core_members.cpp b/flashVM/src/avm2/core_members.cpp
+--- a/flashVM/src/avm2/core_members.cpp
++++ b/flashVM/src/avm2/core_members.cpp
+@@ -154,11 +154,28 @@
  }
  
  
-+/* EN: String constants and the corresponding portable request.
-+ * RU: Строковые константы и соответствующий переносимый запрос. */
-+namespace
++/* EN: Map the four public gesture phases to their exact AS3 strings.
++ * RU: Сопоставить четыре открытые фазы жеста точным строкам AS3. */
++static FVM_Result read_gesture_phase(const FVM_Value &key, FVM_Value &out)
 +{
-+struct TouchModeEntry
-+{
-+    FVM_MultitouchMode mode;
-+    const char *constant;
-+    const char *value;
-+};
-+
-+const TouchModeEntry TouchModes[] = {
-+    {FVM_MULTITOUCH_MODE_NONE, "NONE", "none"},
-+    {FVM_MULTITOUCH_MODE_GESTURE, "GESTURE", "gesture"},
-+    {FVM_MULTITOUCH_MODE_TOUCH_POINT, "TOUCH_POINT", "touchPoint"}
-+};
-+
-+
-+/* EN: Report only host-declared touch support, not inferred hardware.
-+ * RU: Сообщать только заявленную хостом поддержку, не угадывать оборудование. */
-+FVM_Result read_multitouch(FVM_Context *context, const FVM_Value &name, FVM_Value &out)
-+{
-+    if (core_name(name, "inputMode"))
++    const char *const names[] = {"ALL", "BEGIN", "END", "UPDATE"};
++    const char *const phases[] = {"all", "begin", "end", "update"};
++    for (size_t i = 0; i < sizeof(names) / sizeof(*names); ++i)
 +    {
-+        FVM_MultitouchMode mode;
-+        const FVM_Result result = fvm_input_get_multitouch_mode(context, &mode);
-+        if (result != FVM_OK)
++        if (core_name(key, names[i]))
 +        {
-+            return result;
++            return fvm_value_string(&out, phases[i]);
 +        }
-+        for (size_t i = 0; i < sizeof(TouchModes) / sizeof(*TouchModes); ++i)
-+        {
-+            if (TouchModes[i].mode == mode)
-+            {
-+                return fvm_value_string(&out, TouchModes[i].value);
-+            }
-+        }
-+        return FVM_ERROR;
-+    }
-+    if (core_name(name, "supportsTouchEvents") || core_name(name, "maxTouchPoints"))
-+    {
-+        unsigned long count = 0;
-+        const FVM_Result result = fvm_input_get_max_touch_points(context, &count);
-+        if (result == FVM_OK)
-+        {
-+            if (core_name(name, "maxTouchPoints"))
-+            {
-+                fvm_value_number(&out, static_cast<double>(count));
-+            }
-+            else
-+            {
-+                fvm_value_boolean(&out, count != 0);
-+            }
-+        }
-+        return result;
-+    }
-+    /* EN: AVM2 gesture delivery has not been implemented; do not claim support.
-+     * RU: Доставка жестов AVM2 ещё не реализована; не заявлять поддержку. */
-+    if (core_name(name, "supportsGestureEvents"))
-+    {
-+        fvm_value_boolean(&out, 0);
-+        return FVM_OK;
-+    }
-+    if (core_name(name, "supportedGestures"))
-+    {
-+        out = fvm_movieclip_storage::object(0);
-+        return FVM_OK;
 +    }
 +    return FVM_NOT_FOUND;
 +}
-+}
 +
 +
-+/* [GC:] EN/RU: See library_host.hpp. / См. library_host.hpp. */
-+FVM_Result write_multitouch_mode(FVM_Context *context, const FVM_Value &value)
+ /* EN/RU: See core_members.hpp. / См. core_members.hpp. */
+ bool intrinsic_receiver(FVM_Context *context, const FVM_Value &receiver)
+ {
+     const GlobalNative id = builtin_class_id(context, receiver);
+-    return id == NativeTextLine || swf10_option_class(id) || id == NativeFontType || id == NativeFont || id == NativeXml || id == NativeRef || id == NativeError || library_class(id) ||
++    return id == NativeGesturePhase || id == NativeTextLine || swf10_option_class(id) || id == NativeFontType || id == NativeFont || id == NativeXml || id == NativeRef || id == NativeError || library_class(id) ||
+         library_value_id(context, receiver) != NoNative ||
+         record_value_id(context, receiver) != NoNative || url_variables(context, receiver) ||
+         receiver.type == FVM_VALUE_STRING || receiver.type == FVM_VALUE_NUMBER || receiver.type == FVM_VALUE_BOOLEAN ||
+@@ -227,6 +244,7 @@
+         constructor_length(id, key) || (id == NativeProjection && core_name(key, "length")) ||
+         (event_constructor(id) && read_event_constant(context, receiver, id, key, constant) == FVM_OK) ||
+         (id == NativeEventPhase && read_event_phase(key, constant) == FVM_OK) ||
++        (id == NativeGesturePhase && read_gesture_phase(key, constant) == FVM_OK) ||
+         (id == NativePixelSnapping && read_pixel_snapping(context, key, constant) == FVM_OK) ||
+         ((id == NativePoint || id == NativeBitmapData) &&
+             bitmap_arity(id == NativePoint ? PointType : BitmapDataType, key, true) != FVM_AVM2_NO_METHOD) ||
+@@ -362,6 +380,10 @@
+     if (id == NativeEventPhase)
+     {
+         return read_event_phase(key, out);
++    }
++    if (id == NativeGesturePhase)
++    {
++        return read_gesture_phase(key, out);
+     }
+     if (id == NativePixelSnapping)
+     {
+diff --git a/flashVM/src/avm2/input_events.hpp b/flashVM/src/avm2/input_events.hpp
+--- a/flashVM/src/avm2/input_events.hpp
++++ b/flashVM/src/avm2/input_events.hpp
+@@ -20,6 +20,14 @@
+ size_t input_event_arity(GlobalNative id);
+ 
+ 
++/* EN: True for the native base or concrete FP10.1 gesture event class.
++ * RU: Истина для базового или конкретного нативного класса жестов FP10.1. */
++inline bool gesture_event_class(GlobalNative id)
 +{
-+    FVM_Value mode = value;
-+    const FVM_Result result = coerce(context, mode, StringType);
-+    if (result != FVM_OK)
-+    {
-+        return result;
-+    }
-+    for (size_t i = 0; i < sizeof(TouchModes) / sizeof(*TouchModes); ++i)
-+    {
-+        if (core_name(mode, TouchModes[i].value))
-+        {
-+            return fvm_input_set_multitouch_mode(context, TouchModes[i].mode);
-+        }
-+    }
-+    return raise_error(context, NativeArgumentError, "Invalid Multitouch.inputMode", 2008);
++    return id == NativeGestureEvent || id == NativeTransformGestureEvent || id == NativePressAndTapGestureEvent;
 +}
 +
 +
- /* EN/RU: See library_host.hpp. / См. library_host.hpp. */
- FVM_Result read_host_member(FVM_Context *context, GlobalNative id, const FVM_Value &name, FVM_Value &out)
+ /* EN: Find the type and mutability of the public field name on input event class id.
+  * RU: Получить тип и доступность записи для открытого поля name события ввода id. */
+ Type input_event_field_type(GlobalNative id, const FVM_Value &name, bool &writable);
+diff --git a/flashVM/src/avm2/event_construction.cpp b/flashVM/src/avm2/event_construction.cpp
+--- a/flashVM/src/avm2/event_construction.cpp
++++ b/flashVM/src/avm2/event_construction.cpp
+@@ -21,7 +21,7 @@
  {
-@@ -132,6 +226,17 @@
+     return id == NativeEvent || id == NativeEventDispatcher || id == NativeMouseEvent ||
+         id == NativeKeyboardEvent || id == NativeFocusEvent || id == NativeTouchEvent ||
+-        id == NativeTimerEvent || payload_event_class(id);
++        id == NativeTimerEvent || gesture_event_class(id) || payload_event_class(id);
+ }
+ 
+ 
+@@ -96,7 +96,7 @@
+         return result;
+     }
+     unsigned int flags = (id == NativeMouseEvent || id == NativeKeyboardEvent || id == NativeFocusEvent ||
+-        id == NativeTouchEvent) && count < 2 ?
++        id == NativeTouchEvent || gesture_event_class(id)) && count < 2 ?
+         FVM_AVM2_EVENT_BUBBLES : 0;
+     for (size_t i = 1; i < count && i < 3; ++i)
      {
-     case NativeKeyboard:
-         return keyboard(context, name, out);
-+    case NativeMultitouch:
-+        return read_multitouch(context, name, out);
-+    case NativeMultitouchInputMode:
-+        for (size_t i = 0; i < sizeof(TouchModes) / sizeof(*TouchModes); ++i)
-+        {
-+            if (core_name(name, TouchModes[i].constant))
-+            {
-+                return fvm_value_string(&out, TouchModes[i].value);
-+            }
-+        }
-+        break;
-     case NativeCapabilities:
-         return read_capabilities(context, name, out);
-     case NativeSystem:
-diff --git a/flashVM/src/avm2/library_members.cpp b/flashVM/src/avm2/library_members.cpp
---- a/flashVM/src/avm2/library_members.cpp
-+++ b/flashVM/src/avm2/library_members.cpp
-@@ -236,6 +236,10 @@
- {
-     const GlobalNative id = library_value_id(context, receiver);
-     const GlobalNative klass = builtin_class_id(context, receiver);
-+    if (klass == NativeMultitouch && core_name(name, "inputMode"))
+diff --git a/flashVM/src/avm2/event_members.cpp b/flashVM/src/avm2/event_members.cpp
+--- a/flashVM/src/avm2/event_members.cpp
++++ b/flashVM/src/avm2/event_members.cpp
+@@ -119,7 +119,7 @@
+         return UnknownMethod;
+     }
+     const bool redraw = id == NativeMouseEvent || id == NativeKeyboardEvent || id == NativeFocusEvent ||
+-        id == NativeTimerEvent || id == NativeTouchEvent;
++        id == NativeTimerEvent || id == NativeTouchEvent || gesture_event_class(id);
+     for (unsigned int i = dispatcher ? Listen : Stop; i < (dispatcher ? Stop : UnknownMethod); ++i)
+     {
+         if ((i != Redraw || redraw) && load_name(name, Methods[i].name))
+diff --git a/flashVM/src/avm2/input_event_fields.hpp b/flashVM/src/avm2/input_event_fields.hpp
+--- a/flashVM/src/avm2/input_event_fields.hpp
++++ b/flashVM/src/avm2/input_event_fields.hpp
+@@ -31,7 +31,15 @@
+     InputPrimary,   /* EN: Primary contact flag. RU: Признак основного контакта. */
+     InputSizeX, InputSizeY, InputPressure, /* EN: Sensor values. RU: Данные датчика. */
+     InputCommand, InputControl, /* EN: Optional AIR modifiers. RU: Модификаторы AIR. */
+-    InputRelatedInaccessible /* EN: Event data only. RU: Только данные события. */
++    InputRelatedInaccessible, /* EN: Event data only. RU: Только данные события. */
++    InputGesturePhase, /* EN: Nullable progress name. RU: Имя фазы или null. */
++    InputScaleX,    /* EN: Horizontal scale. RU: Масштаб по X. */
++    InputScaleY,    /* EN: Vertical scale. RU: Масштаб по Y. */
++    InputRotation,  /* EN: Rotation in degrees. RU: Угол в градусах. */
++    InputOffsetX,   /* EN: Horizontal offset. RU: Смещение по X. */
++    InputOffsetY,   /* EN: Vertical offset. RU: Смещение по Y. */
++    InputTapLocalX, /* EN: Second local X. RU: Локальный X второй точки. */
++    InputTapLocalY  /* EN: Second local Y. RU: Локальный Y второй точки. */
+ };
+ }
+ #endif
+diff --git a/flashVM/src/avm2/input_event_fields.cpp b/flashVM/src/avm2/input_event_fields.cpp
+--- a/flashVM/src/avm2/input_event_fields.cpp
++++ b/flashVM/src/avm2/input_event_fields.cpp
+@@ -51,6 +51,31 @@
+     {"isRelatedObjectInaccessible", InputRelatedInaccessible, BooleanType}
+ };
+ 
++/* EN: Constructor order differs for each concrete gesture event class.
++ * RU: Порядок параметров конструктора различается у конкретных классов жестов. */
++const Member Gesture[] = {
++    {"phase", InputGesturePhase, StringType}, {"localX", InputLocalX, NumberType},
++    {"localY", InputLocalY, NumberType}, {"ctrlKey", InputCtrl, BooleanType},
++    {"altKey", InputAlt, BooleanType}, {"shiftKey", InputShift, BooleanType},
++    {"commandKey", InputCommand, BooleanType}, {"controlKey", InputControl, BooleanType}
++};
++const Member TransformGesture[] = {
++    {"phase", InputGesturePhase, StringType}, {"localX", InputLocalX, NumberType},
++    {"localY", InputLocalY, NumberType}, {"scaleX", InputScaleX, NumberType},
++    {"scaleY", InputScaleY, NumberType}, {"rotation", InputRotation, NumberType},
++    {"offsetX", InputOffsetX, NumberType}, {"offsetY", InputOffsetY, NumberType},
++    {"ctrlKey", InputCtrl, BooleanType}, {"altKey", InputAlt, BooleanType},
++    {"shiftKey", InputShift, BooleanType}, {"commandKey", InputCommand, BooleanType},
++    {"controlKey", InputControl, BooleanType}
++};
++const Member PressAndTap[] = {
++    {"phase", InputGesturePhase, StringType}, {"localX", InputLocalX, NumberType},
++    {"localY", InputLocalY, NumberType}, {"tapLocalX", InputTapLocalX, NumberType},
++    {"tapLocalY", InputTapLocalY, NumberType}, {"ctrlKey", InputCtrl, BooleanType},
++    {"altKey", InputAlt, BooleanType}, {"shiftKey", InputShift, BooleanType},
++    {"commandKey", InputCommand, BooleanType}, {"controlKey", InputControl, BooleanType}
++};
++
+ const Member Focus[] = {
+     {"relatedObject", InputRelated, InteractiveObjectType},
+     {"shiftKey", InputShift, BooleanType}, {"keyCode", InputKey, UIntType}
+@@ -71,6 +96,21 @@
+         count = sizeof(Touch) / sizeof(*Touch);
+         return Touch;
+     }
++    if (id == NativeGestureEvent)
 +    {
-+        return write_multitouch_mode(context, value);
++        count = sizeof(Gesture) / sizeof(*Gesture);
++        return Gesture;
 +    }
-     if (shader_class(id))
++    if (id == NativeTransformGestureEvent)
++    {
++        count = sizeof(TransformGesture) / sizeof(*TransformGesture);
++        return TransformGesture;
++    }
++    if (id == NativePressAndTapGestureEvent)
++    {
++        count = sizeof(PressAndTap) / sizeof(*PressAndTap);
++        return PressAndTap;
++    }
+     if (id == NativeKeyboardEvent)
      {
-         return write_shader_value(context, receiver, id, name, value);
-diff --git a/flashVM/examples/actionscript/swf10_multitouch/MultitouchMovie.as b/flashVM/examples/actionscript/swf10_multitouch/MultitouchMovie.as
+         count = sizeof(Keyboard) / sizeof(*Keyboard);
+@@ -105,24 +145,34 @@
+         return value->second;
+     }
+     FVM_Value out;
+-    default_value(field.type, out);
++    if (gesture_event_class(event_type(event)) && field.type == NumberType)
++    {
++        fvm_value_number(&out, field.slot == InputScaleX || field.slot == InputScaleY ? 1 : 0);
++    }
++    else
++    {
++        default_value(field.type, out);
++    }
+     return out;
+ }
+ 
+ 
+ /* [GC:] EN: Return a native coordinate snapshot or project script-local x and y to Stage.
+  * RU: Вернуть снимок координаты либо спроецировать локальные x и y скрипта на Stage. */
+-FVM_Result stage_position(FVM_Object &event, bool horizontal, FVM_Value &out)
++FVM_Result stage_position(FVM_Object &event, bool horizontal, FVM_Value &out, bool tap = false)
+ {
+     const InputSlot slot = horizontal ? InputStageX : InputStageY;
+-    out = load_slot(&event, slot);
+-    if (out.type == FVM_VALUE_NUMBER)
++    if (!tap)
+     {
+-        return FVM_OK;
++        out = load_slot(&event, slot);
++        if (out.type == FVM_VALUE_NUMBER)
++        {
++            return FVM_OK;
++        }
+     }
+     FVM_Object *target = load_object(&event, EventTarget);
+-    const double x = value_of(event, Mouse[0]).number;
+-    const double y = value_of(event, Mouse[1]).number;
++    const double x = value_of(event, tap ? PressAndTap[3] : Mouse[0]).number;
++    const double y = value_of(event, tap ? PressAndTap[4] : Mouse[1]).number;
+     if (!target || is_stage(event.owner, object(target)) || target->resource_kind != FVM_RESOURCE_MOVIECLIP)
+     {
+         out = number(horizontal ? x : y);
+@@ -154,7 +204,9 @@
+ Type input_event_field_type(GlobalNative id, const FVM_Value &name, bool &writable)
+ {
+     writable = false;
+-    if ((id == NativeMouseEvent || id == NativeTouchEvent) && (load_name(name, "stageX") || load_name(name, "stageY")))
++    if (((id == NativeMouseEvent || id == NativeTouchEvent || gesture_event_class(id)) &&
++        (load_name(name, "stageX") || load_name(name, "stageY"))) ||
++        (id == NativePressAndTapGestureEvent && (load_name(name, "tapStageX") || load_name(name, "tapStageY"))))
+     {
+         return NumberType;
+     }
+@@ -200,7 +252,12 @@
+ FVM_Result read_input_event(FVM_Object &event, const FVM_Value &name, FVM_Value &out)
+ {
+     const GlobalNative type = event_type(event);
+-    if ((type == NativeMouseEvent || type == NativeTouchEvent) && (load_name(name, "stageX") || load_name(name, "stageY")))
++    if (type == NativePressAndTapGestureEvent && (load_name(name, "tapStageX") || load_name(name, "tapStageY")))
++    {
++        return stage_position(event, load_name(name, "tapStageX"), out, true);
++    }
++    if ((type == NativeMouseEvent || type == NativeTouchEvent || gesture_event_class(type)) &&
++        (load_name(name, "stageX") || load_name(name, "stageY")))
+     {
+         return stage_position(event, load_name(name, "stageX"), out);
+     }
+diff --git a/flashVM/src/avm2/event_string.inc b/flashVM/src/avm2/event_string.inc
+--- a/flashVM/src/avm2/event_string.inc
++++ b/flashVM/src/avm2/event_string.inc
+@@ -27,13 +27,27 @@
+     "stageX", "stageY", "sizeX", "sizeY", "pressure", "relatedObject", "ctrlKey", "altKey",
+     "shiftKey", "commandKey", "controlKey", "isRelatedObjectInaccessible"};
+ 
++/* EN: Gesture fields in the readable native format. Historical subclass
++ * toString bugs are not emulated in this portable representation.
++ * RU: Поля жеста для читаемого нативного формата. Исторические ошибки
++ * toString подклассов в переносимом представлении не эмулируются. */
++const char *const GestureFields[] = {"phase", "localX", "localY", "stageX", "stageY",
++    "ctrlKey", "altKey", "shiftKey", "commandKey", "controlKey"};
++const char *const TransformGestureFields[] = {"phase", "localX", "localY", "stageX", "stageY",
++    "scaleX", "scaleY", "rotation", "offsetX", "offsetY", "ctrlKey", "altKey", "shiftKey", "commandKey", "controlKey"};
++const char *const PressAndTapFields[] = {"phase", "localX", "localY", "stageX", "stageY",
++    "tapLocalX", "tapLocalY", "tapStageX", "tapStageY", "ctrlKey", "altKey", "shiftKey", "commandKey", "controlKey"};
++
+ const InputFormat InputFormats[] = {
+     {NativeEvent, "Event", NULL, 0},
+     {NativeTimerEvent, "TimerEvent", NULL, 0},
+     {NativeFocusEvent, "FocusEvent", FocusFields, sizeof(FocusFields) / sizeof(*FocusFields)},
+     {NativeKeyboardEvent, "KeyboardEvent", KeyboardFields, sizeof(KeyboardFields) / sizeof(*KeyboardFields)},
+     {NativeMouseEvent, "MouseEvent", MouseFields, sizeof(MouseFields) / sizeof(*MouseFields)},
+-    {NativeTouchEvent, "TouchEvent", TouchFields, sizeof(TouchFields) / sizeof(*TouchFields)}
++    {NativeTouchEvent, "TouchEvent", TouchFields, sizeof(TouchFields) / sizeof(*TouchFields)},
++    {NativeGestureEvent, "GestureEvent", GestureFields, sizeof(GestureFields) / sizeof(*GestureFields)},
++    {NativeTransformGestureEvent, "TransformGestureEvent", TransformGestureFields, sizeof(TransformGestureFields) / sizeof(*TransformGestureFields)},
++    {NativePressAndTapGestureEvent, "PressAndTapGestureEvent", PressAndTapFields, sizeof(PressAndTapFields) / sizeof(*PressAndTapFields)}
+ }; /* Display class and ordered properties of base and input events. */
+ 
+ 
+diff --git a/flashVM/examples/actionscript/swf10_gesture_events/GestureMovie.as b/flashVM/examples/actionscript/swf10_gesture_events/GestureMovie.as
 new file mode 100644
 --- /dev/null
-+++ b/flashVM/examples/actionscript/swf10_multitouch/MultitouchMovie.as
-@@ -0,0 +1,60 @@
++++ b/flashVM/examples/actionscript/swf10_gesture_events/GestureMovie.as
+@@ -0,0 +1,97 @@
 +// Copyright (c) 2026 bhgv
-+// EN: Inspect real host declarations and share the context's requested mode.
-+// RU: Проверить декларации хоста и общий запрос режима контекста.
++// EN: Script-created gesture payloads, inheritance and scene dispatch.
++// RU: События жестов скрипта, наследование и доставка по сцене.
 +package
 +{
-+    import flash.display.MovieClip;
-+    import flash.ui.Multitouch;
-+    import flash.ui.MultitouchInputMode;
-+    import flash.utils.getDefinitionByName;
++    import flash.display.MovieClip; // EN: Scene node. RU: Узел сцены.
++    import flash.events.Event; // EN: Base type. RU: Базовый тип.
++    import flash.events.GestureEvent; // EN: Shared fields. RU: Общие поля.
++    import flash.events.GesturePhase; // EN: Progress constants. RU: Константы фаз.
++    import flash.events.PressAndTapGestureEvent; // EN: Two positions. RU: Две точки.
++    import flash.events.TransformGestureEvent; // EN: Scale/offset/angle. RU: Масштаб, сдвиг, угол.
++    import flash.utils.getDefinitionByName; // EN: Resolve exact class. RU: Найти точный класс.
 +
 +
-+    public final class MultitouchMovie extends MovieClip
++    // EN: Run the native event checks on the document's single frame.
++    // RU: Проверить нативные события в единственном кадре документа.
++    public final class GestureMovie extends MovieClip
 +    {
-+        public function MultitouchMovie()
++        // EN: Construct the attached movie and run the test; no external resources.
++        // RU: Создать прикреплённый фильм и выполнить тест; внешних ресурсов нет.
++        public function GestureMovie()
 +        {
-+            super();
-+            stop();
++            super(); // EN: Initialize MovieClip. RU: Инициализировать MovieClip.
++            stop();  // EN: No replay required. RU: Повтор кадра не нужен.
 +
-+            // EN: ASC's pinned stub has inputMode but not the capability getters.
-+            // RU: Закреплённая декларация ASC содержит inputMode, но не getters возможностей.
-+            var api:Object = getDefinitionByName("flash.ui::Multitouch");
-+            trace("class", api === Multitouch,
-+                getDefinitionByName("flash.ui::MultitouchInputMode") === MultitouchInputMode);
-+            trace("constants", MultitouchInputMode.GESTURE,
-+                MultitouchInputMode.TOUCH_POINT, MultitouchInputMode.NONE);
-+            trace("initial", Multitouch.inputMode);
-+            trace("host", api.maxTouchPoints, api.supportsTouchEvents,
-+                api.supportsGestureEvents, api.supportedGestures === null);
++            // EN: Print exact phase and event type spellings for profile checks.
++            // RU: Вывести точные имена фаз и типов событий для проверки профиля.
 +
-+            // EN: Both access paths must see one mode, not separate dynamic properties.
-+            // RU: Оба пути должны видеть один режим, не разные динамические свойства.
-+            Multitouch.inputMode = MultitouchInputMode.TOUCH_POINT;
-+            trace("touch", api.inputMode);
-+            api.inputMode = MultitouchInputMode.GESTURE;
-+            trace("gesture", Multitouch.inputMode);
-+            var rejected:Boolean = false;
-+            try
-+            {
-+                api.inputMode = "unknown";
-+            }
-+            catch (error:ArgumentError)
-+            {
-+                rejected = true;
-+            }
-+            trace("invalid", rejected, Multitouch.inputMode);
-+            var readOnlyRejected:Boolean = false;
-+            try
-+            {
-+                api.maxTouchPoints = 99;
-+            }
-+            catch (error:ReferenceError)
-+            {
-+                readOnlyRejected = true;
-+            }
-+            trace("readonly", readOnlyRejected, api.maxTouchPoints);
-+            Multitouch.inputMode = MultitouchInputMode.NONE;
-+            trace("final", api.inputMode);
++            trace("phase", GesturePhase.ALL, GesturePhase.BEGIN,
++                GesturePhase.UPDATE, GesturePhase.END);
++            trace("constants", GestureEvent.GESTURE_TWO_FINGER_TAP,
++                TransformGestureEvent.GESTURE_PAN, TransformGestureEvent.GESTURE_ROTATE,
++                TransformGestureEvent.GESTURE_SWIPE, TransformGestureEvent.GESTURE_ZOOM,
++                PressAndTapGestureEvent.GESTURE_PRESS_AND_TAP);
++            // EN: Omitted parameters must use their public constructor defaults.
++            // RU: Пропущенные параметры должны получить значения конструктора.
++            var base:GestureEvent = new GestureEvent(GestureEvent.GESTURE_TWO_FINGER_TAP);
++            trace("default", base.bubbles, base.cancelable, base.phase === null,
++                base.localX, base.localY, base.ctrlKey);
++            var emptyTransform:TransformGestureEvent = new TransformGestureEvent(TransformGestureEvent.GESTURE_ZOOM);
++            trace("scale defaults", emptyTransform.scaleX, emptyTransform.scaleY, emptyTransform.rotation,
++                emptyTransform.offsetX, emptyTransform.offsetY, base.clone() is GestureEvent);
++            // EN: This explicit payload has independent scale, rotation and offset.
++            // RU: Здесь явно заданы независимые масштаб, угол и смещение.
++            var transform:TransformGestureEvent = new TransformGestureEvent(
++                TransformGestureEvent.GESTURE_PAN, true, true, GesturePhase.UPDATE,
++                12, 20, 2, 3, 45, 4, -5, true, false, true);
++            trace("transform", transform is GestureEvent, transform is Event,
++                transform.scaleX, transform.scaleY, transform.rotation,
++                transform.offsetX, transform.offsetY, transform.ctrlKey, transform.shiftKey);
++
++            // EN: Copies retain payload but not the original dispatch target.
++            // RU: Копии сохраняют данные, но не прежнюю цель доставки.
++            var copy:TransformGestureEvent = transform.clone() as TransformGestureEvent;
++            copy.phase = GesturePhase.END;
++            copy.offsetX = 7;
++            trace("clone", copy.phase, copy.offsetX, transform.phase, transform.offsetX,
++                copy.target === null);
++            // EN: The portable diagnostic must identify the concrete class.
++            // RU: Переносимая строка диагностики должна назвать конкретный класс.
++            trace("string", transform.toString().indexOf("TransformGestureEvent") >= 0);
++            // EN: The second point initially uses local coordinates without a target.
++            // RU: Вторая точка до доставки использует локальные координаты без цели.
++            var tap:PressAndTapGestureEvent = new PressAndTapGestureEvent(
++                PressAndTapGestureEvent.GESTURE_PRESS_AND_TAP, true, false,
++                GesturePhase.ALL, 6, 8, 24, 30);
++            trace("tap", tap is GestureEvent, tap.tapLocalX, tap.tapLocalY,
++                tap.tapStageX, tap.tapStageY);
++            trace("tapclone", tap.clone() is PressAndTapGestureEvent);
++            // EN: Translate a child so the handler can distinguish local/stage points.
++            // RU: Сместить дочерний узел, чтобы различать локальные точки и сцены.
++            var child:MovieClip = new MovieClip();
++            child.x = 100;
++            child.y = 40;
++            addChild(child);
++            // EN: Listener on the parent proves the shared bubbling route.
++            // RU: Обработчик родителя проверяет общий путь всплытия.
++            addEventListener(PressAndTapGestureEvent.GESTURE_PRESS_AND_TAP, onTap);
++            child.dispatchEvent(tap);
++            // EN: Dynamic resolution must return the same native class tokens.
++            // RU: Динамический поиск должен вернуть те же нативные маркеры классов.
++            trace("lookup", getDefinitionByName("flash.events::GesturePhase") === GesturePhase,
++                getDefinitionByName("flash.events::TransformGestureEvent") === TransformGestureEvent,
++                getDefinitionByName("flash.events::PressAndTapGestureEvent") === PressAndTapGestureEvent);
++        }
++
++
++        // EN: Receive the borrowed event synchronously; no retained external data.
++        // RU: Синхронно получить заимствованное событие; внешние данные не удерживаются.
++        private function onTap(event:PressAndTapGestureEvent):void
++        {
++            trace("bubble", event.stageX, event.stageY, event.tapStageX,
++                event.tapStageY, event.target !== event.currentTarget);
++            event.updateAfterEvent(); // EN: Request redraw. RU: Запрос перерисовки.
 +        }
 +    }
 +}
-diff --git a/flashVM/examples/actionscript/swf10_multitouch/MultitouchMovie.trace.txt b/flashVM/examples/actionscript/swf10_multitouch/MultitouchMovie.trace.txt
+diff --git a/flashVM/examples/actionscript/swf10_gesture_events/GestureMovie.trace.txt b/flashVM/examples/actionscript/swf10_gesture_events/GestureMovie.trace.txt
 new file mode 100644
 --- /dev/null
-+++ b/flashVM/examples/actionscript/swf10_multitouch/MultitouchMovie.trace.txt
-@@ -0,0 +1,9 @@
-+class true true
-+constants gesture touchPoint none
-+initial gesture
-+host 0 false false true
-+touch touchPoint
-+gesture gesture
-+invalid true gesture
-+readonly true 0
-+final none
-diff --git a/flashVM/tests/avm2_multitouch.cpp b/flashVM/tests/avm2_multitouch.cpp
++++ b/flashVM/examples/actionscript/swf10_gesture_events/GestureMovie.trace.txt
+@@ -0,0 +1,11 @@
++phase all begin update end
++constants gestureTwoFingerTap gesturePan gestureRotate gestureSwipe gestureZoom gesturePressAndTap
++default true false true 0 0 false
++scale defaults 1 1 0 0 0 true
++transform true true 2 3 45 4 -5 true true
++clone end 7 update 4 true
++string true
++tap true 24 30 24 30
++tapclone true
++bubble 106 48 124 70 true
++lookup true true true
+diff --git a/flashVM/tests/avm2_gesture_events.cpp b/flashVM/tests/avm2_gesture_events.cpp
 new file mode 100644
 --- /dev/null
-+++ b/flashVM/tests/avm2_multitouch.cpp
-@@ -0,0 +1,171 @@
++++ b/flashVM/tests/avm2_gesture_events.cpp
+@@ -0,0 +1,125 @@
 +/* Copyright (c) 2026 bhgv
-+ * EN: Real ASC movie, two independently configured contexts and shared C mode.
-+ * RU: Реальный ролик ASC, два независимых контекста и общий режим C.
++ * EN: Real ASC movie, native gesture payloads and shared scene dispatch.
++ * RU: Реальный ролик ASC, нативные данные жестов и общая доставка по сцене.
 + */
 +#include "avm2_fixture.hpp"
 +#include "flashvm/avm2_api_profile.h"
 +#include "flashvm/execution_mode.h"
-+#include "flashvm/touch.h"
 +#include "flashvm/gc.h"
 +#include <cstdio>
 +#include <cstdlib>
@@ -468,83 +724,38 @@ new file mode 100644
 +}
 +
 +
-+/* EN: Verify host declaration, script writes and context independence.
-+ * RU: Проверить декларацию хоста, запись скрипта и независимость контекстов. */
++/* EN: Run the real movie, retain the native type and stage coordinate checks.
++ * RU: Запустить реальный фильм, проверить нативные типы и координаты сцены. */
 +bool play(FVM_Runtime *runtime, FVM_ExecutionMode engine, const Bytes &film,
 +          const std::vector<std::string> &expected)
 +{
-+    FVM_Context *a = 0, *b = 0;
-+    unsigned long count = 99;
-+    FVM_MultitouchMode mode = FVM_MULTITOUCH_MODE_NONE;
-+    Trace first, second;
-+    FVM_ExecutionStats stats_a, stats_b;
-+    stats_a.struct_size = sizeof(stats_a);
-+    stats_b.struct_size = sizeof(stats_b);
-+    bool ok = fvm_context_create(runtime, &a) == FVM_OK &&
-+        fvm_context_create(runtime, &b) == FVM_OK &&
-+        fvm_context_set_avm2_api_profile(a, FVM_AVM2_API_FP10_1) == FVM_OK &&
-+        fvm_context_set_avm2_api_profile(b, FVM_AVM2_API_FP10_1) == FVM_OK &&
-+        fvm_execution_set_mode(a, engine, 0) == FVM_OK &&
-+        fvm_execution_set_mode(b, engine, 0) == FVM_OK &&
-+        fvm_input_get_max_touch_points(a, &count) == FVM_OK && count == 0 &&
-+        fvm_input_get_multitouch_mode(a, &mode) == FVM_OK && mode == FVM_MULTITOUCH_MODE_GESTURE &&
-+        fvm_input_set_max_touch_points(b, 5) == FVM_OK &&
-+        fvm_input_set_multitouch_mode(b, FVM_MULTITOUCH_MODE_TOUCH_POINT) == FVM_OK &&
-+        fvm_input_set_max_touch_points(b, 2147483648UL) == FVM_INVALID_ARGUMENT &&
-+        fvm_input_set_multitouch_mode(b, static_cast<FVM_MultitouchMode>(3)) == FVM_INVALID_ARGUMENT &&
-+        fvm_input_get_max_touch_points(b, 0) == FVM_INVALID_ARGUMENT &&
-+        fvm_input_get_multitouch_mode(b, 0) == FVM_INVALID_ARGUMENT &&
-+        fvm_input_get_max_touch_points(b, &count) == FVM_OK && count == 5 &&
-+        fvm_input_get_multitouch_mode(b, &mode) == FVM_OK && mode == FVM_MULTITOUCH_MODE_TOUCH_POINT;
++    FVM_Context *context = 0;
++    FVM_ExecutionStats stats;
++    stats.struct_size = sizeof(stats);
++    Trace trace;
++    const bool ready = fvm_context_create(runtime, &context) == FVM_OK &&
++        fvm_context_set_avm2_api_profile(context, FVM_AVM2_API_FP10_1) == FVM_OK &&
++        fvm_execution_set_mode(context, engine, 0) == FVM_OK;
++    const bool ok = ready && first_frame(film, trace, context) == FVM_OK &&
++        trace.lines == expected && fvm_gc_collect(context, 0) == FVM_OK &&
++        fvm_execution_get_stats(context, &stats) == FVM_OK &&
++        (engine == FVM_EXECUTION_JIT && fvm_jit_available() ?
++            stats.native_entries && !stats.fallbacks :
++            stats.interpreter_entries && !stats.native_entries);
 +    if (ok)
 +    {
-+        ok = first_frame(film, first, a) == FVM_OK && first.lines == expected &&
-+            fvm_input_get_multitouch_mode(a, &mode) == FVM_OK && mode == FVM_MULTITOUCH_MODE_NONE &&
-+            fvm_input_get_multitouch_mode(b, &mode) == FVM_OK && mode == FVM_MULTITOUCH_MODE_TOUCH_POINT &&
-+            fvm_gc_collect(a, 0) == FVM_OK;
-+        std::vector<std::string> configured = expected;
-+        if (configured.size() != 9)
-+        {
-+            ok = false;
-+        }
-+        else
-+        {
-+            configured[2] = "initial touchPoint";
-+            configured[3] = "host 5 true false true";
-+            configured[7] = "readonly true 5";
-+            ok = ok && first_frame(film, second, b) == FVM_OK && second.lines == configured;
-+        }
-+        ok = ok && fvm_input_get_multitouch_mode(b, &mode) == FVM_OK && mode == FVM_MULTITOUCH_MODE_NONE &&
-+            fvm_input_get_max_touch_points(a, &count) == FVM_OK && count == 0 &&
-+            fvm_input_get_max_touch_points(b, &count) == FVM_OK && count == 5 &&
-+            fvm_gc_collect(b, 0) == FVM_OK &&
-+            fvm_execution_get_stats(a, &stats_a) == FVM_OK &&
-+            fvm_execution_get_stats(b, &stats_b) == FVM_OK;
-+        ok = ok && (engine == FVM_EXECUTION_JIT && fvm_jit_available() ?
-+            stats_a.native_entries && stats_b.native_entries && !stats_a.fallbacks && !stats_b.fallbacks :
-+            stats_a.interpreter_entries && stats_b.interpreter_entries &&
-+            !stats_a.native_entries && !stats_b.native_entries);
-+    }
-+    if (ok)
-+    {
-+        std::printf("PASS Multitouch context mode %d native=%lu/%lu fallback=%lu/%lu\n",
-+            engine, static_cast<unsigned long>(stats_a.native_entries),
-+            static_cast<unsigned long>(stats_b.native_entries),
-+            static_cast<unsigned long>(stats_a.fallbacks), static_cast<unsigned long>(stats_b.fallbacks));
++        std::printf("PASS GestureEvent classes mode %d native=%lu fallback=%lu\n",
++            engine, static_cast<unsigned long>(stats.native_entries),
++            static_cast<unsigned long>(stats.fallbacks));
 +    }
 +    else
 +    {
-+        for (size_t i = 0; i < first.lines.size(); ++i)
++        for (size_t i = 0; i < trace.lines.size(); ++i)
 +        {
-+            std::fprintf(stderr, "default: %s\n", first.lines[i].c_str());
-+        }
-+        for (size_t i = 0; i < second.lines.size(); ++i)
-+        {
-+            std::fprintf(stderr, "configured: %s\n", second.lines[i].c_str());
++            std::fprintf(stderr, "%s\n", trace.lines[i].c_str());
 +        }
 +    }
-+    fvm_context_destroy(b);
-+    fvm_context_destroy(a);
++    fvm_context_destroy(context);
 +    return ok;
 +}
 +}
@@ -575,7 +786,7 @@ new file mode 100644
 +    }
 +    FVM_Config config;
 +    FVM_Runtime *runtime = 0;
-+    if (film.size() < 8 || film[3] != (old ? 9 : 10) || expected.size() != 9 ||
++    if (film.size() < 8 || film[3] != (old ? 9 : 10) || expected.size() != 11 ||
 +        fvm_config_init(&config) != FVM_OK || fvm_runtime_create(&config, &runtime) != FVM_OK)
 +    {
 +        return EXIT_FAILURE;
@@ -600,369 +811,663 @@ new file mode 100644
 +    fvm_runtime_destroy(runtime);
 +    return ok ? EXIT_SUCCESS : EXIT_FAILURE;
 +}
-diff --git a/flashVM/examples/actionscript/swf10_api_profile/ProfileReflectionMovie.as b/flashVM/examples/actionscript/swf10_api_profile/ProfileReflectionMovie.as
---- a/flashVM/examples/actionscript/swf10_api_profile/ProfileReflectionMovie.as
-+++ b/flashVM/examples/actionscript/swf10_api_profile/ProfileReflectionMovie.as
-@@ -31,6 +31,8 @@
-             trace("lookup", found);
-             trace("old", ApplicationDomain.currentDomain.hasDefinition("flash.events.Event"));
-             trace("touch", ApplicationDomain.currentDomain.hasDefinition("flash.events.TouchEvent"));
-+            trace("multitouch", ApplicationDomain.currentDomain.hasDefinition("flash.ui.Multitouch"),
-+                ApplicationDomain.currentDomain.hasDefinition("flash.ui.MultitouchInputMode"));
-         }
-     }
- }
-diff --git a/flashVM/examples/actionscript/swf10_api_profile/ProfileReflectionMovie.trace.txt b/flashVM/examples/actionscript/swf10_api_profile/ProfileReflectionMovie.trace.txt
---- a/flashVM/examples/actionscript/swf10_api_profile/ProfileReflectionMovie.trace.txt
-+++ b/flashVM/examples/actionscript/swf10_api_profile/ProfileReflectionMovie.trace.txt
-@@ -3,3 +3,4 @@
- lookup true
- old true
- touch false
-+multitouch false false
-diff --git a/flashVM/tests/avm2_api_profiles.cpp b/flashVM/tests/avm2_api_profiles.cpp
---- a/flashVM/tests/avm2_api_profiles.cpp
-+++ b/flashVM/tests/avm2_api_profiles.cpp
-@@ -55,11 +55,13 @@
-             expected.push_back("lookup false");
-             expected.push_back("old true");
-             expected.push_back("touch false");
-+            expected.push_back("multitouch false false");
-         }
-         const bool touch_visible = film[3] == 10 && profile == FVM_AVM2_API_FP10_1;
-         if (!static_name && touch_visible)
-         {
--            expected.back() = "touch true";
-+            expected[expected.size() - 2] = "touch true";
-+            expected.back() = "multitouch true true";
-         }
-         ok = ok && result == FVM_OK && output.lines == expected &&
-             fvm_context_set_avm2_api_profile(context, FVM_AVM2_API_AUTO) == FVM_INVALID_ARGUMENT &&
 diff --git a/flashVM/cmake/tests/Programs.cmake b/flashVM/cmake/tests/Programs.cmake
 --- a/flashVM/cmake/tests/Programs.cmake
 +++ b/flashVM/cmake/tests/Programs.cmake
-@@ -106,6 +106,20 @@
+@@ -120,6 +120,20 @@
                      --runner "$<TARGET_FILE:${target}>" --ruffle "${FVM_RUFFLE_ASC_ROOT}" --swf-version 9
-                     --expect-unsupported "${PROJECT_SOURCE_DIR}/examples/actionscript/swf10_touch/TouchMovie.as")
+                     --expect-unsupported "${PROJECT_SOURCE_DIR}/examples/actionscript/swf10_multitouch/MultitouchMovie.as")
              set_tests_properties(${target}_swf9 PROPERTIES TIMEOUT 300)
-+        elseif(target STREQUAL "flashvm_tests_avm2_multitouch" AND
++        elseif(target STREQUAL "flashvm_tests_avm2_gesture_events" AND
 +               FVM_RUFFLE_ASC_ROOT AND NOT CMAKE_CROSSCOMPILING)
 +            find_package(PythonInterp 3 REQUIRED)
 +            add_test(NAME ${target}
 +                COMMAND "${PYTHON_EXECUTABLE}"
 +                    "${PROJECT_SOURCE_DIR}/tests/fixtures/avm2/swf10/run_asc_trace.py"
 +                    --runner "$<TARGET_FILE:${target}>" --ruffle "${FVM_RUFFLE_ASC_ROOT}" --swf-version 10
-+                    "${PROJECT_SOURCE_DIR}/examples/actionscript/swf10_multitouch/MultitouchMovie.as")
++                    "${PROJECT_SOURCE_DIR}/examples/actionscript/swf10_gesture_events/GestureMovie.as")
 +            add_test(NAME ${target}_swf9
 +                COMMAND "${PYTHON_EXECUTABLE}"
 +                    "${PROJECT_SOURCE_DIR}/tests/fixtures/avm2/swf10/run_asc_trace.py"
 +                    --runner "$<TARGET_FILE:${target}>" --ruffle "${FVM_RUFFLE_ASC_ROOT}" --swf-version 9
-+                    --expect-unsupported "${PROJECT_SOURCE_DIR}/examples/actionscript/swf10_multitouch/MultitouchMovie.as")
++                    --expect-unsupported "${PROJECT_SOURCE_DIR}/examples/actionscript/swf10_gesture_events/GestureMovie.as")
 +            set_tests_properties(${target}_swf9 PROPERTIES TIMEOUT 300)
          elseif(target STREQUAL "flashvm_tests_avm2_api_profiles" AND
                 FVM_RUFFLE_ASC_ROOT AND NOT CMAKE_CROSSCOMPILING)
              find_package(PythonInterp 3 REQUIRED)
-@@ -180,6 +194,7 @@
-               target STREQUAL "flashvm_tests_avm2_loader_bytes" OR
+@@ -195,6 +209,7 @@
                target STREQUAL "flashvm_tests_avm2_loader_stream" OR
                target STREQUAL "flashvm_tests_avm2_touch" OR
-+              target STREQUAL "flashvm_tests_avm2_multitouch" OR
+               target STREQUAL "flashvm_tests_avm2_multitouch" OR
++              target STREQUAL "flashvm_tests_avm2_gesture_events" OR
                target STREQUAL "flashvm_tests_avm2_api_profiles" OR
                target STREQUAL "flashvm_tests_avm2_worker_domains" OR
                target STREQUAL "flashvm_tests_avm2_desktop_toolbar" OR
-@@ -208,7 +223,8 @@
-         endif()
+@@ -224,7 +239,8 @@
          if((target STREQUAL "flashvm_examples_embedding_movie_raster_poll_main" OR
              target STREQUAL "flashvm_tests_avm2_api_profiles" OR
--            target STREQUAL "flashvm_tests_avm2_touch") AND
-+            target STREQUAL "flashvm_tests_avm2_touch" OR
-+            target STREQUAL "flashvm_tests_avm2_multitouch") AND
+             target STREQUAL "flashvm_tests_avm2_touch" OR
+-            target STREQUAL "flashvm_tests_avm2_multitouch") AND
++            target STREQUAL "flashvm_tests_avm2_multitouch" OR
++            target STREQUAL "flashvm_tests_avm2_gesture_events") AND
             FVM_RUFFLE_ASC_ROOT AND NOT CMAKE_CROSSCOMPILING)
              # EN: The optional source compile has longer independent ASC timeouts.
              # RU: Необязательная сборка из исходников использует более долгие лимиты ASC.
-diff --git a/flashVM/examples/embedding/touch_input/main.c b/flashVM/examples/embedding/touch_input/main.c
---- a/flashVM/examples/embedding/touch_input/main.c
-+++ b/flashVM/examples/embedding/touch_input/main.c
-@@ -135,6 +135,8 @@
-     FVM_Context *context = 0;
-     FVM_Object *root = 0;
-     FVM_Result result;
-+    unsigned long points = 0;
-+    FVM_MultitouchMode requested;
-     int first = 1;
-     int queued = argc > 1 && strcmp(argv[1], "--queued") == 0;
- 
-@@ -159,6 +161,28 @@
-     if (result == FVM_OK)
-     {
-         result = fvm_context_set_avm2_api_profile(context, FVM_AVM2_API_FP10_1);
-+    }
-+    if (result == FVM_OK)
-+    {
-+        /* EN: This synthetic host declares two contacts, not sensed hardware.
-+         * RU: Синтетический хост заявляет два контакта, а не физический датчик. */
-+        result = fvm_input_set_max_touch_points(context, 2);
-+    }
-+    if (result == FVM_OK)
-+    {
-+        result = fvm_input_set_multitouch_mode(context, FVM_MULTITOUCH_MODE_TOUCH_POINT);
-+    }
-+    if (result == FVM_OK)
-+    {
-+        result = fvm_input_get_max_touch_points(context, &points);
-+    }
-+    if (result == FVM_OK)
-+    {
-+        result = fvm_input_get_multitouch_mode(context, &requested);
-+        if (result == FVM_OK && (points != 2 || requested != FVM_MULTITOUCH_MODE_TOUCH_POINT))
-+        {
-+            result = FVM_ERROR;
-+        }
-     }
-     if (result == FVM_OK && argc == first + 1)
-     {
-diff --git a/ide/reference/as3/flashvm.tsv b/ide/reference/as3/flashvm.tsv
---- a/ide/reference/as3/flashvm.tsv
-+++ b/ide/reference/as3/flashvm.tsv
-@@ -331,3 +331,13 @@
- flash.filters.ShaderFilter.rightExtension	property	instance	rightExtension:int	AVM2_SWF10_SHADER_FILTER
- flash.filters.ShaderFilter.bottomExtension	property	instance	bottomExtension:int	AVM2_SWF10_SHADER_FILTER
- flash.filters.ShaderFilter.clone	method	instance	clone():BitmapFilter	AVM2_SWF10_SHADER_FILTER
-+
-+# FP10.1 host input request / Запрос ввода хоста FP10.1.
-+flash.ui.Multitouch.inputMode	property	static	inputMode:String	AVM2_MULTITOUCH
-+flash.ui.Multitouch.maxTouchPoints	property	static	maxTouchPoints:int	AVM2_MULTITOUCH
-+flash.ui.Multitouch.supportsTouchEvents	property	static	supportsTouchEvents:Boolean	AVM2_MULTITOUCH
-+flash.ui.Multitouch.supportsGestureEvents	property	static	supportsGestureEvents:Boolean	AVM2_MULTITOUCH
-+flash.ui.Multitouch.supportedGestures	property	static	supportedGestures:Vector.<String>	AVM2_MULTITOUCH
-+flash.ui.MultitouchInputMode.NONE	constant	static	NONE:String = "none"	AVM2_MULTITOUCH
-+flash.ui.MultitouchInputMode.GESTURE	constant	static	GESTURE:String = "gesture"	AVM2_MULTITOUCH
-+flash.ui.MultitouchInputMode.TOUCH_POINT	constant	static	TOUCH_POINT:String = "touchPoint"	AVM2_MULTITOUCH
-diff --git a/ide/as3_reference_api.py b/ide/as3_reference_api.py
---- a/ide/as3_reference_api.py
-+++ b/ide/as3_reference_api.py
-@@ -86,6 +86,8 @@
-                           "Бит, выбирающий компонент при операциях с каналами пикселей."),
-     "BlendMode": ("Compositing mode assigned to a display object's blendMode property.",
-                   "Режим композиции для свойства blendMode объекта отображения."),
-+    "MultitouchInputMode": ("Requested device routing policy for Multitouch.inputMode.",
-+                            "Запрашиваемая политика устройства для Multitouch.inputMode."),
-     "StageAlign": ("Alignment value for Stage.align.", "Значение выравнивания для Stage.align."),
-     "StageScaleMode": ("Scaling policy for Stage.scaleMode.", "Политика масштабирования для Stage.scaleMode."),
-     "StageQuality": ("Rendering quality option for Stage.quality.", "Режим качества отрисовки для Stage.quality."),
-@@ -131,7 +133,7 @@
-             valid_scope = scope in {"global", "static", "instance"}
-             if kind == "property":
-                 member, separator, value_type = signature.partition(":")
--                valid_scope = scope == "instance" and bool(name.rpartition(".")[0])
-+                valid_scope = scope in {"instance", "static"} and bool(name.rpartition(".")[0])
-                 valid_kind = member == name.rsplit(".", 1)[-1] and bool(separator and value_type)
-             if name in result or not valid_kind or not valid_scope or not signature:
-                 raise ValueError(f"{filename}: duplicate or invalid declaration {name}")
-@@ -211,6 +213,9 @@
-     if owner.startswith("flash.events.") and short.endswith("Event"):
-         return (f"{import_}addEventListener({short}.{member}, function(event:{short}):void {{\n"
-                 "    trace(event.type);\n});")
-+    if short == "MultitouchInputMode":
-+        return (f"{import_}import flash.ui.Multitouch;\n"
-+                f"Multitouch.inputMode = {short}.{member};\ntrace(Multitouch.inputMode);")
-     if short == "Keyboard":
-         return (f"{import_}import flash.events.KeyboardEvent;\n"
-                 "function isPressed(event:KeyboardEvent):Boolean {\n"
-@@ -338,6 +343,28 @@
-         example = (f"import {owner};\n" +
-                    ("import flash.utils.ByteArray;\nfunction install(s:Shader, pbj:ByteArray):void {\n    s.byteCode = pbj;\n}"
-                     if writeonly else f"function inspect(sample:{short}):void {{\n    trace(sample.{member});\n}}"))
-+    elif owner == "flash.ui.Multitouch":
-+        syntax = f"public static function get {member}():{value_type}"
-+        if member == "inputMode":
-+            syntax += "\npublic static function set inputMode(value:String):void"
-+            intro = ("Запрос режима ввода для хоста в профиле FP10.1."
-+                     if ru else "Host input-mode request in the FP10.1 profile.")
-+            note = ("Начальный режим gesture. Явные вызовы C API не синтезируют мышь."
-+                    if ru else "Initial mode is gesture. Explicit C API calls do not synthesize mouse events.")
-+            example = ("import flash.ui.Multitouch;\nimport flash.ui.MultitouchInputMode;\n"
-+                       "Multitouch.inputMode = MultitouchInputMode.TOUCH_POINT;\n"
-+                       "trace(Multitouch.inputMode);")
-+        else:
-+            intro = ("Статическое свойство только для чтения."
-+                     if ru else "Read-only static property.")
-+            notes = {
-+                "maxTouchPoints": ("Количество контактов, заявленное хостом.", "Host-declared concurrent contact count."),
-+                "supportsTouchEvents": ("Истина при ненулевом количестве контактов от хоста.", "True for a nonzero host-declared contact count."),
-+                "supportsGestureEvents": ("Пока false: доставка жестов AVM2 ещё не реализована.", "Currently false: AVM2 gesture delivery is not implemented yet."),
-+                "supportedGestures": ("Пока null: жесты AVM2 ещё не поддерживаются.", "Currently null: AVM2 gestures are not supported yet."),
-+            }
-+            note = notes[member][0 if ru else 1]
-+            example = f"import flash.ui.Multitouch;\ntrace(Multitouch.{member});"
-     elif owner == "flash.events.TouchEvent":
-         if member in {"stageX", "stageY"}:
-             syntax = syntax.split("\n", 1)[0]
-diff --git a/ide/reference/as3/en/flash.ui.Multitouch.md b/ide/reference/as3/en/flash.ui.Multitouch.md
+diff --git a/flashVM/doc/AVM2_GESTURE_EVENTS.md b/flashVM/doc/AVM2_GESTURE_EVENTS.md
 new file mode 100644
 --- /dev/null
-+++ b/ide/reference/as3/en/flash.ui.Multitouch.md
-@@ -0,0 +1,29 @@
-+# flash.ui.Multitouch
++++ b/flashVM/doc/AVM2_GESTURE_EVENTS.md
+@@ -0,0 +1,49 @@
++# Player 10.1 script-created gesture events (R09)
 +
-+[Русский](../ru/flash.ui.Multitouch.md)
++[Русский](AVM2_GESTURE_EVENTS.ru.md) · [Multitouch](AVM2_MULTITOUCH.md) ·
++[TouchEvent](AVM2_TOUCH_EVENT.md) ·
++[AS3 tutorial](../examples/actionscript/swf10_gesture_events/README.md)
 +
-+Static class in FP10.1/SWF10. It stores an input-mode request per VM context and reports capabilities explicitly declared by the host. It does not poll physical devices. No public instance construction.
++Select the FP10.1 API profile before loading SWF 10. The shared native event
++dispatcher accepts GestureEvent, TransformGestureEvent and
++PressAndTapGestureEvent. The two concrete subclasses inherit GestureEvent,
++which inherits Event. GesturePhase supplies ALL, BEGIN, UPDATE and END
++as the strings all, begin, update and end.
++
++| Event class | Own data and constants |
++| --- | --- |
++| GestureEvent | phase (nullable String), localX/localY, stageX/stageY (derived, read-only), modifiers; GESTURE_TWO_FINGER_TAP |
++| TransformGestureEvent | scaleX/scaleY, rotation, offsetX/offsetY; GESTURE_PAN, GESTURE_ROTATE, GESTURE_SWIPE, GESTURE_ZOOM |
++| PressAndTapGestureEvent | tapLocalX/tapLocalY, tapStageX/tapStageY (derived, read-only); GESTURE_PRESS_AND_TAP |
++
++The scalar fields (except stage positions) are mutable. Default numeric
++gesture coordinates, rotation and offsets are zero; scale defaults to one.
++The event fields use the same managed storage and shared C++98 core dispatch
++as MouseEvent and TouchEvent. Clones retain payload, not the original
++target or dispatch flags. updateAfterEvent uses the existing redraw request.
++For a script event dispatched through a display target, both local positions
++are transformed through that target's world matrix. Both engines use the
++same verified event operations, and no separate JIT implementation is needed.
++
++```actionscript
++import flash.events.GesturePhase;
++import flash.events.TransformGestureEvent;
++
++var event:TransformGestureEvent = new TransformGestureEvent(
++    TransformGestureEvent.GESTURE_PAN, true, false,
++    GesturePhase.UPDATE, 10, 20, 1, 1, 0, 5, -2);
++dispatchEvent(event);
++```
++
++This part provides script-created data only. It does not declare physical
++gesture support in Multitouch, open a device, synthesize gestures or
++alter the existing C recognizer. Native touch delivery remains exposed
++through its existing C APIs; host gesture delivery is a separate step.
++AIR-only later velocity and directional-tap features are deferred to their
++corresponding milestone. The diagnostic toString formatting is readable
++rather than an emulation of historical subclass formatting bugs.
++Physical devices, 3D stage position parity and platform routing remain open.
++
++Reference: [GestureEvent](https://docs.ruffle.rs/en_US/FlashPlatform/reference/actionscript/3/flash/events/GestureEvent.html),
++[TransformGestureEvent](https://docs.ruffle.rs/en_US/FlashPlatform/reference/actionscript/3/flash/events/TransformGestureEvent.html),
++[PressAndTapGestureEvent](https://docs.ruffle.rs/en_US/FlashPlatform/reference/actionscript/3/flash/events/PressAndTapGestureEvent.html).
+diff --git a/flashVM/doc/AVM2_GESTURE_EVENTS.ru.md b/flashVM/doc/AVM2_GESTURE_EVENTS.ru.md
+new file mode 100644
+--- /dev/null
++++ b/flashVM/doc/AVM2_GESTURE_EVENTS.ru.md
+@@ -0,0 +1,50 @@
++# Player 10.1 · События жестов, созданные скриптом (R09)
++
++[English](AVM2_GESTURE_EVENTS.md) · [Multitouch](AVM2_MULTITOUCH.ru.md) ·
++[TouchEvent](AVM2_TOUCH_EVENT.ru.md) ·
++[Урок AS3](../examples/actionscript/swf10_gesture_events/README.ru.md)
++
++До загрузки SWF 10 выберите профиль FP10.1. Единый нативный диспетчер
++событий принимает GestureEvent, TransformGestureEvent и
++PressAndTapGestureEvent. Два конкретных подкласса наследуют GestureEvent,
++а он — Event. GesturePhase предоставляет ALL, BEGIN, UPDATE и END:
++строки all, begin, update и end.
++
++| Класс | Собственные данные и константы |
++| --- | --- |
++| GestureEvent | phase (String или null), localX/localY, stageX/stageY (вычисляемые, только чтение), модификаторы; GESTURE_TWO_FINGER_TAP |
++| TransformGestureEvent | scaleX/scaleY, rotation, offsetX/offsetY; GESTURE_PAN, GESTURE_ROTATE, GESTURE_SWIPE, GESTURE_ZOOM |
++| PressAndTapGestureEvent | tapLocalX/tapLocalY, tapStageX/tapStageY (вычисляемые, только чтение); GESTURE_PRESS_AND_TAP |
++
++Скалярные поля (кроме координат сцены) доступны для записи. Начальные
++числа координат, угла и смещения равны нулю, масштаб — единице.
++Поля событий хранятся в тех же управляемых слотах и обслуживаются
++общим диспетчером C++98, как MouseEvent и TouchEvent. Копии сохраняют
++данные, но не прежнюю цель и состояние доставки. updateAfterEvent
++использует прежний запрос перерисовки. При доставке скриптового события
++объекту сцены обе локальные точки преобразуются его мировой матрицей.
++Обе VM используют одинаковые проверенные операции событий; отдельной
++реализации JIT не требуется.
++
++```actionscript
++import flash.events.GesturePhase;
++import flash.events.TransformGestureEvent;
++
++var event:TransformGestureEvent = new TransformGestureEvent(
++    TransformGestureEvent.GESTURE_PAN, true, false,
++    GesturePhase.UPDATE, 10, 20, 1, 1, 0, 5, -2);
++dispatchEvent(event);
++```
++
++Эта часть предоставляет данные событий скрипта. Она не заявляет
++аппаратную поддержку жестов в Multitouch, не открывает устройства,
++не синтезирует жесты и не меняет прежний распознаватель C. Явная доставка
++касаний остаётся в существующих C API; доставка жестов хоста — отдельный
++шаг. Более поздние AIR velocity и directional tap отложены до их этапа.
++Диагностическая строка toString читаема, а не воспроизводит исторические
++ошибки формата подклассов. Физические устройства, точные координаты
++при 3D и платформенная маршрутизация остаются открытыми.
++
++Справка: [GestureEvent](https://docs.ruffle.rs/en_US/FlashPlatform/reference/actionscript/3/flash/events/GestureEvent.html),
++[TransformGestureEvent](https://docs.ruffle.rs/en_US/FlashPlatform/reference/actionscript/3/flash/events/TransformGestureEvent.html),
++[PressAndTapGestureEvent](https://docs.ruffle.rs/en_US/FlashPlatform/reference/actionscript/3/flash/events/PressAndTapGestureEvent.html).
+diff --git a/flashVM/examples/actionscript/swf10_gesture_events/README.md b/flashVM/examples/actionscript/swf10_gesture_events/README.md
+new file mode 100644
+--- /dev/null
++++ b/flashVM/examples/actionscript/swf10_gesture_events/README.md
+@@ -0,0 +1,23 @@
++# SWF 10 · AS3 gesture events
++
++[Русский](README.ru.md) · [API](../../../doc/AVM2_GESTURE_EVENTS.md) ·
++[Source](GestureMovie.as) · [Trace](GestureMovie.trace.txt)
++
++The movie uses native gesture constructors and constants, checks
++inheritance and independent field writes after cloning, and dispatches
++a second-point event from a translated MovieClip to its parent. Stage
++coordinates reflect the MovieClip translation; updateAfterEvent is called.
++The movie uses native classes, not guest replacements.
++
++Configure tests with `-DFVM_RUFFLE_ASC_ROOT=/path/to/ruffle`.
++In the build directory:
++
++```sh
++cmake --build . --target flashvm_tests_avm2_gesture_events
++ctest -R '^flashvm_tests_avm2_gesture_events(_swf9)?$' -V
++```
++
++Covers optimized and unoptimized ASC, two SWF containers, earlier-profile
++exclusion, interpreter, native JIT without fallback when available, and GC.
++Without ASC: explicit skip 77. SWF/ABC stay in the build tree. This is not
++a physical recognizer test.
+diff --git a/flashVM/examples/actionscript/swf10_gesture_events/README.ru.md b/flashVM/examples/actionscript/swf10_gesture_events/README.ru.md
+new file mode 100644
+--- /dev/null
++++ b/flashVM/examples/actionscript/swf10_gesture_events/README.ru.md
+@@ -0,0 +1,23 @@
++# SWF 10 · События жестов AS3
++
++[English](README.md) · [API](../../../doc/AVM2_GESTURE_EVENTS.ru.md) ·
++[Исходник](GestureMovie.as) · [Трасса](GestureMovie.trace.txt)
++
++Фильм использует константы и конструкторы событий жестов, проверяет
++наследование, копирование и независимую запись полей. Событие второй
++точки проходит путь от дочернего MovieClip к родителю; координаты
++сцены учитывают перенос MovieClip, вызывается updateAfterEvent.
++Используются реальные нативные классы, а не их копии на AS3.
++
++Настройте сборку с тестами и `-DFVM_RUFFLE_ASC_ROOT=/path/to/ruffle`.
++В каталоге сборки:
++
++```sh
++cmake --build . --target flashvm_tests_avm2_gesture_events
++ctest -R '^flashvm_tests_avm2_gesture_events(_swf9)?$' -V
++```
++
++Проверяются оптимизированный и неоптимизированный ASC, два контейнера,
++отказ прежних профилей, интерпретатор, JIT (нативные входы без fallback
++при его наличии) и GC. Без ASC пропуск 77. SWF и ABC — только в сборке.
++Это не тест аппаратного распознавателя.
+diff --git a/ide/reference/as3/en/flash.events.GestureEvent.md b/ide/reference/as3/en/flash.events.GestureEvent.md
+new file mode 100644
+--- /dev/null
++++ b/ide/reference/as3/en/flash.events.GestureEvent.md
+@@ -0,0 +1,32 @@
++# flash.events.GestureEvent
++
++[Русский](../ru/flash.events.GestureEvent.md)
++
++Native FP10.1/SWF10 gesture event derived from Event. Script can construct and dispatch instances through the common Event dispatcher.
++
++## Constants
++
++- [GESTURE_TWO_FINGER_TAP](flash.events.GestureEvent.GESTURE_TWO_FINGER_TAP.md)
 +
 +## Properties
 +
-+- [inputMode](flash.ui.Multitouch.inputMode.md)
-+- [maxTouchPoints](flash.ui.Multitouch.maxTouchPoints.md)
-+- [supportsTouchEvents](flash.ui.Multitouch.supportsTouchEvents.md)
-+- [supportsGestureEvents](flash.ui.Multitouch.supportsGestureEvents.md)
-+- [supportedGestures](flash.ui.Multitouch.supportedGestures.md)
++- [phase](flash.events.GestureEvent.phase.md)
++- [localX](flash.events.GestureEvent.localX.md)
++- [localY](flash.events.GestureEvent.localY.md)
++- [stageX](flash.events.GestureEvent.stageX.md)
++- [stageY](flash.events.GestureEvent.stageY.md)
++- [ctrlKey](flash.events.GestureEvent.ctrlKey.md)
++- [altKey](flash.events.GestureEvent.altKey.md)
++- [shiftKey](flash.events.GestureEvent.shiftKey.md)
++- [commandKey](flash.events.GestureEvent.commandKey.md)
++- [controlKey](flash.events.GestureEvent.controlKey.md)
 +
-+The initial inputMode is gesture. Explicit C contact delivery does not update the mouse pointer. The host reads the requested mode before routing real events; gesture event delivery is not implemented yet.
++## Methods
 +
-+## Example
++- [clone](flash.events.GestureEvent.clone.md)
++- [toString](flash.events.GestureEvent.toString.md)
++- [updateAfterEvent](flash.events.GestureEvent.updateAfterEvent.md)
 +
-+```actionscript
-+import flash.ui.Multitouch;
-+import flash.ui.MultitouchInputMode;
++Physical recognition and explicit host gesture delivery are not implemented yet; this stage verifies script-created events.
 +
-+if (Multitouch.supportsTouchEvents) {
-+    Multitouch.inputMode = MultitouchInputMode.TOUCH_POINT;
-+}
-+trace(Multitouch.maxTouchPoints);
-+```
-+
-+[Modes](flash.ui.MultitouchInputMode.md) · [Host API](../../../../flashVM/doc/AVM2_MULTITOUCH.md) · [Runnable example](../../../../flashVM/examples/actionscript/swf10_multitouch/README.md)
-diff --git a/ide/reference/as3/en/flash.ui.MultitouchInputMode.md b/ide/reference/as3/en/flash.ui.MultitouchInputMode.md
++[API contract](../../../../flashVM/doc/AVM2_GESTURE_EVENTS.md) · [Runnable example](../../../../flashVM/examples/actionscript/swf10_gesture_events/README.md)
+diff --git a/ide/reference/as3/ru/flash.events.GestureEvent.md b/ide/reference/as3/ru/flash.events.GestureEvent.md
 new file mode 100644
 --- /dev/null
-+++ b/ide/reference/as3/en/flash.ui.MultitouchInputMode.md
-@@ -0,0 +1,18 @@
-+# flash.ui.MultitouchInputMode
++++ b/ide/reference/as3/ru/flash.events.GestureEvent.md
+@@ -0,0 +1,32 @@
++# flash.events.GestureEvent
 +
-+[Русский](../ru/flash.ui.MultitouchInputMode.md)
++[English](../en/flash.events.GestureEvent.md)
 +
-+Static FP10.1/SWF10 string options for the input-mode request. Assign them to Multitouch.inputMode; real device-event routing belongs to the host.
++Нативное событие жеста FP10.1/SWF10, наследует Event. Скрипт может создавать и доставлять экземпляры через общий диспетчер Event.
 +
-+- [NONE](flash.ui.MultitouchInputMode.NONE.md)
-+- [GESTURE](flash.ui.MultitouchInputMode.GESTURE.md)
-+- [TOUCH_POINT](flash.ui.MultitouchInputMode.TOUCH_POINT.md)
++## Константы
 +
-+```actionscript
-+import flash.ui.Multitouch;
-+import flash.ui.MultitouchInputMode;
-+
-+Multitouch.inputMode = MultitouchInputMode.TOUCH_POINT;
-+```
-+
-+[Multitouch](flash.ui.Multitouch.md) · [Host API](../../../../flashVM/doc/AVM2_MULTITOUCH.md)
-diff --git a/ide/reference/as3/ru/flash.ui.Multitouch.md b/ide/reference/as3/ru/flash.ui.Multitouch.md
-new file mode 100644
---- /dev/null
-+++ b/ide/reference/as3/ru/flash.ui.Multitouch.md
-@@ -0,0 +1,29 @@
-+# flash.ui.Multitouch
-+
-+[English](../en/flash.ui.Multitouch.md)
-+
-+Статический класс FP10.1/SWF10. Хранит запрос режима ввода отдельно для каждого контекста VM и сообщает возможности, явно заявленные хостом. Не опрашивает физические устройства. Создать экземпляр класса нельзя.
++- [GESTURE_TWO_FINGER_TAP](flash.events.GestureEvent.GESTURE_TWO_FINGER_TAP.md)
 +
 +## Свойства
 +
-+- [inputMode](flash.ui.Multitouch.inputMode.md)
-+- [maxTouchPoints](flash.ui.Multitouch.maxTouchPoints.md)
-+- [supportsTouchEvents](flash.ui.Multitouch.supportsTouchEvents.md)
-+- [supportsGestureEvents](flash.ui.Multitouch.supportsGestureEvents.md)
-+- [supportedGestures](flash.ui.Multitouch.supportedGestures.md)
++- [phase](flash.events.GestureEvent.phase.md)
++- [localX](flash.events.GestureEvent.localX.md)
++- [localY](flash.events.GestureEvent.localY.md)
++- [stageX](flash.events.GestureEvent.stageX.md)
++- [stageY](flash.events.GestureEvent.stageY.md)
++- [ctrlKey](flash.events.GestureEvent.ctrlKey.md)
++- [altKey](flash.events.GestureEvent.altKey.md)
++- [shiftKey](flash.events.GestureEvent.shiftKey.md)
++- [commandKey](flash.events.GestureEvent.commandKey.md)
++- [controlKey](flash.events.GestureEvent.controlKey.md)
 +
-+Начальное значение inputMode — gesture. Явная доставка контактов C API не меняет указатель мыши. Хост читает запрос режима перед преобразованием реальных событий; жестовые события ещё не доставляются.
++## Методы
 +
-+## Пример
++- [clone](flash.events.GestureEvent.clone.md)
++- [toString](flash.events.GestureEvent.toString.md)
++- [updateAfterEvent](flash.events.GestureEvent.updateAfterEvent.md)
 +
-+```actionscript
-+import flash.ui.Multitouch;
-+import flash.ui.MultitouchInputMode;
++Физическое распознавание и явная доставка жестов хостом ещё не реализованы; этот этап проверяет события скрипта.
 +
-+if (Multitouch.supportsTouchEvents) {
-+    Multitouch.inputMode = MultitouchInputMode.TOUCH_POINT;
-+}
-+trace(Multitouch.maxTouchPoints);
-+```
-+
-+[Режимы](flash.ui.MultitouchInputMode.md) · [API хоста](../../../../flashVM/doc/AVM2_MULTITOUCH.ru.md) · [Запускаемый пример](../../../../flashVM/examples/actionscript/swf10_multitouch/README.ru.md)
-diff --git a/ide/reference/as3/ru/flash.ui.MultitouchInputMode.md b/ide/reference/as3/ru/flash.ui.MultitouchInputMode.md
++[Контракт API](../../../../flashVM/doc/AVM2_GESTURE_EVENTS.ru.md) · [Запускаемый пример](../../../../flashVM/examples/actionscript/swf10_gesture_events/README.ru.md)
+diff --git a/ide/reference/as3/en/flash.events.TransformGestureEvent.md b/ide/reference/as3/en/flash.events.TransformGestureEvent.md
 new file mode 100644
 --- /dev/null
-+++ b/ide/reference/as3/ru/flash.ui.MultitouchInputMode.md
-@@ -0,0 +1,18 @@
-+# flash.ui.MultitouchInputMode
++++ b/ide/reference/as3/en/flash.events.TransformGestureEvent.md
+@@ -0,0 +1,31 @@
++# flash.events.TransformGestureEvent
 +
-+[English](../en/flash.ui.MultitouchInputMode.md)
++[Русский](../ru/flash.events.TransformGestureEvent.md)
 +
-+Статические строковые значения FP10.1/SWF10 для запроса режима ввода. Присваиваются Multitouch.inputMode; преобразование событий реального устройства выполняет хост.
++Native FP10.1/SWF10 gesture event derived from GestureEvent. Script can construct and dispatch instances through the common Event dispatcher.
 +
-+- [NONE](flash.ui.MultitouchInputMode.NONE.md)
-+- [GESTURE](flash.ui.MultitouchInputMode.GESTURE.md)
-+- [TOUCH_POINT](flash.ui.MultitouchInputMode.TOUCH_POINT.md)
++[GestureEvent](flash.events.GestureEvent.md) · [GesturePhase](flash.events.GesturePhase.md)
 +
-+```actionscript
-+import flash.ui.Multitouch;
-+import flash.ui.MultitouchInputMode;
++## Constants
 +
-+Multitouch.inputMode = MultitouchInputMode.TOUCH_POINT;
-+```
++- [GESTURE_PAN](flash.events.TransformGestureEvent.GESTURE_PAN.md)
++- [GESTURE_ROTATE](flash.events.TransformGestureEvent.GESTURE_ROTATE.md)
++- [GESTURE_SWIPE](flash.events.TransformGestureEvent.GESTURE_SWIPE.md)
++- [GESTURE_ZOOM](flash.events.TransformGestureEvent.GESTURE_ZOOM.md)
 +
-+[Multitouch](flash.ui.Multitouch.md) · [API хоста](../../../../flashVM/doc/AVM2_MULTITOUCH.ru.md)
++## Properties
++
++- [scaleX](flash.events.TransformGestureEvent.scaleX.md)
++- [scaleY](flash.events.TransformGestureEvent.scaleY.md)
++- [rotation](flash.events.TransformGestureEvent.rotation.md)
++- [offsetX](flash.events.TransformGestureEvent.offsetX.md)
++- [offsetY](flash.events.TransformGestureEvent.offsetY.md)
++
++## Methods
++
++- [clone](flash.events.TransformGestureEvent.clone.md)
++- [toString](flash.events.TransformGestureEvent.toString.md)
++
++Physical recognition and explicit host gesture delivery are not implemented yet; this stage verifies script-created events.
++
++[API contract](../../../../flashVM/doc/AVM2_GESTURE_EVENTS.md) · [Runnable example](../../../../flashVM/examples/actionscript/swf10_gesture_events/README.md)
+diff --git a/ide/reference/as3/ru/flash.events.TransformGestureEvent.md b/ide/reference/as3/ru/flash.events.TransformGestureEvent.md
+new file mode 100644
+--- /dev/null
++++ b/ide/reference/as3/ru/flash.events.TransformGestureEvent.md
+@@ -0,0 +1,31 @@
++# flash.events.TransformGestureEvent
++
++[English](../en/flash.events.TransformGestureEvent.md)
++
++Нативное событие жеста FP10.1/SWF10, наследует GestureEvent. Скрипт может создавать и доставлять экземпляры через общий диспетчер Event.
++
++[GestureEvent](flash.events.GestureEvent.md) · [GesturePhase](flash.events.GesturePhase.md)
++
++## Константы
++
++- [GESTURE_PAN](flash.events.TransformGestureEvent.GESTURE_PAN.md)
++- [GESTURE_ROTATE](flash.events.TransformGestureEvent.GESTURE_ROTATE.md)
++- [GESTURE_SWIPE](flash.events.TransformGestureEvent.GESTURE_SWIPE.md)
++- [GESTURE_ZOOM](flash.events.TransformGestureEvent.GESTURE_ZOOM.md)
++
++## Свойства
++
++- [scaleX](flash.events.TransformGestureEvent.scaleX.md)
++- [scaleY](flash.events.TransformGestureEvent.scaleY.md)
++- [rotation](flash.events.TransformGestureEvent.rotation.md)
++- [offsetX](flash.events.TransformGestureEvent.offsetX.md)
++- [offsetY](flash.events.TransformGestureEvent.offsetY.md)
++
++## Методы
++
++- [clone](flash.events.TransformGestureEvent.clone.md)
++- [toString](flash.events.TransformGestureEvent.toString.md)
++
++Физическое распознавание и явная доставка жестов хостом ещё не реализованы; этот этап проверяет события скрипта.
++
++[Контракт API](../../../../flashVM/doc/AVM2_GESTURE_EVENTS.ru.md) · [Запускаемый пример](../../../../flashVM/examples/actionscript/swf10_gesture_events/README.ru.md)
+diff --git a/ide/reference/as3/en/flash.events.PressAndTapGestureEvent.md b/ide/reference/as3/en/flash.events.PressAndTapGestureEvent.md
+new file mode 100644
+--- /dev/null
++++ b/ide/reference/as3/en/flash.events.PressAndTapGestureEvent.md
+@@ -0,0 +1,27 @@
++# flash.events.PressAndTapGestureEvent
++
++[Русский](../ru/flash.events.PressAndTapGestureEvent.md)
++
++Native FP10.1/SWF10 gesture event derived from GestureEvent. Script can construct and dispatch instances through the common Event dispatcher.
++
++[GestureEvent](flash.events.GestureEvent.md) · [GesturePhase](flash.events.GesturePhase.md)
++
++## Constants
++
++- [GESTURE_PRESS_AND_TAP](flash.events.PressAndTapGestureEvent.GESTURE_PRESS_AND_TAP.md)
++
++## Properties
++
++- [tapLocalX](flash.events.PressAndTapGestureEvent.tapLocalX.md)
++- [tapLocalY](flash.events.PressAndTapGestureEvent.tapLocalY.md)
++- [tapStageX](flash.events.PressAndTapGestureEvent.tapStageX.md)
++- [tapStageY](flash.events.PressAndTapGestureEvent.tapStageY.md)
++
++## Methods
++
++- [clone](flash.events.PressAndTapGestureEvent.clone.md)
++- [toString](flash.events.PressAndTapGestureEvent.toString.md)
++
++Physical recognition and explicit host gesture delivery are not implemented yet; this stage verifies script-created events.
++
++[API contract](../../../../flashVM/doc/AVM2_GESTURE_EVENTS.md) · [Runnable example](../../../../flashVM/examples/actionscript/swf10_gesture_events/README.md)
+diff --git a/ide/reference/as3/ru/flash.events.PressAndTapGestureEvent.md b/ide/reference/as3/ru/flash.events.PressAndTapGestureEvent.md
+new file mode 100644
+--- /dev/null
++++ b/ide/reference/as3/ru/flash.events.PressAndTapGestureEvent.md
+@@ -0,0 +1,27 @@
++# flash.events.PressAndTapGestureEvent
++
++[English](../en/flash.events.PressAndTapGestureEvent.md)
++
++Нативное событие жеста FP10.1/SWF10, наследует GestureEvent. Скрипт может создавать и доставлять экземпляры через общий диспетчер Event.
++
++[GestureEvent](flash.events.GestureEvent.md) · [GesturePhase](flash.events.GesturePhase.md)
++
++## Константы
++
++- [GESTURE_PRESS_AND_TAP](flash.events.PressAndTapGestureEvent.GESTURE_PRESS_AND_TAP.md)
++
++## Свойства
++
++- [tapLocalX](flash.events.PressAndTapGestureEvent.tapLocalX.md)
++- [tapLocalY](flash.events.PressAndTapGestureEvent.tapLocalY.md)
++- [tapStageX](flash.events.PressAndTapGestureEvent.tapStageX.md)
++- [tapStageY](flash.events.PressAndTapGestureEvent.tapStageY.md)
++
++## Методы
++
++- [clone](flash.events.PressAndTapGestureEvent.clone.md)
++- [toString](flash.events.PressAndTapGestureEvent.toString.md)
++
++Физическое распознавание и явная доставка жестов хостом ещё не реализованы; этот этап проверяет события скрипта.
++
++[Контракт API](../../../../flashVM/doc/AVM2_GESTURE_EVENTS.ru.md) · [Запускаемый пример](../../../../flashVM/examples/actionscript/swf10_gesture_events/README.ru.md)
+diff --git a/ide/reference/as3/en/flash.events.GesturePhase.md b/ide/reference/as3/en/flash.events.GesturePhase.md
+new file mode 100644
+--- /dev/null
++++ b/ide/reference/as3/en/flash.events.GesturePhase.md
+@@ -0,0 +1,16 @@
++# flash.events.GesturePhase
++
++[Русский](../ru/flash.events.GesturePhase.md)
++
++Static gesture phase strings in FP10.1/SWF10.
++
++## Constants
++
++- [ALL](flash.events.GesturePhase.ALL.md)
++- [BEGIN](flash.events.GesturePhase.BEGIN.md)
++- [END](flash.events.GesturePhase.END.md)
++- [UPDATE](flash.events.GesturePhase.UPDATE.md)
++
++Physical recognition and explicit host gesture delivery are not implemented yet; this stage verifies script-created events.
++
++[API contract](../../../../flashVM/doc/AVM2_GESTURE_EVENTS.md) · [Runnable example](../../../../flashVM/examples/actionscript/swf10_gesture_events/README.md)
+diff --git a/ide/reference/as3/ru/flash.events.GesturePhase.md b/ide/reference/as3/ru/flash.events.GesturePhase.md
+new file mode 100644
+--- /dev/null
++++ b/ide/reference/as3/ru/flash.events.GesturePhase.md
+@@ -0,0 +1,16 @@
++# flash.events.GesturePhase
++
++[English](../en/flash.events.GesturePhase.md)
++
++Статические строковые константы фаз жеста в FP10.1/SWF10.
++
++## Константы
++
++- [ALL](flash.events.GesturePhase.ALL.md)
++- [BEGIN](flash.events.GesturePhase.BEGIN.md)
++- [END](flash.events.GesturePhase.END.md)
++- [UPDATE](flash.events.GesturePhase.UPDATE.md)
++
++Физическое распознавание и явная доставка жестов хостом ещё не реализованы; этот этап проверяет события скрипта.
++
++[Контракт API](../../../../flashVM/doc/AVM2_GESTURE_EVENTS.ru.md) · [Запускаемый пример](../../../../flashVM/examples/actionscript/swf10_gesture_events/README.ru.md)
+diff --git a/ide/reference/as3/flashvm.tsv b/ide/reference/as3/flashvm.tsv
+--- a/ide/reference/as3/flashvm.tsv
++++ b/ide/reference/as3/flashvm.tsv
+@@ -341,3 +341,39 @@
+ flash.ui.MultitouchInputMode.NONE	constant	static	NONE:String = "none"	AVM2_MULTITOUCH
+ flash.ui.MultitouchInputMode.GESTURE	constant	static	GESTURE:String = "gesture"	AVM2_MULTITOUCH
+ flash.ui.MultitouchInputMode.TOUCH_POINT	constant	static	TOUCH_POINT:String = "touchPoint"	AVM2_MULTITOUCH
++flash.events.GestureEvent.phase	property	instance	phase:String	AVM2_GESTURE_EVENTS
++flash.events.GestureEvent.localX	property	instance	localX:Number	AVM2_GESTURE_EVENTS
++flash.events.GestureEvent.localY	property	instance	localY:Number	AVM2_GESTURE_EVENTS
++flash.events.GestureEvent.stageX	property	instance	stageX:Number	AVM2_GESTURE_EVENTS
++flash.events.GestureEvent.stageY	property	instance	stageY:Number	AVM2_GESTURE_EVENTS
++flash.events.GestureEvent.ctrlKey	property	instance	ctrlKey:Boolean	AVM2_GESTURE_EVENTS
++flash.events.GestureEvent.altKey	property	instance	altKey:Boolean	AVM2_GESTURE_EVENTS
++flash.events.GestureEvent.shiftKey	property	instance	shiftKey:Boolean	AVM2_GESTURE_EVENTS
++flash.events.GestureEvent.commandKey	property	instance	commandKey:Boolean	AVM2_GESTURE_EVENTS
++flash.events.GestureEvent.controlKey	property	instance	controlKey:Boolean	AVM2_GESTURE_EVENTS
++flash.events.GestureEvent.GESTURE_TWO_FINGER_TAP	constant	static	GESTURE_TWO_FINGER_TAP:String = "gestureTwoFingerTap"	AVM2_GESTURE_EVENTS
++flash.events.GestureEvent.clone	method	instance	clone():Event	AVM2_GESTURE_EVENTS
++flash.events.GestureEvent.toString	method	instance	toString():String	AVM2_GESTURE_EVENTS
++flash.events.GestureEvent.updateAfterEvent	method	instance	updateAfterEvent():void	AVM2_GESTURE_EVENTS
++flash.events.TransformGestureEvent.scaleX	property	instance	scaleX:Number	AVM2_GESTURE_EVENTS
++flash.events.TransformGestureEvent.scaleY	property	instance	scaleY:Number	AVM2_GESTURE_EVENTS
++flash.events.TransformGestureEvent.rotation	property	instance	rotation:Number	AVM2_GESTURE_EVENTS
++flash.events.TransformGestureEvent.offsetX	property	instance	offsetX:Number	AVM2_GESTURE_EVENTS
++flash.events.TransformGestureEvent.offsetY	property	instance	offsetY:Number	AVM2_GESTURE_EVENTS
++flash.events.TransformGestureEvent.GESTURE_PAN	constant	static	GESTURE_PAN:String = "gesturePan"	AVM2_GESTURE_EVENTS
++flash.events.TransformGestureEvent.GESTURE_ROTATE	constant	static	GESTURE_ROTATE:String = "gestureRotate"	AVM2_GESTURE_EVENTS
++flash.events.TransformGestureEvent.GESTURE_SWIPE	constant	static	GESTURE_SWIPE:String = "gestureSwipe"	AVM2_GESTURE_EVENTS
++flash.events.TransformGestureEvent.GESTURE_ZOOM	constant	static	GESTURE_ZOOM:String = "gestureZoom"	AVM2_GESTURE_EVENTS
++flash.events.TransformGestureEvent.clone	method	instance	clone():Event	AVM2_GESTURE_EVENTS
++flash.events.TransformGestureEvent.toString	method	instance	toString():String	AVM2_GESTURE_EVENTS
++flash.events.PressAndTapGestureEvent.tapLocalX	property	instance	tapLocalX:Number	AVM2_GESTURE_EVENTS
++flash.events.PressAndTapGestureEvent.tapLocalY	property	instance	tapLocalY:Number	AVM2_GESTURE_EVENTS
++flash.events.PressAndTapGestureEvent.tapStageX	property	instance	tapStageX:Number	AVM2_GESTURE_EVENTS
++flash.events.PressAndTapGestureEvent.tapStageY	property	instance	tapStageY:Number	AVM2_GESTURE_EVENTS
++flash.events.PressAndTapGestureEvent.GESTURE_PRESS_AND_TAP	constant	static	GESTURE_PRESS_AND_TAP:String = "gesturePressAndTap"	AVM2_GESTURE_EVENTS
++flash.events.PressAndTapGestureEvent.clone	method	instance	clone():Event	AVM2_GESTURE_EVENTS
++flash.events.PressAndTapGestureEvent.toString	method	instance	toString():String	AVM2_GESTURE_EVENTS
++flash.events.GesturePhase.ALL	constant	static	ALL:String = "all"	AVM2_GESTURE_EVENTS
++flash.events.GesturePhase.BEGIN	constant	static	BEGIN:String = "begin"	AVM2_GESTURE_EVENTS
++flash.events.GesturePhase.END	constant	static	END:String = "end"	AVM2_GESTURE_EVENTS
++flash.events.GesturePhase.UPDATE	constant	static	UPDATE:String = "update"	AVM2_GESTURE_EVENTS
+diff --git a/ide/as3_reference_api.py b/ide/as3_reference_api.py
+--- a/ide/as3_reference_api.py
++++ b/ide/as3_reference_api.py
+@@ -6,7 +6,7 @@
+ from pathlib import Path
+ import re
+ 
+-from as3_reference_examples import OPERATIONS
++from as3_reference_examples import ARRAY_FLAGS, CONSTANT_FAMILIES, OPERATIONS, constant_example
+ from reference_parameters import declaration_parameters, parameter_note
+ 
+ DATA = Path(__file__).with_name("reference") / "as3"  # Checked declarations / проверенные объявления.
+@@ -71,44 +71,6 @@
+     "child": ("Display object to place or remove.", "Объект отображения, который добавляется или удаляется."),
+ }
+ 
+-ARRAY_FLAGS = {  # Each sorting flag changes a different part of the call contract.
+-    "CASEINSENSITIVE": ("Ignores case in string comparisons.", "Игнорирует регистр при сравнении строк.", '["Z", "a"]', "a,Z"),
+-    "DESCENDING": ("Orders larger values before smaller values.", "Ставит большие значения перед меньшими.", "[2, 1, 3]", "3,2,1"),
+-    "UNIQUESORT": ("Causes sorting to return 0 and keep the original array when two keys compare equal.",
+-                  "Если два ключа равны, сортировка возвращает 0 и сохраняет исходный массив.", "[2, 1, 2]", "0"),
+-    "RETURNINDEXEDARRAY": ("Returns the ordered indices without rearranging the array.",
+-                           "Возвращает упорядоченные индексы, не переставляя элементы массива.", "[2, 1, 3]", "1,0,2"),
+-    "NUMERIC": ("Uses numeric rather than string comparison.", "Сравнивает числа по значениям.", "[20, 3, 10]", "3,10,20"),
+-}
+-
+-CONSTANT_FAMILIES = {  # Purpose shared across options of one concrete AS3 type.
+-    "BitmapDataChannel": ("Bit selecting a component in pixel channel operations.",
+-                          "Бит, выбирающий компонент при операциях с каналами пикселей."),
+-    "BlendMode": ("Compositing mode assigned to a display object's blendMode property.",
+-                  "Режим композиции для свойства blendMode объекта отображения."),
+-    "MultitouchInputMode": ("Requested device routing policy for Multitouch.inputMode.",
+-                            "Запрашиваемая политика устройства для Multitouch.inputMode."),
+-    "StageAlign": ("Alignment value for Stage.align.", "Значение выравнивания для Stage.align."),
+-    "StageScaleMode": ("Scaling policy for Stage.scaleMode.", "Политика масштабирования для Stage.scaleMode."),
+-    "StageQuality": ("Rendering quality option for Stage.quality.", "Режим качества отрисовки для Stage.quality."),
+-    "TextFieldType": ("Controls whether a TextField is display-only or editable.",
+-                      "Задаёт режим TextField: отображение или редактирование."),
+-    "TextFormatAlign": ("Paragraph alignment assigned to TextFormat.align.",
+-                        "Выравнивание абзаца для TextFormat.align."),
+-    "URLRequestMethod": ("HTTP method assigned to URLRequest.method.", "Метод HTTP для свойства URLRequest.method."),
+-    "URLLoaderDataFormat": ("Result representation selected through URLLoader.dataFormat.",
+-                            "Представление результата, выбираемое свойством URLLoader.dataFormat."),
+-    "Keyboard": ("Key code compared with KeyboardEvent.keyCode.", "Код клавиши для сравнения с KeyboardEvent.keyCode."),
+-    "Endian": ("Byte order assigned to ByteArray.endian.", "Порядок байтов для ByteArray.endian."),
+-    "ObjectEncoding": ("AMF format assigned to objectEncoding for serialization.",
+-                       "Формат AMF, который задают через objectEncoding для сериализации."),
+-    "EventPhase": ("Propagation phase read from Event.eventPhase.", "Фаза распространения из Event.eventPhase."),
+-    "Math": ("Numeric constant defined by the Math class.", "Числовая константа класса Math."),
+-    "ShaderParameterType": ("PBJ parameter type name.", "Имя типа параметра PBJ."),
+-    "ShaderPrecision": ("Stored shader precision selector.", "Сохраняемый селектор точности шейдера."),
+-}
+-
+-
+ @dataclass(frozen=True)
+ class Declaration:
+     """One public API declaration. / Одно публичное объявление API."""
+@@ -199,50 +161,6 @@
+         f"function call{member[0].upper() + member[1:]}({', '.join(declarations_)}):{result} {{\n    {statement}\n}}")
+ 
+ 
+-# EN: Use each constant in its actual option, listener or sampled-object context.
+-# RU: Использовать константу в её реальном контексте параметра, события или образца.
+-def constant_example(name, declaration):
+-    owner, _, member = name.rpartition(".")
+-    short = owner.rsplit(".", 1)[-1]
+-    import_ = f"import {owner};\n" if "." in owner else ""
+-    if owner == "Array" and member in ARRAY_FLAGS:
+-        _, _, items, result = ARRAY_FLAGS[member]
+-        return f"var items:Array = {items};\nvar result:* = items.sort(Array.{member});\ntrace(result); // {result}"
+-    if declaration.scope == "instance":
+-        return f"{import_}function inspect(sample:{short}):void {{\n    trace(sample.{member});\n}}"
+-    if owner.startswith("flash.events.") and short.endswith("Event"):
+-        return (f"{import_}addEventListener({short}.{member}, function(event:{short}):void {{\n"
+-                "    trace(event.type);\n});")
+-    if short == "MultitouchInputMode":
+-        return (f"{import_}import flash.ui.Multitouch;\n"
+-                f"Multitouch.inputMode = {short}.{member};\ntrace(Multitouch.inputMode);")
+-    if short == "Keyboard":
+-        return (f"{import_}import flash.events.KeyboardEvent;\n"
+-                "function isPressed(event:KeyboardEvent):Boolean {\n"
+-                f"    return event.keyCode == Keyboard.{member};\n}}")
+-    if short == "Endian":
+-        return f"{import_}import flash.utils.ByteArray;\nvar bytes:ByteArray = new ByteArray();\nbytes.endian = Endian.{member};"
+-    if short == "ObjectEncoding":
+-        return f"{import_}import flash.utils.ByteArray;\nvar bytes:ByteArray = new ByteArray();\nbytes.objectEncoding = ObjectEncoding.{member};"
+-    if short in {"URLRequestMethod", "URLLoaderDataFormat", "TextFieldType", "TextFormatAlign"}:
+-        receiver, property_, argument = {
+-            "URLRequestMethod": ("flash.net.URLRequest", "method", '"status"'),
+-            "URLLoaderDataFormat": ("flash.net.URLLoader", "dataFormat", ""),
+-            "TextFieldType": ("flash.text.TextField", "type", ""),
+-            "TextFormatAlign": ("flash.text.TextFormat", "align", ""),
+-        }[short]
+-        type_ = receiver.rsplit(".", 1)[-1]
+-        return (f"{import_}import {receiver};\nvar target:{type_} = new {type_}({argument});\n"
+-                f"target.{property_} = {short}.{member};")
+-    assignments = {
+-        "StageAlign": "stage.align", "StageScaleMode": "stage.scaleMode", "StageQuality": "stage.quality",
+-        "BlendMode": "blendMode", "StageDisplayState": "stage.displayState",
+-    }
+-    if short in assignments:
+-        return f"{import_}{assignments[short]} = {short}.{member};"
+-    return f"{import_}trace({short + '.' if short else ''}{member});"
+-
+-
+ # EN: Render an authored usage or a typed invocation consistent with the declaration.
+ # RU: Вывести авторский пример или типизированный вызов по объявлению.
+ def article_sections(name, declaration, ru, types):
+@@ -365,6 +283,17 @@
+             }
+             note = notes[member][0 if ru else 1]
+             example = f"import flash.ui.Multitouch;\ntrace(Multitouch.{member});"
++    elif owner in {"flash.events.GestureEvent", "flash.events.TransformGestureEvent", "flash.events.PressAndTapGestureEvent"}:
++        if member in {"stageX", "stageY", "tapStageX", "tapStageY"}:
++            syntax = syntax.split("\n", 1)[0]
++            intro = "Свойство только для чтения." if ru else "Read-only property."
++            note = ("Координата сцены в пикселях, вычисленная по матрице цели."
++                    if ru else "Stage coordinate in pixels computed from the target matrix.")
++        else:
++            note = ("Поле события жеста FP10.1, создаваемого скриптом."
++                    if ru else "Field of a script-created FP10.1 gesture event.")
++        example = (f"import {owner};\n"
++                   f"function inspect(sample:{short}):void {{\n    trace(sample.{member});\n}}")
+     elif owner == "flash.events.TouchEvent":
+         if member in {"stageX", "stageY"}:
+             syntax = syntax.split("\n", 1)[0]
 diff --git a/ide/tests/check_global_help.py b/ide/tests/check_global_help.py
 --- a/ide/tests/check_global_help.py
 +++ b/ide/tests/check_global_help.py
-@@ -60,6 +60,22 @@
-                 raise RuntimeError(f"missing 10.1 profile in {locale} TouchEvent article")
-             for member in expected_touch:
-                 read(prefix + "." + member + ".md")
-+        # EN: Verify static Multitouch classes, properties and mode constants.
-+        # RU: Проверить статические классы, свойства и константы Multitouch.
-+        modes = ("NONE", "GESTURE", "TOUCH_POINT")
-+        capabilities = ("inputMode", "maxTouchPoints", "supportsTouchEvents",
-+                        "supportsGestureEvents", "supportedGestures")
-+        for owner, members, kind in (
-+                ("flash.ui.Multitouch", capabilities, "property"),
-+                ("flash.ui.MultitouchInputMode", modes, "constant")):
-+            if as3.get(owner) != "class" or any(
-+                    as3.get(owner + "." + member) != kind for member in members):
-+                raise RuntimeError(f"incomplete {owner} catalogue")
-+            for locale in ("en", "ru"):
-+                prefix = f"reference/as3/{locale}/{owner}"
-+                read(prefix + ".md")
+@@ -76,6 +76,25 @@
+                 read(prefix + ".md")
+                 for member in members:
+                     read(prefix + "." + member + ".md")
++        # EN: Check gesture type and member ownership in both installed languages.
++        # RU: Проверить классы и владение членами жестов на двух языках.
++        gesture_classes = (
++            ("flash.events.GestureEvent", ("phase", "localX", "localY", "stageX", "stageY", "ctrlKey", "altKey", "shiftKey", "commandKey", "controlKey"), ("GESTURE_TWO_FINGER_TAP",), ("clone", "toString", "updateAfterEvent")),
++            ("flash.events.TransformGestureEvent", ("scaleX", "scaleY", "rotation", "offsetX", "offsetY"), ("GESTURE_PAN", "GESTURE_ROTATE", "GESTURE_SWIPE", "GESTURE_ZOOM"), ("clone", "toString")),
++            ("flash.events.PressAndTapGestureEvent", ("tapLocalX", "tapLocalY", "tapStageX", "tapStageY"), ("GESTURE_PRESS_AND_TAP",), ("clone", "toString")),
++            ("flash.events.GesturePhase", (), ("ALL", "BEGIN", "END", "UPDATE"), ()),
++        )
++        for owner, properties, constants, methods in gesture_classes:
++            if as3.get(owner) != "class":
++                raise RuntimeError(f"missing class {owner}")
++            for members, kind in ((properties, "property"), (constants, "constant"), (methods, "method")):
 +                for member in members:
-+                    read(prefix + "." + member + ".md")
++                    if as3.get(owner + "." + member) != kind:
++                        raise RuntimeError(f"missing {owner}.{member}")
++                    for locale in ("en", "ru"):
++                        read(f"reference/as3/{locale}/{owner}.{member}.md")
++            for locale in ("en", "ru"):
++                read(f"reference/as3/{locale}/{owner}.md")
          pairs, sources = inventory()
          rows = [line.split("\t") for line in read("global/sources.tsv").splitlines()]
          expected = {path.relative_to(ROOT).as_posix() for path in source_documents()}
-diff --git a/flashVM/doc/INPUT_QUEUE.md b/flashVM/doc/INPUT_QUEUE.md
---- a/flashVM/doc/INPUT_QUEUE.md
-+++ b/flashVM/doc/INPUT_QUEUE.md
-@@ -1,7 +1,9 @@
- # Deferred mixed input queue / Отложенная смешанная очередь ввода
- 
--## English contract (v0.603, wheel extension v0.606)
-+## English
- 
-+### English contract (v0.603, wheel extension v0.606)
-+
- `flashvm/input_queue.h` exposes one per-context FIFO for recognized gestures,
- primary Mouse transitions, wheel deltas, complete Key snapshots and explicit
- FP10.1 TouchEvent contacts. All variants preserve
-@@ -81,7 +83,9 @@
- [recognized gestures](../examples/embedding/input_queue/README.md).
- The latter's example.as is a future script-event sketch, not executable API.
- 
--## Русский контракт
-+## Русский
-+
-+### Русский контракт
- 
- С v0.603 один FIFO контекста сохраняет порядок распознанных жестов, Mouse и
- Key. В очереди только копии нативных данных, без указателей на managed-объекты,
 diff --git a/README.md b/README.md
 --- a/README.md
 +++ b/README.md
@@ -970,8 +1475,8 @@ diff --git a/README.md b/README.md
  
  [First steps / Первые шаги](README-FIRSTSTEPS.md) · [English](README-FIRSTSTEPS.en.md)
  
--Development version **0.2636**. [Русская версия](README.ru.md).
-+Development version **0.2637**. [Русская версия](README.ru.md).
+-Development version **0.2637**. [Русская версия](README.ru.md).
++Development version **0.2638**. [Русская версия](README.ru.md).
  [Source-only builds and binary policy](docs/SOURCE-ONLY.md)
  
  
@@ -982,8 +1487,8 @@ diff --git a/README.ru.md b/README.ru.md
  
  [First steps / Первые шаги](README-FIRSTSTEPS.md) · [English](README-FIRSTSTEPS.en.md)
  
--Версия разработки **0.2636**. [English](README.md).
-+Версия разработки **0.2637**. [English](README.md).
+-Версия разработки **0.2637**. [English](README.md).
++Версия разработки **0.2638**. [English](README.md).
  [Сборка из исходников и запрет бинарей в Git](docs/SOURCE-ONLY.ru.md)
  
  
@@ -994,8 +1499,8 @@ diff --git a/flashVM/README.md b/flashVM/README.md
  
  [Authored SWF text](doc/SWF_AUTHORED_TEXT.md) · [Buttons and Scale9](doc/SWF_BUTTON_GRID.md) · [Scene controls, masks and effects](doc/SWF_SCENE_CONTROLS.md) · [Embedded video](../examples/firststeps/video/README.md)
  
--[SWF 1–43 and Flash Player 1–32 history](doc/SWF_HISTORY.md) · [TouchEvent and host contacts](doc/AVM2_TOUCH_EVENT.md)
-+[SWF 1–43 and Flash Player 1–32 history](doc/SWF_HISTORY.md) · [TouchEvent and host contacts](doc/AVM2_TOUCH_EVENT.md) · [Multitouch](doc/AVM2_MULTITOUCH.md)
+-[SWF 1–43 and Flash Player 1–32 history](doc/SWF_HISTORY.md) · [TouchEvent and host contacts](doc/AVM2_TOUCH_EVENT.md) · [Multitouch](doc/AVM2_MULTITOUCH.md)
++[SWF 1–43 and Flash Player 1–32 history](doc/SWF_HISTORY.md) · [TouchEvent and host contacts](doc/AVM2_TOUCH_EVENT.md) · [Multitouch](doc/AVM2_MULTITOUCH.md) · [Gesture events](doc/AVM2_GESTURE_EVENTS.md)
  
  [ActionScript XML and LoadVars](doc/AVM1_XML_DATA.md) · [XMLSocket and LocalConnection](doc/AVM1_CONNECTIONS.md) · [MovieClipLoader](doc/AVM1_MOVIE_LOADER.md) · [Local SharedObject](doc/AVM1_SHARED_OBJECT.md) · [Display filters](doc/AVM1_DISPLAY_FILTERS.md) · [SWF 1–8 compatibility](doc/SWF8_ROADMAP.md) · [SWF 8 container services](doc/AVM1_HOST_SERVICES.md) · [SWF 9 and AVM2 roadmap](doc/AVM2_ROADMAP.md) · [Load SWF from AS3](doc/AVM2_SWF_LOADER.md) · [AS3 inheritance](doc/AVM2_INHERITANCE.md)
  
@@ -1003,8 +1508,8 @@ diff --git a/flashVM/README.md b/flashVM/README.md
  
  [Source-only builds and binary policy](../docs/SOURCE-ONLY.md)
  
--Development version **0.2636** (see [VERSION.txt](VERSION.txt)). New commit subjects
-+Development version **0.2637** (see [VERSION.txt](VERSION.txt)). New commit subjects
+-Development version **0.2637** (see [VERSION.txt](VERSION.txt)). New commit subjects
++Development version **0.2638** (see [VERSION.txt](VERSION.txt)). New commit subjects
  start with `v<version> ` and an English description. Increase the subversion before each
  commit and append `-v<version>` before `.zip` in delivered source/Git archive names.
  
@@ -1015,8 +1520,8 @@ diff --git a/flashVM/README.ru.md b/flashVM/README.ru.md
  
  [Текст из SWF](doc/SWF_AUTHORED_TEXT.ru.md) · [Кнопки и Scale9](doc/SWF_BUTTON_GRID.ru.md) · [Команды сцены, маски и эффекты](doc/SWF_SCENE_CONTROLS.md) · [Встроенное видео](../examples/firststeps/video/README.md)
  
--[История SWF 1–43 и Flash Player 1–32](doc/SWF_HISTORY.ru.md) · [TouchEvent и контакты хоста](doc/AVM2_TOUCH_EVENT.ru.md)
-+[История SWF 1–43 и Flash Player 1–32](doc/SWF_HISTORY.ru.md) · [TouchEvent и контакты хоста](doc/AVM2_TOUCH_EVENT.ru.md) · [Multitouch](doc/AVM2_MULTITOUCH.ru.md)
+-[История SWF 1–43 и Flash Player 1–32](doc/SWF_HISTORY.ru.md) · [TouchEvent и контакты хоста](doc/AVM2_TOUCH_EVENT.ru.md) · [Multitouch](doc/AVM2_MULTITOUCH.ru.md)
++[История SWF 1–43 и Flash Player 1–32](doc/SWF_HISTORY.ru.md) · [TouchEvent и контакты хоста](doc/AVM2_TOUCH_EVENT.ru.md) · [Multitouch](doc/AVM2_MULTITOUCH.ru.md) · [События жестов](doc/AVM2_GESTURE_EVENTS.ru.md)
  
  [XML и LoadVars из ActionScript](doc/AVM1_XML_DATA.ru.md) · [XMLSocket и LocalConnection](doc/AVM1_CONNECTIONS.ru.md) · [MovieClipLoader](doc/AVM1_MOVIE_LOADER.ru.md) · [Локальный SharedObject](doc/AVM1_SHARED_OBJECT.ru.md) · [Фильтры](doc/AVM1_DISPLAY_FILTERS.ru.md) · [Совместимость SWF 1–8](doc/SWF8_ROADMAP.ru.md) · [Сервисы контейнера SWF 8](doc/AVM1_HOST_SERVICES.ru.md) · [Роадмап SWF 9 и AVM2](doc/AVM2_ROADMAP.ru.md) · [Загрузка SWF из AS3](doc/AVM2_SWF_LOADER.ru.md) · [Наследование AS3](doc/AVM2_INHERITANCE.ru.md)
  
@@ -1024,8 +1529,8 @@ diff --git a/flashVM/README.ru.md b/flashVM/README.ru.md
  
  [Сборка из исходников и запрет бинарей в Git](../docs/SOURCE-ONLY.ru.md)
  
--Версия разработки **0.2636** ([VERSION.txt](VERSION.txt)). Текущие этапы
-+Версия разработки **0.2637** ([VERSION.txt](VERSION.txt)). Текущие этапы
+-Версия разработки **0.2637** ([VERSION.txt](VERSION.txt)). Текущие этапы
++Версия разработки **0.2638** ([VERSION.txt](VERSION.txt)). Текущие этапы
  [роудмапа](doc/ROADMAP.md) остаются открытыми; текущие доказательства и
  ограничения описаны в [приёмке](doc/RELEASE_ACCEPTANCE.md).
  
@@ -1033,480 +1538,933 @@ diff --git a/flashVM/VERSION.txt b/flashVM/VERSION.txt
 --- a/flashVM/VERSION.txt
 +++ b/flashVM/VERSION.txt
 @@ -1,1 +1,1 @@
--0.2636
-+0.2637
+-0.2637
++0.2638
 diff --git a/flashVM/doc/AVM2_API_PROFILE.md b/flashVM/doc/AVM2_API_PROFILE.md
 --- a/flashVM/doc/AVM2_API_PROFILE.md
 +++ b/flashVM/doc/AVM2_API_PROFILE.md
-@@ -22,7 +22,8 @@
- | [`FVM_AVM2_API_FP10_1`](../include/flashvm/avm2_api_profile.h#L19) (1001) | 9 | 10.1 selection |
+@@ -23,7 +23,8 @@
  
  The last row selects the separate 10.1 profile: the 10.0 catalogue is
--extended with [TouchEvent](AVM2_TOUCH_EVENT.md). The full 10.1 catalogue
-+extended with [TouchEvent](AVM2_TOUCH_EVENT.md) and
-+[Multitouch / MultitouchInputMode](AVM2_MULTITOUCH.md). The full 10.1 catalogue
+ extended with [TouchEvent](AVM2_TOUCH_EVENT.md) and
+-[Multitouch / MultitouchInputMode](AVM2_MULTITOUCH.md). The full 10.1 catalogue
++[Multitouch / MultitouchInputMode](AVM2_MULTITOUCH.md) and
++[gesture event classes](AVM2_GESTURE_EVENTS.md). The full 10.1 catalogue
  is not implemented yet. AUTO deliberately preserves existing behavior.
  
  - `fvm_context_set_avm2_api_profile(context, profile)`: owner-thread only,
 diff --git a/flashVM/doc/AVM2_API_PROFILE.ru.md b/flashVM/doc/AVM2_API_PROFILE.ru.md
 --- a/flashVM/doc/AVM2_API_PROFILE.ru.md
 +++ b/flashVM/doc/AVM2_API_PROFILE.ru.md
-@@ -21,7 +21,8 @@
- | [`FVM_AVM2_API_FP10_1`](../include/flashvm/avm2_api_profile.h#L19) (1001) | 9 | выбор 10.1 |
+@@ -22,7 +22,8 @@
  
  Последняя строка выбирает отдельный профиль 10.1: к каталогу 10.0
--добавлен [TouchEvent](AVM2_TOUCH_EVENT.ru.md). Полный каталог 10.1 ещё
-+добавлены [TouchEvent](AVM2_TOUCH_EVENT.ru.md) и
-+[Multitouch / MultitouchInputMode](AVM2_MULTITOUCH.ru.md). Полный каталог 10.1 ещё
+ добавлены [TouchEvent](AVM2_TOUCH_EVENT.ru.md) и
+-[Multitouch / MultitouchInputMode](AVM2_MULTITOUCH.ru.md). Полный каталог 10.1 ещё
++[Multitouch / MultitouchInputMode](AVM2_MULTITOUCH.ru.md), а также
++[классы событий жестов](AVM2_GESTURE_EVENTS.ru.md). Полный каталог 10.1 ещё
  не реализован. AUTO намеренно сохраняет прежнее поведение.
  
  - `fvm_context_set_avm2_api_profile(context, profile)`: вызывать в потоке
+diff --git a/flashVM/doc/AVM2_MULTITOUCH.md b/flashVM/doc/AVM2_MULTITOUCH.md
+--- a/flashVM/doc/AVM2_MULTITOUCH.md
++++ b/flashVM/doc/AVM2_MULTITOUCH.md
+@@ -16,7 +16,7 @@
+ | maxTouchPoints | Maximum simultaneous contacts declared by the host; initially 0 |
+ | supportsTouchEvents | True when the declared count is positive |
+ | supportsGestureEvents | False in this version |
+-| supportedGestures | Null while gesture delivery is not implemented |
++| supportedGestures | Null while host gesture delivery is not implemented |
+ | inputMode | Read/write string: gesture (default), touchPoint or none |
+ 
+ The mode constants GESTURE, TOUCH_POINT and NONE belong to
+@@ -39,13 +39,13 @@
+ 
+ | C API | Arguments and result |
+ | --- | --- |
+-| [fvm_input_set_max_touch_points](../include/flashvm/touch.h#L68) | context, unsigned long count (0..2147483647) |
+-| [fvm_input_get_max_touch_points](../include/flashvm/touch.h#L69) | context, unsigned long *count |
+-| [fvm_input_set_multitouch_mode](../include/flashvm/touch.h#L77) | context, [FVM_MultitouchMode](../include/flashvm/touch.h#L55) |
+-| [fvm_input_get_multitouch_mode](../include/flashvm/touch.h#L78) | context, [FVM_MultitouchMode](../include/flashvm/touch.h#L55) *mode |
++| [fvm_input_set_max_touch_points](FVM_INPUT_SET_MAX_TOUCH_POINTS.md) | context, unsigned long count (0..2147483647) |
++| [fvm_input_get_max_touch_points](FVM_INPUT_GET_MAX_TOUCH_POINTS.md) | context, unsigned long *count |
++| [fvm_input_set_multitouch_mode](FVM_INPUT_SET_MULTITOUCH_MODE.md) | context, FVM_MultitouchMode |
++| [fvm_input_get_multitouch_mode](FVM_INPUT_GET_MULTITOUCH_MODE.md) | context, FVM_MultitouchMode *mode |
+ 
+-All four return [FVM_Result](../include/flashvm/flashvm.h#L42) and operate on the VM-owning thread.
+-Invalid context, output pointer, count or mode returns [FVM_INVALID_ARGUMENT](../include/flashvm/flashvm.h#L47);
++All four return FVM_Result and operate on the VM-owning thread.
++Invalid context, output pointer, count or mode returns FVM_INVALID_ARGUMENT;
+ failed writes do not replace the previous value. Each context starts with
+ count 0 and GESTURE, independent of other contexts. A worker does not
+ fabricate hardware capabilities. C and AS3 read and write the same mode,
+@@ -64,7 +64,7 @@
+ ```
+ 
+ The count is a declaration rather than a sensor query or a contact-table
+-limit. Explicit [`fvm_input_dispatch_touch`](../include/flashvm/touch.h#L48) and [`fvm_input_enqueue_touch`](../include/flashvm/input_queue.h#L55)
++limit. Explicit `fvm_input_dispatch_touch` and `fvm_input_enqueue_touch`
+ are low-level event injection and are intentionally independent of the
+ requested mode and declared count. An embedding backend uses the request
+ to choose how to translate device events; no automatic device routing,
+diff --git a/flashVM/doc/AVM2_MULTITOUCH.ru.md b/flashVM/doc/AVM2_MULTITOUCH.ru.md
+--- a/flashVM/doc/AVM2_MULTITOUCH.ru.md
++++ b/flashVM/doc/AVM2_MULTITOUCH.ru.md
+@@ -17,7 +17,7 @@
+ | maxTouchPoints | Число одновременных контактов по данным хоста; изначально 0 |
+ | supportsTouchEvents | True при положительном заявленном числе |
+ | supportsGestureEvents | False в этой версии |
+-| supportedGestures | Null, пока не реализована доставка жестов |
++| supportedGestures | Null, пока не реализована доставка жестов хостом |
+ | inputMode | Строка для чтения/записи: gesture (по умолчанию), touchPoint или none |
+ 
+ Константы GESTURE, TOUCH_POINT и NONE принадлежат MultitouchInputMode.
+@@ -40,14 +40,14 @@
+ 
+ | C API | Аргументы и результат |
+ | --- | --- |
+-| [fvm_input_set_max_touch_points](../include/flashvm/touch.h#L68) | context, unsigned long count (0..2147483647) |
+-| [fvm_input_get_max_touch_points](../include/flashvm/touch.h#L69) | context, unsigned long *count |
+-| [fvm_input_set_multitouch_mode](../include/flashvm/touch.h#L77) | context, [FVM_MultitouchMode](../include/flashvm/touch.h#L55) |
+-| [fvm_input_get_multitouch_mode](../include/flashvm/touch.h#L78) | context, [FVM_MultitouchMode](../include/flashvm/touch.h#L55) *mode |
++| [fvm_input_set_max_touch_points](FVM_INPUT_SET_MAX_TOUCH_POINTS.ru.md) | context, unsigned long count (0..2147483647) |
++| [fvm_input_get_max_touch_points](FVM_INPUT_GET_MAX_TOUCH_POINTS.ru.md) | context, unsigned long *count |
++| [fvm_input_set_multitouch_mode](FVM_INPUT_SET_MULTITOUCH_MODE.ru.md) | context, FVM_MultitouchMode |
++| [fvm_input_get_multitouch_mode](FVM_INPUT_GET_MULTITOUCH_MODE.ru.md) | context, FVM_MultitouchMode *mode |
+ 
+-Все четыре функции возвращают [FVM_Result](../include/flashvm/flashvm.h#L42) и работают в потоке владельца
++Все четыре функции возвращают FVM_Result и работают в потоке владельца
+ VM. Ошибочный контекст, указатель результата, число или режим приводят
+-к [FVM_INVALID_ARGUMENT](../include/flashvm/flashvm.h#L47); при ошибке записи прежнее значение не меняется.
++к FVM_INVALID_ARGUMENT; при ошибке записи прежнее значение не меняется.
+ Каждый контекст начинается с числа 0 и GESTURE, независимо от остальных.
+ Рабочая VM не создаёт фиктивных аппаратных возможностей. C и AS3
+ читают и записывают единое значение режима, включая настоящий JIT.
+@@ -65,7 +65,7 @@
+ ```
+ 
+ Число — декларация, а не опрос датчика или предел таблицы контактов.
+-Явные [`fvm_input_dispatch_touch`](../include/flashvm/touch.h#L48) и [`fvm_input_enqueue_touch`](../include/flashvm/input_queue.h#L55) — это
++Явные `fvm_input_dispatch_touch` и `fvm_input_enqueue_touch` — это
+ низкоуровневая доставка, намеренно независимая от запрошенного режима
+ и заявленного числа. Встраивающий backend учитывает запрос при переводе
+ событий устройства. Автоматическая маршрутизация, синтез жестов/мыши,
 diff --git a/flashVM/doc/AVM2_TOUCH_EVENT.md b/flashVM/doc/AVM2_TOUCH_EVENT.md
 --- a/flashVM/doc/AVM2_TOUCH_EVENT.md
 +++ b/flashVM/doc/AVM2_TOUCH_EVENT.md
-@@ -74,8 +74,8 @@
- 
+@@ -75,7 +75,8 @@
  This is an individual contact delivery contract. It does not own device
  lifecycle, infer tap or hover transitions, synthesize primary mouse
--events, provide Multitouch.inputMode, dispatch gesture events or open a
--hardware device. AIR command/control modifier
-+events, automatically select device routing from [Multitouch.inputMode](AVM2_MULTITOUCH.md),
-+dispatch gesture events or open a hardware device. AIR command/control modifier
+ events, automatically select device routing from [Multitouch.inputMode](AVM2_MULTITOUCH.md),
+-dispatch gesture events or open a hardware device. AIR command/control modifier
++dispatch host gesture events or open a hardware device. See the
++[script-created gesture classes](AVM2_GESTURE_EVENTS.md). AIR command/control modifier
  fields are accepted as event values; system modifier detection is not
  claimed. Historical exact string ordering, script-generated 3D stage
  coordinate parity and mixed-version Stage behavior remain open.
 diff --git a/flashVM/doc/AVM2_TOUCH_EVENT.ru.md b/flashVM/doc/AVM2_TOUCH_EVENT.ru.md
 --- a/flashVM/doc/AVM2_TOUCH_EVENT.ru.md
 +++ b/flashVM/doc/AVM2_TOUCH_EVENT.ru.md
-@@ -76,8 +76,9 @@
- 
+@@ -77,8 +77,8 @@
  Это контракт доставки отдельных контактов. Он не ведёт таблицу
  контактов устройства, не распознаёт tap или переходы наведения, не
--создаёт мышиные события, не предоставляет Multitouch.inputMode, жестовые
--события и не открывает физическое устройство.
-+создаёт мышиные события, не переключает автоматически доставку устройства
-+по [Multitouch.inputMode](AVM2_MULTITOUCH.ru.md), не доставляет жестовые события
-+и не открывает физическое устройство.
+ создаёт мышиные события, не переключает автоматически доставку устройства
+-по [Multitouch.inputMode](AVM2_MULTITOUCH.ru.md), не доставляет жестовые события
+-и не открывает физическое устройство.
++по [Multitouch.inputMode](AVM2_MULTITOUCH.ru.md), не доставляет жестовые события хоста
++и не открывает физическое устройство. См. [классы жестов скрипта](AVM2_GESTURE_EVENTS.ru.md).
  Поля AIR command/control доступны как данные; системное распознавание
  модификаторов не заявлено. Точный исторический порядок строк,
  преобразование 3D-координат для синтетических событий и межверсионная
-diff --git a/flashVM/examples/actionscript/swf10_api_profile/README.md b/flashVM/examples/actionscript/swf10_api_profile/README.md
---- a/flashVM/examples/actionscript/swf10_api_profile/README.md
-+++ b/flashVM/examples/actionscript/swf10_api_profile/README.md
-@@ -3,9 +3,10 @@
- [Русский](README.ru.md) · [API](../../../doc/AVM2_API_PROFILE.md) ·
- [Source](ProfileReflectionMovie.as) · [Trace](ProfileReflectionMovie.trace.txt)
- 
--The same ABC asks about SampleDataEvent, Vector3D, TouchEvent and Event
--by name, without static references to newer classes. Catalogue 9 sees only
--Event, 10.0 also sees SampleDataEvent and Vector3D, and 10.1 adds TouchEvent.
-+The same ABC asks about SampleDataEvent, Vector3D, TouchEvent,
-+Multitouch, MultitouchInputMode and Event by name, without static references
-+to newer classes. Catalogue 9 sees only Event, 10.0 also sees
-+SampleDataEvent and Vector3D, and 10.1 adds the touch classes.
- 
- Configure the build with tests and the pinned ASC source checkout using
- `-DFVM_RUFFLE_ASC_ROOT=/path/to/ruffle`. In the build directory:
-diff --git a/flashVM/examples/actionscript/swf10_api_profile/README.ru.md b/flashVM/examples/actionscript/swf10_api_profile/README.ru.md
---- a/flashVM/examples/actionscript/swf10_api_profile/README.ru.md
-+++ b/flashVM/examples/actionscript/swf10_api_profile/README.ru.md
-@@ -3,9 +3,10 @@
- [English](README.md) · [API](../../../doc/AVM2_API_PROFILE.ru.md) ·
- [Исходник](ProfileReflectionMovie.as) · [Трасса](ProfileReflectionMovie.trace.txt)
- 
--Один ABC запрашивает SampleDataEvent, Vector3D, TouchEvent и Event по
--полным именам. Статических ссылок на поздние классы нет. Каталог 9 видит
--только Event, 10.0 — первые два и Event, 10.1 — также TouchEvent.
-+Один ABC запрашивает SampleDataEvent, Vector3D, TouchEvent,
-+Multitouch, MultitouchInputMode и Event по полным именам. Статических
-+ссылок на поздние классы нет. Каталог 9 видит только Event, 10.0 — первые
-+два и Event, 10.1 — также классы касаний.
- 
- Настройте сборку с тестами и закреплённой копией исходников ASC через
- `-DFVM_RUFFLE_ASC_ROOT=/path/to/ruffle`. В каталоге сборки:
 diff --git a/flashVM/doc/API_INDEX.md b/flashVM/doc/API_INDEX.md
 --- a/flashVM/doc/API_INDEX.md
 +++ b/flashVM/doc/API_INDEX.md
-@@ -8,6 +8,7 @@
- - Limitations and access ledger: [EN](SWF_HOST_LIMITS.md) / [RU](SWF_HOST_LIMITS.ru.md).
+@@ -9,6 +9,8 @@
  - AVM2 API name profiles / Профили имён API: [EN](AVM2_API_PROFILE.md) / [RU](AVM2_API_PROFILE.ru.md).
  - TouchEvent and explicit host contacts / TouchEvent и явные контакты хоста: [EN](AVM2_TOUCH_EVENT.md) / [RU](AVM2_TOUCH_EVENT.ru.md); [shared FIFO / общая FIFO](INPUT_QUEUE.md).
-+- Multitouch host capabilities and mode / Возможности и режим касаний: [EN](AVM2_MULTITOUCH.md) / [RU](AVM2_MULTITOUCH.ru.md).
+ - Multitouch host capabilities and mode / Возможности и режим касаний: [EN](AVM2_MULTITOUCH.md) / [RU](AVM2_MULTITOUCH.ru.md).
++  - [fvm_input_set_max_touch_points](FVM_INPUT_SET_MAX_TOUCH_POINTS.md) · [fvm_input_get_max_touch_points](FVM_INPUT_GET_MAX_TOUCH_POINTS.md) · [fvm_input_set_multitouch_mode](FVM_INPUT_SET_MULTITOUCH_MODE.md) · [fvm_input_get_multitouch_mode](FVM_INPUT_GET_MULTITOUCH_MODE.md).
++- Gesture events / События жестов: [EN](AVM2_GESTURE_EVENTS.md) / [RU](AVM2_GESTURE_EVENTS.ru.md).
  
  - DisVM → FlashVM · AS3 [EN](DIS_AS3_PLAYBACK.md) / [RU](DIS_AS3_PLAYBACK.ru.md).
  - SWF 10 ContentElement, TextElement, GraphicElement / Элементы содержимого FTE: [EN](AVM2_SWF10_CONTENT_ELEMENT.md) / [RU](AVM2_SWF10_CONTENT_ELEMENT.ru.md).
 diff --git a/flashVM/doc/API_INDEX.ru.md b/flashVM/doc/API_INDEX.ru.md
 --- a/flashVM/doc/API_INDEX.ru.md
 +++ b/flashVM/doc/API_INDEX.ru.md
-@@ -8,6 +8,7 @@
- - Журнал ограничений и доступа: [EN](SWF_HOST_LIMITS.md) / [RU](SWF_HOST_LIMITS.ru.md).
+@@ -9,6 +9,8 @@
  - AVM2 API name profiles / Профили имён API: [EN](AVM2_API_PROFILE.md) / [RU](AVM2_API_PROFILE.ru.md).
  - TouchEvent and explicit host contacts / TouchEvent и явные контакты хоста: [EN](AVM2_TOUCH_EVENT.md) / [RU](AVM2_TOUCH_EVENT.ru.md); [shared FIFO / общая FIFO](INPUT_QUEUE.md).
-+- Multitouch host capabilities and mode / Возможности и режим касаний: [EN](AVM2_MULTITOUCH.md) / [RU](AVM2_MULTITOUCH.ru.md).
+ - Multitouch host capabilities and mode / Возможности и режим касаний: [EN](AVM2_MULTITOUCH.md) / [RU](AVM2_MULTITOUCH.ru.md).
++  - [fvm_input_set_max_touch_points](FVM_INPUT_SET_MAX_TOUCH_POINTS.ru.md) · [fvm_input_get_max_touch_points](FVM_INPUT_GET_MAX_TOUCH_POINTS.ru.md) · [fvm_input_set_multitouch_mode](FVM_INPUT_SET_MULTITOUCH_MODE.ru.md) · [fvm_input_get_multitouch_mode](FVM_INPUT_GET_MULTITOUCH_MODE.ru.md).
++- Gesture events / События жестов: [EN](AVM2_GESTURE_EVENTS.md) / [RU](AVM2_GESTURE_EVENTS.ru.md).
  
  - DisVM → FlashVM · AS3 [EN](DIS_AS3_PLAYBACK.md) / [RU](DIS_AS3_PLAYBACK.ru.md).
  - SWF 10 ContentElement, TextElement, GraphicElement / Элементы содержимого FTE: [EN](AVM2_SWF10_CONTENT_ELEMENT.md) / [RU](AVM2_SWF10_CONTENT_ELEMENT.ru.md).
-diff --git a/flashVM/examples/embedding/touch_input/README.md b/flashVM/examples/embedding/touch_input/README.md
---- a/flashVM/examples/embedding/touch_input/README.md
-+++ b/flashVM/examples/embedding/touch_input/README.md
-@@ -12,7 +12,10 @@
- Without a movie the example checks that no touch target is invented.
- Pass the path to a movie built from TouchMovie.as to load it, install
- the standard library, run the first frame and deliver two interleaved
--contact IDs. The owning host supplies the exact phase sequence.
-+contact IDs. The owning host supplies the exact phase sequence. It declares
-+capacity 2 and requests TOUCH_POINT, then verifies both values through the
-+[Multitouch C API](../../../doc/AVM2_MULTITOUCH.md). This is a synthetic
-+capability declaration, not hardware detection.
- 
- ```sh
- ./flashvm_examples_embedding_touch_input_main /tmp/TouchMovie.swf
-diff --git a/flashVM/examples/embedding/touch_input/README.ru.md b/flashVM/examples/embedding/touch_input/README.ru.md
---- a/flashVM/examples/embedding/touch_input/README.ru.md
-+++ b/flashVM/examples/embedding/touch_input/README.ru.md
-@@ -12,7 +12,10 @@
- Без фильма пример проверяет, что не создаётся фиктивная цель касания.
- Передайте путь к фильму из TouchMovie.as: пример загружает его,
- устанавливает стандартную библиотеку, запускает первый кадр и
--чередует два ID контактов. Хост явно задаёт последовательность фаз.
-+чередует два ID контактов. Хост явно задаёт последовательность фаз,
-+заявляет ёмкость 2, запрашивает TOUCH_POINT и проверяет оба значения
-+через [C API Multitouch](../../../doc/AVM2_MULTITOUCH.ru.md). Это синтетическая
-+декларация возможностей, а не обнаружение оборудования.
- 
- ```sh
- ./flashvm_examples_embedding_touch_input_main /tmp/TouchMovie.swf
 diff --git a/flashVM/examples/README.md b/flashVM/examples/README.md
 --- a/flashVM/examples/README.md
 +++ b/flashVM/examples/README.md
-@@ -70,6 +70,7 @@
-     - [swf10_spatial_bounds](#example-actionscript-swf10_spatial_bounds) — <small><em>Пространственные границы сцены / Projected Stage bounds</em></small>
-     - [swf10_spatial_copy](#example-actionscript-swf10_spatial_copy) — <small><em>Копирование пространственного Transform / Spatial Transform copy</em></small>
-     - [swf10_spatial_hit](#example-actionscript-swf10_spatial_hit) — <small><em>Пространственное попадание в форму / Spatial shape point query</em></small>
-+    - [swf10_multitouch](#example-actionscript-swf10_multitouch) — <small><em>Возможности хоста и режим касаний / Host capabilities and requested touch mode</em></small>
-     - [swf10_projective_mesh](#example-actionscript-swf10_projective_mesh) — <small><em>Перспективный bitmap mesh / Projected bitmap mesh</em></small>
-     - [swf10_projective_paint](#example-actionscript-swf10_projective_paint) — <small><em>Перспективные заливки / Projective path paint</em></small>
-     - [swf10_projective_stroke](#example-actionscript-swf10_projective_stroke) — <small><em>Перспективные обводки / Projective strokes</em></small>
-@@ -1045,6 +1046,17 @@
- **README:** [EN](actionscript/swf10_spatial_hit/README.md) / [RU](actionscript/swf10_spatial_hit/README.ru.md).
+@@ -24,6 +24,7 @@
+     - [swf10_font_description](#example-actionscript-swf10_font_description) — <small><em>Независимые начертания / Independent font requests</em></small>
+     - [swf10_font_metrics](#example-actionscript-swf10_font_metrics) — <small><em>Метрики шрифтов / Font design metrics</em></small>
+     - [swf10_geometry](#example-actionscript-swf10_geometry) — <small><em>Матрицы, камера и проекция точки / Matrix, camera and point projection</em></small>
++    - [swf10_gesture_events](#example-actionscript-swf10_gesture_events) — <small><em>События жестов AS3 / AS3 gesture events</em></small>
+     - [swf10_graphics_bitmap_fill](#example-actionscript-swf10_graphics_bitmap_fill) — <small><em>Живая bitmap-заливка / Live bitmap fill</em></small>
+     - [swf10_graphics_data](#example-actionscript-swf10_graphics_data) — <small><em>Графические записи и типизированные маркеры / Graphics records and typed markers</em></small>
+     - [swf10_graphics_gradient_fill](#example-actionscript-swf10_graphics_gradient_fill) — <small><em>Живой градиент / Live gradient fill</em></small>
+@@ -532,6 +533,17 @@
+ [GeometryTutorial.as](actionscript/swf10_geometry/GeometryTutorial.as), [API guide](../doc/AVM2_SWF10_GEOMETRY.md) / [RU](../doc/AVM2_SWF10_GEOMETRY.ru.md).
  
- [SpatialHitTutorial.as](actionscript/swf10_spatial_hit/SpatialHitTutorial.as), [hitTestPoint](../doc/AVM2_DISPLAYOBJECT_SPATIAL_HIT.md) / [RU](../doc/AVM2_DISPLAYOBJECT_SPATIAL_HIT.ru.md).
+ [К оглавлению](#оглавление).
 +
-+<a id="example-actionscript-swf10_multitouch"></a>
++<a id="example-actionscript-swf10_gesture_events"></a>
 +
-+#### swf10_multitouch
++#### swf10_gesture_events
 +
-+Декларируемые хостом контакты, независимые контексты и запрос режима из AS3.
-+Host-declared contacts, independent contexts and an AS3 mode request.
++Нативные классы жестов, две точки и распространение по сцене.
++Native gesture event classes, two locations and display-path delivery.
 +
-+**README:** [EN](actionscript/swf10_multitouch/README.md) / [RU](actionscript/swf10_multitouch/README.ru.md).
++**README:** [EN](actionscript/swf10_gesture_events/README.md) / [RU](actionscript/swf10_gesture_events/README.ru.md).
 +
-+[MultitouchMovie.as](actionscript/swf10_multitouch/MultitouchMovie.as) · [Multitouch API](../doc/AVM2_MULTITOUCH.md) / [RU](../doc/AVM2_MULTITOUCH.ru.md).
++[GestureMovie.as](actionscript/swf10_gesture_events/GestureMovie.as) · [Gesture events API](../doc/AVM2_GESTURE_EVENTS.md) / [RU](../doc/AVM2_GESTURE_EVENTS.ru.md).
  
- <a id="example-actionscript-swf10_projective_mesh"></a>
- #### swf10_projective_mesh
-diff --git a/flashVM/doc/AVM2_MULTITOUCH.md b/flashVM/doc/AVM2_MULTITOUCH.md
-new file mode 100644
---- /dev/null
-+++ b/flashVM/doc/AVM2_MULTITOUCH.md
-@@ -0,0 +1,79 @@
-+# Player 10.1 Multitouch and host input capabilities (R09)
-+
-+[Русский](AVM2_MULTITOUCH.ru.md) · [API profiles](AVM2_API_PROFILE.md) ·
-+[TouchEvent](AVM2_TOUCH_EVENT.md) · [FIFO](INPUT_QUEUE.md) ·
-+[AS3 tutorial](../examples/actionscript/swf10_multitouch/README.md) ·
-+[C90 tutorial](../examples/embedding/touch_input/README.md)
-+
-+## ActionScript interface
-+
-+Select FP10.1 before loading SWF 10. Both native classes are static-only:
-+`flash.ui.Multitouch` and `flash.ui.MultitouchInputMode`. Earlier profiles
-+and SWF 9 exclude them (including reflection).
-+
-+| Property | Meaning |
-+| --- | --- |
-+| maxTouchPoints | Maximum simultaneous contacts declared by the host; initially 0 |
-+| supportsTouchEvents | True when the declared count is positive |
-+| supportsGestureEvents | False in this version |
-+| supportedGestures | Null while gesture delivery is not implemented |
-+| inputMode | Read/write string: gesture (default), touchPoint or none |
-+
-+The mode constants GESTURE, TOUCH_POINT and NONE belong to
-+MultitouchInputMode. Invalid mode strings give ArgumentError #2008 and
-+preserve the previous value. The capabilities are read-only.
-+
-+```actionscript
-+import flash.ui.Multitouch;
-+import flash.ui.MultitouchInputMode;
-+
-+if (Multitouch.supportsTouchEvents)
-+{
-+    Multitouch.inputMode = MultitouchInputMode.TOUCH_POINT;
-+}
-+```
-+
-+## Portable host contract
-+
-+Include [flashvm/touch.h](../include/flashvm/touch.h).
-+
-+| C API | Arguments and result |
-+| --- | --- |
-+| fvm_input_set_max_touch_points | context, unsigned long count (0..2147483647) |
-+| fvm_input_get_max_touch_points | context, unsigned long *count |
-+| fvm_input_set_multitouch_mode | context, FVM_MultitouchMode |
-+| fvm_input_get_multitouch_mode | context, FVM_MultitouchMode *mode |
-+
-+All four return FVM_Result and operate on the VM-owning thread.
-+Invalid context, output pointer, count or mode returns FVM_INVALID_ARGUMENT;
-+failed writes do not replace the previous value. Each context starts with
-+count 0 and GESTURE, independent of other contexts. A worker does not
-+fabricate hardware capabilities. C and AS3 read and write the same mode,
-+including calls from real JIT.
-+
-+```c
-+FVM_MultitouchMode requested;
-+FVM_Result status;
-+
-+status = fvm_input_set_max_touch_points(context, 2);
-+if (status == FVM_OK)
-+{
-+    status = fvm_input_get_multitouch_mode(context, &requested);
-+}
-+/* Route subsequent OS input according to requested in the host adapter. */
-+```
-+
-+The count is a declaration rather than a sensor query or a contact-table
-+limit. Explicit `fvm_input_dispatch_touch` and `fvm_input_enqueue_touch`
-+are low-level event injection and are intentionally independent of the
-+requested mode and declared count. An embedding backend uses the request
-+to choose how to translate device events; no automatic device routing,
-+gesture synthesis, mouse synthesis or physical device detection is claimed.
-+No access rules or file/network policies are changed.
-+
-+The source-only ASC tests exercise static and dynamic names, two live
-+contexts with different declarations, invalid mode and capability writes,
-+GC, SWF 9 exclusion, interpreter and native JIT.
-+
-+Reference: [Flash Platform Multitouch](https://docs.ruffle.rs/en_US/FlashPlatform/reference/actionscript/3/flash/ui/Multitouch.html)
-+and [MultitouchInputMode](https://docs.ruffle.rs/en_US/FlashPlatform/reference/actionscript/3/flash/ui/MultitouchInputMode.html).
-diff --git a/flashVM/doc/AVM2_MULTITOUCH.ru.md b/flashVM/doc/AVM2_MULTITOUCH.ru.md
-new file mode 100644
---- /dev/null
-+++ b/flashVM/doc/AVM2_MULTITOUCH.ru.md
-@@ -0,0 +1,80 @@
-+# Player 10.1 Multitouch и возможности ввода хоста (R09)
-+
-+[English](AVM2_MULTITOUCH.md) · [Профили API](AVM2_API_PROFILE.ru.md) ·
-+[TouchEvent](AVM2_TOUCH_EVENT.ru.md) · [FIFO](INPUT_QUEUE.md) ·
-+[Урок AS3](../examples/actionscript/swf10_multitouch/README.ru.md) ·
-+[Урок C90](../examples/embedding/touch_input/README.ru.md)
-+
-+## Интерфейс ActionScript
-+
-+До загрузки SWF 10 выберите FP10.1. Два нативных класса содержат
-+только статические члены: `flash.ui.Multitouch` и
-+`flash.ui.MultitouchInputMode`. В прежних профилях и SWF 9 имена
-+недоступны, включая рефлексию.
-+
-+| Свойство | Значение |
-+| --- | --- |
-+| maxTouchPoints | Число одновременных контактов по данным хоста; изначально 0 |
-+| supportsTouchEvents | True при положительном заявленном числе |
-+| supportsGestureEvents | False в этой версии |
-+| supportedGestures | Null, пока не реализована доставка жестов |
-+| inputMode | Строка для чтения/записи: gesture (по умолчанию), touchPoint или none |
-+
-+Константы GESTURE, TOUCH_POINT и NONE принадлежат MultitouchInputMode.
-+Некорректная строка режима вызывает ArgumentError #2008, прежнее значение
-+сохранено. Свойства возможностей доступны только для чтения.
-+
-+```actionscript
-+import flash.ui.Multitouch;
-+import flash.ui.MultitouchInputMode;
-+
-+if (Multitouch.supportsTouchEvents)
-+{
-+    Multitouch.inputMode = MultitouchInputMode.TOUCH_POINT;
-+}
-+```
-+
-+## Переносимый контракт хоста
-+
-+Подключите [flashvm/touch.h](../include/flashvm/touch.h).
-+
-+| C API | Аргументы и результат |
-+| --- | --- |
-+| fvm_input_set_max_touch_points | context, unsigned long count (0..2147483647) |
-+| fvm_input_get_max_touch_points | context, unsigned long *count |
-+| fvm_input_set_multitouch_mode | context, FVM_MultitouchMode |
-+| fvm_input_get_multitouch_mode | context, FVM_MultitouchMode *mode |
-+
-+Все четыре функции возвращают FVM_Result и работают в потоке владельца
-+VM. Ошибочный контекст, указатель результата, число или режим приводят
-+к FVM_INVALID_ARGUMENT; при ошибке записи прежнее значение не меняется.
-+Каждый контекст начинается с числа 0 и GESTURE, независимо от остальных.
-+Рабочая VM не создаёт фиктивных аппаратных возможностей. C и AS3
-+читают и записывают единое значение режима, включая настоящий JIT.
-+
-+```c
-+FVM_MultitouchMode requested;
-+FVM_Result status;
-+
-+status = fvm_input_set_max_touch_points(context, 2);
-+if (status == FVM_OK)
-+{
-+    status = fvm_input_get_multitouch_mode(context, &requested);
-+}
-+/* Последующие события ОС преобразует адаптер с учётом requested. */
-+```
-+
-+Число — декларация, а не опрос датчика или предел таблицы контактов.
-+Явные `fvm_input_dispatch_touch` и `fvm_input_enqueue_touch` — это
-+низкоуровневая доставка, намеренно независимая от запрошенного режима
-+и заявленного числа. Встраивающий backend учитывает запрос при переводе
-+событий устройства. Автоматическая маршрутизация, синтез жестов/мыши,
-+обнаружение физического устройства пока не заявлены.
-+Правила доступа, файловые и сетевые политики не меняются.
-+
-+Тесты ASC из исходников проверяют статические и динамические имена,
-+два живых контекста с разными декларациями, некорректный режим, запись
-+свойства только для чтения, GC, отказ SWF 9, интерпретатор и нативный JIT.
-+
-+Справка: [Flash Platform Multitouch](https://docs.ruffle.rs/en_US/FlashPlatform/reference/actionscript/3/flash/ui/Multitouch.html)
-+и [MultitouchInputMode](https://docs.ruffle.rs/en_US/FlashPlatform/reference/actionscript/3/flash/ui/MultitouchInputMode.html).
-diff --git a/flashVM/examples/actionscript/swf10_multitouch/README.md b/flashVM/examples/actionscript/swf10_multitouch/README.md
-new file mode 100644
---- /dev/null
-+++ b/flashVM/examples/actionscript/swf10_multitouch/README.md
-@@ -0,0 +1,29 @@
-+# SWF 10 · Host-declared Multitouch capability and input mode
-+
-+[Русский](README.ru.md) · [API](../../../doc/AVM2_MULTITOUCH.md) ·
-+[Source](MultitouchMovie.as) · [Expected trace](MultitouchMovie.trace.txt)
-+
-+The movie reads the default mode and host capabilities, writes the mode
-+through both static and reflected class references and checks invalid and
-+read-only writes. The pinned ASC stub has inputMode and constants but
-+lacks the capability getters; these are exercised through the reflected
-+class, not replaced by mock ActionScript properties.
-+
-+Configure with tests and the pinned ASC checkout using
-+`-DFVM_RUFFLE_ASC_ROOT=/path/to/ruffle`. In the build directory:
-+
-+```sh
-+cmake --build . --target flashvm_tests_avm2_multitouch
-+ctest -R '^flashvm_tests_avm2_multitouch(_swf9)?$' -V
-+```
-+
-+The test compiles the source twice (optimized and unoptimized) and
-+wraps it as SWF 10 or SWF 9. Two independent contexts start at 0/gesture
-+and 5/touchPoint; the traces must reflect their independent state. It
-+requires real native JIT entries without fallback when JIT is available.
-+Missing ASC is an explicit skip (77). Keep generated SWF and ABC files
-+only in the build tree. No physical input device is required.
-+
-+APIs: Multitouch, MultitouchInputMode, getDefinitionByName,
-+fvm_input_set/get_max_touch_points, fvm_input_set/get_multitouch_mode.
-+See the [C90 host](../../embedding/touch_input/README.md).
-diff --git a/flashVM/examples/actionscript/swf10_multitouch/README.ru.md b/flashVM/examples/actionscript/swf10_multitouch/README.ru.md
-new file mode 100644
---- /dev/null
-+++ b/flashVM/examples/actionscript/swf10_multitouch/README.ru.md
-@@ -0,0 +1,29 @@
-+# SWF 10 · Возможности и режим Multitouch от хоста
-+
-+[English](README.md) · [API](../../../doc/AVM2_MULTITOUCH.ru.md) ·
-+[Исходник](MultitouchMovie.as) · [Эталонная трасса](MultitouchMovie.trace.txt)
-+
-+Фильм читает начальный режим и возможности хоста, записывает режим
-+статически и через рефлексию, проверяет ошибочный режим и свойство только
-+для чтения. Закреплённая декларация ASC содержит inputMode и константы,
-+но не getters возможностей: они проверяются через отражённый класс,
-+а не подменяются свойствами AS3.
-+
-+Настройте сборку с тестами и закреплёнными исходниками ASC через
-+`-DFVM_RUFFLE_ASC_ROOT=/path/to/ruffle`. В каталоге сборки:
-+
-+```sh
-+cmake --build . --target flashvm_tests_avm2_multitouch
-+ctest -R '^flashvm_tests_avm2_multitouch(_swf9)?$' -V
-+```
-+
-+Тест собирает исходник с оптимизацией и без, упаковывая его в SWF 10
-+либо SWF 9. Два независимых контекста начинают с 0/gesture и
-+5/touchPoint; трассы должны отражать их независимые состояния.
-+При наличии JIT требуются настоящие нативные входы без fallback.
-+Без ASC тест явно пропускается (77). Сгенерированные SWF и ABC остаются
-+только в каталоге сборки. Физический датчик не требуется.
-+
-+API: Multitouch, MultitouchInputMode, getDefinitionByName,
-+fvm_input_set/get_max_touch_points, fvm_input_set/get_multitouch_mode.
-+См. [хост C90](../../embedding/touch_input/README.ru.md).
+ <a id="example-actionscript-swf10_graphics_bitmap_fill"></a>
+ #### swf10_graphics_bitmap_fill
 diff --git a/flashVM/doc/SWF13_3D_PROGRESS.md b/flashVM/doc/SWF13_3D_PROGRESS.md
 --- a/flashVM/doc/SWF13_3D_PROGRESS.md
 +++ b/flashVM/doc/SWF13_3D_PROGRESS.md
-@@ -4,6 +4,19 @@
+@@ -4,6 +4,17 @@
  
  [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
  
-+## 0.2637 — R09 · Multitouch capabilities and requested mode
++## 0.2638 — R09 · Native script-created gesture events
 +
-+The FP10.1/SWF10 profile admits Multitouch and MultitouchInputMode.
-+Four C API calls and AS3 share context state; the host declares contact
-+capacity, initially 0, and the default mode is gesture.
-+[AS3 tutorial](../examples/actionscript/swf10_multitouch/README.md) /
-+[C90 tutorial](../examples/embedding/touch_input/README.md) and
-+[contract](AVM2_MULTITOUCH.md). Source-built tests cover two live contexts,
-+mode, errors, reflection, SWF 9, GC and both engines.
++FP10.1: GestureEvent, GesturePhase, TransformGestureEvent and
++PressAndTapGestureEvent. Shared fields, constructors, inheritance, clone,
++two positions and the common display-event path. [Contract](AVM2_GESTURE_EVENTS.md),
++[source example](../examples/actionscript/swf10_gesture_events/README.md),
++and bilingual IDE help. Tests cover earlier profiles, both engines and GC.
 +
-+R09 remains open: gesture events, automatic device input translation,
-+hardware acceptance and the remaining work of the milestone.
++R09 remains open: host-recognized gesture delivery, capability reporting,
++device routing, physical acceptance and remaining milestone tasks.
 +
- ## 0.2636 — R09 · TouchEvent contacts in the existing input FIFO
+ ## 0.2637 — R09 · Multitouch capabilities and requested mode
  
- The [common queue](INPUT_QUEUE.md) copies phase and contact by value,
+ The FP10.1/SWF10 profile admits Multitouch and MultitouchInputMode.
 diff --git a/flashVM/doc/SWF13_3D_PROGRESS.ru.md b/flashVM/doc/SWF13_3D_PROGRESS.ru.md
 --- a/flashVM/doc/SWF13_3D_PROGRESS.ru.md
 +++ b/flashVM/doc/SWF13_3D_PROGRESS.ru.md
-@@ -4,6 +4,19 @@
+@@ -4,6 +4,17 @@
  
  [English](SWF13_3D_PROGRESS.md) · [Роадмап R01–R55](SWF13_3D_ROADMAP.ru.md)
  
-+## 0.2637 — R09 · Возможности и режим Multitouch
++## 0.2638 — R09 · Нативные события жестов скрипта
 +
-+Отдельный профиль FP10.1/SWF10 допускает Multitouch и MultitouchInputMode.
-+Четыре функции C API и AS3 используют одни значения контекста; хост
-+явно заявляет число контактов, начальный режим gesture, число 0.
-+[Урок AS3](../examples/actionscript/swf10_multitouch/README.ru.md) /
-+[Урок C90](../examples/embedding/touch_input/README.ru.md) и
-+[контракт](AVM2_MULTITOUCH.ru.md). Тесты из исходника проверяют два живых
-+контекста, режим, ошибки, рефлексию, SWF 9, GC и обе VM.
++FP10.1: GestureEvent, GesturePhase, TransformGestureEvent и
++PressAndTapGestureEvent. Общие поля, конструкторы, наследование, clone,
++две координаты и общий путь событий сцены. [Контракт](AVM2_GESTURE_EVENTS.ru.md),
++[исходный пример](../examples/actionscript/swf10_gesture_events/README.ru.md),
++справка IDE на двух языках. Тесты проверяют прежние профили, оба движка и GC.
 +
-+R09 открыт: жестовые события, автоматическое преобразование ввода
-+устройств, аппаратная приёмка и остальные задачи этапа.
++R09 открыт: доставка признанных жестов от хоста, поддержка возможностей,
++маршрутизация устройств, аппаратная приёмка и остальные задачи этапа.
 +
- ## 0.2636 — R09 · Контакты TouchEvent в общей FIFO ввода
+ ## 0.2637 — R09 · Возможности и режим Multitouch
  
- [Общая очередь](INPUT_QUEUE.md) копирует контакт и фазу по значению вместе
+ Отдельный профиль FP10.1/SWF10 допускает Multitouch и MultitouchInputMode.
 diff --git a/flashVM/doc/SWF_HOST_LIMITS.md b/flashVM/doc/SWF_HOST_LIMITS.md
 --- a/flashVM/doc/SWF_HOST_LIMITS.md
 +++ b/flashVM/doc/SWF_HOST_LIMITS.md
-@@ -260,6 +260,7 @@
- | L180 / 0.2635 | Explicit TouchEvent delivery through the common path, FP10.1/SWF10 only. | The host supplies phases; no automatic contact synthesis, Multitouch mode, gestures, queue, additional device adapters or mouse synthesis. Local executor offline; CI with ASC sources, no physical device evidence. Host/Dis access unchanged. First x86-64 run passed VM tests but the global help classifier assigned TOUCH_* to Event. Correct the owner, add declarations/articles and check installed catalogue. |
+@@ -261,6 +261,7 @@
  
  | L181 / 0.2636 | Contacts share the existing copied FIFO; new event constants are distinct from the existing gesture recognizer. | In early 0.2635 [FVM_TOUCH_BEGIN](../include/flashvm/gesture_recognizer.h#L19)/MOVE/END collided with [FVM_TouchAction](../include/flashvm/gesture_recognizer.h#L17). Use FVM_TOUCH_EVENT_*; numeric values and C ABI layout are unchanged. Test combined headers in C90/C++98. No automatic tap, mouse synthesis, Multitouch or device adapter. Local executor offline; CI validation. |
-+| L182 / 0.2637 | Multitouch exposes an explicit host declaration independently per context. | No physical sensor query; gestures remain false/null. Explicit contact injection is mode-independent; automatic routing belongs to the adapter. Pinned ASC lacks capability getters; the test uses the reflected native class. Initial ARM64 compile found a nonexistent fvm_value_null helper; use the existing qualified fvm_movieclip_storage::object(0) null representation (unqualified lookup failed on the second compile). Local executor offline; run CTest flashvm_tests_avm2_multitouch and verify hardware adapters separately. |
+ | L182 / 0.2637 | Multitouch exposes an explicit host declaration independently per context. | No physical sensor query; gestures remain false/null. Explicit contact injection is mode-independent; automatic routing belongs to the adapter. Pinned ASC lacks capability getters; the test uses the reflected native class. Initial ARM64 compile found a nonexistent fvm_value_null helper; use the existing qualified fvm_movieclip_storage::object(0) null representation (unqualified lookup failed on the second compile). Local executor offline; run CTest flashvm_tests_avm2_multitouch and verify hardware adapters separately. |
++| L183 / 0.2638 | Native payloads and script-created gesture dispatch. | Host delivery and recognition remain open; no physical support claimed. Later AIR velocity/directional tap are not added to FP10.1. Readable diagnostic toString does not emulate historical bugs. Run flashvm_tests_avm2_gesture_events and verify devices and 3D positions separately. |
  
  <!-- source-links:start -->
  ## Исходники / Source declarations
 diff --git a/flashVM/doc/SWF_HOST_LIMITS.ru.md b/flashVM/doc/SWF_HOST_LIMITS.ru.md
 --- a/flashVM/doc/SWF_HOST_LIMITS.ru.md
 +++ b/flashVM/doc/SWF_HOST_LIMITS.ru.md
-@@ -260,6 +260,7 @@
- | L180 / 0.2635 | Явная доставка TouchEvent по общему пути, только FP10.1/SWF10. | Фазы задаёт хост; нет автоматической генерации касаний, режима Multitouch, жестов, очереди, дополнительных аппаратных адаптеров или синтеза мыши. Локальная среда offline; проверка CI с исходниками ASC, реальных устройств пока нет. Доступ хоста/Dis не изменён. Первый прогон x86-64 прошёл VM-тесты, но классификатор глобальной справки ошибочно относил TOUCH_* к Event. Исправлен владелец, добавлены декларации, статьи и проверка установленного каталога. |
+@@ -261,6 +261,7 @@
  
  | L181 / 0.2636 | Контакты копируются в общую FIFO; константы нового API разведены с прежним распознавателем жестов. | В раннем 0.2635 [FVM_TOUCH_BEGIN](../include/flashvm/gesture_recognizer.h#L19)/MOVE/END совпадали с прежним [FVM_TouchAction](../include/flashvm/gesture_recognizer.h#L17). Использовать FVM_TOUCH_EVENT_*; значения и структура C ABI прежние. Проверять совместное включение заголовков C90/C++98. Не вводит автоматический tap, mouse, Multitouch или аппаратный адаптер. Локальная среда offline; проверка CI. |
-+| L182 / 0.2637 | Multitouch отражает явную декларацию хоста, независимо для контекстов. | Физические датчики не опрашиваются; жесты пока false/null. Явная доставка контактов независима от режима; автоматический выбор маршрута ввода — работа адаптера. Закреплённый ASC не объявляет getters возможностей, тест использует отражённый нативный класс. Первичная сборка ARM64 обнаружила отсутствующий fvm_value_null; используется прежнее представление null fvm_movieclip_storage::object(0) (без квалификатора вторая сборка не нашла имя). Локальная среда offline; проверить CTest flashvm_tests_avm2_multitouch и аппаратные адаптеры отдельно. |
+ | L182 / 0.2637 | Multitouch отражает явную декларацию хоста, независимо для контекстов. | Физические датчики не опрашиваются; жесты пока false/null. Явная доставка контактов независима от режима; автоматический выбор маршрута ввода — работа адаптера. Закреплённый ASC не объявляет getters возможностей, тест использует отражённый нативный класс. Первичная сборка ARM64 обнаружила отсутствующий fvm_value_null; используется прежнее представление null fvm_movieclip_storage::object(0) (без квалификатора вторая сборка не нашла имя). Локальная среда offline; проверить CTest flashvm_tests_avm2_multitouch и аппаратные адаптеры отдельно. |
++| L183 / 0.2638 | Реализованы нативные данные и доставка скриптовых жестовых событий. | Хостовая доставка и распознавание ещё открыты; поддержка не заявляется. Поздние AIR velocity/directional tap не добавлены в FP10.1. Формат toString диагностический, без воспроизведения исторических ошибок. Проверить тесты flashvm_tests_avm2_gesture_events, аппаратные устройства и 3D координаты отдельно. |
  
  <!-- source-links:start -->
  ## Исходники / Source declarations
+diff --git a/flashVM/examples/actionscript/swf10_api_profile/ProfileReflectionMovie.as b/flashVM/examples/actionscript/swf10_api_profile/ProfileReflectionMovie.as
+--- a/flashVM/examples/actionscript/swf10_api_profile/ProfileReflectionMovie.as
++++ b/flashVM/examples/actionscript/swf10_api_profile/ProfileReflectionMovie.as
+@@ -33,6 +33,10 @@
+             trace("touch", ApplicationDomain.currentDomain.hasDefinition("flash.events.TouchEvent"));
+             trace("multitouch", ApplicationDomain.currentDomain.hasDefinition("flash.ui.Multitouch"),
+                 ApplicationDomain.currentDomain.hasDefinition("flash.ui.MultitouchInputMode"));
++            trace("gestures", ApplicationDomain.currentDomain.hasDefinition("flash.events.GestureEvent"),
++                ApplicationDomain.currentDomain.hasDefinition("flash.events.GesturePhase"),
++                ApplicationDomain.currentDomain.hasDefinition("flash.events.TransformGestureEvent"),
++                ApplicationDomain.currentDomain.hasDefinition("flash.events.PressAndTapGestureEvent"));
+         }
+     }
+ }
+diff --git a/flashVM/examples/actionscript/swf10_api_profile/ProfileReflectionMovie.trace.txt b/flashVM/examples/actionscript/swf10_api_profile/ProfileReflectionMovie.trace.txt
+--- a/flashVM/examples/actionscript/swf10_api_profile/ProfileReflectionMovie.trace.txt
++++ b/flashVM/examples/actionscript/swf10_api_profile/ProfileReflectionMovie.trace.txt
+@@ -4,3 +4,4 @@
+ old true
+ touch false
+ multitouch false false
++gestures false false false false
+diff --git a/flashVM/tests/avm2_api_profiles.cpp b/flashVM/tests/avm2_api_profiles.cpp
+--- a/flashVM/tests/avm2_api_profiles.cpp
++++ b/flashVM/tests/avm2_api_profiles.cpp
+@@ -56,12 +56,14 @@
+             expected.push_back("old true");
+             expected.push_back("touch false");
+             expected.push_back("multitouch false false");
++            expected.push_back("gestures false false false false");
+         }
+         const bool touch_visible = film[3] == 10 && profile == FVM_AVM2_API_FP10_1;
+         if (!static_name && touch_visible)
+         {
+-            expected[expected.size() - 2] = "touch true";
+-            expected.back() = "multitouch true true";
++            expected[expected.size() - 3] = "touch true";
++            expected[expected.size() - 2] = "multitouch true true";
++            expected.back() = "gestures true true true true";
+         }
+         ok = ok && result == FVM_OK && output.lines == expected &&
+             fvm_context_set_avm2_api_profile(context, FVM_AVM2_API_AUTO) == FVM_INVALID_ARGUMENT &&
+diff --git a/flashVM/examples/actionscript/swf10_api_profile/README.md b/flashVM/examples/actionscript/swf10_api_profile/README.md
+--- a/flashVM/examples/actionscript/swf10_api_profile/README.md
++++ b/flashVM/examples/actionscript/swf10_api_profile/README.md
+@@ -6,7 +6,7 @@
+ The same ABC asks about SampleDataEvent, Vector3D, TouchEvent,
+ Multitouch, MultitouchInputMode and Event by name, without static references
+ to newer classes. Catalogue 9 sees only Event, 10.0 also sees
+-SampleDataEvent and Vector3D, and 10.1 adds the touch classes.
++SampleDataEvent and Vector3D, and 10.1 adds the touch and gesture classes.
+ 
+ Configure the build with tests and the pinned ASC source checkout using
+ `-DFVM_RUFFLE_ASC_ROOT=/path/to/ruffle`. In the build directory:
+diff --git a/flashVM/examples/actionscript/swf10_api_profile/README.ru.md b/flashVM/examples/actionscript/swf10_api_profile/README.ru.md
+--- a/flashVM/examples/actionscript/swf10_api_profile/README.ru.md
++++ b/flashVM/examples/actionscript/swf10_api_profile/README.ru.md
+@@ -6,7 +6,7 @@
+ Один ABC запрашивает SampleDataEvent, Vector3D, TouchEvent,
+ Multitouch, MultitouchInputMode и Event по полным именам. Статических
+ ссылок на поздние классы нет. Каталог 9 видит только Event, 10.0 — первые
+-два и Event, 10.1 — также классы касаний.
++два и Event, 10.1 — также классы касаний и жестов.
+ 
+ Настройте сборку с тестами и закреплённой копией исходников ASC через
+ `-DFVM_RUFFLE_ASC_ROOT=/path/to/ruffle`. В каталоге сборки:
+diff --git a/flashVM/doc/FVM_INPUT_SET_MAX_TOUCH_POINTS.md b/flashVM/doc/FVM_INPUT_SET_MAX_TOUCH_POINTS.md
+new file mode 100644
+--- /dev/null
++++ b/flashVM/doc/FVM_INPUT_SET_MAX_TOUCH_POINTS.md
+@@ -0,0 +1,44 @@
++# fvm_input_set_max_touch_points
++
++[Русский](FVM_INPUT_SET_MAX_TOUCH_POINTS.ru.md) · [Multitouch contract](AVM2_MULTITOUCH.md) · [API index](API_INDEX.md)
++
++## Purpose
++
++Declare concurrent touch capacity. Sets the declaration read by Multitouch.maxTouchPoints. Zero means no capacity declared; supportsTouchEvents reads false.
++
++## Synopsis
++
++[flashvm/touch.h](../include/flashvm/touch.h) · [Implementation](../src/capi/mouse_listeners.cpp)
++
++```c
++#include "flashvm/touch.h"
++
++FVM_Result fvm_input_set_max_touch_points(FVM_Context *context, unsigned long count);
++```
++
++## Parameters
++
++- context — live VM context borrowed for this call. Call only on its owning thread.
++- count — declared concurrent contact capacity, 0..2147483647. It is not a contact-table size and does not limit explicit injection.
++
++## Result and side effects
++
++FVM_OK on success; FVM_INVALID_ARGUMENT for null, invalid argument or a context undergoing GC/teardown. Failure preserves state. The call does not block or execute guest code. No ownership transfer.
++
++On success replaces the declaration; does not open a device, synthesize events or change requested mode.
++
++The C89 ABI is available independently of the selected profile; AS3 names are admitted only for FP10.1/SWF10.
++
++## Example
++
++```c
++FVM_Result status = fvm_input_set_max_touch_points(context, 2);
++```
++
++Check status before using the result. Full example including context creation and cleanup: [C90](../examples/embedding/touch_input/README.md).
++
++## See also
++
++- [fvm_input_get_max_touch_points](FVM_INPUT_GET_MAX_TOUCH_POINTS.md)
++- [fvm_input_set_multitouch_mode](FVM_INPUT_SET_MULTITOUCH_MODE.md)
++- [fvm_input_get_multitouch_mode](FVM_INPUT_GET_MULTITOUCH_MODE.md)
+diff --git a/flashVM/doc/FVM_INPUT_SET_MAX_TOUCH_POINTS.ru.md b/flashVM/doc/FVM_INPUT_SET_MAX_TOUCH_POINTS.ru.md
+new file mode 100644
+--- /dev/null
++++ b/flashVM/doc/FVM_INPUT_SET_MAX_TOUCH_POINTS.ru.md
+@@ -0,0 +1,44 @@
++# fvm_input_set_max_touch_points
++
++[English](FVM_INPUT_SET_MAX_TOUCH_POINTS.md) · [Контракт Multitouch](AVM2_MULTITOUCH.ru.md) · [API](API_INDEX.ru.md)
++
++## Назначение
++
++Задать заявленное число касаний. Задаёт декларацию, читаемую Multitouch.maxTouchPoints. Ноль значит, что возможности не заявлены; supportsTouchEvents возвращает false.
++
++## Сигнатура
++
++[flashvm/touch.h](../include/flashvm/touch.h) · [Реализация](../src/capi/mouse_listeners.cpp)
++
++```c
++#include "flashvm/touch.h"
++
++FVM_Result fvm_input_set_max_touch_points(FVM_Context *context, unsigned long count);
++```
++
++## Параметры
++
++- context — живой контекст VM, заимствованный на время вызова. Вызов только из потока владельца.
++- count — заявленное число одновременных контактов, 0..2147483647. Это не размер таблицы контактов и не предел явной доставки.
++
++## Результат и побочные эффекты
++
++FVM_OK — успех; FVM_INVALID_ARGUMENT — null, некорректный аргумент или контекст в процессе GC/завершения. При ошибке прежнее состояние сохраняется. Функция не блокируется и не выполняет гостевой код. Владение не передаётся.
++
++При успехе заменяет декларацию; не открывает устройство, не создаёт события и не меняет режим.
++
++C89 ABI доступен независимо от выбранного профиля; AS3 имена допущены только FP10.1/SWF10.
++
++## Пример
++
++```c
++FVM_Result status = fvm_input_set_max_touch_points(context, 2);
++```
++
++Проверяйте status до использования результата. Полный пример с созданием и уничтожением контекста: [C90](../examples/embedding/touch_input/README.ru.md).
++
++## См. также
++
++- [fvm_input_get_max_touch_points](FVM_INPUT_GET_MAX_TOUCH_POINTS.ru.md)
++- [fvm_input_set_multitouch_mode](FVM_INPUT_SET_MULTITOUCH_MODE.ru.md)
++- [fvm_input_get_multitouch_mode](FVM_INPUT_GET_MULTITOUCH_MODE.ru.md)
+diff --git a/flashVM/doc/FVM_INPUT_GET_MAX_TOUCH_POINTS.md b/flashVM/doc/FVM_INPUT_GET_MAX_TOUCH_POINTS.md
+new file mode 100644
+--- /dev/null
++++ b/flashVM/doc/FVM_INPUT_GET_MAX_TOUCH_POINTS.md
+@@ -0,0 +1,45 @@
++# fvm_input_get_max_touch_points
++
++[Русский](FVM_INPUT_GET_MAX_TOUCH_POINTS.ru.md) · [Multitouch contract](AVM2_MULTITOUCH.md) · [API index](API_INDEX.md)
++
++## Purpose
++
++Read declared touch capacity. Reads the independent context declaration, initially zero; it is not a hardware query.
++
++## Synopsis
++
++[flashvm/touch.h](../include/flashvm/touch.h) · [Implementation](../src/capi/mouse_listeners.cpp)
++
++```c
++#include "flashvm/touch.h"
++
++FVM_Result fvm_input_get_max_touch_points(FVM_Context *context, unsigned long *count);
++```
++
++## Parameters
++
++- context — live VM context borrowed for this call. Call only on its owning thread.
++- count — non-null writable output, unsigned long. On success receives 0..2147483647; unchanged on failure.
++
++## Result and side effects
++
++FVM_OK on success; FVM_INVALID_ARGUMENT for null, invalid argument or a context undergoing GC/teardown. Failure preserves state. The call does not block or execute guest code. No ownership transfer.
++
++No state change and no retained output pointer.
++
++The C89 ABI is available independently of the selected profile; AS3 names are admitted only for FP10.1/SWF10.
++
++## Example
++
++```c
++unsigned long count;
++FVM_Result status = fvm_input_get_max_touch_points(context, &count);
++```
++
++Check status before using the result. Full example including context creation and cleanup: [C90](../examples/embedding/touch_input/README.md).
++
++## See also
++
++- [fvm_input_set_max_touch_points](FVM_INPUT_SET_MAX_TOUCH_POINTS.md)
++- [fvm_input_set_multitouch_mode](FVM_INPUT_SET_MULTITOUCH_MODE.md)
++- [fvm_input_get_multitouch_mode](FVM_INPUT_GET_MULTITOUCH_MODE.md)
+diff --git a/flashVM/doc/FVM_INPUT_GET_MAX_TOUCH_POINTS.ru.md b/flashVM/doc/FVM_INPUT_GET_MAX_TOUCH_POINTS.ru.md
+new file mode 100644
+--- /dev/null
++++ b/flashVM/doc/FVM_INPUT_GET_MAX_TOUCH_POINTS.ru.md
+@@ -0,0 +1,45 @@
++# fvm_input_get_max_touch_points
++
++[English](FVM_INPUT_GET_MAX_TOUCH_POINTS.md) · [Контракт Multitouch](AVM2_MULTITOUCH.ru.md) · [API](API_INDEX.ru.md)
++
++## Назначение
++
++Прочитать заявленное число касаний. Читает независимую декларацию контекста, изначально ноль; это не опрос оборудования.
++
++## Сигнатура
++
++[flashvm/touch.h](../include/flashvm/touch.h) · [Реализация](../src/capi/mouse_listeners.cpp)
++
++```c
++#include "flashvm/touch.h"
++
++FVM_Result fvm_input_get_max_touch_points(FVM_Context *context, unsigned long *count);
++```
++
++## Параметры
++
++- context — живой контекст VM, заимствованный на время вызова. Вызов только из потока владельца.
++- count — ненулевой доступный для записи результат unsigned long. При успехе получает 0..2147483647; при ошибке не меняется.
++
++## Результат и побочные эффекты
++
++FVM_OK — успех; FVM_INVALID_ARGUMENT — null, некорректный аргумент или контекст в процессе GC/завершения. При ошибке прежнее состояние сохраняется. Функция не блокируется и не выполняет гостевой код. Владение не передаётся.
++
++Без изменения состояния; указатель результата не сохраняется.
++
++C89 ABI доступен независимо от выбранного профиля; AS3 имена допущены только FP10.1/SWF10.
++
++## Пример
++
++```c
++unsigned long count;
++FVM_Result status = fvm_input_get_max_touch_points(context, &count);
++```
++
++Проверяйте status до использования результата. Полный пример с созданием и уничтожением контекста: [C90](../examples/embedding/touch_input/README.ru.md).
++
++## См. также
++
++- [fvm_input_set_max_touch_points](FVM_INPUT_SET_MAX_TOUCH_POINTS.ru.md)
++- [fvm_input_set_multitouch_mode](FVM_INPUT_SET_MULTITOUCH_MODE.ru.md)
++- [fvm_input_get_multitouch_mode](FVM_INPUT_GET_MULTITOUCH_MODE.ru.md)
+diff --git a/flashVM/doc/FVM_INPUT_SET_MULTITOUCH_MODE.md b/flashVM/doc/FVM_INPUT_SET_MULTITOUCH_MODE.md
+new file mode 100644
+--- /dev/null
++++ b/flashVM/doc/FVM_INPUT_SET_MULTITOUCH_MODE.md
+@@ -0,0 +1,44 @@
++# fvm_input_set_multitouch_mode
++
++[Русский](FVM_INPUT_SET_MULTITOUCH_MODE.ru.md) · [Multitouch contract](AVM2_MULTITOUCH.md) · [API index](API_INDEX.md)
++
++## Purpose
++
++Set requested multitouch routing mode. Stores the inputMode request shared with AS3. Initially GESTURE. This is a request to the embedding backend, not a filter on direct injection.
++
++## Synopsis
++
++[flashvm/touch.h](../include/flashvm/touch.h) · [Implementation](../src/capi/mouse_listeners.cpp)
++
++```c
++#include "flashvm/touch.h"
++
++FVM_Result fvm_input_set_multitouch_mode(FVM_Context *context, FVM_MultitouchMode mode);
++```
++
++## Parameters
++
++- context — live VM context borrowed for this call. Call only on its owning thread.
++- mode — one of FVM_MULTITOUCH_MODE_NONE, FVM_MULTITOUCH_MODE_GESTURE, FVM_MULTITOUCH_MODE_TOUCH_POINT. Other values fail.
++
++## Result and side effects
++
++FVM_OK on success; FVM_INVALID_ARGUMENT for null, invalid argument or a context undergoing GC/teardown. Failure preserves state. The call does not block or execute guest code. No ownership transfer.
++
++Changes only the context request. The backend decides how to map hardware events. No implicit callback, recognizer reset or permission change.
++
++The C89 ABI is available independently of the selected profile; AS3 names are admitted only for FP10.1/SWF10.
++
++## Example
++
++```c
++FVM_Result status = fvm_input_set_multitouch_mode(context, FVM_MULTITOUCH_MODE_TOUCH_POINT);
++```
++
++Check status before using the result. Full example including context creation and cleanup: [C90](../examples/embedding/touch_input/README.md).
++
++## See also
++
++- [fvm_input_set_max_touch_points](FVM_INPUT_SET_MAX_TOUCH_POINTS.md)
++- [fvm_input_get_max_touch_points](FVM_INPUT_GET_MAX_TOUCH_POINTS.md)
++- [fvm_input_get_multitouch_mode](FVM_INPUT_GET_MULTITOUCH_MODE.md)
+diff --git a/flashVM/doc/FVM_INPUT_SET_MULTITOUCH_MODE.ru.md b/flashVM/doc/FVM_INPUT_SET_MULTITOUCH_MODE.ru.md
+new file mode 100644
+--- /dev/null
++++ b/flashVM/doc/FVM_INPUT_SET_MULTITOUCH_MODE.ru.md
+@@ -0,0 +1,44 @@
++# fvm_input_set_multitouch_mode
++
++[English](FVM_INPUT_SET_MULTITOUCH_MODE.md) · [Контракт Multitouch](AVM2_MULTITOUCH.ru.md) · [API](API_INDEX.ru.md)
++
++## Назначение
++
++Запросить режим маршрутизации касаний. Хранит запрос inputMode, общий с AS3. Изначально GESTURE. Это запрос встраивающему backend, а не фильтр явной доставки.
++
++## Сигнатура
++
++[flashvm/touch.h](../include/flashvm/touch.h) · [Реализация](../src/capi/mouse_listeners.cpp)
++
++```c
++#include "flashvm/touch.h"
++
++FVM_Result fvm_input_set_multitouch_mode(FVM_Context *context, FVM_MultitouchMode mode);
++```
++
++## Параметры
++
++- context — живой контекст VM, заимствованный на время вызова. Вызов только из потока владельца.
++- mode — одно из FVM_MULTITOUCH_MODE_NONE, FVM_MULTITOUCH_MODE_GESTURE, FVM_MULTITOUCH_MODE_TOUCH_POINT. Остальные значения отклоняются.
++
++## Результат и побочные эффекты
++
++FVM_OK — успех; FVM_INVALID_ARGUMENT — null, некорректный аргумент или контекст в процессе GC/завершения. При ошибке прежнее состояние сохраняется. Функция не блокируется и не выполняет гостевой код. Владение не передаётся.
++
++Меняет только запрос контекста. Backend выбирает преобразование событий оборудования. Без автоматического callback, сброса распознавателя и изменения разрешений.
++
++C89 ABI доступен независимо от выбранного профиля; AS3 имена допущены только FP10.1/SWF10.
++
++## Пример
++
++```c
++FVM_Result status = fvm_input_set_multitouch_mode(context, FVM_MULTITOUCH_MODE_TOUCH_POINT);
++```
++
++Проверяйте status до использования результата. Полный пример с созданием и уничтожением контекста: [C90](../examples/embedding/touch_input/README.ru.md).
++
++## См. также
++
++- [fvm_input_set_max_touch_points](FVM_INPUT_SET_MAX_TOUCH_POINTS.ru.md)
++- [fvm_input_get_max_touch_points](FVM_INPUT_GET_MAX_TOUCH_POINTS.ru.md)
++- [fvm_input_get_multitouch_mode](FVM_INPUT_GET_MULTITOUCH_MODE.ru.md)
+diff --git a/flashVM/doc/FVM_INPUT_GET_MULTITOUCH_MODE.md b/flashVM/doc/FVM_INPUT_GET_MULTITOUCH_MODE.md
+new file mode 100644
+--- /dev/null
++++ b/flashVM/doc/FVM_INPUT_GET_MULTITOUCH_MODE.md
+@@ -0,0 +1,45 @@
++# fvm_input_get_multitouch_mode
++
++[Русский](FVM_INPUT_GET_MULTITOUCH_MODE.ru.md) · [Multitouch contract](AVM2_MULTITOUCH.md) · [API index](API_INDEX.md)
++
++## Purpose
++
++Read requested multitouch mode. Reads the current shared inputMode request, including changes made by AS3, independently of other contexts.
++
++## Synopsis
++
++[flashvm/touch.h](../include/flashvm/touch.h) · [Implementation](../src/capi/mouse_listeners.cpp)
++
++```c
++#include "flashvm/touch.h"
++
++FVM_Result fvm_input_get_multitouch_mode(FVM_Context *context, FVM_MultitouchMode *mode);
++```
++
++## Parameters
++
++- context — live VM context borrowed for this call. Call only on its owning thread.
++- mode — non-null writable FVM_MultitouchMode output. On success receives NONE, GESTURE or TOUCH_POINT; unchanged on failure.
++
++## Result and side effects
++
++FVM_OK on success; FVM_INVALID_ARGUMENT for null, invalid argument or a context undergoing GC/teardown. Failure preserves state. The call does not block or execute guest code. No ownership transfer.
++
++No device query, allocation or retained pointer.
++
++The C89 ABI is available independently of the selected profile; AS3 names are admitted only for FP10.1/SWF10.
++
++## Example
++
++```c
++FVM_MultitouchMode mode;
++FVM_Result status = fvm_input_get_multitouch_mode(context, &mode);
++```
++
++Check status before using the result. Full example including context creation and cleanup: [C90](../examples/embedding/touch_input/README.md).
++
++## See also
++
++- [fvm_input_set_max_touch_points](FVM_INPUT_SET_MAX_TOUCH_POINTS.md)
++- [fvm_input_get_max_touch_points](FVM_INPUT_GET_MAX_TOUCH_POINTS.md)
++- [fvm_input_set_multitouch_mode](FVM_INPUT_SET_MULTITOUCH_MODE.md)
+diff --git a/flashVM/doc/FVM_INPUT_GET_MULTITOUCH_MODE.ru.md b/flashVM/doc/FVM_INPUT_GET_MULTITOUCH_MODE.ru.md
+new file mode 100644
+--- /dev/null
++++ b/flashVM/doc/FVM_INPUT_GET_MULTITOUCH_MODE.ru.md
+@@ -0,0 +1,45 @@
++# fvm_input_get_multitouch_mode
++
++[English](FVM_INPUT_GET_MULTITOUCH_MODE.md) · [Контракт Multitouch](AVM2_MULTITOUCH.ru.md) · [API](API_INDEX.ru.md)
++
++## Назначение
++
++Прочитать запрос режима касаний. Читает общий запрос inputMode, включая изменения из AS3, независимо от других контекстов.
++
++## Сигнатура
++
++[flashvm/touch.h](../include/flashvm/touch.h) · [Реализация](../src/capi/mouse_listeners.cpp)
++
++```c
++#include "flashvm/touch.h"
++
++FVM_Result fvm_input_get_multitouch_mode(FVM_Context *context, FVM_MultitouchMode *mode);
++```
++
++## Параметры
++
++- context — живой контекст VM, заимствованный на время вызова. Вызов только из потока владельца.
++- mode — ненулевой доступный для записи FVM_MultitouchMode. При успехе получает NONE, GESTURE или TOUCH_POINT; при ошибке не меняется.
++
++## Результат и побочные эффекты
++
++FVM_OK — успех; FVM_INVALID_ARGUMENT — null, некорректный аргумент или контекст в процессе GC/завершения. При ошибке прежнее состояние сохраняется. Функция не блокируется и не выполняет гостевой код. Владение не передаётся.
++
++Без опроса устройства, выделения памяти или сохранения указателя результата.
++
++C89 ABI доступен независимо от выбранного профиля; AS3 имена допущены только FP10.1/SWF10.
++
++## Пример
++
++```c
++FVM_MultitouchMode mode;
++FVM_Result status = fvm_input_get_multitouch_mode(context, &mode);
++```
++
++Проверяйте status до использования результата. Полный пример с созданием и уничтожением контекста: [C90](../examples/embedding/touch_input/README.ru.md).
++
++## См. также
++
++- [fvm_input_set_max_touch_points](FVM_INPUT_SET_MAX_TOUCH_POINTS.ru.md)
++- [fvm_input_get_max_touch_points](FVM_INPUT_GET_MAX_TOUCH_POINTS.ru.md)
++- [fvm_input_set_multitouch_mode](FVM_INPUT_SET_MULTITOUCH_MODE.ru.md)
+diff --git a/flashVM/src/avm2/reflection_native_names.inc b/flashVM/src/avm2/reflection_native_names.inc
+new file mode 100644
+--- /dev/null
++++ b/flashVM/src/avm2/reflection_native_names.inc
+@@ -0,0 +1,98 @@
++/* Copyright (c) 2026 bhgv
++ * EN: Native class names and parent identities for the reflection dispatcher.
++ * RU: Имена нативных классов и родителей для диспетчера рефлексии.
++ */
++
++/* EN: Describe a native class used by reflection, including its nearest supported base.
++ * RU: Описать нативный класс для рефлексии с ближайшей поддерживаемой базой. */
++struct NativeName
++{
++    GlobalNative id;    /* Class token identity. */
++    const char *name;   /* Qualified ActionScript spelling. */
++    GlobalNative base;  /* Direct base, or NoNative for Object. */
++};
++
++const NativeName Names[] = {
++    {NativeObject, "Object", NoNative}, {NativeArray, "Array", NativeObject},
++    {NativeMath, "Math", NativeObject},
++    {NativeFunction, "Function", NativeObject}, {NativeClass, "Class", NativeObject},
++    {NativeDate, "Date", NativeObject},
++    {NativeRegExp, "RegExp", NativeObject}, {NativeNumber, "Number", NativeObject},
++    {NativeXml, "XML", NativeObject}, {NativeXmlList, "XMLList", NativeObject},
++    {NativeInt, "int", NativeObject}, {NativeUInt, "uint", NativeObject},
++    {NativeString, "String", NativeObject}, {NativeBoolean, "Boolean", NativeObject},
++    {NativeBitmapData, "flash.display::BitmapData", NativeObject},
++    {NativeBitmapFilter, "flash.filters::BitmapFilter", NativeObject},
++    {NativeBlurFilter, "flash.filters::BlurFilter", NativeBitmapFilter},
++    {NativeColorMatrixFilter, "flash.filters::ColorMatrixFilter", NativeBitmapFilter},
++    {NativeDropShadowFilter, "flash.filters::DropShadowFilter", NativeBitmapFilter},
++    {NativeGlowFilter, "flash.filters::GlowFilter", NativeBitmapFilter},
++    {NativeBevelFilter, "flash.filters::BevelFilter", NativeBitmapFilter},
++    {NativeGradientGlowFilter, "flash.filters::GradientGlowFilter", NativeBitmapFilter},
++    {NativeGradientBevelFilter, "flash.filters::GradientBevelFilter", NativeBitmapFilter},
++    {NativeConvolutionFilter, "flash.filters::ConvolutionFilter", NativeBitmapFilter},
++    {NativeDisplacementMapFilter, "flash.filters::DisplacementMapFilter", NativeBitmapFilter},
++    {NativeBitmapFilterQuality, "flash.filters::BitmapFilterQuality", NativeObject},
++    {NativeBitmapFilterType, "flash.filters::BitmapFilterType", NativeObject},
++    {NativeDisplacementMapFilterMode, "flash.filters::DisplacementMapFilterMode", NativeObject},
++    {NativeBitmap, "flash.display::Bitmap", NativeDisplayObject},
++    {NativeShape, "flash.display::Shape", NativeDisplayObject},
++    {NativeTextLine, "flash.text.engine::TextLine", NativeDisplayContainer},
++    {NativeEventDispatcher, "flash.events::EventDispatcher", NativeObject},
++    {NativeIEventDispatcher, "flash.events::IEventDispatcher", NoNative},
++    {NativeURLVariables, "flash.net::URLVariables", NativeObject},
++    {NativeEventPhase, "flash.events::EventPhase", NativeObject},
++    {NativeDisplayObject, "flash.display::DisplayObject", NativeEventDispatcher},
++    {NativeInteractiveObject, "flash.display::InteractiveObject", NativeDisplayObject},
++    {NativeDisplayContainer, "flash.display::DisplayObjectContainer", NativeInteractiveObject},
++    {NativeSprite, "flash.display::Sprite", NativeDisplayContainer},
++    {NativeMovieClip, "flash.display::MovieClip", NativeSprite},
++    {NativeSimpleButton, "flash.display::SimpleButton", NativeInteractiveObject},
++    {NativeStage, "flash.display::Stage", NativeDisplayContainer},
++    {NativeLoader, "flash.display::Loader", NativeDisplayContainer},
++    {NativeLoaderInfo, "flash.display::LoaderInfo", NativeEventDispatcher},
++    {NativeGraphics, "flash.display::Graphics", NativeObject},
++    {NativeGradientType, "flash.display::GradientType", NativeObject},
++    {NativeInterpolationMethod, "flash.display::InterpolationMethod", NativeObject},
++    {NativeSpreadMethod, "flash.display::SpreadMethod", NativeObject},
++    {NativePixelSnapping, "flash.display::PixelSnapping", NativeObject},
++    {NativeTextField, "flash.text::TextField", NativeInteractiveObject},
++    {NativeTextFormat, "flash.text::TextFormat", NativeObject},
++    {NativeTextFieldAutoSize, "flash.text::TextFieldAutoSize", NativeObject},
++    {NativeTextFieldType, "flash.text::TextFieldType", NativeObject},
++    {NativeTextFormatAlign, "flash.text::TextFormatAlign", NativeObject},
++    {NativeFontStyle, "flash.text::FontStyle", NativeObject},
++    {NativeFontType, "flash.text::FontType", NativeObject},
++    {NativeFont, "flash.text::Font", NativeObject},
++    {NativeByteArray, "flash.utils::ByteArray", NativeObject},
++    {NativeVector, "__AS3__.vec::Vector", NativeObject},
++    {NativeEndian, "flash.utils::Endian", NativeObject},
++    {NativeObjectEncoding, "flash.net::ObjectEncoding", NativeObject},
++    {NativePoint, "flash.geom::Point", NativeObject},
++    {NativeRectangle, "flash.geom::Rectangle", NativeObject},
++    {NativeMatrix, "flash.geom::Matrix", NativeObject},
++    {NativeUtils3D, "flash.geom::Utils3D", NativeObject},
++    {NativeVector3D, "flash.geom::Vector3D", NativeObject},
++    {NativeProjection, "flash.geom::PerspectiveProjection", NativeObject},
++    {NativeMatrix3D, "flash.geom::Matrix3D", NativeObject},
++    {NativeColorTransform, "flash.geom::ColorTransform", NativeObject},
++    {NativeTransform, "flash.geom::Transform", NativeObject},
++    {NativeChannel, "flashvm::Channel", NativeObject},
++    {NativeMutex, "flashvm::Mutex", NativeObject},
++    {NativeTable, "flashvm::Table", NativeObject},
++    {NativeRef, "flashvm::Ref", NativeObject},
++    {NativeAsync, "flashvm::Async", NativeObject},
++    {NativeTask, "flashvm::Task", NativeObject},
++    {NativeTaskResult, "flashvm::TaskResult", NativeObject},
++    {NativeEvent, "flash.events::Event", NativeObject},
++    {NativeKeyboardEvent, "flash.events::KeyboardEvent", NativeEvent},
++    {NativeMouseEvent, "flash.events::MouseEvent", NativeEvent},
++    {NativeTouchEvent, "flash.events::TouchEvent", NativeEvent},
++    {NativeGesturePhase, "flash.events::GesturePhase", NativeObject},
++    {NativeGestureEvent, "flash.events::GestureEvent", NativeEvent},
++    {NativeTransformGestureEvent, "flash.events::TransformGestureEvent", NativeGestureEvent},
++    {NativePressAndTapGestureEvent, "flash.events::PressAndTapGestureEvent", NativeGestureEvent},
++    {NativeFocusEvent, "flash.events::FocusEvent", NativeEvent},
++    {NativeTimer, "flash.utils::Timer", NativeEventDispatcher},
++    {NativeTimerEvent, "flash.events::TimerEvent", NativeEvent}
++}; /* Names shared by instance and superclass queries. */
+diff --git a/ide/as3_reference_examples.py b/ide/as3_reference_examples.py
+--- a/ide/as3_reference_examples.py
++++ b/ide/as3_reference_examples.py
+@@ -379,3 +379,90 @@
+             f"Writes {english} at position and advances the cursor by {size} byte(s).",
+             f"Записывает {russian} в текущую позицию и сдвигает курсор на {size} байт.",
+             setup + f"\ntrace(data.position); // {size}")
++
++
++ARRAY_FLAGS = {  # Each sorting flag changes a different part of the call contract.
++    "CASEINSENSITIVE": ("Ignores case in string comparisons.", "Игнорирует регистр при сравнении строк.", '["Z", "a"]', "a,Z"),
++    "DESCENDING": ("Orders larger values before smaller values.", "Ставит большие значения перед меньшими.", "[2, 1, 3]", "3,2,1"),
++    "UNIQUESORT": ("Causes sorting to return 0 and keep the original array when two keys compare equal.",
++                  "Если два ключа равны, сортировка возвращает 0 и сохраняет исходный массив.", "[2, 1, 2]", "0"),
++    "RETURNINDEXEDARRAY": ("Returns the ordered indices without rearranging the array.",
++                           "Возвращает упорядоченные индексы, не переставляя элементы массива.", "[2, 1, 3]", "1,0,2"),
++    "NUMERIC": ("Uses numeric rather than string comparison.", "Сравнивает числа по значениям.", "[20, 3, 10]", "3,10,20"),
++}
++
++CONSTANT_FAMILIES = {  # Purpose shared across options of one concrete AS3 type.
++    "BitmapDataChannel": ("Bit selecting a component in pixel channel operations.",
++                          "Бит, выбирающий компонент при операциях с каналами пикселей."),
++    "BlendMode": ("Compositing mode assigned to a display object's blendMode property.",
++                  "Режим композиции для свойства blendMode объекта отображения."),
++    "MultitouchInputMode": ("Requested device routing policy for Multitouch.inputMode.",
++                            "Запрашиваемая политика устройства для Multitouch.inputMode."),
++    "StageAlign": ("Alignment value for Stage.align.", "Значение выравнивания для Stage.align."),
++    "StageScaleMode": ("Scaling policy for Stage.scaleMode.", "Политика масштабирования для Stage.scaleMode."),
++    "StageQuality": ("Rendering quality option for Stage.quality.", "Режим качества отрисовки для Stage.quality."),
++    "TextFieldType": ("Controls whether a TextField is display-only or editable.",
++                      "Задаёт режим TextField: отображение или редактирование."),
++    "TextFormatAlign": ("Paragraph alignment assigned to TextFormat.align.",
++                        "Выравнивание абзаца для TextFormat.align."),
++    "URLRequestMethod": ("HTTP method assigned to URLRequest.method.", "Метод HTTP для свойства URLRequest.method."),
++    "URLLoaderDataFormat": ("Result representation selected through URLLoader.dataFormat.",
++                            "Представление результата, выбираемое свойством URLLoader.dataFormat."),
++    "Keyboard": ("Key code compared with KeyboardEvent.keyCode.", "Код клавиши для сравнения с KeyboardEvent.keyCode."),
++    "Endian": ("Byte order assigned to ByteArray.endian.", "Порядок байтов для ByteArray.endian."),
++    "ObjectEncoding": ("AMF format assigned to objectEncoding for serialization.",
++                       "Формат AMF, который задают через objectEncoding для сериализации."),
++    "EventPhase": ("Propagation phase read from Event.eventPhase.", "Фаза распространения из Event.eventPhase."),
++    "GesturePhase": ("Progress marker stored in GestureEvent.phase.", "Признак хода жеста в GestureEvent.phase."),
++    "Math": ("Numeric constant defined by the Math class.", "Числовая константа класса Math."),
++    "ShaderParameterType": ("PBJ parameter type name.", "Имя типа параметра PBJ."),
++    "ShaderPrecision": ("Stored shader precision selector.", "Сохраняемый селектор точности шейдера."),
++}
++
++
++# EN: Use each constant in its actual option, listener or sampled-object context.
++# RU: Использовать константу в её реальном контексте параметра, события или образца.
++def constant_example(name, declaration):
++    owner, _, member = name.rpartition(".")
++    short = owner.rsplit(".", 1)[-1]
++    import_ = f"import {owner};\n" if "." in owner else ""
++    if owner == "Array" and member in ARRAY_FLAGS:
++        _, _, items, result = ARRAY_FLAGS[member]
++        return f"var items:Array = {items};\nvar result:* = items.sort(Array.{member});\ntrace(result); // {result}"
++    if declaration.scope == "instance":
++        return f"{import_}function inspect(sample:{short}):void {{\n    trace(sample.{member});\n}}"
++    if owner.startswith("flash.events.") and short.endswith("Event"):
++        return (f"{import_}addEventListener({short}.{member}, function(event:{short}):void {{\n"
++                "    trace(event.type);\n});")
++    if short == "GesturePhase":
++        return (f"{import_}import flash.events.GestureEvent;\n"
++                f"var event:GestureEvent = new GestureEvent(GestureEvent.GESTURE_TWO_FINGER_TAP);\n"
++                f"event.phase = {short}.{member};\ntrace(event.phase);")
++    if short == "MultitouchInputMode":
++        return (f"{import_}import flash.ui.Multitouch;\n"
++                f"Multitouch.inputMode = {short}.{member};\ntrace(Multitouch.inputMode);")
++    if short == "Keyboard":
++        return (f"{import_}import flash.events.KeyboardEvent;\n"
++                "function isPressed(event:KeyboardEvent):Boolean {\n"
++                f"    return event.keyCode == Keyboard.{member};\n}}")
++    if short == "Endian":
++        return f"{import_}import flash.utils.ByteArray;\nvar bytes:ByteArray = new ByteArray();\nbytes.endian = Endian.{member};"
++    if short == "ObjectEncoding":
++        return f"{import_}import flash.utils.ByteArray;\nvar bytes:ByteArray = new ByteArray();\nbytes.objectEncoding = ObjectEncoding.{member};"
++    if short in {"URLRequestMethod", "URLLoaderDataFormat", "TextFieldType", "TextFormatAlign"}:
++        receiver, property_, argument = {
++            "URLRequestMethod": ("flash.net.URLRequest", "method", '"status"'),
++            "URLLoaderDataFormat": ("flash.net.URLLoader", "dataFormat", ""),
++            "TextFieldType": ("flash.text.TextField", "type", ""),
++            "TextFormatAlign": ("flash.text.TextFormat", "align", ""),
++        }[short]
++        type_ = receiver.rsplit(".", 1)[-1]
++        return (f"{import_}import {receiver};\nvar target:{type_} = new {type_}({argument});\n"
++                f"target.{property_} = {short}.{member};")
++    assignments = {
++        "StageAlign": "stage.align", "StageScaleMode": "stage.scaleMode", "StageQuality": "stage.quality",
++        "BlendMode": "blendMode", "StageDisplayState": "stage.displayState",
++    }
++    if short in assignments:
++        return f"{import_}{assignments[short]} = {short}.{member};"
++    return f"{import_}trace({short + '.' if short else ''}{member});"
+diff --git a/flashVM/include/flashvm/touch.h b/flashVM/include/flashvm/touch.h
+--- a/flashVM/include/flashvm/touch.h
++++ b/flashVM/include/flashvm/touch.h
+@@ -54,9 +54,9 @@
+  * выполняет backend; fvm_input_dispatch_touch остаётся явным низкоуровневым API. */
+ typedef enum FVM_MultitouchMode
+ {
+-    FVM_MULTITOUCH_MODE_NONE = 0,
+-    FVM_MULTITOUCH_MODE_GESTURE = 1,
+-    FVM_MULTITOUCH_MODE_TOUCH_POINT = 2
++    FVM_MULTITOUCH_MODE_NONE = 0,        /* EN: No requested multitouch delivery. RU: Не запрашивать касания. */
++    FVM_MULTITOUCH_MODE_GESTURE = 1,     /* EN: Recognized gestures. RU: Распознанные жесты. */
++    FVM_MULTITOUCH_MODE_TOUCH_POINT = 2  /* EN: Individual contacts. RU: Отдельные контакты. */
+ } FVM_MultitouchMode;
+ 
+ /* EN: Set/read the maximum concurrent contacts reported by this host.
