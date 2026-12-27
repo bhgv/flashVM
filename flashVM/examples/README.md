@@ -82,6 +82,7 @@
     - [swf13_net_stream_dispose](#example-actionscript-swf13_net_stream_dispose) — <small><em>Освобождение потока / Stream disposal</em></small>
     - [swf13_output_progress](#example-actionscript-swf13_output_progress) — <small><em>Ход записи TCP / TCP output progress</em></small>
     - [swf13_remove_children](#example-actionscript-swf13_remove_children) — <small><em>Удаление диапазона / Child range removal</em></small>
+    - [swf13_stage3d](#example-actionscript-swf13_stage3d) — <small><em>Программная Stage3D / Software Stage3D</em></small>
     - [swf13_zws](#example-actionscript-swf13_zws) — <small><em>Один документ, три контейнера / One document, three containers</em></small>
     - [swf10_multitouch](#example-actionscript-swf10_multitouch) — <small><em>Возможности хоста и режим касаний / Host capabilities and requested touch mode</em></small>
     - [swf10_projective_mesh](#example-actionscript-swf10_projective_mesh) — <small><em>Перспективный bitmap mesh / Projected bitmap mesh</em></small>
@@ -1176,6 +1177,18 @@ SpaceJustifier uses common native interword layout across admitted mixed font/pa
 Удаление диапазона детей с вложенными событиями / Removing a child range with reentrant events.
 [README EN](actionscript/swf13_remove_children/README.md) / [RU](actionscript/swf13_remove_children/README.ru.md).
 [RemoveChildrenMovie.as](actionscript/swf13_remove_children/RemoveChildrenMovie.as) · [API](../doc/AVM2_REMOVE_CHILDREN.md) / [RU](../doc/AVM2_REMOVE_CHILDREN.ru.md).
+
+<a id="example-actionscript-swf13_stage3d"></a>
+
+#### swf13_stage3d
+
+Жизненный цикл программного Context3D: отложенный запрос, реальные RGBA8 кадры,
+удаление и повторное создание / Software Context3D lifecycle: deferred request,
+actual RGBA8 frames, disposal and recreation.
+
+[README EN](actionscript/swf13_stage3d/README.md) / [RU](actionscript/swf13_stage3d/README.ru.md).
+
+[Stage3DMovie.as](actionscript/swf13_stage3d/Stage3DMovie.as) · [API](../doc/AVM2_STAGE3D.md) / [RU](../doc/AVM2_STAGE3D.ru.md) · [Host info](../doc/FVM_STAGE3D_INFO.md) · [Readback](../doc/FVM_STAGE3D_READBACK.md).
 
 <a id="example-actionscript-swf13_zws"></a>
 

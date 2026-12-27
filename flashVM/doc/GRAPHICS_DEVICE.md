@@ -57,7 +57,8 @@ No drawing support is claimed; clear/present retain their full-surface behavior.
 
 ## Not implemented yet
 
-Stage3D, shaders, physical GPUs, vertex/texture formats, pipeline drawing,
+The initial [Stage3D CPU binding](AVM2_STAGE3D.md) uses this device for real clear/present/readback.
+Shaders, physical GPUs, vertex/texture formats, pipeline drawing,
 asynchronous submission and DisVM binding are not connected. The
 independent mock tests the shared contract and rollback, not GPU
 acceleration. Synchronization is owner-only; no render thread or guest

@@ -380,7 +380,11 @@ enum GlobalNative
     NativeStageVideo, /* EN: Stage-owned video plane. RU: Видеоплоскость Stage. */
     NativeVectorStageVideo, /* EN: Typed list of planes. RU: Типизированный список плоскостей. */
     NativeMicrophoneEnhancedOptions, NativeMicrophoneEnhancedMode, /* EN: FP10.3 capture. RU: Захват FP10.3. */
-    NativeOutputProgressEvent /* EN: FP11.0 output progress. RU: Прогресс вывода FP11.0. */
+    NativeOutputProgressEvent, /* EN: FP11.0 output progress. RU: Прогресс вывода FP11.0. */
+    NativeStage3D, /* EN: Stage-owned 3D plane. RU: 3D-плоскость Stage. */
+    NativeContext3D, /* EN: Owned graphics context. RU: Графический контекст. */
+    NativeVectorStage3D, /* EN: Fixed plane list type. RU: Тип списка плоскостей. */
+    NativeContext3DRenderMode /* EN: Mode constants. RU: Константы режима. */
 };
 
 

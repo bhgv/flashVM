@@ -17,7 +17,7 @@ Library: flashvm.
 
 device: live retained device. out: initialise struct_size=sizeof(*out). Copies lost, width/height in pixels, buffers, used_bytes, present_id; no raw provider handles.
 
-Call only on the owner thread, never recursively from provider callbacks. Available in native FlashVM builds, independent of historical SWF version; Stage3D binding is not implemented yet.
+Call only on the owner thread, never recursively from provider callbacks. Available in native FlashVM builds, independent of historical SWF version; see the partial [Stage3D binding](AVM2_STAGE3D.md) for the actual guest subset.
 
 ## Returns and errors
 

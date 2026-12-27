@@ -4,6 +4,16 @@
 
 [English](SWF13_3D_PROGRESS.md) · [Роадмап R01–R55](SWF13_3D_ROADMAP.ru.md)
 
+## 0.2680 — R13 · Начальный программный Context3D
+
+[API](AVM2_STAGE3D.ru.md) · [Учебный пример](../examples/actionscript/swf13_stage3d/README.ru.md).
+Одна управляемая Stage3D на Stage; асинхронный запрос, контекст CPU с реальными
+поверхностями RGBA8, отложенная доставка события, dispose/recreate, замена
+фильма и C API info/readback. Треугольники, depth/stencil, AGAL, аппаратные
+провайдеры и композиция Stage остаются открытыми.
+
+Промежуточный [CI 52161414691](https://github.com/bhgv/flashVM/actions/runs/52161414691) прошёл 3/3 CTest на x86-64 и ARM64, включая 56 случаев ASC на архитектуру с нативным JIT. Финальная интеграция дополнительно проверяет очередь запросов и отказ операций.
+
 ## 0.2679 — R12 · Версионируемое расширение состояния pipeline
 
 [API](FVM_GRAPHICS_DEVICE_SET_PIPELINE.ru.md) · [Пример](../examples/embedding/graphics_device/README.ru.md).

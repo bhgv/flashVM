@@ -17,7 +17,7 @@ Library: flashvm.
 
 device: live owner. Releases each buffer, drops both images, then invokes provider lose. Dimensions and logical bytes zero; retained token sequence never rewinds. Repeated loss is a no-op.
 
-Call only on the owner thread, never recursively from provider callbacks. Available in native FlashVM builds, independent of historical SWF version; Stage3D binding is not implemented yet.
+Call only on the owner thread, never recursively from provider callbacks. Available in native FlashVM builds, independent of historical SWF version; see the partial [Stage3D binding](AVM2_STAGE3D.md) for the actual guest subset.
 
 ## Returns and errors
 

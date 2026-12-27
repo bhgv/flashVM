@@ -20,6 +20,7 @@
 #include "library_cursor.hpp"
 #include "library_cursor_data.hpp"
 #include "stage_video_objects.hpp"
+#include "stage3d_objects.hpp"
 #include "library_services.hpp"
 #include "display_options.hpp"
 #include "library_values.hpp"
@@ -172,6 +173,14 @@ FVM_Result read_library_member(FVM_Context *context, const FVM_Value &receiver, 
     {
         return read_enhanced_mode(name, out);
     }
+    if (stage3d_class(id))
+    {
+        return read_stage3d(*receiver.object, id, name, out);
+    }
+    if (klass == NativeContext3DRenderMode)
+    {
+        return read_stage3d_mode(name, out);
+    }
     if (id == NativeStageVideo)
     {
         return read_stage_video(*receiver.object, name, out);
@@ -272,6 +281,16 @@ FVM_Result write_library_member(FVM_Context *context, const FVM_Value &receiver,
     if (id == NativeMicrophoneEnhancedOptions)
     {
         return write_enhanced_option(*receiver.object, name, value);
+    }
+    if (stage3d_class(id))
+    {
+        return write_stage3d(*receiver.object, id, name, value);
+    }
+    if (klass == NativeContext3DRenderMode)
+    {
+        FVM_Value ignored;
+        return read_stage3d_mode(name, ignored) == FVM_OK ?
+            raise_error(context, NativeReferenceError, "Context3DRenderMode constant is read-only", FVM_AVM2_READ_ONLY_ERROR) : FVM_NOT_FOUND;
     }
     if (id == NativeStageVideo)
     {
@@ -388,6 +407,10 @@ FVM_Result write_library_member(FVM_Context *context, const FVM_Value &receiver,
 size_t library_method_arity(FVM_Context *context, const FVM_Value &receiver, const FVM_Value &name)
 {
     const GlobalNative id = library_value_id(context, receiver);
+    if (stage3d_class(id))
+    {
+        return stage3d_arity(id, name);
+    }
     if (id == NativeStageVideo && stage_video_method(name))
     {
         return 1;

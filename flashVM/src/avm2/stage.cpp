@@ -5,6 +5,7 @@
 #include "stage.hpp"
 #include "stage_fullscreen.hpp"
 #include "stage_video_objects.hpp"
+#include "stage3d_objects.hpp"
 #include "display_spatial.hpp"
 #include "../core/keyboard_state.hpp"
 #include "abc_ids.h"
@@ -235,6 +236,11 @@ FVM_Result stage_render_event(FVM_Context *context)
     {
         return result;
     }
+    result = stage3d_render_event(*stage);
+    if (result != FVM_OK || !stage_document(*stage))
+    {
+        return result;
+    }
     Slots::iterator pending = stage->indexed.find(StageRenderPending);
     if (pending == stage->indexed.end() || !pending->second.boolean)
     {
@@ -330,6 +336,10 @@ FVM_Result read_stage(FVM_Object &stage, FVM_Object *caller, const FVM_Value &na
     if (!current_stage(stage))
     {
         return FVM_NOT_FOUND;
+    }
+    if (load_name(name, "stage3Ds") && stage3d_visible(stage, caller))
+    {
+        return read_stage3ds(stage, caller, out);
     }
     if (load_name(name, "stageVideos") && stage_video_visible(stage, caller))
     {

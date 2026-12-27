@@ -6,6 +6,7 @@
 #include "library_connections.hpp"
 #include "library_gc_hint.hpp"
 #include "stage_video_objects.hpp"
+#include "stage3d_objects.hpp"
 #include "socket.hpp"
 #include "proxy.hpp"
 #include "library_values.hpp"
@@ -212,6 +213,11 @@ FVM_Result Activation::has_public_member(const FVM_Value &receiver, const FVM_Va
     {
         present = socket_member(*receiver.object, name) || object_property_arity(name) != FVM_AVM2_NO_METHOD ||
             core_name(name, "constructor");
+        return FVM_OK;
+    }
+    if (stage3d_class(library) && stage3d_member(library, name))
+    {
+        present = 1;
         return FVM_OK;
     }
     if (library == NativeStageVideo && stage_video_member(name))

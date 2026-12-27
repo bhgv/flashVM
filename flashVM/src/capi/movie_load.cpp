@@ -18,6 +18,7 @@
 #include "../core/capability_internal.hpp"
 #include "../core/object_root_scope.hpp"
 #include "../avm2/loader.hpp"
+#include "../avm2/stage3d_objects.hpp"
 #include "../avm2/shader_job_async.hpp"
 #include "../swf/decode.hpp"
 #include "../avm2/domain_resource.hpp"
@@ -112,6 +113,7 @@ FVM_Result fvm_load_memory(FVM_Context *context, const void *data, size_t length
     }
     fvm_linked_sound_clear(context);
     fvm_stage_video_reset(context);
+    fvm_avm2::retire_stage3d(context);
     context->avm2_pending = domain;
     context->avm2_display_sequence = 0;
     context->swf_is_avm2 = domain != 0;

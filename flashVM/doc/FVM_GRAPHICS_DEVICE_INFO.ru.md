@@ -17,7 +17,7 @@ FVM_Result fvm_graphics_device_info(const FVM_GraphicsDevice *device, FVM_Graphi
 
 device: живое устройство. out: задать struct_size=sizeof(*out). Копируются lost, width/height в пикселях, buffers, used_bytes, present_id; дескрипторов провайдера нет.
 
-Вызывать только из потока владельца, без повторного входа из callback. Доступно в нативных сборках FlashVM, независимо от исторической версии SWF; привязка Stage3D пока отсутствует.
+Вызывать только из потока владельца, без повторного входа из callback. Доступно в нативных сборках FlashVM, независимо от исторической версии SWF; см. частичную [привязку Stage3D](AVM2_STAGE3D.ru.md) для реально доступных операций гостя.
 
 ## Результат и ошибки
 

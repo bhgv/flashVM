@@ -52,7 +52,8 @@ inline FVM_AVM2ApiProfile native_api_level(unsigned int version, FVM_AVM2ApiProf
 inline bool native_version_allowed(GlobalNative id, unsigned int version, FVM_AVM2ApiProfile profile)
 {
     const FVM_AVM2ApiProfile level = native_api_level(version, profile);
-    if (id == NativeOutputProgressEvent)
+    if (id == NativeOutputProgressEvent || id == NativeStage3D || id == NativeContext3D ||
+        id == NativeVectorStage3D || id == NativeContext3DRenderMode)
     {
         return level >= FVM_AVM2_API_FP11_0;
     }

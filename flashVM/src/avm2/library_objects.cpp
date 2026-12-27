@@ -20,6 +20,7 @@
 #include "library_values.hpp"
 #include "library_cursor_data.hpp"
 #include "stage_video_objects.hpp"
+#include "stage3d_objects.hpp"
 #include "library_services.hpp"
 #include "loader.hpp"
 #include "loader_state.hpp"
@@ -186,6 +187,10 @@ FVM_Result LibraryOperation::construct(GlobalNative id, size_t count, const FVM_
     {
         return construct_enhanced_options(context, count, out);
     }
+    if (id == NativeStage3D || id == NativeContext3D || id == NativeContext3DRenderMode)
+    {
+        return raise_error(context, NativeArgumentError, "Stage3D and Context3D are allocated by the Stage", 1112);
+    }
     if (id == NativeStageVideo)
     {
         return raise_error(context, NativeArgumentError, "StageVideo is allocated by Stage", 1112);
@@ -321,6 +326,10 @@ FVM_Result LibraryOperation::call(const FVM_Value &receiver, const FVM_Value &na
     FVM_Context *context = frame_.script_.context;
     const GlobalNative id = library_value_id(context, receiver);
     const GlobalNative klass = builtin_class_id(context, receiver);
+    if (stage3d_class(id) && stage3d_arity(id, name) != FVM_AVM2_NO_METHOD)
+    {
+        return call_stage3d(*receiver.object, id, name, count, args, out);
+    }
     if (id == NativeStageVideo && stage_video_method(name))
     {
         return call_stage_video(*receiver.object, name, count, args, out);

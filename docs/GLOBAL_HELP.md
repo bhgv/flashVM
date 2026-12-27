@@ -2,6 +2,7 @@
 
 [Graphics device: R12 C ABI](../flashVM/doc/GRAPHICS_DEVICE.md) · [Tutorial](../flashVM/examples/embedding/graphics_device/README.md).
 [Graphics device command batch](../flashVM/doc/FVM_GRAPHICS_DEVICE_SUBMIT.md).
+[Stage3D and Context3D](../flashVM/doc/AVM2_STAGE3D.md) · [Tutorial](../flashVM/examples/actionscript/swf13_stage3d/README.md) · [Info](../flashVM/doc/FVM_STAGE3D_INFO.md) · [Readback](../flashVM/doc/FVM_STAGE3D_READBACK.md).
 [Graphics pipeline state](../flashVM/doc/FVM_GRAPHICS_DEVICE_SET_PIPELINE.md).
 [MovieClip.isPlaying and cubic GraphicsPath FP11.0](../flashVM/doc/AVM2_TIMELINE_PATHS.md) · [Tutorial](../flashVM/examples/actionscript/swf13_timeline_paths/README.md).
 [System GC hint FP11.0](../flashVM/doc/AVM2_GC_HINT.md) · [Tutorial](../flashVM/examples/actionscript/swf13_gc_hint/README.md).

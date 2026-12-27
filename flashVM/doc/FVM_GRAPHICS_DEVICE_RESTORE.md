@@ -17,7 +17,7 @@ Library: flashvm.
 
 device: live owner. Lost device calls restore; success clears lost, no surfaces or old buffers restored. Active device is a no-op. Configure again before clear/present/readback.
 
-Call only on the owner thread, never recursively from provider callbacks. Available in native FlashVM builds, independent of historical SWF version; Stage3D binding is not implemented yet.
+Call only on the owner thread, never recursively from provider callbacks. Available in native FlashVM builds, independent of historical SWF version; see the partial [Stage3D binding](AVM2_STAGE3D.md) for the actual guest subset.
 
 ## Returns and errors
 

@@ -17,7 +17,7 @@ Library: flashvm.
 
 device: configured device. pixels: writable destination. capacity: at least width*height*4 bytes; copies exactly that many bytes packed RGBA8, top row first, straight alpha. No ownership transfer.
 
-Call only on the owner thread, never recursively from provider callbacks. Available in native FlashVM builds, independent of historical SWF version; Stage3D binding is not implemented yet.
+Call only on the owner thread, never recursively from provider callbacks. Available in native FlashVM builds, independent of historical SWF version; see the partial [Stage3D binding](AVM2_STAGE3D.md) for the actual guest subset.
 
 ## Returns and errors
 

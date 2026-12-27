@@ -1,0 +1,64 @@
+# Первый программный кадр Stage3D
+
+[English](README.md) · [Договор Stage3D](../../../doc/AVM2_STAGE3D.ru.md) · [Нативное устройство](../../../doc/GRAPHICS_DEVICE.ru.md)
+
+[Класс документа](Stage3DMovie.as) запрашивает реальный программный
+Context3D и проходит начальный жизненный цикл без GPU или окна ОС.
+Сохраняется старый контекст, чтобы обнаружить ошибочное оживление при замене.
+
+## Сборка и запуск
+
+Из корня репозитория, с CMake 3.10, Ninja, Java, Python 3 и
+[закреплённым независимым ASC SDK](../../../tests/fixtures/avm2/swf10/prepare_asc.py):
+
+```sh
+ROOT="$PWD"
+ASC_DIR="$ROOT/flashVM/tests/fixtures/avm2/swf10"
+RUFFLE=$(PYTHONPATH="$ASC_DIR" python3 -c 'from prepare_asc import prepare; print(prepare(None))')
+mkdir -p build-stage3d
+cd build-stage3d
+cmake -G Ninja "$ROOT/flashVM" \
+  -DFVM_DEFS_FILE="$ROOT/flashVM/cmake/profiles/minimal-jit.defs" \
+  -DFVM_ENABLE_STYXRPC=OFF -DFVM_BUILD_DESKTOP_FRONTEND=OFF \
+  -DFVM_BUILD_TESTS=ON -DFVM_RUFFLE_ASC_ROOT="$RUFFLE"
+cmake --build . --target flashvm_tests_avm2_stage3d
+ctest -V -R '^flashvm_tests_avm2_stage3d$'
+```
+
+Сгенерированные SWF и ABC не хранятся в Git. Раннер собирает исходник во
+временных каталогах в обоих режимах оптимизации ASC, проверяет фильм и
+фактические снимки C API хоста.
+
+## Разбор примера
+
+- Получаем фиксированный вектор объектов; последовательные чтения дают
+  ту же плоскость. Записываем положение, видимость и подписку на создание.
+- Запрашиваем software. Конструктор возвращается с null в context3D.
+  Хост проходит границу вывода; только затем приходит первое событие.
+- Настраиваем 4 × 3 пикселя без depth/stencil и multisampling. Очистка красным,
+  present, затем очистка зелёным без present. Хост видит все 12 красных пикселей. Компоненты за пределами диапазона ограничиваются; попытка перенастроить глубину отклоняется без потери прежнего буфера.
+- На следующем событии тот же Context3D показывает зелёный. На третьем
+  удаляем с повторным созданием; info/readback хоста дают NOT_FOUND.
+  На четвёртом событии уже другой контекст показывает синий; старый
+  driverInfo по-прежнему Disposed, попытка present на старом контексте вызывает исключение. На пятом удаляем без повторного создания.
+- [Эталон trace](Stage3DMovie.trace.txt) фиксирует переходы.
+  [Раннер хоста](../../../tests/avm2_stage3d.cpp) проверяет цвета пикселей,
+  номера показа, GC между обработчиками, замену фильма и допуск версий.
+
+При встраивании вызывать [fvm_stage_prepare_render](../../../doc/FVM_STAGE_PREPARE_RENDER.ru.md)
+вне исполнения гостя, затем [info](../../../doc/FVM_STAGE3D_INFO.ru.md) и
+[readback](../../../doc/FVM_STAGE3D_READBACK.ru.md). Это не пример аппаратного
+ускорения: глубина, шейдеры, текстуры, треугольники и композиция относятся
+к следующим этапам роадмапа.
+
+<!-- source-links:start -->
+## Исходники / Source declarations
+
+Ссылки ведут к объявлениям/определениям в текущем дереве исходников;
+номера строк обновляются скриптом `scripts/link_documentation_sources.py`.
+Source line links describe the current checkout, including in historical notes.
+
+| Символ / Symbol | Вид / Kind | Исходник / Source |
+| --- | --- | --- |
+| `fvm_stage_prepare_render` | function | [include/flashvm/stage.h:118](../../../include/flashvm/stage.h#L118) |
+<!-- source-links:end -->
