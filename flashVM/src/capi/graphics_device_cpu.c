@@ -14,6 +14,8 @@ typedef struct CpuDevice
     unsigned char *back;   /* Writable RGBA8 / Записываемая поверхность. */
     unsigned char *front;  /* Last present / Последний показ. */
     size_t bytes;          /* Exact bytes per surface / Точный размер. */
+    FVM_GraphicsPipelineState pipeline; /* Accepted scalar state / Принятое состояние. */
+    int pipeline_valid;    /* Set since configure / Задано после configure. */
 } CpuDevice;
 
 
@@ -36,6 +38,7 @@ static FVM_Result cpu_configure(void *state, unsigned int width, unsigned int he
     cpu->back = back;
     cpu->front = front;
     cpu->bytes = bytes;
+    cpu->pipeline_valid = 0;
     return FVM_OK;
 }
 
@@ -135,6 +138,7 @@ static void cpu_drop(void *state)
     cpu->back = NULL;
     cpu->front = NULL;
     cpu->bytes = 0;
+    cpu->pipeline_valid = 0;
 }
 
 
@@ -163,6 +167,30 @@ static void cpu_dispose(void *state)
 }
 
 
+/* EN: Retain the accepted scalar state. Depth attachments are not implemented;
+ * reject depth use rather than advertise it. Other states are not yet used
+ * for drawing; clear/present retain their existing full-surface contract.
+ * RU: Удержать принятое скалярное состояние. Глубинные поверхности ещё
+ * не реализованы; отклонить depth вместо объявления поддержки. Остальные
+ * поля ещё не участвуют в рисовании; clear/present работают как раньше. */
+static FVM_Result cpu_pipeline(void *state, const FVM_GraphicsPipelineState *pipeline)
+{
+    CpuDevice *cpu = (CpuDevice *)state;
+    if (pipeline->depth_test || pipeline->depth_write)
+    {
+        return FVM_UNSUPPORTED;
+    }
+    cpu->pipeline = *pipeline;
+    cpu->pipeline_valid = 1;
+    return FVM_OK;
+}
+
+
+static const FVM_GraphicsPipelineBackend CpuPipeline = {
+    sizeof(FVM_GraphicsPipelineBackend), FVM_GRAPHICS_PIPELINE_ABI, cpu_pipeline
+}; /* EN: CPU state extension. / RU: Расширение состояния CPU. */
+
+
 static const FVM_GraphicsBackend CpuBackend = {
     sizeof(FVM_GraphicsBackend), FVM_GRAPHICS_DEVICE_ABI,
     cpu_configure, cpu_clear, cpu_present, cpu_readback,
@@ -189,7 +217,7 @@ FVM_API FVM_Result fvm_graphics_device_create_cpu(const FVM_GraphicsDeviceConfig
     {
         return FVM_OUT_OF_MEMORY;
     }
-    result = fvm_graphics_device_create(config, &CpuBackend, cpu, out);
+    result = fvm_graphics_device_create_with_pipeline(config, &CpuBackend, &CpuPipeline, cpu, out);
     if (result != FVM_OK)
     {
         free(cpu);

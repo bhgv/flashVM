@@ -12,6 +12,7 @@ cmake --build . --target flashvm_examples_embedding_graphics_device_main
 Ожидается:
 
 ```text
+pipeline viewport 4 x 3
 RGBA 18 52 86 255
 lost: all payload released
 ```
@@ -23,3 +24,5 @@ lost: all payload released
 restore оставляет пустой контекст, destroy удаляет устройство на путях
 успеха и ошибки. Каждый статус проверяется. Настоящий рендеринг, шейдеры
 и pipeline — оставшиеся этапы R12–R18.
+
+Пример также задаёт [состояние pipeline](../../../doc/FVM_GRAPHICS_DEVICE_SET_PIPELINE.ru.md) и проверяет принятый viewport. Пока это только состояние: отрисовки треугольников и depth нет, clear очищает всю поверхность.

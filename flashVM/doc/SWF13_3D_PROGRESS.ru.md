@@ -4,6 +4,17 @@
 
 [English](SWF13_3D_PROGRESS.md) · [Роадмап R01–R55](SWF13_3D_ROADMAP.ru.md)
 
+## 0.2679 — R12 · Версионируемое расширение состояния pipeline
+
+[API](FVM_GRAPHICS_DEVICE_SET_PIPELINE.ru.md) · [Пример](../examples/embedding/graphics_device/README.ru.md).
+
+Отдельная таблица провайдера совместима с ABI v1. Проверяются viewport,
+scissor, cull, blend, compare, флаги depth и маска каналов. Провайдеру
+передаётся канонический снимок, публикуемый только при успехе.
+CPU сохраняет состояние, но отклоняет depth до реализации attachment;
+новая отрисовка пока не заявлена.
+
+
 ## 0.2678 — R12 · Пакетная подача нативных команд
 
 [API](FVM_GRAPHICS_DEVICE_SUBMIT.ru.md) · [Пример](../examples/embedding/graphics_device/README.ru.md).

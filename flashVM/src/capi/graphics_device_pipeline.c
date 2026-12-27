@@ -1,0 +1,126 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Validate portable pipeline state and publish only accepted snapshots.
+ * RU: Проверить переносимое состояние pipeline и публиковать только принятые снимки.
+ */
+#include "graphics_device_internal.h"
+#include <string.h>
+
+
+/* EN: Check a positive rectangle using subtraction to avoid unsigned overflow.
+ * RU: Проверить положительный прямоугольник вычитанием без переполнения. */
+static int inside(const FVM_GraphicsRect *rect, unsigned int width, unsigned int height)
+{
+    return rect->width && rect->height && rect->x < width && rect->y < height &&
+        rect->width <= width - rect->x && rect->height <= height - rect->y;
+}
+
+
+/* EN: Admit exact boolean values across the C ABI.
+ * RU: Допускать точные булевы значения через C ABI. */
+static int valid_flag(int value)
+{
+    return value == 0 || value == 1;
+}
+
+
+/* EN: Validate all closed selectors before entering the provider.
+ * RU: Проверить все закрытые селекторы до вызова провайдера. */
+static int valid_state(const FVM_GraphicsDevice *device, const FVM_GraphicsPipelineState *state)
+{
+    return state && state->struct_size == sizeof(*state) &&
+        inside(&state->viewport, device->info.width, device->info.height) &&
+        valid_flag(state->scissor_enabled) &&
+        (!state->scissor_enabled || inside(&state->scissor, device->info.width, device->info.height)) &&
+        (unsigned int)state->cull <= FVM_GRAPHICS_CULL_BACK &&
+        (unsigned int)state->blend <= FVM_GRAPHICS_BLEND_SOURCE_OVER &&
+        valid_flag(state->depth_test) && valid_flag(state->depth_write) &&
+        (unsigned int)state->compare <= FVM_GRAPHICS_COMPARE_ALWAYS &&
+        !(state->color_mask & ~FVM_GRAPHICS_WRITE_ALL);
+}
+
+
+/* EN/RU: Contract/Договор — graphics_device.h. */
+FVM_API FVM_Result fvm_graphics_pipeline_init(FVM_GraphicsPipelineState *out,
+    unsigned int width, unsigned int height)
+{
+    FVM_GraphicsPipelineState state;
+    if (!out || !width || !height || width > FVM_GRAPHICS_DEVICE_MAX_DIM ||
+        height > FVM_GRAPHICS_DEVICE_MAX_DIM)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    memset(&state, 0, sizeof(state));
+    state.struct_size = sizeof(state);
+    state.viewport.width = width;
+    state.viewport.height = height;
+    state.scissor = state.viewport;
+    state.cull = FVM_GRAPHICS_CULL_NONE;
+    state.blend = FVM_GRAPHICS_BLEND_REPLACE;
+    state.compare = FVM_GRAPHICS_COMPARE_ALWAYS;
+    state.color_mask = FVM_GRAPHICS_WRITE_ALL;
+    *out = state;
+    return FVM_OK;
+}
+
+
+/* EN/RU: Contract/Договор — graphics_device.h. */
+FVM_API FVM_Result fvm_graphics_device_set_pipeline(FVM_GraphicsDevice *device,
+    const FVM_GraphicsPipelineState *state)
+{
+    FVM_Result result;
+    FVM_GraphicsPipelineState next;
+    if (!device || !state || state->struct_size != sizeof(*state))
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    if (!device->pipeline.configure_state)
+    {
+        return FVM_UNSUPPORTED;
+    }
+    result = fvm_graphics_device_ready_surface(device);
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    if (!valid_state(device, state))
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    next = *state;
+    if (!next.scissor_enabled)
+    {
+        next.scissor = next.viewport;
+    }
+    result = device->pipeline.configure_state(device->state, &next);
+    if (result == FVM_OK)
+    {
+        device->pipeline_state = next;
+        device->pipeline_valid = 1;
+    }
+    return result;
+}
+
+
+/* EN/RU: Contract/Договор — graphics_device.h. */
+FVM_API FVM_Result fvm_graphics_device_get_pipeline(const FVM_GraphicsDevice *device,
+    FVM_GraphicsPipelineState *out)
+{
+    if (!device || !out || out->struct_size != sizeof(*out))
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    if (!device->pipeline.configure_state)
+    {
+        return FVM_UNSUPPORTED;
+    }
+    if (device->info.lost)
+    {
+        return FVM_ERROR;
+    }
+    if (!device->pipeline_valid)
+    {
+        return FVM_NOT_FOUND;
+    }
+    *out = device->pipeline_state;
+    return FVM_OK;
+}

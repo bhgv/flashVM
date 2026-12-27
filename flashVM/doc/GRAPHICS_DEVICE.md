@@ -43,9 +43,21 @@ CLEAR/UPLOAD/PRESENT/FINISH records. Whole-batch validation precedes
 execution; provider failure preserves the exact successful prefix.
 Existing individual C APIs and native callbacks are reused.
 
+## Pipeline state
+
+A separately versioned ABI extension [create_with_pipeline](FVM_GRAPHICS_DEVICE_CREATE_WITH_PIPELINE.md)
+adds provider state admission. Existing ABI v1 devices keep their operations
+and return UNSUPPORTED for pipeline queries. [init](FVM_GRAPHICS_PIPELINE_INIT.md)
+creates generic native defaults; [set](FVM_GRAPHICS_DEVICE_SET_PIPELINE.md)
+validates every field and passes a canonical copy to the provider.
+[get](FVM_GRAPHICS_DEVICE_GET_PIPELINE.md) observes only the last accepted
+snapshot. Surface configure and context loss invalidate that snapshot.
+CPU retains scalars but rejects depth because no attachment is implemented.
+No drawing support is claimed; clear/present retain their full-surface behavior.
+
 ## Not implemented yet
 
-Stage3D, shaders, physical GPUs, vertex/texture formats, pipeline state,
+Stage3D, shaders, physical GPUs, vertex/texture formats, pipeline drawing,
 asynchronous submission and DisVM binding are not connected. The
 independent mock tests the shared contract and rollback, not GPU
 acceleration. Synchronization is owner-only; no render thread or guest
@@ -69,6 +81,10 @@ command queue yet. R12 remains open.
 - [fvm_graphics_device_lose](FVM_GRAPHICS_DEVICE_LOSE.md) — Explicitly lose the context and invalidate all resources.
 - [fvm_graphics_device_restore](FVM_GRAPHICS_DEVICE_RESTORE.md) — Restore an empty graphics context.
 - [fvm_graphics_device_submit](FVM_GRAPHICS_DEVICE_SUBMIT.md) — Validate and execute a command batch.
+- [fvm_graphics_pipeline_init](FVM_GRAPHICS_PIPELINE_INIT.md) — Initialize a generic native pipeline snapshot.
+- [fvm_graphics_device_create_with_pipeline](FVM_GRAPHICS_DEVICE_CREATE_WITH_PIPELINE.md) — Create a device with a separate optional pipeline provider ABI.
+- [fvm_graphics_device_set_pipeline](FVM_GRAPHICS_DEVICE_SET_PIPELINE.md) — Validate and publish a copied native pipeline state.
+- [fvm_graphics_device_get_pipeline](FVM_GRAPHICS_DEVICE_GET_PIPELINE.md) — Copy the last accepted pipeline snapshot.
 
 <!-- source-links:start -->
 ## Исходники / Source declarations
@@ -87,12 +103,16 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_graphics_device_configure` | function | [include/flashvm/graphics_device.h:128](../include/flashvm/graphics_device.h#L128) |
 | `fvm_graphics_device_create` | function | [include/flashvm/graphics_device.h:104](../include/flashvm/graphics_device.h#L104) |
 | `fvm_graphics_device_create_cpu` | function | [include/flashvm/graphics_device.h:110](../include/flashvm/graphics_device.h#L110) |
+| `fvm_graphics_device_create_with_pipeline` | function | [include/flashvm/graphics_device.h:327](../include/flashvm/graphics_device.h#L327) |
 | `fvm_graphics_device_destroy` | function | [include/flashvm/graphics_device.h:116](../include/flashvm/graphics_device.h#L116) |
 | `fvm_graphics_device_finish` | function | [include/flashvm/graphics_device.h:165](../include/flashvm/graphics_device.h#L165) |
+| `fvm_graphics_device_get_pipeline` | function | [include/flashvm/graphics_device.h:344](../include/flashvm/graphics_device.h#L344) |
 | `fvm_graphics_device_info` | function | [include/flashvm/graphics_device.h:121](../include/flashvm/graphics_device.h#L121) |
 | `fvm_graphics_device_lose` | function | [include/flashvm/graphics_device.h:170](../include/flashvm/graphics_device.h#L170) |
 | `fvm_graphics_device_present` | function | [include/flashvm/graphics_device.h:139](../include/flashvm/graphics_device.h#L139) |
 | `fvm_graphics_device_readback` | function | [include/flashvm/graphics_device.h:144](../include/flashvm/graphics_device.h#L144) |
 | `fvm_graphics_device_restore` | function | [include/flashvm/graphics_device.h:175](../include/flashvm/graphics_device.h#L175) |
+| `fvm_graphics_device_set_pipeline` | function | [include/flashvm/graphics_device.h:336](../include/flashvm/graphics_device.h#L336) |
 | `fvm_graphics_device_submit` | function | [include/flashvm/graphics_device.h:231](../include/flashvm/graphics_device.h#L231) |
+| `fvm_graphics_pipeline_init` | function | [include/flashvm/graphics_device.h:319](../include/flashvm/graphics_device.h#L319) |
 <!-- source-links:end -->
