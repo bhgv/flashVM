@@ -7,6 +7,7 @@
 [Хранилище текстур RGBA8](../flashVM/doc/GRAPHICS_TEXTURE.ru.md).
 
 [Выбор графических провайдеров](../flashVM/doc/GRAPHICS_BACKEND_CHOICES.ru.md).
+[Графические зависимости из исходников](../external/graphics/README.ru.md).
 
 [Графическое устройство: C ABI R12](../flashVM/doc/GRAPHICS_DEVICE.ru.md) · [Пример](../flashVM/examples/embedding/graphics_device/README.ru.md).
 [Пакет команд графического устройства](../flashVM/doc/FVM_GRAPHICS_DEVICE_SUBMIT.ru.md).

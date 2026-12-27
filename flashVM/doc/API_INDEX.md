@@ -7,6 +7,7 @@
 [RGBA8 texture staging](GRAPHICS_TEXTURE.md).
 
 [Graphics provider choices](GRAPHICS_BACKEND_CHOICES.md).
+[Graphics source dependency group](../../external/graphics/README.md).
 
 - Graphics device / Графическое устройство: [EN](GRAPHICS_DEVICE.md) / [RU](GRAPHICS_DEVICE.ru.md).
 - Graphics device submit / Пакет команд: [EN](FVM_GRAPHICS_DEVICE_SUBMIT.md) / [RU](FVM_GRAPHICS_DEVICE_SUBMIT.ru.md).

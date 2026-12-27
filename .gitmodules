@@ -26,3 +26,15 @@
 	path = external/ffmpeg/upstream
 	url = https://github.com/FFmpeg/FFmpeg.git
 	shallow = true
+[submodule "external/graphics/bgfx/upstream"]
+	path = external/graphics/bgfx/upstream
+	url = https://github.com/bkaradzic/bgfx.git
+	shallow = true
+[submodule "external/graphics/bx/upstream"]
+	path = external/graphics/bx/upstream
+	url = https://github.com/bkaradzic/bx.git
+	shallow = true
+[submodule "external/graphics/bimg/upstream"]
+	path = external/graphics/bimg/upstream
+	url = https://github.com/bkaradzic/bimg.git
+	shallow = true

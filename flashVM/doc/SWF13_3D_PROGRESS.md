@@ -4,6 +4,10 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2687 — R17 preparation · shared Cogl / pinned graphics sources
+
+[Architecture](GRAPHICS_BACKEND_CHOICES.md) · [Source group](../../external/graphics/README.md). bgfx/bx/bimg pins and offline C99 header check on CMake 3.10.3. No GPU library linkage or R17 acceptance; R14 remains open.
+
 ## 0.2686 — R55 · Local C API table v1
 
 [API](NATIVE_API.md) · [C89 tutorial](../examples/extending/native_api/README.md). Version and exact size negotiation; existing callbacks, stack and GC roots. No loader, unload, ANE/FRE or remote ABI.

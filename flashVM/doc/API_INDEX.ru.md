@@ -7,6 +7,7 @@
 [Хранилище текстур RGBA8](GRAPHICS_TEXTURE.ru.md).
 
 [Выбор графических провайдеров](GRAPHICS_BACKEND_CHOICES.ru.md).
+[Графические зависимости из исходников](../../external/graphics/README.ru.md).
 
 - Graphics device / Графическое устройство: [EN](GRAPHICS_DEVICE.md) / [RU](GRAPHICS_DEVICE.ru.md).
 - Graphics device submit / Пакет команд: [EN](FVM_GRAPHICS_DEVICE_SUBMIT.md) / [RU](FVM_GRAPHICS_DEVICE_SUBMIT.ru.md).

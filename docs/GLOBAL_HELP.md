@@ -7,6 +7,7 @@
 [RGBA8 texture staging](../flashVM/doc/GRAPHICS_TEXTURE.md).
 
 [Graphics provider choices](../flashVM/doc/GRAPHICS_BACKEND_CHOICES.md).
+[Graphics source dependency group](../external/graphics/README.md).
 
 [Graphics device: R12 C ABI](../flashVM/doc/GRAPHICS_DEVICE.md) · [Tutorial](../flashVM/examples/embedding/graphics_device/README.md).
 [Graphics device command batch](../flashVM/doc/FVM_GRAPHICS_DEVICE_SUBMIT.md).
