@@ -16,6 +16,7 @@ package desktop {
         private var high:Number; // EN/RU: Logical height / логическая высота.
         private var heading:*; // EN/RU: Shared title field / общее поле заголовка.
         private var body:* = null; // EN/RU: Selected pane / выбранное окно.
+        private var sourceBodies:* = []; // EN/RU: Detached source panes for this layout / снятые окна исходников этой раскладки.
         private var paths:* = []; // EN/RU: Open source paths by slot / пути открытых исходников по позиции.
         private var tabs:*; // EN/RU: Tab geometry and controls / геометрия и кнопки вкладок.
         private var sourceClose:Boolean = false; // EN/RU: Selected tab is code / выбрана вкладка кода.
@@ -64,36 +65,79 @@ package desktop {
 
 
 
-        // EN: Replace only the body of this admitted source container.
-        // RU: Заменить только тело подтверждённого контейнера исходников.
+        // EN: Select an admitted sibling. Reuse an ordinary source pane within this layout.
+        // RU: Выбрать подтверждённую соседнюю вкладку, переиспользуя окно исходника в этой раскладке.
         public function selectPane(slot:Number):* {
             var tabs:* = this.tabs;
             var old:* = this.body;
             var record:* = null;
-            var label:* = null;
             var picked:* = null;
             var history:* = this.sourceHistory;
+            var paths:* = this.paths;
+            var bodies:* = this.sourceBodies;
+            var pane:* = null;
+            var retain:Boolean = false;
+            if (old == null) {
+                return null;
+            }
             for (var i:Number = 0; i < tabs.length; i = i + 1) {
                 record = tabs[i];
-                record[4] = record[5] == slot;
-                label = record[1];
-                label.textColor = record[4] ? 0x202936 : 0xf6f6f6;
-                if (record[4]) {
-                    picked = label.text;
-                    if (history != null) {
-                        history.viewed(picked, record[6]);
+                if (record[5] == slot) {
+                    picked = record;
+                    break;
+                }
+            }
+            if (picked == null) {
+                return null;
+            }
+            retain = history != null && paths[old.slot] != null && paths[old.slot] != "" && picked[6] != "";
+            if (retain) {
+                bodies[old.slot] = old;
+                pane = bodies[slot];
+                bodies[slot] = null;
+            } else {
+                this.sourceBodies = [];
+            }
+            if (pane == null) {
+                pane = new DesktopPane(slot, old.x, old.y, old.paneWidth(), old.paneHeight(), picked[1].text, true, 2);
+            }
+            pane.x = old.x;
+            pane.y = old.y;
+            pane.manual = old.manual;
+            this.selectTabs(slot, retain);
+            if (history != null) {
+                history.viewed(picked[1].text, picked[6]);
+            }
+            this.removeChild(old);
+            this.addPane(pane);
+            if (retain) {
+                pane.previewSize(this.wide - 16, this.high - 68);
+            } else {
+                this.previewSize(this.wide, this.high);
+            }
+            return pane;
+        }
+
+
+        // EN: Update the old and new selected tabs at their already committed sizes.
+        // RU: Обновить прежнюю и новую выбранные вкладки в уже подтверждённых размерах.
+        private function selectTabs(slot:Number, repaint:Boolean):void {
+            var tabs:* = this.tabs;
+            var record:* = null;
+            var label:* = null;
+            var selected:Boolean = false;
+            for (var i:Number = 0; i < tabs.length; i = i + 1) {
+                record = tabs[i];
+                selected = record[5] == slot;
+                if (record[4] != selected) {
+                    record[4] = selected;
+                    label = record[1];
+                    label.textColor = selected ? 0x202936 : 0xf6f6f6;
+                    if (repaint) {
+                        this.paintTab(record[0], record[7], record[3], selected);
                     }
                 }
             }
-            if (old == null || picked == null) {
-                return null;
-            }
-            var pane:* = new DesktopPane(slot, old.x, old.y, old.paneWidth(), old.paneHeight(), picked, true, 2);
-            pane.manual = old.manual;
-            this.removeChild(old);
-            this.addPane(pane);
-            this.previewSize(this.wide, this.high);
-            return pane;
         }
 
 
@@ -137,6 +181,9 @@ package desktop {
         // EN: Enable closing the selected source tab from the shared title.
         // RU: Разрешить закрытие выбранной вкладки исходника из общего заголовка.
         public function enableSourceClose():void {
+            if (this.sourceClose) {
+                return;
+            }
             this.sourceClose = true;
             var tabs:* = this.tabs;
             var history:* = this.sourceHistory;
@@ -251,7 +298,8 @@ package desktop {
                 label = record[1];
                 button.x = 8 + left + record[2] * cell;
                 label.width = Math.max(0, cell - 12);
-                this.paintTab(button, cell - 2, record[3], record[4]);
+                record[7] = cell - 2;
+                this.paintTab(button, record[7], record[3], record[4]);
             }
             if (history != null) {
                 button = tabs.length == 0 ? null : tabs[0][0];
@@ -292,7 +340,7 @@ package desktop {
             button.addChild(label);
             this.addChildAt(button, this.numChildren - 1);
             var tabs:* = this.tabs;
-            tabs.push([button, label, Math.round((left - 8) / (wide + 2)), high, selected, slot, ""]);
+            tabs.push([button, label, Math.round((left - 8) / (wide + 2)), high, selected, slot, "", wide]);
             return button;
         }
     }

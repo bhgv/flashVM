@@ -740,7 +740,6 @@ package {
             var windowsChanged:Boolean = this.syncAuxiliary(layout, next === true);
             var preview:* = this.moviePane;
             var output:* = this.movieOutput;
-            var clean:* = null;
             if (next !== true && !windowsChanged) {
                 if (movie.previewPaint && !preview.repaint(port)) {
                     return true;
@@ -749,15 +748,30 @@ package {
                     return true;
                 }
             }
-            if (next === true && !this.redraw && (sourceChanged || selectedRetainedTab) &&
-                port.repaintRetainedPanes != null) {
-                clean = sources.retainedPaneRoots(this.activeSlot);
-                if (clean.length > 0) {
-                    port.repaintRetainedPanes(clean);
-                }
+            if (next === true && this.publishLocalPanes(port, menu, sources,
+                !this.redraw && (sourceChanged || selectedRetainedTab))) {
+                return 0;
             }
             return gesture.preview.delay(port, this.pending, windowsChanged ? true : next);
         }
+
+
+        // EN: Publish the owner-verified panes and the visible project list through the paired port.
+        // RU: Передать подтверждённые окна и видимый список проекта через парный терминал.
+        private function publishLocalPanes(port:*, menu:*, sources:*, documents:Boolean):Boolean {
+            if (port.repaintRetainedPanes == null) {
+                return false;
+            }
+            var clean:* = documents ? sources.retainedPaneRoots(this.activeSlot) : [];
+            var shelf:* = menu.shelf;
+            var project:* = shelf.project;
+            var rows:* = project == null ? null : project.retainedRows();
+            if (rows != null) {
+                clean.unshift(rows);
+            }
+            return clean.length > 0 && port.repaintRetainedPanes(clean);
+        }
+
 
         // EN: Transfer local strokes only when an explicit document command requires them.
         // RU: Передавать локальные мазки только когда они нужны явной команде документа.
@@ -953,7 +967,7 @@ package {
                 this.pending = gesture.finishWheel(this.ticket, current, this.sources, this.fileTicket);
                 this.waiting = this.pending != "";
                 this.updateMenu();
-                this.redraw = true;
+                this.redraw = this.redraw || wire.length != 53 || !this.tabPaint;
             } else if (code == "0001002c" && view == this.ticket && wire.length == 53) {
                 this.ticket = wire.substr(37, 8);
                 if (this.docking) {
@@ -1014,7 +1028,6 @@ package {
             sources.focusSource(slot);
             var menu:* = this.popup;
             menu.shelfDesktop(false);
-            this.updateMenu();
             this.redraw = this.redraw || !selected ||
                 (previousRoot != null && previousRoot != layout.panePaintRoot(slot));
         }
@@ -1093,6 +1106,7 @@ package {
             if (result != null) {
                 if (slot > 0) {
                     this.applyFocus(slot);
+                    this.updateMenu();
                 }
                 this.pending = result[0];
                 this.docking = result[1];

@@ -15,7 +15,7 @@ BitmapData or callback into ActionScript.
 1. A native caller initializes an internal [`FVM_DisplayFilter`](../src/render/display_effects.hpp#L89) of kind
    [`FVM_FILTER_SHADER`](../src/render/display_effects.hpp#L28) and supplies source-generated PBJ code, copied
    input cells, coordinate offset or sentinel, source index and extensions.
-2. The internal [`fvm_movie_raster_effect`](../src/render/movie_raster.hpp#L76) takes the ordered filter list into
+2. The internal [`fvm_movie_raster_effect`](../src/render/movie_raster.hpp#L77) takes the ordered filter list into
    the recording. The record's memory accounting includes program bytes
    and uniforms. The native cache key contains the full payload, not a
    borrowed address.
@@ -122,6 +122,6 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_clip_shader_store` | function | [src/standard/clip_shader_state.cpp:224](../src/standard/clip_shader_state.cpp#L224) |
 | `FVM_DisplayFilter` | struct | [src/render/display_effects.hpp:89](../src/render/display_effects.hpp#L89) |
 | `FVM_FILTER_SHADER` | enum constant | [src/render/display_effects.hpp:28](../src/render/display_effects.hpp#L28) |
-| `fvm_movie_raster_effect` | function | [src/render/movie_raster.hpp:76](../src/render/movie_raster.hpp#L76) |
+| `fvm_movie_raster_effect` | function | [src/render/movie_raster.hpp:77](../src/render/movie_raster.hpp#L77) |
 | `fvm_pbj_filter_render_rgba8` | function | [include/flashvm/pbj_filter_render.h:60](../include/flashvm/pbj_filter_render.h#L60) |
 <!-- source-links:end -->

@@ -31,6 +31,7 @@ void fvm_movie_raster_mark(FVM_MovieRaster *, int key, size_t first, const FVM_A
 struct FVM_DesktopPaneStamp
 {
     unsigned long identity; /* Stable identity of the native display object. */
+    unsigned long revision; /* Fixed widget content revision, or zero for ordinary panes. */
     unsigned quality;       /* Stage raster policy for this capture. */
     double multiply[4];    /* Effective inherited RGBA multipliers. */
     double add[4];         /* Effective inherited RGBA offsets. */

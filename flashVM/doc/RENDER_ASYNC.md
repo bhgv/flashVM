@@ -47,6 +47,12 @@ keeps that bitmap, while a changed extent or fractional shift needs fresh paint.
 Other panes and the surrounding chrome are captured normally. Compositions that
 depend on an external mask or special blending use the regular display path.
 
+When switching between source tabs in the same project, the open Project panel
+retains its result rows independently of the editor. Each change to row content
+or appearance advances the list's visual revision. FlashVM can reuse the list
+across input or pending frames while its visual revision still matches. The
+selected editor and surrounding controls are captured from their current state.
+
 The raster coordinator sends independent dirty pane ranges to workers and
 composes the returned planes in painter order. A kept pane can outlive the
 displayed snapshot that supplied its pixels. The SDL owner accepts a scoped
@@ -58,7 +64,8 @@ SDL uploads that region. An ordinary scoped refresh uploads pixel differences.
 Set `FVM_PAIRED_FRAME_TIMING=1` for `FVM_PAIRED_PHASES`. The `walk`, `raster`,
 `compose` and `sdl` fields measure display-list capture, worker rasterization,
 plane composition and SDL update/present respectively, in milliseconds.
-`reused` counts skipped panes and `scoped` identifies an owner-certified frame.
+`reused` counts skipped subtrees, `scoped` identifies an owner-certified frame,
+and `fixed_reused` records a hit for the fixed project result list.
 Scoped reuse is available on the paired AS3 desktop. Other captures and dirty
 panes use their existing rendering paths.
 

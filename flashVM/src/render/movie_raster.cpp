@@ -133,9 +133,11 @@ struct FVM_MovieRaster
     fvm_detail::vector<ClipPaintSpan> clip_spans; /* Paint ranges copied for the debugger only. */
     bool record_clip_spans; /* Propagate clip capture to nested recording layers. */
     std::vector<PaneTile *> panes; /* Worker-built tiles in current painter order. */
+    PaneTile *project_rows; /* Independent fixed result list used by the foreground. */
     DesktopPlanes *desktop; /* Optional fixed layers for reusable local placements. */
     const FVM_DesktopCapture *capture; /* Borrowed owner-only policy, cleared before transfer. */
     size_t reused_panes; /* Count of panes retained before visiting descendants. */
+    bool reused_project_rows; /* The fixed result list used the previously displayed pixels. */
     size_t movable_panes;  /* End of both movable bands, below the fixed upper range. */
     size_t floating_start; /* First tile in the independently raised floating band. */
     size_t preview_tile; /* One plus the derived tile index for a transient recording. */
@@ -152,6 +154,7 @@ struct FVM_MovieRaster
     ~FVM_MovieRaster()
     {
         delete desktop;
+        delete project_rows;
         for (size_t i = 0; i < panes.size(); ++i)
         {
             delete panes[i];
@@ -182,8 +185,10 @@ FVM_MovieRaster *fvm_movie_raster_create(unsigned width, unsigned height, FVM_Ra
         job->record_clip_spans = false;
         job->isolated = false;
         job->desktop = 0;
+        job->project_rows = 0;
         job->capture = 0;
         job->reused_panes = 0;
+        job->reused_project_rows = false;
         job->movable_panes = 0;
         job->floating_start = 0;
         job->preview_tile = 0;
@@ -654,5 +659,8 @@ static FVM_Result replay(const FVM_MovieRaster *job, FVM_RasterSurface *surface,
 
 #include "movie_raster_camera_bounds.inc"
 #include "movie_raster_tiles.inc"
+#include "movie_raster_overlay.inc"
+#include "movie_raster_ink.inc"
+#include "movie_raster_desktop_draw.inc"
 #include "movie_raster_drag.inc"
 #include "movie_raster_camera.inc"

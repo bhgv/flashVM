@@ -86,6 +86,10 @@ void retained_desktop_test(FVM_Context *context)
     display->properties[fvm_movieclip_viewport::Scroll] = crop;
     double viewport[4];
     expect(fvm_movieclip_viewport::rectangle(*display, viewport), "install the pane's internal viewport");
+    const FVM_Value rows = add_clip(context, root, "rows", 2, 20, 85);
+    const FVM_Value row = add_clip(context, rows.object, "result", 1, 16, 55);
+    mark_desktop_test(context, rows.object, FVM_DESKTOP_RASTER_PROJECT_ROWS, 24, 15);
+    number(context, rows.object, "_projectRowsRevision", 1);
     const unsigned width = 91, height = 68, stride = (width + 2) * 4;
     unsigned char pixels[stride * height], expected[stride * height];
     std::memset(pixels, 0, sizeof(pixels));
@@ -102,11 +106,12 @@ void retained_desktop_test(FVM_Context *context)
     number(context, second.object, "_alpha", 72);
     number(context, third.object, "_y", 13);
     const unsigned dirty[] = {2};
-    const unsigned clean[] = {1, 3};
-    const FVM_DesktopCapture reuse = {base, dirty, 1, clean, 2};
+    const unsigned clean[] = {1, 3, FVM_DESKTOP_RASTER_PROJECT_ROWS};
+    const FVM_DesktopCapture reuse = {base, dirty, 1, clean, 3};
     FVM_MovieRaster *updated = capture_desktop_test(context, root, actual, reuse);
     FVM_MovieRaster *uncached = capture_desktop_test(context, root, reference, fresh);
-    expect(fvm_movie_raster_reused_panes(updated) == 2, "substitute exactly two clean roots during capture");
+    expect(fvm_movie_raster_reused_panes(updated) == 3 && fvm_movie_raster_reused_project_rows(updated),
+        "substitute two clean windows and the fixed list during capture");
     fvm_movie_raster_destroy(base);
     FVM_DesktopRasterStats stats;
     expect(fvm_movie_raster_draw_desktop_profiled(updated, &actual, &stats) == FVM_OK &&
@@ -115,13 +120,16 @@ void retained_desktop_test(FVM_Context *context)
     fvm_movie_raster_destroy(uncached);
 
     number(context, first.object, "_x", 19.5);
-    const FVM_DesktopCapture fractional = {updated, 0, 0, clean, 2};
+    number(context, row.object, "_x", 5);
+    number(context, rows.object, "_projectRowsRevision", 2);
+    const FVM_DesktopCapture fractional = {updated, 0, 0, clean, 3};
     FVM_MovieRaster *shifted = capture_desktop_test(context, root, actual, fractional);
-    expect(fvm_movie_raster_reused_panes(shifted) == 1, "reject a fractional shift while keeping the other clean pane");
+    expect(fvm_movie_raster_reused_panes(shifted) == 1 && !fvm_movie_raster_reused_project_rows(shifted),
+        "reject a fractional shift and stale result rows while keeping the other clean pane");
     uncached = capture_desktop_test(context, root, reference, fresh);
     expect(fvm_movie_raster_draw_desktop(shifted, &actual) == FVM_OK &&
         fvm_movie_raster_draw_desktop(uncached, &reference) == FVM_OK &&
-        !std::memcmp(pixels, expected, sizeof(pixels)), "match fresh pixels at a changed subpixel phase");
+        !std::memcmp(pixels, expected, sizeof(pixels)), "match fresh pixels after fractional motion and a list revision");
     fvm_movie_raster_destroy(updated);
     fvm_movie_raster_destroy(shifted);
     fvm_movie_raster_destroy(uncached);

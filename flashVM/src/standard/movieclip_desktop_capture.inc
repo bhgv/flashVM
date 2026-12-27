@@ -46,6 +46,18 @@ DesktopCaptureTag desktop_capture_tag(FVM_Context *context, FVM_Object *clip, FV
     {
         tag.stamp.identity = fvm_debug_clip_id(context, clip);
         tag.stamp.quality = context->stage_quality;
+        if (tag.key == FVM_DESKTOP_RASTER_PROJECT_ROWS)
+        {
+            const double revision = desktop_capture_number(*clip, "_projectRowsRevision");
+            if (revision >= 1 && revision <= 4294967295.0 && revision == std::floor(revision))
+            {
+                tag.stamp.revision = (unsigned long)revision;
+            }
+            else
+            {
+                tag.stamp.identity = 0;
+            }
+        }
         for (unsigned i = 0; i < 4; ++i)
         {
             tag.stamp.multiply[i] = color.multiply[i];

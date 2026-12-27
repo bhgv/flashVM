@@ -15,7 +15,7 @@
 1. Нативный вызывающий инициализирует внутренний [`FVM_DisplayFilter`](../src/render/display_effects.hpp#L89)
    с видом [`FVM_FILTER_SHADER`](../src/render/display_effects.hpp#L28) и передаёт PBJ из исходников, копии входных
    ячеек, смещение координат или маркер, индекс источника и расширения.
-2. Внутренний [`fvm_movie_raster_effect`](../src/render/movie_raster.hpp#L76) забирает упорядоченный список
+2. Внутренний [`fvm_movie_raster_effect`](../src/render/movie_raster.hpp#L77) забирает упорядоченный список
    фильтров в запись. Учёт памяти записи включает байты программы и
    параметры. Нативный ключ кэша содержит полные данные, а не указатель.
 3. Запись консервативно рассчитывает рабочий слой с положительными полями
@@ -123,6 +123,6 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_clip_shader_store` | function | [src/standard/clip_shader_state.cpp:224](../src/standard/clip_shader_state.cpp#L224) |
 | `FVM_DisplayFilter` | struct | [src/render/display_effects.hpp:89](../src/render/display_effects.hpp#L89) |
 | `FVM_FILTER_SHADER` | enum constant | [src/render/display_effects.hpp:28](../src/render/display_effects.hpp#L28) |
-| `fvm_movie_raster_effect` | function | [src/render/movie_raster.hpp:76](../src/render/movie_raster.hpp#L76) |
+| `fvm_movie_raster_effect` | function | [src/render/movie_raster.hpp:77](../src/render/movie_raster.hpp#L77) |
 | `fvm_pbj_filter_render_rgba8` | function | [include/flashvm/pbj_filter_render.h:60](../include/flashvm/pbj_filter_render.h#L60) |
 <!-- source-links:end -->

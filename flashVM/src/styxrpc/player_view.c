@@ -98,6 +98,7 @@ struct FVM_PairedView
     unsigned retained_keys[PAIRED_DAMAGE_LIMIT]; /* Clean pane roots certified by the active owner. */
     unsigned retained_count;                /* Number of known-clean keys in the scoped revision. */
     unsigned long retained_revision;        /* Exact revision for which the certificate is valid. */
+    unsigned long retained_input;           /* Native input count sampled when publishing that certificate. */
     unsigned long presented_inputs;         /* Native input count recorded with the displayed frame. */
     PairedInk ink;                          /* Native incremental stroke scoped to this view. */
     unsigned long stage_revision; /* EN/RU: AVM2 sequence / счётчик AVM2. */

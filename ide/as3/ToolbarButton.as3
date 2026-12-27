@@ -18,6 +18,7 @@ package desktop {
         private var textLabel:*; // EN/RU: Retained text label / сохранённая подпись.
         private var hovered:Boolean = false; // EN/RU: Pointer over the button / указатель над кнопкой.
         private var preview:* = null; // EN/RU: Borrowed shelf image / эскиз для полки.
+        private var paintObserver:* = null; // EN/RU: Optional owner notification before repaint / уведомление владельца перед отрисовкой.
 
 
         // EN: Place a labeled button at top (stage pixels) in the left rail.
@@ -185,9 +186,20 @@ package desktop {
         }
 
 
+        // EN: Install an optional callback before any later change to the button's pixels.
+        // RU: Установить необязательный обработчик перед последующими изменениями рисунка кнопки.
+        public function observePaint(callback:*):void {
+            this.paintObserver = callback;
+        }
+
+
         // EN: Repaint the full button hit area from its current visual state.
         // RU: Перерисовать область кнопки согласно текущему состоянию.
         private function paint():void {
+            var notify:* = this.paintObserver;
+            if (notify != null) {
+                notify();
+            }
             var color:Number = 0x30445b;
             if (this.selected) {
                 color = 0x336d73;

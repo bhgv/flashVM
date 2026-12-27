@@ -106,7 +106,7 @@ static int submit_raster(FVM_PairedView *view, FVM_Context *context, FVM_Object 
     FVM_ExecutionStats before = {0}, after = {0};
     FVM_DesktopCapture capture = {0};
     int scoped = revision && revision == view->retained_revision && view->displayed_recording &&
-        view->seen_input == view->presented_inputs;
+        view->seen_input == view->retained_input;
     FVM_Result result;
     PairedRasterFrame *frame;
     before.struct_size = after.struct_size = sizeof(before);
@@ -334,10 +334,10 @@ static int take_raster(FVM_PairedView *view, FVM_Context *context, unsigned long
             paired_frame_finish(frame->capture_ms);
             if (present_start > 0 && fvm_port_monotonic_ms(&presented))
             {
-                fprintf(stderr, "FVM_PAIRED_PHASES walk=%.3f raster=%.3f compose=%.3f sdl=%.3f reused=%lu scoped=%d\n",
+                fprintf(stderr, "FVM_PAIRED_PHASES walk=%.3f raster=%.3f compose=%.3f sdl=%.3f reused=%lu scoped=%d fixed_reused=%d\n",
                     frame->walk_ms, frame->raster_stats.raster_ms, frame->raster_stats.compose_ms,
                     presented - present_start, (unsigned long)fvm_movie_raster_reused_panes(frame->recording),
-                    frame->scoped);
+                    frame->scoped, fvm_movie_raster_reused_project_rows(frame->recording));
             }
             release_camera(view);
             view->painted_revision = frame->revision;

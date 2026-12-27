@@ -215,15 +215,6 @@ static int saved_source(const char *text)
 }
 
 
-/* EN: Recognize visible project rows whether or not they have pointer hover.
- * RU: Узнать видимую строку проекта независимо от наведения указателя. */
-static int project_row(SDL_Renderer *renderer, int y)
-{
-    const unsigned color = pixel(renderer, 923, y);
-    return color == 0xf6f9fc || color == 0xe9f3fb;
-}
-
-
 #include "paired-sdl-as3-project-switch.inc"
 /* EN: Build a standalone SWF, then verify both source files in its tabs.
  * RU: Собрать отдельный SWF и проверить оба исходника на его вкладках. */
@@ -459,17 +450,9 @@ static void project(SDL_Renderer *renderer)
         {
             return;
         }
+        project_close_after_copy(renderer, entry);
         click(365, 113);
         copy_editor();
-        break;
-    case 26:
-        if (!copied(entry))
-        {
-            copy_editor();
-            return;
-        }
-        puts("PASS AS3 recent source menu restored the previously viewed tab");
-        close_native_window(renderer);
         break;
     default:
         return;
@@ -490,6 +473,7 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
     }
     if (getenv("FVM_REPLAY_PROJECT_SOURCE_TABS"))
     {
+        project_present_marker();
         project(renderer);
     }
     else

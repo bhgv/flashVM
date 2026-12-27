@@ -40,7 +40,8 @@ bool raster_mark(RasterMark &mark, int key, size_t first, size_t end, const FVM_
  * RU: Принимать только независимые панели с прежними параметрами растра и целым сдвигом. */
 bool same_retained_pane(const RasterMark &old, const RasterMark &next, const FVM_DesktopPaneStamp &stamp)
 {
-    return old.key == next.key && old.stamp.identity == stamp.identity && old.stamp.quality == stamp.quality &&
+    return old.key == next.key && old.stamp.identity == stamp.identity && old.stamp.revision == stamp.revision &&
+        old.stamp.quality == stamp.quality &&
         old.w == next.w && old.h == next.h && old.width == next.width && old.height == next.height &&
         old.header == next.header && old.scale == next.scale &&
         next.left - old.left == next.x - old.x && next.top - old.top == next.y - old.y &&
@@ -104,6 +105,10 @@ bool append_frozen_pane(FVM_MovieRaster &job, const PaneTile &tile, const Raster
     }
     *job.budget_used += sizeof(Paint) + sizeof(RasterPlane);
     ++job.reused_panes;
+    if (mark.key == FVM_DESKTOP_RASTER_PROJECT_ROWS)
+    {
+        job.reused_project_rows = true;
+    }
     return true;
 }
 }
@@ -127,6 +132,13 @@ bool fvm_movie_raster_tracks_pane(const FVM_MovieRaster *job)
 extern "C" size_t fvm_movie_raster_reused_panes(const FVM_MovieRaster *job)
 {
     return job ? job->reused_panes : 0;
+}
+
+
+/* EN/RU: See movie_raster.h. / См. movie_raster.h. */
+extern "C" int fvm_movie_raster_reused_project_rows(const FVM_MovieRaster *job)
+{
+    return job && job->reused_project_rows;
 }
 
 
@@ -170,6 +182,12 @@ bool fvm_movie_raster_retain_pane(FVM_MovieRaster *job, int key, const FVM_Affin
         return false;
     }
     mark.stamp = stamp;
+    if (key == FVM_DESKTOP_RASTER_PROJECT_ROWS)
+    {
+        const PaneTile *tile = base->project_rows;
+        return tile && tile->plane.surface.pixels && same_retained_pane(tile->mark, mark, stamp) &&
+            append_frozen_pane(*job, *tile, mark);
+    }
     for (size_t i = 0; i < base->panes.size(); ++i)
     {
         const PaneTile &tile = *base->panes[i];

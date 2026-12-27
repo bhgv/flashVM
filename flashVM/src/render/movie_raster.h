@@ -27,6 +27,7 @@ FVM_Result fvm_movie_raster_mesh(FVM_MovieRaster *job, const FVM_GraphicsMesh *m
 #define FVM_DESKTOP_RASTER_FIXED (-2)    /* Begins the fixed layer above movable panes. */
 #define FVM_DESKTOP_RASTER_FLOATING (-3) /* Begins the floating layer above document panes. */
 #define FVM_DESKTOP_RASTER_INDICATOR (-4) /* Dynamic viewport outline among the stationary layers. */
+#define FVM_DESKTOP_RASTER_PROJECT_ROWS 64 /* Fixed result list with an owner-supplied content revision. */
 #define FVM_DESKTOP_RASTER_MAX_KEY 65535 /* Largest positive pane key accepted by the host. */
 
 /* EN: Owner-certified reuse across a capture. A supplied clean_keys list restricts
@@ -57,6 +58,11 @@ FVM_Result fvm_movie_raster_capture_desktop(FVM_Context *context, FVM_Object *ro
 /* EN: Return the number of skipped subtrees in a completed capture, or zero for NULL.
  * RU: Вернуть число пропущенных поддеревьев завершённой записи или ноль для NULL. */
 size_t fvm_movie_raster_reused_panes(const FVM_MovieRaster *);
+
+
+/* EN: Report whether capture skipped the fixed project result list.
+ * RU: Сообщить, пропустил ли захват неподвижный список результатов проекта. */
+int fvm_movie_raster_reused_project_rows(const FVM_MovieRaster *);
 
 
 /* EN: Worker timings for detached desktop replay. Zero fields have no sample.

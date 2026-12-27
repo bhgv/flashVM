@@ -14,7 +14,7 @@ package desktop {
         private var query:*; // EN/RU: Tag filter or search text / фильтр тегов или строка поиска.
         private var status:*; // EN/RU: Search progress and paging / ход поиска и страницы.
         private var tabs:* = []; // EN/RU: Query and history views / вкладки поиска и изменений.
-        private var buttons:* = []; // EN/RU: Visible rows / видимые строки.
+        private var results:*; // EN/RU: Bounded result list / ограниченный список результатов.
         private var rows:* = []; // EN/RU: Accepted current results / принятые результаты.
         private var files:* = {}; // EN/RU: Project membership on Changes / файлы вкладки правок.
         private var mode:Number = 0; // EN/RU: Tags, files, search, changes / теги, файлы, поиск, правки.
@@ -53,7 +53,6 @@ package desktop {
             var names:* = ["Tags", "Files", "Find", "Edits"];
             var button:* = null;
             var tabs:* = this.tabs;
-            var buttons:* = this.buttons;
             for (var index:Number = 0; index < names.length; index = index + 1) {
                 button = this.button(names[index], 4 + index * 56, 34, 55);
                 tabs.push(button);
@@ -71,13 +70,15 @@ package desktop {
             input.addEventListener("keyDown", this.queryKey);
             surface.addChild(input);
             this.query = input;
-            for (index = 0; index < 10; index = index + 1) {
-                button = this.button("", 4, 62 + index * 28, 224);
+            var results:* = new ProjectResultRows();
+            var buttons:* = results.buttons;
+            this.results = results;
+            surface.addChild(results);
+            for (index = 0; index < buttons.length; index = index + 1) {
+                button = buttons[index];
                 button.addEventListener("keyDown", this.resultKey);
                 button.addEventListener("focusIn", this.resultFocus);
                 button.addEventListener("focusOut", this.resultFocus);
-                surface.addChild(button);
-                buttons.push(button);
             }
             var status:* = new TextField();
             status.x = 5;
@@ -89,6 +90,16 @@ package desktop {
             surface.addChild(status);
             this.status = status;
             surface.addEventListener("mouseWheel", this.scroll);
+        }
+
+
+        // EN: Offer only the visible results to a scoped desktop repaint.
+        // RU: Предложить для локального обновления стола только видимые результаты.
+        public function retainedRows():* {
+            var surface:* = this.surface;
+            var results:* = this.results;
+            var rows:* = this.rows;
+            return this.visible && surface.visible && rows.length > 0 ? results.retainedRoot() : null;
         }
 
 
@@ -156,7 +167,8 @@ package desktop {
                 return "handled";
             }
             var tabs:* = this.tabs;
-            var buttons:* = this.buttons;
+            var results:* = this.results;
+            var buttons:* = results.buttons;
             var rows:* = this.rows;
             var row:* = null;
             var source:* = this.source;
@@ -228,7 +240,8 @@ package desktop {
         // EN: Move across result pages and leave activation to the ordinary desktop command.
         // RU: Перемещаться по страницам результатов, оставляя открытие штатной команде IDE.
         private function resultKey(event:*):void {
-            var buttons:* = this.buttons;
+            var results:* = this.results;
+            var buttons:* = results.buttons;
             if (event.keyCode == 38 || event.keyCode == 40) {
                 this.focusResult(this.offset + buttons.indexOf(event.currentTarget) + (event.keyCode == 38 ? -1 : 1));
             } else if (event.keyCode == 27) {
@@ -245,7 +258,8 @@ package desktop {
         // RU: Показать запрошенную строку в переиспользуемых кнопках, затем передать фокус.
         private function focusResult(index:Number):void {
             var rows:* = this.rows;
-            var buttons:* = this.buttons;
+            var results:* = this.results;
+            var buttons:* = results.buttons;
             var screen:* = this.stage;
             if (rows.length == 0 || screen == null) {
                 return;
@@ -295,7 +309,8 @@ package desktop {
         private function schedule():void {
             var surface:* = this.surface;
             var screen:* = this.stage;
-            var buttons:* = this.buttons;
+            var results:* = this.results;
+            var buttons:* = results.buttons;
             var query:* = this.query;
             if (screen != null && buttons.indexOf(screen.focus) >= 0) {
                 this.focusSearchControl();
@@ -456,29 +471,16 @@ package desktop {
         private function paint():void {
             var rows:* = this.rows;
             var tabs:* = this.tabs;
-            var buttons:* = this.buttons;
+            var results:* = this.results;
             var query:* = this.query;
             var status:* = this.status;
             var tab:* = null;
-            var button:* = null;
-            var row:* = null;
-            var path:* = null;
-            var name:String = "";
             query.visible = this.mode == 0 || this.mode == 2;
             for (var index:Number = 0; index < tabs.length; index = index + 1) {
                 tab = tabs[index];
                 tab.showSelection(this.mode == index);
             }
-            for (index = 0; index < buttons.length; index = index + 1) {
-                button = buttons[index];
-                row = rows[this.offset + index];
-                button.visible = row != null;
-                if (row != null) {
-                    path = row[1];
-                    name = path.substr(path.lastIndexOf("/") + 1);
-                    button.setCaption(row[0] == "f" ? path : name + ":" + row[2] + "  " + row[3]);
-                }
-            }
+            results.show(rows, this.offset);
             status.text = this.note != "" ? this.note : rows.length == 0 ?
                 (this.mode == 2 ? (this.russian ? "Введите запрос и нажмите Enter" : "Enter a project search term") :
                     (this.russian ? "Нет строк" : "No rows")) :

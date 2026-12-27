@@ -5,12 +5,38 @@
 import argparse
 import os
 from pathlib import Path
+import re
 import signal
 import subprocess
 from tempfile import TemporaryDirectory
 
 from check_as3_desktop_camera import MIXED_KEYS
 from check_as3_library import prepare_model
+
+
+# EN: Require each first visible selection frame to reuse the fixed project rows.
+# RU: Проверить переиспользование неподвижных строк проекта в первом кадре каждой выбранной вкладки.
+def check_project_switch_frames(report, mode):
+    observed = {}
+    for frame in report.split("FVM_PROJECT_PRESENT\n")[1:]:
+        marker = re.search(r"^Project tab selection ([12]) ([0-9]+\.[0-9]+) ms with the same file rows$",
+                           frame, re.MULTILINE)
+        if marker is None:
+            continue
+        direction, elapsed = marker.groups()
+        phases = [line for line in frame[marker.end():].splitlines() if line.startswith("FVM_PAIRED_PHASES ")]
+        if direction in observed or len(phases) != 1:
+            raise RuntimeError(f"{mode} expected one raster phase log for project tab selection {direction}\n{report}")
+        values = dict(re.findall(r"(\w+)=([0-9]+(?:\.[0-9]+)?)", phases[0]))
+        if values.get("scoped") != "1" or not re.fullmatch(r"[1-9][0-9]*", values.get("fixed_reused", "")):
+            raise RuntimeError(f"{mode} first frame for project tab selection {direction} missed fixed row reuse\n{report}")
+        observed[direction] = elapsed, values
+    if list(observed) != ["1", "2"]:
+        raise RuntimeError(f"{mode} did not record both project tab selection frames in order\n{report}")
+    for direction, (elapsed, values) in observed.items():
+        print(f"{mode} project tab selection {direction} in {elapsed} ms, "
+              f"walk {values['walk']} ms, raster {values['raster']} ms, "
+              f"compose {values['compose']} ms, SDL {values['sdl']} ms", flush=True)
 
 
 # EN: Open, switch and close the editors through the installed SDL desktop.
@@ -43,6 +69,9 @@ def replay(out, native_events, work, mode, timeout, project=False, tab_menu=Fals
                FVM_IDE_CRASH_DIR=str(work / "reports"))
     if project:
         env["FVM_REPLAY_PROJECT_SOURCE_TABS"] = "1"
+        if not tab_menu:
+            env["FVM_REPLAY_PROJECT_SOURCE_TIMING"] = "1"
+            env["FVM_PAIRED_FRAME_TIMING"] = "1"
     with subprocess.Popen(args, cwd=work, env=env, stdout=subprocess.PIPE,
                           stderr=subprocess.STDOUT, start_new_session=True, text=True) as process:
         try:
@@ -78,6 +107,7 @@ def replay(out, native_events, work, mode, timeout, project=False, tab_menu=Fals
     elif project:
         if sibling.read_bytes() != source + b"\n// edited":
             raise RuntimeError(f"{mode}: the saved file differs after discarding its later draft")
+        check_project_switch_frames(report, mode)
         print(f"PASS {mode} project files, search, closed tabs and saved edits after discard", flush=True)
     else:
         if (work / "Scene.svg").read_bytes() != original:
