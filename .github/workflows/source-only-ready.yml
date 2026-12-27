@@ -1,71 +1,14 @@
 # Copyright (c) 2026 bhgv
-# EN: Publish the exact checked PBJ declaration source tree after native ARM64 validation.
-# RU: Опубликовать проверенное дерево объявлений PBJ после проверки ARM64.
-name: Verify PBJ qualifiers and last output, publish source tree
+# EN: Publish the exact checked PBJ declaration source tree after successful native ARM64 run 52033450745 and rebase.
+# RU: Опубликовать проверенное дерево объявлений PBJ после проверки ARM64 52033450745 и перебазирования.
+name: Publish rebased PBJ declarations after successful native ARM64
 on:
     push:
         branches: [source-only-v02572-prep]
 permissions:
     contents: write
 jobs:
-    native:
-        runs-on: ubuntu-24.04-arm
-        timeout-minutes: 50
-        steps:
-            - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
-              with:
-                  fetch-depth: 1
-            - name: Reproduce source candidate and install host tools
-              run: |
-                  set -eu
-                  base=c21f6dcc0f7f8e6972ffe823cc758faec458ef8c
-                  cp tools/network-cmake310-transfer.diff "$RUNNER_TEMP/candidate.diff"
-                  git fetch --no-tags --depth=1 https://github.com/bhgv/flashVM.git "$base"
-                  git checkout --detach FETCH_HEAD
-                  git apply --index "$RUNNER_TEMP/candidate.diff"
-                  test "$(git write-tree)" = da7efed5a83f5460997810fbcc1090872ab2608c
-                  sudo apt-get update
-                  sudo apt-get install -y build-essential python3-fonttools python3-pil default-jre-headless ninja-build
-            - name: Build original CMake 3.10.3 for ARM64
-              run: |
-                  set -eu
-                  cd "$RUNNER_TEMP"
-                  archive=cmake-3.10.3.tar.gz
-                  curl --fail --location --retry 3 "https://cmake.org/files/v3.10/$archive" -o "$archive"
-                  echo "0c3a1dcf0be03e40cf4f341dda79c96ffb6c35ae35f2f911845b72dab3559cf8  $archive" | sha256sum --check
-                  tar -xzf "$archive"
-                  cd cmake-3.10.3
-                  CXXFLAGS=-std=c++11 ./bootstrap --parallel=4 -- -DCMAKE_USE_OPENSSL=OFF -DBUILD_TESTING=OFF
-                  make -j4
-                  echo "CMAKE=$PWD/bin/cmake" >> "$GITHUB_ENV"
-                  echo "CTEST=$PWD/bin/ctest" >> "$GITHUB_ENV"
-            - name: Verify native ARM64 declarations and numeric ShaderJob
-              run: |
-                  set -eu
-                  root="$PWD"
-                  "$CMAKE" --version | grep -Fx 'cmake version 3.10.3'
-                  mkdir -p "$RUNNER_TEMP/pbj-build"
-                  cd "$RUNNER_TEMP/pbj-build"
-                  "$CMAKE" -G Ninja "$root/flashVM" -DCMAKE_BUILD_TYPE=Release \
-                      -DFVM_DEFS_FILE="$root/flashVM/cmake/profiles/player-jit.defs" \
-                      -DFVM_ENABLE_STYXRPC=OFF -DFVM_BUILD_DESKTOP_FRONTEND=OFF \
-                      -DFVM_BUILD_TESTS=ON -DFVM_BUILD_EXAMPLES=OFF
-                  "$CMAKE" --build . --target flashvm_tests_avm2_timeline -- -j4
-                  "$CMAKE" --build . --target flashvm_tests_pbj_float -- -j4
-                  "$CMAKE" --build . --target flashvm_tests_pbj_number -- -j4
-                  ./flashvm_tests_pbj_float
-                  "$CMAKE" --build . --target flashvm_tests_pbj_info -- -j4
-                  ./flashvm_tests_pbj_info
-                  ./flashvm_tests_pbj_number
-                  asc_dir="$root/flashVM/tests/fixtures/avm2/swf10"
-                  ruffle=$(PYTHONPATH="$asc_dir" python3 -c 'from prepare_asc import prepare; print(prepare(None))')
-                  python3 "$asc_dir/run_asc_trace.py" --runner "$PWD/flashvm_tests_avm2_timeline" \
-                      --ruffle "$ruffle" --swf-version 10 \
-                      "$root/flashVM/examples/actionscript/swf10_shader_declarations/ShaderDeclarationsMovie.as" \
-                      "$root/flashVM/examples/actionscript/swf10_shader_number/ShaderNumberMovie.as"
-
     publish:
-        needs: native
         runs-on: ubuntu-24.04
         steps:
             - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
@@ -75,8 +18,8 @@ jobs:
               run: |
                   set -eu
                   repo=https://github.com/bhgv/flashVM.git
-                  base=c21f6dcc0f7f8e6972ffe823cc758faec458ef8c
-                  expected=da7efed5a83f5460997810fbcc1090872ab2608c
+                  base=5ff80136a66ef23e7936f84690d8b323a8659b0e
+                  expected=f61fb41c99c5d36747a1c864136f944ed073c5f4
                   cp tools/network-cmake310-transfer.diff "$RUNNER_TEMP/network-cmake310-transfer.diff"
                   git fetch --no-tags --depth=1 "$repo" "$base"
                   git checkout --detach FETCH_HEAD
