@@ -4061,3 +4061,7 @@ audio_underruns and optional bounded traces report observations, not DAC behavio
 Пустая очередь при разрешённых данных вызывает повторное наполнение; начало,
 будущие кадры и EOF не считаются underrun. Ошибки backend передаются владельцу.
 [EN](../doc/PLAYER_STREAM_RECOVERY.md) / [RU](../doc/PLAYER_STREAM_RECOVERY.ru.md).
+
+### FP11.0: timeline flag and cubic path / Флаг таймлайна и кубический контур
+
+[TimelinePathMovie.as](actionscript/swf13_timeline_paths/TimelinePathMovie.as) · [EN](actionscript/swf13_timeline_paths/README.md) / [RU](actionscript/swf13_timeline_paths/README.ru.md) · [API](../doc/AVM2_TIMELINE_PATHS.md).

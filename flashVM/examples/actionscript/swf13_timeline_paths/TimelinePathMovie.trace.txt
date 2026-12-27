@@ -1,0 +1,12 @@
+false
+true false
+false
+true
+readonly
+true
+arity
+coordinate
+1 2
+6 6 3 10
+true true
+true false

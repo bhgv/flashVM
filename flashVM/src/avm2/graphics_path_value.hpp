@@ -10,7 +10,7 @@ namespace fvm_avm2
 {
 /* EN: Identify public fields and method arity. / RU: Определить открытые поля и арность. */
 bool graphics_path_property(const FVM_Value &name);
-size_t graphics_path_arity(const FVM_Value &name);
+size_t graphics_path_arity(const FVM_Value &name, FVM_Context *context);
 FVM_Result read_graphics_path_field(FVM_Object &path, const FVM_Value &name, FVM_Value &out);
 
 /* [GC:] EN: Coerce and publish one managed field, without copying a vector.

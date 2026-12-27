@@ -34,6 +34,7 @@
 #include "event_members.hpp"
 #include "font.hpp"
 #include "graphics.hpp"
+#include "graphics_path_value.hpp"
 #include "matrix.hpp"
 #include "vector3d.hpp"
 #include "matrix3d.hpp"
@@ -247,6 +248,12 @@ FVM_Result Activation::has_public_member(const FVM_Value &receiver, const FVM_Va
     }
     /* EN: Graphics method presence uses the same version gate as dispatch.
      * RU: Наличие методов Graphics использует тот же допуск, что и вызов. */
+    if (library == NativeGraphicsPath)
+    {
+        present = graphics_path_property(name) || graphics_path_arity(name, context) != FVM_AVM2_NO_METHOD ||
+            core_name(name, "constructor") || object_property_arity(name) != FVM_AVM2_NO_METHOD;
+        return FVM_OK;
+    }
     if (graphics_owner(context, receiver))
     {
         present = graphics_arity(name, script_.movie.swf_version) != FVM_AVM2_NO_METHOD ||
