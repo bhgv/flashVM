@@ -1,5 +1,7 @@
 # Extending FlashVM from C89
 
+[Versioned native API table tutorial](native_api/README.md) / [Русский](native_api/README.ru.md).
+
 `main.c` registers the `makePoint` native callback with the current C API.
 The callback validates two numeric arguments, creates a VM object,
 sets its `x` and `y` properties and returns it to the C host.
@@ -11,9 +13,11 @@ Expected output:
 
 Build from the repository root:
 
-    cmake -S . -B build
-    cmake --build build
-    ctest --test-dir build --output-on-failure
+    mkdir -p build/extending
+    cd build/extending
+    cmake ../../flashVM -DFVM_BUILD_EXAMPLES=ON -DFVM_BUILD_TESTS=ON
+    cmake --build .
+    ctest --output-on-failure
 
 Executable: `flashvm_examples_extending_main` (when `FVM_BUILD_EXAMPLES=ON`).
 This is a **statically registered** extension, not a loadable `.so` / `.dll`.

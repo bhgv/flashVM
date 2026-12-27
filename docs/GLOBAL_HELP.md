@@ -1,5 +1,7 @@
 # Global project help
 
+[Native C API table v1 (R55)](../flashVM/doc/NATIVE_API.md) · [C89 tutorial](../flashVM/examples/extending/native_api/README.md).
+
 [Base64/hex binary text: common C API (R53)](../flashVM/doc/BINARY_TEXT.md) · [C90 tutorial](../flashVM/examples/embedding/binary_text/README.md).
 
 [RGBA8 texture staging](../flashVM/doc/GRAPHICS_TEXTURE.md).

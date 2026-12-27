@@ -4,6 +4,10 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2686 — R55 · Local C API table v1
+
+[API](NATIVE_API.md) · [C89 tutorial](../examples/extending/native_api/README.md). Version and exact size negotiation; existing callbacks, stack and GC roots. No loader, unload, ANE/FRE or remote ABI.
+
 ## 0.2685 — R53 · Shared binary text codec
 
 [API](BINARY_TEXT.md) · [C90 tutorial](../examples/embedding/binary_text/README.md). Allocation-free checked Base64 and hex, size query, reuse by the existing decodeImage extension. AIR 51 ByteArray methods, profile admission and SDK oracles remain open; the separate R14 series continues.

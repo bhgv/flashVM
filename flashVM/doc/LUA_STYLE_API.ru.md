@@ -1,5 +1,7 @@
 # C API расширений по образцу Lua
 
+[Таблица существующих функций для нативных расширений](NATIVE_API.ru.md).
+
 Образец: https://www.lua.org/manual/5.1/manual.html#3 . Использованы соглашения
 Lua об индексах стека и callback-функциях; бинарной совместимости с Lua нет.
 Заголовок: `flashvm/auxlib.h`. Пример: `examples/extending/lua_style/main.c`.
@@ -44,12 +46,12 @@ callback типа `int (*)(FVM_Stack *)`. Необязательный объе�
 
 Стек уничтожается раньше контекста и не разделяется между потоками. Объекты
 в стеке трассируются GC. `pushstring` копирует строку, низкоуровневый `push`
-сохраняет прежний контракт заимствованной строки. Строки освобождаются при
-уничтожении контекста; отдельной сборки строк пока нет. Возвращённый объект
+сохраняет прежний контракт заимствованной строки. По умолчанию строки ареновые, опциональный [FVM_GC_STRINGS_TRACED](../include/flashvm/gc.h#L28)
+собирает недостижимые строки; удерживайте значения перед GC. Возвращённый объект
 нужно закреплять в трассируемых значениях или явных корнях перед следующим GC.
 
 Ещё не реализованы: регистрация модулей, псевдоиндексы, C closure/upvalues,
-бинарные строки, registry, несколько результатов для хоста, объекты ошибок
+registry, несколько результатов для хоста, объекты ошибок
 и универсальный вызов callable-свойств. Это первый этап Lua-подобного API.
 
 `tests/auxlib.c` проверяет операции, отрицательные индексы и INT_MIN, ошибки
@@ -66,6 +68,7 @@ Source line links describe the current checkout, including in historical notes.
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
 | `fvm_call` | function | [include/flashvm/value.h:204](../include/flashvm/value.h#L204) |
+| `FVM_GC_STRINGS_TRACED` | macro / define | [include/flashvm/gc.h:28](../include/flashvm/gc.h#L28) |
 | `FVM_NativeFunction` | callback typedef | [include/flashvm/value.h:41](../include/flashvm/value.h#L41) |
 | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |
 | `FVM_Stack` | struct | [src/capi/stack_c.cpp:18](../src/capi/stack_c.cpp#L18) |

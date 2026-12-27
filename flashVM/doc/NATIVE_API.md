@@ -1,0 +1,84 @@
+# Native extension API table v1 (R55 foundation)
+
+[Русский](NATIVE_API.ru.md) · [Native callbacks](EXTENDING_API.md) · [Lua-inspired API](LUA_STYLE_API.md) · [C89 tutorial](../examples/extending/native_api/README.md)
+
+## Architecture
+
+FlashVM already provides C callbacks, counted names and values, first-class
+functions, constructors, accessors, GC roots and an independent Lua-inspired
+argument stack. The [R55 roadmap](AIR_COMPATIBILITY_ROADMAP.md) calls for
+reusing these interfaces for trusted extensions and DisVM calls, not
+duplicating them. The gap addressed here is function-address negotiation:
+a native component that has been loaded by its host may receive a table
+instead of linking each individual FlashVM symbol.
+
+The fixed v1 table exposes selected addresses of existing functions.
+It is copied into storage owned by the caller. It contains no VM, no hidden
+registry, no module lifecycle and no new stack implementation. Calls made
+through its pointers are exactly the original C APIs, including the same
+owner-thread and GC contracts. Registration writes into the supplied
+context and ordinary AVM1/native JIT paths dispatch the same entries.
+
+## ABI and lifetime
+
+Use [fvm_native_api_query](FVM_NATIVE_API_QUERY.md) with
+[FVM_NATIVE_API_VERSION_1](../include/flashvm/native_api.h#L16), [FVM_ABI_VERSION](../include/flashvm/flashvm.h#L25), and exact
+sizeof([FVM_NativeApiV1](../include/flashvm/native_api.h#L26)). Mismatched table or core versions are rejected;
+only a successful query publishes callable addresses. v1 is a fixed layout:
+future incompatible or extended tables need a different version and shape.
+It is not a negotiation of architecture or OS binary compatibility: code
+must already be loadable for the host's address space, ABI and architecture.
+
+The table contains **process-local** function pointers. They cannot be
+marshaled to a remote VM, reused after unloading the host library, or be
+treated as a security capability. The context remains opaque and works
+only under its existing owner-thread contract. An extension does not obtain
+ownership of a context or permission for I/O by receiving the table.
+A callback's userdata and captured resources must remain valid while a
+registration or any retained function value can call them.
+
+## Table groups
+
+| Group | Reused interfaces and behavior |
+| --- | --- |
+| Values and objects | Counted primitive initialization; object creation and counted property/global access. [value.h](../include/flashvm/value.h). |
+| Function registration and invocation | Counted rooted registration, global call and first-class native function creation/invocation. [function.h](../include/flashvm/function.h), [value.h](../include/flashvm/value.h). |
+| GC roots | pin/unpin and explicit LIFO root scopes. Use [GC native roots](GC_NATIVE_ROOTS.md) to retain values across collecting calls. |
+| Lua-like callbacks | Counted registration and selected access, checks, pushes, fields and global operations on the existing [FVM_Stack](../src/capi/stack_c.cpp#L18). [auxlib.h](../include/flashvm/auxlib.h), [stack.h](../include/flashvm/stack.h). |
+
+The [header](../include/flashvm/native_api.h) declares every function pointer
+with its original signature. Refer to the linked C API contracts rather than
+assuming an alternate ABI, ownership or error policy.
+
+## Scope still open
+
+This is a local function-table foundation, not a module loader, ANE/FRE
+adapter, safe extension unload/lease mechanism or Dis remote-context
+protocol. The existing [StyxRPC live calls](STYX_RPC_LIVE_DIS.md) and
+[capability API](../include/flashvm/capability.h) remain independent.
+A remote service routes serialized messages and opaque identities through
+its authority; it never receives these pointer values. No new native package
+format is specified, including the author-defined cellular format.
+
+[Tutorial](../examples/extending/native_api/README.md) demonstrates host
+negotiation and a numeric callback. [Test](../tests/native_api.c) checks
+version rejection, unchanged table on error, real existing callback entries,
+GC/root ownership, rejection of foreign captures, both callback shapes
+and actual native-entry counters. Platform acceptance depends on real test
+results, not the declaration.
+
+<!-- source-links:start -->
+## Исходники / Source declarations
+
+Ссылки ведут к объявлениям/определениям в текущем дереве исходников;
+номера строк обновляются скриптом `scripts/link_documentation_sources.py`.
+Source line links describe the current checkout, including in historical notes.
+
+| Символ / Symbol | Вид / Kind | Исходник / Source |
+| --- | --- | --- |
+| `FVM_ABI_VERSION` | macro / define | [include/flashvm/flashvm.h:25](../include/flashvm/flashvm.h#L25) |
+| `fvm_native_api_query` | function | [include/flashvm/native_api.h:86](../include/flashvm/native_api.h#L86) |
+| `FVM_NATIVE_API_VERSION_1` | macro / define | [include/flashvm/native_api.h:16](../include/flashvm/native_api.h#L16) |
+| `FVM_NativeApiV1` | struct | [include/flashvm/native_api.h:26](../include/flashvm/native_api.h#L26) |
+| `FVM_Stack` | struct | [src/capi/stack_c.cpp:18](../src/capi/stack_c.cpp#L18) |
+<!-- source-links:end -->

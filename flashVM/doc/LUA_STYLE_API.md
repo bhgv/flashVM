@@ -1,5 +1,7 @@
 # Lua-inspired C extension API
 
+[Native extensions: versioned table of existing functions](NATIVE_API.md).
+
 Reference model: https://www.lua.org/manual/5.1/manual.html#3
 This API uses Lua's stack-index and C callback conventions, not Lua's binary
 ABI, runtime semantics or full library. Public headers remain C89-compatible.
@@ -53,11 +55,11 @@ it returns [FVM_Result](../include/flashvm/flashvm.h#L42) and must leave zero or
 A stack must be destroyed before its context and must not be shared between
 threads. All its object entries are traced. Strings pushed through pushstring
 are copied; the lower-level [fvm_stack_push](../include/flashvm/stack.h#L41) retains its borrowed-string contract.
-Strings are context-lifetime allocations, not individually collected.
+Strings use the arena by default; opt-in [FVM_GC_STRINGS_TRACED](../include/flashvm/gc.h#L28) collects unreachable string buffers. Retain values across GC.
 Returned objects need a traced VM reference or explicit root across later GC.
 
-Lua-style module registration, pseudoindices, C closure upvalues, binary
-strings, registry, multiple host return values, protected error objects and
+Lua-style module registration, pseudoindices, C closure upvalues,
+registry, multiple host return values, protected error objects and
 a general callable-property dispatch remain outstanding. None are implied by
 this first Lua-inspired bridge.
 
@@ -75,6 +77,7 @@ Source line links describe the current checkout, including in historical notes.
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
 | `fvm_call` | function | [include/flashvm/value.h:204](../include/flashvm/value.h#L204) |
+| `FVM_GC_STRINGS_TRACED` | macro / define | [include/flashvm/gc.h:28](../include/flashvm/gc.h#L28) |
 | `FVM_NativeFunction` | callback typedef | [include/flashvm/value.h:41](../include/flashvm/value.h#L41) |
 | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |
 | `FVM_Stack` | struct | [src/capi/stack_c.cpp:18](../src/capi/stack_c.cpp#L18) |
