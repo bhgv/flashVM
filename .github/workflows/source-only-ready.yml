@@ -1,7 +1,7 @@
 # Copyright (c) 2026 bhgv
 # EN: Publish the exact checked detached Shader layer tree after ARM64 validation.
 # RU: Опубликовать проверенное дерево независимых Shader-слоёв после проверки ARM64.
-name: Verify managed ShaderFilter scene layer on ARM64
+name: Verify detached PBJ texture bindings on ARM64
 on:
     push:
         branches: [source-only-v02572-prep]
@@ -18,12 +18,12 @@ jobs:
             - name: Reproduce source candidate and install host tools
               run: |
                   set -eu
-                  base=1b46fdf5d3de3d939f4569c971382c965e401c7c
+                  base=d8155a86c19f44898e182ea2dcddb3b278d0a9d3
                   cp tools/network-cmake310-transfer.diff "$RUNNER_TEMP/candidate.diff"
                   git fetch --no-tags --depth=1 https://github.com/bhgv/flashVM.git "$base"
                   git checkout --detach FETCH_HEAD
                   git apply --index "$RUNNER_TEMP/candidate.diff"
-                  test "$(git write-tree)" = 10932c90a1ba47ef78e6c9975d9732dca761f2f9
+                  test "$(git write-tree)" = ea23613e86ce83c55ca3d716226114a29a1cad41
                   sudo apt-get update
                   sudo apt-get install -y build-essential python3-fonttools python3-pil default-jre-headless ninja-build
             - name: Build original CMake 3.10.3 for ARM64
@@ -51,7 +51,7 @@ jobs:
                       -DFVM_ENABLE_STYXRPC=OFF -DFVM_BUILD_DESKTOP_FRONTEND=OFF \
                       -DFVM_BUILD_TESTS=ON -DFVM_BUILD_EXAMPLES=ON
                   "$CMAKE" --build . --target flashvm_tests_avm2_timeline -- -j4
-                  for name in pbj_rgba pbj_filter pbj_filter_render display_shader_filter raster_mask_cache bitmap_displacement_and_shade avm2_shader_grid_execution avm2_shader_job_async; do
+                  for name in pbj_rgba pbj_filter pbj_filter_render pbj_filter_textures display_shader_filter raster_mask_cache bitmap_displacement_and_shade avm2_shader_grid_execution avm2_shader_job_async; do
                       "$CMAKE" --build . --target "flashvm_tests_$name" -- -j4
                       "./flashvm_tests_$name"
                   done
@@ -59,6 +59,8 @@ jobs:
                   "$RUNNER_TEMP/filter-render-example"
                   "$CMAKE" --build . --target flashvm_examples_embedding_pbj_shader_layer_main -- -j4
                   ./flashvm_examples_embedding_pbj_shader_layer_main
+                  "$CMAKE" --build . --target flashvm_examples_embedding_pbj_filter_textures_main -- -j4
+                  ./flashvm_examples_embedding_pbj_filter_textures_main
                   asc_dir="$root/flashVM/tests/fixtures/avm2/swf10"
                   ruffle=$(PYTHONPATH="$asc_dir" python3 -c 'from prepare_asc import prepare; print(prepare(None))')
                   python3 "$asc_dir/run_asc_trace.py" --runner "$PWD/flashvm_tests_avm2_timeline" \
@@ -95,8 +97,8 @@ jobs:
               run: |
                   set -eu
                   repo=https://github.com/bhgv/flashVM.git
-                  base=1b46fdf5d3de3d939f4569c971382c965e401c7c
-                  expected=10932c90a1ba47ef78e6c9975d9732dca761f2f9
+                  base=d8155a86c19f44898e182ea2dcddb3b278d0a9d3
+                  expected=ea23613e86ce83c55ca3d716226114a29a1cad41
                   cp tools/network-cmake310-transfer.diff "$RUNNER_TEMP/network-cmake310-transfer.diff"
                   git fetch --no-tags --depth=1 "$repo" "$base"
                   git checkout --detach FETCH_HEAD
@@ -121,12 +123,14 @@ jobs:
                   "$RUNNER_TEMP/pbj-rgba"
                   gcc -std=c90 -pedantic-errors -Wall -Wextra -Werror -IflashVM/include flashVM/src/capi/pbj*.c flashVM/examples/embedding/pbj_filter_render/main.c -lm -o "$RUNNER_TEMP/pbj-filter-render"
                   "$RUNNER_TEMP/pbj-filter-render"
-                  printf '#include "flashvm/pbj_number_plan.h"\n#include "flashvm/graphics_shader.h"\n#include "flashvm/pbj_rgba.h"\n#include "flashvm/pbj_filter_render.h"\n' > "$RUNNER_TEMP/pbj-headers.c"
+                  gcc -std=c90 -pedantic-errors -Wall -Wextra -Werror -IflashVM/include flashVM/src/capi/pbj*.c flashVM/examples/embedding/pbj_filter_textures/main.c -lm -o "$RUNNER_TEMP/pbj-filter-textures"
+                  "$RUNNER_TEMP/pbj-filter-textures"
+                  printf '#include "flashvm/pbj_number_plan.h"\n#include "flashvm/graphics_shader.h"\n#include "flashvm/pbj_rgba.h"\n#include "flashvm/pbj_filter_render.h"\n#include "flashvm/pbj_filter_textures.h"\n' > "$RUNNER_TEMP/pbj-headers.c"
                   gcc -std=c90 -pedantic-errors -fsyntax-only -IflashVM/include "$RUNNER_TEMP/pbj-headers.c"
                   g++ -x c++ -std=c++98 -pedantic-errors -fsyntax-only -IflashVM/include "$RUNNER_TEMP/pbj-headers.c"
                   git config user.name bhgv
                   git config user.email bhgv@bhgv.bhgv
-                  git commit -m 'v0.2621 Capture managed ShaderFilter scene assignments' -m 'Copy managed shader programs into portable scene records, reconstruct getter snapshots, and exercise both execution engines. Include bilingual references and source-built AS3 regression. Permanent workflow wiring deferred following GitHub permission rejection.'
+                  git commit -m 'v0.2622 Bind detached additional PBJ layer textures' -m 'Add a common C90 wire-indexed texture table, immutable native layer snapshots, complete zero-border sampling, exact cache identity and resource accounting. Exercise the C interface and native scene with source-only regressions and bilingual help.'
                   test "$(git rev-parse HEAD^{tree})" = "$expected"
                   test "$(git ls-remote "$repo" refs/heads/master | cut -f1)" = "$base"
                   git push "$repo" HEAD:refs/heads/master
