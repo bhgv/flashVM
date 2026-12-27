@@ -79,6 +79,8 @@ jobs:
                   grep -F 'PASS 350 SWF 9-13 independent-plan cases' "$RUNNER_TEMP/native-tests.log"
                   test "$(grep -c 'RemoveChildren SWF .*: PASS native=' "$RUNNER_TEMP/native-tests.log")" = 56
                   test "$(grep -Ec 'RemoveChildren SWF 13 profile (0|1100) engine 2: PASS native=[1-9]' "$RUNNER_TEMP/native-tests.log")" = 4
-                  test "$(grep -Ec '[FC]WS [0-9]+ profile [0-9]+ mode [0-9]+ static=[01]: PASS' "$RUNNER_TEMP/native-tests.log")" = 280
+                  # EN: 2 movies x 2 optimizations x 5 versions x 2 formats x 7 profiles x 2 engines.
+                  # RU: 2 фильма x 2 оптимизации x 5 версий x 2 формата x 7 профилей x 2 движка.
+                  test "$(grep -Ec '[FC]WS [0-9]+ profile [0-9]+ mode [0-9]+ static=[01]: PASS' "$RUNNER_TEMP/native-tests.log")" = 560
                   test "$(grep -c 'PASS liblzma strict markerless stream' "$RUNNER_TEMP/native-tests.log")" = 4
                   if grep -Eq 'Not Run|Skipped' "$RUNNER_TEMP/native-tests.log"; then exit 1; fi
