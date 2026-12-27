@@ -1,50 +1,42 @@
 # Copyright (c) 2026 bhgv
-# EN: The compatibility group is pinned to one upstream recipe revision.
-# RU: Группа совместимости закреплена по одной версии upstream-рецепта.
+# EN: Require vendored C99 interface files, not nested Git checkouts.
+# RU: Требовать включённые файлы C99-интерфейса, а не вложенные Git checkout.
 
 
-# EN: Verify local source markers and exact clean Git checkout for one dependency.
-# name selects a repository under external/graphics. sha is the reviewed
-# commit and marker identifies a required source header. Refuse missing or
-# modified snapshots instead of silently downloading or searching a system SDK.
-# RU: Проверить файл и точную чистую Git-версию одной зависимости.
-# name — каталог external/graphics, sha — проверенный коммит, marker — заголовок.
-# При отсутствии или изменении отказаться, не скачивать и не искать SDK системы.
-function(fvm_check_bgfx_source name sha marker root)
-    set(source "${root}/${name}/upstream")
-    if(NOT EXISTS "${source}/${marker}")
+# EN: Check a single relative path within the source group.
+# root is the graphics directory and relative is a required file.
+# Missing files are fatal; local source edits remain allowed and no
+# connection to a remote repository is attempted.
+# RU: Проверить один относительный путь в группе исходников.
+# root — каталог graphics, relative — обязательный файл.
+# Отсутствие — ошибка; локальные правки допустимы, сетевых запросов нет.
+function(fvm_require_graphics_source root relative)
+    if(NOT EXISTS "${root}/${relative}" OR IS_DIRECTORY "${root}/${relative}")
         message(FATAL_ERROR
-            "Missing bundled ${name} sources. Initialize external/graphics/${name}/upstream at the pinned revision.")
-    endif()
-    if(NOT EXISTS "${source}/.git")
-        message(FATAL_ERROR "The ${name} admission check requires its pinned Git checkout")
-    endif()
-    if(NOT GIT_EXECUTABLE)
-        message(FATAL_ERROR "Git is required for explicit source provenance verification")
-    endif()
-    execute_process(COMMAND "${GIT_EXECUTABLE}" -C "${source}" rev-parse HEAD
-        RESULT_VARIABLE status OUTPUT_VARIABLE head OUTPUT_STRIP_TRAILING_WHITESPACE)
-    if(NOT "${status}" STREQUAL "0" OR NOT "${head}" STREQUAL "${sha}")
-        message(FATAL_ERROR "Wrong ${name} revision: expected ${sha}, actual ${head}")
-    endif()
-    execute_process(COMMAND "${GIT_EXECUTABLE}" -C "${source}" status --porcelain --untracked-files=normal
-        RESULT_VARIABLE status OUTPUT_VARIABLE changes OUTPUT_STRIP_TRAILING_WHITESPACE)
-    if(NOT "${status}" STREQUAL "0" OR NOT "${changes}" STREQUAL "")
-        message(FATAL_ERROR "The pinned ${name} checkout is modified; record a reviewed patch before admission")
+            "Missing bundled graphics source: ${relative}. Restore it from FlashVM sources.")
     endif()
 endfunction()
 
 
-# EN: Verify the three source snapshots selected by upstream bgfx.cmake
-# bde764c. The caller is external/graphics; no downloads or system SDK lookup.
-# RU: Проверить три версии из upstream bgfx.cmake bde764c.
-# Вызывающий — external/graphics; без загрузки или поиска SDK системы.
+# EN: Require the admission target's actual declarations and license records.
+# No Git executable, source checkout history or installed SDK is required.
+# The compile test validates the intended bgfx API version.
+# RU: Проверить объявления и лицензии, необходимые цели проверки.
+# Git, история checkout и установленный SDK не нужны.
+# Версию API bgfx проверяет компиляция теста.
 function(fvm_check_bgfx_sources)
-    find_package(Git QUIET)
-    fvm_check_bgfx_source(bgfx 991098b5e9bd56d09c09c8d97ed144b098557d86
-        include/bgfx/c99/bgfx.h "${CMAKE_CURRENT_SOURCE_DIR}")
-    fvm_check_bgfx_source(bx 48c6256c69b6e365357ff5d7c05dbafe91ad7b9a
-        include/bx/platform.h "${CMAKE_CURRENT_SOURCE_DIR}")
-    fvm_check_bgfx_source(bimg 8ac8ecf85671fb4923bf8e4ca53c1af38563298a
-        include/bimg/bimg.h "${CMAKE_CURRENT_SOURCE_DIR}")
+    set(root "${CMAKE_CURRENT_SOURCE_DIR}")
+    foreach(relative
+            bgfx/upstream/include/bgfx/c99/bgfx.h
+            bgfx/upstream/include/bgfx/defines.h
+            bx/upstream/include/bx/platform.h
+            bimg/upstream/include/bimg/bimg.h
+            bgfx/upstream/LICENSE
+            bx/upstream/LICENSE
+            bimg/upstream/LICENSE
+            bgfx/UPSTREAM.txt
+            bx/UPSTREAM.txt
+            bimg/UPSTREAM.txt)
+        fvm_require_graphics_source("${root}" "${relative}")
+    endforeach()
 endfunction()

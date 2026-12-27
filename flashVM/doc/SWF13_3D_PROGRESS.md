@@ -8,9 +8,12 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [API](FVM_GRAPHICS_PROGRAM_GLSL.md) · [Tutorial](../examples/embedding/graphics_program/README.md). GLSL 1.20/ESSL 1.00, exact size, atomic emission, independent Mesa llvmpipe compiles all direct expressions and renders RGBA (64, 96, 128, 255) in both dialects. Samplers, indirect addressing, Program3D binding and GPU provider remain open.
 
-## 0.2689 — R14/R15 · Native AGAL1 program pairs
 
-[Common API](GRAPHICS_PROGRAM.md) · [Tutorial](../examples/embedding/graphics_program/README.md). Shared resource table, transactional pair upload, lane validation, 31 direct operations and CPU reference. Local C90 and ASan/UBSan checks passed; GLSL, samplers, indirect addressing, AS3 Program3D, GPU and draw remain open.
+[Common API](GRAPHICS_PROGRAM.md) · [Tutorial](../examples/embedding/graphics_program/README.md). Shared resource table, transactional pair upload, lane validation, 31 direct operations and CPU reference. Local C90 and ASan/UBSan checks passed; samplers, indirect addressing, AS3 Program3D, GPU and draw remain open.
+
+## 0.2689 — R17 preparation · directly vendored C99 interface subset
+
+[Source inventory and audit](../../external/graphics/README.md). Replace the three graphics Git links with the actual headers, IDL/templates and licenses used at this stage. CMake 3.10.3 standalone source export, local-header edits, missing-file diagnostics and the FlashVM component target pass. No linked renderer, full source-only implementation import or ANGLE provider yet. R14 and R17 remain open.
 
 ## 0.2688 — R14 · Managed AS3 staging textures
 

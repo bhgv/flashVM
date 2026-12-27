@@ -1,0 +1,12 @@
+# Upstream source inventory / Перечень исходников upstream
+
+Repository / Репозиторий: https://github.com/bkaradzic/bimg
+Revision / Коммит: 8ac8ecf85671fb4923bf8e4ca53c1af38563298a
+
+Original upstream SHA-256 / SHA-256 исходных файлов (local edits allowed / допустимы локальные правки):
+
+ac2e0d253b1584316a36a0fae1d4407fa3ebcb15f27021ab479b23d27f0c9c08  LICENSE
+c03e9347e2f4eb646c88cff5bef9d5712c62867638716931cf00fbc133bb7a12  include/bimg/bimg.h
+
+Scope / Объём: C99 admission headers and provenance only; no linked renderer.
+Только заголовки проверки C99 и сведения об источнике; рендерер не линкуется.

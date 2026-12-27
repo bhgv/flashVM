@@ -16,7 +16,7 @@ Release a program resource and return its logical bytes and slot to the device.
 
 [FVM_OK](../include/flashvm/flashvm.h#L44) releases and invalidates the token; [FVM_INVALID_ARGUMENT](../include/flashvm/flashvm.h#L47) rejects foreign, expired, lost or non-program tokens. No provider buffer callback; no allocation. Subsequent use fails even after restore. Destroying or losing the device releases undisposed programs.
 
-Owner thread only; synchronous, no transfer of device ownership. Native C API since v0.2689; not tied to a SWF version.
+Owner thread only; synchronous, no transfer of device ownership. Native C API since v0.2690; not tied to a SWF version.
 
 ## Example
 

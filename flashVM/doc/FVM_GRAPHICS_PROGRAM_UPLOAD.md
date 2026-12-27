@@ -17,7 +17,7 @@ Decode and link one exact pair, atomically replacing its prior plans.
 
 [FVM_OK](../include/flashvm/flashvm.h#L44) publishes both; [FVM_INVALID_ARGUMENT](../include/flashvm/flashvm.h#L47) rejects wrong/stale token, invalid spans, registers, lane initialization or missing varying lanes. [FVM_UNSUPPORTED](../include/flashvm/flashvm.h#L48) rejects unsupported version/instruction/indirect source; [FVM_OUT_OF_MEMORY](../include/flashvm/flashvm.h#L46) if bounded scratch allocation fails. Sources are needed only until return. No provider invocation; retained budget remains fixed. No partial upload.
 
-Owner thread only; synchronous, no transfer of device ownership. Native C API since v0.2689; not tied to a SWF version.
+Owner thread only; synchronous, no transfer of device ownership. Native C API since v0.2690; not tied to a SWF version.
 
 ## Example
 

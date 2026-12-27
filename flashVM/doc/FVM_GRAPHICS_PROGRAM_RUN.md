@@ -18,7 +18,7 @@ Evaluate one invocation of a previously uploaded vertex or fragment plan.
 
 [FVM_OK](../include/flashvm/flashvm.h#L44) returns op/oc, vertex varying values or discard with zero values. [FVM_ERROR](../include/flashvm/flashvm.h#L45) for empty program; [FVM_INVALID_ARGUMENT](../include/flashvm/flashvm.h#L47) for invalid handle, stage, records, nonfinite input, undefined arithmetic or overflow. No allocation, callback, GPU, texture sampling or rasterization. Binary32 registers, double intermediate computation, not a GPU precision oracle.
 
-Owner thread only; synchronous, no transfer of device ownership. Native C API since v0.2689; not tied to a SWF version.
+Owner thread only; synchronous, no transfer of device ownership. Native C API since v0.2690; not tied to a SWF version.
 
 ## Example
 
