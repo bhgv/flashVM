@@ -3,6 +3,8 @@
  * RU: Хранить клиентов обработчиков и разрешения доменов на типизированных соединениях.
  */
 #include "library_connections.hpp"
+#include "builtin_version.hpp"
+#include "domain_resource.hpp"
 #include "abc_ids.h"
 #include "activation.hpp"
 #include "bound_method.hpp"
@@ -13,6 +15,7 @@
 #include "library_services.hpp"
 #include "../standard/external_interface_policy.hpp"
 #include "flashvm/exception.h"
+#include "flashvm/avm2_net_stream.h"
 #include "library_files.hpp"
 #include "library_net_options.hpp"
 #include "loader_state.hpp"
@@ -52,6 +55,14 @@ bool granted(const FVM_Object *domains, const char *domain)
     return domains && (domains->properties.find(domain) != domains->properties.end() ||
                        domains->properties.find("*") != domains->properties.end());
 }
+}
+
+
+/* EN/RU: See library_connections.hpp. / См. library_connections.hpp. */
+bool net_stream_dispose_admitted(FVM_Context *context)
+{
+    const FVM_AVM2Movie *movie = fvm_avm2_domain_plan(context->avm2_calling_movie);
+    return movie && native_api_level(movie->swf_version, movie->api_profile) >= FVM_AVM2_API_FP11_0;
 }
 
 
@@ -331,6 +342,11 @@ FVM_Result ServiceOperation::invoke_legacy(FVM_Object &target, const FVM_Value &
         {
             return shared;
         }
+    }
+    if (id == NativeNetStream && core_name(name, "dispose"))
+    {
+        fvm_value_undefined(&out);
+        return fvm_avm2_net_stream_dispose(context, &target);
     }
     if (id == NativeNetStream && count == 1)
     {

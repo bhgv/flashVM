@@ -75,6 +75,11 @@ const Member *find_member(FVM_Context *context, GlobalNative id, bool static_mem
     {
         return 0;
     }
+    if (id == NativeNetStream && !static_member && core_name(name, "dispose") &&
+        !net_stream_dispose_admitted(context))
+    {
+        return 0;
+    }
     for (const Member *entry = LegacyMembers; entry->name; ++entry)
     {
         if ((entry->id == id || (id == NativeXmlDocument && entry->id == NativeXmlNode)) &&

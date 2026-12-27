@@ -1,5 +1,6 @@
 # Указатель C API FlashVM
 
+- NetStream.dispose: [EN](AVM2_NET_STREAM_DISPOSE.md) / [RU](AVM2_NET_STREAM_DISPOSE.ru.md).
 - DisplayObjectContainer.removeChildren: [EN](AVM2_REMOVE_CHILDREN.md) / [RU](AVM2_REMOVE_CHILDREN.ru.md).
 
 - [Допуск аппаратных FFT и DMA](COMPUTE_PROVIDER.ru.md): [fvm_runtime_create_with_compute](FVM_RUNTIME_CREATE_WITH_COMPUTE.ru.md) · [fvm_runtime_compute_info](FVM_RUNTIME_COMPUTE_INFO.ru.md).

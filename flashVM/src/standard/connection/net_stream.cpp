@@ -9,6 +9,8 @@
 #include "../data/data_internal.hpp"
 #include "../movieclip_storage.hpp"
 #include "../../core/native_call_guard.hpp"
+#include "../../core/object_root_scope.hpp"
+#include "flashvm/avm2_net_stream.h"
 #include "flashvm/execution.h"
 #include "monotonic_port.h"
 #include <new>
@@ -210,9 +212,11 @@ FVM_Result play(FVM_Context *context, FVM_Object *self, unsigned count, const FV
 }
 
 
-/* [GC:] EN: Invalidate a pending request and stop native playback.
- * RU: Отменить ожидание ответа и остановить воспроизведение. */
-FVM_Result close_stream(FVM_Context *context, FVM_Object *self, unsigned, const FVM_Value *, FVM_Value *, void *)
+/* [GC:] EN: Stop self on context; when discard is true also remove all current
+ * Video surfaces before notifying the connection. Roots protect both receivers
+ * during callbacks. RU: Остановить self в context; при discard удалить текущие
+ * кадры Video до уведомления соединения. Корни удерживают обоих получателей. */
+FVM_Result stop_stream(FVM_Context *context, FVM_Object *self, bool discard)
 {
     FVM_NetStreamState *stream = fvm_net::state(context, self);
     if (!stream)
@@ -220,10 +224,29 @@ FVM_Result close_stream(FVM_Context *context, FVM_Object *self, unsigned, const 
         return FVM_OK;
     }
     FVM_Object *owner = stream->connection;
+    FVM_ObjectRootScope stream_root(context, self);
+    FVM_ObjectRootScope connection_root(context, owner);
     const fvm_net::Connection *connection = stream->rtmp ? fvm_net::connection(context, owner) : 0;
     const bool notify = connection && connection->rtmp_open && !connection->rtmp_session;
     fvm_net::close(*stream);
+    if (discard)
+    {
+        const fvm_detail::vector<unsigned char> empty;
+        const FVM_Result cleared = fvm_net::present_live(context, self, stream->targets, 0, 0, empty);
+        if (cleared != FVM_OK)
+        {
+            return cleared;
+        }
+    }
     return notify ? fvm_net::status(context, owner, "NetConnection.Connect.Closed", false) : FVM_OK;
+}
+
+
+/* [GC:] EN: Stop playback without clearing existing ordinary Video surfaces.
+ * RU: Остановить воспроизведение без очистки обычных поверхностей Video. */
+FVM_Result close_stream(FVM_Context *context, FVM_Object *self, unsigned, const FVM_Value *, FVM_Value *, void *)
+{
+    return stop_stream(context, self, false);
 }
 
 
@@ -417,4 +440,24 @@ FVM_NetStreamState *state(FVM_Context *context, FVM_Object *object)
     return object && object->owner == context && object->resource_kind == FVM_RESOURCE_NET_STREAM &&
         object->release_resource == release ? static_cast<FVM_NetStreamState *>(object->resource) : 0;
 }
+}
+
+
+
+/* [GC:] EN/RU: See flashvm/avm2_net_stream.h. / См. flashvm/avm2_net_stream.h. */
+extern "C" FVM_Result fvm_avm2_net_stream_dispose(FVM_Context *context, FVM_Object *stream)
+{
+    if (!context || context->destroying || context->gc_collecting || context->gc_releasing ||
+        !fvm_net::state(context, stream))
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    try
+    {
+        return stop_stream(context, stream, true);
+    }
+    catch (const std::bad_alloc &)
+    {
+        return FVM_OUT_OF_MEMORY;
+    }
 }

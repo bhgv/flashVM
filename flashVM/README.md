@@ -1,5 +1,7 @@
 [Global help for every component](../docs/GLOBAL_HELP.md)
 
+[NetStream.dispose FP11.0](doc/AVM2_NET_STREAM_DISPOSE.md).
+
 [FP11.0 display range removal](doc/AVM2_REMOVE_CHILDREN.md).
 
 [Dedicated FFT and DMA admission](doc/COMPUTE_PROVIDER.md).
@@ -24,7 +26,7 @@
 
 [Source-only builds and binary policy](../docs/SOURCE-ONLY.md)
 
-Development version **0.2673** (see [VERSION.txt](VERSION.txt)). New commit subjects
+Development version **0.2674** (see [VERSION.txt](VERSION.txt)). New commit subjects
 start with `v<version> ` and an English description. Increase the subversion before each
 commit and append `-v<version>` before `.zip` in delivered source/Git archive names.
 
