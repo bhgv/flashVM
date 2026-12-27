@@ -264,7 +264,7 @@ diff --git a/flashVM/examples/actionscript/swf10_string_vectors/StringVectorMovi
 new file mode 100644
 --- /dev/null
 +++ b/flashVM/examples/actionscript/swf10_string_vectors/StringVectorMovie.as
-@@ -0,0 +1,104 @@
+@@ -0,0 +1,107 @@
 +// Copyright (c) 2026 bhgv
 +// EN: Exact String vector types and AMF3 object-vector wire aliases.
 +// RU: Точные типы векторов String и псевдонимы объектных Vector в AMF3.
@@ -313,7 +313,10 @@ new file mode 100644
 +            var dynamicValue:* = strings;
 +            dynamicValue[0] = 12;
 +            strings[1] = "тест";
-+            strings.push(String.fromCharCode(65, 0, 66));
++            // EN: The pinned ASC declares two fromCharCode traits; resolve the native class at runtime.
++            // RU: Закреплённый ASC объявляет два fromCharCode; разрешить нативный класс во время исполнения.
++            var stringClass:* = String;
++            strings.push(stringClass.fromCharCode(65, 0, 66));
 +            trace("coerce", strings[0], strings[1], strings[2].length,
 +                strings[2].charCodeAt(1));
 +
@@ -705,7 +708,7 @@ diff --git a/flashVM/doc/SWF_HOST_LIMITS.md b/flashVM/doc/SWF_HOST_LIMITS.md
  | L181 / 0.2636 | Contacts share the existing copied FIFO; new event constants are distinct from the existing gesture recognizer. | In early 0.2635 [FVM_TOUCH_BEGIN](../include/flashvm/gesture_recognizer.h#L19)/MOVE/END collided with [FVM_TouchAction](../include/flashvm/gesture_recognizer.h#L17). Use FVM_TOUCH_EVENT_*; numeric values and C ABI layout are unchanged. Test combined headers in C90/C++98. No automatic tap, mouse synthesis, Multitouch or device adapter. Local executor offline; CI validation. |
  | L182 / 0.2637 | Multitouch exposes an explicit host declaration independently per context. | No physical sensor query; gestures remain false/null. Explicit contact injection is mode-independent; automatic routing belongs to the adapter. Pinned ASC lacks capability getters; the test uses the reflected native class. Initial ARM64 compile found a nonexistent fvm_value_null helper; use the existing qualified fvm_movieclip_storage::object(0) null representation (unqualified lookup failed on the second compile). Local executor offline; run CTest flashvm_tests_avm2_multitouch and verify hardware adapters separately. |
  | L183 / 0.2638 | Native payloads and script-created gesture dispatch. | Host delivery and recognition remain open; no physical support claimed. Later AIR velocity/directional tap are not added to FP10.1. Readable diagnostic toString does not emulate historical bugs. The initial CI help pass exposed incorrect generic Event ownership for the new constants; map them to their concrete gesture classes. Run flashvm_tests_avm2_gesture_events and verify devices and 3D positions separately. |
-+| L184 / 0.2639 | Exact String and nested String vectors; AMF3 object-vector wire aliases for String/Object; codec checks selected profile. | No generic user-class vectors or third nesting level; nested String vectors are not AMF3-serializable. Unknown aliases still reject; multiple aliases use the existing registry's first match rather than historical replacement. No physical gesture support yet. Local executor unavailable; CI with source-only movies. |
++| L184 / 0.2639 | Exact String and nested String vectors; AMF3 object-vector wire aliases for String/Object; codec checks selected profile. | No generic user-class vectors or third nesting level; nested String vectors are not AMF3-serializable. Unknown aliases still reject; multiple aliases use the existing registry's first match rather than historical replacement. No physical gesture support yet. Local executor unavailable; CI with source-only movies. [Initial ARM64 run](https://github.com/bhgv/flashVM/actions/runs/52085954287) passed all 18 existing regressions including AMF3 profile admission; ASC rejected the duplicate static fromCharCode trait. Resolve the String class dynamically in the new fixture and rerun. |
  
  <!-- source-links:start -->
  ## Исходники / Source declarations
@@ -716,7 +719,7 @@ diff --git a/flashVM/doc/SWF_HOST_LIMITS.ru.md b/flashVM/doc/SWF_HOST_LIMITS.ru.
  | L181 / 0.2636 | Контакты копируются в общую FIFO; константы нового API разведены с прежним распознавателем жестов. | В раннем 0.2635 [FVM_TOUCH_BEGIN](../include/flashvm/gesture_recognizer.h#L19)/MOVE/END совпадали с прежним [FVM_TouchAction](../include/flashvm/gesture_recognizer.h#L17). Использовать FVM_TOUCH_EVENT_*; значения и структура C ABI прежние. Проверять совместное включение заголовков C90/C++98. Не вводит автоматический tap, mouse, Multitouch или аппаратный адаптер. Локальная среда offline; проверка CI. |
  | L182 / 0.2637 | Multitouch отражает явную декларацию хоста, независимо для контекстов. | Физические датчики не опрашиваются; жесты пока false/null. Явная доставка контактов независима от режима; автоматический выбор маршрута ввода — работа адаптера. Закреплённый ASC не объявляет getters возможностей, тест использует отражённый нативный класс. Первичная сборка ARM64 обнаружила отсутствующий fvm_value_null; используется прежнее представление null fvm_movieclip_storage::object(0) (без квалификатора вторая сборка не нашла имя). Локальная среда offline; проверить CTest flashvm_tests_avm2_multitouch и аппаратные адаптеры отдельно. |
  | L183 / 0.2638 | Реализованы нативные данные и доставка скриптовых жестовых событий. | Хостовая доставка и распознавание ещё открыты; поддержка не заявляется. Поздние AIR velocity/directional tap не добавлены в FP10.1. Формат toString диагностический, без воспроизведения исторических ошибок. Первичная проверка справки выявила ошибочное владение константами общим Event; исправлена привязка к конкретным классам жестов. Проверить тесты flashvm_tests_avm2_gesture_events, аппаратные устройства и 3D координаты отдельно. |
-+| L184 / 0.2639 | Точные String и вложенные String Vector; псевдонимы объектных Vector String/Object в AMF3; учёт выбранного профиля кодеком. | Нет Vector пользовательских классов и третьего уровня; вложенные векторы String не сериализуются в AMF3. Неизвестные псевдонимы пока отклоняются; из нескольких выбирается первый по существующему реестру, а не по исторической замене. Нет физической поддержки жестов. Локальная среда недоступна; CI с роликами из исходников. |
++| L184 / 0.2639 | Точные String и вложенные String Vector; псевдонимы объектных Vector String/Object в AMF3; учёт выбранного профиля кодеком. | Нет Vector пользовательских классов и третьего уровня; вложенные векторы String не сериализуются в AMF3. Неизвестные псевдонимы пока отклоняются; из нескольких выбирается первый по существующему реестру, а не по исторической замене. Нет физической поддержки жестов. Локальная среда недоступна; CI с роликами из исходников. [Первый ARM64-прогон](https://github.com/bhgv/flashVM/actions/runs/52085954287) прошёл все 18 существующих регрессий, включая допуск AMF3 по профилю; ASC отклонил двойное объявление статического fromCharCode. Разрешить класс String динамически в новом тесте и повторить запуск. |
  
  <!-- source-links:start -->
  ## Исходники / Source declarations
