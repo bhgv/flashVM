@@ -1,7 +1,7 @@
 # Copyright (c) 2026 bhgv
 # EN: Publish the exact checked detached Shader layer tree after ARM64 validation.
 # RU: Опубликовать проверенное дерево независимых Shader-слоёв после проверки ARM64.
-name: Verify detached PBJ display layer on ARM64
+name: Verify managed ShaderFilter scene layer on ARM64
 on:
     push:
         branches: [source-only-v02572-prep]
@@ -18,12 +18,12 @@ jobs:
             - name: Reproduce source candidate and install host tools
               run: |
                   set -eu
-                  base=f06ade384e6b1b5803980e7b36c39fdf188187da
+                  base=1b46fdf5d3de3d939f4569c971382c965e401c7c
                   cp tools/network-cmake310-transfer.diff "$RUNNER_TEMP/candidate.diff"
                   git fetch --no-tags --depth=1 https://github.com/bhgv/flashVM.git "$base"
                   git checkout --detach FETCH_HEAD
                   git apply --index "$RUNNER_TEMP/candidate.diff"
-                  test "$(git write-tree)" = 0923a9796c69b7461423f3e361e3542cdb55de17
+                  test "$(git write-tree)" = b420e434d57e3f57ec239680efd2979e94d6868a
                   sudo apt-get update
                   sudo apt-get install -y build-essential python3-fonttools python3-pil default-jre-headless ninja-build
             - name: Build original CMake 3.10.3 for ARM64
@@ -74,6 +74,9 @@ jobs:
                   python3 "$asc_dir/run_asc_trace.py" --runner "$PWD/flashvm_tests_avm2_timeline" \
                       --ruffle "$ruffle" --swf-version 10 --ticks 2 \
                       "$root/flashVM/examples/actionscript/swf10_graphics_shader_fill/GraphicsShaderFillMovie.as"
+                  python3 "$asc_dir/run_asc_trace.py" --runner "$PWD/flashvm_tests_avm2_timeline" \
+                      --ruffle "$ruffle" --swf-version 10 --ticks 3 \
+                      "$root/flashVM/examples/actionscript/swf10_shader_filter_layer/ShaderFilterLayerMovie.as"
                   for pair in projective_paint:Paint projective_stroke:Stroke; do
                       testname=${pair%:*}
                       kind=${pair#*:}
@@ -92,8 +95,8 @@ jobs:
               run: |
                   set -eu
                   repo=https://github.com/bhgv/flashVM.git
-                  base=f06ade384e6b1b5803980e7b36c39fdf188187da
-                  expected=0923a9796c69b7461423f3e361e3542cdb55de17
+                  base=1b46fdf5d3de3d939f4569c971382c965e401c7c
+                  expected=b420e434d57e3f57ec239680efd2979e94d6868a
                   cp tools/network-cmake310-transfer.diff "$RUNNER_TEMP/network-cmake310-transfer.diff"
                   git fetch --no-tags --depth=1 "$repo" "$base"
                   git checkout --detach FETCH_HEAD
@@ -123,7 +126,7 @@ jobs:
                   g++ -x c++ -std=c++98 -pedantic-errors -fsyntax-only -IflashVM/include "$RUNNER_TEMP/pbj-headers.c"
                   git config user.name bhgv
                   git config user.email bhgv@bhgv.bhgv
-                  git commit -m 'v0.2620 Replay detached Shader filters in native raster layers' -m 'Record copied PBJ code, uniforms and signed margins in ordered native layers and cache keys. Preserve offscreen source coverage and publish only completed isolated raster output through the common C90 service. Add bilingual layer tutorial, compatibility journal and cache, crop and refusal probes.'
+                  git commit -m 'v0.2621 Capture managed ShaderFilter scene assignments' -m 'Copy finite PBJ program and effective uniform state into the portable display filter graph, reconstruct typed independent getters and preserve ordered mixed filters. Verify signed raster edges, source selection, refusal, cache, graph validation and GC in native and source-built AS3 probes. Bilingual help and existing CI profile updated.'
                   test "$(git rev-parse HEAD^{tree})" = "$expected"
                   test "$(git ls-remote "$repo" refs/heads/master | cut -f1)" = "$base"
                   git push "$repo" HEAD:refs/heads/master

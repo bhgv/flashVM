@@ -1,1173 +1,1708 @@
+diff --git a/.github/workflows/network-cmake310.yml b/.github/workflows/network-cmake310.yml
+index a5f92a2f071ce16fe740627887d3ecfc774dff07..b2ecd0b839ed55d053c6376a3d86a02457b35d5c 100644
+--- a/.github/workflows/network-cmake310.yml
++++ b/.github/workflows/network-cmake310.yml
+@@ -93,6 +93,11 @@ jobs:
+                   python3 "$asc_dir/run_asc_trace.py" --runner "$PWD/flashvm_tests_avm2_timeline" \
+                       --ruffle "$ruffle" --swf-version 10 \
+                       "$root/flashVM/examples/actionscript/swf10_shader_number/ShaderNumberMovie.as"
++                  # EN: Check retained scene snapshots across GC in both native modes.
++                  # RU: Проверить снимки сцены через GC в обоих нативных режимах.
++                  python3 "$asc_dir/run_asc_trace.py" --runner "$PWD/flashvm_tests_avm2_timeline" \
++                      --ruffle "$ruffle" --swf-version 10 --ticks 3 \
++                      "$root/flashVM/examples/actionscript/swf10_shader_filter_layer/ShaderFilterLayerMovie.as"
+ 
+ 
+     macos:
 diff --git a/README.md b/README.md
-index 12b74850acdaa3a6897f57feefae0482b833adce..1a9f4f7d93cb057bfd27bdeb6fcf28b7cf503fb9 100644
+index 1a9f4f7d93cb057bfd27bdeb6fcf28b7cf503fb9..ff83ee10f2063de2cc1da5fbbdb6beff76f97334 100644
 --- a/README.md
 +++ b/README.md
 @@ -12,7 +12,7 @@
  
  [First steps / Первые шаги](README-FIRSTSTEPS.md) · [English](README-FIRSTSTEPS.en.md)
  
--Development version **0.2619**. [Русская версия](README.ru.md).
-+Development version **0.2620**. [Русская версия](README.ru.md).
+-Development version **0.2620**. [Русская версия](README.ru.md).
++Development version **0.2621**. [Русская версия](README.ru.md).
  [Source-only builds and binary policy](docs/SOURCE-ONLY.md)
  
  
 diff --git a/README.ru.md b/README.ru.md
-index 9dfed4a6af5742f6d0fc927b1bc5e8388feb88a7..563236ac61a56520b8c86a6252cfaa9afc3bfcdb 100644
+index 563236ac61a56520b8c86a6252cfaa9afc3bfcdb..49db42028d9ce939c0bb2242d7a3abeeb8a75217 100644
 --- a/README.ru.md
 +++ b/README.ru.md
 @@ -16,7 +16,7 @@
  
  [First steps / Первые шаги](README-FIRSTSTEPS.md) · [English](README-FIRSTSTEPS.en.md)
  
--Версия разработки **0.2619**. [English](README.md).
-+Версия разработки **0.2620**. [English](README.md).
+-Версия разработки **0.2620**. [English](README.md).
++Версия разработки **0.2621**. [English](README.md).
  [Сборка из исходников и запрет бинарей в Git](docs/SOURCE-ONLY.ru.md)
  
  
-diff --git a/flashVM/CMakeLists.txt b/flashVM/CMakeLists.txt
-index c6efdd8e5138a7d98075d0d575def234ec5f8f33..9545d65da803ec9d0f287219fafaa32fff6c7a82 100644
---- a/flashVM/CMakeLists.txt
-+++ b/flashVM/CMakeLists.txt
-@@ -40,7 +40,7 @@ add_library(flashvm_srecord STATIC ${FVM_PROTOCOL_SOURCES})
- target_include_directories(flashvm_srecord PUBLIC ${PROJECT_SOURCE_DIR}/include)
- add_library(flashvm STATIC ${FVM_PROTOCOL_SOURCES} ${FVM_CORE_SOURCES} src/render/raster_c.cpp
-     src/render/display_blend.cpp src/render/display_filter_pixels.cpp src/render/display_filter_adjust.cpp
--    src/render/display_filter_shade.cpp
-+    src/render/display_filter_shade.cpp src/render/display_filter_shader.cpp
-     src/render/displacement.cpp
-     src/capi/program_syntax.c src/render/raster_blit.c src/render/movie_raster.cpp src/render/movie_raster_text.cpp src/render/movie_raster_deferred.cpp
-     src/render/movie_raster_cache.cpp src/render/movie_layer_scene.cpp src/render/movie_preview_layers.cpp src/render/redraw_outline.cpp
 diff --git a/flashVM/README.md b/flashVM/README.md
-index 90966f95d1b53904fb962a619caf1fa14f2f6f92..d3a10576eb9a542036c1551c3e8f29504d4cd0d2 100644
+index d3a10576eb9a542036c1551c3e8f29504d4cd0d2..6a345dd66279437cf23a355eec38e85257a2ca63 100644
 --- a/flashVM/README.md
 +++ b/flashVM/README.md
 @@ -16,7 +16,7 @@
  
  [Source-only builds and binary policy](../docs/SOURCE-ONLY.md)
  
--Development version **0.2619** (see [VERSION.txt](VERSION.txt)). New commit subjects
-+Development version **0.2620** (see [VERSION.txt](VERSION.txt)). New commit subjects
+-Development version **0.2620** (see [VERSION.txt](VERSION.txt)). New commit subjects
++Development version **0.2621** (see [VERSION.txt](VERSION.txt)). New commit subjects
  start with `v<version> ` and an English description. Increase the subversion before each
  commit and append `-v<version>` before `.zip` in delivered source/Git archive names.
  
 diff --git a/flashVM/README.ru.md b/flashVM/README.ru.md
-index 95bfca85f48da61d170e4e25b7135b3097f1b675..59e5dba6ce2ff7d9964724168fe46bb3d7ab23f1 100644
+index 59e5dba6ce2ff7d9964724168fe46bb3d7ab23f1..aeb7abcebb957a02e60485def7a702747338e5ed 100644
 --- a/flashVM/README.ru.md
 +++ b/flashVM/README.ru.md
 @@ -16,7 +16,7 @@
  
  [Сборка из исходников и запрет бинарей в Git](../docs/SOURCE-ONLY.ru.md)
  
--Версия разработки **0.2619** ([VERSION.txt](VERSION.txt)). Текущие этапы
-+Версия разработки **0.2620** ([VERSION.txt](VERSION.txt)). Текущие этапы
+-Версия разработки **0.2620** ([VERSION.txt](VERSION.txt)). Текущие этапы
++Версия разработки **0.2621** ([VERSION.txt](VERSION.txt)). Текущие этапы
  [роудмапа](doc/ROADMAP.md) остаются открытыми; текущие доказательства и
  ограничения описаны в [приёмке](doc/RELEASE_ACCEPTANCE.md).
  
 diff --git a/flashVM/VERSION.txt b/flashVM/VERSION.txt
-index b0319424acde1acd0058a3f36505b0f87bfa089d..02a6eb2d080f16ac1a590db0079cdc32f22eb8e3 100644
+index 02a6eb2d080f16ac1a590db0079cdc32f22eb8e3..c2584ad1a23ee7960b2c0c90d5e080a332d65448 100644
 --- a/flashVM/VERSION.txt
 +++ b/flashVM/VERSION.txt
 @@ -1 +1 @@
--0.2619
-+0.2620
-diff --git a/flashVM/cmake/tests/Programs.cmake b/flashVM/cmake/tests/Programs.cmake
-index fd1d22dc8ba06bd5f65bb6f73111e223e4c76c48..6347990a693a9670665811bee700fb02b4f5c022 100644
---- a/flashVM/cmake/tests/Programs.cmake
-+++ b/flashVM/cmake/tests/Programs.cmake
-@@ -148,6 +148,7 @@ function(fvm_add_program source)
-               target STREQUAL "flashvm_tests_avm2_file_save" OR
-               target STREQUAL "flashvm_examples_embedding_graphics_mesh_draw_main" OR
-               target STREQUAL "flashvm_examples_embedding_graphics_mesh_record_main" OR
-+              target STREQUAL "flashvm_examples_embedding_pbj_shader_layer_main" OR
-               target STREQUAL "flashvm_examples_frontends_headless_main" OR
-               target STREQUAL "flashvm_tests_avm1_local_connection_ipc" OR
-               target STREQUAL "flashvm_tests_jit_macos_native" OR
+-0.2620
++0.2621
 diff --git a/flashVM/doc/AVM2_SWF10_SHADER_FILTER.md b/flashVM/doc/AVM2_SWF10_SHADER_FILTER.md
-index 751d8149f43501e2284ce475e5a709a0b40d0b4f..5bbf81d366c02c94f5dcd477f1aa6086484fc046 100644
+index 5bbf81d366c02c94f5dcd477f1aa6086484fc046..7980cb74694c8e1217eb94b8b5f3fcad27c31eda 100644
 --- a/flashVM/doc/AVM2_SWF10_SHADER_FILTER.md
 +++ b/flashVM/doc/AVM2_SWF10_SHADER_FILTER.md
-@@ -27,3 +27,5 @@ Nonzero-origin sourceRect, nonfinite rectangle dimensions and display ShaderFilt
+@@ -23,9 +23,9 @@ destination publication. This is the explicit finite FlashVM CPU application
+ profile based on the [documented extent purpose](https://m.3gpp2.org/cfdocs/htmldocs/ASDoc/flash/filters/ShaderFilter.html),
+ not independently measured historical extension placement.
+ 
+-Nonzero-origin sourceRect, nonfinite rectangle dimensions and display ShaderFilter assignment explicitly reject. GPU/async, historical alpha and complex coordinate comparisons remain open. Zero-origin behavior follows the observation in [the compatibility implementation](https://github.com/ruffle-rs/ruffle/blob/f6e1b2d7f1350948931688b242840338887be56a/core/src/avm2/globals/flash/display/bitmap_data.rs); nonzero origin and hardware differences need separate historical verification.
++Nonzero-origin sourceRect and nonfinite rectangle dimensions explicitly reject. GPU/async, historical alpha and complex coordinate comparisons remain open. Zero-origin behavior follows the observation in [the compatibility implementation](https://github.com/ruffle-rs/ruffle/blob/f6e1b2d7f1350948931688b242840338887be56a/core/src/avm2/globals/flash/display/bitmap_data.rs); nonzero origin and hardware differences need separate historical verification.
  [Affine PBJ grid](FVM_PBJ_NUMBER_GRID_RUN_AFFINE_RANGE.md) · [Retained Shader painting](AVM2_SWF10_GRAPHICS_SHADER_FILL.md).
  
- Texture snapshots and clipped publication use the [straight RGBA C API](FVM_PBJ_RGBA8_TEXTURE.md) and [region C API](FVM_PBJ_FLOAT_RGBA8_REGION.md). They retain no VM objects, accept row pitch, and leave the destination unchanged on invalid visible cells. These are building blocks for a detached layer filter, not scene ShaderFilter support.
-+
-+The [native detached PBJ layer](PBJ_SHADER_LAYER.md) now executes a copied single-texture filter over a raster recording. This is a separate renderer path; the managed ShaderFilter setter is not yet connected.
+-Texture snapshots and clipped publication use the [straight RGBA C API](FVM_PBJ_RGBA8_TEXTURE.md) and [region C API](FVM_PBJ_FLOAT_RGBA8_REGION.md). They retain no VM objects, accept row pitch, and leave the destination unchanged on invalid visible cells. These are building blocks for a detached layer filter, not scene ShaderFilter support.
++Texture snapshots and clipped publication use the [straight RGBA C API](FVM_PBJ_RGBA8_TEXTURE.md) and [region C API](FVM_PBJ_FLOAT_RGBA8_REGION.md). They retain no VM objects, accept row pitch, and leave the destination unchanged on invalid visible cells. These are building blocks of the detached scene filter.
+ 
+-The [native detached PBJ layer](PBJ_SHADER_LAYER.md) now executes a copied single-texture filter over a raster recording. This is a separate renderer path; the managed ShaderFilter setter is not yet connected.
++The [native detached PBJ layer](PBJ_SHADER_LAYER.md) now executes a copied single-texture filter over a raster recording. Since 0.2621 the owner-local setter of DisplayObject.filters uses this renderer; mixed filter order and copied typed getter are verified in the [scene tutorial](../examples/actionscript/swf10_shader_filter_layer/README.md). Null or invalid programs and unsupported layer texture profiles reject before changing the list. The current layer limitations and getter behavior are described in [the native layer reference](PBJ_SHADER_LAYER.md).
 diff --git a/flashVM/doc/AVM2_SWF10_SHADER_FILTER.ru.md b/flashVM/doc/AVM2_SWF10_SHADER_FILTER.ru.md
-index 41f7698c802d0907282e1b1ecff34817f36ad733..2dbd74a1a93b271f4b002cb301a97a540d5e8f4c 100644
+index 2dbd74a1a93b271f4b002cb301a97a540d5e8f4c..dde295d5b9de0ceb69ba51488dbc646a27c1fc5f 100644
 --- a/flashVM/doc/AVM2_SWF10_SHADER_FILTER.ru.md
 +++ b/flashVM/doc/AVM2_SWF10_SHADER_FILTER.ru.md
-@@ -27,3 +27,5 @@
+@@ -23,9 +23,9 @@
+ Это явный конечный CPU-профиль FlashVM на основе [описанного назначения расширений](https://m.3gpp2.org/cfdocs/htmldocs/ASDoc/flash/filters/ShaderFilter.html),
+ а не измеренное совпадение исторического расположения расширений.
+ 
+-Пока явно отклоняются sourceRect с ненулевым origin, неконечные размеры и присваивание ShaderFilter сцене. GPU/async, исторические сравнения альфы и сложных координат остаются открытыми. Поведение нулевого origin отражает наблюдение в [совместимой реализации](https://github.com/ruffle-rs/ruffle/blob/f6e1b2d7f1350948931688b242840338887be56a/core/src/avm2/globals/flash/display/bitmap_data.rs); ненулевой origin и аппаратные расхождения требуют отдельной исторической проверки.
++Пока явно отклоняются sourceRect с ненулевым origin и неконечные размеры. GPU/async, исторические сравнения альфы и сложных координат остаются открытыми. Поведение нулевого origin отражает наблюдение в [совместимой реализации](https://github.com/ruffle-rs/ruffle/blob/f6e1b2d7f1350948931688b242840338887be56a/core/src/avm2/globals/flash/display/bitmap_data.rs); ненулевой origin и аппаратные расхождения требуют отдельной исторической проверки.
  [Аффинная сетка PBJ](FVM_PBJ_NUMBER_GRID_RUN_AFFINE_RANGE.ru.md) · [Удерживаемый Shader-стиль](AVM2_SWF10_GRAPHICS_SHADER_FILL.ru.md).
  
- Снимки текстур и отсечённая публикация используют [прямой RGBA C API](FVM_PBJ_RGBA8_TEXTURE.ru.md) и [C API записи области](FVM_PBJ_FLOAT_RGBA8_REGION.ru.md). Эти функции не удерживают объектов VM, учитывают шаг строк и не изменяют цель при некорректной видимой ячейке. Это базовые операции для будущего фильтра слоя, а не поддержка ShaderFilter на сцене.
-+
-+[Нативный независимый слой PBJ](PBJ_SHADER_LAYER.ru.md) теперь исполняет скопированный однотекстурный фильтр над записью растра. Это отдельный путь рендерера; управляемый setter ShaderFilter пока не связан с ним.
-diff --git a/flashVM/doc/FVM_PBJ_FILTER_RENDER_RGBA8.md b/flashVM/doc/FVM_PBJ_FILTER_RENDER_RGBA8.md
-index e441c83cb60ce5f855a42eb65a652ca4f7c30ce2..74ee072ff05fd58197231ad97bca6bdd809575f6 100644
---- a/flashVM/doc/FVM_PBJ_FILTER_RENDER_RGBA8.md
-+++ b/flashVM/doc/FVM_PBJ_FILTER_RENDER_RGBA8.md
-@@ -96,7 +96,7 @@ Related: [fvm_pbj_number_plan_create](PBJ_NUMBER_PLAN.md),
- [fvm_pbj_rgba8_texture](FVM_PBJ_RGBA8_TEXTURE.md),
- [fvm_pbj_float_rgba8_region](FVM_PBJ_FLOAT_RGBA8_REGION.md).
- This is a native raster service. The managed display-list ShaderFilter
--assignment, retained snapshot and layer replay adapter are still open.
-+assignment and managed snapshot remain open; the [native layer replay adapter](PBJ_SHADER_LAYER.md) uses this service.
+-Снимки текстур и отсечённая публикация используют [прямой RGBA C API](FVM_PBJ_RGBA8_TEXTURE.ru.md) и [C API записи области](FVM_PBJ_FLOAT_RGBA8_REGION.ru.md). Эти функции не удерживают объектов VM, учитывают шаг строк и не изменяют цель при некорректной видимой ячейке. Это базовые операции для будущего фильтра слоя, а не поддержка ShaderFilter на сцене.
++Снимки текстур и отсечённая публикация используют [прямой RGBA C API](FVM_PBJ_RGBA8_TEXTURE.ru.md) и [C API записи области](FVM_PBJ_FLOAT_RGBA8_REGION.ru.md). Эти функции не удерживают объектов VM, учитывают шаг строк и не изменяют цель при некорректной видимой ячейке. Это базовые операции независимого фильтра сцены.
  
- <!-- source-links:start -->
- ## Исходники / Source declarations
-diff --git a/flashVM/doc/FVM_PBJ_FILTER_RENDER_RGBA8.ru.md b/flashVM/doc/FVM_PBJ_FILTER_RENDER_RGBA8.ru.md
-index cc6ec50c33785c0e5942791657123f7ac1ef7f67..a237dc7b7b8f286aced54e6dbb12d1b0a8b37204 100644
---- a/flashVM/doc/FVM_PBJ_FILTER_RENDER_RGBA8.ru.md
-+++ b/flashVM/doc/FVM_PBJ_FILTER_RENDER_RGBA8.ru.md
-@@ -97,8 +97,8 @@ FVM_Result fvm_pbj_filter_render_rgba8(
- Связанные функции: [fvm_pbj_number_plan_create](PBJ_NUMBER_PLAN.ru.md),
- [fvm_pbj_rgba8_texture](FVM_PBJ_RGBA8_TEXTURE.ru.md),
- [fvm_pbj_float_rgba8_region](FVM_PBJ_FLOAT_RGBA8_REGION.ru.md).
--Это нативный растровый сервис. Присваивание ShaderFilter объекту сцены,
--удерживаемый снимок и адаптер воспроизведения слоя ещё открыты.
-+Это нативный растровый сервис. См. [нативный адаптер воспроизведения слоя](PBJ_SHADER_LAYER.ru.md).
-+Присваивание ShaderFilter объекту сцены и управляемый снимок ещё открыты.
- 
- <!-- source-links:start -->
- ## Исходники / Source declarations
+-[Нативный независимый слой PBJ](PBJ_SHADER_LAYER.ru.md) теперь исполняет скопированный однотекстурный фильтр над записью растра. Это отдельный путь рендерера; управляемый setter ShaderFilter пока не связан с ним.
++[Нативный независимый слой PBJ](PBJ_SHADER_LAYER.ru.md) выполняет копию однотекстурного фильтра над растровой записью. С 0.2621 setter DisplayObject.filters обращается к этому рендереру; порядок смешанных фильтров и независимый типизированный getter проверяет [туториал сцены](../examples/actionscript/swf10_shader_filter_layer/README.ru.md). Пустая или ошибочная программа и неподдержанные текстуры слоя отвергаются до замены списка. Текущий профиль и семантика getter описаны в [справке слоя](PBJ_SHADER_LAYER.ru.md).
 diff --git a/flashVM/doc/PBJ_SHADER_LAYER.md b/flashVM/doc/PBJ_SHADER_LAYER.md
-new file mode 100644
-index 0000000000000000000000000000000000000000..6d76511d726f419a6b7d652ca9da36c18fca78e4
---- /dev/null
+index 6d76511d726f419a6b7d652ca9da36c18fca78e4..d5575c6285bc6030239469b0f3681ab24ed17d91 100644
+--- a/flashVM/doc/PBJ_SHADER_LAYER.md
 +++ b/flashVM/doc/PBJ_SHADER_LAYER.md
-@@ -0,0 +1,79 @@
-+# Native retained PBJ raster layers
+@@ -34,9 +34,27 @@ BitmapData or callback into ActionScript.
+ 
+ ## Current finite profile and boundaries
+ 
+-This is **native renderer support**, not yet the ActionScript
+-`DisplayObject.filters = [new ShaderFilter(...)]` binding. The managed
+-setter still explicitly rejects that variant; there is no silent fallback.
++Since 0.2621 the owner-thread adapter also serves
++`DisplayObject.filters = [new ShaderFilter(shader)]`. The setter captures
++the private execution Shader rather than the public mutable reference,
++validates the finite plan and stores its code, effective uniform cells,
++signed extensions, coordinate cell and source index in the shared scene
++record. A replacement is published only after the whole list is accepted.
++Ordinary filters may be mixed in the same list. The getter recreates a
++typed ShaderFilter and Shader with original wire metadata and effective
++numeric arrays; the primary input is unbound (the layer supplies it).
++The returned list, Shader and arrays are independent; reassign the
++Shader to the filter after editing its parameters, then reassign the list.
++The public Shader identity and arbitrary dynamic fields are not preserved.
++The copied scene shader payload is bounded by the existing 32 KiB filter-list
++limit, counted as program bytes plus exact double cells.
 +
-+[Русский](PBJ_SHADER_LAYER.ru.md) · [Native C filter API](FVM_PBJ_FILTER_RENDER_RGBA8.md) · [Tutorial](../examples/embedding/pbj_shader_layer/README.md)
-+
-+A detached movie raster recording owns its paint commands and numeric filter
-+settings independently of the VM that originally authored the scene. The
-+native PBJ layer variant now carries copied program bytes, exact uniforms,
-+the XY coordinate offset, primary texture index and signed pixel margins.
-+It uses the common [fvm_pbj_filter_render_rgba8](FVM_PBJ_FILTER_RENDER_RGBA8.md)
-+C90 service for execution; it never stores a managed Shader, ShaderData,
-+BitmapData or callback into ActionScript.
-+
-+## Pipeline
-+
-+1. A native caller initializes an internal [`FVM_DisplayFilter`](../src/render/display_effects.hpp#L70) of kind
-+   [`FVM_FILTER_SHADER`](../src/render/display_effects.hpp#L27) and supplies source-generated PBJ code, copied
-+   input cells, coordinate offset or sentinel, source index and extensions.
-+2. The internal [`fvm_movie_raster_effect`](../src/render/movie_raster.hpp#L48) takes the ordered filter list into
-+   the recording. The record's memory accounting includes program bytes
-+   and uniforms. The native cache key contains the full payload, not a
-+   borrowed address.
-+3. The recorder sizes the work layer conservatively using positive margins
-+   on each side. The whole source is replayed before offscreen output
-+   clipping. If a necessary work plane cannot be obtained, fail instead of
-+   substituting a viewport-clipped source.
-+4. The [native layer adapter](../src/render/display_filter_shader.cpp)
-+   measures the current nonzero-alpha coverage, treats that rectangle as
-+   its source, compiles the copied PBJ program and asks the C service to
-+   compute the extended grid into a transparent private raster.
-+5. The filter replaces the isolated plane only after success, including
-+   clearing old pixels removed by negative extensions. Row padding is
-+   untouched. Composition and the existing retained cache then use the
-+   completed pixels.
-+
-+## Current finite profile and boundaries
-+
-+This is **native renderer support**, not yet the ActionScript
-+`DisplayObject.filters = [new ShaderFilter(...)]` binding. The managed
-+setter still explicitly rejects that variant; there is no silent fallback.
-+
-+The source is the tight nonzero-alpha rectangle of the current isolated
-+raster, in device pixels. Empty coverage is a no-op; an empty output
-+extent clears the layer. The current native layer profile accepts one
-+four-channel declared texture and output RGB/RGBA, with copied uniform
-+cells and explicit source index. Other textures are supported by the
-+independent C API but not yet by the retained layer payload. It uses
-+the existing checked finite plan, straight RGBA and zero outside the
-+source; no GPU or certified historical alpha/geometry parity. The native
-+plane axis limit is 4096; private raster and float storage consume the
-+existing replay scratch budget. Decoder/plan allocation is separately
-+bounded by the C PBJ parser and compiler limits. Native replay is
-+synchronous; there is no VM work-poll cancellation in this adapter yet.
-+These boundaries are recorded in [the host/compatibility journal](SWF_HOST_LIMITS.md).
-+
-+The new [runnable C++98 tutorial](../examples/embedding/pbj_shader_layer/README.md)
-+uses an entirely offscreen red rectangle and an original shader forcing
-+opaque alpha, so two black pixels appear inside the viewport after
-+expansion. The [regression](../tests/display_shader_filter.cpp) also checks
-+negative margins, atomic budget refusal, preserved padding and cache
-+invalidation after bytecode modification. The core filter service is C90;
-+the internal C++ recording API is not a new public ABI. The next step is
-+capturing managed ShaderFilter state on the VM owner thread and passing it
-+to this detached renderer, then exercising interpreter and JIT
-+scene assignment against independent pixel expectations.
-+
-+<!-- source-links:start -->
-+## Исходники / Source declarations
-+
-+Ссылки ведут к объявлениям/определениям в текущем дереве исходников;
-+номера строк обновляются скриптом `scripts/link_documentation_sources.py`.
-+Source line links describe the current checkout, including in historical notes.
-+
-+| Символ / Symbol | Вид / Kind | Исходник / Source |
-+| --- | --- | --- |
-+| `FVM_DisplayFilter` | struct | [src/render/display_effects.hpp:70](../src/render/display_effects.hpp#L70) |
-+| `FVM_FILTER_SHADER` | enum constant | [src/render/display_effects.hpp:27](../src/render/display_effects.hpp#L27) |
-+| `fvm_movie_raster_effect` | function | [src/render/movie_raster.hpp:48](../src/render/movie_raster.hpp#L48) |
-+| `fvm_pbj_filter_render_rgba8` | function | [include/flashvm/pbj_filter_render.h:60](../include/flashvm/pbj_filter_render.h#L60) |
-+<!-- source-links:end -->
++See the owner adapter `read_shader_layer` and `make_shader_layer` in [source](../src/avm2/shader_filter_layer.cpp),
++portable record [`fvm_clip_shader_store`](../src/standard/clip_shader_state.cpp#L59) / [`fvm_clip_shader_restore`](../src/standard/clip_shader_state.cpp#L91) in [source](../src/standard/clip_shader_state.cpp), and
++[AS3 walkthrough](../examples/actionscript/swf10_shader_filter_layer/README.md).
++The source-built program exercises mixed order, signed margins, independent
++getters, rejected replacement, GC, actual source sampling and reassigning
++a reconstructed shader in interpreter and JIT.
+ 
+ The source is the tight nonzero-alpha rectangle of the current isolated
+ raster, in device pixels. Empty coverage is a no-op; an empty output
+@@ -58,10 +76,7 @@ opaque alpha, so two black pixels appear inside the viewport after
+ expansion. The [regression](../tests/display_shader_filter.cpp) also checks
+ negative margins, atomic budget refusal, preserved padding and cache
+ invalidation after bytecode modification. The core filter service is C90;
+-the internal C++ recording API is not a new public ABI. The next step is
+-capturing managed ShaderFilter state on the VM owner thread and passing it
+-to this detached renderer, then exercising interpreter and JIT
+-scene assignment against independent pixel expectations.
++the internal C++ recording API is not a new public ABI. The next step is retaining additional textures without putting live VM references in the raster recording.
+ 
+ <!-- source-links:start -->
+ ## Исходники / Source declarations
+@@ -72,6 +87,8 @@ Source line links describe the current checkout, including in historical notes.
+ 
+ | Символ / Symbol | Вид / Kind | Исходник / Source |
+ | --- | --- | --- |
++| `fvm_clip_shader_restore` | function | [src/standard/clip_shader_state.cpp:91](../src/standard/clip_shader_state.cpp#L91) |
++| `fvm_clip_shader_store` | function | [src/standard/clip_shader_state.cpp:59](../src/standard/clip_shader_state.cpp#L59) |
+ | `FVM_DisplayFilter` | struct | [src/render/display_effects.hpp:70](../src/render/display_effects.hpp#L70) |
+ | `FVM_FILTER_SHADER` | enum constant | [src/render/display_effects.hpp:27](../src/render/display_effects.hpp#L27) |
+ | `fvm_movie_raster_effect` | function | [src/render/movie_raster.hpp:48](../src/render/movie_raster.hpp#L48) |
 diff --git a/flashVM/doc/PBJ_SHADER_LAYER.ru.md b/flashVM/doc/PBJ_SHADER_LAYER.ru.md
-new file mode 100644
-index 0000000000000000000000000000000000000000..1ec20397392b7caa4230f6f9c47c05aa5a80724a
---- /dev/null
+index 1ec20397392b7caa4230f6f9c47c05aa5a80724a..88f5a34ff8ec426d3c56c5d8c21655eb07d30ea0 100644
+--- a/flashVM/doc/PBJ_SHADER_LAYER.ru.md
 +++ b/flashVM/doc/PBJ_SHADER_LAYER.ru.md
-@@ -0,0 +1,79 @@
-+# Нативные удерживаемые растровые слои PBJ
+@@ -33,9 +33,27 @@
+ 
+ ## Текущий конечный профиль и границы
+ 
+-Это **поддержка нативного рендерера**, а не привязка
+-`DisplayObject.filters = [new ShaderFilter(...)]` в ActionScript.
+-Управляемый setter пока явно отклоняет вариант; скрытой подмены нет.
++С 0.2621 адаптер потока-владельца обслуживает и
++`DisplayObject.filters = [new ShaderFilter(shader)]`. Setter снимает
++закрытый исполняемый Shader, а не изменяемую публичную ссылку, проверяет
++конечный план и хранит его код, эффективные ячейки параметров, знаковые
++поля, координатную ячейку и индекс источника в общей записи сцены.
++Замена публикуется лишь после допуска всего списка. Обычные фильтры
++могут входить в тот же список. Getter воссоздаёт типизированные
++ShaderFilter и Shader с метаданными формата и эффективными числовыми
++массивами; основной вход свободен (источник задаёт слой).
++Возвращённые список, Shader и массивы независимы; после редактирования
++параметров снова присвойте Shader фильтру, затем присвойте список.
++Идентичность публичного Shader и произвольные динамические поля не
++сохраняются. Общая нативная нагрузка шейдеров ограничена существующим
++пределом списка 32 КиБ: считаются байты программы и точные ячейки double.
 +
-+[English](PBJ_SHADER_LAYER.md) · [Нативный API фильтра C](FVM_PBJ_FILTER_RENDER_RGBA8.ru.md) · [Туториал](../examples/embedding/pbj_shader_layer/README.ru.md)
-+
-+Независимая растровая запись фильма владеет командами рисования и числовыми
-+настройками фильтров отдельно от VM, в которой была создана сцена.
-+Нативный вариант слоя PBJ теперь содержит копии байтов программы,
-+точных параметров, смещения координат XY, индекса основной текстуры и
-+знаковых полей в пикселях. Он исполняется через общий C90-сервис
-+[fvm_pbj_filter_render_rgba8](FVM_PBJ_FILTER_RENDER_RGBA8.ru.md);
-+не сохраняет управляемые Shader, ShaderData, BitmapData или вызов ActionScript.
-+
-+## Конвейер
-+
-+1. Нативный вызывающий инициализирует внутренний [`FVM_DisplayFilter`](../src/render/display_effects.hpp#L70)
-+   с видом [`FVM_FILTER_SHADER`](../src/render/display_effects.hpp#L27) и передаёт PBJ из исходников, копии входных
-+   ячеек, смещение координат или маркер, индекс источника и расширения.
-+2. Внутренний [`fvm_movie_raster_effect`](../src/render/movie_raster.hpp#L48) забирает упорядоченный список
-+   фильтров в запись. Учёт памяти записи включает байты программы и
-+   параметры. Нативный ключ кэша содержит полные данные, а не указатель.
-+3. Запись консервативно рассчитывает рабочий слой с положительными полями
-+   с каждой стороны. Целый источник воспроизводится до обрезки выходных
-+   пикселей по окну. Если необходимый рабочий растр получить нельзя,
-+   вернуть отказ, а не подставлять источник, обрезанный окном.
-+4. [Нативный адаптер слоя](../src/render/display_filter_shader.cpp)
-+   измеряет текущее ненулевое альфа-покрытие, принимает этот прямоугольник
-+   как источник, компилирует копию программы PBJ и запускает C-сервис для
-+   вычисления расширенной сетки в приватный прозрачный растр.
-+5. Фильтр заменяет отдельный слой только после успеха, включая очистку
-+   старых пикселей, удалённых отрицательными полями. Заполнение строк не
-+   меняется. Композиция и существующий удерживаемый кэш используют готовые
-+   пиксели.
-+
-+## Текущий конечный профиль и границы
-+
-+Это **поддержка нативного рендерера**, а не привязка
-+`DisplayObject.filters = [new ShaderFilter(...)]` в ActionScript.
-+Управляемый setter пока явно отклоняет вариант; скрытой подмены нет.
-+
-+Источник — плотный прямоугольник ненулевой альфы текущего отдельного растра
-+в экранных пикселях. Пустое покрытие не требует операции; пустой выход
-+очищает слой. Текущий нативный профиль принимает одну объявленную
-+четырёхканальную текстуру и выход RGB/RGBA, копии ячеек параметров и явный
-+индекс источника. Прочие текстуры поддерживает независимый C API, но пока
-+не удерживаемая нагрузка слоя. Используется существующий проверенный
-+конечный план, прямой RGBA, ноль за источником; без GPU и сертификации
-+исторической альфы/геометрии. Предел оси рабочего растра — 4096;
-+частные растровые и float-буферы учитываются в существующем временном
-+лимите воспроизведения. Выделения декодера и плана отдельно ограничены
-+пределами C-разборщика и компилятора PBJ. Нативное исполнение синхронное;
-+в этом адаптере пока нет отмены опросом VM. Границы внесены в
-+[журнал хоста и совместимости](SWF_HOST_LIMITS.ru.md).
-+
-+Новый [исполняемый туториал C++98](../examples/embedding/pbj_shader_layer/README.ru.md)
-+помещает красный прямоугольник полностью за окном и применяет оригинальный
-+шейдер, принудительно задающий непрозрачную альфу: после расширения в окне
-+видны два чёрных пикселя. [Регрессия](../tests/display_shader_filter.cpp)
-+также проверяет отрицательные поля, атомарный отказ бюджета, сохранение
-+заполнения и инвалидирование кэша после изменения байткода. Ядро сервиса
-+фильтра на C90; внутренний C++ API записи — не новый публичный ABI.
-+Следующий шаг — снять состояние управляемого ShaderFilter в
-+потоке-владельце VM, передать его независимому рендереру и проверить
-+присваивание фильтра сцене интерпретатором и JIT по независимым пиксельным
-+ожиданиям.
-+
-+<!-- source-links:start -->
-+## Исходники / Source declarations
-+
-+Ссылки ведут к объявлениям/определениям в текущем дереве исходников;
-+номера строк обновляются скриптом `scripts/link_documentation_sources.py`.
-+Source line links describe the current checkout, including in historical notes.
-+
-+| Символ / Symbol | Вид / Kind | Исходник / Source |
-+| --- | --- | --- |
-+| `FVM_DisplayFilter` | struct | [src/render/display_effects.hpp:70](../src/render/display_effects.hpp#L70) |
-+| `FVM_FILTER_SHADER` | enum constant | [src/render/display_effects.hpp:27](../src/render/display_effects.hpp#L27) |
-+| `fvm_movie_raster_effect` | function | [src/render/movie_raster.hpp:48](../src/render/movie_raster.hpp#L48) |
-+| `fvm_pbj_filter_render_rgba8` | function | [include/flashvm/pbj_filter_render.h:60](../include/flashvm/pbj_filter_render.h#L60) |
-+<!-- source-links:end -->
++См. адаптер владельца `read_shader_layer` и `make_shader_layer` в [исходниках](../src/avm2/shader_filter_layer.cpp),
++переносимую запись [`fvm_clip_shader_store`](../src/standard/clip_shader_state.cpp#L59) / [`fvm_clip_shader_restore`](../src/standard/clip_shader_state.cpp#L91) в [исходниках](../src/standard/clip_shader_state.cpp) и
++[туториал AS3](../examples/actionscript/swf10_shader_filter_layer/README.ru.md).
++Программа из исходника проверяет порядок смешанных фильтров, знаковые поля,
++независимые getter, отказ замены, GC, выборку источника и присваивание
++восстановленного шейдера в интерпретаторе и JIT.
+ 
+ Источник — плотный прямоугольник ненулевой альфы текущего отдельного растра
+ в экранных пикселях. Пустое покрытие не требует операции; пустой выход
+@@ -58,10 +76,7 @@
+ также проверяет отрицательные поля, атомарный отказ бюджета, сохранение
+ заполнения и инвалидирование кэша после изменения байткода. Ядро сервиса
+ фильтра на C90; внутренний C++ API записи — не новый публичный ABI.
+-Следующий шаг — снять состояние управляемого ShaderFilter в
+-потоке-владельце VM, передать его независимому рендереру и проверить
+-присваивание фильтра сцене интерпретатором и JIT по независимым пиксельным
+-ожиданиям.
++Следующий шаг — дополнительные текстуры без живых ссылок VM в растровой записи.
+ 
+ <!-- source-links:start -->
+ ## Исходники / Source declarations
+@@ -72,6 +87,8 @@ Source line links describe the current checkout, including in historical notes.
+ 
+ | Символ / Symbol | Вид / Kind | Исходник / Source |
+ | --- | --- | --- |
++| `fvm_clip_shader_restore` | function | [src/standard/clip_shader_state.cpp:91](../src/standard/clip_shader_state.cpp#L91) |
++| `fvm_clip_shader_store` | function | [src/standard/clip_shader_state.cpp:59](../src/standard/clip_shader_state.cpp#L59) |
+ | `FVM_DisplayFilter` | struct | [src/render/display_effects.hpp:70](../src/render/display_effects.hpp#L70) |
+ | `FVM_FILTER_SHADER` | enum constant | [src/render/display_effects.hpp:27](../src/render/display_effects.hpp#L27) |
+ | `fvm_movie_raster_effect` | function | [src/render/movie_raster.hpp:48](../src/render/movie_raster.hpp#L48) |
 diff --git a/flashVM/doc/SWF13_3D_PROGRESS.md b/flashVM/doc/SWF13_3D_PROGRESS.md
-index 7ae8d3a2d574802eadb50bf1f6476079f4adb46d..721ae8ae4a4f03fda4ee0b24ab48d0b48a2192fc 100644
+index 721ae8ae4a4f03fda4ee0b24ab48d0b48a2192fc..f220423099178f25d22ff4d0651fbbad398942c7 100644
 --- a/flashVM/doc/SWF13_3D_PROGRESS.md
 +++ b/flashVM/doc/SWF13_3D_PROGRESS.md
-@@ -4,6 +4,18 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
+@@ -4,6 +4,17 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
  
  [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
  
-+## 0.2620 — R08 · Detached ShaderFilter layer in the native renderer
++## 0.2621 — R08 · Managed DisplayObject ShaderFilter assignment
 +
-+The [native PBJ layer](PBJ_SHADER_LAYER.md) retains program bytes, numbers,
-+texture index and margins without VM references. The recorder accounts for
-+their storage and full cache key; raster replay preserves the complete
-+offscreen source and replaces the isolated plane via the common C90 filter
-+on success. The [C++98 tutorial](../examples/embedding/pbj_shader_layer/README.md)
-+and regression cover offscreen input, crop, padding, budget refusal and cache
-+identity. Initial native one-texture nonzero-alpha bounds profile; managed
-+DisplayObject.filters assignment, layer extra textures, VM cancellation
-+and historical geometry remain open.
++The [scene adapter](PBJ_SHADER_LAYER.md) admits the single-primary texture
++profile on the owner thread, stores only copied executable fields, and
++reconstructs independent typed getters. A mixed ordered list is published
++once; an invalid shader leaves it intact. The [AS3 tutorial](../examples/actionscript/swf10_shader_filter_layer/README.md)
++checks signed edges, actual source sampling, getter edits, reassignments and
++GC between ticks in interpreter and native JIT. Native tests verify portable
++record round-trip, malformed coordinate/index and aggregate payload bound.
++Retained additional textures, historical geometry and GPU remain open.
 +
- ## 0.2619 — R08 · Independent native PBJ raster filter execution
+ ## 0.2620 — R08 · Detached ShaderFilter layer in the native renderer
  
- [fvm_pbj_filter_render_rgba8](FVM_PBJ_FILTER_RENDER_RGBA8.md) combines texture
+ The [native PBJ layer](PBJ_SHADER_LAYER.md) retains program bytes, numbers,
 diff --git a/flashVM/doc/SWF13_3D_PROGRESS.ru.md b/flashVM/doc/SWF13_3D_PROGRESS.ru.md
-index 097fe9daf961cb50853ea4cc7f3d0f61d0f62b9b..97a7fcf36554a851d1da333d2b90a66ec31175b9 100644
+index 97a7fcf36554a851d1da333d2b90a66ec31175b9..7f3418ab87d4504f09e70113908b127251a2dc76 100644
 --- a/flashVM/doc/SWF13_3D_PROGRESS.ru.md
 +++ b/flashVM/doc/SWF13_3D_PROGRESS.ru.md
 @@ -4,6 +4,18 @@
  
  [English](SWF13_3D_PROGRESS.md) · [Роадмап R01–R55](SWF13_3D_ROADMAP.ru.md)
  
-+## 0.2620 — R08 · Независимый слой ShaderFilter в нативном рендерере
++## 0.2621 — R08 · Управляемое присваивание DisplayObject ShaderFilter
 +
-+[Нативный слой PBJ](PBJ_SHADER_LAYER.ru.md) удерживает байты программы, числовые
-+параметры, индекс текстуры и расширения без ссылок VM. Запись учитывает их
-+размер и весь ключ кэша; растеризация сохраняет полный источник за пределами
-+окна и заменяет отдельный слой через общий C90-фильтр при успехе.
-+[Туториал C++98](../examples/embedding/pbj_shader_layer/README.ru.md) и регрессия
-+проверяют внеэкранный источник, обрезку, заполнение строк, отказ бюджета и кэш.
-+Это начальный нативный однотекстурный профиль по ненулевой альфа-области;
-+управляемое присваивание DisplayObject.filters, прочие текстуры слоя,
-+отмена опросом VM и историческая геометрия открыты.
++[Адаптер сцены](PBJ_SHADER_LAYER.ru.md) допускает одну основную текстуру у
++владельца, сохраняет только копии исполняемых полей и воссоздаёт независимые
++типизированные getter. Смешанный список публикуется целиком; ошибочный
++шейдер не меняет его. [Туториал AS3](../examples/actionscript/swf10_shader_filter_layer/README.ru.md)
++проверяет знаковые края, выборку источника, правку getter, повторное
++присваивание и GC между тиками в интерпретаторе и нативном JIT.
++Нативные тесты проверяют переносимую запись, ошибочные координаты и индекс,
++общий предел нагрузки. Дополнительные удерживаемые текстуры, историческая
++геометрия и GPU открыты.
 +
- ## 0.2619 — R08 · Независимое нативное исполнение фильтра PBJ
+ ## 0.2620 — R08 · Независимый слой ShaderFilter в нативном рендерере
  
- [fvm_pbj_filter_render_rgba8](FVM_PBJ_FILTER_RENDER_RGBA8.ru.md) объединяет
+ [Нативный слой PBJ](PBJ_SHADER_LAYER.ru.md) удерживает байты программы, числовые
 diff --git a/flashVM/doc/SWF_HOST_LIMITS.md b/flashVM/doc/SWF_HOST_LIMITS.md
-index 82eb54a3a34ba94635dda7577925f30a30685598..293f2ce1013f3751a510885735e8022cf06c76e3 100644
+index 293f2ce1013f3751a510885735e8022cf06c76e3..8fd9d3a83164de99932951e720146969459032dd 100644
 --- a/flashVM/doc/SWF_HOST_LIMITS.md
 +++ b/flashVM/doc/SWF_HOST_LIMITS.md
-@@ -232,6 +232,8 @@ Use a stable ID, series/commit or run, date, exact attempted operation, observed
- | L163 / 0.2617 | Whole-source ShaderFilter signed extension rendering uses the shared C90 grid geometry; positive extent enlarged, negative extent cropped, empty extent no-op after plan admission. | Independent historical extension placement not certified. Nonzero sourceRect origin still rejects; pinned compatibility implementation explicitly notes platform-dependent crop/translation. Display ShaderFilter and GPU remain open. [Contract](AVM2_SWF10_SHADER_FILTER.md). |
+@@ -233,6 +233,7 @@ Use a stable ID, series/commit or run, date, exact attempted operation, observed
  | L164 / 0.2617 | Local attempt to read pinned Ruffle promisor object core/src/bitmap/operations.rs failed with TLS self-signed certificate chain. | No bypass. Already available pinned bitmap_data.rs and documented extent purpose consulted; missing additional reference implementation does not certify historical behavior. |
  
-+| L165 / 0.2620 | Native retained PBJ layer supports one RGBA source, current nonzero-alpha bounds in device pixels, 4096-pixel work-plane axes and existing raster scratch budget. | Extra retained textures, managed setter, historical alpha/geometry and VM work-poll cancellation remain open. No fallback to a viewport-clipped source on required tile failure. [Native profile](PBJ_SHADER_LAYER.md). |
-+
+ | L165 / 0.2620 | Native retained PBJ layer supports one RGBA source, current nonzero-alpha bounds in device pixels, 4096-pixel work-plane axes and existing raster scratch budget. | Extra retained textures, managed setter, historical alpha/geometry and VM work-poll cancellation remain open. No fallback to a viewport-clipped source on required tile failure. [Native profile](PBJ_SHADER_LAYER.md). |
++| L166 / 0.2621 | Scene ShaderFilter assignment admits one declared RGBA texture, RGB/RGBA output and up to 32 KiB aggregate copied code/numeric uniforms per list. Getter reconstructs effective numbers and wire metadata, not original Shader identity, arbitrary fields or original primary image binding. | Empty/invalid program and second input reject before publication; payload budget checked before record creation. Verify historical descriptor copying, additional textures, GPU profiles and cancellation. See [PBJ layer](PBJ_SHADER_LAYER.md). |
+ 
  <!-- source-links:start -->
  ## Исходники / Source declarations
- 
 diff --git a/flashVM/doc/SWF_HOST_LIMITS.ru.md b/flashVM/doc/SWF_HOST_LIMITS.ru.md
-index c48e53d77224225ccf657529035c7094b0921555..78f9d4760b2ab714775f1eb3391fd875d80fbad3 100644
+index 78f9d4760b2ab714775f1eb3391fd875d80fbad3..a08ab5f2fdd0961706b077d0d14d1f1dfa3078a0 100644
 --- a/flashVM/doc/SWF_HOST_LIMITS.ru.md
 +++ b/flashVM/doc/SWF_HOST_LIMITS.ru.md
-@@ -232,6 +232,8 @@
- | L163 / 0.2617 | Знаковые расширения ShaderFilter целого источника используют общую геометрию сетки C90; положительный размер расширяется, отрицательные расширения обрезают, пустая область не меняет цель после допуска плана. | Историческое размещение не сертифицировано. Ненулевое начало sourceRect по-прежнему отклоняется; закреплённая совместимая реализация явно отмечает платформенные различия отсечения/сдвига. ShaderFilter сцены и GPU открыты. [Контракт](AVM2_SWF10_SHADER_FILTER.ru.md). |
+@@ -233,6 +233,7 @@
  | L164 / 0.2617 | Локальная попытка чтения закреплённого promisor-объекта Ruffle core/src/bitmap/operations.rs получила ошибку TLS self-signed certificate chain. | Без обхода. Использованы доступный закреплённый bitmap_data.rs и документированное назначение расширений; недостающий референс не сертифицирует историческое поведение. |
  
-+| L165 / 0.2620 | Нативный удерживаемый слой PBJ поддерживает один RGBA-источник, текущие границы ненулевой альфы в экранных пикселях, оси рабочего растра до 4096 и существующий временный бюджет растра. | Дополнительные удерживаемые текстуры, управляемое присваивание, историческая альфа/геометрия и отмена опросом VM открыты. Нет подмены источника обрезанным окном при отказе необходимого тайла. [Нативный профиль](PBJ_SHADER_LAYER.ru.md). |
-+
+ | L165 / 0.2620 | Нативный удерживаемый слой PBJ поддерживает один RGBA-источник, текущие границы ненулевой альфы в экранных пикселях, оси рабочего растра до 4096 и существующий временный бюджет растра. | Дополнительные удерживаемые текстуры, управляемое присваивание, историческая альфа/геометрия и отмена опросом VM открыты. Нет подмены источника обрезанным окном при отказе необходимого тайла. [Нативный профиль](PBJ_SHADER_LAYER.ru.md). |
++| L166 / 0.2621 | Присваивание ShaderFilter сцене допускает одну объявленную RGBA-текстуру, выход RGB/RGBA и общую нагрузку копий кода/числовых параметров до 32 КиБ на список. Getter воссоздаёт числовые параметры и метаданные формата, не исходную идентичность Shader, его произвольные поля или исходную привязку основной картинки. | Пустая/недопустимая программа и второй вход отклоняются до публикации; предел нагрузки проверяется до записи. Проверить историческое копирование дескрипторов, дополнительные текстуры, профили GPU и отмену. См. [слой PBJ](PBJ_SHADER_LAYER.ru.md). |
+ 
  <!-- source-links:start -->
  ## Исходники / Source declarations
- 
 diff --git a/flashVM/examples/README.md b/flashVM/examples/README.md
-index 7b9e91939cefb7b6151717a385f59db7227f74cb..37eaae77b87931a61f6029d0bf1de2d4f79872d2 100644
+index 37eaae77b87931a61f6029d0bf1de2d4f79872d2..81d91fd3ce4e541f78f2c237326afb992ad42b3a 100644
 --- a/flashVM/examples/README.md
 +++ b/flashVM/examples/README.md
-@@ -151,6 +151,7 @@
-     - [pbj_records](#example-embedding-pbj_records) — <small><em>C90: каталог записей PBJ / PBJ record directory</em></small>
-     - [pbj_rgba](#example-embedding-pbj_rgba) — <small><em>C90: преобразование цвета PBJ / PBJ color conversion</em></small>
-     - [pbj_sample_plan](#example-embedding-pbj_sample_plan) — <small><em>C90: текстурный план PBJ / Sampled PBJ plan</em></small>
-+    - [pbj_shader_layer](#example-embedding-pbj_shader_layer) — <small><em>C++98: независимый слой PBJ / Detached PBJ layer</em></small>
-     - [pbj_typed](#example-embedding-pbj_typed) — <small><em>C90: типизированные регистры PBJ / Typed PBJ registers</em></small>
-     - [pbj_vector](#example-embedding-pbj_vector) — <small><em>C90: векторная математика PBJ / PBJ vector math</em></small>
-     - [projective_paint](#example-embedding-projective_paint) — <small><em>C89: обратная проекция / Inverse projection</em></small>
-@@ -1889,6 +1890,18 @@ C90: явный исторический профиль PBJ / Explicit historica
+@@ -41,6 +41,7 @@
+     - [swf10_shader_event](#example-actionscript-swf10_shader_event) — <small><em>Событие шейдера и GC / ShaderEvent and GC</em></small>
+     - [swf10_shader_filter](#example-actionscript-swf10_shader_filter) — <small><em>Геометрия ShaderFilter / ShaderFilter geometry</em></small>
+     - [swf10_shader_filter_apply](#example-actionscript-swf10_shader_filter_apply) — <small><em>Применение ShaderFilter / ShaderFilter application</em></small>
++    - [swf10_shader_filter_layer](#example-actionscript-swf10_shader_filter_layer) — <small><em>Фильтр сцены ShaderFilter / ShaderFilter scene layer</em></small>
+     - [swf10_shader_filter_snapshot](#example-actionscript-swf10_shader_filter_snapshot) — <small><em>Снимок ShaderFilter / ShaderFilter snapshot</em></small>
+     - [swf10_shader_flow](#example-actionscript-swf10_shader_flow) — <small><em>Условные ветви PBJ / PBJ conditions</em></small>
+     - [swf10_shader_integer](#example-actionscript-swf10_shader_integer) — <small><em>Целая арифметика PBJ / PBJ integer arithmetic</em></small>
+@@ -723,6 +724,18 @@ Shader-заливка и обводка / Shader fill and stroke.
  
  [К оглавлению](#оглавление).
  
-+<a id="example-embedding-pbj_shader_layer"></a>
-+#### pbj_shader_layer
++<a id="example-actionscript-swf10_shader_filter_layer"></a>
++#### swf10_shader_filter_layer
 +
-+**Тип / Type:** исполняемый C++98 / runnable C++98.
-+**README:** [EN](embedding/pbj_shader_layer/README.md) / [RU](embedding/pbj_shader_layer/README.ru.md).
++**Тип / Type:** исполняемый AS3 / runnable AS3.
++**README:** [EN](actionscript/swf10_shader_filter_layer/README.md) / [RU](actionscript/swf10_shader_filter_layer/README.ru.md).
 +
-+Записывает и воспроизводит независимый слой PBJ за пределами окна. Records and replays a detached offscreen PBJ layer.
++Проверяет присваивание фильтра сцене, независимые getter, порядок, выборку и GC. Checks scene assignment, independent getters, filter order, source sampling and GC.
 +
-+[main.cpp](embedding/pbj_shader_layer/main.cpp) · [Guide EN](../doc/PBJ_SHADER_LAYER.md) / [RU](../doc/PBJ_SHADER_LAYER.ru.md).
++[ShaderFilterLayerMovie.as](actionscript/swf10_shader_filter_layer/ShaderFilterLayerMovie.as) · [API EN](../doc/PBJ_SHADER_LAYER.md) / [RU](../doc/PBJ_SHADER_LAYER.ru.md).
 +
 +[К оглавлению](#оглавление).
 +
- <a id="example-embedding-pbj_typed"></a>
- #### pbj_typed
+ <a id="example-actionscript-swf10_shader_filter_snapshot"></a>
+ #### swf10_shader_filter_snapshot
  
-@@ -3540,6 +3553,7 @@ Source line links describe the current checkout, including in historical notes.
- - [pbj_records — embedding/pbj_records](#example-embedding-pbj_records)
- - [pbj_rgba — embedding/pbj_rgba](#example-embedding-pbj_rgba)
- - [pbj_sample_plan — embedding/pbj_sample_plan](#example-embedding-pbj_sample_plan)
-+- [pbj_shader_layer — embedding/pbj_shader_layer](#example-embedding-pbj_shader_layer)
- - [pbj_typed — embedding/pbj_typed](#example-embedding-pbj_typed)
- - [pbj_vector — embedding/pbj_vector](#example-embedding-pbj_vector)
- - [projective_paint — embedding/projective_paint](#example-embedding-projective_paint)
-diff --git a/flashVM/examples/embedding/pbj_shader_layer/README.md b/flashVM/examples/embedding/pbj_shader_layer/README.md
+@@ -3620,6 +3633,7 @@ Source line links describe the current checkout, including in historical notes.
+ - [swf10_shader_event — actionscript/swf10_shader_event](#example-actionscript-swf10_shader_event)
+ - [swf10_shader_filter — actionscript/swf10_shader_filter](#example-actionscript-swf10_shader_filter)
+ - [swf10_shader_filter_apply — actionscript/swf10_shader_filter_apply](#example-actionscript-swf10_shader_filter_apply)
++- [swf10_shader_filter_layer — actionscript/swf10_shader_filter_layer](#example-actionscript-swf10_shader_filter_layer)
+ - [swf10_shader_filter_snapshot — actionscript/swf10_shader_filter_snapshot](#example-actionscript-swf10_shader_filter_snapshot)
+ - [swf10_shader_flow — actionscript/swf10_shader_flow](#example-actionscript-swf10_shader_flow)
+ - [swf10_shader_integer — actionscript/swf10_shader_integer](#example-actionscript-swf10_shader_integer)
+diff --git a/flashVM/examples/actionscript/swf10_shader_filter/README.md b/flashVM/examples/actionscript/swf10_shader_filter/README.md
+index d15920c420c08740e3bf91e57a1c667c6e7c7467..7b61b065dc01151aed0d4add2865e981f08c63bf 100644
+--- a/flashVM/examples/actionscript/swf10_shader_filter/README.md
++++ b/flashVM/examples/actionscript/swf10_shader_filter/README.md
+@@ -2,6 +2,6 @@
+ 
+ [Русский](README.ru.md) · [API](../../../doc/AVM2_SWF10_SHADER_FILTER.md) · [C bounds](../../../doc/PBJ_FILTER_BOUNDS.md)
+ 
+-[ShaderFilterMovie.as](ShaderFilterMovie.as) constructs a typed filter, checks inheritance and shader reference identity, then uses signed extensions with a 100 × 80 BitmapData. The source rectangle (even one outside the bitmap) does not change the result. The example tries an unsupported subrectangle/extensions and display assignment; these raise errors without mutation. For actual full-bitmap application see [the next tutorial](../swf10_shader_filter_apply/README.md).
++[ShaderFilterMovie.as](ShaderFilterMovie.as) constructs a typed filter, checks inheritance and shader reference identity, then uses signed extensions with a 100 × 80 BitmapData. The source rectangle (even one outside the bitmap) does not change the result. The example tries a nonzero-origin subrectangle and a display filter without a program; these raise errors without mutation. For a valid scene assignment see the [layer tutorial](../swf10_shader_filter_layer/README.md). For actual full-bitmap application see [the next tutorial](../swf10_shader_filter_apply/README.md).
+ 
+ Use the SWF 10 ASC command from [ShaderJob](../swf10_shader_job/README.md), replacing the movie path with this source. Compare [expected trace](ShaderFilterMovie.trace.txt) in interpreter and native JIT. The file is compiled only at test/build time.
+diff --git a/flashVM/examples/actionscript/swf10_shader_filter/README.ru.md b/flashVM/examples/actionscript/swf10_shader_filter/README.ru.md
+index 50a1da5681c00e48fa45b5f9fb6446da865a43a3..174bc541fa37af60994185ff2330a2aaa7c037c7 100644
+--- a/flashVM/examples/actionscript/swf10_shader_filter/README.ru.md
++++ b/flashVM/examples/actionscript/swf10_shader_filter/README.ru.md
+@@ -2,6 +2,6 @@
+ 
+ [English](README.md) · [API](../../../doc/AVM2_SWF10_SHADER_FILTER.ru.md) · [Границы C](../../../doc/PBJ_FILTER_BOUNDS.ru.md)
+ 
+-[ShaderFilterMovie.as](ShaderFilterMovie.as) создаёт типизированный фильтр, проверяет наследование, идентичность ссылки на шейдер, затем использует знаковые расширения растра BitmapData 100 × 80. Исходный прямоугольник (даже вне растра) не влияет на результат. Пример использует неподдержанную подобласть/расширения и присваивание сцене: эти операции дают ошибку без изменения данных. Реальное применение к целому растру см. в [следующем туториале](../swf10_shader_filter_apply/README.ru.md).
++[ShaderFilterMovie.as](ShaderFilterMovie.as) создаёт типизированный фильтр, проверяет наследование, идентичность ссылки на шейдер, затем использует знаковые расширения растра BitmapData 100 × 80. Исходный прямоугольник (даже вне растра) не влияет на результат. Пример проверяет отказ для подобласти с ненулевым началом и присваивания сцене фильтра без программы: данные не меняются. Корректное присваивание сцене см. в [туториале слоя](../swf10_shader_filter_layer/README.ru.md). Реальное применение к целому растру см. в [следующем туториале](../swf10_shader_filter_apply/README.ru.md).
+ 
+ Используйте команду ASC для SWF 10 из [ShaderJob](../swf10_shader_job/README.ru.md), заменив путь к мувику на этот исходник. Сравните [ожидаемую трассу](ShaderFilterMovie.trace.txt) в интерпретаторе и нативном JIT. Файл компилируется только при сборке/проверке.
+diff --git a/flashVM/examples/actionscript/swf10_shader_filter/ShaderFilterMovie.as b/flashVM/examples/actionscript/swf10_shader_filter/ShaderFilterMovie.as
+index bc960d20ac019402168f41462cd02a94a0ae8dd4..948e8f474e030c2824bf40d3b7bed5c7f7054197 100644
+--- a/flashVM/examples/actionscript/swf10_shader_filter/ShaderFilterMovie.as
++++ b/flashVM/examples/actionscript/swf10_shader_filter/ShaderFilterMovie.as
+@@ -42,8 +42,8 @@ package
+             filter.bottomExtension = -80;
+             show("signed", bitmap.generateFilterRect(area, filter));
+ 
+-            // EN: Unsupported subrect/extension and display paths must not pretend to succeed.
+-            // RU: Неподдержанные подобласть/расширения и сцена не должны имитировать успех.
++            // EN: Unsupported subrect and display filter without a program must fail.
++            // RU: Неподдержанная подобласть и фильтр сцены без программы должны дать отказ.
+             try
+             {
+                 bitmap.applyFilter(bitmap, area, new Point(), filter);
+diff --git a/flashVM/examples/actionscript/swf10_shader_filter_layer/README.md b/flashVM/examples/actionscript/swf10_shader_filter_layer/README.md
 new file mode 100644
-index 0000000000000000000000000000000000000000..7ee35afd0a11f4f7cfad33c940b7b2e70e0c5a92
+index 0000000000000000000000000000000000000000..345e29c75d1e8df17c4cf5382eab590f2b900dff
 --- /dev/null
-+++ b/flashVM/examples/embedding/pbj_shader_layer/README.md
-@@ -0,0 +1,58 @@
-+# Record and replay a native PBJ layer
++++ b/flashVM/examples/actionscript/swf10_shader_filter_layer/README.md
+@@ -0,0 +1,65 @@
++# ShaderFilter on a display object (SWF 10)
 +
-+[Русский](README.ru.md) · [Native layer guide](../../../doc/PBJ_SHADER_LAYER.md) · [Public C filter API](../../../doc/FVM_PBJ_FILTER_RENDER_RGBA8.md)
++[Русский](README.ru.md) · [ShaderFilter reference](../../../doc/AVM2_SWF10_SHADER_FILTER.md) · [Native layer](../../../doc/PBJ_SHADER_LAYER.md)
 +
-+## Build
++## Why this example exists
 +
-+Enable an AGG or Cairo raster backend and the embedding examples in the
-+usual FlashVM build. Build and run target
-+`flashvm_examples_embedding_pbj_shader_layer_main`. A build without a raster
-+backend explicitly skips the example (exit 77). The example is C++98 and
-+uses the current internal recording interface without creating a VM.
++A scene filter changes the isolated display layer rather than a BitmapData
++provided by the caller. The VM copies its executable state on assignment, so
++the retained renderer can run independently from the original Shader objects.
++[ShaderFilterLayerMovie.as](ShaderFilterLayerMovie.as) constructs a PBJ program
++in ActionScript; no compiled asset is checked in.
++
++## Build and run
++
++Use the rasterized JIT profile and ASC imports described in the
++[ShaderJob tutorial](../swf10_shader_job/README.md); the following command
++compiles the source in a temporary directory, wraps it in SWF 10 and compares
++the [expected trace](ShaderFilterLayerMovie.trace.txt) in both engines, with
++GC between three ticks.
++
++```sh
++python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py \
++    --runner build/flashvm_tests_avm2_timeline --ruffle /path/to/ruffle \
++    --swf-version 10 --ticks 3 \
++    flashVM/examples/actionscript/swf10_shader_filter_layer/ShaderFilterLayerMovie.as
++```
 +
 +## Walkthrough
 +
-+- [main.cpp](main.cpp) constructs an original PBJ shader: sample the primary
-+  RGBA image with nearest sampling, then load 1 into output alpha. The two
-+  adjacent input cells hold _OutCoord for the grid. The recorded copy
-+  names source texture index 7.
-+- The right extension is two pixels. Create a 4 × 1 native viewport
-+  and a one-pixel red path in x = -1…0, entirely outside it.
-+- [`fvm_movie_raster_effect`](../../../src/render/movie_raster.hpp#L48) transfers the filter command into the
-+  detached parent recording and returns its child recording; write the
-+  rectangle into that child. The filter service
-+  [fvm_pbj_filter_render_rgba8](../../../doc/FVM_PBJ_FILTER_RENDER_RGBA8.md)
-+  receives the fully rendered source and computes the signed grid.
-+- Replay into the host's RGBA array. Inside the extra two pixels, the
-+  source is zero but the shader forces opaque alpha. The original source's
-+  color stays outside the viewport. The last two pixels stay transparent.
-+- Destroy the original path and the parent recording; the latter owns
-+  its child. Check the replay status before reading the destination.
++1. Draw an opaque rectangle at x=2..4 in a child MovieClip. Keep the parent
++   unfiltered to make BitmapData.draw(parent) capture the actual child layer.
++2. Build a Shader with the gain float4 input, RGBA output and primary texture
++   index 7. The program copies gain to output. Set red and construct
++   ShaderFilter; then edit the public Shader to green. The constructor's
++   private snapshot stays red.
++3. Set leftExtension=1 and rightExtension=-1 and assign the filter list.
++   The original list and filter may now be edited without affecting the layer.
++   The red result covers x=1..3, including the expanded left edge.
++4. Read the typed ShaderFilter from filters. The getter recreates effective
++   parameters and the wire metadata, not the original Shader identity.
++   Edit its public Shader to blue and reassign that Shader to its filter:
++   the scene stays red until the new list is published.
++5. Apply a ColorMatrixFilter after PBJ to map blue to green. Reverse the order
++   to leave blue. Introducing a shader with a second texture causes an
++   exception before replacing the old list.
++6. On the second ENTER_FRAME the old temporary objects have become
++   unreachable; host GC occurred between ticks. Check the copied layer and
++   pixels again, remove the filter list and verify the original red rectangle.
++7. Emit a second shader using _OutCoord and SAMPLE_NEAREST. Bind an unrelated
++   green image to the public ShaderInput; the primary source is the layer,
++   not that image. Its transparent extension and red source pixels are
++   verified before and after getter/reassignment. The reconstructed primary
++   input has its declared index/channels and null input.
 +
-+Expected output:
++The pixel trace uses exact ARGB words and never a screenshot comparison.
++The runner requires native JIT entries with zero interpreter fallback for the
++JIT case. Cleanup disposes temporary BitmapData and removes the event listener.
 +
-+```text
-+0 0 0 255
-+0 0 0 255
-+0 0 0 0
-+0 0 0 0
++## Limits
++
++This initial finite layer profile supports one declared RGBA texture,
++RGB/RGBA output, a 32 KiB aggregate native PBJ-code/uniform payload per
++filter list, signed margins and device-pixel alpha coverage. It is not a
++claim of historical Flash Player equality. Additional retained textures,
++GPU and VM polling during replay remain open; see the [journal](../../../doc/SWF_HOST_LIMITS.md).
+diff --git a/flashVM/examples/actionscript/swf10_shader_filter_layer/README.ru.md b/flashVM/examples/actionscript/swf10_shader_filter_layer/README.ru.md
+new file mode 100644
+index 0000000000000000000000000000000000000000..24035cf082f76c51d1d3268d83c6a7404b72e893
+--- /dev/null
++++ b/flashVM/examples/actionscript/swf10_shader_filter_layer/README.ru.md
+@@ -0,0 +1,66 @@
++# ShaderFilter у объекта сцены (SWF 10)
++
++[English](README.md) · [Описание ShaderFilter](../../../doc/AVM2_SWF10_SHADER_FILTER.ru.md) · [Нативный слой](../../../doc/PBJ_SHADER_LAYER.ru.md)
++
++## Для чего нужен пример
++
++Фильтр сцены изменяет отдельный слой объекта, а не переданный вызывающим
++BitmapData. VM копирует исполняемое состояние при присваивании, поэтому
++удержанный рендерер работает независимо от исходных объектов Shader.
++[ShaderFilterLayerMovie.as](ShaderFilterLayerMovie.as) строит программу PBJ
++на ActionScript; скомпилированный ресурс в Git не хранится.
++
++## Сборка и запуск
++
++Используйте растровый профиль JIT и импорты ASC из
++[туториала ShaderJob](../swf10_shader_job/README.ru.md). Команда компилирует
++исходник во временном каталоге, упаковывает его в SWF 10 и сверяет
++[ожидаемую трассу](ShaderFilterLayerMovie.trace.txt) в двух движках
++с GC между тремя тиками.
++
++```sh
++python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py \
++    --runner build/flashvm_tests_avm2_timeline --ruffle /path/to/ruffle \
++    --swf-version 10 --ticks 3 \
++    flashVM/examples/actionscript/swf10_shader_filter_layer/ShaderFilterLayerMovie.as
 +```
 +
-+Set the right extension to 1 to obtain just one visible black pixel.
-+The internal [regression](../../../tests/display_shader_filter.cpp) verifies
-+the full-source tile, negative extents, budget refusal, and cache invalidation.
-+The example deliberately targets the native renderer; managed ShaderFilter
-+assignment is not yet available.
++## Разбор примера
 +
-+<!-- source-links:start -->
-+## Исходники / Source declarations
++1. Рисуем непрозрачный прямоугольник в x=2..4 дочернего MovieClip. Родитель
++   не фильтруем, чтобы BitmapData.draw(parent) снимал настоящий дочерний слой.
++2. Строим Shader с входом gain float4, выходом RGBA и основной текстурой
++   с индексом формата 7. Программа копирует gain на выход. Задаём красный
++   цвет и создаём ShaderFilter, затем меняем публичный Shader на зелёный.
++   Частный снимок конструктора остаётся красным.
++3. Ставим leftExtension=1 и rightExtension=-1, присваиваем список.
++   Исходные список и фильтр можно редактировать без влияния на слой.
++   Красный результат занимает x=1..3, включая расширенную левую границу.
++4. Читаем типизированную копию ShaderFilter из filters. Getter воссоздаёт
++   эффективные параметры и метаданные формата, но не идентичность Shader.
++   Меняем её публичный Shader на синий, присваиваем Shader копии фильтра:
++   сцена остаётся красной до публикации нового списка.
++5. Применяем ColorMatrixFilter после PBJ для преобразования синего в зелёный.
++   Обратный порядок оставляет синий. Добавление шейдера со второй текстурой
++   вызывает исключение до замены прежнего списка.
++6. При втором ENTER_FRAME временные исходные объекты недостижимы; хост
++   запускал GC между тиками. Проверяем слой и пиксели, очищаем список
++   фильтров и сверяем исходный красный прямоугольник.
++7. Строим второй шейдер с _OutCoord и SAMPLE_NEAREST. Привязываем к
++   публичному ShaderInput постороннее зелёное изображение; основной
++   источник — слой, а не это изображение. Проверяем прозрачное расширение
++   и красные исходные пиксели до и после getter и повторного присваивания.
++   У восстановленного основного входа объявленные index/channels и input=null.
 +
-+Ссылки ведут к объявлениям/определениям в текущем дереве исходников;
-+номера строк обновляются скриптом `scripts/link_documentation_sources.py`.
-+Source line links describe the current checkout, including in historical notes.
++Трасса сверяет точные слова ARGB, а не снимки экрана. В режиме JIT runner
++требует машинные входы без возврата к интерпретатору. При очистке вызываем
++dispose для временного BitmapData и удаляем обработчик события.
 +
-+| Символ / Symbol | Вид / Kind | Исходник / Source |
-+| --- | --- | --- |
-+| `fvm_movie_raster_effect` | function | [src/render/movie_raster.hpp:48](../../../src/render/movie_raster.hpp#L48) |
-+| `fvm_pbj_filter_render_rgba8` | function | [include/flashvm/pbj_filter_render.h:60](../../../include/flashvm/pbj_filter_render.h#L60) |
-+<!-- source-links:end -->
-diff --git a/flashVM/examples/embedding/pbj_shader_layer/README.ru.md b/flashVM/examples/embedding/pbj_shader_layer/README.ru.md
++## Границы
++
++Начальный конечный профиль слоя поддерживает одну объявленную RGBA-текстуру,
++выход RGB/RGBA, общий предел нативной нагрузки кода PBJ и параметров 32 КиБ
++на список фильтров, знаковые поля и альфа-покрытие в экранных пикселях.
++Это не утверждение исторической эквивалентности Flash Player. Дополнительные
++удерживаемые текстуры, GPU и опрос VM при воспроизведении остаются открыты;
++см. [журнал](../../../doc/SWF_HOST_LIMITS.ru.md).
+diff --git a/flashVM/examples/actionscript/swf10_shader_filter_layer/ShaderFilterLayerMovie.as b/flashVM/examples/actionscript/swf10_shader_filter_layer/ShaderFilterLayerMovie.as
 new file mode 100644
-index 0000000000000000000000000000000000000000..b97bbf3723aae0b8894351f212eb0ab6540cba4b
+index 0000000000000000000000000000000000000000..9e4290abb673ea3b04364439bdb5686f61e19560
 --- /dev/null
-+++ b/flashVM/examples/embedding/pbj_shader_layer/README.ru.md
-@@ -0,0 +1,56 @@
-+# Запись и воспроизведение нативного слоя PBJ
-+
-+[English](README.md) · [Описание нативного слоя](../../../doc/PBJ_SHADER_LAYER.ru.md) · [Публичный API фильтра C](../../../doc/FVM_PBJ_FILTER_RENDER_RGBA8.ru.md)
-+
-+## Сборка
-+
-+Включить растр AGG или Cairo и примеры встраивания обычной сборкой FlashVM.
-+Собрать и запустить цель `flashvm_examples_embedding_pbj_shader_layer_main`.
-+Сборка без графического бэкенда явно пропускает пример (код 77).
-+Пример на C++98 использует текущее внутреннее API записи без создания VM.
-+
-+## Разбор
-+
-+- [main.cpp](main.cpp) создаёт оригинальный PBJ-шейдер: ближайшая выборка
-+  основной картинки RGBA, затем загрузка 1 в выходную альфу. Две соседние
-+  входные ячейки хранят _OutCoord для сетки. Записанная копия указывает
-+  индекс источника 7.
-+- Расширение справа равно двум пикселям. Создать нативное окно 4 × 1
-+  и красный контур в один пиксель в x = -1…0, полностью за окном.
-+- [`fvm_movie_raster_effect`](../../../src/render/movie_raster.hpp#L48) передаёт команду фильтра независимой записи
-+  родителя и возвращает запись потомка; записать прямоугольник в потомка.
-+  Сервис [fvm_pbj_filter_render_rgba8](../../../doc/FVM_PBJ_FILTER_RENDER_RGBA8.ru.md)
-+  получает полностью отрисованный источник и вычисляет знаковую сетку.
-+- Воспроизвести запись в массив RGBA хоста. В дополнительных двух пикселях
-+  источник даёт ноль, но шейдер задаёт непрозрачную альфу. Цвет исходного
-+  пикселя остаётся за окном. Последние два пикселя прозрачны.
-+- Освободить исходный контур и запись родителя, которая владеет потомком.
-+  Проверить статус воспроизведения до чтения назначения.
-+
-+Ожидаемый вывод:
-+
-+```text
-+0 0 0 255
-+0 0 0 255
-+0 0 0 0
-+0 0 0 0
-+```
-+
-+Установите правое расширение в 1, чтобы получить один видимый чёрный пиксель.
-+Внутренняя [регрессия](../../../tests/display_shader_filter.cpp) проверяет
-+полный рабочий растр источника, отрицательные поля, отказ бюджета и
-+инвалидирование кэша. Этот пример предназначен для нативного рендерера;
-+присваивание управляемого ShaderFilter ещё недоступно.
-+
-+<!-- source-links:start -->
-+## Исходники / Source declarations
-+
-+Ссылки ведут к объявлениям/определениям в текущем дереве исходников;
-+номера строк обновляются скриптом `scripts/link_documentation_sources.py`.
-+Source line links describe the current checkout, including in historical notes.
-+
-+| Символ / Symbol | Вид / Kind | Исходник / Source |
-+| --- | --- | --- |
-+| `fvm_movie_raster_effect` | function | [src/render/movie_raster.hpp:48](../../../src/render/movie_raster.hpp#L48) |
-+| `fvm_pbj_filter_render_rgba8` | function | [include/flashvm/pbj_filter_render.h:60](../../../include/flashvm/pbj_filter_render.h#L60) |
-+<!-- source-links:end -->
-diff --git a/flashVM/examples/embedding/pbj_shader_layer/main.cpp b/flashVM/examples/embedding/pbj_shader_layer/main.cpp
-new file mode 100644
-index 0000000000000000000000000000000000000000..34e928f905f19ed136b7be99776a589758f3b0fb
---- /dev/null
-+++ b/flashVM/examples/embedding/pbj_shader_layer/main.cpp
-@@ -0,0 +1,106 @@
++++ b/flashVM/examples/actionscript/swf10_shader_filter_layer/ShaderFilterLayerMovie.as
+@@ -0,0 +1,210 @@
 +/* Copyright (c) 2026 bhgv
-+ * EN: Record a native filtered layer and replay its offscreen extension.
-+ * RU: Записать нативный слой с фильтром и вывести расширение за пределы окна.
++ * EN: Source-built scene filter snapshot, mixed ordered filters and GC probe.
++ * RU: Снимок фильтра сцены из исходника, порядок смешанных фильтров и GC.
 + */
-+#include "../../../src/render/movie_raster.hpp"
-+#include <cstdio>
++package
++{
++    import flash.display.BitmapData;
++    import flash.display.MovieClip;
++    import flash.display.Shader;
++    import flash.events.Event;
++    import flash.filters.ColorMatrixFilter;
++    import flash.filters.ShaderFilter;
++    import flash.utils.ByteArray;
++    import flash.utils.Endian;
 +
-+#if !defined(NO_GRAPHICS)
++
++    public final class ShaderFilterLayerMovie extends MovieClip
++    {
++        private var layer:MovieClip;    // EN: Unfiltered parent. / RU: Родитель без фильтра.
++        private var square:MovieClip;   // EN: Filtered child. / RU: Дочерний объект с фильтром.
++        private var age:int = 0;         // EN: Frame age. / RU: Возраст в кадрах.
++
++
++        // EN: Create one source rectangle and test assignments before frame collection.
++        // RU: Создать прямоугольник и проверить присваивания до сборки мусора кадра.
++        public function ShaderFilterLayerMovie()
++        {
++            super();
++            layer = new MovieClip();
++            square = new MovieClip();
++            addChild(layer);
++            layer.addChild(square);
++            square.graphics.beginFill(0xff0000);
++            square.graphics.drawRect(2, 1, 3, 2);
++            square.graphics.endFill();
++
++            var shader:Shader = new Shader(program(false));
++            shader.data.gain.value = [1, 0, 0, 1];
++            var filter:ShaderFilter = new ShaderFilter(shader);
++            filter.leftExtension = 1;
++            filter.rightExtension = -1;
++            shader.data.gain.value = [0, 1, 0, 1];
++            var list:Array = [filter];
++            square.filters = list;
++            list.pop();
++            filter.leftExtension = 0;
++            filter.shader = shader;
++
++            // EN: The retained layer uses the filter's private red snapshot.
++            // RU: Удержанный слой использует закрытый красный снимок фильтра.
++            var copy:ShaderFilter = square.filters[0];
++            trace("snapshot", square.cacheAsBitmap, square.filters.length, copy !== filter,
++                copy.shader !== shader, copy.shader.data.gain.value[0], copy.leftExtension, copy.rightExtension);
++            pixels("red", layer);
++            copy.shader.data.gain.value = [0, 0, 1, 1];
++            copy.shader = copy.shader;
++            copy.rightExtension = 0;
++            pixels("getter detached", layer);
++
++            // EN: A matrix after PBJ swaps blue and green; reversing order differs.
++            // RU: Матрица после PBJ меняет синий на зелёный; обратный порядок иной.
++            var matrix:ColorMatrixFilter = new ColorMatrixFilter([
++                1,0,0,0,0, 0,0,1,0,0, 0,1,0,0,0, 0,0,0,1,0
++            ]);
++            square.filters = [copy, matrix];
++            trace("ordered", square.filters.length, square.filters[0] is ShaderFilter,
++                square.filters[1] is ColorMatrixFilter);
++            pixels("green", layer);
++            square.filters = [matrix, copy];
++            pixels("blue", layer);
++
++            // EN: Reject a second declared texture before altering the old list.
++            // RU: Отвергнуть вторую объявленную текстуру до изменения списка.
++            try
++            {
++                square.filters = [matrix, new ShaderFilter(new Shader(program(true)))];
++                trace("unexpected second texture");
++            }
++            catch (e:Error)
++            {
++                trace("rejected", square.filters.length, square.filters[1] is ShaderFilter);
++            }
++            addEventListener(Event.ENTER_FRAME, onFrame);
++        }
++
++
++        // EN: Read pixels across expanded and removed edges from detached drawing.
++        // RU: Прочитать пиксели на расширенных и удалённых краях независимого рисования.
++        private function pixels(label:String, source:MovieClip):void
++        {
++            var bitmap:BitmapData = new BitmapData(8, 4, true, 0);
++            bitmap.draw(source);
++            trace(label, bitmap.getPixel32(0, 1).toString(16), bitmap.getPixel32(1, 1).toString(16),
++                bitmap.getPixel32(2, 1).toString(16), bitmap.getPixel32(3, 1).toString(16),
++                bitmap.getPixel32(4, 1).toString(16), bitmap.getPixel32(5, 1).toString(16));
++            bitmap.dispose();
++        }
++
++
++        // EN: The host runs GC between ticks; access only the scene after two frames.
++        // RU: Хост запускает GC между тиками; после двух кадров читать только сцену.
++        private function onFrame(event:Event):void
++        {
++            ++age;
++            if (age == 2)
++            {
++                var copy:ShaderFilter = square.filters[1];
++                trace("after gc", copy.shader.data.gain.value[2], copy.leftExtension, square.cacheAsBitmap);
++                pixels("after gc pixels", layer);
++                square.filters = [];
++                trace("cleared", square.filters.length, square.cacheAsBitmap);
++                pixels("unfiltered", layer);
++                // EN: The declared primary input is supplied by the isolated layer,
++                // not the unrelated BitmapData assigned to the public ShaderInput.
++                // RU: Основной вход задаёт отдельный слой, а не посторонний
++                // BitmapData, присвоенный публичному ShaderInput.
++                var sample:Shader = new Shader(sampleProgram());
++                sample.data.primary.input = new BitmapData(1, 1, false, 0xff00ff00);
++                var sampled:ShaderFilter = new ShaderFilter(sample);
++                sampled.leftExtension = 1;
++                square.filters = [sampled];
++                var readback:ShaderFilter = square.filters[0];
++                trace("primary", readback.shader.data.primary.index, readback.shader.data.primary.channels,
++                    readback.shader.data.primary.input == null);
++                pixels("sampled", layer);
++                square.filters = [readback];
++                pixels("sampled readback", layer);
++                removeEventListener(Event.ENTER_FRAME, onFrame);
++            }
++        }
++
++
++        // EN: Append a packed four-cell parameter declaration with its qualifier.
++        // RU: Добавить упакованное четырёхъячеечное объявление с квалификатором.
++        private function parameter(b:ByteArray, qualifier:int, register:int, name:String):void
++        {
++            b.writeByte(0xa1);
++            b.writeByte(qualifier);
++            b.writeByte(4);
++            b.writeShort(register);
++            b.writeByte(15);
++            b.writeUTFBytes(name);
++            b.writeByte(0);
++        }
++
++
++        // EN: Append a four-channel texture declaration at a specified wire index.
++        // RU: Добавить четырёхканальную текстуру по заданному индексу формата.
++        private function texture(b:ByteArray, index:int, name:String):void
++        {
++            b.writeByte(0xa3);
++            b.writeByte(index);
++            b.writeByte(4);
++            b.writeUTFBytes(name);
++            b.writeByte(0);
++        }
++
++
++        // EN: Emit nearest sampling from the actual source with implicit XY.
++        // RU: Записать ближайшую выборку из настоящего источника с неявными XY.
++        private function sampleProgram():ByteArray
++        {
++            var b:ByteArray = new ByteArray();
++            b.endian = Endian.LITTLE_ENDIAN;
++            b.writeByte(0xa5);
++            b.writeInt(1);
++            b.writeByte(0xa1);
++            b.writeByte(1);
++            b.writeByte(2);
++            b.writeShort(0);
++            b.writeByte(12);
++            b.writeUTFBytes("_OutCoord");
++            b.writeByte(0);
++            parameter(b, 2, 1, "output");
++            texture(b, 7, "primary");
++            b.writeByte(0x30);
++            b.writeShort(1);
++            b.writeByte(0xf0);
++            b.writeShort(0);
++            b.writeByte(0x10);
++            b.writeByte(7);
++            return b;
++        }
++
++
++        // EN: Emit a finite PBJ program copying uniform gain to RGBA output.
++        // RU: Записать конечный PBJ, копирующий параметр gain в выход RGBA.
++        private function program(second:Boolean):ByteArray
++        {
++            var b:ByteArray = new ByteArray();
++            b.endian = Endian.LITTLE_ENDIAN;
++            b.writeByte(0xa5);
++            b.writeInt(1);
++            parameter(b, 1, 0, "gain");
++            parameter(b, 2, 1, "output");
++            texture(b, 7, "primary");
++            if (second)
++            {
++                texture(b, 2, "secondary");
++            }
++            b.writeByte(0x1d);
++            b.writeShort(1);
++            b.writeByte(0xf3);
++            b.writeShort(0);
++            b.writeByte(0x1b);
++            b.writeByte(0);
++            return b;
++        }
++    }
++}
+diff --git a/flashVM/examples/actionscript/swf10_shader_filter_layer/ShaderFilterLayerMovie.trace.txt b/flashVM/examples/actionscript/swf10_shader_filter_layer/ShaderFilterLayerMovie.trace.txt
+new file mode 100644
+index 0000000000000000000000000000000000000000..328a5a069f8fba92af4f35064e038b24342424d6
+--- /dev/null
++++ b/flashVM/examples/actionscript/swf10_shader_filter_layer/ShaderFilterLayerMovie.trace.txt
+@@ -0,0 +1,14 @@
++snapshot true 1 true true 1 1 -1
++red 0 ffff0000 ffff0000 ffff0000 0 0
++getter detached 0 ffff0000 ffff0000 ffff0000 0 0
++ordered 2 true true
++green 0 ff00ff00 ff00ff00 ff00ff00 ff00ff00 0
++blue 0 ff0000ff ff0000ff ff0000ff ff0000ff 0
++rejected 2 true
++after gc 1 1 true
++after gc pixels 0 ff0000ff ff0000ff ff0000ff ff0000ff 0
++cleared 0 false
++unfiltered 0 0 ffff0000 ffff0000 ffff0000 0
++primary 0 4 true
++sampled 0 0 ffff0000 ffff0000 ffff0000 0
++sampled readback 0 0 ffff0000 ffff0000 ffff0000 0
+diff --git a/flashVM/src/avm2/display.cpp b/flashVM/src/avm2/display.cpp
+index 58f3a9ec235abf0155db92b1a57d141828ab7e9d..984816e604c25b2bb16f3e88fb635dcc523c6809 100644
+--- a/flashVM/src/avm2/display.cpp
++++ b/flashVM/src/avm2/display.cpp
+@@ -456,8 +456,7 @@ FVM_Result set_display_property(FVM_Context *context, FVM_Object *clip, const FV
+     {
+         FVM_Value converted = value;
+         const FVM_Result result = coerce(context, converted, filters ? ArrayType : BooleanType);
+-        return result != FVM_OK ? result : filters ? shader_filter_display_write(context, clip, converted) :
+-            fvm_clip_effect_write(context, clip, false, converted);
++        return result != FVM_OK ? result : fvm_clip_effect_write(context, clip, filters, converted);
+     }
+     if (has_text_property(clip, name))
+     {
+diff --git a/flashVM/src/avm2/shader_filter.cpp b/flashVM/src/avm2/shader_filter.cpp
+index 57c7ebcb076b8a477a43e8d1b21b6be8b68fd514..5022a1457c5fe7935df4585313e30f9562da511b 100644
+--- a/flashVM/src/avm2/shader_filter.cpp
++++ b/flashVM/src/avm2/shader_filter.cpp
+@@ -14,7 +14,6 @@
+ #include "../core/object_root_scope.hpp"
+ #include "../core/value_vector_root_scope.hpp"
+ #include "../standard/bitmap_state.hpp"
+-#include "../standard/clip_filters.hpp"
+ #include "flashvm/standard.h"
+ 
+ namespace fvm_avm2
+@@ -228,22 +227,4 @@ FVM_Result shader_filter_bitmap_method(FVM_Object &bitmap, const FVM_Value &name
+ }
+ 
+ 
+-/* EN/RU: See shader_filter.hpp. / См. shader_filter.hpp. */
+-FVM_Result shader_filter_display_write(FVM_Context *context, FVM_Object *clip,
+-    const FVM_Value &value)
+-{
+-    if (value.type == FVM_VALUE_OBJECT && value.object)
+-    {
+-        const Slots &entries = value.object->indexed;
+-        for (Slots::const_iterator i = entries.begin(); i != entries.end(); ++i)
+-        {
+-            if (library_value_id(context, i->second) == NativeShaderFilter)
+-            {
+-                return raise_error(context, NativeIllegalOperationError, "ShaderFilter display adapter not implemented",
+-                    FVM_AVM2_UNIMPLEMENTED_METHOD_ERROR);
+-            }
+-        }
+-    }
+-    return fvm_clip_effect_write(context, clip, true, value);
+-}
+ }
+diff --git a/flashVM/src/avm2/shader_filter.hpp b/flashVM/src/avm2/shader_filter.hpp
+index 4313e591f9a2a64692c7fbcdaa0ba4f0f4e819d8..0164a7cccae9b0b199308bc1c032dc78d33baca0 100644
+--- a/flashVM/src/avm2/shader_filter.hpp
++++ b/flashVM/src/avm2/shader_filter.hpp
+@@ -31,9 +31,5 @@ void shader_filter_extensions(const FVM_Object &filter, FVM_PbjFilterExtensions
+ FVM_Result shader_filter_bitmap_method(FVM_Object &bitmap, const FVM_Value &name,
+     size_t count, const FVM_Value *args, FVM_Value &out);
+ 
+-/* [GC:] EN: Guard unsupported scene filters before changing the retained list.
+- * RU: Отказать неподдерживаемым фильтрам сцены до изменения удержанного списка. */
+-FVM_Result shader_filter_display_write(FVM_Context *context, FVM_Object *clip,
+-    const FVM_Value &value);
+ }
+ #endif
+diff --git a/flashVM/src/avm2/shader_filter_layer.cpp b/flashVM/src/avm2/shader_filter_layer.cpp
+new file mode 100644
+index 0000000000000000000000000000000000000000..777b8c9423c986f04e78964ba7be85476fe96bd0
+--- /dev/null
++++ b/flashVM/src/avm2/shader_filter_layer.cpp
+@@ -0,0 +1,324 @@
++/* Copyright (c) 2026 bhgv
++ * [GC:] EN: Owner-side ShaderFilter layer capture and descriptor reconstruction.
++ * RU: Снятие слоя ShaderFilter и восстановление дескриптора у владельца.
++ */
++#include "shader_filter_layer.hpp"
++#include "shader_filter.hpp"
++#include "shader_value.hpp"
++#include "shader_job_uniforms.hpp"
++#include "activation.hpp"
++#include "abc_ids.h"
++#include "host_bindings.hpp"
++#include "instance.hpp"
++#include "library_values.hpp"
++#include "loader_state.hpp"
++#include "../core/object_root_scope.hpp"
++#include "../core/value_vector_root_scope.hpp"
++#include "../standard/base_state.hpp"
++#include "flashvm/pbj_number_plan.h"
++#include <cstring>
++
++namespace fvm_avm2
++{
 +namespace
 +{
-+/* EN: Fill the private renderer descriptor with an original PBJ shader.
-+ * RU: Заполнить закрытое описание рендерера оригинальным PBJ-шейдером. */
-+FVM_DisplayFilter filter()
++using namespace fvm_movieclip_storage;
++
++
++/* EN: Own the wire decoder and immutable numerical plan during conversion.
++ * RU: Владеть декодером формата и неизменяемым числовым планом при преобразовании. */
++struct Plan
 +{
-+    const unsigned char code[] = {
-+        FVM_PBJ_OP_VERSION, 1, 0, 0, 0,
-+        FVM_PBJ_OP_PARAMETER, 1, 2, 0, 0, 12, '_', 'O', 'u', 't', 'C', 'o', 'o', 'r', 'd', 0,
-+        FVM_PBJ_OP_PARAMETER, 2, 4, 1, 0, 15, 'o', 'u', 't', 0,
-+        FVM_PBJ_OP_TEXTURE, 7, 4, 's', 'r', 'c', 0,
-+        FVM_PBJ_OP_SAMPLE_NEAREST, 1, 0, 0xf0, 0, 0, 0x10, 7,
-+        FVM_PBJ_OP_LOAD, 1, 0, 0x10, 0x3f, 0x80, 0, 0
-+    };
-+    FVM_DisplayFilter value;
-+    value.kind = FVM_FILTER_SHADER;
-+    value.shader_code.assign(code, code + sizeof(code));
-+    value.shader_input.resize(2);
-+    value.shader_coordinate = 0;
-+    value.shader_source = 7;
-+    value.shader_extensions.right = 2;
-+    return value;
++    FVM_Pbj *program;         /* EN: Decoder. / RU: Декодер. */
++    FVM_PbjFloatPlan *value;  /* EN: Compiled plan. / RU: Скомпилированный план. */
++    FVM_PbjFloatInfo info;    /* EN: Arity after open. / RU: Арность после open. */
++
++
++    /* EN: Initialize an unopened conversion. / RU: Инициализировать закрытый план. */
++    Plan() : program(0), value(0), info()
++    {
++    }
++
++
++    /* EN: Release owned allocations on all exits. / RU: Освободить память при любом выходе. */
++    ~Plan()
++    {
++        fvm_pbj_float_plan_destroy(value);
++        fvm_pbj_close(program);
++    }
++
++
++    /* EN: Decode bytes and admit the same profile as the isolated renderer.
++     * code is borrowed until return; success owns the decoder and compiled plan.
++     * RU: Разобрать bytes и допустить тот же профиль, что у рендера.
++     * code заимствован до возврата; при успехе план и декодер во владении. */
++    FVM_Result open(const Bytes &code)
++    {
++        FVM_Result status = fvm_pbj_open(code.begin(), code.size(), &program, 0);
++        if (status == FVM_OK)
++        {
++            status = fvm_pbj_number_plan_create_profile(program,
++                FVM_PBJ_NUMBER_SAMPLED | FVM_PBJ_NUMBER_ZERO_OUTPUT, &value, &info);
++        }
++        return status;
++    }
++
++  private:
++    Plan(const Plan &);
++    Plan &operator=(const Plan &);
++};
++
++
++/* EN: Admit exactly one four-channel texture and RGB/RGBA output. Return its
++ * wire index in source only when the program fits the detached layer.
++ * RU: Допустить ровно одну четырёхканальную текстуру и выход RGB/RGBA.
++ * Вернуть индекс формата в source только для допустимого слоя. */
++FVM_Result primary(const Plan &plan, unsigned int &source)
++{
++    if (plan.info.output_count < 3 || plan.info.output_count > 4)
++    {
++        return FVM_UNSUPPORTED;
++    }
++    bool found = false;
++    for (unsigned int index = 0; index < 256; ++index)
++    {
++        const unsigned int channels = fvm_pbj_float_texture_channels(plan.value, index);
++        if (!channels)
++        {
++            continue;
++        }
++        if (found || channels != 4)
++        {
++            return FVM_UNSUPPORTED;
++        }
++        found = true;
++        source = index;
++    }
++    return found ? FVM_OK : FVM_UNSUPPORTED;
 +}
 +
 +
-+/* EN: Add a one-pixel offscreen rectangle to an allocated path.
-+ * RU: Добавить прямоугольник в один пиксель вне окна в выделенный контур. */
-+FVM_Result rectangle(FVM_Path *path)
++/* [GC:] EN: Set the fresh descriptor's parameter Array from effective cells.
++ * data and param are borrowed, cells contains count doubles; no script callback.
++ * RU: Установить массив нового дескриптора из эффективных ячеек.
++ * data и param заимствованы, cells — count чисел; без вызова скрипта. */
++FVM_Result restore_parameter(FVM_Object &data, const FVM_PbjParameterInfo &param,
++    const double *cells, size_t count)
 +{
-+    const FVM_PathCommand commands[] = {
-+        {FVM_PATH_MOVE, {-1, 0, 0}, {0, 0, 0}},
-+        {FVM_PATH_LINE, {0, 0, 0}, {0, 0, 0}},
-+        {FVM_PATH_LINE, {0, 0, 0}, {1, 0, 0}},
-+        {FVM_PATH_LINE, {-1, 0, 0}, {1, 0, 0}},
-+        {FVM_PATH_CLOSE, {0, 0, 0}, {0, 0, 0}}
-+    };
-+    for (size_t i = 0; i < sizeof(commands) / sizeof(*commands); ++i)
++    FVM_Context *context = data.owner;
++    fvm_detail::vector<FVM_Value> roots(2);
++    FVM_ValueVectorRootScope scope(context, roots);
++    FVM_Result status = fvm_native_result(context, fvm_value_string_bytes(&roots[0],
++        reinterpret_cast<const char *>(param.name), param.name_size), &roots[0]);
++    if (status == FVM_OK)
 +    {
-+        const FVM_Result status = fvm_path_add(path, &commands[i]);
++        status = read_dynamic(&data, roots[0], roots[1]);
++    }
++    if (status != FVM_OK || library_value_id(context, roots[1]) != NativeShaderParameter)
++    {
++        return status == FVM_OK ? FVM_INVALID_ARGUMENT : status;
++    }
++    FVM_Object *array = 0;
++    status = fvm_array_create_like(context, 0, static_cast<unsigned long>(count), &array, true);
++    if (status != FVM_OK)
++    {
++        return status;
++    }
++    FVM_ObjectRootScope root(context, array);
++    for (size_t i = 0; status == FVM_OK && i < count; ++i)
++    {
++        status = fvm_array_store_own(context, array, static_cast<unsigned long>(i), number(cells[i]));
++    }
++    if (status == FVM_OK)
++    {
++        roots[1].object->indexed[LibraryThird] = object(array);
++    }
++    return status;
++}
++
++
++/* [GC:] EN: Recover the public uniform arrays in wire order, skipping the
++ * implicit output coordinate and texture. The new data belongs to the caller.
++ * RU: Восстановить публичные массивы параметров в порядке формата, пропуская
++ * неявные выходные координаты и текстуру. Новые данные у вызывающего. */
++FVM_Result restore_uniforms(FVM_Object &data, const Plan &plan,
++    const FVM_DisplayFilter &spec, FVM_ExecutionWorkScope &work)
++{
++    size_t offset = 0;
++    size_t coordinate = FVM_PBJ_GRID_NO_COORDINATE;
++    const size_t records = fvm_pbj_record_count(plan.program);
++    for (size_t i = 0; i < records; ++i)
++    {
++        FVM_Result status = work.step();
++        FVM_PbjParameterInfo param;
++        if (status == FVM_OK)
++        {
++            status = fvm_pbj_parameter_info(plan.program, i, &param);
++        }
++        if (status == FVM_NOT_FOUND)
++        {
++            continue;
++        }
 +        if (status != FVM_OK)
 +        {
 +            return status;
 +        }
++        if (param.kind != FVM_PBJ_PARAMETER_INPUT)
++        {
++            continue;
++        }
++        const size_t count = shader_uniform_width(param.type);
++        if (!count || offset > spec.shader_input.size() || count > spec.shader_input.size() - offset)
++        {
++            return FVM_INVALID_ARGUMENT;
++        }
++        if (param.name_size == 9U && std::memcmp(param.name, "_OutCoord", 9U) == 0)
++        {
++            if (count != 2 || coordinate != FVM_PBJ_GRID_NO_COORDINATE)
++            {
++                return FVM_INVALID_ARGUMENT;
++            }
++            coordinate = offset;
++        }
++        else
++        {
++            status = restore_parameter(data, param, spec.shader_input.begin() + offset, count);
++            if (status != FVM_OK)
++            {
++                return status;
++            }
++        }
++        offset += count;
 +    }
-+    return FVM_OK;
++    return offset == spec.shader_input.size() && coordinate == spec.shader_coordinate ?
++        FVM_OK : FVM_INVALID_ARGUMENT;
 +}
-+}
-+#endif
 +
 +
-+/* EN: Create, draw and destroy a detached native recording.
-+ * RU: Создать, нарисовать и освободить независимую нативную запись. */
-+int main()
++/* [GC:] EN: Convert shader admission errors, while preserving engine failures.
++ * RU: Преобразовать ошибки допуска, сохраняя ошибки исполнения движка. */
++FVM_Result admission_error(FVM_Context *context, FVM_Result status)
 +{
-+#if defined(NO_GRAPHICS)
-+    std::puts("Requires an AGG or Cairo raster backend");
-+    return 77;
-+#else
-+    const FVM_RasterColor transparent = {0, 0, 0, 0};
-+    const FVM_RasterColor red = {255, 0, 0, 255};
-+    FVM_MovieRaster *owner = fvm_movie_raster_create(4, 1, transparent);
-+    FVM_MovieRaster *group = 0;
-+    FVM_Path *path = 0;
-+    unsigned char pixels[16];
-+    FVM_RasterSurface target = {pixels, 4, 1, 16};
-+    fvm_detail::vector<FVM_DisplayFilter> effects;
-+    effects.push_back(filter());
-+    FVM_Result status = owner ? fvm_path_create(&path) : FVM_OUT_OF_MEMORY;
++    if (status == FVM_INVALID_ARGUMENT)
++    {
++        return raise_error(context, NativeArgumentError, "Invalid display ShaderFilter", 2004);
++    }
++    if (status == FVM_UNSUPPORTED)
++    {
++        return raise_error(context, NativeIllegalOperationError, "ShaderFilter outside finite layer profile",
++            FVM_AVM2_UNIMPLEMENTED_METHOD_ERROR);
++    }
++    return status;
++}
++}
++
++
++/* [GC:] EN/RU: See shader_filter_layer.hpp. / См. shader_filter_layer.hpp. */
++FVM_Result read_shader_layer(FVM_Context *context, FVM_Object *filter, FVM_DisplayFilter &out)
++{
++    if (library_value_id(context, object(filter)) != NativeShaderFilter)
++    {
++        return FVM_NOT_FOUND;
++    }
++    const FVM_Value shader = load_slot(filter, LibrarySixth);
++    if (library_value_id(context, shader) != NativeShader)
++    {
++        return admission_error(context, FVM_INVALID_ARGUMENT);
++    }
++    const FVM_Value data = load_slot(shader.object, LibraryFirst);
++    if (library_value_id(context, data) != NativeShaderData)
++    {
++        return admission_error(context, FVM_INVALID_ARGUMENT);
++    }
++    const ByteArray *bytes = byte_array(context, load_slot(data.object, LibraryFirst));
++    if (!bytes || bytes->data.empty())
++    {
++        return admission_error(context, FVM_INVALID_ARGUMENT);
++    }
++    if (bytes->data.size() > FVM_FILTER_MAX_LIST_BYTES)
++    {
++        return admission_error(context, FVM_UNSUPPORTED);
++    }
++    FVM_ExecutionWorkScope work(context);
++    Plan plan;
++    FVM_Result status = charge_byte_array(work, bytes->data.size());
 +    if (status == FVM_OK)
 +    {
-+        status = rectangle(path);
++        status = plan.open(bytes->data);
 +    }
 +    if (status == FVM_OK)
 +    {
-+        status = fvm_movie_raster_effect(owner, FVM_BLEND_NORMAL, effects, &group, 0, false);
++        status = primary(plan, out.shader_source);
++    }
++    FVM_PbjFloatGrid grid = {};
++    grid.coordinate = FVM_PBJ_GRID_NO_COORDINATE;
++    if (status == FVM_OK)
++    {
++        out.shader_input.resize(plan.info.input_count);
++        status = gather_shader_uniforms(*data.object, plan.program, plan.info, work, grid, out.shader_input.begin());
 +    }
 +    if (status == FVM_OK)
 +    {
-+        status = fvm_movie_raster_path(group, path, red, 0, 0, false);
++        out.kind = FVM_FILTER_SHADER;
++        out.shader_coordinate = grid.coordinate;
++        out.shader_code = bytes->data;
++        shader_filter_extensions(*filter, out.shader_extensions);
 +    }
++    return admission_error(context, status);
++}
++
++
++/* [GC:] EN/RU: See shader_filter_layer.hpp. / См. shader_filter_layer.hpp. */
++FVM_Result make_shader_layer(FVM_Context *context, const FVM_DisplayFilter &spec, FVM_Object **out)
++{
++    FVM_ExecutionWorkScope work(context);
++    Plan plan;
++    FVM_Result status = charge_byte_array(work, spec.shader_code.size());
 +    if (status == FVM_OK)
 +    {
-+        status = fvm_movie_raster_draw(owner, &target);
++        status = plan.open(spec.shader_code);
 +    }
-+    fvm_path_destroy(path);
-+    fvm_movie_raster_destroy(owner);
++    unsigned int source = 0;
++    if (status == FVM_OK)
++    {
++        status = primary(plan, source);
++    }
++    if (status != FVM_OK || plan.info.input_count != spec.shader_input.size() || source != spec.shader_source)
++    {
++        return status == FVM_OK ? FVM_INVALID_ARGUMENT : status;
++    }
++    fvm_detail::vector<FVM_Value> values(3);
++    FVM_ValueVectorRootScope roots(context, values);
++    status = new_byte_array(context, 3, values[0]);
 +    if (status != FVM_OK)
 +    {
-+        return 1;
++        return status;
 +    }
-+    for (size_t i = 0; i < sizeof(pixels); i += 4)
++    ByteArray *bytes = byte_array(context, values[0]);
++    status = resize_amf_bytes(work, bytes->data, spec.shader_code.size(), byte_array_limit(context));
++    if (status == FVM_OK)
 +    {
-+        std::printf("%u %u %u %u\n", (unsigned int)pixels[i], (unsigned int)pixels[i + 1],
-+            (unsigned int)pixels[i + 2], (unsigned int)pixels[i + 3]);
++        std::memcpy(bytes->data.begin(), spec.shader_code.begin(), spec.shader_code.size());
++        status = construct_shader_value(context, NativeShader, 1, &values[0], values[1]);
++    }
++    if (status == FVM_OK)
++    {
++        const FVM_Value data = load_slot(values[1].object, LibraryFirst);
++        status = restore_uniforms(*data.object, plan, spec, work);
++    }
++    if (status == FVM_OK)
++    {
++        status = construct_shader_filter(context, 1, &values[1], values[2]);
++    }
++    if (status == FVM_OK)
++    {
++        FVM_Object *filter = values[2].object;
++        filter->indexed[LibrarySecond] = number(spec.shader_extensions.left);
++        filter->indexed[LibraryThird] = number(spec.shader_extensions.top);
++        filter->indexed[LibraryFourth] = number(spec.shader_extensions.right);
++        filter->indexed[LibraryFifth] = number(spec.shader_extensions.bottom);
++        *out = filter;
++    }
++    return status;
++}
++}
+diff --git a/flashVM/src/avm2/shader_filter_layer.hpp b/flashVM/src/avm2/shader_filter_layer.hpp
+new file mode 100644
+index 0000000000000000000000000000000000000000..5dfcf4fe18d6f2d47f4532f8ffea9bc9e0e4f741
+--- /dev/null
++++ b/flashVM/src/avm2/shader_filter_layer.hpp
+@@ -0,0 +1,33 @@
++/* Copyright (c) 2026 bhgv
++ * [GC:] EN: Owner-local ShaderFilter conversion for the detached display layer.
++ * RU: Преобразование ShaderFilter в независимый слой в потоке владельца.
++ */
++#ifndef FVM_AVM2_SHADER_FILTER_LAYER_HPP
++#define FVM_AVM2_SHADER_FILTER_LAYER_HPP
++#include "../render/display_effects.hpp"
++#include "flashvm/value.h"
++
++namespace fvm_avm2
++{
++
++
++/* [GC:] EN: Read a rooted ShaderFilter's private shader, not its public reference.
++ * context is the owner, filter is borrowed, out is a fresh unpublished model.
++ * NOT_FOUND means another class; semantic errors become AS exceptions. No VM
++ * object is retained by out, and no display state is changed by this call.
++ * RU: Прочитать закрытый шейдер удержанного ShaderFilter, а не публичную ссылку.
++ * context — владелец, filter — заимствование, out — новая неопубликованная модель.
++ * NOT_FOUND означает иной класс; семантические ошибки становятся исключениями AS.
++ * out не удерживает объектов VM; вызов не меняет состояние сцены. */
++FVM_Result read_shader_layer(FVM_Context *context, FVM_Object *filter, FVM_DisplayFilter &out);
++
++
++/* [GC:] EN: Materialize a new, independently editable ShaderFilter from spec
++ * in context. On success out is owner-local and must be rooted by the caller.
++ * Recreate declared metadata and effective uniforms, not original object identity.
++ * RU: Материализовать новый отдельно редактируемый ShaderFilter из spec
++ * в context. При успехе out принадлежит владельцу и удерживается вызывающим.
++ * Воссоздать объявленные метаданные и эффективные параметры, а не идентичность. */
++FVM_Result make_shader_layer(FVM_Context *context, const FVM_DisplayFilter &spec, FVM_Object **out);
++}
++#endif
+diff --git a/flashVM/src/avm2/shader_job_uniforms.cpp b/flashVM/src/avm2/shader_job_uniforms.cpp
+index 0889df995c3b7bd99703738f6d6947af6732569a..faa567ad4569ffdddb22805f97f3b64ad66a58f1 100644
+--- a/flashVM/src/avm2/shader_job_uniforms.cpp
++++ b/flashVM/src/avm2/shader_job_uniforms.cpp
+@@ -23,31 +23,6 @@ using namespace fvm_movieclip_storage;
+ #define FVM_SHADER_UNIFORM_SIGNED16_MAX 32767.0    /* EN: Conservative script input maximum; RU: максимум входа AS3. */
+ 
+ 
+-/* EN: Width of numeric input declared by ShaderData; zero means unsupported.
+- * RU: Ширина числового входа ShaderData; ноль означает отсутствие поддержки. */
+-size_t uniform_width(FVM_PbjType type)
+-{
+-    if (type >= FVM_PBJ_TYPE_FLOAT && type <= FVM_PBJ_TYPE_FLOAT4)
+-    {
+-        return static_cast<size_t>(type);
+-    }
+-    if (type >= FVM_PBJ_TYPE_MATRIX2X2 && type <= FVM_PBJ_TYPE_MATRIX4X4)
+-    {
+-        const size_t side = static_cast<size_t>(type) - 3U;
+-        return side * side;
+-    }
+-    if (type >= FVM_PBJ_TYPE_INT && type <= FVM_PBJ_TYPE_INT4)
+-    {
+-        return static_cast<size_t>(type) - FVM_PBJ_TYPE_INT + 1U;
+-    }
+-    if (type >= FVM_PBJ_TYPE_BOOL && type <= FVM_PBJ_TYPE_BOOL4)
+-    {
+-        return static_cast<size_t>(type) - FVM_PBJ_TYPE_BOOL + 1U;
+-    }
+-    return 0;
+-}
+-
+-
+ /* EN: Read a numeric cell, truncating an in-range integer/bool toward zero
+  * as observed in the Player traces. No conversion of other managed types;
+  * out-of-range and nonfinite numbers still fail. The C API stays exact.
+@@ -209,6 +184,31 @@ FVM_Result parameter_cells(FVM_Object &data, const FVM_Pbj *program,
+ }
+ 
+ 
++/* EN: Width of numeric input declared by ShaderData; zero means unsupported.
++ * RU: Ширина числового входа ShaderData; ноль означает отсутствие поддержки. */
++size_t shader_uniform_width(FVM_PbjType type)
++{
++    if (type >= FVM_PBJ_TYPE_FLOAT && type <= FVM_PBJ_TYPE_FLOAT4)
++    {
++        return static_cast<size_t>(type);
++    }
++    if (type >= FVM_PBJ_TYPE_MATRIX2X2 && type <= FVM_PBJ_TYPE_MATRIX4X4)
++    {
++        const size_t side = static_cast<size_t>(type) - 3U;
++        return side * side;
++    }
++    if (type >= FVM_PBJ_TYPE_INT && type <= FVM_PBJ_TYPE_INT4)
++    {
++        return static_cast<size_t>(type) - FVM_PBJ_TYPE_INT + 1U;
++    }
++    if (type >= FVM_PBJ_TYPE_BOOL && type <= FVM_PBJ_TYPE_BOOL4)
++    {
++        return static_cast<size_t>(type) - FVM_PBJ_TYPE_BOOL + 1U;
 +    }
 +    return 0;
-+#endif
 +}
-diff --git a/flashVM/src/render/display_effects.hpp b/flashVM/src/render/display_effects.hpp
-index b1aa4debdc7d76c3caf4e2a6ce7a9406c56e823a..4b7cbe4a1abce609a800a328f44a4d6215aeff00 100644
---- a/flashVM/src/render/display_effects.hpp
-+++ b/flashVM/src/render/display_effects.hpp
-@@ -6,6 +6,7 @@
- #define FVM_RENDER_DISPLAY_EFFECTS_HPP /* Guard detached filter and blend state. */
- #include "flashvm/raster.h"
- #include "flashvm/path.h"
-+#include "flashvm/pbj_filter_render.h"
- #include "displacement.hpp"
- #include "../details/vector.hpp"
- 
-@@ -22,7 +23,8 @@ enum FVM_DisplayFilterKind
-     FVM_FILTER_CONVOLUTION = 5,     /* User-supplied image kernel. */
-     FVM_FILTER_COLOR_MATRIX = 6,    /* Four affine color equations. */
-     FVM_FILTER_GRADIENT_BEVEL = 7,  /* Bevel shaded by a color ramp. */
--    FVM_FILTER_DISPLACEMENT = 8     /* Script-only displacement. Never a SWF filter tag. */
-+    FVM_FILTER_DISPLACEMENT = 8,    /* Script-only displacement. Never a SWF filter tag. */
-+    FVM_FILTER_SHADER = 9           /* EN: Native PBJ effect, no SWF tag. / RU: Нативный PBJ, не тег SWF. */
- };
- 
- 
-@@ -92,13 +94,19 @@ struct FVM_DisplayFilter
-     unsigned int map_width;                 /* Width of detached RGBA map pixels. */
-     unsigned int map_height;                /* Height of detached RGBA map pixels. */
-     fvm_detail::vector<unsigned char> map_pixels; /* Copied map data safe for raster workers. */
-+    fvm_detail::vector<unsigned char> shader_code; /* EN: Detached PBJ program. / RU: Независимый PBJ. */
-+    fvm_detail::vector<double> shader_input; /* EN: Copied exact uniforms. / RU: Копии параметров. */
-+    FVM_PbjFilterExtensions shader_extensions; /* EN: Signed raster margins. / RU: Знаковые поля. */
-+    size_t shader_coordinate; /* EN: XY cell or sentinel. / RU: Ячейка XY или маркер. */
-+    unsigned int shader_source; /* EN: Source texture index. / RU: Индекс текстуры. */
- 
- 
-     /* EN: Prepare neutral options before reading the variant.
-      * RU: Инициализировать общие поля перед разбором варианта. */
-     FVM_DisplayFilter() : kind(0), passes(0), inner(false), knockout(false), composite(true),
-         on_top(false), clamp(false), preserve_alpha(false), blur_x(0), blur_y(0), distance(0), angle(0),
--        strength(1), divisor(1), bias(0), columns(0), rows(0), view_scale(), map_width(0), map_height(0)
-+        strength(1), divisor(1), bias(0), columns(0), rows(0), view_scale(), map_width(0), map_height(0), shader_extensions(),
-+        shader_coordinate(FVM_PBJ_GRID_NO_COORDINATE), shader_source(0)
-     {
-         const FVM_RasterColor transparent = {0, 0, 0, 0};
-         colors[0] = transparent;
-diff --git a/flashVM/src/render/display_filter_pixels.cpp b/flashVM/src/render/display_filter_pixels.cpp
-index b13cb252d2912a167764adba5f126967421600d8..14a18d0291ebe0bbb9a08321d2bd4d1a2768472d 100644
---- a/flashVM/src/render/display_filter_pixels.cpp
-+++ b/flashVM/src/render/display_filter_pixels.cpp
-@@ -56,7 +56,9 @@ FVM_Result fvm_display_filters(FVM_RasterSurface &layer, const fvm_detail::vecto
-     {
-         const FVM_DisplayFilter &filter = filters[index];
-         const bool pointwise = filter.kind == FVM_FILTER_CONVOLUTION || filter.kind == FVM_FILTER_COLOR_MATRIX;
--        FVM_Result result = filter.kind == FVM_FILTER_DISPLACEMENT ?
-+        FVM_Result result = filter.kind == FVM_FILTER_SHADER ?
-+            fvm_display_shader(layer, filter, available) :
-+            filter.kind == FVM_FILTER_DISPLACEMENT ?
-             fvm_display_displace(layer, filter, available, geometry) :
-             pointwise ? fvm_display_adjust(layer, filter, available) : fvm_display_shade(layer, filter, available);
-         if (result != FVM_OK)
-diff --git a/flashVM/src/render/display_filter_pixels.hpp b/flashVM/src/render/display_filter_pixels.hpp
-index c2cadc82b7aaf23b19890d6a6ccabaf60cc3bd0b..a23fdd7b957ed5aeb430be2de1888f1a42a63b85 100644
---- a/flashVM/src/render/display_filter_pixels.hpp
-+++ b/flashVM/src/render/display_filter_pixels.hpp
-@@ -51,6 +51,11 @@ FVM_Result fvm_display_displace(FVM_RasterSurface &surface, const FVM_DisplayFil
-     const FVM_PathBounds *geometry);
- 
- 
-+/* EN: Execute a detached, single-source PBJ layer filter into a staged raster.
-+ * RU: Исполнить независимый PBJ-фильтр слоя с одним источником в частный растр. */
-+FVM_Result fvm_display_shader(FVM_RasterSurface &surface, const FVM_DisplayFilter &filter, size_t available);
 +
 +
- /* EN: Clamp one finite arithmetic component to a straight byte.
-  * RU: Ограничить конечное значение компонента диапазоном байта. */
- inline unsigned char fvm_filter_byte(double value)
-diff --git a/flashVM/src/render/display_filter_shader.cpp b/flashVM/src/render/display_filter_shader.cpp
+ /* EN: Flatten declared inputs in the exact order used by the shared plan.
+  * RU: Развернуть входные объявления в точном порядке общего плана. */
+ FVM_Result gather_shader_uniforms(FVM_Object &data, const FVM_Pbj *program,
+@@ -238,7 +238,7 @@ FVM_Result gather_shader_uniforms(FVM_Object &data, const FVM_Pbj *program,
+         {
+             continue;
+         }
+-        const size_t count = uniform_width(param.type);
++        const size_t count = shader_uniform_width(param.type);
+         if (param.kind != FVM_PBJ_PARAMETER_INPUT || count == 0)
+         {
+             return FVM_UNSUPPORTED;
+diff --git a/flashVM/src/avm2/shader_job_uniforms.hpp b/flashVM/src/avm2/shader_job_uniforms.hpp
+index ba5c8c6cc4c525ff9558e5096e832521c4ca9373..752118d0553eaaee634f7491fd47f32df0bd9785 100644
+--- a/flashVM/src/avm2/shader_job_uniforms.hpp
++++ b/flashVM/src/avm2/shader_job_uniforms.hpp
+@@ -6,10 +6,16 @@
+ #define FVM_AVM2_SHADER_JOB_UNIFORMS_HPP
+ #include "byte_array.hpp"
+ #include "flashvm/pbj_grid.h"
++#include "flashvm/pbj_info.h"
+ 
+ namespace fvm_avm2
+ {
+ 
++/* EN: Return the ordered numeric cell count for a PBJ type (zero if unsupported).
++ * RU: Вернуть число упорядоченных числовых ячеек типа PBJ (ноль при неподдержке). */
++size_t shader_uniform_width(FVM_PbjType type);
++
++
+ /* [GC:] EN: Flatten finite numeric uniforms, including optional coordinates.
+  * RU: Развернуть конечные числовые параметры, включая необязательные координаты. */
+ FVM_Result gather_shader_uniforms(FVM_Object &data, const FVM_Pbj *program,
+diff --git a/flashVM/src/standard/clip_filter_state.cpp b/flashVM/src/standard/clip_filter_state.cpp
+index 5bdceed8965ec892adfc79173801fd5c042177b5..5e25996cd4b9d181d0c8ab50dfed7847cd622057 100644
+--- a/flashVM/src/standard/clip_filter_state.cpp
++++ b/flashVM/src/standard/clip_filter_state.cpp
+@@ -3,6 +3,8 @@
+  * RU: Хранение копий параметров фильтров в графе сцены только в виде чисел и ссылок.
+  */
+ #include "clip_filter_state.hpp"
++#include "clip_shader_state.hpp"
++#include "../core/object_root_scope.hpp"
+ #include "base_state.hpp"
+ #include "displacement_filter.hpp"
+ #include "movieclip_storage.hpp"
+@@ -84,6 +86,16 @@ FVM_Result store_filter(FVM_Context *context, const FVM_DisplayFilter &spec, FVM
+     {
+         return result;
+     }
++    FVM_ObjectRootScope root(context, data);
++    if (spec.kind == FVM_FILTER_SHADER)
++    {
++        const FVM_Result stored = fvm_clip_shader_store(*data, spec);
++        if (stored == FVM_OK)
++        {
++            *out = data;
++        }
++        return stored;
++    }
+     if (spec.kind == FVM_FILTER_DISPLACEMENT)
+     {
+         data->properties["displacement"] = number(FVM_FILTER_DISPLACEMENT);
+@@ -92,9 +104,10 @@ FVM_Result store_filter(FVM_Context *context, const FVM_DisplayFilter &spec, FVM
+         return FVM_OK;
+     }
+     unsigned long index = 0;
+-    const double fields[] = {spec.kind, spec.passes, spec.inner, spec.knockout, spec.composite, spec.on_top,
+-        spec.clamp, spec.preserve_alpha, spec.blur_x, spec.blur_y, spec.distance, spec.angle, spec.strength,
+-        spec.divisor, spec.bias, spec.columns, spec.rows, pack(spec.colors[0]), pack(spec.colors[1]),
++    const double fields[] = {static_cast<double>(spec.kind), static_cast<double>(spec.passes),
++        spec.inner ? 1.0 : 0.0, spec.knockout ? 1.0 : 0.0, spec.composite ? 1.0 : 0.0,
++        spec.on_top ? 1.0 : 0.0, spec.clamp ? 1.0 : 0.0, spec.preserve_alpha ? 1.0 : 0.0, spec.blur_x, spec.blur_y, spec.distance, spec.angle, spec.strength,
++        spec.divisor, spec.bias, static_cast<double>(spec.columns), static_cast<double>(spec.rows), pack(spec.colors[0]), pack(spec.colors[1]),
+         (double)spec.matrix.size(), (double)spec.stops.size()};
+     for (size_t i = 0; i < sizeof(fields) / sizeof(fields[0]); ++i)
+     {
+@@ -119,6 +132,10 @@ FVM_Result store_filter(FVM_Context *context, const FVM_DisplayFilter &spec, FVM
+ bool restore_filter(FVM_Object *data, FVM_DisplayFilter &spec, FVM_Object *&map)
+ {
+     map = 0;
++    if (data->properties.find("pbj_filter") != data->properties.end())
++    {
++        return fvm_clip_shader_restore(*data, spec) == FVM_OK;
++    }
+     if (data->properties.find("displacement") != data->properties.end())
+     {
+         spec.kind = FVM_FILTER_DISPLACEMENT;
+@@ -196,9 +213,26 @@ bool restore_filter(FVM_Object *data, FVM_DisplayFilter &spec, FVM_Object *&map)
+ FVM_Result fvm_clip_filter_store(FVM_Context *context, const fvm_detail::vector<FVM_DisplayFilter> &values,
+     FVM_Object *const *maps, FVM_Value &out)
+ {
++    if (values.size() > FVM_FILTER_MAX_COUNT)
++    {
++        return FVM_INVALID_ARGUMENT;
++    }
++    size_t shader_bytes = 0;
++    for (size_t i = 0; i < values.size(); ++i)
++    {
++        if (!fvm_clip_shader_admit(values[i], shader_bytes))
++        {
++            return FVM_OUT_OF_MEMORY;
++        }
++    }
+     FVM_Object *array = 0;
+     const unsigned long count = (unsigned long)values.size();
+     FVM_Result result = fvm_array_create_like(context, 0, count, &array);
++    if (result != FVM_OK)
++    {
++        return result;
++    }
++    FVM_ObjectRootScope root(context, array);
+     for (unsigned long i = 0; result == FVM_OK && i < count; ++i)
+     {
+         FVM_Object *data = 0;
+@@ -223,6 +257,7 @@ FVM_Result fvm_clip_filter_restore(FVM_Object *array, fvm_detail::vector<FVM_Dis
+     {
+         return FVM_INVALID_ARGUMENT;
+     }
++    size_t shader_bytes = 0;
+     for (unsigned long i = 0; i < array->indexed.size(); ++i)
+     {
+         const Slots::const_iterator slot = array->indexed.find(i);
+@@ -232,6 +267,10 @@ FVM_Result fvm_clip_filter_restore(FVM_Object *array, fvm_detail::vector<FVM_Dis
+         {
+             return FVM_INVALID_ARGUMENT;
+         }
++        if (!fvm_clip_shader_admit(filter, shader_bytes))
++        {
++            return FVM_INVALID_ARGUMENT;
++        }
+         out.push_back(filter);
+     }
+     return FVM_OK;
+diff --git a/flashVM/src/standard/clip_filters.cpp b/flashVM/src/standard/clip_filters.cpp
+index a84b333dbab2649b3ecbff4d0d3c3baa82a34bef..ded853cb7f865da860815e767c45038ecd0b2c7a 100644
+--- a/flashVM/src/standard/clip_filters.cpp
++++ b/flashVM/src/standard/clip_filters.cpp
+@@ -4,6 +4,8 @@
+  */
+ #include "clip_filters.hpp"
+ #include "clip_filter_state.hpp"
++#include "clip_shader_state.hpp"
++#include "../avm2/shader_filter_layer.hpp"
+ #include "blur.hpp"
+ #include "convolution.hpp"
+ #include "displacement_filter.hpp"
+@@ -55,6 +57,11 @@ FVM_Result read_filter(FVM_Context *context, FVM_Object *filter, FVM_DisplayFilt
+     double values[FVM_FILTER_MATRIX_VALUES];
+     known = true;
+     map = 0;
++    const FVM_Result shader = fvm_avm2::read_shader_layer(context, filter, out);
++    if (shader != FVM_NOT_FOUND)
++    {
++        return shader;
++    }
+     if (fvm_displacement_read(context, filter, out.displacement, map))
+     {
+         out.kind = FVM_FILTER_DISPLACEMENT;
+@@ -123,6 +130,10 @@ FVM_Result make_filter(FVM_Context *context, FVM_Object *factory, const FVM_Disp
+     FVM_Object *map, FVM_Object **out)
+ {
+     FVM_Object *klass = 0;
++    if (spec.kind == FVM_FILTER_SHADER)
++    {
++        return fvm_avm2::make_shader_layer(context, spec, out);
++    }
+     if (spec.kind == FVM_FILTER_DISPLACEMENT)
+     {
+         const FVM_Result result = private_object(factory, "DisplacementMapFilter", klass);
+@@ -205,6 +216,7 @@ FVM_Result read_array(FVM_Context *context, FVM_Object *array, fvm_detail::vecto
+             entries[count++] = slot->second;
+         }
+     }
++    size_t shader_bytes = 0;
+     for (unsigned int i = 0; i < count; ++i)
+     {
+         FVM_DisplayFilter spec;
+@@ -216,6 +228,10 @@ FVM_Result read_array(FVM_Context *context, FVM_Object *array, fvm_detail::vecto
+         }
+         if (known)
+         {
++            if (!fvm_clip_shader_admit(spec, shader_bytes))
++            {
++                return FVM_OUT_OF_MEMORY;
++            }
+             out.push_back(spec);
+         }
+     }
+diff --git a/flashVM/src/standard/clip_shader_state.cpp b/flashVM/src/standard/clip_shader_state.cpp
 new file mode 100644
-index 0000000000000000000000000000000000000000..e68f4ee66cdb05b40ea249dc5b2e2e2337a6df76
+index 0000000000000000000000000000000000000000..d279fb2c033fd5ae93e315decacec343bec79f02
 --- /dev/null
-+++ b/flashVM/src/render/display_filter_shader.cpp
-@@ -0,0 +1,154 @@
++++ b/flashVM/src/standard/clip_shader_state.cpp
+@@ -0,0 +1,142 @@
 +/* Copyright (c) 2026 bhgv
-+ * EN: Replay a single-source PBJ shader on a detached raster layer.
-+ * RU: Воспроизвести PBJ-шейдер одного источника над независимым растровым слоем.
++ * EN: Store and validate the portable layer's numeric PBJ snapshot.
++ * RU: Хранить и проверять числовой снимок PBJ переносимого слоя.
 + */
-+#include "display_filter_pixels.hpp"
-+#include <cstring>
-+#include <new>
++#include "clip_shader_state.hpp"
++#include "base_state.hpp"
++#include "movieclip_storage.hpp"
++#include "../swf/retained_bytes.hpp"
++#include <cfloat>
 +
 +namespace
 +{
-+/* EN: Own the decoder and compiled plan during the native replay.
-+ * RU: Владеть декодером и скомпилированным планом при нативном воспроизведении. */
-+struct FilterPlan
++using namespace fvm_movieclip_storage;
++
++const unsigned long code_slot = 0;       /* EN: Managed counted block. / RU: Управляемый блок. */
++const unsigned long first_uniform = 7;   /* EN: First flattened cell. / RU: Первая развёрнутая ячейка. */
++const double signed_min = -2147483648.0;  /* EN: Int32 lower bound. / RU: Нижний предел Int32. */
++const double signed_max = 2147483647.0;   /* EN: Int32 upper bound. / RU: Верхний предел Int32. */
++
++
++/* EN: Read a finite numeric slot in the specified inclusive interval.
++ * data is borrowed, index is the private field, value changes on success.
++ * RU: Прочитать конечную числовую ячейку в заданном интервале.
++ * data заимствован, index — закрытое поле, value меняется при успехе. */
++bool take(const FVM_Object &data, unsigned long index, double low, double high, double &value)
 +{
-+    FVM_Pbj *program;       /* EN: Decoder. / RU: Декодер. */
-+    FVM_PbjFloatPlan *plan; /* EN: CPU plan. / RU: CPU-план. */
-+
-+    /* EN: Start without ownership. / RU: Начать без владения. */
-+    FilterPlan() : program(0), plan(0) {}
-+
-+    /* EN: Release both allocations. / RU: Освободить оба выделения. */
-+    ~FilterPlan()
-+    {
-+        fvm_pbj_float_plan_destroy(plan);
-+        fvm_pbj_close(program);
-+    }
-+
-+private:
-+    /* EN: Decoder/plan ownership is unique. / RU: Владение уникально. */
-+    FilterPlan(const FilterPlan &);
-+    FilterPlan &operator=(const FilterPlan &);
-+};
-+
-+
-+/* EN: Check a positive product and admit the corresponding scratch bytes.
-+ * RU: Проверить положительное произведение и допустить байты буфера. */
-+bool reserve(size_t width, size_t height, size_t element_bytes, size_t &available, size_t &bytes)
-+{
-+    if (!width || !height || !element_bytes || width > available / element_bytes / height)
++    const Slots::const_iterator slot = data.indexed.find(index);
++    if (slot == data.indexed.end() || slot->second.type != FVM_VALUE_NUMBER ||
++        !(slot->second.number >= low && slot->second.number <= high))
 +    {
 +        return false;
 +    }
-+    bytes = width * height * element_bytes;
-+    available -= bytes;
++    value = slot->second.number;
 +    return true;
 +}
 +}
 +
 +
-+/* EN/RU: See display_filter_pixels.hpp. / См. display_filter_pixels.hpp. */
-+FVM_Result fvm_display_shader(FVM_RasterSurface &surface, const FVM_DisplayFilter &filter, size_t available)
-+try
++/* EN/RU: See clip_shader_state.hpp. / См. clip_shader_state.hpp. */
++bool fvm_clip_shader_admit(const FVM_DisplayFilter &spec, size_t &used)
 +{
-+    if (!surface.pixels || !surface.width || !surface.height ||
-+        surface.width > 4096 || surface.height > 4096 ||
-+        surface.stride / 4 < surface.width ||
-+        surface.height > static_cast<size_t>(-1) / surface.stride ||
-+        filter.shader_code.empty() || filter.shader_code.size() > FVM_PBJ_MAX_BYTES ||
-+        filter.shader_input.size() > FVM_PBJ_FLOAT_INPUTS)
++    if (spec.kind != FVM_FILTER_SHADER)
++    {
++        return true;
++    }
++    if (used > FVM_FILTER_MAX_LIST_BYTES ||
++        spec.shader_code.empty() || spec.shader_code.size() > FVM_FILTER_MAX_LIST_BYTES - used ||
++        spec.shader_input.size() > FVM_PBJ_FLOAT_INPUTS ||
++        spec.shader_input.size() > (FVM_FILTER_MAX_LIST_BYTES - used - spec.shader_code.size()) / sizeof(double))
++    {
++        return false;
++    }
++    used += spec.shader_code.size() + spec.shader_input.size() * sizeof(double);
++    return true;
++}
++
++
++/* [GC:] EN/RU: See clip_shader_state.hpp. / См. clip_shader_state.hpp. */
++FVM_Result fvm_clip_shader_store(FVM_Object &data, const FVM_DisplayFilter &spec)
++{
++    size_t used = 0;
++    if (!fvm_clip_shader_admit(spec, used))
 +    {
 +        return FVM_INVALID_ARGUMENT;
 +    }
-+    /* EN: Use the current nonzero-alpha coverage as the source window in
-+     * raster coordinates. An empty layer has no finite filter domain.
-+     * RU: Использовать текущее ненулевое альфа-покрытие как окно источника
-+     * в координатах растра. Пустой слой не имеет конечной области фильтра. */
-+    const FVM_FilterRect bounds = fvm_filter_bounds(surface);
-+    if (bounds.left >= bounds.right || bounds.top >= bounds.bottom)
-+    {
-+        return FVM_OK;
-+    }
-+
-+    FilterPlan decoded;
-+    FVM_Result status = fvm_pbj_open(filter.shader_code.begin(), filter.shader_code.size(),
-+        &decoded.program, 0);
-+    FVM_PbjFloatInfo info;
-+    if (status == FVM_OK)
-+    {
-+        status = fvm_pbj_number_plan_create_profile(decoded.program,
-+            FVM_PBJ_NUMBER_SAMPLED | FVM_PBJ_NUMBER_ZERO_OUTPUT, &decoded.plan, &info);
-+    }
++    /* EN: Runtime graph encoding, not a compiled asset in source control.
++     * RU: Кодирование графа во время исполнения, не бинарный ресурс в Git. */
++    FVM_Result status = fvm_swf::store_block(data.owner, &data, code_slot,
++        spec.shader_code.begin(), spec.shader_code.size());
 +    if (status != FVM_OK)
 +    {
 +        return status;
 +    }
-+    if (info.output_count < 3 || info.output_count > 4 ||
-+        fvm_pbj_float_texture_channels(decoded.plan, filter.shader_source) != 4 ||
-+        info.input_count != filter.shader_input.size())
++    data.properties["pbj_filter"] = number(FVM_FILTER_SHADER);
++    data.indexed[1] = number(spec.shader_extensions.left);
++    data.indexed[2] = number(spec.shader_extensions.top);
++    data.indexed[3] = number(spec.shader_extensions.right);
++    data.indexed[4] = number(spec.shader_extensions.bottom);
++    data.indexed[5] = number(spec.shader_coordinate == FVM_PBJ_GRID_NO_COORDINATE ?
++        -1.0 : static_cast<double>(spec.shader_coordinate));
++    data.indexed[6] = number(spec.shader_source);
++    for (size_t i = 0; i < spec.shader_input.size(); ++i)
++    {
++        data.indexed[first_uniform + static_cast<unsigned long>(i)] = number(spec.shader_input[i]);
++    }
++    return FVM_OK;
++}
++
++
++/* EN/RU: See clip_shader_state.hpp. / См. clip_shader_state.hpp. */
++FVM_Result fvm_clip_shader_restore(const FVM_Object &data, FVM_DisplayFilter &spec)
++{
++    const Properties::const_iterator tag = data.properties.find("pbj_filter");
++    const Slots::const_iterator code = data.indexed.find(code_slot);
++    if (tag == data.properties.end() || tag->second.type != FVM_VALUE_NUMBER ||
++        tag->second.number != FVM_FILTER_SHADER || code == data.indexed.end() || data.indexed.size() < first_uniform ||
++        data.indexed.size() - first_uniform > FVM_PBJ_FLOAT_INPUTS)
 +    {
 +        return FVM_INVALID_ARGUMENT;
 +    }
-+    /* EN: Initial detached-layer profile has one explicitly bound RGBA input.
-+     * RU: Начальный профиль независимого слоя имеет один явно заданный RGBA-вход. */
-+    for (unsigned int index = 0; index < 256; ++index)
-+    {
-+        if (index != filter.shader_source && fvm_pbj_float_texture_channels(decoded.plan, index))
-+        {
-+            return FVM_UNSUPPORTED;
-+        }
-+    }
-+
-+    FVM_RasterSurface source = {surface.pixels + bounds.top * surface.stride + bounds.left * 4U,
-+        bounds.right - bounds.left, bounds.bottom - bounds.top, surface.stride};
-+    const size_t source_bytes = (source.height - 1) * source.stride + source.width * 4U;
-+    FVM_PbjFilterGrid grid;
-+    status = fvm_pbj_filter_extended_grid(source.width, source.height, &filter.shader_extensions,
-+        surface.width, surface.height, bounds.left, bounds.top, &grid);
++    FVM_Result status = fvm_swf::load_block(code->second, FVM_FILTER_MAX_LIST_BYTES, spec.shader_code);
 +    if (status != FVM_OK)
 +    {
 +        return status;
 +    }
-+    size_t target_bytes = 0, texture_bytes = 0, output_bytes = 0;
-+    if (!reserve(surface.width, surface.height, 4, available, target_bytes) ||
-+        (grid.width && grid.height &&
-+            (!reserve(source.width, source.height, 4 * sizeof(float), available, texture_bytes) ||
-+             !reserve(grid.width, grid.height, info.output_count * sizeof(float), available, output_bytes))))
++    int32_t *const margins[] = {&spec.shader_extensions.left, &spec.shader_extensions.top,
++        &spec.shader_extensions.right, &spec.shader_extensions.bottom};
++    for (unsigned long i = 0; i < 4; ++i)
 +    {
-+        return FVM_OUT_OF_MEMORY;
-+    }
-+    /* EN: Start with a clear isolated plane so negative extensions remove old
-+     * coverage. Publish only after the C service completes the whole grid.
-+     * RU: Начать с прозрачного слоя, чтобы отрицательные поля убрали прежнее
-+     * покрытие. Опубликовать только после исполнения всей сетки C-сервисом. */
-+    fvm_detail::vector<unsigned char> target(target_bytes);
-+    fvm_detail::vector<float> texture(texture_bytes / sizeof(float));
-+    fvm_detail::vector<float> output(output_bytes / sizeof(float));
-+    std::memset(target.begin(), 0, target.size());
-+    FVM_RasterSurface dest = {target.begin(), surface.width, surface.height,
-+        static_cast<size_t>(surface.width) * 4U};
-+    FVM_PbjFilterRender request = {};
-+    request.plan = decoded.plan;
-+    request.input = filter.shader_input.begin();
-+    request.input_count = filter.shader_input.size();
-+    request.coordinate = filter.shader_coordinate;
-+    request.source_index = filter.shader_source;
-+    request.extensions = filter.shader_extensions;
-+    request.x = bounds.left;
-+    request.y = bounds.top;
-+    request.transparent = 1;
-+    status = fvm_pbj_filter_render_rgba8(&request, &source, source_bytes, &dest, target_bytes,
-+        texture.begin(), texture.size(), output.begin(), output.size());
-+    if (status == FVM_OK)
-+    {
-+        for (size_t row = 0; row < surface.height; ++row)
++        double value = 0;
++        if (!take(data, i + 1, signed_min, signed_max, value) ||
++            static_cast<int32_t>(value) != value)
 +        {
-+            std::memcpy(surface.pixels + row * surface.stride, dest.pixels + row * dest.stride, dest.stride);
++            return FVM_INVALID_ARGUMENT;
 +        }
++        *margins[i] = static_cast<int32_t>(value);
 +    }
-+    return status;
-+}
-+catch (const std::bad_alloc &)
-+{
-+    return FVM_OUT_OF_MEMORY;
-+}
-diff --git a/flashVM/src/render/movie_raster_cache_key.inc b/flashVM/src/render/movie_raster_cache_key.inc
-index e7586fa736b87d044f40ee25206b11cb80e017f9..23620127aa2555ce6b09a898199c76a21868683e 100644
---- a/flashVM/src/render/movie_raster_cache_key.inc
-+++ b/flashVM/src/render/movie_raster_cache_key.inc
-@@ -229,6 +229,19 @@ void key_filter(PaintKey &key, const FVM_DisplayFilter &filter)
-     }
-     key.scalar(filter.matrix.size());
-     key.append(filter.matrix.begin(), filter.matrix.size() * sizeof(double));
-+    if (filter.kind == FVM_FILTER_SHADER)
++    double coordinate = 0;
++    double source = 0;
++    const size_t count = data.indexed.size() - first_uniform;
++    if (!take(data, 5, -1, FVM_PBJ_FLOAT_INPUTS, coordinate) ||
++        static_cast<int>(coordinate) != coordinate ||
++        (coordinate != -1 && coordinate + 2 > count) ||
++        !take(data, 6, 0, 255, source) || static_cast<unsigned int>(source) != source)
 +    {
-+        key.scalar(filter.shader_code.size());
-+        key.append(filter.shader_code.begin(), filter.shader_code.size());
-+        key.scalar(filter.shader_input.size());
-+        key.append(filter.shader_input.begin(), filter.shader_input.size() * sizeof(double));
-+        key.scalar(filter.shader_coordinate);
-+        key.scalar(filter.shader_source);
-+        key.scalar(filter.shader_extensions.left);
-+        key.scalar(filter.shader_extensions.top);
-+        key.scalar(filter.shader_extensions.right);
-+        key.scalar(filter.shader_extensions.bottom);
++        return FVM_INVALID_ARGUMENT;
 +    }
-     if (filter.kind == FVM_FILTER_DISPLACEMENT)
-     {
-         const FVM_Displacement &map = filter.displacement;
-diff --git a/flashVM/src/render/movie_raster_filter_region.inc b/flashVM/src/render/movie_raster_filter_region.inc
-index 3de488f8f979fcf6a8c242b4c5aa67f105e3abdb..8466a9be6b9240043d267533fcdf7345d49572ad 100644
---- a/flashVM/src/render/movie_raster_filter_region.inc
-+++ b/flashVM/src/render/movie_raster_filter_region.inc
-@@ -121,6 +121,19 @@ void filter_coverage(FVM_PathBounds &box, const fvm_detail::vector<FVM_DisplayFi
-     for (size_t i = 0; i < filters.size(); ++i)
-     {
-         const FVM_DisplayFilter &filter = filters[i];
-+        if (filter.kind == FVM_FILTER_SHADER)
++    spec.shader_coordinate = coordinate == -1 ? FVM_PBJ_GRID_NO_COORDINATE : static_cast<size_t>(coordinate);
++    spec.shader_source = static_cast<unsigned int>(source);
++    for (unsigned long i = 0; i < count; ++i)
++    {
++        double cell = 0;
++        if (!take(data, first_uniform + i, -FLT_MAX, FLT_MAX, cell))
 +        {
-+            /* EN: Expand only positive margins for conservative allocation.
-+             * Cropping happens at the filter's actual pixel publication.
-+             * RU: Для консервативного выделения учесть лишь положительные поля.
-+             * Обрезка выполняется при фактической публикации пикселей фильтра. */
-+            const FVM_PbjFilterExtensions &ext = filter.shader_extensions;
-+            box.x_min -= ext.left > 0 ? ext.left : 0;
-+            box.y_min -= ext.top > 0 ? ext.top : 0;
-+            box.x_max += ext.right > 0 ? ext.right : 0;
-+            box.y_max += ext.bottom > 0 ? ext.bottom : 0;
-+            continue;
++            return FVM_INVALID_ARGUMENT;
 +        }
-         if (filter.kind == FVM_FILTER_DISPLACEMENT || filter.kind == FVM_FILTER_COLOR_MATRIX ||
-             filter.kind == FVM_FILTER_CONVOLUTION)
-         {
-@@ -213,11 +226,13 @@ bool effect_tile(const PaintGroup &group, const FVM_RasterSurface &target,
-     int x, int y, bool in_layer, size_t budget, bool leaf, FilterTile &tile, FVM_PathBounds &geometry)
- {
-     bool mapped = false;
--    for (size_t i = 0; i < group.filters.size() && !mapped; ++i)
-+    bool shader = false;
-+    for (size_t i = 0; i < group.filters.size(); ++i)
-     {
--        mapped = !group.filters[i].map_pixels.empty();
-+        mapped = mapped || !group.filters[i].map_pixels.empty();
-+        shader = shader || group.filters[i].kind == FVM_FILTER_SHADER;
-     }
--    const bool full_source = mapped || (leaf && !group.filters.empty());
-+    const bool full_source = mapped || shader || (leaf && !group.filters.empty());
-     if (!full_source && !(leaf && group.cache))
-     {
-         return false;
-diff --git a/flashVM/src/render/movie_raster_groups.inc b/flashVM/src/render/movie_raster_groups.inc
-index 679a175ca8ab50eb239bb9af20ce35cb94ec4658..e824d2cb3ad99ab06bb5c809d7fae2d80a0c8868 100644
---- a/flashVM/src/render/movie_raster_groups.inc
-+++ b/flashVM/src/render/movie_raster_groups.inc
-@@ -40,6 +40,16 @@ FVM_Result record_group(FVM_MovieRaster *owner, FVM_MovieRaster *const *masks, s
-         {
-             bytes += (*filters)[i].matrix.size() * sizeof(double) + (*filters)[i].stops.size() * sizeof(FVM_FilterStop);
-             bytes += (*filters)[i].map_pixels.size();
-+            if ((*filters)[i].kind == FVM_FILTER_SHADER)
-+            {
-+                const FVM_DisplayFilter &shader = (*filters)[i];
-+                if (shader.shader_code.size() > FVM_PBJ_MAX_BYTES ||
-+                    shader.shader_input.size() > FVM_PBJ_FLOAT_INPUTS)
-+                {
-+                    return FVM_INVALID_ARGUMENT;
-+                }
-+                bytes += shader.shader_code.size() + shader.shader_input.size() * sizeof(double);
-+            }
-         }
-     }
-     if (bytes > max_recording_bytes - *owner->budget_used)
-@@ -367,13 +377,24 @@ static FVM_Result draw_effect_group(const PaintGroup &group, FVM_RasterSurface *
-     {
-         return FVM_OK;
-     }
-+    bool shader = false;
-+    for (size_t i = 0; i < group.filters.size(); ++i)
-+    {
-+        shader = shader || group.filters[i].kind == FVM_FILTER_SHADER;
++        spec.shader_input.push_back(cell);
 +    }
-+    if (shader && !tiled)
-+    {
-+        /* EN: The Shader source must not change when a work plane fails.
-+         * RU: Источник Shader не должен меняться при отказе рабочего растра. */
-+        return area(measure_paints(*group.content).coverage) ? FVM_OUT_OF_MEMORY : FVM_OK;
-+    }
-     if (group.cache_only && !tiled)
-     {
-         return FVM_NOT_FOUND;
-     }
-     const bool outside = tile.x < 0 || tile.y < 0 || tile.width > tile.visible.right - tile.visible.left ||
-         tile.height > tile.visible.bottom - tile.visible.top;
--    if (!outside || !leaf || group.filters.empty() || area(geometry))
-+    if (shader || !outside || !leaf || group.filters.empty() || area(geometry))
-     {
-         return draw_effect_tile(group, target, x, y, budget, in_layer, tile, geometry);
-     }
-diff --git a/flashVM/tests/display_shader_filter.cpp b/flashVM/tests/display_shader_filter.cpp
++    spec.kind = FVM_FILTER_SHADER;
++    size_t used = 0;
++    return fvm_clip_shader_admit(spec, used) ? FVM_OK : FVM_INVALID_ARGUMENT;
++}
+diff --git a/flashVM/src/standard/clip_shader_state.hpp b/flashVM/src/standard/clip_shader_state.hpp
 new file mode 100644
-index 0000000000000000000000000000000000000000..ecc134c7b40c576ab1f1501c7ec852e458ae4145
+index 0000000000000000000000000000000000000000..77af06a014f8647c053a19e4f118f700b886b658
 --- /dev/null
-+++ b/flashVM/tests/display_shader_filter.cpp
-@@ -0,0 +1,170 @@
++++ b/flashVM/src/standard/clip_shader_state.hpp
+@@ -0,0 +1,30 @@
 +/* Copyright (c) 2026 bhgv
-+ * EN: Native detached ShaderFilter raster layer, extent and cache regression.
-+ * RU: Регрессия независимого растрового слоя ShaderFilter, размеров и кэша.
++ * EN: Portable managed record of detached display shader parameters.
++ * RU: Переносимая управляемая запись параметров независимого шейдера сцены.
 + */
-+#include "../src/render/display_filter_pixels.hpp"
-+#include "../src/render/movie_raster.hpp"
-+#include "../src/render/movie_raster_cache.hpp"
-+#include <cstdio>
-+#include <cstdlib>
-+#include <cstring>
-+
-+namespace
-+{
-+/* EN: Stop on a failed invariant. / RU: Завершить тест при нарушении условия. */
-+void expect(bool success, const char *description)
-+{
-+    if (!success)
-+    {
-+        std::fprintf(stderr, "display shader: %s\n", description);
-+        std::exit(EXIT_FAILURE);
-+    }
-+}
++#ifndef FVM_CLIP_SHADER_STATE_HPP
++#define FVM_CLIP_SHADER_STATE_HPP
++#include "../render/display_effects.hpp"
++#include "flashvm/value.h"
 +
 +
-+/* EN: Create an original nearest-sample shader, optionally force opaque alpha.
-+ * RU: Создать оригинальный шейдер ближайшей выборки, при необходимости
-+ * принудительно установить полную альфу. */
-+FVM_DisplayFilter shader(bool alpha)
-+{
-+    const unsigned char code[] = {
-+        FVM_PBJ_OP_VERSION, 1, 0, 0, 0,
-+        FVM_PBJ_OP_PARAMETER, 1, 2, 0, 0, 12, '_', 'O', 'u', 't', 'C', 'o', 'o', 'r', 'd', 0,
-+        FVM_PBJ_OP_PARAMETER, 2, 4, 1, 0, 15, 'o', 'u', 't', 0,
-+        FVM_PBJ_OP_TEXTURE, 7, 4, 's', 'r', 'c', 0,
-+        FVM_PBJ_OP_SAMPLE_NEAREST, 1, 0, 0xf0, 0, 0, 0x10, 7
-+    };
-+    const unsigned char opaque[] = {FVM_PBJ_OP_LOAD, 1, 0, 0x10, 0x3f, 0x80, 0, 0};
-+    FVM_DisplayFilter filter;
-+    filter.kind = FVM_FILTER_SHADER;
-+    filter.shader_code.assign(code, code + sizeof(code));
-+    if (alpha)
-+    {
-+        for (size_t i = 0; i < sizeof(opaque); ++i)
-+        {
-+            filter.shader_code.push_back(opaque[i]);
-+        }
-+    }
-+    filter.shader_input.resize(2);
-+    filter.shader_coordinate = 0;
-+    filter.shader_source = 7;
-+    filter.shader_extensions.left = 1;
-+    filter.shader_extensions.right = 2;
-+    return filter;
-+}
++/* EN: Admit copied PBJ bytes and exact numeric cells in the list budget.
++ * used receives the increased native payload size only on success.
++ * RU: Допустить копии PBJ и точных числовых ячеек в бюджет списка.
++ * used увеличивается на размер нативной нагрузки только при успехе. */
++bool fvm_clip_shader_admit(const FVM_DisplayFilter &spec, size_t &used);
 +
 +
-+/* EN: Check padding, growth, negative crop and rejection without publication.
-+ * RU: Проверить заполнение строк, рост, отрицательную обрезку и отказ без публикации. */
-+void layer()
-+{
-+    unsigned char pixels[44];
-+    std::memset(pixels, 0, sizeof(pixels));
-+    pixels[20] = pixels[21] = pixels[42] = pixels[43] = 77;
-+    pixels[8] = pixels[11] = 255;
-+    FVM_RasterSurface surface = {pixels, 5, 2, 22};
-+    FVM_DisplayFilter filter = shader(true);
-+    unsigned char original[44];
-+    std::memcpy(original, pixels, sizeof(pixels));
-+    expect(fvm_display_shader(surface, filter, 1) == FVM_OUT_OF_MEMORY &&
-+        !std::memcmp(original, pixels, sizeof(pixels)), "scratch refusal preserves surface");
-+    expect(fvm_display_shader(surface, filter, 1024) == FVM_OK &&
-+        pixels[3] == 0 && pixels[7] == 255 && pixels[8] == 255 && pixels[11] == 255 &&
-+        pixels[15] == 255 && pixels[19] == 255 && pixels[20] == 77 && pixels[43] == 77,
-+        "asymmetric extension expands isolated pixels and preserves padding");
-+    filter = shader(false);
-+    filter.shader_extensions.left = -1;
-+    filter.shader_extensions.right = -2;
-+    expect(fvm_display_shader(surface, filter, 1024) == FVM_OK &&
-+        !pixels[7] && pixels[8] == 255 && pixels[11] == 255 && !pixels[15] && !pixels[19],
-+        "negative extent clears cropped old pixels");
-+    filter.shader_extensions.left = -2;
-+    expect(fvm_display_shader(surface, filter, 1024) == FVM_OK && !pixels[11] &&
-+        pixels[20] == 77, "empty extent clears layer, not padding");
-+}
++/* [GC:] EN: Encode spec in an unpublished owner-local record data; no live Shader
++ * reference is retained. The caller roots data and discards it on failure.
++ * RU: Кодировать spec в неопубликованной записи владельца data; без живой
++ * ссылки Shader. Вызывающий удерживает data и отбрасывает при отказе. */
++FVM_Result fvm_clip_shader_store(FVM_Object &data, const FVM_DisplayFilter &spec);
 +
 +
-+#if !defined(NO_GRAPHICS)
-+/* EN: Build a filled one-pixel rectangle at an explicit horizontal location.
-+ * RU: Создать прямоугольник в один пиксель с заданной горизонтальной координатой. */
-+FVM_Path *pixel_path(double x)
-+{
-+    FVM_Path *path = 0;
-+    expect(fvm_path_create(&path) == FVM_OK, "create rectangle");
-+    const double points[4][2] = {{x, 1}, {x + 1, 1}, {x + 1, 2}, {x, 2}};
-+    FVM_PathCommand command;
-+    std::memset(&command, 0, sizeof(command));
-+    for (unsigned int i = 0; i < 4; ++i)
-+    {
-+        command.verb = i ? FVM_PATH_LINE : FVM_PATH_MOVE;
-+        command.x[0] = points[i][0];
-+        command.y[0] = points[i][1];
-+        expect(fvm_path_add(path, &command) == FVM_OK, "add rectangle vertex");
-+    }
-+    command.verb = FVM_PATH_CLOSE;
-+    expect(fvm_path_add(path, &command) == FVM_OK, "close rectangle");
-+    return path;
-+}
-+
-+
-+/* EN: Replay an offscreen source with an extended visible filter and verify
-+ * cache reuse and invalidation on modified shader bytes.
-+ * RU: Воспроизвести источник за экраном с видимым расширенным фильтром,
-+ * проверить попадание кэша и инвалидирование при изменении PBJ. */
-+void recording()
-+{
-+    const FVM_RasterColor transparent = {0, 0, 0, 0};
-+    const FVM_RasterColor red = {255, 0, 0, 255};
-+    FVM_Path *path = pixel_path(-1);
-+    FVM_RasterCache *cache = fvm_raster_cache_create(0);
-+    expect(cache != 0, "create raster cache");
-+    unsigned char pixels[4 * 3 * 4];
-+    FVM_RasterSurface surface = {pixels, 4, 3, 16};
-+    for (unsigned int pass = 0; pass < 3; ++pass)
-+    {
-+        FVM_MovieRaster *owner = fvm_movie_raster_create(4, 3, transparent);
-+        FVM_MovieRaster *group = 0;
-+        fvm_detail::vector<FVM_DisplayFilter> filters;
-+        filters.push_back(shader(pass != 2));
-+        expect(owner && fvm_movie_raster_effect(owner, FVM_BLEND_NORMAL, filters,
-+            &group, cache, false) == FVM_OK &&
-+            fvm_movie_raster_path(group, path, red, 0, 0, false) == FVM_OK &&
-+            fvm_movie_raster_draw(owner, &surface) == FVM_OK, "replay detached shader group");
-+        expect(pixels[19] == (pass == 2 ? 0 : 255) &&
-+            pixels[23] == (pass == 2 ? 0 : 255) && !pixels[27],
-+            "offscreen source expands into viewport, changed code invalidates cache");
-+        expect(fvm_raster_cache_hits(cache) == (pass ? 1UL : 0UL), "cache identity includes shader bytes");
-+        fvm_movie_raster_destroy(owner);
-+    }
-+    /* EN: A required oversized work plane must not silently use the viewport.
-+     * RU: Слишком большой обязательный слой не должен подменяться окном. */
-+    FVM_MovieRaster *owner = fvm_movie_raster_create(4, 3, transparent);
-+    FVM_MovieRaster *group = 0;
-+    fvm_detail::vector<FVM_DisplayFilter> oversized;
-+    FVM_DisplayFilter large = shader(true);
-+    large.shader_extensions.right = 5000;
-+    oversized.push_back(large);
-+    expect(owner && fvm_movie_raster_effect(owner, FVM_BLEND_NORMAL, oversized,
-+        &group, 0, false) == FVM_OK &&
-+        fvm_movie_raster_path(group, path, red, 0, 0, false) == FVM_OK &&
-+        fvm_movie_raster_draw(owner, &surface) == FVM_OUT_OF_MEMORY,
-+        "oversized required plane fails, no viewport fallback");
-+    fvm_movie_raster_destroy(owner);
-+    fvm_path_destroy(path);
-+    fvm_raster_cache_release(cache);
-+}
++/* EN: Decode the owner-local record into fresh detached spec. Return status
++ * without running ActionScript; discard spec on failure.
++ * RU: Прочитать запись владельца в новый независимый spec. Вернуть статус
++ * без запуска ActionScript; при отказе отбросить spec. */
++FVM_Result fvm_clip_shader_restore(const FVM_Object &data, FVM_DisplayFilter &spec);
 +#endif
-+}
-+
-+
-+/* EN: Exercise both paths when a renderer is compiled.
-+ * RU: Проверить оба пути при наличии рендерера. */
-+int main()
+diff --git a/flashVM/tests/display_shader_filter.cpp b/flashVM/tests/display_shader_filter.cpp
+index ecc134c7b40c576ab1f1501c7ec852e458ae4145..87b7cdb16b2063e5c2ff49957aa783483ef77f4d 100644
+--- a/flashVM/tests/display_shader_filter.cpp
++++ b/flashVM/tests/display_shader_filter.cpp
+@@ -5,6 +5,10 @@
+ #include "../src/render/display_filter_pixels.hpp"
+ #include "../src/render/movie_raster.hpp"
+ #include "../src/render/movie_raster_cache.hpp"
++#include "../src/standard/clip_filter_state.hpp"
++#include "../src/core/object_root_scope.hpp"
++#include "../src/standard/movieclip_storage.hpp"
++#include "flashvm/gc.h"
+ #include <cstdio>
+ #include <cstdlib>
+ #include <cstring>
+@@ -84,6 +88,56 @@ void layer()
+ }
+ 
+ 
++/* [GC:] EN: Round-trip a portable owner record. Check exact numeric fields,
++ * independence from the source vector, malformed slots and aggregate budget.
++ * context belongs to the calling thread and remains alive for this function.
++ * RU: Сохранить и прочитать переносимую запись владельца. Проверить точные поля,
++ * независимость от исходного вектора, ошибочные ячейки и общий лимит.
++ * context принадлежит вызывающему потоку и жив в течение вызова. */
++void scene_record(FVM_Context *context)
 +{
-+    layer();
-+#if !defined(NO_GRAPHICS)
-+    recording();
-+#endif
-+    std::puts("Detached ShaderFilter: layer, crop, budget, offscreen and cache passed");
-+    return 0;
++    using namespace fvm_movieclip_storage;
++    FVM_DisplayFilter filter = shader(false);
++    filter.shader_extensions.left = -2147483647 - 1;
++    filter.shader_extensions.right = 2147483647;
++    filter.shader_input[1] = 0.125;
++    fvm_detail::vector<FVM_DisplayFilter> values;
++    values.push_back(filter);
++    FVM_Object *maps[FVM_FILTER_MAX_COUNT] = {0};
++    FVM_Value saved;
++    expect(fvm_clip_filter_store(context, values, maps, saved) == FVM_OK, "store shader record");
++    FVM_ObjectRootScope root(context, saved.object);
++    values[0].shader_code.clear();
++    values[0].shader_input[1] = 3.0;
++    expect(fvm_gc_collect(context, 0) == FVM_OK, "collect with rooted portable shader record");
++    fvm_detail::vector<FVM_DisplayFilter> restored;
++    expect(fvm_clip_filter_restore(saved.object, restored, maps) == FVM_OK && restored.size() == 1 &&
++        restored[0].shader_code.size() == filter.shader_code.size() &&
++        !std::memcmp(restored[0].shader_code.begin(), filter.shader_code.begin(), filter.shader_code.size()) &&
++        restored[0].shader_input[1] == 0.125 && restored[0].shader_coordinate == 0 &&
++        restored[0].shader_source == 7 &&
++        restored[0].shader_extensions.left == filter.shader_extensions.left &&
++        restored[0].shader_extensions.right == filter.shader_extensions.right,
++        "round-trip exact independent PBJ record");
++    FVM_Object *record = saved.object->indexed.find(0)->second.object;
++    record->indexed[5] = number(1);
++    restored.clear();
++    expect(fvm_clip_filter_restore(saved.object, restored, maps) == FVM_INVALID_ARGUMENT,
++        "reject truncated coordinate pair in restored record");
++    record->indexed[5] = number(0);
++    record->indexed[6] = number(7.5);
++    expect(fvm_clip_filter_restore(saved.object, restored, maps) == FVM_INVALID_ARGUMENT,
++        "reject fractional source index");
++    filter.shader_code.resize(FVM_FILTER_MAX_LIST_BYTES / 2);
++    values.clear();
++    values.push_back(filter);
++    values.push_back(filter);
++    FVM_Value rejected = number(17);
++    expect(fvm_clip_filter_store(context, values, maps, rejected) == FVM_OUT_OF_MEMORY &&
++        rejected.type == FVM_VALUE_NUMBER && rejected.number == 17, "aggregate budget before publication");
 +}
++
++
+ #if !defined(NO_GRAPHICS)
+ /* EN: Build a filled one-pixel rectangle at an explicit horizontal location.
+  * RU: Создать прямоугольник в один пиксель с заданной горизонтальной координатой. */
+@@ -162,9 +216,17 @@ void recording()
+ int main()
+ {
+     layer();
++    FVM_Config config;
++    FVM_Runtime *runtime = 0;
++    FVM_Context *context = 0;
++    expect(fvm_config_init(&config) == FVM_OK && fvm_runtime_create(&config, &runtime) == FVM_OK &&
++        fvm_context_create(runtime, &context) == FVM_OK, "create managed scene owner");
++    scene_record(context);
++    fvm_context_destroy(context);
++    fvm_runtime_destroy(runtime);
+ #if !defined(NO_GRAPHICS)
+     recording();
+ #endif
+-    std::puts("Detached ShaderFilter: layer, crop, budget, offscreen and cache passed");
++    std::puts("Detached ShaderFilter: layer, crop, scene record, budget, offscreen and cache passed");
+     return 0;
+ }
