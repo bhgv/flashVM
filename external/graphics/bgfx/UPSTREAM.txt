@@ -1,0 +1,16 @@
+# Upstream source inventory / Перечень исходников upstream
+
+Repository / Репозиторий: https://github.com/bkaradzic/bgfx
+Revision / Коммит: 991098b5e9bd56d09c09c8d97ed144b098557d86
+
+Original upstream SHA-256 / SHA-256 исходных файлов (local edits allowed / допустимы локальные правки):
+
+ac2e0d253b1584316a36a0fae1d4407fa3ebcb15f27021ab479b23d27f0c9c08  LICENSE
+5d5ed2090917c27100bf772016a56aafa459b50dcf29033239c96ec616b6f560  include/bgfx/c99/bgfx.h
+5c66590d3b6a6310c809b933c54c191c3ac96f9c6150b58319111868e5cd9b81  include/bgfx/defines.h
+7adca105f8dfbcd490f5a4e1c5179c69962f3cfc24d00d9c48ed8476328dd5e7  scripts/bgfx.idl
+a735ec739eb48f044e834566df1b2267f6801a84d7e35cc50d28ffd73614e586  scripts/temp.bgfx.h
+d729530c0ebf5f459021e682ae97114b3ee1db00fa89590394840eb6c053d416  scripts/temp.defines.h
+
+Scope / Объём: C99 admission headers and provenance only; no linked renderer.
+Только заголовки проверки C99 и сведения об источнике; рендерер не линкуется.

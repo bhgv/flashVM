@@ -4,6 +4,10 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2689 — R17 preparation · directly vendored C99 interface subset
+
+[Source inventory and audit](../../external/graphics/README.md). Replace the three graphics Git links with the actual headers, IDL/templates and licenses used at this stage. CMake 3.10.3 standalone source export, local-header edits, missing-file diagnostics and the FlashVM component target pass. No linked renderer, full source-only implementation import or ANGLE provider yet. R14 and R17 remain open.
+
 ## 0.2688 — R14 · Managed AS3 staging textures
 
 [AS3 textures](AVM2_STAGE3D_TEXTURES.md) · [Layout](FVM_GRAPHICS_TEXTURE_LAYOUT.md). Managed Texture/CubeTexture, BitmapData and BGRA ByteArray upload, exact mip layout query, shared C API and owner lease. ATF, sampling, render-to-texture, premultiplied-alpha compatibility and GPU remain open.

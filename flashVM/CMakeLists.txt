@@ -28,7 +28,7 @@ include(cmake/BuildDefinitions.cmake)
 include(../external/Dependencies.cmake)
 # EN: Optional compile-only C99 admission; never link bgfx into the VM here.
 # RU: Необязательная проверка C99; bgfx здесь не линкуется с VM.
-option(FVM_BUILD_BGFX_C_API_CHECK "Compile the pinned bgfx C99 header probe" OFF)
+option(FVM_BUILD_BGFX_C_API_CHECK "Compile the vendored bgfx C99 header probe" OFF)
 if(FVM_BUILD_BGFX_C_API_CHECK)
     fvm_add_external(graphics fvm_graphics_bgfx_c_api_check)
 endif()

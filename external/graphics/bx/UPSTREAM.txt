@@ -1,0 +1,12 @@
+# Upstream source inventory / Перечень исходников upstream
+
+Repository / Репозиторий: https://github.com/bkaradzic/bx
+Revision / Коммит: 48c6256c69b6e365357ff5d7c05dbafe91ad7b9a
+
+Original upstream SHA-256 / SHA-256 исходных файлов (local edits allowed / допустимы локальные правки):
+
+ac2e0d253b1584316a36a0fae1d4407fa3ebcb15f27021ab479b23d27f0c9c08  LICENSE
+3add47c2806c20dba6cb6fb48312401aaf074e9dcf02e5634f3d5f8870e62fd3  include/bx/platform.h
+
+Scope / Объём: C99 admission headers and provenance only; no linked renderer.
+Только заголовки проверки C99 и сведения об источнике; рендерер не линкуется.
