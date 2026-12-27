@@ -4,6 +4,10 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2683 — R14 · AS3 geometry buffers
+
+[AS3 geometry buffers](AVM2_STAGE3D_BUFFERS.md). Managed VertexBuffer3D and IndexBuffer3D, Vector/ByteArray upload, bounds, budget, dispose and sweep-safe native leases. Context recreation cannot revive old buffers. Textures, AGAL and drawing remain open.
+
 ## 0.2681 — R14 · Typed geometry-buffer layout
 
 [API](FVM_GRAPHICS_BUFFER_CREATE_TYPED.md) · [C90 tutorial](../examples/embedding/graphics_buffers/README.md).

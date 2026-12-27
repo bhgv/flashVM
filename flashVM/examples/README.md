@@ -1189,7 +1189,7 @@ actual RGBA8 frames, disposal and recreation.
 
 [README EN](actionscript/swf13_stage3d/README.md) / [RU](actionscript/swf13_stage3d/README.ru.md).
 
-[Stage3DMovie.as](actionscript/swf13_stage3d/Stage3DMovie.as) · [API](../doc/AVM2_STAGE3D.md) / [RU](../doc/AVM2_STAGE3D.ru.md) · [Host info](../doc/FVM_STAGE3D_INFO.md) · [Readback](../doc/FVM_STAGE3D_READBACK.md).
+[Stage3DMovie.as](actionscript/swf13_stage3d/Stage3DMovie.as) · [API](../doc/AVM2_STAGE3D.md) / [RU](../doc/AVM2_STAGE3D.ru.md) · [Host info](../doc/FVM_STAGE3D_INFO.md) · [Readback](../doc/FVM_STAGE3D_READBACK.md). · [VertexBuffer3D / IndexBuffer3D](../doc/AVM2_STAGE3D_BUFFERS.md) / [RU](../doc/AVM2_STAGE3D_BUFFERS.ru.md).
 
 <a id="example-actionscript-swf13_zws"></a>
 

@@ -73,7 +73,7 @@ size_t stage3d_arity(GlobalNative id, const FVM_Value &name)
             return 1;
         }
     }
-    return FVM_AVM2_NO_METHOD;
+    return stage3d_buffer_arity(id, name);
 }
 
 

@@ -187,6 +187,10 @@ FVM_Result LibraryOperation::construct(GlobalNative id, size_t count, const FVM_
     {
         return construct_enhanced_options(context, count, out);
     }
+    if (id == NativeVertexBuffer3D || id == NativeIndexBuffer3D)
+    {
+        return raise_error(context, NativeArgumentError, "Geometry buffers are allocated by Context3D", 1112);
+    }
     if (id == NativeStage3D || id == NativeContext3D || id == NativeContext3DRenderMode)
     {
         return raise_error(context, NativeArgumentError, "Stage3D and Context3D are allocated by the Stage", 1112);
@@ -328,7 +332,7 @@ FVM_Result LibraryOperation::call(const FVM_Value &receiver, const FVM_Value &na
     const GlobalNative klass = builtin_class_id(context, receiver);
     if (stage3d_class(id) && stage3d_arity(id, name) != FVM_AVM2_NO_METHOD)
     {
-        return call_stage3d(*receiver.object, id, name, count, args, out);
+        return call_stage3d(*receiver.object, id, name, count, args, out, frame_.script_.work);
     }
     if (id == NativeStageVideo && stage_video_method(name))
     {

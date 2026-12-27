@@ -6,6 +6,9 @@ The [document class](Stage3DMovie.as) requests a real software Context3D and
 runs through its full initial lifecycle without any GPU or OS window. It keeps
 a previous context so we can detect whether recreation wrongly revives it.
 
+
+[AS3 geometry buffers](../../../doc/AVM2_STAGE3D_BUFFERS.md). The example also checks native buffer bytes, rejected uploads, GC and stale tokens after disposal.
+
 ## Build and run
 
 From the repository root, using CMake 3.10, Ninja, Java, Python 3 and the

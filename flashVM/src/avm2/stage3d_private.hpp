@@ -25,6 +25,38 @@ const unsigned long ContextPlane = LibraryFirst; /* EN: Context's owning plane. 
 bool stage3d_live(FVM_Object &plane);
 
 
+/* EN: Native-only ownership record. Context disposal invalidates device
+ * immediately; surviving managed buffers keep the record, never the device.
+ * RU: Нативная запись владения. Context немедленно удаляет устройство;
+ * оставшиеся буферы удерживают запись, но не устройство. */
+struct Stage3DDeviceLease
+{
+    FVM_GraphicsDevice *device; /* Owned until context disposal / Устройство контекста. */
+    size_t owners; /* Context and buffer wrappers / Контекст и обёртки. */
+};
+
+
+/* EN: Drop one native lease reference; no managed-heap access.
+ * RU: Снять одну нативную ссылку, не обращаясь к управляемой куче. */
+void release_stage3d_lease(Stage3DDeviceLease *lease);
+
+
+/* EN: Borrow the lease of an exact current Context3D, or null.
+ * RU: Заимствовать запись точного текущего Context3D либо null. */
+Stage3DDeviceLease *context3d_live_lease(FVM_Object &handle);
+
+
+/* EN: Return exact buffer operation arity, or FVM_AVM2_NO_METHOD.
+ * RU: Вернуть точное число параметров операции буфера либо FVM_AVM2_NO_METHOD. */
+size_t stage3d_buffer_arity(GlobalNative id, const FVM_Value &name);
+
+
+/* [GC:] EN: Execute a rooted geometry factory or method within work budget.
+ * RU: Выполнить удерживаемую фабрику/операцию геометрии в бюджете работы. */
+FVM_Result call_stage3d_buffer(FVM_Object &handle, GlobalNative id, const FVM_Value &name,
+    fvm_detail::vector<FVM_Value> &values, FVM_Value &out, FVM_ExecutionWorkScope &work);
+
+
 /* EN: Borrow a device only for the exact published, live context.
  * RU: Заимствовать устройство только для точного живого контекста. */
 FVM_GraphicsDevice *context3d_live(FVM_Object &handle);

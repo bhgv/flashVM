@@ -10,6 +10,9 @@
 #include "flashvm/gc.h"
 #include "flashvm/stage.h"
 #include "flashvm/stage3d.h"
+#include "../src/avm2/stage3d_objects.hpp"
+#include "../src/capi/graphics_device_internal.h"
+#include <cstring>
 #include <cstdio>
 #include <cstdlib>
 #include <fstream>
@@ -33,13 +36,13 @@ Bytes read_file(const char *path)
 /* EN: Validate a presented 4x3 surface including every pixel and present serial.
  * RU: Проверить показанную поверхность 4x3, каждый пиксель и номер показа. */
 bool pixel(FVM_Context *context, unsigned char red, unsigned char green, unsigned char blue,
-           unsigned long serial)
+           unsigned long serial, unsigned int buffers, unsigned long bytes)
 {
     FVM_GraphicsDeviceInfo info;
     info.struct_size = sizeof(info);
     unsigned char rgba[48] = {0};
     if (fvm_stage3d_info(context, 0, &info) != FVM_OK || info.width != 4 ||
-        info.height != 3 || info.present_id != serial || info.used_bytes != 96 ||
+        info.height != 3 || info.present_id != serial || info.used_bytes != 96 + bytes || info.buffers != buffers ||
         fvm_stage3d_readback(context, 0, rgba, sizeof(rgba)) != FVM_OK)
     {
         return false;
@@ -57,6 +60,52 @@ bool pixel(FVM_Context *context, unsigned char red, unsigned char green, unsigne
         }
     }
     return true;
+}
+
+
+/* EN: Inspect the actual CPU provider, not a reconstruction from AS3 trace.
+ * Invalid uploads, source mutations and temporary GC buffers must leave the
+ * precise wire bytes and live resource count unchanged.
+ * RU: Проверить настоящее CPU-хранилище, а не реконструкцию из trace.
+ * Ошибки, изменения источника и GC временного буфера сохраняют точные байты. */
+bool geometry(FVM_Context *context, bool index_expected)
+{
+    const FVM_GraphicsDevice *device = fvm_avm2::stage3d_device(context, 0);
+    if (!device)
+    {
+        return false;
+    }
+    const unsigned char vertices[] = {
+        0,0,0,63, 0,0,128,190, 0,0,192,63, 0,0,0,192, 0,0,80,64, 0,0,128,64
+    };
+    const unsigned char indices[] = {2,1, 1,0, 255,255, 2,0};
+    unsigned int found_vertices = 0;
+    unsigned int found_indices = 0;
+    for (unsigned int i = 0; i < device->config.buffer_limit; ++i)
+    {
+        const DeviceBuffer &entry = device->buffers[i];
+        if (!entry.native)
+        {
+            continue;
+        }
+        if (entry.kind == FVM_GRAPHICS_BUFFER_VERTEX_F32 && entry.elements == 3 &&
+            entry.components == 2 && entry.stride == 8 && entry.bytes == sizeof(vertices) &&
+            std::memcmp(entry.native, vertices, sizeof(vertices)) == 0)
+        {
+            ++found_vertices;
+        }
+        else if (entry.kind == FVM_GRAPHICS_BUFFER_INDEX_U16 && entry.elements == 4 &&
+                 entry.components == 1 && entry.stride == 2 && entry.bytes == sizeof(indices) &&
+                 std::memcmp(entry.native, indices, sizeof(indices)) == 0)
+        {
+            ++found_indices;
+        }
+        else
+        {
+            return false;
+        }
+    }
+    return found_vertices == 1 && found_indices == (index_expected ? 1U : 0U);
 }
 
 
@@ -79,7 +128,7 @@ bool absent(FVM_Context *context)
 bool render(FVM_Context *context, const Trace &output, size_t lines)
 {
     return fvm_gc_collect(context, 0) == FVM_OK && fvm_stage_prepare_render(context) == FVM_OK &&
-        output.lines.size() == lines;
+        fvm_gc_collect(context, 0) == FVM_OK && output.lines.size() == lines;
 }
 
 
@@ -102,12 +151,12 @@ bool run(FVM_Runtime *runtime, const Bytes &film, FVM_AVM2ApiProfile profile,
     if (allowed)
     {
         ok = ok && result == FVM_OK && output.lines.size() == 3 && absent(context) &&
-            render(context, output, 5) && pixel(context, 255, 0, 0, 1) &&
-            render(context, output, 7) && pixel(context, 0, 255, 0, 2) &&
-            render(context, output, 9) && absent(context) &&
-            render(context, output, 11) && pixel(context, 0, 0, 255, 1) &&
-            render(context, output, 13) && absent(context) &&
-            render(context, output, 13) && output.lines == expected &&
+            render(context, output, 6) && pixel(context, 255, 0, 0, 1, 2, 32) && geometry(context, true) &&
+            render(context, output, 8) && pixel(context, 0, 255, 0, 2, 1, 24) && geometry(context, false) &&
+            render(context, output, 10) && absent(context) &&
+            render(context, output, 12) && pixel(context, 0, 0, 255, 1, 0, 0) &&
+            render(context, output, 14) && absent(context) &&
+            render(context, output, 14) && output.lines == expected &&
             fvm_execution_get_stats(context, &stats) == FVM_OK &&
             (mode == FVM_EXECUTION_JIT ? stats.native_entries && !stats.fallbacks :
                 stats.interpreter_entries && !stats.native_entries);
@@ -117,7 +166,7 @@ bool run(FVM_Runtime *runtime, const Bytes &film, FVM_AVM2ApiProfile profile,
              * RU: Заменить фильм с живым контекстом до dispose; старой плоскости нет. */
             output.lines.clear();
             ok = first_frame(film, output, context) == FVM_OK &&
-                render(context, output, 5) && pixel(context, 255, 0, 0, 1) &&
+                render(context, output, 6) && pixel(context, 255, 0, 0, 1, 2, 32) && geometry(context, true) &&
                 fvm_load_memory(context, &film[0], film.size()) == FVM_OK && absent(context);
         }
     }
@@ -167,7 +216,7 @@ int main(int argc, char **argv)
     }
     FVM_Config config;
     FVM_Runtime *runtime = 0;
-    if (film.size() < 8 || film[0] != 'F' || film[3] != 13 || expected.size() != 13 ||
+    if (film.size() < 8 || film[0] != 'F' || film[3] != 13 || expected.size() != 14 ||
         fvm_config_init(&config) != FVM_OK || fvm_runtime_create(&config, &runtime) != FVM_OK)
     {
         return EXIT_FAILURE;

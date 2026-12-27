@@ -108,7 +108,9 @@ const LibraryClass LibraryClasses[] = {
     {NativeMicrophoneEnhancedMode, AnyType, MediaPackage, "flash.media::MicrophoneEnhancedMode"},
     {NativeStage3D, Stage3DType, DisplayPackage, "flash.display::Stage3D"},
     {NativeContext3D, Context3DType, Display3DPackage, "flash.display3D::Context3D"},
-    {NativeContext3DRenderMode, AnyType, Display3DPackage, "flash.display3D::Context3DRenderMode"}
+    {NativeContext3DRenderMode, AnyType, Display3DPackage, "flash.display3D::Context3DRenderMode"},
+    {NativeVertexBuffer3D, VertexBuffer3DType, Display3DPackage, "flash.display3D::VertexBuffer3D"},
+    {NativeIndexBuffer3D, IndexBuffer3DType, Display3DPackage, "flash.display3D::IndexBuffer3D"}
 };
 const LibraryFunction LibraryFunctions[] = {
     {NativeClearSamples, SamplerPackage, "clearSamples", 0, 0},

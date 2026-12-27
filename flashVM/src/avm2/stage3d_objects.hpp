@@ -7,6 +7,8 @@
 #include "names.hpp"
 #include "flashvm/graphics_device.h"
 
+class FVM_ExecutionWorkScope;
+
 namespace fvm_avm2
 {
 
@@ -69,6 +71,6 @@ FVM_Result read_stage3d_mode(const FVM_Value &name, FVM_Value &out);
 /* [GC:] EN: Execute one supported method on a rooted owner-local handle.
  * RU: Выполнить один поддержанный метод на удерживаемом объекте владельца. */
 FVM_Result call_stage3d(FVM_Object &handle, GlobalNative id, const FVM_Value &name,
-                        size_t count, const FVM_Value *args, FVM_Value &out);
+                        size_t count, const FVM_Value *args, FVM_Value &out, FVM_ExecutionWorkScope &work);
 }
 #endif

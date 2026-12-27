@@ -4,6 +4,10 @@
 
 [English](SWF13_3D_PROGRESS.md) · [Роадмап R01–R55](SWF13_3D_ROADMAP.ru.md)
 
+## 0.2683 — R14 · Буферы геометрии AS3
+
+[Буферы геометрии AS3](AVM2_STAGE3D_BUFFERS.ru.md). Управляемые VertexBuffer3D и IndexBuffer3D, загрузка Vector/ByteArray, проверки диапазонов, бюджет, dispose и безопасная запись владения для GC. Повторное создание Context3D не оживляет старые буферы. Текстуры, AGAL и draw остаются открытыми.
+
 ## 0.2681 — R14 · Типизированная разметка буферов геометрии
 
 [API](FVM_GRAPHICS_BUFFER_CREATE_TYPED.ru.md) · [Пример C90](../examples/embedding/graphics_buffers/README.ru.md).
