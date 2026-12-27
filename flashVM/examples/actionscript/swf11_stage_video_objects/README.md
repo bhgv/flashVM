@@ -1,4 +1,4 @@
-# SWF 11–12 · StageVideo objects and NetStream
+# SWF 11–12 · StageVideo objects, NetStream and Camera
 
 [Русский](README.ru.md) · [API](../../../doc/AVM2_STAGE_VIDEO.md) · [Source](StageVideoObjectsMovie.as)
 
@@ -26,7 +26,7 @@ For the desktop player's one-plane policy, build `flashvm_player` too and
 run `ctest -R '^flashvm_stage_video_desktop_host$' -V`. The
 [desktop source](StageVideoPlayerMovie.as) tests the default CPU plane,
 viewport and the order of availability and render using SDL dummy.
-No physical camera, display, GPU or media file is required.
+After pool recreation the host provides a synthetic padded camera picture. The guest checks typed attachment, mute/resume and revocation; the runner verifies exact RGBA and destination corners. No physical camera, display, GPU or media file is required.
 
 API: [StageVideo](../../../doc/AVM2_STAGE_VIDEO.md),
 [events](../../../doc/AVM2_STAGE_VIDEO_EVENTS.md),

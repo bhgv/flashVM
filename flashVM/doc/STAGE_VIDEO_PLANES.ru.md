@@ -2,7 +2,7 @@
 
 [English](STAGE_VIDEO_PLANES.md) · [Урок C90](../examples/embedding/stage_video/README.ru.md) · [NetStream](AVM1_NET_STREAM.ru.md)
 
-Видеоплоскость — отдельная цель вывода существующего NetStream для хоста,
+Видеоплоскость — отдельная цель вывода существующего NetStream или разрешённой Camera для хоста,
 а не новый декодер и не обычный Video в списке отображения. Хост сможет
 показывать видео за интерфейсом или отправлять снимок с revision удалённому
 композитору. Эта серия даёт общее нативное владение и тайминг для такой
@@ -26,6 +26,11 @@ RGBA8 один раз, даже когда его используют неск�
 но без кадра. Прежние цели Video и provenance источника неизменны.
 Новых файловых, сетевых или браузерных разрешений нет.
 
+Камера использует общую таблицу источников и бюджет памяти с NetStream.
+Хост подаёт уже разрешённые RGBA кадры; mute убирает изображение, но не
+привязку. Отзыв или замена камеры удаляет все её связи. Этот API не получает
+разрешения и не открывает устройство. [Интеграция камеры](FVM_STAGE_VIDEO_ATTACH_CAMERA.ru.md).
+
 ## C API
 
 Подключите [flashvm/stage_video.h](../include/flashvm/stage_video.h) и
@@ -37,6 +42,7 @@ RGBA8 один раз, даже когда его используют неск�
 | [fvm_stage_video_configure](FVM_STAGE_VIDEO_CONFIGURE.ru.md) | Число плоскостей хоста. |
 | [fvm_stage_video_count](FVM_STAGE_VIDEO_COUNT.ru.md) | Прочитать число. |
 | [fvm_stage_video_attach](FVM_STAGE_VIDEO_ATTACH.ru.md) | Привязка/отвязка потока того же контекста. |
+| [fvm_stage_video_attach_camera](FVM_STAGE_VIDEO_ATTACH_CAMERA.ru.md) | Привязать разрешённую камеру или отвязать. |
 | [fvm_stage_video_place](FVM_STAGE_VIDEO_PLACE.ru.md) | Логическая область вывода. |
 | [fvm_stage_video_get_sampling](FVM_STAGE_VIDEO_GET_SAMPLING.ru.md) | Копия pan/zoom источника. |
 | [fvm_stage_video_set_sampling](FVM_STAGE_VIDEO_SET_SAMPLING.ru.md) | Задать область выборки без изменения положения. |
@@ -66,7 +72,7 @@ RGBA8 один раз, даже когда его используют неск�
 source-over с прямой альфой, устойчивый порядок по depth/индексу.
 Перенос, изменение размера, поворот, скос и отсечение не изменяют сохранённое
 положение. Отсутствующие и ошибочные кадры пропускаются. Функция не очищает
-и не выделяет растр и не исполняет гостевой код. Аппаратные плоскости, камера и воспроизведение detached recording пока не входят в контракт. Desktop player объявляет одну CPU-плоскость для SWF 11+; контекст встраивания задаёт число явно.
+и не выделяет растр и не исполняет гостевой код. Аппаратные плоскости и воспроизведение detached recording пока не входят в контракт. Desktop player объявляет одну CPU-плоскость для SWF 11+; контекст встраивания задаёт число явно.
 
 ## Проверка
 
@@ -106,12 +112,13 @@ Source line links describe the current checkout, including in historical notes.
 | `FVM_ERROR` | enum constant | [include/flashvm/flashvm.h:45](../include/flashvm/flashvm.h#L45) |
 | `FVM_OUT_OF_MEMORY` | enum constant | [include/flashvm/flashvm.h:46](../include/flashvm/flashvm.h#L46) |
 | `fvm_stage_video_attach` | function | [include/flashvm/stage_video.h:82](../include/flashvm/stage_video.h#L82) |
-| `fvm_stage_video_composite` | function | [include/flashvm/stage_video.h:142](../include/flashvm/stage_video.h#L142) |
+| `fvm_stage_video_attach_camera` | function | [include/flashvm/stage_video.h:93](../include/flashvm/stage_video.h#L93) |
+| `fvm_stage_video_composite` | function | [include/flashvm/stage_video.h:153](../include/flashvm/stage_video.h#L153) |
 | `fvm_stage_video_configure` | function | [include/flashvm/stage_video.h:68](../include/flashvm/stage_video.h#L68) |
-| `fvm_stage_video_copy` | function | [include/flashvm/stage_video.h:124](../include/flashvm/stage_video.h#L124) |
+| `fvm_stage_video_copy` | function | [include/flashvm/stage_video.h:135](../include/flashvm/stage_video.h#L135) |
 | `fvm_stage_video_count` | function | [include/flashvm/stage_video.h:73](../include/flashvm/stage_video.h#L73) |
-| `fvm_stage_video_get_sampling` | function | [include/flashvm/stage_video.h:97](../include/flashvm/stage_video.h#L97) |
-| `fvm_stage_video_info` | function | [include/flashvm/stage_video.h:113](../include/flashvm/stage_video.h#L113) |
-| `fvm_stage_video_place` | function | [include/flashvm/stage_video.h:89](../include/flashvm/stage_video.h#L89) |
-| `fvm_stage_video_set_sampling` | function | [include/flashvm/stage_video.h:105](../include/flashvm/stage_video.h#L105) |
+| `fvm_stage_video_get_sampling` | function | [include/flashvm/stage_video.h:108](../include/flashvm/stage_video.h#L108) |
+| `fvm_stage_video_info` | function | [include/flashvm/stage_video.h:124](../include/flashvm/stage_video.h#L124) |
+| `fvm_stage_video_place` | function | [include/flashvm/stage_video.h:100](../include/flashvm/stage_video.h#L100) |
+| `fvm_stage_video_set_sampling` | function | [include/flashvm/stage_video.h:116](../include/flashvm/stage_video.h#L116) |
 <!-- source-links:end -->

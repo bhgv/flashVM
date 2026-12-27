@@ -6,6 +6,7 @@
 #include "../core/stage_video.hpp"
 #include "../avm2/stage_video_objects.hpp"
 #include "../standard/connection/net_stream.hpp"
+#include "../standard/camera.hpp"
 #include <cfloat>
 #include <cstring>
 
@@ -23,9 +24,70 @@ bool usable(const FVM_Context *context)
 
 /* EN: Detect NaN and infinity without C99 or OS math dependencies.
  * RU: Обнаружить NaN и бесконечность, без C99 и зависимостей ОС. */
-bool finite(double value)
+bool finite_coordinate(double value)
 {
     return value >= -DBL_MAX && value <= DBL_MAX;
+}
+
+
+/* [GC:] EN: Bind a validated, rooted source in the shared fixed-capacity table.
+ * RU: Привязать проверенный удерживаемый источник в общей фиксированной таблице. */
+FVM_Result attach_source(FVM_Context *context, unsigned int index, FVM_Object *object,
+    FVM_NetStreamState *native, fvm_camera::State *camera)
+{
+    FVM_StageVideoHost &host = context->stage_video;
+    FVM_StageVideoPlane &plane = host.planes[index];
+    if ((!object && plane.source < 0) ||
+        (plane.source >= 0 && host.sources[plane.source].object == object))
+    {
+        return FVM_OK;
+    }
+    host.detach(index);
+    if (object)
+    {
+        unsigned int slot = 0;
+        while (slot < FVM_STAGE_VIDEO_MAX_PLANES && host.sources[slot].object != object)
+        {
+            ++slot;
+        }
+        if (slot < FVM_STAGE_VIDEO_MAX_PLANES)
+        {
+            ++host.sources[slot].refs;
+            plane.source = static_cast<int>(slot);
+        }
+        else
+        {
+            /* [GC:] EN: With this plane detached, a free source slot always exists.
+             * RU: После отвязки этой плоскости всегда есть свободный слот. */
+            slot = 0;
+            while (slot < FVM_STAGE_VIDEO_MAX_PLANES && host.sources[slot].refs)
+            {
+                ++slot;
+            }
+            if (slot == FVM_STAGE_VIDEO_MAX_PLANES)
+            {
+                return FVM_ERROR;
+            }
+            FVM_StageVideoSource &source = host.sources[slot];
+            source.object = object;
+            source.refs = 1;
+            plane.source = static_cast<int>(slot);
+            /* EN: Start from the existing local preview without opening a device.
+             * RU: Начать с имеющегося кадра без открытия устройства. */
+            if (native)
+            {
+                fvm_stage_video_present(context, *native);
+            }
+            else
+            {
+                const fvm_detail::vector<unsigned char> &pixels = fvm_net::camera_preview(object);
+                fvm_stage_video_present_picture(context, object, camera->width, camera->height,
+                    pixels.empty() ? 0 : pixels.begin(), pixels.size());
+            }
+        }
+    }
+    host.changed(index);
+    return fvm_stage_request_update(context);
 }
 }
 
@@ -84,50 +146,24 @@ extern "C" FVM_Result fvm_stage_video_attach(FVM_Context *context, unsigned int 
     {
         return FVM_INVALID_ARGUMENT;
     }
-    FVM_StageVideoHost &host = context->stage_video;
-    FVM_StageVideoPlane &plane = host.planes[index];
-    if ((!stream && plane.source < 0) ||
-        (plane.source >= 0 && host.sources[plane.source].stream == stream))
+    return attach_source(context, index, stream, native, 0);
+}
+
+
+/* [GC:] EN/RU: See flashvm/stage_video.h. / См. flashvm/stage_video.h. */
+extern "C" FVM_Result fvm_stage_video_attach_camera(FVM_Context *context, unsigned int index, FVM_Object *camera)
+{
+    if (!usable(context) || index >= context->stage_video.count)
     {
-        return FVM_OK;
+        return FVM_INVALID_ARGUMENT;
     }
-    host.detach(index);
-    if (native)
+    fvm_camera::State *native = camera && camera == context->avm1_camera ?
+        fvm_camera::state(context, camera) : 0;
+    if (camera && !native)
     {
-        unsigned int slot = 0;
-        while (slot < FVM_STAGE_VIDEO_MAX_PLANES && host.sources[slot].stream != stream)
-        {
-            ++slot;
-        }
-        if (slot < FVM_STAGE_VIDEO_MAX_PLANES)
-        {
-            ++host.sources[slot].refs;
-            plane.source = static_cast<int>(slot);
-        }
-        else
-        {
-            /* [GC:] EN: With this plane detached, a free source slot always exists.
-             * RU: После отвязки этой плоскости всегда есть свободный слот. */
-            slot = 0;
-            while (slot < FVM_STAGE_VIDEO_MAX_PLANES && host.sources[slot].refs)
-            {
-                ++slot;
-            }
-            if (slot == FVM_STAGE_VIDEO_MAX_PLANES)
-            {
-                return FVM_ERROR;
-            }
-            FVM_StageVideoSource &source = host.sources[slot];
-            source.stream = stream;
-            source.refs = 1;
-            plane.source = static_cast<int>(slot);
-            /* EN: Like Video.attachNetStream, start from the cached picture.
-             * RU: Как Video.attachNetStream, начать с кэшированного кадра. */
-            fvm_stage_video_present(context, *native);
-        }
+        return FVM_INVALID_ARGUMENT;
     }
-    host.changed(index);
-    return fvm_stage_request_update(context);
+    return attach_source(context, index, camera, 0, native);
 }
 
 
@@ -136,9 +172,9 @@ extern "C" FVM_Result fvm_stage_video_place(FVM_Context *context, unsigned int i
     const FVM_StageVideoPlacement *placement)
 {
     if (!usable(context) || index >= context->stage_video.count || !placement ||
-        !finite(placement->x) || !finite(placement->y) ||
-        !finite(placement->width) || placement->width < 0 ||
-        !finite(placement->height) || placement->height < 0)
+        !finite_coordinate(placement->x) || !finite_coordinate(placement->y) ||
+        !finite_coordinate(placement->width) || placement->width < 0 ||
+        !finite_coordinate(placement->height) || placement->height < 0)
     {
         return FVM_INVALID_ARGUMENT;
     }

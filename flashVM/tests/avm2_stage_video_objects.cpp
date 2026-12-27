@@ -5,6 +5,7 @@
 #include "avm2_fixture.hpp"
 #include "stage_video_screen_fixture.hpp"
 #include "flashvm/avm1_data.h"
+#include "flashvm/avm1_camera.h"
 #include "flashvm/avm1_connections.h"
 #include "flashvm/avm2_api_profile.h"
 #include "flashvm/execution_mode.h"
@@ -72,6 +73,78 @@ bool decoded(FVM_Context *context, const Source &source)
         fvm_stage_video_composite(context, &surface, &view) == FVM_OK &&
         target[(4 * 64 + 3) * 4] == 255 && target[(4 * 64 + 3) * 4 + 3] == 255 &&
         target[(4 * 64 + 2) * 4 + 3] == 0;
+}
+
+
+/* EN: Publish a padded synthetic capture; overwrite caller storage after acceptance.
+ * RU: Опубликовать синтетический кадр с padding и перезаписать память вызывающего. */
+bool camera_picture(FVM_Context *context)
+{
+    unsigned char rgba[] = {255, 0, 0, 255, 0, 255, 0, 255, 42, 42, 42, 42,
+                            0, 0, 255, 255, 255, 255, 255, 255, 42, 42, 42, 42};
+    FVM_MediaFrame frame;
+    std::memset(&frame, 0, sizeof(frame));
+    frame.kind = FVM_MEDIA_VIDEO;
+    frame.data = rgba;
+    frame.size = sizeof(rgba);
+    frame.width = frame.height = 2;
+    frame.stride = 12;
+    const FVM_Result result = fvm_avm1_camera_frame(context, &frame);
+    std::memset(rgba, 0, sizeof(rgba));
+    return result == FVM_OK;
+}
+
+
+/* EN: Confirm tight raw RGBA and actual raster output, not merely guest properties.
+ * RU: Проверить плотный RGBA и реальный вывод, а не только свойства гостя. */
+bool camera_snapshot(FVM_Context *context)
+{
+    const unsigned char expected[] = {255, 0, 0, 255, 0, 255, 0, 255,
+                                      0, 0, 255, 255, 255, 255, 255, 255};
+    unsigned char rgba[16] = {0}, target[16 * 16 * 4] = {0};
+    FVM_RasterSurface surface = {target, 16, 16, 16 * 4};
+    const FVM_Affine view = {1, 0, 0, 1, 0, 0};
+    FVM_StageVideoInfo info;
+    info.struct_size = sizeof(info);
+    return fvm_stage_video_info(context, 0, &info) == FVM_OK && info.attached &&
+        info.frame_status == FVM_OK && info.video_width == 2 && info.video_height == 2 &&
+        info.frame_bytes == sizeof(expected) &&
+        fvm_stage_video_copy(context, 0, info.revision, rgba, sizeof(rgba)) == FVM_OK &&
+        std::memcmp(rgba, expected, sizeof(rgba)) == 0 &&
+        fvm_stage_video_composite(context, &surface, &view) == FVM_OK &&
+        std::memcmp(target + (4 * 16 + 3) * 4, expected, 4) == 0 &&
+        std::memcmp(target + (4 * 16 + 6) * 4, expected + 4, 4) == 0 &&
+        std::memcmp(target + (7 * 16 + 3) * 4, expected + 8, 4) == 0 &&
+        std::memcmp(target + (7 * 16 + 6) * 4, expected + 12, 4) == 0 &&
+        target[(4 * 16 + 2) * 4 + 3] == 0;
+}
+
+
+/* EN: Verify camera attach, mute, resume and revocation without immediate render callbacks.
+ * RU: Проверить привязку камеры, mute, возобновление и отзыв без немедленного render callback. */
+bool camera_lifecycle(FVM_Context *context, Source &source, const Trace &trace)
+{
+    FVM_StageVideoInfo info;
+    info.struct_size = sizeof(info);
+    return camera_snapshot(context) && trace.lines.size() == 16 &&
+        fvm_stage_video_attach_camera(context, 0, source.stream) == FVM_INVALID_ARGUMENT &&
+        camera_snapshot(context) &&
+        fvm_gc_collect(context, 0) == FVM_OK &&
+        fvm_stage_prepare_render(context) == FVM_OK && trace.lines.size() == 17 &&
+        fvm_avm1_camera_frame(context, 0) == FVM_OK && trace.lines.size() == 17 &&
+        fvm_stage_video_info(context, 0, &info) == FVM_OK && info.attached &&
+        info.frame_status == FVM_NOT_FOUND && !info.video_width && !info.video_height && !info.frame_bytes &&
+        fvm_stage_prepare_render(context) == FVM_OK && trace.lines.size() == 18 &&
+        camera_picture(context) && camera_snapshot(context) && trace.lines.size() == 18 &&
+        fvm_stage_prepare_render(context) == FVM_OK && trace.lines.size() == 19 &&
+        fvm_avm1_set_camera_source(context, 0) == FVM_OK && trace.lines.size() == 19 &&
+        fvm_stage_video_info(context, 0, &info) == FVM_OK && !info.attached &&
+        info.frame_status == FVM_NOT_FOUND && !info.video_width && !info.video_height && !info.frame_bytes &&
+        fvm_gc_collect(context, 0) == FVM_OK &&
+        fvm_stage_prepare_render(context) == FVM_OK && trace.lines.size() == 21 &&
+        fvm_avm1_set_camera_source(context, "Replacement") == FVM_OK && camera_picture(context) &&
+        fvm_stage_video_info(context, 0, &info) == FVM_OK && !info.attached &&
+        fvm_stage_prepare_render(context) == FVM_OK && trace.lines.size() == 21;
 }
 
 
@@ -148,13 +221,16 @@ bool play(FVM_Runtime *runtime, FVM_ExecutionMode engine, const Bytes &film,
         fvm_stage_video_configure(context, 0) == FVM_OK &&
         fvm_stage_prepare_render(context) == FVM_OK && trace.lines.size() == 14 &&
         fvm_gc_collect(context, 0) == FVM_OK &&
+        fvm_avm1_set_camera_source(context, "Fixture Video") == FVM_OK &&
+        camera_picture(context) &&
         fvm_stage_video_configure(context, 1) == FVM_OK &&
-        fvm_stage_prepare_render(context) == FVM_OK && trace.lines == expected &&
-        fvm_stage_video_info(context, 0, &info) == FVM_OK && !info.attached &&
-        info.placement.x == 0 && info.placement.width == 0 &&
+        fvm_stage_prepare_render(context) == FVM_OK &&
+        fvm_stage_video_info(context, 0, &info) == FVM_OK && info.attached &&
+        info.placement.x == 3 && info.placement.width == 4 &&
         fvm_stage_video_get_sampling(context, 0, &sampling) == FVM_OK &&
         sampling.pan_x == 0 && sampling.pan_y == 0 &&
         sampling.zoom_x == 1 && sampling.zoom_y == 1 &&
+        camera_lifecycle(context, source, trace) && trace.lines == expected &&
         fvm_gc_collect(context, 0) == FVM_OK &&
         fvm_execution_get_stats(context, &stats) == FVM_OK &&
         (engine == FVM_EXECUTION_JIT && fvm_jit_available() ?
@@ -220,7 +296,7 @@ int main(int argc, char **argv)
     FVM_Config config;
     FVM_Runtime *runtime = 0;
     if (film.size() < 8 || (old ? film[3] != 10 : (film[3] != 11 && film[3] != 12)) ||
-        expected.size() != 15 || fvm_config_init(&config) != FVM_OK ||
+        expected.size() != 21 || fvm_config_init(&config) != FVM_OK ||
         fvm_runtime_create(&config, &runtime) != FVM_OK)
     {
         return EXIT_FAILURE;

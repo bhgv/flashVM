@@ -3,8 +3,12 @@
  * RU: Настроить логические видеоплоскости до подачи медиа.
  */
 #include "flashvm/stage_video.h" /* Owner-thread API / API владельца. */
+#include "flashvm/avm1_camera.h" /* Host camera grant / Разрешение камеры. */
+#include "flashvm/standard.h"  /* Native Camera class / Класс Camera. */
+#include "flashvm/property.h"  /* Camera.get / Получение объекта. */
 #include "flashvm/stage.h"       /* Redraw coalescing / Запрос перерисовки. */
 #include <stdio.h>              /* Report results / Вывести результат. */
+#include <string.h>             /* Initialize frame / Инициализировать кадр. */
 #include <stdlib.h>             /* Exit statuses / Коды завершения. */
 
 #define CHECK(condition) do { if (!(condition)) { \
@@ -25,6 +29,10 @@ int main(void)
     FVM_StageVideoInfo info;                  /* Copied descriptor / Копия описателя. */
     unsigned int count;                      /* Host plane capacity / Число плоскостей. */
     int requested;                           /* Coalesced redraw flag / Флаг обновления. */
+    FVM_Value camera_class, camera;          /* Borrowed registered Camera / Зарегистрированная камера. */
+    FVM_MediaFrame frame;                     /* Borrowed synthetic image / Синтетический кадр. */
+    unsigned char captured[4] = {255, 0, 0, 255}; /* One pixel / Один пиксель. */
+    unsigned char copied[4];                  /* Host snapshot / Снимок хоста. */
     int result = EXIT_SUCCESS;               /* Return success only if all checks pass / Итог. */
     unsigned char rgba[4] = {23, 45, 67, 255}; /* Host background / Фон хоста. */
     FVM_RasterSurface raster;                 /* Host-owned pixel view / Растр хоста. */
@@ -36,6 +44,7 @@ int main(void)
     CHECK(fvm_context_create(runtime, &context) == FVM_OK);               /* Allocate VM / Контекст. */
     CHECK(fvm_stage_video_count(context, &count) == FVM_OK && !count);    /* No implicit hardware / Нет HW. */
     CHECK(fvm_stage_video_configure(context, 2) == FVM_OK);               /* Host opts in / Подключить. */
+    CHECK(fvm_stage_video_attach_camera(context, 0, 0) == FVM_OK);    /* No implicit camera / Без камеры. */
     CHECK(fvm_stage_video_place(context, 0, &position) == FVM_OK);         /* Set viewport / Позиция. */
     CHECK(fvm_stage_video_set_sampling(context, 0, &sampling) == FVM_OK); /* Crop / Выборка. */
     CHECK(fvm_stage_video_get_sampling(context, 0, &actual) == FVM_OK);  /* Copy / Копия. */
@@ -53,9 +62,27 @@ int main(void)
     CHECK(fvm_stage_video_composite(context, &raster, &view) == FVM_OK); /* No frame is a no-op / Без кадра. */
     CHECK(rgba[0] == 23 && rgba[1] == 45 && rgba[2] == 67 && rgba[3] == 255); /* Background retained / Фон. */
     CHECK(untouched == 17);                                              /* No writes on failure / Нет записи. */
+    CHECK(fvm_standard_install(context) == FVM_OK); /* Install native services / Сервисы. */
+    CHECK(fvm_avm1_set_camera_source(context, "Synthetic preview") == FVM_OK); /* Grant / Разрешение. */
+    CHECK(fvm_get_global(context, "Camera", &camera_class) == FVM_OK && camera_class.type == FVM_VALUE_OBJECT);
+    CHECK(fvm_object_call(context, camera_class.object, "get", 0, 0, &camera) == FVM_OK && camera.type == FVM_VALUE_OBJECT);
+    CHECK(fvm_stage_video_attach_camera(context, 0, camera.object) == FVM_OK);
+    memset(&frame, 0, sizeof(frame)); /* Initialize only video fields / Инициализация видео. */
+    frame.kind = FVM_MEDIA_VIDEO;
+    frame.data = captured;
+    frame.size = frame.stride = sizeof(captured);
+    frame.width = frame.height = 1;
+    CHECK(fvm_avm1_camera_frame(context, &frame) == FVM_OK);
+    CHECK(fvm_stage_video_info(context, 0, &info) == FVM_OK && info.attached && info.frame_bytes == 4);
+    CHECK(fvm_stage_video_copy(context, 0, info.revision, copied, sizeof(copied)) == FVM_OK);
+    CHECK(memcmp(captured, copied, sizeof(copied)) == 0);
+    CHECK(fvm_avm1_camera_frame(context, 0) == FVM_OK);
+    CHECK(fvm_stage_video_info(context, 0, &info) == FVM_OK && info.attached && info.frame_status == FVM_NOT_FOUND);
+    CHECK(fvm_avm1_set_camera_source(context, 0) == FVM_OK);
+    CHECK(fvm_stage_video_info(context, 0, &info) == FVM_OK && !info.attached);
     CHECK(fvm_stage_video_configure(context, 0) == FVM_OK);               /* Retire all planes / Удалить. */
     CHECK(fvm_stage_video_count(context, &count) == FVM_OK && !count);    /* Confirm retirement / Проверка. */
-    puts("PASS C90 native video plane placement, sampling and empty snapshot");    /* Observable success / Итог. */
+    puts("PASS C90 native video plane placement, sampling, camera and empty snapshot");    /* Observable success / Итог. */
 cleanup:                                                                /* Common cleanup / Очистка. */
     if (context)                                                        /* Release only created VM / Если создана. */
     {

@@ -1121,7 +1121,7 @@ SpaceJustifier uses common native interword layout across admitted mixed font/pa
 
 #### swf11_stage_video_objects
 
-Объекты, viewport, NetStream и декодированный кадр / Handles, viewport, NetStream and decoded frame.
+Объекты, viewport, NetStream и камера / Handles, viewport, NetStream and Camera.
 [README EN](actionscript/swf11_stage_video_objects/README.md) / [RU](actionscript/swf11_stage_video_objects/README.ru.md).
 [StageVideoObjectsMovie.as](actionscript/swf11_stage_video_objects/StageVideoObjectsMovie.as),
 [StageVideoPlayerMovie.as](actionscript/swf11_stage_video_objects/StageVideoPlayerMovie.as),

@@ -71,7 +71,7 @@ renderState для начального флага и его изменений.
 Отрицательные тесты отклоняют старые контейнеры и профили до исполнения ABC.
 Используются логические нативные плоскости, не физический экран или GPU-декодер.
 
-[Объекты StageVideo, Stage.stageVideos и attachNetStream](AVM2_STAGE_VIDEO.ru.md) теперь доступны. attachCamera из AS3, аппаратный вывод, согласование цвета, поля AIR driver/reason/codecInfo и полная историческая совместимость пока открыты. Новых зависимостей
+[Объекты StageVideo, Stage.stageVideos, attachNetStream и attachCamera](AVM2_STAGE_VIDEO.ru.md) теперь доступны. Аппаратный вывод, согласование цвета, поля AIR driver/reason/codecInfo и полная историческая совместимость пока открыты. Новых зависимостей
 от кодеков или платформ нет.
 
 Реализация: [нативные данные событий](../src/avm2/payload_events.cpp),

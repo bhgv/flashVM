@@ -2,7 +2,7 @@
 
 [Русский](STAGE_VIDEO_PLANES.ru.md) · [C90 tutorial](../examples/embedding/stage_video/README.md) · [NetStream](AVM1_NET_STREAM.md)
 
-A video plane is a separate host presentation target for an existing NetStream,
+A video plane is a separate host presentation target for an existing NetStream or authorized Camera,
 not a new decoder and not an ordinary display-list Video. A host may use it
 to show video underneath UI, or forward a revisioned picture to a remote
 compositor. This checkpoint supplies the common native ownership and timing
@@ -26,6 +26,12 @@ root until its last plane is detached. A closed source remains attached but
 has no picture. Ordinary Video targets and source provenance remain unchanged.
 There are no new file/network/browser permissions.
 
+Camera attachment shares the source table and memory budget with NetStream.
+The host supplies already authorized RGBA frames; a muted camera has no
+picture but remains bound. Revocation or replacement removes all its plane
+attachments. No permission is acquired and no camera is opened by this API.
+See [camera integration](FVM_STAGE_VIDEO_ATTACH_CAMERA.md).
+
 ## C API
 
 Include [flashvm/stage_video.h](../include/flashvm/stage_video.h) and link
@@ -37,6 +43,7 @@ collection and resource release. None calls script or a platform renderer.
 | [fvm_stage_video_configure](FVM_STAGE_VIDEO_CONFIGURE.md) | Set host plane count. |
 | [fvm_stage_video_count](FVM_STAGE_VIDEO_COUNT.md) | Read count. |
 | [fvm_stage_video_attach](FVM_STAGE_VIDEO_ATTACH.md) | Bind or detach a same-context stream. |
+| [fvm_stage_video_attach_camera](FVM_STAGE_VIDEO_ATTACH_CAMERA.md) | Bind an authorized camera or detach. |
 | [fvm_stage_video_place](FVM_STAGE_VIDEO_PLACE.md) | Set logical destination geometry. |
 | [fvm_stage_video_get_sampling](FVM_STAGE_VIDEO_GET_SAMPLING.md) | Copy source pan/zoom. |
 | [fvm_stage_video_set_sampling](FVM_STAGE_VIDEO_SET_SAMPLING.md) | Set source crop independent of placement. |
@@ -68,7 +75,7 @@ straight-alpha source-over and stable ascending depth/index order.
 Translation, resize, rotation, shear and clipping do not change the stored
 placement. Missing or failed frames are skipped. The call neither clears
 nor allocates destination pixels and never invokes guest code.
-Hardware planes, camera attachment and detached recording replay are not implied. The desktop player configures one CPU plane for SWF 11+; embedding contexts select capacity explicitly.
+Hardware planes and detached recording replay are not implied. The desktop player configures one CPU plane for SWF 11+; embedding contexts select capacity explicitly.
 
 ## Verification
 
@@ -107,12 +114,13 @@ Source line links describe the current checkout, including in historical notes.
 | `FVM_ERROR` | enum constant | [include/flashvm/flashvm.h:45](../include/flashvm/flashvm.h#L45) |
 | `FVM_OUT_OF_MEMORY` | enum constant | [include/flashvm/flashvm.h:46](../include/flashvm/flashvm.h#L46) |
 | `fvm_stage_video_attach` | function | [include/flashvm/stage_video.h:82](../include/flashvm/stage_video.h#L82) |
-| `fvm_stage_video_composite` | function | [include/flashvm/stage_video.h:142](../include/flashvm/stage_video.h#L142) |
+| `fvm_stage_video_attach_camera` | function | [include/flashvm/stage_video.h:93](../include/flashvm/stage_video.h#L93) |
+| `fvm_stage_video_composite` | function | [include/flashvm/stage_video.h:153](../include/flashvm/stage_video.h#L153) |
 | `fvm_stage_video_configure` | function | [include/flashvm/stage_video.h:68](../include/flashvm/stage_video.h#L68) |
-| `fvm_stage_video_copy` | function | [include/flashvm/stage_video.h:124](../include/flashvm/stage_video.h#L124) |
+| `fvm_stage_video_copy` | function | [include/flashvm/stage_video.h:135](../include/flashvm/stage_video.h#L135) |
 | `fvm_stage_video_count` | function | [include/flashvm/stage_video.h:73](../include/flashvm/stage_video.h#L73) |
-| `fvm_stage_video_get_sampling` | function | [include/flashvm/stage_video.h:97](../include/flashvm/stage_video.h#L97) |
-| `fvm_stage_video_info` | function | [include/flashvm/stage_video.h:113](../include/flashvm/stage_video.h#L113) |
-| `fvm_stage_video_place` | function | [include/flashvm/stage_video.h:89](../include/flashvm/stage_video.h#L89) |
-| `fvm_stage_video_set_sampling` | function | [include/flashvm/stage_video.h:105](../include/flashvm/stage_video.h#L105) |
+| `fvm_stage_video_get_sampling` | function | [include/flashvm/stage_video.h:108](../include/flashvm/stage_video.h#L108) |
+| `fvm_stage_video_info` | function | [include/flashvm/stage_video.h:124](../include/flashvm/stage_video.h#L124) |
+| `fvm_stage_video_place` | function | [include/flashvm/stage_video.h:100](../include/flashvm/stage_video.h#L100) |
+| `fvm_stage_video_set_sampling` | function | [include/flashvm/stage_video.h:116](../include/flashvm/stage_video.h#L116) |
 <!-- source-links:end -->

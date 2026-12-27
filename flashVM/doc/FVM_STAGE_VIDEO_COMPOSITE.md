@@ -19,7 +19,7 @@ FVM_Result fvm_stage_video_composite(FVM_Context *context,
 | Argument | Contract |
 | --- | --- |
 | context | Borrowed live context on its owner thread, outside teardown and GC. |
-| dst | Caller-owned RGBA8 straight-alpha surface; non-null pixels, dimensions 1..[FVM_STAGE_VIDEO_MAX_RASTER_SIDE](../include/flashvm/stage_video.h#L127) (4096) each, stride ≥ width × 4 bytes, stride × height must fit size_t. Padding is not written. Caller ensures storage for every row and no alias with VM-owned storage. |
+| dst | Caller-owned RGBA8 straight-alpha surface; non-null pixels, dimensions 1..[FVM_STAGE_VIDEO_MAX_RASTER_SIDE](../include/flashvm/stage_video.h#L138) (4096) each, stride ≥ width × 4 bytes, stride × height must fit size_t. Padding is not written. Caller ensures storage for every row and no alias with VM-owned storage. |
 | view | Borrowed finite invertible affine map from logical stage pixels to destination raster pixels, including scale and translation; rotation/shear are supported. |
 
 ## Results and semantics
@@ -81,6 +81,6 @@ Source line links describe the current checkout, including in historical notes.
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
 | `FVM_RasterSurface` | struct | [include/flashvm/raster.h:16](../include/flashvm/raster.h#L16) |
 | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |
-| `fvm_stage_video_composite` | function | [include/flashvm/stage_video.h:142](../include/flashvm/stage_video.h#L142) |
-| `FVM_STAGE_VIDEO_MAX_RASTER_SIDE` | macro / define | [include/flashvm/stage_video.h:127](../include/flashvm/stage_video.h#L127) |
+| `fvm_stage_video_composite` | function | [include/flashvm/stage_video.h:153](../include/flashvm/stage_video.h#L153) |
+| `FVM_STAGE_VIDEO_MAX_RASTER_SIDE` | macro / define | [include/flashvm/stage_video.h:138](../include/flashvm/stage_video.h#L138) |
 <!-- source-links:end -->

@@ -9,11 +9,11 @@
 struct FVM_NetStreamState; /* Borrowed native decoder state / Заимствованное состояние. */
 
 
-/* [GC:] EN: One copied picture per distinct attached NetStream, not per plane.
+/* [GC:] EN: One copied picture per distinct attached source, not per plane.
  * RU: Одна копия кадра на отдельный поток, а не на каждую плоскость. */
 struct FVM_StageVideoSource
 {
-    FVM_Object *stream;     /* Strong root visited by both collectors / Сильный корень GC. */
+    FVM_Object *object;     /* Strong root visited by both collectors / Сильный корень GC. */
     unsigned int refs;      /* Number of attached planes / Число связанных плоскостей. */
     unsigned char *pixels;  /* Owned, tightly packed RGBA8 / Собственные пиксели. */
     size_t bytes;           /* Allocated frame length / Объём кадра. */
@@ -30,7 +30,7 @@ struct FVM_StageVideoSource
     ~FVM_StageVideoSource();
 
 
-    /* EN: Drop image and set result; retains stream and refs.
+    /* EN: Drop image and set result; retains source and refs.
      * RU: Удалить кадр с результатом result, сохранить поток и связи. */
     void clear(FVM_Result result);
 
@@ -83,6 +83,19 @@ struct FVM_StageVideoHost
  * RU: Публиковать кадр потока только на существующей границе вывода;
  * при нехватке памяти удалить прежний кадр и сообщить ошибку через info. */
 void fvm_stage_video_present(FVM_Context *context, FVM_NetStreamState &stream);
+
+
+/* EN: Copy an already prepared owner-thread RGBA preview to attached planes.
+ * Empty input clears picture without detaching; no script or device access.
+ * RU: Скопировать готовый RGBA кадр владельца в привязанные плоскости.
+ * Пустой кадр очищает вывод без отвязки; без скрипта и доступа к устройству. */
+void fvm_stage_video_present_picture(FVM_Context *context, FVM_Object *object,
+    unsigned int width, unsigned int height, const unsigned char *pixels, size_t count);
+
+
+/* [GC:] EN: Detach every plane referencing a revoked host source.
+ * RU: Отвязать все плоскости, ссылающиеся на отозванный источник хоста. */
+void fvm_stage_video_revoke_source(FVM_Context *context, FVM_Object *object);
 
 
 /* EN: Hide closed/replaced stream's last frame; keep attachment. No allocation.

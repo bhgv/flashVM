@@ -16,7 +16,7 @@ cmake --build . --target flashvm_examples_embedding_stage_video_main
 ./flashvm_examples_embedding_stage_video_main
 ```
 
-Ожидаемый результат: PASS C90 native video plane placement, sampling and empty snapshot.
+Ожидаемый результат: PASS C90 native video plane placement, sampling, camera and empty snapshot.
 Пример не имитирует декодер или фактический вывод. Для настоящего потока
 и общих снимков: [тесты ScreenVideo и AVC](../../../doc/STAGE_VIDEO_PLANES.ru.md#проверка).
 
@@ -31,11 +31,13 @@ cmake --build . --target flashvm_examples_embedding_stage_video_main
 | [fvm_stage_video_copy](../../../doc/FVM_STAGE_VIDEO_COPY.ru.md) | Для пустой плоскости явно возвращает NOT_FOUND. |
 | [fvm_stage_video_composite](../../../doc/FVM_STAGE_VIDEO_COMPOSITE.ru.md) | Наложить плоскости на заимствованные пиксели; без кадра растр неизменен. |
 | [fvm_stage_video_attach](../../../doc/FVM_STAGE_VIDEO_ATTACH.ru.md) | Следующий шаг с загруженным NetStream; VM удерживает его до отвязки. |
+| [fvm_stage_video_attach_camera](../../../doc/FVM_STAGE_VIDEO_ATTACH_CAMERA.ru.md) | Привязать разрешённую хостом Camera; без доступа к устройству. |
+| [fvm_avm1_set_camera_source и fvm_avm1_camera_frame](../../../doc/AVM1_CAMERA.ru.md) | Явное разрешение, синтетический RGBA кадр, mute и отзыв. |
 
 Всё выполняется синхронно в потоке владельца. Отказ ведёт на общий
 cleanup; генерируемое медиа и бинарники не коммитятся.
 
-Пример также проверяет, что композиция плоскости без кадра сохраняет цвет фона.
+Пример также проверяет, что композиция плоскости без кадра сохраняет цвет фона. Далее через публичный API хост разрешает синтетическую камеру, получает объект Camera.get, привязывает его, подаёт и копирует один RGBA-пиксель, выключает вывод и отзывает разрешение. Физическое устройство не открывается.
 
 <!-- source-links:start -->
 ## Исходники / Source declarations
@@ -46,13 +48,16 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
+| `fvm_avm1_camera_frame` | function | [include/flashvm/avm1_camera.h:43](../../../include/flashvm/avm1_camera.h#L43) |
+| `fvm_avm1_set_camera_source` | function | [include/flashvm/avm1_camera.h:34](../../../include/flashvm/avm1_camera.h#L34) |
 | `fvm_stage_video_attach` | function | [include/flashvm/stage_video.h:82](../../../include/flashvm/stage_video.h#L82) |
-| `fvm_stage_video_composite` | function | [include/flashvm/stage_video.h:142](../../../include/flashvm/stage_video.h#L142) |
+| `fvm_stage_video_attach_camera` | function | [include/flashvm/stage_video.h:93](../../../include/flashvm/stage_video.h#L93) |
+| `fvm_stage_video_composite` | function | [include/flashvm/stage_video.h:153](../../../include/flashvm/stage_video.h#L153) |
 | `fvm_stage_video_configure` | function | [include/flashvm/stage_video.h:68](../../../include/flashvm/stage_video.h#L68) |
-| `fvm_stage_video_copy` | function | [include/flashvm/stage_video.h:124](../../../include/flashvm/stage_video.h#L124) |
+| `fvm_stage_video_copy` | function | [include/flashvm/stage_video.h:135](../../../include/flashvm/stage_video.h#L135) |
 | `fvm_stage_video_count` | function | [include/flashvm/stage_video.h:73](../../../include/flashvm/stage_video.h#L73) |
-| `fvm_stage_video_get_sampling` | function | [include/flashvm/stage_video.h:97](../../../include/flashvm/stage_video.h#L97) |
-| `fvm_stage_video_info` | function | [include/flashvm/stage_video.h:113](../../../include/flashvm/stage_video.h#L113) |
-| `fvm_stage_video_place` | function | [include/flashvm/stage_video.h:89](../../../include/flashvm/stage_video.h#L89) |
-| `fvm_stage_video_set_sampling` | function | [include/flashvm/stage_video.h:105](../../../include/flashvm/stage_video.h#L105) |
+| `fvm_stage_video_get_sampling` | function | [include/flashvm/stage_video.h:108](../../../include/flashvm/stage_video.h#L108) |
+| `fvm_stage_video_info` | function | [include/flashvm/stage_video.h:124](../../../include/flashvm/stage_video.h#L124) |
+| `fvm_stage_video_place` | function | [include/flashvm/stage_video.h:100](../../../include/flashvm/stage_video.h#L100) |
+| `fvm_stage_video_set_sampling` | function | [include/flashvm/stage_video.h:116](../../../include/flashvm/stage_video.h#L116) |
 <!-- source-links:end -->

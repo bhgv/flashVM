@@ -46,14 +46,14 @@ FVM_Result read_stage_video(FVM_Object &handle, const FVM_Value &name, FVM_Value
 FVM_Result write_stage_video(FVM_Object &handle, const FVM_Value &name, const FVM_Value &value);
 
 
-/* EN: Recognize the supported StageVideo method's exact spelling.
+/* EN: Recognize the supported StageVideo methods' exact spelling.
  * RU: Распознать точное имя поддержанного метода StageVideo. */
 bool stage_video_method(const FVM_Value &name);
 
 
-/* [GC:] EN: Attach/detach a rooted same-context typed NetStream to a live handle.
+/* [GC:] EN: Attach/detach a rooted same-context typed NetStream or authorized Camera to a live handle.
  * count/args are the current activation's rooted operands; no device call.
- * RU: Привязать/отвязать удерживаемый NetStream того же контекста к живому
+ * RU: Привязать/отвязать удерживаемый NetStream или разрешённую Camera того же контекста к живому
  * объекту. count/args — удерживаемые операнды текущего кадра; без вызова устройства. */
 FVM_Result call_stage_video(FVM_Object &handle, const FVM_Value &name, size_t count,
                             const FVM_Value *args, FVM_Value &out);

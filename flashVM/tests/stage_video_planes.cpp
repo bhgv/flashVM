@@ -6,6 +6,7 @@
 #include "swf_scene.cpp"
 #include "../src/standard/connection/net_stream.hpp"
 #include "flashvm/avm1_data.h"
+#include "flashvm/avm1_camera.h"
 #include "flashvm/avm1_connections.h"
 #include "flashvm/stage.h"
 #include "flashvm/stage_video.h"
@@ -87,6 +88,50 @@ void stream_tick(FVM_Context *context, double elapsed)
 {
     clock_ms += elapsed;
     CHECK(fvm_avm1_poll_connections(context, 0) == FVM_OK);
+}
+
+
+/* [GC:] EN: Test two native camera consumers and explicit host replacement.
+ * RU: Проверить два нативных получателя камеры и явную замену источника хостом. */
+void cameras(FVM_Context *context, FVM_Context *other)
+{
+    CHECK(fvm_stage_video_configure(context, 2) == FVM_OK);
+    CHECK(fvm_avm1_set_camera_source(context, "Camera A") == FVM_OK);
+    FVM_Object *camera = context->avm1_camera;
+    CHECK(camera && fvm_gc_pin(context, camera) == FVM_OK);
+    CHECK(fvm_stage_video_attach_camera(other, 0, camera) == FVM_INVALID_ARGUMENT);
+    CHECK(fvm_stage_video_attach(context, 0, camera) == FVM_INVALID_ARGUMENT);
+    CHECK(fvm_stage_video_attach_camera(context, 0, camera) == FVM_OK);
+    CHECK(fvm_stage_video_attach_camera(context, 1, camera) == FVM_OK);
+    const FVM_StageVideoHost &host = context->stage_video;
+    CHECK(host.planes[0].source == host.planes[1].source);
+    CHECK(host.sources[host.planes[0].source].refs == 2);
+    CHECK(info(context, 0).attached && info(context, 0).frame_status == FVM_NOT_FOUND);
+    unsigned char rgba[] = {7, 13, 23, 255};
+    FVM_MediaFrame frame;
+    std::memset(&frame, 0, sizeof(frame));
+    frame.kind = FVM_MEDIA_VIDEO;
+    frame.data = rgba;
+    frame.size = frame.stride = sizeof(rgba);
+    frame.width = frame.height = 1;
+    CHECK(fvm_avm1_camera_frame(context, &frame) == FVM_OK);
+    const unsigned long revision = check_color(context, 0, 7, 13, 23);
+    check_color(context, 1, 7, 13, 23);
+    CHECK(host.sources[host.planes[0].source].bytes == sizeof(rgba));
+    CHECK(fvm_stage_video_attach_camera(context, 0, camera) == FVM_OK);
+    CHECK(info(context, 0).revision == revision);
+    CHECK(fvm_stage_video_attach_camera(context, 1, 0) == FVM_OK);
+    CHECK(!info(context, 1).attached && host.sources[host.planes[0].source].refs == 1);
+    CHECK(fvm_stage_video_attach_camera(context, 1, camera) == FVM_OK);
+    check_color(context, 1, 7, 13, 23);
+    CHECK(fvm_avm1_set_camera_source(context, "Camera B") == FVM_OK);
+    CHECK(!info(context, 0).attached && !info(context, 1).attached);
+    CHECK(fvm_stage_video_attach_camera(context, 0, camera) == FVM_INVALID_ARGUMENT);
+    CHECK(fvm_gc_unpin(context, camera) == FVM_OK && fvm_gc_collect(context, 0) == FVM_OK);
+    CHECK(fvm_stage_video_attach_camera(context, 0, context->avm1_camera) == FVM_OK);
+    CHECK(info(context, 0).frame_status == FVM_NOT_FOUND);
+    CHECK(fvm_avm1_set_camera_source(context, 0) == FVM_OK && !info(context, 0).attached);
+    CHECK(fvm_stage_video_configure(context, 1) == FVM_OK);
 }
 
 
@@ -219,11 +264,12 @@ int main()
     CHECK(fvm_stage_video_count(context, &count) == FVM_OK && count == 1);
     CHECK(!info(context, 0).attached && info(context, 0).placement.width == 0);
     CHECK(fvm_gc_collect(context, 0) == FVM_OK);
-    CHECK(context->net_streams == 0 && host.sources[0].stream == 0);
+    CHECK(context->net_streams == 0 && host.sources[0].object == 0);
+    cameras(context, other);
     CHECK(!info(other, 0).attached && info(other, 0).frame_status == FVM_NOT_FOUND);
     fvm_context_destroy(other);
     fvm_context_destroy(context);
     fvm_runtime_destroy(runtime);
-    std::puts("PASS StageVideo shared decoded ScreenVideo planes, owner redraw, GC, stale revisions, clear and replacement");
+    std::puts("PASS StageVideo shared ScreenVideo and Camera planes, owner redraw, GC, stale revisions, clear and replacement");
     return EXIT_SUCCESS;
 }

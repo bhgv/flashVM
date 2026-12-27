@@ -12,6 +12,7 @@ package
     import flash.geom.Rectangle;
     import flash.geom.Point;
     import flash.media.StageVideo;
+    import flash.media.Camera;
     import flash.net.NetConnection;
     import flash.net.NetStream;
     import flash.utils.getDefinitionByName;
@@ -26,6 +27,8 @@ package
         private var replacement:*; // EN: New plane one after shrink. RU: Новая плоскость 1 после уменьшения.
         private var retained:Vector.<StageVideo>; // EN: Original snapshot. RU: Исходный снимок.
         private var stream:NetStream; // EN: Retain across host detach. RU: Удержать после отвязки хостом.
+        private var cameraPlane:*; // EN: New plane after retirement. RU: Новая плоскость после удаления.
+        private var camera:Camera; // EN: Retain the old Camera after revocation. RU: Сохранить камеру после отзыва.
         private var phase:int; // EN: Owner render count. RU: Число выводов.
 
 
@@ -196,6 +199,28 @@ package
         }
 
 
+        // EN: Observe owner-rendered camera pictures, mute and explicit revocation.
+        // RU: Наблюдать кадры камеры, mute и явный отзыв на границе вывода.
+        private function onCameraState(event:StageVideoEvent):void
+        {
+            trace("camera-state", event.status, event.colorSpace === null,
+                event.target === cameraPlane, cameraPlane.videoWidth, cameraPlane.videoHeight);
+            if (event.status === StageVideoEvent.RENDER_STATUS_UNAVAILABLE && Camera.getCamera() === null)
+            {
+                var rejected:Boolean = false;
+                try
+                {
+                    cameraPlane.attachCamera(camera);
+                }
+                catch (error:IllegalOperationError)
+                {
+                    rejected = true;
+                }
+                trace("revoked", rejected, Camera.getCamera() === null);
+            }
+        }
+
+
         // EN: Compare each current pool with retained handles across shrink/growth.
         // RU: Сравнить пул с сохранёнными объектами после уменьшения/роста.
         private function onRender(event:Event):void
@@ -221,12 +246,29 @@ package
             }
             else if (phase === 4)
             {
-                var latest:* = planes[0];
-                trace("again", planes.length, latest !== first, stale(first),
-                    latest.pan.x, latest.pan.y, latest.zoom.x, latest.zoom.y);
+                cameraPlane = planes[0];
+                trace("again", planes.length, cameraPlane !== first, stale(first),
+                    cameraPlane.pan.x, cameraPlane.pan.y, cameraPlane.zoom.x, cameraPlane.zoom.y);
+                camera = Camera.getCamera("Fixture Video");
+                cameraPlane.viewPort = new Rectangle(3, 4, 4, 4);
+                cameraPlane.attachCamera(camera);
+                cameraPlane.addEventListener(StageVideoEvent.RENDER_STATE, onCameraState);
+                var mismatch:Boolean = false;
+                try
+                {
+                    cameraPlane.attachCamera(stream);
+                }
+                catch (badType:TypeError)
+                {
+                    mismatch = true;
+                }
+                trace("camera attached", camera !== null, cameraPlane.videoWidth, cameraPlane.videoHeight, mismatch);
                 return;
             }
-            stage.invalidate();
+            if (phase < 4)
+            {
+                stage.invalidate();
+            }
         }
     }
 }

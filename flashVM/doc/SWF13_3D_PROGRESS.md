@@ -4,6 +4,29 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2657 — R10 · Authorized Camera presentation on StageVideo
+
+[AS3 camera binding](AVM2_STAGE_VIDEO.md#live-camera) · [C89 camera attachment](FVM_STAGE_VIDEO_ATTACH_CAMERA.md).
+The existing host camera grant supplies local RGBA previews to the same
+source-slot table as NetStream. Camera attachment copies a cached snapshot
+and later owner frames, shares storage among planes, retains placement and
+crop, and does not request another device or permission. Mute preserves
+the attachment without a picture; revocation/replacement detaches every
+consumer of that camera. Wrong types and revoked sources are rejected.
+Tests cover the original padded input, exact pixels and viewport, shared
+snapshots, GC, revision, owner render-state transitions and cross-context
+rejection.
+
+Linux x86-64, NO_MEDIA + AGG: 14/14 selected CTest passed, including
+SWF 10 rejection, SWF 11–12 with both engines and ASC modes, native shared
+Camera/NetStream planes, legacy Video/Camera, CPU raster and desktop capture.
+JIT StageVideo object runs: 45 native entries, zero fallbacks. Strict
+C90 tutorial compiled independently and ran. Two further desktop ungranted-camera
+tests passed (interpreter/JIT). No physical camera/GPU tested.
+
+R10 remains open: negotiated color metadata, enhanced microphone/AEC,
+hardware presentation and historical compatibility.
+
 ## 0.2656 — R10 · Source pan/zoom and colorSpace discovery boundary
 
 [AS3 API](AVM2_STAGE_VIDEO.md#source-sampling) · [C89 source sampling](FVM_STAGE_VIDEO_SET_SAMPLING.md).

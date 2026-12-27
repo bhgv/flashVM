@@ -87,10 +87,10 @@
 - [stage.h](../include/flashvm/stage.h): host background/quality plus [fvm_stage_request_update](../include/flashvm/stage.h#L100), [fvm_stage_get_update](../include/flashvm/stage.h#L105) and [fvm_stage_take_update](../include/flashvm/stage.h#L111) ([EN](UPDATE_AFTER_EVENT.md) / [RU](UPDATE_AFTER_EVENT.ru.md)).
 - [`fvm_stage_prepare_render`](../include/flashvm/stage.h#L118) delivers pending AS3 render events before a fresh stage capture ([EN](FVM_STAGE_PREPARE_RENDER.md) / [RU](FVM_STAGE_PREPARE_RENDER.ru.md)).
 - [`fvm_stage_get_frame_rate`](FVM_STAGE_GET_FRAME_RATE.md) reads the effective playback clock in frames per second. [Русский](FVM_STAGE_GET_FRAME_RATE.ru.md)
-- [StageVideo objects, viewport and NetStream](AVM2_STAGE_VIDEO.md) ([Русский](AVM2_STAGE_VIDEO.ru.md)).
-- [StageVideo source crop: read](FVM_STAGE_VIDEO_GET_SAMPLING.md) · [set](FVM_STAGE_VIDEO_SET_SAMPLING.md).
+- [StageVideo objects, viewport, NetStream and Camera](AVM2_STAGE_VIDEO.md) ([Русский](AVM2_STAGE_VIDEO.ru.md)).
+- [StageVideo source crop: read](FVM_STAGE_VIDEO_GET_SAMPLING.md) · [set](FVM_STAGE_VIDEO_SET_SAMPLING.md) · [Camera attachment](FVM_STAGE_VIDEO_ATTACH_CAMERA.md).
 - [StageVideo event classes and owner notifications](AVM2_STAGE_VIDEO_EVENTS.md) ([Русский](AVM2_STAGE_VIDEO_EVENTS.ru.md)).
-- [Native video planes](STAGE_VIDEO_PLANES.md): shared owner C API for NetStream frame presentation, viewport and revisioned RGBA snapshots. [Русский](STAGE_VIDEO_PLANES.ru.md)
+- [Native video planes](STAGE_VIDEO_PLANES.md): shared owner C API for NetStream and Camera frame presentation, viewport and revisioned RGBA snapshots. [Русский](STAGE_VIDEO_PLANES.ru.md)
 - [clip_actions.h](../include/flashvm/clip_actions.h): [fvm_movieclip_dispatch_clip_actions](../include/flashvm/clip_actions.h#L58), [`fvm_movieclip_dispatch_clip_input`](../include/flashvm/clip_actions.h#L76) for retained scene records, [`fvm_movieclip_dispatch_input`](../include/flashvm/clip_actions.h#L93) for records plus methods ([EN](CLIP_INPUT_METHODS.md) / [RU](CLIP_INPUT_METHODS.ru.md)), and individual FVM_CLIP_EVENT_* selectors ([EN](CLIP_ACTIONS.md) / [RU](CLIP_ACTIONS.ru.md)).
 - [movieclip.h](../include/flashvm/movieclip.h): host-authored clip frames, vector rendering and [fvm_movieclip_advance](../include/flashvm/movieclip.h#L167) ([EN ticks](MOVIECLIP_TICKS.md) / [RU](MOVIECLIP_TICKS.ru.md)).
 - `include/flashvm/standard.h`: standard installation and primitive conversion.
@@ -413,7 +413,7 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_stage_set_quality` | function | [include/flashvm/stage.h:67](../include/flashvm/stage.h#L67) |
 | `fvm_stage_take_update` | function | [include/flashvm/stage.h:111](../include/flashvm/stage.h#L111) |
 | `fvm_stage_toggle_quality` | function | [include/flashvm/stage.h:72](../include/flashvm/stage.h#L72) |
-| `fvm_stage_video_composite` | function | [include/flashvm/stage_video.h:142](../include/flashvm/stage_video.h#L142) |
+| `fvm_stage_video_composite` | function | [include/flashvm/stage_video.h:153](../include/flashvm/stage_video.h#L153) |
 | `fvm_standard_keyboard_install` | function | [include/flashvm/keyboard.h:127](../include/flashvm/keyboard.h#L127) |
 | `fvm_standard_selection_install` | function | [include/flashvm/keyboard.h:123](../include/flashvm/keyboard.h#L123) |
 | `fvm_swf_font4_open` | function | [include/flashvm/swf_font4.h:34](../include/flashvm/swf_font4.h#L34) |

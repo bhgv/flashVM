@@ -1,6 +1,6 @@
 /* Copyright (c) 2026 bhgv
- * EN: Copy only due NetStream pictures, once per attached source.
- * RU: Копировать только готовые к выводу кадры NetStream, один раз на источник.
+ * EN: Copy only due video pictures, once per attached source.
+ * RU: Копировать только готовые к выводу видеокадры, один раз на источник.
  */
 #include "runtime.hpp"
 #include "stage_video.hpp"
@@ -12,7 +12,7 @@
 
 /* EN/RU: See stage_video.hpp. / См. stage_video.hpp. */
 FVM_StageVideoSource::FVM_StageVideoSource()
-    : stream(0), refs(0), pixels(0), bytes(0), width(0), height(0), status(FVM_NOT_FOUND)
+    : object(0), refs(0), pixels(0), bytes(0), width(0), height(0), status(FVM_NOT_FOUND)
 {
 }
 
@@ -75,7 +75,7 @@ void FVM_StageVideoHost::detach(unsigned int index)
     plane.source = -1;
     if (!--source.refs)
     {
-        source.stream = 0;
+        source.object = 0;
         source.clear(FVM_NOT_FOUND);
     }
     changed(index);
@@ -117,14 +117,12 @@ void wake(FVM_Context *context, unsigned int slot)
  * Check bounds before multiplying and allocating. Reuse equal-sized storage.
  * RU: Заменить снимок кадром или очистить при ошибке. Проверить размеры
  * до умножения и выделения. Переиспользовать буфер того же размера. */
-void capture(FVM_Context *context, unsigned int slot, const FVM_NetStreamState &stream)
+void capture(FVM_Context *context, unsigned int slot, unsigned int width,
+    unsigned int height, const unsigned char *pixels, size_t count)
 {
     FVM_StageVideoHost &host = context->stage_video;
     FVM_StageVideoSource &source = host.sources[slot];
-    const unsigned int width = stream.media.width;
-    const unsigned int height = stream.media.height;
-    const size_t count = stream.media.pixels.size();
-    if (!stream.receive_video || !count)
+    if (!count)
     {
         source.clear(FVM_NOT_FOUND);
         return;
@@ -137,7 +135,7 @@ void capture(FVM_Context *context, unsigned int slot, const FVM_NetStreamState &
             available -= host.sources[i].bytes;
         }
     }
-    if (!width || !height)
+    if (!width || !height || !pixels)
     {
         source.clear(FVM_ERROR);
         return;
@@ -165,7 +163,7 @@ void capture(FVM_Context *context, unsigned int slot, const FVM_NetStreamState &
         source.pixels = next;
         source.bytes = count;
     }
-    std::memcpy(source.pixels, stream.media.pixels.begin(), count);
+    std::memcpy(source.pixels, pixels, count);
     source.width = width;
     source.height = height;
     source.status = FVM_OK;
@@ -176,12 +174,26 @@ void capture(FVM_Context *context, unsigned int slot, const FVM_NetStreamState &
 /* EN/RU: See stage_video.hpp. / См. stage_video.hpp. */
 void fvm_stage_video_present(FVM_Context *context, FVM_NetStreamState &stream)
 {
+    const size_t count = stream.receive_video ? stream.media.pixels.size() : 0;
+    fvm_stage_video_present_picture(context, stream.object, stream.media.width,
+        stream.media.height, count ? stream.media.pixels.begin() : 0, count);
+}
+
+
+/* EN/RU: See stage_video.hpp. / См. stage_video.hpp. */
+void fvm_stage_video_present_picture(FVM_Context *context, FVM_Object *object,
+    unsigned int width, unsigned int height, const unsigned char *pixels, size_t count)
+{
+    if (!object)
+    {
+        return;
+    }
     FVM_StageVideoHost &host = context->stage_video;
     for (unsigned int i = 0; i < FVM_STAGE_VIDEO_MAX_PLANES; ++i)
     {
-        if (host.sources[i].stream == stream.object)
+        if (host.sources[i].object == object)
         {
-            capture(context, i, stream);
+            capture(context, i, width, height, pixels, count);
             wake(context, i);
             return;
         }
@@ -192,15 +204,31 @@ void fvm_stage_video_present(FVM_Context *context, FVM_NetStreamState &stream)
 /* EN/RU: See stage_video.hpp. / См. stage_video.hpp. */
 void fvm_stage_video_clear_stream(FVM_Context *context, FVM_Object *stream)
 {
-    FVM_StageVideoHost &host = context->stage_video;
-    for (unsigned int i = 0; i < FVM_STAGE_VIDEO_MAX_PLANES; ++i)
+    fvm_stage_video_present_picture(context, stream, 0, 0, 0, 0);
+}
+
+
+/* [GC:] EN/RU: See stage_video.hpp. / См. stage_video.hpp. */
+void fvm_stage_video_revoke_source(FVM_Context *context, FVM_Object *object)
+{
+    if (!object)
     {
-        if (host.sources[i].stream == stream)
+        return;
+    }
+    FVM_StageVideoHost &host = context->stage_video;
+    bool changed = false;
+    for (unsigned int i = 0; i < host.count; ++i)
+    {
+        const int slot = host.planes[i].source;
+        if (slot >= 0 && host.sources[slot].object == object)
         {
-            host.sources[i].clear(FVM_NOT_FOUND);
-            wake(context, i);
-            return;
+            host.detach(i);
+            changed = true;
         }
+    }
+    if (changed)
+    {
+        fvm_stage_request_update(context);
     }
 }
 

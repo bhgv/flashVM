@@ -1,4 +1,4 @@
-# SWF 11–12 · Объекты StageVideo и NetStream
+# SWF 11–12 · Объекты StageVideo, NetStream и Camera
 
 [English](README.md) · [API](../../../doc/AVM2_STAGE_VIDEO.ru.md) · [Исходник](StageVideoObjectsMovie.as)
 
@@ -25,7 +25,7 @@ ctest -R '^flashvm_tests_avm2_stage_video_objects(_swf10|_swf12)?$' -V
 `flashvm_player` и выполните `ctest -R '^flashvm_stage_video_desktop_host$' -V`.
 [Исходник desktop](StageVideoPlayerMovie.as) проверяет CPU-плоскость,
 viewport и порядок availability и render через SDL dummy.
-Физическая камера, дисплей, GPU или медиафайл не нужны.
+После восстановления пула хост подаёт синтетический кадр камеры с padding. Гость проверяет типизированную привязку, mute, возобновление и отзыв; раннер сверяет RGBA и углы области вывода. Физическая камера, дисплей, GPU или медиафайл не нужны.
 
 API: [StageVideo](../../../doc/AVM2_STAGE_VIDEO.ru.md),
 [события](../../../doc/AVM2_STAGE_VIDEO_EVENTS.ru.md),

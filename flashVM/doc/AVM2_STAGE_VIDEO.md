@@ -3,7 +3,7 @@
 [Русский](AVM2_STAGE_VIDEO.ru.md) · [Event classes](AVM2_STAGE_VIDEO_EVENTS.md) · [Native planes](STAGE_VIDEO_PLANES.md) · [Examples](../examples/actionscript/swf11_stage_video_objects/README.md)
 
 StageVideo is an owner-managed presentation handle over FlashVM's existing
-NetStream source and native video plane. It is not a DisplayObject. Its
+NetStream or host-authorized Camera source and native video plane. It is not a DisplayObject. Its
 pixels are composited under the ordinary display list, without requiring an
 ordinary Video object. The initial AS3 binding admits `flash.media.StageVideo`,
 `Vector.<StageVideo>` and the read-only `Stage.stageVideos` getter from FP10.2
@@ -26,6 +26,7 @@ document's sandbox cannot obtain the document's plane list.
 | `StageVideo.depth:int` | Signed ordering among video planes; ascending order, then host index, below normal display objects. |
 | `StageVideo.videoWidth:int`, `videoHeight:int` | Read-only dimensions of the currently retained presented source picture, zero if none. |
 | `StageVideo.attachNetStream(netStream:NetStream):void` | Retain a same-context stream and present its existing snapshots. Passing null detaches it. No new decoder, network permission, or pixel-access permission. |
+| `StageVideo.attachCamera(camera:Camera):void` | Bind the existing authorized same-context camera or detach with null. A revoked camera raises IllegalOperationError; no new device access. |
 | `StageVideo.pan:Point` | Copied normalized offset on each axis [-1,1], initially (0,0). |
 | `StageVideo.zoom:Point` | Copied magnification on each axis [1,8], initially (1,1). |
 | `StageVideo.colorSpaces:Vector.<String>` | Read-only, fresh initially fixed empty vector; this CPU RGBA path reports no negotiated color capabilities. |
@@ -54,6 +55,17 @@ independent ASC SDK declares StageVideo but does not declare its full member
 list. FlashVM still checks the exact native class, payload type and live
 handle; no host stub supplies the implementation.
 
+## Live camera
+
+A StageVideo can bind the existing Camera returned by Camera.getCamera,
+provided the owner has authorized it using [the camera host API](AVM1_CAMERA.md).
+The first picture is the cached preview; later owner frames update the same
+snapshot. Mute clears video dimensions and picture but retains the binding;
+explicit host revocation/replacement detaches all planes for that camera.
+A new grant requires a new attachment. Wrong type raises TypeError; a revoked
+Camera raises IllegalOperationError. Either attach method accepts null to
+detach. The CPU renderState remains software/unavailable, not hardware.
+
 ## Source sampling
 
 Pan and zoom are independent of viewPort. Magnification selects a fraction
@@ -77,10 +89,10 @@ compressed original ScreenVideo frame; its decoded red RGBA and composite
 placement are verified, without any ordinary Video. Tests shrink, expand
 and remove planes, then verify stale read/attach rejection and new identities.
 SWF 10 is rejected under older API profiles; SWF 11–12 run with both ASC
-optimization settings and VM engines. The desktop source sample checks the
+optimization settings and VM engines. Synthetic padded camera pictures verify RGBA copying, composition, mute/resume and revocation without a physical device. The desktop source sample checks the
 one-plane policy and availability-before-render ordering under SDL dummy.
 
-Still missing: guest attachCamera, negotiated color metadata, hardware
+Still missing: negotiated color metadata, hardware
 presentation and full historical/AIR parity. The tests cover the local
 logical/CPU path; they do not prove physical-device or all sandbox cases.
 

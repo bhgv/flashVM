@@ -51,7 +51,7 @@ typedef struct FVM_StageVideoInfo
     unsigned long struct_size;       /* Must be sizeof(FVM_StageVideoInfo). / Размер. */
     unsigned long revision;          /* Nonzero owner-local identity. / Идентификатор контекста. */
     FVM_StageVideoPlacement placement; /* Destination and ordering. / Положение и порядок. */
-    int attached;                    /* Whether a stream is retained. / Есть удерживаемый поток. */
+    int attached;                    /* Whether a source is retained. / Есть удерживаемый источник. */
     FVM_Result frame_status;          /* OK, NOT_FOUND or snapshot error. / Состояние кадра. */
     unsigned int video_width;        /* Source RGBA width, 0 without frame. / Ширина источника. */
     unsigned int video_height;       /* Source RGBA height, 0 without frame. / Высота источника. */
@@ -80,6 +80,17 @@ FVM_API FVM_Result fvm_stage_video_count(FVM_Context *context, unsigned int *out
  * Поток удерживается до последней отвязки. Повторный объект — без изменений.
  * Неверный индекс или источник сохраняет состояние. */
 FVM_API FVM_Result fvm_stage_video_attach(FVM_Context *context, unsigned int index, FVM_Object *stream);
+
+
+/* [GC:] EN: Bind only the currently host-authorized same-context Camera.
+ * Null detaches either source. Revocation removes every camera attachment;
+ * mute clears pictures while retaining the source. Never opens a device.
+ * Invalid arguments leave state unchanged. Owner-thread only.
+ * RU: Привязать только текущую разрешённую хостом Camera того же context.
+ * Null отвязывает любой источник. Отзыв разрешения удаляет все её связи;
+ * mute очищает кадры, сохраняя источник. Не открывает устройство.
+ * Ошибки сохраняют состояние. Только поток владельца. */
+FVM_API FVM_Result fvm_stage_video_attach_camera(FVM_Context *context, unsigned int index, FVM_Object *camera);
 
 
 /* EN: Set a finite destination rectangle and depth from borrowed placement;
