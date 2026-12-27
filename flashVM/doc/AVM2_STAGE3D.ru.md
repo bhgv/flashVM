@@ -60,7 +60,7 @@ VM сохраняет их идентичность при GC; Context3D вла�
 ## Границы реализации
 
 Одна плоскость и CPU-бэкенд — явные переносимые решения FlashVM, а не
-заявление равенства настольным GPU Adobe. Пока нет треугольников, AGAL,
+заявление равенства настольным GPU Adobe. Доступно цветовое рисование треугольников AGAL. Пока нет
 выборки текстур шейдером, depth/stencil, аппаратного
 драйвера, композиции Stage и проверки физического GPU.
 Другие исторические профили и поздние аргументы профиля остаются в роадмапе.
@@ -72,6 +72,8 @@ Readback хоста — расширение FlashVM, не API Adobe. Логич
 [Нативная регрессия](../tests/avm2_stage3d.cpp) ·
 [Роадмап R13–R18](SWF13_3D_ROADMAP.ru.md).
 [Привязка атрибутов AS3](AVM2_CONTEXT3D_SET_VERTEX_BUFFER.ru.md) · [Context3DVertexBufferFormat](AVM2_CONTEXT3D_VERTEX_FORMAT.ru.md).
+
+[Рисование треугольников цветового режима](AVM2_CONTEXT3D_DRAW_TRIANGLES.ru.md).
 
 <!-- source-links:start -->
 ## Исходники / Source declarations

@@ -109,6 +109,8 @@ command queue yet. R12 remains open.
 - [fvm_graphics_device_get_pipeline](FVM_GRAPHICS_DEVICE_GET_PIPELINE.md) — Copy the last accepted pipeline snapshot.
 [Geometry reads and vertex attributes](GRAPHICS_VERTEX.md) · [fvm_graphics_program_run_bound_vertex](FVM_GRAPHICS_PROGRAM_RUN_BOUND_VERTEX.md).
 
+[Indexed reference color draw](GRAPHICS_DRAW.md).
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

@@ -417,9 +417,13 @@ package {
                 !sources.localTab(previous) || !sources.localTab(slot) || !layout.sameTabGroup(previous, slot)) {
                 return false;
             }
-            if (previous != slot && layout.selectRetainedSource(slot)) {
+            if (previous == slot) {
+                return true;
+            }
+            var deferShelf:Boolean = !menu.expanded() && layout.canDeferTabShelf(slot);
+            if (layout.selectRetainedSource(slot, deferShelf)) {
                 this.activeSlot = slot;
-                layout.focus(slot);
+                layout.focus(slot, deferShelf);
                 sources.showLocalTab(slot);
                 menu.shelfDesktop(false);
                 this.selectedTab = slot;
@@ -651,12 +655,21 @@ package {
             var port:* = this.terminal;
             var sources:* = this.sources;
             var gesture:* = this.gesture;
+            var tabLayout:* = this.layout;
             if (this.localTabPaint) {
                 this.localTabPaint = false;
                 // EN: Publish before draining service replies or touching secondary editor controls.
                 // RU: Опубликовать выбор до приёма ответов и обновления вспомогательных контролов.
+                if (tabLayout.paintSelectedTab(port, !this.redraw)) {
+                    return 0;
+                }
                 return WorkspaceLayout.publishLocalPanes(port, this.popup, []) ? 0 : true;
             }
+            var tabUpdate:Number = tabLayout.serviceTabPaint(port);
+            if (tabUpdate < 0 && !this.redraw) {
+                return -1;
+            }
+            this.redraw = tabUpdate > 0 || this.redraw;
             if (this.dragMenuDirty && !gesture.movingWindow()) {
                 this.dragMenuDirty = false;
                 this.updateMenu();
@@ -1139,8 +1152,8 @@ package {
             var hit:* = null;
             var textDrag:* = this.textDrag;
             textDrag.cancel();
-            layout.dismissTabMenus(pane);
             this.redraw = sources.diagnosticPointer(pane, event.stageX, event.stageY) || this.redraw;
+            layout.pressTab(pane, this.terminal, sources, !this.redraw && !menu.expanded() && !removal.visible && !confirm.visible);
             if (this.fileTicket == "" && this.ticket != "" && !confirm.visible && !removal.visible) {
                 hit = this.windowAt(pane);
                 if (hit != null) {

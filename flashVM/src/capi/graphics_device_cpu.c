@@ -2,7 +2,7 @@
  * EN: Deterministic memory-only graphics provider; no OS window or GL required.
  * RU: Детерминированный графический провайдер в памяти без окна ОС и GL.
  */
-#include "flashvm/graphics_vertex.h"
+#include "flashvm/graphics_draw.h"
 #include <stdlib.h>
 #include <string.h>
 
@@ -80,6 +80,34 @@ static FVM_Result cpu_readback(void *state, void *dst, size_t bytes)
         return FVM_INVALID_ARGUMENT;
     }
     memcpy(dst, cpu->front, bytes);
+    return FVM_OK;
+}
+
+
+/* EN: Copy the current writable surface, not the last present.
+ * RU: Копировать текущую записываемую поверхность, не последний present. */
+static FVM_Result cpu_read_back(void *state, void *dst, size_t bytes)
+{
+    CpuDevice *cpu = (CpuDevice *)state;
+    if (bytes != cpu->bytes)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    memcpy(dst, cpu->back, bytes);
+    return FVM_OK;
+}
+
+
+/* EN: Replace the complete back surface after a successful reference draw.
+ * RU: Заменить полную back-поверхность после успешной эталонной отрисовки. */
+static FVM_Result cpu_replace_back(void *state, const void *src, size_t bytes)
+{
+    CpuDevice *cpu = (CpuDevice *)state;
+    if (bytes != cpu->bytes)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    memcpy(cpu->back, src, bytes);
     return FVM_OK;
 }
 
@@ -202,6 +230,12 @@ static const FVM_GraphicsPipelineBackend CpuPipeline = {
 }; /* EN: CPU state extension. / RU: Расширение состояния CPU. */
 
 
+static const FVM_GraphicsReferenceDrawBackend CpuDraw = {
+    sizeof(FVM_GraphicsReferenceDrawBackend), FVM_GRAPHICS_REFERENCE_DRAW_ABI,
+    cpu_read_back, cpu_replace_back
+}; /* EN: CPU reference surface. / RU: Эталонная поверхность CPU. */
+
+
 static const FVM_GraphicsGeometryBackend CpuGeometry = {
     sizeof(FVM_GraphicsGeometryBackend), FVM_GRAPHICS_GEOMETRY_ABI, cpu_buffer_read
 }; /* EN: CPU geometry extension. / RU: Расширение геометрии CPU. */
@@ -233,7 +267,7 @@ FVM_API FVM_Result fvm_graphics_device_create_cpu(const FVM_GraphicsDeviceConfig
     {
         return FVM_OUT_OF_MEMORY;
     }
-    result = fvm_graphics_device_create_with_geometry(config, &CpuBackend, &CpuPipeline, &CpuGeometry, cpu, out);
+    result = fvm_graphics_device_create_with_reference_draw(config, &CpuBackend, &CpuPipeline, &CpuGeometry, &CpuDraw, cpu, out);
     if (result != FVM_OK)
     {
         free(cpu);

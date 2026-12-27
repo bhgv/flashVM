@@ -4,17 +4,14 @@
 
 [English](SWF13_3D_PROGRESS.md) · [Роадмап R01–R55](SWF13_3D_ROADMAP.ru.md)
 
-## 0.2695 — R16 · Привязка вершин AS3
+## 0.2696 — R16 · Программы, константы, привязки и индексированное рисование
 
-[API](AVM2_CONTEXT3D_SET_VERTEX_BUFFER.ru.md). Сильные слоты GC, форматы, очистка при dispose/null и отказ чужого буфера. Локальный C++98; реальный SWF/JIT требует CI. drawTriangles остаётся открытым.
-
-## 0.2695 — R16 · Атрибуты вершин и вызов AGAL
-
-[API](GRAPHICS_VERTEX.ru.md) · [Пример](../examples/embedding/graphics_buffers/README.ru.md). Отдельное расширение чтения, слабые слоты, форматы и маска из плана AGAL. C90/ASan/UBSan локально; AS3 setVertexBufferAt и draw остаются открыты.
-
-## 0.2695 — R16 · Привязка AS3 и константы
-
-[API](AVM2_STAGE3D_PROGRAMS.ru.md) · [Пример](../examples/actionscript/swf13_stage3d/README.ru.md). Выбранная Program3D удерживается GC; Vector/Matrix через общий C API. [CI кандидата](https://github.com/bhgv/flashVM/actions/runs/52183704436): Linux x86-64/ARM64 26/26, SWF13 JIT 63 нативных входа в положительном профиле. Объединённое дерево требует повторного прогона. Загрузка ByteArray-констант и draw остаются открыты.
+[Общий C API](GRAPHICS_DRAW.ru.md) · [AS3](AVM2_CONTEXT3D_DRAW_TRIANGLES.ru.md) · [C90](../examples/embedding/graphics_draw/README.ru.md).
+Выбор Program3D, константы Vector/Matrix и восемь GC-слотов атрибутов: [CI объединённого кандидата](https://github.com/bhgv/flashVM/actions/runs/52186229259) на x86-64/ARM64, 26/26, после чего master продвинулся независимым DesktopIDE-коммитом.
+Новый программный цветовой draw: clipping, перспектива varying, top-left,
+cull, scissor, source-over, маска, discard, атомарный rollback и бюджет VM.
+Локальные пиксельные тесты C90/ASan/UBSan прошли; полная интеграция требует CI.
+Depth/stencil, текстуры, GPU, Stage, ByteArray-константы остаются открытыми.
 
 ## 0.2692 — R16 · Нативная привязка и константы
 

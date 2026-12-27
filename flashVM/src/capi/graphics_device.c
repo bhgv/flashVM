@@ -149,7 +149,8 @@ FVM_API FVM_Result fvm_graphics_device_config_init(FVM_GraphicsDeviceConfig *con
 /* EN/RU: Contract/Договор — graphics_device.h. */
 static FVM_Result create_device(const FVM_GraphicsDeviceConfig *config,
     const FVM_GraphicsBackend *backend, const FVM_GraphicsPipelineBackend *pipeline,
-    const FVM_GraphicsGeometryBackend *geometry, void *state, FVM_GraphicsDevice **out)
+    const FVM_GraphicsGeometryBackend *geometry, const FVM_GraphicsReferenceDrawBackend *draw,
+    void *state, FVM_GraphicsDevice **out)
 {
     FVM_GraphicsDevice *device;
     if (!valid_config(config) || !valid_backend(backend) || !out)
@@ -177,6 +178,10 @@ static FVM_Result create_device(const FVM_GraphicsDeviceConfig *config,
     {
         device->geometry = *geometry;
     }
+    if (draw)
+    {
+        device->draw = *draw;
+    }
     device->state = state;
     device->info.struct_size = sizeof(device->info);
     *out = device;
@@ -188,7 +193,7 @@ static FVM_Result create_device(const FVM_GraphicsDeviceConfig *config,
 FVM_API FVM_Result fvm_graphics_device_create(const FVM_GraphicsDeviceConfig *config,
     const FVM_GraphicsBackend *backend, void *state, FVM_GraphicsDevice **out)
 {
-    return create_device(config, backend, NULL, NULL, state, out);
+    return create_device(config, backend, NULL, NULL, NULL, state, out);
 }
 
 
@@ -202,7 +207,7 @@ FVM_API FVM_Result fvm_graphics_device_create_with_pipeline(const FVM_GraphicsDe
     {
         return FVM_INVALID_ARGUMENT;
     }
-    return create_device(config, backend, pipeline, NULL, state, out);
+    return create_device(config, backend, pipeline, NULL, NULL, state, out);
 }
 
 
@@ -219,7 +224,26 @@ FVM_API FVM_Result fvm_graphics_device_create_with_geometry(
     {
         return FVM_INVALID_ARGUMENT;
     }
-    return create_device(config, backend, pipeline, geometry, state, out);
+    return create_device(config, backend, pipeline, geometry, NULL, state, out);
+}
+
+
+/* EN/RU: Contract/Договор — graphics_draw.h. */
+FVM_API FVM_Result fvm_graphics_device_create_with_reference_draw(
+    const FVM_GraphicsDeviceConfig *config, const FVM_GraphicsBackend *backend,
+    const FVM_GraphicsPipelineBackend *pipeline, const FVM_GraphicsGeometryBackend *geometry,
+    const FVM_GraphicsReferenceDrawBackend *draw, void *state, FVM_GraphicsDevice **out)
+{
+    if (!draw || draw->struct_size != sizeof(*draw) ||
+        draw->abi != FVM_GRAPHICS_REFERENCE_DRAW_ABI || !draw->read_back || !draw->replace_back ||
+        !geometry || geometry->struct_size != sizeof(*geometry) ||
+        geometry->abi != FVM_GRAPHICS_GEOMETRY_ABI || !geometry->buffer_read ||
+        (pipeline && (pipeline->struct_size != sizeof(*pipeline) ||
+            pipeline->abi != FVM_GRAPHICS_PIPELINE_ABI || !pipeline->configure_state)))
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    return create_device(config, backend, pipeline, geometry, draw, state, out);
 }
 
 

@@ -1,0 +1,59 @@
+# Индексированное эталонное рисование цвета (R16)
+
+[English](GRAPHICS_DRAW.md) · [Устройство](GRAPHICS_DEVICE.ru.md) ·
+[Атрибуты](GRAPHICS_VERTEX.ru.md) · [Программы AGAL](GRAPHICS_PROGRAM.ru.md) ·
+[Туториал C90](../examples/embedding/graphics_draw/README.ru.md)
+
+CPU-устройство выполняет индексированное рисование треугольников без GPU,
+окна, драйвера или нового парсера шейдеров. Оно читает существующую типизированную
+геометрию, использует выбранную допустимую пару AGAL и константы устройства,
+отсекает в однородных координатах и выполняет фрагментную программу в покрытых
+центрах пикселей. Clip-пространство: x/y в [-w,w], z в [0,w]. Эталонное правило:
+лицевой обход по часовой стрелке в экранных координатах сверху слева. Это ещё
+не попиксельный эталон Adobe. Перспективно корректная интерполяция varying
+использует реальные выходы вершин. Учитываются viewport, scissor, culling,
+смешивание replace/source-over, маска цвета; discard сохраняет пиксель.
+
+Необязательный ABI эталонной поверхности выполняет синхронное чтение и
+транзакционную замену настроенной back-поверхности RGBA8. Временная память —
+точно одна back-поверхность дополнительно к постоянному бюджету устройства.
+Работа ограничена [FVM_GRAPHICS_DRAW_MAX_TRIANGLES](../include/flashvm/graphics_draw.h#L15) и [FVM_GRAPHICS_DRAW_MAX_SAMPLES](../include/flashvm/graphics_draw.h#L16).
+Отказ сохраняет обе поверхности целиком, включая ранее обработанные треугольники
+того же пакета. Только явный present публикует back на front.
+
+[AS3 drawTriangles](AVM2_CONTEXT3D_DRAW_TRIANGLES.ru.md).
+
+## API
+
+- [fvm_graphics_device_create_with_reference_draw](FVM_GRAPHICS_DEVICE_CREATE_WITH_REFERENCE_DRAW.ru.md)
+- [fvm_graphics_device_draw_triangles](FVM_GRAPHICS_DEVICE_DRAW_TRIANGLES.ru.md)
+- [fvm_graphics_device_draw_triangles_counted](FVM_GRAPHICS_DEVICE_DRAW_TRIANGLES_COUNTED.ru.md)
+- [fvm_graphics_vertex_bind](FVM_GRAPHICS_VERTEX_BIND.ru.md)
+- [fvm_graphics_program_bind](FVM_GRAPHICS_PROGRAM_BIND.ru.md)
+- [fvm_graphics_device_set_pipeline](FVM_GRAPHICS_DEVICE_SET_PIPELINE.ru.md)
+
+Пока отклоняется depth test/write. Не реализованы stencil, выборки текстур,
+render targets, GPU, композиция Stage. Вырожденная вершина
+отсечённого многоугольника с W=0 отклоняется. Старые провайдеры не обязаны
+поддерживать этот ABI; скрытого fallback нет.
+[Нативная пиксельная регрессия](../tests/graphics_draw.c) проверяет покрытие,
+перспективу, отсечение и откат.
+
+<!-- source-links:start -->
+## Исходники / Source declarations
+
+Ссылки ведут к объявлениям/определениям в текущем дереве исходников;
+номера строк обновляются скриптом `scripts/link_documentation_sources.py`.
+Source line links describe the current checkout, including in historical notes.
+
+| Символ / Symbol | Вид / Kind | Исходник / Source |
+| --- | --- | --- |
+| `fvm_graphics_device_create_with_reference_draw` | function | [include/flashvm/graphics_draw.h:42](../include/flashvm/graphics_draw.h#L42) |
+| `fvm_graphics_device_draw_triangles` | function | [include/flashvm/graphics_draw.h:68](../include/flashvm/graphics_draw.h#L68) |
+| `fvm_graphics_device_draw_triangles_counted` | function | [include/flashvm/graphics_draw.h:79](../include/flashvm/graphics_draw.h#L79) |
+| `fvm_graphics_device_set_pipeline` | function | [include/flashvm/graphics_device.h:336](../include/flashvm/graphics_device.h#L336) |
+| `FVM_GRAPHICS_DRAW_MAX_SAMPLES` | macro / define | [include/flashvm/graphics_draw.h:16](../include/flashvm/graphics_draw.h#L16) |
+| `FVM_GRAPHICS_DRAW_MAX_TRIANGLES` | macro / define | [include/flashvm/graphics_draw.h:15](../include/flashvm/graphics_draw.h#L15) |
+| `fvm_graphics_program_bind` | function | [include/flashvm/graphics_program.h:96](../include/flashvm/graphics_program.h#L96) |
+| `fvm_graphics_vertex_bind` | function | [include/flashvm/graphics_vertex.h:88](../include/flashvm/graphics_vertex.h#L88) |
+<!-- source-links:end -->

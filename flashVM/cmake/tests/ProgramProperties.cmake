@@ -49,6 +49,7 @@ if(target STREQUAL "flashvm_tests_avm2_bitmaps" OR
       target STREQUAL "flashvm_tests_avm2_zws" OR
       target STREQUAL "flashvm_tests_avm2_remove_children" OR
     target STREQUAL "flashvm_tests_avm2_stage3d" OR
+    target STREQUAL "flashvm_tests_avm2_stage3d_draw" OR
       target STREQUAL "flashvm_tests_avm2_net_stream_dispose" OR
       target STREQUAL "flashvm_tests_avm2_gc_hint" OR
       target STREQUAL "flashvm_tests_avm2_timeline_paths" OR
@@ -76,6 +77,7 @@ if((target STREQUAL "flashvm_examples_embedding_movie_raster_poll_main" OR
     target STREQUAL "flashvm_tests_avm2_zws" OR
     target STREQUAL "flashvm_tests_avm2_remove_children" OR
     target STREQUAL "flashvm_tests_avm2_stage3d" OR
+    target STREQUAL "flashvm_tests_avm2_stage3d_draw" OR
     target STREQUAL "flashvm_tests_avm2_net_stream_dispose" OR
     target STREQUAL "flashvm_tests_avm2_gc_hint" OR
     target STREQUAL "flashvm_tests_avm2_timeline_paths" OR

@@ -11,7 +11,7 @@
 CPU — эталонный провайдер; впоследствии renderer сможет использовать привязки прямо на GPU.
 
 Пример загружает свой треугольник и читает вершину 2 по uint16-индексу.
-Пока нет обхода индексов для draw, отсечения, растеризации, глубины, выборки. AS3 setVertexBufferAt использует те же нативные слоты.
+Этот пример не рисует; отдельный цветовой API обходит индексы, отсекает и растеризует без depth и выборок. AS3 setVertexBufferAt использует те же нативные слоты.
  Нативный порядок плотных байтов — явно заданный договор,
 не подтверждённое поведение Adobe. Провайдер без расширения сохраняет привязки,
 но не читает ненулевые данные; неявного CPU fallback нет.
@@ -25,6 +25,8 @@ CPU — эталонный провайдер; впоследствии renderer
 - [fvm_graphics_vertex_read](FVM_GRAPHICS_VERTEX_READ.ru.md)
 - [fvm_graphics_program_run_bound_vertex](FVM_GRAPHICS_PROGRAM_RUN_BOUND_VERTEX.ru.md)
 [Привязка атрибутов AS3](AVM2_CONTEXT3D_SET_VERTEX_BUFFER.ru.md) · [Context3DVertexBufferFormat](AVM2_CONTEXT3D_VERTEX_FORMAT.ru.md).
+
+[Индексированное эталонное рисование](GRAPHICS_DRAW.ru.md).
 
 <!-- source-links:start -->
 ## Исходники / Source declarations

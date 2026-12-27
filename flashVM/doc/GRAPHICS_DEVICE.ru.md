@@ -111,6 +111,8 @@ thread или очереди гостевых команд. Не считать 
 - [fvm_graphics_device_get_pipeline](FVM_GRAPHICS_DEVICE_GET_PIPELINE.ru.md) — Скопировать последний принятый снимок pipeline.
 [Чтение геометрии и атрибуты](GRAPHICS_VERTEX.ru.md) · [fvm_graphics_program_run_bound_vertex](FVM_GRAPHICS_PROGRAM_RUN_BOUND_VERTEX.ru.md).
 
+[Индексированное эталонное рисование](GRAPHICS_DRAW.ru.md).
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

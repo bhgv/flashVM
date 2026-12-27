@@ -83,6 +83,7 @@
     - [swf13_output_progress](#example-actionscript-swf13_output_progress) — <small><em>Ход записи TCP / TCP output progress</em></small>
     - [swf13_remove_children](#example-actionscript-swf13_remove_children) — <small><em>Удаление диапазона / Child range removal</em></small>
     - [swf13_stage3d](#example-actionscript-swf13_stage3d) — <small><em>Программная Stage3D / Software Stage3D</em></small>
+    - [swf13_stage3d_draw](#example-actionscript-swf13_stage3d_draw) — <small><em>Треугольники AGAL / AGAL triangles</em></small>
     - [swf13_zws](#example-actionscript-swf13_zws) — <small><em>Один документ, три контейнера / One document, three containers</em></small>
     - [swf10_multitouch](#example-actionscript-swf10_multitouch) — <small><em>Возможности хоста и режим касаний / Host capabilities and requested touch mode</em></small>
     - [swf10_projective_mesh](#example-actionscript-swf10_projective_mesh) — <small><em>Перспективный bitmap mesh / Projected bitmap mesh</em></small>
@@ -149,6 +150,7 @@
     - [geometry](#example-embedding-geometry) — <small><em>Point, Matrix и Rectangle — AS-исходник</em></small>
     - [gradients](#example-embedding-gradients) — <small><em>Градиенты, RGB/linearRGB и внутренние focal-позиции</em></small>
     - [graphics_buffers](#example-embedding-graphics_buffers) — <small><em>C90: буферы вершин и индексов / Vertex and index buffers</em></small>
+    - [graphics_draw](#example-embedding-graphics_draw) — <small><em>C90: эталонное рисование треугольников / indexed reference color draw</em></small>
     - [graphics_program](#example-embedding-graphics_program) — <small><em>C90: пары AGAL1 / AGAL1 program pairs</em></small>
     - [graphics_mesh](#example-embedding-graphics_mesh) — <small><em>C89: индексы, отсечение и UVT треугольников / Triangle indices, culling and UVT</em></small>
     - [graphics_mesh_draw](#example-embedding-graphics_mesh_draw) — <small><em>C89: текстурный растр треугольников / Textured triangle raster</em></small>
@@ -1195,6 +1197,16 @@ actual RGBA8 frames, disposal and recreation.
 
 [Stage3DMovie.as](actionscript/swf13_stage3d/Stage3DMovie.as) · [API](../doc/AVM2_STAGE3D.md) / [RU](../doc/AVM2_STAGE3D.ru.md) · [Host info](../doc/FVM_STAGE3D_INFO.md) · [Readback](../doc/FVM_STAGE3D_READBACK.md). · [VertexBuffer3D / IndexBuffer3D](../doc/AVM2_STAGE3D_BUFFERS.md) / [RU](../doc/AVM2_STAGE3D_BUFFERS.ru.md) · [Texture / CubeTexture](../doc/AVM2_STAGE3D_TEXTURES.md) / [RU](../doc/AVM2_STAGE3D_TEXTURES.ru.md) · [Program3D / constants](../doc/AVM2_STAGE3D_PROGRAMS.md) / [RU](../doc/AVM2_STAGE3D_PROGRAMS.ru.md).
 
+<a id="example-actionscript-swf13_stage3d_draw"></a>
+
+#### swf13_stage3d_draw
+
+Индексированные треугольники AGAL, GC и атомарный откат / Indexed AGAL triangles, GC and atomic rollback.
+
+[README EN](actionscript/swf13_stage3d_draw/README.md) / [RU](actionscript/swf13_stage3d_draw/README.ru.md).
+
+[Stage3DDrawMovie.as](actionscript/swf13_stage3d_draw/Stage3DDrawMovie.as) · [API](../doc/AVM2_CONTEXT3D_DRAW_TRIANGLES.md) / [RU](../doc/AVM2_CONTEXT3D_DRAW_TRIANGLES.ru.md).
+
 <a id="example-actionscript-swf13_zws"></a>
 
 #### swf13_zws
@@ -1836,6 +1848,17 @@ AS2-исходник использует Point, Matrix и Rectangle: перен
 C89 helpers сравнивают spread-обводки, RGB/linearRGB midpoint и signed interior focal по реальным пикселям; путь и буфер сохраняют владение main.
 
 [К оглавлению](#оглавление).
+
+<a id="example-embedding-graphics_draw"></a>
+
+#### graphics_draw
+
+Эталонное рисование индексированного треугольника AGAL с проверкой пикселей /
+Indexed AGAL triangle with exact reference pixels.
+
+**README:** [EN](embedding/graphics_draw/README.md) / [RU](embedding/graphics_draw/README.ru.md).
+
+[main.c](embedding/graphics_draw/main.c) · [API](../doc/GRAPHICS_DRAW.md) / [RU](../doc/GRAPHICS_DRAW.ru.md).
 
 <a id="example-embedding-graphics_program"></a>
 

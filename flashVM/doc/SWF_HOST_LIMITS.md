@@ -324,6 +324,8 @@ Use a stable ID, series/commit or run, date, exact attempted operation, observed
 
 | L233 / 0.2695 | master advanced to 4c4588a (STL model IO and CAD plan, 0.2694). | Preserve model IO, combine both Stage3D series over the newer master, and rerun exact-tree acceptance. |
 
+| L234 / R16, 0.2696 | Color reference only, no depth/stencil, texture sampling or GPU; W=0 apex rejected. | Need Adobe comparison, GPU, Stage composition and target hosts. L231 AS3/geometry candidate passed both CPUs in CI 52186229259; independent master 41140e35 preserved. |
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

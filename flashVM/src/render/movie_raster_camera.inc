@@ -407,6 +407,7 @@ extern "C" FVM_Result fvm_movie_camera_draw(FVM_MovieCamera **cache, const FVM_M
             }
         }
         camera_over(target, camera.rail_tiles);
+        compose_shelf_cards(*camera.base, target, 0, 0);
         const FVM_Result status = replay(indicator, target, 0, 0, 0);
         if (status == FVM_OK)
         {

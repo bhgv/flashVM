@@ -24,6 +24,7 @@ extern "C" FVM_MovieRaster *fvm_movie_camera_settle(const FVM_MovieCamera *camer
         DesktopPlanes &planes = *settled->desktop;
         planes.stage.retain(camera->stage);
         planes.rail.retain(camera->rail);
+        retain_shelf_cards(*settled, base);
         if (camera->cover.surface.pixels)
         {
             planes.cover.retain(camera->cover);

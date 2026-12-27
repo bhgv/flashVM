@@ -25,6 +25,11 @@ package desktop {
         public var companionPreviews:* = new ShelfPreviews(); // EN/RU: Copied auxiliary thumbnails / копии эскизов.
         private var pinned:*; // EN/RU: Maximized viewport roots / развёрнутые окна области просмотра.
         public var atlas:*; // EN/RU: Clickable map / интерактивная карта.
+        private var cardLayer:*; // EN/RU: Independent fixed strip / отдельная неподвижная полоса.
+        private var shelfFocus:Number = -1; // EN/RU: Pending selected card / ожидающее выделение карточки.
+        private var tabPainting:Boolean = false; // EN/RU: First editor paint pending / ожидается первый показ редактора.
+        private var tabPress:Boolean = false; // EN/RU: Native press before selection / нажатие перед выбором вкладки.
+        private var shelfRecovery:Boolean = false; // EN/RU: Pending ordinary shelf update / отложенное штатное обновление полки.
         private var cards:*; // EN/RU: Task strip / полоса задач.
         private var camera:*; // EN/RU: Physical scroll, scale percent and signed pan / прокрутка, масштаб в процентах и знаковый сдвиг.
         private var glass:*; // EN/RU: Stationary glass rails under the cards / фон полок под карточками.
@@ -98,11 +103,15 @@ package desktop {
             shelf.addChild(glass);
             var strip:* = new Sprite();
             strip.mouseEnabled = false;
-            shelf.addChild(strip);
+            var cardLayer:* = new Sprite();
+            cardLayer.mouseEnabled = false;
+            cardLayer.addChild(strip);
+            this.cardLayer = cardLayer;
             this.cards = strip;
             var extras:* = this.paletteCards;
             extras.mouseEnabled = false;
-            shelf.addChild(extras);
+            cardLayer.addChild(extras);
+            shelf.addChild(cardLayer);
             shelf.addChild(this.atlas);
             this.shelf = shelf;
             this.panes = {};
@@ -129,6 +138,7 @@ package desktop {
             atlas.x = width - 52;
             atlas.y = Math.max(0, Math.min(400, height - 200));
             this.moveRail(Math.min(this.railOffset, this.railLimit()));
+            WorkspaceLayout.mark(this.cardLayer, 65, 80, height);
         }
 
 
@@ -374,6 +384,7 @@ package desktop {
             var port:* = StyxTerminal;
             var atlas:* = this.atlas;
             if (port != null && port.bindCamera != null) {
+                WorkspaceLayout.mark(this.cardLayer, 65, 80, this.clientHeight);
                 port.bindCamera(this.tablePlane, atlas.frame);
             }
         }
@@ -469,14 +480,34 @@ package desktop {
 
         // EN: Dismiss each tab menu whose controls do not own the current pointer hit.
         // RU: Закрыть меню вкладок, которому не принадлежит текущее попадание указателя.
-        public function dismissTabMenus(target:*):void {
+        public function dismissTabMenus(target:*):Boolean {
             var groups:* = this.groups;
             var group:* = null;
+            var changed:Boolean = false;
             for (var index:Number = 1; index <= 8; index = index + 1) {
                 group = groups[index];
                 if (group != null) {
-                    group.dismissTabMenu(target);
+                    changed = group.dismissTabMenu(target) || changed;
                 }
+            }
+            return changed;
+        }
+
+
+        // EN: A press on an idle sibling tab changes no desktop pixels.
+        // Leave selection on click and skip only the separate press publication.
+        // RU: Нажатие на соседнюю вкладку не меняет пиксели стола.
+        // Выбор остаётся на щелчке. Пропускается только отдельный показ нажатия.
+        public function pressTab(target:*, port:*, sources:*, allowed:Boolean):void {
+            var menusChanged:Boolean = this.dismissTabMenus(target);
+            var slot:Number = this.shelfSlot(target);
+            var tabs:* = this.tabs;
+            var request:* = {};
+            if (allowed && !menusChanged && slot > 0 && tabs[slot] == target &&
+                sources.localTab(this.activeSlot) && sources.localTab(slot) &&
+                this.sameTabGroup(this.activeSlot, slot) && this.canDeferTabShelf(slot) && port.repaintCameraPane != null) {
+                request.tabPointer = true;
+                this.tabPress = port.repaintCameraPane(request);
             }
         }
 
@@ -694,7 +725,7 @@ package desktop {
 
         // EN: Keep the scene and every other pane when an acknowledged sibling tab becomes active.
         // RU: Сохранить сцену и остальные окна, когда подтверждена соседняя вкладка.
-        public function selectRetainedSource(slot:Number):Boolean {
+        public function selectRetainedSource(slot:Number, deferShelf:Boolean = false):Boolean {
             var panes:* = this.panes;
             var roots:* = this.paneRoots;
             var tabs:* = this.tabs;
@@ -712,31 +743,116 @@ package desktop {
             panes[slot] = pane;
             roots[slot] = group;
             var atlas:* = this.atlas;
-            atlas.card(current, null, null);
-            atlas.card(slot, group, null);
+            if (deferShelf) {
+                atlas.retarget(current, slot);
+            } else {
+                atlas.card(current, null, null);
+                atlas.card(slot, group, null);
+            }
             return true;
+        }
+
+
+        // EN: An already foremost group can switch bodies without changing its stacking or map image.
+        // RU: Передняя группа может сменить вкладку, сохранив порядок окон и плитку карты.
+        public function canDeferTabShelf(slot:Number):Boolean {
+            var root:* = this.panePaintRoot(this.activeSlot);
+            var parent:* = root == null ? null : root.parent;
+            var atlas:* = this.atlas;
+            return parent != null && parent.getChildIndex(root) == parent.numChildren - 1 &&
+                atlas.canRetarget(this.activeSlot, slot);
+        }
+
+
+        // EN: Queue only the group for the first paint. If the cache is unavailable,
+        // apply the card selection so ordinary publication still has the complete state.
+        // RU: Первой поставить в очередь только группу. Если кэш недоступен,
+        // применить выделение карточек для обычного пути публикации.
+        public function paintSelectedTab(port:*, allowed:Boolean):Boolean {
+            var request:* = {};
+            this.tabPress = false;
+            if (allowed && this.shelfFocus >= 0 && port.repaintCameraPane != null) {
+                request.tabEditor = this.panePaintRoot(this.activeSlot);
+                if (port.repaintCameraPane(request)) {
+                    this.tabPainting = true;
+                    return true;
+                }
+            }
+            this.syncShelfSelection();
+            return false;
+        }
+
+
+        // EN: Send the latest shelf strip once the editor has been submitted.
+        // Return -1 to defer secondary UI processing through the first editor paint,
+        // or 1 for an ordinary shelf update when the strip could not be submitted.
+        // RU: Передать последнюю полосу после постановки редактора. Вернуть -1,
+        // чтобы отложить второстепенные обновления до показа редактора, либо 1
+        // для обычной отрисовки полки, если не удалось запустить её поток.
+        public function serviceTabPaint(port:*):Number {
+            var request:* = {};
+            if (this.syncShelfSelection()) {
+                request.shelfCards = this.cardLayer;
+                this.shelfRecovery = !port.repaintCameraPane(request);
+            }
+            if (this.tabPress) {
+                this.tabPress = false;
+                return -1;
+            }
+            if (this.tabPainting) {
+                request = {};
+                request.tabPending = true;
+                this.tabPainting = port.repaintCameraPane(request);
+                if (this.tabPainting) {
+                    return -1;
+                }
+            }
+            if (this.shelfRecovery) {
+                this.shelfRecovery = false;
+                return 1;
+            }
+            return 0;
+        }
+
+
+        // EN: Update the retained shelf colors for the most recent selected slot.
+        // RU: Обновить цвета сохранённой полки по последнему выбранному слоту.
+        private function syncShelfSelection():Boolean {
+            var slot:Number = this.shelfFocus;
+            var buttons:* = this.buttons;
+            var button:* = null;
+            var changed:Boolean = false;
+            if (slot < 0) {
+                return false;
+            }
+            this.shelfFocus = -1;
+            for (var item:Number = 1; item <= 8; item = item + 1) {
+                button = buttons[item];
+                if (button != null) {
+                    changed = button.showSelection(item == slot) || changed;
+                }
+            }
+            return changed;
         }
 
 
         // EN: Raise the acknowledged root while retaining the selected tab of every group.
         // RU: Поднять подтверждённое окно, сохраняя выбранную вкладку каждой группы.
-        public function focus(slot:Number):void {
+        public function focus(slot:Number, deferShelf:Boolean = false):void {
             var panes:* = this.panes;
             var roots:* = this.paneRoots;
-            var buttons:* = this.buttons;
             var root:* = roots[slot];
             var pane:* = null;
-            var button:* = null;
             this.activeSlot = slot;
             for (var item:Number = 1; item <= 8; item = item + 1) {
                 pane = panes[item];
                 if (pane != null) {
                     pane.highlight(item == slot);
                 }
-                button = buttons[item];
-                if (button != null) {
-                    button.showSelection(item == slot);
-                }
+            }
+            this.shelfFocus = slot;
+            if (!deferShelf) {
+                this.syncShelfSelection();
             }
             if (root != null) {
                 this.raise(root);

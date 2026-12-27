@@ -1,0 +1,45 @@
+# Индексированный AGAL-треугольник на C90
+
+[English](README.md) · [Архитектура](../../../doc/GRAPHICS_DRAW.ru.md) · [Исходник](main.c)
+
+Программа создаёт свой треугольник и два шейдера из одной команды MOV в памяти,
+без SWF, готовых шейдеров, GPU, окна ОС или зависимости от платформенной графики.
+Используются те же C API устройства, AGAL и геометрии, что у привязок AVM2.
+
+Из корня репозитория с CMake 3.10 и обычным минимальным профилем:
+
+```sh
+ROOT="$PWD"
+mkdir -p build/graphics-draw
+cd build/graphics-draw
+cmake "$ROOT/flashVM" -DFVM_DEFS_FILE="$ROOT/flashVM/cmake/profiles/minimal-jit.defs" -DFVM_ENABLE_STYXRPC=OFF -DFVM_BUILD_DESKTOP_FRONTEND=OFF -DFVM_BUILD_EXAMPLES=ON
+cmake --build . --target flashvm_examples_embedding_graphics_draw_main
+./flashvm_examples_embedding_graphics_draw_main
+```
+
+Ожидается: `triangle RGBA: 255 64 0 255`. Окрашен только пиксель (0,0);
+остальные три прозрачны (правило top-left).
+
+1. Собрать пару AGAL из wire-полей: `mov op,va0` и `mov oc,fc0`.
+   Позиции — явные LE binary32 xyzw; индексы — LE uint16.
+2. [Создать CPU](../../../doc/FVM_GRAPHICS_DEVICE_CREATE_CPU.ru.md),
+   [настроить](../../../doc/FVM_GRAPHICS_DEVICE_CONFIGURE.ru.md) две поверхности 2x2,
+   [очистить](../../../doc/FVM_GRAPHICS_DEVICE_CLEAR.ru.md) back.
+3. [Создать типизированную](../../../doc/FVM_GRAPHICS_BUFFER_CREATE_TYPED.ru.md) геометрию
+   и [загрузить](../../../doc/FVM_GRAPHICS_BUFFER_UPLOAD_ELEMENTS.ru.md) целые элементы.
+   [Связать](../../../doc/FVM_GRAPHICS_VERTEX_BIND.ru.md) четыре слова с va0.
+4. [Создать](../../../doc/FVM_GRAPHICS_PROGRAM_CREATE.ru.md), [загрузить](../../../doc/FVM_GRAPHICS_PROGRAM_UPLOAD.ru.md)
+   и [выбрать](../../../doc/FVM_GRAPHICS_PROGRAM_BIND.ru.md) программу.
+   [Константы](../../../doc/FVM_GRAPHICS_PROGRAM_SET_CONSTANTS.ru.md) копируют один fc0.
+5. [Нарисовать](../../../doc/FVM_GRAPHICS_DEVICE_DRAW_TRIANGLES.ru.md) один индексированный треугольник.
+   Поток владельца синхронно отсекает, растеризует, вычисляет фрагментную
+   программу и атомарно заменяет back. Front не меняется.
+6. [Present](../../../doc/FVM_GRAPHICS_DEVICE_PRESENT.ru.md) публикует back во front;
+   [readback](../../../doc/FVM_GRAPHICS_DEVICE_READBACK.ru.md) копирует четыре RGBA8 пикселя.
+   Сравнить точный эталон, затем [удалить](../../../doc/FVM_GRAPHICS_DEVICE_DESTROY.ru.md)
+   устройство на любом выходе. Токены истекают; при отказе ненулевой статус.
+
+[Нативная пиксельная регрессия](../../../tests/graphics_draw.c) проверяет общие
+рёбра, отсечение, перспективу varying, scissor, culling, смешивание, discard
+и откат неверного второго треугольника. В этом нативном этапе ещё нет
+depth/stencil, выборки, GPU и композиции Stage.

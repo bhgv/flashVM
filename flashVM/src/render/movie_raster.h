@@ -28,6 +28,7 @@ FVM_Result fvm_movie_raster_mesh(FVM_MovieRaster *job, const FVM_GraphicsMesh *m
 #define FVM_DESKTOP_RASTER_FLOATING (-3) /* Begins the floating layer above document panes. */
 #define FVM_DESKTOP_RASTER_INDICATOR (-4) /* Dynamic viewport outline among the stationary layers. */
 #define FVM_DESKTOP_RASTER_PROJECT_ROWS 64 /* Fixed result list with an owner-supplied content revision. */
+#define FVM_DESKTOP_RASTER_SHELF_CARDS 65 /* Fixed left shelf card strip. */
 #define FVM_DESKTOP_RASTER_MAX_KEY 65535 /* Largest positive pane key accepted by the host. */
 
 /* EN: Owner-certified reuse across a capture. A supplied clean_keys list restricts
@@ -177,6 +178,14 @@ typedef struct FVM_DesktopDamage
 /* EN: Refresh cached bounds by index, looking up key only when the stack has moved.
  * RU: Освежить границы по индексу. Искать ключ только при изменении стека. */
 int fvm_movie_raster_pane_damage(const FVM_MovieRaster *, unsigned key, FVM_DesktopDamage *);
+
+/* EN: Render an independent card strip, then adopt it on the display owner
+ * against the currently displayed layers. The returned damage is half-open.
+ * RU: Растеризовать отдельную полосу карточек, затем принять её в потоке
+ * отображения поверх текущих слоёв. Границы области полуоткрытые. */
+int fvm_movie_raster_has_shelf(const FVM_MovieRaster *);
+FVM_Result fvm_movie_raster_draw_shelf(FVM_MovieRaster *);
+int fvm_movie_raster_adopt_shelf(FVM_MovieRaster *, FVM_MovieRaster *, FVM_RasterSurface *, int edges[4]);
 
 /* EN: One swept circular tip in surface pixels. / RU: Проход круглой кисти в пикселях растра. */
 typedef struct FVM_StrokeSegment

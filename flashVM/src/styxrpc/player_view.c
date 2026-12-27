@@ -103,6 +103,9 @@ struct FVM_PairedView
     unsigned long retained_input;           /* Native input count sampled when publishing that certificate. */
     unsigned long presented_inputs;         /* Native input count recorded with the displayed frame. */
     PairedInk ink;                          /* Native incremental stroke scoped to this view. */
+    FVM_RenderQueue *shelf_queue; /* Detached fixed card work, independent of editor raster jobs. */
+    int tab_presented;          /* Yield to new input after presenting the priority editor. */
+    int tab_recover_scene;      /* A tab patch superseded detached work for the rest of the scene. */
     unsigned long stage_revision; /* EN/RU: AVM2 sequence / счётчик AVM2. */
     int stage_bound;               /* EN/RU: Stage opts in / сцена подключена. */
     int stage_motion;              /* EN/RU: Camera input / ввод камеры. */
@@ -463,6 +466,7 @@ void fvm_paired_view_destroy(FVM_PairedView *view)
         stop_wake(&view->wake);
         fvm_help_history_close(&view->help_history);
 #ifdef FVM_STYXRPC_ASYNC_RASTER
+        fvm_render_queue_destroy(view->shelf_queue);
         fvm_render_queue_destroy(view->drag_queue);
         fvm_render_queue_destroy(view->raster_queue);
         free(view->drag_pixels);

@@ -31,3 +31,5 @@ Available from FP11.0 / SWF13 in FlashVM. The native packed byte-order and
 missing-lane conventions are documented under [vertex_read](FVM_GRAPHICS_VERTEX_READ.md);
 independent Adobe edge behavior is not verified. See the [source-built
 SWF tutorial](../examples/actionscript/swf13_stage3d/README.md).
+
+[Reference color triangle drawing](AVM2_CONTEXT3D_DRAW_TRIANGLES.md).

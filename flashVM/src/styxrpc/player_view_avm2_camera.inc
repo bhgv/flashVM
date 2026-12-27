@@ -172,14 +172,14 @@ static FVM_Result grow_stage_ink(FVM_Context *c, FVM_Object *receiver, unsigned 
  * Начатый полный кадр может завершиться первым. Границы его плиток
  * будут проверены при чтении очереди. Смена раскладки заменяет обновление. */
 static FVM_Result queue_stage_pane(FVM_Context *c, const FVM_Value *clip,
-    FVM_Value *out, FVM_PairedView *view, int settled)
+    FVM_Value *out, FVM_PairedView *view, int settled, int tab)
 {
     FVM_Value host, revision, key;
-    int same_editor;
+    int same_editor, new_tab;
     fvm_value_boolean(out, 0);
     if (!view->stage_bound || !view->painted || view->stage_rebound || view->drag_key || view->camera_revision ||
         view->stage_revision == PAIRED_FRAME_REVISION_MAX ||
-        input_revision(c, "sceneRevision") != view->displayed_scene ||
+        (!tab && input_revision(c, "sceneRevision") != view->displayed_scene) ||
         fvm_get_global(c, "hostInput", &host) != FVM_OK || host.type != FVM_VALUE_OBJECT ||
         fvm_object_get(c, clip->object, "_dragRasterKey", &key) != FVM_OK ||
         !valid_frame_revision(&key) || key.number < 1 || key.number > PAIRED_FRAME_PANE_MAX)
@@ -188,10 +188,11 @@ static FVM_Result queue_stage_pane(FVM_Context *c, const FVM_Value *clip,
     }
     same_editor = view->damage_count == 1 && view->damage[0].settled_editor &&
         view->damage[0].key == (unsigned)key.number;
-    if (settled && (view->stage_movie_preview || view->drag_pending ||
-        view->camera_failed || view->seen_input != view->presented_inputs ||
-        (!same_editor && (view->raster_pending || view->damage_count ||
-            input_revision(c, "frameRevision") != view->painted_revision))))
+    new_tab = tab || (same_editor && view->damage[0].tab_editor);
+    if (settled && (view->stage_movie_preview || view->drag_pending || view->camera_failed ||
+        (!new_tab && view->seen_input != view->presented_inputs) ||
+        (!same_editor && (view->damage_count || (view->raster_pending && (!tab || !view->detached_scene)) ||
+            (!tab && input_revision(c, "frameRevision") != view->painted_revision)))))
     {
         return FVM_OK;
     }
@@ -204,6 +205,7 @@ static FVM_Result queue_stage_pane(FVM_Context *c, const FVM_Value *clip,
     if (settled)
     {
         view->damage[0].settled_editor = 1;
+        view->damage[0].tab_editor = new_tab;
     }
     fvm_value_boolean(out, 1);
     return input_number(c, host.object, "frameRevision", revision.number);
@@ -225,9 +227,38 @@ static FVM_Result repaint_stage_pane(FVM_Context *c, FVM_Object *receiver, unsig
     }
     if (fvm_object_get(c, args[0].object, "settledEditor", &editor) == FVM_OK && editor.type == FVM_VALUE_OBJECT)
     {
-        return queue_stage_pane(c, &editor, out, state, 1);
+        return queue_stage_pane(c, &editor, out, state, 1, 0);
     }
-    return queue_stage_pane(c, args, out, state, 0);
+    if (fvm_object_get(c, args[0].object, "tabEditor", &editor) == FVM_OK && editor.type == FVM_VALUE_OBJECT)
+    {
+        return queue_stage_pane(c, &editor, out, state, 1, 1);
+    }
+    if (fvm_object_get(c, args[0].object, "shelfCards", &editor) == FVM_OK && editor.type == FVM_VALUE_OBJECT)
+    {
+        fvm_value_boolean(out, submit_shelf_cards(state, c, editor.object));
+        return FVM_OK;
+    }
+    if (fvm_object_get(c, args[0].object, "tabPending", &editor) == FVM_OK && editor.type == FVM_VALUE_BOOLEAN &&
+        editor.boolean)
+    {
+        FVM_PairedView *view = state;
+        fvm_value_boolean(out, priority_tab_pending(view) &&
+            view->painted_revision < view->damage[0].serial);
+        return FVM_OK;
+    }
+    if (fvm_object_get(c, args[0].object, "tabPointer", &editor) == FVM_OK && editor.type == FVM_VALUE_BOOLEAN &&
+        editor.boolean)
+    {
+        FVM_PairedView *view = state;
+        const int quiet = view->stage_bound && view->painted && !view->stage_movie_preview && !view->stage_rebound;
+        if (quiet)
+        {
+            view->stage_motion = 1;
+        }
+        fvm_value_boolean(out, quiet);
+        return FVM_OK;
+    }
+    return queue_stage_pane(c, args, out, state, 0, 0);
 }
 
 

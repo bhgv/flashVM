@@ -369,6 +369,8 @@ Binary S-record codec / Двоичный codec: [EN](SRECORD.md) / [RU](SRECORD.
 Accepted resource/filesystem design / Принятый план ФС ресурсов: [EN](RESOURCE_NAMESPACE.md) / [RU](RESOURCE_NAMESPACE.ru.md).
 Resource dispatcher / Диспетчер: [EN](RESOURCE_DISPATCH.md) / [RU](RESOURCE_DISPATCH.ru.md).
 
+[Indexed reference color draw](GRAPHICS_DRAW.md).
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

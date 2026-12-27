@@ -393,6 +393,24 @@ void dispose_buffer(FVM_Object &handle)
 }
 
 
+/* EN/RU: See stage3d_private.hpp. / См. stage3d_private.hpp. */
+FVM_Result stage3d_index_handle(FVM_Context *context, Stage3DDeviceLease *lease,
+    const FVM_Value &value, FVM_GraphicsHandle &out)
+{
+    if (library_value_id(context, value) != NativeIndexBuffer3D)
+    {
+        return raise_error(context, NativeTypeError, "drawTriangles requires IndexBuffer3D", 1034);
+    }
+    const GeometryBuffer *buffer = static_cast<const GeometryBuffer *>(value.object->resource);
+    if (!buffer || buffer->lease != lease)
+    {
+        return context3d_result(context, FVM_INVALID_ARGUMENT);
+    }
+    out = buffer->handle;
+    return FVM_OK;
+}
+
+
 /* EN/RU: Contract/Договор — stage3d_objects.hpp. */
 FVM_Result read_stage3d_vertex_format(const FVM_Value &name, FVM_Value &out)
 {

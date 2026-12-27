@@ -31,3 +31,5 @@ public function setVertexBufferAt(index:int, buffer:VertexBuffer3D,
 заполнение компонент описаны в [vertex_read](FVM_GRAPHICS_VERTEX_READ.ru.md);
 точное поведение Adobe на пограничных случаях не подтверждено.
 См. [пример SWF из исходника](../examples/actionscript/swf13_stage3d/README.ru.md).
+
+[Рисование треугольников цветового режима](AVM2_CONTEXT3D_DRAW_TRIANGLES.ru.md).

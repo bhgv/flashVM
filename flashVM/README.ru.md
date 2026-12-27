@@ -1,5 +1,7 @@
 [Глобальная справка всех компонентов](../docs/GLOBAL_HELP.ru.md)
 
+[R16: индексированное рисование AGAL](doc/GRAPHICS_DRAW.ru.md) · [Туториал C90](examples/embedding/graphics_draw/README.ru.md).
+
 [R16: привязка атрибутов AS3](doc/AVM2_CONTEXT3D_SET_VERTEX_BUFFER.ru.md).
 
 [R16: атрибуты вершин и вызов AGAL](doc/GRAPHICS_VERTEX.ru.md).
@@ -52,7 +54,7 @@
 
 [Сборка из исходников и запрет бинарей в Git](../docs/SOURCE-ONLY.ru.md)
 
-Версия разработки **0.2695** ([VERSION.txt](VERSION.txt)). Текущие этапы
+Версия разработки **0.2696** ([VERSION.txt](VERSION.txt)). Текущие этапы
 [роудмапа](doc/ROADMAP.md) остаются открытыми; текущие доказательства и
 ограничения описаны в [приёмке](doc/RELEASE_ACCEPTANCE.md).
 

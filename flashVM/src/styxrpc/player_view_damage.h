@@ -39,6 +39,7 @@ typedef struct PairedDamage
     unsigned slot;            /* Rooted clip property on this owner's HostInput. */
     int progressive;          /* Accept intermediate revisions of a growing preview. */
     int bounded;              /* Only dirty[] may have changed in this pane. */
+    int tab_editor;           /* A local tab selection, including its native input count. */
     int settled_editor;       /* The unchanged desktop base was certified for this editor patch. */
 } PairedDamage;
 #endif

@@ -125,6 +125,24 @@ package desktop {
         }
 
 
+        // EN: The same group can keep its plain atlas tile when the selected slot changes.
+        // RU: Та же группа сохраняет плитку карты без снимка, когда меняется выбранный слот.
+        public function canRetarget(from:Number, to:Number):Boolean {
+            var cards:* = this.cards;
+            var tile:* = cards[from];
+            return cards[to] == null && (tile == null || tile.numChildren == 0);
+        }
+
+
+        // EN: Transfer only the slot association, without changing the map's pixels.
+        // RU: Передать привязку к слоту, сохранив пиксели карты.
+        public function retarget(from:Number, to:Number):void {
+            var cards:* = this.cards;
+            cards[to] = cards[from];
+            cards[from] = null;
+        }
+
+
         // EN: Move one retained tile following a local title drag.
         // RU: Сдвинуть эскиз окна вслед за перетаскиванием заголовка.
         public function place(slot:Number, root:*):void {

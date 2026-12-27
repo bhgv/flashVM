@@ -191,7 +191,8 @@ FVM_Result call_stage3d(FVM_Object &handle, GlobalNative id, const FVM_Value &na
     if ((buffer_call && count < stage3d_buffer_minimum(id, name)) || count > arity ||
         (program_call && count < stage3d_program_minimum(id, name)) ||
         (texture_call && count < stage3d_texture_minimum(id, name)) ||
-        (id == NativeContext3D && core_name(name, "configureBackBuffer") && count < 3))
+        (id == NativeContext3D && core_name(name, "configureBackBuffer") && count < 3) ||
+        (id == NativeContext3D && core_name(name, "drawTriangles") && count < 1))
     {
         return raise_error(handle.owner, NativeArgumentError, "Wrong Stage3D argument count", FVM_AVM2_ARGUMENT_COUNT_ERROR);
     }
@@ -222,6 +223,10 @@ FVM_Result call_stage3d(FVM_Object &handle, GlobalNative id, const FVM_Value &na
     if (core_name(name, "configureBackBuffer"))
     {
         return configure(handle, values);
+    }
+    if (core_name(name, "drawTriangles"))
+    {
+        return call_stage3d_draw(handle, values, work);
     }
     if (core_name(name, "clear"))
     {

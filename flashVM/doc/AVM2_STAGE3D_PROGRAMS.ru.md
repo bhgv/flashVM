@@ -24,7 +24,7 @@ FP11.0 / SWF13 допускает Program3D и её фабрику. Управл
 
 Допущено только описанное в нативном API прямое подмножество AGAL1;
 нет семплеров, косвенного доступа и поздних AGAL. Привязка атрибутов,
-drawTriangles, ATF и отрисовка ещё не готовы.
+ATF, выборки и GPU ещё не готовы; цветовое drawTriangles доступно.
 Нативный CPU-вычислитель и выдача GLSL уже доступны хосту.
 
 ## Выбор программы и регистры контекста
@@ -32,3 +32,5 @@ drawTriangles, ATF и отрисовка ещё не готовы.
 [Context3D.setProgram](AVM2_CONTEXT3D_SET_PROGRAM.ru.md) связывает загруженный токен с контекстом. Сильная GC-ссылка сохраняет выбранную обёртку, слабая обратная ссылка позволяет явному dispose снять привязку без удержания контекста. Сборщик не разыменовывает обратную ссылку при удалении.
 
 [Context3DProgramType](AVM2_CONTEXT3D_PROGRAM_TYPE.ru.md) выбирает отдельный банк vc/fc. [Загрузка Vector](AVM2_CONTEXT3D_SET_CONSTANTS_VECTOR.ru.md) и [Matrix](AVM2_CONTEXT3D_SET_CONSTANTS_MATRIX.ru.md) копируют полные регистры через тот же C API, без GPU и отрисовки. Загрузка констант ByteArray относится к более позднему API (AIR 3.1), здесь не открывается. [Справочник AIR](https://airsdk.dev/reference/actionscript/3.0/flash/display3D/Context3D.html).
+
+[Рисование треугольников цветового режима](AVM2_CONTEXT3D_DRAW_TRIANGLES.ru.md).

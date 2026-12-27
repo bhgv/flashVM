@@ -198,11 +198,16 @@ void prepare_project_rows(FVM_MovieRaster &job, size_t table_end)
 /* EN: Paint one fixed range into a full plane or the cropped outline tile.
  * RU: Записать неподвижный диапазон в слой или в обрезанную плитку рамки. */
 FVM_Result paint_fixed_plane(const FVM_MovieRaster &job, size_t first, size_t end,
-    RasterPlane &plane, unsigned width, unsigned height, int left = 0, int top = 0)
+    RasterPlane &plane, unsigned width, unsigned height, int left = 0, int top = 0, const RasterMark *skip = NULL)
 {
     plane.allocate(width, height);
     for (size_t i = first; i < end; ++i)
     {
+        if (skip && skip->first == i)
+        {
+            i = skip->end - 1;
+            continue;
+        }
         const PaneTile *rows = job.project_rows;
         if (rows && rows->mark.first == i && rows->mark.end <= end)
         {
@@ -220,9 +225,58 @@ FVM_Result paint_fixed_plane(const FVM_MovieRaster &job, size_t first, size_t en
 }
 
 
+/* EN: Extract the fixed strip only when later rail paint cannot overlap it.
+ * The indicator and the cover remain in their original order above the strip.
+ * RU: Выделить неподвижную полосу, если последующие команды полки не
+ * пересекаются с ней. Рамка и верхний слой сохраняют прежний порядок. */
+static const RasterMark *shelf_strip(const FVM_MovieRaster &job, size_t first, size_t end)
+{
+    const RasterMark *strip = 0;
+    for (size_t i = 0; i < job.marks.size(); ++i)
+    {
+        const RasterMark &mark = job.marks[i];
+        if (mark.key == FVM_DESKTOP_RASTER_SHELF_CARDS)
+        {
+            if (strip || mark.first < first || mark.end > end || mark.first >= mark.end ||
+                !mark.w || !mark.h || (size_t)mark.w * mark.h > max_pane_tiles_bytes / 4)
+            {
+                return 0;
+            }
+            strip = &mark;
+        }
+    }
+    return strip;
+}
+
+
+/* EN: Share the strip's pixels between independently captured desktop records.
+ * RU: Разделить пиксели полосы между независимо записанными растерами стола. */
+static void retain_shelf_cards(FVM_MovieRaster &target, const FVM_MovieRaster &source)
+{
+    if (source.shelf_cards)
+    {
+        target.shelf_cards = new PaneTile;
+        target.shelf_cards->mark = source.shelf_cards->mark;
+        target.shelf_cards->hidden = false;
+        target.shelf_cards->plane.retain(source.shelf_cards->plane);
+    }
+}
+
+
+/* EN: Blend the current strip at its fixed origin into a full surface or a crop.
+ * RU: Наложить текущую полосу на полный растр или его участок. */
+static void compose_shelf_cards(const FVM_MovieRaster &job, FVM_RasterSurface *target, int left, int top)
+{
+    if (const PaneTile *cards = job.shelf_cards)
+    {
+        fvm_raster_over(target, &cards->plane.surface, cards->mark.x - left, cards->mark.y - top);
+    }
+}
+
+
 /* EN: Freeze foreground bands once, keeping a small independent outline for future scrolling.
  * RU: Один раз собрать неподвижные слои, сохранив рамку отдельно для прокрутки. */
-FVM_Result make_desktop_front(const FVM_MovieRaster &job, size_t first, DesktopPlanes &planes)
+FVM_Result make_desktop_front(FVM_MovieRaster &job, size_t first, DesktopPlanes &planes)
 {
     const RasterMark *table, *outline;
     int box[4];
@@ -236,7 +290,22 @@ FVM_Result make_desktop_front(const FVM_MovieRaster &job, size_t first, DesktopP
     planes.origin_y = table->top;
     planes.outline_x = box[0];
     planes.outline_y = box[1];
-    FVM_Result status = paint_fixed_plane(job, first, outline->first, planes.rail, job.width, job.height);
+    const RasterMark *strip = shelf_strip(job, first, outline->first);
+    if (strip && strip->end < outline->first)
+    {
+        const FVM_PathBounds later = measure_paints(job, strip->end, outline->first).coverage;
+        if (area(later) && later.x_min < strip->x + (double)strip->w && later.x_max > strip->x &&
+            later.y_min < strip->y + (double)strip->h && later.y_max > strip->y)
+        {
+            strip = 0;
+        }
+    }
+    if (strip)
+    {
+        job.shelf_cards = raster_pane(job, *strip);
+    }
+    FVM_Result status = paint_fixed_plane(job, first, outline->first, planes.rail, job.width, job.height,
+        0, 0, job.shelf_cards ? strip : 0);
     if (status == FVM_OK && box[0] < box[2] && box[1] < box[3])
     {
         status = paint_fixed_plane(job, outline->first, outline->end, planes.outline,
@@ -254,7 +323,7 @@ FVM_Result make_desktop_front(const FVM_MovieRaster &job, size_t first, DesktopP
  * pane tile. An incomplete cache leaves the original painter path available.
  * RU: Построить неподвижные слои, если все команды стола входят в плитки
  * подвижных окон. При неполном кэше можно исполнить исходные команды. */
-DesktopPlanes *desktop_planes(const FVM_MovieRaster &job, size_t first, size_t end)
+DesktopPlanes *desktop_planes(FVM_MovieRaster &job, size_t first, size_t end)
 {
     const size_t bytes = (size_t)job.width * job.height * 8;
     if (job.panes.empty() || bytes > max_desktop_planes_bytes)
@@ -301,6 +370,8 @@ DesktopPlanes *desktop_planes(const FVM_MovieRaster &job, size_t first, size_t e
     if (result != FVM_OK)
     {
         delete planes;
+        delete job.shelf_cards;
+        job.shelf_cards = 0;
         return 0;
     }
     return planes;
@@ -320,14 +391,16 @@ void copy_desktop_base(const FVM_RasterSurface &base, FVM_RasterSurface *target)
 
 /* EN: Composite fixed chrome over a full raster or a crop at (left, top).
  * RU: Наложить неподвижные элементы на кадр или вырезку с началом (left, top). */
-void compose_desktop_front(const DesktopPlanes &planes, FVM_RasterSurface *target, int left, int top)
+void compose_desktop_front(const FVM_MovieRaster &job, FVM_RasterSurface *target, int left, int top)
 {
+    const DesktopPlanes &planes = *job.desktop;
     if (planes.front.surface.pixels)
     {
         fvm_raster_over(target, &planes.front.surface, -left, -top);
         return;
     }
     fvm_raster_over(target, &planes.rail.surface, -left, -top);
+    compose_shelf_cards(job, target, left, top);
     if (planes.outline.surface.pixels)
     {
         fvm_raster_over(target, &planes.outline.surface, planes.outline_x - left, planes.outline_y - top);

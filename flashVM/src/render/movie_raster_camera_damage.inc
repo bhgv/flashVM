@@ -84,6 +84,7 @@ static FVM_Result camera_patch_frame(const FVM_MovieCamera &camera, const FVM_Mo
         fvm_raster_over(&tile, &camera.table_pixels.surface, -x, -y);
     }
     fvm_raster_over(&tile, &camera.rail.surface, -x, -y);
+    compose_shelf_cards(*camera.base, &tile, x, y);
     const FVM_Result result = replay(&indicator, &tile, -x, -y, 0);
     if (result == FVM_OK && camera.cover.surface.pixels)
     {

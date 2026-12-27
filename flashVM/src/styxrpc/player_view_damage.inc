@@ -5,6 +5,13 @@
 #ifdef FVM_STYXRPC_ASYNC_RASTER
 #include <stdint.h>
 
+/* EN: Only a local editor selection may bypass detached desktop work.
+ * RU: Только локальный выбор редактора может обойти независимую отрисовку стола. */
+static int priority_tab_pending(const FVM_PairedView *view)
+{
+    return view->damage_count == 1 && view->damage[0].tab_editor;
+}
+
 
 /* EN: Format the bounded slot's property name without using a guest-supplied key.
  * RU: Сформировать имя свойства слота без использования гостевого ключа. */
@@ -35,6 +42,10 @@ static void retire_damage(FVM_PairedView *view, FVM_Context *context, FVM_Object
     damage_property(name, view->damage[at].slot);
     fvm_value_undefined(&empty);
     (void)fvm_object_set(context, host, name, &empty);
+    if (view->damage[at].tab_editor)
+    {
+        ++view->activity;
+    }
     --view->damage_count;
     memmove(view->damage + at, view->damage + at + 1, (view->damage_count - at) * sizeof(*view->damage));
 }
@@ -108,6 +119,7 @@ static int queue_damage(FVM_PairedView *view, FVM_Context *context, FVM_Object *
             extend_damage(entry, edges);
             entry->serial = revision;
             entry->settled_editor = 0;
+            entry->tab_editor = 0;
             return 1;
         }
     }

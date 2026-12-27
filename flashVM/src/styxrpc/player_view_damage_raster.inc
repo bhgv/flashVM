@@ -62,6 +62,7 @@ static int submit_visible_damage(FVM_PairedView *view, FVM_Context *context, FVM
     frame->scene = scene;
     frame->revision = revision;
     frame->pane_slot = entry->slot + 1U;
+    frame->presented_inputs = view->seen_input;
     frame->pane_serial = entry->serial;
     memcpy(frame->pane_edges, rect, sizeof(frame->pane_edges));
     frame->pane_coverage[0] = rect[0] - entry->bounds.x;
@@ -83,6 +84,11 @@ static int submit_visible_damage(FVM_PairedView *view, FVM_Context *context, FVM
         return 0;
     }
     view->raster_pending = 1;
+    view->detached_scene = 0;
+    if (entry->tab_editor && scene != view->displayed_scene)
+    {
+        view->tab_recover_scene = 1;
+    }
     return 1;
 }
 
@@ -125,7 +131,7 @@ static int submit_damage(FVM_PairedView *view, FVM_Context *context, unsigned lo
     {
         return 0;
     }
-    if (scene != view->displayed_scene || !stage_surface(view, context, &viewport) ||
+    if ((scene != view->displayed_scene && !priority_tab_pending(view)) || !stage_surface(view, context, &viewport) ||
         fvm_get_global(context, "hostInput", &host) != FVM_OK || host.type != FVM_VALUE_OBJECT)
     {
         return -1;
@@ -230,10 +236,19 @@ static int take_damage(FVM_PairedView *view, FVM_Context *context, PairedRasterF
     if (view->trace_frames)
     {
         fprintf(stderr, "FVM_PAIRED_PANE_FRAME %u\n", entry->key);
-        if (entry->settled_editor)
+        if (entry->tab_editor)
+        {
+            fprintf(stderr, "FVM_PAIRED_TAB_EDITOR %u\n", entry->key);
+        }
+        else if (entry->settled_editor)
         {
             fprintf(stderr, "FVM_PAIRED_EDITOR_PATCH %u\n", entry->key);
         }
+    }
+    if (entry->tab_editor && entry->serial == frame->pane_serial)
+    {
+        view->presented_inputs = frame->presented_inputs;
+        view->tab_presented = 1;
     }
     if (frame->pane_complete && entry->serial == frame->pane_serial)
     {

@@ -51,6 +51,18 @@ void release_stage3d_lease(Stage3DDeviceLease *lease);
 Stage3DDeviceLease *context3d_live_lease(FVM_Object &handle);
 
 
+/* [GC:] EN: Resolve an exact current lease's live IndexBuffer3D token.
+ * RU: Получить токен IndexBuffer3D текущей записи владения. */
+FVM_Result stage3d_index_handle(FVM_Context *context, Stage3DDeviceLease *lease,
+    const FVM_Value &value, FVM_GraphicsHandle &out);
+
+
+/* [GC:] EN: Submit rooted draw arguments through the common C API and work budget.
+ * RU: Передать удерживаемые аргументы рисования в общий C API и бюджет. */
+FVM_Result call_stage3d_draw(FVM_Object &handle, fvm_detail::vector<FVM_Value> &values,
+    FVM_ExecutionWorkScope &work);
+
+
 /* EN: Return exact buffer operation arity, or FVM_AVM2_NO_METHOD.
  * RU: Вернуть точное число параметров операции буфера либо FVM_AVM2_NO_METHOD. */
 size_t stage3d_buffer_arity(GlobalNative id, const FVM_Value &name);

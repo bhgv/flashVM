@@ -1,0 +1,86 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Optional reference raster surface ABI and indexed AGAL color draw.
+ * RU: Необязательный ABI эталонной поверхности и индексированное рисование AGAL.
+ */
+#ifndef FLASHVM_GRAPHICS_DRAW_H
+#define FLASHVM_GRAPHICS_DRAW_H
+#include "graphics_vertex.h"
+
+#ifdef __cplusplus
+extern "C"
+{
+#endif
+
+#define FVM_GRAPHICS_REFERENCE_DRAW_ABI 1UL /* Surface copy ABI / ABI копии поверхности. */
+#define FVM_GRAPHICS_DRAW_MAX_TRIANGLES 65535UL /* Triangle submission bound / Предел пакета. */
+#define FVM_GRAPHICS_DRAW_MAX_SAMPLES 16777216UL /* Bounding-box pixel visits per draw / Предел проб. */
+
+
+/* EN: Optional synchronous copy of the exact back RGBA8 surface, straight
+ * alpha, top row first. read preserves dst on failure; replace preserves
+ * provider state on failure. Both borrow caller data only until return.
+ * Neither presents, and no callback may re-enter VM/device code.
+ * RU: Необязательная синхронная копия точной back-поверхности RGBA8,
+ * прямая альфа, строки сверху. При отказе read сохраняет dst, replace —
+ * состояние провайдера. Данные заимствуются только до возврата.
+ * Не выполняют present и не входят повторно в VM/устройство. */
+typedef struct FVM_GraphicsReferenceDrawBackend
+{
+    size_t struct_size;  /* Exact sizeof / Точный размер. */
+    unsigned long abi;   /* FVM_GRAPHICS_REFERENCE_DRAW_ABI / Версия. */
+    FVM_Result (*read_back)(void *state, void *dst, size_t bytes); /* Copy / Копия. */
+    FVM_Result (*replace_back)(void *state, const void *src, size_t bytes); /* Commit / Публикация. */
+} FVM_GraphicsReferenceDrawBackend;
+
+
+/* EN: Create with the admitted geometry and reference surface extensions.
+ * Pipeline is optional, all tables copied, state transfers only on success.
+ * Same ownership and failure rules as device_create_with_geometry.
+ * RU: Создать с допустимыми расширениями геометрии и эталонной поверхности.
+ * Pipeline необязателен, таблицы копируются, state передаётся при успехе.
+ * Владение и ошибки как в device_create_with_geometry. */
+FVM_API FVM_Result fvm_graphics_device_create_with_reference_draw(
+    const FVM_GraphicsDeviceConfig *config, const FVM_GraphicsBackend *backend,
+    const FVM_GraphicsPipelineBackend *pipeline, const FVM_GraphicsGeometryBackend *geometry,
+    const FVM_GraphicsReferenceDrawBackend *draw, void *state, FVM_GraphicsDevice **out);
+
+
+/* EN: Draw count triangles using consecutive little-endian uint16 indices
+ * starting at first_index in a live same-device INDEX_U16 buffer.
+ * Use bound program, required vertex slots, current constants and pipeline
+ * (full viewport defaults if unset). Clip x,y to +/-w and z to [0,w].
+ * Reference color-only, perspective varyings, clockwise screen-facing cull,
+ * top-left pixel centers, replace/source-over, scissor and color write mask.
+ * Reject depth, unsupported reads, invalid ranges, or work cap violations.
+ * Copy the back surface to bounded scratch and publish once on success;
+ * any failure preserves back/front and present_id. No implicit present.
+ * Zero triangles: validate range/surface, then no provider callbacks.
+ * RU: Рисовать count треугольников по последовательным uint16-индексам
+ * little endian с first_index живого своего буфера INDEX_U16.
+ * Выбранная программа, нужные слоты, банки констант и pipeline (полный
+ * viewport по умолчанию). Отсечь x,y по +/-w и z по [0,w].
+ * Эталонный цветовой режим, перспектива varying, лицевая сторона по часовой
+ * стрелке экрана, правило top-left, replace/source-over, scissor и маска цвета.
+ * Отклонить depth, недоступное чтение, неверный диапазон и превышение бюджета.
+ * Скопировать back в ограниченный scratch, опубликовать один раз при успехе;
+ * любой отказ сохраняет back/front и present_id. Без неявного present.
+ * Ноль треугольников: проверить диапазон/поверхность без callback. */
+FVM_API FVM_Result fvm_graphics_device_draw_triangles(FVM_GraphicsDevice *device,
+    FVM_GraphicsHandle indices, size_t first_index, size_t count);
+
+/* EN: Optional work callback; synchronous, no re-entry. Charge one unit
+ * per original triangle and bounding-box sample, plus one per 4096 bytes
+ * of back-surface copies. Any non-OK result cancels the entire draw.
+ * RU: Необязательный синхронный учёт без повторного входа. Единица на
+ * исходный треугольник и пробу, плюс на 4096 байт копий back.
+ * Любой отказ отменяет весь пакет. */
+typedef FVM_Result (*FVM_GraphicsDrawWork)(void *state, size_t units);
+
+FVM_API FVM_Result fvm_graphics_device_draw_triangles_counted(FVM_GraphicsDevice *device,
+    FVM_GraphicsHandle indices, size_t first_index, size_t count,
+    FVM_GraphicsDrawWork work, void *work_state);
+
+#ifdef __cplusplus
+}
+#endif
+#endif
