@@ -2,6 +2,7 @@
 
 - Graphics device / Графическое устройство: [EN](GRAPHICS_DEVICE.md) / [RU](GRAPHICS_DEVICE.ru.md).
 - Graphics device submit / Пакет команд: [EN](FVM_GRAPHICS_DEVICE_SUBMIT.md) / [RU](FVM_GRAPHICS_DEVICE_SUBMIT.ru.md).
+- Native texture storage / Нативные текстуры: [EN](GRAPHICS_TEXTURE.md) / [RU](GRAPHICS_TEXTURE.ru.md) · [create](FVM_GRAPHICS_TEXTURE_CREATE.ru.md) · [info](FVM_GRAPHICS_TEXTURE_INFO.ru.md) · [level](FVM_GRAPHICS_TEXTURE_LEVEL.ru.md) · [upload](FVM_GRAPHICS_TEXTURE_UPLOAD_LEVEL.ru.md) · [dispose](FVM_GRAPHICS_TEXTURE_DISPOSE.ru.md).
 - Typed graphics buffers / Типизированные буферы графики: [create](FVM_GRAPHICS_BUFFER_CREATE_TYPED.ru.md) · [info](FVM_GRAPHICS_BUFFER_INFO.ru.md) · [upload](FVM_GRAPHICS_BUFFER_UPLOAD_ELEMENTS.ru.md).
 - Stage3D geometry buffers / Буферы геометрии Stage3D: [EN](AVM2_STAGE3D_BUFFERS.md) / [RU](AVM2_STAGE3D_BUFFERS.ru.md).
 - Stage3D and Context3D software lifecycle / Жизненный цикл Stage3D: [EN](AVM2_STAGE3D.md) / [RU](AVM2_STAGE3D.ru.md).

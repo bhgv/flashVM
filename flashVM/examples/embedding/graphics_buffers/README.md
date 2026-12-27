@@ -4,7 +4,7 @@
 
 [main.c](main.c) describes an original triangle with three two-component
 vertices and three indices. No shader, GPU, draw call or window is required.
-The sample demonstrates the payload path shared with the future AS3
+The sample demonstrates the payload path shared with the AS3
 VertexBuffer3D and IndexBuffer3D.
 
 From an existing FlashVM CMake 3.10 build with examples enabled:
@@ -38,4 +38,4 @@ disposed: 0 bytes
 The independent mock in [graphics_device.c](../../../tests/graphics_device.c)
 and [typed fixture](../../../tests/graphics_buffer_typed_fixture.inc) verifies
 exact byte copies, provider failure rollback, raw-buffer compatibility, loss
-and stale handles. Drawing and AS3 bindings are separate work.
+and stale handles. [AS3 bindings](../../../doc/AVM2_STAGE3D_BUFFERS.md) use this API. Drawing remains separate work.

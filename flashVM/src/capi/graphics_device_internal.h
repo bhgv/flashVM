@@ -6,6 +6,7 @@
 #define FLASHVM_GRAPHICS_DEVICE_INTERNAL_H
 #include "flashvm/graphics_device.h"
 #include "flashvm/graphics_buffer.h"
+#include "flashvm/graphics_texture.h"
 
 
 #define TOKEN_MAX 4294967295UL /* Same nonzero token space on ILP32/LP64 / Единый диапазон. */
@@ -22,6 +23,10 @@ typedef struct DeviceBuffer
     size_t elements;      /* Typed element count / Число элементов. */
     unsigned int components; /* Per element / На элемент. */
     size_t stride;        /* Typed element size in bytes / Размер элемента. */
+    FVM_GraphicsTextureKind texture_kind; /* Nonzero for textures / Вид текстуры. */
+    unsigned int texture_width;  /* Base width / Ширина уровня 0. */
+    unsigned int texture_height; /* Base height / Высота уровня 0. */
+    unsigned int texture_levels; /* Mip count / Число уровней. */
 } DeviceBuffer;
 
 

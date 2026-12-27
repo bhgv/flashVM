@@ -49,9 +49,9 @@ FVM_API FVM_Result fvm_graphics_buffer_create_typed(FVM_GraphicsDevice *device,
 
 
 /* EN: Copy the immutable layout for a live same-device handle, including RAW.
- * out has exact struct_size and is unchanged on any error. No provider callbacks.
+ * out has exact struct_size; any error leaves it unchanged. Texture tokens reject this query.
  * RU: Скопировать неизменяемую разметку живого своего токена, включая RAW.
- * Точный struct_size, out неизменен при ошибке. Без callback провайдера. */
+ * Точный struct_size, out неизменен при ошибке; токены текстур отклоняются. */
 FVM_API FVM_Result fvm_graphics_buffer_info(FVM_GraphicsDevice *device,
     FVM_GraphicsHandle handle, FVM_GraphicsBufferInfo *out);
 

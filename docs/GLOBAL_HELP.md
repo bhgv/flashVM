@@ -3,6 +3,8 @@
 [Graphics device: R12 C ABI](../flashVM/doc/GRAPHICS_DEVICE.md) · [Tutorial](../flashVM/examples/embedding/graphics_device/README.md).
 [Graphics device command batch](../flashVM/doc/FVM_GRAPHICS_DEVICE_SUBMIT.md).
 [Typed graphics buffers](../flashVM/doc/FVM_GRAPHICS_BUFFER_CREATE_TYPED.md) · [Tutorial](../flashVM/examples/embedding/graphics_buffers/README.md).
+[Native texture storage](../flashVM/doc/GRAPHICS_TEXTURE.md) · [C90 tutorial](../flashVM/examples/embedding/graphics_textures/README.md).
+
 [AS3 geometry buffers](../flashVM/doc/AVM2_STAGE3D_BUFFERS.md) · [Tutorial](../flashVM/examples/actionscript/swf13_stage3d_buffers/README.md).
 
 [Stage3D and Context3D](../flashVM/doc/AVM2_STAGE3D.md) · [Tutorial](../flashVM/examples/actionscript/swf13_stage3d/README.md) · [Info](../flashVM/doc/FVM_STAGE3D_INFO.md) · [Readback](../flashVM/doc/FVM_STAGE3D_READBACK.md).

@@ -86,12 +86,14 @@ struct FVM_PairedView
     unsigned long gesture_activity; /* Input serial already offered ahead of other work. */
     void (*notify)(void *);    /* Wake a host waiting on the transport. */
     void *notify_state;        /* Borrowed until the session detaches. */
-    FVM_RenderQueue *raster_queue; /* Persistent worker for detached complete scenes. */
+    FVM_RenderQueue *raster_queue; /* Latest scene or dependent patch; two workers for detached scenes. */
     FVM_RenderQueue *drag_queue; /* Independent worker for compositing the displayed scene. */
     unsigned char *drag_pixels; /* Owner's spare output buffer between preview jobs. */
     size_t drag_bytes;          /* Exact byte capacity of the spare buffer. */
     FVM_RasterSurface retained_pixels; /* Last complete raster, moved to the next job. */
-    int raster_pending; /* One complete-scene job is outstanding. */
+    int raster_pending; /* The latest scene, camera or pane job has yet to be collected. */
+    unsigned long detached_scene; /* Pending replacement-safe scene ticket, or zero for dependent work. */
+    unsigned long detached_inputs; /* Native input count recorded with that detached scene. */
     int drag_pending;   /* One preview job borrows the displayed recording or layers. */
     PairedDamage damage[PAIRED_DAMAGE_LIMIT]; /* Pending pane invalidations in publication order. */
     unsigned damage_count;                  /* Occupied entries in the owner FIFO. */

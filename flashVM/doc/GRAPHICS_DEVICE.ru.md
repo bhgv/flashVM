@@ -106,6 +106,8 @@ thread или очереди гостевых команд. Не считать 
 - [fvm_graphics_device_set_pipeline](FVM_GRAPHICS_DEVICE_SET_PIPELINE.ru.md) — Проверить и опубликовать копируемое состояние pipeline.
 - [fvm_graphics_device_get_pipeline](FVM_GRAPHICS_DEVICE_GET_PIPELINE.ru.md) — Скопировать последний принятый снимок pipeline.
 
+[Нативные текстуры и mip-уровни](GRAPHICS_TEXTURE.ru.md) используют общую таблицу токенов, не меняя ABI провайдера. Поле buffers учитывает все ресурсы хранилищ.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

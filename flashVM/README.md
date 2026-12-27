@@ -1,5 +1,6 @@
 [Global help for every component](../docs/GLOBAL_HELP.md)
 
+[Native texture and mip storage (R14)](doc/GRAPHICS_TEXTURE.md) · [C90 tutorial](examples/embedding/graphics_textures/README.md).
 [AS3 geometry buffers (R14)](doc/AVM2_STAGE3D_BUFFERS.md) · [AS3 tutorial](examples/actionscript/swf13_stage3d_buffers/README.md).
 [Typed geometry buffers (R14)](doc/FVM_GRAPHICS_BUFFER_CREATE_TYPED.md) · [C90 tutorial](examples/embedding/graphics_buffers/README.md).
 [Stage3D: software context and readback (R13)](doc/AVM2_STAGE3D.md) · [AS3 tutorial](examples/actionscript/swf13_stage3d/README.md).
@@ -33,7 +34,7 @@
 
 [Source-only builds and binary policy](../docs/SOURCE-ONLY.md)
 
-Development version **0.2679** (see [VERSION.txt](VERSION.txt)). New commit subjects
+Development version **0.2682** (see [VERSION.txt](VERSION.txt)). New commit subjects
 start with `v<version> ` and an English description. Increase the subversion before each
 commit and append `-v<version>` before `.zip` in delivered source/Git archive names.
 

@@ -152,6 +152,14 @@ commands. The first tab paint uses the retained editor and omits the thumbnail
 draw. Source cards keep their last thumbnail captured when explicitly docked.
 SVG-bound tabs still follow their scene binding through the document service.
 
+In the paired SDL desktop, input that publishes a new scene can replace an
+older detached raster request. Two background workers let a replacement
+start while the old worker is still running. SDL takes only the latest
+eligible result. Camera, ink and pane updates that depend on the displayed
+recording keep their ordering. With `FVM_PAIRED_FRAME_TIMING=1`, trace
+`FVM_PAIRED_RASTER_REPLACED` reports the superseded and replacement scene
+revisions. See [the paired raster scheduler](../../flashVM/src/styxrpc/player_view_raster_schedule.inc).
+
 The source editor colors Limbo and ActionScript with the toolchain's generated
 scanners. Each editor slot has an independent background analysis port for
 copied drafts. A scan still running for one tab can finish while another tab

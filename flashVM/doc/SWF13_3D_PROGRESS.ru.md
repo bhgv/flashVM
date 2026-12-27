@@ -4,7 +4,16 @@
 
 [English](SWF13_3D_PROGRESS.md) · [Роадмап R01–R55](SWF13_3D_ROADMAP.ru.md)
 
-## 0.2682 — R14 · Управляемые буферы геометрии Stage3D
+## 0.2683 — R14 · Буферы AS3 и нативные текстуры
+
+### Нативные mip-уровни и грани куба
+
+[API](GRAPHICS_TEXTURE.ru.md) · [Пример C90](../examples/embedding/graphics_textures/README.ru.md).
+Плотные RGBA8 2D/куб поверх общего C ABI: явные mip, face-major,
+строки с padding, атомарное копирование, лимиты и освобождение.
+Нет Texture/CubeTexture AS3, семплирования, ATF или физического GPU.
+
+### Управляемые буферы геометрии Stage3D
 
 [API](AVM2_STAGE3D_BUFFERS.ru.md) · [Туториал](../examples/actionscript/swf13_stage3d_buffers/README.ru.md).
 Фабрики FP11.0, загрузки Vector и ByteArray через C-реестр; управляемая

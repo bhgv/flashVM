@@ -4,7 +4,16 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
-## 0.2682 — R14 · Managed Stage3D geometry buffers
+## 0.2683 — R14 · AS3 geometry buffers and native textures
+
+### Native mip levels and cube faces
+
+[API](GRAPHICS_TEXTURE.md) · [C90 tutorial](../examples/embedding/graphics_textures/README.md).
+Packed 2D/cube RGBA8 over the common C ABI: explicit mips, face-major
+layout, padded rows, atomic copying, limits and release.
+No AS3 Texture/CubeTexture, sampling, ATF or physical GPU.
+
+### Managed Stage3D geometry buffers
 
 [API](AVM2_STAGE3D_BUFFERS.md) · [Tutorial](../examples/actionscript/swf13_stage3d_buffers/README.md).
 FP11.0 vertex/index factories, Vector and ByteArray uploads over the C registry;

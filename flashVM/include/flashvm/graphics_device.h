@@ -45,7 +45,7 @@ typedef struct FVM_GraphicsDeviceInfo
     int lost;                  /* Explicit context loss / Явная потеря контекста. */
     unsigned int width;        /* Configured side or zero / Ширина или ноль. */
     unsigned int height;       /* Configured side or zero / Высота или ноль. */
-    unsigned int buffers;      /* Active buffers / Активные буферы. */
+    unsigned int buffers;      /* Live storage tokens / Активные токены хранилищ. */
     unsigned long used_bytes;  /* Logical payload / Логические данные. */
     unsigned long present_id;  /* Last present, wraps MAX to 1 / Последний показ. */
 } FVM_GraphicsDeviceInfo;
