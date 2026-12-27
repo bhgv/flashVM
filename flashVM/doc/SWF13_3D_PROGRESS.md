@@ -4,6 +4,16 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2616 — R08 · Projective Shader interoperability probes
+
+The existing projective Shader path is now explicitly exercised with indexed
+triangles without UVT, non-hinted screen-space strokes and hairlines, and
+color/alpha offsets on visible and hidden geometry. The [source tutorial](../examples/actionscript/swf10_shader_projective/README.md)
+retains the independent pixel expectations in both execution modes and ASC
+optimization settings. The [C90 mapped-grid tutorial](../examples/embedding/pbj_affine_grid/README.md)
+demonstrates independent mask storage and absolute resume across a hidden sample.
+No new execution engine or historical UVT compatibility claim.
+
 ## 0.2615 — R08 · Projective retained CPU Shader paint
 
 The [mapped grid C ABI](FVM_PBJ_NUMBER_GRID_RUN_MAPPED_RANGE.md) runs bounded

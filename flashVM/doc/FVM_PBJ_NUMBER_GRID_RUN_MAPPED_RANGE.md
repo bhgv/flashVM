@@ -43,6 +43,8 @@ No host or AS callbacks except the supplied mapper, sampler and poll. No shared 
 
 Hidden samples count as completed and never call the texture sampler. A successful mapper does not write output directly; if evaluation fails, both the mask and output at that sample remain untouched. Map and poll must not modify the plan, grid or borrowed buffers.
 
+[Runnable C90 tutorial](../examples/embedding/pbj_affine_grid/README.md): reuse the same plan with a rational map and one hidden sample.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

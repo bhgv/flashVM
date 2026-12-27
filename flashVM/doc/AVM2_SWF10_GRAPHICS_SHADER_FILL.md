@@ -51,7 +51,7 @@ matrix. The [mapped grid C ABI](FVM_PBJ_NUMBER_GRID_RUN_MAPPED_RANGE.md)
 skips hidden points (including texture reads) and records a separate visibility
 mask. Color conversion uses that mask before composition, so additive alpha
 cannot reveal a hidden point. The same path handles supported projected stroke
-outlines. The private rectangular tile also evaluates visible points outside
+outlines, including non-hinted screen-space lines and hairlines. The private rectangular tile also evaluates visible points outside
 the contour, which can consume work or fail a numerical plan even if a point
 would not be covered. See the [projective paint and stroke tutorial](../examples/actionscript/swf10_shader_projective/README.md).
 
@@ -64,8 +64,9 @@ would not be covered. See the [projective paint and stroke tutorial](../examples
   positive-width affine strokes currently evaluate the whole destination before clipping; projected outlines use clipped bounds and a one-byte-per-sample mask.
 - Only native PBJ operations accepted by the shared numerical plan. Explicit UVT
   mesh shader painting remains unsupported and rejects rather than using incorrect
-  UV coordinates. Perspective stroke modes outside the existing projected-outline
-  profile are not certified.
+  UV coordinates. Indexed triangles without UVT use the ordinary local paint
+  plane in this profile. Hinted and axis-dependent perspective stroke modes
+  outside the existing projected-outline profile are not certified.
 - GPU acceleration, original Player GPU color behavior, vector print/export,
   optional bitmap cache preflight, full historical rounding and exact texture
   buffer-length parity remain open. ByteArray/Vector texture admission uses

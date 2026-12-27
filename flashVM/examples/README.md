@@ -136,7 +136,7 @@
     - [media](#example-embedding-media) — <small><em>Подключение звука и видео — AS-эскиз</em></small>
     - [movieclip](#example-embedding-movieclip) — <small><em>Бюджеты ticks/ActionCall/init, глубины и отрисовка</em></small>
     - [parallel_render](#example-embedding-parallel_render) — <small><em>Синхронные задания и фоновая очередь кадров</em></small>
-    - [pbj_affine_grid](#example-embedding-pbj_affine_grid) — <small><em>C90: аффинная сетка / Affine PBJ grid</em></small>
+    - [pbj_affine_grid](#example-embedding-pbj_affine_grid) — <small><em>C90: аффинная и отображаемая сетка / Affine and mapped PBJ grid</em></small>
     - [pbj_filter](#example-embedding-pbj_filter) — <small><em>C90: геометрия фильтра PBJ / PBJ filter geometry</em></small>
     - [pbj_float](#example-embedding-pbj_float) — <small><em>C90: выполнение float-плана PBJ / PBJ float execution</em></small>
     - [pbj_flow](#example-embedding-pbj_flow) — <small><em>C90: условные ветви PBJ / PBJ conditions</em></small>
@@ -1714,7 +1714,7 @@ C89 host останавливает однокадровый MovieClip, реги
 <a id="example-embedding-pbj_affine_grid"></a>
 #### pbj_affine_grid
 
-C90: аффинная сетка / Affine PBJ grid.
+C90: аффинная и отображаемая сетка / Affine and mapped PBJ grid.
 
 **README:** [EN](embedding/pbj_affine_grid/README.md) / [RU](embedding/pbj_affine_grid/README.ru.md).
 

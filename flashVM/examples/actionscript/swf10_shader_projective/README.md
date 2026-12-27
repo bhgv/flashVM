@@ -32,13 +32,13 @@ optimization settings. A failed result or pixel mismatch fails the run.
    constructs PBJ version/declarations/one SAMPLE_NEAREST, then binds the RGBA
    image. The transposed 2 × 4 texture and nonsymmetric Matrix produce four
    local color regions in a projected path with a hole and a mask.
-2. A two-color Shader samples a second projective shape; a ColorMatrixFilter
+2. A two-color Shader samples a second projective shape built from indexed triangles without UVT; a ColorMatrixFilter
    swaps its channels. The same geometry crosses the near plane with a constant
-   orange texture, and an entirely hidden clip must not appear.
+   partly transparent texture converted to opaque orange by additive color/alpha, and an entirely hidden clip must not appear even with additive alpha.
 3. In [stroke movie](GraphicsShaderProjectiveStrokeMovie.as) choose direct
    lineShaderStyle and nested GraphicsShaderFill in GraphicsStroke.
    Modify the record after submission; the old style must stay intact.
-   A near-plane crossing and remaining non-shader/screen-space strokes
+   A near-plane crossing, non-shader styles and Shader screen-space/hairline strokes
    exercise adjacent paths.
 4. FlashVM maps each visible device pixel center through the common inverse
    map and the shader matrix; hidden samples set a zero mask so alpha offsets

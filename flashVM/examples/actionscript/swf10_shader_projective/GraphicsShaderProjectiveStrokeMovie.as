@@ -104,7 +104,8 @@ package
             var screen:MovieClip = new MovieClip();
             addChild(screen);
             tilt(screen, 24, 130);
-            screen.graphics.lineStyle(12, 0x00ff00, 1, false, "none", "none");
+            screen.graphics.lineStyle(12, 0, 1, false, "none", "none");
+            screen.graphics.lineShaderStyle(shaderFromBitmap(new BitmapData(1,1,false,0x00ff00)));
             screen.graphics.moveTo(0,0);
             screen.graphics.lineTo(80,0);
 
@@ -118,7 +119,8 @@ package
             var hair:MovieClip = new MovieClip();
             addChild(hair);
             tilt(hair, 170, 110);
-            hair.graphics.lineStyle(0, 0xffffff, 1, false, "normal", "none");
+            hair.graphics.lineStyle(0, 0, 1, false, "normal", "none");
+            hair.graphics.lineShaderStyle(shaderFromBitmap(new BitmapData(1,1,false,0xffffff)));
             hair.graphics.moveTo(0,0);
             hair.graphics.lineTo(80,0);
             trace("screen hits|" + screen.hitTestPoint(64,134,true) + "|" +

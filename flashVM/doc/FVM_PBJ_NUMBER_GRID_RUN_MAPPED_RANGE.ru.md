@@ -43,6 +43,8 @@ FVM_Result fvm_pbj_number_grid_run_mapped_range(const FVM_PbjFloatPlan *plan,
 
 Скрытые отсчёты считаются завершёнными и не обращаются к текстурной выборке. Успешный mapper сам выход не пишет; при отказе PBJ маска и выход неудачного отсчёта неизменны. Map и poll не должны менять plan, grid и заимствованные буферы.
 
+[Исполняемый туториал C90](../examples/embedding/pbj_affine_grid/README.ru.md): повторное использование плана с рациональной картой и скрытым отсчётом.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

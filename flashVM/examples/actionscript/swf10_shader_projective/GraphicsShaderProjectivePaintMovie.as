@@ -10,6 +10,7 @@ package
     import flash.utils.ByteArray;
     import flash.utils.Endian;
     import flash.filters.ColorMatrixFilter;
+    import flash.geom.ColorTransform;
     import flash.geom.Matrix;
     import flash.geom.Matrix3D;
     import flash.geom.PerspectiveProjection;
@@ -69,7 +70,10 @@ package
             var colors:BitmapData = new BitmapData(2, 1, false, 0xff0000);
             colors.setPixel(1, 0, 0x0000ff);
             ramp.graphics.beginShaderFill(shaderFromBitmap(colors), new Matrix(40,0,0,80,0,0));
-            ramp.graphics.drawRect(0, 0, 80, 80);
+            // EN: Two indexed triangles without UVT keep ordinary local paint coordinates.
+            // RU: Два индексированных треугольника без UVT сохраняют локальные координаты.
+            ramp.graphics.drawTriangles(Vector.<Number>([0,0,80,0,80,80,0,80]),
+                Vector.<int>([0,1,2,0,2,3]));
             ramp.graphics.endFill();
             // EN: Swap red/green in a filtered layer; replay may crop its device origin.
             // RU: Поменять красный/зелёный в слое с фильтром; replay может сдвинуть начало.
@@ -91,7 +95,10 @@ package
             crossing.transform.matrix3D = new Matrix3D(Vector.<Number>([
                 250,200,250,0, 0,1,0,0, 0,0,1,0, 20,0,-250,1
             ]));
-            var orange:BitmapData = new BitmapData(1, 1, false, 0xff8800);
+            // EN: Recover the oracle orange through a composed color/alpha offset.
+            // RU: Получить оранжевый эталона через смещение цвета и альфы.
+            var orange:BitmapData = new BitmapData(1, 1, true, 0x80118800);
+            crossing.transform.colorTransform = new ColorTransform(1, 1, 1, 0, 238, 0, 0, 255);
             crossing.graphics.beginShaderFill(shaderFromBitmap(orange));
             crossing.graphics.drawRect(-1, -20, 5, 40);
             crossing.graphics.endFill();
@@ -104,7 +111,10 @@ package
             hidden.transform.matrix3D = new Matrix3D(Vector.<Number>([
                 1,0,0,0, 0,1,0,0, 0,0,1,0, 200,20,-500,1
             ]));
-            hidden.graphics.beginShaderFill(shaderFromBitmap(new BitmapData(1,1,false,0xffffff)));
+            // EN: Even a positive alpha offset must not reveal hidden geometry.
+            // RU: Даже положительное смещение альфы не проявляет скрытую геометрию.
+            hidden.transform.colorTransform = new ColorTransform(1, 1, 1, 0, 0, 0, 0, 255);
+            hidden.graphics.beginShaderFill(shaderFromBitmap(new BitmapData(1,1,true,0x00ffffff)));
             hidden.graphics.drawRect(0, 0, 40, 40);
             hidden.graphics.endFill();
 

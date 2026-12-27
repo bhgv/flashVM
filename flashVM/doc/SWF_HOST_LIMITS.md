@@ -225,6 +225,10 @@ Use a stable ID, series/commit or run, date, exact attempted operation, observed
 
 | L160 / 0.2615 | CPU Shader paint now uses mapped grid intervals for ordinary projected fills and supported stroke outlines. | Explicit UVT mesh, remaining stroke modes, GPU, cache/print and historical parity open. Hidden samples skip PBJ and texture reads; color offsets cannot reveal hidden centers. [Tutorial](../examples/actionscript/swf10_shader_projective/README.md). |
 
+| L161 / 0.2616 | Projective Shader with no-UVT triangles, screen-space strokes, hairline and color/alpha offsets validated by independent raster probes. | Explicit UVT Shader mapping remains unverified against original Player; [triangle reference](https://3gpp2.org/cfdocs/htmldocs/ASDoc/flash/display/Graphics.html) discusses UVT for bitmap fills and ignores fill matrix, the [developer guide](https://help.adobe.com/en_US/as3/dev/as3_devguide.pdf#page=377) describes ordinary fills. Do not invent normalization for Shader inputs. [Triangle guide](AVM2_GRAPHICS_DRAWTRIANGLES.md). |
+
+| L162 / 0.2615–0.2616 | [CI 52045653443](https://github.com/bhgv/flashVM/actions/runs/52045653443) passed native ARM64 and reached publication; master changed concurrently to dc2660c76 (two DesktopIDE commits). | Expected-head check prevented overwrite. Rebased on the newer master, checked FlashVM and IDE path trees independently. No force push; prior candidate native evidence retained. |
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 
