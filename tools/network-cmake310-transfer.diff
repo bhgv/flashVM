@@ -1,407 +1,1177 @@
-diff --git a/flashVM/src/avm2/types.hpp b/flashVM/src/avm2/types.hpp
---- a/flashVM/src/avm2/types.hpp
-+++ b/flashVM/src/avm2/types.hpp
-@@ -246,7 +246,8 @@
-     ShaderEventType, /* EN: ShaderEvent reference or null. / RU: Ссылка ShaderEvent или null. */
-     GraphicsShaderFillType, /* EN: GraphicsShaderFill reference or null. / RU: Ссылка GraphicsShaderFill или null. */
-     TouchEventType, /* EN: TouchEvent reference or null. RU: Ссылка TouchEvent или null. */
--    GestureEventType, TransformGestureEventType, PressAndTapGestureEventType
-+    GestureEventType, TransformGestureEventType, PressAndTapGestureEventType,
-+    VectorStringType, VectorNestedStringType /* EN: String vectors. RU: Векторы строк. */
- };
+diff --git a/flashVM/src/avm2/input_events.cpp b/flashVM/src/avm2/input_events.cpp
+--- a/flashVM/src/avm2/input_events.cpp
++++ b/flashVM/src/avm2/input_events.cpp
+@@ -3,6 +3,7 @@
+  * RU: Доставлять изменения ввода хоста как типизированные события по пути активной сцены.
+  */
+ #include "input_events.hpp"
++#include "input_delivery.hpp"
+ #include "input_event_fields.hpp"
+ #include "input_target.hpp"
+ #include "domain_resource.hpp"
+@@ -32,48 +33,6 @@
+ const fvm_detail::string ButtonKey("avm2_button_down"); /* Physical button state, independent of the press origin. */
  
  
-diff --git a/flashVM/src/avm2/names.hpp b/flashVM/src/avm2/names.hpp
---- a/flashVM/src/avm2/names.hpp
-+++ b/flashVM/src/avm2/names.hpp
-@@ -369,7 +369,8 @@
-     NativeGraphicsShaderFill, /* EN: Managed Shader/Matrix record. / RU: Запись Shader/Matrix. */
-     NativeTouchEvent, /* EN: FP10.1 touch payload. RU: Данные касания FP10.1. */
-     NativeMultitouch, NativeMultitouchInputMode, /* EN: FP10.1 host input policy. RU: Политика ввода FP10.1. */
--    NativeGestureEvent, NativeGesturePhase, NativeTransformGestureEvent, NativePressAndTapGestureEvent
-+    NativeGestureEvent, NativeGesturePhase, NativeTransformGestureEvent, NativePressAndTapGestureEvent,
-+    NativeVectorString, NativeVectorNestedString /* EN: Exact String bindings. RU: Точные типы String. */
- };
+-/* EN: Retain the state common to both input event classes.
+- * RU: Сохранить модификаторы, общие для двух классов событий ввода. */
+-void modifiers(FVM_Object &event, const FVM_KeyboardState &keys)
+-{
+-    fvm_value_boolean(&event.indexed[InputCtrl], keys.down[FVM_KEY_CONTROL]);
+-    fvm_value_boolean(&event.indexed[InputShift], keys.down[FVM_KEY_SHIFT]);
+-    fvm_value_boolean(&event.indexed[InputAlt], keys.down[FVM_KEY_ALT]);
+-}
+-
+-
+-/* [GC:] EN: Find the active Stage for input, creating one on demand for an AVM2 document.
+- * RU: Найти активный Stage для ввода, при необходимости создать его для документа AVM2. */
+-FVM_Result input_stage(FVM_Context *context, FVM_Object *&stage)
+-{
+-    stage = 0;
+-    FVM_Object *data = 0;
+-    if (!context->avm2_domains || state(context->swf_root, data) != FVM_OK)
+-    {
+-        return FVM_OK;
+-    }
+-    return main_stage(context, fvm_avm2_bound_domain(data) != 0, stage);
+-}
+-
+-
+-/* [GC:] EN: Capture the dispatch path and create an event only if a listener uses id.
+- * The caller roots target and path, and must root event before further allocation.
+- * RU: Сохранить путь, создав событие только при наличии слушателя id.
+- * Вызывающий удерживает target и path, а до следующего выделения удерживает event. */
+-FVM_Result prepare(FVM_Object &target, LoaderEvent id, fvm_detail::vector<FVM_Value> &path,
+-                   FVM_ExecutionWorkScope &work, FVM_Object *&event, unsigned int flags = FVM_AVM2_EVENT_BUBBLES)
+-{
+-    FVM_Value name;
+-    fvm_value_string(&name, loader_event_name(id));
+-    const FVM_Result result = capture_event_path(target, path, work);
+-    if (result != FVM_OK || !event_path_listens(target, name, path))
+-    {
+-        return result;
+-    }
+-    return new_event(target.owner, name, id, flags, event);
+-}
+-
+-
+ /* EN: Snapshot pointer fields for a single host transition.
+  * RU: Сохранить поля указателя для одного перехода хоста. */
+ struct Pointer
+@@ -131,7 +90,7 @@
+     event->indexed[InputRelated] = object(related);
+     event->indexed[InputDelta] = delta;
+     fvm_value_boolean(&event->indexed[InputButton], pointer.down);
+-    modifiers(*event, pointer.keys);
++    input_event_modifiers(*event, pointer.keys);
+     return deliver_event_path(target, *event, path, work, 0, 0, first_parent);
+ }
  
- 
-diff --git a/flashVM/src/avm2/vector_types.cpp b/flashVM/src/avm2/vector_types.cpp
---- a/flashVM/src/avm2/vector_types.cpp
-+++ b/flashVM/src/avm2/vector_types.cpp
-@@ -60,7 +60,11 @@
-     {NativeVectorContentElement, VectorContentElementType, NativeContentElement, ContentElementType,
-         "__AS3__.vec::Vector.<flash.text.engine::ContentElement>"},
-     {NativeVectorTabStop, VectorTabStopType, NativeTabStop, TabStopType,
--        "__AS3__.vec::Vector.<flash.text.engine::TabStop>"}
-+        "__AS3__.vec::Vector.<flash.text.engine::TabStop>"},
-+    {NativeVectorString, VectorStringType, NativeString, StringType,
-+        "__AS3__.vec::Vector.<String>"},
-+    {NativeVectorNestedString, VectorNestedStringType, NativeVectorString, VectorStringType,
-+        "__AS3__.vec::Vector.<__AS3__.vec::Vector.<String>>"}
- };
- const size_t count = sizeof(specializations) / sizeof(*specializations); /* Number of concrete types. */
- 
-@@ -72,7 +76,8 @@
-     if ((id < NativeVectorInt || id > NativeVectorSpatial) &&
-         (id < NativeVectorNestedInt || id > NativeVectorNestedSpatial) &&
-         (id < NativeVectorGraphicsData || id > NativeVectorGraphicsFill) &&
--        id != NativeVectorGraphicsStroke && id != NativeVectorContentElement && id != NativeVectorTabStop)
-+        id != NativeVectorGraphicsStroke && id != NativeVectorContentElement && id != NativeVectorTabStop &&
-+        id != NativeVectorString && id != NativeVectorNestedString)
+@@ -238,7 +197,7 @@
+     FVM_ValueVectorRootScope roots(target->owner, path);
+     FVM_Object *event = 0;
+     const unsigned int flags = allowed ? FVM_AVM2_EVENT_BUBBLES | FVM_AVM2_EVENT_CANCELABLE : FVM_AVM2_EVENT_BUBBLES;
+-    const FVM_Result result = prepare(*target, id, path, work, event, flags);
++    const FVM_Result result = prepare_input_event(*target, id, path, work, event, flags);
+     if (result != FVM_OK || !event)
      {
-         return 0;
+         return result;
+@@ -297,73 +256,10 @@
+ 
+ 
+ /* [GC:] EN/RU: See input_events.hpp. / См. input_events.hpp. */
+-FVM_Result touch_stage_event(FVM_Context *context, FVM_TouchPhase phase, const FVM_TouchSample &sample,
+-                             FVM_ExecutionWorkScope &work)
+-{
+-    if (!context->swf_loaded)
+-    {
+-        return FVM_NOT_FOUND;
+-    }
+-    if (!context->swf_is_avm2 ||
+-        !native_version_allowed(NativeTouchEvent, context->swf_info.version, context->avm2_api_profile))
+-    {
+-        return FVM_UNSUPPORTED;
+-    }
+-    FVM_Object *stage = 0;
+-    FVM_Result result = input_stage(context, stage);
+-    if (result != FVM_OK || !stage)
+-    {
+-        return result == FVM_OK ? FVM_NOT_FOUND : result;
+-    }
+-    FVM_ObjectRootScope retained_stage(context, stage);
+-    FVM_Object *target = 0;
+-    result = pointer_target(*stage, sample.stage_x, sample.stage_y, work, target);
+-    if (result != FVM_OK || !target)
+-    {
+-        return result == FVM_OK ? FVM_NOT_FOUND : result;
+-    }
+-    FVM_ObjectRootScope retained_target(context, target);
+-    const LoaderEvent id = phase == FVM_TOUCH_EVENT_BEGIN ? TouchBegin : phase == FVM_TOUCH_EVENT_MOVE ?
+-        TouchMove : phase == FVM_TOUCH_EVENT_END ? TouchEnd : TouchTap;
+-    fvm_detail::vector<FVM_Value> path;
+-    FVM_ValueVectorRootScope roots(context, path);
+-    FVM_Object *event = 0;
+-    result = prepare(*target, id, path, work, event);
+-    if (result != FVM_OK || !event)
+-    {
+-        return result;
+-    }
+-    FVM_ObjectRootScope retained_event(context, event);
+-
+-    /* EN: Project once for the original target; bubbling retains this snapshot.
+-     * RU: Проецировать один раз для исходной цели; при всплытии сохранить снимок. */
+-    double x = sample.stage_x, y = sample.stage_y;
+-    result = target_local(*target, x, y);
+-    if (result != FVM_OK)
+-    {
+-        return result;
+-    }
+-    event->indexed[EventClass] = number(NativeTouchEvent);
+-    event->indexed[InputTouchId] = number(static_cast<double>(sample.point_id));
+-    fvm_value_boolean(&event->indexed[InputPrimary], sample.primary);
+-    event->indexed[InputStageX] = number(sample.stage_x);
+-    event->indexed[InputStageY] = number(sample.stage_y);
+-    event->indexed[InputLocalX] = number(x);
+-    event->indexed[InputLocalY] = number(y);
+-    event->indexed[InputSizeX] = number(sample.size_x);
+-    event->indexed[InputSizeY] = number(sample.size_y);
+-    event->indexed[InputPressure] = number(sample.pressure);
+-    modifiers(*event, context->keyboard);
+-    FVM_StageUpdateEventScope redraw(context, true);
+-    return deliver_event_path(*target, *event, path, work, 0, 0);
+-}
+-
+-
+-/* [GC:] EN/RU: See input_events.hpp. / См. input_events.hpp. */
+ FVM_Result secondary_stage_click(FVM_Context *context, double x, double y, FVM_ExecutionWorkScope &work)
+ {
+     FVM_Object *stage = 0;
+-    FVM_Result result = input_stage(context, stage);
++    FVM_Result result = find_input_stage(context, stage);
+     if (result != FVM_OK || !stage)
+     {
+         return result;
+@@ -387,7 +283,7 @@
+                              FVM_ExecutionWorkScope &work)
+ {
+     FVM_Object *stage = 0;
+-    FVM_Result result = input_stage(context, stage);
++    FVM_Result result = find_input_stage(context, stage);
+     if (result != FVM_OK || !stage)
+     {
+         return result;
+@@ -487,7 +383,7 @@
+                                  FVM_ExecutionWorkScope &work)
+ {
+     FVM_Object *stage = 0;
+-    FVM_Result result = input_stage(context, stage);
++    FVM_Result result = find_input_stage(context, stage);
+     if (result != FVM_OK || !stage)
+     {
+         return result;
+@@ -506,7 +402,7 @@
+     fvm_detail::vector<FVM_Value> path;
+     FVM_ValueVectorRootScope roots(context, path);
+     FVM_Object *event = 0;
+-    result = prepare(target, pressed ? KeyDown : KeyUp, path, work, event);
++    result = prepare_input_event(target, pressed ? KeyDown : KeyUp, path, work, event);
+     if (result != FVM_OK || !event)
+     {
+         return result;
+@@ -518,7 +414,7 @@
+     event->indexed[EventClass] = number(NativeKeyboardEvent);
+     event->indexed[InputChar] = number(ascii);
+     event->indexed[InputKey] = number(code);
+-    modifiers(*event, keys);
++    input_event_modifiers(*event, keys);
+     FVM_StageUpdateEventScope redraw(context, true);
+     return deliver_event_path(target, *event, path, work);
+ }
+@@ -545,7 +441,7 @@
+ {
+     allowed = true;
+     FVM_Object *stage = 0;
+-    const FVM_Result status = input_stage(context, stage);
++    const FVM_Result status = find_input_stage(context, stage);
+     if (status != FVM_OK || !stage)
+     {
+         return status;
+diff --git a/flashVM/src/avm2/input_events.hpp b/flashVM/src/avm2/input_events.hpp
+--- a/flashVM/src/avm2/input_events.hpp
++++ b/flashVM/src/avm2/input_events.hpp
+@@ -8,6 +8,7 @@
+ #include "flashvm/keyboard.h"
+ #include "flashvm/mouse.h"
+ #include "flashvm/touch.h"
++#include "flashvm/gesture_event.h"
+ 
+ class FVM_ExecutionWorkScope; /* Shared budget between host input and guest callbacks. */
+ 
+@@ -62,6 +63,13 @@
+  * RU: Доставить явный отсчёт, используя существующий путь сцены и бюджет. */
+ FVM_Result touch_stage_event(FVM_Context *context, FVM_TouchPhase phase, const FVM_TouchSample &sample,
+                              FVM_ExecutionWorkScope &work);
++
++
++/* [GC:] EN: Deliver a recognized gesture and provide a detached capability snapshot.
++ * RU: Доставить распознанный жест и предоставить независимый снимок возможностей. */
++FVM_Result gesture_stage_event(FVM_Context *context, const FVM_GestureEventSample &sample,
++                               FVM_ExecutionWorkScope &work);
++FVM_Result gesture_capability_vector(FVM_Context *context, unsigned long mask, FVM_Value &out);
+ 
+ 
+ /* [GC:] EN: Locate and root one AVM2 target for a secondary click without touching the primary gesture.
+diff --git a/flashVM/src/avm2/input_event_fields.cpp b/flashVM/src/avm2/input_event_fields.cpp
+--- a/flashVM/src/avm2/input_event_fields.cpp
++++ b/flashVM/src/avm2/input_event_fields.cpp
+@@ -161,14 +161,12 @@
+  * RU: Вернуть снимок координаты либо спроецировать локальные x и y скрипта на Stage. */
+ FVM_Result stage_position(FVM_Object &event, bool horizontal, FVM_Value &out, bool tap = false)
+ {
+-    const InputSlot slot = horizontal ? InputStageX : InputStageY;
+-    if (!tap)
++    const InputSlot slot = tap ? (horizontal ? InputTapStageX : InputTapStageY) :
++        (horizontal ? InputStageX : InputStageY);
++    out = load_slot(&event, slot);
++    if (out.type == FVM_VALUE_NUMBER)
+     {
+-        out = load_slot(&event, slot);
+-        if (out.type == FVM_VALUE_NUMBER)
+-        {
+-            return FVM_OK;
+-        }
++        return FVM_OK;
      }
-diff --git a/flashVM/src/avm2/vector_types.hpp b/flashVM/src/avm2/vector_types.hpp
---- a/flashVM/src/avm2/vector_types.hpp
-+++ b/flashVM/src/avm2/vector_types.hpp
+     FVM_Object *target = load_object(&event, EventTarget);
+     const double x = value_of(event, tap ? PressAndTap[3] : Mouse[0]).number;
+@@ -294,6 +292,11 @@
+                 {
+                     event.indexed.erase(InputStageX);
+                     event.indexed.erase(InputStageY);
++                }
++                else if (field.slot == InputTapLocalX || field.slot == InputTapLocalY)
++                {
++                    event.indexed.erase(InputTapStageX);
++                    event.indexed.erase(InputTapStageY);
+                 }
+             }
+             return result;
+diff --git a/flashVM/src/avm2/input_event_fields.hpp b/flashVM/src/avm2/input_event_fields.hpp
+--- a/flashVM/src/avm2/input_event_fields.hpp
++++ b/flashVM/src/avm2/input_event_fields.hpp
 @@ -39,7 +39,8 @@
-  * RU: Сохранять независимость двух семейств специализаций от типов геометрии. */
- inline bool nested_vector_type(Type type)
- {
--    return type >= VectorNestedIntType && type <= VectorNestedSpatialType;
-+    return (type >= VectorNestedIntType && type <= VectorNestedSpatialType) ||
-+        type == VectorNestedStringType;
+     InputOffsetX,   /* EN: Horizontal offset. RU: Смещение по X. */
+     InputOffsetY,   /* EN: Vertical offset. RU: Смещение по Y. */
+     InputTapLocalX, /* EN: Second local X. RU: Локальный X второй точки. */
+-    InputTapLocalY  /* EN: Second local Y. RU: Локальный Y второй точки. */
++    InputTapLocalY, /* EN: Second local Y. RU: Локальный Y второй точки. */
++    InputTapStageX, InputTapStageY /* EN: Second native point snapshot. RU: Снимок второй точки. */
+ };
  }
- 
- 
-@@ -54,7 +55,8 @@
- inline bool vector_instance_type(Type type)
- {
-     return (type >= VectorIntType && type <= VectorSpatialType) || nested_vector_type(type) ||
--        graphics_vector_type(type) || type == VectorContentElementType || type == VectorTabStopType;
-+        graphics_vector_type(type) || type == VectorContentElementType || type == VectorTabStopType ||
-+        type == VectorStringType;
- }
- 
- 
-@@ -63,7 +65,8 @@
- inline bool vector_reference_elements(Type type)
- {
-     return type == VectorAnyType || type == VectorObjectType || type == VectorSpatialType ||
--        nested_vector_type(type) || graphics_vector_type(type) || type == VectorContentElementType || type == VectorTabStopType;
-+        nested_vector_type(type) || graphics_vector_type(type) || type == VectorContentElementType ||
-+        type == VectorTabStopType || type == VectorStringType;
- }
- 
- 
-diff --git a/flashVM/src/avm2/vector_amf.hpp b/flashVM/src/avm2/vector_amf.hpp
---- a/flashVM/src/avm2/vector_amf.hpp
-+++ b/flashVM/src/avm2/vector_amf.hpp
-@@ -6,6 +6,7 @@
- #define FVM_AVM2_VECTOR_AMF_HPP
- #include "amf3_ids.h"
- #include "script.hpp"
-+#include "builtin_version.hpp"
- #include "vector_value.hpp"
- #include "../swf/format_constants.h"
- 
-@@ -19,10 +20,22 @@
-  * и локальные SOL без Script не определяют профиль типов фильма. */
- inline bool vector_amf_enabled(const Script *script)
- {
--    return script && script->movie.swf_version >= FVM_SWF_VERSION_10;
-+    return script && native_version_allowed(NativeVector, script->movie.swf_version, script->movie.api_profile);
- }
- 
- 
-+/* EN: Find a registered alias for the element type; unregistered reference
-+ * types use the empty string as in AVMPlus. Wildcard uses "*".
-+ * RU: Найти зарегистрированный псевдоним типа элементов; без регистрации
-+ * ссылочные типы используют пустую строку как в AVMPlus. Для * используется "*". */
-+FVM_Result vector_amf_alias(Script &script, Type type, FVM_Value &name);
-+
-+
-+/* EN: Resolve an exact supported object-vector type name from the owner registry.
-+ * RU: Разрешить точный поддерживаемый тип объектного Vector по реестру владельца. */
-+FVM_Result vector_amf_type(Script &script, const FVM_Value &name, Type &type);
-+
-+
- /* EN: Map a verified specialization to its AMF3 marker. Zero means unsupported.
-  * RU: Вернуть маркер AMF3 проверенной специализации или ноль для неизвестного типа. */
- inline unsigned char vector_amf_marker(Type type)
-@@ -37,6 +50,7 @@
-         return FVM_AMF3_VECTOR_NUMBER;
-     case VectorAnyType:
-     case VectorObjectType:
-+    case VectorStringType:
-         return FVM_AMF3_VECTOR_OBJECT;
-     default:
-         return 0;
-diff --git a/flashVM/src/avm2/amf3_read_vector.inc b/flashVM/src/avm2/amf3_read_vector.inc
---- a/flashVM/src/avm2/amf3_read_vector.inc
-+++ b/flashVM/src/avm2/amf3_read_vector.inc
-@@ -21,13 +21,10 @@
-         default:
+ #endif
+diff --git a/flashVM/src/avm2/events.cpp b/flashVM/src/avm2/events.cpp
+--- a/flashVM/src/avm2/events.cpp
++++ b/flashVM/src/avm2/events.cpp
+@@ -161,7 +161,8 @@
+     FVM_ObjectRootScope root(source.owner, event);
+     for (Slots::const_iterator i = source.indexed.begin(); i != source.indexed.end(); ++i)
+     {
+-        const bool stage_position = i->first == InputStageX || i->first == InputStageY;
++        const bool stage_position = i->first == InputStageX || i->first == InputStageY ||
++            i->first == InputTapStageX || i->first == InputTapStageY;
+         if (!stage_position && (i->first == EventBytes || i->first == EventBytesTotal ||
+             i->first == EventText || i->first >= EventClass))
          {
-             const FVM_Value name = string();
--            const size_t size = fvm_string_size(name);
--            if (!size)
--            {
--                return VectorObjectType;
--            }
--            require(size == 1 && name.string[0] == '*', FVM_UNSUPPORTED);
--            return VectorAnyType;
-+            Type type = AnyType;
-+            const FVM_Result resolved = vector_amf_type(*script_, name, type);
-+            require(resolved == FVM_OK, resolved);
-+            return type;
-         }
-         }
+diff --git a/flashVM/src/capi/mouse_listeners.cpp b/flashVM/src/capi/mouse_listeners.cpp
+--- a/flashVM/src/capi/mouse_listeners.cpp
++++ b/flashVM/src/capi/mouse_listeners.cpp
+@@ -3,6 +3,7 @@
+ #include "../standard/stage_update.hpp"
+ #include "../core/mouse_state.hpp"
+ #include "../core/touch_validation.hpp"
++#include "../core/gesture_event_validation.hpp"
+ #include "../core/optional_method.hpp"
+ #include "../core/mouse_limits.h"
+ #include "../core/value_vector_root_scope.hpp"
+@@ -205,6 +206,57 @@
+     {
+         return FVM_ERROR;
      }
-diff --git a/flashVM/src/avm2/amf3_write_vector.inc b/flashVM/src/avm2/amf3_write_vector.inc
---- a/flashVM/src/avm2/amf3_write_vector.inc
-+++ b/flashVM/src/avm2/amf3_write_vector.inc
-@@ -25,14 +25,10 @@
-         *append(1) = vector.fixed ? FVM_AMF3_VECTOR_FIXED : FVM_AMF3_VECTOR_VARIABLE;
-         if (marker == FVM_AMF3_VECTOR_OBJECT)
++}
++
++
++/* [GC:] EN/RU: See gesture_event.h. / См. gesture_event.h. */
++extern "C" FVM_Result fvm_input_dispatch_gesture_event(FVM_Context *context,
++                                                        const FVM_GestureEventSample *sample)
++{
++    if (!fvm_mouse_context_usable(context) || context->mouse_dispatching ||
++        !fvm_gesture_event_valid(sample))
++    {
++        return FVM_INVALID_ARGUMENT;
++    }
++    const FVM_GestureEventSample snapshot = *sample;
++    try
++    {
++        DeliveryScope guard(context);
++        FVM_ExecutionWorkScope work(context);
++        return fvm_avm2::gesture_stage_event(context, snapshot, work);
++    }
++    catch (const std::bad_alloc &)
++    {
++        return FVM_OUT_OF_MEMORY;
++    }
++    catch (...)
++    {
++        return FVM_ERROR;
++    }
++}
++
++
++/* EN/RU: See gesture_event.h. / См. gesture_event.h. */
++extern "C" FVM_Result fvm_input_set_gesture_event_mask(FVM_Context *context, unsigned long mask)
++{
++    if (!fvm_mouse_context_usable(context) || (mask & ~FVM_GESTURE_EVENT_MASK_ALL))
++    {
++        return FVM_INVALID_ARGUMENT;
++    }
++    context->gesture_event_mask = mask;
++    return FVM_OK;
++}
++
++
++/* EN/RU: See gesture_event.h. / См. gesture_event.h. */
++extern "C" FVM_Result fvm_input_get_gesture_event_mask(FVM_Context *context, unsigned long *mask)
++{
++    if (!fvm_mouse_context_usable(context) || !mask)
++    {
++        return FVM_INVALID_ARGUMENT;
++    }
++    *mask = context->gesture_event_mask;
++    return FVM_OK;
+ }
+ 
+ 
+diff --git a/flashVM/src/capi/flashvm_c.cpp b/flashVM/src/capi/flashvm_c.cpp
+--- a/flashVM/src/capi/flashvm_c.cpp
++++ b/flashVM/src/capi/flashvm_c.cpp
+@@ -342,6 +342,7 @@
+     context->pumping_input = false;
+     context->input_queue_epoch = 0;
+     context->max_touch_points = 0;
++    context->gesture_event_mask = 0;
+     context->multitouch_mode = FVM_MULTITOUCH_MODE_GESTURE;
+     /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
+     context->input_callback = 0;
+diff --git a/flashVM/src/core/runtime.hpp b/flashVM/src/core/runtime.hpp
+--- a/flashVM/src/core/runtime.hpp
++++ b/flashVM/src/core/runtime.hpp
+@@ -322,6 +322,7 @@
+     FVM_InputPhase phase;          /* Input event delivery phase. */
+     FVM_TouchPhase touch_phase;     /* Explicit contact phase / Явная фаза контакта. */
+     FVM_TouchSample touch;          /* Copied sensor values / Копия значений датчиков. */
++    FVM_GestureEventSample gesture_sample; /* EN: Recognized AVM2 gesture. RU: Распознанный жест AVM2. */
+ };
+ 
+ 
+@@ -596,6 +597,7 @@
+     bool mouse_dispatching;          /* Reject recursive Mouse delivery and teardown during a callback. */
+     bool keyboard_dispatching;       /* Reject recursive keyboard notification and context destruction. */
+     FVM_KeyboardState keyboard;      /* Context-local native snapshot; no managed roots or serialized state. */
++    unsigned long gesture_event_mask; /* EN: Host-declared gestures. RU: Жесты от хоста. */
+     unsigned long max_touch_points; /* EN: Host-declared count. RU: Число от хоста. */
+     FVM_MultitouchMode multitouch_mode; /* EN: Context request. RU: Запрос контекста. */
+     unsigned long input_queue_epoch; /* Incremented when cancellation invalidates an entry batch. */
+diff --git a/flashVM/src/core/input_queue_limits.h b/flashVM/src/core/input_queue_limits.h
+--- a/flashVM/src/core/input_queue_limits.h
++++ b/flashVM/src/core/input_queue_limits.h
+@@ -6,4 +6,5 @@
+ #define FVM_QUEUED_KEYBOARD 3U        /* Complete key snapshot plus event-time pointer position. */
+ #define FVM_QUEUED_MOUSE_WHEEL 4U     /* Signed normalized wheel lines plus captured world position. */
+ #define FVM_QUEUED_TOUCH 5U         /* Explicit copied contact / Явный контакт по значению. */
++#define FVM_QUEUED_AVM2_GESTURE 6U /* EN: Native gesture payload. RU: Нативные данные жеста. */
+ #endif
+diff --git a/flashVM/src/capi/input_queue_c.cpp b/flashVM/src/capi/input_queue_c.cpp
+--- a/flashVM/src/capi/input_queue_c.cpp
++++ b/flashVM/src/capi/input_queue_c.cpp
+@@ -4,6 +4,7 @@
+ #include "../core/keyboard_state.hpp"
+ #include "../core/mouse_state.hpp"
+ #include "../core/touch_validation.hpp"
++#include "../core/gesture_event_validation.hpp"
+ #include "../core/input_queue_limits.h"
+ #include <new>
+ 
+@@ -144,6 +145,21 @@
+ }
+ 
+ 
++/* EN/RU: See input_queue.h. / См. input_queue.h. */
++extern "C" FVM_Result fvm_input_enqueue_gesture_event(FVM_Context *context,
++                                                       const FVM_GestureEventSample *sample)
++{
++    if (!fvm_mouse_context_usable(context) || !fvm_gesture_event_valid(sample))
++    {
++        return FVM_INVALID_ARGUMENT;
++    }
++    FVM_QueuedInput item = FVM_QueuedInput();
++    item.kind = FVM_QUEUED_AVM2_GESTURE;
++    item.gesture_sample = *sample;
++    return append(context, item);
++}
++
++
+ /* Cancel pending work and invalidate a callback's current entry batch without allocating. */
+ extern "C" FVM_Result fvm_input_clear_queue(FVM_Context *context)
+ {
+@@ -210,6 +226,10 @@
+         else if (item.kind == FVM_QUEUED_TOUCH)
          {
--            if (vector.type == VectorAnyType)
--            {
--                string("*", 1);
--            }
--            else
--            {
--                inline_header(0); /* Object has no registered alias. */
--            }
-+            FVM_Value alias;
-+            const FVM_Result named = vector_amf_alias(*script_, vector.type, alias);
-+            require(named == FVM_OK, named);
-+            string(alias.string, fvm_string_size(alias));
-             require(count <= limit_ / sizeof(FVM_Value), FVM_OUT_OF_MEMORY);
-             reserve(count * sizeof(FVM_Value));
-             const FVM_Result charged = charge_byte_array(work_, count * sizeof(FVM_Value));
-diff --git a/flashVM/src/avm2/vector_amf.cpp b/flashVM/src/avm2/vector_amf.cpp
+             result = fvm_input_dispatch_touch(context, item.touch_phase, &item.touch);
++        }
++        else if (item.kind == FVM_QUEUED_AVM2_GESTURE)
++        {
++            result = fvm_input_dispatch_gesture_event(context, &item.gesture_sample);
+         }
+         else
+         {
+diff --git a/flashVM/include/flashvm/input_queue.h b/flashVM/include/flashvm/input_queue.h
+--- a/flashVM/include/flashvm/input_queue.h
++++ b/flashVM/include/flashvm/input_queue.h
+@@ -9,6 +9,7 @@
+ #include "keyboard.h"
+ #include "mouse.h"
+ #include "touch.h"
++#include "gesture_event.h"
+ #ifdef __cplusplus
+ extern "C"
+ {
+@@ -54,6 +55,13 @@
+  * читается в порядке доставки. */
+ FVM_API FVM_Result fvm_input_enqueue_touch(FVM_Context *, FVM_TouchPhase,
+                                             const FVM_TouchSample *);
++
++/* EN: Copy a recognized gesture into the common FIFO, without entering script.
++ * Validate the record at enqueue; stage/profile and hit-test occur at pump.
++ * RU: Скопировать распознанный жест в общую FIFO без входа в скрипт.
++ * Запись проверить на enqueue, сцену/профиль и выбор цели — на pump. */
++FVM_API FVM_Result fvm_input_enqueue_gesture_event(FVM_Context *, const FVM_GestureEventSample *);
++
+ 
+ /* Cancel all pending variants without callbacks or polling-state changes. No allocation.
+      * Callable during pump callbacks: stop the old batch even if new work is then enqueued.
+diff --git a/flashVM/src/avm2/library_host.cpp b/flashVM/src/avm2/library_host.cpp
+--- a/flashVM/src/avm2/library_host.cpp
++++ b/flashVM/src/avm2/library_host.cpp
+@@ -8,6 +8,8 @@
+ #include "core_members.hpp"
+ #include "host_bindings.hpp"
+ #include "library_host.hpp"
++#include "input_events.hpp"
++#include "flashvm/gesture_event.h"
+ #include "library_services.hpp"
+ #include "library_values.hpp"
+ #include "loader.hpp"
+@@ -182,17 +184,20 @@
+         }
+         return result;
+     }
+-    /* EN: AVM2 gesture delivery has not been implemented; do not claim support.
+-     * RU: Доставка жестов AVM2 ещё не реализована; не заявлять поддержку. */
+-    if (core_name(name, "supportsGestureEvents"))
+-    {
+-        fvm_value_boolean(&out, 0);
+-        return FVM_OK;
+-    }
+-    if (core_name(name, "supportedGestures"))
++    if (core_name(name, "supportsGestureEvents") || core_name(name, "supportedGestures"))
+     {
+-        out = fvm_movieclip_storage::object(0);
+-        return FVM_OK;
++        unsigned long mask = 0;
++        const FVM_Result result = fvm_input_get_gesture_event_mask(context, &mask);
++        if (result != FVM_OK)
++        {
++            return result;
++        }
++        if (core_name(name, "supportsGestureEvents"))
++        {
++            fvm_value_boolean(&out, mask != 0);
++            return FVM_OK;
++        }
++        return gesture_capability_vector(context, mask, out);
+     }
+     return FVM_NOT_FOUND;
+ }
+diff --git a/flashVM/include/flashvm/gesture_event.h b/flashVM/include/flashvm/gesture_event.h
 new file mode 100644
 --- /dev/null
-+++ b/flashVM/src/avm2/vector_amf.cpp
-@@ -0,0 +1,86 @@
++++ b/flashVM/include/flashvm/gesture_event.h
+@@ -0,0 +1,76 @@
 +/* Copyright (c) 2026 bhgv
-+ * EN: Resolve AMF3 object-vector aliases through the context's class registry.
-+ * RU: Разрешать псевдонимы объектных Vector AMF3 через реестр классов контекста.
++ * EN: Explicit host-created AVM2 gesture input, separate from the legacy mouse mapper.
++ * RU: Явные жесты AVM2 от хоста, отдельно от старого преобразователя мыши.
 + */
-+#include "vector_amf.hpp"
-+#include "library_services.hpp"
-+#include "loader.hpp"
-+#include "../core/string_internal.hpp"
-+#include "../standard/movieclip_storage.hpp"
++#ifndef FLASHVM_GESTURE_EVENT_H
++#define FLASHVM_GESTURE_EVENT_H
++#include "flashvm.h"
++#ifdef __cplusplus
++extern "C" {
++#endif
 +
++/* EN: Each kind is also an independent capability bit.
++ * RU: Каждый вид является отдельным битом возможностей. */
++typedef enum FVM_GestureEventKind
++{
++    FVM_GESTURE_EVENT_PAN = 1,
++    FVM_GESTURE_EVENT_ROTATE = 2,
++    FVM_GESTURE_EVENT_ZOOM = 4,
++    FVM_GESTURE_EVENT_SWIPE = 8,
++    FVM_GESTURE_EVENT_TWO_FINGER_TAP = 16,
++    FVM_GESTURE_EVENT_PRESS_AND_TAP = 32
++} FVM_GestureEventKind;
++
++#define FVM_GESTURE_EVENT_MASK_ALL 63UL /* EN: Six known bits. RU: Шесть известных битов. */
++
++typedef enum FVM_GestureEventPhase
++{
++    FVM_GESTURE_EVENT_PHASE_ALL = 0,
++    FVM_GESTURE_EVENT_PHASE_BEGIN = 1,
++    FVM_GESTURE_EVENT_PHASE_UPDATE = 2,
++    FVM_GESTURE_EVENT_PHASE_END = 3
++} FVM_GestureEventPhase;
++
++
++/* EN: Initialize the entire record and set struct_size before sending.
++ * RU: Инициализировать всю запись и установить struct_size перед отправкой. */
++typedef struct FVM_GestureEventSample
++{
++    unsigned long struct_size;       /* EN: sizeof sample. RU: Размер записи. */
++    FVM_GestureEventKind kind; /* EN: One kind, not a bitmask. RU: Один вид, не маска. */
++    FVM_GestureEventPhase phase; /* EN: Host-recognized phase. RU: Фаза от хоста. */
++    double stage_x, stage_y;  /* EN: Gesture anchor in stage pixels. RU: Точка в пикселях сцены. */
++    double scale_x, scale_y;  /* EN: Zoom factors only. RU: Только масштаб zoom. */
++    double rotation;         /* EN: Rotate degrees only. RU: Только угол rotate. */
++    double offset_x, offset_y; /* EN: Pan translation or swipe direction. RU: Сдвиг pan или направление swipe. */
++    double tap_stage_x, tap_stage_y; /* EN: Press-and-tap second point. RU: Вторая точка press-and-tap. */
++} FVM_GestureEventSample;
++
++
++/* EN: Dispatch one already-recognized sample in the owner thread. Requires
++ * active FP10.1/SWF10+ AVM2. No pointer changes or implicit mouse events.
++ * Coordinates are hit-tested; the pan and swipe offset fields are the normalized
++ * AS3 event values supplied by the backend (swipe uses -1/0/1 on each axis).
++ * Only the fields relevant to kind are used. The current keyboard state is taken
++ * at delivery; unknown platform-specific modifiers stay false.
++ * RU: Доставить распознанный отсчёт в потоке владельца. Требуется активный
++ * AVM2 FP10.1/SWF10+. Не менять мышь и не синтезировать события мыши.
++ * По координатам выбирается цель; поля pan/swipe — нормализованные значения
++ * события AS3 от backend (swipe использует -1/0/1 по каждой оси).
++ * Используются только поля соответствующего вида. Клавиатурные модификаторы
++ * берутся при доставке; неизвестные платформенные модификаторы остаются false. */
++FVM_API FVM_Result fvm_input_dispatch_gesture_event(FVM_Context *context,
++                                                    const FVM_GestureEventSample *sample);
++
++
++/* EN: Report only the capabilities declared by the host; default mask is zero.
++ * Declarations affect Multitouch.supportedGestures, not explicit injection.
++ * RU: Сообщать только заявленные хостом возможности; начальная маска ноль.
++ * Декларация влияет на Multitouch.supportedGestures, не на явную доставку. */
++FVM_API FVM_Result fvm_input_set_gesture_event_mask(FVM_Context *context, unsigned long mask);
++FVM_API FVM_Result fvm_input_get_gesture_event_mask(FVM_Context *context, unsigned long *mask);
++
++#ifdef __cplusplus
++}
++#endif
++#endif
+diff --git a/flashVM/src/core/gesture_event_validation.hpp b/flashVM/src/core/gesture_event_validation.hpp
+new file mode 100644
+--- /dev/null
++++ b/flashVM/src/core/gesture_event_validation.hpp
+@@ -0,0 +1,50 @@
++/* Copyright (c) 2026 bhgv
++ * EN: Validate a copied host gesture uniformly on synchronous and queued entry.
++ * RU: Единая проверка жеста хоста на синхронном и отложенном входах.
++ */
++#ifndef FVM_CORE_GESTURE_EVENT_VALIDATION_HPP
++#define FVM_CORE_GESTURE_EVENT_VALIDATION_HPP
++#include "flashvm/gesture_event.h"
++#include <cfloat>
++
++
++/* EN: Reject infinities and NaNs without platform-specific helpers.
++ * RU: Отклонить бесконечность и NaN без платформенных функций. */
++inline bool fvm_gesture_event_finite(double n)
++{
++    return n >= -DBL_MAX && n <= DBL_MAX;
++}
++
++
++/* EN: Validate only the meaningful sensor values and the exact record version.
++ * RU: Проверить только значимые поля датчиков и точную версию записи. */
++inline bool fvm_gesture_event_valid(const FVM_GestureEventSample *sample)
++{
++    if (!sample || sample->struct_size != sizeof(*sample) ||
++        sample->phase < FVM_GESTURE_EVENT_PHASE_ALL || sample->phase > FVM_GESTURE_EVENT_PHASE_END ||
++        !fvm_gesture_event_finite(sample->stage_x) || !fvm_gesture_event_finite(sample->stage_y))
++    {
++        return false;
++    }
++    switch (sample->kind)
++    {
++    case FVM_GESTURE_EVENT_PAN:
++        return fvm_gesture_event_finite(sample->offset_x) && fvm_gesture_event_finite(sample->offset_y);
++    case FVM_GESTURE_EVENT_ROTATE:
++        return fvm_gesture_event_finite(sample->rotation);
++    case FVM_GESTURE_EVENT_ZOOM:
++        return fvm_gesture_event_finite(sample->scale_x) && sample->scale_x >= 0 &&
++            fvm_gesture_event_finite(sample->scale_y) && sample->scale_y >= 0;
++    case FVM_GESTURE_EVENT_SWIPE:
++        return sample->phase == FVM_GESTURE_EVENT_PHASE_ALL &&
++            (sample->offset_x == -1 || sample->offset_x == 0 || sample->offset_x == 1) &&
++            (sample->offset_y == -1 || sample->offset_y == 0 || sample->offset_y == 1) &&
++            (sample->offset_x != 0 || sample->offset_y != 0);
++    case FVM_GESTURE_EVENT_TWO_FINGER_TAP:
++        return sample->phase == FVM_GESTURE_EVENT_PHASE_ALL;
++    case FVM_GESTURE_EVENT_PRESS_AND_TAP:
++        return fvm_gesture_event_finite(sample->tap_stage_x) && fvm_gesture_event_finite(sample->tap_stage_y);
++    }
++    return false;
++}
++#endif
+diff --git a/flashVM/src/avm2/input_delivery.hpp b/flashVM/src/avm2/input_delivery.hpp
+new file mode 100644
+--- /dev/null
++++ b/flashVM/src/avm2/input_delivery.hpp
+@@ -0,0 +1,26 @@
++/* Copyright (c) 2026 bhgv
++ * [GC:] EN: Shared scene input helpers for pointer, keyboard, touch and gestures.
++ * RU: Общие помощники ввода сцены для мыши, клавиатуры, касаний и жестов.
++ */
++#ifndef FVM_AVM2_INPUT_DELIVERY_HPP
++#define FVM_AVM2_INPUT_DELIVERY_HPP
++#include "input_events.hpp"
++#include "events.hpp"
++#include "loader_state.hpp"
++#include "../core/runtime.hpp"
 +
 +namespace fvm_avm2
 +{
++/* EN: Snapshot ordinary keyboard modifiers. / RU: Снимок обычных модификаторов. */
++void input_event_modifiers(FVM_Object &event, const FVM_KeyboardState &keys);
 +
++/* [GC:] EN: Find or materialize the active stage; caller roots the result.
++ * RU: Найти или создать активную сцену; вызывающий удерживает результат. */
++FVM_Result find_input_stage(FVM_Context *context, FVM_Object *&stage);
 +
-+/* EN/RU: See vector_amf.hpp. / См. vector_amf.hpp. */
-+FVM_Result vector_amf_alias(Script &script, Type type, FVM_Value &name)
-+{
-+    if (type == VectorAnyType)
-+    {
-+        return fvm_value_string(&name, "*");
-+    }
-+    const GlobalNative element = type == VectorStringType ? NativeString : NativeObject;
-+    FVM_Object *registry = class_aliases(script.context);
-+    if (registry)
-+    {
-+        const fvm_movieclip_storage::Properties &entries = registry->properties;
-+        for (fvm_movieclip_storage::Properties::const_iterator i = entries.begin(); i != entries.end(); ++i)
-+        {
-+            const FVM_Result status = script.work.step();
-+            if (status != FVM_OK)
-+            {
-+                return status;
-+            }
-+            /* EN: Reserved wildcard is never an element class alias.
-+             * RU: Зарезервированный * не является псевдонимом класса элементов. */
-+            if (!i->first.empty() && !(i->first.size() == 1 && i->first[0] == '*') &&
-+                builtin_class_id(script.context, i->second) == element)
-+            {
-+                return fvm_value_string_bytes(&name, i->first.data(), i->first.size());
-+            }
-+        }
-+    }
-+    return fvm_value_string(&name, "");
++/* [GC:] EN: Capture the ancestor path and materialize an event when needed.
++ * RU: Снять путь предков и создать событие при наличии слушателей. */
++FVM_Result prepare_input_event(FVM_Object &target, LoaderEvent id, fvm_detail::vector<FVM_Value> &path,
++                   FVM_ExecutionWorkScope &work, FVM_Object *&event, unsigned int flags = FVM_AVM2_EVENT_BUBBLES);
 +}
-+
-+
-+/* EN/RU: See vector_amf.hpp. / См. vector_amf.hpp. */
-+FVM_Result vector_amf_type(Script &script, const FVM_Value &name, Type &type)
-+{
-+    const size_t size = fvm_string_size(name);
-+    if (!size)
-+    {
-+        type = VectorObjectType;
-+        return FVM_OK;
-+    }
-+    if (size == 1 && name.string[0] == '*')
-+    {
-+        type = VectorAnyType;
-+        return FVM_OK;
-+    }
-+    FVM_Object *registry = class_aliases(script.context);
-+    if (registry)
-+    {
-+        const fvm_detail::string alias(name.string, size);
-+        const fvm_movieclip_storage::Properties::const_iterator found = registry->properties.find(alias);
-+        if (found != registry->properties.end())
-+        {
-+            switch (builtin_class_id(script.context, found->second))
-+            {
-+            case NativeString:
-+                type = VectorStringType;
-+                return FVM_OK;
-+            case NativeObject:
-+                type = VectorObjectType;
-+                return FVM_OK;
-+            default:
-+                break;
-+            }
-+        }
-+    }
-+    /* EN: Keep the existing explicit rejection of unknown or unsupported aliases.
-+     * RU: Сохранять явный отказ для неизвестных и неподдерживаемых псевдонимов. */
-+    return FVM_UNSUPPORTED;
-+}
-+}
-diff --git a/flashVM/examples/actionscript/swf10_string_vectors/StringVectorMovie.as b/flashVM/examples/actionscript/swf10_string_vectors/StringVectorMovie.as
++#endif
+diff --git a/flashVM/src/avm2/input_delivery.cpp b/flashVM/src/avm2/input_delivery.cpp
 new file mode 100644
 --- /dev/null
-+++ b/flashVM/examples/actionscript/swf10_string_vectors/StringVectorMovie.as
-@@ -0,0 +1,107 @@
++++ b/flashVM/src/avm2/input_delivery.cpp
+@@ -0,0 +1,54 @@
++/* Copyright (c) 2026 bhgv
++ * [GC:] EN: Shared rooted event preparation and stage access.
++ * RU: Общая подготовка удерживаемых событий и доступ к сцене.
++ */
++#include "input_delivery.hpp"
++#include "input_event_fields.hpp"
++#include "domain_resource.hpp"
++#include "stage.hpp"
++#include "../standard/movieclip_storage.hpp"
++
++namespace fvm_avm2
++{
++using namespace fvm_movieclip_storage;
++/* EN: Retain the state common to both input event classes.
++ * RU: Сохранить модификаторы, общие для двух классов событий ввода. */
++void input_event_modifiers(FVM_Object &event, const FVM_KeyboardState &keys)
++{
++    fvm_value_boolean(&event.indexed[InputCtrl], keys.down[FVM_KEY_CONTROL]);
++    fvm_value_boolean(&event.indexed[InputShift], keys.down[FVM_KEY_SHIFT]);
++    fvm_value_boolean(&event.indexed[InputAlt], keys.down[FVM_KEY_ALT]);
++}
++
++
++/* [GC:] EN: Find the active Stage for input, creating one on demand for an AVM2 document.
++ * RU: Найти активный Stage для ввода, при необходимости создать его для документа AVM2. */
++FVM_Result find_input_stage(FVM_Context *context, FVM_Object *&stage)
++{
++    stage = 0;
++    FVM_Object *data = 0;
++    if (!context->avm2_domains || state(context->swf_root, data) != FVM_OK)
++    {
++        return FVM_OK;
++    }
++    return main_stage(context, fvm_avm2_bound_domain(data) != 0, stage);
++}
++
++
++/* [GC:] EN: Capture the dispatch path and create an event only if a listener uses id.
++ * The caller roots target and path, and must root event before further allocation.
++ * RU: Сохранить путь, создав событие только при наличии слушателя id.
++ * Вызывающий удерживает target и path, а до следующего выделения удерживает event. */
++FVM_Result prepare_input_event(FVM_Object &target, LoaderEvent id, fvm_detail::vector<FVM_Value> &path,
++                   FVM_ExecutionWorkScope &work, FVM_Object *&event, unsigned int flags)
++{
++    FVM_Value name;
++    fvm_value_string(&name, loader_event_name(id));
++    const FVM_Result result = capture_event_path(target, path, work);
++    if (result != FVM_OK || !event_path_listens(target, name, path))
++    {
++        return result;
++    }
++    return new_event(target.owner, name, id, flags, event);
++}
++}
+diff --git a/flashVM/src/avm2/contact_events.cpp b/flashVM/src/avm2/contact_events.cpp
+new file mode 100644
+--- /dev/null
++++ b/flashVM/src/avm2/contact_events.cpp
+@@ -0,0 +1,79 @@
++/* Copyright (c) 2026 bhgv
++ * [GC:] EN: Deliver explicit contacts using the shared input path.
++ * RU: Доставлять явные контакты по общему пути ввода.
++ */
++#include "input_delivery.hpp"
++#include "input_target.hpp"
++#include "builtin_version.hpp"
++#include "input_event_fields.hpp"
++#include "../core/execution_work_scope.hpp"
++#include "../core/object_root_scope.hpp"
++#include "../core/value_vector_root_scope.hpp"
++#include "../standard/stage_update.hpp"
++#include "../standard/movieclip_storage.hpp"
++
++namespace fvm_avm2
++{
++using namespace fvm_movieclip_storage;
++/* [GC:] EN/RU: See input_events.hpp. / См. input_events.hpp. */
++FVM_Result touch_stage_event(FVM_Context *context, FVM_TouchPhase phase, const FVM_TouchSample &sample,
++                             FVM_ExecutionWorkScope &work)
++{
++    if (!context->swf_loaded)
++    {
++        return FVM_NOT_FOUND;
++    }
++    if (!context->swf_is_avm2 ||
++        !native_version_allowed(NativeTouchEvent, context->swf_info.version, context->avm2_api_profile))
++    {
++        return FVM_UNSUPPORTED;
++    }
++    FVM_Object *stage = 0;
++    FVM_Result result = find_input_stage(context, stage);
++    if (result != FVM_OK || !stage)
++    {
++        return result == FVM_OK ? FVM_NOT_FOUND : result;
++    }
++    FVM_ObjectRootScope retained_stage(context, stage);
++    FVM_Object *target = 0;
++    result = pointer_target(*stage, sample.stage_x, sample.stage_y, work, target);
++    if (result != FVM_OK || !target)
++    {
++        return result == FVM_OK ? FVM_NOT_FOUND : result;
++    }
++    FVM_ObjectRootScope retained_target(context, target);
++    const LoaderEvent id = phase == FVM_TOUCH_EVENT_BEGIN ? TouchBegin : phase == FVM_TOUCH_EVENT_MOVE ?
++        TouchMove : phase == FVM_TOUCH_EVENT_END ? TouchEnd : TouchTap;
++    fvm_detail::vector<FVM_Value> path;
++    FVM_ValueVectorRootScope roots(context, path);
++    FVM_Object *event = 0;
++    result = prepare_input_event(*target, id, path, work, event);
++    if (result != FVM_OK || !event)
++    {
++        return result;
++    }
++    FVM_ObjectRootScope retained_event(context, event);
++
++    /* EN: Project once for the original target; bubbling retains this snapshot.
++     * RU: Проецировать один раз для исходной цели; при всплытии сохранить снимок. */
++    double x = sample.stage_x, y = sample.stage_y;
++    result = target_local(*target, x, y);
++    if (result != FVM_OK)
++    {
++        return result;
++    }
++    event->indexed[EventClass] = number(NativeTouchEvent);
++    event->indexed[InputTouchId] = number(static_cast<double>(sample.point_id));
++    fvm_value_boolean(&event->indexed[InputPrimary], sample.primary);
++    event->indexed[InputStageX] = number(sample.stage_x);
++    event->indexed[InputStageY] = number(sample.stage_y);
++    event->indexed[InputLocalX] = number(x);
++    event->indexed[InputLocalY] = number(y);
++    event->indexed[InputSizeX] = number(sample.size_x);
++    event->indexed[InputSizeY] = number(sample.size_y);
++    event->indexed[InputPressure] = number(sample.pressure);
++    input_event_modifiers(*event, context->keyboard);
++    FVM_StageUpdateEventScope redraw(context, true);
++    return deliver_event_path(*target, *event, path, work, 0, 0);
++}
++}
+diff --git a/flashVM/src/avm2/gesture_events.cpp b/flashVM/src/avm2/gesture_events.cpp
+new file mode 100644
+--- /dev/null
++++ b/flashVM/src/avm2/gesture_events.cpp
+@@ -0,0 +1,213 @@
++/* Copyright (c) 2026 bhgv
++ * [GC:] EN: Deliver normalized host gestures and expose declared capabilities.
++ * RU: Доставлять нормализованные жесты хоста и объявленные возможности.
++ */
++#include "input_delivery.hpp"
++#include "input_event_fields.hpp"
++#include "input_target.hpp"
++#include "builtin_version.hpp"
++#include "vector_value.hpp"
++#include "../core/execution_work_scope.hpp"
++#include "../core/object_root_scope.hpp"
++#include "../core/value_vector_root_scope.hpp"
++#include "../standard/stage_update.hpp"
++#include "../standard/movieclip_storage.hpp"
++
++namespace fvm_avm2
++{
++namespace
++{
++using namespace fvm_movieclip_storage;
++
++
++/* EN: One source of truth for both delivery and capability names.
++ * RU: Единый источник имён для доставки и для возможностей. */
++struct GestureSpec
++{
++    FVM_GestureEventKind kind; /* Host capability bit. / Бит возможности хоста. */
++    LoaderEvent event;        /* Shared event spelling. / Общее имя события. */
++    GlobalNative type;        /* Exact native class. / Точный нативный класс. */
++};
++
++
++const GestureSpec Specs[] = {
++    {FVM_GESTURE_EVENT_PAN, GesturePan, NativeTransformGestureEvent},
++    {FVM_GESTURE_EVENT_ROTATE, GestureRotate, NativeTransformGestureEvent},
++    {FVM_GESTURE_EVENT_ZOOM, GestureZoom, NativeTransformGestureEvent},
++    {FVM_GESTURE_EVENT_SWIPE, GestureSwipe, NativeTransformGestureEvent},
++    {FVM_GESTURE_EVENT_TWO_FINGER_TAP, GestureTwoFingerTap, NativeGestureEvent},
++    {FVM_GESTURE_EVENT_PRESS_AND_TAP, GesturePressAndTap, NativePressAndTapGestureEvent}
++};
++const size_t SpecCount = sizeof(Specs) / sizeof(*Specs);
++const char *const Phases[] = {"all", "begin", "update", "end"}; /* Public GesturePhase strings. */
++
++
++/* EN: Look up a single event kind; bit combinations never enter this path.
++ * RU: Найти один вид события; сочетания битов сюда не попадают. */
++const GestureSpec *gesture_spec(FVM_GestureEventKind kind)
++{
++    for (size_t i = 0; i < SpecCount; ++i)
++    {
++        if (kind == Specs[i].kind)
++        {
++            return &Specs[i];
++        }
++    }
++    return 0;
++}
++
++
++/* [GC:] EN: Fill the projected locations of a rooted event for its original target.
++ * RU: Заполнить проецированные координаты удерживаемого события для исходной цели. */
++FVM_Result locations(FVM_Object &event, FVM_Object &target, const FVM_GestureEventSample &sample)
++{
++    double x = sample.stage_x, y = sample.stage_y;
++    FVM_Result result = target_local(target, x, y);
++    if (result != FVM_OK)
++    {
++        return result;
++    }
++    event.indexed[InputStageX] = number(sample.stage_x);
++    event.indexed[InputStageY] = number(sample.stage_y);
++    event.indexed[InputLocalX] = number(x);
++    event.indexed[InputLocalY] = number(y);
++    if (sample.kind == FVM_GESTURE_EVENT_PRESS_AND_TAP)
++    {
++        x = sample.tap_stage_x;
++        y = sample.tap_stage_y;
++        result = target_local(target, x, y);
++        if (result == FVM_OK)
++        {
++            event.indexed[InputTapStageX] = number(sample.tap_stage_x);
++            event.indexed[InputTapStageY] = number(sample.tap_stage_y);
++            event.indexed[InputTapLocalX] = number(x);
++            event.indexed[InputTapLocalY] = number(y);
++        }
++    }
++    return result;
++}
++
++
++/* EN: Preserve neutral values for fields not associated with the gesture.
++ * RU: Сохранить нейтральные значения полей, не относящихся к жесту. */
++void transform_values(FVM_Object &event, const FVM_GestureEventSample &sample)
++{
++    switch (sample.kind)
++    {
++    case FVM_GESTURE_EVENT_PAN:
++    case FVM_GESTURE_EVENT_SWIPE:
++        event.indexed[InputOffsetX] = number(sample.offset_x);
++        event.indexed[InputOffsetY] = number(sample.offset_y);
++        break;
++    case FVM_GESTURE_EVENT_ROTATE:
++        event.indexed[InputRotation] = number(sample.rotation);
++        break;
++    case FVM_GESTURE_EVENT_ZOOM:
++        event.indexed[InputScaleX] = number(sample.scale_x);
++        event.indexed[InputScaleY] = number(sample.scale_y);
++        break;
++    default:
++        break;
++    }
++}
++}
++
++
++/* [GC:] EN/RU: See input_events.hpp. / См. input_events.hpp. */
++FVM_Result gesture_capability_vector(FVM_Context *context, unsigned long mask, FVM_Value &out)
++{
++    if (!mask)
++    {
++        out = object(0);
++        return FVM_OK;
++    }
++    size_t count = 0;
++    for (size_t i = 0; i < SpecCount; ++i)
++    {
++        if (mask & Specs[i].kind)
++        {
++            ++count;
++        }
++    }
++    FVM_Result result = new_vector(context, VectorStringType, count, true, out);
++    if (result != FVM_OK)
++    {
++        return result;
++    }
++    FVM_ObjectRootScope root(context, out.object);
++    VectorValue &items = *vector_value(context, out);
++    count = 0;
++    for (size_t i = 0; i < SpecCount; ++i)
++    {
++        if (mask & Specs[i].kind)
++        {
++            result = fvm_value_string(&items.elements[count++], loader_event_name(Specs[i].event));
++            if (result != FVM_OK)
++            {
++                return result;
++            }
++        }
++    }
++    return FVM_OK;
++}
++
++
++/* [GC:] EN/RU: See input_events.hpp. / См. input_events.hpp. */
++FVM_Result gesture_stage_event(FVM_Context *context, const FVM_GestureEventSample &sample,
++                               FVM_ExecutionWorkScope &work)
++{
++    const GestureSpec *spec = gesture_spec(sample.kind);
++    if (!spec || sample.phase < FVM_GESTURE_EVENT_PHASE_ALL || sample.phase > FVM_GESTURE_EVENT_PHASE_END)
++    {
++        return FVM_INVALID_ARGUMENT;
++    }
++    if (!context->swf_loaded)
++    {
++        return FVM_NOT_FOUND;
++    }
++    if (!context->swf_is_avm2 ||
++        !native_version_allowed(spec->type, context->swf_info.version, context->avm2_api_profile))
++    {
++        return FVM_UNSUPPORTED;
++    }
++    FVM_Object *stage = 0;
++    FVM_Result result = find_input_stage(context, stage);
++    if (result != FVM_OK || !stage)
++    {
++        return result == FVM_OK ? FVM_NOT_FOUND : result;
++    }
++    FVM_ObjectRootScope retained_stage(context, stage);
++    FVM_Object *target = 0;
++    result = pointer_target(*stage, sample.stage_x, sample.stage_y, work, target);
++    if (result != FVM_OK || !target)
++    {
++        return result == FVM_OK ? FVM_NOT_FOUND : result;
++    }
++    FVM_ObjectRootScope retained_target(context, target);
++    fvm_detail::vector<FVM_Value> path;
++    FVM_ValueVectorRootScope roots(context, path);
++    FVM_Object *event = 0;
++    result = prepare_input_event(*target, spec->event, path, work, event);
++    if (result != FVM_OK || !event)
++    {
++        return result;
++    }
++    FVM_ObjectRootScope retained_event(context, event);
++    result = locations(*event, *target, sample);
++    if (result != FVM_OK)
++    {
++        return result;
++    }
++    event->indexed[EventClass] = number(spec->type);
++    result = fvm_value_string(&event->indexed[InputGesturePhase], Phases[sample.phase]);
++    if (result != FVM_OK)
++    {
++        return result;
++    }
++    transform_values(*event, sample);
++    input_event_modifiers(*event, context->keyboard);
++    fvm_value_boolean(&event->indexed[InputControl], context->keyboard.down[FVM_KEY_CONTROL]);
++    FVM_StageUpdateEventScope redraw(context, true);
++    return deliver_event_path(*target, *event, path, work, 0, 0);
++}
++}
+diff --git a/flashVM/examples/actionscript/swf10_host_gestures/HostGestureMovie.as b/flashVM/examples/actionscript/swf10_host_gestures/HostGestureMovie.as
+new file mode 100644
+--- /dev/null
++++ b/flashVM/examples/actionscript/swf10_host_gestures/HostGestureMovie.as
+@@ -0,0 +1,105 @@
 +// Copyright (c) 2026 bhgv
-+// EN: Exact String vector types and AMF3 object-vector wire aliases.
-+// RU: Точные типы векторов String и псевдонимы объектных Vector в AMF3.
++// EN: Host-declared gestures and actual native delivery to a transformed target.
++// RU: Жесты от хоста и нативная доставка в трансформированную цель.
 +package
 +{
 +    import flash.display.MovieClip;
-+    import flash.net.registerClassAlias;
-+    import flash.utils.ByteArray;
-+    import flash.utils.getQualifiedClassName;
++    import flash.display.Sprite;
++    import flash.events.GestureEvent;
++    import flash.events.GesturePhase;
++    import flash.events.TransformGestureEvent;
++    import flash.events.PressAndTapGestureEvent;
++    import flash.events.MouseEvent;
++    import flash.ui.Multitouch;
++    import flash.ui.MultitouchInputMode;
++    import flash.utils.getDefinitionByName;
 +
 +
-+    // EN: Verify native storage, type application, mutation, and serialization.
-+    // RU: Проверить нативное хранилище, применение типов, изменение и сериализацию.
-+    public final class StringVectorMovie extends MovieClip
++    public final class HostGestureMovie extends MovieClip
 +    {
-+        private var retained:Vector.<Vector.<String>>; // EN: GC roots. RU: Корни GC.
++        private var box:Sprite;
 +
 +
-+        // EN: Render an exact byte sequence independently of object decoding.
-+        // RU: Вывести точные байты независимо от декодирования объектов.
-+        private function wire(bytes:ByteArray):String
-+        {
-+            var result:String = "";
-+            bytes.position = 0;
-+            while (bytes.bytesAvailable > 0)
-+            {
-+                if (result != "")
-+                {
-+                    result += ",";
-+                }
-+                result += bytes.readUnsignedByte();
-+            }
-+            bytes.position = 0;
-+            return result;
-+        }
-+
-+
-+        // EN: The document constructor runs the complete test once.
-+        // RU: Конструктор документа выполняет полный тест один раз.
-+        public function StringVectorMovie()
++        // EN: Install listeners and read an independent capability snapshot.
++        // RU: Установить слушателей и прочитать независимый снимок возможностей.
++        public function HostGestureMovie()
 +        {
 +            super();
 +            stop();
-+            var strings:Vector.<String> = new Vector.<String>(2);
-+            trace("default", strings.length, strings[0] === null, strings[1] === null);
-+            var dynamicValue:* = strings;
-+            dynamicValue[0] = 12;
-+            strings[1] = "тест";
-+            // EN: The pinned ASC declares two fromCharCode traits; resolve the native class at runtime.
-+            // RU: Закреплённый ASC объявляет два fromCharCode; разрешить нативный класс во время исполнения.
-+            var stringClass:* = String;
-+            strings.push(stringClass.fromCharCode(65, 0, 66));
-+            trace("coerce", strings[0], strings[1], strings[2].length,
-+                strings[2].charCodeAt(1));
++            var api:Object = getDefinitionByName("flash.ui::Multitouch");
++            var list:Vector.<String> = api.supportedGestures as Vector.<String>;
++            trace("capabilities", api.supportsGestureEvents, list.length, list.fixed, list.join(","));
++            list[0] = "changed";
++            var another:Vector.<String> = api.supportedGestures as Vector.<String>;
++            trace("snapshot", list !== another, another[0], list[0]);
++            Multitouch.inputMode = MultitouchInputMode.NONE;
 +
-+            var copy:Vector.<String> = strings.slice(0, 2);
-+            copy[0] = "changed";
-+            trace("slice", strings[0], copy.join("|"), copy is Vector.<String>,
-+                copy is Vector.<Object>);
-+            var converted:Vector.<String> = Vector.<String>([7, null, "word"]);
-+            trace("convert", converted[0], converted[1] === null, converted.pop());
-+            retained = new Vector.<Vector.<String>>(2);
-+            retained[0] = strings;
-+            trace("nested", retained[1] === null, retained[0] === strings,
-+                retained is Vector.<Vector.<String>>);
-+            trace("name", getQualifiedClassName(strings), getQualifiedClassName(retained));
++            box = new Sprite();
++            box.x = 20;
++            box.y = 30;
++            box.scaleX = box.scaleY = 2;
++            box.graphics.beginFill(0x2070a0);
++            box.graphics.drawRect(0, 0, 30, 30);
++            box.graphics.endFill();
++            addChild(box);
++            box.addEventListener(TransformGestureEvent.GESTURE_PAN, transformEvent);
++            box.addEventListener(TransformGestureEvent.GESTURE_ROTATE, transformEvent);
++            box.addEventListener(TransformGestureEvent.GESTURE_ZOOM, transformEvent);
++            box.addEventListener(TransformGestureEvent.GESTURE_SWIPE, transformEvent);
++            box.addEventListener(GestureEvent.GESTURE_TWO_FINGER_TAP, twoFingerTap);
++            box.addEventListener(PressAndTapGestureEvent.GESTURE_PRESS_AND_TAP, pressAndTap);
++            addEventListener(TransformGestureEvent.GESTURE_PAN, bubble);
++            addEventListener(MouseEvent.MOUSE_DOWN, unexpectedMouse);
++        }
 +
-+            // EN: Fixed reference-vector slots are writable; the length is not.
-+            // RU: Ячейки фиксированного ссылочного Vector меняются, длина — нет.
-+            var fixed:Vector.<String> = new Vector.<String>(2, true);
-+            fixed[0] = "x";
-+            var caught:Boolean = false;
-+            try
-+            {
-+                fixed.push("y");
-+            }
-+            catch (error:RangeError)
-+            {
-+                caught = true;
-+            }
-+            trace("fixed", caught, fixed.length, fixed[0], fixed[1] === null);
 +
-+            // EN: Without an alias the wire has no String type name.
-+            // RU: Без псевдонима в потоке нет имени типа String.
-+            var bytes:ByteArray = new ByteArray();
-+            bytes.writeObject(fixed);
-+            trace("wire anonymous", wire(bytes));
-+            var obj:Object = bytes.readObject();
-+            trace("anonymous", obj is Vector.<Object>, obj[0], obj.fixed);
++        // EN: Verify exact event fields and neutral defaults.
++        // RU: Проверить точные поля и нейтральные значения по умолчанию.
++        private function transformEvent(event:TransformGestureEvent):void
++        {
++            trace("transform", event.type, event.phase, event.target === box,
++                event.currentTarget === box, event.localX, event.localY, event.stageX, event.stageY,
++                event.scaleX, event.scaleY, event.rotation, event.offsetX, event.offsetY,
++                event.ctrlKey, event.cancelable);
++            event.updateAfterEvent();
++        }
 +
-+            // EN: A registered alias enables exact String-vector reconstruction.
-+            // RU: Зарегистрированный псевдоним позволяет восстановить тип String.
-+            registerClassAlias("text", String);
-+            bytes = new ByteArray();
-+            bytes.writeObject(fixed);
-+            trace("wire alias", wire(bytes));
-+            var decoded:Vector.<String> = bytes.readObject() as Vector.<String>;
-+            trace("alias", decoded !== null, decoded[0], decoded[1] === null, decoded.fixed);
-+            bytes = new ByteArray();
-+            bytes.writeObject([fixed, fixed]);
-+            bytes.position = 0;
-+            var graph:Array = bytes.readObject() as Array;
-+            trace("identity", graph[0] === graph[1], graph[0] !== fixed,
-+                graph[0] is Vector.<String>);
++
++        // EN: The original target and stage snapshot survive bubbling.
++        // RU: Исходная цель и снимок сцены сохраняются при всплытии.
++        private function bubble(event:TransformGestureEvent):void
++        {
++            trace("bubble", event.target === box, event.currentTarget === this,
++                event.localX, event.stageX, event.eventPhase);
++        }
++
++
++        // EN: Simple taps use the base gesture event, not a transform event.
++        // RU: Простые касания используют базовый жест, не TransformGestureEvent.
++        private function twoFingerTap(event:GestureEvent):void
++        {
++            trace("two", event.phase, event.target === box, event.localX,
++                event.stageX, event is TransformGestureEvent);
++        }
++
++
++        // EN: The second point is snapshotted independently of the first.
++        // RU: Снимок второй точки независим от первой.
++        private function pressAndTap(event:PressAndTapGestureEvent):void
++        {
++            trace("press", event.phase, event.localX, event.localY, event.stageX, event.stageY,
++                event.tapLocalX, event.tapLocalY, event.tapStageX, event.tapStageY);
++            box.x = 24;
++            trace("stable", event.stageX, event.tapStageX);
++            event.tapLocalX = 9;
++            trace("modified", event.tapStageX, event.tapStageY);
++            box.x = 20;
++        }
++
++
++        private function unexpectedMouse(event:MouseEvent):void
++        {
++            trace("unexpected mouse");
 +        }
 +    }
 +}
-diff --git a/flashVM/examples/actionscript/swf10_string_vectors/StringVectorMovie.trace.txt b/flashVM/examples/actionscript/swf10_string_vectors/StringVectorMovie.trace.txt
+diff --git a/flashVM/examples/actionscript/swf10_host_gestures/HostGestureMovie.trace.txt b/flashVM/examples/actionscript/swf10_host_gestures/HostGestureMovie.trace.txt
 new file mode 100644
 --- /dev/null
-+++ b/flashVM/examples/actionscript/swf10_string_vectors/StringVectorMovie.trace.txt
-@@ -0,0 +1,12 @@
-+default 2 true true
-+coerce 12 тест 3 0
-+slice 12 changed|тест true false
-+convert 7 true word
-+nested true true true
-+name __AS3__.vec::Vector.<String> __AS3__.vec::Vector.<__AS3__.vec::Vector.<String>>
-+fixed true 2 x true
-+wire anonymous 16,5,1,1,6,3,120,1
-+anonymous true x true
-+wire alias 16,5,1,9,116,101,120,116,6,3,120,1
-+alias true x true true
-+identity true true true
-diff --git a/flashVM/tests/avm2_string_vectors.cpp b/flashVM/tests/avm2_string_vectors.cpp
++++ b/flashVM/examples/actionscript/swf10_host_gestures/HostGestureMovie.trace.txt
+@@ -0,0 +1,11 @@
++capabilities true 3 true gesturePan,gestureZoom,gesturePressAndTap
++snapshot true gesturePan changed
++transform gesturePan begin true true 5 5 30 40 1 1 0 3 -2 false false
++bubble true true 5 30 3
++transform gestureRotate update true true 5 5 30 40 1 1 45 0 0 false false
++transform gestureZoom update true true 5 5 30 40 2 3 0 0 0 false false
++transform gestureSwipe all true true 5 5 30 40 1 1 0 1 -1 false false
++two all true 5 30 false
++press all 5 5 30 40 8 7 36 44
++stable 30 36
++modified 42 44
+diff --git a/flashVM/tests/avm2_host_gestures.cpp b/flashVM/tests/avm2_host_gestures.cpp
 new file mode 100644
 --- /dev/null
-+++ b/flashVM/tests/avm2_string_vectors.cpp
-@@ -0,0 +1,134 @@
++++ b/flashVM/tests/avm2_host_gestures.cpp
+@@ -0,0 +1,270 @@
 +/* Copyright (c) 2026 bhgv
-+ * EN: Real ASC movie, exact String vectors and AMF3 aliases.
-+ * RU: Реальный ролик ASC, точные векторы String и псевдонимы AMF3.
++ * EN: Real ASC movie and host gesture capability and delivery.
++ * RU: Реальный ролик ASC, возможности хоста и доставка жестов.
 + */
 +#include "avm2_fixture.hpp"
 +#include "flashvm/avm2_api_profile.h"
 +#include "flashvm/execution_mode.h"
 +#include "flashvm/gc.h"
++#include "flashvm/gesture_event.h"
++#include "flashvm/input_queue.h"
++#include <limits>
 +#include <cstdio>
 +#include <cstdlib>
 +#include <fstream>
@@ -432,20 +1202,158 @@ new file mode 100644
 +}
 +
 +
-+/* EN: Run the real movie, check exact types, bytes and aliases.
-+ * RU: Запустить реальный фильм, проверить точные типы, байты и псевдонимы. */
-+bool play(FVM_Runtime *runtime, FVM_ExecutionMode engine, const Bytes &film,
-+          const std::vector<std::string> &expected, FVM_AVM2ApiProfile profile)
++/* EN: A known normalized sample with neutral unused fields.
++ * RU: Известный нормализованный отсчёт с нейтральными неиспользуемыми полями. */
++FVM_GestureEventSample sample(FVM_GestureEventKind kind, FVM_GestureEventPhase phase)
 +{
-+    FVM_Context *context = 0;
++    FVM_GestureEventSample value = FVM_GestureEventSample();
++    value.struct_size = sizeof(value);
++    value.kind = kind;
++    value.phase = phase;
++    value.stage_x = 30;
++    value.stage_y = 40;
++    value.scale_x = 2;
++    value.scale_y = 3;
++    value.rotation = 45;
++    value.offset_x = 3;
++    value.offset_y = -2;
++    value.tap_stage_x = 36;
++    value.tap_stage_y = 44;
++    return value;
++}
++
++
++/* EN: Show the copied FIFO and rejection before a movie becomes active.
++ * RU: Проверить копируемую FIFO и отказ до активации фильма. */
++bool queue_empty_scene(FVM_Context *context, FVM_GestureEventSample value)
++{
++    unsigned int pending = 0, done = 77;
++    FVM_GestureEventSample bad = value;
++    bad.struct_size = 0;
++    bool ok = fvm_input_enqueue_gesture_event(context, &bad) == FVM_INVALID_ARGUMENT &&
++        fvm_input_enqueue_gesture_event(context, &value) == FVM_OK &&
++        fvm_input_enqueue_gesture_event(context, &value) == FVM_OK &&
++        fvm_input_pump(context, 0, &done) == FVM_NOT_FOUND && done == 0 &&
++        fvm_input_pending(context, &pending) == FVM_OK && pending == 1;
++    for (unsigned int i = 1; ok && i < FVM_INPUT_MAX_PENDING_EVENTS; ++i)
++    {
++        ok = fvm_input_enqueue_gesture_event(context, &value) == FVM_OK;
++    }
++    return ok && fvm_input_enqueue_gesture_event(context, &value) == FVM_ERROR &&
++        fvm_input_clear_queue(context) == FVM_OK &&
++        fvm_input_pending(context, &pending) == FVM_OK && pending == 0;
++}
++
++
++/* EN: Invalid and non-finite fields must have no delivery or queue side effects.
++ * RU: Ошибочные и неконечные поля не должны вызывать доставку или менять FIFO. */
++bool reject_bad(FVM_Context *context, FVM_GestureEventSample value)
++{
++    FVM_GestureEventSample wrong = value;
++    wrong.stage_x = std::numeric_limits<double>::infinity();
++    bool ok = fvm_input_dispatch_gesture_event(context, &wrong) == FVM_INVALID_ARGUMENT &&
++        fvm_input_enqueue_gesture_event(context, &wrong) == FVM_INVALID_ARGUMENT;
++    wrong = value;
++    wrong.kind = FVM_GESTURE_EVENT_SWIPE;
++    wrong.phase = FVM_GESTURE_EVENT_PHASE_ALL;
++    ok = ok && fvm_input_dispatch_gesture_event(context, &wrong) == FVM_INVALID_ARGUMENT;
++    wrong = value;
++    wrong.kind = FVM_GESTURE_EVENT_ZOOM;
++    wrong.scale_x = -1;
++    ok = ok && fvm_input_dispatch_gesture_event(context, &wrong) == FVM_INVALID_ARGUMENT;
++    wrong = sample(FVM_GESTURE_EVENT_TWO_FINGER_TAP, FVM_GESTURE_EVENT_PHASE_BEGIN);
++    return ok && fvm_input_enqueue_gesture_event(context, &wrong) == FVM_INVALID_ARGUMENT;
++}
++
++
++/* EN: An ordinary mapped gesture between native samples proves shared FIFO order.
++ * RU: Обычный отображаемый жест между нативными отсчётами доказывает общий порядок FIFO. */
++struct QueueMarker
++{
++    Trace *trace;
++    bool called, valid;
++};
++
++
++void marker_callback(FVM_Context *context, const FVM_InputEvent *, FVM_InputPhase phase,
++                     FVM_MouseButton, void *data)
++{
++    QueueMarker &marker = *static_cast<QueueMarker *>(data);
++    unsigned int processed = 77;
++    marker.valid = !marker.called && phase == FVM_INPUT_END &&
++        marker.trace->lines.size() == 4 &&
++        fvm_input_pump(context, 0, &processed) == FVM_INVALID_ARGUMENT && processed == 0;
++    marker.called = true;
++}
++
++
++/* EN: Run six host samples in synchronous or copied FIFO mode.
++ * RU: Выполнить шесть отсчётов хоста синхронно или из копируемой FIFO. */
++bool play(FVM_Runtime *runtime, FVM_ExecutionMode engine, const Bytes &film,
++          const std::vector<std::string> &expected, bool queued)
++{
++    FVM_Context *context = 0, *other = 0;
 +    FVM_ExecutionStats stats;
 +    stats.struct_size = sizeof(stats);
 +    Trace trace;
-+    const bool ready = fvm_context_create(runtime, &context) == FVM_OK &&
-+        fvm_context_set_avm2_api_profile(context, profile) == FVM_OK &&
++    QueueMarker marker = {&trace, false, false};
++    const unsigned long declared = FVM_GESTURE_EVENT_PAN | FVM_GESTURE_EVENT_ZOOM |
++        FVM_GESTURE_EVENT_PRESS_AND_TAP;
++    unsigned long mask = 77;
++    FVM_GestureEventSample inputs[] = {
++        sample(FVM_GESTURE_EVENT_PAN, FVM_GESTURE_EVENT_PHASE_BEGIN),
++        sample(FVM_GESTURE_EVENT_ROTATE, FVM_GESTURE_EVENT_PHASE_UPDATE),
++        sample(FVM_GESTURE_EVENT_ZOOM, FVM_GESTURE_EVENT_PHASE_UPDATE),
++        sample(FVM_GESTURE_EVENT_SWIPE, FVM_GESTURE_EVENT_PHASE_ALL),
++        sample(FVM_GESTURE_EVENT_TWO_FINGER_TAP, FVM_GESTURE_EVENT_PHASE_ALL),
++        sample(FVM_GESTURE_EVENT_PRESS_AND_TAP, FVM_GESTURE_EVENT_PHASE_ALL)
++    };
++    inputs[3].offset_x = 1;
++    inputs[3].offset_y = -1;
++    bool ok = fvm_context_create(runtime, &context) == FVM_OK &&
++        fvm_context_create(runtime, &other) == FVM_OK &&
++        fvm_input_get_gesture_event_mask(context, &mask) == FVM_OK && mask == 0 &&
++        fvm_input_set_gesture_event_mask(context, declared) == FVM_OK &&
++        fvm_input_set_gesture_event_mask(context, FVM_GESTURE_EVENT_MASK_ALL + 1) == FVM_INVALID_ARGUMENT &&
++        fvm_input_get_gesture_event_mask(context, &mask) == FVM_OK && mask == declared &&
++        fvm_input_get_gesture_event_mask(other, &mask) == FVM_OK && mask == 0 &&
++        fvm_context_set_avm2_api_profile(context, FVM_AVM2_API_FP10_1) == FVM_OK &&
 +        fvm_execution_set_mode(context, engine, 0) == FVM_OK &&
-+        fvm_gc_string_mode(context, FVM_GC_STRINGS_TRACED) == FVM_OK;
-+    const bool ok = ready && first_frame(film, trace, context) == FVM_OK &&
++        fvm_gc_string_mode(context, FVM_GC_STRINGS_TRACED) == FVM_OK &&
++        fvm_input_dispatch_gesture_event(context, &inputs[0]) == FVM_NOT_FOUND &&
++        queue_empty_scene(context, inputs[0]) && first_frame(film, trace, context) == FVM_OK &&
++        fvm_input_set_pointer(context, 1, 2) == FVM_OK && reject_bad(context, inputs[0]) &&
++        trace.lines.size() == 2 && fvm_gc_collect(context, 0) == FVM_OK;
++    const size_t count = sizeof(inputs) / sizeof(*inputs);
++    if (ok && queued)
++    {
++        ok = fvm_input_set_callback(context, marker_callback, &marker) == FVM_OK;
++    }
++    for (size_t i = 0; ok && i < count; ++i)
++    {
++        ok = (queued ? fvm_input_enqueue_gesture_event(context, &inputs[i]) :
++                       fvm_input_dispatch_gesture_event(context, &inputs[i])) == FVM_OK;
++        if (ok && queued && i == 0)
++        {
++            const FVM_InputEvent ordinary = {FVM_GESTURE_TAP, 2, 0, 1, 2};
++            ok = fvm_input_enqueue(context, &ordinary, FVM_INPUT_END) == FVM_OK;
++        }
++    }
++    if (ok && queued)
++    {
++        unsigned int pending = 0, done = 0;
++        for (size_t i = 0; i < count; ++i)
++        {
++            inputs[i].stage_x = 900; /* EN: The queued record must not see the change. RU: Очередь не видит изменения. */
++        }
++        ok = trace.lines.size() == 2 && fvm_input_pending(context, &pending) == FVM_OK && pending == count + 1 &&
++            fvm_input_pump(context, 1, &done) == FVM_OK && done == 1 && !marker.called &&
++            fvm_input_pending(context, &pending) == FVM_OK && pending == count &&
++            fvm_gc_collect(context, 0) == FVM_OK &&
++            fvm_input_pump(context, 0, &done) == FVM_OK && done == count && marker.called && marker.valid;
++    }
++    double x = 0, y = 0;
++    ok = ok && fvm_input_get_pointer(context, &x, &y) == FVM_OK && x == 1 && y == 2 &&
 +        trace.lines == expected && fvm_gc_collect(context, 0) == FVM_OK &&
 +        fvm_execution_get_stats(context, &stats) == FVM_OK &&
 +        (engine == FVM_EXECUTION_JIT && fvm_jit_available() ?
@@ -453,8 +1361,8 @@ new file mode 100644
 +            stats.interpreter_entries && !stats.native_entries);
 +    if (ok)
 +    {
-+        std::printf("PASS String vectors profile %d mode %d native=%lu fallback=%lu\n",
-+            profile, engine, static_cast<unsigned long>(stats.native_entries),
++        std::printf("PASS host gestures mode %d queued=%d native=%lu fallback=%lu\n",
++            engine, queued, static_cast<unsigned long>(stats.native_entries),
 +            static_cast<unsigned long>(stats.fallbacks));
 +    }
 +    else
@@ -465,6 +1373,7 @@ new file mode 100644
 +        }
 +    }
 +    fvm_context_destroy(context);
++    fvm_context_destroy(other);
 +    return ok;
 +}
 +}
@@ -495,12 +1404,12 @@ new file mode 100644
 +    }
 +    FVM_Config config;
 +    FVM_Runtime *runtime = 0;
-+    if (film.size() < 8 || film[3] != (old ? 9 : 10) || expected.size() != 12 ||
++    if (film.size() < 8 || film[3] != (old ? 9 : 10) || expected.size() != 11 ||
 +        fvm_config_init(&config) != FVM_OK || fvm_runtime_create(&config, &runtime) != FVM_OK)
 +    {
 +        return EXIT_FAILURE;
 +    }
-+    const FVM_AVM2ApiProfile excluded[] = {FVM_AVM2_API_FP9};
++    const FVM_AVM2ApiProfile excluded[] = {FVM_AVM2_API_AUTO, FVM_AVM2_API_FP9, FVM_AVM2_API_FP10_0};
 +    bool ok = true;
 +    for (size_t i = 0; i < sizeof(excluded) / sizeof(excluded[0]); ++i)
 +    {
@@ -509,67 +1418,1081 @@ new file mode 100644
 +    }
 +    if (old)
 +    {
-+        const FVM_AVM2ApiProfile profiles[] = {FVM_AVM2_API_AUTO, FVM_AVM2_API_FP10_0, FVM_AVM2_API_FP10_1};
-+        for (size_t i = 0; i < sizeof(profiles) / sizeof(*profiles); ++i)
-+        {
-+            ok = deny(runtime, FVM_EXECUTION_INTERPRETER, film, profiles[i]) &&
-+                deny(runtime, FVM_EXECUTION_JIT, film, profiles[i]) && ok;
-+        }
++        ok = deny(runtime, FVM_EXECUTION_INTERPRETER, film, FVM_AVM2_API_FP10_1) &&
++            deny(runtime, FVM_EXECUTION_JIT, film, FVM_AVM2_API_FP10_1) && ok;
 +    }
 +    else
 +    {
-+        const FVM_AVM2ApiProfile profiles[] = {FVM_AVM2_API_AUTO, FVM_AVM2_API_FP10_0, FVM_AVM2_API_FP10_1};
-+        for (size_t i = 0; i < sizeof(profiles) / sizeof(*profiles); ++i)
-+        {
-+            ok = play(runtime, FVM_EXECUTION_INTERPRETER, film, expected, profiles[i]) &&
-+                play(runtime, FVM_EXECUTION_JIT, film, expected, profiles[i]) && ok;
-+        }
++        ok = play(runtime, FVM_EXECUTION_INTERPRETER, film, expected, false) &&
++            play(runtime, FVM_EXECUTION_JIT, film, expected, false) &&
++            play(runtime, FVM_EXECUTION_INTERPRETER, film, expected, true) &&
++            play(runtime, FVM_EXECUTION_JIT, film, expected, true) && ok;
 +    }
 +    fvm_runtime_destroy(runtime);
 +    return ok ? EXIT_SUCCESS : EXIT_FAILURE;
 +}
+diff --git a/flashVM/doc/AVM2_GESTURE_EVENTS.md b/flashVM/doc/AVM2_GESTURE_EVENTS.md
+--- a/flashVM/doc/AVM2_GESTURE_EVENTS.md
++++ b/flashVM/doc/AVM2_GESTURE_EVENTS.md
+@@ -1,4 +1,4 @@
+-# Player 10.1 script-created gesture events (R09)
++# Player 10.1 gesture events (R09)
+ 
+ [Русский](AVM2_GESTURE_EVENTS.ru.md) · [Multitouch](AVM2_MULTITOUCH.md) ·
+ [TouchEvent](AVM2_TOUCH_EVENT.md) ·
+@@ -12,9 +12,9 @@
+ 
+ | Event class | Own data and constants |
+ | --- | --- |
+-| GestureEvent | phase (nullable String), localX/localY, stageX/stageY (derived, read-only), modifiers; GESTURE_TWO_FINGER_TAP |
++| GestureEvent | phase (nullable String), localX/localY, stageX/stageY (snapshot or derived, read-only), modifiers; GESTURE_TWO_FINGER_TAP |
+ | TransformGestureEvent | scaleX/scaleY, rotation, offsetX/offsetY; GESTURE_PAN, GESTURE_ROTATE, GESTURE_SWIPE, GESTURE_ZOOM |
+-| PressAndTapGestureEvent | tapLocalX/tapLocalY, tapStageX/tapStageY (derived, read-only); GESTURE_PRESS_AND_TAP |
++| PressAndTapGestureEvent | tapLocalX/tapLocalY, tapStageX/tapStageY (snapshot or derived, read-only); GESTURE_PRESS_AND_TAP |
+ 
+ The scalar fields (except stage positions) are mutable. Default numeric
+ gesture coordinates, rotation and offsets are zero; scale defaults to one.
+@@ -35,10 +35,17 @@
+ dispatchEvent(event);
+ ```
+ 
+-This part provides script-created data only. It does not declare physical
+-gesture support in Multitouch, open a device, synthesize gestures or
+-alter the existing C recognizer. Native touch delivery remains exposed
+-through its existing C APIs; host gesture delivery is a separate step.
++## Host delivery
++
++The portable C89 [gesture_event.h](../include/flashvm/gesture_event.h) interface injects already-recognized events. No device is opened or detected; the host supplies the kind, phase and stage anchor. The VM projects the anchor (and the second press-and-tap point) into the selected target, snapshots the original stage positions and uses the existing rooted ancestor path. Writing local or tap-local coordinates clears the corresponding snapshot. Clones do not retain the dispatch snapshot.
++
++- [fvm_input_dispatch_gesture_event](FVM_INPUT_DISPATCH_GESTURE_EVENT.md) sends synchronously.
++- [fvm_input_enqueue_gesture_event](FVM_INPUT_ENQUEUE_GESTURE_EVENT.md) copies the record into the same bounded FIFO as touch/key/mouse/legacy gestures.
++- [fvm_input_set_gesture_event_mask](FVM_INPUT_SET_GESTURE_EVENT_MASK.md) and [fvm_input_get_gesture_event_mask](FVM_INPUT_GET_GESTURE_EVENT_MASK.md) declare and query supported input independently per context.
++
++The input phase is host-controlled. Swipe and two-finger tap require ALL; swipe offsets are normalized directions -1/0/1 (not a distance). Pan offsets are backend-supplied AS3 translations, zoom provides scale factors and rotate provides degrees. Unused transform fields keep neutral defaults. This is a low-level injection API independent of Multitouch.inputMode and the declared mask; the backend chooses automatic routing. Neither explicit delivery nor a declaration emits mouse events.
++
++The [host gesture example](../examples/actionscript/swf10_host_gestures/README.md) verifies native delivery including transformed coordinates, stable snapshots, copied FIFO, independent capability vectors and native JIT. Physical recognition and platform routing are separate later work; the original C mouse recognizer is unchanged.
+ AIR-only later velocity and directional-tap features are deferred to their
+ corresponding milestone. The diagnostic toString formatting is readable
+ rather than an emulation of historical subclass formatting bugs.
+diff --git a/flashVM/doc/AVM2_GESTURE_EVENTS.ru.md b/flashVM/doc/AVM2_GESTURE_EVENTS.ru.md
+--- a/flashVM/doc/AVM2_GESTURE_EVENTS.ru.md
++++ b/flashVM/doc/AVM2_GESTURE_EVENTS.ru.md
+@@ -1,4 +1,4 @@
+-# Player 10.1 · События жестов, созданные скриптом (R09)
++# События жестов Player 10.1 (R09)
+ 
+ [English](AVM2_GESTURE_EVENTS.md) · [Multitouch](AVM2_MULTITOUCH.ru.md) ·
+ [TouchEvent](AVM2_TOUCH_EVENT.ru.md) ·
+@@ -12,9 +12,9 @@
+ 
+ | Класс | Собственные данные и константы |
+ | --- | --- |
+-| GestureEvent | phase (String или null), localX/localY, stageX/stageY (вычисляемые, только чтение), модификаторы; GESTURE_TWO_FINGER_TAP |
++| GestureEvent | phase (String или null), localX/localY, stageX/stageY (снимок или вычисляемые, только чтение), модификаторы; GESTURE_TWO_FINGER_TAP |
+ | TransformGestureEvent | scaleX/scaleY, rotation, offsetX/offsetY; GESTURE_PAN, GESTURE_ROTATE, GESTURE_SWIPE, GESTURE_ZOOM |
+-| PressAndTapGestureEvent | tapLocalX/tapLocalY, tapStageX/tapStageY (вычисляемые, только чтение); GESTURE_PRESS_AND_TAP |
++| PressAndTapGestureEvent | tapLocalX/tapLocalY, tapStageX/tapStageY (снимок или вычисляемые, только чтение); GESTURE_PRESS_AND_TAP |
+ 
+ Скалярные поля (кроме координат сцены) доступны для записи. Начальные
+ числа координат, угла и смещения равны нулю, масштаб — единице.
+@@ -36,11 +36,19 @@
+ dispatchEvent(event);
+ ```
+ 
+-Эта часть предоставляет данные событий скрипта. Она не заявляет
+-аппаратную поддержку жестов в Multitouch, не открывает устройства,
+-не синтезирует жесты и не меняет прежний распознаватель C. Явная доставка
+-касаний остаётся в существующих C API; доставка жестов хоста — отдельный
+-шаг. Более поздние AIR velocity и directional tap отложены до их этапа.
++## Доставка хостом
++
++Переносимый C89 интерфейс [gesture_event.h](../include/flashvm/gesture_event.h) доставляет уже распознанные события. Устройства не открываются и не определяются; хост передаёт вид, фазу и точку сцены. VM проецирует точку (и вторую точку press-and-tap) в выбранную цель, сохраняет снимок исходных координат сцены и использует существующий удерживаемый путь предков. Запись local или tap-local сбрасывает соответствующий снимок. Клоны не удерживают снимок доставки.
++
++- [fvm_input_dispatch_gesture_event](FVM_INPUT_DISPATCH_GESTURE_EVENT.ru.md) доставляет синхронно.
++- [fvm_input_enqueue_gesture_event](FVM_INPUT_ENQUEUE_GESTURE_EVENT.ru.md) копирует запись в общую ограниченную FIFO касаний/клавиш/мыши/прежних жестов.
++- [fvm_input_set_gesture_event_mask](FVM_INPUT_SET_GESTURE_EVENT_MASK.ru.md) и [fvm_input_get_gesture_event_mask](FVM_INPUT_GET_GESTURE_EVENT_MASK.ru.md) задают и читают возможности независимо для каждого контекста.
++
++Фазой управляет хост. Swipe и двухпальцевый tap требуют ALL; смещения swipe — нормализованные направления -1/0/1, не расстояние. Для pan backend передаёт значения смещения AS3, zoom — коэффициенты масштабирования, rotate — угол в градусах. Остальные поля остаются нейтральными. Явная доставка не зависит от Multitouch.inputMode и заявленной маски; автоматическую маршрутизацию выбирает backend. Доставка и декларация не синтезируют мышь.
++
++[Пример жестов хоста](../examples/actionscript/swf10_host_gestures/README.ru.md) проверяет нативную доставку, преобразованные координаты, стабильные снимки, FIFO-копии, независимые векторы возможностей и нативный JIT. Аппаратное распознавание и платформенные маршруты — отдельная работа; прежний C распознаватель мыши не меняется.
++
++Более поздние AIR velocity и directional tap отложены до их этапа.
+ Диагностическая строка toString читаема, а не воспроизводит исторические
+ ошибки формата подклассов. Физические устройства, точные координаты
+ при 3D и платформенная маршрутизация остаются открытыми.
+diff --git a/flashVM/doc/AVM2_MULTITOUCH.md b/flashVM/doc/AVM2_MULTITOUCH.md
+--- a/flashVM/doc/AVM2_MULTITOUCH.md
++++ b/flashVM/doc/AVM2_MULTITOUCH.md
+@@ -15,8 +15,8 @@
+ | --- | --- |
+ | maxTouchPoints | Maximum simultaneous contacts declared by the host; initially 0 |
+ | supportsTouchEvents | True when the declared count is positive |
+-| supportsGestureEvents | False in this version |
+-| supportedGestures | Null while host gesture delivery is not implemented |
++| supportsGestureEvents | True when the declared gesture mask is nonzero |
++| supportedGestures | Fresh fixed Vector.<String> of declared event names, or null for mask zero |
+ | inputMode | Read/write string: gesture (default), touchPoint or none |
+ 
+ The mode constants GESTURE, TOUCH_POINT and NONE belong to
+@@ -41,13 +41,13 @@
+ | --- | --- |
+ | [fvm_input_set_max_touch_points](FVM_INPUT_SET_MAX_TOUCH_POINTS.md) | context, unsigned long count (0..2147483647) |
+ | [fvm_input_get_max_touch_points](FVM_INPUT_GET_MAX_TOUCH_POINTS.md) | context, unsigned long *count |
+-| [fvm_input_set_multitouch_mode](FVM_INPUT_SET_MULTITOUCH_MODE.md) | context, [FVM_MultitouchMode](../include/flashvm/touch.h#L55) |
+-| [fvm_input_get_multitouch_mode](FVM_INPUT_GET_MULTITOUCH_MODE.md) | context, [FVM_MultitouchMode](../include/flashvm/touch.h#L55) *mode |
++| [fvm_input_set_multitouch_mode](FVM_INPUT_SET_MULTITOUCH_MODE.md) | context, FVM_MultitouchMode |
++| [fvm_input_get_multitouch_mode](FVM_INPUT_GET_MULTITOUCH_MODE.md) | context, FVM_MultitouchMode *mode |
+ 
+-All four return [FVM_Result](../include/flashvm/flashvm.h#L42) and operate on the VM-owning thread.
+-Invalid context, output pointer, count or mode returns [FVM_INVALID_ARGUMENT](../include/flashvm/flashvm.h#L47);
++All four return FVM_Result and operate on the VM-owning thread.
++Invalid context, output pointer, count or mode returns FVM_INVALID_ARGUMENT;
+ failed writes do not replace the previous value. Each context starts with
+-count 0 and GESTURE, independent of other contexts. A worker does not
++count 0, gesture mask 0 and GESTURE, independent of other contexts. A worker does not
+ fabricate hardware capabilities. C and AS3 read and write the same mode,
+ including calls from real JIT.
+ 
+@@ -63,8 +63,10 @@
+ /* Route subsequent OS input according to requested in the host adapter. */
+ ```
+ 
++Use [fvm_input_set_gesture_event_mask](FVM_INPUT_SET_GESTURE_EVENT_MASK.md) and [fvm_input_get_gesture_event_mask](FVM_INPUT_GET_GESTURE_EVENT_MASK.md) to declare the six supported gesture kinds independently of touch count. The returned vector is a detached snapshot in a fixed order (pan, rotate, zoom, swipe, two-finger tap, press-and-tap). See [Gesture events](AVM2_GESTURE_EVENTS.md) and [host example](../examples/actionscript/swf10_host_gestures/README.md).
++
+ The count is a declaration rather than a sensor query or a contact-table
+-limit. Explicit [`fvm_input_dispatch_touch`](../include/flashvm/touch.h#L48) and [`fvm_input_enqueue_touch`](../include/flashvm/input_queue.h#L55)
++limit. Explicit `fvm_input_dispatch_touch` and `fvm_input_enqueue_touch`
+ are low-level event injection and are intentionally independent of the
+ requested mode and declared count. An embedding backend uses the request
+ to choose how to translate device events; no automatic device routing,
+diff --git a/flashVM/doc/AVM2_MULTITOUCH.ru.md b/flashVM/doc/AVM2_MULTITOUCH.ru.md
+--- a/flashVM/doc/AVM2_MULTITOUCH.ru.md
++++ b/flashVM/doc/AVM2_MULTITOUCH.ru.md
+@@ -16,8 +16,8 @@
+ | --- | --- |
+ | maxTouchPoints | Число одновременных контактов по данным хоста; изначально 0 |
+ | supportsTouchEvents | True при положительном заявленном числе |
+-| supportsGestureEvents | False в этой версии |
+-| supportedGestures | Null, пока не реализована доставка жестов хостом |
++| supportsGestureEvents | True при ненулевой заявленной маске жестов |
++| supportedGestures | Новый фиксированный Vector.<String> заявленных имён событий или null при нулевой маске |
+ | inputMode | Строка для чтения/записи: gesture (по умолчанию), touchPoint или none |
+ 
+ Константы GESTURE, TOUCH_POINT и NONE принадлежат MultitouchInputMode.
+@@ -42,12 +42,12 @@
+ | --- | --- |
+ | [fvm_input_set_max_touch_points](FVM_INPUT_SET_MAX_TOUCH_POINTS.ru.md) | context, unsigned long count (0..2147483647) |
+ | [fvm_input_get_max_touch_points](FVM_INPUT_GET_MAX_TOUCH_POINTS.ru.md) | context, unsigned long *count |
+-| [fvm_input_set_multitouch_mode](FVM_INPUT_SET_MULTITOUCH_MODE.ru.md) | context, [FVM_MultitouchMode](../include/flashvm/touch.h#L55) |
+-| [fvm_input_get_multitouch_mode](FVM_INPUT_GET_MULTITOUCH_MODE.ru.md) | context, [FVM_MultitouchMode](../include/flashvm/touch.h#L55) *mode |
++| [fvm_input_set_multitouch_mode](FVM_INPUT_SET_MULTITOUCH_MODE.ru.md) | context, FVM_MultitouchMode |
++| [fvm_input_get_multitouch_mode](FVM_INPUT_GET_MULTITOUCH_MODE.ru.md) | context, FVM_MultitouchMode *mode |
+ 
+-Все четыре функции возвращают [FVM_Result](../include/flashvm/flashvm.h#L42) и работают в потоке владельца
++Все четыре функции возвращают FVM_Result и работают в потоке владельца
+ VM. Ошибочный контекст, указатель результата, число или режим приводят
+-к [FVM_INVALID_ARGUMENT](../include/flashvm/flashvm.h#L47); при ошибке записи прежнее значение не меняется.
++к FVM_INVALID_ARGUMENT; при ошибке записи прежнее значение не меняется.
+ Каждый контекст начинается с числа 0 и GESTURE, независимо от остальных.
+ Рабочая VM не создаёт фиктивных аппаратных возможностей. C и AS3
+ читают и записывают единое значение режима, включая настоящий JIT.
+@@ -65,7 +65,7 @@
+ ```
+ 
+ Число — декларация, а не опрос датчика или предел таблицы контактов.
+-Явные [`fvm_input_dispatch_touch`](../include/flashvm/touch.h#L48) и [`fvm_input_enqueue_touch`](../include/flashvm/input_queue.h#L55) — это
++Явные `fvm_input_dispatch_touch` и `fvm_input_enqueue_touch` — это
+ низкоуровневая доставка, намеренно независимая от запрошенного режима
+ и заявленного числа. Встраивающий backend учитывает запрос при переводе
+ событий устройства. Автоматическая маршрутизация, синтез жестов/мыши,
+@@ -78,6 +78,8 @@
+ 
+ Справка: [Flash Platform Multitouch](https://docs.ruffle.rs/en_US/FlashPlatform/reference/actionscript/3/flash/ui/Multitouch.html)
+ и [MultitouchInputMode](https://docs.ruffle.rs/en_US/FlashPlatform/reference/actionscript/3/flash/ui/MultitouchInputMode.html).
++
++Используйте [fvm_input_set_gesture_event_mask](FVM_INPUT_SET_GESTURE_EVENT_MASK.ru.md) и [fvm_input_get_gesture_event_mask](FVM_INPUT_GET_GESTURE_EVENT_MASK.ru.md) для заявления шести видов жестов независимо от числа касаний. Начальная маска ноль. Возвращаемый Vector — независимый снимок в фиксированном порядке: pan, rotate, zoom, swipe, двухпальцевый tap, press-and-tap. См. [события жестов](AVM2_GESTURE_EVENTS.ru.md) и [пример](../examples/actionscript/swf10_host_gestures/README.ru.md).
+ 
+ <!-- source-links:start -->
+ ## Исходники / Source declarations
+diff --git a/flashVM/examples/actionscript/swf10_host_gestures/README.md b/flashVM/examples/actionscript/swf10_host_gestures/README.md
+new file mode 100644
+--- /dev/null
++++ b/flashVM/examples/actionscript/swf10_host_gestures/README.md
+@@ -0,0 +1,16 @@
++# Explicit host gesture delivery
++
++[Русский](README.ru.md) · [Gesture event API](../../../doc/AVM2_GESTURE_EVENTS.md)
++
++[HostGestureMovie.as](HostGestureMovie.as) registers the six recognized-event types on a scaled, translated Sprite. The C++ regression host declares pan/zoom/press-and-tap support, proves the capability vector is an independent typed snapshot, injects all six samples explicitly, then checks stage/target coordinates, neutral transform fields, bubbling, stable tap coordinates, invalid arguments, copied FIFO, queue limits and GC.
++
++From a configured build directory with `FVM_RUFFLE_ASC_ROOT`:
++
++```sh
++cmake --build . --target flashvm_tests_avm2_host_gestures
++ctest -V -R '^flashvm_tests_avm2_host_gestures(_swf9)?$'
++```
++
++The runner builds movies only in its temporary build workspace. [Expected trace](HostGestureMovie.trace.txt). Both execution modes are exercised, with direct and queued delivery. No device or platform SDK is needed; hardware routing and recognition are not part of this test.
++
++[Portable C example](../../embedding/host_gestures/README.md) · [Gesture host C API](../../../include/flashvm/gesture_event.h).
+diff --git a/flashVM/examples/actionscript/swf10_host_gestures/README.ru.md b/flashVM/examples/actionscript/swf10_host_gestures/README.ru.md
+new file mode 100644
+--- /dev/null
++++ b/flashVM/examples/actionscript/swf10_host_gestures/README.ru.md
+@@ -0,0 +1,16 @@
++# Явная доставка жестов хоста
++
++[English](README.md) · [API событий жестов](../../../doc/AVM2_GESTURE_EVENTS.ru.md)
++
++[HostGestureMovie.as](HostGestureMovie.as) подписывается на шесть видов распознанных событий масштабированного и смещённого Sprite. Регрессионный хост C++ заявляет поддержку pan/zoom/press-and-tap, проверяет независимый типизированный вектор возможностей, явно доставляет шесть отсчётов, проверяет координаты цели/сцены, нейтральные поля преобразования, всплытие, стабильные координаты tap, неверные аргументы, FIFO-копии, её лимиты и GC.
++
++В сконфигурированном каталоге сборки с `FVM_RUFFLE_ASC_ROOT`:
++
++```sh
++cmake --build . --target flashvm_tests_avm2_host_gestures
++ctest -V -R '^flashvm_tests_avm2_host_gestures(_swf9)?$'
++```
++
++Раннер строит ролики только во временном каталоге сборки. [Ожидаемая трасса](HostGestureMovie.trace.txt). Проверяются оба режима выполнения, немедленная и отложенная доставка. Устройство или платформенный SDK не требуется; аппаратная маршрутизация и распознавание в тест не входят.
++
++[Переносимый пример C](../../embedding/host_gestures/README.ru.md) · [C API жестов хоста](../../../include/flashvm/gesture_event.h).
+diff --git a/flashVM/examples/embedding/host_gestures/main.c b/flashVM/examples/embedding/host_gestures/main.c
+new file mode 100644
+--- /dev/null
++++ b/flashVM/examples/embedding/host_gestures/main.c
+@@ -0,0 +1,198 @@
++/* Copyright (c) 2026 bhgv
++ * EN: Drive recognized gesture records from a portable C90 host.
++ * RU: Доставить распознанные жесты из переносимого хоста C90.
++ */
++#include "flashvm/gesture_event.h"
++#include "flashvm/input_queue.h"
++#include "flashvm/avm2_api_profile.h"
++#include "flashvm/avm1.h"
++#include "flashvm/movieclip.h"
++#include "flashvm/standard.h"
++#include "flashvm/swf.h"
++#include <stdio.h>
++#include <stdlib.h>
++#include <string.h>
++
++
++/* EN: Read a source-built movie, with a bounded file size in this tutorial.
++ * RU: Прочитать собранный из исходника фильм с ограниченным размером. */
++static FVM_Result read_movie(FVM_Context *context, const char *path)
++{
++    FILE *file;
++    long size;
++    unsigned char *data;
++    FVM_Result result = FVM_ERROR;
++    file = fopen(path, "rb");
++    if (!file)
++    {
++        return FVM_NOT_FOUND;
++    }
++    if (!fseek(file, 0, SEEK_END) && (size = ftell(file)) > 0 &&
++        size <= 64L * 1024L * 1024L && !fseek(file, 0, SEEK_SET))
++    {
++        data = (unsigned char *)malloc((size_t)size);
++        if (!data)
++        {
++            result = FVM_OUT_OF_MEMORY;
++        }
++        else
++        {
++            if (fread(data, 1, (size_t)size, file) == (size_t)size)
++            {
++                result = fvm_load_memory(context, data, (size_t)size);
++            }
++            free(data);
++        }
++    }
++    fclose(file);
++    return result;
++}
++
++
++/* EN: Print counted script trace messages; their lifetime ends on return.
++ * RU: Печатать строки trace известной длины; срок их жизни — этот вызов. */
++static FVM_Result trace(FVM_Context *context, FVM_Object *receiver,
++                        unsigned int count, const FVM_Value *args, FVM_Value *out, void *data)
++{
++    (void)context;
++    (void)receiver;
++    (void)out;
++    (void)data;
++    if (count != 1 || args[0].type != FVM_VALUE_STRING)
++    {
++        return FVM_INVALID_ARGUMENT;
++    }
++    fwrite(args[0].string, 1, fvm_value_string_size(args), stdout);
++    puts("");
++    return FVM_OK;
++}
++
++
++/* EN: Six normalized samples for the AS3 tutorial; no device recognizer.
++ * RU: Шесть нормализованных отсчётов для урока AS3; без распознавателя устройств. */
++static FVM_Result gestures(FVM_Context *context, int queued)
++{
++    static const FVM_GestureEventKind kinds[] = {
++        FVM_GESTURE_EVENT_PAN, FVM_GESTURE_EVENT_ROTATE, FVM_GESTURE_EVENT_ZOOM,
++        FVM_GESTURE_EVENT_SWIPE, FVM_GESTURE_EVENT_TWO_FINGER_TAP, FVM_GESTURE_EVENT_PRESS_AND_TAP
++    };
++    static const FVM_GestureEventPhase phases[] = {
++        FVM_GESTURE_EVENT_PHASE_BEGIN, FVM_GESTURE_EVENT_PHASE_UPDATE, FVM_GESTURE_EVENT_PHASE_UPDATE,
++        FVM_GESTURE_EVENT_PHASE_ALL, FVM_GESTURE_EVENT_PHASE_ALL, FVM_GESTURE_EVENT_PHASE_ALL
++    };
++    FVM_GestureEventSample event;
++    FVM_Result result = FVM_OK;
++    unsigned int i, processed = 0;
++    memset(&event, 0, sizeof(event));
++    event.struct_size = (unsigned long)sizeof(event);
++    event.stage_x = 30;
++    event.stage_y = 40;
++    event.tap_stage_x = 36;
++    event.tap_stage_y = 44;
++    event.scale_x = 2;
++    event.scale_y = 3;
++    event.rotation = 45;
++    for (i = 0; result == FVM_OK && i < sizeof(kinds) / sizeof(*kinds); ++i)
++    {
++        event.kind = kinds[i];
++        event.phase = phases[i];
++        event.offset_x = i == 3 ? 1 : 3;
++        event.offset_y = i == 3 ? -1 : -2;
++        result = queued ? fvm_input_enqueue_gesture_event(context, &event) :
++            fvm_input_dispatch_gesture_event(context, &event);
++    }
++    if (result == FVM_OK && queued)
++    {
++        result = fvm_input_pump(context, 0, &processed);
++        if (result == FVM_OK && processed != sizeof(kinds) / sizeof(*kinds))
++        {
++            result = FVM_ERROR;
++        }
++    }
++    return result;
++}
++
++
++int main(int argc, char **argv)
++{
++    FVM_Config config;
++    FVM_Runtime *runtime = 0;
++    FVM_Context *context = 0;
++    FVM_Object *root = 0;
++    FVM_Result result;
++    unsigned long mask = 0;
++    const unsigned long declared = FVM_GESTURE_EVENT_PAN | FVM_GESTURE_EVENT_ZOOM | FVM_GESTURE_EVENT_PRESS_AND_TAP;
++    int first = 1;
++    int queued = argc > 1 && strcmp(argv[1], "--queued") == 0;
++
++    if (queued)
++    {
++        ++first;
++    }
++    if (argc != first && argc != first + 1)
++    {
++        fprintf(stderr, "usage: %s [--queued] [movie.swf]\n", argv[0]);
++        return EXIT_FAILURE;
++    }
++    result = fvm_config_init(&config);
++    if (result == FVM_OK)
++    {
++        result = fvm_runtime_create(&config, &runtime);
++    }
++    if (result == FVM_OK)
++    {
++        result = fvm_context_create(runtime, &context);
++    }
++    if (result == FVM_OK)
++    {
++        result = fvm_context_set_avm2_api_profile(context, FVM_AVM2_API_FP10_1);
++    }
++    if (result == FVM_OK)
++    {
++        /* EN: Declare backend support, not sensed hardware.
++         * RU: Заявить поддержку backend, а не физически опрошенное оборудование. */
++        result = fvm_input_set_gesture_event_mask(context, declared);
++    }
++    if (result == FVM_OK)
++    {
++        result = fvm_input_get_gesture_event_mask(context, &mask);
++        if (result == FVM_OK && mask != declared)
++        {
++            result = FVM_ERROR;
++        }
++    }
++    if (result == FVM_OK && argc == first + 1)
++    {
++        result = read_movie(context, argv[first]);
++        if (result == FVM_OK)
++        {
++            result = fvm_standard_install(context);
++        }
++        if (result == FVM_OK)
++        {
++            result = fvm_swf_root(context, &root);
++        }
++        if (result == FVM_OK)
++        {
++            result = fvm_avm1_set_trace_rooted(context, trace, NULL, NULL);
++        }
++        if (result == FVM_OK)
++        {
++            result = fvm_movieclip_advance(context, root, 1);
++        }
++        if (result == FVM_OK)
++        {
++            result = gestures(context, queued);
++        }
++    }
++    else if (result == FVM_OK)
++    {
++        /* EN: A context without a stage must not fabricate a gesture target.
++         * RU: Контекст без сцены не должен создавать фиктивную цель жеста. */
++        result = gestures(context, queued) == FVM_NOT_FOUND ? FVM_OK : FVM_ERROR;
++    }
++    printf("Gesture input: %d\n", (int)result);
++    fvm_context_destroy(context);
++    fvm_runtime_destroy(runtime);
++    return result == FVM_OK ? EXIT_SUCCESS : EXIT_FAILURE;
++}
+diff --git a/flashVM/examples/embedding/host_gestures/README.md b/flashVM/examples/embedding/host_gestures/README.md
+new file mode 100644
+--- /dev/null
++++ b/flashVM/examples/embedding/host_gestures/README.md
+@@ -0,0 +1,17 @@
++# Portable C90 gesture host
++
++[Русский](README.ru.md) · [API](../../../doc/AVM2_GESTURE_EVENTS.md) · [AS3 source movie](../../actionscript/swf10_host_gestures/README.md)
++
++[main.c](main.c) initializes an owner VM and selects FP10.1, declares three generated gesture capabilities and injects six known samples. Explicit injection is independent of the declarations and requested Multitouch mode.
++
++```sh
++cmake --build . --target flashvm_examples_embedding_host_gestures_main
++./flashvm_examples_embedding_host_gestures_main
++./flashvm_examples_embedding_host_gestures_main --queued
++./flashvm_examples_embedding_host_gestures_main /path/to/HostGestureMovie.swf
++./flashvm_examples_embedding_host_gestures_main --queued /path/to/HostGestureMovie.swf
++```
++
++Generate the movie from the AS3 source with the existing ASC runner/export option; do not commit it. The no-file variants verify explicit rejection when no active movie exists. The movie variants print guest traces followed by the C status (0 on success).
++
++Call only on the owning VM thread. The OS/DisVM adapter recognizes gestures and supplies finite stage positions and normalized AS3 values. The queue copies each record by value. No device libraries and no AS3-to-host access policy are added by this example.
+diff --git a/flashVM/examples/embedding/host_gestures/README.ru.md b/flashVM/examples/embedding/host_gestures/README.ru.md
+new file mode 100644
+--- /dev/null
++++ b/flashVM/examples/embedding/host_gestures/README.ru.md
+@@ -0,0 +1,17 @@
++# Переносимый хост жестов C90
++
++[English](README.md) · [API](../../../doc/AVM2_GESTURE_EVENTS.ru.md) · [Ролик из AS3](../../actionscript/swf10_host_gestures/README.ru.md)
++
++[main.c](main.c) создаёт VM владельца и выбирает FP10.1, заявляет три синтетические возможности и явно доставляет шесть известных отсчётов. Явная доставка независима от деклараций и запроса Multitouch.
++
++```sh
++cmake --build . --target flashvm_examples_embedding_host_gestures_main
++./flashvm_examples_embedding_host_gestures_main
++./flashvm_examples_embedding_host_gestures_main --queued
++./flashvm_examples_embedding_host_gestures_main /path/to/HostGestureMovie.swf
++./flashvm_examples_embedding_host_gestures_main --queued /path/to/HostGestureMovie.swf
++```
++
++Соберите фильм из AS3 существующим ASC-раннером с экспортом; не добавляйте SWF в Git. Варианты без файла проверяют явный отказ при отсутствии фильма. Варианты с фильмом печатают трассу гостя и результат C (0 при успехе).
++
++Вызовы только в потоке владельца VM. Адаптер ОС/DisVM распознаёт жесты и передаёт конечные координаты сцены и нормализованные значения AS3. FIFO копирует записи по значению. Пример не добавляет библиотек устройств и политик доступа AS3 к хосту.
+diff --git a/flashVM/doc/FVM_INPUT_DISPATCH_GESTURE_EVENT.md b/flashVM/doc/FVM_INPUT_DISPATCH_GESTURE_EVENT.md
+new file mode 100644
+--- /dev/null
++++ b/flashVM/doc/FVM_INPUT_DISPATCH_GESTURE_EVENT.md
+@@ -0,0 +1,40 @@
++# fvm_input_dispatch_gesture_event
++
++[Русский](FVM_INPUT_DISPATCH_GESTURE_EVENT.ru.md) · [Gesture contract](AVM2_GESTURE_EVENTS.md) · [API](API_INDEX.md)
++
++## Purpose
++
++Synchronously deliver one recognized gesture to the live FP10.1 AVM2 scene. Hit testing and the guest callbacks execute using the shared native event dispatcher.
++
++## Synopsis
++
++[flashvm/gesture_event.h](../include/flashvm/gesture_event.h) · [Implementation](../src/capi/mouse_listeners.cpp)
++
++```c
++#include "flashvm/gesture_event.h"
++
++FVM_Result fvm_input_dispatch_gesture_event(FVM_Context *context, const FVM_GestureEventSample *sample);
++```
++
++## Parameters
++
++- context — borrowed live VM context; call only on the owning thread.
++- sample — borrowed initialized record with struct_size equal to sizeof(*sample), one known kind, valid phase and finite stage coordinates. Only kind-specific fields are used. See the gesture contract for pan/zoom/swipe normalization.
++
++## Result and side effects
++
++FVM_OK for completed delivery (including no listeners), FVM_NOT_FOUND for no active scene, FVM_UNSUPPORTED for an older or AVM1 movie, FVM_INVALID_ARGUMENT for bad sample, bad context or recursive delivery; allocation/guest errors propagate. The record is copied; no pointer is retained. The VM does not change primary mouse state or establish device access.
++
++## Example
++
++```c
++FVM_Result status = fvm_input_dispatch_gesture_event(context, &sample);
++```
++
++Check status before consuming the result. Complete example including VM creation and cleanup: [C90](../examples/embedding/host_gestures/README.md).
++
++## See also
++
++- [fvm_input_enqueue_gesture_event](FVM_INPUT_ENQUEUE_GESTURE_EVENT.md)
++- [fvm_input_set_gesture_event_mask](FVM_INPUT_SET_GESTURE_EVENT_MASK.md)
++- [fvm_input_get_gesture_event_mask](FVM_INPUT_GET_GESTURE_EVENT_MASK.md)
+diff --git a/flashVM/doc/FVM_INPUT_DISPATCH_GESTURE_EVENT.ru.md b/flashVM/doc/FVM_INPUT_DISPATCH_GESTURE_EVENT.ru.md
+new file mode 100644
+--- /dev/null
++++ b/flashVM/doc/FVM_INPUT_DISPATCH_GESTURE_EVENT.ru.md
+@@ -0,0 +1,40 @@
++# fvm_input_dispatch_gesture_event
++
++[English](FVM_INPUT_DISPATCH_GESTURE_EVENT.md) · [Контракт жестов](AVM2_GESTURE_EVENTS.ru.md) · [API](API_INDEX.ru.md)
++
++## Назначение
++
++Синхронно доставить распознанный жест на активную сцену AVM2 FP10.1. Выбор цели и гостевые вызовы выполняются общим нативным диспетчером.
++
++## Сигнатура
++
++[flashvm/gesture_event.h](../include/flashvm/gesture_event.h) · [Реализация](../src/capi/mouse_listeners.cpp)
++
++```c
++#include "flashvm/gesture_event.h"
++
++FVM_Result fvm_input_dispatch_gesture_event(FVM_Context *context, const FVM_GestureEventSample *sample);
++```
++
++## Параметры
++
++- context — живой контекст VM, вызов только из потока владельца.
++- sample — заимствованная инициализированная запись со struct_size равным sizeof(*sample), одним известным видом, допустимой фазой и конечными координатами сцены. Используются поля данного вида. Нормализация pan/zoom/swipe описана в контракте.
++
++## Результат и побочные эффекты
++
++FVM_OK — завершённая доставка (включая отсутствие слушателей), FVM_NOT_FOUND — нет активной сцены, FVM_UNSUPPORTED — старый профиль или AVM1, FVM_INVALID_ARGUMENT — ошибочный отсчёт, контекст или рекурсивный вход; ошибки выделения/гостя передаются. Запись копируется, указатель не сохраняется. VM не меняет основную мышь и не открывает устройства.
++
++## Пример
++
++```c
++FVM_Result status = fvm_input_dispatch_gesture_event(context, &sample);
++```
++
++Проверяйте status до использования результата. Полный пример с созданием и уничтожением VM: [C90](../examples/embedding/host_gestures/README.ru.md).
++
++## См. также
++
++- [fvm_input_enqueue_gesture_event](FVM_INPUT_ENQUEUE_GESTURE_EVENT.ru.md)
++- [fvm_input_set_gesture_event_mask](FVM_INPUT_SET_GESTURE_EVENT_MASK.ru.md)
++- [fvm_input_get_gesture_event_mask](FVM_INPUT_GET_GESTURE_EVENT_MASK.ru.md)
+diff --git a/flashVM/doc/FVM_INPUT_ENQUEUE_GESTURE_EVENT.md b/flashVM/doc/FVM_INPUT_ENQUEUE_GESTURE_EVENT.md
+new file mode 100644
+--- /dev/null
++++ b/flashVM/doc/FVM_INPUT_ENQUEUE_GESTURE_EVENT.md
+@@ -0,0 +1,40 @@
++# fvm_input_enqueue_gesture_event
++
++[Русский](FVM_INPUT_ENQUEUE_GESTURE_EVENT.ru.md) · [Gesture contract](AVM2_GESTURE_EVENTS.md) · [API](API_INDEX.md)
++
++## Purpose
++
++Copy a recognized event into the existing bounded FIFO for later owner-thread dispatch.
++
++## Synopsis
++
++[flashvm/input_queue.h](../include/flashvm/input_queue.h) · [Implementation](../src/capi/input_queue_c.cpp)
++
++```c
++#include "flashvm/input_queue.h"
++
++FVM_Result fvm_input_enqueue_gesture_event(FVM_Context *context, const FVM_GestureEventSample *sample);
++```
++
++## Parameters
++
++- context — borrowed live VM context; call only on the owning thread.
++- sample — borrowed initialized record, same validation as the synchronous API.
++
++## Result and side effects
++
++FVM_OK on append; FVM_INVALID_ARGUMENT for invalid sample/context, FVM_ERROR on full queue, FVM_OUT_OF_MEMORY on allocation failure. On error the previous queue is unchanged. No guest execution before pump; stage admission and event callbacks occur only there. No retained pointer.
++
++## Example
++
++```c
++FVM_Result status = fvm_input_enqueue_gesture_event(context, &sample);
++```
++
++Check status before consuming the result. Complete example including VM creation and cleanup: [C90](../examples/embedding/host_gestures/README.md).
++
++## See also
++
++- [fvm_input_dispatch_gesture_event](FVM_INPUT_DISPATCH_GESTURE_EVENT.md)
++- [fvm_input_set_gesture_event_mask](FVM_INPUT_SET_GESTURE_EVENT_MASK.md)
++- [fvm_input_get_gesture_event_mask](FVM_INPUT_GET_GESTURE_EVENT_MASK.md)
+diff --git a/flashVM/doc/FVM_INPUT_ENQUEUE_GESTURE_EVENT.ru.md b/flashVM/doc/FVM_INPUT_ENQUEUE_GESTURE_EVENT.ru.md
+new file mode 100644
+--- /dev/null
++++ b/flashVM/doc/FVM_INPUT_ENQUEUE_GESTURE_EVENT.ru.md
+@@ -0,0 +1,40 @@
++# fvm_input_enqueue_gesture_event
++
++[English](FVM_INPUT_ENQUEUE_GESTURE_EVENT.md) · [Контракт жестов](AVM2_GESTURE_EVENTS.ru.md) · [API](API_INDEX.ru.md)
++
++## Назначение
++
++Скопировать распознанный жест в существующую ограниченную FIFO для последующей доставки потоком владельца.
++
++## Сигнатура
++
++[flashvm/input_queue.h](../include/flashvm/input_queue.h) · [Реализация](../src/capi/input_queue_c.cpp)
++
++```c
++#include "flashvm/input_queue.h"
++
++FVM_Result fvm_input_enqueue_gesture_event(FVM_Context *context, const FVM_GestureEventSample *sample);
++```
++
++## Параметры
++
++- context — живой контекст VM, вызов только из потока владельца.
++- sample — заимствованная инициализированная запись с той же проверкой, что у синхронного API.
++
++## Результат и побочные эффекты
++
++FVM_OK — добавлено; FVM_INVALID_ARGUMENT — неверная запись/контекст, FVM_ERROR — полная очередь, FVM_OUT_OF_MEMORY — ошибка памяти. При ошибке FIFO не меняется. Гостевой код не выполняется до pump; допуск сцены и callback — там же. Указатель не сохраняется.
++
++## Пример
++
++```c
++FVM_Result status = fvm_input_enqueue_gesture_event(context, &sample);
++```
++
++Проверяйте status до использования результата. Полный пример с созданием и уничтожением VM: [C90](../examples/embedding/host_gestures/README.ru.md).
++
++## См. также
++
++- [fvm_input_dispatch_gesture_event](FVM_INPUT_DISPATCH_GESTURE_EVENT.ru.md)
++- [fvm_input_set_gesture_event_mask](FVM_INPUT_SET_GESTURE_EVENT_MASK.ru.md)
++- [fvm_input_get_gesture_event_mask](FVM_INPUT_GET_GESTURE_EVENT_MASK.ru.md)
+diff --git a/flashVM/doc/FVM_INPUT_SET_GESTURE_EVENT_MASK.md b/flashVM/doc/FVM_INPUT_SET_GESTURE_EVENT_MASK.md
+new file mode 100644
+--- /dev/null
++++ b/flashVM/doc/FVM_INPUT_SET_GESTURE_EVENT_MASK.md
+@@ -0,0 +1,40 @@
++# fvm_input_set_gesture_event_mask
++
++[Русский](FVM_INPUT_SET_GESTURE_EVENT_MASK.ru.md) · [Gesture contract](AVM2_GESTURE_EVENTS.md) · [API](API_INDEX.md)
++
++## Purpose
++
++Declare supported recognized event types for this context. This controls Multitouch.supportsGestureEvents and supportedGestures; it is not a hardware operation.
++
++## Synopsis
++
++[flashvm/gesture_event.h](../include/flashvm/gesture_event.h) · [Implementation](../src/capi/mouse_listeners.cpp)
++
++```c
++#include "flashvm/gesture_event.h"
++
++FVM_Result fvm_input_set_gesture_event_mask(FVM_Context *context, unsigned long mask);
++```
++
++## Parameters
++
++- context — borrowed live VM context; call only on the owning thread.
++- mask — zero or a bitwise OR of the six FVM_GESTURE_EVENT_* kinds. Reject all bits outside FVM_GESTURE_EVENT_MASK_ALL.
++
++## Result and side effects
++
++FVM_OK updates only this context; FVM_INVALID_ARGUMENT preserves the former mask for invalid input, GC or teardown. No allocation, callback, device detection, or implicit permission change. Explicit gesture delivery does not depend on this mask.
++
++## Example
++
++```c
++FVM_Result status = fvm_input_set_gesture_event_mask(context, FVM_GESTURE_EVENT_PAN | FVM_GESTURE_EVENT_ZOOM);
++```
++
++Check status before consuming the result. Complete example including VM creation and cleanup: [C90](../examples/embedding/host_gestures/README.md).
++
++## See also
++
++- [fvm_input_dispatch_gesture_event](FVM_INPUT_DISPATCH_GESTURE_EVENT.md)
++- [fvm_input_enqueue_gesture_event](FVM_INPUT_ENQUEUE_GESTURE_EVENT.md)
++- [fvm_input_get_gesture_event_mask](FVM_INPUT_GET_GESTURE_EVENT_MASK.md)
+diff --git a/flashVM/doc/FVM_INPUT_SET_GESTURE_EVENT_MASK.ru.md b/flashVM/doc/FVM_INPUT_SET_GESTURE_EVENT_MASK.ru.md
+new file mode 100644
+--- /dev/null
++++ b/flashVM/doc/FVM_INPUT_SET_GESTURE_EVENT_MASK.ru.md
+@@ -0,0 +1,40 @@
++# fvm_input_set_gesture_event_mask
++
++[English](FVM_INPUT_SET_GESTURE_EVENT_MASK.md) · [Контракт жестов](AVM2_GESTURE_EVENTS.ru.md) · [API](API_INDEX.ru.md)
++
++## Назначение
++
++Заявить поддерживаемые виды распознанных событий для контекста. Управляет Multitouch.supportsGestureEvents и supportedGestures; не аппаратная операция.
++
++## Сигнатура
++
++[flashvm/gesture_event.h](../include/flashvm/gesture_event.h) · [Реализация](../src/capi/mouse_listeners.cpp)
++
++```c
++#include "flashvm/gesture_event.h"
++
++FVM_Result fvm_input_set_gesture_event_mask(FVM_Context *context, unsigned long mask);
++```
++
++## Параметры
++
++- context — живой контекст VM, вызов только из потока владельца.
++- mask — ноль или побитовое OR шести видов FVM_GESTURE_EVENT_*. Все биты вне FVM_GESTURE_EVENT_MASK_ALL отвергаются.
++
++## Результат и побочные эффекты
++
++FVM_OK меняет только данный контекст; FVM_INVALID_ARGUMENT сохраняет прежнюю маску при ошибочном вводе, GC или завершении. Нет выделения, callback, опроса устройств или неявного изменения доступа. Явная доставка от маски не зависит.
++
++## Пример
++
++```c
++FVM_Result status = fvm_input_set_gesture_event_mask(context, FVM_GESTURE_EVENT_PAN | FVM_GESTURE_EVENT_ZOOM);
++```
++
++Проверяйте status до использования результата. Полный пример с созданием и уничтожением VM: [C90](../examples/embedding/host_gestures/README.ru.md).
++
++## См. также
++
++- [fvm_input_dispatch_gesture_event](FVM_INPUT_DISPATCH_GESTURE_EVENT.ru.md)
++- [fvm_input_enqueue_gesture_event](FVM_INPUT_ENQUEUE_GESTURE_EVENT.ru.md)
++- [fvm_input_get_gesture_event_mask](FVM_INPUT_GET_GESTURE_EVENT_MASK.ru.md)
+diff --git a/flashVM/doc/FVM_INPUT_GET_GESTURE_EVENT_MASK.md b/flashVM/doc/FVM_INPUT_GET_GESTURE_EVENT_MASK.md
+new file mode 100644
+--- /dev/null
++++ b/flashVM/doc/FVM_INPUT_GET_GESTURE_EVENT_MASK.md
+@@ -0,0 +1,41 @@
++# fvm_input_get_gesture_event_mask
++
++[Русский](FVM_INPUT_GET_GESTURE_EVENT_MASK.ru.md) · [Gesture contract](AVM2_GESTURE_EVENTS.md) · [API](API_INDEX.md)
++
++## Purpose
++
++Read the owner-local declared gesture mask (initially zero). It is not a physical sensor query.
++
++## Synopsis
++
++[flashvm/gesture_event.h](../include/flashvm/gesture_event.h) · [Implementation](../src/capi/mouse_listeners.cpp)
++
++```c
++#include "flashvm/gesture_event.h"
++
++FVM_Result fvm_input_get_gesture_event_mask(FVM_Context *context, unsigned long *mask);
++```
++
++## Parameters
++
++- context — borrowed live VM context; call only on the owning thread.
++- mask — non-null writable output; receives the declared bits only on success.
++
++## Result and side effects
++
++FVM_OK on success; FVM_INVALID_ARGUMENT for invalid context/output, GC or teardown. No state change, no guest execution or retained pointer.
++
++## Example
++
++```c
++unsigned long mask;
++FVM_Result status = fvm_input_get_gesture_event_mask(context, &mask);
++```
++
++Check status before consuming the result. Complete example including VM creation and cleanup: [C90](../examples/embedding/host_gestures/README.md).
++
++## See also
++
++- [fvm_input_dispatch_gesture_event](FVM_INPUT_DISPATCH_GESTURE_EVENT.md)
++- [fvm_input_enqueue_gesture_event](FVM_INPUT_ENQUEUE_GESTURE_EVENT.md)
++- [fvm_input_set_gesture_event_mask](FVM_INPUT_SET_GESTURE_EVENT_MASK.md)
+diff --git a/flashVM/doc/FVM_INPUT_GET_GESTURE_EVENT_MASK.ru.md b/flashVM/doc/FVM_INPUT_GET_GESTURE_EVENT_MASK.ru.md
+new file mode 100644
+--- /dev/null
++++ b/flashVM/doc/FVM_INPUT_GET_GESTURE_EVENT_MASK.ru.md
+@@ -0,0 +1,41 @@
++# fvm_input_get_gesture_event_mask
++
++[English](FVM_INPUT_GET_GESTURE_EVENT_MASK.md) · [Контракт жестов](AVM2_GESTURE_EVENTS.ru.md) · [API](API_INDEX.ru.md)
++
++## Назначение
++
++Прочитать локальную для владельца декларацию жестов (изначально ноль). Это не опрос физического датчика.
++
++## Сигнатура
++
++[flashvm/gesture_event.h](../include/flashvm/gesture_event.h) · [Реализация](../src/capi/mouse_listeners.cpp)
++
++```c
++#include "flashvm/gesture_event.h"
++
++FVM_Result fvm_input_get_gesture_event_mask(FVM_Context *context, unsigned long *mask);
++```
++
++## Параметры
++
++- context — живой контекст VM, вызов только из потока владельца.
++- mask — ненулевой доступный для записи результат; получает заявленные биты только при успехе.
++
++## Результат и побочные эффекты
++
++FVM_OK — успех; FVM_INVALID_ARGUMENT — неверный контекст/результат, GC или завершение. Без изменения состояния, исполнения гостевого кода и сохранения указателя.
++
++## Пример
++
++```c
++unsigned long mask;
++FVM_Result status = fvm_input_get_gesture_event_mask(context, &mask);
++```
++
++Проверяйте status до использования результата. Полный пример с созданием и уничтожением VM: [C90](../examples/embedding/host_gestures/README.ru.md).
++
++## См. также
++
++- [fvm_input_dispatch_gesture_event](FVM_INPUT_DISPATCH_GESTURE_EVENT.ru.md)
++- [fvm_input_enqueue_gesture_event](FVM_INPUT_ENQUEUE_GESTURE_EVENT.ru.md)
++- [fvm_input_set_gesture_event_mask](FVM_INPUT_SET_GESTURE_EVENT_MASK.ru.md)
+diff --git a/flashVM/doc/API_INDEX.md b/flashVM/doc/API_INDEX.md
+--- a/flashVM/doc/API_INDEX.md
++++ b/flashVM/doc/API_INDEX.md
+@@ -11,6 +11,7 @@
+ - Multitouch host capabilities and mode / Возможности и режим касаний: [EN](AVM2_MULTITOUCH.md) / [RU](AVM2_MULTITOUCH.ru.md).
+   - [fvm_input_set_max_touch_points](FVM_INPUT_SET_MAX_TOUCH_POINTS.md) · [fvm_input_get_max_touch_points](FVM_INPUT_GET_MAX_TOUCH_POINTS.md) · [fvm_input_set_multitouch_mode](FVM_INPUT_SET_MULTITOUCH_MODE.md) · [fvm_input_get_multitouch_mode](FVM_INPUT_GET_MULTITOUCH_MODE.md).
+ - Gesture events / События жестов: [EN](AVM2_GESTURE_EVENTS.md) / [RU](AVM2_GESTURE_EVENTS.ru.md).
++  - [fvm_input_dispatch_gesture_event](FVM_INPUT_DISPATCH_GESTURE_EVENT.md) · [fvm_input_enqueue_gesture_event](FVM_INPUT_ENQUEUE_GESTURE_EVENT.md) · [fvm_input_set_gesture_event_mask](FVM_INPUT_SET_GESTURE_EVENT_MASK.md) · [fvm_input_get_gesture_event_mask](FVM_INPUT_GET_GESTURE_EVENT_MASK.md).
+ 
+ - DisVM → FlashVM · AS3 [EN](DIS_AS3_PLAYBACK.md) / [RU](DIS_AS3_PLAYBACK.ru.md).
+ - SWF 10 ContentElement, TextElement, GraphicElement / Элементы содержимого FTE: [EN](AVM2_SWF10_CONTENT_ELEMENT.md) / [RU](AVM2_SWF10_CONTENT_ELEMENT.ru.md).
+@@ -351,14 +352,10 @@
+ | `fvm_input_dispatch_keyboard` | function | [include/flashvm/keyboard.h:108](../include/flashvm/keyboard.h#L108) |
+ | `fvm_input_get_keyboard` | function | [include/flashvm/keyboard.h:77](../include/flashvm/keyboard.h#L77) |
+ | `fvm_input_get_keyboard_focus` | function | [include/flashvm/keyboard.h:102](../include/flashvm/keyboard.h#L102) |
+-| `fvm_input_get_max_touch_points` | function | [include/flashvm/touch.h:69](../include/flashvm/touch.h#L69) |
+-| `fvm_input_get_multitouch_mode` | function | [include/flashvm/touch.h:78](../include/flashvm/touch.h#L78) |
+ | `fvm_input_remove_key_listener` | function | [include/flashvm/keyboard.h:92](../include/flashvm/keyboard.h#L92) |
+ | `fvm_input_reset_keyboard` | function | [include/flashvm/keyboard.h:81](../include/flashvm/keyboard.h#L81) |
+ | `fvm_input_set_keyboard` | function | [include/flashvm/keyboard.h:73](../include/flashvm/keyboard.h#L73) |
+ | `fvm_input_set_keyboard_focus` | function | [include/flashvm/keyboard.h:97](../include/flashvm/keyboard.h#L97) |
+-| `fvm_input_set_max_touch_points` | function | [include/flashvm/touch.h:68](../include/flashvm/touch.h#L68) |
+-| `fvm_input_set_multitouch_mode` | function | [include/flashvm/touch.h:77](../include/flashvm/touch.h#L77) |
+ | `FVM_MEDIA_AUDIO_MIX_MAX_INPUTS` | macro / define | [include/flashvm/multimedia.h:19](../include/flashvm/multimedia.h#L19) |
+ | `fvm_meta_call` | function | [include/flashvm/meta_call.h:22](../include/flashvm/meta_call.h#L22) |
+ | `fvm_meta_register` | function | [include/flashvm/metamethod.h:22](../include/flashvm/metamethod.h#L22) |
+diff --git a/flashVM/doc/API_INDEX.ru.md b/flashVM/doc/API_INDEX.ru.md
+--- a/flashVM/doc/API_INDEX.ru.md
++++ b/flashVM/doc/API_INDEX.ru.md
+@@ -11,6 +11,7 @@
+ - Multitouch host capabilities and mode / Возможности и режим касаний: [EN](AVM2_MULTITOUCH.md) / [RU](AVM2_MULTITOUCH.ru.md).
+   - [fvm_input_set_max_touch_points](FVM_INPUT_SET_MAX_TOUCH_POINTS.ru.md) · [fvm_input_get_max_touch_points](FVM_INPUT_GET_MAX_TOUCH_POINTS.ru.md) · [fvm_input_set_multitouch_mode](FVM_INPUT_SET_MULTITOUCH_MODE.ru.md) · [fvm_input_get_multitouch_mode](FVM_INPUT_GET_MULTITOUCH_MODE.ru.md).
+ - Gesture events / События жестов: [EN](AVM2_GESTURE_EVENTS.md) / [RU](AVM2_GESTURE_EVENTS.ru.md).
++  - [fvm_input_dispatch_gesture_event](FVM_INPUT_DISPATCH_GESTURE_EVENT.ru.md) · [fvm_input_enqueue_gesture_event](FVM_INPUT_ENQUEUE_GESTURE_EVENT.ru.md) · [fvm_input_set_gesture_event_mask](FVM_INPUT_SET_GESTURE_EVENT_MASK.ru.md) · [fvm_input_get_gesture_event_mask](FVM_INPUT_GET_GESTURE_EVENT_MASK.ru.md).
+ 
+ - DisVM → FlashVM · AS3 [EN](DIS_AS3_PLAYBACK.md) / [RU](DIS_AS3_PLAYBACK.ru.md).
+ - SWF 10 ContentElement, TextElement, GraphicElement / Элементы содержимого FTE: [EN](AVM2_SWF10_CONTENT_ELEMENT.md) / [RU](AVM2_SWF10_CONTENT_ELEMENT.ru.md).
+@@ -125,14 +126,10 @@
+ | `fvm_input_dispatch_keyboard` | function | [include/flashvm/keyboard.h:108](../include/flashvm/keyboard.h#L108) |
+ | `fvm_input_get_keyboard` | function | [include/flashvm/keyboard.h:77](../include/flashvm/keyboard.h#L77) |
+ | `fvm_input_get_keyboard_focus` | function | [include/flashvm/keyboard.h:102](../include/flashvm/keyboard.h#L102) |
+-| `fvm_input_get_max_touch_points` | function | [include/flashvm/touch.h:69](../include/flashvm/touch.h#L69) |
+-| `fvm_input_get_multitouch_mode` | function | [include/flashvm/touch.h:78](../include/flashvm/touch.h#L78) |
+ | `fvm_input_remove_key_listener` | function | [include/flashvm/keyboard.h:92](../include/flashvm/keyboard.h#L92) |
+ | `fvm_input_reset_keyboard` | function | [include/flashvm/keyboard.h:81](../include/flashvm/keyboard.h#L81) |
+ | `fvm_input_set_keyboard` | function | [include/flashvm/keyboard.h:73](../include/flashvm/keyboard.h#L73) |
+ | `fvm_input_set_keyboard_focus` | function | [include/flashvm/keyboard.h:97](../include/flashvm/keyboard.h#L97) |
+-| `fvm_input_set_max_touch_points` | function | [include/flashvm/touch.h:68](../include/flashvm/touch.h#L68) |
+-| `fvm_input_set_multitouch_mode` | function | [include/flashvm/touch.h:77](../include/flashvm/touch.h#L77) |
+ | `fvm_movieclip_dispatch_key_press` | function | [include/flashvm/clip_actions.h:106](../include/flashvm/clip_actions.h#L106) |
+ | `fvm_movieclip_swf_document_info` | function | [include/flashvm/movieclip.h:42](../include/flashvm/movieclip.h#L42) |
+ | `fvm_scene3d_clip_get_pose` | function | [include/flashvm/scene3d.h:134](../include/flashvm/scene3d.h#L134) |
+diff --git a/ide/as3_reference_api.py b/ide/as3_reference_api.py
+--- a/ide/as3_reference_api.py
++++ b/ide/as3_reference_api.py
+@@ -278,8 +278,8 @@
+             notes = {
+                 "maxTouchPoints": ("Количество контактов, заявленное хостом.", "Host-declared concurrent contact count."),
+                 "supportsTouchEvents": ("Истина при ненулевом количестве контактов от хоста.", "True for a nonzero host-declared contact count."),
+-                "supportsGestureEvents": ("Пока false: доставка жестов AVM2 ещё не реализована.", "Currently false: AVM2 gesture delivery is not implemented yet."),
+-                "supportedGestures": ("Пока null: жесты AVM2 ещё не поддерживаются.", "Currently null: AVM2 gestures are not supported yet."),
++                "supportsGestureEvents": ("True при ненулевой заявленной хостом маске жестов.", "True when the host declares at least one recognized gesture kind."),
++                "supportedGestures": ("Новый фиксированный Vector.<String> заявленных имён или null при нулевой маске.", "Fresh fixed Vector.<String> of declared event names, or null for a zero mask."),
+             }
+             note = notes[member][0 if ru else 1]
+             example = f"import flash.ui.Multitouch;\ntrace(Multitouch.{member});"
+diff --git a/ide/reference/as3/en/flash.events.GestureEvent.md b/ide/reference/as3/en/flash.events.GestureEvent.md
+--- a/ide/reference/as3/en/flash.events.GestureEvent.md
++++ b/ide/reference/as3/en/flash.events.GestureEvent.md
+@@ -27,6 +27,6 @@
+ - [toString](flash.events.GestureEvent.toString.md)
+ - [updateAfterEvent](flash.events.GestureEvent.updateAfterEvent.md)
+ 
+-Physical recognition and explicit host gesture delivery are not implemented yet; this stage verifies script-created events.
++Explicit host delivery is implemented; physical recognition and device routing remain the backend's responsibility.
+ 
+ [API contract](../../../../flashVM/doc/AVM2_GESTURE_EVENTS.md) · [Runnable example](../../../../flashVM/examples/actionscript/swf10_gesture_events/README.md)
+diff --git a/ide/reference/as3/en/flash.events.TransformGestureEvent.md b/ide/reference/as3/en/flash.events.TransformGestureEvent.md
+--- a/ide/reference/as3/en/flash.events.TransformGestureEvent.md
++++ b/ide/reference/as3/en/flash.events.TransformGestureEvent.md
+@@ -26,6 +26,6 @@
+ - [clone](flash.events.TransformGestureEvent.clone.md)
+ - [toString](flash.events.TransformGestureEvent.toString.md)
+ 
+-Physical recognition and explicit host gesture delivery are not implemented yet; this stage verifies script-created events.
++Explicit host delivery is implemented; physical recognition and device routing remain the backend's responsibility.
+ 
+ [API contract](../../../../flashVM/doc/AVM2_GESTURE_EVENTS.md) · [Runnable example](../../../../flashVM/examples/actionscript/swf10_gesture_events/README.md)
+diff --git a/ide/reference/as3/en/flash.events.PressAndTapGestureEvent.md b/ide/reference/as3/en/flash.events.PressAndTapGestureEvent.md
+--- a/ide/reference/as3/en/flash.events.PressAndTapGestureEvent.md
++++ b/ide/reference/as3/en/flash.events.PressAndTapGestureEvent.md
+@@ -22,6 +22,6 @@
+ - [clone](flash.events.PressAndTapGestureEvent.clone.md)
+ - [toString](flash.events.PressAndTapGestureEvent.toString.md)
+ 
+-Physical recognition and explicit host gesture delivery are not implemented yet; this stage verifies script-created events.
++Explicit host delivery is implemented; physical recognition and device routing remain the backend's responsibility.
+ 
+ [API contract](../../../../flashVM/doc/AVM2_GESTURE_EVENTS.md) · [Runnable example](../../../../flashVM/examples/actionscript/swf10_gesture_events/README.md)
+diff --git a/ide/reference/as3/en/flash.events.GesturePhase.md b/ide/reference/as3/en/flash.events.GesturePhase.md
+--- a/ide/reference/as3/en/flash.events.GesturePhase.md
++++ b/ide/reference/as3/en/flash.events.GesturePhase.md
+@@ -11,6 +11,6 @@
+ - [END](flash.events.GesturePhase.END.md)
+ - [UPDATE](flash.events.GesturePhase.UPDATE.md)
+ 
+-Physical recognition and explicit host gesture delivery are not implemented yet; this stage verifies script-created events.
++Explicit host delivery is implemented; physical recognition and device routing remain the backend's responsibility.
+ 
+ [API contract](../../../../flashVM/doc/AVM2_GESTURE_EVENTS.md) · [Runnable example](../../../../flashVM/examples/actionscript/swf10_gesture_events/README.md)
+diff --git a/ide/reference/as3/ru/flash.events.GestureEvent.md b/ide/reference/as3/ru/flash.events.GestureEvent.md
+--- a/ide/reference/as3/ru/flash.events.GestureEvent.md
++++ b/ide/reference/as3/ru/flash.events.GestureEvent.md
+@@ -27,6 +27,6 @@
+ - [toString](flash.events.GestureEvent.toString.md)
+ - [updateAfterEvent](flash.events.GestureEvent.updateAfterEvent.md)
+ 
+-Физическое распознавание и явная доставка жестов хостом ещё не реализованы; этот этап проверяет события скрипта.
++Явная доставка жестов хостом реализована; аппаратное распознавание и маршрутизация устройств остаются задачей backend.
+ 
+ [Контракт API](../../../../flashVM/doc/AVM2_GESTURE_EVENTS.ru.md) · [Запускаемый пример](../../../../flashVM/examples/actionscript/swf10_gesture_events/README.ru.md)
+diff --git a/ide/reference/as3/ru/flash.events.TransformGestureEvent.md b/ide/reference/as3/ru/flash.events.TransformGestureEvent.md
+--- a/ide/reference/as3/ru/flash.events.TransformGestureEvent.md
++++ b/ide/reference/as3/ru/flash.events.TransformGestureEvent.md
+@@ -26,6 +26,6 @@
+ - [clone](flash.events.TransformGestureEvent.clone.md)
+ - [toString](flash.events.TransformGestureEvent.toString.md)
+ 
+-Физическое распознавание и явная доставка жестов хостом ещё не реализованы; этот этап проверяет события скрипта.
++Явная доставка жестов хостом реализована; аппаратное распознавание и маршрутизация устройств остаются задачей backend.
+ 
+ [Контракт API](../../../../flashVM/doc/AVM2_GESTURE_EVENTS.ru.md) · [Запускаемый пример](../../../../flashVM/examples/actionscript/swf10_gesture_events/README.ru.md)
+diff --git a/ide/reference/as3/ru/flash.events.PressAndTapGestureEvent.md b/ide/reference/as3/ru/flash.events.PressAndTapGestureEvent.md
+--- a/ide/reference/as3/ru/flash.events.PressAndTapGestureEvent.md
++++ b/ide/reference/as3/ru/flash.events.PressAndTapGestureEvent.md
+@@ -22,6 +22,6 @@
+ - [clone](flash.events.PressAndTapGestureEvent.clone.md)
+ - [toString](flash.events.PressAndTapGestureEvent.toString.md)
+ 
+-Физическое распознавание и явная доставка жестов хостом ещё не реализованы; этот этап проверяет события скрипта.
++Явная доставка жестов хостом реализована; аппаратное распознавание и маршрутизация устройств остаются задачей backend.
+ 
+ [Контракт API](../../../../flashVM/doc/AVM2_GESTURE_EVENTS.ru.md) · [Запускаемый пример](../../../../flashVM/examples/actionscript/swf10_gesture_events/README.ru.md)
+diff --git a/ide/reference/as3/ru/flash.events.GesturePhase.md b/ide/reference/as3/ru/flash.events.GesturePhase.md
+--- a/ide/reference/as3/ru/flash.events.GesturePhase.md
++++ b/ide/reference/as3/ru/flash.events.GesturePhase.md
+@@ -11,6 +11,6 @@
+ - [END](flash.events.GesturePhase.END.md)
+ - [UPDATE](flash.events.GesturePhase.UPDATE.md)
+ 
+-Физическое распознавание и явная доставка жестов хостом ещё не реализованы; этот этап проверяет события скрипта.
++Явная доставка жестов хостом реализована; аппаратное распознавание и маршрутизация устройств остаются задачей backend.
+ 
+ [Контракт API](../../../../flashVM/doc/AVM2_GESTURE_EVENTS.ru.md) · [Запускаемый пример](../../../../flashVM/examples/actionscript/swf10_gesture_events/README.ru.md)
+diff --git a/ide/reference/as3/en/flash.ui.Multitouch.md b/ide/reference/as3/en/flash.ui.Multitouch.md
+--- a/ide/reference/as3/en/flash.ui.Multitouch.md
++++ b/ide/reference/as3/en/flash.ui.Multitouch.md
+@@ -12,7 +12,7 @@
+ - [supportsGestureEvents](flash.ui.Multitouch.supportsGestureEvents.md)
+ - [supportedGestures](flash.ui.Multitouch.supportedGestures.md)
+ 
+-The initial inputMode is gesture. Explicit C contact delivery does not update the mouse pointer. The host reads the requested mode before routing real events; gesture event delivery is not implemented yet.
++The initial inputMode is gesture. Explicit C contact delivery does not update the mouse pointer. The host reads the requested mode before routing real events; host gesture delivery uses the shared native event path; supportedGestures is a detached typed snapshot or null.
+ 
+ ## Example
+ 
+diff --git a/ide/reference/as3/ru/flash.ui.Multitouch.md b/ide/reference/as3/ru/flash.ui.Multitouch.md
+--- a/ide/reference/as3/ru/flash.ui.Multitouch.md
++++ b/ide/reference/as3/ru/flash.ui.Multitouch.md
+@@ -12,7 +12,7 @@
+ - [supportsGestureEvents](flash.ui.Multitouch.supportsGestureEvents.md)
+ - [supportedGestures](flash.ui.Multitouch.supportedGestures.md)
+ 
+-Начальное значение inputMode — gesture. Явная доставка контактов C API не меняет указатель мыши. Хост читает запрос режима перед преобразованием реальных событий; жестовые события ещё не доставляются.
++Начальное значение inputMode — gesture. Явная доставка контактов C API не меняет указатель мыши. Хост читает запрос режима перед преобразованием реальных событий; доставка жестов хоста использует общий нативный путь; supportedGestures — независимый типизированный снимок или null.
+ 
+ ## Пример
+ 
 diff --git a/flashVM/cmake/tests/Programs.cmake b/flashVM/cmake/tests/Programs.cmake
 --- a/flashVM/cmake/tests/Programs.cmake
 +++ b/flashVM/cmake/tests/Programs.cmake
-@@ -134,6 +134,20 @@
+@@ -56,7 +56,8 @@
+     endif()
+     if(relative STREQUAL "examples/embedding/movie_raster_poll/main.c" OR
+        relative STREQUAL "examples/embedding/avm2_api_profile/main.c" OR
+-       relative STREQUAL "examples/embedding/touch_input/main.c")
++       relative STREQUAL "examples/embedding/touch_input/main.c" OR
++       relative STREQUAL "examples/embedding/host_gestures/main.c")
+         set_target_properties(${target} PROPERTIES C_STANDARD 90 C_STANDARD_REQUIRED YES C_EXTENSIONS OFF)
+     endif()
+     target_include_directories(${target} PRIVATE ${PROJECT_SOURCE_DIR}/ports)
+@@ -134,6 +135,20 @@
                      --runner "$<TARGET_FILE:${target}>" --ruffle "${FVM_RUFFLE_ASC_ROOT}" --swf-version 9
                      --expect-unsupported "${PROJECT_SOURCE_DIR}/examples/actionscript/swf10_gesture_events/GestureMovie.as")
              set_tests_properties(${target}_swf9 PROPERTIES TIMEOUT 300)
-+        elseif(target STREQUAL "flashvm_tests_avm2_string_vectors" AND
++        elseif(target STREQUAL "flashvm_tests_avm2_host_gestures" AND
 +               FVM_RUFFLE_ASC_ROOT AND NOT CMAKE_CROSSCOMPILING)
 +            find_package(PythonInterp 3 REQUIRED)
 +            add_test(NAME ${target}
 +                COMMAND "${PYTHON_EXECUTABLE}"
 +                    "${PROJECT_SOURCE_DIR}/tests/fixtures/avm2/swf10/run_asc_trace.py"
 +                    --runner "$<TARGET_FILE:${target}>" --ruffle "${FVM_RUFFLE_ASC_ROOT}" --swf-version 10
-+                    "${PROJECT_SOURCE_DIR}/examples/actionscript/swf10_string_vectors/StringVectorMovie.as")
++                    "${PROJECT_SOURCE_DIR}/examples/actionscript/swf10_host_gestures/HostGestureMovie.as")
 +            add_test(NAME ${target}_swf9
 +                COMMAND "${PYTHON_EXECUTABLE}"
 +                    "${PROJECT_SOURCE_DIR}/tests/fixtures/avm2/swf10/run_asc_trace.py"
 +                    --runner "$<TARGET_FILE:${target}>" --ruffle "${FVM_RUFFLE_ASC_ROOT}" --swf-version 9
-+                    --expect-unsupported "${PROJECT_SOURCE_DIR}/examples/actionscript/swf10_string_vectors/StringVectorMovie.as")
++                    --expect-unsupported "${PROJECT_SOURCE_DIR}/examples/actionscript/swf10_host_gestures/HostGestureMovie.as")
 +            set_tests_properties(${target}_swf9 PROPERTIES TIMEOUT 300)
-         elseif(target STREQUAL "flashvm_tests_avm2_api_profiles" AND
+         elseif(target STREQUAL "flashvm_tests_avm2_string_vectors" AND
                 FVM_RUFFLE_ASC_ROOT AND NOT CMAKE_CROSSCOMPILING)
              find_package(PythonInterp 3 REQUIRED)
-@@ -210,6 +224,7 @@
+@@ -224,6 +239,7 @@
                target STREQUAL "flashvm_tests_avm2_touch" OR
                target STREQUAL "flashvm_tests_avm2_multitouch" OR
                target STREQUAL "flashvm_tests_avm2_gesture_events" OR
-+              target STREQUAL "flashvm_tests_avm2_string_vectors" OR
++              target STREQUAL "flashvm_tests_avm2_host_gestures" OR
+               target STREQUAL "flashvm_tests_avm2_string_vectors" OR
                target STREQUAL "flashvm_tests_avm2_api_profiles" OR
                target STREQUAL "flashvm_tests_avm2_worker_domains" OR
-               target STREQUAL "flashvm_tests_avm2_desktop_toolbar" OR
-@@ -240,7 +255,8 @@
-             target STREQUAL "flashvm_tests_avm2_api_profiles" OR
+@@ -256,6 +272,7 @@
              target STREQUAL "flashvm_tests_avm2_touch" OR
              target STREQUAL "flashvm_tests_avm2_multitouch" OR
--            target STREQUAL "flashvm_tests_avm2_gesture_events") AND
-+            target STREQUAL "flashvm_tests_avm2_gesture_events" OR
-+            target STREQUAL "flashvm_tests_avm2_string_vectors") AND
+             target STREQUAL "flashvm_tests_avm2_gesture_events" OR
++            target STREQUAL "flashvm_tests_avm2_host_gestures" OR
+             target STREQUAL "flashvm_tests_avm2_string_vectors") AND
             FVM_RUFFLE_ASC_ROOT AND NOT CMAKE_CROSSCOMPILING)
              # EN: The optional source compile has longer independent ASC timeouts.
-             # RU: Необязательная сборка из исходников использует более долгие лимиты ASC.
 diff --git a/README.md b/README.md
 --- a/README.md
 +++ b/README.md
@@ -577,8 +2500,8 @@ diff --git a/README.md b/README.md
  
  [First steps / Первые шаги](README-FIRSTSTEPS.md) · [English](README-FIRSTSTEPS.en.md)
  
--Development version **0.2638**. [Русская версия](README.ru.md).
-+Development version **0.2639**. [Русская версия](README.ru.md).
+-Development version **0.2639**. [Русская версия](README.ru.md).
++Development version **0.2640**. [Русская версия](README.ru.md).
  [Source-only builds and binary policy](docs/SOURCE-ONLY.md)
  
  
@@ -589,8 +2512,8 @@ diff --git a/README.ru.md b/README.ru.md
  
  [First steps / Первые шаги](README-FIRSTSTEPS.md) · [English](README-FIRSTSTEPS.en.md)
  
--Версия разработки **0.2638**. [English](README.md).
-+Версия разработки **0.2639**. [English](README.md).
+-Версия разработки **0.2639**. [English](README.md).
++Версия разработки **0.2640**. [English](README.md).
  [Сборка из исходников и запрет бинарей в Git](docs/SOURCE-ONLY.ru.md)
  
  
@@ -601,8 +2524,8 @@ diff --git a/flashVM/README.md b/flashVM/README.md
  
  [Source-only builds and binary policy](../docs/SOURCE-ONLY.md)
  
--Development version **0.2638** (see [VERSION.txt](VERSION.txt)). New commit subjects
-+Development version **0.2639** (see [VERSION.txt](VERSION.txt)). New commit subjects
+-Development version **0.2639** (see [VERSION.txt](VERSION.txt)). New commit subjects
++Development version **0.2640** (see [VERSION.txt](VERSION.txt)). New commit subjects
  start with `v<version> ` and an English description. Increase the subversion before each
  commit and append `-v<version>` before `.zip` in delivered source/Git archive names.
  
@@ -613,8 +2536,8 @@ diff --git a/flashVM/README.ru.md b/flashVM/README.ru.md
  
  [Сборка из исходников и запрет бинарей в Git](../docs/SOURCE-ONLY.ru.md)
  
--Версия разработки **0.2638** ([VERSION.txt](VERSION.txt)). Текущие этапы
-+Версия разработки **0.2639** ([VERSION.txt](VERSION.txt)). Текущие этапы
+-Версия разработки **0.2639** ([VERSION.txt](VERSION.txt)). Текущие этапы
++Версия разработки **0.2640** ([VERSION.txt](VERSION.txt)). Текущие этапы
  [роудмапа](doc/ROADMAP.md) остаются открытыми; текущие доказательства и
  ограничения описаны в [приёмке](doc/RELEASE_ACCEPTANCE.md).
  
@@ -622,284 +2545,144 @@ diff --git a/flashVM/VERSION.txt b/flashVM/VERSION.txt
 --- a/flashVM/VERSION.txt
 +++ b/flashVM/VERSION.txt
 @@ -1,1 +1,1 @@
--0.2638
-+0.2639
-diff --git a/flashVM/doc/AVM2_SWF10_CONTAINERS.md b/flashVM/doc/AVM2_SWF10_CONTAINERS.md
---- a/flashVM/doc/AVM2_SWF10_CONTAINERS.md
-+++ b/flashVM/doc/AVM2_SWF10_CONTAINERS.md
-@@ -7,7 +7,7 @@
- 
- [Type binding](../src/avm2/vector_types.cpp), [storage and checked writes](../src/avm2/vector_value.cpp), [conversion](../src/avm2/vector_conversion.cpp), [methods](../src/avm2/vector_methods.cpp), [splice](../src/avm2/vector_splice.cpp), [callbacks](../src/avm2/vector_callbacks.cpp).
- 
--The supported leaf types are int, uint, Number, *, Object and flash.geom.Vector3D. A second Vector level is supported for these six types. TypeName and applytype resolve the same exact specialization, including forward references; a third level is unsupported. New rows and object types default to null. Numeric leaves default to zero; * elements also default to null. Assignment and casts enforce the element type. References are managed in the owning context and stay reachable through the Vector until removed or the container becomes collectible. Methods use the shared AVM2 native path in both execution engines, including callback re-entry and work budgets.
-+The supported leaf types are int, uint, Number, *, Object, String and flash.geom.Vector3D. A second Vector level is supported for these seven types. TypeName and applytype resolve the same exact specialization, including forward references; a third level is unsupported. New rows and object types default to null. Numeric leaves default to zero; * elements also default to null. Assignment and casts enforce the element type. References are managed in the owning context and stay reachable through the Vector until removed or the container becomes collectible. Methods use the shared AVM2 native path in both execution engines, including callback re-entry and work budgets.
- 
- | API | Arguments, result and ownership |
- |---|---|
-@@ -41,8 +41,10 @@
- | API | Contract |
- |---|---|
- | new ByteArray(); objectEncoding | Allocate an empty managed numeric/byte buffer; set encoding 3 for AMF3. [Source](../src/avm2/byte_array.cpp#L268). |
--| writeObject(value) | Serialize supported graph at position; preserve sharing/cycles. Encode typed int/uint/Number/*/Object Vectors with markers 0x0d–0x10, and Dictionary with 0x11 starting at SWF 10. [Source](../src/avm2/byte_array.cpp#L384). |
-+| writeObject(value) | Serialize supported graph at position; preserve sharing/cycles. Encode typed int/uint/Number/*/Object/String Vectors with markers 0x0d–0x10, and Dictionary with 0x11 starting at SWF 10. [Source](../src/avm2/byte_array.cpp#L384). |
- | position; length | Select read/write cursor; query byte length. [Source](../src/avm2/byte_array.cpp#L313). |
- | readObject() | Decode one graph from position with new managed objects and shared identity within that graph. [Source](../src/avm2/byte_array.cpp#L384). |
- 
--Fixed flags and object references survive supported Vector round trips. Dictionary preserves weak flag, string/object keys and repeated references. int32 keys are encoded as decimal strings; a simultaneous key with the same spelling raises #2004 and the prior buffer, position and map remain unchanged. Other primitive Dictionary keys are rejected by this partial codec. Vectors with Vector3D or nested typed elements cannot be written in this version. Malformed input, unsupported aliases, bounds, depth and memory failures are propagated through the existing exception path. No AMF0 Dictionary or new SOL/transports are claimed. ByteArray stays in its owner context; serialization is synchronous and budgeted. Worker-shared ByteArray is a later roadmap task.
-+Fixed flags and object references survive supported Vector round trips. String vectors use object marker 0x10. The wire name is the registered class alias, not a hardcoded name: an unregistered String vector decodes as Vector.<Object>; register a non-empty alias for String in the reading and writing context to preserve the type. The current registry chooses its first matching nonreserved alias; historical multiple-alias replacement behavior and unknown-alias fallback remain incomplete. Dictionary preserves weak flag, string/object keys and repeated references. int32 keys are encoded as decimal strings; a simultaneous key with the same spelling raises #2004 and the prior buffer, position and map remain unchanged. Other primitive Dictionary keys are rejected by this partial codec. Vectors with Vector3D or nested typed elements cannot be written in this version. Malformed input, unsupported aliases, bounds, depth and memory failures are propagated through the existing exception path. No AMF0 Dictionary or new SOL/transports are claimed. ByteArray stays in its owner context; serialization is synchronous and budgeted. Worker-shared ByteArray is a later roadmap task.
-+
-+See the [String Vector tutorial](../examples/actionscript/swf10_string_vectors/README.md) for exact expected AMF3 bytes, alias registration, coercions and nested storage. The codec uses the native API profile as well as the SWF container version; a selected FP9 profile cannot decode Vector markers.
-diff --git a/flashVM/doc/AVM2_SWF10_CONTAINERS.ru.md b/flashVM/doc/AVM2_SWF10_CONTAINERS.ru.md
---- a/flashVM/doc/AVM2_SWF10_CONTAINERS.ru.md
-+++ b/flashVM/doc/AVM2_SWF10_CONTAINERS.ru.md
-@@ -7,7 +7,7 @@
- 
- [Связывание типов](../src/avm2/vector_types.cpp), [хранилище и проверка записи](../src/avm2/vector_value.cpp), [преобразования](../src/avm2/vector_conversion.cpp), [методы](../src/avm2/vector_methods.cpp), [splice](../src/avm2/vector_splice.cpp), [обратные вызовы](../src/avm2/vector_callbacks.cpp).
- 
--Поддержаны конечные типы int, uint, Number, *, Object и flash.geom.Vector3D. Для всех шести доступен второй уровень Vector. TypeName и applytype разрешают одну точную специализацию, включая ссылки вперёд; третий уровень не поддержан. Вложенные строки и объектные типы изначально null. Числовые элементы по умолчанию нулевые, * — null. Присваивание и приведение проверяют тип элемента. Ссылки управляются контекстом-владельцем и сохраняются через Vector до удаления элемента или сборки контейнера. Методы используют общие нативные обработчики AVM2 в обоих движках, включая повторный вход callback и бюджеты работы.
-+Поддержаны конечные типы int, uint, Number, *, Object, String и flash.geom.Vector3D. Для всех семи доступен второй уровень Vector. TypeName и applytype разрешают одну точную специализацию, включая ссылки вперёд; третий уровень не поддержан. Вложенные строки и объектные типы изначально null. Числовые элементы по умолчанию нулевые, * — null. Присваивание и приведение проверяют тип элемента. Ссылки управляются контекстом-владельцем и сохраняются через Vector до удаления элемента или сборки контейнера. Методы используют общие нативные обработчики AVM2 в обоих движках, включая повторный вход callback и бюджеты работы.
- 
- | API | Аргументы, результат и владение |
- |---|---|
-@@ -41,8 +41,10 @@
- | API | Контракт |
- |---|---|
- | new ByteArray(); objectEncoding | Создать управляемый пустой буфер, выбрать кодировку 3 для AMF3. [Код](../src/avm2/byte_array.cpp#L268). |
--| writeObject(value) | Записать допустимый граф с позиции, сохраняя общие и циклические ссылки. Vector int/uint/Number/*/Object используют маркеры 0x0d–0x10, Dictionary — 0x11 начиная с SWF 10. [Код](../src/avm2/byte_array.cpp#L384). |
-+| writeObject(value) | Записать допустимый граф с позиции, сохраняя общие и циклические ссылки. Vector int/uint/Number/*/Object/String используют маркеры 0x0d–0x10, Dictionary — 0x11 начиная с SWF 10. [Код](../src/avm2/byte_array.cpp#L384). |
- | position; length | Указать позицию чтения/записи, прочитать длину в байтах. [Код](../src/avm2/byte_array.cpp#L313). |
- | readObject() | Прочитать один граф с позиции; новые управляемые объекты сохраняют общую идентичность внутри графа. [Код](../src/avm2/byte_array.cpp#L384). |
- 
--Фиксированность и объектные ссылки поддержанных Vector сохраняются при преобразовании. Dictionary сохраняет флаг слабых ключей, строки/объекты и повторные ссылки. Ключи int32 пишутся десятичной строкой; совпадающий строковый ключ вызывает #2004 и сохраняет старые буфер, позицию и словарь. Другие примитивные ключи отвергаются этим частичным кодеком. Vector с Vector3D или вложенными типизированными элементами пока не записываются. Неправильные данные, неподдержанные псевдонимы, границы, глубина и лимиты памяти передаются механизмом исключений. AMF0 Dictionary, новые SOL и транспорт не заявлены. Буфер остаётся в контексте владельца, сериализация синхронна и ограничена бюджетом. Разделяемый ByteArray для Worker — последующая задача.
-+Фиксированность и объектные ссылки поддержанных Vector сохраняются при преобразовании. Строковые Vector используют объектный маркер 0x10. В поток пишется зарегистрированный псевдоним класса, а не жёстко заданное имя: без регистрации вектор String читается как Vector.<Object>; для сохранения типа зарегистрируйте непустой псевдоним String в контекстах записи и чтения. Текущий реестр выбирает первый совпадающий незарезервированный псевдоним; историческая замена нескольких псевдонимов и подстановка Object для неизвестных ещё не реализованы. Dictionary сохраняет флаг слабых ключей, строки/объекты и повторные ссылки. Ключи int32 пишутся десятичной строкой; совпадающий строковый ключ вызывает #2004 и сохраняет старые буфер, позицию и словарь. Другие примитивные ключи отвергаются этим частичным кодеком. Vector с Vector3D или вложенными типизированными элементами пока не записываются. Неправильные данные, неподдержанные псевдонимы, границы, глубина и лимиты памяти передаются механизмом исключений. AMF0 Dictionary, новые SOL и транспорт не заявлены. Буфер остаётся в контексте владельца, сериализация синхронна и ограничена бюджетом. Разделяемый ByteArray для Worker — последующая задача.
-+
-+[Урок Vector строк](../examples/actionscript/swf10_string_vectors/README.ru.md) показывает точные байты AMF3, регистрацию псевдонима, приведения и вложенное хранилище. Кодек учитывает выбранный профиль API наряду с версией контейнера SWF; профиль FP9 не принимает маркеры Vector.
+-0.2639
++0.2640
 diff --git a/flashVM/examples/README.md b/flashVM/examples/README.md
 --- a/flashVM/examples/README.md
 +++ b/flashVM/examples/README.md
-@@ -81,6 +81,7 @@
-     - [swf10_spatial_tree](#example-actionscript-swf10_spatial_tree) — <small><em>Пространственная поза и относительная матрица / Spatial pose and relative matrix</em></small>
-     - [swf10_text_options](#example-actionscript-swf10_text_options) — <small><em>Константы FTE и версии / FTE constants and versions</em></small>
-     - [swf10_touch](#example-actionscript-swf10_touch) — <small><em>Явные контакты TouchEvent / Explicit TouchEvent contacts</em></small>
-+    - [swf10_string_vectors](#example-actionscript-swf10_string_vectors) — <small><em>Векторы строк и AMF3 / String vectors and AMF3</em></small>
-     - [swf10_typed_data](#example-actionscript-swf10_typed_data) — <small><em>Типизированный Vector и граф AMF3 / Typed Vector and AMF3 graph</em></small>
- - [debugger](#group-debugger)
-   - [inspection](#group-debugger-inspection)
-@@ -1164,6 +1165,15 @@
- [TouchMovie.as](actionscript/swf10_touch/TouchMovie.as), [API](../doc/AVM2_TOUCH_EVENT.md) / [RU](../doc/AVM2_TOUCH_EVENT.ru.md).
+@@ -25,6 +25,7 @@
+     - [swf10_font_metrics](#example-actionscript-swf10_font_metrics) — <small><em>Метрики шрифтов / Font design metrics</em></small>
+     - [swf10_geometry](#example-actionscript-swf10_geometry) — <small><em>Матрицы, камера и проекция точки / Matrix, camera and point projection</em></small>
+     - [swf10_gesture_events](#example-actionscript-swf10_gesture_events) — <small><em>События жестов AS3 / AS3 gesture events</em></small>
++    - [swf10_host_gestures](#example-actionscript-swf10_host_gestures) — <small><em>Явные жесты хоста / Explicit host gestures</em></small>
+     - [swf10_graphics_bitmap_fill](#example-actionscript-swf10_graphics_bitmap_fill) — <small><em>Живая bitmap-заливка / Live bitmap fill</em></small>
+     - [swf10_graphics_data](#example-actionscript-swf10_graphics_data) — <small><em>Графические записи и типизированные маркеры / Graphics records and typed markers</em></small>
+     - [swf10_graphics_gradient_fill](#example-actionscript-swf10_graphics_gradient_fill) — <small><em>Живой градиент / Live gradient fill</em></small>
+@@ -187,6 +188,7 @@
+     - [event_work_budget](#example-embedding-event_work_budget) — <small><em>Общий бюджет события и сохранение опубликованной позиции</em></small>
+     - [gesture_dispatch](#example-embedding-gesture_dispatch) — <small><em>Жест преобразуется в C callback мыши</em></small>
+     - [gesture_recognizer](#example-embedding-gesture_recognizer) — <small><em>Распознавание tap по событиям касания</em></small>
++    - [host_gestures](#example-embedding-host_gestures) — <small><em>Хост событий жестов C90 / C90 gesture-event host</em></small>
+     - [input](#example-embedding-input) — <small><em>Правила преобразования tap и swipe</em></small>
+     - [input_queue](#example-embedding-input_queue) — <small><em>Очередь ввода и обработка на VM-потоке</em></small>
+     - [keyboard](#group-embedding-input-keyboard)
+@@ -535,6 +537,15 @@
+ 
+ [К оглавлению](#оглавление).
+ 
++<a id="example-actionscript-swf10_host_gestures"></a>
++#### swf10_host_gestures
++
++Шесть событий распознанных жестов, проекция, вектор возможностей и общая FIFO. Six recognized gesture events, projection, capabilities and shared FIFO.
++
++**README:** [EN](actionscript/swf10_host_gestures/README.md) / [RU](actionscript/swf10_host_gestures/README.ru.md).
++
++[HostGestureMovie.as](actionscript/swf10_host_gestures/HostGestureMovie.as) · [API EN](../doc/AVM2_GESTURE_EVENTS.md) / [RU](../doc/AVM2_GESTURE_EVENTS.ru.md).
++
+ <a id="example-actionscript-swf10_gesture_events"></a>
+ 
+ #### swf10_gesture_events
+@@ -2271,6 +2282,15 @@
+ **Файлы:** [example_as2.as](embedding/gesture_dispatch/example_as2.as), [main.c](embedding/gesture_dispatch/main.c).
  
  [К оглавлению](#оглавление).
 +
-+<a id="example-actionscript-swf10_string_vectors"></a>
-+#### swf10_string_vectors
++<a id="example-embedding-host_gestures"></a>
++#### host_gestures
 +
-+Точный тип Vector.<String>, вложенный вектор, строки с нулевым кодом, псевдонимы AMF3 и проверка байтов. Exact String vectors, nested vectors, counted strings, AMF3 aliases and wire bytes.
++Хост C90 явно доставляет распознанные жесты, проверяет декларации и общий буфер FIFO. C90 host explicitly injects recognized gestures, declaration and shared FIFO.
 +
-+**README:** [EN](actionscript/swf10_string_vectors/README.md) / [RU](actionscript/swf10_string_vectors/README.ru.md).
++**README:** [EN](embedding/host_gestures/README.md) / [RU](embedding/host_gestures/README.ru.md).
 +
-+[StringVectorMovie.as](actionscript/swf10_string_vectors/StringVectorMovie.as) · [Typed container API](../doc/AVM2_SWF10_CONTAINERS.md) / [RU](../doc/AVM2_SWF10_CONTAINERS.ru.md).
++[main.c](embedding/host_gestures/main.c) · [API EN](../doc/AVM2_GESTURE_EVENTS.md) / [RU](../doc/AVM2_GESTURE_EVENTS.ru.md).
  
- <a id="example-actionscript-swf10_typed_data"></a>
- #### swf10_typed_data
+ <a id="example-embedding-gesture_recognizer"></a>
+ #### gesture_recognizer
 diff --git a/flashVM/doc/SWF_HOST_LIMITS.md b/flashVM/doc/SWF_HOST_LIMITS.md
 --- a/flashVM/doc/SWF_HOST_LIMITS.md
 +++ b/flashVM/doc/SWF_HOST_LIMITS.md
-@@ -262,6 +262,7 @@
- | L181 / 0.2636 | Contacts share the existing copied FIFO; new event constants are distinct from the existing gesture recognizer. | In early 0.2635 [FVM_TOUCH_BEGIN](../include/flashvm/gesture_recognizer.h#L19)/MOVE/END collided with [FVM_TouchAction](../include/flashvm/gesture_recognizer.h#L17). Use FVM_TOUCH_EVENT_*; numeric values and C ABI layout are unchanged. Test combined headers in C90/C++98. No automatic tap, mouse synthesis, Multitouch or device adapter. Local executor offline; CI validation. |
+@@ -263,6 +263,7 @@
  | L182 / 0.2637 | Multitouch exposes an explicit host declaration independently per context. | No physical sensor query; gestures remain false/null. Explicit contact injection is mode-independent; automatic routing belongs to the adapter. Pinned ASC lacks capability getters; the test uses the reflected native class. Initial ARM64 compile found a nonexistent fvm_value_null helper; use the existing qualified fvm_movieclip_storage::object(0) null representation (unqualified lookup failed on the second compile). Local executor offline; run CTest flashvm_tests_avm2_multitouch and verify hardware adapters separately. |
  | L183 / 0.2638 | Native payloads and script-created gesture dispatch. | Host delivery and recognition remain open; no physical support claimed. Later AIR velocity/directional tap are not added to FP10.1. Readable diagnostic toString does not emulate historical bugs. The initial CI help pass exposed incorrect generic Event ownership for the new constants; map them to their concrete gesture classes. Run flashvm_tests_avm2_gesture_events and verify devices and 3D positions separately. |
-+| L184 / 0.2639 | Exact String and nested String vectors; AMF3 object-vector wire aliases for String/Object; codec checks selected profile. | No generic user-class vectors or third nesting level; nested String vectors are not AMF3-serializable. Unknown aliases still reject; multiple aliases use the existing registry's first match rather than historical replacement. No physical gesture support yet. Local executor unavailable; CI with source-only movies. [Initial ARM64 run](https://github.com/bhgv/flashVM/actions/runs/52085954287) passed all 18 existing regressions including AMF3 profile admission; ASC rejected the duplicate static fromCharCode trait. Resolve the String class dynamically in the new fixture and rerun. |
+ | L184 / 0.2639 | Exact String and nested String vectors; AMF3 object-vector wire aliases for String/Object; codec checks selected profile. | No generic user-class vectors or third nesting level; nested String vectors are not AMF3-serializable. Unknown aliases still reject; multiple aliases use the existing registry's first match rather than historical replacement. No physical gesture support yet. Local executor unavailable; CI with source-only movies. [Initial ARM64 run](https://github.com/bhgv/flashVM/actions/runs/52085954287) passed all 18 existing regressions including AMF3 profile admission; ASC rejected the duplicate static fromCharCode trait. Resolve the String class dynamically in the new fixture and rerun. |
++| L185 / 0.2640 | Six recognized gesture types admit explicit host injection and a copied FIFO; exact detached capability vector by host declaration; both stage points snapshotted. | No physical device recognition or automatic mode routing; pan offsets supplied in AS3 units, swipe direction normalized; command modifier and historical 3D or platform parity pending. Existing mouse recognizer and host/Dis access rules unchanged. Local executor remains unavailable; CI source-built tests. |
  
  <!-- source-links:start -->
  ## Исходники / Source declarations
 diff --git a/flashVM/doc/SWF_HOST_LIMITS.ru.md b/flashVM/doc/SWF_HOST_LIMITS.ru.md
 --- a/flashVM/doc/SWF_HOST_LIMITS.ru.md
 +++ b/flashVM/doc/SWF_HOST_LIMITS.ru.md
-@@ -262,6 +262,7 @@
- | L181 / 0.2636 | Контакты копируются в общую FIFO; константы нового API разведены с прежним распознавателем жестов. | В раннем 0.2635 [FVM_TOUCH_BEGIN](../include/flashvm/gesture_recognizer.h#L19)/MOVE/END совпадали с прежним [FVM_TouchAction](../include/flashvm/gesture_recognizer.h#L17). Использовать FVM_TOUCH_EVENT_*; значения и структура C ABI прежние. Проверять совместное включение заголовков C90/C++98. Не вводит автоматический tap, mouse, Multitouch или аппаратный адаптер. Локальная среда offline; проверка CI. |
+@@ -263,6 +263,7 @@
  | L182 / 0.2637 | Multitouch отражает явную декларацию хоста, независимо для контекстов. | Физические датчики не опрашиваются; жесты пока false/null. Явная доставка контактов независима от режима; автоматический выбор маршрута ввода — работа адаптера. Закреплённый ASC не объявляет getters возможностей, тест использует отражённый нативный класс. Первичная сборка ARM64 обнаружила отсутствующий fvm_value_null; используется прежнее представление null fvm_movieclip_storage::object(0) (без квалификатора вторая сборка не нашла имя). Локальная среда offline; проверить CTest flashvm_tests_avm2_multitouch и аппаратные адаптеры отдельно. |
  | L183 / 0.2638 | Реализованы нативные данные и доставка скриптовых жестовых событий. | Хостовая доставка и распознавание ещё открыты; поддержка не заявляется. Поздние AIR velocity/directional tap не добавлены в FP10.1. Формат toString диагностический, без воспроизведения исторических ошибок. Первичная проверка справки выявила ошибочное владение константами общим Event; исправлена привязка к конкретным классам жестов. Проверить тесты flashvm_tests_avm2_gesture_events, аппаратные устройства и 3D координаты отдельно. |
-+| L184 / 0.2639 | Точные String и вложенные String Vector; псевдонимы объектных Vector String/Object в AMF3; учёт выбранного профиля кодеком. | Нет Vector пользовательских классов и третьего уровня; вложенные векторы String не сериализуются в AMF3. Неизвестные псевдонимы пока отклоняются; из нескольких выбирается первый по существующему реестру, а не по исторической замене. Нет физической поддержки жестов. Локальная среда недоступна; CI с роликами из исходников. [Первый ARM64-прогон](https://github.com/bhgv/flashVM/actions/runs/52085954287) прошёл все 18 существующих регрессий, включая допуск AMF3 по профилю; ASC отклонил двойное объявление статического fromCharCode. Разрешить класс String динамически в новом тесте и повторить запуск. |
+ | L184 / 0.2639 | Точные String и вложенные String Vector; псевдонимы объектных Vector String/Object в AMF3; учёт выбранного профиля кодеком. | Нет Vector пользовательских классов и третьего уровня; вложенные векторы String не сериализуются в AMF3. Неизвестные псевдонимы пока отклоняются; из нескольких выбирается первый по существующему реестру, а не по исторической замене. Нет физической поддержки жестов. Локальная среда недоступна; CI с роликами из исходников. [Первый ARM64-прогон](https://github.com/bhgv/flashVM/actions/runs/52085954287) прошёл все 18 существующих регрессий, включая допуск AMF3 по профилю; ASC отклонил двойное объявление статического fromCharCode. Разрешить класс String динамически в новом тесте и повторить запуск. |
++| L185 / 0.2640 | Шесть распознанных жестов допускают явную доставку хостом и FIFO-копии; точный независимый вектор возможностей по декларации; снимки обеих точек сцены. | Нет аппаратного распознавания и автоматической маршрутизации режимов; смещения pan в единицах AS3 от хоста, направление swipe нормализовано; модификатор command, историческая совместимость 3D и платформы ещё открыты. Прежний распознаватель мыши и правила доступа хоста/Dis не меняются. Локальная среда недоступна; CI с роликами из исходников. |
  
  <!-- source-links:start -->
  ## Исходники / Source declarations
-diff --git a/flashVM/examples/actionscript/swf10_string_vectors/README.md b/flashVM/examples/actionscript/swf10_string_vectors/README.md
-new file mode 100644
---- /dev/null
-+++ b/flashVM/examples/actionscript/swf10_string_vectors/README.md
-@@ -0,0 +1,27 @@
-+# String vectors and AMF3 class aliases
-+
-+[Русский](README.ru.md) · [Typed data API](../../../doc/AVM2_SWF10_CONTAINERS.md)
-+
-+Compile [StringVectorMovie.as](StringVectorMovie.as) to SWF 10 using the existing source fixture runner. The movie tests both String and nested String vectors, nullable defaults, conversion, fixed length, counted UTF-8 data (including Cyrillic and embedded NUL), type reflection, exact AMF3 bytes and shared object identity.
-+
-+## Run
-+
-+From the configured FlashVM build directory, with the pinned ASC checkout supplied via `FVM_RUFFLE_ASC_ROOT`:
-+
-+```sh
-+cmake --build . --target flashvm_tests_avm2_string_vectors
-+ctest -V -R '^flashvm_tests_avm2_string_vectors(_swf9)?$'
-+```
-+
-+The runner compiles optimized and unoptimized AS3 and compares [the trace](StringVectorMovie.trace.txt) in both engines for AUTO, FP10.0 and FP10.1. SWF 9 and FP9 are rejected.
-+
-+## AMF3
-+
-+1. Allocate `new Vector.<String>(2, true)`, set its first element to `"x"`, leave the other null.
-+2. Write to ByteArray. The wire marker is 16, followed by 5 (two inline elements), 1 (fixed), 1 (empty alias), 6, 3, 120 (String "x"), 1 (null).
-+3. Without an alias it reads back as Vector.<Object>. Register `registerClassAlias("text", String)` on both sides to preserve the concrete type; the wire then includes the UTF-8 alias.
-+4. Serialize `[fixed, fixed]` and observe that the decoded graph contains two references to one independent, fixed String vector.
-+
-+The type-name rule follows [AMF3 §3.15](https://rtmp.veriskope.com/pdf/amf3-file-format-spec.pdf) and the [AVMPlus serializer](https://github.com/adobe/avmplus/blob/858d034a3bd3a54d9b70909386435cf4aec81d21/core/AvmSerializer.cpp#L707-L730). The fixture uses authored bytes, not a recorded proprietary SWF. No binary is installed or tracked. Nested vectors are not yet supported by the AMF3 codec.
-+
-+[Vector implementation](../../../src/avm2/vector_types.cpp) · [Wire alias handling](../../../src/avm2/vector_amf.cpp).
-diff --git a/flashVM/examples/actionscript/swf10_string_vectors/README.ru.md b/flashVM/examples/actionscript/swf10_string_vectors/README.ru.md
-new file mode 100644
---- /dev/null
-+++ b/flashVM/examples/actionscript/swf10_string_vectors/README.ru.md
-@@ -0,0 +1,27 @@
-+# Векторы строк и псевдонимы классов AMF3
-+
-+[English](README.md) · [API типизированных данных](../../../doc/AVM2_SWF10_CONTAINERS.ru.md)
-+
-+Скомпилируйте [StringVectorMovie.as](StringVectorMovie.as) в SWF 10 существующим раннером исходных тестов. Ролик проверяет String и вложенные векторы String, начальные null, приведения, фиксированную длину, строки со счётной длиной (кириллица и встроенный нуль), рефлексию типов, точные байты AMF3 и общие объектные ссылки.
-+
-+## Запуск
-+
-+В сконфигурированном каталоге сборки FlashVM, указав закреплённый ASC в `FVM_RUFFLE_ASC_ROOT`:
-+
-+```sh
-+cmake --build . --target flashvm_tests_avm2_string_vectors
-+ctest -V -R '^flashvm_tests_avm2_string_vectors(_swf9)?$'
-+```
-+
-+Раннер компилирует AS3 с оптимизацией и без неё, сравнивает [трассу](StringVectorMovie.trace.txt) в двух движках и профилях AUTO, FP10.0, FP10.1. SWF 9 и FP9 отклоняются.
-+
-+## AMF3
-+
-+1. Создайте `new Vector.<String>(2, true)`, присвойте первому элементу `"x"`, оставьте второй null.
-+2. Запишите в ByteArray. Маркер 16, затем 5 (два встроенных элемента), 1 (fixed), 1 (пустой псевдоним), 6, 3, 120 (строка "x"), 1 (null).
-+3. Без псевдонима результат читается как Vector.<Object>. Зарегистрируйте `registerClassAlias("text", String)` на обеих сторонах для сохранения точного типа; поток содержит UTF-8 псевдоним.
-+4. Запишите `[fixed, fixed]` и проверьте, что восстановленный граф содержит две ссылки на один независимый фиксированный String Vector.
-+
-+Правило имени типа согласовано с [AMF3 §3.15](https://rtmp.veriskope.com/pdf/amf3-file-format-spec.pdf) и [сериализатором AVMPlus](https://github.com/adobe/avmplus/blob/858d034a3bd3a54d9b70909386435cf4aec81d21/core/AvmSerializer.cpp#L707-L730). Тест использует авторские байты, а не чужой записанный SWF. Бинарные файлы в Git не помещаются. Вложенные векторы пока не поддерживаются кодеком AMF3.
-+
-+[Реализация Vector](../../../src/avm2/vector_types.cpp) · [Псевдонимы в потоке](../../../src/avm2/vector_amf.cpp).
-diff --git a/ide/reference/as3/en/Vector.md b/ide/reference/as3/en/Vector.md
-new file mode 100644
---- /dev/null
-+++ b/ide/reference/as3/en/Vector.md
-@@ -0,0 +1,20 @@
-+# Vector
-+
-+[Русский](../ru/Vector.md)
-+
-+An indexed collection with an exact element type. SWF 10 and a Player 10 or later catalogue are required in FlashVM.
-+
-+## Syntax
-+
-+```actionscript
-+var names:Vector.<String> = new Vector.<String>(2);
-+names[0] = "hello";
-+var rows:Vector.<Vector.<String>> = new Vector.<Vector.<String>>();
-+rows.push(names);
-+```
-+
-+String elements default to null. Assignment uses String coercion. Unlike Array or Vector.<*>, a String vector retains its exact specialization through supported collection methods and reflection. A fixed length does not prevent assignment to existing slots.
-+
-+AMF3 writes a registered String class alias to preserve the type; an unregistered String vector is decoded as Vector.<Object>. The nested type is not yet serializable by FlashVM.
-+
-+[push](Vector.push.md) · [API contract](../../../../flashVM/doc/AVM2_SWF10_CONTAINERS.md) · [Runnable example](../../../../flashVM/examples/actionscript/swf10_string_vectors/README.md)
-diff --git a/ide/reference/as3/ru/Vector.md b/ide/reference/as3/ru/Vector.md
-new file mode 100644
---- /dev/null
-+++ b/ide/reference/as3/ru/Vector.md
-@@ -0,0 +1,20 @@
-+# Vector
-+
-+[English](../en/Vector.md)
-+
-+Индексированная коллекция с точным типом элемента. Для FlashVM необходимы SWF 10 и каталог Player 10 или новее.
-+
-+## Синтаксис
-+
-+```actionscript
-+var names:Vector.<String> = new Vector.<String>(2);
-+names[0] = "hello";
-+var rows:Vector.<Vector.<String>> = new Vector.<Vector.<String>>();
-+rows.push(names);
-+```
-+
-+Строковые элементы изначально null. Присваивание использует приведение String. В отличие от Array или Vector.<*>, вектор String сохраняет точную специализацию в поддержанных методах и рефлексии. Фиксированная длина не запрещает присваивать существующим элементам.
-+
-+Для сохранения типа AMF3 записывает зарегистрированный псевдоним класса String; без регистрации String Vector читается как Vector.<Object>. Вложенный тип пока не сериализуется кодеком FlashVM.
-+
-+[push](Vector.push.md) · [Описание API](../../../../flashVM/doc/AVM2_SWF10_CONTAINERS.ru.md) · [Исполняемый пример](../../../../flashVM/examples/actionscript/swf10_string_vectors/README.ru.md)
-diff --git a/flashVM/tests/avm2_amf_fixture.hpp b/flashVM/tests/avm2_amf_fixture.hpp
---- a/flashVM/tests/avm2_amf_fixture.hpp
-+++ b/flashVM/tests/avm2_amf_fixture.hpp
-@@ -6,6 +6,7 @@
- #define FVM_TEST_AVM2_AMF_FIXTURE_HPP
- #include "avm2_fixture.hpp"
- #include "flashvm/exception.h"
-+#include "flashvm/avm2_api_profile.h"
- #include "flashvm/execution_mode.h"
- #include "flashvm/gc.h"
- #include "flashvm/jit.h"
-@@ -98,12 +99,13 @@
+diff --git a/flashVM/doc/SWF13_3D_PROGRESS.md b/flashVM/doc/SWF13_3D_PROGRESS.md
+--- a/flashVM/doc/SWF13_3D_PROGRESS.md
++++ b/flashVM/doc/SWF13_3D_PROGRESS.md
+@@ -4,6 +4,29 @@
  
+ [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
  
- /* EN: Run graph in a fresh SWF of the selected version and mode. Require
-- * rejection in SWF 9 or compare all re-encoded bytes and verify the rooted value.
-- * RU: Выполнить graph в новом SWF заданной версии и режима. Для SWF 9 требовать
-+ * rejection in SWF 9 or explicit FP9, or compare all re-encoded bytes and verify the rooted value.
-+ * RU: Выполнить graph в новом SWF заданной версии и режима. Для SWF 9 или явного FP9 требовать
-  * отказа, иначе сверить все записанные байты и проверить удерживаемое значение. */
- template <size_t Size>
- bool amf_playback(FVM_Runtime *runtime, FVM_ExecutionMode mode, unsigned char version,
--                  const unsigned char (&graph)[Size], bool (*verify)(fvm_avm2::Script &, const FVM_Value &))
-+                  const unsigned char (&graph)[Size], bool (*verify)(fvm_avm2::Script &, const FVM_Value &),
-+                  FVM_AVM2ApiProfile profile = FVM_AVM2_API_AUTO)
- {
-     FVM_Context *context = 0;
-     if (fvm_context_create(runtime, &context) != FVM_OK)
-@@ -112,11 +114,12 @@
-     }
-     Trace trace;
-     const Bytes swf = movie_with_payload(version, graph, sizeof(graph));
--    const bool ready = fvm_execution_set_mode(context, mode, 0) == FVM_OK &&
-+    const bool ready = fvm_context_set_avm2_api_profile(context, profile) == FVM_OK &&
-+        fvm_execution_set_mode(context, mode, 0) == FVM_OK &&
-         fvm_gc_string_mode(context, FVM_GC_STRINGS_TRACED) == FVM_OK;
-     const FVM_Result status = ready ? first_frame(swf, trace, context) : FVM_ERROR;
-     bool ok = engine(context, mode);
--    if (version == 9)
-+    if (version == 9 || profile == FVM_AVM2_API_FP9)
-     {
-         FVM_Value error, id;
-         ok = ok && status == FVM_EXCEPTION && fvm_exception_get(context, &error) == FVM_OK &&
-@@ -145,7 +148,7 @@
-     }
-     if (!ok)
-     {
--        std::fprintf(stderr, "AMF3 SWF %u mode %d, status %d\n", version, mode, status);
-+        std::fprintf(stderr, "AMF3 SWF %u profile %d mode %d, status %d\n", version, profile, mode, status);
-     }
-     fvm_context_destroy(context);
-     return ok;
-diff --git a/flashVM/tests/avm2_vector_amf.cpp b/flashVM/tests/avm2_vector_amf.cpp
---- a/flashVM/tests/avm2_vector_amf.cpp
-+++ b/flashVM/tests/avm2_vector_amf.cpp
-@@ -203,7 +203,9 @@
-     const bool ok = amf_playback(runtime, FVM_EXECUTION_INTERPRETER, 10, graph, verify) &&
-         amf_playback(runtime, FVM_EXECUTION_INTERPRETER, 9, graph, verify) &&
-         amf_playback(runtime, FVM_EXECUTION_JIT, 10, graph, verify) &&
--        amf_playback(runtime, FVM_EXECUTION_JIT, 9, graph, verify);
-+        amf_playback(runtime, FVM_EXECUTION_JIT, 9, graph, verify) &&
-+        amf_playback(runtime, FVM_EXECUTION_INTERPRETER, 10, graph, verify, FVM_AVM2_API_FP9) &&
-+        amf_playback(runtime, FVM_EXECUTION_JIT, 10, graph, verify, FVM_AVM2_API_FP9);
-     fvm_runtime_destroy(runtime);
-     if (ok)
-     {
++## 0.2640 — R09 · Explicit host gestures and declared capabilities
++
++The [C API](AVM2_GESTURE_EVENTS.md) injects six recognized gesture kinds,
++synchronously or as copied entries in the existing FIFO. Capability masks
++are independent per context; Multitouch.supportedGestures returns a detached
++exact String vector or null. Both gesture anchor and second tap point
++are mapped through the shared scene input path. [AS3 example](../examples/actionscript/swf10_host_gestures/README.md)
++and [C90 example](../examples/embedding/host_gestures/README.md).
++The old host gesture-to-mouse mapper remains separate.
++
++R09 remains open: automatic device routing/recognition, hardware acceptance,
++remaining milestone APIs, and historical/platform comparisons.
++
++## 0.2639 — R08/R09 · String and nested String vectors
++
++Exact specialization identities, nullable string defaults, coercion,
++collection operations, reflection and GC use the existing shared Vector path.
++AMF3 object-vector names use the registered String/Object alias; selected
++FP9 is rejected even in SWF10. Test exact independent wire bytes and shared
++identity, and run source-built [String-vector tutorial](../examples/actionscript/swf10_string_vectors/README.md).
++Unregistered String vectors decode as Object vectors. Nested typed
++vectors and unknown aliases remain incomplete in AMF3.
++
+ ## 0.2638 — R09 · Native script-created gesture events
+ 
+ FP10.1: GestureEvent, GesturePhase, TransformGestureEvent and
+diff --git a/flashVM/doc/SWF13_3D_PROGRESS.ru.md b/flashVM/doc/SWF13_3D_PROGRESS.ru.md
+--- a/flashVM/doc/SWF13_3D_PROGRESS.ru.md
++++ b/flashVM/doc/SWF13_3D_PROGRESS.ru.md
+@@ -4,6 +4,29 @@
+ 
+ [English](SWF13_3D_PROGRESS.md) · [Роадмап R01–R55](SWF13_3D_ROADMAP.ru.md)
+ 
++## 0.2640 — R09 · Явные жесты хоста и декларация возможностей
++
++[C API](AVM2_GESTURE_EVENTS.ru.md) доставляет шесть распознанных видов
++жестов синхронно или как копии в существующей FIFO. Маски возможностей
++независимы для контекстов; Multitouch.supportedGestures возвращает
++независимый точный вектор строк либо null. Основная и вторая точки tap
++вычисляются общим путём ввода сцены. [Пример AS3](../examples/actionscript/swf10_host_gestures/README.ru.md)
++и [пример C90](../examples/embedding/host_gestures/README.ru.md).
++Прежнее отображение жестов хоста в мышь остаётся отдельным.
++
++R09 открыт: автоматическая маршрутизация/распознавание устройств, аппаратная
++приёмка, остальные API этапа и исторические/платформенные сравнения.
++
++## 0.2639 — R08/R09 · Строковые и вложенные векторы строк
++
++Точные специализации, начальные null, приведения, операции коллекций,
++рефлексия и GC используют существующий общий механизм Vector.
++Имена объектных Vector в AMF3 используют зарегистрированный псевдоним
++String/Object; профиль FP9 отклоняется даже при SWF10. Проверяются точные
++независимые байты, общая объектная ссылка и [урок векторов строк](../examples/actionscript/swf10_string_vectors/README.ru.md)
++из исходников. Незарегистрированный String Vector читается как Object Vector.
++Вложенные типизированные векторы и неизвестные псевдонимы в AMF3 ещё не завершены.
++
+ ## 0.2638 — R09 · Нативные события жестов скрипта
+ 
+ FP10.1: GestureEvent, GesturePhase, TransformGestureEvent и

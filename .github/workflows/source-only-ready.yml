@@ -1,7 +1,7 @@
 # Copyright (c) 2026 bhgv
 # EN: Publish only the source tree tested with both native engines.
 # RU: Опубликовать только дерево исходников, проверенное с обоими движками.
-name: Verify exact String Vector and AMF3 aliases
+name: Verify explicit FP10.1 host gestures and shared FIFO
 on:
     push:
         branches: [source-only-v02572-prep]
@@ -21,13 +21,13 @@ jobs:
               id: candidate
               run: |
                   set -eu
-                  base=a7a4510f9765fb670c130acc5cd18c690db65fd6
+                  base=18553a5b54be4fbcac20b1fa1ecc344306140b72
                   cp tools/network-cmake310-transfer.diff "$RUNNER_TEMP/candidate.diff"
                   git fetch --no-tags --depth=1 https://github.com/bhgv/flashVM.git "$base"
                   git checkout --detach FETCH_HEAD
                   git apply --index "$RUNNER_TEMP/candidate.diff"
                   test "$(git rev-parse HEAD)" = "$base"
-                  test "$(cat flashVM/VERSION.txt)" = 0.2639
+                  test "$(cat flashVM/VERSION.txt)" = 0.2640
                   git diff --cached --check
                   # EN: Generation only refreshes checked-in source reference links.
                   # RU: Генерация обновляет лишь ссылки на исходники в документации.
@@ -113,14 +113,14 @@ jobs:
                       "$root/flashVM/examples/actionscript/swf10_shader_filter_layer_textures/ShaderFilterLayerTexturesMovie.as"
                   "$CMAKE" --build . --target flashvm_examples_embedding_movie_raster_poll_main -- -j4
                   "$CMAKE" -DFVM_RUFFLE_ASC_ROOT="$ruffle" .
-                  for target in avm2_container_versions avm2_worker_values avm2_api_profiles avm2_touch avm2_multitouch avm2_gesture_events avm2_string_vectors avm2_vector avm2_vector_amf avm2_vector_nested avm2_vector_methods avm2_vector_callbacks avm2_vector_collections avm2_vector_sort avm2_vector_splice avm2_dictionary_amf; do
+                  for target in avm2_container_versions avm2_worker_values avm2_api_profiles avm2_touch avm2_multitouch avm2_gesture_events avm2_host_gestures avm2_string_vectors avm2_vector avm2_vector_amf avm2_vector_nested avm2_vector_methods avm2_vector_callbacks avm2_vector_collections avm2_vector_sort avm2_vector_splice avm2_dictionary_amf; do
                       "$CMAKE" --build . --target "flashvm_tests_$target" -- -j4
                   done
                   "$CMAKE" --build . --target flashvm_examples_embedding_avm2_api_profile_main -- -j4
                   ./flashvm_examples_embedding_avm2_api_profile_main
                   "$CMAKE" --build . --target flashvm_examples_embedding_touch_input_main -- -j4
                   ./flashvm_examples_embedding_touch_input_main
-                  "$CTEST" -R '^flashvm_tests_avm2_(container_versions|worker_values|api_profiles|touch|touch_swf9|multitouch|multitouch_swf9|gesture_events|gesture_events_swf9|string_vectors|string_vectors_swf9|vector|vector_amf|vector_nested|vector_methods|vector_callbacks|vector_collections|vector_sort|vector_splice|dictionary_amf)$' -V
+                  "$CTEST" -R '^flashvm_tests_avm2_(container_versions|worker_values|api_profiles|touch|touch_swf9|multitouch|multitouch_swf9|gesture_events|gesture_events_swf9|host_gestures|host_gestures_swf9|string_vectors|string_vectors_swf9|vector|vector_amf|vector_nested|vector_methods|vector_callbacks|vector_collections|vector_sort|vector_splice|dictionary_amf)$' -V
                   python3 "$asc_dir/run_asc_trace.py" --runner "$PWD/flashvm_tests_avm2_touch" \
                       --ruffle "$ruffle" --swf-version 10 --optimized true --export-swf "$PWD/TouchMovie.swf" \
                       "$root/flashVM/examples/actionscript/swf10_touch/TouchMovie.as"
@@ -130,6 +130,14 @@ jobs:
                   ./flashvm_examples_embedding_mixed_input_main
                   ./flashvm_examples_embedding_touch_input_main "$PWD/TouchMovie.swf"
                   ./flashvm_examples_embedding_touch_input_main --queued "$PWD/TouchMovie.swf"
+                  python3 "$asc_dir/run_asc_trace.py" --runner "$PWD/flashvm_tests_avm2_host_gestures" \
+                      --ruffle "$ruffle" --swf-version 10 --optimized true --export-swf "$PWD/HostGestureMovie.swf" \
+                      "$root/flashVM/examples/actionscript/swf10_host_gestures/HostGestureMovie.as"
+                  "$CMAKE" --build . --target flashvm_examples_embedding_host_gestures_main -- -j4
+                  ./flashvm_examples_embedding_host_gestures_main
+                  ./flashvm_examples_embedding_host_gestures_main --queued
+                  ./flashvm_examples_embedding_host_gestures_main "$PWD/HostGestureMovie.swf"
+                  ./flashvm_examples_embedding_host_gestures_main --queued "$PWD/HostGestureMovie.swf"
                   "$CTEST" -R '^flashvm_examples_embedding_movie_raster_poll_main$' -V
                   for target in avm2_font_metrics_device font_fte_metrics text_layout_line_at; do
                       "$CMAKE" --build . --target "flashvm_tests_$target" -- -j4
@@ -158,7 +166,7 @@ jobs:
               run: |
                   set -eu
                   repo=https://github.com/bhgv/flashVM.git
-                  base=a7a4510f9765fb670c130acc5cd18c690db65fd6
+                  base=18553a5b54be4fbcac20b1fa1ecc344306140b72
                   expected="${{ needs.native.outputs.tree }}"
                   printf '%s\n' "$expected" | grep -Eq '^[0-9a-f]{40}$'
                   cp tools/network-cmake310-transfer.diff "$RUNNER_TEMP/network-cmake310-transfer.diff"
@@ -168,7 +176,7 @@ jobs:
                   git apply --index "$RUNNER_TEMP/network-cmake310-transfer.diff"
                   python3 flashVM/scripts/link_documentation_sources.py
                   git add -u
-                  test "$(cat flashVM/VERSION.txt)" = 0.2639
+                  test "$(cat flashVM/VERSION.txt)" = 0.2640
                   test "$(git write-tree)" = "$expected"
                   git diff --cached --check
                   git config core.hooksPath tools/git-hooks
@@ -192,7 +200,8 @@ jobs:
                   "$RUNNER_TEMP/pbj-filter-textures"
                   gcc -std=c90 -pedantic-errors -Wall -Wextra -Werror -fsyntax-only -IflashVM/include flashVM/examples/embedding/avm2_api_profile/main.c
                   gcc -std=c90 -pedantic-errors -Wall -Wextra -Werror -fsyntax-only -IflashVM/include flashVM/examples/embedding/touch_input/main.c
-                  printf '#include "flashvm/gesture_recognizer.h"\n#include "flashvm/input_queue.h"\n#include "flashvm/touch.h"\n#include "flashvm/avm2_api_profile.h"\n#include "flashvm/pbj_number_plan.h"\n#include "flashvm/graphics_shader.h"\n#include "flashvm/pbj_rgba.h"\n#include "flashvm/pbj_filter_render.h"\n#include "flashvm/pbj_filter_textures.h"\n#include "flashvm/movie_raster.h"\n' > "$RUNNER_TEMP/pbj-headers.c"
+                  gcc -std=c90 -pedantic-errors -Wall -Wextra -Werror -fsyntax-only -IflashVM/include flashVM/examples/embedding/host_gestures/main.c
+                  printf '#include "flashvm/gesture_recognizer.h"\n#include "flashvm/gesture_event.h"\n#include "flashvm/input_queue.h"\n#include "flashvm/touch.h"\n#include "flashvm/avm2_api_profile.h"\n#include "flashvm/pbj_number_plan.h"\n#include "flashvm/graphics_shader.h"\n#include "flashvm/pbj_rgba.h"\n#include "flashvm/pbj_filter_render.h"\n#include "flashvm/pbj_filter_textures.h"\n#include "flashvm/movie_raster.h"\n' > "$RUNNER_TEMP/pbj-headers.c"
                   gcc -std=c90 -pedantic-errors -fsyntax-only -IflashVM/include "$RUNNER_TEMP/pbj-headers.c"
                   g++ -x c++ -std=c++98 -pedantic-errors -fsyntax-only -IflashVM/include "$RUNNER_TEMP/pbj-headers.c"
                   gcc -std=c90 -pedantic-errors -Wall -Wextra -Werror -fsyntax-only -IflashVM/include flashVM/examples/embedding/movie_raster_poll/main.c
@@ -215,10 +224,10 @@ jobs:
                       for target in avm2_font_metrics_device font_fte_metrics text_layout_line_at; do
                           cmake --build . --target "flashvm_tests_$target" -- -j4
                       done
-                      for target in avm2_container_versions avm2_worker_values avm2_api_profiles avm2_touch avm2_multitouch avm2_gesture_events avm2_string_vectors avm2_vector avm2_vector_amf avm2_vector_nested avm2_vector_methods avm2_vector_callbacks avm2_vector_collections avm2_vector_sort avm2_vector_splice avm2_dictionary_amf; do
+                      for target in avm2_container_versions avm2_worker_values avm2_api_profiles avm2_touch avm2_multitouch avm2_gesture_events avm2_host_gestures avm2_string_vectors avm2_vector avm2_vector_amf avm2_vector_nested avm2_vector_methods avm2_vector_callbacks avm2_vector_collections avm2_vector_sort avm2_vector_splice avm2_dictionary_amf; do
                           cmake --build . --target "flashvm_tests_$target" -- -j4
                       done
-                      ctest -R '^flashvm_tests_avm2_(container_versions|worker_values|api_profiles|touch|touch_swf9|multitouch|multitouch_swf9|gesture_events|gesture_events_swf9|string_vectors|string_vectors_swf9|vector|vector_amf|vector_nested|vector_methods|vector_callbacks|vector_collections|vector_sort|vector_splice|dictionary_amf)$' -V
+                      ctest -R '^flashvm_tests_avm2_(container_versions|worker_values|api_profiles|touch|touch_swf9|multitouch|multitouch_swf9|gesture_events|gesture_events_swf9|host_gestures|host_gestures_swf9|string_vectors|string_vectors_swf9|vector|vector_amf|vector_nested|vector_methods|vector_callbacks|vector_collections|vector_sort|vector_splice|dictionary_amf)$' -V
                       python3 "$asc_dir/run_asc_trace.py" --runner "$PWD/flashvm_tests_avm2_touch" \
                           --ruffle "$ruffle" --swf-version 10 --optimized true --export-swf "$PWD/TouchMovie.swf" \
                           "$root/flashVM/examples/actionscript/swf10_touch/TouchMovie.as"
@@ -226,6 +235,14 @@ jobs:
                       ./flashvm_examples_embedding_touch_input_main --queued
                       ./flashvm_examples_embedding_touch_input_main "$PWD/TouchMovie.swf"
                       ./flashvm_examples_embedding_touch_input_main --queued "$PWD/TouchMovie.swf"
+                      python3 "$asc_dir/run_asc_trace.py" --runner "$PWD/flashvm_tests_avm2_host_gestures" \
+                          --ruffle "$ruffle" --swf-version 10 --optimized true --export-swf "$PWD/HostGestureMovie.swf" \
+                          "$root/flashVM/examples/actionscript/swf10_host_gestures/HostGestureMovie.as"
+                      cmake --build . --target flashvm_examples_embedding_host_gestures_main -- -j4
+                      ./flashvm_examples_embedding_host_gestures_main
+                      ./flashvm_examples_embedding_host_gestures_main --queued
+                      ./flashvm_examples_embedding_host_gestures_main "$PWD/HostGestureMovie.swf"
+                      ./flashvm_examples_embedding_host_gestures_main --queued "$PWD/HostGestureMovie.swf"
                       cmake --build . --target flashvm_examples_embedding_mixed_input_main -- -j4
                       ./flashvm_examples_embedding_mixed_input_main
                       ctest -R '^flashvm_tests_(font_fte_metrics|avm2_font_metrics_device|text_layout_line_at)$|^flashvm_fte_bidi_source$' -V
@@ -247,8 +264,8 @@ jobs:
                   python3 ide/tests/check_global_help.py "$RUNNER_TEMP/help"
                   git config user.name bhgv
                   git config user.email bhgv@bhgv.bhgv
-                  message='v0.2639 Add exact String vectors and AMF3 aliases'
-                  details='Share exact String and nested String specialization IDs, coercion, reflection and collection storage between both engines. Serialize object-vector class aliases through the context registry and honor the selected FP9 profile. Add source-only AS3 movie, byte-level and old-profile tests, RU/EN API tutorial and global help.'
+                  message='v0.2640 Deliver recognized FP10.1 host gestures through shared C API'
+                  details='Provide copied owner-thread gesture delivery and context capability declarations. Use the same scene dispatcher and FIFO for both engines; preserve legacy mouse mapping. Add typed capability snapshots, both stage coordinates, common input helpers, source-only C90/AS3 tutorials, API references and real native regressions.'
                   git commit -m "$message" -m "$details"
                   test "$(git rev-parse HEAD^{tree})" = "$expected"
                   validated=$(git rev-parse HEAD)
