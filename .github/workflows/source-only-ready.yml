@@ -1,7 +1,7 @@
 # Copyright (c) 2026 bhgv
-# EN: Publish the identical checked bidirectional text tree after ARM64 validation.
-# RU: Опубликовать идентичное проверенное дерево bidi-текста после проверки ARM64.
-name: Verify canonical PBJ ANY and ALL reductions on native ARM64
+# EN: Publish only the source tree tested with both native engines.
+# RU: Опубликовать только дерево исходников, проверенное с обоими движками.
+name: Verify independent AVM2 API profiles and native worker replay
 on:
     push:
         branches: [source-only-v02572-prep]
@@ -21,13 +21,13 @@ jobs:
               id: candidate
               run: |
                   set -eu
-                  base=669ea375702adb8adbd0f5d8b1f27292b68ba09f
+                  base=ed706b062aec9f43c4e1052a00fbc3605c340a60
                   cp tools/network-cmake310-transfer.diff "$RUNNER_TEMP/candidate.diff"
                   git fetch --no-tags --depth=1 https://github.com/bhgv/flashVM.git "$base"
                   git checkout --detach FETCH_HEAD
                   git apply --index "$RUNNER_TEMP/candidate.diff"
                   test "$(git rev-parse HEAD)" = "$base"
-                  test "$(cat flashVM/VERSION.txt)" = 0.2633
+                  test "$(cat flashVM/VERSION.txt)" = 0.2634
                   git diff --cached --check
                   # EN: Generation only refreshes checked-in source reference links.
                   # RU: Генерация обновляет лишь ссылки на исходники в документации.
@@ -39,7 +39,8 @@ jobs:
                   # EN: Read-only inventory for separate SWF/API profile work (R02/R09).
                   # RU: Инвентаризация только чтения для разделения профилей SWF/API (R02/R09).
                   git grep -n -e 'native_version_allowed' -e 'swf10_native' -- flashVM/src || true
-                  git grep -n -e 'swf_version =' -e 'swf_version(' -- flashVM/src/avm2 flashVM/src/core flashVM/src/swf || true
+                  git grep -n -e 'swf_version =' -e 'swf_version(' -e 'api_profile' -- flashVM/src/avm2 flashVM/src/core flashVM/src/swf || true
+                  git grep -n -e 'read_core_member(' -e 'movie_version =' -e 'FVM_AsyncWorkerSetup' -- flashVM/src || true
                   sudo apt-get update
                   sudo apt-get install -y build-essential python3-fonttools python3-pil default-jre-headless ninja-build
                   for source in flashVM/tests/pbj*.c; do
@@ -110,6 +111,12 @@ jobs:
                       "$root/flashVM/examples/actionscript/swf10_shader_filter_layer_textures/ShaderFilterLayerTexturesMovie.as"
                   "$CMAKE" --build . --target flashvm_examples_embedding_movie_raster_poll_main -- -j4
                   "$CMAKE" -DFVM_RUFFLE_ASC_ROOT="$ruffle" .
+                  for target in avm2_container_versions avm2_worker_values avm2_api_profiles; do
+                      "$CMAKE" --build . --target "flashvm_tests_$target" -- -j4
+                  done
+                  "$CMAKE" --build . --target flashvm_examples_embedding_avm2_api_profile_main -- -j4
+                  ./flashvm_examples_embedding_avm2_api_profile_main
+                  "$CTEST" -R '^flashvm_tests_avm2_(container_versions|worker_values|api_profiles)$' -V
                   "$CTEST" -R '^flashvm_examples_embedding_movie_raster_poll_main$' -V
                   for target in avm2_font_metrics_device font_fte_metrics text_layout_line_at; do
                       "$CMAKE" --build . --target "flashvm_tests_$target" -- -j4
@@ -138,7 +145,7 @@ jobs:
               run: |
                   set -eu
                   repo=https://github.com/bhgv/flashVM.git
-                  base=669ea375702adb8adbd0f5d8b1f27292b68ba09f
+                  base=ed706b062aec9f43c4e1052a00fbc3605c340a60
                   expected="${{ needs.native.outputs.tree }}"
                   printf '%s\n' "$expected" | grep -Eq '^[0-9a-f]{40}$'
                   cp tools/network-cmake310-transfer.diff "$RUNNER_TEMP/network-cmake310-transfer.diff"
@@ -148,7 +155,7 @@ jobs:
                   git apply --index "$RUNNER_TEMP/network-cmake310-transfer.diff"
                   python3 flashVM/scripts/link_documentation_sources.py
                   git add -u
-                  test "$(cat flashVM/VERSION.txt)" = 0.2633
+                  test "$(cat flashVM/VERSION.txt)" = 0.2634
                   test "$(git write-tree)" = "$expected"
                   git diff --cached --check
                   git config core.hooksPath tools/git-hooks
@@ -170,7 +177,8 @@ jobs:
                   "$RUNNER_TEMP/pbj-filter-render"
                   gcc -std=c90 -pedantic-errors -Wall -Wextra -Werror -IflashVM/include flashVM/src/capi/pbj*.c flashVM/examples/embedding/pbj_filter_textures/main.c -lm -o "$RUNNER_TEMP/pbj-filter-textures"
                   "$RUNNER_TEMP/pbj-filter-textures"
-                  printf '#include "flashvm/pbj_number_plan.h"\n#include "flashvm/graphics_shader.h"\n#include "flashvm/pbj_rgba.h"\n#include "flashvm/pbj_filter_render.h"\n#include "flashvm/pbj_filter_textures.h"\n#include "flashvm/movie_raster.h"\n' > "$RUNNER_TEMP/pbj-headers.c"
+                  gcc -std=c90 -pedantic-errors -Wall -Wextra -Werror -fsyntax-only -IflashVM/include flashVM/examples/embedding/avm2_api_profile/main.c
+                  printf '#include "flashvm/avm2_api_profile.h"\n#include "flashvm/pbj_number_plan.h"\n#include "flashvm/graphics_shader.h"\n#include "flashvm/pbj_rgba.h"\n#include "flashvm/pbj_filter_render.h"\n#include "flashvm/pbj_filter_textures.h"\n#include "flashvm/movie_raster.h"\n' > "$RUNNER_TEMP/pbj-headers.c"
                   gcc -std=c90 -pedantic-errors -fsyntax-only -IflashVM/include "$RUNNER_TEMP/pbj-headers.c"
                   g++ -x c++ -std=c++98 -pedantic-errors -fsyntax-only -IflashVM/include "$RUNNER_TEMP/pbj-headers.c"
                   gcc -std=c90 -pedantic-errors -Wall -Wextra -Werror -fsyntax-only -IflashVM/include flashVM/examples/embedding/movie_raster_poll/main.c
@@ -193,6 +201,10 @@ jobs:
                       for target in avm2_font_metrics_device font_fte_metrics text_layout_line_at; do
                           cmake --build . --target "flashvm_tests_$target" -- -j4
                       done
+                      for target in avm2_container_versions avm2_worker_values avm2_api_profiles; do
+                          cmake --build . --target "flashvm_tests_$target" -- -j4
+                      done
+                      ctest -R '^flashvm_tests_avm2_(container_versions|worker_values|api_profiles)$' -V
                       ctest -R '^flashvm_tests_(font_fte_metrics|avm2_font_metrics_device|text_layout_line_at)$|^flashvm_fte_bidi_source$' -V
                       python3 "$asc_dir/run_asc_trace.py" --runner "$PWD/flashvm_tests_avm2_font_metrics_device" \
                           --ruffle "$ruffle" --swf-version 10 "$root/flashVM/examples/actionscript/swf10_font_metrics/DeviceMetricsMovie.as"
@@ -212,8 +224,8 @@ jobs:
                   python3 ide/tests/check_global_help.py "$RUNNER_TEMP/help"
                   git config user.name bhgv
                   git config user.email bhgv@bhgv.bhgv
-                  message='v0.2633 Add canonical PBJ ANY and ALL boolean reductions'
-                  details='Admit canonical bool2 to bool4 reductions in the shared C90 decoder and interpreter, validate every swizzled read and preserve aliased destinations until success. Add exhaustive truth tables, atomic refusal and C and real SWF examples in both execution modes. Update RU and EN references.'
+                  message='v0.2634 Separate AVM2 native name profiles from SWF container versions'
+                  details='Add an ABI-compatible context selection, keep the same gate for ABC admission and reflection, retain selections in mixed movie plans and worker replay, and test actual ASC-built SWF 9/10 with native and interpreter dispatch. Document the restricted name-catalogue scope in RU and EN.'
                   git commit -m "$message" -m "$details"
                   test "$(git rev-parse HEAD^{tree})" = "$expected"
                   validated=$(git rev-parse HEAD)
