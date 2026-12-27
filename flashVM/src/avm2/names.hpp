@@ -386,7 +386,11 @@ enum GlobalNative
     NativeVectorStage3D, /* EN: Fixed plane list type. RU: Тип списка плоскостей. */
     NativeContext3DRenderMode, /* EN: Mode constants. RU: Константы режима. */
     NativeVertexBuffer3D, /* EN: Managed vertex buffer. RU: Буфер вершин. */
-    NativeIndexBuffer3D /* EN: Managed index buffer. RU: Буфер индексов. */
+    NativeIndexBuffer3D, /* EN: Managed index buffer. RU: Буфер индексов. */
+    NativeTextureBase, /* EN: Abstract texture base. RU: Базовая текстура. */
+    NativeTexture, /* EN: Managed 2D texture. RU: Двумерная текстура. */
+    NativeCubeTexture, /* EN: Managed cube texture. RU: Кубическая текстура. */
+    NativeContext3DTextureFormat /* EN: Texture format constants. RU: Константы формата. */
 };
 
 

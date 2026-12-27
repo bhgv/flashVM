@@ -57,6 +57,22 @@ FVM_Result call_stage3d_buffer(FVM_Object &handle, GlobalNative id, const FVM_Va
     fvm_detail::vector<FVM_Value> &values, FVM_Value &out, FVM_ExecutionWorkScope &work);
 
 
+/* EN: Maximum texture method arity; return NO_METHOD for unrelated names.
+ * RU: Максимальная арность метода текстуры; NO_METHOD для других имён. */
+size_t stage3d_texture_arity(GlobalNative id, const FVM_Value &name);
+
+
+/* EN: Minimum required argument count of an admitted texture call.
+ * RU: Минимальное число аргументов допущенного вызова текстуры. */
+size_t stage3d_texture_minimum(GlobalNative id, const FVM_Value &name);
+
+
+/* [GC:] EN: Execute a rooted texture operation with the owner's work budget.
+ * RU: Выполнить удерживаемую операцию текстуры в бюджете владельца. */
+FVM_Result call_stage3d_texture(FVM_Object &handle, GlobalNative id, const FVM_Value &name,
+    fvm_detail::vector<FVM_Value> &values, FVM_Value &out, FVM_ExecutionWorkScope &work);
+
+
 /* EN: Borrow a device only for the exact published, live context.
  * RU: Заимствовать устройство только для точного живого контекста. */
 FVM_GraphicsDevice *context3d_live(FVM_Object &handle);

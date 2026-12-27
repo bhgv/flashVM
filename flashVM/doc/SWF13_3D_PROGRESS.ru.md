@@ -4,6 +4,14 @@
 
 [English](SWF13_3D_PROGRESS.md) · [Роадмап R01–R55](SWF13_3D_ROADMAP.ru.md)
 
+## 0.2688 — R14 · Текстуры AS3 (staging)
+
+[Текстуры AS3](AVM2_STAGE3D_TEXTURES.ru.md) · [Layout](FVM_GRAPHICS_TEXTURE_LAYOUT.ru.md). Управляемые Texture/CubeTexture, загрузка BitmapData и BGRA ByteArray, проверка точного размера mip-цепочки, общий C API и запись владения. ATF, сэмплинг, render-to-texture, premultiplied-alpha и GPU не завершены.
+
+## 0.2687 — Подготовка R17 · общий Cogl и закреплённые графические исходники
+
+[Архитектура](GRAPHICS_BACKEND_CHOICES.ru.md) · [Исходники](../../external/graphics/README.ru.md). Закреплены bgfx/bx/bimg и offline-проверка C99-заголовка в CMake 3.10.3. Нет линковки GPU-библиотеки или приёмки R17; R14 открыт.
+
 ## 0.2686 — R55 · Локальная таблица C API v1
 
 [API](NATIVE_API.ru.md) · [Туториал C89](../examples/extending/native_api/README.ru.md). Согласование версии и точного размера; переиспользование действующих callback, стека и корней GC. Нет загрузчика, выгрузки, ANE/FRE или удалённого ABI.

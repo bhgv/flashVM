@@ -101,6 +101,7 @@ bool loader_instance(FVM_Context *context, Type type, const FVM_Value &value)
         return kind == FVM_RESOURCE_AVM2_EVENT_DISPATCHER || kind == FVM_RESOURCE_AVM2_LOADER_INFO ||
             kind == FVM_RESOURCE_AVM2_TIMER || record_value_id(context, value) == NativeContextMenuItem ||
             library_base(library_value_id(context, value)) == NativeEventDispatcher ||
+            library_instance(context, value, TextureBaseType) ||
             loader_instance(context, DisplayObjectType, value);
     case GraphicsType:
         return graphics_owner(context, value) != 0;

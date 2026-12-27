@@ -26,10 +26,45 @@ for a limited existing 2D path, never to claim full Stage3D.
 | [OpenGL ES](https://www.khronos.org/opengles/) | Embedded/mobile GPU API | Android/embedded programmable path; actual versions/extensions must be probed. |
 | [Vulkan](https://www.khronos.org/vulkan/) | Explicit GPU API | A separately tested advanced provider; owns synchronization, resources and presentation. |
 | [Cogl](https://gitlab.gnome.org/Archive/cogl) | Graphics abstraction used by Clutter | Natural first choice for the existing Clutter3D frontend; reuse its context and resource ownership. |
-| [bgfx](https://bkaradzic.github.io/bgfx/) | Cross-API rendering library with C interface | Candidate independent Stage3D GPU provider for OpenGL, GLES, Vulkan and other backends; validate its native build and shader toolchain separately. |
-| [Diligent Engine](https://github.com/DiligentGraphics/DiligentEngine) | Modern rendering abstraction | Candidate if advanced explicit GPU features justify its modern C++ dependency/build; wrap, do not impose modern C++ on the VM. |
-| [ANGLE](https://chromium.googlesource.com/angle/angle) | GLES/EGL implementation over other APIs | Optional GLES-compatible translation path, including Vulkan where built and supported. Does not expose a general Vulkan/desktop GL abstraction to Cogl. |
+| [bgfx](https://bkaradzic.github.io/bgfx/) | Cross-API rendering library with C interface | Accepted optional lower-level provider for the common Cogl adapter and Stage3D. C99 API; implementation is C++20 at the selected pin. |
+| [Diligent Engine](https://github.com/DiligentGraphics/DiligentEngine) | Modern rendering abstraction | Ideas for layouts, barriers and resource management; do not add the whole dependency yet. |
+| [ANGLE](https://chromium.googlesource.com/angle/angle) | GLES/EGL implementation over other APIs | Accepted optional GLES-compatible translation path, including Vulkan where built and supported. Does not expose a general Vulkan/desktop GL abstraction to Cogl. |
 | [Zink](https://docs.mesa3d.org/drivers/zink.html) | Mesa Gallium OpenGL driver over Vulkan | Transparent platform GL driver choice; not a new FlashVM command interface. |
+
+## Extend Cogl once
+
+Preserve the public C Cogl API: CoglRenderer, CoglContext, CoglFramebuffer,
+CoglTexture, CoglPipeline and CoglBuffer. Clutter remains the scene layer.
+Keep existing GL/GLES drivers; ANGLE replaces the EGL/GLES implementation,
+not the Clutter scene. Zink, where provided, replaces the platform GL driver.
+For bgfx, build **one** new command/resource adapter instead of separate
+Cogl implementations of Vulkan, Metal and Direct3D. Do not assume it is
+equivalent to GL: Cogl has GL-specific snippets, pipeline caches and direct
+GL calls. First separate common resource/render-pass/shader/synchronization
+operations, retain GL-only extensions conditionally and probe actual caps.
+
+One AGAL path: validated common IR to GLSL/ESSL or the provider's target
+shader format. Reuse useful ideas from other libraries: pipeline caches,
+descriptor bindings, barriers and lifetimes; reuse licensed sources with
+provenance only when actually needed. Consider SPIRV-Tools/SPIRV-Cross
+and Vulkan Memory Allocator optionally for the respective provider, not a
+second engine for one algorithm. The existing FlashVM CPU provider is the
+independent reference; bgfx NOP is not a software renderer. C-only
+consumers must still build without the C++ runtime; modern C++ stays
+inside explicitly chosen providers.
+
+## Source-first builds
+
+[Common graphics source group](../../external/graphics/README.md).
+Pin Cogl/Clutter, bgfx/bx/bimg, ANGLE and necessary transitive dependencies
+under external. Build from sources under the common CMake 3.10 driver;
+no default installed SDK discovery or build-time downloads. The old Cogl
+Autotools and ANGLE GN/Ninja steps must be isolated under CMake orchestration,
+not general VM requirements. The compatible bgfx source group is pinned;
+the C99 API compiles, but its implementation is not C and is not built yet.
+ANGLE is not imported yet. System GL/EGL/Vulkan drivers and platform SDKs
+remain the host boundary; probe devices at startup and then choose a
+provider, never infer success from loader presence alone.
 
 ## Integration rules
 

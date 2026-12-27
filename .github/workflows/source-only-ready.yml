@@ -1,7 +1,7 @@
 # Copyright (c) 2026 bhgv
 # EN: Verify R13 Stage3D and earlier graphics/AVM2 regressions on x86-64 and ARM64.
 # RU: Проверить Stage3D R13 и прежние регрессии графики/AVM2 на x86-64 и ARM64.
-name: R55 native API and cumulative R14/R53 checks
+name: R14 guest textures and cumulative R55 checks
 on:
     push:
         branches: [source-only-v02572-prep]
@@ -25,11 +25,11 @@ jobs:
               id: candidate
               run: |
                   set -eu
-                  base=bae2e43dd1f96a527900121e7235afae6677b4e8
+                  base=089486df9ade50ff58bbbeb8f779e694621a9784
                   git fetch --no-tags --depth=1 https://github.com/bhgv/flashVM.git "$base"
                   git rm .github/workflows/source-only-ready.yml
                   git diff --cached "$base" --check
-                  test "$(cat flashVM/VERSION.txt)" = 0.2686
+                  test "$(cat flashVM/VERSION.txt)" = 0.2688
                   python3 tools/test_source_only.py
                   python3 tools/check_source_only.py
                   if ! python3 flashVM/scripts/link_documentation_sources.py --check; then
@@ -38,7 +38,7 @@ jobs:
                       git diff -- flashVM/doc flashVM/examples flashVM/README.md flashVM/README.ru.md
                       exit 1
                   fi
-                  test "$(git write-tree)" = 3d03f5d61e036d1aefe144a2dfd48bab0266b352
+                  test "$(git write-tree)" = f2a46576ec2e55f813ab41fa67db18a8b1ee588f
                   echo "tree=$(git write-tree)" >> "$GITHUB_OUTPUT"
                   sudo apt-get update
                   sudo apt-get install -y build-essential python3-fonttools python3-pil default-jre-headless ninja-build liblzma-dev
@@ -57,7 +57,7 @@ jobs:
                   make -j4
                   echo "CMAKE=$PWD/bin/cmake" >> "$GITHUB_ENV"
                   echo "CTEST=$PWD/bin/ctest" >> "$GITHUB_ENV"
-            - name: Test R55 native table, GC, callback dispatch and prior regressions
+            - name: Test managed R14 textures, R55 native table and prior regressions
               run: |
                   set -euo pipefail
                   root="$PWD"

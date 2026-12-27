@@ -3,12 +3,13 @@ placement 3 4 false
 pending true
 created 1 true true
 geometry true true 2 1 7
+textures true true true true 2 true 9
 red true true
 created 2 true true
 green true
 created 3 true true
-disposed true true true true
+disposed true true true true true
 created 4 true true
-blue true true true
+blue true true true true
 created 5 true true
 stopped true

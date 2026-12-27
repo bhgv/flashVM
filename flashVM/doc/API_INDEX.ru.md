@@ -7,12 +7,14 @@
 [Хранилище текстур RGBA8](GRAPHICS_TEXTURE.ru.md).
 
 [Выбор графических провайдеров](GRAPHICS_BACKEND_CHOICES.ru.md).
+[Графические зависимости из исходников](../../external/graphics/README.ru.md).
 
 - Graphics device / Графическое устройство: [EN](GRAPHICS_DEVICE.md) / [RU](GRAPHICS_DEVICE.ru.md).
 - Graphics device submit / Пакет команд: [EN](FVM_GRAPHICS_DEVICE_SUBMIT.md) / [RU](FVM_GRAPHICS_DEVICE_SUBMIT.ru.md).
 - Typed graphics buffers / Типизированные буферы графики: [create](FVM_GRAPHICS_BUFFER_CREATE_TYPED.ru.md) · [info](FVM_GRAPHICS_BUFFER_INFO.ru.md) · [upload](FVM_GRAPHICS_BUFFER_UPLOAD_ELEMENTS.ru.md).
 - Stage3D and Context3D software lifecycle / Жизненный цикл Stage3D: [EN](AVM2_STAGE3D.md) / [RU](AVM2_STAGE3D.ru.md).
 - [Буферы геометрии AS3](AVM2_STAGE3D_BUFFERS.ru.md).
+- [Текстуры AS3](AVM2_STAGE3D_TEXTURES.ru.md).
 - Stage3D host info and readback / Снимки хоста: [info](FVM_STAGE3D_INFO.ru.md) · [readback](FVM_STAGE3D_READBACK.ru.md).
 - Graphics pipeline state / Состояние pipeline: [EN](FVM_GRAPHICS_DEVICE_SET_PIPELINE.md) / [RU](FVM_GRAPHICS_DEVICE_SET_PIPELINE.ru.md).
 - MovieClip.isPlaying / GraphicsPath.cubicCurveTo: [EN](AVM2_TIMELINE_PATHS.md) / [RU](AVM2_TIMELINE_PATHS.ru.md).

@@ -26,6 +26,12 @@ option(FVM_BUILD_EXAMPLES "Build embedding and extension examples" ON)
 option(FVM_BUILD_REFERENCE_RUNNER "Build the SWF action/root-timeline trace comparison runner" OFF)
 include(cmake/BuildDefinitions.cmake)
 include(../external/Dependencies.cmake)
+# EN: Optional compile-only C99 admission; never link bgfx into the VM here.
+# RU: Необязательная проверка C99; bgfx здесь не линкуется с VM.
+option(FVM_BUILD_BGFX_C_API_CHECK "Compile the pinned bgfx C99 header probe" OFF)
+if(FVM_BUILD_BGFX_C_API_CHECK)
+    fvm_add_external(graphics fvm_graphics_bgfx_c_api_check)
+endif()
 option(FVM_ENABLE_RENDER "Require a raster backend" OFF)
 if(FVM_ENABLE_RENDER AND NOT FVM_ENABLE_AGG AND NOT FVM_ENABLE_CAIRO)
     message(FATAL_ERROR "FVM_ENABLE_RENDER requires GRAPHICS_AGG or GRAPHICS_CAIRO in DEFS.txt")

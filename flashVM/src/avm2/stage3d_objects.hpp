@@ -68,6 +68,11 @@ FVM_Result write_stage3d(FVM_Object &handle, GlobalNative id, const FVM_Value &n
 FVM_Result read_stage3d_mode(const FVM_Value &name, FVM_Value &out);
 
 
+/* EN: Read base-profile texture format constants; only bgra is implemented.
+ * RU: Прочитать константы форматов базового профиля; реализован только bgra. */
+FVM_Result read_stage3d_texture_format(const FVM_Value &name, FVM_Value &out);
+
+
 /* [GC:] EN: Execute one supported method on a rooted owner-local handle.
  * RU: Выполнить один поддержанный метод на удерживаемом объекте владельца. */
 FVM_Result call_stage3d(FVM_Object &handle, GlobalNative id, const FVM_Value &name,

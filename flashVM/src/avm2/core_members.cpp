@@ -4,6 +4,7 @@
  */
 #include "amf_contracts.hpp"
 #include "native_library.hpp"
+#include "stage3d_objects.hpp"
 #include "content_element.hpp"
 #include "fte_config.hpp"
 #include "fte_line_display.hpp"

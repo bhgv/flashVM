@@ -62,7 +62,11 @@ const LibraryClass &class_entry(GlobalNative id)
      * RU: Записи реестра могут добавляться за пределами непрерывных диапазонов. */
     /* EN: The old indexed ranges end before appended input classes.
      * RU: Прежние индексируемые диапазоны до новых классов ввода. */
-    const size_t count = sizeof(LibraryClasses) / sizeof(*LibraryClasses) - 12U;
+    const size_t count = sizeof(LibraryClasses) / sizeof(*LibraryClasses) - 16U;
+    if (id >= NativeTextureBase && id <= NativeContext3DTextureFormat)
+    {
+        return LibraryClasses[count + 12U + id - NativeTextureBase];
+    }
     if (id == NativeVertexBuffer3D || id == NativeIndexBuffer3D)
     {
         return LibraryClasses[count + (id == NativeVertexBuffer3D ? 10U : 11U)];
@@ -173,7 +177,8 @@ bool library_name(const FVM_Value &name, unsigned int packages, Name &out)
 /* EN/RU: See native_library.hpp. / См. native_library.hpp. */
 bool library_class(GlobalNative id)
 {
-    return id == NativeVertexBuffer3D || id == NativeIndexBuffer3D ||
+    return (id >= NativeTextureBase && id <= NativeContext3DTextureFormat) ||
+        id == NativeVertexBuffer3D || id == NativeIndexBuffer3D ||
         id == NativeStage3D || id == NativeContext3D || id == NativeContext3DRenderMode ||
         id == NativeMicrophoneEnhancedOptions || id == NativeMicrophoneEnhancedMode ||
         id == NativeStageVideo || id == NativeMouseCursorData || id == NativeMouseCursor || id == NativeMultitouch || id == NativeMultitouchInputMode ||
@@ -246,7 +251,11 @@ GlobalNative library_base(GlobalNative id)
     case NativeStageVideo:
     case NativeStage3D:
     case NativeContext3D:
+    case NativeTextureBase:
         return NativeEventDispatcher;
+    case NativeTexture:
+    case NativeCubeTexture:
+        return NativeTextureBase;
     case NativeShaderFilter:
         return NativeBitmapFilter;
     case NativeNewObjectSample:
@@ -261,7 +270,8 @@ GlobalNative library_base(GlobalNative id)
 /* EN/RU: See native_library.hpp. / См. native_library.hpp. */
 bool library_reference(Type type)
 {
-    return type == VertexBuffer3DType || type == IndexBuffer3DType ||
+    return type == TextureBaseType || type == TextureType || type == CubeTextureType ||
+        type == VertexBuffer3DType || type == IndexBuffer3DType ||
         type == Stage3DType || type == Context3DType || type == MicrophoneEnhancedOptionsType || type == StageVideoType || type == StageVideoAvailabilityType || type == MouseCursorDataType || type == GraphicsShaderFillType || (type >= ShaderType && type <= ShaderFilterType) || (type >= FontMetricsType && type <= TextBlockType) || (type >= FontDescriptionType && type <= GraphicElementType) || (type >= NamespaceValueType && type <= ProductManagerType) ||
         (type >= ActionScriptVersionType && type <= ObjectEncodingType) || type == IMEType ||
         (type >= GraphicsPathType && type <= IGraphicsFillType) || (type >= GraphicsBitmapFillType && type <= IGraphicsStrokeType);
@@ -300,6 +310,7 @@ bool library_instance(FVM_Context *context, const FVM_Value &receiver, Type type
             amf_implements(context, receiver, type);
     }
     return id != NoNative && (library_type(id) == type || (type == XmlNodeType && id == NativeXmlDocument) ||
+        (type == TextureBaseType && library_base(id) == NativeTextureBase) ||
         (type == SampleType && library_base(id) == NativeSample) ||
         (type == ContentElementType && library_base(id) == NativeContentElement) ||
         (type == TextJustifierType && library_base(id) == NativeTextJustifier));

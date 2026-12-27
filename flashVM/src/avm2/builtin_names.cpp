@@ -74,6 +74,10 @@ unsigned int package_flags(unsigned int kind, const FVM_Value &uri)
         {
             return Display3DPackage;
         }
+        if (matches(uri, "flash.display3D.textures", sizeof("flash.display3D.textures") - 1))
+        {
+            return TexturesPackage;
+        }
         if (matches(uri, "flash.events", sizeof("flash.events") - 1))
         {
             return EventsPackage;

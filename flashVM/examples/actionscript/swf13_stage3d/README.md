@@ -8,6 +8,7 @@ a previous context so we can detect whether recreation wrongly revives it.
 
 
 [AS3 geometry buffers](../../../doc/AVM2_STAGE3D_BUFFERS.md). The example also checks native buffer bytes, rejected uploads, GC and stale tokens after disposal.
+[AS3 textures](../../../doc/AVM2_STAGE3D_TEXTURES.md) adds separate mip and cube-face checks.
 
 ## Build and run
 
@@ -40,6 +41,7 @@ movie and C host snapshots.
   performs its owner render boundary; only then does the first event arrive.
 - Configure 4 × 3 pixels, no depth/stencil or multisampling. Clear red, present,
   then clear green without presenting. The host sees all 12 red pixels. Out-of-range components clamp; a rejected depth-enabled reconfiguration leaves the original buffer intact.
+- Create 2D and cube textures from Context3D, upload 2 × 2 BitmapData and one BGRA pixel from ByteArray offset 1. Mutate the sources; the native bytes must survive. Verify nine rejections, zero-filled untouched faces and GC of a temporary texture.
 - On the next event, the same Context3D presents green. Dispose with recreation
   on the third event; host info and readback report NOT_FOUND. The fourth event
   contains a different object, renders blue; the old object's driverInfo is
@@ -51,7 +53,7 @@ movie and C host snapshots.
 For real embedding, call [fvm_stage_prepare_render](../../../doc/FVM_STAGE_PREPARE_RENDER.md)
 outside guest execution, then [info](../../../doc/FVM_STAGE3D_INFO.md) and
 [readback](../../../doc/FVM_STAGE3D_READBACK.md). Do not use the example as a
-claim of GPU acceleration: depth, shaders, textures, triangles and composition
+claim of GPU acceleration: depth, shaders, texture sampling, triangles and composition
 still require the following roadmap stages.
 
 <!-- source-links:start -->

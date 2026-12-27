@@ -84,6 +84,18 @@ static FVM_Result layout(unsigned int width, unsigned int height,
 }
 
 
+/* EN/RU: Contract/Договор — graphics_texture.h. */
+FVM_API FVM_Result fvm_graphics_texture_layout(unsigned int width, unsigned int height,
+    unsigned int faces, unsigned int levels, FVM_GraphicsTextureInfo *out)
+{
+    if (!out || out->struct_size != sizeof(*out))
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    return layout(width, height, faces, levels, out);
+}
+
+
 /* EN: Borrow only a live same-device texture, not an ordinary buffer.
  * RU: Заимствовать только живую текстуру своего устройства, не обычный буфер. */
 static DeviceBuffer *texture_entry(FVM_GraphicsDevice *device, FVM_GraphicsHandle handle)
@@ -134,7 +146,8 @@ FVM_API FVM_Result fvm_graphics_texture_create(FVM_GraphicsDevice *device,
     {
         return FVM_INVALID_ARGUMENT;
     }
-    result = layout(width, height, faces, levels, &info);
+    info.struct_size = sizeof(info);
+    result = fvm_graphics_texture_layout(width, height, faces, levels, &info);
     if (result != FVM_OK)
     {
         return result;

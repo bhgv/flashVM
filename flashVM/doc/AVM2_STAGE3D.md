@@ -3,6 +3,7 @@
 [Русский](AVM2_STAGE3D.ru.md) · [Graphics device ABI](GRAPHICS_DEVICE.md) · [Runnable AS3 tutorial](../examples/actionscript/swf13_stage3d/README.md)
 
 [AS3 geometry buffers](AVM2_STAGE3D_BUFFERS.md)
+[AS3 textures](AVM2_STAGE3D_TEXTURES.md).
 
 ## Architecture
 
@@ -57,7 +58,7 @@ are introduced.
 
 The one-plane limit and CPU backend are explicit portable FlashVM decisions,
 not a claim of Adobe desktop GPU equivalence. There is no triangle drawing,
-AGAL, texture guest API, depth/stencil attachment,
+AGAL, shader texture sampling, depth/stencil attachment,
 hardware driver, Stage compositing, or physical GPU verification here.
 Other historical profiles and later profile arguments remain in their roadmap
 stages. The new host readback is a FlashVM extension, not an Adobe API.
