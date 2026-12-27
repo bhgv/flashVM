@@ -4,6 +4,20 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2643 — R10 · Standard cursor requests
+
+MouseCursor and Mouse.cursor are admitted from profile 10.0. Shape,
+visibility and persistent pointer capability are separate context C API
+state. supportsCursor from 10.1 reports the host declaration;
+supportsNativeCursor from 10.2 is false for now. Member admission follows
+the calling plan; an invalid shape leaves the request unchanged. Source
+AS3 tests use both engines; C90 demonstrates independent contexts
+without window SDKs.
+[Contract](AVM2_MOUSE_CURSOR.md) · [AS3](../examples/actionscript/swf10_mouse_cursor/README.md) · [C](../examples/embedding/cursor_state/README.md).
+
+R10 is open: SDL application, automatic shape selection by target,
+MouseCursorData, custom registration/animation, StageVideo and enhanced microphone.
+
 ## 0.2642 — R10 · SWF 11/12 containers and FP10.2/10.3 levels
 
 FWS/CWS 11/12 admit the existing verified AVM2 subset. The declaring
@@ -13,6 +27,8 @@ independent plans. ABI 4 is unchanged. Regressions: 192 independent
 plan combinations, 384 real AS3 FWS/CWS cases in both engines; rejected
 SWF 13 and truncated CWS leave the active root unchanged.
 [API](AVM2_API_PROFILE.md) · [C](../examples/embedding/avm2_api_profile/README.md) · [AS3](../examples/actionscript/swf10_api_profile/README.md).
+
+[CI 52096639549](https://github.com/bhgv/flashVM/actions/runs/52096639549): 337 passed CTest on each x86-64/ARM64, one worker_domains skip each; 384 source AS3 cases and 192 plan combinations, native JIT and ARM64 CMake 3.10.3. [Commit 807090ca](https://github.com/bhgv/flashVM/commit/807090ca02fc362c554554ee5290cb28308e7622) verified in master.
 
 R10 remains open: new StageVideo, MouseCursorData, enhanced microphone
 and actual host adapters. AVM1 admission is not extended.

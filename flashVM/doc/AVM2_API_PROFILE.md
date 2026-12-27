@@ -30,6 +30,9 @@ The 10.1 catalogue extends 10.0 with [TouchEvent](AVM2_TOUCH_EVENT.md) and
 existing SWF 10 behavior. The 10.2/10.3 catalogues currently expose the
 implemented 10.1 names; new native classes will be added separately.
 
+[MouseCursor and Mouse.cursor](AVM2_MOUSE_CURSOR.md) belong to the 10.0
+catalogue; supportsCursor / supportsNativeCursor are versioned separately.
+
 - `fvm_context_set_avm2_api_profile(context, profile)`: owner-thread only,
   before a canonical movie, live AVM2 domain or active task/import exists.
   Returns [FVM_OK](../include/flashvm/flashvm.h#L44) or [FVM_INVALID_ARGUMENT](../include/flashvm/flashvm.h#L47). Failure preserves the selection.

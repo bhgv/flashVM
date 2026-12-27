@@ -16,6 +16,7 @@
 #include "xml_settings.hpp"
 #include "host_bindings.hpp"
 #include "library_host.hpp"
+#include "library_cursor.hpp"
 #include "library_services.hpp"
 #include "display_options.hpp"
 #include "library_values.hpp"
@@ -236,6 +237,14 @@ FVM_Result write_library_member(FVM_Context *context, const FVM_Value &receiver,
 {
     const GlobalNative id = library_value_id(context, receiver);
     const GlobalNative klass = builtin_class_id(context, receiver);
+    if (klass == NativeMouse)
+    {
+        const FVM_Result cursor = write_cursor_member(context, name, value);
+        if (cursor != FVM_NOT_FOUND)
+        {
+            return cursor;
+        }
+    }
     if (klass == NativeMultitouch && core_name(name, "inputMode"))
     {
         return write_multitouch_mode(context, value);

@@ -4,6 +4,19 @@
 
 [English](SWF13_3D_PROGRESS.md) · [Роадмап R01–R55](SWF13_3D_ROADMAP.ru.md)
 
+## 0.2643 — R10 · Стандартные запросы курсора
+
+MouseCursor и Mouse.cursor доступны с профиля 10.0. Форма, видимость и
+поддержка постоянного указателя разделены в C API контекста.
+supportsCursor с 10.1 читает декларацию хоста, supportsNativeCursor с
+10.2 пока false. Версионность берётся из вызывающего плана; ошибочная
+форма не меняет запрос. Исходный AS3 тест выполняется через оба движка,
+C90 показывает независимые контексты без оконных SDK.
+[Контракт](AVM2_MOUSE_CURSOR.ru.md) · [AS3](../examples/actionscript/swf10_mouse_cursor/README.ru.md) · [C](../examples/embedding/cursor_state/README.ru.md).
+
+R10 открыт: SDL-применение формы, автоматический курсор по цели,
+MouseCursorData, регистрация и анимация, StageVideo и enhanced microphone.
+
 ## 0.2642 — R10 · Контейнеры SWF 11/12 и уровни FP10.2/10.3
 
 FWS/CWS 11/12 допускаются для прежнего проверенного подмножества AVM2.
@@ -13,6 +26,8 @@ FWS/CWS 11/12 допускаются для прежнего проверенн�
 192 сочетания независимых планов, 384 случая настоящих AS3 FWS/CWS
 в двух движках; отказ SWF 13 и усечённого CWS не подменяет корень.
 [API](AVM2_API_PROFILE.ru.md) · [C](../examples/embedding/avm2_api_profile/README.ru.md) · [AS3](../examples/actionscript/swf10_api_profile/README.ru.md).
+
+[CI 52096639549](https://github.com/bhgv/flashVM/actions/runs/52096639549): по 337 пройденных CTest на x86-64/ARM64, один пропуск worker_domains на каждой; 384 исходных AS3 случая и 192 комбинации планов, нативный JIT, ARM64 CMake 3.10.3. [Коммит 807090ca](https://github.com/bhgv/flashVM/commit/807090ca02fc362c554554ee5290cb28308e7622) проверен в master.
 
 R10 открыт: реализация новых API StageVideo, MouseCursorData, улучшенного
 микрофона и конкретных хостовых адаптеров. Допуск AVM1 не расширен.

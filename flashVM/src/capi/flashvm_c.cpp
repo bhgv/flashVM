@@ -267,6 +267,8 @@ FVM_Result fvm_context_create(FVM_Runtime *runtime, FVM_Context **out_context)
     context->clip_input_dispatching = false;
     context->mouse_dispatching = false;
     context->cursor_visible = true;
+    context->cursor_kind = FVM_CURSOR_AUTO;
+    context->cursor_persistent = false;
     context->avm2_sampler = 0;
     context->avm2_sample_frame = 0;
     context->avm2_sample_identity = 0;

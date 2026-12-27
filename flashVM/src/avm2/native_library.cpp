@@ -60,9 +60,13 @@ const LibraryClass &class_entry(GlobalNative id)
 {
     /* EN: Registry entries may be appended outside contiguous token ranges.
      * RU: Записи реестра могут добавляться за пределами непрерывных диапазонов. */
-    /* EN: The original indexed ranges end before the two FP10.1 entries.
-     * RU: Прежние индексируемые диапазоны заканчиваются до двух записей FP10.1. */
-    const size_t count = sizeof(LibraryClasses) / sizeof(*LibraryClasses) - 2U;
+    /* EN: The old indexed ranges end before appended input classes.
+     * RU: Прежние индексируемые диапазоны до новых классов ввода. */
+    const size_t count = sizeof(LibraryClasses) / sizeof(*LibraryClasses) - 3U;
+    if (id == NativeMouseCursor)
+    {
+        return LibraryClasses[count + 2U];
+    }
     if (id == NativeMultitouch || id == NativeMultitouchInputMode)
     {
         return LibraryClasses[count + (id == NativeMultitouchInputMode ? 1U : 0U)];
@@ -149,7 +153,7 @@ bool library_name(const FVM_Value &name, unsigned int packages, Name &out)
 /* EN/RU: See native_library.hpp. / См. native_library.hpp. */
 bool library_class(GlobalNative id)
 {
-    return id == NativeMultitouch || id == NativeMultitouchInputMode ||
+    return id == NativeMouseCursor || id == NativeMultitouch || id == NativeMultitouchInputMode ||
         id == NativeGraphicsShaderFill || shader_class(id) || (id >= NativeFontMetrics && id <= NativeTextBlock) || (id >= NativeFontDescription && id <= NativeGraphicElement) || (id >= NativeNamespace && id <= NativeProductManager) ||
         (id >= NativeGraphicsPath && id <= NativeIGraphicsFill) || (id >= NativeGraphicsBitmapFill && id <= NativeIGraphicsStroke);
 }

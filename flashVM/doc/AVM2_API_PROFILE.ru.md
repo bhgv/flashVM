@@ -30,6 +30,9 @@ Player 10.3 — SWF 12 (FWS/CWS). Версия исходного контейн
 сохраняет прежнее поведение. Каталоги 10.2/10.3 пока предоставляют уже
 реализованные имена 10.1; новые классы будут добавляться отдельно.
 
+[MouseCursor и Mouse.cursor](AVM2_MOUSE_CURSOR.ru.md) входят в каталог 10.0;
+члены supportsCursor / supportsNativeCursor версионируются отдельно.
+
 - `fvm_context_set_avm2_api_profile(context, profile)`: вызывать в потоке
   владельца до появления канонического фильма, живого домена AVM2,
   активной задачи или импорта. Возвращает [FVM_OK](../include/flashvm/flashvm.h#L44) либо [FVM_INVALID_ARGUMENT](../include/flashvm/flashvm.h#L47).

@@ -1,0 +1,11 @@
+# flash.ui.Mouse
+
+[Русский](../ru/flash.ui.Mouse.md)
+
+Static interface for context-owned cursor requests. `hide()` and `show()`
+change visibility. From FP10.0, `cursor` selects a [standard shape](flash.ui.MouseCursor.md);
+an invalid string is rejected. From 10.1, `supportsCursor` reports a host
+declaration. From 10.2, `supportsNativeCursor` is currently false because custom
+cursor images are not implemented.
+
+[Contract](../../../../flashVM/doc/AVM2_MOUSE_CURSOR.md) · [Example](../../../../flashVM/examples/actionscript/swf10_mouse_cursor/README.md)

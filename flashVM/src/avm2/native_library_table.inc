@@ -100,7 +100,8 @@ const LibraryClass LibraryClasses[] = {
     {NativeShaderFilter, ShaderFilterType, FiltersPackage, "flash.filters::ShaderFilter"},
     {NativeGraphicsShaderFill, GraphicsShaderFillType, DisplayPackage, "flash.display::GraphicsShaderFill"},
     {NativeMultitouch, AnyType, UiPackage, "flash.ui::Multitouch"},
-    {NativeMultitouchInputMode, AnyType, UiPackage, "flash.ui::MultitouchInputMode"}
+    {NativeMultitouchInputMode, AnyType, UiPackage, "flash.ui::MultitouchInputMode"},
+    {NativeMouseCursor, AnyType, UiPackage, "flash.ui::MouseCursor"}
 };
 const LibraryFunction LibraryFunctions[] = {
     {NativeClearSamples, SamplerPackage, "clearSamples", 0, 0},

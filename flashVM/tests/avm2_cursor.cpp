@@ -1,0 +1,140 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Execute source-built cursor requests and verify the same public host state.
+ * RU: Выполнить собранные запросы курсора и проверить общее состояние C API.
+ */
+#include "avm2_fixture.hpp"
+#include "flashvm/avm2_api_profile.h"
+#include "flashvm/execution_mode.h"
+#include "flashvm/gc.h"
+#include "flashvm/mouse.h"
+#include <cstdio>
+#include <cstdlib>
+#include <fstream>
+#include <iterator>
+
+namespace
+{
+using namespace avm2_test;
+
+
+/* EN: Verify invalid inputs, independently owned state and the initial request.
+ * RU: Проверить ошибочные параметры, независимое состояние и исходный запрос. */
+bool initial(FVM_Context *context, int persistent)
+{
+    FVM_CursorState state;
+    state.struct_size = 0;
+    state.kind = FVM_CURSOR_HAND;
+    state.visible = 7;
+    state.persistent = 9;
+    if (fvm_input_get_cursor_state(context, &state) != FVM_INVALID_ARGUMENT ||
+        state.kind != FVM_CURSOR_HAND || state.visible != 7 || state.persistent != 9)
+    {
+        return false;
+    }
+    state.struct_size = sizeof(state);
+    return fvm_input_set_cursor_kind(context, static_cast<FVM_CursorKind>(6)) == FVM_INVALID_ARGUMENT &&
+        fvm_input_set_cursor_persistent(context, 2) == FVM_INVALID_ARGUMENT &&
+        fvm_input_get_cursor_state(context, &state) == FVM_OK &&
+        state.kind == FVM_CURSOR_AUTO && state.visible == 1 && state.persistent == 0 &&
+        fvm_input_set_cursor_persistent(context, persistent) == FVM_OK;
+}
+
+
+/* EN: Each case uses a new context and an independent declaring profile.
+ * RU: Каждый случай использует новый контекст и независимый профиль объявления. */
+bool run(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes &film,
+         FVM_AVM2ApiProfile profile, int persistent)
+{
+    const bool present = film[3] >= 10 && profile != FVM_AVM2_API_FP9;
+    const bool cursor_cap = film[3] >= 10 &&
+        (profile >= FVM_AVM2_API_FP10_1 || (film[3] >= 11 && profile == FVM_AVM2_API_AUTO));
+    const bool native_cap = film[3] >= 11 &&
+        (profile >= FVM_AVM2_API_FP10_2 || profile == FVM_AVM2_API_AUTO);
+    FVM_Context *context = 0;
+    bool ok = fvm_context_create(runtime, &context) == FVM_OK &&
+        initial(context, persistent) &&
+        fvm_context_set_avm2_api_profile(context, profile) == FVM_OK &&
+        fvm_execution_set_mode(context, mode, 0) == FVM_OK;
+    Trace output;
+    const FVM_Result result = ok ? first_frame(film, output, context) : FVM_ERROR;
+    FVM_ExecutionStats stats;
+    stats.struct_size = sizeof(stats);
+    FVM_CursorState state;
+    state.struct_size = sizeof(state);
+    ok = ok && fvm_execution_get_stats(context, &stats) == FVM_OK &&
+        fvm_input_get_cursor_state(context, &state) == FVM_OK && state.persistent == persistent;
+    if (!present)
+    {
+        ok = ok && result == FVM_UNSUPPORTED && output.lines.empty() &&
+            !stats.native_entries && !stats.interpreter_entries &&
+            state.kind == FVM_CURSOR_AUTO && state.visible == 1;
+    }
+    else
+    {
+        std::vector<std::string> expected;
+        expected.push_back("constants auto arrow button hand ibeam");
+        expected.push_back("reflected true");
+        expected.push_back("initial auto");
+        expected.push_back("hand hand");
+        expected.push_back("invalid 2008");
+        expected.push_back("final ibeam");
+        expected.push_back(!cursor_cap ? "persistent absent 1069" :
+            persistent ? "persistent true" : "persistent false");
+        expected.push_back(native_cap ? "native false" : "native absent 1069");
+        expected.push_back(cursor_cap ? "write persistent 1074" : "write persistent 1056");
+        expected.push_back(native_cap ? "write native 1074" : "write native 1056");
+        ok = ok && result == FVM_OK && output.lines == expected &&
+            state.kind == FVM_CURSOR_IBEAM && state.visible == 0 &&
+            fvm_gc_collect(context, 0) == FVM_OK &&
+            fvm_input_get_cursor_state(context, &state) == FVM_OK &&
+            state.kind == FVM_CURSOR_IBEAM && state.visible == 0 &&
+            (mode == FVM_EXECUTION_JIT && fvm_jit_available() ?
+                stats.native_entries && !stats.fallbacks : stats.interpreter_entries && !stats.native_entries);
+    }
+    std::printf("Cursor SWF %u profile %d mode %d host %d: %s native=%lu\n",
+        unsigned(film[3]), int(profile), int(mode), persistent, ok ? "PASS" : "FAIL",
+        static_cast<unsigned long>(ok ? stats.native_entries : 0));
+    if (!ok)
+    {
+        std::fprintf(stderr, "result %d\n", result);
+        for (size_t i = 0; i < output.lines.size(); ++i)
+        {
+            std::fprintf(stderr, "%s\n", output.lines[i].c_str());
+        }
+    }
+    fvm_context_destroy(context);
+    return ok;
+}
+}
+
+
+int main(int argc, char **argv)
+{
+    if (argc != 2)
+    {
+        return argc == 1 ? 77 : EXIT_FAILURE;
+    }
+    std::ifstream input(argv[1], std::ios::binary);
+    const std::istreambuf_iterator<char> start(input);
+    const Bytes film(start, std::istreambuf_iterator<char>());
+    FVM_Config config;
+    FVM_Runtime *runtime = 0;
+    if (film.size() < 8 || film[3] < 9 || film[3] > 12 ||
+        fvm_config_init(&config) != FVM_OK || fvm_runtime_create(&config, &runtime) != FVM_OK)
+    {
+        return EXIT_FAILURE;
+    }
+    const FVM_AVM2ApiProfile profiles[] = {FVM_AVM2_API_AUTO, FVM_AVM2_API_FP9,
+        FVM_AVM2_API_FP10_0, FVM_AVM2_API_FP10_1, FVM_AVM2_API_FP10_2, FVM_AVM2_API_FP10_3};
+    bool ok = true;
+    for (size_t i = 0; i < sizeof(profiles) / sizeof(*profiles); ++i)
+    {
+        for (int persistent = 0; persistent <= 1; ++persistent)
+        {
+            ok = run(runtime, FVM_EXECUTION_INTERPRETER, film, profiles[i], persistent) && ok;
+            ok = run(runtime, FVM_EXECUTION_JIT, film, profiles[i], persistent) && ok;
+        }
+    }
+    fvm_runtime_destroy(runtime);
+    return ok ? EXIT_SUCCESS : EXIT_FAILURE;
+}

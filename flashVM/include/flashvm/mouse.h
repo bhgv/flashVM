@@ -75,6 +75,48 @@ FVM_API FVM_Result fvm_input_get_cursor_visible(FVM_Context *, int *visible);
 FVM_API FVM_Result fvm_input_set_cursor_visible(FVM_Context *, int visible, int *previous);
 
 
+/* EN: Standard pointer shape request; AUTO leaves selection to the presenter.
+ * RU: Запрос стандартной формы; AUTO оставляет выбор отображающему адаптеру. */
+typedef enum FVM_CursorKind
+{
+    FVM_CURSOR_AUTO = 0,
+    FVM_CURSOR_ARROW = 1,
+    FVM_CURSOR_BUTTON = 2,
+    FVM_CURSOR_HAND = 3,
+    FVM_CURSOR_IBEAM = 4
+} FVM_CursorKind;
+
+
+/* EN: Logical request and host-declared persistent pointer, not OS handles.
+ * Initialize struct_size to sizeof(FVM_CursorState).
+ * RU: Логический запрос и декларация хоста, без дескрипторов ОС.
+ * Заполнить struct_size = sizeof(FVM_CursorState). */
+typedef struct FVM_CursorState
+{
+    size_t struct_size;
+    FVM_CursorKind kind;
+    int visible;
+    int persistent;
+} FVM_CursorState;
+
+
+/* EN: Owner-thread query. Invalid calls leave the whole output unchanged.
+ * RU: Запрос потока владельца. При ошибке снимок целиком сохранён. */
+FVM_API FVM_Result fvm_input_get_cursor_state(FVM_Context *, FVM_CursorState *);
+
+
+/* EN: Set the kind without changing visibility, position or capabilities.
+ * RU: Задать форму, не меняя видимость, позицию и возможности. */
+FVM_API FVM_Result fvm_input_set_cursor_kind(FVM_Context *, FVM_CursorKind);
+
+
+/* EN: Host declaration of persistent cursor support, initially false.
+ * Valid 0/1 only; does not control cursor visibility or pointer events.
+ * RU: Декларация хостом постоянного указателя; по умолчанию false.
+ * Только 0/1; не влияет на видимость и события указателя. */
+FVM_API FVM_Result fvm_input_set_cursor_persistent(FVM_Context *, int);
+
+
 /* Atomically install Mouse.hide/show for SWF5--8 and the SWF6--8 listener subset after standard
  * objects. Listener members are present but return UNSUPPORTED in SWF5, including preinstalled
  * namespaces. Conflicts are preserved. No physical cursor is owned; does not install Key/Selection. */

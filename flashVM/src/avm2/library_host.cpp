@@ -8,6 +8,7 @@
 #include "core_members.hpp"
 #include "host_bindings.hpp"
 #include "library_host.hpp"
+#include "library_cursor.hpp"
 #include "input_events.hpp"
 #include "flashvm/gesture_event.h"
 #include "library_services.hpp"
@@ -229,6 +230,9 @@ FVM_Result read_host_member(FVM_Context *context, GlobalNative id, const FVM_Val
 {
     switch (id)
     {
+    case NativeMouse:
+    case NativeMouseCursor:
+        return read_cursor_member(context, id, name, out);
     case NativeKeyboard:
         return keyboard(context, name, out);
     case NativeMultitouch:

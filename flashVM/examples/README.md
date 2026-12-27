@@ -73,6 +73,7 @@
     - [swf10_spatial_bounds](#example-actionscript-swf10_spatial_bounds) — <small><em>Пространственные границы сцены / Projected Stage bounds</em></small>
     - [swf10_spatial_copy](#example-actionscript-swf10_spatial_copy) — <small><em>Копирование пространственного Transform / Spatial Transform copy</em></small>
     - [swf10_spatial_hit](#example-actionscript-swf10_spatial_hit) — <small><em>Пространственное попадание в форму / Spatial shape point query</em></small>
+    - [swf10_mouse_cursor](#example-actionscript-swf10_mouse_cursor) — <small><em>Стандартные запросы курсора / Standard cursor requests</em></small>
     - [swf10_multitouch](#example-actionscript-swf10_multitouch) — <small><em>Возможности хоста и режим касаний / Host capabilities and requested touch mode</em></small>
     - [swf10_projective_mesh](#example-actionscript-swf10_projective_mesh) — <small><em>Перспективный bitmap mesh / Projected bitmap mesh</em></small>
     - [swf10_projective_paint](#example-actionscript-swf10_projective_paint) — <small><em>Перспективные заливки / Projective path paint</em></small>
@@ -97,6 +98,7 @@
     - [source_breakpoints](#example-debugger-source_breakpoints) — <small><em>SWF/SWD, breakpoint и строка исходника</em></small>
 - [embedding](#group-embedding)
   - [avm2_api_profile](#example-embedding-avm2_api_profile) — <small><em>Выбор профиля 9–10.3 / Name profile selection</em></small>
+  - [cursor_state](#example-embedding-cursor_state) — <small><em>Независимые запросы курсора / Independent cursor requests</em></small>
   - [channels](#group-embedding-channels)
     - [channel_cpp98](#example-embedding-channel_cpp98) — <small><em>RAII-владение каналом в C++98</em></small>
     - [channel_values](#example-embedding-channel_values) — <small><em>Копирование и освобождение channel handle</em></small>
@@ -1081,6 +1083,15 @@ SpaceJustifier uses common native interword layout across admitted mixed font/pa
 
 [SpatialHitTutorial.as](actionscript/swf10_spatial_hit/SpatialHitTutorial.as), [hitTestPoint](../doc/AVM2_DISPLAYOBJECT_SPATIAL_HIT.md) / [RU](../doc/AVM2_DISPLAYOBJECT_SPATIAL_HIT.ru.md).
 
+<a id="example-actionscript-swf10_mouse_cursor"></a>
+
+#### swf10_mouse_cursor
+
+Стандартная форма и видимость / Standard shape and visibility.
+[README EN](actionscript/swf10_mouse_cursor/README.md) / [RU](actionscript/swf10_mouse_cursor/README.ru.md).
+[CursorMovie.as](actionscript/swf10_mouse_cursor/CursorMovie.as),
+[API](../doc/AVM2_MOUSE_CURSOR.md) / [RU](../doc/AVM2_MOUSE_CURSOR.ru.md).
+
 <a id="example-actionscript-swf10_multitouch"></a>
 
 #### swf10_multitouch
@@ -1302,6 +1313,15 @@ listener и 9P. [main.c](debugger/resource_debugger/main.c), [контракт](
 **README:** [EN](embedding/avm2_api_profile/README.md) / [RU](embedding/avm2_api_profile/README.ru.md).
 
 [main.c](embedding/avm2_api_profile/main.c), [API](../doc/AVM2_API_PROFILE.md) / [RU](../doc/AVM2_API_PROFILE.ru.md).
+
+<a id="example-embedding-cursor_state"></a>
+
+### cursor_state
+
+Два контекста без оконного SDK / Two contexts without a window SDK.
+[README EN](embedding/cursor_state/README.md) / [RU](embedding/cursor_state/README.ru.md).
+[main.c](embedding/cursor_state/main.c),
+[API](../doc/AVM2_MOUSE_CURSOR.md) / [RU](../doc/AVM2_MOUSE_CURSOR.ru.md).
 
 <a id="group-embedding-channels"></a>
 ### channels

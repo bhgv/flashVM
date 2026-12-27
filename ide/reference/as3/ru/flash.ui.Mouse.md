@@ -1,0 +1,11 @@
+# flash.ui.Mouse
+
+[English](../en/flash.ui.Mouse.md)
+
+Статический интерфейс запросов курсора контекста FlashVM.
+`hide()` и `show()` меняют видимость. С FP10.0 `cursor` выбирает
+[стандартную форму](flash.ui.MouseCursor.md); неверная строка отклоняется.
+С 10.1 свойство `supportsCursor` читает декларацию хоста. С 10.2
+`supportsNativeCursor` пока false: собственные изображения курсора не реализованы.
+
+[Контракт](../../../../flashVM/doc/AVM2_MOUSE_CURSOR.ru.md) · [Пример](../../../../flashVM/examples/actionscript/swf10_mouse_cursor/README.ru.md)
