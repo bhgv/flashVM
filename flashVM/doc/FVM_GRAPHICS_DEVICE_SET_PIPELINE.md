@@ -15,7 +15,7 @@ Library: flashvm.
 
 ## Parameters, ownership and limits
 
-device: active configured device admitting the extension. state: exact-size snapshot; viewport and enabled scissor positive and inside backbuffer; booleans exactly 0/1; closed cull/blend/compare selectors and RGBA bit mask. Disabled scissor canonicalizes to viewport. Provider callback borrows the canonical copy only until return and must preserve old state on failure.
+device: active configured device admitting the extension. state: exact-size snapshot; viewport positive and inside backbuffer; enabled scissor positive inside backbuffer or canonical all-zero; booleans exactly 0/1; closed cull/blend/compare selectors and RGBA bit mask. Disabled scissor canonicalizes to viewport. Provider callback borrows the canonical copy only until return and must preserve old state on failure.
 
 One owner thread; no recursive callback entry. This is a native state contract, not Stage3D drawing/pipeline yet: no shaders, depth attachment, physical GPU or Adobe API parity claim.
 
@@ -24,6 +24,8 @@ One owner thread; no recursive callback entry. This is a native state contract, 
 [FVM_OK](../include/flashvm/flashvm.h#L44); [FVM_INVALID_ARGUMENT](../include/flashvm/flashvm.h#L47) for bad input; [FVM_UNSUPPORTED](../include/flashvm/flashvm.h#L48) for absent extension/provider rejection (CPU depth not implemented); [FVM_ERROR](../include/flashvm/flashvm.h#L45) if lost/unconfigured; other provider error. Previous accepted state unchanged on failure.
 
 [Declaration](../include/flashvm/graphics_device.h#L336).
+
+[culling](FVM_GRAPHICS_DEVICE_SET_CULLING.md) · [color_mask](FVM_GRAPHICS_DEVICE_SET_COLOR_MASK.md) · [scissor_rect](FVM_GRAPHICS_DEVICE_SET_SCISSOR_RECT.md).
 
 <!-- source-links:start -->
 ## Исходники / Source declarations
@@ -35,9 +37,9 @@ Source line links describe the current checkout, including in historical notes.
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
 | `FVM_ERROR` | enum constant | [include/flashvm/flashvm.h:45](../include/flashvm/flashvm.h#L45) |
-| `fvm_graphics_device_set_pipeline` | function | [include/flashvm/graphics_device.h:336](../include/flashvm/graphics_device.h#L336) |
+| `fvm_graphics_device_set_pipeline` | function | [include/flashvm/graphics_device.h:337](../include/flashvm/graphics_device.h#L337) |
 | `FVM_GraphicsDevice` | struct | [src/capi/graphics_device_internal.h:39](../src/capi/graphics_device_internal.h#L39) |
-| `FVM_GraphicsPipelineState` | struct | [include/flashvm/graphics_device.h:284](../include/flashvm/graphics_device.h#L284) |
+| `FVM_GraphicsPipelineState` | struct | [include/flashvm/graphics_device.h:285](../include/flashvm/graphics_device.h#L285) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
 | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |

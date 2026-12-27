@@ -21,9 +21,9 @@ using namespace avm2_test;
 
 /* EN: Confirm the front image and presentation serial, not only AS3 trace.
  * RU: Проверить front и номер вывода, не только AS3 trace. */
-bool pixel(FVM_Context *context, unsigned char red, unsigned char green, unsigned long serial)
+bool pixel(FVM_Context *context, unsigned char red, unsigned char green, unsigned char blue, unsigned long serial)
 {
-    const unsigned char expected[] = {red,green,0,255, 0,0,255,255, 0,0,255,255, 0,0,255,255};
+    const unsigned char expected[] = {red,green,blue,255, 0,0,255,255, 0,0,255,255, 0,0,255,255};
     unsigned char pixels[sizeof(expected)];
     FVM_GraphicsDeviceInfo info;
     info.struct_size = sizeof(info);
@@ -52,9 +52,9 @@ bool run(FVM_Runtime *runtime, const Bytes &film, FVM_AVM2ApiProfile profile,
     {
         ok = ok && result == FVM_OK && output.lines.size() == 1 &&
             fvm_gc_collect(context, 0) == FVM_OK && fvm_stage_prepare_render(context) == FVM_OK &&
-            output.lines.size() == 2 && pixel(context, 255, 0, 1) &&
+            output.lines.size() == 2 && pixel(context, 255, 0, 0, 1) &&
             fvm_gc_collect(context, 0) == FVM_OK && fvm_stage_prepare_render(context) == FVM_OK &&
-            output.lines == expected && pixel(context, 0, 255, 2) &&
+            output.lines == expected && pixel(context, 0, 255, 255, 2) &&
             fvm_execution_get_stats(context, &stats) == FVM_OK &&
             (mode == FVM_EXECUTION_JIT ? stats.native_entries && !stats.fallbacks :
                 stats.interpreter_entries && !stats.native_entries);

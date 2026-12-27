@@ -75,6 +75,8 @@ Readback хоста — расширение FlashVM, не API Adobe. Логич
 
 [Рисование треугольников цветового режима](AVM2_CONTEXT3D_DRAW_TRIANGLES.ru.md).
 
+[Состояния конвейера AS3](AVM2_CONTEXT3D_PIPELINE.ru.md).
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

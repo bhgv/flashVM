@@ -214,14 +214,24 @@ static int square(void)
     CHECK(fvm_graphics_device_draw_triangles(device, ib, 0, 2) == FVM_OK);
     CHECK(fvm_graphics_device_present(device) == FVM_OK);
     CHECK(fvm_graphics_device_readback(device, pixels, sizeof(pixels)) == FVM_OK && solid(pixels, sizeof(pixels), blue));
-    state.cull = FVM_GRAPHICS_CULL_BACK;
-    state.scissor_enabled = 1;
-    state.scissor.x = 1;
-    state.scissor.y = 1;
-    state.scissor.width = 2;
-    state.scissor.height = 2;
-    state.color_mask = FVM_GRAPHICS_WRITE_RED;
-    CHECK(fvm_graphics_device_set_pipeline(device, &state) == FVM_OK);
+    /* EN: New single-field edits preserve other state; all-face and empty
+     * scissor are genuine no-draw states, not rejected or widened.
+     * RU: Новые правки полей сохраняют прочее; все грани и пустой scissor
+     * действительно не рисуют, а не отклоняются или расширяются. */
+    CHECK(fvm_graphics_device_set_culling(device, FVM_GRAPHICS_CULL_FRONT_AND_BACK) == FVM_OK);
+    CHECK(fvm_graphics_device_draw_triangles(device, ib, 0, 2) == FVM_OK);
+    CHECK(fvm_graphics_device_set_culling(device, FVM_GRAPHICS_CULL_BACK) == FVM_OK);
+    CHECK(fvm_graphics_device_set_scissor_rect(device, 1, 5, 1, 1, 1) == FVM_OK);
+    CHECK(fvm_graphics_device_draw_triangles(device, ib, 0, 2) == FVM_OK);
+    CHECK(fvm_graphics_device_present(device) == FVM_OK);
+    CHECK(fvm_graphics_device_readback(device, pixels, sizeof(pixels)) == FVM_OK && solid(pixels, sizeof(pixels), blue));
+    CHECK(fvm_graphics_device_set_scissor_rect(device, 1, 1.2, 1.1, 1.7, 1.8) == FVM_OK);
+    CHECK(fvm_graphics_device_set_color_mask(device, FVM_GRAPHICS_WRITE_RED) == FVM_OK);
+    CHECK(fvm_graphics_device_set_color_mask(device, 16U) == FVM_INVALID_ARGUMENT);
+    CHECK(fvm_graphics_device_set_culling(device, (FVM_GraphicsCull)4) == FVM_INVALID_ARGUMENT);
+    CHECK(fvm_graphics_device_get_pipeline(device, &state) == FVM_OK &&
+        state.cull == FVM_GRAPHICS_CULL_BACK && state.scissor.x == 1 && state.scissor.y == 1 &&
+        state.scissor.width == 2 && state.scissor.height == 2 && state.color_mask == FVM_GRAPHICS_WRITE_RED);
     CHECK(fvm_graphics_device_draw_triangles(device, ib, 0, 2) == FVM_OK);
     CHECK(fvm_graphics_device_present(device) == FVM_OK);
     CHECK(fvm_graphics_device_readback(device, pixels, sizeof(pixels)) == FVM_OK);

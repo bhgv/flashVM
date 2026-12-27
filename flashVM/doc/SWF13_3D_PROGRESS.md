@@ -4,13 +4,21 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
-## 0.2696 — R16 · Program selection, constants, bindings and indexed drawing
+## 0.2698 — R16 · Color pipeline state
+
+[AS3 and C API](AVM2_CONTEXT3D_PIPELINE.md). All-face culling, RGBA mask,
+normalized including empty scissor, transactional C API field edits.
+Native C90 pixel and old-provider tests passed; actual SWF/JIT needs CI.
+Fractional rounding and winding are not yet Adobe-verified. Blend factors,
+depth/stencil, texture sampling and GPU remain open.
+
+## 0.2697 — R16 · Program selection, constants, bindings and indexed drawing
 
 [Common C API](GRAPHICS_DRAW.md) · [AS3](AVM2_CONTEXT3D_DRAW_TRIANGLES.md) · [C90](../examples/embedding/graphics_draw/README.md).
 Program3D selection, Vector/Matrix constants and eight GC-rooted vertex slots:
 [combined candidate CI](https://github.com/bhgv/flashVM/actions/runs/52186229259),
 x86-64/ARM64 26/26; master then advanced with independent DesktopIDE work.
-New software color draw: clipping, perspective varyings, top-left, cull,
+The independent master 172bbc34 (STEPcode, 0.2696) is retained unchanged; FVM_BUILD_STEPCODE defaults OFF. New software color draw: clipping, perspective varyings, top-left, cull,
 scissor, source-over, mask, discard, transactional rollback and VM work
 accounting. Local C90/ASan/UBSan pixel tests passed; exact integration requires CI.
 Depth/stencil, textures, GPU, Stage and ByteArray constants remain open.

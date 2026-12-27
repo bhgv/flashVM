@@ -250,7 +250,7 @@ FVM_Result fvm_draw_raster(FvmDrawTarget *target,
         return FVM_UNSUPPORTED;
     }
     area = edge(v, v + 1, v[2].x, v[2].y);
-    if (area == 0.0 ||
+    if (area == 0.0 || target->state.cull == FVM_GRAPHICS_CULL_FRONT_AND_BACK ||
         (area > 0.0 && target->state.cull == FVM_GRAPHICS_CULL_FRONT) ||
         (area < 0.0 && target->state.cull == FVM_GRAPHICS_CULL_BACK))
     {

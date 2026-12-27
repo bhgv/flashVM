@@ -39,6 +39,12 @@ option(FVM_BUILD_MODELIO "Build the independent C model exchange library" OFF)
 if(FVM_BUILD_MODELIO)
     add_subdirectory(../common/modelio bundled/modelio)
 endif()
+# EN: Optional schema-driven STEP exchange library, isolated from the guest VM.
+# RU: Необязательная библиотека обмена STEP по схемам, изолированная от гостевой VM.
+option(FVM_BUILD_STEPCODE "Build the vendored STEPcode exchange profiles" OFF)
+if(FVM_BUILD_STEPCODE)
+    fvm_add_external(stepcode fvm_stepcode_runtime)
+endif()
 option(FVM_ENABLE_RENDER "Require a raster backend" OFF)
 if(FVM_ENABLE_RENDER AND NOT FVM_ENABLE_AGG AND NOT FVM_ENABLE_CAIRO)
     message(FATAL_ERROR "FVM_ENABLE_RENDER requires GRAPHICS_AGG or GRAPHICS_CAIRO in DEFS.txt")

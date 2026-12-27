@@ -94,6 +94,11 @@ static int test_pipeline(void)
     CHECK(fvm_graphics_device_get_pipeline(device, &snapshot) == FVM_OK &&
         snapshot.cull == FVM_GRAPHICS_CULL_NONE);
     CHECK(mock.pipeline_calls == 1);
+    CHECK(fvm_graphics_device_set_culling(device, FVM_GRAPHICS_CULL_FRONT_AND_BACK) == FVM_ERROR);
+    CHECK(fvm_graphics_device_set_color_mask(device, FVM_GRAPHICS_WRITE_ALL) == FVM_ERROR);
+    CHECK(fvm_graphics_device_set_scissor_rect(device, 1, -3, -3, 1, 1) == FVM_ERROR);
+    CHECK(mock.pipeline_calls == 1 && fvm_graphics_device_get_pipeline(device, &snapshot) == FVM_OK &&
+        snapshot.cull == FVM_GRAPHICS_CULL_NONE && snapshot.color_mask == FVM_GRAPHICS_WRITE_RED);
     mock.fail = 0;
     state.scissor.width = 999;
     state.scissor_enabled = 0;

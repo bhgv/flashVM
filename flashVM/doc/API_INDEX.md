@@ -371,6 +371,8 @@ Resource dispatcher / Диспетчер: [EN](RESOURCE_DISPATCH.md) / [RU](RESO
 
 [Indexed reference color draw](GRAPHICS_DRAW.md).
 
+[AS3 color pipeline edits](AVM2_CONTEXT3D_PIPELINE.md).
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

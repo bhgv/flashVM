@@ -13,6 +13,8 @@ package
     import flash.display3D.IndexBuffer3D;
     import flash.display3D.Program3D;
     import flash.events.Event;
+    import flash.geom.Rectangle;
+    import flash.display3D.Context3DTriangleFace;
     import flash.utils.ByteArray;
     import flash.utils.Endian;
 
@@ -116,13 +118,32 @@ package
                 order.push(0, 1, 2, 0, 1, 2);
                 indices.uploadFromVector(order, 0, 6);
                 ctx.clear(0, 0, 1, 1);
+                // EN: All-face culling and empty scissor must leave blue unchanged.
+                // RU: Отсечение всех граней и пустой scissor сохраняют синий.
+                color(ctx, 1, 0);
+                ctx.setCulling(Context3DTriangleFace.FRONT_AND_BACK);
+                ctx.drawTriangles(indices, 3);
+                ctx.setCulling(Context3DTriangleFace.NONE);
+                ctx.setScissorRectangle(new Rectangle(4, 4, 1, 1));
+                ctx.drawTriangles(indices, 3);
+                ctx.setScissorRectangle(null);
+                ctx.setScissorRectangle(new Rectangle(-1, -1, 2, 2));
+                ctx.setColorMask(false, true, false, false);
+                try { ctx.setCulling("invalid"); }
+                catch (error:ArgumentError) { rejects++; }
+                try { ctx.setScissorRectangle(new Rectangle(NaN, 0, 1, 1)); }
+                catch (error:ArgumentError) { rejects++; }
+                color(ctx, 0, 1);
+                // EN: Green mask preserves blue, producing cyan at (0,0).
+                // RU: Зелёная маска сохраняет синий — cyan в (0,0).
                 ctx.drawTriangles(indices, 3); // Default remaining triangle / Остаток.
                 ctx.drawTriangles(indices, 6, 0);
                 indices.dispose();
                 try { ctx.drawTriangles(indices, 0, 0); }
                 catch (error:ArgumentError) { rejects++; }
                 ctx.present();
-                trace("green", rejects);
+                trace("cyan", rejects, Context3DTriangleFace.FRONT == "front",
+                      Context3DTriangleFace.BACK == "back");
             }
         }
     }

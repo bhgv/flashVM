@@ -185,10 +185,12 @@ FVM_Result call_stage3d(FVM_Object &handle, GlobalNative id, const FVM_Value &na
     {
         return FVM_NOT_FOUND;
     }
+    const bool pipeline_call = stage3d_pipeline_arity(id, name) != FVM_AVM2_NO_METHOD;
     const bool buffer_call = stage3d_buffer_arity(id, name) != FVM_AVM2_NO_METHOD;
     const bool texture_call = stage3d_texture_arity(id, name) != FVM_AVM2_NO_METHOD;
     const bool program_call = stage3d_program_arity(id, name) != FVM_AVM2_NO_METHOD;
-    if ((buffer_call && count < stage3d_buffer_minimum(id, name)) || count > arity ||
+    if ((pipeline_call && count != arity) ||
+        (buffer_call && count < stage3d_buffer_minimum(id, name)) || count > arity ||
         (program_call && count < stage3d_program_minimum(id, name)) ||
         (texture_call && count < stage3d_texture_minimum(id, name)) ||
         (id == NativeContext3D && core_name(name, "configureBackBuffer") && count < 3) ||
@@ -204,6 +206,10 @@ FVM_Result call_stage3d(FVM_Object &handle, GlobalNative id, const FVM_Value &na
         values[i] = args[i];
     }
     fvm_value_undefined(&out);
+    if (pipeline_call)
+    {
+        return call_stage3d_pipeline(handle, name, values);
+    }
     if (buffer_call)
     {
         return call_stage3d_buffer(handle, id, name, values, out, work);

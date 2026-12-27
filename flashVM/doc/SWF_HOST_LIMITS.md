@@ -326,6 +326,8 @@ Use a stable ID, series/commit or run, date, exact attempted operation, observed
 
 | L234 / R16, 0.2696 | Color reference only, no depth/stencil, texture sampling or GPU; W=0 apex rejected. | Need Adobe comparison, GPU, Stage composition and target hosts. L231 AS3/geometry candidate passed both CPUs in CI 52186229259; independent master 41140e35 preserved. |
 
+| L235 / R16, 0.2697 | master advanced to 172bbc34 (STEPcode, 0.2696) during CI. | Retain optional profile default OFF. Check combined tree; SWF/JIT CI 52188430598 covers unchanged Stage3D runtime sources. |
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

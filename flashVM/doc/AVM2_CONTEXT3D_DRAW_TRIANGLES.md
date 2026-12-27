@@ -20,6 +20,8 @@ cancellation. Drawing is synchronous, atomic on error, updates only the back
 surface and requires explicit present. This checkpoint is software color-only;
 no depth, texture sampling, GPU, Stage composition or Adobe pixel equivalence.
 
+[AS3 color pipeline edits](AVM2_CONTEXT3D_PIPELINE.md).
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 
