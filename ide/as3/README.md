@@ -72,6 +72,10 @@ background or a window frame to scroll
 the table. Hold Ctrl and roll the wheel over the empty table to zoom the
 workspace, or over the title of an ordinary window to zoom that window.
 Pinch with two contacts to zoom from the same surfaces on a touch device.
+The installed SDL replay checks both directions over the AS3 window title,
+including cancellation of an initial one-finger drag. It compares the
+enlarged window with the Ctrl+wheel result and checks the original position
+and size after shrinking.
 
 Use the seven-page map at the bottom of the right rail to jump to a location
 or drag the yellow outline. Both rails stay fixed. A background drag starts
@@ -114,6 +118,13 @@ the ends of a line. Ctrl+Home and Ctrl+End go to the ends of the file. Hold
 Shift to extend the selection. Tab inserts spaces to the next four-column
 stop. Tab and Shift+Tab indent or outdent selected lines. Enter carries the
 leading indentation to the next line, expanding tabs to spaces.
+
+Wheel events over the editor scroll its text. Hold Shift to scroll
+horizontally. The SDL replay checks half-detent samples over the text in
+both viewport axes with Dis paused. The current native input sends the
+vertical SDL wheel axis to AS3 and truncates each event to whole lines.
+A horizontal-only SDL sample or a fraction smaller than one line does not
+move the viewport.
 
 The **…** menu at the left of a source tab group offers **Close**,
 **Close Others** and **Reopen Last Closed**. **Close Others** keeps the

@@ -20,17 +20,49 @@ static void gate(const char *path)
 }
 
 
-/* EN: Apply mouse detents at the specified native point.
- * RU: Прокрутить колесо в указанной точке нативного окна. */
-static void wheel(int x, int y, int delta)
+/* EN: Send a fractional SDL wheel sample with no integer detents.
+ * RU: Передать дробный отсчёт колеса SDL без целых делений. */
+static void wheel(int x, int y, float delta)
 {
     SDL_Event event = {0};
     event.type = SDL_MOUSEWHEEL;
-    event.wheel.y = delta;
-    event.wheel.preciseY = (float)delta;
+    event.wheel.preciseY = delta;
     event.wheel.mouseX = x;
     event.wheel.mouseY = y;
     post(&event);
+}
+
+
+/* EN: Hold or release Shift in the native input stream around horizontal scroll.
+ * RU: Удержать или отпустить Shift в нативном потоке вокруг горизонтальной прокрутки. */
+static void shift(Uint32 edge)
+{
+    SDL_Event event = {0};
+    event.type = edge;
+    event.key.state = edge == SDL_KEYDOWN ? SDL_PRESSED : SDL_RELEASED;
+    event.key.keysym.sym = SDLK_LSHIFT;
+    event.key.keysym.scancode = SDL_SCANCODE_LSHIFT;
+    event.key.keysym.mod = edge == SDL_KEYDOWN ? KMOD_LSHIFT : KMOD_NONE;
+    post(&event);
+}
+
+
+/* EN: Replay separate half-detent samples at a point inside the source body.
+ * RU: Воспроизвести отдельные отсчёты по полделения внутри области исходника. */
+static void source_scroll(int horizontal)
+{
+    if (horizontal)
+    {
+        shift(SDL_KEYDOWN);
+    }
+    for (int sample = 0; sample < 12; ++sample)
+    {
+        wheel(345, 95, -0.5f);
+    }
+    if (horizontal)
+    {
+        shift(SDL_KEYUP);
+    }
 }
 
 
@@ -48,8 +80,8 @@ static void button(Uint32 edge, int x, int y)
 }
 
 
-/* EN: Wait for Dis to stop, then post a burst of two detents in separate events.
- * RU: Дождаться остановки Dis и послать два отдельных события колеса. */
+/* EN: Wait for Dis to stop, then deliver small vertical steps over the source body.
+ * RU: Дождаться остановки Dis и передать мелкие вертикальные шаги над исходником. */
 static Uint32 SDLCALL start_scroll(Uint32 delay, void *unused)
 {
     (void)unused;
@@ -57,8 +89,7 @@ static Uint32 SDLCALL start_scroll(Uint32 delay, void *unused)
     {
         return delay;
     }
-    wheel(310, 95, -2);
-    wheel(310, 95, -2);
+    source_scroll(0);
     return 0;
 }
 
@@ -158,7 +189,7 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
             ++phase;
             scrolled = vertical;
             vertical_body = body(renderer);
-            wheel(345, 244, -3);
+            source_scroll(1);
         }
         break;
     case 2:
@@ -188,7 +219,8 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
         if (vertical > scrolled + 45 && current_chrome == chrome && pixel(renderer, 456, 237) == thumb)
         {
             ++phase;
-            puts("PASS AS3 source scrolled both axes, cancelled and released outside with Dis paused");
+            puts("PASS AS3 source consumed fractional wheel vertically and with Shift horizontally, "
+                 "cancelled and released outside with Dis paused");
             fflush(stdout);
             gate("table-shifted");
             window_id = SDL_GetWindowID(SDL_RenderGetWindow(renderer));
