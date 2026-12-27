@@ -4,6 +4,14 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2674 — R11 · NetStream.dispose
+
+[API](AVM2_NET_STREAM_DISPOSE.md) · [Tutorial](../examples/actionscript/swf13_net_stream_dispose/README.md).
+The shared C ABI stops playback and clears Video surfaces, retaining the
+attachments for later play. Existing close keeps ordinary Video pictures.
+Real ASC checks invocation, bound Function, FP11.0 admission, stream reuse
+and host planes without a physical device.
+
 ## 0.2673 — R11 · DisplayObjectContainer.removeChildren and profile matrix
 
 [API](AVM2_REMOVE_CHILDREN.md) · [Tutorial](../examples/actionscript/swf13_remove_children/README.md).

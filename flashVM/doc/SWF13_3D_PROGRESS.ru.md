@@ -4,6 +4,14 @@
 
 [English](SWF13_3D_PROGRESS.md) · [Роадмап R01–R55](SWF13_3D_ROADMAP.ru.md)
 
+## 0.2674 — R11 · NetStream.dispose
+
+[API](AVM2_NET_STREAM_DISPOSE.ru.md) · [Урок](../examples/actionscript/swf13_net_stream_dispose/README.ru.md).
+Общий C ABI останавливает поток и освобождает поверхности Video, оставляя
+связи для повторного play. Старый close по-прежнему сохраняет обычный кадр.
+Реальный ASC проверяет вызов, связанный Function, допуск FP11.0,
+повторное использование и хостовые плоскости без физического устройства.
+
 ## 0.2673 — R11 · DisplayObjectContainer.removeChildren и матрица профилей
 
 [API](AVM2_REMOVE_CHILDREN.ru.md) · [Урок](../examples/actionscript/swf13_remove_children/README.ru.md).

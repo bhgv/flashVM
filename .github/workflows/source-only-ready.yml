@@ -1,7 +1,7 @@
 # Copyright (c) 2026 bhgv
-# EN: Verify FP11.0 display ranges and profile matrices on native x86-64 and ARM64.
-# RU: Проверить диапазоны сцены FP11.0 и матрицы профилей на x86-64 и ARM64.
-name: R11 display ranges and profiles
+# EN: Verify FP11.0 stream disposal, display ranges and profile matrices on x86-64 and ARM64.
+# RU: Проверить освобождение потока FP11.0, диапазоны сцены и профили на x86-64 и ARM64.
+name: R11 stream disposal and profiles
 on:
     push:
         branches: [source-only-v02572-prep]
@@ -25,11 +25,11 @@ jobs:
               id: candidate
               run: |
                   set -eu
-                  base=36da33b1907f35173144537b603ef8522a365122
+                  base=fa424f641eedb0527b71ec044457fdb4354753e9
                   git fetch --no-tags --depth=1 https://github.com/bhgv/flashVM.git "$base"
                   git rm .github/workflows/source-only-ready.yml
                   git diff --cached "$base" --check
-                  test "$(cat flashVM/VERSION.txt)" = 0.2673
+                  test "$(cat flashVM/VERSION.txt)" = 0.2674
                   python3 tools/test_source_only.py
                   python3 tools/check_source_only.py
                   if ! python3 flashVM/scripts/link_documentation_sources.py --check; then
@@ -38,7 +38,7 @@ jobs:
                       git diff -- flashVM/doc flashVM/examples flashVM/README.md flashVM/README.ru.md
                       exit 1
                   fi
-                  test "$(git write-tree)" = 4129aa4c7138b5e0d901434c4ba0f8906a63788c
+                  test "$(git write-tree)" = 7a67f8a9a1a77a9648c4feb80a822bf3dadab46a
                   echo "tree=$(git write-tree)" >> "$GITHUB_OUTPUT"
                   sudo apt-get update
                   sudo apt-get install -y build-essential python3-fonttools python3-pil default-jre-headless ninja-build liblzma-dev
@@ -57,7 +57,7 @@ jobs:
                   make -j4
                   echo "CMAKE=$PWD/bin/cmake" >> "$GITHUB_ENV"
                   echo "CTEST=$PWD/bin/ctest" >> "$GITHUB_ENV"
-            - name: Test display ranges, mixed domains, profiles and ZWS in both engines
+            - name: Test stream disposal, ranges, mixed domains, profiles and ZWS in both engines
               run: |
                   set -euo pipefail
                   root="$PWD"
@@ -71,11 +71,14 @@ jobs:
                       -DFVM_ENABLE_STYXRPC=OFF -DFVM_BUILD_DESKTOP_FRONTEND=OFF \
                       -DFVM_BUILD_TESTS=ON -DFVM_BUILD_EXAMPLES=ON -DFVM_RUFFLE_ASC_ROOT="$ruffle" \
                       -DFVM_TEST_ZWS_MARKERLESS=ON
-                  for target in flashvm_tests_avm2_remove_children flashvm_tests_avm2_container_versions flashvm_tests_avm2_api_profiles flashvm_tests_avm2_display_events flashvm_tests_avm2_zws flashvm_tests_avm2_output_progress; do
+                  printf '#include "flashvm/avm2_net_stream.h"\n' | cc -std=c90 -pedantic-errors -I"$root/flashVM/include" -x c -fsyntax-only -
+                  for target in flashvm_tests_avm2_net_stream_dispose flashvm_tests_avm2_remove_children flashvm_tests_avm2_container_versions flashvm_tests_avm2_api_profiles flashvm_tests_avm2_display_events flashvm_tests_avm2_zws flashvm_tests_avm2_output_progress; do
                       "$CMAKE" --build . --target "$target" -- -j4
                   done
-                  "$CTEST" -V -j3 -R '^flashvm_tests_avm2_(remove_children|container_versions|api_profiles|display_events|zws|output_progress)$' | tee "$RUNNER_TEMP/native-tests.log"
-                  grep -F '100% tests passed, 0 tests failed out of 6' "$RUNNER_TEMP/native-tests.log"
+                  "$CTEST" -V -j3 -R '^flashvm_tests_avm2_(net_stream_dispose|remove_children|container_versions|api_profiles|display_events|zws|output_progress)$' | tee "$RUNNER_TEMP/native-tests.log"
+                  grep -F '100% tests passed, 0 tests failed out of 7' "$RUNNER_TEMP/native-tests.log"
+                  test "$(grep -c 'NetStreamDispose SWF .*: PASS native=' "$RUNNER_TEMP/native-tests.log")" = 56
+                  test "$(grep -Ec 'NetStreamDispose SWF 13 profile (0|1100) engine 2: PASS native=[1-9]' "$RUNNER_TEMP/native-tests.log")" = 4
                   grep -F 'PASS 350 SWF 9-13 independent-plan cases' "$RUNNER_TEMP/native-tests.log"
                   test "$(grep -c 'RemoveChildren SWF .*: PASS native=' "$RUNNER_TEMP/native-tests.log")" = 56
                   test "$(grep -Ec 'RemoveChildren SWF 13 profile (0|1100) engine 2: PASS native=[1-9]' "$RUNNER_TEMP/native-tests.log")" = 4

@@ -1,5 +1,6 @@
 # FlashVM C89/C++98 API index
 
+- NetStream.dispose: [EN](AVM2_NET_STREAM_DISPOSE.md) / [RU](AVM2_NET_STREAM_DISPOSE.ru.md).
 - DisplayObjectContainer.removeChildren: [EN](AVM2_REMOVE_CHILDREN.md) / [RU](AVM2_REMOVE_CHILDREN.ru.md).
 
 - [Dedicated FFT and DMA admission](COMPUTE_PROVIDER.md): [fvm_runtime_create_with_compute](FVM_RUNTIME_CREATE_WITH_COMPUTE.md) · [fvm_runtime_compute_info](FVM_RUNTIME_COMPUTE_INFO.md).

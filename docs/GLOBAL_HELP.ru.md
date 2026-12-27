@@ -1,5 +1,7 @@
 # Глобальная справка проекта
 
+[NetStream.dispose FP11.0](../flashVM/doc/AVM2_NET_STREAM_DISPOSE.ru.md) · [Урок](../flashVM/examples/actionscript/swf13_net_stream_dispose/README.ru.md).
+
 [Удаление диапазона сцены FP11.0](../flashVM/doc/AVM2_REMOVE_CHILDREN.ru.md) · [Урок](../flashVM/examples/actionscript/swf13_remove_children/README.ru.md).
 
 [Допуск аппаратных FFT и DMA](../flashVM/doc/COMPUTE_PROVIDER.ru.md).

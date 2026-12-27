@@ -3,6 +3,8 @@
  * RU: Подключить контракты Player 9 к общим объектам служб виртуальной машины.
  */
 #include "library_microphone_enhanced.hpp"
+#include "builtin_version.hpp"
+#include "domain_resource.hpp"
 #include "socket.hpp"
 #include "amf_contracts.hpp"
 #include "activation.hpp"
@@ -74,6 +76,16 @@ const Member *find_member(FVM_Context *context, GlobalNative id, bool static_mem
         !file_load_supported(context))
     {
         return 0;
+    }
+    if (id == NativeNetStream && !static_member && core_name(name, "dispose"))
+    {
+        /* EN: Admit by the calling movie, never by the outer host SWF.
+         * RU: Допуск по фильму-вызвавшему, а не внешнему SWF хоста. */
+        const FVM_AVM2Movie *movie = fvm_avm2_domain_plan(context->avm2_calling_movie);
+        if (!movie || native_api_level(movie->swf_version, movie->api_profile) < FVM_AVM2_API_FP11_0)
+        {
+            return 0;
+        }
     }
     for (const Member *entry = LegacyMembers; entry->name; ++entry)
     {

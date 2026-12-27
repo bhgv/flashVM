@@ -35,6 +35,7 @@ const Member LegacyMembers[] = {
     METHOD(NativeNetStream, "play", 1, 4), METHOD(NativeNetStream, "pause", 0, 0),
     METHOD(NativeNetStream, "resume", 0, 0), METHOD(NativeNetStream, "togglePause", 0, 0),
     METHOD(NativeNetStream, "seek", 1, 1), METHOD(NativeNetStream, "close", 0, 0),
+    METHOD(NativeNetStream, "dispose", 0, 0),
     METHOD(NativeNetStream, "receiveAudio", 1, 1), METHOD(NativeNetStream, "receiveVideo", 1, 1),
     METHOD(NativeNetStream, "receiveVideoFPS", 1, 1),
     METHOD(NativeNetStream, "attachCamera", 1, 2), METHOD(NativeNetStream, "attachAudio", 1, 1),
