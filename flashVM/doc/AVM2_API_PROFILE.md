@@ -22,7 +22,8 @@ Include [flashvm/avm2_api_profile.h](../include/flashvm/avm2_api_profile.h).
 | [`FVM_AVM2_API_FP10_1`](../include/flashvm/avm2_api_profile.h#L19) (1001) | 9 | 10.1 selection |
 
 The last row selects the separate 10.1 profile: the 10.0 catalogue is
-extended with [TouchEvent](AVM2_TOUCH_EVENT.md). The full 10.1 catalogue
+extended with [TouchEvent](AVM2_TOUCH_EVENT.md) and
+[Multitouch / MultitouchInputMode](AVM2_MULTITOUCH.md). The full 10.1 catalogue
 is not implemented yet. AUTO deliberately preserves existing behavior.
 
 - `fvm_context_set_avm2_api_profile(context, profile)`: owner-thread only,

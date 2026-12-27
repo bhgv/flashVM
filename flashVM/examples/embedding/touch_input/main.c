@@ -135,6 +135,8 @@ int main(int argc, char **argv)
     FVM_Context *context = 0;
     FVM_Object *root = 0;
     FVM_Result result;
+    unsigned long points = 0;
+    FVM_MultitouchMode requested;
     int first = 1;
     int queued = argc > 1 && strcmp(argv[1], "--queued") == 0;
 
@@ -159,6 +161,28 @@ int main(int argc, char **argv)
     if (result == FVM_OK)
     {
         result = fvm_context_set_avm2_api_profile(context, FVM_AVM2_API_FP10_1);
+    }
+    if (result == FVM_OK)
+    {
+        /* EN: This synthetic host declares two contacts, not sensed hardware.
+         * RU: Синтетический хост заявляет два контакта, а не физический датчик. */
+        result = fvm_input_set_max_touch_points(context, 2);
+    }
+    if (result == FVM_OK)
+    {
+        result = fvm_input_set_multitouch_mode(context, FVM_MULTITOUCH_MODE_TOUCH_POINT);
+    }
+    if (result == FVM_OK)
+    {
+        result = fvm_input_get_max_touch_points(context, &points);
+    }
+    if (result == FVM_OK)
+    {
+        result = fvm_input_get_multitouch_mode(context, &requested);
+        if (result == FVM_OK && (points != 2 || requested != FVM_MULTITOUCH_MODE_TOUCH_POINT))
+        {
+            result = FVM_ERROR;
+        }
     }
     if (result == FVM_OK && argc == first + 1)
     {

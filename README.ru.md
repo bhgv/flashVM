@@ -16,7 +16,7 @@
 
 [First steps / Первые шаги](README-FIRSTSTEPS.md) · [English](README-FIRSTSTEPS.en.md)
 
-Версия разработки **0.2636**. [English](README.md).
+Версия разработки **0.2637**. [English](README.md).
 [Сборка из исходников и запрет бинарей в Git](docs/SOURCE-ONLY.ru.md)
 
 

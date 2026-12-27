@@ -596,6 +596,8 @@ struct FVM_Context
     bool mouse_dispatching;          /* Reject recursive Mouse delivery and teardown during a callback. */
     bool keyboard_dispatching;       /* Reject recursive keyboard notification and context destruction. */
     FVM_KeyboardState keyboard;      /* Context-local native snapshot; no managed roots or serialized state. */
+    unsigned long max_touch_points; /* EN: Host-declared count. RU: Число от хоста. */
+    FVM_MultitouchMode multitouch_mode; /* EN: Context request. RU: Запрос контекста. */
     unsigned long input_queue_epoch; /* Incremented when cancellation invalidates an entry batch. */
     bool pumping_input;              /* [GC:] Whether input delivery is already in progress. */
     /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */

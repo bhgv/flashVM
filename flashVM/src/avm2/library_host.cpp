@@ -18,6 +18,7 @@
 #include "flashvm/gc.h"
 #include "flashvm/keyboard.h"
 #include "flashvm/mouse.h"
+#include "flashvm/touch.h"
 #include "flashvm/property.h"
 #include <limits>
 
@@ -125,6 +126,99 @@ FVM_Result system(FVM_Context *context, const FVM_Value &name, FVM_Value &out)
 }
 
 
+/* EN: String constants and the corresponding portable request.
+ * RU: Строковые константы и соответствующий переносимый запрос. */
+namespace
+{
+struct TouchModeEntry
+{
+    FVM_MultitouchMode mode;
+    const char *constant;
+    const char *value;
+};
+
+const TouchModeEntry TouchModes[] = {
+    {FVM_MULTITOUCH_MODE_NONE, "NONE", "none"},
+    {FVM_MULTITOUCH_MODE_GESTURE, "GESTURE", "gesture"},
+    {FVM_MULTITOUCH_MODE_TOUCH_POINT, "TOUCH_POINT", "touchPoint"}
+};
+
+
+/* EN: Report only host-declared touch support, not inferred hardware.
+ * RU: Сообщать только заявленную хостом поддержку, не угадывать оборудование. */
+FVM_Result read_multitouch(FVM_Context *context, const FVM_Value &name, FVM_Value &out)
+{
+    if (core_name(name, "inputMode"))
+    {
+        FVM_MultitouchMode mode;
+        const FVM_Result result = fvm_input_get_multitouch_mode(context, &mode);
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+        for (size_t i = 0; i < sizeof(TouchModes) / sizeof(*TouchModes); ++i)
+        {
+            if (TouchModes[i].mode == mode)
+            {
+                return fvm_value_string(&out, TouchModes[i].value);
+            }
+        }
+        return FVM_ERROR;
+    }
+    if (core_name(name, "supportsTouchEvents") || core_name(name, "maxTouchPoints"))
+    {
+        unsigned long count = 0;
+        const FVM_Result result = fvm_input_get_max_touch_points(context, &count);
+        if (result == FVM_OK)
+        {
+            if (core_name(name, "maxTouchPoints"))
+            {
+                fvm_value_number(&out, static_cast<double>(count));
+            }
+            else
+            {
+                fvm_value_boolean(&out, count != 0);
+            }
+        }
+        return result;
+    }
+    /* EN: AVM2 gesture delivery has not been implemented; do not claim support.
+     * RU: Доставка жестов AVM2 ещё не реализована; не заявлять поддержку. */
+    if (core_name(name, "supportsGestureEvents"))
+    {
+        fvm_value_boolean(&out, 0);
+        return FVM_OK;
+    }
+    if (core_name(name, "supportedGestures"))
+    {
+        out = fvm_movieclip_storage::object(0);
+        return FVM_OK;
+    }
+    return FVM_NOT_FOUND;
+}
+}
+
+
+/* [GC:] EN/RU: See library_host.hpp. / См. library_host.hpp. */
+FVM_Result write_multitouch_mode(FVM_Context *context, const FVM_Value &value)
+{
+    FVM_Value mode = value;
+    const FVM_Result result = coerce(context, mode, StringType);
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    for (size_t i = 0; i < sizeof(TouchModes) / sizeof(*TouchModes); ++i)
+    {
+        if (core_name(mode, TouchModes[i].value))
+        {
+            return fvm_input_set_multitouch_mode(context, TouchModes[i].mode);
+        }
+    }
+    return raise_error(context, NativeArgumentError, "Invalid Multitouch.inputMode", 2008);
+}
+
+
 /* EN/RU: See library_host.hpp. / См. library_host.hpp. */
 FVM_Result read_host_member(FVM_Context *context, GlobalNative id, const FVM_Value &name, FVM_Value &out)
 {
@@ -132,6 +226,17 @@ FVM_Result read_host_member(FVM_Context *context, GlobalNative id, const FVM_Val
     {
     case NativeKeyboard:
         return keyboard(context, name, out);
+    case NativeMultitouch:
+        return read_multitouch(context, name, out);
+    case NativeMultitouchInputMode:
+        for (size_t i = 0; i < sizeof(TouchModes) / sizeof(*TouchModes); ++i)
+        {
+            if (core_name(name, TouchModes[i].constant))
+            {
+                return fvm_value_string(&out, TouchModes[i].value);
+            }
+        }
+        break;
     case NativeCapabilities:
         return read_capabilities(context, name, out);
     case NativeSystem:

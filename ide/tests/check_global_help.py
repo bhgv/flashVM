@@ -60,6 +60,22 @@ def check(directory, require_translations=False):
                 raise RuntimeError(f"missing 10.1 profile in {locale} TouchEvent article")
             for member in expected_touch:
                 read(prefix + "." + member + ".md")
+        # EN: Verify static Multitouch classes, properties and mode constants.
+        # RU: Проверить статические классы, свойства и константы Multitouch.
+        modes = ("NONE", "GESTURE", "TOUCH_POINT")
+        capabilities = ("inputMode", "maxTouchPoints", "supportsTouchEvents",
+                        "supportsGestureEvents", "supportedGestures")
+        for owner, members, kind in (
+                ("flash.ui.Multitouch", capabilities, "property"),
+                ("flash.ui.MultitouchInputMode", modes, "constant")):
+            if as3.get(owner) != "class" or any(
+                    as3.get(owner + "." + member) != kind for member in members):
+                raise RuntimeError(f"incomplete {owner} catalogue")
+            for locale in ("en", "ru"):
+                prefix = f"reference/as3/{locale}/{owner}"
+                read(prefix + ".md")
+                for member in members:
+                    read(prefix + "." + member + ".md")
         pairs, sources = inventory()
         rows = [line.split("\t") for line in read("global/sources.tsv").splitlines()]
         expected = {path.relative_to(ROOT).as_posix() for path in source_documents()}

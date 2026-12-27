@@ -4,6 +4,19 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2637 — R09 · Multitouch capabilities and requested mode
+
+The FP10.1/SWF10 profile admits Multitouch and MultitouchInputMode.
+Four C API calls and AS3 share context state; the host declares contact
+capacity, initially 0, and the default mode is gesture.
+[AS3 tutorial](../examples/actionscript/swf10_multitouch/README.md) /
+[C90 tutorial](../examples/embedding/touch_input/README.md) and
+[contract](AVM2_MULTITOUCH.md). Source-built tests cover two live contexts,
+mode, errors, reflection, SWF 9, GC and both engines.
+
+R09 remains open: gesture events, automatic device input translation,
+hardware acceptance and the remaining work of the milestone.
+
 ## 0.2636 — R09 · TouchEvent contacts in the existing input FIFO
 
 The [common queue](INPUT_QUEUE.md) copies phase and contact by value,

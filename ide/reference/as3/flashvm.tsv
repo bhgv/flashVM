@@ -331,3 +331,13 @@ flash.filters.ShaderFilter.topExtension	property	instance	topExtension:int	AVM2_
 flash.filters.ShaderFilter.rightExtension	property	instance	rightExtension:int	AVM2_SWF10_SHADER_FILTER
 flash.filters.ShaderFilter.bottomExtension	property	instance	bottomExtension:int	AVM2_SWF10_SHADER_FILTER
 flash.filters.ShaderFilter.clone	method	instance	clone():BitmapFilter	AVM2_SWF10_SHADER_FILTER
+
+# FP10.1 host input request / Запрос ввода хоста FP10.1.
+flash.ui.Multitouch.inputMode	property	static	inputMode:String	AVM2_MULTITOUCH
+flash.ui.Multitouch.maxTouchPoints	property	static	maxTouchPoints:int	AVM2_MULTITOUCH
+flash.ui.Multitouch.supportsTouchEvents	property	static	supportsTouchEvents:Boolean	AVM2_MULTITOUCH
+flash.ui.Multitouch.supportsGestureEvents	property	static	supportsGestureEvents:Boolean	AVM2_MULTITOUCH
+flash.ui.Multitouch.supportedGestures	property	static	supportedGestures:Vector.<String>	AVM2_MULTITOUCH
+flash.ui.MultitouchInputMode.NONE	constant	static	NONE:String = "none"	AVM2_MULTITOUCH
+flash.ui.MultitouchInputMode.GESTURE	constant	static	GESTURE:String = "gesture"	AVM2_MULTITOUCH
+flash.ui.MultitouchInputMode.TOUCH_POINT	constant	static	TOUCH_POINT:String = "touchPoint"	AVM2_MULTITOUCH

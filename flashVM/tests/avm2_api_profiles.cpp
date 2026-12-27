@@ -55,11 +55,13 @@ bool run(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes &film,
             expected.push_back("lookup false");
             expected.push_back("old true");
             expected.push_back("touch false");
+            expected.push_back("multitouch false false");
         }
         const bool touch_visible = film[3] == 10 && profile == FVM_AVM2_API_FP10_1;
         if (!static_name && touch_visible)
         {
-            expected.back() = "touch true";
+            expected[expected.size() - 2] = "touch true";
+            expected.back() = "multitouch true true";
         }
         ok = ok && result == FVM_OK && output.lines == expected &&
             fvm_context_set_avm2_api_profile(context, FVM_AVM2_API_AUTO) == FVM_INVALID_ARGUMENT &&

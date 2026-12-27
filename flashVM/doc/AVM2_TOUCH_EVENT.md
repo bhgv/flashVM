@@ -74,8 +74,8 @@ The capacity remains 1024 shared entries on the VM-owning thread.
 
 This is an individual contact delivery contract. It does not own device
 lifecycle, infer tap or hover transitions, synthesize primary mouse
-events, provide Multitouch.inputMode, dispatch gesture events or open a
-hardware device. AIR command/control modifier
+events, automatically select device routing from [Multitouch.inputMode](AVM2_MULTITOUCH.md),
+dispatch gesture events or open a hardware device. AIR command/control modifier
 fields are accepted as event values; system modifier detection is not
 claimed. Historical exact string ordering, script-generated 3D stage
 coordinate parity and mixed-version Stage behavior remain open.

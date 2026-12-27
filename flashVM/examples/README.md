@@ -70,6 +70,7 @@
     - [swf10_spatial_bounds](#example-actionscript-swf10_spatial_bounds) — <small><em>Пространственные границы сцены / Projected Stage bounds</em></small>
     - [swf10_spatial_copy](#example-actionscript-swf10_spatial_copy) — <small><em>Копирование пространственного Transform / Spatial Transform copy</em></small>
     - [swf10_spatial_hit](#example-actionscript-swf10_spatial_hit) — <small><em>Пространственное попадание в форму / Spatial shape point query</em></small>
+    - [swf10_multitouch](#example-actionscript-swf10_multitouch) — <small><em>Возможности хоста и режим касаний / Host capabilities and requested touch mode</em></small>
     - [swf10_projective_mesh](#example-actionscript-swf10_projective_mesh) — <small><em>Перспективный bitmap mesh / Projected bitmap mesh</em></small>
     - [swf10_projective_paint](#example-actionscript-swf10_projective_paint) — <small><em>Перспективные заливки / Projective path paint</em></small>
     - [swf10_projective_stroke](#example-actionscript-swf10_projective_stroke) — <small><em>Перспективные обводки / Projective strokes</em></small>
@@ -1045,6 +1046,17 @@ SpaceJustifier uses common native interword layout across admitted mixed font/pa
 **README:** [EN](actionscript/swf10_spatial_hit/README.md) / [RU](actionscript/swf10_spatial_hit/README.ru.md).
 
 [SpatialHitTutorial.as](actionscript/swf10_spatial_hit/SpatialHitTutorial.as), [hitTestPoint](../doc/AVM2_DISPLAYOBJECT_SPATIAL_HIT.md) / [RU](../doc/AVM2_DISPLAYOBJECT_SPATIAL_HIT.ru.md).
+
+<a id="example-actionscript-swf10_multitouch"></a>
+
+#### swf10_multitouch
+
+Декларируемые хостом контакты, независимые контексты и запрос режима из AS3.
+Host-declared contacts, independent contexts and an AS3 mode request.
+
+**README:** [EN](actionscript/swf10_multitouch/README.md) / [RU](actionscript/swf10_multitouch/README.ru.md).
+
+[MultitouchMovie.as](actionscript/swf10_multitouch/MultitouchMovie.as) · [Multitouch API](../doc/AVM2_MULTITOUCH.md) / [RU](../doc/AVM2_MULTITOUCH.ru.md).
 
 <a id="example-actionscript-swf10_projective_mesh"></a>
 #### swf10_projective_mesh

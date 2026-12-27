@@ -86,6 +86,8 @@ CONSTANT_FAMILIES = {  # Purpose shared across options of one concrete AS3 type.
                           "Бит, выбирающий компонент при операциях с каналами пикселей."),
     "BlendMode": ("Compositing mode assigned to a display object's blendMode property.",
                   "Режим композиции для свойства blendMode объекта отображения."),
+    "MultitouchInputMode": ("Requested device routing policy for Multitouch.inputMode.",
+                            "Запрашиваемая политика устройства для Multitouch.inputMode."),
     "StageAlign": ("Alignment value for Stage.align.", "Значение выравнивания для Stage.align."),
     "StageScaleMode": ("Scaling policy for Stage.scaleMode.", "Политика масштабирования для Stage.scaleMode."),
     "StageQuality": ("Rendering quality option for Stage.quality.", "Режим качества отрисовки для Stage.quality."),
@@ -131,7 +133,7 @@ def declarations():
             valid_scope = scope in {"global", "static", "instance"}
             if kind == "property":
                 member, separator, value_type = signature.partition(":")
-                valid_scope = scope == "instance" and bool(name.rpartition(".")[0])
+                valid_scope = scope in {"instance", "static"} and bool(name.rpartition(".")[0])
                 valid_kind = member == name.rsplit(".", 1)[-1] and bool(separator and value_type)
             if name in result or not valid_kind or not valid_scope or not signature:
                 raise ValueError(f"{filename}: duplicate or invalid declaration {name}")
@@ -211,6 +213,9 @@ def constant_example(name, declaration):
     if owner.startswith("flash.events.") and short.endswith("Event"):
         return (f"{import_}addEventListener({short}.{member}, function(event:{short}):void {{\n"
                 "    trace(event.type);\n});")
+    if short == "MultitouchInputMode":
+        return (f"{import_}import flash.ui.Multitouch;\n"
+                f"Multitouch.inputMode = {short}.{member};\ntrace(Multitouch.inputMode);")
     if short == "Keyboard":
         return (f"{import_}import flash.events.KeyboardEvent;\n"
                 "function isPressed(event:KeyboardEvent):Boolean {\n"
@@ -338,6 +343,28 @@ def property_sections(name, declaration, ru, heading, value_heading, example_hea
         example = (f"import {owner};\n" +
                    ("import flash.utils.ByteArray;\nfunction install(s:Shader, pbj:ByteArray):void {\n    s.byteCode = pbj;\n}"
                     if writeonly else f"function inspect(sample:{short}):void {{\n    trace(sample.{member});\n}}"))
+    elif owner == "flash.ui.Multitouch":
+        syntax = f"public static function get {member}():{value_type}"
+        if member == "inputMode":
+            syntax += "\npublic static function set inputMode(value:String):void"
+            intro = ("Запрос режима ввода для хоста в профиле FP10.1."
+                     if ru else "Host input-mode request in the FP10.1 profile.")
+            note = ("Начальный режим gesture. Явные вызовы C API не синтезируют мышь."
+                    if ru else "Initial mode is gesture. Explicit C API calls do not synthesize mouse events.")
+            example = ("import flash.ui.Multitouch;\nimport flash.ui.MultitouchInputMode;\n"
+                       "Multitouch.inputMode = MultitouchInputMode.TOUCH_POINT;\n"
+                       "trace(Multitouch.inputMode);")
+        else:
+            intro = ("Статическое свойство только для чтения."
+                     if ru else "Read-only static property.")
+            notes = {
+                "maxTouchPoints": ("Количество контактов, заявленное хостом.", "Host-declared concurrent contact count."),
+                "supportsTouchEvents": ("Истина при ненулевом количестве контактов от хоста.", "True for a nonzero host-declared contact count."),
+                "supportsGestureEvents": ("Пока false: доставка жестов AVM2 ещё не реализована.", "Currently false: AVM2 gesture delivery is not implemented yet."),
+                "supportedGestures": ("Пока null: жесты AVM2 ещё не поддерживаются.", "Currently null: AVM2 gestures are not supported yet."),
+            }
+            note = notes[member][0 if ru else 1]
+            example = f"import flash.ui.Multitouch;\ntrace(Multitouch.{member});"
     elif owner == "flash.events.TouchEvent":
         if member in {"stageX", "stageY"}:
             syntax = syntax.split("\n", 1)[0]

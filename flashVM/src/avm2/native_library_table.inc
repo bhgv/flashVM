@@ -98,7 +98,9 @@ const LibraryClass LibraryClasses[] = {
     {NativeShaderPrecision, ShaderPrecisionType, DisplayPackage, "flash.display::ShaderPrecision"},
     {NativeShaderJob, ShaderJobType, DisplayPackage, "flash.display::ShaderJob"},
     {NativeShaderFilter, ShaderFilterType, FiltersPackage, "flash.filters::ShaderFilter"},
-    {NativeGraphicsShaderFill, GraphicsShaderFillType, DisplayPackage, "flash.display::GraphicsShaderFill"}
+    {NativeGraphicsShaderFill, GraphicsShaderFillType, DisplayPackage, "flash.display::GraphicsShaderFill"},
+    {NativeMultitouch, AnyType, UiPackage, "flash.ui::Multitouch"},
+    {NativeMultitouchInputMode, AnyType, UiPackage, "flash.ui::MultitouchInputMode"}
 };
 const LibraryFunction LibraryFunctions[] = {
     {NativeClearSamples, SamplerPackage, "clearSamples", 0, 0},

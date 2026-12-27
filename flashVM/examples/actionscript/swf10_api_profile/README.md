@@ -3,9 +3,10 @@
 [Русский](README.ru.md) · [API](../../../doc/AVM2_API_PROFILE.md) ·
 [Source](ProfileReflectionMovie.as) · [Trace](ProfileReflectionMovie.trace.txt)
 
-The same ABC asks about SampleDataEvent, Vector3D, TouchEvent and Event
-by name, without static references to newer classes. Catalogue 9 sees only
-Event, 10.0 also sees SampleDataEvent and Vector3D, and 10.1 adds TouchEvent.
+The same ABC asks about SampleDataEvent, Vector3D, TouchEvent,
+Multitouch, MultitouchInputMode and Event by name, without static references
+to newer classes. Catalogue 9 sees only Event, 10.0 also sees
+SampleDataEvent and Vector3D, and 10.1 adds the touch classes.
 
 Configure the build with tests and the pinned ASC source checkout using
 `-DFVM_RUFFLE_ASC_ROOT=/path/to/ruffle`. In the build directory:

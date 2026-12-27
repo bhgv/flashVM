@@ -12,7 +12,10 @@ cmake --build . --target flashvm_examples_embedding_touch_input_main
 Without a movie the example checks that no touch target is invented.
 Pass the path to a movie built from TouchMovie.as to load it, install
 the standard library, run the first frame and deliver two interleaved
-contact IDs. The owning host supplies the exact phase sequence.
+contact IDs. The owning host supplies the exact phase sequence. It declares
+capacity 2 and requests TOUCH_POINT, then verifies both values through the
+[Multitouch C API](../../../doc/AVM2_MULTITOUCH.md). This is a synthetic
+capability declaration, not hardware detection.
 
 ```sh
 ./flashvm_examples_embedding_touch_input_main /tmp/TouchMovie.swf

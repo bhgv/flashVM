@@ -1,6 +1,8 @@
 # Deferred mixed input queue / Отложенная смешанная очередь ввода
 
-## English contract (v0.603, wheel extension v0.606)
+## English
+
+### English contract (v0.603, wheel extension v0.606)
 
 `flashvm/input_queue.h` exposes one per-context FIFO for recognized gestures,
 primary Mouse transitions, wheel deltas, complete Key snapshots and explicit
@@ -81,7 +83,9 @@ Tutorials: [mixed Mouse/Key](../examples/embedding/mixed_input/README.md),
 [recognized gestures](../examples/embedding/input_queue/README.md).
 The latter's example.as is a future script-event sketch, not executable API.
 
-## Русский контракт
+## Русский
+
+### Русский контракт
 
 С v0.603 один FIFO контекста сохраняет порядок распознанных жестов, Mouse и
 Key. В очереди только копии нативных данных, без указателей на managed-объекты,

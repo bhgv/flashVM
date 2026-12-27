@@ -341,6 +341,8 @@ FVM_Result fvm_context_create(FVM_Runtime *runtime, FVM_Context **out_context)
     context->pointer_world_x = context->pointer_world_y = 0;
     context->pumping_input = false;
     context->input_queue_epoch = 0;
+    context->max_touch_points = 0;
+    context->multitouch_mode = FVM_MULTITOUCH_MODE_GESTURE;
     /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
     context->input_callback = 0;
     /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */

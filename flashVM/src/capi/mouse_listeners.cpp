@@ -208,6 +208,55 @@ extern "C" FVM_Result fvm_input_dispatch_touch(FVM_Context *context, FVM_TouchPh
 }
 
 
+/* EN/RU: See touch.h. / См. touch.h. */
+extern "C" FVM_Result fvm_input_set_max_touch_points(FVM_Context *context, unsigned long count)
+{
+    if (!fvm_mouse_context_usable(context) || count > 2147483647UL)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    context->max_touch_points = count;
+    return FVM_OK;
+}
+
+
+/* EN/RU: See touch.h. / См. touch.h. */
+extern "C" FVM_Result fvm_input_get_max_touch_points(FVM_Context *context, unsigned long *count)
+{
+    if (!fvm_mouse_context_usable(context) || !count)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    *count = context->max_touch_points;
+    return FVM_OK;
+}
+
+
+/* EN/RU: See touch.h. / См. touch.h. */
+extern "C" FVM_Result fvm_input_set_multitouch_mode(FVM_Context *context, FVM_MultitouchMode mode)
+{
+    if (!fvm_mouse_context_usable(context) || (mode != FVM_MULTITOUCH_MODE_NONE &&
+        mode != FVM_MULTITOUCH_MODE_GESTURE && mode != FVM_MULTITOUCH_MODE_TOUCH_POINT))
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    context->multitouch_mode = mode;
+    return FVM_OK;
+}
+
+
+/* EN/RU: See touch.h. / См. touch.h. */
+extern "C" FVM_Result fvm_input_get_multitouch_mode(FVM_Context *context, FVM_MultitouchMode *mode)
+{
+    if (!fvm_mouse_context_usable(context) || !mode)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    *mode = context->multitouch_mode;
+    return FVM_OK;
+}
+
+
 /* [GC:] EN/RU: See mouse.h. / См. mouse.h. */
 extern "C" FVM_Result fvm_input_dispatch_secondary_click(FVM_Context *context, double x, double y)
 {

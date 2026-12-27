@@ -236,6 +236,10 @@ FVM_Result write_library_member(FVM_Context *context, const FVM_Value &receiver,
 {
     const GlobalNative id = library_value_id(context, receiver);
     const GlobalNative klass = builtin_class_id(context, receiver);
+    if (klass == NativeMultitouch && core_name(name, "inputMode"))
+    {
+        return write_multitouch_mode(context, value);
+    }
     if (shader_class(id))
     {
         return write_shader_value(context, receiver, id, name, value);

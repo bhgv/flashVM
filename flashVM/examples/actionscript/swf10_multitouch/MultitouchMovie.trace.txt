@@ -1,0 +1,9 @@
+class true true
+constants gesture touchPoint none
+initial gesture
+host 0 false false true
+touch touchPoint
+gesture gesture
+invalid true gesture
+readonly true 0
+final none

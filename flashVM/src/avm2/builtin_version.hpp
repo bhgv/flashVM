@@ -44,7 +44,7 @@ inline FVM_AVM2ApiProfile native_api_level(unsigned int version, FVM_AVM2ApiProf
 inline bool native_version_allowed(GlobalNative id, unsigned int version, FVM_AVM2ApiProfile profile)
 {
     const FVM_AVM2ApiProfile level = native_api_level(version, profile);
-    if (id == NativeTouchEvent)
+    if (id == NativeTouchEvent || id == NativeMultitouch || id == NativeMultitouchInputMode)
     {
         return level >= FVM_AVM2_API_FP10_1;
     }

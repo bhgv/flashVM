@@ -47,6 +47,35 @@ typedef struct FVM_TouchSample
  * Некорректный отсчёт/рекурсивный вызов отклоняется до исполнения скрипта. */
 FVM_API FVM_Result fvm_input_dispatch_touch(FVM_Context *context, FVM_TouchPhase phase,
                                            const FVM_TouchSample *sample);
+
+/* EN: Requested script input policy. The backend decides how to map device
+ * input; explicit fvm_input_dispatch_touch remains a low-level injection API.
+ * RU: Запрошенная скриптом политика. Преобразование событий устройства
+ * выполняет backend; fvm_input_dispatch_touch остаётся явным низкоуровневым API. */
+typedef enum FVM_MultitouchMode
+{
+    FVM_MULTITOUCH_MODE_NONE = 0,
+    FVM_MULTITOUCH_MODE_GESTURE = 1,
+    FVM_MULTITOUCH_MODE_TOUCH_POINT = 2
+} FVM_MultitouchMode;
+
+/* EN: Set/read the maximum concurrent contacts reported by this host.
+ * Zero means no declared touch hardware. Range: 0..2147483647.
+ * This is a capability declaration, not a sensor query or contact-table limit.
+ * RU: Задать/прочитать число одновременных контактов по данным хоста.
+ * Ноль — оборудование не заявлено. Диапазон: 0..2147483647.
+ * Это декларация возможностей, не опрос датчика или предел таблицы контактов. */
+FVM_API FVM_Result fvm_input_set_max_touch_points(FVM_Context *context, unsigned long count);
+FVM_API FVM_Result fvm_input_get_max_touch_points(FVM_Context *context, unsigned long *count);
+
+/* EN: Set/read the per-context request shared with AS3 Multitouch.inputMode.
+ * Initial mode is GESTURE. Invalid requests preserve the previous setting.
+ * Owner thread only; no automatic device changes, events or mouse synthesis.
+ * RU: Задать/прочитать запрос контекста, общий с AS3 Multitouch.inputMode.
+ * Начальный режим GESTURE. Ошибочный запрос сохраняет прежний выбор.
+ * Поток владельца; без автоматической настройки устройства или синтеза событий. */
+FVM_API FVM_Result fvm_input_set_multitouch_mode(FVM_Context *context, FVM_MultitouchMode mode);
+FVM_API FVM_Result fvm_input_get_multitouch_mode(FVM_Context *context, FVM_MultitouchMode *mode);
 #ifdef __cplusplus
 }
 #endif
