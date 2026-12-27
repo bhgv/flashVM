@@ -35,5 +35,5 @@ Source line links describe the current checkout, including in historical notes.
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
 | `fvm_graphics_device_destroy` | function | [include/flashvm/graphics_device.h:116](../include/flashvm/graphics_device.h#L116) |
-| `FVM_GraphicsDevice` | struct | [src/capi/graphics_device.c:25](../src/capi/graphics_device.c#L25) |
+| `FVM_GraphicsDevice` | struct | [src/capi/graphics_device_internal.h:25](../src/capi/graphics_device_internal.h#L25) |
 <!-- source-links:end -->

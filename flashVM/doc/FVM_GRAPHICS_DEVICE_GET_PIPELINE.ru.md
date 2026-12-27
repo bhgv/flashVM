@@ -21,6 +21,26 @@ device: живое устройство владельца. out: записыв�
 
 ## Результат и ошибки
 
-FVM_OK, FVM_INVALID_ARGUMENT для null/неверного размера, FVM_UNSUPPORTED без расширения, FVM_ERROR при потере, FVM_NOT_FOUND до set. Выход при ошибке неизменен.
+[FVM_OK](../include/flashvm/flashvm.h#L44), [FVM_INVALID_ARGUMENT](../include/flashvm/flashvm.h#L47) для null/неверного размера, [FVM_UNSUPPORTED](../include/flashvm/flashvm.h#L48) без расширения, [FVM_ERROR](../include/flashvm/flashvm.h#L45) при потере, [FVM_NOT_FOUND](../include/flashvm/flashvm.h#L49) до set. Выход при ошибке неизменен.
 
 [Объявление](../include/flashvm/graphics_device.h#L344).
+
+<!-- source-links:start -->
+## Исходники / Source declarations
+
+Ссылки ведут к объявлениям/определениям в текущем дереве исходников;
+номера строк обновляются скриптом `scripts/link_documentation_sources.py`.
+Source line links describe the current checkout, including in historical notes.
+
+| Символ / Symbol | Вид / Kind | Исходник / Source |
+| --- | --- | --- |
+| `FVM_ERROR` | enum constant | [include/flashvm/flashvm.h:45](../include/flashvm/flashvm.h#L45) |
+| `fvm_graphics_device_get_pipeline` | function | [include/flashvm/graphics_device.h:344](../include/flashvm/graphics_device.h#L344) |
+| `FVM_GraphicsDevice` | struct | [src/capi/graphics_device_internal.h:25](../src/capi/graphics_device_internal.h#L25) |
+| `FVM_GraphicsPipelineState` | struct | [include/flashvm/graphics_device.h:284](../include/flashvm/graphics_device.h#L284) |
+| `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
+| `FVM_NOT_FOUND` | enum constant | [include/flashvm/flashvm.h:49](../include/flashvm/flashvm.h#L49) |
+| `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
+| `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |
+| `FVM_UNSUPPORTED` | enum constant | [include/flashvm/flashvm.h:48](../include/flashvm/flashvm.h#L48) |
+<!-- source-links:end -->

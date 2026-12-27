@@ -12,6 +12,7 @@ cmake --build . --target flashvm_examples_embedding_graphics_device_main
 Expected:
 
 ```text
+pipeline viewport 4 x 3
 RGBA 18 52 86 255
 lost: all payload released
 ```
@@ -23,3 +24,5 @@ Explicit loss releases both surfaces, info observes zero payload, restore
 leaves an empty context, and destroy reclaims the device on both success
 and failure paths. Every status is checked. For actual rendering and
 shader/pipeline work, see the remaining R12–R18 roadmap.
+
+The example also sets [pipeline state](../../../doc/FVM_GRAPHICS_DEVICE_SET_PIPELINE.md) and checks the admitted viewport. This is state only: no triangle drawing or depth, and clear still covers the entire surface.

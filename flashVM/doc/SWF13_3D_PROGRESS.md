@@ -4,6 +4,16 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2679 — R12 · Versioned pipeline state extension
+
+[API](FVM_GRAPHICS_DEVICE_SET_PIPELINE.md) · [Tutorial](../examples/embedding/graphics_device/README.md).
+
+Separate provider table preserves ABI v1. Validate viewport, scissor,
+cull, blend, compare, depth flags and channel mask. Pass a canonical
+snapshot, publish only on success. CPU retains state but rejects depth
+until the attachment exists; no new drawing support is claimed.
+
+
 ## 0.2678 — R12 · Batched native command submission
 
 [API](FVM_GRAPHICS_DEVICE_SUBMIT.md) · [Tutorial](../examples/embedding/graphics_device/README.md).
