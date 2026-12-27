@@ -1,7 +1,7 @@
 # Copyright (c) 2026 bhgv
 # EN: Validate real SDL native cursor paths on both CPUs, then publish the exact tree.
 # RU: Проверить настоящие пути курсора SDL на обоих CPU и опубликовать точное дерево.
-name: Verify SDL cursor lease and source movies
+name: Verify copied custom cursors and exact BitmapData vectors
 on:
     push:
         branches: [source-only-v02572-prep]
@@ -21,13 +21,13 @@ jobs:
               id: candidate
               run: |
                   set -eu
-                  base=0a365ea4f0a694fd48ee670e6c205f0d643fd2c9
+                  base=de9e6021ccd05bc18f3f1d7c76cd92e2a3610bf0
                   cp tools/network-cmake310-transfer.diff "$RUNNER_TEMP/candidate.diff"
                   git fetch --no-tags --depth=1 https://github.com/bhgv/flashVM.git "$base"
                   git checkout --detach FETCH_HEAD
                   git apply --index "$RUNNER_TEMP/candidate.diff"
                   test "$(git rev-parse HEAD)" = "$base"
-                  test "$(cat flashVM/VERSION.txt)" = 0.2644
+                  test "$(cat flashVM/VERSION.txt)" = 0.2645
                   python3 flashVM/scripts/link_documentation_sources.py
                   git add -u
                   git diff --cached --check
@@ -52,7 +52,7 @@ jobs:
                   make -j4
                   echo "CMAKE=$PWD/bin/cmake" >> "$GITHUB_ENV"
                   echo "CTEST=$PWD/bin/ctest" >> "$GITHUB_ENV"
-            - name: Compile the real desktop player and cursor tests
+            - name: Compile C90/native core, real desktop player and vector regressions
               run: |
                   set -euo pipefail
                   "$CMAKE" --version | grep -Fx 'cmake version 3.10.3'
@@ -62,15 +62,22 @@ jobs:
                   sed 's/^NO_GRAPHICS$/GRAPHICS_AGG/' "$root/flashVM/cmake/profiles/minimal-jit.defs" > "$RUNNER_TEMP/cursor.defs"
                   mkdir -p "$RUNNER_TEMP/desktop"
                   cd "$RUNNER_TEMP/desktop"
-                  "$CMAKE" -G Ninja "$root/flashVM" -DCMAKE_BUILD_TYPE=Release                     -DFVM_DEFS_FILE="$RUNNER_TEMP/cursor.defs" -DFVM_ENABLE_STYXRPC=OFF                     -DFVM_BUILD_DESKTOP_FRONTEND=ON -DFVM_ENABLE_RENDER=ON                     -DFVM_BUILD_TESTS=ON -DFVM_BUILD_EXAMPLES=OFF -DFVM_RUFFLE_ASC_ROOT="$ruffle"                     -DSDL_WAYLAND=OFF
-                  for target in flashvm_player flashvm_frontend_cursor flashvm_frontend_cursor_shape flashvm_frontend_sdl_ownership flashvm_frontend_offscreen_window flashvm_tests_avm2_cursor; do
+                  "$CMAKE" -G Ninja "$root/flashVM" -DCMAKE_BUILD_TYPE=Release                     -DFVM_DEFS_FILE="$RUNNER_TEMP/cursor.defs" -DFVM_ENABLE_STYXRPC=OFF                     -DFVM_BUILD_DESKTOP_FRONTEND=ON -DFVM_ENABLE_RENDER=ON                     -DFVM_BUILD_TESTS=ON -DFVM_BUILD_EXAMPLES=ON -DFVM_RUFFLE_ASC_ROOT="$ruffle"                     -DSDL_WAYLAND=OFF
+                  gcc -std=c90 -pedantic-errors -Wall -Wextra -Werror -I"$root/flashVM/include" -c "$root/flashVM/examples/embedding/cursor_image/main.c" -o "$RUNNER_TEMP/cursor-image-c90.o"
+                  re='^flashvm_tests_avm2_(vector.*|amf.*|api_profiles|container_versions|cursor|.*touch.*|.*gesture.*)$'
+                  targets=$(ninja -t targets all | cut -d: -f1 | grep -E "$re" | sort -u)
+                  printf '%s\n' "$targets"
+                  for target in flashvm_player flashvm_frontend_cursor flashvm_frontend_cursor_shape flashvm_frontend_sdl_ownership flashvm_frontend_offscreen_window flashvm_examples_embedding_cursor_state_main flashvm_examples_embedding_cursor_image_main $targets; do
                       "$CMAKE" --build . --target "$target" -- -j4
                   done
                   # EN: Existing fixtures own their SDL hint state. Run independent probes even if one fails.
                   # RU: Прежние тесты владеют состоянием SDL hints. Запускать независимые проверки при отказе одной.
                   unset SDL_RENDER_DRIVER SDL_AUDIODRIVER
                   result=0
-                  "$CTEST" -R '^(flashvm_frontend_(cursor|sdl_ownership|offscreen_window)|flashvm_player_legacy_cursor_(interpreter|jit)|flashvm_tests_avm2_cursor)$' -V || result=1
+                  "$CTEST" -R '^(flashvm_frontend_(cursor|sdl_ownership|offscreen_window)|flashvm_player_legacy_cursor_(interpreter|jit)|flashvm_tests_avm2_(vector.*|amf.*|api_profiles|container_versions|cursor|.*touch.*|.*gesture.*)|flashvm_examples_embedding_cursor_(state|image)_main)$' -V | tee "$RUNNER_TEMP/cursor-image-ctest.log" || result=1
+                  test "$(grep -cE 'Cursor SWF (9|10|11|12) profile .*: PASS native=' "$RUNNER_TEMP/cursor-image-ctest.log")" = 192 || result=1
+                  grep -E 'Cursor SWF 12 profile 1003 mode 2 host [01]: PASS native=[1-9]' "$RUNNER_TEMP/cursor-image-ctest.log" || result=1
+                  ./flashvm_examples_embedding_cursor_image_main || result=1
                   SDL_VIDEODRIVER=x11 SDL_RENDER_DRIVER=software xvfb-run -a ./frontend/flashvm_frontend_cursor_shape || result=1
                   xvfb-run -a python3 "$root/flashVM/frontend/tests/cursor_host_movie.py" --ruffle "$ruffle" --player "$PWD/frontend/flashvm_player" --source "$root/flashVM/examples/actionscript/swf10_mouse_cursor/CursorHostMovie.as" || result=1
                   cd "$root"
@@ -89,13 +96,13 @@ jobs:
               id: candidate
               run: |
                   set -eu
-                  base=0a365ea4f0a694fd48ee670e6c205f0d643fd2c9
+                  base=de9e6021ccd05bc18f3f1d7c76cd92e2a3610bf0
                   cp tools/network-cmake310-transfer.diff "$RUNNER_TEMP/candidate.diff"
                   git fetch --no-tags --depth=1 https://github.com/bhgv/flashVM.git "$base"
                   git checkout --detach FETCH_HEAD
                   git apply --index "$RUNNER_TEMP/candidate.diff"
                   test "$(git rev-parse HEAD)" = "$base"
-                  test "$(cat flashVM/VERSION.txt)" = 0.2644
+                  test "$(cat flashVM/VERSION.txt)" = 0.2645
                   python3 flashVM/scripts/link_documentation_sources.py
                   git add -u
                   git diff --cached --check
@@ -120,7 +127,7 @@ jobs:
                   make -j4
                   echo "CMAKE=$PWD/bin/cmake" >> "$GITHUB_ENV"
                   echo "CTEST=$PWD/bin/ctest" >> "$GITHUB_ENV"
-            - name: Compile the real desktop player and cursor tests
+            - name: Compile C90/native core, real desktop player and vector regressions
               run: |
                   set -euo pipefail
                   "$CMAKE" --version | grep -Fx 'cmake version 3.10.3'
@@ -130,15 +137,22 @@ jobs:
                   sed 's/^NO_GRAPHICS$/GRAPHICS_AGG/' "$root/flashVM/cmake/profiles/minimal-jit.defs" > "$RUNNER_TEMP/cursor.defs"
                   mkdir -p "$RUNNER_TEMP/desktop"
                   cd "$RUNNER_TEMP/desktop"
-                  "$CMAKE" -G Ninja "$root/flashVM" -DCMAKE_BUILD_TYPE=Release                     -DFVM_DEFS_FILE="$RUNNER_TEMP/cursor.defs" -DFVM_ENABLE_STYXRPC=OFF                     -DFVM_BUILD_DESKTOP_FRONTEND=ON -DFVM_ENABLE_RENDER=ON                     -DFVM_BUILD_TESTS=ON -DFVM_BUILD_EXAMPLES=OFF -DFVM_RUFFLE_ASC_ROOT="$ruffle"                     -DSDL_WAYLAND=OFF
-                  for target in flashvm_player flashvm_frontend_cursor flashvm_frontend_cursor_shape flashvm_frontend_sdl_ownership flashvm_frontend_offscreen_window flashvm_tests_avm2_cursor; do
+                  "$CMAKE" -G Ninja "$root/flashVM" -DCMAKE_BUILD_TYPE=Release                     -DFVM_DEFS_FILE="$RUNNER_TEMP/cursor.defs" -DFVM_ENABLE_STYXRPC=OFF                     -DFVM_BUILD_DESKTOP_FRONTEND=ON -DFVM_ENABLE_RENDER=ON                     -DFVM_BUILD_TESTS=ON -DFVM_BUILD_EXAMPLES=ON -DFVM_RUFFLE_ASC_ROOT="$ruffle"                     -DSDL_WAYLAND=OFF
+                  gcc -std=c90 -pedantic-errors -Wall -Wextra -Werror -I"$root/flashVM/include" -c "$root/flashVM/examples/embedding/cursor_image/main.c" -o "$RUNNER_TEMP/cursor-image-c90.o"
+                  re='^flashvm_tests_avm2_(vector.*|amf.*|api_profiles|container_versions|cursor|.*touch.*|.*gesture.*)$'
+                  targets=$(ninja -t targets all | cut -d: -f1 | grep -E "$re" | sort -u)
+                  printf '%s\n' "$targets"
+                  for target in flashvm_player flashvm_frontend_cursor flashvm_frontend_cursor_shape flashvm_frontend_sdl_ownership flashvm_frontend_offscreen_window flashvm_examples_embedding_cursor_state_main flashvm_examples_embedding_cursor_image_main $targets; do
                       "$CMAKE" --build . --target "$target" -- -j4
                   done
                   # EN: Existing fixtures own their SDL hint state. Run independent probes even if one fails.
                   # RU: Прежние тесты владеют состоянием SDL hints. Запускать независимые проверки при отказе одной.
                   unset SDL_RENDER_DRIVER SDL_AUDIODRIVER
                   result=0
-                  "$CTEST" -R '^(flashvm_frontend_(cursor|sdl_ownership|offscreen_window)|flashvm_player_legacy_cursor_(interpreter|jit)|flashvm_tests_avm2_cursor)$' -V || result=1
+                  "$CTEST" -R '^(flashvm_frontend_(cursor|sdl_ownership|offscreen_window)|flashvm_player_legacy_cursor_(interpreter|jit)|flashvm_tests_avm2_(vector.*|amf.*|api_profiles|container_versions|cursor|.*touch.*|.*gesture.*)|flashvm_examples_embedding_cursor_(state|image)_main)$' -V | tee "$RUNNER_TEMP/cursor-image-ctest.log" || result=1
+                  test "$(grep -cE 'Cursor SWF (9|10|11|12) profile .*: PASS native=' "$RUNNER_TEMP/cursor-image-ctest.log")" = 192 || result=1
+                  grep -E 'Cursor SWF 12 profile 1003 mode 2 host [01]: PASS native=[1-9]' "$RUNNER_TEMP/cursor-image-ctest.log" || result=1
+                  ./flashvm_examples_embedding_cursor_image_main || result=1
                   SDL_VIDEODRIVER=x11 SDL_RENDER_DRIVER=software xvfb-run -a ./frontend/flashvm_frontend_cursor_shape || result=1
                   xvfb-run -a python3 "$root/flashVM/frontend/tests/cursor_host_movie.py" --ruffle "$ruffle" --player "$PWD/frontend/flashvm_player" --source "$root/flashVM/examples/actionscript/swf10_mouse_cursor/CursorHostMovie.as" || result=1
                   cd "$root"
@@ -155,7 +169,7 @@ jobs:
               run: |
                   set -eu
                   repo=https://github.com/bhgv/flashVM.git
-                  base=0a365ea4f0a694fd48ee670e6c205f0d643fd2c9
+                  base=de9e6021ccd05bc18f3f1d7c76cd92e2a3610bf0
                   arm="${{ needs.arm.outputs.tree }}"
                   x86="${{ needs.x86.outputs.tree }}"
                   printf '%s\n' "$arm" "$x86" | grep -Ex '[0-9a-f]{40}'
@@ -169,14 +183,14 @@ jobs:
                   git add -u
                   git diff --cached --check
                   test "$(git write-tree)" = "$arm"
-                  test "$(cat flashVM/VERSION.txt)" = 0.2644
+                  test "$(cat flashVM/VERSION.txt)" = 0.2645
                   python3 tools/check_source_only.py
                   python3 flashVM/scripts/link_documentation_sources.py --check
                   git config user.name bhgv
                   git config user.email bhgv@bhgv.bhgv
                   git config core.hooksPath tools/git-hooks
                   python3 tools/test_source_only.py
-                  git commit -m 'v0.2644 Apply standard cursor requests in the SDL2 presenter'                     -m 'Own and restore system cursor shapes, declare capability before first execution and validate real SDL and AS3 paths on x86-64 and ARM64.'
+                  git commit -m 'v0.2645 Add context-owned custom cursor image snapshots'                     -m 'Versioned copied RGBA8 frames, independent host capability and exact BitmapData vectors; validate C90, SDL lease release and both AVM2 engines on x86-64 and ARM64.'
                   test "$(git rev-parse HEAD^{tree})" = "$arm"
                   current=$(git ls-remote "$repo" refs/heads/master | cut -f1)
                   test "$current" = "$base"
