@@ -4,6 +4,35 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2608 — R08 · Historical PBJ qualifiers and last output
+
+The [typed descriptor API](PBJ_INFO.md) normalizes wire qualifier 2 to an
+output and every other byte to an input while preserving raw record bytes.
+All VM descriptor and C plan bindings use identical interpretation;
+the new [last output query](FVM_PBJ_LAST_OUTPUT.md) distinguishes a
+structurally valid input-only directory from a shader, and ShaderData
+raises ArgumentError #2004 before publishing replacement data.
+For multiple supported float outputs, the final declaration in wire order
+sets output arity, regardless of register number. Previous output
+declarations remain disjoint, uninitialized register claims; no
+unsupported bank or implicit register read is admitted.
+
+Evidence: [qualifier traces](https://github.com/ruffle-rs/ruffle/blob/02ba23c03a2c777d05ccc74af0cd5d733a23aebd/tests/tests/swfs/avm2/pixelbender_param_qualifier/output.txt),
+[missing output](https://github.com/ruffle-rs/ruffle/blob/02ba23c03a2c777d05ccc74af0cd5d733a23aebd/tests/tests/swfs/avm2/pixelbender_no_out_param/output.txt),
+[multiple outputs](https://github.com/ruffle-rs/ruffle/blob/02ba23c03a2c777d05ccc74af0cd5d733a23aebd/tests/tests/swfs/avm2/pixelbender_multiple_out_params/output.txt).
+Local original C source tests cover every byte, 255 alias executions,
+float/matrix/exact mixed numeric bindings, missing and uninitialized
+last output, overlap rejection and borrowed record lifetime. The independent
+multiple-output PBJ fixture was read outside the checkout: all four
+float cells matched. All 15 strict C90 ASan/UBSan suites passed locally
+(LSan disabled), public header C++98. The 15 source-authored Shader
+movies passed in both ASC modes and execution modes on CMake 3.10.3;
+the [new declaration movie](../examples/actionscript/swf10_shader_declarations/README.md)
+had 1058 native entries, zero interpreter entries and fallbacks in JIT.
+[C tutorial](../examples/embedding/pbj_info/README.md).
+No binary fixture is tracked. Full NOP, integer/matrix outputs, other
+unverified malformed-input edge cases, async ShaderJob and GPU parity remain open.
+
 ## 0.2607 — R08 · Distinguish incomplete PBJ records and stabilize deadline tests
 
 The [new diagnostic C API](FVM_PBJ_OPEN_DIAGNOSTIC.md) shares structural

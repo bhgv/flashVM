@@ -54,6 +54,8 @@ GPU-выполнения, общей исторической точности �
 
 [Туториал текстур](../examples/actionscript/swf10_shader_texture/README.ru.md).
 
+Если объявлено несколько выходов float1–4, выбирается последний: его арность определяет числовые цели и допуск BitmapData. Предыдущие выходы остаются внутренними занятыми регистрами. [Пример объявлений](../examples/actionscript/swf10_shader_declarations/README.ru.md) проверяет обе цели и откат.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

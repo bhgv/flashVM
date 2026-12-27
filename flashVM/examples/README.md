@@ -34,6 +34,7 @@
     - [swf10_group_element](#example-actionscript-swf10_group_element) — <small><em>Группы и редактирование содержимого / Content groups and editing</em></small>
     - [swf10_shader_bitmap](#example-actionscript-swf10_shader_bitmap) — <small><em>ShaderJob в BitmapData / ShaderJob into BitmapData</em></small>
     - [swf10_shader_data](#example-actionscript-swf10_shader_data) — <small><em>Описания PBJ в AS3 / PBJ descriptors in AS3</em></small>
+    - [swf10_shader_declarations](#example-actionscript-swf10_shader_declarations) — <small><em>Квалификаторы PBJ и последний выход / PBJ qualifiers and last output</em></small>
     - [swf10_shader_filter](#example-actionscript-swf10_shader_filter) — <small><em>Геометрия ShaderFilter / ShaderFilter geometry</em></small>
     - [swf10_shader_filter_apply](#example-actionscript-swf10_shader_filter_apply) — <small><em>Применение ShaderFilter / ShaderFilter application</em></small>
     - [swf10_shader_filter_snapshot](#example-actionscript-swf10_shader_filter_snapshot) — <small><em>Снимок ShaderFilter / ShaderFilter snapshot</em></small>
@@ -629,6 +630,18 @@ link demonstrated API functions to public headers and feature guides.
 Формирует PBJ в ByteArray и читает управляемые параметры и текстуры. Builds PBJ in ByteArray and reads managed register and texture descriptors.
 
 [ShaderDataMovie.as](actionscript/swf10_shader_data/ShaderDataMovie.as) · [API EN](../doc/AVM2_SWF10_SHADER_DATA.md) / [RU](../doc/AVM2_SWF10_SHADER_DATA.ru.md).
+
+[К оглавлению](#оглавление).
+
+<a id="example-actionscript-swf10_shader_declarations"></a>
+#### swf10_shader_declarations
+
+**Тип / Type:** исполняемый AS3 / runnable AS3.
+**README:** [EN](actionscript/swf10_shader_declarations/README.md) / [RU](actionscript/swf10_shader_declarations/README.ru.md).
+
+Проверяет все 256 квалификаторов, выбор последнего выхода и откат при отказе. Tests all 256 qualifiers, last output selection and rollback on rejection.
+
+[ShaderDeclarationsMovie.as](actionscript/swf10_shader_declarations/ShaderDeclarationsMovie.as) · [API EN](../doc/FVM_PBJ_LAST_OUTPUT.md) / [RU](../doc/FVM_PBJ_LAST_OUTPUT.ru.md).
 
 [К оглавлению](#оглавление).
 
@@ -3485,6 +3498,7 @@ Source line links describe the current checkout, including in historical notes.
 - [swf10_group_element — actionscript/swf10_group_element](#example-actionscript-swf10_group_element)
 - [swf10_shader_bitmap — actionscript/swf10_shader_bitmap](#example-actionscript-swf10_shader_bitmap)
 - [swf10_shader_data — actionscript/swf10_shader_data](#example-actionscript-swf10_shader_data)
+- [swf10_shader_declarations — actionscript/swf10_shader_declarations](#example-actionscript-swf10_shader_declarations)
 - [swf10_shader_filter — actionscript/swf10_shader_filter](#example-actionscript-swf10_shader_filter)
 - [swf10_shader_filter_apply — actionscript/swf10_shader_filter_apply](#example-actionscript-swf10_shader_filter_apply)
 - [swf10_shader_filter_snapshot — actionscript/swf10_shader_filter_snapshot](#example-actionscript-swf10_shader_filter_snapshot)

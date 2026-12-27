@@ -15,6 +15,8 @@ See [synchronous ShaderJob texture inputs](AVM2_SWF10_SHADER_JOB.md). Structured
 
 Wire sample layout and differing border policies were checked against the pinned Ruffle [parser](https://github.com/ruffle-rs/ruffle/blob/02ba23c03a2c777d05ccc74af0cd5d733a23aebd/render/pixel_bender/src/parser.rs) and [renderer notes](https://github.com/ruffle-rs/ruffle/blob/02ba23c03a2c777d05ccc74af0cd5d733a23aebd/render/wgpu/src/pixel_bender.rs); the implementation is native FlashVM C90.
 
+The sampled plan shares the [last output rule](FVM_PBJ_LAST_OUTPUT.md) and input qualifier interpretation with the unsampled plan. No change to texture declaration, sampling or lifetime.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

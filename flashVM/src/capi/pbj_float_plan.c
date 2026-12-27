@@ -16,14 +16,14 @@
  * RU: Развернуть входную матрицу по столбцам, не занимая лишние каналы.
  * Проверить всё объявление до добавления его ячеек.
  */
-static FVM_Result pbjf_declare_matrix(const FVM_PbjRecord *record,
+static FVM_Result pbjf_declare_matrix(const FVM_PbjParameterInfo *param,
     FVM_PbjFloatPlan *plan, unsigned char *declared, unsigned char *initialized,
     unsigned int reg, unsigned int side)
 {
     PbjfCell cell;
     unsigned int i;
 
-    if (record->bytes[1] != PBJF_QUAL_INPUT || record->bytes[5] != side ||
+    if (param->kind != FVM_PBJ_PARAMETER_INPUT || param->mask != side ||
         !pbjf_matrix_range(reg, side) ||
         side * side > FVM_PBJ_FLOAT_INPUTS - plan->info.input_count) {
         return FVM_UNSUPPORTED;
@@ -49,10 +49,9 @@ static FVM_Result pbjf_declare_matrix(const FVM_PbjRecord *record,
  * RU: Допустить входной int/bool-вектор. Независимые маски банков разрешают
  * один номер регистра в обоих банках, но запрещают пересечение внутри банка.
  */
-static FVM_Result pbjf_declare_integer(const FVM_PbjRecord *record,
+static FVM_Result pbjf_declare_integer(const FVM_PbjParameterInfo *param,
     FVM_PbjFloatPlan *plan, unsigned char *declared, unsigned char *initialized)
 {
-    const unsigned char *bytes;
     unsigned char lanes[PBJF_LANES];
     unsigned int reg;
     unsigned int mask;
@@ -61,20 +60,18 @@ static FVM_Result pbjf_declare_integer(const FVM_PbjRecord *record,
     unsigned int i;
     size_t index;
 
-    bytes = record->bytes;
-    reg = pbjf_register(bytes + 3);
-    if (bytes[2] >= FVM_PBJ_TYPE_INT && bytes[2] <= FVM_PBJ_TYPE_INT4) {
-        width = bytes[2] - FVM_PBJ_TYPE_INT + 1U;
-    } else if (bytes[2] >= FVM_PBJ_TYPE_BOOL && bytes[2] <= FVM_PBJ_TYPE_BOOL4) {
-        width = bytes[2] - FVM_PBJ_TYPE_BOOL + 1U;
+    reg = param->register_index;
+    if (param->type >= FVM_PBJ_TYPE_INT && param->type <= FVM_PBJ_TYPE_INT4) {
+        width = param->type - FVM_PBJ_TYPE_INT + 1U;
+    } else if (param->type >= FVM_PBJ_TYPE_BOOL && param->type <= FVM_PBJ_TYPE_BOOL4) {
+        width = param->type - FVM_PBJ_TYPE_BOOL + 1U;
     } else {
         return FVM_UNSUPPORTED;
     }
-    if (bytes[1] != PBJF_QUAL_INPUT || !(reg & PBJF_INTEGER_BANK)) {
+    if (param->kind != FVM_PBJ_PARAMETER_INPUT || !param->integer_bank) {
         return FVM_UNSUPPORTED;
     }
-    reg &= ~PBJF_INTEGER_BANK;
-    mask = bytes[5];
+    mask = param->mask;
     count = pbjf_lanes(mask, lanes);
     if (reg >= FVM_PBJ_FLOAT_REGISTERS || count != width ||
         count > FVM_PBJ_FLOAT_INPUTS - plan->info.input_count) {
@@ -102,10 +99,9 @@ static FVM_Result pbjf_declare_integer(const FVM_PbjRecord *record,
  * RU: Добавить типизированное объявление в plan, отметить входы инициализированными.
  * declared запрещает пересечение ячеек входа/выхода. Источник не меняется.
  */
-static FVM_Result pbjf_declare(const FVM_PbjRecord *record, FVM_PbjFloatPlan *plan,
+static FVM_Result pbjf_declare(const FVM_PbjParameterInfo *param, FVM_PbjFloatPlan *plan,
                               unsigned char *declared, unsigned char *initialized)
 {
-    const unsigned char *bytes;
     unsigned char lanes[PBJF_LANES];
     unsigned int mask;
     unsigned int count;
@@ -113,27 +109,29 @@ static FVM_Result pbjf_declare(const FVM_PbjRecord *record, FVM_PbjFloatPlan *pl
     unsigned int i;
     size_t index;
 
-    bytes = record->bytes;
-    reg = (unsigned int)bytes[3] | ((unsigned int)bytes[4] << 8);
-    if (bytes[2] >= 5 && bytes[2] <= 7) {
-        return pbjf_declare_matrix(record, plan, declared, initialized, reg,
-            (unsigned int)bytes[2] - 3);
+    reg = param->register_index;
+    if (param->integer_bank) {
+        return FVM_UNSUPPORTED;
     }
-    if (bytes[2] == 0 || bytes[2] > PBJF_LANES) {
+    if (param->type >= FVM_PBJ_TYPE_MATRIX2X2 && param->type <= FVM_PBJ_TYPE_MATRIX4X4) {
+        return pbjf_declare_matrix(param, plan, declared, initialized, reg,
+            (unsigned int)param->type - FVM_PBJ_TYPE_MATRIX2X2 + 2U);
+    }
+    if (param->type < FVM_PBJ_TYPE_FLOAT || param->type > FVM_PBJ_TYPE_FLOAT4) {
         return FVM_UNSUPPORTED;
     }
     if (reg >= FVM_PBJ_FLOAT_REGISTERS) {
         return FVM_UNSUPPORTED;
     }
-    mask = bytes[5];
+    mask = param->mask;
     count = pbjf_lanes(mask, lanes);
-    if (count != bytes[2]) {
+    if (count != (unsigned int)param->type) {
         return FVM_UNSUPPORTED;
     }
     if ((declared[reg] & mask) != 0) {
         return FVM_INVALID_ARGUMENT;
     }
-    if (bytes[1] == PBJF_QUAL_INPUT) {
+    if (param->kind == FVM_PBJ_PARAMETER_INPUT) {
         if (count > FVM_PBJ_FLOAT_INPUTS - plan->info.input_count) {
             return FVM_UNSUPPORTED;
         }
@@ -145,9 +143,13 @@ static FVM_Result pbjf_declare(const FVM_PbjRecord *record, FVM_PbjFloatPlan *pl
         plan->info.input_count += count;
         initialized[reg] |= (unsigned char)mask;
     } else {
-        if (bytes[1] != PBJF_QUAL_OUTPUT || plan->info.output_count != 0) {
+        if (param->kind != FVM_PBJ_PARAMETER_OUTPUT) {
             return FVM_UNSUPPORTED;
         }
+        /* EN: Only the last output is published. Earlier output cells
+         * remain claimed and uninitialized until a shader writes them.
+         * RU: Публикуется лишь последний выход. Предыдущие ячейки выхода
+         * остаются занятыми и неинициализированными до записи шейдером. */
         for (i = 0; i < count; ++i) {
             plan->outputs[i].reg = (unsigned short)reg;
             plan->outputs[i].lane = lanes[i];
@@ -182,6 +184,7 @@ static FVM_Result pbjf_compile_records(const FVM_Pbj *source, FVM_PbjFloatPlan *
     int sampled, int allow_integer, PbjfFlow *flow)
 {
     FVM_PbjRecord record;
+    FVM_PbjParameterInfo param;
     unsigned char declared[FVM_PBJ_FLOAT_REGISTERS];
     unsigned char initialized[FVM_PBJ_FLOAT_REGISTERS];
     unsigned char int_initialized[FVM_PBJ_FLOAT_REGISTERS];
@@ -211,10 +214,14 @@ static FVM_Result pbjf_compile_records(const FVM_Pbj *source, FVM_PbjFloatPlan *
                 return FVM_UNSUPPORTED;
             }
             if (op == FVM_PBJ_OP_PARAMETER) {
-                if (allow_integer && record.bytes[2] >= FVM_PBJ_TYPE_INT) {
-                    result = pbjf_declare_integer(&record, plan, int_declared, int_initialized);
+                result = fvm_pbj_parameter_info(source, i, &param);
+                if (result != FVM_OK) {
+                    return result;
+                }
+                if (allow_integer && param.type >= FVM_PBJ_TYPE_INT) {
+                    result = pbjf_declare_integer(&param, plan, int_declared, int_initialized);
                 } else {
-                    result = pbjf_declare(&record, plan, declared, initialized);
+                    result = pbjf_declare(&param, plan, declared, initialized);
                 }
                 if (result != FVM_OK) {
                     return result;

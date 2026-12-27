@@ -9,9 +9,10 @@ backend for [ShaderJob](AVM2_SWF10_SHADER_JOB.md) via the [C grid API](PBJ_GRID.
 
 ## Admission
 
-- Explicit wire version 1, all declarations/metadata before instructions, exactly
-  one float1–float4 output and at least one operation. Output cells must be
-  written before completion.
+- Explicit wire version 1, all declarations/metadata before instructions, at least
+  one float1–float4 output and at least one operation. The last output
+  declaration in wire order is published; its cells must be written before
+  completion. Prior outputs retain their register claims and are not inputs.
 - Float registers 0–255, up to 256 input cells and 4,096 operations. Float
   declaration masks must have precisely the number of lanes of the type;
   overlapping declarations reject. No implicit default metadata or automatic
@@ -137,6 +138,8 @@ execution does not claim ShaderJob target compatibility.
 External PBJ is read only in transient CI/test output; it is not copied into
 FlashVM Git or releases.
 [Sampled extension](PBJ_SAMPLE_PLAN.md).
+
+The optional independent multiple-output probe can be run with a local pinned Ruffle checkout: `build/flashvm_tests_pbj_float /path/to/ruffle/tests/tests/swfs/avm2/pixelbender_multiple_out_params/multiple_out.pbj`. It validates the four raw cells of the last declared output; the [source-only AS3 tutorial](../examples/actionscript/swf10_shader_declarations/README.md) checks bitmap and scalar output.
 
 <!-- source-links:start -->
 ## Исходники / Source declarations

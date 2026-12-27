@@ -15,6 +15,8 @@
 
 Разметка команд выборки и различия правил границ сверены с закреплёнными [парсером Ruffle](https://github.com/ruffle-rs/ruffle/blob/02ba23c03a2c777d05ccc74af0cd5d733a23aebd/render/pixel_bender/src/parser.rs) и [заметками рендерера](https://github.com/ruffle-rs/ruffle/blob/02ba23c03a2c777d05ccc74af0cd5d733a23aebd/render/wgpu/src/pixel_bender.rs); реализация — нативный C90 FlashVM.
 
+План с выборкой использует общее [правило последнего выхода](FVM_PBJ_LAST_OUTPUT.ru.md) и трактовку входных квалификаторов. Объявления текстур, выборка и время жизни не меняются.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

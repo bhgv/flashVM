@@ -15,6 +15,8 @@ Evidence: the pinned historical traces [integer versus bool](https://github.com/
 
 [Test](../tests/pbj_number.c) · [C tutorial](../examples/embedding/pbj_number/README.md) · [AS3 tutorial](../examples/actionscript/swf10_shader_number/README.md).
 
+All register input qualifiers other than 2 use the same normalized [typed descriptor API](FVM_PBJ_PARAMETER_INFO.md), including exact integer and matrix bindings. Multiple float outputs follow the [last output rule](FVM_PBJ_LAST_OUTPUT.md); integer/matrix outputs remain unsupported.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

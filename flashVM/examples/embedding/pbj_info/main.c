@@ -8,8 +8,25 @@
 #include "flashvm/pbj_info.h" /* EN: Typed native C ABI; RU: типизированный C ABI. */
 
 
-/* EN: Build, inspect and release two records; zero means correct metadata.
- * RU: Построить, просмотреть и освободить две записи; ноль при корректных метаданных.
+/* EN: Append a scalar output declaration at pos, caller ensures capacity.
+ * RU: Добавить скалярный выход с pos, ёмкость обеспечивает вызывающий.
+ */
+static size_t output(unsigned char *data, size_t pos, unsigned int reg, const char *name)
+{
+    size_t n = strlen(name) + 1;    /* EN: Include terminator; RU: учесть терминатор. */
+    data[pos++] = FVM_PBJ_OP_PARAMETER; /* EN: Register record; RU: запись регистра. */
+    data[pos++] = FVM_PBJ_PARAMETER_OUTPUT; /* EN: Only exact qualifier 2 is output; RU: лишь 2 — выход. */
+    data[pos++] = FVM_PBJ_TYPE_FLOAT; /* EN: Scalar output; RU: скалярный выход. */
+    data[pos++] = (unsigned char)reg; /* EN: LE16 low byte; RU: младший байт LE16. */
+    data[pos++] = 0;               /* EN: Float bank; RU: float-банк. */
+    data[pos++] = 8;               /* EN: R lane; RU: канал R. */
+    memcpy(data + pos, name, n);   /* EN: Copy counted name with NUL; RU: скопировать имя с NUL. */
+    return pos + n;                /* EN: Next record position; RU: позиция следующей записи. */
+}
+
+
+/* EN: Build, inspect and release typed records; zero means correct metadata.
+ * RU: Построить, просмотреть и освободить типизированные записи; ноль при корректных метаданных.
  */
 int main(void)
 {
@@ -36,6 +53,8 @@ int main(void)
     data[pos++] = 0x40;         /* EN: Binary32 2.0 BE high byte; RU: старший байт binary32 2.0 BE. */
     memset(data + pos, 0, 3);  /* EN: Remaining constant bytes; RU: остальные байты константы. */
     pos += 3;                  /* EN: Complete metadata; RU: завершить метаданные. */
+    pos = output(data, pos, 9, "first"); /* EN: Earlier output, higher register; RU: прежний выход, старший регистр. */
+    pos = output(data, pos, 3, "last");  /* EN: Last output in declaration order; RU: последний объявленный выход. */
 
     program = NULL;            /* EN: No owner yet; RU: ещё нет владельца. */
     if (fvm_pbj_open(data, pos, &program, NULL) != FVM_OK) { /* EN: Frame the byte stream; RU: разобрать поток. */
@@ -50,6 +69,11 @@ int main(void)
     }                          /* EN: Borrowed name remains valid; RU: имя пока действительно. */
     printf("PBJ %.*s:%s default=%.1f\n", /* EN: Counted name and typed value; RU: имя с длиной и значение. */
            (int)param.name_size, (const char *)param.name, fvm_pbj_type_name(param.type), value); /* EN: Do not assume NUL; RU: не предполагать NUL. */
+    if (fvm_pbj_last_output(program, &param) != FVM_OK || param.register_index != 3) { /* EN: Last, not highest; RU: последний, не максимальный. */
+        fvm_pbj_close(program);  /* EN: Release on error; RU: освободить при ошибке. */
+        return 1;               /* EN: No valid output descriptor; RU: нет верного описания. */
+    }                           /* EN: Name borrows live program; RU: имя заимствовано у живой программы. */
+    printf("PBJ last output: %.*s (r%u)\n", (int)param.name_size, (const char *)param.name, param.register_index); /* EN: Read borrowed name; RU: прочитать заимствованное имя. */
     fvm_pbj_close(program);     /* EN: Invalidate borrowed views; RU: завершить жизнь представлений. */
     return value == 2.0 ? 0 : 1; /* EN: Numeric copy still valid; RU: числовая копия действительна. */
 }                               /* EN: End tutorial; RU: конец примера. */

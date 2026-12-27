@@ -19,6 +19,6 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `fvm_pbj_type_name` | function | [include/flashvm/pbj_info.h:137](../include/flashvm/pbj_info.h#L137) |
+| `fvm_pbj_type_name` | function | [include/flashvm/pbj_info.h:150](../include/flashvm/pbj_info.h#L150) |
 | `FVM_PbjType` | enum | [include/flashvm/pbj_info.h:22](../include/flashvm/pbj_info.h#L22) |
 <!-- source-links:end -->

@@ -18,7 +18,7 @@ or treating PBJ bytes as native code.
 | Wire record | Admitted structure |
 | --- | --- |
 | A0/A2 | Type, zero-terminated key, typed payload. Floats/matrices use 4-byte cells, ints/bools use 2-byte cells, strings end in NUL. Metadata is associated with the latest register/texture declaration; before any declaration the owner is absent. |
-| A1 | Qualifier (1 input or 2 output), type, 16-bit register, mask, zero-terminated name. Matrix masks are 2, 3 or 4; vector masks are nonzero low-nibble masks. Register type/width semantics remain unvalidated. |
+| A1 | Any qualifier byte (2 output, all others input), type, 16-bit register, mask, zero-terminated name. Matrix masks are 2, 3 or 4; vector masks are nonzero low-nibble masks. Register type/width semantics remain unvalidated. |
 | A3 | One-byte texture index, 1–4 channels, zero-terminated name. Duplicate indices reject. |
 | A4/A5 | LE16 counted program name; four-byte version payload. |
 | 01–3E | Eight-byte records except SELECT (33), which is sixteen bytes. Balanced IF/ELSE/ENDIF, no duplicate ELSE; resolve sample texture indices after the walk. Raw operand and padding bytes are preserved, not certified. |
@@ -63,6 +63,8 @@ Historical Player equivalence and external compiler-generated PBJ are not yet
 verified.
 
 The same decoder can report [the exact rejection category](FVM_PBJ_OPEN_DIAGNOSTIC.md) without changing the existing C result codes.
+
+All qualifier values are now accepted at framing level; the raw qualifier remains in each record. [Typed parameter interpretation](FVM_PBJ_PARAMETER_INFO.md) maps exactly 2 to output and all other bytes to input. [Last output](FVM_PBJ_LAST_OUTPUT.md) is a separate structural query, so a header-only directory without output is still accepted by the decoder.
 
 <!-- source-links:start -->
 ## Исходники / Source declarations

@@ -15,6 +15,8 @@
 
 [Тест](../tests/pbj_number.c) · [Туториал C](../examples/embedding/pbj_number/README.ru.md) · [Туториал AS3](../examples/actionscript/swf10_shader_number/README.ru.md).
 
+Все входные квалификаторы кроме 2 используют общий нормализованный [типизированный API](FVM_PBJ_PARAMETER_INFO.ru.md), включая точные целые и матрицы. Несколько выходов float следуют [правилу последнего](FVM_PBJ_LAST_OUTPUT.ru.md); целые/матричные выходы не поддерживаются.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

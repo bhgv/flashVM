@@ -342,6 +342,20 @@ FVM_Result shader_data_create(FVM_Context *context, const FVM_Value &source, FVM
     {
         return status;
     }
+    /* EN: A structurally complete directory need not declare an output,
+     * but historical ShaderData requires one. Use the same typed C API.
+     * RU: Структурный каталог может не объявлять выход, но исторический
+     * ShaderData требует его. Используем тот же типизированный C API. */
+    FVM_PbjParameterInfo result_param;
+    status = fvm_pbj_last_output(program.value, &result_param);
+    if (status == FVM_NOT_FOUND)
+    {
+        return raise_error(context, NativeArgumentError, "PBJ has no output declaration", 2004);
+    }
+    if (status != FVM_OK)
+    {
+        return status;
+    }
     FVM_Value data;
     status = new_library_value(context, NativeShaderData, data);
     if (status != FVM_OK)

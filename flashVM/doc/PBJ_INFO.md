@@ -42,6 +42,7 @@ unaligned accesses or allocation are required.
 | Function | Contract |
 | --- | --- |
 | [fvm_pbj_parameter_info](FVM_PBJ_PARAMETER_INFO.md) | Typed declaration by directory record. |
+| [fvm_pbj_last_output](FVM_PBJ_LAST_OUTPUT.md) | Last output descriptor in declaration order. |
 | [fvm_pbj_metadata_info](FVM_PBJ_METADATA_INFO.md) | Metadata value and owner by directory record. |
 | [fvm_pbj_type_name](FVM_PBJ_TYPE_NAME.md) | Static type spelling. |
 | [fvm_pbj_binary32_number](FVM_PBJ_BINARY32_NUMBER.md) | Convert finite raw float bits to double. |
@@ -61,6 +62,8 @@ verify two texture declarations, vector and scalar metadata, ownership and
 finite values; they do not establish full historical Flash Player
 ShaderData/ShaderJob compatibility.
 
+[fvm_pbj_last_output](FVM_PBJ_LAST_OUTPUT.md) traverses the immutable directory backwards. Register qualifiers have normalized semantics (only 2 is output); original bytes remain in the record view. The C plan uses exactly the same typed descriptors for input and output mapping.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 
@@ -70,8 +73,9 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `fvm_pbj_binary32_number` | function | [include/flashvm/pbj_info.h:147](../include/flashvm/pbj_info.h#L147) |
-| `fvm_pbj_metadata_info` | function | [include/flashvm/pbj_info.h:129](../include/flashvm/pbj_info.h#L129) |
+| `fvm_pbj_binary32_number` | function | [include/flashvm/pbj_info.h:160](../include/flashvm/pbj_info.h#L160) |
+| `fvm_pbj_last_output` | function | [include/flashvm/pbj_info.h:133](../include/flashvm/pbj_info.h#L133) |
+| `fvm_pbj_metadata_info` | function | [include/flashvm/pbj_info.h:142](../include/flashvm/pbj_info.h#L142) |
 | `fvm_pbj_parameter_info` | function | [include/flashvm/pbj_info.h:119](../include/flashvm/pbj_info.h#L119) |
-| `fvm_pbj_type_name` | function | [include/flashvm/pbj_info.h:137](../include/flashvm/pbj_info.h#L137) |
+| `fvm_pbj_type_name` | function | [include/flashvm/pbj_info.h:150](../include/flashvm/pbj_info.h#L150) |
 <!-- source-links:end -->

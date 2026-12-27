@@ -67,9 +67,7 @@
 #define PBJF_MASK_R 8          /* EN: First channel bit; RU: бит первого канала. */
 #define PBJF_MASK_ALL 15       /* EN: All channel bits; RU: все биты каналов. */
 #define PBJF_INTEGER_BANK 0x8000U /* EN: Integer register tag; RU: признак целого регистра. */
-#define PBJF_QUAL_INPUT 1      /* EN: Input declaration; RU: объявление входа. */
 #define PBJF_TEXTURES 256     /* EN: Wire texture-index space; RU: пространство индекса текстуры. */
-#define PBJF_QUAL_OUTPUT 2     /* EN: Output declaration; RU: объявление выхода. */
 #define PBJF_SIGNED32_MIN (-2147483648.0) /* EN: Minimum exact signed32 cell; RU: минимум signed32. */
 #define PBJF_SIGNED32_MAX 2147483647.0    /* EN: Maximum exact signed32 cell; RU: максимум signed32. */
 

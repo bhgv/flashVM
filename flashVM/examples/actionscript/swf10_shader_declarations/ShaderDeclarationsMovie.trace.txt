@@ -1,0 +1,4 @@
+qualifiers 1 255 255 1 0
+pixel ff4080bf
+raw 2 0.25 0.25
+rollback 2004 true

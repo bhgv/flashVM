@@ -59,6 +59,8 @@ nonfinite raw bits. See the [roadmap](SWF13_3D_ROADMAP.md) and
 
 The shared [diagnostic decoder](FVM_PBJ_OPEN_DIAGNOSTIC.md) reports EOFError #2030 for a missing record payload, and ArgumentError #2004 for empty or otherwise rejected input. A complete unsupported NOP is not admitted.
 
+A structurally valid stream without an output declaration is rejected here with ArgumentError #2004, not by the raw record decoder. Only qualifier 2 is output; all other qualifier bytes become input parameters. Every output declaration remains hidden. [Last output query](FVM_PBJ_LAST_OUTPUT.md) and [tutorial](../examples/actionscript/swf10_shader_declarations/README.md).
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 
@@ -68,7 +70,7 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `fvm_pbj_binary32_number` | function | [include/flashvm/pbj_info.h:147](../include/flashvm/pbj_info.h#L147) |
-| `fvm_pbj_metadata_info` | function | [include/flashvm/pbj_info.h:129](../include/flashvm/pbj_info.h#L129) |
+| `fvm_pbj_binary32_number` | function | [include/flashvm/pbj_info.h:160](../include/flashvm/pbj_info.h#L160) |
+| `fvm_pbj_metadata_info` | function | [include/flashvm/pbj_info.h:142](../include/flashvm/pbj_info.h#L142) |
 | `fvm_pbj_parameter_info` | function | [include/flashvm/pbj_info.h:119](../include/flashvm/pbj_info.h#L119) |
 <!-- source-links:end -->

@@ -236,6 +236,59 @@ static int descriptors(void)
 }
 
 
+/* EN: Cover all wire qualifier bytes, last output in declaration order,
+ * raw bytes, no-output and invalid-argument rollback.
+ * RU: Все байты квалификатора, последний выход в порядке объявлений,
+ * исходные байты, откат при отсутствии выхода и неверном аргументе.
+ */
+static int qualifiers(void)
+{
+    unsigned char bytes[16] = {
+        FVM_PBJ_OP_PARAMETER, 0, 1, 7, 0, 8, 'a', 0,
+        FVM_PBJ_OP_PARAMETER, 2, 1, 3, 0, 8, 'b', 0
+    };
+    FVM_PbjParameterInfo result;
+    FVM_PbjRecord raw;
+    FVM_Pbj *program;
+    FVM_Result status;
+    unsigned int q;
+    int ok = 1;
+
+    for (q = 0; q <= 255; ++q) {
+        bytes[1] = (unsigned char)q;
+        program = NULL;
+        if (!check(fvm_pbj_open(bytes, 8, &program, NULL) == FVM_OK,
+                   "all qualifier bytes admitted")) {
+            return 0;
+        }
+        ok = check(fvm_pbj_record(program, 0, &raw) == FVM_OK &&
+            raw.bytes[1] == q, "original qualifier byte") && ok;
+        ok = check(fvm_pbj_parameter_info(program, 0, &result) == FVM_OK &&
+            result.kind == (q == 2 ? FVM_PBJ_PARAMETER_OUTPUT : FVM_PBJ_PARAMETER_INPUT),
+            "normalized qualifier") && ok;
+        result.record_index = 123;
+        status = fvm_pbj_last_output(program, &result);
+        ok = check(q == 2 ? (status == FVM_OK && result.record_index == 0) :
+            (status == FVM_NOT_FOUND && result.record_index == 123), "single declaration") && ok;
+        fvm_pbj_close(program);
+        program = NULL;
+        if (!check(fvm_pbj_open(bytes, sizeof(bytes), &program, NULL) == FVM_OK,
+                   "two declarations")) {
+            return 0;
+        }
+        ok = check(fvm_pbj_last_output(program, &result) == FVM_OK &&
+            result.record_index == 1 && result.register_index == 3 && result.name_size == 1 &&
+            result.name[0] == 'b', "last output, not highest index") && ok;
+        ok = check(fvm_pbj_last_output(program, NULL) == FVM_INVALID_ARGUMENT,
+            "NULL output storage") && ok;
+        fvm_pbj_close(program);
+    }
+    result.record_index = 123;
+    return check(fvm_pbj_last_output(NULL, &result) == FVM_INVALID_ARGUMENT &&
+        result.record_index == 123, "NULL program preserves output") && ok;
+}
+
+
 /* EN: Verify exact finite conversion and rejection without modifying output.
  * RU: Проверить точное конечное преобразование и отказ без изменения выхода.
  */
@@ -371,6 +424,7 @@ int main(int argc, char **argv)
         return 1;
     }
     ok = descriptors();
+    ok = qualifiers() && ok;
     ok = numbers() && ok;
     if (argc == 2) {
         ok = external(argv[1]) && ok;
@@ -378,6 +432,6 @@ int main(int argc, char **argv)
     if (!ok) {
         return 1;
     }
-    puts("PBJ typed metadata, declarations and binary32 conversion passed");
+    puts("PBJ typed metadata, 256 qualifiers, last output and binary32 conversion passed");
     return 0;
 }

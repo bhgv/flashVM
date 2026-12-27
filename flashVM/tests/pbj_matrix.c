@@ -99,8 +99,10 @@ static int vector_case(unsigned int side, unsigned int opcode, int overlap)
     size_t size = 5;
 
     mask = (15U << (4 - side)) & 15U;
-    size = parameter(bytes, size, 1, side + 3, 0, side, "matrix");
-    size = parameter(bytes, size, 1, side, 8, mask, "vector");
+    /* EN: Overlap cases also exercise noncanonical input qualifiers.
+     * RU: Случаи пересечения проверяют также нестандартные входные квалификаторы. */
+    size = parameter(bytes, size, overlap ? 255 : 1, side + 3, 0, side, "matrix");
+    size = parameter(bytes, size, overlap ? 0 : 1, side, 8, mask, "vector");
     size = parameter(bytes, size, 2, side, 12, mask, "output");
     matrix = 0;
     if (overlap) {

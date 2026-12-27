@@ -14,6 +14,8 @@ FVM_Result fvm_pbj_float_plan_create(const FVM_Pbj *source,
 
 **Результат:** [FVM_OK](../include/flashvm/flashvm.h#L44); [FVM_INVALID_ARGUMENT](../include/flashvm/flashvm.h#L47) для NULL, отсутствия версии/выхода/команд, пересечения объявлений или чтения/выхода неинициализированного регистра; [FVM_UNSUPPORTED](../include/flashvm/flashvm.h#L48) для неподдерживаемого хоста/версии формата, типа, маски, кода, регистра, неконечной константы или предела профиля; [FVM_OUT_OF_MEMORY](../include/flashvm/flashvm.h#L46) при нехватке памяти. При ошибке оба выхода неизменны. Нет I/O, обратных вызовов или VM roots. Синхронно, независимо от других планов; при общих чтениях источник должен оставаться жив. Освобождать через [fvm_pbj_float_plan_destroy](FVM_PBJ_FLOAT_PLAN_DESTROY.ru.md).
 
+При нескольких поддержанных выходах float последнее объявление определяет output_count и публикуемые ячейки независимо от номера регистра. Предыдущие выходы должны быть допустимыми и не пересекаться; их ячейки остаются неинициализированными до записи шейдером. Неявного чтения из них нет. [Общий типизированный запрос](FVM_PBJ_LAST_OUTPUT.ru.md).
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 
@@ -31,7 +33,7 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_pbj_float_plan_destroy` | function | [include/flashvm/pbj_float.h:65](../include/flashvm/pbj_float.h#L65) |
 | `fvm_pbj_open` | function | [include/flashvm/pbj.h:70](../include/flashvm/pbj.h#L70) |
 | `FVM_PbjFloatInfo` | struct | [include/flashvm/pbj_float.h:29](../include/flashvm/pbj_float.h#L29) |
-| `FVM_PbjFloatPlan` | struct | [src/capi/pbj_float_private.h:113](../src/capi/pbj_float_private.h#L113) |
+| `FVM_PbjFloatPlan` | struct | [src/capi/pbj_float_private.h:111](../src/capi/pbj_float_private.h#L111) |
 | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |
 | `FVM_UNSUPPORTED` | enum constant | [include/flashvm/flashvm.h:48](../include/flashvm/flashvm.h#L48) |
 <!-- source-links:end -->

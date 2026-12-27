@@ -15,8 +15,6 @@
 #define PBJ_STRING 0x0c              /* EN: Zero-terminated string; RU: строка с NUL. */
 #define PBJ_BOOL_FIRST 0x0d          /* EN: Scalar bool; RU: скаляр bool. */
 #define PBJ_BOOL_LAST 0x10           /* EN: Four bools; RU: четыре bool. */
-#define PBJ_INPUT 1                  /* EN: Input register; RU: входной регистр. */
-#define PBJ_OUTPUT 2                 /* EN: Output register; RU: выходной регистр. */
 #define PBJ_MASK_CHANNELS 0x0f        /* EN: Vector channels; RU: каналы вектора. */
 #define PBJ_FLOAT_BYTES 4            /* EN: Wire float width; RU: длина float в формате. */
 #define PBJ_INT_BYTES 2              /* EN: Metadata integer width; RU: длина int в метаданных. */
@@ -177,9 +175,10 @@ static FVM_Result pbj_parameter(PbjScan *scan, size_t index, FVM_PbjRecord *view
         if (!pbj_take(scan, PBJ_REG_PARAM_BYTES, &fields)) {
             return FVM_INVALID_ARGUMENT;
         }
-        if (fields[0] != PBJ_INPUT && fields[0] != PBJ_OUTPUT) {
-            return FVM_INVALID_ARGUMENT;
-        }
+        /* EN: Every qualifier byte is admitted; typed introspection maps
+         * only 2 to output, preserving the original record bytes.
+         * RU: Допустим любой байт квалификатора; типизированный API считает
+         * выходом лишь 2, сохраняя исходные байты записи. */
         type = fields[1];
         if (pbj_value_size(type) == 0) {
             return FVM_UNSUPPORTED;

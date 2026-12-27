@@ -218,6 +218,25 @@ int main(void)
     bad_declaration(b, size, 16, 1, "overlapping integer input");
     bad_declaration(b, size, 6, 2, "integer output not admitted");
     bad_declaration(b, size, 7, 12, "string is not numeric input");
+    /* EN: Exercise aliases on exact integer, bool and float bindings.
+     * RU: Проверить входные алиасы для точных int, bool и float. */
+    b[6] = 0;
+    b[14] = 255;
+    b[22] = 3;
+    pbj = NULL;
+    plan = NULL;
+    input[0] = 16777217.0;
+    status = fvm_pbj_open(b, size, &pbj, NULL);
+    if (status == FVM_OK) {
+        status = fvm_pbj_number_plan_create(pbj, 0, &plan, &info);
+    }
+    fvm_pbj_close(pbj);
+    check(status == FVM_OK && info.input_count == 5 &&
+        fvm_pbj_number_plan_run(plan, input, 5, NULL, NULL, out, 4) == FVM_OK &&
+        out[0] == 1 && out[1] == 1 && out[2] == -2 && out[3] == 4.5f,
+        "normalized aliases in mixed numeric plan");
+    fvm_pbj_float_plan_destroy(plan);
+
     printf("PBJ exact numeric uniform checks: %u, failures: %u\n", checks, failures);
     return failures != 0;
 }

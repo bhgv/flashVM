@@ -121,6 +121,19 @@ FVM_API FVM_Result fvm_pbj_parameter_info(const FVM_Pbj *program,
                                          FVM_PbjParameterInfo *out);
 
 
+/* EN: Select the last output declaration of live program in wire order.
+ * Required out receives a borrowed descriptor; name follows program lifetime.
+ * NOT_FOUND when no output; INVALID_ARGUMENT on NULL. No allocation or
+ * mutation; out unchanged on failure. Does not check executable validity.
+ * RU: Найти последнее объявление выхода живой program в порядке формата.
+ * Обязательный out получает заимствованное описание; имя живёт как program.
+ * NOT_FOUND при отсутствии выхода; INVALID_ARGUMENT при NULL. Без выделения
+ * и изменения программы; out неизменен при отказе. Не проверяет исполнимость.
+ */
+FVM_API FVM_Result fvm_pbj_last_output(const FVM_Pbj *program,
+                                      FVM_PbjParameterInfo *out);
+
+
 /* EN: Decode metadata record_index of live program into required out; output
  * unchanged on errors. Key/string views borrow program; numeric payload copied.
  * RU: Декодировать метаданные record_index живой program в обязательный out;

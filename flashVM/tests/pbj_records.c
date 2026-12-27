@@ -412,9 +412,9 @@ static int diagnostic(void)
         program == NULL && issue == FVM_PBJ_OPEN_OTHER && offset == 8, "unclosed block") && ok;
     operation(data, 0, FVM_PBJ_OP_PARAMETER, 8);
     data[2] = 1;
-    data[5] = 8;
+    data[5] = 0;
     ok = check(fvm_pbj_open_diagnostic(data, 8, &program, &offset, &issue) == FVM_INVALID_ARGUMENT &&
-        program == NULL && issue == FVM_PBJ_OPEN_OTHER, "invalid qualifier") && ok;
+        program == NULL && issue == FVM_PBJ_OPEN_OTHER, "invalid mask") && ok;
     return ok;
 }
 

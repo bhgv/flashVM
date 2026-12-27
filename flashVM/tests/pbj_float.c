@@ -268,12 +268,73 @@ static int semantic_rejection(void)
 }
 
 
+/* EN: Test 255 input aliases and independent output ordering, arity,
+ * overlapping claims, no output and uninitialized selected output.
+ * RU: 255 вариантов входа и порядок/арность выхода, пересечение
+ * объявлений, отсутствие выхода и неинициализированный выбранный выход.
+ */
+static int declarations(void)
+{
+    unsigned char data[160];
+    FVM_PbjFloatPlan *plan;
+    FVM_PbjFloatInfo info;
+    size_t pos;
+    size_t first;
+    size_t last;
+    size_t size;
+    unsigned int q;
+    float input[2] = {3.0f, 5.0f};
+    float result[2];
+    int ok = 1;
+
+    for (q = 0; q <= 255; ++q) {
+        if (q == 2) {
+            continue;
+        }
+        size = fixture(data, 0);
+        data[6] = (unsigned char)q;
+        plan = create(data, size, &info);
+        if (!check(plan != NULL, "compile input qualifier alias")) {
+            return 0;
+        }
+        ok = check(info.input_count == 2 && info.output_count == 2 &&
+            fvm_pbj_float_plan_run(plan, input, 2, result, 2) == FVM_OK &&
+            result[0] == 6.0f && result[1] == 10.0f, "execute qualifier alias") && ok;
+        fvm_pbj_float_plan_destroy(plan);
+    }
+    first = version(data, 0);
+    pos = parameter(data, first, 2, 9, "first");
+    pos = parameter(data, pos, 2, 5, "middle");
+    last = pos;
+    pos = parameter(data, pos, 2, 3, "last");
+    data[last + 2] = 1;
+    data[last + 5] = 8;
+    size = load_value(data, pos, 9, 0x40000000UL);
+    size = load_value(data, size, 3, 0x40800000UL);
+    plan = create(data, size, &info);
+    if (!check(plan != NULL, "three output declarations")) {
+        return 0;
+    }
+    ok = check(info.input_count == 0 && info.output_count == 1 &&
+        fvm_pbj_float_plan_run(plan, NULL, 0, result, 1) == FVM_OK &&
+        result[0] == 4.0f, "last scalar output, other outputs not exposed") && ok;
+    fvm_pbj_float_plan_destroy(plan);
+    ok = reject(data, size - 8, FVM_INVALID_ARGUMENT) && ok;
+    data[last + 3] = 9;
+    ok = reject(data, size, FVM_INVALID_ARGUMENT) && ok;
+    pos = parameter(data, first, 3, 1, "input");
+    size = load_value(data, pos, 3, 0x40000000UL);
+    ok = reject(data, size, FVM_INVALID_ARGUMENT) && ok;
+    return ok;
+}
+
+
 /* EN: Read a small independent fixture from external path; check output
  * arity and raw float cells. No file is written or required by base CTest.
  * RU: Прочитать маленькую независимую фикстуру из внешнего path; проверить
  * арность выхода и сырые float-ячейки. Базовый CTest не требует файлов.
  */
-static int external(const char *path, size_t arity)
+static int external(const char *path, size_t arity, int multiple)
 {
     unsigned char data[4096];
     FVM_PbjFloatInfo info;
@@ -305,7 +366,8 @@ static int external(const char *path, size_t arity)
                "external raw output arity");
     if (ok) {
         for (i = 0; i < arity; ++i) {
-            expected = (arity >= 3 && i == 1) ? 0.0f : 1.0f;
+            expected = multiple ? (i == 3 ? 1.0f : 0.6f) :
+                ((arity >= 3 && i == 1) ? 0.0f : 1.0f);
             ok = check(output[i] == expected, "external output value") && ok;
         }
     }
@@ -317,8 +379,10 @@ static int external(const char *path, size_t arity)
 }
 
 
-/* EN: Run native cases; optional four pinned external paths in arity order.
- * RU: Запустить нативные случаи; необязательные четыре внешних пути по арности.
+/* EN: Run native cases; optional pinned multiple-output path, or four arity
+ * paths plus optional multiple-output path.
+ * RU: Запустить нативные случаи; необязательный внешний путь нескольких выходов, или четыре пути по арности
+ * плюс необязательный путь нескольких выходов.
  */
 int main(int argc, char **argv)
 {
@@ -327,11 +391,17 @@ int main(int argc, char **argv)
 
     ok = evaluate();
     ok = semantic_rejection() && ok;
-    if (argc != 1 && argc != 5) {
+    ok = declarations() && ok;
+    if (argc != 1 && argc != 2 && argc != 5 && argc != 6) {
         return 1;
     }
-    for (i = 1; i < argc; ++i) {
-        ok = external(argv[i], (size_t)i) && ok;
+    if (argc >= 5) {
+        for (i = 1; i <= 4; ++i) {
+            ok = external(argv[i], (size_t)i, 0) && ok;
+        }
+    }
+    if (argc == 2 || argc == 6) {
+        ok = external(argv[argc - 1], 4, 1) && ok;
     }
     if (!ok) {
         return 1;

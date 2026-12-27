@@ -52,6 +52,8 @@ and original defaults.
 
 [Texture tutorial](../examples/actionscript/swf10_shader_texture/README.md).
 
+For several float1–4 output declarations, select the last declaration: its arity controls raw targets and BitmapData admission. Earlier outputs remain internal register claims. The [declaration tutorial](../examples/actionscript/swf10_shader_declarations/README.md) checks both target types and rollback.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

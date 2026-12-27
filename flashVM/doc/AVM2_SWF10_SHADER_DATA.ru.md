@@ -61,6 +61,8 @@ BitmapData, заливки Graphics или какой-либо рендерер.
 
 Общий [декодер с диагностикой](FVM_PBJ_OPEN_DIAGNOSTIC.ru.md) выдаёт EOFError #2030 при нехватке байтов записи, ArgumentError #2004 при пустом или ином отклонённом входе. Полный неподдерживаемый NOP не принимается.
 
+Корректный структурно поток без объявления выхода отвергается здесь с ArgumentError #2004, не декодером записей. Лишь квалификатор 2 — выход, прочие байты — входные параметры. Все объявления выхода скрыты. [Запрос последнего выхода](FVM_PBJ_LAST_OUTPUT.ru.md) и [пример](../examples/actionscript/swf10_shader_declarations/README.ru.md).
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 
@@ -70,7 +72,7 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `fvm_pbj_binary32_number` | function | [include/flashvm/pbj_info.h:147](../include/flashvm/pbj_info.h#L147) |
-| `fvm_pbj_metadata_info` | function | [include/flashvm/pbj_info.h:129](../include/flashvm/pbj_info.h#L129) |
+| `fvm_pbj_binary32_number` | function | [include/flashvm/pbj_info.h:160](../include/flashvm/pbj_info.h#L160) |
+| `fvm_pbj_metadata_info` | function | [include/flashvm/pbj_info.h:142](../include/flashvm/pbj_info.h#L142) |
 | `fvm_pbj_parameter_info` | function | [include/flashvm/pbj_info.h:119](../include/flashvm/pbj_info.h#L119) |
 <!-- source-links:end -->

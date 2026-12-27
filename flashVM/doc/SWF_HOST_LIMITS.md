@@ -206,7 +206,7 @@ Use a stable ID, series/commit or run, date, exact attempted operation, observed
 
 | L150 / 0.2605 | [Windows old-CMake rerun](https://github.com/bhgv/flashVM/actions/runs/52029113204/job/160871001840) passed the previously failing curl host compilation, but MinGW strict C90 diagnosed two declarations after statements in the Win32 caption menu. | Move declarations before statements without moving calls or changing SDL behavior. Repeat native Windows build and SDK identity test. No language-mode relaxation. |
 
-| L151 / 0.2607 | [Linux socket CI](https://github.com/bhgv/flashVM/actions/runs/52030527396/job/160875639239) timed out before the first TLS body bytes (80 ms test deadline); the test requires a partial body. | Test only: use a 500 ms deadline and 100 fps for the two deadline cases, still requiring a partial body, owner callback, no subsequent import, and termination before the 2 s server stall. Windows [native job](https://github.com/bhgv/flashVM/actions/runs/52030527396/job/160875638893) recovered L148/L150. |
+| L151 / 0.2607 | [Linux socket CI](https://github.com/bhgv/flashVM/actions/runs/52030527396/job/160875639239) timed out before the first TLS body bytes (80 ms test deadline); the test requires a partial body. | Test only: use a 500 ms deadline and 100 fps for the two deadline cases, still requiring a partial body, owner callback, no subsequent import, and termination before the 2 s server stall. [Repeated Linux socket CI with corrected test](https://github.com/bhgv/flashVM/actions/runs/52032363136/job/160881640598) passed. Windows [native job](https://github.com/bhgv/flashVM/actions/runs/52030527396/job/160875638893) recovered L148/L150. |
 
 <!-- source-links:start -->
 ## Исходники / Source declarations

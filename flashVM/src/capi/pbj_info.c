@@ -97,7 +97,10 @@ FVM_Result fvm_pbj_parameter_info(const FVM_Pbj *program, size_t record_index,
         info.texture_index = record.bytes[1];
         info.texture_channels = record.bytes[2];
     } else {
-        info.kind = (FVM_PbjParameterKind)record.bytes[1];
+        /* EN: Historical qualifier semantics are not an enum cast.
+         * RU: Историческая семантика квалификатора — не приведение к enum. */
+        info.kind = record.bytes[1] == FVM_PBJ_PARAMETER_OUTPUT ?
+            FVM_PBJ_PARAMETER_OUTPUT : FVM_PBJ_PARAMETER_INPUT;
         info.type = (FVM_PbjType)record.bytes[2];
         reg = pbji_le16(record.bytes + 3);
         info.register_index = reg & PBJI_REGISTER_INDEX;
@@ -106,6 +109,39 @@ FVM_Result fvm_pbj_parameter_info(const FVM_Pbj *program, size_t record_index,
     }
     *out = info;
     return FVM_OK;
+}
+
+
+/* EN: Select the last output declaration in live program, not the
+ * highest register number. No allocation; borrowed out name follows
+ * program lifetime. Leave out unchanged if no output or invalid argument.
+ * RU: Выбрать последнее объявление выхода в живой program, а не
+ * максимальный номер регистра. Без выделения; имя в out живёт как program.
+ * При отсутствии выхода или неверном аргументе out неизменен.
+ */
+FVM_Result fvm_pbj_last_output(const FVM_Pbj *program, FVM_PbjParameterInfo *out)
+{
+    size_t i;
+    FVM_PbjParameterInfo param;
+    FVM_Result result;
+
+    if (program == NULL || out == NULL) {
+        return FVM_INVALID_ARGUMENT;
+    }
+    i = fvm_pbj_record_count(program);
+    while (i != 0) {
+        --i;
+        result = fvm_pbj_parameter_info(program, i, &param);
+        if (result == FVM_OK) {
+            if (param.kind == FVM_PBJ_PARAMETER_OUTPUT) {
+                *out = param;
+                return FVM_OK;
+            }
+        } else if (result != FVM_NOT_FOUND) {
+            return result;
+        }
+    }
+    return FVM_NOT_FOUND;
 }
 
 
