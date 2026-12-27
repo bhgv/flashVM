@@ -470,7 +470,7 @@ diff --git a/flashVM/examples/actionscript/swf10_font_metrics/README.md b/flashV
  python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py \
    --runner build-text/flashvm_tests_avm2_timeline --ruffle ruffle-asc --swf-version 10 \
    flashVM/examples/actionscript/swf10_font_metrics/FontMetricsMovie.as
-@@ -57,3 +62,17 @@
+@@ -57,3 +62,16 @@
  The checkStartTabs procedure verifies stops at 20, 50 and 86, width 98 px, copied vector isolation. CENTER at 25 then aligns the letter midpoint and DECIMAL at 50 the start of token A (positions 19 and 50); END at 25 instead gives position 13. Reassigning the vector invalidates the old line; createTextLine creates a new snapshot. See [tab stops](../../../doc/AVM2_FTE_START_TABS.md) and [C90](../../../doc/FVM_FTE_COMPOSE_LINE_ALIGNED_TABS.md).
  
  With lineOffset 6 verify local START positions 14 and 80 instead of 20 and 86, plus a default-grid line width of 42 px. C tests cover both signs of grid origin.
@@ -487,7 +487,6 @@ diff --git a/flashVM/examples/actionscript/swf10_font_metrics/README.md b/flashV
 +queries after GC. These outlines are not a substitute for a real text font.
 +Use CTest `flashvm_fte_bidi_source` above; ABC/SWF/font are generated
 +from source.
-+
 diff --git a/flashVM/examples/actionscript/swf10_font_metrics/README.ru.md b/flashVM/examples/actionscript/swf10_font_metrics/README.ru.md
 --- a/flashVM/examples/actionscript/swf10_font_metrics/README.ru.md
 +++ b/flashVM/examples/actionscript/swf10_font_metrics/README.ru.md
@@ -529,7 +528,7 @@ diff --git a/flashVM/examples/actionscript/swf10_font_metrics/README.ru.md b/fla
  python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py \
    --runner build-text/flashvm_tests_avm2_timeline --ruffle ruffle-asc --swf-version 10 \
    flashVM/examples/actionscript/swf10_font_metrics/FontMetricsMovie.as
-@@ -57,3 +62,17 @@
+@@ -57,3 +62,16 @@
  Проверка checkStartTabs: позиции 20 и 50, затем 86, ширина 98 px; изменение исходного вектора не влияет на блок. Затем CENTER в 25 привязывает середину буквы и DECIMAL в 50 — начало токена A (позиции 19 и 50); END в 25 даёт позицию 13. Повторное присваивание вектора инвалидирует прежнюю строку; createTextLine создаёт новый снимок. См. [табуляции](../../../doc/AVM2_FTE_START_TABS.ru.md) и [C90](../../../doc/FVM_FTE_COMPOSE_LINE_ALIGNED_TABS.ru.md).
  
  При lineOffset 6 проверяются локальные START-позиции 14 и 80 вместо 20 и 86, а также обычная сетка с шириной строки 42 px. C-тесты проверяют отрицательные и положительные начала сетки.
@@ -546,7 +545,6 @@ diff --git a/flashVM/examples/actionscript/swf10_font_metrics/README.ru.md b/fla
 +хост проверяет пиксели и C-запросы после GC. Эти контуры не заменяют реальный
 +шрифт для отображения текста. Для запуска используется CTest
 +`flashvm_fte_bidi_source` выше; ABC/SWF/шрифт создаются из исходников.
-+
 diff --git a/flashVM/src/avm2/fte_atom_methods.cpp b/flashVM/src/avm2/fte_atom_methods.cpp
 --- a/flashVM/src/avm2/fte_atom_methods.cpp
 +++ b/flashVM/src/avm2/fte_atom_methods.cpp
