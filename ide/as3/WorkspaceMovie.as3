@@ -91,6 +91,9 @@ package desktop {
             this.addChild(inspector);
             this.editorDebug = new MovieEditorDebug(inspector);
             this.sourceView = new MovieSource(inspector.breakpoints, this.editorDebug);
+            var editor:* = this.editorDebug;
+            var source:* = this.sourceView;
+            inspector.pointList.bind(editor.index, source.browsePoint);
             this.addChild(this.sourceView);
             this.addEventListener("click", this.clickMovie);
             this.addEventListener("mouseDown", this.pressMovie);
@@ -384,6 +387,7 @@ package desktop {
                     changed = inspector.copy(snapshot[7] ? Number(snapshot[4]) : 0, String(snapshot[6]),
                         Number(snapshot[8]), Number(snapshot[5]), tasks.selected, port, snapshot[7] ? guest : null) || changed;
                     changed = inspector.breakpoints.acknowledge(Number(snapshot[9]), Number(snapshot[10])) || changed;
+                    changed = inspector.pointList.refresh() || changed;
                 }
                 if (snapshot == null || (this.debugging && !snapshot[7])) {
                     port.closeMoviePreview(guest);

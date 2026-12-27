@@ -672,11 +672,12 @@ package desktop {
             }
             var pane:* = field.parent;
             var unit:Number = movie.editorUnit(buffer);
-            if (debugOnly && unit == 0) {
+            var watchUnit:Number = movie.watchUnit(buffer);
+            if (debugOnly && unit == 0 && watchUnit == 0) {
                 return false;
             }
             buffer.sourceMenu(pane, pane.globalToLocal(new Point(event.stageX, event.stageY)), port, this.russian,
-                movie, unit > 0 ? movie.target(event, unit) : null);
+                movie, unit > 0 || watchUnit > 0 ? movie.target(event, unit, watchUnit) : null);
             return true;
         }
 

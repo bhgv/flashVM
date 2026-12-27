@@ -57,11 +57,22 @@ package desktop {
             var below:Boolean = previous == null || previous[6];
             var place:* = this.candidate(width, top, bottom, anchors, caret, mouse, below);
             var other:* = null;
+            var above:Number = 0;
+            var under:Number = 0;
             if (place == null || place[3] < this.noteHeight) {
                 other = this.candidate(width, top, bottom, anchors, caret, mouse, !below);
                 if (other != null && (place == null || other[3] > place[3])) {
                     place = other;
                 }
+            }
+            // EN: Keep the message at an edge if a caret, pointer or clipped line prevents an anchor.
+            // RU: Оставить сообщение у края, если каретка, мышь или обрезанная строка мешают стрелке.
+            if (place == null) {
+                above = caret == null ? bottom : Math.min(bottom, caret[0] - 2);
+                under = caret == null ? top : Math.max(top, caret[1] + 2);
+                place = above - top > bottom - under ?
+                    this.candidate(width, top, above, null, null, null, false) :
+                    this.candidate(width, under, bottom, null, null, null, true);
             }
             return this.place(place);
         }

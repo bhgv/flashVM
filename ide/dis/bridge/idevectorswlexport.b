@@ -126,7 +126,7 @@ swlclipactions(sys: Sys, rows: list of string): (array of string, array of strin
         } else if (row[0] == 'U') {
             fields := sceneitems(sys, row, "|", 4);
             if (fields[2] == "1") {
-                initial[int fields[1]-1] = "A @1 " + fields[3] + "\n";
+                initial[int fields[1]-1] = "A @1 " + fields[3] + " /scene/timeline-" + fields[1] + "-frame-1.as1\n";
             } else {
                 classes[int fields[1]-1] = fields[3];
             }
@@ -237,7 +237,8 @@ swltimeline(sys: Sys, plan: ref ScenePlan, rows: list of string, extent, id: int
                 variants[scriptframe] = "A @1 " + code + " /scene/timeline-" + string id +
                     "-frame-" + string scriptframe + ".as1\n";
             } else if (row[0] == 'S') {
-                scripts[scriptframe] = "A @" + code + "\n";
+                scripts[scriptframe] = "A @" + code + " /scene/timeline-" + string id +
+                    "-frame-" + string scriptframe + ".as2\n";
             } else {
                 bodies[scriptframe] = code;
             }

@@ -131,7 +131,7 @@ package desktop {
             if (!this.visible || pane == null) {
                 return false;
             }
-            if (this.dismissed == this.serial || this.anchors == null) {
+            if (this.dismissed == this.serial) {
                 return balloon.hide();
             }
             var local:* = mouse == null ? null : pane.globalToLocal(mouse);

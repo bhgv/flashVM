@@ -26,7 +26,7 @@ linkvectorplan(sys: Sys, transfer: string, as3: int): (array of byte, string)
         return (nil, "The native SWF linker is unavailable.");
     }
     if (as3) {
-        (movie, nil, diagnostic) := compileas3scene(sys, native, transfer, 0);
+        (movie, nil, diagnostic, nil) := compileas3scene(sys, native, transfer, 0);
         return (movie, diagnostic);
     }
     (plan, nil, nil, problem) := compileexportactions(sys, native, transfer, 0);
@@ -48,6 +48,7 @@ VectorPreview: adt {
     symbols: array of byte;             # SWD or ABC source index / SWD или индекс исходников ABC.
     sources: string;                    # Debug source map / карта исходников отладки.
     error: string;                      # Linker failure / ошибка сборки.
+    location: ref SceneBuildLocation;  # Authored diagnostic / ошибка в авторском исходнике.
 };
 
 # EN: Link the pending immutable scene snapshot for Test or Debug on a worker.
@@ -67,12 +68,12 @@ buildvectorpreview(sys: Sys, pending: ref VectorPreview, answers: chan of ref Ve
             (plan, problem) := vector->sceneplan(pending.scene, profile);
             if (problem != "") {
                 pending.error = problem;
-            } else if (pending.debug && as3) {
+            } else if (as3) {
                 native := load Fircompiler Fircompiler->PATH;
                 if (native == nil) {
                     pending.error = "The native SWF linker is unavailable.";
                 } else {
-                    (pending.movie, pending.symbols, pending.error) = compileas3scene(sys, native, plan, 1);
+                    (pending.movie, pending.symbols, pending.error, pending.location) = compileas3scene(sys, native, plan, pending.debug);
                 }
             } else if (pending.debug) {
                 (pending.movie, pending.symbols, pending.sources, pending.error) = linkvectordebug(sys, plan);
@@ -128,7 +129,7 @@ queuevectorpreview(desktop: ref DesktopState, slot, revision, profile, debug: in
     desktop.previewbusy = 1;
     previewnotice(desktop, "The scene is building.", "Сцена собирается.");
     spawn buildvectorpreview(desktop.sys,
-        ref VectorPreview(slot, owner, profile, debug, path, snapshot.transfer, nil, nil, "", ""),
+        ref VectorPreview(slot, owner, profile, debug, path, snapshot.transfer, nil, nil, "", "", nil),
         desktop.previewanswers);
 }
 
@@ -155,10 +156,12 @@ publishvectorpreview(desktop: ref DesktopState, preview: ref VectorPreview, path
                         metadata = row + "|" + path + "\n" + metadata;
                     }
                 } else if (draft.profile != 3) {
-                    path := ".as" + string draft.profile;
-                    if (!draft.clip && draft.profile == 1) {
-                        path = "/scene/timeline-0-frame-" + string draft.serial + path;
+                    clip := draft.clip;
+                    frame := draft.frame;
+                    if (clip > 0) {
+                        frame = 1;
                     }
+                    path := "/scene/timeline-" + string clip + "-frame-" + string frame + ".as" + string draft.profile;
                     metadata = row + "|" + path + "\n" + metadata;
                 }
             }
@@ -312,4 +315,67 @@ compileexportactions(sys: Sys, native: Fircompiler, plan: string, debug: int): (
         return ("", "", "", "The scene has no executable AVM1 source to debug.");
     }
     return (linked, manifest, sources, "");
+}
+
+
+# EN: Reveal only a draft that still matches the failed scene snapshot.
+# RU: Открыть ошибку только в черновике, который совпадает со снимком сборки.
+revealvectorfailure(desktop: ref DesktopState, preview: ref VectorPreview)
+{
+    location := preview.location;
+    if (location == nil || desktop.modal || desktop.closing) {
+        return;
+    }
+    panes := desktop.panes;
+    for (slot := 1; slot <= len desktop.windows; slot++) {
+        draft := objectdraft(desktop, slot);
+        if (draft != nil && draft.parent == preview.owner && draft.profile == 3 &&
+            draft.clip == location.clip && (draft.clip > 0 && location.frame == 1 || draft.frame == location.frame)) {
+            if (markvectorfailure(desktop, slot, preview)) {
+                return;
+            }
+        }
+    }
+    if (location.clip != 0) {
+        return;
+    }
+    info := panecall(preview.owner, panes->VectorControl, "", ref Uibridge->Message(Uibridge->Request, 1,
+        panes->ReadFrameSource, desktop.shown[preview.slot-1].revision, 3, location.frame, ""));
+    if (info.status != Idecore->Ok) {
+        return;
+    }
+    (count, fields) := desktop.sys->tokenize(info.transfer, "|");
+    if (count != 5 || hd tl tl tl tl fields != runhex(array of byte location.source)) {
+        return;
+    }
+    (opened, nil) := registerscript(desktop, preview.slot, 3, location.frame, info.transfer);
+    if (opened != 0) {
+        markvectorfailure(desktop, opened, preview);
+    }
+}
+
+
+# EN: Retain the current draft and require the compiler's exact text when marking it.
+# RU: Сохранить текущий черновик и сверить точный текст сборки перед отметкой.
+markvectorfailure(desktop: ref DesktopState, slot: int, preview: ref VectorPreview): int
+{
+    location := preview.location;
+    panes := desktop.panes;
+    editor := desktop.windows[slot-1];
+    source := panecall(editor, panes->FetchSource, "", nil);
+    if (source.status != Idecore->Ok || source.transfer != location.source) {
+        return 0;
+    }
+    result := panecall(editor, panes->MarkDiagnostic, preview.error, ref Uibridge->Message(Uibridge->Request, 2,
+        location.line, source.revision, location.offset, location.span, location.source));
+    if (result.status != Idecore->Ok && location.offset >= 0) {
+        result = panecall(editor, panes->MarkDiagnostic, preview.error, ref Uibridge->Message(Uibridge->Request, 2,
+            location.line, source.revision, -1, 0, location.source));
+    }
+    if (result.status == Idecore->Ok) {
+        focusobjectdraft(desktop, slot);
+        desktop.refresh = 1;
+        return 1;
+    }
+    return 0;
 }
