@@ -4,6 +4,28 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2606 — R08 · Historical PBJ instruction padding
+
+The immutable [shared PBJ plan](PBJ_FLOAT_PLAN.md) now ignores only the
+observed unused bytes in IF/ELSE/ENDIF, scalar SELECT and ordinary MOV.
+The [historical trace](https://github.com/ruffle-rs/ruffle/blob/02ba23c03a2c777d05ccc74af0cd5d733a23aebd/tests/tests/swfs/avm2/pixelbender_padding_bytes/output.txt)
+supports this compatibility correction. Record framing, register bank and
+lane validation, assignment and nested branch checks are unchanged;
+the record API retains all raw bytes. Nonzero padding does not enter the
+execution plan or affect either branch. No relaxation for matrix or other
+unverified instruction encodings.
+[C regressions](../tests/pbj_flow.c) · [C tutorial](../examples/embedding/pbj_flow/README.md)
+· [AS3 tutorial](../examples/actionscript/swf10_shader_flow/README.md).
+
+Local: 49 flow cases (24 additional, including the 22 historical padding
+positions, combined padding and wrong condition bank); all 15 strict C90
+ASan/UBSan suites (LSan disabled locally), 15/15 native PBJ CTest on actual
+CMake 3.10.3, the C tutorial and 14 native Shader tutorials in both ASC modes.
+New flow example has 44 native JIT entries, zero interpreter entries in
+both builds. Historical malformed-data exception distinctions, multiple
+output declarations, nonstandard qualifiers, remaining opcodes, asynchronous
+ShaderJob and GPU parity remain open. No binary fixture is tracked.
+
 ## 0.2605 — R08 · Historical numeric parameter array handling
 
 The [numeric uniform contract](PBJ_NUMBER_PLAN.md) now distinguishes a

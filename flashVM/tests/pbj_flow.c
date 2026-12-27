@@ -365,6 +365,70 @@ static int skipped_sample(void)
 }
 
 
+/* EN: Mutate each observed padding byte independently, then together.
+ * The authored stream still chooses the right lanes; a semantic error
+ * in the condition bank remains rejected even with nonzero padding.
+ * RU: Изменить каждый подтверждённый байт заполнения по отдельности,
+ * затем все вместе. Поток сохраняет выбор каналов; ошибка банка условия
+ * отвергается и при ненулевом заполнении. */
+static int padding_cases(void)
+{
+    unsigned char b[200] = {FVM_PBJ_OP_VERSION, 1, 0, 0, 0};
+    size_t offsets[22];
+    const float input[3] = {1, 7, 9};
+    const float expected[2] = {7, 7};
+    size_t p = 5;
+    size_t condition;
+    size_t n = 0;
+    size_t i;
+    int ok = 1;
+
+    p = parameter(b, p, 1, 0, 3, 'x');
+    p = parameter(b, p, 2, 1, 2, 'y');
+    p = load_int(b, p, 0x8001, 1);
+    /* EN: Test ordinary int MOV as well as float MOV.
+     * RU: Проверить обычную целую MOV наряду с float MOV. */
+    p = operation(b, p, 0x1d, 0x8000, 0x80, 0x8001, 0);
+    b[p - 1] = 0xa5;
+    condition = p + 5;
+    offsets[n++] = p + 1;
+    offsets[n++] = p + 2;
+    offsets[n++] = p + 3;
+    offsets[n++] = p + 7;
+    p = branch(b, p, FVM_PBJ_OP_IF, 0x8000, 0);
+    p = operation(b, p, 0x1d, 1, 0x80, 0, 0x40);
+    offsets[n++] = p - 1;
+    for (i = 1; i < 8; ++i) {
+        offsets[n++] = p + i;
+    }
+    p = branch(b, p, FVM_PBJ_OP_ELSE, 0, 0);
+    p = operation(b, p, 0x1d, 1, 0x80, 0, 0x80);
+    for (i = 1; i < 8; ++i) {
+        offsets[n++] = p + i;
+    }
+    p = branch(b, p, FVM_PBJ_OP_ENDIF, 0, 0);
+    offsets[n++] = p + 7;
+    offsets[n++] = p + 11;
+    offsets[n++] = p + 15;
+    p = select_scalar(b, p, 1, 4, 0x8000, 0, 0);
+    /* EN: SELECT chooses x.g or x.b via two independent scalar descriptors.
+     * RU: SELECT выбирает x.g или x.b через независимые описания скаляров. */
+    b[p - 6] = 0x40;
+    b[p - 2] = 0x80;
+    for (i = 0; i < n; ++i) {
+        b[offsets[i]] = (unsigned char)(i + 1);
+        ok = verify(b, p, input, 3, expected, 2, FVM_OK, "single padding") && ok;
+        b[offsets[i]] = 0;
+    }
+    for (i = 0; i < n; ++i) {
+        b[offsets[i]] = 0xff;
+    }
+    ok = verify(b, p, input, 3, expected, 2, FVM_OK, "combined padding") && ok;
+    b[condition] = 0;
+    return verify(b, p, NULL, 0, NULL, 2, FVM_UNSUPPORTED, "condition bank") && ok;
+}
+
+
 /* EN: Run independent path, condition, aliasing and rejection cases.
  * RU: Проверить независимые пути, условия, совмещение операндов и ошибки. */
 int main(void)
@@ -388,8 +452,9 @@ int main(void)
     ok = depth(FVM_PBJ_MAX_NESTING) && ok;
     ok = depth(FVM_PBJ_MAX_NESTING + 1) && ok;
     ok = skipped_sample() && ok;
+    ok = padding_cases() && ok;
     if (ok) {
-        puts("PBJ structured branch and SELECT cases passed (25)");
+        puts("PBJ structured branch, SELECT and padding cases passed (49)");
     }
     return ok ? 0 : 1;
 }

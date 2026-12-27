@@ -98,12 +98,15 @@ FVM_Result pbjf_decode_typed(const FVM_PbjRecord *record,
         dst_init[dst] |= (unsigned char)mask;
         return FVM_OK;
     }
+    /* EN: Integer MOV has the same unused tail as ordinary float MOV.
+     * RU: У целой MOV тот же неиспользуемый хвост, что у обычной float MOV. */
     src_word = pbjf_register(bytes + 4);
     src_int = (src_word & PBJF_INTEGER_BANK) != 0;
     src = src_word & ~PBJF_INTEGER_BANK;
     count = (bytes[3] & PBJF_SRC_COUNT_MASK) + 1;
     if (src >= FVM_PBJ_FLOAT_REGISTERS || count != op->count ||
-        (bytes[3] & PBJF_MATRIX_MASK) != 0 || bytes[7] != 0) {
+        (bytes[3] & PBJF_MATRIX_MASK) != 0 ||
+        (record->opcode != PBJF_OP_MOV && bytes[7] != 0)) {
         return FVM_UNSUPPORTED;
     }
     if (pbjf_comparison(record->opcode)) {

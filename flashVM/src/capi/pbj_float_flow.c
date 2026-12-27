@@ -29,7 +29,9 @@ static unsigned int word(const unsigned char *bytes)
 
 
 /* EN: Validate a one-lane source descriptor against the requested bank.
- * RU: Проверить описание одноканального источника указанного банка. */
+ * The fourth byte is padding, not a lane or bank selector.
+ * RU: Проверить описание одноканального источника указанного банка.
+ * Четвёртый байт — заполнение, не выбор канала или банка. */
 static FVM_Result scalar(const unsigned char *bytes, int integer,
     const unsigned char *initialized, PbjfCell *cell)
 {
@@ -38,7 +40,7 @@ static FVM_Result scalar(const unsigned char *bytes, int integer,
 
     reg = word(bytes);
     lane = bytes[2] >> 6;
-    if (((reg & PBJF_INTEGER_BANK) != 0) != integer || bytes[3] != 0) {
+    if (((reg & PBJF_INTEGER_BANK) != 0) != integer) {
         return FVM_UNSUPPORTED;
     }
     reg &= ~PBJF_INTEGER_BANK;
@@ -63,8 +65,9 @@ static FVM_Result open_if(const unsigned char *bytes, PbjfFlow *flow,
     PbjfFlowFrame *frame;
     FVM_Result result;
 
-    if (bytes[1] != 0 || bytes[2] != 0 || bytes[3] != 0 ||
-        flow->depth >= FVM_PBJ_MAX_NESTING) {
+    /* EN: IF has no destination; bytes 1–3 are unused.
+     * RU: У IF нет назначения; байты 1–3 не используются. */
+    if (flow->depth >= FVM_PBJ_MAX_NESTING) {
         return FVM_UNSUPPORTED;
     }
     result = scalar(bytes + 4, 1, int_initialized, &op->condition);
@@ -83,21 +86,6 @@ static FVM_Result open_if(const unsigned char *bytes, PbjfFlow *flow,
     memcpy(frame->before_float, initialized, sizeof(frame->before_float));
     memcpy(frame->before_int, int_initialized, sizeof(frame->before_int));
     return FVM_OK;
-}
-
-
-/* EN: Require zero reserved bytes for ELSE and ENDIF records.
- * RU: Требовать нулевые зарезервированные байты записей ELSE и ENDIF. */
-static int padding(const unsigned char *bytes)
-{
-    unsigned int i;
-
-    for (i = 1; i < 8; ++i) {
-        if (bytes[i] != 0) {
-            return 0;
-        }
-    }
-    return 1;
 }
 
 
@@ -120,7 +108,9 @@ FVM_Result pbjf_flow_control(const FVM_PbjRecord *record, PbjfFlow *flow,
     if (record->opcode == FVM_PBJ_OP_IF) {
         return open_if(record->bytes, flow, initialized, int_initialized, op, pc);
     }
-    if (flow->depth == 0 || !padding(record->bytes)) {
+    /* EN: ELSE and ENDIF have no operands, but must be structurally balanced.
+     * RU: ELSE и ENDIF не имеют операндов, но должны быть сбалансированы. */
+    if (flow->depth == 0) {
         return FVM_INVALID_ARGUMENT;
     }
     frame = &flow->frames[flow->depth - 1];
@@ -171,9 +161,9 @@ void pbjf_flow_destroy(PbjfFlow *flow)
 
 
 /* EN: Decode scalar SELECT: condition in int bank, both choices in destination
- * bank, reserved padding zero and exact definite assignment for both choices.
- * RU: Декодировать SELECT: условие в int-банке, оба выбора в банке назначения,
- * заполнение нулевое и определённая инициализация обоих вариантов. */
+ * bank, ignore source-descriptor padding, verify both choices are initialized.
+ * RU: Декодировать SELECT: условие в int-банке, оба выбора в банке назначения;
+ * игнорировать заполнение источников, проверить инициализацию обоих вариантов. */
 FVM_Result pbjf_decode_select(const FVM_PbjRecord *record, unsigned char *initialized,
     unsigned char *int_initialized, PbjfOp *op)
 {

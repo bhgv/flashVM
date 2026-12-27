@@ -2,7 +2,7 @@
 
 [Русский](README.ru.md) · [Plan API](../../../doc/PBJ_FLOAT_PLAN.md) · [AS3 tutorial](../../actionscript/swf10_shader_flow/README.md)
 
-Native hosts can create a bounded conditional PBJ program without AVM or GPU support. The [example](main.c) declares a float3 input (condition, true value, false value), a float1 output, and a forward IF/ELSE block. Both branches assign the output, so the plan compiler can prove it is initialized on every path.
+Native hosts can create a bounded conditional PBJ program without AVM or GPU support. The [example](main.c) declares a float3 input (condition, true value, false value), a float1 output, and a forward IF/ELSE block. The wire program intentionally uses nonzero padding in the historical unused IF, ELSE, ENDIF and regular MOV positions. These bytes cannot modify the condition, destination or choice. Both branches assign the output, so the plan compiler can prove it is initialized on every path.
 
 ## Build and run from the repository root
 

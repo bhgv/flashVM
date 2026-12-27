@@ -11,17 +11,19 @@
 int main(void)
 {
     /* EN: Version, x=(condition,true,false), y, F2I, IF, MOV, ELSE, MOV, ENDIF.
-     * RU: Версия, x=(условие,истина,ложь), y, F2I, IF, MOV, ELSE, MOV, ENDIF. */
+     * Use nonzero padding in the same unused bytes as historical Player.
+     * RU: Версия, x=(условие,истина,ложь), y, F2I, IF, MOV, ELSE, MOV, ENDIF.
+     * Ненулевое заполнение только в неиспользуемых байтах Player. */
     const unsigned char code[] = {
         0xa5, 1, 0, 0, 0,
         0xa1, 1, 3, 0, 0, 14, 'x', 0,
         0xa1, 2, 1, 1, 0, 8, 'y', 0,
         0x1e, 0, 0x80, 0x80, 0, 0, 0, 0,
-        0x34, 0, 0, 0, 0, 0x80, 0, 0,
-        0x1d, 1, 0, 0x80, 0, 0, 0x40, 0,
-        0x35, 0, 0, 0, 0, 0, 0, 0,
-        0x1d, 1, 0, 0x80, 0, 0, 0x80, 0,
-        0x36, 0, 0, 0, 0, 0, 0, 0
+        0x34, 1, 2, 3, 0, 0x80, 0, 4,
+        0x1d, 1, 0, 0x80, 0, 0, 0x40, 5,
+        0x35, 6, 7, 8, 9, 10, 11, 12,
+        0x1d, 1, 0, 0x80, 0, 0, 0x80, 13,
+        0x36, 14, 15, 16, 17, 18, 19, 20
     };
     float input[3] = {0, 7, 9};
     float output = -1;

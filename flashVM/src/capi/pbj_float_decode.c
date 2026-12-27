@@ -241,12 +241,15 @@ FVM_Result pbjf_decode(const FVM_PbjRecord *record, unsigned char *initialized,
             return FVM_UNSUPPORTED;
         }
     } else {
+        /* EN: Ordinary MOV tail is padding, not an operand.
+         * RU: Последний байт обычной MOV — заполнение, не операнд. */
         src = pbjf_register(bytes + 4);
         src_count = (bytes[3] & PBJF_SRC_COUNT_MASK) + 1;
         if ((bytes[3] & PBJF_MATRIX_MASK) != 0 || (src & PBJF_INTEGER_BANK) != 0 ||
             src >= FVM_PBJ_FLOAT_REGISTERS ||
             (record->opcode != PBJF_OP_LENGTH && src_count != op->count) ||
-            (record->opcode == PBJF_OP_CROSS && src_count != 3) || bytes[7] != 0) {
+            (record->opcode == PBJF_OP_CROSS && src_count != 3) ||
+            (record->opcode != PBJF_OP_MOV && bytes[7] != 0)) {
             return FVM_UNSUPPORTED;
         }
         op->src = (unsigned short)src;

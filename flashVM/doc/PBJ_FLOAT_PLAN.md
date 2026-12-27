@@ -23,7 +23,8 @@ backend for [ShaderJob](AVM2_SWF10_SHADER_JOB.md) via the [C grid API](PBJ_GRID.
   ADD, SUB, MUL, DIV, MIN, MAX, ATAN2, POW, MOD and STEP read destination
   as left operand. STEP returns zero if old destination is below the source edge,
   otherwise one. MOD is the signed truncating remainder (fmod), FRACT is x-floor(x). Source lane count must equal
-  selected destination lane count except LENGTH. No padding extensions for ordinary vector operations.
+  selected destination lane count except LENGTH. The ordinary float/int MOV
+  final byte is unused; other vector opcode tails remain checked in this slice.
 - NORMALIZE divides selected lanes by their Euclidean length; zero length fails.
   LENGTH admits independently one to four input and output lanes, replicating
   length over selected output lanes. DISTANCE and DOT read the old destination
@@ -81,6 +82,16 @@ backend for [ShaderJob](AVM2_SWF10_SHADER_JOB.md) via the [C grid API](PBJ_GRID.
   IFs and 4,096 decoded operations including all arms. Runtime executes only
   the chosen arm, so skipped numerical/sample failures do not occur. Work
   budgets still charge the static total as a conservative upper bound.
+  The [historical padding trace](https://github.com/ruffle-rs/ruffle/blob/02ba23c03a2c777d05ccc74af0cd5d733a23aebd/tests/tests/swfs/avm2/pixelbender_padding_bytes/output.txt)
+  establishes that unused bytes must not affect execution. Offsets from the
+  beginning of each record (opcode at 0): IF ignores 1–3 and 7; ELSE/ENDIF
+  ignore 1–7; SELECT ignores 7, 11, 15; ordinary MOV ignores 7. The same
+  MOV encoding is accepted for the int bank. Record sizes, bank selectors,
+  masks, swizzles, initialized reads, type checks, and nesting are unchanged.
+  Matrix and unverified other opcode encodings retain their checks. The C
+  record API still exposes the original bytes intact. The FlashVM C test
+  mutates all 22 positions individually, then in combination; the original
+  historical fixture changed one byte at a time.
   The IF/SELECT distinction is based on the [pinned Ruffle renderer](https://github.com/ruffle-rs/ruffle/blob/02ba23c03a2c777d05ccc74af0cd5d733a23aebd/render/naga-pixelbender/src/lib.rs);
   full historical Player/GPU parity is not claimed.
   [C regression](../tests/pbj_flow.c) · [C tutorial](../examples/embedding/pbj_flow/README.md) ·
