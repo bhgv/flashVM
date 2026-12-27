@@ -4,6 +4,10 @@
 
 [English](SWF13_3D_PROGRESS.md) · [Роадмап R01–R55](SWF13_3D_ROADMAP.ru.md)
 
+## 0.2685 — R53 · Общий бинарно-текстовый кодек
+
+[API](BINARY_TEXT.ru.md) · [Туториал C90](../examples/embedding/binary_text/README.ru.md). Без выделений, проверенные Base64 и hex с запросом длины, прежнее расширение decodeImage переиспользует кодек. Методы ByteArray AIR 51, версия профиля и SDK-эталоны открыты; R14 продолжает отдельная серия.
+
 ## 0.2684 — R14 · Хранилище текстур RGBA8
 
 [Хранилище текстур RGBA8](GRAPHICS_TEXTURE.ru.md). Общее staging-хранилище RGBA8, 2D/cube, полная или частичная mip-цепочка, точная загрузка уровней, лимиты и раздельные типы токенов. Гостевые Texture/BitmapData/ByteArray, ATF и GPU остаются открытыми.

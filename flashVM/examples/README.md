@@ -140,6 +140,7 @@
     - [mode_tuning](#example-embedding-mode_tuning) — <small><em>Режим и порог сборщика — заметка</em></small>
     - [resurrection](#example-embedding-resurrection) — <small><em>Возврат объекта из финализатора — заметка</em></small>
   - [graphics](#group-embedding-graphics)
+    - [binary_text](#example-embedding-binary_text) — <small><em>C90: Base64 и hex / Binary text</em></small>
     - [bitmap_fill](#example-embedding-bitmap_fill) — <small><em>Живой BitmapData как заливка клипа</em></small>
     - [clip_actions](#example-embedding-clip_actions) — <small><em>Load, MouseMove и KeyPress</em></small>
     - [color_matrix_filter](#example-embedding-color_matrix_filter) — <small><em>Изменение RGBA через матрицу цвета</em></small>
@@ -1747,6 +1748,15 @@ owner и читает ответ по одному байту с проверк�
 
 <a id="group-embedding-graphics"></a>
 ### graphics
+
+<a id="example-embedding-binary_text"></a>
+
+#### binary_text
+
+Бинарный payload через Base64 и hex / Binary payload through Base64 and hex.
+
+[README EN](embedding/binary_text/README.md) / [RU](embedding/binary_text/README.ru.md).
+[main.c](embedding/binary_text/main.c) · [API EN](../doc/BINARY_TEXT.md) / [RU](../doc/BINARY_TEXT.ru.md).
 
 <a id="example-embedding-bitmap_fill"></a>
 #### bitmap_fill
@@ -3819,6 +3829,7 @@ Source line links describe the current checkout, including in historical notes.
 - [audio_channels — multimedia/audio_channels](#example-multimedia-audio_channels)
 - [background_loading — player/background_loading](#example-player-background_loading)
 - [backtrace — debugger/backtrace](#example-debugger-backtrace)
+- [binary_text — embedding/binary_text](#example-embedding-binary_text)
 - [bitmap_fill — embedding/bitmap_fill](#example-embedding-bitmap_fill)
 - [broadcaster — embedding/broadcaster](#example-embedding-broadcaster)
 - [callable_objects — extending/callable_objects](#example-extending-callable_objects)

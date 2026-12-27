@@ -1,5 +1,7 @@
 # Глобальная справка проекта
 
+[Бинарный текст Base64/hex: общий C API (R53)](../flashVM/doc/BINARY_TEXT.ru.md) · [Туториал C90](../flashVM/examples/embedding/binary_text/README.ru.md).
+
 [Хранилище текстур RGBA8](../flashVM/doc/GRAPHICS_TEXTURE.ru.md).
 
 [Выбор графических провайдеров](../flashVM/doc/GRAPHICS_BACKEND_CHOICES.ru.md).

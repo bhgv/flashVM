@@ -301,6 +301,7 @@ Use a stable ID, series/commit or run, date, exact attempted operation, observed
 | L218 / 0.2681 | C API float32/uint16 geometry layout and checked whole-element upload. | [Contract](FVM_GRAPHICS_BUFFER_CREATE_TYPED.md). No AS3 binding, textures, programs, GPU or physical rendering; wire format little-endian, device limits logical. |
 | L219 / 0.2683 | Managed VertexBuffer3D and IndexBuffer3D, Vector/ByteArray upload, bounds, budget, dispose and sweep-safe native leases. Context recreation cannot revive old buffers. Textures, AGAL and drawing remain open. | [AS3 geometry buffers](AVM2_STAGE3D_BUFFERS.md). |
 | L220 / 0.2684 | Shared RGBA8 staging, 2D/cube, full or partial mip chains, exact mip upload, budgets and distinct token types. Guest Texture/BitmapData/ByteArray, ATF and GPU remain open. | [RGBA8 texture staging](GRAPHICS_TEXTURE.md). |
+| L221 / 0.2685 | Common Base64/hex codecs, atomic checks and decodeImage reuse; no AIR guest members yet. | [Contract](BINARY_TEXT.md). Native C90 and ASan/UBSan passed locally; LeakSanitizer unavailable under ptrace. Local CMake/Ninja absent, external TLS chain rejected; CI via authorized connector. Unpublished JSON L209 not recovered. Two alternative local R14 implementations were not applied over already published parallel v0.2683–0.2684. |
 
 <!-- source-links:start -->
 ## Исходники / Source declarations

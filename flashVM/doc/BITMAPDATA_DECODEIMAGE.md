@@ -2,6 +2,8 @@
 
 [Русский](BITMAPDATA_DECODEIMAGE.ru.md) · [Image loading](IMAGE_LOADING.md) · [Implementation](../src/standard/bitmap_decode.cpp)
 
+[Shared C90 Base64 decoder](BINARY_TEXT.md).
+
 ```actionscript
 var bitmap = flash.display.BitmapData.decodeImage(encoded);
 ```

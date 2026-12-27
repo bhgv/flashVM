@@ -1,5 +1,7 @@
 # Указатель C API FlashVM
 
+[Бинарный текст Base64/hex: общий C API (R53)](BINARY_TEXT.ru.md) · [Туториал C90](../examples/embedding/binary_text/README.ru.md).
+
 [Хранилище текстур RGBA8](GRAPHICS_TEXTURE.ru.md).
 
 [Выбор графических провайдеров](GRAPHICS_BACKEND_CHOICES.ru.md).
