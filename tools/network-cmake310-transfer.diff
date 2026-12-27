@@ -1,124 +1,69 @@
-diff --git a/flashVM/src/capi/text_layout_create.inc b/flashVM/src/capi/text_layout_create.inc
---- a/flashVM/src/capi/text_layout_create.inc
-+++ b/flashVM/src/capi/text_layout_create.inc
-@@ -48,14 +48,17 @@
-                               double leading = 0,
-                               const fvm_detail::vector<FVM_TextLayoutImage> *images = 0,
-                               const FVM_TextTabAlignment *alignments = 0,
--                              bool justify_block = false)
-+                              bool justify_block = false,
-+                              size_t first_byte = 0,
-+                              bool one_line = false)
- {
-     if (!out)
-     {
-         return FVM_INVALID_ARGUMENT;
-     }
-     *out = 0;
--    if (!(period >= 0 && period <= FVM_TEXT_LAYOUT_MAX_EXTENT) || !valid_tab_stops(stops, stop_count) ||
-+    if ((one_line && first_byte >= size) || (!one_line && first_byte != 0) ||
-+        !(period >= 0 && period <= FVM_TEXT_LAYOUT_MAX_EXTENT) || !valid_tab_stops(stops, stop_count) ||
-         (flags & ~FVM_FONT_SHAPE_FLAGS) || !font ||
-         !(spacing >= -FVM_TEXT_LAYOUT_MAX_SPACING && spacing <= FVM_TEXT_LAYOUT_MAX_SPACING) ||
-         !(indent >= -FVM_TEXT_LAYOUT_MAX_INDENT && indent <= FVM_TEXT_LAYOUT_MAX_INDENT))
-@@ -153,6 +156,13 @@
-                     ++next;
-                 }
-             }
-+            // EN: Skip preceding hard paragraphs, but retain the entire current one.
-+            // RU: Пропустить прежние абзацы, но сохранить текущий полностью.
-+            if (one_line && next > end && bytes[next] <= first_byte)
-+            {
-+                start = next;
-+                continue;
-+            }
-             Paragraph p;
-             result = paragraph_init(p, chars, bytes, start, end, options.direction);
-             if (result != FVM_OK)
-@@ -196,6 +206,20 @@
-                 }
-             }
-             size_t line_start = 0;
-+            if (one_line)
-+            {
-+                while (line_start < p.chars.size() && p.bytes[line_start] < first_byte)
-+                {
-+                    ++line_start;
-+                }
-+                // EN: Do not start inside a scalar, grapheme or CRLF.
-+                // RU: Не начинать внутри скаляра, графемы или CRLF.
-+                if (p.bytes[line_start] != first_byte ||
-+                    (line_start && grapheme[first_byte - 1] != GRAPHEMEBREAK_BREAK))
-+                {
-+                    return FVM_INVALID_ARGUMENT;
-+                }
-+            }
-             do
-             {
-                 size_t line_end;
-@@ -290,8 +314,8 @@
-                 }
-                 layout.value->line_boxes.push_back(box);
-                 line_start = line_end;
--            } while (line_start < p.chars.size());
--            if (end == chars.size())
-+            } while (!one_line && line_start < p.chars.size());
-+            if (one_line || end == chars.size())
-             {
-                 break;
-             }
 diff --git a/flashVM/src/capi/text_layout_internal.hpp b/flashVM/src/capi/text_layout_internal.hpp
 --- a/flashVM/src/capi/text_layout_internal.hpp
 +++ b/flashVM/src/capi/text_layout_internal.hpp
-@@ -105,4 +105,19 @@
-     const FVM_TextLayoutOptions *options, unsigned int flags, const double *stops,
-     size_t count, double period, FVM_TextLayout **out, const FVM_TextTabAlignment *alignments = 0, bool justify_block = false);
+@@ -120,4 +120,17 @@
+     const double *stops, size_t count, double period, FVM_TextLayout **out,
+     const FVM_TextTabAlignment *alignments = 0, bool justify_block = false);
  
-+/* EN: Compose one line at a UTF-8 scalar/grapheme boundary in complete source.
-+ * Resolve bidi and scripts for its entire hard paragraph; choose a fresh
-+ * width for this line without recomposing prior widths or shaping later lines.
-+ * byte_start must be below size and must not split CRLF. Clusters and byte
-+ * ranges remain absolute in text. Ownership and tab/justify behavior match grid.
-+ * RU: Скомпоновать одну строку на границе скаляра/графемы полного UTF-8.
-+ * Разрешить bidi и письменность во всём текущем абзаце; выбрать новую
-+ * ширину строки без пересчёта прежних ширин и шейпинга последующих строк.
-+ * byte_start меньше size, не внутри CRLF. Кластеры и байты абсолютны в text.
-+ * Владение, табуляция и выравнивание как у grid. */
-+FVM_Result fvm_text_layout_create_grid_line(FVM_Font *font, const char *text, size_t size,
-+    size_t byte_start, const FVM_TextLayoutOptions *options, unsigned int flags,
-+    const double *stops, size_t count, double period, FVM_TextLayout **out,
-+    const FVM_TextTabAlignment *alignments = 0, bool justify_block = false);
++/* EN: One original-source line with exact face spans over the entire text.
++ * Resolve all scalar levels in its hard paragraph, but shape only the line
++ * at byte_start. Span ends and returned clusters are absolute. No images;
++ * caller owns the returned layout, and retains no fonts through it.
++ * RU: Одна строка исходного текста с точными шрифтами всего диапазона.
++ * Разрешить уровни всего текущего абзаца, формируя только строку byte_start.
++ * Концы участков и кластеры абсолютны. Без изображений; раскладка принадлежит
++ * вызывающему и не удерживает шрифты. */
++FVM_Result fvm_text_layout_create_spans_line(const FVM_TextLayoutFaceSpan *spans, size_t span_count,
++    const char *text, size_t size, size_t byte_start, const FVM_TextLayoutOptions *options,
++    unsigned int flags, double leading, const double *stops, size_t count, double period,
++    FVM_TextLayout **out, const FVM_TextTabAlignment *alignments = 0, bool justify_block = false);
 +
  #endif
 diff --git a/flashVM/src/capi/text_layout_c.cpp b/flashVM/src/capi/text_layout_c.cpp
 --- a/flashVM/src/capi/text_layout_c.cpp
 +++ b/flashVM/src/capi/text_layout_c.cpp
-@@ -126,6 +126,32 @@
+@@ -152,6 +152,48 @@
  }
  
  
 +/* EN/RU: Contract in text_layout_internal.hpp. / Контракт в text_layout_internal.hpp. */
-+FVM_Result fvm_text_layout_create_grid_line(FVM_Font *font, const char *text, size_t size,
-+    size_t byte_start, const FVM_TextLayoutOptions *options, unsigned int flags,
-+    const double *stops, size_t count, double period, FVM_TextLayout **out,
-+    const FVM_TextTabAlignment *alignments, bool justify_block)
++FVM_Result fvm_text_layout_create_spans_line(const FVM_TextLayoutFaceSpan *spans, size_t span_count,
++    const char *text, size_t size, size_t byte_start, const FVM_TextLayoutOptions *options,
++    unsigned int flags, double leading, const double *stops, size_t count, double period,
++    FVM_TextLayout **out, const FVM_TextTabAlignment *alignments, bool justify_block)
 +{
 +    if (!out)
 +    {
 +        return FVM_INVALID_ARGUMENT;
 +    }
 +    *out = 0;
-+    if (byte_start >= size)
++    if (byte_start >= size || !spans || !span_count || spans[span_count - 1].last != size)
 +    {
 +        return FVM_INVALID_ARGUMENT;
 +    }
 +#ifdef FVM_HAS_FONTS
-+    return create_tabs(font, text, size, options, flags, 0, 0, stops, count, period, out,
-+        0, 0, 0, 0, alignments, justify_block, byte_start, true);
++    size_t previous = 0;
++    for (size_t i = 0; i < span_count; ++i)
++    {
++        if (!spans[i].font || spans[i].last <= previous)
++        {
++            return FVM_INVALID_ARGUMENT;
++        }
++        previous = spans[i].last;
++    }
++    return create_tabs(spans[0].font, text, size, options, flags, 0, 0, stops, count, period,
++        out, spans, span_count, leading, 0, alignments, justify_block, byte_start, true);
 +#else
++    (void)text;
++    (void)options;
++    (void)flags;
++    (void)leading;
++    (void)stops;
++    (void)count;
++    (void)period;
 +    (void)alignments;
 +    (void)justify_block;
-+    return create_tabs(font, text, size, options, flags, 0, 0, stops, count, period, out);
++    return FVM_UNSUPPORTED;
 +#endif
 +}
 +
@@ -126,524 +71,552 @@ diff --git a/flashVM/src/capi/text_layout_c.cpp b/flashVM/src/capi/text_layout_c
  /* Explicit tables retain their bounded, nonrepeating historical contract. */
  extern "C" FVM_Result fvm_text_layout_create_tabbed(FVM_Font *font,
                                                      const char *text,
+diff --git a/flashVM/src/capi/text_layout_create.inc b/flashVM/src/capi/text_layout_create.inc
+--- a/flashVM/src/capi/text_layout_create.inc
++++ b/flashVM/src/capi/text_layout_create.inc
+@@ -187,11 +187,11 @@
+                     has_tabs = true;
+                 }
+             }
+-            if (has_tabs && justified && (!faces || alignments))
++            if (has_tabs && justified && (!faces || alignments || one_line))
+             {
+                 return FVM_UNSUPPORTED;
+             }
+-            if ((!faces || alignments) && (has_tabs || indent != 0 || justified))
++            if ((!faces || alignments || one_line) && (has_tabs || indent != 0 || justified))
+             {
+                 if (FRIBIDI_IS_RTL(p.base))
+                 {
+diff --git a/flashVM/src/avm2/fte_mixed_layout.cpp b/flashVM/src/avm2/fte_mixed_layout.cpp
+--- a/flashVM/src/avm2/fte_mixed_layout.cpp
++++ b/flashVM/src/avm2/fte_mixed_layout.cpp
+@@ -47,7 +47,7 @@
+ /* [GC:] EN: Open a real exact face and retain its metrics for the span.
+  * RU: Открыть настоящий точный шрифт и сохранить метрики диапазона. */
+ FVM_Result add_face(FVM_Context *context, const FVM_AVM2Movie *movie,
+-    const FVM_FTEFaceRequest &request, size_t last, Faces &faces, double &leading)
++    const FVM_FTEFaceRequest &request, size_t last, Faces &faces)
+ {
+     const FVM_TextLayoutFaceSpan empty = {last, 0, FVM_FontMetrics()};
+     faces.spans.push_back(empty);
+@@ -58,14 +58,6 @@
+     {
+         status = fvm_font_metrics(face.font, &face.metrics);
+     }
+-    if (status == FVM_OK)
+-    {
+-        const double gap = face.metrics.line_height - face.metrics.ascent - face.metrics.descent;
+-        if (gap > leading)
+-        {
+-            leading = gap;
+-        }
+-    }
+     return status;
+ }
+ #endif
+@@ -100,8 +92,8 @@
+     }
+     fvm_detail::vector<size_t> boundaries;
+     Faces faces;
+-    double leading = 0;
+-    size_t at = 0;
++    double leading = 0, last_gap = 0;
++    size_t at = 0, suffix_faces = 0;
+     for (size_t i = 0; i < runs.size(); ++i)
+     {
+         const size_t begin = at;
+@@ -120,30 +112,37 @@
+             return FVM_UNSUPPORTED;
+         }
+         boundaries.push_back(at);
++        // EN: Full-source font spans preserve earlier paragraph context.
++        // RU: Шрифты полного текста сохраняют контекст предыдущей части абзаца.
++        status = add_face(context, movie, runs[i].style.face, at, faces);
++        if (status != FVM_OK)
++        {
++            return status;
++        }
+         if (at > offset)
+         {
+-            status = add_face(context, movie, runs[i].style.face, at - offset, faces, leading);
+-            if (status != FVM_OK)
++            ++suffix_faces;
++            const FVM_FontMetrics &metrics = faces.spans.back().metrics;
++            last_gap = metrics.line_height - metrics.ascent - metrics.descent;
++            if (last_gap > leading)
+             {
+-                return status;
++                leading = last_gap;
+             }
+         }
+     }
+-    if (faces.spans.empty())
++    if (!suffix_faces)
+     {
+         return FVM_INVALID_ARGUMENT;
+     }
+-    if (faces.spans.size() == 1)
+-    {
+-        status = fvm_text_layout_create_grid(faces.spans[0].font, text.string + offset,
+-            bytes - offset, &options, runs[0].style.flags, stops, count, tab_period, out, alignments, justify_block);
+-    }
+-    else
++    // EN: Preserve the previous suffix-leading policy, including one-face gap.
++    // RU: Сохранить прежнюю политику leading остатка, включая gap одного шрифта.
++    if (suffix_faces == 1)
+     {
+-        status = fvm_text_layout_create_spans(faces.spans.begin(), faces.spans.size(),
+-            text.string + offset, bytes - offset, &options, runs[0].style.flags,
+-            0, leading, 0, stops, count, tab_period, out, 0, alignments, justify_block);
++        leading = last_gap;
+     }
++    status = fvm_text_layout_create_spans_line(faces.spans.begin(), faces.spans.size(),
++        text.string, bytes, offset, &options, runs[0].style.flags, leading,
++        stops, count, tab_period, out, alignments, justify_block);
+     if (status == FVM_OK)
+     {
+         ends.swap(boundaries);
+diff --git a/flashVM/src/avm2/fte_layout_runs.hpp b/flashVM/src/avm2/fte_layout_runs.hpp
+--- a/flashVM/src/avm2/fte_layout_runs.hpp
++++ b/flashVM/src/avm2/fte_layout_runs.hpp
+@@ -35,13 +35,13 @@
+     FVM_Value &raw, FVM_Object *&leaf, fvm_detail::vector<FVM_FTELayoutRun> &runs);
+ 
+ 
+-/* [GC:] EN: Shape a suffix of the rooted group's text using actual exact face
+- * handles and shared text-layout spans. offset is a validated UTF-8 start.
++/* [GC:] EN: Shape one original-source line of the rooted group using exact face
++ * handles and shared full-source text-layout spans. offset is a validated UTF-8 start.
+  * Reject any run boundary inside a full-source grapheme. On success ends contains
+  * the exclusive full-source UTF-8 endpoints of every run. Destroy all fonts
+  * before returning a detached layout. No fallback or callbacks.
+- * RU: Сформировать остаток удерживаемого текста точными шрифтами и общими
+- * диапазонами text layout. offset — проверенное начало UTF-8. Отклонить
++ * RU: Сформировать одну строку удерживаемого текста точными шрифтами и общими
++ * диапазонами text layout всего источника. offset — проверенное начало UTF-8. Отклонить
+  * смену участка внутри графемы полного текста. При успехе ends содержит
+  * исключительные границы UTF-8 полного текста всех участков. Освободить шрифты до возврата
+  * независимой раскладки. Без подстановки и гостевых вызовов. */
+diff --git a/flashVM/src/avm2/fte_line_paints.hpp b/flashVM/src/avm2/fte_line_paints.hpp
+--- a/flashVM/src/avm2/fte_line_paints.hpp
++++ b/flashVM/src/avm2/fte_line_paints.hpp
+@@ -12,15 +12,15 @@
+ 
+ /* EN: Append first's glyphs from layout into caller-owned empty aggregate.
+  * For a styled group, ends maps runs to exclusive absolute UTF-8 endpoints;
+- * offset is the suffix's full-source byte index. Use work for every glyph.
++ * first contains absolute byte indices. Use work for every glyph.
+  * On success line receives paint metadata and optional owned paint table;
+  * aggregate remains caller-owned. No managed references escape.
+  * RU: Добавить глифы first из layout в пустой общий контур вызывающего.
+  * Для группы ends сопоставляет runs с абсолютными исключительными концами
+- * UTF-8; offset — позиция остатка в полном тексте. Учитывать работу каждого
++ * UTF-8; first содержит абсолютные байтовые индексы. Учитывать работу каждого
+  * глифа в work. При успехе line получает краску и возможную собственную
+  * таблицу участков; aggregate остаётся у вызывающего. Без управляемых ссылок. */
+ FVM_Result fvm_fte_snapshot_ink(const FVM_TextLayout *layout, const FVM_TextLayoutLine &first,
+     const fvm_detail::vector<FVM_FTELayoutRun> &runs, const fvm_detail::vector<size_t> &ends,
+-    size_t offset, FVM_ExecutionWorkScope &work, FVM_Path *aggregate, FVM_FTELineLayout &line);
++    FVM_ExecutionWorkScope &work, FVM_Path *aggregate, FVM_FTELineLayout &line);
+ #endif
+diff --git a/flashVM/src/avm2/fte_line_paints.cpp b/flashVM/src/avm2/fte_line_paints.cpp
+--- a/flashVM/src/avm2/fte_line_paints.cpp
++++ b/flashVM/src/avm2/fte_line_paints.cpp
+@@ -95,7 +95,7 @@
+ /* EN/RU: Contract in fte_line_paints.hpp. / Контракт в fte_line_paints.hpp. */
+ FVM_Result fvm_fte_snapshot_ink(const FVM_TextLayout *layout, const FVM_TextLayoutLine &first,
+     const fvm_detail::vector<FVM_FTELayoutRun> &runs, const fvm_detail::vector<size_t> &ends,
+-    size_t offset, FVM_ExecutionWorkScope &work, FVM_Path *aggregate, FVM_FTELineLayout &line)
++    FVM_ExecutionWorkScope &work, FVM_Path *aggregate, FVM_FTELineLayout &line)
+ {
+     bool mixed = false;
+     if (runs.size() > 1)
+@@ -104,14 +104,14 @@
+         {
+             return FVM_INVALID_ARGUMENT;
+         }
+-        const size_t start = span_at(ends, offset);
++        const size_t start = span_at(ends, first.byte_start);
+         if (start == runs.size())
+         {
+             return FVM_INVALID_ARGUMENT;
+         }
+         line.color = runs[start].style.color;
+         line.alpha = runs[start].style.alpha;
+-        for (size_t i = start + 1; i < runs.size() && ends[i - 1] - offset < first.byte_next; ++i)
++        for (size_t i = start + 1; i < runs.size() && ends[i - 1] < first.byte_end; ++i)
+         {
+             if (runs[i].style.color != line.color || runs[i].style.alpha != line.alpha)
+             {
+@@ -135,11 +135,11 @@
+             status = fvm_text_layout_glyph(layout, index, &glyph);
+             if (status == FVM_OK)
+             {
+-                if (glyph.shaped.cluster >= first.byte_next)
++                if (glyph.shaped.cluster < first.byte_start || glyph.shaped.cluster >= first.byte_end)
+                 {
+                     return FVM_ERROR;
+                 }
+-                const size_t span = span_at(ends, offset + glyph.shaped.cluster);
++                const size_t span = span_at(ends, glyph.shaped.cluster);
+                 if (span == runs.size())
+                 {
+                     return FVM_ERROR;
 diff --git a/flashVM/src/avm2/fte_line_layout.cpp b/flashVM/src/avm2/fte_line_layout.cpp
 --- a/flashVM/src/avm2/fte_line_layout.cpp
 +++ b/flashVM/src/avm2/fte_line_layout.cpp
-@@ -145,7 +145,8 @@
- FVM_Result snapshot(Resources &resources, const FVM_Value &text, size_t offset,
+@@ -146,7 +146,7 @@
      const char *language, double width, int fit, FVM_ExecutionWorkScope &work,
      FVM_FTELineLayout &line, FVM_FTEAtomTable *atoms,
--    const fvm_detail::vector<FVM_FTELayoutRun> &runs, const fvm_detail::vector<size_t> &ends, bool bidi)
-+    const fvm_detail::vector<FVM_FTELayoutRun> &runs, const fvm_detail::vector<size_t> &ends,
-+    bool bidi, bool contextual)
+     const fvm_detail::vector<FVM_FTELayoutRun> &runs, const fvm_detail::vector<size_t> &ends,
+-    bool bidi, bool contextual)
++    bool bidi)
  {
      const char *source = text.string + offset;
      const size_t size = fvm_value_string_size(&text) - offset;
-@@ -155,8 +156,8 @@
+@@ -156,7 +156,7 @@
      {
          return status;
      }
--    if ((!bidi && first.direction != FVM_TEXT_LTR) || first.byte_start != 0 || !first.byte_next ||
--        first.byte_next > size)
-+    if ((!bidi && first.direction != FVM_TEXT_LTR) || first.byte_start != (contextual ? offset : 0) ||
-+        first.byte_next <= first.byte_start || first.byte_next - first.byte_start > size)
+-    if ((!bidi && first.direction != FVM_TEXT_LTR) || first.byte_start != (contextual ? offset : 0) ||
++    if ((!bidi && first.direction != FVM_TEXT_LTR) || first.byte_start != offset ||
+         first.byte_next <= first.byte_start || first.byte_next - first.byte_start > size)
      {
          return FVM_UNSUPPORTED;
-     }
-@@ -165,14 +166,15 @@
+@@ -166,12 +166,6 @@
          line.outcome = FVM_FTE_LINE_INSUFFICIENT_WIDTH;
          return FVM_OK;
      }
--    // EN: Never approximate bidi context for wrapped or partial paragraphs.
--    // RU: Не приближать bidi-контекст переноса или частичного абзаца.
--    if (bidi && (offset || first.byte_end != size || first.byte_next != size || std::memchr(source, '\t', size)))
-+    // EN: Mixed font spans still use the old suffix layout; do not guess their bidi context.
-+    // RU: Смешанные шрифты пока раскладываются по остатку; не угадывать их bidi-контекст.
-+    if (bidi && !contextual && (offset || first.byte_end != size || first.byte_next != size || std::memchr(source, '\t', size)))
-     {
-         return FVM_UNSUPPORTED;
-     }
-+    const size_t consumed_bytes = first.byte_next - first.byte_start;
+-    // EN: Mixed font spans still use the old suffix layout; do not guess their bidi context.
+-    // RU: Смешанные шрифты пока раскладываются по остатку; не угадывать их bidi-контекст.
+-    if (bidi && !contextual && (offset || first.byte_end != size || first.byte_next != size || std::memchr(source, '\t', size)))
+-    {
+-        return FVM_UNSUPPORTED;
+-    }
+     const size_t consumed_bytes = first.byte_next - first.byte_start;
      FVM_Value consumed;
--    status = fvm_value_string_bytes(&consumed, source, first.byte_next);
-+    status = fvm_value_string_bytes(&consumed, source, consumed_bytes);
+     status = fvm_value_string_bytes(&consumed, source, consumed_bytes);
+@@ -200,7 +194,7 @@
+     status = fvm_path_create(&resources.path);
      if (status == FVM_OK)
      {
-         status = fvm_string_unit_count(consumed, line.length);
-@@ -208,7 +210,7 @@
-         line.leading = box.leading;
-         line.advance = first.advance;
-         line.unjustified_advance = box.unjustified_advance;
--        line.has_tabs = std::memchr(source, '\t', first.byte_next) ? 1 : 0;
-+        line.has_tabs = std::memchr(source, '\t', consumed_bytes) ? 1 : 0;
-         line.path = resources.path;
-         resources.path = 0;
+-        status = fvm_fte_snapshot_ink(resources.layout, first, runs, ends, offset, work, resources.path, line);
++        status = fvm_fte_snapshot_ink(resources.layout, first, runs, ends, work, resources.path, line);
      }
-@@ -313,7 +315,8 @@
+     if (status == FVM_OK)
+     {
+@@ -315,8 +309,7 @@
      options.alignment = mode == FVM_FTE_JUSTIFY_NONFINAL ? FVM_TEXT_ALIGN_JUSTIFY :
          mode == FVM_FTE_JUSTIFY_ALL ? FVM_TEXT_ALIGN_JUSTIFY_ALL : FVM_TEXT_ALIGN_LEFT;
      options.language = style.language;
--    if (runs.size() > 1)
-+    const bool contextual = runs.size() <= 1;
-+    if (!contextual)
+-    const bool contextual = runs.size() <= 1;
+-    if (!contextual)
++    if (runs.size() > 1)
      {
          status = fvm_fte_layout_mixed_faces(context, movie, text, byte, runs, options,
              stops, count, DefaultTabPeriod, alignments, mode == FVM_FTE_JUSTIFY_NONFINAL,
-@@ -325,7 +328,7 @@
-             style.face.embedded, style.face.pixels, &resources.font);
-         if (status == FVM_OK)
-         {
--            status = fvm_text_layout_create_grid(resources.font, text.string + byte, size, &options,
-+            status = fvm_text_layout_create_grid_line(resources.font, text.string, size + byte, byte, &options,
-                 style.flags, stops, count, DefaultTabPeriod, &resources.layout, alignments,
-                 mode == FVM_FTE_JUSTIFY_NONFINAL);
-         }
-@@ -343,7 +346,8 @@
+@@ -346,8 +339,7 @@
      {
          line.color = style.color;
          line.alpha = style.alpha;
--        status = snapshot(resources, text, byte, style.language, width, fit, work, line, atoms, runs, ends, bidi);
-+        status = snapshot(resources, text, byte, style.language, width, fit, work, line, atoms, runs, ends,
-+            bidi, contextual);
+-        status = snapshot(resources, text, byte, style.language, width, fit, work, line, atoms, runs, ends,
+-            bidi, contextual);
++        status = snapshot(resources, text, byte, style.language, width, fit, work, line, atoms, runs, ends, bidi);
      }
      return status;
  }
-diff --git a/flashVM/src/avm2/fte_atoms_snapshot.cpp b/flashVM/src/avm2/fte_atoms_snapshot.cpp
---- a/flashVM/src/avm2/fte_atoms_snapshot.cpp
-+++ b/flashVM/src/avm2/fte_atoms_snapshot.cpp
-@@ -67,18 +67,18 @@
- /* EN: The shaper emits glyphs in visual order. Collect each contiguous
-  * glyph cluster's visual interval, then enumerate its logical byte range in
-  * ascending order. Reject discontiguous/mixed-level clusters, never guess.
-- * Complete single paragraph only; the scratch array is bounded by source bytes.
-+ * The scratch array is bounded by the shaped line byte span.
-  * RU: Шейпер выдаёт глифы визуально. Собрать интервал каждого непрерывного
-  * кластера, затем перечислить логические байтовые диапазоны по возрастанию.
-  * Разорванные кластеры и смешанные уровни внутри кластера отвергаются.
-- * Только полный абзац; временный массив ограничен длиной исходного текста. */
--FVM_Result snapshot_bidi(const FVM_TextLayout *layout, const FVM_TextLayoutLine &first,
-+ * Временный массив ограничен байтовым диапазоном сформированной строки. */
-+FVM_Result snapshot_bidi(const FVM_TextLayout *layout, const FVM_TextLayoutLine &first, size_t offset,
-     double ascent, double descent, FVM_ExecutionWorkScope &work, FVM_FTEAtomTable &table,
-     const fvm_detail::vector<size_t> &units, const fvm_detail::vector<char> &words,
-     const fvm_detail::vector<char> &graphemes)
- {
--    fvm_detail::vector<BidiCluster> cells(first.byte_end);
--    size_t last = first.byte_end;
-+    fvm_detail::vector<BidiCluster> cells(first.byte_end - first.byte_start);
-+    size_t last = cells.size();
-     double pen = 0;
-     for (size_t i = 0; i < first.glyph_count; ++i)
-     {
-@@ -92,8 +92,9 @@
-         {
-             return status;
-         }
--        const size_t byte = glyph.shaped.cluster;
--        if (byte >= cells.size() || units[byte] == FVM_FTE_NO_BOUNDARY ||
-+        const size_t byte = glyph.shaped.cluster - first.byte_start;
-+        if (glyph.shaped.cluster < first.byte_start || byte >= cells.size() ||
-+            units[offset + byte] == FVM_FTE_NO_BOUNDARY ||
-             !(glyph.shaped.x_advance >= 0 && glyph.shaped.x_advance <= 1000000))
-         {
-             return FVM_UNSUPPORTED;
-@@ -135,7 +136,7 @@
-         if (byte == cells.size() || cells[byte].present)
-         {
-             const BidiCluster &cell = cells[last];
--            status = append_atom(table, last, byte, cell.x, cell.width, ascent, descent,
-+            status = append_atom(table, offset + last, offset + byte, cell.x, cell.width, ascent, descent,
-                 units, words, graphemes, cell.level);
-             if (status != FVM_OK)
-             {
-@@ -167,7 +168,8 @@
-     {
-         return status;
-     }
--    if (offset >= units.size() || first.byte_end > units.size() - 1 - offset)
-+    if (offset >= units.size() || first.byte_end < first.byte_start ||
-+        first.byte_end - first.byte_start > units.size() - 1 - offset)
-     {
-         return FVM_UNSUPPORTED;
-     }
-@@ -179,8 +181,7 @@
-     }
-     if (bidi)
-     {
--        return !offset && first.byte_end == words.size() ? snapshot_bidi(layout, first,
--            ascent, descent, work, table, units, words, graphemes) : FVM_UNSUPPORTED;
-+        return snapshot_bidi(layout, first, offset, ascent, descent, work, table, units, words, graphemes);
-     }
-     size_t cluster = 0;
-     double pen = 0, left = 0;
-@@ -196,8 +197,9 @@
-         {
-             return status;
-         }
--        const size_t byte = glyph.shaped.cluster;
--        if (glyph.bidi_level || byte >= first.byte_end || (i && byte < cluster) ||
-+        const size_t byte = glyph.shaped.cluster - first.byte_start;
-+        if (glyph.bidi_level || glyph.shaped.cluster < first.byte_start ||
-+            byte >= first.byte_end - first.byte_start || (i && byte < cluster) ||
-             !(glyph.shaped.x_advance >= 0 && glyph.shaped.x_advance <= 1000000))
-         {
-             return FVM_UNSUPPORTED;
-@@ -219,7 +221,7 @@
-     {
-         return FVM_UNSUPPORTED;
-     }
--    return append_atom(table, offset + cluster, offset + first.byte_end, left, pen - left,
-+    return append_atom(table, offset + cluster, offset + first.byte_end - first.byte_start, left, pen - left,
-         ascent, descent, units, words, graphemes);
- #else
-     (void)layout;
 diff --git a/flashVM/src/avm2/fte_atoms.h b/flashVM/src/avm2/fte_atoms.h
 --- a/flashVM/src/avm2/fte_atoms.h
 +++ b/flashVM/src/avm2/fte_atoms.h
-@@ -116,12 +116,14 @@
+@@ -116,14 +116,14 @@
  
  
  /* [GC:] EN: Explicit base level 0 (LTR) or 1 (RTL), no tabs or justification
-- * for nonzero resolved levels. Bidi admission requires a complete paragraph
-- * at start zero in one line; output rows use logical UTF-16 order and visual x.
-+ * for nonzero resolved levels. A uniform-font line may start at any valid
-+ * boundary using full paragraph context; mixed-face bidi still requires one
-+ * complete line. Rows use logical UTF-16 order and visual x.
-  * Other ownership/rollback rules match compose_line_atoms.
+- * for nonzero resolved levels. A uniform-font line may start at any valid
+- * boundary using full paragraph context; mixed-face bidi still requires one
+- * complete line. Rows use logical UTF-16 order and visual x.
+- * Other ownership/rollback rules match compose_line_atoms.
++ * for nonzero resolved levels. A line may start at any valid boundary using full
++ * paragraph context, including exact mixed-face and paint spans. Rows use
++ * logical UTF-16 order and visual x. Other ownership/rollback rules match
++ * compose_line_atoms.
   * RU: Явный базовый уровень 0 (LTR) либо 1 (RTL), без табуляции и выравнивания
-- * при ненулевых уровнях. Bidi допускает полный абзац с нулевого start в одной
-- * строке; записи идут по UTF-16, x — визуальный. Владение и откат как у compose_line_atoms. */
-+ * при ненулевых уровнях. Одношрифтовая строка может начинаться на любой
-+ * допустимой границе с контекстом полного абзаца; смешанные шрифты bidi пока
-+ * требуют полной строки. Записи по UTF-16, x визуальный. Владение как у compose_line_atoms. */
+- * при ненулевых уровнях. Одношрифтовая строка может начинаться на любой
+- * допустимой границе с контекстом полного абзаца; смешанные шрифты bidi пока
+- * требуют полной строки. Записи по UTF-16, x визуальный. Владение как у compose_line_atoms. */
++ * при ненулевых уровнях. Строка может начинаться на любой допустимой границе
++ * с контекстом полного абзаца, включая точные участки шрифта и краски.
++ * Записи по UTF-16, x визуальный. Владение как у compose_line_atoms. */
  FVM_Result fvm_fte_compose_line_bidi(FVM_Context *context, const struct FVM_AVM2Movie *movie,
      FVM_Object *element, size_t start, double width, int fit, int base_level,
      FVM_FTELineLayout *out, FVM_FTEAtomTable **atoms);
-diff --git a/flashVM/src/avm2/fte_line_chain.cpp b/flashVM/src/avm2/fte_line_chain.cpp
---- a/flashVM/src/avm2/fte_line_chain.cpp
-+++ b/flashVM/src/avm2/fte_line_chain.cpp
-@@ -186,8 +186,8 @@
-             {
-                 if (base_level)
-                 {
--                    // EN: Nonzero base uses the complete-paragraph bidi entry.
--                    // RU: Ненулевой базовый уровень использует вход полного абзаца bidi.
-+                    // EN: Nonzero base uses the paragraph-context bidi entry.
-+                    // RU: Ненулевой базовый уровень использует вход с контекстом абзаца.
-                     status = count || offset != 0 ? FVM_UNSUPPORTED :
-                         fvm_fte_compose_line_bidi(context, movie, element.object, start,
-                             width < 0 ? 0 : width, fit, base_level, &layout.value, &layout.atoms);
-diff --git a/flashVM/tests/fixtures/avm2/font4/build_face.py b/flashVM/tests/fixtures/avm2/font4/build_face.py
---- a/flashVM/tests/fixtures/avm2/font4/build_face.py
-+++ b/flashVM/tests/fixtures/avm2/font4/build_face.py
-@@ -18,7 +18,7 @@
-     builder.setupGlyphOrder(order)
-     # EN: Map two RTL scalars to distinct synthetic outlines for visual-order tests.
-     # RU: Два RTL-скаляра с разными тестовыми контурами для проверки визуального порядка.
--    builder.setupCharacterMap({65: "peak", 0x411: "box", 0x05D0: "peak",
-+    builder.setupCharacterMap({45: "peak", 65: "peak", 0x411: "box", 0x05D0: "peak",
-                                0x05D1: "box", 0x1F7E5: "box"})
-     builder.setupHorizontalMetrics({name: (600, 0) for name in order})
-     builder.setupHorizontalHeader(ascent=800, descent=-200)
 diff --git a/flashVM/examples/actionscript/swf10_font_metrics/BidiMovie.as b/flashVM/examples/actionscript/swf10_font_metrics/BidiMovie.as
 --- a/flashVM/examples/actionscript/swf10_font_metrics/BidiMovie.as
 +++ b/flashVM/examples/actionscript/swf10_font_metrics/BidiMovie.as
-@@ -1,6 +1,6 @@
- // Copyright (c) 2026 bhgv
--// EN: Logical UTF-16 atom indices and visual positions in complete bidi lines.
--// RU: Логические индексы UTF-16 и визуальные позиции атомов в полных bidi-строках.
-+// EN: Logical UTF-16 atom indices and visual positions in paragraph-context bidi lines.
-+// RU: Логические индексы UTF-16 и визуальные позиции атомов в bidi-строках с контекстом абзаца.
+@@ -4,7 +4,9 @@
  package
  {
      import flash.display.MovieClip;
-@@ -31,17 +31,7 @@
-                 mixedLine.getAtomBidiLevel(2), mixedLine.getAtomBidiLevel(3));
++    import flash.text.engine.ContentElement;
+     import flash.text.engine.ElementFormat;
++    import flash.text.engine.GroupElement;
+     import flash.text.engine.FontDescription;
+     import flash.text.engine.TextElement;
+     import flash.text.engine.TextBlock;
+@@ -15,6 +17,8 @@
+     {
+         public var bidiSource:TextElement; // EN: Host input / RU: Вход хоста.
+         public var bidiScene:TextLine;     // EN: Rooted RTL line / RU: Удерживаемая RTL-строка.
++        public var mixedStyledSource:GroupElement; // EN: Mixed input / RU: Смешанный вход.
++        public var mixedStyledLine:TextLine; // EN: Mixed wrapped line / RU: Строка смешанного текста.
+         public var mixedLine:TextLine;     // EN: Mixed LTR/RTL line / RU: Смешанная строка.
+ 
+ 
+@@ -32,6 +36,7 @@
              trace("logical", mixedLine.getAtomTextBlockBeginIndex(1), mixedLine.getAtomTextBlockEndIndex(1),
                  mixedLine.getAtomTextBlockBeginIndex(2), mixedLine.getAtomIndexAtCharIndex(2));
--            // EN: A requested wrap is not admitted until full paragraph reuse exists.
--            // RU: Перенос не допускается до переиспользования контекста полного абзаца.
--            try
--            {
--                mixed.createTextLine(null, 12);
--                trace("unexpected wrap");
--            }
--            catch (e:Error)
--            {
--                trace("wrap rejected", mixed.firstLine === mixedLine, mixedLine.validity);
--            }
-+            checkWrapped(format);
+             checkWrapped(format);
++            checkMixedWrapped(format);
  
              bidiSource = new TextElement("\u05d0\u05d1", format);
              var rtl:TextBlock = new TextBlock(bidiSource);
-@@ -56,6 +46,30 @@
-             trace("point", bidiScene.getAtomIndexAtPoint(16, 70), bidiScene.getAtomIndexAtPoint(28, 70),
-                 bidiScene.getAtomIndexAtPoint(34, 70));
-             trace("complete", rtl.createTextLine(bidiScene, 100) === null, rtl.textLineCreationResult);
+@@ -71,5 +76,32 @@
+                 b.rawTextLength, b.getAtomBidiLevel(0), b.getAtomBounds(0).x,
+                 b.getAtomIndexAtCharIndex(4), a.getAtomIndexAtCharIndex(2));
+         }
++        // EN: Visual order crosses paint spans: green Bet, red hyphen, green A.
++        // RU: Визуальный порядок пересекает участки: зелёная Бет, красный дефис, зелёная A.
++        private function checkMixedWrapped(format:ElementFormat):void
++        {
++            var red:ElementFormat = format.clone();
++            red.color = 0xff0000;
++            var green:ElementFormat = red.clone();
++            green.color = 0x00ff00;
++            green.alpha = 0.5;
++            green.fontSize = 10;
++            var items:Vector.<ContentElement> = new Vector.<ContentElement>(2);
++            items[0] = new TextElement("A\u05d0-", red);
++            items[1] = new TextElement("\u05d1A", green);
++            mixedStyledSource = new GroupElement(items);
++            var block:TextBlock = new TextBlock(mixedStyledSource);
++            var first:TextLine = block.createTextLine(null, 24);
++            mixedStyledLine = block.createTextLine(first, 24);
++            trace("mixed wrap", first.rawTextLength, mixedStyledLine.textBlockBeginIndex,
++                mixedStyledLine.rawTextLength, mixedStyledLine.textWidth,
++                mixedStyledLine.getAtomBounds(0).x, mixedStyledLine.getAtomBounds(1).x,
++                mixedStyledLine.getAtomBounds(2).x, mixedStyledLine.getAtomBidiLevel(0),
++                mixedStyledLine.getAtomBidiLevel(1), mixedStyledLine.getAtomBidiLevel(2));
++            mixedStyledLine.x = 40;
++            mixedStyledLine.y = 80;
++            addChild(mixedStyledLine);
 +        }
 +
-+
-+        // EN: The hyphen at the beginning of a wrapped line inherits the
-+        // preceding paragraph's RTL context, not a freshly started LTR suffix.
-+        // RU: Дефис в начале перенесённой строки наследует RTL-контекст
-+        // предыдущего текста абзаца, а не новый отдельный LTR-остаток.
-+        private function checkWrapped(format:ElementFormat):void
-+        {
-+            var block:TextBlock = new TextBlock(new TextElement("A\u05d0-\u05d1A", format));
-+            var first:TextLine = block.createTextLine(null, 24);
-+            var second:TextLine = block.createTextLine(first, 36);
-+            trace("wrapped context", first.rawTextLength, second.textBlockBeginIndex,
-+                second.rawTextLength, second.getAtomBidiLevel(0), second.getAtomBidiLevel(1),
-+                second.getAtomBidiLevel(2), second.getAtomBounds(0).x,
-+                second.getAtomBounds(1).x, second.getAtomBounds(2).x,
-+                second.getAtomIndexAtCharIndex(2), first.nextLine === second);
-+            var paragraphs:TextBlock = new TextBlock(new TextElement("\u05d0\u05d1\r\n\u05d0\u05d1", format));
-+            paragraphs.bidiLevel = 1;
-+            var a:TextLine = paragraphs.createTextLine(null, 100);
-+            var b:TextLine = paragraphs.createTextLine(a, 100);
-+            trace("paragraphs", a.rawTextLength, a.atomCount, b.textBlockBeginIndex,
-+                b.rawTextLength, b.getAtomBidiLevel(0), b.getAtomBounds(0).x,
-+                b.getAtomIndexAtCharIndex(4), a.getAtomIndexAtCharIndex(2));
-         }
      }
  }
 diff --git a/flashVM/examples/actionscript/swf10_font_metrics/BidiMovie.trace.txt b/flashVM/examples/actionscript/swf10_font_metrics/BidiMovie.trace.txt
 --- a/flashVM/examples/actionscript/swf10_font_metrics/BidiMovie.trace.txt
 +++ b/flashVM/examples/actionscript/swf10_font_metrics/BidiMovie.trace.txt
-@@ -1,7 +1,8 @@
- mixed 4 4 48 0 24 12 36
- levels 0 1 1 0
+@@ -3,6 +3,7 @@
  logical 1 2 2 2
--wrap rejected true valid
-+wrapped context 2 2 3 1 1 0 12 0 24 0 true
-+paragraphs 4 2 4 2 1 12 0 -1
+ wrapped context 2 2 3 1 1 0 12 0 24 0 true
+ paragraphs 4 2 4 2 1 12 0 -1
++mixed wrap 2 2 3 24 6 0 18 1 1 0
  rtl 2 24 12 0 1 1
  word false true
  point 1 0 -1
 diff --git a/flashVM/tests/avm2_fte_bidi_checks.hpp b/flashVM/tests/avm2_fte_bidi_checks.hpp
 --- a/flashVM/tests/avm2_fte_bidi_checks.hpp
 +++ b/flashVM/tests/avm2_fte_bidi_checks.hpp
-@@ -61,13 +61,24 @@
-         return false;
-     }
+@@ -18,6 +18,81 @@
+ }
  
-+    // EN: A fresh width for each line, while retaining paragraph context.
-+    // RU: Новая ширина каждой строки с сохранением контекста абзаца.
-+    AtomSnapshot first, second;
-+    if (fvm_fte_compose_line_bidi(context, movie, source.object, 0, 12, 0, 1,
-+            &first.line.value, &first.atoms) != FVM_OK || first.line.value.length != 1 ||
-+        fvm_fte_compose_line_bidi(context, movie, source.object, 1, 100, 0, 1,
-+            &second.line.value, &second.atoms) != FVM_OK || second.line.value.begin != 1 ||
-+        second.line.value.length != 1 || fvm_fte_atom_table_get(second.atoms, 0, &atom) != FVM_OK ||
-+        atom.begin != 1 || atom.end != 2 || atom.bidi_level != 1 || !near(atom.x, 0))
+ 
++/* [GC:] EN: Mixed RTL span colors follow actual visual order, not source order.
++ * RU: Краски смешанных RTL-участков следуют реальному визуальному порядку. */
++inline bool mixed_styles(FVM_Context *context, FVM_AVM2Movie *movie, FVM_Object *root)
++{
++    using namespace avm2_fte_line_test;
++    FVM_Value source, line;
++    if (fvm_avm2::debug_declared_field(*root, "mixedStyledSource", sizeof("mixedStyledSource") - 1, source) != FVM_OK ||
++        fvm_avm2::debug_declared_field(*root, "mixedStyledLine", sizeof("mixedStyledLine") - 1, line) != FVM_OK ||
++        source.type != FVM_VALUE_OBJECT || line.type != FVM_VALUE_OBJECT)
 +    {
 +        return false;
 +    }
-+
-     Line refused;
-     refused.value.begin = 999;
-     FVM_FTEAtomTable *unchanged = snapshot.atoms;
--    if (fvm_fte_compose_line_bidi(context, movie, source.object, 0, 12, 0, 1,
--            &refused.value, &unchanged) != FVM_UNSUPPORTED ||
--        fvm_fte_compose_line_bidi(context, movie, source.object, 1, 100, 0, 1,
--            &refused.value, &unchanged) != FVM_UNSUPPORTED ||
-+    if (fvm_fte_compose_line_bidi(context, movie, source.object, 3, 100, 0, 1,
-+            &refused.value, &unchanged) != FVM_INVALID_ARGUMENT ||
-         fvm_fte_compose_line_bidi(context, movie, source.object, 0, 100, 0, 2,
-             &refused.value, &unchanged) != FVM_INVALID_ARGUMENT ||
-         unchanged != snapshot.atoms || refused.value.begin != 999 || refused.value.path)
-diff --git a/flashVM/tests/text_layout_line_at.cpp b/flashVM/tests/text_layout_line_at.cpp
-new file mode 100644
---- /dev/null
-+++ b/flashVM/tests/text_layout_line_at.cpp
-@@ -0,0 +1,105 @@
-+/* Copyright (c) 2026 bhgv
-+ * EN: Direct paragraph-context line entry, independent of AVM2 and a window.
-+ * RU: Прямой вход строки с контекстом абзаца, без AVM2 и окна.
-+ */
-+#include "../src/capi/text_layout_internal.hpp"
-+#include <cstdio>
-+
-+namespace
-+{
-+const unsigned char face[] = {
-+#include "fixtures/avm2/font4/face.inc"
-+};
-+
-+
-+struct FontOwner
-+{
-+    FVM_Font *value;
-+    FontOwner() : value(0) {}
-+    ~FontOwner() { fvm_font_destroy(value); }
-+private:
-+    FontOwner(const FontOwner &);
-+    FontOwner &operator=(const FontOwner &);
-+};
-+
-+
-+struct LayoutOwner
-+{
-+    FVM_TextLayout *value;
-+    LayoutOwner() : value(0) {}
-+    ~LayoutOwner() { fvm_text_layout_destroy(value); }
-+private:
-+    LayoutOwner(const LayoutOwner &);
-+    LayoutOwner &operator=(const LayoutOwner &);
-+};
-+
-+
-+/* EN: Hyphen leading the second line receives level 1 from full paragraph;
-+ * its glyph is visually after Bet and before final A. A suffix-only layout
-+ * would not have the same left context. All byte positions are original.
-+ * RU: Дефис в начале второй строки получает уровень 1 полного абзаца;
-+ * визуально он после Бет и перед последним A. У остатка нет левого контекста.
-+ * Все байтовые позиции относятся к исходному тексту. */
-+bool verify(FVM_Font *font)
-+{
-+    static const char text[] = "A\xd7\x90-\xd7\x91" "A";
-+    FVM_TextLayoutOptions options = {24, 0, FVM_TEXT_LTR, FVM_TEXT_ALIGN_LEFT, "en"};
-+    LayoutOwner first, second;
-+    FVM_TextLayoutLine line;
-+    FVM_TextLayoutMetrics metrics;
-+    FVM_TextLayoutGlyph glyph;
-+    if (fvm_text_layout_create_grid_line(font, text, sizeof(text) - 1, 0, &options,
-+            0, 0, 0, 36, &first.value) != FVM_OK ||
-+        fvm_text_layout_line(first.value, 0, &line) != FVM_OK ||
-+        line.byte_start != 0 || line.byte_next != 3 || line.advance != 24)
++    FVM_FTEAtom atom;
++    if (fvm_fte_line_atom(context, line.object, 0, &atom) != FVM_OK ||
++        atom.begin != 2 || atom.end != 3 || atom.bidi_level != 1 || !near(atom.x, 6) ||
++        fvm_fte_line_atom(context, line.object, 1, &atom) != FVM_OK ||
++        atom.begin != 3 || atom.end != 4 || atom.bidi_level != 1 || !near(atom.x, 0))
 +    {
 +        return false;
 +    }
-+    options.max_width = 36;
-+    if (fvm_text_layout_create_grid_line(font, text, sizeof(text) - 1, 3, &options,
-+            0, 0, 0, 36, &second.value) != FVM_OK ||
-+        fvm_text_layout_metrics(second.value, &metrics) != FVM_OK || metrics.line_count != 1 ||
-+        metrics.glyph_count != 3 || fvm_text_layout_line(second.value, 0, &line) != FVM_OK ||
-+        line.byte_start != 3 || line.byte_next != 7 || line.advance != 36 ||
-+        fvm_text_layout_glyph(second.value, 0, &glyph) != FVM_OK ||
-+        glyph.shaped.cluster != 4 || glyph.bidi_level != 1 ||
-+        fvm_text_layout_glyph(second.value, 1, &glyph) != FVM_OK ||
-+        glyph.shaped.cluster != 3 || glyph.bidi_level != 1)
++    AtomSnapshot snapshot;
++    if (fvm_fte_compose_line_bidi(context, movie, source.object, 2, 24, 0, 0,
++            &snapshot.line.value, &snapshot.atoms) != FVM_OK ||
++        snapshot.line.value.outcome != FVM_FTE_LINE_SUCCESS || snapshot.line.value.length != 3 ||
++        !near(snapshot.line.value.advance, 24) || fvm_fte_line_paint_count(&snapshot.line.value) != 3)
 +    {
 +        return false;
 +    }
-+
-+    LayoutOwner rejected;
-+    const char paragraph[] = "A\r\nA";
-+    return fvm_text_layout_create_grid_line(font, text, sizeof(text) - 1, 2, &options,
-+               0, 0, 0, 36, &rejected.value) == FVM_INVALID_ARGUMENT && !rejected.value &&
-+        fvm_text_layout_create_grid_line(font, paragraph, sizeof(paragraph) - 1, 2, &options,
-+               0, 0, 0, 36, &rejected.value) == FVM_INVALID_ARGUMENT && !rejected.value &&
-+        fvm_text_layout_create_grid_line(font, paragraph, sizeof(paragraph) - 1, 3, &options,
-+               0, 0, 0, 36, &rejected.value) == FVM_OK &&
-+        fvm_text_layout_line(rejected.value, 0, &line) == FVM_OK &&
-+        line.byte_start == 3 && line.byte_next == 4;
-+}
-+}
-+
-+
-+int main()
-+{
-+    FontOwner font;
-+    const FVM_Result status = fvm_font_read(face, sizeof(face), 0, 20, &font.value);
-+#ifdef FVM_HAS_FONTS
-+    const bool ok = status == FVM_OK && verify(font.value);
-+#else
-+    (void)verify;
-+    const FVM_TextLayoutOptions options = {24, 0, FVM_TEXT_LTR, FVM_TEXT_ALIGN_LEFT, "en"};
-+    LayoutOwner line;
-+    const bool ok = status == FVM_UNSUPPORTED &&
-+        fvm_text_layout_create_grid_line(0, "A", 1, 0, &options, 0, 0, 0, 36, &line.value) == FVM_UNSUPPORTED &&
-+        !line.value;
++    // EN: Three owned paths, green/red/green, despite two logical style spans.
++    // RU: Три собственных контура, зелёный/красный/зелёный, при двух логических стилях.
++    const unsigned long colors[] = {0x00ff00, 0xff0000, 0x00ff00};
++    const double alphas[] = {0.5, 1, 0.5};
++#if defined(FVM_HAS_AGG) || defined(FVM_HAS_CAIRO)
++    unsigned char pixels[32 * 24 * 4] = {0};
++    FVM_RasterSurface surface = {pixels, 32, 24, 32 * 4};
++    const FVM_Affine move = {1, 0, 0, 1, 0, 16};
 +#endif
-+    if (ok)
++    for (size_t i = 0; i < 3; ++i)
 +    {
-+        std::puts("Paragraph-context single-line layout passed");
++        FVM_FTEPaint paint;
++        if (fvm_fte_line_paint(&snapshot.line.value, i, &paint) != FVM_OK ||
++            !paint.path || paint.color != colors[i] || !near(paint.alpha, alphas[i]))
++        {
++            return false;
++        }
++#if defined(FVM_HAS_AGG) || defined(FVM_HAS_CAIRO)
++        FVM_Path *path = 0;
++        if (fvm_path_create(&path) != FVM_OK)
++        {
++            return false;
++        }
++        const FVM_RasterColor color = {static_cast<unsigned char>(i == 1 ? 255 : 0),
++            static_cast<unsigned char>(i == 1 ? 0 : 255), 0, 255};
++        const bool ok = fvm_path_append(path, paint.path, &move) == FVM_OK &&
++            fvm_path_draw(path, &surface, color, 0, 0) == FVM_OK;
++        fvm_path_destroy(path);
++        if (!ok)
++        {
++            return false;
++        }
++#endif
 +    }
-+    return ok ? 0 : 1;
++#if defined(FVM_HAS_AGG) || defined(FVM_HAS_CAIRO)
++    // EN: Check an interior pixel in each actual outline, with the right color.
++    // RU: Проверить внутренний пиксель каждого реального контура с нужным цветом.
++    if (pixels[(13 * 32 + 1) * 4 + 1] != 255 ||
++        pixels[(9 * 32 + 11) * 4] != 255 ||
++        pixels[(13 * 32 + 20) * 4 + 1] != 255)
++    {
++        return false;
++    }
++#endif
++    return true;
 +}
++
+ /* [GC:] EN: Check both rooted lines after GC and the independent C ABI;
+  * failures must keep an existing snapshot and caller-owned output unchanged.
+  * RU: Проверить обе удерживаемые строки после GC и независимый C ABI;
+@@ -39,7 +114,8 @@
+     FVM_FTEAtom atom;
+     long hit = -1;
+     size_t count = 0;
+-    if (!movie || fvm_fte_line_atom_count(context, mixed.object, &count) != FVM_OK || count != 4 ||
++    if (!movie || !mixed_styles(context, movie, root) ||
++        fvm_fte_line_atom_count(context, mixed.object, &count) != FVM_OK || count != 4 ||
+         fvm_fte_line_atom(context, mixed.object, 1, &atom) != FVM_OK ||
+         atom.begin != 1 || atom.end != 2 || atom.bidi_level != 1 || !near(atom.x, 24) ||
+         fvm_fte_line_atom(context, rtl.object, 0, &atom) != FVM_OK ||
+diff --git a/flashVM/doc/AVM2_FTE_MIXED_FACES.md b/flashVM/doc/AVM2_FTE_MIXED_FACES.md
+--- a/flashVM/doc/AVM2_FTE_MIXED_FACES.md
++++ b/flashVM/doc/AVM2_FTE_MIXED_FACES.md
+@@ -2,17 +2,19 @@
+ 
+ [Русский](AVM2_FTE_MIXED_FACES.ru.md) · [Group layout](AVM2_FTE_GROUP_LAYOUT.md) · [TextLine](AVM2_SWF10_TEXT_LINE.md)
+ 
+-A paragraph can contain text using different fonts or sizes. FTE now builds real logical font spans from the original ContentElement tree instead of rendering later leaves with the first leaf's face. The existing variable-height native text-layout engine, also used by TextField, performs wrapping, glyph shaping, and baseline placement for those spans. The TextLine snapshot receives actual glyph contours and per-cluster advances. Its ascent and descent are the maximum extents of the fonts on that line; an isolated suffix uses its own face metrics. For multiple participating span faces the layout uses the maximum nonnegative face line gap as leading.
++A paragraph can contain text using different fonts or sizes. FTE now builds real logical font spans from the original ContentElement tree instead of rendering later leaves with the first leaf's face. The existing variable-height native text-layout engine, also used by TextField, performs wrapping, glyph shaping, and baseline placement for those spans. The TextLine snapshot receives actual glyph contours and per-cluster advances. Its ascent and descent are the maximum extents of the fonts on that line; an isolated suffix uses its own face metrics. For multiple span faces in the suffix the layout uses the maximum nonnegative face line gap as leading.
+ 
+ ## Supported profile
+ 
+-Every nonempty leaf has an explicit locked ElementFormat accepted by the horizontal LTR compositor. Adjacent runs with equal effective face family, variant, lookup, size and paint share a single span, including across leaf boundaries. Different faces or sizes use separate exact font handles (registered device or embedded CFF; no substitution). All runs share locale and shaping flags; [color and alpha may differ](AVM2_FTE_MIXED_PAINT.md); tracking, baseline shifts, group-specific format, inline graphics, complex bidi, rotation, mirrors and per-run shaping policies remain unsupported. The same 4096-node, 16,384-byte and 4096-scalar limits apply; at most 64 effective face spans. A font transition inside a Unicode grapheme or scalar rejects, even when starting later in the block. The ordinary line-chain, validity and navigation contracts remain in place.
++Every nonempty leaf has an explicit locked ElementFormat accepted by the horizontal compositor. Adjacent runs with equal effective face family, variant, lookup, size and paint share a single span, including across leaf boundaries. Different faces or sizes use separate exact font handles (registered device or embedded CFF; no substitution). All runs share locale and shaping flags; [color and alpha may differ](AVM2_FTE_MIXED_PAINT.md); tracking, baseline shifts, group-specific format, inline graphics, complex bidi, rotation, mirrors and per-run shaping policies remain unsupported. The same 4096-node, 16,384-byte and 4096-scalar limits apply; at most 64 effective face spans. A font transition inside a Unicode grapheme or scalar rejects, even when starting later in the block. The ordinary line-chain, validity and navigation contracts remain in place.
+ 
+ ## Internal shared interface
+ 
+ The existing C90 [layout-source entry](AVM2_FTE_GROUP_LAYOUT.md#internal-c90-entry) now accepts the styled multiple-face profile. The independent [fvm_fte_compose_line](../src/avm2/fte_line_layout.cpp#L437) and [fvm_fte_compose_line_atoms](../src/avm2/fte_atoms.h#L36) continue to own their output paths and tables; they share the internal [group run collector](../src/avm2/fte_layout_runs.hpp), which retains no new guest references. The caller roots the group and temporary String through layout creation. Each run stores its exclusive UTF-16 end and a borrowed native style request.
+ 
+-The [mixed layout builder](../src/avm2/fte_mixed_layout.cpp) converts run positions to validated byte offsets using the full-source Unicode classifier, opens each exact font, and invokes the existing [variable-face layout](../src/capi/text_layout_internal.hpp). It disposes of all font handles on every exit. The independent layout owns its glyph contours; the line and atom adapter remain common to the interpreter and JIT. Invalid mixed styles or cluster boundaries return [FVM_UNSUPPORTED](../include/flashvm/flashvm.h#L48) through the native C entry; missing faces and work/allocation failures propagate without publishing a partial line. Historical Flash Player parity for metrics across mixed faces requires an independent oracle.
++The [mixed layout builder](../src/avm2/fte_mixed_layout.cpp) converts run positions to validated byte offsets using the full-source Unicode classifier, opens each exact font of the full source (up to 64), and invokes the [one-line paragraph-context layout](../src/capi/text_layout_internal.hpp). It disposes of all font handles on every exit. The independent layout owns its glyph contours; the line and atom adapter remain common to the interpreter and JIT. Invalid mixed styles or cluster boundaries return [FVM_UNSUPPORTED](../include/flashvm/flashvm.h#L48) through the native C entry; missing faces and work/allocation failures propagate without publishing a partial line. Historical Flash Player parity for metrics across mixed faces requires an independent oracle.
++
++Bidi wraps and different widths at each call are admitted. Resolve levels over the whole current paragraph and retain absolute glyph positions. Tabs and justification with nonzero levels are still refused. All exact group faces, including earlier spans, must be available during composition; no substitution.
+ 
+ ## Example
+ 
+diff --git a/flashVM/doc/AVM2_FTE_MIXED_PAINT.md b/flashVM/doc/AVM2_FTE_MIXED_PAINT.md
+--- a/flashVM/doc/AVM2_FTE_MIXED_PAINT.md
++++ b/flashVM/doc/AVM2_FTE_MIXED_PAINT.md
+@@ -4,6 +4,8 @@
+ 
+ A TextBlock may now render a styled paragraph with different RGB fills and alpha values. Each text leaf retains its own locked ElementFormat and original GroupElement links. The shared C compositor uses real glyph outlines, not rectangles or colored labels. It groups adjacent identical face/color/alpha requests into shaping runs, checks the complete text's grapheme boundaries, then copies the line's actual shaped contours into paint paths in draw order. A paint transition does not change the UTF-16 indices or word boundaries. The native display object copies these paths into the normal Graphics scene, so GC, reflow, transforms, clipping and rendering use the existing scene path.
+ 
++A visual bidi run may cross a logical paint boundary more than once. The same color can therefore occur in several separately owned paint records in draw order; absolute source clusters choose the correct color rather than logical span order.
++
+ ## Profile
+ 
+ Locale and shaping flags must still agree. The 64-run, 4096-node, 16,384-byte and 4096-scalar limits from [mixed faces](AVM2_FTE_MIXED_FACES.md) remain. A transition in color, opacity or face inside a grapheme is rejected; painting an individual portion of a ligature or combining sequence is not supported. Cross-run ligatures and kerning are not promised. Inline graphics, independent group styles, mirrors, complex bidi, custom tabs and per-run shaping policies remain open. No historical Player oracle is available for mixed-run pixel/metrics equivalence.
+@@ -24,6 +26,8 @@
+ In [DeviceMetricsMovie](../examples/actionscript/swf10_font_metrics/README.md), clone a locked format, set one leaf to red with alpha 1 and the other to green with alpha 0.5. Compose AA at 20 px, then wrap at 12 px. The 24 px line has two 12 px atoms. The second wrapped line uses green, not red, and the previous scene snapshot remains independent. The native C test checks individual triangle contour hit tests, failed index preservation, disposal, suffix paint and actual RGBA8 scene samples after GC.
+ 
+ [Ink snapshot and accessors](../src/avm2/fte_line_paints.cpp) · [scene adapter](../src/avm2/fte_line_display.cpp) · [C regression](../tests/avm2_fte_paint_checks.hpp).
++
++In [BidiMovie](../examples/actionscript/swf10_font_metrics/BidiMovie.as) the wrapped hyphen remains red and its neighbors green. Two logical spans produce three visual green/red/green records. The C host checks RGB/alpha and actual pixels in each outline after GC.
+ 
+ <!-- source-links:start -->
+ ## Исходники / Source declarations
 diff --git a/flashVM/doc/AVM2_FTE_ATOMS.md b/flashVM/doc/AVM2_FTE_ATOMS.md
 --- a/flashVM/doc/AVM2_FTE_ATOMS.md
 +++ b/flashVM/doc/AVM2_FTE_ATOMS.md
-@@ -32,25 +32,28 @@
- 
- Setting static detaches the line, clears block and neighbor links, drops its atom metadata and invalidates any remaining suffix. The line's original native contours, display transform, guest children and userData remain, allowing persistent scene decoration without paragraph or atom ownership. A static line cannot change validity again. Null labels and forbidden transitions raise ArgumentError. Native work/resource errors propagate separately. Guest children can now be added/removed using ordinary DisplayObjectContainer methods; TextLine still has no public graphics pen.
- 
--## Bidirectional complete lines
-+## Bidirectional lines with paragraph context
+@@ -35,19 +35,17 @@
+ ## Bidirectional lines with paragraph context
  
  The common FriBidi/HarfBuzz layout supplies glyphs in visual order and
--their resolved levels. For a complete paragraph in one line, the atom
-+their resolved levels. For each line, the atom
- snapshot collects visual pen intervals, then enumerates their logical UTF-16
+-their resolved levels. For each line, the atom
+-snapshot collects visual pen intervals, then enumerates their logical UTF-16
++their resolved levels. For each line, the atom snapshot collects visual pen intervals, then enumerates their logical UTF-16
  ranges; visual positions are not inferred by reversing characters. In
  the native FlashVM profile rows have logical order even when x decreases.
  Word-boundary-on-left uses the logical end for odd levels. Clusters must
  remain contiguous in visual order and at one resolved level; a grapheme
  split between clusters can merge only with adjacent geometry and a common
--level. A nonzero-level paragraph that wraps, contains a tab or a hard
--separator, or is entered at a nonzero offset remains unsupported. A
-+level. A single-face leaf or homogeneous group admits wraps and hard separators:
-+layout resolves the full current paragraph and shapes only the requested
-+line at its own width. Scalar, grapheme or CRLF splits are rejected. Mixed
-+faces or paints with bidi still require one complete one-line paragraph;
-+tabs and justification with nonzero levels are unsupported. A
- nonzero base level uses the same composer with explicit RTL base direction.
+-level. A single-face leaf or homogeneous group admits wraps and hard separators:
+-layout resolves the full current paragraph and shapes only the requested
+-line at its own width. Scalar, grapheme or CRLF splits are rejected. Mixed
+-faces or paints with bidi still require one complete one-line paragraph;
+-tabs and justification with nonzero levels are unsupported. A
+-nonzero base level uses the same composer with explicit RTL base direction.
++level. A leaf or group with exact fonts and paints admits wraps and hard
++separators: layout resolves the full current paragraph and shapes only the
++requested line at its own width. Scalar, grapheme or CRLF splits are rejected.
++Tabs and justification with nonzero levels are unsupported. A nonzero
++base level uses the same composer with explicit RTL base direction.
  Historical Player atom ordering and exact caret semantics in bidi are
  not yet independently established.
  
- [Source-only bidi tutorial](../examples/actionscript/swf10_font_metrics/BidiMovie.as)
--checks mixed directions, real logical ranges, visual hit tests and rollback
--on a requested wrap; [host checks](../tests/avm2_fte_bidi_checks.hpp)
-+checks mixed directions, real logical ranges, visual hit tests and the neutral hyphen's context
-+after wrapping; [host checks](../tests/avm2_fte_bidi_checks.hpp)
- repeat C queries after GC and verify independently owned contour pixels.
- 
- ## Internal C90 entry points
-@@ -58,7 +61,7 @@
- Include [fte_atoms.h](../src/avm2/fte_atoms.h) and [fte_line_chain.h](../src/avm2/fte_line_chain.h). These remain internal APIs. The interpreter and native JIT adapters use them; do not export them as a stable embedding ABI yet.
- 
- - `fvm_fte_compose_line_atoms(context, movie, element, start, width, fit, out, atoms)`: equivalent to the [detached line compositor](AVM2_FTE_LINE_LAYOUT.md), adding the caller-owned `FVM_FTEAtomTable *` output. Borrow rooted same-context input on the owner thread. Outputs must be unused storage; success with a composed line transfers two independently owned results. Complete/insufficient width transfer neither handle. Failures leave both outputs unchanged. No guest callbacks or scene writes. An atom snapshot rejects a start within a full-source grapheme even if it is at a scalar boundary.
--- `fvm_fte_compose_line_bidi(context, movie, element, start, width, fit, base_level, out, atoms)`: explicit paragraph base level 0 or 1; ownership and transactional contract match compose_line_atoms. See complete-line admission above.
-+- `fvm_fte_compose_line_bidi(context, movie, element, start, width, fit, base_level, out, atoms)`: explicit paragraph base level 0 or 1; ownership and transactional contract match compose_line_atoms. See paragraph-context admission above.
- - `fvm_fte_atom_table_count(table)`, `fvm_fte_atom_table_get(table, index, out)`, `fvm_fte_atom_table_destroy(table)`: count (null yields zero), copy one row by index or destroy owned table (null allowed). Independent of the VM, immutable readers may share it until release. Dispose the line layout separately with [fvm_fte_line_layout_dispose](AVM2_FTE_MIXED_PAINT.md#native-c90-api).
- - `fvm_fte_line_atom_count(context, line, out)` and `fvm_fte_line_atom(context, line, index, out)`: borrow rooted owner-local line; return count or copy a logical atom. [`FVM_FTEAtom`](../src/avm2/fte_atoms.h#L16) holds begin/end, x/y, width/height, word_boundary (0 or 1), and resolved bidi_level.
- - `fvm_fte_line_atom_at_char(context, line, index, out)` and `fvm_fte_line_atom_at_point(context, line, stage_x, stage_y, out)`: use counted UTF-16 index or Stage pixels. [FVM_OK](../include/flashvm/flashvm.h#L44) sets a signed index or −1 for a miss. Budgeted work, no guest callbacks.
-@@ -68,7 +71,7 @@
+@@ -71,7 +69,7 @@
  
  ## Limits and related sources
  
--The LTR profile admits an explicit leaf or [homogeneous group](AVM2_FTE_GROUP_LAYOUT.md); nonzero bidi levels are also admitted for a complete one-line paragraph with no tabs or justification. Exact historical atom bounds (ink vs logical coverage), end-index behavior, line reuse and validity/error sequencing require a historical runtime oracle. No fake atom data for mixed content, no full possiblyInvalid/recreateTextLine reuse, no inline graphic or event mirror, [TextBlock-wide navigation](AVM2_FTE_BOUNDARY.md) covers the valid composed prefix. Font support is required for composition, but no new optional font dependency is introduced.
-+The LTR profile admits an explicit leaf or [homogeneous group](AVM2_FTE_GROUP_LAYOUT.md); nonzero bidi levels are also admitted for wrapped lines in the single-face profile with no tabs or justification. Exact historical atom bounds (ink vs logical coverage), end-index behavior, line reuse and validity/error sequencing require a historical runtime oracle. No fake atom data for mixed content, no full possiblyInvalid/recreateTextLine reuse, no inline graphic or event mirror, [TextBlock-wide navigation](AVM2_FTE_BOUNDARY.md) covers the valid composed prefix. Font support is required for composition, but no new optional font dependency is introduced.
+-The LTR profile admits an explicit leaf or [homogeneous group](AVM2_FTE_GROUP_LAYOUT.md); nonzero bidi levels are also admitted for wrapped lines in the single-face profile with no tabs or justification. Exact historical atom bounds (ink vs logical coverage), end-index behavior, line reuse and validity/error sequencing require a historical runtime oracle. No fake atom data for mixed content, no full possiblyInvalid/recreateTextLine reuse, no inline graphic or event mirror, [TextBlock-wide navigation](AVM2_FTE_BOUNDARY.md) covers the valid composed prefix. Font support is required for composition, but no new optional font dependency is introduced.
++The LTR profile admits an explicit leaf or [homogeneous group](AVM2_FTE_GROUP_LAYOUT.md); nonzero bidi levels are also admitted for wrapped lines with exact fonts and paints with no tabs or justification. Exact historical atom bounds (ink vs logical coverage), end-index behavior, line reuse and validity/error sequencing require a historical runtime oracle. No fake atom data for mixed content, no full possiblyInvalid/recreateTextLine reuse, no inline graphic or event mirror, [TextBlock-wide navigation](AVM2_FTE_BOUNDARY.md) covers the valid composed prefix. Font support is required for composition, but no new optional font dependency is introduced.
  
  [Mixed font faces and sizes](AVM2_FTE_MIXED_FACES.md) are admitted with common shaping policy. [Mixed colors and opacity](AVM2_FTE_MIXED_PAINT.md) use distinct native paint paths; other mixed policies remain open.
  
 diff --git a/flashVM/doc/AVM2_FTE_LINE_LAYOUT.md b/flashVM/doc/AVM2_FTE_LINE_LAYOUT.md
 --- a/flashVM/doc/AVM2_FTE_LINE_LAYOUT.md
 +++ b/flashVM/doc/AVM2_FTE_LINE_LAYOUT.md
-@@ -70,8 +70,8 @@
- 
+@@ -71,7 +71,7 @@
  ## Admitted profile and remaining work
  
--- One explicit format in a TextElement or [homogeneous group](AVM2_FTE_GROUP_LAYOUT.md), one exact face; horizontal roman baseline, LTR or [complete one-line bidi paragraph](AVM2_FTE_ATOMS.md), common/none optional ligatures, on/off kerning, default tracking and baseline shifts, locale-driven shaping, and [default 36 px or explicit aligned tab grid](AVM2_FTE_START_TABS.md). Outlines use the existing unhinted vector pipeline; no claim of pixel equivalence to Adobe's CFF grid fitting.
--- The complete leaf is bounded to 16,384 UTF-8 bytes / 4,096 Unicode scalars. Lone surrogates, split boundaries, unsupported layout and formatting reject instead of inserting fake glyphs. Composition uses a bounded layout of the remaining suffix before copying line zero; it is not an incremental paragraph cache.
-+- One explicit format in a TextElement or [homogeneous group](AVM2_FTE_GROUP_LAYOUT.md), one exact face; horizontal roman baseline, LTR or [bidi with paragraph context](AVM2_FTE_ATOMS.md), common/none optional ligatures, on/off kerning, default tracking and baseline shifts, locale-driven shaping, and [default 36 px or explicit aligned tab grid](AVM2_FTE_START_TABS.md). Outlines use the existing unhinted vector pipeline; no claim of pixel equivalence to Adobe's CFF grid fitting.
-+- The complete leaf is bounded to 16,384 UTF-8 bytes / 4,096 Unicode scalars. Lone surrogates, split boundaries, unsupported layout and formatting reject instead of inserting fake glyphs. Single-face composition resolves the whole current paragraph and copies one line; mixed styles still use a bounded suffix. There is no incremental paragraph cache yet.
+ - One explicit format in a TextElement or [homogeneous group](AVM2_FTE_GROUP_LAYOUT.md), one exact face; horizontal roman baseline, LTR or [bidi with paragraph context](AVM2_FTE_ATOMS.md), common/none optional ligatures, on/off kerning, default tracking and baseline shifts, locale-driven shaping, and [default 36 px or explicit aligned tab grid](AVM2_FTE_START_TABS.md). Outlines use the existing unhinted vector pipeline; no claim of pixel equivalence to Adobe's CFF grid fitting.
+-- The complete leaf is bounded to 16,384 UTF-8 bytes / 4,096 Unicode scalars. Lone surrogates, split boundaries, unsupported layout and formatting reject instead of inserting fake glyphs. Single-face composition resolves the whole current paragraph and copies one line; mixed styles still use a bounded suffix. There is no incremental paragraph cache yet.
++- The complete leaf is bounded to 16,384 UTF-8 bytes / 4,096 Unicode scalars. Lone surrogates, split boundaries, unsupported layout and formatting reject instead of inserting fake glyphs. Composition resolves the whole current paragraph and copies one line; mixed styles use absolute face spans. There is no incremental paragraph cache yet.
  - [TextLine and block chain](AVM2_SWF10_TEXT_LINE.md) use the compositor; [atom and word snapshots](AVM2_FTE_ATOMS.md) now derive from the same shaped layout. Block-wide navigation and homogeneous group composition are available; next: mixed formats, inline graphics, complex profiles and mirrors.
  - [SpaceJustifier](AVM2_FTE_SPACE_JUSTIFIER.md) uses the same composer for allButLast/allIncludingLast with admitted mixed font/paint spans and explicit breaks, without tabs.
  - R08 is not accepted yet: the native seam now serves real line objects, but does not close FTE compatibility.
-diff --git a/flashVM/doc/AVM2_SWF10_TEXT_BLOCK.md b/flashVM/doc/AVM2_SWF10_TEXT_BLOCK.md
---- a/flashVM/doc/AVM2_SWF10_TEXT_BLOCK.md
-+++ b/flashVM/doc/AVM2_SWF10_TEXT_BLOCK.md
-@@ -21,7 +21,7 @@
- | textJustifier | TextJustifier | Read/write: independent configuration copy. Constructor null selects SpaceJustifier("en"). |
- | lineRotation | String | Read/write: rotate0, rotate90, rotate180, rotate270. |
- | baselineZero | String | Read/write: named non-relative baseline. |
--| bidiLevel | int | Read/write: nonnegative embedding level; composition accepts 0 or 1, nonzero resolved levels in a [complete one-line paragraph](AVM2_FTE_ATOMS.md). |
-+| bidiLevel | int | Read/write: nonnegative embedding level; composition accepts 0 or 1, nonzero resolved levels in a [line with paragraph context](AVM2_FTE_ATOMS.md). |
- | applyNonLinearFontScaling | Boolean | Read/write: requested scaling policy. |
- | baselineFontDescription | FontDescription | Read/write: retained descriptor or null. |
- | baselineFontSize | Number | Read/write: nonnegative pixel size. |
 diff --git a/flashVM/doc/AVM2_SWF10_TEXT_LINE.md b/flashVM/doc/AVM2_SWF10_TEXT_LINE.md
 --- a/flashVM/doc/AVM2_SWF10_TEXT_LINE.md
 +++ b/flashVM/doc/AVM2_SWF10_TEXT_LINE.md
@@ -651,39 +624,20 @@ diff --git a/flashVM/doc/AVM2_SWF10_TEXT_LINE.md b/flashVM/doc/AVM2_SWF10_TEXT_L
  
  ## Boundaries
  
--An explicit TextElement or [homogeneous group](AVM2_FTE_GROUP_LAYOUT.md), horizontal roman LTR or [complete one-line bidi paragraph](AVM2_FTE_ATOMS.md), default unhinted scaling path, no custom baseline font, SpaceJustifier ([interword profile](AVM2_FTE_SPACE_JUSTIFIER.md), no letter spacing), [default or explicit aligned tabs](AVM2_FTE_START_TABS.md); 16,384 UTF-8 bytes / 4,096 Unicode scalars per leaf. Other mixed policies and inline graphics, remaining justification modes, rotations, wrapped and complex bidi, explicit baseline/font overrides remain unimplemented. [Atom queries, word boundaries and validity setter/STATIC](AVM2_FTE_ATOMS.md) are implemented for the admitted profile. [TextBlock-wide boundary navigation](AVM2_FTE_BOUNDARY.md) is available for valid composed coverage; mirror regions, exact incremental reuse and historical error ordering remain open. No claim of full Player 10 FTE compatibility.
-+An explicit TextElement or [homogeneous group](AVM2_FTE_GROUP_LAYOUT.md), horizontal roman LTR or [bidi with paragraph context](AVM2_FTE_ATOMS.md), default unhinted scaling path, no custom baseline font, SpaceJustifier ([interword profile](AVM2_FTE_SPACE_JUSTIFIER.md), no letter spacing), [default or explicit aligned tabs](AVM2_FTE_START_TABS.md); 16,384 UTF-8 bytes / 4,096 Unicode scalars per leaf. Other mixed policies and inline graphics, remaining justification modes, rotations, mixed-face wrapped and complex bidi, explicit baseline/font overrides remain unimplemented. [Atom queries, word boundaries and validity setter/STATIC](AVM2_FTE_ATOMS.md) are implemented for the admitted profile. [TextBlock-wide boundary navigation](AVM2_FTE_BOUNDARY.md) is available for valid composed coverage; mirror regions, exact incremental reuse and historical error ordering remain open. No claim of full Player 10 FTE compatibility.
+-An explicit TextElement or [homogeneous group](AVM2_FTE_GROUP_LAYOUT.md), horizontal roman LTR or [bidi with paragraph context](AVM2_FTE_ATOMS.md), default unhinted scaling path, no custom baseline font, SpaceJustifier ([interword profile](AVM2_FTE_SPACE_JUSTIFIER.md), no letter spacing), [default or explicit aligned tabs](AVM2_FTE_START_TABS.md); 16,384 UTF-8 bytes / 4,096 Unicode scalars per leaf. Other mixed policies and inline graphics, remaining justification modes, rotations, mixed-face wrapped and complex bidi, explicit baseline/font overrides remain unimplemented. [Atom queries, word boundaries and validity setter/STATIC](AVM2_FTE_ATOMS.md) are implemented for the admitted profile. [TextBlock-wide boundary navigation](AVM2_FTE_BOUNDARY.md) is available for valid composed coverage; mirror regions, exact incremental reuse and historical error ordering remain open. No claim of full Player 10 FTE compatibility.
++An explicit TextElement or [homogeneous group](AVM2_FTE_GROUP_LAYOUT.md), horizontal roman LTR or [bidi with paragraph context](AVM2_FTE_ATOMS.md), default unhinted scaling path, no custom baseline font, SpaceJustifier ([interword profile](AVM2_FTE_SPACE_JUSTIFIER.md), no letter spacing), [default or explicit aligned tabs](AVM2_FTE_START_TABS.md); 16,384 UTF-8 bytes / 4,096 Unicode scalars per leaf. Other mixed policies and inline graphics, remaining justification modes, rotations, complex bidi, explicit baseline/font overrides remain unimplemented. [Atom queries, word boundaries and validity setter/STATIC](AVM2_FTE_ATOMS.md) are implemented for the admitted profile. [TextBlock-wide boundary navigation](AVM2_FTE_BOUNDARY.md) is available for valid composed coverage; mirror regions, exact incremental reuse and historical error ordering remain open. No claim of full Player 10 FTE compatibility.
  
  [Mixed font faces and sizes](AVM2_FTE_MIXED_FACES.md) are admitted with common shaping policy. [Mixed colors and opacity](AVM2_FTE_MIXED_PAINT.md) use distinct native paint paths; other mixed policies remain open.
  
 diff --git a/flashVM/examples/actionscript/swf10_font_metrics/README.md b/flashVM/examples/actionscript/swf10_font_metrics/README.md
 --- a/flashVM/examples/actionscript/swf10_font_metrics/README.md
 +++ b/flashVM/examples/actionscript/swf10_font_metrics/README.md
-@@ -20,10 +20,10 @@
-     -DFVM_DEFS_FILE="$root/flashVM/cmake/profiles/text-jit.defs" \
-     -DFVM_RUFFLE_ASC_ROOT="$root/ruffle-asc" \
-     -DFVM_ENABLE_STYXRPC=OFF -DFVM_BUILD_EXAMPLES=OFF
--  for target in avm2_timeline font_fte_metrics avm2_font_metrics_device; do
-+  for target in avm2_timeline font_fte_metrics avm2_font_metrics_device text_layout_line_at; do
-     cmake --build . --target "flashvm_tests_$target" -- -j4
-   done
--  ctest --output-on-failure -R '^flashvm_tests_(font_fte_metrics|avm2_font_metrics_device)$|^flashvm_fte_bidi_source$'
-+  ctest --output-on-failure -R '^flashvm_tests_(font_fte_metrics|avm2_font_metrics_device|text_layout_line_at)$|^flashvm_fte_bidi_source$'
- )
- python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py \
-   --runner build-text/flashvm_tests_avm2_timeline --ruffle ruffle-asc --swf-version 10 \
-@@ -70,8 +70,12 @@
- RTL line with base level 1. In the [trace](BidiMovie.trace.txt), four
- logical indices correspond to visual x = 0, 24, 12, 36; odd levels 1
- belong to RTL clusters. Two RTL atoms test word boundaries at visual left,
--Stage hit testing, rejection of wrapping without chain changes, and
--completion of a full paragraph. The synthetic CFF maps two Hebrew scalars
-+Stage hit testing and paragraph completion. In `checkWrapped`, a
-+24 px line consumes two characters; a 36 px next line starts with a
-+neutral hyphen retaining level 1 from the whole paragraph. CRLF consumes
-+two UTF-16 indices without an atom. The independent [layout test](../../../tests/text_layout_line_at.cpp)
-+checks original byte indices, glyph order, changed widths and rejection
-+of split UTF-8 or CRLF. Mixed-face bidi wrapping remains unsupported. The synthetic CFF maps two Hebrew scalars
+@@ -75,7 +75,7 @@
+ neutral hyphen retaining level 1 from the whole paragraph. CRLF consumes
+ two UTF-16 indices without an atom. The independent [layout test](../../../tests/text_layout_line_at.cpp)
+ checks original byte indices, glyph order, changed widths and rejection
+-of split UTF-8 or CRLF. Mixed-face bidi wrapping remains unsupported. The synthetic CFF maps two Hebrew scalars
++of split UTF-8 or CRLF. In `checkMixedWrapped`, 20/10 px fonts and red/green paint produce 12/6/6 px advances after wrapping, but green/red/green visual order. The host checks three paint paths and actual pixels. The synthetic CFF maps two Hebrew scalars
  to distinct original geometric outlines; the host checks pixels and C
  queries after GC. These outlines are not a substitute for a real text font.
  Use CTest `flashvm_fte_bidi_source` above; ABC/SWF/font are generated
@@ -694,116 +648,119 @@ diff --git a/flashVM/doc/SWF13_3D_PROGRESS.md b/flashVM/doc/SWF13_3D_PROGRESS.md
  
  [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
  
-+## 0.2631 — R08 · FTE wrapping with full bidi paragraph context
++## 0.2632 — R08 · Mixed-face and paint bidi wrapping
 +
-+Single-face layout now resolves the entire current paragraph but
-+shapes only one line, retaining original byte indices at its own width.
-+Starts inside UTF-8, a grapheme or CRLF are rejected. Atom snapshots
-+use absolute indices; hard separators are consumed without atoms.
-+New [C++98](../tests/text_layout_line_at.cpp) and
-+[SWF](../examples/actionscript/swf10_font_metrics/BidiMovie.as) checks
-+cover a neutral hyphen following a wrap, changing width, two paragraphs
-+and independent snapshot ownership. Public C ABI is unchanged.
-+Mixed-face bidi wrapping, tabs and justification with nonzero levels,
-+historical atom ordering and exact caret semantics remain open.
++Mixed layout uses absolute full-source spans and resolved levels of the
++current paragraph. Detached snapshots choose paint by the original glyph
++cluster bytes, grouping real paths in visual order.
++[BidiMovie](../examples/actionscript/swf10_font_metrics/BidiMovie.as) and
++[C regression](../tests/avm2_fte_bidi_checks.hpp) check 20/10 px faces,
++a red hyphen between green paths, advances, indices and actual pixels
++after GC. Two logical spans produce three visual paint records. Public
++C ABI is unchanged. All group fonts must be available during composition.
++Complex bidi/tab/justification policies, historical metrics, atom order
++and caret parity remain open.
 +
- ## 0.2630 — R08 · Bidirectional FTE complete paragraphs
+ ## 0.2631 — R08 · FTE wrapping with full bidi paragraph context
  
- The shared FriBidi/HarfBuzz layout supplies visual glyph order and
+ Single-face layout now resolves the entire current paragraph but
 diff --git a/flashVM/doc/SWF_HOST_LIMITS.md b/flashVM/doc/SWF_HOST_LIMITS.md
 --- a/flashVM/doc/SWF_HOST_LIMITS.md
 +++ b/flashVM/doc/SWF_HOST_LIMITS.md
-@@ -249,6 +249,8 @@
+@@ -251,6 +251,8 @@
  
- | L175 / 0.2630 | FTE admits actual bidi in a complete one-line paragraph, retaining visual positions and levels; logical row order is an explicit FlashVM profile. | Wrapped/multiple paragraphs, tabs/justification with nonzero levels, base levels above 1 and historical atom ordering/caret semantics remain open. Local executor offline; font-enabled CI. The CMake 3.10.3 run caught a multi-target --build invocation; replaced it with one target per call in CI and both tutorials. |
+ | L176 / 0.2631 | Single-face FTE uses full current paragraph context across wraps, shaping only the requested line. | Mixed styles still use suffix layout and refuse wrapped bidi. Tabs/justification with nonzero levels and historical atom/caret semantics remain open. Local executor offline; CI validation. |
  
-+| L176 / 0.2631 | Single-face FTE uses full current paragraph context across wraps, shaping only the requested line. | Mixed styles still use suffix layout and refuse wrapped bidi. Tabs/justification with nonzero levels and historical atom/caret semantics remain open. Local executor offline; CI validation. |
++| L177 / 0.2632 | FTE admits mixed-face bidi wrapping with absolute paint spans. | All exact group fonts are opened, not just the current line; no substitution. Complex bidi/tab/justification, historical metrics/atoms/caret remain open. Local executor offline; CI. |
 +
  <!-- source-links:start -->
  ## Исходники / Source declarations
  
+diff --git a/flashVM/doc/AVM2_FTE_MIXED_FACES.ru.md b/flashVM/doc/AVM2_FTE_MIXED_FACES.ru.md
+--- a/flashVM/doc/AVM2_FTE_MIXED_FACES.ru.md
++++ b/flashVM/doc/AVM2_FTE_MIXED_FACES.ru.md
+@@ -2,17 +2,19 @@
+ 
+ [English](AVM2_FTE_MIXED_FACES.md) · [Компоновка групп](AVM2_FTE_GROUP_LAYOUT.ru.md) · [TextLine](AVM2_SWF10_TEXT_LINE.ru.md)
+ 
+-Абзац может содержать текст разными шрифтами или размерами. FTE строит реальные логические шрифтовые участки исходного дерева ContentElement вместо отрисовки следующих листьев начертанием первого. Существующий нативный движок раскладки переменной высоты, используемый и TextField, выполняет перенос, шейпинг глифов и размещение относительно базовой линии по этим участкам. Снимок TextLine получает реальные контуры и продвижения кластеров. Его ascent/descent — максимальные габариты шрифтов данной строки; отдельный остаток использует собственные метрики. Для нескольких участков применяется максимальный неотрицательный межстрочный зазор шрифтов в качестве leading.
++Абзац может содержать текст разными шрифтами или размерами. FTE строит реальные логические шрифтовые участки исходного дерева ContentElement вместо отрисовки следующих листьев начертанием первого. Существующий нативный движок раскладки переменной высоты, используемый и TextField, выполняет перенос, шейпинг глифов и размещение относительно базовой линии по этим участкам. Снимок TextLine получает реальные контуры и продвижения кластеров. Его ascent/descent — максимальные габариты шрифтов данной строки; отдельный остаток использует собственные метрики. Для нескольких участков остатка применяется максимальный неотрицательный межстрочный зазор шрифтов в качестве leading.
+ 
+ ## Допущенный профиль
+ 
+-У каждого непустого листа явный заблокированный ElementFormat, удовлетворяющий горизонтальному LTR-компоновщику. Соседние участки с равными семейством, начертанием, способом поиска, размером шрифта и краской объединяются, включая границы листьев. Разные размеры или шрифты используют независимые точные дескрипторы (зарегистрированный шрифт устройства или встроенный CFF, без подстановки). Все участки имеют общие локаль и флаги шейпинга; [цвет и alpha могут различаться](AVM2_FTE_MIXED_PAINT.ru.md); трекинг, смещения базовой линии, собственный формат группы, встроенная графика, сложный bidi, поворот, зеркала и политики шейпинга отдельных участков не поддержаны. Сохраняются пределы 4096 узлов, 16 384 байта и 4096 скаляров; не более 64 эффективных шрифтовых участков. Смена шрифта внутри графемы или скаляра отклоняется, даже при компоновке с более позднего индекса блока. Сохраняются контракты цепочки строк, validity и навигации.
++У каждого непустого листа явный заблокированный ElementFormat, удовлетворяющий горизонтальному компоновщику. Соседние участки с равными семейством, начертанием, способом поиска, размером шрифта и краской объединяются, включая границы листьев. Разные размеры или шрифты используют независимые точные дескрипторы (зарегистрированный шрифт устройства или встроенный CFF, без подстановки). Все участки имеют общие локаль и флаги шейпинга; [цвет и alpha могут различаться](AVM2_FTE_MIXED_PAINT.ru.md); трекинг, смещения базовой линии, собственный формат группы, встроенная графика, сложный bidi, поворот, зеркала и политики шейпинга отдельных участков не поддержаны. Сохраняются пределы 4096 узлов, 16 384 байта и 4096 скаляров; не более 64 эффективных шрифтовых участков. Смена шрифта внутри графемы или скаляра отклоняется, даже при компоновке с более позднего индекса блока. Сохраняются контракты цепочки строк, validity и навигации.
+ 
+ ## Общий внутренний интерфейс
+ 
+ Существующий C90-[вход источника](AVM2_FTE_GROUP_LAYOUT.ru.md#внутренний-вход-c90) теперь допускает несколько шрифтов с [разными красками](AVM2_FTE_MIXED_PAINT.ru.md). Независимые [fvm_fte_compose_line](../src/avm2/fte_line_layout.cpp#L437) и [fvm_fte_compose_line_atoms](../src/avm2/fte_atoms.h#L36) по-прежнему владеют выходными контурами и таблицами; они используют внутренний [сборщик участков](../src/avm2/fte_layout_runs.hpp) без сохранения новых гостевых ссылок. Вызывающий удерживает группу и временную String во время компоновки. Участок хранит исключительный конец UTF-16 и заимствуемый запрос нативного стиля.
+ 
+-[Многошрифтовой компоновщик](../src/avm2/fte_mixed_layout.cpp) сопоставляет позиции участков проверенным байтовым смещениям общим классификатором Unicode полного текста, открывает точные шрифты и вызывает существующую [раскладку переменных шрифтов](../src/capi/text_layout_internal.hpp). Дескрипторы шрифтов освобождаются при любом выходе. Независимая раскладка владеет контурами глифов; адаптер строки и атомов общий для интерпретатора и JIT. Неподдержанные смешанные стили или границы кластеров возвращают [FVM_UNSUPPORTED](../include/flashvm/flashvm.h#L48) через нативный C-вход; отсутствие шрифта, отказ выделения и исчерпание бюджета передаются без публикации частичной строки. Историческое совпадение метрик смешанных шрифтов требует независимой проверки Player.
++[Многошрифтовой компоновщик](../src/avm2/fte_mixed_layout.cpp) сопоставляет позиции участков проверенным байтовым смещениям общим классификатором Unicode полного текста, открывает точные шрифты всего источника (до 64) и вызывает [компоновку одной строки с полным контекстом абзаца](../src/capi/text_layout_internal.hpp). Дескрипторы шрифтов освобождаются при любом выходе. Независимая раскладка владеет контурами глифов; адаптер строки и атомов общий для интерпретатора и JIT. Неподдержанные смешанные стили или границы кластеров возвращают [FVM_UNSUPPORTED](../include/flashvm/flashvm.h#L48) через нативный C-вход; отсутствие шрифта, отказ выделения и исчерпание бюджета передаются без публикации частичной строки. Историческое совпадение метрик смешанных шрифтов требует независимой проверки Player.
++
++При bidi допускается перенос строк и изменение ширины каждого вызова. Уровни разрешаются во всём текущем абзаце, позиции глифов остаются абсолютными. Табуляция и выравнивание при ненулевых уровнях пока отклоняются. Все точные шрифты группы должны быть доступны на момент компоновки, включая прежние участки; подстановки нет.
+ 
+ ## Пример
+ 
+diff --git a/flashVM/doc/AVM2_FTE_MIXED_PAINT.ru.md b/flashVM/doc/AVM2_FTE_MIXED_PAINT.ru.md
+--- a/flashVM/doc/AVM2_FTE_MIXED_PAINT.ru.md
++++ b/flashVM/doc/AVM2_FTE_MIXED_PAINT.ru.md
+@@ -4,6 +4,8 @@
+ 
+ TextBlock теперь может отображать форматированный абзац с разными заливками RGB и прозрачностью. Каждый текстовый лист сохраняет собственный заблокированный ElementFormat и исходные связи GroupElement. Общий компоновщик C использует реальные контуры глифов, а не рамки или цветные метки. Он объединяет соседние участки с равными шрифтом, цветом и alpha, проверяет границы графем полного текста и копирует контуры сформированных глифов строки в цветовые пути в порядке рисования. Смена краски не меняет UTF-16-индексы и границы слов. Нативный объект отображения копирует пути в обычную Graphics-сцену; GC, перенос, преобразования, отсечение и отрисовка используют существующий конвейер сцены.
+ 
++Визуальный bidi-участок может пересечь логическую границу краски несколько раз. Поэтому одна краска может иметь несколько собственных контуров в порядке рисования; правильная краска выбирается по абсолютным кластерам источника, а не порядку логических участков.
++
+ ## Профиль
+ 
+ Локаль и флаги шейпинга пока должны совпадать. Сохраняются лимиты [разных шрифтов](AVM2_FTE_MIXED_FACES.ru.md): 64 участка, 4096 узлов, 16 384 байта и 4096 скаляров. Смена цвета, прозрачности или шрифта внутри графемы отклоняется; раскраска отдельной части лигатуры или комбинируемой последовательности не реализована. Лигатуры и кернинг через границы разных участков не гарантируются. Встроенная графика, самостоятельные форматы групп, зеркала, сложный bidi, пользовательские табуляции и разные политики шейпинга пока открыты. Исторический Player для сравнения смешанных метрик и пикселей недоступен.
+@@ -24,6 +26,8 @@
+ В [DeviceMetricsMovie](../examples/actionscript/swf10_font_metrics/README.ru.md) клонируйте заблокированный формат, установите одному листу красный с alpha 1, другому зелёный с alpha 0,5. Скомпонуйте AA при 20 px и перенесите с шириной 12 px. Строка шириной 24 px имеет два атома продвижением 12 px. Вторая строка после переноса зелёная, а не красная; прежний снимок сцены остаётся независимым. C-тест проверяет попадание в отдельные треугольные контуры, сохранность выхода при неверном индексе, освобождение, цвет остатка и реальные RGBA8-пиксели сцены после GC.
+ 
+ [Снимок краски и доступ](../src/avm2/fte_line_paints.cpp) · [адаптер сцены](../src/avm2/fte_line_display.cpp) · [C-регрессия](../tests/avm2_fte_paint_checks.hpp).
++
++В [BidiMovie](../examples/actionscript/swf10_font_metrics/BidiMovie.as) после переноса дефис остаётся красным, а соседние глифы — зелёными. Логические два участка дают визуальные три записи зелёный/красный/зелёный. C-хост проверяет RGB/alpha и реальные пиксели каждого контура после GC.
+ 
+ <!-- source-links:start -->
+ ## Исходники / Source declarations
 diff --git a/flashVM/doc/AVM2_FTE_ATOMS.ru.md b/flashVM/doc/AVM2_FTE_ATOMS.ru.md
 --- a/flashVM/doc/AVM2_FTE_ATOMS.ru.md
 +++ b/flashVM/doc/AVM2_FTE_ATOMS.ru.md
-@@ -32,25 +32,29 @@
- 
- Присваивание static отсоединяет строку, очищает ссылки на блок/соседей, удаляет метаданные атомов и инвалидирует оставшийся хвост. Первоначальные нативные контуры, преобразование сцены, гостевые дети и userData сохраняются: строка может служить постоянным украшением без владения абзацем или атомами. Состояние static нельзя изменить. Null и запрещённые переходы вызывают ArgumentError. Нативные ошибки ресурсов/работы передаются отдельно. Добавление/удаление гостевых детей теперь работает обычными методами DisplayObjectContainer; публичного пера graphics у TextLine по-прежнему нет.
- 
--## Полные двунаправленные строки
-+## Двунаправленные строки с контекстом абзаца
- 
- Общий движок FriBidi/HarfBuzz выдаёт глифы в визуальном порядке и
--их разрешённые уровни вложенности. Для полного абзаца в одной строке
-+их разрешённые уровни вложенности. Для каждой строки
- снимок атомов собирает визуальные интервалы пера, затем перечисляет
- логические диапазоны UTF-16; позиции не выводятся из простого разворота
- символов. В нативном профиле FlashVM записи идут логически, даже когда x
+@@ -42,11 +42,10 @@
  убывает. Граница слова визуально слева для нечётного уровня относится
  к логическому концу. Кластер должен быть непрерывным визуально и иметь
  один уровень; разделённая графема сливается только при смежной геометрии
--и одинаковом уровне. Абзац с ненулевыми уровнями, переносом, табуляцией,
--обязательным разделителем или ненулевым начальным смещением пока не допускается.
-+и одинаковом уровне. Лист или однородная группа с одним шрифтом поддерживает переносы и
-+обязательные разделители: раскладка заново вычисляет уровни всего текущего
-+абзаца, формируя только запрошенную строку по её собственной ширине.
-+Разрыв скаляра, графемы или CRLF отвергается. Смешанные шрифты или краски
-+при bidi пока требуют одного полного однострочного абзаца; табуляция и
-+выравнивание при ненулевых уровнях не допускаются.
+-и одинаковом уровне. Лист или однородная группа с одним шрифтом поддерживает переносы и
++и одинаковом уровне. Лист или группа с точными шрифтами и красками поддерживает переносы и
+ обязательные разделители: раскладка заново вычисляет уровни всего текущего
+ абзаца, формируя только запрошенную строку по её собственной ширине.
+-Разрыв скаляра, графемы или CRLF отвергается. Смешанные шрифты или краски
+-при bidi пока требуют одного полного однострочного абзаца; табуляция и
++Разрыв скаляра, графемы или CRLF отвергается. Табуляция и
+ выравнивание при ненулевых уровнях не допускаются.
  Ненулевой базовый уровень использует тот же компоновщик с направлением RTL.
  Точный порядок атомов и семантика каретки исторического Player при bidi
- ещё не подтверждены независимым эталоном.
- 
- [Туториал bidi из исходников](../examples/actionscript/swf10_font_metrics/BidiMovie.as)
- проверяет смешанные направления, логические диапазоны, визуальный hit-test
--и откат при переносе; [проверки хоста](../tests/avm2_fte_bidi_checks.hpp)
-+и контекст нейтрального дефиса после переноса; [проверки хоста](../tests/avm2_fte_bidi_checks.hpp)
- повторяют C-запросы после GC и проверяют пиксели независимого контура.
- 
- ## Внутренние входы C90
-@@ -58,7 +62,7 @@
- Подключить [fte_atoms.h](../src/avm2/fte_atoms.h) и [fte_line_chain.h](../src/avm2/fte_line_chain.h). Это внутренние API. Их используют интерпретатор и нативный JIT; пока не экспортировать как стабильный ABI встраивания.
- 
- - `fvm_fte_compose_line_atoms(context, movie, element, start, width, fit, out, atoms)`: эквивалент [независимого компоновщика](AVM2_FTE_LINE_LAYOUT.ru.md), добавляет принадлежащую вызывающему таблицу `FVM_FTEAtomTable *`. Заимствовать удерживаемый вход одного контекста в потоке владельца. Свободная память выходов; успех со строкой передаёт два независимо принадлежащих результата. Завершение/недостаток ширины не передают дескрипторов. При ошибке оба выхода неизменны. Без гостевых вызовов и изменения сцены. Независимый снимок атомов отклоняет начало внутри графемы полного исходного текста, даже если индекс лежит на границе скаляра.
--- `fvm_fte_compose_line_bidi(context, movie, element, start, width, fit, base_level, out, atoms)`: явный базовый уровень 0 или 1; владение и транзакционный контракт как у compose_line_atoms. Допуск полного абзаца описан выше.
-+- `fvm_fte_compose_line_bidi(context, movie, element, start, width, fit, base_level, out, atoms)`: явный базовый уровень 0 или 1; владение и транзакционный контракт как у compose_line_atoms. Допустимый профиль с контекстом абзаца описан выше.
- - `fvm_fte_atom_table_count(table)`, `fvm_fte_atom_table_get(table, index, out)`, `fvm_fte_atom_table_destroy(table)`: число (null даёт ноль), копия одной записи или освобождение своей таблицы (null допустим). Без VM, допустимы параллельные читатели до освобождения. Раскладку освобождать отдельно через [fvm_fte_line_layout_dispose](AVM2_FTE_MIXED_PAINT.ru.md#нативный-api-c90).
- - `fvm_fte_line_atom_count(context, line, out)` и `fvm_fte_line_atom(context, line, index, out)`: заимствовать удерживаемую строку владельца; вернуть количество или копию атома. [`FVM_FTEAtom`](../src/avm2/fte_atoms.h#L16) содержит begin/end, x/y, width/height word_boundary (0 или 1) и разрешённый bidi_level.
- - `fvm_fte_line_atom_at_char(context, line, index, out)` и `fvm_fte_line_atom_at_point(context, line, stage_x, stage_y, out)`: индекс UTF-16 или пиксели сцены. [FVM_OK](../include/flashvm/flashvm.h#L44) задаёт знаковый индекс либо −1 при промахе. Учёт бюджета, без гостевых вызовов.
-@@ -68,7 +72,7 @@
+@@ -72,7 +71,7 @@
  
  ## Ограничения и исходники
  
--Профиль LTR допускает явный лист или [однородную группу](AVM2_FTE_GROUP_LAYOUT.ru.md); ненулевые bidi-уровни допущены для полного абзаца в одной строке без табуляции и выравнивания. Точные исторические габариты атомов (контуры или логическая область), семантику конца индекса, переиспользование строк и порядок validity/ошибок нужно сверять с исторической средой. Нет фиктивных данных атомов смешанного содержимого, полного переиспользования possiblyInvalid/recreateTextLine, встроенной графики, зеркальных событий; [навигация всего TextBlock](AVM2_FTE_BOUNDARY.ru.md) поддержана в действительном скомпонованном префиксе. Для компоновки нужен FONTS, новая опциональная зависимость не вводится.
-+Профиль LTR допускает явный лист или [однородную группу](AVM2_FTE_GROUP_LAYOUT.ru.md); ненулевые bidi-уровни допущены для переносимых строк одношрифтового профиля без табуляции и выравнивания. Точные исторические габариты атомов (контуры или логическая область), семантику конца индекса, переиспользование строк и порядок validity/ошибок нужно сверять с исторической средой. Нет фиктивных данных атомов смешанного содержимого, полного переиспользования possiblyInvalid/recreateTextLine, встроенной графики, зеркальных событий; [навигация всего TextBlock](AVM2_FTE_BOUNDARY.ru.md) поддержана в действительном скомпонованном префиксе. Для компоновки нужен FONTS, новая опциональная зависимость не вводится.
+-Профиль LTR допускает явный лист или [однородную группу](AVM2_FTE_GROUP_LAYOUT.ru.md); ненулевые bidi-уровни допущены для переносимых строк одношрифтового профиля без табуляции и выравнивания. Точные исторические габариты атомов (контуры или логическая область), семантику конца индекса, переиспользование строк и порядок validity/ошибок нужно сверять с исторической средой. Нет фиктивных данных атомов смешанного содержимого, полного переиспользования possiblyInvalid/recreateTextLine, встроенной графики, зеркальных событий; [навигация всего TextBlock](AVM2_FTE_BOUNDARY.ru.md) поддержана в действительном скомпонованном префиксе. Для компоновки нужен FONTS, новая опциональная зависимость не вводится.
++Профиль LTR допускает явный лист или [однородную группу](AVM2_FTE_GROUP_LAYOUT.ru.md); ненулевые bidi-уровни допущены для переносимых строк с точными шрифтами/красками без табуляции и выравнивания. Точные исторические габариты атомов (контуры или логическая область), семантику конца индекса, переиспользование строк и порядок validity/ошибок нужно сверять с исторической средой. Нет фиктивных данных атомов смешанного содержимого, полного переиспользования possiblyInvalid/recreateTextLine, встроенной графики, зеркальных событий; [навигация всего TextBlock](AVM2_FTE_BOUNDARY.ru.md) поддержана в действительном скомпонованном префиксе. Для компоновки нужен FONTS, новая опциональная зависимость не вводится.
  
  [Разные шрифты и размеры](AVM2_FTE_MIXED_FACES.ru.md) допустимы с общей политикой шейпинга. [Разные цвета и прозрачность](AVM2_FTE_MIXED_PAINT.ru.md) используют отдельные нативные контуры; другие смешанные политики пока открыты.
  
 diff --git a/flashVM/doc/AVM2_FTE_LINE_LAYOUT.ru.md b/flashVM/doc/AVM2_FTE_LINE_LAYOUT.ru.md
 --- a/flashVM/doc/AVM2_FTE_LINE_LAYOUT.ru.md
 +++ b/flashVM/doc/AVM2_FTE_LINE_LAYOUT.ru.md
-@@ -70,8 +70,8 @@
- 
+@@ -71,7 +71,7 @@
  ## Допущенный профиль и оставшиеся работы
  
--- Явно форматированный TextElement или [однородная группа](AVM2_FTE_GROUP_LAYOUT.ru.md), один точный шрифт; горизонтальная латинская базовая линия, LTR или [полный однострочный bidi-абзац](AVM2_FTE_ATOMS.ru.md), необязательные лигатуры common/none, кернинг on/off, трекинг и смещение базовой линии по умолчанию, шейпинг с локалью и [табуляция START/CENTER/END/DECIMAL](AVM2_FTE_START_TABS.ru.md) с шагом 36 px или явными позициями. Контуры используют существующий векторный конвейер без хинтинга; попиксельное совпадение с Adobe CFF grid fitting не заявляется.
--- Лист ограничен 16 384 байтами UTF-8 / 4 096 скалярами Unicode. Одиночные суррогаты, разорванные границы и неподдержанные раскладка/форматирование отклоняются вместо поддельных глифов. Ограниченная раскладка остатка копирует строку 0; инкрементального кэша абзаца пока нет.
-+- Явно форматированный TextElement или [однородная группа](AVM2_FTE_GROUP_LAYOUT.ru.md), один точный шрифт; горизонтальная латинская базовая линия, LTR или [bidi с контекстом абзаца](AVM2_FTE_ATOMS.ru.md), необязательные лигатуры common/none, кернинг on/off, трекинг и смещение базовой линии по умолчанию, шейпинг с локалью и [табуляция START/CENTER/END/DECIMAL](AVM2_FTE_START_TABS.ru.md) с шагом 36 px или явными позициями. Контуры используют существующий векторный конвейер без хинтинга; попиксельное совпадение с Adobe CFF grid fitting не заявляется.
-+- Лист ограничен 16 384 байтами UTF-8 / 4 096 скалярами Unicode. Одиночные суррогаты, разорванные границы и неподдержанные раскладка/форматирование отклоняются вместо поддельных глифов. Одношрифтовый компоновщик вычисляет контекст всего текущего абзаца и копирует одну строку; инкрементального кэша пока нет. Смешанные стили пока используют ограниченную раскладку остатка.
+ - Явно форматированный TextElement или [однородная группа](AVM2_FTE_GROUP_LAYOUT.ru.md), один точный шрифт; горизонтальная латинская базовая линия, LTR или [bidi с контекстом абзаца](AVM2_FTE_ATOMS.ru.md), необязательные лигатуры common/none, кернинг on/off, трекинг и смещение базовой линии по умолчанию, шейпинг с локалью и [табуляция START/CENTER/END/DECIMAL](AVM2_FTE_START_TABS.ru.md) с шагом 36 px или явными позициями. Контуры используют существующий векторный конвейер без хинтинга; попиксельное совпадение с Adobe CFF grid fitting не заявляется.
+-- Лист ограничен 16 384 байтами UTF-8 / 4 096 скалярами Unicode. Одиночные суррогаты, разорванные границы и неподдержанные раскладка/форматирование отклоняются вместо поддельных глифов. Одношрифтовый компоновщик вычисляет контекст всего текущего абзаца и копирует одну строку; инкрементального кэша пока нет. Смешанные стили пока используют ограниченную раскладку остатка.
++- Лист ограничен 16 384 байтами UTF-8 / 4 096 скалярами Unicode. Одиночные суррогаты, разорванные границы и неподдержанные раскладка/форматирование отклоняются вместо поддельных глифов. Компоновщик вычисляет контекст всего текущего абзаца и копирует одну строку; инкрементального кэша пока нет. Смешанные стили используют абсолютные шрифтовые участки.
  - [TextLine и цепочка блока](AVM2_SWF10_TEXT_LINE.ru.md) используют компоновщик; [атомы и границы слов](AVM2_FTE_ATOMS.ru.md) теперь выделяются из той же сформированной раскладки. Навигация всего блока и однородные группы поддержаны; далее: смешанные форматы, графика, сложные профили и зеркала.
  - [SpaceJustifier](AVM2_FTE_SPACE_JUSTIFIER.ru.md) использует тот же компоновщик; режимы allButLast/allIncludingLast допустимы для допустимых шрифтовых и цветовых участков с обязательными разрывами, без табуляции.
  - R08 ещё не принят: этот независимый C-интерфейс используется нативными строками, но не закрывает FTE полностью.
-diff --git a/flashVM/doc/AVM2_SWF10_TEXT_BLOCK.ru.md b/flashVM/doc/AVM2_SWF10_TEXT_BLOCK.ru.md
---- a/flashVM/doc/AVM2_SWF10_TEXT_BLOCK.ru.md
-+++ b/flashVM/doc/AVM2_SWF10_TEXT_BLOCK.ru.md
-@@ -21,7 +21,7 @@
- | textJustifier | TextJustifier | Чтение/запись: независимая копия настроек. Null в конструкторе выбирает SpaceJustifier("en"). |
- | lineRotation | String | Чтение/запись: rotate0, rotate90, rotate180, rotate270. |
- | baselineZero | String | Чтение/запись: именованная базовая линия (не useDominantBaseline). |
--| bidiLevel | int | Чтение/запись: неотрицательный уровень вложения; компоновка принимает 0 или 1, ненулевые уровни в [полном однострочном абзаце](AVM2_FTE_ATOMS.ru.md). |
-+| bidiLevel | int | Чтение/запись: неотрицательный уровень вложения; компоновка принимает 0 или 1, ненулевые уровни в [строке с контекстом абзаца](AVM2_FTE_ATOMS.ru.md). |
- | applyNonLinearFontScaling | Boolean | Чтение/запись: запрошенная политика масштабирования. |
- | baselineFontDescription | FontDescription | Чтение/запись: удерживаемое описание или null. |
- | baselineFontSize | Number | Чтение/запись: неотрицательный размер в пикселях. |
 diff --git a/flashVM/doc/AVM2_SWF10_TEXT_LINE.ru.md b/flashVM/doc/AVM2_SWF10_TEXT_LINE.ru.md
 --- a/flashVM/doc/AVM2_SWF10_TEXT_LINE.ru.md
 +++ b/flashVM/doc/AVM2_SWF10_TEXT_LINE.ru.md
@@ -811,40 +768,20 @@ diff --git a/flashVM/doc/AVM2_SWF10_TEXT_LINE.ru.md b/flashVM/doc/AVM2_SWF10_TEX
  
  ## Границы
  
--Явно форматированный TextElement или [однородная группа](AVM2_FTE_GROUP_LAYOUT.ru.md), горизонтальный латинский LTR либо [полный однострочный bidi-абзац](AVM2_FTE_ATOMS.ru.md), штатный векторный путь без хинтинга, без отдельного базового шрифта, SpaceJustifier ([межсловной профиль](AVM2_FTE_SPACE_JUSTIFIER.ru.md), без межбуквенного растяжения), [стандартная или явная сетка с привязками](AVM2_FTE_START_TABS.ru.md); 16 384 байта UTF-8 / 4 096 скаляров Unicode на лист. Прочие смешанные параметры и встроенная графика, остальные режимы выравнивания, повороты, перенос bidi и сложный bidi, явные базовые шрифты/смещения пока не реализованы. [Атомы, границы слов и setter validity/STATIC](AVM2_FTE_ATOMS.ru.md) поддержаны в данном профиле. [Навигация всего TextBlock](AVM2_FTE_BOUNDARY.ru.md) поддержана в действительном скомпонованном префиксе; зеркальные области, точное инкрементальное переиспользование и порядок исторических ошибок остаются открытыми. Полная совместимость FTE Player 10 не заявляется.
-+Явно форматированный TextElement или [однородная группа](AVM2_FTE_GROUP_LAYOUT.ru.md), горизонтальный латинский LTR либо [bidi с контекстом абзаца](AVM2_FTE_ATOMS.ru.md), штатный векторный путь без хинтинга, без отдельного базового шрифта, SpaceJustifier ([межсловной профиль](AVM2_FTE_SPACE_JUSTIFIER.ru.md), без межбуквенного растяжения), [стандартная или явная сетка с привязками](AVM2_FTE_START_TABS.ru.md); 16 384 байта UTF-8 / 4 096 скаляров Unicode на лист. Прочие смешанные параметры и встроенная графика, остальные режимы выравнивания, повороты, перенос смешанного bidi и сложный bidi, явные базовые шрифты/смещения пока не реализованы. [Атомы, границы слов и setter validity/STATIC](AVM2_FTE_ATOMS.ru.md) поддержаны в данном профиле. [Навигация всего TextBlock](AVM2_FTE_BOUNDARY.ru.md) поддержана в действительном скомпонованном префиксе; зеркальные области, точное инкрементальное переиспользование и порядок исторических ошибок остаются открытыми. Полная совместимость FTE Player 10 не заявляется.
+-Явно форматированный TextElement или [однородная группа](AVM2_FTE_GROUP_LAYOUT.ru.md), горизонтальный латинский LTR либо [bidi с контекстом абзаца](AVM2_FTE_ATOMS.ru.md), штатный векторный путь без хинтинга, без отдельного базового шрифта, SpaceJustifier ([межсловной профиль](AVM2_FTE_SPACE_JUSTIFIER.ru.md), без межбуквенного растяжения), [стандартная или явная сетка с привязками](AVM2_FTE_START_TABS.ru.md); 16 384 байта UTF-8 / 4 096 скаляров Unicode на лист. Прочие смешанные параметры и встроенная графика, остальные режимы выравнивания, повороты, перенос смешанного bidi и сложный bidi, явные базовые шрифты/смещения пока не реализованы. [Атомы, границы слов и setter validity/STATIC](AVM2_FTE_ATOMS.ru.md) поддержаны в данном профиле. [Навигация всего TextBlock](AVM2_FTE_BOUNDARY.ru.md) поддержана в действительном скомпонованном префиксе; зеркальные области, точное инкрементальное переиспользование и порядок исторических ошибок остаются открытыми. Полная совместимость FTE Player 10 не заявляется.
++Явно форматированный TextElement или [однородная группа](AVM2_FTE_GROUP_LAYOUT.ru.md), горизонтальный латинский LTR либо [bidi с контекстом абзаца](AVM2_FTE_ATOMS.ru.md), штатный векторный путь без хинтинга, без отдельного базового шрифта, SpaceJustifier ([межсловной профиль](AVM2_FTE_SPACE_JUSTIFIER.ru.md), без межбуквенного растяжения), [стандартная или явная сетка с привязками](AVM2_FTE_START_TABS.ru.md); 16 384 байта UTF-8 / 4 096 скаляров Unicode на лист. Прочие смешанные параметры и встроенная графика, остальные режимы выравнивания, повороты, сложный bidi, явные базовые шрифты/смещения пока не реализованы. [Атомы, границы слов и setter validity/STATIC](AVM2_FTE_ATOMS.ru.md) поддержаны в данном профиле. [Навигация всего TextBlock](AVM2_FTE_BOUNDARY.ru.md) поддержана в действительном скомпонованном префиксе; зеркальные области, точное инкрементальное переиспользование и порядок исторических ошибок остаются открытыми. Полная совместимость FTE Player 10 не заявляется.
  
  [Разные шрифты и размеры](AVM2_FTE_MIXED_FACES.ru.md) допустимы с общей политикой шейпинга. [Разные цвета и прозрачность](AVM2_FTE_MIXED_PAINT.ru.md) используют отдельные нативные контуры; другие смешанные политики пока открыты.
  
 diff --git a/flashVM/examples/actionscript/swf10_font_metrics/README.ru.md b/flashVM/examples/actionscript/swf10_font_metrics/README.ru.md
 --- a/flashVM/examples/actionscript/swf10_font_metrics/README.ru.md
 +++ b/flashVM/examples/actionscript/swf10_font_metrics/README.ru.md
-@@ -20,10 +20,10 @@
-     -DFVM_DEFS_FILE="$root/flashVM/cmake/profiles/text-jit.defs" \
-     -DFVM_RUFFLE_ASC_ROOT="$root/ruffle-asc" \
-     -DFVM_ENABLE_STYXRPC=OFF -DFVM_BUILD_EXAMPLES=OFF
--  for target in avm2_timeline font_fte_metrics avm2_font_metrics_device; do
-+  for target in avm2_timeline font_fte_metrics avm2_font_metrics_device text_layout_line_at; do
-     cmake --build . --target "flashvm_tests_$target" -- -j4
-   done
--  ctest --output-on-failure -R '^flashvm_tests_(font_fte_metrics|avm2_font_metrics_device)$|^flashvm_fte_bidi_source$'
-+  ctest --output-on-failure -R '^flashvm_tests_(font_fte_metrics|avm2_font_metrics_device|text_layout_line_at)$|^flashvm_fte_bidi_source$'
- )
- python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py \
-   --runner build-text/flashvm_tests_avm2_timeline --ruffle ruffle-asc --swf-version 10 \
-@@ -70,8 +70,13 @@
- RTL-строку с базовым уровнем 1. В [трассе](BidiMovie.trace.txt) четыре
- логических индекса соответствуют визуальным x = 0, 24, 12, 36; нечётные
- уровни 1 принадлежат RTL-кластерам. Для двух RTL-атомов проверяются
--границы слов визуально слева, попадания в сцене, отказ при переносе
--без изменения цепочки, и завершение полного абзаца. Тестовый CFF отображает
-+границы слов визуально слева, попадания в сцене и завершение абзаца.
-+В `checkWrapped` строка шириной 24 px потребляет два символа; следующая
-+шириной 36 px начинается нейтральным дефисом с уровнем 1 из всего абзаца.
-+CRLF занимает два UTF-16 индекса без атома. Прямой тест
-+[компоновщика](../../../tests/text_layout_line_at.cpp) сверяет глобальные
-+байтовые индексы, порядок глифов, смену ширины и отказ при разрыве CRLF
-+или UTF-8. Смешанные шрифты при переносе bidi пока не допускаются. Тестовый CFF отображает
+@@ -76,7 +76,7 @@
+ CRLF занимает два UTF-16 индекса без атома. Прямой тест
+ [компоновщика](../../../tests/text_layout_line_at.cpp) сверяет глобальные
+ байтовые индексы, порядок глифов, смену ширины и отказ при разрыве CRLF
+-или UTF-8. Смешанные шрифты при переносе bidi пока не допускаются. Тестовый CFF отображает
++или UTF-8. В `checkMixedWrapped` два шрифта 20/10 px и красный/зелёный цвет дают после переноса продвижения 12/6/6 px, но визуальный порядок зелёный/красный/зелёный. Хост сверяет три цветовых контура и реальные пиксели. Тестовый CFF отображает
  два еврейских скаляра в разные собственные геометрические контуры;
  хост проверяет пиксели и C-запросы после GC. Эти контуры не заменяют реальный
  шрифт для отображения текста. Для запуска используется CTest
@@ -855,30 +792,30 @@ diff --git a/flashVM/doc/SWF13_3D_PROGRESS.ru.md b/flashVM/doc/SWF13_3D_PROGRESS
  
  [English](SWF13_3D_PROGRESS.md) · [Роадмап R01–R55](SWF13_3D_ROADMAP.ru.md)
  
-+## 0.2631 — R08 · Перенос FTE с полным контекстом bidi
++## 0.2632 — R08 · Перенос смешанных bidi-шрифтов и красок
 +
-+Одношрифтовый компоновщик теперь разрешает уровни всего текущего абзаца,
-+но формирует только одну строку с исходными байтовыми индексами и своей
-+шириной. Начало внутри UTF-8, графемы или CRLF отвергается. Снимок атомов
-+учитывает абсолютные индексы; обязательные разделители потребляются без
-+атомов. Новые проверки [C++98](../tests/text_layout_line_at.cpp) и
-+[SWF](../examples/actionscript/swf10_font_metrics/BidiMovie.as) включают
-+нейтральный дефис после переноса, смену ширины, два абзаца и независимое
-+владение снимками. Публичный C ABI не изменён. Смешанные шрифты при
-+переносе bidi, табуляция и выравнивание при ненулевых уровнях, исторический
-+порядок атомов и точная семантика каретки остаются открыты.
++Многошрифтовый компоновщик использует абсолютные участки всего источника и
++разрешённые уровни текущего абзаца. Его независимые снимки выбирают краску
++по исходным байтам кластера, формируя контуры в визуальном порядке.
++Пример [BidiMovie](../examples/actionscript/swf10_font_metrics/BidiMovie.as)
++и [C-регрессия](../tests/avm2_fte_bidi_checks.hpp) проверяют 20/10 px,
++красный дефис между зелёными контурами, продвижения, индексы и реальные
++пиксели после GC. Действительно три цветовых записи из двух логических
++участков. Публичный C ABI не изменён. Все шрифты группы должны быть
++доступны при компоновке. Сложные политики bidi/табуляции/выравнивания,
++исторические метрики, порядок атомов и точная каретка остаются открыты.
 +
- ## 0.2630 — R08 · Полные двунаправленные абзацы FTE
+ ## 0.2631 — R08 · Перенос FTE с полным контекстом bidi
  
- Общая раскладка FriBidi/HarfBuzz предоставляет визуальный порядок
+ Одношрифтовый компоновщик теперь разрешает уровни всего текущего абзаца,
 diff --git a/flashVM/doc/SWF_HOST_LIMITS.ru.md b/flashVM/doc/SWF_HOST_LIMITS.ru.md
 --- a/flashVM/doc/SWF_HOST_LIMITS.ru.md
 +++ b/flashVM/doc/SWF_HOST_LIMITS.ru.md
-@@ -249,6 +249,8 @@
+@@ -251,6 +251,8 @@
  
- | L175 / 0.2630 | FTE допускает реальный bidi полного однострочного абзаца с сохранением визуальных позиций и уровней; логический порядок записей — явный профиль FlashVM. | Перенос/несколько абзацев, табуляция и выравнивание при ненулевых уровнях, базовые уровни выше 1 и историческая семантика порядка атомов/каретки не завершены. Локальная среда offline; проверка шрифтового профиля в CI. CMake 3.10.3 выявил вызов --build с несколькими целями; в CI и обоих туториалах заменён вызовами по одной цели. |
+ | L176 / 0.2631 | Одношрифтовый FTE использует полный контекст текущего абзаца при переносе; формирует только запрошенную строку. | Смешанные стили пока используют раскладку остатка и не допускают перенос bidi. Табуляция/выравнивание при ненулевых уровнях и историческая семантика атомов/каретки открыты. Локальная среда offline; проверка в CI. |
  
-+| L176 / 0.2631 | Одношрифтовый FTE использует полный контекст текущего абзаца при переносе; формирует только запрошенную строку. | Смешанные стили пока используют раскладку остатка и не допускают перенос bidi. Табуляция/выравнивание при ненулевых уровнях и историческая семантика атомов/каретки открыты. Локальная среда offline; проверка в CI. |
++| L177 / 0.2632 | FTE допускает перенос разношрифтовых bidi-строк с абсолютными участками краски. | Открываются все точные шрифты группы, не только текущая строка; подстановки нет. Не завершены сложные bidi/табуляция/выравнивание, исторические метрики/атомы/каретка. Локальная среда offline; CI. |
 +
  <!-- source-links:start -->
  ## Исходники / Source declarations
@@ -890,8 +827,8 @@ diff --git a/README.md b/README.md
  
  [First steps / Первые шаги](README-FIRSTSTEPS.md) · [English](README-FIRSTSTEPS.en.md)
  
--Development version **0.2630**. [Русская версия](README.ru.md).
-+Development version **0.2631**. [Русская версия](README.ru.md).
+-Development version **0.2631**. [Русская версия](README.ru.md).
++Development version **0.2632**. [Русская версия](README.ru.md).
  [Source-only builds and binary policy](docs/SOURCE-ONLY.md)
  
  
@@ -902,8 +839,8 @@ diff --git a/README.ru.md b/README.ru.md
  
  [First steps / Первые шаги](README-FIRSTSTEPS.md) · [English](README-FIRSTSTEPS.en.md)
  
--Версия разработки **0.2630**. [English](README.md).
-+Версия разработки **0.2631**. [English](README.md).
+-Версия разработки **0.2631**. [English](README.md).
++Версия разработки **0.2632**. [English](README.md).
  [Сборка из исходников и запрет бинарей в Git](docs/SOURCE-ONLY.ru.md)
  
  
@@ -914,8 +851,8 @@ diff --git a/flashVM/README.md b/flashVM/README.md
  
  [Source-only builds and binary policy](../docs/SOURCE-ONLY.md)
  
--Development version **0.2630** (see [VERSION.txt](VERSION.txt)). New commit subjects
-+Development version **0.2631** (see [VERSION.txt](VERSION.txt)). New commit subjects
+-Development version **0.2631** (see [VERSION.txt](VERSION.txt)). New commit subjects
++Development version **0.2632** (see [VERSION.txt](VERSION.txt)). New commit subjects
  start with `v<version> ` and an English description. Increase the subversion before each
  commit and append `-v<version>` before `.zip` in delivered source/Git archive names.
  
@@ -926,8 +863,8 @@ diff --git a/flashVM/README.ru.md b/flashVM/README.ru.md
  
  [Сборка из исходников и запрет бинарей в Git](../docs/SOURCE-ONLY.ru.md)
  
--Версия разработки **0.2630** ([VERSION.txt](VERSION.txt)). Текущие этапы
-+Версия разработки **0.2631** ([VERSION.txt](VERSION.txt)). Текущие этапы
+-Версия разработки **0.2631** ([VERSION.txt](VERSION.txt)). Текущие этапы
++Версия разработки **0.2632** ([VERSION.txt](VERSION.txt)). Текущие этапы
  [роудмапа](doc/ROADMAP.md) остаются открытыми; текущие доказательства и
  ограничения описаны в [приёмке](doc/RELEASE_ACCEPTANCE.md).
  
@@ -935,5 +872,5 @@ diff --git a/flashVM/VERSION.txt b/flashVM/VERSION.txt
 --- a/flashVM/VERSION.txt
 +++ b/flashVM/VERSION.txt
 @@ -1,1 +1,1 @@
--0.2630
-+0.2631
+-0.2631
++0.2632
