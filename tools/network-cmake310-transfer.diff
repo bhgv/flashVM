@@ -5,8 +5,8 @@ diff --git a/README.md b/README.md
  
  [First steps / Первые шаги](README-FIRSTSTEPS.md) · [English](README-FIRSTSTEPS.en.md)
  
--Development version **0.2628**. [Русская версия](README.ru.md).
-+Development version **0.2629**. [Русская версия](README.ru.md).
+-Development version **0.2629**. [Русская версия](README.ru.md).
++Development version **0.2630**. [Русская версия](README.ru.md).
  [Source-only builds and binary policy](docs/SOURCE-ONLY.md)
  
  
@@ -17,8 +17,8 @@ diff --git a/README.ru.md b/README.ru.md
  
  [First steps / Первые шаги](README-FIRSTSTEPS.md) · [English](README-FIRSTSTEPS.en.md)
  
--Версия разработки **0.2628**. [English](README.md).
-+Версия разработки **0.2629**. [English](README.md).
+-Версия разработки **0.2629**. [English](README.md).
++Версия разработки **0.2630**. [English](README.md).
  [Сборка из исходников и запрет бинарей в Git](docs/SOURCE-ONLY.ru.md)
  
  
@@ -29,8 +29,8 @@ diff --git a/flashVM/README.md b/flashVM/README.md
  
  [Source-only builds and binary policy](../docs/SOURCE-ONLY.md)
  
--Development version **0.2628** (see [VERSION.txt](VERSION.txt)). New commit subjects
-+Development version **0.2629** (see [VERSION.txt](VERSION.txt)). New commit subjects
+-Development version **0.2629** (see [VERSION.txt](VERSION.txt)). New commit subjects
++Development version **0.2630** (see [VERSION.txt](VERSION.txt)). New commit subjects
  start with `v<version> ` and an English description. Increase the subversion before each
  commit and append `-v<version>` before `.zip` in delivered source/Git archive names.
  
@@ -41,8 +41,8 @@ diff --git a/flashVM/README.ru.md b/flashVM/README.ru.md
  
  [Сборка из исходников и запрет бинарей в Git](../docs/SOURCE-ONLY.ru.md)
  
--Версия разработки **0.2628** ([VERSION.txt](VERSION.txt)). Текущие этапы
-+Версия разработки **0.2629** ([VERSION.txt](VERSION.txt)). Текущие этапы
+-Версия разработки **0.2629** ([VERSION.txt](VERSION.txt)). Текущие этапы
++Версия разработки **0.2630** ([VERSION.txt](VERSION.txt)). Текущие этапы
  [роудмапа](doc/ROADMAP.md) остаются открытыми; текущие доказательства и
  ограничения описаны в [приёмке](doc/RELEASE_ACCEPTANCE.md).
  
@@ -50,132 +50,290 @@ diff --git a/flashVM/VERSION.txt b/flashVM/VERSION.txt
 --- a/flashVM/VERSION.txt
 +++ b/flashVM/VERSION.txt
 @@ -1,1 +1,1 @@
--0.2628
-+0.2629
-diff --git a/flashVM/doc/PBJ_FLOAT_PLAN.md b/flashVM/doc/PBJ_FLOAT_PLAN.md
---- a/flashVM/doc/PBJ_FLOAT_PLAN.md
-+++ b/flashVM/doc/PBJ_FLOAT_PLAN.md
-@@ -70,8 +70,15 @@
-   following the [pinned Ruffle renderer](https://github.com/ruffle-rs/ruffle/blob/02ba23c03a2c777d05ccc74af0cd5d733a23aebd/render/naga-pixelbender/src/lib.rs).
-   NOT also has an [independent historical trace](https://github.com/ruffle-rs/ruffle/tree/02ba23c03a2c777d05ccc74af0cd5d733a23aebd/tests/tests/swfs/avm2/pixelbender_logicalnot).
-   For public int/bool input use [the numeric API](PBJ_NUMBER_PLAN.md).
--  XOR, vector comparisons and unlisted
--  conversions remain open. [C regression](../tests/pbj_integer.c) ·
-+  XOR (0x2f) and B2I (0x3a) admit canonical boolean cells (0 or 1)
-+  in the int bank, one to four equal-width lanes, with ordinary masks and
-+  swizzles. XOR reads the previous destination and returns 1 for unequal
-+  operands; B2I copies the canonical value. Each rejects a noncanonical
-+  operand at execution with no published output. This finite CPU profile follows
-+  the [language reference](https://www.mcjones.org/paul/PixelBenderReference.pdf)
-+  and the [pinned opcode parser](https://github.com/ruffle-rs/ruffle/blob/02ba23c03a2c777d05ccc74af0cd5d733a23aebd/render/pixel_bender/src/parser.rs);
-+  the historical raw-bool behavior is not established by those sources.
-+  Vector comparisons, ANY/ALL and unlisted conversions remain open. [C regression](../tests/pbj_integer.c) ·
-   [C tutorial](../examples/embedding/pbj_integer/README.md) ·
-   [AS3](../examples/actionscript/swf10_shader_integer/README.md).
- - Structured IF/ELSE/ENDIF and scalar SELECT. IF uses an initialized int-bank
-diff --git a/flashVM/doc/PBJ_FLOAT_PLAN.ru.md b/flashVM/doc/PBJ_FLOAT_PLAN.ru.md
---- a/flashVM/doc/PBJ_FLOAT_PLAN.ru.md
-+++ b/flashVM/doc/PBJ_FLOAT_PLAN.ru.md
-@@ -70,8 +70,15 @@
-   [закреплённому рендереру Ruffle](https://github.com/ruffle-rs/ruffle/blob/02ba23c03a2c777d05ccc74af0cd5d733a23aebd/render/naga-pixelbender/src/lib.rs).
-   Для NOT также есть [независимая историческая трасса](https://github.com/ruffle-rs/ruffle/tree/02ba23c03a2c777d05ccc74af0cd5d733a23aebd/tests/tests/swfs/avm2/pixelbender_logicalnot).
-   Для публичных int/bool-входов используйте [числовой API](PBJ_NUMBER_PLAN.ru.md).
--  XOR, векторные сравнения и прочие
--  преобразования остаются открытыми. [Регрессия C](../tests/pbj_integer.c) ·
-+  XOR (0x2f) и B2I (0x3a) допускают канонические bool-ячейки (0 или 1)
-+  в int-банке: от одного до четырёх каналов равной ширины, обычные маски
-+  и swizzle. XOR читает прежнее назначение и даёт 1 при неравенстве;
-+  B2I копирует каноническое значение. Неканонический операнд вызывает
-+  отказ при исполнении без публикации результата. Этот конечный CPU-профиль
-+  опирается на [описание языка](https://www.mcjones.org/paul/PixelBenderReference.pdf)
-+  и [закреплённый декодер команд](https://github.com/ruffle-rs/ruffle/blob/02ba23c03a2c777d05ccc74af0cd5d733a23aebd/render/pixel_bender/src/parser.rs);
-+  они не устанавливают историческое поведение сырых bool.
-+  Векторные сравнения, ANY/ALL и прочие преобразования остаются открытыми. [Регрессия C](../tests/pbj_integer.c) ·
-   [Туториал C](../examples/embedding/pbj_integer/README.ru.md) ·
-   [AS3](../examples/actionscript/swf10_shader_integer/README.ru.md).
- - Структурные IF/ELSE/ENDIF и скалярный SELECT. IF принимает
-diff --git a/flashVM/doc/PBJ_NUMBER_PLAN.md b/flashVM/doc/PBJ_NUMBER_PLAN.md
---- a/flashVM/doc/PBJ_NUMBER_PLAN.md
-+++ b/flashVM/doc/PBJ_NUMBER_PLAN.md
-@@ -24,6 +24,8 @@
+-0.2629
++0.2630
+diff --git a/flashVM/cmake/tests/Programs.cmake b/flashVM/cmake/tests/Programs.cmake
+--- a/flashVM/cmake/tests/Programs.cmake
++++ b/flashVM/cmake/tests/Programs.cmake
+@@ -212,6 +212,20 @@
+     endforeach()
+ endif()
  
- The [preparation poll](PBJ_PREPARE_POLL.md) can interrupt compile and padding passes with the same transactional plan ownership as the original entry.
- 
-+Raw bool inputs are not normalized at the API boundary. The finite CPU [XOR/B2I profile](PBJ_FLOAT_PLAN.md) validates canonical 0/1 only when those instructions execute; a noncanonical operand refuses the current sample without publishing it.
++# EN: Compile the font-registered bidi SWF from source and test both engines.
++# RU: Собрать bidi SWF со шрифтом из исходников и проверить оба движка.
++if(FVM_BUILD_TESTS AND FVM_ENABLE_FONTS AND FVM_ENABLE_JIT AND
++   FVM_RUFFLE_ASC_ROOT AND NOT CMAKE_CROSSCOMPILING)
++    find_package(PythonInterp 3 REQUIRED)
++    add_test(NAME flashvm_fte_bidi_source
++        COMMAND "${PYTHON_EXECUTABLE}"
++            "${PROJECT_SOURCE_DIR}/tests/fixtures/avm2/swf10/run_asc_trace.py"
++            --runner "$<TARGET_FILE:flashvm_tests_avm2_font_metrics_device>"
++            --ruffle "${FVM_RUFFLE_ASC_ROOT}" --swf-version 10
++            "${PROJECT_SOURCE_DIR}/examples/actionscript/swf10_font_metrics/BidiMovie.as")
++    set_tests_properties(flashvm_fte_bidi_source PROPERTIES TIMEOUT 300)
++endif()
 +
- <!-- source-links:start -->
- ## Исходники / Source declarations
+ if(FVM_BUILD_EXAMPLES OR FVM_EXAMPLE_SDL3_GPU OR FVM_EXAMPLE_CLUTTER3D OR FVM_EXAMPLE_LINUX_FB)
+     add_subdirectory(examples/frontends)
+ endif()
+diff --git a/flashVM/doc/AVM2_FTE_ATOMS.md b/flashVM/doc/AVM2_FTE_ATOMS.md
+--- a/flashVM/doc/AVM2_FTE_ATOMS.md
++++ b/flashVM/doc/AVM2_FTE_ATOMS.md
+@@ -19,10 +19,10 @@
+ | `getAtomTextBlockEndIndex(atomIndex:int):int` | Exclusive UTF-16 end in the block. |
+ | `getAtomIndexAtCharIndex(charIndex:int):int` | Matching atom, or −1 for a character outside the stored shaped span (including hard breaks). |
+ | `getAtomIndexAtPoint(stageX:Number, stageY:Number):int` | Stage-coordinate hit in a logical box using the native inverse 2D/spatial projection. Half-open rectangles, zero-width atoms do not hit. Singular projection, nonfinite point and outside return −1. |
+-| `getAtomBidiLevel(atomIndex:int):int` | Actual admitted level 0; the compositor rejects nonzero levels. |
++| `getAtomBidiLevel(atomIndex:int):int` | Actual resolved glyph-cluster embedding level. |
+ | `getAtomTextRotation(atomIndex:int):String` | Resolved rotate0 in the admitted horizontal profile. |
+ | `getAtomGraphic(atomIndex:int):DisplayObject` | Null in this character-only profile, which rejects GraphicElement. |
+-| `getAtomWordBoundaryOnLeft(atomIndex:int):Boolean` | Word boundary at the atom start in the full leaf. The first atom of a wrapped line need not begin a word. |
++| `getAtomWordBoundaryOnLeft(atomIndex:int):Boolean` | Word boundary on the visual left: logical start for even levels, logical end for odd levels. The first atom of a wrapped LTR line need not begin a word. |
  
-diff --git a/flashVM/doc/PBJ_NUMBER_PLAN.ru.md b/flashVM/doc/PBJ_NUMBER_PLAN.ru.md
---- a/flashVM/doc/PBJ_NUMBER_PLAN.ru.md
-+++ b/flashVM/doc/PBJ_NUMBER_PLAN.ru.md
-@@ -24,6 +24,8 @@
+ Invalid atom indices raise RangeError. STATIC rejects atom queries and atomCount with Error. Ordinary invalid and user-invalid lines keep their old atom and contour snapshots until replaced or frozen. Querying the old snapshot does not claim that it matches edited content. Rectangle values are new objects; modifying one never changes the snapshot. No GTK/system font search dependency is added.
  
- [Опрос подготовки](PBJ_PREPARE_POLL.ru.md) прерывает компиляцию и анализ дополнения с прежним транзакционным владением планом.
+@@ -32,13 +32,35 @@
  
-+Сырые bool на границе API не нормализуются. Конечный CPU-профиль [XOR/B2I](PBJ_FLOAT_PLAN.ru.md) проверяет канонические 0/1 только при вычислении этих команд; неканонический операнд вызывает отказ без публикации текущего отсчёта.
+ Setting static detaches the line, clears block and neighbor links, drops its atom metadata and invalidates any remaining suffix. The line's original native contours, display transform, guest children and userData remain, allowing persistent scene decoration without paragraph or atom ownership. A static line cannot change validity again. Null labels and forbidden transitions raise ArgumentError. Native work/resource errors propagate separately. Guest children can now be added/removed using ordinary DisplayObjectContainer methods; TextLine still has no public graphics pen.
+ 
++## Bidirectional complete lines
 +
- <!-- source-links:start -->
- ## Исходники / Source declarations
++The common FriBidi/HarfBuzz layout supplies glyphs in visual order and
++their resolved levels. For a complete paragraph in one line, the atom
++snapshot collects visual pen intervals, then enumerates their logical UTF-16
++ranges; visual positions are not inferred by reversing characters. In
++the native FlashVM profile rows have logical order even when x decreases.
++Word-boundary-on-left uses the logical end for odd levels. Clusters must
++remain contiguous in visual order and at one resolved level; a grapheme
++split between clusters can merge only with adjacent geometry and a common
++level. A nonzero-level paragraph that wraps, contains a tab or a hard
++separator, or is entered at a nonzero offset remains unsupported. A
++nonzero base level uses the same composer with explicit RTL base direction.
++Historical Player atom ordering and exact caret semantics in bidi are
++not yet independently established.
++
++[Source-only bidi tutorial](../examples/actionscript/swf10_font_metrics/BidiMovie.as)
++checks mixed directions, real logical ranges, visual hit tests and rollback
++on a requested wrap; [host checks](../tests/avm2_fte_bidi_checks.hpp)
++repeat C queries after GC and verify independently owned contour pixels.
++
+ ## Internal C90 entry points
+ 
+ Include [fte_atoms.h](../src/avm2/fte_atoms.h) and [fte_line_chain.h](../src/avm2/fte_line_chain.h). These remain internal APIs. The interpreter and native JIT adapters use them; do not export them as a stable embedding ABI yet.
+ 
+ - `fvm_fte_compose_line_atoms(context, movie, element, start, width, fit, out, atoms)`: equivalent to the [detached line compositor](AVM2_FTE_LINE_LAYOUT.md), adding the caller-owned `FVM_FTEAtomTable *` output. Borrow rooted same-context input on the owner thread. Outputs must be unused storage; success with a composed line transfers two independently owned results. Complete/insufficient width transfer neither handle. Failures leave both outputs unchanged. No guest callbacks or scene writes. An atom snapshot rejects a start within a full-source grapheme even if it is at a scalar boundary.
++- `fvm_fte_compose_line_bidi(context, movie, element, start, width, fit, base_level, out, atoms)`: explicit paragraph base level 0 or 1; ownership and transactional contract match compose_line_atoms. See complete-line admission above.
+ - `fvm_fte_atom_table_count(table)`, `fvm_fte_atom_table_get(table, index, out)`, `fvm_fte_atom_table_destroy(table)`: count (null yields zero), copy one row by index or destroy owned table (null allowed). Independent of the VM, immutable readers may share it until release. Dispose the line layout separately with [fvm_fte_line_layout_dispose](AVM2_FTE_MIXED_PAINT.md#native-c90-api).
+-- `fvm_fte_line_atom_count(context, line, out)` and `fvm_fte_line_atom(context, line, index, out)`: borrow rooted owner-local line; return count or copy a logical atom. [`FVM_FTEAtom`](../src/avm2/fte_atoms.h#L16) holds begin/end, x/y, width/height and word_boundary (0 or 1).
++- `fvm_fte_line_atom_count(context, line, out)` and `fvm_fte_line_atom(context, line, index, out)`: borrow rooted owner-local line; return count or copy a logical atom. [`FVM_FTEAtom`](../src/avm2/fte_atoms.h#L16) holds begin/end, x/y, width/height, word_boundary (0 or 1), and resolved bidi_level.
+ - `fvm_fte_line_atom_at_char(context, line, index, out)` and `fvm_fte_line_atom_at_point(context, line, stage_x, stage_y, out)`: use counted UTF-16 index or Stage pixels. [FVM_OK](../include/flashvm/flashvm.h#L44) sets a signed index or −1 for a miss. Budgeted work, no guest callbacks.
+ - `fvm_fte_set_line_validity(context, line, value)`: borrow rooted local line and counted String; copy non-context labels before publishing. See transitions above. [FVM_OK](../include/flashvm/flashvm.h#L44) updates line and block links consistently.
+ 
+@@ -46,7 +68,7 @@
+ 
+ ## Limits and related sources
+ 
+-This series admits an explicit LTR leaf or [homogeneous group](AVM2_FTE_GROUP_LAYOUT.md) with one font, not general multi-run FTE. Exact historical atom bounds (ink vs logical coverage), end-index behavior, line reuse and validity/error sequencing require a historical runtime oracle. No fake atom data for mixed content, no full possiblyInvalid/recreateTextLine reuse, no inline graphic or event mirror, [TextBlock-wide navigation](AVM2_FTE_BOUNDARY.md) covers the valid composed prefix. Font support is required for composition, but no new optional font dependency is introduced.
++The LTR profile admits an explicit leaf or [homogeneous group](AVM2_FTE_GROUP_LAYOUT.md); nonzero bidi levels are also admitted for a complete one-line paragraph with no tabs or justification. Exact historical atom bounds (ink vs logical coverage), end-index behavior, line reuse and validity/error sequencing require a historical runtime oracle. No fake atom data for mixed content, no full possiblyInvalid/recreateTextLine reuse, no inline graphic or event mirror, [TextBlock-wide navigation](AVM2_FTE_BOUNDARY.md) covers the valid composed prefix. Font support is required for composition, but no new optional font dependency is introduced.
+ 
+ [Mixed font faces and sizes](AVM2_FTE_MIXED_FACES.md) are admitted with common shaping policy. [Mixed colors and opacity](AVM2_FTE_MIXED_PAINT.md) use distinct native paint paths; other mixed policies remain open.
+ 
+diff --git a/flashVM/doc/AVM2_FTE_ATOMS.ru.md b/flashVM/doc/AVM2_FTE_ATOMS.ru.md
+--- a/flashVM/doc/AVM2_FTE_ATOMS.ru.md
++++ b/flashVM/doc/AVM2_FTE_ATOMS.ru.md
+@@ -19,10 +19,10 @@
+ | `getAtomTextBlockEndIndex(atomIndex:int):int` | Исключительный конец UTF-16 в блоке. |
+ | `getAtomIndexAtCharIndex(charIndex:int):int` | Соответствующий атом либо −1 для символа вне сохранённого сформированного диапазона (включая жёсткие переводы строки). |
+ | `getAtomIndexAtPoint(stageX:Number, stageY:Number):int` | Попадание точки сцены в логический прямоугольник с нативным обратным 2D/пространственным преобразованием. Полуоткрытые прямоугольники; нулевая ширина не попадает. Сингулярная проекция, неконечная точка и промах дают −1. |
+-| `getAtomBidiLevel(atomIndex:int):int` | Реальный допущенный уровень 0; компоновщик отклоняет ненулевые уровни. |
++| `getAtomBidiLevel(atomIndex:int):int` | Реальный разрешённый уровень вложенности кластера. |
+ | `getAtomTextRotation(atomIndex:int):String` | Определённый rotate0 в допущенном горизонтальном профиле. |
+ | `getAtomGraphic(atomIndex:int):DisplayObject` | Null в символьном профиле, отклоняющем GraphicElement. |
+-| `getAtomWordBoundaryOnLeft(atomIndex:int):Boolean` | Граница слова в начале атома полного листа. Первый атом после переноса не обязан начинать слово. |
++| `getAtomWordBoundaryOnLeft(atomIndex:int):Boolean` | Граница слова визуально слева: логическое начало при чётном уровне, логический конец при нечётном. Первый атом перенесённой LTR-строки не обязательно начинает слово. |
+ 
+ Неверные индексы атома вызывают RangeError. STATIC отклоняет запросы атомов и atomCount с Error. Обычные недействительные и пользовательски недействительные строки сохраняют прежние снимки атомов и контуров до замены или фиксации. Запрос старого снимка не означает соответствия отредактированному содержимому. Rectangle — новые объекты; изменение не меняет снимок. Зависимость от GTK или поиска системных шрифтов не добавлена.
+ 
+@@ -32,13 +32,35 @@
+ 
+ Присваивание static отсоединяет строку, очищает ссылки на блок/соседей, удаляет метаданные атомов и инвалидирует оставшийся хвост. Первоначальные нативные контуры, преобразование сцены, гостевые дети и userData сохраняются: строка может служить постоянным украшением без владения абзацем или атомами. Состояние static нельзя изменить. Null и запрещённые переходы вызывают ArgumentError. Нативные ошибки ресурсов/работы передаются отдельно. Добавление/удаление гостевых детей теперь работает обычными методами DisplayObjectContainer; публичного пера graphics у TextLine по-прежнему нет.
+ 
++## Полные двунаправленные строки
++
++Общий движок FriBidi/HarfBuzz выдаёт глифы в визуальном порядке и
++их разрешённые уровни вложенности. Для полного абзаца в одной строке
++снимок атомов собирает визуальные интервалы пера, затем перечисляет
++логические диапазоны UTF-16; позиции не выводятся из простого разворота
++символов. В нативном профиле FlashVM записи идут логически, даже когда x
++убывает. Граница слова визуально слева для нечётного уровня относится
++к логическому концу. Кластер должен быть непрерывным визуально и иметь
++один уровень; разделённая графема сливается только при смежной геометрии
++и одинаковом уровне. Абзац с ненулевыми уровнями, переносом, табуляцией,
++обязательным разделителем или ненулевым начальным смещением пока не допускается.
++Ненулевой базовый уровень использует тот же компоновщик с направлением RTL.
++Точный порядок атомов и семантика каретки исторического Player при bidi
++ещё не подтверждены независимым эталоном.
++
++[Туториал bidi из исходников](../examples/actionscript/swf10_font_metrics/BidiMovie.as)
++проверяет смешанные направления, логические диапазоны, визуальный hit-test
++и откат при переносе; [проверки хоста](../tests/avm2_fte_bidi_checks.hpp)
++повторяют C-запросы после GC и проверяют пиксели независимого контура.
++
+ ## Внутренние входы C90
+ 
+ Подключить [fte_atoms.h](../src/avm2/fte_atoms.h) и [fte_line_chain.h](../src/avm2/fte_line_chain.h). Это внутренние API. Их используют интерпретатор и нативный JIT; пока не экспортировать как стабильный ABI встраивания.
+ 
+ - `fvm_fte_compose_line_atoms(context, movie, element, start, width, fit, out, atoms)`: эквивалент [независимого компоновщика](AVM2_FTE_LINE_LAYOUT.ru.md), добавляет принадлежащую вызывающему таблицу `FVM_FTEAtomTable *`. Заимствовать удерживаемый вход одного контекста в потоке владельца. Свободная память выходов; успех со строкой передаёт два независимо принадлежащих результата. Завершение/недостаток ширины не передают дескрипторов. При ошибке оба выхода неизменны. Без гостевых вызовов и изменения сцены. Независимый снимок атомов отклоняет начало внутри графемы полного исходного текста, даже если индекс лежит на границе скаляра.
++- `fvm_fte_compose_line_bidi(context, movie, element, start, width, fit, base_level, out, atoms)`: явный базовый уровень 0 или 1; владение и транзакционный контракт как у compose_line_atoms. Допуск полного абзаца описан выше.
+ - `fvm_fte_atom_table_count(table)`, `fvm_fte_atom_table_get(table, index, out)`, `fvm_fte_atom_table_destroy(table)`: число (null даёт ноль), копия одной записи или освобождение своей таблицы (null допустим). Без VM, допустимы параллельные читатели до освобождения. Раскладку освобождать отдельно через [fvm_fte_line_layout_dispose](AVM2_FTE_MIXED_PAINT.ru.md#нативный-api-c90).
+-- `fvm_fte_line_atom_count(context, line, out)` и `fvm_fte_line_atom(context, line, index, out)`: заимствовать удерживаемую строку владельца; вернуть количество или копию атома. [`FVM_FTEAtom`](../src/avm2/fte_atoms.h#L16) содержит begin/end, x/y, width/height и word_boundary (0 или 1).
++- `fvm_fte_line_atom_count(context, line, out)` и `fvm_fte_line_atom(context, line, index, out)`: заимствовать удерживаемую строку владельца; вернуть количество или копию атома. [`FVM_FTEAtom`](../src/avm2/fte_atoms.h#L16) содержит begin/end, x/y, width/height word_boundary (0 или 1) и разрешённый bidi_level.
+ - `fvm_fte_line_atom_at_char(context, line, index, out)` и `fvm_fte_line_atom_at_point(context, line, stage_x, stage_y, out)`: индекс UTF-16 или пиксели сцены. [FVM_OK](../include/flashvm/flashvm.h#L44) задаёт знаковый индекс либо −1 при промахе. Учёт бюджета, без гостевых вызовов.
+ - `fvm_fte_set_line_validity(context, line, value)`: заимствовать удерживаемую локальную строку и String с длиной; перед публикацией скопировать метку из памяти вне контекста. Переходы описаны выше. [FVM_OK](../include/flashvm/flashvm.h#L44) согласованно меняет связи строки/блока.
+ 
+@@ -46,7 +68,7 @@
+ 
+ ## Ограничения и исходники
+ 
+-Серия допускает явный LTR-лист или [однородную группу](AVM2_FTE_GROUP_LAYOUT.ru.md) с одним шрифтом, а не общий FTE со смешанными участками. Точные исторические габариты атомов (контуры или логическая область), семантику конца индекса, переиспользование строк и порядок validity/ошибок нужно сверять с исторической средой. Нет фиктивных данных атомов смешанного содержимого, полного переиспользования possiblyInvalid/recreateTextLine, встроенной графики, зеркальных событий; [навигация всего TextBlock](AVM2_FTE_BOUNDARY.ru.md) поддержана в действительном скомпонованном префиксе. Для компоновки нужен FONTS, новая опциональная зависимость не вводится.
++Профиль LTR допускает явный лист или [однородную группу](AVM2_FTE_GROUP_LAYOUT.ru.md); ненулевые bidi-уровни допущены для полного абзаца в одной строке без табуляции и выравнивания. Точные исторические габариты атомов (контуры или логическая область), семантику конца индекса, переиспользование строк и порядок validity/ошибок нужно сверять с исторической средой. Нет фиктивных данных атомов смешанного содержимого, полного переиспользования possiblyInvalid/recreateTextLine, встроенной графики, зеркальных событий; [навигация всего TextBlock](AVM2_FTE_BOUNDARY.ru.md) поддержана в действительном скомпонованном префиксе. Для компоновки нужен FONTS, новая опциональная зависимость не вводится.
+ 
+ [Разные шрифты и размеры](AVM2_FTE_MIXED_FACES.ru.md) допустимы с общей политикой шейпинга. [Разные цвета и прозрачность](AVM2_FTE_MIXED_PAINT.ru.md) используют отдельные нативные контуры; другие смешанные политики пока открыты.
+ 
+diff --git a/flashVM/doc/AVM2_FTE_LINE_LAYOUT.md b/flashVM/doc/AVM2_FTE_LINE_LAYOUT.md
+--- a/flashVM/doc/AVM2_FTE_LINE_LAYOUT.md
++++ b/flashVM/doc/AVM2_FTE_LINE_LAYOUT.md
+@@ -70,7 +70,7 @@
+ 
+ ## Admitted profile and remaining work
+ 
+-- One explicit format in a TextElement or [homogeneous group](AVM2_FTE_GROUP_LAYOUT.md), one exact face; horizontal roman baseline, LTR level-zero glyphs, common/none optional ligatures, on/off kerning, default tracking and baseline shifts, locale-driven shaping, and [default 36 px or explicit aligned tab grid](AVM2_FTE_START_TABS.md). Outlines use the existing unhinted vector pipeline; no claim of pixel equivalence to Adobe's CFF grid fitting.
++- One explicit format in a TextElement or [homogeneous group](AVM2_FTE_GROUP_LAYOUT.md), one exact face; horizontal roman baseline, LTR or [complete one-line bidi paragraph](AVM2_FTE_ATOMS.md), common/none optional ligatures, on/off kerning, default tracking and baseline shifts, locale-driven shaping, and [default 36 px or explicit aligned tab grid](AVM2_FTE_START_TABS.md). Outlines use the existing unhinted vector pipeline; no claim of pixel equivalence to Adobe's CFF grid fitting.
+ - The complete leaf is bounded to 16,384 UTF-8 bytes / 4,096 Unicode scalars. Lone surrogates, split boundaries, unsupported layout and formatting reject instead of inserting fake glyphs. Composition uses a bounded layout of the remaining suffix before copying line zero; it is not an incremental paragraph cache.
+ - [TextLine and block chain](AVM2_SWF10_TEXT_LINE.md) use the compositor; [atom and word snapshots](AVM2_FTE_ATOMS.md) now derive from the same shaped layout. Block-wide navigation and homogeneous group composition are available; next: mixed formats, inline graphics, complex profiles and mirrors.
+ - [SpaceJustifier](AVM2_FTE_SPACE_JUSTIFIER.md) uses the same composer for allButLast/allIncludingLast with admitted mixed font/paint spans and explicit breaks, without tabs.
+diff --git a/flashVM/doc/AVM2_FTE_LINE_LAYOUT.ru.md b/flashVM/doc/AVM2_FTE_LINE_LAYOUT.ru.md
+--- a/flashVM/doc/AVM2_FTE_LINE_LAYOUT.ru.md
++++ b/flashVM/doc/AVM2_FTE_LINE_LAYOUT.ru.md
+@@ -70,7 +70,7 @@
+ 
+ ## Допущенный профиль и оставшиеся работы
+ 
+-- Явно форматированный TextElement или [однородная группа](AVM2_FTE_GROUP_LAYOUT.ru.md), один точный шрифт; горизонтальная латинская базовая линия, уровень глифов LTR 0, необязательные лигатуры common/none, кернинг on/off, трекинг и смещение базовой линии по умолчанию, шейпинг с локалью и [табуляция START/CENTER/END/DECIMAL](AVM2_FTE_START_TABS.ru.md) с шагом 36 px или явными позициями. Контуры используют существующий векторный конвейер без хинтинга; попиксельное совпадение с Adobe CFF grid fitting не заявляется.
++- Явно форматированный TextElement или [однородная группа](AVM2_FTE_GROUP_LAYOUT.ru.md), один точный шрифт; горизонтальная латинская базовая линия, LTR или [полный однострочный bidi-абзац](AVM2_FTE_ATOMS.ru.md), необязательные лигатуры common/none, кернинг on/off, трекинг и смещение базовой линии по умолчанию, шейпинг с локалью и [табуляция START/CENTER/END/DECIMAL](AVM2_FTE_START_TABS.ru.md) с шагом 36 px или явными позициями. Контуры используют существующий векторный конвейер без хинтинга; попиксельное совпадение с Adobe CFF grid fitting не заявляется.
+ - Лист ограничен 16 384 байтами UTF-8 / 4 096 скалярами Unicode. Одиночные суррогаты, разорванные границы и неподдержанные раскладка/форматирование отклоняются вместо поддельных глифов. Ограниченная раскладка остатка копирует строку 0; инкрементального кэша абзаца пока нет.
+ - [TextLine и цепочка блока](AVM2_SWF10_TEXT_LINE.ru.md) используют компоновщик; [атомы и границы слов](AVM2_FTE_ATOMS.ru.md) теперь выделяются из той же сформированной раскладки. Навигация всего блока и однородные группы поддержаны; далее: смешанные форматы, графика, сложные профили и зеркала.
+ - [SpaceJustifier](AVM2_FTE_SPACE_JUSTIFIER.ru.md) использует тот же компоновщик; режимы allButLast/allIncludingLast допустимы для допустимых шрифтовых и цветовых участков с обязательными разрывами, без табуляции.
+diff --git a/flashVM/doc/AVM2_SWF10_TEXT_BLOCK.md b/flashVM/doc/AVM2_SWF10_TEXT_BLOCK.md
+--- a/flashVM/doc/AVM2_SWF10_TEXT_BLOCK.md
++++ b/flashVM/doc/AVM2_SWF10_TEXT_BLOCK.md
+@@ -21,7 +21,7 @@
+ | textJustifier | TextJustifier | Read/write: independent configuration copy. Constructor null selects SpaceJustifier("en"). |
+ | lineRotation | String | Read/write: rotate0, rotate90, rotate180, rotate270. |
+ | baselineZero | String | Read/write: named non-relative baseline. |
+-| bidiLevel | int | Read/write: nonnegative embedding level. |
++| bidiLevel | int | Read/write: nonnegative embedding level; composition accepts 0 or 1, nonzero resolved levels in a [complete one-line paragraph](AVM2_FTE_ATOMS.md). |
+ | applyNonLinearFontScaling | Boolean | Read/write: requested scaling policy. |
+ | baselineFontDescription | FontDescription | Read/write: retained descriptor or null. |
+ | baselineFontSize | Number | Read/write: nonnegative pixel size. |
+diff --git a/flashVM/doc/AVM2_SWF10_TEXT_BLOCK.ru.md b/flashVM/doc/AVM2_SWF10_TEXT_BLOCK.ru.md
+--- a/flashVM/doc/AVM2_SWF10_TEXT_BLOCK.ru.md
++++ b/flashVM/doc/AVM2_SWF10_TEXT_BLOCK.ru.md
+@@ -21,7 +21,7 @@
+ | textJustifier | TextJustifier | Чтение/запись: независимая копия настроек. Null в конструкторе выбирает SpaceJustifier("en"). |
+ | lineRotation | String | Чтение/запись: rotate0, rotate90, rotate180, rotate270. |
+ | baselineZero | String | Чтение/запись: именованная базовая линия (не useDominantBaseline). |
+-| bidiLevel | int | Чтение/запись: неотрицательный уровень вложения. |
++| bidiLevel | int | Чтение/запись: неотрицательный уровень вложения; компоновка принимает 0 или 1, ненулевые уровни в [полном однострочном абзаце](AVM2_FTE_ATOMS.ru.md). |
+ | applyNonLinearFontScaling | Boolean | Чтение/запись: запрошенная политика масштабирования. |
+ | baselineFontDescription | FontDescription | Чтение/запись: удерживаемое описание или null. |
+ | baselineFontSize | Number | Чтение/запись: неотрицательный размер в пикселях. |
+diff --git a/flashVM/doc/AVM2_SWF10_TEXT_LINE.md b/flashVM/doc/AVM2_SWF10_TEXT_LINE.md
+--- a/flashVM/doc/AVM2_SWF10_TEXT_LINE.md
++++ b/flashVM/doc/AVM2_SWF10_TEXT_LINE.md
+@@ -56,7 +56,7 @@
+ 
+ ## Boundaries
+ 
+-An explicit TextElement or [homogeneous group](AVM2_FTE_GROUP_LAYOUT.md), horizontal roman LTR level zero, default unhinted scaling path, no custom baseline font, SpaceJustifier ([interword profile](AVM2_FTE_SPACE_JUSTIFIER.md), no letter spacing), [default or explicit aligned tabs](AVM2_FTE_START_TABS.md); 16,384 UTF-8 bytes / 4,096 Unicode scalars per leaf. Other mixed policies and inline graphics, remaining justification modes, rotations, complex bidi, explicit baseline/font overrides remain unimplemented. [Atom queries, word boundaries and validity setter/STATIC](AVM2_FTE_ATOMS.md) are implemented for the admitted profile. [TextBlock-wide boundary navigation](AVM2_FTE_BOUNDARY.md) is available for valid composed coverage; mirror regions, exact incremental reuse and historical error ordering remain open. No claim of full Player 10 FTE compatibility.
++An explicit TextElement or [homogeneous group](AVM2_FTE_GROUP_LAYOUT.md), horizontal roman LTR or [complete one-line bidi paragraph](AVM2_FTE_ATOMS.md), default unhinted scaling path, no custom baseline font, SpaceJustifier ([interword profile](AVM2_FTE_SPACE_JUSTIFIER.md), no letter spacing), [default or explicit aligned tabs](AVM2_FTE_START_TABS.md); 16,384 UTF-8 bytes / 4,096 Unicode scalars per leaf. Other mixed policies and inline graphics, remaining justification modes, rotations, wrapped and complex bidi, explicit baseline/font overrides remain unimplemented. [Atom queries, word boundaries and validity setter/STATIC](AVM2_FTE_ATOMS.md) are implemented for the admitted profile. [TextBlock-wide boundary navigation](AVM2_FTE_BOUNDARY.md) is available for valid composed coverage; mirror regions, exact incremental reuse and historical error ordering remain open. No claim of full Player 10 FTE compatibility.
+ 
+ [Mixed font faces and sizes](AVM2_FTE_MIXED_FACES.md) are admitted with common shaping policy. [Mixed colors and opacity](AVM2_FTE_MIXED_PAINT.md) use distinct native paint paths; other mixed policies remain open.
+ 
+diff --git a/flashVM/doc/AVM2_SWF10_TEXT_LINE.ru.md b/flashVM/doc/AVM2_SWF10_TEXT_LINE.ru.md
+--- a/flashVM/doc/AVM2_SWF10_TEXT_LINE.ru.md
++++ b/flashVM/doc/AVM2_SWF10_TEXT_LINE.ru.md
+@@ -56,7 +56,7 @@
+ 
+ ## Границы
+ 
+-Явно форматированный TextElement или [однородная группа](AVM2_FTE_GROUP_LAYOUT.ru.md), горизонтальный латинский LTR уровень ноль, штатный векторный путь без хинтинга, без отдельного базового шрифта, SpaceJustifier ([межсловной профиль](AVM2_FTE_SPACE_JUSTIFIER.ru.md), без межбуквенного растяжения), [стандартная или явная сетка с привязками](AVM2_FTE_START_TABS.ru.md); 16 384 байта UTF-8 / 4 096 скаляров Unicode на лист. Прочие смешанные параметры и встроенная графика, остальные режимы выравнивания, повороты, сложный bidi, явные базовые шрифты/смещения пока не реализованы. [Атомы, границы слов и setter validity/STATIC](AVM2_FTE_ATOMS.ru.md) поддержаны в данном профиле. [Навигация всего TextBlock](AVM2_FTE_BOUNDARY.ru.md) поддержана в действительном скомпонованном префиксе; зеркальные области, точное инкрементальное переиспользование и порядок исторических ошибок остаются открытыми. Полная совместимость FTE Player 10 не заявляется.
++Явно форматированный TextElement или [однородная группа](AVM2_FTE_GROUP_LAYOUT.ru.md), горизонтальный латинский LTR либо [полный однострочный bidi-абзац](AVM2_FTE_ATOMS.ru.md), штатный векторный путь без хинтинга, без отдельного базового шрифта, SpaceJustifier ([межсловной профиль](AVM2_FTE_SPACE_JUSTIFIER.ru.md), без межбуквенного растяжения), [стандартная или явная сетка с привязками](AVM2_FTE_START_TABS.ru.md); 16 384 байта UTF-8 / 4 096 скаляров Unicode на лист. Прочие смешанные параметры и встроенная графика, остальные режимы выравнивания, повороты, перенос bidi и сложный bidi, явные базовые шрифты/смещения пока не реализованы. [Атомы, границы слов и setter validity/STATIC](AVM2_FTE_ATOMS.ru.md) поддержаны в данном профиле. [Навигация всего TextBlock](AVM2_FTE_BOUNDARY.ru.md) поддержана в действительном скомпонованном префиксе; зеркальные области, точное инкрементальное переиспользование и порядок исторических ошибок остаются открытыми. Полная совместимость FTE Player 10 не заявляется.
+ 
+ [Разные шрифты и размеры](AVM2_FTE_MIXED_FACES.ru.md) допустимы с общей политикой шейпинга. [Разные цвета и прозрачность](AVM2_FTE_MIXED_PAINT.ru.md) используют отдельные нативные контуры; другие смешанные политики пока открыты.
  
 diff --git a/flashVM/doc/SWF13_3D_PROGRESS.md b/flashVM/doc/SWF13_3D_PROGRESS.md
 --- a/flashVM/doc/SWF13_3D_PROGRESS.md
 +++ b/flashVM/doc/SWF13_3D_PROGRESS.md
-@@ -4,6 +4,21 @@
+@@ -4,6 +4,23 @@
  
  [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
  
-+## 0.2629 — R08 · Canonical boolean XOR and B2I instructions
++## 0.2630 — R08 · Bidirectional FTE complete paragraphs
 +
-+The private typed C90 decoder and evaluator now admit XOR and B2I
-+for canonical bool cells in the int bank. Each supports scalar and vector
-+masks, initialized reads and overlapping source/destination with snapshot
-+semantics. The C regression covers the full XOR truth table, bank errors,
-+aliased swizzles and late lane failure without partial publication.
-+The [numeric C tutorial](../examples/embedding/pbj_number/README.md)
-+converts the comparison result via B2I; the
-+[SWF 10 ShaderJob tutorial](../examples/actionscript/swf10_shader_number/README.md)
-+exercises changed uniform values and target preservation. The public ABI is
-+unchanged. Historical noncanonical XOR/B2I and vector reductions remain
-+open; this is a documented finite CPU profile. The local executor remains
-+offline; native CI validates the candidate.
++The shared FriBidi/HarfBuzz layout supplies visual glyph order and
++embedding levels instead of assuming LTR. The detached atom table and
++managed numeric rows retain actual levels, logical UTF-16 ranges, visual
++pen positions and the direction-sensitive word boundary on the left.
++A base level of 1 uses the same composer with RTL direction. Complete
++one-line paragraphs with no tabs/justification are admitted; wrapped
++bidi needs full paragraph context across calls and is still refused.
++The [new source-only SWF](../examples/actionscript/swf10_font_metrics/BidiMovie.as)
++and [C regression](../tests/avm2_fte_bidi_checks.hpp) check mixed levels,
++logical ranges, visual hit tests, chain rollback and actual contour pixels
++after GC. The fixture font gains two codepoint mappings to existing
++original shapes, not a binary resource. The optional source CTest runs
++both ASC variants and execution modes. Historical ordering and caret
++equivalence remain open. Local executor remains unavailable.
 +
- ## 0.2628 — R08 · Immutable PBJ directory summary
+ ## 0.2629 — R08 · Canonical boolean XOR and B2I instructions
  
- The directory fill pass retains the last output index and IF/SELECT
+ The private typed C90 decoder and evaluator now admit XOR and B2I
 diff --git a/flashVM/doc/SWF13_3D_PROGRESS.ru.md b/flashVM/doc/SWF13_3D_PROGRESS.ru.md
 --- a/flashVM/doc/SWF13_3D_PROGRESS.ru.md
 +++ b/flashVM/doc/SWF13_3D_PROGRESS.ru.md
-@@ -4,6 +4,21 @@
+@@ -4,6 +4,23 @@
  
  [English](SWF13_3D_PROGRESS.md) · [Роадмап R01–R55](SWF13_3D_ROADMAP.ru.md)
  
-+## 0.2629 — R08 · XOR и B2I для канонических bool
++## 0.2630 — R08 · Полные двунаправленные абзацы FTE
 +
-+Общий типизированный декодер и исполнитель C90 допускают XOR и B2I
-+для канонических bool-ячеек int-банка. Поддержаны скалярные и векторные
-+маски, проверка инициализации и совмещённые операнды со снимком до записи.
-+Регрессия C охватывает таблицу истинности XOR, неверные банки,
-+самоперестановку каналов и поздний отказ без частичной публикации.
-+[Числовой туториал C](../examples/embedding/pbj_number/README.ru.md)
-+преобразует результат сравнения через B2I;
-+[туториал SWF 10 ShaderJob](../examples/actionscript/swf10_shader_number/README.ru.md)
-+проверяет изменения параметров и сохранение прежней цели. Публичный ABI
-+не изменён. Историческая семантика неканонических XOR/B2I и векторные
-+редукции открыты; это документированный конечный CPU-профиль.
-+Локальный исполнитель по-прежнему недоступен; кандидат проверяется на CI.
++Общая раскладка FriBidi/HarfBuzz предоставляет визуальный порядок
++глифов и уровни вложенности вместо предположения LTR. Независимая
++таблица атомов и управляемые числовые записи сохраняют реальные уровни,
++логические диапазоны UTF-16, визуальное перо и направленную границу
++слова слева. Для базового уровня 1 тот же компоновщик использует RTL.
++Допущены полные однострочные абзацы без табуляции и выравнивания;
++перенос bidi требует общего контекста между вызовами и пока отвергается.
++[Новый SWF из исходника](../examples/actionscript/swf10_font_metrics/BidiMovie.as)
++и [регрессия C](../tests/avm2_fte_bidi_checks.hpp) проверяют уровни,
++логические диапазоны, визуальный hit-test, откат цепочки и реальные пиксели
++контура после GC. В генератор шрифта добавлены две карты скаляров на
++собственные существующие фигуры, не бинарный ресурс. Необязательный
++CTest проверяет оба варианта ASC и оба режима исполнения. Исторический
++порядок атомов и эквивалентность каретки открыты. Локальная среда недоступна.
 +
- ## 0.2628 — R08 · Неизменяемая сводка каталога PBJ
+ ## 0.2629 — R08 · XOR и B2I для канонических bool
  
- При заполнении неизменяемого каталога сохраняются индекс последнего
+ Общий типизированный декодер и исполнитель C90 допускают XOR и B2I
 diff --git a/flashVM/doc/SWF_HOST_LIMITS.md b/flashVM/doc/SWF_HOST_LIMITS.md
 --- a/flashVM/doc/SWF_HOST_LIMITS.md
 +++ b/flashVM/doc/SWF_HOST_LIMITS.md
-@@ -245,6 +245,8 @@
- | L172 / 0.2627 | Detached raster C ABI provides independent preparation and operation-aware sample callbacks without VM access. | Remaining rasterization is not polled; the static operation count is an upper bound, not an executed branch trace. Completed cache hits do not poll; a completed earlier cache can survive later-layer refusal. |
- | L173 / 0.2628 | Local executor disconnected after the strict C90 historical-bank and selected-output test. Directory summary replaces two additional traversals without changing bank semantics. | Local rerun unavailable. The source candidate is reproduced from published 0.2627 via GitHub; server-side source, regression and both-engine checks required. |
+@@ -247,6 +247,8 @@
  
-+| L174 / 0.2629 | The finite CPU XOR/B2I profile supports canonical boolean cells; raw noncanonical values fail the operation without replacing a published target. | Historical results for raw values, vector comparisons and ANY/ALL are unverified. Local executor remains offline. ARM64 attempt 1 caught a nonconstant aggregate initializer in the C90 regression; replace it with an assignment and repeat strict checks before publication. |
+ | L174 / 0.2629 | The finite CPU XOR/B2I profile supports canonical boolean cells; raw noncanonical values fail the operation without replacing a published target. | Historical results for raw values, vector comparisons and ANY/ALL are unverified. Local executor remains offline. ARM64 attempt 1 caught a nonconstant aggregate initializer in the C90 regression; replace it with an assignment and repeat strict checks before publication. |
+ 
++| L175 / 0.2630 | FTE admits actual bidi in a complete one-line paragraph, retaining visual positions and levels; logical row order is an explicit FlashVM profile. | Wrapped/multiple paragraphs, tabs/justification with nonzero levels, base levels above 1 and historical atom ordering/caret semantics remain open. Local executor offline; font-enabled validation in CI. |
 +
  <!-- source-links:start -->
  ## Исходники / Source declarations
@@ -183,359 +341,873 @@ diff --git a/flashVM/doc/SWF_HOST_LIMITS.md b/flashVM/doc/SWF_HOST_LIMITS.md
 diff --git a/flashVM/doc/SWF_HOST_LIMITS.ru.md b/flashVM/doc/SWF_HOST_LIMITS.ru.md
 --- a/flashVM/doc/SWF_HOST_LIMITS.ru.md
 +++ b/flashVM/doc/SWF_HOST_LIMITS.ru.md
-@@ -245,6 +245,8 @@
- | L172 / 0.2627 | Независимый растровый C ABI предоставляет необязательные callbacks подготовки и учёта числа команд, без VM. | Не опрашивается остальная растеризация; статическое число команд является верхней оценкой, не трассой фактически пройденных ветвей. Готовый кэш не создаёт callbacks; сохранение завершённого кэша допустимо при отказе более позднего слоя. |
- | L173 / 0.2628 | Локальный исполнитель отключился после строгого теста C90 исторических банков и выбранного выхода. Сводка каталога заменяет два дополнительных обхода; алгоритм не меняет семантику банка. | Повторный запуск локально недоступен. Исходный кандидат воспроизведён из опубликованного 0.2627 через GitHub; требуется серверная проверка исходников, регрессий и обоих движков. |
+@@ -247,6 +247,8 @@
  
-+| L174 / 0.2629 | Конечный CPU-профиль XOR/B2I поддерживает канонические булевы ячейки; сырые неканонические значения вызывают отказ операции, без изменения ранее опубликованной цели. | Исторические результаты этих сырых значений, векторные сравнения и ANY/ALL не подтверждены. Локальная среда всё ещё offline. Первый прогон ARM64 обнаружил неконстантный инициализатор массива в тесте C90; заменён присваиванием, строгие проверки повторяются перед публикацией. |
+ | L174 / 0.2629 | Конечный CPU-профиль XOR/B2I поддерживает канонические булевы ячейки; сырые неканонические значения вызывают отказ операции, без изменения ранее опубликованной цели. | Исторические результаты этих сырых значений, векторные сравнения и ANY/ALL не подтверждены. Локальная среда всё ещё offline. Первый прогон ARM64 обнаружил неконстантный инициализатор массива в тесте C90; заменён присваиванием, строгие проверки повторяются перед публикацией. |
+ 
++| L175 / 0.2630 | FTE допускает реальный bidi полного однострочного абзаца с сохранением визуальных позиций и уровней; логический порядок записей — явный профиль FlashVM. | Перенос/несколько абзацев, табуляция и выравнивание при ненулевых уровнях, базовые уровни выше 1 и историческая семантика порядка атомов/каретки не завершены. Локальная среда offline; проверка шрифтового профиля в CI. |
 +
  <!-- source-links:start -->
  ## Исходники / Source declarations
  
-diff --git a/flashVM/examples/actionscript/swf10_shader_number/README.md b/flashVM/examples/actionscript/swf10_shader_number/README.md
---- a/flashVM/examples/actionscript/swf10_shader_number/README.md
-+++ b/flashVM/examples/actionscript/swf10_shader_number/README.md
-@@ -15,3 +15,11 @@
- ```
- 
- The [expected trace](ShaderNumberMovie.trace.txt) checks two pixels, -32768/32767, raw bool, signed fractional truncation, short/empty/sparse Arrays, ignoring even nonnumeric values in the extra tail, replacing and restoring the descriptor, and atomic failure on range, type, explicit null cell and NaN. Compare the output before and after each job; its fourth lane remains the independent x coordinate. ABC and SWF are generated temporarily. Out-of-range and nonfinite historical conversions remain open; the C API accepts exact signed32.
-+
-+The second program declares two bool2 inputs, computes XOR in the first
-+register, converts the result via B2I to int2 and then I2F to float2.
-+It checks two uniform sets, job reuse and atomic refusal of a
-+noncanonical second lane. The `boolean xor`, `boolean updated` and
-+`boolean rejected` trace lines show both samples. This is the explicit
-+[finite CPU profile](../../../doc/PBJ_FLOAT_PLAN.md), not a historical GPU
-+oracle for arbitrary raw bool values.
-diff --git a/flashVM/examples/actionscript/swf10_shader_number/README.ru.md b/flashVM/examples/actionscript/swf10_shader_number/README.ru.md
---- a/flashVM/examples/actionscript/swf10_shader_number/README.ru.md
-+++ b/flashVM/examples/actionscript/swf10_shader_number/README.ru.md
-@@ -15,3 +15,11 @@
- ```
- 
- [Ожидаемая трасса](ShaderNumberMovie.trace.txt) проверяет два пикселя, значения -32768/32767, сырой bool, усечение дробей, короткий/пустой/разреженный Array, игнорирование даже нечисловых ячеек лишнего хвоста, замену и восстановление дескриптора, атомарный отказ при ошибке диапазона, типа, явной ячейке null и NaN. Сравните результат до и после каждого задания: четвёртый канал остаётся независимой координатой x. Все ABC и SWF генерируются временно. Исторические преобразования за диапазоном и неконечных значений остаются открытыми; C API принимает точные signed32.
-+
-+Вторая программа объявляет два bool2, вычисляет XOR в первом регистре,
-+переводит результат B2I в int2 и затем I2F во float2. Проверяются два
-+набора параметров, повторное использование задания и атомарный отказ
-+при неканоническом втором канале. Строки `boolean xor`, `boolean updated`
-+и `boolean rejected` показывают содержимое обоих отсчётов. Это явный
-+[конечный CPU-профиль](../../../doc/PBJ_FLOAT_PLAN.ru.md), не эталон
-+исторического GPU для произвольных сырых значений bool.
-diff --git a/flashVM/examples/actionscript/swf10_shader_number/ShaderNumberMovie.as b/flashVM/examples/actionscript/swf10_shader_number/ShaderNumberMovie.as
---- a/flashVM/examples/actionscript/swf10_shader_number/ShaderNumberMovie.as
-+++ b/flashVM/examples/actionscript/swf10_shader_number/ShaderNumberMovie.as
-@@ -83,6 +83,50 @@
-             verifyFailure(job, target, "null cell");
-             integers.value = [NaN, 0];
-             verifyFailure(job, target, "nonfinite");
-+            checkBooleanOperations();
-+        }
+diff --git a/flashVM/examples/actionscript/swf10_font_metrics/BidiMovie.as b/flashVM/examples/actionscript/swf10_font_metrics/BidiMovie.as
+new file mode 100644
+--- /dev/null
++++ b/flashVM/examples/actionscript/swf10_font_metrics/BidiMovie.as
+@@ -0,0 +1,61 @@
++// Copyright (c) 2026 bhgv
++// EN: Logical UTF-16 atom indices and visual positions in complete bidi lines.
++// RU: Логические индексы UTF-16 и визуальные позиции атомов в полных bidi-строках.
++package
++{
++    import flash.display.MovieClip;
++    import flash.text.engine.ElementFormat;
++    import flash.text.engine.FontDescription;
++    import flash.text.engine.TextElement;
++    import flash.text.engine.TextBlock;
++    import flash.text.engine.TextLine;
 +
 +
-+        // EN: Execute two-lane XOR and B2I through the shared numeric plan.
-+        // RU: Исполнить двухканальные XOR и B2I через общий числовой план.
-+        private function checkBooleanOperations():void
++    public final class BidiMovie extends MovieClip
++    {
++        public var bidiSource:TextElement; // EN: Host input / RU: Вход хоста.
++        public var bidiScene:TextLine;     // EN: Rooted RTL line / RU: Удерживаемая RTL-строка.
++        public var mixedLine:TextLine;     // EN: Mixed LTR/RTL line / RU: Смешанная строка.
++
++
++        public function BidiMovie()
 +        {
-+            var b:ByteArray = new ByteArray();
-+            b.endian = Endian.LITTLE_ENDIAN;
-+            b.writeByte(0xa5);
-+            b.writeInt(1);
-+            parameter(b, 1, 14, 0x8001, 12, "lhs");
-+            parameter(b, 1, 14, 0x8002, 12, "rhs");
-+            parameter(b, 2, 2, 0, 12, "output");
-+            operation(b, 0x2f, 0x8001, 0xc1, 0x8002, 0x10);
-+            operation(b, 0x3a, 0x8003, 0xc1, 0x8001, 0x10);
-+            operation(b, 0x1f, 0, 0xc1, 0x8003, 0x10);
-+
-+            var shader:Shader = new Shader(b);
-+            var lhs:ShaderParameter = shader.data.lhs;
-+            var rhs:ShaderParameter = shader.data.rhs;
-+            var target:Vector.<Number> = new Vector.<Number>();
-+            var job:ShaderJob = new ShaderJob(shader, target, 2, 1);
-+            lhs.value = [0, 1];
-+            rhs.value = [1, 1];
-+            job.start(true);
-+            trace("boolean xor", target.length, target[0], target[1], target[2], target[3]);
-+            lhs.value = [1, 1];
-+            rhs.value = [1, 0];
-+            job.start(true);
-+            trace("boolean updated", target.length, target[0], target[1], target[2], target[3]);
-+            // EN: A noncanonical second lane must not replace the target.
-+            // RU: Неканонический второй канал не должен заменять результат.
-+            rhs.value = [0, 2];
++            super();
++            var format:ElementFormat = new ElementFormat(new FontDescription("FVM Device", "bold"), 20);
++            var mixed:TextBlock = new TextBlock(new TextElement("A\u05d0\u05d1A", format));
++            mixedLine = mixed.createTextLine(null, 100);
++            trace("mixed", mixedLine.atomCount, mixedLine.rawTextLength, mixedLine.textWidth,
++                mixedLine.getAtomBounds(0).x, mixedLine.getAtomBounds(1).x,
++                mixedLine.getAtomBounds(2).x, mixedLine.getAtomBounds(3).x);
++            trace("levels", mixedLine.getAtomBidiLevel(0), mixedLine.getAtomBidiLevel(1),
++                mixedLine.getAtomBidiLevel(2), mixedLine.getAtomBidiLevel(3));
++            trace("logical", mixedLine.getAtomTextBlockBeginIndex(1), mixedLine.getAtomTextBlockEndIndex(1),
++                mixedLine.getAtomTextBlockBeginIndex(2), mixedLine.getAtomIndexAtCharIndex(2));
++            // EN: A requested wrap is not admitted until full paragraph reuse exists.
++            // RU: Перенос не допускается до переиспользования контекста полного абзаца.
 +            try
 +            {
-+                job.start(true);
-+                trace("unexpected boolean success");
++                mixed.createTextLine(null, 12);
++                trace("unexpected wrap");
 +            }
 +            catch (e:Error)
 +            {
-+                trace("boolean rejected", target.length, target[0], target[1], target[2], target[3]);
++                trace("wrap rejected", mixed.firstLine === mixedLine, mixedLine.validity);
 +            }
-         }
- 
- 
-diff --git a/flashVM/examples/actionscript/swf10_shader_number/ShaderNumberMovie.trace.txt b/flashVM/examples/actionscript/swf10_shader_number/ShaderNumberMovie.trace.txt
---- a/flashVM/examples/actionscript/swf10_shader_number/ShaderNumberMovie.trace.txt
-+++ b/flashVM/examples/actionscript/swf10_shader_number/ShaderNumberMovie.trace.txt
-@@ -11,3 +11,6 @@
- type 8 4 -5 2 1.5
- null cell 8 4 -5 2 1.5
- nonfinite 8 4 -5 2 1.5
-+boolean xor 4 1 0 1 0
-+boolean updated 4 0 1 0 1
-+boolean rejected 4 0 1 0 1
-diff --git a/flashVM/examples/embedding/pbj_number/README.md b/flashVM/examples/embedding/pbj_number/README.md
---- a/flashVM/examples/embedding/pbj_number/README.md
-+++ b/flashVM/examples/embedding/pbj_number/README.md
-@@ -2,16 +2,13 @@
- 
- [Русский](README.ru.md) · [Guide](../../../doc/PBJ_NUMBER_PLAN.md) · [AS3 tutorial](../../actionscript/swf10_shader_number/README.md)
- 
--The [example](main.c) passes 16777217 into an integer register. Float cannot represent this value exactly. Equality against an integer constant is evaluated before conversion to float, so it must return one.
-+The [example](main.c) passes 16777217 into an integer register. Float cannot represent this value exactly. Equality against an integer constant is evaluated before conversion to float. B2I converts the canonical comparison result (0/1) to int, then I2F to float: expect one.
- 
- ## Build and run from the repository root
- 
- ```sh
- cc -std=c90 -pedantic-errors -IflashVM/include \
--  flashVM/src/capi/pbj.c flashVM/src/capi/pbj_scan.c \
--  flashVM/src/capi/pbj_binary32.c flashVM/src/capi/pbj_float_decode.c \
--  flashVM/src/capi/pbj_float_plan.c flashVM/src/capi/pbj_float_eval.c \
--  flashVM/src/capi/pbj_float_flow.c flashVM/src/capi/pbj_float_typed.c \
-+  flashVM/src/capi/pbj*.c \
-   flashVM/examples/embedding/pbj_number/main.c -lm -o /tmp/pbj-number
- /tmp/pbj-number
- ```
-diff --git a/flashVM/examples/embedding/pbj_number/README.ru.md b/flashVM/examples/embedding/pbj_number/README.ru.md
---- a/flashVM/examples/embedding/pbj_number/README.ru.md
-+++ b/flashVM/examples/embedding/pbj_number/README.ru.md
-@@ -2,16 +2,13 @@
- 
- [English](README.md) · [Руководство](../../../doc/PBJ_NUMBER_PLAN.ru.md) · [Туториал AS3](../../actionscript/swf10_shader_number/README.ru.md)
- 
--[Пример](main.c) передаёт 16777217 в целый регистр. Float не представляет это число точно. Сравнение с целой константой выполняется до преобразования результата во float, поэтому должно вернуть единицу.
-+[Пример](main.c) передаёт 16777217 в целый регистр. Float не представляет это число точно. Сравнение с целой константой выполняется до преобразования результата во float. Канонический bool результата (0/1) преобразуется командой B2I в int, затем I2F во float: ожидается единица.
- 
- ## Сборка и запуск из корня репозитория
- 
- ```sh
- cc -std=c90 -pedantic-errors -IflashVM/include \
--  flashVM/src/capi/pbj.c flashVM/src/capi/pbj_scan.c \
--  flashVM/src/capi/pbj_binary32.c flashVM/src/capi/pbj_float_decode.c \
--  flashVM/src/capi/pbj_float_plan.c flashVM/src/capi/pbj_float_eval.c \
--  flashVM/src/capi/pbj_float_flow.c flashVM/src/capi/pbj_float_typed.c \
-+  flashVM/src/capi/pbj*.c \
-   flashVM/examples/embedding/pbj_number/main.c -lm -o /tmp/pbj-number
- /tmp/pbj-number
- ```
-diff --git a/flashVM/examples/embedding/pbj_number/main.c b/flashVM/examples/embedding/pbj_number/main.c
---- a/flashVM/examples/embedding/pbj_number/main.c
-+++ b/flashVM/examples/embedding/pbj_number/main.c
-@@ -22,6 +22,7 @@
-         0xa1, 2, 1, 0, 0, 8, 'y', 0,             /* EN/RU: float output / выход. */
-         0x32, 2, 128, 0x80, 1, 0, 0, 1,         /* EN: LOAD int; RU: загрузить int. */
-         0x28, 1, 128, 0x80, 2, 128, 0, 0,       /* EN: EQ to i0.r; RU: сравнить. */
-+        0x3a, 0, 128, 0x80, 0, 128, 0, 0,       /* EN: B2I; RU: bool в int. */
-         0x1f, 0, 0, 0x80, 0, 128, 0, 0          /* EN: To float; RU: во float. */
-     };
-     FVM_Pbj *program = NULL;          /* EN: Owned parsed data; RU: владеемый каталог. */
-diff --git a/flashVM/src/capi/pbj_float_private.h b/flashVM/src/capi/pbj_float_private.h
---- a/flashVM/src/capi/pbj_float_private.h
-+++ b/flashVM/src/capi/pbj_float_private.h
-@@ -54,8 +54,10 @@
- #define PBJF_OP_LOGICAL_NOT 0x2c /* EN: Historical bitwise complement; RU: историческое побитовое НЕ. */
- #define PBJF_OP_LOGICAL_AND 0x2d /* EN: Integer logical AND; RU: целочисленное логическое И. */
- #define PBJF_OP_LOGICAL_OR 0x2e /* EN: Integer logical OR; RU: целочисленное логическое ИЛИ. */
-+#define PBJF_OP_LOGICAL_XOR 0x2f /* EN: Canonical boolean XOR; RU: XOR канонических bool. */
- #define PBJF_OP_BOOL_FLOAT 0x38 /* EN: Historical zero result; RU: исторический нулевой результат. */
- #define PBJF_OP_INT_BOOL 0x39 /* EN: Historical int-preserving conversion; RU: историческое сохранение int. */
-+#define PBJF_OP_BOOL_INT 0x3a /* EN: Canonical bool to int; RU: канонический bool в int. */
- #define PBJF_OP_FLOAT_BOOL 0x37 /* EN: Finite nonzero test; RU: проверка конечного ненуля. */
- #define PBJF_DST_INT 1          /* EN: Destination register in int bank; RU: назначение в int-банке. */
- #define PBJF_SRC_INT 2          /* EN: Source register in int bank; RU: источник в int-банке. */
-diff --git a/flashVM/src/capi/pbj_float_typed.c b/flashVM/src/capi/pbj_float_typed.c
---- a/flashVM/src/capi/pbj_float_typed.c
-+++ b/flashVM/src/capi/pbj_float_typed.c
-@@ -25,7 +25,8 @@
-         opcode == PBJF_OP_INT_FLOAT || opcode == PBJF_OP_FLOAT_BOOL ||
-         opcode == PBJF_OP_BOOL_FLOAT || opcode == PBJF_OP_INT_BOOL ||
-         opcode == PBJF_OP_LOGICAL_NOT || opcode == PBJF_OP_LOGICAL_AND ||
--        opcode == PBJF_OP_LOGICAL_OR;
-+        opcode == PBJF_OP_LOGICAL_OR || opcode == PBJF_OP_LOGICAL_XOR ||
-+        opcode == PBJF_OP_BOOL_INT;
- }
- 
- 
-@@ -36,7 +37,8 @@
-     return opcode == FVM_PBJ_OP_ADD || opcode == PBJF_OP_SUB ||
-         opcode == PBJF_OP_MUL || opcode == PBJF_OP_DIV || opcode == PBJF_OP_MOD ||
-         opcode == PBJF_OP_MIN || opcode == PBJF_OP_MAX ||
--        opcode == PBJF_OP_LOGICAL_AND || opcode == PBJF_OP_LOGICAL_OR;
-+        opcode == PBJF_OP_LOGICAL_AND || opcode == PBJF_OP_LOGICAL_OR ||
-+        opcode == PBJF_OP_LOGICAL_XOR;
- }
- 
- 
-@@ -114,7 +116,8 @@
-             return FVM_UNSUPPORTED;
-         }
-     } else if (record->opcode == PBJF_OP_MOV || record->opcode == PBJF_OP_INT_BOOL ||
--        record->opcode == PBJF_OP_LOGICAL_NOT || integer_binary(record->opcode)) {
-+        record->opcode == PBJF_OP_LOGICAL_NOT || record->opcode == PBJF_OP_BOOL_INT ||
-+        integer_binary(record->opcode)) {
-         if (!dst_int || !src_int) {
-             return FVM_UNSUPPORTED;
-         }
-@@ -162,6 +165,14 @@
- }
- 
- 
-+/* EN: Only canonical bool values have confirmed language semantics for XOR/B2I.
-+ * RU: Только для канонических bool подтверждена семантика языка XOR/B2I. */
-+static int canonical_boolean(long value)
-+{
-+    return value == 0 || value == 1;
-+}
 +
-+
- /* EN: Evaluate checked signed32 arithmetic. C90 negative division/remainder
-  * are made deterministic with unsigned magnitudes. Range errors are explicit.
-  * RU: Вычислить проверенную арифметику signed32. Отрицательные деление и остаток
-@@ -208,6 +219,12 @@
-     case PBJF_OP_LOGICAL_OR:
-         *value = left != 0 || right != 0;
-         return FVM_OK;
-+    case PBJF_OP_LOGICAL_XOR:
-+        if (!canonical_boolean(left) || !canonical_boolean(right)) {
-+            return FVM_ERROR;
++            bidiSource = new TextElement("\u05d0\u05d1", format);
++            var rtl:TextBlock = new TextBlock(bidiSource);
++            rtl.bidiLevel = 1;
++            bidiScene = rtl.createTextLine(null, 100);
++            bidiScene.x = 10;
++            bidiScene.y = 80;
++            addChild(bidiScene);
++            trace("rtl", bidiScene.atomCount, bidiScene.textWidth, bidiScene.getAtomBounds(0).x,
++                bidiScene.getAtomBounds(1).x, bidiScene.getAtomBidiLevel(0), bidiScene.getAtomBidiLevel(1));
++            trace("word", bidiScene.getAtomWordBoundaryOnLeft(0), bidiScene.getAtomWordBoundaryOnLeft(1));
++            trace("point", bidiScene.getAtomIndexAtPoint(16, 70), bidiScene.getAtomIndexAtPoint(28, 70),
++                bidiScene.getAtomIndexAtPoint(34, 70));
++            trace("complete", rtl.createTextLine(bidiScene, 100) === null, rtl.textLineCreationResult);
 +        }
-+        *value = left != right;
-+        return FVM_OK;
-     default:
-         return FVM_UNSUPPORTED;
++    }
++}
+diff --git a/flashVM/examples/actionscript/swf10_font_metrics/BidiMovie.trace.txt b/flashVM/examples/actionscript/swf10_font_metrics/BidiMovie.trace.txt
+new file mode 100644
+--- /dev/null
++++ b/flashVM/examples/actionscript/swf10_font_metrics/BidiMovie.trace.txt
+@@ -0,0 +1,8 @@
++mixed 4 4 48 0 24 12 36
++levels 0 1 1 0
++logical 1 2 2 2
++wrap rejected true valid
++rtl 2 24 12 0 1 1
++word false true
++point 1 0 -1
++complete true complete
+diff --git a/flashVM/examples/actionscript/swf10_font_metrics/README.md b/flashVM/examples/actionscript/swf10_font_metrics/README.md
+--- a/flashVM/examples/actionscript/swf10_font_metrics/README.md
++++ b/flashVM/examples/actionscript/swf10_font_metrics/README.md
+@@ -2,23 +2,28 @@
+ 
+ [Русский](README.ru.md) · [API](../../../doc/AVM2_SWF10_FONT_METRICS.md) · [getFontMetrics](../../../doc/AVM2_ELEMENT_FORMAT_GET_FONT_METRICS.md) · [C host runner](../../../tests/avm2_font_metrics_device.cpp)
+ 
+-This example has two standalone SWF 10 document classes and a companion linked CFF movie. Use FontMetricsMovie for the typed object contract in any build, DeviceMetricsMovie for measuring a face installed by C, and the [Font4Movie](../swf10_font4/README.md) for a movie-owned CFF. None need a system font or a window.
++This example has three standalone SWF 10 document classes and a companion linked CFF movie. Use FontMetricsMovie for the typed object contract in any build, DeviceMetricsMovie for measuring a face installed by C, BidiMovie for bidirectional text, and the [Font4Movie](../swf10_font4/README.md) for a movie-owned CFF. None need a system font or a window.
+ 
+ ## Build and run
+ 
+-From the repository root, use Git, C/C++ toolchain, CMake, Ninja, Python 3 and Java. Skip the first three commands if the pinned ASC checkout is already present. The CFF test face is already checked in; no dependency on platform fonts.
++From the repository root, use Git, C/C++ toolchain, CMake, Ninja, Python 3 and Java. Skip the first three commands if the pinned ASC checkout is already present. The original CFF fixture is generated at build time from Python source; no platform font is required.
+ 
+ ```sh
+ git clone --filter=blob:none --no-checkout https://github.com/ruffle-rs/ruffle.git ruffle-asc
+ git -C ruffle-asc sparse-checkout set tools/asc core/src/avm2/globals
+ git -C ruffle-asc checkout 02ba23c03a2c777d05ccc74af0cd5d733a23aebd
+-cmake -S flashVM -B build-text -G Ninja -DCMAKE_BUILD_TYPE=Release \
+-  -DFVM_DEFS_FILE="$PWD/flashVM/cmake/profiles/text-jit.defs" \
+-  -DFVM_ENABLE_STYXRPC=OFF -DFVM_BUILD_EXAMPLES=OFF
+-cmake --build build-text --parallel 4 --target flashvm_tests_avm2_timeline \
+-  flashvm_tests_font_fte_metrics flashvm_tests_avm2_font_metrics_device
+-ctest --test-dir build-text --output-on-failure --no-tests=error \
+-  -R '^flashvm_tests_(font_fte_metrics|avm2_font_metrics_device)$'
++root="$PWD"
++mkdir -p build-text
++(
++  cd build-text
++  cmake "$root/flashVM" -G Ninja -DCMAKE_BUILD_TYPE=Release \
++    -DFVM_DEFS_FILE="$root/flashVM/cmake/profiles/text-jit.defs" \
++    -DFVM_RUFFLE_ASC_ROOT="$root/ruffle-asc" \
++    -DFVM_ENABLE_STYXRPC=OFF -DFVM_BUILD_EXAMPLES=OFF
++  cmake --build . --target flashvm_tests_avm2_timeline \
++    flashvm_tests_font_fte_metrics flashvm_tests_avm2_font_metrics_device -- -j4
++  ctest --output-on-failure -R '^flashvm_tests_(font_fte_metrics|avm2_font_metrics_device)$|^flashvm_fte_bidi_source$'
++)
+ python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py \
+   --runner build-text/flashvm_tests_avm2_timeline --ruffle ruffle-asc --swf-version 10 \
+   flashVM/examples/actionscript/swf10_font_metrics/FontMetricsMovie.as
+@@ -57,3 +62,17 @@
+ The checkStartTabs procedure verifies stops at 20, 50 and 86, width 98 px, copied vector isolation. CENTER at 25 then aligns the letter midpoint and DECIMAL at 50 the start of token A (positions 19 and 50); END at 25 instead gives position 13. Reassigning the vector invalidates the old line; createTextLine creates a new snapshot. See [tab stops](../../../doc/AVM2_FTE_START_TABS.md) and [C90](../../../doc/FVM_FTE_COMPOSE_LINE_ALIGNED_TABS.md).
+ 
+ With lineOffset 6 verify local START positions 14 and 80 instead of 20 and 86, plus a default-grid line width of 42 px. C tests cover both signs of grid origin.
++
++### Bidirectional lines
++
++[BidiMovie.as](BidiMovie.as) builds a mixed LTR/RTL line and a pure
++RTL line with base level 1. In the [trace](BidiMovie.trace.txt), four
++logical indices correspond to visual x = 0, 24, 12, 36; odd levels 1
++belong to RTL clusters. Two RTL atoms test word boundaries at visual left,
++Stage hit testing, rejection of wrapping without chain changes, and
++completion of a full paragraph. The synthetic CFF maps two Hebrew scalars
++to distinct original geometric outlines; the host checks pixels and C
++queries after GC. These outlines are not a substitute for a real text font.
++Use CTest `flashvm_fte_bidi_source` above; ABC/SWF/font are generated
++from source.
++
+diff --git a/flashVM/examples/actionscript/swf10_font_metrics/README.ru.md b/flashVM/examples/actionscript/swf10_font_metrics/README.ru.md
+--- a/flashVM/examples/actionscript/swf10_font_metrics/README.ru.md
++++ b/flashVM/examples/actionscript/swf10_font_metrics/README.ru.md
+@@ -2,23 +2,28 @@
+ 
+ [English](README.md) · [API](../../../doc/AVM2_SWF10_FONT_METRICS.ru.md) · [getFontMetrics](../../../doc/AVM2_ELEMENT_FORMAT_GET_FONT_METRICS.ru.md) · [C-хост](../../../tests/avm2_font_metrics_device.cpp)
+ 
+-Два самостоятельных класса документа SWF 10 и дополнительный ролик со встроенным CFF. FontMetricsMovie проверяет контракт объекта в любой сборке, DeviceMetricsMovie измеряет шрифт, установленный C-хостом, а [Font4Movie](../swf10_font4/README.ru.md) — CFF самого фильма. Системные шрифты или окно не нужны.
++Три самостоятельных класса документа SWF 10 и дополнительный ролик со встроенным CFF. FontMetricsMovie проверяет контракт объекта в любой сборке, DeviceMetricsMovie измеряет шрифт, установленный C-хостом, BidiMovie проверяет двунаправленный текст, а [Font4Movie](../swf10_font4/README.ru.md) — CFF самого фильма. Системные шрифты или окно не нужны.
+ 
+ ## Сборка и запуск
+ 
+-Из корня репозитория: Git, инструменты C/C++, CMake, Ninja, Python 3 и Java. Пропустите первые три команды, если закреплённый ASC уже получен. Собственный тестовый шрифт CFF уже в репозитории; платформенные шрифты не нужны.
++Из корня репозитория: Git, инструменты C/C++, CMake, Ninja, Python 3 и Java. Пропустите первые три команды, если закреплённый ASC уже получен. Собственный тестовый CFF генерируется при сборке из Python-исходника; платформенные шрифты не нужны.
+ 
+ ```sh
+ git clone --filter=blob:none --no-checkout https://github.com/ruffle-rs/ruffle.git ruffle-asc
+ git -C ruffle-asc sparse-checkout set tools/asc core/src/avm2/globals
+ git -C ruffle-asc checkout 02ba23c03a2c777d05ccc74af0cd5d733a23aebd
+-cmake -S flashVM -B build-text -G Ninja -DCMAKE_BUILD_TYPE=Release \
+-  -DFVM_DEFS_FILE="$PWD/flashVM/cmake/profiles/text-jit.defs" \
+-  -DFVM_ENABLE_STYXRPC=OFF -DFVM_BUILD_EXAMPLES=OFF
+-cmake --build build-text --parallel 4 --target flashvm_tests_avm2_timeline \
+-  flashvm_tests_font_fte_metrics flashvm_tests_avm2_font_metrics_device
+-ctest --test-dir build-text --output-on-failure --no-tests=error \
+-  -R '^flashvm_tests_(font_fte_metrics|avm2_font_metrics_device)$'
++root="$PWD"
++mkdir -p build-text
++(
++  cd build-text
++  cmake "$root/flashVM" -G Ninja -DCMAKE_BUILD_TYPE=Release \
++    -DFVM_DEFS_FILE="$root/flashVM/cmake/profiles/text-jit.defs" \
++    -DFVM_RUFFLE_ASC_ROOT="$root/ruffle-asc" \
++    -DFVM_ENABLE_STYXRPC=OFF -DFVM_BUILD_EXAMPLES=OFF
++  cmake --build . --target flashvm_tests_avm2_timeline \
++    flashvm_tests_font_fte_metrics flashvm_tests_avm2_font_metrics_device -- -j4
++  ctest --output-on-failure -R '^flashvm_tests_(font_fte_metrics|avm2_font_metrics_device)$|^flashvm_fte_bidi_source$'
++)
+ python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py \
+   --runner build-text/flashvm_tests_avm2_timeline --ruffle ruffle-asc --swf-version 10 \
+   flashVM/examples/actionscript/swf10_font_metrics/FontMetricsMovie.as
+@@ -57,3 +62,17 @@
+ Проверка checkStartTabs: позиции 20 и 50, затем 86, ширина 98 px; изменение исходного вектора не влияет на блок. Затем CENTER в 25 привязывает середину буквы и DECIMAL в 50 — начало токена A (позиции 19 и 50); END в 25 даёт позицию 13. Повторное присваивание вектора инвалидирует прежнюю строку; createTextLine создаёт новый снимок. См. [табуляции](../../../doc/AVM2_FTE_START_TABS.ru.md) и [C90](../../../doc/FVM_FTE_COMPOSE_LINE_ALIGNED_TABS.ru.md).
+ 
+ При lineOffset 6 проверяются локальные START-позиции 14 и 80 вместо 20 и 86, а также обычная сетка с шириной строки 42 px. C-тесты проверяют отрицательные и положительные начала сетки.
++
++### Двунаправленные строки
++
++[BidiMovie.as](BidiMovie.as) строит смешанную LTR/RTL-строку и чистую
++RTL-строку с базовым уровнем 1. В [трассе](BidiMovie.trace.txt) четыре
++логических индекса соответствуют визуальным x = 0, 24, 12, 36; нечётные
++уровни 1 принадлежат RTL-кластерам. Для двух RTL-атомов проверяются
++границы слов визуально слева, попадания в сцене, отказ при переносе
++без изменения цепочки, и завершение полного абзаца. Тестовый CFF отображает
++два еврейских скаляра в разные собственные геометрические контуры;
++хост проверяет пиксели и C-запросы после GC. Эти контуры не заменяют реальный
++шрифт для отображения текста. Для запуска используется CTest
++`flashvm_fte_bidi_source` выше; ABC/SWF/шрифт создаются из исходников.
++
+diff --git a/flashVM/src/avm2/fte_atom_methods.cpp b/flashVM/src/avm2/fte_atom_methods.cpp
+--- a/flashVM/src/avm2/fte_atom_methods.cpp
++++ b/flashVM/src/avm2/fte_atom_methods.cpp
+@@ -143,9 +143,7 @@
+         out = number(static_cast<double>(atom.end));
+         break;
+     case AtomBidi:
+-        // EN: The original composer rejects every nonzero level.
+-        // RU: Исходный компоновщик отклоняет любой ненулевой уровень.
+-        out = number(0);
++        out = number(atom.bidi_level);
+         break;
+     case AtomRotation:
+         return fvm_value_string(&out, "rotate0");
+diff --git a/flashVM/src/avm2/fte_atoms.h b/flashVM/src/avm2/fte_atoms.h
+--- a/flashVM/src/avm2/fte_atoms.h
++++ b/flashVM/src/avm2/fte_atoms.h
+@@ -21,7 +21,8 @@
+     double y;           /* Top relative to baseline / Верх относительно базовой линии. */
+     double width;       /* Cluster pen advance / Продвижение кластера. */
+     double height;      /* Line metric height / Высота метрик строки. */
+-    int word_boundary;  /* Unicode boundary at begin / Граница Unicode в начале. */
++    int word_boundary;  /* Unicode boundary at visual left / Граница Unicode визуально слева. */
++    unsigned int bidi_level; /* Resolved embedding level / Уровень bidi. */
+ } FVM_FTEAtom;
+ 
+ typedef struct FVM_FTEAtomTable FVM_FTEAtomTable; /* Detached immutable table / Независимая таблица. */
+@@ -112,6 +113,18 @@
+ FVM_Result fvm_fte_compose_line_justified(FVM_Context *context, const struct FVM_AVM2Movie *movie,
+     FVM_Object *element, size_t start, double width, int fit, int mode, FVM_FTELineLayout *out,
+     FVM_FTEAtomTable **atoms);
++
++
++/* [GC:] EN: Explicit base level 0 (LTR) or 1 (RTL), no tabs or justification
++ * for nonzero resolved levels. Bidi admission requires a complete paragraph
++ * at start zero in one line; output rows use logical UTF-16 order and visual x.
++ * Other ownership/rollback rules match compose_line_atoms.
++ * RU: Явный базовый уровень 0 (LTR) либо 1 (RTL), без табуляции и выравнивания
++ * при ненулевых уровнях. Bidi допускает полный абзац с нулевого start в одной
++ * строке; записи идут по UTF-16, x — визуальный. Владение и откат как у compose_line_atoms. */
++FVM_Result fvm_fte_compose_line_bidi(FVM_Context *context, const struct FVM_AVM2Movie *movie,
++    FVM_Object *element, size_t start, double width, int fit, int base_level,
++    FVM_FTELineLayout *out, FVM_FTEAtomTable **atoms);
+ 
+ 
+ /* EN: Read immutable table count/index or release the owned table (null allowed).
+diff --git a/flashVM/src/avm2/fte_atoms_scene.cpp b/flashVM/src/avm2/fte_atoms_scene.cpp
+--- a/flashVM/src/avm2/fte_atoms_scene.cpp
++++ b/flashVM/src/avm2/fte_atoms_scene.cpp
+@@ -25,6 +25,7 @@
+     AtomWidth,    /* Pen advance / Продвижение пера. */
+     AtomHeight,   /* Logical line height / Логическая высота строки. */
+     AtomWord,     /* Word boundary on left / Граница слова слева. */
++    AtomLevel,    /* Resolved bidi level / Уровень bidi. */
+     AtomFields   /* Values per row / Значений на запись. */
+ };
+ const size_t MaxAtoms = 4096; /* Bounded leaf scalar count / Ограниченный размер листа. */
+@@ -65,6 +66,7 @@
+     atom.width = row[AtomWidth].number;
+     atom.height = row[AtomHeight].number;
+     atom.word_boundary = row[AtomWord].number != 0;
++    atom.bidi_level = static_cast<unsigned int>(row[AtomLevel].number);
+ }
+ 
+ 
+@@ -120,6 +122,7 @@
+         row[AtomWidth] = number(atom.width);
+         row[AtomHeight] = number(atom.height);
+         row[AtomWord] = number(atom.word_boundary);
++        row[AtomLevel] = number(atom.bidi_level);
      }
-@@ -270,6 +287,14 @@
-         case PBJF_OP_INT_FLOAT:
-             values[i] = integers[op->src][op->src_lane[i]];
-             break;
-+        case PBJF_OP_BOOL_INT:
-+            /* EN: Do not guess historical conversion of raw noncanonical cells.
-+             * RU: Не угадывать историческое преобразование сырых неканонических ячеек. */
-+            values[i] = integers[op->src][op->src_lane[i]];
-+            if (!canonical_boolean(values[i])) {
-+                return FVM_ERROR;
+     out = created;
+     return FVM_OK;
+diff --git a/flashVM/src/avm2/fte_atoms_snapshot.cpp b/flashVM/src/avm2/fte_atoms_snapshot.cpp
+--- a/flashVM/src/avm2/fte_atoms_snapshot.cpp
++++ b/flashVM/src/avm2/fte_atoms_snapshot.cpp
+@@ -21,7 +21,8 @@
+  * Байтовые границы проверяются на границы скаляра; конец исключает перевод строки. */
+ FVM_Result append_atom(FVM_FTEAtomTable &table, size_t begin, size_t end, double x, double width,
+     double ascent, double descent, const fvm_detail::vector<size_t> &units,
+-    const fvm_detail::vector<char> &words, const fvm_detail::vector<char> &graphemes)
++    const fvm_detail::vector<char> &words, const fvm_detail::vector<char> &graphemes,
++    unsigned int level = 0)
+ {
+     if (end >= units.size() || begin >= end || units[begin] == FVM_FTE_NO_BOUNDARY || units[end] == FVM_FTE_NO_BOUNDARY ||
+         !(width >= 0 && width <= 1000000))
+@@ -31,19 +32,120 @@
+     if (begin && !table.values.empty() && graphemes[begin - 1] != GRAPHEMEBREAK_BREAK)
+     {
+         FVM_FTEAtom &previous = table.values.back();
+-        if (previous.end != units[begin])
++        if (previous.end != units[begin] || previous.bidi_level != level ||
++            std::fabs((level & 1U) ? x + width - previous.x : previous.x + previous.width - x) > 1.0 / 64.0)
+         {
+             return FVM_UNSUPPORTED;
+         }
+         previous.end = units[end];
+         previous.width += width;
++        if (level & 1U)
++        {
++            previous.x = x;
++            previous.word_boundary = end == words.size() || words[end - 1] == WORDBREAK_BREAK;
++        }
+         return FVM_OK;
+     }
+-    FVM_FTEAtom atom = {units[begin], units[end], x, -ascent, width, ascent + descent,
+-        begin == 0 || words[begin - 1] == WORDBREAK_BREAK ? 1 : 0};
++    const bool word = (level & 1U) ? end == words.size() || words[end - 1] == WORDBREAK_BREAK :
++        begin == 0 || words[begin - 1] == WORDBREAK_BREAK;
++    FVM_FTEAtom atom = {units[begin], units[end], x, -ascent, width, ascent + descent, word ? 1 : 0, level};
+     table.values.push_back(atom);
+     return FVM_OK;
+ }
++
++
++/* EN: Temporary visual interval indexed by source byte, zero-initialized.
++ * RU: Временный визуальный интервал по байту текста, изначально нулевой. */
++struct BidiCluster
++{
++    double x, width;      /* Visual pen interval / Визуальный интервал пера. */
++    unsigned int level;   /* Resolved bidi level / Уровень bidi. */
++    bool present;         /* Encountered in the visual run / Встречен в визуальном проходе. */
++};
++
++
++/* EN: The shaper emits glyphs in visual order. Collect each contiguous
++ * glyph cluster's visual interval, then enumerate its logical byte range in
++ * ascending order. Reject discontiguous/mixed-level clusters, never guess.
++ * Complete single paragraph only; the scratch array is bounded by source bytes.
++ * RU: Шейпер выдаёт глифы визуально. Собрать интервал каждого непрерывного
++ * кластера, затем перечислить логические байтовые диапазоны по возрастанию.
++ * Разорванные кластеры и смешанные уровни внутри кластера отвергаются.
++ * Только полный абзац; временный массив ограничен длиной исходного текста. */
++FVM_Result snapshot_bidi(const FVM_TextLayout *layout, const FVM_TextLayoutLine &first,
++    double ascent, double descent, FVM_ExecutionWorkScope &work, FVM_FTEAtomTable &table,
++    const fvm_detail::vector<size_t> &units, const fvm_detail::vector<char> &words,
++    const fvm_detail::vector<char> &graphemes)
++{
++    fvm_detail::vector<BidiCluster> cells(first.byte_end);
++    size_t last = first.byte_end;
++    double pen = 0;
++    for (size_t i = 0; i < first.glyph_count; ++i)
++    {
++        FVM_Result status = work.step();
++        FVM_TextLayoutGlyph glyph;
++        if (status == FVM_OK)
++        {
++            status = fvm_text_layout_glyph(layout, first.glyph_start + i, &glyph);
++        }
++        if (status != FVM_OK)
++        {
++            return status;
++        }
++        const size_t byte = glyph.shaped.cluster;
++        if (byte >= cells.size() || units[byte] == FVM_FTE_NO_BOUNDARY ||
++            !(glyph.shaped.x_advance >= 0 && glyph.shaped.x_advance <= 1000000))
++        {
++            return FVM_UNSUPPORTED;
++        }
++        BidiCluster &cell = cells[byte];
++        if (last != byte)
++        {
++            if (cell.present)
++            {
++                return FVM_UNSUPPORTED;
 +            }
-+            break;
-         case PBJF_OP_BOOL_FLOAT:
-             /* EN: Reference historical bool-to-float produces zero, unlike i2f.
-              * RU: Историческое bool-to-float в эталоне выдаёт ноль, в отличие от i2f. */
-@@ -289,6 +314,7 @@
-         case PBJF_OP_MAX:
-         case PBJF_OP_LOGICAL_AND:
-         case PBJF_OP_LOGICAL_OR:
-+        case PBJF_OP_LOGICAL_XOR:
-             status = integer_calculate(op->opcode, integers[op->dst][op->dst_lane[i]],
-                 integers[op->src][op->src_lane[i]], &values[i]);
-             if (status != FVM_OK) {
-diff --git a/flashVM/tests/pbj_integer.c b/flashVM/tests/pbj_integer.c
---- a/flashVM/tests/pbj_integer.c
-+++ b/flashVM/tests/pbj_integer.c
-@@ -155,6 +155,45 @@
++            cell.present = true;
++            cell.x = pen;
++            cell.level = glyph.bidi_level;
++            last = byte;
++        }
++        if (cell.level != glyph.bidi_level)
++        {
++            return FVM_UNSUPPORTED;
++        }
++        cell.width += glyph.shaped.x_advance;
++        pen += glyph.shaped.x_advance;
++    }
++    if (std::fabs(pen - first.advance) > 1.0 / 64.0 || cells.empty() || !cells[0].present)
++    {
++        return FVM_UNSUPPORTED;
++    }
++
++    // EN: Enumerate logical boundaries; visual positions are never resorted.
++    // RU: Перечислить логические границы; визуальные позиции не переставлять.
++    last = 0;
++    for (size_t byte = 1; byte <= cells.size(); ++byte)
++    {
++        FVM_Result status = work.step();
++        if (status != FVM_OK)
++        {
++            return status;
++        }
++        if (byte == cells.size() || cells[byte].present)
++        {
++            const BidiCluster &cell = cells[last];
++            status = append_atom(table, last, byte, cell.x, cell.width, ascent, descent,
++                units, words, graphemes, cell.level);
++            if (status != FVM_OK)
++            {
++                return status;
++            }
++            last = byte;
++        }
++    }
++    return FVM_OK;
++}
+ #endif
  }
  
+@@ -51,7 +153,7 @@
+ /* EN/RU: Contract in fte_atoms_snapshot.hpp. / Контракт в fte_atoms_snapshot.hpp. */
+ FVM_Result fvm_fte_snapshot_atoms(const FVM_TextLayout *layout, const FVM_TextLayoutLine &first,
+     const FVM_Value &text, size_t offset, const char *language, double ascent, double descent,
+-    FVM_ExecutionWorkScope &work, FVM_FTEAtomTable &table)
++    FVM_ExecutionWorkScope &work, FVM_FTEAtomTable &table, bool bidi)
+ {
+ #ifdef FVM_HAS_FONTS
+     if (!first.glyph_count)
+@@ -75,6 +177,11 @@
+         // RU: Независимый снимок атомов не может начинаться внутри графемы полного текста.
+         return FVM_INVALID_ARGUMENT;
+     }
++    if (bidi)
++    {
++        return !offset && first.byte_end == words.size() ? snapshot_bidi(layout, first,
++            ascent, descent, work, table, units, words, graphemes) : FVM_UNSUPPORTED;
++    }
+     size_t cluster = 0;
+     double pen = 0, left = 0;
+     for (size_t i = 0; i < first.glyph_count; ++i)
+@@ -124,6 +231,7 @@
+     (void)descent;
+     (void)work;
+     (void)table;
++    (void)bidi;
+     return FVM_UNSUPPORTED;
+ #endif
+ }
+diff --git a/flashVM/src/avm2/fte_atoms_snapshot.hpp b/flashVM/src/avm2/fte_atoms_snapshot.hpp
+--- a/flashVM/src/avm2/fte_atoms_snapshot.hpp
++++ b/flashVM/src/avm2/fte_atoms_snapshot.hpp
+@@ -16,13 +16,13 @@
+ };
  
-+/* EN: XOR and B2I must snapshot overlapping lanes and reject a late
-+ * noncanonical cell without publishing any output.
-+ * RU: XOR и B2I сохраняют перекрывающиеся каналы и отвергают позднюю
-+ * неканоническую ячейку без публикации результата. */
-+static int boolean_vector(unsigned int op, unsigned long second, FVM_Result wanted)
-+{
-+    unsigned char b[128] = {FVM_PBJ_OP_VERSION, 1, 0, 0, 0};
-+    float expected[2] = {1, 0};
-+    size_t p = 5;
+ 
+-/* EN: Group actual shaped LTR clusters, map byte positions to UTF-16 in full
++/* EN: Group actual shaped clusters in logical order, map byte positions to UTF-16 in full
+  * source (offset selects the shaped suffix), and use full paragraph breaks.
+  * No table is published until the line and outline have also succeeded.
+- * RU: Объединить реальные сформированные кластеры LTR, сопоставить байты
++ * RU: Объединить реальные кластеры в логическом порядке, сопоставить байты
+  * с UTF-16 полного текста (offset — начало сформированного остатка), применить
+  * границы полного абзаца. Публикация таблицы только вместе с успешным контуром. */
+ FVM_Result fvm_fte_snapshot_atoms(const FVM_TextLayout *layout, const FVM_TextLayoutLine &first,
+     const FVM_Value &text, size_t offset, const char *language, double ascent, double descent,
+-    FVM_ExecutionWorkScope &work, FVM_FTEAtomTable &table);
++    FVM_ExecutionWorkScope &work, FVM_FTEAtomTable &table, bool bidi);
+ #endif
+diff --git a/flashVM/src/avm2/fte_line_chain.cpp b/flashVM/src/avm2/fte_line_chain.cpp
+--- a/flashVM/src/avm2/fte_line_chain.cpp
++++ b/flashVM/src/avm2/fte_line_chain.cpp
+@@ -172,7 +172,8 @@
+         if (raw.type != FVM_VALUE_NULL && fvm_value_string_size(&raw))
+         {
+             const int mode = fte_block_justification(block);
+-            if (mode < 0)
++            const int base_level = field(block, BlockBidi).number == 1 ? 1 : 0;
++            if (mode < 0 || (base_level && mode != FVM_FTE_JUSTIFY_NONE))
+             {
+                 return FVM_UNSUPPORTED;
+             }
+@@ -183,7 +184,15 @@
+                 FVM_TEXT_LAYOUT_MAX_TAB_STOPS, count);
+             if (status == FVM_OK)
+             {
+-                if (mode == FVM_FTE_JUSTIFY_NONE)
++                if (base_level)
++                {
++                    // EN: Nonzero base uses the complete-paragraph bidi entry.
++                    // RU: Ненулевой базовый уровень использует вход полного абзаца bidi.
++                    status = count || offset != 0 ? FVM_UNSUPPORTED :
++                        fvm_fte_compose_line_bidi(context, movie, element.object, start,
++                            width < 0 ? 0 : width, fit, base_level, &layout.value, &layout.atoms);
++                }
++                else if (mode == FVM_FTE_JUSTIFY_NONE)
+                 {
+                     status = fvm_fte_compose_line_aligned_tabs(context, movie, element.object, start,
+                         width < 0 ? 0 : width, fit, stops, alignments, count, offset, &layout.value, &layout.atoms);
+diff --git a/flashVM/src/avm2/fte_line_layout.cpp b/flashVM/src/avm2/fte_line_layout.cpp
+--- a/flashVM/src/avm2/fte_line_layout.cpp
++++ b/flashVM/src/avm2/fte_line_layout.cpp
+@@ -32,7 +32,6 @@
+ const size_t MaxScalars = 4096;      /* Native scalar limit / Лимит скаляров раскладки. */
+ const double DefaultTabPeriod = 36; /* Default tab grid (px) / Шаг табуляции (px). */
+ 
+-
+ /* EN: Own independent font/layout/path handles until return or transfer.
+  * RU: Владеть независимыми шрифтом, раскладкой и контуром до возврата/передачи. */
+ struct Resources
+@@ -62,7 +61,6 @@
+     Resources &operator=(const Resources &); /* No copying / Без копирования. */
+ };
+ 
+-
+ /* EN: Map UTF-16 start to a byte boundary; reject split surrogates/CRLF and
+  * malformed or lone-surrogate input, and account for the complete leaf scan.
+  * RU: Найти байтовую границу start в UTF-16; отклонить разрыв суррогатной пары
+@@ -117,12 +115,9 @@
+     return FVM_OK;
+ }
+ 
+-
+-/* EN: Verify shaped suffix remains in the admitted LTR level-zero profile.
+- * Reject rather than approximate bidi paragraph context across calls.
+- * RU: Проверить уровень 0 LTR во всём сформированном остатке.
+- * Отклонить сложный bidi вместо приближённого контекста между вызовами. */
+-FVM_Result verify_levels(const FVM_TextLayout *layout, FVM_ExecutionWorkScope &work)
++/* EN: Detect bidi anywhere in the shaped suffix, budgeted as before.
++ * RU: Определить bidi во всём сформированном остатке, с прежним учётом работы. */
++FVM_Result detect_bidi(const FVM_TextLayout *layout, FVM_ExecutionWorkScope &work, bool &bidi)
+ {
+     FVM_TextLayoutMetrics metrics;
+     FVM_Result status = fvm_text_layout_metrics(layout, &metrics);
+@@ -136,13 +131,12 @@
+         }
+         if (status == FVM_OK && glyph.bidi_level != 0)
+         {
+-            return FVM_UNSUPPORTED;
++            bidi = true;
+         }
+     }
+     return status;
+ }
+ 
+-
+ /* EN: Copy line-zero metrics and its glyph contours into an owned baseline-local
+  * path. Source is a borrowed UTF-8 suffix; length counts consumed UTF-16 units.
+  * RU: Скопировать метрики нулевой строки и её контуры в независимый контур
+@@ -151,7 +145,7 @@
+ FVM_Result snapshot(Resources &resources, const FVM_Value &text, size_t offset,
+     const char *language, double width, int fit, FVM_ExecutionWorkScope &work,
+     FVM_FTELineLayout &line, FVM_FTEAtomTable *atoms,
+-    const fvm_detail::vector<FVM_FTELayoutRun> &runs, const fvm_detail::vector<size_t> &ends)
++    const fvm_detail::vector<FVM_FTELayoutRun> &runs, const fvm_detail::vector<size_t> &ends, bool bidi)
+ {
+     const char *source = text.string + offset;
+     const size_t size = fvm_value_string_size(&text) - offset;
+@@ -161,7 +155,7 @@
+     {
+         return status;
+     }
+-    if (first.direction != FVM_TEXT_LTR || first.byte_start != 0 || !first.byte_next ||
++    if ((!bidi && first.direction != FVM_TEXT_LTR) || first.byte_start != 0 || !first.byte_next ||
+         first.byte_next > size)
+     {
+         return FVM_UNSUPPORTED;
+@@ -171,6 +165,12 @@
+         line.outcome = FVM_FTE_LINE_INSUFFICIENT_WIDTH;
+         return FVM_OK;
+     }
++    // EN: Never approximate bidi context for wrapped or partial paragraphs.
++    // RU: Не приближать bidi-контекст переноса или частичного абзаца.
++    if (bidi && (offset || first.byte_end != size || first.byte_next != size || std::memchr(source, '\t', size)))
++    {
++        return FVM_UNSUPPORTED;
++    }
+     FVM_Value consumed;
+     status = fvm_value_string_bytes(&consumed, source, first.byte_next);
+     if (status == FVM_OK)
+@@ -189,7 +189,7 @@
+     if (atoms)
+     {
+         status = fvm_fte_snapshot_atoms(resources.layout, first, text, offset, language,
+-            box.ascent, box.descent, work, *atoms);
++            box.ascent, box.descent, work, *atoms, bidi);
+         if (status != FVM_OK)
+         {
+             return status;
+@@ -215,7 +215,6 @@
+     return status;
+ }
+ 
+-
+ /* EN: Admit source for SpaceJustifier with its current no-tabs policy.
+  * Hard separators are allowed; charge each decoded source scalar.
+  * RU: Допустить источник SpaceJustifier с нынешним запретом табуляции.
+@@ -251,7 +250,7 @@
+ FVM_Result compose(FVM_Context *context, const FVM_AVM2Movie *movie,
+     FVM_Object &element, size_t start, double width, int fit, const double *stops, size_t count,
+     int mode, const FVM_TextTabAlignment *alignments, FVM_FTELineLayout &line,
+-    FVM_FTEAtomTable *atoms)
++    FVM_FTEAtomTable *atoms, int base_level)
+ {
+     FVM_ExecutionWorkScope work(context);
+     fvm_detail::vector<FVM_Value> values(1);
+@@ -310,7 +309,7 @@
+     FVM_TextLayoutOptions options;
+     options.max_width = width > 0 ? width : FVM_TEXT_LAYOUT_MIN_WIDTH;
+     options.line_height = 0;
+-    options.direction = FVM_TEXT_LTR;
++    options.direction = base_level ? FVM_TEXT_RTL : FVM_TEXT_LTR;
+     options.alignment = mode == FVM_FTE_JUSTIFY_NONFINAL ? FVM_TEXT_ALIGN_JUSTIFY :
+         mode == FVM_FTE_JUSTIFY_ALL ? FVM_TEXT_ALIGN_JUSTIFY_ALL : FVM_TEXT_ALIGN_LEFT;
+     options.language = style.language;
+@@ -331,15 +330,20 @@
+                 mode == FVM_FTE_JUSTIFY_NONFINAL);
+         }
+     }
++    bool bidi = base_level != 0;
+     if (status == FVM_OK)
+     {
+-        status = verify_levels(resources.layout, work);
++        status = detect_bidi(resources.layout, work, bidi);
+     }
++    if (status == FVM_OK && bidi && mode != FVM_FTE_JUSTIFY_NONE)
++    {
++        return FVM_UNSUPPORTED;
++    }
+     if (status == FVM_OK)
+     {
+         line.color = style.color;
+         line.alpha = style.alpha;
+-        status = snapshot(resources, text, byte, style.language, width, fit, work, line, atoms, runs, ends);
++        status = snapshot(resources, text, byte, style.language, width, fit, work, line, atoms, runs, ends, bidi);
+     }
+     return status;
+ }
+@@ -350,7 +354,7 @@
+ FVM_Result compose_entry(FVM_Context *context, const FVM_AVM2Movie *movie,
+     FVM_Object *element, size_t start, double width, int fit, const double *stops, size_t count,
+     double offset, int mode, const FVM_TextTabAlignment *alignments,
+-    FVM_FTELineLayout *out, FVM_FTEAtomTable **atoms)
++    FVM_FTELineLayout *out, FVM_FTEAtomTable **atoms, int base_level = 0)
+ {
+     using namespace fvm_avm2;
+     using namespace fvm_movieclip_storage;
+@@ -360,7 +364,8 @@
+             library_value_id(context, object(element)) != NativeGroupElement) ||
+         !(width >= 0 && width <= FVM_TEXT_LAYOUT_MAX_EXTENT) ||
+         !(offset >= -FVM_TEXT_LAYOUT_MAX_EXTENT && offset <= FVM_TEXT_LAYOUT_MAX_EXTENT) ||
+-        (fit != 0 && fit != 1) || mode < FVM_FTE_JUSTIFY_NONE || mode > FVM_FTE_JUSTIFY_ALL)
++        (fit != 0 && fit != 1) || mode < FVM_FTE_JUSTIFY_NONE || mode > FVM_FTE_JUSTIFY_ALL ||
++        (base_level != 0 && base_level != 1))
+     {
+         return FVM_INVALID_ARGUMENT;
+     }
+@@ -401,7 +406,8 @@
+     {
+         FVM_FTELineLayout prepared = FVM_FTELineLayout();
+         std::auto_ptr<FVM_FTEAtomTable> table(atoms ? new FVM_FTEAtomTable : 0);
+-        const FVM_Result status = compose(context, movie, *element, start, width, fit, stops, count, mode, alignments, prepared, table.get());
++        const FVM_Result status = compose(context, movie, *element, start, width, fit, stops, count,
++            mode, alignments, prepared, table.get(), base_level);
+         if (status == FVM_OK)
+         {
+             *out = prepared;
+@@ -423,7 +429,6 @@
+ }
+ }
+ 
+-
+ /* EN/RU: Contract in fte_line_layout.h. / Контракт в fte_line_layout.h. */
+ extern "C" FVM_Result fvm_fte_compose_line(FVM_Context *context, const FVM_AVM2Movie *movie,
+     FVM_Object *element, size_t start, double width, int fit, FVM_FTELineLayout *out)
+@@ -431,7 +436,6 @@
+     return compose_entry(context, movie, element, start, width, fit, 0, 0, 0, FVM_FTE_JUSTIFY_NONE, 0, out, 0);
+ }
+ 
+-
+ /* EN/RU: Contract in fte_atoms.h. / Контракт в fte_atoms.h. */
+ extern "C" FVM_Result fvm_fte_compose_line_atoms(FVM_Context *context, const FVM_AVM2Movie *movie,
+     FVM_Object *element, size_t start, double width, int fit, FVM_FTELineLayout *out, FVM_FTEAtomTable **atoms)
+@@ -457,7 +461,6 @@
+         : FVM_INVALID_ARGUMENT;
+ }
+ 
+-
+ /* EN/RU: Contract in fte_atoms.h. / Контракт в fte_atoms.h. */
+ extern "C" FVM_Result fvm_fte_compose_line_aligned_tabs(FVM_Context *context, const FVM_AVM2Movie *movie,
+     FVM_Object *element, size_t start, double width, int fit, const double *stops,
+@@ -468,7 +471,6 @@
+         offset, FVM_FTE_JUSTIFY_NONE, alignments, out, atoms) : FVM_INVALID_ARGUMENT;
+ }
+ 
+-
+ /* EN/RU: Contract in fte_atoms.h. / Контракт в fte_atoms.h. */
+ extern "C" FVM_Result fvm_fte_compose_line_justified(FVM_Context *context, const FVM_AVM2Movie *movie,
+     FVM_Object *element, size_t start, double width, int fit, int mode, FVM_FTELineLayout *out,
+@@ -476,4 +478,13 @@
+ {
+     return atoms ? compose_entry(context, movie, element, start, width, fit, 0, 0, 0, mode, 0, out, atoms)
+         : FVM_INVALID_ARGUMENT;
++}
 +
-+    p = output_parameter(b, p, 2);
-+    p = load_integer(b, p, 0x8001, 8, 0);
-+    p = load_integer(b, p, 0x8001, 4, second);
-+    expected[1] = op == 0x2f ? 1.0f : 0.0f;
-+    p = operation(b, p, op, 0x8001, 0xc1, 0x8001, 0x40);
-+    p = operation(b, p, 0x1f, 0, 0xc1, 0x8001, 0x10);
-+    return verify(b, p, expected, 2, wanted, "aliased canonical boolean");
++/* EN/RU: Contract in fte_atoms.h. / Контракт в fte_atoms.h. */
++extern "C" FVM_Result fvm_fte_compose_line_bidi(FVM_Context *context, const FVM_AVM2Movie *movie,
++    FVM_Object *element, size_t start, double width, int fit, int base_level,
++    FVM_FTELineLayout *out, FVM_FTEAtomTable **atoms)
++{
++    return atoms ? compose_entry(context, movie, element, start, width, fit, 0, 0, 0,
++        FVM_FTE_JUSTIFY_NONE, 0, out, atoms, base_level) : FVM_INVALID_ARGUMENT;
+ }
+diff --git a/flashVM/src/avm2/fte_line_prepare.hpp b/flashVM/src/avm2/fte_line_prepare.hpp
+--- a/flashVM/src/avm2/fte_line_prepare.hpp
++++ b/flashVM/src/avm2/fte_line_prepare.hpp
+@@ -26,7 +26,8 @@
+         load_slot(justifier.object, LibraryFirst + 2).boolean ||
+         !core_name(load_slot(block, LibraryFirst + BlockRotation), "rotate0") ||
+         !core_name(load_slot(block, LibraryFirst + BlockBaseline), "roman") ||
+-        load_slot(block, LibraryFirst + BlockBidi).number != 0 ||
++        (load_slot(block, LibraryFirst + BlockBidi).number != 0 &&
++            load_slot(block, LibraryFirst + BlockBidi).number != 1) ||
+         !load_slot(block, LibraryFirst + BlockScaling).boolean ||
+         load_slot(block, LibraryFirst + BlockFont).type != FVM_VALUE_NULL)
+     {
+diff --git a/flashVM/tests/avm2_font_metrics_device.cpp b/flashVM/tests/avm2_font_metrics_device.cpp
+--- a/flashVM/tests/avm2_font_metrics_device.cpp
++++ b/flashVM/tests/avm2_font_metrics_device.cpp
+@@ -4,6 +4,7 @@
+  */
+ #include "avm2_fixture.hpp"
+ #include "avm2_fte_line_checks.hpp"
++#include "avm2_fte_bidi_checks.hpp"
+ #include "avm2_fte_aligned_tab_checks.hpp"
+ #include "../src/avm2/font_lookup.h"
+ #include "../src/avm2/initializer.hpp"
+@@ -95,7 +96,8 @@
+         fvm_execution_get_stats(context, &stats) == FVM_OK &&
+         (native ? fvm_jit_available() && stats.native_entries && !stats.interpreter_entries && !stats.fallbacks :
+             !stats.native_entries && stats.interpreter_entries) &&
+-        avm2_fte_line_test::check(context, output.root);
++        (avm2_fte_bidi_test::is_document(output.root) ? avm2_fte_bidi_test::run(context, output.root) :
++            avm2_fte_line_test::check(context, output.root));
+     if (passed)
+     {
+         std::printf("Device FontMetrics and FTE line layout mode %d on %s, %lu native entries\n",
+diff --git a/flashVM/tests/avm2_fte_bidi_checks.hpp b/flashVM/tests/avm2_fte_bidi_checks.hpp
+new file mode 100644
+--- /dev/null
++++ b/flashVM/tests/avm2_fte_bidi_checks.hpp
+@@ -0,0 +1,107 @@
++/* Copyright (c) 2026 bhgv
++ * [GC:] EN: Native detached/scene checks of actual SWF bidirectional snapshots.
++ * RU: Нативные проверки независимых/сценических снимков bidi настоящего SWF.
++ */
++#ifndef FVM_TEST_AVM2_FTE_BIDI_CHECKS_HPP
++#define FVM_TEST_AVM2_FTE_BIDI_CHECKS_HPP
++#include "avm2_fte_line_checks.hpp"
++
++namespace avm2_fte_bidi_test
++{
++/* EN: Identify the dedicated document through its declared managed field.
++ * RU: Определить отдельный документ по объявленному управляемому полю. */
++inline bool is_document(FVM_Object *root)
++{
++    FVM_Value value;
++    return root && fvm_avm2::debug_declared_field(*root, "bidiSource",
++        sizeof("bidiSource") - 1, value) == FVM_OK && value.type == FVM_VALUE_OBJECT;
 +}
 +
 +
-+/* EN: Fail on the second lane, after evaluating the first; neither output
-+ * cell can be published by the sampled plan.
-+ * RU: Отказ на втором канале после вычисления первого; ни одна ячейка
-+ * результата не может быть опубликована планом. */
-+static int boolean_late_failure(unsigned int op)
++/* [GC:] EN: Check both rooted lines after GC and the independent C ABI;
++ * failures must keep an existing snapshot and caller-owned output unchanged.
++ * RU: Проверить обе удерживаемые строки после GC и независимый C ABI;
++ * при отказах прежний снимок и выход вызывающего неизменны. */
++inline bool run(FVM_Context *context, FVM_Object *root)
 +{
-+    unsigned char b[128] = {FVM_PBJ_OP_VERSION, 1, 0, 0, 0};
-+    size_t p = 5;
++    using namespace avm2_fte_line_test;
++    FVM_ObjectRootScope retained(context, root);
++    FVM_Value source, rtl, mixed;
++    if (fvm_gc_collect(context, 0) != FVM_OK ||
++        fvm_avm2::debug_declared_field(*root, "bidiSource", sizeof("bidiSource") - 1, source) != FVM_OK ||
++        fvm_avm2::debug_declared_field(*root, "bidiScene", sizeof("bidiScene") - 1, rtl) != FVM_OK ||
++        fvm_avm2::debug_declared_field(*root, "mixedLine", sizeof("mixedLine") - 1, mixed) != FVM_OK ||
++        source.type != FVM_VALUE_OBJECT || rtl.type != FVM_VALUE_OBJECT || mixed.type != FVM_VALUE_OBJECT)
++    {
++        return false;
++    }
++    FVM_AVM2Movie *movie = fvm_avm2_domain_plan(fvm_avm2_bound_domain(root->resource_result.object));
++    FVM_FTEAtom atom;
++    long hit = -1;
++    size_t count = 0;
++    if (!movie || fvm_fte_line_atom_count(context, mixed.object, &count) != FVM_OK || count != 4 ||
++        fvm_fte_line_atom(context, mixed.object, 1, &atom) != FVM_OK ||
++        atom.begin != 1 || atom.end != 2 || atom.bidi_level != 1 || !near(atom.x, 24) ||
++        fvm_fte_line_atom(context, rtl.object, 0, &atom) != FVM_OK ||
++        atom.begin || atom.end != 1 || atom.bidi_level != 1 || !near(atom.x, 12) ||
++        fvm_fte_line_atom_at_point(context, rtl.object, 16, 70, &hit) != FVM_OK || hit != 1 ||
++        fvm_fte_line_atom_at_char(context, rtl.object, 0, &hit) != FVM_OK || hit != 0)
++    {
++        return false;
++    }
 +
-+    p = output_parameter(b, p, 2);
-+    p = load_integer(b, p, 0x8001, 12, 1);
-+    p = load_integer(b, p, 0x8002, 8, 0);
-+    p = load_integer(b, p, 0x8002, 4, 2);
-+    p = operation(b, p, op, 0x8001, 0xc1, 0x8002, 0x10);
-+    p = operation(b, p, 0x1f, 0, 0xc1, 0x8001, 0x10);
-+    return verify(b, p, NULL, 2, FVM_ERROR, "late boolean error");
++    AtomSnapshot snapshot;
++    if (fvm_fte_compose_line_bidi(context, movie, source.object, 0, 100, 0, 1,
++            &snapshot.line.value, &snapshot.atoms) != FVM_OK ||
++        snapshot.line.value.outcome != FVM_FTE_LINE_SUCCESS || !near(snapshot.line.value.advance, 24) ||
++        fvm_fte_atom_table_count(snapshot.atoms) != 2 ||
++        fvm_fte_atom_table_get(snapshot.atoms, 1, &atom) != FVM_OK || atom.bidi_level != 1 ||
++        atom.begin != 1 || atom.end != 2 || !near(atom.x, 0) || !near(atom.width, 12) || !atom.word_boundary)
++    {
++        return false;
++    }
++
++    Line refused;
++    refused.value.begin = 999;
++    FVM_FTEAtomTable *unchanged = snapshot.atoms;
++    if (fvm_fte_compose_line_bidi(context, movie, source.object, 0, 12, 0, 1,
++            &refused.value, &unchanged) != FVM_UNSUPPORTED ||
++        fvm_fte_compose_line_bidi(context, movie, source.object, 1, 100, 0, 1,
++            &refused.value, &unchanged) != FVM_UNSUPPORTED ||
++        fvm_fte_compose_line_bidi(context, movie, source.object, 0, 100, 0, 2,
++            &refused.value, &unchanged) != FVM_INVALID_ARGUMENT ||
++        unchanged != snapshot.atoms || refused.value.begin != 999 || refused.value.path)
++    {
++        return false;
++    }
++
++#if defined(FVM_HAS_AGG) || defined(FVM_HAS_CAIRO)
++    // EN: Original box at visual left, triangle at visual right; check ink,
++    // not only metadata. The test font maps two Hebrew scalars to these shapes.
++    // RU: Исходный прямоугольник слева, треугольник справа; проверять контур,
++    // не только метаданные. Тестовый шрифт сопоставляет два RTL-скаляра фигурам.
++    FVM_Path *path = 0;
++    if (fvm_path_create(&path) != FVM_OK)
++    {
++        return false;
++    }
++    const FVM_Affine move = {1, 0, 0, 1, 0, 16};
++    unsigned char pixels[32 * 24 * 4] = {0};
++    FVM_RasterSurface surface = {pixels, 32, 24, 32 * 4};
++    const FVM_RasterColor color = {255, 255, 255, 255};
++    const bool ink_ok = fvm_path_append(path, snapshot.line.value.path, &move) == FVM_OK &&
++        fvm_path_draw(path, &surface, color, 0, 0) == FVM_OK &&
++        pixels[(9 * 32 + 1) * 4 + 3] == 255 &&
++        pixels[(9 * 32 + 13) * 4 + 3] == 0 &&
++        pixels[(9 * 32 + 17) * 4 + 3] == 255;
++    fvm_path_destroy(path);
++    if (!ink_ok)
++    {
++        return false;
++    }
++#endif
++    fvm_fte_line_layout_dispose(&snapshot.line.value);
++    return fvm_fte_atom_table_get(snapshot.atoms, 1, &atom) == FVM_OK && atom.bidi_level == 1;
 +}
-+
-+
- /* EN: Reject uninitialized binary left operands and cross-bank logic.
-  * RU: Отвергнуть неинициализированный левый операнд и логику разных банков. */
- static int rejected(unsigned int mode)
-@@ -170,11 +209,19 @@
-         p = operation(b, p, 0x2d, 0x8002, 0x80, 0x8001, 0);
-     } else if (mode == 2) {
-         p = operation(b, p, 0x2c, 0, 0x80, 0x8001, 0);
--    } else {
-+    } else if (mode == 3) {
-         p = operation(b, p, 0x38, 0, 0x80, 0x8002, 0);
-+    } else if (mode == 4) {
-+        p = operation(b, p, 0x2f, 0x8002, 0x80, 0x8001, 0);
-+    } else if (mode == 5) {
-+        p = operation(b, p, 0x3a, 0x8001, 0x80, 0x8002, 0);
-+    } else if (mode == 6) {
-+        p = operation(b, p, 0x3a, 0, 0x80, 0x8001, 0);
-+    } else {
-+        p = operation(b, p, 0x2f, 0x8001, 0x80, 0, 0);
-     }
-     p = operation(b, p, 0x1f, 0, 0x80, 0x8001, 0);
--    return verify(b, p, NULL, 1, mode == 2 ? FVM_UNSUPPORTED : FVM_INVALID_ARGUMENT, "bad operand");
-+    return verify(b, p, NULL, 1, (mode == 2 || mode >= 6) ? FVM_UNSUPPORTED : FVM_INVALID_ARGUMENT, "bad operand");
- }
- 
- 
-@@ -208,15 +255,26 @@
-     ok = binary(0x2d, 2, 0, 0, FVM_OK) && ok;
-     ok = binary(0x2e, 0, 0xffffffffUL, 1, FVM_OK) && ok;
-     ok = binary(0x2e, 0, 0, 0, FVM_OK) && ok;
-+    ok = binary(0x2f, 0, 0, 0, FVM_OK) && ok;
-+    ok = binary(0x2f, 0, 1, 1, FVM_OK) && ok;
-+    ok = binary(0x2f, 1, 0, 1, FVM_OK) && ok;
-+    ok = binary(0x2f, 1, 1, 0, FVM_OK) && ok;
-+    ok = binary(0x2f, 2, 0, 0, FVM_ERROR) && ok;
-+    ok = binary(0x2f, 1, 0xffffffffUL, 0, FVM_ERROR) && ok;
-+    ok = boolean_vector(0x2f, 1, FVM_OK) && ok;
-+    ok = boolean_vector(0x3a, 1, FVM_OK) && ok;
-+    ok = boolean_vector(0x3a, 0xffffffffUL, FVM_ERROR) && ok;
-+    ok = boolean_late_failure(0x2f) && ok;
-+    ok = boolean_late_failure(0x3a) && ok;
-     for (i = 0; i < sizeof(bits) / sizeof(bits[0]); ++i) {
-         ok = historical(bits[i]) && ok;
-     }
-     ok = alias() && ok;
--    for (i = 0; i < 4; ++i) {
-+    for (i = 0; i < 8; ++i) {
-         ok = rejected(i) && ok;
-     }
-     if (ok) {
--        puts("PBJ checked integer and historical logic cases passed (32)");
-+        puts("PBJ checked integer and historical logic cases passed (47)");
-     }
-     return ok ? 0 : 1;
- }
++}
++#endif
+diff --git a/flashVM/tests/fixtures/avm2/font4/build_face.py b/flashVM/tests/fixtures/avm2/font4/build_face.py
+--- a/flashVM/tests/fixtures/avm2/font4/build_face.py
++++ b/flashVM/tests/fixtures/avm2/font4/build_face.py
+@@ -16,7 +16,10 @@
+     order = [".notdef", "peak", "box"]
+     builder = FontBuilder(1000, isTTF=False)
+     builder.setupGlyphOrder(order)
+-    builder.setupCharacterMap({65: "peak", 0x411: "box", 0x1F7E5: "box"})
++    # EN: Map two RTL scalars to distinct synthetic outlines for visual-order tests.
++    # RU: Два RTL-скаляра с разными тестовыми контурами для проверки визуального порядка.
++    builder.setupCharacterMap({65: "peak", 0x411: "box", 0x05D0: "peak",
++                               0x05D1: "box", 0x1F7E5: "box"})
+     builder.setupHorizontalMetrics({name: (600, 0) for name in order})
+     builder.setupHorizontalHeader(ascent=800, descent=-200)
+     builder.setupNameTable({"familyName": "FVM Shapes", "styleName": "Regular",
