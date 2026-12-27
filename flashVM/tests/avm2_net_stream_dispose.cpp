@@ -150,6 +150,12 @@ FVM_Result trace(FVM_Context *context, FVM_Object *, unsigned int count, const F
     const bool ok = line == "paint" ? paint(context, *native) :
         line == "closed" || line == "arity" ? stopped(context, *native) && surfaces(*native, true) :
         line == "disposed" && stopped(context, *native) && surfaces(*native, false);
+    if (!ok)
+    {
+        std::fprintf(stderr, "trace boundary failed: %s, requests=%u, targets=%lu, pixels=%lu\n",
+            line.c_str(), source.requests, static_cast<unsigned long>(native->targets->indexed.size()),
+            static_cast<unsigned long>(native->media.pixels.size()));
+    }
     return ok ? FVM_OK : FVM_ERROR;
 }
 
