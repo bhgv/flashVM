@@ -5,6 +5,7 @@
 #include "flashvm/graphics_device.h"
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 
 
 /* EN: Run a native-only tutorial with cleanup on every path.
@@ -15,14 +16,25 @@ int main(void)
     FVM_GraphicsDevice *device = NULL;
     FVM_GraphicsDeviceInfo info;
     FVM_RasterColor color = {18, 52, 86, 255};
+    FVM_GraphicsCommand commands[3];
+    size_t i;
+    size_t completed = 0;
     unsigned char pixels[4 * 3 * 4];
     int ok;
     info.struct_size = sizeof(info);
+    memset(commands, 0, sizeof(commands));
+    for (i = 0; i < 3; ++i)
+    {
+        commands[i].struct_size = sizeof(commands[i]);
+    }
+    commands[0].kind = FVM_GRAPHICS_COMMAND_CLEAR;
+    commands[0].args.color = color;
+    commands[1].kind = FVM_GRAPHICS_COMMAND_PRESENT;
+    commands[2].kind = FVM_GRAPHICS_COMMAND_FINISH;
     ok = fvm_graphics_device_config_init(&config) == FVM_OK &&
         fvm_graphics_device_create_cpu(&config, &device) == FVM_OK &&
         fvm_graphics_device_configure(device, 4, 3) == FVM_OK &&
-        fvm_graphics_device_clear(device, color) == FVM_OK &&
-        fvm_graphics_device_present(device) == FVM_OK &&
+        fvm_graphics_device_submit(device, commands, 3, &completed) == FVM_OK && completed == 3 &&
         fvm_graphics_device_readback(device, pixels, sizeof(pixels)) == FVM_OK;
     if (ok)
     {

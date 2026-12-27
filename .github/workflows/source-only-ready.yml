@@ -1,7 +1,7 @@
 # Copyright (c) 2026 bhgv
-# EN: Verify R12 graphics device and R11 regressions on x86-64 and ARM64.
-# RU: Проверить графическое устройство R12 и регрессии R11 на x86-64 и ARM64.
-name: R12 graphics device and R11 regressions
+# EN: Independently exercise the new R12 C ABI before VM integration.
+# RU: Независимо испытать новый ABI R12 до интеграции с VM.
+name: R12 command batches independent C90
 on:
     push:
         branches: [source-only-v02572-prep]
@@ -14,86 +14,40 @@ jobs:
             matrix:
                 runner: [ubuntu-24.04, ubuntu-24.04-arm]
         runs-on: ${{ matrix.runner }}
-        timeout-minutes: 55
-        outputs:
-            tree: ${{ steps.candidate.outputs.tree }}
+        timeout-minutes: 10
         steps:
             - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
               with:
                   fetch-depth: 1
-            - name: Verify exact candidate tree and prepare the test host
-              id: candidate
+            - name: Validate source-only native device draft
               run: |
                   set -eu
-                  base=05e4bed5bda427e69485795c614eb50b88198b74
-                  git fetch --no-tags --depth=1 https://github.com/bhgv/flashVM.git "$base"
                   git rm .github/workflows/source-only-ready.yml
-                  git diff --cached "$base" --check
-                  test "$(cat flashVM/VERSION.txt)" = 0.2677
+                  test "$(git write-tree)" = 0fce4482bb205db2b44330f7c007b93fb7ebe9bb
                   python3 tools/test_source_only.py
                   python3 tools/check_source_only.py
+            - name: Compile strict C90 reference, independent provider and tutorial
+              run: |
+                  set -eu
+                  root="$PWD/flashVM"
+                  cd "$RUNNER_TEMP"
+                  for kind in test example; do
+                      if [ "$kind" = test ]; then
+                          file=tests/graphics_device.c
+                      else
+                          file=examples/embedding/graphics_device/main.c
+                      fi
+                      cc -std=c90 -pedantic-errors -Wall -Wextra -Werror -I"$root/include" \
+                          "$root/src/capi/graphics_device.c" "$root/src/capi/graphics_device_cpu.c" \
+                          "$root/$file" -o "$kind"
+                      "./$kind"
+                  done
+                  printf '#include "flashvm/graphics_device.h"\n' | c++ -std=c++98 -pedantic-errors -I"$root/include" -x c++ -fsyntax-only -
+            - name: Check documentation source links
+              run: |
                   if ! python3 flashVM/scripts/link_documentation_sources.py --check; then
                       python3 flashVM/scripts/link_documentation_sources.py
                       git diff --stat
-                      git diff -- flashVM/doc flashVM/examples flashVM/README.md flashVM/README.ru.md
+                      git diff -- flashVM/doc
                       exit 1
                   fi
-                  test "$(git write-tree)" = 7e6fdcf915cd028db21d94defd75bf98ed3e1470
-                  echo "tree=$(git write-tree)" >> "$GITHUB_OUTPUT"
-                  sudo apt-get update
-                  sudo apt-get install -y build-essential python3-fonttools python3-pil default-jre-headless ninja-build liblzma-dev
-                  python3 ide/build_desktop_help.py "$RUNNER_TEMP/help"
-                  python3 ide/tests/check_global_help.py "$RUNNER_TEMP/help"
-            - name: Build original CMake 3.10.3
-              run: |
-                  set -eu
-                  cd "$RUNNER_TEMP"
-                  archive=cmake-3.10.3.tar.gz
-                  curl --fail --location --retry 3 "https://cmake.org/files/v3.10/$archive" -o "$archive"
-                  echo "0c3a1dcf0be03e40cf4f341dda79c96ffb6c35ae35f2f911845b72dab3559cf8  $archive" | sha256sum --check
-                  tar -xzf "$archive"
-                  cd cmake-3.10.3
-                  CXXFLAGS=-std=c++11 ./bootstrap --parallel=4 -- -DCMAKE_USE_OPENSSL=OFF -DBUILD_TESTING=OFF
-                  make -j4
-                  echo "CMAKE=$PWD/bin/cmake" >> "$GITHUB_ENV"
-                  echo "CTEST=$PWD/bin/ctest" >> "$GITHUB_ENV"
-            - name: Test R12 device and R11 APIs in both engines
-              run: |
-                  set -euo pipefail
-                  root="$PWD"
-                  "$CMAKE" --version | grep -Fx 'cmake version 3.10.3'
-                  asc_dir="$root/flashVM/tests/fixtures/avm2/swf10"
-                  ruffle=$(PYTHONPATH="$asc_dir" python3 -c 'from prepare_asc import prepare; print(prepare(None))')
-                  mkdir "$RUNNER_TEMP/minimal"
-                  cd "$RUNNER_TEMP/minimal"
-                  "$CMAKE" -G Ninja "$root/flashVM" -DCMAKE_BUILD_TYPE=Release \
-                      -DFVM_DEFS_FILE="$root/flashVM/cmake/profiles/minimal-jit.defs" \
-                      -DFVM_ENABLE_STYXRPC=OFF -DFVM_BUILD_DESKTOP_FRONTEND=OFF \
-                      -DFVM_BUILD_TESTS=ON -DFVM_BUILD_EXAMPLES=ON -DFVM_RUFFLE_ASC_ROOT="$ruffle" \
-                      -DFVM_TEST_ZWS_MARKERLESS=ON
-                  printf '#include "flashvm/avm2_net_stream.h"\n#include "flashvm/gc.h"\n#include "flashvm/graphics_device.h"\n' | cc -std=c90 -pedantic-errors -I"$root/flashVM/include" -x c -fsyntax-only -
-                  for target in flashvm_tests_graphics_device flashvm_examples_embedding_graphics_device_main flashvm_tests_avm2_timeline_paths flashvm_tests_gc_modes flashvm_tests_gc_background flashvm_tests_gc_native_reentry flashvm_tests_avm2_background_gc flashvm_tests_avm2_gc_hint flashvm_tests_avm2_net_stream_dispose flashvm_tests_avm2_remove_children flashvm_tests_avm2_container_versions flashvm_tests_avm2_api_profiles flashvm_tests_avm2_display_events flashvm_tests_avm2_zws flashvm_tests_avm2_output_progress; do
-                      "$CMAKE" --build . --target "$target" -- -j4
-                  done
-                  ./flashvm_examples_embedding_graphics_device_main | tee "$RUNNER_TEMP/graphics-example.log"
-                  grep -Fx 'RGBA 18 52 86 255' "$RUNNER_TEMP/graphics-example.log"
-                  grep -Fx 'lost: all payload released' "$RUNNER_TEMP/graphics-example.log"
-                  "$CTEST" -V -j3 -R '^flashvm_tests_(graphics_device|gc_modes|gc_background|gc_native_reentry|avm2_(timeline_paths|background_gc|gc_hint|net_stream_dispose|remove_children|container_versions|api_profiles|display_events|zws|output_progress))$' | tee "$RUNNER_TEMP/native-tests.log"
-                  grep -F '100% tests passed, 0 tests failed out of 14' "$RUNNER_TEMP/native-tests.log"
-                  grep -F 'GraphicsDevice CPU RGBA8, ownership, budget and loss: PASS' "$RUNNER_TEMP/native-tests.log"
-                  grep -F 'GraphicsDevice independent provider rollback and lifecycle: PASS' "$RUNNER_TEMP/native-tests.log"
-                  test "$(grep -c 'TimelinePath SWF .*: PASS native=' "$RUNNER_TEMP/native-tests.log")" = 56
-                  test "$(grep -Ec 'TimelinePath SWF 13 profile (0|1100) engine 2: PASS native=[1-9]' "$RUNNER_TEMP/native-tests.log")" = 4
-                  test "$(grep -c 'GCHint SWF .*: PASS native=' "$RUNNER_TEMP/native-tests.log")" = 56
-                  test "$(grep -Ec 'GCHint SWF 13 profile (0|1100) engine 2: PASS native=[1-9]' "$RUNNER_TEMP/native-tests.log")" = 4
-                  test "$(grep -c 'GCHint host thresholds, normalization, suspension and native barrier: PASS' "$RUNNER_TEMP/native-tests.log")" = 2
-                  test "$(grep -c 'NetStreamDispose SWF .*: PASS native=' "$RUNNER_TEMP/native-tests.log")" = 56
-                  test "$(grep -Ec 'NetStreamDispose SWF 13 profile (0|1100) engine 2: PASS native=[1-9]' "$RUNNER_TEMP/native-tests.log")" = 4
-                  grep -F 'PASS 350 SWF 9-13 independent-plan cases' "$RUNNER_TEMP/native-tests.log"
-                  test "$(grep -c 'RemoveChildren SWF .*: PASS native=' "$RUNNER_TEMP/native-tests.log")" = 56
-                  test "$(grep -Ec 'RemoveChildren SWF 13 profile (0|1100) engine 2: PASS native=[1-9]' "$RUNNER_TEMP/native-tests.log")" = 4
-                  # EN: 2 movies x 2 optimizations x 5 versions x 2 formats x 7 profiles x 2 engines.
-                  # RU: 2 фильма x 2 оптимизации x 5 версий x 2 формата x 7 профилей x 2 движка.
-                  test "$(grep -Ec '[FC]WS [0-9]+ profile [0-9]+ mode [0-9]+ static=[01]: PASS' "$RUNNER_TEMP/native-tests.log")" = 560
-                  test "$(grep -c 'PASS liblzma strict markerless stream' "$RUNNER_TEMP/native-tests.log")" = 4
-                  if grep -Eq 'Not Run|Skipped' "$RUNNER_TEMP/native-tests.log"; then exit 1; fi
