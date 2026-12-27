@@ -110,6 +110,8 @@ enum LoaderEvent
     StageRender,  /* Last script phase before a host's fresh scene presentation. */
     PointerCancel, /* The host cancelled a provisional primary pointer. */
     MouseRightClick, /* An opted-in host delivered a secondary click. */
+    TouchBegin, TouchEnd, TouchMove, TouchTap,  /* EN: Explicit contact transitions. RU: Переходы контакта. */
+    TouchOver, TouchOut, TouchRollOver, TouchRollOut, /* EN: Hover names. RU: Имена входа/выхода. */
     LoadUnknown   /* No supported event matches. */
 };
 

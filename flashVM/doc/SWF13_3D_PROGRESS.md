@@ -4,6 +4,19 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2635 — R09 · Explicit host TouchEvent delivery
+
+The separate FP10.1/SWF10 profile admits TouchEvent statically and through
+reflection. The [C API](AVM2_TOUCH_EVENT.md) accepts an explicit contact
+snapshot with ID, primary flag, stage coordinates, size and pressure.
+Shared event delivery resolves the target, transforms local coordinates
+and traverses ancestors without modifying the mouse state. AS3 exercises
+construction, clone, fields, two contacts, scaled targets, bubbling and redraw.
+[AS3](../examples/actionscript/swf10_touch/README.md) /
+[C90](../examples/embedding/touch_input/README.md).
+R09 remains open: Multitouch, gestures, queued input, physical devices
+and automatic phase generation are not implemented in this slice.
+
 ## 0.2634 — R02/R09 · API name profile independent of the SWF container
 
 The [C interface](AVM2_API_PROFILE.md) retains the request in the context,

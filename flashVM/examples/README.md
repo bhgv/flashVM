@@ -78,6 +78,7 @@
     - [swf10_spatial_render](#example-actionscript-swf10_spatial_render) — <small><em>Пространственная заливка, viewport и маска / Projective solid fill, viewport and mask</em></small>
     - [swf10_spatial_tree](#example-actionscript-swf10_spatial_tree) — <small><em>Пространственная поза и относительная матрица / Spatial pose and relative matrix</em></small>
     - [swf10_text_options](#example-actionscript-swf10_text_options) — <small><em>Константы FTE и версии / FTE constants and versions</em></small>
+    - [swf10_touch](#example-actionscript-swf10_touch) — <small><em>Явные контакты TouchEvent / Explicit TouchEvent contacts</em></small>
     - [swf10_typed_data](#example-actionscript-swf10_typed_data) — <small><em>Типизированный Vector и граф AMF3 / Typed Vector and AMF3 graph</em></small>
 - [debugger](#group-debugger)
   - [inspection](#group-debugger-inspection)
@@ -194,6 +195,7 @@
       - [mouse_cursor](#example-embedding-mouse_cursor) — <small><em>Запрос видимости курсора без оконного SDK</em></small>
     - [mouse_listeners](#example-embedding-mouse_listeners) — <small><em>Слушатели указателя: касание, движение и отпускание</em></small>
     - [mouse_wheel](#example-embedding-mouse_wheel) — <small><em>Знаковые строки колеса и onMouseWheel</em></small>
+    - [touch_input](#example-embedding-touch_input) — <small><em>Явные фазы контакта / Explicit contact phases</em></small>
   - [jit](#group-embedding-jit)
     - [execution_modes](#example-embedding-execution_modes) — <small><em>Режимы исполнения и replay ошибки</em></small>
     - [jit](#example-embedding-jit) — <small><em>Ручной JIT, сравнение с интерпретатором и подготовка ОС</em></small>
@@ -1126,6 +1128,18 @@ SpaceJustifier uses common native interword layout across admitted mixed font/pa
 Проверка пакета flash.text.engine и неизменяемости параметров. Resolve the text engine package and check read-only settings.
 
 [TextOptionsTutorial.as](actionscript/swf10_text_options/TextOptionsTutorial.as) · [FontLookup, FontWeight, TextBaseline, TextRotation and other settings](../doc/AVM2_SWF10_TEXT_OPTIONS.md) / [RU](../doc/AVM2_SWF10_TEXT_OPTIONS.ru.md).
+
+<a id="example-actionscript-swf10_touch"></a>
+#### swf10_touch
+
+**Тип / Type:** AS3, SWF 10 (FP10.1); source-only ASC runner.
+**README:** [EN](actionscript/swf10_touch/README.md) / [RU](actionscript/swf10_touch/README.ru.md).
+
+Два контакта, масштабированный объект, локальные и сценические координаты, всплытие.
+Two contacts, a scaled target, local and stage coordinates, bubbling.
+[TouchMovie.as](actionscript/swf10_touch/TouchMovie.as), [API](../doc/AVM2_TOUCH_EVENT.md) / [RU](../doc/AVM2_TOUCH_EVENT.ru.md).
+
+[К оглавлению](#оглавление).
 
 <a id="example-actionscript-swf10_typed_data"></a>
 #### swf10_typed_data
@@ -2354,6 +2368,16 @@ getFocus, уведомления onSetFocus/onKillFocus, регистрацию/
 сильная регистрация и снятие корней; без ОС/окна, scrollTarget и автоматической прокрутки.
 
 **Файл:** [main.c](embedding/mouse_wheel/main.c).
+
+<a id="example-embedding-touch_input"></a>
+### touch_input
+
+**Тип / Type:** C90, собираемый пример / runnable embedding example.
+**README:** [EN](embedding/touch_input/README.md) / [RU](embedding/touch_input/README.ru.md).
+
+Выбор FP10.1 и доставка явных фаз контакта через C API без изменения мыши.
+Select FP10.1 and submit explicit touch phases without changing mouse state.
+[main.c](embedding/touch_input/main.c), [API](../doc/AVM2_TOUCH_EVENT.md) / [RU](../doc/AVM2_TOUCH_EVENT.ru.md).
 
 <a id="group-embedding-jit"></a>
 ### jit

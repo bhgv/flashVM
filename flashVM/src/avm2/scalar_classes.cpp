@@ -120,6 +120,8 @@ Type core_class_type(GlobalNative id)
         return ProgressEventType;
     case NativeInteractiveObject:
         return InteractiveObjectType;
+    case NativeTouchEvent:
+        return TouchEventType;
     case NativeMouseEvent:
         return MouseEventType;
     case NativeKeyboardEvent:

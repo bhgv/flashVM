@@ -124,6 +124,8 @@ bool loader_instance(FVM_Context *context, Type type, const FVM_Value &value)
         return kind == FVM_RESOURCE_AVM2_URL_REQUEST;
     case EventType:
         return kind == FVM_RESOURCE_AVM2_LOAD_EVENT;
+    case TouchEventType:
+        return kind == FVM_RESOURCE_AVM2_LOAD_EVENT && load_slot(object, EventClass).number == NativeTouchEvent;
     case MouseEventType:
         return kind == FVM_RESOURCE_AVM2_LOAD_EVENT && load_slot(object, EventClass).number == NativeMouseEvent;
     case KeyboardEventType:

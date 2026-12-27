@@ -257,6 +257,8 @@ Use a stable ID, series/commit or run, date, exact attempted operation, observed
 
 | L179 / 0.2634 | AVM2 native-name selection is independent of the container; AUTO preserves the existing gate. | The 10.1 catalogue still equals 10.0; member versioning, external mixed-version libraries and full historical parity remain open. No change to host/Dis access. Local executor offline; CI validation. The first ARM64 build exposed an omitted dynamic core-member call; pass the plan selection there and copy it in legacy extension workers before repeating the run. |
 
+| L180 / 0.2635 | Explicit TouchEvent delivery through the common path, FP10.1/SWF10 only. | The host supplies phases; no automatic contact synthesis, Multitouch mode, gestures, queue, additional device adapters or mouse synthesis. Local executor offline; CI with ASC sources, no physical device evidence. Host/Dis access unchanged. First x86-64 run passed VM tests but the global help classifier assigned TOUCH_* to Event. Correct the owner, add declarations/articles and check installed catalogue. |
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

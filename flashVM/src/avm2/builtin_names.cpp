@@ -336,6 +336,7 @@ void builtins(const FVM_Value &text, unsigned int packages, Name &out)
         {EventsPackage, "SampleDataEvent", NativeSampleDataEvent, SampleDataEventType},
         {EventsPackage, "ShaderEvent", NativeShaderEvent, ShaderEventType},
         {EventsPackage, "MouseEvent", NativeMouseEvent, MouseEventType},
+        {EventsPackage, "TouchEvent", NativeTouchEvent, TouchEventType},
         {EventsPackage, "KeyboardEvent", NativeKeyboardEvent, KeyboardEventType},
         {EventsPackage, "FocusEvent", NativeFocusEvent, FocusEventType},
         {EventsPackage, "TimerEvent", NativeTimerEvent, TimerEventType}

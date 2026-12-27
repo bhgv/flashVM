@@ -22,6 +22,8 @@ def check(directory, require_translations=False):
         lessons = archive.read("tutorials/lessons.tsv").decode()
         if "Global reference\tГлобальная справка" not in sections or "global-index\t" not in lessons:
             raise RuntimeError("global navigation is not in the installed Help menu")
+        as3 = {row[0]: row[1] for row in (line.split("\t") for line in
+               archive.read("catalog/as3.tsv").decode().splitlines())}
         shards = {locale: archive.read(f"search/global-{locale}.tsv").decode().splitlines()
                   for locale in ("en", "ru")}
     volumes = {name: ZipFile(directory / (name + ".zip")) for name in set(locations.values())}
@@ -32,6 +34,32 @@ def check(directory, require_translations=False):
         return volumes[locations[path]].read(path).decode()
 
     try:
+        # EN: Check the real public owner and both installed localized API articles.
+        # RU: Проверить настоящего владельца и установленные статьи API на двух языках.
+        owner = "flash.events.TouchEvent"
+        expected_touch = (
+            "TOUCH_BEGIN", "TOUCH_END", "TOUCH_MOVE", "TOUCH_TAP",
+            "TOUCH_OVER", "TOUCH_OUT", "TOUCH_ROLL_OVER", "TOUCH_ROLL_OUT",
+            "touchPointID", "isPrimaryTouchPoint", "localX", "localY",
+            "stageX", "stageY", "sizeX", "sizeY",
+            "pressure", "relatedObject", "ctrlKey", "altKey",
+            "shiftKey", "commandKey", "controlKey", "isRelatedObjectInaccessible",
+            "clone", "toString", "updateAfterEvent",
+        )
+        if as3.get(owner) != "class" or any(
+                as3.get(owner + "." + member) !=
+                ("constant" if member.startswith("TOUCH_") else
+                 "method" if member in ("clone", "toString", "updateAfterEvent") else "property")
+                for member in expected_touch):
+            raise RuntimeError("TouchEvent catalogue missing class or verified member")
+        if any(name.startswith("flash.events.Event.TOUCH_") for name in as3):
+            raise RuntimeError("TouchEvent constant has the wrong public owner")
+        for locale in ("en", "ru"):
+            prefix = f"reference/as3/{locale}/{owner}"
+            if "FP10.1" not in read(prefix + ".md"):
+                raise RuntimeError(f"missing 10.1 profile in {locale} TouchEvent article")
+            for member in expected_touch:
+                read(prefix + "." + member + ".md")
         pairs, sources = inventory()
         rows = [line.split("\t") for line in read("global/sources.tsv").splitlines()]
         expected = {path.relative_to(ROOT).as_posix() for path in source_documents()}

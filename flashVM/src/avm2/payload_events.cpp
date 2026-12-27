@@ -38,7 +38,12 @@ enum PayloadSlot
     ShaderBitmap,     /* [GC:] EN: Retained shader bitmap. / RU: Удерживаемый растр шейдера. */
     ShaderBytes,      /* [GC:] EN: Retained shader bytes. / RU: Удерживаемый буфер шейдера. */
     ShaderVector      /* [GC:] EN: Retained numeric Vector. / RU: Удерживаемый числовой Vector. */
+
 };
+
+/* EN: Keep the old payload numbering disjoint from the appended touch range.
+ * RU: Сохранить старые номера полей отдельно от нового диапазона касаний. */
+typedef char PayloadSlotsBeforeTouch[(ShaderVector < static_cast<int>(InputTouchId)) ? 1 : -1];
 
 struct Field
 {

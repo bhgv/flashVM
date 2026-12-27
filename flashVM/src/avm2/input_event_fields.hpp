@@ -26,7 +26,12 @@ enum InputSlot
     InputStageY,    /* Native stage Y snapshot, or absent for script input. */
     InputChar,      /* Host-provided character code. */
     InputKey,       /* Host virtual key code. */
-    InputLocation   /* Standard, left, right or numpad location. */
+    InputLocation,  /* Standard, left, right or numpad location. */
+    InputTouchId = EventInput + 64, /* EN: Separate from legacy payload slots. RU: Отдельно от прежних полей. */
+    InputPrimary,   /* EN: Primary contact flag. RU: Признак основного контакта. */
+    InputSizeX, InputSizeY, InputPressure, /* EN: Sensor values. RU: Данные датчика. */
+    InputCommand, InputControl, /* EN: Optional AIR modifiers. RU: Модификаторы AIR. */
+    InputRelatedInaccessible /* EN: Event data only. RU: Только данные события. */
 };
 }
 #endif

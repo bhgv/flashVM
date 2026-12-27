@@ -338,6 +338,26 @@ def property_sections(name, declaration, ru, heading, value_heading, example_hea
         example = (f"import {owner};\n" +
                    ("import flash.utils.ByteArray;\nfunction install(s:Shader, pbj:ByteArray):void {\n    s.byteCode = pbj;\n}"
                     if writeonly else f"function inspect(sample:{short}):void {{\n    trace(sample.{member});\n}}"))
+    elif owner == "flash.events.TouchEvent":
+        if member in {"stageX", "stageY"}:
+            syntax = syntax.split("\n", 1)[0]
+            intro = "Свойство только для чтения." if ru else "Read-only property."
+            note = ("Координата сцены в пикселях; для хоста хранится точный снимок."
+                    if ru else "Stage coordinate in pixels; host delivery retains the exact snapshot.")
+        elif member in {"sizeX", "sizeY", "pressure"}:
+            note = ("Данные датчика; NaN обозначает неизвестное значение."
+                    if ru else "Sensor data; NaN denotes an unavailable value.")
+        elif member in {"commandKey", "controlKey"}:
+            note = ("Дополнительное поле AIR как данные события, не системный опрос."
+                    if ru else "Additional AIR event data, not a physical modifier poll.")
+        elif member == "isRelatedObjectInaccessible":
+            note = ("Флаг данных события; не вводит отдельную проверку доступа."
+                    if ru else "Event-data flag; does not introduce an access check.")
+        else:
+            note = ("Поле отдельного контакта в профиле FP10.1."
+                    if ru else "An individual contact field in the FP10.1 profile.")
+        example = (f"import {owner};\n"
+                   f"function inspect(sample:{short}):void {{\n    trace(sample.{member});\n}}")
     elif owner == "flash.filters.ShaderFilter":
         note = ("Геометрия расширений и конечный профиль CPU-фильтра." if ru else
                 "Extension geometry and finite CPU filter profile.")

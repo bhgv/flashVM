@@ -6,6 +6,7 @@
 #include "input_event_fields.hpp"
 #include "input_target.hpp"
 #include "domain_resource.hpp"
+#include "builtin_version.hpp"
 #include "stage.hpp"
 #include "stage_fullscreen.hpp"
 #include "player9_input_scope.hpp"
@@ -292,6 +293,69 @@ FVM_Result mouse_focus(FVM_Object &stage, FVM_Object *target, FVM_ExecutionWorkS
     }
     return fvm_selection_focus_clip(context, next);
 }
+}
+
+
+/* [GC:] EN/RU: See input_events.hpp. / См. input_events.hpp. */
+FVM_Result touch_stage_event(FVM_Context *context, FVM_TouchPhase phase, const FVM_TouchSample &sample,
+                             FVM_ExecutionWorkScope &work)
+{
+    if (!context->swf_loaded)
+    {
+        return FVM_NOT_FOUND;
+    }
+    if (!context->swf_is_avm2 ||
+        !native_version_allowed(NativeTouchEvent, context->swf_info.version, context->avm2_api_profile))
+    {
+        return FVM_UNSUPPORTED;
+    }
+    FVM_Object *stage = 0;
+    FVM_Result result = input_stage(context, stage);
+    if (result != FVM_OK || !stage)
+    {
+        return result == FVM_OK ? FVM_NOT_FOUND : result;
+    }
+    FVM_ObjectRootScope retained_stage(context, stage);
+    FVM_Object *target = 0;
+    result = pointer_target(*stage, sample.stage_x, sample.stage_y, work, target);
+    if (result != FVM_OK || !target)
+    {
+        return result == FVM_OK ? FVM_NOT_FOUND : result;
+    }
+    FVM_ObjectRootScope retained_target(context, target);
+    const LoaderEvent id = phase == FVM_TOUCH_BEGIN ? TouchBegin : phase == FVM_TOUCH_MOVE ?
+        TouchMove : phase == FVM_TOUCH_END ? TouchEnd : TouchTap;
+    fvm_detail::vector<FVM_Value> path;
+    FVM_ValueVectorRootScope roots(context, path);
+    FVM_Object *event = 0;
+    result = prepare(*target, id, path, work, event);
+    if (result != FVM_OK || !event)
+    {
+        return result;
+    }
+    FVM_ObjectRootScope retained_event(context, event);
+
+    /* EN: Project once for the original target; bubbling retains this snapshot.
+     * RU: Проецировать один раз для исходной цели; при всплытии сохранить снимок. */
+    double x = sample.stage_x, y = sample.stage_y;
+    result = target_local(*target, x, y);
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    event->indexed[EventClass] = number(NativeTouchEvent);
+    event->indexed[InputTouchId] = number(static_cast<double>(sample.point_id));
+    fvm_value_boolean(&event->indexed[InputPrimary], sample.primary);
+    event->indexed[InputStageX] = number(sample.stage_x);
+    event->indexed[InputStageY] = number(sample.stage_y);
+    event->indexed[InputLocalX] = number(x);
+    event->indexed[InputLocalY] = number(y);
+    event->indexed[InputSizeX] = number(sample.size_x);
+    event->indexed[InputSizeY] = number(sample.size_y);
+    event->indexed[InputPressure] = number(sample.pressure);
+    modifiers(*event, context->keyboard);
+    FVM_StageUpdateEventScope redraw(context, true);
+    return deliver_event_path(*target, *event, path, work, 0, 0);
 }
 
 

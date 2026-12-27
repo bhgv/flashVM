@@ -1,6 +1,6 @@
 /* Copyright (c) 2026 bhgv
- * [GC:] EN: Construct, read and write the distinct fields of MouseEvent and KeyboardEvent.
- * RU: Создавать, читать и менять отдельные поля MouseEvent и KeyboardEvent.
+ * [GC:] EN: Construct, read and write typed pointer, focus and keyboard events.
+ * RU: Создавать, читать и менять поля событий указателя, фокуса и клавиатуры.
  */
 #include "input_events.hpp"
 #include "input_event_fields.hpp"
@@ -39,6 +39,18 @@ const Member Keyboard[] = {
     {"ctrlKey", InputCtrl, BooleanType}, {"altKey", InputAlt, BooleanType}, {"shiftKey", InputShift, BooleanType}
 }; /* KeyboardEvent arguments following type, bubbles and cancelable. */
 
+/* EN: FP10.1 positional fields followed by the extra non-constructor flag.
+ * RU: Позиционные поля FP10.1 и дополнительный признак вне конструктора. */
+const Member Touch[] = {
+    {"touchPointID", InputTouchId, IntType}, {"isPrimaryTouchPoint", InputPrimary, BooleanType},
+    {"localX", InputLocalX, NumberType}, {"localY", InputLocalY, NumberType},
+    {"sizeX", InputSizeX, NumberType}, {"sizeY", InputSizeY, NumberType},
+    {"pressure", InputPressure, NumberType}, {"relatedObject", InputRelated, InteractiveObjectType},
+    {"ctrlKey", InputCtrl, BooleanType}, {"altKey", InputAlt, BooleanType}, {"shiftKey", InputShift, BooleanType},
+    {"commandKey", InputCommand, BooleanType}, {"controlKey", InputControl, BooleanType},
+    {"isRelatedObjectInaccessible", InputRelatedInaccessible, BooleanType}
+};
+
 const Member Focus[] = {
     {"relatedObject", InputRelated, InteractiveObjectType},
     {"shiftKey", InputShift, BooleanType}, {"keyCode", InputKey, UIntType}
@@ -53,6 +65,11 @@ const Member *members(GlobalNative id, size_t &count)
     {
         count = sizeof(Mouse) / sizeof(*Mouse);
         return Mouse;
+    }
+    if (id == NativeTouchEvent)
+    {
+        count = sizeof(Touch) / sizeof(*Touch);
+        return Touch;
     }
     if (id == NativeKeyboardEvent)
     {
@@ -129,7 +146,7 @@ size_t input_event_arity(GlobalNative id)
 {
     size_t count = 0;
     members(id, count);
-    return 3 + count;
+    return 3 + count - (id == NativeTouchEvent ? 1 : 0);
 }
 
 
@@ -137,7 +154,7 @@ size_t input_event_arity(GlobalNative id)
 Type input_event_field_type(GlobalNative id, const FVM_Value &name, bool &writable)
 {
     writable = false;
-    if (id == NativeMouseEvent && (load_name(name, "stageX") || load_name(name, "stageY")))
+    if ((id == NativeMouseEvent || id == NativeTouchEvent) && (load_name(name, "stageX") || load_name(name, "stageY")))
     {
         return NumberType;
     }
@@ -183,7 +200,7 @@ FVM_Result init_input_event(FVM_Object &event, GlobalNative id, size_t count, co
 FVM_Result read_input_event(FVM_Object &event, const FVM_Value &name, FVM_Value &out)
 {
     const GlobalNative type = event_type(event);
-    if (type == NativeMouseEvent && (load_name(name, "stageX") || load_name(name, "stageY")))
+    if ((type == NativeMouseEvent || type == NativeTouchEvent) && (load_name(name, "stageX") || load_name(name, "stageY")))
     {
         return stage_position(event, load_name(name, "stageX"), out);
     }

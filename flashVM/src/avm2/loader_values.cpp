@@ -61,7 +61,9 @@ const EventSpelling Events[] = {
     {"rollOut", "ROLL_OUT"}, {"rollOver", "ROLL_OVER"}, {"doubleClick", "DOUBLE_CLICK"},
     {"frameConstructed", "FRAME_CONSTRUCTED"}, {"exitFrame", "EXIT_FRAME"}, {"soundComplete", "SOUND_COMPLETE"},
     {"connect", "CONNECT"}, {"close", "CLOSE"}, {"socketData", "SOCKET_DATA"}, {"securityError", "SECURITY_ERROR"},
-    {"scroll", "SCROLL"}, {"render", "RENDER"}, {"cancel", "CANCEL"}, {"rightClick", "RIGHT_CLICK"}
+    {"scroll", "SCROLL"}, {"render", "RENDER"}, {"cancel", "CANCEL"}, {"rightClick", "RIGHT_CLICK"},
+    {"touchBegin", "TOUCH_BEGIN"}, {"touchEnd", "TOUCH_END"}, {"touchMove", "TOUCH_MOVE"}, {"touchTap", "TOUCH_TAP"},
+    {"touchOver", "TOUCH_OVER"}, {"touchOut", "TOUCH_OUT"}, {"touchRollOver", "TOUCH_ROLL_OVER"}, {"touchRollOut", "TOUCH_ROLL_OUT"}
 }; /* Same order as LoaderEvent. */
 
 const EventSpelling BaseEventConstants[] = {
@@ -85,6 +87,10 @@ GlobalNative event_class(LoaderEvent event)
         event == MouseRightClick)
     {
         return NativeMouseEvent;
+    }
+    if (event >= TouchBegin && event <= TouchRollOut)
+    {
+        return NativeTouchEvent;
     }
     if (event == KeyDown || event == KeyUp)
     {

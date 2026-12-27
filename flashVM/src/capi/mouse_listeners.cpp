@@ -180,6 +180,49 @@ extern "C" FVM_Result fvm_input_dispatch_mouse_wheel(FVM_Context *context, doubl
 }
 
 
+/* EN: NaN is an explicit unknown sensor value; infinities/negatives are not.
+ * RU: NaN явно обозначает отсутствие данных датчика; бесконечность/минус — нет. */
+static bool touch_sensor(double value, double maximum)
+{
+    return value != value || (value >= 0 && value <= maximum);
+}
+
+
+/* [GC:] EN/RU: See touch.h. / См. touch.h. */
+extern "C" FVM_Result fvm_input_dispatch_touch(FVM_Context *context, FVM_TouchPhase phase,
+                                                const FVM_TouchSample *sample)
+{
+    if (!fvm_mouse_context_usable(context) || context->mouse_dispatching || !sample ||
+        sample->struct_size != sizeof(*sample) || phase < FVM_TOUCH_BEGIN || phase > FVM_TOUCH_TAP)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    const FVM_TouchSample snapshot = *sample;
+    if (snapshot.point_id < -2147483647L - 1L || snapshot.point_id > 2147483647L ||
+        (snapshot.primary != 0 && snapshot.primary != 1) ||
+        !fvm_mouse_event_valid(FVM_MOUSE_EVENT_MOVE, snapshot.stage_x, snapshot.stage_y) ||
+        !touch_sensor(snapshot.size_x, DBL_MAX) || !touch_sensor(snapshot.size_y, DBL_MAX) ||
+        !touch_sensor(snapshot.pressure, 1))
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    try
+    {
+        DeliveryScope guard(context);
+        FVM_ExecutionWorkScope work(context);
+        return fvm_avm2::touch_stage_event(context, phase, snapshot, work);
+    }
+    catch (const std::bad_alloc &)
+    {
+        return FVM_OUT_OF_MEMORY;
+    }
+    catch (...)
+    {
+        return FVM_ERROR;
+    }
+}
+
+
 /* [GC:] EN/RU: See mouse.h. / См. mouse.h. */
 extern "C" FVM_Result fvm_input_dispatch_secondary_click(FVM_Context *context, double x, double y)
 {

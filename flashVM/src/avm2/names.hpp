@@ -366,7 +366,8 @@ enum GlobalNative
     NativeShaderJob, /* Synchronous shader job / Синхронное задание Shader. */
     NativeShaderFilter, /* Shader filter / Шейдерный фильтр. */
     NativeShaderEvent, /* EN: Managed completion payload. / RU: Управляемые данные завершения. */
-    NativeGraphicsShaderFill /* EN: Managed Shader/Matrix record. / RU: Запись Shader/Matrix. */
+    NativeGraphicsShaderFill, /* EN: Managed Shader/Matrix record. / RU: Запись Shader/Matrix. */
+    NativeTouchEvent /* EN: FP10.1 touch payload. RU: Данные касания FP10.1. */
 };
 
 

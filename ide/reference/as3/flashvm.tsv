@@ -9,6 +9,33 @@ flash.events.MouseEvent.RIGHT_CLICK	constant	static	RIGHT_CLICK:String = "rightC
 flash.events.SampleDataEvent.SAMPLE_DATA	constant	static	SAMPLE_DATA:String = "sampleData"
 flash.events.SampleDataEvent.clone	method	instance	clone():Event	AVM2_SWF10_SAMPLE_DATA_EVENT
 flash.events.SampleDataEvent.toString	method	instance	toString():String	AVM2_SWF10_SAMPLE_DATA_EVENT
+flash.events.TouchEvent.TOUCH_BEGIN	constant	static	TOUCH_BEGIN:String = "touchBegin"	AVM2_TOUCH_EVENT
+flash.events.TouchEvent.TOUCH_END	constant	static	TOUCH_END:String = "touchEnd"	AVM2_TOUCH_EVENT
+flash.events.TouchEvent.TOUCH_MOVE	constant	static	TOUCH_MOVE:String = "touchMove"	AVM2_TOUCH_EVENT
+flash.events.TouchEvent.TOUCH_TAP	constant	static	TOUCH_TAP:String = "touchTap"	AVM2_TOUCH_EVENT
+flash.events.TouchEvent.TOUCH_OVER	constant	static	TOUCH_OVER:String = "touchOver"	AVM2_TOUCH_EVENT
+flash.events.TouchEvent.TOUCH_OUT	constant	static	TOUCH_OUT:String = "touchOut"	AVM2_TOUCH_EVENT
+flash.events.TouchEvent.TOUCH_ROLL_OVER	constant	static	TOUCH_ROLL_OVER:String = "touchRollOver"	AVM2_TOUCH_EVENT
+flash.events.TouchEvent.TOUCH_ROLL_OUT	constant	static	TOUCH_ROLL_OUT:String = "touchRollOut"	AVM2_TOUCH_EVENT
+flash.events.TouchEvent.touchPointID	property	instance	touchPointID:int	AVM2_TOUCH_EVENT
+flash.events.TouchEvent.isPrimaryTouchPoint	property	instance	isPrimaryTouchPoint:Boolean	AVM2_TOUCH_EVENT
+flash.events.TouchEvent.localX	property	instance	localX:Number	AVM2_TOUCH_EVENT
+flash.events.TouchEvent.localY	property	instance	localY:Number	AVM2_TOUCH_EVENT
+flash.events.TouchEvent.stageX	property	instance	stageX:Number	AVM2_TOUCH_EVENT
+flash.events.TouchEvent.stageY	property	instance	stageY:Number	AVM2_TOUCH_EVENT
+flash.events.TouchEvent.sizeX	property	instance	sizeX:Number	AVM2_TOUCH_EVENT
+flash.events.TouchEvent.sizeY	property	instance	sizeY:Number	AVM2_TOUCH_EVENT
+flash.events.TouchEvent.pressure	property	instance	pressure:Number	AVM2_TOUCH_EVENT
+flash.events.TouchEvent.relatedObject	property	instance	relatedObject:InteractiveObject	AVM2_TOUCH_EVENT
+flash.events.TouchEvent.ctrlKey	property	instance	ctrlKey:Boolean	AVM2_TOUCH_EVENT
+flash.events.TouchEvent.altKey	property	instance	altKey:Boolean	AVM2_TOUCH_EVENT
+flash.events.TouchEvent.shiftKey	property	instance	shiftKey:Boolean	AVM2_TOUCH_EVENT
+flash.events.TouchEvent.commandKey	property	instance	commandKey:Boolean	AVM2_TOUCH_EVENT
+flash.events.TouchEvent.controlKey	property	instance	controlKey:Boolean	AVM2_TOUCH_EVENT
+flash.events.TouchEvent.isRelatedObjectInaccessible	property	instance	isRelatedObjectInaccessible:Boolean	AVM2_TOUCH_EVENT
+flash.events.TouchEvent.clone	method	instance	clone():Event	AVM2_TOUCH_EVENT
+flash.events.TouchEvent.toString	method	instance	toString():String	AVM2_TOUCH_EVENT
+flash.events.TouchEvent.updateAfterEvent	method	instance	updateAfterEvent():void	AVM2_TOUCH_EVENT
 flash.events.ShaderEvent.COMPLETE	constant	static	COMPLETE:String = "complete"	AVM2_SWF10_SHADER_EVENT
 flash.events.ShaderEvent.bitmapData	property	instance	bitmapData:BitmapData	AVM2_SWF10_SHADER_EVENT
 flash.events.ShaderEvent.byteArray	property	instance	byteArray:ByteArray	AVM2_SWF10_SHADER_EVENT

@@ -1,0 +1,40 @@
+# Portable C90 touch host
+
+[Русский](README.ru.md) · [API](../../../doc/AVM2_TOUCH_EVENT.md) · [Source](main.c) · [AS3 example](../../actionscript/swf10_touch/README.md)
+
+Enable examples in the ordinary build and run:
+
+```sh
+cmake --build . --target flashvm_examples_embedding_touch_input_main
+./flashvm_examples_embedding_touch_input_main
+```
+
+Without a movie the example checks that no touch target is invented.
+Pass the path to a movie built from TouchMovie.as to load it, install
+the standard library, run the first frame and deliver two interleaved
+contact IDs. The owning host supplies the exact phase sequence.
+
+```sh
+./flashvm_examples_embedding_touch_input_main /tmp/TouchMovie.swf
+```
+
+The example sends synthetic samples, not OS input; no physical sensor
+or window SDK is required. API: [fvm_context_set_avm2_api_profile](../../../include/flashvm/avm2_api_profile.h#L30),
+[fvm_input_dispatch_touch](../../../include/flashvm/touch.h#L48), [fvm_load_memory](../../../include/flashvm/flashvm.h#L90), [fvm_swf_root](../../../include/flashvm/swf.h#L146),
+[fvm_movieclip_advance](../../../include/flashvm/movieclip.h#L167), and the trace sink. See [touch API](../../../doc/AVM2_TOUCH_EVENT.md).
+
+<!-- source-links:start -->
+## Исходники / Source declarations
+
+Ссылки ведут к объявлениям/определениям в текущем дереве исходников;
+номера строк обновляются скриптом `scripts/link_documentation_sources.py`.
+Source line links describe the current checkout, including in historical notes.
+
+| Символ / Symbol | Вид / Kind | Исходник / Source |
+| --- | --- | --- |
+| `fvm_context_set_avm2_api_profile` | function | [include/flashvm/avm2_api_profile.h:30](../../../include/flashvm/avm2_api_profile.h#L30) |
+| `fvm_input_dispatch_touch` | function | [include/flashvm/touch.h:48](../../../include/flashvm/touch.h#L48) |
+| `fvm_load_memory` | function | [include/flashvm/flashvm.h:90](../../../include/flashvm/flashvm.h#L90) |
+| `fvm_movieclip_advance` | function | [include/flashvm/movieclip.h:167](../../../include/flashvm/movieclip.h#L167) |
+| `fvm_swf_root` | function | [include/flashvm/swf.h:146](../../../include/flashvm/swf.h#L146) |
+<!-- source-links:end -->

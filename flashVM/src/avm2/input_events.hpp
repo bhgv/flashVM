@@ -7,6 +7,7 @@
 #include "names.hpp"
 #include "flashvm/keyboard.h"
 #include "flashvm/mouse.h"
+#include "flashvm/touch.h"
 
 class FVM_ExecutionWorkScope; /* Shared budget between host input and guest callbacks. */
 
@@ -46,6 +47,12 @@ FVM_Result write_input_event(FVM_Object &event, const FVM_Value &name, const FVM
  * RU: Доставить действие основной кнопки в опубликованной точке сцены.
  * wheel выбирает прокрутку с delta. Work учитывает выбор цели и вызовы гостя. */
 FVM_Result mouse_stage_event(FVM_Context *context, FVM_MouseEventType type, double x, double y, bool wheel, double delta,
+                             FVM_ExecutionWorkScope &work);
+
+
+/* [GC:] EN: Deliver an explicit sample using the existing scene path and work budget.
+ * RU: Доставить явный отсчёт, используя существующий путь сцены и бюджет. */
+FVM_Result touch_stage_event(FVM_Context *context, FVM_TouchPhase phase, const FVM_TouchSample &sample,
                              FVM_ExecutionWorkScope &work);
 
 

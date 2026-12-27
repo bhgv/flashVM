@@ -123,6 +123,7 @@ const NativeName Names[] = {
     {NativeEvent, "flash.events::Event", NativeObject},
     {NativeKeyboardEvent, "flash.events::KeyboardEvent", NativeEvent},
     {NativeMouseEvent, "flash.events::MouseEvent", NativeEvent},
+    {NativeTouchEvent, "flash.events::TouchEvent", NativeEvent},
     {NativeFocusEvent, "flash.events::FocusEvent", NativeEvent},
     {NativeTimer, "flash.utils::Timer", NativeEventDispatcher},
     {NativeTimerEvent, "flash.events::TimerEvent", NativeEvent}
@@ -218,7 +219,8 @@ GlobalNative native_type(FVM_Context *context, const FVM_Value &value)
             NativeSimpleButton, NativeFont,
             NativeTextFormat, NativeByteArray, NativePoint, NativeRectangle, NativeMatrix, NativeVector3D, NativeMatrix3D,
             NativeProjection, NativeKeyboardEvent,
-            NativeMouseEvent, NativeFocusEvent, NativeTimerEvent, NativeTimer, NativeEvent, NativeLoaderInfo, NativeEventDispatcher,
+            NativeMouseEvent, NativeTouchEvent, NativeFocusEvent, NativeTimerEvent, NativeTimer, NativeEvent,
+            NativeLoaderInfo, NativeEventDispatcher,
             NativeColorTransform, NativeTransform, NativeURLVariables};
         for (size_t i = 0; i < sizeof(ids) / sizeof(*ids); ++i)
         {

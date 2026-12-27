@@ -30,6 +30,7 @@ package
             }
             trace("lookup", found);
             trace("old", ApplicationDomain.currentDomain.hasDefinition("flash.events.Event"));
+            trace("touch", ApplicationDomain.currentDomain.hasDefinition("flash.events.TouchEvent"));
         }
     }
 }

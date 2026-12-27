@@ -24,11 +24,11 @@ inline bool swf10_native(GlobalNative id)
 
 
 /* EN: Resolve the name catalogue without admitting a newer container.
- * Both FP10.0 and FP10.1 use SWF 10. Until the 10.1 catalogue is introduced,
- * AUTO deliberately remains FP10.0. SWF 9 never inherits the later names.
+ * Both FP10.0 and FP10.1 use SWF 10. AUTO deliberately remains FP10.0
+ * for compatibility; 10.1 names are opt-in. SWF 9 never inherits them.
  * RU: Определить каталог имён, не допуская более новый контейнер.
- * FP10.0 и FP10.1 используют SWF 10. До появления каталога 10.1
- * AUTO намеренно остаётся FP10.0. SWF 9 не наследует поздние имена. */
+ * FP10.0 и FP10.1 используют SWF 10. AUTO сохраняет FP10.0 для
+ * совместимости; имена 10.1 включаются явно. SWF 9 их не наследует. */
 inline FVM_AVM2ApiProfile native_api_level(unsigned int version, FVM_AVM2ApiProfile profile)
 {
     if (version < FVM_SWF_VERSION_10 || profile == FVM_AVM2_API_FP9)
@@ -43,7 +43,12 @@ inline FVM_AVM2ApiProfile native_api_level(unsigned int version, FVM_AVM2ApiProf
  * RU: Единый допуск статического и динамического разрешения нативных имён. */
 inline bool native_version_allowed(GlobalNative id, unsigned int version, FVM_AVM2ApiProfile profile)
 {
-    return native_api_level(version, profile) >= FVM_AVM2_API_FP10_0 || !swf10_native(id);
+    const FVM_AVM2ApiProfile level = native_api_level(version, profile);
+    if (id == NativeTouchEvent)
+    {
+        return level >= FVM_AVM2_API_FP10_1;
+    }
+    return level >= FVM_AVM2_API_FP10_0 || !swf10_native(id);
 }
 }
 #endif

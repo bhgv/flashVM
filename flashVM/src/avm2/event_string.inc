@@ -21,12 +21,19 @@ const char *const KeyboardFields[] = {"charCode", "keyCode", "keyLocation", "ctr
 const char *const MouseFields[] = {"localX", "localY", "stageX", "stageY", "relatedObject", "ctrlKey", "altKey",
     "shiftKey", "buttonDown", "delta"}; /* Pointer properties including derived stage coordinates. */
 
+/* EN: Explicit touch data, including derived stage coordinates.
+ * RU: Явные данные касания, включая вычисленные координаты сцены. */
+const char *const TouchFields[] = {"touchPointID", "isPrimaryTouchPoint", "localX", "localY",
+    "stageX", "stageY", "sizeX", "sizeY", "pressure", "relatedObject", "ctrlKey", "altKey",
+    "shiftKey", "commandKey", "controlKey", "isRelatedObjectInaccessible"};
+
 const InputFormat InputFormats[] = {
     {NativeEvent, "Event", NULL, 0},
     {NativeTimerEvent, "TimerEvent", NULL, 0},
     {NativeFocusEvent, "FocusEvent", FocusFields, sizeof(FocusFields) / sizeof(*FocusFields)},
     {NativeKeyboardEvent, "KeyboardEvent", KeyboardFields, sizeof(KeyboardFields) / sizeof(*KeyboardFields)},
-    {NativeMouseEvent, "MouseEvent", MouseFields, sizeof(MouseFields) / sizeof(*MouseFields)}
+    {NativeMouseEvent, "MouseEvent", MouseFields, sizeof(MouseFields) / sizeof(*MouseFields)},
+    {NativeTouchEvent, "TouchEvent", TouchFields, sizeof(TouchFields) / sizeof(*TouchFields)}
 }; /* Display class and ordered properties of base and input events. */
 
 
