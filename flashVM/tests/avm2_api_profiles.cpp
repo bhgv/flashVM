@@ -82,7 +82,7 @@ bool run(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes &film,
         if (ok)
         {
             Bytes future = film;
-            future[3] = 13;
+            future[3] = 14;
             FVM_Object *current = 0;
             ok = fvm_load_memory(context, &future[0], future.size()) == FVM_UNSUPPORTED &&
                 fvm_swf_root(context, &current) == FVM_OK && current == output.root;

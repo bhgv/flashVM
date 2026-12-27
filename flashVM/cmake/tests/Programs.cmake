@@ -96,6 +96,15 @@ function(fvm_add_program source)
                     --runner "$<TARGET_FILE:${target}>"
                     --ruffle "${FVM_RUFFLE_ASC_ROOT}" --swf-version 10
                     "${PROJECT_SOURCE_DIR}/examples/embedding/movie_raster_poll/RasterShaderPollMovie.as")
+        elseif(target STREQUAL "flashvm_tests_avm2_zws" AND FVM_RUFFLE_ASC_ROOT AND NOT CMAKE_CROSSCOMPILING)
+            find_package(PythonInterp 3 REQUIRED)
+            add_test(NAME ${target}
+                COMMAND "${PYTHON_EXECUTABLE}"
+                    "${PROJECT_SOURCE_DIR}/tests/fixtures/avm2/swf13/run_zws.py"
+                    --runner "$<TARGET_FILE:${target}>"
+                    --ruffle "${FVM_RUFFLE_ASC_ROOT}"
+                    "${PROJECT_SOURCE_DIR}/examples/actionscript/swf13_zws/ZwsMovie.as")
+            set_tests_properties(${target} PROPERTIES TIMEOUT 300)
         elseif(target STREQUAL "flashvm_tests_flv_avc_playback" AND
                FVM_TEST_FFMPEG AND NOT CMAKE_CROSSCOMPILING)
             find_package(PythonInterp 3 REQUIRED)

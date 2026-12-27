@@ -4,6 +4,17 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2662 — R11 · Decode SWF 13 ZWS/LZMA1
+
+[Container](SWF13_ZWS.md) · [ASC tutorial](../examples/actionscript/swf13_zws/README.md).
+LZMA SDK 26.06 sources, shared canonical FWS, bounded input/output and
+scratch allocation, exact compressed length and atomic rollback.
+Linux x86-64 CMake 3.10.3: 8/8 CTest on preceding base; 24 executions (6 encodings × 2 engines × 2 ASC
+optimization choices), native JIT entries without fallback;
+12 independent streams and 36 malformed/budget decoder cases.
+R11 remains open: FP11.0 catalogue, ZWS export, independent markerless
+stream, nested Loader/mixed cases, other platforms.
+
 ## 0.2661 — R10 · Experimental five-to-three microphone FFT isolation
 
 [Algorithm and test evidence](MICROPHONE_SPECTRAL.md) · [Host control](FVM_AVM1_MICROPHONE_SET_SPECTRAL_MODE.md).

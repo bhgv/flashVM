@@ -78,6 +78,7 @@
     - [swf11_stage_video_events](#example-actionscript-swf11_stage_video_events) — <small><em>События StageVideo / StageVideo events</em></small>
     - [swf12_enhanced_microphone](#example-actionscript-swf12_enhanced_microphone) — <small><em>Enhanced microphone / Микрофон FP10.3</em></small>
     - [swf11_stage_video_objects](#example-actionscript-swf11_stage_video_objects) — <small><em>Объекты StageVideo / StageVideo objects</em></small>
+    - [swf13_zws](#example-actionscript-swf13_zws) — <small><em>Один документ, три контейнера / One document, three containers</em></small>
     - [swf10_multitouch](#example-actionscript-swf10_multitouch) — <small><em>Возможности хоста и режим касаний / Host capabilities and requested touch mode</em></small>
     - [swf10_projective_mesh](#example-actionscript-swf10_projective_mesh) — <small><em>Перспективный bitmap mesh / Projected bitmap mesh</em></small>
     - [swf10_projective_paint](#example-actionscript-swf10_projective_paint) — <small><em>Перспективные заливки / Projective path paint</em></small>
@@ -1138,6 +1139,14 @@ SpaceJustifier uses common native interword layout across admitted mixed font/pa
 [StageVideoObjectsMovie.as](actionscript/swf11_stage_video_objects/StageVideoObjectsMovie.as),
 [StageVideoPlayerMovie.as](actionscript/swf11_stage_video_objects/StageVideoPlayerMovie.as),
 [API](../doc/AVM2_STAGE_VIDEO.md) / [RU](../doc/AVM2_STAGE_VIDEO.ru.md).
+
+<a id="example-actionscript-swf13_zws"></a>
+
+#### swf13_zws
+
+Один ABC в FWS, CWS и ZWS; проверка отката / One ABC in FWS, CWS and ZWS; rollback.
+[README EN](actionscript/swf13_zws/README.md) / [RU](actionscript/swf13_zws/README.ru.md).
+[ZwsMovie.as](actionscript/swf13_zws/ZwsMovie.as) · [API](../doc/SWF13_ZWS.md) / [RU](../doc/SWF13_ZWS.ru.md).
 
 <a id="example-actionscript-swf10_multitouch"></a>
 
@@ -3961,6 +3970,7 @@ Source line links describe the current checkout, including in historical notes.
 - [swf11_stage_video_events — actionscript/swf11_stage_video_events](#example-actionscript-swf11_stage_video_events)
 - [swf12_enhanced_microphone — actionscript/swf12_enhanced_microphone](#example-actionscript-swf12_enhanced_microphone)
 - [swf11_stage_video_objects — actionscript/swf11_stage_video_objects](#example-actionscript-swf11_stage_video_objects)
+- [swf13_zws — actionscript/swf13_zws](#example-actionscript-swf13_zws)
 - [swf_audio — multimedia/swf_audio](#example-multimedia-swf_audio)
 - [swf_audio_queue — multimedia/swf_audio_queue](#example-multimedia-swf_audio_queue)
 - [swf_event_mixer — multimedia/swf_event_mixer](#example-multimedia-swf_event_mixer)

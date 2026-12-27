@@ -11,6 +11,10 @@ verified AVM2 plan, including separate movies and copies in script workers.
 The opaque context owns the selection without changing ABI 4 or
 [FVM_Config](../include/flashvm/flashvm.h#L55).
 
+[SWF13 ZWS container](SWF13_ZWS.md) admits the existing subset with the
+FP10.3 native API ceiling until the FP11.0 catalogue is implemented.
+
+
 ## C interface
 
 Include [flashvm/avm2_api_profile.h](../include/flashvm/avm2_api_profile.h).

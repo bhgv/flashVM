@@ -172,6 +172,10 @@ if(FVM_ENABLE_MEDIA)
     endif()
 endif()
 target_link_libraries(flashvm PUBLIC fvm_zlib)
+# EN: Keep the decoder objects inside the existing VM archive.
+# RU: Сохранить объекты декодера в существующем архиве VM.
+add_subdirectory(external/lzma)
+target_sources(flashvm PRIVATE $<TARGET_OBJECTS:fvm_lzma_objects>)
 if(FVM_ENABLE_AGG)
     file(GLOB FVM_AGG_SOURCES external/agg/upstream/src/*.cpp)
     add_library(fvm_agg STATIC ${FVM_AGG_SOURCES})

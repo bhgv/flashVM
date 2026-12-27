@@ -10,6 +10,7 @@
 #include <cstring>
 #include <climits>
 #include "zlib.h"
+#include "../../external/lzma/decode.h"
 
 namespace
 {
@@ -219,7 +220,7 @@ fvm_swf_decode(const void *data, size_t size, size_t limit, fvm_detail::vector<u
     {
         return FVM_INVALID_ARGUMENT;
     }
-    if (p[1] != 'W' || p[2] != 'S' || (p[0] != 'F' && p[0] != 'C') || p[3] < FVM_SWF_VERSION_1 ||
+    if (p[1] != 'W' || p[2] != 'S' || (p[0] != 'F' && p[0] != 'C' && p[0] != 'Z') || p[3] < FVM_SWF_VERSION_1 ||
         p[3] > FVM_SWF_SCENE_PLAYBACK_MAX_VERSION)
     {
         return FVM_UNSUPPORTED;
@@ -231,12 +232,22 @@ fvm_swf_decode(const void *data, size_t size, size_t limit, fvm_detail::vector<u
         return FVM_INVALID_ARGUMENT;
     }
 
+    /* EN: ZWS stores a compressed length (excluding the five property
+     * bytes) and one raw LZMA1 stream. Check the header before allocation.
+     * RU: ZWS хранит длину сжатого потока (без пяти байтов свойств) и
+     * один сырой поток LZMA1. Проверить заголовок до выделения. */
+    if (p[0] == 'Z' && (p[3] < FVM_SWF_VERSION_13 || size < 22 ||
+        read32(p + 8) != size - 17))
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+
     unsigned long declared = read32(p + 4);
     if (declared < 14)
     {
         return FVM_INVALID_ARGUMENT;
     }
-    if (declared > limit || declared > (size_t)-1)
+    if (declared > limit || declared > (size_t)-1 || (p[0] == 'Z' && size > limit))
     {
         return FVM_OUT_OF_MEMORY;
     }
@@ -252,6 +263,17 @@ fvm_swf_decode(const void *data, size_t size, size_t limit, fvm_detail::vector<u
         if (p[0] == 'F')
         {
             std::memcpy(&decoded[0], p, size);
+        }
+        else if (p[0] == 'Z')
+        {
+            std::memcpy(&decoded[0], p, 8);
+            decoded[0] = 'F';
+            const FVM_Result status = fvm_lzma_decode(p + 12, p + 17, size - 17,
+                &decoded[8], decoded.size() - 8, limit - decoded.size());
+            if (status != FVM_OK)
+            {
+                return status;
+            }
         }
         else
         {

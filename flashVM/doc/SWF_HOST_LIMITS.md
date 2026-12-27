@@ -284,6 +284,7 @@ Use a stable ID, series/commit or run, date, exact attempted operation, observed
 | L201 / 0.2658 | Public C89 microphone echo preference and recent played PCM reference. | Shared bounded gain suppressor; reject invalid references atomically; no claim of adaptive AEC or enhanced device support. [API](FVM_AVM1_MICROPHONE_FRAME_WITH_REFERENCE.md). |
 | L202 / 0.2660 | FP10.3 enhanced microphone uses an initialized adapter and shared mailbox; no AEC DSP is implemented by this boundary. Guest StageVideo.attachCamera reserved for R23. | Linux x86-64 source fixtures. Exercise real platform/DisVM AEC, acoustic effectiveness and VAD on target devices; architecture runs separately. |
 | L203 / 0.2661 | Optional FFT voice isolation, fifth band translated into third with guard bands. | Four sample rates, one-window delay, owner opt-in, no physical AEC claim. [DSP contract](MICROPHONE_SPECTRAL.md). |
+| L204 / 0.2662 | SWF13 ZWS: bounded decoder, FP10.3 API ceiling. | x86-64 CMake 3.10.3; check markerless streams, ARM64/Windows/Android, nested Loader and FP11.0 catalogue. Stage.stageWidth/Height not verified and omitted from AS3 fixture; RECT checked through C API. |
 
 <!-- source-links:start -->
 ## Исходники / Source declarations
