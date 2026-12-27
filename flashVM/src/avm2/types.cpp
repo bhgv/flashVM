@@ -44,7 +44,7 @@ static bool class_value(FVM_Context *context, const FVM_Value &value)
 void default_value(Type type, FVM_Value &out)
 {
     fvm_value_undefined(&out);
-    if (is_error_type(type) || stage_video_event_type(type) || library_reference(type) || vector_instance_type(type))
+    if (is_error_type(type) || appended_payload_event_type(type) || library_reference(type) || vector_instance_type(type))
     {
         out.type = FVM_VALUE_NULL;
         return;
@@ -291,7 +291,7 @@ bool matches_type(const FVM_AVM2Movie &movie, const FVM_Value &value, Type type,
     case XmlListType:
         return loader_instance(movie.owner, type, value);
     default:
-        return stage_video_event_type(type) ? loader_instance(movie.owner, type, value) : native_instance(movie.owner, type, value);
+        return appended_payload_event_type(type) ? loader_instance(movie.owner, type, value) : native_instance(movie.owner, type, value);
     }
 }
 
@@ -318,14 +318,14 @@ FVM_Result coerce(FVM_Context *context, FVM_Value &value, Type type, bool conver
         }
         return library_instance(context, value, type) ? FVM_OK : FVM_ERROR;
     }
-    if (is_error_type(type) || stage_video_event_type(type))
+    if (is_error_type(type) || appended_payload_event_type(type))
     {
         if (value.type == FVM_VALUE_NULL || value.type == FVM_VALUE_UNDEFINED)
         {
             default_value(type, value);
             return FVM_OK;
         }
-        return (stage_video_event_type(type) ? loader_instance(context, type, value) : native_instance(context, type, value)) ? FVM_OK : FVM_ERROR;
+        return (appended_payload_event_type(type) ? loader_instance(context, type, value) : native_instance(context, type, value)) ? FVM_OK : FVM_ERROR;
     }
     switch (type)
     {

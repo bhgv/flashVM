@@ -22,6 +22,8 @@ host policy takes precedence. A null URL raises `TypeError #2007`.
 | `IDataOutput` writes, `flush()` | Encode to the pending output. `flush()` hands those bytes to the native job for transmission. |
 | `close()` | Retire the active connection and discard its buffers. The same Socket can connect again. The peer's closure generates `close`. Script reads, writes, flushes or closes on a disconnected Socket raise `IOError #2002`. |
 
+For SWF 13 / FP11.0, see [output progress](AVM2_OUTPUT_PROGRESS.md).
+
 Use the loopback test to check both execution engines and Flex
 configurations. Its server checks the request bytes before responding,
 then supplies one byte and waits for confirmation of the short read

@@ -333,6 +333,7 @@ void builtins(const FVM_Value &text, unsigned int packages, Name &out)
         {XmlPackage, "XMLTag", NativeXMLTag, XMLTagType},
         {EventsPackage, "IOErrorEvent", NativeIOErrorEvent, IOErrorEventType},
         {EventsPackage, "ProgressEvent", NativeProgressEvent, ProgressEventType},
+        {EventsPackage, "OutputProgressEvent", NativeOutputProgressEvent, OutputProgressEventType},
         {EventsPackage, "SampleDataEvent", NativeSampleDataEvent, SampleDataEventType},
         {EventsPackage, "ShaderEvent", NativeShaderEvent, ShaderEventType},
         {EventsPackage, "StageVideoAvailabilityEvent", NativeStageVideoAvailabilityEvent, StageVideoAvailabilityEventType},

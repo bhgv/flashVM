@@ -1,4 +1,4 @@
-# Профили имён API AVM2 (R02/R09/R10)
+# Профили имён API AVM2 (R02/R09/R10/R11)
 
 [English](AVM2_API_PROFILE.md) · [Роадмап](SWF13_3D_ROADMAP.ru.md) ·
 [Урок C](../examples/embedding/avm2_api_profile/README.ru.md) ·
@@ -11,28 +11,30 @@ Player 10.3 — SWF 12 (FWS/CWS). Версия исходного контейн
 Выбор хранится в непрозрачном контексте без изменения ABI 4 и [FVM_Config](../include/flashvm/flashvm.h#L55).
 
 [Контейнер SWF13 ZWS](SWF13_ZWS.ru.md) допускает прежнее подмножество
-с потолком нативного API FP10.3 до реализации каталога FP11.0.
+с профилем FP11.0, включая [ход вывода Socket](AVM2_OUTPUT_PROGRESS.ru.md); каталог ещё неполон.
 
 
 ## Интерфейс C
 
 Подключите [flashvm/avm2_api_profile.h](../include/flashvm/avm2_api_profile.h).
 
-| Запрошенный профиль | SWF 9 | SWF 10 | SWF 11 | SWF 12 |
-| --- | --- | --- | --- | --- |
-| [`FVM_AVM2_API_AUTO`](../include/flashvm/avm2_api_profile.h#L16) (0) | 9 | 10.0 | 10.2 | 10.3 |
-| [`FVM_AVM2_API_FP9`](../include/flashvm/avm2_api_profile.h#L17) (900) | 9 | 9 | 9 | 9 |
-| [`FVM_AVM2_API_FP10_0`](../include/flashvm/avm2_api_profile.h#L18) (1000) | 9 | 10.0 | 10.0 | 10.0 |
-| [`FVM_AVM2_API_FP10_1`](../include/flashvm/avm2_api_profile.h#L19) (1001) | 9 | 10.1 | 10.1 | 10.1 |
-| [`FVM_AVM2_API_FP10_2`](../include/flashvm/avm2_api_profile.h#L20) (1002) | 9 | 10.1 | 10.2 | 10.2 |
-| [`FVM_AVM2_API_FP10_3`](../include/flashvm/avm2_api_profile.h#L21) (1003) | 9 | 10.1 | 10.2 | 10.3 |
+| Запрошенный профиль | SWF 9 | SWF 10 | SWF 11 | SWF 12 | SWF 13 |
+| --- | --- | --- | --- | --- | --- |
+| [`FVM_AVM2_API_AUTO`](../include/flashvm/avm2_api_profile.h#L16) (0) | 9 | 10.0 | 10.2 | 10.3 | 11.0 |
+| [`FVM_AVM2_API_FP9`](../include/flashvm/avm2_api_profile.h#L17) (900) | 9 | 9 | 9 | 9 | 9 |
+| [`FVM_AVM2_API_FP10_0`](../include/flashvm/avm2_api_profile.h#L18) (1000) | 9 | 10.0 | 10.0 | 10.0 | 10.0 |
+| [`FVM_AVM2_API_FP10_1`](../include/flashvm/avm2_api_profile.h#L19) (1001) | 9 | 10.1 | 10.1 | 10.1 | 10.1 |
+| [`FVM_AVM2_API_FP10_2`](../include/flashvm/avm2_api_profile.h#L20) (1002) | 9 | 10.1 | 10.2 | 10.2 | 10.2 |
+| [`FVM_AVM2_API_FP10_3`](../include/flashvm/avm2_api_profile.h#L21) (1003) | 9 | 10.1 | 10.2 | 10.3 | 10.3 |
+| [`FVM_AVM2_API_FP11_0`](../include/flashvm/avm2_api_profile.h#L22) (1100) | 9 | 10.1 | 10.2 | 10.3 | 11.0 |
 
 Профиль 10.1 дополняет каталог 10.0:
 добавлены [TouchEvent](AVM2_TOUCH_EVENT.ru.md) и
 [Multitouch / MultitouchInputMode](AVM2_MULTITOUCH.ru.md), а также
 [классы событий жестов](AVM2_GESTURE_EVENTS.ru.md). Полный каталог 10.1 ещё не реализован. Для SWF 10 AUTO намеренно
-сохраняет прежнее поведение. Каталоги 10.2/10.3 пока предоставляют уже
-реализованные имена 10.1; новые классы будут добавляться отдельно.
+сохраняет прежнее поведение. Реализованное подмножество 10.2 добавляет [MouseCursorData](AVM2_CURSOR_DATA.ru.md)
+и [StageVideo](AVM2_STAGE_VIDEO.ru.md); 10.3 — [расширенный микрофон](AVM2_MICROPHONE_ENHANCED.ru.md).
+Начальное подмножество 11.0 добавляет [OutputProgressEvent и Socket.bytesPending](AVM2_OUTPUT_PROGRESS.ru.md).
 
 [MouseCursor и Mouse.cursor](AVM2_MOUSE_CURSOR.ru.md) входят в каталог 10.0;
 члены supportsCursor / supportsNativeCursor версионируются отдельно.
@@ -65,11 +67,11 @@ ApplicationDomain.hasDefinition. Прежний допуск обобщённы�
 ## Ограничения
 
 Это допуск имён классов, обобщённых типов и селекторов, а не полная
-историческая эмуляция API. Полные каталоги 10.0–10.3, версионность членов и опкодов, будущие SWF
+историческая эмуляция API. Полные каталоги 10.0–11.0, версионность членов и опкодов, будущие SWF
 и внешние межверсионные библиотеки остаются открытыми. Для SWF 11/12
 допущено лишь прежнее проверяемое подмножество ABC и тегов AVM2;
 новые теги и опкоды от одного номера версии не становятся доступными.
-AVM1 не расширяется. SWF 13 и ZWS по-прежнему за границей допуска. Новые проверки
+AVM1 не расширяется. SWF 13 и ZWS допускают прежнее подмножество и первые API FP11.0. Новые проверки
 файловых, сетевых и браузерных разрешений не вводятся; за доступ и
 возможности отвечает хост/Dis VFS. Статическое имя вне каталога
 отклоняется с [FVM_UNSUPPORTED](../include/flashvm/flashvm.h#L48) до исполнения. При отсутствии динамического
@@ -100,11 +102,12 @@ Source line links describe the current checkout, including in historical notes.
 | `FVM_AVM2_API_FP10_1` | enum constant | [include/flashvm/avm2_api_profile.h:19](../include/flashvm/avm2_api_profile.h#L19) |
 | `FVM_AVM2_API_FP10_2` | enum constant | [include/flashvm/avm2_api_profile.h:20](../include/flashvm/avm2_api_profile.h#L20) |
 | `FVM_AVM2_API_FP10_3` | enum constant | [include/flashvm/avm2_api_profile.h:21](../include/flashvm/avm2_api_profile.h#L21) |
+| `FVM_AVM2_API_FP11_0` | enum constant | [include/flashvm/avm2_api_profile.h:22](../include/flashvm/avm2_api_profile.h#L22) |
 | `FVM_AVM2_API_FP9` | enum constant | [include/flashvm/avm2_api_profile.h:17](../include/flashvm/avm2_api_profile.h#L17) |
 | `FVM_AVM2ApiProfile` | enum | [include/flashvm/avm2_api_profile.h:14](../include/flashvm/avm2_api_profile.h#L14) |
 | `FVM_Config` | struct | [include/flashvm/flashvm.h:55](../include/flashvm/flashvm.h#L55) |
-| `fvm_context_get_avm2_api_profile` | function | [include/flashvm/avm2_api_profile.h:38](../include/flashvm/avm2_api_profile.h#L38) |
-| `fvm_context_set_avm2_api_profile` | function | [include/flashvm/avm2_api_profile.h:32](../include/flashvm/avm2_api_profile.h#L32) |
+| `fvm_context_get_avm2_api_profile` | function | [include/flashvm/avm2_api_profile.h:39](../include/flashvm/avm2_api_profile.h#L39) |
+| `fvm_context_set_avm2_api_profile` | function | [include/flashvm/avm2_api_profile.h:33](../include/flashvm/avm2_api_profile.h#L33) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
 | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |

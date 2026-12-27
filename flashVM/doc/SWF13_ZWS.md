@@ -31,7 +31,7 @@ only with exact input consumption and output production.
 ## Compatibility boundary
 
 SWF 13 is admitted for the existing verified ABC/tag subset. AUTO native
-API admission still uses the FP10.3 ceiling pending the FP11.0 catalogue;
+API admission now selects FP11.0 with [the first Socket progress APIs](AVM2_OUTPUT_PROGRESS.md);
 this is not full FP11.0 compatibility. [Linker export](../../linker/swl_encode_zws.md)
 now converts an authored FWS13 to ZWS13 without promoting its version. Stage3D, later
 bytecode/library APIs, independent markerless encoder fixtures and platform

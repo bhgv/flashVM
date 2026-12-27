@@ -14,6 +14,7 @@
   - [fvm_avm1_microphone_enhanced_init](FVM_AVM1_MICROPHONE_ENHANCED_INIT.ru.md) · [fvm_avm1_microphone_enhanced_adapter](FVM_AVM1_MICROPHONE_ENHANCED_ADAPTER.ru.md) · [fvm_avm1_microphone_enhanced_read](FVM_AVM1_MICROPHONE_ENHANCED_READ.ru.md) · [fvm_avm1_microphone_enhanced_request](FVM_AVM1_MICROPHONE_ENHANCED_REQUEST.ru.md) · [fvm_avm1_microphone_enhanced_take](FVM_AVM1_MICROPHONE_ENHANCED_TAKE.ru.md) · [fvm_avm1_microphone_enhanced_complete](FVM_AVM1_MICROPHONE_ENHANCED_COMPLETE.ru.md) · [fvm_avm1_microphone_enhanced_report_voice](FVM_AVM1_MICROPHONE_ENHANCED_REPORT_VOICE.ru.md).
 
 - AVM2 API name profiles / Профили имён API: [EN](AVM2_API_PROFILE.md) / [RU](AVM2_API_PROFILE.ru.md).
+- Socket output progress / Ход записи Socket: [EN](AVM2_OUTPUT_PROGRESS.md) / [RU](AVM2_OUTPUT_PROGRESS.ru.md); [fvm_avm2_socket_pending](FVM_AVM2_SOCKET_PENDING.ru.md).
 - SWF 13 bounded ZWS / Ограниченный ZWS: [EN](SWF13_ZWS.md) / [RU](SWF13_ZWS.ru.md). [Кодировщик линкера](../../linker/swl_encode_zws.ru.md).
 - TouchEvent and explicit host contacts / TouchEvent и явные контакты хоста: [EN](AVM2_TOUCH_EVENT.md) / [RU](AVM2_TOUCH_EVENT.ru.md); [shared FIFO / общая FIFO](INPUT_QUEUE.md).
 - Multitouch host capabilities and mode / Возможности и режим касаний: [EN](AVM2_MULTITOUCH.md) / [RU](AVM2_MULTITOUCH.ru.md).
@@ -145,6 +146,7 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_avm1_microphone_enhanced_take` | function | [include/flashvm/avm1_microphone.h:153](../include/flashvm/avm1_microphone.h#L153) |
 | `fvm_avm1_set_file_host_ex` | function | [include/flashvm/avm1_file_reference.h:107](../include/flashvm/avm1_file_reference.h#L107) |
 | `fvm_avm2_file_load_complete` | function | [include/flashvm/avm1_file_reference.h:136](../include/flashvm/avm1_file_reference.h#L136) |
+| `fvm_avm2_socket_pending` | function | [include/flashvm/avm2_socket.h:27](../include/flashvm/avm2_socket.h#L27) |
 | `fvm_input_add_key_listener` | function | [include/flashvm/keyboard.h:88](../include/flashvm/keyboard.h#L88) |
 | `fvm_input_clip_key_code` | function | [include/flashvm/keyboard.h:68](../include/flashvm/keyboard.h#L68) |
 | `fvm_input_dispatch_gesture_event` | function | [include/flashvm/gesture_event.h:62](../include/flashvm/gesture_event.h#L62) |

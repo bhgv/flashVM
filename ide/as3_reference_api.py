@@ -260,6 +260,20 @@ def property_sections(name, declaration, ru, heading, value_heading, example_hea
                    "var mic:Microphone = Microphone.getEnhancedMicrophone();\n"
                    "if (mic != null) {\n    var opt:MicrophoneEnhancedOptions = mic.enhancedOptions;\n"
                    "    opt.echoPath = 256;\n    mic.enhancedOptions = opt;\n}")
+    elif name == "flash.net.Socket.bytesPending":
+        syntax = syntax.split("\n", 1)[0]
+        intro = "Свойство только для чтения в профиле FP11.0." if ru else "Read-only property in the FP11.0 profile."
+        note = ("Байты буфера и неотправленной очереди TCP. Это не подтверждение получателя."
+                if ru else "Staged and unsent TCP bytes. This is not a remote acknowledgement.")
+        example = ("import flash.net.Socket;\nfunction inspect(socket:Socket):void {\n"
+                   "    trace(socket.bytesPending);\n}")
+    elif owner == "flash.events.OutputProgressEvent":
+        note = (("Неотправленные байты снимка очереди flush." if ru else "Unsent bytes in the flushed queue snapshot.")
+                if member == "bytesPending" else
+                ("Всего принято байтов flush за соединение." if ru else "Cumulative accepted flush bytes per connection."))
+        example = ("import flash.events.OutputProgressEvent;\n"
+                   "var event:OutputProgressEvent = new OutputProgressEvent(\"outputProgress\", false, false, 5, 10);\n"
+                   f"trace(event.{member});")
     elif owner == "flash.media.MicrophoneEnhancedOptions":
         values = {"echoPath": "256", "isVoiceDetected": "-1", "mode": '"headset"', "nonLinearProcessing": "false"}
         notes = {

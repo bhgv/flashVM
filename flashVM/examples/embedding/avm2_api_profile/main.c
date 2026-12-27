@@ -55,7 +55,7 @@ int main(int argc, char **argv)
 
     if (argc != 1 && argc != 3)
     {
-        fprintf(stderr, "usage: %s [auto|9|10.0|10.1|10.2|10.3 movie.swf]\n", argv[0]);
+        fprintf(stderr, "usage: %s [auto|9|10.0|10.1|10.2|10.3|11.0 movie.swf]\n", argv[0]);
         return EXIT_FAILURE;
     }
     if (argc == 3)
@@ -79,6 +79,12 @@ int main(int argc, char **argv)
         else if (!strcmp(argv[1], "10.3"))
         {
             profile = FVM_AVM2_API_FP10_3;
+        }
+        /* EN: Select the first FP11 profile without raising the SWF ceiling.
+         * RU: Выбрать первый профиль FP11 без повышения потолка SWF. */
+        else if (!strcmp(argv[1], "11.0"))
+        {
+            profile = FVM_AVM2_API_FP11_0;
         }
         else if (strcmp(argv[1], "10.1"))
         {

@@ -16,7 +16,7 @@
 
 [First steps / Первые шаги](README-FIRSTSTEPS.md) · [English](README-FIRSTSTEPS.en.md)
 
-Версия разработки **0.2667**. [English](README.md).
+Версия разработки **0.2668**. [English](README.md).
 [Сборка из исходников и запрет бинарей в Git](docs/SOURCE-ONLY.ru.md)
 
 [Стандартные курсоры](flashVM/doc/AVM2_MOUSE_CURSOR.ru.md) · [Формы SDL](flashVM/doc/AVM2_CURSOR_SDL.ru.md) · [Снимки собственных курсоров](flashVM/doc/AVM2_CURSOR_IMAGE.ru.md) · [MouseCursorData](flashVM/doc/AVM2_CURSOR_DATA.ru.md) · [AUTO по цели](flashVM/doc/FVM_INPUT_RESOLVE_CURSOR.ru.md) · [Нативные видеоплоскости StageVideo](flashVM/doc/STAGE_VIDEO_PLANES.ru.md) · [CPU-композиция StageVideo](flashVM/doc/FVM_STAGE_VIDEO_COMPOSITE.ru.md) · [События StageVideo](flashVM/doc/AVM2_STAGE_VIDEO_EVENTS.ru.md) · [Объекты StageVideo](flashVM/doc/AVM2_STAGE_VIDEO.ru.md).
@@ -25,6 +25,8 @@
 [Группы содержимого FTE и редактирование](flashVM/doc/AVM2_SWF10_GROUP_ELEMENT.ru.md) · [Владение TextBlock и настройки абзаца](flashVM/doc/AVM2_SWF10_TEXT_BLOCK.ru.md) · [Нативная компоновка строки FTE](flashVM/doc/AVM2_FTE_LINE_LAYOUT.ru.md) · [Нативные строки TextLine](flashVM/doc/AVM2_SWF10_TEXT_LINE.ru.md) · [Атомы и validity FTE](flashVM/doc/AVM2_FTE_ATOMS.ru.md) · [Навигация TextBlock](flashVM/doc/AVM2_FTE_BOUNDARY.ru.md) · [Компоновка однородной группы](flashVM/doc/AVM2_FTE_GROUP_LAYOUT.ru.md) · [Разные шрифты FTE](flashVM/doc/AVM2_FTE_MIXED_FACES.ru.md). · [Разные цвета и прозрачность FTE](flashVM/doc/AVM2_FTE_MIXED_PAINT.ru.md) · [Привязки табуляции FTE](flashVM/doc/AVM2_FTE_START_TABS.ru.md) · [Межсловное выравнивание FTE](flashVM/doc/AVM2_FTE_SPACE_JUSTIFIER.ru.md)
 
 [Декодер записей Pixel Bender PBJ](flashVM/doc/PBJ_RECORDS.ru.md) · [Исполнение float-плана Pixel Bender](flashVM/doc/PBJ_FLOAT_PLAN.ru.md) · [Типизированные метаданные Pixel Bender](flashVM/doc/PBJ_INFO.ru.md) · [Описания Shader SWF 10](flashVM/doc/AVM2_SWF10_SHADER_DATA.ru.md) · [Синхронный ShaderJob SWF 10](flashVM/doc/AVM2_SWF10_SHADER_JOB.ru.md) · [ShaderEvent](flashVM/doc/AVM2_SWF10_SHADER_EVENT.ru.md) · [RGBA8 из PBJ](flashVM/doc/FVM_PBJ_FLOAT_RGBA8.ru.md) · [Текстурный план PBJ](flashVM/doc/PBJ_SAMPLE_PLAN.ru.md) · [Текстуры ShaderJob](flashVM/examples/actionscript/swf10_shader_texture/README.ru.md) · [Геометрия ShaderFilter](flashVM/examples/actionscript/swf10_shader_filter/README.ru.md) · [Растровый ShaderFilter](flashVM/examples/actionscript/swf10_shader_filter_apply/README.ru.md) · [Снимок ShaderFilter](flashVM/examples/actionscript/swf10_shader_filter_snapshot/README.ru.md) · [Математика PBJ](flashVM/examples/actionscript/swf10_shader_math/README.ru.md) · [Векторная математика PBJ](flashVM/examples/actionscript/swf10_shader_vector_math/README.ru.md) · [Матричная математика PBJ](flashVM/examples/actionscript/swf10_shader_matrix/README.ru.md)
+
+[Ход записи Socket](flashVM/doc/AVM2_OUTPUT_PROGRESS.ru.md)
 
 [Роадмап SWF 10–51 / Flash Player 32 + AIR (R01–R55)](flashVM/doc/SWF13_3D_ROADMAP.ru.md)
 

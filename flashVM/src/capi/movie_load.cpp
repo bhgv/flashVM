@@ -40,7 +40,8 @@ FVM_Result fvm_context_set_avm2_api_profile(FVM_Context *context, FVM_AVM2ApiPro
 {
     if (!context || (profile != FVM_AVM2_API_AUTO && profile != FVM_AVM2_API_FP9 &&
         profile != FVM_AVM2_API_FP10_0 && profile != FVM_AVM2_API_FP10_1 &&
-        profile != FVM_AVM2_API_FP10_2 && profile != FVM_AVM2_API_FP10_3))
+        profile != FVM_AVM2_API_FP10_2 && profile != FVM_AVM2_API_FP10_3 &&
+        profile != FVM_AVM2_API_FP11_0))
     {
         return FVM_INVALID_ARGUMENT;
     }

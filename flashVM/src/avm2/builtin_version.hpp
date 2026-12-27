@@ -25,17 +25,18 @@ inline bool swf10_native(GlobalNative id)
 
 /* EN: Effective names follow the declaring container's ceiling, not the
  * root's version. SWF 10 AUTO still means FP10.0; newer names opt in to
- * 10.1 there. SWF 11 and 12 identify FP10.2 and FP10.3 respectively.
+ * 10.1 there. SWF 11, 12, 13 identify FP10.2, FP10.3, FP11.0 respectively.
  * RU: Имена ограничены версией контейнера объявления, а не корня.
  * Для SWF 10 AUTO по-прежнему означает FP10.0; 10.1 выбирается явно.
- * SWF 11 и 12 соответствуют FP10.2 и FP10.3 соответственно. */
+ * SWF 11, 12, 13 соответствуют FP10.2, FP10.3, FP11.0. */
 inline FVM_AVM2ApiProfile native_api_level(unsigned int version, FVM_AVM2ApiProfile profile)
 {
     if (version < FVM_SWF_VERSION_10)
     {
         return FVM_AVM2_API_FP9;
     }
-    const FVM_AVM2ApiProfile ceiling = version >= FVM_SWF_VERSION_12 ?
+    const FVM_AVM2ApiProfile ceiling = version >= FVM_SWF_VERSION_13 ?
+        FVM_AVM2_API_FP11_0 : version >= FVM_SWF_VERSION_12 ?
         FVM_AVM2_API_FP10_3 : version == FVM_SWF_VERSION_11 ?
         FVM_AVM2_API_FP10_2 : FVM_AVM2_API_FP10_1;
     if (profile == FVM_AVM2_API_AUTO)
@@ -51,6 +52,10 @@ inline FVM_AVM2ApiProfile native_api_level(unsigned int version, FVM_AVM2ApiProf
 inline bool native_version_allowed(GlobalNative id, unsigned int version, FVM_AVM2ApiProfile profile)
 {
     const FVM_AVM2ApiProfile level = native_api_level(version, profile);
+    if (id == NativeOutputProgressEvent)
+    {
+        return level >= FVM_AVM2_API_FP11_0;
+    }
     if (id == NativeMicrophoneEnhancedOptions || id == NativeMicrophoneEnhancedMode)
     {
         return level >= FVM_AVM2_API_FP10_3;

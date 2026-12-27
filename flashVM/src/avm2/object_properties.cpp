@@ -4,6 +4,7 @@
  */
 #include "library_microphone_enhanced.hpp"
 #include "stage_video_objects.hpp"
+#include "socket.hpp"
 #include "fte_line_display.hpp"
 #include "object_properties.hpp"
 #include "activation.hpp"
@@ -68,7 +69,7 @@ FVM_Result read_object_property(Script &script, const FVM_Value &receiver, const
     const GlobalNative library = library_value_id(script.context, receiver);
     if (!target.storage && !array && id != NativeFontType && !static_option && !graphics_data_object(library) &&
         !fte_style_class(library) && !fte_config_class(id) && !content_element_class(library) && !content_element_class(id) && library != NativeFileReference && library != NativeStageVideo &&
-        library != NativeMicrophone && library != NativeMicrophoneEnhancedOptions &&
+        library != NativeMicrophone && library != NativeMicrophoneEnhancedOptions && library != NativeSocket &&
         id != NativeMicrophone && id != NativeMicrophoneEnhancedMode && !shader_class(library) && !native_data_object(script.context, receiver.object) &&
         !transform_target(script.context, receiver) && !graphics_owner(script.context, receiver) && !loader_instance(script.context, DisplayObjectType, receiver))
     {
@@ -158,6 +159,18 @@ FVM_Result ObjectPropertyOperation::call(const FVM_Value &receiver, const FVM_Va
             fvm_value_undefined(&out);
             return fixed ? FVM_OK : raise_error(context, NativeReferenceError,
                 "Cannot enumerate an unavailable microphone member", FVM_AVM2_SEALED_WRITE_ERROR);
+        }
+        fvm_value_boolean(&out, fixed && core_name(name, "hasOwnProperty"));
+        return FVM_OK;
+    }
+    if (graphic_data == NativeSocket)
+    {
+        const bool fixed = socket_member(*receiver.object, key);
+        if (write)
+        {
+            fvm_value_undefined(&out);
+            return fixed ? FVM_OK : raise_error(context, NativeReferenceError,
+                "Cannot enumerate an unavailable Socket member", FVM_AVM2_SEALED_WRITE_ERROR);
         }
         fvm_value_boolean(&out, fixed && core_name(name, "hasOwnProperty"));
         return FVM_OK;

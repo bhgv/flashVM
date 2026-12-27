@@ -31,6 +31,20 @@ class SocketOperation
     FVM_Result call(FVM_Object &, const FVM_Value &, size_t, const FVM_Value *, FVM_Value &);
 };
 
+/* EN: Choose bytesPending admission from the calling movie, or the Socket
+ * declaration outside a guest frame. Borrow initialized socket on its owner.
+ * RU: Допуск bytesPending по вызывающему фильму либо объявлению Socket вне
+ * кадра гостя. Заимствовать инициализированный socket во владельце. */
+bool socket_pending_admitted(FVM_Object &socket);
+
+
+/* EN: Recognize a declared Socket trait without a getter, network or allocation.
+ * Borrow initialized socket and counted name in the owner thread.
+ * RU: Распознать объявленный член Socket без геттера, сети и выделений.
+ * Заимствовать socket и name известной длины в потоке владельца. */
+bool socket_member(FVM_Object &socket, const FVM_Value &name);
+
+
 /* EN: Read or write Socket state on the owner and report a native member's arity.
  * RU: Прочитать или изменить состояние Socket и вернуть арность нативного члена. */
 FVM_Result read_socket(FVM_Object &, const FVM_Value &, FVM_Value &);

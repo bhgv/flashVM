@@ -41,7 +41,7 @@ function(fvm_add_program source)
     if(relative MATCHES "sqlite" AND NOT FVM_ENABLE_SQLITE)
         return()
     endif()
-    if(relative MATCHES "os_ports" AND NOT FVM_ENABLE_OS_PORTS)
+    if(relative MATCHES "(os_ports|avm2_output_progress)" AND NOT FVM_ENABLE_OS_PORTS)
         return()
     endif()
     if(relative MATCHES "(render_jobs|parallel_render)" AND NOT FVM_ENABLE_RENDER_JOBS)
@@ -96,6 +96,15 @@ function(fvm_add_program source)
                     --runner "$<TARGET_FILE:${target}>"
                     --ruffle "${FVM_RUFFLE_ASC_ROOT}" --swf-version 10
                     "${PROJECT_SOURCE_DIR}/examples/embedding/movie_raster_poll/RasterShaderPollMovie.as")
+        elseif(target STREQUAL "flashvm_tests_avm2_output_progress" AND FVM_RUFFLE_ASC_ROOT AND
+               FVM_ENABLE_OS_PORTS AND NOT CMAKE_CROSSCOMPILING)
+            find_package(PythonInterp 3 REQUIRED)
+            add_test(NAME ${target}
+                COMMAND "${PYTHON_EXECUTABLE}"
+                    "${PROJECT_SOURCE_DIR}/tests/fixtures/avm2/swf13/run_output_progress.py"
+                    --runner "$<TARGET_FILE:${target}>"
+                    --ruffle "${FVM_RUFFLE_ASC_ROOT}"
+                    "${PROJECT_SOURCE_DIR}/examples/actionscript/swf13_output_progress/OutputProgressMovie.as")
         elseif(target STREQUAL "flashvm_tests_avm2_zws" AND FVM_RUFFLE_ASC_ROOT AND NOT CMAKE_CROSSCOMPILING)
             find_package(PythonInterp 3 REQUIRED)
             add_test(NAME ${target}
@@ -104,7 +113,6 @@ function(fvm_add_program source)
                     --runner "$<TARGET_FILE:${target}>"
                     --ruffle "${FVM_RUFFLE_ASC_ROOT}"
                     "${PROJECT_SOURCE_DIR}/examples/actionscript/swf13_zws/ZwsMovie.as")
-            set_tests_properties(${target} PROPERTIES TIMEOUT 300)
         elseif(target STREQUAL "flashvm_tests_flv_avc_playback" AND
                FVM_TEST_FFMPEG AND NOT CMAKE_CROSSCOMPILING)
             find_package(PythonInterp 3 REQUIRED)
@@ -382,6 +390,8 @@ function(fvm_add_program source)
               target STREQUAL "flashvm_tests_avm2_source_debug" OR
               target STREQUAL "flashvm_tests_avm2_scalar_build" OR
               target STREQUAL "flashvm_tests_avm2_socket_os_ports" OR
+              target STREQUAL "flashvm_tests_avm2_output_progress" OR
+              target STREQUAL "flashvm_tests_avm2_zws" OR
               target STREQUAL "flashvm_tests_avm2_player9_host" OR
               target STREQUAL "flashvm_tests_avm2_sound_extract" OR
               target STREQUAL "flashvm_tests_avm2_sound_dynamic" OR
@@ -402,6 +412,8 @@ function(fvm_add_program source)
             set_tests_properties(${target} PROPERTIES SKIP_RETURN_CODE 77)
         endif()
         if((target STREQUAL "flashvm_examples_embedding_movie_raster_poll_main" OR
+            target STREQUAL "flashvm_tests_avm2_output_progress" OR
+            target STREQUAL "flashvm_tests_avm2_zws" OR
             target STREQUAL "flashvm_tests_avm2_cursor" OR
               target STREQUAL "flashvm_tests_avm2_microphone_enhanced" OR
               target STREQUAL "flashvm_tests_avm2_stage_video_objects" OR

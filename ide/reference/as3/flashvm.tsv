@@ -409,3 +409,9 @@ flash.media.MicrophoneEnhancedMode.FULL_DUPLEX	constant	static	FULL_DUPLEX:Strin
 flash.media.MicrophoneEnhancedMode.HALF_DUPLEX	constant	static	HALF_DUPLEX:String = "halfDuplex"	AVM2_MICROPHONE_ENHANCED
 flash.media.MicrophoneEnhancedMode.HEADSET	constant	static	HEADSET:String = "headset"	AVM2_MICROPHONE_ENHANCED
 flash.media.MicrophoneEnhancedMode.SPEAKER_MUTE	constant	static	SPEAKER_MUTE:String = "speakerMute"	AVM2_MICROPHONE_ENHANCED
+flash.events.OutputProgressEvent.OUTPUT_PROGRESS	constant	static	OUTPUT_PROGRESS:String = "outputProgress"	AVM2_OUTPUT_PROGRESS
+flash.events.OutputProgressEvent.bytesPending	property	instance	bytesPending:Number	AVM2_OUTPUT_PROGRESS
+flash.events.OutputProgressEvent.bytesTotal	property	instance	bytesTotal:Number	AVM2_OUTPUT_PROGRESS
+flash.events.OutputProgressEvent.clone	method	instance	clone():Event	AVM2_OUTPUT_PROGRESS
+flash.events.OutputProgressEvent.toString	method	instance	toString():String	AVM2_OUTPUT_PROGRESS
+flash.net.Socket.bytesPending	property	instance	bytesPending:uint	AVM2_OUTPUT_PROGRESS

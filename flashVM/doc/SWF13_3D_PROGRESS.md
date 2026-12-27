@@ -4,6 +4,19 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2668 — R11 · TCP Socket output progress and FP11.0 profile
+
+[ActionScript API](AVM2_OUTPUT_PROGRESS.md) · [C host API](FVM_AVM2_SOCKET_PENDING.md) · [Tutorial](../examples/actionscript/swf13_output_progress/README.md).
+The native TCP worker reports actual accepted writes; the owner coalesces
+snapshots, dispatches OutputProgressEvent and retires stale attempts.
+Historical profile admission covers the class, the read-only bytesPending
+property and reflection. Interpreter and native JIT share the C implementation.
+On this integrated tree, Linux x86-64, CMake 3.10.3, 10/10 selected CTest (including compute provider fixtures); 48 independent ASC executions
+across optimization choices, profiles and engines, 16 real TCP connections,
+reconnect, GC, exact exception IDs and native JIT entries without fallback.
+Public header checked in strict C90. ARM64 and physical/platform-specific
+transport checks are tracked separately in L208.
+
 ## 0.2667 — OpenCL runtime probe in the default source build
 
 [Bundled Khronos core headers](../external/opencl/README.md) pinned under Apache-2.0; the normal build detects the runtime loader without a developer SDK. No driver/binary bundled, no hard OpenCL library dependency. Explicit OFF and SDK override retained; no additional physical device certification.
@@ -25,7 +38,8 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 [Container](SWF13_ZWS.md) · [ASC tutorial](../examples/actionscript/swf13_zws/README.md).
 LZMA SDK 26.06 sources, shared canonical FWS, bounded input/output and
 scratch allocation, exact compressed length and atomic rollback.
-Linux x86-64 CMake 3.10.3: 8/8 CTest on preceding base; 24 executions (6 encodings × 2 engines × 2 ASC
+Linux x86-64 and ARM64 CMake 3.10.3: 10/10 selected CTest on the published tree
+([Actions 52127714333](https://github.com/bhgv/flashVM/actions/runs/52127714333)); 24 executions per architecture (6 encodings × 2 engines × 2 ASC
 optimization choices), native JIT entries without fallback;
 12 independent streams and 36 malformed/budget decoder cases.
 R11 remains open: FP11.0 catalogue, ZWS export (implemented in 0.2666), independent markerless

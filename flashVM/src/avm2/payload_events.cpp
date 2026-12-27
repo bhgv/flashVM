@@ -40,13 +40,15 @@ enum PayloadSlot
     ShaderVector,     /* [GC:] EN: Retained numeric Vector. / RU: Удерживаемый числовой Vector. */
     VideoAvailability, /* EN: Nullable availability string. RU: Строка доступности или null. */
     VideoStatus,       /* EN: Nullable render status. RU: Статус вывода или null. */
-    VideoColorSpace    /* EN: Nullable color space. RU: Цветовое пространство или null. */
+    VideoColorSpace,   /* EN: Nullable color space. RU: Цветовое пространство или null. */
+    OutputBytesPending, /* EN: Number, not uint. RU: Number, не uint. */
+    OutputBytesTotal    /* EN: Total output. RU: Общий объём вывода. */
 
 };
 
 /* EN: Keep the old payload numbering disjoint from the appended touch range.
  * RU: Сохранить старые номера полей отдельно от нового диапазона касаний. */
-typedef char PayloadSlotsBeforeTouch[(VideoColorSpace < static_cast<int>(InputTouchId)) ? 1 : -1];
+typedef char PayloadSlotsBeforeTouch[(OutputBytesTotal < static_cast<int>(InputTouchId)) ? 1 : -1];
 
 struct Field
 {
@@ -80,6 +82,9 @@ const Field Info = {"info", NetInfo, ObjectType, true};
 const Field ChangeList = {"changeList", SyncChanges, ArrayType, true};
 const Field BytesLoaded = {"bytesLoaded", EventBytes, UIntType, true}; /* Player 9 loaded or received count. */
 const Field BytesTotal = {"bytesTotal", EventBytesTotal, UIntType, true}; /* Player 9 expected byte count. */
+
+const Field PendingOutput = {"bytesPending", OutputBytesPending, NumberType, true};
+const Field TotalOutput = {"bytesTotal", OutputBytesTotal, NumberType, true};
 
 struct PayloadClass
 {
@@ -125,6 +130,9 @@ const PayloadClass VideoRenderPayload = {NativeStageVideoEvent, NativeEvent,
     StageVideoEventType, "flash.events::StageVideoEvent", &VideoRenderStatus, &ColorSpace, 0}; /* EN: Render state. RU: Состояние вывода. */
 
 
+const PayloadClass OutputPayload = {NativeOutputProgressEvent, NativeEvent,
+    OutputProgressEventType, "flash.events::OutputProgressEvent", &PendingOutput, &TotalOutput, 0};
+
 struct EventConstant
 {
     GlobalNative owner; /* Declaring class. */
@@ -159,7 +167,8 @@ const EventConstant Constants[] = {
     {NativeStageVideoEvent, "RENDER_STATE", "renderState"},
     {NativeStageVideoEvent, "RENDER_STATUS_ACCELERATED", "accelerated"},
     {NativeStageVideoEvent, "RENDER_STATUS_SOFTWARE", "software"},
-    {NativeStageVideoEvent, "RENDER_STATUS_UNAVAILABLE", "unavailable"}
+    {NativeStageVideoEvent, "RENDER_STATUS_UNAVAILABLE", "unavailable"},
+    {NativeOutputProgressEvent, "OUTPUT_PROGRESS", "outputProgress"}
 };
 
 
@@ -170,6 +179,10 @@ const PayloadClass *payload_class(GlobalNative id)
     if (id == NativeIOErrorEvent)
     {
         return &Classes[sizeof(Classes) / sizeof(*Classes) - 1];
+    }
+    if (id == NativeOutputProgressEvent)
+    {
+        return &OutputPayload;
     }
     if (id == NativeProgressEvent)
     {
@@ -233,7 +246,8 @@ FVM_Value field_value(const FVM_Object &event, const Field &field)
     {
         fvm_value_string(&value, "");
     }
-    else if (field.slot == EventBytes || field.slot == EventBytesTotal || field.slot == SamplePosition)
+    else if (field.slot == EventBytes || field.slot == EventBytesTotal || field.slot == SamplePosition ||
+        field.slot == OutputBytesPending || field.slot == OutputBytesTotal)
     {
         value = number(0);
     }

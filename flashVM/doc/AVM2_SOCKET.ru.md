@@ -31,3 +31,5 @@
 [Проверка и команда запуска](../tests/fixtures/avm2/README.md#player-9-proxy-socket-and-weak-listeners) ·
 [Двоичные методы](../src/avm2/socket.cpp) ·
 [Транспорт и политика](../src/standard/connection/xml_socket.cpp)
+
+SWF 13 / FP11.0: [ход записи Socket](AVM2_OUTPUT_PROGRESS.ru.md).

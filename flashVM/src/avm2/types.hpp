@@ -255,7 +255,8 @@ enum Type
     StageVideoAvailabilityType, /* EN: Availability constants class. RU: Класс констант доступности. */
     StageVideoType, /* EN: Stage-owned plane or null. RU: Видеоплоскость Stage или null. */
     VectorStageVideoType, /* EN: Vector.<StageVideo> or null. RU: Вектор плоскостей или null. */
-    MicrophoneEnhancedOptionsType /* EN: Copied enhanced settings. RU: Копия настроек. */
+    MicrophoneEnhancedOptionsType, /* EN: Copied enhanced settings. RU: Копия настроек. */
+    OutputProgressEventType /* EN: Number-valued progress fields. RU: Числовые поля прогресса. */
 };
 
 
@@ -267,11 +268,12 @@ inline bool is_error_type(Type type)
 }
 
 
-/* EN: Identify StageVideo payload event reference types.
- * RU: Распознать ссылочные типы событий StageVideo с данными. */
-inline bool stage_video_event_type(Type type)
+/* EN: Identify appended payload event reference types.
+ * RU: Распознать добавленные ссылочные типы событий с данными. */
+inline bool appended_payload_event_type(Type type)
 {
-    return type == StageVideoAvailabilityEventType || type == StageVideoEventType;
+    return type == StageVideoAvailabilityEventType || type == StageVideoEventType ||
+        type == OutputProgressEventType;
 }
 
 

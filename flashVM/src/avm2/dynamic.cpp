@@ -4,6 +4,7 @@
  */
 #include "library_microphone_enhanced.hpp"
 #include "stage_video_objects.hpp"
+#include "socket.hpp"
 #include "proxy.hpp"
 #include "library_values.hpp"
 #include "shader_value.hpp"
@@ -192,6 +193,12 @@ FVM_Result Activation::has_public_member(const FVM_Value &receiver, const FVM_Va
     if (enhanced_microphone_trait(library, native, name))
     {
         present = enhanced_microphone_admitted(context);
+        return FVM_OK;
+    }
+    if (library == NativeSocket)
+    {
+        present = socket_member(*receiver.object, name) || object_property_arity(name) != FVM_AVM2_NO_METHOD ||
+            core_name(name, "constructor");
         return FVM_OK;
     }
     if (library == NativeStageVideo && stage_video_member(name))

@@ -12,7 +12,7 @@
 
 [First steps / Первые шаги](README-FIRSTSTEPS.md) · [English](README-FIRSTSTEPS.en.md)
 
-Development version **0.2667**. [Русская версия](README.ru.md).
+Development version **0.2668**. [Русская версия](README.ru.md).
 [Source-only builds and binary policy](docs/SOURCE-ONLY.md)
 
 [Standard cursor requests](flashVM/doc/AVM2_MOUSE_CURSOR.md) · [SDL cursor shapes](flashVM/doc/AVM2_CURSOR_SDL.md) · [Custom cursor snapshots](flashVM/doc/AVM2_CURSOR_IMAGE.md) · [MouseCursorData](flashVM/doc/AVM2_CURSOR_DATA.md) · [AUTO cursor by target](flashVM/doc/FVM_INPUT_RESOLVE_CURSOR.md) · [Native StageVideo planes](flashVM/doc/STAGE_VIDEO_PLANES.md) · [CPU StageVideo composition](flashVM/doc/FVM_STAGE_VIDEO_COMPOSITE.md) · [StageVideo events](flashVM/doc/AVM2_STAGE_VIDEO_EVENTS.md) · [StageVideo objects](flashVM/doc/AVM2_STAGE_VIDEO.md).
@@ -21,6 +21,8 @@ Development version **0.2667**. [Русская версия](README.ru.md).
 [FTE content groups and editing](flashVM/doc/AVM2_SWF10_GROUP_ELEMENT.md) · [TextBlock ownership and paragraph configuration](flashVM/doc/AVM2_SWF10_TEXT_BLOCK.md) · [Native FTE line composition](flashVM/doc/AVM2_FTE_LINE_LAYOUT.md) · [Native TextLine display](flashVM/doc/AVM2_SWF10_TEXT_LINE.md) · [FTE atoms and validity](flashVM/doc/AVM2_FTE_ATOMS.md) · [TextBlock boundary navigation](flashVM/doc/AVM2_FTE_BOUNDARY.md) · [Homogeneous group layout](flashVM/doc/AVM2_FTE_GROUP_LAYOUT.md) · [Mixed FTE faces](flashVM/doc/AVM2_FTE_MIXED_FACES.md). · [FTE mixed colors and opacity](flashVM/doc/AVM2_FTE_MIXED_PAINT.md) · [FTE tab stops and anchors](flashVM/doc/AVM2_FTE_START_TABS.md) · [FTE interword justification](flashVM/doc/AVM2_FTE_SPACE_JUSTIFIER.md)
 
 [Pixel Bender PBJ record decoder](flashVM/doc/PBJ_RECORDS.md) · [Pixel Bender float plan execution](flashVM/doc/PBJ_FLOAT_PLAN.md) · [Pixel Bender typed metadata](flashVM/doc/PBJ_INFO.md) · [SWF 10 Shader descriptors](flashVM/doc/AVM2_SWF10_SHADER_DATA.md) · [SWF 10 synchronous ShaderJob](flashVM/doc/AVM2_SWF10_SHADER_JOB.md) · [ShaderEvent](flashVM/doc/AVM2_SWF10_SHADER_EVENT.md) · [PBJ RGBA8 conversion](flashVM/doc/FVM_PBJ_FLOAT_RGBA8.md) · [Sampled PBJ plan](flashVM/doc/PBJ_SAMPLE_PLAN.md) · [ShaderJob textures](flashVM/examples/actionscript/swf10_shader_texture/README.md) · [ShaderFilter geometry](flashVM/examples/actionscript/swf10_shader_filter/README.md) · [Raster ShaderFilter](flashVM/examples/actionscript/swf10_shader_filter_apply/README.md) · [ShaderFilter snapshot](flashVM/examples/actionscript/swf10_shader_filter_snapshot/README.md) · [PBJ math](flashVM/examples/actionscript/swf10_shader_math/README.md) · [PBJ vector math](flashVM/examples/actionscript/swf10_shader_vector_math/README.md) · [PBJ matrix math](flashVM/examples/actionscript/swf10_shader_matrix/README.md)
+
+[Socket output progress](flashVM/doc/AVM2_OUTPUT_PROGRESS.md)
 
 [SWF 10–51 / Flash Player 32 + AIR roadmap (R01–R55)](flashVM/doc/SWF13_3D_ROADMAP.md)
 
