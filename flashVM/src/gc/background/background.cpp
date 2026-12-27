@@ -150,16 +150,10 @@ static FVM_Result commit(FVM_Context *context, FVM_GCGraph *graph)
 }
 
 
-/* [GC:] EN: Amortize full-heap capture and validation over allocations. The
- * explicit collection entry points keep the caller's original threshold.
- * RU: Распределить цену копирования и проверки кучи по новым выделениям.
- * Явные вызовы сборки сохраняют исходный порог. */
-static bool due(FVM_Context *context)
+/* [GC:] EN: Compute the current background threshold for a non-suspended context.
+ * RU: Вычислить текущий порог фоновой сборки для неприостановленного контекста. */
+static unsigned long allocation_threshold(FVM_Context *context)
 {
-    if (context->gc_mode == FVM_GC_SUSPENDED)
-    {
-        return false;
-    }
     unsigned long threshold = 0;
     fvm_gc_threshold(context, &threshold);
     const unsigned long maximum = threshold * 16; /* Bound additional allocation debt. */
@@ -170,7 +164,65 @@ static bool due(FVM_Context *context)
     {
         threshold = growth < maximum ? static_cast<unsigned long>(growth) : maximum;
     }
-    return context->gc_allocations >= threshold;
+    return threshold;
+}
+
+
+/* [GC:] EN: Amortize full-heap capture and validation over allocations.
+ * RU: Распределить цену копирования и проверки кучи по новым выделениям. */
+static bool due(FVM_Context *context)
+{
+    return context->gc_mode != FVM_GC_SUSPENDED &&
+        context->gc_allocations >= allocation_threshold(context);
+}
+
+
+/* [GC:] EN/RU: See flashvm/gc.h. / См. flashvm/gc.h. */
+extern "C" FVM_Result fvm_gc_collect_if_imminent(FVM_Context *context, double imminence,
+    int *collected, unsigned long *reclaimed)
+{
+    if (!context)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    if (imminence != imminence)
+    {
+        imminence = 0.75;
+    }
+    else if (imminence < 0)
+    {
+        imminence = 0.25;
+    }
+    else if (imminence > 1)
+    {
+        imminence = 1;
+    }
+    unsigned long freed = 0;
+    int performed = 0;
+    if (!context->destroying && !context->gc_collecting && !context->gc_releasing &&
+        !context->gc_native_depth && context->gc_mode != FVM_GC_SUSPENDED)
+    {
+        const double ratio = static_cast<double>(context->gc_allocations) / allocation_threshold(context);
+        const double pressure = ratio < 1 ? ratio : 1;
+        if (pressure > imminence)
+        {
+            const FVM_Result result = fvm_gc_collect(context, &freed);
+            if (result != FVM_OK)
+            {
+                return result;
+            }
+            performed = 1;
+        }
+    }
+    if (collected)
+    {
+        *collected = performed;
+    }
+    if (reclaimed)
+    {
+        *reclaimed = freed;
+    }
+    return FVM_OK;
 }
 
 

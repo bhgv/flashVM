@@ -8,6 +8,7 @@
 #include "core_members.hpp"
 #include "host_bindings.hpp"
 #include "library_host.hpp"
+#include "library_gc_hint.hpp"
 #include "library_cursor.hpp"
 #include "library_cursor_data.hpp"
 #include "input_events.hpp"
@@ -316,6 +317,10 @@ FVM_Result LibraryOperation::host(GlobalNative id, const FVM_Value &name, size_t
     if (id == NativeMouse && cursor_registration_arity(name) != FVM_AVM2_NO_METHOD)
     {
         return call_cursor_registration(context, name, count, args, out);
+    }
+    if (system_gc_hint_trait(id, name))
+    {
+        return system_gc_hint(count, args, out);
     }
     const size_t arity = host_method_arity(id, name);
     if (arity == FVM_AVM2_NO_METHOD)

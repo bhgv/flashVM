@@ -78,6 +78,7 @@
     - [swf11_stage_video_events](#example-actionscript-swf11_stage_video_events) — <small><em>События StageVideo / StageVideo events</em></small>
     - [swf12_enhanced_microphone](#example-actionscript-swf12_enhanced_microphone) — <small><em>Enhanced microphone / Микрофон FP10.3</em></small>
     - [swf11_stage_video_objects](#example-actionscript-swf11_stage_video_objects) — <small><em>Объекты StageVideo / StageVideo objects</em></small>
+    - [swf13_gc_hint](#example-actionscript-swf13_gc_hint) — <small><em>Подсказка GC / GC scheduling hint</em></small>
     - [swf13_net_stream_dispose](#example-actionscript-swf13_net_stream_dispose) — <small><em>Освобождение потока / Stream disposal</em></small>
     - [swf13_output_progress](#example-actionscript-swf13_output_progress) — <small><em>Ход записи TCP / TCP output progress</em></small>
     - [swf13_remove_children](#example-actionscript-swf13_remove_children) — <small><em>Удаление диапазона / Child range removal</em></small>
@@ -1143,6 +1144,14 @@ SpaceJustifier uses common native interword layout across admitted mixed font/pa
 [StageVideoObjectsMovie.as](actionscript/swf11_stage_video_objects/StageVideoObjectsMovie.as),
 [StageVideoPlayerMovie.as](actionscript/swf11_stage_video_objects/StageVideoPlayerMovie.as),
 [API](../doc/AVM2_STAGE_VIDEO.md) / [RU](../doc/AVM2_STAGE_VIDEO.ru.md).
+
+<a id="example-actionscript-swf13_gc_hint"></a>
+
+#### swf13_gc_hint
+
+Подсказка планировщику GC и сохранение корней / GC scheduling hint and retained roots.
+[README EN](actionscript/swf13_gc_hint/README.md) / [RU](actionscript/swf13_gc_hint/README.ru.md).
+[GCHintMovie.as](actionscript/swf13_gc_hint/GCHintMovie.as) · [API](../doc/AVM2_GC_HINT.md) / [RU](../doc/AVM2_GC_HINT.ru.md).
 
 <a id="example-actionscript-swf13_net_stream_dispose"></a>
 
@@ -4007,6 +4016,7 @@ Source line links describe the current checkout, including in historical notes.
 - [swf11_stage_video_events — actionscript/swf11_stage_video_events](#example-actionscript-swf11_stage_video_events)
 - [swf12_enhanced_microphone — actionscript/swf12_enhanced_microphone](#example-actionscript-swf12_enhanced_microphone)
 - [swf11_stage_video_objects — actionscript/swf11_stage_video_objects](#example-actionscript-swf11_stage_video_objects)
+- [swf13_gc_hint — actionscript/swf13_gc_hint](#example-actionscript-swf13_gc_hint)
 - [swf13_net_stream_dispose — actionscript/swf13_net_stream_dispose](#example-actionscript-swf13_net_stream_dispose)
 - [swf13_output_progress — actionscript/swf13_output_progress](#example-actionscript-swf13_output_progress)
 - [swf13_remove_children — actionscript/swf13_remove_children](#example-actionscript-swf13_remove_children)

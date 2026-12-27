@@ -4,6 +4,13 @@
 
 [English](SWF13_3D_PROGRESS.md) · [Роадмап R01–R55](SWF13_3D_ROADMAP.ru.md)
 
+## 0.2675 — R11 · System.pauseForGCIfCollectionImminent
+
+[API](AVM2_GC_HINT.ru.md) · [Урок](../examples/actionscript/swf13_gc_hint/README.ru.md).
+Общий C ABI использует действующий порог фонового GC и нормализацию FP11.0.
+Давление выделений заменяет недоступный процент маркировки Adobe, сохраняя
+смысл подсказки для безопасной паузы. Управление режимом GC остаётся у хоста.
+
 ## 0.2674 — R11 · NetStream.dispose
 
 [API](AVM2_NET_STREAM_DISPOSE.ru.md) · [Урок](../examples/actionscript/swf13_net_stream_dispose/README.ru.md).

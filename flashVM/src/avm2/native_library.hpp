@@ -75,6 +75,11 @@ class LibraryOperation
      * RU: Передать типизированный запрос System разрешённой службе владельца. */
     FVM_Result system_method(const FVM_Value &name, const FVM_Value *args, FVM_Value &out);
 
+
+    /* [GC:] EN: Apply an optional owner GC scheduling hint via the shared C ABI.
+     * RU: Применить необязательную подсказку планировщику GC через общий C ABI. */
+    FVM_Result system_gc_hint(size_t count, const FVM_Value *args, FVM_Value &out);
+
     /* [GC:] EN: Read an English error template or throw the caller's constructed type.
      * RU: Прочитать английский шаблон ошибки или выбросить экземпляр заданного класса. */
     FVM_Result error_method(bool throws, size_t count, const FVM_Value *args, FVM_Value &out);

@@ -1,5 +1,6 @@
 # FlashVM C89/C++98 API index
 
+- System.pauseForGCIfCollectionImminent: [EN](AVM2_GC_HINT.md) / [RU](AVM2_GC_HINT.ru.md).
 - NetStream.dispose: [EN](AVM2_NET_STREAM_DISPOSE.md) / [RU](AVM2_NET_STREAM_DISPOSE.ru.md).
 - DisplayObjectContainer.removeChildren: [EN](AVM2_REMOVE_CHILDREN.md) / [RU](AVM2_REMOVE_CHILDREN.ru.md).
 
