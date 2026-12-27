@@ -4,6 +4,10 @@
 
 [English](SWF13_3D_PROGRESS.md) · [Роадмап R01–R55](SWF13_3D_ROADMAP.ru.md)
 
+## 0.2693 — R16 · Привязка AS3 и константы
+
+[API](AVM2_STAGE3D_PROGRAMS.ru.md) · [Пример](../examples/actionscript/swf13_stage3d/README.ru.md). Выбранная Program3D удерживается GC; Vector/Matrix через общий C API. Локальный C++98; реальный SWF/JIT требует CI. Загрузка ByteArray-констант и draw остаются открыты.
+
 ## 0.2692 — R16 · Нативная привязка и константы
 
 [API](FVM_GRAPHICS_PROGRAM_BIND.ru.md) · [Пример](../examples/embedding/graphics_program/README.ru.md). Слабый токен программы, раздельные банки vc/fc, атомарные копии, сброс при потере контекста и общий CPU-вызов. Локальный C90-тест; привязка AS3, атрибуты, draw и GPU остаются открыты.

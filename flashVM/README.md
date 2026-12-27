@@ -1,5 +1,7 @@
 [Global help for every component](../docs/GLOBAL_HELP.md)
 
+[R16: AS3 program selection and constants](doc/AVM2_STAGE3D_PROGRAMS.md).
+
 [R16: program binding and constant banks](doc/FVM_GRAPHICS_PROGRAM_BIND.md).
 
 [AS3 programs (R14)](doc/AVM2_STAGE3D_PROGRAMS.md).

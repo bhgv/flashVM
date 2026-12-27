@@ -1,5 +1,7 @@
 # Глобальная справка проекта
 
+[R16: выбор программы и константы AS3](../flashVM/doc/AVM2_STAGE3D_PROGRAMS.ru.md).
+
 [R16: привязка программы и банки констант](../flashVM/doc/FVM_GRAPHICS_PROGRAM_BIND.ru.md).
 
 [Программы AS3 (R14)](../flashVM/doc/AVM2_STAGE3D_PROGRAMS.ru.md).

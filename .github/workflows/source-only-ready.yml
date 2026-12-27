@@ -1,7 +1,7 @@
 # Copyright (c) 2026 bhgv
 # EN: Verify R14/R15 native programs and prior graphics/AVM2 regressions on x86-64 and ARM64.
 # RU: Проверить программы R14/R15 и прежние регрессии графики/AVM2 на x86-64 и ARM64.
-name: R14-R16 Program3D, context banks and cumulative R55 checks
+name: R16 AS3 selected program and constants, cumulative R55 checks
 on:
     push:
         branches: [source-only-v02572-prep]
@@ -25,11 +25,11 @@ jobs:
               id: candidate
               run: |
                   set -eu
-                  base=493ef1c6ae4a56930015c9d40effbd186d1da577
+                  base=19f293b4128e697fa066ab0bf215f64170db162b
                   git fetch --no-tags --depth=1 https://github.com/bhgv/flashVM.git "$base"
                   git rm .github/workflows/source-only-ready.yml
                   git diff --cached "$base" --check
-                  test "$(cat flashVM/VERSION.txt)" = 0.2692
+                  test "$(cat flashVM/VERSION.txt)" = 0.2693
                   python3 tools/test_source_only.py
                   python3 tools/check_source_only.py
                   if ! python3 flashVM/scripts/link_documentation_sources.py --check; then
@@ -38,7 +38,7 @@ jobs:
                       git diff -- flashVM/doc flashVM/examples flashVM/README.md flashVM/README.ru.md
                       exit 1
                   fi
-                  test "$(git write-tree)" = 3a7f435910fe235ed439a94ba258cefec9ce4e33
+                  test "$(git write-tree)" = 71b6672f6963ae3ae831aca0251904593b950054
                   echo "tree=$(git write-tree)" >> "$GITHUB_OUTPUT"
                   sudo apt-get update
                   sudo apt-get install -y build-essential python3-fonttools python3-pil default-jre-headless ninja-build liblzma-dev libegl1 libgl1 libgles2 libgl1-mesa-dri
@@ -57,7 +57,7 @@ jobs:
                   make -j4
                   echo "CMAKE=$PWD/bin/cmake" >> "$GITHUB_ENV"
                   echo "CTEST=$PWD/bin/ctest" >> "$GITHUB_ENV"
-            - name: Test managed Program3D, native context banks and prior R55 regressions
+            - name: Test selected Program3D GC edge, AS3 constants and prior R55 regressions
               run: |
                   set -euo pipefail
                   root="$PWD"

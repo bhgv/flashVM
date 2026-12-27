@@ -7,6 +7,9 @@
 #include "byte_array.hpp"
 #include "core_members.hpp"
 #include "host_bindings.hpp"
+#include "loader_state.hpp"
+#include "../standard/movieclip_storage.hpp"
+#include "../gc/common/weak_object.hpp"
 #include "../core/object_root_scope.hpp"
 #include "flashvm/graphics_program.h"
 #include <new>
@@ -17,12 +20,24 @@ namespace
 {
 
 
-/* EN: Native resource only, never retains a pointer into managed storage.
- * RU: Только нативный ресурс, не удерживает указатель на управляемую память. */
+/* [GC:] EN: The token and lease own native state. A registered weak edge
+ * permits explicit dispose to detach the selected managed wrapper without
+ * extending the Context3D lifetime. GC release does not read the target.
+ * RU: Токен и запись владеют нативным состоянием. Зарегистрированная слабая
+ * ссылка позволяет dispose снять управляемую привязку, не продлевая жизнь
+ * Context3D. Освобождение при GC не читает цель. */
 struct ProgramResource
 {
     Stage3DDeviceLease *lease; /* Retained context identity / Удерживаемая запись. */
     FVM_GraphicsHandle handle; /* Same-device token / Токен устройства. */
+    FVM_WeakObjectRef context; /* [GC:] Non-owning managed context / Слабая ссылка. */
+
+
+    /* [GC:] EN: Observe owner while it is rooted; token is assigned on success.
+     * RU: Наблюдать удерживаемого владельца; токен присваивается при успехе. */
+    explicit ProgramResource(FVM_Object &owner) : lease(0), handle(), context(owner)
+    {
+    }
 };
 
 
@@ -68,7 +83,7 @@ FVM_Result create(FVM_Object &handle, FVM_Value &out, FVM_ExecutionWorkScope &wo
         return result;
     }
     FVM_ObjectRootScope root(context, value.object);
-    ProgramResource *program = new (std::nothrow) ProgramResource;
+    ProgramResource *program = new (std::nothrow) ProgramResource(handle);
     if (!program)
     {
         return FVM_OUT_OF_MEMORY;
@@ -85,6 +100,72 @@ FVM_Result create(FVM_Object &handle, FVM_Value &out, FVM_ExecutionWorkScope &wo
     value.object->release_resource = release_program;
     out = value;
     return FVM_OK;
+}
+
+
+/* [GC:] EN: Select a live uploaded program, or unbind null. The native
+ * operation commits first; only on success replace the reserved GC edge.
+ * RU: Выбрать живую загруженную программу либо отвязать null. Сначала
+ * выполнить нативный вызов; при успехе заменить зарезервированную GC-связь. */
+FVM_Result select(FVM_Object &handle, FVM_Value &value)
+{
+    FVM_Context *context = handle.owner;
+    if (value.type == FVM_VALUE_UNDEFINED)
+    {
+        value = fvm_movieclip_storage::object(0);
+    }
+    Stage3DDeviceLease *lease = context3d_live_lease(handle);
+    if (!lease || !lease->device)
+    {
+        return context3d_result(context, FVM_NOT_FOUND);
+    }
+    FVM_GraphicsHandle token;
+    token.owner = 0;
+    token.token = 0;
+    if (value.type != FVM_VALUE_NULL)
+    {
+        if (library_value_id(context, value) != NativeProgram3D)
+        {
+            return raise_error(context, NativeTypeError, "setProgram requires Program3D", 1034);
+        }
+        const ProgramResource *program = static_cast<const ProgramResource *>(value.object->resource);
+        if (!program || program->lease != lease)
+        {
+            return context3d_result(context, FVM_INVALID_ARGUMENT);
+        }
+        token = program->handle;
+    }
+    const FVM_Result result = fvm_graphics_program_bind(lease->device, token);
+    if (result == FVM_OK)
+    {
+        handle.indexed[ContextProgram] = value;
+    }
+    return context3d_result(context, result);
+}
+
+
+/* [GC:] EN: Explicit disposal has access to a registered weak context edge.
+ * Retire the native token and detach only this program from the GC slot.
+ * GC finalization itself never dereferences a weak target.
+ * RU: Явному dispose доступна зарегистрированная слабая ссылка на контекст.
+ * Удалить нативный токен и снять GC-связь только этой программы.
+ * Финализация GC не разыменовывает слабую цель. */
+void dispose(FVM_Object &handle)
+{
+    ProgramResource *program = static_cast<ProgramResource *>(handle.resource);
+    if (!program)
+    {
+        return;
+    }
+    FVM_Object *owner = program->context.get();
+    if (owner && load_object(owner, ContextProgram) == &handle)
+    {
+        FVM_ObjectRootScope root(handle.owner, owner);
+        owner->indexed[ContextProgram] = fvm_movieclip_storage::object(0);
+    }
+    release_program(program);
+    handle.resource = 0;
+    handle.release_resource = 0;
 }
 
 
@@ -128,9 +209,17 @@ FVM_Result upload(FVM_Object &handle, fvm_detail::vector<FVM_Value> &values,
 /* EN/RU: Contract/Договор — stage3d_private.hpp. */
 size_t stage3d_program_arity(GlobalNative id, const FVM_Value &name)
 {
-    if (id == NativeContext3D && core_name(name, "createProgram"))
+    if (id == NativeContext3D)
     {
-        return 0;
+        if (core_name(name, "createProgram"))
+        {
+            return 0;
+        }
+        if (core_name(name, "setProgram"))
+        {
+            return 1;
+        }
+        return stage3d_constant_arity(name);
     }
     if (id == NativeProgram3D)
     {
@@ -147,22 +236,31 @@ size_t stage3d_program_arity(GlobalNative id, const FVM_Value &name)
 }
 
 
+/* EN/RU: Contract/Договор — stage3d_private.hpp. */
+size_t stage3d_program_minimum(GlobalNative id, const FVM_Value &name)
+{
+    const size_t arity = stage3d_program_arity(id, name);
+    return id == NativeContext3D && stage3d_constant_arity(name) != FVM_AVM2_NO_METHOD ?
+        arity - 1U : arity;
+}
+
+
 /* [GC:] EN/RU: Contract/Договор — stage3d_private.hpp. */
 FVM_Result call_stage3d_program(FVM_Object &handle, GlobalNative id, const FVM_Value &name,
     fvm_detail::vector<FVM_Value> &values, FVM_Value &out, FVM_ExecutionWorkScope &work)
 {
     if (id == NativeContext3D)
     {
-        return create(handle, out, work);
+        if (core_name(name, "createProgram"))
+        {
+            return create(handle, out, work);
+        }
+        return core_name(name, "setProgram") ? select(handle, values[0]) :
+            call_stage3d_constants(handle, name, values, work);
     }
     if (core_name(name, "dispose"))
     {
-        if (handle.resource)
-        {
-            release_program(handle.resource);
-            handle.resource = 0;
-            handle.release_resource = 0;
-        }
+        dispose(handle);
         return FVM_OK;
     }
     return upload(handle, values, work);

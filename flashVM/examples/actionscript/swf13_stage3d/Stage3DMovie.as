@@ -17,6 +17,8 @@ package
     import flash.display3D.VertexBuffer3D;
     import flash.display3D.IndexBuffer3D;
     import flash.display3D.Program3D;
+    import flash.display3D.Context3DProgramType; // Vertex/fragment selector / Выбор стадии.
+    import flash.geom.Matrix3D; // Column-major transform / Матрица по столбцам.
     import flash.utils.ByteArray;
     import flash.utils.Endian;
 
@@ -272,6 +274,61 @@ package
                 vertex.endian == Endian.BIG_ENDIAN && rejects == 2;
         }
 
+        // EN: Exercise bound calls, copies, matrix order and a GC-only selected
+        // program. The host verifies both stage outputs and all touched banks.
+        // RU: Проверить связанные вызовы, копии, порядок матриц и программу,
+        // удерживаемую только GC-связью. Хост проверяет выходы и банки.
+        private function constants(ctx:Context3D):Boolean
+        {
+            var v:Vector.<Number> = new Vector.<Number>();
+            v.push(1, 2, 3, 4, 5, 6, 7, 8); // Two complete vc registers / Два vc.
+            var f:Vector.<Number> = new Vector.<Number>();
+            f.push(0.25, 0.5, 0.75, 1, 99); // Explicit prefix / Явное начало.
+            var setVector:Function = ctx.setProgramConstantsFromVector;
+            setVector(Context3DProgramType.VERTEX, 0, v); // Default count / По умолчанию.
+            ctx.setProgramConstantsFromVector(Context3DProgramType.FRAGMENT, 0, f, 1);
+            ctx.setProgramConstantsFromVector(Context3DProgramType.FRAGMENT, 27, v, 1);
+            var data:Vector.<Number> = new Vector.<Number>();
+            for (var i:int = 1; i <= 16; ++i)
+            {
+                data.push(i);
+            }
+            var matrix:Matrix3D = new Matrix3D(data); // Non-symmetric / Несимметричная.
+            ctx.setProgramConstantsFromMatrix(Context3DProgramType.VERTEX, 4, matrix);
+            ctx.setProgramConstantsFromMatrix(Context3DProgramType.VERTEX, 8, matrix, true);
+            matrix.identity(); // Native snapshots cannot change / Снимки не меняются.
+            v[0] = 100;
+            v[7] = NaN;
+            f[0] = 100;
+            var rejects:int = 0;
+            try { ctx.setProgramConstantsFromVector("vertex", 0, v, 2); }
+            catch (error:ArgumentError) { rejects++; }
+            try { ctx.setProgramConstantsFromVector("vertex", 0, f); }
+            catch (error:RangeError) { rejects++; }
+            try { ctx.setProgramConstantsFromVector("fragment", 27, v, 2); }
+            catch (error:RangeError) { rejects++; }
+            try { ctx.setProgramConstantsFromVector("vertex", 0, v, -2); }
+            catch (error:RangeError) { rejects++; }
+            try { ctx.setProgramConstantsFromMatrix("fragment", 25, matrix); }
+            catch (error:RangeError) { rejects++; }
+            try { ctx.setProgramConstantsFromVector("wrong", 0, f, 1); }
+            catch (error:ArgumentError) { rejects++; }
+            try { ctx.setProgramConstantsFromVector("vertex", 0, null); }
+            catch (error:TypeError) { rejects++; }
+            // EN: Retain the only strong guest edge via Context3D.setProgram.
+            // RU: Единственная сильная связь программы — Context3D.setProgram.
+            var active:Program3D = ctx.createProgram();
+            active.upload(agal(0), agal(1));
+            ctx.setProgram(shader);
+            ctx.setProgram(null); // Explicit unbind / Явное снятие привязки.
+            ctx.setProgram(active);
+            try { ctx.setProgram(ctx.createProgram()); }
+            catch (error:ArgumentError) { rejects++; }
+            active = null; // Only the context retains the selected wrapper / Только контекст.
+            return rejects == 8 && Context3DProgramType.VERTEX == "vertex" &&
+                Context3DProgramType.FRAGMENT == "fragment";
+        }
+
         // EN: Old context lease cannot reach any recreated device.
         // RU: Прежняя запись контекста не обращается к новому устройству.
         private function staleProgram():Boolean
@@ -340,12 +397,15 @@ package
                 ctx.clear(0, 1, 0, 1);
                 geometry(ctx);
                 textures(ctx);
-                trace("red", ctx === previous, rejected, programs(ctx));
+                trace("red", ctx === previous, rejected, programs(ctx) && constants(ctx));
             }
             else if (calls == 2)
             {
                 ctx.present();
                 plane.requestContext3D();
+                // EN: Rebind the first program; GC must release the old selected one.
+                // RU: Сменить программу; GC должен освободить прежнюю выбранную.
+                ctx.setProgram(shader);
                 indices.dispose();
                 indices.dispose();
                 cube.dispose();
@@ -383,6 +443,18 @@ package
                 freshTexture.dispose();
                 var freshProgram:Program3D = ctx.createProgram();
                 var rejectedProgram:Boolean = staleProgram();
+                try
+                {
+                    ctx.setProgram(shader);
+                    rejectedProgram = false;
+                }
+                catch (error:ArgumentError)
+                {
+                    // EN: The old lease cannot select a program on the new device.
+                    // RU: Прежняя запись не позволяет выбрать программу на новом устройстве.
+                }
+                freshProgram.upload(agal(0), agal(1));
+                ctx.setProgram(freshProgram);
                 shader.dispose();
                 shader.dispose();
                 freshProgram.dispose();

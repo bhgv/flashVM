@@ -181,6 +181,10 @@ FVM_Result read_library_member(FVM_Context *context, const FVM_Value &receiver, 
     {
         return read_stage3d_mode(name, out);
     }
+    if (klass == NativeContext3DProgramType)
+    {
+        return read_stage3d_program_type(name, out);
+    }
     if (klass == NativeContext3DTextureFormat)
     {
         return read_stage3d_texture_format(name, out);
@@ -290,11 +294,13 @@ FVM_Result write_library_member(FVM_Context *context, const FVM_Value &receiver,
     {
         return write_stage3d(*receiver.object, id, name, value);
     }
-    if (klass == NativeContext3DRenderMode || klass == NativeContext3DTextureFormat)
+    if (klass == NativeContext3DRenderMode || klass == NativeContext3DTextureFormat ||
+        klass == NativeContext3DProgramType)
     {
         FVM_Value ignored;
         const FVM_Result result = klass == NativeContext3DRenderMode ?
-            read_stage3d_mode(name, ignored) : read_stage3d_texture_format(name, ignored);
+            read_stage3d_mode(name, ignored) : klass == NativeContext3DProgramType ?
+            read_stage3d_program_type(name, ignored) : read_stage3d_texture_format(name, ignored);
         return result == FVM_OK ?
             raise_error(context, NativeReferenceError, "Context3D constant is read-only", FVM_AVM2_READ_ONLY_ERROR) : result;
     }

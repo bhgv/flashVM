@@ -1,5 +1,7 @@
 # FlashVM C89/C++98 API index
 
+[R16: AS3 program selection and constants](AVM2_STAGE3D_PROGRAMS.md).
+
 [R16: program binding and constant banks](FVM_GRAPHICS_PROGRAM_BIND.md).
 
 [AS3 programs (R14)](AVM2_STAGE3D_PROGRAMS.md).

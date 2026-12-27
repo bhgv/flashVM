@@ -38,7 +38,7 @@ Bytes read_file(const char *path)
  * stages. Count retained local resources and their byte budget, not trace.
  * RU: Проверить настоящую пару через вычисление обеих загруженных стадий.
  * Посчитать удерживаемые локальные ресурсы и бюджет, а не trace. */
-bool programs(FVM_Context *context, bool expected, unsigned long &bytes)
+bool programs(FVM_Context *context, unsigned int expected, unsigned long &bytes)
 {
     FVM_GraphicsDevice *device = fvm_avm2::stage3d_device(context, 0);
     if (!device)
@@ -78,23 +78,58 @@ bool programs(FVM_Context *context, bool expected, unsigned long &bytes)
         bytes += static_cast<unsigned long>(entry.bytes);
         ++found;
     }
-    return found == (expected ? 1U : 0U);
+    if (found != expected)
+    {
+        return false;
+    }
+    FVM_GraphicsHandle bound;
+    if (!expected)
+    {
+        /* EN: New device or explicit disposal cleared selection and banks.
+         * RU: Новое устройство или явное удаление сняло выбор и банки. */
+        const float zero[4] = {0, 0, 0, 0};
+        return fvm_graphics_program_get_bound(device, &bound) == FVM_NOT_FOUND &&
+            !std::memcmp(device->vertex_constants[0], zero, sizeof(zero)) &&
+            !std::memcmp(device->fragment_constants[0], zero, sizeof(zero));
+    }
+    const float vertex[8] = {1, 2, 3, 4, 5, 6, 7, 8};
+    const float fragment[4] = {0.25f, 0.5f, 0.75f, 1};
+    const float raw[16] = {1,2,3,4, 5,6,7,8, 9,10,11,12, 13,14,15,16};
+    const float transpose[16] = {1,5,9,13, 2,6,10,14, 3,7,11,15, 4,8,12,16};
+    if (fvm_graphics_program_get_bound(device, &bound) != FVM_OK ||
+        std::memcmp(device->vertex_constants[0], vertex, sizeof(vertex)) ||
+        std::memcmp(device->fragment_constants[0], fragment, sizeof(fragment)) ||
+        std::memcmp(device->fragment_constants[27], vertex, sizeof(fragment)) ||
+        std::memcmp(device->vertex_constants[4], raw, sizeof(raw)) ||
+        std::memcmp(device->vertex_constants[8], transpose, sizeof(transpose)))
+    {
+        return false;
+    }
+    FVM_GraphicsShaderInputs input;
+    FVM_GraphicsShaderOutputs output;
+    std::memset(&input, 0, sizeof(input));
+    std::memset(&output, 0, sizeof(output));
+    input.struct_size = sizeof(input);
+    output.struct_size = sizeof(output);
+    /* EN: Run the real selected token after GC; caller constants are zero.
+     * RU: Выполнить выбранный токен после GC; константы вызывающего нулевые. */
+    return fvm_graphics_program_run_bound(device, FVM_GRAPHICS_SHADER_VERTEX, &input, &output) == FVM_OK &&
+        !std::memcmp(output.output, vertex, sizeof(output.output)) &&
+        fvm_graphics_program_run_bound(device, FVM_GRAPHICS_SHADER_FRAGMENT, &input, &output) == FVM_OK &&
+        !std::memcmp(output.output, fragment, sizeof(output.output));
 }
 
 
 /* EN: Validate a presented 4x3 surface including every pixel and present serial.
  * RU: Проверить показанную поверхность 4x3, каждый пиксель и номер показа. */
 bool pixel(FVM_Context *context, unsigned char red, unsigned char green, unsigned char blue,
-           unsigned long serial, unsigned int buffers, unsigned long bytes, bool program_expected)
+           unsigned long serial, unsigned int buffers, unsigned long bytes, unsigned int program_expected)
 {
     if (!programs(context, program_expected, bytes))
     {
         return false;
     }
-    if (program_expected)
-    {
-        ++buffers;
-    }
+    buffers += program_expected;
     FVM_GraphicsDeviceInfo info;
     info.struct_size = sizeof(info);
     unsigned char rgba[48] = {0};
@@ -259,10 +294,10 @@ bool run(FVM_Runtime *runtime, const Bytes &film, FVM_AVM2ApiProfile profile,
     if (allowed)
     {
         ok = ok && result == FVM_OK && output.lines.size() == 3 && absent(context) &&
-            render(context, output, 7) && pixel(context, 255, 0, 0, 1, 4, 172, true) && geometry(context, true) && textures(context, true) &&
-            render(context, output, 9) && pixel(context, 0, 255, 0, 2, 2, 44, true) && geometry(context, false) && textures(context, false) &&
+            render(context, output, 7) && pixel(context, 255, 0, 0, 1, 4, 172, 2) && geometry(context, true) && textures(context, true) &&
+            render(context, output, 9) && pixel(context, 0, 255, 0, 2, 2, 44, 1) && geometry(context, false) && textures(context, false) &&
             render(context, output, 11) && absent(context) &&
-            render(context, output, 13) && pixel(context, 0, 0, 255, 1, 0, 0, false) &&
+            render(context, output, 13) && pixel(context, 0, 0, 255, 1, 0, 0, 0) &&
             render(context, output, 15) && absent(context) &&
             render(context, output, 15) && output.lines == expected &&
             fvm_execution_get_stats(context, &stats) == FVM_OK &&
@@ -274,7 +309,7 @@ bool run(FVM_Runtime *runtime, const Bytes &film, FVM_AVM2ApiProfile profile,
              * RU: Заменить фильм с живым контекстом до dispose; старой плоскости нет. */
             output.lines.clear();
             ok = first_frame(film, output, context) == FVM_OK &&
-                render(context, output, 7) && pixel(context, 255, 0, 0, 1, 4, 172, true) && geometry(context, true) && textures(context, true) &&
+                render(context, output, 7) && pixel(context, 255, 0, 0, 1, 4, 172, 2) && geometry(context, true) && textures(context, true) &&
                 fvm_load_memory(context, &film[0], film.size()) == FVM_OK && absent(context);
         }
     }

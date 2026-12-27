@@ -7,6 +7,8 @@
 #include "stage3d_objects.hpp"
 #include "library_values.hpp"
 
+#define FVM_STAGE3D_REGISTER_COMPONENTS 4U /* EN: xyzw lanes / RU: Компоненты xyzw. */
+
 namespace fvm_avm2
 {
 const unsigned long Stage3DPlaneSlot = 7; /* EN: After StageVideo slots 3..6. RU: После StageVideo 3..6. */
@@ -17,6 +19,7 @@ const unsigned int PlanePendingLimit = 1024; /* EN: Bounded backlog. RU: Огр�
 const unsigned long PlaneX = LibraryFourth; /* EN: Horizontal position. RU: Положение по x. */
 const unsigned long PlaneY = LibraryFifth; /* EN: Vertical position. RU: Положение по y. */
 const unsigned long PlaneVisible = LibrarySixth; /* EN: Visibility flag. RU: Видимость. */
+const unsigned long ContextProgram = LibrarySecond; /* [GC:] EN: Strong selected program edge. RU: Сильная связь с программой. */
 const unsigned long ContextPlane = LibraryFirst; /* EN: Context's owning plane. RU: Плоскость контекста. */
 
 
@@ -73,9 +76,25 @@ FVM_Result call_stage3d_texture(FVM_Object &handle, GlobalNative id, const FVM_V
     fvm_detail::vector<FVM_Value> &values, FVM_Value &out, FVM_ExecutionWorkScope &work);
 
 
-/* EN: Return exact program arity or FVM_AVM2_NO_METHOD for unrelated names.
- * RU: Вернуть точную арность программы либо FVM_AVM2_NO_METHOD. */
+/* EN: Return maximum program arity or FVM_AVM2_NO_METHOD for unrelated names.
+ * RU: Вернуть максимальную арность программы либо FVM_AVM2_NO_METHOD. */
 size_t stage3d_program_arity(GlobalNative id, const FVM_Value &name);
+
+
+/* EN: Return minimum admitted arity; vector/matrix have one optional argument.
+ * RU: Вернуть минимальную арность; у vector/matrix один необязательный аргумент. */
+size_t stage3d_program_minimum(GlobalNative id, const FVM_Value &name);
+
+
+/* EN: Return maximum arity of a native constant upload, or NO_METHOD.
+ * RU: Вернуть максимальную арность загрузки констант либо NO_METHOD. */
+size_t stage3d_constant_arity(const FVM_Value &name);
+
+
+/* [GC:] EN: Convert rooted arguments then copy one admitted register range.
+ * RU: Привести удерживаемые аргументы, скопировать допустимый диапазон регистров. */
+FVM_Result call_stage3d_constants(FVM_Object &handle, const FVM_Value &name,
+    fvm_detail::vector<FVM_Value> &values, FVM_ExecutionWorkScope &work);
 
 
 /* [GC:] EN: Execute owner-local Program3D operations with rooted values.

@@ -4,6 +4,10 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2693 — R16 · AS3 selection and constants
+
+[API](AVM2_STAGE3D_PROGRAMS.md) · [Tutorial](../examples/actionscript/swf13_stage3d/README.md). GC-retained selected Program3D; Vector/Matrix via the common C API. Local C++98; actual SWF/JIT needs CI. ByteArray constants and draw remain open.
+
 ## 0.2692 — R16 · Native binding and constants
 
 [API](FVM_GRAPHICS_PROGRAM_BIND.md) · [Example](../examples/embedding/graphics_program/README.md). Weak selection token, separate vc/fc banks, atomic copies, loss reset, shared CPU invocation. Local C90 test; AS3 binding, attributes, draw and GPU remain open.

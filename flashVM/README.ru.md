@@ -1,5 +1,7 @@
 [Глобальная справка всех компонентов](../docs/GLOBAL_HELP.ru.md)
 
+[R16: выбор программы и константы AS3](doc/AVM2_STAGE3D_PROGRAMS.ru.md).
+
 [R16: привязка программы и банки констант](doc/FVM_GRAPHICS_PROGRAM_BIND.ru.md).
 
 [Программы AS3 (R14)](doc/AVM2_STAGE3D_PROGRAMS.ru.md).

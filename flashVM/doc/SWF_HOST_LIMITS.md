@@ -315,6 +315,10 @@ Use a stable ID, series/commit or run, date, exact attempted operation, observed
 
 | L228 / 0.2692 | Integrate both candidates over 493ef1c6 (0.2691 graphics core sources). | Preserve source core and optional Noop; no GPU claim. Previous 5f5338f (0.2690): [CI 52179806684](https://github.com/bhgv/flashVM/actions/runs/52179806684), 26/26 per architecture, CMake 3.10.3. Intermediate Program3D check on previous parent: [CI 52181021206](https://github.com/bhgv/flashVM/actions/runs/52181021206); integrated tree needs separate validation. |
 
+| L229 / 0.2693 | Program3D selection, Vector/Matrix constants. | [API](AVM2_STAGE3D_PROGRAMS.md). Strong context edge, weak back edge; nonfinite, partial-register and matrix checks. Historical null, partial-vector, error ID and matrix ordering need Adobe comparison. ByteArray not admitted in FP11.0 (AIR 3.1). Local C++98; full SWF/JIT matrix awaits CI. v0.2692 published: 19f293b, CI 52181947568, 26/26 on both architectures. |
+
+| L230 / 0.2693 | Local ASC unavailable. | Git fetch of pinned Ruffle revision 02ba23c rejected a self-signed certificate in chain; local CMake/Ninja absent. TLS verification preserved. Re-run in CI with normal certificate verification and pinned ASC SHA-256; do not claim SWF/JIT until finished. |
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

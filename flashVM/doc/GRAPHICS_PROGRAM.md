@@ -61,8 +61,7 @@ update is validated before copying; reupload and binding changes do not
 erase either bank. Release of a selected program clears the token;
 loss clears both banks and the binding. Bound CPU evaluation uses the
 same decoder/evaluator as explicit evaluation, with the device bank and
-caller attributes/varyings. No draw, backend binding or managed
-Context3D.setProgram / setProgramConstantsFromVector is claimed here.
+caller attributes/varyings. [AS3 program selection and vector/matrix constants](AVM2_STAGE3D_PROGRAMS.md) now use this state. No draw or backend binding is claimed.
 
 ## API
 
@@ -82,7 +81,7 @@ Tests generate wire records from source recipes. They cover all listed
 opcodes, matrix rows, masks/swizzle, temporary aliasing, linking, malformed
 input, rejected replacement, undefined arithmetic, discard and loss.
 Sampling, indirect addressing, full historical AGAL validation rules,
-AS3 constant/attribute binding, interpolation and drawing remain open.
+AS3 attribute binding, later ByteArray constant upload, interpolation and drawing remain open.
 The current execution is independent of window systems and graphics SDKs.
 
 <!-- source-links:start -->
