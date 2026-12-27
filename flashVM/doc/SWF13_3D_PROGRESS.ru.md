@@ -4,6 +4,10 @@
 
 [English](SWF13_3D_PROGRESS.md) · [Роадмап R01–R55](SWF13_3D_ROADMAP.ru.md)
 
+## 0.2684 — R14 · Хранилище текстур RGBA8
+
+[Хранилище текстур RGBA8](GRAPHICS_TEXTURE.ru.md). Общее staging-хранилище RGBA8, 2D/cube, полная или частичная mip-цепочка, точная загрузка уровней, лимиты и раздельные типы токенов. Гостевые Texture/BitmapData/ByteArray, ATF и GPU остаются открытыми.
+
 ## 0.2683 — R14 · Буферы геометрии AS3
 
 [Буферы геометрии AS3](AVM2_STAGE3D_BUFFERS.ru.md). Управляемые VertexBuffer3D и IndexBuffer3D, загрузка Vector/ByteArray, проверки диапазонов, бюджет, dispose и безопасная запись владения для GC. Повторное создание Context3D не оживляет старые буферы. Текстуры, AGAL и draw остаются открытыми.

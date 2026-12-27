@@ -1,5 +1,7 @@
 # Graphics device: first C ABI layer (R12)
 
+[RGBA8 texture staging](GRAPHICS_TEXTURE.md). The buffers counter includes staging entries.
+
 [Русский](GRAPHICS_DEVICE.ru.md) · [Tutorial](../examples/embedding/graphics_device/README.md)
 
 ## Purpose and architecture

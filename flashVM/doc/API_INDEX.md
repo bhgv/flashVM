@@ -1,5 +1,7 @@
 # FlashVM C89/C++98 API index
 
+[RGBA8 texture staging](GRAPHICS_TEXTURE.md).
+
 [Graphics provider choices](GRAPHICS_BACKEND_CHOICES.md).
 
 - Graphics device / Графическое устройство: [EN](GRAPHICS_DEVICE.md) / [RU](GRAPHICS_DEVICE.ru.md).

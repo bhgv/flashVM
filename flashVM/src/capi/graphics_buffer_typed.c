@@ -61,7 +61,7 @@ FVM_API FVM_Result fvm_graphics_buffer_info(FVM_GraphicsDevice *device,
     FVM_GraphicsHandle handle, FVM_GraphicsBufferInfo *out)
 {
     const DeviceBuffer *entry = fvm_graphics_device_lookup(device, handle);
-    if (!entry || !out || out->struct_size != sizeof(*out))
+    if (!entry || entry->texture.faces || !out || out->struct_size != sizeof(*out))
     {
         return FVM_INVALID_ARGUMENT;
     }

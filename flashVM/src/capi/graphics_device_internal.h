@@ -6,6 +6,7 @@
 #define FLASHVM_GRAPHICS_DEVICE_INTERNAL_H
 #include "flashvm/graphics_device.h"
 #include "flashvm/graphics_buffer.h"
+#include "flashvm/graphics_texture.h"
 
 
 #define TOKEN_MAX 4294967295UL /* Same nonzero token space on ILP32/LP64 / Единый диапазон. */
@@ -22,6 +23,7 @@ typedef struct DeviceBuffer
     size_t elements;      /* Typed element count / Число элементов. */
     unsigned int components; /* Per element / На элемент. */
     size_t stride;        /* Typed element size in bytes / Размер элемента. */
+    FVM_GraphicsTextureInfo texture; /* Nonzero faces for texture staging / Разметка текстуры. */
 } DeviceBuffer;
 
 
@@ -45,6 +47,11 @@ struct FVM_GraphicsDevice
 /* EN: Resolve live same-device handle or null, without provider callbacks.
  * RU: Разрешить живой свой токен или null без callback провайдера. */
 DeviceBuffer *fvm_graphics_device_lookup(FVM_GraphicsDevice *device, FVM_GraphicsHandle handle);
+
+
+/* EN: Release one known live storage entry and update common counters.
+ * RU: Освободить известную живую запись и обновить общие счётчики. */
+void fvm_graphics_device_release_storage(FVM_GraphicsDevice *device, DeviceBuffer *entry);
 
 
 /* EN: Check whether device has an active surface.

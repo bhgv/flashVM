@@ -52,7 +52,7 @@ DeviceBuffer *fvm_graphics_device_lookup(FVM_GraphicsDevice *device, FVM_Graphic
 
 /* EN: Release one live entry; callback does not fail or re-enter the VM.
  * RU: Удалить живую запись; callback не падает и не входит в VM. */
-static void release_buffer(FVM_GraphicsDevice *device, DeviceBuffer *entry)
+void fvm_graphics_device_release_storage(FVM_GraphicsDevice *device, DeviceBuffer *entry)
 {
     device->backend.buffer_dispose(device->state, entry->native);
     device->info.used_bytes -= (unsigned long)entry->bytes;
@@ -290,7 +290,7 @@ FVM_API FVM_Result fvm_graphics_buffer_upload(FVM_GraphicsDevice *device, FVM_Gr
     size_t offset, const void *data, size_t bytes)
 {
     DeviceBuffer *entry = fvm_graphics_device_lookup(device, handle);
-    if (!entry || offset > entry->bytes || bytes > entry->bytes - offset || (bytes && !data))
+    if (!entry || entry->texture.faces || offset > entry->bytes || bytes > entry->bytes - offset || (bytes && !data))
     {
         return FVM_INVALID_ARGUMENT;
     }
@@ -302,11 +302,11 @@ FVM_API FVM_Result fvm_graphics_buffer_upload(FVM_GraphicsDevice *device, FVM_Gr
 FVM_API FVM_Result fvm_graphics_buffer_dispose(FVM_GraphicsDevice *device, FVM_GraphicsHandle handle)
 {
     DeviceBuffer *entry = fvm_graphics_device_lookup(device, handle);
-    if (!entry)
+    if (!entry || entry->texture.faces)
     {
         return FVM_INVALID_ARGUMENT;
     }
-    release_buffer(device, entry);
+    fvm_graphics_device_release_storage(device, entry);
     return FVM_OK;
 }
 
@@ -339,7 +339,7 @@ FVM_API FVM_Result fvm_graphics_device_lose(FVM_GraphicsDevice *device)
         DeviceBuffer *entry = device->buffers + i;
         if (entry->native)
         {
-            release_buffer(device, entry);
+            fvm_graphics_device_release_storage(device, entry);
         }
     }
     device->backend.drop(device->state);

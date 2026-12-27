@@ -1,5 +1,7 @@
 # Global project help
 
+[RGBA8 texture staging](../flashVM/doc/GRAPHICS_TEXTURE.md).
+
 [Graphics provider choices](../flashVM/doc/GRAPHICS_BACKEND_CHOICES.md).
 
 [Graphics device: R12 C ABI](../flashVM/doc/GRAPHICS_DEVICE.md) · [Tutorial](../flashVM/examples/embedding/graphics_device/README.md).

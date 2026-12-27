@@ -1,5 +1,7 @@
 # Указатель C API FlashVM
 
+[Хранилище текстур RGBA8](GRAPHICS_TEXTURE.ru.md).
+
 [Выбор графических провайдеров](GRAPHICS_BACKEND_CHOICES.ru.md).
 
 - Graphics device / Графическое устройство: [EN](GRAPHICS_DEVICE.md) / [RU](GRAPHICS_DEVICE.ru.md).

@@ -300,6 +300,7 @@ Use a stable ID, series/commit or run, date, exact attempted operation, observed
 | L217 / 0.2680 | Initial Stage3D: one CPU Context3D, clear/present/readback, owner events. | [Contract](AVM2_STAGE3D.md). No composition, GPU, depth/stencil/MSAA or AGAL, later historical API and other platforms remain open. Local executor still offline; L209 JSON series not recovered. First CI 52160510232 stopped at a missing declaration of load_object in the new module; included loader_state.hpp. The Stage origin check follows existing StageVideo behavior; it is not filesystem access policy. |
 | L218 / 0.2681 | C API float32/uint16 geometry layout and checked whole-element upload. | [Contract](FVM_GRAPHICS_BUFFER_CREATE_TYPED.md). No AS3 binding, textures, programs, GPU or physical rendering; wire format little-endian, device limits logical. |
 | L219 / 0.2683 | Managed VertexBuffer3D and IndexBuffer3D, Vector/ByteArray upload, bounds, budget, dispose and sweep-safe native leases. Context recreation cannot revive old buffers. Textures, AGAL and drawing remain open. | [AS3 geometry buffers](AVM2_STAGE3D_BUFFERS.md). |
+| L220 / 0.2684 | Shared RGBA8 staging, 2D/cube, full or partial mip chains, exact mip upload, budgets and distinct token types. Guest Texture/BitmapData/ByteArray, ATF and GPU remain open. | [RGBA8 texture staging](GRAPHICS_TEXTURE.md). |
 
 <!-- source-links:start -->
 ## Исходники / Source declarations

@@ -1,5 +1,7 @@
 # Глобальная справка проекта
 
+[Хранилище текстур RGBA8](../flashVM/doc/GRAPHICS_TEXTURE.ru.md).
+
 [Выбор графических провайдеров](../flashVM/doc/GRAPHICS_BACKEND_CHOICES.ru.md).
 
 [Графическое устройство: C ABI R12](../flashVM/doc/GRAPHICS_DEVICE.ru.md) · [Пример](../flashVM/examples/embedding/graphics_device/README.ru.md).

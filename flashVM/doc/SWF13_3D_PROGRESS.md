@@ -4,6 +4,10 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2684 — R14 · RGBA8 texture staging
+
+[RGBA8 texture staging](GRAPHICS_TEXTURE.md). Shared RGBA8 staging, 2D/cube, full or partial mip chains, exact mip upload, budgets and distinct token types. Guest Texture/BitmapData/ByteArray, ATF and GPU remain open.
+
 ## 0.2683 — R14 · AS3 geometry buffers
 
 [AS3 geometry buffers](AVM2_STAGE3D_BUFFERS.md). Managed VertexBuffer3D and IndexBuffer3D, Vector/ByteArray upload, bounds, budget, dispose and sweep-safe native leases. Context recreation cannot revive old buffers. Textures, AGAL and drawing remain open.

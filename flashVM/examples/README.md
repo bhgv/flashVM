@@ -154,6 +154,7 @@
     - [graphics_mesh_record](#example-embedding-graphics_mesh_record) — <small><em>C++98: независимая запись текстуры и mesh / Detached mesh and texture recording</em></small>
     - [graphics_mesh_transform](#example-embedding-graphics_mesh_transform) — <small><em>C89: affine-снимок mesh / Affine mesh snapshot</em></small>
     - [graphics_path](#example-embedding-graphics_path) — <small><em>C89: декодирование, хранение и winding графического пути / Decode, retain and apply winding</em></small>
+    - [graphics_textures](#example-embedding-graphics_textures) — <small><em>C89: хранилище RGBA8 mip/cube / RGBA8 mip/cube staging</em></small>
     - [graphics_path_vector](#example-embedding-graphics_path_vector) — <small><em>C++98: живые типизированные векторы пути / Live typed path vectors</em></small>
     - [graphics_triangles](#example-embedding-graphics_triangles) — <small><em>C89: сохраняемые индексированные треугольники / Retained indexed triangles</em></small>
     - [image_codecs](#example-embedding-image_codecs) — <small><em>Разбор SVG, растеризация и PNG</em></small>
@@ -1905,6 +1906,16 @@ Affine-копия, отражение и сохранение UV. Affine copy, r
 [main.c](embedding/graphics_path/main.c), [Numeric API](../doc/FVM_GRAPHICS_PATH_BUILD.md) / [RU](../doc/FVM_GRAPHICS_PATH_BUILD.ru.md), [Clip API](../doc/FVM_GRAPHICS_CLIP_DRAW_PATH.md) / [RU](../doc/FVM_GRAPHICS_CLIP_DRAW_PATH.ru.md).
 
 [К оглавлению](#оглавление).
+
+<a id="example-embedding-graphics_textures"></a>
+#### graphics_textures
+
+**Тип / Type:** исполняемый C89 / runnable C89.
+**README:** [EN](embedding/graphics_textures/README.md) / [RU](embedding/graphics_textures/README.ru.md).
+
+Плотное хранилище mip/cube RGBA8 и проверка смещений / Packed RGBA8 mip/cube storage with checked offsets.
+
+[main.c](embedding/graphics_textures/main.c) · [API](../doc/GRAPHICS_TEXTURE.md) / [RU](../doc/GRAPHICS_TEXTURE.ru.md).
 
 <a id="example-embedding-graphics_path_vector"></a>
 #### graphics_path_vector
