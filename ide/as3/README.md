@@ -160,6 +160,13 @@ recording keep their ordering. With `FVM_PAIRED_FRAME_TIMING=1`, trace
 `FVM_PAIRED_RASTER_REPLACED` reports the superseded and replacement scene
 revisions. See [the paired raster scheduler](../../flashVM/src/styxrpc/player_view_raster_schedule.inc).
 
+Once SDL displays the current desktop, an isolated editor update such as
+syntax highlighting or completion can redraw just that pane. Further
+updates to the same pane coalesce while a patch is running. The worker
+composes the affected rectangle from the saved layers. The project rows
+keep their cached pixels and visual revision. With frame timing enabled,
+`FVM_PAIRED_EDITOR_PATCH` identifies a pane shown by this path.
+
 The source editor colors Limbo and ActionScript with the toolchain's generated
 scanners. Each editor slot has an independent background analysis port for
 copied drafts. A scan still running for one tab can finish while another tab

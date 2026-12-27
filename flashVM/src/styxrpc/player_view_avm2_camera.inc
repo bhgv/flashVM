@@ -171,34 +171,63 @@ static FVM_Result grow_stage_ink(FVM_Context *c, FVM_Object *receiver, unsigned 
  * RU: Поставить в очередь новое содержимое окна из показанной сцены.
  * Начатый полный кадр может завершиться первым. Границы его плиток
  * будут проверены при чтении очереди. Смена раскладки заменяет обновление. */
-static FVM_Result repaint_stage_pane(FVM_Context *c, FVM_Object *receiver, unsigned count,
-    const FVM_Value *args, FVM_Value *out, void *state)
+static FVM_Result queue_stage_pane(FVM_Context *c, const FVM_Value *clip,
+    FVM_Value *out, FVM_PairedView *view, int settled)
 {
-    FVM_PairedView *view = state;
     FVM_Value host, revision, key;
-    (void)receiver;
+    int same_editor;
     fvm_value_boolean(out, 0);
-    if (count != 1 || args[0].type != FVM_VALUE_OBJECT)
-    {
-        return FVM_INVALID_ARGUMENT;
-    }
     if (!view->stage_bound || !view->painted || view->stage_rebound || view->drag_key || view->camera_revision ||
         view->stage_revision == PAIRED_FRAME_REVISION_MAX ||
         input_revision(c, "sceneRevision") != view->displayed_scene ||
         fvm_get_global(c, "hostInput", &host) != FVM_OK || host.type != FVM_VALUE_OBJECT ||
-        fvm_object_get(c, args[0].object, "_dragRasterKey", &key) != FVM_OK ||
+        fvm_object_get(c, clip->object, "_dragRasterKey", &key) != FVM_OK ||
         !valid_frame_revision(&key) || key.number < 1 || key.number > PAIRED_FRAME_PANE_MAX)
     {
         return FVM_OK;
     }
+    same_editor = view->damage_count == 1 && view->damage[0].settled_editor &&
+        view->damage[0].key == (unsigned)key.number;
+    if (settled && (view->stage_movie_preview || view->drag_pending ||
+        view->camera_failed || view->seen_input != view->presented_inputs ||
+        (!same_editor && (view->raster_pending || view->damage_count ||
+            input_revision(c, "frameRevision") != view->painted_revision))))
+    {
+        return FVM_OK;
+    }
     stage_revision(view, &revision);
-    if (!queue_damage(view, c, host.object, (unsigned long)revision.number, (unsigned)key.number, args, 1, NULL))
+    if (!queue_damage(view, c, host.object, (unsigned long)revision.number, (unsigned)key.number, clip, !settled, NULL))
     {
         return FVM_OK;
     }
     view->stage_motion = 1;
+    if (settled)
+    {
+        view->damage[0].settled_editor = 1;
+    }
     fvm_value_boolean(out, 1);
     return input_number(c, host.object, "frameRevision", revision.number);
+}
+
+
+/* EN: A bare pane uses the progressive preview path. A settled editor request
+ * also requires the current desktop outside that pane to be on screen.
+ * RU: Сам клип обновляется по правилам предпросмотра. Запрос от редактора
+ * дополнительно требует, чтобы остальная часть рабочего стола уже была показана. */
+static FVM_Result repaint_stage_pane(FVM_Context *c, FVM_Object *receiver, unsigned count,
+    const FVM_Value *args, FVM_Value *out, void *state)
+{
+    FVM_Value editor;
+    (void)receiver;
+    if (count != 1 || args[0].type != FVM_VALUE_OBJECT)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    if (fvm_object_get(c, args[0].object, "settledEditor", &editor) == FVM_OK && editor.type == FVM_VALUE_OBJECT)
+    {
+        return queue_stage_pane(c, &editor, out, state, 1);
+    }
+    return queue_stage_pane(c, args, out, state, 0);
 }
 
 

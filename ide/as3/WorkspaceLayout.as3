@@ -139,6 +139,46 @@ package desktop {
         }
 
 
+        // EN/RU: Transfer retained auxiliary views to the current table / передать вспомогательные окна текущему столу.
+        public function syncAuxiliary(panels:*, refresh:Boolean):Boolean {
+            var changed:Boolean = false;
+            var panel:* = null;
+            for (var index:Number = 0; index < panels.length; index = index + 1) {
+                panel = panels[index];
+                changed = panel.sync(this, refresh) || changed;
+            }
+            return changed;
+        }
+
+
+        // EN: An open auxiliary window can update its thumbnail on the same turn.
+        // RU: Открытая вспомогательная панель может обновить эскиз в том же проходе.
+        public static function noVisibleCompanions(panels:*):Boolean {
+            for (var index:Number = 0; index < panels.length; index = index + 1) {
+                if (panels[index].visible) {
+                    return false;
+                }
+            }
+            return true;
+        }
+
+
+        // EN: Publish the owner-verified panes and the visible project list through the paired port.
+        // RU: Передать подтверждённые окна и видимый список проекта через парный терминал.
+        public static function publishLocalPanes(port:*, menu:*, clean:*):Boolean {
+            if (port.repaintRetainedPanes == null) {
+                return false;
+            }
+            var shelf:* = menu.shelf;
+            var project:* = shelf.project;
+            var rows:* = project == null ? null : project.retainedRows();
+            if (rows != null) {
+                clean.unshift(rows);
+            }
+            return clean.length > 0 && port.repaintRetainedPanes(clean);
+        }
+
+
         // EN: Auxiliary windows use the regular transformed plane and a separate shelf range.
         // RU: Вспомогательные окна используют общий слой стола и отдельные строки полки.
         public function palettePlane():* {

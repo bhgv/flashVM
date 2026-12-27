@@ -142,7 +142,7 @@ package {
             this.moviePane = panels[0];
             this.movieOutput = panels[1];
             this.auxiliary = panels.concat(closeTools.auxiliaryWindows(), [menu.tutorialWindow()]);
-            this.syncAuxiliary(layout, false);
+            layout.syncAuxiliary(this.auxiliary, false);
             trace("Dis IDE AS3 view ready");
         }
 
@@ -655,7 +655,7 @@ package {
                 this.localTabPaint = false;
                 // EN: Publish before draining service replies or touching secondary editor controls.
                 // RU: Опубликовать выбор до приёма ответов и обновления вспомогательных контролов.
-                return this.publishLocalPanes(port, this.popup, sources, false) ? 0 : true;
+                return WorkspaceLayout.publishLocalPanes(port, this.popup, []) ? 0 : true;
             }
             if (this.dragMenuDirty && !gesture.movingWindow()) {
                 this.dragMenuDirty = false;
@@ -692,7 +692,7 @@ package {
             var sourceChanged:Boolean = !gesture.movingWindow() && sources.update(this.activeSlot, this.sourceEditAllowed());
             var selectedRetainedTab:Boolean = this.tabPaint;
             this.tabPaint = false;
-            var changed:Boolean = gesture.preview.turn() || sourceChanged;
+            var cameraChanged:Boolean = gesture.preview.turn();
             var result:Number = 0;
             var tools:* = this.commands;
             var movie:* = this.movie;
@@ -773,7 +773,6 @@ package {
                     budget = budget - 1;
                 }
             }
-            var menu:* = this.popup;
             var layout:* = this.layout;
             movie.keyboard = layout.front;
             // EN: Hold composed window layers until release, even while the guest has new frames.
@@ -781,16 +780,44 @@ package {
             if (gesture.movingWindow()) {
                 return -1;
             }
+            return this.paintTerminalTurn(sourceChanged, cameraChanged, selectedRetainedTab, count == 0);
+        }
+
+
+        // EN: Publish a single editor patch only when the rest of the desktop is settled.
+        // RU: Обновить один редактор частично, только если остальной рабочий стол уже показан.
+        private function paintTerminalTurn(sourceChanged:Boolean, cameraChanged:Boolean, selectedRetainedTab:Boolean,
+                                           noReceipts:Boolean):* {
+            var port:* = this.terminal;
+            var layout:* = this.layout;
+            var menu:* = this.popup;
+            var sources:* = this.sources;
+            var confirm:* = this.confirmation;
+            var tools:* = this.commands;
+            var movie:* = this.movie;
+            var dialog:* = this.dialog;
+            var gesture:* = this.gesture;
             var help:Number = menu.helpTurn();
+            var modal:Boolean = this.fileTicket != "" || confirm.visible || menu.expanded();
             var next:* = tools.nextTurn(menu.debugRail, movie, port,
-                this.fileTicket != "" || confirm.visible || menu.expanded(), dialog.takePreview() || changed || selectedRetainedTab || this.redraw || help == 0,
+                modal, dialog.takePreview() || cameraChanged || selectedRetainedTab || this.redraw || help == 0,
                 sources.busy() || (this.pending != "" && this.pending != "camera"));
+            var editorOnly:Boolean = sourceChanged && next !== true && noReceipts && !modal && !gesture.captured() &&
+                !this.waiting && this.stagedTicket == "" && !movie.previewPaint && !movie.outputPaint &&
+                WorkspaceLayout.noVisibleCompanions(this.auxiliary);
+            var windowsChanged:Boolean = layout.syncAuxiliary(this.auxiliary, next === true || (sourceChanged && !editorOnly));
+            if (editorOnly && !windowsChanged && sources.repaintEditor(port)) {
+                sourceChanged = false;
+            }
+            if (sourceChanged) {
+                next = true;
+            }
             if (next !== true && help > 0) {
                 next = tools.reportDelay(next, help);
             }
-            var windowsChanged:Boolean = this.syncAuxiliary(layout, next === true);
             var preview:* = this.moviePane;
             var output:* = this.movieOutput;
+            var clean:* = null;
             if (next !== true && !windowsChanged) {
                 if (movie.previewPaint && !preview.repaint(port)) {
                     return true;
@@ -799,9 +826,11 @@ package {
                     return true;
                 }
             }
-            if (next === true && this.publishLocalPanes(port, menu, sources,
-                !this.redraw && (sourceChanged || selectedRetainedTab))) {
-                return 0;
+            if (next === true) {
+                clean = !this.redraw && (sourceChanged || selectedRetainedTab) ? sources.retainedPaneRoots(this.activeSlot) : [];
+                if (WorkspaceLayout.publishLocalPanes(port, menu, clean)) {
+                    return 0;
+                }
             }
             return gesture.preview.delay(port, this.pending, windowsChanged ? true : next);
         }
@@ -833,23 +862,6 @@ package {
                     }
                 }
             }
-        }
-
-
-        // EN: Publish the owner-verified panes and the visible project list through the paired port.
-        // RU: Передать подтверждённые окна и видимый список проекта через парный терминал.
-        private function publishLocalPanes(port:*, menu:*, sources:*, documents:Boolean):Boolean {
-            if (port.repaintRetainedPanes == null) {
-                return false;
-            }
-            var clean:* = documents ? sources.retainedPaneRoots(this.activeSlot) : [];
-            var shelf:* = menu.shelf;
-            var project:* = shelf.project;
-            var rows:* = project == null ? null : project.retainedRows();
-            if (rows != null) {
-                clean.unshift(rows);
-            }
-            return clean.length > 0 && port.repaintRetainedPanes(clean);
         }
 
 
@@ -892,18 +904,6 @@ package {
                 }
             }
         }
-        // EN/RU: Transfer retained auxiliary views to the current table / передать вспомогательные окна текущему столу.
-        private function syncAuxiliary(layout:*, refresh:Boolean):Boolean {
-            var panels:* = this.auxiliary;
-            var changed:Boolean = false;
-            var panel:* = null;
-            for (var index:Number = 0; index < panels.length; index = index + 1) {
-                panel = panels[index];
-                changed = panel.sync(layout, refresh) || changed;
-            }
-            return changed;
-        }
-
         // EN/RU: Route staged replies and dialog refusals / передать части снимка и отказы диалога.
         private function receiveFrame(frame:String):void {
             var removal:* = this.removal;
@@ -1027,7 +1027,7 @@ package {
                     (this.activeSlot != current.activeSlot && sources.boundSource(this.activeSlot))) {
                     sources.focusSource(this.activeSlot);
                 }
-                this.syncAuxiliary(staging, false);
+                staging.syncAuxiliary(this.auxiliary, false);
                 staging.restoreFront(current);
                 menu.document(sources, this.activeSlot);
                 tools.attachWatch(staging.panes);

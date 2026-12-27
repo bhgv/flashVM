@@ -20,6 +20,7 @@ package desktop {
         private var diagnosticHover:Number = 0; // EN/RU: Last hovered pane / последнее окно под указателем.
         private var retiring:*; // EN/RU: Workers awaiting retirement / завершающиеся потоки.
         private var cleanPaneRoots:* = null; // EN/RU: Last proven-clean roots / проверенные неизменившиеся окна.
+        private var changedEditorRoot:* = null; // EN/RU: Only pane changed in the last update / единственное изменившееся окно.
         private var scene:*; // EN/RU: Current visible panes by slot / видимые окна по номерам.
         private var layout:*; // EN/RU: Current shelf owner / владелец видимой полки.
         private var previews:*; // EN/RU: Copied shelf previews / копии для полки.
@@ -419,31 +420,10 @@ package desktop {
             var retired:* = this.retiring;
             var exchange:* = this.flight;
             var buffer:* = null;
-            var pane:* = null;
             var scene:* = this.scene;
-            var layout:* = this.layout;
-            var previews:* = this.previews;
-            var messages:* = this.diagnostics;
-            var frame:* = null;
-            var completion:* = null;
-            var suggestion:String = "";
-            var navigation:* = null;
             var reply:String = "";
-            var field:* = null;
-            var parentStage:* = null;
             var vectors:* = this.vectors;
             var changed:Boolean = vectors.turn();
-            var clean:* = changed ? null : [];
-            this.cleanPaneRoots = clean;
-            var search:* = this.search;
-            var paneChanged:Boolean = false;
-            var cardChanged:Boolean = false;
-            var reserve:Number = 0;
-            var gutterWidth:Number = 0;
-            var gutter:* = null;
-            var points:* = this.breakpoints;
-            var movie:* = this.movieDebug;
-            var unit:Number = 0;
             var slot:Number = 0;
             var index:Number = 0;
             for (index = retired.length - 1; index >= 0; index = index - 1) {
@@ -498,16 +478,51 @@ package desktop {
                 }
             }
             this.updateAnalysis(buffers, active, editable && !this.flushing);
+            return this.updatePanes(active, editable, changed, reply == "read" ? exchange : null);
+        }
+
+
+        // EN: Update visible editor decorations and track whether one pane owns all changed pixels.
+        // RU: Обновить оформление видимых редакторов и проверить, принадлежат ли все изменения одному окну.
+        private function updatePanes(active:Number, editable:Boolean, changed:Boolean, read:*):Boolean {
+            var buffers:* = this.buffers;
+            var buffer:* = null;
+            var pane:* = null;
+            var scene:* = this.scene;
+            var layout:* = this.layout;
+            var previews:* = this.previews;
+            var messages:* = this.diagnostics;
+            var frame:* = null;
+            var completion:* = null;
+            var suggestion:String = "";
+            var navigation:* = null;
+            var field:* = null;
+            var parentStage:* = null;
+            var vectors:* = this.vectors;
+            var changedEditor:Number = changed ? -1 : 0;
+            this.changedEditorRoot = null;
+            var clean:* = changed ? null : [];
+            this.cleanPaneRoots = clean;
+            var search:* = this.search;
+            var paneChanged:Boolean = false;
+            var cardChanged:Boolean = false;
+            var reserve:Number = 0;
+            var gutterWidth:Number = 0;
+            var gutter:* = null;
+            var points:* = this.breakpoints;
+            var movie:* = this.movieDebug;
+            var unit:Number = 0;
+            var slot:Number = 0;
             this.navigating = false;
             if (scene != null) {
                 for (slot = 1; slot <= 8; slot = slot + 1) {
                     pane = scene[slot];
                     buffer = buffers[slot];
-                    paneChanged = false;
+                    paneChanged = buffer != null && buffer == read;
                     if (pane != null && buffer is WorkspaceTerminal) {
-                        paneChanged = buffer.render(pane, editable && slot == active);
+                        paneChanged = buffer.render(pane, editable && slot == active) || paneChanged;
                     } else if (pane != null && buffer != null && buffer.field != null) {
-                        paneChanged = buffer.editorSize(this.size);
+                        paneChanged = buffer.editorSize(this.size) || paneChanged;
                         navigation = buffer.navigation;
                         navigation.reference = this.reference;
                         reserve = navigation.reserve(pane);
@@ -525,6 +540,7 @@ package desktop {
                             this.restoreFocus = "";
                             this.cleanPaneRoots = null;
                             clean = null;
+                            changedEditor = -1;
                         }
                         if (editable && slot == active) {
                             paneChanged = search.selectMatch(buffer) || paneChanged;
@@ -556,11 +572,37 @@ package desktop {
                         if (clean != null && !paneChanged && !cardChanged && this.retainsPane(slot, buffer)) {
                             clean[slot] = layout.panePaintRoot(slot);
                         }
+                        if (paneChanged || cardChanged) {
+                            changedEditor = this.onlyChangedEditor(changedEditor, slot, buffer, cardChanged);
+                        }
                         changed = cardChanged || paneChanged || changed;
                     }
                 }
             }
-            return changed || reply == "read";
+            if (changedEditor > 0) {
+                this.changedEditorRoot = layout.panePaintRoot(changedEditor);
+            }
+            return changed || read != null;
+        }
+
+
+        // EN: Track one standalone editor. Shelf pixels and a second changed root need the scene path.
+        // RU: Учесть один самостоятельный редактор. Изменение полки или второго окна требует снимка сцены.
+        private function onlyChangedEditor(previous:Number, slot:Number, buffer:*, cardChanged:Boolean):Number {
+            return previous == 0 && !cardChanged && buffer is WorkspaceSource && !this.boundSource(slot) ? slot : -1;
+        }
+
+
+        // EN: Offer only the single changed editor to the retained native pane path.
+        // RU: Передать единственный изменившийся редактор в нативный путь обновления окна.
+        public function repaintEditor(port:*):Boolean {
+            var root:* = this.changedEditorRoot;
+            if (root == null || port.repaintCameraPane == null) {
+                return false;
+            }
+            var request:* = {};
+            request.settledEditor = root;
+            return port.repaintCameraPane(request);
         }
 
 

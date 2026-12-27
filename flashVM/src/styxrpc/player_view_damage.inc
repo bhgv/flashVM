@@ -107,6 +107,7 @@ static int queue_damage(FVM_PairedView *view, FVM_Context *context, FVM_Object *
             }
             extend_damage(entry, edges);
             entry->serial = revision;
+            entry->settled_editor = 0;
             return 1;
         }
     }
