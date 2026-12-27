@@ -37,10 +37,17 @@ callback нативного провайдера. Устройство копи�
 Callback configure и upload должны быть транзакционными; это договор
 доверенного провайдера, не изоляция от ошибочного нативного кода.
 
+## Пакетная подача
+
+[submit](FVM_GRAPHICS_DEVICE_SUBMIT.ru.md) принимает неизменяемые записи
+CLEAR/UPLOAD/PRESENT/FINISH. Вся проверка предшествует исполнению;
+при отказе провайдера сохраняется точный успешный префикс. Нативные
+callback и общий C API одиночных операций переиспользуются.
+
 ## Что пока не реализовано
 
 Stage3D, шейдеры, реальные GPU, форматы вершин/текстур,
-pipeline state, пакетный command submission и связь с DisVM ещё не
+pipeline state, асинхронная подача и связь с DisVM ещё не
 подключены. Макет провайдера доказывает общий контракт и откат ошибок,
 а не графическое ускорение. Синхронизация пока owner-only; нет render
 thread или очереди гостевых команд. Не считать R12 завершённым.
@@ -62,6 +69,7 @@ thread или очереди гостевых команд. Не считать 
 - [fvm_graphics_device_finish](FVM_GRAPHICS_DEVICE_FINISH.ru.md) — Синхронизировать работу нативного провайдера.
 - [fvm_graphics_device_lose](FVM_GRAPHICS_DEVICE_LOSE.ru.md) — Явно потерять контекст и аннулировать все ресурсы.
 - [fvm_graphics_device_restore](FVM_GRAPHICS_DEVICE_RESTORE.ru.md) — Восстановить пустой графический контекст.
+- [fvm_graphics_device_submit](FVM_GRAPHICS_DEVICE_SUBMIT.ru.md) — Проверить и исполнить пакет команд.
 
 <!-- source-links:start -->
 ## Исходники / Source declarations
@@ -87,4 +95,5 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_graphics_device_present` | function | [include/flashvm/graphics_device.h:139](../include/flashvm/graphics_device.h#L139) |
 | `fvm_graphics_device_readback` | function | [include/flashvm/graphics_device.h:144](../include/flashvm/graphics_device.h#L144) |
 | `fvm_graphics_device_restore` | function | [include/flashvm/graphics_device.h:175](../include/flashvm/graphics_device.h#L175) |
+| `fvm_graphics_device_submit` | function | [include/flashvm/graphics_device.h:231](../include/flashvm/graphics_device.h#L231) |
 <!-- source-links:end -->

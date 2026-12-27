@@ -110,6 +110,7 @@ typedef struct MockDevice
     unsigned char bytes[16]; /* One fixed provider buffer / Один буфер. */
     int allocated;           /* Live flag / Флаг жизни. */
     int fail;                /* Inject method failure / Внедрить ошибку. */
+    int fail_present;        /* Fail only present / Отказ только present. */
     unsigned int width;      /* Active width / Активная ширина. */
     int creates;             /* Successful publishes / Успешные создания. */
     int releases;            /* Releases / Освобождения. */
@@ -150,7 +151,7 @@ static FVM_Result mock_clear(void *state, FVM_RasterColor color)
 static FVM_Result mock_present(void *state)
 {
     MockDevice *mock = (MockDevice *)state;
-    return mock->fail ? FVM_ERROR : FVM_OK;
+    return mock->fail || mock->fail_present ? FVM_ERROR : FVM_OK;
 }
 
 
@@ -343,9 +344,76 @@ static int test_mock(void)
 }
 
 
+/* EN: Validate a whole command batch before effects and report a failing
+ * provider's successful prefix. Both mock and CPU use the existing handlers.
+ * RU: Проверить весь пакет до эффектов и сообщить успешный префикс при
+ * отказе провайдера. Mock и CPU используют существующие обработчики. */
+static int test_submit(void)
+{
+    FVM_GraphicsDeviceConfig config;
+    FVM_GraphicsDeviceInfo snapshot;
+    FVM_GraphicsDevice *device = NULL;
+    FVM_GraphicsHandle handle;
+    FVM_GraphicsCommand commands[3];
+    MockDevice mock;
+    unsigned char source[4] = {5, 6, 7, 8};
+    unsigned char pixel[4];
+    FVM_RasterColor color = {9, 10, 11, 12};
+    size_t i;
+    size_t completed = 999;
+    memset(&mock, 0, sizeof(mock));
+    memset(commands, 0, sizeof(commands));
+    CHECK(fvm_graphics_device_config_init(&config) == FVM_OK);
+    CHECK(fvm_graphics_device_create(&config, &MockBackend, &mock, &device) == FVM_OK);
+    CHECK(fvm_graphics_device_configure(device, 2, 2) == FVM_OK);
+    CHECK(fvm_graphics_buffer_create(device, 4, &handle) == FVM_OK);
+    for (i = 0; i < 3; ++i)
+    {
+        commands[i].struct_size = sizeof(commands[i]);
+    }
+    commands[0].kind = FVM_GRAPHICS_COMMAND_UPLOAD;
+    commands[0].args.upload.handle = handle;
+    commands[0].args.upload.data = source;
+    commands[0].args.upload.bytes = sizeof(source);
+    commands[1].kind = FVM_GRAPHICS_COMMAND_PRESENT;
+    commands[2].kind = (FVM_GraphicsCommandKind)0;
+    CHECK(fvm_graphics_device_submit(device, commands, 3, &completed) == FVM_INVALID_ARGUMENT);
+    CHECK(completed == 999 && mock.bytes[0] == 0 && !mock.finishes);
+    CHECK(info(device, &snapshot) && !snapshot.present_id);
+    commands[2].kind = FVM_GRAPHICS_COMMAND_FINISH;
+    mock.fail_present = 1;
+    CHECK(fvm_graphics_device_submit(device, commands, 3, &completed) == FVM_ERROR);
+    CHECK(completed == 1 && mock.bytes[0] == 5 && !mock.finishes);
+    CHECK(info(device, &snapshot) && !snapshot.present_id);
+    mock.fail_present = 0;
+    CHECK(fvm_graphics_device_submit(device, commands, 3, &completed) == FVM_OK);
+    CHECK(completed == 3 && mock.finishes == 1 && info(device, &snapshot) && snapshot.present_id == 1);
+    source[0] = 99;
+    commands[2].kind = FVM_GRAPHICS_COMMAND_UPLOAD;
+    commands[2].args.upload = commands[0].args.upload;
+    commands[2].args.upload.offset = 4;
+    CHECK(fvm_graphics_device_submit(device, commands, 3, &completed) == FVM_INVALID_ARGUMENT);
+    CHECK(completed == 3 && mock.bytes[0] == 5 && info(device, &snapshot) && snapshot.present_id == 1);
+    CHECK(fvm_graphics_device_submit(device, NULL, 0, &completed) == FVM_OK && !completed);
+    fvm_graphics_device_destroy(device);
+    CHECK(fvm_graphics_device_create_cpu(&config, &device) == FVM_OK);
+    CHECK(fvm_graphics_device_configure(device, 1, 1) == FVM_OK);
+    commands[0].kind = FVM_GRAPHICS_COMMAND_CLEAR;
+    commands[0].args.color = color;
+    commands[1].kind = FVM_GRAPHICS_COMMAND_PRESENT;
+    commands[2].kind = FVM_GRAPHICS_COMMAND_FINISH;
+    CHECK(fvm_graphics_device_submit(device, commands, 3, &completed) == FVM_OK && completed == 3);
+    CHECK(fvm_graphics_device_readback(device, pixel, sizeof(pixel)) == FVM_OK);
+    CHECK(pixel[0] == 9 && pixel[1] == 10 && pixel[2] == 11 && pixel[3] == 12);
+    fvm_graphics_device_destroy(device);
+    puts("GraphicsDevice command validation, partial prefix and CPU dispatch: PASS");
+    return 1;
+}
+
+
 /* EN: Test both providers; any failure yields nonzero process status.
  * RU: Проверить оба провайдера; при ошибке ненулевой статус процесса. */
 int main(void)
 {
-    return test_cpu() && test_mock() ? EXIT_SUCCESS : EXIT_FAILURE;
+    return test_cpu() && test_mock() && test_submit() ? EXIT_SUCCESS : EXIT_FAILURE;
 }

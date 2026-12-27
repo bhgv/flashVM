@@ -4,6 +4,16 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2678 — R12 · Batched native command submission
+
+[API](FVM_GRAPHICS_DEVICE_SUBMIT.md) · [Tutorial](../examples/embedding/graphics_device/README.md).
+
+Validate every CLEAR/UPLOAD/PRESENT/FINISH record before execution.
+Synchronous dispatch uses existing C APIs and reports the exact successful
+prefix on provider failure; malformed token/range rejects the entire
+batch before any effects. CPU and independent mock.
+
+
 ## 0.2677 — R12 · Initial graphics device C ABI
 
 [API](GRAPHICS_DEVICE.md) · [Tutorial](../examples/embedding/graphics_device/README.md).

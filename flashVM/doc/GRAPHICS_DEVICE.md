@@ -36,10 +36,17 @@ Old tokens do not become valid again after loss. Configure and upload
 callbacks must be transactional; this trusted provider contract is not
 isolation against faulty native code.
 
+## Batched submission
+
+[submit](FVM_GRAPHICS_DEVICE_SUBMIT.md) accepts immutable
+CLEAR/UPLOAD/PRESENT/FINISH records. Whole-batch validation precedes
+execution; provider failure preserves the exact successful prefix.
+Existing individual C APIs and native callbacks are reused.
+
 ## Not implemented yet
 
 Stage3D, shaders, physical GPUs, vertex/texture formats, pipeline state,
-batched command submission and DisVM binding are not connected. The
+asynchronous submission and DisVM binding are not connected. The
 independent mock tests the shared contract and rollback, not GPU
 acceleration. Synchronization is owner-only; no render thread or guest
 command queue yet. R12 remains open.
@@ -61,6 +68,7 @@ command queue yet. R12 remains open.
 - [fvm_graphics_device_finish](FVM_GRAPHICS_DEVICE_FINISH.md) — Synchronize native provider work.
 - [fvm_graphics_device_lose](FVM_GRAPHICS_DEVICE_LOSE.md) — Explicitly lose the context and invalidate all resources.
 - [fvm_graphics_device_restore](FVM_GRAPHICS_DEVICE_RESTORE.md) — Restore an empty graphics context.
+- [fvm_graphics_device_submit](FVM_GRAPHICS_DEVICE_SUBMIT.md) — Validate and execute a command batch.
 
 <!-- source-links:start -->
 ## Исходники / Source declarations
@@ -86,4 +94,5 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_graphics_device_present` | function | [include/flashvm/graphics_device.h:139](../include/flashvm/graphics_device.h#L139) |
 | `fvm_graphics_device_readback` | function | [include/flashvm/graphics_device.h:144](../include/flashvm/graphics_device.h#L144) |
 | `fvm_graphics_device_restore` | function | [include/flashvm/graphics_device.h:175](../include/flashvm/graphics_device.h#L175) |
+| `fvm_graphics_device_submit` | function | [include/flashvm/graphics_device.h:231](../include/flashvm/graphics_device.h#L231) |
 <!-- source-links:end -->

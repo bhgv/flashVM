@@ -174,6 +174,63 @@ FVM_API FVM_Result fvm_graphics_device_lose(FVM_GraphicsDevice *device);
  * RU: Восстановить пустое устройство после потери; при ошибке оставить lost. */
 FVM_API FVM_Result fvm_graphics_device_restore(FVM_GraphicsDevice *device);
 
+
+#define FVM_GRAPHICS_MAX_COMMANDS 65535UL /* Counted submission cap / Предел пакета. */
+
+
+/* EN: Native synchronous command kinds. No guest or provider pointer handles.
+ * RU: Виды синхронных нативных команд. Нет указателей гостя или провайдера. */
+typedef enum FVM_GraphicsCommandKind
+{
+    FVM_GRAPHICS_COMMAND_CLEAR = 1,   /* Back clear / Очистка back. */
+    FVM_GRAPHICS_COMMAND_UPLOAD = 2,  /* Buffer copy / Копирование в буфер. */
+    FVM_GRAPHICS_COMMAND_PRESENT = 3, /* Front publication / Показ. */
+    FVM_GRAPHICS_COMMAND_FINISH = 4   /* Synchronize / Синхронизация. */
+} FVM_GraphicsCommandKind;
+
+
+/* EN: Borrowed upload data is valid until synchronous submit returns.
+ * RU: Заимствованные данные upload живут до возврата синхронного submit. */
+typedef struct FVM_GraphicsUpload
+{
+    FVM_GraphicsHandle handle; /* Same-device token / Свой токен. */
+    size_t offset;             /* Byte offset / Смещение в байтах. */
+    const void *data;          /* Borrowed readable bytes / Заимствованные байты. */
+    size_t bytes;              /* Exact copy length / Точная длина копии. */
+} FVM_GraphicsUpload;
+
+
+/* EN: One exact-size command; only the union member selected by kind is read.
+ * RU: Одна команда точного размера; читается только ветвь union по kind. */
+typedef struct FVM_GraphicsCommand
+{
+    size_t struct_size;            /* Exact sizeof / Точный размер. */
+    FVM_GraphicsCommandKind kind;  /* Closed enumeration / Закрытое перечисление. */
+    union
+    {
+        FVM_RasterColor color;      /* CLEAR payload / Данные CLEAR. */
+        FVM_GraphicsUpload upload; /* UPLOAD payload / Данные UPLOAD. */
+    } args; /* EN: PRESENT and FINISH ignore args. / RU: PRESENT и FINISH игнорируют args. */
+} FVM_GraphicsCommand;
+
+
+/* EN: Submit a counted, immutable command array on the owner thread. Validate
+ * every command and range BEFORE calling providers. Zero count permits null;
+ * positive counts need commands and may not exceed FVM_GRAPHICS_MAX_COMMANDS.
+ * No pointer is retained. On validation failure, do not modify completed or
+ * device. Once execution begins, return exact successful prefix in optional
+ * completed (including zero on failure), stop at first provider error, and
+ * retain prefix effects. This is not an all-or-nothing GPU transaction.
+ * RU: Подать неизменяемый массив команд потоку владельца. Проверить каждую
+ * команду и диапазон ДО вызова провайдера. Ноль допускает null; положительный
+ * count требует commands и не превышает FVM_GRAPHICS_MAX_COMMANDS.
+ * Указатели не удерживаются. Ошибка проверки не меняет completed и устройство.
+ * После начала исполнения записать точный успешный префикс в необязательный
+ * completed (включая ноль при отказе), остановиться на первой ошибке провайдера
+ * и сохранить эффекты префикса. Это не атомарная транзакция GPU. */
+FVM_API FVM_Result fvm_graphics_device_submit(FVM_GraphicsDevice *device,
+    const FVM_GraphicsCommand *commands, size_t count, size_t *completed);
+
 #ifdef __cplusplus
 }
 #endif
