@@ -1,5 +1,7 @@
 # flash.ui.Mouse
 
+The SDL2 player applies standard shapes on its owner thread; dummy/offscreen do not declare a persistent pointer. [SDL](../../../../flashVM/doc/AVM2_CURSOR_SDL.md).
+
 [Русский](../ru/flash.ui.Mouse.md)
 
 Static interface for context-owned cursor requests. `hide()` and `show()`

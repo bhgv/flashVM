@@ -30,7 +30,24 @@ function(fvm_resolve_sources output release url sha256)
                 file(DOWNLOAD "${candidate}" "${archive}.part" TLS_VERIFY ON
                     TIMEOUT 120 INACTIVITY_TIMEOUT 30 STATUS download_status)
                 list(GET download_status 0 download_code)
-                if(download_code EQUAL 0)
+                # EN: Some builds of CMake 3.10 lack HTTPS in their embedded curl.
+                # Use the system curl only as an optional HTTPS transport; the
+                # same pinned SHA-256 check below is mandatory for every path.
+                # RU: В некоторых сборках CMake 3.10 встроенный curl без HTTPS.
+                # Системный curl — лишь необязательный HTTPS-транспорт; ниже
+                # та же обязательная проверка закреплённого SHA-256.
+                if(NOT download_code STREQUAL "0" AND candidate MATCHES "^https://")
+                    find_program(FVM_SOURCE_CURL_PROGRAM NAMES curl)
+                    if(FVM_SOURCE_CURL_PROGRAM)
+                        file(REMOVE "${archive}.part")
+                        message(STATUS "Retrying ${release} with the system HTTPS curl")
+                        execute_process(COMMAND "${FVM_SOURCE_CURL_PROGRAM}" --disable --fail --location
+                            --proto =https --proto-redir =https --connect-timeout 30 --max-time 120
+                            --output "${archive}.part" "${candidate}"
+                            TIMEOUT 130 RESULT_VARIABLE download_code ERROR_VARIABLE download_status)
+                    endif()
+                endif()
+                if(download_code STREQUAL "0")
                     file(SHA256 "${archive}.part" actual)
                     if(actual STREQUAL sha256)
                         file(RENAME "${archive}.part" "${archive}")

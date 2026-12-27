@@ -1,5 +1,7 @@
 # flash.ui.Mouse
 
+SDL2-плеер применяет стандартные формы в потоке владельца; dummy/offscreen не объявляют постоянный указатель. [SDL](../../../../flashVM/doc/AVM2_CURSOR_SDL.ru.md).
+
 [English](../en/flash.ui.Mouse.md)
 
 Статический интерфейс запросов курсора контекста FlashVM.

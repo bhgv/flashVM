@@ -159,7 +159,7 @@
         {
             goto cleanup;
         }
-        if (!checked(fvm_desktop_window_sync_cursor(window, context), "cursor visibility", path))
+        if (!checked(fvm_desktop_window_sync_cursor(window, context), "cursor request", path))
         {
             goto cleanup;
         }
@@ -326,7 +326,7 @@
         {
             goto cleanup;
         }
-        if (!checked(fvm_desktop_window_sync_cursor(window, context), "frame cursor visibility", path))
+        if (!checked(fvm_desktop_window_sync_cursor(window, context), "frame cursor request", path))
         {
             goto cleanup;
         }

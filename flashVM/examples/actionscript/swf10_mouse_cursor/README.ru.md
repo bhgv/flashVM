@@ -19,3 +19,10 @@ ctest -R '^flashvm_tests_avm2_cursor$' -V
 Сборка SWF — во временном каталоге, бинарники в Git не добавляются.
 API: Mouse.cursor, Mouse.hide, Mouse.supportsCursor, Mouse.supportsNativeCursor,
 MouseCursor, [общий C API](../../../doc/AVM2_MOUSE_CURSOR.ru.md).
+
+## Настоящий SDL-плеер
+
+[CursorHostMovie.as](CursorHostMovie.as) проверяет декларацию хоста до
+первого кадра: X11 — true, dummy — false. Сборка происходит во временном
+каталоге, оба режима проверяются через настоящий player с нулевым fallback.
+[Как запустить SDL-регрессию](../../../doc/AVM2_CURSOR_SDL.ru.md).

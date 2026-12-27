@@ -19,3 +19,10 @@ ctest -R '^flashvm_tests_avm2_cursor$' -V
 temporary directory, no binaries enter Git.
 APIs: Mouse.cursor, Mouse.hide, Mouse.supportsCursor, Mouse.supportsNativeCursor,
 MouseCursor, [shared C API](../../../doc/AVM2_MOUSE_CURSOR.md).
+
+## Real SDL player
+
+[CursorHostMovie.as](CursorHostMovie.as) checks the initial host declaration:
+X11 true, dummy false. The fixture is compiled in temporary directories
+and runs the real player in both modes with no fallback.
+[Run the SDL regression](../../../doc/AVM2_CURSOR_SDL.md).

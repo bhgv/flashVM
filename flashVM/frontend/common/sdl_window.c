@@ -19,6 +19,7 @@
 #include "../linux/file_chooser_swf.h"
 #endif
 #include "sdl_touch_state.inc"
+#include "sdl_cursor_shape.inc"
 
 
 /* Plain copied transition; contains no borrowed VM/SDL pointers. */
@@ -54,6 +55,7 @@ struct FVM_DesktopWindow
     int touch_active;          /* Suppress synthetic mouse input until contacts lift. */
     SDL_TouchID touch_device;  /* Borrowed numeric identity of the selected touch device. */
     SDL_FingerID touch_finger; /* Borrowed numeric identity of the selected contact. */
+    FVM_SdlCursorShape cursor_shape; /* Owner-thread native shapes / Нативные формы потока владельца. */
     int cursor_inside;         /* Apply movie visibility only while the pointer belongs to this window. */
     int cursor_initial;        /* Saved SDL-global visibility restored before this host closes. */
     int cursor_applied;        /* Last issued visibility, avoiding redundant SDK calls. */
@@ -178,6 +180,7 @@ FVM_DesktopWindow *fvm_desktop_window_open(const char *title, unsigned int width
         return 0;
     }
     view->cursor_inside = SDL_GetMouseFocus() == view->window;
+    cursor_shape_open(&view->cursor_shape);
     return view;
 }
 
@@ -922,6 +925,7 @@ static int belongs_to_window(FVM_DesktopWindow *view, const SDL_Event *event)
 /* Return the SDL-global cursor to its host baseline outside movie ownership. */
 static void release_cursor(FVM_DesktopWindow *view)
 {
+    cursor_shape_release(&view->cursor_shape);
     if (view->cursor_applied == view->cursor_initial)
     {
         return;
@@ -1556,24 +1560,46 @@ int fvm_desktop_window_wait(FVM_DesktopWindow *view, int timeout_ms, unsigned wa
 }
 
 
-/* Cursor changes are native presentation policy, never performed inside AVM1. */
+/* EN/RU: See window.h; no cursor query from the VM. / См. window.h. */
+FVM_Result fvm_desktop_window_bind_cursor(FVM_DesktopWindow *view, FVM_Context *context)
+{
+    if (!view || !context)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    return fvm_input_set_cursor_persistent(context, !view->offscreen &&
+        cursor_shape_available(&view->cursor_shape));
+}
+
+
+/* EN/RU: See window.h. / См. window.h. */
 FVM_Result fvm_desktop_window_sync_cursor(FVM_DesktopWindow *view, FVM_Context *context)
 {
+    FVM_CursorState state;
     int visible;
     FVM_Result result;
     if (!view || !context)
     {
         return FVM_INVALID_ARGUMENT;
     }
-    if (view->offscreen)
-    {
-        return FVM_OK;
-    }
-    result = fvm_input_get_cursor_visible(context, &visible);
+    state.struct_size = sizeof(state);
+    result = fvm_input_get_cursor_state(context, &state);
     if (result != FVM_OK)
     {
         return result;
     }
+    if (view->offscreen)
+    {
+        return fvm_desktop_window_bind_cursor(view, context);
+    }
+    cursor_shape_sync(&view->cursor_shape, state.kind,
+        !view->background && view->cursor_inside && SDL_GetMouseFocus() == view->window);
+    result = fvm_desktop_window_bind_cursor(view, context);
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    visible = state.visible;
     if (view->background || !view->cursor_inside)
     {
         visible = view->cursor_initial;
@@ -1642,6 +1668,7 @@ void fvm_desktop_window_close(FVM_DesktopWindow *view)
     fvm_desktop_window_host_input(view, 0);
     window_text_input(view, 0);
     reset_pending_input(view);
+    cursor_shape_close(&view->cursor_shape);
     if (view->cursor_initial != FVM_DESKTOP_CURSOR_UNSET)
     {
         SDL_ShowCursor(view->cursor_initial); /* Best effort; close has no error return. */

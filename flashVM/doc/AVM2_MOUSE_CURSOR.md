@@ -46,8 +46,9 @@ snapshot and applies the request using its own implementation.
 
 ## Limits
 
-SDL shape application, automatic text/button selection, MouseCursorData,
-custom cursor registration and animation are separate next steps. No
+The [SDL adapter](AVM2_CURSOR_SDL.md) applies standard shapes and restores
+the host cursor. Automatic text/button selection, MouseCursorData,
+custom cursor registration and animation remain separate next steps. No
 physical pointer guarantee. No new file, network or browser access checks.
 
 [Historical Mouse API version reference](https://docs.ruffle.rs/en_US/FlashPlatform/reference/actionscript/3/flash/ui/Mouse.html).

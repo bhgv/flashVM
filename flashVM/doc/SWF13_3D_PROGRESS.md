@@ -4,6 +4,19 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2644 — R10 · SDL standard shape presentation
+
+The context request is applied on the SDL owner thread with actual mouse
+focus. Native shapes belong to each window; the single global cursor
+lease transfers between windows and ends on AUTO, focus loss, background
+or close. Capability is declared before the first movie advance. X11/Xvfb
+checks actual SDL objects; original AS3 exercises both engines and the
+X11/dummy host declarations. File/network policy is unchanged.
+[Contract](AVM2_CURSOR_SDL.md).
+
+R10 remains open: MouseCursorData, target-specific AUTO, StageVideo,
+enhanced microphone and physical-device tests.
+
 ## 0.2643 — R10 · Standard cursor requests
 
 MouseCursor and Mouse.cursor are admitted from profile 10.0. Shape,
@@ -17,6 +30,8 @@ without window SDKs.
 
 R10 is open: SDL application, automatic shape selection by target,
 MouseCursorData, custom registration/animation, StageVideo and enhanced microphone.
+
+[CI 52100794910](https://github.com/bhgv/flashVM/actions/runs/52100794910): 12/12 CTest and 192 source AS3 cases on each architecture; ARM64 CMake 3.10.3, real JIT without fallback. [Commit 0a365ea4](https://github.com/bhgv/flashVM/commit/0a365ea4f0a694fd48ee670e6c205f0d643fd2c9).
 
 ## 0.2642 — R10 · SWF 11/12 containers and FP10.2/10.3 levels
 

@@ -27,7 +27,7 @@ SDL_RENDER_TARGETS_RESET только перерисовывает: исполь
 неинициализированных пикселей. Нет шага timeline, вызовов скрипта/таймера или
 нового VM-render. Exposure/resize также повторно выводят готовую текстуру.
 
-[`fvm_desktop_window_status`](../frontend/common/window.h#L217) отделяет постоянную ошибку представления/ввода от
+[`fvm_desktop_window_status`](../frontend/common/window.h#L226) отделяет постоянную ошибку представления/ввода от
 обычного закрытия в [`fvm_desktop_window_events`](../frontend/common/window.h#L202). Проигрыватель проверяет статус
 в активном, фоновом и финальном ожидании; отказ восстановления не считается
 успешной отменой пользователем. Ошибки перерисовки также сохраняются.
@@ -143,5 +143,5 @@ Source line links describe the current checkout, including in historical notes.
 | --- | --- | --- |
 | `fvm_desktop_window_events` | function | [frontend/common/window.h:202](../frontend/common/window.h#L202) |
 | `fvm_desktop_window_present` | function | [frontend/common/window.h:189](../frontend/common/window.h#L189) |
-| `fvm_desktop_window_status` | function | [frontend/common/window.h:217](../frontend/common/window.h#L217) |
+| `fvm_desktop_window_status` | function | [frontend/common/window.h:226](../frontend/common/window.h#L226) |
 <!-- source-links:end -->

@@ -233,6 +233,12 @@
         fprintf(stderr, "%s: cannot initialize presentation: %s\n", path, fvm_desktop_window_error());
         goto cleanup;
     }
+    /* EN: Publish cursor capability before the first movie advance.
+     * RU: Объявить возможности указателя до первого продвижения фильма. */
+    if (!checked(fvm_desktop_window_bind_cursor(window, context), "cursor capability", path))
+    {
+        goto cleanup;
+    }
     if (!checked(fvm_desktop_window_sync_stage(window, context), "stage viewport", path))
     {
         goto cleanup;

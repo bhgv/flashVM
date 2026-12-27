@@ -2,7 +2,10 @@
 
 Obtain the pinned source trees once from the repository root to configure and
 build offline. If the SDL2, libarchive or libgit2 submodule is empty, the build
-can download and verify its pinned source archive in the build cache.
+can download and verify its pinned source archive in the build cache. If CMake 3.10
+was built without HTTPS, its resolver optionally retries via an installed system
+`curl` (HTTPS only, certificate verification and the same pinned SHA-256). A
+verified cached archive or initialized submodule needs neither downloader.
 
 ```sh
 git submodule update --init --recursive
@@ -51,7 +54,10 @@ use `FVM_PLAYER_RTMP_SESSIONS` instead.
 
 Для сборки без сети сначала выполните `git submodule update --init --recursive` из корня.
 Если подмодуль SDL2, libarchive или libgit2 пуст, сборка может загрузить
-закреплённый архив исходников и проверить его в каталоге сборки. Для Linux, Windows и macOS
+закреплённый архив исходников и проверить его в каталоге сборки. Если CMake 3.10
+собран без HTTPS, резолвер может повторить запрос через уже установленный
+`curl` (только HTTPS, проверка сертификата и тот же SHA-256). Проверенный кэш
+или заполненный подмодуль не требуют загрузчиков. Для Linux, Windows и macOS
 нужен целевой C/C++ toolchain. Для Android добавьте
 `-DCMAKE_TOOLCHAIN_FILE="$NDK/build/cmake/android.toolchain.cmake"`,
 `-DANDROID_ABI=arm64-v8a` и `-DANDROID_PLATFORM=android-23`.

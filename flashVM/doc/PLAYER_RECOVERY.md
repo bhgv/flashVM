@@ -27,7 +27,7 @@ before the first frame creates empty storage without presenting undefined pixels
 No timeline advance, script/timer callback or additional VM rendering occurs.
 Exposure/resize also redraw the uploaded texture.
 
-[`fvm_desktop_window_status`](../frontend/common/window.h#L217) reports persistent presentation/input failures
+[`fvm_desktop_window_status`](../frontend/common/window.h#L226) reports persistent presentation/input failures
 separately from the normal close result of [`fvm_desktop_window_events`](../frontend/common/window.h#L202). The player
 checks it in active, background and final-frame waits; failed restoration is not
 reported as successful user cancellation. Repaint errors are latched as well.
@@ -145,5 +145,5 @@ Source line links describe the current checkout, including in historical notes.
 | --- | --- | --- |
 | `fvm_desktop_window_events` | function | [frontend/common/window.h:202](../frontend/common/window.h#L202) |
 | `fvm_desktop_window_present` | function | [frontend/common/window.h:189](../frontend/common/window.h#L189) |
-| `fvm_desktop_window_status` | function | [frontend/common/window.h:217](../frontend/common/window.h#L217) |
+| `fvm_desktop_window_status` | function | [frontend/common/window.h:226](../frontend/common/window.h#L226) |
 <!-- source-links:end -->
