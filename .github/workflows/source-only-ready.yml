@@ -1,7 +1,7 @@
 # Copyright (c) 2026 bhgv
 # EN: Publish only the source tree tested with both native engines.
 # RU: Опубликовать только дерево исходников, проверенное с обоими движками.
-name: Verify FP10.1 native script gesture event family
+name: Verify exact String Vector and AMF3 aliases
 on:
     push:
         branches: [source-only-v02572-prep]
@@ -21,13 +21,13 @@ jobs:
               id: candidate
               run: |
                   set -eu
-                  base=0d744214c082a292e2429694abd6f9d532837db1
+                  base=a7a4510f9765fb670c130acc5cd18c690db65fd6
                   cp tools/network-cmake310-transfer.diff "$RUNNER_TEMP/candidate.diff"
                   git fetch --no-tags --depth=1 https://github.com/bhgv/flashVM.git "$base"
                   git checkout --detach FETCH_HEAD
                   git apply --index "$RUNNER_TEMP/candidate.diff"
                   test "$(git rev-parse HEAD)" = "$base"
-                  test "$(cat flashVM/VERSION.txt)" = 0.2638
+                  test "$(cat flashVM/VERSION.txt)" = 0.2639
                   git diff --cached --check
                   # EN: Generation only refreshes checked-in source reference links.
                   # RU: Генерация обновляет лишь ссылки на исходники в документации.
@@ -113,14 +113,14 @@ jobs:
                       "$root/flashVM/examples/actionscript/swf10_shader_filter_layer_textures/ShaderFilterLayerTexturesMovie.as"
                   "$CMAKE" --build . --target flashvm_examples_embedding_movie_raster_poll_main -- -j4
                   "$CMAKE" -DFVM_RUFFLE_ASC_ROOT="$ruffle" .
-                  for target in avm2_container_versions avm2_worker_values avm2_api_profiles avm2_touch avm2_multitouch avm2_gesture_events; do
+                  for target in avm2_container_versions avm2_worker_values avm2_api_profiles avm2_touch avm2_multitouch avm2_gesture_events avm2_string_vectors avm2_vector avm2_vector_amf avm2_vector_nested avm2_vector_methods avm2_vector_callbacks avm2_vector_collections avm2_vector_sort avm2_vector_splice avm2_dictionary_amf; do
                       "$CMAKE" --build . --target "flashvm_tests_$target" -- -j4
                   done
                   "$CMAKE" --build . --target flashvm_examples_embedding_avm2_api_profile_main -- -j4
                   ./flashvm_examples_embedding_avm2_api_profile_main
                   "$CMAKE" --build . --target flashvm_examples_embedding_touch_input_main -- -j4
                   ./flashvm_examples_embedding_touch_input_main
-                  "$CTEST" -R '^flashvm_tests_avm2_(container_versions|worker_values|api_profiles|touch|touch_swf9|multitouch|multitouch_swf9|gesture_events|gesture_events_swf9)$' -V
+                  "$CTEST" -R '^flashvm_tests_avm2_(container_versions|worker_values|api_profiles|touch|touch_swf9|multitouch|multitouch_swf9|gesture_events|gesture_events_swf9|string_vectors|string_vectors_swf9|vector|vector_amf|vector_nested|vector_methods|vector_callbacks|vector_collections|vector_sort|vector_splice|dictionary_amf)$' -V
                   python3 "$asc_dir/run_asc_trace.py" --runner "$PWD/flashvm_tests_avm2_touch" \
                       --ruffle "$ruffle" --swf-version 10 --optimized true --export-swf "$PWD/TouchMovie.swf" \
                       "$root/flashVM/examples/actionscript/swf10_touch/TouchMovie.as"
@@ -158,7 +158,7 @@ jobs:
               run: |
                   set -eu
                   repo=https://github.com/bhgv/flashVM.git
-                  base=0d744214c082a292e2429694abd6f9d532837db1
+                  base=a7a4510f9765fb670c130acc5cd18c690db65fd6
                   expected="${{ needs.native.outputs.tree }}"
                   printf '%s\n' "$expected" | grep -Eq '^[0-9a-f]{40}$'
                   cp tools/network-cmake310-transfer.diff "$RUNNER_TEMP/network-cmake310-transfer.diff"
@@ -168,7 +168,7 @@ jobs:
                   git apply --index "$RUNNER_TEMP/network-cmake310-transfer.diff"
                   python3 flashVM/scripts/link_documentation_sources.py
                   git add -u
-                  test "$(cat flashVM/VERSION.txt)" = 0.2638
+                  test "$(cat flashVM/VERSION.txt)" = 0.2639
                   test "$(git write-tree)" = "$expected"
                   git diff --cached --check
                   git config core.hooksPath tools/git-hooks
@@ -215,10 +215,10 @@ jobs:
                       for target in avm2_font_metrics_device font_fte_metrics text_layout_line_at; do
                           cmake --build . --target "flashvm_tests_$target" -- -j4
                       done
-                      for target in avm2_container_versions avm2_worker_values avm2_api_profiles avm2_touch avm2_multitouch avm2_gesture_events; do
+                      for target in avm2_container_versions avm2_worker_values avm2_api_profiles avm2_touch avm2_multitouch avm2_gesture_events avm2_string_vectors avm2_vector avm2_vector_amf avm2_vector_nested avm2_vector_methods avm2_vector_callbacks avm2_vector_collections avm2_vector_sort avm2_vector_splice avm2_dictionary_amf; do
                           cmake --build . --target "flashvm_tests_$target" -- -j4
                       done
-                      ctest -R '^flashvm_tests_avm2_(container_versions|worker_values|api_profiles|touch|touch_swf9|multitouch|multitouch_swf9|gesture_events|gesture_events_swf9)$' -V
+                      ctest -R '^flashvm_tests_avm2_(container_versions|worker_values|api_profiles|touch|touch_swf9|multitouch|multitouch_swf9|gesture_events|gesture_events_swf9|string_vectors|string_vectors_swf9|vector|vector_amf|vector_nested|vector_methods|vector_callbacks|vector_collections|vector_sort|vector_splice|dictionary_amf)$' -V
                       python3 "$asc_dir/run_asc_trace.py" --runner "$PWD/flashvm_tests_avm2_touch" \
                           --ruffle "$ruffle" --swf-version 10 --optimized true --export-swf "$PWD/TouchMovie.swf" \
                           "$root/flashVM/examples/actionscript/swf10_touch/TouchMovie.as"
@@ -247,8 +247,8 @@ jobs:
                   python3 ide/tests/check_global_help.py "$RUNNER_TEMP/help"
                   git config user.name bhgv
                   git config user.email bhgv@bhgv.bhgv
-                  message='v0.2638 Implement FP10.1 native gesture event classes'
-                  details='Add native GestureEvent, GesturePhase, TransformGestureEvent and PressAndTapGestureEvent to FP10.1. Share event field storage, construction, clone, inheritance, reflection, coordinate transforms and dispatch between interpreter and JIT. Keep physical recognition and host delivery separate. Add source-only AS3 tutorial, individual C API references, RU/EN help and regression tests.'
+                  message='v0.2639 Add exact String vectors and AMF3 aliases'
+                  details='Share exact String and nested String specialization IDs, coercion, reflection and collection storage between both engines. Serialize object-vector class aliases through the context registry and honor the selected FP9 profile. Add source-only AS3 movie, byte-level and old-profile tests, RU/EN API tutorial and global help.'
                   git commit -m "$message" -m "$details"
                   test "$(git rev-parse HEAD^{tree})" = "$expected"
                   validated=$(git rev-parse HEAD)
