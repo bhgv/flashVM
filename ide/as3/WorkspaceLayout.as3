@@ -508,6 +508,14 @@ package desktop {
         }
 
 
+        // EN: Return the paint root that owns the pane and any tab chrome.
+        // RU: Вернуть корень отрисовки окна и принадлежащих ему вкладок.
+        public function panePaintRoot(slot:Number):* {
+            var roots:* = this.paneRoots;
+            return roots[slot];
+        }
+
+
         // EN: Attach a copied preview to the current shelf card for the given slot.
         // RU: Присоединить скопированный эскиз к текущей карточке слота.
         public function shelfImage(slot:Number, image:*):void {

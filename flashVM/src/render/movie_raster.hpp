@@ -25,6 +25,34 @@ size_t fvm_movie_raster_count(const FVM_MovieRaster *);
 bool fvm_movie_raster_extent(const FVM_MovieRaster *, unsigned int &width, unsigned int &height);
 void fvm_movie_raster_mark(FVM_MovieRaster *, int key, size_t first, const FVM_Affine &, double width, double height, double header);
 
+
+/* EN: The visual inputs needed to identify the same marked pane in a later capture.
+ * RU: Параметры, определяющие ту же панель в новой записи. */
+struct FVM_DesktopPaneStamp
+{
+    unsigned long identity; /* Stable identity of the native display object. */
+    unsigned quality;       /* Stage raster policy for this capture. */
+    double multiply[4];    /* Effective inherited RGBA multipliers. */
+    double add[4];         /* Effective inherited RGBA offsets. */
+};
+
+
+/* EN: Borrow the host's certification during owner traversal only.
+ * RU: Заимствовать подтверждение владельца только на время обхода. */
+void fvm_movie_raster_capture_policy(FVM_MovieRaster *, const FVM_DesktopCapture *);
+bool fvm_movie_raster_tracks_pane(const FVM_MovieRaster *);
+/* EN: Check whether a capture that skipped subtrees can use independent panes.
+ * RU: Проверить пригодность записи с пропусками поддеревьев для независимой композиции. */
+bool fvm_movie_raster_retained_compatible(const FVM_MovieRaster *);
+
+
+/* EN: Try a frozen pane before visiting children; on a miss leave job unchanged.
+ * RU: Проверить готовую панель до обхода детей; при промахе запись не менять. */
+bool fvm_movie_raster_retain_pane(FVM_MovieRaster *, int key, const FVM_Affine &,
+    double width, double height, double header, const FVM_DesktopPaneStamp &);
+void fvm_movie_raster_mark_pane(FVM_MovieRaster *, int key, size_t first, const FVM_Affine &,
+    double width, double height, double header, const FVM_DesktopPaneStamp &);
+
 FVM_MovieRaster *fvm_movie_raster_create(unsigned width, unsigned height, FVM_RasterColor background);
 /* EN: Own a mask layer in the parent recording. A silhouette uses geometry and
  * an alpha mask keeps the paint alpha and effects.

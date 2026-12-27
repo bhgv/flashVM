@@ -168,6 +168,14 @@ LayerBounds measure_paints(const FVM_MovieRaster &job, size_t first = 0, size_t 
                 limit_bounds(next.coverage, group.crop);
             }
         }
+        else if (paint.kind == FrozenPane)
+        {
+            const FVM_PathBounds box = {(double)paint.frozen_x, (double)paint.frozen_y,
+                paint.frozen_x + (double)paint.frozen->surface.width,
+                paint.frozen_y + (double)paint.frozen->surface.height};
+            next.geometry = box;
+            next.coverage = box;
+        }
         else
         {
             if (!paint.path || fvm_path_bounds(paint.path, &next.geometry) != FVM_OK)

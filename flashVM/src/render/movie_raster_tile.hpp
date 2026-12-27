@@ -24,6 +24,7 @@ struct RasterMark
     double height; /* Projected pane hit height. */
     double header; /* Projected title-bar height. */
     double scale;  /* Projected horizontal scale for the control inset. */
+    FVM_DesktopPaneStamp stamp; /* Visual identity, or zero for an uncertified subtree. */
 };
 
 /* EN: Cached tile for a marked pane. / RU: Кэш растра одной отмеченной панели. */

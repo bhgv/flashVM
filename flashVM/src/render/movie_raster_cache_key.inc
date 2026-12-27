@@ -165,7 +165,7 @@ bool key_paint(PaintKey &key, const Paint &paint, int x, int y)
      * the affine outline cache key. Keep direct replay, not stale pixels.
      * RU: UVT mesh и обратные гомографии заливки не представлены в affine
      * ключе контура. Использовать replay без устаревших пикселей. */
-    if (paint.kind == Mesh || paint.projective)
+    if (paint.kind == Mesh || paint.kind == FrozenPane || paint.projective)
     {
         return false;
     }

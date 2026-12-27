@@ -3477,6 +3477,9 @@ FVM_Result bitmap_snap(FVM_Object *data, FVM_Affine &world)
 #include "movieclip_vector_paints.inc"
 #include "movieclip_preview_vector.inc"
 
+#include "movieclip_desktop_capture.inc"
+
+
 /* Render the current value. */
 FVM_Result render_clip(FVM_Context *c,
                   FVM_Object *o,
@@ -3532,20 +3535,6 @@ FVM_Result render_clip(FVM_Context *c,
         {
             return r;
         }
-    }
-    r = private_object(data, "paths", paths);
-    if (r != FVM_OK)
-    {
-        return r;
-    }
-    r = private_object(data, "children", children);
-    if (r != FVM_OK)
-    {
-        return r;
-    }
-    if (!paths || paths->owner != c || !children || children->owner != c)
-    {
-        return FVM_INVALID_ARGUMENT;
     }
     double scroll[4];
     const bool cropped = fvm_movieclip_viewport::rectangle(*data, scroll);
@@ -3628,6 +3617,27 @@ FVM_Result render_clip(FVM_Context *c,
             return r;
         }
     }
+    const DesktopCaptureTag tag = desktop_capture_tag(c, o, drawing_base ? 0 : recording, transform, !drawing_base && !inside_mask &&
+        !inside_grid && !silhouette && !projection && !coverage && !sink);
+    if (tag.stamp.identity &&
+        fvm_movie_raster_retain_pane(recording, tag.key, world, tag.width, tag.height, tag.header, tag.stamp))
+    {
+        return FVM_OK;
+    }
+    r = private_object(data, "paths", paths);
+    if (r != FVM_OK)
+    {
+        return r;
+    }
+    r = private_object(data, "children", children);
+    if (r != FVM_OK)
+    {
+        return r;
+    }
+    if (!paths || paths->owner != c || !children || children->owner != c)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
     FVM_MovieRaster *parent_recording = recording;
     const size_t first_paint = fvm_movie_raster_count(parent_recording);
     MaskRecording temporary;
@@ -3706,21 +3716,10 @@ FVM_Result render_clip(FVM_Context *c,
     {
         return r;
     }
-    if (parent_recording && !drawing_base)
+    if (tag.key)
     {
-        Properties::const_iterator tag = o->properties.find("_dragRasterKey");
-        if (tag != o->properties.end() && tag->second.type == FVM_VALUE_NUMBER &&
-            tag->second.number >= FVM_DESKTOP_RASTER_INDICATOR &&
-            tag->second.number <= FVM_DESKTOP_RASTER_MAX_KEY && tag->second.number != 0)
-        {
-            Properties::const_iterator w = o->properties.find("_dragRasterWidth");
-            Properties::const_iterator h = o->properties.find("_dragRasterHeight");
-            Properties::const_iterator t = o->properties.find("_dragRasterHeader");
-            const double width = w != o->properties.end() && w->second.type == FVM_VALUE_NUMBER ? w->second.number : 0;
-            const double height = h != o->properties.end() && h->second.type == FVM_VALUE_NUMBER ? h->second.number : 0;
-            const double header = t != o->properties.end() && t->second.type == FVM_VALUE_NUMBER ? t->second.number : 0;
-            fvm_movie_raster_mark(parent_recording, (int)tag->second.number, first_paint, world, width, height, header);
-        }
+        fvm_movie_raster_mark_pane(parent_recording, tag.key, first_paint, world,
+            tag.width, tag.height, tag.header, tag.stamp);
     }
     return finish_viewport(c, temporary, surface, effects.finish(c, surface));
 }
@@ -6398,7 +6397,8 @@ fvm_movieclip_render_view(FVM_Context *c, FVM_Object *clip, FVM_RasterSurface *s
  * RU: Записать указанную область. Отладочная запись включает уровни SWF
  * и сохраняет диапазоны отдельных клипов. */
 static FVM_Result capture_raster(FVM_Context *c, FVM_Object *clip, const FVM_Affine *view,
-    unsigned width, unsigned height, FVM_RasterColor background, FVM_MovieRaster **out, bool debug, bool focused = false)
+    unsigned width, unsigned height, FVM_RasterColor background, FVM_MovieRaster **out, bool debug, bool focused = false,
+    const FVM_DesktopCapture *reuse = 0)
 {
     if (!c || !clip || clip->owner != c || !view || !out || !width || !height ||
         width > 4096 || height > 4096 || c->destroying || c->gc_collecting || c->gc_releasing)
@@ -6410,6 +6410,7 @@ static FVM_Result capture_raster(FVM_Context *c, FVM_Object *clip, const FVM_Aff
     {
         return FVM_OUT_OF_MEMORY;
     }
+    fvm_movie_raster_capture_policy(recording, reuse);
     FVM_Result result = FVM_OK;
     try
     {
@@ -6457,6 +6458,7 @@ static FVM_Result capture_raster(FVM_Context *c, FVM_Object *clip, const FVM_Aff
         fvm_movie_raster_destroy(recording);
         return result;
     }
+    fvm_movie_raster_capture_policy(recording, 0);
     *out = recording;
     return FVM_OK;
 }
@@ -6467,6 +6469,27 @@ extern "C" FVM_Result fvm_movie_raster_capture(FVM_Context *c, FVM_Object *clip,
     unsigned width, unsigned height, FVM_RasterColor background, FVM_MovieRaster **out)
 {
     return capture_raster(c, clip, view, width, height, background, out, false);
+}
+
+
+/* EN/RU: See movie_raster.h. / См. movie_raster.h. */
+extern "C" FVM_Result fvm_movie_raster_capture_desktop(FVM_Context *c, FVM_Object *clip, const FVM_Affine *view,
+    unsigned width, unsigned height, FVM_RasterColor background, const FVM_DesktopCapture *reuse,
+    FVM_MovieRaster **out)
+{
+    if (!reuse || (reuse->dirty_count && !reuse->dirty_keys) || (reuse->clean_count && !reuse->clean_keys))
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    const FVM_Result result = capture_raster(c, clip, view, width, height, background, out, false, false, reuse);
+    if (result != FVM_OK || fvm_movie_raster_retained_compatible(*out))
+    {
+        return result;
+    }
+    fvm_movie_raster_destroy(*out);
+    *out = 0;
+    const FVM_DesktopCapture fresh = {0, 0, 0, 0, 0};
+    return capture_raster(c, clip, view, width, height, background, out, false, false, &fresh);
 }
 
 

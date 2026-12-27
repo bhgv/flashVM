@@ -21,6 +21,11 @@ PaneTile *raster_pane(const FVM_MovieRaster &job, const RasterMark &mark, bool p
     {
         tile->mark = mark;
         tile->hidden = false;
+        if (mark.end == mark.first + 1 && job.paints[mark.first]->kind == FrozenPane)
+        {
+            tile->plane.retain(*job.paints[mark.first]->frozen);
+            return tile;
+        }
         tile->plane.allocate(mark.w, mark.h);
         for (size_t i = mark.first; i < mark.end; ++i)
         {
@@ -49,6 +54,7 @@ struct PaneRasterBatch
 {
     const FVM_MovieRaster *recording; /* Frozen source, alive until every worker joins. */
     const RasterMark *marks[FVM_DESKTOP_PANE_RASTER_WORKERS]; /* Candidates in painter order. */
+    unsigned dirty[FVM_DESKTOP_PANE_RASTER_WORKERS]; /* Map worker indices to dirty pane slots. */
     PaneTile *tiles[FVM_DESKTOP_PANE_RASTER_WORKERS]; /* Exclusive worker outputs. */
     bool completed[FVM_DESKTOP_PANE_RASTER_WORKERS]; /* Distinguish a failed tile from a missed job. */
     bool parallel_text; /* Allow a single pane to use the row workers directly. */
@@ -57,9 +63,10 @@ struct PaneRasterBatch
 
 /* EN: Rasterize one independent pane. Runs without access to the VM heap.
  * RU: Растеризовать одну независимую панель без доступа к куче VM. */
-void raster_pane_task(void *userdata, unsigned index)
+void raster_pane_task(void *userdata, unsigned worker_index)
 {
     PaneRasterBatch &batch = *static_cast<PaneRasterBatch *>(userdata);
+    const unsigned index = batch.dirty[worker_index];
     batch.tiles[index] = raster_pane(*batch.recording, *batch.marks[index], batch.parallel_text);
     batch.completed[index] = true;
 }
@@ -77,6 +84,7 @@ void raster_panes_parallel(FVM_MovieRaster &job, size_t table_first, size_t tabl
         PaneRasterBatch batch = {};
         batch.recording = &job;
         unsigned count = 0;
+        unsigned dirty_count = 0;
         size_t available = budget, next = consumed;
         while (index < job.marks.size() && count < FVM_DESKTOP_PANE_RASTER_WORKERS)
         {
@@ -85,19 +93,34 @@ void raster_panes_parallel(FVM_MovieRaster &job, size_t table_first, size_t tabl
             if (mark.key > 0 && bytes && bytes <= available &&
                 mark.first >= next && mark.first < mark.end && mark.end <= table_end)
             {
-                batch.marks[count++] = &mark;
+                batch.marks[count] = &mark;
+                if (mark.end == mark.first + 1 && job.paints[mark.first]->kind == FrozenPane)
+                {
+                    batch.tiles[count] = raster_pane(job, mark);
+                }
+                else
+                {
+                    batch.dirty[dirty_count++] = count;
+                }
+                ++count;
                 available -= bytes;
                 next = mark.end;
             }
         }
-        batch.parallel_text = count == 1;
-        fvm_render_jobs_run(count, FVM_DESKTOP_PANE_RASTER_WORKERS, raster_pane_task, &batch);
-        for (unsigned i = 0; i < count; ++i)
+        batch.parallel_text = dirty_count == 1;
+        if (dirty_count)
         {
-            if (!batch.completed[i])
+            fvm_render_jobs_run(dirty_count, FVM_DESKTOP_PANE_RASTER_WORKERS, raster_pane_task, &batch);
+        }
+        for (unsigned i = 0; i < dirty_count; ++i)
+        {
+            if (!batch.completed[batch.dirty[i]])
             {
                 raster_pane_task(&batch, i);
             }
+        }
+        for (unsigned i = 0; i < count; ++i)
+        {
             if (PaneTile *tile = batch.tiles[i])
             {
                 job.panes.push_back(tile);
@@ -349,12 +372,55 @@ bool has_display_effects(const FVM_MovieRaster &job)
 }
 }
 
+/* EN/RU: See movie_raster.hpp. / См. movie_raster.hpp. */
+bool fvm_movie_raster_retained_compatible(const FVM_MovieRaster *job)
+{
+    return !job->reused_panes || !has_display_effects(*job);
+}
+
+
+namespace
+{
+/* EN: Record one optional worker phase without touching the clock in normal replay.
+ * RU: Засечь фазу рабочего потока, обращаясь к часам только при профилировании. */
+double desktop_stamp(bool enabled)
+{
+    double sample = 0;
+    if (enabled)
+    {
+        fvm_port_monotonic_ms(&sample);
+    }
+    return sample;
+}
+
+
+/* EN: Save elapsed milliseconds and return the next phase's start.
+ * RU: Сохранить прошедшее время и вернуть начало следующей фазы. */
+double desktop_elapsed(double start, double *elapsed)
+{
+    const double end = desktop_stamp(elapsed != 0);
+    if (elapsed && end >= start)
+    {
+        *elapsed = end - start;
+    }
+    return end;
+}
+}
+
+
 #include "movie_raster_overlay.inc"
 #include "movie_raster_ink.inc"
 
 /* EN/RU: See movie_raster.h. / См. movie_raster.h. */
-extern "C" FVM_Result fvm_movie_raster_draw_desktop(FVM_MovieRaster *job, FVM_RasterSurface *surface)
+extern "C" FVM_Result fvm_movie_raster_draw_desktop_profiled(FVM_MovieRaster *job, FVM_RasterSurface *surface,
+    FVM_DesktopRasterStats *stats)
 {
+    const double start = desktop_stamp(stats != 0);
+    if (stats)
+    {
+        stats->raster_ms = 0;
+        stats->compose_ms = 0;
+    }
     if (!job || !surface || !surface->pixels || surface->width != job->width || surface->height != job->height ||
         surface->stride < (size_t)surface->width * 4)
     {
@@ -364,7 +430,9 @@ extern "C" FVM_Result fvm_movie_raster_draw_desktop(FVM_MovieRaster *job, FVM_Ra
     {
         try
         {
-            return draw_desktop_overlay(*job, surface);
+            const FVM_Result result = draw_desktop_overlay(*job, surface);
+            desktop_elapsed(start, stats ? &stats->raster_ms : 0);
+            return result;
         }
         catch (const std::bad_alloc &)
         {
@@ -376,6 +444,7 @@ extern "C" FVM_Result fvm_movie_raster_draw_desktop(FVM_MovieRaster *job, FVM_Ra
         copy_desktop_base(job->desktop->stage.surface, surface);
         compose_desktop_panes(*job, 0, job->panes.size(), 0, surface);
         compose_desktop_front(*job->desktop, surface, 0, 0);
+        desktop_elapsed(start, stats ? &stats->compose_ms : 0);
         return FVM_OK;
     }
     size_t table_first = 0, table_end = 0, fixed_first = job->paints.size();
@@ -398,13 +467,11 @@ extern "C" FVM_Result fvm_movie_raster_draw_desktop(FVM_MovieRaster *job, FVM_Ra
             break;
         }
     }
-    if (!table_end)
+    if (!table_end || has_display_effects(*job))
     {
-        return fvm_movie_raster_draw(job, surface);
-    }
-    if (has_display_effects(*job))
-    {
-        return fvm_movie_raster_draw(job, surface);
+        const FVM_Result result = fvm_movie_raster_draw(job, surface);
+        desktop_elapsed(start, stats ? &stats->raster_ms : 0);
+        return result;
     }
     try
     {
@@ -429,9 +496,11 @@ extern "C" FVM_Result fvm_movie_raster_draw_desktop(FVM_MovieRaster *job, FVM_Ra
         }
         if (job->desktop)
         {
+            const double compose = desktop_elapsed(start, stats ? &stats->raster_ms : 0);
             copy_desktop_base(job->desktop->stage.surface, surface);
             compose_desktop_panes(*job, 0, job->panes.size(), 0, surface);
             compose_desktop_front(*job->desktop, surface, 0, 0);
+            desktop_elapsed(compose, stats ? &stats->compose_ms : 0);
             return FVM_OK;
         }
         clear(surface, job->background);
@@ -458,5 +527,13 @@ extern "C" FVM_Result fvm_movie_raster_draw_desktop(FVM_MovieRaster *job, FVM_Ra
     {
         return FVM_OUT_OF_MEMORY;
     }
+    desktop_elapsed(start, stats ? &stats->raster_ms : 0);
     return FVM_OK;
+}
+
+
+/* EN/RU: See movie_raster.h. / См. movie_raster.h. */
+extern "C" FVM_Result fvm_movie_raster_draw_desktop(FVM_MovieRaster *job, FVM_RasterSurface *surface)
+{
+    return fvm_movie_raster_draw_desktop_profiled(job, surface, 0);
 }

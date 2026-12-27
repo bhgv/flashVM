@@ -42,6 +42,6 @@ Source line links describe the current checkout, including in historical notes.
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
 | `fvm_graphics_mesh_build` | function | [include/flashvm/graphics_mesh.h:66](../../../include/flashvm/graphics_mesh.h#L66) |
-| `fvm_movie_raster_create` | function | [src/render/movie_raster.cpp:165](../../../src/render/movie_raster.cpp#L165) |
-| `fvm_movie_raster_mesh` | function | [src/render/movie_raster.cpp:314](../../../src/render/movie_raster.cpp#L314) |
+| `fvm_movie_raster_create` | function | [src/render/movie_raster.cpp:171](../../../src/render/movie_raster.cpp#L171) |
+| `fvm_movie_raster_mesh` | function | [src/render/movie_raster.cpp:322](../../../src/render/movie_raster.cpp#L322) |
 <!-- source-links:end -->

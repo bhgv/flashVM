@@ -98,6 +98,7 @@ static FVM_Result publish_frame(FVM_Context *c, FVM_Object *object, unsigned cou
         return FVM_INVALID_ARGUMENT;
     }
 #ifdef FVM_STYXRPC_ASYNC_RASTER
+    view->retained_revision = 0; /* Ordinary or subsequent publication supersedes the scoped promise. */
     previous = input_revision(c, "sceneRevision");
     shown = input_revision(c, "frameRevision");
     pane_only = count >= 4 && args[1].boolean && shown && args[0].number > shown &&
@@ -201,6 +202,7 @@ static FVM_Result publish_camera(FVM_Context *context, FVM_Object *object, unsig
     if (result == FVM_OK)
     {
         FVM_PairedView *view = state;
+        view->retained_revision = 0;
         reset_ink(view);
         if (!view->camera_revision)
         {

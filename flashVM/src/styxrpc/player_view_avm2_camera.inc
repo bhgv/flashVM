@@ -322,6 +322,63 @@ static FVM_Result invalidate_desktop_overlay(FVM_Context *c, FVM_Object *receive
 }
 
 
+/* EN: Publish a full frame whose listed pane roots remained unchanged on the AS owner.
+ * Any unlisted subtree follows ordinary capture, including all fixed chrome.
+ * RU: Опубликовать полный кадр с неизменившимися в AS указанными корнями.
+ * Остальные поддеревья и неподвижные слои записываются штатно. */
+static FVM_Result repaint_retained_panes(FVM_Context *c, FVM_Object *receiver, unsigned count,
+    const FVM_Value *args, FVM_Value *out, void *state)
+{
+    FVM_PairedView *view = state;
+    FVM_Value host, size, fields[2], accepted;
+    unsigned keys[PAIRED_DAMAGE_LIMIT], i;
+    FVM_Result status;
+    (void)receiver;
+    fvm_value_boolean(out, 0);
+    if (count != 1 || args[0].type != FVM_VALUE_OBJECT)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    if (!view->stage_bound || !view->painted || view->stage_rebound || view->stage_movie_preview ||
+        view->drag_key || view->drag_pending || view->raster_pending || view->damage_count ||
+        view->camera_revision || view->seen_input != view->presented_inputs ||
+        !view->displayed_recording || !view->painted_revision ||
+        input_revision(c, "frameRevision") != view->painted_revision ||
+        input_revision(c, "sceneRevision") != view->displayed_scene ||
+        fvm_get_global(c, "hostInput", &host) != FVM_OK || host.type != FVM_VALUE_OBJECT ||
+        fvm_object_get(c, args[0].object, "length", &size) != FVM_OK || !valid_frame_revision(&size) ||
+        size.number < 1 || size.number > PAIRED_DAMAGE_LIMIT)
+    {
+        return FVM_OK;
+    }
+    for (i = 0; i < (unsigned)size.number; ++i)
+    {
+        char name[16];
+        FVM_Value clip, key;
+        snprintf(name, sizeof(name), "%u", i);
+        if (fvm_object_get(c, args[0].object, name, &clip) != FVM_OK || clip.type != FVM_VALUE_OBJECT ||
+            fvm_object_get(c, clip.object, "_dragRasterKey", &key) != FVM_OK || !valid_frame_revision(&key) ||
+            key.number < 1 || key.number > PAIRED_FRAME_PANE_MAX)
+        {
+            return FVM_OK;
+        }
+        keys[i] = (unsigned)key.number;
+    }
+    stage_revision(view, fields);
+    fvm_value_boolean(fields + 1, 0);
+    status = publish_frame(c, host.object, 2, fields, &accepted, view);
+    if (status == FVM_OK)
+    {
+        memcpy(view->retained_keys, keys, i * sizeof(*keys));
+        view->retained_count = i;
+        view->retained_revision = (unsigned long)fields[0].number;
+        view->stage_motion = 1;
+        fvm_value_boolean(out, 1);
+    }
+    return status;
+}
+
+
 /* EN: Expose the paired camera only with the detached raster worker.
  * RU: Открыть парную камеру только при наличии отдельного потока растеризации. */
 static FVM_Result install_stage_camera(FVM_Context *c, FVM_Object *port, FVM_PairedView *view)
@@ -333,6 +390,7 @@ static FVM_Result install_stage_camera(FVM_Context *c, FVM_Object *port, FVM_Pai
         fvm_object_define_method_rooted(c, port, "growInk", grow_stage_ink, view, NULL) != FVM_OK ||
         fvm_object_define_method_rooted(c, port, "invalidateDesktopOverlay", invalidate_desktop_overlay, view, NULL) != FVM_OK ||
         fvm_object_define_method_rooted(c, port, "repaintCameraPane", repaint_stage_pane, view, NULL) != FVM_OK ||
+        fvm_object_define_method_rooted(c, port, "repaintRetainedPanes", repaint_retained_panes, view, NULL) != FVM_OK ||
         fvm_object_define_method_rooted(c, port, "previewPaneDrag", preview_stage_drag, view, NULL) != FVM_OK ||
         fvm_object_define_method_rooted(c, port, "previewPaneResize", preview_stage_resize, view, NULL) != FVM_OK)
     {

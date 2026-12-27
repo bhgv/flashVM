@@ -8,6 +8,7 @@
 #include "movie_raster_cache.hpp"
 #include "display_filter_pixels.hpp"
 #include "raster_blit.h"
+#include "../../ports/monotonic_port.h"
 #ifdef RENDER_JOBS
 #include "flashvm/render_jobs.h"
 #endif
@@ -23,7 +24,7 @@
 namespace
 {
 const size_t max_recording_bytes = 96U * 1024U * 1024U; /* Bounds copied paints per frame. */
-enum PaintKind { Solid, Bitmap, Gradient, Text, Group, Mesh };
+enum PaintKind { Solid, Bitmap, Gradient, Text, Group, Mesh, FrozenPane };
 
 /* EN: Retain a clipped run while borrowing silhouettes from the parent recording.
  * RU: Владеть группой рисования, заимствуя маски из родительской записи. */
@@ -62,6 +63,8 @@ struct Paint
     bool mesh_textured; /* Mesh uses the copied bitmap style when true. */
     PaintGroup *group; /* Own a clipped run for Group commands only. */
     FVM_DeferredRaster *deferred;
+    RasterPlane *frozen; /* Shared immutable pixels, for FrozenPane only. */
+    int frozen_x, frozen_y; /* Pane origin in this snapshot's device coordinates. */
     FVM_RasterColor color;
     FVM_Affine matrix;
     FVM_TextFieldScrollInfo viewport;
@@ -84,7 +87,7 @@ struct Paint
     unsigned long memory_limit;
 
     /* EN: Initialize ownership before copying data. / RU: Подготовить владение перед копированием. */
-    Paint() : path(0), mesh(0), mesh_work(0), mesh_textured(false), group(0), deferred(0), row_cache(0), halo_cache(0),
+    Paint() : path(0), mesh(0), mesh_work(0), mesh_textured(false), group(0), deferred(0), frozen(0), row_cache(0), halo_cache(0),
         projective(false) {}
     /* EN: Retire the copied path. / RU: Освободить скопированный контур. */
     ~Paint()
@@ -92,6 +95,7 @@ struct Paint
         fvm_raster_cache_release(row_cache);
         fvm_raster_cache_release(halo_cache);
         fvm_deferred_raster_release(deferred);
+        delete frozen;
         fvm_path_destroy(path);
         fvm_graphics_mesh_destroy(mesh);
         delete group;
@@ -130,6 +134,8 @@ struct FVM_MovieRaster
     bool record_clip_spans; /* Propagate clip capture to nested recording layers. */
     std::vector<PaneTile *> panes; /* Worker-built tiles in current painter order. */
     DesktopPlanes *desktop; /* Optional fixed layers for reusable local placements. */
+    const FVM_DesktopCapture *capture; /* Borrowed owner-only policy, cleared before transfer. */
+    size_t reused_panes; /* Count of panes retained before visiting descendants. */
     size_t movable_panes;  /* End of both movable bands, below the fixed upper range. */
     size_t floating_start; /* First tile in the independently raised floating band. */
     size_t preview_tile; /* One plus the derived tile index for a transient recording. */
@@ -176,6 +182,8 @@ FVM_MovieRaster *fvm_movie_raster_create(unsigned width, unsigned height, FVM_Ra
         job->record_clip_spans = false;
         job->isolated = false;
         job->desktop = 0;
+        job->capture = 0;
+        job->reused_panes = 0;
         job->movable_panes = 0;
         job->floating_start = 0;
         job->preview_tile = 0;
@@ -479,28 +487,7 @@ size_t fvm_movie_raster_count(const FVM_MovieRaster *job)
 }
 
 
-/* EN: Retain a native range for a visible axis-aligned pane or table.
- * RU: Сохранить нативный диапазон видимой прямоугольной панели или стола. */
-void fvm_movie_raster_mark(FVM_MovieRaster *job, int key, size_t first, const FVM_Affine &world,
-    double width, double height, double header)
-{
-    RasterMark mark = {key, first, job->paints.size(), 0, 0, 0, 0,
-        world.x0, world.y0, width * world.xx, height * world.yy, header * world.yy, world.xx};
-    if (key > 0)
-    {
-        const double w = width * world.xx, h = height * world.yy;
-        if (world.xy || world.yx || !(w > 0 && w < 4088 && h > 0 && h < 4088) ||
-            !(world.x0 >= -4096 && world.x0 <= 4096 && world.y0 >= -4096 && world.y0 <= 4096))
-        {
-            return;
-        }
-        mark.x = (int)std::floor(world.x0) - 2;
-        mark.y = (int)std::floor(world.y0) - 2;
-        mark.w = (unsigned)(std::ceil(world.x0 + w) + 2 - mark.x);
-        mark.h = (unsigned)(std::ceil(world.y0 + h) + 2 - mark.y);
-    }
-    job->marks.push_back(mark);
-}
+#include "movie_raster_retained.inc"
 
 
 /* EN: Own an optional tile-local copy of one path. / RU: Владеть копией пути в координатах плитки. */
@@ -529,6 +516,11 @@ static FVM_Result draw(const Paint &p, FVM_RasterSurface *s, int x = 0, int y = 
     {
         return draw_group(*p.group, s, x, y, budget, in_layer, poll);
     }
+    if (p.kind == FrozenPane)
+    {
+        fvm_raster_over(s, &p.frozen->surface, p.frozen_x + x, p.frozen_y + y);
+        return FVM_OK;
+    }
     const FVM_Path *path = p.path;
     PaintPath shifted;
     if ((x || y) && p.kind != Text && p.kind != Mesh)
@@ -548,7 +540,8 @@ static FVM_Result draw(const Paint &p, FVM_RasterSurface *s, int x = 0, int y = 
     switch (p.kind)
     {
     case Group:
-        return FVM_ERROR; /* Groups dispatch before path shifting. */
+    case FrozenPane:
+        return FVM_ERROR; /* These kinds dispatch before path shifting. */
     case Mesh:
     {
         const FVM_BitmapPaint *bitmap = p.mesh_textured ? &p.bitmap : 0;

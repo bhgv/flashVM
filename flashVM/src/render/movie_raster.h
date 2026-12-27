@@ -29,6 +29,52 @@ FVM_Result fvm_movie_raster_mesh(FVM_MovieRaster *job, const FVM_GraphicsMesh *m
 #define FVM_DESKTOP_RASTER_INDICATOR (-4) /* Dynamic viewport outline among the stationary layers. */
 #define FVM_DESKTOP_RASTER_MAX_KEY 65535 /* Largest positive pane key accepted by the host. */
 
+/* EN: Owner-certified reuse across a capture. A supplied clean_keys list restricts
+ * reuse to those panes. Without that list the owner supplies all changed panes in
+ * dirty_keys. Dirty keys always win. Fixed layers are captured normally. The base
+ * recording is borrowed only during capture and must have been presented.
+ * RU: Переиспользование, подтверждённое владельцем. Если задан clean_keys,
+ * переиспользуются только перечисленные окна. Иначе владелец указывает все
+ * изменившиеся окна в dirty_keys. Изменения имеют приоритет. Неподвижные слои
+ * пишутся заново. Показанная запись base заимствуется только на время захвата. */
+typedef struct FVM_DesktopCapture
+{
+    const FVM_MovieRaster *base; /* Borrowed immutable desktop and pane pixels. */
+    const unsigned *dirty_keys;  /* Borrowed list of changed pane keys. */
+    size_t dirty_count;          /* Number of changed keys. */
+    const unsigned *clean_keys;  /* Optional whitelist supplied by a scoped owner. */
+    size_t clean_count;          /* Number of keys in the supplied whitelist. */
+} FVM_DesktopCapture;
+
+
+/* EN: Capture the live scene with certified pane reuse, leaving only detached data in out.
+ * RU: Записать сцену с подтверждённым переиспользованием, оставив в out независимые данные. */
+FVM_Result fvm_movie_raster_capture_desktop(FVM_Context *context, FVM_Object *root, const FVM_Affine *view,
+    unsigned width, unsigned height, FVM_RasterColor background, const FVM_DesktopCapture *reuse,
+    FVM_MovieRaster **out);
+
+
+/* EN: Return the number of skipped subtrees in a completed capture, or zero for NULL.
+ * RU: Вернуть число пропущенных поддеревьев завершённой записи или ноль для NULL. */
+size_t fvm_movie_raster_reused_panes(const FVM_MovieRaster *);
+
+
+/* EN: Worker timings for detached desktop replay. Zero fields have no sample.
+ * RU: Замеры вывода независимого кадра на рабочем потоке. Ноль означает отсутствие замера. */
+typedef struct FVM_DesktopRasterStats
+{
+    double raster_ms;  /* Build dirty panes and fixed planes, or replay a vector frame. */
+    double compose_ms; /* Compose the finished planes into the destination. */
+} FVM_DesktopRasterStats;
+
+
+/* EN: Render the detached recording into the matching surface. Optionally write
+ * phase timings to stats. The caller owns both the recording and destination.
+ * RU: Отрисовать независимую запись в поверхность того же размера. Если задан
+ * stats, записать замеры фаз. Записью и назначением владеет вызывающий. */
+FVM_Result fvm_movie_raster_draw_desktop_profiled(FVM_MovieRaster *, FVM_RasterSurface *, FVM_DesktopRasterStats *);
+
+
 /* EN: Test whether the recording contains a movable subtree and its table boundary.
  * RU: Проверить наличие подвижного поддерева и границы его слоя. */
 int fvm_movie_raster_can_drag(const FVM_MovieRaster *, unsigned key, double x, double y, double right_inset, int whole_pane);
@@ -42,6 +88,24 @@ FVM_Result fvm_movie_drag_prepare(const FVM_MovieRaster *, unsigned key, FVM_Mov
 /* EN: Composite frozen layers. Deltas move the pane or extend its bottom-right corner in screen pixels.
  * RU: Собрать замороженные слои. Приращения сдвигают окно или растягивают его правый нижний угол в пикселях. */
 FVM_Result fvm_movie_drag_draw(const FVM_MovieDrag *, int dx, int dy, int hidden, int resize, FVM_RasterSurface *);
+
+/* EN: Position of a drag preview relative to its frozen pane.
+ * RU: Положение предпросмотра относительно замороженной панели. */
+typedef struct FVM_DesktopDragPose
+{
+    int dx, dy;  /* Integer displacement or extent delta. */
+    int hidden;  /* Whether the pane is docked out of the picture. */
+    int resize;  /* Interpret displacement as an extent change. */
+} FVM_DesktopDragPose;
+
+
+/* EN: Paint only the union of the previous and current pane footprints.
+ * Edges are clipped to dst and pixels outside those edges are untouched.
+ * RU: Отрисовать только объединение прежней и новой областей панели.
+ * Границы отсекаются по dst, пиксели вне области сохраняются. */
+FVM_Result fvm_movie_drag_draw_damage(const FVM_MovieDrag *, const FVM_DesktopDragPose *previous,
+    const FVM_DesktopDragPose *next, FVM_RasterSurface *dst, int edges[4]);
+
 
 /* EN: Convert a preview move to device pixels using the pane's retained origin.
  * The recording may contain raw drawing commands or reusable table tiles.

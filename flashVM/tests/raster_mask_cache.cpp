@@ -5,15 +5,16 @@
 #include "flashvm/gc.h"
 #include "flashvm/movieclip.h"
 #include "flashvm/standard.h"
+#include "../src/core/runtime.hpp"
 #include "../src/render/movie_raster.hpp"
 #include "../src/render/movie_raster_cache.hpp"
+#include "../src/standard/movieclip_viewport.hpp"
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
 #include <vector>
 #if defined(FVM_HAS_FONTS) && defined(FVM_HAS_AGG)
 #include "fixtures/font_data.h"
-#include "../src/core/runtime.hpp"
 #ifdef RENDER_JOBS
 #include "../src/render/movie_raster_text_halo.hpp"
 #endif
@@ -141,6 +142,7 @@ void number(FVM_Context *context, FVM_Object *clip, const char *name, double n)
 
 
 #include "raster_ink_probe.inc"
+#include "raster_desktop_retained_probe.inc"
 #include "raster_text_rows_probe.inc"
 
 
@@ -472,6 +474,7 @@ int main()
 #if defined(FVM_HAS_FONTS) && defined(FVM_HAS_AGG)
     source_text_rows(context);
 #endif
+    retained_desktop_test(context);
     table_camera(context, false, false);
     table_camera(context, true, false);
     table_camera(context, true, true);

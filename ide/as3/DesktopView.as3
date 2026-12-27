@@ -639,9 +639,10 @@ package {
                 packet = port.recv();
             }
             var confirm:* = this.confirmation;
-            var changed:Boolean = !gesture.movingWindow() && sources.update(this.activeSlot, this.sourceEditAllowed());
+            var sourceChanged:Boolean = !gesture.movingWindow() && sources.update(this.activeSlot, this.sourceEditAllowed());
+            var selectedRetainedTab:Boolean = this.tabPaint;
             this.tabPaint = false;
-            changed = gesture.preview.turn() || changed;
+            var changed:Boolean = gesture.preview.turn() || sourceChanged;
             var result:Number = 0;
             var tools:* = this.commands;
             var movie:* = this.movie;
@@ -731,7 +732,7 @@ package {
             }
             var help:Number = menu.helpTurn();
             var next:* = tools.nextTurn(menu.debugRail, movie, port,
-                this.fileTicket != "" || confirm.visible || menu.expanded(), dialog.takePreview() || changed || this.redraw || help == 0,
+                this.fileTicket != "" || confirm.visible || menu.expanded(), dialog.takePreview() || changed || selectedRetainedTab || this.redraw || help == 0,
                 sources.busy() || (this.pending != "" && this.pending != "camera"));
             if (next !== true && help > 0) {
                 next = tools.reportDelay(next, help);
@@ -739,12 +740,20 @@ package {
             var windowsChanged:Boolean = this.syncAuxiliary(layout, next === true);
             var preview:* = this.moviePane;
             var output:* = this.movieOutput;
+            var clean:* = null;
             if (next !== true && !windowsChanged) {
                 if (movie.previewPaint && !preview.repaint(port)) {
                     return true;
                 }
                 if (movie.outputPaint && !output.repaint(port)) {
                     return true;
+                }
+            }
+            if (next === true && !this.redraw && (sourceChanged || selectedRetainedTab) &&
+                port.repaintRetainedPanes != null) {
+                clean = sources.retainedPaneRoots(this.activeSlot);
+                if (clean.length > 0) {
+                    port.repaintRetainedPanes(clean);
                 }
             }
             return gesture.preview.delay(port, this.pending, windowsChanged ? true : next);
@@ -993,15 +1002,21 @@ package {
         // EN/RU: Apply the acknowledged focus / применить подтверждённый фокус.
         private function applyFocus(slot:Number):void {
             var layout:* = this.layout;
+            var screen:* = this.stage;
+            var focused:* = screen == null ? null : screen.focus;
+            var previousRoot:* = focused != null && focused.parent is DesktopPane ?
+                layout.panePaintRoot(focused.parent.slot) : null;
+            var selected:Boolean = layout.selectRetainedSource(slot);
             this.activeSlot = slot;
-            this.tabPaint = layout.selectRetainedSource(slot) || this.tabPaint;
+            this.tabPaint = selected || this.tabPaint;
             layout.focus(slot);
             var sources:* = this.sources;
             sources.focusSource(slot);
             var menu:* = this.popup;
             menu.shelfDesktop(false);
             this.updateMenu();
-            this.redraw = true;
+            this.redraw = this.redraw || !selected ||
+                (previousRoot != null && previousRoot != layout.panePaintRoot(slot));
         }
         // EN/RU: Start local pointer capture / начать локальный захват указателя.
         private function beginDrag(event:MouseEvent):void {

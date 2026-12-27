@@ -39,6 +39,31 @@ the coordinator itself; an unchanged scene starts no tile workers.
 
 ## Damage and composition
 
+The paired AS3 desktop can declare specific document panes unchanged for the next
+frame. FlashVM checks a pane's identity, inherited rendering state, extent and
+pixel alignment before visiting its contents. A hit inserts one shared immutable
+bitmap at that pane's current position in painter order. An integer translation
+keeps that bitmap, while a changed extent or fractional shift needs fresh paint.
+Other panes and the surrounding chrome are captured normally. Compositions that
+depend on an external mask or special blending use the regular display path.
+
+The raster coordinator sends independent dirty pane ranges to workers and
+composes the returned planes in painter order. A kept pane can outlive the
+displayed snapshot that supplied its pixels. The SDL owner accepts a scoped
+result only for the matching revision and input state. Expose uses the existing
+texture. During a native move or resize, the compositor restores the saved
+background and repaints within the union of the old and new window footprints.
+SDL uploads that region. An ordinary scoped refresh uploads pixel differences.
+
+Set `FVM_PAIRED_FRAME_TIMING=1` for `FVM_PAIRED_PHASES`. The `walk`, `raster`,
+`compose` and `sdl` fields measure display-list capture, worker rasterization,
+plane composition and SDL update/present respectively, in milliseconds.
+`reused` counts skipped panes and `scoped` identifies an owner-certified frame.
+Scoped reuse is available on the paired AS3 desktop. Other captures and dirty
+panes use their existing rendering paths.
+
+### Dis native tiles
+
 Desktop pixels are divided into 64×64 tiles. Exact contour/scalar comparisons
 against the **last displayed** snapshot identify old and new damaged bounds.
 Common text-contour prefixes/suffixes keep an appended glyph from invalidating

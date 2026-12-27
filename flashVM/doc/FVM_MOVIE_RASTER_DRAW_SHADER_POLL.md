@@ -80,7 +80,7 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_movie_raster_destroy` | function | [include/flashvm/movie_raster.h:70](../include/flashvm/movie_raster.h#L70) |
 | `fvm_movie_raster_draw` | function | [include/flashvm/movie_raster.h:24](../include/flashvm/movie_raster.h#L24) |
 | `fvm_movie_raster_draw_shader_poll` | function | [include/flashvm/movie_raster.h:38](../include/flashvm/movie_raster.h#L38) |
-| `FVM_MovieRaster` | struct | [src/render/movie_raster.cpp:125](../src/render/movie_raster.cpp#L125) |
+| `FVM_MovieRaster` | struct | [src/render/movie_raster.cpp:129](../src/render/movie_raster.cpp#L129) |
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
 | `FVM_PbjGridPoll` | callback typedef | [include/flashvm/pbj_grid.h:39](../include/flashvm/pbj_grid.h#L39) |
 | `FVM_RasterSurface` | struct | [include/flashvm/raster.h:16](../include/flashvm/raster.h#L16) |
