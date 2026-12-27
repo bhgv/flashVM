@@ -1,7 +1,7 @@
 # Copyright (c) 2026 bhgv
-# EN: Validate real SDL native cursor paths on both CPUs, then publish the exact tree.
-# RU: Проверить настоящие пути курсора SDL на обоих CPU и опубликовать точное дерево.
-name: Verify native animated SDL color cursors
+# EN: Validate native video plane paths on both CPUs, then publish the exact tree.
+# RU: Проверить нативные видеоплоскости на обоих CPU и опубликовать точное дерево.
+name: Verify native video planes with both CPU and media profiles
 on:
     push:
         branches: [source-only-v02572-prep]
@@ -21,15 +21,13 @@ jobs:
               id: candidate
               run: |
                   set -eu
-                  base=5751a99cd39e0a34c339a0d5ca5d4a9d18a68d2c
+                  base=3119ea9df9056b7d138e139be015e3657ed2e7b4
                   cp tools/network-cmake310-transfer.diff "$RUNNER_TEMP/candidate.diff"
                   git fetch --no-tags --depth=1 https://github.com/bhgv/flashVM.git "$base"
                   git checkout --detach FETCH_HEAD
                   git apply --index "$RUNNER_TEMP/candidate.diff"
                   test "$(git rev-parse HEAD)" = "$base"
-                  git grep -nE 'swf_root[[:space:]]*=|^.*fvm_movie_raster_capture\(' -- flashVM/src | head -80 || true
-                  git ls-files 'flashVM/cmake/*' 'flashVM/tests/*net_stream*' 'flashVM/tests/*netstream*' | head -120
-                  test "$(cat flashVM/VERSION.txt)" = 0.2647
+                  test "$(cat flashVM/VERSION.txt)" = 0.2648
                   python3 flashVM/scripts/link_documentation_sources.py
                   git add -u
                   git diff --cached --check
@@ -38,7 +36,9 @@ jobs:
                   python3 flashVM/scripts/link_documentation_sources.py --check
                   echo "tree=$(git write-tree)" >> "$GITHUB_OUTPUT"
                   sudo apt-get update
-                  sudo apt-get install -y build-essential python3-fonttools python3-pil default-jre-headless ninja-build                     xvfb xauth libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxi-dev libxfixes-dev libxss-dev                     libxkbcommon-dev libgl1-mesa-dev libasound2-dev
+                  sudo apt-get install -y build-essential python3-fonttools python3-pil default-jre-headless ninja-build ffmpeg
+                  git submodule update --init --depth=1 external/ffmpeg/upstream
+                  test "$(git -C external/ffmpeg/upstream rev-parse HEAD)" = "$(git rev-parse :external/ffmpeg/upstream)"
                   python3 ide/build_desktop_help.py "$RUNNER_TEMP/help"
                   python3 ide/tests/check_global_help.py "$RUNNER_TEMP/help"
             - name: Build original CMake 3.10.3
@@ -54,39 +54,44 @@ jobs:
                   make -j4
                   echo "CMAKE=$PWD/bin/cmake" >> "$GITHUB_ENV"
                   echo "CTEST=$PWD/bin/ctest" >> "$GITHUB_ENV"
-            - name: Compile C90/native core, real desktop player and vector regressions
+            - name: Verify decoded StageVideo snapshots in MEDIA and NO_MEDIA
               run: |
                   set -euo pipefail
-                  "$CMAKE" --version | grep -Fx 'cmake version 3.10.3'
                   root="$PWD"
+                  "$CMAKE" --version | grep -Fx 'cmake version 3.10.3'
                   asc_dir="$root/flashVM/tests/fixtures/avm2/swf10"
                   ruffle=$(PYTHONPATH="$asc_dir" python3 -c 'from prepare_asc import prepare; print(prepare(None))')
-                  sed 's/^NO_GRAPHICS$/GRAPHICS_AGG/' "$root/flashVM/cmake/profiles/minimal-jit.defs" > "$RUNNER_TEMP/cursor.defs"
-                  mkdir -p "$RUNNER_TEMP/desktop"
-                  cd "$RUNNER_TEMP/desktop"
-                  "$CMAKE" -G Ninja "$root/flashVM" -DCMAKE_BUILD_TYPE=Release                     -DFVM_DEFS_FILE="$RUNNER_TEMP/cursor.defs" -DFVM_ENABLE_STYXRPC=OFF                     -DFVM_BUILD_DESKTOP_FRONTEND=ON -DFVM_ENABLE_RENDER=ON                     -DFVM_BUILD_TESTS=ON -DFVM_BUILD_EXAMPLES=ON -DFVM_RUFFLE_ASC_ROOT="$ruffle"                     -DSDL_WAYLAND=OFF
-                  gcc -std=c90 -pedantic-errors -Wall -Wextra -Werror -I"$root/flashVM/include" -c "$root/flashVM/examples/embedding/cursor_image/main.c" -o "$RUNNER_TEMP/cursor-image-c90.o"
-                  re='^flashvm_tests_avm2_(vector.*|amf.*|api_profiles|container_versions|cursor(_data)?|.*touch.*|.*gesture.*)$'
-                  targets=$(ninja -t targets all | cut -d: -f1 | grep -E "$re" | sort -u)
-                  printf '%s\n' "$targets"
-                  for target in flashvm_player flashvm_frontend_cursor flashvm_frontend_cursor_shape flashvm_frontend_sdl_ownership flashvm_frontend_offscreen_window flashvm_examples_embedding_cursor_state_main flashvm_examples_embedding_cursor_image_main $targets; do
-                      "$CMAKE" --build . --target "$target" -- -j4
-                  done
-                  # EN: Existing fixtures own their SDL hint state. Run independent probes even if one fails.
-                  # RU: Прежние тесты владеют состоянием SDL hints. Запускать независимые проверки при отказе одной.
-                  unset SDL_RENDER_DRIVER SDL_AUDIODRIVER
-                  result=0
-                  "$CTEST" -R '^(flashvm_frontend_(cursor|sdl_ownership|offscreen_window)|flashvm_player_legacy_cursor_(interpreter|jit)|flashvm_tests_avm2_(vector.*|amf.*|api_profiles|container_versions|cursor(_data)?|.*touch.*|.*gesture.*)|flashvm_examples_embedding_cursor_(state|image)_main)$' -V | tee "$RUNNER_TEMP/cursor-image-ctest.log" || result=1
-                  test "$(grep -cE 'Cursor SWF (9|10|11|12) profile .*: PASS native=' "$RUNNER_TEMP/cursor-image-ctest.log")" = 192 || result=1
-                  grep -E 'Cursor SWF 12 profile 1003 mode 2 host [01]: PASS native=[1-9]' "$RUNNER_TEMP/cursor-image-ctest.log" || result=1
-                  test "$(grep -cE 'CursorData SWF (9|10|11|12) profile .*: PASS native=' "$RUNNER_TEMP/cursor-image-ctest.log")" = 96 || result=1
-                  grep -E 'CursorData SWF 12 profile 1003 mode 2: PASS native=[1-9]' "$RUNNER_TEMP/cursor-image-ctest.log" || result=1
-                  ./flashvm_examples_embedding_cursor_image_main || result=1
-                  SDL_VIDEODRIVER=x11 SDL_RENDER_DRIVER=software xvfb-run -a ./frontend/flashvm_frontend_cursor_shape || result=1
-                  xvfb-run -a python3 "$root/flashVM/frontend/tests/cursor_host_movie.py" --ruffle "$ruffle" --player "$PWD/frontend/flashvm_player" --source "$root/flashVM/examples/actionscript/swf10_mouse_cursor/CursorHostMovie.as" || result=1
+                  gcc -std=c90 -pedantic-errors -Wall -Wextra -Werror -I"$root/flashVM/include" -c "$root/flashVM/examples/embedding/stage_video/main.c" -o "$RUNNER_TEMP/stage-video-c90.o"
+                  mkdir -p "$RUNNER_TEMP/media" "$RUNNER_TEMP/minimal"
+                  (
+                      cd "$RUNNER_TEMP/media"
+                      "$CMAKE" -G Ninja "$root/flashVM" -DCMAKE_BUILD_TYPE=Release \
+                          -DFVM_DEFS_FILE="$root/flashVM/cmake/profiles/player-media.defs" \
+                          -DFVM_ENABLE_STYXRPC=OFF -DFVM_BUILD_DESKTOP_FRONTEND=OFF \
+                          -DFVM_BUILD_TESTS=ON -DFVM_BUILD_EXAMPLES=ON -DFVM_RUFFLE_ASC_ROOT="$ruffle"
+                      for target in flashvm_tests_stage_video_planes flashvm_examples_embedding_stage_video_main flashvm_tests_flv_avc flashvm_tests_flv_avc_playback flashvm_tests_avm2_avc_playback flashvm_tests_avm1_net_stream flashvm_tests_avm1_flv_audio flashvm_tests_avm2_media flashvm_tests_avm2_stage_render; do
+                          "$CMAKE" --build . --target "$target" -- -j4
+                      done
+                      "$CTEST" -R '^(flashvm_tests_(stage_video_planes|flv_avc|flv_avc_playback|avm2_avc_playback|avm1_net_stream|avm1_flv_audio|avm2_media|avm2_stage_render)|flashvm_examples_embedding_stage_video_main)$' -V | tee "$RUNNER_TEMP/stage-video-media.log"
+                      grep -F 'PASS StageVideo shared decoded ScreenVideo planes' "$RUNNER_TEMP/stage-video-media.log"
+                      grep -F 'PASS AVC StageVideo planes mode 1' "$RUNNER_TEMP/stage-video-media.log"
+                      grep -F 'PASS AVC StageVideo planes mode 2' "$RUNNER_TEMP/stage-video-media.log"
+                      grep -E 'PASS AVM2 AVC mode 2 native=[1-9][0-9]* fallback=0 decoded=12' "$RUNNER_TEMP/stage-video-media.log"
+                  )
+                  (
+                      cd "$RUNNER_TEMP/minimal"
+                      "$CMAKE" -G Ninja "$root/flashVM" -DCMAKE_BUILD_TYPE=Release \
+                          -DFVM_DEFS_FILE="$root/flashVM/cmake/profiles/minimal-jit.defs" \
+                          -DFVM_ENABLE_STYXRPC=OFF -DFVM_BUILD_DESKTOP_FRONTEND=OFF \
+                          -DFVM_BUILD_TESTS=ON -DFVM_BUILD_EXAMPLES=ON
+                      for target in flashvm_tests_stage_video_planes flashvm_examples_embedding_stage_video_main flashvm_tests_flv_avc_playback flashvm_tests_avm1_net_stream; do
+                          "$CMAKE" --build . --target "$target" -- -j4
+                      done
+                      "$CTEST" -R '^(flashvm_tests_(stage_video_planes|flv_avc_playback|avm1_net_stream)|flashvm_examples_embedding_stage_video_main)$' -V | tee "$RUNNER_TEMP/stage-video-minimal.log"
+                      grep -F 'PASS StageVideo shared decoded ScreenVideo planes' "$RUNNER_TEMP/stage-video-minimal.log"
+                  )
                   cd "$root"
                   python3 tools/check_source_only.py
-                  exit "$result"
     x86:
         runs-on: ubuntu-24.04
         timeout-minutes: 55
@@ -100,15 +105,13 @@ jobs:
               id: candidate
               run: |
                   set -eu
-                  base=5751a99cd39e0a34c339a0d5ca5d4a9d18a68d2c
+                  base=3119ea9df9056b7d138e139be015e3657ed2e7b4
                   cp tools/network-cmake310-transfer.diff "$RUNNER_TEMP/candidate.diff"
                   git fetch --no-tags --depth=1 https://github.com/bhgv/flashVM.git "$base"
                   git checkout --detach FETCH_HEAD
                   git apply --index "$RUNNER_TEMP/candidate.diff"
                   test "$(git rev-parse HEAD)" = "$base"
-                  git grep -nE 'swf_root[[:space:]]*=|^.*fvm_movie_raster_capture\(' -- flashVM/src | head -80 || true
-                  git ls-files 'flashVM/cmake/*' 'flashVM/tests/*net_stream*' 'flashVM/tests/*netstream*' | head -120
-                  test "$(cat flashVM/VERSION.txt)" = 0.2647
+                  test "$(cat flashVM/VERSION.txt)" = 0.2648
                   python3 flashVM/scripts/link_documentation_sources.py
                   git add -u
                   git diff --cached --check
@@ -117,7 +120,9 @@ jobs:
                   python3 flashVM/scripts/link_documentation_sources.py --check
                   echo "tree=$(git write-tree)" >> "$GITHUB_OUTPUT"
                   sudo apt-get update
-                  sudo apt-get install -y build-essential python3-fonttools python3-pil default-jre-headless ninja-build                     xvfb xauth libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxi-dev libxfixes-dev libxss-dev                     libxkbcommon-dev libgl1-mesa-dev libasound2-dev
+                  sudo apt-get install -y build-essential python3-fonttools python3-pil default-jre-headless ninja-build ffmpeg
+                  git submodule update --init --depth=1 external/ffmpeg/upstream
+                  test "$(git -C external/ffmpeg/upstream rev-parse HEAD)" = "$(git rev-parse :external/ffmpeg/upstream)"
                   python3 ide/build_desktop_help.py "$RUNNER_TEMP/help"
                   python3 ide/tests/check_global_help.py "$RUNNER_TEMP/help"
             - name: Build original CMake 3.10.3
@@ -133,39 +138,44 @@ jobs:
                   make -j4
                   echo "CMAKE=$PWD/bin/cmake" >> "$GITHUB_ENV"
                   echo "CTEST=$PWD/bin/ctest" >> "$GITHUB_ENV"
-            - name: Compile C90/native core, real desktop player and vector regressions
+            - name: Verify decoded StageVideo snapshots in MEDIA and NO_MEDIA
               run: |
                   set -euo pipefail
-                  "$CMAKE" --version | grep -Fx 'cmake version 3.10.3'
                   root="$PWD"
+                  "$CMAKE" --version | grep -Fx 'cmake version 3.10.3'
                   asc_dir="$root/flashVM/tests/fixtures/avm2/swf10"
                   ruffle=$(PYTHONPATH="$asc_dir" python3 -c 'from prepare_asc import prepare; print(prepare(None))')
-                  sed 's/^NO_GRAPHICS$/GRAPHICS_AGG/' "$root/flashVM/cmake/profiles/minimal-jit.defs" > "$RUNNER_TEMP/cursor.defs"
-                  mkdir -p "$RUNNER_TEMP/desktop"
-                  cd "$RUNNER_TEMP/desktop"
-                  "$CMAKE" -G Ninja "$root/flashVM" -DCMAKE_BUILD_TYPE=Release                     -DFVM_DEFS_FILE="$RUNNER_TEMP/cursor.defs" -DFVM_ENABLE_STYXRPC=OFF                     -DFVM_BUILD_DESKTOP_FRONTEND=ON -DFVM_ENABLE_RENDER=ON                     -DFVM_BUILD_TESTS=ON -DFVM_BUILD_EXAMPLES=ON -DFVM_RUFFLE_ASC_ROOT="$ruffle"                     -DSDL_WAYLAND=OFF
-                  gcc -std=c90 -pedantic-errors -Wall -Wextra -Werror -I"$root/flashVM/include" -c "$root/flashVM/examples/embedding/cursor_image/main.c" -o "$RUNNER_TEMP/cursor-image-c90.o"
-                  re='^flashvm_tests_avm2_(vector.*|amf.*|api_profiles|container_versions|cursor(_data)?|.*touch.*|.*gesture.*)$'
-                  targets=$(ninja -t targets all | cut -d: -f1 | grep -E "$re" | sort -u)
-                  printf '%s\n' "$targets"
-                  for target in flashvm_player flashvm_frontend_cursor flashvm_frontend_cursor_shape flashvm_frontend_sdl_ownership flashvm_frontend_offscreen_window flashvm_examples_embedding_cursor_state_main flashvm_examples_embedding_cursor_image_main $targets; do
-                      "$CMAKE" --build . --target "$target" -- -j4
-                  done
-                  # EN: Existing fixtures own their SDL hint state. Run independent probes even if one fails.
-                  # RU: Прежние тесты владеют состоянием SDL hints. Запускать независимые проверки при отказе одной.
-                  unset SDL_RENDER_DRIVER SDL_AUDIODRIVER
-                  result=0
-                  "$CTEST" -R '^(flashvm_frontend_(cursor|sdl_ownership|offscreen_window)|flashvm_player_legacy_cursor_(interpreter|jit)|flashvm_tests_avm2_(vector.*|amf.*|api_profiles|container_versions|cursor(_data)?|.*touch.*|.*gesture.*)|flashvm_examples_embedding_cursor_(state|image)_main)$' -V | tee "$RUNNER_TEMP/cursor-image-ctest.log" || result=1
-                  test "$(grep -cE 'Cursor SWF (9|10|11|12) profile .*: PASS native=' "$RUNNER_TEMP/cursor-image-ctest.log")" = 192 || result=1
-                  grep -E 'Cursor SWF 12 profile 1003 mode 2 host [01]: PASS native=[1-9]' "$RUNNER_TEMP/cursor-image-ctest.log" || result=1
-                  test "$(grep -cE 'CursorData SWF (9|10|11|12) profile .*: PASS native=' "$RUNNER_TEMP/cursor-image-ctest.log")" = 96 || result=1
-                  grep -E 'CursorData SWF 12 profile 1003 mode 2: PASS native=[1-9]' "$RUNNER_TEMP/cursor-image-ctest.log" || result=1
-                  ./flashvm_examples_embedding_cursor_image_main || result=1
-                  SDL_VIDEODRIVER=x11 SDL_RENDER_DRIVER=software xvfb-run -a ./frontend/flashvm_frontend_cursor_shape || result=1
-                  xvfb-run -a python3 "$root/flashVM/frontend/tests/cursor_host_movie.py" --ruffle "$ruffle" --player "$PWD/frontend/flashvm_player" --source "$root/flashVM/examples/actionscript/swf10_mouse_cursor/CursorHostMovie.as" || result=1
+                  gcc -std=c90 -pedantic-errors -Wall -Wextra -Werror -I"$root/flashVM/include" -c "$root/flashVM/examples/embedding/stage_video/main.c" -o "$RUNNER_TEMP/stage-video-c90.o"
+                  mkdir -p "$RUNNER_TEMP/media" "$RUNNER_TEMP/minimal"
+                  (
+                      cd "$RUNNER_TEMP/media"
+                      "$CMAKE" -G Ninja "$root/flashVM" -DCMAKE_BUILD_TYPE=Release \
+                          -DFVM_DEFS_FILE="$root/flashVM/cmake/profiles/player-media.defs" \
+                          -DFVM_ENABLE_STYXRPC=OFF -DFVM_BUILD_DESKTOP_FRONTEND=OFF \
+                          -DFVM_BUILD_TESTS=ON -DFVM_BUILD_EXAMPLES=ON -DFVM_RUFFLE_ASC_ROOT="$ruffle"
+                      for target in flashvm_tests_stage_video_planes flashvm_examples_embedding_stage_video_main flashvm_tests_flv_avc flashvm_tests_flv_avc_playback flashvm_tests_avm2_avc_playback flashvm_tests_avm1_net_stream flashvm_tests_avm1_flv_audio flashvm_tests_avm2_media flashvm_tests_avm2_stage_render; do
+                          "$CMAKE" --build . --target "$target" -- -j4
+                      done
+                      "$CTEST" -R '^(flashvm_tests_(stage_video_planes|flv_avc|flv_avc_playback|avm2_avc_playback|avm1_net_stream|avm1_flv_audio|avm2_media|avm2_stage_render)|flashvm_examples_embedding_stage_video_main)$' -V | tee "$RUNNER_TEMP/stage-video-media.log"
+                      grep -F 'PASS StageVideo shared decoded ScreenVideo planes' "$RUNNER_TEMP/stage-video-media.log"
+                      grep -F 'PASS AVC StageVideo planes mode 1' "$RUNNER_TEMP/stage-video-media.log"
+                      grep -F 'PASS AVC StageVideo planes mode 2' "$RUNNER_TEMP/stage-video-media.log"
+                      grep -E 'PASS AVM2 AVC mode 2 native=[1-9][0-9]* fallback=0 decoded=12' "$RUNNER_TEMP/stage-video-media.log"
+                  )
+                  (
+                      cd "$RUNNER_TEMP/minimal"
+                      "$CMAKE" -G Ninja "$root/flashVM" -DCMAKE_BUILD_TYPE=Release \
+                          -DFVM_DEFS_FILE="$root/flashVM/cmake/profiles/minimal-jit.defs" \
+                          -DFVM_ENABLE_STYXRPC=OFF -DFVM_BUILD_DESKTOP_FRONTEND=OFF \
+                          -DFVM_BUILD_TESTS=ON -DFVM_BUILD_EXAMPLES=ON
+                      for target in flashvm_tests_stage_video_planes flashvm_examples_embedding_stage_video_main flashvm_tests_flv_avc_playback flashvm_tests_avm1_net_stream; do
+                          "$CMAKE" --build . --target "$target" -- -j4
+                      done
+                      "$CTEST" -R '^(flashvm_tests_(stage_video_planes|flv_avc_playback|avm1_net_stream)|flashvm_examples_embedding_stage_video_main)$' -V | tee "$RUNNER_TEMP/stage-video-minimal.log"
+                      grep -F 'PASS StageVideo shared decoded ScreenVideo planes' "$RUNNER_TEMP/stage-video-minimal.log"
+                  )
                   cd "$root"
                   python3 tools/check_source_only.py
-                  exit "$result"
     publish:
         needs: [arm, x86]
         runs-on: ubuntu-24.04
@@ -177,7 +187,7 @@ jobs:
               run: |
                   set -eu
                   repo=https://github.com/bhgv/flashVM.git
-                  base=5751a99cd39e0a34c339a0d5ca5d4a9d18a68d2c
+                  base=3119ea9df9056b7d138e139be015e3657ed2e7b4
                   arm="${{ needs.arm.outputs.tree }}"
                   x86="${{ needs.x86.outputs.tree }}"
                   printf '%s\n' "$arm" "$x86" | grep -Ex '[0-9a-f]{40}'
@@ -191,14 +201,14 @@ jobs:
                   git add -u
                   git diff --cached --check
                   test "$(git write-tree)" = "$arm"
-                  test "$(cat flashVM/VERSION.txt)" = 0.2647
+                  test "$(cat flashVM/VERSION.txt)" = 0.2648
                   python3 tools/check_source_only.py
                   python3 flashVM/scripts/link_documentation_sources.py --check
                   git config user.name bhgv
                   git config user.email bhgv@bhgv.bhgv
                   git config core.hooksPath tools/git-hooks
                   python3 tools/test_source_only.py
-                  git commit -m 'v0.2647 Present and animate native SDL color cursors'                     -m 'Use shared snapshots, actual SDL color cursor probes, owner-thread lease, wrap-safe animation and cursor deadline; verify source SWF with real JIT and X11/dummy on x86-64 and ARM64.'
+                  git commit -m 'v0.2648 Add shared native StageVideo source planes' -m 'Retain one snapshot at the NetStream presentation boundary and share it across context-owned planes. Expose a revisioned C90 host API, lifecycle and GC roots. Add source-generated regressions and bilingual documentation.'
                   test "$(git rev-parse HEAD^{tree})" = "$arm"
                   current=$(git ls-remote "$repo" refs/heads/master | cut -f1)
                   test "$current" = "$base"
