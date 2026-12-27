@@ -4,6 +4,14 @@
 
 [English](SWF13_3D_PROGRESS.md) · [Роадмап R01–R55](SWF13_3D_ROADMAP.ru.md)
 
+## 0.2681 — R14 · Типизированная разметка буферов геометрии
+
+[API](FVM_GRAPHICS_BUFFER_CREATE_TYPED.ru.md) · [Пример C90](../examples/embedding/graphics_buffers/README.ru.md).
+Общий реестр C API хранит неизменяемые форматы float32-вершин и uint16-индексов,
+размеры элементов и буфера. Доступны проверенная загрузка диапазона и info;
+ABI старых провайдеров и RAW-буферов не изменён. Привязка AS3, текстуры,
+программы и рисование остаются открытыми.
+
 ## 0.2680 — R13 · Начальный программный Context3D
 
 [API](AVM2_STAGE3D.ru.md) · [Учебный пример](../examples/actionscript/swf13_stage3d/README.ru.md).

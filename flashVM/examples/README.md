@@ -147,6 +147,7 @@
     - [drawing](#example-embedding-drawing) — <small><em>Рисование и host-интеграция — AS-эскиз</em></small>
     - [geometry](#example-embedding-geometry) — <small><em>Point, Matrix и Rectangle — AS-исходник</em></small>
     - [gradients](#example-embedding-gradients) — <small><em>Градиенты, RGB/linearRGB и внутренние focal-позиции</em></small>
+    - [graphics_buffers](#example-embedding-graphics_buffers) — <small><em>C90: буферы вершин и индексов / Vertex and index buffers</em></small>
     - [graphics_mesh](#example-embedding-graphics_mesh) — <small><em>C89: индексы, отсечение и UVT треугольников / Triangle indices, culling and UVT</em></small>
     - [graphics_mesh_draw](#example-embedding-graphics_mesh_draw) — <small><em>C89: текстурный растр треугольников / Textured triangle raster</em></small>
     - [graphics_mesh_project](#example-embedding-graphics_mesh_project) — <small><em>C89: перспектива UVT / UVT projection</em></small>
@@ -1822,6 +1823,17 @@ AS2-исходник использует Point, Matrix и Rectangle: перен
 C89 helpers сравнивают spread-обводки, RGB/linearRGB midpoint и signed interior focal по реальным пикселям; путь и буфер сохраняют владение main.
 
 [К оглавлению](#оглавление).
+
+<a id="example-embedding-graphics_buffers"></a>
+
+#### graphics_buffers
+
+Типизированные буферы собственного треугольника, разметка и загрузка без рисования /
+Typed buffers for an original triangle, layout and uploads without drawing.
+
+**README:** [EN](embedding/graphics_buffers/README.md) / [RU](embedding/graphics_buffers/README.ru.md).
+
+[main.c](embedding/graphics_buffers/main.c) · [Create](../doc/FVM_GRAPHICS_BUFFER_CREATE_TYPED.md) · [Info](../doc/FVM_GRAPHICS_BUFFER_INFO.md) · [Upload](../doc/FVM_GRAPHICS_BUFFER_UPLOAD_ELEMENTS.md).
 
 <a id="example-embedding-graphics_mesh"></a>
 #### graphics_mesh

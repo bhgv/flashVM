@@ -55,6 +55,20 @@ snapshot. Surface configure and context loss invalidate that snapshot.
 CPU retains scalars but rejects depth because no attachment is implemented.
 No drawing support is claimed; clear/present retain their full-surface behavior.
 
+## R14 typed geometry buffers
+
+[Typed creation](FVM_GRAPHICS_BUFFER_CREATE_TYPED.md) records immutable layout:
+1–64 IEEE binary32 components per vertex (4 bytes each) or one uint16 per
+index (2 bytes). The common device registry stores the dimensions, element
+count and format without changing provider ABI.
+[Element upload](FVM_GRAPHICS_BUFFER_UPLOAD_ELEMENTS.md) verifies exact
+packed length and destination bounds before ordinary byte upload, with
+little-endian data supplied by the owner. [Info](FVM_GRAPHICS_BUFFER_INFO.md)
+copies the layout, including for legacy RAW buffers. Tests verify byte
+copies, provider rollback, budget, foreign and expired handles.
+[C90 tutorial](../examples/embedding/graphics_buffers/README.md).
+Guest VertexBuffer3D, IndexBuffer3D and drawing are not connected in this slice.
+
 ## Not implemented yet
 
 The initial [Stage3D CPU binding](AVM2_STAGE3D.md) uses this device for real clear/present/readback.
@@ -75,6 +89,9 @@ command queue yet. R12 remains open.
 - [fvm_graphics_device_clear](FVM_GRAPHICS_DEVICE_CLEAR.md) — Clear the back image only.
 - [fvm_graphics_device_present](FVM_GRAPHICS_DEVICE_PRESENT.md) — Publish the back image for readback.
 - [fvm_graphics_device_readback](FVM_GRAPHICS_DEVICE_READBACK.md) — Copy the presented front surface into host memory.
+- [fvm_graphics_buffer_create_typed](FVM_GRAPHICS_BUFFER_CREATE_TYPED.md) — Create a typed geometry buffer.
+- [fvm_graphics_buffer_info](FVM_GRAPHICS_BUFFER_INFO.md) — Copy immutable layout.
+- [fvm_graphics_buffer_upload_elements](FVM_GRAPHICS_BUFFER_UPLOAD_ELEMENTS.md) — Upload a whole-element range.
 - [fvm_graphics_buffer_create](FVM_GRAPHICS_BUFFER_CREATE.md) — Create a zero-filled native buffer with a non-reused token.
 - [fvm_graphics_buffer_upload](FVM_GRAPHICS_BUFFER_UPLOAD.md) — Copy a validated byte range into an existing buffer.
 - [fvm_graphics_buffer_dispose](FVM_GRAPHICS_BUFFER_DISPOSE.md) — Release a same-device buffer once.
@@ -97,8 +114,11 @@ Source line links describe the current checkout, including in historical notes.
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
 | `fvm_graphics_buffer_create` | function | [include/flashvm/graphics_device.h:149](../include/flashvm/graphics_device.h#L149) |
+| `fvm_graphics_buffer_create_typed` | function | [include/flashvm/graphics_buffer.h:47](../include/flashvm/graphics_buffer.h#L47) |
 | `fvm_graphics_buffer_dispose` | function | [include/flashvm/graphics_device.h:160](../include/flashvm/graphics_device.h#L160) |
+| `fvm_graphics_buffer_info` | function | [include/flashvm/graphics_buffer.h:55](../include/flashvm/graphics_buffer.h#L55) |
 | `fvm_graphics_buffer_upload` | function | [include/flashvm/graphics_device.h:154](../include/flashvm/graphics_device.h#L154) |
+| `fvm_graphics_buffer_upload_elements` | function | [include/flashvm/graphics_buffer.h:69](../include/flashvm/graphics_buffer.h#L69) |
 | `fvm_graphics_device_clear` | function | [include/flashvm/graphics_device.h:134](../include/flashvm/graphics_device.h#L134) |
 | `fvm_graphics_device_config_init` | function | [include/flashvm/graphics_device.h:95](../include/flashvm/graphics_device.h#L95) |
 | `fvm_graphics_device_configure` | function | [include/flashvm/graphics_device.h:128](../include/flashvm/graphics_device.h#L128) |

@@ -4,6 +4,14 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2681 — R14 · Typed geometry-buffer layout
+
+[API](FVM_GRAPHICS_BUFFER_CREATE_TYPED.md) · [C90 tutorial](../examples/embedding/graphics_buffers/README.md).
+Common C registry stores immutable float32 vertex and uint16 index formats,
+element strides and buffer sizes. Checked element upload and info preserve
+the old provider ABI and RAW buffers. AS3 binding, textures, programs and
+drawing remain open.
+
 ## 0.2680 — R13 · Initial software Context3D
 
 [API](AVM2_STAGE3D.md) · [Tutorial](../examples/actionscript/swf13_stage3d/README.md).

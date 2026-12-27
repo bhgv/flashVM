@@ -2,6 +2,7 @@
 
 [Графическое устройство: C ABI R12](../flashVM/doc/GRAPHICS_DEVICE.ru.md) · [Пример](../flashVM/examples/embedding/graphics_device/README.ru.md).
 [Пакет команд графического устройства](../flashVM/doc/FVM_GRAPHICS_DEVICE_SUBMIT.ru.md).
+[Типизированные графические буферы](../flashVM/doc/FVM_GRAPHICS_BUFFER_CREATE_TYPED.ru.md) · [Учебный пример](../flashVM/examples/embedding/graphics_buffers/README.ru.md).
 [Stage3D и Context3D](../flashVM/doc/AVM2_STAGE3D.ru.md) · [Учебный пример](../flashVM/examples/actionscript/swf13_stage3d/README.ru.md) · [Info](../flashVM/doc/FVM_STAGE3D_INFO.ru.md) · [Readback](../flashVM/doc/FVM_STAGE3D_READBACK.ru.md).
 [Состояние pipeline](../flashVM/doc/FVM_GRAPHICS_DEVICE_SET_PIPELINE.ru.md).
 [MovieClip.isPlaying и кубический GraphicsPath FP11.0](../flashVM/doc/AVM2_TIMELINE_PATHS.ru.md) · [Пример](../flashVM/examples/actionscript/swf13_timeline_paths/README.ru.md).
