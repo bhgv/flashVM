@@ -30,6 +30,8 @@ FVM_Result fvm_pbj_number_grid_run(const FVM_PbjFloatPlan *plan,
 
 Библиотека flashvm, C90/C++98, с v0.2604. [Контракт сетки](PBJ_GRID.ru.md).
 
+[Порционный вызов](FVM_PBJ_NUMBER_GRID_RUN_RANGE.ru.md) сохраняет абсолютную геометрию и позиции записи.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

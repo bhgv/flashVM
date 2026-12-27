@@ -13,7 +13,7 @@ has no work to cancel. The [ShaderEvent class](AVM2_SWF10_SHADER_EVENT.md) can b
 
 The original private ShaderData bytes feed the same C record decoder,
 [numeric plan](PBJ_NUMBER_PLAN.md) and
-[fvm_pbj_number_grid_run](FVM_PBJ_NUMBER_GRID_RUN.md) used by C hosts. A job that declares textures also uses the [sampled plan and grid](PBJ_SAMPLE_PLAN.md).
+[fvm_pbj_number_grid_run_range](FVM_PBJ_NUMBER_GRID_RUN_RANGE.md) used by C hosts. A job that declares textures also uses the [sampled plan and grid](PBJ_SAMPLE_PLAN.md).
 The job packs input cells in declaration order. Float1–4 and integer/bool
 1–4 consume their declared number of numeric Array cells. A matrix2x2/3x3/4x4
 consumes 4/9/16 cells in column-major order; see the [matrix tutorial](../examples/actionscript/swf10_shader_matrix/README.md). Missing own cells and short arrays supply zero; extra cells are ignored. Integer/bool numbers in the signed16 range truncate toward zero. Nonfinite, nonnumeric or out-of-range cells fail. Replacing/removing the ShaderParameter descriptor, or null/undefined in its value, uses the original defaultValue metadata or zero, not the replacement dynamic property. See the [numeric conversion contract](PBJ_NUMBER_PLAN.md). The hidden _OutCoord input, when
@@ -25,6 +25,8 @@ The common execution-work budget is charged per sample and decoded
 operation. An invalid parameter, cancellation/limit or numerical failure
 does not publish partial target contents. The same native service is
 called from interpreted and JIT-compiled ABC.
+
+Preparation is separate from execution: the [native execution state](../src/avm2/shader_grid_execution.cpp) owns the C plan, uniform and texture snapshots and private output, without retaining managed references. Synchronous ShaderJob and ShaderFilter run slices of at most 64 samples in the same work budget and publish only the complete successful result. Owner scheduling, cross-tick progress, cancellation and asynchronous events are not enabled yet.
 
 ## Output
 
@@ -63,5 +65,5 @@ Source line links describe the current checkout, including in historical notes.
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
 | `fvm_pbj_float_rgba8` | function | [include/flashvm/pbj_rgba.h:26](../include/flashvm/pbj_rgba.h#L26) |
-| `fvm_pbj_number_grid_run` | function | [include/flashvm/pbj_number_plan.h:47](../include/flashvm/pbj_number_plan.h#L47) |
+| `fvm_pbj_number_grid_run_range` | function | [include/flashvm/pbj_number_plan.h:68](../include/flashvm/pbj_number_plan.h#L68) |
 <!-- source-links:end -->

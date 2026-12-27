@@ -211,6 +211,12 @@ int main(void)
         poll, input, &completed) == FVM_ERROR && completed == 2 &&
         out[0] == 1 && out[4] == 1 && out[3] == 0.5f && out[7] == 1.5f &&
         out[8] == 99 && out[11] == 99, "grid snapshot, coordinate, cancellation");
+    input[0] = 16777217.0;
+    check(fvm_pbj_number_grid_run_range(plan, &grid, input, 5, completed, 1,
+        NULL, NULL, out, 12, NULL, NULL, &completed) == FVM_OK &&
+        completed == 3 && out[8] == 1 && out[9] == 1 && out[10] == -2 &&
+        out[11] == 2.5f && out[3] == 0.5f && out[7] == 1.5f,
+        "resume exact mixed numeric input");
     fvm_pbj_float_plan_destroy(plan);
 
     bad_declaration(b, size, 9, 0, "integer type with float bank");

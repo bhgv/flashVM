@@ -5,7 +5,7 @@
 #include <stdio.h>
 #include <string.h>
 #include <float.h>
-#include "flashvm/pbj_grid.h"
+#include "flashvm/pbj_number_plan.h"
 
 #define GRID_MOV 0x1d  /* EN: MOV opcode; RU: копирование. */
 #define GRID_RG 12     /* EN: Two written channels; RU: два канала записи. */
@@ -38,10 +38,12 @@ static size_t declare(unsigned char *dst, size_t pos, int output, unsigned int r
 }
 
 
-/* EN: Create independent plan copying the two input channels to output.
- * RU: Создать независимый план копирования двух входных каналов на выход.
+/* EN: Create a plan copying the two coordinate channels, or sampling texture
+ * index 7 when sampled is nonzero.
+ * RU: Создать план копирования двух координат либо выборки текстуры
+ * с индексом 7 при ненулевом sampled.
  */
-static FVM_PbjFloatPlan *make_plan(void)
+static FVM_PbjFloatPlan *make_plan(int sampled)
 {
     unsigned char data[80];
     size_t pos;
@@ -56,18 +58,25 @@ static FVM_PbjFloatPlan *make_plan(void)
     pos += 3;
     pos = declare(data, pos, 0, 0, "coordinates");
     pos = declare(data, pos, 1, 1, "output");
-    data[pos++] = GRID_MOV;
+    if (sampled) {
+        data[pos++] = FVM_PBJ_OP_TEXTURE;
+        data[pos++] = 7;
+        data[pos++] = 2;
+        memcpy(data + pos, "texture", 8);
+        pos += 8;
+    }
+    data[pos++] = sampled ? FVM_PBJ_OP_SAMPLE_NEAREST : GRID_MOV;
     data[pos++] = 1;
     data[pos++] = 0;
     data[pos++] = (GRID_RG << 4) | 1;
     data[pos++] = 0;
     data[pos++] = 0;
     data[pos++] = 0x10;
-    data[pos++] = 0;
+    data[pos++] = sampled ? 7 : 0;
     program = NULL;
     plan = NULL;
     if (fvm_pbj_open(data, pos, &program, NULL) == FVM_OK) {
-        if (fvm_pbj_float_plan_create(program, &plan, &info) != FVM_OK) {
+        if (fvm_pbj_number_plan_create(program, sampled, &plan, &info) != FVM_OK) {
             plan = NULL;
         }
     }
@@ -99,6 +108,113 @@ static void reset(float *output, size_t n)
 }
 
 
+/* EN: Check disjoint intervals, absolute poll index, resume and admission.
+ * RU: Проверить раздельные интервалы, абсолютный индекс опроса, продолжение и допуск.
+ */
+static int range_cases(const FVM_PbjFloatPlan *plan, FVM_PbjFloatGrid *grid)
+{
+    double input[2] = {0, 0};
+    float out[8];
+    float full[8];
+    size_t next;
+    size_t limit;
+    int ok;
+
+    reset(out, 8);
+    next = 99;
+    ok = check(fvm_pbj_number_grid_run(plan, grid, input, 2, NULL, NULL,
+        full, 8, NULL, NULL, NULL) == FVM_OK, "whole grid baseline");
+    limit = 2;
+    ok = check(fvm_pbj_number_grid_run_range(plan, grid, input, 2, 1, 2,
+        NULL, NULL, out, 8, stop, &limit, &next) == FVM_ERROR && next == 2 &&
+        out[0] == -9 && out[1] == -9 && out[2] == 1.5f && out[3] == 0.5f &&
+        out[4] == -9 && out[7] == -9, "absolute poll stops within interval") && ok;
+    ok = check(fvm_pbj_number_grid_run_range(plan, grid, input, 2, next, 2,
+        NULL, NULL, out, 8, NULL, NULL, &next) == FVM_OK && next == 4 &&
+        out[0] == -9 && out[4] == 0.5f && out[5] == 1.5f &&
+        out[6] == 1.5f && out[7] == 1.5f, "resume across row with absolute coordinates") && ok;
+    ok = check(fvm_pbj_number_grid_run_range(plan, grid, input, 2, 0, 1,
+        NULL, NULL, out, 8, NULL, NULL, NULL) == FVM_OK &&
+        memcmp(out, full, sizeof(out)) == 0, "disjoint intervals equal complete run") && ok;
+    ok = check(fvm_pbj_number_grid_run_range(plan, grid, input, 2, 4, 0,
+        NULL, NULL, out, 8, stop, &limit, &next) == FVM_OK && next == 4 &&
+        memcmp(out, full, sizeof(out)) == 0, "empty terminal range does not poll") && ok;
+    next = 99;
+    ok = check(fvm_pbj_number_grid_run_range(plan, grid, input, 2, 5, 0,
+        NULL, NULL, out, 8, NULL, NULL, &next) == FVM_INVALID_ARGUMENT && next == 99 &&
+        memcmp(out, full, sizeof(out)) == 0, "invalid first rejection") && ok;
+    ok = check(fvm_pbj_number_grid_run_range(plan, grid, input, 2, 1, (size_t)-1,
+        NULL, NULL, out, 8, NULL, NULL, &next) == FVM_INVALID_ARGUMENT && next == 99 &&
+        memcmp(out, full, sizeof(out)) == 0, "range overflow rejection") && ok;
+    ok = check(fvm_pbj_number_grid_run_range(plan, grid, input, 2, 1, 1,
+        NULL, NULL, out, 2, NULL, NULL, &next) == FVM_INVALID_ARGUMENT && next == 99,
+        "range still requires full output capacity") && ok;
+    reset(out, 8);
+    grid->step_x = (double)FLT_MAX * 2.0;
+    ok = check(fvm_pbj_number_grid_run_range(plan, grid, input, 2, 1, 1,
+        NULL, NULL, out, 8, NULL, NULL, &next) == FVM_ERROR && next == 1 &&
+        out[0] == -9 && out[2] == -9 && out[7] == -9,
+        "failure at first requested sample leaves output untouched") && ok;
+    grid->step_x = 1.0;
+    return ok;
+}
+
+
+/* EN: Return coordinates as texture values, fail at the fourth sample if asked.
+ * RU: Вернуть координаты как значения текстуры, при запросе отказать на четвёртом отсчёте.
+ */
+static FVM_Result sample_coordinates(void *opaque, unsigned int image_index,
+    FVM_PbjTextureFilter filter, float x, float y, float *result, size_t count)
+{
+    int *fail;
+
+    fail = (int *)opaque;
+    if (image_index != 7 || count != 2 || filter != FVM_PBJ_TEXTURE_NEAREST ||
+        (*fail && x == 1.5f && y == 1.5f)) {
+        return FVM_NOT_FOUND;
+    }
+    result[0] = x;
+    result[1] = y;
+    return FVM_OK;
+}
+
+
+/* EN: Exercise sampled range and callback failure; no later sample is written.
+ * RU: Проверить текстурный интервал и отказ выборки; дальнейшие отсчёты не записываются.
+ */
+static int sampled_ranges(FVM_PbjFloatGrid *grid)
+{
+    FVM_PbjFloatPlan *plan;
+    double input[2] = {0, 0};
+    float out[8];
+    int fail;
+    size_t next;
+    int ok;
+
+    plan = make_plan(1);
+    if (!check(plan != NULL, "compile texture range plan")) {
+        return 0;
+    }
+    reset(out, 8);
+    next = 99;
+    fail = 1;
+    ok = check(fvm_pbj_number_grid_run_range(plan, grid, input, 2, 2, 2,
+        NULL, NULL, out, 8, NULL, NULL, &next) == FVM_UNSUPPORTED && next == 99,
+        "textured range requires callback");
+    ok = check(fvm_pbj_number_grid_run_range(plan, grid, input, 2, 2, 2,
+        sample_coordinates, &fail, out, 8, NULL, NULL, &next) == FVM_NOT_FOUND &&
+        next == 3 && out[0] == -9 && out[3] == -9 && out[4] == 0.5f &&
+        out[5] == 1.5f && out[6] == -9 && out[7] == -9, "sample callback failure") && ok;
+    fail = 0;
+    ok = check(fvm_pbj_number_grid_run_range(plan, grid, input, 2, next, 1,
+        sample_coordinates, &fail, out, 8, NULL, NULL, &next) == FVM_OK &&
+        next == 4 && out[6] == 1.5f && out[7] == 1.5f && out[0] == -9,
+        "resume after callback failure with stable inputs") && ok;
+    fvm_pbj_float_plan_destroy(plan);
+    return ok;
+}
+
+
 /* EN: Compare grid ordering, exact completed count and untouched suffix.
  * RU: Сверить порядок сетки, точное число завершённых и неизменный остаток.
  */
@@ -112,7 +228,7 @@ int main(void)
     size_t limit;
     int ok;
 
-    plan = make_plan();
+    plan = make_plan(0);
     if (!check(plan != NULL, "compile copy")) {
         return 1;
     }
@@ -166,9 +282,12 @@ int main(void)
         NULL, NULL, &completed) == FVM_ERROR && completed == 1 &&
         output[0] == 0.5f && output[1] == 0.5f && output[2] == -9.0f,
         "coordinate overflow leaves failing sample unchanged") && ok;
+    grid.step_x = 1.0;
+    ok = range_cases(plan, &grid) && ok;
+    ok = sampled_ranges(&grid) && ok;
     fvm_pbj_float_plan_destroy(plan);
     if (ok) {
-        puts("PBJ grid coordinates, overlap, cancellation and overflow passed");
+        puts("PBJ grid coordinates, overlap, cancellation, ranges and overflow passed");
     }
     return ok ? 0 : 1;
 }

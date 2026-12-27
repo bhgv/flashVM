@@ -7,6 +7,7 @@ The [C90 header](../include/flashvm/pbj_number_plan.h) extends the same immutabl
 - [fvm_pbj_number_plan_create](FVM_PBJ_NUMBER_PLAN_CREATE.md): admits float, matrices and int/bool 1–4 inputs; textures only when sampled != 0. Int/bool require bank bit 0x8000 and the matching lane mask. Declarations must not overlap within a bank; identical indices in different banks are allowed. Output remains float/vector.
 - [fvm_pbj_number_plan_run](FVM_PBJ_NUMBER_PLAN_RUN.md): double preserves signed32 exactly. Reject nonfinite, fractional or out-of-range integers before conversion. Bool retains its raw integer; float within binary32 range is rounded. Publish output only on success.
 - [fvm_pbj_number_grid_run](FVM_PBJ_NUMBER_GRID_RUN.md): common traversal, input snapshot, float-only coordinate cells, work poll and sample callback. Failed samples and tail remain unmodified; completed identifies finished samples.
+- [fvm_pbj_number_grid_run_range](FVM_PBJ_NUMBER_GRID_RUN_RANGE.md): bounded interval in the same full grid for cooperative execution with absolute next index.
 - Legacy float constructors still reject integer inputs; legacy runners reject such plans. Release with [fvm_pbj_float_plan_destroy](FVM_PBJ_FLOAT_PLAN_DESTROY.md).
 
 At the AS3 boundary, finite numeric int/bool cells in the signed16 range truncate toward zero; bool retains the resulting raw integer. Empty/short Arrays and absent own elements supply zero; excess cells are ignored. A replaced or absent ShaderParameter descriptor uses the original metadata (or zero), not its replacement value. Null/undefined in the descriptor's value still restores metadata in FlashVM. Explicit nonnumeric cells, nonfinite and out-of-range values are rejected, without changing the ShaderJob target. The C host still requires exact signed32; the conversion is only at the AS3 boundary. Null-value and out-of-range historical behavior remain to be verified.
@@ -28,6 +29,7 @@ Source line links describe the current checkout, including in historical notes.
 | --- | --- | --- |
 | `fvm_pbj_float_plan_destroy` | function | [include/flashvm/pbj_float.h:65](../include/flashvm/pbj_float.h#L65) |
 | `fvm_pbj_number_grid_run` | function | [include/flashvm/pbj_number_plan.h:47](../include/flashvm/pbj_number_plan.h#L47) |
+| `fvm_pbj_number_grid_run_range` | function | [include/flashvm/pbj_number_plan.h:68](../include/flashvm/pbj_number_plan.h#L68) |
 | `fvm_pbj_number_plan_create` | function | [include/flashvm/pbj_number_plan.h:22](../include/flashvm/pbj_number_plan.h#L22) |
 | `fvm_pbj_number_plan_run` | function | [include/flashvm/pbj_number_plan.h:37](../include/flashvm/pbj_number_plan.h#L37) |
 <!-- source-links:end -->

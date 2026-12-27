@@ -10,3 +10,6 @@ wide 4 3 24 96 true
 wide-padding 1 12 24 96 true
 padding-error false 2004 2 91 92
 padding-error true 2004 2 91 92
+wide-padding 1 75 150 600 true
+late-error 2004 2 91 92
+late-retry 130 0.5 0.25 0.5

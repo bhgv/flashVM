@@ -14,38 +14,6 @@ namespace fvm_avm2
 namespace
 {
 using namespace fvm_movieclip_storage;
-
-
-/* EN: Charge the same active native budget per sample and decoded operation.
- * RU: Учитывать отсчёт и декодированные команды в едином нативном бюджете. */
-struct Poll
-{
-    FVM_ExecutionWorkScope &work;
-    size_t operations;
-    bool stopped;
-
-    Poll(FVM_ExecutionWorkScope &scope, size_t count) : work(scope), operations(count), stopped(false)
-    {
-    }
-};
-
-
-/* EN: Report cancellation or budget failure before committing a sample.
- * RU: Сообщить об отмене или исчерпании бюджета до записи отсчёта. */
-FVM_Result poll(void *opaque, size_t, size_t)
-{
-    Poll &state = *static_cast<Poll *>(opaque);
-    for (size_t i = 0; i <= state.operations; ++i)
-    {
-        const FVM_Result status = state.work.step();
-        if (status != FVM_OK)
-        {
-            state.stopped = true;
-            return status;
-        }
-    }
-    return FVM_OK;
-}
 }
 
 
@@ -116,13 +84,14 @@ FVM_Result ShaderGrid::cell_count(const FVM_PbjFloatGrid &grid, size_t limit, si
 
 
 /* EN/RU: See shader_grid.hpp. / См. shader_grid.hpp. */
-FVM_Result ShaderGrid::run(FVM_ExecutionWorkScope &work, FVM_PbjFloatGrid &grid,
-    size_t target_bytes, const FVM_BitmapState *source, fvm_detail::vector<float> &output)
+FVM_Result ShaderGrid::prepare(FVM_ExecutionWorkScope &work, FVM_PbjFloatGrid &grid,
+    size_t target_bytes, const FVM_BitmapState *source, ShaderGridExecution &execution)
 {
-    if (!data_)
+    if (!data_ || !plan_ || execution.attempted_)
     {
         return FVM_INVALID_ARGUMENT;
     }
+    execution.attempted_ = true;
     const size_t limit = byte_array_limit(data_->owner);
     size_t count = 0;
     FVM_Result status = cell_count(grid, limit, count);
@@ -135,14 +104,13 @@ FVM_Result ShaderGrid::run(FVM_ExecutionWorkScope &work, FVM_PbjFloatGrid &grid,
     {
         return FVM_OUT_OF_MEMORY;
     }
-    double inputs[FVM_PBJ_FLOAT_INPUTS];
-    status = gather_shader_uniforms(*data_, program_, info_, work, grid, inputs);
+    status = gather_shader_uniforms(*data_, program_, info_, work, grid, execution.input_);
     if (status != FVM_OK)
     {
         return status;
     }
-    ShaderTextures textures;
-    status = textures.prepare(*data_, program_, plan_, work, limit - bytes - target_bytes, source);
+    status = execution.textures_.prepare(*data_, program_, plan_, work,
+        limit - bytes - target_bytes, source);
     if (status != FVM_OK)
     {
         return status;
@@ -152,18 +120,34 @@ FVM_Result ShaderGrid::run(FVM_ExecutionWorkScope &work, FVM_PbjFloatGrid &grid,
     {
         return status;
     }
-    fvm_detail::vector<float> staged(count);
-    Poll state(work, info_.operation_count);
-    status = fvm_pbj_number_grid_run(plan_, &grid, inputs, info_.input_count,
-        ShaderTextures::sample, &textures, staged.begin(), staged.size(), poll, &state, 0);
-    if (status == FVM_ERROR && !state.stopped)
+    execution.output_.resize(count);
+    execution.info_ = info_;
+    execution.grid_ = grid;
+    execution.total_ = grid.width * grid.height;
+    execution.plan_ = plan_;
+    execution.status_ = FVM_OK;
+    plan_ = 0;
+    fvm_pbj_close(program_);
+    program_ = 0;
+    data_ = 0;
+    return FVM_OK;
+}
+
+
+/* EN/RU: See shader_grid.hpp. / См. shader_grid.hpp. */
+FVM_Result ShaderGrid::run(FVM_ExecutionWorkScope &work, FVM_PbjFloatGrid &grid,
+    size_t target_bytes, const FVM_BitmapState *source, fvm_detail::vector<float> &output)
+{
+    ShaderGridExecution execution;
+    FVM_Result status = prepare(work, grid, target_bytes, source, execution);
+    /* EN: Synchronous calls use the identical resumable engine, preserving the
+     * one caller-owned work scope and private staging across slices.
+     * RU: Синхронный вызов использует тот же возобновляемый исполнитель,
+     * сохраняя один бюджет вызывающего и частный буфер между порциями. */
+    while (status == FVM_OK && execution.remaining())
     {
-        return FVM_INVALID_ARGUMENT;
+        status = execution.advance(work, 64);
     }
-    if (status == FVM_OK)
-    {
-        output.swap(staged);
-    }
-    return status;
+    return status == FVM_OK ? execution.take(output) : status;
 }
 }

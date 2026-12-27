@@ -4,6 +4,35 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2611 — R08 · Bounded grid ranges and detached execution
+
+The new [fvm_pbj_number_grid_run_range](FVM_PBJ_NUMBER_GRID_RUN_RANGE.md)
+is the same C90 traversal with exact first/count bounds, absolute sample
+and output indices, and one input snapshot per call. It supports textures,
+mixed numeric plans, cancellation, empty intervals and transactional
+per-sample failure. Independent intervals reproduce the whole grid,
+including cross-row coordinates. The [C tutorial](../examples/embedding/pbj_grid/README.md)
+demonstrates resume without an intermediate output copy.
+
+ShaderGrid now transfers plan ownership into a [detached native execution](../src/avm2/shader_grid_execution.cpp)
+with copied uniforms, texture snapshots and private output. Synchronous
+ShaderJob and ShaderFilter use 64-sample slices under the same work budget.
+The [new C++ regression](../tests/avm2_shader_grid_execution.cpp) changes
+the managed source after preparation, collects original managed objects,
+resumes after another GC, and confirms the snapshot and one-time output
+transfer. The expanded [AS3 texture tutorial](../examples/actionscript/swf10_shader_texture/README.md)
+tests 150 samples across slice boundaries and an RCP error at sample 70;
+the target remains unchanged and a corrected rerun succeeds. 62 native
+JIT entries per ASC mode, both modes pass. No AS scheduler or async event
+delivery is claimed yet; next work is the owner-managed job queue and
+event/cancel lifecycle.
+
+[0.2610 native and publication checks](https://github.com/bhgv/flashVM/actions/runs/52036509908)
+passed, including all four original output-channel fixtures, ARM64
+CMake 3.10.3 and all strict C90 sanitizer suites. Verified
+[master 1390c5b09](https://github.com/bhgv/flashVM/commit/1390c5b09569415286db6c7aeb3f1ec570511d9b).
+No binary outputs tracked.
+
 ## 0.2610 — R08 · Historical scalar PBJ output channels
 
 The common C90 [padding analysis](../src/capi/pbj_float_padding.c)
@@ -2049,6 +2078,7 @@ Source line links describe the current checkout, including in historical notes.
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `FVM_NOT_FOUND` | enum constant | [include/flashvm/flashvm.h:49](../include/flashvm/flashvm.h#L49) |
 | `fvm_pbj_float_rgba8` | function | [include/flashvm/pbj_rgba.h:26](../include/flashvm/pbj_rgba.h#L26) |
+| `fvm_pbj_number_grid_run_range` | function | [include/flashvm/pbj_number_plan.h:68](../include/flashvm/pbj_number_plan.h#L68) |
 | `fvm_pbj_open` | function | [include/flashvm/pbj.h:70](../include/flashvm/pbj.h#L70) |
 | `fvm_scene3d_clip_get_pose` | function | [include/flashvm/scene3d.h:134](../include/flashvm/scene3d.h#L134) |
 | `fvm_scene3d_clip_relative_pose` | function | [include/flashvm/scene3d.h:362](../include/flashvm/scene3d.h#L362) |

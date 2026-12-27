@@ -13,7 +13,7 @@
 
 Исходные закрытые байты ShaderData подаются в общий C-декодер записей,
 [числовой план](PBJ_NUMBER_PLAN.ru.md) и
-[fvm_pbj_number_grid_run](FVM_PBJ_NUMBER_GRID_RUN.ru.md), как и для C-хостов. Для задания с объявленными текстурами используется также [текстурный план и сетка](PBJ_SAMPLE_PLAN.ru.md).
+[fvm_pbj_number_grid_run_range](FVM_PBJ_NUMBER_GRID_RUN_RANGE.ru.md), как и для C-хостов. Для задания с объявленными текстурами используется также [текстурный план и сетка](PBJ_SAMPLE_PLAN.ru.md).
 Задание упаковывает входы в порядке объявлений. Входы float1–4 и
 int/bool 1–4 читают объявленное число числовых ячеек Array.
 Вход matrix2x2/3x3/4x4 читает 4/9/16 ячеек по столбцам; см. [матричный туториал](../examples/actionscript/swf10_shader_matrix/README.ru.md). Отсутствующие собственные ячейки и короткие массивы дополняются нулями; лишние ячейки игнорируются. Числа int/bool в диапазоне signed16 усекаются к нулю. Неконечные, нечисловые и выходящие за диапазон ячейки отклоняются. Замена/удаление дескриптора ShaderParameter либо null/undefined в его value использует исходные метаданные defaultValue или ноль, не заменившее его динамическое свойство. См. [контракт числовых преобразований](PBJ_NUMBER_PLAN.ru.md).
@@ -26,6 +26,8 @@ int/bool 1–4 читают объявленное число числовых �
 команды. Неверный параметр, отмена/лимит или числовая ошибка не
 публикуют частичный результат. Интерпретируемый и JIT-компилированный
 ABC вызывают одну нативную службу.
+
+Подготовка отделена от исполнения: [нативный исполнитель](../src/avm2/shader_grid_execution.cpp) владеет C-планом, снимками параметров и текстур, частным выходом, не удерживая управляемых ссылок. Синхронные ShaderJob и ShaderFilter исполняют порциями по максимум 64 отсчёта в том же бюджете работы и публикуют только весь успешный результат. Планировщик владельца, прогресс между тиком, отмена и асинхронные события ещё не включены.
 
 ## Выход
 
@@ -64,5 +66,5 @@ Source line links describe the current checkout, including in historical notes.
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
 | `fvm_pbj_float_rgba8` | function | [include/flashvm/pbj_rgba.h:26](../include/flashvm/pbj_rgba.h#L26) |
-| `fvm_pbj_number_grid_run` | function | [include/flashvm/pbj_number_plan.h:47](../include/flashvm/pbj_number_plan.h#L47) |
+| `fvm_pbj_number_grid_run_range` | function | [include/flashvm/pbj_number_plan.h:68](../include/flashvm/pbj_number_plan.h#L68) |
 <!-- source-links:end -->

@@ -30,6 +30,8 @@ FVM_Result fvm_pbj_number_grid_run(const FVM_PbjFloatPlan *plan,
 
 Library: flashvm, C90/C++98, since v0.2604. [Grid contract](PBJ_GRID.md).
 
+[Range execution](FVM_PBJ_NUMBER_GRID_RUN_RANGE.md) retains the full geometry and absolute output positions.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

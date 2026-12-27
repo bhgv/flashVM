@@ -7,6 +7,7 @@
 - [fvm_pbj_number_plan_create](FVM_PBJ_NUMBER_PLAN_CREATE.ru.md): разрешает float, матрицы и int/bool 1–4 как входы; текстуры только при sampled != 0. Для int/bool нужен бит банка 0x8000 и соответствующая маска каналов. Объявления не пересекаются внутри банка; один индекс допустим в разных банках. Выход остаётся float-вектором.
 - [fvm_pbj_number_plan_run](FVM_PBJ_NUMBER_PLAN_RUN.ru.md): double точно хранит signed32. Неконечные/дробные/выходящие за диапазон целые отклоняются до преобразования. Сырой bool сохраняется целым; float в диапазоне binary32 округляется. Выход записывается только при успехе.
 - [fvm_pbj_number_grid_run](FVM_PBJ_NUMBER_GRID_RUN.ru.md): единый обход сетки, снимок входов, координаты только во float-банке, опрос и функция выборки. При отказе отсчёта сохраняется его выход и хвост; completed указывает число завершённых отсчётов.
+- [fvm_pbj_number_grid_run_range](FVM_PBJ_NUMBER_GRID_RUN_RANGE.ru.md): ограниченный интервал общей сетки для кооперативного исполнения с абсолютным следующим индексом.
 - Старые float-конструкторы по-прежнему не принимают целые входы; старые исполнители отвергают такой план. Освобождение прежним [fvm_pbj_float_plan_destroy](FVM_PBJ_FLOAT_PLAN_DESTROY.ru.md).
 
 На границе AS3 конечные числовые ячейки int/bool в диапазоне signed16 усекаются к нулю; bool сохраняет полученное сырое целое. Пустой/короткий Array и отсутствующие собственные элементы дополняются нулём; лишние ячейки игнорируются. Замена или отсутствие дескриптора ShaderParameter использует исходные метаданные (или ноль), а не заменившее его значение. Null/undefined в value самого дескриптора пока восстанавливает метаданные во FlashVM. Явные нечисловые ячейки, неконечные и выходящие за диапазон значения отклоняются без изменения цели ShaderJob. C-хост по-прежнему требует точных signed32; преобразование происходит только на границе AS3. Историческое поведение null-value и выхода за диапазон ещё требует проверки.
@@ -28,6 +29,7 @@ Source line links describe the current checkout, including in historical notes.
 | --- | --- | --- |
 | `fvm_pbj_float_plan_destroy` | function | [include/flashvm/pbj_float.h:65](../include/flashvm/pbj_float.h#L65) |
 | `fvm_pbj_number_grid_run` | function | [include/flashvm/pbj_number_plan.h:47](../include/flashvm/pbj_number_plan.h#L47) |
+| `fvm_pbj_number_grid_run_range` | function | [include/flashvm/pbj_number_plan.h:68](../include/flashvm/pbj_number_plan.h#L68) |
 | `fvm_pbj_number_plan_create` | function | [include/flashvm/pbj_number_plan.h:22](../include/flashvm/pbj_number_plan.h#L22) |
 | `fvm_pbj_number_plan_run` | function | [include/flashvm/pbj_number_plan.h:37](../include/flashvm/pbj_number_plan.h#L37) |
 <!-- source-links:end -->

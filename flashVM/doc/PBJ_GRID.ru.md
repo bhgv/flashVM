@@ -35,6 +35,10 @@
 Для конечных RGB/RGBA-целей см. [общее преобразование в RGBA8](FVM_PBJ_FLOAT_RGBA8.ru.md).
 [Текстурное расширение](PBJ_SAMPLE_PLAN.ru.md).
 
+## Исполнение порциями
+
+[fvm_pbj_number_grid_run_range](FVM_PBJ_NUMBER_GRID_RUN_RANGE.ru.md) исполняет точный интервал с абсолютного индекса и принимает весь массив выхода. Например, для 130 отсчётов вызовы first/count = 0/64, 64/64, 128/2 дают тот же результат, что единый вызов. Сохраняйте неизменные входы и снимки текстур; completed указывает следующий абсолютный индекс. При ошибке отбросьте частный буфер, если нужна транзакция всего задания. Это основа кооперативного планировщика, но сама функция не создаёт асинхронных событий. Тесты сверяют переход строки, отмену, пустой и неверный интервалы, ошибку выборки и точные целые входы.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 
@@ -45,4 +49,5 @@ Source line links describe the current checkout, including in historical notes.
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
 | `fvm_pbj_float_plan_create` | function | [include/flashvm/pbj_float.h:43](../include/flashvm/pbj_float.h#L43) |
+| `fvm_pbj_number_grid_run_range` | function | [include/flashvm/pbj_number_plan.h:68](../include/flashvm/pbj_number_plan.h#L68) |
 <!-- source-links:end -->

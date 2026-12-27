@@ -4,7 +4,7 @@
  */
 #include <stdio.h>
 #include <string.h>
-#include "flashvm/pbj_grid.h"
+#include "flashvm/pbj_number_plan.h"
 
 
 /* EN: Build version-1 PBJ and run a constant sample four times.
@@ -19,6 +19,7 @@ int main(void)
     FVM_PbjFloatInfo info;
     FVM_PbjFloatGrid grid;
     float output[4];
+    float ranged[4] = {-1, -1, -1, -1};
     FVM_Result status;
     size_t samples;
 
@@ -61,10 +62,26 @@ int main(void)
         status = fvm_pbj_float_grid_run(plan, &grid, NULL, 0, output, 4,
             NULL, NULL, &samples);
     }
+    if (status == FVM_OK && samples == 4) {
+        /* EN: First half only, with unchanged suffix.
+         * RU: Только первая половина с неизменным остатком. */
+        status = fvm_pbj_number_grid_run_range(plan, &grid, NULL, 0,
+            0, 2, NULL, NULL, ranged, 4, NULL, NULL, &samples);
+        if (status == FVM_OK && (samples != 2 || ranged[2] != -1 || ranged[3] != -1)) {
+            status = FVM_ERROR;
+        }
+    }
+    if (status == FVM_OK && samples == 2) {
+        /* EN: Resume at the absolute index using the same full buffer.
+         * RU: Продолжить с абсолютного индекса в том же полном буфере. */
+        status = fvm_pbj_number_grid_run_range(plan, &grid, NULL, 0,
+            samples, 2, NULL, NULL, ranged, 4, NULL, NULL, &samples);
+    }
     fvm_pbj_float_plan_destroy(plan);
-    if (status != FVM_OK || samples != 4) {
+    if (status != FVM_OK || samples != 4 || memcmp(output, ranged, sizeof(output)) != 0) {
         return 1;
     }
     printf("PBJ grid: %.1f %.1f %.1f %.1f\n", output[0], output[1], output[2], output[3]);
+    printf("PBJ range: %.1f %.1f %.1f %.1f\n", ranged[0], ranged[1], ranged[2], ranged[3]);
     return 0;
 }

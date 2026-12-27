@@ -98,17 +98,21 @@ package
             verifyWideChannels(1, true);
             verifyPaddingFailure(false);
             verifyPaddingFailure(true);
+            verifyWideChannels(1, true, 75);
+            verifyLateFailure();
         }
 
 
-        // EN: Two rows contain twelve declared cells each. Full RGBA sample
+        // EN: Two rows contain rowCells declared cells each. Full RGBA sample
         // writes and a padded uniform must not expand the public result.
-        // RU: Две строки содержат по двенадцать объявленных ячеек. Записи
+        // RU: Две строки содержат по rowCells объявленных ячеек. Записи
         // выборки RGBA и дополнение параметра не расширяют публичный результат.
-        private function verifyWideChannels(channels:int, physical:Boolean = false):void
+        private function verifyWideChannels(channels:int, physical:Boolean = false,
+            rowCells:int = 12):void
         {
-            var width:int = 12 / channels;
-            var input:Vector.<Number> = new Vector.<Number>(24);
+            var width:int = rowCells / channels;
+            var count:int = rowCells * 2;
+            var input:Vector.<Number> = new Vector.<Number>(count);
             for (var i:int = 0; i < input.length; i++)
             {
                 input[i] = i + 1;
@@ -124,8 +128,8 @@ package
             bytes.endian = Endian.LITTLE_ENDIAN;
             new ShaderJob(shader, vector, width, 2).start(true);
             new ShaderJob(shader, bytes, width, 2).start(true);
-            var correct:Boolean = vector.length == 24 && bytes.length == 96;
-            for (i = 0; i < 24; i++)
+            var correct:Boolean = vector.length == count && bytes.length == count * 4;
+            for (i = 0; i < count; i++)
             {
                 var cell:Number = bytes.readFloat();
                 correct = correct && vector[i] == (i + 1) / 2 && cell == vector[i];
@@ -163,14 +167,50 @@ package
         }
 
 
+        // EN: Fail after the first 64-sample slice, then rerun the same job
+        // with a valid source. No partially computed Vector becomes visible.
+        // RU: Отказать после первой порции из 64 отсчётов, затем повторить
+        // задание с верным источником. Частично вычисленный Vector не виден.
+        private function verifyLateFailure():void
+        {
+            var shader:Shader = new Shader(wideProgram(1, false, false, true));
+            var image:ShaderInput = shader.data.image;
+            image.width = 65;
+            image.height = 2;
+            var source:Vector.<Number> = new Vector.<Number>(130);
+            for (var i:int = 0; i < source.length; i++)
+            {
+                source[i] = 2;
+            }
+            source[70] = 0;
+            image.input = source;
+            var target:Vector.<Number> = new Vector.<Number>(2);
+            target[0] = 91;
+            target[1] = 92;
+            var job:ShaderJob = new ShaderJob(shader, target, 65, 2);
+            try
+            {
+                job.start(true);
+                trace("unexpected-late-success");
+            }
+            catch (e:ArgumentError)
+            {
+                trace("late-error", e.errorID, target.length, target[0], target[1]);
+            }
+            source[70] = 4;
+            job.start(true);
+            trace("late-retry", target.length, target[0], target[70], target[129]);
+        }
+
+
         // EN: Emit a full-width sample; physical selects RGBA division
         // instead of broadcasting the divisor's R lane, expose selects RGBA
-        // output instead of the declared texture width.
+        // output instead of the declared texture width. reciprocal selects RCP(R).
         // RU: Записать полную выборку; physical выбирает деление RGBA
         // вместо размножения R делителя, expose выбирает выход RGBA
-        // вместо объявленной ширины текстуры.
+        // вместо объявленной ширины текстуры; reciprocal выбирает RCP(R).
         private function wideProgram(channels:int, physical:Boolean = false,
-            expose:Boolean = false):ByteArray
+            expose:Boolean = false, reciprocal:Boolean = false):ByteArray
         {
             var b:ByteArray = new ByteArray();
             b.endian = Endian.LITTLE_ENDIAN;
@@ -190,10 +230,10 @@ package
             b.writeShort(0);
             b.writeByte(0x10);
             b.writeByte(7);
-            b.writeByte(0x05);
+            b.writeByte(reciprocal ? 0x04 : 0x05);
             b.writeShort(2);
-            b.writeByte(0xf3);
-            b.writeShort(1);
+            b.writeByte(reciprocal ? 0x80 : 0xf3);
+            b.writeShort(reciprocal ? 2 : 1);
             b.writeByte(physical ? 0x1b : 0);
             b.writeByte(0);
             return b;

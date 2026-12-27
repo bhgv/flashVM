@@ -4,6 +4,35 @@
 
 [English](SWF13_3D_PROGRESS.md) · [Роадмап R01–R55](SWF13_3D_ROADMAP.ru.md)
 
+## 0.2611 — R08 · Исполнение сетки порциями и отдельный исполнитель
+
+Новый [fvm_pbj_number_grid_run_range](FVM_PBJ_NUMBER_GRID_RUN_RANGE.ru.md) —
+тот же обход C90 с точными границами first/count, абсолютными индексами
+отсчётов и выхода и снимком входов на вызов. Поддерживает текстуры,
+смешанные числовые планы, отмену, пустые интервалы и транзакцию отдельного
+отсчёта. Раздельные интервалы воспроизводят всю сетку, включая переходы
+строк. [C-туториал](../examples/embedding/pbj_grid/README.ru.md)
+показывает продолжение без копирования промежуточного выхода.
+
+ShaderGrid теперь передаёт владение планом [отдельному нативному исполнителю](../src/avm2/shader_grid_execution.cpp)
+со снимками параметров, текстур и частным выходом. Синхронные ShaderJob
+и ShaderFilter используют порции по 64 отсчёта в том же бюджете работы.
+[Новая C++-регрессия](../tests/avm2_shader_grid_execution.cpp) изменяет
+управляемый источник после подготовки, собирает исходные управляемые
+объекты, продолжает после ещё одного GC и сверяет снимок и однократную
+передачу выхода. Расширенный [AS3-туториал текстур](../examples/actionscript/swf10_shader_texture/README.ru.md)
+проверяет 150 отсчётов через границы порций и ошибку RCP на отсчёте 70;
+цель неизменна, повтор после исправления успешен. 62 нативных входа JIT
+на режим ASC, оба режима прошли. Планировщик AS и асинхронная доставка
+пока не заявляются; следующий шаг — очередь заданий владельца и
+жизненный цикл событий/отмены.
+
+[Нативные проверки и публикация 0.2610](https://github.com/bhgv/flashVM/actions/runs/52036509908)
+прошли, включая четыре исходных эталона выходных каналов, ARM64
+CMake 3.10.3 и все строгие C90-тесты санитайзеров. Проверен
+[master 1390c5b09](https://github.com/bhgv/flashVM/commit/1390c5b09569415286db6c7aeb3f1ec570511d9b).
+Готовые бинарные файлы не хранятся.
+
 ## 0.2610 — R08 · Исторические скалярные выходные каналы PBJ
 
 Общий C90 [анализ дополнения](../src/capi/pbj_float_padding.c)
@@ -2070,6 +2099,7 @@ Source line links describe the current checkout, including in historical notes.
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `FVM_NOT_FOUND` | enum constant | [include/flashvm/flashvm.h:49](../include/flashvm/flashvm.h#L49) |
 | `fvm_pbj_float_rgba8` | function | [include/flashvm/pbj_rgba.h:26](../include/flashvm/pbj_rgba.h#L26) |
+| `fvm_pbj_number_grid_run_range` | function | [include/flashvm/pbj_number_plan.h:68](../include/flashvm/pbj_number_plan.h#L68) |
 | `fvm_pbj_open` | function | [include/flashvm/pbj.h:70](../include/flashvm/pbj.h#L70) |
 | `fvm_scene3d_clip_get_pose` | function | [include/flashvm/scene3d.h:134](../include/flashvm/scene3d.h#L134) |
 | `fvm_scene3d_clip_relative_pose` | function | [include/flashvm/scene3d.h:362](../include/flashvm/scene3d.h#L362) |

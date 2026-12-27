@@ -49,6 +49,28 @@ FVM_API FVM_Result fvm_pbj_number_grid_run(const FVM_PbjFloatPlan *plan,
     FVM_PbjSampleFunction sample, void *sample_opaque, float *output,
     size_t output_count, FVM_PbjGridPoll poll, void *poll_opaque, size_t *completed);
 
+
+/* EN: Run exactly count samples starting at zero-based absolute first index
+ * in the same full grid/output array; count may be zero. first <= total and
+ * count <= total-first. No allocation; inputs are snapshotted for each call.
+ * Poll receives absolute indices and full total; completed receives the next
+ * absolute index (unchanged on invalid admission). Other cells untouched.
+ * Keep borrowed plan, grid, input and texture snapshot stable across calls
+ * for a single logical job; publish staging only after the whole job succeeds.
+ * RU: Исполнить ровно count отсчётов с абсолютного индекса first с нуля
+ * в той же полной сетке/массиве выхода; count может быть нулём. first <= total,
+ * count <= total-first. Без выделения; вход копируется при каждом вызове.
+ * Опрос получает абсолютные индексы и полный total; completed — следующий
+ * абсолютный индекс (не меняется при ошибке допуска). Другие ячейки неизменны.
+ * Сохранять план, сетку, вход и снимок текстур между вызовами одного задания;
+ * публиковать промежуточный буфер только после успеха всего задания.
+ */
+FVM_API FVM_Result fvm_pbj_number_grid_run_range(const FVM_PbjFloatPlan *plan,
+    const FVM_PbjFloatGrid *grid, const double *input, size_t input_count,
+    size_t first, size_t count, FVM_PbjSampleFunction sample, void *sample_opaque,
+    float *output, size_t output_count, FVM_PbjGridPoll poll, void *poll_opaque,
+    size_t *completed);
+
 #ifdef __cplusplus
 }
 #endif

@@ -58,11 +58,14 @@ static int grid_shape(const FVM_PbjFloatPlan *plan, const FVM_PbjFloatGrid *grid
 }
 
 
-/* EN: Snapshot either input representation and use one traversal.
- * RU: Скопировать любое представление входа и использовать единый обход. */
+/* EN: Snapshot either input representation and use one traversal, whole or
+ * bounded by first/count. completed is the absolute next sample index.
+ * RU: Скопировать любое представление входа и выполнить единый обход,
+ * весь либо в пределах first/count. completed — абсолютный следующий индекс. */
 static FVM_Result grid_run(const FVM_PbjFloatPlan *plan,
     const FVM_PbjFloatGrid *grid, const float *narrow, const double *wide,
     int number_input, size_t input_count,
+    size_t first, size_t count, int whole,
     FVM_PbjSampleFunction sample_fn, void *sample_opaque, float *output,
     size_t output_count, FVM_PbjGridPoll poll, void *poll_opaque, size_t *completed)
 {
@@ -71,6 +74,7 @@ static FVM_Result grid_run(const FVM_PbjFloatPlan *plan,
     float coordinate_y;
     size_t total;
     size_t sample;
+    size_t end;
     size_t i;
     size_t x;
     size_t y;
@@ -80,6 +84,13 @@ static FVM_Result grid_run(const FVM_PbjFloatPlan *plan,
         input_count, output, output_count, &total)) {
         return FVM_INVALID_ARGUMENT;
     }
+    if (whole) {
+        first = 0;
+        count = total;
+    } else if (first > total || count > total - first) {
+        return FVM_INVALID_ARGUMENT;
+    }
+    end = first + count;
     if ((!number_input && plan->has_integer_inputs) ||
         (plan->texture_count != 0 && sample_fn == NULL)) {
         return FVM_UNSUPPORTED;
@@ -88,9 +99,9 @@ static FVM_Result grid_run(const FVM_PbjFloatPlan *plan,
         values[i] = number_input ? wide[i] : (double)narrow[i];
     }
     if (completed != NULL) {
-        *completed = 0;
+        *completed = first;
     }
-    for (sample = 0; sample < total; ++sample) {
+    for (sample = first; sample < end; ++sample) {
         if (poll != NULL) {
             status = poll(poll_opaque, sample, total);
             if (status != FVM_OK) {
@@ -126,8 +137,20 @@ FVM_Result fvm_pbj_number_grid_run(const FVM_PbjFloatPlan *plan,
     FVM_PbjSampleFunction sample, void *sample_opaque, float *output,
     size_t output_count, FVM_PbjGridPoll poll, void *poll_opaque, size_t *completed)
 {
-    return grid_run(plan, grid, NULL, input, 1, input_count, sample, sample_opaque,
+    return grid_run(plan, grid, NULL, input, 1, input_count, 0, 0, 1, sample, sample_opaque,
         output, output_count, poll, poll_opaque, completed);
+}
+
+
+/* EN/RU: See pbj_number_plan.h. / См. pbj_number_plan.h. */
+FVM_Result fvm_pbj_number_grid_run_range(const FVM_PbjFloatPlan *plan,
+    const FVM_PbjFloatGrid *grid, const double *input, size_t input_count,
+    size_t first, size_t count, FVM_PbjSampleFunction sample, void *sample_opaque,
+    float *output, size_t output_count, FVM_PbjGridPoll poll, void *poll_opaque,
+    size_t *completed)
+{
+    return grid_run(plan, grid, NULL, input, 1, input_count, first, count, 0,
+        sample, sample_opaque, output, output_count, poll, poll_opaque, completed);
 }
 
 
@@ -137,7 +160,7 @@ FVM_Result fvm_pbj_float_grid_run_sampled(const FVM_PbjFloatPlan *plan,
     FVM_PbjSampleFunction sample, void *sample_opaque, float *output,
     size_t output_count, FVM_PbjGridPoll poll, void *poll_opaque, size_t *completed)
 {
-    return grid_run(plan, grid, input, NULL, 0, input_count, sample, sample_opaque,
+    return grid_run(plan, grid, input, NULL, 0, input_count, 0, 0, 1, sample, sample_opaque,
         output, output_count, poll, poll_opaque, completed);
 }
 
