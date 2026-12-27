@@ -242,6 +242,13 @@ package desktop {
         }
 
 
+        // EN: Focus a retained file using the pane's last reserved margins.
+        // RU: Активировать сохранённый исходник с прежними отступами окна.
+        public function bindRetainedSource(field:*):void {
+            this.bindSource(field, true, this.sourceReserve);
+        }
+
+
         // EN: Attach the terminal view and reserve the input strip only while input remains open.
         // RU: Присоединить поля терминала и выделить строку ввода, пока ввод открыт.
         public function bindTerminal(output:*, input:*, running:Boolean, active:Boolean):Boolean {

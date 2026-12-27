@@ -188,17 +188,23 @@ textserve(codec: Uibridge, control: Processctl, commands: chan of ref PairedText
 }
 
 
-# EN: Start a read-only lexical owner on a separate port after the text transport is ready.
-# RU: Запустить процесс лексического разбора на отдельном порту после запуска обмена исходниками.
-startanalysis(codec: Uibridge, control: Processctl): int
+# EN: Start a lexical owner per editor slot, with PIDs owned by the desktop.
+# RU: Запустить процесс разбора для каждого слота. Владельцем PID остаётся рабочий стол.
+startanalysis(codec: Uibridge, control: Processctl, slots: int): array of int
 {
     ready := chan of int;
-    spawn analysisserve(codec, control, ready);
-    pid := <-ready;
-    if (pid == 0) {
-        raise "fail: open paired analysis channel";
+    pids := array[slots] of int;
+    for (index := 0; index < slots; index++) {
+        spawn analysisserve(codec, control, index + 1, ready);
+        pids[index] = <-ready;
+        if (pids[index] == 0) {
+            for (previous := 0; previous < index; previous++) {
+                control->kill(pids[previous]);
+            }
+            raise "fail: open paired analysis channel";
+        }
     }
-    return pid;
+    return pids;
 }
 
 
@@ -260,22 +266,27 @@ sourcecandidates(query: Idetokenquery, catalog: Idesyntax->Result, job: ref Pair
 }
 
 
-# EN: Scan one borrowed draft at a time without consulting or updating document owners.
-# RU: Разбирать по одному переданному черновику без обращений к владельцам документов.
-analysisserve(codec: Uibridge, control: Processctl, ready: chan of int)
+# EN: Scan copied drafts for one slot on its independent read-only port.
+# RU: Разбирать копии черновиков одного слота на его отдельном порту.
+analysisserve(codec: Uibridge, control: Processctl, slot: int, ready: chan of int)
 {
     port: ref RecordPort;
     {
-        port = textnamed->open("/ide-analysis");
+        port = textnamed->open("/ide-analysis-" + string slot);
     } exception {
-        * => ready <-= 0; return;
+        * =>
+            sys := load Sys Sys->PATH;
+            sys->fprint(sys->fildes(2), "IDE analysis slot %d: %r\n", slot);
+            ready <-= 0;
+            return;
     }
     ready <-= control->pid();
     syntax := load Idesyntax Idesyntax->PATH;
     query := load Idetokenquery Idetokenquery->PATH;
     for (;;) {
         job := textrequest(codec, port, textrecv(port));
-        if (job == nil || (job.apply != SourceColors && job.apply != SourceComplete) || syntax == nil || query == nil ||
+        if (job == nil || job.slot != slot || (job.apply != SourceColors && job.apply != SourceComplete) ||
+            syntax == nil || query == nil ||
             job.caret > len job.source) {
             textsend(port, "!");
             continue;

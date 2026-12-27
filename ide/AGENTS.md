@@ -72,6 +72,15 @@
 - UI behavior belongs in FlashVM AS actors/native graphics extensions. Keep Dis
   document/compiler/debug services behind typed messages; captured motion must
   not require a Dis round trip for every pointer sample.
+- Selecting an open editor tab and moving keyboard focus belong to ActionScript.
+  Show the tab and its available draft without waiting for Dis, source I/O,
+  parsing, completion, thumbnail rasterization or unrelated render work.
+  Send document service commands with the selected document's identity.
+  A late result must match the document and draft revision before application.
+- RU: Открытую вкладку и фокус переключает ActionScript. Показ вкладки и
+  имеющегося черновика не ждёт Dis, чтения, разбора, подсказок, миниатюр или
+  чужой отрисовки. Команды службы адресуются документу. Перед применением
+  фонового результата проверяются документ и ревизия черновика.
 - The user requires every executable `asinc { ... }` to own a separate worker
   thread/context, with the agreed captured-variable synchronization. Async.post
   is an owner-loop callback and does not meet that separate-thread requirement.

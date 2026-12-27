@@ -51,6 +51,11 @@ package {
         private var commands:DesktopCommands; // EN/RU: Tools awaiting source synchronization / команды после публикации правок.
         private var waiting:Boolean = false; // EN/RU: Waiting for a result / ожидание результата.
         private var tabPaint:Boolean = false; // EN/RU: Show the selected tab before the drawing reply / показать вкладку до снимка рисунка.
+        private var localTabPaint:Boolean = false; // EN/RU: Local tab awaiting first paint / первый показ локально выбранной вкладки.
+        private var selectedTab:Number = 0; // EN/RU: Latest local selection to report / последний выбор для передачи.
+        private var reportedTab:Number = 0; // EN/RU: Selection sent to the document service / переданный выбор для команд документа.
+        private var documentFocus:Number = 0; // EN/RU: Last service command slot / последний слот службы документов.
+        private var tabTool:* = null; // EN/RU: Command addressed to the locally selected document / команда для локально выбранного документа.
         private var dragMenuDirty:Boolean = false; // EN/RU: Deferred debugger menu refresh / отложенное меню отладчика.
         private var redraw:Boolean = false; // EN/RU: Updated pixels to show / новые пиксели для показа.
         private var resizeDirty:Boolean = false; // EN/RU: New local chrome needs paint / нужно показать новую геометрию.
@@ -283,11 +288,16 @@ package {
         private function sourceTabAction(group:*, target:*):Boolean {
             var choice:String = group.tabMenuChoice(target);
             var batch:* = this.tabCloses;
+            var sources:* = this.sources;
             if (choice == "") {
                 return false;
             }
             if (choice == "close") {
-                this.closeSourceTab(group.slot);
+                if (this.selectedTab != 0) {
+                    this.tabTool = ["close-selected-source", false, sources.sourceTarget(group.slot)];
+                } else {
+                    this.closeSourceTab(group.slot);
+                }
             } else if (choice == "others") {
                 batch.start(group.slot, group.otherTabSlots(), this.sources);
             } else if (choice == "reopen") {
@@ -338,8 +348,8 @@ package {
                 return;
             }
             var window:* = this.windowAt(target);
-            if (window is WorkspaceGroup && this.fileTicket == "" && !this.waiting && this.ticket != "") {
-                if (this.sourceTabAction(window, target)) {
+            if (window is WorkspaceGroup && this.fileTicket == "" && this.ticket != "") {
+                if ((!this.waiting || this.reportedTab != 0) && this.sourceTabAction(window, target)) {
                     return;
                 }
                 target = window.recentTarget(target);
@@ -349,16 +359,23 @@ package {
                 }
             }
             var docked:Number = layout.shelfSlot(target);
+            if (docked != 0 && this.fileTicket == "" && this.ticket != "" &&
+                (!pointer || gesture.allowsShelfTap()) && this.selectLocalTab(docked)) {
+                menu.dismiss();
+                return;
+            }
             var objectAction:String = this.fileTicket == "" && this.ticket != "" ? menu.objectChoice(target) : "";
             if (objectAction != "") {
                 this.requestTool(objectAction);
                 return;
             }
-            var tool:String = this.fileTicket == "" && !this.waiting && this.ticket != "" ?
+            var tool:String = this.fileTicket == "" && (!this.waiting || this.reportedTab != 0) && this.ticket != "" ?
                 menu.command(target, this.terminal, layout, this.sources, this.activeSlot) : "";
             if (tool != "") {
                 if (tool != "handled") {
                     this.requestTool(tool);
+                } else {
+                    this.redraw = true;
                 }
             } else if (target == dialog.acceptButton) {
                 this.finishDialog(true);
@@ -386,6 +403,29 @@ package {
                     menu.shelfDesktop(true);
                 }
             }
+        }
+
+
+        // EN: Show a loaded file in its current group before reporting its slot to the document service.
+        // RU: Показать загруженный файл в текущей группе до передачи номера службе документов.
+        private function selectLocalTab(slot:Number):Boolean {
+            var sources:* = this.sources;
+            var layout:* = this.layout;
+            var menu:* = this.popup;
+            var previous:Number = this.activeSlot;
+            if (this.stagedLayout != null || (this.waiting && this.reportedTab == 0) ||
+                !sources.localTab(previous) || !sources.localTab(slot) || !layout.sameTabGroup(previous, slot)) {
+                return false;
+            }
+            if (previous != slot && layout.selectRetainedSource(slot)) {
+                this.activeSlot = slot;
+                layout.focus(slot);
+                sources.showLocalTab(slot);
+                menu.shelfDesktop(false);
+                this.selectedTab = slot;
+                this.localTabPaint = true;
+            }
+            return this.activeSlot == slot;
         }
         // EN: Bring the selected companion window into the visible desktop.
         // RU: Переместить видимую область стола к выбранному вспомогательному окну.
@@ -421,6 +461,10 @@ package {
             var objectCommand:Boolean = action.indexOf("shelf:object-") == 0 && action != "shelf:object-parent";
             var vectors:* = sources.vectors;
             var confirm:* = this.confirmation;
+            if (this.selectedTab != 0 && this.fileTicket == "" && !confirm.visible) {
+                this.tabTool = [action, refreshObject, sources.sourceTarget(slot)];
+                return;
+            }
             menu.dismiss();
             if (this.ticket != "" && this.fileTicket == "" && !this.waiting && !confirm.visible &&
                 (action == "shelf:show-scene-timeline" || action == "shelf:show-scene-library")) {
@@ -607,6 +651,12 @@ package {
             var port:* = this.terminal;
             var sources:* = this.sources;
             var gesture:* = this.gesture;
+            if (this.localTabPaint) {
+                this.localTabPaint = false;
+                // EN: Publish before draining service replies or touching secondary editor controls.
+                // RU: Опубликовать выбор до приёма ответов и обновления вспомогательных контролов.
+                return this.publishLocalPanes(port, this.popup, sources, false) ? 0 : true;
+            }
             if (this.dragMenuDirty && !gesture.movingWindow()) {
                 this.dragMenuDirty = false;
                 this.updateMenu();
@@ -668,6 +718,7 @@ package {
             var popup:* = this.popup;
             var vectors:* = sources.vectors;
             var currentLayout:* = this.layout;
+            this.reportLocalTab();
             if (vectors.recover && !this.waiting && this.pending == "" && this.stagedTicket == "" && !gesture.captured()) {
                 vectors.recover = false;
                 this.pending = "fvd1:00000001000000010001002c000000000000000000000000";
@@ -753,6 +804,35 @@ package {
                 return 0;
             }
             return gesture.preview.delay(port, this.pending, windowsChanged ? true : next);
+        }
+
+
+        // EN: Reflect the latest local selection in the legacy document command context.
+        // RU: Передать последний локальный выбор для адресации прежних команд документа.
+        private function reportLocalTab():void {
+            var gesture:* = this.gesture;
+            if (this.waiting || this.reportedTab != 0 || this.pending != "" || this.stagedTicket != "") {
+                return;
+            }
+            if (this.selectedTab != 0 && this.selectedTab != this.documentFocus) {
+                this.reportedTab = this.selectedTab;
+                this.pending = gesture.restoreRequest(this.ticket, this.reportedTab);
+                this.waiting = true;
+                return;
+            }
+            this.selectedTab = 0;
+            var tool:* = this.tabTool;
+            var sources:* = this.sources;
+            if (tool != null) {
+                this.tabTool = null;
+                if (tool[2] == sources.sourceTarget(this.activeSlot)) {
+                    if (tool[0] == "close-selected-source") {
+                        this.closeSourceTab(this.activeSlot);
+                    } else {
+                        this.requestTool(tool[0], tool[1]);
+                    }
+                }
+            }
         }
 
 
@@ -925,6 +1005,9 @@ package {
                 this.confirmation = staging.confirmation;
                 this.addChildAt(this.confirmation, this.numChildren - 1);
                 this.layout = staging;
+                this.selectedTab = 0;
+                this.reportedTab = 0;
+                this.tabTool = null;
                 staging.clientArea(current.clientWidth, current.clientHeight);
                 this.resizeSent = "";
                 this.stagedLayout = null;
@@ -932,6 +1015,7 @@ package {
                     menu.shelfDesktop(false);
                 }
                 this.activeSlot = staging.activeSlot;
+                this.documentFocus = staging.activeSlot;
                 this.addChildAt(staging.paneLayer, 0);
                 this.addChildAt(staging.shelf, 1);
                 this.docking = false;
@@ -955,10 +1039,21 @@ package {
             } else if (code == "0001002e" && view == this.ticket && (wire.length == 53 || wire.length == 69)) {
                 this.ticket = wire.substr(37, 8);
                 mode = Number("0x" + wire.substr(45, 8));
+                if (mode != 0 && mode == this.reportedTab && wire.length == 53) {
+                    this.documentFocus = mode;
+                    if (mode == this.selectedTab) {
+                        this.selectedTab = 0;
+                    }
+                    this.reportedTab = 0;
+                    this.waiting = false;
+                    this.updateMenu();
+                    return;
+                }
                 if (wire.length == 69 && mode > 0) {
                     current.acknowledgeViewport(wire);
                 }
                 if (mode > 0) {
+                    this.documentFocus = mode;
                     this.applyFocus(mode);
                 } else if (!gesture.preview.acknowledge(current, wire)) {
                     this.pending = "fvd1:00000001000000010001002c000000000000000000000000";
@@ -992,7 +1087,7 @@ package {
         private function releaseCommands(layoutReply:Boolean):void {
             var tools:* = this.commands;
             var gesture:* = this.gesture;
-            if (tools.active() || this.pending != "" || (!layoutReply && gesture.wheelPending)) {
+            if (tools.active() || this.reportedTab != 0 || this.pending != "" || (!layoutReply && gesture.wheelPending)) {
                 return;
             }
             this.pending = gesture.finishWheel(this.ticket, this.layout, this.sources, this.fileTicket);

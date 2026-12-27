@@ -145,9 +145,18 @@ file closes during the same IDE session. Discarding a draft removes its
 unsaved rows and leaves earlier saves available. Select a row to open the
 file at that line. Use the wheel to scroll the list.
 
+ActionScript immediately selects an ordinary source tab in the current group
+and focuses its local draft. A file still loading gains focus when its text
+arrives. The document service receives the selected slot separately for legacy
+commands. The first tab paint uses the retained editor and omits the thumbnail
+draw. Source cards keep their last thumbnail captured when explicitly docked.
+SVG-bound tabs still follow their scene binding through the document service.
+
 The source editor colors Limbo and ActionScript with the toolchain's generated
-scanners. A background worker reads a copy of the active draft for highlighting
-and completion. The editor can save or close while the worker scans that copy.
+scanners. Each editor slot has an independent background analysis port for
+copied drafts. A scan still running for one tab can finish while another tab
+displays or submits its own scan. The editor can save or close while the
+worker scans. A reply is applied only to the matching draft.
 The completion list opens by the caret as you type, including a single
 candidate such as `this` in an AS2 script. Ctrl+Space also opens it. Use Up,
 Down, Page Up, Page Down or the wheel to browse. Choose a visible row with
