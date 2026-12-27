@@ -232,6 +232,8 @@ Use a stable ID, series/commit or run, date, exact attempted operation, observed
 | L163 / 0.2617 | Whole-source ShaderFilter signed extension rendering uses the shared C90 grid geometry; positive extent enlarged, negative extent cropped, empty extent no-op after plan admission. | Independent historical extension placement not certified. Nonzero sourceRect origin still rejects; pinned compatibility implementation explicitly notes platform-dependent crop/translation. Display ShaderFilter and GPU remain open. [Contract](AVM2_SWF10_SHADER_FILTER.md). |
 | L164 / 0.2617 | Local attempt to read pinned Ruffle promisor object core/src/bitmap/operations.rs failed with TLS self-signed certificate chain. | No bypass. Already available pinned bitmap_data.rs and documented extent purpose consulted; missing additional reference implementation does not certify historical behavior. |
 
+| L165 / 0.2620 | Native retained PBJ layer supports one RGBA source, current nonzero-alpha bounds in device pixels, 4096-pixel work-plane axes and existing raster scratch budget. | Extra retained textures, managed setter, historical alpha/geometry and VM work-poll cancellation remain open. No fallback to a viewport-clipped source on required tile failure. [Native profile](PBJ_SHADER_LAYER.md). |
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

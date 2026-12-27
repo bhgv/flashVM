@@ -4,6 +4,18 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2620 — R08 · Detached ShaderFilter layer in the native renderer
+
+The [native PBJ layer](PBJ_SHADER_LAYER.md) retains program bytes, numbers,
+texture index and margins without VM references. The recorder accounts for
+their storage and full cache key; raster replay preserves the complete
+offscreen source and replaces the isolated plane via the common C90 filter
+on success. The [C++98 tutorial](../examples/embedding/pbj_shader_layer/README.md)
+and regression cover offscreen input, crop, padding, budget refusal and cache
+identity. Initial native one-texture nonzero-alpha bounds profile; managed
+DisplayObject.filters assignment, layer extra textures, VM cancellation
+and historical geometry remain open.
+
 ## 0.2619 — R08 · Independent native PBJ raster filter execution
 
 [fvm_pbj_filter_render_rgba8](FVM_PBJ_FILTER_RENDER_RGBA8.md) combines texture

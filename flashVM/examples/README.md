@@ -151,6 +151,7 @@
     - [pbj_records](#example-embedding-pbj_records) — <small><em>C90: каталог записей PBJ / PBJ record directory</em></small>
     - [pbj_rgba](#example-embedding-pbj_rgba) — <small><em>C90: преобразование цвета PBJ / PBJ color conversion</em></small>
     - [pbj_sample_plan](#example-embedding-pbj_sample_plan) — <small><em>C90: текстурный план PBJ / Sampled PBJ plan</em></small>
+    - [pbj_shader_layer](#example-embedding-pbj_shader_layer) — <small><em>C++98: независимый слой PBJ / Detached PBJ layer</em></small>
     - [pbj_typed](#example-embedding-pbj_typed) — <small><em>C90: типизированные регистры PBJ / Typed PBJ registers</em></small>
     - [pbj_vector](#example-embedding-pbj_vector) — <small><em>C90: векторная математика PBJ / PBJ vector math</em></small>
     - [projective_paint](#example-embedding-projective_paint) — <small><em>C89: обратная проекция / Inverse projection</em></small>
@@ -1889,6 +1890,18 @@ C90: явный исторический профиль PBJ / Explicit historica
 
 [К оглавлению](#оглавление).
 
+<a id="example-embedding-pbj_shader_layer"></a>
+#### pbj_shader_layer
+
+**Тип / Type:** исполняемый C++98 / runnable C++98.
+**README:** [EN](embedding/pbj_shader_layer/README.md) / [RU](embedding/pbj_shader_layer/README.ru.md).
+
+Записывает и воспроизводит независимый слой PBJ за пределами окна. Records and replays a detached offscreen PBJ layer.
+
+[main.cpp](embedding/pbj_shader_layer/main.cpp) · [Guide EN](../doc/PBJ_SHADER_LAYER.md) / [RU](../doc/PBJ_SHADER_LAYER.ru.md).
+
+[К оглавлению](#оглавление).
+
 <a id="example-embedding-pbj_typed"></a>
 #### pbj_typed
 
@@ -3540,6 +3553,7 @@ Source line links describe the current checkout, including in historical notes.
 - [pbj_records — embedding/pbj_records](#example-embedding-pbj_records)
 - [pbj_rgba — embedding/pbj_rgba](#example-embedding-pbj_rgba)
 - [pbj_sample_plan — embedding/pbj_sample_plan](#example-embedding-pbj_sample_plan)
+- [pbj_shader_layer — embedding/pbj_shader_layer](#example-embedding-pbj_shader_layer)
 - [pbj_typed — embedding/pbj_typed](#example-embedding-pbj_typed)
 - [pbj_vector — embedding/pbj_vector](#example-embedding-pbj_vector)
 - [projective_paint — embedding/projective_paint](#example-embedding-projective_paint)

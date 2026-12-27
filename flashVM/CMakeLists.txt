@@ -40,7 +40,7 @@ add_library(flashvm_srecord STATIC ${FVM_PROTOCOL_SOURCES})
 target_include_directories(flashvm_srecord PUBLIC ${PROJECT_SOURCE_DIR}/include)
 add_library(flashvm STATIC ${FVM_PROTOCOL_SOURCES} ${FVM_CORE_SOURCES} src/render/raster_c.cpp
     src/render/display_blend.cpp src/render/display_filter_pixels.cpp src/render/display_filter_adjust.cpp
-    src/render/display_filter_shade.cpp
+    src/render/display_filter_shade.cpp src/render/display_filter_shader.cpp
     src/render/displacement.cpp
     src/capi/program_syntax.c src/render/raster_blit.c src/render/movie_raster.cpp src/render/movie_raster_text.cpp src/render/movie_raster_deferred.cpp
     src/render/movie_raster_cache.cpp src/render/movie_layer_scene.cpp src/render/movie_preview_layers.cpp src/render/redraw_outline.cpp

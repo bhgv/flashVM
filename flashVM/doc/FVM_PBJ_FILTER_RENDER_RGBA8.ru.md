@@ -97,8 +97,8 @@ FVM_Result fvm_pbj_filter_render_rgba8(
 Связанные функции: [fvm_pbj_number_plan_create](PBJ_NUMBER_PLAN.ru.md),
 [fvm_pbj_rgba8_texture](FVM_PBJ_RGBA8_TEXTURE.ru.md),
 [fvm_pbj_float_rgba8_region](FVM_PBJ_FLOAT_RGBA8_REGION.ru.md).
-Это нативный растровый сервис. Присваивание ShaderFilter объекту сцены,
-удерживаемый снимок и адаптер воспроизведения слоя ещё открыты.
+Это нативный растровый сервис. См. [нативный адаптер воспроизведения слоя](PBJ_SHADER_LAYER.ru.md).
+Присваивание ShaderFilter объекту сцены и управляемый снимок ещё открыты.
 
 <!-- source-links:start -->
 ## Исходники / Source declarations

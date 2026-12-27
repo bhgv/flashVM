@@ -229,6 +229,19 @@ void key_filter(PaintKey &key, const FVM_DisplayFilter &filter)
     }
     key.scalar(filter.matrix.size());
     key.append(filter.matrix.begin(), filter.matrix.size() * sizeof(double));
+    if (filter.kind == FVM_FILTER_SHADER)
+    {
+        key.scalar(filter.shader_code.size());
+        key.append(filter.shader_code.begin(), filter.shader_code.size());
+        key.scalar(filter.shader_input.size());
+        key.append(filter.shader_input.begin(), filter.shader_input.size() * sizeof(double));
+        key.scalar(filter.shader_coordinate);
+        key.scalar(filter.shader_source);
+        key.scalar(filter.shader_extensions.left);
+        key.scalar(filter.shader_extensions.top);
+        key.scalar(filter.shader_extensions.right);
+        key.scalar(filter.shader_extensions.bottom);
+    }
     if (filter.kind == FVM_FILTER_DISPLACEMENT)
     {
         const FVM_Displacement &map = filter.displacement;

@@ -6,6 +6,7 @@
 #define FVM_RENDER_DISPLAY_EFFECTS_HPP /* Guard detached filter and blend state. */
 #include "flashvm/raster.h"
 #include "flashvm/path.h"
+#include "flashvm/pbj_filter_render.h"
 #include "displacement.hpp"
 #include "../details/vector.hpp"
 
@@ -22,7 +23,8 @@ enum FVM_DisplayFilterKind
     FVM_FILTER_CONVOLUTION = 5,     /* User-supplied image kernel. */
     FVM_FILTER_COLOR_MATRIX = 6,    /* Four affine color equations. */
     FVM_FILTER_GRADIENT_BEVEL = 7,  /* Bevel shaded by a color ramp. */
-    FVM_FILTER_DISPLACEMENT = 8     /* Script-only displacement. Never a SWF filter tag. */
+    FVM_FILTER_DISPLACEMENT = 8,    /* Script-only displacement. Never a SWF filter tag. */
+    FVM_FILTER_SHADER = 9           /* EN: Native PBJ effect, no SWF tag. / RU: Нативный PBJ, не тег SWF. */
 };
 
 
@@ -92,13 +94,19 @@ struct FVM_DisplayFilter
     unsigned int map_width;                 /* Width of detached RGBA map pixels. */
     unsigned int map_height;                /* Height of detached RGBA map pixels. */
     fvm_detail::vector<unsigned char> map_pixels; /* Copied map data safe for raster workers. */
+    fvm_detail::vector<unsigned char> shader_code; /* EN: Detached PBJ program. / RU: Независимый PBJ. */
+    fvm_detail::vector<double> shader_input; /* EN: Copied exact uniforms. / RU: Копии параметров. */
+    FVM_PbjFilterExtensions shader_extensions; /* EN: Signed raster margins. / RU: Знаковые поля. */
+    size_t shader_coordinate; /* EN: XY cell or sentinel. / RU: Ячейка XY или маркер. */
+    unsigned int shader_source; /* EN: Source texture index. / RU: Индекс текстуры. */
 
 
     /* EN: Prepare neutral options before reading the variant.
      * RU: Инициализировать общие поля перед разбором варианта. */
     FVM_DisplayFilter() : kind(0), passes(0), inner(false), knockout(false), composite(true),
         on_top(false), clamp(false), preserve_alpha(false), blur_x(0), blur_y(0), distance(0), angle(0),
-        strength(1), divisor(1), bias(0), columns(0), rows(0), view_scale(), map_width(0), map_height(0)
+        strength(1), divisor(1), bias(0), columns(0), rows(0), view_scale(), map_width(0), map_height(0), shader_extensions(),
+        shader_coordinate(FVM_PBJ_GRID_NO_COORDINATE), shader_source(0)
     {
         const FVM_RasterColor transparent = {0, 0, 0, 0};
         colors[0] = transparent;

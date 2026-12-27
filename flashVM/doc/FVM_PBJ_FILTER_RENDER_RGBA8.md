@@ -96,7 +96,7 @@ Related: [fvm_pbj_number_plan_create](PBJ_NUMBER_PLAN.md),
 [fvm_pbj_rgba8_texture](FVM_PBJ_RGBA8_TEXTURE.md),
 [fvm_pbj_float_rgba8_region](FVM_PBJ_FLOAT_RGBA8_REGION.md).
 This is a native raster service. The managed display-list ShaderFilter
-assignment, retained snapshot and layer replay adapter are still open.
+assignment and managed snapshot remain open; the [native layer replay adapter](PBJ_SHADER_LAYER.md) uses this service.
 
 <!-- source-links:start -->
 ## Исходники / Source declarations

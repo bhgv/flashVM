@@ -40,6 +40,16 @@ FVM_Result record_group(FVM_MovieRaster *owner, FVM_MovieRaster *const *masks, s
         {
             bytes += (*filters)[i].matrix.size() * sizeof(double) + (*filters)[i].stops.size() * sizeof(FVM_FilterStop);
             bytes += (*filters)[i].map_pixels.size();
+            if ((*filters)[i].kind == FVM_FILTER_SHADER)
+            {
+                const FVM_DisplayFilter &shader = (*filters)[i];
+                if (shader.shader_code.size() > FVM_PBJ_MAX_BYTES ||
+                    shader.shader_input.size() > FVM_PBJ_FLOAT_INPUTS)
+                {
+                    return FVM_INVALID_ARGUMENT;
+                }
+                bytes += shader.shader_code.size() + shader.shader_input.size() * sizeof(double);
+            }
         }
     }
     if (bytes > max_recording_bytes - *owner->budget_used)
@@ -367,13 +377,24 @@ static FVM_Result draw_effect_group(const PaintGroup &group, FVM_RasterSurface *
     {
         return FVM_OK;
     }
+    bool shader = false;
+    for (size_t i = 0; i < group.filters.size(); ++i)
+    {
+        shader = shader || group.filters[i].kind == FVM_FILTER_SHADER;
+    }
+    if (shader && !tiled)
+    {
+        /* EN: The Shader source must not change when a work plane fails.
+         * RU: Источник Shader не должен меняться при отказе рабочего растра. */
+        return area(measure_paints(*group.content).coverage) ? FVM_OUT_OF_MEMORY : FVM_OK;
+    }
     if (group.cache_only && !tiled)
     {
         return FVM_NOT_FOUND;
     }
     const bool outside = tile.x < 0 || tile.y < 0 || tile.width > tile.visible.right - tile.visible.left ||
         tile.height > tile.visible.bottom - tile.visible.top;
-    if (!outside || !leaf || group.filters.empty() || area(geometry))
+    if (shader || !outside || !leaf || group.filters.empty() || area(geometry))
     {
         return draw_effect_tile(group, target, x, y, budget, in_layer, tile, geometry);
     }

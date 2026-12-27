@@ -27,3 +27,5 @@ Nonzero-origin sourceRect, nonfinite rectangle dimensions and display ShaderFilt
 [Affine PBJ grid](FVM_PBJ_NUMBER_GRID_RUN_AFFINE_RANGE.md) · [Retained Shader painting](AVM2_SWF10_GRAPHICS_SHADER_FILL.md).
 
 Texture snapshots and clipped publication use the [straight RGBA C API](FVM_PBJ_RGBA8_TEXTURE.md) and [region C API](FVM_PBJ_FLOAT_RGBA8_REGION.md). They retain no VM objects, accept row pitch, and leave the destination unchanged on invalid visible cells. These are building blocks for a detached layer filter, not scene ShaderFilter support.
+
+The [native detached PBJ layer](PBJ_SHADER_LAYER.md) now executes a copied single-texture filter over a raster recording. This is a separate renderer path; the managed ShaderFilter setter is not yet connected.

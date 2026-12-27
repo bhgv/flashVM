@@ -56,7 +56,9 @@ FVM_Result fvm_display_filters(FVM_RasterSurface &layer, const fvm_detail::vecto
     {
         const FVM_DisplayFilter &filter = filters[index];
         const bool pointwise = filter.kind == FVM_FILTER_CONVOLUTION || filter.kind == FVM_FILTER_COLOR_MATRIX;
-        FVM_Result result = filter.kind == FVM_FILTER_DISPLACEMENT ?
+        FVM_Result result = filter.kind == FVM_FILTER_SHADER ?
+            fvm_display_shader(layer, filter, available) :
+            filter.kind == FVM_FILTER_DISPLACEMENT ?
             fvm_display_displace(layer, filter, available, geometry) :
             pointwise ? fvm_display_adjust(layer, filter, available) : fvm_display_shade(layer, filter, available);
         if (result != FVM_OK)

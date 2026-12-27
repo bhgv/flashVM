@@ -51,6 +51,11 @@ FVM_Result fvm_display_displace(FVM_RasterSurface &surface, const FVM_DisplayFil
     const FVM_PathBounds *geometry);
 
 
+/* EN: Execute a detached, single-source PBJ layer filter into a staged raster.
+ * RU: Исполнить независимый PBJ-фильтр слоя с одним источником в частный растр. */
+FVM_Result fvm_display_shader(FVM_RasterSurface &surface, const FVM_DisplayFilter &filter, size_t available);
+
+
 /* EN: Clamp one finite arithmetic component to a straight byte.
  * RU: Ограничить конечное значение компонента диапазоном байта. */
 inline unsigned char fvm_filter_byte(double value)
