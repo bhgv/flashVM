@@ -1,5 +1,7 @@
 [Глобальная справка всех компонентов](../docs/GLOBAL_HELP.ru.md)
 
+[R16: атрибуты вершин и вызов AGAL](doc/GRAPHICS_VERTEX.ru.md).
+
 [R16: выбор программы и константы AS3](doc/AVM2_STAGE3D_PROGRAMS.ru.md).
 
 [R16: привязка программы и банки констант](doc/FVM_GRAPHICS_PROGRAM_BIND.ru.md).
@@ -48,7 +50,7 @@
 
 [Сборка из исходников и запрет бинарей в Git](../docs/SOURCE-ONLY.ru.md)
 
-Версия разработки **0.2691** ([VERSION.txt](VERSION.txt)). Текущие этапы
+Версия разработки **0.2694** ([VERSION.txt](VERSION.txt)). Текущие этапы
 [роудмапа](doc/ROADMAP.md) остаются открытыми; текущие доказательства и
 ограничения описаны в [приёмке](doc/RELEASE_ACCEPTANCE.md).
 

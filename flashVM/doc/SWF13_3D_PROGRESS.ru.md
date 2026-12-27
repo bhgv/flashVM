@@ -4,9 +4,13 @@
 
 [English](SWF13_3D_PROGRESS.md) · [Роадмап R01–R55](SWF13_3D_ROADMAP.ru.md)
 
-## 0.2693 — R16 · Привязка AS3 и константы
+## 0.2694 — R16 · Атрибуты вершин и вызов AGAL
 
-[API](AVM2_STAGE3D_PROGRAMS.ru.md) · [Пример](../examples/actionscript/swf13_stage3d/README.ru.md). Выбранная Program3D удерживается GC; Vector/Matrix через общий C API. Локальный C++98; реальный SWF/JIT требует CI. Загрузка ByteArray-констант и draw остаются открыты.
+[API](GRAPHICS_VERTEX.ru.md) · [Пример](../examples/embedding/graphics_buffers/README.ru.md). Отдельное расширение чтения, слабые слоты, форматы и маска из плана AGAL. C90/ASan/UBSan локально; AS3 setVertexBufferAt и draw остаются открыты.
+
+## 0.2694 — R16 · Привязка AS3 и константы
+
+[API](AVM2_STAGE3D_PROGRAMS.ru.md) · [Пример](../examples/actionscript/swf13_stage3d/README.ru.md). Выбранная Program3D удерживается GC; Vector/Matrix через общий C API. [CI кандидата](https://github.com/bhgv/flashVM/actions/runs/52183704436): Linux x86-64/ARM64 26/26, SWF13 JIT 63 нативных входа в положительном профиле. Объединённое дерево требует повторного прогона. Загрузка ByteArray-констант и draw остаются открыты.
 
 ## 0.2692 — R16 · Нативная привязка и константы
 

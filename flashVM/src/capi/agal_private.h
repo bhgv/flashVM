@@ -97,6 +97,7 @@ typedef struct AgalPlan
 {
     unsigned int count;    /* Accepted instruction count / Число команд. */
     unsigned int stage;    /* 0 vertex or 1 fragment / Стадия. */
+    unsigned int attributes; /* Used va slot mask / Маска используемых va. */
     unsigned char reads[FVM_GRAPHICS_AGAL_VARYINGS];  /* Fragment read lanes / Чтение. */
     unsigned char writes[FVM_GRAPHICS_AGAL_VARYINGS]; /* Vertex written lanes / Запись. */
     AgalInstruction code[AGAL_MAX_INSTRUCTIONS];      /* Decoded operations / Команды. */

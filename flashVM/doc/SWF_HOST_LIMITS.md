@@ -317,7 +317,10 @@ Use a stable ID, series/commit or run, date, exact attempted operation, observed
 
 | L229 / 0.2693 | Program3D selection, Vector/Matrix constants. | [API](AVM2_STAGE3D_PROGRAMS.md). Strong context edge, weak back edge; nonfinite, partial-register and matrix checks. Historical null, partial-vector, error ID and matrix ordering need Adobe comparison. ByteArray not admitted in FP11.0 (AIR 3.1). Local C++98; full SWF/JIT matrix awaits CI. v0.2692 published: 19f293b, CI 52181947568, 26/26 on both architectures. |
 
-| L230 / 0.2693 | Local ASC unavailable. | Git fetch of pinned Ruffle revision 02ba23c rejected a self-signed certificate in chain; local CMake/Ninja absent. TLS verification preserved. Re-run in CI with normal certificate verification and pinned ASC SHA-256; do not claim SWF/JIT until finished. |
+| L230 / 0.2694 | Local ASC unavailable. | Git fetch of pinned Ruffle revision 02ba23c rejected a self-signed certificate in chain; local CMake/Ninja absent. TLS verification preserved. Re-run in CI with normal certificate verification and pinned ASC SHA-256; candidate CI 52183704436 passed both CPUs with normal verification. Combined tree requires rerun. |
+| L231 / R16, 0.2694 | Local LeakSanitizer cannot run under ptrace. | ASan/UBSan passed with detect_leaks=0; rerun LSan outside ptrace. Adobe BYTES_4 order and missing lanes are not independently compared. AS3 binding, GPU and drawing remain open. |
+
+| L232 / 0.2694 | master advanced to 3d4345f (DesktopIDE, 0.2693) during candidate CI. | Preserve it, integrate AS3 and geometry as 0.2694, retest the exact tree and publish without force. |
 
 <!-- source-links:start -->
 ## Исходники / Source declarations

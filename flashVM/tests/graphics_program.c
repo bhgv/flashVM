@@ -3,7 +3,7 @@
  * RU: Генерировать AGAL1 из читаемых операндов и проверять нативные программы.
  */
 #include "flashvm/graphics_program.h"
-#include "flashvm/graphics_buffer.h"
+#include "flashvm/graphics_vertex.h"
 #include "flashvm/graphics_texture.h"
 #include "../src/capi/agal_private.h"
 #include <float.h>
@@ -378,9 +378,61 @@ static int run(void)
 }
 
 
+/* EN: Fetch exactly the shader's admitted attribute slots, then evaluate
+ * the selected vertex program and current vc bank. Reupload changes the mask.
+ * RU: Читать ровно слоты принятой программы, вычислить выбранную вершинную
+ * программу и текущий банк vc. Повторная загрузка меняет маску. */
+static int vertex_invocation(void)
+{
+    const unsigned char positions[] = {
+        0, 0, 128, 63, 0, 0, 0, 64,
+        0, 0, 64, 64, 0, 0, 128, 64
+    };
+    const Operand va7 = {AGAL_ATTRIBUTE, 7, IDENTITY};
+    const float constants[] = {1, 2, 3, 4};
+    FVM_GraphicsDeviceConfig config;
+    FVM_GraphicsDevice *device = NULL;
+    FVM_GraphicsHandle buffer;
+    FVM_GraphicsHandle program;
+    FVM_GraphicsShaderInputs inputs;
+    FVM_GraphicsShaderOutputs out;
+    Movie vertex;
+    Movie fragment;
+    CHECK(fvm_graphics_device_config_init(&config) == FVM_OK);
+    CHECK(fvm_graphics_device_create_cpu(&config, &device) == FVM_OK);
+    CHECK(fvm_graphics_buffer_create_typed(device, FVM_GRAPHICS_BUFFER_VERTEX_F32, 2, 2, &buffer) == FVM_OK);
+    CHECK(fvm_graphics_buffer_upload_elements(device, buffer, 0, 2, positions, sizeof(positions)) == FVM_OK);
+    CHECK(fvm_graphics_program_create(device, &program) == FVM_OK);
+    begin(&vertex, 0);
+    emit(&vertex, AGAL_ADD, AGAL_OUTPUT, 0, AGAL_ALL, va7, VC0);
+    begin(&fragment, 1);
+    emit(&fragment, AGAL_MOV, AGAL_OUTPUT, 0, AGAL_ALL, VC0, UNUSED);
+    CHECK(upload(device, program, &vertex, &fragment) == FVM_OK);
+    inputs_init(&inputs, &out);
+    CHECK(fvm_graphics_program_run_bound_vertex(device, 1, &out) == FVM_NOT_FOUND);
+    CHECK(fvm_graphics_program_bind(device, program) == FVM_OK);
+    CHECK(fvm_graphics_program_run_bound_vertex(device, 1, &out) == FVM_NOT_FOUND);
+    CHECK(fvm_graphics_program_set_constants(device, FVM_GRAPHICS_SHADER_VERTEX, 0, 1, constants, 4) == FVM_OK);
+    CHECK(fvm_graphics_vertex_bind(device, 7, buffer, 0, FVM_GRAPHICS_VERTEX_FLOAT_2) == FVM_OK);
+    CHECK(fvm_graphics_program_run_bound_vertex(device, 1, &out) == FVM_OK);
+    CHECK(out.output[0] == 4.0f && out.output[1] == 6.0f && out.output[2] == 3.0f && out.output[3] == 5.0f);
+    CHECK(fvm_graphics_program_run_bound_vertex(device, 2, &out) == FVM_INVALID_ARGUMENT && out.output[1] == 6.0f);
+    CHECK(fvm_graphics_buffer_dispose(device, buffer) == FVM_OK);
+    CHECK(fvm_graphics_program_run_bound_vertex(device, 0, &out) == FVM_NOT_FOUND && out.output[1] == 6.0f);
+    begin(&vertex, 0);
+    emit(&vertex, AGAL_MOV, AGAL_OUTPUT, 0, AGAL_ALL, VC0, UNUSED);
+    CHECK(upload(device, program, &vertex, &fragment) == FVM_OK);
+    CHECK(fvm_graphics_program_run_bound_vertex(device, 0, &out) == FVM_OK);
+    CHECK(out.output[0] == 1.0f && out.output[1] == 2.0f && out.output[3] == 4.0f);
+    fvm_graphics_device_destroy(device);
+    puts("GraphicsProgram bound geometry invocation and derived attribute mask: PASS");
+    return 1;
+}
+
+
 /* EN: Nonzero process exit on any failed regression.
  * RU: Ненулевой код выхода при ошибке регрессии. */
 int main(void)
 {
-    return run() && bindings() ? EXIT_SUCCESS : EXIT_FAILURE;
+    return run() && bindings() && vertex_invocation() ? EXIT_SUCCESS : EXIT_FAILURE;
 }

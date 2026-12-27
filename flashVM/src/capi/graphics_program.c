@@ -311,3 +311,39 @@ FVM_API FVM_Result fvm_graphics_program_run_bound(FVM_GraphicsDevice *device,
     }
     return fvm_graphics_program_run(device, handle, stage, &snapshot, out);
 }
+
+
+/* EN/RU: Contract/Договор — graphics_vertex.h. */
+FVM_API FVM_Result fvm_graphics_program_run_bound_vertex(FVM_GraphicsDevice *device,
+    size_t vertex, FVM_GraphicsShaderOutputs *out)
+{
+    FVM_GraphicsHandle handle;
+    const DeviceBuffer *entry;
+    const GraphicsProgram *program;
+    FVM_GraphicsShaderInputs input;
+    FVM_Result result;
+    if (!out || out->struct_size != sizeof(*out))
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    result = fvm_graphics_program_get_bound(device, &handle);
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    entry = program_entry(device, handle);
+    if (!entry || !((const GraphicsProgram *)entry->local)->ready)
+    {
+        return FVM_ERROR;
+    }
+    program = (const GraphicsProgram *)entry->local;
+    memset(&input, 0, sizeof(input));
+    input.struct_size = sizeof(input);
+    result = fvm_graphics_vertex_read(device, vertex, program->vertex.attributes, &input);
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    memcpy(input.constants, device->vertex_constants, sizeof(device->vertex_constants));
+    return fvm_agal_evaluate(&program->vertex, &input, out);
+}

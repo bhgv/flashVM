@@ -230,6 +230,10 @@ static int take_damage(FVM_PairedView *view, FVM_Context *context, PairedRasterF
     if (view->trace_frames)
     {
         fprintf(stderr, "FVM_PAIRED_PANE_FRAME %u\n", entry->key);
+        if (entry->settled_editor)
+        {
+            fprintf(stderr, "FVM_PAIRED_EDITOR_PATCH %u\n", entry->key);
+        }
     }
     if (frame->pane_complete && entry->serial == frame->pane_serial)
     {

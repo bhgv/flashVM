@@ -2,7 +2,7 @@
  * EN: Deterministic memory-only graphics provider; no OS window or GL required.
  * RU: Детерминированный графический провайдер в памяти без окна ОС и GL.
  */
-#include "flashvm/graphics_device.h"
+#include "flashvm/graphics_vertex.h"
 #include <stdlib.h>
 #include <string.h>
 
@@ -110,6 +110,17 @@ static FVM_Result cpu_buffer_upload(void *state, void *buffer, size_t offset,
 }
 
 
+/* EN: Copy a checked provider range into caller-owned memory.
+ * RU: Копировать проверенный диапазон провайдера в память вызывающего. */
+static FVM_Result cpu_buffer_read(void *state, const void *buffer, size_t offset,
+    void *dst, size_t bytes)
+{
+    (void)state;
+    memcpy(dst, (const unsigned char *)buffer + offset, bytes);
+    return FVM_OK;
+}
+
+
 /* EN: Release one previously allocated buffer.
  * RU: Освободить один выделенный ранее буфер. */
 static void cpu_buffer_dispose(void *state, void *buffer)
@@ -191,6 +202,11 @@ static const FVM_GraphicsPipelineBackend CpuPipeline = {
 }; /* EN: CPU state extension. / RU: Расширение состояния CPU. */
 
 
+static const FVM_GraphicsGeometryBackend CpuGeometry = {
+    sizeof(FVM_GraphicsGeometryBackend), FVM_GRAPHICS_GEOMETRY_ABI, cpu_buffer_read
+}; /* EN: CPU geometry extension. / RU: Расширение геометрии CPU. */
+
+
 static const FVM_GraphicsBackend CpuBackend = {
     sizeof(FVM_GraphicsBackend), FVM_GRAPHICS_DEVICE_ABI,
     cpu_configure, cpu_clear, cpu_present, cpu_readback,
@@ -217,7 +233,7 @@ FVM_API FVM_Result fvm_graphics_device_create_cpu(const FVM_GraphicsDeviceConfig
     {
         return FVM_OUT_OF_MEMORY;
     }
-    result = fvm_graphics_device_create_with_pipeline(config, &CpuBackend, &CpuPipeline, cpu, out);
+    result = fvm_graphics_device_create_with_geometry(config, &CpuBackend, &CpuPipeline, &CpuGeometry, cpu, out);
     if (result != FVM_OK)
     {
         free(cpu);

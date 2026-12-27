@@ -122,6 +122,8 @@ typedef struct MockDevice
     int finishes;            /* Sync calls / Синхронизации. */
     int disposes;            /* State releases / Удаления state. */
     int order_error;         /* Release ordering error / Ошибка порядка. */
+    unsigned int read_calls;  /* Geometry callbacks / Вызовы чтения. */
+    unsigned int fail_read_at; /* One-based injected failure / Номер отказа. */
     int pipeline_calls;      /* Accepted pipeline calls / Принятые вызовы. */
     FVM_GraphicsPipelineState pipeline; /* Copied state / Скопированное состояние. */
 } MockDevice;
@@ -420,11 +422,12 @@ static int test_submit(void)
 #include "graphics_buffer_typed_fixture.inc"
 #include "graphics_texture_fixture.inc"
 #include "graphics_storage_fixture.inc"
+#include "graphics_vertex_fixture.inc"
 
 
 /* EN: Test both providers; any failure yields nonzero process status.
  * RU: Проверить оба провайдера; при ошибке ненулевой статус процесса. */
 int main(void)
 {
-    return test_cpu() && test_mock() && test_submit() && test_pipeline() && test_typed_buffers() && test_texture_cpu() && test_texture_mock() && test_local_storage() ? EXIT_SUCCESS : EXIT_FAILURE;
+    return test_cpu() && test_mock() && test_submit() && test_pipeline() && test_typed_buffers() && test_texture_cpu() && test_texture_mock() && test_local_storage() && test_vertices() && test_geometry_provider() ? EXIT_SUCCESS : EXIT_FAILURE;
 }

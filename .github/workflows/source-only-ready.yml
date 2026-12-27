@@ -1,7 +1,7 @@
 # Copyright (c) 2026 bhgv
 # EN: Verify R14/R15 native programs and prior graphics/AVM2 regressions on x86-64 and ARM64.
 # RU: Проверить программы R14/R15 и прежние регрессии графики/AVM2 на x86-64 и ARM64.
-name: R16 AS3 selected program and constants, cumulative R55 checks
+name: R16 AS3 constants and native vertex inputs, cumulative R55 checks
 on:
     push:
         branches: [source-only-v02572-prep]
@@ -25,11 +25,11 @@ jobs:
               id: candidate
               run: |
                   set -eu
-                  base=19f293b4128e697fa066ab0bf215f64170db162b
+                  base=3d4345f718800f3ca76b7d28f331d23084c9dc26
                   git fetch --no-tags --depth=1 https://github.com/bhgv/flashVM.git "$base"
                   git rm .github/workflows/source-only-ready.yml
                   git diff --cached "$base" --check
-                  test "$(cat flashVM/VERSION.txt)" = 0.2693
+                  test "$(cat flashVM/VERSION.txt)" = 0.2694
                   python3 tools/test_source_only.py
                   python3 tools/check_source_only.py
                   if ! python3 flashVM/scripts/link_documentation_sources.py --check; then
@@ -38,7 +38,7 @@ jobs:
                       git diff -- flashVM/doc flashVM/examples flashVM/README.md flashVM/README.ru.md
                       exit 1
                   fi
-                  test "$(git write-tree)" = 71b6672f6963ae3ae831aca0251904593b950054
+                  test "$(git write-tree)" = 53480273f7064ed3c85c834d6b222acad51a85ae
                   echo "tree=$(git write-tree)" >> "$GITHUB_OUTPUT"
                   sudo apt-get update
                   sudo apt-get install -y build-essential python3-fonttools python3-pil default-jre-headless ninja-build liblzma-dev libegl1 libgl1 libgles2 libgl1-mesa-dri
@@ -57,7 +57,7 @@ jobs:
                   make -j4
                   echo "CMAKE=$PWD/bin/cmake" >> "$GITHUB_ENV"
                   echo "CTEST=$PWD/bin/ctest" >> "$GITHUB_ENV"
-            - name: Test selected Program3D GC edge, AS3 constants and prior R55 regressions
+            - name: Test selected Program3D, constants, vertex inputs and prior R55 regressions
               run: |
                   set -euo pipefail
                   root="$PWD"
@@ -94,6 +94,7 @@ jobs:
                   ./flashvm_examples_embedding_graphics_buffers_main | tee "$RUNNER_TEMP/buffers-example.log"
                   grep -Fx 'vertex 3 x 2, 24 bytes' "$RUNNER_TEMP/buffers-example.log"
                   grep -Fx 'index 3, 6 bytes' "$RUNNER_TEMP/buffers-example.log"
+                  grep -Fx 'va0 = (0, 1, 0, 1)' "$RUNNER_TEMP/buffers-example.log"
                   grep -Fx 'disposed: 0 bytes' "$RUNNER_TEMP/buffers-example.log"
                   ./flashvm_examples_embedding_graphics_textures_main | tee "$RUNNER_TEMP/textures-example.log"
                   grep -Fx '6 faces, 2 levels, 120 bytes; last mip offset 116' "$RUNNER_TEMP/textures-example.log"
@@ -113,6 +114,9 @@ jobs:
                   grep -F 'GraphicsDevice R14 texture staging mip/cube layout, bytes and tokens: PASS' "$RUNNER_TEMP/native-tests.log"
                   grep -F 'GraphicsDevice texture staging independent mock: PASS' "$RUNNER_TEMP/native-tests.log"
                   grep -F 'GraphicsDevice common storage, budget and token isolation: PASS' "$RUNNER_TEMP/native-tests.log"
+                  grep -F 'GraphicsDevice typed wire reads and vertex bindings, formats, loss: PASS' "$RUNNER_TEMP/native-tests.log"
+                  grep -F 'GraphicsDevice geometry extension, preflight and callback rollback: PASS' "$RUNNER_TEMP/native-tests.log"
+                  grep -F 'GraphicsProgram bound geometry invocation and derived attribute mask: PASS' "$RUNNER_TEMP/native-tests.log"
                   grep -F 'GraphicsProgram AGAL1 direct ALU, vector and matrix arithmetic: PASS' "$RUNNER_TEMP/native-tests.log"
                   grep -F 'GraphicsProgram AGAL1 masks, linking, malformed input, rollback and kill: PASS' "$RUNNER_TEMP/native-tests.log"
                   grep -F 'GraphicsProgram lifecycle and common device storage: PASS' "$RUNNER_TEMP/native-tests.log"

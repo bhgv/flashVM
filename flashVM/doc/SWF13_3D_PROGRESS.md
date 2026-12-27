@@ -4,9 +4,13 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
-## 0.2693 — R16 · AS3 selection and constants
+## 0.2694 — R16 · Vertex attributes and AGAL invocation
 
-[API](AVM2_STAGE3D_PROGRAMS.md) · [Tutorial](../examples/actionscript/swf13_stage3d/README.md). GC-retained selected Program3D; Vector/Matrix via the common C API. Local C++98; actual SWF/JIT needs CI. ByteArray constants and draw remain open.
+[API](GRAPHICS_VERTEX.md) · [Tutorial](../examples/embedding/graphics_buffers/README.md). Separate read extension, weak slots, formats and mask from the admitted AGAL plan. Local C90/ASan/UBSan; AS3 setVertexBufferAt and draw remain open.
+
+## 0.2694 — R16 · AS3 selection and constants
+
+[API](AVM2_STAGE3D_PROGRAMS.md) · [Tutorial](../examples/actionscript/swf13_stage3d/README.md). GC-retained selected Program3D; Vector/Matrix via the common C API. Independent [candidate CI](https://github.com/bhgv/flashVM/actions/runs/52183704436): Linux x86-64/ARM64 26/26; positive Stage3D SWF13 JIT 63 native entries. Combined tree requires rerun. ByteArray constants and draw remain open.
 
 ## 0.2692 — R16 · Native binding and constants
 

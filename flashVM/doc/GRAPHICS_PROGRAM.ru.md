@@ -83,6 +83,7 @@ float4-констант и 28 фрагментных. Это фиксирова�
 Выборка текстур, косвенная адресация, полная историческая валидация,
 Привязка атрибутов AS3, поздняя загрузка констант ByteArray, интерполяция и отрисовка ещё не реализованы.
 Вычисление не зависит от оконной системы и графических SDK.
+[Чтение геометрии и атрибуты](GRAPHICS_VERTEX.ru.md) · [fvm_graphics_program_run_bound_vertex](FVM_GRAPHICS_PROGRAM_RUN_BOUND_VERTEX.ru.md).
 
 <!-- source-links:start -->
 ## Исходники / Source declarations
@@ -100,6 +101,7 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_graphics_program_glsl` | function | [include/flashvm/graphics_program.h:149](../include/flashvm/graphics_program.h#L149) |
 | `fvm_graphics_program_run` | function | [include/flashvm/graphics_program.h:79](../include/flashvm/graphics_program.h#L79) |
 | `fvm_graphics_program_run_bound` | function | [include/flashvm/graphics_program.h:126](../include/flashvm/graphics_program.h#L126) |
+| `fvm_graphics_program_run_bound_vertex` | function | [include/flashvm/graphics_vertex.h:120](../include/flashvm/graphics_vertex.h#L120) |
 | `fvm_graphics_program_set_constants` | function | [include/flashvm/graphics_program.h:115](../include/flashvm/graphics_program.h#L115) |
 | `fvm_graphics_program_upload` | function | [include/flashvm/graphics_program.h:68](../include/flashvm/graphics_program.h#L68) |
 <!-- source-links:end -->

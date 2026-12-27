@@ -83,6 +83,7 @@ input, rejected replacement, undefined arithmetic, discard and loss.
 Sampling, indirect addressing, full historical AGAL validation rules,
 AS3 attribute binding, later ByteArray constant upload, interpolation and drawing remain open.
 The current execution is independent of window systems and graphics SDKs.
+[Geometry reads and vertex attributes](GRAPHICS_VERTEX.md) · [fvm_graphics_program_run_bound_vertex](FVM_GRAPHICS_PROGRAM_RUN_BOUND_VERTEX.md).
 
 <!-- source-links:start -->
 ## Исходники / Source declarations
@@ -100,6 +101,7 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_graphics_program_glsl` | function | [include/flashvm/graphics_program.h:149](../include/flashvm/graphics_program.h#L149) |
 | `fvm_graphics_program_run` | function | [include/flashvm/graphics_program.h:79](../include/flashvm/graphics_program.h#L79) |
 | `fvm_graphics_program_run_bound` | function | [include/flashvm/graphics_program.h:126](../include/flashvm/graphics_program.h#L126) |
+| `fvm_graphics_program_run_bound_vertex` | function | [include/flashvm/graphics_vertex.h:120](../include/flashvm/graphics_vertex.h#L120) |
 | `fvm_graphics_program_set_constants` | function | [include/flashvm/graphics_program.h:115](../include/flashvm/graphics_program.h#L115) |
 | `fvm_graphics_program_upload` | function | [include/flashvm/graphics_program.h:68](../include/flashvm/graphics_program.h#L68) |
 <!-- source-links:end -->

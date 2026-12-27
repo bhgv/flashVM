@@ -212,6 +212,15 @@ extern "C" int fvm_movie_raster_overlay_at(FVM_MovieRaster *overlay, const FVM_M
         overlay->desktop = new DesktopPlanes;
         overlay->desktop->stage.retain(base->desktop->stage);
         retain_desktop_front(*overlay->desktop, *base->desktop);
+        // EN: A table patch keeps the fixed list and its capture stamp.
+        // RU: Обновление окна сохраняет неподвижный список и его ревизию.
+        if (base->project_rows)
+        {
+            overlay->project_rows = new PaneTile;
+            overlay->project_rows->mark = base->project_rows->mark;
+            overlay->project_rows->hidden = false;
+            overlay->project_rows->plane.retain(base->project_rows->plane);
+        }
         for (size_t i = 0; i < count; ++i)
         {
             const PaneTile &prior = *base->panes[i];

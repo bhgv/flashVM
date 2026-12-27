@@ -1857,7 +1857,7 @@ Typed buffers for an original triangle, layout and uploads without drawing.
 
 **README:** [EN](embedding/graphics_buffers/README.md) / [RU](embedding/graphics_buffers/README.ru.md).
 
-[main.c](embedding/graphics_buffers/main.c) · [Create](../doc/FVM_GRAPHICS_BUFFER_CREATE_TYPED.md) · [Info](../doc/FVM_GRAPHICS_BUFFER_INFO.md) · [Upload](../doc/FVM_GRAPHICS_BUFFER_UPLOAD_ELEMENTS.md).
+[main.c](embedding/graphics_buffers/main.c) · [Create](../doc/FVM_GRAPHICS_BUFFER_CREATE_TYPED.md) · [Info](../doc/FVM_GRAPHICS_BUFFER_INFO.md) · [Upload](../doc/FVM_GRAPHICS_BUFFER_UPLOAD_ELEMENTS.md) · [Vertex attributes](../doc/GRAPHICS_VERTEX.md) / [RU](../doc/GRAPHICS_VERTEX.ru.md).
 
 <a id="example-embedding-graphics_mesh"></a>
 #### graphics_mesh
