@@ -1301,7 +1301,7 @@ diff --git a/flashVM/doc/SWF_HOST_LIMITS.md b/flashVM/doc/SWF_HOST_LIMITS.md
  
  | L178 / 0.2633 | ANY/ALL admit two to four canonical bool cells and one explicit int lane; late bad operands are checked. | Historical mask forms, raw values and vector comparisons remain open. Local executor offline; CI validation required. |
  
-+| L179 / 0.2634 | AVM2 native-name selection is independent of the container; AUTO preserves the existing gate. | The 10.1 catalogue still equals 10.0; member versioning, external mixed-version libraries and full historical parity remain open. No change to host/Dis access. Local executor offline; CI validation. |
++| L179 / 0.2634 | AVM2 native-name selection is independent of the container; AUTO preserves the existing gate. | The 10.1 catalogue still equals 10.0; member versioning, external mixed-version libraries and full historical parity remain open. No change to host/Dis access. Local executor offline; CI validation. The first ARM64 build exposed an omitted dynamic core-member call; pass the plan selection there and copy it in legacy extension workers before repeating the run. |
 +
  <!-- source-links:start -->
  ## Исходники / Source declarations
@@ -1344,7 +1344,7 @@ diff --git a/flashVM/doc/SWF_HOST_LIMITS.ru.md b/flashVM/doc/SWF_HOST_LIMITS.ru.
  
  | L178 / 0.2633 | ANY/ALL поддерживают 2–4 канонические bool-ячейки и один явный int-канал; проверяется поздний некорректный операнд. | Исторические формы масок, сырые значения и векторные сравнения остаются открыты. Локальная среда offline; обязательная проверка CI. |
  
-+| L179 / 0.2634 | Выбор нативных имён AVM2 отдельно от контейнера; AUTO сохраняет прежний допуск. | Каталог 10.1 ещё равен 10.0; версионность членов, внешние межверсионные библиотеки и полное историческое соответствие не приняты. Не изменяет доступ хоста/Dis. Локальная среда offline; проверка CI. |
++| L179 / 0.2634 | Выбор нативных имён AVM2 отдельно от контейнера; AUTO сохраняет прежний допуск. | Каталог 10.1 ещё равен 10.0; версионность членов, внешние межверсионные библиотеки и полное историческое соответствие не приняты. Не изменяет доступ хоста/Dis. Локальная среда offline; проверка CI. Первая сборка ARM64 обнаружила пропущенный вызов чтения динамического члена; передать профиль плана и копировать его в старых потоках расширений перед повторной проверкой. |
 +
  <!-- source-links:start -->
  ## Исходники / Source declarations
@@ -1418,3 +1418,38 @@ diff --git a/flashVM/examples/README.md b/flashVM/examples/README.md
  
  <a id="group-embedding-channels"></a>
  ### channels
+diff --git a/flashVM/src/avm2/dynamic.cpp b/flashVM/src/avm2/dynamic.cpp
+--- a/flashVM/src/avm2/dynamic.cpp
++++ b/flashVM/src/avm2/dynamic.cpp
+@@ -279,7 +279,7 @@
+     else if (native != NoNative)
+     {
+         FVM_Value constant;
+-        present = read_core_member(context, receiver, name, constant, script_.movie.swf_version) == FVM_OK ||
++        present = read_core_member(context, receiver, name, constant, script_.movie.swf_version, script_.movie.api_profile) == FVM_OK ||
+             (native == NativeDate && date_arity(name, true) != FVM_AVM2_NO_METHOD) ||
+             ((native == NativePoint || native == NativeBitmapData) &&
+                 bitmap_arity(native == NativePoint ? PointType : BitmapDataType, name, true) != FVM_AVM2_NO_METHOD) ||
+diff --git a/flashVM/src/capi/extensions_c.cpp b/flashVM/src/capi/extensions_c.cpp
+--- a/flashVM/src/capi/extensions_c.cpp
++++ b/flashVM/src/capi/extensions_c.cpp
+@@ -807,6 +807,11 @@
+             return r;
+         }
+     }
++    binding = fvm_context_set_avm2_api_profile(c, t->setup.api_profile);
++    if (binding != FVM_OK)
++    {
++        return binding;
++    }
+     if (t->setup.movie_version)
+     {
+         FVM_Result status = fvm_primitive_activate_loaded(c);
+@@ -948,6 +953,7 @@
+     t->setup = c->async_setup;
+     t->setup.mode = c->execution_mode.mode;
+     t->setup.movie_version = c->swf_loaded ? c->swf_info.version : 0;
++    t->setup.api_profile = c->avm2_api_profile;
+     try
+     {
+         t->name = a[0].string;
