@@ -150,6 +150,7 @@
     - [image_codecs](#example-embedding-image_codecs) — <small><em>Разбор SVG, растеризация и PNG</em></small>
     - [image_codecs_loading](#example-embedding-image_codecs_loading) — <small><em>C89: атомарная замена PNG, GC, RGBA и очистка без SDL</em></small>
     - [media](#example-embedding-media) — <small><em>Подключение звука и видео — AS-эскиз</em></small>
+    - [microphone_reference](#example-embedding-microphone_reference) — <small><em>C90: опора уже проигранного PCM / Played PCM reference</em></small>
     - [movie_raster_poll](#example-embedding-movie_raster_poll) — <small><em>C90: атомарный вывод сцены с опросом / Atomic polled scene replay</em></small>
     - [movieclip](#example-embedding-movieclip) — <small><em>Бюджеты ticks/ActionCall/init, глубины и отрисовка</em></small>
     - [parallel_render](#example-embedding-parallel_render) — <small><em>Синхронные задания и фоновая очередь кадров</em></small>
@@ -1868,6 +1869,17 @@ AS2-эскиз Sound/Video и заметка о подключении меди�
 **Файлы:** [example_as2.as](embedding/media/example_as2.as).
 
 [К оглавлению](#оглавление).
+
+<a id="example-embedding-microphone_reference"></a>
+#### microphone_reference
+
+**Тип / Type:** C90, публичный API владельца / Public owner API.
+
+Запрос подавления эха и необязательная опора PCM, без открытия устройства.
+Echo preference and optional played PCM reference without opening a device.
+
+[README EN](embedding/microphone_reference/README.md) / [RU](embedding/microphone_reference/README.ru.md).
+[main.c](embedding/microphone_reference/main.c) · [API EN](../doc/FVM_AVM1_MICROPHONE_FRAME_WITH_REFERENCE.md) / [RU](../doc/FVM_AVM1_MICROPHONE_FRAME_WITH_REFERENCE.ru.md).
 
 <a id="example-embedding-movie_raster_poll"></a>
 #### movie_raster_poll
@@ -3752,6 +3764,7 @@ Source line links describe the current checkout, including in historical notes.
 - [main — extending/main](#example-extending-main)
 - [manual_collection — embedding/manual_collection](#example-embedding-manual_collection)
 - [media — embedding/media](#example-embedding-media)
+- [microphone_reference — embedding/microphone_reference](#example-embedding-microphone_reference)
 - [media — extending/media](#example-extending-media)
 - [media_parts — embedding/media_parts](#example-embedding-media_parts)
 - [meta_call — extending/meta_call](#example-extending-meta_call)

@@ -83,6 +83,7 @@
 
 [Объекты StageVideo, viewport, NetStream и Camera](AVM2_STAGE_VIDEO.ru.md) ([English](AVM2_STAGE_VIDEO.md)).
 [Выборка StageVideo: чтение](FVM_STAGE_VIDEO_GET_SAMPLING.ru.md) · [установка](FVM_STAGE_VIDEO_SET_SAMPLING.ru.md) · [Привязка камеры](FVM_STAGE_VIDEO_ATTACH_CAMERA.ru.md)
+[Подавление эха микрофона: запрос](FVM_AVM1_MICROPHONE_ECHO_REQUESTED.ru.md) · [опора PCM](FVM_AVM1_MICROPHONE_FRAME_WITH_REFERENCE.ru.md).
 
 [Классы событий StageVideo и уведомления владельца](AVM2_STAGE_VIDEO_EVENTS.ru.md) ([English](AVM2_STAGE_VIDEO_EVENTS.md)).
 

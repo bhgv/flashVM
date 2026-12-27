@@ -281,6 +281,7 @@ Use a stable ID, series/commit or run, date, exact attempted operation, observed
 | L198 / 0.2655 | Cached StageVideo handles receive typed initial/changed renderState on owner render preparation, after Stage availability. | Local software snapshot readiness, unavailable otherwise, null colorSpace; no hardware claim. No callbacks from source attach or decoding. [Contract](AVM2_STAGE_VIDEO_EVENTS.md). |
 | L199 / 0.2656 | StageVideo pan/zoom Point snapshots and independent normalized source crop through C89 and CPU compositor; colorSpaces read-only typed empty snapshot. | Range checks [-1,1]/[1,8], raw source unchanged, no negotiated color-space or hardware claim. Existing public placement/info ABI unchanged. [API](AVM2_STAGE_VIDEO.md). |
 | L200 / 0.2657 | StageVideo Camera attachment uses existing authorized local capture preview, shared snapshots and C89 API. | Mute clears image; revocation/replacement detaches all consumers; no new permission or physical capture support. [API](FVM_STAGE_VIDEO_ATTACH_CAMERA.md). |
+| L201 / 0.2658 | Public C89 microphone echo preference and recent played PCM reference. | Shared bounded gain suppressor; reject invalid references atomically; no claim of adaptive AEC or enhanced device support. [API](FVM_AVM1_MICROPHONE_FRAME_WITH_REFERENCE.md). |
 
 <!-- source-links:start -->
 ## Исходники / Source declarations

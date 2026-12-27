@@ -16,6 +16,8 @@ extern "C" {
 #define FVM_AVM1_MICROPHONE_DEFAULT_HZ 11025U   /* FLV's nominal 11 kHz PCM rate. */
 #define FVM_AVM1_MICROPHONE_MEDIUM_HZ 22050U    /* FLV's nominal 22 kHz PCM rate. */
 #define FVM_AVM1_MICROPHONE_HIGH_HZ 44100U      /* FLV's nominal 44 kHz PCM rate. */
+#define FVM_AVM1_MICROPHONE_ECHO_REFERENCE_HZ 4000U /* Actual playback mono reference / Опорный моносигнал. */
+#define FVM_AVM1_MICROPHONE_ECHO_MAX_SAMPLES 1024U   /* Up to 256 ms, oldest first / До 256 мс. */
 
 
 /* [GC:] EN: Copy a UTF-8 microphone label into the context, or revoke it with NULL.
@@ -43,6 +45,31 @@ FVM_API FVM_Result fvm_avm1_microphone_rate(FVM_Context *context, unsigned int *
  * NULL отмечает остановку захвата. Вызывать у владельца вне сценария.
  * События состояния и активности могут вызываться синхронно. Буфер не сохраняется. */
 FVM_API FVM_Result fvm_avm1_microphone_frame(FVM_Context *context, const FVM_MediaFrame *frame);
+
+
+/* EN: Read the current registered source's script echo-suppression request.
+ * This is a preference, not AEC availability. No source -> NOT_FOUND.
+ * Invalid phase/out or no source leaves out unchanged; owner thread only.
+ * RU: Прочитать запрос подавления эха скриптом для зарегистрированного источника.
+ * Это предпочтение, а не доступность AEC. Нет источника -> NOT_FOUND.
+ * Неверная фаза/out или нет источника — out неизменен; только владелец. */
+FVM_API FVM_Result fvm_avm1_microphone_echo_requested(FVM_Context *context, int *out);
+
+
+/* [GC:] EN: Deliver captured mono PCM as above with an optional borrowed,
+ * already-played 4 kHz mono native-endian S16 reference, oldest first.
+ * Count 0 means no reference; positive count needs a nonnull buffer and frame.
+ * Oversized or inconsistent reference is rejected before capture mutation.
+ * Neither input is retained. Uses the existing bounded software suppressor
+ * only when requested. Not full-duplex adaptive AEC and no device access.
+ * RU: Передать захват моно PCM как выше с необязательным заимствованным уже
+ * проигранным моно S16 4 кГц, сначала старые отсчёты, порядок байтов машины.
+ * Count 0 — нет опоры; положительное число требует буфер и frame.
+ * Неверная опора отклоняется до изменений захвата. Буферы не сохраняются.
+ * Используется существующее ограниченное программное подавление по запросу.
+ * Это не полнодуплексный адаптивный AEC; без доступа к устройству. */
+FVM_API FVM_Result fvm_avm1_microphone_frame_with_reference(FVM_Context *context,
+    const FVM_MediaFrame *frame, const short *reference, size_t count);
 
 #ifdef __cplusplus
 }

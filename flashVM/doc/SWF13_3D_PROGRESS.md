@@ -4,6 +4,24 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2658 — R10 · Public owner microphone reference
+
+[Request API](FVM_AVM1_MICROPHONE_ECHO_REQUESTED.md) · [Reference API](FVM_AVM1_MICROPHONE_FRAME_WITH_REFERENCE.md).
+Expose the existing software echo-suppression preference and optional
+already-played 4 kHz mono reference to embedding hosts without SDL
+internals. The bounded 1024-sample reference is copied for this owner call,
+validated before state mutation, and routed through the existing
+PCM gain pipeline. Rejected reference calls do not publish audio.
+A muted or revoked grant is handled by the existing lifecycle.
+This is correlation-based bounded gain reduction, not adaptive AEC.
+
+Linux x86-64, NO_MEDIA + AGG: 9/9 selected CTest passed including the public
+API, exact processed PCM, no-reference recovery, invalid rollback, regrant,
+SDL audio queue, ungranted camera interpreter/JIT, legacy Video/Camera and
+desktop/offscreen captures. Independent strict C90 example compiled and ran.
+R10 remains open: enhanced microphone with actual AEC when available,
+negotiated color, hardware presentation, historical compatibility.
+
 ## 0.2657 — R10 · Authorized Camera presentation on StageVideo
 
 [AS3 camera binding](AVM2_STAGE_VIDEO.md#live-camera) · [C89 camera attachment](FVM_STAGE_VIDEO_ATTACH_CAMERA.md).

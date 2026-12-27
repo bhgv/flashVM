@@ -8,6 +8,8 @@
 FVM_Result fvm_avm1_microphone_frame(FVM_Context *context, const FVM_MediaFrame *frame);
 ```
 
+Хост с опорой недавно проигранного аудио может вместо этого использовать [fvm_avm1_microphone_frame_with_reference](FVM_AVM1_MICROPHONE_FRAME_WITH_REFERENCE.ru.md).
+
 Вызывайте у владельца между запусками сценария. Передайте заимствованный
 [`FVM_MediaFrame`](../include/flashvm/multimedia.h#L40) типа [`FVM_MEDIA_AUDIO`](../include/flashvm/multimedia.h#L20) с одним каналом, знаковыми
 16-битными отсчётами в порядке байтов машины и частотой из
@@ -44,9 +46,10 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `fvm_avm1_microphone_frame` | function | [include/flashvm/avm1_microphone.h:45](../include/flashvm/avm1_microphone.h#L45) |
+| `fvm_avm1_microphone_frame` | function | [include/flashvm/avm1_microphone.h:47](../include/flashvm/avm1_microphone.h#L47) |
+| `fvm_avm1_microphone_frame_with_reference` | function | [include/flashvm/avm1_microphone.h:71](../include/flashvm/avm1_microphone.h#L71) |
 | `FVM_AVM1_MICROPHONE_MAX_SAMPLES` | macro / define | [include/flashvm/avm1_microphone.h:14](../include/flashvm/avm1_microphone.h#L14) |
-| `fvm_avm1_microphone_rate` | function | [include/flashvm/avm1_microphone.h:32](../include/flashvm/avm1_microphone.h#L32) |
+| `fvm_avm1_microphone_rate` | function | [include/flashvm/avm1_microphone.h:34](../include/flashvm/avm1_microphone.h#L34) |
 | `FVM_Context` | struct | [src/core/runtime.hpp:379](../src/core/runtime.hpp#L379) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `FVM_MEDIA_AUDIO` | macro / define | [include/flashvm/multimedia.h:20](../include/flashvm/multimedia.h#L20) |

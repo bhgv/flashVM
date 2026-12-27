@@ -80,11 +80,52 @@ extern "C" FVM_Result fvm_avm1_microphone_frame(FVM_Context *context, const FVM_
 }
 
 
+/* EN/RU: See flashvm/avm1_microphone.h. / См. flashvm/avm1_microphone.h. */
+extern "C" FVM_Result fvm_avm1_microphone_echo_requested(FVM_Context *context, int *out)
+{
+    if (!available(context) || !out)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    const State *source = state(context, context->avm1_microphone);
+    if (!source)
+    {
+        return FVM_NOT_FOUND;
+    }
+    *out = source->echo ? 1 : 0;
+    return FVM_OK;
+}
+
+
+/* [GC:] EN/RU: See flashvm/avm1_microphone.h. / См. flashvm/avm1_microphone.h. */
+extern "C" FVM_Result fvm_avm1_microphone_frame_with_reference(FVM_Context *context,
+    const FVM_MediaFrame *frame, const short *reference, size_t count)
+{
+    if (!available(context) || count > FVM_AVM1_MICROPHONE_ECHO_MAX_SAMPLES ||
+        (count && (!reference || !frame)))
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    if (!state(context, context->avm1_microphone))
+    {
+        return FVM_NOT_FOUND;
+    }
+    if (!count)
+    {
+        return fvm_microphone_echo_frame(context, frame, 0);
+    }
+    FVM_MicrophoneReference snapshot;
+    snapshot.count = count;
+    std::memcpy(snapshot.samples, reference, count * sizeof(short));
+    return fvm_microphone_echo_frame(context, frame, &snapshot);
+}
+
+
 /* [GC:] EN/RU: See microphone_echo.h. / См. microphone_echo.h. */
 extern "C" int fvm_microphone_echo_enabled(FVM_Context *context)
 {
-    const State *source = available(context) ? state(context, context->avm1_microphone) : 0;
-    return source && source->echo;
+    int requested = 0;
+    return fvm_avm1_microphone_echo_requested(context, &requested) == FVM_OK && requested;
 }
 
 

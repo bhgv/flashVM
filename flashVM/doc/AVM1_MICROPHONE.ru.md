@@ -83,8 +83,7 @@ PCM, метки, отсоединение и повторный захват. С
 По умолчанию она выключена. Плеер SDL сверяет захваченный звук с
 последними 256 мс воспроизведения. При высокой корреляции амплитуда
 блока плавно снижается до 12 дБ перед измерением активности,
-публикацией и прослушиванием. При подаче PCM через публичный API
-хост передаёт только захват. Такие блоки сохраняют обычное усиление.
+публикацией и прослушиванием. Хост встраивания может прочитать [текущий запрос](FVM_AVM1_MICROPHONE_ECHO_REQUESTED.ru.md) и подать уже проигранные отсчёты через [API опоры C89](FVM_AVM1_MICROPHONE_FRAME_WITH_REFERENCE.ru.md). При передаче только PCM без опоры регулятор плавно возвращает обычное усиление. Это ограниченное корреляционное подавление, не полнодуплексный адаптивный AEC.
 Тест AS3 проверяет ослабление, восстановление усиления и отключение
 подавления на известных отсчётах.
 [Подавитель](../src/standard/microphone_echo.cpp) ·
@@ -123,7 +122,7 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `fvm_avm1_microphone_frame` | function | [include/flashvm/avm1_microphone.h:45](../include/flashvm/avm1_microphone.h#L45) |
-| `fvm_avm1_microphone_rate` | function | [include/flashvm/avm1_microphone.h:32](../include/flashvm/avm1_microphone.h#L32) |
-| `fvm_avm1_set_microphone_source` | function | [include/flashvm/avm1_microphone.h:25](../include/flashvm/avm1_microphone.h#L25) |
+| `fvm_avm1_microphone_frame` | function | [include/flashvm/avm1_microphone.h:47](../include/flashvm/avm1_microphone.h#L47) |
+| `fvm_avm1_microphone_rate` | function | [include/flashvm/avm1_microphone.h:34](../include/flashvm/avm1_microphone.h#L34) |
+| `fvm_avm1_set_microphone_source` | function | [include/flashvm/avm1_microphone.h:27](../include/flashvm/avm1_microphone.h#L27) |
 <!-- source-links:end -->
