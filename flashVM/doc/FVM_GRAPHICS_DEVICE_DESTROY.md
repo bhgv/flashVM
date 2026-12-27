@@ -17,7 +17,7 @@ Library: flashvm.
 
 device: retained owner-thread device or null. Calls lose if not already lost, then dispose once. No retained handles may be used after destruction.
 
-Call only on the owner thread, never recursively from provider callbacks. Available in native FlashVM builds, independent of historical SWF version; Stage3D binding is not implemented yet.
+Call only on the owner thread, never recursively from provider callbacks. Available in native FlashVM builds, independent of historical SWF version; see the partial [Stage3D binding](AVM2_STAGE3D.md) for the actual guest subset.
 
 ## Returns and errors
 

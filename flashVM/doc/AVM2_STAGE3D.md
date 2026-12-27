@@ -1,0 +1,67 @@
+# Stage3D: software context and owner boundary (FP11.0 / SWF 13)
+
+[Русский](AVM2_STAGE3D.ru.md) · [Graphics device ABI](GRAPHICS_DEVICE.md) · [Runnable AS3 tutorial](../examples/actionscript/swf13_stage3d/README.md)
+
+## Architecture
+
+Stage3D introduces a presentation plane distinct from the ordinary display list.
+This first R13 slice provides one portable CPU plane on the active main Stage.
+The plane and its Context3D are managed native values. The VM keeps their
+identities through GC; the Context3D owns an actual graphics device, not a
+synthetic driver string. Both the interpreter and native JIT invoke the same
+C API for configuration, clear, present and resource destruction.
+
+Class names, the typed vector and `Event.CONTEXT3D_CREATE` require the FP11.0
+profile in SWF 13. The caller must belong to the same Stage origin, consistent
+with the existing StageVideo handle access. No new file or network permissions
+are introduced.
+
+## Supported API
+
+| Name | Contract |
+| --- | --- |
+| `Stage.stage3Ds:Vector.<Stage3D>` | Fresh fixed vector containing the same active plane at index 0. No direct construction of a native plane. |
+| `Stage3D.context3D:Context3D` | Read-only; null until creation and after disposal. |
+| `Stage3D.x, y:Number` | Mutable placement in Stage pixels; starts at 0. Stored, not yet composited into the display list. |
+| `Stage3D.visible:Boolean` | Initially true; stored independently of context and rendering. |
+| `Stage3D.requestContext3D(mode:String = "auto"):void` | Queue an owner request; auto and software select CPU; unknown mode raises ArgumentError. Duplicate pending requests coalesce. |
+| `Context3DRenderMode.AUTO, SOFTWARE` | Read-only strings auto and software. |
+| `Event.CONTEXT3D_CREATE` | String context3DCreate, delivered on the plane after a context exists. |
+| `ErrorEvent.ERROR` | Delivered on the plane on device-creation failure. |
+| `Context3D.driverInfo:String` | "Software (FlashVM CPU RGBA8)" for a live CPU device; "Disposed" for a retired handle. |
+| `Context3D.configureBackBuffer(width:int,height:int,antiAlias:int,enableDepthAndStencil:Boolean = true):void` | Positive pixels ≤ 4096 and within the device's 32 MiB logical budget. In this slice pass antiAlias=0 and false explicitly; unsupported depth/stencil or MSAA raises Error. Prior surfaces survive refused configuration. |
+| `Context3D.clear(red:Number=0,green:Number=0,blue:Number=0,alpha:Number=1,depth:Number=1,stencil:uint=0,mask:uint=0xffffffff):void` | Fill the back surface only; components clamp to [0,1] and round to RGBA8, NaN to zero. Mask bit 0 selects color; absent depth/stencil have no effect. Requires configured surface. |
+| `Context3D.present():void` | Copy back to front and advance the native presentation serial. Request a host redraw. |
+| `Context3D.dispose(recreate:Boolean=true):void` | Release surfaces and handles immediately. If recreate is true, queue a new context at the next owner boundary; false leaves null. Old references remain disposed. |
+
+## Ownership and calling order
+
+1. Register the plane's listener before requesting a context. The request returns
+   without calling guest code. The embedding owner calls
+   [fvm_stage_prepare_render](FVM_STAGE_PREPARE_RENDER.md) at the next
+   presentation boundary, never from an already running ActionScript handler.
+2. On completion, the managed context is published before the event; a request
+   from a listener is serviced only on a later boundary. Requesting again with
+   an existing context notifies using the existing identity.
+3. Configure and clear the back buffer; only present changes the host-visible
+   front image. The embedding owner can copy it using
+   [fvm_stage3d_info](FVM_STAGE3D_INFO.md) and
+   [fvm_stage3d_readback](FVM_STAGE3D_READBACK.md).
+4. Dispose releases the native device; a successful movie replacement retires
+   the old plane even if old managed references survive. Collection or context
+   destruction releases the device as a fallback. No native handle escapes.
+
+## Current boundaries
+
+The one-plane limit and CPU backend are explicit portable FlashVM decisions,
+not a claim of Adobe desktop GPU equivalence. There is no triangle drawing,
+AGAL, texture or vertex-buffer guest API, depth/stencil attachment,
+hardware driver, Stage compositing, or physical GPU verification here.
+Other historical profiles and later profile arguments remain in their roadmap
+stages. The new host readback is a FlashVM extension, not an Adobe API.
+The logical budget is per device, not process RSS.
+
+[Lifecycle implementation](../src/avm2/stage3d_objects.cpp) ·
+[Common call implementation](../src/avm2/stage3d_calls.cpp) ·
+[Native regression](../tests/avm2_stage3d.cpp) ·
+[Roadmap R13–R18](SWF13_3D_ROADMAP.md).

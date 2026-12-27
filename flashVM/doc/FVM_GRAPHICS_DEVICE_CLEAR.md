@@ -17,7 +17,7 @@ Library: flashvm.
 
 device: active configured device. color: four unsigned 8-bit straight-alpha channels, passed by value. Does not publish front image.
 
-Call only on the owner thread, never recursively from provider callbacks. Available in native FlashVM builds, independent of historical SWF version; Stage3D binding is not implemented yet.
+Call only on the owner thread, never recursively from provider callbacks. Available in native FlashVM builds, independent of historical SWF version; see the partial [Stage3D binding](AVM2_STAGE3D.md) for the actual guest subset.
 
 ## Returns and errors
 

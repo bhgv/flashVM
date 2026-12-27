@@ -1,5 +1,6 @@
 [Global help for every component](../docs/GLOBAL_HELP.md)
 
+[Stage3D: software context and readback (R13)](doc/AVM2_STAGE3D.md) · [AS3 tutorial](examples/actionscript/swf13_stage3d/README.md).
 [Graphics device: C ABI, CPU and native provider (R12)](doc/GRAPHICS_DEVICE.md).
 [MovieClip.isPlaying and cubic GraphicsPath FP11.0](doc/AVM2_TIMELINE_PATHS.md).
 [System.pauseForGCIfCollectionImminent FP11.0](doc/AVM2_GC_HINT.md).

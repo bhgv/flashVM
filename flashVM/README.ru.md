@@ -1,5 +1,6 @@
 [Глобальная справка всех компонентов](../docs/GLOBAL_HELP.ru.md)
 
+[Stage3D: программный контекст и readback (R13)](doc/AVM2_STAGE3D.ru.md) · [Пример AS3](examples/actionscript/swf13_stage3d/README.ru.md).
 [Графическое устройство: C ABI, CPU и нативный провайдер (R12)](doc/GRAPHICS_DEVICE.ru.md).
 [MovieClip.isPlaying и кубический GraphicsPath FP11.0](doc/AVM2_TIMELINE_PATHS.ru.md).
 [System.pauseForGCIfCollectionImminent FP11.0](doc/AVM2_GC_HINT.ru.md).

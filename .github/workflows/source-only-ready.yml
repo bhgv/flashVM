@@ -1,5 +1,5 @@
 # Copyright (c) 2026 bhgv
-# EN: Verify R13 Stage3D source probe and R12 regressions on x86-64 and ARM64.
+# EN: Verify R13 Stage3D integrated source probe and R12 regressions on x86-64 and ARM64.
 # RU: Проверить Stage3D R13 и регрессии R12 на x86-64 и ARM64.
 name: R13 Stage3D source probe
 on:
@@ -32,7 +32,7 @@ jobs:
                   test "$(cat flashVM/VERSION.txt)" = 0.2680
                   python3 tools/test_source_only.py
                   python3 tools/check_source_only.py
-                  test "$(git write-tree)" = 87ba505a7d89897925553743d958e769aaa311d7
+                  test "$(git write-tree)" = 3407cf9dead393672c0c1d4473ce4861c59d0250
                   echo "tree=$(git write-tree)" >> "$GITHUB_OUTPUT"
                   sudo apt-get update
                   sudo apt-get install -y build-essential python3-fonttools python3-pil default-jre-headless ninja-build liblzma-dev

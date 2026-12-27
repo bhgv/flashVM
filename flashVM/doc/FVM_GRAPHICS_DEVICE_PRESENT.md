@@ -17,7 +17,7 @@ Library: flashvm.
 
 device: active configured device. Synchronous invocation; CPU provider keeps the back image. present_id increments only on success and wraps 4294967295 to 1; counts successful presents for device lifetime.
 
-Call only on the owner thread, never recursively from provider callbacks. Available in native FlashVM builds, independent of historical SWF version; Stage3D binding is not implemented yet.
+Call only on the owner thread, never recursively from provider callbacks. Available in native FlashVM builds, independent of historical SWF version; see the partial [Stage3D binding](AVM2_STAGE3D.md) for the actual guest subset.
 
 ## Returns and errors
 

@@ -1,0 +1,52 @@
+# First Stage3D software frame
+
+[Русский](README.ru.md) · [Stage3D contract](../../../doc/AVM2_STAGE3D.md) · [Native device](../../../doc/GRAPHICS_DEVICE.md)
+
+The [document class](Stage3DMovie.as) requests a real software Context3D and
+runs through its full initial lifecycle without any GPU or OS window. It keeps
+a previous context so we can detect whether recreation wrongly revives it.
+
+## Build and run
+
+From the repository root, using CMake 3.10, Ninja, Java, Python 3 and the
+[pinned independent ASC SDK](../../../tests/fixtures/avm2/swf10/prepare_asc.py):
+
+```sh
+ROOT="$PWD"
+ASC_DIR="$ROOT/flashVM/tests/fixtures/avm2/swf10"
+RUFFLE=$(PYTHONPATH="$ASC_DIR" python3 -c 'from prepare_asc import prepare; print(prepare(None))')
+mkdir -p build-stage3d
+cd build-stage3d
+cmake -G Ninja "$ROOT/flashVM" \
+  -DFVM_DEFS_FILE="$ROOT/flashVM/cmake/profiles/minimal-jit.defs" \
+  -DFVM_ENABLE_STYXRPC=OFF -DFVM_BUILD_DESKTOP_FRONTEND=OFF \
+  -DFVM_BUILD_TESTS=ON -DFVM_RUFFLE_ASC_ROOT="$RUFFLE"
+cmake --build . --target flashvm_tests_avm2_stage3d
+ctest -V -R '^flashvm_tests_avm2_stage3d$'
+```
+
+No generated SWF or ABC is stored in Git. The runner compiles the source in
+temporary directories in both ASC optimization modes and checks the actual
+movie and C host snapshots.
+
+## Walkthrough
+
+- Get the fixed vector of plane handles; consecutive reads give the same plane.
+  Save placement, visibility and register the creation callback.
+- Request software. The constructor returns with context3D still null. The host
+  performs its owner render boundary; only then does the first event arrive.
+- Configure 4 × 3 pixels, no depth/stencil or multisampling. Clear red, present,
+  then clear green without presenting. The host sees all 12 red pixels.
+- On the next event, the same Context3D presents green. Dispose with recreation
+  on the third event; host info and readback report NOT_FOUND. The fourth event
+  contains a different object, renders blue; the old object's driverInfo is
+  still Disposed. On the fifth, dispose without recreation.
+- The [expected trace](Stage3DMovie.trace.txt) records each transition. The
+  [host runner](../../../tests/avm2_stage3d.cpp) checks pixel colors, presentation
+  serials, GC between callbacks, movie replacement and historical admission.
+
+For real embedding, call [fvm_stage_prepare_render](../../../doc/FVM_STAGE_PREPARE_RENDER.md)
+outside guest execution, then [info](../../../doc/FVM_STAGE3D_INFO.md) and
+[readback](../../../doc/FVM_STAGE3D_READBACK.md). Do not use the example as a
+claim of GPU acceleration: depth, shaders, textures, triangles and composition
+still require the following roadmap stages.

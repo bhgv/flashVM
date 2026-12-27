@@ -17,7 +17,7 @@ Library: flashvm.
 
 device: active device. width/height: positive pixels, at most 4096 each. Each image is packed RGBA8; charges 8*width*height logical bytes for both. Existing buffers remain live.
 
-Call only on the owner thread, never recursively from provider callbacks. Available in native FlashVM builds, independent of historical SWF version; Stage3D binding is not implemented yet.
+Call only on the owner thread, never recursively from provider callbacks. Available in native FlashVM builds, independent of historical SWF version; see the partial [Stage3D binding](AVM2_STAGE3D.md) for the actual guest subset.
 
 ## Returns and errors
 

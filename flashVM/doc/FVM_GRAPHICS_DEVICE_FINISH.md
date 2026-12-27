@@ -17,7 +17,7 @@ Library: flashvm.
 
 device: active retained device. No backbuffer required. CPU provider is already synchronous; other providers may block for pending work, never enter VM.
 
-Call only on the owner thread, never recursively from provider callbacks. Available in native FlashVM builds, independent of historical SWF version; Stage3D binding is not implemented yet.
+Call only on the owner thread, never recursively from provider callbacks. Available in native FlashVM builds, independent of historical SWF version; see the partial [Stage3D binding](AVM2_STAGE3D.md) for the actual guest subset.
 
 ## Returns and errors
 
