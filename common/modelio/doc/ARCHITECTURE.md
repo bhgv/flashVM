@@ -1,0 +1,93 @@
+# ModelIO architecture and evolutionary format plan
+
+[Русский](ARCHITECTURE.ru.md) · [ModelIO](../README.md) · [Graphics providers](../../../flashVM/doc/GRAPHICS_BACKEND_CHOICES.md) · [R01–R55](../../../flashVM/doc/SWF13_3D_ROADMAP.md)
+
+## Why an independent model layer
+
+Import/export is a data operation, not a graphics API. It should work
+headless, without requiring the same GPU, window or driver on the machine
+that reads, edits or exports an asset. Store CPU-side data, then upload a
+derived representation to whichever validated graphics provider is active.
+Recreating a graphics context should not require reopening the model.
+Keep external resource resolution, ownership, budgets and I/O in the host.
+Do not expose GPU handles or native C++ objects to ActionScript or Limbo.
+
+There are three different data layers. The first is a polygon/point mesh:
+positions, indices, normals, texture coordinates, per-vertex attributes and
+material references. The second is a scene: hierarchy/instances, transforms,
+materials/textures, cameras, lights, morph targets, skeletons and animation.
+The third is exact CAD geometry: units, analytic/NURBS curves and surfaces,
+boundary topology (B-rep), solids and assembly instances. A CAD display mesh
+is a derived, toleranced tessellation, not the only copy of the solid.
+Neither STL nor glTF contains a complete native editor's design history.
+Do not use the triangle-only STL boundary as the final model/scene/CAD ABI.
+
+## Planned format admission
+
+| Format | Read | Write | Intended coverage |
+| --- | --- | --- | --- |
+| STL ASCII/binary | Implemented | Implemented | One triangle mesh; preserve input positions, winding and normals, but not a scene. |
+| OBJ/MTL | Planned | Planned | Polygon geometry, texture coordinates, normals, groups/materials; robust indices and triangulation. |
+| glTF 2.0/GLB | Planned | Planned | Scene hierarchy and instances, meshes, PBR materials, textures, skins, animation; extensions explicitly supported or rejected. |
+| PLY | Planned | Planned | Polygon or point cloud; ASCII and binary variants, preserve supported vertex attributes. |
+| STEP/STP | Planned | Planned | Exact CAD exchange, initial bounded profile; test topology, units and assembly semantics, not just tessellation. |
+| 3MF | Later | Later | Print-oriented mesh and build/material metadata, with bounded package expansion. |
+| COLLADA/DAE | Later | Later | Scene/animation interchange; XML budgets and relative resources. |
+| FBX | Evaluate | Evaluate | Broad animated-model interchange if a suitable self-contained licensed codec exists. |
+
+The pinned bgfx [geometryc source](https://github.com/bkaradzic/bgfx/blob/991098b5e9bd56d09c09c8d97ed144b098557d86/tools/geometryc/geometryc.cpp)
+reads OBJ, glTF and GLB; it also optimizes geometry and writes bgfx-specific
+records, not general model files in all these formats. Reuse its relevant OBJ
+ideas/code with provenance, not its CLI and output format as the universal
+model layer. For glTF, use the bundled upstream
+[cgltf reader and writer](https://github.com/bkaradzic/bgfx/tree/991098b5e9bd56d09c09c8d97ed144b098557d86/3rdparty/cgltf)
+(C, MIT), plus [meshoptimizer](https://github.com/bkaradzic/bgfx/tree/991098b5e9bd56d09c09c8d97ed144b098557d86/3rdparty/meshoptimizer)
+where compression/optimization is needed. Sources of those two dependencies
+in the pinned bgfx tree occupy about 0.91 MB combined; they have not been
+imported into FlashVM yet. Isolate optional C++ acceleration behind a C ABI;
+preserve a C-only build independent of bgfx and meshoptimizer. Build with
+CMake 3.10 from directly vendored source and licenses, not submodules,
+downloads, precompiled tools or mandatory installed model libraries.
+
+See the [glTF specification](https://registry.khronos.org/glTF/specs/2.0/glTF-2.0.html).
+File URI resolution must use host callbacks with resource limits and relative
+paths restricted by the guest's capabilities. External assets, compressed
+extensions and unknown required extensions cannot be silently ignored.
+
+## STEP is a distinct CAD problem
+
+A STEP reader must handle entity references, units and topology as well as
+numerical geometry. Prefer evaluating the smallest practical STEP + CAD
+kernel source dependency closure (e.g. Open CASCADE's STEP exchange/modeling
+modules); do not import a complete CAD GUI, samples, tools or binaries.
+A hand-written Part 21 syntax parser alone would not implement a geometric
+modeler or certified STEP export. Select an explicit interchange profile
+before promising broad coverage; AP203/214/242 support must be independently
+tested. Keep the original precise solid in an opaque CAD handle, generate a
+display mesh to a user-defined tolerance, and export the precise geometry.
+If only a triangle mesh was imported, refuse to claim exact reconstructed
+CAD surfaces or design-feature history. A faceted STEP export, if supported
+later, must be described as such.
+
+## ActionScript model viewer and future editor
+
+Build a small **ActionScript 3 application executed by FlashVM**, not the
+upstream C++ geometryv viewer and not a separate native UI. It is an original
+example in the ActionScript examples tree, with native compiler/run steps.
+Use the same model ABI from optional VM extensions (not invented historical
+Flash Player APIs) and feed Stage3D through existing device abstractions.
+The initial viewer should load a guest-authorized model, display its
+bounds and triangle count, fit the camera, orbit/pan/zoom/reset, toggle
+mesh/wireframe, and report errors; add materials, hierarchy, animation and
+export as the shared implementation gains them. Use pointer and touch
+controls and an explicit fallback when Stage3D is unavailable. Test actual
+SWF interpreter/JIT paths with generated original fixtures; no checked-in
+SWF/GLB/binary STL or demo model bundles. A source text fixture is allowed.
+No AS native bridge or viewer has been implemented in this first STL series.
+
+For a later editor, store editable model/scene and CAD objects independently
+of draw buffers, with stable IDs, selection, units, reversible operations
+(undo/redo), resource limits and geometry validation. Keep import/export
+separate from the editor project format so lossy formats cannot silently
+become the authoritative editable project. Do not choose that project format
+or CAD dependency without evaluating the required modeling operations.

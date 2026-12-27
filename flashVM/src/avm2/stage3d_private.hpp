@@ -6,6 +6,7 @@
 #define FVM_AVM2_STAGE3D_PRIVATE_HPP
 #include "stage3d_objects.hpp"
 #include "library_values.hpp"
+#include "flashvm/graphics_vertex.h"
 
 #define FVM_STAGE3D_REGISTER_COMPONENTS 4U /* EN: xyzw lanes / RU: Компоненты xyzw. */
 
@@ -20,6 +21,7 @@ const unsigned long PlaneX = LibraryFourth; /* EN: Horizontal position. RU: По
 const unsigned long PlaneY = LibraryFifth; /* EN: Vertical position. RU: Положение по y. */
 const unsigned long PlaneVisible = LibrarySixth; /* EN: Visibility flag. RU: Видимость. */
 const unsigned long ContextProgram = LibrarySecond; /* [GC:] EN: Strong selected program edge. RU: Сильная связь с программой. */
+const unsigned long ContextVertexFirst = LibraryThird; /* [GC:] EN: Eight strong vertex edges. RU: Восемь сильных связей вершин. */
 const unsigned long ContextPlane = LibraryFirst; /* EN: Context's owning plane. RU: Плоскость контекста. */
 
 
@@ -52,6 +54,11 @@ Stage3DDeviceLease *context3d_live_lease(FVM_Object &handle);
 /* EN: Return exact buffer operation arity, or FVM_AVM2_NO_METHOD.
  * RU: Вернуть точное число параметров операции буфера либо FVM_AVM2_NO_METHOD. */
 size_t stage3d_buffer_arity(GlobalNative id, const FVM_Value &name);
+
+
+/* EN: Minimum admitted arity; vertex selection has two optional arguments.
+ * RU: Минимальная арность; выбор вершины имеет два необязательных аргумента. */
+size_t stage3d_buffer_minimum(GlobalNative id, const FVM_Value &name);
 
 
 /* [GC:] EN: Execute a rooted geometry factory or method within work budget.

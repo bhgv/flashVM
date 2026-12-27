@@ -7,6 +7,9 @@
 #include "byte_array.hpp"
 #include "core_members.hpp"
 #include "host_bindings.hpp"
+#include "loader_state.hpp"
+#include "../standard/movieclip_storage.hpp"
+#include "../gc/common/weak_object.hpp"
 #include "vector_value.hpp"
 #include "../core/object_root_scope.hpp"
 #include "flashvm/graphics_buffer.h"
@@ -28,6 +31,14 @@ struct GeometryBuffer
 {
     Stage3DDeviceLease *lease; /* Retained native lease / Удерживаемая запись. */
     FVM_GraphicsHandle handle; /* Same-device token / Токен устройства. */
+    FVM_WeakObjectRef context; /* [GC:] Explicit-dispose observer / Наблюдатель для dispose. */
+
+
+    /* [GC:] EN: Observe the rooted creator; token installed after allocation.
+     * RU: Наблюдать удерживаемого создателя; токен устанавливается после выделения. */
+    explicit GeometryBuffer(FVM_Object &owner) : lease(0), handle(), context(owner)
+    {
+    }
 };
 
 
@@ -100,7 +111,7 @@ FVM_Result create(FVM_Object &context_handle, bool vertex, fvm_detail::vector<FV
         return result;
     }
     FVM_ObjectRootScope root(context, value.object);
-    GeometryBuffer *buffer = new (std::nothrow) GeometryBuffer;
+    GeometryBuffer *buffer = new (std::nothrow) GeometryBuffer(context_handle);
     if (!buffer)
     {
         return FVM_OUT_OF_MEMORY;
@@ -265,6 +276,136 @@ FVM_Result upload(FVM_Object &handle, bool bytes, fvm_detail::vector<FVM_Value> 
         static_cast<size_t>(values[1].number), start, count, work) :
         upload_vector(context, *buffer, values[0], info, start, count, work);
 }
+
+/* EN: One string-to-format mapping, NONE means not recognized.
+ * RU: Единое отображение строки в формат; NONE — не распознан. */
+FVM_GraphicsVertexFormat vertex_format(const FVM_Value &value)
+{
+    if (core_name(value, "float1"))
+    {
+        return FVM_GRAPHICS_VERTEX_FLOAT_1;
+    }
+    if (core_name(value, "float2"))
+    {
+        return FVM_GRAPHICS_VERTEX_FLOAT_2;
+    }
+    if (core_name(value, "float3"))
+    {
+        return FVM_GRAPHICS_VERTEX_FLOAT_3;
+    }
+    if (core_name(value, "float4"))
+    {
+        return FVM_GRAPHICS_VERTEX_FLOAT_4;
+    }
+    return core_name(value, "bytes4") ? FVM_GRAPHICS_VERTEX_BYTES_4 : FVM_GRAPHICS_VERTEX_NONE;
+}
+
+
+/* [GC:] EN: Coerce numeric and optional string arguments before borrowing
+ * native state; publish the strong preallocated slot only on native success.
+ * RU: Привести числа и необязательную строку до заимствования нативного
+ * состояния; заменить сильный зарезервированный слот только при успехе. */
+FVM_Result select_vertex(FVM_Object &handle, fvm_detail::vector<FVM_Value> &values)
+{
+    FVM_Context *context = handle.owner;
+    FVM_Result result = coerce(context, values[0], IntType);
+    if (result == FVM_OK && values.size() > 2)
+    {
+        result = coerce(context, values[2], IntType);
+    }
+    if (result == FVM_OK && values.size() > 3)
+    {
+        result = coerce(context, values[3], StringType);
+    }
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    Stage3DDeviceLease *lease = context3d_live_lease(handle);
+    if (!lease || !lease->device)
+    {
+        return context3d_result(context, FVM_NOT_FOUND);
+    }
+    if (values[0].number < 0 || values[0].number >= FVM_GRAPHICS_AGAL_ATTRIBUTES)
+    {
+        return context3d_result(context, FVM_INVALID_ARGUMENT);
+    }
+    const unsigned int slot = static_cast<unsigned int>(values[0].number);
+    FVM_Value &value = values[1];
+    if (value.type == FVM_VALUE_UNDEFINED)
+    {
+        value = fvm_movieclip_storage::object(0);
+    }
+    FVM_GraphicsHandle token = {0, 0};
+    unsigned int offset = 0;
+    FVM_GraphicsVertexFormat format = FVM_GRAPHICS_VERTEX_NONE;
+    if (value.type != FVM_VALUE_NULL)
+    {
+        if (library_value_id(context, value) != NativeVertexBuffer3D)
+        {
+            return raise_error(context, NativeTypeError, "setVertexBufferAt requires VertexBuffer3D", 1034);
+        }
+        const GeometryBuffer *buffer = static_cast<const GeometryBuffer *>(value.object->resource);
+        if (!buffer || buffer->lease != lease || (values.size() > 2 && values[2].number < 0))
+        {
+            return context3d_result(context, FVM_INVALID_ARGUMENT);
+        }
+        token = buffer->handle;
+        offset = values.size() > 2 ? static_cast<unsigned int>(values[2].number) : 0U;
+        format = values.size() > 3 ? vertex_format(values[3]) : FVM_GRAPHICS_VERTEX_FLOAT_4;
+    }
+    result = fvm_graphics_vertex_bind(lease->device, slot, token, offset, format);
+    if (result == FVM_OK)
+    {
+        handle.indexed[ContextVertexFirst + slot] = value;
+    }
+    return context3d_result(context, result);
+}
+
+
+/* [GC:] EN: Clear exactly the managed slots holding this wrapper. The weak
+ * owner is rooted during detachment; finalizer release never visits the owner.
+ * RU: Очистить только слоты этой обёртки. Слабый владелец удерживается при
+ * отсоединении; финализатор не обращается к владельцу. */
+void dispose_buffer(FVM_Object &handle)
+{
+    GeometryBuffer *buffer = static_cast<GeometryBuffer *>(handle.resource);
+    if (!buffer)
+    {
+        return;
+    }
+    FVM_Object *owner = buffer->context.get();
+    if (owner)
+    {
+        FVM_ObjectRootScope root(handle.owner, owner);
+        for (unsigned int slot = 0; slot < FVM_GRAPHICS_AGAL_ATTRIBUTES; ++slot)
+        {
+            if (load_object(owner, ContextVertexFirst + slot) == &handle)
+            {
+                owner->indexed[ContextVertexFirst + slot] = fvm_movieclip_storage::object(0);
+            }
+        }
+    }
+    release_buffer(buffer);
+    handle.resource = 0;
+    handle.release_resource = 0;
+}
+}
+
+
+/* EN/RU: Contract/Договор — stage3d_objects.hpp. */
+FVM_Result read_stage3d_vertex_format(const FVM_Value &name, FVM_Value &out)
+{
+    const char *names[] = {"FLOAT_1", "FLOAT_2", "FLOAT_3", "FLOAT_4", "BYTES_4"};
+    const char *values[] = {"float1", "float2", "float3", "float4", "bytes4"};
+    for (size_t i = 0; i < sizeof(names) / sizeof(*names); ++i)
+    {
+        if (core_name(name, names[i]))
+        {
+            return fvm_value_string(&out, values[i]);
+        }
+    }
+    return FVM_NOT_FOUND;
 }
 
 
@@ -273,6 +414,10 @@ size_t stage3d_buffer_arity(GlobalNative id, const FVM_Value &name)
 {
     if (id == NativeContext3D)
     {
+        if (core_name(name, "setVertexBufferAt"))
+        {
+            return 4;
+        }
         if (core_name(name, "createVertexBuffer"))
         {
             return 2;
@@ -301,22 +446,26 @@ size_t stage3d_buffer_arity(GlobalNative id, const FVM_Value &name)
 }
 
 
+/* EN/RU: See stage3d_private.hpp. / См. stage3d_private.hpp. */
+size_t stage3d_buffer_minimum(GlobalNative id, const FVM_Value &name)
+{
+    return id == NativeContext3D && core_name(name, "setVertexBufferAt") ?
+        2U : stage3d_buffer_arity(id, name);
+}
+
+
 /* [GC:] EN/RU: See stage3d_private.hpp. / См. stage3d_private.hpp. */
 FVM_Result call_stage3d_buffer(FVM_Object &handle, GlobalNative id, const FVM_Value &name,
     fvm_detail::vector<FVM_Value> &values, FVM_Value &out, FVM_ExecutionWorkScope &work)
 {
     if (id == NativeContext3D)
     {
-        return create(handle, core_name(name, "createVertexBuffer"), values, out, work);
+        return core_name(name, "setVertexBufferAt") ? select_vertex(handle, values) :
+            create(handle, core_name(name, "createVertexBuffer"), values, out, work);
     }
     if (core_name(name, "dispose"))
     {
-        if (handle.resource)
-        {
-            release_buffer(handle.resource);
-            handle.resource = 0;
-            handle.release_resource = 0;
-        }
+        dispose_buffer(handle);
         return FVM_OK;
     }
     return upload(handle, core_name(name, "uploadFromByteArray"), values, work);

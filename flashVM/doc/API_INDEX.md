@@ -1,5 +1,7 @@
 # FlashVM C89/C++98 API index
 
+[R16: AS3 vertex attribute binding](AVM2_CONTEXT3D_SET_VERTEX_BUFFER.md).
+
 [R16: vertex attributes and AGAL invocation](GRAPHICS_VERTEX.md).
 
 [R16: AS3 program selection and constants](AVM2_STAGE3D_PROGRAMS.md).

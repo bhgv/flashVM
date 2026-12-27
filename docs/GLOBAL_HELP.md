@@ -1,5 +1,7 @@
 # Global project help
 
+[R16: AS3 vertex attribute binding](../flashVM/doc/AVM2_CONTEXT3D_SET_VERTEX_BUFFER.md).
+
 [R16: vertex attributes and AGAL invocation](../flashVM/doc/GRAPHICS_VERTEX.md).
 
 [R16: AS3 program selection and constants](../flashVM/doc/AVM2_STAGE3D_PROGRAMS.md).
@@ -19,6 +21,7 @@
 [RGBA8 texture staging](../flashVM/doc/GRAPHICS_TEXTURE.md).
 
 [Graphics provider choices](../flashVM/doc/GRAPHICS_BACKEND_CHOICES.md).
+[ModelIO and 3D exchange](../common/modelio/README.md) ([architecture, STEP and AS viewer plan](../common/modelio/doc/ARCHITECTURE.md)).
 [Graphics source dependency group](../external/graphics/README.md).
 
 [Graphics device: R12 C ABI](../flashVM/doc/GRAPHICS_DEVICE.md) · [Tutorial](../flashVM/examples/embedding/graphics_device/README.md).

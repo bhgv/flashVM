@@ -1,5 +1,7 @@
 [Global help for every component](../docs/GLOBAL_HELP.md)
 
+[R16: AS3 vertex attribute binding](doc/AVM2_CONTEXT3D_SET_VERTEX_BUFFER.md).
+
 [R16: vertex attributes and AGAL invocation](doc/GRAPHICS_VERTEX.md).
 
 [R16: AS3 program selection and constants](doc/AVM2_STAGE3D_PROGRAMS.md).
@@ -50,7 +52,7 @@
 
 [Source-only builds and binary policy](../docs/SOURCE-ONLY.md)
 
-Development version **0.2694** (see [VERSION.txt](VERSION.txt)). New commit subjects
+Development version **0.2695** (see [VERSION.txt](VERSION.txt)). New commit subjects
 start with `v<version> ` and an English description. Increase the subversion before each
 commit and append `-v<version>` before `.zip` in delivered source/Git archive names.
 

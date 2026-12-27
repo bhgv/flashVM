@@ -93,6 +93,10 @@ the expanded scope and historical reference links.
 | R47 | Full multi-backend and platform validation, compatibility/performance matrix: CPU reference, OpenGL, GLES/EGL, optional bgfx/ANGLE, SDL3 GPU and Clutter/Cogl, SDL/GTK/Qt/fbdev and media hosts; six CPU ABIs. | Linux/Windows x64, Android arm64 physical checks separated from native/QEMU results, pixel/event/timing tolerances, device/driver records and bounded workloads. |
 | R48 | Final Flash Player 32 / SWF43 cumulative release: archive reproducible builds and original examples/tutorials, RU/EN API docs, unresolved gaps and provenance; keep R25 release intact. | SWF1–43 and both VMs/modes; exact catalogue, independent corpus, platform/backend results and explicit exclusions. G7 only when all scoped work passes or is explicitly accepted as limited. |
 
+### Model exchange and viewer (independent extension)
+
+In parallel with R12–R18, use [ModelIO](../../common/modelio/README.md) for graphics-independent model exchange and the [scene/CAD/ActionScript viewer plan](../../common/modelio/doc/ARCHITECTURE.md). Native STL ASCII/binary reading and writing are implemented with bounded memory; OBJ/MTL, glTF/GLB, PLY and precise STEP read/write, AS bindings and a FlashVM viewer remain open. R45/R47 should test the extension end-to-end in interpreter/JIT and available renderers. It is not a historical Flash Player compatibility requirement and does not close R17 or R18.
+
 G1 follows R01 and correction of blocking legacy regressions; G2 follows R10,
 G3 follows R21 (SWF 13 / Player 11), G4 follows R25 (Player 13),
 G5 follows R32 (FP20), G6 follows R39 (FP27), G7 follows R48 (FP32).

@@ -17,6 +17,7 @@ package
     import flash.display3D.VertexBuffer3D;
     import flash.display3D.IndexBuffer3D;
     import flash.display3D.Program3D;
+    import flash.display3D.Context3DVertexBufferFormat; // Input format / Формат входа.
     import flash.display3D.Context3DProgramType; // Vertex/fragment selector / Выбор стадии.
     import flash.geom.Matrix3D; // Column-major transform / Матрица по столбцам.
     import flash.utils.ByteArray;
@@ -101,6 +102,24 @@ package
             catch (error:RangeError) { rejects++; }
             try { ctx.createIndexBuffer(0); }
             catch (error:RangeError) { rejects++; }
+            // EN: Bind several views of the same buffer; one slot is GC-only.
+            // RU: Связать несколько видов буфера; один слот удерживается только GC.
+            ctx.setVertexBufferAt(0, vertices, 0, Context3DVertexBufferFormat.FLOAT_2);
+            ctx.setVertexBufferAt(1, vertices, 1, Context3DVertexBufferFormat.FLOAT_1);
+            ctx.setVertexBufferAt(2, vertices, 0, Context3DVertexBufferFormat.BYTES_4);
+            ctx.setVertexBufferAt(7, ctx.createVertexBuffer(1, 4));
+            var disposable:VertexBuffer3D = ctx.createVertexBuffer(1, 4);
+            ctx.setVertexBufferAt(3, disposable);
+            ctx.setVertexBufferAt(4, disposable);
+            disposable.dispose();
+            try { ctx.setVertexBufferAt(0, vertices, 1, Context3DVertexBufferFormat.FLOAT_2); }
+            catch (error:ArgumentError) { rejects++; }
+            try { ctx.setVertexBufferAt(8, vertices); }
+            catch (error:ArgumentError) { rejects++; }
+            try { ctx.setVertexBufferAt(0, disposable); }
+            catch (error:ArgumentError) { rejects++; }
+            try { ctx.setVertexBufferAt(0, vertices, 0, "bogus"); }
+            catch (error:ArgumentError) { rejects++; }
             // Short-lived buffer must be released by GC, not only by dispose.
             ctx.createIndexBuffer(9);
             trace("geometry", vertices is VertexBuffer3D, indices is IndexBuffer3D,
@@ -406,6 +425,8 @@ package
                 // EN: Rebind the first program; GC must release the old selected one.
                 // RU: Сменить программу; GC должен освободить прежнюю выбранную.
                 ctx.setProgram(shader);
+                ctx.setVertexBufferAt(1, null);
+                ctx.setVertexBufferAt(7, null);
                 indices.dispose();
                 indices.dispose();
                 cube.dispose();
@@ -433,6 +454,12 @@ package
                 ctx.present();
                 var fresh:IndexBuffer3D = ctx.createIndexBuffer(4);
                 var rejectedOld:Boolean = stale();
+                try
+                {
+                    ctx.setVertexBufferAt(0, vertices, 0, Context3DVertexBufferFormat.FLOAT_2);
+                    rejectedOld = false;
+                }
+                catch (error:ArgumentError) { /* Foreign old lease / Чужая прежняя запись. */ }
                 vertices.dispose();
                 vertices.dispose();
                 fresh.dispose();

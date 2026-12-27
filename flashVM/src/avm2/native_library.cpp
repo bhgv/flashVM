@@ -62,7 +62,11 @@ const LibraryClass &class_entry(GlobalNative id)
      * RU: Записи реестра могут добавляться за пределами непрерывных диапазонов. */
     /* EN: The old indexed ranges end before appended input classes.
      * RU: Прежние индексируемые диапазоны до новых классов ввода. */
-    const size_t count = sizeof(LibraryClasses) / sizeof(*LibraryClasses) - 18U;
+    const size_t count = sizeof(LibraryClasses) / sizeof(*LibraryClasses) - 19U;
+    if (id == NativeContext3DVertexBufferFormat)
+    {
+        return LibraryClasses[count + 18U];
+    }
     if (id == NativeContext3DProgramType)
     {
         return LibraryClasses[count + 17U];
@@ -185,7 +189,7 @@ bool library_name(const FVM_Value &name, unsigned int packages, Name &out)
 /* EN/RU: See native_library.hpp. / См. native_library.hpp. */
 bool library_class(GlobalNative id)
 {
-    return id == NativeContext3DProgramType || id == NativeProgram3D || (id >= NativeTextureBase && id <= NativeContext3DTextureFormat) ||
+    return id == NativeContext3DVertexBufferFormat || id == NativeContext3DProgramType || id == NativeProgram3D || (id >= NativeTextureBase && id <= NativeContext3DTextureFormat) ||
         id == NativeVertexBuffer3D || id == NativeIndexBuffer3D ||
         id == NativeStage3D || id == NativeContext3D || id == NativeContext3DRenderMode ||
         id == NativeMicrophoneEnhancedOptions || id == NativeMicrophoneEnhancedMode ||

@@ -1,7 +1,7 @@
 # Copyright (c) 2026 bhgv
 # EN: Verify R14/R15 native programs and prior graphics/AVM2 regressions on x86-64 and ARM64.
 # RU: Проверить программы R14/R15 и прежние регрессии графики/AVM2 на x86-64 и ARM64.
-name: R16 AS3 constants and native vertex inputs, cumulative R55 checks
+name: R16 Stage3D selected programs constants and vertex bindings, cumulative R55 checks
 on:
     push:
         branches: [source-only-v02572-prep]
@@ -25,11 +25,11 @@ jobs:
               id: candidate
               run: |
                   set -eu
-                  base=3d4345f718800f3ca76b7d28f331d23084c9dc26
+                  base=4c4588a5a948a302c1c4a5cd8c169e1d07993bf0
                   git fetch --no-tags --depth=1 https://github.com/bhgv/flashVM.git "$base"
                   git rm .github/workflows/source-only-ready.yml
                   git diff --cached "$base" --check
-                  test "$(cat flashVM/VERSION.txt)" = 0.2694
+                  test "$(cat flashVM/VERSION.txt)" = 0.2695
                   python3 tools/test_source_only.py
                   python3 tools/check_source_only.py
                   if ! python3 flashVM/scripts/link_documentation_sources.py --check; then
@@ -38,7 +38,7 @@ jobs:
                       git diff -- flashVM/doc flashVM/examples flashVM/README.md flashVM/README.ru.md
                       exit 1
                   fi
-                  test "$(git write-tree)" = 53480273f7064ed3c85c834d6b222acad51a85ae
+                  test "$(git write-tree)" = cc66ae6f5b15a3e5e00898bb688d182922f58da5
                   echo "tree=$(git write-tree)" >> "$GITHUB_OUTPUT"
                   sudo apt-get update
                   sudo apt-get install -y build-essential python3-fonttools python3-pil default-jre-headless ninja-build liblzma-dev libegl1 libgl1 libgles2 libgl1-mesa-dri
@@ -57,11 +57,13 @@ jobs:
                   make -j4
                   echo "CMAKE=$PWD/bin/cmake" >> "$GITHUB_ENV"
                   echo "CTEST=$PWD/bin/ctest" >> "$GITHUB_ENV"
-            - name: Test selected Program3D, constants, vertex inputs and prior R55 regressions
+            - name: Test selected Program3D, constants, bound vertex lifetimes and prior R55 regressions
               run: |
                   set -euo pipefail
                   root="$PWD"
                   "$CMAKE" --version | grep -Fx 'cmake version 3.10.3'
+                  mkdir "$RUNNER_TEMP/modelio-standalone"
+                  (cd "$RUNNER_TEMP/modelio-standalone" && "$CMAKE" "$root/common/modelio" && "$CMAKE" --build . -- -j4 && "$CTEST" --output-on-failure)
                   asc_dir="$root/flashVM/tests/fixtures/avm2/swf10"
                   ruffle=$(PYTHONPATH="$asc_dir" python3 -c 'from prepare_asc import prepare; print(prepare(None))')
                   sed 's/^NO_IMAGE_CODECS$/IMAGE_CODECS/' "$root/flashVM/cmake/profiles/minimal-jit.defs" > "$RUNNER_TEMP/codec.defs"

@@ -70,6 +70,7 @@ The logical budget is per device, not process RSS.
 [Common call implementation](../src/avm2/stage3d_calls.cpp) ·
 [Native regression](../tests/avm2_stage3d.cpp) ·
 [Roadmap R13–R18](SWF13_3D_ROADMAP.md).
+[AS3 vertex attributes](AVM2_CONTEXT3D_SET_VERTEX_BUFFER.md) · [Context3DVertexBufferFormat](AVM2_CONTEXT3D_VERTEX_FORMAT.md).
 
 <!-- source-links:start -->
 ## Исходники / Source declarations

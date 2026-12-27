@@ -1,5 +1,7 @@
 # Указатель C API FlashVM
 
+[R16: привязка атрибутов AS3](AVM2_CONTEXT3D_SET_VERTEX_BUFFER.ru.md).
+
 [R16: атрибуты вершин и вызов AGAL](GRAPHICS_VERTEX.ru.md).
 
 [R16: выбор программы и константы AS3](AVM2_STAGE3D_PROGRAMS.ru.md).

@@ -1,5 +1,7 @@
 [Глобальная справка всех компонентов](docs/GLOBAL_HELP.ru.md)
 
+[R16: привязка атрибутов AS3](flashVM/doc/AVM2_CONTEXT3D_SET_VERTEX_BUFFER.ru.md).
+
 [R16: атрибуты вершин и вызов AGAL](flashVM/doc/GRAPHICS_VERTEX.ru.md).
 
 [R16: выбор программы и константы AS3](flashVM/doc/AVM2_STAGE3D_PROGRAMS.ru.md).
@@ -28,7 +30,7 @@
 
 [First steps / Первые шаги](README-FIRSTSTEPS.md) · [English](README-FIRSTSTEPS.en.md)
 
-Версия разработки **0.2694**. [English](README.md).
+Версия разработки **0.2695**. [English](README.md).
 [Сборка из исходников и запрет бинарей в Git](docs/SOURCE-ONLY.ru.md)
 
 [Стандартные курсоры](flashVM/doc/AVM2_MOUSE_CURSOR.ru.md) · [Формы SDL](flashVM/doc/AVM2_CURSOR_SDL.ru.md) · [Снимки собственных курсоров](flashVM/doc/AVM2_CURSOR_IMAGE.ru.md) · [MouseCursorData](flashVM/doc/AVM2_CURSOR_DATA.ru.md) · [AUTO по цели](flashVM/doc/FVM_INPUT_RESOLVE_CURSOR.ru.md) · [Нативные видеоплоскости StageVideo](flashVM/doc/STAGE_VIDEO_PLANES.ru.md) · [CPU-композиция StageVideo](flashVM/doc/FVM_STAGE_VIDEO_COMPOSITE.ru.md) · [События StageVideo](flashVM/doc/AVM2_STAGE_VIDEO_EVENTS.ru.md) · [Объекты StageVideo](flashVM/doc/AVM2_STAGE_VIDEO.ru.md).
@@ -41,6 +43,7 @@
 [Ход записи Socket](flashVM/doc/AVM2_OUTPUT_PROGRESS.ru.md)
 
 [Роадмап SWF 10–51 / Flash Player 32 + AIR (R01–R55)](flashVM/doc/SWF13_3D_ROADMAP.ru.md)
+[ModelIO: обмен 3D-моделями](common/modelio/README.ru.md)
 
 [AIR и SWF 44–51: R49–R55, C ABI, DisVM и ANE/FRE](flashVM/doc/AIR_COMPATIBILITY_ROADMAP.ru.md)
 

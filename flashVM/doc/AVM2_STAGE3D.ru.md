@@ -71,6 +71,7 @@ Readback хоста — расширение FlashVM, не API Adobe. Логич
 [Общие вызовы](../src/avm2/stage3d_calls.cpp) ·
 [Нативная регрессия](../tests/avm2_stage3d.cpp) ·
 [Роадмап R13–R18](SWF13_3D_ROADMAP.ru.md).
+[Привязка атрибутов AS3](AVM2_CONTEXT3D_SET_VERTEX_BUFFER.ru.md) · [Context3DVertexBufferFormat](AVM2_CONTEXT3D_VERTEX_FORMAT.ru.md).
 
 <!-- source-links:start -->
 ## Исходники / Source declarations

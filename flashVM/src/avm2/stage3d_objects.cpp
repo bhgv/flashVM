@@ -81,6 +81,10 @@ FVM_Result create_context(FVM_Object &plane)
     FVM_ObjectRootScope root(context, value.object);
     value.object->indexed[ContextPlane] = object(&plane);
     value.object->indexed[ContextProgram] = object(0);
+    for (unsigned int slot = 0; slot < FVM_GRAPHICS_AGAL_ATTRIBUTES; ++slot)
+    {
+        value.object->indexed[ContextVertexFirst + slot] = object(0);
+    }
     FVM_GraphicsDeviceConfig config;
     FVM_GraphicsDevice *device = 0;
     result = fvm_graphics_device_config_init(&config);
@@ -213,6 +217,10 @@ void context3d_dispose(FVM_Object &handle)
     /* [GC:] EN: Drop the selected wrapper before destroying its device.
      * RU: Снять ссылку на выбранную обёртку до удаления устройства. */
     handle.indexed[ContextProgram] = object(0);
+    for (unsigned int slot = 0; slot < FVM_GRAPHICS_AGAL_ATTRIBUTES; ++slot)
+    {
+        handle.indexed[ContextVertexFirst + slot] = object(0);
+    }
     if (handle.resource)
     {
         release_device(handle.resource);

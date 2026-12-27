@@ -10,7 +10,7 @@
 #include "flashvm/gc.h"
 #include "flashvm/stage.h"
 #include "flashvm/stage3d.h"
-#include "flashvm/graphics_program.h"
+#include "flashvm/graphics_vertex.h"
 #include "../src/avm2/stage3d_objects.hpp"
 #include "../src/capi/graphics_device_internal.h"
 #include <cstring>
@@ -162,7 +162,7 @@ bool pixel(FVM_Context *context, unsigned char red, unsigned char green, unsigne
  * Ошибки, изменения источника и GC временного буфера сохраняют точные байты. */
 bool geometry(FVM_Context *context, bool index_expected)
 {
-    const FVM_GraphicsDevice *device = fvm_avm2::stage3d_device(context, 0);
+    FVM_GraphicsDevice *device = fvm_avm2::stage3d_device(context, 0);
     if (!device)
     {
         return false;
@@ -173,6 +173,8 @@ bool geometry(FVM_Context *context, bool index_expected)
     const unsigned char indices[] = {2,1, 1,0, 255,255, 2,0};
     unsigned int found_vertices = 0;
     unsigned int found_indices = 0;
+    unsigned int found_temporary = 0;
+    const unsigned char zero[16] = {0};
     for (unsigned int i = 0; i < device->config.buffer_limit; ++i)
     {
         const DeviceBuffer &entry = device->buffers[i];
@@ -192,12 +194,39 @@ bool geometry(FVM_Context *context, bool index_expected)
         {
             ++found_indices;
         }
+        else if (entry.kind == FVM_GRAPHICS_BUFFER_VERTEX_F32 && entry.elements == 1 &&
+                 entry.components == 4 && entry.bytes == sizeof(zero) &&
+                 std::memcmp(entry.native, zero, sizeof(zero)) == 0)
+        {
+            ++found_temporary;
+        }
         else
         {
             return false;
         }
     }
-    return found_vertices == 1 && found_indices == (index_expected ? 1U : 0U);
+    FVM_GraphicsVertexBinding binding;
+    FVM_GraphicsShaderInputs input;
+    std::memset(&input, 0, sizeof(input));
+    input.struct_size = sizeof(input);
+    binding.struct_size = sizeof(binding);
+    /* EN: Check actual attribute values and state after GC. A disposed
+     * wrapper in slots 3/4 must be absent; slot 7 survives only until unbound.
+     * RU: Проверить настоящие значения после GC. Удалённая обёртка в 3/4
+     * отсутствует; слот 7 живёт только до отвязки. */
+    return found_vertices == 1 && found_indices == (index_expected ? 1U : 0U) &&
+        found_temporary == (index_expected ? 1U : 0U) &&
+        fvm_graphics_vertex_read(device, 1, index_expected ? 7U : 5U, &input) == FVM_OK &&
+        input.attributes[0][0] == 1.5f && input.attributes[0][1] == -2.0f &&
+        input.attributes[0][2] == 0.0f && input.attributes[0][3] == 1.0f &&
+        input.attributes[1][0] == (index_expected ? -2.0f : 0.0f) &&
+        input.attributes[2][2] == 192.0f / 255.0f && input.attributes[2][3] == 63.0f / 255.0f &&
+        fvm_graphics_vertex_get_binding(device, 1, &binding) == (index_expected ? FVM_OK : FVM_NOT_FOUND) &&
+        fvm_graphics_vertex_get_binding(device, 3, &binding) == FVM_NOT_FOUND &&
+        fvm_graphics_vertex_get_binding(device, 4, &binding) == FVM_NOT_FOUND &&
+        fvm_graphics_vertex_get_binding(device, 7, &binding) == (index_expected ? FVM_OK : FVM_NOT_FOUND) &&
+        (!index_expected || (fvm_graphics_vertex_read(device, 0, 0x80U, &input) == FVM_OK &&
+            input.attributes[7][0] == 0.0f && input.attributes[7][3] == 0.0f));
 }
 
 
@@ -294,7 +323,7 @@ bool run(FVM_Runtime *runtime, const Bytes &film, FVM_AVM2ApiProfile profile,
     if (allowed)
     {
         ok = ok && result == FVM_OK && output.lines.size() == 3 && absent(context) &&
-            render(context, output, 7) && pixel(context, 255, 0, 0, 1, 4, 172, 2) && geometry(context, true) && textures(context, true) &&
+            render(context, output, 7) && pixel(context, 255, 0, 0, 1, 5, 188, 2) && geometry(context, true) && textures(context, true) &&
             render(context, output, 9) && pixel(context, 0, 255, 0, 2, 2, 44, 1) && geometry(context, false) && textures(context, false) &&
             render(context, output, 11) && absent(context) &&
             render(context, output, 13) && pixel(context, 0, 0, 255, 1, 0, 0, 0) &&
@@ -309,7 +338,7 @@ bool run(FVM_Runtime *runtime, const Bytes &film, FVM_AVM2ApiProfile profile,
              * RU: Заменить фильм с живым контекстом до dispose; старой плоскости нет. */
             output.lines.clear();
             ok = first_frame(film, output, context) == FVM_OK &&
-                render(context, output, 7) && pixel(context, 255, 0, 0, 1, 4, 172, 2) && geometry(context, true) && textures(context, true) &&
+                render(context, output, 7) && pixel(context, 255, 0, 0, 1, 5, 188, 2) && geometry(context, true) && textures(context, true) &&
                 fvm_load_memory(context, &film[0], film.size()) == FVM_OK && absent(context);
         }
     }

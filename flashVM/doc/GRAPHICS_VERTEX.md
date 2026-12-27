@@ -11,8 +11,8 @@ not a caller guess, drives bound vertex invocation. CPU is the reference
 provider; a renderer may later consume the bindings directly on a GPU.
 
 The example uploads an original triangle and reads vertex 2 via its uint16
-index. No index-loop draw, clipping, rasterization, depth, sampling, or AS3
-setVertexBufferAt yet. The native packed byte order is an explicit contract,
+index. No index-loop draw, clipping, rasterization, depth, or sampling. AS3 setVertexBufferAt now uses the same native slots.
+The native packed byte order is an explicit contract,
 not verified Adobe behavior. Existing providers without the extension retain
 bindings but cannot read nonempty data; no implicit CPU fallback.
 
@@ -24,6 +24,7 @@ bindings but cannot read nonempty data; no implicit CPU fallback.
 - [fvm_graphics_vertex_get_binding](FVM_GRAPHICS_VERTEX_GET_BINDING.md)
 - [fvm_graphics_vertex_read](FVM_GRAPHICS_VERTEX_READ.md)
 - [fvm_graphics_program_run_bound_vertex](FVM_GRAPHICS_PROGRAM_RUN_BOUND_VERTEX.md)
+[AS3 vertex attributes](AVM2_CONTEXT3D_SET_VERTEX_BUFFER.md) · [Context3DVertexBufferFormat](AVM2_CONTEXT3D_VERTEX_FORMAT.md).
 
 <!-- source-links:start -->
 ## Исходники / Source declarations
