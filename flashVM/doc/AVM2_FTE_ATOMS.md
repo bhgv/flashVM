@@ -35,19 +35,17 @@ Setting static detaches the line, clears block and neighbor links, drops its ato
 ## Bidirectional lines with paragraph context
 
 The common FriBidi/HarfBuzz layout supplies glyphs in visual order and
-their resolved levels. For each line, the atom
-snapshot collects visual pen intervals, then enumerates their logical UTF-16
+their resolved levels. For each line, the atom snapshot collects visual pen intervals, then enumerates their logical UTF-16
 ranges; visual positions are not inferred by reversing characters. In
 the native FlashVM profile rows have logical order even when x decreases.
 Word-boundary-on-left uses the logical end for odd levels. Clusters must
 remain contiguous in visual order and at one resolved level; a grapheme
 split between clusters can merge only with adjacent geometry and a common
-level. A single-face leaf or homogeneous group admits wraps and hard separators:
-layout resolves the full current paragraph and shapes only the requested
-line at its own width. Scalar, grapheme or CRLF splits are rejected. Mixed
-faces or paints with bidi still require one complete one-line paragraph;
-tabs and justification with nonzero levels are unsupported. A
-nonzero base level uses the same composer with explicit RTL base direction.
+level. A leaf or group with exact fonts and paints admits wraps and hard
+separators: layout resolves the full current paragraph and shapes only the
+requested line at its own width. Scalar, grapheme or CRLF splits are rejected.
+Tabs and justification with nonzero levels are unsupported. A nonzero
+base level uses the same composer with explicit RTL base direction.
 Historical Player atom ordering and exact caret semantics in bidi are
 not yet independently established.
 
@@ -71,7 +69,7 @@ Scene queries and setter run on the owner thread. [FVM_INVALID_ARGUMENT](../incl
 
 ## Limits and related sources
 
-The LTR profile admits an explicit leaf or [homogeneous group](AVM2_FTE_GROUP_LAYOUT.md); nonzero bidi levels are also admitted for wrapped lines in the single-face profile with no tabs or justification. Exact historical atom bounds (ink vs logical coverage), end-index behavior, line reuse and validity/error sequencing require a historical runtime oracle. No fake atom data for mixed content, no full possiblyInvalid/recreateTextLine reuse, no inline graphic or event mirror, [TextBlock-wide navigation](AVM2_FTE_BOUNDARY.md) covers the valid composed prefix. Font support is required for composition, but no new optional font dependency is introduced.
+The LTR profile admits an explicit leaf or [homogeneous group](AVM2_FTE_GROUP_LAYOUT.md); nonzero bidi levels are also admitted for wrapped lines with exact fonts and paints with no tabs or justification. Exact historical atom bounds (ink vs logical coverage), end-index behavior, line reuse and validity/error sequencing require a historical runtime oracle. No fake atom data for mixed content, no full possiblyInvalid/recreateTextLine reuse, no inline graphic or event mirror, [TextBlock-wide navigation](AVM2_FTE_BOUNDARY.md) covers the valid composed prefix. Font support is required for composition, but no new optional font dependency is introduced.
 
 [Mixed font faces and sizes](AVM2_FTE_MIXED_FACES.md) are admitted with common shaping policy. [Mixed colors and opacity](AVM2_FTE_MIXED_PAINT.md) use distinct native paint paths; other mixed policies remain open.
 

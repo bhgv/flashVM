@@ -47,7 +47,7 @@ private:
 /* [GC:] EN: Open a real exact face and retain its metrics for the span.
  * RU: Открыть настоящий точный шрифт и сохранить метрики диапазона. */
 FVM_Result add_face(FVM_Context *context, const FVM_AVM2Movie *movie,
-    const FVM_FTEFaceRequest &request, size_t last, Faces &faces, double &leading)
+    const FVM_FTEFaceRequest &request, size_t last, Faces &faces)
 {
     const FVM_TextLayoutFaceSpan empty = {last, 0, FVM_FontMetrics()};
     faces.spans.push_back(empty);
@@ -57,14 +57,6 @@ FVM_Result add_face(FVM_Context *context, const FVM_AVM2Movie *movie,
     if (status == FVM_OK)
     {
         status = fvm_font_metrics(face.font, &face.metrics);
-    }
-    if (status == FVM_OK)
-    {
-        const double gap = face.metrics.line_height - face.metrics.ascent - face.metrics.descent;
-        if (gap > leading)
-        {
-            leading = gap;
-        }
     }
     return status;
 }
@@ -100,8 +92,8 @@ FVM_Result fvm_fte_layout_mixed_faces(FVM_Context *context, const FVM_AVM2Movie 
     }
     fvm_detail::vector<size_t> boundaries;
     Faces faces;
-    double leading = 0;
-    size_t at = 0;
+    double leading = 0, last_gap = 0;
+    size_t at = 0, suffix_faces = 0;
     for (size_t i = 0; i < runs.size(); ++i)
     {
         const size_t begin = at;
@@ -120,30 +112,37 @@ FVM_Result fvm_fte_layout_mixed_faces(FVM_Context *context, const FVM_AVM2Movie 
             return FVM_UNSUPPORTED;
         }
         boundaries.push_back(at);
+        // EN: Full-source font spans preserve earlier paragraph context.
+        // RU: Шрифты полного текста сохраняют контекст предыдущей части абзаца.
+        status = add_face(context, movie, runs[i].style.face, at, faces);
+        if (status != FVM_OK)
+        {
+            return status;
+        }
         if (at > offset)
         {
-            status = add_face(context, movie, runs[i].style.face, at - offset, faces, leading);
-            if (status != FVM_OK)
+            ++suffix_faces;
+            const FVM_FontMetrics &metrics = faces.spans.back().metrics;
+            last_gap = metrics.line_height - metrics.ascent - metrics.descent;
+            if (last_gap > leading)
             {
-                return status;
+                leading = last_gap;
             }
         }
     }
-    if (faces.spans.empty())
+    if (!suffix_faces)
     {
         return FVM_INVALID_ARGUMENT;
     }
-    if (faces.spans.size() == 1)
+    // EN: Preserve the previous suffix-leading policy, including one-face gap.
+    // RU: Сохранить прежнюю политику leading остатка, включая gap одного шрифта.
+    if (suffix_faces == 1)
     {
-        status = fvm_text_layout_create_grid(faces.spans[0].font, text.string + offset,
-            bytes - offset, &options, runs[0].style.flags, stops, count, tab_period, out, alignments, justify_block);
+        leading = last_gap;
     }
-    else
-    {
-        status = fvm_text_layout_create_spans(faces.spans.begin(), faces.spans.size(),
-            text.string + offset, bytes - offset, &options, runs[0].style.flags,
-            0, leading, 0, stops, count, tab_period, out, 0, alignments, justify_block);
-    }
+    status = fvm_text_layout_create_spans_line(faces.spans.begin(), faces.spans.size(),
+        text.string, bytes, offset, &options, runs[0].style.flags, leading,
+        stops, count, tab_period, out, alignments, justify_block);
     if (status == FVM_OK)
     {
         ends.swap(boundaries);

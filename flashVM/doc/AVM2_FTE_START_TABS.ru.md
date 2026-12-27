@@ -44,7 +44,7 @@ Source line links describe the current checkout, including in historical notes.
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
 | `fvm_fte_atom_table_destroy` | function | [src/avm2/fte_atoms.h:138](../src/avm2/fte_atoms.h#L138) |
-| `fvm_fte_compose_line` | function | [src/avm2/fte_line_layout.cpp:437](../src/avm2/fte_line_layout.cpp#L437) |
+| `fvm_fte_compose_line` | function | [src/avm2/fte_line_layout.cpp:429](../src/avm2/fte_line_layout.cpp#L429) |
 | `fvm_fte_compose_line_start_tabs` | function | [src/avm2/fte_atoms.h:50](../src/avm2/fte_atoms.h#L50) |
 | `fvm_fte_compose_line_tab_offset` | function | [src/avm2/fte_atoms.h:62](../src/avm2/fte_atoms.h#L62) |
 | `fvm_fte_line_layout_dispose` | function | [src/avm2/fte_line_layout.h:102](../src/avm2/fte_line_layout.h#L102) |

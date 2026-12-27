@@ -35,13 +35,13 @@ FVM_Result fvm_fte_group_layout_runs(FVM_Context *context, FVM_Object *content,
     FVM_Value &raw, FVM_Object *&leaf, fvm_detail::vector<FVM_FTELayoutRun> &runs);
 
 
-/* [GC:] EN: Shape a suffix of the rooted group's text using actual exact face
- * handles and shared text-layout spans. offset is a validated UTF-8 start.
+/* [GC:] EN: Shape one original-source line of the rooted group using exact face
+ * handles and shared full-source text-layout spans. offset is a validated UTF-8 start.
  * Reject any run boundary inside a full-source grapheme. On success ends contains
  * the exclusive full-source UTF-8 endpoints of every run. Destroy all fonts
  * before returning a detached layout. No fallback or callbacks.
- * RU: Сформировать остаток удерживаемого текста точными шрифтами и общими
- * диапазонами text layout. offset — проверенное начало UTF-8. Отклонить
+ * RU: Сформировать одну строку удерживаемого текста точными шрифтами и общими
+ * диапазонами text layout всего источника. offset — проверенное начало UTF-8. Отклонить
  * смену участка внутри графемы полного текста. При успехе ends содержит
  * исключительные границы UTF-8 полного текста всех участков. Освободить шрифты до возврата
  * независимой раскладки. Без подстановки и гостевых вызовов. */

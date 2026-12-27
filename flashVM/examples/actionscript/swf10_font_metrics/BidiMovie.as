@@ -4,7 +4,9 @@
 package
 {
     import flash.display.MovieClip;
+    import flash.text.engine.ContentElement;
     import flash.text.engine.ElementFormat;
+    import flash.text.engine.GroupElement;
     import flash.text.engine.FontDescription;
     import flash.text.engine.TextElement;
     import flash.text.engine.TextBlock;
@@ -15,6 +17,8 @@ package
     {
         public var bidiSource:TextElement; // EN: Host input / RU: Вход хоста.
         public var bidiScene:TextLine;     // EN: Rooted RTL line / RU: Удерживаемая RTL-строка.
+        public var mixedStyledSource:GroupElement; // EN: Mixed input / RU: Смешанный вход.
+        public var mixedStyledLine:TextLine; // EN: Mixed wrapped line / RU: Строка смешанного текста.
         public var mixedLine:TextLine;     // EN: Mixed LTR/RTL line / RU: Смешанная строка.
 
 
@@ -32,6 +36,7 @@ package
             trace("logical", mixedLine.getAtomTextBlockBeginIndex(1), mixedLine.getAtomTextBlockEndIndex(1),
                 mixedLine.getAtomTextBlockBeginIndex(2), mixedLine.getAtomIndexAtCharIndex(2));
             checkWrapped(format);
+            checkMixedWrapped(format);
 
             bidiSource = new TextElement("\u05d0\u05d1", format);
             var rtl:TextBlock = new TextBlock(bidiSource);
@@ -71,5 +76,32 @@ package
                 b.rawTextLength, b.getAtomBidiLevel(0), b.getAtomBounds(0).x,
                 b.getAtomIndexAtCharIndex(4), a.getAtomIndexAtCharIndex(2));
         }
+        // EN: Visual order crosses paint spans: green Bet, red hyphen, green A.
+        // RU: Визуальный порядок пересекает участки: зелёная Бет, красный дефис, зелёная A.
+        private function checkMixedWrapped(format:ElementFormat):void
+        {
+            var red:ElementFormat = format.clone();
+            red.color = 0xff0000;
+            var green:ElementFormat = red.clone();
+            green.color = 0x00ff00;
+            green.alpha = 0.5;
+            green.fontSize = 10;
+            var items:Vector.<ContentElement> = new Vector.<ContentElement>(2);
+            items[0] = new TextElement("A\u05d0-", red);
+            items[1] = new TextElement("\u05d1A", green);
+            mixedStyledSource = new GroupElement(items);
+            var block:TextBlock = new TextBlock(mixedStyledSource);
+            var first:TextLine = block.createTextLine(null, 24);
+            mixedStyledLine = block.createTextLine(first, 24);
+            trace("mixed wrap", first.rawTextLength, mixedStyledLine.textBlockBeginIndex,
+                mixedStyledLine.rawTextLength, mixedStyledLine.textWidth,
+                mixedStyledLine.getAtomBounds(0).x, mixedStyledLine.getAtomBounds(1).x,
+                mixedStyledLine.getAtomBounds(2).x, mixedStyledLine.getAtomBidiLevel(0),
+                mixedStyledLine.getAtomBidiLevel(1), mixedStyledLine.getAtomBidiLevel(2));
+            mixedStyledLine.x = 40;
+            mixedStyledLine.y = 80;
+            addChild(mixedStyledLine);
+        }
+
     }
 }

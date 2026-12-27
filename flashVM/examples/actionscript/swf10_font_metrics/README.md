@@ -75,7 +75,7 @@ Stage hit testing and paragraph completion. In `checkWrapped`, a
 neutral hyphen retaining level 1 from the whole paragraph. CRLF consumes
 two UTF-16 indices without an atom. The independent [layout test](../../../tests/text_layout_line_at.cpp)
 checks original byte indices, glyph order, changed widths and rejection
-of split UTF-8 or CRLF. Mixed-face bidi wrapping remains unsupported. The synthetic CFF maps two Hebrew scalars
+of split UTF-8 or CRLF. In `checkMixedWrapped`, 20/10 px fonts and red/green paint produce 12/6/6 px advances after wrapping, but green/red/green visual order. The host checks three paint paths and actual pixels. The synthetic CFF maps two Hebrew scalars
 to distinct original geometric outlines; the host checks pixels and C
 queries after GC. These outlines are not a substitute for a real text font.
 Use CTest `flashvm_fte_bidi_source` above; ABC/SWF/font are generated

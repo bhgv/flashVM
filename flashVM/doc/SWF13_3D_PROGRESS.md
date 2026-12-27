@@ -4,6 +4,19 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2632 — R08 · Mixed-face and paint bidi wrapping
+
+Mixed layout uses absolute full-source spans and resolved levels of the
+current paragraph. Detached snapshots choose paint by the original glyph
+cluster bytes, grouping real paths in visual order.
+[BidiMovie](../examples/actionscript/swf10_font_metrics/BidiMovie.as) and
+[C regression](../tests/avm2_fte_bidi_checks.hpp) check 20/10 px faces,
+a red hyphen between green paths, advances, indices and actual pixels
+after GC. Two logical spans produce three visual paint records. Public
+C ABI is unchanged. All group fonts must be available during composition.
+Complex bidi/tab/justification policies, historical metrics, atom order
+and caret parity remain open.
+
 ## 0.2631 — R08 · FTE wrapping with full bidi paragraph context
 
 Single-face layout now resolves the entire current paragraph but

@@ -146,7 +146,7 @@ FVM_Result snapshot(Resources &resources, const FVM_Value &text, size_t offset,
     const char *language, double width, int fit, FVM_ExecutionWorkScope &work,
     FVM_FTELineLayout &line, FVM_FTEAtomTable *atoms,
     const fvm_detail::vector<FVM_FTELayoutRun> &runs, const fvm_detail::vector<size_t> &ends,
-    bool bidi, bool contextual)
+    bool bidi)
 {
     const char *source = text.string + offset;
     const size_t size = fvm_value_string_size(&text) - offset;
@@ -156,7 +156,7 @@ FVM_Result snapshot(Resources &resources, const FVM_Value &text, size_t offset,
     {
         return status;
     }
-    if ((!bidi && first.direction != FVM_TEXT_LTR) || first.byte_start != (contextual ? offset : 0) ||
+    if ((!bidi && first.direction != FVM_TEXT_LTR) || first.byte_start != offset ||
         first.byte_next <= first.byte_start || first.byte_next - first.byte_start > size)
     {
         return FVM_UNSUPPORTED;
@@ -165,12 +165,6 @@ FVM_Result snapshot(Resources &resources, const FVM_Value &text, size_t offset,
     {
         line.outcome = FVM_FTE_LINE_INSUFFICIENT_WIDTH;
         return FVM_OK;
-    }
-    // EN: Mixed font spans still use the old suffix layout; do not guess their bidi context.
-    // RU: Смешанные шрифты пока раскладываются по остатку; не угадывать их bidi-контекст.
-    if (bidi && !contextual && (offset || first.byte_end != size || first.byte_next != size || std::memchr(source, '\t', size)))
-    {
-        return FVM_UNSUPPORTED;
     }
     const size_t consumed_bytes = first.byte_next - first.byte_start;
     FVM_Value consumed;
@@ -200,7 +194,7 @@ FVM_Result snapshot(Resources &resources, const FVM_Value &text, size_t offset,
     status = fvm_path_create(&resources.path);
     if (status == FVM_OK)
     {
-        status = fvm_fte_snapshot_ink(resources.layout, first, runs, ends, offset, work, resources.path, line);
+        status = fvm_fte_snapshot_ink(resources.layout, first, runs, ends, work, resources.path, line);
     }
     if (status == FVM_OK)
     {
@@ -315,8 +309,7 @@ FVM_Result compose(FVM_Context *context, const FVM_AVM2Movie *movie,
     options.alignment = mode == FVM_FTE_JUSTIFY_NONFINAL ? FVM_TEXT_ALIGN_JUSTIFY :
         mode == FVM_FTE_JUSTIFY_ALL ? FVM_TEXT_ALIGN_JUSTIFY_ALL : FVM_TEXT_ALIGN_LEFT;
     options.language = style.language;
-    const bool contextual = runs.size() <= 1;
-    if (!contextual)
+    if (runs.size() > 1)
     {
         status = fvm_fte_layout_mixed_faces(context, movie, text, byte, runs, options,
             stops, count, DefaultTabPeriod, alignments, mode == FVM_FTE_JUSTIFY_NONFINAL,
@@ -346,8 +339,7 @@ FVM_Result compose(FVM_Context *context, const FVM_AVM2Movie *movie,
     {
         line.color = style.color;
         line.alpha = style.alpha;
-        status = snapshot(resources, text, byte, style.language, width, fit, work, line, atoms, runs, ends,
-            bidi, contextual);
+        status = snapshot(resources, text, byte, style.language, width, fit, work, line, atoms, runs, ends, bidi);
     }
     return status;
 }

@@ -95,7 +95,7 @@ FVM_Result paint_path(FVM_FTEPaintTable &table, const fvm_avm2::FTELineStyle &st
 /* EN/RU: Contract in fte_line_paints.hpp. / Контракт в fte_line_paints.hpp. */
 FVM_Result fvm_fte_snapshot_ink(const FVM_TextLayout *layout, const FVM_TextLayoutLine &first,
     const fvm_detail::vector<FVM_FTELayoutRun> &runs, const fvm_detail::vector<size_t> &ends,
-    size_t offset, FVM_ExecutionWorkScope &work, FVM_Path *aggregate, FVM_FTELineLayout &line)
+    FVM_ExecutionWorkScope &work, FVM_Path *aggregate, FVM_FTELineLayout &line)
 {
     bool mixed = false;
     if (runs.size() > 1)
@@ -104,14 +104,14 @@ FVM_Result fvm_fte_snapshot_ink(const FVM_TextLayout *layout, const FVM_TextLayo
         {
             return FVM_INVALID_ARGUMENT;
         }
-        const size_t start = span_at(ends, offset);
+        const size_t start = span_at(ends, first.byte_start);
         if (start == runs.size())
         {
             return FVM_INVALID_ARGUMENT;
         }
         line.color = runs[start].style.color;
         line.alpha = runs[start].style.alpha;
-        for (size_t i = start + 1; i < runs.size() && ends[i - 1] - offset < first.byte_next; ++i)
+        for (size_t i = start + 1; i < runs.size() && ends[i - 1] < first.byte_end; ++i)
         {
             if (runs[i].style.color != line.color || runs[i].style.alpha != line.alpha)
             {
@@ -135,11 +135,11 @@ FVM_Result fvm_fte_snapshot_ink(const FVM_TextLayout *layout, const FVM_TextLayo
             status = fvm_text_layout_glyph(layout, index, &glyph);
             if (status == FVM_OK)
             {
-                if (glyph.shaped.cluster >= first.byte_next)
+                if (glyph.shaped.cluster < first.byte_start || glyph.shaped.cluster >= first.byte_end)
                 {
                     return FVM_ERROR;
                 }
-                const size_t span = span_at(ends, offset + glyph.shaped.cluster);
+                const size_t span = span_at(ends, glyph.shaped.cluster);
                 if (span == runs.size())
                 {
                     return FVM_ERROR;

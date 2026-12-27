@@ -120,4 +120,17 @@ FVM_Result fvm_text_layout_create_grid_line(FVM_Font *font, const char *text, si
     const double *stops, size_t count, double period, FVM_TextLayout **out,
     const FVM_TextTabAlignment *alignments = 0, bool justify_block = false);
 
+/* EN: One original-source line with exact face spans over the entire text.
+ * Resolve all scalar levels in its hard paragraph, but shape only the line
+ * at byte_start. Span ends and returned clusters are absolute. No images;
+ * caller owns the returned layout, and retains no fonts through it.
+ * RU: Одна строка исходного текста с точными шрифтами всего диапазона.
+ * Разрешить уровни всего текущего абзаца, формируя только строку byte_start.
+ * Концы участков и кластеры абсолютны. Без изображений; раскладка принадлежит
+ * вызывающему и не удерживает шрифты. */
+FVM_Result fvm_text_layout_create_spans_line(const FVM_TextLayoutFaceSpan *spans, size_t span_count,
+    const char *text, size_t size, size_t byte_start, const FVM_TextLayoutOptions *options,
+    unsigned int flags, double leading, const double *stops, size_t count, double period,
+    FVM_TextLayout **out, const FVM_TextTabAlignment *alignments = 0, bool justify_block = false);
+
 #endif

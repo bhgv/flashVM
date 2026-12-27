@@ -152,6 +152,48 @@ FVM_Result fvm_text_layout_create_grid_line(FVM_Font *font, const char *text, si
 }
 
 
+/* EN/RU: Contract in text_layout_internal.hpp. / Контракт в text_layout_internal.hpp. */
+FVM_Result fvm_text_layout_create_spans_line(const FVM_TextLayoutFaceSpan *spans, size_t span_count,
+    const char *text, size_t size, size_t byte_start, const FVM_TextLayoutOptions *options,
+    unsigned int flags, double leading, const double *stops, size_t count, double period,
+    FVM_TextLayout **out, const FVM_TextTabAlignment *alignments, bool justify_block)
+{
+    if (!out)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    *out = 0;
+    if (byte_start >= size || !spans || !span_count || spans[span_count - 1].last != size)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+#ifdef FVM_HAS_FONTS
+    size_t previous = 0;
+    for (size_t i = 0; i < span_count; ++i)
+    {
+        if (!spans[i].font || spans[i].last <= previous)
+        {
+            return FVM_INVALID_ARGUMENT;
+        }
+        previous = spans[i].last;
+    }
+    return create_tabs(spans[0].font, text, size, options, flags, 0, 0, stops, count, period,
+        out, spans, span_count, leading, 0, alignments, justify_block, byte_start, true);
+#else
+    (void)text;
+    (void)options;
+    (void)flags;
+    (void)leading;
+    (void)stops;
+    (void)count;
+    (void)period;
+    (void)alignments;
+    (void)justify_block;
+    return FVM_UNSUPPORTED;
+#endif
+}
+
+
 /* Explicit tables retain their bounded, nonrepeating historical contract. */
 extern "C" FVM_Result fvm_text_layout_create_tabbed(FVM_Font *font,
                                                     const char *text,

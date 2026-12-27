@@ -251,6 +251,8 @@ Use a stable ID, series/commit or run, date, exact attempted operation, observed
 
 | L176 / 0.2631 | Single-face FTE uses full current paragraph context across wraps, shaping only the requested line. | Mixed styles still use suffix layout and refuse wrapped bidi. Tabs/justification with nonzero levels and historical atom/caret semantics remain open. Local executor offline; CI validation. |
 
+| L177 / 0.2632 | FTE admits mixed-face bidi wrapping with absolute paint spans. | All exact group fonts are opened, not just the current line; no substitution. Complex bidi/tab/justification, historical metrics/atoms/caret remain open. Local executor offline; CI. |
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

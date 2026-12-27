@@ -18,6 +18,81 @@ inline bool is_document(FVM_Object *root)
 }
 
 
+/* [GC:] EN: Mixed RTL span colors follow actual visual order, not source order.
+ * RU: Краски смешанных RTL-участков следуют реальному визуальному порядку. */
+inline bool mixed_styles(FVM_Context *context, FVM_AVM2Movie *movie, FVM_Object *root)
+{
+    using namespace avm2_fte_line_test;
+    FVM_Value source, line;
+    if (fvm_avm2::debug_declared_field(*root, "mixedStyledSource", sizeof("mixedStyledSource") - 1, source) != FVM_OK ||
+        fvm_avm2::debug_declared_field(*root, "mixedStyledLine", sizeof("mixedStyledLine") - 1, line) != FVM_OK ||
+        source.type != FVM_VALUE_OBJECT || line.type != FVM_VALUE_OBJECT)
+    {
+        return false;
+    }
+    FVM_FTEAtom atom;
+    if (fvm_fte_line_atom(context, line.object, 0, &atom) != FVM_OK ||
+        atom.begin != 2 || atom.end != 3 || atom.bidi_level != 1 || !near(atom.x, 6) ||
+        fvm_fte_line_atom(context, line.object, 1, &atom) != FVM_OK ||
+        atom.begin != 3 || atom.end != 4 || atom.bidi_level != 1 || !near(atom.x, 0))
+    {
+        return false;
+    }
+    AtomSnapshot snapshot;
+    if (fvm_fte_compose_line_bidi(context, movie, source.object, 2, 24, 0, 0,
+            &snapshot.line.value, &snapshot.atoms) != FVM_OK ||
+        snapshot.line.value.outcome != FVM_FTE_LINE_SUCCESS || snapshot.line.value.length != 3 ||
+        !near(snapshot.line.value.advance, 24) || fvm_fte_line_paint_count(&snapshot.line.value) != 3)
+    {
+        return false;
+    }
+    // EN: Three owned paths, green/red/green, despite two logical style spans.
+    // RU: Три собственных контура, зелёный/красный/зелёный, при двух логических стилях.
+    const unsigned long colors[] = {0x00ff00, 0xff0000, 0x00ff00};
+    const double alphas[] = {0.5, 1, 0.5};
+#if defined(FVM_HAS_AGG) || defined(FVM_HAS_CAIRO)
+    unsigned char pixels[32 * 24 * 4] = {0};
+    FVM_RasterSurface surface = {pixels, 32, 24, 32 * 4};
+    const FVM_Affine move = {1, 0, 0, 1, 0, 16};
+#endif
+    for (size_t i = 0; i < 3; ++i)
+    {
+        FVM_FTEPaint paint;
+        if (fvm_fte_line_paint(&snapshot.line.value, i, &paint) != FVM_OK ||
+            !paint.path || paint.color != colors[i] || !near(paint.alpha, alphas[i]))
+        {
+            return false;
+        }
+#if defined(FVM_HAS_AGG) || defined(FVM_HAS_CAIRO)
+        FVM_Path *path = 0;
+        if (fvm_path_create(&path) != FVM_OK)
+        {
+            return false;
+        }
+        const FVM_RasterColor color = {static_cast<unsigned char>(i == 1 ? 255 : 0),
+            static_cast<unsigned char>(i == 1 ? 0 : 255), 0, 255};
+        const bool ok = fvm_path_append(path, paint.path, &move) == FVM_OK &&
+            fvm_path_draw(path, &surface, color, 0, 0) == FVM_OK;
+        fvm_path_destroy(path);
+        if (!ok)
+        {
+            return false;
+        }
+#endif
+    }
+#if defined(FVM_HAS_AGG) || defined(FVM_HAS_CAIRO)
+    // EN: Check an interior pixel in each actual outline, with the right color.
+    // RU: Проверить внутренний пиксель каждого реального контура с нужным цветом.
+    if (pixels[(13 * 32 + 1) * 4 + 1] != 255 ||
+        pixels[(9 * 32 + 11) * 4] != 255 ||
+        pixels[(13 * 32 + 20) * 4 + 1] != 255)
+    {
+        return false;
+    }
+#endif
+    return true;
+}
+
 /* [GC:] EN: Check both rooted lines after GC and the independent C ABI;
  * failures must keep an existing snapshot and caller-owned output unchanged.
  * RU: Проверить обе удерживаемые строки после GC и независимый C ABI;
@@ -39,7 +114,8 @@ inline bool run(FVM_Context *context, FVM_Object *root)
     FVM_FTEAtom atom;
     long hit = -1;
     size_t count = 0;
-    if (!movie || fvm_fte_line_atom_count(context, mixed.object, &count) != FVM_OK || count != 4 ||
+    if (!movie || !mixed_styles(context, movie, root) ||
+        fvm_fte_line_atom_count(context, mixed.object, &count) != FVM_OK || count != 4 ||
         fvm_fte_line_atom(context, mixed.object, 1, &atom) != FVM_OK ||
         atom.begin != 1 || atom.end != 2 || atom.bidi_level != 1 || !near(atom.x, 24) ||
         fvm_fte_line_atom(context, rtl.object, 0, &atom) != FVM_OK ||

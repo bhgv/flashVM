@@ -187,11 +187,11 @@ static FVM_Result create_tabs(FVM_Font *font,
                     has_tabs = true;
                 }
             }
-            if (has_tabs && justified && (!faces || alignments))
+            if (has_tabs && justified && (!faces || alignments || one_line))
             {
                 return FVM_UNSUPPORTED;
             }
-            if ((!faces || alignments) && (has_tabs || indent != 0 || justified))
+            if ((!faces || alignments || one_line) && (has_tabs || indent != 0 || justified))
             {
                 if (FRIBIDI_IS_RTL(p.base))
                 {
