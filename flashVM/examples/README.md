@@ -17,6 +17,7 @@
   - [swf10](#group-actionscript-swf10)
     - [swf10_api_profile](#example-actionscript-swf10_api_profile) — <small><em>Каталог имён AVM2 / AVM2 name catalogue</em></small>
     - [swf10_attached_projection](#example-actionscript-swf10_attached_projection) — <small><em>Привязанная камера и живые обёртки / Attached camera and live proxies</em></small>
+    - [swf10_avc_playback](#example-actionscript-swf10_avc_playback) — <small><em>Прогрессивный AVC и B-кадры / Progressive AVC and B frames</em></small>
     - [swf10_content_element](#example-actionscript-swf10_content_element) — <small><em>Листья FTE и UTF-16 / FTE leaves and UTF-16</em></small>
     - [swf10_draw_graphics_data](#example-actionscript-swf10_draw_graphics_data) — <small><em>Пакет путей и заливок / Ordered paths and fills</em></small>
     - [swf10_element_format](#example-actionscript-swf10_element_format) — <small><em>Управляемый формат текста / Managed text format</em></small>
@@ -466,6 +467,15 @@ link demonstrated API functions to public headers and feature guides.
 Раздельные камеры Stage/корня, копия источника и две живые обёртки. Separate Stage/root cameras, copied assignment and two live proxies.
 
 [ProjectionTutorial.as](actionscript/swf10_attached_projection/ProjectionTutorial.as), [Transform.perspectiveProjection](../doc/AVM2_TRANSFORM_PERSPECTIVEPROJECTION.md) / [RU](../doc/AVM2_TRANSFORM_PERSPECTIVEPROJECTION.ru.md).
+
+<a id="example-actionscript-swf10_avc_playback"></a>
+#### swf10_avc_playback
+
+**README:** [EN](actionscript/swf10_avc_playback/README.md) / [RU](actionscript/swf10_avc_playback/README.ru.md).
+
+Порционная доставка FLV, декодирование B-кадров и показ по PTS. Progressive FLV delivery, B-frame decode and presentation by PTS.
+
+[AVCPlaybackMovie.as](actionscript/swf10_avc_playback/AVCPlaybackMovie.as) · [AVC guide](../doc/FLV_AVC_PLAYBACK.md) / [RU](../doc/FLV_AVC_PLAYBACK.ru.md).
 
 <a id="example-actionscript-swf10_content_element"></a>
 #### swf10_content_element
@@ -3762,6 +3772,7 @@ Source line links describe the current checkout, including in historical notes.
 - [stroke_outline — embedding/stroke_outline](#example-embedding-stroke_outline)
 - [stroke_styles — embedding/stroke_styles](#example-embedding-stroke_styles)
 - [swf10_attached_projection — actionscript/swf10_attached_projection](#example-actionscript-swf10_attached_projection)
+- [swf10_avc_playback — actionscript/swf10_avc_playback](#example-actionscript-swf10_avc_playback)
 - [swf10_content_element — actionscript/swf10_content_element](#example-actionscript-swf10_content_element)
 - [swf10_draw_graphics_data — actionscript/swf10_draw_graphics_data](#example-actionscript-swf10_draw_graphics_data)
 - [swf10_element_format — actionscript/swf10_element_format](#example-actionscript-swf10_element_format)

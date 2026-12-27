@@ -5,6 +5,7 @@
 # EN: Reuse the optional, pinned ASC checkout also used by the desktop chooser.
 # RU: Использовать необязательную закреплённую копию ASC, как и SWF-диалог.
 set(FVM_RUFFLE_ASC_ROOT "" CACHE PATH "Existing pinned ASC checkout (optional offline SDK)")
+find_program(FVM_TEST_FFMPEG ffmpeg) # EN: Fixture encoder only. RU: Только кодировщик теста.
 
 # EN: Register one source as a linked program, excluding unavailable SDK profiles.
 # RU: Зарегистрировать source как программу, исключая недоступные SDK-профили.
@@ -93,6 +94,30 @@ function(fvm_add_program source)
                     --runner "$<TARGET_FILE:${target}>"
                     --ruffle "${FVM_RUFFLE_ASC_ROOT}" --swf-version 10
                     "${PROJECT_SOURCE_DIR}/examples/embedding/movie_raster_poll/RasterShaderPollMovie.as")
+        elseif(target STREQUAL "flashvm_tests_flv_avc_playback" AND
+               FVM_TEST_FFMPEG AND NOT CMAKE_CROSSCOMPILING)
+            find_package(PythonInterp 3 REQUIRED)
+            set(avc_mode NO_MEDIA)
+            if(FVM_ENABLE_MEDIA)
+                set(avc_mode MEDIA)
+            endif()
+            add_test(NAME ${target}
+                COMMAND "${PYTHON_EXECUTABLE}"
+                    "${PROJECT_SOURCE_DIR}/tests/fixtures/avc/run_generated.py"
+                    --ffmpeg "${FVM_TEST_FFMPEG}" --mode "${avc_mode}"
+                    --runner "$<TARGET_FILE:${target}>")
+            set_tests_properties(${target} PROPERTIES TIMEOUT 120)
+        elseif(target STREQUAL "flashvm_tests_avm2_avc_playback" AND
+               FVM_ENABLE_MEDIA AND FVM_ENABLE_JIT AND (FVM_ENABLE_AGG OR FVM_ENABLE_CAIRO) AND
+               FVM_RUFFLE_ASC_ROOT AND FVM_TEST_FFMPEG AND NOT CMAKE_CROSSCOMPILING)
+            find_package(PythonInterp 3 REQUIRED)
+            add_test(NAME ${target}
+                COMMAND "${PYTHON_EXECUTABLE}"
+                    "${PROJECT_SOURCE_DIR}/tests/fixtures/avc/run_generated.py"
+                    --ffmpeg "${FVM_TEST_FFMPEG}" --mode MEDIA
+                    --runner "$<TARGET_FILE:${target}>" --asc "${FVM_RUFFLE_ASC_ROOT}"
+                    --source "${PROJECT_SOURCE_DIR}/examples/actionscript/swf10_avc_playback/AVCPlaybackMovie.as")
+            set_tests_properties(${target} PROPERTIES TIMEOUT 300)
         elseif(target STREQUAL "flashvm_tests_avm2_touch" AND
                FVM_RUFFLE_ASC_ROOT AND NOT CMAKE_CROSSCOMPILING)
             find_package(PythonInterp 3 REQUIRED)
@@ -240,6 +265,8 @@ function(fvm_add_program source)
               target STREQUAL "flashvm_tests_avm2_multitouch" OR
               target STREQUAL "flashvm_tests_avm2_gesture_events" OR
               target STREQUAL "flashvm_tests_avm2_host_gestures" OR
+              target STREQUAL "flashvm_tests_flv_avc_playback" OR
+              target STREQUAL "flashvm_tests_avm2_avc_playback" OR
               target STREQUAL "flashvm_tests_avm2_string_vectors" OR
               target STREQUAL "flashvm_tests_avm2_api_profiles" OR
               target STREQUAL "flashvm_tests_avm2_worker_domains" OR

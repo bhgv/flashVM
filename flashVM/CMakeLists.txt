@@ -38,7 +38,7 @@ list(REMOVE_ITEM FVM_CORE_SOURCES ${PROJECT_SOURCE_DIR}/src/capi/sqlite_c.cpp)
 include(cmake/ProtocolSources.cmake)
 add_library(flashvm_srecord STATIC ${FVM_PROTOCOL_SOURCES})
 target_include_directories(flashvm_srecord PUBLIC ${PROJECT_SOURCE_DIR}/include)
-add_library(flashvm STATIC ${FVM_PROTOCOL_SOURCES} ${FVM_CORE_SOURCES} src/render/raster_c.cpp
+add_library(flashvm STATIC ${FVM_PROTOCOL_SOURCES} ${FVM_CORE_SOURCES} src/standard/connection/flv_avc.c src/render/raster_c.cpp
     src/render/display_blend.cpp src/render/display_filter_pixels.cpp src/render/display_filter_adjust.cpp
     src/render/display_filter_shade.cpp src/render/display_filter_shader.cpp
     src/render/displacement.cpp

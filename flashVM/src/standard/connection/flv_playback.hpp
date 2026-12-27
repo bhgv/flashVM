@@ -6,6 +6,7 @@
 #define FVM_FLV_PLAYBACK_HPP /* Private retained FLV decoder and timestamp index. */
 #include "../../swf/video.hpp"
 #include "flv_audio.hpp"
+#include "flv_avc.h"
 
 #define FVM_FLV_MAX_SOURCE (16UL * 1024UL * 1024UL) /* Maximum buffered FLV size per stream. */
 #define FVM_FLV_MAX_FRAMES 65535U                   /* Maximum video records in a retained file. */
@@ -20,8 +21,33 @@ struct FVM_FLVFrame
     size_t offset;          /* First compressed byte in the retained body. */
     size_t size;            /* Counted compressed data length. */
     size_t key;             /* Index of nearest preceding keyframe. */
-    unsigned long time;    /* Original FLV timestamp, in milliseconds. */
+    unsigned long time;    /* Decode timestamp (DTS) in milliseconds. */
+    double presentation;    /* Presentation timestamp (PTS), including signed composition. */
 };
+
+/* EN: Keep AVC indexing and the delayed presentation state separate from older codecs.
+ * RU: Хранить индекс AVC и состояние отложенного показа отдельно от прежних кодеков. */
+struct FVM_FLVAVCState
+{
+    size_t config_offset;            /* avcC offset. / Смещение avcC. */
+    size_t config_size;              /* avcC length. / Длина avcC. */
+    unsigned int nal_length;         /* NAL prefix width. / Ширина префикса NAL. */
+    fvm_detail::vector<size_t> keys;  /* IDR index by PTS. / Индекс IDR по PTS. */
+    double last_presentation;        /* Maximum PTS in ms. / Наибольший PTS, мс. */
+    double picture_time;             /* Pending frame PTS. / PTS ожидающего кадра. */
+    bool eos;                        /* AVC sequence end. / Конец последовательности AVC. */
+    bool final;                      /* Complete FLV input. / Весь FLV принят. */
+    bool pending_picture;            /* Waiting for PTS. / Ожидание PTS. */
+    bool need_input;                 /* Decoder requests a packet. / Нужен пакет. */
+    bool draining;                   /* EOF packet sent. / Пакет EOF отправлен. */
+    bool drained;                    /* All pictures received. / Все кадры получены. */
+    bool caught_up;                  /* Settled at requested time. / Достигнута позиция. */
+
+    FVM_FLVAVCState();
+    void reset();
+    void reset_decoder();
+};
+
 
 /* EN: Own one validated FLV and a rewindable decoder on the VM thread.
  * RU: Владеть одним проверенным FLV и декодером в потоке VM. */
@@ -39,6 +65,7 @@ struct FVM_FLVPlayback
     unsigned adjustment;                     /* VP6 packed right/bottom crop from the first packet. */
     size_t metadata_offset;                   /* Payload offset of the first recognized onMetaData. */
     size_t metadata_size;                     /* AMF0 value size, zero if absent. */
+    FVM_FLVAVCState avc;                       /* Timed AVC decoder/index state. */
     FVM_FLVAudio audio;                        /* Rewindable audio buffer and playback identity. */
     unsigned width;                          /* Pixel dimensions of all pictures in this file. */
     unsigned height;                         /* Pixel dimensions of all pictures in this file. */
@@ -62,6 +89,11 @@ struct FVM_FLVPlayback
      * использовать общий интервал известных дорожек. */
     double end_time(bool complete = true) const;
 
+    /* EN: Decoder history can outlive its final compressed packet.
+     * RU: История декодера может оставаться после последнего сжатого пакета. */
+    bool playback_complete() const;
+    bool caught_up(double time_ms) const;
+
     /* EN: Reset decoding to the preceding video keyframe for time_ms, or keep
      * the requested audio position before the first video packet. Return the new time.
      * RU: Сбросить декодирование к предыдущему ключевому кадру для time_ms.
@@ -77,6 +109,11 @@ struct FVM_FLVPlayback
     /* EN: Consume up to the per-poll packet budget until time_ms. Set changed on a new picture.
      * RU: Обработать ограниченное число пакетов до time_ms. Установить changed при новом кадре. */
     FVM_Result advance(FVM_Context *context, double time_ms, bool &changed);
+
+    /* EN: Shared AVC helpers in flv_avc_playback.cpp. / RU: Общие помощники AVC. */
+    FVM_Result append_avc(const unsigned char *body, size_t offset, size_t size, unsigned long dts, unsigned int kind);
+    FVM_Result advance_avc(FVM_Context *context, double time_ms, bool &changed);
+    double seek_avc(double time_ms);
 
   private:
 

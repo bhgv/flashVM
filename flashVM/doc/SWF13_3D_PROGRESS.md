@@ -4,6 +4,18 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2641 — R09 · Progressive H.264 (AVC) through the pinned MEDIA SDK
+
+FLV codec 7 uses the shared native NetStream path and validates avcC, signed
+composition and length-prefixed units before the SDK. Decode in DTS order,
+present the actual decoded PTS, drain delayed B pictures at EOF and seek by
+IDR presentation timestamps. The source-built fixture and AS3 movie exercise
+both engines, partial delivery, render and NO_MEDIA rejection.
+[Guide](FLV_AVC_PLAYBACK.md) · [Tutorial](../examples/actionscript/swf10_avc_playback/README.md).
+
+R09 remains open: changing AVC configuration, MP4-specific NetStream support,
+historical temporal parity, physical touch/audio/video and hardware backends.
+
 ## 0.2640 — R09 · Explicit host gestures and declared capabilities
 
 The [C API](AVM2_GESTURE_EVENTS.md) injects six recognized gesture kinds,

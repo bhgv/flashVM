@@ -2,7 +2,7 @@
 
 [Текст из SWF](doc/SWF_AUTHORED_TEXT.ru.md) · [Кнопки и Scale9](doc/SWF_BUTTON_GRID.ru.md) · [Команды сцены, маски и эффекты](doc/SWF_SCENE_CONTROLS.md) · [Встроенное видео](../examples/firststeps/video/README.md)
 
-[История SWF 1–43 и Flash Player 1–32](doc/SWF_HISTORY.ru.md) · [TouchEvent и контакты хоста](doc/AVM2_TOUCH_EVENT.ru.md) · [Multitouch](doc/AVM2_MULTITOUCH.ru.md) · [События жестов](doc/AVM2_GESTURE_EVENTS.ru.md)
+[История SWF 1–43 и Flash Player 1–32](doc/SWF_HISTORY.ru.md) · [TouchEvent и контакты хоста](doc/AVM2_TOUCH_EVENT.ru.md) · [Multitouch](doc/AVM2_MULTITOUCH.ru.md) · [События жестов](doc/AVM2_GESTURE_EVENTS.ru.md) · [Прогрессивный H.264 / AVC](doc/FLV_AVC_PLAYBACK.ru.md)
 
 [XML и LoadVars из ActionScript](doc/AVM1_XML_DATA.ru.md) · [XMLSocket и LocalConnection](doc/AVM1_CONNECTIONS.ru.md) · [MovieClipLoader](doc/AVM1_MOVIE_LOADER.ru.md) · [Локальный SharedObject](doc/AVM1_SHARED_OBJECT.ru.md) · [Фильтры](doc/AVM1_DISPLAY_FILTERS.ru.md) · [Совместимость SWF 1–8](doc/SWF8_ROADMAP.ru.md) · [Сервисы контейнера SWF 8](doc/AVM1_HOST_SERVICES.ru.md) · [Роадмап SWF 9 и AVM2](doc/AVM2_ROADMAP.ru.md) · [Загрузка SWF из AS3](doc/AVM2_SWF_LOADER.ru.md) · [Наследование AS3](doc/AVM2_INHERITANCE.ru.md)
 
@@ -16,7 +16,7 @@
 
 [Сборка из исходников и запрет бинарей в Git](../docs/SOURCE-ONLY.ru.md)
 
-Версия разработки **0.2640** ([VERSION.txt](VERSION.txt)). Текущие этапы
+Версия разработки **0.2641** ([VERSION.txt](VERSION.txt)). Текущие этапы
 [роудмапа](doc/ROADMAP.md) остаются открытыми; текущие доказательства и
 ограничения описаны в [приёмке](doc/RELEASE_ACCEPTANCE.md).
 

@@ -4,7 +4,7 @@
  */
 #ifndef FVM_SWF_VIDEO_BACKENDS_HPP /* Exclude repeated declarations. */
 #define FVM_SWF_VIDEO_BACKENDS_HPP /* Guard codec implementation declarations. */
-#include "../../swf/video.hpp" /* Use the SWF packet and resource bounds. */
+#include "avc_decoder.hpp" /* Shared packet bounds and timed decoder contract. */
 
 struct FVM_FFmpegVideo; /* Owner-thread history for one FFmpeg stream. */
 struct FVM_ScreenVideo; /* Owner-thread history for one ZLIB ScreenVideo stream. */
@@ -15,6 +15,14 @@ bool fvm_ffmpeg_video_has(unsigned codec); /* Declare the native backend entry a
 /* EN: Create one FFmpeg decoder in out. / RU: Создать декодер FFmpeg в out. */
 FVM_Result fvm_ffmpeg_video_create(unsigned codec, unsigned width, unsigned height, unsigned deblocking, /* Implement the backend contract documented above. */
     FVM_FFmpegVideo **out, unsigned adjustment); /* Provide the destination for the transferred backend owner. */
+
+/* EN: AVC uses counted configuration and independent send/receive timing.
+ * RU: AVC использует счётную конфигурацию и раздельную отправку/приём. */
+bool fvm_ffmpeg_avc_has();
+FVM_Result fvm_ffmpeg_avc_create(const unsigned char *config, size_t size, FVM_FFmpegVideo **out);
+FVM_Result fvm_ffmpeg_avc_send(FVM_FFmpegVideo *decoder, const unsigned char *packet,
+                               size_t size, unsigned long dts, double pts, bool key);
+FVM_Result fvm_ffmpeg_avc_receive(FVM_FFmpegVideo *decoder, FVM_AVCReceive &state, double &timestamp);
 
 /* EN: Release decoder and history. / RU: Освободить декодер и историю. */
 void fvm_ffmpeg_video_destroy(FVM_FFmpegVideo *decoder); /* Declare the native backend entry above. */

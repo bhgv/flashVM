@@ -37,7 +37,11 @@ FVM_Result video(FVM_FLVPlayback &media, const unsigned char *body, size_t offse
     const unsigned descriptor = body[offset++];
     const unsigned codec = descriptor & FVM_FLV_CODEC_MASK;
     const unsigned kind = descriptor >> FVM_FLV_FRAME_SHIFT;
-    if (codec < FVM_VIDEO_SORENSON || codec > FVM_VIDEO_SCREEN2 || !fvm_video_decoder_has(codec))
+    if (codec == FVM_FLV_AVC_CODEC)
+    {
+        return media.append_avc(body, offset, size - 1, timestamp, kind);
+    }
+    if (media.codec == FVM_FLV_AVC_CODEC || codec < FVM_VIDEO_SORENSON || codec > FVM_VIDEO_SCREEN2 || !fvm_video_decoder_has(codec))
     {
         return FVM_UNSUPPORTED;
     }
@@ -78,7 +82,8 @@ FVM_Result video(FVM_FLVPlayback &media, const unsigned char *body, size_t offse
     {
         return FVM_INVALID_ARGUMENT;
     }
-    const FVM_FLVFrame frame = {offset, size, key ? media.frames.size() : media.frames.back().key, timestamp};
+    const FVM_FLVFrame frame = {offset, size, key ? media.frames.size() : media.frames.back().key, timestamp,
+        static_cast<double>(timestamp)};
     media.frames.push_back(frame);
     return FVM_OK;
 }
@@ -142,6 +147,7 @@ void FVM_FLVPlayback::reset()
     origin = codec = adjustment = 0;
     metadata_offset = metadata_size = 0;
     clear_frame = false;
+    avc.reset();
     audio.reset();
     width = height = 0;
     fvm_detail::vector<unsigned char>().swap(bytes);
@@ -171,8 +177,13 @@ unsigned long FVM_FLVPlayback::first_time() const
 /* EN/RU: See flv_playback.hpp. / См. flv_playback.hpp. */
 double FVM_FLVPlayback::end_time(bool complete) const
 {
-    const double video_end = frames.empty() || frames.back().time < origin ? 0 :
+    double video_end = frames.empty() || frames.back().time < origin ? 0 :
         static_cast<double>(frames.back().time - origin);
+    if (codec == FVM_FLV_AVC_CODEC && !frames.empty())
+    {
+        const double presentation_end = avc.last_presentation > origin ? avc.last_presentation - origin : 0;
+        video_end = (complete || avc.eos || presentation_end < video_end) ? presentation_end : video_end;
+    }
     const double audio_end = audio.end_time(origin);
     if (!complete && !frames.empty() && audio.has_samples())
     {
@@ -185,6 +196,10 @@ double FVM_FLVPlayback::end_time(bool complete) const
 /* EN/RU: See flv_playback.hpp. / См. flv_playback.hpp. */
 double FVM_FLVPlayback::seek(double time_ms)
 {
+    if (codec == FVM_FLV_AVC_CODEC && !frames.empty())
+    {
+        return seek_avc(time_ms);
+    }
     size_t begin = 0, end = frames.size();
     while (begin < end)
     {
@@ -321,6 +336,7 @@ FVM_Result FVM_FLVPlayback::append(FVM_Context *context, const void *input, size
         {
             return FVM_UNSUPPORTED;
         }
+        avc.final = true;
     }
     return FVM_OK;
 }
@@ -330,6 +346,10 @@ FVM_Result FVM_FLVPlayback::append(FVM_Context *context, const void *input, size
 FVM_Result FVM_FLVPlayback::advance(FVM_Context *context, double time_ms, bool &changed)
 {
     changed = false;
+    if (codec == FVM_FLV_AVC_CODEC && !frames.empty())
+    {
+        return advance_avc(context, time_ms, changed);
+    }
     time_ms += origin;
     if (next >= frames.size() || frames[next].time > time_ms)
     {
@@ -383,4 +403,20 @@ FVM_Result FVM_FLVPlayback::advance(FVM_Context *context, double time_ms, bool &
         result = fvm_video_decoder_pixels(decoder, pixels);
     }
     return result;
+}
+
+
+/* EN/RU: See flv_playback.hpp. / См. flv_playback.hpp. */
+bool FVM_FLVPlayback::playback_complete() const
+{
+    return codec == FVM_FLV_AVC_CODEC && !frames.empty() ?
+        avc.drained && !avc.pending_picture : next == frames.size();
+}
+
+
+/* EN/RU: See flv_playback.hpp. / См. flv_playback.hpp. */
+bool FVM_FLVPlayback::caught_up(double time_ms) const
+{
+    return codec == FVM_FLV_AVC_CODEC && !frames.empty() ? avc.caught_up :
+        next == frames.size() || frames[next].time > origin + time_ms;
 }

@@ -345,6 +345,11 @@ FVM_Result received(FVM_Context *context, FVM_Object *target, const void *bytes,
             return result;
         }
     }
+    if (stream->paused && stream->media.codec == FVM_FLV_AVC_CODEC && stream->media.pixels.empty() &&
+        !stream->media.frames.empty())
+    {
+        stream->seeking = true;
+    }
     if (stream->paused && stream->ticking && !stream->seek_pending &&
         playable_lead(*stream, stream->media.end_time(stream->source_complete)))
     {
@@ -434,9 +439,9 @@ FVM_Result poll(FVM_Context *context, int &pending)
         }
         else if (result == FVM_OK)
         {
-            const bool complete = stream->media.next == stream->media.frames.size();
+            const bool complete = stream->media.playback_complete();
             const bool mixed = !stream->media.frames.empty() && stream->media.audio.has_samples();
-            if (complete || stream->media.frames[stream->media.next].time > stream->media.origin + stream->time)
+            if (stream->media.caught_up(stream->time))
             {
                 stream->seeking = false;
             }
