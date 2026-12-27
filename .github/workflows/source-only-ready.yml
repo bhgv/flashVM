@@ -1,7 +1,7 @@
 # Copyright (c) 2026 bhgv
 # EN: Publish the exact checked detached Shader layer tree after ARM64 validation.
 # RU: Опубликовать проверенное дерево независимых Shader-слоёв после проверки ARM64.
-name: Verify transactional PBJ preparation and native work on ARM64
+name: Verify transactional PBJ preparation and work-aware raster replay
 on:
     push:
         branches: [source-only-v02572-prep]
@@ -18,12 +18,12 @@ jobs:
             - name: Reproduce source candidate and install host tools
               run: |
                   set -eu
-                  base=1e0588fd395ae2602630bcc9132cc764b2df606c
+                  base=418a9368863304ba0ac0db9b07178ed886cd60ed
                   cp tools/network-cmake310-transfer.diff "$RUNNER_TEMP/candidate.diff"
                   git fetch --no-tags --depth=1 https://github.com/bhgv/flashVM.git "$base"
                   git checkout --detach FETCH_HEAD
                   git apply --index "$RUNNER_TEMP/candidate.diff"
-                  test "$(git write-tree)" = ef9721070e64f316f15aa5d9723ec127539f51c8
+                  test "$(git write-tree)" = 1a6f31a82a1e7c5ae2269c6c79740b1fde23bcd7
                   sudo apt-get update
                   sudo apt-get install -y build-essential python3-fonttools python3-pil default-jre-headless ninja-build
             - name: Build original CMake 3.10.3 for ARM64
@@ -51,7 +51,7 @@ jobs:
                       -DFVM_ENABLE_STYXRPC=OFF -DFVM_BUILD_DESKTOP_FRONTEND=OFF \
                       -DFVM_BUILD_TESTS=ON -DFVM_BUILD_EXAMPLES=ON
                   "$CMAKE" --build . --target flashvm_tests_avm2_timeline -- -j4
-                  for name in pbj_prepare pbj_rgba pbj_filter pbj_filter_render pbj_filter_textures display_shader_filter raster_mask_cache bitmap_draw bitmap_draw_allocation bitmap_displacement_and_shade avm2_shader_grid_execution avm2_shader_job_async; do
+                  for name in pbj_prepare pbj_rgba pbj_filter pbj_filter_render pbj_filter_textures display_shader_filter display_shader_work_poll raster_mask_cache bitmap_draw bitmap_draw_allocation bitmap_displacement_and_shade avm2_shader_grid_execution avm2_shader_job_async; do
                       "$CMAKE" --build . --target "flashvm_tests_$name" -- -j4
                       "./flashvm_tests_$name"
                   done
@@ -105,8 +105,8 @@ jobs:
               run: |
                   set -eu
                   repo=https://github.com/bhgv/flashVM.git
-                  base=1e0588fd395ae2602630bcc9132cc764b2df606c
-                  expected=ef9721070e64f316f15aa5d9723ec127539f51c8
+                  base=418a9368863304ba0ac0db9b07178ed886cd60ed
+                  expected=1a6f31a82a1e7c5ae2269c6c79740b1fde23bcd7
                   cp tools/network-cmake310-transfer.diff "$RUNNER_TEMP/network-cmake310-transfer.diff"
                   git fetch --no-tags --depth=1 "$repo" "$base"
                   git checkout --detach FETCH_HEAD
@@ -139,10 +139,45 @@ jobs:
                   gcc -std=c90 -pedantic-errors -Wall -Wextra -Werror -fsyntax-only -IflashVM/include flashVM/examples/embedding/movie_raster_poll/main.c
                   git config user.name bhgv
                   git config user.email bhgv@bhgv.bhgv
-                  git commit -m 'v0.2626 Poll PBJ preparation and unify owner shader work' -m 'Add transactional C90 per-pass decoder and plan cancellation, exact result and output preservation, shared operation accounting for ShaderGrid and detached raster layers. Split getter reconstruction and add source-only regressions and bilingual reference/tutorial.'
+                  message='v0.2627 Poll PBJ preparation and expose work-aware raster replay'
+                  details='Add polled transactional decoder and plan passes, shared owner budget, independent preparation and operation-aware sample callbacks, atomic late-layer refusal, and source-built bilingual examples.'
+                  git commit -m "$message" -m "$details"
                   test "$(git rev-parse HEAD^{tree})" = "$expected"
-                  test "$(git ls-remote "$repo" refs/heads/master | cut -f1)" = "$base"
-                  git push "$repo" HEAD:refs/heads/master
-                  test "$(git ls-remote "$repo" refs/heads/master | cut -f1)" = "$(git rev-parse HEAD)"
-                  git log -1 --format='%H %T %an <%ae> %cn <%ce>'
-
+                  validated=$(git rev-parse HEAD)
+                  # EN: Late IDE-only changes do not modify any validated FlashVM source.
+                  # RU: Поздние изменения исключительно IDE не меняют проверенный код FlashVM.
+                  for attempt in 1 2 3; do
+                      current=$(git ls-remote "$repo" refs/heads/master | cut -f1)
+                      test -n "$current"
+                      if [ "$current" != "$base" ]; then
+                          git fetch --no-tags --depth=64 "$repo" "$current"
+                          git merge-base --is-ancestor "$base" "$current"
+                          git diff --name-only "$base" "$current" > "$RUNNER_TEMP/late-paths"
+                          if grep -v '^ide/' "$RUNNER_TEMP/late-paths"; then
+                              echo 'Non-IDE changes: revalidation required; refusing publication.'
+                              exit 1
+                          fi
+                          git checkout --detach "$current"
+                          git apply --index "$RUNNER_TEMP/network-cmake310-transfer.diff"
+                          git diff --cached --check
+                          git commit -m "$message" -m "$details" -m "Preserve independently advanced IDE head $current; all non-IDE paths match the tested tree."
+                          git diff --exit-code "$validated" HEAD -- . ':(exclude)ide/**'
+                          git diff --exit-code "$current" HEAD -- ide/
+                      else
+                          git checkout --detach "$validated"
+                      fi
+                      test "$(git rev-parse HEAD:flashVM)" = 10b6e30f6aac72822b2c6a4f79d6454d88ca01c3
+                      if git push "$repo" HEAD:refs/heads/master; then
+                          published=$(git rev-parse HEAD)
+                          latest=$(git ls-remote "$repo" refs/heads/master | cut -f1)
+                          if [ "$latest" != "$published" ]; then
+                              git fetch --no-tags --depth=64 "$repo" "$latest"
+                              git merge-base --is-ancestor "$published" "$latest"
+                          fi
+                          git log -1 --format='%H %T %an <%ae> %cn <%ce>'
+                          exit 0
+                      fi
+                      test "$(git ls-remote "$repo" refs/heads/master | cut -f1)" != "$current"
+                  done
+                  echo 'Master advanced repeatedly; no force push.'
+                  exit 1
