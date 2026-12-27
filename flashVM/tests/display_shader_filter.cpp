@@ -5,6 +5,10 @@
 #include "../src/render/display_filter_pixels.hpp"
 #include "../src/render/movie_raster.hpp"
 #include "../src/render/movie_raster_cache.hpp"
+#include "../src/standard/clip_filter_state.hpp"
+#include "../src/core/object_root_scope.hpp"
+#include "../src/standard/movieclip_storage.hpp"
+#include "flashvm/gc.h"
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -81,6 +85,56 @@ void layer()
     filter.shader_extensions.left = -2;
     expect(fvm_display_shader(surface, filter, 1024) == FVM_OK && !pixels[11] &&
         pixels[20] == 77, "empty extent clears layer, not padding");
+}
+
+
+/* [GC:] EN: Round-trip a portable owner record. Check exact numeric fields,
+ * independence from the source vector, malformed slots and aggregate budget.
+ * context belongs to the calling thread and remains alive for this function.
+ * RU: Сохранить и прочитать переносимую запись владельца. Проверить точные поля,
+ * независимость от исходного вектора, ошибочные ячейки и общий лимит.
+ * context принадлежит вызывающему потоку и жив в течение вызова. */
+void scene_record(FVM_Context *context)
+{
+    using namespace fvm_movieclip_storage;
+    FVM_DisplayFilter filter = shader(false);
+    filter.shader_extensions.left = -2147483647 - 1;
+    filter.shader_extensions.right = 2147483647;
+    filter.shader_input[1] = 0.125;
+    fvm_detail::vector<FVM_DisplayFilter> values;
+    values.push_back(filter);
+    FVM_Object *maps[FVM_FILTER_MAX_COUNT] = {0};
+    FVM_Value saved;
+    expect(fvm_clip_filter_store(context, values, maps, saved) == FVM_OK, "store shader record");
+    FVM_ObjectRootScope root(context, saved.object);
+    values[0].shader_code.clear();
+    values[0].shader_input[1] = 3.0;
+    expect(fvm_gc_collect(context, 0) == FVM_OK, "collect with rooted portable shader record");
+    fvm_detail::vector<FVM_DisplayFilter> restored;
+    expect(fvm_clip_filter_restore(saved.object, restored, maps) == FVM_OK && restored.size() == 1 &&
+        restored[0].shader_code.size() == filter.shader_code.size() &&
+        !std::memcmp(restored[0].shader_code.begin(), filter.shader_code.begin(), filter.shader_code.size()) &&
+        restored[0].shader_input[1] == 0.125 && restored[0].shader_coordinate == 0 &&
+        restored[0].shader_source == 7 &&
+        restored[0].shader_extensions.left == filter.shader_extensions.left &&
+        restored[0].shader_extensions.right == filter.shader_extensions.right,
+        "round-trip exact independent PBJ record");
+    FVM_Object *record = saved.object->indexed.find(0)->second.object;
+    record->indexed[5] = number(1);
+    restored.clear();
+    expect(fvm_clip_filter_restore(saved.object, restored, maps) == FVM_INVALID_ARGUMENT,
+        "reject truncated coordinate pair in restored record");
+    record->indexed[5] = number(0);
+    record->indexed[6] = number(7.5);
+    expect(fvm_clip_filter_restore(saved.object, restored, maps) == FVM_INVALID_ARGUMENT,
+        "reject fractional source index");
+    filter.shader_code.resize(FVM_FILTER_MAX_LIST_BYTES / 2);
+    values.clear();
+    values.push_back(filter);
+    values.push_back(filter);
+    FVM_Value rejected = number(17);
+    expect(fvm_clip_filter_store(context, values, maps, rejected) == FVM_OUT_OF_MEMORY &&
+        rejected.type == FVM_VALUE_NUMBER && rejected.number == 17, "aggregate budget before publication");
 }
 
 
@@ -162,9 +216,17 @@ void recording()
 int main()
 {
     layer();
+    FVM_Config config;
+    FVM_Runtime *runtime = 0;
+    FVM_Context *context = 0;
+    expect(fvm_config_init(&config) == FVM_OK && fvm_runtime_create(&config, &runtime) == FVM_OK &&
+        fvm_context_create(runtime, &context) == FVM_OK, "create managed scene owner");
+    scene_record(context);
+    fvm_context_destroy(context);
+    fvm_runtime_destroy(runtime);
 #if !defined(NO_GRAPHICS)
     recording();
 #endif
-    std::puts("Detached ShaderFilter: layer, crop, budget, offscreen and cache passed");
+    std::puts("Detached ShaderFilter: layer, crop, scene record, budget, offscreen and cache passed");
     return 0;
 }

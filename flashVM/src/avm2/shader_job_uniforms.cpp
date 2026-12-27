@@ -23,31 +23,6 @@ using namespace fvm_movieclip_storage;
 #define FVM_SHADER_UNIFORM_SIGNED16_MAX 32767.0    /* EN: Conservative script input maximum; RU: максимум входа AS3. */
 
 
-/* EN: Width of numeric input declared by ShaderData; zero means unsupported.
- * RU: Ширина числового входа ShaderData; ноль означает отсутствие поддержки. */
-size_t uniform_width(FVM_PbjType type)
-{
-    if (type >= FVM_PBJ_TYPE_FLOAT && type <= FVM_PBJ_TYPE_FLOAT4)
-    {
-        return static_cast<size_t>(type);
-    }
-    if (type >= FVM_PBJ_TYPE_MATRIX2X2 && type <= FVM_PBJ_TYPE_MATRIX4X4)
-    {
-        const size_t side = static_cast<size_t>(type) - 3U;
-        return side * side;
-    }
-    if (type >= FVM_PBJ_TYPE_INT && type <= FVM_PBJ_TYPE_INT4)
-    {
-        return static_cast<size_t>(type) - FVM_PBJ_TYPE_INT + 1U;
-    }
-    if (type >= FVM_PBJ_TYPE_BOOL && type <= FVM_PBJ_TYPE_BOOL4)
-    {
-        return static_cast<size_t>(type) - FVM_PBJ_TYPE_BOOL + 1U;
-    }
-    return 0;
-}
-
-
 /* EN: Read a numeric cell, truncating an in-range integer/bool toward zero
  * as observed in the Player traces. No conversion of other managed types;
  * out-of-range and nonfinite numbers still fail. The C API stays exact.
@@ -209,6 +184,31 @@ FVM_Result parameter_cells(FVM_Object &data, const FVM_Pbj *program,
 }
 
 
+/* EN: Width of numeric input declared by ShaderData; zero means unsupported.
+ * RU: Ширина числового входа ShaderData; ноль означает отсутствие поддержки. */
+size_t shader_uniform_width(FVM_PbjType type)
+{
+    if (type >= FVM_PBJ_TYPE_FLOAT && type <= FVM_PBJ_TYPE_FLOAT4)
+    {
+        return static_cast<size_t>(type);
+    }
+    if (type >= FVM_PBJ_TYPE_MATRIX2X2 && type <= FVM_PBJ_TYPE_MATRIX4X4)
+    {
+        const size_t side = static_cast<size_t>(type) - 3U;
+        return side * side;
+    }
+    if (type >= FVM_PBJ_TYPE_INT && type <= FVM_PBJ_TYPE_INT4)
+    {
+        return static_cast<size_t>(type) - FVM_PBJ_TYPE_INT + 1U;
+    }
+    if (type >= FVM_PBJ_TYPE_BOOL && type <= FVM_PBJ_TYPE_BOOL4)
+    {
+        return static_cast<size_t>(type) - FVM_PBJ_TYPE_BOOL + 1U;
+    }
+    return 0;
+}
+
+
 /* EN: Flatten declared inputs in the exact order used by the shared plan.
  * RU: Развернуть входные объявления в точном порядке общего плана. */
 FVM_Result gather_shader_uniforms(FVM_Object &data, const FVM_Pbj *program,
@@ -238,7 +238,7 @@ FVM_Result gather_shader_uniforms(FVM_Object &data, const FVM_Pbj *program,
         {
             continue;
         }
-        const size_t count = uniform_width(param.type);
+        const size_t count = shader_uniform_width(param.type);
         if (param.kind != FVM_PBJ_PARAMETER_INPUT || count == 0)
         {
             return FVM_UNSUPPORTED;

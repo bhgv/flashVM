@@ -34,9 +34,27 @@ BitmapData or callback into ActionScript.
 
 ## Current finite profile and boundaries
 
-This is **native renderer support**, not yet the ActionScript
-`DisplayObject.filters = [new ShaderFilter(...)]` binding. The managed
-setter still explicitly rejects that variant; there is no silent fallback.
+Since 0.2621 the owner-thread adapter also serves
+`DisplayObject.filters = [new ShaderFilter(shader)]`. The setter captures
+the private execution Shader rather than the public mutable reference,
+validates the finite plan and stores its code, effective uniform cells,
+signed extensions, coordinate cell and source index in the shared scene
+record. A replacement is published only after the whole list is accepted.
+Ordinary filters may be mixed in the same list. The getter recreates a
+typed ShaderFilter and Shader with original wire metadata and effective
+numeric arrays; the primary input is unbound (the layer supplies it).
+The returned list, Shader and arrays are independent; reassign the
+Shader to the filter after editing its parameters, then reassign the list.
+The public Shader identity and arbitrary dynamic fields are not preserved.
+The copied scene shader payload is bounded by the existing 32 KiB filter-list
+limit, counted as program bytes plus exact double cells.
+
+See the owner adapter `read_shader_layer` and `make_shader_layer` in [source](../src/avm2/shader_filter_layer.cpp),
+portable record [`fvm_clip_shader_store`](../src/standard/clip_shader_state.cpp#L59) / [`fvm_clip_shader_restore`](../src/standard/clip_shader_state.cpp#L91) in [source](../src/standard/clip_shader_state.cpp), and
+[AS3 walkthrough](../examples/actionscript/swf10_shader_filter_layer/README.md).
+The source-built program exercises mixed order, signed margins, independent
+getters, rejected replacement, GC, actual source sampling and reassigning
+a reconstructed shader in interpreter and JIT.
 
 The source is the tight nonzero-alpha rectangle of the current isolated
 raster, in device pixels. Empty coverage is a no-op; an empty output
@@ -58,10 +76,7 @@ opaque alpha, so two black pixels appear inside the viewport after
 expansion. The [regression](../tests/display_shader_filter.cpp) also checks
 negative margins, atomic budget refusal, preserved padding and cache
 invalidation after bytecode modification. The core filter service is C90;
-the internal C++ recording API is not a new public ABI. The next step is
-capturing managed ShaderFilter state on the VM owner thread and passing it
-to this detached renderer, then exercising interpreter and JIT
-scene assignment against independent pixel expectations.
+the internal C++ recording API is not a new public ABI. The next step is retaining additional textures without putting live VM references in the raster recording.
 
 <!-- source-links:start -->
 ## Исходники / Source declarations
@@ -72,6 +87,8 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
+| `fvm_clip_shader_restore` | function | [src/standard/clip_shader_state.cpp:91](../src/standard/clip_shader_state.cpp#L91) |
+| `fvm_clip_shader_store` | function | [src/standard/clip_shader_state.cpp:59](../src/standard/clip_shader_state.cpp#L59) |
 | `FVM_DisplayFilter` | struct | [src/render/display_effects.hpp:70](../src/render/display_effects.hpp#L70) |
 | `FVM_FILTER_SHADER` | enum constant | [src/render/display_effects.hpp:27](../src/render/display_effects.hpp#L27) |
 | `fvm_movie_raster_effect` | function | [src/render/movie_raster.hpp:48](../src/render/movie_raster.hpp#L48) |

@@ -1,0 +1,14 @@
+snapshot true 1 true true 1 1 -1
+red 0 ffff0000 ffff0000 ffff0000 0 0
+getter detached 0 ffff0000 ffff0000 ffff0000 0 0
+ordered 2 true true
+green 0 ff00ff00 ff00ff00 ff00ff00 ff00ff00 0
+blue 0 ff0000ff ff0000ff ff0000ff ff0000ff 0
+rejected 2 true
+after gc 1 1 true
+after gc pixels 0 ff0000ff ff0000ff ff0000ff ff0000ff 0
+cleared 0 false
+unfiltered 0 0 ffff0000 ffff0000 ffff0000 0
+primary 0 4 true
+sampled 0 0 ffff0000 ffff0000 ffff0000 0
+sampled readback 0 0 ffff0000 ffff0000 ffff0000 0

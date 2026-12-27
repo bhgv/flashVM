@@ -456,8 +456,7 @@ FVM_Result set_display_property(FVM_Context *context, FVM_Object *clip, const FV
     {
         FVM_Value converted = value;
         const FVM_Result result = coerce(context, converted, filters ? ArrayType : BooleanType);
-        return result != FVM_OK ? result : filters ? shader_filter_display_write(context, clip, converted) :
-            fvm_clip_effect_write(context, clip, false, converted);
+        return result != FVM_OK ? result : fvm_clip_effect_write(context, clip, filters, converted);
     }
     if (has_text_property(clip, name))
     {

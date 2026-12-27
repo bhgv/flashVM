@@ -31,9 +31,5 @@ void shader_filter_extensions(const FVM_Object &filter, FVM_PbjFilterExtensions 
 FVM_Result shader_filter_bitmap_method(FVM_Object &bitmap, const FVM_Value &name,
     size_t count, const FVM_Value *args, FVM_Value &out);
 
-/* [GC:] EN: Guard unsupported scene filters before changing the retained list.
- * RU: Отказать неподдерживаемым фильтрам сцены до изменения удержанного списка. */
-FVM_Result shader_filter_display_write(FVM_Context *context, FVM_Object *clip,
-    const FVM_Value &value);
 }
 #endif

@@ -3,6 +3,8 @@
  * RU: Хранение копий параметров фильтров в графе сцены только в виде чисел и ссылок.
  */
 #include "clip_filter_state.hpp"
+#include "clip_shader_state.hpp"
+#include "../core/object_root_scope.hpp"
 #include "base_state.hpp"
 #include "displacement_filter.hpp"
 #include "movieclip_storage.hpp"
@@ -84,6 +86,16 @@ FVM_Result store_filter(FVM_Context *context, const FVM_DisplayFilter &spec, FVM
     {
         return result;
     }
+    FVM_ObjectRootScope root(context, data);
+    if (spec.kind == FVM_FILTER_SHADER)
+    {
+        const FVM_Result stored = fvm_clip_shader_store(*data, spec);
+        if (stored == FVM_OK)
+        {
+            *out = data;
+        }
+        return stored;
+    }
     if (spec.kind == FVM_FILTER_DISPLACEMENT)
     {
         data->properties["displacement"] = number(FVM_FILTER_DISPLACEMENT);
@@ -92,9 +104,10 @@ FVM_Result store_filter(FVM_Context *context, const FVM_DisplayFilter &spec, FVM
         return FVM_OK;
     }
     unsigned long index = 0;
-    const double fields[] = {spec.kind, spec.passes, spec.inner, spec.knockout, spec.composite, spec.on_top,
-        spec.clamp, spec.preserve_alpha, spec.blur_x, spec.blur_y, spec.distance, spec.angle, spec.strength,
-        spec.divisor, spec.bias, spec.columns, spec.rows, pack(spec.colors[0]), pack(spec.colors[1]),
+    const double fields[] = {static_cast<double>(spec.kind), static_cast<double>(spec.passes),
+        spec.inner ? 1.0 : 0.0, spec.knockout ? 1.0 : 0.0, spec.composite ? 1.0 : 0.0,
+        spec.on_top ? 1.0 : 0.0, spec.clamp ? 1.0 : 0.0, spec.preserve_alpha ? 1.0 : 0.0, spec.blur_x, spec.blur_y, spec.distance, spec.angle, spec.strength,
+        spec.divisor, spec.bias, static_cast<double>(spec.columns), static_cast<double>(spec.rows), pack(spec.colors[0]), pack(spec.colors[1]),
         (double)spec.matrix.size(), (double)spec.stops.size()};
     for (size_t i = 0; i < sizeof(fields) / sizeof(fields[0]); ++i)
     {
@@ -119,6 +132,10 @@ FVM_Result store_filter(FVM_Context *context, const FVM_DisplayFilter &spec, FVM
 bool restore_filter(FVM_Object *data, FVM_DisplayFilter &spec, FVM_Object *&map)
 {
     map = 0;
+    if (data->properties.find("pbj_filter") != data->properties.end())
+    {
+        return fvm_clip_shader_restore(*data, spec) == FVM_OK;
+    }
     if (data->properties.find("displacement") != data->properties.end())
     {
         spec.kind = FVM_FILTER_DISPLACEMENT;
@@ -196,9 +213,26 @@ bool restore_filter(FVM_Object *data, FVM_DisplayFilter &spec, FVM_Object *&map)
 FVM_Result fvm_clip_filter_store(FVM_Context *context, const fvm_detail::vector<FVM_DisplayFilter> &values,
     FVM_Object *const *maps, FVM_Value &out)
 {
+    if (values.size() > FVM_FILTER_MAX_COUNT)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    size_t shader_bytes = 0;
+    for (size_t i = 0; i < values.size(); ++i)
+    {
+        if (!fvm_clip_shader_admit(values[i], shader_bytes))
+        {
+            return FVM_OUT_OF_MEMORY;
+        }
+    }
     FVM_Object *array = 0;
     const unsigned long count = (unsigned long)values.size();
     FVM_Result result = fvm_array_create_like(context, 0, count, &array);
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    FVM_ObjectRootScope root(context, array);
     for (unsigned long i = 0; result == FVM_OK && i < count; ++i)
     {
         FVM_Object *data = 0;
@@ -223,12 +257,17 @@ FVM_Result fvm_clip_filter_restore(FVM_Object *array, fvm_detail::vector<FVM_Dis
     {
         return FVM_INVALID_ARGUMENT;
     }
+    size_t shader_bytes = 0;
     for (unsigned long i = 0; i < array->indexed.size(); ++i)
     {
         const Slots::const_iterator slot = array->indexed.find(i);
         FVM_DisplayFilter filter;
         if (slot == array->indexed.end() || slot->second.type != FVM_VALUE_OBJECT || !slot->second.object ||
             slot->second.object->owner != array->owner || !restore_filter(slot->second.object, filter, maps[i]))
+        {
+            return FVM_INVALID_ARGUMENT;
+        }
+        if (!fvm_clip_shader_admit(filter, shader_bytes))
         {
             return FVM_INVALID_ARGUMENT;
         }

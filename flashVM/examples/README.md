@@ -41,6 +41,7 @@
     - [swf10_shader_event](#example-actionscript-swf10_shader_event) — <small><em>Событие шейдера и GC / ShaderEvent and GC</em></small>
     - [swf10_shader_filter](#example-actionscript-swf10_shader_filter) — <small><em>Геометрия ShaderFilter / ShaderFilter geometry</em></small>
     - [swf10_shader_filter_apply](#example-actionscript-swf10_shader_filter_apply) — <small><em>Применение ShaderFilter / ShaderFilter application</em></small>
+    - [swf10_shader_filter_layer](#example-actionscript-swf10_shader_filter_layer) — <small><em>Фильтр сцены ShaderFilter / ShaderFilter scene layer</em></small>
     - [swf10_shader_filter_snapshot](#example-actionscript-swf10_shader_filter_snapshot) — <small><em>Снимок ShaderFilter / ShaderFilter snapshot</em></small>
     - [swf10_shader_flow](#example-actionscript-swf10_shader_flow) — <small><em>Условные ветви PBJ / PBJ conditions</em></small>
     - [swf10_shader_integer](#example-actionscript-swf10_shader_integer) — <small><em>Целая арифметика PBJ / PBJ integer arithmetic</em></small>
@@ -720,6 +721,18 @@ Shader-заливка и обводка / Shader fill and stroke.
 Применяет фильтр PBJ к растру с расширением области, обрезкой и на месте. Applies PBJ filter with signed output extensions, clipping and in-place output.
 
 [ShaderFilterApplyMovie.as](actionscript/swf10_shader_filter_apply/ShaderFilterApplyMovie.as) · [API EN](../doc/AVM2_SWF10_SHADER_FILTER.md) / [RU](../doc/AVM2_SWF10_SHADER_FILTER.ru.md).
+
+[К оглавлению](#оглавление).
+
+<a id="example-actionscript-swf10_shader_filter_layer"></a>
+#### swf10_shader_filter_layer
+
+**Тип / Type:** исполняемый AS3 / runnable AS3.
+**README:** [EN](actionscript/swf10_shader_filter_layer/README.md) / [RU](actionscript/swf10_shader_filter_layer/README.ru.md).
+
+Проверяет присваивание фильтра сцене, независимые getter, порядок, выборку и GC. Checks scene assignment, independent getters, filter order, source sampling and GC.
+
+[ShaderFilterLayerMovie.as](actionscript/swf10_shader_filter_layer/ShaderFilterLayerMovie.as) · [API EN](../doc/PBJ_SHADER_LAYER.md) / [RU](../doc/PBJ_SHADER_LAYER.ru.md).
 
 [К оглавлению](#оглавление).
 
@@ -3620,6 +3633,7 @@ Source line links describe the current checkout, including in historical notes.
 - [swf10_shader_event — actionscript/swf10_shader_event](#example-actionscript-swf10_shader_event)
 - [swf10_shader_filter — actionscript/swf10_shader_filter](#example-actionscript-swf10_shader_filter)
 - [swf10_shader_filter_apply — actionscript/swf10_shader_filter_apply](#example-actionscript-swf10_shader_filter_apply)
+- [swf10_shader_filter_layer — actionscript/swf10_shader_filter_layer](#example-actionscript-swf10_shader_filter_layer)
 - [swf10_shader_filter_snapshot — actionscript/swf10_shader_filter_snapshot](#example-actionscript-swf10_shader_filter_snapshot)
 - [swf10_shader_flow — actionscript/swf10_shader_flow](#example-actionscript-swf10_shader_flow)
 - [swf10_shader_integer — actionscript/swf10_shader_integer](#example-actionscript-swf10_shader_integer)

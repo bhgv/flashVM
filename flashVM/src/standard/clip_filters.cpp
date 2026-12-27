@@ -4,6 +4,8 @@
  */
 #include "clip_filters.hpp"
 #include "clip_filter_state.hpp"
+#include "clip_shader_state.hpp"
+#include "../avm2/shader_filter_layer.hpp"
 #include "blur.hpp"
 #include "convolution.hpp"
 #include "displacement_filter.hpp"
@@ -55,6 +57,11 @@ FVM_Result read_filter(FVM_Context *context, FVM_Object *filter, FVM_DisplayFilt
     double values[FVM_FILTER_MATRIX_VALUES];
     known = true;
     map = 0;
+    const FVM_Result shader = fvm_avm2::read_shader_layer(context, filter, out);
+    if (shader != FVM_NOT_FOUND)
+    {
+        return shader;
+    }
     if (fvm_displacement_read(context, filter, out.displacement, map))
     {
         out.kind = FVM_FILTER_DISPLACEMENT;
@@ -123,6 +130,10 @@ FVM_Result make_filter(FVM_Context *context, FVM_Object *factory, const FVM_Disp
     FVM_Object *map, FVM_Object **out)
 {
     FVM_Object *klass = 0;
+    if (spec.kind == FVM_FILTER_SHADER)
+    {
+        return fvm_avm2::make_shader_layer(context, spec, out);
+    }
     if (spec.kind == FVM_FILTER_DISPLACEMENT)
     {
         const FVM_Result result = private_object(factory, "DisplacementMapFilter", klass);
@@ -205,6 +216,7 @@ FVM_Result read_array(FVM_Context *context, FVM_Object *array, fvm_detail::vecto
             entries[count++] = slot->second;
         }
     }
+    size_t shader_bytes = 0;
     for (unsigned int i = 0; i < count; ++i)
     {
         FVM_DisplayFilter spec;
@@ -216,6 +228,10 @@ FVM_Result read_array(FVM_Context *context, FVM_Object *array, fvm_detail::vecto
         }
         if (known)
         {
+            if (!fvm_clip_shader_admit(spec, shader_bytes))
+            {
+                return FVM_OUT_OF_MEMORY;
+            }
             out.push_back(spec);
         }
     }

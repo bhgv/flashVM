@@ -4,6 +4,17 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2621 — R08 · Managed DisplayObject ShaderFilter assignment
+
+The [scene adapter](PBJ_SHADER_LAYER.md) admits the single-primary texture
+profile on the owner thread, stores only copied executable fields, and
+reconstructs independent typed getters. A mixed ordered list is published
+once; an invalid shader leaves it intact. The [AS3 tutorial](../examples/actionscript/swf10_shader_filter_layer/README.md)
+checks signed edges, actual source sampling, getter edits, reassignments and
+GC between ticks in interpreter and native JIT. Native tests verify portable
+record round-trip, malformed coordinate/index and aggregate payload bound.
+Retained additional textures, historical geometry and GPU remain open.
+
 ## 0.2620 — R08 · Detached ShaderFilter layer in the native renderer
 
 The [native PBJ layer](PBJ_SHADER_LAYER.md) retains program bytes, numbers,

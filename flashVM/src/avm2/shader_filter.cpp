@@ -14,7 +14,6 @@
 #include "../core/object_root_scope.hpp"
 #include "../core/value_vector_root_scope.hpp"
 #include "../standard/bitmap_state.hpp"
-#include "../standard/clip_filters.hpp"
 #include "flashvm/standard.h"
 
 namespace fvm_avm2
@@ -228,22 +227,4 @@ FVM_Result shader_filter_bitmap_method(FVM_Object &bitmap, const FVM_Value &name
 }
 
 
-/* EN/RU: See shader_filter.hpp. / См. shader_filter.hpp. */
-FVM_Result shader_filter_display_write(FVM_Context *context, FVM_Object *clip,
-    const FVM_Value &value)
-{
-    if (value.type == FVM_VALUE_OBJECT && value.object)
-    {
-        const Slots &entries = value.object->indexed;
-        for (Slots::const_iterator i = entries.begin(); i != entries.end(); ++i)
-        {
-            if (library_value_id(context, i->second) == NativeShaderFilter)
-            {
-                return raise_error(context, NativeIllegalOperationError, "ShaderFilter display adapter not implemented",
-                    FVM_AVM2_UNIMPLEMENTED_METHOD_ERROR);
-            }
-        }
-    }
-    return fvm_clip_effect_write(context, clip, true, value);
-}
 }

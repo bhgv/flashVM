@@ -33,9 +33,27 @@
 
 ## Текущий конечный профиль и границы
 
-Это **поддержка нативного рендерера**, а не привязка
-`DisplayObject.filters = [new ShaderFilter(...)]` в ActionScript.
-Управляемый setter пока явно отклоняет вариант; скрытой подмены нет.
+С 0.2621 адаптер потока-владельца обслуживает и
+`DisplayObject.filters = [new ShaderFilter(shader)]`. Setter снимает
+закрытый исполняемый Shader, а не изменяемую публичную ссылку, проверяет
+конечный план и хранит его код, эффективные ячейки параметров, знаковые
+поля, координатную ячейку и индекс источника в общей записи сцены.
+Замена публикуется лишь после допуска всего списка. Обычные фильтры
+могут входить в тот же список. Getter воссоздаёт типизированные
+ShaderFilter и Shader с метаданными формата и эффективными числовыми
+массивами; основной вход свободен (источник задаёт слой).
+Возвращённые список, Shader и массивы независимы; после редактирования
+параметров снова присвойте Shader фильтру, затем присвойте список.
+Идентичность публичного Shader и произвольные динамические поля не
+сохраняются. Общая нативная нагрузка шейдеров ограничена существующим
+пределом списка 32 КиБ: считаются байты программы и точные ячейки double.
+
+См. адаптер владельца `read_shader_layer` и `make_shader_layer` в [исходниках](../src/avm2/shader_filter_layer.cpp),
+переносимую запись [`fvm_clip_shader_store`](../src/standard/clip_shader_state.cpp#L59) / [`fvm_clip_shader_restore`](../src/standard/clip_shader_state.cpp#L91) в [исходниках](../src/standard/clip_shader_state.cpp) и
+[туториал AS3](../examples/actionscript/swf10_shader_filter_layer/README.ru.md).
+Программа из исходника проверяет порядок смешанных фильтров, знаковые поля,
+независимые getter, отказ замены, GC, выборку источника и присваивание
+восстановленного шейдера в интерпретаторе и JIT.
 
 Источник — плотный прямоугольник ненулевой альфы текущего отдельного растра
 в экранных пикселях. Пустое покрытие не требует операции; пустой выход
@@ -58,10 +76,7 @@
 также проверяет отрицательные поля, атомарный отказ бюджета, сохранение
 заполнения и инвалидирование кэша после изменения байткода. Ядро сервиса
 фильтра на C90; внутренний C++ API записи — не новый публичный ABI.
-Следующий шаг — снять состояние управляемого ShaderFilter в
-потоке-владельце VM, передать его независимому рендереру и проверить
-присваивание фильтра сцене интерпретатором и JIT по независимым пиксельным
-ожиданиям.
+Следующий шаг — дополнительные текстуры без живых ссылок VM в растровой записи.
 
 <!-- source-links:start -->
 ## Исходники / Source declarations
@@ -72,6 +87,8 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
+| `fvm_clip_shader_restore` | function | [src/standard/clip_shader_state.cpp:91](../src/standard/clip_shader_state.cpp#L91) |
+| `fvm_clip_shader_store` | function | [src/standard/clip_shader_state.cpp:59](../src/standard/clip_shader_state.cpp#L59) |
 | `FVM_DisplayFilter` | struct | [src/render/display_effects.hpp:70](../src/render/display_effects.hpp#L70) |
 | `FVM_FILTER_SHADER` | enum constant | [src/render/display_effects.hpp:27](../src/render/display_effects.hpp#L27) |
 | `fvm_movie_raster_effect` | function | [src/render/movie_raster.hpp:48](../src/render/movie_raster.hpp#L48) |
