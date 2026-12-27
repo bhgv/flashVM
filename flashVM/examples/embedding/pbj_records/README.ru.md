@@ -12,7 +12,8 @@ GPU, SDK шрифтов или компилятор AS.
 Из корня репозитория в существующем минимальном профиле:
 
 ```sh
-cmake -S flashVM -B build-pbj -DFVM_DEFS_FILE="$PWD/flashVM/cmake/profiles/minimal-jit.defs" -DFVM_ENABLE_STYXRPC=OFF -DFVM_BUILD_EXAMPLES=ON
+mkdir -p build-pbj
+(cd build-pbj && cmake ../flashVM -DFVM_DEFS_FILE="$PWD/../flashVM/cmake/profiles/minimal-jit.defs" -DFVM_ENABLE_STYXRPC=OFF -DFVM_BUILD_EXAMPLES=ON)
 cmake --build build-pbj --target flashvm_examples_embedding_pbj_records_main
 ./build-pbj/flashvm_examples_embedding_pbj_records_main
 ```
@@ -42,6 +43,8 @@ cmake --build build-pbj --target flashvm_examples_embedding_pbj_records_main
 неизвестные коды, вложенность условий и ограничения памяти. Урок не доказывает
 исполнение шейдера, работу GPU или совместимость с историческим Player.
 
+Последняя проверка удаляет байт версии: [fvm_pbj_open_diagnostic](../../../include/flashvm/pbj.h#L88) сообщает [FVM_PBJ_OPEN_TRUNCATED](../../../include/flashvm/pbj.h#L78) на смещении 7, не публикуя объект. [API](../../../doc/FVM_PBJ_OPEN_DIAGNOSTIC.ru.md).
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 
@@ -51,8 +54,10 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `fvm_pbj_close` | function | [include/flashvm/pbj.h:77](../../../include/flashvm/pbj.h#L77) |
+| `fvm_pbj_close` | function | [include/flashvm/pbj.h:95](../../../include/flashvm/pbj.h#L95) |
 | `fvm_pbj_open` | function | [include/flashvm/pbj.h:70](../../../include/flashvm/pbj.h#L70) |
-| `fvm_pbj_record` | function | [include/flashvm/pbj.h:91](../../../include/flashvm/pbj.h#L91) |
-| `fvm_pbj_record_count` | function | [include/flashvm/pbj.h:83](../../../include/flashvm/pbj.h#L83) |
+| `fvm_pbj_open_diagnostic` | function | [include/flashvm/pbj.h:88](../../../include/flashvm/pbj.h#L88) |
+| `FVM_PBJ_OPEN_TRUNCATED` | enum constant | [include/flashvm/pbj.h:78](../../../include/flashvm/pbj.h#L78) |
+| `fvm_pbj_record` | function | [include/flashvm/pbj.h:109](../../../include/flashvm/pbj.h#L109) |
+| `fvm_pbj_record_count` | function | [include/flashvm/pbj.h:101](../../../include/flashvm/pbj.h#L101) |
 <!-- source-links:end -->

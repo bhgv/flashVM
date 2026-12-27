@@ -198,7 +198,19 @@ int main(int argc, char **argv)
     monitor.userdata = &state;
     if (state.mode == 3 || state.mode == 5)
     {
-        monitor.timeout_ms = 80;
+        /* EN: Exercise a deadline after partial body delivery, not a race
+         * against the TLS handshake on a loaded CI runner. The server stalls
+         * the remaining body for 2000 ms; keep the transfer deadline well
+         * below that delay. At 100 fps 500 ms is 50 ticks, before the
+         * authored timeline's missing-child guard (the old 80 ms at
+         * 1000 fps was 80 ticks).
+         * RU: Проверить дедлайн после частичного тела, не гонку с TLS
+         * на загруженном CI. Сервер задерживает хвост на 2000 мс;
+         * дедлайн меньше задержки. При 100 fps 500 мс — 50 тактов,
+         * до проверки отсутствующего дочернего ролика в исходном SWF
+         * (прежние 80 мс при 1000 fps составляли 80 тактов). */
+        monitor.timeout_ms = 500;
+        options.fps = 100;
     }
     if (state.mode == 8)
     {

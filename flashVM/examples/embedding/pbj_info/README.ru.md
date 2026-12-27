@@ -47,7 +47,7 @@ Source line links describe the current checkout, including in historical notes.
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
 | `fvm_pbj_binary32_number` | function | [include/flashvm/pbj_info.h:147](../../../include/flashvm/pbj_info.h#L147) |
-| `fvm_pbj_close` | function | [include/flashvm/pbj.h:77](../../../include/flashvm/pbj.h#L77) |
+| `fvm_pbj_close` | function | [include/flashvm/pbj.h:95](../../../include/flashvm/pbj.h#L95) |
 | `fvm_pbj_metadata_info` | function | [include/flashvm/pbj_info.h:129](../../../include/flashvm/pbj_info.h#L129) |
 | `fvm_pbj_open` | function | [include/flashvm/pbj.h:70](../../../include/flashvm/pbj.h#L70) |
 | `fvm_pbj_parameter_info` | function | [include/flashvm/pbj_info.h:119](../../../include/flashvm/pbj_info.h#L119) |

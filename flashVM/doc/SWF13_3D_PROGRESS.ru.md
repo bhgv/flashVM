@@ -4,6 +4,29 @@
 
 [English](SWF13_3D_PROGRESS.md) · [Роадмап R01–R55](SWF13_3D_ROADMAP.ru.md)
 
+## 0.2607 — R08 · Различение неполных записей PBJ и стабилизация теста дедлайнов
+
+[Новая диагностика C API](FVM_PBJ_OPEN_DIAGNOSTIC.ru.md) использует общий
+разбор с [fvm_pbj_open](../include/flashvm/pbj.h#L70) и сохраняет контракты результата, смещения и владения.
+ShaderData выдаёт EOFError #2030 вместо ArgumentError #2004 для неполных
+известных записей и подтверждённого случая однобайтового NOP.
+Пустой, неизвестный и иной некорректный вход сохраняет ошибку аргумента.
+Полный разбор NOP, множественные выходы, нестандартные квалификаторы и прочие
+непроверенные случаи повреждения ещё открыты. Бинарные шейдеры и SWF
+не добавлены. [Пример C](../examples/embedding/pbj_records/README.ru.md) ·
+[Пример AS3](../examples/actionscript/swf10_shader_data/README.ru.md).
+
+На старом CMake Windows прошёл проверку Schannel и идентичности SDK,
+macOS — нативный TLS и Objective-C++ STT
+в [52030527396](https://github.com/bhgv/flashVM/actions/runs/52030527396).
+Изменены только дедлайн и частота кадров сетевого теста: оставить время
+на TLS и по-прежнему требовать отмены частичного тела до двухсекундной
+задержки сервера. Таймауты runtime и протоколы не изменены.
+Локально CMake 3.10.3: 24/24 реальных тестов socket/RTMP/TLS, 14 примеров
+Shader в двух режимах оптимизации ASC и двух режимах исполнения (49
+нативных входов ShaderData, ноль в интерпретаторе). Все 15 строгих
+C90-тестов ASan/UBSan прошли локально (без LSan).
+
 ## 0.2606 — R08 · Историческое заполнение команд PBJ
 
 Неизменяемый [общий план PBJ](PBJ_FLOAT_PLAN.ru.md) игнорирует только
@@ -1952,6 +1975,7 @@ Source line links describe the current checkout, including in historical notes.
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `FVM_NOT_FOUND` | enum constant | [include/flashvm/flashvm.h:49](../include/flashvm/flashvm.h#L49) |
 | `fvm_pbj_float_rgba8` | function | [include/flashvm/pbj_rgba.h:26](../include/flashvm/pbj_rgba.h#L26) |
+| `fvm_pbj_open` | function | [include/flashvm/pbj.h:70](../include/flashvm/pbj.h#L70) |
 | `fvm_scene3d_clip_get_pose` | function | [include/flashvm/scene3d.h:134](../include/flashvm/scene3d.h#L134) |
 | `fvm_scene3d_clip_relative_pose` | function | [include/flashvm/scene3d.h:362](../include/flashvm/scene3d.h#L362) |
 | `fvm_scene3d_clip_set_pose` | function | [include/flashvm/scene3d.h:126](../include/flashvm/scene3d.h#L126) |

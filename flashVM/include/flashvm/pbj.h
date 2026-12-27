@@ -71,6 +71,24 @@ FVM_API FVM_Result fvm_pbj_open(const unsigned char *data, size_t size,
                               FVM_Pbj **out, size_t *error_offset);
 
 
+/* EN: More precise reason for rejected structural input; no new result codes.
+ * RU: Уточнение причины отказа структурного разбора; без новых кодов результата. */
+typedef enum FVM_PbjOpenIssue {
+    FVM_PBJ_OPEN_OTHER = 0,     /* EN: Non-EOF rejection; RU: отказ не из-за конца данных. */
+    FVM_PBJ_OPEN_TRUNCATED = 1  /* EN: Required record bytes absent; RU: нет необходимых байтов. */
+} FVM_PbjOpenIssue;
+
+
+/* EN: Same ownership, result codes and offset contract as fvm_pbj_open.
+ * On rejected input optionally set issue to OTHER or TRUNCATED; leave it
+ * unchanged on success, OOM or unsupported host byte width. No extra scan.
+ * RU: Владение, коды и смещение как у fvm_pbj_open. При отказе по входу
+ * необязательный issue получает OTHER или TRUNCATED; при успехе, нехватке
+ * памяти или неподдерживаемой ширине байта не меняется. Без нового прохода. */
+FVM_API FVM_Result fvm_pbj_open_diagnostic(const unsigned char *data, size_t size,
+    FVM_Pbj **out, size_t *error_offset, FVM_PbjOpenIssue *issue);
+
+
 /* EN: Release owned program (NULL allowed); no concurrent reads may remain.
  * RU: Освободить программу (NULL допустим); параллельные чтения должны завершиться.
  */

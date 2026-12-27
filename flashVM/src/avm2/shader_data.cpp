@@ -8,6 +8,7 @@
 #include "activation.hpp"
 #include "abc_ids.h"
 #include "byte_array.hpp"
+#include "byte_array_ids.h"
 #include "core_members.hpp"
 #include "library_values.hpp"
 #include "instance.hpp"
@@ -324,12 +325,17 @@ FVM_Result shader_data_create(FVM_Context *context, const FVM_Value &source, FVM
     FVM_ExecutionWorkScope work(context);
     FVM_Result status = charge_byte_array(work, size);
     Program program;
+    FVM_PbjOpenIssue issue = FVM_PBJ_OPEN_OTHER;
     if (status == FVM_OK)
     {
-        status = fvm_pbj_open(bytes->data.begin(), size, &program.value, 0);
+        status = fvm_pbj_open_diagnostic(bytes->data.begin(), size, &program.value, 0, &issue);
     }
     if (status == FVM_INVALID_ARGUMENT || status == FVM_UNSUPPORTED)
     {
+        if (issue == FVM_PBJ_OPEN_TRUNCATED)
+        {
+            return raise_error(context, NativeEOFError, "End of PBJ bytecode", FVM_AVM2_BYTES_EOF);
+        }
         return raise_error(context, NativeArgumentError, "Invalid or unsupported PBJ", 2004);
     }
     if (status != FVM_OK)

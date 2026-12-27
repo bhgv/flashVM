@@ -59,6 +59,8 @@ BitmapData, заливки Graphics или какой-либо рендерер.
 См. [роадмап](SWF13_3D_ROADMAP.ru.md) и [журнал границ](SWF_HOST_LIMITS.ru.md).
 Для проверки и снимков входов при исполнении см. [ShaderJob](AVM2_SWF10_SHADER_JOB.ru.md#входы-текстур).
 
+Общий [декодер с диагностикой](FVM_PBJ_OPEN_DIAGNOSTIC.ru.md) выдаёт EOFError #2030 при нехватке байтов записи, ArgumentError #2004 при пустом или ином отклонённом входе. Полный неподдерживаемый NOP не принимается.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

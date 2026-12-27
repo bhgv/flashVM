@@ -24,3 +24,5 @@ python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py \
 
 [Expected trace](ShaderDataMovie.trace.txt). Both native execution modes
 are checked. This example does not calculate pixels or call ShaderJob.
+
+The final probes distinguish incomplete NAME/version records and the historical single-byte NOP (EOFError #2030) from empty or unknown input (ArgumentError #2004). Rejection leaves the old ShaderData intact.

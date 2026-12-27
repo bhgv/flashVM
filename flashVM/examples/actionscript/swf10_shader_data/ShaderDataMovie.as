@@ -10,6 +10,7 @@ package
     import flash.display.ShaderInput;
     import flash.display.ShaderParameterType;
     import flash.display.ShaderPrecision;
+    import flash.errors.EOFError;
     import flash.utils.ByteArray;
     import flash.utils.Endian;
     import flash.utils.getQualifiedClassName;
@@ -82,13 +83,40 @@ package
             }
             catch (bad:Error)
             {
-                trace("invalid", shader.data === data);
+                trace("invalid", shader.data === data, bad.errorID, bad is EOFError);
             }
             shader.byteCode = program();
             trace("replace", shader.data !== data, shader.data.gain.value[0],
                 data.gain.value[0]);
             shader.data = data;
             trace("assigned", shader.data === data);
+
+            var broken:ByteArray = new ByteArray();
+            probe(broken, "empty");
+            broken.writeByte(0);
+            probe(broken, "nop eof");
+            broken[0] = 0xa4;
+            probe(broken, "name eof");
+            broken[0] = 0xa5;
+            probe(broken, "version eof");
+            broken[0] = 0xff;
+            probe(broken, "unknown");
+        }
+
+
+        // EN: A missing record payload is different from an invalid program.
+        // RU: Отсутствие данных записи отличается от некорректной программы.
+        private function probe(bytes:ByteArray, label:String):void
+        {
+            try
+            {
+                new ShaderData(bytes);
+                trace("unexpected", label);
+            }
+            catch (e:Error)
+            {
+                trace(label, e.errorID, e is EOFError, e is ArgumentError);
+            }
         }
 
 

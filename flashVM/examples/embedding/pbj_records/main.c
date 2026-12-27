@@ -17,6 +17,7 @@ int main(void)
     size_t pos;              /* EN: Bytes written; RU: записанные байты. */
     size_t error;            /* EN: Failure offset; RU: смещение ошибки. */
     FVM_Pbj *program;        /* EN: Owned result; RU: результат во владении. */
+    FVM_PbjOpenIssue issue;  /* EN: Rejection reason; RU: причина отказа. */
     FVM_PbjRecord view;      /* EN: Borrowed record; RU: заимствованная запись. */
 
     pos = 0;                         /* EN: Start stream; RU: начало потока. */
@@ -44,5 +45,16 @@ int main(void)
     printf("PBJ: %lu records, first name %.*s\n", /* EN: Counted print; RU: вывод с длиной. */
            (unsigned long)fvm_pbj_record_count(program), (int)view.name_size, (const char *)view.name); /* EN: Never require NUL; RU: NUL не требуется. */
     fvm_pbj_close(program);          /* EN: Invalidate all borrowed views; RU: завершить жизнь представлений. */
+    /* EN: Remove the final version byte: no new handle, precise diagnostic.
+     * RU: Удалить последний байт версии: без нового объекта, точный отказ. */
+    program = NULL;
+    issue = FVM_PBJ_OPEN_OTHER;
+    if (fvm_pbj_open_diagnostic(input, pos - 1, &program, &error, &issue) !=
+            FVM_INVALID_ARGUMENT || program != NULL ||
+            issue != FVM_PBJ_OPEN_TRUNCATED) {
+        fvm_pbj_close(program);
+        return 1;
+    }
+    printf("PBJ: truncated record at byte %lu\n", (unsigned long)error);
     return 0;                       /* EN: Success; RU: успех. */
 }                                   /* EN: End tutorial; RU: конец примера. */

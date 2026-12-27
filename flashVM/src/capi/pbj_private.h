@@ -20,12 +20,15 @@ struct FVM_Pbj {
 
 
 /* EN: Scan data of size bytes. With records == NULL only count; otherwise
- * fill at most capacity entries. count and error_offset are required outputs.
+ * fill at most capacity entries. count, error_offset and issue are required
+ * internal outputs. issue distinguishes incomplete record bytes from other
+ * structural errors, retaining all original result codes.
  * RU: Разбирает data длиной size. При records == NULL только считает, иначе
- * заполняет не более capacity записей. count и error_offset обязательны.
+ * заполняет не более capacity записей. count, error_offset и issue обязательны.
+ * issue отличает неполную запись от прочих ошибок, сохраняя исходные коды.
  */
 FVM_Result fvm_pbj_scan(const unsigned char *data, size_t size,
                         FVM_PbjRecord *records, size_t capacity,
-                        size_t *count, size_t *error_offset);
+                        size_t *count, size_t *error_offset, FVM_PbjOpenIssue *issue);
 
 #endif

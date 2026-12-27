@@ -14,18 +14,22 @@
  * RU: Создать объект владения из data/size; заполнить out только после двух
  * проходов (подсчёт и заполнение). error_offset необязателен.
  */
-FVM_Result fvm_pbj_open(const unsigned char *data, size_t size,
-                       FVM_Pbj **out, size_t *error_offset)
+FVM_Result fvm_pbj_open_diagnostic(const unsigned char *data, size_t size,
+    FVM_Pbj **out, size_t *error_offset, FVM_PbjOpenIssue *issue)
 {
     FVM_Pbj *program;
     FVM_Result result;
     size_t offset;
     size_t count;
+    FVM_PbjOpenIssue reason = FVM_PBJ_OPEN_OTHER;
 
     offset = 0;
     if (out == NULL || data == NULL || size == 0 || size > FVM_PBJ_MAX_BYTES) {
         if (error_offset != NULL) {
             *error_offset = offset;
+        }
+        if (issue != NULL) {
+            *issue = reason;
         }
         return FVM_INVALID_ARGUMENT;
     }
@@ -46,7 +50,7 @@ FVM_Result fvm_pbj_open(const unsigned char *data, size_t size,
     }
     memcpy(program->data, data, size);
 
-    result = fvm_pbj_scan(program->data, size, NULL, 0, &count, &offset);
+    result = fvm_pbj_scan(program->data, size, NULL, 0, &count, &offset, &reason);
     if (result == FVM_OK) {
         if (count > ((size_t)-1) / sizeof(*program->records)) {
             result = FVM_OUT_OF_MEMORY;
@@ -56,7 +60,7 @@ FVM_Result fvm_pbj_open(const unsigned char *data, size_t size,
                 result = FVM_OUT_OF_MEMORY;
             } else {
                 result = fvm_pbj_scan(program->data, size, program->records,
-                                      count, &program->count, &offset);
+                                      count, &program->count, &offset, &reason);
             }
         }
     }
@@ -65,11 +69,23 @@ FVM_Result fvm_pbj_open(const unsigned char *data, size_t size,
         if (error_offset != NULL && result != FVM_OUT_OF_MEMORY) {
             *error_offset = offset;
         }
+        if (issue != NULL && result != FVM_OUT_OF_MEMORY) {
+            *issue = reason;
+        }
         fvm_pbj_close(program);
         return result;
     }
     *out = program;
     return FVM_OK;
+}
+
+
+/* EN: Legacy entry reuses the same scan and preserves its result contract.
+ * RU: Прежний вход использует тот же разбор и сохраняет контракт результата. */
+FVM_Result fvm_pbj_open(const unsigned char *data, size_t size,
+                       FVM_Pbj **out, size_t *error_offset)
+{
+    return fvm_pbj_open_diagnostic(data, size, out, error_offset, NULL);
 }
 
 

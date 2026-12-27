@@ -330,6 +330,7 @@ static int record_truncation(void)
     size_t n;
     size_t size;
     size_t error;
+    FVM_PbjOpenIssue issue;
     int ok;
 
     size = fixture(data);
@@ -352,6 +353,14 @@ static int record_truncation(void)
                        partial == NULL && error == record.offset,
                        "truncation inside record") && ok;
             fvm_pbj_close(partial);
+            partial = NULL;
+            error = (size_t)-1;
+            issue = FVM_PBJ_OPEN_OTHER;
+            ok = check(fvm_pbj_open_diagnostic(data, record.offset + n, &partial,
+                    &error, &issue) == FVM_INVALID_ARGUMENT &&
+                    partial == NULL && error == record.offset &&
+                    issue == FVM_PBJ_OPEN_TRUNCATED, "EOF inside record") && ok;
+            fvm_pbj_close(partial);
         }
     }
     fvm_pbj_close(program);
@@ -370,6 +379,46 @@ static int record_truncation(void)
 }
 
 
+/* EN: Distinguish missing record bytes from invalid/unsupported input without
+ * changing the old API's result, offset or handle ownership. The issue
+ * remains untouched on structural success.
+ * RU: Отличить недостающие байты от неверного/неподдерживаемого входа,
+ * сохраняя прежний код, смещение и владение. При успехе issue не меняется. */
+static int diagnostic(void)
+{
+    unsigned char data[8] = {FVM_PBJ_OP_VERSION, 1, 0, 0, 0, 0, 0, 0};
+    FVM_Pbj *program = NULL;
+    FVM_PbjOpenIssue issue = FVM_PBJ_OPEN_TRUNCATED;
+    size_t offset = (size_t)-1;
+    int ok;
+
+    ok = check(fvm_pbj_open_diagnostic(data, 5, &program, &offset, &issue) == FVM_OK &&
+        program != NULL && issue == FVM_PBJ_OPEN_TRUNCATED && offset == (size_t)-1,
+        "success preserves diagnostics");
+    fvm_pbj_close(program);
+    program = NULL;
+    ok = check(fvm_pbj_open_diagnostic(data, 0, &program, &offset, &issue) == FVM_INVALID_ARGUMENT &&
+        program == NULL && issue == FVM_PBJ_OPEN_OTHER && offset == 0, "empty input") && ok;
+    data[0] = FVM_PBJ_OP_NOP;
+    ok = check(fvm_pbj_open_diagnostic(data, 1, &program, &offset, &issue) == FVM_UNSUPPORTED &&
+        program == NULL && issue == FVM_PBJ_OPEN_TRUNCATED && offset == 0, "one-byte NOP EOF") && ok;
+    ok = check(fvm_pbj_open_diagnostic(data, 8, &program, &offset, &issue) == FVM_UNSUPPORTED &&
+        program == NULL && issue == FVM_PBJ_OPEN_OTHER && offset == 0, "unknown NOP width") && ok;
+    data[0] = 0xff;
+    ok = check(fvm_pbj_open_diagnostic(data, 1, &program, &offset, &issue) == FVM_UNSUPPORTED &&
+        program == NULL && issue == FVM_PBJ_OPEN_OTHER, "unknown opcode") && ok;
+    operation(data, 0, FVM_PBJ_OP_IF, 8);
+    ok = check(fvm_pbj_open_diagnostic(data, 8, &program, &offset, &issue) == FVM_INVALID_ARGUMENT &&
+        program == NULL && issue == FVM_PBJ_OPEN_OTHER && offset == 8, "unclosed block") && ok;
+    operation(data, 0, FVM_PBJ_OP_PARAMETER, 8);
+    data[2] = 1;
+    data[5] = 8;
+    ok = check(fvm_pbj_open_diagnostic(data, 8, &program, &offset, &issue) == FVM_INVALID_ARGUMENT &&
+        program == NULL && issue == FVM_PBJ_OPEN_OTHER, "invalid qualifier") && ok;
+    return ok;
+}
+
+
 /* EN: Run independent native probes; zero on success, one on failure.
  * RU: Запустить независимые нативные проверки; ноль при успехе, один при ошибке.
  */
@@ -382,9 +431,10 @@ int main(void)
     ok = malformed() && ok;
     ok = record_limit() && ok;
     ok = record_truncation() && ok;
+    ok = diagnostic() && ok;
     if (!ok) {
         return 1;
     }
-    puts("PBJ record framing, ownership, conditional and resource limits passed");
+    puts("PBJ record framing, ownership, conditional, EOF and resource limits passed");
     return 0;
 }

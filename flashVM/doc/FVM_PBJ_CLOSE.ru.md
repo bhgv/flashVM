@@ -20,6 +20,6 @@ Source line links describe the current checkout, including in historical notes.
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
 | `FVM_Pbj` | struct | [src/capi/pbj_private.h:15](../src/capi/pbj_private.h#L15) |
-| `fvm_pbj_close` | function | [include/flashvm/pbj.h:77](../include/flashvm/pbj.h#L77) |
+| `fvm_pbj_close` | function | [include/flashvm/pbj.h:95](../include/flashvm/pbj.h#L95) |
 | `fvm_pbj_open` | function | [include/flashvm/pbj.h:70](../include/flashvm/pbj.h#L70) |
 <!-- source-links:end -->

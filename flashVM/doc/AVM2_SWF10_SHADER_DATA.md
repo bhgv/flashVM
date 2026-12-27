@@ -57,6 +57,8 @@ reflection/prototype compatibility is claimed. C inspection preserves
 nonfinite raw bits. See the [roadmap](SWF13_3D_ROADMAP.md) and
 [limits log](SWF_HOST_LIMITS.md).
 
+The shared [diagnostic decoder](FVM_PBJ_OPEN_DIAGNOSTIC.md) reports EOFError #2030 for a missing record payload, and ArgumentError #2004 for empty or otherwise rejected input. A complete unsupported NOP is not admitted.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

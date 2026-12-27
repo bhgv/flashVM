@@ -38,6 +38,7 @@ typedef struct PbjScan {
     size_t pos;                                 /* EN: Next byte; RU: следующий байт. */
     size_t owner;                               /* EN: Last parameter record; RU: последний параметр. */
     size_t depth;                               /* EN: Open IFs; RU: открытые IF. */
+    int truncated;                             /* EN: Read reached EOF; RU: чтение вышло за конец. */
     unsigned char seen_else[FVM_PBJ_MAX_NESTING]; /* EN: ELSE flags; RU: признаки ELSE. */
     unsigned char textures[PBJ_TEXTURE_COUNT];  /* EN: Declared indices; RU: объявленные индексы. */
     size_t sample_offsets[PBJ_TEXTURE_COUNT];    /* EN: First use per texture or sentinel; RU: первое использование текстуры или маркер. */
@@ -50,6 +51,7 @@ typedef struct PbjScan {
 static int pbj_take(PbjScan *scan, size_t n, const unsigned char **bytes)
 {
     if (n > scan->size - scan->pos) {
+        scan->truncated = 1;
         return 0;
     }
     if (bytes != NULL) {
@@ -80,6 +82,9 @@ static int pbj_string(PbjScan *scan, size_t limit,
     }
     end = (const unsigned char *)memchr(first, 0, available);
     if (end == NULL) {
+        /* EN: More bytes could complete the name only below its length limit.
+         * RU: Новые байты могут завершить имя лишь до предела его длины. */
+        scan->truncated = available <= limit;
         return 0;
     }
     n = (size_t)(end - first);
@@ -243,6 +248,13 @@ static FVM_Result pbj_instruction(PbjScan *scan, const FVM_PbjRecord *view)
 
     op = view->opcode;
     if (op < FVM_PBJ_OP_ADD || op > FVM_PBJ_OP_BOOL_ALL) {
+        /* EN: The historical one-byte NOP fixture fails at EOF. Do not
+         * guess a complete NOP width (public encoders disagree).
+         * RU: Историческая однобайтовая NOP завершается EOF. Не угадывать
+         * длину полной NOP (публичные кодировщики расходятся). */
+        if (op == FVM_PBJ_OP_NOP && scan->pos == scan->size) {
+            scan->truncated = 1;
+        }
         return FVM_UNSUPPORTED;
     }
 
@@ -287,7 +299,7 @@ static FVM_Result pbj_instruction(PbjScan *scan, const FVM_PbjRecord *view)
  */
 FVM_Result fvm_pbj_scan(const unsigned char *data, size_t size,
                         FVM_PbjRecord *records, size_t capacity,
-                        size_t *count, size_t *error_offset)
+                        size_t *count, size_t *error_offset, FVM_PbjOpenIssue *issue)
 {
     PbjScan scan;
     FVM_PbjRecord view;
@@ -296,6 +308,7 @@ FVM_Result fvm_pbj_scan(const unsigned char *data, size_t size,
     size_t unresolved;
     unsigned int texture;
 
+    *issue = FVM_PBJ_OPEN_OTHER;
     memset(&scan, 0, sizeof(scan));
     scan.data = data;
     scan.size = size;
@@ -327,6 +340,9 @@ FVM_Result fvm_pbj_scan(const unsigned char *data, size_t size,
             result = pbj_instruction(&scan, &view);
         }
         if (result != FVM_OK) {
+            if (scan.truncated) {
+                *issue = FVM_PBJ_OPEN_TRUNCATED;
+            }
             return result;
         }
         view.size = scan.pos - view.offset;

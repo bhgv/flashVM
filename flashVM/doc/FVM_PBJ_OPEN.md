@@ -22,6 +22,8 @@ Make an owned immutable copy of a nonempty PBJ byte stream and construct its rec
 
 For a complete working invocation see the [tutorial](../examples/embedding/pbj_records/README.md).
 
+For a precise distinction between EOF and other rejected input, use [fvm_pbj_open_diagnostic](FVM_PBJ_OPEN_DIAGNOSTIC.md).
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 
@@ -35,8 +37,9 @@ Source line links describe the current checkout, including in historical notes.
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
 | `FVM_OUT_OF_MEMORY` | enum constant | [include/flashvm/flashvm.h:46](../include/flashvm/flashvm.h#L46) |
 | `FVM_Pbj` | struct | [src/capi/pbj_private.h:15](../src/capi/pbj_private.h#L15) |
-| `fvm_pbj_close` | function | [include/flashvm/pbj.h:77](../include/flashvm/pbj.h#L77) |
+| `fvm_pbj_close` | function | [include/flashvm/pbj.h:95](../include/flashvm/pbj.h#L95) |
 | `fvm_pbj_open` | function | [include/flashvm/pbj.h:70](../include/flashvm/pbj.h#L70) |
+| `fvm_pbj_open_diagnostic` | function | [include/flashvm/pbj.h:88](../include/flashvm/pbj.h#L88) |
 | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |
 | `FVM_UNSUPPORTED` | enum constant | [include/flashvm/flashvm.h:48](../include/flashvm/flashvm.h#L48) |
 <!-- source-links:end -->

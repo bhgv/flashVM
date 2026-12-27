@@ -62,6 +62,8 @@ resource limits, and requires no checked-in PBJ binaries.
 Historical Player equivalence and external compiler-generated PBJ are not yet
 verified.
 
+The same decoder can report [the exact rejection category](FVM_PBJ_OPEN_DIAGNOSTIC.md) without changing the existing C result codes.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 
@@ -71,8 +73,8 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `fvm_pbj_close` | function | [include/flashvm/pbj.h:77](../include/flashvm/pbj.h#L77) |
+| `fvm_pbj_close` | function | [include/flashvm/pbj.h:95](../include/flashvm/pbj.h#L95) |
 | `fvm_pbj_open` | function | [include/flashvm/pbj.h:70](../include/flashvm/pbj.h#L70) |
-| `fvm_pbj_record` | function | [include/flashvm/pbj.h:91](../include/flashvm/pbj.h#L91) |
-| `fvm_pbj_record_count` | function | [include/flashvm/pbj.h:83](../include/flashvm/pbj.h#L83) |
+| `fvm_pbj_record` | function | [include/flashvm/pbj.h:109](../include/flashvm/pbj.h#L109) |
+| `fvm_pbj_record_count` | function | [include/flashvm/pbj.h:101](../include/flashvm/pbj.h#L101) |
 <!-- source-links:end -->

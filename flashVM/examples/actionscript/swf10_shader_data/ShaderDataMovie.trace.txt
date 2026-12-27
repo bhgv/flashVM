@@ -8,6 +8,11 @@ enumeration 5 true true true false
 dynamic local true true
 edit 3 2 12 5 pixels fast
 readonly 0
-invalid true
+invalid true 2030 true
 replace true 2 3
 assigned true
+empty 2004 false true
+nop eof 2030 true false
+name eof 2030 true false
+version eof 2030 true false
+unknown 2004 false true

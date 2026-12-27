@@ -24,3 +24,5 @@ python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py \
 
 [Ожидаемая трасса](ShaderDataMovie.trace.txt). Проверяются оба режима
 исполнения. Пример не вычисляет пиксели и не вызывает ShaderJob.
+
+Последние проверки отличают неполные записи NAME/версии и исторический однобайтовый NOP (EOFError #2030) от пустого или неизвестного входа (ArgumentError #2004). Отказ сохраняет прежний ShaderData.
