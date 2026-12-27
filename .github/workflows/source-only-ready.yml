@@ -1,7 +1,7 @@
 # Copyright (c) 2026 bhgv
-# EN: Publish the exact checked affine Shader paint tree after native ARM64 validation.
-# RU: Опубликовать проверенное дерево аффинных Shader-стилей после проверки ARM64.
-name: Verify affine Graphics Shader paint on ARM64
+# EN: Publish the exact checked projective Shader paint tree after native ARM64 validation.
+# RU: Опубликовать проверенное дерево перспективных Shader-стилей после проверки ARM64.
+name: Verify projective Graphics Shader paint on ARM64
 on:
     push:
         branches: [source-only-v02572-prep]
@@ -18,12 +18,12 @@ jobs:
             - name: Reproduce source candidate and install host tools
               run: |
                   set -eu
-                  base=9be964bc30357d56a1bf1a2b8c7b60b1f914405e
+                  base=6edea47bb2b83f45b22426c3fbc33f8865f594e1
                   cp tools/network-cmake310-transfer.diff "$RUNNER_TEMP/candidate.diff"
                   git fetch --no-tags --depth=1 https://github.com/bhgv/flashVM.git "$base"
                   git checkout --detach FETCH_HEAD
                   git apply --index "$RUNNER_TEMP/candidate.diff"
-                  test "$(git write-tree)" = 8269aaf145997015fbf426d6bd83cbd882808c76
+                  test "$(git write-tree)" = 6edededf1a9be52cab6fb79d7aafaf0bbfc9b0fe
                   sudo apt-get update
                   sudo apt-get install -y build-essential python3-fonttools python3-pil default-jre-headless ninja-build
             - name: Build original CMake 3.10.3 for ARM64
@@ -39,7 +39,7 @@ jobs:
                   make -j4
                   echo "CMAKE=$PWD/bin/cmake" >> "$GITHUB_ENV"
                   echo "CTEST=$PWD/bin/ctest" >> "$GITHUB_ENV"
-            - name: Verify native ARM64 affine paint, shader slices, lifetime and existing scheduler
+            - name: Verify native ARM64 affine and projective paint, shader slices, lifetime and existing scheduler
               run: |
                   set -eu
                   root="$PWD"
@@ -125,11 +125,17 @@ jobs:
                       "$root/flashVM/tests/fixtures/avm2/swf9_spatial_gate/ShaderEventGateMovie.as" \
                       "$root/flashVM/tests/fixtures/avm2/swf9_spatial_gate/LegacyPayloadEventMovie.as"
 
-                  for pair in data:graphics_data_draw projective_paint:graphics_projective_paint stroke_data:graphics_stroke_data; do
+                  for pair in data:graphics_data_draw projective_paint:graphics_projective_paint projective_stroke:graphics_projective_stroke stroke_data:graphics_stroke_data; do
                       testname=${pair%:*}
                       folder=${pair#*:}
                       "$CMAKE" --build . --target "flashvm_tests_avm2_graphics_${testname}_render" -- -j4
                       python3 "$asc_dir/run_asc_trace.py" --runner "$PWD/flashvm_tests_avm2_graphics_${testname}_render" --ruffle "$ruffle" --swf-version 10 "$root/flashVM/tests/fixtures/avm2/$folder/"*.as
+                  done
+
+                  for pair in projective_paint:Paint projective_stroke:Stroke; do
+                      testname=${pair%:*}
+                      kind=${pair#*:}
+                      python3 "$asc_dir/run_asc_trace.py" --runner "$PWD/flashvm_tests_avm2_graphics_${testname}_render" --ruffle "$ruffle" --swf-version 10 "$root/flashVM/examples/actionscript/swf10_shader_projective/GraphicsShaderProjective${kind}Movie.as"
                   done
 
     publish:
@@ -143,8 +149,8 @@ jobs:
               run: |
                   set -eu
                   repo=https://github.com/bhgv/flashVM.git
-                  base=9be964bc30357d56a1bf1a2b8c7b60b1f914405e
-                  expected=8269aaf145997015fbf426d6bd83cbd882808c76
+                  base=6edea47bb2b83f45b22426c3fbc33f8865f594e1
+                  expected=6edededf1a9be52cab6fb79d7aafaf0bbfc9b0fe
                   cp tools/network-cmake310-transfer.diff "$RUNNER_TEMP/network-cmake310-transfer.diff"
                   git fetch --no-tags --depth=1 "$repo" "$base"
                   git checkout --detach FETCH_HEAD
@@ -168,7 +174,7 @@ jobs:
                   g++ -x c++ -std=c++98 -pedantic-errors -fsyntax-only -IflashVM/include "$RUNNER_TEMP/pbj-headers.c"
                   git config user.name bhgv
                   git config user.email bhgv@bhgv.bhgv
-                  git commit -m 'v0.2614 Add affine retained CPU Shader fills and strokes' -m 'Share affine sliced PBJ coordinates and the retained Graphics C ABI between interpreter and native JIT. Capture native Shader paint, support direct and batched fills and line styles, keep managed texture references, reject unsupported UVT and preserve the pen on failure. Fix version-gated method errors, add bilingual references and source-only tests and tutorials.'
+                  git commit -m 'v0.2615 Map retained CPU Shader paints through perspective' -m 'Share a masked coordinate-map grid range with detached Shader execution. Use the inverse projection for retained fills and supported stroke outlines. Document the C ABI and add source-only bilingual raster tutorials.'
                   test "$(git rev-parse HEAD^{tree})" = "$expected"
                   test "$(git ls-remote "$repo" refs/heads/master | cut -f1)" = "$base"
                   git push "$repo" HEAD:refs/heads/master
