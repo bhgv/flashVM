@@ -4,6 +4,7 @@
  */
 #include "runtime.hpp"
 #include "stage_video.hpp"
+#include "../avm2/stage_video_objects.hpp"
 #include "../standard/connection/net_stream.hpp"
 #include <cstring>
 #include <new>
@@ -203,6 +204,7 @@ void fvm_stage_video_clear_stream(FVM_Context *context, FVM_Object *stream)
 /* [GC:] EN/RU: See stage_video.hpp. / См. stage_video.hpp. */
 void fvm_stage_video_reset(FVM_Context *context)
 {
+    fvm_avm2::retire_stage_video_handles(context, 0);
     FVM_StageVideoHost &host = context->stage_video;
     for (unsigned int i = 0; i < host.count; ++i)
     {

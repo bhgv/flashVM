@@ -9,7 +9,7 @@
 #include "flashvm/avm1_connections.h"
 #include "flashvm/stage.h"
 #include "flashvm/stage_video.h"
-#include <zlib.h>
+#include "stage_video_screen_fixture.hpp"
 
 namespace
 {
@@ -43,44 +43,6 @@ FVM_Result acquire(FVM_Context *, FVM_Object *stream, const FVM_AVM1DataRequestI
     request.stream = stream;
     request.serial = serial;
     return FVM_OK;
-}
-
-
-/* EN: Append value in width big-endian bytes to the temporary fixture.
- * RU: Добавить value в width байтах от старшего к младшему. */
-void big(Bytes &out, unsigned long value, unsigned int width)
-{
-    while (width)
-    {
-        --width;
-        out.push_back(static_cast<unsigned char>(value >> (width * 8U)));
-    }
-}
-
-
-/* EN: Write an original 1x1 ScreenVideo frame from raw BGR; compress at runtime.
- * RU: Записать собственный кадр ScreenVideo 1x1 из BGR, сжать при запуске. */
-void frame(Bytes &out, unsigned char red, unsigned char green, unsigned char blue, unsigned long ms)
-{
-    unsigned char raw[3] = {blue, green, red};
-    unsigned char compressed[64];
-    unsigned long length = sizeof(compressed);
-    CHECK(compress(compressed, &length, raw, sizeof(raw)) == Z_OK);
-    const unsigned long payload = length + 7;
-    out.push_back(9);                 /* Video tag / Видеотег. */
-    big(out, payload, 3);             /* FLV payload length / Размер данных. */
-    big(out, ms, 3);                  /* Timestamp low bits / Младшие биты времени. */
-    out.push_back(static_cast<unsigned char>(ms >> 24));
-    big(out, 0, 3);                   /* FLV stream id / Идентификатор FLV. */
-    out.push_back(0x13);              /* Keyframe ScreenVideo / Ключевой ScreenVideo. */
-    big(out, 1, 2);                   /* Extent, width / Ширина. */
-    big(out, 1, 2);                   /* Extent, height / Высота. */
-    big(out, length, 2);              /* Compressed tile length / Размер плитки. */
-    for (size_t i = 0; i < length; ++i)
-    {
-        out.push_back(compressed[i]);
-    }
-    big(out, 11 + payload, 4);        /* Previous tag size / Размер предыдущего тега. */
 }
 
 
@@ -209,13 +171,12 @@ int main()
     CHECK(fvm_value_string(&argument, "clip.flv") == FVM_OK);
     call(context, stream, "play", &argument);
     CHECK(request.stream == stream && request.serial);
-    const unsigned char header[] = {'F', 'L', 'V', 1, 1, 0, 0, 0, 9, 0, 0, 0, 0};
     Bytes flv;
-    flv.assign(header, header + sizeof(header));
-    frame(flv, 255, 0, 0, 100);
+    stage_video_fixture::header(flv);
+    CHECK(stage_video_fixture::frame(flv, 255, 0, 0, 100));
     const size_t split = flv.size();
-    frame(flv, 0, 255, 0, 300);
-    frame(flv, 0, 0, 255, 500);
+    CHECK(stage_video_fixture::frame(flv, 0, 255, 0, 300));
+    CHECK(stage_video_fixture::frame(flv, 0, 0, 255, 500));
     int redraw;
     CHECK(fvm_stage_take_update(context, &redraw) == FVM_OK && redraw);
     CHECK(fvm_avm1_data_update(context, stream, request.serial, FVM_AVM1_DATA_CHUNK, flv.begin(), split) == FVM_OK);

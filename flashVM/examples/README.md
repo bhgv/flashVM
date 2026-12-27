@@ -76,6 +76,7 @@
     - [swf10_mouse_cursor](#example-actionscript-swf10_mouse_cursor) — <small><em>Стандартные запросы курсора / Standard cursor requests</em></small>
     - [swf11_mouse_cursor_data](#example-actionscript-swf11_mouse_cursor_data) — <small><em>Регистрация курсора / Register custom cursor</em></small>
     - [swf11_stage_video_events](#example-actionscript-swf11_stage_video_events) — <small><em>События StageVideo / StageVideo events</em></small>
+    - [swf11_stage_video_objects](#example-actionscript-swf11_stage_video_objects) — <small><em>Объекты StageVideo / StageVideo objects</em></small>
     - [swf10_multitouch](#example-actionscript-swf10_multitouch) — <small><em>Возможности хоста и режим касаний / Host capabilities and requested touch mode</em></small>
     - [swf10_projective_mesh](#example-actionscript-swf10_projective_mesh) — <small><em>Перспективный bitmap mesh / Projected bitmap mesh</em></small>
     - [swf10_projective_paint](#example-actionscript-swf10_projective_paint) — <small><em>Перспективные заливки / Projective path paint</em></small>
@@ -1115,6 +1116,16 @@ SpaceJustifier uses common native interword layout across admitted mixed font/pa
 [README EN](actionscript/swf11_stage_video_events/README.md) / [RU](actionscript/swf11_stage_video_events/README.ru.md).
 [StageVideoEventsMovie.as](actionscript/swf11_stage_video_events/StageVideoEventsMovie.as),
 [API](../doc/AVM2_STAGE_VIDEO_EVENTS.md) / [RU](../doc/AVM2_STAGE_VIDEO_EVENTS.ru.md).
+
+<a id="example-actionscript-swf11_stage_video_objects"></a>
+
+#### swf11_stage_video_objects
+
+Объекты, viewport, NetStream и декодированный кадр / Handles, viewport, NetStream and decoded frame.
+[README EN](actionscript/swf11_stage_video_objects/README.md) / [RU](actionscript/swf11_stage_video_objects/README.ru.md).
+[StageVideoObjectsMovie.as](actionscript/swf11_stage_video_objects/StageVideoObjectsMovie.as),
+[StageVideoPlayerMovie.as](actionscript/swf11_stage_video_objects/StageVideoPlayerMovie.as),
+[API](../doc/AVM2_STAGE_VIDEO.md) / [RU](../doc/AVM2_STAGE_VIDEO.ru.md).
 
 <a id="example-actionscript-swf10_multitouch"></a>
 
@@ -3900,6 +3911,7 @@ Source line links describe the current checkout, including in historical notes.
 - [swf10_typed_data — actionscript/swf10_typed_data](#example-actionscript-swf10_typed_data)
 - [swf11_mouse_cursor_data — actionscript/swf11_mouse_cursor_data](#example-actionscript-swf11_mouse_cursor_data)
 - [swf11_stage_video_events — actionscript/swf11_stage_video_events](#example-actionscript-swf11_stage_video_events)
+- [swf11_stage_video_objects — actionscript/swf11_stage_video_objects](#example-actionscript-swf11_stage_video_objects)
 - [swf_audio — multimedia/swf_audio](#example-multimedia-swf_audio)
 - [swf_audio_queue — multimedia/swf_audio_queue](#example-multimedia-swf_audio_queue)
 - [swf_event_mixer — multimedia/swf_event_mixer](#example-multimedia-swf_event_mixer)

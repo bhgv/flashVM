@@ -7,7 +7,7 @@ not a new decoder and not an ordinary display-list Video. A host may use it
 to show video underneath UI, or forward a revisioned picture to a remote
 compositor. This checkpoint supplies the common native ownership and timing
 path for that work. CPU composition now places the snapshots under the normal display list.
-[StageVideo event classes](AVM2_STAGE_VIDEO_EVENTS.md) now expose host availability; the full AS3 StageVideo class is not exposed yet.
+[StageVideo event classes](AVM2_STAGE_VIDEO_EVENTS.md) expose host availability; [AS3 StageVideo handles](AVM2_STAGE_VIDEO.md) bind script to these same planes.
 
 The decoder and playback clock remain the existing NetStream pipeline.
 When a frame is actually presented (including the existing cadence, seek and
@@ -66,8 +66,7 @@ straight-alpha source-over and stable ascending depth/index order.
 Translation, resize, rotation, shear and clipping do not change the stored
 placement. Missing or failed frames are skipped. The call neither clears
 nor allocates destination pixels and never invokes guest code.
-Hardware planes, guest StageVideo, camera attachment and detached recording
-replay are not implied. Plane capacity remains explicitly configured by the host.
+Hardware planes, camera attachment and detached recording replay are not implied. The desktop player configures one CPU plane for SWF 11+; embedding contexts select capacity explicitly.
 
 ## Verification
 

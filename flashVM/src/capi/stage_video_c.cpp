@@ -4,6 +4,7 @@
  */
 #include "../core/runtime.hpp"
 #include "../core/stage_video.hpp"
+#include "../avm2/stage_video_objects.hpp"
 #include "../standard/connection/net_stream.hpp"
 #include <cfloat>
 #include <cstring>
@@ -40,6 +41,10 @@ extern "C" FVM_Result fvm_stage_video_configure(FVM_Context *context, unsigned i
     if (count == host.count)
     {
         return FVM_OK;
+    }
+    if (count < host.count)
+    {
+        fvm_avm2::retire_stage_video_handles(context, count);
     }
     for (unsigned int i = count; i < host.count; ++i)
     {

@@ -66,7 +66,9 @@ const Specialization specializations[] = {
     {NativeVectorNestedString, VectorNestedStringType, NativeVectorString, VectorStringType,
         "__AS3__.vec::Vector.<__AS3__.vec::Vector.<String>>"},
     {NativeVectorBitmapData, VectorBitmapDataType, NativeBitmapData, BitmapDataType,
-        "__AS3__.vec::Vector.<flash.display::BitmapData>"}
+        "__AS3__.vec::Vector.<flash.display::BitmapData>"},
+    {NativeVectorStageVideo, VectorStageVideoType, NativeStageVideo, StageVideoType,
+        "__AS3__.vec::Vector.<flash.media::StageVideo>"}
 };
 const size_t count = sizeof(specializations) / sizeof(*specializations); /* Number of concrete types. */
 
@@ -79,7 +81,8 @@ const Specialization *specialization(GlobalNative id)
         (id < NativeVectorNestedInt || id > NativeVectorNestedSpatial) &&
         (id < NativeVectorGraphicsData || id > NativeVectorGraphicsFill) &&
         id != NativeVectorGraphicsStroke && id != NativeVectorContentElement && id != NativeVectorTabStop &&
-        id != NativeVectorString && id != NativeVectorNestedString && id != NativeVectorBitmapData)
+        id != NativeVectorString && id != NativeVectorNestedString && id != NativeVectorBitmapData &&
+        id != NativeVectorStageVideo)
     {
         return 0;
     }

@@ -44,9 +44,7 @@ owner availability in interpreter and JIT. Negative tests reject older
 containers/profiles before executing ABC. The tests use native logical
 planes, not a physical display or hardware decoder.
 
-The full StageVideo class, Stage.stageVideos, guest attachNetStream/attachCamera,
-automatic renderState delivery, AIR-specific driver/reason/codecInfo and
-exact historical compatibility are not implemented by this checkpoint.
+[StageVideo handles, Stage.stageVideos and attachNetStream](AVM2_STAGE_VIDEO.md) are now available. Guest attachCamera, automatic renderState delivery, AIR-specific driver/reason/codecInfo and full historical compatibility remain open.
 No extra codec or platform dependency is introduced.
 
 Implementation: [native payloads](../src/avm2/payload_events.cpp),

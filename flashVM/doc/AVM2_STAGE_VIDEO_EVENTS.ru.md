@@ -44,9 +44,7 @@ EventDispatcher, включая обычную отмену, если событ
 Отрицательные тесты отклоняют старые контейнеры и профили до исполнения ABC.
 Используются логические нативные плоскости, не физический экран или GPU-декодер.
 
-Полный класс StageVideo, Stage.stageVideos, attachNetStream/attachCamera из AS3,
-автоматическая доставка renderState, поля AIR driver/reason/codecInfo и точная
-историческая совместимость этим этапом не реализованы. Новых зависимостей
+[Объекты StageVideo, Stage.stageVideos и attachNetStream](AVM2_STAGE_VIDEO.ru.md) теперь доступны. attachCamera из AS3, автоматическая доставка renderState, поля AIR driver/reason/codecInfo и полная историческая совместимость пока открыты. Новых зависимостей
 от кодеков или платформ нет.
 
 Реализация: [нативные данные событий](../src/avm2/payload_events.cpp),

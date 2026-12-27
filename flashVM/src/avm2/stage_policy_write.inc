@@ -17,6 +17,10 @@ FVM_Result write_stage(FVM_Object &stage, FVM_Object *caller, const FVM_Value &n
             return fullscreen;
         }
     }
+    if (current_stage(stage) && load_name(name, "stageVideos") && stage_video_visible(stage, caller))
+    {
+        return raise_error(context, NativeReferenceError, "Stage.stageVideos is read-only", FVM_AVM2_READ_ONLY_ERROR);
+    }
     if (current_stage(stage) && (load_name(name, "stageWidth") || load_name(name, "stageHeight")))
     {
         if (!fvm_connections::same_origin(fvm_connections::origin(context, caller),

@@ -252,7 +252,9 @@ enum Type
     MouseCursorDataType, /* EN: Cursor metadata and frame references. RU: Метаданные и ссылки кадров. */
     StageVideoAvailabilityEventType, /* EN: Managed availability event. RU: Управляемое событие доступности. */
     StageVideoEventType, /* EN: Managed render state event. RU: Управляемое событие состояния вывода. */
-    StageVideoAvailabilityType /* EN: Availability constants class. RU: Класс констант доступности. */
+    StageVideoAvailabilityType, /* EN: Availability constants class. RU: Класс констант доступности. */
+    StageVideoType, /* EN: Stage-owned plane or null. RU: Видеоплоскость Stage или null. */
+    VectorStageVideoType /* EN: Vector.<StageVideo> or null. RU: Вектор плоскостей или null. */
 };
 
 

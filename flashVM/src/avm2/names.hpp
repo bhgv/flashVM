@@ -376,7 +376,9 @@ enum GlobalNative
     NativeMouseCursorData, /* EN: FP10.2 cursor frames. RU: Кадры курсора FP10.2. */
     NativeStageVideoAvailabilityEvent, /* EN: Availability event. RU: Событие доступности. */
     NativeStageVideoEvent, /* EN: Render status event. RU: Событие состояния вывода. */
-    NativeStageVideoAvailability /* EN: Availability constants. RU: Константы доступности. */
+    NativeStageVideoAvailability, /* EN: Availability constants. RU: Константы доступности. */
+    NativeStageVideo, /* EN: Stage-owned video plane. RU: Видеоплоскость Stage. */
+    NativeVectorStageVideo /* EN: Typed list of planes. RU: Типизированный список плоскостей. */
 };
 
 

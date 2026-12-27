@@ -217,6 +217,25 @@ function(fvm_add_program source)
                     --runner "$<TARGET_FILE:${target}>" --ruffle "${FVM_RUFFLE_ASC_ROOT}" --swf-version 12
                     "${PROJECT_SOURCE_DIR}/examples/actionscript/swf11_stage_video_events/StageVideoEventsMovie.as")
             set_tests_properties(${target}_swf10 ${target}_swf12 PROPERTIES TIMEOUT 300)
+        elseif(target STREQUAL "flashvm_tests_avm2_stage_video_objects" AND
+               FVM_RUFFLE_ASC_ROOT AND NOT CMAKE_CROSSCOMPILING)
+            find_package(PythonInterp 3 REQUIRED)
+            add_test(NAME ${target}
+                COMMAND "${PYTHON_EXECUTABLE}"
+                    "${PROJECT_SOURCE_DIR}/tests/fixtures/avm2/swf10/run_asc_trace.py"
+                    --runner "$<TARGET_FILE:${target}>" --ruffle "${FVM_RUFFLE_ASC_ROOT}" --swf-version 11
+                    "${PROJECT_SOURCE_DIR}/examples/actionscript/swf11_stage_video_objects/StageVideoObjectsMovie.as")
+            add_test(NAME ${target}_swf10
+                COMMAND "${PYTHON_EXECUTABLE}"
+                    "${PROJECT_SOURCE_DIR}/tests/fixtures/avm2/swf10/run_asc_trace.py"
+                    --runner "$<TARGET_FILE:${target}>" --ruffle "${FVM_RUFFLE_ASC_ROOT}" --swf-version 10
+                    --expect-unsupported "${PROJECT_SOURCE_DIR}/examples/actionscript/swf11_stage_video_objects/StageVideoObjectsMovie.as")
+            add_test(NAME ${target}_swf12
+                COMMAND "${PYTHON_EXECUTABLE}"
+                    "${PROJECT_SOURCE_DIR}/tests/fixtures/avm2/swf10/run_asc_trace.py"
+                    --runner "$<TARGET_FILE:${target}>" --ruffle "${FVM_RUFFLE_ASC_ROOT}" --swf-version 12
+                    "${PROJECT_SOURCE_DIR}/examples/actionscript/swf11_stage_video_objects/StageVideoObjectsMovie.as")
+            set_tests_properties(${target}_swf10 ${target}_swf12 PROPERTIES TIMEOUT 300)
         elseif(target STREQUAL "flashvm_tests_avm2_cursor_auto" AND
                FVM_RUFFLE_ASC_ROOT AND NOT CMAKE_CROSSCOMPILING)
             find_package(PythonInterp 3 REQUIRED)
@@ -323,6 +342,7 @@ function(fvm_add_program source)
               target STREQUAL "flashvm_tests_avm2_avc_playback" OR
               target STREQUAL "flashvm_tests_avm2_string_vectors" OR
               target STREQUAL "flashvm_tests_avm2_cursor" OR
+              target STREQUAL "flashvm_tests_avm2_stage_video_objects" OR
               target STREQUAL "flashvm_tests_avm2_stage_video_events" OR
               target STREQUAL "flashvm_tests_avm2_cursor_auto" OR
               target STREQUAL "flashvm_tests_avm2_cursor_data" OR
@@ -354,6 +374,7 @@ function(fvm_add_program source)
         endif()
         if((target STREQUAL "flashvm_examples_embedding_movie_raster_poll_main" OR
             target STREQUAL "flashvm_tests_avm2_cursor" OR
+              target STREQUAL "flashvm_tests_avm2_stage_video_objects" OR
               target STREQUAL "flashvm_tests_avm2_stage_video_events" OR
               target STREQUAL "flashvm_tests_avm2_cursor_auto" OR
               target STREQUAL "flashvm_tests_avm2_cursor_data" OR

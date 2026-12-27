@@ -1465,6 +1465,17 @@ if(FVM_BUILD_TESTS AND NOT ANDROID)
   endif()
 endif()
 
+# EN: StageVideo CPU capability must be visible from a real desktop guest.
+# RU: Возможность CPU StageVideo должна быть видна реальному гостю desktop.
+if(FVM_BUILD_TESTS AND TARGET flashvm_player AND FVM_RUFFLE_ASC_ROOT AND
+   Python3_Interpreter_FOUND AND NOT CMAKE_CROSSCOMPILING AND NOT ANDROID)
+  add_test(NAME flashvm_stage_video_desktop_host COMMAND ${Python3_EXECUTABLE}
+    ${CMAKE_CURRENT_SOURCE_DIR}/tests/stage_video_host_movie.py
+    --player $<TARGET_FILE:flashvm_player> --ruffle "${FVM_RUFFLE_ASC_ROOT}"
+    --source "${PROJECT_SOURCE_DIR}/examples/actionscript/swf11_stage_video_objects/StageVideoPlayerMovie.as")
+  set_tests_properties(flashvm_stage_video_desktop_host PROPERTIES TIMEOUT 300)
+endif()
+
 # Pixel observer tutorial keeps file encoding outside the player/VM implementation.
 if(FVM_BUILD_EXAMPLES AND NOT ANDROID)
   add_executable(flashvm_example_frame_capture ../examples/player/frame_capture/main.c)

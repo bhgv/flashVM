@@ -52,7 +52,8 @@ inline bool native_version_allowed(GlobalNative id, unsigned int version, FVM_AV
 {
     const FVM_AVM2ApiProfile level = native_api_level(version, profile);
     if (id == NativeMouseCursorData || id == NativeStageVideoAvailabilityEvent ||
-        id == NativeStageVideoEvent || id == NativeStageVideoAvailability)
+        id == NativeStageVideoEvent || id == NativeStageVideoAvailability ||
+        id == NativeStageVideo || id == NativeVectorStageVideo)
     {
         return level >= FVM_AVM2_API_FP10_2;
     }

@@ -4,6 +4,28 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2654 — R10 · Managed StageVideo objects and desktop host integration
+
+[API and samples](AVM2_STAGE_VIDEO.md).
+FP10.2 adds Stage.stageVideos, typed vector snapshots and stable managed
+StageVideo identities. The active handle provides copied Rectangle viewport,
+signed depth, read-only presented dimensions and same-context NetStream
+attachment/detachment. Pool shrink and movie reset retire handles without
+reusing old identities; managed cache edges are traced by GC. Desktop and
+offscreen players declare one CPU plane for SWF 11+, embedding still opts in.
+
+Linux x86-64, NO_MEDIA + AGG: 8/8 StageVideo CTest passed, including
+SWF 10 rejection and SWF 11–12 with both ASC optimizations and VM engines.
+Four of these were rerun with a real compressed original ScreenVideo frame
+attached from AS3; decoded RGBA, composite placement and guest dimensions
+passed. 5/5 desktop/dummy and offscreen CTest passed, including source-built
+SWF 11–12 testing initial availability-before-render and the default pool.
+No physical device or GPU tested.
+
+R10 remains open: automatic renderState events, camera, pan/zoom and color
+metadata, enhanced microphone/AEC, hardware presentation and historical
+compatibility; the current stageVideos path is a logical CPU presentation.
+
 ## 0.2651 — R10 · StageVideo event classes and owner availability
 
 [API and example](AVM2_STAGE_VIDEO_EVENTS.md).

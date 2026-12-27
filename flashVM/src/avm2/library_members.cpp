@@ -18,6 +18,7 @@
 #include "library_host.hpp"
 #include "library_cursor.hpp"
 #include "library_cursor_data.hpp"
+#include "stage_video_objects.hpp"
 #include "library_services.hpp"
 #include "display_options.hpp"
 #include "library_values.hpp"
@@ -161,6 +162,10 @@ FVM_Result read_library_member(FVM_Context *context, const FVM_Value &receiver, 
 {
     const GlobalNative id = library_value_id(context, receiver);
     const GlobalNative klass = builtin_class_id(context, receiver);
+    if (id == NativeStageVideo)
+    {
+        return read_stage_video(*receiver.object, name, out);
+    }
     if (id == NativeMouseCursorData)
     {
         return read_cursor_data(*receiver.object, name, out);
@@ -253,6 +258,10 @@ FVM_Result write_library_member(FVM_Context *context, const FVM_Value &receiver,
     if (klass == NativeMultitouch && core_name(name, "inputMode"))
     {
         return write_multitouch_mode(context, value);
+    }
+    if (id == NativeStageVideo)
+    {
+        return write_stage_video(*receiver.object, name, value);
     }
     if (id == NativeMouseCursorData)
     {
@@ -365,6 +374,10 @@ FVM_Result write_library_member(FVM_Context *context, const FVM_Value &receiver,
 size_t library_method_arity(FVM_Context *context, const FVM_Value &receiver, const FVM_Value &name)
 {
     const GlobalNative id = library_value_id(context, receiver);
+    if (id == NativeStageVideo && stage_video_method(name))
+    {
+        return 1;
+    }
     if (id == NativeShaderFilter)
     {
         return shader_filter_arity(name);

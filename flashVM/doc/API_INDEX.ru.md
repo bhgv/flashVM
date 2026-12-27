@@ -81,6 +81,8 @@
 
 [`fvm_stage_get_frame_rate`](FVM_STAGE_GET_FRAME_RATE.ru.md) возвращает текущую частоту Stage в кадрах в секунду. [English](FVM_STAGE_GET_FRAME_RATE.md)
 
+[Объекты StageVideo, viewport и NetStream](AVM2_STAGE_VIDEO.ru.md) ([English](AVM2_STAGE_VIDEO.md)).
+
 [Классы событий StageVideo и уведомления владельца](AVM2_STAGE_VIDEO_EVENTS.ru.md) ([English](AVM2_STAGE_VIDEO_EVENTS.md)).
 
 [Нативные видеоплоскости](STAGE_VIDEO_PLANES.ru.md): общий C API кадров NetStream, viewport и снимков RGBA с revision. [English](STAGE_VIDEO_PLANES.md)
