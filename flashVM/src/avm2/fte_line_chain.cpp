@@ -186,8 +186,8 @@ FVM_Result create(FVM_Context *context, const FVM_AVM2Movie *movie, FVM_Object *
             {
                 if (base_level)
                 {
-                    // EN: Nonzero base uses the complete-paragraph bidi entry.
-                    // RU: Ненулевой базовый уровень использует вход полного абзаца bidi.
+                    // EN: Nonzero base uses the paragraph-context bidi entry.
+                    // RU: Ненулевой базовый уровень использует вход с контекстом абзаца.
                     status = count || offset != 0 ? FVM_UNSUPPORTED :
                         fvm_fte_compose_line_bidi(context, movie, element.object, start,
                             width < 0 ? 0 : width, fit, base_level, &layout.value, &layout.atoms);

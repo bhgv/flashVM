@@ -249,6 +249,8 @@ Use a stable ID, series/commit or run, date, exact attempted operation, observed
 
 | L175 / 0.2630 | FTE admits actual bidi in a complete one-line paragraph, retaining visual positions and levels; logical row order is an explicit FlashVM profile. | Wrapped/multiple paragraphs, tabs/justification with nonzero levels, base levels above 1 and historical atom ordering/caret semantics remain open. Local executor offline; font-enabled CI. The CMake 3.10.3 run caught a multi-target --build invocation; replaced it with one target per call in CI and both tutorials. |
 
+| L176 / 0.2631 | Single-face FTE uses full current paragraph context across wraps, shaping only the requested line. | Mixed styles still use suffix layout and refuse wrapped bidi. Tabs/justification with nonzero levels and historical atom/caret semantics remain open. Local executor offline; CI validation. |
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

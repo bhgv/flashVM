@@ -48,14 +48,17 @@ static FVM_Result create_tabs(FVM_Font *font,
                               double leading = 0,
                               const fvm_detail::vector<FVM_TextLayoutImage> *images = 0,
                               const FVM_TextTabAlignment *alignments = 0,
-                              bool justify_block = false)
+                              bool justify_block = false,
+                              size_t first_byte = 0,
+                              bool one_line = false)
 {
     if (!out)
     {
         return FVM_INVALID_ARGUMENT;
     }
     *out = 0;
-    if (!(period >= 0 && period <= FVM_TEXT_LAYOUT_MAX_EXTENT) || !valid_tab_stops(stops, stop_count) ||
+    if ((one_line && first_byte >= size) || (!one_line && first_byte != 0) ||
+        !(period >= 0 && period <= FVM_TEXT_LAYOUT_MAX_EXTENT) || !valid_tab_stops(stops, stop_count) ||
         (flags & ~FVM_FONT_SHAPE_FLAGS) || !font ||
         !(spacing >= -FVM_TEXT_LAYOUT_MAX_SPACING && spacing <= FVM_TEXT_LAYOUT_MAX_SPACING) ||
         !(indent >= -FVM_TEXT_LAYOUT_MAX_INDENT && indent <= FVM_TEXT_LAYOUT_MAX_INDENT))
@@ -153,6 +156,13 @@ static FVM_Result create_tabs(FVM_Font *font,
                     ++next;
                 }
             }
+            // EN: Skip preceding hard paragraphs, but retain the entire current one.
+            // RU: Пропустить прежние абзацы, но сохранить текущий полностью.
+            if (one_line && next > end && bytes[next] <= first_byte)
+            {
+                start = next;
+                continue;
+            }
             Paragraph p;
             result = paragraph_init(p, chars, bytes, start, end, options.direction);
             if (result != FVM_OK)
@@ -196,6 +206,20 @@ static FVM_Result create_tabs(FVM_Font *font,
                 }
             }
             size_t line_start = 0;
+            if (one_line)
+            {
+                while (line_start < p.chars.size() && p.bytes[line_start] < first_byte)
+                {
+                    ++line_start;
+                }
+                // EN: Do not start inside a scalar, grapheme or CRLF.
+                // RU: Не начинать внутри скаляра, графемы или CRLF.
+                if (p.bytes[line_start] != first_byte ||
+                    (line_start && grapheme[first_byte - 1] != GRAPHEMEBREAK_BREAK))
+                {
+                    return FVM_INVALID_ARGUMENT;
+                }
+            }
             do
             {
                 size_t line_end;
@@ -290,8 +314,8 @@ static FVM_Result create_tabs(FVM_Font *font,
                 }
                 layout.value->line_boxes.push_back(box);
                 line_start = line_end;
-            } while (line_start < p.chars.size());
-            if (end == chars.size())
+            } while (!one_line && line_start < p.chars.size());
+            if (one_line || end == chars.size())
             {
                 break;
             }

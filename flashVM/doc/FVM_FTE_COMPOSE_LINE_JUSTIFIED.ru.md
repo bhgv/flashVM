@@ -34,7 +34,7 @@ FVM_Result fvm_fte_compose_line_justified(FVM_Context *context,
 Без гостевого кода, изменения цепочки или управляемых ссылок в снимке.
 В потоке владельца заимствовать ввод до возврата; независимые контуры и атомы
 затем можно читать отдельно. Освобождать [fvm_fte_line_layout_dispose](../src/avm2/fte_line_layout.h#L102) и
-[fvm_fte_atom_table_destroy](../src/avm2/fte_atoms.h#L136) после завершения чтения.
+[fvm_fte_atom_table_destroy](../src/avm2/fte_atoms.h#L138) после завершения чтения.
 
 В [реальном C-вызове](../tests/avm2_fte_justify.cpp) показано удержание и
 освобождение. [Туториал AS3](../examples/actionscript/swf10_space_justifier/README.ru.md)
@@ -52,7 +52,7 @@ Source line links describe the current checkout, including in historical notes.
 | `FVM_AVM2Movie` | struct | [src/avm2/initializer.hpp:374](../src/avm2/initializer.hpp#L374) |
 | `FVM_Context` | struct | [src/core/runtime.hpp:374](../src/core/runtime.hpp#L374) |
 | `FVM_ERROR` | enum constant | [include/flashvm/flashvm.h:45](../include/flashvm/flashvm.h#L45) |
-| `fvm_fte_atom_table_destroy` | function | [src/avm2/fte_atoms.h:136](../src/avm2/fte_atoms.h#L136) |
+| `fvm_fte_atom_table_destroy` | function | [src/avm2/fte_atoms.h:138](../src/avm2/fte_atoms.h#L138) |
 | `fvm_fte_compose_line_justified` | function | [src/avm2/fte_atoms.h:113](../src/avm2/fte_atoms.h#L113) |
 | `FVM_FTE_JUSTIFY_ALL` | enum constant | [src/avm2/fte_atoms.h:94](../src/avm2/fte_atoms.h#L94) |
 | `FVM_FTE_JUSTIFY_NONE` | enum constant | [src/avm2/fte_atoms.h:92](../src/avm2/fte_atoms.h#L92) |

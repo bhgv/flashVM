@@ -145,7 +145,8 @@ FVM_Result detect_bidi(const FVM_TextLayout *layout, FVM_ExecutionWorkScope &wor
 FVM_Result snapshot(Resources &resources, const FVM_Value &text, size_t offset,
     const char *language, double width, int fit, FVM_ExecutionWorkScope &work,
     FVM_FTELineLayout &line, FVM_FTEAtomTable *atoms,
-    const fvm_detail::vector<FVM_FTELayoutRun> &runs, const fvm_detail::vector<size_t> &ends, bool bidi)
+    const fvm_detail::vector<FVM_FTELayoutRun> &runs, const fvm_detail::vector<size_t> &ends,
+    bool bidi, bool contextual)
 {
     const char *source = text.string + offset;
     const size_t size = fvm_value_string_size(&text) - offset;
@@ -155,8 +156,8 @@ FVM_Result snapshot(Resources &resources, const FVM_Value &text, size_t offset,
     {
         return status;
     }
-    if ((!bidi && first.direction != FVM_TEXT_LTR) || first.byte_start != 0 || !first.byte_next ||
-        first.byte_next > size)
+    if ((!bidi && first.direction != FVM_TEXT_LTR) || first.byte_start != (contextual ? offset : 0) ||
+        first.byte_next <= first.byte_start || first.byte_next - first.byte_start > size)
     {
         return FVM_UNSUPPORTED;
     }
@@ -165,14 +166,15 @@ FVM_Result snapshot(Resources &resources, const FVM_Value &text, size_t offset,
         line.outcome = FVM_FTE_LINE_INSUFFICIENT_WIDTH;
         return FVM_OK;
     }
-    // EN: Never approximate bidi context for wrapped or partial paragraphs.
-    // RU: Не приближать bidi-контекст переноса или частичного абзаца.
-    if (bidi && (offset || first.byte_end != size || first.byte_next != size || std::memchr(source, '\t', size)))
+    // EN: Mixed font spans still use the old suffix layout; do not guess their bidi context.
+    // RU: Смешанные шрифты пока раскладываются по остатку; не угадывать их bidi-контекст.
+    if (bidi && !contextual && (offset || first.byte_end != size || first.byte_next != size || std::memchr(source, '\t', size)))
     {
         return FVM_UNSUPPORTED;
     }
+    const size_t consumed_bytes = first.byte_next - first.byte_start;
     FVM_Value consumed;
-    status = fvm_value_string_bytes(&consumed, source, first.byte_next);
+    status = fvm_value_string_bytes(&consumed, source, consumed_bytes);
     if (status == FVM_OK)
     {
         status = fvm_string_unit_count(consumed, line.length);
@@ -208,7 +210,7 @@ FVM_Result snapshot(Resources &resources, const FVM_Value &text, size_t offset,
         line.leading = box.leading;
         line.advance = first.advance;
         line.unjustified_advance = box.unjustified_advance;
-        line.has_tabs = std::memchr(source, '\t', first.byte_next) ? 1 : 0;
+        line.has_tabs = std::memchr(source, '\t', consumed_bytes) ? 1 : 0;
         line.path = resources.path;
         resources.path = 0;
     }
@@ -313,7 +315,8 @@ FVM_Result compose(FVM_Context *context, const FVM_AVM2Movie *movie,
     options.alignment = mode == FVM_FTE_JUSTIFY_NONFINAL ? FVM_TEXT_ALIGN_JUSTIFY :
         mode == FVM_FTE_JUSTIFY_ALL ? FVM_TEXT_ALIGN_JUSTIFY_ALL : FVM_TEXT_ALIGN_LEFT;
     options.language = style.language;
-    if (runs.size() > 1)
+    const bool contextual = runs.size() <= 1;
+    if (!contextual)
     {
         status = fvm_fte_layout_mixed_faces(context, movie, text, byte, runs, options,
             stops, count, DefaultTabPeriod, alignments, mode == FVM_FTE_JUSTIFY_NONFINAL,
@@ -325,7 +328,7 @@ FVM_Result compose(FVM_Context *context, const FVM_AVM2Movie *movie,
             style.face.embedded, style.face.pixels, &resources.font);
         if (status == FVM_OK)
         {
-            status = fvm_text_layout_create_grid(resources.font, text.string + byte, size, &options,
+            status = fvm_text_layout_create_grid_line(resources.font, text.string, size + byte, byte, &options,
                 style.flags, stops, count, DefaultTabPeriod, &resources.layout, alignments,
                 mode == FVM_FTE_JUSTIFY_NONFINAL);
         }
@@ -343,7 +346,8 @@ FVM_Result compose(FVM_Context *context, const FVM_AVM2Movie *movie,
     {
         line.color = style.color;
         line.alpha = style.alpha;
-        status = snapshot(resources, text, byte, style.language, width, fit, work, line, atoms, runs, ends, bidi);
+        status = snapshot(resources, text, byte, style.language, width, fit, work, line, atoms, runs, ends,
+            bidi, contextual);
     }
     return status;
 }

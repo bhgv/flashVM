@@ -126,6 +126,32 @@ FVM_Result fvm_text_layout_create_grid(FVM_Font *font, const char *text, size_t 
 }
 
 
+/* EN/RU: Contract in text_layout_internal.hpp. / Контракт в text_layout_internal.hpp. */
+FVM_Result fvm_text_layout_create_grid_line(FVM_Font *font, const char *text, size_t size,
+    size_t byte_start, const FVM_TextLayoutOptions *options, unsigned int flags,
+    const double *stops, size_t count, double period, FVM_TextLayout **out,
+    const FVM_TextTabAlignment *alignments, bool justify_block)
+{
+    if (!out)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    *out = 0;
+    if (byte_start >= size)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+#ifdef FVM_HAS_FONTS
+    return create_tabs(font, text, size, options, flags, 0, 0, stops, count, period, out,
+        0, 0, 0, 0, alignments, justify_block, byte_start, true);
+#else
+    (void)alignments;
+    (void)justify_block;
+    return create_tabs(font, text, size, options, flags, 0, 0, stops, count, period, out);
+#endif
+}
+
+
 /* Explicit tables retain their bounded, nonrepeating historical contract. */
 extern "C" FVM_Result fvm_text_layout_create_tabbed(FVM_Font *font,
                                                     const char *text,

@@ -20,10 +20,10 @@ mkdir -p build-text
     -DFVM_DEFS_FILE="$root/flashVM/cmake/profiles/text-jit.defs" \
     -DFVM_RUFFLE_ASC_ROOT="$root/ruffle-asc" \
     -DFVM_ENABLE_STYXRPC=OFF -DFVM_BUILD_EXAMPLES=OFF
-  for target in avm2_timeline font_fte_metrics avm2_font_metrics_device; do
+  for target in avm2_timeline font_fte_metrics avm2_font_metrics_device text_layout_line_at; do
     cmake --build . --target "flashvm_tests_$target" -- -j4
   done
-  ctest --output-on-failure -R '^flashvm_tests_(font_fte_metrics|avm2_font_metrics_device)$|^flashvm_fte_bidi_source$'
+  ctest --output-on-failure -R '^flashvm_tests_(font_fte_metrics|avm2_font_metrics_device|text_layout_line_at)$|^flashvm_fte_bidi_source$'
 )
 python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py \
   --runner build-text/flashvm_tests_avm2_timeline --ruffle ruffle-asc --swf-version 10 \
@@ -70,8 +70,13 @@ python3 flashVM/tests/fixtures/avm2/font4/run.py --ruffle ruffle-asc \
 RTL-строку с базовым уровнем 1. В [трассе](BidiMovie.trace.txt) четыре
 логических индекса соответствуют визуальным x = 0, 24, 12, 36; нечётные
 уровни 1 принадлежат RTL-кластерам. Для двух RTL-атомов проверяются
-границы слов визуально слева, попадания в сцене, отказ при переносе
-без изменения цепочки, и завершение полного абзаца. Тестовый CFF отображает
+границы слов визуально слева, попадания в сцене и завершение абзаца.
+В `checkWrapped` строка шириной 24 px потребляет два символа; следующая
+шириной 36 px начинается нейтральным дефисом с уровнем 1 из всего абзаца.
+CRLF занимает два UTF-16 индекса без атома. Прямой тест
+[компоновщика](../../../tests/text_layout_line_at.cpp) сверяет глобальные
+байтовые индексы, порядок глифов, смену ширины и отказ при разрыве CRLF
+или UTF-8. Смешанные шрифты при переносе bidi пока не допускаются. Тестовый CFF отображает
 два еврейских скаляра в разные собственные геометрические контуры;
 хост проверяет пиксели и C-запросы после GC. Эти контуры не заменяют реальный
 шрифт для отображения текста. Для запуска используется CTest

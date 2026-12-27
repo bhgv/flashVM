@@ -116,12 +116,14 @@ FVM_Result fvm_fte_compose_line_justified(FVM_Context *context, const struct FVM
 
 
 /* [GC:] EN: Explicit base level 0 (LTR) or 1 (RTL), no tabs or justification
- * for nonzero resolved levels. Bidi admission requires a complete paragraph
- * at start zero in one line; output rows use logical UTF-16 order and visual x.
+ * for nonzero resolved levels. A uniform-font line may start at any valid
+ * boundary using full paragraph context; mixed-face bidi still requires one
+ * complete line. Rows use logical UTF-16 order and visual x.
  * Other ownership/rollback rules match compose_line_atoms.
  * RU: Явный базовый уровень 0 (LTR) либо 1 (RTL), без табуляции и выравнивания
- * при ненулевых уровнях. Bidi допускает полный абзац с нулевого start в одной
- * строке; записи идут по UTF-16, x — визуальный. Владение и откат как у compose_line_atoms. */
+ * при ненулевых уровнях. Одношрифтовая строка может начинаться на любой
+ * допустимой границе с контекстом полного абзаца; смешанные шрифты bidi пока
+ * требуют полной строки. Записи по UTF-16, x визуальный. Владение как у compose_line_atoms. */
 FVM_Result fvm_fte_compose_line_bidi(FVM_Context *context, const struct FVM_AVM2Movie *movie,
     FVM_Object *element, size_t start, double width, int fit, int base_level,
     FVM_FTELineLayout *out, FVM_FTEAtomTable **atoms);

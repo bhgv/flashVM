@@ -105,4 +105,19 @@ FVM_Result fvm_text_layout_create_grid(FVM_Font *font, const char *text, size_t 
     const FVM_TextLayoutOptions *options, unsigned int flags, const double *stops,
     size_t count, double period, FVM_TextLayout **out, const FVM_TextTabAlignment *alignments = 0, bool justify_block = false);
 
+/* EN: Compose one line at a UTF-8 scalar/grapheme boundary in complete source.
+ * Resolve bidi and scripts for its entire hard paragraph; choose a fresh
+ * width for this line without recomposing prior widths or shaping later lines.
+ * byte_start must be below size and must not split CRLF. Clusters and byte
+ * ranges remain absolute in text. Ownership and tab/justify behavior match grid.
+ * RU: Скомпоновать одну строку на границе скаляра/графемы полного UTF-8.
+ * Разрешить bidi и письменность во всём текущем абзаце; выбрать новую
+ * ширину строки без пересчёта прежних ширин и шейпинга последующих строк.
+ * byte_start меньше size, не внутри CRLF. Кластеры и байты абсолютны в text.
+ * Владение, табуляция и выравнивание как у grid. */
+FVM_Result fvm_text_layout_create_grid_line(FVM_Font *font, const char *text, size_t size,
+    size_t byte_start, const FVM_TextLayoutOptions *options, unsigned int flags,
+    const double *stops, size_t count, double period, FVM_TextLayout **out,
+    const FVM_TextTabAlignment *alignments = 0, bool justify_block = false);
+
 #endif

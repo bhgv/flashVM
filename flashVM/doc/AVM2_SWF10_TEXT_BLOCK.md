@@ -21,7 +21,7 @@ TextBlock(content:ContentElement = null, tabStops:Vector.<TabStop> = null,
 | textJustifier | TextJustifier | Read/write: independent configuration copy. Constructor null selects SpaceJustifier("en"). |
 | lineRotation | String | Read/write: rotate0, rotate90, rotate180, rotate270. |
 | baselineZero | String | Read/write: named non-relative baseline. |
-| bidiLevel | int | Read/write: nonnegative embedding level; composition accepts 0 or 1, nonzero resolved levels in a [complete one-line paragraph](AVM2_FTE_ATOMS.md). |
+| bidiLevel | int | Read/write: nonnegative embedding level; composition accepts 0 or 1, nonzero resolved levels in a [line with paragraph context](AVM2_FTE_ATOMS.md). |
 | applyNonLinearFontScaling | Boolean | Read/write: requested scaling policy. |
 | baselineFontDescription | FontDescription | Read/write: retained descriptor or null. |
 | baselineFontSize | Number | Read/write: nonnegative pixel size. |

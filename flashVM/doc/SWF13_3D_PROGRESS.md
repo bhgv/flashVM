@@ -4,6 +4,19 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2631 — R08 · FTE wrapping with full bidi paragraph context
+
+Single-face layout now resolves the entire current paragraph but
+shapes only one line, retaining original byte indices at its own width.
+Starts inside UTF-8, a grapheme or CRLF are rejected. Atom snapshots
+use absolute indices; hard separators are consumed without atoms.
+New [C++98](../tests/text_layout_line_at.cpp) and
+[SWF](../examples/actionscript/swf10_font_metrics/BidiMovie.as) checks
+cover a neutral hyphen following a wrap, changing width, two paragraphs
+and independent snapshot ownership. Public C ABI is unchanged.
+Mixed-face bidi wrapping, tabs and justification with nonzero levels,
+historical atom ordering and exact caret semantics remain open.
+
 ## 0.2630 — R08 · Bidirectional FTE complete paragraphs
 
 The shared FriBidi/HarfBuzz layout supplies visual glyph order and

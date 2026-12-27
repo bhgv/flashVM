@@ -20,10 +20,10 @@ mkdir -p build-text
     -DFVM_DEFS_FILE="$root/flashVM/cmake/profiles/text-jit.defs" \
     -DFVM_RUFFLE_ASC_ROOT="$root/ruffle-asc" \
     -DFVM_ENABLE_STYXRPC=OFF -DFVM_BUILD_EXAMPLES=OFF
-  for target in avm2_timeline font_fte_metrics avm2_font_metrics_device; do
+  for target in avm2_timeline font_fte_metrics avm2_font_metrics_device text_layout_line_at; do
     cmake --build . --target "flashvm_tests_$target" -- -j4
   done
-  ctest --output-on-failure -R '^flashvm_tests_(font_fte_metrics|avm2_font_metrics_device)$|^flashvm_fte_bidi_source$'
+  ctest --output-on-failure -R '^flashvm_tests_(font_fte_metrics|avm2_font_metrics_device|text_layout_line_at)$|^flashvm_fte_bidi_source$'
 )
 python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py \
   --runner build-text/flashvm_tests_avm2_timeline --ruffle ruffle-asc --swf-version 10 \
@@ -70,8 +70,12 @@ With lineOffset 6 verify local START positions 14 and 80 instead of 20 and 86, p
 RTL line with base level 1. In the [trace](BidiMovie.trace.txt), four
 logical indices correspond to visual x = 0, 24, 12, 36; odd levels 1
 belong to RTL clusters. Two RTL atoms test word boundaries at visual left,
-Stage hit testing, rejection of wrapping without chain changes, and
-completion of a full paragraph. The synthetic CFF maps two Hebrew scalars
+Stage hit testing and paragraph completion. In `checkWrapped`, a
+24 px line consumes two characters; a 36 px next line starts with a
+neutral hyphen retaining level 1 from the whole paragraph. CRLF consumes
+two UTF-16 indices without an atom. The independent [layout test](../../../tests/text_layout_line_at.cpp)
+checks original byte indices, glyph order, changed widths and rejection
+of split UTF-8 or CRLF. Mixed-face bidi wrapping remains unsupported. The synthetic CFF maps two Hebrew scalars
 to distinct original geometric outlines; the host checks pixels and C
 queries after GC. These outlines are not a substitute for a real text font.
 Use CTest `flashvm_fte_bidi_source` above; ABC/SWF/font are generated

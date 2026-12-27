@@ -61,13 +61,24 @@ inline bool run(FVM_Context *context, FVM_Object *root)
         return false;
     }
 
+    // EN: A fresh width for each line, while retaining paragraph context.
+    // RU: Новая ширина каждой строки с сохранением контекста абзаца.
+    AtomSnapshot first, second;
+    if (fvm_fte_compose_line_bidi(context, movie, source.object, 0, 12, 0, 1,
+            &first.line.value, &first.atoms) != FVM_OK || first.line.value.length != 1 ||
+        fvm_fte_compose_line_bidi(context, movie, source.object, 1, 100, 0, 1,
+            &second.line.value, &second.atoms) != FVM_OK || second.line.value.begin != 1 ||
+        second.line.value.length != 1 || fvm_fte_atom_table_get(second.atoms, 0, &atom) != FVM_OK ||
+        atom.begin != 1 || atom.end != 2 || atom.bidi_level != 1 || !near(atom.x, 0))
+    {
+        return false;
+    }
+
     Line refused;
     refused.value.begin = 999;
     FVM_FTEAtomTable *unchanged = snapshot.atoms;
-    if (fvm_fte_compose_line_bidi(context, movie, source.object, 0, 12, 0, 1,
-            &refused.value, &unchanged) != FVM_UNSUPPORTED ||
-        fvm_fte_compose_line_bidi(context, movie, source.object, 1, 100, 0, 1,
-            &refused.value, &unchanged) != FVM_UNSUPPORTED ||
+    if (fvm_fte_compose_line_bidi(context, movie, source.object, 3, 100, 0, 1,
+            &refused.value, &unchanged) != FVM_INVALID_ARGUMENT ||
         fvm_fte_compose_line_bidi(context, movie, source.object, 0, 100, 0, 2,
             &refused.value, &unchanged) != FVM_INVALID_ARGUMENT ||
         unchanged != snapshot.atoms || refused.value.begin != 999 || refused.value.path)

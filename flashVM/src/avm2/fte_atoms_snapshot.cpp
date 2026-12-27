@@ -67,18 +67,18 @@ struct BidiCluster
 /* EN: The shaper emits glyphs in visual order. Collect each contiguous
  * glyph cluster's visual interval, then enumerate its logical byte range in
  * ascending order. Reject discontiguous/mixed-level clusters, never guess.
- * Complete single paragraph only; the scratch array is bounded by source bytes.
+ * The scratch array is bounded by the shaped line byte span.
  * RU: Шейпер выдаёт глифы визуально. Собрать интервал каждого непрерывного
  * кластера, затем перечислить логические байтовые диапазоны по возрастанию.
  * Разорванные кластеры и смешанные уровни внутри кластера отвергаются.
- * Только полный абзац; временный массив ограничен длиной исходного текста. */
-FVM_Result snapshot_bidi(const FVM_TextLayout *layout, const FVM_TextLayoutLine &first,
+ * Временный массив ограничен байтовым диапазоном сформированной строки. */
+FVM_Result snapshot_bidi(const FVM_TextLayout *layout, const FVM_TextLayoutLine &first, size_t offset,
     double ascent, double descent, FVM_ExecutionWorkScope &work, FVM_FTEAtomTable &table,
     const fvm_detail::vector<size_t> &units, const fvm_detail::vector<char> &words,
     const fvm_detail::vector<char> &graphemes)
 {
-    fvm_detail::vector<BidiCluster> cells(first.byte_end);
-    size_t last = first.byte_end;
+    fvm_detail::vector<BidiCluster> cells(first.byte_end - first.byte_start);
+    size_t last = cells.size();
     double pen = 0;
     for (size_t i = 0; i < first.glyph_count; ++i)
     {
@@ -92,8 +92,9 @@ FVM_Result snapshot_bidi(const FVM_TextLayout *layout, const FVM_TextLayoutLine 
         {
             return status;
         }
-        const size_t byte = glyph.shaped.cluster;
-        if (byte >= cells.size() || units[byte] == FVM_FTE_NO_BOUNDARY ||
+        const size_t byte = glyph.shaped.cluster - first.byte_start;
+        if (glyph.shaped.cluster < first.byte_start || byte >= cells.size() ||
+            units[offset + byte] == FVM_FTE_NO_BOUNDARY ||
             !(glyph.shaped.x_advance >= 0 && glyph.shaped.x_advance <= 1000000))
         {
             return FVM_UNSUPPORTED;
@@ -135,7 +136,7 @@ FVM_Result snapshot_bidi(const FVM_TextLayout *layout, const FVM_TextLayoutLine 
         if (byte == cells.size() || cells[byte].present)
         {
             const BidiCluster &cell = cells[last];
-            status = append_atom(table, last, byte, cell.x, cell.width, ascent, descent,
+            status = append_atom(table, offset + last, offset + byte, cell.x, cell.width, ascent, descent,
                 units, words, graphemes, cell.level);
             if (status != FVM_OK)
             {
@@ -167,7 +168,8 @@ FVM_Result fvm_fte_snapshot_atoms(const FVM_TextLayout *layout, const FVM_TextLa
     {
         return status;
     }
-    if (offset >= units.size() || first.byte_end > units.size() - 1 - offset)
+    if (offset >= units.size() || first.byte_end < first.byte_start ||
+        first.byte_end - first.byte_start > units.size() - 1 - offset)
     {
         return FVM_UNSUPPORTED;
     }
@@ -179,8 +181,7 @@ FVM_Result fvm_fte_snapshot_atoms(const FVM_TextLayout *layout, const FVM_TextLa
     }
     if (bidi)
     {
-        return !offset && first.byte_end == words.size() ? snapshot_bidi(layout, first,
-            ascent, descent, work, table, units, words, graphemes) : FVM_UNSUPPORTED;
+        return snapshot_bidi(layout, first, offset, ascent, descent, work, table, units, words, graphemes);
     }
     size_t cluster = 0;
     double pen = 0, left = 0;
@@ -196,8 +197,9 @@ FVM_Result fvm_fte_snapshot_atoms(const FVM_TextLayout *layout, const FVM_TextLa
         {
             return status;
         }
-        const size_t byte = glyph.shaped.cluster;
-        if (glyph.bidi_level || byte >= first.byte_end || (i && byte < cluster) ||
+        const size_t byte = glyph.shaped.cluster - first.byte_start;
+        if (glyph.bidi_level || glyph.shaped.cluster < first.byte_start ||
+            byte >= first.byte_end - first.byte_start || (i && byte < cluster) ||
             !(glyph.shaped.x_advance >= 0 && glyph.shaped.x_advance <= 1000000))
         {
             return FVM_UNSUPPORTED;
@@ -219,7 +221,7 @@ FVM_Result fvm_fte_snapshot_atoms(const FVM_TextLayout *layout, const FVM_TextLa
     {
         return FVM_UNSUPPORTED;
     }
-    return append_atom(table, offset + cluster, offset + first.byte_end, left, pen - left,
+    return append_atom(table, offset + cluster, offset + first.byte_end - first.byte_start, left, pen - left,
         ascent, descent, units, words, graphemes);
 #else
     (void)layout;
