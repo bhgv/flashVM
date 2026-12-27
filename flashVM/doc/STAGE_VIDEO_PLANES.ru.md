@@ -1,0 +1,95 @@
+# Нативные видеоплоскости StageVideo (R10)
+
+[English](STAGE_VIDEO_PLANES.md) · [Урок C90](../examples/embedding/stage_video/README.ru.md) · [NetStream](AVM1_NET_STREAM.ru.md)
+
+Видеоплоскость — отдельная цель вывода существующего NetStream для хоста,
+а не новый декодер и не обычный Video в списке отображения. Хост сможет
+показывать видео за интерфейсом или отправлять снимок с revision удалённому
+композитору. Эта серия даёт общее нативное владение и тайминг для такой
+работы. Исторический класс AS3 StageVideo, его события доступности и итоговая
+композиция со сценой пока не открыты.
+
+Декодер и часы — существующий тракт NetStream. В момент фактического
+вывода (с учётом периодичности, seek и выбора дорожки) источник копирует
+RGBA8 один раз, даже когда его используют несколько плоскостей.
+Так хост не прочтёт более новый декодированный, но ещё не представленный
+кадр. Первая привязка нового источника берёт текущий кэшированный кадр,
+как Video.attachNetStream. Копии неизменны до следующей публикации.
+Дополнительных кодеков или зависимостей ОС нет.
+
+Число плоскостей начально равно нулю; хост может подключить до четырёх.
+Каждая имеет прямоугольник в логических пикселях сцены и depth. Нулевой
+размер запрашивает скрытие. По возрастанию depth — от задней к передней,
+при равных — по индексу. Успешная замена фильма удаляет старые связи
+и положения, сохраняет объявленное хостом число. Источник — сильный
+корень GC до последней отвязки. Закрытый поток остаётся связанным,
+но без кадра. Прежние цели Video и provenance источника неизменны.
+Новых файловых, сетевых или браузерных разрешений нет.
+
+## C API
+
+Подключите [flashvm/stage_video.h](../include/flashvm/stage_video.h) и
+свяжите с FlashVM. Все вызовы синхронные в потоке владельца вне завершения,
+сборки и освобождения ресурсов. Без исполнения скрипта или вызовов рендера ОС.
+
+| Справка | Назначение |
+| --- | --- |
+| [fvm_stage_video_configure](FVM_STAGE_VIDEO_CONFIGURE.ru.md) | Число плоскостей хоста. |
+| [fvm_stage_video_count](FVM_STAGE_VIDEO_COUNT.ru.md) | Прочитать число. |
+| [fvm_stage_video_attach](FVM_STAGE_VIDEO_ATTACH.ru.md) | Привязка/отвязка потока того же контекста. |
+| [fvm_stage_video_place](FVM_STAGE_VIDEO_PLACE.ru.md) | Логическая область вывода. |
+| [fvm_stage_video_info](FVM_STAGE_VIDEO_INFO.ru.md) | Копия описателя, включая ошибку кадра и revision. |
+| [fvm_stage_video_copy](FVM_STAGE_VIDEO_COPY.ru.md) | Копия пикселей текущего revision в память хоста. |
+
+Порядок чтения: запросить описатель, пропустить отвязанные/скрытые/пустые,
+выделить frame_bytes и копировать с revision. Проверять каждый результат.
+Если revision устарел — запросить заново. Копирование — API презентации
+доверенного нативного хоста, не чтение пикселей из AS3.
+
+Переносимая граница — 64 МиБ удерживаемых RGBA для всех отдельных связанных
+источников контекста (или меньший ненулевой лимит конфигурации). При смене
+размера временно выделяется новый кадр до удаления старого. При превышении
+или отказе выделения плоскость сообщает [FVM_OUT_OF_MEMORY](../include/flashvm/flashvm.h#L46) и освобождает
+старый кадр; обычные Video продолжают работу. Некорректный результат
+декодера — [FVM_ERROR](../include/flashvm/flashvm.h#L45). Запросы перерисовки объединяет прежний флаг Stage.
+
+## Проверка
+
+Соберите вне дерева исходников с тестами и примерами:
+
+```sh
+cmake --build . --target flashvm_tests_stage_video_planes
+cmake --build . --target flashvm_examples_embedding_stage_video_main
+ctest -R '^(flashvm_tests_stage_video_planes|flashvm_examples_embedding_stage_video_main)$' -V
+```
+
+Регрессия сама генерирует FLV ScreenVideo, проверяет штатный транспорт,
+точные декодированные пиксели без цели Video, независимые контексты,
+общую память, GC, устаревшие revision, скрытие/включение дорожки,
+закрытие и успешную замену фильма. [Тест AVC](FLV_AVC_PLAYBACK.ru.md)
+дополнительно читает итоговый реальный кадр H.264 в интерпретаторе
+и JIT AS3 при MEDIA.
+
+Реализация: [состояние](../src/core/stage_video.hpp),
+[граница показа](../src/core/stage_video.cpp),
+[C API](../src/capi/stage_video_c.cpp),
+[корни GC](../src/gc/common/edges.cpp).
+
+<!-- source-links:start -->
+## Исходники / Source declarations
+
+Ссылки ведут к объявлениям/определениям в текущем дереве исходников;
+номера строк обновляются скриптом `scripts/link_documentation_sources.py`.
+Source line links describe the current checkout, including in historical notes.
+
+| Символ / Symbol | Вид / Kind | Исходник / Source |
+| --- | --- | --- |
+| `FVM_ERROR` | enum constant | [include/flashvm/flashvm.h:45](../include/flashvm/flashvm.h#L45) |
+| `FVM_OUT_OF_MEMORY` | enum constant | [include/flashvm/flashvm.h:46](../include/flashvm/flashvm.h#L46) |
+| `fvm_stage_video_attach` | function | [include/flashvm/stage_video.h:63](../include/flashvm/stage_video.h#L63) |
+| `fvm_stage_video_configure` | function | [include/flashvm/stage_video.h:49](../include/flashvm/stage_video.h#L49) |
+| `fvm_stage_video_copy` | function | [include/flashvm/stage_video.h:89](../include/flashvm/stage_video.h#L89) |
+| `fvm_stage_video_count` | function | [include/flashvm/stage_video.h:54](../include/flashvm/stage_video.h#L54) |
+| `fvm_stage_video_info` | function | [include/flashvm/stage_video.h:78](../include/flashvm/stage_video.h#L78) |
+| `fvm_stage_video_place` | function | [include/flashvm/stage_video.h:70](../include/flashvm/stage_video.h#L70) |
+<!-- source-links:end -->

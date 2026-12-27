@@ -10,6 +10,7 @@
 #include "flashvm/execution_mode.h"
 #include "flashvm/gc.h"
 #include "flashvm/jit.h"
+#include "flashvm/stage_video.h"
 #include "../src/standard/connection/net_stream.hpp"
 #include <cstdio>
 
@@ -104,6 +105,9 @@ bool play(FVM_Runtime *runtime, FVM_ExecutionMode engine, const Bytes &film, con
         fvm_avm1_set_trace_rooted(context, trace, &output, 0) == FVM_OK &&
         fvm_movieclip_advance(context, output.root, 1) == FVM_OK &&
         source.requests == 1 && source.stream && output.lines.size() == 1 &&
+        fvm_stage_video_configure(context, 2) == FVM_OK &&
+        fvm_stage_video_attach(context, 0, source.stream) == FVM_OK &&
+        fvm_stage_video_attach(context, 1, source.stream) == FVM_OK &&
         fvm_avm1_data_update(context, source.stream, source.serial, FVM_AVM1_DATA_CHUNK, &file[0], split) == FVM_OK;
     FVM_NetStreamState *native = ok ? fvm_net::state(context, source.stream) : 0;
     ok = ok && native && !native->source_complete && output.lines.size() == 2;
@@ -128,8 +132,24 @@ bool play(FVM_Runtime *runtime, FVM_ExecutionMode engine, const Bytes &film, con
         output.lines == expected && fvm_execution_get_stats(context, &stats) == FVM_OK &&
         (engine == FVM_EXECUTION_JIT && fvm_jit_available() ?
             stats.native_entries && !stats.fallbacks : stats.interpreter_entries && !stats.native_entries);
+    /* EN: Confirm the same decoded final frame through independent host planes.
+     * RU: Сверить тот же последний декодированный кадр через плоскости хоста. */
+    FVM_StageVideoInfo plane;
+    plane.struct_size = sizeof(plane);
+    Bytes rgba(Width * Height * 4U, 0);
+    for (unsigned int i = 0; ok && i < 2; ++i)
+    {
+        ok = fvm_stage_video_info(context, i, &plane) == FVM_OK && plane.attached &&
+            plane.frame_status == FVM_OK && plane.video_width == Width && plane.video_height == Height &&
+            plane.frame_bytes == rgba.size() &&
+            fvm_stage_video_copy(context, i, plane.revision, &rgba[0], rgba.size()) == FVM_OK &&
+            color(&rgba[(Width * (Height / 2) + Width / 2) * 4U], FrameCount - 1) &&
+            native->media.pixels.size() == rgba.size() &&
+            !std::memcmp(&rgba[0], native->media.pixels.begin(), rgba.size());
+    }
     if (ok)
     {
+        std::printf("PASS AVC StageVideo planes mode %d, copied final RGBA after GC\n", engine);
         std::printf("PASS AVM2 AVC mode %d native=%lu fallback=%lu decoded=%lu\n", engine,
             static_cast<unsigned long>(stats.native_entries), static_cast<unsigned long>(stats.fallbacks),
             native->media.decoded_frames);

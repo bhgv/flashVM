@@ -4,6 +4,19 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2648 — R10 · Native StageVideo source planes
+
+[Contract](STAGE_VIDEO_PLANES.md) · [C90 tutorial](../examples/embedding/stage_video/README.md).
+A host declares up to four planes with stage-pixel rectangles and depth.
+One retained snapshot per attached NetStream follows the existing due-frame
+boundary, not speculative decoder output. Context GC roots, separate copy
+revisions, redraw, track toggling, close and movie replacement are covered by
+generated ScreenVideo and AVC regressions; the latter also drives actual
+AS3 interpreter and JIT entry points. No new decoder or permissions.
+
+R10 remains open: AS3 StageVideo class/events and stage composition, camera
+sources, hardware paths, enhanced microphone and physical device verification.
+
 ## 0.2647 — R10 · Native animated SDL cursors
 
 [Contract and tests](AVM2_CURSOR_SDL.md). Real SDL color objects from the

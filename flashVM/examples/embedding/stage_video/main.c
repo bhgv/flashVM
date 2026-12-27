@@ -1,0 +1,55 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Configure logical native video planes before supplying media.
+ * RU: Настроить логические видеоплоскости до подачи медиа.
+ */
+#include "flashvm/stage_video.h" /* Owner-thread API / API владельца. */
+#include "flashvm/stage.h"       /* Redraw coalescing / Запрос перерисовки. */
+#include <stdio.h>              /* Report results / Вывести результат. */
+#include <stdlib.h>             /* Exit statuses / Коды завершения. */
+
+#define CHECK(condition) do { if (!(condition)) { \
+    fprintf(stderr, "stage video line %d: %s\n", __LINE__, #condition); \
+    result = EXIT_FAILURE; goto cleanup; } } while (0) /* Keep cleanup on errors / Очистка при отказе. */
+
+
+/* EN: Demonstrate host ownership, placement and no-frame result; no file or window.
+ * RU: Показать владение хоста, размещение и отсутствие кадра, без файла и окна. */
+int main(void)
+{
+    FVM_Config config;                       /* Runtime parameters / Параметры VM. */
+    FVM_Runtime *runtime = 0;                /* Owned until runtime_destroy / Владение. */
+    FVM_Context *context = 0;                /* Owner-local VM / VM владельца. */
+    FVM_StageVideoPlacement position = {10, 20, 320, 180, 0}; /* Logical stage pixels / Пиксели. */
+    FVM_StageVideoInfo info;                  /* Copied descriptor / Копия описателя. */
+    unsigned int count;                      /* Host plane capacity / Число плоскостей. */
+    int requested;                           /* Coalesced redraw flag / Флаг обновления. */
+    int result = EXIT_SUCCESS;               /* Return success only if all checks pass / Итог. */
+    unsigned char untouched = 17;            /* Sentinel, preserved if frame is missing / Контроль. */
+
+    CHECK(fvm_config_init(&config) == FVM_OK);                           /* Start defaults / Defaults. */
+    CHECK(fvm_runtime_create(&config, &runtime) == FVM_OK);               /* Allocate runtime / Runtime. */
+    CHECK(fvm_context_create(runtime, &context) == FVM_OK);               /* Allocate VM / Контекст. */
+    CHECK(fvm_stage_video_count(context, &count) == FVM_OK && !count);    /* No implicit hardware / Нет HW. */
+    CHECK(fvm_stage_video_configure(context, 2) == FVM_OK);               /* Host opts in / Подключить. */
+    CHECK(fvm_stage_video_place(context, 0, &position) == FVM_OK);         /* Set viewport / Позиция. */
+    CHECK(fvm_stage_take_update(context, &requested) == FVM_OK && requested); /* Consume redraw / Забрать. */
+    info.struct_size = sizeof(info);                                     /* ABI check / Размер ABI. */
+    CHECK(fvm_stage_video_info(context, 0, &info) == FVM_OK);              /* Snapshot / Описатель. */
+    CHECK(!info.attached && !info.frame_bytes && info.frame_status == FVM_NOT_FOUND); /* Empty / Пусто. */
+    CHECK(info.placement.x == 10 && info.placement.height == 180);        /* Geometry stored / Сохранено. */
+    CHECK(fvm_stage_video_copy(context, 0, info.revision, &untouched, 1) == FVM_NOT_FOUND); /* No frame. */
+    CHECK(untouched == 17);                                              /* No writes on failure / Нет записи. */
+    CHECK(fvm_stage_video_configure(context, 0) == FVM_OK);               /* Retire all planes / Удалить. */
+    CHECK(fvm_stage_video_count(context, &count) == FVM_OK && !count);    /* Confirm retirement / Проверка. */
+    puts("PASS C90 native video plane placement and empty snapshot");    /* Observable success / Итог. */
+cleanup:                                                                /* Common cleanup / Очистка. */
+    if (context)                                                        /* Release only created VM / Если создана. */
+    {
+        fvm_context_destroy(context);                                   /* Release plane roots/copies / Корни. */
+    }
+    if (runtime)                                                        /* Release only created runtime / Если создан. */
+    {
+        fvm_runtime_destroy(runtime);                                   /* Final native cleanup / Освободить. */
+    }
+    return result;                                                      /* Exit status / Код завершения. */
+}                                                                       /* End example / Конец. */

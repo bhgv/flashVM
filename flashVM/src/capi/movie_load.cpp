@@ -110,6 +110,7 @@ FVM_Result fvm_load_memory(FVM_Context *context, const void *data, size_t length
         return result;
     }
     fvm_linked_sound_clear(context);
+    fvm_stage_video_reset(context);
     context->avm2_pending = domain;
     context->avm2_display_sequence = 0;
     context->swf_is_avm2 = domain != 0;

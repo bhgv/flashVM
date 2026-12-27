@@ -143,6 +143,7 @@ FVM_Result attach(FVM_Context *context, FVM_Object *clip, unsigned count, const 
 /* [GC:] EN/RU: See net_stream.hpp. / См. net_stream.hpp. */
 FVM_Result present(FVM_Context *context, FVM_NetStreamState &stream)
 {
+    fvm_stage_video_present(context, stream);
     if (!stream.receive_video)
     {
         const fvm_detail::vector<unsigned char> hidden;

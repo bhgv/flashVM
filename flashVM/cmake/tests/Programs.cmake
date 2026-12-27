@@ -58,7 +58,8 @@ function(fvm_add_program source)
     if(relative STREQUAL "examples/embedding/movie_raster_poll/main.c" OR
        relative STREQUAL "examples/embedding/avm2_api_profile/main.c" OR
        relative STREQUAL "examples/embedding/touch_input/main.c" OR
-       relative STREQUAL "examples/embedding/host_gestures/main.c")
+       relative STREQUAL "examples/embedding/host_gestures/main.c" OR
+       relative STREQUAL "examples/embedding/stage_video/main.c")
         set_target_properties(${target} PROPERTIES C_STANDARD 90 C_STANDARD_REQUIRED YES C_EXTENSIONS OFF)
     endif()
     target_include_directories(${target} PRIVATE ${PROJECT_SOURCE_DIR}/ports)

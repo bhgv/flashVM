@@ -39,6 +39,7 @@
 #include "../details/string.hpp"
 #include "../details/vector.hpp"
 #include "xml_settings.hpp"
+#include "stage_video.hpp"
 
 struct FVM_AudioStopBinding; /* Native stop-control registrations have no managed values. */
 struct FVM_FontSource;
@@ -550,6 +551,7 @@ struct FVM_Context
     bool audio_busy;                  /* Reject nested channel mutation while a host output callback runs. */
     unsigned long redraw_outline_rgb; /* RGB of the diagnostic presentation border. */
     bool redraw_outline;             /* Whether to outline the whole presented viewport. */
+    FVM_StageVideoHost stage_video;   /* [GC:] Native planes and stream roots / Видеоплоскости. */
     bool stage_update_pending;        /* Coalesced host presentation request; never a GC edge. */
     bool stage_update_allowed;        /* Dynamic eligibility of supported input/interval callback chains. */
     FVM_StageQuality stage_quality;   /* Context-wide vector rendering policy, default HIGH. */

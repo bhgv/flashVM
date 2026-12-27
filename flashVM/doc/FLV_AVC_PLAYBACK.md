@@ -74,3 +74,5 @@ through the existing host API and both engines, with a stalled transfer,
 decoder counters and raster output. The [generator](../tests/fixtures/avc/run_generated.py)
 uses system FFmpeg only for encoding the fixture; the VM uses its pinned
 SDK. No media file is committed.
+
+The same AS3 regression copies the final presented AVC picture from two [native StageVideo planes](STAGE_VIDEO_PLANES.md), sharing one retained source across GC. It checks dimensions and exact RGBA agreement against the decoded source.

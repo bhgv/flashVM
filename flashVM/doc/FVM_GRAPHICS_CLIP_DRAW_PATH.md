@@ -53,13 +53,13 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `FVM_Context` | struct | [src/core/runtime.hpp:378](../src/core/runtime.hpp#L378) |
+| `FVM_Context` | struct | [src/core/runtime.hpp:379](../src/core/runtime.hpp#L379) |
 | `fvm_graphics_clip_append_path` | function | [include/flashvm/graphics_path.h:46](../include/flashvm/graphics_path.h#L46) |
 | `fvm_graphics_clip_draw_path` | function | [include/flashvm/graphics_path.h:51](../include/flashvm/graphics_path.h#L51) |
 | `FVM_GRAPHICS_PATH_EVEN_ODD` | macro / define | [include/flashvm/graphics_path.h:25](../include/flashvm/graphics_path.h#L25) |
 | `FVM_GRAPHICS_PATH_NONZERO` | macro / define | [include/flashvm/graphics_path.h:24](../include/flashvm/graphics_path.h#L24) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
-| `FVM_Object` | struct | [src/core/runtime.hpp:231](../src/core/runtime.hpp#L231) |
+| `FVM_Object` | struct | [src/core/runtime.hpp:232](../src/core/runtime.hpp#L232) |
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
 | `FVM_OUT_OF_MEMORY` | enum constant | [include/flashvm/flashvm.h:46](../include/flashvm/flashvm.h#L46) |
 | `FVM_Path` | struct | [src/capi/path_c.cpp:33](../src/capi/path_c.cpp#L33) |

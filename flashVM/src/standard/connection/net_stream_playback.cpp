@@ -256,6 +256,7 @@ void close(FVM_NetStreamState &stream)
     stream.picture_interval = 0;
     stream.pending_picture = false;
     stream.media.reset();
+    fvm_stage_video_clear_stream(stream.object->owner, stream.object);
 }
 
 

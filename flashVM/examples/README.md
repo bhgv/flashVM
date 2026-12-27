@@ -187,6 +187,7 @@
     - [sound_pcm_extract](#example-embedding-sound_pcm_extract) — <small><em>C89: PCM без VM / PCM conversion without VM</em></small>
     - [sound_sample_data](#example-embedding-sound_sample_data) — <small><em>C89: float32 в S16 / float32 to S16</em></small>
     - [stage_quality](#example-embedding-stage_quality) — <small><em>ToggleQuality и края треугольника LOW/HIGH</em></small>
+    - [stage_video](#example-embedding-stage_video) — <small><em>C90: нативные видеоплоскости / Native video planes</em></small>
     - [stroke_outline](#example-embedding-stroke_outline) — <small><em>C89: покрытие обводки и проекция / Stroke coverage and projection</em></small>
     - [stroke_styles](#example-embedding-stroke_styles) — <small><em>C89: торцы, round/линейные кривые и bounds</em></small>
   - [input](#group-embedding-input)
@@ -1601,7 +1602,7 @@ owner и читает ответ по одному байту с проверк�
 
 **Тип:** C/C++ — собираемый пример. **README:** [embedding/gc/README.md](embedding/gc/README.md).
 
-Создаёт объект, закрепляет его C-корнем, запускает сборку, снимает закрепление и собирает снова. Показывает, когда borrowed [FVM_Object](../src/core/runtime.hpp#L231) перестаёт быть допустимым для доступа.
+Создаёт объект, закрепляет его C-корнем, запускает сборку, снимает закрепление и собирает снова. Показывает, когда borrowed [FVM_Object](../src/core/runtime.hpp#L232) перестаёт быть допустимым для доступа.
 
 **Файлы:** [main.c](embedding/gc/main.c), [usage.as](embedding/gc/usage.as).
 
@@ -2278,6 +2279,17 @@ AVM1 ToggleQuality и повторяет отрисовку в LOW. Печата
 **Файлы:** [main.c](embedding/stage_quality/main.c).
 
 [К оглавлению](#оглавление).
+
+<a id="example-embedding-stage_video"></a>
+
+#### stage_video
+
+C90: объявляет независимые плоскости, задаёт геометрию и проверяет пустой
+кадр и очистку. / Configure independent video planes, placement, empty
+snapshot and cleanup. No MEDIA or native window dependency.
+
+[README EN](embedding/stage_video/README.md) / [RU](embedding/stage_video/README.ru.md).
+[main.c](embedding/stage_video/main.c), [API](../doc/STAGE_VIDEO_PLANES.md) / [RU](../doc/STAGE_VIDEO_PLANES.ru.md).
 
 <a id="example-embedding-stroke_outline"></a>
 #### stroke_outline
@@ -3623,7 +3635,7 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_extensions_install` | function | [include/flashvm/extensions.h:19](../include/flashvm/extensions.h#L19) |
 | `FVM_JitCode` | struct | [src/jit/internal.hpp:84](../src/jit/internal.hpp#L84) |
 | `FVM_MediaOutput` | struct | [include/flashvm/multimedia.h:80](../include/flashvm/multimedia.h#L80) |
-| `FVM_Object` | struct | [src/core/runtime.hpp:231](../src/core/runtime.hpp#L231) |
+| `FVM_Object` | struct | [src/core/runtime.hpp:232](../src/core/runtime.hpp#L232) |
 | `fvm_pbj_filter_render_rgba8` | function | [include/flashvm/pbj_filter_render.h:60](../include/flashvm/pbj_filter_render.h#L60) |
 | `fvm_pbj_filter_texture_set_init` | function | [include/flashvm/pbj_filter_textures.h:42](../include/flashvm/pbj_filter_textures.h#L42) |
 | `fvm_pbj_filter_texture_set_sample` | function | [include/flashvm/pbj_filter_textures.h:59](../include/flashvm/pbj_filter_textures.h#L59) |
@@ -3805,6 +3817,7 @@ Source line links describe the current checkout, including in historical notes.
 - [sound_pcm_extract — embedding/sound_pcm_extract](#example-embedding-sound_pcm_extract)
 - [sound_sample_data — embedding/sound_sample_data](#example-embedding-sound_sample_data)
 - [stage_quality — embedding/stage_quality](#example-embedding-stage_quality)
+- [stage_video — embedding/stage_video](#example-embedding-stage_video)
 - [standard_boolean — embedding/standard_boolean](#example-embedding-standard_boolean)
 - [standard_text — embedding/standard_text](#example-embedding-standard_text)
 - [stop_binding — multimedia/stop_binding](#example-multimedia-stop_binding)
