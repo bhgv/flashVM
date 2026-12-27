@@ -25,7 +25,7 @@ FVM_Result fvm_scene3d_project_fill_path_device(
 | Параметр | Контракт |
 |---|---|
 | stage_to_device | Ненулевой указатель на конечную [FVM_Affine](../include/flashvm/path.h#L39), применяемую после камеры. |
-| viewport | Границы в координатах устройства, внутри допустимого диапазона [FVM_Path](../src/capi/path_c.cpp#L33). |
+| viewport | Границы в координатах устройства, внутри допустимого диапазона [FVM_Path](../src/capi/path_c.cpp#L34). |
 | tolerance | Допуск кривых в единицах устройства. |
 
 Если исходные числители X,Y и знаменатель d, результирующие X' = xx*X + xy*Y + x0*d, Y' = yx*X + yy*Y + y0*d. d сохраняется. При успехе новый путь принадлежит вызывающему; при ошибке out неизменен. Коды результата, ограничение работы, приближение кривых и правило заливки те же, что в базовом API.
@@ -42,7 +42,7 @@ Source line links describe the current checkout, including in historical notes.
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
 | `FVM_Affine` | struct | [include/flashvm/path.h:39](../include/flashvm/path.h#L39) |
-| `FVM_Path` | struct | [src/capi/path_c.cpp:33](../src/capi/path_c.cpp#L33) |
+| `FVM_Path` | struct | [src/capi/path_c.cpp:34](../src/capi/path_c.cpp#L34) |
 | `FVM_PathBounds` | struct | [include/flashvm/path.h:50](../include/flashvm/path.h#L50) |
 | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |
 | `fvm_scene3d_project_fill_path` | function | [include/flashvm/scene3d.h:565](../include/flashvm/scene3d.h#L565) |

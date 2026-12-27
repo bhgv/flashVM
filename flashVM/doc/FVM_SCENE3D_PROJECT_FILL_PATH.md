@@ -27,7 +27,7 @@ C89 ABI, C++98 core. Does not require a VM context, graphics device or GC. Uses 
 |---|---|
 | world | Finite column-major local-to-world matrix, including homogeneous W. |
 | camera | Finite center and positive focal length. |
-| local | Non-null [FVM_Path](../src/capi/path_c.cpp#L33); unchanged. |
+| local | Non-null [FVM_Path](../src/capi/path_c.cpp#L34); unchanged. |
 | viewport | Ordered Stage bounds with strictly positive width and height, within +/- 1,000,000 path units. |
 | near_depth | Finite positive threshold for W + Z/focal. |
 | tolerance | Finite positive Stage-unit bound for per-axis chord approximation in the visible region. |
@@ -63,7 +63,7 @@ Source line links describe the current checkout, including in historical notes.
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
 | `FVM_OUT_OF_MEMORY` | enum constant | [include/flashvm/flashvm.h:46](../include/flashvm/flashvm.h#L46) |
-| `FVM_Path` | struct | [src/capi/path_c.cpp:33](../src/capi/path_c.cpp#L33) |
+| `FVM_Path` | struct | [src/capi/path_c.cpp:34](../src/capi/path_c.cpp#L34) |
 | `fvm_path_destroy` | function | [include/flashvm/path.h:64](../include/flashvm/path.h#L64) |
 | `FVM_PathBounds` | struct | [include/flashvm/path.h:50](../include/flashvm/path.h#L50) |
 | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |

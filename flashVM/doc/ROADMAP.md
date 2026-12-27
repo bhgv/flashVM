@@ -1348,6 +1348,27 @@ AVM2 и смешанного RPC прошли 12 парных прогонов �
 [Linux ABI matrix](CROSS_LINUX_ZIG.md#run-avm2-and-background-gc-under-qemu)
 
 
+## v0.2652 — Retained text row coverage / Кэш покрытия строк текста
+
+Visible text capture searches the line baselines with allowance for glyph
+overhang and decorations. A layout shares immutable outlines for repeated
+glyphs of the same font. Detached AGG paint reuses coverage of disjoint rows
+between captures and can rasterize missing rows on native workers. Desktop
+pane batches keep painter order when the workers finish. Offscreen prefetch,
+individual glyph bitmaps and native selection dragging remain open.
+
+При записи видимого текста поиск по базовым линиям учитывает выступающие
+глифы и оформление. Повторы глифа одного шрифта используют общий
+неизменяемый контур. При выводе в AGG непересекающиеся строки используют
+готовое покрытие между кадрами, а при промахах работа может идти в нативных
+потоках. Панели стола накладываются в порядке рисования. Упреждающая
+растеризация за пределами экрана, битмапы отдельных глифов и нативное
+перетаскивание выделения остаются открытыми задачами.
+
+[Code editor](../../ide/CODE-EDITOR.md#indexing-and-latency) ·
+[Редактор кода](../../ide/CODE-EDITOR.ru.md#индекс-и-отклик) ·
+[Pixel fixture / Проверка пикселей](../tests/raster_text_rows_probe.inc)
+
 ## v0.2050 — Incremental desktop camera motion
 
 Panning in paired Dis IDE shifts the cached table image during the gesture.

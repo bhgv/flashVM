@@ -11,6 +11,11 @@
 #include <cstdlib>
 #include <cstring>
 #include <vector>
+#if defined(FVM_HAS_FONTS) && defined(FVM_HAS_AGG)
+#include "fixtures/font_data.h"
+#include "../src/core/runtime.hpp"
+#include <string>
+#endif
 
 #if defined(FVM_HAS_AGG) || defined(FVM_HAS_CAIRO)
 namespace
@@ -133,6 +138,7 @@ void number(FVM_Context *context, FVM_Object *clip, const char *name, double n)
 
 
 #include "raster_ink_probe.inc"
+#include "raster_text_rows_probe.inc"
 
 
 /* EN: Compare incremental and complete paint for overlapping, reverse and
@@ -460,6 +466,9 @@ int main()
         fvm_context_create(runtime, &context) == FVM_OK && fvm_standard_install(context) == FVM_OK,
         "initialize VM for mask checks");
     script_mask(context);
+#if defined(FVM_HAS_FONTS) && defined(FVM_HAS_AGG)
+    source_text_rows(context);
+#endif
     table_camera(context, false, false);
     table_camera(context, true, false);
     table_camera(context, true, true);

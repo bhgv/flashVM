@@ -27,7 +27,7 @@ max(0, advance + отступ первой строки) без выравнив
 
 [FVM_TextLayout](../src/capi/text_layout_snapshot.inc#L7) владеет копиями глифов, метаданными и контурами; освобождение —
 [fvm_text_layout_destroy](../include/flashvm/text_layout.h#L100). [fvm_text_layout_path](../include/flashvm/text_layout.h#L212)/fvm_text_layout_glyph_path
-возвращают независимые [FVM_Path](../src/capi/path_c.cpp#L33), освобождаемые [fvm_path_destroy](../include/flashvm/path.h#L64) и способные
+возвращают независимые [FVM_Path](../src/capi/path_c.cpp#L34), освобождаемые [fvm_path_destroy](../include/flashvm/path.h#L64) и способные
 пережить шрифт/раскладку. Шрифт, текст и параметры заимствуются только на вызов.
 VM/GC не участвуют. Изменяемый шрифт требует сериализации доступа; неизменяемая
 раскладка допускает конкурентное чтение.
@@ -73,7 +73,7 @@ Source line links describe the current checkout, including in historical notes.
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
 | `FVM_FONT_SHAPE_FLAGS` | macro / define | [include/flashvm/font.h:11](../include/flashvm/font.h#L11) |
-| `FVM_Path` | struct | [src/capi/path_c.cpp:33](../src/capi/path_c.cpp#L33) |
+| `FVM_Path` | struct | [src/capi/path_c.cpp:34](../src/capi/path_c.cpp#L34) |
 | `fvm_path_destroy` | function | [include/flashvm/path.h:64](../include/flashvm/path.h#L64) |
 | `fvm_text_layout_create_indented` | function | [include/flashvm/text_layout.h:143](../include/flashvm/text_layout.h#L143) |
 | `fvm_text_layout_create_spaced` | function | [include/flashvm/text_layout.h:123](../include/flashvm/text_layout.h#L123) |
@@ -81,5 +81,5 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_text_layout_glyph_path` | function | [include/flashvm/text_layout.h:231](../include/flashvm/text_layout.h#L231) |
 | `fvm_text_layout_path` | function | [include/flashvm/text_layout.h:212](../include/flashvm/text_layout.h#L212) |
 | `FVM_TEXT_STYLE_HAS_INDENT` | macro / define | [src/standard/text_constants.h:47](../src/standard/text_constants.h#L47) |
-| `FVM_TextLayout` | struct | [src/capi/text_layout_snapshot.inc:7](../src/capi/text_layout_snapshot.inc#L7) |
+| `FVM_TextLayout` | struct | [src/capi/text_layout_snapshot.inc:16](../src/capi/text_layout_snapshot.inc#L16) |
 <!-- source-links:end -->

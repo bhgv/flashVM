@@ -159,6 +159,68 @@ static FVM_Result choose_line(FVM_Font *font,
 }
 
 
+/* EN: The temporary index borrows exact font instances only during shaping.
+ * RU: Временный индекс заимствует экземпляры шрифтов только во время шейпинга. */
+struct LayoutOutlineSlot
+{
+    FVM_Font *font;            /* Resolved font at the actual size; null identifies a tab. */
+    unsigned glyph;           /* Glyph ID within that font. */
+    size_t index_plus_one;    /* One-based outline index, or zero when empty. */
+};
+
+
+/* EN: Admit one immutable outline. Repeated occurrences borrow its geometry and ink.
+ * RU: Добавить неизменяемый контур. Повторные глифы используют его геометрию и границы. */
+static FVM_Result layout_outline(FVM_TextLayout &layout, LayoutOutlineSlot *slots, FVM_Font *font,
+    unsigned glyph, size_t &index)
+{
+    LayoutOutlineSlot &slot = slots[glyph % FVM_TEXT_LAYOUT_OUTLINE_SLOTS];
+    if (slot.index_plus_one && slot.font == font && slot.glyph == glyph)
+    {
+        index = slot.index_plus_one - 1;
+        return FVM_OK;
+    }
+
+    PathOwner path;
+    double advance_x, advance_y;
+    FVM_Result result = font ? fvm_font_glyph(font, glyph, &path.value, &advance_x, &advance_y)
+                             : fvm_path_create(&path.value);
+    int direction;
+    if (result == FVM_OK)
+    {
+        result = outline_underline_direction(path.value, direction);
+    }
+    TextLayoutOutline outline = {path.value, {0, 0, 0, 0}};
+    if (result == FVM_OK)
+    {
+        result = fvm_path_bounds(outline.path, &outline.ink);
+    }
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+
+    if (direction != FVM_TEXT_LAYOUT_WINDING_NONE)
+    {
+        if (layout.underline_winding != FVM_TEXT_LAYOUT_WINDING_NONE && layout.underline_winding != direction)
+        {
+            layout.underline_conflict = true;
+        }
+        else
+        {
+            layout.underline_winding = direction;
+        }
+    }
+    index = layout.outlines.size();
+    layout.outlines.push_back(outline);
+    path.value = 0;
+    slot.font = font;
+    slot.glyph = glyph;
+    slot.index_plus_one = index + 1;
+    return FVM_OK;
+}
+
+
 /* EN: Append one measured line and its glyphs to the owned layout.
  * more_block_text enables interword expansion at a nonfinal hard break in
  * the FTE block profile; false preserves public paragraph-relative behavior.
@@ -166,6 +228,7 @@ static FVM_Result choose_line(FVM_Font *font,
  * more_block_text растягивает непоследнюю строку с обязательным разрывом
  * в профиле блока FTE; false сохраняет публичное поведение по абзацам. */
 static FVM_Result append_line(FVM_TextLayout &layout,
+                              LayoutOutlineSlot *outlines,
                               FVM_Font *font,
                               const char *text,
                               const FVM_TextLayoutOptions &options,
@@ -233,6 +296,10 @@ static FVM_Result append_line(FVM_TextLayout &layout,
     line.glyph_count = glyphs.size();
     line.advance = advance;
     line.baseline = baseline;
+    if (!layout.lines.empty() && line.baseline < layout.lines.back().baseline)
+    {
+        layout.baselines_ordered = false;
+    }
     if (!(line.baseline <= 1000000) || glyphs.size() > FVM_TEXT_LAYOUT_MAX_GLYPHS - layout.glyphs.size())
     {
         return FVM_UNSUPPORTED;
@@ -254,50 +321,40 @@ static FVM_Result append_line(FVM_TextLayout &layout,
         g.x += line.x;
         g.y += line.baseline;
         g.line = layout.lines.size();
-        PathOwner outline;
-        double ax, ay;
-        size_t scalar = justify_scalar(p, start, end, g.shaped.cluster);
-        if (scalar < end && p.chars[scalar] == FVM_TEXT_LAYOUT_TAB)
+        const size_t scalar = justify_scalar(p, start, end, g.shaped.cluster);
+        const bool tab = scalar < end && p.chars[scalar] == FVM_TEXT_LAYOUT_TAB;
+        if (!tab && !p.faces.empty() && scalar == end)
         {
-            result = fvm_path_create(&outline.value); /* Tabs contribute spacing, never .notdef ink. */
+            return FVM_UNSUPPORTED;
         }
-        else
-        {
-            if (!p.faces.empty() && scalar == end)
-            {
-                return FVM_UNSUPPORTED;
-            }
-            result = fvm_font_glyph(glyph_font(p, scalar, font), g.shaped.glyph, &outline.value, &ax, &ay);
-        }
+        size_t outline_index;
+        result = layout_outline(layout, outlines, tab ? 0 : glyph_font(p, scalar, font),
+            tab ? 0 : g.shaped.glyph, outline_index);
         if (result != FVM_OK)
         {
             return result;
         }
-        int direction;
-        result = outline_underline_direction(outline.value, direction);
-        if (result != FVM_OK)
+        const TextLayoutOutline &outline = layout.outlines[outline_index];
+        if (fvm_path_count(outline.path))
         {
-            return result;
-        }
-        if (direction != FVM_TEXT_LAYOUT_WINDING_NONE)
-        {
-            if (layout.underline_winding != FVM_TEXT_LAYOUT_WINDING_NONE && layout.underline_winding != direction)
+            const double above = g.y - baseline + outline.ink.y_min;
+            const double below = g.y - baseline + outline.ink.y_max;
+            if (above < layout.ink_above)
             {
-                layout.underline_conflict = true;
+                layout.ink_above = above;
             }
-            else
+            if (below > layout.ink_below)
             {
-                layout.underline_winding = direction;
+                layout.ink_below = below;
             }
         }
         FVM_Affine matrix = {1, 0, 0, 1, g.x, g.y};
-        result = fvm_path_append(layout.path, outline.value, &matrix);
+        result = fvm_path_append(layout.path, outline.path, &matrix);
         if (result != FVM_OK)
         {
             return result;
         }
-        layout.outlines.push_back(outline.value);
-        outline.value = 0;
+        layout.glyph_outlines.push_back(outline_index);
         layout.glyphs.push_back(g);
     }
     layout.lines.push_back(line);

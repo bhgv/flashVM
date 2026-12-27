@@ -3,6 +3,15 @@
  * RU: Хранилище неизменяемой раскладки, владение геометрией и запросы.
  * Included by text_layout_c.cpp / Включается в text_layout_c.cpp.
  */
+/* EN: Immutable outline shared by glyph instances in a layout.
+ * RU: Неизменяемый контур, общий для экземпляров глифа в раскладке. */
+struct TextLayoutOutline
+{
+    FVM_Path *path;     /* Owned once by the layout. */
+    FVM_PathBounds ink; /* Exact local bounds of the outline. */
+};
+
+
 /* Define FVM_TextLayout struct and its representation. */
 struct FVM_TextLayout
 {
@@ -10,15 +19,19 @@ struct FVM_TextLayout
     fvm_detail::vector<FVM_TextLayoutLineBox> line_boxes; /* Vertical metrics in the same order as lines. */
     fvm_detail::vector<FVM_TextLayoutImage> images; /* Placed floats, indexed by source byte. */
     fvm_detail::vector<FVM_TextLayoutGlyph> glyphs;
-    fvm_detail::vector<FVM_Path *> outlines;
+    fvm_detail::vector<TextLayoutOutline> outlines; /* One owner per retained glyph geometry. */
+    fvm_detail::vector<size_t> glyph_outlines;       /* Index into outlines for each glyph. */
     FVM_TextLayoutMetrics metrics;
     FVM_Path *path;
+    double ink_above, ink_below; /* Signed extreme ink offsets from any line baseline. */
+    bool baselines_ordered;     /* Whether the lines can be searched by baseline. */
     int underline_winding;   /* Immutable aggregate font-outline direction after construction. */
     bool underline_conflict; /* Reject bars when nondegenerate glyph directions disagree. */
 
 
     /* Initialize Text Layout and its owned state. */
-    FVM_TextLayout() : path(0), underline_winding(FVM_TEXT_LAYOUT_WINDING_NONE), underline_conflict(false)
+    FVM_TextLayout() : path(0), ink_above(0), ink_below(0), baselines_ordered(true),
+        underline_winding(FVM_TEXT_LAYOUT_WINDING_NONE), underline_conflict(false)
     {
         std::memset(&metrics, 0, sizeof(metrics));
     }
@@ -29,7 +42,7 @@ struct FVM_TextLayout
     {
         for (size_t i = 0; i < outlines.size(); ++i)
         {
-            fvm_path_destroy(outlines[i]);
+            fvm_path_destroy(outlines[i].path);
         }
         fvm_path_destroy(path);
     }
@@ -185,7 +198,7 @@ extern "C" FVM_Result fvm_text_layout_glyph_path(const FVM_TextLayout *layout, s
     /* Initialization / Инициализация локального состояния. */
     const FVM_TextLayoutGlyph &g = layout->glyphs[index];
     FVM_Affine matrix = {1, 0, 0, 1, g.x, g.y};
-    return copy_path(layout->outlines[index], &matrix, out);
+    return copy_path(layout->outlines[layout->glyph_outlines[index]].path, &matrix, out);
 }
 
 
@@ -197,8 +210,8 @@ FVM_Result fvm_text_layout_append_glyph(const FVM_TextLayout *layout, size_t ind
     {
         return FVM_INVALID_ARGUMENT;
     }
-    const FVM_Path *outline = layout->outlines[index];
-    if (!fvm_path_count(outline))
+    const TextLayoutOutline &outline = layout->outlines[layout->glyph_outlines[index]];
+    if (!fvm_path_count(outline.path))
     {
         return FVM_OK;
     }
@@ -206,19 +219,67 @@ FVM_Result fvm_text_layout_append_glyph(const FVM_TextLayout *layout, size_t ind
     const FVM_Affine place = {1, 0, 0, 1, glyph.x + x, glyph.y + y};
     if (clip)
     {
-        FVM_PathBounds ink;
-        const FVM_Result status = fvm_path_bounds(outline, &ink);
-        if (status != FVM_OK)
-        {
-            return status;
-        }
+        const FVM_PathBounds &ink = outline.ink;
         if (ink.x_max + place.x0 <= clip->x_min || ink.y_max + place.y0 <= clip->y_min ||
             ink.x_min + place.x0 >= clip->x_max || ink.y_min + place.y0 >= clip->y_max)
         {
             return FVM_OK;
         }
     }
-    return fvm_path_append(path, outline, &place);
+    return fvm_path_append(path, outline.path, &place);
+}
+
+
+/* EN: Lower or upper bound in monotonically ordered baselines.
+ * RU: Нижняя или верхняя граница в упорядоченном списке базовых линий. */
+static size_t baseline_bound(const FVM_TextLayout &layout, double limit, bool after_equal)
+{
+    size_t first = 0, end = layout.lines.size();
+    while (first < end)
+    {
+        const size_t middle = first + (end - first) / 2;
+        const double baseline = layout.lines[middle].baseline;
+        if (baseline < limit || (after_equal && baseline == limit))
+        {
+            first = middle + 1;
+        }
+        else
+        {
+            end = middle;
+        }
+    }
+    return first;
+}
+
+
+/* EN/RU: See text_layout_internal.hpp. / См. text_layout_internal.hpp. */
+FVM_TextLayoutVisibleRange fvm_text_layout_visible_range(const FVM_TextLayout &layout, double top,
+    double bottom, double decoration_top, double decoration_bottom)
+{
+    FVM_TextLayoutVisibleRange range = {0, layout.lines.size(), 0, layout.glyphs.size()};
+    if (layout.baselines_ordered)
+    {
+        const double above = layout.ink_above < decoration_top ? layout.ink_above : decoration_top;
+        const double below = layout.ink_below > decoration_bottom ? layout.ink_below : decoration_bottom;
+        /* EN: Retain a row at a clip edge despite different rounding of the translation.
+         * RU: Сохранить строку на краю рамки при различном округлении сдвига. */
+        const double edge_guard = 1;
+        range.first_line = baseline_bound(layout, top - below - edge_guard, false);
+        range.end_line = baseline_bound(layout, bottom - above + edge_guard, true);
+        if (range.first_line < layout.lines.size())
+        {
+            range.first_glyph = layout.lines[range.first_line].glyph_start;
+        }
+        else
+        {
+            range.first_glyph = layout.glyphs.size();
+        }
+        if (range.end_line < layout.lines.size())
+        {
+            range.end_glyph = layout.lines[range.end_line].glyph_start;
+        }
+    }
+    return range;
 }
 
 

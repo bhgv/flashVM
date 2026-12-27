@@ -138,6 +138,7 @@ static FVM_Result create_tabs(FVM_Font *font,
         {
             text = "";
         }
+        LayoutOutlineSlot outlines[FVM_TEXT_LAYOUT_OUTLINE_SLOTS] = {};
         size_t budget = 1000000, face_cursor = 0;
         double mixed_bottom = 0;
         for (size_t start = 0;;)
@@ -290,6 +291,7 @@ static FVM_Result create_tabs(FVM_Font *font,
                     mixed_bottom = baseline + box.descent;
                 }
                 result = append_line(*layout.value,
+                                     outlines,
                                      font,
                                      text,
                                      placed,

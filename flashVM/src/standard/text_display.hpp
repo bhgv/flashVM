@@ -101,7 +101,7 @@ FVM_Result fvm_textfield_preview_paths(FVM_Context *, FVM_Object *, FVM_Path **s
  * ranges задаёт count диапазонов байтов. При успехе out владеет отдельным
  * контуром. Частично видимые контуры сохраняют форму. */
 FVM_Result fvm_textfield_visible_path(FVM_Context *, FVM_Object *, const FVM_TextPathRange *ranges,
-    size_t count, FVM_Path **out);
+    size_t count, FVM_Path **out, fvm_detail::vector<size_t> *row_ends = 0);
 
 
 /* EN: Copy the visible glyphs for count HTML ranges, including their chosen
@@ -109,5 +109,5 @@ FVM_Result fvm_textfield_visible_path(FVM_Context *, FVM_Object *, const FVM_Tex
  * RU: Скопировать видимые глифы count диапазонов HTML с их подчёркиванием
  * или общим подчёркиванием поля. Поток владельца получает отдельный контур. */
 FVM_Result fvm_textfield_html_visible_path(FVM_Context *, FVM_Object *, const FVM_TextPathRange *ranges,
-    size_t count, FVM_TextRangeUnderline underline, FVM_Path **out);
+    size_t count, FVM_TextRangeUnderline underline, FVM_Path **out, fvm_detail::vector<size_t> *row_ends = 0);
 #endif

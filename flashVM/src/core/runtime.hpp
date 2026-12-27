@@ -644,6 +644,7 @@ struct FVM_Context
     FVM_Object *pending_finalizer;  /* [GC:] Resolved finalizer whose user-code entry is not yet
                                       committed. */
     FVM_RasterCache *raster_cache;  /* Lazy bitmap cache with no managed heap references. */
+    FVM_RasterCache *text_row_cache; /* Optional retained native text rasters across recordings. */
     FVM_PreviewLayers *preview_layers; /* Borrowed only during an interactive preview render. */
     FVM_Object *avm1_camera;        /* [GC:] Explicitly pinned active host camera, null when unbound. */
     FVM_Object *avm1_microphone;    /* [GC:] Explicitly pinned host Microphone, null when unbound. */

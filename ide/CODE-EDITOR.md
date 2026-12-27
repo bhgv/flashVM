@@ -72,3 +72,18 @@ Build require a current snapshot. [Close regression](tests/check_editor_close.py
 Open **Tags**, **Files**, **Find**, or **Edits** directly on the right of a named source editor. The project list comes from the last successful build. Edits show changed lines in open drafts and retained saves, including edits whose tabs are closed. Discarding a draft removes its unsaved lines.
 
 Selecting a sibling source tab reuses the visible desktop. The drawing follows the selected authored source after the editor selection is presented.
+
+During native capture, the editor exports only glyphs and decorations from
+rows that can reach the viewport. The AGG renderer retains the pixel coverage
+of disjoint rows for pixel-aligned clips. An integer translation or a color
+change can reuse the same coverage. For an edit, coverage from identical rows
+can be reused even when the field's layout has been rebuilt. Layer composition
+keeps the original paint order. Large batches of missing rows and independent
+desktop panes can use native workers in render-jobs builds.
+
+The cache covers rows submitted for painting and retains up to 256 coverage
+entries and 8 MiB per FlashVM context within the configured cache budget.
+The current TextField still admits up to 4,096 Unicode scalars per buffer.
+Offscreen prefetch and a document-backed viewport for larger buffers are
+separate work. [Row renderer](../flashVM/src/render/movie_raster_text_rows.inc) ·
+[Capture and pixel regression](../flashVM/tests/raster_text_rows_probe.inc)

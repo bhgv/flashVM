@@ -29,6 +29,23 @@ FVM_Result fvm_text_layout_append_glyph(const FVM_TextLayout *layout, size_t ind
     const FVM_PathBounds *clip, FVM_Path *path);
 
 
+/* EN: Contiguous owner-local paint candidates. The end indices are exclusive.
+ * RU: Непрерывный диапазон кандидатов на отрисовку, правые границы не включены. */
+struct FVM_TextLayoutVisibleRange
+{
+    size_t first_line, end_line;   /* Lines that may intersect the vertical clip. */
+    size_t first_glyph, end_glyph; /* The corresponding range in painter order. */
+};
+
+
+/* EN: Find candidate rows for a layout-local band, allowing for actual ink
+ * overhang and optional decoration offsets from the baseline.
+ * RU: Найти строки для полосы в координатах раскладки с учётом выступов
+ * контура глифа и смещений оформления от базовой линии. */
+FVM_TextLayoutVisibleRange fvm_text_layout_visible_range(const FVM_TextLayout &layout, double top,
+    double bottom, double decoration_top, double decoration_bottom);
+
+
 /* EN: Vertical font metrics retained in the layout for one line.
  * RU: Вертикальные метрики шрифта одной строки, сохранённые в раскладке. */
 struct FVM_TextLayoutLineBox

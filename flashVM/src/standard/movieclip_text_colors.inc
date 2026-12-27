@@ -83,11 +83,14 @@ FVM_Result paint_text_colors(FVM_Context *c, FVM_Object *field, const FVM_Affine
             continue;
         }
         FVM_Path *path = 0;
-        result = fvm_textfield_visible_path(c, field, &runs[ink][0], runs[ink].size(), &path);
+        fvm_detail::vector<size_t> row_ends;
+        result = fvm_textfield_visible_path(c, field, &runs[ink][0], runs[ink].size(), &path,
+            recording ? &row_ends : 0);
         OwnedPath owner(path);
         if (result == FVM_OK && fvm_path_count(path))
         {
-            result = paint_text_layer(c, path, world, viewport, color(palette[ink], 100, transform), surface, recording);
+            result = paint_text_layer(c, path, world, viewport, color(palette[ink], 100, transform),
+                surface, recording, &row_ends);
             if (result == FVM_OK && coverage)
             {
                 const FVM_RasterColor opaque = {255, 255, 255, 255};

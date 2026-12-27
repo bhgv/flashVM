@@ -31,7 +31,7 @@ source ranges. Underline spans the real tab advances.
 Creation borrows font/input/options/table only for the call. The returned
 [FVM_TextLayout](../src/capi/text_layout_snapshot.inc#L7) independently owns metadata, glyphs and outlines and is released
 with [fvm_text_layout_destroy](../include/flashvm/text_layout.h#L100). [fvm_text_layout_path](../include/flashvm/text_layout.h#L212)/fvm_text_layout_glyph_path
-return separate [FVM_Path](../src/capi/path_c.cpp#L33) objects released with [fvm_path_destroy](../include/flashvm/path.h#L64), allowed to outlive
+return separate [FVM_Path](../src/capi/path_c.cpp#L34) objects released with [fvm_path_destroy](../include/flashvm/path.h#L64), allowed to outlive
 layout/font. The font must be live; text may be NULL only for zero byte length.
 NULL options selects unlimited width, natural height and AUTO/START. Flags and
 spacing/indent bounds match the indented API. No VM/GC state is involved. Serialize
@@ -86,7 +86,7 @@ Source line links describe the current checkout, including in historical notes.
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
 | `fvm_gc_collect` | function | [include/flashvm/gc.h:54](../include/flashvm/gc.h#L54) |
-| `FVM_Path` | struct | [src/capi/path_c.cpp:33](../src/capi/path_c.cpp#L33) |
+| `FVM_Path` | struct | [src/capi/path_c.cpp:34](../src/capi/path_c.cpp#L34) |
 | `fvm_path_destroy` | function | [include/flashvm/path.h:64](../include/flashvm/path.h#L64) |
 | `fvm_text_layout_create_indented` | function | [include/flashvm/text_layout.h:143](../include/flashvm/text_layout.h#L143) |
 | `fvm_text_layout_create_tabbed` | function | [include/flashvm/text_layout.h:164](../include/flashvm/text_layout.h#L164) |
@@ -95,5 +95,5 @@ Source line links describe the current checkout, including in historical notes.
 | `FVM_TEXT_LAYOUT_MAX_TAB_STOPS` | macro / define | [include/flashvm/text_layout.h:14](../include/flashvm/text_layout.h#L14) |
 | `fvm_text_layout_path` | function | [include/flashvm/text_layout.h:212](../include/flashvm/text_layout.h#L212) |
 | `FVM_TEXT_STYLE_HAS_TABS` | macro / define | [src/standard/text_constants.h:50](../src/standard/text_constants.h#L50) |
-| `FVM_TextLayout` | struct | [src/capi/text_layout_snapshot.inc:7](../src/capi/text_layout_snapshot.inc#L7) |
+| `FVM_TextLayout` | struct | [src/capi/text_layout_snapshot.inc:16](../src/capi/text_layout_snapshot.inc#L16) |
 <!-- source-links:end -->

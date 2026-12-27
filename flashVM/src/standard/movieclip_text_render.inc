@@ -7,11 +7,18 @@
  * RU: Передать слой текста выбранному растеру. */
 FVM_Result paint_text_layer(FVM_Context *c, const FVM_Path *path, const FVM_Affine &world,
     const FVM_TextFieldScrollInfo &viewport, FVM_RasterColor ink, FVM_RasterSurface *surface,
-    FVM_MovieRaster *recording = 0)
+    FVM_MovieRaster *recording = 0, const fvm_detail::vector<size_t> *row_ends = 0)
 {
     const bool aa = c->stage_quality != FVM_STAGE_QUALITY_LOW;
     const unsigned long limit = c->runtime->config.memory_limit_bytes;
-    return recording ? fvm_movie_raster_text(recording, path, world, viewport, ink, aa, limit)
+#ifdef FVM_HAS_AGG
+    if (recording && row_ends && !row_ends->empty() && !c->text_row_cache)
+    {
+        c->text_row_cache = fvm_raster_cache_create(limit, true);
+    }
+#endif
+    return recording ? fvm_movie_raster_text(recording, path, world, viewport, ink, aa, limit,
+                           c->text_row_cache, row_ends)
                      : fvm_paint_text_tile(aa, limit, path, world, viewport, ink, surface);
 }
 
@@ -92,6 +99,7 @@ FVM_Result render_text(FVM_Context *c, FVM_Object *field, const FVM_Affine &pare
         result = paint_text_layer(c, selection, world, viewport, color(selection_rgb, 100, transform), surface, recording);
     }
     FVM_Path *glyphs = 0;
+    fvm_detail::vector<size_t> row_ends;
     bool colored = false;
     if (result == FVM_OK)
     {
@@ -104,12 +112,12 @@ FVM_Result render_text(FVM_Context *c, FVM_Object *field, const FVM_Affine &pare
     }
     if (result == FVM_OK && !colored)
     {
-        result = fvm_textfield_visible_path(c, field, 0, 0, &glyphs);
+        result = fvm_textfield_visible_path(c, field, 0, 0, &glyphs, recording ? &row_ends : 0);
     }
     OwnedPath owner(glyphs);
     if (result == FVM_OK && glyphs && fvm_path_count(glyphs))
     {
-        result = paint_text_layer(c, glyphs, world, viewport, color(rgb, opacity, transform), surface, recording);
+        result = paint_text_layer(c, glyphs, world, viewport, color(rgb, opacity, transform), surface, recording, &row_ends);
         if (result == FVM_OK && coverage)
         {
             const FVM_RasterColor opaque = {255, 255, 255, 255};

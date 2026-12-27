@@ -8,6 +8,9 @@
 #include "movie_raster_cache.hpp"
 #include "display_filter_pixels.hpp"
 #include "raster_blit.h"
+#ifdef RENDER_JOBS
+#include "flashvm/render_jobs.h"
+#endif
 #include "../capi/graphics_mesh_internal.hpp"
 #include "../capi/projective_paint_internal.hpp"
 #include "../details/vector.hpp"
@@ -62,6 +65,8 @@ struct Paint
     FVM_RasterColor color;
     FVM_Affine matrix;
     FVM_TextFieldScrollInfo viewport;
+    FVM_RasterCache *row_cache;           /* Shared native coverage cache, Text only. */
+    fvm_detail::vector<size_t> row_ends; /* Exclusive command end of each distinct Text row. */
     bool projective; /* EN: Inverse homography for bitmap/gradient fills. / RU: Обратная гомография заливок. */
     FVM_ProjectivePaintMap projection;
     FVM_BitmapPaint bitmap;
@@ -78,9 +83,17 @@ struct Paint
     unsigned long memory_limit;
 
     /* EN: Initialize ownership before copying data. / RU: Подготовить владение перед копированием. */
-    Paint() : path(0), mesh(0), mesh_work(0), mesh_textured(false), group(0), deferred(0), projective(false) {}
+    Paint() : path(0), mesh(0), mesh_work(0), mesh_textured(false), group(0), deferred(0), row_cache(0),
+        projective(false) {}
     /* EN: Retire the copied path. / RU: Освободить скопированный контур. */
-    ~Paint() { fvm_deferred_raster_release(deferred); fvm_path_destroy(path); fvm_graphics_mesh_destroy(mesh); delete group; }
+    ~Paint()
+    {
+        fvm_raster_cache_release(row_cache);
+        fvm_deferred_raster_release(deferred);
+        fvm_path_destroy(path);
+        fvm_graphics_mesh_destroy(mesh);
+        delete group;
+    }
 };
 }
 
@@ -402,7 +415,8 @@ FVM_Result fvm_movie_raster_gradient(FVM_MovieRaster *job, const FVM_Path *path,
 
 /* EN: Keep shaped glyph or selection geometry and its clip. / RU: Сохранить контуры текста или выделения и отсечение. */
 FVM_Result fvm_movie_raster_text(FVM_MovieRaster *job, const FVM_Path *path, const FVM_Affine &matrix,
-    const FVM_TextFieldScrollInfo &viewport, FVM_RasterColor color, bool aa, unsigned long limit)
+    const FVM_TextFieldScrollInfo &viewport, FVM_RasterColor color, bool aa, unsigned long limit,
+    FVM_RasterCache *row_cache, const fvm_detail::vector<size_t> *row_ends)
 {
     Paint *paint;
     FVM_Result result = append(job, path, 0, Text, 0, 0, aa, 0, 0, FVM_STROKE_MITER_DEFAULT_LIMIT, &paint);
@@ -413,6 +427,25 @@ FVM_Result fvm_movie_raster_text(FVM_MovieRaster *job, const FVM_Path *path, con
         const FVM_RasterColor opaque = {255, 255, 255, 255};
         paint->color = job->silhouette ? opaque : color;
         paint->memory_limit = limit;
+        if (row_cache && row_ends && !row_ends->empty())
+        {
+            const size_t bytes = row_ends->size() * sizeof(size_t);
+            if (bytes <= fvm_movie_raster_available(job))
+            {
+                try
+                {
+                    paint->row_ends = *row_ends;
+                    fvm_raster_cache_retain(row_cache);
+                    paint->row_cache = row_cache;
+                    *job->budget_used += bytes;
+                }
+                catch (const std::bad_alloc &)
+                {
+                    /* EN: Optional row hints cannot prevent vector replay.
+                     * RU: Необязательные метки строк не препятствуют выводу контура. */
+                }
+            }
+        }
     }
     return result;
 }
@@ -480,8 +513,11 @@ static FVM_Result draw_group(const PaintGroup &, FVM_RasterSurface *, int x, int
 /* EN: Replay an immutable command after an integer change of raster origin.
  * RU: Отрисовать неизменяемую команду с целочисленным сдвигом начала растера. */
 static FVM_Result draw(const Paint &p, FVM_RasterSurface *s, int x = 0, int y = 0, size_t *budget = 0, bool in_layer = false,
-    FVM_RasterShaderPoll *poll = 0)
+    FVM_RasterShaderPoll *poll = 0, bool parallel_text = true)
 {
+#ifndef FVM_HAS_AGG
+    (void)parallel_text;
+#endif
     if (p.kind == Group)
     {
         return draw_group(*p.group, s, x, y, budget, in_layer, poll);
@@ -567,6 +603,13 @@ static FVM_Result draw(const Paint &p, FVM_RasterSurface *s, int x = 0, int y = 
         FVM_Affine matrix = p.matrix;
         matrix.x0 += x;
         matrix.y0 += y;
+#ifdef FVM_HAS_AGG
+        if (fvm_paint_text_rows(p.row_cache, p.row_ends, path, matrix, p.viewport,
+            p.color, p.antialias, p.memory_limit, s, parallel_text) == FVM_OK)
+        {
+            return FVM_OK;
+        }
+#endif
         return fvm_paint_text_tile(p.antialias, p.memory_limit, path, matrix, p.viewport, p.color, s);
     }
     }

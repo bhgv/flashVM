@@ -29,7 +29,7 @@ advance и пустым контуром. Экспорт не рисует .notd
 
 Шрифт/текст/параметры/таблица заимствуются только на вызов. [FVM_TextLayout](../src/capi/text_layout_snapshot.inc#L7) владеет
 метаданными, глифами и контурами; освобождение [fvm_text_layout_destroy](../include/flashvm/text_layout.h#L100). Экспорт
-[fvm_text_layout_path](../include/flashvm/text_layout.h#L212)/fvm_text_layout_glyph_path возвращает отдельные [FVM_Path](../src/capi/path_c.cpp#L33),
+[fvm_text_layout_path](../include/flashvm/text_layout.h#L212)/fvm_text_layout_glyph_path возвращает отдельные [FVM_Path](../src/capi/path_c.cpp#L34),
 освобождаемые [fvm_path_destroy](../include/flashvm/path.h#L64) и способные пережить раскладку/шрифт. Шрифт должен
 быть действующим, text может быть NULL только при нулевой длине. NULL options
 выбирает неограниченную ширину, естественную высоту и AUTO/START. Границы флагов,
@@ -84,7 +84,7 @@ Source line links describe the current checkout, including in historical notes.
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
 | `fvm_gc_collect` | function | [include/flashvm/gc.h:54](../include/flashvm/gc.h#L54) |
-| `FVM_Path` | struct | [src/capi/path_c.cpp:33](../src/capi/path_c.cpp#L33) |
+| `FVM_Path` | struct | [src/capi/path_c.cpp:34](../src/capi/path_c.cpp#L34) |
 | `fvm_path_destroy` | function | [include/flashvm/path.h:64](../include/flashvm/path.h#L64) |
 | `fvm_text_layout_create_indented` | function | [include/flashvm/text_layout.h:143](../include/flashvm/text_layout.h#L143) |
 | `fvm_text_layout_create_tabbed` | function | [include/flashvm/text_layout.h:164](../include/flashvm/text_layout.h#L164) |
@@ -93,5 +93,5 @@ Source line links describe the current checkout, including in historical notes.
 | `FVM_TEXT_LAYOUT_MAX_TAB_STOPS` | macro / define | [include/flashvm/text_layout.h:14](../include/flashvm/text_layout.h#L14) |
 | `fvm_text_layout_path` | function | [include/flashvm/text_layout.h:212](../include/flashvm/text_layout.h#L212) |
 | `FVM_TEXT_STYLE_HAS_TABS` | macro / define | [src/standard/text_constants.h:50](../src/standard/text_constants.h#L50) |
-| `FVM_TextLayout` | struct | [src/capi/text_layout_snapshot.inc:7](../src/capi/text_layout_snapshot.inc#L7) |
+| `FVM_TextLayout` | struct | [src/capi/text_layout_snapshot.inc:16](../src/capi/text_layout_snapshot.inc#L16) |
 <!-- source-links:end -->

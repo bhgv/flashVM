@@ -125,3 +125,7 @@ FVM_Result fvm_paint_text_tile(bool antialias, unsigned long memory_limit, const
     }
     return result == FVM_OK ? fvm_path_mask_quality(clip, &tile, &layer, 0, antialias) : result;
 }
+
+#ifdef FVM_HAS_AGG
+#include "movie_raster_text_rows.inc"
+#endif

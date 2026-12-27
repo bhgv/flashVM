@@ -42,13 +42,14 @@ FVM_Result paint_html_colors(FVM_Context *context, FVM_Object *field, const FVM_
         for (Palette::const_iterator ink = spans.begin(); ink != spans.end(); ++ink)
         {
             FVM_Path *path = 0;
+            fvm_detail::vector<size_t> row_ends;
             result = fvm_textfield_html_visible_path(context, field, ink->second.begin(),
-                ink->second.size(), static_cast<FVM_TextRangeUnderline>(underlined), &path);
+                ink->second.size(), static_cast<FVM_TextRangeUnderline>(underlined), &path, recording ? &row_ends : 0);
             OwnedPath owner(path);
             if (result == FVM_OK && fvm_path_count(path))
             {
                 result = paint_text_layer(context, path, world, viewport, color(ink->first, opacity, transform),
-                    surface, recording);
+                    surface, recording, &row_ends);
                 if (result == FVM_OK && coverage)
                 {
                     const FVM_RasterColor opaque = {255, 255, 255, 255};

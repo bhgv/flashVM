@@ -15,6 +15,7 @@
 #include "../avm2/stage.hpp"
 #include "../render/quality_internal.hpp"
 #include "../render/movie_raster.hpp"
+#include "../render/movie_raster_cache.hpp"
 #include "../render/movie_raster_debug.hpp"
 #include "../core/movie_debug/debug_clip_tree.hpp"
 #include "../render/movie_layer_capture.hpp"
