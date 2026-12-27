@@ -1,7 +1,7 @@
 # Copyright (c) 2026 bhgv
-# EN: Publish the exact checked pitched RGBA conversion tree after native ARM64 validation.
-# RU: Опубликовать проверенное дерево преобразований RGBA со шагом после проверки ARM64.
-name: Verify pitched Shader RGBA conversion on ARM64
+# EN: Publish the exact checked native raster-filter tree after ARM64 validation.
+# RU: Опубликовать проверенное дерево нативных растровых фильтров после проверки ARM64.
+name: Verify detached native PBJ raster filter on ARM64
 on:
     push:
         branches: [source-only-v02572-prep]
@@ -18,12 +18,12 @@ jobs:
             - name: Reproduce source candidate and install host tools
               run: |
                   set -eu
-                  base=29d6a609acff4d4e95820c7fda2e84d3c2fb756d
+                  base=b042340907c8fe1c1345bf1e5fe4501b9102d068
                   cp tools/network-cmake310-transfer.diff "$RUNNER_TEMP/candidate.diff"
                   git fetch --no-tags --depth=1 https://github.com/bhgv/flashVM.git "$base"
                   git checkout --detach FETCH_HEAD
                   git apply --index "$RUNNER_TEMP/candidate.diff"
-                  test "$(git write-tree)" = 99a9213c0b037c1f8b720b9ed9340324416a3219
+                  test "$(git write-tree)" = e3d83c53aa76999c609ffde43b334875bc31c34c
                   sudo apt-get update
                   sudo apt-get install -y build-essential python3-fonttools python3-pil default-jre-headless ninja-build
             - name: Build original CMake 3.10.3 for ARM64
@@ -39,7 +39,7 @@ jobs:
                   make -j4
                   echo "CMAKE=$PWD/bin/cmake" >> "$GITHUB_ENV"
                   echo "CTEST=$PWD/bin/ctest" >> "$GITHUB_ENV"
-            - name: Verify native ARM64 pitched conversion and detached shader execution
+            - name: Verify native ARM64 raster filter, pitched conversion and detached shader execution
               run: |
                   set -eu
                   root="$PWD"
@@ -51,10 +51,12 @@ jobs:
                       -DFVM_ENABLE_STYXRPC=OFF -DFVM_BUILD_DESKTOP_FRONTEND=OFF \
                       -DFVM_BUILD_TESTS=ON -DFVM_BUILD_EXAMPLES=OFF
                   "$CMAKE" --build . --target flashvm_tests_avm2_timeline -- -j4
-                  for name in pbj_rgba pbj_filter avm2_shader_grid_execution avm2_shader_job_async; do
+                  for name in pbj_rgba pbj_filter pbj_filter_render avm2_shader_grid_execution avm2_shader_job_async; do
                       "$CMAKE" --build . --target "flashvm_tests_$name" -- -j4
                       "./flashvm_tests_$name"
                   done
+                  gcc -std=c90 -pedantic-errors -Wall -Wextra -Werror -I"$root/flashVM/include" "$root"/flashVM/src/capi/pbj*.c "$root/flashVM/examples/embedding/pbj_filter_render/main.c" -lm -o "$RUNNER_TEMP/filter-render-example"
+                  "$RUNNER_TEMP/filter-render-example"
                   asc_dir="$root/flashVM/tests/fixtures/avm2/swf10"
                   ruffle=$(PYTHONPATH="$asc_dir" python3 -c 'from prepare_asc import prepare; print(prepare(None))')
                   python3 "$asc_dir/run_asc_trace.py" --runner "$PWD/flashvm_tests_avm2_timeline" \
@@ -88,8 +90,8 @@ jobs:
               run: |
                   set -eu
                   repo=https://github.com/bhgv/flashVM.git
-                  base=29d6a609acff4d4e95820c7fda2e84d3c2fb756d
-                  expected=99a9213c0b037c1f8b720b9ed9340324416a3219
+                  base=b042340907c8fe1c1345bf1e5fe4501b9102d068
+                  expected=e3d83c53aa76999c609ffde43b334875bc31c34c
                   cp tools/network-cmake310-transfer.diff "$RUNNER_TEMP/network-cmake310-transfer.diff"
                   git fetch --no-tags --depth=1 "$repo" "$base"
                   git checkout --detach FETCH_HEAD
@@ -112,12 +114,14 @@ jobs:
                   "$RUNNER_TEMP/pbj-filter"
                   gcc -std=c90 -pedantic-errors -Wall -Wextra -Werror -IflashVM/include flashVM/src/capi/pbj*.c flashVM/examples/embedding/pbj_rgba/main.c -lm -o "$RUNNER_TEMP/pbj-rgba"
                   "$RUNNER_TEMP/pbj-rgba"
-                  printf '#include "flashvm/pbj_number_plan.h"\n#include "flashvm/graphics_shader.h"\n#include "flashvm/pbj_rgba.h"\n' > "$RUNNER_TEMP/pbj-headers.c"
+                  gcc -std=c90 -pedantic-errors -Wall -Wextra -Werror -IflashVM/include flashVM/src/capi/pbj*.c flashVM/examples/embedding/pbj_filter_render/main.c -lm -o "$RUNNER_TEMP/pbj-filter-render"
+                  "$RUNNER_TEMP/pbj-filter-render"
+                  printf '#include "flashvm/pbj_number_plan.h"\n#include "flashvm/graphics_shader.h"\n#include "flashvm/pbj_rgba.h"\n#include "flashvm/pbj_filter_render.h"\n' > "$RUNNER_TEMP/pbj-headers.c"
                   gcc -std=c90 -pedantic-errors -fsyntax-only -IflashVM/include "$RUNNER_TEMP/pbj-headers.c"
                   g++ -x c++ -std=c++98 -pedantic-errors -fsyntax-only -IflashVM/include "$RUNNER_TEMP/pbj-headers.c"
                   git config user.name bhgv
                   git config user.email bhgv@bhgv.bhgv
-                  git commit -m 'v0.2618 Share pitched Shader texture and filter-region conversions' -m 'Introduce C90 straight RGBA texture snapshots and clipped atomic grid publication. Route AVM2 shader input and BitmapData filter output through the common code. Cover padding, bounds, overflow and last-row rollback; document and exercise the APIs in both languages.'
+                  git commit -m 'v0.2619 Run detached native RGBA Pixel Bender filters' -m 'Compose the shared C90 grid, pitched texture snapshot and atomic region publication over host-owned raster surfaces. Admit exact scratch buffers, explicit primary texture and additional bindings; test aliasing, late cancellation, and source-only bilingual tutorials.'
                   test "$(git rev-parse HEAD^{tree})" = "$expected"
                   test "$(git ls-remote "$repo" refs/heads/master | cut -f1)" = "$base"
                   git push "$repo" HEAD:refs/heads/master
