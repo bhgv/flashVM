@@ -1,88 +1,97 @@
 diff --git a/README.md b/README.md
-index c8e06875e..1987ce2f1 100644
+index 9ea90b85f..a8b9a6593 100644
 --- a/README.md
 +++ b/README.md
 @@ -12,10 +12,10 @@
  
  [First steps / Первые шаги](README-FIRSTSTEPS.md) · [English](README-FIRSTSTEPS.en.md)
  
--Development version **0.2649**. [Русская версия](README.ru.md).
-+Development version **0.2650**. [Русская версия](README.ru.md).
+-Development version **0.2650**. [Русская версия](README.ru.md).
++Development version **0.2651**. [Русская версия](README.ru.md).
  [Source-only builds and binary policy](docs/SOURCE-ONLY.md)
  
--[Standard cursor requests](flashVM/doc/AVM2_MOUSE_CURSOR.md) · [SDL cursor shapes](flashVM/doc/AVM2_CURSOR_SDL.md) · [Custom cursor snapshots](flashVM/doc/AVM2_CURSOR_IMAGE.md) · [MouseCursorData](flashVM/doc/AVM2_CURSOR_DATA.md) · [AUTO cursor by target](flashVM/doc/FVM_INPUT_RESOLVE_CURSOR.md) · [Native StageVideo planes](flashVM/doc/STAGE_VIDEO_PLANES.md).
-+[Standard cursor requests](flashVM/doc/AVM2_MOUSE_CURSOR.md) · [SDL cursor shapes](flashVM/doc/AVM2_CURSOR_SDL.md) · [Custom cursor snapshots](flashVM/doc/AVM2_CURSOR_IMAGE.md) · [MouseCursorData](flashVM/doc/AVM2_CURSOR_DATA.md) · [AUTO cursor by target](flashVM/doc/FVM_INPUT_RESOLVE_CURSOR.md) · [Native StageVideo planes](flashVM/doc/STAGE_VIDEO_PLANES.md) · [AS3 StageVideo](flashVM/doc/AVM2_STAGE_VIDEO.md).
+-[Standard cursor requests](flashVM/doc/AVM2_MOUSE_CURSOR.md) · [SDL cursor shapes](flashVM/doc/AVM2_CURSOR_SDL.md) · [Custom cursor snapshots](flashVM/doc/AVM2_CURSOR_IMAGE.md) · [MouseCursorData](flashVM/doc/AVM2_CURSOR_DATA.md) · [AUTO cursor by target](flashVM/doc/FVM_INPUT_RESOLVE_CURSOR.md) · [Native StageVideo planes](flashVM/doc/STAGE_VIDEO_PLANES.md) · [CPU StageVideo composition](flashVM/doc/FVM_STAGE_VIDEO_COMPOSITE.md).
++[Standard cursor requests](flashVM/doc/AVM2_MOUSE_CURSOR.md) · [SDL cursor shapes](flashVM/doc/AVM2_CURSOR_SDL.md) · [Custom cursor snapshots](flashVM/doc/AVM2_CURSOR_IMAGE.md) · [MouseCursorData](flashVM/doc/AVM2_CURSOR_DATA.md) · [AUTO cursor by target](flashVM/doc/FVM_INPUT_RESOLVE_CURSOR.md) · [Native StageVideo planes](flashVM/doc/STAGE_VIDEO_PLANES.md) · [CPU StageVideo composition](flashVM/doc/FVM_STAGE_VIDEO_COMPOSITE.md) · [AS3 StageVideo](flashVM/doc/AVM2_STAGE_VIDEO.md) · [StageVideo events](flashVM/doc/AVM2_STAGE_VIDEO_EVENTS.md).
  
  
  [FTE content groups and editing](flashVM/doc/AVM2_SWF10_GROUP_ELEMENT.md) · [TextBlock ownership and paragraph configuration](flashVM/doc/AVM2_SWF10_TEXT_BLOCK.md) · [Native FTE line composition](flashVM/doc/AVM2_FTE_LINE_LAYOUT.md) · [Native TextLine display](flashVM/doc/AVM2_SWF10_TEXT_LINE.md) · [FTE atoms and validity](flashVM/doc/AVM2_FTE_ATOMS.md) · [TextBlock boundary navigation](flashVM/doc/AVM2_FTE_BOUNDARY.md) · [Homogeneous group layout](flashVM/doc/AVM2_FTE_GROUP_LAYOUT.md) · [Mixed FTE faces](flashVM/doc/AVM2_FTE_MIXED_FACES.md). · [FTE mixed colors and opacity](flashVM/doc/AVM2_FTE_MIXED_PAINT.md) · [FTE tab stops and anchors](flashVM/doc/AVM2_FTE_START_TABS.md) · [FTE interword justification](flashVM/doc/AVM2_FTE_SPACE_JUSTIFIER.md)
 diff --git a/README.ru.md b/README.ru.md
-index c362a8703..3f3534571 100644
+index 72df3f29c..18ec52710 100644
 --- a/README.ru.md
 +++ b/README.ru.md
 @@ -16,10 +16,10 @@
  
  [First steps / Первые шаги](README-FIRSTSTEPS.md) · [English](README-FIRSTSTEPS.en.md)
  
--Версия разработки **0.2649**. [English](README.md).
-+Версия разработки **0.2650**. [English](README.md).
+-Версия разработки **0.2650**. [English](README.md).
++Версия разработки **0.2651**. [English](README.md).
  [Сборка из исходников и запрет бинарей в Git](docs/SOURCE-ONLY.ru.md)
  
--[Стандартные курсоры](flashVM/doc/AVM2_MOUSE_CURSOR.ru.md) · [Формы SDL](flashVM/doc/AVM2_CURSOR_SDL.ru.md) · [Снимки собственных курсоров](flashVM/doc/AVM2_CURSOR_IMAGE.ru.md) · [MouseCursorData](flashVM/doc/AVM2_CURSOR_DATA.ru.md) · [AUTO по цели](flashVM/doc/FVM_INPUT_RESOLVE_CURSOR.ru.md) · [Нативные видеоплоскости StageVideo](flashVM/doc/STAGE_VIDEO_PLANES.ru.md).
-+[Стандартные курсоры](flashVM/doc/AVM2_MOUSE_CURSOR.ru.md) · [Формы SDL](flashVM/doc/AVM2_CURSOR_SDL.ru.md) · [Снимки собственных курсоров](flashVM/doc/AVM2_CURSOR_IMAGE.ru.md) · [MouseCursorData](flashVM/doc/AVM2_CURSOR_DATA.ru.md) · [AUTO по цели](flashVM/doc/FVM_INPUT_RESOLVE_CURSOR.ru.md) · [Нативные видеоплоскости StageVideo](flashVM/doc/STAGE_VIDEO_PLANES.ru.md) · [AS3 StageVideo](flashVM/doc/AVM2_STAGE_VIDEO.ru.md).
+-[Стандартные курсоры](flashVM/doc/AVM2_MOUSE_CURSOR.ru.md) · [Формы SDL](flashVM/doc/AVM2_CURSOR_SDL.ru.md) · [Снимки собственных курсоров](flashVM/doc/AVM2_CURSOR_IMAGE.ru.md) · [MouseCursorData](flashVM/doc/AVM2_CURSOR_DATA.ru.md) · [AUTO по цели](flashVM/doc/FVM_INPUT_RESOLVE_CURSOR.ru.md) · [Нативные видеоплоскости StageVideo](flashVM/doc/STAGE_VIDEO_PLANES.ru.md) · [CPU-композиция StageVideo](flashVM/doc/FVM_STAGE_VIDEO_COMPOSITE.ru.md).
++[Стандартные курсоры](flashVM/doc/AVM2_MOUSE_CURSOR.ru.md) · [Формы SDL](flashVM/doc/AVM2_CURSOR_SDL.ru.md) · [Снимки собственных курсоров](flashVM/doc/AVM2_CURSOR_IMAGE.ru.md) · [MouseCursorData](flashVM/doc/AVM2_CURSOR_DATA.ru.md) · [AUTO по цели](flashVM/doc/FVM_INPUT_RESOLVE_CURSOR.ru.md) · [Нативные видеоплоскости StageVideo](flashVM/doc/STAGE_VIDEO_PLANES.ru.md) · [CPU-композиция StageVideo](flashVM/doc/FVM_STAGE_VIDEO_COMPOSITE.ru.md) · [AS3 StageVideo](flashVM/doc/AVM2_STAGE_VIDEO.ru.md) · [События StageVideo](flashVM/doc/AVM2_STAGE_VIDEO_EVENTS.ru.md).
  
  
  [Группы содержимого FTE и редактирование](flashVM/doc/AVM2_SWF10_GROUP_ELEMENT.ru.md) · [Владение TextBlock и настройки абзаца](flashVM/doc/AVM2_SWF10_TEXT_BLOCK.ru.md) · [Нативная компоновка строки FTE](flashVM/doc/AVM2_FTE_LINE_LAYOUT.ru.md) · [Нативные строки TextLine](flashVM/doc/AVM2_SWF10_TEXT_LINE.ru.md) · [Атомы и validity FTE](flashVM/doc/AVM2_FTE_ATOMS.ru.md) · [Навигация TextBlock](flashVM/doc/AVM2_FTE_BOUNDARY.ru.md) · [Компоновка однородной группы](flashVM/doc/AVM2_FTE_GROUP_LAYOUT.ru.md) · [Разные шрифты FTE](flashVM/doc/AVM2_FTE_MIXED_FACES.ru.md). · [Разные цвета и прозрачность FTE](flashVM/doc/AVM2_FTE_MIXED_PAINT.ru.md) · [Привязки табуляции FTE](flashVM/doc/AVM2_FTE_START_TABS.ru.md) · [Межсловное выравнивание FTE](flashVM/doc/AVM2_FTE_SPACE_JUSTIFIER.ru.md)
 diff --git a/flashVM/README.md b/flashVM/README.md
-index 97d5acaff..ca0a8576e 100644
+index 6bbf57ab2..ed15cd60f 100644
 --- a/flashVM/README.md
 +++ b/flashVM/README.md
 @@ -16,11 +16,11 @@
  
  [Source-only builds and binary policy](../docs/SOURCE-ONLY.md)
  
--Development version **0.2649** (see [VERSION.txt](VERSION.txt)). New commit subjects
-+Development version **0.2650** (see [VERSION.txt](VERSION.txt)). New commit subjects
+-Development version **0.2650** (see [VERSION.txt](VERSION.txt)). New commit subjects
++Development version **0.2651** (see [VERSION.txt](VERSION.txt)). New commit subjects
  start with `v<version> ` and an English description. Increase the subversion before each
  commit and append `-v<version>` before `.zip` in delivered source/Git archive names.
  
--[Standard cursor requests](doc/AVM2_MOUSE_CURSOR.md) · [SDL cursor shapes](doc/AVM2_CURSOR_SDL.md) · [Custom cursor snapshots](doc/AVM2_CURSOR_IMAGE.md) · [MouseCursorData](doc/AVM2_CURSOR_DATA.md) · [AUTO cursor by target](doc/FVM_INPUT_RESOLVE_CURSOR.md) · [Native StageVideo planes](doc/STAGE_VIDEO_PLANES.md).
-+[Standard cursor requests](doc/AVM2_MOUSE_CURSOR.md) · [SDL cursor shapes](doc/AVM2_CURSOR_SDL.md) · [Custom cursor snapshots](doc/AVM2_CURSOR_IMAGE.md) · [MouseCursorData](doc/AVM2_CURSOR_DATA.md) · [AUTO cursor by target](doc/FVM_INPUT_RESOLVE_CURSOR.md) · [Native StageVideo planes](doc/STAGE_VIDEO_PLANES.md) · [AS3 StageVideo](doc/AVM2_STAGE_VIDEO.md).
+-[Standard cursor requests](doc/AVM2_MOUSE_CURSOR.md) · [SDL cursor shapes](doc/AVM2_CURSOR_SDL.md) · [Custom cursor snapshots](doc/AVM2_CURSOR_IMAGE.md) · [MouseCursorData](doc/AVM2_CURSOR_DATA.md) · [AUTO cursor by target](doc/FVM_INPUT_RESOLVE_CURSOR.md) · [Native StageVideo planes](doc/STAGE_VIDEO_PLANES.md) · [CPU StageVideo composition](doc/FVM_STAGE_VIDEO_COMPOSITE.md).
++[Standard cursor requests](doc/AVM2_MOUSE_CURSOR.md) · [SDL cursor shapes](doc/AVM2_CURSOR_SDL.md) · [Custom cursor snapshots](doc/AVM2_CURSOR_IMAGE.md) · [MouseCursorData](doc/AVM2_CURSOR_DATA.md) · [AUTO cursor by target](doc/FVM_INPUT_RESOLVE_CURSOR.md) · [Native StageVideo planes](doc/STAGE_VIDEO_PLANES.md) · [CPU StageVideo composition](doc/FVM_STAGE_VIDEO_COMPOSITE.md) · [AS3 StageVideo](doc/AVM2_STAGE_VIDEO.md) · [StageVideo events](doc/AVM2_STAGE_VIDEO_EVENTS.md).
  
  [FTE content groups and editing](doc/AVM2_SWF10_GROUP_ELEMENT.md) · [TextBlock ownership and paragraph configuration](doc/AVM2_SWF10_TEXT_BLOCK.md) · [Native FTE line composition](doc/AVM2_FTE_LINE_LAYOUT.md) · [Native TextLine display](doc/AVM2_SWF10_TEXT_LINE.md) · [FTE atoms and validity](doc/AVM2_FTE_ATOMS.md) · [TextBlock boundary navigation](doc/AVM2_FTE_BOUNDARY.md) · [Homogeneous group layout](doc/AVM2_FTE_GROUP_LAYOUT.md) · [Mixed FTE faces](doc/AVM2_FTE_MIXED_FACES.md). · [FTE mixed colors and opacity](doc/AVM2_FTE_MIXED_PAINT.md) · [FTE tab stops and anchors](doc/AVM2_FTE_START_TABS.md) · [FTE interword justification](doc/AVM2_FTE_SPACE_JUSTIFIER.md)
  
 diff --git a/flashVM/README.ru.md b/flashVM/README.ru.md
-index 924f8a988..cec85ef5e 100644
+index 5922143d8..92a8c2962 100644
 --- a/flashVM/README.ru.md
 +++ b/flashVM/README.ru.md
 @@ -16,11 +16,11 @@
  
  [Сборка из исходников и запрет бинарей в Git](../docs/SOURCE-ONLY.ru.md)
  
--Версия разработки **0.2649** ([VERSION.txt](VERSION.txt)). Текущие этапы
-+Версия разработки **0.2650** ([VERSION.txt](VERSION.txt)). Текущие этапы
+-Версия разработки **0.2650** ([VERSION.txt](VERSION.txt)). Текущие этапы
++Версия разработки **0.2651** ([VERSION.txt](VERSION.txt)). Текущие этапы
  [роудмапа](doc/ROADMAP.md) остаются открытыми; текущие доказательства и
  ограничения описаны в [приёмке](doc/RELEASE_ACCEPTANCE.md).
  
--[Стандартные курсоры](doc/AVM2_MOUSE_CURSOR.ru.md) · [Формы SDL](doc/AVM2_CURSOR_SDL.ru.md) · [Снимки собственных курсоров](doc/AVM2_CURSOR_IMAGE.ru.md) · [MouseCursorData](doc/AVM2_CURSOR_DATA.ru.md) · [AUTO по цели](doc/FVM_INPUT_RESOLVE_CURSOR.ru.md) · [Нативные видеоплоскости StageVideo](doc/STAGE_VIDEO_PLANES.ru.md).
-+[Стандартные курсоры](doc/AVM2_MOUSE_CURSOR.ru.md) · [Формы SDL](doc/AVM2_CURSOR_SDL.ru.md) · [Снимки собственных курсоров](doc/AVM2_CURSOR_IMAGE.ru.md) · [MouseCursorData](doc/AVM2_CURSOR_DATA.ru.md) · [AUTO по цели](doc/FVM_INPUT_RESOLVE_CURSOR.ru.md) · [Нативные видеоплоскости StageVideo](doc/STAGE_VIDEO_PLANES.ru.md) · [AS3 StageVideo](doc/AVM2_STAGE_VIDEO.ru.md).
+-[Стандартные курсоры](doc/AVM2_MOUSE_CURSOR.ru.md) · [Формы SDL](doc/AVM2_CURSOR_SDL.ru.md) · [Снимки собственных курсоров](doc/AVM2_CURSOR_IMAGE.ru.md) · [MouseCursorData](doc/AVM2_CURSOR_DATA.ru.md) · [AUTO по цели](doc/FVM_INPUT_RESOLVE_CURSOR.ru.md) · [Нативные видеоплоскости StageVideo](doc/STAGE_VIDEO_PLANES.ru.md) · [CPU-композиция StageVideo](doc/FVM_STAGE_VIDEO_COMPOSITE.ru.md).
++[Стандартные курсоры](doc/AVM2_MOUSE_CURSOR.ru.md) · [Формы SDL](doc/AVM2_CURSOR_SDL.ru.md) · [Снимки собственных курсоров](doc/AVM2_CURSOR_IMAGE.ru.md) · [MouseCursorData](doc/AVM2_CURSOR_DATA.ru.md) · [AUTO по цели](doc/FVM_INPUT_RESOLVE_CURSOR.ru.md) · [Нативные видеоплоскости StageVideo](doc/STAGE_VIDEO_PLANES.ru.md) · [CPU-композиция StageVideo](doc/FVM_STAGE_VIDEO_COMPOSITE.ru.md) · [AS3 StageVideo](doc/AVM2_STAGE_VIDEO.ru.md) · [События StageVideo](doc/AVM2_STAGE_VIDEO_EVENTS.ru.md).
  
  [Группы содержимого FTE и редактирование](doc/AVM2_SWF10_GROUP_ELEMENT.ru.md) · [Владение TextBlock и настройки абзаца](doc/AVM2_SWF10_TEXT_BLOCK.ru.md) · [Нативная компоновка строки FTE](doc/AVM2_FTE_LINE_LAYOUT.ru.md) · [Нативные строки TextLine](doc/AVM2_SWF10_TEXT_LINE.ru.md) · [Атомы и validity FTE](doc/AVM2_FTE_ATOMS.ru.md) · [Навигация TextBlock](doc/AVM2_FTE_BOUNDARY.ru.md) · [Компоновка однородной группы](doc/AVM2_FTE_GROUP_LAYOUT.ru.md) · [Разные шрифты FTE](doc/AVM2_FTE_MIXED_FACES.ru.md). · [Разные цвета и прозрачность FTE](doc/AVM2_FTE_MIXED_PAINT.ru.md) · [Привязки табуляции FTE](doc/AVM2_FTE_START_TABS.ru.md) · [Межсловное выравнивание FTE](doc/AVM2_FTE_SPACE_JUSTIFIER.ru.md)
  
 diff --git a/flashVM/VERSION.txt b/flashVM/VERSION.txt
-index d64cefc63..3113611bf 100644
+index 3113611bf..0bde3d0df 100644
 --- a/flashVM/VERSION.txt
 +++ b/flashVM/VERSION.txt
 @@ -1 +1 @@
--0.2649
-+0.2650
+-0.2650
++0.2651
 diff --git a/flashVM/cmake/tests/Programs.cmake b/flashVM/cmake/tests/Programs.cmake
-index 8ed6090c6..18428bc75 100644
+index 8ed6090c6..eee01e7eb 100644
 --- a/flashVM/cmake/tests/Programs.cmake
 +++ b/flashVM/cmake/tests/Programs.cmake
-@@ -223,6 +223,15 @@ function(fvm_add_program source)
+@@ -223,6 +223,33 @@ function(fvm_add_program source)
                      --runner "$<TARGET_FILE:${target}>"
                      --ruffle "${FVM_RUFFLE_ASC_ROOT}"
                      --source "${PROJECT_SOURCE_DIR}/examples/actionscript/swf11_mouse_cursor_data/CursorDataMovie.as")
++        elseif(target STREQUAL "flashvm_tests_avm2_stage_render" AND
++               FVM_RUFFLE_ASC_ROOT AND NOT CMAKE_CROSSCOMPILING)
++            find_package(PythonInterp 3 REQUIRED)
++            add_test(NAME ${target}
++                COMMAND "${PYTHON_EXECUTABLE}"
++                    "${PROJECT_SOURCE_DIR}/tests/fixtures/avm2/swf10/run_stage_render.py"
++                    --runner "$<TARGET_FILE:${target}>"
++                    --ruffle "${FVM_RUFFLE_ASC_ROOT}")
++            set_tests_properties(${target} PROPERTIES TIMEOUT 300)
 +        elseif(target STREQUAL "flashvm_tests_avm2_stage_video" AND
 +               FVM_RUFFLE_ASC_ROOT AND NOT CMAKE_CROSSCOMPILING)
 +            find_package(PythonInterp 3 REQUIRED)
@@ -92,55 +101,72 @@ index 8ed6090c6..18428bc75 100644
 +                    --runner "$<TARGET_FILE:${target}>"
 +                    --ruffle "${FVM_RUFFLE_ASC_ROOT}"
 +                    --source "${PROJECT_SOURCE_DIR}/examples/actionscript/swf11_stage_video/StageVideoMovie.as")
++        elseif(target STREQUAL "flashvm_tests_avm2_stage_video_events" AND
++               FVM_RUFFLE_ASC_ROOT AND NOT CMAKE_CROSSCOMPILING)
++            find_package(PythonInterp 3 REQUIRED)
++            add_test(NAME ${target}
++                COMMAND "${PYTHON_EXECUTABLE}"
++                    "${PROJECT_SOURCE_DIR}/tests/fixtures/avm2/swf10/run_cursor.py"
++                    --runner "$<TARGET_FILE:${target}>"
++                    --ruffle "${FVM_RUFFLE_ASC_ROOT}"
++                    --source "${PROJECT_SOURCE_DIR}/examples/actionscript/swf11_stage_video_events/StageVideoEventsMovie.as")
          elseif(target STREQUAL "flashvm_tests_avm2_api_profiles" AND
                 FVM_RUFFLE_ASC_ROOT AND NOT CMAKE_CROSSCOMPILING)
              find_package(PythonInterp 3 REQUIRED)
-@@ -306,6 +315,7 @@ function(fvm_add_program source)
+@@ -306,6 +333,8 @@ function(fvm_add_program source)
                target STREQUAL "flashvm_tests_avm2_cursor" OR
                target STREQUAL "flashvm_tests_avm2_cursor_auto" OR
                target STREQUAL "flashvm_tests_avm2_cursor_data" OR
 +              target STREQUAL "flashvm_tests_avm2_stage_video" OR
++              target STREQUAL "flashvm_tests_avm2_stage_video_events" OR
                target STREQUAL "flashvm_tests_avm2_api_profiles" OR
                target STREQUAL "flashvm_tests_avm2_worker_domains" OR
                target STREQUAL "flashvm_tests_avm2_desktop_toolbar" OR
-@@ -336,6 +346,7 @@ function(fvm_add_program source)
+@@ -333,9 +362,12 @@ function(fvm_add_program source)
+             set_tests_properties(${target} PROPERTIES SKIP_RETURN_CODE 77)
+         endif()
+         if((target STREQUAL "flashvm_examples_embedding_movie_raster_poll_main" OR
++            target STREQUAL "flashvm_tests_avm2_stage_render" OR
              target STREQUAL "flashvm_tests_avm2_cursor" OR
                target STREQUAL "flashvm_tests_avm2_cursor_auto" OR
                target STREQUAL "flashvm_tests_avm2_cursor_data" OR
 +              target STREQUAL "flashvm_tests_avm2_stage_video" OR
++              target STREQUAL "flashvm_tests_avm2_stage_video_events" OR
              target STREQUAL "flashvm_tests_avm2_api_profiles" OR
              target STREQUAL "flashvm_tests_avm2_touch" OR
              target STREQUAL "flashvm_tests_avm2_multitouch" OR
 diff --git a/flashVM/doc/API_INDEX.md b/flashVM/doc/API_INDEX.md
-index c4a9b0fc7..e4aeefe68 100644
+index fb4c24615..14f141323 100644
 --- a/flashVM/doc/API_INDEX.md
 +++ b/flashVM/doc/API_INDEX.md
-@@ -88,6 +88,7 @@
- - [`fvm_stage_prepare_render`](../include/flashvm/stage.h#L118) delivers pending AS3 render events before a fresh stage capture ([EN](FVM_STAGE_PREPARE_RENDER.md) / [RU](FVM_STAGE_PREPARE_RENDER.ru.md)).
- - [`fvm_stage_get_frame_rate`](FVM_STAGE_GET_FRAME_RATE.md) reads the effective playback clock in frames per second. [Русский](FVM_STAGE_GET_FRAME_RATE.ru.md)
- - [Native video planes](STAGE_VIDEO_PLANES.md): shared owner C API for NetStream frame presentation, viewport and revisioned RGBA snapshots. [Русский](STAGE_VIDEO_PLANES.ru.md)
-+- [AS3 StageVideo](AVM2_STAGE_VIDEO.md): Stage-owned typed vector, depth, viewport and NetStream attachment. [Русский](AVM2_STAGE_VIDEO.ru.md)
- - [clip_actions.h](../include/flashvm/clip_actions.h): [fvm_movieclip_dispatch_clip_actions](../include/flashvm/clip_actions.h#L58), [`fvm_movieclip_dispatch_clip_input`](../include/flashvm/clip_actions.h#L76) for retained scene records, [`fvm_movieclip_dispatch_input`](../include/flashvm/clip_actions.h#L93) for records plus methods ([EN](CLIP_INPUT_METHODS.md) / [RU](CLIP_INPUT_METHODS.ru.md)), and individual FVM_CLIP_EVENT_* selectors ([EN](CLIP_ACTIONS.md) / [RU](CLIP_ACTIONS.ru.md)).
- - [movieclip.h](../include/flashvm/movieclip.h): host-authored clip frames, vector rendering and [fvm_movieclip_advance](../include/flashvm/movieclip.h#L167) ([EN ticks](MOVIECLIP_TICKS.md) / [RU](MOVIECLIP_TICKS.ru.md)).
- - `include/flashvm/standard.h`: standard installation and primitive conversion.
+@@ -320,6 +320,8 @@ Binary S-record codec / Двоичный codec: [EN](SRECORD.md) / [RU](SRECORD.
+ Accepted resource/filesystem design / Принятый план ФС ресурсов: [EN](RESOURCE_NAMESPACE.md) / [RU](RESOURCE_NAMESPACE.ru.md).
+ Resource dispatcher / Диспетчер: [EN](RESOURCE_DISPATCH.md) / [RU](RESOURCE_DISPATCH.ru.md).
+ 
++[AS3 StageVideo](AVM2_STAGE_VIDEO.md) · [StageVideo events](AVM2_STAGE_VIDEO_EVENTS.md): exact typed vector, geometry, NetStream and owner notifications.
++
+ <!-- source-links:start -->
+ ## Исходники / Source declarations
+ 
 diff --git a/flashVM/doc/API_INDEX.ru.md b/flashVM/doc/API_INDEX.ru.md
-index 56294dd8e..62c4f89c4 100644
+index 56294dd8e..63c982caf 100644
 --- a/flashVM/doc/API_INDEX.ru.md
 +++ b/flashVM/doc/API_INDEX.ru.md
-@@ -82,6 +82,7 @@
- [`fvm_stage_get_frame_rate`](FVM_STAGE_GET_FRAME_RATE.ru.md) возвращает текущую частоту Stage в кадрах в секунду. [English](FVM_STAGE_GET_FRAME_RATE.md)
+@@ -112,6 +112,8 @@ Binary S-record codec / Двоичный codec: [EN](SRECORD.md) / [RU](SRECORD.
+ Accepted resource/filesystem design / Принятый план ФС ресурсов: [EN](RESOURCE_NAMESPACE.md) / [RU](RESOURCE_NAMESPACE.ru.md).
+ Resource dispatcher / Диспетчер: [EN](RESOURCE_DISPATCH.md) / [RU](RESOURCE_DISPATCH.ru.md).
  
- [Нативные видеоплоскости](STAGE_VIDEO_PLANES.ru.md): общий C API кадров NetStream, viewport и снимков RGBA с revision. [English](STAGE_VIDEO_PLANES.md)
-+ [AS3 StageVideo](AVM2_STAGE_VIDEO.ru.md): stage.stageVideos, типизированный вектор, глубина, viewport и NetStream. [English](AVM2_STAGE_VIDEO.md)
++[AS3 StageVideo](AVM2_STAGE_VIDEO.ru.md) · [События StageVideo](AVM2_STAGE_VIDEO_EVENTS.ru.md): типизированный вектор, геометрия, NetStream и события состояния.
++
+ <!-- source-links:start -->
+ ## Исходники / Source declarations
  
- 
- Prepared PCM stream snapshots / Независимые индексированные снимки PCM: [SWF_STREAM_SOUND.md](SWF_STREAM_SOUND.md#prepared-immutable-pcm-index--подготовленный-неизменяемый-индекс-pcm). Six C89 functions copy/index one validated root PCM segment; indexed reads survive source VM destruction without allocation. Preparation is explicitly budgeted; compressed codecs and automatic MovieClip audio clocks remain unsupported.
 diff --git a/flashVM/doc/AVM2_STAGE_VIDEO.md b/flashVM/doc/AVM2_STAGE_VIDEO.md
 new file mode 100644
-index 000000000..96fa327a7
+index 000000000..7f1aead49
 --- /dev/null
 +++ b/flashVM/doc/AVM2_STAGE_VIDEO.md
-@@ -0,0 +1,81 @@
+@@ -0,0 +1,82 @@
 +# AS3 StageVideo (FP10.2, SWF 11–12)
 +
 +[Русский](AVM2_STAGE_VIDEO.ru.md) · [Native plane API](STAGE_VIDEO_PLANES.md) · [Tutorial](../examples/actionscript/swf11_stage_video/README.md)
@@ -196,8 +222,9 @@ index 000000000..96fa327a7
 +identity retirement. Native entry counts and absence of fallback are required
 +where JIT exists.
 +
-+StageVideoAvailabilityEvent, StageVideoEvent, pan/zoom, colorSpaces and
-+attachCamera are not implemented in this checkpoint. Software composition is
++[StageVideoAvailabilityEvent and StageVideoEvent](AVM2_STAGE_VIDEO_EVENTS.md)
++are delivered through the existing owner poll. pan/zoom, colorSpaces and
++attachCamera are still pending. Software composition is
 +not hardware StageVideo acceleration or zero-copy, and historical error
 +behavior, dispatch timing and device profiles are not complete. A zero-plane
 +host must use another presentation route such as regular Video.
@@ -216,18 +243,18 @@ index 000000000..96fa327a7
 +
 +| Символ / Symbol | Вид / Kind | Исходник / Source |
 +| --- | --- | --- |
-+| `fvm_stage_video_attach` | function | [include/flashvm/stage_video.h:66](../include/flashvm/stage_video.h#L66) |
++| `fvm_stage_video_attach` | function | [include/flashvm/stage_video.h:64](../include/flashvm/stage_video.h#L64) |
 +| `fvm_stage_video_composite` | function | [include/flashvm/stage_video.h:108](../include/flashvm/stage_video.h#L108) |
-+| `fvm_stage_video_count` | function | [include/flashvm/stage_video.h:57](../include/flashvm/stage_video.h#L57) |
-+| `fvm_stage_video_info` | function | [include/flashvm/stage_video.h:81](../include/flashvm/stage_video.h#L81) |
-+| `fvm_stage_video_place` | function | [include/flashvm/stage_video.h:73](../include/flashvm/stage_video.h#L73) |
++| `fvm_stage_video_count` | function | [include/flashvm/stage_video.h:55](../include/flashvm/stage_video.h#L55) |
++| `fvm_stage_video_info` | function | [include/flashvm/stage_video.h:79](../include/flashvm/stage_video.h#L79) |
++| `fvm_stage_video_place` | function | [include/flashvm/stage_video.h:71](../include/flashvm/stage_video.h#L71) |
 +<!-- source-links:end -->
 diff --git a/flashVM/doc/AVM2_STAGE_VIDEO.ru.md b/flashVM/doc/AVM2_STAGE_VIDEO.ru.md
 new file mode 100644
-index 000000000..5ad1c4602
+index 000000000..7fa82efd1
 --- /dev/null
 +++ b/flashVM/doc/AVM2_STAGE_VIDEO.ru.md
-@@ -0,0 +1,81 @@
+@@ -0,0 +1,82 @@
 +# AS3 StageVideo (FP10.2, SWF 11–12)
 +
 +[English](AVM2_STAGE_VIDEO.md) · [Нативный API плоскостей](STAGE_VIDEO_PLANES.ru.md) · [Урок](../examples/actionscript/swf11_stage_video/README.ru.md)
@@ -283,8 +310,9 @@ index 000000000..5ad1c4602
 +и загрузка нового фильма проверяют прекращение действия старых ссылок.
 +При наличии JIT требуются нативные входы без fallback.
 +
-+StageVideoAvailabilityEvent, StageVideoEvent, pan/zoom, colorSpaces и
-+attachCamera пока не реализованы. Программный вывод — не аппаратное
++[StageVideoAvailabilityEvent и StageVideoEvent](AVM2_STAGE_VIDEO_EVENTS.ru.md)
++доставляются штатным опросом владельца. pan/zoom, colorSpaces и attachCamera
++пока не реализованы. Программный вывод — не аппаратное
 +ускорение StageVideo и не zero-copy; точные исторические ошибки, порядок
 +событий и профили устройств не приняты. При нуле плоскостей приложение
 +может использовать другой путь вывода, например обычный Video.
@@ -303,566 +331,352 @@ index 000000000..5ad1c4602
 +
 +| Символ / Symbol | Вид / Kind | Исходник / Source |
 +| --- | --- | --- |
-+| `fvm_stage_video_attach` | function | [include/flashvm/stage_video.h:66](../include/flashvm/stage_video.h#L66) |
++| `fvm_stage_video_attach` | function | [include/flashvm/stage_video.h:64](../include/flashvm/stage_video.h#L64) |
 +| `fvm_stage_video_composite` | function | [include/flashvm/stage_video.h:108](../include/flashvm/stage_video.h#L108) |
-+| `fvm_stage_video_count` | function | [include/flashvm/stage_video.h:57](../include/flashvm/stage_video.h#L57) |
-+| `fvm_stage_video_info` | function | [include/flashvm/stage_video.h:81](../include/flashvm/stage_video.h#L81) |
-+| `fvm_stage_video_place` | function | [include/flashvm/stage_video.h:73](../include/flashvm/stage_video.h#L73) |
++| `fvm_stage_video_count` | function | [include/flashvm/stage_video.h:55](../include/flashvm/stage_video.h#L55) |
++| `fvm_stage_video_info` | function | [include/flashvm/stage_video.h:79](../include/flashvm/stage_video.h#L79) |
++| `fvm_stage_video_place` | function | [include/flashvm/stage_video.h:71](../include/flashvm/stage_video.h#L71) |
++<!-- source-links:end -->
+diff --git a/flashVM/doc/AVM2_STAGE_VIDEO_EVENTS.md b/flashVM/doc/AVM2_STAGE_VIDEO_EVENTS.md
+new file mode 100644
+index 000000000..4052ba5c3
+--- /dev/null
++++ b/flashVM/doc/AVM2_STAGE_VIDEO_EVENTS.md
+@@ -0,0 +1,72 @@
++# StageVideo owner notifications (FP10.2)
++
++[Русский](AVM2_STAGE_VIDEO_EVENTS.ru.md) · [StageVideo](AVM2_STAGE_VIDEO.md) · [Example](../examples/actionscript/swf11_stage_video_events/README.md)
++
++Use StageVideoAvailabilityEvent.STAGE_VIDEO_AVAILABILITY on Stage and
++StageVideoEvent.RENDER_STATE on a plane. Both event classes are Event-derived
++native payloads shared by interpreter and JIT: constructor, nullable String
++defaults, read-only properties, clone, formatting and the ordinary
++EventDispatcher listener/target machinery. Class names and constants follow
++the FP10.2 gate used by StageVideo.
++
++| Event | Published value |
++| --- | --- |
++| stageVideoAvailability | StageVideoAvailability.AVAILABLE if the host declares at least one plane, UNAVAILABLE otherwise. |
++| renderState | StageVideoEvent.RENDER_STATUS_SOFTWARE when the attached source has a presented CPU RGBA picture; RENDER_STATUS_UNAVAILABLE without a picture. |
++| colorSpace | null: the RGBA snapshot alone does not establish source colorimetry. |
++
++RENDER_STATUS_ACCELERATED is a recognized constant, never emitted for this
++CPU renderer. Driver, reason, codecInfo and hardware/device-specific AIR
++extensions are not covered here. The exact Flash notification schedule is
++not claimed.
++
++## Owner thread and timing
++
++No script is entered by the decoder or by configuration/placement/attachment
++C functions. The existing [fvm_avm1_poll_connections](../include/flashvm/avm1_connections.h#L51)
++safe point delivers events after native media polling, even when there are
++no active connections. Normal host advancement already uses that path.
++The first notification is delivered on the active admitted movie's Stage,
++if it exists; changes are coalesced by the last reported state. Unused planes
++without an attachment or previous render notification are silent. Repeated
++identical states do not send duplicate events.
++
++A callback is invoked only after consuming its state, so nested configuration
++does not recursively deliver an event. Removed planes are retired, not
++retained for notifications about reused slots. The active Stage and target
++are rooted throughout callbacks, and host slots are re-read afterward.
++The owner poll respects the existing paused and dispatch guards.
++
++## Test
++
++```sh
++cmake --build . --target flashvm_tests_avm2_stage_video_events
++ctest -V -R '^flashvm_tests_avm2_stage_video_events$'
++```
++
++The generated movie subscribes before the first owner cycle. The test
++supplies a real ScreenVideo FLV through existing transport, checks event
++targets, clone/constants/defaults, 1×1 presented dimensions, detach and
++cached reattach, GC, lost/regained availability, no-op/repeated polls and
++profile rejection. The document source is compiled in both ASC modes for
++SWF 9–12; the host checks six profiles, 0/2 plane declarations and both
++execution modes, for 192 cases. Supported JIT must enter native code without
++fallback. No SWF or FLV is checked in.
++
++Implementation: [state](../src/core/stage_video.hpp),
++[owner poll](../src/avm2/stage_video_events.cpp),
++[typed payloads](../src/avm2/payload_events.cpp),
++[connection safe point](../src/standard/connection/connections.cpp),
++[test](../tests/avm2_stage_video_events.cpp).
++
++<!-- source-links:start -->
++## Исходники / Source declarations
++
++Ссылки ведут к объявлениям/определениям в текущем дереве исходников;
++номера строк обновляются скриптом `scripts/link_documentation_sources.py`.
++Source line links describe the current checkout, including in historical notes.
++
++| Символ / Symbol | Вид / Kind | Исходник / Source |
++| --- | --- | --- |
++| `fvm_avm1_poll_connections` | function | [include/flashvm/avm1_connections.h:51](../include/flashvm/avm1_connections.h#L51) |
++<!-- source-links:end -->
+diff --git a/flashVM/doc/AVM2_STAGE_VIDEO_EVENTS.ru.md b/flashVM/doc/AVM2_STAGE_VIDEO_EVENTS.ru.md
+new file mode 100644
+index 000000000..93a5e86b0
+--- /dev/null
++++ b/flashVM/doc/AVM2_STAGE_VIDEO_EVENTS.ru.md
+@@ -0,0 +1,72 @@
++# Уведомления владельца StageVideo (FP10.2)
++
++[English](AVM2_STAGE_VIDEO_EVENTS.md) · [StageVideo](AVM2_STAGE_VIDEO.ru.md) · [Пример](../examples/actionscript/swf11_stage_video_events/README.ru.md)
++
++Использовать StageVideoAvailabilityEvent.STAGE_VIDEO_AVAILABILITY на Stage
++и StageVideoEvent.RENDER_STATE на плоскости. Оба класса — нативные
++типизированные события, наследующие Event и общие для интерпретатора/JIT:
++конструктор, значения String по умолчанию null, поля только для чтения,
++clone, форматирование и обычный механизм подписок/целей EventDispatcher.
++Классы и константы подчиняются допуску FP10.2, как StageVideo.
++
++| Событие | Публикуемое значение |
++| --- | --- |
++| stageVideoAvailability | StageVideoAvailability.AVAILABLE при наличии хотя бы одной объявленной плоскости, иначе UNAVAILABLE. |
++| renderState | StageVideoEvent.RENDER_STATUS_SOFTWARE при наличии представленного кадра CPU RGBA; RENDER_STATUS_UNAVAILABLE без кадра. |
++| colorSpace | null: один снимок RGBA не определяет цветовое пространство источника. |
++
++RENDER_STATUS_ACCELERATED — распознаваемая константа, никогда не выдаётся
++для этого CPU-рендерера. driver, reason, codecInfo и расширения AIR для
++конкретных устройств здесь не реализованы. Точный исторический порядок
++уведомлений Flash не заявлен.
++
++## Поток владельца и тайминг
++
++Декодер и C-функции конфигурации, позиции, привязки не входят в скрипт.
++Штатная безопасная точка [fvm_avm1_poll_connections](../include/flashvm/avm1_connections.h#L51)
++доставляет события после опроса медиа даже при отсутствии соединений.
++Обычный цикл хоста уже использует этот путь.
++Первое уведомление поступает в Stage текущего допущенного фильма, если
++она существует; изменения группируются по последнему сообщённому состоянию.
++Неиспользованные плоскости без привязки и прежнего события вывода молчат.
++Повтор одинакового состояния не порождает дубликатов.
++
++Состояние учитывается до вызова обработчика, поэтому вложенная
++перенастройка не вызывает рекурсивную доставку. Удалённые плоскости
++выводятся из действия, а не удерживаются ради уведомлений о новых слотах.
++Текущая Stage и цель удерживаются GC во время обработчиков, после которых
++слоты хоста перечитываются. Опрос соблюдает штатную паузу и защиту доставки.
++
++## Проверка
++
++```sh
++cmake --build . --target flashvm_tests_avm2_stage_video_events
++ctest -V -R '^flashvm_tests_avm2_stage_video_events$'
++```
++
++Фильм из исходников подписывается перед первым циклом владельца.
++Тест подаёт реальный FLV ScreenVideo штатным транспортом, проверяет
++цели событий, clone/константы/значения по умолчанию, размеры показанного
++кадра 1×1, отвязку и повторную привязку к кэшу, GC, потерю и восстановление
++доступности, повторные опросы без изменений и отказ по профилю.
++Два режима ASC, SWF 9–12, шесть профилей, конфигурации 0/2 плоскости и два
++движка дают 192 случая. При наличии JIT требуются нативные входы без fallback.
++SWF и FLV в Git не добавляются.
++
++Реализация: [состояние](../src/core/stage_video.hpp),
++[опрос владельца](../src/avm2/stage_video_events.cpp),
++[типизированные данные](../src/avm2/payload_events.cpp),
++[безопасная точка соединений](../src/standard/connection/connections.cpp),
++[тест](../tests/avm2_stage_video_events.cpp).
++
++<!-- source-links:start -->
++## Исходники / Source declarations
++
++Ссылки ведут к объявлениям/определениям в текущем дереве исходников;
++номера строк обновляются скриптом `scripts/link_documentation_sources.py`.
++Source line links describe the current checkout, including in historical notes.
++
++| Символ / Symbol | Вид / Kind | Исходник / Source |
++| --- | --- | --- |
++| `fvm_avm1_poll_connections` | function | [include/flashvm/avm1_connections.h:51](../include/flashvm/avm1_connections.h#L51) |
 +<!-- source-links:end -->
 diff --git a/flashVM/doc/FLV_AVC_PLAYBACK.md b/flashVM/doc/FLV_AVC_PLAYBACK.md
-index 4010543e9..816b6863f 100644
+index 4010543e9..597d49261 100644
 --- a/flashVM/doc/FLV_AVC_PLAYBACK.md
 +++ b/flashVM/doc/FLV_AVC_PLAYBACK.md
-@@ -76,3 +76,5 @@ uses system FFmpeg only for encoding the fixture; the VM uses its pinned
+@@ -76,3 +76,4 @@ uses system FFmpeg only for encoding the fixture; the VM uses its pinned
  SDK. No media file is committed.
  
  The same AS3 regression copies the final presented AVC picture from two [native StageVideo planes](STAGE_VIDEO_PLANES.md), sharing one retained source across GC. It checks dimensions and exact RGBA agreement against the decoded source.
-+
-+The [CPU underlay test](FVM_STAGE_VIDEO_COMPOSITE.md) additionally checks ordinary authored foreground graphics over the real AVC picture while an isolated movie raster excludes host planes.
++The same source movie draws an orange rectangle over the real AVC plane; the test checks composed pixels and exclusion from isolated movie rasterization.
 diff --git a/flashVM/doc/FLV_AVC_PLAYBACK.ru.md b/flashVM/doc/FLV_AVC_PLAYBACK.ru.md
-index 175ad7098..3f3b49d7f 100644
+index 175ad7098..42e78b23c 100644
 --- a/flashVM/doc/FLV_AVC_PLAYBACK.ru.md
 +++ b/flashVM/doc/FLV_AVC_PLAYBACK.ru.md
-@@ -76,3 +76,5 @@ AVC; соответствие профилям проверяется отдел
+@@ -76,3 +76,4 @@ AVC; соответствие профилям проверяется отдел
  Никакие медиафайлы не коммитятся.
  
  Та же AS3-регрессия копирует финальный показанный кадр AVC из двух [нативных плоскостей StageVideo](STAGE_VIDEO_PLANES.ru.md), разделяющих один снимок при GC. Проверяются размеры и совпадение RGBA с декодированным источником.
-+
-+Дополнительно [тест видеослоя CPU](FVM_STAGE_VIDEO_COMPOSITE.ru.md) проверяет обычную авторскую графику поверх реального кадра AVC; изолированный растр фильма не содержит плоскостей хоста.
-diff --git a/flashVM/doc/FVM_STAGE_VIDEO_ATTACH.md b/flashVM/doc/FVM_STAGE_VIDEO_ATTACH.md
-index 6f26e073c..aa092c7e7 100644
---- a/flashVM/doc/FVM_STAGE_VIDEO_ATTACH.md
-+++ b/flashVM/doc/FVM_STAGE_VIDEO_ATTACH.md
-@@ -35,5 +35,5 @@ Source line links describe the current checkout, including in historical notes.
- | `FVM_Object` | struct | [src/core/runtime.hpp:232](../src/core/runtime.hpp#L232) |
- | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
- | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |
--| `fvm_stage_video_attach` | function | [include/flashvm/stage_video.h:63](../include/flashvm/stage_video.h#L63) |
-+| `fvm_stage_video_attach` | function | [include/flashvm/stage_video.h:66](../include/flashvm/stage_video.h#L66) |
- <!-- source-links:end -->
-diff --git a/flashVM/doc/FVM_STAGE_VIDEO_ATTACH.ru.md b/flashVM/doc/FVM_STAGE_VIDEO_ATTACH.ru.md
-index aecba4387..a967b56d8 100644
---- a/flashVM/doc/FVM_STAGE_VIDEO_ATTACH.ru.md
-+++ b/flashVM/doc/FVM_STAGE_VIDEO_ATTACH.ru.md
-@@ -35,5 +35,5 @@ Source line links describe the current checkout, including in historical notes.
- | `FVM_Object` | struct | [src/core/runtime.hpp:232](../src/core/runtime.hpp#L232) |
- | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
- | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |
--| `fvm_stage_video_attach` | function | [include/flashvm/stage_video.h:63](../include/flashvm/stage_video.h#L63) |
-+| `fvm_stage_video_attach` | function | [include/flashvm/stage_video.h:66](../include/flashvm/stage_video.h#L66) |
- <!-- source-links:end -->
-diff --git a/flashVM/doc/FVM_STAGE_VIDEO_COMPOSITE.md b/flashVM/doc/FVM_STAGE_VIDEO_COMPOSITE.md
-new file mode 100644
-index 000000000..729c81895
---- /dev/null
-+++ b/flashVM/doc/FVM_STAGE_VIDEO_COMPOSITE.md
-@@ -0,0 +1,70 @@
-+# fvm_stage_video_composite
-+
-+[Русский](FVM_STAGE_VIDEO_COMPOSITE.ru.md) · [Guide](STAGE_VIDEO_PLANES.md) · [C90 tutorial](../examples/embedding/stage_video/README.md)
-+
-+```c
-+#include "flashvm/stage_video.h"
-+FVM_Result fvm_stage_video_composite(FVM_Context *context,
-+    FVM_RasterSurface *target, const FVM_Affine *view);
-+```
-+
-+Compose the native video underlay from retained, presented NetStream frames.
-+Call after clearing the stage background and before rendering the ordinary
-+display list, using exactly the same host viewport transform for both passes.
-+Planes are drawn by increasing depth, then increasing plane index. Unattached,
-+hidden (zero extent) and failed/absent snapshots contribute no pixels; the
-+result neither clears the background nor modifies any retained source.
-+
-+- context: live owner context. Call synchronously on the owner thread, outside
-+  destruction, GC collection and releasing resources.
-+- target: host-owned straight-alpha RGBA8 surface, nonnull pixels, dimensions
-+  1 through [FVM_STAGE_VIDEO_RASTER_MAX_EXTENT](../include/flashvm/stage_video.h#L16) (4096) and stride at least
-+  width*4. The caller supplies writable storage of stride*height bytes; row
-+  padding remains untouched. Ownership is never transferred.
-+- view: finite invertible affine matrix from logical stage pixels to target
-+  pixels (translation, scaling, rotation and reflection are supported).
-+  Rejects nonfinite or overflowed determinants/inverses before writing.
-+
-+The reference CPU renderer uses half-open rectangle coverage at pixel centres,
-+nearest RGBA sampling and the existing straight-alpha blend. It does not allocate,
-+invoke script, create a device, require a graphics backend or decode media.
-+It is a host presentation operation, not a way for AS3 to extract native
-+plane pixels. NO_GRAPHICS is supported. It makes no hardware/zero-copy claim.
-+
-+**Results:** [FVM_OK](../include/flashvm/flashvm.h#L44) for a valid composition, even without any visible planes;
-+[FVM_INVALID_ARGUMENT](../include/flashvm/flashvm.h#L47) for a bad lifecycle, surface or matrix (target unchanged).
-+Snapshot errors can be examined separately with [fvm_stage_video_info](FVM_STAGE_VIDEO_INFO.md).
-+Extreme finite placement whose forward corners overflow is evaluated using
-+the finite inverse and clipped target; no nonfinite integer conversion.
-+
-+```c
-+FVM_Affine view = {1, 0, 0, 1, 0, 0};
-+/* target already contains the stage background */
-+if (fvm_stage_video_composite(context, target, &view) == FVM_OK)
-+{
-+    /* render the ordinary display list over the same target */
-+}
-+```
-+
-+Implementation: [stage_video_composite.cpp](../src/capi/stage_video_composite.cpp);
-+shared alpha blend: [raster_blit.c](../src/render/raster_blit.c).
-+
-+<!-- source-links:start -->
-+## Исходники / Source declarations
-+
-+Ссылки ведут к объявлениям/определениям в текущем дереве исходников;
-+номера строк обновляются скриптом `scripts/link_documentation_sources.py`.
-+Source line links describe the current checkout, including in historical notes.
-+
-+| Символ / Symbol | Вид / Kind | Исходник / Source |
-+| --- | --- | --- |
-+| `FVM_Affine` | struct | [include/flashvm/path.h:39](../include/flashvm/path.h#L39) |
-+| `FVM_Context` | struct | [src/core/runtime.hpp:379](../src/core/runtime.hpp#L379) |
-+| `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
-+| `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
-+| `FVM_RasterSurface` | struct | [include/flashvm/raster.h:16](../include/flashvm/raster.h#L16) |
-+| `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |
-+| `fvm_stage_video_composite` | function | [include/flashvm/stage_video.h:108](../include/flashvm/stage_video.h#L108) |
-+| `fvm_stage_video_info` | function | [include/flashvm/stage_video.h:81](../include/flashvm/stage_video.h#L81) |
-+| `FVM_STAGE_VIDEO_RASTER_MAX_EXTENT` | macro / define | [include/flashvm/stage_video.h:16](../include/flashvm/stage_video.h#L16) |
-+<!-- source-links:end -->
-diff --git a/flashVM/doc/FVM_STAGE_VIDEO_COMPOSITE.ru.md b/flashVM/doc/FVM_STAGE_VIDEO_COMPOSITE.ru.md
-new file mode 100644
-index 000000000..3a199c1a1
---- /dev/null
-+++ b/flashVM/doc/FVM_STAGE_VIDEO_COMPOSITE.ru.md
-@@ -0,0 +1,73 @@
-+# fvm_stage_video_composite
-+
-+[English](FVM_STAGE_VIDEO_COMPOSITE.md) · [Руководство](STAGE_VIDEO_PLANES.ru.md) · [Урок C90](../examples/embedding/stage_video/README.ru.md)
-+
-+```c
-+#include "flashvm/stage_video.h"
-+FVM_Result fvm_stage_video_composite(FVM_Context *context,
-+    FVM_RasterSurface *target, const FVM_Affine *view);
-+```
-+
-+Скомпоновать нативный видеослой из сохранённых показанных кадров NetStream.
-+Вызывать после очистки фона сцены и перед отрисовкой обычного display list,
-+используя одинаковое преобразование viewport для обоих проходов. Плоскости
-+отрисовываются по возрастанию depth, затем индекса. Непривязанные, скрытые
-+(нулевой размер), отсутствующие или ошибочные снимки не дают пикселей;
-+функция не очищает фон и не изменяет сохранённые источники.
-+
-+- context: живой контекст владельца. Синхронно в потоке владельца вне
-+  разрушения, сбора GC и освобождения ресурсов.
-+- target: растр прямой RGBA8 хоста, ненулевой pixels, размеры от 1 до
-+  [FVM_STAGE_VIDEO_RASTER_MAX_EXTENT](../include/flashvm/stage_video.h#L16) (4096), stride не меньше width*4.
-+  Вызывающий выделяет доступные для записи stride*height байтов; хвосты
-+  строк не меняются. Владение не передаётся.
-+- view: конечная обратимая аффинная матрица из логических пикселей сцены
-+  в пиксели растра (поддержаны сдвиг, масштаб, поворот и отражение).
-+  Неконечный или переполненный определитель/обратная матрица отвергаются
-+  до записи.
-+
-+Эталонный CPU-рендерер использует полуоткрытое покрытие прямоугольника по
-+центрам пикселей, ближайшую выборку RGBA и штатное смешивание прямой альфы.
-+Не выделяет память, не вызывает скрипт, не открывает устройство, не требует
-+графического backend и не декодирует данные. Это операция показа хоста,
-+а не способ чтения пикселей нативного слоя из AS3. Работает с NO_GRAPHICS.
-+Не означает аппаратный или zero-copy вывод.
-+
-+**Результаты:** [FVM_OK](../include/flashvm/flashvm.h#L44) для корректной композиции, даже без видимых плоскостей;
-+[FVM_INVALID_ARGUMENT](../include/flashvm/flashvm.h#L47) при неверной фазе, растре или матрице (target не меняется).
-+Ошибки снимков читаются отдельно через [fvm_stage_video_info](FVM_STAGE_VIDEO_INFO.ru.md).
-+Если прямое преобразование углов огромной конечной области переполнено,
-+выполняется проверка конечным обратным преобразованием в отсечённом растре;
-+неконечные значения не преобразуются в целые.
-+
-+```c
-+FVM_Affine view = {1, 0, 0, 1, 0, 0};
-+/* target уже содержит фон сцены */
-+if (fvm_stage_video_composite(context, target, &view) == FVM_OK)
-+{
-+    /* обычный список сцены рисуется поверх того же target */
-+}
-+```
-+
-+Реализация: [stage_video_composite.cpp](../src/capi/stage_video_composite.cpp);
-+общее смешивание: [raster_blit.c](../src/render/raster_blit.c).
-+
-+<!-- source-links:start -->
-+## Исходники / Source declarations
-+
-+Ссылки ведут к объявлениям/определениям в текущем дереве исходников;
-+номера строк обновляются скриптом `scripts/link_documentation_sources.py`.
-+Source line links describe the current checkout, including in historical notes.
-+
-+| Символ / Symbol | Вид / Kind | Исходник / Source |
-+| --- | --- | --- |
-+| `FVM_Affine` | struct | [include/flashvm/path.h:39](../include/flashvm/path.h#L39) |
-+| `FVM_Context` | struct | [src/core/runtime.hpp:379](../src/core/runtime.hpp#L379) |
-+| `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
-+| `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
-+| `FVM_RasterSurface` | struct | [include/flashvm/raster.h:16](../include/flashvm/raster.h#L16) |
-+| `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |
-+| `fvm_stage_video_composite` | function | [include/flashvm/stage_video.h:108](../include/flashvm/stage_video.h#L108) |
-+| `fvm_stage_video_info` | function | [include/flashvm/stage_video.h:81](../include/flashvm/stage_video.h#L81) |
-+| `FVM_STAGE_VIDEO_RASTER_MAX_EXTENT` | macro / define | [include/flashvm/stage_video.h:16](../include/flashvm/stage_video.h#L16) |
-+<!-- source-links:end -->
-diff --git a/flashVM/doc/FVM_STAGE_VIDEO_CONFIGURE.md b/flashVM/doc/FVM_STAGE_VIDEO_CONFIGURE.md
-index d61ac4d25..fb4af607f 100644
---- a/flashVM/doc/FVM_STAGE_VIDEO_CONFIGURE.md
-+++ b/flashVM/doc/FVM_STAGE_VIDEO_CONFIGURE.md
-@@ -7,7 +7,7 @@
- FVM_Result fvm_stage_video_configure(FVM_Context *context, unsigned int count);
- ```
- 
--Select how many video planes this presentation host manages. count ranges from 0 to [FVM_STAGE_VIDEO_MAX_PLANES](../include/flashvm/stage_video.h#L13) (4); the default is 0. No native device is implied. Reducing the count detaches removed higher-index planes, frees their last source snapshots and releases their GC roots. Increasing preserves existing planes and creates detached, hidden slots. An unchanged count is a no-op. A changed count requests a redraw.
-+Select how many video planes this presentation host manages. count ranges from 0 to [FVM_STAGE_VIDEO_MAX_PLANES](../include/flashvm/stage_video.h#L15) (4); the default is 0. No native device is implied. Reducing the count detaches removed higher-index planes, frees their last source snapshots and releases their GC roots. Increasing preserves existing planes and creates detached, hidden slots. An unchanged count is a no-op. A changed count requests a redraw.
- 
- context is a live VM context. Owner thread only, outside collection, resource release or destruction. Synchronous, without waiting for a device or calling script. Include flashvm/stage_video.h and link FlashVM.
- 
-@@ -32,6 +32,6 @@ Source line links describe the current checkout, including in historical notes.
- | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
- | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
- | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |
--| `fvm_stage_video_configure` | function | [include/flashvm/stage_video.h:49](../include/flashvm/stage_video.h#L49) |
--| `FVM_STAGE_VIDEO_MAX_PLANES` | macro / define | [include/flashvm/stage_video.h:13](../include/flashvm/stage_video.h#L13) |
-+| `fvm_stage_video_configure` | function | [include/flashvm/stage_video.h:52](../include/flashvm/stage_video.h#L52) |
-+| `FVM_STAGE_VIDEO_MAX_PLANES` | macro / define | [include/flashvm/stage_video.h:15](../include/flashvm/stage_video.h#L15) |
- <!-- source-links:end -->
-diff --git a/flashVM/doc/FVM_STAGE_VIDEO_CONFIGURE.ru.md b/flashVM/doc/FVM_STAGE_VIDEO_CONFIGURE.ru.md
-index 3256d478e..4b9d40d20 100644
---- a/flashVM/doc/FVM_STAGE_VIDEO_CONFIGURE.ru.md
-+++ b/flashVM/doc/FVM_STAGE_VIDEO_CONFIGURE.ru.md
-@@ -7,7 +7,7 @@
- FVM_Result fvm_stage_video_configure(FVM_Context *context, unsigned int count);
- ```
- 
--Задать число видеоплоскостей данного хоста. count от 0 до [FVM_STAGE_VIDEO_MAX_PLANES](../include/flashvm/stage_video.h#L13) (4), начально 0. Это не декларация устройства. Уменьшение отвязывает старшие плоскости, освобождает последние снимки и корни GC. Увеличение сохраняет существующие и создаёт пустые скрытые слоты. Прежнее число — без изменений. При изменении запрашивается перерисовка.
-+Задать число видеоплоскостей данного хоста. count от 0 до [FVM_STAGE_VIDEO_MAX_PLANES](../include/flashvm/stage_video.h#L15) (4), начально 0. Это не декларация устройства. Уменьшение отвязывает старшие плоскости, освобождает последние снимки и корни GC. Увеличение сохраняет существующие и создаёт пустые скрытые слоты. Прежнее число — без изменений. При изменении запрашивается перерисовка.
- 
- context — живой контекст VM. Только поток владельца; вне сбора, освобождения и завершения. Синхронно, без ожидания устройства и вызовов скрипта. Подключить flashvm/stage_video.h и связать с FlashVM.
- 
-@@ -32,6 +32,6 @@ Source line links describe the current checkout, including in historical notes.
- | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
- | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
- | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |
--| `fvm_stage_video_configure` | function | [include/flashvm/stage_video.h:49](../include/flashvm/stage_video.h#L49) |
--| `FVM_STAGE_VIDEO_MAX_PLANES` | macro / define | [include/flashvm/stage_video.h:13](../include/flashvm/stage_video.h#L13) |
-+| `fvm_stage_video_configure` | function | [include/flashvm/stage_video.h:52](../include/flashvm/stage_video.h#L52) |
-+| `FVM_STAGE_VIDEO_MAX_PLANES` | macro / define | [include/flashvm/stage_video.h:15](../include/flashvm/stage_video.h#L15) |
- <!-- source-links:end -->
-diff --git a/flashVM/doc/FVM_STAGE_VIDEO_COPY.md b/flashVM/doc/FVM_STAGE_VIDEO_COPY.md
-index 2d8374776..6b32c1791 100644
---- a/flashVM/doc/FVM_STAGE_VIDEO_COPY.md
-+++ b/flashVM/doc/FVM_STAGE_VIDEO_COPY.md
-@@ -35,5 +35,5 @@ Source line links describe the current checkout, including in historical notes.
- | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
- | `FVM_OUT_OF_MEMORY` | enum constant | [include/flashvm/flashvm.h:46](../include/flashvm/flashvm.h#L46) |
- | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |
--| `fvm_stage_video_copy` | function | [include/flashvm/stage_video.h:89](../include/flashvm/stage_video.h#L89) |
-+| `fvm_stage_video_copy` | function | [include/flashvm/stage_video.h:92](../include/flashvm/stage_video.h#L92) |
- <!-- source-links:end -->
-diff --git a/flashVM/doc/FVM_STAGE_VIDEO_COPY.ru.md b/flashVM/doc/FVM_STAGE_VIDEO_COPY.ru.md
-index 21f889607..917120f97 100644
---- a/flashVM/doc/FVM_STAGE_VIDEO_COPY.ru.md
-+++ b/flashVM/doc/FVM_STAGE_VIDEO_COPY.ru.md
-@@ -35,5 +35,5 @@ Source line links describe the current checkout, including in historical notes.
- | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
- | `FVM_OUT_OF_MEMORY` | enum constant | [include/flashvm/flashvm.h:46](../include/flashvm/flashvm.h#L46) |
- | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |
--| `fvm_stage_video_copy` | function | [include/flashvm/stage_video.h:89](../include/flashvm/stage_video.h#L89) |
-+| `fvm_stage_video_copy` | function | [include/flashvm/stage_video.h:92](../include/flashvm/stage_video.h#L92) |
- <!-- source-links:end -->
-diff --git a/flashVM/doc/FVM_STAGE_VIDEO_COUNT.md b/flashVM/doc/FVM_STAGE_VIDEO_COUNT.md
-index 1777514fe..e953724d6 100644
---- a/flashVM/doc/FVM_STAGE_VIDEO_COUNT.md
-+++ b/flashVM/doc/FVM_STAGE_VIDEO_COUNT.md
-@@ -33,5 +33,5 @@ Source line links describe the current checkout, including in historical notes.
- | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
- | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
- | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |
--| `fvm_stage_video_count` | function | [include/flashvm/stage_video.h:54](../include/flashvm/stage_video.h#L54) |
-+| `fvm_stage_video_count` | function | [include/flashvm/stage_video.h:57](../include/flashvm/stage_video.h#L57) |
- <!-- source-links:end -->
-diff --git a/flashVM/doc/FVM_STAGE_VIDEO_COUNT.ru.md b/flashVM/doc/FVM_STAGE_VIDEO_COUNT.ru.md
-index 63b2a5307..6ba6711ce 100644
---- a/flashVM/doc/FVM_STAGE_VIDEO_COUNT.ru.md
-+++ b/flashVM/doc/FVM_STAGE_VIDEO_COUNT.ru.md
-@@ -33,5 +33,5 @@ Source line links describe the current checkout, including in historical notes.
- | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
- | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
- | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |
--| `fvm_stage_video_count` | function | [include/flashvm/stage_video.h:54](../include/flashvm/stage_video.h#L54) |
-+| `fvm_stage_video_count` | function | [include/flashvm/stage_video.h:57](../include/flashvm/stage_video.h#L57) |
- <!-- source-links:end -->
-diff --git a/flashVM/doc/FVM_STAGE_VIDEO_INFO.md b/flashVM/doc/FVM_STAGE_VIDEO_INFO.md
-index 275e2c863..f130b9325 100644
---- a/flashVM/doc/FVM_STAGE_VIDEO_INFO.md
-+++ b/flashVM/doc/FVM_STAGE_VIDEO_INFO.md
-@@ -37,6 +37,6 @@ Source line links describe the current checkout, including in historical notes.
- | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
- | `FVM_OUT_OF_MEMORY` | enum constant | [include/flashvm/flashvm.h:46](../include/flashvm/flashvm.h#L46) |
- | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |
--| `fvm_stage_video_info` | function | [include/flashvm/stage_video.h:78](../include/flashvm/stage_video.h#L78) |
--| `FVM_StageVideoInfo` | struct | [include/flashvm/stage_video.h:30](../include/flashvm/stage_video.h#L30) |
-+| `fvm_stage_video_info` | function | [include/flashvm/stage_video.h:81](../include/flashvm/stage_video.h#L81) |
-+| `FVM_StageVideoInfo` | struct | [include/flashvm/stage_video.h:33](../include/flashvm/stage_video.h#L33) |
- <!-- source-links:end -->
-diff --git a/flashVM/doc/FVM_STAGE_VIDEO_INFO.ru.md b/flashVM/doc/FVM_STAGE_VIDEO_INFO.ru.md
-index a986a272c..ef2082bde 100644
---- a/flashVM/doc/FVM_STAGE_VIDEO_INFO.ru.md
-+++ b/flashVM/doc/FVM_STAGE_VIDEO_INFO.ru.md
-@@ -37,6 +37,6 @@ Source line links describe the current checkout, including in historical notes.
- | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
- | `FVM_OUT_OF_MEMORY` | enum constant | [include/flashvm/flashvm.h:46](../include/flashvm/flashvm.h#L46) |
- | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |
--| `fvm_stage_video_info` | function | [include/flashvm/stage_video.h:78](../include/flashvm/stage_video.h#L78) |
--| `FVM_StageVideoInfo` | struct | [include/flashvm/stage_video.h:30](../include/flashvm/stage_video.h#L30) |
-+| `fvm_stage_video_info` | function | [include/flashvm/stage_video.h:81](../include/flashvm/stage_video.h#L81) |
-+| `FVM_StageVideoInfo` | struct | [include/flashvm/stage_video.h:33](../include/flashvm/stage_video.h#L33) |
- <!-- source-links:end -->
-diff --git a/flashVM/doc/FVM_STAGE_VIDEO_PLACE.md b/flashVM/doc/FVM_STAGE_VIDEO_PLACE.md
-index 1dda6b51a..2410ac155 100644
---- a/flashVM/doc/FVM_STAGE_VIDEO_PLACE.md
-+++ b/flashVM/doc/FVM_STAGE_VIDEO_PLACE.md
-@@ -33,6 +33,6 @@ Source line links describe the current checkout, including in historical notes.
- | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
- | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
- | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |
--| `fvm_stage_video_place` | function | [include/flashvm/stage_video.h:70](../include/flashvm/stage_video.h#L70) |
--| `FVM_StageVideoPlacement` | struct | [include/flashvm/stage_video.h:19](../include/flashvm/stage_video.h#L19) |
-+| `fvm_stage_video_place` | function | [include/flashvm/stage_video.h:73](../include/flashvm/stage_video.h#L73) |
-+| `FVM_StageVideoPlacement` | struct | [include/flashvm/stage_video.h:22](../include/flashvm/stage_video.h#L22) |
- <!-- source-links:end -->
-diff --git a/flashVM/doc/FVM_STAGE_VIDEO_PLACE.ru.md b/flashVM/doc/FVM_STAGE_VIDEO_PLACE.ru.md
-index 17a869c34..c9a118bcc 100644
---- a/flashVM/doc/FVM_STAGE_VIDEO_PLACE.ru.md
-+++ b/flashVM/doc/FVM_STAGE_VIDEO_PLACE.ru.md
-@@ -33,6 +33,6 @@ Source line links describe the current checkout, including in historical notes.
- | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
- | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
- | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |
--| `fvm_stage_video_place` | function | [include/flashvm/stage_video.h:70](../include/flashvm/stage_video.h#L70) |
--| `FVM_StageVideoPlacement` | struct | [include/flashvm/stage_video.h:19](../include/flashvm/stage_video.h#L19) |
-+| `fvm_stage_video_place` | function | [include/flashvm/stage_video.h:73](../include/flashvm/stage_video.h#L73) |
-+| `FVM_StageVideoPlacement` | struct | [include/flashvm/stage_video.h:22](../include/flashvm/stage_video.h#L22) |
- <!-- source-links:end -->
++Тот же исходный фильм рисует оранжевый прямоугольник поверх реального AVC-слоя; тест проверяет pixel композиции и отсутствие видеослоя в изолированном растре фильма.
 diff --git a/flashVM/doc/STAGE_VIDEO_PLANES.md b/flashVM/doc/STAGE_VIDEO_PLANES.md
-index 508870e51..d83210a25 100644
+index 9533889c2..8d0d80907 100644
 --- a/flashVM/doc/STAGE_VIDEO_PLANES.md
 +++ b/flashVM/doc/STAGE_VIDEO_PLANES.md
-@@ -6,8 +6,7 @@ A video plane is a separate host presentation target for an existing NetStream,
- not a new decoder and not an ordinary display-list Video. A host may use it
+@@ -7,7 +7,7 @@ not a new decoder and not an ordinary display-list Video. A host may use it
  to show video underneath UI, or forward a revisioned picture to a remote
  compositor. This checkpoint supplies the common native ownership and timing
--path for that work. The historical AS3 StageVideo class, its availability
--events and final stage composition are not exposed yet.
-+path for that work. The CPU underlay compositor supplies stage composition and [AS3 StageVideo](AVM2_STAGE_VIDEO.md); availability events are pending.
+ path for that work. CPU composition now places the snapshots under the normal display list.
+-The historical AS3 StageVideo class and availability events are not exposed yet.
++[AS3 StageVideo](AVM2_STAGE_VIDEO.md) and [events](AVM2_STAGE_VIDEO_EVENTS.md) reuse this native path.
  
  The decoder and playback clock remain the existing NetStream pipeline.
  When a frame is actually presented (including the existing cadence, seek and
-@@ -40,6 +39,7 @@ collection and resource release. None calls script or a platform renderer.
- | [fvm_stage_video_place](FVM_STAGE_VIDEO_PLACE.md) | Set logical destination geometry. |
- | [fvm_stage_video_info](FVM_STAGE_VIDEO_INFO.md) | Read a copied descriptor, including frame error and revision. |
- | [fvm_stage_video_copy](FVM_STAGE_VIDEO_COPY.md) | Copy exact current-revision pixels to native host storage. |
-+| [fvm_stage_video_composite](FVM_STAGE_VIDEO_COMPOSITE.md) | Draw CPU underlays into a host raster before the display list. |
+@@ -66,8 +66,8 @@ straight-alpha source-over and stable ascending depth/index order.
+ Translation, resize, rotation, shear and clipping do not change the stored
+ placement. Missing or failed frames are skipped. The call neither clears
+ nor allocates destination pixels and never invokes guest code.
+-Hardware planes, guest StageVideo, camera attachment and detached recording
+-replay are not implied. Plane capacity remains explicitly configured by the host.
++Hardware planes, camera attachment and detached recording
++replay are not implied. Plane capacity remains explicitly configured by the host. The SDL and offscreen player declare four CPU planes before movie construction.
  
- Host read flow: query the descriptor, skip detached/hidden/absent pictures,
- allocate a buffer of frame_bytes, then copy using its revision. Check every
-@@ -54,6 +54,8 @@ If capture exceeds this limit or allocation fails, the plane reports
- continue. Invalid decoder output reports [FVM_ERROR](../include/flashvm/flashvm.h#L45). Host redraw requests
- coalesce through the existing Stage update flag.
- 
-+Call [fvm_stage_video_composite](../include/flashvm/stage_video.h#L108) after clearing the stage background and before [fvm_movieclip_render_view](../include/flashvm/movieclip.h#L189) with the same viewport. The SDL player reserves four CPU planes before movie construction and uses this two-pass path for visible and offscreen windows. Scaling, reflection, rotation, clipping, zero-size hiding and depth/index order are exercised. Host-only video is deliberately excluded from isolated movie rendering and AS3 pixel extraction. The CPU reference uses nearest-neighbour sampling; not hardware acceleration.
-+
  ## Verification
  
- Build and run out of tree with tests and examples enabled:
-@@ -86,11 +88,13 @@ Source line links describe the current checkout, including in historical notes.
- | Символ / Symbol | Вид / Kind | Исходник / Source |
- | --- | --- | --- |
- | `FVM_ERROR` | enum constant | [include/flashvm/flashvm.h:45](../include/flashvm/flashvm.h#L45) |
-+| `fvm_movieclip_render_view` | function | [include/flashvm/movieclip.h:189](../include/flashvm/movieclip.h#L189) |
- | `FVM_OUT_OF_MEMORY` | enum constant | [include/flashvm/flashvm.h:46](../include/flashvm/flashvm.h#L46) |
--| `fvm_stage_video_attach` | function | [include/flashvm/stage_video.h:63](../include/flashvm/stage_video.h#L63) |
--| `fvm_stage_video_configure` | function | [include/flashvm/stage_video.h:49](../include/flashvm/stage_video.h#L49) |
--| `fvm_stage_video_copy` | function | [include/flashvm/stage_video.h:89](../include/flashvm/stage_video.h#L89) |
--| `fvm_stage_video_count` | function | [include/flashvm/stage_video.h:54](../include/flashvm/stage_video.h#L54) |
--| `fvm_stage_video_info` | function | [include/flashvm/stage_video.h:78](../include/flashvm/stage_video.h#L78) |
--| `fvm_stage_video_place` | function | [include/flashvm/stage_video.h:70](../include/flashvm/stage_video.h#L70) |
-+| `fvm_stage_video_attach` | function | [include/flashvm/stage_video.h:66](../include/flashvm/stage_video.h#L66) |
-+| `fvm_stage_video_composite` | function | [include/flashvm/stage_video.h:108](../include/flashvm/stage_video.h#L108) |
-+| `fvm_stage_video_configure` | function | [include/flashvm/stage_video.h:52](../include/flashvm/stage_video.h#L52) |
-+| `fvm_stage_video_copy` | function | [include/flashvm/stage_video.h:92](../include/flashvm/stage_video.h#L92) |
-+| `fvm_stage_video_count` | function | [include/flashvm/stage_video.h:57](../include/flashvm/stage_video.h#L57) |
-+| `fvm_stage_video_info` | function | [include/flashvm/stage_video.h:81](../include/flashvm/stage_video.h#L81) |
-+| `fvm_stage_video_place` | function | [include/flashvm/stage_video.h:73](../include/flashvm/stage_video.h#L73) |
- <!-- source-links:end -->
 diff --git a/flashVM/doc/STAGE_VIDEO_PLANES.ru.md b/flashVM/doc/STAGE_VIDEO_PLANES.ru.md
-index 198015f3d..7840e862e 100644
+index ddeab4d8b..c9db4d4fb 100644
 --- a/flashVM/doc/STAGE_VIDEO_PLANES.ru.md
 +++ b/flashVM/doc/STAGE_VIDEO_PLANES.ru.md
-@@ -6,8 +6,7 @@
- а не новый декодер и не обычный Video в списке отображения. Хост сможет
+@@ -7,7 +7,7 @@
  показывать видео за интерфейсом или отправлять снимок с revision удалённому
  композитору. Эта серия даёт общее нативное владение и тайминг для такой
--работы. Исторический класс AS3 StageVideo, его события доступности и итоговая
--композиция со сценой пока не открыты.
-+работы. Доступны программная композиция под сценой и [класс AS3 StageVideo](AVM2_STAGE_VIDEO.ru.md); события доступности пока не реализованы.
+ работы. CPU-композиция теперь размещает снимки под обычным display list.
+-Исторический класс AS3 StageVideo и события доступности пока не открыты.
++[Класс AS3 StageVideo](AVM2_STAGE_VIDEO.ru.md) и [события](AVM2_STAGE_VIDEO_EVENTS.ru.md) используют этот же API.
  
  Декодер и часы — существующий тракт NetStream. В момент фактического
  вывода (с учётом периодичности, seek и выбора дорожки) источник копирует
-@@ -40,6 +39,7 @@ RGBA8 один раз, даже когда его используют неск
- | [fvm_stage_video_place](FVM_STAGE_VIDEO_PLACE.ru.md) | Логическая область вывода. |
- | [fvm_stage_video_info](FVM_STAGE_VIDEO_INFO.ru.md) | Копия описателя, включая ошибку кадра и revision. |
- | [fvm_stage_video_copy](FVM_STAGE_VIDEO_COPY.ru.md) | Копия пикселей текущего revision в память хоста. |
-+| [fvm_stage_video_composite](FVM_STAGE_VIDEO_COMPOSITE.ru.md) | Наложить видеослой CPU на растр хоста до списка сцены. |
+@@ -65,7 +65,7 @@ source-over с прямой альфой, устойчивый порядок п
+ Перенос, изменение размера, поворот, скос и отсечение не изменяют сохранённое
+ положение. Отсутствующие и ошибочные кадры пропускаются. Функция не очищает
+ и не выделяет растр и не исполняет гостевой код. Аппаратные плоскости,
+-гостевой StageVideo, камера и воспроизведение detached recording пока
++камера и воспроизведение detached recording пока
+ не входят в этот контракт. Число плоскостей явно объявляет хост.
  
- Порядок чтения: запросить описатель, пропустить отвязанные/скрытые/пустые,
- выделить frame_bytes и копировать с revision. Проверять каждый результат.
-@@ -53,6 +53,8 @@ RGBA8 один раз, даже когда его используют неск
- старый кадр; обычные Video продолжают работу. Некорректный результат
- декодера — [FVM_ERROR](../include/flashvm/flashvm.h#L45). Запросы перерисовки объединяет прежний флаг Stage.
- 
-+Вызвать [fvm_stage_video_composite](../include/flashvm/stage_video.h#L108) после очистки фона и перед [fvm_movieclip_render_view](../include/flashvm/movieclip.h#L189) с тем же viewport. SDL-плеер резервирует четыре плоскости CPU до создания фильма и использует двухпроходный путь для обычного окна и offscreen. Проверены масштаб, отражение, поворот, отсечение, скрытие нулевым размером и порядок depth/индекса. Видеослой хоста намеренно отсутствует при изолированной отрисовке фильма и чтении пикселей из AS3. Эталон CPU использует ближайшую выборку, не аппаратное ускорение.
-+
  ## Проверка
- 
- Соберите вне дерева исходников с тестами и примерами:
-@@ -85,11 +87,13 @@ Source line links describe the current checkout, including in historical notes.
- | Символ / Symbol | Вид / Kind | Исходник / Source |
- | --- | --- | --- |
- | `FVM_ERROR` | enum constant | [include/flashvm/flashvm.h:45](../include/flashvm/flashvm.h#L45) |
-+| `fvm_movieclip_render_view` | function | [include/flashvm/movieclip.h:189](../include/flashvm/movieclip.h#L189) |
- | `FVM_OUT_OF_MEMORY` | enum constant | [include/flashvm/flashvm.h:46](../include/flashvm/flashvm.h#L46) |
--| `fvm_stage_video_attach` | function | [include/flashvm/stage_video.h:63](../include/flashvm/stage_video.h#L63) |
--| `fvm_stage_video_configure` | function | [include/flashvm/stage_video.h:49](../include/flashvm/stage_video.h#L49) |
--| `fvm_stage_video_copy` | function | [include/flashvm/stage_video.h:89](../include/flashvm/stage_video.h#L89) |
--| `fvm_stage_video_count` | function | [include/flashvm/stage_video.h:54](../include/flashvm/stage_video.h#L54) |
--| `fvm_stage_video_info` | function | [include/flashvm/stage_video.h:78](../include/flashvm/stage_video.h#L78) |
--| `fvm_stage_video_place` | function | [include/flashvm/stage_video.h:70](../include/flashvm/stage_video.h#L70) |
-+| `fvm_stage_video_attach` | function | [include/flashvm/stage_video.h:66](../include/flashvm/stage_video.h#L66) |
-+| `fvm_stage_video_composite` | function | [include/flashvm/stage_video.h:108](../include/flashvm/stage_video.h#L108) |
-+| `fvm_stage_video_configure` | function | [include/flashvm/stage_video.h:52](../include/flashvm/stage_video.h#L52) |
-+| `fvm_stage_video_copy` | function | [include/flashvm/stage_video.h:92](../include/flashvm/stage_video.h#L92) |
-+| `fvm_stage_video_count` | function | [include/flashvm/stage_video.h:57](../include/flashvm/stage_video.h#L57) |
-+| `fvm_stage_video_info` | function | [include/flashvm/stage_video.h:81](../include/flashvm/stage_video.h#L81) |
-+| `fvm_stage_video_place` | function | [include/flashvm/stage_video.h:73](../include/flashvm/stage_video.h#L73) |
- <!-- source-links:end -->
 diff --git a/flashVM/doc/SWF13_3D_PROGRESS.md b/flashVM/doc/SWF13_3D_PROGRESS.md
-index 34648e716..e917c3649 100644
+index 253b23010..a347961a1 100644
 --- a/flashVM/doc/SWF13_3D_PROGRESS.md
 +++ b/flashVM/doc/SWF13_3D_PROGRESS.md
-@@ -4,6 +4,28 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
+@@ -4,6 +4,34 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
  
  [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
  
-+## 0.2650 — R10 · CPU stage-video composition
++## 0.2651 — R10 · StageVideo notifications
 +
-+[Native underlay](FVM_STAGE_VIDEO_COMPOSITE.md) · [C90 tutorial](../examples/embedding/stage_video/README.md).
-+The portable compositor reuses straight-alpha raster blending and the shared
-+affine inverse. It draws presented frames in depth/index order before the
-+ordinary display list, with the exact resized/cropped Stage viewport.
-+Source-built ScreenVideo checks two overlapping sources, viewport transforms,
-+clipping, hidden planes, huge finite placement and invalid-target preservation.
-+The AVC movie also has an authored foreground shape for the two-engine
-+underlay/isolated-raster regression. The SDL and offscreen host opt into the
-+portable CPU planes before movie construction.
++[Contract](AVM2_STAGE_VIDEO_EVENTS.md) · [Tutorial](../examples/actionscript/swf11_stage_video_events/README.md).
++Native StageVideo, stage.stageVideos, exact fixed Vector, stable
++identities, depth/viewPort and attachNetStream reuse the common C API.
++Native StageVideoAvailabilityEvent, StageVideoEvent, StageVideoAvailability
++constants, nullable payloads and shared EventDispatcher subscriptions.
++Delivery occurs after media polling on the owner thread. Software status
++describes a real presented CPU frame, not an accelerated driver.
++The local NO_MEDIA candidate on x86-64 passed 384 source cases
++(192 binding and 192 event cases), including ScreenVideo, lost
++and regained availability/frames, clone, GC, both execution modes and
++native JIT without fallback.
 +
-+[AS3 StageVideo](AVM2_STAGE_VIDEO.md) exposes stage.stageVideos, exact
-+fixed vectors, stable identity, depth, viewPort, videoWidth/videoHeight
-+and attachNetStream through the same C API. Source ASC regression covers 192
-+cases, two host declarations, decoded pixels, GC and movie replacement.
-+Initial compositor CI passed on both architectures; publication stopped
-+because master received 0.2649 AUTO cursor meanwhile. Both series are
-+combined on top of it without rewriting history and require a fresh run.
-+R10 remains open: StageVideo events, camera, pan/zoom/colorSpaces, hardware
-+surfaces, enhanced microphone and physical devices.
++The repeat [CI 52113735886](https://github.com/bhgv/flashVM/actions/runs/52113735886)
++for the 0.2650 candidate passed 12 MEDIA tests and skipped one StageRender
++test without Flex per CPU. Strict verification stopped before desktop/NO_MEDIA
++and publication. This series adds a pinned-ASC source path for the existing
++StageRender/StageFrameRate fixtures while retaining the Flex corpus. The
++master then received an independent 0.2650 compositor (a776f9d84). Its
++implementation and tests are preserved; AS3 bindings, events, SDL/offscreen
++declaration and real AVC regression are transferred on top without force.
++The combined tree is subject to fresh verification.
 +
- ## 0.2649 — R10 · Target-sensitive AVM2 AUTO cursor
++R10 remains open: camera, pan/zoom/colorSpaces, exact historical timing,
++enhanced microphone/AEC and physical devices. Actual accelerated StageVideo
++remains a separate hardware backend task.
++
+ ## 0.2650 — R10 · CPU composition of native StageVideo planes
  
- [Resolver C API](FVM_INPUT_RESOLVE_CURSOR.md) and [SDL presentation](AVM2_CURSOR_SDL.md).
+ [Contract](FVM_STAGE_VIDEO_COMPOSITE.md) · [Native planes](STAGE_VIDEO_PLANES.md).
 diff --git a/flashVM/doc/SWF13_3D_PROGRESS.ru.md b/flashVM/doc/SWF13_3D_PROGRESS.ru.md
-index 0f885a85f..c9c2da085 100644
+index 30c0cf937..50923b18b 100644
 --- a/flashVM/doc/SWF13_3D_PROGRESS.ru.md
 +++ b/flashVM/doc/SWF13_3D_PROGRESS.ru.md
-@@ -4,6 +4,29 @@
+@@ -4,6 +4,34 @@
  
  [English](SWF13_3D_PROGRESS.md) · [Роадмап R01–R55](SWF13_3D_ROADMAP.ru.md)
  
-+## 0.2650 — R10 · Программная композиция StageVideo
++## 0.2651 — R10 · События StageVideo
 +
-+[Нативный видеослой](FVM_STAGE_VIDEO_COMPOSITE.ru.md) · [Урок C90](../examples/embedding/stage_video/README.ru.md).
-+Переносимый композитор использует штатное смешивание прямой альфы и общую
-+обратную аффинную матрицу. Кадры выводятся по depth/индексу перед обычным
-+списком сцены с тем же viewport resize/crop. ScreenVideo из исходников
-+проверяет два перекрывающихся источника, преобразования viewport, отсечение,
-+скрытые плоскости, огромную конечную область и сохранность неверного растра.
-+AVC-ролик содержит авторскую фигуру переднего плана для регрессии видеослоя
-+и изолированного растра на обоих движках. SDL и offscreen объявляют четыре
-+переносимые плоскости CPU до создания фильма.
++[Контракт](AVM2_STAGE_VIDEO_EVENTS.ru.md) · [Урок](../examples/actionscript/swf11_stage_video_events/README.ru.md).
++Нативный класс StageVideo, stage.stageVideos, точный fixed Vector, стабильные
++ссылки, depth/viewPort и attachNetStream используют общий C API.
++Нативные StageVideoAvailabilityEvent и StageVideoEvent, константы
++StageVideoAvailability, nullable данные и общие подписки EventDispatcher.
++Доставка происходит после опроса медиа в потоке владельца. Состояние
++software соответствует реальному представленному кадру CPU, а не аппаратному
++драйверу. В локальном кандидате NO_MEDIA на x86-64 пройдены 384 исходных случая
++(192 привязки и 192 события), включая
++ScreenVideo, потерю/восстановление доступности и кадров, clone, GC,
++оба движка и нативные входы JIT без fallback.
 +
-+Класс [AS3 StageVideo](AVM2_STAGE_VIDEO.ru.md) предоставляет stage.stageVideos,
-+точный фиксированный Vector, устойчивую идентичность, depth, viewPort,
-+videoWidth/videoHeight и attachNetStream через тот же C API.
-+Регрессия из ASC: 192 случая, включая обе конфигурации хоста, реальные
-+декодированные пиксели, GC и замену фильма. Первоначальный CI композитора
-+успешен на обеих архитектурах; публикация остановлена, так как master за
-+это время получил 0.2649 AUTO-курсора. Обе серии объединены поверх него
-+без перезаписи истории и подлежат повторному прогону.
-+R10 открыт: события StageVideo, камера, pan/zoom/colorSpaces, аппаратные
-+поверхности, enhanced microphone и физические устройства.
++Повторный [CI 52113735886](https://github.com/bhgv/flashVM/actions/runs/52113735886)
++кандидата 0.2650: на каждом CPU 12 пройденных MEDIA-тестов и один
++пропущенный StageRender без Flex. Строгая проверка остановила публикацию
++до desktop/NO_MEDIA. В этой серии старые StageRender/StageFrameRate
++переведены на дополнительный источник тестовых фильмов — закреплённый ASC;
++ветка Flex сохранена. Master затем получил независимый композитор 0.2650
++(a776f9d84). Используем его реализацию и тесты; код AS3, события, объявления
++SDL/offscreen и регрессия реального AVC перенесены поверх неё без force.
++Объединённое дерево перепроверяется.
 +
- ## 0.2649 — R10 · AUTO-курсор AVM2 по цели
++R10 открыт: камера, pan/zoom/colorSpaces, точный исторический тайминг,
++enhanced microphone/AEC и физические устройства. Реальное ускорение
++StageVideo остаётся отдельной задачей аппаратного backend.
++
+ ## 0.2650 — R10 · CPU-композиция нативных видеоплоскостей StageVideo
  
- [C API выбора](FVM_INPUT_RESOLVE_CURSOR.ru.md) и [отображение SDL](AVM2_CURSOR_SDL.ru.md).
+ [Контракт](FVM_STAGE_VIDEO_COMPOSITE.ru.md) · [Нативные плоскости](STAGE_VIDEO_PLANES.ru.md).
 diff --git a/flashVM/doc/SWF_HOST_LIMITS.md b/flashVM/doc/SWF_HOST_LIMITS.md
-index 021c181ec..b77d6fdda 100644
+index e1b83fd41..017c656ab 100644
 --- a/flashVM/doc/SWF_HOST_LIMITS.md
 +++ b/flashVM/doc/SWF_HOST_LIMITS.md
-@@ -275,6 +275,8 @@ Use a stable ID, series/commit or run, date, exact attempted operation, observed
- | L192 / 0.2647 | Native color and animated SDL cursors from copied RGBA8; one lease and SDL-clock deadline. | X11/Xvfb and negative dummy/offscreen; physical pointers, Wayland/Windows/macOS/Android, target-specific AUTO and other devices not verified. Color support failure does not disable standard shapes. Local executor unavailable (409 environment_offline), validation via GitHub Actions. [Contract](AVM2_CURSOR_SDL.md). |
- | L193 / 0.2648 | Native StageVideo planes follow existing NetStream presentation; shared, revisioned RGBA snapshots with context GC roots. | 4 planes; 64 MiB retained or smaller configured limit; no AS3 class/events, camera, stage composition or hardware display yet. No new access grants. Local executor recovered; official CMake 3.10.3 source initially hit a certificate trust failure, resolved using the supplied proxy CA (TLS verification kept enabled). [Contract](STAGE_VIDEO_PLANES.md). |
+@@ -277,6 +277,9 @@ Use a stable ID, series/commit or run, date, exact attempted operation, observed
  | L194 / 0.2649 | AVM2 AUTO presentation using Stage hit target/ancestors; SDL owner thread queries last published Stage coordinates. | Local Linux x86-64 button and font-enabled text tests in interpreter/JIT. Dummy verifies negative capability only; positive SDL X11/Wayland, physical devices, resize before a new pointer position, AVM1 and historical cursor equivalence remain unverified. [Contract](FVM_INPUT_RESOLVE_CURSOR.md). |
-+| L195 / 0.2650 | CPU underlay before ordinary display-list render; same viewport, depth/index order, nearest affine sampling and existing RGBA blend. | CPU target up to 4096×4096; not hardware/zero-copy or physical latency acceptance. The host-only plane stays out of isolated movie rendering. AS3 StageVideo, events and camera sources remain open; no new permissions. [Contract](FVM_STAGE_VIDEO_COMPOSITE.md). |
-+| L196 / 0.2650 | AS3 StageVideo through the shared plane API; exact fixed Vector, identity, geometry, dimensions and NetStream. | Events, camera, pan/zoom/colorSpaces and hardware remain open. Initial compositor CI passed both test jobs but publication failed its master lease (0.2649 AUTO cursor landed); integrated without force and subject to repeat verification. [Contract](AVM2_STAGE_VIDEO.md). |
+ | L195 / 0.2650 | Owner-thread CPU composition of native StageVideo snapshots under normal display; affine transform, depth/index order, nearest RGBA8 and atomic invalid-input preflight. | Destination ≤4096 per side, up to 4 planes. Local Linux x86-64 9/9 CTest, strict C90 example. Guest StageVideo/events, camera, hardware, physical devices, detached recordings and exact historical presentation are still open. [Contract](FVM_STAGE_VIDEO_COMPOSITE.md). |
  
++| L196 / 0.2651 | AS3 StageVideo, fixed Vector, identity, viewport/depth/NetStream through common C API. Availability and CPU render events. | colorSpace null, no accelerated status emitted; camera, pan/zoom, driver/reason/codecInfo, exact historical timing and physical devices open. [Contract](AVM2_STAGE_VIDEO.md) · [Events](AVM2_STAGE_VIDEO_EVENTS.md). |
++| L197 / 0.2651 | StageRender/StageFrameRate existing AS3 sources compile with pinned ASC without Flex, authored 24 fps. | CI 52111868128: both compositor test jobs passed; publication stopped due to master AUTO cursor commit. CI 52113735886: 12 MEDIA tests passed per CPU, StageRender skipped without Flex, strict publication stopped. Master then received its own compositor 0.2650 (a776f9d84), preserved here. Local ASC StageRender/StageFrameRate passed; combined tree subject to fresh verification. |
++
  <!-- source-links:start -->
  ## Исходники / Source declarations
+ 
 diff --git a/flashVM/doc/SWF_HOST_LIMITS.ru.md b/flashVM/doc/SWF_HOST_LIMITS.ru.md
-index 3953d8c59..3003c233d 100644
+index 279483172..2e3749a45 100644
 --- a/flashVM/doc/SWF_HOST_LIMITS.ru.md
 +++ b/flashVM/doc/SWF_HOST_LIMITS.ru.md
-@@ -275,6 +275,8 @@
- | L192 / 0.2647 | Нативные цветные и анимированные курсоры SDL из копии RGBA8; единое владение, дедлайн часов SDL. | X11/Xvfb и отрицательные dummy/offscreen; физические указатели, Wayland/Windows/macOS/Android, AUTO по цели и другие устройства не проверены. Отсутствие цветного курсора не отключает стандартные формы. Локальная среда недоступна (409 environment_offline), проверка GitHub Actions. [Контракт](AVM2_CURSOR_SDL.ru.md). |
- | L193 / 0.2648 | Нативные плоскости StageVideo следуют штатному показу NetStream; общие снимки RGBA с revision и корнями GC контекста. | 4 плоскости; 64 МиБ либо меньший лимит конфигурации; пока нет класса/событий AS3, камеры, композиции сцены и аппаратного показа. Новых разрешений нет. Локальная среда восстановилась; первоначальный сбой проверки сертификата при получении официальных исходников CMake 3.10.3 устранён с предоставленным CA прокси (TLS-проверка сохранена). [Контракт](STAGE_VIDEO_PLANES.ru.md). |
+@@ -277,6 +277,9 @@
  | L194 / 0.2649 | AUTO-представление AVM2 по цели hit-test Stage и предкам; поток SDL использует последние опубликованные координаты Stage. | Локальные тесты кнопок и текста со шрифтами Linux x86-64 в интерпретаторе/JIT. Dummy проверяет только отрицательную capability; положительный SDL X11/Wayland, физические устройства, resize до новой позиции указателя, AVM1 и историческая эквивалентность курсоров не проверены. [Контракт](FVM_INPUT_RESOLVE_CURSOR.ru.md). |
-+| L195 / 0.2650 | Видеослой CPU до обычной отрисовки display list; тот же viewport, depth/индекс, ближайшая аффинная выборка и штатное смешивание RGBA. | Цель CPU до 4096×4096; не аппаратный/zero-copy вывод и не приёмка физической задержки. Слой только хоста исключён из изолированной отрисовки фильма. AS3 StageVideo, события и камера открыты; новых разрешений нет. [Контракт](FVM_STAGE_VIDEO_COMPOSITE.ru.md). |
-+ | L196 / 0.2650 | Класс AS3 StageVideo через общий API плоскостей; точный фиксированный Vector, идентичность, геометрия, размеры и NetStream. | События, камера, pan/zoom/colorSpaces и аппаратный вывод открыты. Первоначальный CI композитора успешно завершил оба тестовых задания, но публикация отклонена проверкой актуальности master (добавлен AUTO-курсор 0.2649); изменения перенесены без force и перепроверяются. [Контракт](AVM2_STAGE_VIDEO.ru.md). |
+ | L195 / 0.2650 | CPU-композиция снимков StageVideo у владельца под display list; аффинное преобразование, порядок depth/индекс, ближайшая RGBA8 выборка, отказ до записи. | Растр ≤4096 на сторону, до 4 плоскостей. Локально Linux x86-64 9/9 CTest, строгий пример C90. Гостевой StageVideo/события, камера, аппаратные пути, устройства, detached recording и историческое отображение открыты. [Контракт](FVM_STAGE_VIDEO_COMPOSITE.ru.md). |
  
++| L196 / 0.2651 | Класс AS3 StageVideo, fixed Vector, идентичность, viewport/depth/NetStream через общий C API. События доступности и CPU-вывода. | colorSpace null, ускоренный статус не выдаётся; камера, pan/zoom, driver/reason/codecInfo, точный исторический тайминг и физические устройства открыты. [Контракт](AVM2_STAGE_VIDEO.ru.md) · [События](AVM2_STAGE_VIDEO_EVENTS.ru.md). |
++| L197 / 0.2651 | StageRender/StageFrameRate из существующих AS3-исходников собираются закреплённым ASC без Flex; исходная частота 24 fps. | CI 52111868128: оба задания композитора прошли, публикация остановлена, т.к. master получил AUTO-курсор. CI 52113735886: 12 MEDIA-тестов прошли на CPU, StageRender пропущен без Flex, публикация остановлена. Master затем получил собственный композитор 0.2650 (a776f9d84), который сохранён. Локальный ASC StageRender/StageFrameRate прошёл; объединённое дерево проходит повторную проверку. |
++
  <!-- source-links:start -->
  ## Исходники / Source declarations
+ 
 diff --git a/flashVM/examples/README.md b/flashVM/examples/README.md
-index f14aad092..074d64349 100644
+index ed4177e2a..5c4c56ffe 100644
 --- a/flashVM/examples/README.md
 +++ b/flashVM/examples/README.md
-@@ -75,6 +75,7 @@
+@@ -75,6 +75,8 @@
      - [swf10_spatial_hit](#example-actionscript-swf10_spatial_hit) — <small><em>Пространственное попадание в форму / Spatial shape point query</em></small>
      - [swf10_mouse_cursor](#example-actionscript-swf10_mouse_cursor) — <small><em>Стандартные запросы курсора / Standard cursor requests</em></small>
      - [swf11_mouse_cursor_data](#example-actionscript-swf11_mouse_cursor_data) — <small><em>Регистрация курсора / Register custom cursor</em></small>
 +    - [swf11_stage_video](#example-actionscript-swf11_stage_video) — <small><em>Видеоплоскости AS3 / AS3 video planes</em></small>
++    - [swf11_stage_video_events](#example-actionscript-swf11_stage_video_events) — <small><em>События видео / Video events</em></small>
      - [swf10_multitouch](#example-actionscript-swf10_multitouch) — <small><em>Возможности хоста и режим касаний / Host capabilities and requested touch mode</em></small>
      - [swf10_projective_mesh](#example-actionscript-swf10_projective_mesh) — <small><em>Перспективный bitmap mesh / Projected bitmap mesh</em></small>
      - [swf10_projective_paint](#example-actionscript-swf10_projective_paint) — <small><em>Перспективные заливки / Projective path paint</em></small>
-@@ -478,7 +479,7 @@ link demonstrated API functions to public headers and feature guides.
- 
- **README:** [EN](actionscript/swf10_avc_playback/README.md) / [RU](actionscript/swf10_avc_playback/README.ru.md).
- 
--Порционная доставка FLV, декодирование B-кадров и показ по PTS. Progressive FLV delivery, B-frame decode and presentation by PTS.
-+Порционная доставка FLV, декодирование B-кадров, показ по PTS и UI над видеослоем. Progressive FLV delivery, B-frame decode, PTS presentation and UI over an underlay.
- 
- [AVCPlaybackMovie.as](actionscript/swf10_avc_playback/AVCPlaybackMovie.as) · [AVC guide](../doc/FLV_AVC_PLAYBACK.md) / [RU](../doc/FLV_AVC_PLAYBACK.ru.md).
- 
-@@ -1106,6 +1107,15 @@ SpaceJustifier uses common native interword layout across admitted mixed font/pa
+@@ -1106,6 +1108,24 @@ SpaceJustifier uses common native interword layout across admitted mixed font/pa
  [CursorDataMovie.as](actionscript/swf11_mouse_cursor_data/CursorDataMovie.as),
  [API](../doc/AVM2_CURSOR_DATA.md) / [RU](../doc/AVM2_CURSOR_DATA.ru.md).
  
@@ -875,20 +689,18 @@ index f14aad092..074d64349 100644
 +[StageVideoMovie.as](actionscript/swf11_stage_video/StageVideoMovie.as),
 +[API](../doc/AVM2_STAGE_VIDEO.md) / [RU](../doc/AVM2_STAGE_VIDEO.ru.md).
 +
++<a id="example-actionscript-swf11_stage_video_events"></a>
++
++#### swf11_stage_video_events
++
++Доступность и статус вывода / Availability and render status.
++[README EN](actionscript/swf11_stage_video_events/README.md) / [RU](actionscript/swf11_stage_video_events/README.ru.md).
++[StageVideoEventsMovie.as](actionscript/swf11_stage_video_events/StageVideoEventsMovie.as),
++[API](../doc/AVM2_STAGE_VIDEO_EVENTS.md) / [RU](../doc/AVM2_STAGE_VIDEO_EVENTS.ru.md).
++
  <a id="example-actionscript-swf10_multitouch"></a>
  
  #### swf10_multitouch
-@@ -2287,8 +2297,8 @@ AVM1 ToggleQuality и повторяет отрисовку в LOW. Печата
- #### stage_video
- 
- C90: объявляет независимые плоскости, задаёт геометрию и проверяет пустой
--кадр и очистку. / Configure independent video planes, placement, empty
--snapshot and cleanup. No MEDIA or native window dependency.
-+кадр, композицию CPU и очистку. / Configure independent video planes, placement,
-+empty snapshot, CPU composition and cleanup. No MEDIA or native window dependency.
- 
- [README EN](embedding/stage_video/README.md) / [RU](embedding/stage_video/README.ru.md).
- [main.c](embedding/stage_video/main.c), [API](../doc/STAGE_VIDEO_PLANES.md) / [RU](../doc/STAGE_VIDEO_PLANES.ru.md).
 diff --git a/flashVM/examples/actionscript/swf10_avc_playback/AVCPlaybackMovie.as b/flashVM/examples/actionscript/swf10_avc_playback/AVCPlaybackMovie.as
 index d22e539ce..d05a672dc 100644
 --- a/flashVM/examples/actionscript/swf10_avc_playback/AVCPlaybackMovie.as
@@ -906,43 +718,29 @@ index d22e539ce..d05a672dc 100644
              stream.play("clip.flv"); // EN: Ask the host for progressive bytes. RU: Запросить порции.
              trace("request"); // EN: The request is accepted before receiving any bytes. RU: Запрос принят.
 diff --git a/flashVM/examples/actionscript/swf10_avc_playback/README.md b/flashVM/examples/actionscript/swf10_avc_playback/README.md
-index 9c28bd69a..7b6d9ed7a 100644
+index 9c28bd69a..6be460b2d 100644
 --- a/flashVM/examples/actionscript/swf10_avc_playback/README.md
 +++ b/flashVM/examples/actionscript/swf10_avc_playback/README.md
-@@ -71,6 +71,8 @@ the native decoder's internal pointers.
+@@ -70,6 +70,7 @@ the native decoder's internal pointers.
+ 
  Changing the AVC configuration midstream, an adaptive network source or
  physical audio/video-device timing are not part of this fixture.
++The regression also checks native video composition under ordinary AS3 graphics.
  
-+An authored 8×8 opaque UI rectangle overlaps the independently placed host video plane. The native test composes the underlay with [fvm_stage_video_composite](../../../doc/FVM_STAGE_VIDEO_COMPOSITE.md), renders the ordinary scene over it, and verifies both the unoccluded AVC pixels and exact UI color. A separate movie raster excludes the host-only plane, while retaining the ordinary Video and UI.
-+
  <!-- source-links:start -->
  ## Исходники / Source declarations
- 
-@@ -83,4 +85,5 @@ Source line links describe the current checkout, including in historical notes.
- | `fvm_avm1_data_update` | function | [include/flashvm/avm1_data.h:137](../../../include/flashvm/avm1_data.h#L137) |
- | `fvm_avm1_poll_connections` | function | [include/flashvm/avm1_connections.h:51](../../../include/flashvm/avm1_connections.h#L51) |
- | `fvm_avm1_set_data_request_ex` | function | [include/flashvm/avm1_data.h:81](../../../include/flashvm/avm1_data.h#L81) |
-+| `fvm_stage_video_composite` | function | [include/flashvm/stage_video.h:108](../../../include/flashvm/stage_video.h#L108) |
- <!-- source-links:end -->
 diff --git a/flashVM/examples/actionscript/swf10_avc_playback/README.ru.md b/flashVM/examples/actionscript/swf10_avc_playback/README.ru.md
-index 92e17910d..e0a14ea9b 100644
+index 92e17910d..aa8212002 100644
 --- a/flashVM/examples/actionscript/swf10_avc_playback/README.ru.md
 +++ b/flashVM/examples/actionscript/swf10_avc_playback/README.ru.md
-@@ -71,6 +71,8 @@ URL и поставщик владельца задают источник ба
+@@ -70,6 +70,7 @@ URL и поставщик владельца задают источник ба
+ 
  Смена конфигурации AVC в потоке, адаптивный источник и аппаратная
  временная синхронизация аудио/видео этой проверкой не охватываются.
++Регрессия также проверяет композицию нативного видеослоя под обычной AS3-графикой.
  
-+Авторский непрозрачный прямоугольник UI 8×8 перекрывает независимо размещённую плоскость хоста. Нативный тест выводит видеослой через [fvm_stage_video_composite](../../../doc/FVM_STAGE_VIDEO_COMPOSITE.ru.md), рисует обычную сцену поверх и сверяет открытые пиксели AVC и точный цвет UI. Отдельный растр фильма исключает плоскость только хоста, сохраняя обычный Video и UI.
-+
  <!-- source-links:start -->
  ## Исходники / Source declarations
- 
-@@ -83,4 +85,5 @@ Source line links describe the current checkout, including in historical notes.
- | `fvm_avm1_data_update` | function | [include/flashvm/avm1_data.h:137](../../../include/flashvm/avm1_data.h#L137) |
- | `fvm_avm1_poll_connections` | function | [include/flashvm/avm1_connections.h:51](../../../include/flashvm/avm1_connections.h#L51) |
- | `fvm_avm1_set_data_request_ex` | function | [include/flashvm/avm1_data.h:81](../../../include/flashvm/avm1_data.h#L81) |
-+| `fvm_stage_video_composite` | function | [include/flashvm/stage_video.h:108](../../../include/flashvm/stage_video.h#L108) |
- <!-- source-links:end -->
 diff --git a/flashVM/examples/actionscript/swf11_stage_video/README.md b/flashVM/examples/actionscript/swf11_stage_video/README.md
 new file mode 100644
 index 000000000..44f91453b
@@ -1086,133 +884,137 @@ index 000000000..2e843bcc4
 +        } // EN: Return to owner playback. RU: Возврат к владельцу.
 +    } // EN: End class. RU: Конец класса.
 +} // EN: End package. RU: Конец пакета.
-diff --git a/flashVM/examples/embedding/stage_video/README.md b/flashVM/examples/embedding/stage_video/README.md
-index 37aa26028..4bda139a3 100644
---- a/flashVM/examples/embedding/stage_video/README.md
-+++ b/flashVM/examples/embedding/stage_video/README.md
-@@ -33,6 +33,8 @@ source and shared snapshots, run the [ScreenVideo test and AVC test](../../../do
- All operations execute synchronously on the owner thread. On failure the
- example takes the common cleanup path; no generated media or binaries are committed.
- 
-+The example also calls the [CPU underlay compositor](../../../doc/FVM_STAGE_VIDEO_COMPOSITE.md) with an identity view and one background pixel; no attached picture leaves all four bytes unchanged. The real decoded composition regression checks overlap/depth and viewport, without requiring MEDIA or a window.
+diff --git a/flashVM/examples/actionscript/swf11_stage_video_events/README.md b/flashVM/examples/actionscript/swf11_stage_video_events/README.md
+new file mode 100644
+index 000000000..e69206070
+--- /dev/null
++++ b/flashVM/examples/actionscript/swf11_stage_video_events/README.md
+@@ -0,0 +1,24 @@
++# SWF 11–12 · StageVideo notifications
 +
- <!-- source-links:start -->
- ## Исходники / Source declarations
- 
-@@ -42,10 +44,10 @@ Source line links describe the current checkout, including in historical notes.
- 
- | Символ / Symbol | Вид / Kind | Исходник / Source |
- | --- | --- | --- |
--| `fvm_stage_video_attach` | function | [include/flashvm/stage_video.h:63](../../../include/flashvm/stage_video.h#L63) |
--| `fvm_stage_video_configure` | function | [include/flashvm/stage_video.h:49](../../../include/flashvm/stage_video.h#L49) |
--| `fvm_stage_video_copy` | function | [include/flashvm/stage_video.h:89](../../../include/flashvm/stage_video.h#L89) |
--| `fvm_stage_video_count` | function | [include/flashvm/stage_video.h:54](../../../include/flashvm/stage_video.h#L54) |
--| `fvm_stage_video_info` | function | [include/flashvm/stage_video.h:78](../../../include/flashvm/stage_video.h#L78) |
--| `fvm_stage_video_place` | function | [include/flashvm/stage_video.h:70](../../../include/flashvm/stage_video.h#L70) |
-+| `fvm_stage_video_attach` | function | [include/flashvm/stage_video.h:66](../../../include/flashvm/stage_video.h#L66) |
-+| `fvm_stage_video_configure` | function | [include/flashvm/stage_video.h:52](../../../include/flashvm/stage_video.h#L52) |
-+| `fvm_stage_video_copy` | function | [include/flashvm/stage_video.h:92](../../../include/flashvm/stage_video.h#L92) |
-+| `fvm_stage_video_count` | function | [include/flashvm/stage_video.h:57](../../../include/flashvm/stage_video.h#L57) |
-+| `fvm_stage_video_info` | function | [include/flashvm/stage_video.h:81](../../../include/flashvm/stage_video.h#L81) |
-+| `fvm_stage_video_place` | function | [include/flashvm/stage_video.h:73](../../../include/flashvm/stage_video.h#L73) |
- <!-- source-links:end -->
-diff --git a/flashVM/examples/embedding/stage_video/README.ru.md b/flashVM/examples/embedding/stage_video/README.ru.md
-index 97eb4d294..d9c35e17f 100644
---- a/flashVM/examples/embedding/stage_video/README.ru.md
-+++ b/flashVM/examples/embedding/stage_video/README.ru.md
-@@ -32,6 +32,8 @@ cmake --build . --target flashvm_examples_embedding_stage_video_main
- Всё выполняется синхронно в потоке владельца. Отказ ведёт на общий
- cleanup; генерируемое медиа и бинарники не коммитятся.
- 
-+Пример также вызывает [композитор CPU](../../../doc/FVM_STAGE_VIDEO_COMPOSITE.ru.md) с единичной матрицей и одним пикселем фона; без привязанного кадра все четыре байта сохраняются. Регрессия с реальным декодированием проверяет перекрытие, глубину и viewport, не требуя MEDIA или окна.
++[Русский](README.ru.md) · [API](../../../doc/AVM2_STAGE_VIDEO_EVENTS.md) · [Source](StageVideoEventsMovie.as)
 +
- <!-- source-links:start -->
- ## Исходники / Source declarations
- 
-@@ -41,10 +43,10 @@ Source line links describe the current checkout, including in historical notes.
- 
- | Символ / Symbol | Вид / Kind | Исходник / Source |
- | --- | --- | --- |
--| `fvm_stage_video_attach` | function | [include/flashvm/stage_video.h:63](../../../include/flashvm/stage_video.h#L63) |
--| `fvm_stage_video_configure` | function | [include/flashvm/stage_video.h:49](../../../include/flashvm/stage_video.h#L49) |
--| `fvm_stage_video_copy` | function | [include/flashvm/stage_video.h:89](../../../include/flashvm/stage_video.h#L89) |
--| `fvm_stage_video_count` | function | [include/flashvm/stage_video.h:54](../../../include/flashvm/stage_video.h#L54) |
--| `fvm_stage_video_info` | function | [include/flashvm/stage_video.h:78](../../../include/flashvm/stage_video.h#L78) |
--| `fvm_stage_video_place` | function | [include/flashvm/stage_video.h:70](../../../include/flashvm/stage_video.h#L70) |
-+| `fvm_stage_video_attach` | function | [include/flashvm/stage_video.h:66](../../../include/flashvm/stage_video.h#L66) |
-+| `fvm_stage_video_configure` | function | [include/flashvm/stage_video.h:52](../../../include/flashvm/stage_video.h#L52) |
-+| `fvm_stage_video_copy` | function | [include/flashvm/stage_video.h:92](../../../include/flashvm/stage_video.h#L92) |
-+| `fvm_stage_video_count` | function | [include/flashvm/stage_video.h:57](../../../include/flashvm/stage_video.h#L57) |
-+| `fvm_stage_video_info` | function | [include/flashvm/stage_video.h:81](../../../include/flashvm/stage_video.h#L81) |
-+| `fvm_stage_video_place` | function | [include/flashvm/stage_video.h:73](../../../include/flashvm/stage_video.h#L73) |
- <!-- source-links:end -->
-diff --git a/flashVM/examples/embedding/stage_video/main.c b/flashVM/examples/embedding/stage_video/main.c
-index b3dc542d9..8b1dbd9b8 100644
---- a/flashVM/examples/embedding/stage_video/main.c
-+++ b/flashVM/examples/embedding/stage_video/main.c
-@@ -24,8 +24,15 @@ int main(void)
-     unsigned int count;                      /* Host plane capacity / Число плоскостей. */
-     int requested;                           /* Coalesced redraw flag / Флаг обновления. */
-     int result = EXIT_SUCCESS;               /* Return success only if all checks pass / Итог. */
-+    FVM_Affine view = {1, 0, 0, 1, 0, 0};    /* Stage to raster / Сцена в растр. */
-+    unsigned char pixel[4] = {1, 2, 3, 255}; /* One background pixel / Пиксель фона. */
-+    FVM_RasterSurface target;                /* Borrowed buffer / Буфер хоста. */
-     unsigned char untouched = 17;            /* Sentinel, preserved if frame is missing / Контроль. */
- 
-+    target.pixels = pixel;                      /* Borrowed pointer / Заимствованный адрес. */
-+    target.width = target.height = 1;      /* One pixel / Один пиксель. */
-+    target.stride = 4;                          /* RGBA8 row / Строка RGBA8. */
++Subscribe to StageVideoAvailabilityEvent on Stage before the first owner
++cycle. If Stage has planes, subscribe to StageVideoEvent.RENDER_STATE on
++one, attach the same NetStream as in the
++[plane tutorial](../swf11_stage_video/README.md), and start playback.
 +
-     CHECK(fvm_config_init(&config) == FVM_OK);                           /* Start defaults / Defaults. */
-     CHECK(fvm_runtime_create(&config, &runtime) == FVM_OK);               /* Allocate runtime / Runtime. */
-     CHECK(fvm_context_create(runtime, &context) == FVM_OK);               /* Allocate VM / Контекст. */
-@@ -38,6 +45,8 @@ int main(void)
-     CHECK(!info.attached && !info.frame_bytes && info.frame_status == FVM_NOT_FOUND); /* Empty / Пусто. */
-     CHECK(info.placement.x == 10 && info.placement.height == 180);        /* Geometry stored / Сохранено. */
-     CHECK(fvm_stage_video_copy(context, 0, info.revision, &untouched, 1) == FVM_NOT_FOUND); /* No frame. */
-+    CHECK(fvm_stage_video_composite(context, &target, &view) == FVM_OK); /* Underlay / Видеослой. */
-+    CHECK(pixel[0] == 1 && pixel[1] == 2 && pixel[2] == 3 && pixel[3] == 255); /* Empty skips / Нет кадра. */
-     CHECK(untouched == 17);                                              /* No writes on failure / Нет записи. */
-     CHECK(fvm_stage_video_configure(context, 0) == FVM_OK);               /* Retire all planes / Удалить. */
-     CHECK(fvm_stage_video_count(context, &count) == FVM_OK && !count);    /* Confirm retirement / Проверка. */
-diff --git a/flashVM/frontend/README.md b/flashVM/frontend/README.md
-index a327d72cb..f1803c8d3 100644
---- a/flashVM/frontend/README.md
-+++ b/flashVM/frontend/README.md
-@@ -2,6 +2,8 @@
- 
- Standard and animated color Mouse shapes use the existing SDL2 adapter; see [native cursor lease and test](../doc/AVM2_CURSOR_SDL.md).
- 
-+Desktop presentation uses the [native StageVideo CPU underlay](../doc/FVM_STAGE_VIDEO_COMPOSITE.md) after background clear and before normal display-list rendering, with the same adjusted viewport in visible and offscreen paths. Four portable planes are declared before movie construction; this is not a hardware capability claim.
++The owner reports the available count, then status unavailable before any
++picture and software when a real frame is presented. A render notification
++contains the plane target and current video dimensions. This CPU reference
++does not claim acceleration or an unknown color space.
 +
- The [SWF file window](../doc/LINUX_SWF_FILE_WINDOW.md) is the default on Linux/X11 or Wayland with FONTS. It uses existing SDL2 and font support. No environment setting or GTK3 runtime is required. Select `FLASHVM_FILE_CHOOSER=gtk3` explicitly for GTK, or `FLASHVM_FILE_CHOOSER=off` to disable the local adapter.
- 
- On Linux with the default SWF window or explicit GTK adapter, [FileReference.save](../doc/LINUX_FILE_REFERENCE_SAVE.md) opens a chooser when requested by the application. The destination must be a new file.
-diff --git a/flashVM/frontend/README.ru.md b/flashVM/frontend/README.ru.md
-index fee222012..d2e8598fc 100644
---- a/flashVM/frontend/README.ru.md
-+++ b/flashVM/frontend/README.ru.md
-@@ -2,6 +2,8 @@
- 
- Стандартные и анимированные цветные формы Mouse используют прежний SDL2-адаптер; см. [владение курсором и тест](../doc/AVM2_CURSOR_SDL.ru.md).
- 
-+Настольный вывод использует [нативный видеослой StageVideo CPU](../doc/FVM_STAGE_VIDEO_COMPOSITE.ru.md) после очистки фона и перед обычным списком сцены, с одинаковым viewport для видимого и offscreen пути. Четыре переносимые плоскости объявляются до создания фильма; это не декларация аппаратной возможности.
++With pinned ASC and FVM_BUILD_TESTS:
 +
- [Файловое окно SWF](../doc/LINUX_SWF_FILE_WINDOW.ru.md) используется по умолчанию в Linux/X11 или Wayland с FONTS. Оно использует существующие SDL2 и поддержку шрифтов. Переменная окружения и GTK3 не требуются. Явно задайте `FLASHVM_FILE_CHOOSER=gtk3` для GTK или `FLASHVM_FILE_CHOOSER=off` для отключения локального адаптера.
- 
- При использовании окна SWF или явно выбранного GTK в Linux вызов [FileReference.save](../doc/LINUX_FILE_REFERENCE_SAVE.ru.md) по запросу приложения открывает диалог записи нового файла. Существующее имя не заменяется.
-diff --git a/flashVM/frontend/common/player.c b/flashVM/frontend/common/player.c
-index 83b47b098..d1a8ae118 100644
---- a/flashVM/frontend/common/player.c
-+++ b/flashVM/frontend/common/player.c
-@@ -10,6 +10,7 @@
- #include "flashvm/styxrpc_channel.h"
- #endif
- #include "flashvm/movie_preview.h"
-+#include "flashvm/stage_video.h"
- #include "player_impl/platform_io.inc"
- #include "player_impl/presentation.inc"
- #include "player_impl/background.inc"
++```sh
++cmake --build . --target flashvm_tests_avm2_stage_video_events
++ctest -V -R '^flashvm_tests_avm2_stage_video_events$'
++```
++
++The generated test uses a real 1×1 ScreenVideo FLV and the native owner
++transport, demonstrating availability, detach/reattach, GC, both execution
++modes and profiles. No hardware graphics or FFmpeg is required.
+diff --git a/flashVM/examples/actionscript/swf11_stage_video_events/README.ru.md b/flashVM/examples/actionscript/swf11_stage_video_events/README.ru.md
+new file mode 100644
+index 000000000..c4ed3e24f
+--- /dev/null
++++ b/flashVM/examples/actionscript/swf11_stage_video_events/README.ru.md
+@@ -0,0 +1,24 @@
++# SWF 11–12 · Уведомления StageVideo
++
++[English](README.md) · [API](../../../doc/AVM2_STAGE_VIDEO_EVENTS.ru.md) · [Исходник](StageVideoEventsMovie.as)
++
++Подписаться на StageVideoAvailabilityEvent в Stage до первого цикла
++владельца. При наличии плоскостей подписаться на StageVideoEvent.RENDER_STATE
++одной из них, привязать тот же NetStream, что и в
++[уроке плоскостей](../swf11_stage_video/README.ru.md), начать воспроизведение.
++
++Владелец сообщает доступность, затем состояние unavailable до кадра и
++software при показе реального кадра. Событие включает цель-плоскость и
++текущие размеры видео. Эта CPU-реализация не заявляет ускорение или
++неизвестное цветовое пространство.
++
++С закреплённым ASC и FVM_BUILD_TESTS:
++
++```sh
++cmake --build . --target flashvm_tests_avm2_stage_video_events
++ctest -V -R '^flashvm_tests_avm2_stage_video_events$'
++```
++
++Тест из исходников использует реальный FLV ScreenVideo 1×1 и штатный
++транспорт владельца; демонстрирует доступность, отвязку/повторную привязку,
++GC, оба режима исполнения и профили. Графический адаптер и FFmpeg не нужны.
+diff --git a/flashVM/examples/actionscript/swf11_stage_video_events/StageVideoEventsMovie.as b/flashVM/examples/actionscript/swf11_stage_video_events/StageVideoEventsMovie.as
+new file mode 100644
+index 000000000..0a6b94277
+--- /dev/null
++++ b/flashVM/examples/actionscript/swf11_stage_video_events/StageVideoEventsMovie.as
+@@ -0,0 +1,65 @@
++// Copyright (c) 2026 bhgv
++// EN: Observe owner availability and real decoder presentation transitions.
++// RU: Наблюдать доступность хоста и переходы реального вывода декодера.
++package
++{
++    import flash.display.MovieClip;
++    import flash.events.Event;
++    import flash.events.StageVideoAvailabilityEvent;
++    import flash.events.StageVideoEvent;
++    import flash.media.StageVideoAvailability;
++    import flash.net.NetConnection;
++    import flash.net.NetStream;
++
++    public final class StageVideoEventsMovie extends MovieClip
++    {
++        private var plane:Object; // EN: ASC's StageVideo stub lacks event methods. RU: В заглушке ASC нет методов.
++        private var connection:NetConnection;
++        private var stream:NetStream;
++
++        // EN: Subscribe before the first owner cycle.
++        // RU: Подписаться перед первым циклом владельца.
++        public function StageVideoEventsMovie()
++        {
++            super();
++            stop();
++            var a:StageVideoAvailabilityEvent = new StageVideoAvailabilityEvent("fixture");
++            var b:StageVideoEvent = new StageVideoEvent("fixture");
++            trace("defaults", a.availability === null, b.status === null, b.colorSpace === null);
++            var cloned:Event = new StageVideoEvent("fixture", true, true, "custom", "color").clone();
++            var state:StageVideoEvent = cloned as StageVideoEvent;
++            trace("clone", state.status, state.colorSpace, state.bubbles, state.cancelable);
++            trace("constants", StageVideoAvailability.AVAILABLE, StageVideoAvailability.UNAVAILABLE,
++                StageVideoEvent.RENDER_STATUS_ACCELERATED, StageVideoEvent.RENDER_STATUS_SOFTWARE,
++                StageVideoEvent.RENDER_STATUS_UNAVAILABLE);
++            stage.addEventListener(StageVideoAvailabilityEvent.STAGE_VIDEO_AVAILABILITY, availability);
++            if (stage.stageVideos.length != 0)
++            {
++                plane = stage.stageVideos[0];
++                plane.addEventListener(StageVideoEvent.RENDER_STATE, renderState);
++                connection = new NetConnection();
++                connection.connect(null);
++                stream = new NetStream(connection);
++                plane.attachNetStream(stream);
++                stream.play("clip.flv");
++            }
++        }
++
++        // EN: Inspect the native event's target and current capability.
++        // RU: Проверить цель нативного события и текущую возможность.
++        private function availability(event:StageVideoAvailabilityEvent):void
++        {
++            trace("availability", event.availability, stage.stageVideos.length,
++                event.target === stage, event.currentTarget === stage, event.bubbles);
++        }
++
++        // EN: Each status transition observes the same plane and actual dimensions.
++        // RU: Каждый переход статуса видит ту же плоскость и реальные размеры.
++        private function renderState(event:StageVideoEvent):void
++        {
++            trace("render", event.status, event.colorSpace === null,
++                plane.videoWidth, plane.videoHeight, event.target === plane,
++                event.currentTarget === plane, event.bubbles);
++        }
++    }
++}
 diff --git a/flashVM/frontend/common/player_impl/playback_setup.inc b/flashVM/frontend/common/player_impl/playback_setup.inc
 index e4fb8f329..6168d5aa7 100644
 --- a/flashVM/frontend/common/player_impl/playback_setup.inc
@@ -1230,79 +1032,50 @@ index e4fb8f329..6168d5aa7 100644
      if (navigation && !checked(fvm_avm1_set_url_rooted(context, request_movie, navigation, 0), "movie loader", path))
      {
          goto cleanup;
-diff --git a/flashVM/frontend/common/player_impl/presentation.inc b/flashVM/frontend/common/player_impl/presentation.inc
-index cd4e99dba..1096c2ee7 100644
---- a/flashVM/frontend/common/player_impl/presentation.inc
-+++ b/flashVM/frontend/common/player_impl/presentation.inc
-@@ -89,6 +89,12 @@ static int present_stage(FVM_Context *context,
-     {
-         return 0;
-     }
-+    /* EN: CPU video underlays share the exact resized/cropped Stage viewport.
-+     * RU: Видеослой CPU использует тот же resize/crop viewport сцены. */
-+    if (!checked(fvm_stage_video_composite(context, surface, &visible), "stage video underlay", path))
-+    {
-+        return 0;
-+    }
-     if (!checked(fvm_movieclip_render_view(context, clip, surface, &visible), "raster render", path))
-     {
-         return 0;
-diff --git a/flashVM/include/flashvm/stage_video.h b/flashVM/include/flashvm/stage_video.h
-index b6e1d4cb6..bd777f34f 100644
---- a/flashVM/include/flashvm/stage_video.h
-+++ b/flashVM/include/flashvm/stage_video.h
-@@ -5,12 +5,15 @@
- #ifndef FLASHVM_STAGE_VIDEO_H
- #define FLASHVM_STAGE_VIDEO_H /* Public C89 host presentation API. / C89 API хоста. */
- #include "flashvm.h"
-+#include "raster.h"
-+#include "path.h"
- #ifdef __cplusplus
- extern "C"
- {
- #endif
- 
- #define FVM_STAGE_VIDEO_MAX_PLANES 4U /* Portable host limit, not a Flash hardware guarantee. */
-+#define FVM_STAGE_VIDEO_RASTER_MAX_EXTENT 4096U /* CPU reference target / Растр CPU. */
- #define FVM_STAGE_VIDEO_RGBA_BUDGET (64UL * 1024UL * 1024UL) /* Retained per context / На контекст. */
- 
- 
-@@ -89,6 +92,22 @@ FVM_API FVM_Result fvm_stage_video_info(FVM_Context *context, unsigned int index
- FVM_API FVM_Result fvm_stage_video_copy(FVM_Context *context, unsigned int index,
-     unsigned long revision, void *dst, size_t capacity);
- 
-+
-+/* EN: Overlay visible due-frame snapshots by depth on a host-owned RGBA8
-+ * raster. view maps logical stage pixels to raster pixels; nearest sampling,
-+ * compatible with NO_GRAPHICS. Invoke after clearing background and before
-+ * display-list rendering. No script, allocation or hardware claim. Invalid
-+ * lifecycle, surface or matrix -> INVALID_ARGUMENT without writes.
-+ * Missing/error snapshots and zero-area planes are skipped.
-+ * RU: Наложить видимые снимки кадров по глубине на растр RGBA8 хоста.
-+ * view переводит логические пиксели сцены в растр; ближайшая выборка,
-+ * работает с NO_GRAPHICS. Вызвать после очистки фона и до списка сцены.
-+ * Без скрипта, выделений и декларации HW. Неверная фаза, растр или матрица
-+ * -> INVALID_ARGUMENT без записи. Пустые/ошибочные снимки и нулевая площадь
-+ * пропускаются. */
-+FVM_API FVM_Result fvm_stage_video_composite(FVM_Context *context, FVM_RasterSurface *target,
-+    const FVM_Affine *view);
-+
- #ifdef __cplusplus
- }
- #endif
+diff --git a/flashVM/src/avm2/builtin_names.cpp b/flashVM/src/avm2/builtin_names.cpp
+index 4d88b7c93..1e68bfea0 100644
+--- a/flashVM/src/avm2/builtin_names.cpp
++++ b/flashVM/src/avm2/builtin_names.cpp
+@@ -335,6 +335,8 @@ void builtins(const FVM_Value &text, unsigned int packages, Name &out)
+         {EventsPackage, "ProgressEvent", NativeProgressEvent, ProgressEventType},
+         {EventsPackage, "SampleDataEvent", NativeSampleDataEvent, SampleDataEventType},
+         {EventsPackage, "ShaderEvent", NativeShaderEvent, ShaderEventType},
++        {EventsPackage, "StageVideoAvailabilityEvent", NativeStageVideoAvailabilityEvent, StageVideoAvailabilityEventType},
++        {EventsPackage, "StageVideoEvent", NativeStageVideoEvent, StageVideoEventType},
+         {EventsPackage, "MouseEvent", NativeMouseEvent, MouseEventType},
+         {EventsPackage, "TouchEvent", NativeTouchEvent, TouchEventType},
+         {EventsPackage, "GestureEvent", NativeGestureEvent, GestureEventType},
 diff --git a/flashVM/src/avm2/builtin_version.hpp b/flashVM/src/avm2/builtin_version.hpp
-index 8d0b15d91..fac06be81 100644
+index 8d0b15d91..e5a4580dd 100644
 --- a/flashVM/src/avm2/builtin_version.hpp
 +++ b/flashVM/src/avm2/builtin_version.hpp
-@@ -51,7 +51,7 @@ inline FVM_AVM2ApiProfile native_api_level(unsigned int version, FVM_AVM2ApiProf
+@@ -51,7 +51,8 @@ inline FVM_AVM2ApiProfile native_api_level(unsigned int version, FVM_AVM2ApiProf
  inline bool native_version_allowed(GlobalNative id, unsigned int version, FVM_AVM2ApiProfile profile)
  {
      const FVM_AVM2ApiProfile level = native_api_level(version, profile);
 -    if (id == NativeMouseCursorData)
-+    if (id == NativeMouseCursorData || id == NativeStageVideo || id == NativeVectorStageVideo)
++    if (id == NativeMouseCursorData || id == NativeStageVideo || id == NativeVectorStageVideo ||
++        id == NativeStageVideoAvailability || id == NativeStageVideoAvailabilityEvent || id == NativeStageVideoEvent)
      {
          return level >= FVM_AVM2_API_FP10_2;
      }
+diff --git a/flashVM/src/avm2/library_host.cpp b/flashVM/src/avm2/library_host.cpp
+index 862de96e0..1d89cae26 100644
+--- a/flashVM/src/avm2/library_host.cpp
++++ b/flashVM/src/avm2/library_host.cpp
+@@ -232,6 +232,12 @@ FVM_Result read_host_member(FVM_Context *context, GlobalNative id, const FVM_Val
+     switch (id)
+     {
+     case NativeMouse:
++    case NativeStageVideoAvailability:
++        if (core_name(name, "AVAILABLE") || core_name(name, "UNAVAILABLE"))
++        {
++            return fvm_value_string(&out, core_name(name, "AVAILABLE") ? "available" : "unavailable");
++        }
++        break;
+     case NativeMouseCursor:
+         return read_cursor_member(context, id, name, out);
+     case NativeKeyboard:
 diff --git a/flashVM/src/avm2/library_members.cpp b/flashVM/src/avm2/library_members.cpp
 index 3cb2447e1..0bf739a5f 100644
 --- a/flashVM/src/avm2/library_members.cpp
@@ -1716,30 +1489,48 @@ index 000000000..aa5e13ffd
 +FVM_Result attach_stage_video(FVM_Object &wrapper, size_t count, const FVM_Value *args, FVM_Value &out);
 +}
 +#endif
+diff --git a/flashVM/src/avm2/loader_types.cpp b/flashVM/src/avm2/loader_types.cpp
+index 388d7173a..9a1fdfe99 100644
+--- a/flashVM/src/avm2/loader_types.cpp
++++ b/flashVM/src/avm2/loader_types.cpp
+@@ -167,6 +167,8 @@ bool loader_instance(FVM_Context *context, Type type, const FVM_Value &value)
+     case SyncEventType:
+     case SampleDataEventType:
+     case ShaderEventType:
++    case StageVideoAvailabilityEventType:
++    case StageVideoEventType:
+         return payload_event_matches(*object, type);
+     default:
+         return false;
 diff --git a/flashVM/src/avm2/names.hpp b/flashVM/src/avm2/names.hpp
-index 255dc5230..7ae705004 100644
+index 255dc5230..ea89a33f3 100644
 --- a/flashVM/src/avm2/names.hpp
 +++ b/flashVM/src/avm2/names.hpp
-@@ -373,7 +373,8 @@ enum GlobalNative
+@@ -373,7 +373,9 @@ enum GlobalNative
      NativeVectorString, NativeVectorNestedString, /* EN: Exact String bindings. RU: Точные типы String. */
      NativeMouseCursor, /* EN: FP10.0 standard cursor constants. RU: Константы курсора FP10.0. */
      NativeVectorBitmapData, /* EN: Exact Vector.<BitmapData>. RU: Точный Vector.<BitmapData>. */
 -    NativeMouseCursorData /* EN: FP10.2 cursor frames. RU: Кадры курсора FP10.2. */
 +    NativeMouseCursorData, /* EN: FP10.2 cursor frames. RU: Кадры курсора FP10.2. */
-+    NativeStageVideo, NativeVectorStageVideo /* EN: FP10.2 host-only planes. RU: Плоскости хоста FP10.2. */
++    NativeStageVideo, NativeVectorStageVideo, /* EN: FP10.2 host-only planes. RU: Плоскости хоста FP10.2. */
++    NativeStageVideoAvailability, NativeStageVideoAvailabilityEvent, NativeStageVideoEvent /* EN: Plane notifications. RU: Уведомления плоскости. */
  };
  
  
 diff --git a/flashVM/src/avm2/native_library.cpp b/flashVM/src/avm2/native_library.cpp
-index ce7c226e9..abfabe023 100644
+index ce7c226e9..3c5d8b68d 100644
 --- a/flashVM/src/avm2/native_library.cpp
 +++ b/flashVM/src/avm2/native_library.cpp
-@@ -62,7 +62,11 @@ const LibraryClass &class_entry(GlobalNative id)
+@@ -62,7 +62,15 @@ const LibraryClass &class_entry(GlobalNative id)
       * RU: Записи реестра могут добавляться за пределами непрерывных диапазонов. */
      /* EN: The old indexed ranges end before appended input classes.
       * RU: Прежние индексируемые диапазоны до новых классов ввода. */
 -    const size_t count = sizeof(LibraryClasses) / sizeof(*LibraryClasses) - 4U;
-+    const size_t count = sizeof(LibraryClasses) / sizeof(*LibraryClasses) - 5U;
++    const size_t count = sizeof(LibraryClasses) / sizeof(*LibraryClasses) - 6U;
++    if (id == NativeStageVideoAvailability)
++    {
++        return LibraryClasses[count + 5U];
++    }
 +    if (id == NativeStageVideo)
 +    {
 +        return LibraryClasses[count + 4U];
@@ -1747,16 +1538,16 @@ index ce7c226e9..abfabe023 100644
      if (id == NativeMouseCursorData)
      {
          return LibraryClasses[count + 3U];
-@@ -157,7 +161,7 @@ bool library_name(const FVM_Value &name, unsigned int packages, Name &out)
+@@ -157,7 +165,7 @@ bool library_name(const FVM_Value &name, unsigned int packages, Name &out)
  /* EN/RU: See native_library.hpp. / См. native_library.hpp. */
  bool library_class(GlobalNative id)
  {
 -    return id == NativeMouseCursorData || id == NativeMouseCursor || id == NativeMultitouch || id == NativeMultitouchInputMode ||
-+    return id == NativeStageVideo || id == NativeMouseCursorData || id == NativeMouseCursor || id == NativeMultitouch || id == NativeMultitouchInputMode ||
++    return id == NativeStageVideoAvailability || id == NativeStageVideo || id == NativeMouseCursorData || id == NativeMouseCursor || id == NativeMultitouch || id == NativeMultitouchInputMode ||
          id == NativeGraphicsShaderFill || shader_class(id) || (id >= NativeFontMetrics && id <= NativeTextBlock) || (id >= NativeFontDescription && id <= NativeGraphicElement) || (id >= NativeNamespace && id <= NativeProductManager) ||
          (id >= NativeGraphicsPath && id <= NativeIGraphicsFill) || (id >= NativeGraphicsBitmapFill && id <= NativeIGraphicsStroke);
  }
-@@ -224,6 +228,7 @@ GlobalNative library_base(GlobalNative id)
+@@ -224,6 +232,7 @@ GlobalNative library_base(GlobalNative id)
      case NativeMicrophone:
      case NativeContextMenu:
      case NativeShaderJob:
@@ -1764,7 +1555,7 @@ index ce7c226e9..abfabe023 100644
          return NativeEventDispatcher;
      case NativeShaderFilter:
          return NativeBitmapFilter;
-@@ -239,7 +244,7 @@ GlobalNative library_base(GlobalNative id)
+@@ -239,7 +248,7 @@ GlobalNative library_base(GlobalNative id)
  /* EN/RU: See native_library.hpp. / См. native_library.hpp. */
  bool library_reference(Type type)
  {
@@ -1774,19 +1565,109 @@ index ce7c226e9..abfabe023 100644
          (type >= GraphicsPathType && type <= IGraphicsFillType) || (type >= GraphicsBitmapFillType && type <= IGraphicsStrokeType);
  }
 diff --git a/flashVM/src/avm2/native_library_table.inc b/flashVM/src/avm2/native_library_table.inc
-index 2ffa6b937..d24ad97d5 100644
+index 2ffa6b937..280b0129b 100644
 --- a/flashVM/src/avm2/native_library_table.inc
 +++ b/flashVM/src/avm2/native_library_table.inc
-@@ -102,7 +102,8 @@ const LibraryClass LibraryClasses[] = {
+@@ -102,7 +102,9 @@ const LibraryClass LibraryClasses[] = {
      {NativeMultitouch, AnyType, UiPackage, "flash.ui::Multitouch"},
      {NativeMultitouchInputMode, AnyType, UiPackage, "flash.ui::MultitouchInputMode"},
      {NativeMouseCursor, AnyType, UiPackage, "flash.ui::MouseCursor"},
 -    {NativeMouseCursorData, MouseCursorDataType, UiPackage, "flash.ui::MouseCursorData"}
 +    {NativeMouseCursorData, MouseCursorDataType, UiPackage, "flash.ui::MouseCursorData"},
-+    {NativeStageVideo, StageVideoType, MediaPackage, "flash.media::StageVideo"}
++    {NativeStageVideo, StageVideoType, MediaPackage, "flash.media::StageVideo"},
++    {NativeStageVideoAvailability, AnyType, MediaPackage, "flash.media::StageVideoAvailability"}
  };
  const LibraryFunction LibraryFunctions[] = {
      {NativeClearSamples, SamplerPackage, "clearSamples", 0, 0},
+diff --git a/flashVM/src/avm2/payload_events.cpp b/flashVM/src/avm2/payload_events.cpp
+index 8be9d2f2b..5a3687b20 100644
+--- a/flashVM/src/avm2/payload_events.cpp
++++ b/flashVM/src/avm2/payload_events.cpp
+@@ -37,13 +37,16 @@ enum PayloadSlot
+     SampleBytes,      /* [GC:] EN: Retained ByteArray. / RU: Удерживаемый ByteArray. */
+     ShaderBitmap,     /* [GC:] EN: Retained shader bitmap. / RU: Удерживаемый растр шейдера. */
+     ShaderBytes,      /* [GC:] EN: Retained shader bytes. / RU: Удерживаемый буфер шейдера. */
+-    ShaderVector      /* [GC:] EN: Retained numeric Vector. / RU: Удерживаемый числовой Vector. */
++    ShaderVector,     /* [GC:] EN: Retained numeric Vector. / RU: Удерживаемый числовой Vector. */
++    StageAvailability, /* EN: Nullable availability name. RU: Имя доступности или null. */
++    StageRenderStatus, /* EN: Nullable software/accelerated/unavailable name. RU: Имя состояния. */
++    StageColorSpace /* EN: Nullable reported source color space. RU: Цветовое пространство или null. */
+ 
+ };
+ 
+ /* EN: Keep the old payload numbering disjoint from the appended touch range.
+  * RU: Сохранить старые номера полей отдельно от нового диапазона касаний. */
+-typedef char PayloadSlotsBeforeTouch[(ShaderVector < static_cast<int>(InputTouchId)) ? 1 : -1];
++typedef char PayloadSlotsBeforeTouch[(StageColorSpace < static_cast<int>(InputTouchId)) ? 1 : -1];
+ 
+ struct Field
+ {
+@@ -63,6 +66,9 @@ const Field SampleData = {"data", SampleBytes, ByteArrayType, true};
+ const Field ShaderBitmapData = {"bitmapData", ShaderBitmap, BitmapDataType, true}; /* EN: Raster result. / RU: Растровый результат. */
+ const Field ShaderByteArray = {"byteArray", ShaderBytes, ByteArrayType, true}; /* EN: Raw result. / RU: Сырой результат. */
+ const Field ShaderNumbers = {"vector", ShaderVector, VectorNumberType, true}; /* EN: Numeric result. / RU: Числовой результат. */
++const Field Availability = {"availability", StageAvailability, StringType, false}; /* EN: Host declaration. RU: Декларация хоста. */
++const Field RenderStatus = {"status", StageRenderStatus, StringType, false}; /* EN: Actual rendering status. RU: Состояние вывода. */
++const Field ColorSpace = {"colorSpace", StageColorSpace, StringType, false}; /* EN: Actual color space, if known. RU: Известное пространство. */
+ const Field Code = {"code", StatusCode, StringType, true};
+ const Field Level = {"level", StatusLevel, StringType, true};
+ const Field Error = {"error", AsyncError, ErrorType, true};
+@@ -112,6 +118,13 @@ const PayloadClass SamplePayload = {NativeSampleDataEvent, NativeEvent, SampleDa
+ const PayloadClass ShaderPayload = {NativeShaderEvent, NativeEvent, ShaderEventType,
+     "flash.events::ShaderEvent", &ShaderBitmapData, &ShaderByteArray, &ShaderNumbers}; /* EN: SWF 10 completion payload. / RU: Данные завершения SWF 10. */
+ 
++/* EN: FP10.2 render notifications are immutable typed payloads.
++ * RU: Уведомления вывода FP10.2 — неизменяемые типизированные данные. */
++const PayloadClass AvailabilityPayload = {NativeStageVideoAvailabilityEvent, NativeEvent,
++    StageVideoAvailabilityEventType, "flash.events::StageVideoAvailabilityEvent", &Availability, 0, 0};
++const PayloadClass StageRenderPayload = {NativeStageVideoEvent, NativeEvent,
++    StageVideoEventType, "flash.events::StageVideoEvent", &RenderStatus, &ColorSpace, 0};
++
+ struct EventConstant
+ {
+     GlobalNative owner; /* Declaring class. */
+@@ -141,7 +154,12 @@ const EventConstant Constants[] = {
+     {NativeIOErrorEvent, "DISK_ERROR", "diskError"},
+     {NativeIOErrorEvent, "VERIFY_ERROR", "verifyError"},
+     {NativeSampleDataEvent, "SAMPLE_DATA", "sampleData"},
+-    {NativeShaderEvent, "COMPLETE", "complete"}
++    {NativeShaderEvent, "COMPLETE", "complete"},
++    {NativeStageVideoAvailabilityEvent, "STAGE_VIDEO_AVAILABILITY", "stageVideoAvailability"},
++    {NativeStageVideoEvent, "RENDER_STATE", "renderState"},
++    {NativeStageVideoEvent, "RENDER_STATUS_ACCELERATED", "accelerated"},
++    {NativeStageVideoEvent, "RENDER_STATUS_SOFTWARE", "software"},
++    {NativeStageVideoEvent, "RENDER_STATUS_UNAVAILABLE", "unavailable"}
+ };
+ 
+ 
+@@ -165,6 +183,14 @@ const PayloadClass *payload_class(GlobalNative id)
+     {
+         return &ShaderPayload;
+     }
++    if (id == NativeStageVideoAvailabilityEvent)
++    {
++        return &AvailabilityPayload;
++    }
++    if (id == NativeStageVideoEvent)
++    {
++        return &StageRenderPayload;
++    }
+     return id >= NativeTextEvent && id <= NativeSyncEvent ? &Classes[id - NativeTextEvent] : 0;
+ }
+ 
+@@ -202,7 +228,11 @@ FVM_Value field_value(const FVM_Object &event, const Field &field)
+         return stored->second;
+     }
+     FVM_Value value;
+-    if (field.type == StringType)
++    if (field.slot >= StageAvailability && field.slot <= StageColorSpace)
++    {
++        default_value(StringType, value);
++    }
++    else if (field.type == StringType)
+     {
+         fvm_value_string(&value, "");
+     }
 diff --git a/flashVM/src/avm2/stage.cpp b/flashVM/src/avm2/stage.cpp
 index 070d4c18c..fa8c2f951 100644
 --- a/flashVM/src/avm2/stage.cpp
@@ -1825,17 +1706,210 @@ index 4e54ef9f3..9d3e6ba77 100644
      if (current_stage(stage))
      {
          const FVM_Result fullscreen = write_fullscreen(stage, caller, name, value);
+diff --git a/flashVM/src/avm2/stage_video_events.cpp b/flashVM/src/avm2/stage_video_events.cpp
+new file mode 100644
+index 000000000..406478632
+--- /dev/null
++++ b/flashVM/src/avm2/stage_video_events.cpp
+@@ -0,0 +1,126 @@
++/* Copyright (c) 2026 bhgv
++ * EN: Publish typed, truthful notifications through existing AVM2 listeners.
++ * RU: Публиковать типизированные достоверные уведомления через штатные подписки AVM2.
++ */
++#include "stage_video_events.hpp"
++#include "builtin_version.hpp"
++#include "service_events.hpp"
++#include "stage.hpp"
++#include "../core/runtime.hpp"
++#include "../core/object_root_scope.hpp"
++
++namespace fvm_avm2
++{
++namespace
++{
++
++/* EN: Native playback requires an admitted FP10.2 Stage in the active movie.
++ * RU: Нативный вывод требует допущенной Stage FP10.2 текущего фильма. */
++bool supported(const FVM_Context *context)
++{
++    return context->swf_loaded && context->swf_is_avm2 &&
++        native_version_allowed(NativeStageVideoEvent, context->swf_info.version, context->avm2_api_profile);
++}
++
++
++/* EN: A presented CPU picture is software, never accelerated. A missing
++ * picture is unavailable. An unused exposed plane has no event to report.
++ * RU: Представленный CPU-кадр — software, не accelerated. Нет кадра —
++ * unavailable. У неиспользованной плоскости нет события. */
++int render_state(const FVM_StageVideoHost &host, const FVM_StageVideoPlane &plane)
++{
++    if (!plane.wrapper)
++    {
++        return -1;
++    }
++    if (plane.source < 0)
++    {
++        return plane.render_reported < 0 ? -1 : 0;
++    }
++    return host.sources[plane.source].status == FVM_OK ? 1 : 0;
++}
++}
++
++
++/* EN/RU: See stage_video_events.hpp. / См. stage_video_events.hpp. */
++bool stage_video_events_pending(FVM_Context *context)
++{
++    if (!supported(context))
++    {
++        return false;
++    }
++    const FVM_StageVideoHost &host = context->stage_video;
++    if (host.availability_reported != (host.count ? 1 : 0))
++    {
++        return true;
++    }
++    for (unsigned int index = 0; index < host.count; ++index)
++    {
++        const FVM_StageVideoPlane &plane = host.planes[index];
++        if (render_state(host, plane) != plane.render_reported)
++        {
++            return true;
++        }
++    }
++    return false;
++}
++
++
++/* [GC:] EN/RU: See stage_video_events.hpp. / См. stage_video_events.hpp. */
++FVM_Result poll_stage_video_events(FVM_Context *context)
++{
++    if (!stage_video_events_pending(context))
++    {
++        return FVM_OK;
++    }
++    FVM_Object *stage = 0;
++    FVM_Result result = main_stage(context, false, stage);
++    if (result != FVM_OK || !stage)
++    {
++        return result;
++    }
++    FVM_ObjectRootScope retained(context, stage);
++    FVM_StageVideoHost &host = context->stage_video;
++    const int available = host.count ? 1 : 0;
++    if (available != host.availability_reported)
++    {
++        FVM_Value value;
++        result = fvm_value_string(&value, available ? "available" : "unavailable");
++        if (result == FVM_OK)
++        {
++            /* EN: Consume before calling script. Reconfiguration is observed
++             * in a later poll rather than recursively dispatching.
++             * RU: Учесть до вызова скрипта. Перенастройка будет замечена
++             * при следующем опросе, без рекурсивной доставки. */
++            host.availability_reported = available;
++            result = service_event(*stage, NativeStageVideoAvailabilityEvent, "stageVideoAvailability", &value);
++        }
++    }
++    /* [GC:] EN: Re-read native slots after each callback; an old wrapper
++     * must not report a state for a reused slot or replaced movie.
++     * RU: Перечитать слоты после каждого обработчика; старая ссылка
++     * не должна сообщить состояние нового слота или фильма. */
++    for (unsigned int index = 0; result == FVM_OK && index < host.count && stage_document(*stage); ++index)
++    {
++        FVM_StageVideoPlane &plane = host.planes[index];
++        const int state = render_state(host, plane);
++        if (state < 0 || state == plane.render_reported)
++        {
++            continue;
++        }
++        FVM_ObjectRootScope wrapper(context, plane.wrapper);
++        FVM_Value status;
++        result = fvm_value_string(&status, state ? "software" : "unavailable");
++        if (result == FVM_OK)
++        {
++            plane.render_reported = state;
++            /* EN: RGBA is not proof of source colorimetry. Omit colorSpace
++             * (null), rather than fabricate BT.601/BT.709.
++             * RU: RGBA не доказывает цветовое пространство источника:
++             * оставить colorSpace null, не выдумывать BT.601/BT.709. */
++            result = service_event(*plane.wrapper, NativeStageVideoEvent, "renderState", &status);
++        }
++    }
++    return result;
++}
++}
+diff --git a/flashVM/src/avm2/stage_video_events.hpp b/flashVM/src/avm2/stage_video_events.hpp
+new file mode 100644
+index 000000000..23c01cd4f
+--- /dev/null
++++ b/flashVM/src/avm2/stage_video_events.hpp
+@@ -0,0 +1,23 @@
++/* Copyright (c) 2026 bhgv
++ * EN: Coalesced StageVideo notifications at the existing owner safe point.
++ * RU: Сгруппированные события StageVideo в штатной безопасной точке владельца.
++ */
++#ifndef FVM_AVM2_STAGE_VIDEO_EVENTS_HPP
++#define FVM_AVM2_STAGE_VIDEO_EVENTS_HPP
++#include "flashvm/flashvm.h"
++
++namespace fvm_avm2
++{
++
++/* EN: Test whether a supported active movie has pending plane notifications.
++ * RU: Проверить ожидающие уведомления плоскостей допущенного текущего фильма. */
++bool stage_video_events_pending(FVM_Context *context);
++
++
++/* [GC:] EN: Deliver pending notifications after media polling, outside native
++ * decoder changes and script execution. Event handlers may reconfigure planes.
++ * RU: Доставить уведомления после опроса медиа, вне декодера и выполнения
++ * скрипта. Обработчики могут перенастраивать плоскости. */
++FVM_Result poll_stage_video_events(FVM_Context *context);
++}
++#endif
+diff --git a/flashVM/src/avm2/types.cpp b/flashVM/src/avm2/types.cpp
+index 400c2a0d4..a4035fcf6 100644
+--- a/flashVM/src/avm2/types.cpp
++++ b/flashVM/src/avm2/types.cpp
+@@ -121,6 +121,8 @@ void default_value(Type type, FVM_Value &out)
+     case SyncEventType:
+     case SampleDataEventType:
+     case ShaderEventType:
++    case StageVideoAvailabilityEventType:
++    case StageVideoEventType:
+     case AccessibilityPropertiesType:
+     case ID3InfoType:
+     case SoundLoaderContextType:
+@@ -247,6 +249,8 @@ bool matches_type(const FVM_AVM2Movie &movie, const FVM_Value &value, Type type,
+     case SyncEventType:
+     case SampleDataEventType:
+     case ShaderEventType:
++    case StageVideoAvailabilityEventType:
++    case StageVideoEventType:
+     case AccessibilityPropertiesType:
+     case ID3InfoType:
+     case SoundLoaderContextType:
+@@ -407,6 +411,8 @@ FVM_Result coerce(FVM_Context *context, FVM_Value &value, Type type, bool conver
+     case SyncEventType:
+     case SampleDataEventType:
+     case ShaderEventType:
++    case StageVideoAvailabilityEventType:
++    case StageVideoEventType:
+     case AccessibilityPropertiesType:
+     case ID3InfoType:
+     case SoundLoaderContextType:
 diff --git a/flashVM/src/avm2/types.hpp b/flashVM/src/avm2/types.hpp
-index a3958a478..2cd814101 100644
+index a3958a478..e9f2cabfd 100644
 --- a/flashVM/src/avm2/types.hpp
 +++ b/flashVM/src/avm2/types.hpp
-@@ -249,7 +249,8 @@ enum Type
+@@ -249,7 +249,9 @@ enum Type
      GestureEventType, TransformGestureEventType, PressAndTapGestureEventType,
      VectorStringType, VectorNestedStringType, /* EN: String vectors. RU: Векторы строк. */
      VectorBitmapDataType, /* EN: BitmapData reference vector. RU: Вектор ссылок BitmapData. */
 -    MouseCursorDataType /* EN: Cursor metadata and frame references. RU: Метаданные и ссылки кадров. */
 +    MouseCursorDataType, /* EN: Cursor metadata and frame references. RU: Метаданные и ссылки кадров. */
-+    StageVideoType, VectorStageVideoType /* EN: Native planes and exact vector. RU: Плоскости и точный Vector. */
++    StageVideoType, VectorStageVideoType, /* EN: Native planes and exact vector. RU: Плоскости и точный Vector. */
++    StageVideoAvailabilityEventType, StageVideoEventType /* EN: Typed notification references. RU: Ссылки событий. */
  };
  
  
@@ -1898,251 +1972,55 @@ index 21534a8e8..26bbaeef7 100644
      {
          return raise_error(frame_.script_.context, NativeTypeError, "Incompatible Vector element", FVM_AVM2_COERCION_ERROR);
      }
-diff --git a/flashVM/src/capi/stage_video_composite.cpp b/flashVM/src/capi/stage_video_composite.cpp
-new file mode 100644
-index 000000000..59c89cf7b
---- /dev/null
-+++ b/flashVM/src/capi/stage_video_composite.cpp
-@@ -0,0 +1,214 @@
-+/* Copyright (c) 2026 bhgv
-+ * EN: Reference CPU video underlay, independent of the vector raster backend.
-+ * RU: Эталонный видеослой CPU, независимый от векторного растеризатора.
-+ */
-+#include "../core/runtime.hpp"
-+#include "../render/raster_blit.h"
-+#include "flashvm/affine.h"
-+#include <cfloat>
-+#include <cmath>
-+
-+namespace
-+{
-+
-+
-+/* EN: Validate all matrix components without platform-specific isfinite.
-+ * RU: Проверить все компоненты матрицы без платформенного isfinite. */
-+bool finite(double value)
-+{
-+    return value >= -DBL_MAX && value <= DBL_MAX;
-+}
-+
-+
-+/* EN: Reject singular, nonfinite or overflowed inverses before touching target.
-+ * RU: Отклонить вырожденное, неконечное или переполненное преобразование до записи. */
-+bool inverse_view(const FVM_Affine &view, FVM_Affine &inverse)
-+{
-+    if (!finite(view.xx) || !finite(view.xy) || !finite(view.yx) ||
-+        !finite(view.yy) || !finite(view.x0) || !finite(view.y0))
-+    {
-+        return false;
-+    }
-+    const double determinant = view.xx * view.yy - view.xy * view.yx;
-+    if (!finite(determinant) || determinant == 0 ||
-+        fvm_affine_invert(&view, &inverse) != FVM_OK)
-+    {
-+        return false;
-+    }
-+    return finite(inverse.xx) && finite(inverse.xy) && finite(inverse.yx) &&
-+        finite(inverse.yy) && finite(inverse.x0) && finite(inverse.y0);
-+}
-+
-+
-+/* EN: Match the portable stage raster extent, checking row arithmetic first.
-+ * RU: Соблюсти переносимый размер растра сцены; проверить арифметику строк. */
-+bool valid_surface(const FVM_RasterSurface *surface)
-+{
-+    return surface && surface->pixels && surface->width && surface->height &&
-+        surface->width <= FVM_STAGE_VIDEO_RASTER_MAX_EXTENT &&
-+        surface->height <= FVM_STAGE_VIDEO_RASTER_MAX_EXTENT &&
-+        surface->stride >= static_cast<size_t>(surface->width) * 4U &&
-+        surface->stride <= static_cast<size_t>(-1) / surface->height;
-+}
-+
-+
-+/* EN: Clip before any integer conversion; endpoints may be outside the raster.
-+ * RU: Отсечь до целочисленного преобразования; границы могут быть вне растра. */
-+unsigned int clipped_edge(double coordinate, unsigned int maximum, bool lower)
-+{
-+    if (coordinate <= 0)
-+    {
-+        return 0;
-+    }
-+    if (coordinate >= maximum)
-+    {
-+        return maximum;
-+    }
-+    return static_cast<unsigned int>(lower ? std::floor(coordinate) : std::ceil(coordinate));
-+}
-+
-+
-+struct Region
-+{
-+    unsigned int left, top, right, bottom; /* Clipped integer raster bounds / Границы растра. */
-+};
-+
-+
-+/* EN: Bound ordinary placements by transformed corners. Very large legal
-+ * finite rectangles may overflow forward arithmetic: scan the target instead,
-+ * using the valid inverse and half-open source coverage, never casting infinity.
-+ * RU: Ограничить обычную область преобразованными углами. Очень большие
-+ * конечные прямоугольники могут переполнить прямую арифметику: тогда проверять
-+ * растр обратным преобразованием и полуоткрытым покрытием, не преобразуя inf. */
-+Region region(const FVM_RasterSurface &target, const FVM_StageVideoPlacement &p,
-+              const FVM_Affine &view)
-+{
-+    Region result = {0, 0, target.width, target.height};
-+    double left = DBL_MAX, top = DBL_MAX, right = -DBL_MAX, bottom = -DBL_MAX;
-+    for (unsigned int i = 0; i < 4; ++i)
-+    {
-+        const double x = p.x + ((i & 1U) ? p.width : 0);
-+        const double y = p.y + ((i & 2U) ? p.height : 0);
-+        const double dx = view.xx * x + view.xy * y + view.x0;
-+        const double dy = view.yx * x + view.yy * y + view.y0;
-+        if (!finite(dx) || !finite(dy))
-+        {
-+            return result;
-+        }
-+        if (dx < left)
-+        {
-+            left = dx;
-+        }
-+        if (dx > right)
-+        {
-+            right = dx;
-+        }
-+        if (dy < top)
-+        {
-+            top = dy;
-+        }
-+        if (dy > bottom)
-+        {
-+            bottom = dy;
-+        }
-+    }
-+    result.left = clipped_edge(left, target.width, true);
-+    result.top = clipped_edge(top, target.height, true);
-+    result.right = clipped_edge(right, target.width, false);
-+    result.bottom = clipped_edge(bottom, target.height, false);
-+    return result;
-+}
-+
-+
-+/* EN: Nearest pixel with half-open normalized coordinates. Roundoff of
-+ * normalized*extent can equal extent; clamp it to the last valid pixel.
-+ * RU: Ближайший пиксель с полуоткрытыми нормированными координатами.
-+ * Округление normalized*extent может дать extent; ограничить последним. */
-+unsigned int sample_index(double normalized, unsigned int extent)
-+{
-+    const unsigned int index = static_cast<unsigned int>(normalized * extent);
-+    return index < extent ? index : extent - 1U;
-+}
-+
-+
-+/* EN: Rasterize the plane using existing straight-alpha blend; no allocations,
-+ * no extra codec, no callbacks. Source is a retained due-frame snapshot.
-+ * RU: Вывести плоскость штатным смешиванием прямой альфы; без выделений,
-+ * нового кодека и callback. Источник — сохранённый показанный кадр. */
-+void compose(FVM_RasterSurface &target, const FVM_StageVideoPlacement &p,
-+             const FVM_StageVideoSource &source, const FVM_Affine &view,
-+             const FVM_Affine &inverse)
-+{
-+    const Region clip = region(target, p, view);
-+    for (unsigned int y = clip.top; y < clip.bottom; ++y)
-+    {
-+        unsigned char *dst = target.pixels + static_cast<size_t>(y) * target.stride;
-+        dst += static_cast<size_t>(clip.left) * 4U;
-+        for (unsigned int x = clip.left; x < clip.right; ++x, dst += 4)
-+        {
-+            const double stage_x = inverse.xx * (x + 0.5) + inverse.xy * (y + 0.5) + inverse.x0;
-+            const double stage_y = inverse.yx * (x + 0.5) + inverse.yy * (y + 0.5) + inverse.y0;
-+            const double u = (stage_x - p.x) / p.width;
-+            const double v = (stage_y - p.y) / p.height;
-+            if (u >= 0 && u < 1 && v >= 0 && v < 1)
-+            {
-+                const unsigned int sx = sample_index(u, source.width);
-+                const unsigned int sy = sample_index(v, source.height);
-+                const size_t offset = (static_cast<size_t>(sy) * source.width + sx) * 4U;
-+                fvm_raster_over_pixel(dst, source.pixels + offset);
-+            }
-+        }
-+    }
-+}
-+
-+
-+/* EN: Stable insertion order: increasing depth, then original plane index.
-+ * RU: Устойчивый порядок: возрастание глубины, затем исходный индекс. */
-+void order_planes(const FVM_StageVideoHost &host, unsigned int *order)
-+{
-+    for (unsigned int i = 0; i < host.count; ++i)
-+    {
-+        unsigned int j = i;
-+        while (j && host.planes[order[j - 1U]].placement.depth > host.planes[i].placement.depth)
-+        {
-+            order[j] = order[j - 1U];
-+            --j;
-+        }
-+        order[j] = i;
-+    }
-+}
-+}
-+
-+
-+/* EN/RU: See flashvm/stage_video.h. / См. flashvm/stage_video.h. */
-+extern "C" FVM_Result fvm_stage_video_composite(FVM_Context *context, FVM_RasterSurface *target,
-+    const FVM_Affine *view)
-+{
-+    if (!context || context->destroying || context->gc_collecting || context->gc_releasing ||
-+        !valid_surface(target) || !view)
-+    {
-+        return FVM_INVALID_ARGUMENT;
-+    }
-+    FVM_Affine inverse;
-+    if (!inverse_view(*view, inverse))
-+    {
-+        return FVM_INVALID_ARGUMENT;
-+    }
-+    const FVM_StageVideoHost &host = context->stage_video;
-+    unsigned int order[FVM_STAGE_VIDEO_MAX_PLANES];
-+    order_planes(host, order);
-+    for (unsigned int i = 0; i < host.count; ++i)
-+    {
-+        const FVM_StageVideoPlane &plane = host.planes[order[i]];
-+        if (plane.source < 0 || !plane.placement.width || !plane.placement.height)
-+        {
-+            continue;
-+        }
-+        const FVM_StageVideoSource &source = host.sources[plane.source];
-+        if (source.status == FVM_OK)
-+        {
-+            compose(*target, plane.placement, source, *view, inverse);
-+        }
-+    }
-+    return FVM_OK;
-+}
 diff --git a/flashVM/src/core/stage_video.cpp b/flashVM/src/core/stage_video.cpp
-index 31ac898b3..3fece3f33 100644
+index 31ac898b3..d1478e129 100644
 --- a/flashVM/src/core/stage_video.cpp
 +++ b/flashVM/src/core/stage_video.cpp
-@@ -36,7 +36,7 @@ void FVM_StageVideoSource::clear(FVM_Result result)
+@@ -36,13 +36,13 @@ void FVM_StageVideoSource::clear(FVM_Result result)
  
  
  /* EN/RU: See stage_video.hpp. / См. stage_video.hpp. */
 -FVM_StageVideoPlane::FVM_StageVideoPlane() : placement(), revision(0), source(-1)
-+FVM_StageVideoPlane::FVM_StageVideoPlane() : placement(), revision(0), source(-1), wrapper(0)
++FVM_StageVideoPlane::FVM_StageVideoPlane() : placement(), revision(0), source(-1), render_reported(-1), wrapper(0)
  {
  }
  
+ 
+ /* EN/RU: See stage_video.hpp. / См. stage_video.hpp. */
+-FVM_StageVideoHost::FVM_StageVideoHost() : count(0), sequence(0)
++FVM_StageVideoHost::FVM_StageVideoHost() : count(0), availability_reported(-1), sequence(0)
+ {
+ }
+ 
+@@ -210,6 +210,7 @@ void fvm_stage_video_reset(FVM_Context *context)
+         host.planes[i] = FVM_StageVideoPlane();
+         host.changed(i);
+     }
++    host.availability_reported = -1;
+     if (host.count)
+     {
+         fvm_stage_request_update(context);
 diff --git a/flashVM/src/core/stage_video.hpp b/flashVM/src/core/stage_video.hpp
-index 5f53fee84..0c2528bc0 100644
+index 5f53fee84..d4bc3bc73 100644
 --- a/flashVM/src/core/stage_video.hpp
 +++ b/flashVM/src/core/stage_video.hpp
-@@ -47,6 +47,7 @@ struct FVM_StageVideoPlane
+@@ -47,6 +47,8 @@ struct FVM_StageVideoPlane
      FVM_StageVideoPlacement placement; /* Native destination / Область показа. */
      unsigned long revision;           /* Owner-local snapshot identity / Идентификатор. */
      int source;                       /* -1 means detached / -1 без источника. */
++    int render_reported;              /* -1 not reported; 0 unavailable; 1 software / Состояние события. */
 +    FVM_Object *wrapper;               /* Live AS3 identity, GC root / Идентичность AS3, корень GC. */
  
  
      /* EN: Start detached and hidden. / RU: Начать без источника, скрыто. */
+@@ -60,6 +62,7 @@ struct FVM_StageVideoHost
+     FVM_StageVideoSource sources[FVM_STAGE_VIDEO_MAX_PLANES]; /* Roots and frame copies / Корни. */
+     FVM_StageVideoPlane planes[FVM_STAGE_VIDEO_MAX_PLANES];   /* Destinations / Плоскости. */
+     unsigned int count;                                      /* Host-configured count / Число. */
++    int availability_reported;                              /* -1 initial; 0 absent; 1 available / Событие. */
+     unsigned long sequence;                                  /* Nonzero revision generator / Номер. */
+ 
+ 
 diff --git a/flashVM/src/gc/common/edges.cpp b/flashVM/src/gc/common/edges.cpp
 index afb746364..5a74ac486 100644
 --- a/flashVM/src/gc/common/edges.cpp
@@ -2155,6 +2033,38 @@ index afb746364..5a74ac486 100644
      }
      object_edge(visitor, context->avm2_pending);
      object_edge(visitor, context->avm2_font_registry);
+diff --git a/flashVM/src/standard/connection/connections.cpp b/flashVM/src/standard/connection/connections.cpp
+index f6af9427e..d543da68d 100644
+--- a/flashVM/src/standard/connection/connections.cpp
++++ b/flashVM/src/standard/connection/connections.cpp
+@@ -8,6 +8,7 @@
+ #include "net_remoting.hpp"
+ #include "../shared/remote_shared.hpp"
+ #include "../../core/native_call_guard.hpp"
++#include "../../avm2/stage_video_events.hpp"
+ #include "../xml/xml_internal.hpp"
+ 
+ namespace fvm_connections
+@@ -122,7 +123,7 @@ extern "C" FVM_Result fvm_avm1_poll_connections(FVM_Context *context, int *pendi
+     }
+     if (context->avm1_connections_dispatching || context->avm1_target_active || context->script_depth ||
+         (!context->xml_sockets && !context->local_connections && !context->net_streams && !context->remoting_head &&
+-         !context->avm1_data.connections))
++         !context->avm1_data.connections && !fvm_avm2::stage_video_events_pending(context)))
+     {
+         return FVM_OK;
+     }
+@@ -149,6 +150,10 @@ extern "C" FVM_Result fvm_avm1_poll_connections(FVM_Context *context, int *pendi
+         {
+             result = fvm_remote_shared::poll(context, active);
+         }
++        if (result == FVM_OK && !context->player9_system_paused)
++        {
++            result = fvm_avm2::poll_stage_video_events(context);
++        }
+         if (pending)
+         {
+             *pending = active;
 diff --git a/flashVM/tests/avm2_avc_playback.cpp b/flashVM/tests/avm2_avc_playback.cpp
 index 9a05139b4..606e62c68 100644
 --- a/flashVM/tests/avm2_avc_playback.cpp
@@ -2411,226 +2321,318 @@ index 000000000..2b4dc40e6
 +    fvm_runtime_destroy(runtime);
 +    return ok ? EXIT_SUCCESS : EXIT_FAILURE;
 +}
-diff --git a/flashVM/tests/stage_video_planes.cpp b/flashVM/tests/stage_video_planes.cpp
-index e7e2dd139..d8d3df72d 100644
---- a/flashVM/tests/stage_video_planes.cpp
-+++ b/flashVM/tests/stage_video_planes.cpp
-@@ -9,7 +9,8 @@
- #include "flashvm/avm1_connections.h"
- #include "flashvm/stage.h"
- #include "flashvm/stage_video.h"
--#include <zlib.h>
+diff --git a/flashVM/tests/avm2_stage_video_events.cpp b/flashVM/tests/avm2_stage_video_events.cpp
+new file mode 100644
+index 000000000..ee9fe05aa
+--- /dev/null
++++ b/flashVM/tests/avm2_stage_video_events.cpp
+@@ -0,0 +1,219 @@
++/* Copyright (c) 2026 bhgv
++ * EN: Check typed host events with real source media and both engines.
++ * RU: Проверить типизированные события хоста настоящими медиа и обоими движками.
++ */
++#include "avm2_fixture.hpp"
 +#include "stage_video_source_fixture.hpp"
-+#include <cfloat>
- 
- namespace
- {
-@@ -46,44 +47,6 @@ FVM_Result acquire(FVM_Context *, FVM_Object *stream, const FVM_AVM1DataRequestI
- }
- 
- 
--/* EN: Append value in width big-endian bytes to the temporary fixture.
-- * RU: Добавить value в width байтах от старшего к младшему. */
--void big(Bytes &out, unsigned long value, unsigned int width)
--{
--    while (width)
--    {
--        --width;
--        out.push_back(static_cast<unsigned char>(value >> (width * 8U)));
--    }
--}
--
--
--/* EN: Write an original 1x1 ScreenVideo frame from raw BGR; compress at runtime.
-- * RU: Записать собственный кадр ScreenVideo 1x1 из BGR, сжать при запуске. */
--void frame(Bytes &out, unsigned char red, unsigned char green, unsigned char blue, unsigned long ms)
--{
--    unsigned char raw[3] = {blue, green, red};
--    unsigned char compressed[64];
--    unsigned long length = sizeof(compressed);
--    CHECK(compress(compressed, &length, raw, sizeof(raw)) == Z_OK);
--    const unsigned long payload = length + 7;
--    out.push_back(9);                 /* Video tag / Видеотег. */
--    big(out, payload, 3);             /* FLV payload length / Размер данных. */
--    big(out, ms, 3);                  /* Timestamp low bits / Младшие биты времени. */
--    out.push_back(static_cast<unsigned char>(ms >> 24));
--    big(out, 0, 3);                   /* FLV stream id / Идентификатор FLV. */
--    out.push_back(0x13);              /* Keyframe ScreenVideo / Ключевой ScreenVideo. */
--    big(out, 1, 2);                   /* Extent, width / Ширина. */
--    big(out, 1, 2);                   /* Extent, height / Высота. */
--    big(out, length, 2);              /* Compressed tile length / Размер плитки. */
--    for (size_t i = 0; i < length; ++i)
--    {
--        out.push_back(compressed[i]);
--    }
--    big(out, 11 + payload, 4);        /* Previous tag size / Размер предыдущего тега. */
--}
--
--
- /* EN: Invoke a native AVM1 method; result remains borrowed on owner.
-  * RU: Вызвать нативный метод AVM1; результат заимствован у владельца. */
- void call(FVM_Context *context, FVM_Object *object, const char *name, const FVM_Value *argument = 0)
-@@ -128,6 +91,134 @@ void stream_tick(FVM_Context *context, double elapsed)
- }
- 
- 
-+/* [GC:] EN: Build a second original source through the real NetStream transport.
-+ * RU: Создать второй исходный источник через штатный транспорт NetStream. */
-+FVM_Object *green_stream(FVM_Context *context, Request &request)
++#include "flashvm/avm1_data.h"
++#include "flashvm/avm1_connections.h"
++#include "flashvm/avm2_api_profile.h"
++#include "flashvm/execution_mode.h"
++#include "flashvm/gc.h"
++#include "flashvm/stage_video.h"
++#include <cstdio>
++#include <cstdlib>
++#include <fstream>
++#include <iterator>
++
++namespace
 +{
-+    FVM_Object *connection = 0, *stream = 0;
-+    FVM_Value argument;
-+    fvm_value_undefined(&argument);
-+    CHECK(fvm_construct(context, "NetConnection", 0, 0, &connection) == FVM_OK);
-+    argument.type = FVM_VALUE_NULL;
-+    call(context, connection, "connect", &argument);
-+    argument.type = FVM_VALUE_OBJECT;
-+    argument.object = connection;
-+    CHECK(fvm_construct(context, "NetStream", 1, &argument, &stream) == FVM_OK);
-+    CHECK(fvm_stage_video_attach(context, 1, stream) == FVM_OK);
-+    CHECK(fvm_value_string(&argument, "clip.flv") == FVM_OK);
-+    call(context, stream, "play", &argument);
-+    CHECK(request.stream == stream && request.serial);
-+    Bytes flv;
-+    stage_video_test::header(flv);
-+    CHECK(stage_video_test::frame(flv, 0, 255, 0, 100));
-+    CHECK(fvm_avm1_data_update(context, stream, request.serial, FVM_AVM1_DATA_COMPLETE, flv.begin(), flv.size()) == FVM_OK);
-+    stream_tick(context, 0);
-+    check_color(context, 1, 0, 255, 0);
-+    return stream;
++using namespace avm2_test;
++
++double Clock = 1000; /* EN: Deterministic clock. RU: Детерминированные часы. */
++
++/* EN: Captured owner request for the generated FLV.
++ * RU: Зафиксированный запрос владельца тестового FLV. */
++struct Request
++{
++    FVM_Object *stream;
++    unsigned long serial;
++    unsigned int count;
++
++    Request() : stream(0), serial(0), count(0) {}
++};
++
++
++/* [GC:] EN: Accept only the supplied local fixture URL.
++ * RU: Принять только URL локального тестового источника. */
++FVM_Result acquire(FVM_Context *, FVM_Object *stream, const FVM_AVM1DataRequestInfo *info,
++    unsigned long serial, void *userdata)
++{
++    Request &request = *static_cast<Request *>(userdata);
++    if (++request.count != 1 || info->method != FVM_AVM1_DATA_GET ||
++        !(info->flags & FVM_AVM1_DATA_STREAM_BODY) || info->url_size != 8 ||
++        std::memcmp(info->url, "clip.flv", 8))
++    {
++        return FVM_INVALID_ARGUMENT;
++    }
++    request.stream = stream;
++    request.serial = serial;
++    return FVM_OK;
 +}
 +
 +
-+const unsigned int RasterWidth = 4, RasterHeight = 3, Stride = 20;
-+const unsigned char Background[4] = {7, 11, 13, 255};
-+const unsigned char Blue[4] = {0, 0, 255, 255};
-+const unsigned char Green[4] = {0, 255, 0, 255};
-+
-+
-+/* EN: Fill the target including untouched row padding; canary detects overruns.
-+ * RU: Заполнить растр, включая контрольные байты хвоста строк. */
-+void background(unsigned char *pixels)
++/* [GC:] EN: Poll at the existing connection safe point; GC between updates.
++ * RU: Опросить в штатной безопасной точке соединений; GC между изменениями. */
++bool cycle(FVM_Context *context)
 +{
-+    std::memset(pixels, 0xa5, Stride * RasterHeight);
-+    for (unsigned int y = 0; y < RasterHeight; ++y)
++    return fvm_avm1_poll_connections(context, 0) == FVM_OK &&
++        fvm_gc_collect(context, 0) == FVM_OK;
++}
++
++
++/* EN: Check the entire trace after each coalesced owner notification.
++ * RU: Проверить полный trace после каждого сгруппированного уведомления. */
++bool transitions(FVM_Context *context, Request &request, unsigned int count, Trace &output)
++{
++    const char *common[] = {
++        "defaults true true true", "clone custom color true true",
++        "constants available unavailable accelerated software unavailable"};
++    std::vector<std::string> expected(common, common + sizeof(common) / sizeof(*common));
++    expected.push_back(count ? "availability available 2 true true false" :
++        "availability unavailable 0 true true false");
++    if (count)
 +    {
-+        for (unsigned int x = 0; x < RasterWidth; ++x)
++        expected.push_back("render unavailable true 0 0 true true false");
++    }
++    if (!cycle(context) || !cycle(context) || output.lines != expected)
++    {
++        return false;
++    }
++    if (count)
++    {
++        Bytes flv;
++        stage_video_test::header(flv);
++        expected.push_back("render software true 1 1 true true false");
++        if (request.count != 1 || !stage_video_test::frame(flv, 255, 0, 0, 100) ||
++            fvm_avm1_data_update(context, request.stream, request.serial, FVM_AVM1_DATA_COMPLETE,
++                &flv[0], flv.size()) != FVM_OK || !cycle(context) || !cycle(context) ||
++            output.lines != expected)
 +        {
-+            std::memcpy(pixels + y * Stride + x * 4U, Background, 4);
++            return false;
++        }
++        expected.push_back("render unavailable true 0 0 true true false");
++        if (fvm_stage_video_attach(context, 0, 0) != FVM_OK ||
++            !cycle(context) || output.lines != expected)
++        {
++            return false;
++        }
++        expected.push_back("render software true 1 1 true true false");
++        if (fvm_stage_video_attach(context, 0, request.stream) != FVM_OK ||
++            !cycle(context) || output.lines != expected)
++        {
++            return false;
++        }
++        expected.push_back("availability unavailable 0 true true false");
++        if (fvm_stage_video_configure(context, 0) != FVM_OK || !cycle(context) ||
++            output.lines != expected)
++        {
++            return false;
 +        }
 +    }
++    else if (request.count)
++    {
++        return false;
++    }
++    /* EN: No callback on no-op configuration or unchanged capability.
++     * RU: Без события при неизменной конфигурации или возможности. */
++    expected.push_back("availability available 2 true true false");
++    return fvm_stage_video_configure(context, 2) == FVM_OK && cycle(context) &&
++        fvm_stage_video_configure(context, 2) == FVM_OK && cycle(context) &&
++        output.lines == expected;
 +}
 +
 +
-+/* EN: Compare every pixel and padding against independently written coverage.
-+ * RU: Сравнить каждый пиксель и хвост строки с независимым покрытием. */
-+void raster(FVM_Context *context, const FVM_Affine &view, const char *expected)
++/* [GC:] EN: Execute a real SWF under one profile/mode/capability declaration.
++ * RU: Выполнить реальный SWF для профиля, режима и возможности хоста. */
++bool run(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes &film,
++    FVM_AVM2ApiProfile profile, unsigned int count)
 +{
-+    unsigned char pixels[Stride * RasterHeight];
-+    background(pixels);
-+    FVM_RasterSurface target = {pixels, RasterWidth, RasterHeight, Stride};
-+    CHECK(fvm_stage_video_composite(context, &target, &view) == FVM_OK);
-+    for (unsigned int y = 0; y < RasterHeight; ++y)
++    const bool present = film[3] >= 11 &&
++        (profile == FVM_AVM2_API_AUTO || profile >= FVM_AVM2_API_FP10_2);
++    FVM_Context *context = 0;
++    Request request;
++    Clock = 1000;
++    bool ok = fvm_context_create(runtime, &context) == FVM_OK &&
++        fvm_context_set_avm2_api_profile(context, profile) == FVM_OK &&
++        fvm_execution_set_mode(context, mode, 0) == FVM_OK &&
++        fvm_stage_video_configure(context, count) == FVM_OK &&
++        fvm_avm1_set_data_request_ex(context, acquire, &request) == FVM_OK;
++    Trace output;
++    const FVM_Result result = ok ? first_frame(film, output, context) : FVM_ERROR;
++    if (present)
 +    {
-+        for (unsigned int x = 0; x < RasterWidth; ++x)
++        ok = ok && result == FVM_OK && transitions(context, request, count, output);
++    }
++    else
++    {
++        ok = ok && result == FVM_UNSUPPORTED && output.lines.empty() && !request.count;
++    }
++    FVM_ExecutionStats stats;
++    stats.struct_size = sizeof(stats);
++    ok = ok && fvm_execution_get_stats(context, &stats) == FVM_OK;
++    if (ok)
++    {
++        ok = present ? (mode == FVM_EXECUTION_JIT && fvm_jit_available() ?
++            stats.native_entries && !stats.fallbacks : stats.interpreter_entries && !stats.native_entries) :
++            !stats.native_entries && !stats.interpreter_entries;
++    }
++    std::printf("StageVideo events SWF %u profile %d mode %d host %u: %s native=%lu\n",
++        unsigned(film[3]), int(profile), int(mode), count, ok ? "PASS" : "FAIL",
++        static_cast<unsigned long>(ok ? stats.native_entries : 0));
++    if (!ok)
++    {
++        std::fprintf(stderr, "result %d, requests %u\n", result, request.count);
++        for (size_t i = 0; i < output.lines.size(); ++i)
 +        {
-+            const char ch = expected[y * RasterWidth + x];
-+            const unsigned char *color = ch == 'B' ? Blue : (ch == 'G' ? Green : Background);
-+            CHECK(!std::memcmp(pixels + y * Stride + x * 4U, color, 4));
-+        }
-+        for (unsigned int x = RasterWidth * 4U; x < Stride; ++x)
-+        {
-+            CHECK(pixels[y * Stride + x] == 0xa5);
++            std::fprintf(stderr, "%s\n", output.lines[i].c_str());
 +        }
 +    }
++    fvm_context_destroy(context);
++    return ok;
++}
 +}
 +
 +
-+/* [GC:] EN: Compose two distinct due pictures, clip, change depth, resize/reflect
-+ * the stage view and reject bad destinations without changing a single byte.
-+ * RU: Скомпоновать два разных показанных кадра, отсечь, сменить глубину,
-+ * масштаб/отражение сцены и отклонить неверный растр без изменения байтов. */
-+void composition(FVM_Context *context, Request &request)
++/* EN: Override the fixture clock alone. / RU: Подменить только тестовые часы. */
++extern "C" int fvm_port_monotonic_ms(double *out)
 +{
-+    CHECK(fvm_stage_video_configure(context, 2) == FVM_OK);
-+    FVM_Object *second = green_stream(context, request);
-+    FVM_StageVideoPlacement blue = {-1, 0, 3, 2, 0};
-+    FVM_StageVideoPlacement green = {1, 1, 3, 2, 0};
-+    CHECK(fvm_stage_video_place(context, 0, &blue) == FVM_OK);
-+    CHECK(fvm_stage_video_place(context, 1, &green) == FVM_OK);
-+    CHECK(fvm_gc_collect(context, 0) == FVM_OK);
-+    FVM_Affine view = {1, 0, 0, 1, 0, 0};
-+    raster(context, view, "BB.." "BGGG" ".GGG");
-+    green.depth = -1;
-+    CHECK(fvm_stage_video_place(context, 1, &green) == FVM_OK);
-+    raster(context, view, "BB.." "BBGG" ".GGG");
-+    green.depth = 0;
-+    CHECK(fvm_stage_video_place(context, 1, &green) == FVM_OK);
-+    FVM_Affine zoom = {2, 0, 0, 1, 1, 0};
-+    raster(context, zoom, "BBBB" "BBBG" "...G");
-+    FVM_Affine reflected = {-1, 0, 0, 1, 4, 0};
-+    raster(context, reflected, "..BB" "GGGB" "GGG.");
-+    FVM_Affine rotated = {0, 1, -1, 0, 3, 1};
-+    raster(context, rotated, ".BB." ".BB." "GGB.");
-+    green.width = 0;
-+    CHECK(fvm_stage_video_place(context, 1, &green) == FVM_OK);
-+    raster(context, view, "BB.." "BB.." "....");
-+    blue.x = -DBL_MAX / 2;
-+    blue.width = DBL_MAX;
-+    blue.y = -1;
-+    blue.height = 5;
-+    CHECK(fvm_stage_video_place(context, 0, &blue) == FVM_OK);
-+    FVM_Affine huge = {4, 0, 0, 1, 0, 0};
-+    raster(context, huge, "BBBB" "BBBB" "BBBB");
-+
-+    unsigned char pixels[Stride * RasterHeight], before[Stride * RasterHeight];
-+    background(pixels);
-+    std::memcpy(before, pixels, sizeof(before));
-+    FVM_RasterSurface target = {pixels, RasterWidth, RasterHeight, Stride};
-+    FVM_Affine singular = {0, 0, 0, 1, 0, 0};
-+    CHECK(fvm_stage_video_composite(context, &target, &singular) == FVM_INVALID_ARGUMENT);
-+    FVM_Affine overflow = {DBL_MAX, 0, 0, DBL_MAX, 0, 0};
-+    CHECK(fvm_stage_video_composite(context, &target, &overflow) == FVM_INVALID_ARGUMENT);
-+    target.stride = RasterWidth * 4U - 1U;
-+    CHECK(fvm_stage_video_composite(context, &target, &view) == FVM_INVALID_ARGUMENT);
-+    CHECK(!std::memcmp(before, pixels, sizeof(before)));
-+    call(context, second, "close");
-+    CHECK(fvm_stage_video_configure(context, 1) == FVM_OK);
-+    FVM_StageVideoPlacement original = {-2, 3, 10, 20, -1};
-+    CHECK(fvm_stage_video_place(context, 0, &original) == FVM_OK);
-+    std::puts("PASS StageVideo CPU underlay depth, clipping, viewport, affine transform, hidden and invalid rasters");
++    if (!out)
++    {
++        return 0;
++    }
++    *out = Clock;
++    return 1;
 +}
 +
 +
- /* [GC:] EN: Load minimal source-generated SWF for the legacy classes.
-  * RU: Загрузить минимальный SWF из генератора для классов AVM1. */
- Bytes source_movie(FVM_Context *context)
-@@ -209,13 +300,12 @@ int main()
-     CHECK(fvm_value_string(&argument, "clip.flv") == FVM_OK);
-     call(context, stream, "play", &argument);
-     CHECK(request.stream == stream && request.serial);
--    const unsigned char header[] = {'F', 'L', 'V', 1, 1, 0, 0, 0, 9, 0, 0, 0, 0};
-     Bytes flv;
--    flv.assign(header, header + sizeof(header));
--    frame(flv, 255, 0, 0, 100);
-+    stage_video_test::header(flv);
-+    CHECK(stage_video_test::frame(flv, 255, 0, 0, 100));
-     const size_t split = flv.size();
--    frame(flv, 0, 255, 0, 300);
--    frame(flv, 0, 0, 255, 500);
-+    CHECK(stage_video_test::frame(flv, 0, 255, 0, 300));
-+    CHECK(stage_video_test::frame(flv, 0, 0, 255, 500));
-     int redraw;
-     CHECK(fvm_stage_take_update(context, &redraw) == FVM_OK && redraw);
-     CHECK(fvm_avm1_data_update(context, stream, request.serial, FVM_AVM1_DATA_CHUNK, flv.begin(), split) == FVM_OK);
-@@ -239,6 +329,7 @@ int main()
-     CHECK(host.sources[host.planes[0].source].refs == 1);
-     stream_tick(context, 200);
-     check_color(context, 0, 0, 0, 255);
-+    composition(context, request);
++/* EN: Execute four source-built containers and six API selections.
++ * RU: Выполнить четыре контейнера из исходников и шесть профилей API. */
++int main(int argc, char **argv)
++{
++    if (argc != 2)
++    {
++        return argc == 1 ? 77 : EXIT_FAILURE;
++    }
++    std::ifstream input(argv[1], std::ios::binary);
++    const std::istreambuf_iterator<char> start(input);
++    const Bytes film(start, std::istreambuf_iterator<char>());
++    FVM_Config config;
++    FVM_Runtime *runtime = 0;
++    if (film.size() < 8 || film[3] < 9 || film[3] > 12 ||
++        fvm_config_init(&config) != FVM_OK || fvm_runtime_create(&config, &runtime) != FVM_OK)
++    {
++        return EXIT_FAILURE;
++    }
++    const FVM_AVM2ApiProfile profiles[] = {FVM_AVM2_API_AUTO, FVM_AVM2_API_FP9,
++        FVM_AVM2_API_FP10_0, FVM_AVM2_API_FP10_1, FVM_AVM2_API_FP10_2, FVM_AVM2_API_FP10_3};
++    bool ok = true;
++    for (size_t i = 0; i < sizeof(profiles) / sizeof(*profiles); ++i)
++    {
++        for (unsigned int count = 0; count <= 2; count += 2)
++        {
++            ok = run(runtime, FVM_EXECUTION_INTERPRETER, film, profiles[i], count) && ok;
++            ok = run(runtime, FVM_EXECUTION_JIT, film, profiles[i], count) && ok;
++        }
++    }
++    fvm_runtime_destroy(runtime);
++    return ok ? EXIT_SUCCESS : EXIT_FAILURE;
++}
+diff --git a/flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py b/flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py
+index caa048417..18f7e07c7 100644
+--- a/flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py
++++ b/flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py
+@@ -27,7 +27,7 @@ def tag(code, payload=b""):
+     return header + payload
  
-     CHECK(fvm_net::receive_track(*native, false, false, -1) == FVM_OK);
-     CHECK(info(context, 0).frame_status == FVM_NOT_FOUND);
+ 
+-def movie(abc, document, version, width=320, height=240):
++def movie(abc, document, version, width=320, height=240, frame_rate=12):
+     """Wrap ABC in one SWF frame. A missing document runs top-level statements eagerly.
+     Упаковать ABC в кадр SWF. Без класса документа выполнить скрипт сразу.
+     """
+@@ -35,6 +35,8 @@ def movie(abc, document, version, width=320, height=240):
+     # a fixed bit width. Default dimensions preserve the existing fixtures.
+     # RU: Кодировать положительный размер кадра знаковыми твипами без
+     # фиксированной ширины поля. Значения по умолчанию сохраняют прежние тесты.
++    if not 1 <= frame_rate <= 255:
++        raise ValueError("Invalid SWF frame rate")
+     if width <= 0 or height <= 0:
+         raise ValueError("Invalid SWF frame extent")
+     xmax, ymax = width * 20, height * 20
+@@ -48,7 +50,7 @@ def movie(abc, document, version, width=320, height=240):
+     padding = (-count) % 8
+     rectangle = (rectangle_value << padding).to_bytes((count + padding) // 8, "big")
+     body = b"".join((
+-        rectangle, struct.pack("<HH", 12 << 8, 1),
++        rectangle, struct.pack("<HH", frame_rate << 8, 1),
+         tag(69, struct.pack("<I", 8)),  # FileAttributes, ActionScript 3
+         tag(82, struct.pack("<I", int(bool(document))) + b"\0" + abc),  # DoABC
+         tag(76, struct.pack("<HH", 1, 0) + document.encode("utf-8") + b"\0") if document else b"",  # SymbolClass
+diff --git a/flashVM/tests/fixtures/avm2/swf10/run_stage_render.py b/flashVM/tests/fixtures/avm2/swf10/run_stage_render.py
+new file mode 100644
+index 000000000..e5d3d599f
+--- /dev/null
++++ b/flashVM/tests/fixtures/avm2/swf10/run_stage_render.py
+@@ -0,0 +1,50 @@
++#!/usr/bin/env python3
++# Copyright (c) 2026 bhgv
++"""Build original Stage render/clock fixtures without Flex.
++Собрать исходные проверки Stage render/часов без Flex.
++"""
++import argparse
++from pathlib import Path
++import shutil
++import subprocess
++from tempfile import TemporaryDirectory
++from run_asc_trace import asc_timeout, build_imports, movie
++
++
++def main():
++    """Run both authored documents in both ASC modes.
++    Выполнить оба исходных документа в двух режимах ASC.
++    """
++    parser = argparse.ArgumentParser(description=__doc__)
++    parser.add_argument("--ruffle", type=Path, required=True)
++    parser.add_argument("--runner", type=Path, required=True)
++    args = parser.parse_args()
++    fixtures = Path(__file__).resolve().parent.parent / "demo"
++    with TemporaryDirectory(prefix="flashvm-stage-render-") as work:
++        folder = Path(work)
++        jar, imports = build_imports(args.ruffle.resolve(), folder)
++        for document, extra in (("StageRenderMovie", []), ("StageFrameRateMovie", ["--clock"])):
++            local = folder / (document + ".as")
++            shutil.copyfile(fixtures / local.name, local)
++            for optimized in (False, True):
++                command = ["java", "-cp", jar, "macromedia.asc.embedding.Main",
++                           "-AS3", "-md", "-import", imports]
++                if optimized:
++                    command.append("-optimize")
++                subprocess.run(command + [local.name], cwd=folder, check=True,
++                               timeout=asc_timeout(45))
++                abc = local.with_suffix(".abc").read_bytes()
++                if not abc:
++                    raise ValueError("Empty stage fixture ABC")
++                swf = local.with_suffix(".swf")
++                # EN: Match the existing Flex fixture authored rate of 24 fps.
++                # RU: Сохранить исходную частоту тестового фильма Flex 24 кадра/с.
++                swf.write_bytes(movie(abc, "demo." + document, 9, frame_rate=24))
++                subprocess.run([args.runner.resolve()] + extra + [swf], cwd=folder,
++                               check=True, timeout=60)
++                print("PASS Stage owner ASC", document, "optimized=" + str(optimized),
++                      flush=True)
++
++
++if __name__ == "__main__":
++    main()
 diff --git a/flashVM/tests/stage_video_source_fixture.hpp b/flashVM/tests/stage_video_source_fixture.hpp
 new file mode 100644
 index 000000000..a5940b2f0
@@ -2700,24 +2702,83 @@ index 000000000..a5940b2f0
 +}
 +}
 +#endif
+diff --git a/ide/reference/as3/en/flash.events.StageVideoAvailabilityEvent.md b/ide/reference/as3/en/flash.events.StageVideoAvailabilityEvent.md
+new file mode 100644
+index 000000000..a9c02b1a5
+--- /dev/null
++++ b/ide/reference/as3/en/flash.events.StageVideoAvailabilityEvent.md
+@@ -0,0 +1,6 @@
++# flash.events.StageVideoAvailabilityEvent
++
++[Русский](../ru/flash.events.StageVideoAvailabilityEvent.md)
++
++FP10.2: native owner event or availability constants for StageVideo.
++[API and event fields](../../../../flashVM/doc/AVM2_STAGE_VIDEO_EVENTS.md) · [Tutorial](../../../../flashVM/examples/actionscript/swf11_stage_video_events/README.md).
+diff --git a/ide/reference/as3/en/flash.events.StageVideoEvent.md b/ide/reference/as3/en/flash.events.StageVideoEvent.md
+new file mode 100644
+index 000000000..5552126cf
+--- /dev/null
++++ b/ide/reference/as3/en/flash.events.StageVideoEvent.md
+@@ -0,0 +1,6 @@
++# flash.events.StageVideoEvent
++
++[Русский](../ru/flash.events.StageVideoEvent.md)
++
++FP10.2: native owner event or availability constants for StageVideo.
++[API and event fields](../../../../flashVM/doc/AVM2_STAGE_VIDEO_EVENTS.md) · [Tutorial](../../../../flashVM/examples/actionscript/swf11_stage_video_events/README.md).
 diff --git a/ide/reference/as3/en/flash.media.StageVideo.md b/ide/reference/as3/en/flash.media.StageVideo.md
 new file mode 100644
-index 000000000..48063f91c
+index 000000000..edf550b1c
 --- /dev/null
 +++ b/ide/reference/as3/en/flash.media.StageVideo.md
-@@ -0,0 +1,9 @@
+@@ -0,0 +1,8 @@
 +# flash.media.StageVideo
 +
 +[Русский](../ru/flash.media.StageVideo.md)
 +
 +FP10.2 and newer: Stage-owned native video underlay. Read stage.stageVideos
 +to obtain a fixed vector; use viewPort, depth and attachNetStream. Read-only
-+videoWidth/videoHeight reflect the presented picture. Camera, pan/zoom,
-+colorSpaces and StageVideo-specific events remain pending.
++videoWidth/videoHeight reflect the presented picture. [Events](../../../../flashVM/doc/AVM2_STAGE_VIDEO_EVENTS.md) are implemented for CPU; camera, pan/zoom and colorSpaces remain pending.
 +[API](../../../../flashVM/doc/AVM2_STAGE_VIDEO.md) · [Tutorial](../../../../flashVM/examples/actionscript/swf11_stage_video/README.md).
+diff --git a/ide/reference/as3/en/flash.media.StageVideoAvailability.md b/ide/reference/as3/en/flash.media.StageVideoAvailability.md
+new file mode 100644
+index 000000000..23c1baab0
+--- /dev/null
++++ b/ide/reference/as3/en/flash.media.StageVideoAvailability.md
+@@ -0,0 +1,6 @@
++# flash.media.StageVideoAvailability
++
++[Русский](../ru/flash.media.StageVideoAvailability.md)
++
++FP10.2: native owner event or availability constants for StageVideo.
++[API and event fields](../../../../flashVM/doc/AVM2_STAGE_VIDEO_EVENTS.md) · [Tutorial](../../../../flashVM/examples/actionscript/swf11_stage_video_events/README.md).
+diff --git a/ide/reference/as3/ru/flash.events.StageVideoAvailabilityEvent.md b/ide/reference/as3/ru/flash.events.StageVideoAvailabilityEvent.md
+new file mode 100644
+index 000000000..b44122102
+--- /dev/null
++++ b/ide/reference/as3/ru/flash.events.StageVideoAvailabilityEvent.md
+@@ -0,0 +1,6 @@
++# flash.events.StageVideoAvailabilityEvent
++
++[English](../en/flash.events.StageVideoAvailabilityEvent.md)
++
++FP10.2: нативное событие владельца или константы доступности StageVideo.
++[API и поля событий](../../../../flashVM/doc/AVM2_STAGE_VIDEO_EVENTS.ru.md) · [Урок](../../../../flashVM/examples/actionscript/swf11_stage_video_events/README.ru.md).
+diff --git a/ide/reference/as3/ru/flash.events.StageVideoEvent.md b/ide/reference/as3/ru/flash.events.StageVideoEvent.md
+new file mode 100644
+index 000000000..9439ca526
+--- /dev/null
++++ b/ide/reference/as3/ru/flash.events.StageVideoEvent.md
+@@ -0,0 +1,6 @@
++# flash.events.StageVideoEvent
++
++[English](../en/flash.events.StageVideoEvent.md)
++
++FP10.2: нативное событие владельца или константы доступности StageVideo.
++[API и поля событий](../../../../flashVM/doc/AVM2_STAGE_VIDEO_EVENTS.ru.md) · [Урок](../../../../flashVM/examples/actionscript/swf11_stage_video_events/README.ru.md).
 diff --git a/ide/reference/as3/ru/flash.media.StageVideo.md b/ide/reference/as3/ru/flash.media.StageVideo.md
 new file mode 100644
-index 000000000..74eab831b
+index 000000000..7d8b18e5a
 --- /dev/null
 +++ b/ide/reference/as3/ru/flash.media.StageVideo.md
 @@ -0,0 +1,9 @@
@@ -2728,5 +2789,17 @@ index 000000000..74eab831b
 +FP10.2 и новее: принадлежащий Stage нативный видеослой. Получить
 +фиксированный вектор stage.stageVideos; использовать viewPort, depth и
 +attachNetStream. Свойства videoWidth/videoHeight отражают представленный кадр.
-+Камера, pan/zoom, colorSpaces и специальные события StageVideo ожидаются.
++[События](../../../../flashVM/doc/AVM2_STAGE_VIDEO_EVENTS.ru.md) реализованы для CPU; камера, pan/zoom и colorSpaces ожидаются.
 +[API](../../../../flashVM/doc/AVM2_STAGE_VIDEO.ru.md) · [Урок](../../../../flashVM/examples/actionscript/swf11_stage_video/README.ru.md).
+diff --git a/ide/reference/as3/ru/flash.media.StageVideoAvailability.md b/ide/reference/as3/ru/flash.media.StageVideoAvailability.md
+new file mode 100644
+index 000000000..eec5d5671
+--- /dev/null
++++ b/ide/reference/as3/ru/flash.media.StageVideoAvailability.md
+@@ -0,0 +1,6 @@
++# flash.media.StageVideoAvailability
++
++[English](../en/flash.media.StageVideoAvailability.md)
++
++FP10.2: нативное событие владельца или константы доступности StageVideo.
++[API и поля событий](../../../../flashVM/doc/AVM2_STAGE_VIDEO_EVENTS.ru.md) · [Урок](../../../../flashVM/examples/actionscript/swf11_stage_video_events/README.ru.md).
