@@ -14,6 +14,8 @@ on:
             - 'external/aws-lc/**'
             - 'external/librtmp/**'
             - 'external/ffmpeg/**'
+            - 'external/sdl2/**'
+            - 'external/tests/sdl2-apple/**'
             - 'external/tests/network-build.sh'
             - 'flashVM/CMakeLists.txt'
             - 'flashVM/frontend/**'
@@ -77,6 +79,21 @@ jobs:
               run: |
                   "$CMAKE" --version | grep -Fx 'cmake version 3.10.3'
                   bash external/tests/network-build.sh "$RUNNER_TEMP/network-build" '${{ matrix.provider }}' '${{ matrix.profile }}'
+            - name: Check SDL2 framework translation and numeric PBJ JIT
+              run: |
+                  set -eu
+                  root="$PWD"
+                  mkdir -p "$RUNNER_TEMP/sdl2-apple-check"
+                  (cd "$RUNNER_TEMP/sdl2-apple-check" && "$CMAKE" "$root/external/tests/sdl2-apple")
+                  cd "$RUNNER_TEMP/network-build"
+                  "$CMAKE" --build . --target flashvm_tests_pbj_number -- -j4
+                  ./flashvm_tests_pbj_number
+                  asc_dir="$root/flashVM/tests/fixtures/avm2/swf10"
+                  ruffle=$(PYTHONPATH="$asc_dir" python3 -c 'from prepare_asc import prepare; print(prepare(None))')
+                  python3 "$asc_dir/run_asc_trace.py" --runner "$PWD/flashvm_tests_avm2_timeline" \
+                      --ruffle "$ruffle" --swf-version 10 \
+                      "$root/flashVM/examples/actionscript/swf10_shader_number/ShaderNumberMovie.as"
+
 
     macos:
         runs-on: macos-15-intel
