@@ -1532,7 +1532,7 @@ diff --git a/flashVM/doc/SWF_HOST_LIMITS.md b/flashVM/doc/SWF_HOST_LIMITS.md
  
  | L179 / 0.2634 | AVM2 native-name selection is independent of the container; AUTO preserves the existing gate. | The 10.1 catalogue still equals 10.0; member versioning, external mixed-version libraries and full historical parity remain open. No change to host/Dis access. Local executor offline; CI validation. The first ARM64 build exposed an omitted dynamic core-member call; pass the plan selection there and copy it in legacy extension workers before repeating the run. |
  
-+| L180 / 0.2635 | Explicit TouchEvent delivery through the common path, FP10.1/SWF10 only. | The host supplies phases; no automatic contact synthesis, Multitouch mode, gestures, queue, additional device adapters or mouse synthesis. Local executor offline; CI with ASC sources, no physical device evidence. Host/Dis access unchanged. |
++| L180 / 0.2635 | Explicit TouchEvent delivery through the common path, FP10.1/SWF10 only. | The host supplies phases; no automatic contact synthesis, Multitouch mode, gestures, queue, additional device adapters or mouse synthesis. Local executor offline; CI with ASC sources, no physical device evidence. Host/Dis access unchanged. First x86-64 run passed VM tests but the global help classifier assigned TOUCH_* to Event. Correct the owner, add declarations/articles and check installed catalogue. |
 +
  <!-- source-links:start -->
  ## Исходники / Source declarations
@@ -1610,7 +1610,7 @@ diff --git a/flashVM/doc/SWF_HOST_LIMITS.ru.md b/flashVM/doc/SWF_HOST_LIMITS.ru.
  
  | L179 / 0.2634 | Выбор нативных имён AVM2 отдельно от контейнера; AUTO сохраняет прежний допуск. | Каталог 10.1 ещё равен 10.0; версионность членов, внешние межверсионные библиотеки и полное историческое соответствие не приняты. Не изменяет доступ хоста/Dis. Локальная среда offline; проверка CI. Первая сборка ARM64 обнаружила пропущенный вызов чтения динамического члена; передать профиль плана и копировать его в старых потоках расширений перед повторной проверкой. |
  
-+| L180 / 0.2635 | Явная доставка TouchEvent по общему пути, только FP10.1/SWF10. | Фазы задаёт хост; нет автоматической генерации касаний, режима Multitouch, жестов, очереди, дополнительных аппаратных адаптеров или синтеза мыши. Локальная среда offline; проверка CI с исходниками ASC, реальных устройств пока нет. Доступ хоста/Dis не изменён. |
++| L180 / 0.2635 | Явная доставка TouchEvent по общему пути, только FP10.1/SWF10. | Фазы задаёт хост; нет автоматической генерации касаний, режима Multitouch, жестов, очереди, дополнительных аппаратных адаптеров или синтеза мыши. Локальная среда offline; проверка CI с исходниками ASC, реальных устройств пока нет. Доступ хоста/Dis не изменён. Первый прогон x86-64 прошёл VM-тесты, но классификатор глобальной справки ошибочно относил TOUCH_* к Event. Исправлен владелец, добавлены декларации, статьи и проверка установленного каталога. |
 +
  <!-- source-links:start -->
  ## Исходники / Source declarations
@@ -1713,3 +1713,273 @@ diff --git a/flashVM/examples/README.md b/flashVM/examples/README.md
  
  <a id="group-embedding-jit"></a>
  ### jit
+diff --git a/ide/as3_catalog.py b/ide/as3_catalog.py
+--- a/ide/as3_catalog.py
++++ b/ide/as3_catalog.py
+@@ -92,6 +92,8 @@
+         if name.startswith(("ROLL_", "MOUSE_")) and name not in ("MOUSE_LEAVE", "MOUSE_FOCUS_CHANGE") or name in (
+                 "CLICK", "DOUBLE_CLICK", "RIGHT_CLICK"):
+             owner = "MouseEvent"
++        elif name.startswith("TOUCH_"):
++            owner = "TouchEvent"
+         elif name.startswith("KEY_") and name != "KEY_FOCUS_CHANGE":
+             owner = "KeyboardEvent"
+         elif name.startswith("TIMER"):
+diff --git a/ide/reference/as3/flashvm.tsv b/ide/reference/as3/flashvm.tsv
+--- a/ide/reference/as3/flashvm.tsv
++++ b/ide/reference/as3/flashvm.tsv
+@@ -9,6 +9,33 @@
+ flash.events.SampleDataEvent.SAMPLE_DATA	constant	static	SAMPLE_DATA:String = "sampleData"
+ flash.events.SampleDataEvent.clone	method	instance	clone():Event	AVM2_SWF10_SAMPLE_DATA_EVENT
+ flash.events.SampleDataEvent.toString	method	instance	toString():String	AVM2_SWF10_SAMPLE_DATA_EVENT
++flash.events.TouchEvent.TOUCH_BEGIN	constant	static	TOUCH_BEGIN:String = "touchBegin"	AVM2_TOUCH_EVENT
++flash.events.TouchEvent.TOUCH_END	constant	static	TOUCH_END:String = "touchEnd"	AVM2_TOUCH_EVENT
++flash.events.TouchEvent.TOUCH_MOVE	constant	static	TOUCH_MOVE:String = "touchMove"	AVM2_TOUCH_EVENT
++flash.events.TouchEvent.TOUCH_TAP	constant	static	TOUCH_TAP:String = "touchTap"	AVM2_TOUCH_EVENT
++flash.events.TouchEvent.TOUCH_OVER	constant	static	TOUCH_OVER:String = "touchOver"	AVM2_TOUCH_EVENT
++flash.events.TouchEvent.TOUCH_OUT	constant	static	TOUCH_OUT:String = "touchOut"	AVM2_TOUCH_EVENT
++flash.events.TouchEvent.TOUCH_ROLL_OVER	constant	static	TOUCH_ROLL_OVER:String = "touchRollOver"	AVM2_TOUCH_EVENT
++flash.events.TouchEvent.TOUCH_ROLL_OUT	constant	static	TOUCH_ROLL_OUT:String = "touchRollOut"	AVM2_TOUCH_EVENT
++flash.events.TouchEvent.touchPointID	property	instance	touchPointID:int	AVM2_TOUCH_EVENT
++flash.events.TouchEvent.isPrimaryTouchPoint	property	instance	isPrimaryTouchPoint:Boolean	AVM2_TOUCH_EVENT
++flash.events.TouchEvent.localX	property	instance	localX:Number	AVM2_TOUCH_EVENT
++flash.events.TouchEvent.localY	property	instance	localY:Number	AVM2_TOUCH_EVENT
++flash.events.TouchEvent.stageX	property	instance	stageX:Number	AVM2_TOUCH_EVENT
++flash.events.TouchEvent.stageY	property	instance	stageY:Number	AVM2_TOUCH_EVENT
++flash.events.TouchEvent.sizeX	property	instance	sizeX:Number	AVM2_TOUCH_EVENT
++flash.events.TouchEvent.sizeY	property	instance	sizeY:Number	AVM2_TOUCH_EVENT
++flash.events.TouchEvent.pressure	property	instance	pressure:Number	AVM2_TOUCH_EVENT
++flash.events.TouchEvent.relatedObject	property	instance	relatedObject:InteractiveObject	AVM2_TOUCH_EVENT
++flash.events.TouchEvent.ctrlKey	property	instance	ctrlKey:Boolean	AVM2_TOUCH_EVENT
++flash.events.TouchEvent.altKey	property	instance	altKey:Boolean	AVM2_TOUCH_EVENT
++flash.events.TouchEvent.shiftKey	property	instance	shiftKey:Boolean	AVM2_TOUCH_EVENT
++flash.events.TouchEvent.commandKey	property	instance	commandKey:Boolean	AVM2_TOUCH_EVENT
++flash.events.TouchEvent.controlKey	property	instance	controlKey:Boolean	AVM2_TOUCH_EVENT
++flash.events.TouchEvent.isRelatedObjectInaccessible	property	instance	isRelatedObjectInaccessible:Boolean	AVM2_TOUCH_EVENT
++flash.events.TouchEvent.clone	method	instance	clone():Event	AVM2_TOUCH_EVENT
++flash.events.TouchEvent.toString	method	instance	toString():String	AVM2_TOUCH_EVENT
++flash.events.TouchEvent.updateAfterEvent	method	instance	updateAfterEvent():void	AVM2_TOUCH_EVENT
+ flash.events.ShaderEvent.COMPLETE	constant	static	COMPLETE:String = "complete"	AVM2_SWF10_SHADER_EVENT
+ flash.events.ShaderEvent.bitmapData	property	instance	bitmapData:BitmapData	AVM2_SWF10_SHADER_EVENT
+ flash.events.ShaderEvent.byteArray	property	instance	byteArray:ByteArray	AVM2_SWF10_SHADER_EVENT
+diff --git a/ide/build_editor_catalog.py b/ide/build_editor_catalog.py
+--- a/ide/build_editor_catalog.py
++++ b/ide/build_editor_catalog.py
+@@ -44,6 +44,8 @@
+     ("flash.events", "module", "flash.events", "Event dispatch, listeners and input event classes."),
+     ("flash.events.Event", "class", "Event", "A dispatched notification with a type and propagation state."),
+     ("flash.events.Event.COMPLETE", "constant", "COMPLETE:String", "Event type used when a completed operation publishes its result."),
++    ("flash.events.TouchEvent", "class", "TouchEvent(type:String, bubbles:Boolean = true, cancelable:Boolean = false, touchPointID:int = 0, isPrimaryTouchPoint:Boolean = false, localX:Number = NaN, localY:Number = NaN, sizeX:Number = NaN, sizeY:Number = NaN, pressure:Number = NaN, relatedObject:InteractiveObject = null, ctrlKey:Boolean = false, altKey:Boolean = false, shiftKey:Boolean = false)",
++     "FP10.1/SWF10 explicit host contact or script-generated event; not automatic gesture recognition."),
+     ("flash.events.SampleDataEvent", "class", "SampleDataEvent(type:String, bubbles:Boolean = false, cancelable:Boolean = false, position:Number = 0, data:ByteArray = null)",
+      "SWF 10 audio event with a managed buffer; not an audio producer."),
+     ("flash.events.SampleDataEvent.position", "property", "position:Number", "Read/write audio sample position."),
+diff --git a/ide/as3_reference_api.py b/ide/as3_reference_api.py
+--- a/ide/as3_reference_api.py
++++ b/ide/as3_reference_api.py
+@@ -338,6 +338,26 @@
+         example = (f"import {owner};\n" +
+                    ("import flash.utils.ByteArray;\nfunction install(s:Shader, pbj:ByteArray):void {\n    s.byteCode = pbj;\n}"
+                     if writeonly else f"function inspect(sample:{short}):void {{\n    trace(sample.{member});\n}}"))
++    elif owner == "flash.events.TouchEvent":
++        if member in {"stageX", "stageY"}:
++            syntax = syntax.split("\n", 1)[0]
++            intro = "Свойство только для чтения." if ru else "Read-only property."
++            note = ("Координата сцены в пикселях; для хоста хранится точный снимок."
++                    if ru else "Stage coordinate in pixels; host delivery retains the exact snapshot.")
++        elif member in {"sizeX", "sizeY", "pressure"}:
++            note = ("Данные датчика; NaN обозначает неизвестное значение."
++                    if ru else "Sensor data; NaN denotes an unavailable value.")
++        elif member in {"commandKey", "controlKey"}:
++            note = ("Дополнительное поле AIR как данные события, не системный опрос."
++                    if ru else "Additional AIR event data, not a physical modifier poll.")
++        elif member == "isRelatedObjectInaccessible":
++            note = ("Флаг данных события; не вводит отдельную проверку доступа."
++                    if ru else "Event-data flag; does not introduce an access check.")
++        else:
++            note = ("Поле отдельного контакта в профиле FP10.1."
++                    if ru else "An individual contact field in the FP10.1 profile.")
++        example = (f"import {owner};\n"
++                   f"function inspect(sample:{short}):void {{\n    trace(sample.{member});\n}}")
+     elif owner == "flash.filters.ShaderFilter":
+         note = ("Геометрия расширений и конечный профиль CPU-фильтра." if ru else
+                 "Extension geometry and finite CPU filter profile.")
+diff --git a/ide/reference/as3/en/flash.events.TouchEvent.md b/ide/reference/as3/en/flash.events.TouchEvent.md
+new file mode 100644
+--- /dev/null
++++ b/ide/reference/as3/en/flash.events.TouchEvent.md
+@@ -0,0 +1,62 @@
++# flash.events.TouchEvent
++
++[Русский](../ru/flash.events.TouchEvent.md)
++
++FP10.1/SWF10: an individual contact event. The profile must be selected explicitly; AUTO preserves FP10.0. The host supplies phases and IDs through the C API. Physical sensors, automatic gestures, hover and Multitouch.inputMode are not implemented yet.
++
++## Constructor
++
++```actionscript
++new TouchEvent(type:String, bubbles:Boolean = true,
++               cancelable:Boolean = false, touchPointID:int = 0,
++               isPrimaryTouchPoint:Boolean = false, localX:Number = NaN,
++               localY:Number = NaN, sizeX:Number = NaN, sizeY:Number = NaN,
++               pressure:Number = NaN, relatedObject:InteractiveObject = null,
++               ctrlKey:Boolean = false, altKey:Boolean = false,
++               shiftKey:Boolean = false)
++```
++
++The signed ID distinguishes contacts; local coordinates are pixels and unknown size/pressure values are NaN. clone retains an independent field snapshot and shares the related-object reference. stageX and stageY are read-only.
++
++## Members
++
++- [TOUCH_BEGIN](flash.events.TouchEvent.TOUCH_BEGIN.md)
++- [TOUCH_END](flash.events.TouchEvent.TOUCH_END.md)
++- [TOUCH_MOVE](flash.events.TouchEvent.TOUCH_MOVE.md)
++- [TOUCH_TAP](flash.events.TouchEvent.TOUCH_TAP.md)
++- [TOUCH_OVER](flash.events.TouchEvent.TOUCH_OVER.md)
++- [TOUCH_OUT](flash.events.TouchEvent.TOUCH_OUT.md)
++- [TOUCH_ROLL_OVER](flash.events.TouchEvent.TOUCH_ROLL_OVER.md)
++- [TOUCH_ROLL_OUT](flash.events.TouchEvent.TOUCH_ROLL_OUT.md)
++- [touchPointID](flash.events.TouchEvent.touchPointID.md)
++- [isPrimaryTouchPoint](flash.events.TouchEvent.isPrimaryTouchPoint.md)
++- [localX](flash.events.TouchEvent.localX.md)
++- [localY](flash.events.TouchEvent.localY.md)
++- [stageX](flash.events.TouchEvent.stageX.md)
++- [stageY](flash.events.TouchEvent.stageY.md)
++- [sizeX](flash.events.TouchEvent.sizeX.md)
++- [sizeY](flash.events.TouchEvent.sizeY.md)
++- [pressure](flash.events.TouchEvent.pressure.md)
++- [relatedObject](flash.events.TouchEvent.relatedObject.md)
++- [ctrlKey](flash.events.TouchEvent.ctrlKey.md)
++- [altKey](flash.events.TouchEvent.altKey.md)
++- [shiftKey](flash.events.TouchEvent.shiftKey.md)
++- [commandKey](flash.events.TouchEvent.commandKey.md)
++- [controlKey](flash.events.TouchEvent.controlKey.md)
++- [isRelatedObjectInaccessible](flash.events.TouchEvent.isRelatedObjectInaccessible.md)
++- [clone](flash.events.TouchEvent.clone.md)
++- [toString](flash.events.TouchEvent.toString.md)
++- [updateAfterEvent](flash.events.TouchEvent.updateAfterEvent.md)
++
++## Example
++
++```actionscript
++import flash.events.TouchEvent;
++
++addEventListener(TouchEvent.TOUCH_BEGIN, function(event:TouchEvent):void {
++    trace(event.touchPointID, event.stageX, event.stageY);
++    event.updateAfterEvent();
++});
++```
++
++[Detailed API guide](../../../../flashVM/doc/AVM2_TOUCH_EVENT.md) · [Runnable tutorial](../../../../flashVM/examples/actionscript/swf10_touch/README.md)
+diff --git a/ide/reference/as3/ru/flash.events.TouchEvent.md b/ide/reference/as3/ru/flash.events.TouchEvent.md
+new file mode 100644
+--- /dev/null
++++ b/ide/reference/as3/ru/flash.events.TouchEvent.md
+@@ -0,0 +1,62 @@
++# flash.events.TouchEvent
++
++[English](../en/flash.events.TouchEvent.md)
++
++FP10.1/SWF10: событие отдельного контакта. Выбор профиля должен быть явным; AUTO сохраняет FP10.0. Хост передаёт фазы и ID через C API. Физические датчики, автоматические жесты, hover и Multitouch.inputMode пока не реализованы.
++
++## Конструктор
++
++```actionscript
++new TouchEvent(type:String, bubbles:Boolean = true,
++               cancelable:Boolean = false, touchPointID:int = 0,
++               isPrimaryTouchPoint:Boolean = false, localX:Number = NaN,
++               localY:Number = NaN, sizeX:Number = NaN, sizeY:Number = NaN,
++               pressure:Number = NaN, relatedObject:InteractiveObject = null,
++               ctrlKey:Boolean = false, altKey:Boolean = false,
++               shiftKey:Boolean = false)
++```
++
++Знаковый ID различает контакты; локальные координаты измеряются в пикселях, неизвестные размеры и давление обозначаются NaN. clone сохраняет поля независимым снимком, связанный объект остаётся общей ссылкой. Стадия доступна в stageX/stageY только для чтения.
++
++## Члены
++
++- [TOUCH_BEGIN](flash.events.TouchEvent.TOUCH_BEGIN.md)
++- [TOUCH_END](flash.events.TouchEvent.TOUCH_END.md)
++- [TOUCH_MOVE](flash.events.TouchEvent.TOUCH_MOVE.md)
++- [TOUCH_TAP](flash.events.TouchEvent.TOUCH_TAP.md)
++- [TOUCH_OVER](flash.events.TouchEvent.TOUCH_OVER.md)
++- [TOUCH_OUT](flash.events.TouchEvent.TOUCH_OUT.md)
++- [TOUCH_ROLL_OVER](flash.events.TouchEvent.TOUCH_ROLL_OVER.md)
++- [TOUCH_ROLL_OUT](flash.events.TouchEvent.TOUCH_ROLL_OUT.md)
++- [touchPointID](flash.events.TouchEvent.touchPointID.md)
++- [isPrimaryTouchPoint](flash.events.TouchEvent.isPrimaryTouchPoint.md)
++- [localX](flash.events.TouchEvent.localX.md)
++- [localY](flash.events.TouchEvent.localY.md)
++- [stageX](flash.events.TouchEvent.stageX.md)
++- [stageY](flash.events.TouchEvent.stageY.md)
++- [sizeX](flash.events.TouchEvent.sizeX.md)
++- [sizeY](flash.events.TouchEvent.sizeY.md)
++- [pressure](flash.events.TouchEvent.pressure.md)
++- [relatedObject](flash.events.TouchEvent.relatedObject.md)
++- [ctrlKey](flash.events.TouchEvent.ctrlKey.md)
++- [altKey](flash.events.TouchEvent.altKey.md)
++- [shiftKey](flash.events.TouchEvent.shiftKey.md)
++- [commandKey](flash.events.TouchEvent.commandKey.md)
++- [controlKey](flash.events.TouchEvent.controlKey.md)
++- [isRelatedObjectInaccessible](flash.events.TouchEvent.isRelatedObjectInaccessible.md)
++- [clone](flash.events.TouchEvent.clone.md)
++- [toString](flash.events.TouchEvent.toString.md)
++- [updateAfterEvent](flash.events.TouchEvent.updateAfterEvent.md)
++
++## Пример
++
++```actionscript
++import flash.events.TouchEvent;
++
++addEventListener(TouchEvent.TOUCH_BEGIN, function(event:TouchEvent):void {
++    trace(event.touchPointID, event.stageX, event.stageY);
++    event.updateAfterEvent();
++});
++```
++
++[Подробный API](../../../../flashVM/doc/AVM2_TOUCH_EVENT.ru.md) · [Запускаемый урок](../../../../flashVM/examples/actionscript/swf10_touch/README.ru.md)
+diff --git a/ide/tests/check_global_help.py b/ide/tests/check_global_help.py
+--- a/ide/tests/check_global_help.py
++++ b/ide/tests/check_global_help.py
+@@ -22,6 +22,8 @@
+         lessons = archive.read("tutorials/lessons.tsv").decode()
+         if "Global reference\tГлобальная справка" not in sections or "global-index\t" not in lessons:
+             raise RuntimeError("global navigation is not in the installed Help menu")
++        as3 = {row[0]: row[1] for row in (line.split("\t") for line in
++               archive.read("catalog/as3.tsv").decode().splitlines())}
+         shards = {locale: archive.read(f"search/global-{locale}.tsv").decode().splitlines()
+                   for locale in ("en", "ru")}
+     volumes = {name: ZipFile(directory / (name + ".zip")) for name in set(locations.values())}
+@@ -32,6 +34,32 @@
+         return volumes[locations[path]].read(path).decode()
+ 
+     try:
++        # EN: Check the real public owner and both installed localized API articles.
++        # RU: Проверить настоящего владельца и установленные статьи API на двух языках.
++        owner = "flash.events.TouchEvent"
++        expected_touch = (
++            "TOUCH_BEGIN", "TOUCH_END", "TOUCH_MOVE", "TOUCH_TAP",
++            "TOUCH_OVER", "TOUCH_OUT", "TOUCH_ROLL_OVER", "TOUCH_ROLL_OUT",
++            "touchPointID", "isPrimaryTouchPoint", "localX", "localY",
++            "stageX", "stageY", "sizeX", "sizeY",
++            "pressure", "relatedObject", "ctrlKey", "altKey",
++            "shiftKey", "commandKey", "controlKey", "isRelatedObjectInaccessible",
++            "clone", "toString", "updateAfterEvent",
++        )
++        if as3.get(owner) != "class" or any(
++                as3.get(owner + "." + member) !=
++                ("constant" if member.startswith("TOUCH_") else
++                 "method" if member in ("clone", "toString", "updateAfterEvent") else "property")
++                for member in expected_touch):
++            raise RuntimeError("TouchEvent catalogue missing class or verified member")
++        if any(name.startswith("flash.events.Event.TOUCH_") for name in as3):
++            raise RuntimeError("TouchEvent constant has the wrong public owner")
++        for locale in ("en", "ru"):
++            prefix = f"reference/as3/{locale}/{owner}"
++            if "FP10.1" not in read(prefix + ".md"):
++                raise RuntimeError(f"missing 10.1 profile in {locale} TouchEvent article")
++            for member in expected_touch:
++                read(prefix + "." + member + ".md")
+         pairs, sources = inventory()
+         rows = [line.split("\t") for line in read("global/sources.tsv").splitlines()]
+         expected = {path.relative_to(ROOT).as_posix() for path in source_documents()}

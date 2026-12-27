@@ -43,6 +43,8 @@ jobs:
                   git grep -n -e 'read_core_member(' -e 'movie_version =' -e 'FVM_AsyncWorkerSetup' -- flashVM/src || true
                   sudo apt-get update
                   sudo apt-get install -y build-essential python3-fonttools python3-pil default-jre-headless ninja-build
+                  python3 ide/build_desktop_help.py "$RUNNER_TEMP/help-preflight"
+                  python3 ide/tests/check_global_help.py "$RUNNER_TEMP/help-preflight"
                   for source in flashVM/tests/pbj*.c; do
                       name=$(basename "$source" .c)
                       gcc -std=c90 -pedantic-errors -Wall -Wextra -Werror -IflashVM/include flashVM/src/capi/pbj*.c "$source" -lm -o "$RUNNER_TEMP/$name"
@@ -228,7 +230,7 @@ jobs:
                   git config user.name bhgv
                   git config user.email bhgv@bhgv.bhgv
                   message='v0.2635 Deliver explicit FP10.1 TouchEvent contacts via shared input path'
-                  details='Add an ABI-compatible context selection, keep the same gate for ABC admission and reflection, retain selections in mixed movie plans and worker replay, and test actual ASC-built SWF 9/10 with native and interpreter dispatch. Document the restricted name-catalogue scope in RU and EN.'
+                  details='Admit TouchEvent only in FP10.1/SWF10 and use the shared input event, hit-test and dispatch path. Add C90 contact delivery, actual two-target, two-contact ASC movies in both engines, GC and unchanged pointer state. Correct the global help event owner and provide verified RU/EN member articles and tests. Keep physical devices, gesture recognition and historical parity open.'
                   git commit -m "$message" -m "$details"
                   test "$(git rev-parse HEAD^{tree})" = "$expected"
                   validated=$(git rev-parse HEAD)
