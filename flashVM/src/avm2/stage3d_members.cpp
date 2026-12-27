@@ -77,6 +77,11 @@ size_t stage3d_arity(GlobalNative id, const FVM_Value &name)
             return 1;
         }
     }
+    const size_t pipeline = stage3d_pipeline_arity(id, name);
+    if (pipeline != FVM_AVM2_NO_METHOD)
+    {
+        return pipeline;
+    }
     const size_t buffers = stage3d_buffer_arity(id, name);
     if (buffers != FVM_AVM2_NO_METHOD)
     {

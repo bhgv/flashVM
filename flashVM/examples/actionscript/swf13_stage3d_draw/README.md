@@ -8,11 +8,11 @@ The original movie creates a 2x2 backbuffer, generates two MOV AGAL1 shaders,
 uploads three clip positions and an index buffer. First it draws a red
 triangle over blue; an invalid second triangle in the next submission
 must roll back even the valid first triangle. After explicit present and GC,
-the second event draws a green triangle from index offset 3 with the default
+the second event draws a cyan triangle from index offset 3 with the default
 remaining count. It rejects a disposed buffer.
 
 The [native runner](../../../tests/avm2_stage3d_draw.cpp) reads the actual
-front RGBA8 surfaces after each event; pixel (0,0) is red then green,
+front RGBA8 surfaces after each event; pixel (0,0) is red then cyan,
 and the other three stay blue. It requires real JIT entries with zero fallback
 for admitted profiles, not just trace text.
 
@@ -29,3 +29,6 @@ Both compiler optimization settings, SWF12/13, seven API profiles,
 interpreter and JIT are tested. Expected trace is
 [Stage3DDrawMovie.trace.txt](Stage3DDrawMovie.trace.txt).
 No SWF binary in the repository; without ASC the test is explicitly skipped.
+
+[Pipeline edits](../../../doc/AVM2_CONTEXT3D_PIPELINE.md):
+all-face cull and empty scissor draw nothing; green-only mask preserves blue.

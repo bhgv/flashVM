@@ -117,7 +117,8 @@ const LibraryClass LibraryClasses[] = {
     {NativeContext3DTextureFormat, AnyType, Display3DPackage, "flash.display3D::Context3DTextureFormat"},
     {NativeProgram3D, Program3DType, Display3DPackage, "flash.display3D::Program3D"},
     {NativeContext3DProgramType, AnyType, Display3DPackage, "flash.display3D::Context3DProgramType"},
-    {NativeContext3DVertexBufferFormat, AnyType, Display3DPackage, "flash.display3D::Context3DVertexBufferFormat"}
+    {NativeContext3DVertexBufferFormat, AnyType, Display3DPackage, "flash.display3D::Context3DVertexBufferFormat"},
+    {NativeContext3DTriangleFace, AnyType, Display3DPackage, "flash.display3D::Context3DTriangleFace"}
 };
 const LibraryFunction LibraryFunctions[] = {
     {NativeClearSamples, SamplerPackage, "clearSamples", 0, 0},

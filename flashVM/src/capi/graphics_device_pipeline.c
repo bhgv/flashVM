@@ -30,8 +30,9 @@ static int valid_state(const FVM_GraphicsDevice *device, const FVM_GraphicsPipel
     return state && state->struct_size == sizeof(*state) &&
         inside(&state->viewport, device->info.width, device->info.height) &&
         valid_flag(state->scissor_enabled) &&
-        (!state->scissor_enabled || inside(&state->scissor, device->info.width, device->info.height)) &&
-        (unsigned int)state->cull <= FVM_GRAPHICS_CULL_BACK &&
+        (!state->scissor_enabled || inside(&state->scissor, device->info.width, device->info.height) ||
+            (!state->scissor.x && !state->scissor.y && !state->scissor.width && !state->scissor.height)) &&
+        (unsigned int)state->cull <= FVM_GRAPHICS_CULL_FRONT_AND_BACK &&
         (unsigned int)state->blend <= FVM_GRAPHICS_BLEND_SOURCE_OVER &&
         valid_flag(state->depth_test) && valid_flag(state->depth_write) &&
         (unsigned int)state->compare <= FVM_GRAPHICS_COMPARE_ALWAYS &&

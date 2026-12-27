@@ -57,6 +57,17 @@ FVM_Result stage3d_index_handle(FVM_Context *context, Stage3DDeviceLease *lease,
     const FVM_Value &value, FVM_GraphicsHandle &out);
 
 
+/* EN: Return pipeline method arity, or NO_METHOD.
+ * RU: Вернуть арность метода pipeline либо NO_METHOD. */
+size_t stage3d_pipeline_arity(GlobalNative id, const FVM_Value &name);
+
+
+/* [GC:] EN: Coerce rooted pipeline arguments, then call the common C edits.
+ * RU: Привести удерживаемые аргументы pipeline и вызвать общие изменения C. */
+FVM_Result call_stage3d_pipeline(FVM_Object &handle, const FVM_Value &name,
+    fvm_detail::vector<FVM_Value> &values);
+
+
 /* [GC:] EN: Submit rooted draw arguments through the common C API and work budget.
  * RU: Передать удерживаемые аргументы рисования в общий C API и бюджет. */
 FVM_Result call_stage3d_draw(FVM_Object &handle, fvm_detail::vector<FVM_Value> &values,

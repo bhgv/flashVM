@@ -4,6 +4,14 @@
 
 [English](SWF13_3D_PROGRESS.md) · [Роадмап R01–R55](SWF13_3D_ROADMAP.ru.md)
 
+## 0.2698 — R16 · Состояния цветового pipeline
+
+[API AS3 и C](AVM2_CONTEXT3D_PIPELINE.ru.md). Culling всех граней, RGBA mask,
+нормализованный scissor, включая пустой, и транзакционные изменения через C API.
+Нативные пиксельные тесты C90 и тест прежнего провайдера прошли; SWF/JIT требует CI.
+Дробное округление и обход ещё не сверены с Adobe. Blend factors, depth/stencil,
+выборки текстур и GPU остаются.
+
 ## 0.2697 — R16 · Программы, константы, привязки и индексированное рисование
 
 [Общий C API](GRAPHICS_DRAW.ru.md) · [AS3](AVM2_CONTEXT3D_DRAW_TRIANGLES.ru.md) · [C90](../examples/embedding/graphics_draw/README.ru.md).

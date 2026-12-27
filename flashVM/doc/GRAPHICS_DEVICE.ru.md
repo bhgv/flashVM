@@ -113,6 +113,8 @@ thread или очереди гостевых команд. Не считать 
 
 [Индексированное эталонное рисование](GRAPHICS_DRAW.ru.md).
 
+[Состояния конвейера AS3](AVM2_CONTEXT3D_PIPELINE.ru.md).
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 
@@ -133,17 +135,17 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_graphics_device_configure` | function | [include/flashvm/graphics_device.h:128](../include/flashvm/graphics_device.h#L128) |
 | `fvm_graphics_device_create` | function | [include/flashvm/graphics_device.h:104](../include/flashvm/graphics_device.h#L104) |
 | `fvm_graphics_device_create_cpu` | function | [include/flashvm/graphics_device.h:110](../include/flashvm/graphics_device.h#L110) |
-| `fvm_graphics_device_create_with_pipeline` | function | [include/flashvm/graphics_device.h:327](../include/flashvm/graphics_device.h#L327) |
+| `fvm_graphics_device_create_with_pipeline` | function | [include/flashvm/graphics_device.h:328](../include/flashvm/graphics_device.h#L328) |
 | `fvm_graphics_device_destroy` | function | [include/flashvm/graphics_device.h:116](../include/flashvm/graphics_device.h#L116) |
 | `fvm_graphics_device_finish` | function | [include/flashvm/graphics_device.h:165](../include/flashvm/graphics_device.h#L165) |
-| `fvm_graphics_device_get_pipeline` | function | [include/flashvm/graphics_device.h:344](../include/flashvm/graphics_device.h#L344) |
+| `fvm_graphics_device_get_pipeline` | function | [include/flashvm/graphics_device.h:345](../include/flashvm/graphics_device.h#L345) |
 | `fvm_graphics_device_info` | function | [include/flashvm/graphics_device.h:121](../include/flashvm/graphics_device.h#L121) |
 | `fvm_graphics_device_lose` | function | [include/flashvm/graphics_device.h:170](../include/flashvm/graphics_device.h#L170) |
 | `fvm_graphics_device_present` | function | [include/flashvm/graphics_device.h:139](../include/flashvm/graphics_device.h#L139) |
 | `fvm_graphics_device_readback` | function | [include/flashvm/graphics_device.h:144](../include/flashvm/graphics_device.h#L144) |
 | `fvm_graphics_device_restore` | function | [include/flashvm/graphics_device.h:175](../include/flashvm/graphics_device.h#L175) |
-| `fvm_graphics_device_set_pipeline` | function | [include/flashvm/graphics_device.h:336](../include/flashvm/graphics_device.h#L336) |
+| `fvm_graphics_device_set_pipeline` | function | [include/flashvm/graphics_device.h:337](../include/flashvm/graphics_device.h#L337) |
 | `fvm_graphics_device_submit` | function | [include/flashvm/graphics_device.h:231](../include/flashvm/graphics_device.h#L231) |
-| `fvm_graphics_pipeline_init` | function | [include/flashvm/graphics_device.h:319](../include/flashvm/graphics_device.h#L319) |
+| `fvm_graphics_pipeline_init` | function | [include/flashvm/graphics_device.h:320](../include/flashvm/graphics_device.h#L320) |
 | `fvm_graphics_program_run_bound_vertex` | function | [include/flashvm/graphics_vertex.h:120](../include/flashvm/graphics_vertex.h#L120) |
 <!-- source-links:end -->

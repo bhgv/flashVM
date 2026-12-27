@@ -39,6 +39,8 @@ Existing device providers need not add this optional ABI; there is no implicit
 fallback for their draw calls. See the [native pixel regression](../tests/graphics_draw.c)
 for exact coverage, perspective, clipping and rollback checks.
 
+[AS3 color pipeline edits](AVM2_CONTEXT3D_PIPELINE.md).
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 
@@ -51,7 +53,7 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_graphics_device_create_with_reference_draw` | function | [include/flashvm/graphics_draw.h:42](../include/flashvm/graphics_draw.h#L42) |
 | `fvm_graphics_device_draw_triangles` | function | [include/flashvm/graphics_draw.h:68](../include/flashvm/graphics_draw.h#L68) |
 | `fvm_graphics_device_draw_triangles_counted` | function | [include/flashvm/graphics_draw.h:79](../include/flashvm/graphics_draw.h#L79) |
-| `fvm_graphics_device_set_pipeline` | function | [include/flashvm/graphics_device.h:336](../include/flashvm/graphics_device.h#L336) |
+| `fvm_graphics_device_set_pipeline` | function | [include/flashvm/graphics_device.h:337](../include/flashvm/graphics_device.h#L337) |
 | `FVM_GRAPHICS_DRAW_MAX_SAMPLES` | macro / define | [include/flashvm/graphics_draw.h:16](../include/flashvm/graphics_draw.h#L16) |
 | `FVM_GRAPHICS_DRAW_MAX_TRIANGLES` | macro / define | [include/flashvm/graphics_draw.h:15](../include/flashvm/graphics_draw.h#L15) |
 | `fvm_graphics_program_bind` | function | [include/flashvm/graphics_program.h:96](../include/flashvm/graphics_program.h#L96) |

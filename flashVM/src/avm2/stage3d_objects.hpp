@@ -73,6 +73,11 @@ FVM_Result read_stage3d_mode(const FVM_Value &name, FVM_Value &out);
 FVM_Result read_stage3d_texture_format(const FVM_Value &name, FVM_Value &out);
 
 
+/* EN: Read the four historical Context3DTriangleFace constants.
+ * RU: Прочитать четыре исторические константы Context3DTriangleFace. */
+FVM_Result read_stage3d_triangle_face(const FVM_Value &name, FVM_Value &out);
+
+
 /* EN: Read VERTEX/FRAGMENT constants of Context3DProgramType.
  * RU: Прочитать константы VERTEX/FRAGMENT Context3DProgramType. */
 FVM_Result read_stage3d_program_type(const FVM_Value &name, FVM_Value &out);

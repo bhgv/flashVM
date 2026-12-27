@@ -255,7 +255,8 @@ typedef enum FVM_GraphicsCull
 {
     FVM_GRAPHICS_CULL_NONE = 0,  /* No culling / Без отсечения. */
     FVM_GRAPHICS_CULL_FRONT = 1, /* Front-facing / Лицевые. */
-    FVM_GRAPHICS_CULL_BACK = 2   /* Back-facing / Обратные. */
+    FVM_GRAPHICS_CULL_BACK = 2,  /* Back-facing / Обратные. */
+    FVM_GRAPHICS_CULL_FRONT_AND_BACK = 3 /* All faces / Все грани. */
 } FVM_GraphicsCull;
 
 
@@ -286,7 +287,7 @@ typedef struct FVM_GraphicsPipelineState
     size_t struct_size;           /* Exact sizeof / Точный размер. */
     FVM_GraphicsRect viewport;     /* Positive inside backbuffer / Внутри backbuffer. */
     int scissor_enabled;           /* Canonical 0/1 / Точно 0/1. */
-    FVM_GraphicsRect scissor;      /* Used only when enabled / Если включён. */
+    FVM_GraphicsRect scissor;      /* Enabled: positive or canonical zero / Положительный либо нулевой. */
     FVM_GraphicsCull cull;        /* Closed enum / Закрытый enum. */
     FVM_GraphicsBlend blend;      /* Closed enum / Закрытый enum. */
     int depth_test;               /* Canonical 0/1 / Точно 0/1. */
@@ -343,6 +344,25 @@ FVM_API FVM_Result fvm_graphics_device_set_pipeline(FVM_GraphicsDevice *device,
  * принятия после configure/restore, UNSUPPORTED без расширения провайдера. */
 FVM_API FVM_Result fvm_graphics_device_get_pipeline(const FVM_GraphicsDevice *device,
     FVM_GraphicsPipelineState *out);
+
+/* EN: Change a single field of the current configured pipeline. If no
+ * state was set, start with full-surface defaults. On failure retain old state.
+ * RU: Изменить одно поле настроенного pipeline. Если состояния нет,
+ * взять значения по умолчанию для всей поверхности. При отказе сохранить его. */
+FVM_API FVM_Result fvm_graphics_device_set_culling(FVM_GraphicsDevice *device, FVM_GraphicsCull cull);
+FVM_API FVM_Result fvm_graphics_device_set_color_mask(FVM_GraphicsDevice *device, unsigned int mask);
+
+
+/* EN: Set a finite half-open scissor rectangle in backbuffer coordinates.
+ * Round left/top down and right/bottom up, clip to the surface; empty or
+ * disjoint rectangles become all-zero enabled scissor. enabled=0 resets it
+ * and ignores x,y,width,height. Provider rejection preserves old state.
+ * RU: Задать конечный полуоткрытый scissor в координатах backbuffer.
+ * Округление начала вниз, конца вверх, пересечение с поверхностью;
+ * пустые/непересекающиеся — включённый нулевой scissor. enabled=0 снимает
+ * отсечение, координаты игнорируются. Отказ провайдера сохраняет прежнее. */
+FVM_API FVM_Result fvm_graphics_device_set_scissor_rect(FVM_GraphicsDevice *device,
+    int enabled, double x, double y, double width, double height);
 
 #ifdef __cplusplus
 }

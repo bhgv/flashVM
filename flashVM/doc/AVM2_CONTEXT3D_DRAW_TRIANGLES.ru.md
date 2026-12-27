@@ -21,6 +21,8 @@ Callback учитывает существующий бюджет VM и оста
 Пока программный цветовой режим без depth, выборок текстур, GPU, композиции
 Stage и подтверждённой попиксельной эквивалентности Adobe.
 
+[Состояния конвейера AS3](AVM2_CONTEXT3D_PIPELINE.ru.md).
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

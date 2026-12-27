@@ -73,6 +73,8 @@ The logical budget is per device, not process RSS.
 
 [Reference color triangle drawing](AVM2_CONTEXT3D_DRAW_TRIANGLES.md).
 
+[AS3 color pipeline edits](AVM2_CONTEXT3D_PIPELINE.md).
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 
