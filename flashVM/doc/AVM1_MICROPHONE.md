@@ -90,6 +90,8 @@ with known PCM samples.
 [Suppressor](../src/standard/microphone_echo.cpp) ·
 [Capture assertions](../tests/reference/player9_capture_controls.inc)
 
+An independent optional [FFT five-band isolation mode](MICROPHONE_SPECTRAL.md) transposes each fifth band to third. It is host-controlled, OFF by default, and not an adaptive AEC.
+
 ## Local monitoring in AS3
 
 After a capture grant call `mic.setLoopBack()` or pass true. A streaming

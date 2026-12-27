@@ -283,6 +283,7 @@ Use a stable ID, series/commit or run, date, exact attempted operation, observed
 | L200 / 0.2657 | StageVideo Camera attachment uses existing authorized local capture preview, shared snapshots and C89 API. | Mute clears image; revocation/replacement detaches all consumers; no new permission or physical capture support. [API](FVM_STAGE_VIDEO_ATTACH_CAMERA.md). |
 | L201 / 0.2658 | Public C89 microphone echo preference and recent played PCM reference. | Shared bounded gain suppressor; reject invalid references atomically; no claim of adaptive AEC or enhanced device support. [API](FVM_AVM1_MICROPHONE_FRAME_WITH_REFERENCE.md). |
 | L202 / 0.2660 | FP10.3 enhanced microphone uses an initialized adapter and shared mailbox; no AEC DSP is implemented by this boundary. Guest StageVideo.attachCamera reserved for R23. | Linux x86-64 source fixtures. Exercise real platform/DisVM AEC, acoustic effectiveness and VAD on target devices; architecture runs separately. |
+| L203 / 0.2661 | Optional FFT voice isolation, fifth band translated into third with guard bands. | Four sample rates, one-window delay, owner opt-in, no physical AEC claim. [DSP contract](MICROPHONE_SPECTRAL.md). |
 
 <!-- source-links:start -->
 ## Исходники / Source declarations

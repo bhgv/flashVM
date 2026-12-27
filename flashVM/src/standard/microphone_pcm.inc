@@ -51,6 +51,8 @@ extern "C" FVM_Result fvm_avm1_set_microphone_source(FVM_Context *context, const
             old->enhanced_modes = 0;
             old->enhanced_ticket = 0;
             old->enhanced_pending = false;
+            delete old->spectral;
+            old->spectral = 0;
             return notify(context, previous, *old, true, false);
         }
         return FVM_OK;
@@ -166,10 +168,18 @@ extern "C" FVM_Result fvm_microphone_echo_frame(FVM_Context *context, const FVM_
             }
             source->level = -1;
             source->echo_gain = 1;
+            if (source->spectral)
+            {
+                source->spectral->reset();
+            }
             return notify(context, microphone, *source, true, false);
         }
         if (!(source->monitor && context->script_sound_progressive) && !fvm_net::uses_microphone(context, microphone))
         {
+            if (source->spectral)
+            {
+                source->spectral->reset();
+            }
             return FVM_OK;
         }
         short samples[FVM_AVM1_MICROPHONE_MAX_SAMPLES];
@@ -179,6 +189,10 @@ extern "C" FVM_Result fvm_microphone_echo_frame(FVM_Context *context, const FVM_
             received > duration ? received - duration : 0;
         const double end = start + duration;
         source->level = adjusted(*frame, *source, reference, samples);
+        if (source->spectral)
+        {
+            source->level = source->spectral->process(samples, frame->samples) * max_level / -s16_min;
+        }
         const bool loud = source->silence == 0 || source->level > source->silence;
         if (loud)
         {
@@ -198,3 +212,5 @@ extern "C" FVM_Result fvm_microphone_echo_frame(FVM_Context *context, const FVM_
         return FVM_OUT_OF_MEMORY;
     }
 }
+
+#include "microphone_spectral_api.inc"

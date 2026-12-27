@@ -4,6 +4,26 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2661 — R10 · Experimental five-to-three microphone FFT isolation
+
+[Algorithm and test evidence](MICROPHONE_SPECTRAL.md) · [Host control](FVM_AVM1_MICROPHONE_SET_SPECTRAL_MODE.md).
+Implement the author's repeating five-band transfer with three bins per
+band, fifth to third, others zero. Radix-two Hann STFT with 75% overlap,
+global phase correction and saturation; fixed bounded storage, no FFT
+allocations per block. Optional per-grant mode, OFF by default, processed
+PCM drives existing activity/publication/monitor. Reset on mute/rate
+change/revoke; one-window latency (~46 ms). Offline PCM tutorial runs
+the exact same algorithm with delay compensation.
+
+Linux x86-64, NO_MEDIA + AGG: 6/6 selected CTest passed. Tests on all four
+rates verified exact relocated tones, centered rejection and off-bin
+leakage peak 14 for input amplitude 12000, arbitrary partitions and
+actual owner PCM lifecycle. Strict C++98 tutorial built independently
+and preserved raw sample count. No conversation or physical acoustic
+tests; this is experimental spectral isolation, not adaptive AEC.
+R10 remains open: physical AEC, negotiated color, hardware
+presentation and historical compatibility.
+
 ## 0.2660 — R10 · Enhanced microphone negotiation and historical Camera gate
 
 [FP10.3 capture](AVM2_MICROPHONE_ENHANCED.md) · [C host tutorial](../examples/embedding/enhanced_microphone/README.md).

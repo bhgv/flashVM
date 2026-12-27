@@ -272,6 +272,7 @@
     - [audio_channels](#example-multimedia-audio_channels) — <small><em>Регистрация PCM-выхода и остановка через AVM1</em></small>
     - [custom_audio_bridge](#example-multimedia-custom_audio_bridge) — <small><em>Свой источник PCM через stdio</em></small>
     - [custom_video_output](#example-multimedia-custom_video_output) — <small><em>Свой вывод RGBA в реальный PPM файл</em></small>
+    - [microphone_spectral](#example-multimedia-microphone_spectral) — <small><em>FFT: пятая полоса в третью, офлайн-преобразование PCM</em></small>
     - [stop_binding](#example-multimedia-stop_binding) — <small><em>Остановка подготовленного звука через stopAllSounds</em></small>
   - [decoding](#group-multimedia-decoding)
     - [ffmpeg_decode](#example-multimedia-ffmpeg_decode) — <small><em>FFmpeg: декодирование файлов и явная камера</em></small>
@@ -3131,6 +3132,18 @@ FILE и освобождает malloc. В session копируется табл�
 буфер не сохраняется после возврата callback. FILE принадлежит main и закрывается
 даже при неуспешной записи; проверяется также ошибка flush/close.
 
+<a id="example-multimedia-microphone_spectral"></a>
+#### microphone_spectral
+
+Экспериментальное FFT-разделение частотных полос голоса. Исполняемый C++98 пример:
+[README (EN)](multimedia/microphone_spectral/README.md), [README (RU)](multimedia/microphone_spectral/README.ru.md), [main.cpp](multimedia/microphone_spectral/main.cpp).
+Автономное преобразование raw mono S16 с компенсацией начальной задержки;
+используется тот же фильтр, что и при захвате микрофона владельцем.
+[Алгоритм](../doc/MICROPHONE_SPECTRAL.ru.md),
+[fvm_avm1_microphone_set_spectral_mode](../doc/FVM_AVM1_MICROPHONE_SET_SPECTRAL_MODE.ru.md),
+[fvm_avm1_microphone_get_spectral_mode](../doc/FVM_AVM1_MICROPHONE_GET_SPECTRAL_MODE.ru.md).
+Не открывает устройство и не является адаптивным AEC.
+
 <a id="example-multimedia-stop_binding"></a>
 #### stop_binding
 
@@ -3683,6 +3696,8 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
+| `fvm_avm1_microphone_get_spectral_mode` | function | [include/flashvm/microphone_spectral.h:38](../include/flashvm/microphone_spectral.h#L38) |
+| `fvm_avm1_microphone_set_spectral_mode` | function | [include/flashvm/microphone_spectral.h:29](../include/flashvm/microphone_spectral.h#L29) |
 | `FVM_DeviceBridge` | struct | [include/flashvm/multimedia.h:132](../include/flashvm/multimedia.h#L132) |
 | `FVM_ERROR` | enum constant | [include/flashvm/flashvm.h:45](../include/flashvm/flashvm.h#L45) |
 | `fvm_extensions_install` | function | [include/flashvm/extensions.h:19](../include/flashvm/extensions.h#L19) |
@@ -3798,6 +3813,7 @@ Source line links describe the current checkout, including in historical notes.
 - [muted_stream — player/muted_stream](#example-player-muted_stream)
 - [native_functions — extending/native_functions](#example-extending-native_functions)
 - [network — embedding/network](#example-embedding-network)
+- [microphone_spectral — multimedia/microphone_spectral](#example-multimedia-microphone_spectral)
 - [network — extending/network](#example-extending-network)
 - [object_methods — embedding/object_methods](#example-embedding-object_methods)
 - [objects — embedding/objects](#example-embedding-objects)
