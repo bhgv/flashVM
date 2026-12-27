@@ -33,6 +33,10 @@ package
             trace("touch", ApplicationDomain.currentDomain.hasDefinition("flash.events.TouchEvent"));
             trace("multitouch", ApplicationDomain.currentDomain.hasDefinition("flash.ui.Multitouch"),
                 ApplicationDomain.currentDomain.hasDefinition("flash.ui.MultitouchInputMode"));
+            trace("gestures", ApplicationDomain.currentDomain.hasDefinition("flash.events.GestureEvent"),
+                ApplicationDomain.currentDomain.hasDefinition("flash.events.GesturePhase"),
+                ApplicationDomain.currentDomain.hasDefinition("flash.events.TransformGestureEvent"),
+                ApplicationDomain.currentDomain.hasDefinition("flash.events.PressAndTapGestureEvent"));
         }
     }
 }

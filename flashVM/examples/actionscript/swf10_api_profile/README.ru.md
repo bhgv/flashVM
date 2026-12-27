@@ -6,7 +6,7 @@
 Один ABC запрашивает SampleDataEvent, Vector3D, TouchEvent,
 Multitouch, MultitouchInputMode и Event по полным именам. Статических
 ссылок на поздние классы нет. Каталог 9 видит только Event, 10.0 — первые
-два и Event, 10.1 — также классы касаний.
+два и Event, 10.1 — также классы касаний и жестов.
 
 Настройте сборку с тестами и закреплённой копией исходников ASC через
 `-DFVM_RUFFLE_ASC_ROOT=/path/to/ruffle`. В каталоге сборки:

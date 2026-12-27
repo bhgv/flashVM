@@ -76,6 +76,27 @@ def check(directory, require_translations=False):
                 read(prefix + ".md")
                 for member in members:
                     read(prefix + "." + member + ".md")
+        # EN: Check gesture type and member ownership in both installed languages.
+        # RU: Проверить классы и владение членами жестов на двух языках.
+        if any(name.startswith("flash.events.Event.GESTURE_") for name in as3):
+            raise RuntimeError("gesture constant has the wrong public owner")
+        gesture_classes = (
+            ("flash.events.GestureEvent", ("phase", "localX", "localY", "stageX", "stageY", "ctrlKey", "altKey", "shiftKey", "commandKey", "controlKey"), ("GESTURE_TWO_FINGER_TAP",), ("clone", "toString", "updateAfterEvent")),
+            ("flash.events.TransformGestureEvent", ("scaleX", "scaleY", "rotation", "offsetX", "offsetY"), ("GESTURE_PAN", "GESTURE_ROTATE", "GESTURE_SWIPE", "GESTURE_ZOOM"), ("clone", "toString")),
+            ("flash.events.PressAndTapGestureEvent", ("tapLocalX", "tapLocalY", "tapStageX", "tapStageY"), ("GESTURE_PRESS_AND_TAP",), ("clone", "toString")),
+            ("flash.events.GesturePhase", (), ("ALL", "BEGIN", "END", "UPDATE"), ()),
+        )
+        for owner, properties, constants, methods in gesture_classes:
+            if as3.get(owner) != "class":
+                raise RuntimeError(f"missing class {owner}")
+            for members, kind in ((properties, "property"), (constants, "constant"), (methods, "method")):
+                for member in members:
+                    if as3.get(owner + "." + member) != kind:
+                        raise RuntimeError(f"missing {owner}.{member}")
+                    for locale in ("en", "ru"):
+                        read(f"reference/as3/{locale}/{owner}.{member}.md")
+            for locale in ("en", "ru"):
+                read(f"reference/as3/{locale}/{owner}.md")
         pairs, sources = inventory()
         rows = [line.split("\t") for line in read("global/sources.tsv").splitlines()]
         expected = {path.relative_to(ROOT).as_posix() for path in source_documents()}

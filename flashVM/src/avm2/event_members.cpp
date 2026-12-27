@@ -119,7 +119,7 @@ EventMethod native_event_method(GlobalNative id, const FVM_Value &name)
         return UnknownMethod;
     }
     const bool redraw = id == NativeMouseEvent || id == NativeKeyboardEvent || id == NativeFocusEvent ||
-        id == NativeTimerEvent || id == NativeTouchEvent;
+        id == NativeTimerEvent || id == NativeTouchEvent || gesture_event_class(id);
     for (unsigned int i = dispatcher ? Listen : Stop; i < (dispatcher ? Stop : UnknownMethod); ++i)
     {
         if ((i != Redraw || redraw) && load_name(name, Methods[i].name))

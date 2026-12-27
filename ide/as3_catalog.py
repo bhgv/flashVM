@@ -94,6 +94,12 @@ def constant_rows():
             owner = "MouseEvent"
         elif name.startswith("TOUCH_"):
             owner = "TouchEvent"
+        elif name == "GESTURE_TWO_FINGER_TAP":
+            owner = "GestureEvent"
+        elif name == "GESTURE_PRESS_AND_TAP":
+            owner = "PressAndTapGestureEvent"
+        elif name in ("GESTURE_PAN", "GESTURE_ROTATE", "GESTURE_SWIPE", "GESTURE_ZOOM"):
+            owner = "TransformGestureEvent"
         elif name.startswith("KEY_") and name != "KEY_FOCUS_CHANGE":
             owner = "KeyboardEvent"
         elif name.startswith("TIMER"):

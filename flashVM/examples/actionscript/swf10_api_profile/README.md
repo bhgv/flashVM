@@ -6,7 +6,7 @@
 The same ABC asks about SampleDataEvent, Vector3D, TouchEvent,
 Multitouch, MultitouchInputMode and Event by name, without static references
 to newer classes. Catalogue 9 sees only Event, 10.0 also sees
-SampleDataEvent and Vector3D, and 10.1 adds the touch classes.
+SampleDataEvent and Vector3D, and 10.1 adds the touch and gesture classes.
 
 Configure the build with tests and the pinned ASC source checkout using
 `-DFVM_RUFFLE_ASC_ROOT=/path/to/ruffle`. In the build directory:

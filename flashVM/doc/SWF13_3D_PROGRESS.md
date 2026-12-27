@@ -4,6 +4,17 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2638 — R09 · Native script-created gesture events
+
+FP10.1: GestureEvent, GesturePhase, TransformGestureEvent and
+PressAndTapGestureEvent. Shared fields, constructors, inheritance, clone,
+two positions and the common display-event path. [Contract](AVM2_GESTURE_EVENTS.md),
+[source example](../examples/actionscript/swf10_gesture_events/README.md),
+and bilingual IDE help. Tests cover earlier profiles, both engines and GC.
+
+R09 remains open: host-recognized gesture delivery, capability reporting,
+device routing, physical acceptance and remaining milestone tasks.
+
 ## 0.2637 — R09 · Multitouch capabilities and requested mode
 
 The FP10.1/SWF10 profile admits Multitouch and MultitouchInputMode.

@@ -4,6 +4,17 @@
 
 [English](SWF13_3D_PROGRESS.md) · [Роадмап R01–R55](SWF13_3D_ROADMAP.ru.md)
 
+## 0.2638 — R09 · Нативные события жестов скрипта
+
+FP10.1: GestureEvent, GesturePhase, TransformGestureEvent и
+PressAndTapGestureEvent. Общие поля, конструкторы, наследование, clone,
+две координаты и общий путь событий сцены. [Контракт](AVM2_GESTURE_EVENTS.ru.md),
+[исходный пример](../examples/actionscript/swf10_gesture_events/README.ru.md),
+справка IDE на двух языках. Тесты проверяют прежние профили, оба движка и GC.
+
+R09 открыт: доставка признанных жестов от хоста, поддержка возможностей,
+маршрутизация устройств, аппаратная приёмка и остальные задачи этапа.
+
 ## 0.2637 — R09 · Возможности и режим Multitouch
 
 Отдельный профиль FP10.1/SWF10 допускает Multitouch и MultitouchInputMode.

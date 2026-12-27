@@ -20,6 +20,14 @@ namespace fvm_avm2
 size_t input_event_arity(GlobalNative id);
 
 
+/* EN: True for the native base or concrete FP10.1 gesture event class.
+ * RU: Истина для базового или конкретного нативного класса жестов FP10.1. */
+inline bool gesture_event_class(GlobalNative id)
+{
+    return id == NativeGestureEvent || id == NativeTransformGestureEvent || id == NativePressAndTapGestureEvent;
+}
+
+
 /* EN: Find the type and mutability of the public field name on input event class id.
  * RU: Получить тип и доступность записи для открытого поля name события ввода id. */
 Type input_event_field_type(GlobalNative id, const FVM_Value &name, bool &writable);

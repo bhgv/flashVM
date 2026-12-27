@@ -341,3 +341,39 @@ flash.ui.Multitouch.supportedGestures	property	static	supportedGestures:Vector.<
 flash.ui.MultitouchInputMode.NONE	constant	static	NONE:String = "none"	AVM2_MULTITOUCH
 flash.ui.MultitouchInputMode.GESTURE	constant	static	GESTURE:String = "gesture"	AVM2_MULTITOUCH
 flash.ui.MultitouchInputMode.TOUCH_POINT	constant	static	TOUCH_POINT:String = "touchPoint"	AVM2_MULTITOUCH
+flash.events.GestureEvent.phase	property	instance	phase:String	AVM2_GESTURE_EVENTS
+flash.events.GestureEvent.localX	property	instance	localX:Number	AVM2_GESTURE_EVENTS
+flash.events.GestureEvent.localY	property	instance	localY:Number	AVM2_GESTURE_EVENTS
+flash.events.GestureEvent.stageX	property	instance	stageX:Number	AVM2_GESTURE_EVENTS
+flash.events.GestureEvent.stageY	property	instance	stageY:Number	AVM2_GESTURE_EVENTS
+flash.events.GestureEvent.ctrlKey	property	instance	ctrlKey:Boolean	AVM2_GESTURE_EVENTS
+flash.events.GestureEvent.altKey	property	instance	altKey:Boolean	AVM2_GESTURE_EVENTS
+flash.events.GestureEvent.shiftKey	property	instance	shiftKey:Boolean	AVM2_GESTURE_EVENTS
+flash.events.GestureEvent.commandKey	property	instance	commandKey:Boolean	AVM2_GESTURE_EVENTS
+flash.events.GestureEvent.controlKey	property	instance	controlKey:Boolean	AVM2_GESTURE_EVENTS
+flash.events.GestureEvent.GESTURE_TWO_FINGER_TAP	constant	static	GESTURE_TWO_FINGER_TAP:String = "gestureTwoFingerTap"	AVM2_GESTURE_EVENTS
+flash.events.GestureEvent.clone	method	instance	clone():Event	AVM2_GESTURE_EVENTS
+flash.events.GestureEvent.toString	method	instance	toString():String	AVM2_GESTURE_EVENTS
+flash.events.GestureEvent.updateAfterEvent	method	instance	updateAfterEvent():void	AVM2_GESTURE_EVENTS
+flash.events.TransformGestureEvent.scaleX	property	instance	scaleX:Number	AVM2_GESTURE_EVENTS
+flash.events.TransformGestureEvent.scaleY	property	instance	scaleY:Number	AVM2_GESTURE_EVENTS
+flash.events.TransformGestureEvent.rotation	property	instance	rotation:Number	AVM2_GESTURE_EVENTS
+flash.events.TransformGestureEvent.offsetX	property	instance	offsetX:Number	AVM2_GESTURE_EVENTS
+flash.events.TransformGestureEvent.offsetY	property	instance	offsetY:Number	AVM2_GESTURE_EVENTS
+flash.events.TransformGestureEvent.GESTURE_PAN	constant	static	GESTURE_PAN:String = "gesturePan"	AVM2_GESTURE_EVENTS
+flash.events.TransformGestureEvent.GESTURE_ROTATE	constant	static	GESTURE_ROTATE:String = "gestureRotate"	AVM2_GESTURE_EVENTS
+flash.events.TransformGestureEvent.GESTURE_SWIPE	constant	static	GESTURE_SWIPE:String = "gestureSwipe"	AVM2_GESTURE_EVENTS
+flash.events.TransformGestureEvent.GESTURE_ZOOM	constant	static	GESTURE_ZOOM:String = "gestureZoom"	AVM2_GESTURE_EVENTS
+flash.events.TransformGestureEvent.clone	method	instance	clone():Event	AVM2_GESTURE_EVENTS
+flash.events.TransformGestureEvent.toString	method	instance	toString():String	AVM2_GESTURE_EVENTS
+flash.events.PressAndTapGestureEvent.tapLocalX	property	instance	tapLocalX:Number	AVM2_GESTURE_EVENTS
+flash.events.PressAndTapGestureEvent.tapLocalY	property	instance	tapLocalY:Number	AVM2_GESTURE_EVENTS
+flash.events.PressAndTapGestureEvent.tapStageX	property	instance	tapStageX:Number	AVM2_GESTURE_EVENTS
+flash.events.PressAndTapGestureEvent.tapStageY	property	instance	tapStageY:Number	AVM2_GESTURE_EVENTS
+flash.events.PressAndTapGestureEvent.GESTURE_PRESS_AND_TAP	constant	static	GESTURE_PRESS_AND_TAP:String = "gesturePressAndTap"	AVM2_GESTURE_EVENTS
+flash.events.PressAndTapGestureEvent.clone	method	instance	clone():Event	AVM2_GESTURE_EVENTS
+flash.events.PressAndTapGestureEvent.toString	method	instance	toString():String	AVM2_GESTURE_EVENTS
+flash.events.GesturePhase.ALL	constant	static	ALL:String = "all"	AVM2_GESTURE_EVENTS
+flash.events.GesturePhase.BEGIN	constant	static	BEGIN:String = "begin"	AVM2_GESTURE_EVENTS
+flash.events.GesturePhase.END	constant	static	END:String = "end"	AVM2_GESTURE_EVENTS
+flash.events.GesturePhase.UPDATE	constant	static	UPDATE:String = "update"	AVM2_GESTURE_EVENTS

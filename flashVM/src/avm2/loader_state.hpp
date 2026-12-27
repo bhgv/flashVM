@@ -112,6 +112,7 @@ enum LoaderEvent
     MouseRightClick, /* An opted-in host delivered a secondary click. */
     TouchBegin, TouchEnd, TouchMove, TouchTap,  /* EN: Explicit contact transitions. RU: Переходы контакта. */
     TouchOver, TouchOut, TouchRollOver, TouchRollOut, /* EN: Hover names. RU: Имена входа/выхода. */
+    GestureTwoFingerTap, GesturePan, GestureRotate, GestureSwipe, GestureZoom, GesturePressAndTap,
     LoadUnknown   /* No supported event matches. */
 };
 

@@ -24,6 +24,7 @@
     - [swf10_font_description](#example-actionscript-swf10_font_description) — <small><em>Независимые начертания / Independent font requests</em></small>
     - [swf10_font_metrics](#example-actionscript-swf10_font_metrics) — <small><em>Метрики шрифтов / Font design metrics</em></small>
     - [swf10_geometry](#example-actionscript-swf10_geometry) — <small><em>Матрицы, камера и проекция точки / Matrix, camera and point projection</em></small>
+    - [swf10_gesture_events](#example-actionscript-swf10_gesture_events) — <small><em>События жестов AS3 / AS3 gesture events</em></small>
     - [swf10_graphics_bitmap_fill](#example-actionscript-swf10_graphics_bitmap_fill) — <small><em>Живая bitmap-заливка / Live bitmap fill</em></small>
     - [swf10_graphics_data](#example-actionscript-swf10_graphics_data) — <small><em>Графические записи и типизированные маркеры / Graphics records and typed markers</em></small>
     - [swf10_graphics_gradient_fill](#example-actionscript-swf10_graphics_gradient_fill) — <small><em>Живой градиент / Live gradient fill</em></small>
@@ -532,6 +533,17 @@ link demonstrated API functions to public headers and feature guides.
 [GeometryTutorial.as](actionscript/swf10_geometry/GeometryTutorial.as), [API guide](../doc/AVM2_SWF10_GEOMETRY.md) / [RU](../doc/AVM2_SWF10_GEOMETRY.ru.md).
 
 [К оглавлению](#оглавление).
+
+<a id="example-actionscript-swf10_gesture_events"></a>
+
+#### swf10_gesture_events
+
+Нативные классы жестов, две точки и распространение по сцене.
+Native gesture event classes, two locations and display-path delivery.
+
+**README:** [EN](actionscript/swf10_gesture_events/README.md) / [RU](actionscript/swf10_gesture_events/README.ru.md).
+
+[GestureMovie.as](actionscript/swf10_gesture_events/GestureMovie.as) · [Gesture events API](../doc/AVM2_GESTURE_EVENTS.md) / [RU](../doc/AVM2_GESTURE_EVENTS.ru.md).
 
 <a id="example-actionscript-swf10_graphics_bitmap_fill"></a>
 #### swf10_graphics_bitmap_fill

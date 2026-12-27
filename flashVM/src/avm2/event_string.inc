@@ -27,13 +27,27 @@ const char *const TouchFields[] = {"touchPointID", "isPrimaryTouchPoint", "local
     "stageX", "stageY", "sizeX", "sizeY", "pressure", "relatedObject", "ctrlKey", "altKey",
     "shiftKey", "commandKey", "controlKey", "isRelatedObjectInaccessible"};
 
+/* EN: Gesture fields in the readable native format. Historical subclass
+ * toString bugs are not emulated in this portable representation.
+ * RU: Поля жеста для читаемого нативного формата. Исторические ошибки
+ * toString подклассов в переносимом представлении не эмулируются. */
+const char *const GestureFields[] = {"phase", "localX", "localY", "stageX", "stageY",
+    "ctrlKey", "altKey", "shiftKey", "commandKey", "controlKey"};
+const char *const TransformGestureFields[] = {"phase", "localX", "localY", "stageX", "stageY",
+    "scaleX", "scaleY", "rotation", "offsetX", "offsetY", "ctrlKey", "altKey", "shiftKey", "commandKey", "controlKey"};
+const char *const PressAndTapFields[] = {"phase", "localX", "localY", "stageX", "stageY",
+    "tapLocalX", "tapLocalY", "tapStageX", "tapStageY", "ctrlKey", "altKey", "shiftKey", "commandKey", "controlKey"};
+
 const InputFormat InputFormats[] = {
     {NativeEvent, "Event", NULL, 0},
     {NativeTimerEvent, "TimerEvent", NULL, 0},
     {NativeFocusEvent, "FocusEvent", FocusFields, sizeof(FocusFields) / sizeof(*FocusFields)},
     {NativeKeyboardEvent, "KeyboardEvent", KeyboardFields, sizeof(KeyboardFields) / sizeof(*KeyboardFields)},
     {NativeMouseEvent, "MouseEvent", MouseFields, sizeof(MouseFields) / sizeof(*MouseFields)},
-    {NativeTouchEvent, "TouchEvent", TouchFields, sizeof(TouchFields) / sizeof(*TouchFields)}
+    {NativeTouchEvent, "TouchEvent", TouchFields, sizeof(TouchFields) / sizeof(*TouchFields)},
+    {NativeGestureEvent, "GestureEvent", GestureFields, sizeof(GestureFields) / sizeof(*GestureFields)},
+    {NativeTransformGestureEvent, "TransformGestureEvent", TransformGestureFields, sizeof(TransformGestureFields) / sizeof(*TransformGestureFields)},
+    {NativePressAndTapGestureEvent, "PressAndTapGestureEvent", PressAndTapFields, sizeof(PressAndTapFields) / sizeof(*PressAndTapFields)}
 }; /* Display class and ordered properties of base and input events. */
 
 

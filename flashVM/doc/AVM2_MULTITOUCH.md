@@ -16,7 +16,7 @@ and SWF 9 exclude them (including reflection).
 | maxTouchPoints | Maximum simultaneous contacts declared by the host; initially 0 |
 | supportsTouchEvents | True when the declared count is positive |
 | supportsGestureEvents | False in this version |
-| supportedGestures | Null while gesture delivery is not implemented |
+| supportedGestures | Null while host gesture delivery is not implemented |
 | inputMode | Read/write string: gesture (default), touchPoint or none |
 
 The mode constants GESTURE, TOUCH_POINT and NONE belong to
@@ -39,10 +39,10 @@ Include [flashvm/touch.h](../include/flashvm/touch.h).
 
 | C API | Arguments and result |
 | --- | --- |
-| [fvm_input_set_max_touch_points](../include/flashvm/touch.h#L68) | context, unsigned long count (0..2147483647) |
-| [fvm_input_get_max_touch_points](../include/flashvm/touch.h#L69) | context, unsigned long *count |
-| [fvm_input_set_multitouch_mode](../include/flashvm/touch.h#L77) | context, [FVM_MultitouchMode](../include/flashvm/touch.h#L55) |
-| [fvm_input_get_multitouch_mode](../include/flashvm/touch.h#L78) | context, [FVM_MultitouchMode](../include/flashvm/touch.h#L55) *mode |
+| [fvm_input_set_max_touch_points](FVM_INPUT_SET_MAX_TOUCH_POINTS.md) | context, unsigned long count (0..2147483647) |
+| [fvm_input_get_max_touch_points](FVM_INPUT_GET_MAX_TOUCH_POINTS.md) | context, unsigned long *count |
+| [fvm_input_set_multitouch_mode](FVM_INPUT_SET_MULTITOUCH_MODE.md) | context, [FVM_MultitouchMode](../include/flashvm/touch.h#L55) |
+| [fvm_input_get_multitouch_mode](FVM_INPUT_GET_MULTITOUCH_MODE.md) | context, [FVM_MultitouchMode](../include/flashvm/touch.h#L55) *mode |
 
 All four return [FVM_Result](../include/flashvm/flashvm.h#L42) and operate on the VM-owning thread.
 Invalid context, output pointer, count or mode returns [FVM_INVALID_ARGUMENT](../include/flashvm/flashvm.h#L47);

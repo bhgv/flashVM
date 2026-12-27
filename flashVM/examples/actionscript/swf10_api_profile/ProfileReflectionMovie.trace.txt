@@ -4,3 +4,4 @@ lookup true
 old true
 touch false
 multitouch false false
+gestures false false false false

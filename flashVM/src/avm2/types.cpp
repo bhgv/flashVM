@@ -146,6 +146,9 @@ void default_value(Type type, FVM_Value &out)
     case StageType:
     case EventDispatcherType:
     case InteractiveObjectType:
+    case GestureEventType:
+    case TransformGestureEventType:
+    case PressAndTapGestureEventType:
     case TouchEventType:
     case MouseEventType:
     case KeyboardEventType:
@@ -267,6 +270,9 @@ bool matches_type(const FVM_AVM2Movie &movie, const FVM_Value &value, Type type,
     case StageType:
     case EventDispatcherType:
     case InteractiveObjectType:
+    case GestureEventType:
+    case TransformGestureEventType:
+    case PressAndTapGestureEventType:
     case TouchEventType:
     case MouseEventType:
     case KeyboardEventType:
@@ -424,6 +430,9 @@ FVM_Result coerce(FVM_Context *context, FVM_Value &value, Type type, bool conver
     case StageType:
     case EventDispatcherType:
     case InteractiveObjectType:
+    case GestureEventType:
+    case TransformGestureEventType:
+    case PressAndTapGestureEventType:
     case TouchEventType:
     case MouseEventType:
     case KeyboardEventType:

@@ -22,7 +22,8 @@ Player 10.0 и 10.1 используют SWF 10. Версия исходного
 
 Последняя строка выбирает отдельный профиль 10.1: к каталогу 10.0
 добавлены [TouchEvent](AVM2_TOUCH_EVENT.ru.md) и
-[Multitouch / MultitouchInputMode](AVM2_MULTITOUCH.ru.md). Полный каталог 10.1 ещё
+[Multitouch / MultitouchInputMode](AVM2_MULTITOUCH.ru.md), а также
+[классы событий жестов](AVM2_GESTURE_EVENTS.ru.md). Полный каталог 10.1 ещё
 не реализован. AUTO намеренно сохраняет прежнее поведение.
 
 - `fvm_context_set_avm2_api_profile(context, profile)`: вызывать в потоке

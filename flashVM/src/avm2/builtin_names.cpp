@@ -337,6 +337,10 @@ void builtins(const FVM_Value &text, unsigned int packages, Name &out)
         {EventsPackage, "ShaderEvent", NativeShaderEvent, ShaderEventType},
         {EventsPackage, "MouseEvent", NativeMouseEvent, MouseEventType},
         {EventsPackage, "TouchEvent", NativeTouchEvent, TouchEventType},
+        {EventsPackage, "GestureEvent", NativeGestureEvent, GestureEventType},
+        {EventsPackage, "GesturePhase", NativeGesturePhase, AnyType},
+        {EventsPackage, "TransformGestureEvent", NativeTransformGestureEvent, TransformGestureEventType},
+        {EventsPackage, "PressAndTapGestureEvent", NativePressAndTapGestureEvent, PressAndTapGestureEventType},
         {EventsPackage, "KeyboardEvent", NativeKeyboardEvent, KeyboardEventType},
         {EventsPackage, "FocusEvent", NativeFocusEvent, FocusEventType},
         {EventsPackage, "TimerEvent", NativeTimerEvent, TimerEventType}

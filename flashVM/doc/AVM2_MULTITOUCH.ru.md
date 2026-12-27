@@ -17,7 +17,7 @@
 | maxTouchPoints | Число одновременных контактов по данным хоста; изначально 0 |
 | supportsTouchEvents | True при положительном заявленном числе |
 | supportsGestureEvents | False в этой версии |
-| supportedGestures | Null, пока не реализована доставка жестов |
+| supportedGestures | Null, пока не реализована доставка жестов хостом |
 | inputMode | Строка для чтения/записи: gesture (по умолчанию), touchPoint или none |
 
 Константы GESTURE, TOUCH_POINT и NONE принадлежат MultitouchInputMode.
@@ -40,10 +40,10 @@ if (Multitouch.supportsTouchEvents)
 
 | C API | Аргументы и результат |
 | --- | --- |
-| [fvm_input_set_max_touch_points](../include/flashvm/touch.h#L68) | context, unsigned long count (0..2147483647) |
-| [fvm_input_get_max_touch_points](../include/flashvm/touch.h#L69) | context, unsigned long *count |
-| [fvm_input_set_multitouch_mode](../include/flashvm/touch.h#L77) | context, [FVM_MultitouchMode](../include/flashvm/touch.h#L55) |
-| [fvm_input_get_multitouch_mode](../include/flashvm/touch.h#L78) | context, [FVM_MultitouchMode](../include/flashvm/touch.h#L55) *mode |
+| [fvm_input_set_max_touch_points](FVM_INPUT_SET_MAX_TOUCH_POINTS.ru.md) | context, unsigned long count (0..2147483647) |
+| [fvm_input_get_max_touch_points](FVM_INPUT_GET_MAX_TOUCH_POINTS.ru.md) | context, unsigned long *count |
+| [fvm_input_set_multitouch_mode](FVM_INPUT_SET_MULTITOUCH_MODE.ru.md) | context, [FVM_MultitouchMode](../include/flashvm/touch.h#L55) |
+| [fvm_input_get_multitouch_mode](FVM_INPUT_GET_MULTITOUCH_MODE.ru.md) | context, [FVM_MultitouchMode](../include/flashvm/touch.h#L55) *mode |
 
 Все четыре функции возвращают [FVM_Result](../include/flashvm/flashvm.h#L42) и работают в потоке владельца
 VM. Ошибочный контекст, указатель результата, число или режим приводят

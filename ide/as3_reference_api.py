@@ -6,7 +6,7 @@ from functools import lru_cache
 from pathlib import Path
 import re
 
-from as3_reference_examples import OPERATIONS
+from as3_reference_examples import ARRAY_FLAGS, CONSTANT_FAMILIES, OPERATIONS, constant_example
 from reference_parameters import declaration_parameters, parameter_note
 
 DATA = Path(__file__).with_name("reference") / "as3"  # Checked declarations / проверенные объявления.
@@ -70,44 +70,6 @@ PARAMETERS = {  # Shared operand roles where the spelling identifies the purpose
     "radius": ("Radius in local drawing units.", "Радиус в локальных единицах рисования."),
     "child": ("Display object to place or remove.", "Объект отображения, который добавляется или удаляется."),
 }
-
-ARRAY_FLAGS = {  # Each sorting flag changes a different part of the call contract.
-    "CASEINSENSITIVE": ("Ignores case in string comparisons.", "Игнорирует регистр при сравнении строк.", '["Z", "a"]', "a,Z"),
-    "DESCENDING": ("Orders larger values before smaller values.", "Ставит большие значения перед меньшими.", "[2, 1, 3]", "3,2,1"),
-    "UNIQUESORT": ("Causes sorting to return 0 and keep the original array when two keys compare equal.",
-                  "Если два ключа равны, сортировка возвращает 0 и сохраняет исходный массив.", "[2, 1, 2]", "0"),
-    "RETURNINDEXEDARRAY": ("Returns the ordered indices without rearranging the array.",
-                           "Возвращает упорядоченные индексы, не переставляя элементы массива.", "[2, 1, 3]", "1,0,2"),
-    "NUMERIC": ("Uses numeric rather than string comparison.", "Сравнивает числа по значениям.", "[20, 3, 10]", "3,10,20"),
-}
-
-CONSTANT_FAMILIES = {  # Purpose shared across options of one concrete AS3 type.
-    "BitmapDataChannel": ("Bit selecting a component in pixel channel operations.",
-                          "Бит, выбирающий компонент при операциях с каналами пикселей."),
-    "BlendMode": ("Compositing mode assigned to a display object's blendMode property.",
-                  "Режим композиции для свойства blendMode объекта отображения."),
-    "MultitouchInputMode": ("Requested device routing policy for Multitouch.inputMode.",
-                            "Запрашиваемая политика устройства для Multitouch.inputMode."),
-    "StageAlign": ("Alignment value for Stage.align.", "Значение выравнивания для Stage.align."),
-    "StageScaleMode": ("Scaling policy for Stage.scaleMode.", "Политика масштабирования для Stage.scaleMode."),
-    "StageQuality": ("Rendering quality option for Stage.quality.", "Режим качества отрисовки для Stage.quality."),
-    "TextFieldType": ("Controls whether a TextField is display-only or editable.",
-                      "Задаёт режим TextField: отображение или редактирование."),
-    "TextFormatAlign": ("Paragraph alignment assigned to TextFormat.align.",
-                        "Выравнивание абзаца для TextFormat.align."),
-    "URLRequestMethod": ("HTTP method assigned to URLRequest.method.", "Метод HTTP для свойства URLRequest.method."),
-    "URLLoaderDataFormat": ("Result representation selected through URLLoader.dataFormat.",
-                            "Представление результата, выбираемое свойством URLLoader.dataFormat."),
-    "Keyboard": ("Key code compared with KeyboardEvent.keyCode.", "Код клавиши для сравнения с KeyboardEvent.keyCode."),
-    "Endian": ("Byte order assigned to ByteArray.endian.", "Порядок байтов для ByteArray.endian."),
-    "ObjectEncoding": ("AMF format assigned to objectEncoding for serialization.",
-                       "Формат AMF, который задают через objectEncoding для сериализации."),
-    "EventPhase": ("Propagation phase read from Event.eventPhase.", "Фаза распространения из Event.eventPhase."),
-    "Math": ("Numeric constant defined by the Math class.", "Числовая константа класса Math."),
-    "ShaderParameterType": ("PBJ parameter type name.", "Имя типа параметра PBJ."),
-    "ShaderPrecision": ("Stored shader precision selector.", "Сохраняемый селектор точности шейдера."),
-}
-
 
 @dataclass(frozen=True)
 class Declaration:
@@ -197,50 +159,6 @@ def call_example(name, declaration, parameters, types):
     statement = expression + ";" if result == "void" else "return " + expression + ";"
     return (source + "\n\n" if source else "") + (
         f"function call{member[0].upper() + member[1:]}({', '.join(declarations_)}):{result} {{\n    {statement}\n}}")
-
-
-# EN: Use each constant in its actual option, listener or sampled-object context.
-# RU: Использовать константу в её реальном контексте параметра, события или образца.
-def constant_example(name, declaration):
-    owner, _, member = name.rpartition(".")
-    short = owner.rsplit(".", 1)[-1]
-    import_ = f"import {owner};\n" if "." in owner else ""
-    if owner == "Array" and member in ARRAY_FLAGS:
-        _, _, items, result = ARRAY_FLAGS[member]
-        return f"var items:Array = {items};\nvar result:* = items.sort(Array.{member});\ntrace(result); // {result}"
-    if declaration.scope == "instance":
-        return f"{import_}function inspect(sample:{short}):void {{\n    trace(sample.{member});\n}}"
-    if owner.startswith("flash.events.") and short.endswith("Event"):
-        return (f"{import_}addEventListener({short}.{member}, function(event:{short}):void {{\n"
-                "    trace(event.type);\n});")
-    if short == "MultitouchInputMode":
-        return (f"{import_}import flash.ui.Multitouch;\n"
-                f"Multitouch.inputMode = {short}.{member};\ntrace(Multitouch.inputMode);")
-    if short == "Keyboard":
-        return (f"{import_}import flash.events.KeyboardEvent;\n"
-                "function isPressed(event:KeyboardEvent):Boolean {\n"
-                f"    return event.keyCode == Keyboard.{member};\n}}")
-    if short == "Endian":
-        return f"{import_}import flash.utils.ByteArray;\nvar bytes:ByteArray = new ByteArray();\nbytes.endian = Endian.{member};"
-    if short == "ObjectEncoding":
-        return f"{import_}import flash.utils.ByteArray;\nvar bytes:ByteArray = new ByteArray();\nbytes.objectEncoding = ObjectEncoding.{member};"
-    if short in {"URLRequestMethod", "URLLoaderDataFormat", "TextFieldType", "TextFormatAlign"}:
-        receiver, property_, argument = {
-            "URLRequestMethod": ("flash.net.URLRequest", "method", '"status"'),
-            "URLLoaderDataFormat": ("flash.net.URLLoader", "dataFormat", ""),
-            "TextFieldType": ("flash.text.TextField", "type", ""),
-            "TextFormatAlign": ("flash.text.TextFormat", "align", ""),
-        }[short]
-        type_ = receiver.rsplit(".", 1)[-1]
-        return (f"{import_}import {receiver};\nvar target:{type_} = new {type_}({argument});\n"
-                f"target.{property_} = {short}.{member};")
-    assignments = {
-        "StageAlign": "stage.align", "StageScaleMode": "stage.scaleMode", "StageQuality": "stage.quality",
-        "BlendMode": "blendMode", "StageDisplayState": "stage.displayState",
-    }
-    if short in assignments:
-        return f"{import_}{assignments[short]} = {short}.{member};"
-    return f"{import_}trace({short + '.' if short else ''}{member});"
 
 
 # EN: Render an authored usage or a typed invocation consistent with the declaration.
@@ -365,6 +283,17 @@ def property_sections(name, declaration, ru, heading, value_heading, example_hea
             }
             note = notes[member][0 if ru else 1]
             example = f"import flash.ui.Multitouch;\ntrace(Multitouch.{member});"
+    elif owner in {"flash.events.GestureEvent", "flash.events.TransformGestureEvent", "flash.events.PressAndTapGestureEvent"}:
+        if member in {"stageX", "stageY", "tapStageX", "tapStageY"}:
+            syntax = syntax.split("\n", 1)[0]
+            intro = "Свойство только для чтения." if ru else "Read-only property."
+            note = ("Координата сцены в пикселях, вычисленная по матрице цели."
+                    if ru else "Stage coordinate in pixels computed from the target matrix.")
+        else:
+            note = ("Поле события жеста FP10.1, создаваемого скриптом."
+                    if ru else "Field of a script-created FP10.1 gesture event.")
+        example = (f"import {owner};\n"
+                   f"function inspect(sample:{short}):void {{\n    trace(sample.{member});\n}}")
     elif owner == "flash.events.TouchEvent":
         if member in {"stageX", "stageY"}:
             syntax = syntax.split("\n", 1)[0]

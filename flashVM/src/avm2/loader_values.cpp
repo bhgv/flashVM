@@ -63,7 +63,10 @@ const EventSpelling Events[] = {
     {"connect", "CONNECT"}, {"close", "CLOSE"}, {"socketData", "SOCKET_DATA"}, {"securityError", "SECURITY_ERROR"},
     {"scroll", "SCROLL"}, {"render", "RENDER"}, {"cancel", "CANCEL"}, {"rightClick", "RIGHT_CLICK"},
     {"touchBegin", "TOUCH_BEGIN"}, {"touchEnd", "TOUCH_END"}, {"touchMove", "TOUCH_MOVE"}, {"touchTap", "TOUCH_TAP"},
-    {"touchOver", "TOUCH_OVER"}, {"touchOut", "TOUCH_OUT"}, {"touchRollOver", "TOUCH_ROLL_OVER"}, {"touchRollOut", "TOUCH_ROLL_OUT"}
+    {"touchOver", "TOUCH_OVER"}, {"touchOut", "TOUCH_OUT"}, {"touchRollOver", "TOUCH_ROLL_OVER"}, {"touchRollOut", "TOUCH_ROLL_OUT"},
+    {"gestureTwoFingerTap", "GESTURE_TWO_FINGER_TAP"}, {"gesturePan", "GESTURE_PAN"},
+    {"gestureRotate", "GESTURE_ROTATE"}, {"gestureSwipe", "GESTURE_SWIPE"},
+    {"gestureZoom", "GESTURE_ZOOM"}, {"gesturePressAndTap", "GESTURE_PRESS_AND_TAP"}
 }; /* Same order as LoaderEvent. */
 
 const EventSpelling BaseEventConstants[] = {
@@ -91,6 +94,18 @@ GlobalNative event_class(LoaderEvent event)
     if (event >= TouchBegin && event <= TouchRollOut)
     {
         return NativeTouchEvent;
+    }
+    if (event == GestureTwoFingerTap)
+    {
+        return NativeGestureEvent;
+    }
+    if (event >= GesturePan && event <= GestureZoom)
+    {
+        return NativeTransformGestureEvent;
+    }
+    if (event == GesturePressAndTap)
+    {
+        return NativePressAndTapGestureEvent;
     }
     if (event == KeyDown || event == KeyUp)
     {
@@ -226,7 +241,7 @@ bool builtin_class_defined(GlobalNative id)
 {
     return vector_class_id(id) || library_class(id) || id == NativeMath || id == NativeUtils3D ||
         id == NativeEndian || id == NativeObjectEncoding || id == NativePixelSnapping ||
-        id == NativeEventPhase || option_class_name(id) ||
+        id == NativeEventPhase || id == NativeGesturePhase || option_class_name(id) ||
         text_option_class(id) || gradient_option_class(id) || filter_option_class(id) ||
         (id >= NativeEventDispatcher && id <= NativeProgressEvent) || core_class_type(id) != AnyType;
 }

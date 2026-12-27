@@ -154,11 +154,28 @@ static FVM_Result read_event_phase(const FVM_Value &key, FVM_Value &out)
 }
 
 
+/* EN: Map the four public gesture phases to their exact AS3 strings.
+ * RU: Сопоставить четыре открытые фазы жеста точным строкам AS3. */
+static FVM_Result read_gesture_phase(const FVM_Value &key, FVM_Value &out)
+{
+    const char *const names[] = {"ALL", "BEGIN", "END", "UPDATE"};
+    const char *const phases[] = {"all", "begin", "end", "update"};
+    for (size_t i = 0; i < sizeof(names) / sizeof(*names); ++i)
+    {
+        if (core_name(key, names[i]))
+        {
+            return fvm_value_string(&out, phases[i]);
+        }
+    }
+    return FVM_NOT_FOUND;
+}
+
+
 /* EN/RU: See core_members.hpp. / См. core_members.hpp. */
 bool intrinsic_receiver(FVM_Context *context, const FVM_Value &receiver)
 {
     const GlobalNative id = builtin_class_id(context, receiver);
-    return id == NativeTextLine || swf10_option_class(id) || id == NativeFontType || id == NativeFont || id == NativeXml || id == NativeRef || id == NativeError || library_class(id) ||
+    return id == NativeGesturePhase || id == NativeTextLine || swf10_option_class(id) || id == NativeFontType || id == NativeFont || id == NativeXml || id == NativeRef || id == NativeError || library_class(id) ||
         library_value_id(context, receiver) != NoNative ||
         record_value_id(context, receiver) != NoNative || url_variables(context, receiver) ||
         receiver.type == FVM_VALUE_STRING || receiver.type == FVM_VALUE_NUMBER || receiver.type == FVM_VALUE_BOOLEAN ||
@@ -227,6 +244,7 @@ FVM_Result protect_core_constant(FVM_Context *context, const FVM_Value &receiver
         constructor_length(id, key) || (id == NativeProjection && core_name(key, "length")) ||
         (event_constructor(id) && read_event_constant(context, receiver, id, key, constant) == FVM_OK) ||
         (id == NativeEventPhase && read_event_phase(key, constant) == FVM_OK) ||
+        (id == NativeGesturePhase && read_gesture_phase(key, constant) == FVM_OK) ||
         (id == NativePixelSnapping && read_pixel_snapping(context, key, constant) == FVM_OK) ||
         ((id == NativePoint || id == NativeBitmapData) &&
             bitmap_arity(id == NativePoint ? PointType : BitmapDataType, key, true) != FVM_AVM2_NO_METHOD) ||
@@ -362,6 +380,10 @@ FVM_Result read_core_member(FVM_Context *context, const FVM_Value &receiver, con
     if (id == NativeEventPhase)
     {
         return read_event_phase(key, out);
+    }
+    if (id == NativeGesturePhase)
+    {
+        return read_gesture_phase(key, out);
     }
     if (id == NativePixelSnapping)
     {

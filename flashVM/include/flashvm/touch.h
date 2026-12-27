@@ -54,9 +54,9 @@ FVM_API FVM_Result fvm_input_dispatch_touch(FVM_Context *context, FVM_TouchPhase
  * выполняет backend; fvm_input_dispatch_touch остаётся явным низкоуровневым API. */
 typedef enum FVM_MultitouchMode
 {
-    FVM_MULTITOUCH_MODE_NONE = 0,
-    FVM_MULTITOUCH_MODE_GESTURE = 1,
-    FVM_MULTITOUCH_MODE_TOUCH_POINT = 2
+    FVM_MULTITOUCH_MODE_NONE = 0,        /* EN: No requested multitouch delivery. RU: Не запрашивать касания. */
+    FVM_MULTITOUCH_MODE_GESTURE = 1,     /* EN: Recognized gestures. RU: Распознанные жесты. */
+    FVM_MULTITOUCH_MODE_TOUCH_POINT = 2  /* EN: Individual contacts. RU: Отдельные контакты. */
 } FVM_MultitouchMode;
 
 /* EN: Set/read the maximum concurrent contacts reported by this host.

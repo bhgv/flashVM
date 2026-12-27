@@ -1,0 +1,11 @@
+phase all begin update end
+constants gestureTwoFingerTap gesturePan gestureRotate gestureSwipe gestureZoom gesturePressAndTap
+default true false true 0 0 false
+scale defaults 1 1 0 0 0 true
+transform true true 2 3 45 4 -5 true true
+clone end 7 update 4 true
+string true
+tap true 24 30 24 30
+tapclone true
+bubble 106 48 124 70 true
+lookup true true true
