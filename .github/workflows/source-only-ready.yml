@@ -1,47 +1,45 @@
 # Copyright (c) 2026 bhgv
-# EN: Publish only the source tree tested with both native engines.
-# RU: Опубликовать только дерево исходников, проверенное с обоими движками.
-name: Verify owner-local cursor requests in both native engines
+# EN: Validate real SDL native cursor paths on both CPUs, then publish the exact tree.
+# RU: Проверить настоящие пути курсора SDL на обоих CPU и опубликовать точное дерево.
+name: Verify SDL cursor lease and source movies
 on:
     push:
         branches: [source-only-v02572-prep]
 permissions:
     contents: write
 jobs:
-    native:
+    arm:
         runs-on: ubuntu-24.04-arm
-        timeout-minutes: 50
+        timeout-minutes: 55
         outputs:
             tree: ${{ steps.candidate.outputs.tree }}
         steps:
             - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
               with:
                   fetch-depth: 1
-            - name: Reproduce source candidate and install host tools
+            - name: Reproduce candidate tree and prepare the test host
               id: candidate
               run: |
                   set -eu
-                  base=807090ca02fc362c554554ee5290cb28308e7622
+                  base=0a365ea4f0a694fd48ee670e6c205f0d643fd2c9
                   cp tools/network-cmake310-transfer.diff "$RUNNER_TEMP/candidate.diff"
                   git fetch --no-tags --depth=1 https://github.com/bhgv/flashVM.git "$base"
                   git checkout --detach FETCH_HEAD
                   git apply --index "$RUNNER_TEMP/candidate.diff"
                   test "$(git rev-parse HEAD)" = "$base"
-                  test "$(cat flashVM/VERSION.txt)" = 0.2643
-                  git diff --cached --check
-                  # EN: Generation only refreshes checked-in source reference links.
-                  # RU: Генерация обновляет лишь ссылки на исходники в документации.
+                  test "$(cat flashVM/VERSION.txt)" = 0.2644
                   python3 flashVM/scripts/link_documentation_sources.py
-                  python3 flashVM/scripts/link_documentation_sources.py --check
                   git add -u
                   git diff --cached --check
+                  python3 tools/test_source_only.py
                   python3 tools/check_source_only.py
+                  python3 flashVM/scripts/link_documentation_sources.py --check
                   echo "tree=$(git write-tree)" >> "$GITHUB_OUTPUT"
                   sudo apt-get update
-                  sudo apt-get install -y build-essential python3-fonttools python3-pil default-jre-headless ninja-build
-                  python3 ide/build_desktop_help.py "$RUNNER_TEMP/help-preflight"
-                  python3 ide/tests/check_global_help.py "$RUNNER_TEMP/help-preflight"
-            - name: Build original CMake 3.10.3 for ARM64
+                  sudo apt-get install -y build-essential python3-fonttools python3-pil default-jre-headless ninja-build                     xvfb xauth libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxi-dev libxfixes-dev libxss-dev                     libxkbcommon-dev libgl1-mesa-dev libasound2-dev
+                  python3 ide/build_desktop_help.py "$RUNNER_TEMP/help"
+                  python3 ide/tests/check_global_help.py "$RUNNER_TEMP/help"
+            - name: Build original CMake 3.10.3
               run: |
                   set -eu
                   cd "$RUNNER_TEMP"
@@ -54,128 +52,130 @@ jobs:
                   make -j4
                   echo "CMAKE=$PWD/bin/cmake" >> "$GITHUB_ENV"
                   echo "CTEST=$PWD/bin/ctest" >> "$GITHUB_ENV"
-            - name: Verify cursor C API and source AS3 on ARM64
+            - name: Compile the real desktop player and cursor tests
               run: |
                   set -euo pipefail
                   "$CMAKE" --version | grep -Fx 'cmake version 3.10.3'
                   root="$PWD"
                   asc_dir="$root/flashVM/tests/fixtures/avm2/swf10"
                   ruffle=$(PYTHONPATH="$asc_dir" python3 -c 'from prepare_asc import prepare; print(prepare(None))')
-                  gcc -std=c90 -pedantic-errors -Wall -Wextra -Werror -IflashVM/include -c flashVM/examples/embedding/cursor_state/main.c -o "$RUNNER_TEMP/cursor-c90.o"
-                  git grep -n -E 'NativeVectorNestedString|fvm_input_get_cursor_visible' -- flashVM/src flashVM/frontend
-                  mkdir -p "$RUNNER_TEMP/cursor-build"
-                  cd "$RUNNER_TEMP/cursor-build"
-                  "$CMAKE" -G Ninja "$root/flashVM" -DCMAKE_BUILD_TYPE=Release \
-                      -DFVM_DEFS_FILE="$root/flashVM/cmake/profiles/minimal-jit.defs" \
-                      -DFVM_ENABLE_STYXRPC=OFF -DFVM_BUILD_DESKTOP_FRONTEND=OFF \
-                      -DFVM_BUILD_TESTS=ON -DFVM_BUILD_EXAMPLES=ON -DFVM_RUFFLE_ASC_ROOT="$ruffle"
-                  # EN: Check both old input paths and the new requested state.
-                  # RU: Проверить прежние пути ввода и новый снимок запроса.
-                  re='^flashvm_tests_(avm2_cursor|avm2_api_profiles|avm2_container_versions|avm2_.*(touch|gesture).*|avm1_.*mouse.*|input_.*mouse.*)$'
-                  targets=$(ninja -t targets all | cut -d: -f1 | grep -E "$re" | sort -u)
-                  printf '%s\n' "$targets"
-                  for target in $targets; do
+                  sed 's/^NO_GRAPHICS$/GRAPHICS_AGG/' "$root/flashVM/cmake/profiles/minimal-jit.defs" > "$RUNNER_TEMP/cursor.defs"
+                  mkdir -p "$RUNNER_TEMP/desktop"
+                  cd "$RUNNER_TEMP/desktop"
+                  "$CMAKE" -G Ninja "$root/flashVM" -DCMAKE_BUILD_TYPE=Release                     -DFVM_DEFS_FILE="$RUNNER_TEMP/cursor.defs" -DFVM_ENABLE_STYXRPC=OFF                     -DFVM_BUILD_DESKTOP_FRONTEND=ON -DFVM_ENABLE_RENDER=ON                     -DFVM_BUILD_TESTS=ON -DFVM_BUILD_EXAMPLES=OFF -DFVM_RUFFLE_ASC_ROOT="$ruffle"                     -DSDL_WAYLAND=OFF
+                  for target in flashvm_player flashvm_frontend_cursor flashvm_frontend_cursor_shape flashvm_frontend_sdl_ownership flashvm_frontend_offscreen_window flashvm_tests_avm2_cursor; do
                       "$CMAKE" --build . --target "$target" -- -j4
                   done
-                  "$CMAKE" --build . --target flashvm_examples_embedding_cursor_state_main -- -j4
-                  "$CTEST" -R '^(flashvm_tests_(avm2_cursor|avm2_api_profiles|avm2_container_versions|avm2_.*(touch|gesture).*|avm1_.*mouse.*|input_.*mouse.*)|flashvm_examples_embedding_cursor_state_main)$' -V
-                  ./flashvm_examples_embedding_cursor_state_main
-                  python3 "$asc_dir/run_cursor.py" --ruffle "$ruffle" --runner "$PWD/flashvm_tests_avm2_cursor" \
-                      --source "$root/flashVM/examples/actionscript/swf10_mouse_cursor/CursorMovie.as" | tee "$RUNNER_TEMP/cursor-source.log"
-                  test "$(grep -cE '^Cursor SWF (9|10|11|12) profile .*: PASS ' "$RUNNER_TEMP/cursor-source.log")" = 192
-                  grep -E '^Cursor SWF 12 profile 1003 mode 2 host [01]: PASS native=[1-9]' "$RUNNER_TEMP/cursor-source.log"
+                  export SDL_AUDIODRIVER=dummy SDL_RENDER_DRIVER=software
+                  "$CTEST" -R '^(flashvm_frontend_(cursor|sdl_ownership|offscreen_window)|flashvm_player_legacy_cursor_(interpreter|jit)|flashvm_tests_avm2_cursor)$' -V
+                  # EN: Required X11 system shape check, not an accepted skip.
+                  # RU: Обязательная проверка системных форм X11, без принятия пропуска.
+                  SDL_VIDEODRIVER=x11 xvfb-run -a ./frontend/flashvm_frontend_cursor_shape
+                  xvfb-run -a python3 "$root/flashVM/frontend/tests/cursor_host_movie.py" --ruffle "$ruffle"                     --player "$PWD/frontend/flashvm_player"                     --source "$root/flashVM/examples/actionscript/swf10_mouse_cursor/CursorHostMovie.as"
                   cd "$root"
+                  python3 tools/check_source_only.py
+    x86:
+        runs-on: ubuntu-24.04
+        timeout-minutes: 55
+        outputs:
+            tree: ${{ steps.candidate.outputs.tree }}
+        steps:
+            - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+              with:
+                  fetch-depth: 1
+            - name: Reproduce candidate tree and prepare the test host
+              id: candidate
+              run: |
+                  set -eu
+                  base=0a365ea4f0a694fd48ee670e6c205f0d643fd2c9
+                  cp tools/network-cmake310-transfer.diff "$RUNNER_TEMP/candidate.diff"
+                  git fetch --no-tags --depth=1 https://github.com/bhgv/flashVM.git "$base"
+                  git checkout --detach FETCH_HEAD
+                  git apply --index "$RUNNER_TEMP/candidate.diff"
+                  test "$(git rev-parse HEAD)" = "$base"
+                  test "$(cat flashVM/VERSION.txt)" = 0.2644
+                  python3 flashVM/scripts/link_documentation_sources.py
+                  git add -u
+                  git diff --cached --check
+                  python3 tools/test_source_only.py
+                  python3 tools/check_source_only.py
+                  python3 flashVM/scripts/link_documentation_sources.py --check
+                  echo "tree=$(git write-tree)" >> "$GITHUB_OUTPUT"
+                  sudo apt-get update
+                  sudo apt-get install -y build-essential python3-fonttools python3-pil default-jre-headless ninja-build                     xvfb xauth libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxi-dev libxfixes-dev libxss-dev                     libxkbcommon-dev libgl1-mesa-dev libasound2-dev
+                  python3 ide/build_desktop_help.py "$RUNNER_TEMP/help"
+                  python3 ide/tests/check_global_help.py "$RUNNER_TEMP/help"
+            - name: Build original CMake 3.10.3
+              run: |
+                  set -eu
+                  cd "$RUNNER_TEMP"
+                  archive=cmake-3.10.3.tar.gz
+                  curl --fail --location --retry 3 "https://cmake.org/files/v3.10/$archive" -o "$archive"
+                  echo "0c3a1dcf0be03e40cf4f341dda79c96ffb6c35ae35f2f911845b72dab3559cf8  $archive" | sha256sum --check
+                  tar -xzf "$archive"
+                  cd cmake-3.10.3
+                  CXXFLAGS=-std=c++11 ./bootstrap --parallel=4 -- -DCMAKE_USE_OPENSSL=OFF -DBUILD_TESTING=OFF
+                  make -j4
+                  echo "CMAKE=$PWD/bin/cmake" >> "$GITHUB_ENV"
+                  echo "CTEST=$PWD/bin/ctest" >> "$GITHUB_ENV"
+            - name: Compile the real desktop player and cursor tests
+              run: |
+                  set -euo pipefail
+                  "$CMAKE" --version | grep -Fx 'cmake version 3.10.3'
+                  root="$PWD"
+                  asc_dir="$root/flashVM/tests/fixtures/avm2/swf10"
+                  ruffle=$(PYTHONPATH="$asc_dir" python3 -c 'from prepare_asc import prepare; print(prepare(None))')
+                  sed 's/^NO_GRAPHICS$/GRAPHICS_AGG/' "$root/flashVM/cmake/profiles/minimal-jit.defs" > "$RUNNER_TEMP/cursor.defs"
+                  mkdir -p "$RUNNER_TEMP/desktop"
+                  cd "$RUNNER_TEMP/desktop"
+                  "$CMAKE" -G Ninja "$root/flashVM" -DCMAKE_BUILD_TYPE=Release                     -DFVM_DEFS_FILE="$RUNNER_TEMP/cursor.defs" -DFVM_ENABLE_STYXRPC=OFF                     -DFVM_BUILD_DESKTOP_FRONTEND=ON -DFVM_ENABLE_RENDER=ON                     -DFVM_BUILD_TESTS=ON -DFVM_BUILD_EXAMPLES=OFF -DFVM_RUFFLE_ASC_ROOT="$ruffle"                     -DSDL_WAYLAND=OFF
+                  for target in flashvm_player flashvm_frontend_cursor flashvm_frontend_cursor_shape flashvm_frontend_sdl_ownership flashvm_frontend_offscreen_window flashvm_tests_avm2_cursor; do
+                      "$CMAKE" --build . --target "$target" -- -j4
+                  done
+                  export SDL_AUDIODRIVER=dummy SDL_RENDER_DRIVER=software
+                  "$CTEST" -R '^(flashvm_frontend_(cursor|sdl_ownership|offscreen_window)|flashvm_player_legacy_cursor_(interpreter|jit)|flashvm_tests_avm2_cursor)$' -V
+                  # EN: Required X11 system shape check, not an accepted skip.
+                  # RU: Обязательная проверка системных форм X11, без принятия пропуска.
+                  SDL_VIDEODRIVER=x11 xvfb-run -a ./frontend/flashvm_frontend_cursor_shape
+                  xvfb-run -a python3 "$root/flashVM/frontend/tests/cursor_host_movie.py" --ruffle "$ruffle"                     --player "$PWD/frontend/flashvm_player"                     --source "$root/flashVM/examples/actionscript/swf10_mouse_cursor/CursorHostMovie.as"
+                  cd "$root"
+                  python3 tools/check_source_only.py
     publish:
-        needs: native
+        needs: [arm, x86]
         runs-on: ubuntu-24.04
         steps:
             - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
               with:
                   fetch-depth: 1
-            - name: Apply exact checked source candidate and validate
+            - name: Verify the two tested trees and publish non-force
               run: |
                   set -eu
                   repo=https://github.com/bhgv/flashVM.git
-                  base=807090ca02fc362c554554ee5290cb28308e7622
-                  expected="${{ needs.native.outputs.tree }}"
-                  printf '%s\n' "$expected" | grep -Eq '^[0-9a-f]{40}$'
-                  cp tools/network-cmake310-transfer.diff "$RUNNER_TEMP/network-cmake310-transfer.diff"
+                  base=0a365ea4f0a694fd48ee670e6c205f0d643fd2c9
+                  arm="${{ needs.arm.outputs.tree }}"
+                  x86="${{ needs.x86.outputs.tree }}"
+                  printf '%s\n' "$arm" "$x86" | grep -Ex '[0-9a-f]{40}'
+                  test "$arm" = "$x86"
+                  test -n "$arm"
+                  cp tools/network-cmake310-transfer.diff "$RUNNER_TEMP/candidate.diff"
                   git fetch --no-tags --depth=1 "$repo" "$base"
                   git checkout --detach FETCH_HEAD
-                  test "$(git rev-parse HEAD)" = "$base"
-                  git apply --index "$RUNNER_TEMP/network-cmake310-transfer.diff"
+                  git apply --index "$RUNNER_TEMP/candidate.diff"
                   python3 flashVM/scripts/link_documentation_sources.py
                   git add -u
-                  test "$(cat flashVM/VERSION.txt)" = 0.2643
-                  test "$(git write-tree)" = "$expected"
                   git diff --cached --check
-                  git config core.hooksPath tools/git-hooks
-                  python3 tools/test_source_only.py
+                  test "$(git write-tree)" = "$arm"
+                  test "$(cat flashVM/VERSION.txt)" = 0.2644
                   python3 tools/check_source_only.py
                   python3 flashVM/scripts/link_documentation_sources.py --check
-                  sudo apt-get update
-                  sudo apt-get install -y build-essential python3-fonttools python3-pil default-jre-headless ninja-build
-                  set -euo pipefail
-                  root="$PWD"
-                  asc_dir="$root/flashVM/tests/fixtures/avm2/swf10"
-                  ruffle=$(PYTHONPATH="$asc_dir" python3 -c 'from prepare_asc import prepare; print(prepare(None))')
-                  gcc -std=c90 -pedantic-errors -Wall -Wextra -Werror -IflashVM/include -c flashVM/examples/embedding/cursor_state/main.c -o "$RUNNER_TEMP/cursor-c90.o"
-                  git grep -n -E 'NativeVectorNestedString|fvm_input_get_cursor_visible' -- flashVM/src flashVM/frontend
-                  mkdir -p "$RUNNER_TEMP/cursor-build"
-                  cd "$RUNNER_TEMP/cursor-build"
-                  cmake -G Ninja "$root/flashVM" -DCMAKE_BUILD_TYPE=Release \
-                      -DFVM_DEFS_FILE="$root/flashVM/cmake/profiles/minimal-jit.defs" \
-                      -DFVM_ENABLE_STYXRPC=OFF -DFVM_BUILD_DESKTOP_FRONTEND=OFF \
-                      -DFVM_BUILD_TESTS=ON -DFVM_BUILD_EXAMPLES=ON -DFVM_RUFFLE_ASC_ROOT="$ruffle"
-                  # EN: Check both old input paths and the new requested state.
-                  # RU: Проверить прежние пути ввода и новый снимок запроса.
-                  re='^flashvm_tests_(avm2_cursor|avm2_api_profiles|avm2_container_versions|avm2_.*(touch|gesture).*|avm1_.*mouse.*|input_.*mouse.*)$'
-                  targets=$(ninja -t targets all | cut -d: -f1 | grep -E "$re" | sort -u)
-                  printf '%s\n' "$targets"
-                  for target in $targets; do
-                      cmake --build . --target "$target" -- -j4
-                  done
-                  cmake --build . --target flashvm_examples_embedding_cursor_state_main -- -j4
-                  ctest -R '^(flashvm_tests_(avm2_cursor|avm2_api_profiles|avm2_container_versions|avm2_.*(touch|gesture).*|avm1_.*mouse.*|input_.*mouse.*)|flashvm_examples_embedding_cursor_state_main)$' -V
-                  ./flashvm_examples_embedding_cursor_state_main
-                  python3 "$asc_dir/run_cursor.py" --ruffle "$ruffle" --runner "$PWD/flashvm_tests_avm2_cursor" \
-                      --source "$root/flashVM/examples/actionscript/swf10_mouse_cursor/CursorMovie.as" | tee "$RUNNER_TEMP/cursor-source.log"
-                  test "$(grep -cE '^Cursor SWF (9|10|11|12) profile .*: PASS ' "$RUNNER_TEMP/cursor-source.log")" = 192
-                  grep -E '^Cursor SWF 12 profile 1003 mode 2 host [01]: PASS native=[1-9]' "$RUNNER_TEMP/cursor-source.log"
-                  cd "$root"
-                  python3 ide/build_desktop_help.py "$RUNNER_TEMP/help"
-                  python3 ide/tests/check_global_help.py "$RUNNER_TEMP/help"
                   git config user.name bhgv
                   git config user.email bhgv@bhgv.bhgv
-                  message='v0.2643 Share standard cursor requests across C, interpreter and JIT'
-                  details='Add independent shape, visibility and host declaration state; admit MouseCursor and gated Mouse members in the calling profile. Verify original AS3 and C90 examples without native window dependencies.'
-                  git commit -m "$message" -m "$details"
-                  test "$(git rev-parse HEAD^{tree})" = "$expected"
-                  validated=$(git rev-parse HEAD)
-                  validated_flashvm=$(git rev-parse HEAD:flashVM)
-                  git diff --full-index "$base" "$validated" > "$RUNNER_TEMP/validated.diff"
-                  # EN: Preserve the tested tree; do not overwrite concurrent master changes.
-                  # RU: Сохранять проверенное дерево, не перезаписывать изменения master.
-                  for attempt in 1 2 3; do
-                      current=$(git ls-remote "$repo" refs/heads/master | cut -f1)
-                      test -n "$current"
-                      if [ "$current" != "$base" ]; then
-                          echo 'Master advanced; refusing publication until exact tree is revalidated.'
-                          exit 1
-                      fi
-                      git checkout --detach "$validated"
-                      test "$(git rev-parse HEAD:flashVM)" = "$validated_flashvm"
-                      if git push "$repo" HEAD:refs/heads/master; then
-                          published=$(git rev-parse HEAD)
-                          latest=$(git ls-remote "$repo" refs/heads/master | cut -f1)
-                          if [ "$latest" != "$published" ]; then
-                              git fetch --no-tags --depth=64 "$repo" "$latest"
-                              git merge-base --is-ancestor "$published" "$latest"
-                          fi
-                          git log -1 --format='%H %T %an <%ae> %cn <%ce>'
-                          exit 0
-                      fi
-                      test "$(git ls-remote "$repo" refs/heads/master | cut -f1)" != "$current"
-                  done
-                  echo 'Master advanced repeatedly; no force push.'
-                  exit 1
+                  git config core.hooksPath tools/git-hooks
+                  python3 tools/test_source_only.py
+                  git commit -m 'v0.2644 Apply standard cursor requests in the SDL2 presenter'                     -m 'Own and restore system cursor shapes, declare capability before first execution and validate real SDL and AS3 paths on x86-64 and ARM64.'
+                  test "$(git rev-parse HEAD^{tree})" = "$arm"
+                  current=$(git ls-remote "$repo" refs/heads/master | cut -f1)
+                  test "$current" = "$base"
+                  git push "$repo" HEAD:refs/heads/master
+                  test "$(git ls-remote "$repo" refs/heads/master | cut -f1)" = "$(git rev-parse HEAD)"
+                  git log -1 --format='%H %T %an <%ae> %cn <%ce>'
