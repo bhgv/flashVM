@@ -1,0 +1,39 @@
+# fvm_graphics_program_get_bound
+
+[Русский](FVM_GRAPHICS_PROGRAM_GET_BOUND.ru.md) · [Programs](GRAPHICS_PROGRAM.md) · [Tutorial](../examples/embedding/graphics_program/README.md)
+
+## Syntax
+
+```c
+#include <flashvm/graphics_program.h>
+FVM_Result fvm_graphics_program_get_bound(FVM_GraphicsDevice *device, FVM_GraphicsHandle *out);
+```
+
+Write the selected same-device token into `out` on success; neither
+ownership nor a managed root is transferred. If no program is selected,
+return [`FVM_NOT_FOUND`](../include/flashvm/flashvm.h#L49). Null arguments give [`FVM_INVALID_ARGUMENT`](../include/flashvm/flashvm.h#L47);
+a lost device gives [`FVM_ERROR`](../include/flashvm/flashvm.h#L45). On error `out` is unchanged. The token
+is only usable while the caller owns the live context and program.
+
+See also: [fvm_graphics_program_bind](FVM_GRAPHICS_PROGRAM_BIND.md) · [fvm_graphics_program_set_constants](FVM_GRAPHICS_PROGRAM_SET_CONSTANTS.md) · [fvm_graphics_program_run_bound](FVM_GRAPHICS_PROGRAM_RUN_BOUND.md).
+
+<!-- source-links:start -->
+## Исходники / Source declarations
+
+Ссылки ведут к объявлениям/определениям в текущем дереве исходников;
+номера строк обновляются скриптом `scripts/link_documentation_sources.py`.
+Source line links describe the current checkout, including in historical notes.
+
+| Символ / Symbol | Вид / Kind | Исходник / Source |
+| --- | --- | --- |
+| `FVM_ERROR` | enum constant | [include/flashvm/flashvm.h:45](../include/flashvm/flashvm.h#L45) |
+| `fvm_graphics_program_bind` | function | [include/flashvm/graphics_program.h:96](../include/flashvm/graphics_program.h#L96) |
+| `fvm_graphics_program_get_bound` | function | [include/flashvm/graphics_program.h:102](../include/flashvm/graphics_program.h#L102) |
+| `fvm_graphics_program_run_bound` | function | [include/flashvm/graphics_program.h:126](../include/flashvm/graphics_program.h#L126) |
+| `fvm_graphics_program_set_constants` | function | [include/flashvm/graphics_program.h:115](../include/flashvm/graphics_program.h#L115) |
+| `FVM_GraphicsDevice` | struct | [src/capi/graphics_device_internal.h:37](../src/capi/graphics_device_internal.h#L37) |
+| `FVM_GraphicsHandle` | struct | [include/flashvm/graphics_device.h:23](../include/flashvm/graphics_device.h#L23) |
+| `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
+| `FVM_NOT_FOUND` | enum constant | [include/flashvm/flashvm.h:49](../include/flashvm/flashvm.h#L49) |
+| `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |
+<!-- source-links:end -->

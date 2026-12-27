@@ -4,9 +4,8 @@
 
 Программа — ресурс потока владельца в общей ограниченной таблице
 токенов вместе с буферами вершин/индексов и хранилищем текстур. C API
-позволяет будущей привязке интерпретатора и JIT AVM2, хосту DisVM и
-самостоятельному рендереру использовать один декодер и эталонный
-вычислитель. В этой версии ActionScript Program3D ещё не предоставляется.
+используется привязкой AS3 Program3D, обоими движками AVM2 и в будущем
+хостом DisVM или самостоятельным рендерером.
 
 ## Архитектура и поддержанное подмножество
 
@@ -53,6 +52,18 @@ mediump с обеих сторон, fragment highp при наличии, ина
 Программная Mesa проверила компиляцию всех принятых выражений на обоих
 диалектах и пиксель треугольника, но это не интеграция провайдера.
 
+## Привязка и константы контекста
+
+Устройство хранит слабый выбранный токен программы, 128 вершинных
+float4-констант и 28 фрагментных. Это фиксированная часть устройства,
+не ресурс в динамическом бюджете байтов. Банки различны, нулевые при
+создании. Обновление целиком проверяется до копирования; перезагрузка
+программы и выбор другого токена не стирают банки. Удаление выбранной
+программы снимает привязку, потеря контекста очищает также оба банка.
+Вычисление использует тот же декодер и вычислитель, но с банком устройства
+и атрибутами/varying вызывающего. Здесь нет рисования, привязки провайдера
+или заявленной реализации AS3 Context3D.setProgram / setProgramConstantsFromVector.
+
 ## API
 
 | Функция | Назначение |
@@ -62,12 +73,16 @@ mediump с обеих сторон, fragment highp при наличии, ина
 | [fvm_graphics_program_run](FVM_GRAPHICS_PROGRAM_RUN.ru.md) | Вычисление выбранной стадии. |
 | [fvm_graphics_program_dispose](FVM_GRAPHICS_PROGRAM_DISPOSE.ru.md) | Освобождение токена. |
 | [fvm_graphics_program_glsl](FVM_GRAPHICS_PROGRAM_GLSL.ru.md) | Выдать текст GLSL. |
+| [fvm_graphics_program_bind](FVM_GRAPHICS_PROGRAM_BIND.ru.md) | Выбрать или отвязать живую программу. |
+| [fvm_graphics_program_get_bound](FVM_GRAPHICS_PROGRAM_GET_BOUND.ru.md) | Прочитать выбранный токен. |
+| [fvm_graphics_program_set_constants](FVM_GRAPHICS_PROGRAM_SET_CONSTANTS.ru.md) | Копировать последовательные регистры. |
+| [fvm_graphics_program_run_bound](FVM_GRAPHICS_PROGRAM_RUN_BOUND.ru.md) | Вычислить выбранный план с банком устройства. |
 
 Тесты генерируют записи из читаемых рецептов и проверяют все перечисленные
 команды, строки матриц, маски/swizzle, алиасинг, связь, ошибочный вход,
 откат замены, неопределённые вычисления, discard и потерю контекста.
 Выборка текстур, косвенная адресация, полная историческая валидация,
-AS3 Program3D, интерполяция и отрисовка ещё не реализованы.
+Привязка констант/атрибутов AS3, интерполяция и отрисовка ещё не реализованы.
 Вычисление не зависит от оконной системы и графических SDK.
 
 <!-- source-links:start -->
@@ -79,9 +94,13 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `fvm_graphics_program_create` | function | [include/flashvm/graphics_program.h:55](../include/flashvm/graphics_program.h#L55) |
-| `fvm_graphics_program_dispose` | function | [include/flashvm/graphics_program.h:85](../include/flashvm/graphics_program.h#L85) |
-| `fvm_graphics_program_glsl` | function | [include/flashvm/graphics_program.h:107](../include/flashvm/graphics_program.h#L107) |
-| `fvm_graphics_program_run` | function | [include/flashvm/graphics_program.h:78](../include/flashvm/graphics_program.h#L78) |
-| `fvm_graphics_program_upload` | function | [include/flashvm/graphics_program.h:67](../include/flashvm/graphics_program.h#L67) |
+| `fvm_graphics_program_bind` | function | [include/flashvm/graphics_program.h:96](../include/flashvm/graphics_program.h#L96) |
+| `fvm_graphics_program_create` | function | [include/flashvm/graphics_program.h:56](../include/flashvm/graphics_program.h#L56) |
+| `fvm_graphics_program_dispose` | function | [include/flashvm/graphics_program.h:86](../include/flashvm/graphics_program.h#L86) |
+| `fvm_graphics_program_get_bound` | function | [include/flashvm/graphics_program.h:102](../include/flashvm/graphics_program.h#L102) |
+| `fvm_graphics_program_glsl` | function | [include/flashvm/graphics_program.h:149](../include/flashvm/graphics_program.h#L149) |
+| `fvm_graphics_program_run` | function | [include/flashvm/graphics_program.h:79](../include/flashvm/graphics_program.h#L79) |
+| `fvm_graphics_program_run_bound` | function | [include/flashvm/graphics_program.h:126](../include/flashvm/graphics_program.h#L126) |
+| `fvm_graphics_program_set_constants` | function | [include/flashvm/graphics_program.h:115](../include/flashvm/graphics_program.h#L115) |
+| `fvm_graphics_program_upload` | function | [include/flashvm/graphics_program.h:68](../include/flashvm/graphics_program.h#L68) |
 <!-- source-links:end -->

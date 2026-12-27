@@ -1,7 +1,7 @@
 # Copyright (c) 2026 bhgv
 # EN: Verify R14/R15 native programs and prior graphics/AVM2 regressions on x86-64 and ARM64.
 # RU: Проверить программы R14/R15 и прежние регрессии графики/AVM2 на x86-64 и ARM64.
-name: R14 managed Program3D and cumulative R55 checks
+name: R14-R16 Program3D, context banks and cumulative R55 checks
 on:
     push:
         branches: [source-only-v02572-prep]
@@ -25,11 +25,11 @@ jobs:
               id: candidate
               run: |
                   set -eu
-                  base=5f5338f5603771f866f233ef8a52689c9079d601
+                  base=493ef1c6ae4a56930015c9d40effbd186d1da577
                   git fetch --no-tags --depth=1 https://github.com/bhgv/flashVM.git "$base"
                   git rm .github/workflows/source-only-ready.yml
                   git diff --cached "$base" --check
-                  test "$(cat flashVM/VERSION.txt)" = 0.2691
+                  test "$(cat flashVM/VERSION.txt)" = 0.2692
                   python3 tools/test_source_only.py
                   python3 tools/check_source_only.py
                   if ! python3 flashVM/scripts/link_documentation_sources.py --check; then
@@ -38,7 +38,7 @@ jobs:
                       git diff -- flashVM/doc flashVM/examples flashVM/README.md flashVM/README.ru.md
                       exit 1
                   fi
-                  test "$(git write-tree)" = 96f501681c1cf4d16a95eb1e746a770cc101eb77
+                  test "$(git write-tree)" = 3a7f435910fe235ed439a94ba258cefec9ce4e33
                   echo "tree=$(git write-tree)" >> "$GITHUB_OUTPUT"
                   sudo apt-get update
                   sudo apt-get install -y build-essential python3-fonttools python3-pil default-jre-headless ninja-build liblzma-dev libegl1 libgl1 libgles2 libgl1-mesa-dri
@@ -57,7 +57,7 @@ jobs:
                   make -j4
                   echo "CMAKE=$PWD/bin/cmake" >> "$GITHUB_ENV"
                   echo "CTEST=$PWD/bin/ctest" >> "$GITHUB_ENV"
-            - name: Test managed Program3D, native AGAL and prior R55 regressions
+            - name: Test managed Program3D, native context banks and prior R55 regressions
               run: |
                   set -euo pipefail
                   root="$PWD"
@@ -86,6 +86,7 @@ jobs:
                   grep -F 'ESSL100 RGBA (64, 96, 128, 255): PASS' "$RUNNER_TEMP/mesa.log"
                   ./flashvm_examples_embedding_graphics_program_main | tee "$RUNNER_TEMP/program-example.log"
                   grep -Fx 'AGAL color: 0.25 0.50 0.75 1.00' "$RUNNER_TEMP/program-example.log"
+                  grep -Fx 'Bound AGAL color: 0.25 0.50 0.75 1.00' "$RUNNER_TEMP/program-example.log"
                   ./flashvm_examples_embedding_graphics_device_main | tee "$RUNNER_TEMP/graphics-example.log"
                   grep -Fx 'pipeline viewport 4 x 3' "$RUNNER_TEMP/graphics-example.log"
                   grep -Fx 'RGBA 18 52 86 255' "$RUNNER_TEMP/graphics-example.log"
@@ -115,6 +116,7 @@ jobs:
                   grep -F 'GraphicsProgram AGAL1 direct ALU, vector and matrix arithmetic: PASS' "$RUNNER_TEMP/native-tests.log"
                   grep -F 'GraphicsProgram AGAL1 masks, linking, malformed input, rollback and kill: PASS' "$RUNNER_TEMP/native-tests.log"
                   grep -F 'GraphicsProgram lifecycle and common device storage: PASS' "$RUNNER_TEMP/native-tests.log"
+                  grep -F 'GraphicsProgram bound token, independent banks, snapshots and loss: PASS' "$RUNNER_TEMP/native-tests.log"
                   grep -F 'GraphicsProgram GLSL 120 and ESSL 100 exact size, rollback and deterministic text: PASS' "$RUNNER_TEMP/native-tests.log"
                   grep -F 'NativeApi engine 1: PASS native=0 fallback=0' "$RUNNER_TEMP/native-tests.log"
                   grep -E 'NativeApi engine 2: PASS native=[1-9][0-9]* fallback=0' "$RUNNER_TEMP/native-tests.log"

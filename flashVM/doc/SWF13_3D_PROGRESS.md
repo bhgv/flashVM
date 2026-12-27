@@ -4,9 +4,17 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
-## 0.2691 — R14 · Program3D binding
+## 0.2692 — R16 · Native binding and constants
+
+[API](FVM_GRAPHICS_PROGRAM_BIND.md) · [Example](../examples/embedding/graphics_program/README.md). Weak selection token, separate vc/fc banks, atomic copies, loss reset, shared CPU invocation. Local C90 test; AS3 binding, attributes, draw and GPU remain open.
+
+## 0.2692 — R14 · Program3D binding
 
 [AS3 API](AVM2_STAGE3D_PROGRAMS.md). Shared C API, GC roots, device lease, ByteArray upload and disposal. Local C++98 syntax checks; real ASC SWF in both engines require CI. setProgram, drawTriangles and sampling remain open.
+
+## 0.2691 — R17 preparation · selected graphics runtime sources
+
+[Source inventory](../../external/graphics/README.md). Directly include 387 needed/selected upstream source files (14.74 MB), including all 30 ordinary C/C++ text shader headers. No upstream demos/tests/media, prebuilt tools, graphics compilers or LFS filter. Optional isolated C++20 bgfx/bx/bimg Noop core; C99 init/frame/shutdown passes standalone and from FlashVM on CMake 3.10.3, Linux x64. No GPU/ANGLE or Cogl adapter acceptance; R17 remains open.
 
 ## 0.2690 — R15 · Common AGAL plan to GLSL/ESSL
 

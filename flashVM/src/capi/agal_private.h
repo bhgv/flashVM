@@ -14,7 +14,7 @@
 #define AGAL_HEADER_BYTES 7U       /* Version and stage / Версия и стадия. */
 #define AGAL_RECORD_BYTES 24U      /* Instruction width / Ширина команды. */
 #define AGAL_TEMPS 8U              /* Temporary registers / Временные. */
-#define AGAL_FRAGMENT_CONSTANTS 28U /* Baseline fragment constants / Константы фрагмента. */
+#define AGAL_FRAGMENT_CONSTANTS FVM_GRAPHICS_AGAL_FRAGMENT_CONSTANTS
 #define AGAL_XYZ 7U                /* Three spatial lanes / Три компоненты. */
 #define AGAL_ALL 15U               /* Four lanes / Четыре компоненты. */
 

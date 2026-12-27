@@ -29,7 +29,7 @@ Expected output: `AGAL color: 0.25 0.50 0.75 1.00`.
    links varying lanes and does not retain the stack byte arrays.
 4. [Run](../../../doc/FVM_GRAPHICS_PROGRAM_RUN.md) the fragment invocation,
    reading constant zero. This returns numerical color, not a rendered pixel.
-5. [Dispose](../../../doc/FVM_GRAPHICS_PROGRAM_DISPOSE.md) invalidates the
+5. After the optional bound invocation below, [dispose](../../../doc/FVM_GRAPHICS_PROGRAM_DISPOSE.md) invalidates the
    program token. Destroy the device on both success and failure, which
    releases any outstanding resources. An error returns nonzero.
 
@@ -37,6 +37,17 @@ The example does not need a configured surface. No sampling, shader-driver
 compilation or drawing occurs. The C90 test target is
 `flashvm_tests_graphics_program`; it generates a much larger corpus.
 
+
+## Context bank
+
+The example also [binds](../../../doc/FVM_GRAPHICS_PROGRAM_BIND.md)
+the program, [copies](../../../doc/FVM_GRAPHICS_PROGRAM_SET_CONSTANTS.md)
+one fc0 register, clears the caller's constants and
+[runs](../../../doc/FVM_GRAPHICS_PROGRAM_RUN_BOUND.md) the fragment
+against the device bank. Second output line:
+`Bound AGAL color: 0.25 0.50 0.75 1.00`. Independent vc/fc banks,
+invalid writes, selection, disposal and loss are tested in the C90 test.
+This is not drawing or uploading constants into a driver.
 
 ## Independent GLSL test (optional)
 
@@ -66,5 +77,5 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `fvm_graphics_program_glsl` | function | [include/flashvm/graphics_program.h:107](../../../include/flashvm/graphics_program.h#L107) |
+| `fvm_graphics_program_glsl` | function | [include/flashvm/graphics_program.h:149](../../../include/flashvm/graphics_program.h#L149) |
 <!-- source-links:end -->

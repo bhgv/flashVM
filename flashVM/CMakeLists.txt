@@ -29,7 +29,8 @@ include(../external/Dependencies.cmake)
 # EN: Optional compile-only C99 admission; never link bgfx into the VM here.
 # RU: Необязательная проверка C99; bgfx здесь не линкуется с VM.
 option(FVM_BUILD_BGFX_C_API_CHECK "Compile the vendored bgfx C99 header probe" OFF)
-if(FVM_BUILD_BGFX_C_API_CHECK)
+option(FVM_BUILD_BGFX_CORE "Build optional vendored bgfx core (Noop linkage profile)" OFF)
+if(FVM_BUILD_BGFX_C_API_CHECK OR FVM_BUILD_BGFX_CORE)
     fvm_add_external(graphics fvm_graphics_bgfx_c_api_check)
 endif()
 option(FVM_ENABLE_RENDER "Require a raster backend" OFF)

@@ -1,5 +1,7 @@
 # Указатель C API FlashVM
 
+[R16: привязка программы и банки констант](FVM_GRAPHICS_PROGRAM_BIND.ru.md).
+
 [Программы AS3 (R14)](AVM2_STAGE3D_PROGRAMS.ru.md).
 
 

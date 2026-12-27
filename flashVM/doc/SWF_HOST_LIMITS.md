@@ -309,7 +309,11 @@ Use a stable ID, series/commit or run, date, exact attempted operation, observed
 
 | L225 / 0.2690 | GLSL120/ESSL100 from the same AGAL IR. | [API](FVM_GRAPHICS_PROGRAM_GLSL.md). Local strict C90, ASan/UBSan, Mesa 25.0.7 llvmpipe, GL 4.5 Compatibility and ES 3.2: all direct expressions compile, pixel matches CPU. Shader text is not a GPU provider; no physical GPU, sampling, indirect registers, AS3 Program3D or VM draw. |
 
-| L226 / 0.2691 | Program3D upload/dispose, lease and GC roots. | [API](AVM2_STAGE3D_PROGRAMS.md). Local syntax of changed C++98 units and test runner; real SWF/JIT require CI. No setProgram, drawTriangles, constant/attribute binding, sampling or GPU. |
+| L226 / 0.2692 | Program3D upload/dispose, lease and GC roots. | [API](AVM2_STAGE3D_PROGRAMS.md). Local syntax of changed C++98 units and test runner; real SWF/JIT require CI. No setProgram, drawTriangles, constant/attribute binding, sampling or GPU. |
+
+| L227 / 0.2692 | Native selection and context constant banks. | [Contract](FVM_GRAPHICS_PROGRAM_SET_CONSTANTS.md). Weak token, separate banks; fixed state outside dynamic resource budget. CPU invocation only, no provider and no AS3 setProgram; local C90 tests, full matrices await CI. |
+
+| L228 / 0.2692 | Integrate both candidates over 493ef1c6 (0.2691 graphics core sources). | Preserve source core and optional Noop; no GPU claim. Previous 5f5338f (0.2690): [CI 52179806684](https://github.com/bhgv/flashVM/actions/runs/52179806684), 26/26 per architecture, CMake 3.10.3. Intermediate Program3D check on previous parent: [CI 52181021206](https://github.com/bhgv/flashVM/actions/runs/52181021206); integrated tree needs separate validation. |
 
 <!-- source-links:start -->
 ## Исходники / Source declarations

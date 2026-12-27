@@ -105,6 +105,10 @@ void fvm_graphics_device_publish_storage(FVM_GraphicsDevice *device,
  * Общие ресурсы не вызывают callback буфера провайдера. */
 void fvm_graphics_device_release_storage(FVM_GraphicsDevice *device, DeviceBuffer *entry)
 {
+    if (device->bound_program == entry->token)
+    {
+        device->bound_program = 0;
+    }
     if (entry->local_dispose)
     {
         entry->local_dispose(entry->local);
@@ -381,6 +385,9 @@ FVM_API FVM_Result fvm_graphics_device_lose(FVM_GraphicsDevice *device)
     }
     device->backend.drop(device->state);
     device->backend.lose(device->state);
+    device->bound_program = 0;
+    memset(device->vertex_constants, 0, sizeof(device->vertex_constants));
+    memset(device->fragment_constants, 0, sizeof(device->fragment_constants));
     device->info.lost = 1;
     device->pipeline_valid = 0;
     device->info.width = 0;

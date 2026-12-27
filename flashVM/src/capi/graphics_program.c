@@ -4,7 +4,9 @@
  */
 #include "graphics_device_internal.h"
 #include "agal_private.h"
+#include <float.h>
 #include <stdlib.h>
+#include <string.h>
 
 
 /* EN: Fixed retained logical storage; empty has no admitted pair.
@@ -179,4 +181,133 @@ FVM_API FVM_Result fvm_graphics_program_glsl(FVM_GraphicsDevice *device,
     }
     *required = bytes;
     return FVM_OK;
+}
+
+
+/* EN/RU: Contract/Договор — graphics_program.h. */
+FVM_API FVM_Result fvm_graphics_program_bind(FVM_GraphicsDevice *device,
+    FVM_GraphicsHandle handle)
+{
+    DeviceBuffer *entry;
+    if (!device)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    if (device->info.lost)
+    {
+        return FVM_ERROR;
+    }
+    if (!handle.owner && !handle.token)
+    {
+        device->bound_program = 0;
+        return FVM_OK;
+    }
+    entry = program_entry(device, handle);
+    if (!entry || !((const GraphicsProgram *)entry->local)->ready)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    device->bound_program = handle.token;
+    return FVM_OK;
+}
+
+
+/* EN/RU: Contract/Договор — graphics_program.h. */
+FVM_API FVM_Result fvm_graphics_program_get_bound(FVM_GraphicsDevice *device,
+    FVM_GraphicsHandle *out)
+{
+    FVM_GraphicsHandle handle;
+    if (!device || !out)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    if (device->info.lost)
+    {
+        return FVM_ERROR;
+    }
+    if (!device->bound_program)
+    {
+        return FVM_NOT_FOUND;
+    }
+    handle.owner = device;
+    handle.token = device->bound_program;
+    *out = handle;
+    return FVM_OK;
+}
+
+
+/* EN/RU: Contract/Договор — graphics_program.h. */
+FVM_API FVM_Result fvm_graphics_program_set_constants(FVM_GraphicsDevice *device,
+    FVM_GraphicsShaderStage stage, unsigned int first, unsigned int count,
+    const float *values, size_t value_count)
+{
+    unsigned int limit;
+    size_t i;
+    if (!device ||
+        (stage != FVM_GRAPHICS_SHADER_VERTEX && stage != FVM_GRAPHICS_SHADER_FRAGMENT))
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    if (device->info.lost)
+    {
+        return FVM_ERROR;
+    }
+    limit = stage == FVM_GRAPHICS_SHADER_VERTEX ?
+        FVM_GRAPHICS_AGAL_CONSTANTS : FVM_GRAPHICS_AGAL_FRAGMENT_CONSTANTS;
+    if (first > limit || count > limit - first ||
+        value_count != (size_t)count * 4U || (count && !values))
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    for (i = 0; i < value_count; ++i)
+    {
+        if (!(values[i] >= -FLT_MAX && values[i] <= FLT_MAX))
+        {
+            return FVM_INVALID_ARGUMENT;
+        }
+    }
+    if (count)
+    {
+        float (*bank)[4] = stage == FVM_GRAPHICS_SHADER_VERTEX ?
+            device->vertex_constants : device->fragment_constants;
+        memcpy(bank + first, values, value_count * sizeof(float));
+    }
+    return FVM_OK;
+}
+
+
+/* EN/RU: Contract/Договор — graphics_program.h. */
+FVM_API FVM_Result fvm_graphics_program_run_bound(FVM_GraphicsDevice *device,
+    FVM_GraphicsShaderStage stage, const FVM_GraphicsShaderInputs *inputs,
+    FVM_GraphicsShaderOutputs *out)
+{
+    FVM_GraphicsHandle handle;
+    FVM_GraphicsShaderInputs snapshot;
+    FVM_Result result;
+    if (!inputs || inputs->struct_size != sizeof(*inputs) ||
+        !out || out->struct_size != sizeof(*out) ||
+        (stage != FVM_GRAPHICS_SHADER_VERTEX && stage != FVM_GRAPHICS_SHADER_FRAGMENT))
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    result = fvm_graphics_program_get_bound(device, &handle);
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    /* EN: Copy only caller lanes that are part of this interface.
+     * RU: Копировать только компоненты, входящие в этот интерфейс. */
+    memset(&snapshot, 0, sizeof(snapshot));
+    snapshot.struct_size = sizeof(snapshot);
+    if (stage == FVM_GRAPHICS_SHADER_VERTEX)
+    {
+        memcpy(snapshot.attributes, inputs->attributes, sizeof(snapshot.attributes));
+        memcpy(snapshot.constants, device->vertex_constants, sizeof(device->vertex_constants));
+    }
+    else
+    {
+        memcpy(snapshot.varyings, inputs->varyings, sizeof(snapshot.varyings));
+        memcpy(snapshot.constants, device->fragment_constants, sizeof(device->fragment_constants));
+    }
+    return fvm_graphics_program_run(device, handle, stage, &snapshot, out);
 }

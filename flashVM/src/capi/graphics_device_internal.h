@@ -7,6 +7,7 @@
 #include "flashvm/graphics_device.h"
 #include "flashvm/graphics_buffer.h"
 #include "flashvm/graphics_texture.h"
+#include "flashvm/graphics_program.h"
 
 
 #define TOKEN_MAX 4294967295UL /* Same nonzero token space on ILP32/LP64 / Единый диапазон. */
@@ -44,6 +45,9 @@ struct FVM_GraphicsDevice
     unsigned long surface_bytes;     /* Two surfaces included in used_bytes / Две поверхности. */
     FVM_GraphicsPipelineBackend pipeline; /* Optional copied extension / Доп. таблица. */
     FVM_GraphicsPipelineState pipeline_state; /* Last accepted state / Последнее состояние. */
+    unsigned long bound_program; /* Live token or zero / Токен или ноль. */
+    float vertex_constants[FVM_GRAPHICS_AGAL_CONSTANTS][4]; /* vc bank / Банк vc. */
+    float fragment_constants[FVM_GRAPHICS_AGAL_FRAGMENT_CONSTANTS][4]; /* fc bank / Банк fc. */
     int pipeline_valid;          /* Accepted after current configuration / Принято. */
 };
 
