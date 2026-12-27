@@ -410,7 +410,7 @@ size_t library_method_arity(FVM_Context *context, const FVM_Value &receiver, con
     }
     if (id == NativeGraphicsPath)
     {
-        return graphics_path_arity(name);
+        return graphics_path_arity(name, context);
     }
     if (id == NativeNamespace || id == NativeQName)
     {

@@ -142,7 +142,7 @@ bool has_display_property(FVM_Object *clip, const FVM_Value &name, bool moviecli
         button_state_property(clip, name) ||
         accessibility_field(clip, name, accessibility) != AnyType ||
         (load_name(name, "trackAsMenu") && (!clip || movieclip || fvm_movieclip_is_as3_button(clip))) ||
-        (movieclip && has_timeline_property(name)) ||
+        (movieclip && (has_timeline_property(name) || movieclip_playing_property(clip, name, version))) ||
         (load_name(name, "enabled") && (movieclip || fvm_movieclip_is_as3_button(clip))) ||
         display_property(name, movieclip) != FVM_AVM1_PROPERTY_COUNT;
 }
@@ -212,7 +212,7 @@ FVM_Result get_display_property(FVM_Context *context, FVM_Object *clip, const FV
     {
         return read_hit_area(*clip, out);
     }
-    if (movieclip && has_timeline_property(name))
+    if (movieclip && (has_timeline_property(name) || movieclip_playing_property(clip, name, version)))
     {
         return read_timeline_property(*clip, name, work, out);
     }

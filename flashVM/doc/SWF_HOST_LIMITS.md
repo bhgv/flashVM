@@ -293,6 +293,7 @@ Use a stable ID, series/commit or run, date, exact attempted operation, observed
 | L210 / 0.2673 | FP11.0 removeChildren captures selected children before callbacks; older profiles hide the member. | [Contract](AVM2_REMOVE_CHILDREN.md). Corpus covers script-created lists and reentrant events; mixed Loader domains for the member, authored timelines and physical platforms remain open. |
 | L211 / 0.2674 | NetStream.dispose: shared C API and frame release; the local executor is still offline. | [Contract](AVM2_NET_STREAM_DISPOSE.md). Synthetic native pixels do not validate actual decoding, RTMP, Windows/Android or physical devices. The prior local JSON series remains unverified. Initial CI 52146259400 found a missing reflection trait; the correction shares admission for in and hasOwnProperty. Second CI 52147531759 exposed missing NetStream admission to common Object calls; added that admission. |
 | L212 / 0.2675 | FP11.0 GC scheduling hint through the shared scheduler. | [Contract](AVM2_GC_HINT.md). FlashVM allocation-pressure ratio, not Adobe's private marking metric; physical pause latency and differential compatibility remain open. |
+| L213 / 0.2676 | FP11.0 timeline flag and cubic GraphicsPath. | [Contract](AVM2_TIMELINE_PATHS.md). Initial/single-frame behavior, Adobe differential coverage and full direct-Graphics/raw-vector admission audit remain open. Local executor still returns 409 environment_offline; source-only native CI, JSON candidate from L209 still unverified. |
 
 <!-- source-links:start -->
 ## Исходники / Source declarations
