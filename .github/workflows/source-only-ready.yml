@@ -36,9 +36,9 @@ jobs:
                       python3 flashVM/scripts/link_documentation_sources.py
                       git diff --stat
                       git diff -- flashVM/doc flashVM/examples flashVM/README.md flashVM/README.ru.md
-                      git restore --worktree -- flashVM/doc flashVM/examples flashVM/README.md flashVM/README.ru.md
+                      exit 1
                   fi
-                  test "$(git write-tree)" = 871dcbde2f45977ec39e91218fb6fc39b139007e
+                  test "$(git write-tree)" = 02e577d4b5e0fb9b8e3c6cd6ba9c2a7ada62c421
                   echo "tree=$(git write-tree)" >> "$GITHUB_OUTPUT"
                   sudo apt-get update
                   sudo apt-get install -y build-essential python3-fonttools python3-pil default-jre-headless ninja-build liblzma-dev
@@ -57,7 +57,7 @@ jobs:
                   make -j4
                   echo "CMAKE=$PWD/bin/cmake" >> "$GITHUB_ENV"
                   echo "CTEST=$PWD/bin/ctest" >> "$GITHUB_ENV"
-            - name: Test R13 Stage3D, graphics device and R11 APIs in both engines
+            - name: Test R14 AS3 buffers, Stage3D and earlier AVM2 APIs in both engines
               run: |
                   set -euo pipefail
                   root="$PWD"

@@ -12,22 +12,27 @@ package
     import flash.utils.ByteArray;
     import flash.utils.Endian;
 
+    // EN: A document with state retained between asynchronous owner callbacks.
+    // RU: Документ с состоянием между отложенными callback владельца.
     public final class Stage3DBuffers extends MovieClip
     {
-        private var plane:Stage3D;
-        private var oldContext:Context3D;
-        private var vertices:VertexBuffer3D;
-        private var indices:IndexBuffer3D;
-        private var temporary:VertexBuffer3D;
-        private var fresh:IndexBuffer3D;
-        private var points:Vector.<Number>;
-        private var order:Vector.<uint>;
-        private var phase:int = 0;
+        private var plane:Stage3D; // Stable Stage plane / Постоянная плоскость Stage.
+        private var oldContext:Context3D; // Retired identity / Старая идентичность.
+        private var vertices:VertexBuffer3D; // Original vertex storage / Старое хранилище вершин.
+        private var indices:IndexBuffer3D; // Explicitly disposed indices / Явно удаляемые индексы.
+        private var temporary:VertexBuffer3D; // Reference dropped for GC / Ссылка, удаляемая для GC.
+        private var fresh:IndexBuffer3D; // Replacement resource / Ресурс нового устройства.
+        private var points:Vector.<Number>; // Reusable vertices / Повторно используемые вершины.
+        private var order:Vector.<uint>; // Reusable indices / Повторно используемые индексы.
+        private var phase:int = 0; // Owner event count / Номер события владельца.
 
+
+        // EN: Subscribe before requesting; the context must still be null on return.
+        // RU: Подписаться перед запросом; при возврате контекст ещё null.
         public function Stage3DBuffers()
         {
-            super();
-            stop();
+            super(); // Initialize MovieClip / Инициализировать MovieClip.
+            stop(); // Only owner events advance the test / Переходы только по событиям владельца.
             plane = stage.stage3Ds[0];
             plane.addEventListener(Event.CONTEXT3D_CREATE, ready);
             plane.requestContext3D();
@@ -51,11 +56,16 @@ package
                 // EN: A triangle's positions and indices; no shaders/draw yet.
                 // RU: Координаты и индексы треугольника; пока без шейдеров/отрисовки.
                 points = new Vector.<Number>(6);
-                points[0] = 0; points[1] = -0.5;
-                points[2] = 0.75; points[3] = 0;
-                points[4] = -0.75; points[5] = 0;
+                points[0] = 0;
+                points[1] = -0.5;
+                points[2] = 0.75;
+                points[3] = 0;
+                points[4] = -0.75;
+                points[5] = 0;
                 order = new Vector.<uint>(3);
-                order[0] = 0; order[1] = 65537; order[2] = 2;
+                order[0] = 0;
+                order[1] = 65537; // Low 16 bits give 1 / Младшие 16 бит дают 1.
+                order[2] = 2;
                 vertices.uploadFromVector(points, 0, 3);
                 indices.uploadFromVector(order, 0, 3);
 
@@ -76,12 +86,30 @@ package
                 var wrong:Boolean = false;
                 var shortData:Boolean = false;
                 var size:Boolean = false;
-                try { vertices.uploadFromVector(points, 2, 2); }
-                catch (badRange:RangeError) { wrong = true; }
-                try { indices.uploadFromByteArray(indexBytes, 1, 0, 1); }
-                catch (badBytes:RangeError) { shortData = true; }
-                try { ctx.createVertexBuffer(0, 2); }
-                catch (badSize:RangeError) { size = true; }
+                try
+                {
+                    vertices.uploadFromVector(points, 2, 2);
+                }
+                catch (badRange:RangeError)
+                {
+                    wrong = true;
+                }
+                try
+                {
+                    indices.uploadFromByteArray(indexBytes, 1, 0, 1);
+                }
+                catch (badBytes:RangeError)
+                {
+                    shortData = true;
+                }
+                try
+                {
+                    ctx.createVertexBuffer(0, 2);
+                }
+                catch (badSize:RangeError)
+                {
+                    size = true;
+                }
                 trace("created", vertices is VertexBuffer3D, indices is IndexBuffer3D,
                       bytes.position, indexBytes.position);
                 trace("range", wrong, shortData, size);
@@ -89,37 +117,55 @@ package
             }
             else if (phase == 2)
             {
-                indices.dispose();
-                indices.dispose();
-                temporary = null;
+                indices.dispose(); // Free native token / Освободить токен.
+                indices.dispose(); // Idempotence / Повтор без эффекта.
+                temporary = null; // Next owner GC can finalize / Следующий GC освободит.
                 var rejected:Boolean = false;
-                try { indices.uploadFromVector(order, 0, 1); }
-                catch (dead:Error) { rejected = true; }
+                try
+                {
+                    indices.uploadFromVector(order, 0, 1);
+                }
+                catch (dead:Error)
+                {
+                    rejected = true;
+                }
                 trace("released", ctx === oldContext, rejected);
                 plane.requestContext3D();
             }
             else if (phase == 3)
             {
-                ctx.dispose(true);
+                ctx.dispose(true); // Retire all payload, queue new identity / Удалить данные, запросить новый контекст.
                 var retired:Boolean = false;
-                try { vertices.uploadFromVector(points, 0, 3); }
-                catch (deadContext:Error) { retired = true; }
+                try
+                {
+                    vertices.uploadFromVector(points, 0, 3);
+                }
+                catch (deadContext:Error)
+                {
+                    retired = true;
+                }
                 trace("retired", plane.context3D == null, retired);
             }
             else if (phase == 4)
             {
-                fresh = ctx.createIndexBuffer(3);
+                fresh = ctx.createIndexBuffer(3); // New token table / Новая таблица токенов.
                 var stale:Boolean = false;
-                try { vertices.uploadFromVector(points, 0, 1); }
-                catch (old:Error) { stale = true; }
-                vertices.dispose();
+                try
+                {
+                    vertices.uploadFromVector(points, 0, 1);
+                }
+                catch (old:Error)
+                {
+                    stale = true;
+                }
+                vertices.dispose(); // Must not touch new device / Не затрагивает новое устройство.
                 fresh.uploadFromVector(order, 0, 3);
                 trace("replacement", ctx !== oldContext, stale);
                 plane.requestContext3D();
             }
             else
             {
-                ctx.dispose(false);
+                ctx.dispose(false); // No further creation / Без повторного создания.
                 trace("finished", plane.context3D == null);
             }
         }

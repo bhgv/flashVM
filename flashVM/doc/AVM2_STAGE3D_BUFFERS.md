@@ -6,13 +6,13 @@
 
 | Method | Contract |
 | --- | --- |
-| `Context3D.createVertexBuffer(numVertices:int, data32PerVertex:int):VertexBuffer3D` | Positive count, 1–64 IEEE binary32 components per vertex. Zero-filled device-owned storage. |
-| `Context3D.createIndexBuffer(numIndices:int):IndexBuffer3D` | Positive count, packed unsigned 16-bit indices. |
-| `VertexBuffer3D.uploadFromVector(data:Vector.<Number>, startVertex:int, numVertices:int):void` | Copy from vector element zero into the destination range; narrow each component to binary32, with signed zero and canonical quiet NaN. |
-| `IndexBuffer3D.uploadFromVector(data:Vector.<uint>, startOffset:int, count:int):void` | Copy from vector element zero, using the low 16 bits of each uint. |
-| `VertexBuffer3D.uploadFromByteArray(data:ByteArray, byteArrayOffset:int, startVertex:int, numVertices:int):void` | Copy packed little-endian bytes from the explicit byte offset. |
-| `IndexBuffer3D.uploadFromByteArray(data:ByteArray, byteArrayOffset:int, startOffset:int, count:int):void` | Same, with two bytes per index. |
-| `VertexBuffer3D.dispose():void`, `IndexBuffer3D.dispose():void` | Release the native token immediately; repeated disposal is harmless. |
+| [`Context3D.createVertexBuffer`](AVM2_CONTEXT3D_CREATE_VERTEX_BUFFER.md)`(numVertices:int, data32PerVertex:int):VertexBuffer3D` | Positive count, 1–64 IEEE binary32 components per vertex. Zero-filled device-owned storage. |
+| [`Context3D.createIndexBuffer`](AVM2_CONTEXT3D_CREATE_INDEX_BUFFER.md)`(numIndices:int):IndexBuffer3D` | Positive count, packed unsigned 16-bit indices. |
+| [`VertexBuffer3D.uploadFromVector`](AVM2_VERTEX_BUFFER_UPLOAD_VECTOR.md)`(data:Vector.<Number>, startVertex:int, numVertices:int):void` | Copy from vector element zero into the destination range; narrow each component to binary32, with signed zero and canonical quiet NaN. |
+| [`IndexBuffer3D.uploadFromVector`](AVM2_INDEX_BUFFER_UPLOAD_VECTOR.md)`(data:Vector.<uint>, startOffset:int, count:int):void` | Copy from vector element zero, using the low 16 bits of each uint. |
+| [`VertexBuffer3D.uploadFromByteArray`](AVM2_VERTEX_BUFFER_UPLOAD_BYTES.md)`(data:ByteArray, byteArrayOffset:int, startVertex:int, numVertices:int):void` | Copy packed little-endian bytes from the explicit byte offset. |
+| [`IndexBuffer3D.uploadFromByteArray`](AVM2_INDEX_BUFFER_UPLOAD_BYTES.md)`(data:ByteArray, byteArrayOffset:int, startOffset:int, count:int):void` | Same, with two bytes per index. |
+| [`VertexBuffer3D.dispose`](AVM2_VERTEX_BUFFER_DISPOSE.md)`():void`, [`IndexBuffer3D.dispose():void`](AVM2_INDEX_BUFFER_DISPOSE.md) | Release the native token immediately; repeated disposal is harmless. |
 
 Factories are methods on a live Context3D, not public constructors. Buffer inputs are copied synchronously; source changes or collection do not change copied storage. Source offsets and destination ranges are independent. ByteArray endian and position are not changed and do not reinterpret a packed byte image. Zero-length ranges (even at the end) are accepted as no-ops; negative ranges and short source data raise RangeError, wrong source specialization raises TypeError. Device limits apply to all resources together.
 
