@@ -33,6 +33,12 @@ option(FVM_BUILD_BGFX_CORE "Build optional vendored bgfx core (Noop linkage prof
 if(FVM_BUILD_BGFX_C_API_CHECK OR FVM_BUILD_BGFX_CORE)
     fvm_add_external(graphics fvm_graphics_bgfx_c_api_check)
 endif()
+# EN: Standalone C-only mesh exchange; not yet linked to the guest VM.
+# RU: Автономный обмен геометрией на C; пока не связан с гостевой VM.
+option(FVM_BUILD_MODELIO "Build the independent C model exchange library" OFF)
+if(FVM_BUILD_MODELIO)
+    add_subdirectory(../common/modelio bundled/modelio)
+endif()
 option(FVM_ENABLE_RENDER "Require a raster backend" OFF)
 if(FVM_ENABLE_RENDER AND NOT FVM_ENABLE_AGG AND NOT FVM_ENABLE_CAIRO)
     message(FATAL_ERROR "FVM_ENABLE_RENDER requires GRAPHICS_AGG or GRAPHICS_CAIRO in DEFS.txt")

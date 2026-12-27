@@ -37,6 +37,7 @@
 [Ход записи Socket](flashVM/doc/AVM2_OUTPUT_PROGRESS.ru.md)
 
 [Роадмап SWF 10–51 / Flash Player 32 + AIR (R01–R55)](flashVM/doc/SWF13_3D_ROADMAP.ru.md)
+[ModelIO: обмен 3D-моделями](common/modelio/README.ru.md)
 
 [AIR и SWF 44–51: R49–R55, C ABI, DisVM и ANE/FRE](flashVM/doc/AIR_COMPATIBILITY_ROADMAP.ru.md)
 

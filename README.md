@@ -33,6 +33,7 @@ Development version **0.2693**. [Русская версия](README.ru.md).
 [Socket output progress](flashVM/doc/AVM2_OUTPUT_PROGRESS.md)
 
 [SWF 10–51 / Flash Player 32 + AIR roadmap (R01–R55)](flashVM/doc/SWF13_3D_ROADMAP.md)
+[ModelIO: 3D model exchange](common/modelio/README.md)
 
 [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](flashVM/doc/AIR_COMPATIBILITY_ROADMAP.md)
 

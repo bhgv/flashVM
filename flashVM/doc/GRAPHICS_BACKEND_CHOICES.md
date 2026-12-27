@@ -72,6 +72,8 @@ inside explicitly chosen providers.
 
 ## Source-first builds
 
+[Independent ModelIO](../../common/modelio/README.md) is a separate C-only mesh exchange layer; see the [format/scene/CAD design](../../common/modelio/doc/ARCHITECTURE.md). It starts with native STL import/export, not a graphics backend or AS viewer.
+
 [Common graphics source group](../../external/graphics/README.md).
 Pin Cogl/Clutter, bgfx/bx/bimg, ANGLE and necessary transitive dependencies
 under external as ordinary editable files in the main repository, not
