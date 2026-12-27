@@ -50,6 +50,7 @@ package {
         private var pending:String = ""; // EN/RU: One unsent command / одна неотправленная команда.
         private var commands:DesktopCommands; // EN/RU: Tools awaiting source synchronization / команды после публикации правок.
         private var waiting:Boolean = false; // EN/RU: Waiting for a result / ожидание результата.
+        private var tabPaint:Boolean = false; // EN/RU: Show the selected tab before the drawing reply / показать вкладку до снимка рисунка.
         private var dragMenuDirty:Boolean = false; // EN/RU: Deferred debugger menu refresh / отложенное меню отладчика.
         private var redraw:Boolean = false; // EN/RU: Updated pixels to show / новые пиксели для показа.
         private var resizeDirty:Boolean = false; // EN/RU: New local chrome needs paint / нужно показать новую геометрию.
@@ -57,6 +58,7 @@ package {
         private var resizeSent:String = ""; // EN/RU: Extent awaiting layout receipt / размер в ожидании ответа.
         private var tabCloses:*; // EN/RU: Sequenced source closures / серия закрытий вкладок.
         private var sourceClosing:Boolean = false; // EN/RU: Close or Quit awaiting a receipt / ожидание закрытия или выхода.
+        private var deferredEnd:String = ""; // EN/RU: Completed view waiting for a companion drop / снимок до отпускания окна.
         private var stagedLayout:WorkspaceLayout; // EN/RU: Incoming desktop / входящий рабочий стол.
         private var layout:WorkspaceLayout; // EN/RU: Presented desktop / показанный рабочий стол.
         private var docking:Boolean = false; // EN/RU: Awaiting shelf refresh / ожидание обновления полки.
@@ -329,14 +331,9 @@ package {
             var menu:* = this.popup;
             var dialog:* = this.dialog;
             var auxiliary:* = layout.paletteTarget(target);
-            var camera:* = null;
             if (auxiliary != null && this.fileTicket == "" && !this.waiting && this.ticket != "") {
                 auxiliary.reveal();
-                if (layout.revealPalette(auxiliary)) {
-                    camera = layout.tableCamera();
-                    this.pending = gesture.cameraRequest(this.ticket, camera);
-                    this.waiting = true;
-                }
+                this.fitAuxiliary(auxiliary);
                 menu.dismiss();
                 return;
             }
@@ -390,6 +387,17 @@ package {
                 }
             }
         }
+        // EN: Bring the selected companion window into the visible desktop.
+        // RU: Переместить видимую область стола к выбранному вспомогательному окну.
+        private function fitAuxiliary(window:*):void {
+            var layout:* = this.layout;
+            var gesture:* = this.gesture;
+            if (layout.revealPalette(window)) {
+                this.pending = gesture.cameraRequest(this.ticket, layout.tableCamera());
+                this.waiting = true;
+            }
+            this.redraw = true;
+        }
         // EN/RU: Toggle the rail menu / переключить меню панели.
         private function toggle(button:ToolbarButton):void {
             var menu:* = this.popup;
@@ -414,6 +422,14 @@ package {
             var vectors:* = sources.vectors;
             var confirm:* = this.confirmation;
             menu.dismiss();
+            if (this.ticket != "" && this.fileTicket == "" && !this.waiting && !confirm.visible &&
+                (action == "shelf:show-scene-timeline" || action == "shelf:show-scene-library")) {
+                owner = vectors.objectOwner(slot);
+                if (owner != null) {
+                    this.fitAuxiliary(owner.showSceneTool(action == "shelf:show-scene-timeline" ? 1 : 2));
+                }
+                return;
+            }
             if (this.fileTicket == "" && !confirm.visible && (action == "00000017" || action == "00000018")) {
                 if (vectors.inkHistory(slot, action == "00000018")) {
                     this.redraw = true;
@@ -596,12 +612,26 @@ package {
                 this.updateMenu();
                 this.redraw = true;
             }
-            var packet:* = port.recv();
+            var packet:* = null;
+            if (this.deferredEnd != "") {
+                if (gesture.movingCompanion()) {
+                    return -1;
+                }
+                this.receiveFrame(this.deferredEnd);
+                this.deferredEnd = "";
+            }
+            packet = port.recv();
             var count:Number = 0;
             var queued:String = "";
             var budget:Number = 16;
             while (packet != null) {
                 this.receiveFrame(packet);
+                if (this.deferredEnd != "") {
+                    return -1;
+                }
+                if (this.tabPaint) {
+                    break;
+                }
                 count = count + 1;
                 if (count == 16) {
                     return this.redraw && !gesture.movingWindow() ? true : 0;
@@ -610,6 +640,7 @@ package {
             }
             var confirm:* = this.confirmation;
             var changed:Boolean = !gesture.movingWindow() && sources.update(this.activeSlot, this.sourceEditAllowed());
+            this.tabPaint = false;
             changed = gesture.preview.turn() || changed;
             var result:Number = 0;
             var tools:* = this.commands;
@@ -851,6 +882,12 @@ package {
                     this.stagedPath = wire.substr((mode <= 2 || mode >= 6) ? 61 : 53);
                 }
             } else if (code == "00010023" && view == this.stagedTicket) {
+                // EN: Keep the native composition until a purely local header drag completes.
+                // RU: Сохранить нативные слои до конца перетаскивания локального окна.
+                if (gesture.movingCompanion() && this.stagedFile == "" && this.fileTicket == "") {
+                    this.deferredEnd = frame;
+                    return;
+                }
                 this.ticket = view;
                 this.stagedTicket = "";
                 gesture.clear();
@@ -957,6 +994,7 @@ package {
         private function applyFocus(slot:Number):void {
             var layout:* = this.layout;
             this.activeSlot = slot;
+            this.tabPaint = layout.selectRetainedSource(slot) || this.tabPaint;
             layout.focus(slot);
             var sources:* = this.sources;
             sources.focusSource(slot);
@@ -1034,7 +1072,9 @@ package {
             var vectors:* = sources.vectors;
             this.redraw = vectors.endDeferredPick(event.stageX, event.stageY) || this.redraw;
             var slot:Number = gesture.slot();
+            var moving:Boolean = gesture.movingWindow();
             var result:* = gesture.finish(this.ticket, event.stageX, event.stageY, this.sources);
+            this.redraw = moving || this.redraw;
             if (result != null) {
                 if (slot > 0) {
                     this.applyFocus(slot);

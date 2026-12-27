@@ -105,7 +105,12 @@ package desktop {
 
         // EN/RU: Keep document presentation out of a window drag / отложить показ документа до отпускания окна.
         public function movingWindow():Boolean {
-            return this.pane != null || this.paneControl is ScenePalette || this.paneControl is AuxiliaryWindow;
+            return this.pane != null || this.movingCompanion();
+        }
+
+        // EN/RU: A companion moves locally / вспомогательное окно перемещается локально.
+        public function movingCompanion():Boolean {
+            return this.paneControl is ScenePalette || this.paneControl is AuxiliaryWindow;
         }
 
         public function captured():Boolean {

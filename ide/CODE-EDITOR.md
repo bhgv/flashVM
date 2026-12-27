@@ -68,3 +68,7 @@ Build require a current snapshot. [Close regression](tests/check_editor_close.py
 [Synchronization](as2/desktop-paired-editor-sync.as)
 
 [Code tools regression](tests/check_code_tools.py) opens actual paired windows for all six suffixes. The [reference regression](tests/check_reference_help.py) checks link clicks, code copying and SQLite history across two player processes. The [SDL editor fixture](tests/paired-sdl-editor.inc) exercises editing while DisVM is suspended. [Coco/R for ActionScript](../tools/coco-r-as/README.md) provides the standalone parser generator and a working attributed-grammar example.
+
+Open **Tags**, **Files**, **Find**, or **Edits** directly on the right of a named source editor. The project list comes from the last successful build. Edits show changed lines in open drafts and retained saves, including edits whose tabs are closed. Discarding a draft removes its unsaved lines.
+
+Selecting a sibling source tab reuses the visible desktop. The drawing follows the selected authored source after the editor selection is presented.

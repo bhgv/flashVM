@@ -643,6 +643,33 @@ package desktop {
         }
 
 
+
+        // EN: Keep the scene and every other pane when an acknowledged sibling tab becomes active.
+        // RU: Сохранить сцену и остальные окна, когда подтверждена соседняя вкладка.
+        public function selectRetainedSource(slot:Number):Boolean {
+            var panes:* = this.panes;
+            var roots:* = this.paneRoots;
+            var tabs:* = this.tabs;
+            var current:Number = this.activeSlot;
+            if (slot == current || panes[slot] != null || !this.sameTabGroup(current, slot)) {
+                return false;
+            }
+            var group:* = tabs[slot].parent;
+            var pane:* = group.selectPane(slot);
+            if (pane == null) {
+                return false;
+            }
+            panes[current] = null;
+            roots[current] = null;
+            panes[slot] = pane;
+            roots[slot] = group;
+            var atlas:* = this.atlas;
+            atlas.card(current, null, null);
+            atlas.card(slot, group, null);
+            return true;
+        }
+
+
         // EN: Raise the acknowledged root while retaining the selected tab of every group.
         // RU: Поднять подтверждённое окно, сохраняя выбранную вкладку каждой группы.
         public function focus(slot:Number):void {

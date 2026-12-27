@@ -63,6 +63,40 @@ package desktop {
         }
 
 
+
+        // EN: Replace only the body of this admitted source container.
+        // RU: Заменить только тело подтверждённого контейнера исходников.
+        public function selectPane(slot:Number):* {
+            var tabs:* = this.tabs;
+            var old:* = this.body;
+            var record:* = null;
+            var label:* = null;
+            var picked:* = null;
+            var history:* = this.sourceHistory;
+            for (var i:Number = 0; i < tabs.length; i = i + 1) {
+                record = tabs[i];
+                record[4] = record[5] == slot;
+                label = record[1];
+                label.textColor = record[4] ? 0x202936 : 0xf6f6f6;
+                if (record[4]) {
+                    picked = label.text;
+                    if (history != null) {
+                        history.viewed(picked, record[6]);
+                    }
+                }
+            }
+            if (old == null || picked == null) {
+                return null;
+            }
+            var pane:* = new DesktopPane(slot, old.x, old.y, old.paneWidth(), old.paneHeight(), picked, true, 2);
+            pane.manual = old.manual;
+            this.removeChild(old);
+            this.addPane(pane);
+            this.previewSize(this.wide, this.high);
+            return pane;
+        }
+
+
         // EN: Return the rectangle width in table pixels.
         // RU: Вернуть ширину прямоугольника в пикселях стола.
         public function paneWidth():Number {

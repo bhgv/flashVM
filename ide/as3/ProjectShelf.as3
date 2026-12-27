@@ -55,8 +55,7 @@ package desktop {
             var tabs:* = this.tabs;
             var buttons:* = this.buttons;
             for (var index:Number = 0; index < names.length; index = index + 1) {
-                button = this.button(names[index], 4 + index * 56, 4, 55);
-                surface.addChild(button);
+                button = this.button(names[index], 4 + index * 56, 34, 55);
                 tabs.push(button);
             }
             var input:* = new TextField();
@@ -156,9 +155,6 @@ package desktop {
                 this.schedule();
                 return "handled";
             }
-            if (!surface.visible) {
-                return "";
-            }
             var tabs:* = this.tabs;
             var buttons:* = this.buttons;
             var rows:* = this.rows;
@@ -166,10 +162,14 @@ package desktop {
             var source:* = this.source;
             var index:Number = tabs.indexOf(target);
             if (index >= 0) {
+                surface.visible = true;
                 this.mode = index;
                 query.text = "";
                 this.schedule();
                 return "handled";
+            }
+            if (!surface.visible) {
+                return "";
             }
             index = buttons.indexOf(target);
             if (index >= 0 && this.offset + index < rows.length) {
