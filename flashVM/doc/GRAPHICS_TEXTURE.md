@@ -1,22 +1,40 @@
-# Native texture storage R14
+# RGBA8 texture staging storage
 
-[Русский](GRAPHICS_TEXTURE.ru.md) · [API](GRAPHICS_DEVICE.md) · [Tutorial](../examples/embedding/graphics_textures/README.md)
+[Русский](GRAPHICS_TEXTURE.ru.md) · [Device ABI](GRAPHICS_DEVICE.md) · [Example](../examples/embedding/graphics_textures/README.md)
 
-The native C ABI stores packed 2D or cube RGBA8 data in the common graphics-device token table. The CPU and independent mock use the unchanged provider ABI; no GL objects. Each face retains its allocated mip levels starting at zero; dimensions are floor-halved and clamped to one. The total storage size includes every face and level and is calculated before allocation. Textures reject typed geometry queries, while trusted native code may still use the common raw byte storage. Device info resource count includes textures.
+R14 adds real, zero-filled packed texture storage over the existing generic
+provider buffer ABI. It owns one native storage entry per texture, so bytes
+and slot limits are shared with geometry buffers and the back/front pair.
+This is a portable staging resource for future Stage3D texture binding and
+GPU upload, not a sampleable image on a graphics card. No provider ABI revision
+or GL/Vulkan dependency is required.
 
-Face-major layout: all mips of face 0, then those of face 1, etc. Numeric faces are not yet mapped to cube sampler directions. Straight-alpha RGBA8, top row first; source stride can include padding, removed before a single atomic upload. The device owns the packed snapshot. Dimensions, overflow, tokens and lengths are checked before callbacks. Dispose, loss and device destruction release the entire chain.
+The base side range is 1..2048, powers of two. 2D uses one face (rectangular
+images are allowed); cube uses six square faces. A zero requested level count
+selects the full mip chain to 1x1; a positive count selects its prefix.
+Bytes are R,G,B,A in that order, one byte each, tightly packed with no row
+padding, face-major then mip-major. A rectangular mip halves both sides,
+clamped separately to one. Cube face numbers are 0..5; a future guest adapter
+assigns orientation. No implicit mip generation, format or alpha conversion,
+or ATF decompression.
 
-## API
+The owner calls create, info/level, upload, dispose. Passing a texture token
+to an ordinary buffer info/upload/dispose or legacy upload batch is invalid;
+texture APIs also reject ordinary, foreign, disposed and lost tokens.
+Device loss/destruction releases every texture as well as geometry.
 
-- [`fvm_graphics_texture_create`](FVM_GRAPHICS_TEXTURE_CREATE.md)
-- [`fvm_graphics_texture_info`](FVM_GRAPHICS_TEXTURE_INFO.md)
-- [`fvm_graphics_texture_level`](FVM_GRAPHICS_TEXTURE_LEVEL.md)
-- [`fvm_graphics_texture_upload_level`](FVM_GRAPHICS_TEXTURE_UPLOAD_LEVEL.md)
-- [`fvm_graphics_texture_dispose`](FVM_GRAPHICS_TEXTURE_DISPOSE.md)
+- [fvm_graphics_texture_create](FVM_GRAPHICS_TEXTURE_CREATE.md)
+- [fvm_graphics_texture_info](FVM_GRAPHICS_TEXTURE_INFO.md)
+- [fvm_graphics_texture_level](FVM_GRAPHICS_TEXTURE_LEVEL.md)
+- [fvm_graphics_texture_upload](FVM_GRAPHICS_TEXTURE_UPLOAD.md)
+- [fvm_graphics_texture_dispose](FVM_GRAPHICS_TEXTURE_DISPOSE.md)
 
-## Boundaries
-
-Storage and upload, not GPU texture objects or sampling. Automatic mip generation, AS3 TextureBase/Texture/CubeTexture, BitmapData/BGRA conversion, ATF compression, AGAL, drawing and physical providers remain open. NPOT storage is permitted in the native API; historical profile rules will be applied by the guest API.
+The independent C90 [test](../tests/graphics_texture_fixture.inc) checks a
+4x2 rectangular chain, all six 2x2 cube faces, exact bytes and rollback,
+shared budget, stale and cross-device tokens, batch type rejection, and an
+injected failure through an independent mock. Guest Texture/TextureBase,
+BitmapData/ByteArray input, BGRA conversion, compressed formats, actual GPU
+textures and sampling remain open.
 
 <!-- source-links:start -->
 ## Исходники / Source declarations
@@ -27,9 +45,9 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `fvm_graphics_texture_create` | function | [include/flashvm/graphics_texture.h:63](../include/flashvm/graphics_texture.h#L63) |
-| `fvm_graphics_texture_dispose` | function | [include/flashvm/graphics_texture.h:102](../include/flashvm/graphics_texture.h#L102) |
-| `fvm_graphics_texture_info` | function | [include/flashvm/graphics_texture.h:72](../include/flashvm/graphics_texture.h#L72) |
-| `fvm_graphics_texture_level` | function | [include/flashvm/graphics_texture.h:80](../include/flashvm/graphics_texture.h#L80) |
-| `fvm_graphics_texture_upload_level` | function | [include/flashvm/graphics_texture.h:93](../include/flashvm/graphics_texture.h#L93) |
+| `fvm_graphics_texture_create` | function | [include/flashvm/graphics_texture.h:52](../include/flashvm/graphics_texture.h#L52) |
+| `fvm_graphics_texture_dispose` | function | [include/flashvm/graphics_texture.h:89](../include/flashvm/graphics_texture.h#L89) |
+| `fvm_graphics_texture_info` | function | [include/flashvm/graphics_texture.h:61](../include/flashvm/graphics_texture.h#L61) |
+| `fvm_graphics_texture_level` | function | [include/flashvm/graphics_texture.h:69](../include/flashvm/graphics_texture.h#L69) |
+| `fvm_graphics_texture_upload` | function | [include/flashvm/graphics_texture.h:81](../include/flashvm/graphics_texture.h#L81) |
 <!-- source-links:end -->

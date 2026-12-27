@@ -1,43 +1,15 @@
 # fvm_graphics_texture_level
 
-[Русский](FVM_GRAPHICS_TEXTURE_LEVEL.ru.md) · [Texture storage](GRAPHICS_TEXTURE.md) · [Tutorial](../examples/embedding/graphics_textures/README.md)
-
-Locate one packed subresource; use it to calculate exact source row and total sizes before an upload. Each face has a separate full allocated mip chain.
-
-## Synopsis
+[Русский](FVM_GRAPHICS_TEXTURE_LEVEL.ru.md) · [RGBA8 staging](GRAPHICS_TEXTURE.md) · [Example](../examples/embedding/graphics_textures/README.md)
 
 ```c
-#include <flashvm/graphics_texture.h>
-FVM_Result fvm_graphics_texture_level(FVM_GraphicsDevice *device,
-    FVM_GraphicsHandle handle, unsigned int face, unsigned int mip,
-    FVM_GraphicsTextureLevel *out);
+#include "flashvm/graphics_texture.h"
+FVM_Result fvm_graphics_texture_level(FVM_GraphicsDevice *device, FVM_GraphicsHandle handle, unsigned int face, unsigned int level, FVM_GraphicsTextureLevel *out);
 ```
 
-Library: flashvm.
+Copy width, height, byte offset and byte size of one zero-based face and mip. Set exact out->struct_size. Invalid index/token/type/output returns [FVM_INVALID_ARGUMENT](../include/flashvm/flashvm.h#L47); out stays unchanged. No provider callback.
 
-## Parameters, ownership and limits
-
-- device: Borrowed owner-thread device.
-- handle: Live same-device texture.
-- face: Zero-based face index, 0 for 2D; 0..5 for cube. Numeric storage order only.
-- mip: Zero-based allocated level. Each next dimension is floor-half, clamped to 1.
-- out: Exact struct_size; receives width/height in pixels, offset, row_bytes and bytes in byte units. No native pointer.
-
-Owner thread only; do not reenter from provider callbacks. No asynchronous operation, GPU texture object or network wait. Logical payload budget is shared with surfaces and buffers.
-
-## Returns
-
-[`FVM_OK`](../include/flashvm/flashvm.h#L44) copies layout. [`FVM_INVALID_ARGUMENT`](../include/flashvm/flashvm.h#L47) rejects wrong token, output, face or mip without modifying output.
-
-## Example
-
-```c
-FVM_GraphicsTextureLevel level;
-level.struct_size = sizeof(level);
-fvm_graphics_texture_level(device, cube, 5, 1, &level);
-```
-
-[Implementation](../src/capi/graphics_texture.c) · [Device ABI](GRAPHICS_DEVICE.md).
+The device and handle are borrowed; call only on the owning thread while the device is live. [FVM_OK](../include/flashvm/flashvm.h#L44) means success. See the runnable example and shared contract for lifetime, bounds and platform availability.
 
 <!-- source-links:start -->
 ## Исходники / Source declarations
@@ -48,10 +20,10 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `fvm_graphics_texture_level` | function | [include/flashvm/graphics_texture.h:80](../include/flashvm/graphics_texture.h#L80) |
-| `FVM_GraphicsDevice` | struct | [src/capi/graphics_device_internal.h:35](../src/capi/graphics_device_internal.h#L35) |
+| `fvm_graphics_texture_level` | function | [include/flashvm/graphics_texture.h:69](../include/flashvm/graphics_texture.h#L69) |
+| `FVM_GraphicsDevice` | struct | [src/capi/graphics_device_internal.h:32](../src/capi/graphics_device_internal.h#L32) |
 | `FVM_GraphicsHandle` | struct | [include/flashvm/graphics_device.h:23](../include/flashvm/graphics_device.h#L23) |
-| `FVM_GraphicsTextureLevel` | struct | [include/flashvm/graphics_texture.h:44](../include/flashvm/graphics_texture.h#L44) |
+| `FVM_GraphicsTextureLevel` | struct | [include/flashvm/graphics_texture.h:34](../include/flashvm/graphics_texture.h#L34) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
 | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |

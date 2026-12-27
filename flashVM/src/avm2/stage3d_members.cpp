@@ -54,32 +54,8 @@ size_t stage3d_arity(GlobalNative id, const FVM_Value &name)
     {
         return 1;
     }
-    if (id == NativeVertexBuffer3D || id == NativeIndexBuffer3D)
-    {
-        if (core_name(name, "dispose"))
-        {
-            return 0;
-        }
-        if (core_name(name, "uploadFromVector"))
-        {
-            return 3;
-        }
-        if (core_name(name, "uploadFromByteArray"))
-        {
-            return 4;
-        }
-        return FVM_AVM2_NO_METHOD;
-    }
     if (id == NativeContext3D)
     {
-        if (core_name(name, "createVertexBuffer"))
-        {
-            return 2;
-        }
-        if (core_name(name, "createIndexBuffer"))
-        {
-            return 1;
-        }
         if (core_name(name, "configureBackBuffer"))
         {
             return 4;
@@ -97,7 +73,7 @@ size_t stage3d_arity(GlobalNative id, const FVM_Value &name)
             return 1;
         }
     }
-    return FVM_AVM2_NO_METHOD;
+    return stage3d_buffer_arity(id, name);
 }
 
 

@@ -1,7 +1,0 @@
-pending true
-created true true 2 2
-range true true true
-released true true
-retired true true
-replacement true true
-finished true

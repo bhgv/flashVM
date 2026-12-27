@@ -1,92 +1,145 @@
 /* Copyright (c) 2026 bhgv
- * EN: Compute bounded packed texture subresources on the shared token table.
- * No GL object or new provider ABI is required for storage and upload.
- * RU: Вычислять ограниченные подресурсы текстур в общей таблице токенов.
- * Хранилище и загрузка не требуют GL-объекта или нового ABI провайдера.
+ * EN: Checked RGBA8 mip/cube staging in the common device storage table.
+ * RU: Проверенная разметка RGBA8 mip/cube в общей таблице устройства.
  */
 #include "graphics_device_internal.h"
-#include <stdlib.h>
-#include <string.h>
+
+#define RGBA_BYTES 4U /* Packed R,G,B,A / Плотные R,G,B,A. */
 
 
-/* EN: Return the legal face count or zero for an unknown topology.
- * RU: Вернуть допустимое число граней либо ноль для неизвестной топологии. */
-static unsigned int texture_faces(FVM_GraphicsTextureKind kind)
+/* EN: Return whether a side is a supported base-profile power of two.
+ * RU: Проверить сторону на степень двойки в пределах базового профиля. */
+static int valid_side(unsigned int side)
 {
-    if (kind == FVM_GRAPHICS_TEXTURE_2D)
-    {
-        return 1U;
-    }
-    return kind == FVM_GRAPHICS_TEXTURE_CUBE ? FVM_GRAPHICS_TEXTURE_CUBE_FACES : 0U;
+    return side && side <= FVM_GRAPHICS_TEXTURE_MAX_DIM && !(side & (side - 1U));
 }
 
 
-/* EN: Halve a nonzero dimension; minimum one pixel.
- * RU: Уменьшить ненулевую сторону вдвое; минимум один пиксель. */
+/* EN: Halve a nonzero mip side, clamping to one.
+ * RU: Уменьшить вдвое ненулевую сторону, не ниже единицы. */
 static unsigned int next_side(unsigned int side)
 {
     return side > 1U ? side / 2U : 1U;
 }
 
 
-/* EN: Compute one face's chain length and reject levels beyond 1x1.
- * All dimensions have already passed the device limit.
- * RU: Вычислить объём цепочки грани, отклонить уровни после 1x1.
- * Размеры уже проверены на предел устройства. */
-static size_t chain_bytes(unsigned int width, unsigned int height, unsigned int levels)
+/* EN: Compute the bounded layout before allocation or provider calls, including
+ * rectangular chains and six square cube faces. Publish only after validation.
+ * RU: Вычислить ограниченную разметку до выделения и callback, включая
+ * прямоугольные цепочки и шесть квадратных граней. Публикация после проверки. */
+static FVM_Result layout(unsigned int width, unsigned int height,
+    unsigned int faces, unsigned int levels, FVM_GraphicsTextureInfo *out)
 {
-    unsigned int level;
+    unsigned int w = width;
+    unsigned int h = height;
+    unsigned int full = 1U;
+    unsigned int i;
     size_t total = 0;
-    for (level = 0; level < levels; ++level)
+    size_t bytes;
+    if (!valid_side(width) || !valid_side(height) ||
+        (faces != FVM_GRAPHICS_TEXTURE_2D && faces != FVM_GRAPHICS_TEXTURE_CUBE) ||
+        (faces == FVM_GRAPHICS_TEXTURE_CUBE && width != height))
     {
-        size_t bytes = (size_t)width * height * FVM_GRAPHICS_TEXTURE_PIXEL_BYTES;
+        return FVM_INVALID_ARGUMENT;
+    }
+    while (w > 1U || h > 1U)
+    {
+        w = next_side(w);
+        h = next_side(h);
+        ++full;
+    }
+    if (levels > full)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    if (!levels)
+    {
+        levels = full;
+    }
+    w = width;
+    h = height;
+    for (i = 0; i < levels; ++i)
+    {
+        bytes = (size_t)w * h * RGBA_BYTES;
         if (bytes > FVM_GRAPHICS_DEVICE_MAX_BYTES - total)
         {
-            return 0;
+            return FVM_INVALID_ARGUMENT;
         }
         total += bytes;
-        if (width == 1U && height == 1U && level + 1U < levels)
-        {
-            return 0;
-        }
-        width = next_side(width);
-        height = next_side(height);
+        w = next_side(w);
+        h = next_side(h);
     }
-    return total;
+    if (total > FVM_GRAPHICS_DEVICE_MAX_BYTES / faces)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    out->struct_size = sizeof(*out);
+    out->width = width;
+    out->height = height;
+    out->faces = faces;
+    out->levels = levels;
+    out->face_bytes = total;
+    out->bytes = total * faces;
+    return FVM_OK;
 }
 
 
-/* EN: Borrow only a live resource with texture metadata.
- * RU: Заимствовать только живой ресурс с метаданными текстуры. */
+/* EN: Borrow only a live same-device texture, not an ordinary buffer.
+ * RU: Заимствовать только живую текстуру своего устройства, не обычный буфер. */
 static DeviceBuffer *texture_entry(FVM_GraphicsDevice *device, FVM_GraphicsHandle handle)
 {
     DeviceBuffer *entry = fvm_graphics_device_lookup(device, handle);
-    return entry && entry->texture_kind ? entry : NULL;
+    return entry && entry->texture.faces ? entry : NULL;
+}
+
+
+/* EN: Resolve one face-major mip span from validated immutable layout.
+ * RU: Разрешить диапазон уровня выбранной грани по проверенной разметке. */
+static FVM_Result level_layout(const FVM_GraphicsTextureInfo *info,
+    unsigned int face, unsigned int level, FVM_GraphicsTextureLevel *out)
+{
+    unsigned int w = info->width;
+    unsigned int h = info->height;
+    unsigned int i;
+    size_t offset;
+    if (face >= info->faces || level >= info->levels)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    offset = (size_t)face * info->face_bytes;
+    for (i = 0; i < level; ++i)
+    {
+        offset += (size_t)w * h * RGBA_BYTES;
+        w = next_side(w);
+        h = next_side(h);
+    }
+    out->width = w;
+    out->height = h;
+    out->offset = offset;
+    out->bytes = (size_t)w * h * RGBA_BYTES;
+    return FVM_OK;
 }
 
 
 /* EN/RU: Contract/Договор — graphics_texture.h. */
 FVM_API FVM_Result fvm_graphics_texture_create(FVM_GraphicsDevice *device,
-    FVM_GraphicsTextureKind kind, unsigned int width, unsigned int height,
-    unsigned int levels, FVM_GraphicsHandle *out)
+    unsigned int width, unsigned int height, unsigned int faces, unsigned int levels,
+    FVM_GraphicsHandle *out)
 {
-    const unsigned int faces = texture_faces(kind);
-    size_t bytes;
+    FVM_GraphicsTextureInfo info;
     FVM_GraphicsHandle handle;
     DeviceBuffer *entry;
     FVM_Result result;
-    if (!device || !out || !faces || !width || !height || !levels ||
-        width > FVM_GRAPHICS_DEVICE_MAX_DIM || height > FVM_GRAPHICS_DEVICE_MAX_DIM ||
-        (kind == FVM_GRAPHICS_TEXTURE_CUBE && width != height))
+    if (!device || !out)
     {
         return FVM_INVALID_ARGUMENT;
     }
-    bytes = chain_bytes(width, height, levels);
-    if (!bytes || bytes > FVM_GRAPHICS_DEVICE_MAX_BYTES / faces)
+    result = layout(width, height, faces, levels, &info);
+    if (result != FVM_OK)
     {
-        return FVM_INVALID_ARGUMENT;
+        return result;
     }
-    result = fvm_graphics_buffer_create(device, bytes * faces, &handle);
+    result = fvm_graphics_buffer_create(device, info.bytes, &handle);
     if (result != FVM_OK)
     {
         return result;
@@ -96,10 +149,7 @@ FVM_API FVM_Result fvm_graphics_texture_create(FVM_GraphicsDevice *device,
     {
         return FVM_ERROR;
     }
-    entry->texture_kind = kind;
-    entry->texture_width = width;
-    entry->texture_height = height;
-    entry->texture_levels = levels;
+    entry->texture = info;
     *out = handle;
     return FVM_OK;
 }
@@ -114,100 +164,47 @@ FVM_API FVM_Result fvm_graphics_texture_info(FVM_GraphicsDevice *device,
     {
         return FVM_INVALID_ARGUMENT;
     }
-    out->kind = entry->texture_kind;
-    out->width = entry->texture_width;
-    out->height = entry->texture_height;
-    out->levels = entry->texture_levels;
-    out->faces = texture_faces(entry->texture_kind);
-    out->bytes = entry->bytes;
+    *out = entry->texture;
     return FVM_OK;
 }
 
 
 /* EN/RU: Contract/Договор — graphics_texture.h. */
 FVM_API FVM_Result fvm_graphics_texture_level(FVM_GraphicsDevice *device,
-    FVM_GraphicsHandle handle, unsigned int face, unsigned int mip,
-    FVM_GraphicsTextureLevel *out)
+    FVM_GraphicsHandle handle, unsigned int face, unsigned int level, FVM_GraphicsTextureLevel *out)
 {
     const DeviceBuffer *entry = texture_entry(device, handle);
-    unsigned int faces;
-    unsigned int width;
-    unsigned int height;
-    unsigned int level;
-    size_t offset;
     if (!entry || !out || out->struct_size != sizeof(*out))
     {
         return FVM_INVALID_ARGUMENT;
     }
-    faces = texture_faces(entry->texture_kind);
-    if (face >= faces || mip >= entry->texture_levels)
+    return level_layout(&entry->texture, face, level, out);
+}
+
+
+/* EN/RU: Contract/Договор — graphics_texture.h. */
+FVM_API FVM_Result fvm_graphics_texture_upload(FVM_GraphicsDevice *device,
+    FVM_GraphicsHandle handle, unsigned int face, unsigned int level, const void *rgba, size_t bytes)
+{
+    DeviceBuffer *entry = texture_entry(device, handle);
+    FVM_GraphicsTextureLevel span;
+    if (!entry || !rgba || level_layout(&entry->texture, face, level, &span) != FVM_OK ||
+        bytes != span.bytes)
     {
         return FVM_INVALID_ARGUMENT;
     }
-    width = entry->texture_width;
-    height = entry->texture_height;
-    offset = (entry->bytes / faces) * face;
-    for (level = 0; level < mip; ++level)
+    return device->backend.buffer_upload(device->state, entry->native, span.offset, rgba, bytes);
+}
+
+
+/* EN/RU: Contract/Договор — graphics_texture.h. */
+FVM_API FVM_Result fvm_graphics_texture_dispose(FVM_GraphicsDevice *device, FVM_GraphicsHandle handle)
+{
+    DeviceBuffer *entry = texture_entry(device, handle);
+    if (!entry)
     {
-        offset += (size_t)width * height * FVM_GRAPHICS_TEXTURE_PIXEL_BYTES;
-        width = next_side(width);
-        height = next_side(height);
+        return FVM_INVALID_ARGUMENT;
     }
-    out->width = width;
-    out->height = height;
-    out->offset = offset;
-    out->row_bytes = (size_t)width * FVM_GRAPHICS_TEXTURE_PIXEL_BYTES;
-    out->bytes = out->row_bytes * height;
+    fvm_graphics_device_release_storage(device, entry);
     return FVM_OK;
-}
-
-
-/* EN/RU: Contract/Договор — graphics_texture.h. */
-FVM_API FVM_Result fvm_graphics_texture_upload_level(FVM_GraphicsDevice *device,
-    FVM_GraphicsHandle handle, unsigned int face, unsigned int mip,
-    const void *pixels, size_t stride, size_t bytes)
-{
-    FVM_GraphicsTextureLevel layout;
-    FVM_Result result;
-    unsigned char *packed;
-    unsigned int row;
-    const unsigned char *source = (const unsigned char *)pixels;
-    layout.struct_size = sizeof(layout);
-    result = fvm_graphics_texture_level(device, handle, face, mip, &layout);
-    if (result != FVM_OK)
-    {
-        return result;
-    }
-    if (!pixels || stride < layout.row_bytes ||
-        (layout.height > 1U && stride > ((size_t)-1 - layout.row_bytes) / (layout.height - 1U)) ||
-        bytes != (size_t)(layout.height - 1U) * stride + layout.row_bytes)
-    {
-        return FVM_INVALID_ARGUMENT;
-    }
-    if (stride == layout.row_bytes || layout.height == 1U)
-    {
-        return fvm_graphics_buffer_upload(device, handle, layout.offset, pixels, layout.bytes);
-    }
-    /* EN: A single packed upload preserves the provider transaction boundary.
-     * RU: Одна плотная загрузка сохраняет границу транзакции провайдера. */
-    packed = (unsigned char *)malloc(layout.bytes);
-    if (!packed)
-    {
-        return FVM_OUT_OF_MEMORY;
-    }
-    for (row = 0; row < layout.height; ++row)
-    {
-        memcpy(packed + (size_t)row * layout.row_bytes, source + (size_t)row * stride, layout.row_bytes);
-    }
-    result = fvm_graphics_buffer_upload(device, handle, layout.offset, packed, layout.bytes);
-    free(packed);
-    return result;
-}
-
-
-/* EN/RU: Contract/Договор — graphics_texture.h. */
-FVM_API FVM_Result fvm_graphics_texture_dispose(FVM_GraphicsDevice *device,
-    FVM_GraphicsHandle handle)
-{
-    return texture_entry(device, handle) ? fvm_graphics_buffer_dispose(device, handle) : FVM_INVALID_ARGUMENT;
 }

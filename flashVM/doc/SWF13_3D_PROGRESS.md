@@ -4,22 +4,17 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
-## 0.2683 — R14 · AS3 geometry buffers and native textures
+## 0.2685 — R53 · Shared binary text codec
 
-### Native mip levels and cube faces
+[API](BINARY_TEXT.md) · [C90 tutorial](../examples/embedding/binary_text/README.md). Allocation-free checked Base64 and hex, size query, reuse by the existing decodeImage extension. AIR 51 ByteArray methods, profile admission and SDK oracles remain open; the separate R14 series continues.
 
-[API](GRAPHICS_TEXTURE.md) · [C90 tutorial](../examples/embedding/graphics_textures/README.md).
-Packed 2D/cube RGBA8 over the common C ABI: explicit mips, face-major
-layout, padded rows, atomic copying, limits and release.
-No AS3 Texture/CubeTexture, sampling, ATF or physical GPU.
+## 0.2684 — R14 · RGBA8 texture staging
 
-### Managed Stage3D geometry buffers
+[RGBA8 texture staging](GRAPHICS_TEXTURE.md). Shared RGBA8 staging, 2D/cube, full or partial mip chains, exact mip upload, budgets and distinct token types. Guest Texture/BitmapData/ByteArray, ATF and GPU remain open.
 
-[API](AVM2_STAGE3D_BUFFERS.md) · [Tutorial](../examples/actionscript/swf13_stage3d_buffers/README.md).
-FP11.0 vertex/index factories, Vector and ByteArray uploads over the C registry;
-managed context edge and native identity leases, explicit/GC disposal, stale
-context rejection. Native resource accounting and ASC interpreter/JIT checks;
-textures, programs, draw and physical-provider checks remain open.
+## 0.2683 — R14 · AS3 geometry buffers
+
+[AS3 geometry buffers](AVM2_STAGE3D_BUFFERS.md). Managed VertexBuffer3D and IndexBuffer3D, Vector/ByteArray upload, bounds, budget, dispose and sweep-safe native leases. Context recreation cannot revive old buffers. Textures, AGAL and drawing remain open.
 
 ## 0.2681 — R14 · Typed geometry-buffer layout
 

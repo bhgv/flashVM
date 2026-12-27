@@ -83,8 +83,6 @@
     - [swf13_output_progress](#example-actionscript-swf13_output_progress) — <small><em>Ход записи TCP / TCP output progress</em></small>
     - [swf13_remove_children](#example-actionscript-swf13_remove_children) — <small><em>Удаление диапазона / Child range removal</em></small>
     - [swf13_stage3d](#example-actionscript-swf13_stage3d) — <small><em>Программная Stage3D / Software Stage3D</em></small>
-    - [swf13_stage3d_buffers](#example-actionscript-swf13_stage3d_buffers) — <small><em>Буферы геометрии Stage3D / Stage3D geometry buffers</em></small>
-    - [swf13_timeline_paths](#example-actionscript-swf13_timeline_paths) — <small><em>Флаг таймлайна и кубический контур / Timeline flag and cubic path</em></small>
     - [swf13_zws](#example-actionscript-swf13_zws) — <small><em>Один документ, три контейнера / One document, three containers</em></small>
     - [swf10_multitouch](#example-actionscript-swf10_multitouch) — <small><em>Возможности хоста и режим касаний / Host capabilities and requested touch mode</em></small>
     - [swf10_projective_mesh](#example-actionscript-swf10_projective_mesh) — <small><em>Перспективный bitmap mesh / Projected bitmap mesh</em></small>
@@ -142,6 +140,7 @@
     - [mode_tuning](#example-embedding-mode_tuning) — <small><em>Режим и порог сборщика — заметка</em></small>
     - [resurrection](#example-embedding-resurrection) — <small><em>Возврат объекта из финализатора — заметка</em></small>
   - [graphics](#group-embedding-graphics)
+    - [binary_text](#example-embedding-binary_text) — <small><em>C90: Base64 и hex / Binary text</em></small>
     - [bitmap_fill](#example-embedding-bitmap_fill) — <small><em>Живой BitmapData как заливка клипа</em></small>
     - [clip_actions](#example-embedding-clip_actions) — <small><em>Load, MouseMove и KeyPress</em></small>
     - [color_matrix_filter](#example-embedding-color_matrix_filter) — <small><em>Изменение RGBA через матрицу цвета</em></small>
@@ -150,15 +149,14 @@
     - [geometry](#example-embedding-geometry) — <small><em>Point, Matrix и Rectangle — AS-исходник</em></small>
     - [gradients](#example-embedding-gradients) — <small><em>Градиенты, RGB/linearRGB и внутренние focal-позиции</em></small>
     - [graphics_buffers](#example-embedding-graphics_buffers) — <small><em>C90: буферы вершин и индексов / Vertex and index buffers</em></small>
-    - [graphics_device](#example-embedding-graphics_device) — <small><em>C90: нативное графическое устройство / Native graphics device</em></small>
     - [graphics_mesh](#example-embedding-graphics_mesh) — <small><em>C89: индексы, отсечение и UVT треугольников / Triangle indices, culling and UVT</em></small>
     - [graphics_mesh_draw](#example-embedding-graphics_mesh_draw) — <small><em>C89: текстурный растр треугольников / Textured triangle raster</em></small>
     - [graphics_mesh_project](#example-embedding-graphics_mesh_project) — <small><em>C89: перспектива UVT / UVT projection</em></small>
     - [graphics_mesh_record](#example-embedding-graphics_mesh_record) — <small><em>C++98: независимая запись текстуры и mesh / Detached mesh and texture recording</em></small>
     - [graphics_mesh_transform](#example-embedding-graphics_mesh_transform) — <small><em>C89: affine-снимок mesh / Affine mesh snapshot</em></small>
     - [graphics_path](#example-embedding-graphics_path) — <small><em>C89: декодирование, хранение и winding графического пути / Decode, retain and apply winding</em></small>
+    - [graphics_textures](#example-embedding-graphics_textures) — <small><em>C89: хранилище RGBA8 mip/cube / RGBA8 mip/cube staging</em></small>
     - [graphics_path_vector](#example-embedding-graphics_path_vector) — <small><em>C++98: живые типизированные векторы пути / Live typed path vectors</em></small>
-    - [graphics_textures](#example-embedding-graphics_textures) — <small><em>C90: текстуры и mip уровни / Texture mip chains</em></small>
     - [graphics_triangles](#example-embedding-graphics_triangles) — <small><em>C89: сохраняемые индексированные треугольники / Retained indexed triangles</em></small>
     - [image_codecs](#example-embedding-image_codecs) — <small><em>Разбор SVG, растеризация и PNG</em></small>
     - [image_codecs_loading](#example-embedding-image_codecs_loading) — <small><em>C89: атомарная замена PNG, GC, RGBA и очистка без SDL</em></small>
@@ -1193,27 +1191,7 @@ actual RGBA8 frames, disposal and recreation.
 
 [README EN](actionscript/swf13_stage3d/README.md) / [RU](actionscript/swf13_stage3d/README.ru.md).
 
-[Stage3DMovie.as](actionscript/swf13_stage3d/Stage3DMovie.as) · [API](../doc/AVM2_STAGE3D.md) / [RU](../doc/AVM2_STAGE3D.ru.md) · [Host info](../doc/FVM_STAGE3D_INFO.md) · [Readback](../doc/FVM_STAGE3D_READBACK.md).
-
-<a id="example-actionscript-swf13_stage3d_buffers"></a>
-
-#### swf13_stage3d_buffers
-
-Вершины и индексы, загрузка Vector/ByteArray, GC и пересоздание контекста /
-Vertex and index storage, Vector/ByteArray uploads, GC and context recreation.
-
-[README EN](actionscript/swf13_stage3d_buffers/README.md) / [RU](actionscript/swf13_stage3d_buffers/README.ru.md).
-[Stage3DBuffers.as](actionscript/swf13_stage3d_buffers/Stage3DBuffers.as) · [API](../doc/AVM2_STAGE3D_BUFFERS.md) / [RU](../doc/AVM2_STAGE3D_BUFFERS.ru.md).
-
-<a id="example-actionscript-swf13_timeline_paths"></a>
-
-#### swf13_timeline_paths
-
-Флаг воспроизведения таймлайна и кубические контуры /
-Timeline playback flag and cubic paths.
-
-[README EN](actionscript/swf13_timeline_paths/README.md) / [RU](actionscript/swf13_timeline_paths/README.ru.md).
-[TimelinePathMovie.as](actionscript/swf13_timeline_paths/TimelinePathMovie.as) · [API EN](../doc/AVM2_TIMELINE_PATHS.md) / [RU](../doc/AVM2_TIMELINE_PATHS.ru.md).
+[Stage3DMovie.as](actionscript/swf13_stage3d/Stage3DMovie.as) · [API](../doc/AVM2_STAGE3D.md) / [RU](../doc/AVM2_STAGE3D.ru.md) · [Host info](../doc/FVM_STAGE3D_INFO.md) · [Readback](../doc/FVM_STAGE3D_READBACK.md). · [VertexBuffer3D / IndexBuffer3D](../doc/AVM2_STAGE3D_BUFFERS.md) / [RU](../doc/AVM2_STAGE3D_BUFFERS.ru.md).
 
 <a id="example-actionscript-swf13_zws"></a>
 
@@ -1771,6 +1749,15 @@ owner и читает ответ по одному байту с проверк�
 <a id="group-embedding-graphics"></a>
 ### graphics
 
+<a id="example-embedding-binary_text"></a>
+
+#### binary_text
+
+Бинарный payload через Base64 и hex / Binary payload through Base64 and hex.
+
+[README EN](embedding/binary_text/README.md) / [RU](embedding/binary_text/README.ru.md).
+[main.c](embedding/binary_text/main.c) · [API EN](../doc/BINARY_TEXT.md) / [RU](../doc/BINARY_TEXT.ru.md).
+
 <a id="example-embedding-bitmap_fill"></a>
 #### bitmap_fill
 
@@ -1859,16 +1846,6 @@ Typed buffers for an original triangle, layout and uploads without drawing.
 
 [main.c](embedding/graphics_buffers/main.c) · [Create](../doc/FVM_GRAPHICS_BUFFER_CREATE_TYPED.md) · [Info](../doc/FVM_GRAPHICS_BUFFER_INFO.md) · [Upload](../doc/FVM_GRAPHICS_BUFFER_UPLOAD_ELEMENTS.md).
 
-<a id="example-embedding-graphics_device"></a>
-
-#### graphics_device
-
-Нативное устройство, состояния pipeline и пакетная подача команд /
-Native graphics device, pipeline state and command batches.
-
-[README EN](embedding/graphics_device/README.md) / [RU](embedding/graphics_device/README.ru.md).
-[main.c](embedding/graphics_device/main.c) · [API EN](../doc/GRAPHICS_DEVICE.md) / [RU](../doc/GRAPHICS_DEVICE.ru.md).
-
 <a id="example-embedding-graphics_mesh"></a>
 #### graphics_mesh
 
@@ -1940,6 +1917,16 @@ Affine-копия, отражение и сохранение UV. Affine copy, r
 
 [К оглавлению](#оглавление).
 
+<a id="example-embedding-graphics_textures"></a>
+#### graphics_textures
+
+**Тип / Type:** исполняемый C89 / runnable C89.
+**README:** [EN](embedding/graphics_textures/README.md) / [RU](embedding/graphics_textures/README.ru.md).
+
+Плотное хранилище mip/cube RGBA8 и проверка смещений / Packed RGBA8 mip/cube storage with checked offsets.
+
+[main.c](embedding/graphics_textures/main.c) · [API](../doc/GRAPHICS_TEXTURE.md) / [RU](../doc/GRAPHICS_TEXTURE.ru.md).
+
 <a id="example-embedding-graphics_path_vector"></a>
 #### graphics_path_vector
 
@@ -1951,16 +1938,6 @@ Affine-копия, отражение и сохранение UV. Affine copy, r
 [main.cpp](embedding/graphics_path_vector/main.cpp), [C ABI](../doc/FVM_GRAPHICS_PATH_VECTOR_APPEND.md) / [RU](../doc/FVM_GRAPHICS_PATH_VECTOR_APPEND.ru.md).
 
 [К оглавлению](#оглавление).
-
-<a id="example-embedding-graphics_textures"></a>
-
-#### graphics_textures
-
-Плотные RGBA8-текстуры 2D/куб, mip-цепочки и загрузка строк /
-Packed RGBA8 2D/cube textures, mip chains and row uploads.
-
-[README EN](embedding/graphics_textures/README.md) / [RU](embedding/graphics_textures/README.ru.md).
-[main.c](embedding/graphics_textures/main.c) · [API EN](../doc/GRAPHICS_TEXTURE.md) / [RU](../doc/GRAPHICS_TEXTURE.ru.md).
 
 <a id="example-embedding-graphics_triangles"></a>
 #### graphics_triangles
@@ -3852,6 +3829,7 @@ Source line links describe the current checkout, including in historical notes.
 - [audio_channels — multimedia/audio_channels](#example-multimedia-audio_channels)
 - [background_loading — player/background_loading](#example-player-background_loading)
 - [backtrace — debugger/backtrace](#example-debugger-backtrace)
+- [binary_text — embedding/binary_text](#example-embedding-binary_text)
 - [bitmap_fill — embedding/bitmap_fill](#example-embedding-bitmap_fill)
 - [broadcaster — embedding/broadcaster](#example-embedding-broadcaster)
 - [callable_objects — extending/callable_objects](#example-extending-callable_objects)
@@ -3892,8 +3870,6 @@ Source line links describe the current checkout, including in historical notes.
 - [get_timer — embedding/get_timer](#example-embedding-get_timer)
 - [gradients — embedding/gradients](#example-embedding-gradients)
 - [gtk3 — frontends/gtk3](#example-frontends-gtk3)
-- [graphics_buffers — embedding/graphics_buffers](#example-embedding-graphics_buffers)
-- [graphics_device — embedding/graphics_device](#example-embedding-graphics_device)
 - [graphics_mesh — embedding/graphics_mesh](#example-embedding-graphics_mesh)
 - [graphics_mesh_draw — embedding/graphics_mesh_draw](#example-embedding-graphics_mesh_draw)
 - [graphics_mesh_project — embedding/graphics_mesh_project](#example-embedding-graphics_mesh_project)
@@ -3901,8 +3877,6 @@ Source line links describe the current checkout, including in historical notes.
 - [graphics_mesh_transform — embedding/graphics_mesh_transform](#example-embedding-graphics_mesh_transform)
 - [graphics_path — embedding/graphics_path](#example-embedding-graphics_path)
 - [graphics_path_vector — embedding/graphics_path_vector](#example-embedding-graphics_path_vector)
-- [graphics_textures — embedding/graphics_textures](#example-embedding-graphics_textures)
-- [graphics_triangles — embedding/graphics_triangles](#example-embedding-graphics_triangles)
 - [headless — frontends/headless](#example-frontends-headless)
 - [hybrid_heartbeat — embedding/hybrid_heartbeat](#example-embedding-hybrid_heartbeat)
 - [image_codecs — embedding/image_codecs](#example-embedding-image_codecs)
@@ -4093,9 +4067,6 @@ Source line links describe the current checkout, including in historical notes.
 - [swf13_net_stream_dispose — actionscript/swf13_net_stream_dispose](#example-actionscript-swf13_net_stream_dispose)
 - [swf13_output_progress — actionscript/swf13_output_progress](#example-actionscript-swf13_output_progress)
 - [swf13_remove_children — actionscript/swf13_remove_children](#example-actionscript-swf13_remove_children)
-- [swf13_stage3d — actionscript/swf13_stage3d](#example-actionscript-swf13_stage3d)
-- [swf13_stage3d_buffers — actionscript/swf13_stage3d_buffers](#example-actionscript-swf13_stage3d_buffers)
-- [swf13_timeline_paths — actionscript/swf13_timeline_paths](#example-actionscript-swf13_timeline_paths)
 - [swf13_zws — actionscript/swf13_zws](#example-actionscript-swf13_zws)
 - [swf_audio — multimedia/swf_audio](#example-multimedia-swf_audio)
 - [swf_audio_queue — multimedia/swf_audio_queue](#example-multimedia-swf_audio_queue)

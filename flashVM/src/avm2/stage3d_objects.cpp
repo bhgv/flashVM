@@ -31,10 +31,10 @@ using namespace fvm_movieclip_storage;
  * RU: Удалить CPU-устройство ровно один раз вместе с буферами и поверхностями. */
 void release_device(void *opaque)
 {
-    Stage3DDeviceOwner *owner = static_cast<Stage3DDeviceOwner *>(opaque);
-    fvm_graphics_device_destroy(owner->device);
-    owner->device = 0;
-    release_stage3d_owner(owner);
+    Stage3DDeviceLease *lease = static_cast<Stage3DDeviceLease *>(opaque);
+    fvm_graphics_device_destroy(lease->device);
+    lease->device = 0;
+    release_stage3d_lease(lease);
 }
 
 
@@ -91,15 +91,15 @@ FVM_Result create_context(FVM_Object &plane)
     {
         return result;
     }
-    Stage3DDeviceOwner *owner = new (std::nothrow) Stage3DDeviceOwner;
-    if (!owner)
+    Stage3DDeviceLease *lease = new (std::nothrow) Stage3DDeviceLease;
+    if (!lease)
     {
         fvm_graphics_device_destroy(device);
         return FVM_OUT_OF_MEMORY;
     }
-    owner->device = device;
-    owner->refs = 1;
-    value.object->resource = owner;
+    lease->device = device;
+    lease->owners = 1;
+    value.object->resource = lease;
     value.object->release_resource = release_device;
     plane.indexed[PlaneContext] = value;
     return FVM_OK;
@@ -174,29 +174,29 @@ bool stage3d_live(FVM_Object &plane)
 
 
 /* EN/RU: See stage3d_private.hpp. / См. stage3d_private.hpp. */
-void release_stage3d_owner(Stage3DDeviceOwner *owner)
+void release_stage3d_lease(Stage3DDeviceLease *lease)
 {
-    if (--owner->refs == 0)
+    if (--lease->owners == 0)
     {
-        delete owner;
+        delete lease;
     }
 }
 
 
 /* EN/RU: See stage3d_private.hpp. / См. stage3d_private.hpp. */
-Stage3DDeviceOwner *context3d_owner(FVM_Object &handle)
+Stage3DDeviceLease *context3d_live_lease(FVM_Object &handle)
 {
     FVM_Object *plane = load_object(&handle, ContextPlane);
     return plane && stage3d_live(*plane) && load_object(plane, PlaneContext) == &handle ?
-        static_cast<Stage3DDeviceOwner *>(handle.resource) : 0;
+        static_cast<Stage3DDeviceLease *>(handle.resource) : 0;
 }
 
 
 /* EN/RU: See stage3d_private.hpp. / См. stage3d_private.hpp. */
 FVM_GraphicsDevice *context3d_live(FVM_Object &handle)
 {
-    Stage3DDeviceOwner *owner = context3d_owner(handle);
-    return owner ? owner->device : 0;
+    Stage3DDeviceLease *lease = context3d_live_lease(handle);
+    return lease ? lease->device : 0;
 }
 
 

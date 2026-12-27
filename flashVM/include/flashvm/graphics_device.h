@@ -27,7 +27,7 @@ typedef struct FVM_GraphicsHandle
 } FVM_GraphicsHandle;
 
 
-/* EN: Retained logical bytes (two RGBA8 surfaces plus buffers), not process RSS.
+/* EN: Retained logical bytes (two RGBA8 surfaces plus storage entries), not process RSS.
  * RU: Удерживаемые логические байты (две RGBA8 поверхности и буферы), не RSS. */
 typedef struct FVM_GraphicsDeviceConfig
 {
@@ -45,7 +45,7 @@ typedef struct FVM_GraphicsDeviceInfo
     int lost;                  /* Explicit context loss / Явная потеря контекста. */
     unsigned int width;        /* Configured side or zero / Ширина или ноль. */
     unsigned int height;       /* Configured side or zero / Высота или ноль. */
-    unsigned int buffers;      /* Live storage tokens / Активные токены хранилищ. */
+    unsigned int buffers;      /* Active storage entries / Записи хранилища. */
     unsigned long used_bytes;  /* Logical payload / Логические данные. */
     unsigned long present_id;  /* Last present, wraps MAX to 1 / Последний показ. */
 } FVM_GraphicsDeviceInfo;
@@ -149,14 +149,14 @@ FVM_API FVM_Result fvm_graphics_device_readback(FVM_GraphicsDevice *device, void
 FVM_API FVM_Result fvm_graphics_buffer_create(FVM_GraphicsDevice *device, size_t bytes, FVM_GraphicsHandle *out);
 
 
-/* EN: Upload a copied range into a live same-device buffer; zero bytes permits null data.
- * RU: Скопировать диапазон в живой свой буфер; ноль байт допускает null data. */
+/* EN: Upload a copied range into a live same-device non-texture buffer; zero bytes permits null data.
+ * RU: Скопировать диапазон в живой свой буфер (не текстуру); ноль байт допускает null data. */
 FVM_API FVM_Result fvm_graphics_buffer_upload(FVM_GraphicsDevice *device, FVM_GraphicsHandle handle,
     size_t offset, const void *data, size_t bytes);
 
 
-/* EN: Release buffer and invalidate handle; rejects foreign/expired handles.
- * RU: Освободить буфер и аннулировать токен; чужие/истёкшие отклоняются. */
+/* EN: Release buffer and invalidate handle; rejects foreign/expired/texture handles.
+ * RU: Освободить буфер и аннулировать токен; чужие/истёкшие/текстуры отклоняются. */
 FVM_API FVM_Result fvm_graphics_buffer_dispose(FVM_GraphicsDevice *device, FVM_GraphicsHandle handle);
 
 

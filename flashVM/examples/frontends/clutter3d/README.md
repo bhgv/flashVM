@@ -1,5 +1,7 @@
 # Clutter3D frontend from bhgv's Android/Linux fork
 
+[Graphics provider design choices](../../../doc/GRAPHICS_BACKEND_CHOICES.md).
+
 [MovieClip layer demo](LAYERS.md) · [Пример слоёв MovieClip](LAYERS.ru.md)
 
 [main.c](main.c) is a C89 texture/event tutorial for

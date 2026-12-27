@@ -23,10 +23,7 @@ typedef struct DeviceBuffer
     size_t elements;      /* Typed element count / Число элементов. */
     unsigned int components; /* Per element / На элемент. */
     size_t stride;        /* Typed element size in bytes / Размер элемента. */
-    FVM_GraphicsTextureKind texture_kind; /* Nonzero for textures / Вид текстуры. */
-    unsigned int texture_width;  /* Base width / Ширина уровня 0. */
-    unsigned int texture_height; /* Base height / Высота уровня 0. */
-    unsigned int texture_levels; /* Mip count / Число уровней. */
+    FVM_GraphicsTextureInfo texture; /* Nonzero faces for texture staging / Разметка текстуры. */
 } DeviceBuffer;
 
 
@@ -50,6 +47,11 @@ struct FVM_GraphicsDevice
 /* EN: Resolve live same-device handle or null, without provider callbacks.
  * RU: Разрешить живой свой токен или null без callback провайдера. */
 DeviceBuffer *fvm_graphics_device_lookup(FVM_GraphicsDevice *device, FVM_GraphicsHandle handle);
+
+
+/* EN: Release one known live storage entry and update common counters.
+ * RU: Освободить известную живую запись и обновить общие счётчики. */
+void fvm_graphics_device_release_storage(FVM_GraphicsDevice *device, DeviceBuffer *entry);
 
 
 /* EN: Check whether device has an active surface.

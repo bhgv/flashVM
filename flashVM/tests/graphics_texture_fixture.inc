@@ -1,17 +1,14 @@
 /* Copyright (c) 2026 bhgv
- * EN: Texture topology, packed subresources, row snapshots and loss.
- * RU: Топология текстур, плотные подресурсы, снимки строк и потеря.
+ * EN: Independent packing oracle for R14 staging textures with CPU and mock.
+ * RU: Независимый эталон упаковки текстур R14 с CPU и mock.
  */
 
 
-/* EN: Exercise 2D and cube storage with a byte-level independent mock.
- * RU: Испытать хранилища 2D и куба независимым побайтовым mock. */
-static int test_textures(void)
+/* EN: Verify exact face/mip bytes, budget, token type isolation and loss.
+ * RU: Проверить точные байты граней/уровней, бюджет, типы токенов, потерю. */
+static int test_texture_cpu(void)
 {
     FVM_GraphicsDeviceConfig config;
-    FVM_GraphicsTextureInfo texture;
-    FVM_GraphicsTextureLevel level;
-    FVM_GraphicsBufferInfo buffer;
     FVM_GraphicsDeviceInfo state;
     FVM_GraphicsDevice *device = NULL;
     FVM_GraphicsDevice *other = NULL;
@@ -19,84 +16,127 @@ static int test_textures(void)
     FVM_GraphicsHandle cube;
     FVM_GraphicsHandle raw;
     FVM_GraphicsHandle unchanged;
-    MockDevice mock;
-    unsigned char padded[28];
-    unsigned char pixel[4] = {23, 45, 67, 89};
+    FVM_GraphicsTextureInfo layout;
+    FVM_GraphicsTextureLevel span;
+    FVM_GraphicsBufferInfo buffer;
+    FVM_GraphicsCommand command;
+    size_t completed = 19;
+    const unsigned char color[] = {7, 9, 11, 13};
+    const DeviceBuffer *entry;
+    const unsigned char *data;
+    unsigned int face;
     unsigned int i;
-    const unsigned char expected[24] = {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12,
-        17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28};
-    memset(&mock, 0, sizeof(mock));
-    for (i = 0; i < sizeof(padded); ++i)
-    {
-        padded[i] = (unsigned char)(i + 1U);
-    }
     CHECK(fvm_graphics_device_config_init(&config) == FVM_OK);
-    config.byte_limit = 128UL;
+    config.byte_limit = 180;
     config.buffer_limit = 3;
-    CHECK(fvm_graphics_device_create(&config, &MockBackend, &mock, &device) == FVM_OK);
+    CHECK(fvm_graphics_device_create_cpu(&config, &device) == FVM_OK);
     CHECK(fvm_graphics_device_create_cpu(&config, &other) == FVM_OK);
-    CHECK(fvm_graphics_texture_create(device, FVM_GRAPHICS_TEXTURE_2D, 3, 2, 2, &image) == FVM_OK);
-    texture.struct_size = sizeof(texture);
-    CHECK(fvm_graphics_texture_info(device, image, &texture) == FVM_OK &&
-        texture.kind == FVM_GRAPHICS_TEXTURE_2D && texture.width == 3 && texture.height == 2 &&
-        texture.faces == 1 && texture.levels == 2 && texture.bytes == 28);
-    level.struct_size = sizeof(level);
-    CHECK(fvm_graphics_texture_level(device, image, 0, 0, &level) == FVM_OK &&
-        level.width == 3 && level.height == 2 && !level.offset && level.row_bytes == 12 && level.bytes == 24);
-    buffer.struct_size = sizeof(buffer);
-    CHECK(fvm_graphics_buffer_info(device, image, &buffer) == FVM_INVALID_ARGUMENT);
-    CHECK(fvm_graphics_buffer_upload_elements(device, image, 0, 1, pixel, 4) == FVM_INVALID_ARGUMENT);
-    CHECK(fvm_graphics_texture_upload_level(device, image, 0, 0, padded, 16, sizeof(padded)) == FVM_OK);
-    memset(padded, 0x55, sizeof(padded));
-    CHECK(!memcmp(mock.bytes, expected, sizeof(expected)) && mock.bytes[24] == 0 && mock.uploads == 1);
-    CHECK(fvm_graphics_texture_level(device, image, 0, 1, &level) == FVM_OK &&
-        level.width == 1 && level.height == 1 && level.offset == 24 && level.bytes == 4);
-    CHECK(fvm_graphics_texture_upload_level(device, image, 0, 1, pixel, 4, 4) == FVM_OK &&
-        !memcmp(mock.bytes + 24, pixel, 4) && !memcmp(mock.bytes, expected, sizeof(expected)));
-    CHECK(fvm_graphics_texture_upload_level(device, image, 0, 0, padded, 11, sizeof(padded)) == FVM_INVALID_ARGUMENT);
-    CHECK(fvm_graphics_texture_upload_level(device, image, 0, 0, padded, 16, sizeof(padded) - 1) == FVM_INVALID_ARGUMENT);
-    CHECK(fvm_graphics_texture_upload_level(device, image, 0, 0, padded, (size_t)-1, sizeof(padded)) == FVM_INVALID_ARGUMENT);
-    CHECK(fvm_graphics_texture_upload_level(device, image, 1, 0, padded, 16, sizeof(padded)) == FVM_INVALID_ARGUMENT);
-    CHECK(fvm_graphics_texture_upload_level(other, image, 0, 0, padded, 16, sizeof(padded)) == FVM_INVALID_ARGUMENT);
-    CHECK(fvm_graphics_texture_level(device, image, 0, 2, &level) == FVM_INVALID_ARGUMENT && level.offset == 24);
-    CHECK(mock.uploads == 2);
-    mock.fail = 1;
-    CHECK(fvm_graphics_texture_upload_level(device, image, 0, 0, padded, 16, sizeof(padded)) == FVM_ERROR &&
-        mock.uploads == 3 && !memcmp(mock.bytes, expected, sizeof(expected)));
-    mock.fail = 0;
-    unchanged = image;
-    CHECK(fvm_graphics_texture_create(device, FVM_GRAPHICS_TEXTURE_2D, 3, 2, 3, &unchanged) == FVM_INVALID_ARGUMENT);
-    CHECK(fvm_graphics_texture_create(device, FVM_GRAPHICS_TEXTURE_CUBE, 2, 3, 1, &unchanged) == FVM_INVALID_ARGUMENT);
-    CHECK(fvm_graphics_texture_create(device, FVM_GRAPHICS_TEXTURE_CUBE, 4096, 4096, 1, &unchanged) == FVM_INVALID_ARGUMENT);
-    CHECK(unchanged.token == image.token && unchanged.owner == image.owner && mock.creates == 1);
-    CHECK(fvm_graphics_texture_dispose(device, image) == FVM_OK);
-    CHECK(fvm_graphics_texture_info(device, image, &texture) == FVM_INVALID_ARGUMENT && texture.bytes == 28);
-    CHECK(fvm_graphics_texture_create(device, FVM_GRAPHICS_TEXTURE_CUBE, 2, 2, 2, &cube) == FVM_OK);
-    CHECK(cube.token != image.token);
-    CHECK(fvm_graphics_texture_info(device, cube, &texture) == FVM_OK && texture.faces == 6 && texture.bytes == 120);
-    CHECK(fvm_graphics_texture_level(device, cube, 5, 1, &level) == FVM_OK && level.offset == 116 && level.bytes == 4);
-    CHECK(fvm_graphics_texture_upload_level(device, cube, 5, 1, pixel, 4, 4) == FVM_OK);
-    CHECK(!memcmp(mock.bytes + 116, pixel, 4));
-    for (i = 0; i < 116U; ++i)
+    CHECK(fvm_graphics_texture_create(device, 4, 2, FVM_GRAPHICS_TEXTURE_2D, 0, &image) == FVM_OK);
+    layout.struct_size = sizeof(layout);
+    span.struct_size = sizeof(span);
+    CHECK(fvm_graphics_texture_info(device, image, &layout) == FVM_OK &&
+        layout.width == 4 && layout.height == 2 && layout.faces == 1 &&
+        layout.levels == 3 && layout.face_bytes == 44 && layout.bytes == 44);
+    CHECK(fvm_graphics_texture_level(device, image, 0, 0, &span) == FVM_OK &&
+        span.width == 4 && span.height == 2 && span.offset == 0 && span.bytes == 32);
+    CHECK(fvm_graphics_texture_level(device, image, 0, 1, &span) == FVM_OK &&
+        span.width == 2 && span.height == 1 && span.offset == 32 && span.bytes == 8);
+    CHECK(fvm_graphics_texture_level(device, image, 0, 2, &span) == FVM_OK &&
+        span.width == 1 && span.height == 1 && span.offset == 40 && span.bytes == 4);
+    CHECK(fvm_graphics_texture_upload(device, image, 0, 2, color, sizeof(color)) == FVM_OK);
+    CHECK(fvm_graphics_texture_create(device, 2, 2, FVM_GRAPHICS_TEXTURE_CUBE, 0, &cube) == FVM_OK);
+    CHECK(fvm_graphics_texture_info(device, cube, &layout) == FVM_OK &&
+        layout.faces == 6 && layout.levels == 2 && layout.face_bytes == 20 && layout.bytes == 120);
+    for (face = 0; face < 6; ++face)
     {
-        CHECK(mock.bytes[i] == 0);
+        unsigned char pixel[4] = {0, 0, 0, 255};
+        pixel[0] = (unsigned char)(face + 1U);
+        CHECK(fvm_graphics_texture_level(device, cube, face, 1, &span) == FVM_OK &&
+            span.offset == 20U * face + 16U && span.bytes == 4);
+        CHECK(fvm_graphics_texture_upload(device, cube, face, 1, pixel, sizeof(pixel)) == FVM_OK);
     }
-    CHECK(fvm_graphics_device_lose(device) == FVM_OK &&
-        fvm_graphics_texture_dispose(device, cube) == FVM_INVALID_ARGUMENT);
-    CHECK(fvm_graphics_device_restore(device) == FVM_OK);
-    CHECK(fvm_graphics_buffer_create(device, 8, &raw) == FVM_OK);
-    CHECK(fvm_graphics_texture_info(device, raw, &texture) == FVM_INVALID_ARGUMENT &&
-        fvm_graphics_texture_dispose(device, raw) == FVM_INVALID_ARGUMENT);
-    CHECK(fvm_graphics_buffer_dispose(device, raw) == FVM_OK);
-    fvm_graphics_device_destroy(device);
-    CHECK(mock.releases == 3 && mock.disposes == 1 && !mock.order_error);
-    CHECK(fvm_graphics_texture_create(other, FVM_GRAPHICS_TEXTURE_CUBE, 2, 2, 2, &cube) == FVM_OK);
-    CHECK(info(other, &state) && state.used_bytes == 120 && state.buffers == 1);
+    CHECK(fvm_graphics_texture_level(device, cube, 6, 1, &span) == FVM_INVALID_ARGUMENT && span.offset == 116);
+    CHECK(fvm_graphics_texture_upload(device, cube, 2, 1, color, 3) == FVM_INVALID_ARGUMENT);
+    CHECK(fvm_graphics_texture_upload(device, cube, 5, 2, color, 4) == FVM_INVALID_ARGUMENT);
+    CHECK(fvm_graphics_texture_upload(device, cube, 5, 1, NULL, 4) == FVM_INVALID_ARGUMENT);
+    CHECK(fvm_graphics_texture_upload(other, cube, 5, 1, color, 4) == FVM_INVALID_ARGUMENT);
+    buffer.struct_size = sizeof(buffer);
+    CHECK(fvm_graphics_buffer_info(device, cube, &buffer) == FVM_INVALID_ARGUMENT);
+    CHECK(fvm_graphics_buffer_upload(device, cube, 0, color, 4) == FVM_INVALID_ARGUMENT);
+    CHECK(fvm_graphics_buffer_dispose(device, cube) == FVM_INVALID_ARGUMENT);
+    memset(&command, 0, sizeof(command));
+    command.struct_size = sizeof(command);
+    command.kind = FVM_GRAPHICS_COMMAND_UPLOAD;
+    command.args.upload.handle = cube;
+    command.args.upload.data = color;
+    command.args.upload.bytes = 4;
+    CHECK(fvm_graphics_device_submit(device, &command, 1, &completed) == FVM_INVALID_ARGUMENT && completed == 19);
+    entry = fvm_graphics_device_lookup(device, image);
+    CHECK(entry && entry->native);
+    data = (const unsigned char *)entry->native;
+    for (i = 0; i < 40; ++i)
+    {
+        CHECK(data[i] == 0);
+    }
+    CHECK(!memcmp(data + 40, color, 4));
+    entry = fvm_graphics_device_lookup(device, cube);
+    CHECK(entry && entry->native);
+    data = (const unsigned char *)entry->native;
+    for (face = 0; face < 6; ++face)
+    {
+        for (i = 0; i < 16; ++i)
+        {
+            CHECK(data[face * 20U + i] == 0);
+        }
+        CHECK(data[face * 20U + 16U] == face + 1U && !data[face * 20U + 17U] &&
+            !data[face * 20U + 18U] && data[face * 20U + 19U] == 255);
+    }
+    CHECK(info(device, &state) && state.buffers == 2 && state.used_bytes == 164);
     unchanged = cube;
-    CHECK(fvm_graphics_texture_create(other, FVM_GRAPHICS_TEXTURE_2D, 2, 2, 1, &unchanged) == FVM_OUT_OF_MEMORY &&
-        unchanged.token == cube.token && unchanged.owner == other);
-    CHECK(fvm_graphics_texture_dispose(other, cube) == FVM_OK && info(other, &state) && !state.used_bytes);
+    CHECK(fvm_graphics_texture_create(device, 3, 2, 1, 0, &unchanged) == FVM_INVALID_ARGUMENT);
+    CHECK(fvm_graphics_texture_create(device, 2, 4, 6, 0, &unchanged) == FVM_INVALID_ARGUMENT);
+    CHECK(fvm_graphics_texture_create(device, 2, 2, 1, 3, &unchanged) == FVM_INVALID_ARGUMENT);
+    CHECK(fvm_graphics_texture_create(device, 4, 4, 1, 0, &unchanged) == FVM_OUT_OF_MEMORY);
+    CHECK(unchanged.owner == cube.owner && unchanged.token == cube.token);
+    CHECK(fvm_graphics_buffer_create(device, 16, &raw) == FVM_OK);
+    CHECK(fvm_graphics_texture_info(device, raw, &layout) == FVM_INVALID_ARGUMENT);
+    CHECK(fvm_graphics_texture_dispose(device, raw) == FVM_INVALID_ARGUMENT);
+    CHECK(fvm_graphics_texture_dispose(device, image) == FVM_OK);
+    CHECK(fvm_graphics_texture_dispose(device, image) == FVM_INVALID_ARGUMENT);
+    CHECK(info(device, &state) && state.buffers == 2 && state.used_bytes == 136);
+    CHECK(fvm_graphics_device_lose(device) == FVM_OK && fvm_graphics_device_restore(device) == FVM_OK);
+    CHECK(info(device, &state) && !state.buffers && !state.used_bytes);
+    CHECK(fvm_graphics_texture_info(device, cube, &layout) == FVM_INVALID_ARGUMENT);
+    CHECK(fvm_graphics_texture_create(device, 2, 2, 1, 1, &unchanged) == FVM_OK && unchanged.token != cube.token);
     fvm_graphics_device_destroy(other);
-    puts("GraphicsDevice R14 texture chains, padded snapshots and cube faces: PASS");
+    fvm_graphics_device_destroy(device);
+    puts("GraphicsDevice R14 texture staging mip/cube layout, bytes and tokens: PASS");
+    return 1;
+}
+
+
+/* EN: Independent mock verifies synchronous copy and rollback on provider failure.
+ * RU: Независимый mock проверяет синхронное копирование и откат при отказе. */
+static int test_texture_mock(void)
+{
+    FVM_GraphicsDeviceConfig config;
+    FVM_GraphicsDevice *device = NULL;
+    FVM_GraphicsHandle texture;
+    MockDevice mock;
+    const unsigned char bytes[4] = {23, 45, 67, 89};
+    memset(&mock, 0, sizeof(mock));
+    CHECK(fvm_graphics_device_config_init(&config) == FVM_OK);
+    CHECK(fvm_graphics_device_create(&config, &MockBackend, &mock, &device) == FVM_OK);
+    CHECK(fvm_graphics_texture_create(device, 2, 1, 1, 0, &texture) == FVM_OK);
+    CHECK(fvm_graphics_texture_upload(device, texture, 0, 1, bytes, 4) == FVM_OK);
+    CHECK(!memcmp(mock.bytes + 8, bytes, 4));
+    mock.fail = 1;
+    CHECK(fvm_graphics_texture_upload(device, texture, 0, 0, bytes, 4) == FVM_INVALID_ARGUMENT);
+    CHECK(fvm_graphics_texture_upload(device, texture, 0, 1, bytes, 4) == FVM_ERROR);
+    CHECK(!memcmp(mock.bytes + 8, bytes, 4));
+    mock.fail = 0;
+    fvm_graphics_device_destroy(device);
+    CHECK(mock.creates == 1 && mock.releases == 1 && mock.disposes == 1 && !mock.order_error);
+    puts("GraphicsDevice texture staging independent mock: PASS");
     return 1;
 }

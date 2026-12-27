@@ -173,8 +173,8 @@ bool library_name(const FVM_Value &name, unsigned int packages, Name &out)
 /* EN/RU: See native_library.hpp. / См. native_library.hpp. */
 bool library_class(GlobalNative id)
 {
-    return id == NativeStage3D || id == NativeContext3D || id == NativeContext3DRenderMode ||
-        id == NativeVertexBuffer3D || id == NativeIndexBuffer3D ||
+    return id == NativeVertexBuffer3D || id == NativeIndexBuffer3D ||
+        id == NativeStage3D || id == NativeContext3D || id == NativeContext3DRenderMode ||
         id == NativeMicrophoneEnhancedOptions || id == NativeMicrophoneEnhancedMode ||
         id == NativeStageVideo || id == NativeMouseCursorData || id == NativeMouseCursor || id == NativeMultitouch || id == NativeMultitouchInputMode ||
         id == NativeGraphicsShaderFill || shader_class(id) || (id >= NativeFontMetrics && id <= NativeTextBlock) || (id >= NativeFontDescription && id <= NativeGraphicElement) || (id >= NativeNamespace && id <= NativeProductManager) ||

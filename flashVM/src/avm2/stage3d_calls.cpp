@@ -178,14 +178,15 @@ FVM_Result context3d_result(FVM_Context *context, FVM_Result result)
 
 /* [GC:] EN/RU: See stage3d_objects.hpp. / См. stage3d_objects.hpp. */
 FVM_Result call_stage3d(FVM_Object &handle, GlobalNative id, const FVM_Value &name,
-                        size_t count, const FVM_Value *args, FVM_Value &out)
+                        size_t count, const FVM_Value *args, FVM_Value &out, FVM_ExecutionWorkScope &work)
 {
     const size_t arity = stage3d_arity(id, name);
     if (arity == FVM_AVM2_NO_METHOD)
     {
         return FVM_NOT_FOUND;
     }
-    if (count > arity || (id == NativeContext3D && core_name(name, "configureBackBuffer") && count < 3))
+    const bool buffer_call = stage3d_buffer_arity(id, name) != FVM_AVM2_NO_METHOD;
+    if ((buffer_call && count != arity) || count > arity || (id == NativeContext3D && core_name(name, "configureBackBuffer") && count < 3))
     {
         return raise_error(handle.owner, NativeArgumentError, "Wrong Stage3D argument count", FVM_AVM2_ARGUMENT_COUNT_ERROR);
     }
@@ -197,18 +198,13 @@ FVM_Result call_stage3d(FVM_Object &handle, GlobalNative id, const FVM_Value &na
         values[i] = args[i];
     }
     fvm_value_undefined(&out);
+    if (buffer_call)
+    {
+        return call_stage3d_buffer(handle, id, name, values, out, work);
+    }
     if (id == NativeStage3D)
     {
         return request(handle, values);
-    }
-    if (id == NativeVertexBuffer3D || id == NativeIndexBuffer3D)
-    {
-        return call_stage3d_buffer(handle, id, name, values);
-    }
-    if (core_name(name, "createVertexBuffer") || core_name(name, "createIndexBuffer"))
-    {
-        return create_stage3d_buffer(handle, core_name(name, "createVertexBuffer") ?
-            NativeVertexBuffer3D : NativeIndexBuffer3D, values, out);
     }
     if (core_name(name, "configureBackBuffer"))
     {

@@ -1,7 +1,7 @@
 [Глобальная справка всех компонентов](../docs/GLOBAL_HELP.ru.md)
 
-[Нативные текстуры и mip (R14)](doc/GRAPHICS_TEXTURE.ru.md) · [Туториал C90](examples/embedding/graphics_textures/README.ru.md).
-[Буферы геометрии AS3 (R14)](doc/AVM2_STAGE3D_BUFFERS.ru.md) · [Туториал AS3](examples/actionscript/swf13_stage3d_buffers/README.ru.md).
+[Бинарный текст Base64/hex: общий C API (R53)](doc/BINARY_TEXT.ru.md) · [Туториал C90](examples/embedding/binary_text/README.ru.md).
+
 [Типизированные буферы геометрии (R14)](doc/FVM_GRAPHICS_BUFFER_CREATE_TYPED.ru.md) · [Пример C90](examples/embedding/graphics_buffers/README.ru.md).
 [Stage3D: программный контекст и readback (R13)](doc/AVM2_STAGE3D.ru.md) · [Пример AS3](examples/actionscript/swf13_stage3d/README.ru.md).
 [Графическое устройство: C ABI, CPU и нативный провайдер (R12)](doc/GRAPHICS_DEVICE.ru.md).
@@ -34,7 +34,7 @@
 
 [Сборка из исходников и запрет бинарей в Git](../docs/SOURCE-ONLY.ru.md)
 
-Версия разработки **0.2682** ([VERSION.txt](VERSION.txt)). Текущие этапы
+Версия разработки **0.2684** ([VERSION.txt](VERSION.txt)). Текущие этапы
 [роудмапа](doc/ROADMAP.md) остаются открытыми; текущие доказательства и
 ограничения описаны в [приёмке](doc/RELEASE_ACCEPTANCE.md).
 

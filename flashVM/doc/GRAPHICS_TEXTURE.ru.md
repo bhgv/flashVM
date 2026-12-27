@@ -1,22 +1,39 @@
-# Нативное хранилище текстур R14
+# Хранилище текстур RGBA8 (staging)
 
-[English](GRAPHICS_TEXTURE.md) · [API](GRAPHICS_DEVICE.ru.md) · [Туториал](../examples/embedding/graphics_textures/README.ru.md)
+[English](GRAPHICS_TEXTURE.md) · [ABI устройства](GRAPHICS_DEVICE.ru.md) · [Пример](../examples/embedding/graphics_textures/README.ru.md)
 
-Нативный C ABI хранит плотные RGBA8 данные 2D или куба в общей таблице токенов графического устройства. CPU и независимый mock используют прежний ABI провайдеров; никаких GL-объектов. Каждая грань хранит свои mip от нуля, размеры делятся на два вниз и ограничены единицей. Объём вычисляется заранее, включая все грани и уровни. Токены текстур не принимаются типизированным API геометрии, но доверенный нативный код может пользоваться общим байтовым хранилищем. Число ресурсов в info устройства включает текстуры.
+R14 добавляет настоящее обнулённое плотное хранилище текстур поверх
+существующего ABI буферов провайдера. Каждая текстура занимает одну запись;
+лимиты объёма и числа записей общие с геометрией и парой поверхностей.
+Это переносимое промежуточное хранилище для будущих текстур Stage3D
+и загрузки GPU, не текстура видеокарты для выборки в шейдере.
+Не требуется изменения ABI провайдера или зависимостей GL/Vulkan.
 
-Разметка face-major: сначала все уровни грани 0, затем грани 1 и т.д. Порядок числовых граней ещё не связан с направлением кубического семплера. RGBA8 с прямой альфой, верхняя строка первая; stride источника может включать padding, который удаляется перед одной атомарной загрузкой. Плотная копия принадлежит устройству. Все размеры, переполнения, токены и длины проверяются до callback. Dispose, потеря и удаление устройства освобождают всю цепочку.
+Стороны 1..2048, степени двойки. 2D — одна грань (допустим прямоугольник),
+cube — шесть квадратных граней. Ноль уровней запрашивает полную mip-цепочку
+до 1x1, положительное число — её начало. Байты R,G,B,A по одному байту
+без выравнивания строк; сначала грани, затем уровни. У прямоугольного mip
+обе стороны делятся на два, каждая не меньше единицы. Номера граней 0..5;
+ориентацию назначит будущий гостевой адаптер. Нет неявной генерации mip,
+преобразования формата/альфы или распаковки ATF.
 
-## API
+Владелец вызывает create, info/level, upload, dispose. Токен текстуры
+недопустим для обычных buffer info/upload/dispose и прежнего пакета upload;
+текстурный API также отклоняет обычные, чужие, удалённые и потерянные
+токены. Потеря/удаление устройства освобождает текстуры и геометрию.
 
-- [`fvm_graphics_texture_create`](FVM_GRAPHICS_TEXTURE_CREATE.ru.md)
-- [`fvm_graphics_texture_info`](FVM_GRAPHICS_TEXTURE_INFO.ru.md)
-- [`fvm_graphics_texture_level`](FVM_GRAPHICS_TEXTURE_LEVEL.ru.md)
-- [`fvm_graphics_texture_upload_level`](FVM_GRAPHICS_TEXTURE_UPLOAD_LEVEL.ru.md)
-- [`fvm_graphics_texture_dispose`](FVM_GRAPHICS_TEXTURE_DISPOSE.ru.md)
+- [fvm_graphics_texture_create](FVM_GRAPHICS_TEXTURE_CREATE.ru.md)
+- [fvm_graphics_texture_info](FVM_GRAPHICS_TEXTURE_INFO.ru.md)
+- [fvm_graphics_texture_level](FVM_GRAPHICS_TEXTURE_LEVEL.ru.md)
+- [fvm_graphics_texture_upload](FVM_GRAPHICS_TEXTURE_UPLOAD.ru.md)
+- [fvm_graphics_texture_dispose](FVM_GRAPHICS_TEXTURE_DISPOSE.ru.md)
 
-## Границы
-
-Хранилище и загрузка, не GPU-текстура и не семплирование. Автоматическое построение mipmap, TextureBase/Texture/CubeTexture AS3, преобразование BitmapData/BGRA, ATF-компрессия, AGAL, вывод и физические провайдеры остаются открыты. В нативном ABI разрешены NPOT; правила исторических профилей будут действовать на гостевом API.
+Независимый [тест C90](../tests/graphics_texture_fixture.inc) проверяет
+прямоугольную цепочку 4x2, все шесть граней cube 2x2, точные байты и откат,
+общий бюджет, старые и чужие токены, отказ пакета и внедрённый отказ
+независимого mock. Гостевые Texture/TextureBase, ввод BitmapData/ByteArray,
+преобразование BGRA, сжатые форматы, настоящие GPU-текстуры и выборка
+остаются открытыми.
 
 <!-- source-links:start -->
 ## Исходники / Source declarations
@@ -27,9 +44,9 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `fvm_graphics_texture_create` | function | [include/flashvm/graphics_texture.h:63](../include/flashvm/graphics_texture.h#L63) |
-| `fvm_graphics_texture_dispose` | function | [include/flashvm/graphics_texture.h:102](../include/flashvm/graphics_texture.h#L102) |
-| `fvm_graphics_texture_info` | function | [include/flashvm/graphics_texture.h:72](../include/flashvm/graphics_texture.h#L72) |
-| `fvm_graphics_texture_level` | function | [include/flashvm/graphics_texture.h:80](../include/flashvm/graphics_texture.h#L80) |
-| `fvm_graphics_texture_upload_level` | function | [include/flashvm/graphics_texture.h:93](../include/flashvm/graphics_texture.h#L93) |
+| `fvm_graphics_texture_create` | function | [include/flashvm/graphics_texture.h:52](../include/flashvm/graphics_texture.h#L52) |
+| `fvm_graphics_texture_dispose` | function | [include/flashvm/graphics_texture.h:89](../include/flashvm/graphics_texture.h#L89) |
+| `fvm_graphics_texture_info` | function | [include/flashvm/graphics_texture.h:61](../include/flashvm/graphics_texture.h#L61) |
+| `fvm_graphics_texture_level` | function | [include/flashvm/graphics_texture.h:69](../include/flashvm/graphics_texture.h#L69) |
+| `fvm_graphics_texture_upload` | function | [include/flashvm/graphics_texture.h:81](../include/flashvm/graphics_texture.h#L81) |
 <!-- source-links:end -->

@@ -1,11 +1,16 @@
 # Указатель C API FlashVM
 
+[Бинарный текст Base64/hex: общий C API (R53)](BINARY_TEXT.ru.md) · [Туториал C90](../examples/embedding/binary_text/README.ru.md).
+
+[Хранилище текстур RGBA8](GRAPHICS_TEXTURE.ru.md).
+
+[Выбор графических провайдеров](GRAPHICS_BACKEND_CHOICES.ru.md).
+
 - Graphics device / Графическое устройство: [EN](GRAPHICS_DEVICE.md) / [RU](GRAPHICS_DEVICE.ru.md).
 - Graphics device submit / Пакет команд: [EN](FVM_GRAPHICS_DEVICE_SUBMIT.md) / [RU](FVM_GRAPHICS_DEVICE_SUBMIT.ru.md).
-- Native texture storage / Нативные текстуры: [EN](GRAPHICS_TEXTURE.md) / [RU](GRAPHICS_TEXTURE.ru.md) · [create](FVM_GRAPHICS_TEXTURE_CREATE.ru.md) · [info](FVM_GRAPHICS_TEXTURE_INFO.ru.md) · [level](FVM_GRAPHICS_TEXTURE_LEVEL.ru.md) · [upload](FVM_GRAPHICS_TEXTURE_UPLOAD_LEVEL.ru.md) · [dispose](FVM_GRAPHICS_TEXTURE_DISPOSE.ru.md).
 - Typed graphics buffers / Типизированные буферы графики: [create](FVM_GRAPHICS_BUFFER_CREATE_TYPED.ru.md) · [info](FVM_GRAPHICS_BUFFER_INFO.ru.md) · [upload](FVM_GRAPHICS_BUFFER_UPLOAD_ELEMENTS.ru.md).
-- Stage3D geometry buffers / Буферы геометрии Stage3D: [EN](AVM2_STAGE3D_BUFFERS.md) / [RU](AVM2_STAGE3D_BUFFERS.ru.md).
 - Stage3D and Context3D software lifecycle / Жизненный цикл Stage3D: [EN](AVM2_STAGE3D.md) / [RU](AVM2_STAGE3D.ru.md).
+- [Буферы геометрии AS3](AVM2_STAGE3D_BUFFERS.ru.md).
 - Stage3D host info and readback / Снимки хоста: [info](FVM_STAGE3D_INFO.ru.md) · [readback](FVM_STAGE3D_READBACK.ru.md).
 - Graphics pipeline state / Состояние pipeline: [EN](FVM_GRAPHICS_DEVICE_SET_PIPELINE.md) / [RU](FVM_GRAPHICS_DEVICE_SET_PIPELINE.ru.md).
 - MovieClip.isPlaying / GraphicsPath.cubicCurveTo: [EN](AVM2_TIMELINE_PATHS.md) / [RU](AVM2_TIMELINE_PATHS.ru.md).

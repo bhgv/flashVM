@@ -1,5 +1,7 @@
 # Graphics device: first C ABI layer (R12)
 
+[RGBA8 texture staging](GRAPHICS_TEXTURE.md). The buffers counter includes staging entries.
+
 [Русский](GRAPHICS_DEVICE.ru.md) · [Tutorial](../examples/embedding/graphics_device/README.md)
 
 ## Purpose and architecture
@@ -103,8 +105,6 @@ command queue yet. R12 remains open.
 - [fvm_graphics_device_create_with_pipeline](FVM_GRAPHICS_DEVICE_CREATE_WITH_PIPELINE.md) — Create a device with a separate optional pipeline provider ABI.
 - [fvm_graphics_device_set_pipeline](FVM_GRAPHICS_DEVICE_SET_PIPELINE.md) — Validate and publish a copied native pipeline state.
 - [fvm_graphics_device_get_pipeline](FVM_GRAPHICS_DEVICE_GET_PIPELINE.md) — Copy the last accepted pipeline snapshot.
-
-[Native textures and mip levels](GRAPHICS_TEXTURE.md) use the same token table without changing the provider ABI. The buffers counter includes all storage resources.
 
 <!-- source-links:start -->
 ## Исходники / Source declarations

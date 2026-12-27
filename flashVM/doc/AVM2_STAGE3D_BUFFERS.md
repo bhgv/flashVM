@@ -1,30 +1,78 @@
-# Stage3D geometry buffers (FP11.0 / SWF 13)
+# Stage3D geometry buffers (SWF 13 / FP11.0)
 
-[Русский](AVM2_STAGE3D_BUFFERS.ru.md) · [Context lifecycle](AVM2_STAGE3D.md) · [C ABI](FVM_GRAPHICS_BUFFER_CREATE_TYPED.md) · [Tutorial](../examples/actionscript/swf13_stage3d_buffers/README.md)
+[Русский](AVM2_STAGE3D_BUFFERS.ru.md) · [Stage3D lifecycle](AVM2_STAGE3D.md) ·
+[Typed native buffers](FVM_GRAPHICS_BUFFER_CREATE_TYPED.md) ·
+[Runnable tutorial](../examples/actionscript/swf13_stage3d/README.md)
 
-## API
+## Architecture and availability
 
-| Method | Contract |
+The first R14 guest geometry slice exposes managed, sealed VertexBuffer3D and
+IndexBuffer3D reference types from `flash.display3D`. Only a live Context3D
+creates a buffer. No direct construction, raw provider pointer, or native
+token is available in ActionScript. Interpreter and JIT share the same C ABI.
+Buffers do not require a configured back buffer. Allocation is zero-filled;
+the CPU provider owns the actual data.
+
+A native lease record outlives each retired context only until its last
+buffer wrapper is collected. Disposing/replacing the context invalidates the
+device immediately. A later context cannot accidentally reuse an old wrapper
+even if its token has the same numeric value. GC finalization may run in
+either order; it never dereferences swept managed objects.
+
+## Reference
+
+All methods run synchronously on the VM owner, require a live receiver
+(except disposal), and return void unless stated otherwise. The guest call
+must stay within its existing execution work budget. Calls use exact argument
+counts; the later bufferUsage hint is not admitted in this FP11.0 slice.
+
+| Method | Parameters and result |
 | --- | --- |
-| [`Context3D.createVertexBuffer`](AVM2_CONTEXT3D_CREATE_VERTEX_BUFFER.md)`(numVertices:int, data32PerVertex:int):VertexBuffer3D` | Positive count, 1–64 IEEE binary32 components per vertex. Zero-filled device-owned storage. |
-| [`Context3D.createIndexBuffer`](AVM2_CONTEXT3D_CREATE_INDEX_BUFFER.md)`(numIndices:int):IndexBuffer3D` | Positive count, packed unsigned 16-bit indices. |
-| [`VertexBuffer3D.uploadFromVector`](AVM2_VERTEX_BUFFER_UPLOAD_VECTOR.md)`(data:Vector.<Number>, startVertex:int, numVertices:int):void` | Copy from vector element zero into the destination range; narrow each component to binary32, with signed zero and canonical quiet NaN. |
-| [`IndexBuffer3D.uploadFromVector`](AVM2_INDEX_BUFFER_UPLOAD_VECTOR.md)`(data:Vector.<uint>, startOffset:int, count:int):void` | Copy from vector element zero, using the low 16 bits of each uint. |
-| [`VertexBuffer3D.uploadFromByteArray`](AVM2_VERTEX_BUFFER_UPLOAD_BYTES.md)`(data:ByteArray, byteArrayOffset:int, startVertex:int, numVertices:int):void` | Copy packed little-endian bytes from the explicit byte offset. |
-| [`IndexBuffer3D.uploadFromByteArray`](AVM2_INDEX_BUFFER_UPLOAD_BYTES.md)`(data:ByteArray, byteArrayOffset:int, startOffset:int, count:int):void` | Same, with two bytes per index. |
-| [`VertexBuffer3D.dispose`](AVM2_VERTEX_BUFFER_DISPOSE.md)`():void`, [`IndexBuffer3D.dispose():void`](AVM2_INDEX_BUFFER_DISPOSE.md) | Release the native token immediately; repeated disposal is harmless. |
+| `Context3D.createVertexBuffer(numVertices:int, data32PerVertex:int):VertexBuffer3D` | Positive vertex count; 1..64 binary32 components per vertex. Allocates count × components × 4 bytes. |
+| `Context3D.createIndexBuffer(numIndices:int):IndexBuffer3D` | Positive number of unsigned 16-bit indices. Allocates count × 2 bytes. |
+| `VertexBuffer3D.uploadFromVector(data:Vector.<Number>, startVertex:int, numVertices:int):void` | Copy the first numVertices × data32PerVertex values, converting Number to IEEE binary32, to destination startVertex. |
+| `IndexBuffer3D.uploadFromVector(data:Vector.<uint>, startOffset:int, count:int):void` | Copy the first count values (0..65535) to destination startOffset in 16-bit form. |
+| `VertexBuffer3D.uploadFromByteArray(data:ByteArray, byteArrayOffset:int, startVertex:int, numVertices:int):void` | Absolute source byte offset; copy complete packed binary32 vertex rows to startVertex. |
+| `IndexBuffer3D.uploadFromByteArray(data:ByteArray, byteArrayOffset:int, startOffset:int, count:int):void` | Absolute source byte offset; copy count packed uint16 values to destination startOffset. |
+| `VertexBuffer3D.dispose():void`, `IndexBuffer3D.dispose():void` | Release the native allocation immediately. Repeat safely, including after context retirement. Unreachable wrappers also release automatically. |
 
-Factories are methods on a live Context3D, not public constructors. Buffer inputs are copied synchronously; source changes or collection do not change copied storage. Source offsets and destination ranges are independent. ByteArray endian and position are not changed and do not reinterpret a packed byte image. Zero-length ranges (even at the end) are accepted as no-ops; negative ranges and short source data raise RangeError, wrong source specialization raises TypeError. Device limits apply to all resources together.
+Upload offsets are nonnegative and destination offsets are measured in
+vertices or indices, never bytes. Zero count is a no-op if both source and
+destination ranges are valid. ByteArray data must already use little-endian
+wire format: the current endian property is not used to transform raw
+bytes, and position and endian remain unchanged. No reference to source
+Vector or ByteArray is retained. Bounds and all Vector index values are
+validated before native mutation. Invalid sizes/ranges raise RangeError;
+wrong or null source raises TypeError; a disposed receiver raises Error.
+Resource/work exhaustion may fail the VM operation explicitly.
 
-## Ownership and native execution
+The shared device currently has a 32 MiB logical resource budget and 256
+buffers, including all surface bytes in that budget. The VM also checks its
+individual byte-allocation limit. This is not a process RSS guarantee.
 
-The managed facade retains its originating Context3D as an ordinary GC edge.
-The native resource holds a lease on an identity record and a device-local token, not another VM object pointer. Context disposal or movie replacement destroys payloads immediately and invalidates every lease. The identity record remains until all leases are released, so neither a recycled device address nor finalization order can admit an old handle. Upload uses the shared native token registry and validates the whole range before any provider callback. Both AVM2 engines call the same code and use the shared native work budget.
+## Example
 
-See [implementation](../src/avm2/stage3d_buffers.cpp), [typed C API](FVM_GRAPHICS_BUFFER_UPLOAD_ELEMENTS.md), and [host accounting](FVM_STAGE3D_INFO.md). The reference fixture is compiled into SWF outside Git.
+```actionscript
+var vb:VertexBuffer3D = ctx.createVertexBuffer(3, 2);
+var positions:Vector.<Number> = new Vector.<Number>();
+positions.push(0, 0, 1, 0, 0, 1);
+vb.uploadFromVector(positions, 0, 3);
 
-## Limits
+var ib:IndexBuffer3D = ctx.createIndexBuffer(3);
+var order:Vector.<uint> = new Vector.<uint>();
+order.push(0, 1, 2);
+ib.uploadFromVector(order, 0, 3);
+vb.dispose();
+ib.dispose();
+```
 
-This is FP11.0 storage and lifecycle, not drawing or a GPU driver. Usage hints from later profiles, vertex attribute binding, Program3D, textures, depth/stencil, shader execution and Stage composition are open. Physical Flash Player error numbers and the handling of binary32 edge rounding need an external historical oracle. The test observes native resource count/bytes, retirement and both execution engines; actual rendering of uploaded bytes is a later acceptance gate.
+This stores geometry, not a rendered triangle. Texture resources, AGAL,
+vertex attribute binding, indexed drawing, depth/stencil, Stage compositing,
+and real GPU providers remain roadmap work. Native tests inspect every
+uploaded byte, resource counters, rollback, forced GC, and old-context
+isolation in both interpreter and native JIT.
 
-Historical API reference: [VertexBuffer3D](https://airsdk.dev/reference/actionscript/3.0/flash/display3D/VertexBuffer3D.html), [IndexBuffer3D](https://airsdk.dev/reference/actionscript/3.0/flash/display3D/IndexBuffer3D.html).
+[Guest implementation](../src/avm2/stage3d_buffers.cpp) ·
+[Lease lifecycle](../src/avm2/stage3d_objects.cpp) ·
+[Native element upload](FVM_GRAPHICS_BUFFER_UPLOAD_ELEMENTS.md) ·
+[Host oracle](../tests/avm2_stage3d.cpp)

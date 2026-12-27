@@ -1,30 +1,79 @@
-# Буферы геометрии Stage3D (FP11.0 / SWF 13)
+# Буферы геометрии Stage3D (SWF 13 / FP11.0)
 
-[English](AVM2_STAGE3D_BUFFERS.md) · [Жизненный цикл контекста](AVM2_STAGE3D.ru.md) · [C ABI](FVM_GRAPHICS_BUFFER_CREATE_TYPED.ru.md) · [Туториал](../examples/actionscript/swf13_stage3d_buffers/README.ru.md)
+[English](AVM2_STAGE3D_BUFFERS.md) · [Жизненный цикл Stage3D](AVM2_STAGE3D.ru.md) ·
+[Типизированные нативные буферы](FVM_GRAPHICS_BUFFER_CREATE_TYPED.ru.md) ·
+[Учебный пример](../examples/actionscript/swf13_stage3d/README.ru.md)
 
-## API
+## Архитектура и доступность
 
-| Метод | Договор |
+Первая гостевая часть R14 предоставляет управляемые закрытые ссылочные типы
+VertexBuffer3D и IndexBuffer3D из `flash.display3D`. Буфер создаёт только
+живой Context3D. В ActionScript нет прямого конструктора, сырого указателя
+провайдера или нативного токена. Интерпретатор и JIT используют общий C ABI.
+Для создания буфера не нужна настроенная поверхность вывода. Выделенная
+память обнулена; реальные данные принадлежат программному провайдеру.
+
+Нативная запись владения переживает удаление контекста только до сборки
+последней обёртки буфера. Удаление или замена контекста немедленно удаляет
+устройство. Новый контекст не может использовать прежнюю обёртку, даже
+если числовой токен совпал. Очистка GC допустима в любом порядке, без
+разыменования уже освобождённых управляемых объектов.
+
+## Справка
+
+Методы выполняются синхронно в потоке владельца VM, требуют живого получателя
+(кроме dispose) и возвращают void, если явно не указан иной тип.
+Учитывается общий бюджет исполнения. Число параметров точное; появившаяся
+позднее подсказка bufferUsage не допущена в данной части FP11.0.
+
+| Метод | Параметры и результат |
 | --- | --- |
-| [`Context3D.createVertexBuffer`](AVM2_CONTEXT3D_CREATE_VERTEX_BUFFER.ru.md)`(numVertices:int, data32PerVertex:int):VertexBuffer3D` | Положительное число, 1–64 компоненты IEEE binary32 в вершине. Нулевое хранилище принадлежит устройству. |
-| [`Context3D.createIndexBuffer`](AVM2_CONTEXT3D_CREATE_INDEX_BUFFER.ru.md)`(numIndices:int):IndexBuffer3D` | Положительное число, плотные беззнаковые 16-битные индексы. |
-| [`VertexBuffer3D.uploadFromVector`](AVM2_VERTEX_BUFFER_UPLOAD_VECTOR.ru.md)`(data:Vector.<Number>, startVertex:int, numVertices:int):void` | Копировать от нулевого элемента Vector в диапазон назначения; сужать компоненты до binary32 со знаком нуля и каноническим тихим NaN. |
-| [`IndexBuffer3D.uploadFromVector`](AVM2_INDEX_BUFFER_UPLOAD_VECTOR.ru.md)`(data:Vector.<uint>, startOffset:int, count:int):void` | Копировать от нулевого элемента, брать младшие 16 бит uint. |
-| [`VertexBuffer3D.uploadFromByteArray`](AVM2_VERTEX_BUFFER_UPLOAD_BYTES.ru.md)`(data:ByteArray, byteArrayOffset:int, startVertex:int, numVertices:int):void` | Копировать плотные байты little-endian с явного смещения. |
-| [`IndexBuffer3D.uploadFromByteArray`](AVM2_INDEX_BUFFER_UPLOAD_BYTES.ru.md)`(data:ByteArray, byteArrayOffset:int, startOffset:int, count:int):void` | Аналогично, два байта на индекс. |
-| [`VertexBuffer3D.dispose`](AVM2_VERTEX_BUFFER_DISPOSE.ru.md)`():void`, [`IndexBuffer3D.dispose():void`](AVM2_INDEX_BUFFER_DISPOSE.ru.md) | Немедленно освободить нативный токен; повторный dispose безвреден. |
+| `Context3D.createVertexBuffer(numVertices:int, data32PerVertex:int):VertexBuffer3D` | Положительное число вершин; 1..64 компоненты binary32 на вершину. Выделяет count × components × 4 байт. |
+| `Context3D.createIndexBuffer(numIndices:int):IndexBuffer3D` | Положительное число 16-битных беззнаковых индексов. Выделяет count × 2 байт. |
+| `VertexBuffer3D.uploadFromVector(data:Vector.<Number>, startVertex:int, numVertices:int):void` | Копирует первые numVertices × data32PerVertex значений с преобразованием Number в IEEE binary32, начиная с вершины назначения startVertex. |
+| `IndexBuffer3D.uploadFromVector(data:Vector.<uint>, startOffset:int, count:int):void` | Копирует первые count значений (0..65535) в 16-битном виде с позиции назначения startOffset. |
+| `VertexBuffer3D.uploadFromByteArray(data:ByteArray, byteArrayOffset:int, startVertex:int, numVertices:int):void` | Абсолютное байтовое смещение источника; копирует полные строки binary32 в вершины с startVertex. |
+| `IndexBuffer3D.uploadFromByteArray(data:ByteArray, byteArrayOffset:int, startOffset:int, count:int):void` | Абсолютное байтовое смещение источника; копирует count плотных uint16 с позиции назначения startOffset. |
+| `VertexBuffer3D.dispose():void`, `IndexBuffer3D.dispose():void` | Немедленно освобождает нативную память. Повтор безопасен, в том числе после удаления контекста. Недостижимые обёртки также освобождаются автоматически. |
 
-Фабрики — методы живого Context3D, не общедоступные конструкторы. Входные данные копируются синхронно: изменение или удаление источника не меняет копию. Смещение источника и диапазон назначения независимы. Endian и position ByteArray не изменяются и не переопределяют формат готовых байтов. Нулевые диапазоны (в том числе в конце) разрешены без записи; отрицательные диапазоны и короткие источники вызывают RangeError, неверный тип источника — TypeError. Общий лимит устройства относится ко всем ресурсам.
+Смещения загрузки неотрицательны, смещение назначения измерено в вершинах
+или индексах, а не в байтах. Нулевое количество ничего не меняет при
+корректных границах. Данные ByteArray должны быть заранее записаны
+в little-endian: текущее свойство endian не преобразует сырые байты,
+position и endian остаются неизменными. Ссылка на исходный Vector или
+ByteArray не сохраняется. Проверки границ и всех индексов Vector предшествуют
+изменению ресурса. Недопустимые размеры/диапазоны вызывают RangeError;
+неверный тип источника или null — TypeError; удалённый буфер — Error.
+Исчерпание ресурсов или бюджета может явно прервать операцию VM.
 
-## Владение и нативное исполнение
+Общему устройству выделены 32 МиБ логического бюджета и 256 буферов;
+в бюджет входят поверхности. VM также проверяет индивидуальный лимит
+байтового выделения. Это не гарантия RSS процесса.
 
-Управляемый объект удерживает создавший Context3D обычной GC-связью.
-Нативный ресурс владеет ссылкой на запись идентичности и локальным токеном устройства, а не указателем на другой объект VM. Dispose контекста либо замена фильма немедленно удаляет данные и инвалидирует все ссылки. Запись идентичности живёт до освобождения всех ссылок, поэтому ни повторное использование адреса устройства, ни порядок финализации не допускает старый токен. Загрузка использует общий нативный реестр и проверяет весь диапазон до callback провайдера. Оба движка AVM2 вызывают один код с общим нативным бюджетом работы.
+## Пример
 
-См. [реализацию](../src/avm2/stage3d_buffers.cpp), [типизированный C API](FVM_GRAPHICS_BUFFER_UPLOAD_ELEMENTS.ru.md) и [учёт ресурсов хостом](FVM_STAGE3D_INFO.ru.md). Тестовый фильм компилируется в SWF вне Git.
+```actionscript
+var vb:VertexBuffer3D = ctx.createVertexBuffer(3, 2);
+var positions:Vector.<Number> = new Vector.<Number>();
+positions.push(0, 0, 1, 0, 0, 1);
+vb.uploadFromVector(positions, 0, 3);
 
-## Ограничения
+var ib:IndexBuffer3D = ctx.createIndexBuffer(3);
+var order:Vector.<uint> = new Vector.<uint>();
+order.push(0, 1, 2);
+ib.uploadFromVector(order, 0, 3);
+vb.dispose();
+ib.dispose();
+```
 
-Это хранилища и жизненный цикл FP11.0, не рисование и не GPU-драйвер. Подсказки использования более поздних профилей, привязка вершинных атрибутов, Program3D, текстуры, depth/stencil, шейдеры и композиция Stage открыты. Исторические номера ошибок Flash Player и крайние случаи округления binary32 требуют внешнего эталона. Тест наблюдает число и объём нативных ресурсов, удаление и оба движка; реальный вывод загруженных байтов — последующий критерий приёмки.
+Это хранение геометрии, а не отрисованный треугольник. Текстуры, AGAL,
+привязка атрибутов вершин, индексированная отрисовка, depth/stencil,
+композиция Stage и реальные GPU-провайдеры остаются в роадмапе.
+Нативный тест проверяет каждый загруженный байт, счётчики ресурсов,
+откат при ошибках, принудительный GC и изоляцию прежнего контекста
+в интерпретаторе и нативном JIT.
 
-Исторический справочник: [VertexBuffer3D](https://airsdk.dev/reference/actionscript/3.0/flash/display3D/VertexBuffer3D.html), [IndexBuffer3D](https://airsdk.dev/reference/actionscript/3.0/flash/display3D/IndexBuffer3D.html).
+[Реализация гостя](../src/avm2/stage3d_buffers.cpp) ·
+[Жизненный цикл записи владения](../src/avm2/stage3d_objects.cpp) ·
+[Нативная загрузка элементов](FVM_GRAPHICS_BUFFER_UPLOAD_ELEMENTS.ru.md) ·
+[Проверка хранилища](../tests/avm2_stage3d.cpp)

@@ -1,37 +1,15 @@
 # fvm_graphics_texture_dispose
 
-[English](FVM_GRAPHICS_TEXTURE_DISPOSE.md) · [Текстуры](GRAPHICS_TEXTURE.ru.md) · [Пример](../examples/embedding/graphics_textures/README.ru.md)
-
-Освободить живую текстуру, все грани/уровни и её логический бюджет. Токен не переиспользуется данным устройством.
-
-## Синтаксис
+[English](FVM_GRAPHICS_TEXTURE_DISPOSE.md) · [RGBA8 staging](GRAPHICS_TEXTURE.ru.md) · [Example](../examples/embedding/graphics_textures/README.ru.md)
 
 ```c
-#include <flashvm/graphics_texture.h>
-FVM_Result fvm_graphics_texture_dispose(FVM_GraphicsDevice *device,
-    FVM_GraphicsHandle handle);
+#include "flashvm/graphics_texture.h"
+FVM_Result fvm_graphics_texture_dispose(FVM_GraphicsDevice *device, FVM_GraphicsHandle handle);
 ```
 
-Библиотека: flashvm.
+Синхронно освободить живое хранилище и погасить токен. Чужой, обычный буфер, устаревший или потерянный handle: [FVM_INVALID_ARGUMENT](../include/flashvm/flashvm.h#L47). Не возвращает гостевой указатель или данные; повтор — недопустимый токен.
 
-## Параметры, владение и пределы
-
-- device: Заимствованное устройство владельца.
-- handle: Живой токен своей текстуры.
-
-Только поток владельца; не входить рекурсивно из callback провайдера. Нет асинхронных операций, GPU-текстуры или сетевого ожидания. Лимит логических данных общий с поверхностями/буферами.
-
-## Результат
-
-[`FVM_OK`](../include/flashvm/flashvm.h#L44) немедленно освобождает данные. [`FVM_INVALID_ARGUMENT`](../include/flashvm/flashvm.h#L47) для другого типа, чужого, истёкшего, потерянного токена или null device. Повторный dispose на нативном слое отклоняется. Потеря/удаление устройства освобождает остаток.
-
-## Пример
-
-```c
-FVM_Result result = fvm_graphics_texture_dispose(device, image);
-```
-
-[Реализация](../src/capi/graphics_texture.c) · [Устройство](GRAPHICS_DEVICE.ru.md).
+device и handle заимствованы; вызывать только в потоке владельца живого устройства. [FVM_OK](../include/flashvm/flashvm.h#L44) означает успех. Срок жизни, пределы и доступность описаны в примере и общем договоре.
 
 <!-- source-links:start -->
 ## Исходники / Source declarations
@@ -42,8 +20,8 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `fvm_graphics_texture_dispose` | function | [include/flashvm/graphics_texture.h:102](../include/flashvm/graphics_texture.h#L102) |
-| `FVM_GraphicsDevice` | struct | [src/capi/graphics_device_internal.h:35](../src/capi/graphics_device_internal.h#L35) |
+| `fvm_graphics_texture_dispose` | function | [include/flashvm/graphics_texture.h:89](../include/flashvm/graphics_texture.h#L89) |
+| `FVM_GraphicsDevice` | struct | [src/capi/graphics_device_internal.h:32](../src/capi/graphics_device_internal.h#L32) |
 | `FVM_GraphicsHandle` | struct | [include/flashvm/graphics_device.h:23](../include/flashvm/graphics_device.h#L23) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |

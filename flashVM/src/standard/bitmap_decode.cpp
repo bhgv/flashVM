@@ -4,6 +4,7 @@
  */
 #include "bitmap_decode.hpp"
 #include "bitmap_state.hpp"
+#include "flashvm/binary_text.h"
 #include "../capi/swf_image_internal.h"
 #include "../capi/swf_jpeg_internal.h"
 #include <cstdlib>
@@ -31,68 +32,24 @@ struct Image
 };
 
 
-/* EN: Map one base64 byte to its sextet, or -1 for an invalid byte.
- * RU: Преобразовать байт base64 в шесть бит либо вернуть -1. */
-int sextet(unsigned char value)
-{
-    if (value >= 'A' && value <= 'Z')
-    {
-        return value - 'A';
-    }
-    if (value >= 'a' && value <= 'z')
-    {
-        return value - 'a' + 26;
-    }
-    if (value >= '0' && value <= '9')
-    {
-        return value - '0' + 52;
-    }
-    if (value == '+')
-    {
-        return 62;
-    }
-    if (value == '/')
-    {
-        return 63;
-    }
-    return -1;
-}
-
-
-/* EN: Decode exactly one bounded canonical base64 string into private bytes.
- * RU: Декодировать одну ограниченную каноническую строку base64 в частный буфер. */
+/* EN: Validate the borrowed counted base64 text with the common codec;
+ * allocate only the exact decoded size within the existing image budget.
+ * Empty or malformed image input remains rejected, before any pixel decoding.
+ * RU: Проверить заимствованный base64 общего кодека и выделить ровно
+ * декодированный размер в прежнем лимите изображений. Пустой и ошибочный
+ * ввод по-прежнему отклоняется до декодирования пикселей. */
 bool unpack(const char *text, size_t length, fvm_detail::vector<unsigned char> &out)
 {
-    if (!text || !length || length % 4 || length > (FVM_BITMAP_DECODE_INPUT_LIMIT + 2U) / 3U * 4U)
+    size_t size = 0;
+    if (!text || !length || length > (FVM_BITMAP_DECODE_INPUT_LIMIT + 2U) / 3U * 4U ||
+        fvm_binary_text_decode(FVM_BINARY_TEXT_BASE64, text, length, 0, 0, &size) != FVM_OK ||
+        size > FVM_BITMAP_DECODE_INPUT_LIMIT)
     {
         return false;
     }
-    out.reserve(length / 4 * 3);
-    for (size_t offset = 0; offset < length; offset += 4)
-    {
-        int a = sextet(text[offset]);
-        int b = sextet(text[offset + 1]);
-        bool pad_c = text[offset + 2] == '=';
-        bool pad_d = text[offset + 3] == '=';
-        int c = pad_c ? 0 : sextet(text[offset + 2]);
-        int d = pad_d ? 0 : sextet(text[offset + 3]);
-        if (a < 0 || b < 0 || c < 0 || d < 0 ||
-            ((pad_c || pad_d) && offset + 4 != length) ||
-            (pad_c && (!pad_d || (b & 15))) || (pad_d && (c & 3)))
-        {
-            return false;
-        }
-        out.push_back((unsigned char)((a << 2) | (b >> 4)));
-        if (!pad_c)
-        {
-            out.push_back((unsigned char)((b << 4) | (c >> 2)));
-        }
-        if (!pad_d)
-        {
-            out.push_back((unsigned char)((c << 6) | d));
-        }
-    }
-    return out.size() <= FVM_BITMAP_DECODE_INPUT_LIMIT;
+    out.resize(size);
+    return fvm_binary_text_decode(FVM_BINARY_TEXT_BASE64, text, length,
+        out.begin(), out.size(), &size) == FVM_OK;
 }
 
 

@@ -4,22 +4,17 @@
 
 [English](SWF13_3D_PROGRESS.md) · [Роадмап R01–R55](SWF13_3D_ROADMAP.ru.md)
 
-## 0.2683 — R14 · Буферы AS3 и нативные текстуры
+## 0.2685 — R53 · Общий бинарно-текстовый кодек
 
-### Нативные mip-уровни и грани куба
+[API](BINARY_TEXT.ru.md) · [Туториал C90](../examples/embedding/binary_text/README.ru.md). Без выделений, проверенные Base64 и hex с запросом длины, прежнее расширение decodeImage переиспользует кодек. Методы ByteArray AIR 51, версия профиля и SDK-эталоны открыты; R14 продолжает отдельная серия.
 
-[API](GRAPHICS_TEXTURE.ru.md) · [Пример C90](../examples/embedding/graphics_textures/README.ru.md).
-Плотные RGBA8 2D/куб поверх общего C ABI: явные mip, face-major,
-строки с padding, атомарное копирование, лимиты и освобождение.
-Нет Texture/CubeTexture AS3, семплирования, ATF или физического GPU.
+## 0.2684 — R14 · Хранилище текстур RGBA8
 
-### Управляемые буферы геометрии Stage3D
+[Хранилище текстур RGBA8](GRAPHICS_TEXTURE.ru.md). Общее staging-хранилище RGBA8, 2D/cube, полная или частичная mip-цепочка, точная загрузка уровней, лимиты и раздельные типы токенов. Гостевые Texture/BitmapData/ByteArray, ATF и GPU остаются открытыми.
 
-[API](AVM2_STAGE3D_BUFFERS.ru.md) · [Туториал](../examples/actionscript/swf13_stage3d_buffers/README.ru.md).
-Фабрики FP11.0, загрузки Vector и ByteArray через C-реестр; управляемая
-связь с контекстом и нативные ссылки идентичности, dispose/GC, отказ
-старому контексту. Учёт нативных ресурсов и ASC-тесты интерпретатора/JIT;
-текстуры, программы, draw и проверки физических провайдеров открыты.
+## 0.2683 — R14 · Буферы геометрии AS3
+
+[Буферы геометрии AS3](AVM2_STAGE3D_BUFFERS.ru.md). Управляемые VertexBuffer3D и IndexBuffer3D, загрузка Vector/ByteArray, проверки диапазонов, бюджет, dispose и безопасная запись владения для GC. Повторное создание Context3D не оживляет старые буферы. Текстуры, AGAL и draw остаются открытыми.
 
 ## 0.2681 — R14 · Типизированная разметка буферов геометрии
 

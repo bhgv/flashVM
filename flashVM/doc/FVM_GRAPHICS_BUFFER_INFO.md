@@ -37,8 +37,6 @@ result = fvm_graphics_buffer_info(device, vertex, &layout);
 
 [Legacy byte buffers](FVM_GRAPHICS_BUFFER_CREATE.md) · [Layout](FVM_GRAPHICS_BUFFER_INFO.md) · [Element upload](FVM_GRAPHICS_BUFFER_UPLOAD_ELEMENTS.md) · [Implementation](../src/capi/graphics_buffer_typed.c).
 
-[Texture tokens](GRAPHICS_TEXTURE.md) reject this query; use [texture info](FVM_GRAPHICS_TEXTURE_INFO.md) instead.
-
 <!-- source-links:start -->
 ## Исходники / Source declarations
 
@@ -50,7 +48,7 @@ Source line links describe the current checkout, including in historical notes.
 | --- | --- | --- |
 | `fvm_graphics_buffer_info` | function | [include/flashvm/graphics_buffer.h:55](../include/flashvm/graphics_buffer.h#L55) |
 | `FVM_GraphicsBufferInfo` | struct | [include/flashvm/graphics_buffer.h:28](../include/flashvm/graphics_buffer.h#L28) |
-| `FVM_GraphicsDevice` | struct | [src/capi/graphics_device_internal.h:35](../src/capi/graphics_device_internal.h#L35) |
+| `FVM_GraphicsDevice` | struct | [src/capi/graphics_device_internal.h:32](../src/capi/graphics_device_internal.h#L32) |
 | `FVM_GraphicsHandle` | struct | [include/flashvm/graphics_device.h:23](../include/flashvm/graphics_device.h#L23) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |

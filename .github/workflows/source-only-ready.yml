@@ -1,7 +1,7 @@
 # Copyright (c) 2026 bhgv
 # EN: Verify R13 Stage3D and earlier graphics/AVM2 regressions on x86-64 and ARM64.
 # RU: Проверить Stage3D R13 и прежние регрессии графики/AVM2 на x86-64 и ARM64.
-name: R14 AS3 geometry, texture storage and raster queue
+name: R53 binary text and R14 regression
 on:
     push:
         branches: [source-only-v02572-prep]
@@ -25,11 +25,11 @@ jobs:
               id: candidate
               run: |
                   set -eu
-                  base=1e8e1d713c9f649d270e6307f083264d3cd4532c
+                  base=44625bfecb268d6f9299b6177cad8556385feba5
                   git fetch --no-tags --depth=1 https://github.com/bhgv/flashVM.git "$base"
                   git rm .github/workflows/source-only-ready.yml
                   git diff --cached "$base" --check
-                  test "$(cat flashVM/VERSION.txt)" = 0.2683
+                  test "$(cat flashVM/VERSION.txt)" = 0.2685
                   python3 tools/test_source_only.py
                   python3 tools/check_source_only.py
                   if ! python3 flashVM/scripts/link_documentation_sources.py --check; then
@@ -38,7 +38,7 @@ jobs:
                       git diff -- flashVM/doc flashVM/examples flashVM/README.md flashVM/README.ru.md
                       exit 1
                   fi
-                  test "$(git write-tree)" = e36fdccd7ee959c43fd1e7260961ce5dc34c445a
+                  test "$(git write-tree)" = ac215a210ec25624d2ab2fadeb71c730affdb9cd
                   echo "tree=$(git write-tree)" >> "$GITHUB_OUTPUT"
                   sudo apt-get update
                   sudo apt-get install -y build-essential python3-fonttools python3-pil default-jre-headless ninja-build liblzma-dev
@@ -57,22 +57,23 @@ jobs:
                   make -j4
                   echo "CMAKE=$PWD/bin/cmake" >> "$GITHUB_ENV"
                   echo "CTEST=$PWD/bin/ctest" >> "$GITHUB_ENV"
-            - name: Test R14 AS3 buffers, Stage3D and earlier AVM2 APIs in both engines
+            - name: Test R53 shared codec, native image extension and earlier APIs
               run: |
                   set -euo pipefail
                   root="$PWD"
                   "$CMAKE" --version | grep -Fx 'cmake version 3.10.3'
                   asc_dir="$root/flashVM/tests/fixtures/avm2/swf10"
                   ruffle=$(PYTHONPATH="$asc_dir" python3 -c 'from prepare_asc import prepare; print(prepare(None))')
+                  sed 's/^NO_IMAGE_CODECS$/IMAGE_CODECS/' "$root/flashVM/cmake/profiles/minimal-jit.defs" > "$RUNNER_TEMP/codec.defs"
                   mkdir "$RUNNER_TEMP/minimal"
                   cd "$RUNNER_TEMP/minimal"
                   "$CMAKE" -G Ninja "$root/flashVM" -DCMAKE_BUILD_TYPE=Release \
-                      -DFVM_DEFS_FILE="$root/flashVM/cmake/profiles/minimal-jit.defs" \
+                      -DFVM_DEFS_FILE="$RUNNER_TEMP/codec.defs" \
                       -DFVM_ENABLE_STYXRPC=OFF -DFVM_BUILD_DESKTOP_FRONTEND=OFF \
                       -DFVM_BUILD_TESTS=ON -DFVM_BUILD_EXAMPLES=ON -DFVM_RUFFLE_ASC_ROOT="$ruffle" \
                       -DFVM_TEST_ZWS_MARKERLESS=ON
-                  printf '#include "flashvm/avm2_net_stream.h"\n#include "flashvm/gc.h"\n#include "flashvm/graphics_device.h"\n#include "flashvm/stage3d.h"\n#include "flashvm/graphics_buffer.h"\n#include "flashvm/graphics_texture.h"\n' | cc -std=c90 -pedantic-errors -I"$root/flashVM/include" -x c -fsyntax-only -
-                  for target in flashvm_tests_avm2_stage3d_buffers flashvm_tests_avm2_stage3d flashvm_tests_graphics_device flashvm_examples_embedding_graphics_device_main flashvm_examples_embedding_graphics_buffers_main flashvm_examples_embedding_graphics_textures_main flashvm_tests_async_render_jobs flashvm_tests_avm2_timeline_paths flashvm_tests_gc_modes flashvm_tests_gc_background flashvm_tests_gc_native_reentry flashvm_tests_avm2_background_gc flashvm_tests_avm2_gc_hint flashvm_tests_avm2_net_stream_dispose flashvm_tests_avm2_remove_children flashvm_tests_avm2_container_versions flashvm_tests_avm2_api_profiles flashvm_tests_avm2_display_events flashvm_tests_avm2_zws flashvm_tests_avm2_output_progress; do
+                  printf '#include "flashvm/avm2_net_stream.h"\n#include "flashvm/gc.h"\n#include "flashvm/graphics_device.h"\n#include "flashvm/stage3d.h"\n#include "flashvm/graphics_buffer.h"\n#include "flashvm/graphics_texture.h"\n#include "flashvm/binary_text.h"\n' | cc -std=c90 -pedantic-errors -I"$root/flashVM/include" -x c -fsyntax-only -
+                  for target in flashvm_tests_binary_text flashvm_tests_image_codecs_binary_text flashvm_examples_embedding_binary_text_main flashvm_tests_avm2_stage3d flashvm_tests_graphics_device flashvm_examples_embedding_graphics_device_main flashvm_examples_embedding_graphics_buffers_main flashvm_examples_embedding_graphics_textures_main flashvm_tests_async_render_jobs flashvm_tests_avm2_timeline_paths flashvm_tests_gc_modes flashvm_tests_gc_background flashvm_tests_gc_native_reentry flashvm_tests_avm2_background_gc flashvm_tests_avm2_gc_hint flashvm_tests_avm2_net_stream_dispose flashvm_tests_avm2_remove_children flashvm_tests_avm2_container_versions flashvm_tests_avm2_api_profiles flashvm_tests_avm2_display_events flashvm_tests_avm2_zws flashvm_tests_avm2_output_progress; do
                       "$CMAKE" --build . --target "$target" -- -j4
                   done
                   ./flashvm_examples_embedding_graphics_device_main | tee "$RUNNER_TEMP/graphics-example.log"
@@ -84,18 +85,23 @@ jobs:
                   grep -Fx 'index 3, 6 bytes' "$RUNNER_TEMP/buffers-example.log"
                   grep -Fx 'disposed: 0 bytes' "$RUNNER_TEMP/buffers-example.log"
                   ./flashvm_examples_embedding_graphics_textures_main | tee "$RUNNER_TEMP/textures-example.log"
-                  grep -Fx '2D 3x2 levels=2 bytes=28' "$RUNNER_TEMP/textures-example.log"
-                  grep -Fx 'cube face=5 mip=1 offset=116 bytes=4' "$RUNNER_TEMP/textures-example.log"
-                  grep -Fx 'owned 148 bytes' "$RUNNER_TEMP/textures-example.log"
-                  grep -Fx 'disposed: 0 bytes' "$RUNNER_TEMP/textures-example.log"
-                  "$CTEST" -V -j3 -R '^flashvm_tests_(async_render_jobs|graphics_device|gc_modes|gc_background|gc_native_reentry|avm2_(stage3d_buffers|stage3d|timeline_paths|background_gc|gc_hint|net_stream_dispose|remove_children|container_versions|api_profiles|display_events|zws|output_progress))$' | tee "$RUNNER_TEMP/native-tests.log"
-                  grep -F '100% tests passed, 0 tests failed out of 17' "$RUNNER_TEMP/native-tests.log"
+                  grep -Fx '6 faces, 2 levels, 120 bytes; last mip offset 116' "$RUNNER_TEMP/textures-example.log"
+                  ./flashvm_examples_embedding_binary_text_main | tee "$RUNNER_TEMP/binary-example.log"
+                  grep -Fx 'Base64: AEH/' "$RUNNER_TEMP/binary-example.log"
+                  grep -Fx 'Hex: 0041FF' "$RUNNER_TEMP/binary-example.log"
+                  grep -Fx 'Restored: 3 bytes' "$RUNNER_TEMP/binary-example.log"
+                  "$CTEST" -V -j3 -R '^flashvm_tests_(binary_text|image_codecs_binary_text|async_render_jobs|graphics_device|gc_modes|gc_background|gc_native_reentry|avm2_(stage3d|timeline_paths|background_gc|gc_hint|net_stream_dispose|remove_children|container_versions|api_profiles|display_events|zws|output_progress))$' | tee "$RUNNER_TEMP/native-tests.log"
+                  grep -F '100% tests passed, 0 tests failed out of 18' "$RUNNER_TEMP/native-tests.log"
                   grep -F 'GraphicsDevice CPU RGBA8, ownership, budget and loss: PASS' "$RUNNER_TEMP/native-tests.log"
                   grep -F 'GraphicsDevice independent provider rollback and lifecycle: PASS' "$RUNNER_TEMP/native-tests.log"
                   grep -F 'GraphicsDevice command validation, partial prefix and CPU dispatch: PASS' "$RUNNER_TEMP/native-tests.log"
                   grep -F 'GraphicsDevice pipeline extension, rollback and old ABI: PASS' "$RUNNER_TEMP/native-tests.log"
                   grep -F 'GraphicsDevice R14 typed geometry buffers, snapshots and bounds: PASS' "$RUNNER_TEMP/native-tests.log"
-                  grep -F 'GraphicsDevice R14 texture chains, padded snapshots and cube faces: PASS' "$RUNNER_TEMP/native-tests.log"
+                  grep -F 'GraphicsDevice R14 texture staging mip/cube layout, bytes and tokens: PASS' "$RUNNER_TEMP/native-tests.log"
+                  grep -F 'GraphicsDevice texture staging independent mock: PASS' "$RUNNER_TEMP/native-tests.log"
+                  grep -F 'BinaryText RFC vectors, all byte values, bounds and rollback: PASS' "$RUNNER_TEMP/native-tests.log"
+                  grep -F 'BitmapData binary text engine 1: PASS native=0 fallback=0' "$RUNNER_TEMP/native-tests.log"
+                  grep -E 'BitmapData binary text engine 2: PASS native=[1-9][0-9]* fallback=0' "$RUNNER_TEMP/native-tests.log"
                   test "$(grep -c 'TimelinePath SWF .*: PASS native=' "$RUNNER_TEMP/native-tests.log")" = 56
                   test "$(grep -Ec 'TimelinePath SWF 13 profile (0|1100) engine 2: PASS native=[1-9]' "$RUNNER_TEMP/native-tests.log")" = 4
                   test "$(grep -c 'GCHint SWF .*: PASS native=' "$RUNNER_TEMP/native-tests.log")" = 56
@@ -112,6 +118,4 @@ jobs:
                   test "$(grep -c 'PASS liblzma strict markerless stream' "$RUNNER_TEMP/native-tests.log")" = 4
                   test "$(grep -c 'Stage3D SWF .*: PASS native=' "$RUNNER_TEMP/native-tests.log")" = 56
                   test "$(grep -Ec 'Stage3D SWF 13 profile (0|1100) engine 2: PASS native=[1-9]' "$RUNNER_TEMP/native-tests.log")" = 4
-                  test "$(grep -c 'Stage3DBuffers SWF .*: PASS native=' "$RUNNER_TEMP/native-tests.log")" = 56
-                  test "$(grep -Ec 'Stage3DBuffers SWF 13 profile (0|1100) engine 2: PASS native=[1-9]' "$RUNNER_TEMP/native-tests.log")" = 4
                   if grep -Eq 'Not Run|Skipped' "$RUNNER_TEMP/native-tests.log"; then exit 1; fi

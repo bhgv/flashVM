@@ -5,6 +5,7 @@
 #include "flashvm/graphics_device.h"
 #include "flashvm/graphics_buffer.h"
 #include "flashvm/graphics_texture.h"
+#include "../src/capi/graphics_device_internal.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -109,9 +110,7 @@ static int test_cpu(void)
  * RU: Независимый mock без CPU-провайдера; использовать фиксированные байты. */
 typedef struct MockDevice
 {
-    unsigned char bytes[128]; /* One bounded provider buffer / Один буфер. */
-    size_t used;              /* Exact allocation length / Размер выделения. */
-    unsigned int uploads;     /* Callback attempts / Попытки загрузки. */
+    unsigned char bytes[16]; /* One fixed provider buffer / Один буфер. */
     int allocated;           /* Live flag / Флаг жизни. */
     int fail;                /* Inject method failure / Внедрить ошибку. */
     int fail_present;        /* Fail only present / Отказ только present. */
@@ -186,7 +185,6 @@ static FVM_Result mock_buffer_create(void *state, size_t bytes, void **out)
     }
     memset(mock->bytes, 0, sizeof(mock->bytes));
     mock->allocated = 1;
-    mock->used = bytes;
     ++mock->creates;
     *out = mock->bytes;
     return FVM_OK;
@@ -199,9 +197,7 @@ static FVM_Result mock_buffer_upload(void *state, void *buffer, size_t offset,
     const void *data, size_t bytes)
 {
     MockDevice *mock = (MockDevice *)state;
-    ++mock->uploads;
-    if (mock->fail || buffer != mock->bytes || !mock->allocated ||
-        offset > mock->used || bytes > mock->used - offset)
+    if (mock->fail || buffer != mock->bytes || !mock->allocated)
     {
         return FVM_ERROR;
     }
@@ -220,7 +216,6 @@ static void mock_buffer_dispose(void *state, void *buffer)
         mock->order_error = 1;
     }
     mock->allocated = 0;
-    mock->used = 0;
     ++mock->releases;
 }
 
@@ -430,5 +425,5 @@ static int test_submit(void)
  * RU: Проверить оба провайдера; при ошибке ненулевой статус процесса. */
 int main(void)
 {
-    return test_cpu() && test_mock() && test_submit() && test_pipeline() && test_typed_buffers() && test_textures() ? EXIT_SUCCESS : EXIT_FAILURE;
+    return test_cpu() && test_mock() && test_submit() && test_pipeline() && test_typed_buffers() && test_texture_cpu() && test_texture_mock() ? EXIT_SUCCESS : EXIT_FAILURE;
 }
