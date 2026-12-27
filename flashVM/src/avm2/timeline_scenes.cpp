@@ -4,7 +4,7 @@
  */
 #include "timeline_scenes.hpp"
 #include "caller_api_level.hpp"
-#include "host_bindings.hpp"
+#include "graphics.hpp"
 #include "flashvm/movieclip.h"
 #include "frame_phases.hpp"
 #include "loader_state.hpp"
