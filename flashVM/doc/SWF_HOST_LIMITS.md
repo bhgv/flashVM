@@ -279,6 +279,7 @@ Use a stable ID, series/commit or run, date, exact attempted operation, observed
 | L196 / 0.2651 | FP10.2-gated typed StageVideo events; initial and changed owner-plane availability on Stage before render broadcast. | Nonzero plane count, not hardware detection; guest StageVideo and automatic renderState remain open. [API](AVM2_STAGE_VIDEO_EVENTS.md). |
 | L197 / 0.2654 | FP10.2 Stage.stageVideos and managed StageVideo handles; copied viewport, depth, presented dimensions, NetStream attachment; desktop/offscreen one CPU plane, embedding explicit. | 0–4 logical planes; retired identities reject access. Automatic renderState, camera, pan/zoom, negotiated colors, hardware and historical equivalence remain open. Local SWF 10–12 and decoded/composite tests, SDL dummy/offscreen. [API](AVM2_STAGE_VIDEO.md). |
 | L198 / 0.2655 | Cached StageVideo handles receive typed initial/changed renderState on owner render preparation, after Stage availability. | Local software snapshot readiness, unavailable otherwise, null colorSpace; no hardware claim. No callbacks from source attach or decoding. [Contract](AVM2_STAGE_VIDEO_EVENTS.md). |
+| L199 / 0.2656 | StageVideo pan/zoom Point snapshots and independent normalized source crop through C89 and CPU compositor; colorSpaces read-only typed empty snapshot. | Range checks [-1,1]/[1,8], raw source unchanged, no negotiated color-space or hardware claim. Existing public placement/info ABI unchanged. [API](AVM2_STAGE_VIDEO.md). |
 
 <!-- source-links:start -->
 ## Исходники / Source declarations

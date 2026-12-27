@@ -10,6 +10,7 @@ package
     import flash.events.StageVideoAvailabilityEvent;
     import flash.events.StageVideoEvent;
     import flash.geom.Rectangle;
+    import flash.geom.Point;
     import flash.media.StageVideo;
     import flash.net.NetConnection;
     import flash.net.NetStream;
@@ -67,6 +68,7 @@ package
             var actual:Rectangle = first.viewPort;
             trace("view", actual.x, actual.y, actual.width, actual.height, first.depth,
                 first.videoWidth, first.videoHeight, rejected, readonly);
+            verifySampling();
             var connection:NetConnection = new NetConnection();
             connection.connect(null);
             stream = new NetStream(connection);
@@ -83,6 +85,65 @@ package
             addEventListener(Event.RENDER, onRender);
             // EN: Wait for a software frame before starting the render-phase exercise.
             // RU: Дождаться программного кадра до проверки фаз render.
+        }
+
+
+        // EN: Read copied Points, set a crop, and verify atomic range/type rejection.
+        // RU: Читать копии Point, задать crop, проверить атомарность ошибок диапазона/типа.
+        private function verifySampling():void
+        {
+            var initialPan:Point = first.pan;
+            var initialZoom:Point = first.zoom;
+            var pan:Point = new Point(-0.5, 0.25);
+            var zoom:Point = new Point(2, 3);
+            first.pan = pan;
+            first.zoom = zoom;
+            pan.x = 1;
+            zoom.y = 8;
+            var panCopy:Point = first.pan;
+            panCopy.x = 0;
+            var panRejected:Boolean = false;
+            var zoomRejected:Boolean = false;
+            var typeRejected:Boolean = false;
+            var colorReadonly:Boolean = false;
+            try
+            {
+                first.pan = new Point(1, -2);
+            }
+            catch (badPan:RangeError)
+            {
+                panRejected = true;
+            }
+            try
+            {
+                first.zoom = new Point(4, NaN);
+            }
+            catch (badZoom:RangeError)
+            {
+                zoomRejected = true;
+            }
+            try
+            {
+                first.pan = new Rectangle();
+            }
+            catch (badType:TypeError)
+            {
+                typeRejected = true;
+            }
+            var spaces:Vector.<String> = first.colorSpaces;
+            spaces.fixed = false;
+            spaces.push("not-a-capability");
+            try
+            {
+                first.colorSpaces = spaces;
+            }
+            catch (badColor:ReferenceError)
+            {
+                colorReadonly = true;
+            }
+            trace("sampling", initialPan.x, initialPan.y, initialZoom.x, initialZoom.y,
+                first.pan.x, first.pan.y, first.zoom.x, first.zoom.y, panRejected,
+                zoomRejected, typeRejected, colorReadonly, first.colorSpaces.length === 0);
         }
 
 
@@ -160,7 +221,9 @@ package
             }
             else if (phase === 4)
             {
-                trace("again", planes.length, planes[0] !== first, stale(first));
+                var latest:* = planes[0];
+                trace("again", planes.length, latest !== first, stale(first),
+                    latest.pan.x, latest.pan.y, latest.zoom.x, latest.zoom.y);
                 return;
             }
             stage.invalidate();

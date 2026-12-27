@@ -37,8 +37,12 @@ void FVM_StageVideoSource::clear(FVM_Result result)
 
 
 /* EN/RU: See stage_video.hpp. / См. stage_video.hpp. */
-FVM_StageVideoPlane::FVM_StageVideoPlane() : placement(), revision(0), source(-1)
+FVM_StageVideoPlane::FVM_StageVideoPlane() : placement(), sampling(), revision(0), source(-1)
 {
+    sampling.pan_x = FVM_STAGE_VIDEO_PAN_CENTER;
+    sampling.pan_y = FVM_STAGE_VIDEO_PAN_CENTER;
+    sampling.zoom_x = FVM_STAGE_VIDEO_ZOOM_MIN;
+    sampling.zoom_y = FVM_STAGE_VIDEO_ZOOM_MIN;
 }
 
 

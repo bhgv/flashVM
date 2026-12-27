@@ -19,7 +19,7 @@ FVM_Result fvm_stage_video_composite(FVM_Context *context,
 | Аргумент | Контракт |
 | --- | --- |
 | context | Заимствованный живой контекст в потоке владельца вне GC и завершения. |
-| dst | Растр RGBA8 с прямой альфой, принадлежит вызывающему; pixels не null, обе стороны 1..[FVM_STAGE_VIDEO_MAX_RASTER_SIDE](../include/flashvm/stage_video.h#L93) (4096), stride ≥ width × 4 байт, stride × height помещается в size_t. Padding не записывается. Вызывающий обеспечивает память для каждой строки, без перекрытия с собственными буферами VM. |
+| dst | Растр RGBA8 с прямой альфой, принадлежит вызывающему; pixels не null, обе стороны 1..[FVM_STAGE_VIDEO_MAX_RASTER_SIDE](../include/flashvm/stage_video.h#L127) (4096), stride ≥ width × 4 байт, stride × height помещается в size_t. Padding не записывается. Вызывающий обеспечивает память для каждой строки, без перекрытия с собственными буферами VM. |
 | view | Заимствованная конечная обратимая аффинная матрица из логических пикселей сцены в пиксели растра; масштаб, перенос, поворот и скос. |
 
 ## Результаты и семантика
@@ -43,6 +43,10 @@ Source-over с прямой альфой и ближайшая выборка п
 от графического SDK и не создаёт аппаратных плоскостей. Он не меняет
 обычный BitmapData.draw и detached render recordings. Новых файловых,
 сетевых разрешений и доступа к устройствам не даётся.
+
+Источник дополнительно выбирается по сохранённому [pan/zoom](FVM_STAGE_VIDEO_SET_SAMPLING.ru.md):
+нормированный интервал 1/zoom и начало (1-интервал) × (pan+1)/2. Прямоугольник
+назначения и отсечение не меняются; исходный кадр не обрезается в памяти.
 
 ## Последовательность кадра
 
@@ -76,6 +80,6 @@ Source line links describe the current checkout, including in historical notes.
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
 | `FVM_RasterSurface` | struct | [include/flashvm/raster.h:16](../include/flashvm/raster.h#L16) |
 | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |
-| `fvm_stage_video_composite` | function | [include/flashvm/stage_video.h:108](../include/flashvm/stage_video.h#L108) |
-| `FVM_STAGE_VIDEO_MAX_RASTER_SIDE` | macro / define | [include/flashvm/stage_video.h:93](../include/flashvm/stage_video.h#L93) |
+| `fvm_stage_video_composite` | function | [include/flashvm/stage_video.h:142](../include/flashvm/stage_video.h#L142) |
+| `FVM_STAGE_VIDEO_MAX_RASTER_SIDE` | macro / define | [include/flashvm/stage_video.h:127](../include/flashvm/stage_video.h#L127) |
 <!-- source-links:end -->

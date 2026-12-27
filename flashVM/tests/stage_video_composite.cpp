@@ -8,6 +8,7 @@
 #include "swf_scene.cpp"
 #include "../src/standard/connection/net_stream.hpp"
 #include "flashvm/stage_video.h"
+#include "flashvm/stage.h"
 #include "flashvm/swf.h"
 #include <cfloat>
 #include <limits>
@@ -189,6 +190,123 @@ void verify_layers(FVM_Context *context)
     pixel(pixels, 3, 3, 255, 0, 0);
 #endif
 }
+
+/* EN: Paint a known 4x4 source with independent axes, pan edges, zoom limits
+ * and rotation. Verify failed and unchanged writes are atomic.
+ * RU: Рисовать известный источник 4x4 с независимыми осями, краями pan,
+ * границами zoom и поворотом. Проверить атомарность ошибочных записей. */
+void verify_sampling(FVM_Context *context, FVM_Object *stream)
+{
+    FVM_NetStreamState *native = fvm_net::state(context, stream);
+    CHECK(native);
+    native->media.width = 4;
+    native->media.height = 4;
+    native->media.pixels.resize(4U * 4U * 4U);
+    for (unsigned int y = 0; y < 4U; ++y)
+    {
+        for (unsigned int x = 0; x < 4U; ++x)
+        {
+            unsigned char *p = native->media.pixels.begin() + (y * 4U + x) * 4U;
+            p[0] = static_cast<unsigned char>(x * 50U);
+            p[1] = static_cast<unsigned char>(y * 50U);
+            p[2] = 17;
+            p[3] = 255;
+        }
+    }
+    fvm_stage_video_present(context, *native);
+    const FVM_StageVideoPlacement hidden = {0, 0, 0, 0, 0};
+    const FVM_StageVideoPlacement visible = {0, 0, 4, 4, 0};
+    CHECK(fvm_stage_video_place(context, 0, &hidden) == FVM_OK);
+    CHECK(fvm_stage_video_place(context, 1, &visible) == FVM_OK);
+    FVM_StageVideoSampling sampling;
+    CHECK(fvm_stage_video_get_sampling(context, 1, &sampling) == FVM_OK);
+    CHECK(sampling.pan_x == 0 && sampling.pan_y == 0 && sampling.zoom_x == 1 && sampling.zoom_y == 1);
+    FVM_StageVideoInfo before, after;
+    before.struct_size = sizeof(before);
+    after.struct_size = sizeof(after);
+    CHECK(fvm_stage_video_info(context, 1, &before) == FVM_OK);
+    int redraw = -1;
+    CHECK(fvm_stage_take_update(context, &redraw) == FVM_OK && redraw);
+    CHECK(fvm_stage_video_set_sampling(context, 1, &sampling) == FVM_OK);
+    CHECK(fvm_stage_get_update(context, &redraw) == FVM_OK && !redraw);
+    CHECK(fvm_stage_video_info(context, 1, &after) == FVM_OK && before.revision == after.revision);
+
+    unsigned char pixels[Stride * Height];
+    FVM_RasterSurface target = {pixels, Width, Height, Stride};
+    const FVM_Affine view = {1, 0, 0, 1, 0, 0};
+    prepare(pixels);
+    CHECK(fvm_stage_video_composite(context, &target, &view) == FVM_OK);
+    pixel(pixels, 0, 0, 0, 0, 17);
+    pixel(pixels, 3, 3, 150, 150, 17);
+    pixel(pixels, 4, 3, 0, 0, 0);
+    sampling.zoom_x = 2;
+    sampling.zoom_y = 2;
+    sampling.pan_x = -1;
+    sampling.pan_y = -1;
+    CHECK(fvm_stage_video_set_sampling(context, 1, &sampling) == FVM_OK);
+    CHECK(fvm_stage_get_update(context, &redraw) == FVM_OK && redraw);
+    CHECK(fvm_stage_video_info(context, 1, &after) == FVM_OK && before.revision != after.revision);
+    unsigned char raw[64];
+    CHECK(fvm_stage_video_copy(context, 1, before.revision, raw, sizeof(raw)) == FVM_NOT_FOUND);
+    CHECK(fvm_stage_video_copy(context, 1, after.revision, raw, sizeof(raw)) == FVM_OK &&
+          raw[0] == 0 && raw[60] == 150 && raw[61] == 150);
+    prepare(pixels);
+    CHECK(fvm_stage_video_composite(context, &target, &view) == FVM_OK);
+    pixel(pixels, 0, 0, 0, 0, 17);
+    pixel(pixels, 3, 3, 50, 50, 17);
+    sampling.pan_x = 1;
+    sampling.pan_y = 1;
+    CHECK(fvm_stage_video_set_sampling(context, 1, &sampling) == FVM_OK);
+    prepare(pixels);
+    CHECK(fvm_stage_video_composite(context, &target, &view) == FVM_OK);
+    pixel(pixels, 0, 0, 100, 100, 17);
+    pixel(pixels, 3, 3, 150, 150, 17);
+    sampling.pan_x = 0;
+    sampling.pan_y = 0;
+    CHECK(fvm_stage_video_set_sampling(context, 1, &sampling) == FVM_OK);
+    prepare(pixels);
+    CHECK(fvm_stage_video_composite(context, &target, &view) == FVM_OK);
+    pixel(pixels, 0, 0, 50, 50, 17);
+    pixel(pixels, 3, 3, 100, 100, 17);
+    sampling.pan_x = 1;
+    sampling.pan_y = -1;
+    sampling.zoom_x = 4;
+    sampling.zoom_y = 1;
+    CHECK(fvm_stage_video_set_sampling(context, 1, &sampling) == FVM_OK);
+    prepare(pixels);
+    CHECK(fvm_stage_video_composite(context, &target, &view) == FVM_OK);
+    pixel(pixels, 0, 0, 150, 0, 17);
+    pixel(pixels, 3, 3, 150, 150, 17);
+    const FVM_Affine rotated = {0, 1, -1, 0, 4, 0};
+    prepare(pixels);
+    CHECK(fvm_stage_video_composite(context, &target, &rotated) == FVM_OK);
+    pixel(pixels, 3, 0, 150, 0, 17);
+    pixel(pixels, 0, 3, 150, 150, 17);
+    pixel(pixels, 4, 0, 0, 0, 0);
+
+    CHECK(fvm_stage_video_info(context, 1, &before) == FVM_OK);
+    const FVM_StageVideoSampling invalids[] = {
+        {1.01, 0, 1, 1}, {0, -1.01, 1, 1}, {0, 0, 0.99, 1}, {0, 0, 1, 8.01},
+        {0, std::numeric_limits<double>::quiet_NaN(), 1, 1},
+        {0, 0, std::numeric_limits<double>::infinity(), 1}
+    };
+    CHECK(fvm_stage_take_update(context, &redraw) == FVM_OK && redraw);
+    for (size_t i = 0; i < sizeof(invalids) / sizeof(*invalids); ++i)
+    {
+        CHECK(fvm_stage_video_set_sampling(context, 1, &invalids[i]) == FVM_INVALID_ARGUMENT);
+    }
+    CHECK(fvm_stage_get_update(context, &redraw) == FVM_OK && !redraw);
+    CHECK(fvm_stage_video_info(context, 1, &after) == FVM_OK && before.revision == after.revision);
+    FVM_StageVideoSampling check;
+    CHECK(fvm_stage_video_get_sampling(context, 1, &check) == FVM_OK);
+    CHECK(check.pan_x == 1 && check.pan_y == -1 && check.zoom_x == 4 && check.zoom_y == 1);
+    CHECK(fvm_stage_video_get_sampling(context, 2, &check) == FVM_INVALID_ARGUMENT && check.zoom_x == 4);
+    CHECK(fvm_stage_video_configure(context, 1) == FVM_OK);
+    CHECK(fvm_stage_video_configure(context, 2) == FVM_OK);
+    CHECK(fvm_stage_video_get_sampling(context, 1, &check) == FVM_OK);
+    CHECK(check.pan_x == 0 && check.pan_y == 0 && check.zoom_x == 1 && check.zoom_y == 1);
+}
+
 }
 
 
@@ -218,9 +336,10 @@ int main()
     const unsigned char blue[] = {0, 0, 255, 255};
     const unsigned char front[] = {255, 0, 0, 128, 0, 255, 0, 255};
     source(context, connection, 0, 1, blue);
-    source(context, connection, 1, 2, front);
+    FVM_Object *front_stream = source(context, connection, 1, 2, front);
     CHECK(fvm_gc_collect(context, 0) == FVM_OK);
     verify_layers(context);
+    verify_sampling(context, front_stream);
     CHECK(fvm_stage_video_configure(context, 0) == FVM_OK);
     unsigned char pixels[Stride * Height], before[sizeof(pixels)];
     prepare(pixels);
@@ -231,6 +350,6 @@ int main()
     CHECK(!std::memcmp(pixels, before, sizeof(pixels)));
     fvm_context_destroy(context);
     fvm_runtime_destroy(runtime);
-    std::puts("PASS StageVideo affine composition, alpha, depth, clipping, display order and atomic rejection");
+    std::puts("PASS StageVideo affine composition, alpha, depth, clipping, display order, pan/zoom and atomic rejection");
     return EXIT_SUCCESS;
 }

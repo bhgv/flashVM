@@ -38,12 +38,14 @@ collection and resource release. None calls script or a platform renderer.
 | [fvm_stage_video_count](FVM_STAGE_VIDEO_COUNT.md) | Read count. |
 | [fvm_stage_video_attach](FVM_STAGE_VIDEO_ATTACH.md) | Bind or detach a same-context stream. |
 | [fvm_stage_video_place](FVM_STAGE_VIDEO_PLACE.md) | Set logical destination geometry. |
+| [fvm_stage_video_get_sampling](FVM_STAGE_VIDEO_GET_SAMPLING.md) | Copy source pan/zoom. |
+| [fvm_stage_video_set_sampling](FVM_STAGE_VIDEO_SET_SAMPLING.md) | Set source crop independent of placement. |
 | [fvm_stage_video_info](FVM_STAGE_VIDEO_INFO.md) | Read a copied descriptor, including frame error and revision. |
 | [fvm_stage_video_copy](FVM_STAGE_VIDEO_COPY.md) | Copy exact current-revision pixels to native host storage. |
 | [fvm_stage_video_composite](FVM_STAGE_VIDEO_COMPOSITE.md) | Composite on an existing raster before normal Stage display. |
 
 Host read flow: query the descriptor, skip detached/hidden/absent pictures,
-allocate a buffer of frame_bytes, then copy using its revision. Check every
+allocate a buffer of frame_bytes, then copy using its revision. Pan/zoom affects composition, not the raw source copy; changing sampling advances revision. Check every
 result. If the revision is stale, query again. The copy is a trusted host
 presentation API, not an AS3 pixel-extraction operation.
 
@@ -104,11 +106,13 @@ Source line links describe the current checkout, including in historical notes.
 | --- | --- | --- |
 | `FVM_ERROR` | enum constant | [include/flashvm/flashvm.h:45](../include/flashvm/flashvm.h#L45) |
 | `FVM_OUT_OF_MEMORY` | enum constant | [include/flashvm/flashvm.h:46](../include/flashvm/flashvm.h#L46) |
-| `fvm_stage_video_attach` | function | [include/flashvm/stage_video.h:64](../include/flashvm/stage_video.h#L64) |
-| `fvm_stage_video_composite` | function | [include/flashvm/stage_video.h:108](../include/flashvm/stage_video.h#L108) |
-| `fvm_stage_video_configure` | function | [include/flashvm/stage_video.h:50](../include/flashvm/stage_video.h#L50) |
-| `fvm_stage_video_copy` | function | [include/flashvm/stage_video.h:90](../include/flashvm/stage_video.h#L90) |
-| `fvm_stage_video_count` | function | [include/flashvm/stage_video.h:55](../include/flashvm/stage_video.h#L55) |
-| `fvm_stage_video_info` | function | [include/flashvm/stage_video.h:79](../include/flashvm/stage_video.h#L79) |
-| `fvm_stage_video_place` | function | [include/flashvm/stage_video.h:71](../include/flashvm/stage_video.h#L71) |
+| `fvm_stage_video_attach` | function | [include/flashvm/stage_video.h:82](../include/flashvm/stage_video.h#L82) |
+| `fvm_stage_video_composite` | function | [include/flashvm/stage_video.h:142](../include/flashvm/stage_video.h#L142) |
+| `fvm_stage_video_configure` | function | [include/flashvm/stage_video.h:68](../include/flashvm/stage_video.h#L68) |
+| `fvm_stage_video_copy` | function | [include/flashvm/stage_video.h:124](../include/flashvm/stage_video.h#L124) |
+| `fvm_stage_video_count` | function | [include/flashvm/stage_video.h:73](../include/flashvm/stage_video.h#L73) |
+| `fvm_stage_video_get_sampling` | function | [include/flashvm/stage_video.h:97](../include/flashvm/stage_video.h#L97) |
+| `fvm_stage_video_info` | function | [include/flashvm/stage_video.h:113](../include/flashvm/stage_video.h#L113) |
+| `fvm_stage_video_place` | function | [include/flashvm/stage_video.h:89](../include/flashvm/stage_video.h#L89) |
+| `fvm_stage_video_set_sampling` | function | [include/flashvm/stage_video.h:105](../include/flashvm/stage_video.h#L105) |
 <!-- source-links:end -->

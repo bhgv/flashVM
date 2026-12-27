@@ -13,7 +13,7 @@ ctest -R '^flashvm_tests_avm2_stage_video_objects(_swf10|_swf12)?$' -V
 The owner initially configures two planes. The movie obtains a typed vector,
 retains the two identities, copies a Rectangle into viewPort and modifies
 the original Rectangle and the getter's copy to prove independence. A
-negative extent and a write to videoWidth are rejected. The movie binds a
+negative extent and a write to videoWidth are rejected. The movie also checks default pan/zoom, copied Points, independent axes, range/NaN/type rejection and an independent empty colorSpaces vector. The movie binds a
 local NetStream to the first plane and asks for clip.flv; the runner supplies
 an original compressed red ScreenVideo frame, checks native source dimensions,
 pixel data and CPU composition at the destination (3,4). The remaining

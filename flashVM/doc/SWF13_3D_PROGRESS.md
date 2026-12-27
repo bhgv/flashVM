@@ -4,6 +4,26 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2656 — R10 · Source pan/zoom and colorSpace discovery boundary
+
+[AS3 API](AVM2_STAGE_VIDEO.md#source-sampling) · [C89 source sampling](FVM_STAGE_VIDEO_SET_SAMPLING.md).
+Independent pan and zoom axes are copied through the public host API and
+the AVM2 Point properties. Nearest sampling selects the normalized crop
+under the same viewport, including affine mapping; raw RGBA copies and
+dimensions stay intact. Changes advance revision; invalid or repeated
+values do not. Retirement/reset restores default sampling. colorSpaces
+is a fresh typed empty vector for this unnegotiated CPU path, not a claim
+of BT.601/BT.709 support.
+
+Linux x86-64, NO_MEDIA + AGG: 13/13 selected CTest passed, including AS3
+SWF 10 rejection and SWF 11–12 with both engines and ASC modes; distinct CPU
+source pixels, axis crop, rotation, raw copy/revision, rollback and desktop
+capture. Strict C90 tutorial compiled and ran. StageVideo object JIT runs:
+39 native entries, zero fallbacks. No physical devices tested.
+
+R10 remains open: camera, negotiated color metadata, enhanced microphone/AEC,
+hardware presentation and historical compatibility.
+
 ## 0.2655 — R10 · Owner-bound StageVideo renderState
 
 [Contract and AS3 source](AVM2_STAGE_VIDEO_EVENTS.md#owner-renderstate-delivery).

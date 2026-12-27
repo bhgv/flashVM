@@ -68,14 +68,17 @@ enum VideoProperty
     ViewPort, /* EN: Copied destination rectangle. RU: Копия области вывода. */
     Depth, /* EN: Compositor ordering. RU: Порядок композиции. */
     VideoWidth, /* EN: Current source width. RU: Ширина источника. */
-    VideoHeight /* EN: Current source height. RU: Высота источника. */
+    VideoHeight, /* EN: Current source height. RU: Высота источника. */
+    Pan, /* EN: Source crop offset. RU: Смещение области источника. */
+    Zoom, /* EN: Source crop scale. RU: Масштаб области источника. */
+    ColorSpaces /* EN: Reported presentation color spaces. RU: Заявленные цветовые пространства. */
 };
 
 
 /* EN: Return the exact admitted member for name. / RU: Вернуть точное допустимое поле name. */
 VideoProperty property(const FVM_Value &name)
 {
-    const char *const names[] = {"viewPort", "depth", "videoWidth", "videoHeight"};
+    const char *const names[] = {"viewPort", "depth", "videoWidth", "videoHeight", "pan", "zoom", "colorSpaces"};
     for (size_t i = 0; i < sizeof(names) / sizeof(*names); ++i)
     {
         if (core_name(name, names[i]))
@@ -126,6 +129,22 @@ FVM_Result copy_viewport(FVM_Context *context, const FVM_StageVideoPlacement &pl
     }
     return result;
 }
+
+/* [GC:] EN: Return an independent managed Point with the copied components.
+ * RU: Вернуть независимый управляемый Point с копией компонентов. */
+FVM_Result copy_point(FVM_Context *context, double x, double y, FVM_Value &out)
+{
+    FVM_Value args[] = {number(x), number(y)};
+    FVM_Object *point = 0;
+    const FVM_Result result = fvm_construct(context, "flash.geom.Point", 2, args, &point);
+    if (result == FVM_OK)
+    {
+        out = object(point);
+    }
+    return result;
+}
+
+
 /* EN: Read the logical CPU presentation state of an active native plane.
  * No frame copy, codec negotiation or GPU capability detection.
  * RU: Прочитать состояние логической CPU-плоскости без копий, переговоров
@@ -285,6 +304,23 @@ FVM_Result read_stage_video(FVM_Object &handle, const FVM_Value &name, FVM_Value
     {
         return result;
     }
+    if (field == Pan || field == Zoom)
+    {
+        FVM_StageVideoSampling sampling;
+        result = fvm_stage_video_get_sampling(handle.owner, index, &sampling);
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+        return field == Pan ? copy_point(handle.owner, sampling.pan_x, sampling.pan_y, out) :
+                              copy_point(handle.owner, sampling.zoom_x, sampling.zoom_y, out);
+    }
+    if (field == ColorSpaces)
+    {
+        /* EN: This CPU RGBA path has no negotiated color space capabilities.
+         * RU: CPU-тракт RGBA не располагает согласованными цветовыми возможностями. */
+        return new_vector(handle.owner, VectorStringType, 0, true, out);
+    }
     FVM_StageVideoInfo info;
     info.struct_size = sizeof(info);
     result = fvm_stage_video_info(handle.owner, index, &info);
@@ -321,7 +357,7 @@ FVM_Result write_stage_video(FVM_Object &handle, const FVM_Value &name, const FV
         return FVM_NOT_FOUND;
     }
     FVM_Context *context = handle.owner;
-    if (field == VideoWidth || field == VideoHeight)
+    if (field == VideoWidth || field == VideoHeight || field == ColorSpaces)
     {
         return raise_error(context, NativeReferenceError, "StageVideo property is read-only", FVM_AVM2_READ_ONLY_ERROR);
     }
@@ -334,20 +370,23 @@ FVM_Result write_stage_video(FVM_Object &handle, const FVM_Value &name, const FV
     FVM_Value typed = value;
     FVM_ObjectRootScope operand(context, value.type == FVM_VALUE_OBJECT && value.object &&
         value.object->owner == context ? value.object : 0);
-    double rectangle[4];
-    if (field == ViewPort)
+    double coordinates_value[4];
+    const bool point = field == Pan || field == Zoom;
+    if (field == ViewPort || point)
     {
-        result = coerce(context, typed, RectangleType);
+        result = coerce(context, typed, point ? PointType : RectangleType);
         if (result != FVM_OK && result != FVM_ERROR)
         {
             return result;
         }
         if (result != FVM_OK || typed.type != FVM_VALUE_OBJECT)
         {
-            return raise_error(context, NativeTypeError, "StageVideo.viewPort requires Rectangle", FVM_AVM2_COERCION_ERROR);
+            return raise_error(context, NativeTypeError, point ?
+                "StageVideo sampling requires Point" : "StageVideo.viewPort requires Rectangle",
+                FVM_AVM2_COERCION_ERROR);
         }
         const char *const coordinates[] = {"x", "y", "width", "height"};
-        result = fvm_geometry_detail::numbers(context, typed.object, coordinates, 4, rectangle);
+        result = fvm_geometry_detail::numbers(context, typed.object, coordinates, point ? 2 : 4, coordinates_value);
     }
     else
     {
@@ -364,13 +403,30 @@ FVM_Result write_stage_video(FVM_Object &handle, const FVM_Value &name, const FV
     {
         return result;
     }
+    if (point)
+    {
+        FVM_StageVideoSampling sampling = context->stage_video.planes[index].sampling;
+        if (field == Pan)
+        {
+            sampling.pan_x = coordinates_value[0];
+            sampling.pan_y = coordinates_value[1];
+        }
+        else
+        {
+            sampling.zoom_x = coordinates_value[0];
+            sampling.zoom_y = coordinates_value[1];
+        }
+        result = fvm_stage_video_set_sampling(context, index, &sampling);
+        return result == FVM_INVALID_ARGUMENT ?
+            raise_error(context, NativeRangeError, "Invalid StageVideo pan or zoom", 2006) : result;
+    }
     FVM_StageVideoPlacement placement = context->stage_video.planes[index].placement;
     if (field == ViewPort)
     {
-        placement.x = rectangle[0];
-        placement.y = rectangle[1];
-        placement.width = rectangle[2];
-        placement.height = rectangle[3];
+        placement.x = coordinates_value[0];
+        placement.y = coordinates_value[1];
+        placement.width = coordinates_value[2];
+        placement.height = coordinates_value[3];
     }
     else
     {

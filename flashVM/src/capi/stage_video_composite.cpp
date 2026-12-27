@@ -17,6 +17,10 @@ struct PlaneDraw
 {
     const FVM_StageVideoSource *source;   /* Borrowed immutable snapshot / Снимок. */
     FVM_StageVideoPlacement position;     /* Logical rectangle / Положение. */
+    double crop_x;                       /* Normalized first source column / Начало crop X. */
+    double crop_y;                       /* Normalized first source row / Начало crop Y. */
+    double span_x;                       /* Normalized source width / Ширина crop. */
+    double span_y;                       /* Normalized source height / Высота crop. */
     double right;                        /* Exclusive logical right / Правая граница. */
     double bottom;                       /* Exclusive logical bottom / Нижняя граница. */
     unsigned int left_pixel;             /* Inclusive raster column / Столбец. */
@@ -134,6 +138,14 @@ FVM_Result plan_plane(const FVM_StageVideoHost &host, unsigned int index, const 
         return FVM_OK;
     }
     plan.position = p;
+    /* EN: Crop a normalized source interval of width 1/zoom. Pan distributes
+     * the unused source extent from the first to the last edge.
+     * RU: Выбрать интервал 1/zoom; pan распределяет остаток от первой до
+     * последней границы источника. */
+    plan.span_x = 1.0 / plane.sampling.zoom_x;
+    plan.span_y = 1.0 / plane.sampling.zoom_y;
+    plan.crop_x = (1.0 - plan.span_x) * (plane.sampling.pan_x + 1.0) * 0.5;
+    plan.crop_y = (1.0 - plan.span_y) * (plane.sampling.pan_y + 1.0) * 0.5;
     plan.right = right;
     plan.bottom = bottom;
     plan.left_pixel = xmin <= 0 ? 0U : static_cast<unsigned int>(std::floor(xmin));
@@ -149,9 +161,10 @@ FVM_Result plan_plane(const FVM_StageVideoHost &host, unsigned int index, const 
  * rounding at the exclusive edge. Caller has validated the source extent.
  * RU: Индекс источника для внутренней координаты с учётом округления
  * на правой границе. Размер источника уже проверен при публикации. */
-unsigned int sample_index(double coordinate, double origin, double extent, unsigned int count)
+unsigned int sample_index(double coordinate, double origin, double extent,
+                          double crop, double span, unsigned int count)
 {
-    const double sample = ((coordinate - origin) / extent) * count;
+    const double sample = (crop + ((coordinate - origin) / extent) * span) * count;
     return sample >= count ? count - 1U : static_cast<unsigned int>(sample);
 }
 
@@ -173,8 +186,8 @@ void paint_plane(const PlaneDraw &plan, const FVM_Affine &inverse, FVM_RasterSur
             if (transform(inverse, x + 0.5, y + 0.5, sx, sy) &&
                 sx >= p.x && sx < plan.right && sy >= p.y && sy < plan.bottom)
             {
-                const unsigned int u = sample_index(sx, p.x, p.width, source.width);
-                const unsigned int v = sample_index(sy, p.y, p.height, source.height);
+                const unsigned int u = sample_index(sx, p.x, p.width, plan.crop_x, plan.span_x, source.width);
+                const unsigned int v = sample_index(sy, p.y, p.height, plan.crop_y, plan.span_y, source.height);
                 const size_t offset = (static_cast<size_t>(v) * source.width + u) * 4U;
                 fvm_raster_over_pixel(pixel, source.pixels + offset);
             }

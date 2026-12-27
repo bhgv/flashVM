@@ -26,6 +26,9 @@ document's sandbox cannot obtain the document's plane list.
 | `StageVideo.depth:int` | Signed ordering among video planes; ascending order, then host index, below normal display objects. |
 | `StageVideo.videoWidth:int`, `videoHeight:int` | Read-only dimensions of the currently retained presented source picture, zero if none. |
 | `StageVideo.attachNetStream(netStream:NetStream):void` | Retain a same-context stream and present its existing snapshots. Passing null detaches it. No new decoder, network permission, or pixel-access permission. |
+| `StageVideo.pan:Point` | Copied normalized offset on each axis [-1,1], initially (0,0). |
+| `StageVideo.zoom:Point` | Copied magnification on each axis [1,8], initially (1,1). |
+| `StageVideo.colorSpaces:Vector.<String>` | Read-only, fresh initially fixed empty vector; this CPU RGBA path reports no negotiated color capabilities. |
 
 A plane handle is a managed reference, not a raw pointer or plane number.
 The Stage holds each handle in its private managed cache, and the handle
@@ -51,6 +54,20 @@ independent ASC SDK declares StageVideo but does not declare its full member
 list. FlashVM still checks the exact native class, payload type and live
 handle; no host stub supplies the implementation.
 
+## Source sampling
+
+Pan and zoom are independent of viewPort. Magnification selects a fraction
+of the source on each axis and pan positions that fraction between the
+first and last edge. At unity zoom the entire frame is visible regardless
+of pan. Each getter returns a separate Point and each setter copies its
+coordinates. NaN, infinity and out-of-range values raise RangeError without
+changing the old value; a non-Point value raises TypeError. The source
+dimensions are unchanged. Reattachment retains sampling; retirement and
+movie replacement reset it. See the [native crop contract](FVM_STAGE_VIDEO_SET_SAMPLING.md)
+for the mapping formula. The ranges follow the
+[AIR SDK reference](https://airsdk.dev/reference/actionscript/3.0/flash/media/StageVideo.html).
+No color space is inferred from a codec identifier.
+
 ## Verification and limits
 
 [Source-built example](../examples/actionscript/swf11_stage_video_objects/StageVideoObjectsMovie.as)
@@ -63,8 +80,7 @@ SWF 10 is rejected under older API profiles; SWF 11–12 run with both ASC
 optimization settings and VM engines. The desktop source sample checks the
 one-plane policy and availability-before-render ordering under SDL dummy.
 
-Still missing: guest attachCamera, pan/zoom, colorSpaces and negotiated color
-metadata, hardware
+Still missing: guest attachCamera, negotiated color metadata, hardware
 presentation and full historical/AIR parity. The tests cover the local
 logical/CPU path; they do not prove physical-device or all sandbox cases.
 
@@ -81,5 +97,5 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `fvm_stage_video_configure` | function | [include/flashvm/stage_video.h:50](../include/flashvm/stage_video.h#L50) |
+| `fvm_stage_video_configure` | function | [include/flashvm/stage_video.h:68](../include/flashvm/stage_video.h#L68) |
 <!-- source-links:end -->

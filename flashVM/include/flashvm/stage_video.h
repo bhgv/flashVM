@@ -27,6 +27,24 @@ typedef struct FVM_StageVideoPlacement
 } FVM_StageVideoPlacement;
 
 
+#define FVM_STAGE_VIDEO_PAN_MIN (-1.0) /* First source edge / Начальная граница. */
+#define FVM_STAGE_VIDEO_PAN_CENTER 0.0 /* Center of crop / Центр области. */
+#define FVM_STAGE_VIDEO_PAN_MAX 1.0 /* Last source edge / Последняя граница. */
+#define FVM_STAGE_VIDEO_ZOOM_MIN 1.0 /* Entire source (default) / Весь источник. */
+#define FVM_STAGE_VIDEO_ZOOM_MAX 8.0 /* Maximum independent axis zoom / Максимум по оси. */
+
+
+/* EN: Source sampling, separate from the ABI-stable destination placement.
+ * RU: Выборка источника отдельно от ABI-стабильной структуры назначения. */
+typedef struct FVM_StageVideoSampling
+{
+    double pan_x;  /* Horizontal pan [-1,1] / Панорама по горизонтали. */
+    double pan_y;  /* Vertical pan [-1,1] / Панорама по вертикали. */
+    double zoom_x; /* Horizontal magnification [1,8] / Масштаб по горизонтали. */
+    double zoom_y; /* Vertical magnification [1,8] / Масштаб по вертикали. */
+} FVM_StageVideoSampling;
+
+
 /* EN: Copied state, no VM pointers or decoder ownership. / Копия без указателей VM. */
 typedef struct FVM_StageVideoInfo
 {
@@ -70,6 +88,22 @@ FVM_API FVM_Result fvm_stage_video_attach(FVM_Context *context, unsigned int ind
  * без выделения и скрипта. Неверные значения сохраняют прежнее положение. */
 FVM_API FVM_Result fvm_stage_video_place(FVM_Context *context, unsigned int index,
     const FVM_StageVideoPlacement *placement);
+
+
+/* EN: Read source sampling for active plane index into out on owner thread.
+ * Defaults pan=(0,0), zoom=(1,1). Invalid arguments preserve out.
+ * RU: Прочитать выборку активной плоскости index в out в потоке владельца.
+ * По умолчанию pan=(0,0), zoom=(1,1). Ошибки сохраняют out. */
+FVM_API FVM_Result fvm_stage_video_get_sampling(FVM_Context *context, unsigned int index,
+    FVM_StageVideoSampling *out);
+
+
+/* EN: Copy valid sampling; invalid or nonfinite values preserve old state.
+ * Changed values advance revision and request redraw, without script or decode.
+ * RU: Скопировать допустимую выборку; ошибки сохраняют старые значения.
+ * Изменение обновляет revision и запрашивает вывод без скрипта и декода. */
+FVM_API FVM_Result fvm_stage_video_set_sampling(FVM_Context *context, unsigned int index,
+    const FVM_StageVideoSampling *sampling);
 
 
 /* EN: Read a copied plane descriptor into size-checked out on the owner thread.

@@ -37,6 +37,6 @@ Source line links describe the current checkout, including in historical notes.
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
 | `FVM_OUT_OF_MEMORY` | enum constant | [include/flashvm/flashvm.h:46](../include/flashvm/flashvm.h#L46) |
 | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |
-| `fvm_stage_video_info` | function | [include/flashvm/stage_video.h:79](../include/flashvm/stage_video.h#L79) |
-| `FVM_StageVideoInfo` | struct | [include/flashvm/stage_video.h:31](../include/flashvm/stage_video.h#L31) |
+| `fvm_stage_video_info` | function | [include/flashvm/stage_video.h:113](../include/flashvm/stage_video.h#L113) |
+| `FVM_StageVideoInfo` | struct | [include/flashvm/stage_video.h:49](../include/flashvm/stage_video.h#L49) |
 <!-- source-links:end -->

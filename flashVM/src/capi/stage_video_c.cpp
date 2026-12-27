@@ -156,6 +156,46 @@ extern "C" FVM_Result fvm_stage_video_place(FVM_Context *context, unsigned int i
 
 
 /* EN/RU: See flashvm/stage_video.h. / См. flashvm/stage_video.h. */
+extern "C" FVM_Result fvm_stage_video_get_sampling(FVM_Context *context, unsigned int index,
+    FVM_StageVideoSampling *out)
+{
+    if (!usable(context) || index >= context->stage_video.count || !out)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    *out = context->stage_video.planes[index].sampling;
+    return FVM_OK;
+}
+
+
+/* EN/RU: See flashvm/stage_video.h. / См. flashvm/stage_video.h. */
+extern "C" FVM_Result fvm_stage_video_set_sampling(FVM_Context *context, unsigned int index,
+    const FVM_StageVideoSampling *sampling)
+{
+    /* EN: Ordered range comparisons reject NaN and infinity as well.
+     * RU: Упорядоченные сравнения диапазонов отвергают NaN и бесконечность. */
+    if (!usable(context) || index >= context->stage_video.count || !sampling ||
+        !(sampling->pan_x >= FVM_STAGE_VIDEO_PAN_MIN && sampling->pan_x <= FVM_STAGE_VIDEO_PAN_MAX &&
+          sampling->pan_y >= FVM_STAGE_VIDEO_PAN_MIN && sampling->pan_y <= FVM_STAGE_VIDEO_PAN_MAX &&
+          sampling->zoom_x >= FVM_STAGE_VIDEO_ZOOM_MIN && sampling->zoom_x <= FVM_STAGE_VIDEO_ZOOM_MAX &&
+          sampling->zoom_y >= FVM_STAGE_VIDEO_ZOOM_MIN && sampling->zoom_y <= FVM_STAGE_VIDEO_ZOOM_MAX))
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    FVM_StageVideoHost &host = context->stage_video;
+    FVM_StageVideoSampling &old = host.planes[index].sampling;
+    if (old.pan_x == sampling->pan_x && old.pan_y == sampling->pan_y &&
+        old.zoom_x == sampling->zoom_x && old.zoom_y == sampling->zoom_y)
+    {
+        return FVM_OK;
+    }
+    old = *sampling;
+    host.changed(index);
+    return fvm_stage_request_update(context);
+}
+
+
+/* EN/RU: See flashvm/stage_video.h. / См. flashvm/stage_video.h. */
 extern "C" FVM_Result fvm_stage_video_info(FVM_Context *context, unsigned int index, FVM_StageVideoInfo *out)
 {
     if (!usable(context) || index >= context->stage_video.count || !out || out->struct_size != sizeof(*out))

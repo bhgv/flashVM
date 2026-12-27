@@ -20,6 +20,8 @@ int main(void)
     FVM_Runtime *runtime = 0;                /* Owned until runtime_destroy / Владение. */
     FVM_Context *context = 0;                /* Owner-local VM / VM владельца. */
     FVM_StageVideoPlacement position = {10, 20, 320, 180, 0}; /* Logical stage pixels / Пиксели. */
+    FVM_StageVideoSampling sampling = {-0.5, 0.5, 2, 3}; /* Crop / Область источника. */
+    FVM_StageVideoSampling actual;           /* Independent crop copy / Копия области. */
     FVM_StageVideoInfo info;                  /* Copied descriptor / Копия описателя. */
     unsigned int count;                      /* Host plane capacity / Число плоскостей. */
     int requested;                           /* Coalesced redraw flag / Флаг обновления. */
@@ -35,6 +37,9 @@ int main(void)
     CHECK(fvm_stage_video_count(context, &count) == FVM_OK && !count);    /* No implicit hardware / Нет HW. */
     CHECK(fvm_stage_video_configure(context, 2) == FVM_OK);               /* Host opts in / Подключить. */
     CHECK(fvm_stage_video_place(context, 0, &position) == FVM_OK);         /* Set viewport / Позиция. */
+    CHECK(fvm_stage_video_set_sampling(context, 0, &sampling) == FVM_OK); /* Crop / Выборка. */
+    CHECK(fvm_stage_video_get_sampling(context, 0, &actual) == FVM_OK);  /* Copy / Копия. */
+    CHECK(actual.pan_x == -0.5 && actual.pan_y == 0.5 && actual.zoom_x == 2 && actual.zoom_y == 3); /* Readback / Проверка. */
     CHECK(fvm_stage_take_update(context, &requested) == FVM_OK && requested); /* Consume redraw / Забрать. */
     info.struct_size = sizeof(info);                                     /* ABI check / Размер ABI. */
     CHECK(fvm_stage_video_info(context, 0, &info) == FVM_OK);              /* Snapshot / Описатель. */
@@ -50,7 +55,7 @@ int main(void)
     CHECK(untouched == 17);                                              /* No writes on failure / Нет записи. */
     CHECK(fvm_stage_video_configure(context, 0) == FVM_OK);               /* Retire all planes / Удалить. */
     CHECK(fvm_stage_video_count(context, &count) == FVM_OK && !count);    /* Confirm retirement / Проверка. */
-    puts("PASS C90 native video plane placement and empty snapshot");    /* Observable success / Итог. */
+    puts("PASS C90 native video plane placement, sampling and empty snapshot");    /* Observable success / Итог. */
 cleanup:                                                                /* Common cleanup / Очистка. */
     if (context)                                                        /* Release only created VM / Если создана. */
     {

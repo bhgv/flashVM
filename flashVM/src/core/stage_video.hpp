@@ -45,6 +45,7 @@ struct FVM_StageVideoSource
 struct FVM_StageVideoPlane
 {
     FVM_StageVideoPlacement placement; /* Native destination / Область показа. */
+    FVM_StageVideoSampling sampling;   /* Native source crop / Область источника. */
     unsigned long revision;           /* Owner-local snapshot identity / Идентификатор. */
     int source;                       /* -1 means detached / -1 без источника. */
 
