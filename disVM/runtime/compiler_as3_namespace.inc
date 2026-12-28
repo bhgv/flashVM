@@ -112,13 +112,22 @@ static int resolve_as3_source(void *user, const char *entry, const char *name, D
 /* EN: Compile against copied inputs and retire namespace snapshots afterwards.
  * RU: Собрать на копиях входов и затем освободить снимки из пространства имён. */
 static void compile_as3_sources(DVM_Namespace *group, const DvmAs3Input *units, size_t count,
-    int optimize, int debug, DvmCompileOutput *output)
+    int optimize, int debug, const As3Target *target, DvmCompileOutput *output)
 {
     As3Namespace lookup = {0};
     lookup.namespace = group;
     lookup.entry_path = units[0].path;
-    dvm_compile_as3_project_sources(units, count, optimize, debug,
-        group ? resolve_as3_source : NULL, &lookup, output);
+    if (target)
+    {
+        dvm_compile_as3_project_sources_ex(units, count, optimize, debug,
+            (unsigned)target->version, (DvmAs3Encoding)target->encoding,
+            group ? resolve_as3_source : NULL, &lookup, output);
+    }
+    else
+    {
+        dvm_compile_as3_project_sources(units, count, optimize, debug,
+            group ? resolve_as3_source : NULL, &lookup, output);
+    }
     for (size_t i = 0; i < lookup.count; ++i)
     {
         free(lookup.inputs[i].path);

@@ -4,6 +4,10 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2722 — R20 · Exact SWF target in Dis and the IDE worker
+
+[Contract and example](../../ide/dis/examples/as3-target/README.md): new Fircompiler methods validate the full WORD before C narrowing; old signatures, common publication, GC and Dis/VFS resolver retained. A target code uses the existing Request.target cell. Limbo test mounts sources, compares snapshots and actual builds, passes SWF13 to FlashVM. Graphical selector and class/member catalogue separate.
+
 ## 0.2721 — R20 · Exact output target in the Dis/Coco/R compiler service
 
 [New C APIs](../../disVM/compiler/dvm_compile_as3_project_ex.md): pass exact SWF9–13 and encoding from the native compiler to SWL; preserve old entries, snapshots, resolver and debug index. Invalid target and missing SDK before lookup, W under SWF9 is a located plan error. Native Coco/R sources and both engines; Limbo IDE and catalogue separate.

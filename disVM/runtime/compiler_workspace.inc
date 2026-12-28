@@ -143,7 +143,7 @@ static int copy_overrides(Array *input, DVM_Namespace *group, DvmCompilerSources
 /* EN: Borrow the copied entry and optional editor buffers during serial compilation.
  * RU: Заимствовать скопированную точку входа и буферы редактора на время сборки. */
 static void compile_as3(const F_Fircompiler_compile *call, DVM_Namespace *group, const char *path,
-    const unsigned char *source, size_t size, const DvmCompilerSources *overrides, DvmCompileOutput *output)
+    const unsigned char *source, size_t size, const DvmCompilerSources *overrides, const As3Target *target, DvmCompileOutput *output)
 {
     DvmAs3Input units[DVM_AS3_MAX_UNITS];
     const DvmAs3Input entry = {path, source, size};
@@ -163,7 +163,7 @@ static void compile_as3(const F_Fircompiler_compile *call, DVM_Namespace *group,
     {
         debug = DVM_AS3_LIST_SOURCES;
     }
-    compile_as3_sources(group, units, overrides->count + 1, call->optimize, debug, output);
+    compile_as3_sources(group, units, overrides->count + 1, call->optimize, debug, target, output);
 }
 
 

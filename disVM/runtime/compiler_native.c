@@ -25,6 +25,24 @@
 
 extern char *dvm_runtime_file_path(String *name); /* Borrow validated UTF-8 while the frame is rooted. */
 static pthread_mutex_t engine = PTHREAD_MUTEX_INITIALIZER; /* The bounded frontend has process-global state. */
+/* EN: Exact target borrowed from the captured native call, never a guest pointer.
+ * RU: Точная цель из скопированного нативного вызова, не указатель Dis. */
+typedef struct
+{
+    WORD version;  /* Full native-cell version / Полноразмерная версия. */
+    WORD encoding; /* Full native-cell encoding / Полноразмерный формат. */
+} As3Target;
+
+
+/* EN: Validate before narrowing native-cell values to the C compiler service.
+ * RU: Проверить значения native-cell до сужения для сервиса C. */
+static int valid_as3_target(const As3Target *target)
+{
+    return target->version >= 9 && target->version <= 13 &&
+        (target->encoding == DVM_AS3_FWS || target->encoding == DVM_AS3_CWS ||
+            (target->encoding == DVM_AS3_ZWS && target->version == 13));
+}
+
 #include "compiler_as3_namespace.inc"
 #include "compiler_workspace.inc"
 
@@ -146,7 +164,7 @@ static int publish_result(void *argument)
  * до возврата в кучу; в output остаются только копии C. */
 static void compile_snapshot(const F_Fircompiler_compile *call, DVM_Namespace *group, const char *path,
                              unsigned char *source, size_t size, unsigned unit,
-                             const DvmCompilerSources *overrides, DvmCompileOutput *output)
+                             const DvmCompilerSources *overrides, const As3Target *target, DvmCompileOutput *output)
 {
     DVM_VfsWait *wait = NULL;
     int released = group ? dvm_vfs_path_enter(&wait) : dvm_runtime_gc_native_try_leave();
@@ -169,7 +187,7 @@ static void compile_snapshot(const F_Fircompiler_compile *call, DVM_Namespace *g
             }
             else if (path)
             {
-                compile_as3(call, group, path, source, size, overrides, output);
+                compile_as3(call, group, path, source, size, overrides, target, output);
             }
             else if (call->target == DVM_COMPILER_TARGET_DEBUG_SWF)
             {
@@ -211,7 +229,8 @@ static void compile_snapshot(const F_Fircompiler_compile *call, DVM_Namespace *g
  * Return output with native ownership; no guest pointer is used during I/O.
  * RU: Проверить rooted call и скопировать source/path. output владеет данными
  * C; во время I/O указатели на объекты Dis не используются. */
-static void capture_source(const F_Fircompiler_compile *call, Array *files, int project, DvmCompileOutput *output)
+static void capture_source(const F_Fircompiler_compile *call, Array *files, int project,
+    const As3Target *target, DvmCompileOutput *output)
 {
     memset(output, 0, sizeof(*output));
     output->offset = -1;
@@ -231,6 +250,17 @@ static void capture_source(const F_Fircompiler_compile *call, Array *files, int 
     if (call->target == DVM_COMPILER_TARGET_DEBUG_SWF && (call->language > 3 || call->optimize))
     {
         strcpy(output->message, "debug movie compilation needs unoptimized ActionScript");
+        return;
+    }
+    if (target && !valid_as3_target(target))
+    {
+        strcpy(output->message, "invalid AS3 SWF target or encoding");
+        return;
+    }
+    if (target && !dvm_as3_target_available((unsigned)target->version, (DvmAs3Encoding)target->encoding))
+    {
+        output->stage = DVM_COMPILE_BACKEND;
+        strcpy(output->message, "AS3 ZWS encoder unavailable");
         return;
     }
     DVM_NamespacePlan plan;
@@ -327,7 +357,7 @@ static void capture_source(const F_Fircompiler_compile *call, Array *files, int 
         strcpy(output->message, "could not capture the editor include buffers");
         return;
     }
-    compile_snapshot(call, group, group ? plan.path : path, source, size, unit, &overrides, output);
+    compile_snapshot(call, group, group ? plan.path : path, source, size, unit, &overrides, target, output);
     dispose_overrides(&overrides);
 }
 
@@ -336,7 +366,7 @@ static void capture_source(const F_Fircompiler_compile *call, Array *files, int 
  * Native buffers are retired even on managed allocation failure.
  * RU: Собрать вызов из frame и скопировать оба результата после reentry.
  * Буферы C освобождаются и при ошибке управляемой аллокации. */
-static void build_source(F_Fircompiler_compile *call, Array *files, int project)
+static void build_source(F_Fircompiler_compile *call, Array *files, int project, const As3Target *target)
 {
     DvmCompileOutput output;
     CompilerBuild build;
@@ -344,7 +374,7 @@ static void build_source(F_Fircompiler_compile *call, Array *files, int project)
     dvm_sys_owner(&call->path);
     dvm_sys_owner(&files);
     clear_result(call->ret);
-    capture_source(call, files, project, &output);
+    capture_source(call, files, project, target, &output);
     build.result = call->ret;
     build.output = &output;
     if (!kprotect(publish_result, &build))
@@ -488,10 +518,12 @@ void dvm_compiler_initialize(void)
     F_Fircompiler_compile layout;
     F_Fircompiler_compileworkspace workspace;
     F_Fircompiler_compileproject project;
+    F_Fircompiler_compileprojecttarget exact;
     F_Fircompiler_compilelegacy legacy;
     F_Fircompiler_scene scene;
     if (sizeof(*layout.ret) != sizeof(CompilerResult) || sizeof(*workspace.ret) != sizeof(CompilerResult) ||
-        sizeof(*project.ret) != sizeof(CompilerResult) || sizeof(*legacy.ret) != sizeof(CompilerResult) ||
+        sizeof(*project.ret) != sizeof(CompilerResult) || sizeof(*exact.ret) != sizeof(CompilerResult) ||
+        sizeof(*legacy.ret) != sizeof(CompilerResult) ||
         sizeof(*scene.ret) != sizeof(SceneLinkResult) ||
         builtinmod("$Fircompiler", Fircompilermodtab, Fircompilermodlen) == nil)
     {

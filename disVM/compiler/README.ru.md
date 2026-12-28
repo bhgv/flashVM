@@ -40,3 +40,5 @@ Backend использует повторно разобранный канон�
 
 [Новый C API SWF9–13 и FWS/CWS/ZWS](dvm_compile_as3_project_ex.ru.md).
 Старые входы и владение не изменены.
+
+[Нативный вызов из Limbo и worker IDE](../../ide/dis/examples/as3-target/README.ru.md).
