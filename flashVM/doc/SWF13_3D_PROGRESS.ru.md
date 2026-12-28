@@ -4,6 +4,10 @@
 
 [English](SWF13_3D_PROGRESS.md) · [Роадмап R01–R55](SWF13_3D_ROADMAP.ru.md)
 
+## 0.2740 — ModelIO · Экспорт самостоятельной сетки GLB
+
+[Контракт](../../common/modelio/doc/modelio_gltf_encode_mesh.ru.md) · [Пример](../../common/modelio/examples/gltf_mesh_export/README.ru.md). Один узел/сцена, float32 POSITION min/max, плотно упакованные normal/UV, минимальная допустимая ширина индексов U8/U16/U32, точное выделение GLB без второй копии BIN, атомарный отказ. Ссылка на материал отклоняется. Одиннадцать строгих C99 тестов (включая отдельный upstream cgltf validate), семь примеров, три ASan/UBSan (LSan отключён), C90/C++98 заголовок. Полный writer сцен/cgltf_write, PBR, внешние ресурсы, meshoptimizer и гостевой API открыты.
+
 ## 0.2739 — ModelIO · Извлечение треугольников GLB
 
 [Контракт](../../common/modelio/doc/GLTF.ru.md) · [Пример](../../common/modelio/examples/gltf_primitive/README.ru.md). Закреплённый MIT cgltf, проверенный BIN, float32 POSITION/NORMAL/TEXCOORD_0, U8/U16/U32 или последовательные индексы, stride и границы, конечные числа, точный бюджет пика выделений, сохранение индекса материала, атомарный отказ. Префикс функций cgltf, без I/O; прерывание C-парсера при отказе выделения с освобождением блоков. Девять строгих C99 регрессий, шесть примеров и ASan/UBSan (LSan отключён). Только доверенный хост; сцены, материалы, ресурсы, writer, meshoptimizer и гостевой API открыты.

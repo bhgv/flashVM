@@ -44,6 +44,22 @@ modelio_glb_status modelio_gltf_decode_primitive(const void *data, size_t size,
     size_t mesh_index, size_t primitive_index, size_t max_bytes,
     modelio_gltf_mesh **out);
 
+/* EN: Export one standalone indexed triangle mesh to GLB 2.0 in one exact
+ * output allocation bounded by max_bytes. Caller retains stable mesh/arrays;
+ * material references are rejected (no material definition supplied).
+ * Optional normal/UV flags select attributes; coordinates and index order
+ * preserved, POSITION min/max emitted, smallest legal index width chosen.
+ * Result owned (modelio_glb_free_bytes); both outputs unchanged on failure.
+ * RU: Записать самостоятельную индексированную треугольную сетку в GLB 2.0
+ * одним точным выделением с пределом max_bytes. Стабильная сетка/массивы
+ * остаются у вызывающего; ссылка на материал отклоняется (нет определения).
+ * Флаги normal/UV выбирают атрибуты; координаты и порядок индексов сохранены,
+ * min/max POSITION записаны, разрядность индексов минимально допустимая.
+ * Выход владеющий (modelio_glb_free_bytes); при ошибке оба неизменны.
+ */
+modelio_glb_status modelio_gltf_encode_mesh(const modelio_gltf_mesh *mesh,
+    size_t max_bytes, void **out, size_t *out_size);
+
 /* EN/RU: Free owned mesh or NULL / Освободить владеющую сетку или NULL. */
 void modelio_gltf_free(modelio_gltf_mesh *mesh);
 #ifdef __cplusplus

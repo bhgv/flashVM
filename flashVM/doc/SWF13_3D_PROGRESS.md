@@ -4,6 +4,10 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2740 — ModelIO · Self-contained GLB mesh export
+
+[Contract](../../common/modelio/doc/modelio_gltf_encode_mesh.md) · [Example](../../common/modelio/examples/gltf_mesh_export/README.md). One node/scene, float32 POSITION min/max, packed normal/UV, smallest legal U8/U16/U32 index width, exact GLB allocation without second BIN copy, failure-atomic output. Material reference rejected. Eleven strict C99 tests (including separate upstream cgltf validate), seven examples, three ASan/UBSan (LSan disabled), C90/C++98 header. Full scene writer/cgltf_write, PBR, external resources, meshoptimizer and guest admission remain open.
+
 ## 0.2739 — ModelIO · Embedded GLB triangle extraction
 
 [Contract](../../common/modelio/doc/GLTF.md) · [Example](../../common/modelio/examples/gltf_primitive/README.md). Pinned MIT cgltf, checked BIN, float32 POSITION/NORMAL/TEXCOORD_0, U8/U16/U32 or sequential indices, stride and range checks, finite components, exact peak allocation budget, material index, failure-atomic output. Prefixed cgltf symbols, no I/O; C allocation-failure escape with tracked cleanup. Nine strict C99 regressions, six examples and ASan/UBSan (LSan disabled). Trusted host only; scenes, materials, resources, writer, meshoptimizer and guest admission remain open.

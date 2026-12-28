@@ -292,6 +292,8 @@ modelio_glb_status modelio_gltf_decode_primitive(const void *data, size_t size,
     GltfBudget budget;
     cgltf_data *doc = NULL;
     modelio_glb_status status;
+    const float one = 1.0f;
+    uint32_t one_bits = 0;
     if (!out) {
         return MODELIO_GLB_ARGUMENT;
     }
@@ -301,6 +303,10 @@ modelio_glb_status modelio_gltf_decode_primitive(const void *data, size_t size,
     }
     if (!info.has_bin || sizeof(float) != 4 || FLT_RADIX != 2 ||
         FLT_MANT_DIG != 24 || FLT_MAX_EXP != 128) {
+        return MODELIO_GLB_UNSUPPORTED;
+    }
+    memcpy(&one_bits, &one, sizeof(one_bits));
+    if (one_bits != UINT32_C(0x3f800000)) {
         return MODELIO_GLB_UNSUPPORTED;
     }
     memset(&budget, 0, sizeof(budget));

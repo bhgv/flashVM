@@ -114,6 +114,54 @@ static int add_chunk(size_t n, size_t *total, size_t *padded)
 }
 
 
+/* EN/RU: Compute exact allocation before any writes / Вычислить точное
+ * выделение до записи. json_size,bin_size: actual bytes / байты; has_bin:
+ * flag / признак; max_bytes: output cap / предел; out: checked plan / план. */
+modelio_glb_status modelio_glb_layout(size_t json_size, size_t bin_size,
+    unsigned has_bin, size_t max_bytes, ModelioGlbLayout *out)
+{
+    ModelioGlbLayout layout;
+    layout.total = 12;
+    layout.json_size = json_size;
+    layout.bin_size = bin_size;
+    layout.bin_padded = 0;
+    layout.has_bin = has_bin;
+    if (!add_chunk(json_size, &layout.total, &layout.json_padded) ||
+        (has_bin && !add_chunk(bin_size, &layout.total, &layout.bin_padded)) ||
+        layout.total > max_bytes) {
+        return MODELIO_GLB_LIMIT;
+    }
+    *out = layout;
+    return MODELIO_GLB_OK;
+}
+
+
+/* EN/RU: Allocate exact wire layout, write headers and padding / Выделить
+ * точную длину и записать заголовки/дополнение. layout: checked plan /
+ * проверенный план. Return owned bytes or NULL / Собственные байты или NULL.
+ */
+unsigned char *modelio_glb_allocate(const ModelioGlbLayout *layout)
+{
+    unsigned char *p = (unsigned char *)malloc(layout->total);
+    if (!p) {
+        return NULL;
+    }
+    put32(p, GLB_MAGIC);
+    put32(p + 4, 2);
+    put32(p + 8, (uint32_t)layout->total);
+    put32(p + 12, (uint32_t)layout->json_padded);
+    put32(p + 16, GLB_JSON);
+    memset(p + 20 + layout->json_size, ' ', layout->json_padded - layout->json_size);
+    if (layout->has_bin) {
+        size_t pos = 20 + layout->json_padded;
+        put32(p + pos, (uint32_t)layout->bin_padded);
+        put32(p + pos + 4, GLB_BIN);
+        memset(p + pos + 8 + layout->bin_size, 0, layout->bin_padded - layout->bin_size);
+    }
+    return p;
+}
+
+
 /* EN/RU: Measure json/json_size and optional bin/bin_size against max_bytes,
  * publish owned out/out_size only on OK. Stable input; no I/O.
  * RU: Измерить json/json_size и bin/bin_size с max_bytes, выдать
@@ -122,40 +170,30 @@ modelio_glb_status modelio_glb_encode(const void *json, size_t json_size,
     const void *bin, size_t bin_size, size_t max_bytes, void **out,
     size_t *out_size)
 {
-    size_t total = 12, js, bs = 0, pos;
+    ModelioGlbLayout layout;
     unsigned char *p;
     modelio_glb_status status;
     if (!json || !out || !out_size || (!bin && bin_size)) {
         return MODELIO_GLB_ARGUMENT;
     }
-    if (!add_chunk(json_size, &total, &js) ||
-        (bin && !add_chunk(bin_size, &total, &bs)) || total > max_bytes) {
-        return MODELIO_GLB_LIMIT;
+    status = modelio_glb_layout(json_size, bin_size, bin != NULL, max_bytes, &layout);
+    if (status != MODELIO_GLB_OK) {
+        return status;
     }
     status = modelio_glb_json((const unsigned char *)json, json_size);
     if (status != MODELIO_GLB_OK) {
         return status;
     }
-    p = (unsigned char *)malloc(total);
+    p = modelio_glb_allocate(&layout);
     if (!p) {
         return MODELIO_GLB_MEMORY;
     }
-    put32(p, GLB_MAGIC);
-    put32(p + 4, 2);
-    put32(p + 8, (uint32_t)total);
-    put32(p + 12, (uint32_t)js);
-    put32(p + 16, GLB_JSON);
     memcpy(p + 20, json, json_size);
-    memset(p + 20 + json_size, ' ', js - json_size);
     if (bin) {
-        pos = 20 + js;
-        put32(p + pos, (uint32_t)bs);
-        put32(p + pos + 4, GLB_BIN);
-        memcpy(p + pos + 8, bin, bin_size);
-        memset(p + pos + 8 + bin_size, 0, bs - bin_size);
+        memcpy(p + 28 + layout.json_padded, bin, bin_size);
     }
     *out = p;
-    *out_size = total;
+    *out_size = layout.total;
     return MODELIO_GLB_OK;
 }
 

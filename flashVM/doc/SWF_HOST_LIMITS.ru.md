@@ -387,6 +387,7 @@
 
 | L271 / R14–R15, 0.2738 | Полный старый ATF 5: двойной ETC1 RGB и красная альфа, без буфера сверх scratch. Приоритет DXT, без смешивания. Гостевой COMPRESSED_ALPHA относится к R23 (FP11.4), не SWF13; нет расширенного ATF/async/PVRTC. Девять тестов C90, два ASan/UBSan (LSan отключён), Mesa llvmpipe 64/64; без физического GPU. | [Контракт](GRAPHICS_ATF.ru.md) |
 | L272 / ModelIO, 0.2739 | GLB: выбранный треугольный примитив, float32 XYZ, нормаль/UV, упакованные U8/U16/U32 индексы; пик выделений ограничен max_bytes. JSON ≤ (INT_MAX−1)/2; целые поля геометрии ≤ INT_MAX−1. Только доверенный хост, без сцены, сжатия, sparse, morph и URI. | [Договор](../../common/modelio/doc/GLTF.ru.md) |
+| L273 / ModelIO, 0.2740 | Самостоятельная GLB сетка, одна сцена/узел, BIN ≤ INT_MAX−1 байт, min/max POSITION, минимальные допустимые индексы; max_bytes ограничивает точный выход. Без полной сцены, ссылки на материал отклоняются. | [Контракт](../../common/modelio/doc/modelio_gltf_encode_mesh.ru.md) |
 
 <!-- source-links:start -->
 ## Исходники / Source declarations
