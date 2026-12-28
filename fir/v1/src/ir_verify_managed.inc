@@ -66,6 +66,13 @@
             }
             expected = T_ANY;
             break;
+        case O_ABC_APPLY_TYPE:
+            if (m->source_semantics != FIR_ABC_PROJECT || a != T_ANY || c != T_ANY)
+            {
+                goto bad_type;
+            }
+            expected = T_ANY;
+            break;
         case O_ABC_ARRAY_LITERAL:
         case O_ABC_OBJECT_LITERAL:
         {

@@ -14,6 +14,36 @@ int source_abc_constructor(const char *name)
 
 
 /* EN/RU: See source_project.h. / См. source_project.h. */
+int source_abc_vector_constructor(const char *name, const char *element)
+{
+    const char *factory = "__AS3__.vec.Vector";
+    const char *resolved = source_project_default_owner(name);
+    FirAbcType type = {0};
+    if (!resolved || (strcmp(resolved, "Vector") && strcmp(resolved, factory)))
+    {
+        source_error(FIR_DIAG_SYNTAX, 0, location.offset, location.length,
+            "a parameterized constructor requires Vector");
+        return 0;
+    }
+    const int wildcard = !strcmp(element, "*");
+    if (!wildcard && strcmp(element, "int") && strcmp(element, "uint"))
+    {
+        source_project_class_type(element, &type, location, 0);
+        element = type.name;
+    }
+    const int base = source_abc_class_value(factory);
+    const int parameter = wildcard ? table_operation(T_ANY, "abc.nullish \"null\"", -1, -1) :
+        source_abc_class_value(element);
+    const int value = table_value(T_ANY);
+    if (!failed)
+    {
+        fprintf(destination, "    %%v%d: any = abc.apply_type %%v%d, %%v%d\n", value, base, parameter);
+    }
+    return value;
+}
+
+
+/* EN/RU: See source_project.h. / См. source_project.h. */
 int source_abc_class_value(const char *name)
 {
     const int value = table_value(T_ANY);

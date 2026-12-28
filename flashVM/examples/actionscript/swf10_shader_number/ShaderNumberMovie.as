@@ -20,10 +20,10 @@ package
         public function ShaderNumberMovie()
         {
             super();
-            var shader:Shader = new Shader(program()); // EN/RU: parse authored PBJ / разобрать PBJ.
+            var shader:Shader = new Shader(this.program()); // EN/RU: parse authored PBJ / разобрать PBJ.
             var integers:ShaderParameter = shader.data.ints; // EN/RU: int2 input / вход.
             var flags:ShaderParameter = shader.data.flags; // EN/RU: bool input / вход.
-            var target:Vector.<Number> = new Vector.<Number>(); // EN/RU: owned output / цель.
+            var target:* = new Vector.<Number>(); // EN/RU: owned output / цель.
             var job:ShaderJob = new ShaderJob(shader, target, 2, 1); // EN/RU: two samples / два отсчёта.
             // EN: Restore wire default explicitly; the original register
             // values are -7, 3 and a raw bool -2.
@@ -31,13 +31,13 @@ package
             integers.value = null;
             flags.value = null;
             job.start(true);
-            trace("defaults", target.length, target[0], target[1], target[2], target[3], target[7]);
+            this.traceWide("defaults", target);
             integers.value = [32767, -32768];
             flags.value = [4];
             job.start(true);
-            trace("uniforms", target.length, target[0], target[1], target[2], target[3], target[7]);
+            this.traceWide("uniforms", target);
             integers.value = [32768, 0];
-            verifyFailure(job, target, "range");
+            this.verifyFailure(job, target, "range");
             // EN: Numeric fractions truncate toward zero; short arrays and
             // holes are distinct from explicit nonnumeric cells.
             // RU: Дробные числа усекаются к нулю; короткие массивы и
@@ -45,21 +45,21 @@ package
             integers.value = [1.9, -2.9];
             flags.value = [-0.9];
             job.start(true);
-            trace("fraction", target.length, target[0], target[1], target[2], target[3], target[7]);
+            this.traceWide("fraction", target);
             integers.value = [-3.8];
             flags.value = [];
             job.start(true);
-            trace("short", target.length, target[0], target[1], target[2], target[3], target[7]);
+            this.traceWide("short", target);
             var sparse:Array = [];
             sparse[1] = -9;
             integers.value = sparse;
             flags.value = [-4, "ignored"];
             job.start(true);
-            trace("holes", target.length, target[0], target[1], target[2], target[3], target[7]);
+            this.traceWide("holes", target);
             integers.value = [4, -5, "ignored"];
             flags.value = [2, "ignored"];
             job.start(true);
-            trace("extra", target.length, target[0], target[1], target[2], target[3], target[7]);
+            this.traceWide("extra", target);
 
             // EN: Replacing the descriptor itself restores wire defaults;
             // restoring the original descriptor restores its private value.
@@ -68,23 +68,24 @@ package
             shader.data.ints = [200, 201];
             shader.data.flags = 9;
             job.start(true);
-            trace("replaced", target.length, target[0], target[1], target[2], target[3], target[7]);
-            delete shader.data.ints;
-            delete shader.data.flags;
+            this.traceWide("replaced", target);
+            var params:* = shader.data;
+            delete params.ints;
+            delete params.flags;
             job.start(true);
-            trace("deleted", target.length, target[0], target[1], target[2], target[3], target[7]);
+            this.traceWide("deleted", target);
             shader.data.ints = integers;
             shader.data.flags = flags;
             job.start(true);
-            trace("restored", target.length, target[0], target[1], target[2], target[3], target[7]);
+            this.traceWide("restored", target);
             integers.value = ["bad", 0];
-            verifyFailure(job, target, "type");
+            this.verifyFailure(job, target, "type");
             integers.value = [null, 0];
-            verifyFailure(job, target, "null cell");
-            integers.value = [NaN, 0];
-            verifyFailure(job, target, "nonfinite");
-            checkBooleanOperations();
-            checkBooleanReductions();
+            this.verifyFailure(job, target, "null cell");
+            integers.value = [Number.NaN, 0];
+            this.verifyFailure(job, target, "nonfinite");
+            this.checkBooleanOperations();
+            this.checkBooleanReductions();
         }
 
 
@@ -96,26 +97,26 @@ package
             b.endian = Endian.LITTLE_ENDIAN;
             b.writeByte(0xa5);
             b.writeInt(1);
-            parameter(b, 1, 14, 0x8001, 12, "lhs");
-            parameter(b, 1, 14, 0x8002, 12, "rhs");
-            parameter(b, 2, 2, 0, 12, "output");
-            operation(b, 0x2f, 0x8001, 0xc1, 0x8002, 0x10);
-            operation(b, 0x3a, 0x8003, 0xc1, 0x8001, 0x10);
-            operation(b, 0x1f, 0, 0xc1, 0x8003, 0x10);
+            this.parameter(b, 1, 14, 0x8001, 12, "lhs");
+            this.parameter(b, 1, 14, 0x8002, 12, "rhs");
+            this.parameter(b, 2, 2, 0, 12, "output");
+            this.operation(b, 0x2f, 0x8001, 0xc1, 0x8002, 0x10);
+            this.operation(b, 0x3a, 0x8003, 0xc1, 0x8001, 0x10);
+            this.operation(b, 0x1f, 0, 0xc1, 0x8003, 0x10);
 
             var shader:Shader = new Shader(b);
             var lhs:ShaderParameter = shader.data.lhs;
             var rhs:ShaderParameter = shader.data.rhs;
-            var target:Vector.<Number> = new Vector.<Number>();
+            var target:* = new Vector.<Number>();
             var job:ShaderJob = new ShaderJob(shader, target, 2, 1);
             lhs.value = [0, 1];
             rhs.value = [1, 1];
             job.start(true);
-            trace("boolean xor", target.length, target[0], target[1], target[2], target[3]);
+            this.tracePair("boolean xor", target);
             lhs.value = [1, 1];
             rhs.value = [1, 0];
             job.start(true);
-            trace("boolean updated", target.length, target[0], target[1], target[2], target[3]);
+            this.tracePair("boolean updated", target);
             // EN: A noncanonical second lane must not replace the target.
             // RU: Неканонический второй канал не должен заменять результат.
             rhs.value = [0, 2];
@@ -126,7 +127,7 @@ package
             }
             catch (e:Error)
             {
-                trace("boolean rejected", target.length, target[0], target[1], target[2], target[3]);
+                this.tracePair("boolean rejected", target);
             }
         }
 
@@ -139,25 +140,25 @@ package
             b.endian = Endian.LITTLE_ENDIAN;
             b.writeByte(0xa5);
             b.writeInt(1);
-            parameter(b, 1, 16, 0x8001, 15, "bits");
-            parameter(b, 2, 2, 0, 12, "output");
-            operation(b, 0x3d, 0x8002, 0x83, 0x8001, 0xe4);
-            operation(b, 0x3e, 0x8002, 0x43, 0x8001, 0xe4);
-            operation(b, 0x1f, 0, 0xc1, 0x8002, 0x10);
+            this.parameter(b, 1, 16, 0x8001, 15, "bits");
+            this.parameter(b, 2, 2, 0, 12, "output");
+            this.operation(b, 0x3d, 0x8002, 0x83, 0x8001, 0xe4);
+            this.operation(b, 0x3e, 0x8002, 0x43, 0x8001, 0xe4);
+            this.operation(b, 0x1f, 0, 0xc1, 0x8002, 0x10);
 
             var shader:Shader = new Shader(b);
             var bits:ShaderParameter = shader.data.bits;
-            var target:Vector.<Number> = new Vector.<Number>();
+            var target:* = new Vector.<Number>();
             var job:ShaderJob = new ShaderJob(shader, target, 2, 1);
             bits.value = [0, 0, 0, 0];
             job.start(true);
-            trace("reduce none", target.length, target[0], target[1], target[2], target[3]);
+            this.tracePair("reduce none", target);
             bits.value = [1, 0, 1, 0];
             job.start(true);
-            trace("reduce some", target.length, target[0], target[1], target[2], target[3]);
+            this.tracePair("reduce some", target);
             bits.value = [1, 1, 1, 1];
             job.start(true);
-            trace("reduce all", target.length, target[0], target[1], target[2], target[3]);
+            this.tracePair("reduce all", target);
             // EN: Even after ANY is decided, validate the final swizzled cell.
             // RU: Даже после определения ANY проверить последнюю ячейку swizzle.
             bits.value = [2, 0, 0, 1];
@@ -168,23 +169,41 @@ package
             }
             catch (e:Error)
             {
-                trace("reduce rejected", target.length, target[0], target[1], target[2], target[3]);
+                this.tracePair("reduce rejected", target);
             }
+        }
+
+
+        // EN: Trace a float4 job's lane count, first pixel and second pixel's final lane.
+        // RU: Вывести число каналов float4, первый пиксель и последний канал второго.
+        private function traceWide(label:String, target:*):void
+        {
+            trace(label + " " + target.length + " " + target[0] + " " + target[1] +
+                " " + target[2] + " " + target[3] + " " + target[7]);
+        }
+
+
+        // EN: Trace both pixels of a two-lane job.
+        // RU: Вывести оба пикселя задания с двумя каналами.
+        private function tracePair(label:String, target:*):void
+        {
+            trace(label + " " + target.length + " " + target[0] + " " + target[1] +
+                " " + target[2] + " " + target[3]);
         }
 
 
         // EN: The rejected job must not alter any previously published pixel.
         // RU: Отказ задания не должен изменять ранее опубликованные пиксели.
-        private function verifyFailure(job:ShaderJob, target:Vector.<Number>, label:String):void
+        private function verifyFailure(job:ShaderJob, target:*, label:String):void
         {
             try
             {
                 job.start(true);
-                trace("unexpected success", label);
+                trace("unexpected success" + " " + label);
             }
             catch (e:Error)
             {
-                trace(label, target.length, target[0], target[1], target[2], target[7]);
+                trace(label + " " + target.length + " " + target[0] + " " + target[1] + " " + target[2] + " " + target[7]);
             }
         }
 
@@ -214,7 +233,8 @@ package
             b.writeUTFBytes("defaultValue");
             b.writeByte(0);
             b.endian = Endian.LITTLE_ENDIAN;
-            for (var i:int = 0; i < values.length; i++)
+            var i:int = 0;
+            for (i = 0; i < values.length; i++)
             {
                 b.writeShort(values[i]);
             }
@@ -248,15 +268,15 @@ package
             b.endian = Endian.LITTLE_ENDIAN;
             b.writeByte(0xa5);
             b.writeInt(1);
-            parameter(b, 1, 9, 0x8001, 12, "ints");
-            defaultValue(b, 9, [-7, 3]);
-            parameter(b, 1, 13, 0x8002, 8, "flags");
-            defaultValue(b, 13, [-2]);
-            parameter(b, 1, 2, 1, 12, "_OutCoord");
-            parameter(b, 2, 4, 0, 15, "output");
-            operation(b, 0x1f, 0, 0xc1, 0x8001, 0x10);
-            operation(b, 0x1f, 0, 0x20, 0x8002, 0);
-            operation(b, 0x1d, 0, 0x10, 1, 0);
+            this.parameter(b, 1, 9, 0x8001, 12, "ints");
+            this.defaultValue(b, 9, [-7, 3]);
+            this.parameter(b, 1, 13, 0x8002, 8, "flags");
+            this.defaultValue(b, 13, [-2]);
+            this.parameter(b, 1, 2, 1, 12, "_OutCoord");
+            this.parameter(b, 2, 4, 0, 15, "output");
+            this.operation(b, 0x1f, 0, 0xc1, 0x8001, 0x10);
+            this.operation(b, 0x1f, 0, 0x20, 0x8002, 0);
+            this.operation(b, 0x1d, 0, 0x10, 1, 0);
             return b;
         }
     }

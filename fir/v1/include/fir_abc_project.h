@@ -154,18 +154,19 @@ static inline int fir_abc_platform_class(const char *name)
     static const char *const classes[] = {
         "Object", "Array", "Function", "Class", "Math", "Boolean", "Number", "String", "Date", "RegExp", "Error", "TypeError",
         "RangeError", "ArgumentError", "ReferenceError", "SecurityError",
-        "XML", "XMLList", "Namespace", "QName",
+        "XML", "XMLList", "Namespace", "QName", "__AS3__.vec.Vector",
         "flash.display.DisplayObject", "flash.display.DisplayObjectContainer",
         "flash.display.InteractiveObject", "flash.display.Loader", "flash.display.LoaderInfo",
         "flash.display.MovieClip", "flash.display.SimpleButton", "flash.display.Sprite", "flash.display.Stage",
         "flash.display.Graphics", "flash.display.Shape", "flash.display.Bitmap", "flash.display.BitmapData",
+        "flash.display.Shader", "flash.display.ShaderJob", "flash.display.ShaderParameter",
         "flash.events.IEventDispatcher", "flash.external.ExternalInterface",
         "flash.geom.Point", "flash.geom.Rectangle", "flash.geom.Matrix", "flash.geom.ColorTransform", "flash.geom.Transform",
         "flash.net.URLRequest", "flash.net.URLLoader", "flash.net.URLVariables", "flash.net.Socket",
         "flash.system.ApplicationDomain", "flash.system.System", "flash.text.TextField", "flash.text.TextFormat",
         "flash.text.TextLineMetrics", "flash.text.TextFieldAutoSize", "flash.text.TextFieldType",
         "flash.text.TextFormatAlign", "flash.text.Font", "flash.text.FontStyle", "flash.text.FontType",
-        "flash.utils.ByteArray", "flash.utils.Dictionary", "flash.utils.Timer",
+        "flash.utils.ByteArray", "flash.utils.Dictionary", "flash.utils.Endian", "flash.utils.Timer",
         "flashvm.StyxTerminal", "flashvm.Channel", "flashvm.Mutex", "flashvm.Ref", "flashvm.Table", "flashvm.Task", "flashvm.TaskResult"
     };
     for (size_t i = 0; i < sizeof(classes) / sizeof(classes[0]); ++i)

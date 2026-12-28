@@ -17,14 +17,14 @@ package
         public function ShaderIntegerMovie()
         {
             super();
-            var target:Vector.<Number> = new Vector.<Number>();
-            var job:ShaderJob = new ShaderJob(new Shader(program(0)), target, 1, 1);
+            var target:* = new Vector.<Number>();
+            var job:ShaderJob = new ShaderJob(new Shader(this.program(0)), target, 1, 1);
             job.start(true);
-            trace("arithmetic", target[0], target[1], target[2], target[3]);
-            job.shader = new Shader(program(1));
+            trace("arithmetic" + " " + target[0] + " " + target[1] + " " + target[2] + " " + target[3]);
+            job.shader = new Shader(this.program(1));
             job.start(true);
-            trace("logic", target[0], target[1], target[2], target[3]);
-            job.shader = new Shader(program(2));
+            trace("logic" + " " + target[0] + " " + target[1] + " " + target[2] + " " + target[3]);
+            job.shader = new Shader(this.program(2));
             try
             {
                 job.start(true);
@@ -32,7 +32,7 @@ package
             }
             catch (e:Error)
             {
-                trace("overflow", target.length, target[0], target[1], target[2], target[3]);
+                trace("overflow" + " " + target.length + " " + target[0] + " " + target[1] + " " + target[2] + " " + target[3]);
             }
         }
 
@@ -65,9 +65,9 @@ package
         // RU: Скопировать i1.r, применить бинарный код к i2.r, вернуть результат.
         private function binary(b:ByteArray, op:int, laneMask:int):void
         {
-            operation(b, 0x1d, 0x8003, 0x80, 0x8001);
-            operation(b, op, 0x8003, 0x80, 0x8002);
-            operation(b, 0x1f, 0, laneMask, 0x8003);
+            this.operation(b, 0x1d, 0x8003, 0x80, 0x8001);
+            this.operation(b, op, 0x8003, 0x80, 0x8002);
+            this.operation(b, 0x1f, 0, laneMask, 0x8003);
         }
 
 
@@ -86,30 +86,30 @@ package
             b.writeByte(15);
             b.writeUTFBytes("output");
             b.writeByte(0);
-            integerLoad(b, 0x8001, mode == 2 ? 2147483647 : -7);
-            integerLoad(b, 0x8002, mode == 2 ? 1 : 3);
+            this.integerLoad(b, 0x8001, mode == 2 ? 2147483647 : -7);
+            this.integerLoad(b, 0x8002, mode == 2 ? 1 : 3);
             if (mode == 0)
             {
-                binary(b, 0x05, 0x80);
-                binary(b, 0x08, 0x40);
-                binary(b, 0x03, 0x20);
-                binary(b, 0x01, 0x10);
+                this.binary(b, 0x05, 0x80);
+                this.binary(b, 0x08, 0x40);
+                this.binary(b, 0x03, 0x20);
+                this.binary(b, 0x01, 0x10);
             }
             else if (mode == 1)
             {
-                operation(b, 0x2c, 0x8003, 0x80, 0x8001);
-                operation(b, 0x1f, 0, 0x80, 0x8003);
-                operation(b, 0x39, 0x8003, 0x80, 0x8001);
-                operation(b, 0x1f, 0, 0x40, 0x8003);
-                operation(b, 0x38, 0, 0x20, 0x8003);
-                binary(b, 0x2d, 0x10);
+                this.operation(b, 0x2c, 0x8003, 0x80, 0x8001);
+                this.operation(b, 0x1f, 0, 0x80, 0x8003);
+                this.operation(b, 0x39, 0x8003, 0x80, 0x8001);
+                this.operation(b, 0x1f, 0, 0x40, 0x8003);
+                this.operation(b, 0x38, 0, 0x20, 0x8003);
+                this.binary(b, 0x2d, 0x10);
             }
             else
             {
-                binary(b, 0x01, 0x80);
-                binary(b, 0x02, 0x40);
-                binary(b, 0x09, 0x20);
-                binary(b, 0x0a, 0x10);
+                this.binary(b, 0x01, 0x80);
+                this.binary(b, 0x02, 0x40);
+                this.binary(b, 0x09, 0x20);
+                this.binary(b, 0x0a, 0x10);
             }
             return b;
         }

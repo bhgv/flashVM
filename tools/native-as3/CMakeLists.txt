@@ -11,7 +11,7 @@ set(COCOR_ROOT "${workspace}/tools/coco-r-C/upstream" CACHE PATH "Native Coco/R 
 set(FIR_COCOR_TARGET native_as3_cocor)
 set(FIR_BUILD_SYNTAX_FRONTEND OFF CACHE BOOL "The movie compiler uses the AS3 source frontend")
 add_subdirectory("${workspace}/fir/v1" fir EXCLUDE_FROM_ALL)
-set(SWL_ENABLE_ZWS OFF CACHE BOOL "Only SWF 9 output is used by this host tool")
+set(SWL_ENABLE_ZWS OFF CACHE BOOL "The host movie tool emits uncompressed SWF")
 add_subdirectory("${workspace}/linker" linker EXCLUDE_FROM_ALL)
 add_subdirectory("${workspace}/disVM/compiler" compiler EXCLUDE_FROM_ALL)
 add_executable(native-as3-movie main.c)

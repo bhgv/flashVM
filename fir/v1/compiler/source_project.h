@@ -309,6 +309,11 @@ int source_abc_static_call(int receiver, const char *member, const int *argument
 int source_abc_constructor(const char *name);
 
 
+/* EN: Resolve a Vector factory and one element class or wildcard for a constructor expression.
+ * RU: Разрешить фабрику Vector и один класс элементов либо звёздочку для конструктора. */
+int source_abc_vector_constructor(const char *name, const char *element);
+
+
 /* EN: Emit an intrinsic constructor reference used by XML markup and namespace expressions.
  * RU: Выпустить ссылку на встроенный конструктор, используемый разметкой XML и пространствами имён. */
 int source_abc_class_value(const char *name);

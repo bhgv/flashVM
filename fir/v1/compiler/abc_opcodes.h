@@ -42,6 +42,7 @@ enum
     ABC_CALL_SUPER_VOID = 0x4e, /* Call a base trait and discard the result. / Вызвать базовый член без результата. */
     ABC_CALL_VOID = 0x4f,    /* Invoke a property and discard the result. / Вызвать свойство. */
     ABC_NEW_OBJECT = 0x55,  /* Build a literal Object from name and value pairs. / Создать литерал Object. */
+    ABC_APPLY_TYPE = 0x53,  /* Specialize a class factory. / Специализировать фабрику классов. */
     ABC_NEW_ARRAY = 0x56,   /* Build a literal Array from stack elements. / Создать литерал Array. */
     ABC_NEW_ACTIVATION = 0x57, /* Allocate the method's lexical storage. / Выделить хранилище активации. */
     ABC_NEW_CLASS = 0x58,   /* Activate a declared class. / Активировать класс. */

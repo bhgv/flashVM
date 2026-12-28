@@ -17,6 +17,10 @@ on:
             - 'external/sdl2/**'
             - 'external/tests/sdl2-apple/**'
             - 'external/tests/network-build.sh'
+            - 'external/tests/network-pbj.sh'
+            - 'tools/native-as3/**'
+            - 'flashVM/examples/actionscript/swf10_shader_integer/**'
+            - 'flashVM/examples/actionscript/swf10_shader_number/**'
             - 'flashVM/CMakeLists.txt'
             - 'flashVM/frontend/**'
             - 'flashVM/ports/network/**'
@@ -49,7 +53,7 @@ jobs:
               with:
                   persist-credentials: false
             - name: Install host tools
-              run: sudo apt-get update && sudo apt-get install -y build-essential binutils python3-fonttools python3-pil default-jre-headless openssl
+              run: sudo apt-get update && sudo apt-get install -y build-essential binutils python3-fonttools python3-pil openssl
             - name: Install original CMake 3.10.3 x86-64
               if: matrix.cmake_source == false
               run: |
@@ -79,20 +83,11 @@ jobs:
               run: |
                   "$CMAKE" --version | grep -Fx 'cmake version 3.10.3'
                   bash external/tests/network-build.sh "$RUNNER_TEMP/network-build" '${{ matrix.provider }}' '${{ matrix.profile }}'
-            - name: Check SDL2 framework translation and numeric PBJ JIT
+            - name: Check SDL2 framework translation
               run: |
                   set -eu
-                  root="$PWD"
                   mkdir -p "$RUNNER_TEMP/sdl2-apple-check"
-                  (cd "$RUNNER_TEMP/sdl2-apple-check" && "$CMAKE" "$root/external/tests/sdl2-apple")
-                  cd "$RUNNER_TEMP/network-build"
-                  "$CMAKE" --build . --target flashvm_tests_pbj_number -- -j4
-                  ./flashvm_tests_pbj_number
-                  asc_dir="$root/flashVM/tests/fixtures/avm2/swf10"
-                  ruffle=$(PYTHONPATH="$asc_dir" python3 -c 'from prepare_asc import prepare; print(prepare(None))')
-                  python3 "$asc_dir/run_asc_trace.py" --runner "$PWD/flashvm_tests_avm2_timeline" \
-                      --ruffle "$ruffle" --swf-version 10 \
-                      "$root/flashVM/examples/actionscript/swf10_shader_number/ShaderNumberMovie.as"
+                  "$CMAKE" -E chdir "$RUNNER_TEMP/sdl2-apple-check" "$CMAKE" "$PWD/external/tests/sdl2-apple"
 
 
     macos:

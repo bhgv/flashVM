@@ -4,7 +4,7 @@
 
 `native-as3-movie` reads one ActionScript 3 entry source and its explicit
 dependency snapshots. It uses the same native project compiler as
-DesktopIDE and emits an uncompressed SWF 9 with the document class and its
+DesktopIDE and emits an uncompressed SWF with the document class and its
 dependencies. Coco/R generates the source parser in C. FIR compiles the
 code and SWL packages the movie.
 
@@ -21,10 +21,13 @@ From the repository root, build with CMake and a host C compiler.
 cmake -S tools/native-as3 -B build/native-as3 -DCMAKE_BUILD_TYPE=Release
 cmake --build build/native-as3 --target native-as3-movie
 build/native-as3/native-as3-movie output.swf Entry.as3 Dependency.as3
+build/native-as3/native-as3-movie --swf-version 10 --no-optimize output.swf Entry.as
 ```
 
-The first argument names the output. The second selects the entry. Supply
-every dependency as a source file after it. The tool uses the compiler's
+After any options, supply the output, the entry source and each dependency
+source. The default is SWF 9 with optimization enabled. Use
+`--swf-version N` to select an uncompressed SWF from 9 to 17 and
+`--no-optimize` to disable FIR optimization. The tool uses the compiler's
 existing source and project budgets, prints a compiler diagnostic on
 failure and exits nonzero. Its output uses the compiler's default stage.
 The file window and widget scripts set their own stage rectangles while

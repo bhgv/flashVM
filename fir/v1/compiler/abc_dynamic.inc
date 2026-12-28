@@ -114,6 +114,15 @@ static int lower_dynamic(FirAbcProgram *program, const FirModule *module, const 
         }
         fir_abc_operand(code, ABC_GET_LEX, fir_abc_qname(program, ins->text));
         break;
+    case O_ABC_APPLY_TYPE:
+        local(program, ABC_LOAD, ins->a);
+        local(program, ABC_LOAD, ins->b);
+        fir_abc_operand(code, ABC_APPLY_TYPE, 1);
+        if (program->stack < 2)
+        {
+            program->stack = 2;
+        }
+        break;
     case O_AS_CONSTRUCT:
     {
         int arguments[FIR_ABC_CALL_ARGUMENTS];

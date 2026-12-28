@@ -6,12 +6,12 @@
 
 ## Сборка и запуск
 
-Из корня репозитория с JIT-исполнителем тестов и закреплёнными импортами ASC Ruffle:
+Из корня репозитория запустите проверку с `native-as3-movie` и тестовым раннером AVM2 с JIT. Скрипт собирает SWF 10 с оптимизацией FIR и без неё.
 
 ```sh
-python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py \
-    --runner build/flashvm_tests_avm2_timeline --ruffle ruffle-asc \
-    --swf-version 10 flashVM/examples/actionscript/swf10_shader_number/ShaderNumberMovie.as
+bash external/tests/network-pbj.sh build/native-as3/native-as3-movie \
+    build/flashvm_tests_avm2_timeline \
+    flashVM/examples/actionscript/swf10_shader_number/ShaderNumberMovie.as
 ```
 
 [Ожидаемая трасса](ShaderNumberMovie.trace.txt) проверяет два пикселя, значения -32768/32767, сырой bool, усечение дробей, короткий/пустой/разреженный Array, игнорирование даже нечисловых ячеек лишнего хвоста, замену и восстановление дескриптора, атомарный отказ при ошибке диапазона, типа, явной ячейке null и NaN. Сравните результат до и после каждого задания: четвёртый канал остаётся независимой координатой x. Все ABC и SWF генерируются временно. Исторические преобразования за диапазоном и неконечных значений остаются открытыми; C API принимает точные signed32.

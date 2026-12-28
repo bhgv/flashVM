@@ -275,6 +275,7 @@ static int lower(FirAbcProgram *program, const FirModule *module, const FirInstr
         case O_ABC_NEXTNAME:
         case O_ABC_NEXTVALUE:
         case O_AS_CONSTRUCT:
+        case O_ABC_APPLY_TYPE:
         case O_AS_MEMBER_GET:
         case O_AS_MEMBER_CALL:
         case O_AS_MEMBER_ARGS:

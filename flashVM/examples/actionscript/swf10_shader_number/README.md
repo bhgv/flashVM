@@ -6,12 +6,12 @@
 
 ## Build and run
 
-From the repository root with the JIT-enabled native test runner and pinned Ruffle ASC imports:
+From the repository root, use `native-as3-movie` and a JIT-enabled AVM2 timeline runner. The script compiles SWF 10 with and without FIR optimization.
 
 ```sh
-python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py \
-    --runner build/flashvm_tests_avm2_timeline --ruffle ruffle-asc \
-    --swf-version 10 flashVM/examples/actionscript/swf10_shader_number/ShaderNumberMovie.as
+bash external/tests/network-pbj.sh build/native-as3/native-as3-movie \
+    build/flashvm_tests_avm2_timeline \
+    flashVM/examples/actionscript/swf10_shader_number/ShaderNumberMovie.as
 ```
 
 The [expected trace](ShaderNumberMovie.trace.txt) checks two pixels, -32768/32767, raw bool, signed fractional truncation, short/empty/sparse Arrays, ignoring even nonnumeric values in the extra tail, replacing and restoring the descriptor, and atomic failure on range, type, explicit null cell and NaN. Compare the output before and after each job; its fourth lane remains the independent x coordinate. ABC and SWF are generated temporarily. Out-of-range and nonfinite historical conversions remain open; the C API accepts exact signed32.

@@ -3,9 +3,11 @@
  * RU: Собирать AS3-проект хоста тем же компилятором снимков, что в DesktopIDE.
  */
 #include "compiler_engine.h"
+#include <errno.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 
 
 /* EN: Read an immutable source snapshot from path. Return an owned buffer or NULL.
@@ -56,22 +58,65 @@ static int write_movie(const char *path, const DvmCompileOutput *movie)
 }
 
 
-/* EN: Compile one document entry and its explicit dependencies into an uncompressed SWF 9.
- * RU: Собрать класс документа и явные зависимости в несжатый SWF 9. */
+/* EN: Report the command syntax and return the usage error status.
+ * RU: Напечатать синтаксис команды и вернуть код ошибки аргументов. */
+static int usage(void)
+{
+    fputs("usage: native-as3-movie [--swf-version N] [--no-optimize] OUTPUT.swf ENTRY.as3 [DEPENDENCY.as3 ...]\n",
+        stderr);
+    return 2;
+}
+
+
+/* EN: Compile one document and its explicit dependencies into an uncompressed SWF.
+ * RU: Собрать класс документа и явные зависимости в несжатый SWF. */
 int main(int argc, char **argv)
 {
-    if (argc < 3 || (unsigned)(argc - 2) > DVM_AS3_MAX_UNITS)
+    unsigned version = DVM_AS3_TARGET_MIN;
+    int optimize = 1;
+    int output_arg = 1;
+    while (output_arg < argc && !strncmp(argv[output_arg], "--", 2))
     {
-        fputs("usage: native-as3-movie OUTPUT.swf ENTRY.as3 [DEPENDENCY.as3 ...]\n", stderr);
-        return 2;
+        const char *option = argv[output_arg++];
+        if (!strcmp(option, "--"))
+        {
+            break;
+        }
+        if (!strcmp(option, "--no-optimize"))
+        {
+            optimize = 0;
+        }
+        else if (!strcmp(option, "--swf-version") && output_arg < argc)
+        {
+            const char *value = argv[output_arg++];
+            char *end = NULL;
+            errno = 0;
+            unsigned long number = strtoul(value, &end, 10);
+            if (errno || *value < '0' || *value > '9' || *end ||
+                number < DVM_AS3_TARGET_MIN || number > DVM_AS3_TARGET_MAX)
+            {
+                fputs("invalid SWF version\n", stderr);
+                return usage();
+            }
+            version = (unsigned)number;
+        }
+        else
+        {
+            return usage();
+        }
+    }
+    const int first = output_arg + 1;
+    if (first >= argc || (unsigned)(argc - first) > DVM_AS3_MAX_UNITS)
+    {
+        return usage();
     }
     DvmAs3Input inputs[DVM_AS3_MAX_UNITS];
     unsigned char *owned[DVM_AS3_MAX_UNITS] = {0};
-    size_t count = (size_t)argc - 2;
+    const size_t count = (size_t)(argc - first);
     int good = 1;
     for (size_t i = 0; i < count; ++i)
     {
-        inputs[i].path = argv[i + 2];
+        inputs[i].path = argv[first + i];
         owned[i] = read_source(inputs[i].path, &inputs[i].size);
         inputs[i].data = owned[i];
         if (!owned[i])
@@ -84,8 +129,8 @@ int main(int argc, char **argv)
     if (good)
     {
         DvmCompileOutput output;
-        dvm_compile_as3_project_ex(inputs, count, 1, 0, 9, DVM_AS3_FWS, &output);
-        good = output.stage == DVM_COMPILE_OK && write_movie(argv[1], &output);
+        dvm_compile_as3_project_ex(inputs, count, optimize, 0, version, DVM_AS3_FWS, &output);
+        good = output.stage == DVM_COMPILE_OK && write_movie(argv[output_arg], &output);
         if (output.stage != DVM_COMPILE_OK)
         {
             fputs(output.message, stderr);
@@ -93,7 +138,7 @@ int main(int argc, char **argv)
         }
         else if (!good)
         {
-            fprintf(stderr, "cannot write AS3 movie %s\n", argv[1]);
+            fprintf(stderr, "cannot write AS3 movie %s\n", argv[output_arg]);
         }
         dvm_compile_dispose(&output);
     }

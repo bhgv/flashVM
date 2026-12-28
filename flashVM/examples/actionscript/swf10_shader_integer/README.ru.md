@@ -6,12 +6,12 @@
 
 ## Сборка и запуск
 
-Из корня репозитория, с нативным тестовым раннером с JIT и закреплёнными импортами Ruffle ASC:
+Из корня репозитория запустите проверку с `native-as3-movie` и тестовым раннером AVM2 с JIT. Скрипт собирает SWF 10 с оптимизацией FIR и без неё.
 
 ```sh
-python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py \
-    --runner build/flashvm_tests_avm2_timeline --ruffle ruffle-asc \
-    --swf-version 10 flashVM/examples/actionscript/swf10_shader_integer/ShaderIntegerMovie.as
+bash external/tests/network-pbj.sh build/native-as3/native-as3-movie \
+    build/flashvm_tests_avm2_timeline \
+    flashVM/examples/actionscript/swf10_shader_integer/ShaderIntegerMovie.as
 ```
 
 [Ожидаемая трасса](ShaderIntegerMovie.trace.txt) проверяет интерпретатор и нативный JIT отдельно. Сгенерированные ABC и SWF временные. Отказ при переполнении — поведение конечного CPU-профиля, а не утверждение об историческом GPU. Публичные int/bool-параметры и оставшиеся логические операции пока не реализованы.

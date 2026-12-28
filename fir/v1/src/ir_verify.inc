@@ -199,7 +199,7 @@ int fir_verify(FirModule *m, char *error, size_t cap)
     {
         FirInstruction *in = &m->instructions[i];
         int unary, binary, optional_second;
-        if ((unsigned)in->op > O_ABC_CAPTURE_REF || (unsigned)in->type > T_AS_SLOT || in->block < 0 ||
+        if ((unsigned)in->op > O_ABC_APPLY_TYPE || (unsigned)in->type > T_AS_SLOT || in->block < 0 ||
             in->block >= m->block_count || in->result < -1 || in->result >= m->value_count || in->a < -1 ||
             in->a >= m->value_count || in->b < -1 || in->b >= m->value_count || in->yes < -1 ||
             in->yes >= m->block_count || in->no < -1 || in->no >= m->block_count || !memchr(in->text, 0, FIR_TEXT))
@@ -254,6 +254,7 @@ int fir_verify(FirModule *m, char *error, size_t cap)
                 in->op == O_ABC_LOCAL_REF || in->op == O_ABC_TYPED_LOCAL_REF || in->op == O_ABC_TASK_CLOSURE ||
                 in->op == O_ABC_CAPTURE_REF;
         binary = (in->op >= O_ABC_HASNEXT2 && in->op <= O_ABC_NEXTVALUE) ||
+                 in->op == O_ABC_APPLY_TYPE ||
                  in->op == O_AS_MEMBER_GET || in->op == O_AS_MEMBER_PUT || in->op == O_AS_MEMBER_ARGS || in->op == O_I32_STORE || in->op == O_F64_STORE ||
                  in->op == O_F64_EQ || in->op == O_F64_LT ||
                  in->op == O_F64_LE || in->op == O_BOOL_EQ || in->op == O_I32_AND || in->op == O_I32_OR ||

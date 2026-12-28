@@ -21,7 +21,8 @@ test -f "$defs"
 command -v openssl >/dev/null
 subs=(external/aws-lc/upstream external/librtmp/upstream external/sdl2/upstream)
 options=(-DFVM_BUILD_EXAMPLES=OFF -DFVM_PLAYER_HTTP=OFF -DFVM_PLAYER_SOCKET_HTTP=OFF -DFVM_PLAYER_SOCKET_TLS=OFF)
-targets=(flashvm_player flashvm_redirect_client flashvm_load_monitor fvm_player_movies flashvm_tests_avm2_timeline)
+targets=(flashvm_player flashvm_redirect_client flashvm_load_monitor fvm_player_movies
+    flashvm_tests_avm2_timeline flashvm_tests_pbj_number)
 common='^flashvm_(player_http|http_cross_domain|rtmp_(sessions|ipv6|tls)|netconnection_http|root_unload_tls)_(interpreter|jit)$|^flashvm_(redirect_(http|tls)|load_monitor(_tls)?)$'
 case "$provider" in
     curl)
@@ -84,14 +85,10 @@ if readelf -d ./frontend/flashvm_player | grep -Eq 'NEEDED.*lib(curl|ssl|crypto|
     exit 1
 fi
 
-# EN: Independently exercise native AVM2 JIT, including both ASC optimization
-# modes, on the same VM linked with the selected source SDK.
-# RU: Независимо испытать нативный JIT AVM2 в обоих режимах оптимизации ASC
-# на той же VM, собранной с выбранным SDK из исходников.
-asc_dir="$root/flashVM/tests/fixtures/avm2/swf10"
-ruffle=$(PYTHONPATH="$asc_dir" python3 -c 'from prepare_asc import prepare; print(prepare(None))')
-python3 "$asc_dir/run_asc_trace.py" --runner "$PWD/flashvm_tests_avm2_timeline" \
-    --ruffle "$ruffle" --swf-version 10 \
-    "$root/flashVM/examples/actionscript/swf10_shader_integer/ShaderIntegerMovie.as" | tee network-jit.txt
-test "$(grep -Ec 'mode 1 on .* 0 native entries' network-jit.txt)" = 2
-test "$(grep -Ec 'mode 2 on .* [1-9][0-9]* native entries' network-jit.txt)" = 2
+# EN: Exercise both compiler optimization modes on the VM linked with the selected source SDK.
+# RU: Испытать оба режима оптимизации компилятора на VM с выбранным SDK из исходников.
+./flashvm_tests_pbj_number
+examples="$root/flashVM/examples/actionscript"
+bash "$root/external/tests/network-pbj.sh" ./frontend/native-as3/native-as3-movie ./flashvm_tests_avm2_timeline \
+    "$examples/swf10_shader_integer/ShaderIntegerMovie.as" \
+    "$examples/swf10_shader_number/ShaderNumberMovie.as" | tee network-jit.txt

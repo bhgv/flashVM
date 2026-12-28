@@ -6,12 +6,12 @@
 
 ## Build and run
 
-From the repository root, with the native JIT-enabled test runner and pinned Ruffle ASC imports:
+From the repository root, use `native-as3-movie` and a JIT-enabled AVM2 timeline runner. The script compiles SWF 10 with and without FIR optimization.
 
 ```sh
-python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py \
-    --runner build/flashvm_tests_avm2_timeline --ruffle ruffle-asc \
-    --swf-version 10 flashVM/examples/actionscript/swf10_shader_integer/ShaderIntegerMovie.as
+bash external/tests/network-pbj.sh build/native-as3/native-as3-movie \
+    build/flashvm_tests_avm2_timeline \
+    flashVM/examples/actionscript/swf10_shader_integer/ShaderIntegerMovie.as
 ```
 
 The [expected trace](ShaderIntegerMovie.trace.txt) checks interpreter and native JIT separately. Generated ABC and SWF are temporary. Overflow rejection is the finite CPU profile, not a claim about historical GPU overflow behavior. Public int/bool uniform parameters and the remaining logical operations are not yet implemented.
