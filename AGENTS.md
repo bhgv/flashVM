@@ -112,6 +112,16 @@ implementations, rather than copying their prose or assuming their guarantees.
   documented commands as appropriate. Formatting or generated metadata alone
   does not establish the semantic accuracy or completeness of documentation.
 
+# Component limits
+
+- Record new or changed limits in [the component register](docs/LIMITS.md)
+  and its [Russian version](docs/LIMITS.ru.md). Record the enforcement site,
+  units, reason, behavior at the boundary and the test for that boundary.
+  Distinguish format constraints, configurable budgets and chunk sizes.
+- RU: Новые и изменённые ограничения записывать в реестр. Указывать место
+  проверки, единицы, причину, поведение на границе и проверяющий тест.
+  Различать ограничения формата, настраиваемые бюджеты и размеры порций.
+
 # Standing publication authorization (2026-10-25)
 
 The user explicitly authorizes non-force publication to bhgv/flashVM master and
