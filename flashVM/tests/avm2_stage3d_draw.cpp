@@ -338,6 +338,100 @@ bool run_planes(FVM_Runtime *runtime, const Bytes &film, FVM_ExecutionMode mode)
     fvm_context_destroy(context);
     return ok;
 }
+
+/* [GC:] EN: Repeatedly lose only the second plane while its RTT/D24S8 lease
+ * is active. The first plane remains attached and the third is never created.
+ * RU: Многократно терять только второй слой при активных RTT/D24S8.
+ * Первый слой сохраняется, третий ни разу не создаётся. */
+bool run_plane_loss(FVM_Runtime *runtime, const Bytes &film, FVM_ExecutionMode mode)
+{
+    FVM_Context *context = 0;
+    Trace output;
+    FVM_GraphicsDeviceInfo info;
+    info.struct_size = sizeof(info);
+    const unsigned char lower[] = {0,0,255,255, 0,0,255,255, 0,0,0,255};
+    const unsigned char both[] = {0,0,255,255, 255,0,0,255, 255,0,0,255};
+    bool ok = fvm_context_create(runtime, &context) == FVM_OK &&
+        fvm_execution_set_mode(context, mode, 0) == FVM_OK &&
+        fvm_gc_string_mode(context, FVM_GC_STRINGS_TRACED) == FVM_OK &&
+        fvm_stage3d_configure(context, 3, 0) == FVM_OK &&
+        first_frame(film, output, context) == FVM_OK &&
+        output.lines.size() == 1 && output.lines[0] == "loss pending" &&
+        fvm_stage_prepare_render(context) == FVM_OK &&
+        output.lines.size() == 2 && output.lines[1] == "loss lower" &&
+        plane_color(context, 0, 0, 0, 255, 255) && planes_pixels(context, lower) &&
+        fvm_stage_prepare_render(context) == FVM_OK &&
+        output.lines.size() == 3 && output.lines[2] == "loss upper 0" &&
+        plane_color(context, 1, 255, 0, 0, 255) && planes_pixels(context, both) &&
+        fvm_stage3d_info(context, 1, &info) == FVM_OK;
+    /* EN: Equal live resource accounting across generations, not pointer identity.
+     * RU: Равный учёт живых ресурсов поколений, не равенство адресов. */
+    const size_t bytes = ok ? info.used_bytes : 0;
+    const unsigned int buffers = ok ? info.buffers : 0;
+    FVM_GraphicsDevice *persistent = ok ? fvm_avm2::stage3d_device(context, 0) : 0;
+    const unsigned int cycles = 16;
+    for (unsigned int cycle = 0; ok && cycle < cycles; ++cycle)
+    {
+        FVM_GraphicsDevice *upper = fvm_avm2::stage3d_device(context, 1);
+        unsigned int width = 0, height = 0;
+        unsigned char depth[64];
+        int redraw = 0;
+        const size_t lines = output.lines.size();
+        ok = upper && upper != persistent && bytes && buffers &&
+            fvm_graphics_device_render_size(upper, &width, &height) == FVM_OK &&
+            width == 4 && height == 4 &&
+            fvm_graphics_device_read_reference_depth(upper, depth, sizeof(depth)) == FVM_OK &&
+            depth[3] == 7 &&
+            fvm_gc_collect(context, 0) == FVM_OK &&
+            fvm_stage_take_update(context, &redraw) == FVM_OK &&
+            fvm_stage3d_lose(context, 1) == FVM_OK &&
+            fvm_stage3d_info(context, 1, &info) == FVM_NOT_FOUND &&
+            fvm_stage3d_lose(context, 1) == FVM_NOT_FOUND &&
+            fvm_stage3d_lose(context, 2) == FVM_NOT_FOUND &&
+            fvm_stage_get_update(context, &redraw) == FVM_OK && redraw &&
+            fvm_avm2::stage3d_device(context, 0) == persistent &&
+            plane_color(context, 0, 0, 0, 255, 255) &&
+            planes_pixels(context, lower) &&
+            fvm_gc_collect(context, 0) == FVM_OK &&
+            fvm_stage_prepare_render(context) == FVM_OK &&
+            output.lines.size() == lines + 1 && output.lines[lines] == "loss upper 2" &&
+            fvm_stage3d_info(context, 2, &info) == FVM_NOT_FOUND &&
+            fvm_stage3d_info(context, 1, &info) == FVM_OK &&
+            info.used_bytes == bytes && info.buffers == buffers &&
+            plane_color(context, 1, 255, 0, 0, 255) &&
+            plane_color(context, 0, 0, 0, 255, 255) && planes_pixels(context, both) &&
+            fvm_stage_prepare_render(context) == FVM_OK &&
+            output.lines.size() == lines + 1;
+        if (!ok)
+        {
+            std::fprintf(stderr, "Stage3D repeated loss cycle %u failed\n", cycle);
+        }
+    }
+    FVM_ExecutionStats stats;
+    stats.struct_size = sizeof(stats);
+    ok = ok && fvm_execution_get_stats(context, &stats) == FVM_OK &&
+        (mode == FVM_EXECUTION_JIT ? stats.native_entries && !stats.fallbacks :
+            stats.interpreter_entries && !stats.native_entries) &&
+        /* EN: Reload with active leases, then assert no front survives.
+         * RU: Перезагрузить с активными областями; ни одного старого front. */
+        fvm_load_memory(context, &film[0], film.size()) == FVM_OK &&
+        fvm_stage3d_info(context, 0, &info) == FVM_NOT_FOUND &&
+        fvm_stage3d_info(context, 1, &info) == FVM_NOT_FOUND &&
+        fvm_gc_collect(context, 0) == FVM_OK;
+    std::printf("Stage3D repeated RTT loss engine %d: %s cycles=%u native=%lu fallback=%lu\n",
+        mode, ok ? "PASS" : "FAIL", cycles, static_cast<unsigned long>(ok ? stats.native_entries : 0),
+        static_cast<unsigned long>(ok ? stats.fallbacks : 0));
+    if (!ok)
+    {
+        for (size_t line = 0; line < output.lines.size(); ++line)
+        {
+            std::fprintf(stderr, "%s\n", output.lines[line].c_str());
+        }
+    }
+    fvm_context_destroy(context);
+    return ok;
+}
+
 }
 
 
@@ -400,9 +494,11 @@ int main(int argc, char **argv)
     }
     film[3] = 13;
     ok = run_planes(runtime, film, FVM_EXECUTION_INTERPRETER) && ok;
+    ok = run_plane_loss(runtime, film, FVM_EXECUTION_INTERPRETER) && ok;
     if (fvm_jit_available())
     {
         ok = run_planes(runtime, film, FVM_EXECUTION_JIT) && ok;
+        ok = run_plane_loss(runtime, film, FVM_EXECUTION_JIT) && ok;
     }
     fvm_runtime_destroy(runtime);
     return ok ? EXIT_SUCCESS : EXIT_FAILURE;

@@ -4,6 +4,12 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2718 — R19 · Repeated independent plane loss with active RTT
+
+Three planes, two independent native surfaces, 16 upper losses with active RTT and D24S8. Checks RGBA, Stage3D identity/placement, stale handles, budget, absent third plane, GC, single recreation and reload. Both engines; GPU queues, sanitizers and physical devices remain separate. [Contract](FVM_STAGE3D_LOSE.md).
+
+Additionally, ARM64 CI STEP round-trip exposed STEPcode replacing the authored timestamp with wall time. The ModelIO adapter preserves FILE_NAME; date and full-byte checks remain strict.
+
 ## 0.2717 — R19 · Host-reported Stage3D context loss
 
 [Common C API](FVM_STAGE3D_LOSE.md): native device loss, stale old resources, stable plane and single recreation request. In the source-built SWF13 the host signals between frames, retained GC references never revive and a new context recreates resources; interpreter/JIT. Physical driver, GPU queues and concurrent stress remain open.

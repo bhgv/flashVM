@@ -57,3 +57,7 @@ The same SWF has a two-plane host scenario. The lower plane queues two events an
 ## Complete frame: video, Stage3D, HUD
 
 In the two-plane scenario AS3 paints a yellow 1×1 rectangle at (1,1). The host creates a real native NetStream with a deterministic 1×1 green snapshot, placed at (0,0) with extent 3×3. This is not a decoder test; that test is separate. The [common frame C call](../../../doc/FVM_STAGE_RENDER_FRAME.md) draws background, video, blue/red 3D fronts, then the HUD. Compare every pixel of 4×3 and 8×6 with padding, in opaque and source-over modes, plus invalid-matrix rejection. An AGG/Cairo build prints Stage frame video, 3D, HUD and resize engine 1/2: PASS. Repeat the commands above using player-jit.defs for the 2D renderer; a minimal profile without it does not print that line. Physical window, decoder and GPU are outside this test.
+
+## Independent plane loss (R19)
+
+With the native runner and three configured planes, the same AS3 source verifies 16 upper Context3D losses with active RTT/D24S8, unchanged lower front and placement, stale objects and exact live-resource accounting. One plane stays absent. Explicit GC between events and SWF reload; both engines, native JIT without fallback. [C API contract](../../../doc/FVM_STAGE3D_LOSE.md).

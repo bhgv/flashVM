@@ -167,6 +167,47 @@ public:
         }
         return true;
     }
+
+
+    /* EN: Serialize through the existing STEPcode header/DATA helpers, but
+     * preserve the imported FILE_NAME record. The default writer replaces its
+     * time_stamp with the wall clock, breaking deterministic memory exchange.
+     * RU: Сериализовать штатными методами HEADER/DATA STEPcode, сохраняя
+     * импортированный FILE_NAME. Обычная запись заменяет time_stamp текущим
+     * временем и нарушает воспроизводимость обмена в памяти.
+     */
+    bool write(std::ostream &output)
+    {
+        SetFileType(VERSION_CURRENT);
+        Error().ClearErrorMsg();
+        const Severity result = instances().VerifyInstances(Error());
+        Error().GreaterSeverity(result);
+        if (result != SEVERITY_NULL || Error().severity() != SEVERITY_NULL) {
+            return false;
+        }
+        InstMgr *header = HeaderInstances();
+        SDAI_Application_instance *name = header->GetApplication_instance("File_Name");
+        if (!name || name == ENTITY_NULL) {
+            return false; /* Required record / Обязательная запись. */
+        }
+        output << FILE_DELIM << "\nHEADER;\n";
+        WriteHeaderInstanceFileDescription(output);
+        WriteHeaderInstance(name, output); /* Preserve recorded timestamp / Сохранить метку. */
+        WriteHeaderInstanceFileSchema(output);
+        const int n = header->InstanceCount();
+        for (int i = 0; i < n; ++i) {
+            SDAI_Application_instance *entry = header->GetMgrNode(i)->GetApplication_instance();
+            const int id = entry->StepFileId();
+            if (id != HeaderId("File_Name") && id != HeaderId("File_Description") &&
+                id != HeaderId("File_Schema")) {
+                WriteHeaderInstance(entry, output);
+            }
+        }
+        output << "ENDSEC;\n";
+        WriteData(output, 1);
+        output << END_FILE_DELIM << "\n";
+        return Error().severity() == SEVERITY_NULL && output.good();
+    }
 };
 
 
@@ -190,11 +231,11 @@ modelio_step_status encode(const void *data, size_t size, const modelio_step_lim
     }
     std::ostream output(&buffer);
     output.imbue(std::locale::classic());
-    const Severity result = file.WriteExchangeFile(output, 1, 1, 1);
+    const bool written_ok = file.write(output);
     if (buffer.hit_limit()) {
         return MODELIO_STEP_LIMIT;
     }
-    if (result != SEVERITY_NULL || file.Error().severity() != SEVERITY_NULL || !output.good()) {
+    if (!written_ok) {
         return MODELIO_STEP_CODEC;
     }
     /* Detect loss of whole records, references or profile during reserialization. */
