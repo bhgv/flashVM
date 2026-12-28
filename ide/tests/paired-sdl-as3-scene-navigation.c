@@ -177,6 +177,7 @@ static void advance(SDL_Renderer *renderer)
         click(matrix.x + 25, matrix.y + 22);
     }
     else if (phase == 1 && pixel(renderer, matrix.x + 24, matrix.y + 21) == 0x478991 &&
+        pixel(renderer, matrix.x + 4, matrix.y + 21) != 0x478991 &&
         find_color(renderer, root, 0x229955, 12, &artwork))
     {
         puts("PASS selected a layer and frame from the scene matrix");

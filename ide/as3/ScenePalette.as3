@@ -45,7 +45,6 @@ package desktop {
         private var layout:*; // EN/RU: Current table and shelf / текущий стол и полка.
         private var high:Number = 134; // EN/RU: Painted height / показанная высота.
         private var epoch:Number = 0; // EN/RU: Thumbnail change / изменение эскиза.
-
         // EN: Keep the worker across layout changes, including docking.
         // RU: Сохранять поток при смене раскладки и сворачивании.
         public function ScenePalette(identity:String) {
@@ -62,13 +61,7 @@ package desktop {
         // EN: Position beside the editor once, trying left and below before the staggered fallback.
         // RU: Один раз поставить у окна справа, слева, снизу или каскадом.
         public function place(pane:*, layout:*, revision:Number, wire:String, library:String, mode:Number):void {
-            var timeline:* = this.timeline;
-            var changed:Boolean = wire != this.wire || revision != this.revision || mode != this.mode;
-            var plane:* = null;
-            var near:* = null;
-            var far:* = null;
-            var start:* = null;
-            var end:* = null;
+            var drawing:* = this.drawing;
             this.projectRows(wire, library);
             this.slot = pane.slot;
             this.title = pane.documentTitle();
@@ -76,24 +69,7 @@ package desktop {
             this.wire = wire;
             this.mode = mode;
             if (!this.positioned) {
-                plane = layout.palettePlane();
-                near = plane.globalToLocal(new Point(82, 0));
-                far = plane.globalToLocal(new Point(938, 600));
-                start = plane.globalToLocal(pane.localToGlobal(new Point(0, 0)));
-                end = plane.globalToLocal(pane.localToGlobal(new Point(pane.paneWidth(), pane.paneHeight())));
-                this.x = Math.round(end.x + 8);
-                this.y = Math.round(start.y);
-                if (this.x + 408 > far.x) {
-                    this.x = Math.round(start.x - 416);
-                    if (this.x < near.x) {
-                        this.x = Math.round(start.x);
-                        this.y = Math.round(end.y + 8);
-                        if (this.y + 130 > far.y) {
-                            this.x = Math.round(Math.max(near.x, far.x - 410 - 12 * (this.slot - 1)));
-                            this.y = Math.round(near.y + 52 + 18 * (this.slot - 1));
-                        }
-                    }
-                }
+                drawing.position(pane, layout, this.slot);
                 this.positioned = true;
             }
             this.attach(layout);
@@ -101,14 +77,24 @@ package desktop {
             if (this.mouseChildren && this.rows != null && this.shown != this.panelState()) {
                 this.refreshPanel();
             }
+            this.syncPlayhead();
+        }
+
+
+        // EN: Update the cursor on the admitted page and the mounted timeline controls.
+        // RU: Обновить указатель на принятой странице и открытые кнопки шкалы.
+        private function syncPlayhead():void {
+            var drawing:* = this.drawing;
+            var timeline:* = this.timeline;
+            var wire:String = this.wire;
+            if (!this.hidden && this.painted == this.requested && this.shown == this.panelState() && drawing.playhead(wire)) {
+                this.epoch = this.epoch + 1;
+            }
             if (!this.hidden && this.tab == 1 && wire != "" && timeline.parent != null) {
-                if (changed) {
-                    timeline.show(this.slot, revision, wire, mode == 0);
-                }
+                timeline.show(this.slot, this.revision, wire, this.mode == 0);
                 this.mouseChildren = true;
             }
         }
-
 
         // EN: Give the worker layer selection and library rows. A new playhead position alone does not change them.
         // RU: Передать потоку выделенный слой и библиотеку. Сдвиг курсора кадров сам по себе их не меняет.
@@ -188,6 +174,7 @@ package desktop {
             if (this.panelDirty && this.rows != null) {
                 this.paint();
             }
+            this.syncPlayhead();
             this.visible = this.painted != "";
             this.raise();
         }
@@ -221,6 +208,7 @@ package desktop {
             var rows:* = null;
             var previous:* = null;
             var needed:Boolean = false;
+            var before:Number = this.epoch;
             var layout:* = this.layout;
             if (this.flight != "" && output.pending() != 0) {
                 result = output.recv(1);
@@ -234,13 +222,15 @@ package desktop {
                     this.flight = "";
                     if (needed) {
                         this.refreshPanel();
+                    } else {
+                        this.syncPlayhead();
                     }
                     this.visible = !this.hidden;
                     if (layout != null) {
                         layout.palette(this, false);
                     }
                     this.mouseChildren = true;
-                    return needed && !this.hidden;
+                    return this.epoch != before && !this.hidden;
                 }
                 this.flight = "";
             }
@@ -266,7 +256,6 @@ package desktop {
             }
         }
 
-
         // EN: Admit projection updates while minimized without scheduling display changes.
         // RU: Принимать проекцию свёрнутого окна без постановки работ на отрисовку.
         private function refreshPanel():void {
@@ -277,14 +266,12 @@ package desktop {
             }
         }
 
-
         // EN: Stop in FIFO order.
         // RU: Завершить в порядке очереди.
         public function closeWorker():void {
             var input:* = this.inbox;
             input.send("", 1);
         }
-
 
         // EN: Wait for acknowledgement before reclamation.
         // RU: Дождаться подтверждения перед освобождением.
@@ -314,7 +301,7 @@ package desktop {
         // RU: Учитывать только показанные данные. Ревизия контура используется отдельно при нажатии.
         private function panelState():String {
             var wire:String = this.wire;
-            var exposure:String = this.tab == 1 ? wire : this.tab == 0 ? wire.substr(1, 16) : "";
+            var exposure:String = this.tab <= 1 && wire != "" ? ScenePaletteProjection.page(wire) : "";
             return this.tab + "/" + this.mode + "/" + this.title + "/" + (wire != "") + "/" + exposure + "/" +
                 (this.tab == 4 ? this.bounds + "/" + this.opacity : "") + "/" + this.russian;
         }

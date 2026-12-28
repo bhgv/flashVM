@@ -6,6 +6,13 @@ package desktop {
     // EN: The display owner identifies inputs. The worker normalizes them on its own heap.
     // RU: Владелец окна определяет входные данные. Поток преобразует их в своей куче.
     public final class ScenePaletteProjection {
+        // EN: Identify the visible matrix page and its extent independently of the playhead column.
+        // RU: Определить страницу сетки и её длину независимо от колонки указателя.
+        public static function page(wire:String):String {
+            var frame:Number = VectorDrawing.word(wire, 1);
+            return Math.floor((frame - 1) / 12) + "/" + wire.substr(9, 8);
+        }
+
         // EN: Keep the selected layer name, or the full fallback row when the catalog has no layers.
         // RU: Сохранить имя выделенного слоя или всю запасную строку, если в каталоге нет слоёв.
         public static function head(wire:String, layerRows:Boolean):String {

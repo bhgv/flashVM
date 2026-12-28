@@ -3,6 +3,8 @@
  * RU: Рисовать палитру «Сцена», переиспользуя поля подписей при смене кадра.
  */
 package desktop {
+    import flash.display.Sprite;
+    import flash.geom.Point;
     import flash.text.TextField;
     import flash.text.TextFormat;
 
@@ -16,12 +18,45 @@ package desktop {
         private var hits:*; // EN/RU: Current controls / текущие кнопки.
         private var gridY:Number = 0; // EN/RU: Matrix header position / положение заголовка сетки.
         private var russian:Boolean = false; // EN/RU: Interface language / язык интерфейса.
+        private var cursor:*; // EN/RU: Retained playhead column / сохранённая колонка указателя.
+        private var cursorTracks:* = []; // EN/RU: Marker rows of the painted matrix / дорожки видимой сетки.
+        private var cursorFrame:Number = 0; // EN/RU: Last column shown / последняя показанная колонка.
 
 
         // EN: Borrow the owning palette without creating another event target.
         // RU: Заимствовать палитру без создания отдельной цели событий.
         public function ScenePaletteDrawing(panel:*) {
             this.panel = panel;
+            var column:* = new Sprite();
+            column.mouseEnabled = false;
+            column.mouseChildren = false;
+            panel.addChild(column);
+            this.cursor = column;
+        }
+
+
+        // EN: Place the palette beside the owning document pane, then below or staggered if space is tight.
+        // RU: Поставить палитру рядом с окном документа, при нехватке места снизу или каскадом.
+        public function position(pane:*, layout:*, slot:Number):void {
+            var panel:* = this.panel;
+            var plane:* = layout.palettePlane();
+            var near:* = plane.globalToLocal(new Point(82, 0));
+            var far:* = plane.globalToLocal(new Point(938, 600));
+            var start:* = plane.globalToLocal(pane.localToGlobal(new Point(0, 0)));
+            var end:* = plane.globalToLocal(pane.localToGlobal(new Point(pane.paneWidth(), pane.paneHeight())));
+            panel.x = Math.round(end.x + 8);
+            panel.y = Math.round(start.y);
+            if (panel.x + 408 > far.x) {
+                panel.x = Math.round(start.x - 416);
+                if (panel.x < near.x) {
+                    panel.x = Math.round(start.x);
+                    panel.y = Math.round(end.y + 8);
+                    if (panel.y + 130 > far.y) {
+                        panel.x = Math.round(Math.max(near.x, far.x - 410 - 12 * (slot - 1)));
+                        panel.y = Math.round(near.y + 52 + 18 * (slot - 1));
+                    }
+                }
+            }
         }
 
 
@@ -99,6 +134,10 @@ package desktop {
             this.hits = [];
             this.used = 0;
             this.gridY = 0;
+            this.cursorTracks = [];
+            this.cursorFrame = 0;
+            var cursor:* = this.cursor;
+            cursor.visible = false;
             if (wire != "" && (tab == 0 || tab == 1) && layers.length > 1) {
                 this.gridY = high;
                 high = high + layers.length * 17;
@@ -159,6 +198,7 @@ package desktop {
             }
             if (this.gridY > 0) {
                 this.tracks(layers, masks, wire, mode <= 1);
+                this.playhead(wire);
             }
             for (i = this.used; i < labels.length; i = i + 1) {
                 label = labels[i];
@@ -259,8 +299,8 @@ package desktop {
         }
 
 
-        // EN: Align every layer with the same twelve exposures and the confirmed playhead.
-        // RU: Показать все слои в общей сетке из двенадцати кадров с подтверждённым указателем.
+        // EN: Paint one stable page of twelve exposures and retain markers for the separate playhead.
+        // RU: Нарисовать страницу из двенадцати кадров и сохранить отметки для отдельного указателя.
         private function tracks(layers:*, masks:*, wire:String, editable:Boolean):void {
             var y:Number = this.gridY;
             var current:Number = VectorDrawing.word(wire, 1);
@@ -269,6 +309,7 @@ package desktop {
             var panel:* = this.panel;
             var g:* = panel.graphics;
             var hits:* = this.hits;
+            var marks:* = this.cursorTracks;
             var item:* = null;
             var track:String = "";
             var name:String = "";
@@ -294,6 +335,7 @@ package desktop {
                 item = name.split("|");
                 name = item[0];
                 track = item[1];
+                marks.push(track);
                 DesktopSkin.box(g, 5, y, 398, 16, name.charAt(0) == "*" ? 0xbfd9e8 : 0xe7eef4, 1);
                 this.label(this.rowName(name, masks, row + 1), 9, y, 111, name.charAt(1) == "h" ? 0x637681 : 0x213948);
                 if (editable) {
@@ -302,7 +344,7 @@ package desktop {
                 }
                 for (frame = first; frame < first + 12 && frame <= extent; frame = frame + 1) {
                     left = 121 + (frame - first) * 20;
-                    color = frame == current ? 0x478991 : name.charAt(1) == "h" ? 0x9aabb7 : 0x9cbdce;
+                    color = name.charAt(1) == "h" ? 0x9aabb7 : 0x9cbdce;
                     DesktopSkin.box(g, left, y, 19, 16, color, 1);
                     cell = track.charAt(frame - 1);
                     if (cell == "k" || cell == "s") {
@@ -310,6 +352,39 @@ package desktop {
                     }
                 }
             }
+        }
+
+
+        // EN: Change only the playhead column on the admitted page. The underlying cells and controls stay retained.
+        // RU: Обновить лишь колонку указателя на принятой странице. Ячейки и кнопки сохраняются.
+        public function playhead(wire:String):Boolean {
+            if (this.gridY == 0) {
+                return false;
+            }
+            var frame:Number = VectorDrawing.word(wire, 1);
+            if (frame == this.cursorFrame) {
+                return false;
+            }
+            var cursor:* = this.cursor;
+            var graphics:* = cursor.graphics;
+            var tracks:* = this.cursorTracks;
+            var y:Number = this.gridY + 17;
+            var track:String = "";
+            var marker:String = "";
+            this.cursorFrame = frame;
+            cursor.x = 121 + (frame - 1) % 12 * 20;
+            cursor.visible = true;
+            graphics.clear();
+            for (var row:Number = 0; row < tracks.length; row = row + 1) {
+                track = tracks[row];
+                marker = track.charAt(frame - 1);
+                DesktopSkin.box(graphics, 0, y, 19, 16, 0x478991, 1);
+                if (marker == "k" || marker == "s") {
+                    DesktopSkin.box(graphics, 6, y + 5, 6, 6, marker == "s" ? 0xecad55 : 0x233d52, 1);
+                }
+                y = y + 17;
+            }
+            return true;
         }
 
 
