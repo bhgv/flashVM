@@ -95,6 +95,12 @@ if(STYXRPC_MESSAGE_LANES)
     list(APPEND styxrpc_targets styxrpc_message_lanes)
 endif()
 if(STYXRPC_EXAMPLES)
+    if(TARGET StyxRpc::bulk_tcp)
+        add_executable(styxrpc-bulk-bench examples/bulk-bench/main.c examples/bulk-bench/transfer.c)
+        target_link_libraries(styxrpc-bulk-bench PRIVATE StyxRpc::bulk_tcp StyxRpc::launch
+            StyxRpc::serve OpenSSL::Crypto)
+        set_target_properties(styxrpc-bulk-bench PROPERTIES C_STANDARD 99 C_STANDARD_REQUIRED YES)
+    endif()
     if(TARGET StyxRpc::message_lanes)
         add_executable(styxrpc-lanes-bench-peer examples/disvm/lanes-bench/peer.c)
         target_link_libraries(styxrpc-lanes-bench-peer PRIVATE StyxRpc::message_lanes
@@ -291,6 +297,13 @@ if(BUILD_TESTING AND NOT FVM_STYXRPC_BUNDLED)
             target_link_libraries(styxrpc-bulk-tcp-test PRIVATE StyxRpc::bulk_tcp StyxRpc::launch StyxRpc::serve OpenSSL::SSL)
             add_test(NAME styxrpc-bulk-tcp COMMAND styxrpc-bulk-tcp-test)
             set_tests_properties(styxrpc-bulk-tcp PROPERTIES TIMEOUT 30)
+            if(TARGET styxrpc-bulk-bench AND PYTHONINTERP_FOUND AND PYTHON_VERSION_STRING VERSION_GREATER_EQUAL "3.7")
+                add_test(NAME styxrpc-bulk-bench-fragments COMMAND "${PYTHON_EXECUTABLE}"
+                    "${CMAKE_CURRENT_SOURCE_DIR}/examples/bulk-bench/run.py" loopback
+                    --binary "$<TARGET_FILE:styxrpc-bulk-bench>"
+                    --bytes 1048603 --lanes 3 --buffer-bytes 9173 --timeout 15)
+                set_tests_properties(styxrpc-bulk-bench-fragments PROPERTIES TIMEOUT 20)
+            endif()
         endif()
         if(TARGET StyxRpc::message_lanes)
             add_executable(styxrpc-message-lanes-test tests/message_lanes.c tests/message_lanes_process.c)

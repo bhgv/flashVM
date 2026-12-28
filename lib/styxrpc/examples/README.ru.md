@@ -6,6 +6,8 @@
 
 [Замер смонтированного UniBus по TCP](disvm/lanes-bench/README.ru.md).
 
+[Стенд больших передач по отдельным TCP-каналам](bulk-bench/README.ru.md).
+
 [Граф, несколько каналов и двусторонние очереди](disvm/CHANNEL_RESULTS.ru.md).
 
 [Живые поля, списки, пропуски и ref с каналами](disvm/LIVE_STAGE.ru.md). Один запускаемый пример FlashVM–DisVM и отдельный клиент C.

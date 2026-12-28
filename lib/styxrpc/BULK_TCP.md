@@ -63,4 +63,8 @@ The second invocation sends and verifies 4,294,967,313 bytes in one stream
 without storing a file or allocating a buffer of that size. The test exits
 with status zero and prints `PASS` when every scenario succeeds.
 
+The [bulk benchmark](examples/bulk-bench/README.md) runs configurable
+volumes over one or several streams on loopback or two hosts. It records
+goodput, scalar RTT during the transfer and peak RSS at both endpoints.
+
 [Common control records](BULK_CONTROL.md) · [Local FIFO](BULK_FIFO.md)
