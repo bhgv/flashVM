@@ -258,7 +258,7 @@ StyxRpcIoOutcome styxrpc_vfs_transfer_outcome(const StyxTransfer *part, size_t r
  * RU: Проверить весь запрошенный диапазон до байтовой операции. */
 static int valid_range(uint64_t offset, const void *bytes, size_t size)
 {
-    return (bytes || !size) && size <= STYXRPC_VFS_TRANSFER_MAX && offset <= STYXRPC_VFS_OFFSET_MAX &&
+    return (bytes || !size) && offset <= STYXRPC_VFS_OFFSET_MAX &&
         (!size || size - 1 <= STYXRPC_VFS_OFFSET_MAX - offset);
 }
 

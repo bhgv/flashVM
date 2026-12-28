@@ -8,8 +8,11 @@ Include `styxrpc/vfs_client.h` and link `StyxRpc::launch`.
 StyxRpcIoOutcome styxrpc_vfs_read_at(struct StyxClient *session, const char *path, uint64_t offset, void *bytes, size_t size, size_t *used);
 ```
 
-Read up to 65536 bytes in one operation, starting at the specified
-byte offset in an existing non-directory node. `path` uses the
+Read up to `size` bytes starting at the specified byte offset in an
+existing non-directory node. The caller supplies the buffer. One call can
+span multiple requests, each sized to the fid's negotiated I/O unit.
+The offset and every requested byte position must fit in a signed 64-bit
+integer. `path` uses the
 [relative path rules](vfs_stat.md). A zero-size transfer checks admission.
 The operation holds the same file fid until the requested bytes, EOF or
 a failure. When `used` is supplied it reports the confirmed prefix

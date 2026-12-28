@@ -1,6 +1,6 @@
 /* Copyright (c) 2026 bhgv
- * EN: Bounded positional byte I/O over an already mounted Styx session.
- * RU: Ограниченное позиционное байтовое I/O по смонтированной сессии Styx.
+ * EN: Positional byte I/O over an already mounted Styx session.
+ * RU: Позиционный ввод-вывод по смонтированной сессии Styx.
  */
 #ifndef STYXRPC_VFS_CLIENT_H
 #define STYXRPC_VFS_CLIENT_H
@@ -12,7 +12,7 @@ extern "C" {
 #endif
 
 #define STYXRPC_VFS_PATH_MAX 1024U    /* Maximum relative path bytes. */
-#define STYXRPC_VFS_TRANSFER_MAX 65536U /* Maximum bytes in one application operation. */
+#define STYXRPC_VFS_TRANSFER_MAX 65536U /* Legacy constant used for named-channel batching. */
 #define STYXRPC_VFS_OFFSET_MAX (((uint64_t)-1) >> 1) /* Styx signed positional limit. */
 
 struct StyxClient; /* Borrowed mounted session. */
@@ -142,7 +142,9 @@ StyxRpcIoOutcome styxrpc_vfs_remove_until(struct StyxClient *session, const char
 
 
 /* EN: Transfer a confirmed prefix on file at offset. The caller owns both cursor and buffer.
- * RU: Передать подтверждённый префикс через file со смещения offset. Курсор и буфер у вызывающего. */
+ * The requested size may span any number of negotiated I/O units.
+ * RU: Передать подтверждённый префикс через file со смещения offset. Курсор и буфер у вызывающего.
+ * Запрошенный размер может охватывать любое число согласованных порций. */
 StyxRpcIoOutcome styxrpc_vfs_file_read(StyxRpcVfsFile *file, uint64_t offset, void *bytes, size_t size, size_t *used);
 StyxRpcIoOutcome styxrpc_vfs_file_write(StyxRpcVfsFile *file, uint64_t offset, const void *bytes, size_t size, size_t *used);
 

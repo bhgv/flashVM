@@ -8,7 +8,7 @@ Include `styxrpc/vfs_client.h` and link `StyxRpc::launch`.
 StyxRpcIoOutcome styxrpc_vfs_write_at(struct StyxClient *session, const char *path, uint64_t offset, const void *bytes, size_t size, size_t *used);
 ```
 
-Write up to 65536 caller-owned bytes to an existing writable file
+Write up to `size` caller-owned bytes to an existing writable file
 starting at the supplied byte offset on a single fid. Uses the
 [read operation's path and outcome rules](vfs_read_at.md). Writes
 continue at the confirmed next offset. A confirmed zero-byte write stops
