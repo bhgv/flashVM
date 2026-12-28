@@ -326,6 +326,7 @@ FVM_GraphicsDevice *stage3d_device(FVM_Context *context, unsigned int index)
     return handle ? context3d_live(*handle) : 0;
 }
 
+
 /* EN/RU: Contract/Договор — stage3d_objects.hpp. */
 bool stage3d_placement(FVM_Context *context, double &x, double &y, bool &visible)
 {

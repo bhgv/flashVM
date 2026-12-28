@@ -38,7 +38,7 @@ jobs:
                       git diff -- flashVM/doc flashVM/examples flashVM/README.md flashVM/README.ru.md
                       exit 1
                   fi
-                  test "$(git write-tree)" = 280608d36119d6a4393803d34148f299e76363f3
+                  test "$(git write-tree)" = d958175b4ac9e13b75198312c1f963a8d89121b0
                   echo "tree=$(git write-tree)" >> "$GITHUB_OUTPUT"
                   sudo apt-get update
                   sudo apt-get install -y build-essential python3-fonttools python3-pil default-jre-headless ninja-build liblzma-dev libegl1 libgl1 libgles2 libgl1-mesa-dri
@@ -195,5 +195,6 @@ jobs:
                       -DFVM_DEFS_FILE="$root/flashVM/cmake/profiles/player-jit.defs" \
                       -DFVM_ENABLE_STYXRPC=OFF -DFVM_BUILD_DESKTOP_FRONTEND=ON -DFVM_BUILD_MODELIO=OFF \
                       -DFVM_BUILD_TESTS=ON -DFVM_BUILD_EXAMPLES=OFF -DFVM_RUFFLE_ASC_ROOT="$ruffle"
-                  "$CMAKE" --build . --target flashvm_player flashvm_tests_stage_video_composite -- -j4
+                  "$CMAKE" --build . --target flashvm_player -- -j4
+                  "$CMAKE" --build . --target flashvm_tests_stage_video_composite -- -j4
                   "$CTEST" -V -R '^flashvm_tests_stage_video_composite$'

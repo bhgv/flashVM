@@ -1,6 +1,6 @@
 /* Copyright (c) 2026 bhgv
- * EN: Composite bounded native video snapshots beneath the ordinary display list.
- * RU: Наложение ограниченных нативных видеокадров под обычным списком сцены.
+ * EN: Composite bounded native video and 3D snapshots beneath the display list.
+ * RU: Наложение ограниченных нативных видеокадров и 3D под списком сцены.
  */
 #include "../core/runtime.hpp"
 #include "../render/raster_blit.h"
@@ -13,6 +13,7 @@
 
 namespace
 {
+
 
 /* EN: Validated per-plane paint plan, valid during this synchronous call only.
  * RU: Проверенная команда плоскости, действительна только в синхронном вызове. */
@@ -103,7 +104,7 @@ FVM_Result plan_geometry(const FVM_StageVideoPlacement &p, const FVM_Affine &vie
                          const FVM_RasterSurface &dst, PlaneDraw &plan)
 {
     plan.active = false;
-    if (!p.width || !p.height)
+    if (p.width == 0 || p.height == 0)
     {
         return FVM_OK;
     }
@@ -321,8 +322,10 @@ extern "C" FVM_Result fvm_stage3d_composite(FVM_Context *context, FVM_RasterSurf
         plan.pixels = snapshot;
         plan.source_width = info.width;
         plan.source_height = info.height;
-        plan.crop_x = plan.crop_y = 0;
-        plan.span_x = plan.span_y = 1;
+        plan.crop_x = 0;
+        plan.crop_y = 0;
+        plan.span_x = 1;
+        plan.span_y = 1;
         paint_plane(plan, inverse, *dst);
     }
     std::free(snapshot);
