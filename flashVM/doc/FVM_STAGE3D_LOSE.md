@@ -44,6 +44,10 @@ if (status == FVM_OK)
 
 The [real SWF and runner](../examples/actionscript/swf13_stage3d/README.md) exercise loss between events, stale-object rejection and recreation in interpreter/JIT. Currently CPU only; a physical driver must marshal its notice to the VM owner, not enter the VM from an arbitrary thread or invoke this API from a provider callback. [Implementation](../src/capi/stage3d_c.cpp) · [Lifecycle](../src/avm2/stage3d_objects.cpp).
 
+### Repeated loss of an independent plane
+
+The additional `Stage3DDrawMovie.as` fixture configures three planes. The lower plane presents a blue front once, the upper presents red then selects an active 4×4 RTT with D24S8; the third creates no device. The owner loses only the upper plane 16 times. Exact RGBA, stable upper Stage3D identity and placement, rejection of the old Context3D and Texture on the new generation, isolation of the lower plane, live resource accounting across GC and precisely one recreation event per cycle are checked. Reload with active RTT destroys the old fronts. This stresses the CPU owner, not a concurrent GPU driver.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

@@ -34,6 +34,7 @@ package
         private var indices:IndexBuffer3D; // Retained across events / Между событиями.
         private var calls:int = 0; // Owner boundaries / Границы владельца.
         private var second:Stage3D; // Higher layer / Верхний слой.
+        private var lossTarget:Texture; // Retained lost render target / Потерянная цель RTT.
         private var oldSecond:Context3D; // Retired wrapper / Старая обёртка.
         private var secondCalls:int = 0; // Second-layer events / События второго слоя.
 
@@ -42,6 +43,17 @@ package
             super();
             stop();
             plane = stage.stage3Ds[0];
+            if (stage.stage3Ds.length == 3) // Repeated owner loss / Повторная потеря от хоста.
+            {
+                second = stage.stage3Ds[1]; // Never replace Stage3D / Не заменять Stage3D.
+                second.x = 1; // Preserve placement on loss / Сохранить положение.
+                plane.addEventListener(Event.CONTEXT3D_CREATE, lossZero); // Lower owner / Нижний владелец.
+                second.addEventListener(Event.CONTEXT3D_CREATE, lossOne); // Lost device / Потерянное устройство.
+                plane.requestContext3D(); // No further lower requests / Без новых запросов.
+                second.requestContext3D(); // Initial upper / Первичный верхний.
+                trace("loss pending"); // Owner boundary / Граница владельца.
+                return; // Isolated stress fixture / Отдельная нагрузка.
+            }
             if (stage.stage3Ds.length == 2) // Dedicated two-plane host fixture / Два тестовых слоя.
             {
                 second = stage.stage3Ds[1]; // Independent identity / Отдельная идентичность.
@@ -443,6 +455,61 @@ package
                 targetAfterGC(ctx);
                 trace("rtt-gc");
             }
+        }
+
+
+        // EN: One persistent lower context; a lost upper must never reenter it.
+        // RU: Один постоянный нижний контекст; потеря верхнего его не вызывает.
+        private function lossZero(event:Event):void
+        {
+            plane.context3D.configureBackBuffer(2, 2, 0, false); // Own front / Свой front.
+            plane.context3D.clear(0, 0, 1, 1); // Blue / Синий.
+            plane.context3D.present(); // Publish once / Один показ.
+            trace("loss lower"); // Exactly once / Ровно один раз.
+        }
+
+
+        // EN: Retain an active RTT target on every generation, then lose it.
+        // RU: Удерживать активную цель RTT каждого поколения, затем терять.
+        private function lossOne(event:Event):void
+        {
+            var ctx:Context3D = second.context3D; // Current generation / Текущее поколение.
+            var rejected:int = 0; // Old resources cannot revive / Старые ресурсы не оживают.
+            if (oldSecond !== null)
+            {
+                if (stage.stage3Ds[1] !== second || second.x != 1 || !second.visible || ctx === oldSecond)
+                {
+                    throw new Error("lost plane identity or placement changed"); // Invalid restoration / Ошибка восстановления.
+                }
+                try
+                {
+                    oldSecond.clear(0, 1, 0, 1); // Stale context / Старый контекст.
+                }
+                catch (oldContext:Error)
+                {
+                    ++rejected; // Must fail / Должен быть отказ.
+                }
+                try
+                {
+                    ctx.setTextureAt(0, lossTarget); // Stale target on the new device / Старая цель на новом устройстве.
+                }
+                catch (oldTexture:Error)
+                {
+                    ++rejected; // Must fail / Должен быть отказ.
+                }
+                if (rejected != 2)
+                {
+                    throw new Error("lost resources revived"); // Incorrect generation / Ошибка поколения.
+                }
+            }
+            ctx.configureBackBuffer(2, 2, 0, false); // New independent front / Новый front.
+            ctx.clear(1, 0, 0, 1); // Red / Красный.
+            ctx.present(); // Host must read this front / Хост читает этот front.
+            lossTarget = ctx.createTexture(4, 4, Context3DTextureFormat.BGRA, true); // Retained target / Удерживаемая цель.
+            ctx.setRenderToTexture(lossTarget, true, 0); // Active D24S8 / Активный D24S8.
+            ctx.clear(0, 1, 0, 1, 0.5, 7); // Private green target / Зелёная частная цель.
+            oldSecond = ctx; // Retain lost wrapper / Удержать старую обёртку.
+            trace("loss upper", rejected); // Oracle / Эталон.
         }
 
 

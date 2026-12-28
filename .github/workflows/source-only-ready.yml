@@ -1,7 +1,7 @@
 # Copyright (c) 2026 bhgv
 # EN: Verify R14/R15 native programs and prior graphics/AVM2 regressions on x86-64 and ARM64.
 # RU: Проверить программы R14/R15 и прежние регрессии графики/AVM2 на x86-64 и ARM64.
-name: R19 host-reported graphics context loss candidate
+name: R19 repeated independent RTT loss candidate
 on:
     push:
         branches: [source-only-v02572-prep]
@@ -29,7 +29,7 @@ jobs:
                   git fetch --no-tags --depth=1 https://github.com/bhgv/flashVM.git "$base"
                   git rm .github/workflows/source-only-ready.yml
                   git diff --cached "$base" --check
-                  test "$(cat flashVM/VERSION.txt)" = 0.2717
+                  test "$(cat flashVM/VERSION.txt)" = 0.2718
                   python3 tools/test_source_only.py
                   python3 tools/check_source_only.py
                   if ! python3 flashVM/scripts/link_documentation_sources.py --check; then
@@ -38,7 +38,7 @@ jobs:
                       git diff -- flashVM/doc flashVM/examples flashVM/README.md flashVM/README.ru.md
                       exit 1
                   fi
-                  test "$(git write-tree)" = c2e4dc9ac31491adfec2d06d7c8c3697e1c4e417
+                  test "$(git write-tree)" = 39e179ee96373b19209e3974b7fe484c07879339
                   echo "tree=$(git write-tree)" >> "$GITHUB_OUTPUT"
                   sudo apt-get update
                   sudo apt-get install -y build-essential python3-fonttools python3-pil default-jre-headless ninja-build liblzma-dev libegl1 libgl1 libgles2 libgl1-mesa-dri
@@ -116,6 +116,8 @@ jobs:
                   grep -Fx 'Native ABI v1: twice(21) = 42' "$RUNNER_TEMP/native-api-example.log"
                   "$CTEST" -V -j3 -R '^flashvm_tests_(stage_video_composite|stage_video_planes|native_api|auxlib|gc_api_stack_capture|gc_callback_captures|native_counted_members|native_constructor_values|binary_text|image_codecs_binary_text|async_render_jobs|graphics_device|graphics_draw|graphics_depth|graphics_render_texture_depth|graphics_render_target|graphics_program|graphics_program_glsl|gc_modes|gc_background|gc_native_reentry|avm2_(stage3d|stage3d_draw|timeline_paths|background_gc|gc_hint|net_stream_dispose|remove_children|container_versions|api_profiles|display_events|zws|output_progress))$' | tee "$RUNNER_TEMP/native-tests.log"
                   grep -F '100% tests passed, 0 tests failed out of 33' "$RUNNER_TEMP/native-tests.log"
+                  test "$(grep -Ec 'Stage3D repeated RTT loss engine 1: PASS cycles=16 native=0 fallback=0' "$RUNNER_TEMP/native-tests.log")" = 2
+                  test "$(grep -Ec 'Stage3D repeated RTT loss engine 2: PASS cycles=16 native=[1-9][0-9]* fallback=0' "$RUNNER_TEMP/native-tests.log")" = 2
                   grep -F 'GraphicsDevice CPU RGBA8, ownership, budget and loss: PASS' "$RUNNER_TEMP/native-tests.log"
                   grep -F 'GraphicsDevice independent provider rollback and lifecycle: PASS' "$RUNNER_TEMP/native-tests.log"
                   grep -F 'GraphicsDevice command validation, partial prefix and CPU dispatch: PASS' "$RUNNER_TEMP/native-tests.log"
@@ -204,6 +206,8 @@ jobs:
                   "$CMAKE" --build . --target flashvm_tests_avm2_stage3d_draw -- -j4
                   "$CTEST" -V -R '^flashvm_tests_(stage_video_composite|avm2_stage3d_draw)$' | tee "$RUNNER_TEMP/desktop-frame.log"
                   grep -F '100% tests passed, 0 tests failed out of 2' "$RUNNER_TEMP/desktop-frame.log"
+                  test "$(grep -Ec 'Stage3D repeated RTT loss engine 1: PASS cycles=16 native=0 fallback=0' "$RUNNER_TEMP/desktop-frame.log")" = 2
+                  test "$(grep -Ec 'Stage3D repeated RTT loss engine 2: PASS cycles=16 native=[1-9][0-9]* fallback=0' "$RUNNER_TEMP/desktop-frame.log")" = 2
                   test "$(grep -c 'Stage frame video, 3D, HUD and resize engine 1: PASS' "$RUNNER_TEMP/desktop-frame.log")" = 2
                   test "$(grep -c 'Stage frame video, 3D, HUD and resize engine 2: PASS' "$RUNNER_TEMP/desktop-frame.log")" = 2
                   test "$(grep -Ec 'Stage3D multi-plane engine 2: PASS native=[1-9][0-9]* fallback=0' "$RUNNER_TEMP/desktop-frame.log")" = 2
