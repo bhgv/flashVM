@@ -17,6 +17,8 @@ FVM_Result fvm_stage3d_composite(FVM_Context *context,
 
 См. [desktop-вывод](../frontend/common/player_impl/presentation.inc), [общий композитор плоскостей](../src/capi/stage_video_composite.cpp), [пиксельный тест настоящего SWF](../tests/avm2_stage3d_draw.cpp), [исходник фильма](../examples/actionscript/swf13_stage3d_draw/Stage3DDrawMovie.as). Это эталон CPU, без заявлений о физическом GPU и попиксельной эквивалентности Adobe. Порядок индексов — договор FlashVM, не проверенный эталон Adobe.
 
+Для полного кадра хоста используйте [единый вызов](FVM_STAGE_RENDER_FRAME.ru.md), в котором определён порядок фона, видео, 3D и обычной 2D-сцены.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

@@ -1,5 +1,7 @@
 [Global help for every component](../docs/GLOBAL_HELP.md)
 
+[R18: common C API for video, 3D and 2D frame](doc/FVM_STAGE_RENDER_FRAME.md).
+
 [R18: independent Stage3D planes and presentation policy](doc/FVM_STAGE3D_CONFIGURE.md).
 
 [R18: Stage3D, StageVideo and 2D composition](doc/FVM_STAGE3D_COMPOSITE.md).
@@ -66,7 +68,7 @@
 
 [Source-only builds and binary policy](../docs/SOURCE-ONLY.md)
 
-Development version **0.2715** (see [VERSION.txt](VERSION.txt)). New commit subjects
+Development version **0.2716** (see [VERSION.txt](VERSION.txt)). New commit subjects
 start with `v<version> ` and an English description. Increase the subversion before each
 commit and append `-v<version>` before `.zip` in delivered source/Git archive names.
 

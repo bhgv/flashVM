@@ -348,6 +348,8 @@
 
 | L245 / R18, 0.2715 | Локальная среда 6ab832099acc819188e713d6f99726ee недоступна: failed to query executor configuration capabilities. Не запускались локальные санитайзеры и проверка физического оборудования. Порядок индексов — договор FlashVM; подтверждение Adobe отсутствует. | Предыдущий CI 52213563001: 33/33 и AGG 1/1 на каждой CPU и сборка SDL2-плеера; source-only index пройден. Новый сценарий — два независимых контекста, задержки/отмена запросов, shrink/grow, GC и альфа. Перепроверить текущий точный tree по CI; физический GPU и Adobe после восстановления среды/доступа. [Политика](FVM_STAGE3D_CONFIGURE.ru.md). |
 
+| L246 / R18, 0.2716 | Общий вывод кадра не является транзакцией всех слоёв: на ошибке после начала записи хост отбрасывает неполный растр. Видеоснимок теста детерминирован, не физическая камера/декодер. Локальная среда offline. | [Договор](FVM_STAGE_RENDER_FRAME.ru.md). CI AGG с реальным SWF, обе CPU и движка, отдельный тест StageVideo/декодера. Физические GPU и окна по отдельной матрице. CI 52216411163 не стартовал: синтаксис YAML команды ctest; исправлен, не считать тестом. CI 52216485966: ARM64 minimal 33/33, SDL2 собран; общий кадр AGG не совпал после создания двух плоскостей. Добавлена диагностика шага, результата и пикселей до повторного прогона. CI 52217554998: x86-64 AGG, [`fvm_construct`](../include/flashvm/value.h#L232) NetConnection через AVM1 в контексте AS3 вернул -4; источник теперь создаётся штатным конструктором AS3 и удерживается StageVideo. RGBA-эталон не изменён. Локальный исполнитель 6ab832099acc819188e713d6f99726ee недоступен. CI 52218539967 и 52218652281 остановились до сборки: отсутствовала автоссылка на объявление в журнале; исправлено. |
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 
@@ -357,6 +359,7 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
+| `fvm_construct` | function | [include/flashvm/value.h:232](../include/flashvm/value.h#L232) |
 | `FVM_ERROR` | enum constant | [include/flashvm/flashvm.h:45](../include/flashvm/flashvm.h#L45) |
 | `FVM_TOUCH_BEGIN` | enum constant | [include/flashvm/gesture_recognizer.h:19](../include/flashvm/gesture_recognizer.h#L19) |
 | `FVM_TouchAction` | enum | [include/flashvm/gesture_recognizer.h:17](../include/flashvm/gesture_recognizer.h#L17) |

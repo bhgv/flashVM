@@ -8,6 +8,8 @@
 #include "flashvm/gc.h"
 #include "flashvm/stage.h"
 #include "flashvm/stage3d.h"
+#include "avm2_stage_frame_fixture.hpp"
+#include "flashvm/stage_video.h"
 #include "flashvm/path.h"
 #include "flashvm/graphics_target.h"
 #include "../src/avm2/stage3d_objects.hpp"
@@ -273,6 +275,7 @@ bool run_planes(FVM_Runtime *runtime, const Bytes &film, FVM_ExecutionMode mode)
         fvm_stage3d_get_config(context, &count, &alpha) == FVM_OK &&
         count == FVM_STAGE3D_MAX_PLANES && alpha == 0 &&
         fvm_stage3d_configure(context, 2, 0) == FVM_OK &&
+        fvm_stage_video_configure(context, 1) == FVM_OK &&
         first_frame(film, output, context) == FVM_OK &&
         output.lines.size() == 1 && output.lines[0] == "planes pending 2 true" &&
         fvm_stage3d_info(context, 1, &info) == FVM_NOT_FOUND &&
@@ -287,7 +290,14 @@ bool run_planes(FVM_Runtime *runtime, const Bytes &film, FVM_ExecutionMode mode)
         plane_color(context, 0, 0, 0, 255, 255) &&
         plane_color(context, 1, 255, 0, 0, 128) && planes_pixels(context, opaque) &&
         fvm_avm2::stage3d_device(context, 0) != fvm_avm2::stage3d_device(context, 1) &&
+#if defined(FVM_HAS_AGG) || defined(FVM_HAS_CAIRO)
+        avm2_stage_frame_test::video_layer(context) && avm2_stage_frame_test::full_frame(context, output.root, 1, false) &&
+        avm2_stage_frame_test::full_frame(context, output.root, 2, false) &&
+#endif
         fvm_stage3d_configure(context, 2, 1) == FVM_OK && planes_pixels(context, over) &&
+#if defined(FVM_HAS_AGG) || defined(FVM_HAS_CAIRO)
+        avm2_stage_frame_test::full_frame(context, output.root, 1, true) && avm2_stage_frame_test::full_frame(context, output.root, 2, true) &&
+#endif
         plane_color(context, 1, 255, 0, 0, 128) &&
         fvm_stage3d_configure(context, 1, 1) == FVM_OK && planes_pixels(context, blue) &&
         fvm_stage3d_info(context, 1, &info) == FVM_INVALID_ARGUMENT &&
@@ -309,6 +319,12 @@ bool run_planes(FVM_Runtime *runtime, const Bytes &film, FVM_ExecutionMode mode)
     ok = ok && fvm_execution_get_stats(context, &stats) == FVM_OK &&
         (mode == FVM_EXECUTION_JIT ? stats.native_entries && !stats.fallbacks :
             stats.interpreter_entries && !stats.native_entries);
+#if defined(FVM_HAS_AGG) || defined(FVM_HAS_CAIRO)
+    if (ok)
+    {
+        std::printf("Stage frame video, 3D, HUD and resize engine %d: PASS\n", mode);
+    }
+#endif
     std::printf("Stage3D multi-plane engine %d: %s native=%lu fallback=%lu\n",
         mode, ok ? "PASS" : "FAIL", static_cast<unsigned long>(ok ? stats.native_entries : 0),
         static_cast<unsigned long>(ok ? stats.fallbacks : 0));

@@ -63,6 +63,8 @@ FVM_Result refresh(FVM_Context *context, FVM_Object *root, FVM_RasterSurface *su
 [Реализация](../src/capi/stage_update_c.cpp) ·
 [Проверка в потоке владельца](../tests/avm2_stage_render.cpp)
 
+Для полного кадра после подготовки используйте [общий вывод слоёв](FVM_STAGE_RENDER_FRAME.ru.md).
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

@@ -65,6 +65,8 @@ See [implementation](../src/capi/stage_video_composite.cpp),
 [deterministic pixel regression](../tests/stage_video_composite.cpp) and
 [real decoded ScreenVideo](../tests/stage_video_planes.cpp).
 
+For a complete frame after preparation, use the [common layer renderer](FVM_STAGE_RENDER_FRAME.md).
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

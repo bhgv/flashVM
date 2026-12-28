@@ -17,6 +17,8 @@ package
     import flash.display3D.IndexBuffer3D;
     import flash.display3D.Program3D;
     import flash.events.Event;
+    import flash.net.NetConnection; // Local media source / Локальный источник.
+    import flash.net.NetStream; // Real managed stream / Управляемый поток.
     import flash.geom.Rectangle;
     import flash.display3D.Context3DTriangleFace;
     import flash.display3D.Context3DCompareMode;
@@ -49,6 +51,13 @@ package
                 plane.requestContext3D(); // Must not starve second / Не блокирует второй.
                 second.requestContext3D(); // Another pending plane / Второй ожидающий слой.
                 second.requestContext3D(); // Retire this request / Удалить этот запрос.
+                var connection:NetConnection = new NetConnection(); // AS3 constructor / Конструктор AS3.
+                connection.connect(null); // Local stream, no transport / Локальный поток, без сети.
+                var video:* = stage.stageVideos[0]; // Host-configured plane / Слой хоста.
+                video.attachNetStream(new NetStream(connection)); // Retained by plane / Удерживается слоем.
+                graphics.beginFill(0xffff00); // Yellow 2D HUD / Жёлтый HUD.
+                graphics.drawRect(1, 1, 1, 1); // Over both planes / Над обоими слоями.
+                graphics.endFill(); // Finish vector path / Завершить вектор.
                 trace("planes pending", stage.stage3Ds.length, plane !== second); // Oracle / Эталон.
                 return; // Separate multi-plane scenario / Отдельный сценарий.
             }

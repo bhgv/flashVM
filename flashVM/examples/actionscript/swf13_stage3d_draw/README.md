@@ -53,3 +53,7 @@ The host also checks [front composition](../../../doc/FVM_STAGE3D_COMPOSITE.md):
 ## Independent planes and host transparency
 
 The same SWF has a two-plane host scenario. The lower plane queues two events and presents blue; the upper queues two events and presents translucent red at x=1. The host checks round-robin service, separate devices, opaque and source-over exact RGBA pixels, padding and independent readback. It then shrinks to one, restores two, collects GC and verifies stale-call rejection, cancellation and a new green plane. Zero planes preserve the background. The same runner executes this scenario in both engines; the Stage3D multi-plane line reports native/fallback. [C90 host configuration](../../../doc/FVM_STAGE3D_CONFIGURE.md).
+
+## Complete frame: video, Stage3D, HUD
+
+In the two-plane scenario AS3 paints a yellow 1×1 rectangle at (1,1). The host creates a real native NetStream with a deterministic 1×1 green snapshot, placed at (0,0) with extent 3×3. This is not a decoder test; that test is separate. The [common frame C call](../../../doc/FVM_STAGE_RENDER_FRAME.md) draws background, video, blue/red 3D fronts, then the HUD. Compare every pixel of 4×3 and 8×6 with padding, in opaque and source-over modes, plus invalid-matrix rejection. An AGG/Cairo build prints Stage frame video, 3D, HUD and resize engine 1/2: PASS. Repeat the commands above using player-jit.defs for the 2D renderer; a minimal profile without it does not print that line. Physical window, decoder and GPU are outside this test.

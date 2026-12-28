@@ -63,6 +63,8 @@ FVM_Result refresh(FVM_Context *context, FVM_Object *root, FVM_RasterSurface *su
 [Implementation](../src/capi/stage_update_c.cpp) ·
 [Owner-thread test](../tests/avm2_stage_render.cpp)
 
+For a complete frame after preparation, use the [common layer renderer](FVM_STAGE_RENDER_FRAME.md).
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 
