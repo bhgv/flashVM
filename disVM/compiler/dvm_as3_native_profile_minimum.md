@@ -26,6 +26,10 @@ as the runtime. SWF 10 AUTO means FP10.0, not 10.1.
 | 18 | 1105 | 1105 |
 | 19 | 1106 | 1106 |
 | 20 | 1107 | 1107 |
+| 21 | 1108 | 1108 |
+| 22 | 1109 | 1109 |
+| 23 | 1200 | 1200 |
+| 24 | 1300 | 1300 |
 
 The new exact target entries check parsed imports, referenced types and
 hierarchy of each selected source before resolving its dependencies.

@@ -23,7 +23,7 @@ def main():
                                1, 0, 0, 0, 0, 0, 0, 1, 0, 0,
                                1, 0, 1, 1, 0, 1, 1, 0x47, 0, 0)))
         files = []
-        for version in range(9, 21):
+        for version in range(9, 25):
             encodings = [("FWS", ["--uncompressed"]), ("CWS", [])]
             if version >= 13 and not args.no_zws:
                 encodings.append(("ZWS", ["--zws"]))

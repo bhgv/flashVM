@@ -13,6 +13,7 @@ chunk and viewport sizes.
 
 | Date | Change | Basis and verification |
 | --- | --- | --- |
+| 2026-12-28 | [SWF21–24](../flashVM/doc/SWF24_SUBSET.md): same ABC 46.16/tags, AS3 required, FP11.8–13. | SWF25+, AVM1 in newer containers, unknown tags and ABC rejected, prior root retained. |
 | 2026-12-28 | [Progressive mip residency](../flashVM/doc/AVM2_STAGE3D_STREAMING.md) — 0..floor(log2 shorter side), full RGBA8 budget, readiness by common mip mask. | Reject invalid threshold, unready sampling and streaming RTT. [Guest](../flashVM/tests/avm2_stage3d_streaming.cpp), [C90](../flashVM/tests/graphics_texture_streaming.c). |
 | 2026-12-28 | [Constrained Stage3D profile](../flashVM/doc/AVM2_CONTEXT3D_PROFILE.md) — 1024 FIFO requests/plane, one constrained/Stage owner; logical 64 ALU and four tex/stage, full logical Stage extent. | Queue cap RangeError, second constrained error event, range or program budget rejection; previous generation/pair preserved. [Guest](../flashVM/tests/avm2_stage3d_profile.cpp), [AGAL](../flashVM/tests/graphics_program_constrained.c). |
 | 2026-12-28 | [Native ByteArray consumers](../flashVM/doc/AVM2_BYTE_ARRAY_NATIVE_CONSUMERS.md) — caller ByteArray cap and work charge on input snapshots; combined cap for AGAL pair; shared backing capacity and live domainMemory floor on output. | Reject invalid or over-budget ranges; no borrowed shared storage across native/async calls. |

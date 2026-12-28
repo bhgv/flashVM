@@ -2,6 +2,8 @@
 
 [Русский](SWF20_SUBSET.ru.md) · [Roadmap](SWF13_3D_ROADMAP.md) · [Earlier subset](SWF17_SUBSET.md) · [Profiles](AVM2_API_PROFILE.md)
 
+**Current admission:** since 0.2772 see [SWF21–24](SWF24_SUBSET.md). Bounds and counts below describe the historical series; current tests use SWF25 as the future boundary.
+
 Version 0.2764 extends the verified **container subset**, not the complete
 Player API catalogue. The shared table defines the exact effective API
 ceiling for each declaring movie:

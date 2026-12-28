@@ -168,8 +168,8 @@ static int link_abc(int argc, char **argv)
 }
 
 
-/* EN: Compress a ready SWF13..20 without changing its tags or version.
- * RU: Сжать готовый SWF13..20 без изменения версии и тегов. */
+/* EN: Compress a ready SWF13..24 without changing its tags or version.
+ * RU: Сжать готовый SWF13..24 без изменения версии и тегов. */
 static int encode_zws(const char *output, const char *input)
 {
     size_t size = 0;
@@ -350,14 +350,14 @@ int main(int argc, char **argv)
     char error[256] = "read/allocation failure";
     if (argc == 2 && !strcmp(argv[1], "--version"))
     {
-        puts("swl 0.3.37 (SWO1/SWA1 to SWF 8, ABC to SWF 9..20, FWS13..20 to ZWS)");
+        puts("swl 0.3.38 (SWO1/SWA1 to SWF 8, ABC to SWF 9..24, FWS13..24 to ZWS)");
         return 0;
     }
     if (argc == 2 && !strcmp(argv[1], "--help"))
     {
         puts("usage: swl link OUTPUT.swf [--extensions] [--uncompressed] INPUT.swo|INPUT.swa ...\n"
              "       swl archive OUTPUT.swa INPUT.swo ...\n"
-             "       swl abc OUTPUT.swf INPUT.abc [--swf-version 9|10|11|12|13|14|15|16|17|18|19|20] [--uncompressed|--zws]\n"
+             "       swl abc OUTPUT.swf INPUT.abc [--swf-version 9|10|11|12|13|14|15|16|17|18|19|20|21|22|23|24] [--uncompressed|--zws]\n"
              "               [--document-class NAME] [--scene PLAN.swlp | [--size WIDTH HEIGHT] [--fps RATE]]\n"
              "       swl inspect INPUT.swo|INPUT.swa\n"
              "       swl zws OUTPUT.swf INPUT.fws\n"

@@ -130,13 +130,13 @@ init()
     if (native->targetavailable(13, high + Fircompiler->Cws)) {
         raise sys->sprint("fail: encoding %d narrowed by target query", high + Fircompiler->Cws);
     }
-    if (native->targetavailable(21, Fircompiler->Cws) ||
+    if (native->targetavailable(25, Fircompiler->Cws) ||
         native->targetavailable(-1, Fircompiler->Fws)) {
         raise "fail: out-of-range version accepted";
     }
     if (compiler->as3target(12, Fircompiler->Zws, 0) != -1 ||
-        compiler->as3target(21, Fircompiler->Cws, 0) != -1 ||
-        compiler->as3target(20, Fircompiler->Zws, 0) < 0) {
+        compiler->as3target(25, Fircompiler->Cws, 0) != -1 ||
+        compiler->as3target(24, Fircompiler->Zws, 0) < 0) {
         raise "fail: impossible worker target accepted";
     }
     (status, artifact, index, diagnostic, nil, nil, nil, nil, nil, nil) :=
@@ -168,7 +168,7 @@ init()
                 raise "fail: legacy target changed " + diagnostic;
             }
             legacyindex := index;
-            for (version := 9; version <= 20; ++version) {
+            for (version := 9; version <= 24; ++version) {
                 for (encoding := 0; encoding < 3; ++encoding) {
                     available := native->targetavailable(version, encoding);
                     if (encoding != Fircompiler->Zws && !available) {

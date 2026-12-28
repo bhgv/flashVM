@@ -21,8 +21,8 @@ int result = swl_link_abc_scene_ex(plan, size, blocks, count, document_class,
 `error/capacity` описаны в [старом договоре](swl_link_abc_scene.ru.md).
 Для SWC вместо плана и блоков передаются `options` и существующий
 `SwlAbcProject`, как в [связывании SWC](swl_link_swc_project.ru.md).
-Добавлены два аргумента: версия 9–20 и формат `SWL_ABC_FWS`,
-`SWL_ABC_CWS` либо `SWL_ABC_ZWS` (только SWF13–20 с кодировщиком).
+Добавлены два аргумента: версия 9–24 и формат `SWL_ABC_FWS`,
+`SWL_ABC_CWS` либо `SWL_ABC_ZWS` (только SWF13–24 с кодировщиком).
 Нулевая версия недопустима. Если запись W требует SWF10, SWF9
 отвергается до вызова writer; не повышается молча. При успехе
 writer получает ровно один готовый фильм; при отклонении входа или

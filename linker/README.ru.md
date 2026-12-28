@@ -1,6 +1,6 @@
-# Линкер SWL 0.3.37
+# Линкер SWL 0.3.38
 
-[Явный выбор версии SWF9–20 и формата FWS/CWS/ZWS](swl_link_abc_movie_ex.ru.md).
+[Явный выбор версии SWF9–24 и формата FWS/CWS/ZWS](swl_link_abc_movie_ex.ru.md).
 
 [Кодирование FWS13..17 в ZWS с ограниченным LZMA1](swl_encode_zws.ru.md).
 

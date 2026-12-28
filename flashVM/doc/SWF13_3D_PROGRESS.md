@@ -4,6 +4,10 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2772 — R24 · SWF21–24 containers and toolchain
+
+[Contract](SWF24_SUBSET.md) · FP11.8/11.9/12/13; 9216 independent-domain combinations, 44/32 SWL files, 144 Coco/R movies (288 executions); C99 with and without LZMA. Remaining R24 APIs, full Dis worker and platform acceptance open.
+
 ## 0.2771 — R22/R23 · Stage3D progressive mip residency
 
 [Progressive mip residency](AVM2_STAGE3D_STREAMING.md) · FP11.3/SWF16: argument admission, readiness threshold, common cube mask, sparse-level sampling, bitmap/bytes and ATF publication, unready/RTT rejection. Mixed domains in both engines, native AGAL, rollback and related regressions verified. GPU transfer, guest sparse ATF and historical acceptance open.

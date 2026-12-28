@@ -405,6 +405,8 @@ Use a stable ID, series/commit or run, date, exact attempted operation, observed
 **0.2767 / R23:** [Shared ByteArray](AVM2_BYTE_ARRAY_SHAREABLE.md) — 64 non-reused slots/group; aggregate retained capacity ≤ group ByteArray limit. Serialized native CAS and scoped access; no lock-free claim. Shared complex codecs and raw consumers still restricted.
 **0.2768 / R23:** [Shared codecs](AVM2_BYTE_ARRAY_SHARED_CODECS.md) — compression snapshot + output capacity ≤ caller ByteArray limit; byte-for-byte compare before publish, aggregate retained capacity and domainMemory floor preserved. No callback under arena mutex.
 **0.2769 / R23:** [Native ByteArray consumers](AVM2_BYTE_ARRAY_NATIVE_CONSUMERS.md) — captured ranges bounded by caller ByteArray and execution-work limits; AGAL pair shares the input cap. Explicit writes preserve live domainMemory minimum and arena capacity. No retained borrowed shared pointer.
+**0.2772 / R24:** [SWF21–24 containers](SWF24_SUBSET.md) — existing ABC 46.16/tags, AS3, independent FP11.8–13 ceilings. SWF25+, unknown tags/ABC and newer AVM1 rejected.
+
 **0.2771 / R22/R23:** [Progressive mip residency](AVM2_STAGE3D_STREAMING.md) — threshold 0..floor(log2 shorter side), positive threshold tracks uploaded mips common to all faces; unready sampling/RTT rejected. Full storage budget retained.
 
 **0.2770 / R23:** [Constrained Stage3D profile](AVM2_CONTEXT3D_PROFILE.md) — 1024 profile requests/plane, one constrained context/Stage owner, logical 64 ALU and four tex operations/stage, bounded Stage placement; reject invalid or over-budget operation without replacing the existing generation/program.

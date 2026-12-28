@@ -1,0 +1,60 @@
+# SWF21–24 container and exact toolchain targets (R24)
+
+[Русский](SWF24_SUBSET.ru.md) · [Roadmap](SWF13_3D_ROADMAP.md) ·
+[Previous subset](SWF20_SUBSET.md) · [API profiles](AVM2_API_PROFILE.md)
+
+Version 0.2772 extends the admitted **container subset**, not the complete
+catalogue of Flash Player 11.8–13. Each movie retains its own ceiling and
+requested profile. The historical [SWF version chart](https://github.com/ruffle-rs/ruffle/wiki/SWF-version-chart)
+identifies these player versions.
+
+| SWF | AUTO / maximum | Encodings |
+| --- | --- | --- |
+| 21 | FP11.8 (1108) | FWS, CWS, ZWS |
+| 22 | FP11.9 (1109) | FWS, CWS, ZWS |
+| 23 | FP12 (1200) | FWS, CWS, ZWS |
+| 24 | FP13 (1300) | FWS, CWS, ZWS |
+
+AUTO and explicit selection use a common version table. Invalid profile
+identifiers (including gaps between 11.9 and 12) fail without changing
+the selection. A stricter explicit profile remains effective even for a
+newer movie. An older embedded/loaded/worker movie is not promoted by
+a newer root. The previous ABI, verifier (ABC 46.16), supported tags and
+budgets remain unchanged. Other bytecode, unknown tags, SWF25+ and AVM1
+in newer containers are still rejected, with transactional root retention.
+
+SWL 0.3.38 and the C99 compiler produce exact SWF9–24 FWS/CWS and SWF13–24
+ZWS (when enabled). The legacy SWF9 defaults and winding-dependent SWF10
+remain unchanged. Compiler native-entry and Limbo IDE worker validation
+accept the same range; no wire cell changes. This does not claim
+baselineExtended, RectangleTexture, ATF v2, GameInput, or other new
+R24 APIs. Each needs its own semantic and version-gate tests.
+
+## Verified on Linux x86-64
+
+- Strict C90/C++98 headless VM build, 1074 sources. 9216 independent-plan
+  combinations: 16 root × 16 detached × 18 requested profiles × 2 engines,
+  with actual JIT entries, no fallback, GC and rollback.
+- Legacy name oracle: 35490 exact gates and 180 synchronization gates.
+- Linker C99: validations, source-built ABC/SWLP1/SWC with exact target,
+  independent zlib/lzma checks, FWS/CWS with encoder disabled; 44 linker
+  files with ZWS and 32 without, both engines.
+- Native Coco/R C99 service tested with and without LZMA. Independent
+  playback of 144 compiled SWF13–24 movies (12 versions × 2 scene modes ×
+  2 optimizer settings × 3 encodings), 288 engine executions. Test rejects
+  malformed, oversize and future headers without replacing prior movies.
+
+These are host-side manual GCC/G++ builds using the existing source-built
+Coco/R compiler, not a CMake or physical device/foreign OS acceptance run.
+Complete Dis worker runtime/graphical selector, external historical
+reference comparison and R24/R25 acceptance remain open.
+
+```sh
+python3 flashVM/tests/avm2_container_linker.py PATH_TO_FLASHVM_TEST PATH_TO_SWL
+python3 disVM/compiler/tests_as3_target_playback.py --compiler PATH_TO_C_TEST --runner PATH_TO_AVM2_ZWS_TEST
+```
+
+[Shared version table](../../common/as3profile/swf_levels.inc) ·
+[Bounds](../src/swf/format_constants.h) · [Matrix](../tests/avm2_container_versions.cpp) ·
+[Linker API](../../linker/swl_link_abc_movie_ex.md) ·
+[Compiler API](../../disVM/compiler/dvm_compile_as3_project_ex.md).

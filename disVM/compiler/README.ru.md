@@ -39,7 +39,7 @@ Backend использует повторно разобранный канон�
 
 ## Точная версия SWF (0.1.2)
 
-[Новый C API SWF9–20 и FWS/CWS/ZWS](dvm_compile_as3_project_ex.ru.md).
+[Новый C API SWF9–24 и FWS/CWS/ZWS](dvm_compile_as3_project_ex.ru.md).
 Старые входы и владение не изменены.
 
 [Нативный вызов из Limbo и worker IDE](../../ide/dis/examples/as3-target/README.ru.md).
