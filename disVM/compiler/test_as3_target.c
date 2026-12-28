@@ -188,7 +188,10 @@ static int verify_profile(void)
         {"flash.events.TouchEvent", 10, 1001},
         {"flash.media.StageVideo", 10, 1002},
         {"flash.media.MicrophoneEnhancedOptions", 11, 1003},
-        {"flash.display.Stage3D", 12, 1100}
+        {"flash.display.Stage3D", 12, 1100},
+        {"flash.system.Worker", 16, 1104},
+        {"flash.system.WorkerDomain", 16, 1104},
+        {"flash.system.WorkerState", 16, 1104}
     };
     for (size_t i = 0; i < sizeof(cases) / sizeof(cases[0]); ++i)
     {
@@ -217,6 +220,7 @@ static int verify_profile(void)
     return dvm_as3_native_profile_minimum("demo.Stage3D") == 0 &&
         dvm_as3_native_profile_minimum("flash.display.MovieClip") == 0 &&
         dvm_as3_native_profile_minimum("__AS3__.vec.Vector.<flash.display.Stage3D>") == 1100 &&
+        dvm_as3_native_profile_minimum("__AS3__.vec.Vector.<flash.system.Worker>") == 1104 &&
         !dvm_as3_native_profile_minimum(NULL);
 }
 

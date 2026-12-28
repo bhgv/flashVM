@@ -265,7 +265,10 @@ enum Type
     TextureBaseType, /* EN: Base texture reference. RU: Ссылка на базовую текстуру. */
     TextureType, /* EN: 2D texture reference. RU: Ссылка на двумерную текстуру. */
     CubeTextureType, /* EN: Cube texture reference. RU: Ссылка на кубическую текстуру. */
-    Program3DType /* EN: Program reference. RU: Ссылка на программу. */
+    Program3DType, /* EN: Program reference. RU: Ссылка на программу. */
+    StandardWorkerType, /* Worker facade / Представление Worker. */
+    StandardWorkerDomainType, /* WorkerDomain facade / Представление домена. */
+    VectorStandardWorkerType /* Vector.<Worker> / Вектор Worker. */
 };
 
 

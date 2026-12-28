@@ -2,6 +2,7 @@
  * [GC:] EN: Native class and function registry for the Player 9 library group.
  * RU: Реестр нативных классов и функций этой группы библиотеки Player 9.
  */
+#include "standard_workers.hpp"
 #include "proxy.hpp"
 #include "amf_contracts.hpp"
 #include "native_library.hpp"
@@ -168,6 +169,10 @@ const LibraryFunction &function_entry(GlobalNative id)
 /* EN/RU: See native_library.hpp. / См. native_library.hpp. */
 bool library_name(const FVM_Value &name, unsigned int packages, Name &out)
 {
+    if (standard_worker_name(name, packages, out))
+    {
+        return true;
+    }
     for (size_t i = 0; i < sizeof(LibraryClasses) / sizeof(*LibraryClasses); ++i)
     {
         const LibraryClass &entry = LibraryClasses[i];
@@ -205,7 +210,7 @@ bool library_name(const FVM_Value &name, unsigned int packages, Name &out)
 /* EN/RU: See native_library.hpp. / См. native_library.hpp. */
 bool library_class(GlobalNative id)
 {
-    return id == NativeContext3DStencilAction || id == NativeContext3DBlendFactor || id == NativeContext3DCompareMode || id == NativeContext3DClearMask || id == NativeContext3DTriangleFace || id == NativeContext3DVertexBufferFormat || id == NativeContext3DProgramType || id == NativeProgram3D || (id >= NativeTextureBase && id <= NativeContext3DTextureFormat) ||
+    return standard_worker_class(id) || id == NativeContext3DStencilAction || id == NativeContext3DBlendFactor || id == NativeContext3DCompareMode || id == NativeContext3DClearMask || id == NativeContext3DTriangleFace || id == NativeContext3DVertexBufferFormat || id == NativeContext3DProgramType || id == NativeProgram3D || (id >= NativeTextureBase && id <= NativeContext3DTextureFormat) ||
         id == NativeVertexBuffer3D || id == NativeIndexBuffer3D ||
         id == NativeStage3D || id == NativeContext3D || id == NativeContext3DRenderMode ||
         id == NativeMicrophoneEnhancedOptions || id == NativeMicrophoneEnhancedMode ||
@@ -218,14 +223,14 @@ bool library_class(GlobalNative id)
 /* EN/RU: See native_library.hpp. / См. native_library.hpp. */
 Type library_type(GlobalNative id)
 {
-    return library_class(id) ? class_entry(id).type : option_reference_type(id);
+    return standard_worker_class(id) ? standard_worker_type(id) : library_class(id) ? class_entry(id).type : option_reference_type(id);
 }
 
 
 /* EN/RU: See native_library.hpp. / См. native_library.hpp. */
 const char *library_class_name(GlobalNative id)
 {
-    return library_class(id) ? class_entry(id).qualified : 0;
+    return standard_worker_class(id) ? standard_worker_class_name(id) : library_class(id) ? class_entry(id).qualified : 0;
 }
 
 
@@ -276,6 +281,7 @@ GlobalNative library_base(GlobalNative id)
     case NativeMicrophone:
     case NativeContextMenu:
     case NativeShaderJob:
+    case NativeStandardWorker:
     case NativeStageVideo:
     case NativeStage3D:
     case NativeContext3D:
@@ -298,7 +304,7 @@ GlobalNative library_base(GlobalNative id)
 /* EN/RU: See native_library.hpp. / См. native_library.hpp. */
 bool library_reference(Type type)
 {
-    return type == Program3DType || type == TextureBaseType || type == TextureType || type == CubeTextureType ||
+    return type == StandardWorkerType || type == StandardWorkerDomainType || type == Program3DType || type == TextureBaseType || type == TextureType || type == CubeTextureType ||
         type == VertexBuffer3DType || type == IndexBuffer3DType ||
         type == Stage3DType || type == Context3DType || type == MicrophoneEnhancedOptionsType || type == StageVideoType || type == StageVideoAvailabilityType || type == MouseCursorDataType || type == GraphicsShaderFillType || (type >= ShaderType && type <= ShaderFilterType) || (type >= FontMetricsType && type <= TextBlockType) || (type >= FontDescriptionType && type <= GraphicElementType) || (type >= NamespaceValueType && type <= ProductManagerType) ||
         (type >= ActionScriptVersionType && type <= ObjectEncodingType) || type == IMEType ||

@@ -2,6 +2,7 @@
  * EN: Native-library method metadata, shared by direct and bound AS3 calls.
  * RU: Метаданные методов нативной библиотеки для прямых и связанных вызовов AS3.
  */
+#include "standard_workers.hpp"
 #include "native_library.hpp"
 #include "abc_ids.h"
 #include "core_members.hpp"
@@ -29,6 +30,10 @@ namespace fvm_avm2
 size_t library_method_arity(FVM_Context *context, const FVM_Value &receiver, const FVM_Value &name)
 {
     const GlobalNative id = library_value_id(context, receiver);
+    if (standard_worker_class(id))
+    {
+        return standard_worker_arity(id, name);
+    }
     if (stage3d_class(id))
     {
         return stage3d_arity(id, name);

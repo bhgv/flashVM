@@ -18,6 +18,7 @@
 #include "../core/capability_internal.hpp"
 #include "../core/object_root_scope.hpp"
 #include "../avm2/loader.hpp"
+#include "../avm2/standard_workers.hpp"
 #include "../avm2/stage3d_objects.hpp"
 #include "../avm2/shader_job_async.hpp"
 #include "../swf/decode.hpp"
@@ -112,6 +113,10 @@ FVM_Result fvm_load_memory(FVM_Context *context, const void *data, size_t length
             fvm_release_object_resource(context, domain);
         }
         return result;
+    }
+    if (context->swf_loaded)
+    {
+        fvm_avm2::reset_standard_workers(context);
     }
     fvm_linked_sound_clear(context);
     fvm_stage_video_reset(context);

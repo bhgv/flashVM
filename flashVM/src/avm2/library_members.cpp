@@ -2,6 +2,7 @@
  * [GC:] EN: Read and update verified slots in the native Player 9 library values.
  * RU: Читать и обновлять проверенные поля нативных значений библиотеки Player 9.
  */
+#include "standard_workers.hpp"
 #include "library_microphone_enhanced.hpp"
 #include "player9_services.hpp"
 #include "abc_ids.h"
@@ -166,6 +167,10 @@ FVM_Result read_library_member(FVM_Context *context, const FVM_Value &receiver, 
 {
     const GlobalNative id = library_value_id(context, receiver);
     const GlobalNative klass = builtin_class_id(context, receiver);
+    if (standard_worker_class(id) || standard_worker_class(klass))
+    {
+        return read_standard_worker(context, receiver, standard_worker_class(id) ? id : klass, standard_worker_class(id), name, out);
+    }
     if (id == NativeMicrophoneEnhancedOptions)
     {
         return read_enhanced_option(*receiver.object, name, out);
@@ -295,6 +300,11 @@ FVM_Result write_library_member(FVM_Context *context, const FVM_Value &receiver,
 {
     const GlobalNative id = library_value_id(context, receiver);
     const GlobalNative klass = builtin_class_id(context, receiver);
+    if (standard_worker_class(id) || standard_worker_class(klass))
+    {
+        return raise_error(context, NativeReferenceError, "Worker traits are sealed",
+            standard_worker_admitted(context) && standard_worker_member(standard_worker_class(id) ? id : klass, standard_worker_class(id), name) ? FVM_AVM2_READ_ONLY_ERROR : FVM_AVM2_SEALED_WRITE_ERROR);
+    }
     if (klass == NativeMouse)
     {
         const FVM_Result cursor = write_cursor_member(context, name, value);

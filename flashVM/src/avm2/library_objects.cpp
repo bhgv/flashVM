@@ -2,6 +2,7 @@
  * [GC:] EN: Construct and operate on Player 9 names, menus and diagnostic values.
  * RU: Создавать имена, меню и значения диагностики Player 9 и выполнять их операции.
  */
+#include "standard_workers.hpp"
 #include "library_microphone_enhanced.hpp"
 #include "fte_line_display.hpp"
 #include "activation.hpp"
@@ -183,6 +184,10 @@ FVM_Result LibraryOperation::construct(GlobalNative id, size_t count, const FVM_
 {
     Script &script = frame_.script_;
     FVM_Context *context = script.context;
+    if (standard_worker_class(id))
+    {
+        return raise_error(context, NativeArgumentError, "Worker classes cannot be instantiated directly", 1112);
+    }
     if (id == NativeMicrophoneEnhancedOptions)
     {
         return construct_enhanced_options(context, count, out);
@@ -342,6 +347,10 @@ FVM_Result LibraryOperation::call(const FVM_Value &receiver, const FVM_Value &na
     FVM_Context *context = frame_.script_.context;
     const GlobalNative id = library_value_id(context, receiver);
     const GlobalNative klass = builtin_class_id(context, receiver);
+    if (standard_worker_class(id) && standard_worker_arity(id, name) != FVM_AVM2_NO_METHOD)
+    {
+        return call_standard_worker(frame_.script_, receiver, id, name, count, args, out);
+    }
     if (stage3d_class(id) && stage3d_arity(id, name) != FVM_AVM2_NO_METHOD)
     {
         return call_stage3d(*receiver.object, id, name, count, args, out, frame_.script_.work);

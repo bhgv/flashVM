@@ -399,7 +399,11 @@ enum GlobalNative
     NativeContext3DClearMask, /* EN: Clear bits. RU: Биты очистки. */
     NativeContext3DBlendFactor, /* EN: Blend multipliers. RU: Множители смешивания. */
     NativeContext3DStencilAction, /* EN: S8 action constants. RU: Константы операций S8. */
-    NativeCompressionAlgorithm /* EN/RU: ByteArray algorithm constants / Константы алгоритмов. */
+    NativeCompressionAlgorithm, /* EN/RU: ByteArray algorithm constants / Константы алгоритмов. */
+    NativeStandardWorker, /* Standard Worker / Стандартный Worker. */
+    NativeStandardWorkerDomain, /* Worker registry / Реестр Worker. */
+    NativeStandardWorkerState, /* State constants / Константы состояния. */
+    NativeVectorStandardWorker /* Typed snapshot / Типизированный снимок. */
 };
 
 

@@ -2,6 +2,7 @@
  * EN: Resolve AVM2 intrinsic namespaces and read scalar constants.
  * RU: Разрешать пространства встроенных операций AVM2 и читать константы.
  */
+#include "standard_workers.hpp"
 #include "amf_contracts.hpp"
 #include "native_library.hpp"
 #include "stage3d_objects.hpp"
@@ -198,6 +199,10 @@ bool intrinsic_receiver(FVM_Context *context, const FVM_Value &receiver)
 static FVM_Result read_event_constant(FVM_Context *context, const FVM_Value &receiver, GlobalNative id,
                                       const FVM_Value &key, FVM_Value &out)
 {
+    if (id == NativeEvent && core_name(key, "WORKER_STATE"))
+    {
+        return standard_worker_admitted(context) ? fvm_value_string(&out, "workerState") : FVM_NOT_FOUND;
+    }
     if (id == NativeEvent && core_name(key, "CONTEXT3D_CREATE"))
     {
         return caller_fp11(context) ? fvm_value_string(&out, "context3DCreate") : FVM_NOT_FOUND;

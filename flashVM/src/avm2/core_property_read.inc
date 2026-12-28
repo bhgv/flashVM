@@ -49,7 +49,8 @@ FVM_Result Activation::read_core_property(const FVM_Value &receiver, const FVM_V
     {
         return raise_error(script_.context, NativeReferenceError, "FontType.EMBEDDED_CFF requires SWF 10", FVM_AVM2_SEALED_READ_ERROR);
     }
-    if (byte_array(script_.context, receiver) || font_type || texture_format || shader_class(library_value_id(script_.context, receiver)) || swf10_option_class(builtin_class_id(script_.context, receiver)) ||
+    if (standard_worker_class(library_value_id(script_.context, receiver)) || standard_worker_class(builtin_class_id(script_.context, receiver)) ||
+        byte_array(script_.context, receiver) || font_type || texture_format || shader_class(library_value_id(script_.context, receiver)) || swf10_option_class(builtin_class_id(script_.context, receiver)) ||
         graphics_data_object(library_value_id(script_.context, receiver)) ||
         library_value_id(script_.context, receiver) == NativeFontDescription ||
         library_value_id(script_.context, receiver) == NativeElementFormat ||

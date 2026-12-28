@@ -27,7 +27,7 @@ SWF18+, AVM1 в SWF14–17, неизвестные теги и неподдер�
 [сервис C99](../../disVM/compiler/dvm_compile_as3_project_ex.ru.md) выпускает
 точный SWF9–17 из исходников AS3 на Coco/R; 60 фильмов SWF13–17 прошли оба
 движка AVM2. Расширены вход Dis и код цели worker IDE; приёмка настоящего
-worker Dis и графический селектор ещё открыты. [COMPRESSED_ALPHA](AVM2_CONTEXT3D_TEXTURE_FORMAT.ru.md) подключён в 0.2755, [StageVideo.attachCamera](AVM2_STAGE_VIDEO_ATTACH_CAMERA.ru.md) — в 0.2756. [LZMA-alone и raw DEFLATE ByteArray](AVM2_BYTE_ARRAY_COMPRESSION.ru.md) подключены в 0.2760. Остальные новые имена API,
+worker Dis и графический селектор ещё открыты. [COMPRESSED_ALPHA](AVM2_CONTEXT3D_TEXTURE_FORMAT.ru.md) подключён в 0.2755, [StageVideo.attachCamera](AVM2_STAGE_VIDEO_ATTACH_CAMERA.ru.md) — в 0.2756. [LZMA-alone и raw DEFLATE ByteArray](AVM2_BYTE_ARRAY_COMPRESSION.ru.md) подключены в 0.2760. [Ограниченный жизненный цикл стандартных Worker и примитивы](AVM2_STANDARD_WORKERS.ru.md) подключены в 0.2762. Остальные новые имена API,
 семантика Worker, другие байткод/теги и тесты платформ остаются задачами роадмапа.
 
 ## Воспроизведение

@@ -2,6 +2,7 @@
  * [GC:] EN: Keep Object reflection consistent with the separate AVM2 dynamic property table.
  * RU: Согласовывать рефлексию Object с отдельной таблицей динамических свойств AVM2.
  */
+#include "standard_workers.hpp"
 #include "library_microphone_enhanced.hpp"
 #include "library_connections.hpp"
 #include "library_gc_hint.hpp"
@@ -74,7 +75,7 @@ FVM_Result read_object_property(Script &script, const FVM_Value &receiver, const
     const bool static_option = (swf10_option_class(id) || id == NativeContext3DTextureFormat) &&
         native_version_allowed(id, script.movie.swf_version, script.movie.api_profile);
     const GlobalNative library = library_value_id(script.context, receiver);
-    if (!target.storage && !array && !byte_array(script.context, receiver) && id != NativeFontType && !static_option && !graphics_data_object(library) &&
+    if (!standard_worker_class(id) && !standard_worker_class(library) && !target.storage && !array && !byte_array(script.context, receiver) && id != NativeFontType && !static_option && !graphics_data_object(library) &&
         !fte_style_class(library) && !fte_config_class(id) && !content_element_class(library) && !content_element_class(id) && library != NativeFileReference && library != NativeStageVideo && !stage3d_class(library) &&
         library != NativeMicrophone && library != NativeMicrophoneEnhancedOptions && library != NativeSocket &&
         library != NativeNetStream && id != NativeSystem &&
@@ -203,6 +204,18 @@ FVM_Result ObjectPropertyOperation::call(const FVM_Value &receiver, const FVM_Va
             fvm_value_undefined(&out);
             return fixed ? FVM_OK : raise_error(context, NativeReferenceError,
                 "Cannot enumerate an unavailable Socket member", FVM_AVM2_SEALED_WRITE_ERROR);
+        }
+        fvm_value_boolean(&out, fixed && core_name(name, "hasOwnProperty"));
+        return FVM_OK;
+    }
+    if (standard_worker_class(graphic_data) || standard_worker_class(builtin_class_id(context, receiver)))
+    {
+        const bool instance = standard_worker_class(graphic_data);
+        const bool fixed = standard_worker_admitted(context) && standard_worker_member(instance ? graphic_data : builtin_class_id(context, receiver), instance, key);
+        if (write)
+        {
+            fvm_value_undefined(&out);
+            return fixed ? FVM_OK : raise_error(context, NativeReferenceError, "Missing Worker member", FVM_AVM2_SEALED_WRITE_ERROR);
         }
         fvm_value_boolean(&out, fixed && core_name(name, "hasOwnProperty"));
         return FVM_OK;
