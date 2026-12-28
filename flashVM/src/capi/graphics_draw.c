@@ -89,9 +89,10 @@ FVM_API FVM_Result fvm_graphics_device_draw_triangles_counted(FVM_GraphicsDevice
             return result;
         }
     }
-    depth_bytes = target.state.depth_test || target.state.depth_write ?
+    target.stencil = device->stencil;
+    depth_bytes = target.state.depth_test || target.state.depth_write || target.stencil.enabled ?
         (size_t)device->depth_bytes : 0U;
-    if ((target.state.depth_test || target.state.depth_write) && !depth_bytes)
+    if ((target.state.depth_test || target.state.depth_write || target.stencil.enabled) && !depth_bytes)
     {
         return FVM_UNSUPPORTED;
     }

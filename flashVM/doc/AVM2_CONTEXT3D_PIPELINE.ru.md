@@ -27,5 +27,5 @@ context.setScissorRectangle(rectangle:Rectangle):void
 Остальные поля pipeline сохраняются при изменении одного; успешная смена
 размера сбрасывает значения. Отказ провайдера сохраняет всё прежнее состояние.
 Правило лицевого обхода и дробного scissor — эталон FlashVM, ещё не проверенный
-попиксельно на Adobe. Blend factors, stencil test/actions и выборки остаются; [API глубины](AVM2_CONTEXT3D_DEPTH.ru.md) доступен отдельно.
+попиксельно на Adobe. Blend factors и выборки остаются; [stencil](AVM2_CONTEXT3D_STENCIL.ru.md) доступен отдельно; [API глубины](AVM2_CONTEXT3D_DEPTH.ru.md) доступен отдельно.
 Все методы используют общий нативный вход для интерпретатора и JIT.

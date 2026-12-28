@@ -3,6 +3,7 @@
  * RU: Выделение D24S8, сравнения, точные пиксели и откат color/depth.
  */
 #include "flashvm/graphics_depth.h"
+#include "flashvm/graphics_stencil.h"
 #include "graphics_program_fixture.h"
 #include <stdlib.h>
 
@@ -208,8 +209,113 @@ static int raster(void)
 }
 
 
+/* EN: Exact stencil action bytes, independent face rules, masked compare/write,
+ * tests on both failure paths, discard and whole-submission rollback.
+ * RU: Точные байты действий stencil, правила разных граней, маски сравнения/
+ * записи, оба отказа, discard и откат всего пакета. */
+static int stencil(void)
+{
+    const unsigned char order[] = {0,0, 1,0, 2,0, 0,0, 2,0, 1,0, 0,0, 1,0, 9,0};
+    const FVM_RasterColor blue = {0,0,255,255};
+    const float red[] = {1,0,0,1};
+    const float kill[] = {-1,0,0,1};
+    const unsigned int initial[] = {37,37,37,37,255,0,255,0};
+    const unsigned int expected[] = {37,0,66,218,255,0,0,255};
+    const int passes[] = {0,1,0,1,0,1,0,1};
+    FVM_GraphicsDeviceConfig config;
+    FVM_GraphicsDevice *device = NULL;
+    FVM_GraphicsHandle vb, ib, program;
+    Movie vertex, fragment;
+    unsigned char depth[16];
+    unsigned char pixels[16];
+    int i;
+    CHECK(fvm_graphics_device_config_init(&config) == FVM_OK);
+    CHECK(fvm_graphics_device_create_cpu(&config, &device) == FVM_OK);
+    CHECK(fvm_graphics_device_configure(device, 2, 2) == FVM_OK);
+    CHECK(fvm_graphics_device_set_stencil_reference(device, 0, 255, 255) == FVM_UNSUPPORTED);
+    CHECK(fvm_graphics_device_configure_reference_depth(device, 2, 2) == FVM_OK);
+    CHECK(fvm_graphics_buffer_create_typed(device, FVM_GRAPHICS_BUFFER_VERTEX_F32, 3, 4, &vb) == FVM_OK);
+    CHECK(fvm_graphics_buffer_create_typed(device, FVM_GRAPHICS_BUFFER_INDEX_U16, 9, 1, &ib) == FVM_OK);
+    CHECK(fvm_graphics_buffer_upload_elements(device, ib, 0, 9, order, sizeof(order)) == FVM_OK);
+    CHECK(fvm_graphics_vertex_bind(device, 0, vb, 0, FVM_GRAPHICS_VERTEX_FLOAT_4) == FVM_OK);
+    CHECK(positions(device, vb, 0x3f000000UL, 0x3f000000UL, 0x3f000000UL, 0) == FVM_OK);
+    begin(&vertex, 0);
+    emit(&vertex, AGAL_MOV, AGAL_OUTPUT, 0, AGAL_ALL, Position, Unused);
+    begin(&fragment, 1);
+    emit(&fragment, AGAL_MOV, AGAL_OUTPUT, 0, AGAL_ALL, Constant, Unused);
+    CHECK(fvm_graphics_program_create(device, &program) == FVM_OK);
+    CHECK(upload(device, program, &vertex, &fragment) == FVM_OK);
+    CHECK(fvm_graphics_program_bind(device, program) == FVM_OK);
+    CHECK(fvm_graphics_program_set_constants(device, FVM_GRAPHICS_SHADER_FRAGMENT, 0, 1, red, 4) == FVM_OK);
+    CHECK(fvm_graphics_device_set_stencil_reference(device, 66, 255, 255) == FVM_OK);
+    CHECK(fvm_graphics_device_set_stencil_reference(device, 256, 255, 255) == FVM_INVALID_ARGUMENT);
+    for (i = FVM_GRAPHICS_STENCIL_KEEP; i <= FVM_GRAPHICS_STENCIL_DECREMENT_WRAP; ++i)
+    {
+        CHECK(fvm_graphics_device_set_stencil_actions(device, FVM_GRAPHICS_CULL_FRONT_AND_BACK,
+            FVM_GRAPHICS_COMPARE_ALWAYS, (FVM_GraphicsStencilAction)i,
+            FVM_GRAPHICS_STENCIL_KEEP, FVM_GRAPHICS_STENCIL_KEEP) == FVM_OK);
+        CHECK(fvm_graphics_device_clear_reference(device, FVM_GRAPHICS_REFERENCE_CLEAR_ALL, blue, 1, initial[i]) == FVM_OK);
+        CHECK(fvm_graphics_device_draw_triangles(device, ib, 0, 1) == FVM_OK);
+        CHECK(fvm_graphics_device_read_reference_depth(device, depth, sizeof(depth)) == FVM_OK &&
+            sample(depth, 0xffffffUL, expected[i]) && sample(depth + 4, 0xffffffUL, initial[i]));
+    }
+    CHECK(fvm_graphics_device_set_stencil_reference(device, 0xa2, 0x0f, 0xf0) == FVM_OK);
+    for (i = FVM_GRAPHICS_COMPARE_NEVER; i <= FVM_GRAPHICS_COMPARE_ALWAYS; ++i)
+    {
+        CHECK(fvm_graphics_device_set_stencil_actions(device, FVM_GRAPHICS_CULL_FRONT_AND_BACK,
+            (FVM_GraphicsCompare)i, FVM_GRAPHICS_STENCIL_SET,
+            FVM_GRAPHICS_STENCIL_KEEP, FVM_GRAPHICS_STENCIL_ZERO) == FVM_OK);
+        CHECK(fvm_graphics_device_clear_reference(device, FVM_GRAPHICS_REFERENCE_CLEAR_ALL, blue, 1, 0x75) == FVM_OK);
+        CHECK(fvm_graphics_device_draw_triangles(device, ib, 0, 1) == FVM_OK);
+        CHECK(fvm_graphics_device_present(device) == FVM_OK);
+        CHECK(fvm_graphics_device_read_reference_depth(device, depth, sizeof(depth)) == FVM_OK &&
+            sample(depth, 0xffffffUL, passes[i] ? 0xa5U : 5U));
+        CHECK(fvm_graphics_device_readback(device, pixels, sizeof(pixels)) == FVM_OK &&
+            pixels[0] == (passes[i] ? 255 : 0) && pixels[2] == (passes[i] ? 0 : 255));
+    }
+    CHECK(fvm_graphics_device_set_stencil_reference(device, 11, 255, 255) == FVM_OK);
+    CHECK(fvm_graphics_device_set_stencil_actions(device, FVM_GRAPHICS_CULL_FRONT,
+        FVM_GRAPHICS_COMPARE_ALWAYS, FVM_GRAPHICS_STENCIL_SET, FVM_GRAPHICS_STENCIL_INVERT,
+        FVM_GRAPHICS_STENCIL_ZERO) == FVM_OK);
+    CHECK(fvm_graphics_device_set_stencil_actions(device, FVM_GRAPHICS_CULL_BACK,
+        FVM_GRAPHICS_COMPARE_NEVER, FVM_GRAPHICS_STENCIL_KEEP, FVM_GRAPHICS_STENCIL_KEEP,
+        FVM_GRAPHICS_STENCIL_INCREMENT_WRAP) == FVM_OK);
+    CHECK(fvm_graphics_device_set_stencil_actions(device, FVM_GRAPHICS_CULL_NONE,
+        FVM_GRAPHICS_COMPARE_ALWAYS, FVM_GRAPHICS_STENCIL_SET, FVM_GRAPHICS_STENCIL_INVERT,
+        FVM_GRAPHICS_STENCIL_ZERO) == FVM_INVALID_ARGUMENT);
+    CHECK(fvm_graphics_device_clear_reference(device, FVM_GRAPHICS_REFERENCE_CLEAR_ALL, blue, 0.25, 7) == FVM_OK);
+    CHECK(fvm_graphics_device_set_depth_state(device, 1, 1, FVM_GRAPHICS_COMPARE_LESS) == FVM_OK);
+    CHECK(fvm_graphics_device_draw_triangles(device, ib, 0, 1) == FVM_OK);
+    CHECK(fvm_graphics_device_read_reference_depth(device, depth, sizeof(depth)) == FVM_OK && sample(depth, 0x400000UL, 248));
+    CHECK(fvm_graphics_device_draw_triangles(device, ib, 3, 1) == FVM_OK);
+    CHECK(fvm_graphics_device_read_reference_depth(device, depth, sizeof(depth)) == FVM_OK && sample(depth, 0x400000UL, 249));
+    CHECK(fvm_graphics_device_present(device) == FVM_OK);
+    CHECK(fvm_graphics_device_readback(device, pixels, sizeof(pixels)) == FVM_OK && !pixels[0] && pixels[2] == 255);
+    CHECK(fvm_graphics_device_draw_triangles(device, ib, 3, 2) == FVM_INVALID_ARGUMENT);
+    CHECK(fvm_graphics_device_read_reference_depth(device, depth, sizeof(depth)) == FVM_OK && sample(depth, 0x400000UL, 249));
+    begin(&fragment, 1);
+    emit(&fragment, AGAL_KIL, 0, 0, 0, Constant, Unused);
+    emit(&fragment, AGAL_MOV, AGAL_OUTPUT, 0, AGAL_ALL, Constant, Unused);
+    CHECK(upload(device, program, &vertex, &fragment) == FVM_OK);
+    CHECK(fvm_graphics_program_set_constants(device, FVM_GRAPHICS_SHADER_FRAGMENT, 0, 1, kill, 4) == FVM_OK);
+    CHECK(fvm_graphics_device_draw_triangles(device, ib, 0, 2) == FVM_OK);
+    CHECK(fvm_graphics_device_read_reference_depth(device, depth, sizeof(depth)) == FVM_OK && sample(depth, 0x400000UL, 249));
+    CHECK(fvm_graphics_device_configure_reference_depth(device, 2, 2) == FVM_OK);
+    CHECK(fvm_graphics_device_clear_reference(device, FVM_GRAPHICS_REFERENCE_CLEAR_STENCIL, blue, 1, 87) == FVM_OK);
+    begin(&fragment, 1);
+    emit(&fragment, AGAL_MOV, AGAL_OUTPUT, 0, AGAL_ALL, Constant, Unused);
+    CHECK(upload(device, program, &vertex, &fragment) == FVM_OK);
+    CHECK(fvm_graphics_program_set_constants(device, FVM_GRAPHICS_SHADER_FRAGMENT, 0, 1, red, 4) == FVM_OK);
+    CHECK(fvm_graphics_device_draw_triangles(device, ib, 0, 2) == FVM_OK);
+    CHECK(fvm_graphics_device_read_reference_depth(device, depth, sizeof(depth)) == FVM_OK && sample(depth, 0xffffffUL, 87));
+    fvm_graphics_device_destroy(device);
+    puts("GraphicsStencil all actions, comparisons, face rules, masks, discard and rollback: PASS");
+    return 1;
+}
+
+
 /* EN/RU: All oracles mandatory / Все эталоны обязательны. */
 int main(void)
 {
-    return attachment() && raster() ? EXIT_SUCCESS : EXIT_FAILURE;
+    return attachment() && raster() && stencil() ? EXIT_SUCCESS : EXIT_FAILURE;
 }

@@ -3,6 +3,7 @@
  * RU: Нарисовать перекрывающиеся треугольники через общий AGAL и D24S8.
  */
 #include "flashvm/graphics_depth.h" /* Indexed draw and device / Рисование и устройство. */
+#include "flashvm/graphics_stencil.h" /* Stencil / Трафарет. */
 #include <stdio.h>                 /* Print pixels / Печать пикселей. */
 #include <string.h>                /* Generate wire records / Генерация записей. */
 
@@ -94,6 +95,23 @@ int main(void)
             (unsigned int)pixels[1], (unsigned int)pixels[2], (unsigned int)pixels[3]); /* Pixel / Пиксель. */
         printf("D24S8: %u %u %u %u\n", (unsigned int)depth[0], (unsigned int)depth[1],
             (unsigned int)depth[2], (unsigned int)depth[3]);
+    }
+    /* EN: The same occluded triangle cannot color the pixel, but its depth
+     * failure action increments stencil. No depth write or color change.
+     * RU: Закрытый треугольник не пишет цвет, но отказ depth увеличивает stencil.
+     * Записи depth или изменения цвета нет. */
+    ok = ok && fvm_graphics_device_set_stencil_actions(device, FVM_GRAPHICS_CULL_FRONT_AND_BACK,
+        FVM_GRAPHICS_COMPARE_ALWAYS, FVM_GRAPHICS_STENCIL_KEEP,
+        FVM_GRAPHICS_STENCIL_INCREMENT_WRAP, FVM_GRAPHICS_STENCIL_KEEP) == FVM_OK &&
+        fvm_graphics_device_draw_triangles(device, ib, 0, 1) == FVM_OK &&
+        fvm_graphics_device_read_reference_depth(device, depth, sizeof(depth)) == FVM_OK &&
+        depth[0] == 0 && depth[1] == 0 && depth[2] == 128 && depth[3] == 8 &&
+        fvm_graphics_device_present(device) == FVM_OK &&
+        fvm_graphics_device_readback(device, pixels, sizeof(pixels)) == FVM_OK &&
+        memcmp(pixels, expected, sizeof(expected)) == 0;
+    if (ok)
+    {
+        printf("depth-fail stencil: %u\n", (unsigned int)depth[3]);
     }
     else
     {

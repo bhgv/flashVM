@@ -19,7 +19,7 @@ Program3D, нужные привязки и банки констант испо
 Callback учитывает существующий бюджет VM и остановку worker.
 Синхронно, атомарно при отказе, меняет только back; требуется явный present.
 Программный режим с необязательным [D24S8 и depth test](AVM2_CONTEXT3D_DEPTH.ru.md),
-без stencil test/actions, выборок текстур, GPU, композиции
+с [stencil test/actions](AVM2_CONTEXT3D_STENCIL.ru.md), без выборок текстур, GPU, композиции
 Stage и подтверждённой попиксельной эквивалентности Adobe.
 
 [Состояния конвейера AS3](AVM2_CONTEXT3D_PIPELINE.ru.md).

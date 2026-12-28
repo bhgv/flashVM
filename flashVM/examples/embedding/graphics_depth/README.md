@@ -20,8 +20,13 @@ Expected:
 ```text
 depth triangle RGBA: 0 255 0 255
 D24S8: 0 0 128 7
+depth-fail stencil: 8
 ```
 
 The [native regression](../../../tests/graphics_depth.c) checks all eight depth
 comparisons, masks, discard, different W, failure rollback, budget and loss.
-Stencil storage/clear is real, stencil draw actions are not yet implemented.
+Stencil comparisons and actions are covered by the same native regression.
+
+The same occluded triangle is submitted again with an increment-on-depth-fail
+[stencil action](../../../doc/GRAPHICS_STENCIL.md). The stencil byte becomes 8
+while green and depth 0.5 remain unchanged.

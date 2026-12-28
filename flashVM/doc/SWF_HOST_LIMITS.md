@@ -334,6 +334,10 @@ Use a stable ID, series/commit or run, date, exact attempted operation, observed
 
 | L238 / R12–R18, 0.2700 | OBJ polygons and metadata only; no triangulation, MTL access, free-form geometry, viewer or guest ABI. | [Contract](../../common/modelio/doc/OBJ.md). Local strict C99, roundtrip, mutation, sanitizer (LSan disabled under ptrace); rerun exact CMake 3.10.3 on x86-64/ARM64. |
 
+| L239 / R16, 0.2701 | Reference stencil compares/actions and AS3 methods; no GPU, MSAA or independent Adobe oracle. | [Contract](GRAPHICS_STENCIL.md). Native C90, C++98 syntax, ASan/UBSan with LSan disabled and example pass locally; actual SWF/JIT matrix pending CI. |
+
+| L240 / R12–R18, v0.2700 | Standalone OBJ/STL/example passed 3/3 on x86-64 and ARM64 with CMake 3.10.3 ([CI 52193467053](https://github.com/bhgv/flashVM/actions/runs/52193467053)); bundled configuration passed but test script supplied multiple targets after one --target. | Correct CI to invoke one target per CMake 3.10.3 command; rerun bundled ModelIO and cumulative R16 acceptance before publishing. No code failure observed. |
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

@@ -18,7 +18,7 @@ in interpreter and JIT: [fvm_graphics_device_draw_triangles_counted](FVM_GRAPHIC
 The native work callback charges the existing VM budget and respects worker
 cancellation. Drawing is synchronous, atomic on error, updates only the back
 surface and requires explicit present. This checkpoint supports optional [reference D24S8 and depth testing](AVM2_CONTEXT3D_DEPTH.md);
-no stencil tests/actions, texture sampling, GPU, Stage composition or Adobe pixel equivalence.
+[stencil tests/actions](AVM2_CONTEXT3D_STENCIL.md) are available; no texture sampling, GPU, Stage composition or Adobe pixel equivalence.
 
 [AS3 color pipeline edits](AVM2_CONTEXT3D_PIPELINE.md).
 

@@ -17,6 +17,7 @@ package
     import flash.display3D.Context3DTriangleFace;
     import flash.display3D.Context3DCompareMode;
     import flash.display3D.Context3DClearMask;
+    import flash.display3D.Context3DStencilAction;
     import flash.utils.ByteArray;
     import flash.utils.Endian;
 
@@ -33,6 +34,7 @@ package
             plane = stage.stage3Ds[0];
             plane.addEventListener(Event.CONTEXT3D_CREATE, ready);
             plane.requestContext3D(Context3DRenderMode.SOFTWARE);
+            plane.requestContext3D();
             plane.requestContext3D();
             plane.requestContext3D();
             trace("pending", plane.context3D == null);
@@ -156,7 +158,7 @@ package
                 trace("cyan", rejects, Context3DTriangleFace.FRONT == "front",
                       Context3DTriangleFace.BACK == "back");
             }
-            else
+            else if (calls == 3)
             {
                 var vb:VertexBuffer3D = setup(ctx, true);
                 ctx.clear(0, 0, 1, 1, 1, 17, Context3DClearMask.ALL);
@@ -176,6 +178,42 @@ package
                 ctx.present();
                 trace("depth", rejects, Context3DClearMask.DEPTH == 2,
                       Context3DCompareMode.GREATER_EQUAL == "greaterEqual");
+            }
+            else
+            {
+                var stencilVB:VertexBuffer3D = setup(ctx, true);
+                ctx.clear(0, 0, 1, 1, 1, 0x75, Context3DClearMask.ALL);
+                ctx.setDepthTest(true, Context3DCompareMode.LESS);
+                ctx.setStencilReferenceValue(0x1a5, 0x0f, 0xf0);
+                ctx.setStencilActions(Context3DTriangleFace.FRONT, Context3DCompareMode.EQUAL,
+                    Context3DStencilAction.SET);
+                color(ctx, 1, 0);
+                ctx.drawTriangles(indices, 0, 1); // masked set: a5 / маска.
+                ctx.setStencilReferenceValue(0xf5, 0x0f, 0xf0);
+                uploadPosition(stencilVB, 0.25);
+                color(ctx, 0, 1);
+                try { ctx.drawTriangles(indices); }
+                catch (error:ArgumentError) { rejects++; } // color/depth/stencil rollback / откат.
+                ctx.setStencilReferenceValue(0xa5);
+                ctx.setStencilActions(Context3DTriangleFace.FRONT, Context3DCompareMode.EQUAL,
+                    Context3DStencilAction.KEEP, Context3DStencilAction.INCREMENT_WRAP,
+                    Context3DStencilAction.ZERO);
+                uploadPosition(stencilVB, 0.75);
+                ctx.drawTriangles(indices, 0, 1); // depth fails: a6 / отказ depth.
+                ctx.setStencilReferenceValue(0xa6);
+                ctx.setStencilActions(Context3DTriangleFace.FRONT, Context3DCompareMode.EQUAL,
+                    Context3DStencilAction.INCREMENT_WRAP, Context3DStencilAction.KEEP,
+                    Context3DStencilAction.ZERO);
+                uploadPosition(stencilVB, 0.25);
+                ctx.drawTriangles(indices, 0, 1); // green and a7 / зелёный и a7.
+                try { ctx.setStencilActions("invalid"); }
+                catch (error:ArgumentError) { rejects++; }
+                try { ctx.setStencilActions("front", "always", "invalid"); }
+                catch (error:ArgumentError) { rejects++; }
+                ctx.setStencilActions(); // Default keep / Не менять по умолчанию.
+                ctx.present();
+                trace("stencil", rejects, Context3DStencilAction.INCREMENT_WRAP == "incrementWrap",
+                    Context3DStencilAction.DECREMENT_SATURATE == "decrementSaturate");
             }
         }
     }

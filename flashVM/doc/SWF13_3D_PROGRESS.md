@@ -4,6 +4,14 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2701 — R16 · Common stencil comparisons and actions
+
+[Reference state](GRAPHICS_STENCIL.md) · [AS3 wrappers](AVM2_CONTEXT3D_STENCIL.md).
+Separate face rules, all eight comparisons and actions, independent masks,
+late discard and whole-submission rollback. Native C90, C++98 syntax,
+ASan/UBSan and C90 depth/stencil example passed; real SWF/JIT requires CI.
+No provider v1 ABI change; GPU, MSAA, texture sampling and Adobe parity open.
+
 ## 0.2700 — R12–R18 · Indexed OBJ format for ModelIO
 
 [Contract and API](../../common/modelio/doc/OBJ.md). Independent position, UV and normal indices; polygons (including concave), relative indices, object/group/smoothing/material directives. Two-pass bounded memory, canonical writing, shared STL decimal codec. Strict local C99, OBJ/STL regression, ASan/UBSan and tutorial passed; CMake 3.10.3 and ARM64 CI pending. No triangulation, MTL I/O, guest binding or renderer yet.
@@ -13,7 +21,7 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 [Native attachment](GRAPHICS_DEPTH.md) · [AS3 API](AVM2_CONTEXT3D_DEPTH.md).
 Optional D24S8 in shared device budget; independent clear masks, exact eight comparisons,
 depth write mask, discard and atomic color/depth rollback. Strict C90, C++98 syntax,
-ASan/UBSan and C90 example passed locally. Real SWF/JIT on both CPUs requires CI.
+ASan/UBSan and C90 example passed locally. Real SWF/JIT on both CPUs passed 29/29 in [CI](https://github.com/bhgv/flashVM/actions/runs/52192585843), published master c4e116de.
 Stencil comparisons/actions, GPU and Adobe verification remain open.
 
 ## 0.2698 — R16 · Color pipeline state

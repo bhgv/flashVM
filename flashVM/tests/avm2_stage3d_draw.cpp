@@ -38,17 +38,17 @@ bool pixel(FVM_Context *context, unsigned char red, unsigned char green, unsigne
 
 /* EN: D24S8 is an owner-local back attachment, not part of RGBA readback.
  * RU: D24S8 — локальная back-поверхность, не часть RGBA readback. */
-bool depth(FVM_Context *context)
+bool depth(FVM_Context *context, unsigned char first, unsigned char rest)
 {
-    const unsigned char expected[] = {0,0,0x40,91, 255,255,255,91, 255,255,255,91, 255,255,255,91};
+    const unsigned char expected[] = {0,0,0x40,first, 255,255,255,rest, 255,255,255,rest, 255,255,255,rest};
     unsigned char actual[sizeof(expected)];
     return fvm_graphics_device_read_reference_depth(fvm_avm2::stage3d_device(context, 0),
         actual, sizeof(actual)) == FVM_OK && !std::memcmp(expected, actual, sizeof(expected));
 }
 
 
-/* EN: Three asynchronous context events execute between explicit collections.
- * RU: Три отложенных события контекста выполняются между явными GC. */
+/* EN: Four asynchronous context events execute between explicit collections.
+ * RU: Четыре отложенных события контекста выполняются между явными GC. */
 bool run(FVM_Runtime *runtime, const Bytes &film, FVM_AVM2ApiProfile profile,
     FVM_ExecutionMode mode, bool allowed, const std::vector<std::string> &expected)
 {
@@ -69,7 +69,9 @@ bool run(FVM_Runtime *runtime, const Bytes &film, FVM_AVM2ApiProfile profile,
             fvm_gc_collect(context, 0) == FVM_OK && fvm_stage_prepare_render(context) == FVM_OK &&
             output.lines.size() == 3 && pixel(context, 0, 255, 255, 2) &&
             fvm_gc_collect(context, 0) == FVM_OK && fvm_stage_prepare_render(context) == FVM_OK &&
-            output.lines == expected && pixel(context, 0, 255, 0, 3) && depth(context) &&
+            output.lines.size() == 4 && pixel(context, 0, 255, 0, 3) && depth(context, 91, 91) &&
+            fvm_gc_collect(context, 0) == FVM_OK && fvm_stage_prepare_render(context) == FVM_OK &&
+            output.lines == expected && pixel(context, 0, 255, 0, 4) && depth(context, 0xa7, 0x75) &&
             fvm_execution_get_stats(context, &stats) == FVM_OK &&
             (mode == FVM_EXECUTION_JIT ? stats.native_entries && !stats.fallbacks :
                 stats.interpreter_entries && !stats.native_entries);

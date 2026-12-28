@@ -33,8 +33,8 @@ the back image to the front.
 - [fvm_graphics_program_bind](FVM_GRAPHICS_PROGRAM_BIND.md)
 - [fvm_graphics_device_set_pipeline](FVM_GRAPHICS_DEVICE_SET_PIPELINE.md)
 
-Depth test/write requires the optional D24S8 attachment. The reference path does not implement
-stencil tests/actions, texture sampling, render targets, GPU submission, Stage composition. A degenerate W=0 clip polygon apex is rejected.
+Depth test/write and [stencil tests/actions](GRAPHICS_STENCIL.md) require the optional D24S8 attachment. The reference path does not implement
+texture sampling, render targets, GPU submission, Stage composition. A degenerate W=0 clip polygon apex is rejected.
 Existing device providers need not add this optional ABI; there is no implicit
 fallback for their draw calls. See the [native pixel regression](../tests/graphics_draw.c)
 for exact coverage, perspective, clipping and rollback checks.

@@ -20,8 +20,12 @@ cmake --build . --target flashvm_examples_embedding_graphics_depth_main
 ```text
 depth triangle RGBA: 0 255 0 255
 D24S8: 0 0 128 7
+depth-fail stencil: 8
 ```
 
 [Нативная регрессия](../../../tests/graphics_depth.c) проверяет восемь сравнений
 глубины, маски, discard, разные W, откат, бюджет и потерю контекста.
-Хранение/очистка stencil реальны, действия stencil при draw ещё не готовы.
+
+
+Тот же закрытый треугольник рисуется с [действием stencil](../../../doc/GRAPHICS_STENCIL.ru.md)
+инкремента при отказе depth. Байт stencil становится 8, зелёный цвет и depth 0.5 сохраняются.

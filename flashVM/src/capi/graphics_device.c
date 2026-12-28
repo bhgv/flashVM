@@ -409,6 +409,7 @@ FVM_API FVM_Result fvm_graphics_device_lose(FVM_GraphicsDevice *device)
     memset(device->fragment_constants, 0, sizeof(device->fragment_constants));
     device->info.lost = 1;
     device->pipeline_valid = 0;
+    fvm_graphics_stencil_reset(&device->stencil);
     device->info.width = 0;
     device->info.height = 0;
     device->info.used_bytes = 0;

@@ -38,3 +38,7 @@ ctest -V -R '^flashvm_tests_avm2_stage3d_draw$'
 очистить только stencil до 91. Раннер проверяет зелёный (0,0), синий в остальных,
 точные байты D24S8 00 00 40 5b в (0,0); остальные — глубина 1 и stencil 91.
 [API глубины](../../../doc/AVM2_CONTEXT3D_DEPTH.ru.md) · [Пример C90](../../embedding/graphics_depth/README.ru.md).
+
+Четвёртое событие: masked SET лицевой грани, откат, инкремент при отказе глубины,
+второй допустимый draw. Пиксель зелёный, точное D24S8 00 00 40 a7; остальные
+пробы сохраняют depth 1 и stencil 75 (hex). [API stencil](../../../doc/AVM2_CONTEXT3D_STENCIL.ru.md).

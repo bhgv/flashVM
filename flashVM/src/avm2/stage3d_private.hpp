@@ -60,6 +60,7 @@ FVM_Result stage3d_index_handle(FVM_Context *context, Stage3DDeviceLease *lease,
 /* EN: Return pipeline method arity, or NO_METHOD.
  * RU: Вернуть арность метода pipeline либо NO_METHOD. */
 size_t stage3d_pipeline_arity(GlobalNative id, const FVM_Value &name);
+size_t stage3d_pipeline_minimum(GlobalNative id, const FVM_Value &name);
 
 
 /* [GC:] EN: Coerce rooted pipeline arguments, then call the common C edits.

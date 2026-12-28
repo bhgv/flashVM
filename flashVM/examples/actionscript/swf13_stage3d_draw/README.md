@@ -38,3 +38,7 @@ invalid batch atomically, occlude later red, then clear stencil only to 91.
 The runner checks green at (0,0), blue elsewhere, and exact D24S8 bytes
 00 00 40 5b at (0,0); the remaining samples keep depth 1 and stencil 91.
 [Depth methods](../../../doc/AVM2_CONTEXT3D_DEPTH.md) · [C90 depth example](../../embedding/graphics_depth/README.md).
+
+Fourth event: front-face masked SET, transaction rollback, depth-fail increment,
+and second admitted draw. The pixel remains green with exact D24S8 00 00 40 a7;
+other samples keep depth 1 and stencil 75 (hex). [Stencil API](../../../doc/AVM2_CONTEXT3D_STENCIL.md).

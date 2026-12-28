@@ -1,5 +1,7 @@
 [Глобальная справка всех компонентов](../docs/GLOBAL_HELP.ru.md)
 
+[R16: эталонный stencil и действия AS3](doc/GRAPHICS_STENCIL.ru.md).
+
 [ModelIO: чтение и запись индексированных OBJ](../common/modelio/doc/OBJ.ru.md).
 
 [R16: эталонная глубина D24S8](doc/GRAPHICS_DEPTH.ru.md).
@@ -60,7 +62,7 @@
 
 [Сборка из исходников и запрет бинарей в Git](../docs/SOURCE-ONLY.ru.md)
 
-Версия разработки **0.2700** ([VERSION.txt](VERSION.txt)). Текущие этапы
+Версия разработки **0.2701** ([VERSION.txt](VERSION.txt)). Текущие этапы
 [роудмапа](doc/ROADMAP.md) остаются открытыми; текущие доказательства и
 ограничения описаны в [приёмке](doc/RELEASE_ACCEPTANCE.md).
 
