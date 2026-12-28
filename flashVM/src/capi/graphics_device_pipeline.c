@@ -33,7 +33,7 @@ static int valid_state(const FVM_GraphicsDevice *device, const FVM_GraphicsPipel
         (!state->scissor_enabled || inside(&state->scissor, device->info.width, device->info.height) ||
             (!state->scissor.x && !state->scissor.y && !state->scissor.width && !state->scissor.height)) &&
         (unsigned int)state->cull <= FVM_GRAPHICS_CULL_FRONT_AND_BACK &&
-        (unsigned int)state->blend <= FVM_GRAPHICS_BLEND_SOURCE_OVER &&
+        (unsigned int)state->blend <= FVM_GRAPHICS_BLEND_FACTORS_LAST &&
         valid_flag(state->depth_test) && valid_flag(state->depth_write) &&
         (unsigned int)state->compare <= FVM_GRAPHICS_COMPARE_ALWAYS &&
         !(state->color_mask & ~FVM_GRAPHICS_WRITE_ALL);
@@ -65,11 +65,12 @@ FVM_API FVM_Result fvm_graphics_pipeline_init(FVM_GraphicsPipelineState *out,
 
 
 /* EN/RU: Contract/Договор — graphics_device.h. */
-FVM_Result fvm_graphics_device_apply_pipeline(FVM_GraphicsDevice *device,
+FVM_API FVM_Result fvm_graphics_device_set_pipeline(FVM_GraphicsDevice *device,
     const FVM_GraphicsPipelineState *state)
 {
     FVM_Result result;
     FVM_GraphicsPipelineState next;
+    FVM_GraphicsPipelineState provider_state;
     if (!device || !state || state->struct_size != sizeof(*state))
     {
         return FVM_INVALID_ARGUMENT;
@@ -95,30 +96,28 @@ FVM_Result fvm_graphics_device_apply_pipeline(FVM_GraphicsDevice *device,
     {
         return FVM_UNSUPPORTED;
     }
+    if (state->blend >= FVM_GRAPHICS_BLEND_FACTORS_BASE && !device->draw.read_back)
+    {
+        return FVM_UNSUPPORTED;
+    }
     next = *state;
     if (!next.scissor_enabled)
     {
         next.scissor = next.viewport;
     }
-    result = device->pipeline.configure_state(device->state, &next);
+    provider_state = next;
+    /* EN: Factor arithmetic belongs to the common reference draw. Legacy
+     * callbacks receive only their original blend selectors.
+     * RU: Множители применяет общий reference draw; callback видит старый enum. */
+    if (provider_state.blend >= FVM_GRAPHICS_BLEND_FACTORS_BASE)
+    {
+        provider_state.blend = FVM_GRAPHICS_BLEND_REPLACE;
+    }
+    result = device->pipeline.configure_state(device->state, &provider_state);
     if (result == FVM_OK)
     {
         device->pipeline_state = next;
         device->pipeline_valid = 1;
-    }
-    return result;
-}
-
-
-/* EN: Explicit whole-state replacement selects legacy blend.
- * RU: Явная замена полного состояния выбирает прежнее смешивание. */
-FVM_API FVM_Result fvm_graphics_device_set_pipeline(FVM_GraphicsDevice *device,
-    const FVM_GraphicsPipelineState *state)
-{
-    const FVM_Result result = fvm_graphics_device_apply_pipeline(device, state);
-    if (result == FVM_OK)
-    {
-        fvm_graphics_blend_reset(&device->blend_factors);
     }
     return result;
 }

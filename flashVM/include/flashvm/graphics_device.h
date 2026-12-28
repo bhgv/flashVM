@@ -260,10 +260,32 @@ typedef enum FVM_GraphicsCull
 } FVM_GraphicsCull;
 
 
+/* EN: Normalized source and destination multipliers, including alpha.
+ * RU: Нормированные множители источника и назначения, включая alpha. */
+typedef enum FVM_GraphicsBlendFactor
+{
+    FVM_GRAPHICS_FACTOR_ZERO = 0, /* Zero / Ноль. */
+    FVM_GRAPHICS_FACTOR_ONE = 1, /* One / Единица. */
+    FVM_GRAPHICS_FACTOR_SOURCE_COLOR = 2, /* Source RGBA / RGBA источника. */
+    FVM_GRAPHICS_FACTOR_ONE_MINUS_SOURCE_COLOR = 3, /* Complement / Дополнение. */
+    FVM_GRAPHICS_FACTOR_SOURCE_ALPHA = 4, /* Source A / A источника. */
+    FVM_GRAPHICS_FACTOR_ONE_MINUS_SOURCE_ALPHA = 5, /* Complement / Дополнение. */
+    FVM_GRAPHICS_FACTOR_DESTINATION_COLOR = 6, /* Destination RGBA / RGBA назначения. */
+    FVM_GRAPHICS_FACTOR_ONE_MINUS_DESTINATION_COLOR = 7, /* Complement / Дополнение. */
+    FVM_GRAPHICS_FACTOR_DESTINATION_ALPHA = 8, /* Destination A / A назначения. */
+    FVM_GRAPHICS_FACTOR_ONE_MINUS_DESTINATION_ALPHA = 9 /* Complement / Дополнение. */
+} FVM_GraphicsBlendFactor;
+
+#define FVM_GRAPHICS_FACTOR_COUNT 10U /* Number of valid factors / Число множителей. */
+
+
 typedef enum FVM_GraphicsBlend
 {
     FVM_GRAPHICS_BLEND_REPLACE = 0, /* Replace / Замена. */
-    FVM_GRAPHICS_BLEND_SOURCE_OVER = 1 /* Straight-alpha source over / Прямая альфа. */
+    FVM_GRAPHICS_BLEND_SOURCE_OVER = 1, /* Straight-alpha source over / Прямая альфа. */
+    FVM_GRAPHICS_BLEND_FACTORS_BASE = 2, /* base + src * count + dst / Код пары. */
+    FVM_GRAPHICS_BLEND_FACTORS_LAST = FVM_GRAPHICS_BLEND_FACTORS_BASE +
+        FVM_GRAPHICS_FACTOR_COUNT * FVM_GRAPHICS_FACTOR_COUNT - 1U /* Last pair / Последняя пара. */
 } FVM_GraphicsBlend;
 
 
@@ -299,11 +321,14 @@ typedef struct FVM_GraphicsPipelineState
 
 /* EN: Optional extension to the existing device provider table. State is the
  * same transferred provider state, not another owner; configure_state copies
- * accepted scalars and preserves the previous state on any error. A successful
+ * accepted scalars and preserves the previous state on any error. Reference
+ * draw handles factor pairs itself; its provider receives REPLACE instead.
+ * A successful
  * surface configure or context loss invalidates previous pipeline state.
  * RU: Необязательное расширение существующей таблицы провайдера. State —
  * то же переданное состояние, не второй владелец; configure_state копирует
- * принятые скаляры и сохраняет старое состояние при любой ошибке. Успешная
+ * принятые скаляры и сохраняет старое состояние при любой ошибке. Reference
+ * draw сам применяет пары множителей; его провайдер получает REPLACE. Успешная
  * настройка поверхности или потеря контекста аннулирует прежний pipeline. */
 typedef struct FVM_GraphicsPipelineBackend
 {
@@ -351,6 +376,14 @@ FVM_API FVM_Result fvm_graphics_device_get_pipeline(const FVM_GraphicsDevice *de
  * взять значения по умолчанию для всей поверхности. При отказе сохранить его. */
 FVM_API FVM_Result fvm_graphics_device_set_culling(FVM_GraphicsDevice *device, FVM_GraphicsCull cull);
 FVM_API FVM_Result fvm_graphics_device_set_color_mask(FVM_GraphicsDevice *device, unsigned int mask);
+
+/* EN: Set additive component-wise blend factors on the shared reference draw
+ * path. Preserve the pipeline ABI; get_pipeline returns the encoded pair.
+ * Reject unsupported providers and invalid factors without changing state.
+ * RU: Задать покомпонентное аддитивное смешивание эталонного draw.
+ * ABI pipeline сохранён; get_pipeline возвращает код пары. Отказ без изменений. */
+FVM_API FVM_Result fvm_graphics_device_set_blend_factors(FVM_GraphicsDevice *device,
+    FVM_GraphicsBlendFactor source, FVM_GraphicsBlendFactor destination);
 
 
 /* EN: Set a finite half-open scissor rectangle in backbuffer coordinates.

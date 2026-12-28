@@ -181,9 +181,13 @@ FVM_Result read_library_member(FVM_Context *context, const FVM_Value &receiver, 
     {
         return read_stage3d_mode(name, out);
     }
-    if (klass == NativeContext3DCompareMode || klass == NativeContext3DClearMask || klass == NativeContext3DStencilAction || klass == NativeContext3DBlendFactor)
+    if (klass == NativeContext3DCompareMode || klass == NativeContext3DClearMask || klass == NativeContext3DStencilAction)
     {
-        return read_stage3d_pipeline_constant(klass, name, out);
+        return read_stage3d_depth_constant(klass, name, out);
+    }
+    if (klass == NativeContext3DBlendFactor)
+    {
+        return read_stage3d_blend_factor(name, out);
     }
     if (klass == NativeContext3DTriangleFace)
     {
@@ -315,8 +319,9 @@ FVM_Result write_library_member(FVM_Context *context, const FVM_Value &receiver,
             read_stage3d_mode(name, ignored) : klass == NativeContext3DProgramType ?
             read_stage3d_program_type(name, ignored) : klass == NativeContext3DVertexBufferFormat ?
             read_stage3d_vertex_format(name, ignored) : klass == NativeContext3DTriangleFace ?
-            read_stage3d_triangle_face(name, ignored) : klass == NativeContext3DCompareMode || klass == NativeContext3DClearMask || klass == NativeContext3DStencilAction || klass == NativeContext3DBlendFactor ?
-            read_stage3d_pipeline_constant(klass, name, ignored) : read_stage3d_texture_format(name, ignored);
+            read_stage3d_triangle_face(name, ignored) : klass == NativeContext3DBlendFactor ?
+            read_stage3d_blend_factor(name, ignored) : klass == NativeContext3DCompareMode || klass == NativeContext3DClearMask || klass == NativeContext3DStencilAction ?
+            read_stage3d_depth_constant(klass, name, ignored) : read_stage3d_texture_format(name, ignored);
         return result == FVM_OK ?
             raise_error(context, NativeReferenceError, "Context3D constant is read-only", FVM_AVM2_READ_ONLY_ERROR) : result;
     }

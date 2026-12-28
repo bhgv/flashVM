@@ -31,7 +31,7 @@ interpreter and JIT are tested. Expected trace is
 No SWF binary in the repository; without ASC the test is explicitly skipped.
 
 [Pipeline edits](../../../doc/AVM2_CONTEXT3D_PIPELINE.md):
-all-face cull and empty scissor draw nothing; green-only mask preserves blue.
+all-face cull and empty scissor draw nothing; additive blending and the G/B mask turn yellow over blue into cyan. An invalid factor is rejected without disturbing the accepted pair. Reconfiguration restores replacement.
 
 Third event: configure D24S8, draw far red and near green, reject a partially
 invalid batch atomically, occlude later red, then clear stencil only to 91.
@@ -43,5 +43,4 @@ Fourth event: front-face masked SET, transaction rollback, depth-fail increment,
 and second admitted draw. The pixel remains green with exact D24S8 00 00 40 a7;
 other samples keep depth 1 and stencil 75 (hex). [Stencil API](../../../doc/AVM2_CONTEXT3D_STENCIL.md).
 
-Fifth event: half-alpha red over blue, invalid batch rollback, invalid selector
-and green-only mask. Exact RGBA at (0,0): 128 128 128 191. [Blend API](../../../doc/AVM2_CONTEXT3D_BLEND.md).
+Fifth event: half-opacity red over blue, invalid draw rollback and rejected factor pair, then green with only G writable. Runner checks RGBA 128,128,128,191; other pixels remain blue. [Blend C API](../../../doc/FVM_GRAPHICS_DEVICE_SET_BLEND_FACTORS.md).

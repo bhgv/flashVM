@@ -9,7 +9,6 @@
 #include "loader_state.hpp"
 #include "flashvm/graphics_depth.h"
 #include "flashvm/graphics_stencil.h"
-#include "flashvm/graphics_blend.h"
 #include "../standard/geometry_support.hpp"
 
 namespace fvm_avm2
@@ -30,45 +29,6 @@ const char *const StencilNames[] = {"KEEP", "ZERO", "SET", "INVERT", "INCREMENT_
     "DECREMENT_SATURATE", "INCREMENT_WRAP", "DECREMENT_WRAP"};
 const char *const StencilValues[] = {"keep", "zero", "set", "invert", "incrementSaturate",
     "decrementSaturate", "incrementWrap", "decrementWrap"};
-
-
-const char *const BlendNames[] = {"ZERO", "ONE", "SOURCE_COLOR", "ONE_MINUS_SOURCE_COLOR",
-    "SOURCE_ALPHA", "ONE_MINUS_SOURCE_ALPHA", "DESTINATION_COLOR", "ONE_MINUS_DESTINATION_COLOR",
-    "DESTINATION_ALPHA", "ONE_MINUS_DESTINATION_ALPHA"};
-const char *const BlendValues[] = {"zero", "one", "sourceColor", "oneMinusSourceColor",
-    "sourceAlpha", "oneMinusSourceAlpha", "destinationColor", "oneMinusDestinationColor",
-    "destinationAlpha", "oneMinusDestinationAlpha"};
-
-
-/* [GC:] EN: Coerce both exact selectors before publishing one C state edit.
- * RU: Привести оба точных селектора до публикации одного изменения C. */
-FVM_Result set_blend(FVM_Object &handle, fvm_detail::vector<FVM_Value> &values)
-{
-    FVM_Context *context = handle.owner;
-    unsigned int factors[2];
-    for (size_t i = 0; i < 2; ++i)
-    {
-        const FVM_Result result = coerce(context, values[i], StringType);
-        if (result != FVM_OK)
-        {
-            return result;
-        }
-        size_t n = 0;
-        while (n < sizeof(BlendValues) / sizeof(*BlendValues) && !core_name(values[i], BlendValues[n]))
-        {
-            ++n;
-        }
-        if (n == sizeof(BlendValues) / sizeof(*BlendValues))
-        {
-            return raise_error(context, NativeArgumentError, "Invalid Context3DBlendFactor", 2008);
-        }
-        factors[i] = static_cast<unsigned int>(n);
-    }
-    FVM_GraphicsDevice *device = context3d_live(handle);
-    return context3d_result(context, device ? fvm_graphics_device_set_blend_factors(device,
-        static_cast<FVM_GraphicsBlendFactor>(factors[0]), static_cast<FVM_GraphicsBlendFactor>(factors[1])) :
-        FVM_NOT_FOUND);
-}
 
 
 /* [GC:] EN: Rooted arguments are coerced before borrowing the context device.
@@ -127,6 +87,47 @@ FVM_Result set_stencil_reference(FVM_Object &handle, fvm_detail::vector<FVM_Valu
     FVM_GraphicsDevice *device = context3d_live(handle);
     return context3d_result(context, device ? fvm_graphics_device_set_stencil_reference(
         device, args[0], args[1], args[2]) : FVM_NOT_FOUND);
+}
+
+
+const char *const BlendNames[FVM_GRAPHICS_FACTOR_COUNT] = {"ZERO", "ONE", "SOURCE_COLOR",
+    "ONE_MINUS_SOURCE_COLOR", "SOURCE_ALPHA", "ONE_MINUS_SOURCE_ALPHA", "DESTINATION_COLOR",
+    "ONE_MINUS_DESTINATION_COLOR", "DESTINATION_ALPHA", "ONE_MINUS_DESTINATION_ALPHA"};
+const char *const BlendValues[FVM_GRAPHICS_FACTOR_COUNT] = {"zero", "one", "sourceColor",
+    "oneMinusSourceColor", "sourceAlpha", "oneMinusSourceAlpha", "destinationColor",
+    "oneMinusDestinationColor", "destinationAlpha", "oneMinusDestinationAlpha"};
+
+
+/* [GC:] EN: Coerce both rooted arguments before borrowing a live device.
+ * RU: Привести оба удерживаемых аргумента до заимствования устройства. */
+FVM_Result set_blend(FVM_Object &handle, fvm_detail::vector<FVM_Value> &values)
+{
+    FVM_Context *context = handle.owner;
+    unsigned int factors[2];
+    for (unsigned int arg = 0; arg < 2; ++arg)
+    {
+        const FVM_Result result = coerce(context, values[arg], StringType);
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+    }
+    for (unsigned int arg = 0; arg < 2; ++arg)
+    {
+        unsigned int i = 0;
+        for (; i < FVM_GRAPHICS_FACTOR_COUNT && !core_name(values[arg], BlendValues[i]); ++i)
+        {
+        }
+        if (i == FVM_GRAPHICS_FACTOR_COUNT)
+        {
+            return raise_error(context, NativeArgumentError, "Invalid Context3DBlendFactor", 2008);
+        }
+        factors[arg] = i;
+    }
+    FVM_GraphicsDevice *device = context3d_live(handle);
+    return context3d_result(context, device ? fvm_graphics_device_set_blend_factors(device,
+        static_cast<FVM_GraphicsBlendFactor>(factors[0]),
+        static_cast<FVM_GraphicsBlendFactor>(factors[1])) : FVM_NOT_FOUND);
 }
 
 
@@ -232,7 +233,7 @@ FVM_Result set_scissor(FVM_Object &handle, FVM_Value &value)
 
 
 /* EN/RU: Contract/Договор — stage3d_objects.hpp. */
-FVM_Result read_stage3d_pipeline_constant(GlobalNative id, const FVM_Value &name, FVM_Value &out)
+FVM_Result read_stage3d_depth_constant(GlobalNative id, const FVM_Value &name, FVM_Value &out)
 {
     if (id == NativeContext3DCompareMode)
     {
@@ -241,16 +242,6 @@ FVM_Result read_stage3d_pipeline_constant(GlobalNative id, const FVM_Value &name
             if (core_name(name, CompareNames[i]))
             {
                 return fvm_value_string(&out, CompareValues[i]);
-            }
-        }
-    }
-    else if (id == NativeContext3DBlendFactor)
-    {
-        for (size_t i = 0; i < sizeof(BlendNames) / sizeof(*BlendNames); ++i)
-        {
-            if (core_name(name, BlendNames[i]))
-            {
-                return fvm_value_string(&out, BlendValues[i]);
             }
         }
     }
@@ -289,6 +280,20 @@ FVM_Result read_stage3d_triangle_face(const FVM_Value &name, FVM_Value &out)
         if (core_name(name, FaceNames[i]))
         {
             return fvm_value_string(&out, FaceValues[i]);
+        }
+    }
+    return FVM_NOT_FOUND;
+}
+
+
+/* EN/RU: Contract/Договор — stage3d_objects.hpp. */
+FVM_Result read_stage3d_blend_factor(const FVM_Value &name, FVM_Value &out)
+{
+    for (size_t i = 0; i < FVM_GRAPHICS_FACTOR_COUNT; ++i)
+    {
+        if (core_name(name, BlendNames[i]))
+        {
+            return fvm_value_string(&out, BlendValues[i]);
         }
     }
     return FVM_NOT_FOUND;

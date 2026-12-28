@@ -5,7 +5,6 @@
 #ifndef FLASHVM_GRAPHICS_DEVICE_INTERNAL_H
 #define FLASHVM_GRAPHICS_DEVICE_INTERNAL_H
 #include "graphics_stencil_private.h"
-#include "graphics_blend_private.h"
 #include "flashvm/graphics_device.h"
 #include "flashvm/graphics_buffer.h"
 #include "flashvm/graphics_texture.h"
@@ -46,7 +45,6 @@ struct FVM_GraphicsDevice
     DeviceBuffer *buffers;           /* Fixed table, owned / Собственная таблица. */
     FVM_GraphicsDeviceInfo info;     /* Published scalar snapshot / Снимок. */
     unsigned long next_token;        /* Zero until first creation / Последний токен. */
-    FVM_GraphicsBlendFactorsState blend_factors; /* Reference factors / Факторы. */
     FvmStencilState stencil; /* Reference state / Эталонное состояние. */
     unsigned char *reference_depth; /* Common back D24S8 / Общая D24S8 back. */
     unsigned long depth_bytes; /* Included in used_bytes / Входит в used_bytes. */
@@ -98,10 +96,5 @@ void fvm_graphics_device_release_storage(FVM_GraphicsDevice *device, DeviceBuffe
 /* EN: Check whether device has an active surface.
  * RU: Проверить наличие активной поверхности устройства. */
 FVM_Result fvm_graphics_device_ready_surface(const FVM_GraphicsDevice *device);
-
-/* EN: Publish pipeline field edits without resetting explicit blend factors.
- * RU: Опубликовать изменения полей без сброса явных факторов смешивания. */
-FVM_Result fvm_graphics_device_apply_pipeline(FVM_GraphicsDevice *device,
-    const FVM_GraphicsPipelineState *state);
 
 #endif

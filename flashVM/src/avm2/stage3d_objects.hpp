@@ -73,14 +73,19 @@ FVM_Result read_stage3d_mode(const FVM_Value &name, FVM_Value &out);
 FVM_Result read_stage3d_texture_format(const FVM_Value &name, FVM_Value &out);
 
 
-/* EN: Read historical compare, clear, stencil and blend constants.
- * RU: Прочитать исторические константы сравнения, очистки, stencil и blend. */
-FVM_Result read_stage3d_pipeline_constant(GlobalNative id, const FVM_Value &name, FVM_Value &out);
+/* EN: Read historical compare strings and clear bit constants.
+ * RU: Прочитать исторические строки сравнения и биты очистки. */
+FVM_Result read_stage3d_depth_constant(GlobalNative id, const FVM_Value &name, FVM_Value &out);
 
 
 /* EN: Read the four historical Context3DTriangleFace constants.
  * RU: Прочитать четыре исторические константы Context3DTriangleFace. */
 FVM_Result read_stage3d_triangle_face(const FVM_Value &name, FVM_Value &out);
+
+
+/* EN: Resolve an exact historical Context3DBlendFactor constant.
+ * RU: Разрешить точную историческую константу Context3DBlendFactor. */
+FVM_Result read_stage3d_blend_factor(const FVM_Value &name, FVM_Value &out);
 
 
 /* EN: Read VERTEX/FRAGMENT constants of Context3DProgramType.

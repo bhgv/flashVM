@@ -11,7 +11,7 @@ coordinates, and evaluates the fragment program for covered pixel centers.
 Clip space is x/y in [-w,w], z in [0,w]. The reference convention is clockwise
 front faces in top-left screen coordinates; it is not an Adobe pixel oracle.
 Perspective-correct varying interpolation uses the actual vertex outputs.
-The current viewport, scissor, culling, replace/source-over or [explicit blend factors](GRAPHICS_BLEND.md) and color mask
+The current viewport, scissor, culling, replace/source-over blend, [factor pairs](FVM_GRAPHICS_DEVICE_SET_BLEND_FACTORS.md) and color mask
 are honored. Discard preserves the destination.
 
 The optional reference surface ABI uses a synchronous read and a final
@@ -53,7 +53,7 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_graphics_device_create_with_reference_draw` | function | [include/flashvm/graphics_draw.h:42](../include/flashvm/graphics_draw.h#L42) |
 | `fvm_graphics_device_draw_triangles` | function | [include/flashvm/graphics_draw.h:70](../include/flashvm/graphics_draw.h#L70) |
 | `fvm_graphics_device_draw_triangles_counted` | function | [include/flashvm/graphics_draw.h:81](../include/flashvm/graphics_draw.h#L81) |
-| `fvm_graphics_device_set_pipeline` | function | [include/flashvm/graphics_device.h:337](../include/flashvm/graphics_device.h#L337) |
+| `fvm_graphics_device_set_pipeline` | function | [include/flashvm/graphics_device.h:362](../include/flashvm/graphics_device.h#L362) |
 | `FVM_GRAPHICS_DRAW_MAX_SAMPLES` | macro / define | [include/flashvm/graphics_draw.h:16](../include/flashvm/graphics_draw.h#L16) |
 | `FVM_GRAPHICS_DRAW_MAX_TRIANGLES` | macro / define | [include/flashvm/graphics_draw.h:15](../include/flashvm/graphics_draw.h#L15) |
 | `fvm_graphics_program_bind` | function | [include/flashvm/graphics_program.h:96](../include/flashvm/graphics_program.h#L96) |

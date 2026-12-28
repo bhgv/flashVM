@@ -63,11 +63,11 @@ const LibraryClass &class_entry(GlobalNative id)
     /* EN: The old indexed ranges end before appended input classes.
      * RU: Прежние индексируемые диапазоны до новых классов ввода. */
     const size_t count = sizeof(LibraryClasses) / sizeof(*LibraryClasses) - 24U;
-    if (id == NativeContext3DBlendFactor)
+    if (id == NativeContext3DStencilAction)
     {
         return LibraryClasses[count + 23U];
     }
-    if (id == NativeContext3DStencilAction)
+    if (id == NativeContext3DBlendFactor)
     {
         return LibraryClasses[count + 22U];
     }
@@ -205,7 +205,7 @@ bool library_name(const FVM_Value &name, unsigned int packages, Name &out)
 /* EN/RU: See native_library.hpp. / См. native_library.hpp. */
 bool library_class(GlobalNative id)
 {
-    return id == NativeContext3DBlendFactor || id == NativeContext3DStencilAction || id == NativeContext3DCompareMode || id == NativeContext3DClearMask || id == NativeContext3DTriangleFace || id == NativeContext3DVertexBufferFormat || id == NativeContext3DProgramType || id == NativeProgram3D || (id >= NativeTextureBase && id <= NativeContext3DTextureFormat) ||
+    return id == NativeContext3DStencilAction || id == NativeContext3DBlendFactor || id == NativeContext3DCompareMode || id == NativeContext3DClearMask || id == NativeContext3DTriangleFace || id == NativeContext3DVertexBufferFormat || id == NativeContext3DProgramType || id == NativeProgram3D || (id >= NativeTextureBase && id <= NativeContext3DTextureFormat) ||
         id == NativeVertexBuffer3D || id == NativeIndexBuffer3D ||
         id == NativeStage3D || id == NativeContext3D || id == NativeContext3DRenderMode ||
         id == NativeMicrophoneEnhancedOptions || id == NativeMicrophoneEnhancedMode ||

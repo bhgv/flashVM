@@ -15,9 +15,9 @@ FVM_Result fvm_graphics_device_set_pipeline(FVM_GraphicsDevice *device, const FV
 
 ## Параметры, владение и ограничения
 
-device: настроенное активное устройство с расширением. state: снимок точного размера; viewport положителен; включённый scissor положительный или канонический нулевой и внутри backbuffer; флаги точно 0/1; закрытые cull/blend/compare и маска RGBA. Выключенный scissor канонизируется по viewport. Callback заимствует копию до возврата и обязан сохранить прежнее состояние при отказе.
+device: настроенное активное устройство с расширением. state: снимок точного размера; viewport положителен; включённый scissor положительный или канонический нулевой и внутри backbuffer; флаги точно 0/1; закрытые cull/blend/compare и маска RGBA. Выключенный scissor канонизируется по viewport. Callback заимствует копию до возврата и обязан сохранить прежнее состояние при отказе. Кодированные [пары множителей](FVM_GRAPHICS_DEVICE_SET_BLEND_FACTORS.ru.md) разрешены только для общего эталонного draw; callback получает старый REPLACE, общий снимок сохраняет пару.
 
-Один поток владельца; запрещён рекурсивный вход из callback. Нативное состояние используется эталонным AGAL draw и D24S8. Успешная явная замена всего состояния отключает [явные факторы смешивания](GRAPHICS_BLEND.ru.md); изменения отдельных полей сохраняют их. Нет обещания аппаратного GPU или точной совместимости Adobe.
+Один поток владельца; запрещён рекурсивный вход из callback. Это договор нативного состояния, пока не draw/pipeline Stage3D: нет шейдеров, depth attachment, аппаратного GPU или обещания точных API Adobe.
 
 ## Результат и ошибки
 
@@ -37,9 +37,9 @@ Source line links describe the current checkout, including in historical notes.
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
 | `FVM_ERROR` | enum constant | [include/flashvm/flashvm.h:45](../include/flashvm/flashvm.h#L45) |
-| `fvm_graphics_device_set_pipeline` | function | [include/flashvm/graphics_device.h:337](../include/flashvm/graphics_device.h#L337) |
-| `FVM_GraphicsDevice` | struct | [src/capi/graphics_device_internal.h:41](../src/capi/graphics_device_internal.h#L41) |
-| `FVM_GraphicsPipelineState` | struct | [include/flashvm/graphics_device.h:285](../include/flashvm/graphics_device.h#L285) |
+| `fvm_graphics_device_set_pipeline` | function | [include/flashvm/graphics_device.h:362](../include/flashvm/graphics_device.h#L362) |
+| `FVM_GraphicsDevice` | struct | [src/capi/graphics_device_internal.h:40](../src/capi/graphics_device_internal.h#L40) |
+| `FVM_GraphicsPipelineState` | struct | [include/flashvm/graphics_device.h:307](../include/flashvm/graphics_device.h#L307) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
 | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |

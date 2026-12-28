@@ -90,7 +90,6 @@ FVM_API FVM_Result fvm_graphics_device_draw_triangles_counted(FVM_GraphicsDevice
         }
     }
     target.stencil = device->stencil;
-    target.blend_factors = device->blend_factors;
     depth_bytes = target.state.depth_test || target.state.depth_write || target.stencil.enabled ?
         (size_t)device->depth_bytes : 0U;
     if ((target.state.depth_test || target.state.depth_write || target.stencil.enabled) && !depth_bytes)

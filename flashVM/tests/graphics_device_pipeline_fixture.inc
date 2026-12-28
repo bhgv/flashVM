@@ -87,6 +87,10 @@ static int test_pipeline(void)
         FVM_OK);
     CHECK(fvm_graphics_device_configure(device, 2, 2) == FVM_OK);
     CHECK(fvm_graphics_device_set_pipeline(device, &state) == FVM_OK && mock.pipeline_calls == 1);
+    CHECK(fvm_graphics_device_set_blend_factors(device, FVM_GRAPHICS_FACTOR_ONE,
+        FVM_GRAPHICS_FACTOR_ONE) == FVM_UNSUPPORTED);
+    CHECK(fvm_graphics_device_get_pipeline(device, &snapshot) == FVM_OK &&
+        snapshot.blend == FVM_GRAPHICS_BLEND_SOURCE_OVER && mock.pipeline_calls == 1);
     state.cull = FVM_GRAPHICS_CULL_BACK;
     CHECK(mock.pipeline.cull == FVM_GRAPHICS_CULL_NONE);
     mock.fail = 1;

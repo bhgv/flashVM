@@ -1,7 +1,7 @@
 # Copyright (c) 2026 bhgv
 # EN: Verify R14/R15 native programs and prior graphics/AVM2 regressions on x86-64 and ARM64.
 # RU: Проверить программы R14/R15 и прежние регрессии графики/AVM2 на x86-64 и ARM64.
-name: R16 texture sampler and cumulative Stage3D/ModelIO checks
+name: R16 combined master blend, stencil and texture sampler
 on:
     push:
         branches: [source-only-v02572-prep]
@@ -25,11 +25,11 @@ jobs:
               id: candidate
               run: |
                   set -eu
-                  base=6e20958868514bd3bbfda2122001374fd12fba9f
+                  base=6cd3b0c9c43e7793ca6d15a2a049124d3b21cfc3
                   git fetch --no-tags --depth=1 https://github.com/bhgv/flashVM.git "$base"
                   git rm .github/workflows/source-only-ready.yml
                   git diff --cached "$base" --check
-                  test "$(cat flashVM/VERSION.txt)" = 0.2703
+                  test "$(cat flashVM/VERSION.txt)" = 0.2704
                   python3 tools/test_source_only.py
                   python3 tools/check_source_only.py
                   if ! python3 flashVM/scripts/link_documentation_sources.py --check; then
@@ -38,7 +38,7 @@ jobs:
                       git diff -- flashVM/doc flashVM/examples flashVM/README.md flashVM/README.ru.md
                       exit 1
                   fi
-                  test "$(git write-tree)" = 14f415988d269c413298d5807391bc9ede8a8584
+                  test "$(git write-tree)" = 09cb9a12b9918151908391b55bc2269c01db410e
                   echo "tree=$(git write-tree)" >> "$GITHUB_OUTPUT"
                   sudo apt-get update
                   sudo apt-get install -y build-essential python3-fonttools python3-pil default-jre-headless ninja-build liblzma-dev libegl1 libgl1 libgles2 libgl1-mesa-dri
@@ -164,8 +164,7 @@ jobs:
                   grep -Fx 'D24S8: 0 0 128 7' "$RUNNER_TEMP/depth-example.log"
                   grep -Fx 'depth-fail stencil: 8' "$RUNNER_TEMP/depth-example.log"
                   grep -F 'GraphicsStencil all actions, comparisons, face rules, masks, discard and rollback: PASS' "$RUNNER_TEMP/native-tests.log"
-                  grep -F 'GraphicsBlend all source/destination factors, masks, reset and rollback: PASS' "$RUNNER_TEMP/native-tests.log"
-                  ./flashvm_examples_embedding_graphics_draw_main | grep -Fx 'blend RGBA: 128 0 128 191'
+                  grep -F 'GraphicsDraw all 100 factor pairs and channel mask: PASS' "$RUNNER_TEMP/native-tests.log"
                   grep -F 'GraphicsSampler RGBA8 centers, bilinear seams, faces, mip and invalid rollback: PASS' "$RUNNER_TEMP/native-tests.log"
                   grep -F 'GraphicsSampler independent provider capability and late read rollback: PASS' "$RUNNER_TEMP/native-tests.log"
                   grep -Fx 'sample RGBA: 23 45 67 255' "$RUNNER_TEMP/textures-example.log"

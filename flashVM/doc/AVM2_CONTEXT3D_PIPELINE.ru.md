@@ -4,14 +4,16 @@
 [Туториал AS3](../examples/actionscript/swf13_stage3d_draw/README.ru.md)
 
 ```actionscript
+context.setBlendFactors(sourceFactor:String, destinationFactor:String):void
 context.setCulling(triangleFaceToCull:String):void
 context.setColorMask(red:Boolean, green:Boolean, blue:Boolean, alpha:Boolean):void
 context.setScissorRectangle(rectangle:Rectangle):void
 ```
 
-Все три метода требуют живого настроенного Context3D и точной арности.
+Все четыре метода требуют живого настроенного Context3D и точной арности.
 Обёртка приводит типизированные аргументы и вызывает общий C API:
 
+- [set_blend_factors](FVM_GRAPHICS_DEVICE_SET_BLEND_FACTORS.ru.md) выбирает два из десяти точных read-only значений Context3DBlendFactor. Эталон CPU выполняет покомпонентное аддитивное смешивание; неверная строка отклоняется атомарно.
 - [set_culling](FVM_GRAPHICS_DEVICE_SET_CULLING.ru.md) выбирает точные строки
   Context3DTriangleFace.NONE, FRONT, BACK, FRONT_AND_BACK
   ("none", "front", "back", "frontAndBack"). Неизвестные строки отклоняются.
@@ -27,5 +29,5 @@ context.setScissorRectangle(rectangle:Rectangle):void
 Остальные поля pipeline сохраняются при изменении одного; успешная смена
 размера сбрасывает значения. Отказ провайдера сохраняет всё прежнее состояние.
 Правило лицевого обхода и дробного scissor — эталон FlashVM, ещё не проверенный
-попиксельно на Adobe. [Факторы смешивания](AVM2_CONTEXT3D_BLEND.ru.md) доступны, выборки остаются; [stencil](AVM2_CONTEXT3D_STENCIL.ru.md) доступен отдельно; [API глубины](AVM2_CONTEXT3D_DEPTH.ru.md) доступен отдельно.
+попиксельно на Adobe. Выборки текстур остаются открытыми; [stencil](AVM2_CONTEXT3D_STENCIL.ru.md) доступен отдельно; [API глубины](AVM2_CONTEXT3D_DEPTH.ru.md) доступен отдельно.
 Все методы используют общий нативный вход для интерпретатора и JIT.

@@ -3,7 +3,6 @@
  * RU: Пиксельные эталоны настоящего индексированного AGAL, отката и состояния.
  */
 #include "flashvm/graphics_draw.h"
-#include "flashvm/graphics_blend.h"
 #include "graphics_program_fixture.h"
 #include <stdlib.h>
 
@@ -85,6 +84,72 @@ static FVM_Result charge(void *state, size_t units)
 }
 
 
+/* EN: Independent integer oracle for all ten by ten factor combinations.
+ * Source components are exact quarters; scale factors by lcm(4,255)=1020.
+ * A true half-byte may round either way after floating-point calculations.
+ * RU: Независимый целочисленный эталон всех ста комбинаций. */
+static int factor_pixels(FVM_GraphicsDevice *device, FVM_GraphicsHandle ib)
+{
+    const float color[] = {0.25f,0.5f,0.75f,0.25f};
+    const unsigned long src[] = {1,2,3,1};
+    const unsigned long dst[] = {17,91,173,211};
+    const FVM_RasterColor background = {17,91,173,211};
+    unsigned char pixels[64];
+    FVM_GraphicsPipelineState snapshot;
+    unsigned int i, j, lane;
+    size_t pixel;
+    snapshot.struct_size = sizeof(snapshot);
+    CHECK(fvm_graphics_program_set_constants(device, FVM_GRAPHICS_SHADER_FRAGMENT, 0, 1, color, 4) == FVM_OK);
+    for (i = 0; i < 10; ++i)
+    {
+        for (j = 0; j < 10; ++j)
+        {
+            unsigned int mask = (i+j)%3 == 0 ? 9U : 15U;
+            CHECK(fvm_graphics_device_set_blend_factors(device,
+                (FVM_GraphicsBlendFactor)i, (FVM_GraphicsBlendFactor)j) == FVM_OK);
+            CHECK(fvm_graphics_device_set_color_mask(device, mask) == FVM_OK);
+            CHECK(fvm_graphics_device_get_pipeline(device, &snapshot) == FVM_OK &&
+                (unsigned int)snapshot.blend == 2U + 10U*i+j && snapshot.color_mask == mask);
+            CHECK(fvm_graphics_device_clear(device, background) == FVM_OK);
+            CHECK(fvm_graphics_device_draw_triangles(device, ib, 0, 2) == FVM_OK);
+            CHECK(fvm_graphics_device_present(device) == FVM_OK);
+            CHECK(fvm_graphics_device_readback(device, pixels, sizeof(pixels)) == FVM_OK);
+            for (lane = 0; lane < 4; ++lane)
+            {
+                unsigned long k[10];
+                unsigned long numerator, high, low;
+                k[0] = 0; k[1] = 1020;
+                k[2] = src[lane]*255; k[3] = 1020-k[2];
+                k[4] = src[3]*255; k[5] = 1020-k[4];
+                k[6] = dst[lane]*4; k[7] = 1020-k[6];
+                k[8] = dst[3]*4; k[9] = 1020-k[8];
+                numerator = src[lane]*k[i]*1020 + dst[lane]*k[j]*16;
+                high = (numerator + 8160)/16320;
+                low = numerator%16320 == 8160 ? high-1 : high;
+                high = high > 255 ? 255 : high;
+                low = low > 255 ? 255 : low;
+                if (!(mask & (1U << lane)))
+                {
+                    low = high = dst[lane];
+                }
+                for (pixel = lane; pixel < sizeof(pixels); pixel += 4)
+                {
+                    CHECK(pixels[pixel] >= low && pixels[pixel] <= high);
+                }
+            }
+        }
+    }
+    CHECK(fvm_graphics_device_set_blend_factors(device, (FVM_GraphicsBlendFactor)-1,
+        FVM_GRAPHICS_FACTOR_ZERO) == FVM_INVALID_ARGUMENT);
+    CHECK(fvm_graphics_device_set_blend_factors(device, FVM_GRAPHICS_FACTOR_ONE,
+        (FVM_GraphicsBlendFactor)10) == FVM_INVALID_ARGUMENT);
+    CHECK(fvm_graphics_device_get_pipeline(device, &snapshot) == FVM_OK &&
+        snapshot.blend == FVM_GRAPHICS_BLEND_FACTORS_LAST);
+    puts("GraphicsDraw all 100 factor pairs and channel mask: PASS");
+    return 1;
+}
+
+
 /* EN: Two clockwise triangles cover a square. Test shared edges, presents,
  * clipping, scissor, cull, mask, discard and an invalid second triangle.
  * RU: Два треугольника по часовой стрелке покрывают квадрат. Проверить
@@ -158,6 +223,10 @@ static int square(void)
     CHECK(fvm_graphics_device_present(device) == FVM_OK);
     CHECK(fvm_graphics_device_readback(device, pixels, sizeof(pixels)) == FVM_OK && solid(pixels, sizeof(pixels), blue));
     CHECK(fvm_graphics_buffer_upload_elements(device, ib, 0, 6, indices, sizeof(indices)) == FVM_OK);
+    CHECK(factor_pixels(device, ib));
+    CHECK(fvm_graphics_program_set_constants(device, FVM_GRAPHICS_SHADER_FRAGMENT, 0, 2, constants, 8) == FVM_OK);
+    CHECK(fvm_graphics_device_set_pipeline(device, &state) == FVM_OK);
+    CHECK(fvm_graphics_device_clear(device, blue) == FVM_OK);
     /* EN: Make both sides cross the clip volume; every pixel still covered.
      * RU: Обе стороны пересекают clip-объём; все пиксели ещё покрыты. */
     for (x = 0; x < 4; ++x)
@@ -304,106 +373,9 @@ static int perspective(void)
 }
 
 
-/* EN: Independent rational RGBA byte oracles for each multiplier on both
- * operands, including alpha, clamping, masking and whole-state reset.
- * RU: Независимые рациональные эталоны RGBA обоих множителей, включая альфу,
- * насыщение, маску и сброс полным состоянием. */
-static int factors(void)
-{
-    const unsigned long clip[] = {
-        0xbf800000UL, 0x3f800000UL, 0x3f000000UL, 0x3f800000UL,
-        0x3f800000UL, 0x3f800000UL, 0x3f000000UL, 0x3f800000UL,
-        0x3f800000UL, 0xbf800000UL, 0x3f000000UL, 0x3f800000UL,
-        0xbf800000UL, 0xbf800000UL, 0x3f000000UL, 0x3f800000UL
-    };
-    const unsigned char indices[] = {0,0, 1,0, 2,0, 0,0, 2,0, 3,0};
-    const unsigned char bad[] = {0,0, 1,0, 9,0};
-    const float source[] = {0.25f,0.5f,0.75f,0.5f};
-    const FVM_RasterColor destination = {64,128,192,64};
-    const FVM_RasterColor sum = {128,255,255,192};
-    const FVM_RasterColor mask = {64,255,192,64};
-    const FVM_RasterColor source_expected[] = {
-        {0,0,0,0}, {64,128,191,128}, {16,64,143,64}, {48,64,48,64}, {32,64,96,64},
-        {32,64,96,64}, {16,64,144,32}, {48,64,47,96}, {16,32,48,32}, {48,96,143,96}
-    };
-    const FVM_RasterColor destination_expected[] = {
-        {0,0,0,0}, {64,128,192,64}, {16,64,144,32}, {48,64,48,32}, {32,64,96,32},
-        {32,64,96,32}, {16,64,145,16}, {48,64,47,48}, {16,32,48,16}, {48,96,144,48}
-    };
-    FVM_GraphicsDeviceConfig config;
-    FVM_GraphicsDevice *device = NULL;
-    FVM_GraphicsHandle vb, ib, program;
-    FVM_GraphicsPipelineState state;
-    FVM_GraphicsBlendFactorsState blend;
-    unsigned char wire[64];
-    unsigned char pixels[16];
-    unsigned int i;
-    CHECK(fvm_graphics_device_config_init(&config) == FVM_OK);
-    CHECK(fvm_graphics_device_create_cpu(&config, &device) == FVM_OK);
-    CHECK(fvm_graphics_device_configure(device, 2, 2) == FVM_OK);
-    blend.struct_size = sizeof(blend);
-    CHECK(fvm_graphics_device_get_blend_factors(device, &blend) == FVM_OK && !blend.enabled &&
-        blend.source == FVM_GRAPHICS_FACTOR_ONE && blend.destination == FVM_GRAPHICS_FACTOR_ZERO);
-    CHECK(fvm_graphics_buffer_create_typed(device, FVM_GRAPHICS_BUFFER_VERTEX_F32, 4, 4, &vb) == FVM_OK);
-    CHECK(fvm_graphics_buffer_create_typed(device, FVM_GRAPHICS_BUFFER_INDEX_U16, 6, 1, &ib) == FVM_OK);
-    words(wire, clip, 16);
-    CHECK(fvm_graphics_buffer_upload_elements(device, vb, 0, 4, wire, sizeof(wire)) == FVM_OK);
-    CHECK(fvm_graphics_buffer_upload_elements(device, ib, 0, 6, indices, sizeof(indices)) == FVM_OK);
-    CHECK(fvm_graphics_vertex_bind(device, 0, vb, 0, FVM_GRAPHICS_VERTEX_FLOAT_4) == FVM_OK);
-    CHECK(fvm_graphics_program_create(device, &program) == FVM_OK && pair(device, program, 0, 0) == FVM_OK);
-    CHECK(fvm_graphics_program_bind(device, program) == FVM_OK);
-    CHECK(fvm_graphics_program_set_constants(device, FVM_GRAPHICS_SHADER_FRAGMENT, 0, 1, source, 4) == FVM_OK);
-    for (i = 0; i <= FVM_GRAPHICS_FACTOR_ONE_MINUS_DESTINATION_ALPHA; ++i)
-    {
-        CHECK(fvm_graphics_device_set_blend_factors(device, (FVM_GraphicsBlendFactor)i, FVM_GRAPHICS_FACTOR_ZERO) == FVM_OK);
-        CHECK(fvm_graphics_device_clear(device, destination) == FVM_OK);
-        CHECK(fvm_graphics_device_draw_triangles(device, ib, 0, 2) == FVM_OK);
-        CHECK(fvm_graphics_device_present(device) == FVM_OK);
-        CHECK(fvm_graphics_device_readback(device, pixels, sizeof(pixels)) == FVM_OK && solid(pixels, sizeof(pixels), source_expected[i]));
-        CHECK(fvm_graphics_device_set_blend_factors(device, FVM_GRAPHICS_FACTOR_ZERO, (FVM_GraphicsBlendFactor)i) == FVM_OK);
-        CHECK(fvm_graphics_device_clear(device, destination) == FVM_OK);
-        CHECK(fvm_graphics_device_draw_triangles(device, ib, 0, 2) == FVM_OK);
-        CHECK(fvm_graphics_device_present(device) == FVM_OK);
-        CHECK(fvm_graphics_device_readback(device, pixels, sizeof(pixels)) == FVM_OK && solid(pixels, sizeof(pixels), destination_expected[i]));
-    }
-    CHECK(fvm_graphics_device_set_blend_factors(device, FVM_GRAPHICS_FACTOR_ONE, FVM_GRAPHICS_FACTOR_ONE) == FVM_OK);
-    CHECK(fvm_graphics_device_set_blend_factors(device, (FVM_GraphicsBlendFactor)99, FVM_GRAPHICS_FACTOR_ZERO) == FVM_INVALID_ARGUMENT);
-    CHECK(fvm_graphics_device_get_blend_factors(device, &blend) == FVM_OK && blend.enabled &&
-        blend.source == FVM_GRAPHICS_FACTOR_ONE && blend.destination == FVM_GRAPHICS_FACTOR_ONE);
-    CHECK(fvm_graphics_device_set_culling(device, FVM_GRAPHICS_CULL_NONE) == FVM_OK);
-    CHECK(fvm_graphics_device_clear(device, destination) == FVM_OK);
-    CHECK(fvm_graphics_device_draw_triangles(device, ib, 0, 2) == FVM_OK);
-    CHECK(fvm_graphics_device_present(device) == FVM_OK);
-    CHECK(fvm_graphics_device_readback(device, pixels, sizeof(pixels)) == FVM_OK && solid(pixels, sizeof(pixels), sum));
-    CHECK(fvm_graphics_device_set_color_mask(device, FVM_GRAPHICS_WRITE_GREEN) == FVM_OK);
-    CHECK(fvm_graphics_device_clear(device, destination) == FVM_OK);
-    CHECK(fvm_graphics_device_draw_triangles(device, ib, 0, 2) == FVM_OK);
-    CHECK(fvm_graphics_device_present(device) == FVM_OK);
-    CHECK(fvm_graphics_device_readback(device, pixels, sizeof(pixels)) == FVM_OK && solid(pixels, sizeof(pixels), mask));
-    CHECK(fvm_graphics_device_clear(device, destination) == FVM_OK);
-    CHECK(fvm_graphics_buffer_upload_elements(device, ib, 3, 3, bad, sizeof(bad)) == FVM_OK);
-    CHECK(fvm_graphics_device_draw_triangles(device, ib, 0, 2) == FVM_INVALID_ARGUMENT);
-    CHECK(fvm_graphics_device_present(device) == FVM_OK);
-    CHECK(fvm_graphics_device_readback(device, pixels, sizeof(pixels)) == FVM_OK && solid(pixels, sizeof(pixels), destination));
-    CHECK(fvm_graphics_pipeline_init(&state, 2, 2) == FVM_OK);
-    state.viewport.width = 3;
-    CHECK(fvm_graphics_device_set_pipeline(device, &state) == FVM_INVALID_ARGUMENT);
-    CHECK(fvm_graphics_device_get_blend_factors(device, &blend) == FVM_OK && blend.enabled);
-    state.viewport.width = 2;
-    CHECK(fvm_graphics_device_set_pipeline(device, &state) == FVM_OK);
-    CHECK(fvm_graphics_device_get_blend_factors(device, &blend) == FVM_OK && !blend.enabled);
-    CHECK(fvm_graphics_device_set_blend_factors(device, FVM_GRAPHICS_FACTOR_ONE, FVM_GRAPHICS_FACTOR_ONE) == FVM_OK);
-    CHECK(fvm_graphics_device_configure(device, 2, 2) == FVM_OK);
-    CHECK(fvm_graphics_device_get_blend_factors(device, &blend) == FVM_OK && !blend.enabled);
-    fvm_graphics_device_destroy(device);
-    puts("GraphicsBlend all source/destination factors, masks, reset and rollback: PASS");
-    return 1;
-}
-
-
 /* EN: Both image oracles must pass; nonzero exit on failure.
  * RU: Оба пиксельных эталона обязательны; ненулевой выход при ошибке. */
 int main(void)
 {
-    return square() && perspective() && factors() ? EXIT_SUCCESS : EXIT_FAILURE;
+    return square() && perspective() ? EXIT_SUCCESS : EXIT_FAILURE;
 }

@@ -2,8 +2,7 @@
  * EN: Draw one original triangle through the common native AGAL color path.
  * RU: Нарисовать собственный треугольник через общий нативный цветовой AGAL.
  */
-#include "flashvm/graphics_draw.h"
-#include "flashvm/graphics_blend.h" /* Indexed draw and device / Рисование и устройство. */
+#include "flashvm/graphics_draw.h" /* Indexed draw and device / Рисование и устройство. */
 #include <stdio.h>                 /* Print pixels / Печать пикселей. */
 #include <string.h>                /* Generate wire records / Генерация записей. */
 
@@ -40,9 +39,6 @@ int main(void)
         0,0,128,191, 0,0,128,191, 0,0,0,63, 0,0,128,63
     };
     const unsigned char indices[] = {0,0, 1,0, 2,0}; /* Three uint16 / Три индекса. */
-    const float half_red[] = {1,0,0,0.5f}; /* Explicit blend source / Источник. */
-    const FVM_RasterColor blue = {0,0,255,255}; /* Destination / Назначение. */
-    const unsigned char mixed[] = {128,0,128,191, 0,0,255,255, 0,0,255,255, 0,0,255,255};
     const float color[] = {1,0.25f,0,1}; /* fc0 / Цвет. */
     const FVM_RasterColor clear = {0,0,0,0}; /* Transparent background / Прозрачный фон. */
     const unsigned char expected[] = {255,64,0,255, 0,0,0,0, 0,0,0,0, 0,0,0,0}; /* Oracle / Эталон. */
@@ -81,21 +77,6 @@ int main(void)
     {
         printf("triangle RGBA: %u %u %u %u\n", (unsigned int)pixels[0],
             (unsigned int)pixels[1], (unsigned int)pixels[2], (unsigned int)pixels[3]); /* Pixel / Пиксель. */
-    }
-    /* EN: Additive RGBA factors differ from normalized source-over on alpha.
-     * RU: Аддитивные факторы RGBA отличаются по альфе от нормированного source-over. */
-    ok = ok && fvm_graphics_device_clear(device, blue) == FVM_OK &&
-        fvm_graphics_device_set_blend_factors(device, FVM_GRAPHICS_FACTOR_SOURCE_ALPHA,
-            FVM_GRAPHICS_FACTOR_ONE_MINUS_SOURCE_ALPHA) == FVM_OK &&
-        fvm_graphics_program_set_constants(device, FVM_GRAPHICS_SHADER_FRAGMENT, 0, 1, half_red, 4) == FVM_OK &&
-        fvm_graphics_device_draw_triangles(device, ib, 0, 1) == FVM_OK &&
-        fvm_graphics_device_present(device) == FVM_OK &&
-        fvm_graphics_device_readback(device, pixels, sizeof(pixels)) == FVM_OK &&
-        memcmp(pixels, mixed, sizeof(mixed)) == 0;
-    if (ok)
-    {
-        printf("blend RGBA: %u %u %u %u\n", (unsigned int)pixels[0],
-            (unsigned int)pixels[1], (unsigned int)pixels[2], (unsigned int)pixels[3]);
     }
     else
     {

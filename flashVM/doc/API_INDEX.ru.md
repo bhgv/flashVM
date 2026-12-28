@@ -167,9 +167,8 @@ Resource dispatcher / Диспетчер: [EN](RESOURCE_DISPATCH.md) / [RU](RESO
 [Индексированное эталонное рисование](GRAPHICS_DRAW.ru.md).
 [Эталонное D24S8](GRAPHICS_DEPTH.ru.md).
 [Эталонный stencil](GRAPHICS_STENCIL.ru.md).
-[Явные факторы смешивания](GRAPHICS_BLEND.ru.md).
 
-[Состояния конвейера AS3](AVM2_CONTEXT3D_PIPELINE.ru.md).
+[Состояния конвейера AS3](AVM2_CONTEXT3D_PIPELINE.ru.md). · [fvm_graphics_device_set_blend_factors](FVM_GRAPHICS_DEVICE_SET_BLEND_FACTORS.ru.md).
 
 <!-- source-links:start -->
 ## Исходники / Source declarations
@@ -190,6 +189,7 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_avm1_set_file_host_ex` | function | [include/flashvm/avm1_file_reference.h:107](../include/flashvm/avm1_file_reference.h#L107) |
 | `fvm_avm2_file_load_complete` | function | [include/flashvm/avm1_file_reference.h:136](../include/flashvm/avm1_file_reference.h#L136) |
 | `fvm_avm2_socket_pending` | function | [include/flashvm/avm2_socket.h:27](../include/flashvm/avm2_socket.h#L27) |
+| `fvm_graphics_device_set_blend_factors` | function | [include/flashvm/graphics_device.h:385](../include/flashvm/graphics_device.h#L385) |
 | `fvm_graphics_texture_sample` | function | [include/flashvm/graphics_sampler.h:47](../include/flashvm/graphics_sampler.h#L47) |
 | `fvm_input_add_key_listener` | function | [include/flashvm/keyboard.h:88](../include/flashvm/keyboard.h#L88) |
 | `fvm_input_clip_key_code` | function | [include/flashvm/keyboard.h:68](../include/flashvm/keyboard.h#L68) |

@@ -35,7 +35,7 @@ FVM_API FVM_Result fvm_graphics_device_set_culling(FVM_GraphicsDevice *device, F
         return result;
     }
     state.cull = cull;
-    return fvm_graphics_device_apply_pipeline(device, &state);
+    return fvm_graphics_device_set_pipeline(device, &state);
 }
 
 
@@ -49,7 +49,7 @@ FVM_API FVM_Result fvm_graphics_device_set_color_mask(FVM_GraphicsDevice *device
         return result;
     }
     state.color_mask = mask;
-    return fvm_graphics_device_apply_pipeline(device, &state);
+    return fvm_graphics_device_set_pipeline(device, &state);
 }
 
 
@@ -111,7 +111,7 @@ FVM_API FVM_Result fvm_graphics_device_set_scissor_rect(FVM_GraphicsDevice *devi
             memset(&state.scissor, 0, sizeof(state.scissor));
         }
     }
-    return fvm_graphics_device_apply_pipeline(device, &state);
+    return fvm_graphics_device_set_pipeline(device, &state);
 }
 
 
@@ -128,5 +128,27 @@ FVM_API FVM_Result fvm_graphics_device_set_depth_state(FVM_GraphicsDevice *devic
     state.depth_test = test;
     state.depth_write = write;
     state.compare = compare;
-    return fvm_graphics_device_apply_pipeline(device, &state);
+    return fvm_graphics_device_set_pipeline(device, &state);
+}
+
+
+/* EN/RU: Contract/Договор — graphics_device.h. */
+FVM_API FVM_Result fvm_graphics_device_set_blend_factors(FVM_GraphicsDevice *device,
+    FVM_GraphicsBlendFactor source, FVM_GraphicsBlendFactor destination)
+{
+    FVM_GraphicsPipelineState state;
+    FVM_Result result;
+    if ((unsigned int)source >= FVM_GRAPHICS_FACTOR_COUNT ||
+        (unsigned int)destination >= FVM_GRAPHICS_FACTOR_COUNT)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    result = current(device, &state);
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    state.blend = (FVM_GraphicsBlend)(FVM_GRAPHICS_BLEND_FACTORS_BASE +
+        (unsigned int)source * FVM_GRAPHICS_FACTOR_COUNT + (unsigned int)destination);
+    return fvm_graphics_device_set_pipeline(device, &state);
 }

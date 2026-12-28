@@ -41,8 +41,5 @@ the other three pixels remain transparent (top-left rule).
 
 The [native pixel regression](../../../tests/graphics_draw.c) covers shared edges,
 clipping, perspective varying interpolation, scissor, culling, blending,
-discard and invalid second-triangle rollback. This tutorial uses color only; depth/stencil are demonstrated separately. No sampling, GPU or Stage composition here.
-
-The second draw clears opaque blue, uses [explicit factors](../../../doc/GRAPHICS_BLEND.md)
-SOURCE_ALPHA and ONE_MINUS_SOURCE_ALPHA with half-alpha red, and confirms
-`blend RGBA: 128 0 128 191`. Alpha differs from normalized source-over.
+discard and invalid second-triangle rollback. No depth/stencil, sampling,
+GPU or Stage composition in this checkpoint.

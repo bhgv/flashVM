@@ -4,21 +4,21 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
-## 0.2703 — R16 · Explicit RGBA8 sampling
+## 0.2704 — R16 · Explicit RGBA8 sampling
 
 [API](FVM_GRAPHICS_TEXTURE_SAMPLE.md): nearest/linear, independent clamp/repeat, explicit mip/face and atomic output on provider failure. CPU and independent mock, C90/C++98, ASan/UBSan and tutorial tested. AGAL tex, cube direction and LOD selection remain open.
 
-## 0.2702 — R16 · Explicit RGBA blend factors
-
-[Native](GRAPHICS_BLEND.md) · [AS3](AVM2_CONTEXT3D_BLEND.md). Ten selectors in both operand positions; 20 independent pixel oracles, masks, reset, rollback. Separate reference state preserves provider v1 ABI and old normalized source-over. C90, C++98 syntax, ASan/UBSan and C90 example passed locally; actual SWF/JIT requires CI. GPU, MSAA, texture sampling and Adobe parity open.
-
-## 0.2702 — R16 · Common stencil comparisons and actions
+## 0.2703 — R16 · Common stencil comparisons and actions
 
 [Reference state](GRAPHICS_STENCIL.md) · [AS3 wrappers](AVM2_CONTEXT3D_STENCIL.md).
 Separate face rules, all eight comparisons and actions, independent masks,
 late discard and whole-submission rollback. Native C90, C++98 syntax,
 ASan/UBSan and C90 depth/stencil example passed; real SWF/JIT requires CI.
 No provider v1 ABI change; GPU, MSAA, texture sampling and Adobe parity open.
+
+## 0.2702 — R16 · Reference blend factors and AS3 binding
+
+[Native and managed pipeline](AVM2_CONTEXT3D_PIPELINE.md): ten factor constants, all 100 pairs, original destination RGBA, write mask, rejection without publication, default replacement on configure. Existing pipeline layout and provider selectors preserved. CMake 3.10.3: 11 relevant native/ModelIO tests passed, including all 100 factor pairs; two ASC movie tests skipped because ASC is unavailable. CPU reference only; GPU, actual Adobe pixel equivalence, stencil actions and render targets remain open.
 
 ## 0.2701 — R12–R18 · Indexed OBJ format for ModelIO
 

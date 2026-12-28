@@ -43,7 +43,3 @@ cmake --build . --target flashvm_examples_embedding_graphics_draw_main
 рёбра, отсечение, перспективу varying, scissor, culling, смешивание, discard
 и откат неверного второго треугольника. В этом нативном этапе ещё нет
 depth/stencil, выборки, GPU и композиции Stage.
-
-Второй draw очищается непрозрачным синим, выбирает [явные факторы](../../../doc/GRAPHICS_BLEND.ru.md)
-SOURCE_ALPHA и ONE_MINUS_SOURCE_ALPHA с красным и половиной альфы. Проверяется
-`blend RGBA: 128 0 128 191`. Альфа отличается от нормированного source-over.

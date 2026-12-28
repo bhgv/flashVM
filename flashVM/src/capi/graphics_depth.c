@@ -106,7 +106,6 @@ static FVM_Result configure(FVM_GraphicsDevice *device, unsigned int width,
         device->depth_bytes = depth;
         device->pipeline_valid = 0;
         fvm_graphics_stencil_reset(&device->stencil);
-        fvm_graphics_blend_reset(&device->blend_factors);
         device->info.width = width;
         device->info.height = height;
         device->surface_bytes = color;

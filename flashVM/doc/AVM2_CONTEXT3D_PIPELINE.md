@@ -4,14 +4,16 @@
 [Indexed AS3 tutorial](../examples/actionscript/swf13_stage3d_draw/README.md)
 
 ```actionscript
+context.setBlendFactors(sourceFactor:String, destinationFactor:String):void
 context.setCulling(triangleFaceToCull:String):void
 context.setColorMask(red:Boolean, green:Boolean, blue:Boolean, alpha:Boolean):void
 context.setScissorRectangle(rectangle:Rectangle):void
 ```
 
-All three methods require a live configured Context3D and exact argument
+All four methods require a live configured Context3D and exact argument
 count. The wrapper converts typed arguments, then calls the common C API:
 
+- [set_blend_factors](FVM_GRAPHICS_DEVICE_SET_BLEND_FACTORS.md) selects two of the ten exact read-only Context3DBlendFactor constants. The shared CPU reference uses component-wise additive blending, not straight-alpha composition. Invalid strings reject atomically.
 - [set_culling](FVM_GRAPHICS_DEVICE_SET_CULLING.md) selects the exact
   Context3DTriangleFace.NONE, FRONT, BACK, or FRONT_AND_BACK strings
   ("none", "front", "back", "frontAndBack"). Unknown strings reject.
@@ -27,5 +29,5 @@ count. The wrapper converts typed arguments, then calls the common C API:
 Other pipeline fields survive each edit; successful surface reconfiguration
 resets to defaults. Provider rejection preserves the whole previous state.
 The exact screen winding and fractional scissor convention are reference
-FlashVM behavior, not yet independently verified Adobe pixels. [Blend factors](AVM2_CONTEXT3D_BLEND.md) are available; texture sampling remains roadmap work. [Stencil](AVM2_CONTEXT3D_STENCIL.md) is supported separately. See the [depth API](AVM2_CONTEXT3D_DEPTH.md). All methods use the
+FlashVM behavior, not yet independently verified Adobe pixels. Texture sampling remains roadmap work. [Stencil](AVM2_CONTEXT3D_STENCIL.md) is supported separately. See the [depth API](AVM2_CONTEXT3D_DEPTH.md). All methods use the
 same native entry for interpreter and JIT.
