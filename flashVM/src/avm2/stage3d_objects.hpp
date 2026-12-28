@@ -118,9 +118,5 @@ bool stage3d_placement(FVM_Context *context, unsigned int index, double &x, doub
 /* [GC:] EN: Retire cached handles from first inclusive to the old plane count.
  * RU: Удалить кэшированные обёртки от first включительно до прежнего числа. */
 void retire_stage3d_from(FVM_Context *context, unsigned int first);
-
-/* [GC:] EN: Retire one lost device, preserving the indexed plane identity.
- * RU: Удалить потерянное устройство, сохраняя идентичность слоя. */
-FVM_Result stage3d_host_lose(FVM_Context *context, unsigned int index);
 }
 #endif
