@@ -409,7 +409,8 @@ enum GlobalNative
     NativeStandardMutex, /* Standard recursive mutex / Стандартный рекурсивный mutex. */
     NativeStandardCondition, /* Standard condition / Стандартное условие. */
     NativeContext3DProfile, /* EN: Versioned profile constants. RU: Константы профиля по версии. */
-    NativeContext3DBufferUsage /* EN: FP12 geometry use hints. RU: Подсказки использования геометрии FP12. */
+    NativeContext3DBufferUsage, /* EN: FP12 geometry use hints. RU: Подсказки использования геометрии FP12. */
+    NativeRectangleTexture /* EN: FP11.8 NPOT texture. RU: Текстура NPOT FP11.8. */
 };
 
 

@@ -2,6 +2,8 @@
 
 [Русский](GRAPHICS_TEXTURE.ru.md) · [Device ABI](GRAPHICS_DEVICE.md) · [Example](../examples/embedding/graphics_textures/README.md)
 
+[RectangleTexture (NPOT)](AVM2_RECTANGLE_TEXTURE.md) · [Layout](FVM_GRAPHICS_TEXTURE_LAYOUT_RECTANGLE.md).
+
 R14 adds real, zero-filled packed texture storage over the existing generic
 provider buffer ABI. It owns one native storage entry per texture, so bytes
 and slot limits are shared with geometry buffers and the back/front pair.

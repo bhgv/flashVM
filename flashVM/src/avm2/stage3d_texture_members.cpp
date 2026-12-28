@@ -50,10 +50,30 @@ size_t stage3d_texture_arity(GlobalNative id, const FVM_Value &name, FVM_Context
         {
             return caller_api_at_least(context, FVM_AVM2_API_FP11_3) ? 5 : 4;
         }
+        if (core_name(name, "createRectangleTexture"))
+        {
+            return caller_api_at_least(context, FVM_AVM2_API_FP11_8) ? 4 : FVM_AVM2_NO_METHOD;
+        }
         if (core_name(name, "createCubeTexture"))
         {
             return caller_api_at_least(context, FVM_AVM2_API_FP11_3) ? 4 : 3;
         }
+    }
+    if (id == NativeRectangleTexture)
+    {
+        if (!caller_api_at_least(context, FVM_AVM2_API_FP11_8))
+        {
+            return FVM_AVM2_NO_METHOD;
+        }
+        if (core_name(name, "dispose"))
+        {
+            return 0;
+        }
+        if (core_name(name, "uploadFromBitmapData"))
+        {
+            return 1;
+        }
+        return core_name(name, "uploadFromByteArray") ? 2 : FVM_AVM2_NO_METHOD;
     }
     if (id == NativeTexture || id == NativeCubeTexture || id == NativeTextureBase)
     {
@@ -87,6 +107,14 @@ size_t stage3d_texture_minimum(GlobalNative id, const FVM_Value &name)
     if (id == NativeContext3D && core_name(name, "setRenderToTexture"))
     {
         return 1;
+    }
+    if (id == NativeRectangleTexture)
+    {
+        return core_name(name, "dispose") ? 0 : core_name(name, "uploadFromBitmapData") ? 1 : 2;
+    }
+    if (id == NativeContext3D && core_name(name, "createRectangleTexture"))
+    {
+        return 4;
     }
     const size_t maximum = stage3d_texture_arity(id, name);
     return maximum == FVM_AVM2_NO_METHOD || id == NativeContext3D || maximum == 0 ?

@@ -73,10 +73,12 @@ FVM_Result range_error(FVM_Context *context)
  * RU: Создать обнулённую Texture/CubeTexture через запись владельца.
  * Удерживаемые values соответствуют фабрике. Проверить и учесть точную
  * разметку до выделения. Подсказка оптимизации не влияет на хранилище CPU. */
-FVM_Result create(FVM_Object &context_handle, bool cube, fvm_detail::vector<FVM_Value> &values,
+FVM_Result create(FVM_Object &context_handle, GlobalNative texture_id, fvm_detail::vector<FVM_Value> &values,
                   FVM_Value &out, FVM_ExecutionWorkScope &work)
 {
     FVM_Context *context = context_handle.owner;
+    const bool cube = texture_id == NativeCubeTexture;
+    const bool rectangle = texture_id == NativeRectangleTexture;
     const size_t format_index = cube ? 1U : 2U;
     for (size_t i = 0; i < values.size(); ++i)
     {
@@ -92,7 +94,7 @@ FVM_Result create(FVM_Object &context_handle, bool cube, fvm_detail::vector<FVM_
     const bool alpha = core_name(values[format_index], "compressedAlpha");
     if (alpha || core_name(values[format_index], "compressed"))
     {
-        if (values[format_index + 1U].boolean ||
+        if (rectangle || values[format_index + 1U].boolean ||
             (alpha && !caller_api_at_least(context, FVM_AVM2_API_FP11_4)))
         {
             return context3d_result(context, FVM_UNSUPPORTED);
@@ -107,6 +109,10 @@ FVM_Result create(FVM_Object &context_handle, bool cube, fvm_detail::vector<FVM_
     if (!lease || !lease->device)
     {
         return context3d_result(context, FVM_NOT_FOUND);
+    }
+    if (rectangle && lease->constrained)
+    {
+        return context3d_result(context, FVM_UNSUPPORTED);
     }
     const double height = cube ? values[0].number : values[1].number;
     if (values[0].number <= 0 || values[0].number > FVM_GRAPHICS_TEXTURE_MAX_DIM ||
@@ -130,7 +136,8 @@ FVM_Result create(FVM_Object &context_handle, bool cube, fvm_detail::vector<FVM_
     }
     FVM_GraphicsTextureInfo layout;
     layout.struct_size = sizeof(layout);
-    FVM_Result result = fvm_graphics_texture_layout(w, h, faces, 0, &layout);
+    FVM_Result result = rectangle ? fvm_graphics_texture_layout_rectangle(w, h, &layout) :
+        fvm_graphics_texture_layout(w, h, faces, 0, &layout);
     if (result != FVM_OK || layout.bytes > byte_array_limit(context))
     {
         return range_error(context);
@@ -141,7 +148,7 @@ FVM_Result create(FVM_Object &context_handle, bool cube, fvm_detail::vector<FVM_
         return result;
     }
     FVM_Value value;
-    result = new_library_value(context, cube ? NativeCubeTexture : NativeTexture, value);
+    result = new_library_value(context, texture_id, value);
     if (result != FVM_OK)
     {
         return result;
@@ -152,7 +159,8 @@ FVM_Result create(FVM_Object &context_handle, bool cube, fvm_detail::vector<FVM_
     {
         return FVM_OUT_OF_MEMORY;
     }
-    result = fvm_graphics_texture_create_encoded(lease->device, w, h, faces, 0, encoding, &texture->handle);
+    result = rectangle ? fvm_graphics_texture_create_rectangle(lease->device, w, h, &texture->handle) :
+        fvm_graphics_texture_create_encoded(lease->device, w, h, faces, 0, encoding, &texture->handle);
     if (result != FVM_OK)
     {
         delete texture;
@@ -406,9 +414,13 @@ FVM_Result stage3d_texture_handle(FVM_Context *context, Stage3DDeviceLease *leas
     const FVM_Value &value, FVM_GraphicsHandle &out)
 {
     const GlobalNative id = library_value_id(context, value);
-    if (id != NativeTexture && id != NativeCubeTexture)
+    if (id != NativeTexture && id != NativeCubeTexture && id != NativeRectangleTexture)
     {
         return raise_error(context, NativeTypeError, "TextureBase required", 1034);
+    }
+    if (id == NativeRectangleTexture && !caller_api_at_least(context, FVM_AVM2_API_FP11_8))
+    {
+        return context3d_result(context, FVM_UNSUPPORTED);
     }
     const TextureResource *texture = static_cast<const TextureResource *>(value.object->resource);
     if (!texture || texture->lease != lease)
@@ -434,7 +446,8 @@ FVM_Result call_stage3d_texture(FVM_Object &handle, GlobalNative id, const FVM_V
         {
             return call_stage3d_target(handle, name, values, work);
         }
-        return create(handle, core_name(name, "createCubeTexture"), values, out, work);
+        return create(handle, core_name(name, "createRectangleTexture") ? NativeRectangleTexture :
+            core_name(name, "createCubeTexture") ? NativeCubeTexture : NativeTexture, values, out, work);
     }
     if (core_name(name, "dispose"))
     {

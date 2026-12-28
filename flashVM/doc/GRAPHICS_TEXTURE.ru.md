@@ -2,6 +2,8 @@
 
 [English](GRAPHICS_TEXTURE.md) · [ABI устройства](GRAPHICS_DEVICE.ru.md) · [Пример](../examples/embedding/graphics_textures/README.ru.md)
 
+[RectangleTexture (NPOT)](AVM2_RECTANGLE_TEXTURE.ru.md) · [Layout](FVM_GRAPHICS_TEXTURE_LAYOUT_RECTANGLE.ru.md).
+
 R14 добавляет настоящее обнулённое плотное хранилище текстур поверх
 существующего ABI буферов провайдера. Каждая текстура занимает одну запись;
 лимиты объёма и числа записей общие с геометрией и парой поверхностей.

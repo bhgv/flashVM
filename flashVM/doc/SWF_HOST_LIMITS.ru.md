@@ -418,6 +418,7 @@
 **0.2771 / R22/R23:** [Постепенная загрузка mip](AVM2_STAGE3D_STREAMING.ru.md) — допустимый порог 0..floor(log2 короткой стороны), для положительного порога учёт загруженных mip всех граней; неготовая выборка/RTT отклоняются. Полный бюджет хранилища сохранён.
 
 **0.2770 / R23:** [Ограниченный профиль Stage3D](AVM2_CONTEXT3D_PROFILE.ru.md) — 1024 запроса профиля/слой, один constrained/владелец Stage, 64 логических ALU и четыре tex/стадия, размещение в границах Stage; отказ без замены прежнего поколения/программы.
+**0.2777 / R24:** [RectangleTexture BGRA/NPOT](AVM2_RECTANGLE_TEXTURE.ru.md) — FP11.8/SWF21, один уровень до 2048, загрузка, RTT, clamp/no-mip; extended/packed форматы открыты.
 
 <!-- source-links:start -->
 ## Исходники / Source declarations

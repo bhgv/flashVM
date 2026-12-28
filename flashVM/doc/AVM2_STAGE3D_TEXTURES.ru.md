@@ -4,6 +4,8 @@
 [Нативная разметка и хранилище](GRAPHICS_TEXTURE.ru.md) ·
 [Учебный пример из исходников](../examples/actionscript/swf13_stage3d/README.ru.md)
 
+[RectangleTexture (FP11.8+)](AVM2_RECTANGLE_TEXTURE.ru.md).
+
 ## Архитектура и назначение
 
 Приложение AS3 может подготовить данные двумерных и кубических текстур до

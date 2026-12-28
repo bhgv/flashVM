@@ -271,7 +271,8 @@ enum Type
     VectorStandardWorkerType, /* Vector.<Worker> / Вектор Worker. */
     StandardMessageChannelType, /* MessageChannel / Канал сообщений. */
     StandardMutexType, /* Mutex / Мьютекс. */
-    StandardConditionType /* Condition / Условие. */
+    StandardConditionType, /* Condition / Условие. */
+    RectangleTextureType /* Rectangle texture / Прямоугольная текстура. */
 };
 
 

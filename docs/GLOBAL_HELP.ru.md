@@ -29,7 +29,7 @@
 [Типизированные графические буферы](../flashVM/doc/FVM_GRAPHICS_BUFFER_CREATE_TYPED.ru.md) · [Учебный пример](../flashVM/examples/embedding/graphics_buffers/README.ru.md).
 [Stage3D и Context3D](../flashVM/doc/AVM2_STAGE3D.ru.md) · [Учебный пример](../flashVM/examples/actionscript/swf13_stage3d/README.ru.md) · [Info](../flashVM/doc/FVM_STAGE3D_INFO.ru.md) · [Readback](../flashVM/doc/FVM_STAGE3D_READBACK.ru.md) · [Stencil](../flashVM/doc/AVM2_CONTEXT3D_STENCIL.ru.md).
 [Буферы геометрии AS3](../flashVM/doc/AVM2_STAGE3D_BUFFERS.ru.md).
-[Текстуры AS3](../flashVM/doc/AVM2_STAGE3D_TEXTURES.ru.md) · [Layout](../flashVM/doc/FVM_GRAPHICS_TEXTURE_LAYOUT.ru.md).
+[RectangleTexture](../flashVM/doc/AVM2_RECTANGLE_TEXTURE.ru.md) · [Текстуры AS3](../flashVM/doc/AVM2_STAGE3D_TEXTURES.ru.md) · [Layout](../flashVM/doc/FVM_GRAPHICS_TEXTURE_LAYOUT.ru.md).
 [Состояние pipeline](../flashVM/doc/FVM_GRAPHICS_DEVICE_SET_PIPELINE.ru.md).
 [MovieClip.isPlaying и кубический GraphicsPath FP11.0](../flashVM/doc/AVM2_TIMELINE_PATHS.ru.md) · [Пример](../flashVM/examples/actionscript/swf13_timeline_paths/README.ru.md).
 [System GC hint FP11.0](../flashVM/doc/AVM2_GC_HINT.ru.md) · [Урок](../flashVM/examples/actionscript/swf13_gc_hint/README.ru.md).

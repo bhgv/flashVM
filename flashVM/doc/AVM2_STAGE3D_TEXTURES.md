@@ -4,6 +4,8 @@
 [Native layout and storage](GRAPHICS_TEXTURE.md) ·
 [Source-built tutorial](../examples/actionscript/swf13_stage3d/README.md)
 
+[RectangleTexture (FP11.8+)](AVM2_RECTANGLE_TEXTURE.md).
+
 ## Architecture and purpose
 
 An AS3 application may prepare 2D and cube texture data before a rendering

@@ -137,6 +137,22 @@ FVM_API FVM_Result fvm_graphics_texture_layout(unsigned int width, unsigned int 
     unsigned int faces, unsigned int levels, FVM_GraphicsTextureInfo *out);
 
 
+/* EN: Rectangle: one uncompressed NPOT level, both sides 1..2048.
+ * Layout validates offline; allocation is owner-only and not constrained.
+ * Out stays unchanged on any failure. No streaming, repeat or mip filter.
+ * RU: Прямоугольник: один несжатый NPOT-уровень, стороны 1..2048.
+ * Разметка автономна; выделяет владелец, не constrained.
+ * Out неизменен при отказе. Без streaming, repeat и mip-фильтра. */
+FVM_API FVM_Result fvm_graphics_texture_layout_rectangle(unsigned int width,
+    unsigned int height, FVM_GraphicsTextureInfo *out);
+FVM_API FVM_Result fvm_graphics_texture_create_rectangle(FVM_GraphicsDevice *device,
+    unsigned int width, unsigned int height, FVM_GraphicsHandle *out);
+
+/* EN: Query rectangle identity, including power-of-two rectangles.
+ * RU: Узнать признак прямоугольной текстуры, в том числе степени двойки. */
+FVM_API FVM_Result fvm_graphics_texture_is_rectangle(FVM_GraphicsDevice *device,
+    FVM_GraphicsHandle handle, int *out);
+
 #ifdef __cplusplus
 }
 #endif

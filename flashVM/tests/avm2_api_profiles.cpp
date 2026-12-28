@@ -128,8 +128,27 @@ static bool catalog_equivalent()
             synchronization_cases+=2;
         }
     }
-    std::printf("PASS shared native class catalogue %u exact historical gates and %u synchronization gates\n",
-        cases,synchronization_cases);
+    unsigned int stage3d_cases=0;
+    for (unsigned int version=16;version<=24;++version)
+    {
+        for (size_t i=0;i<sizeof(sync_profiles)/sizeof(sync_profiles[0]);++i)
+        {
+            const FVM_AVM2ApiProfile cap=sync_profiles[i];
+            const bool profile=version>=17 && (cap==FVM_AVM2_API_AUTO || cap>=FVM_AVM2_API_FP11_4);
+            const bool rectangle=version>=21 && (cap==FVM_AVM2_API_AUTO || cap>=FVM_AVM2_API_FP11_8);
+            const bool usage=version>=23 && (cap==FVM_AVM2_API_AUTO || cap>=FVM_AVM2_API_FP12);
+            if (native_version_allowed(NativeContext3DProfile,version,cap)!=profile ||
+                native_version_allowed(NativeRectangleTexture,version,cap)!=rectangle ||
+                native_version_allowed(NativeContext3DBufferUsage,version,cap)!=usage)
+            {
+                std::fprintf(stderr,"Stage3D appended class gate failed\n");
+                return false;
+            }
+            stage3d_cases+=3;
+        }
+    }
+    std::printf("PASS shared native class catalogue %u exact historical gates, %u synchronization and %u Stage3D gates\n",
+        cases,synchronization_cases,stage3d_cases);
     return true;
 }
 

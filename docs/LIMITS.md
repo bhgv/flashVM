@@ -13,6 +13,7 @@ chunk and viewport sizes.
 
 | Date | Change | Basis and verification |
 | --- | --- | --- |
+| 2026-12-29 | [RectangleTexture](../flashVM/doc/AVM2_RECTANGLE_TEXTURE.md) — Rectangle dimensions 1..2048, 1 level and face, 4 bytes/pixel; existing budget, clamp/no-mip only. | [C90](../flashVM/tests/graphics_rectangle_texture.c) · [ABC](../flashVM/tests/avm2_stage3d_rectangle.cpp). |
 | 2026-12-29 | [Buffer usage hint](../flashVM/doc/AVM2_CONTEXT3D_BUFFER_USAGE.md) — Closed enum 0/1; existing buffer limits, both modes allow updates. | [Test](../flashVM/tests/avm2_stage3d_buffer_usage.cpp). |
 | 2026-12-28 | [Stage3D profile matching](../flashVM/doc/AVM2_STAGE3D_PROFILE_MATCHING.md) — Shared work per list entry; hardware only; one matching request without overlap; failure preserves generation. | [Test](../flashVM/tests/avm2_stage3d_profile_matching.cpp). |
 | 2026-12-28 | [stopAllMovieClips](../flashVM/doc/AVM2_STOP_ALL_MOVIE_CLIPS.md) — FP11.8/SWF21, existing instruction/work budget per node and edge. | Exhaustion during traversal before STOP; inaccessible sandbox subtrees skipped; [test](../flashVM/tests/avm2_stop_all_movie_clips.cpp). |

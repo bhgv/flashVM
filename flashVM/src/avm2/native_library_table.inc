@@ -124,7 +124,8 @@ const LibraryClass LibraryClasses[] = {
     {NativeContext3DBlendFactor, AnyType, Display3DPackage, "flash.display3D::Context3DBlendFactor"},
     {NativeContext3DStencilAction, AnyType, Display3DPackage, "flash.display3D::Context3DStencilAction"},
     {NativeContext3DProfile, AnyType, Display3DPackage, "flash.display3D::Context3DProfile"},
-    {NativeContext3DBufferUsage, AnyType, Display3DPackage, "flash.display3D::Context3DBufferUsage"}
+    {NativeContext3DBufferUsage, AnyType, Display3DPackage, "flash.display3D::Context3DBufferUsage"},
+    {NativeRectangleTexture, RectangleTextureType, TexturesPackage, "flash.display3D.textures::RectangleTexture"}
 };
 const LibraryFunction LibraryFunctions[] = {
     {NativeClearSamples, SamplerPackage, "clearSamples", 0, 0},

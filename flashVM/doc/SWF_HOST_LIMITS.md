@@ -418,6 +418,7 @@ Use a stable ID, series/commit or run, date, exact attempted operation, observed
 **0.2771 / R22/R23:** [Progressive mip residency](AVM2_STAGE3D_STREAMING.md) — threshold 0..floor(log2 shorter side), positive threshold tracks uploaded mips common to all faces; unready sampling/RTT rejected. Full storage budget retained.
 
 **0.2770 / R23:** [Constrained Stage3D profile](AVM2_CONTEXT3D_PROFILE.md) — 1024 profile requests/plane, one constrained context/Stage owner, logical 64 ALU and four tex operations/stage, bounded Stage placement; reject invalid or over-budget operation without replacing the existing generation/program.
+**0.2777 / R24:** [RectangleTexture BGRA/NPOT](AVM2_RECTANGLE_TEXTURE.md) — FP11.8/SWF21, one level up to 2048, upload, RTT, clamp/no-mip; extended/packed formats open.
 
 <!-- source-links:start -->
 ## Исходники / Source declarations

@@ -18,7 +18,7 @@ static FVM_Result target_at(FVM_GraphicsDevice *device, FVM_GraphicsHandle textu
 {
     DeviceBuffer *entry = fvm_graphics_device_lookup(device, texture);
     FVM_GraphicsTextureLevel span;
-    if (!entry || !entry->native || !entry->texture.faces ||
+    if (!entry || !entry->native || !entry->texture.faces || entry->rectangle ||
         entry->texture.faces != info->faces || first_level >= entry->texture.levels ||
         info->levels > entry->texture.levels - first_level ||
         (entry->encoding == FVM_GRAPHICS_TEXTURE_DXT1 && info->format != FVM_GRAPHICS_ATF_RAW_DXT1) ||

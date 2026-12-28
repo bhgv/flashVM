@@ -66,3 +66,5 @@ python3 disVM/compiler/tests_as3_target_playback.py --compiler PATH_TO_C_TEST --
 **0.2775:** [Stage3D profile matching](AVM2_STAGE3D_PROFILE_MATCHING.md) — BASELINE_EXTENDED admission (FP11.8), actual Context3D.profile and hardware matching (FP12) with asynchronous CPU-provider failure; actual extended/GPU remain open.
 
 **0.2776:** [Buffer usage hint](AVM2_CONTEXT3D_BUFFER_USAGE.md) — FP12/SWF23, STATIC_DRAW/DYNAMIC_DRAW, optional arguments on both factories, native metadata; provider optimization open.
+
+**0.2777:** [RectangleTexture BGRA/NPOT](AVM2_RECTANGLE_TEXTURE.md) — FP11.8/SWF21, one level up to 2048, upload, RTT, clamp/no-mip; extended/packed formats open.

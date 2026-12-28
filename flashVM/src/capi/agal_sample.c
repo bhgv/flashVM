@@ -15,6 +15,7 @@ FVM_Result fvm_agal_sampler_preflight(FVM_GraphicsDevice *device, const AgalPlan
     FVM_GraphicsTextureInfo info;
     FVM_GraphicsTextureEncoding encoding;
     unsigned int slot;
+    const DeviceBuffer *entry;
     FVM_Result result;
     for (slot = 0; slot < FVM_GRAPHICS_TEXTURE_SLOTS; ++slot)
     {
@@ -44,7 +45,13 @@ FVM_Result fvm_agal_sampler_preflight(FVM_GraphicsDevice *device, const AgalPlan
             {
                 return FVM_INVALID_ARGUMENT;
             }
-            if (!fvm_graphics_streaming_ready(fvm_graphics_device_lookup(device, handle)))
+            /* EN: Reject incompatible rectangle sampling before any shader work.
+             * RU: Отклонить несовместимый семплер до выполнения шейдера. */
+            entry = fvm_graphics_device_lookup(device, handle);
+            if (!entry || (entry->rectangle &&
+                (plan->samplers[slot].address != FVM_GRAPHICS_TEXTURE_CLAMP ||
+                 plan->samplers[slot].mip != FVM_GRAPHICS_MIP_NONE)) ||
+                !fvm_graphics_streaming_ready(entry))
             {
                 return FVM_INVALID_ARGUMENT;
             }

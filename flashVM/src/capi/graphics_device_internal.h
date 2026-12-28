@@ -35,6 +35,7 @@ typedef struct DeviceBuffer
     FVM_GraphicsTextureInfo texture; /* Nonzero faces for texture staging / Разметка текстуры. */
     unsigned int streaming_level; /* Positive threshold, zero legacy / Порог или обычная текстура. */
     unsigned int resident_levels[FVM_GRAPHICS_TEXTURE_CUBE]; /* Per-face uploaded mask / Маска mip грани. */
+    int rectangle; /* Single-level NPOT restriction / Одноуровневое ограничение NPOT. */
 } DeviceBuffer;
 
 

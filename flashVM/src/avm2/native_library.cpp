@@ -63,7 +63,11 @@ const LibraryClass &class_entry(GlobalNative id)
      * RU: Записи реестра могут добавляться за пределами непрерывных диапазонов. */
     /* EN: The old indexed ranges end before appended input classes.
      * RU: Прежние индексируемые диапазоны до новых классов ввода. */
-    const size_t count = sizeof(LibraryClasses) / sizeof(*LibraryClasses) - 26U;
+    const size_t count = sizeof(LibraryClasses) / sizeof(*LibraryClasses) - 27U;
+    if (id == NativeRectangleTexture)
+    {
+        return LibraryClasses[count + 26U];
+    }
     if (id == NativeContext3DBufferUsage)
     {
         return LibraryClasses[count + 25U];
@@ -218,7 +222,7 @@ bool library_name(const FVM_Value &name, unsigned int packages, Name &out)
 /* EN/RU: See native_library.hpp. / См. native_library.hpp. */
 bool library_class(GlobalNative id)
 {
-    return standard_worker_class(id) || id == NativeContext3DBufferUsage || id == NativeContext3DProfile || id == NativeContext3DStencilAction || id == NativeContext3DBlendFactor || id == NativeContext3DCompareMode || id == NativeContext3DClearMask || id == NativeContext3DTriangleFace || id == NativeContext3DVertexBufferFormat || id == NativeContext3DProgramType || id == NativeProgram3D || (id >= NativeTextureBase && id <= NativeContext3DTextureFormat) ||
+    return standard_worker_class(id) || id == NativeRectangleTexture || id == NativeContext3DBufferUsage || id == NativeContext3DProfile || id == NativeContext3DStencilAction || id == NativeContext3DBlendFactor || id == NativeContext3DCompareMode || id == NativeContext3DClearMask || id == NativeContext3DTriangleFace || id == NativeContext3DVertexBufferFormat || id == NativeContext3DProgramType || id == NativeProgram3D || (id >= NativeTextureBase && id <= NativeContext3DTextureFormat) ||
         id == NativeVertexBuffer3D || id == NativeIndexBuffer3D ||
         id == NativeStage3D || id == NativeContext3D || id == NativeContext3DRenderMode ||
         id == NativeMicrophoneEnhancedOptions || id == NativeMicrophoneEnhancedMode ||
@@ -298,6 +302,7 @@ GlobalNative library_base(GlobalNative id)
         return NativeEventDispatcher;
     case NativeTexture:
     case NativeCubeTexture:
+    case NativeRectangleTexture:
         return NativeTextureBase;
     case NativeShaderFilter:
         return NativeBitmapFilter;
@@ -313,7 +318,7 @@ GlobalNative library_base(GlobalNative id)
 /* EN/RU: See native_library.hpp. / См. native_library.hpp. */
 bool library_reference(Type type)
 {
-    return type == StandardMutexType || type == StandardConditionType || type == StandardMessageChannelType || type == StandardWorkerType || type == StandardWorkerDomainType || type == Program3DType || type == TextureBaseType || type == TextureType || type == CubeTextureType ||
+    return type == StandardMutexType || type == StandardConditionType || type == StandardMessageChannelType || type == StandardWorkerType || type == StandardWorkerDomainType || type == Program3DType || type == TextureBaseType || type == TextureType || type == CubeTextureType || type == RectangleTextureType ||
         type == VertexBuffer3DType || type == IndexBuffer3DType ||
         type == Stage3DType || type == Context3DType || type == MicrophoneEnhancedOptionsType || type == StageVideoType || type == StageVideoAvailabilityType || type == MouseCursorDataType || type == GraphicsShaderFillType || (type >= ShaderType && type <= ShaderFilterType) || (type >= FontMetricsType && type <= TextBlockType) || (type >= FontDescriptionType && type <= GraphicElementType) || (type >= NamespaceValueType && type <= ProductManagerType) ||
         (type >= ActionScriptVersionType && type <= ObjectEncodingType) || type == IMEType ||

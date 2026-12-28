@@ -204,7 +204,7 @@ FVM_Result LibraryOperation::construct(GlobalNative id, size_t count, const FVM_
     {
         return raise_error(context, NativeArgumentError, "Programs are allocated by Context3D", 1112);
     }
-    if (id >= NativeTextureBase && id <= NativeContext3DTextureFormat)
+    if (id == NativeRectangleTexture || (id >= NativeTextureBase && id <= NativeContext3DTextureFormat))
     {
         return raise_error(context, NativeArgumentError, "Textures are allocated by Context3D", 1112);
     }

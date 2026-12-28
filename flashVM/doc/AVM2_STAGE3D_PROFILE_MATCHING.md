@@ -80,7 +80,7 @@ profile, argument errors, missing listener, queue exclusion, mutation/GC,
 asynchronous errors, preservation of a live generation and loss/recreation.
 
 Successful hardware negotiation, an actual baselineExtended implementation,
-4096 textures, RectangleTexture, hardware-specific limits and historical
+4096 textures, additional rectangle formats (BGRA/NPOT now covered by [RectangleTexture](AVM2_RECTANGLE_TEXTURE.md)), hardware-specific limits and historical
 exception/acceptance comparisons remain open. No R24 completion is claimed.
 
 [Profile decoder](../src/avm2/stage3d_profiles.cpp#L38) ·

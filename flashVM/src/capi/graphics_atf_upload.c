@@ -47,7 +47,7 @@ FVM_API FVM_Result fvm_graphics_texture_upload_atf(FVM_GraphicsDevice *device,
     DeviceBuffer *entry = fvm_graphics_device_lookup(device, texture);
     unsigned char *copy;
     FVM_Result result;
-    if (!entry || !entry->native || !entry->texture.faces)
+    if (!entry || !entry->native || !entry->texture.faces || entry->rectangle)
     {
         return FVM_INVALID_ARGUMENT;
     }

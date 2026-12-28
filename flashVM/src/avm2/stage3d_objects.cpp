@@ -158,7 +158,7 @@ bool stage3d_class(GlobalNative id)
 {
     return id == NativeStage3D || id == NativeContext3D ||
         id == NativeVertexBuffer3D || id == NativeIndexBuffer3D ||
-        id == NativeTextureBase || id == NativeTexture || id == NativeCubeTexture || id == NativeProgram3D;
+        id == NativeTextureBase || id == NativeTexture || id == NativeCubeTexture || id == NativeRectangleTexture || id == NativeProgram3D;
 }
 
 

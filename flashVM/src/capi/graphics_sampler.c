@@ -218,6 +218,11 @@ FVM_API FVM_Result fvm_graphics_texture_sample_face(FVM_GraphicsDevice *device,
     {
         return result;
     }
+    if (source.entry->rectangle && (sampler->address_u != FVM_GRAPHICS_TEXTURE_CLAMP ||
+        sampler->address_v != FVM_GRAPHICS_TEXTURE_CLAMP || sampler->mip != FVM_GRAPHICS_MIP_NONE))
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
     if (source.entry->streaming_level)
     {
         fvm_graphics_streaming_levels(source.entry, sampler->mip, lod, &level, &second, &fraction);

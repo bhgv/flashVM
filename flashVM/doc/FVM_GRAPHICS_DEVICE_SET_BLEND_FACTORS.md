@@ -51,7 +51,7 @@ Source line links describe the current checkout, including in historical notes.
 | `FVM_GRAPHICS_FACTOR_ONE` | enum constant | [include/flashvm/graphics_device.h:268](../include/flashvm/graphics_device.h#L268) |
 | `FVM_GRAPHICS_FACTOR_ZERO` | enum constant | [include/flashvm/graphics_device.h:267](../include/flashvm/graphics_device.h#L267) |
 | `FVM_GraphicsBlendFactor` | enum | [include/flashvm/graphics_device.h:265](../include/flashvm/graphics_device.h#L265) |
-| `FVM_GraphicsDevice` | struct | [src/capi/graphics_device_internal.h:61](../src/capi/graphics_device_internal.h#L61) |
+| `FVM_GraphicsDevice` | struct | [src/capi/graphics_device_internal.h:62](../src/capi/graphics_device_internal.h#L62) |
 | `FVM_GraphicsPipelineState` | struct | [include/flashvm/graphics_device.h:307](../include/flashvm/graphics_device.h#L307) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
