@@ -383,6 +383,8 @@ Use a stable ID, series/commit or run, date, exact attempted operation, observed
 | L268 / ModelIO, 0.2735 | Canonical classic MTL export, exact caller cap. Map options, PBR, VFS and guest scene open. Seven C99 tests, four examples and ASan/UBSan (LSan disabled); CMake/native STEPcode not tested. | [Contract](../../common/modelio/doc/modelio_mtl_encode.md) |
 | L269 / R14–R15, 0.2736 | ETC1 RGB only complete legacy ATF tag 3 representation; complete DXT preferred. No dual ETC alpha, PVRTC, extended ATF, async or GPU compressed storage. Nine C90 tests, two ASan/UBSan (LSan disabled), C++98 runner, Mesa llvmpipe 32/32; SWF unexecuted without ASC/CMake. | [Contract](GRAPHICS_ATF.md) |
 
+| L270 / ModelIO, 0.2737 | GLB 2.0 framing and JSON syntax only; 128 nested objects/arrays, uint32 wire length, caller output cap. Unknown chunks ignored (not exported); no semantic scene checks. Eight C99 tests, five examples and ASan/UBSan (LSan disabled); CMake absent. | [Contract](../../common/modelio/doc/GLB.md) |
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

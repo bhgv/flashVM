@@ -4,6 +4,10 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2737 — ModelIO · Deferred GLB container
+
+[Contract](../../common/modelio/doc/GLB.md) · [Example](../../common/modelio/examples/glb_roundtrip/README.md). Bounded GLB 2.0 framing and UTF-8 JSON syntax, optional BIN, unknown chunks skipped, exact caller cap and rollback. Eight strict C99 ModelIO tests, five examples and GLB ASan/UBSan (LSan disabled) passed. Scene schema/asset version, buffers/accessors, external resources, cgltf integration, guest bindings and viewer remain open.
+
 ## 0.2736 — R14/R15 · ETC1 RGB in legacy ATF
 
 [Contract](GRAPHICS_ATF.md) · [Example](../examples/embedding/graphics_atf/README.md). Select complete DXT or complete ETC1 for tag 3, no mixing. Individual/differential, flip, all tables, BE selectors, clipped mips, opaque alpha, reject invalid differential endpoints before publication. Nine native C90 graphics tests, two ASan/UBSan (LSan disabled), example, C++98 runner syntax; Mesa llvmpipe 32/32 exact pixels. Extended guest AS3 source test, unexecuted SWF (ASC/CMake absent). Dual ETC alpha, PVRTC, extended ATF and physical GPU remain open.

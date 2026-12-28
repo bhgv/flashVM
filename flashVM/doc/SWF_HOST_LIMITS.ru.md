@@ -383,6 +383,8 @@
 | L268 / ModelIO, 0.2735 | Канонический экспорт классического MTL, точный лимит вызывающего. Опции карт, PBR, VFS и гостевая сцена открыты. Семь C99 тестов, четыре примера и ASan/UBSan (без LSan); CMake/STEPcode native не проверены. | [Договор](../../common/modelio/doc/modelio_mtl_encode.ru.md) |
 | L269 / R14–R15, 0.2736 | ETC1 RGB только полное представление старого ATF 3; DXT приоритетен. Нет dual ETC alpha, PVRTC, расширенного ATF, async, GPU-сжатия. Девять C90 тестов, два ASan/UBSan (без LSan), C++98 runner, Mesa llvmpipe 32/32; SWF не выполнен без ASC/CMake. | [Договор](GRAPHICS_ATF.ru.md) |
 
+| L270 / ModelIO, 0.2737 | Только контейнер GLB 2.0 и синтаксис JSON; 128 вложенных объектов/массивов, длина uint32, лимит выхода вызывающего. Неизвестные чанки пропускаются (не экспортируются), без семантики сцены. Восемь тестов C99, пять примеров и ASan/UBSan (LSan отключён); CMake отсутствует. | [Контракт](../../common/modelio/doc/GLB.ru.md) |
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

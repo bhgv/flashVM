@@ -13,7 +13,8 @@ option(MODELIO_BUILD_TESTS "Build standalone model exchange tests" ${modelio_tes
 add_library(modelio STATIC src/stl.c src/stl_binary.c src/stl_ascii_read.c src/stl_ascii_write.c
     src/step_scan.c src/step_token.c
     src/text_decimal.c src/obj_read.c src/obj_write.c src/obj_triangulate.c src/mtl_read.c src/mtl_write.c
-    src/ply_header.c src/ply_scalar.c src/ply_read.c src/ply_write.c)
+    src/ply_header.c src/ply_scalar.c src/ply_read.c src/ply_write.c
+    src/glb.c src/glb_json.c)
 set_target_properties(modelio PROPERTIES C_STANDARD 99 C_STANDARD_REQUIRED ON C_EXTENSIONS OFF POSITION_INDEPENDENT_CODE ON)
 target_include_directories(modelio PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/include")
 if(NOT WIN32)
@@ -46,6 +47,14 @@ if(TARGET fvm_stepcode AND (NOT DEFINED FVM_BUILD_STEPCODE OR FVM_BUILD_STEPCODE
 endif()
 if(MODELIO_BUILD_TESTS)
     enable_testing()
+    add_executable(modelio_glb_test tests/glb_test.c)
+    set_target_properties(modelio_glb_test PROPERTIES C_STANDARD 99 C_STANDARD_REQUIRED ON C_EXTENSIONS OFF)
+    target_link_libraries(modelio_glb_test PRIVATE modelio)
+    add_test(NAME modelio_glb_test COMMAND modelio_glb_test)
+    add_executable(modelio_glb_example examples/glb_roundtrip/main.c)
+    set_target_properties(modelio_glb_example PROPERTIES C_STANDARD 99 C_STANDARD_REQUIRED ON C_EXTENSIONS OFF)
+    target_link_libraries(modelio_glb_example PRIVATE modelio)
+    add_test(NAME modelio_glb_example COMMAND modelio_glb_example)
     add_executable(modelio_stl_test tests/stl_test.c)
     set_target_properties(modelio_stl_test PROPERTIES C_STANDARD 99 C_STANDARD_REQUIRED ON C_EXTENSIONS OFF)
     target_link_libraries(modelio_stl_test PRIVATE modelio)

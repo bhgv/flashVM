@@ -16,11 +16,11 @@ by FILE_SCHEMA, read trusted memory, resolve entity references, validate and
 serialize back to memory. This is precise entity exchange, not a CAD editor,
 scene import or tessellator. [Format architecture](doc/ARCHITECTURE.md).
 
-[OBJ polygon read/write](doc/OBJ.md) supports independent indices, relative addressing and face-related material/group metadata. [Bounded triangulation](doc/modelio_obj_triangulate.md) derives indexed triangles from simple planar concave faces. [Bounded MTL read/write and exact material lookup](doc/MTL.md) preserve classic properties and opaque map paths. [Bounded PLY ASCII/binary LE/BE read/write](doc/PLY.md) supports polygons, point clouds, normals and RGBA. Arbitrary PLY properties, map options, cross-library resource resolution, glTF/GLB, guest bindings and a viewer remain open.
+[OBJ polygon read/write](doc/OBJ.md) supports independent indices, relative addressing and face-related material/group metadata. [Bounded triangulation](doc/modelio_obj_triangulate.md) derives indexed triangles from simple planar concave faces. [Bounded MTL read/write and exact material lookup](doc/MTL.md) preserve classic properties and opaque map paths. [Bounded PLY ASCII/binary LE/BE read/write](doc/PLY.md) supports polygons, point clouds, normals and RGBA. [GLB 2.0 container read/write](doc/GLB.md) validates framing and UTF-8 JSON syntax, not the asset schema. Arbitrary PLY properties, map options, cross-library resource resolution, glTF scene semantics, guest bindings and a viewer remain open.
 
 ## Build and exercise
 
-Standalone C-only ModelIO (STL, OBJ, MTL, PLY and STEP probe) needs CMake 3.10, C99 and the
+Standalone C-only ModelIO (STL, OBJ, MTL, PLY, GLB container and STEP probe) needs CMake 3.10, C99 and the
 standard math library, without C++, installed importers or network access.
 
 ```sh

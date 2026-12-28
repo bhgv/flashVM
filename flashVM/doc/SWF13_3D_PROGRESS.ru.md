@@ -4,6 +4,10 @@
 
 [English](SWF13_3D_PROGRESS.md) · [Роадмап R01–R55](SWF13_3D_ROADMAP.ru.md)
 
+## 0.2737 — ModelIO · Отложенный контейнер GLB
+
+[Контракт](../../common/modelio/doc/GLB.ru.md) · [Пример](../../common/modelio/examples/glb_roundtrip/README.ru.md). Ограниченная структура GLB 2.0 и синтаксис JSON UTF-8, необязательный BIN, пропуск неизвестных чанков, точный лимит и откат. Восемь строгих C99-тестов ModelIO, пять примеров и GLB ASan/UBSan (LSan отключён) прошли. Схема/версия asset, buffers/accessors, внешние ресурсы, интеграция cgltf, гостевой ABI и просмотрщик открыты.
+
 ## 0.2736 — R14/R15 · ETC1 RGB в старом ATF
 
 [Договор](GRAPHICS_ATF.ru.md) · [Пример](../examples/embedding/graphics_atf/README.ru.md). Выбор полной DXT-цепочки либо полного ETC1 для тега 3, без смешивания. Individual/differential, flip, все таблицы, BE-селекторы, обрезка mip, непрозрачная альфа, отказ неверных дифференциальных цветовых кодов до публикации. Девять нативных C90 графических тестов, два ASan/UBSan (без LSan), пример, C++98 синтаксис runner; Mesa llvmpipe 32/32 точных пикселя. Гостевой AS3 тест дополнен, но SWF не выполнен (ASC/CMake отсутствуют). Dual ETC alpha, PVRTC, расширенный ATF и физический GPU открыты.
