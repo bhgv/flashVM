@@ -54,3 +54,9 @@ profile keeps its own framing bounds.
 The native and standalone tests cover both asymmetric proposals and compare
 the data in full-size transfers over TCP and P9MX/TCP.
 [Test source](../../lib/styx/tests/message_size.c) · [C fid limit](../native/client/io-unit.md) · [POSIX server API](../native/src/tools/libstyx/MSIZE.md)
+
+The TCP DisVM mount, launch server and library server use a P9MX v1 receive
+window of 1 MiB per lane. Peer credit and the negotiated Styx `msize` apply
+independently. The transport batches physical reads and writes while keeping
+the v1 wire frames, and it accepts peers with a smaller receive window.
+[P9MX implementation](../../remote_phy/mux/pump.c)

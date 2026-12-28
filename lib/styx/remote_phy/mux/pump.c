@@ -4,6 +4,8 @@
  */
 #include "internal.h"
 
+#define MAX_FRAME (MUX_HEADER + MUX_PAYLOAD)
+#define BATCH_BYTES (32U * MAX_FRAME)
 
 /* EN/RU: Select one bounded frame under hub lock; data copied before caller releases lock.
  * Выбрать bounded frame под lock; copy данных до unlock; 0 означает no pending output. */
@@ -77,7 +79,7 @@ static int header(const unsigned char *frame, unsigned lanes, size_t *wanted)
 
 /* EN/RU: Publish one complete incoming frame under lock; 1 accepted/-1 invalid sequence or credit violation.
  * Опубликовать complete frame под lock; 1 accepted/-1 malformed sequence/credit. */
-static int incoming(PhyBidir *hub, const unsigned char *frame, size_t size)
+static int incoming(PhyBidir *hub, const unsigned char *frame, size_t size, unsigned *notify)
 {
     MuxChannel *channel = &hub->channels[frame[6]];
     if (channel->remote)
@@ -88,7 +90,7 @@ static int incoming(PhyBidir *hub, const unsigned char *frame, size_t size)
     {
         channel->remote = 1;
         channel->tx.count = 0;
-        muxsignalchannel(channel);
+        *notify |= 1U << channel->id;
     }
     else if (frame[5] == 2)
     {
@@ -97,7 +99,7 @@ static int incoming(PhyBidir *hub, const unsigned char *frame, size_t size)
         {
             credit |= (size_t)frame[MUX_HEADER+i] << (i*8);
         }
-        if (!credit || credit > 1048576-channel->credit)
+        if (!credit || credit > PHY_BIDIR_MAX_CAPACITY - channel->credit)
         {
             return -1;
         }
@@ -114,10 +116,56 @@ static int incoming(PhyBidir *hub, const unsigned char *frame, size_t size)
         if (!channel->closed)
         {
             muxput(&channel->rx, hub->capacity, frame+MUX_HEADER, count);
-            muxsignalchannel(channel);
+            *notify |= 1U << channel->id;
         }
     }
     return 1;
+}
+
+
+/* EN: Decode the complete prefix in wire order and notify each lane once.
+ * Leave a partial frame for the next physical read.
+ * RU: Разобрать полный префикс в порядке передачи и разбудить каждый канал один раз.
+ * Сохранить неполный кадр для следующего чтения. */
+static int receive_batch(PhyBidir *hub, unsigned char *bytes, size_t *used)
+{
+    unsigned notify = 0;
+    size_t consumed = 0;
+    int valid = 1;
+    pthread_mutex_lock(&hub->lock);
+    while (*used - consumed >= MUX_HEADER)
+    {
+        size_t size;
+        if (!header(bytes + consumed, hub->lanes, &size))
+        {
+            valid = 0;
+            break;
+        }
+        if (size > *used - consumed)
+        {
+            break;
+        }
+        if (incoming(hub, bytes + consumed, size, &notify) < 0)
+        {
+            valid = 0;
+            break;
+        }
+        consumed += size;
+    }
+    for (unsigned id = 0; id < hub->lanes; ++id)
+    {
+        if (notify & (1U << id))
+        {
+            muxsignalchannel(&hub->channels[id]);
+        }
+    }
+    pthread_mutex_unlock(&hub->lock);
+    if (valid && consumed)
+    {
+        *used -= consumed;
+        memmove(bytes, bytes + consumed, *used);
+    }
+    return valid;
 }
 
 
@@ -134,28 +182,29 @@ static int terminal(PhyTransfer out)
 void *muxpump(void *state)
 {
     PhyBidir *hub = state;
-    unsigned char rx[MUX_HEADER+MUX_PAYLOAD];
-    unsigned char tx[MUX_HEADER+MUX_PAYLOAD];
+    unsigned char rx[BATCH_BYTES];
+    unsigned char tx[BATCH_BYTES];
     size_t used = 0;
-    size_t wanted = MUX_HEADER;
     size_t sent = 0;
     size_t sending = 0;
     for (;;)
     {
         pthread_mutex_lock(&hub->lock);
         int stop = hub->stop;
-        int accepted = used == wanted ? incoming(hub, rx, used) : 1;
-        if (used == wanted && accepted == 1)
+        if (!stop && !sending)
         {
-            used = 0;
-            wanted = MUX_HEADER;
-        }
-        if (!sending)
-        {
-            sending = output(hub, tx);
+            while (sizeof(tx) - sending >= MAX_FRAME)
+            {
+                size_t size = output(hub, tx + sending);
+                if (!size)
+                {
+                    break;
+                }
+                sending += size;
+            }
         }
         pthread_mutex_unlock(&hub->lock);
-        if (stop || accepted < 0)
+        if (stop)
         {
             break;
         }
@@ -174,38 +223,20 @@ void *muxpump(void *state)
                 sent = sending = 0;
             }
         }
-        if (used < wanted)
+        PhyTransfer out = phyread(hub->carrier, rx + used, sizeof(rx) - used);
+        used += out.count;
+        progressed |= out.count != 0;
+        if ((out.count && !receive_batch(hub, rx, &used)) || terminal(out))
         {
-            PhyTransfer out = phyread(hub->carrier, rx+used, wanted-used);
-            used += out.count;
-            progressed |= out.count != 0;
-            if (used == MUX_HEADER && wanted == MUX_HEADER && !header(rx, hub->lanes, &wanted))
-            {
-                break;
-            }
-            if (terminal(out))
-            {
-                /* A complete confirmed frame precedes the terminal transport result. */
-                pthread_mutex_lock(&hub->lock);
-                if (used == wanted)
-                {
-                    incoming(hub, rx, used);
-                }
-                pthread_mutex_unlock(&hub->lock);
-                break;
-            }
+            break;
         }
         if (progressed)
         {
             continue;
         }
         unsigned ready;
-        unsigned interests = used < wanted ? PHY_READ : 0;
-        if (sending)
-        {
-            interests |= PHY_WRITE;
-        }
-        if (interests && (phywait(hub->carrier, interests, -1, &ready) != PHY_OK || (ready & PHY_FAILED)))
+        unsigned interests = PHY_READ | (sending ? PHY_WRITE : 0);
+        if (phywait(hub->carrier, interests, -1, &ready) != PHY_OK || (ready & PHY_FAILED))
         {
             break;
         }

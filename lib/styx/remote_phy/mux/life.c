@@ -37,7 +37,7 @@ PhyBidir *phybidircreate_lanes(RemotePhy *carrier, size_t capacity, unsigned lan
 {
     PhyInfo info;
     if (lanes < PHY_BIDIR_LANES || lanes > PHY_BIDIR_MAX_LANES ||
-        capacity < MUX_PAYLOAD || capacity > 1048576 || !phyinfo(carrier, &info) || !info.connected ||
+        capacity < MUX_PAYLOAD || capacity > PHY_BIDIR_MAX_CAPACITY || !phyinfo(carrier, &info) || !info.connected ||
         (info.capabilities & (PHY_STREAM|PHY_ORDERED|PHY_RELIABLE)) != (PHY_STREAM|PHY_ORDERED|PHY_RELIABLE))
     {
         phyfree(carrier);

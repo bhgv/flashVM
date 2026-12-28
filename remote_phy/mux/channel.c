@@ -28,9 +28,15 @@ static PhyTransfer readbytes(void *state, void *bytes, size_t size)
     {
         out.status = PHY_EOF;
     }
-    muxsignal(hub);
+    if (out.count && channel->rx.count)
+    {
+        muxsignalchannel(channel);
+    }
     pthread_mutex_unlock(&hub->lock);
-    phywake(hub->carrier);
+    if (out.count)
+    {
+        phywake(hub->carrier);
+    }
     return out;
 }
 
@@ -57,9 +63,11 @@ static PhyTransfer writebytes(void *state, const void *bytes, size_t size)
             out.status = PHY_OK;
         }
     }
-    muxsignal(hub);
     pthread_mutex_unlock(&hub->lock);
-    phywake(hub->carrier);
+    if (out.count)
+    {
+        phywake(hub->carrier);
+    }
     return out;
 }
 

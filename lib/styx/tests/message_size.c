@@ -177,10 +177,12 @@ static int exchange(StyxClient *client, size_t unit, int delayed_close)
 
 
 /* EN: Set the frame ceiling and proposal, then test I/O over TCP or bidir.
+ * A nonzero window enables P9MX with a caller-provided server window.
  * delayed_close selects the short request budget and delayed paired close.
  * RU: Задать предел и предложение кадра, проверить TCP либо bidir.
+ * Ненулевое окно включает P9MX с заданным окном на сервере.
  * delayed_close включает короткий бюджет RPC и задержку парного закрытия. */
-static int run(unsigned ceiling, unsigned proposal, int bidir, int delayed_close)
+static int run(unsigned ceiling, unsigned proposal, size_t window, int delayed_close)
 {
     size_t unit = (ceiling < proposal ? ceiling : proposal) - IOHDRSZ;
     Fixture fixture = {.capacity = unit + TAIL_SIZE, .delayed_close = delayed_close};
@@ -197,10 +199,10 @@ static int run(unsigned ceiling, unsigned proposal, int bidir, int delayed_close
     RemotePhy *server_phy = phyposixfd(provider, CARRIER_CAPS);
     PhyBidir *client_mux = NULL;
     PhyBidir *server_mux = NULL;
-    if (bidir)
+    if (window)
     {
         client_mux = phybidircreate(client_phy, 65536U);
-        server_mux = phybidircreate(server_phy, 65536U);
+        server_mux = phybidircreate(server_phy, window);
         client_phy = phybidirchannel(client_mux, 0);
         server_phy = phybidirchannel(server_mux, 0);
     }
@@ -231,8 +233,8 @@ static int run(unsigned ceiling, unsigned proposal, int bidir, int delayed_close
     phybidirfree(client_mux);
     phybidirfree(server_mux);
     free(fixture.data);
-    printf("%s msize client=%u server=%u data=%zu transport=%s%s\n",
-        good ? "PASS" : "FAIL", proposal, ceiling, unit, bidir ? "P9MX/TCP" : "TCP",
+    printf("%s msize client=%u server=%u data=%zu transport=%s window=%zu%s\n",
+        good ? "PASS" : "FAIL", proposal, ceiling, unit, window ? "P9MX/TCP" : "TCP", window,
         delayed_close ? " with delayed Tclunk" : "");
     return good;
 }
@@ -248,7 +250,8 @@ int main(void)
 {
     return run(MINIMUM_SIZE, MINIMUM_SIZE, 0, 0) && run(SMALL_SIZE, (unsigned)INT_MAX, 0, 0) &&
         run(SIZE_16_MIB, SMALL_SIZE, 0, 0) && run(SIZE_128_KIB, SIZE_128_KIB, 0, 0) &&
-        run(SIZE_8_MIB, SIZE_8_MIB, 0, 0) && run(SIZE_8_MIB, SIZE_8_MIB, 1, 0) &&
-        run(SIZE_16_MIB, SIZE_16_MIB, 0, 0) && run(SIZE_16_MIB, SIZE_32_MIB, 1, 0) &&
-        run(SMALL_SIZE, SMALL_SIZE, 1, 1) ? 0 : 1;
+        run(SIZE_8_MIB, SIZE_8_MIB, 0, 0) && run(SIZE_8_MIB, SIZE_8_MIB, 65536U, 0) &&
+        run(SIZE_16_MIB, SIZE_16_MIB, 0, 0) &&
+        run(SIZE_16_MIB, SIZE_32_MIB, PHY_BIDIR_MAX_CAPACITY, 0) &&
+        run(SMALL_SIZE, SMALL_SIZE, 65536U, 1) ? 0 : 1;
 }

@@ -422,7 +422,8 @@ int dvm_styx_mount_cli(int argc, char **argv)
         close(fd);
         return 1;
     }
-    PhyBidir *mux = phybidircreate(phyposixfd(fd, PHY_STREAM | PHY_ORDERED | PHY_RELIABLE), 65536);
+    PhyBidir *mux = phybidircreate(phyposixfd(fd, PHY_STREAM | PHY_ORDERED | PHY_RELIABLE),
+        tcp ? PHY_BIDIR_MAX_CAPACITY : 65536U);
     StyxCallerServer *reverse = mux ? styxcallerserver_view_service(phybidirchannel(mux, 1), shared,
         live_remove, group, STYXRPC_NODE_EXEC_SERVICE, STYXRPC_NODE_EXEC_QID, exec_service) : NULL;
     dvm_provider_release(exec_service);

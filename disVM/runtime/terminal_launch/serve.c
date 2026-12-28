@@ -323,7 +323,8 @@ int dvm_styx_serve_cli(int argc, char **argv)
         fprintf(stderr, "disvm: cannot mount hosted application assets for %s\n", program);
     }
     int configured = image && (!ram_path || ram) && assets_ready;
-    PhyBidir *mux = configured ? phybidircreate(phyposixfd(fd, PHY_STREAM | PHY_ORDERED | PHY_RELIABLE), 65536) : NULL;
+    PhyBidir *mux = configured ? phybidircreate(phyposixfd(fd, PHY_STREAM | PHY_ORDERED | PHY_RELIABLE),
+        tcp ? PHY_BIDIR_MAX_CAPACITY : 65536U) : NULL;
     if (!configured)
     {
         close(fd);

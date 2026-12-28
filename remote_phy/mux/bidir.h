@@ -12,10 +12,11 @@ typedef struct PhyBidir PhyBidir; /* Owned native pump, never a VFS authority. *
 
 #define PHY_BIDIR_LANES 2U /* Number of lanes in the original profile. */
 #define PHY_BIDIR_MAX_LANES 3U /* Original lanes plus one negotiated service lane. */
+#define PHY_BIDIR_MAX_CAPACITY (1024U * 1024U) /* P9MX v1 credit limit per lane. */
 
 
 /* EN: Consume connected reliable ordered stream on every outcome; owned mux/NULL.
- * capacity1024..1048576 bounds EACH direction of EACH channel. Starts one native
+ * Capacity from 1024 to PHY_BIDIR_MAX_CAPACITY bounds each direction of each lane. Starts one native
  * I/O owner. This separate constructor explicitly opts into two logical streams.
  * Ordinary Styx client/server constructors never call it or upgrade a live stream.
  * Both peers must explicitly choose P9MX v1; no probing/fallback/auth.
