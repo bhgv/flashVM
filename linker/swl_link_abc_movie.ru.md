@@ -38,5 +38,3 @@ int swl_link_abc_movie(const SwlOptions *options, const SwlAbcBlock *blocks,
 
 [Исполняемый тест C](tests/abc_movie.c) проверяет порядок двух блоков, оба
 представления SWF, неверный вход и отказ функции записи.
-
-Для явного выбора версии SWF9–13 и формата FWS/CWS/ZWS используйте [расширенный API](swl_link_abc_movie_ex.ru.md). Старый API всегда создаёт SWF9.

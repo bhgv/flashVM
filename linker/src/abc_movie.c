@@ -1,6 +1,6 @@
 /* Copyright (c) 2026 bhgv
- * EN: Assemble a one-frame SWF 9..13 from already compiled ABC blocks.
- * RU: Собрать однокадровый SWF 9..13 из скомпилированных блоков ABC.
+ * EN: Assemble a one-frame SWF 9 from already compiled ABC blocks.
+ * RU: Собрать однокадровый SWF 9 из скомпилированных блоков ABC.
  */
 #include "internal.h"
 #include <stdlib.h>
@@ -65,23 +65,16 @@ int swl_abc_tags(Buffer *movie, const SwlAbcBlock *blocks, size_t count,
 
 
 /* EN/RU: See swl.h. / См. swl.h. */
-int swl_link_abc_movie_ex(const SwlOptions *options, const SwlAbcBlock *blocks, size_t count,
-    const char *document_class, unsigned swf_version, SwlAbcEncoding encoding,
-    SwlWriter writer, void *user, char *error, size_t capacity)
+int swl_link_abc_movie(const SwlOptions *options, const SwlAbcBlock *blocks, size_t count,
+    const char *document_class, int compressed, SwlWriter writer, void *user, char *error, size_t capacity)
 {
     SwlOptions stage;
-    if (!writer || swf_version < 9 || swf_version > 13 ||
-        (encoding != SWL_ABC_FWS && encoding != SWL_ABC_CWS && encoding != SWL_ABC_ZWS) ||
-        (encoding == SWL_ABC_ZWS && swf_version != 13) || !swl_resolve_options(options, &stage))
+    if (!writer || (compressed != 0 && compressed != 1) || !swl_resolve_options(options, &stage))
     {
-        return swl_fail(error, capacity, swf_version == 9 ? "invalid SWF 9 link options" : "invalid ABC movie target or options");
-    }
-    if (encoding == SWL_ABC_ZWS && !swl_zws_available())
-    {
-        return swl_fail(error, capacity, "ZWS encoder not built (SWL_ENABLE_ZWS)");
+        return swl_fail(error, capacity, "invalid SWF 9 link options");
     }
     Buffer movie = {0};
-    const unsigned char header[8] = {'F', 'W', 'S', (unsigned char)swf_version};
+    const unsigned char header[8] = {'F', 'W', 'S', 9};
     const unsigned char attributes[4] = {SWL_SWF_AS3, 0, 0, 0};
     swl_bytes(&movie, header, sizeof(header));
     swl_rect(&movie, stage.width, stage.height);
@@ -95,19 +88,5 @@ int swl_link_abc_movie_ex(const SwlOptions *options, const SwlAbcBlock *blocks, 
     }
     swl_tag(&movie, SWL_SWF_TAG_SHOW_FRAME, NULL, 0);
     swl_tag(&movie, SWL_SWF_TAG_END, NULL, 0);
-    return swl_finish_movie(&movie, encoding, writer, user, error, capacity);
-}
-
-
-/* EN: Preserve the binary and semantic contract of the original SWF9 API.
- * RU: Сохранить бинарный и семантический договор исходного API SWF9. */
-int swl_link_abc_movie(const SwlOptions *options, const SwlAbcBlock *blocks, size_t count,
-    const char *document_class, int compressed, SwlWriter writer, void *user, char *error, size_t capacity)
-{
-    if (compressed != 0 && compressed != 1)
-    {
-        return swl_fail(error, capacity, "invalid SWF 9 link options");
-    }
-    return swl_link_abc_movie_ex(options, blocks, count, document_class, 9,
-        compressed ? SWL_ABC_CWS : SWL_ABC_FWS, writer, user, error, capacity);
+    return swl_finish_movie(&movie, compressed, writer, user, error, capacity);
 }

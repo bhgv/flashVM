@@ -81,3 +81,7 @@ names/headers or support vendor binary color fields; nonzero facet attributes
 are rejected rather than silently discarded.
 
 [OBJ C API](doc/OBJ.md) · [OBJ tutorial](examples/obj_roundtrip/README.md).
+
+Native STEP memory exchange preserves the authored FILE_NAME record, including
+its timestamp. The adapter uses STEPcode's HEADER and DATA writers but does not
+replace the recorded time with the wall clock. Repeated exchange is independent of launch time.

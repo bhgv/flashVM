@@ -159,6 +159,9 @@ static int exchange(void)
         CHECK(text != NULL);
         memcpy(text, first, first_size);
         text[first_size] = '\0';
+        /* EN: Check the authored time, not the current second.
+         * RU: Проверить исходное время, а не текущую секунду. */
+        CHECK(strstr(text, "'2026-12-28T00:00:00'") != NULL);
         CHECK(strstr(text, "CYLINDRICAL_SURFACE('cylinder',#4,25.") != NULL);
         CHECK(strstr(text, "AXIS2_PLACEMENT_3D('placement',#1,#2,#3)") != NULL);
         CHECK(strstr(text, "FACETED_BREP('tetrahedron',#21)") != NULL);

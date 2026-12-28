@@ -299,13 +299,7 @@ int swl_finish_movie(Buffer *movie, int compressed, SwlWriter writer, void *user
         {
             movie->data[4 + i] = (unsigned char)(length >> (8 * i));
         }
-        if (compressed == SWL_ABC_ZWS)
-        {
-            /* EN: Encode the final counted FWS directly, preserving encoder diagnostics.
-             * RU: Кодировать готовый FWS с точной длиной, сохраняя диагностику. */
-            ok = swl_encode_zws(movie->data, movie->size, writer, user, error, capacity);
-        }
-        else if (!compressed || swl_compress_movie(movie, 8, error, capacity))
+        if (!compressed || swl_compress_movie(movie, 8, error, capacity))
         {
             ok = writer(user, movie->data, movie->size);
             if (!ok)

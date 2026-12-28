@@ -203,30 +203,6 @@ int swl_inspect(const void *, size_t, SwlModuleVisitor, void *, char *, size_t);
 
 /* Whole-member archive, no implicit search path or lazy symbol resolution. */
 int swl_archive(const SwlObject *, size_t, SwlWriter, void *, char *, size_t);
-/* EN: Explicit wire encoding for ABC packaging. Old APIs stay unchanged.
- * RU: Явное представление контейнера ABC. Старые API не изменяются. */
-typedef enum
-{
-    SWL_ABC_FWS = 0, /* Uncompressed / Без сжатия. */
-    SWL_ABC_CWS = 1, /* zlib / zlib. */
-    SWL_ABC_ZWS = 2  /* Raw LZMA1, SWF13 only / LZMA1, только SWF13. */
-} SwlAbcEncoding;
-
-
-/* EN: Author a one-frame ABC 46.16 movie targeting SWF 9..13.
- * FWS/CWS work for all five versions; ZWS requires 13 and the built encoder.
- * The tag set and ABC bytes do not change with the target version. This is
- * container selection, not validation of the ABC's native API requirements.
- * No writer call on invalid target/encoding or failed linking/compression.
- * RU: Создать однокадровый фильм ABC 46.16 для SWF 9..13.
- * FWS/CWS для всех пяти версий; ZWS требует 13 и включённый кодировщик.
- * Набор тегов и ABC не меняются с версией. Это выбор контейнера, а не
- * проверка требований ABC к нативному API. При ошибке writer не вызывается. */
-int swl_link_abc_movie_ex(const SwlOptions *options, const SwlAbcBlock *blocks, size_t count,
-    const char *document_class, unsigned swf_version, SwlAbcEncoding encoding,
-    SwlWriter writer, void *user, char *error, size_t capacity);
-
-
 #ifdef __cplusplus
 }
 #endif

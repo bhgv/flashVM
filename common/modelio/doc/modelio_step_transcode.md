@@ -50,3 +50,6 @@ expose to arbitrary ActionScript or DisVM bytes until isolated admission and
 resource accounting are implemented. The [C test](../tests/step_test.c) covers
 exact geometry references, repeated canonical exchange, unavailable schemas,
 limits and failure-atomic outputs.
+
+The authored FILE_NAME timestamp is preserved. The adapter does not replace
+it with the host's current time, so identical input does not depend on call time.

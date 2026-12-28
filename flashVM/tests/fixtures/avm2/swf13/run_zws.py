@@ -58,37 +58,6 @@ def replace(data, offset, value):
 
 
 
-
-def verify_packager(tool, runner, abc, document, directory):
-    """Run all three directly authored containers in both VM engines.
-    Исполнить все три напрямую собранных контейнера в обоих движках.
-    """
-    base = [str(tool.resolve()), "abc"]
-    options = ["--swf-version", "13", "--size", "320", "240", "--fps", "12",
-               "--document-class", document]
-    images = []
-    for name, encoding in (("fws", ["--uncompressed"]), ("cws", []), ("zws", ["--zws"])):
-        path = directory / ("linked-" + name + ".swf")
-        subprocess.run(base + [str(path), str(abc)] + options + encoding,
-                       check=True, timeout=30)
-        images.append(path)
-    # EN: SWL's valid RECT width can differ from the independent wrapper.
-    # Its own FWS is therefore the reference for metadata and exact body.
-    # RU: Допустимая ширина RECT у SWL может отличаться. Эталон — его FWS.
-    fws, cws, compressed = (path.read_bytes() for path in images)
-    assert cws[:8] == b"C" + fws[1:8] and zlib.decompress(cws[8:]) == fws[8:]
-    assert compressed[:8] == b"Z" + fws[1:8]
-    malformed = directory / "linked-short.swf"
-    malformed.write_bytes(compressed[:16])
-    huge = directory / "linked-huge.swf"
-    huge.write_bytes(replace(compressed, 4, struct.pack("<I", 0x7fffffff)))
-    future = directory / "linked-future.swf"
-    future.write_bytes(replace(compressed, 3, b"\x0e"))
-    subprocess.run([str(runner), "3", "1"] + [str(path) for path in images] +
-                   [str(malformed), str(huge), str(future)], check=True, timeout=90)
-    print("PASS SWL directly authored SWF13 FWS/CWS/ZWS", flush=True)
-
-
 def main():
     """Compile the supplied AS source twice and run the corpus.
     CLI errors or failing subprocesses result in nonzero exit; temp files go away.
@@ -99,7 +68,6 @@ def main():
     parser.add_argument("--runner", type=Path, required=True)
     parser.add_argument("--ruffle", type=Path, required=True)
     parser.add_argument("--encoder", type=Path, help="Optional SWL ZWS writer to verify")
-    parser.add_argument("--packager", type=Path, help="Optional SWL explicit-version ABC packager")
     parser.add_argument("--markerless-encoder", type=Path,
                         help="Optional liblzma >= 5.4 markerless oracle helper")
     parser.add_argument("source", type=Path)
@@ -176,8 +144,6 @@ def main():
             subprocess.run([str(args.runner), str(len(valid)), str(len(invalid))] +
                            paths + [str(huge), str(future)], check=True, timeout=90)
             print("PASS independent SWF13 ZWS ASC optimize=%s" % optimized, flush=True)
-            if args.packager:
-                verify_packager(args.packager, args.runner, local.with_suffix(".abc"), local.stem, directory)
 
 
 if __name__ == "__main__":
