@@ -35,24 +35,7 @@ AS3 API: Vector, Sprite и trace. C API:
 ```sh
 cmake -DFVM_TEST_ZWS_MARKERLESS=ON .
 cmake --build . --target flashvm_tests_avm2_zws
-ctest -V -R '^flashvm_tests_avm2_zws
-## Исходники / Source declarations
-
-Ссылки ведут к объявлениям/определениям в текущем дереве исходников;
-номера строк обновляются скриптом `scripts/link_documentation_sources.py`.
-Source line links describe the current checkout, including in historical notes.
-
-| Символ / Symbol | Вид / Kind | Исходник / Source |
-| --- | --- | --- |
-| `fvm_execution_get_stats` | function | [include/flashvm/execution_mode.h:92](../../../include/flashvm/execution_mode.h#L92) |
-| `fvm_execution_set_mode` | function | [include/flashvm/execution_mode.h:79](../../../include/flashvm/execution_mode.h#L79) |
-| `fvm_load_memory` | function | [include/flashvm/flashvm.h:90](../../../include/flashvm/flashvm.h#L90) |
-| `fvm_swf_info` | function | [include/flashvm/swf.h:53](../../../include/flashvm/swf.h#L53) |
-| `fvm_swf_inspect` | function | [include/flashvm/swf.h:49](../../../include/flashvm/swf.h#L49) |
-| `fvm_swf_root` | function | [include/flashvm/swf.h:146](../../../include/flashvm/swf.h#L146) |
-| `fvm_swf_stage_bounds` | function | [include/flashvm/swf.h:45](../../../include/flashvm/swf.h#L45) |
-<!-- source-links:end -->
-
+ctest -V -R '^flashvm_tests_avm2_zws$'
 ```
 
 [Исходник помощника](../../../tests/fixtures/avm2/swf13/markerless_encoder.c)
@@ -64,6 +47,14 @@ LZMA, проверяет строгой распаковкой с запрето
 корректных и четыре некорректных случая в обоих движках, в том числе
 откат при ошибочном входе. При OFF раннер явно сообщает, что независимые
 случаи без маркера не запущены.
+
+
+Для проверки прямой упаковки ABC самим SWL добавьте к запуску `run_zws.py`
+`--packager /path/to/swl`. Скрипт отдельно собирает FWS, CWS и ZWS с версией 13,
+классом документа, размерами 320×240 и 12 fps. Его собственный FWS — эталон
+метаданных (допустимая ширина RECT может отличаться от независимой упаковки).
+Оба режима VM, обе оптимизации ASC, ошибки и исходники без бинарных фикстур.
+[Договор линкера](../../../../linker/swl_link_abc_movie_ex.ru.md).
 
 <!-- source-links:start -->
 ## Исходники / Source declarations

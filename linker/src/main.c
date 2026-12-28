@@ -54,19 +54,90 @@ static unsigned char *read_file(const char *path, size_t *size)
 }
 
 
-/* EN: Package one ABC file into an eager SWF 9 using the selected encoding.
- * RU: Упаковать один ABC в SWF 9 с немедленным запуском и выбранным сжатием. */
+/* EN/RU: Shared decimal parser, defined below. / Общий разбор чисел ниже. */
+static int decimal(const char *text, unsigned maximum, unsigned *value);
+
+
+/* EN: Select an explicit target and wire encoding after the two paths.
+ * RU: Выбрать явную версию и представление после двух путей. */
 static int link_abc(int argc, char **argv)
 {
-    if (argc != 4 && (argc != 5 || strcmp(argv[4], "--uncompressed")))
+    unsigned version = 9;
+    SwlAbcEncoding encoding = SWL_ABC_CWS;
+    SwlOptions stage = {550, 400, 12, 0};
+    const char *document = NULL;
+    int seen_version = 0, seen_encoding = 0, seen_size = 0, seen_fps = 0;
+    if (argc < 4)
+    {
+        return 2;
+    }
+    for (int i = 4; i < argc; ++i)
+    {
+        if (!strcmp(argv[i], "--swf-version") && !seen_version && i + 1 < argc)
+        {
+            const char *value = argv[++i];
+            /* EN: Only exact supported decimal versions; no overflow or promotion.
+             * RU: Только точные поддерживаемые версии; без переполнения и повышения. */
+            if (!strcmp(value, "9"))
+            {
+                version = 9;
+            }
+            else if (strlen(value) == 2 && value[0] == '1' && value[1] >= '0' && value[1] <= '3')
+            {
+                version = 10U + (unsigned)(value[1] - '0');
+            }
+            else
+            {
+                return 2;
+            }
+            seen_version = 1;
+        }
+        else if (!strcmp(argv[i], "--size") && !seen_size && argc - i > 2)
+        {
+            if (!decimal(argv[i + 1], 3276, &stage.width) ||
+                !decimal(argv[i + 2], 3276, &stage.height) || !stage.width || !stage.height)
+            {
+                return 2;
+            }
+            i += 2;
+            seen_size = 1;
+        }
+        else if (!strcmp(argv[i], "--fps") && !seen_fps && argc - i > 1)
+        {
+            if (!decimal(argv[++i], 255, &stage.frames_per_second) || !stage.frames_per_second)
+            {
+                return 2;
+            }
+            seen_fps = 1;
+        }
+        else if (!strcmp(argv[i], "--document-class") && !document && argc - i > 1)
+        {
+            document = argv[++i];
+            if (!*document || *document == '-')
+            {
+                return 2;
+            }
+        }
+        else if (!seen_encoding && (!strcmp(argv[i], "--uncompressed") || !strcmp(argv[i], "--zws")))
+        {
+            encoding = !strcmp(argv[i], "--zws") ? SWL_ABC_ZWS : SWL_ABC_FWS;
+            seen_encoding = 1;
+        }
+        else
+        {
+            return 2;
+        }
+    }
+    if (encoding == SWL_ABC_ZWS && version != 13)
     {
         return 2;
     }
     size_t size = 0;
     unsigned char *data = read_file(argv[3], &size);
     char error[256] = "could not read ABC";
-    const SwlAbcBlock block = {data, size, NULL, 0};
-    int ok = data && swl_link_abc_movie(NULL, &block, 1, NULL, argc == 4, publish, argv[2], error, sizeof(error));
+    const SwlAbcBlock block = {data, size, NULL, document != NULL};
+    int ok = data && swl_link_abc_movie_ex(&stage, &block, 1, document, version, encoding,
+        publish, argv[2], error, sizeof(error));
     free(data);
     if (!ok)
     {
@@ -258,14 +329,15 @@ int main(int argc, char **argv)
     char error[256] = "read/allocation failure";
     if (argc == 2 && !strcmp(argv[1], "--version"))
     {
-        puts("swl 0.3.33 (SWO1/SWA1 to SWF 8, ABC to SWF 9, FWS13 to ZWS13)");
+        puts("swl 0.3.34 (SWO1/SWA1 to SWF 8, ABC to SWF 9..13, FWS13 to ZWS13)");
         return 0;
     }
     if (argc == 2 && !strcmp(argv[1], "--help"))
     {
         puts("usage: swl link OUTPUT.swf [--extensions] [--uncompressed] INPUT.swo|INPUT.swa ...\n"
              "       swl archive OUTPUT.swa INPUT.swo ...\n"
-             "       swl abc OUTPUT.swf INPUT.abc [--uncompressed]\n"
+             "       swl abc OUTPUT.swf INPUT.abc [--swf-version 9|10|11|12|13] [--uncompressed|--zws]\n"
+             "               [--document-class NAME] [--size WIDTH HEIGHT] [--fps RATE]\n"
              "       swl inspect INPUT.swo|INPUT.swa\n"
              "       swl zws OUTPUT.swf INPUT.fws\n"
              "       swl symbols INPUT.fws SOURCES OUTPUT.fws OUTPUT.swd\n"

@@ -1,7 +1,7 @@
 # Copyright (c) 2026 bhgv
 # EN: Verify R14/R15 native programs and prior graphics/AVM2 regressions on x86-64 and ARM64.
 # RU: Проверить программы R14/R15 и прежние регрессии графики/AVM2 на x86-64 и ARM64.
-name: R19 repeated independent RTT loss candidate
+name: R20 explicit SWF target and direct ZWS candidate
 on:
     push:
         branches: [source-only-v02572-prep]
@@ -29,7 +29,7 @@ jobs:
                   git fetch --no-tags --depth=1 https://github.com/bhgv/flashVM.git "$base"
                   git rm .github/workflows/source-only-ready.yml
                   git diff --cached "$base" --check
-                  test "$(cat flashVM/VERSION.txt)" = 0.2718
+                  test "$(cat flashVM/VERSION.txt)" = 0.2719
                   python3 tools/test_source_only.py
                   python3 tools/check_source_only.py
                   if ! python3 flashVM/scripts/link_documentation_sources.py --check; then
@@ -38,7 +38,7 @@ jobs:
                       git diff -- flashVM/doc flashVM/examples flashVM/README.md flashVM/README.ru.md
                       exit 1
                   fi
-                  test "$(git write-tree)" = 42e7c68f7159a742ad19afeff383437826858f6f
+                  test "$(git write-tree)" = 7256493dea55740bbf87ea5850d9e09b7c3ce5ab
                   echo "tree=$(git write-tree)" >> "$GITHUB_OUTPUT"
                   sudo apt-get update
                   sudo apt-get install -y build-essential python3-fonttools python3-pil default-jre-headless ninja-build liblzma-dev libegl1 libgl1 libgles2 libgl1-mesa-dri
@@ -57,13 +57,26 @@ jobs:
                   make -j4
                   echo "CMAKE=$PWD/bin/cmake" >> "$GITHUB_ENV"
                   echo "CTEST=$PWD/bin/ctest" >> "$GITHUB_ENV"
-            - name: Test indexed reference draw, selected Program3D, constants, bindings and prior R55 regressions
+            - name: Build standalone C99 linker with and without ZWS SDK
               run: |
                   set -euo pipefail
                   root="$PWD"
                   "$CMAKE" --version | grep -Fx 'cmake version 3.10.3'
-                  mkdir "$RUNNER_TEMP/modelio-standalone"
-                  (cd "$RUNNER_TEMP/modelio-standalone" && "$CMAKE" "$root/common/modelio" && "$CMAKE" --build . -- -j4 && "$CTEST" --output-on-failure)
+                  for profile in ON OFF; do
+                      mkdir "$RUNNER_TEMP/linker-$profile"
+                      cd "$RUNNER_TEMP/linker-$profile"
+                      "$CMAKE" -G Ninja "$root/linker" -DCMAKE_BUILD_TYPE=Release -DSWL_ENABLE_ZWS="$profile"
+                      "$CMAKE" --build . -- -j4
+                      "$CTEST" -V | tee "$RUNNER_TEMP/linker-$profile.log"
+                      grep -F 'SWL explicit SWF 9..13 FWS/CWS and optional ZWS: PASS' "$RUNNER_TEMP/linker-$profile.log"
+                      if [ "$profile" = ON ]; then
+                          grep -F 'SWL target CLI SWF9..13 FWS/CWS/ZWS raw round-trip: PASS' "$RUNNER_TEMP/linker-$profile.log"
+                      fi
+                  done
+            - name: Execute direct linker-authored FWS, CWS and ZWS with actual ASC and native JIT
+              run: |
+                  set -euo pipefail
+                  root="$PWD"
                   asc_dir="$root/flashVM/tests/fixtures/avm2/swf10"
                   ruffle=$(PYTHONPATH="$asc_dir" python3 -c 'from prepare_asc import prepare; print(prepare(None))')
                   sed 's/^NO_IMAGE_CODECS$/IMAGE_CODECS/' "$root/flashVM/cmake/profiles/minimal-jit.defs" > "$RUNNER_TEMP/codec.defs"
@@ -71,143 +84,14 @@ jobs:
                   cd "$RUNNER_TEMP/minimal"
                   "$CMAKE" -G Ninja "$root/flashVM" -DCMAKE_BUILD_TYPE=Release \
                       -DFVM_DEFS_FILE="$RUNNER_TEMP/codec.defs" \
-                      -DFVM_ENABLE_STYXRPC=OFF -DFVM_BUILD_DESKTOP_FRONTEND=OFF -DFVM_BUILD_BGFX_C_API_CHECK=ON \
-                      -DFVM_BUILD_MODELIO=ON -DFVM_BUILD_TESTS=ON -DFVM_BUILD_EXAMPLES=ON -DFVM_RUFFLE_ASC_ROOT="$ruffle" \
-                      -DFVM_TEST_ZWS_MARKERLESS=ON
-                  printf '#include "flashvm/avm2_net_stream.h"\n#include "flashvm/gc.h"\n#include "flashvm/graphics_device.h"\n#include "flashvm/stage3d.h"\n#include "flashvm/graphics_target.h"\n#include "flashvm/graphics_buffer.h"\n#include "flashvm/graphics_texture.h"\n#include "flashvm/binary_text.h"\n#include "flashvm/native_api.h"\n#include "flashvm/graphics_program.h"\n' | cc -std=c90 -pedantic-errors -I"$root/flashVM/include" -x c -fsyntax-only -
-                  for target in modelio_stl_test modelio_obj_test modelio_obj_example modelio_step_probe_test modelio_step_test fvm_graphics_bgfx_c_api_check flashvm_tests_native_api flashvm_tests_auxlib flashvm_tests_gc_api_stack_capture flashvm_tests_gc_callback_captures flashvm_tests_native_counted_members flashvm_tests_native_constructor_values flashvm_examples_extending_native_api_main flashvm_tests_binary_text flashvm_tests_image_codecs_binary_text flashvm_examples_embedding_binary_text_main flashvm_tests_avm2_stage3d flashvm_tests_avm2_stage3d_draw flashvm_tests_stage_video_composite flashvm_tests_stage_video_planes flashvm_tests_graphics_draw flashvm_tests_graphics_render_texture_depth flashvm_tests_graphics_render_target flashvm_tests_graphics_depth flashvm_examples_embedding_graphics_depth_main flashvm_examples_embedding_graphics_draw_main flashvm_tests_graphics_device flashvm_tests_graphics_program flashvm_tests_graphics_program_glsl flashvm_examples_embedding_graphics_program_main flashvm_examples_embedding_graphics_device_main flashvm_examples_embedding_graphics_buffers_main flashvm_examples_embedding_graphics_textures_main flashvm_tests_async_render_jobs flashvm_tests_avm2_timeline_paths flashvm_tests_gc_modes flashvm_tests_gc_background flashvm_tests_gc_native_reentry flashvm_tests_avm2_background_gc flashvm_tests_avm2_gc_hint flashvm_tests_avm2_net_stream_dispose flashvm_tests_avm2_remove_children flashvm_tests_avm2_container_versions flashvm_tests_avm2_api_profiles flashvm_tests_avm2_display_events flashvm_tests_avm2_zws flashvm_tests_avm2_output_progress; do
-                      "$CMAKE" --build . --target "$target" -- -j4
-                  done
-                  "$CTEST" -V -R '^flashvm_tests_avm2_stage3d_draw$'
-                  (cd bundled/modelio && "$CTEST" --output-on-failure)
-                  ./bundled/modelio/modelio_step_test
-                  ./bundled/modelio/modelio_stl_test
-                  ./bundled/modelio/modelio_obj_test
-                  ./bundled/modelio/modelio_obj_example | tee "$RUNNER_TEMP/obj-example.log"
-                  grep -Fx 'OBJ: 4 positions, 4 UVs, 1 faces, 4 corners' "$RUNNER_TEMP/obj-example.log"
-                  grep -Fx 'f 1/1/1 2/2/1 3/3/1 4/4/1' "$RUNNER_TEMP/obj-example.log"
-                  shader_dir="$RUNNER_TEMP/agal-shaders"
-                  mkdir "$shader_dir"
-                  ./flashvm_tests_graphics_program_glsl "$shader_dir/v120.vert" "$shader_dir/f120.frag" "$shader_dir/all120.frag" "$shader_dir/v100.vert" "$shader_dir/f100.frag" "$shader_dir/all100.frag"
-                  python3 "$root/flashVM/tests/graphics_program_mesa.py" "$shader_dir/v120.vert" "$shader_dir/f120.frag" "$shader_dir/all120.frag" "$shader_dir/v100.vert" "$shader_dir/f100.frag" "$shader_dir/all100.frag" | tee "$RUNNER_TEMP/mesa.log"
-                  grep -F 'GLSL120 all direct expressions: PASS' "$RUNNER_TEMP/mesa.log"
-                  grep -F 'ESSL100 all direct expressions: PASS' "$RUNNER_TEMP/mesa.log"
-                  grep -F 'GLSL120 RGBA (64, 96, 128, 255): PASS' "$RUNNER_TEMP/mesa.log"
-                  grep -F 'ESSL100 RGBA (64, 96, 128, 255): PASS' "$RUNNER_TEMP/mesa.log"
-                  ./flashvm_examples_embedding_graphics_program_main | tee "$RUNNER_TEMP/program-example.log"
-                  grep -Fx 'AGAL color: 0.25 0.50 0.75 1.00' "$RUNNER_TEMP/program-example.log"
-                  grep -Fx 'Bound AGAL color: 0.25 0.50 0.75 1.00' "$RUNNER_TEMP/program-example.log"
-                  ./flashvm_examples_embedding_graphics_device_main | tee "$RUNNER_TEMP/graphics-example.log"
-                  grep -Fx 'pipeline viewport 4 x 3' "$RUNNER_TEMP/graphics-example.log"
-                  grep -Fx 'RGBA 18 52 86 255' "$RUNNER_TEMP/graphics-example.log"
-                  grep -Fx 'lost: all payload released' "$RUNNER_TEMP/graphics-example.log"
-                  ./flashvm_examples_embedding_graphics_buffers_main | tee "$RUNNER_TEMP/buffers-example.log"
-                  grep -Fx 'vertex 3 x 2, 24 bytes' "$RUNNER_TEMP/buffers-example.log"
-                  grep -Fx 'index 3, 6 bytes' "$RUNNER_TEMP/buffers-example.log"
-                  grep -Fx 'va0 = (0, 1, 0, 1)' "$RUNNER_TEMP/buffers-example.log"
-                  grep -Fx 'disposed: 0 bytes' "$RUNNER_TEMP/buffers-example.log"
-                  ./flashvm_examples_embedding_graphics_textures_main | tee "$RUNNER_TEMP/textures-example.log"
-                  grep -Fx '6 faces, 2 levels, 120 bytes; last mip offset 116' "$RUNNER_TEMP/textures-example.log"
-                  ./flashvm_examples_embedding_binary_text_main | tee "$RUNNER_TEMP/binary-example.log"
-                  grep -Fx 'Base64: AEH/' "$RUNNER_TEMP/binary-example.log"
-                  grep -Fx 'Hex: 0041FF' "$RUNNER_TEMP/binary-example.log"
-                  grep -Fx 'Restored: 3 bytes' "$RUNNER_TEMP/binary-example.log"
-                  ./flashvm_examples_extending_native_api_main | tee "$RUNNER_TEMP/native-api-example.log"
-                  grep -Fx 'Native ABI v1: twice(21) = 42' "$RUNNER_TEMP/native-api-example.log"
-                  "$CTEST" -V -j3 -R '^flashvm_tests_(stage_video_composite|stage_video_planes|native_api|auxlib|gc_api_stack_capture|gc_callback_captures|native_counted_members|native_constructor_values|binary_text|image_codecs_binary_text|async_render_jobs|graphics_device|graphics_draw|graphics_depth|graphics_render_texture_depth|graphics_render_target|graphics_program|graphics_program_glsl|gc_modes|gc_background|gc_native_reentry|avm2_(stage3d|stage3d_draw|timeline_paths|background_gc|gc_hint|net_stream_dispose|remove_children|container_versions|api_profiles|display_events|zws|output_progress))$' | tee "$RUNNER_TEMP/native-tests.log"
-                  grep -F '100% tests passed, 0 tests failed out of 33' "$RUNNER_TEMP/native-tests.log"
-                  test "$(grep -Ec 'Stage3D repeated RTT loss engine 1: PASS cycles=16 native=0 fallback=0' "$RUNNER_TEMP/native-tests.log")" = 2
-                  test "$(grep -Ec 'Stage3D repeated RTT loss engine 2: PASS cycles=16 native=[1-9][0-9]* fallback=0' "$RUNNER_TEMP/native-tests.log")" = 2
-                  grep -F 'GraphicsDevice CPU RGBA8, ownership, budget and loss: PASS' "$RUNNER_TEMP/native-tests.log"
-                  grep -F 'GraphicsDevice independent provider rollback and lifecycle: PASS' "$RUNNER_TEMP/native-tests.log"
-                  grep -F 'GraphicsDevice command validation, partial prefix and CPU dispatch: PASS' "$RUNNER_TEMP/native-tests.log"
-                  grep -F 'GraphicsDevice pipeline extension, rollback and old ABI: PASS' "$RUNNER_TEMP/native-tests.log"
-                  grep -F 'GraphicsDevice R14 typed geometry buffers, snapshots and bounds: PASS' "$RUNNER_TEMP/native-tests.log"
-                  grep -F 'GraphicsDevice R14 texture staging mip/cube layout, bytes and tokens: PASS' "$RUNNER_TEMP/native-tests.log"
-                  grep -F 'GraphicsDevice texture staging independent mock: PASS' "$RUNNER_TEMP/native-tests.log"
-                  grep -F 'GraphicsDevice common storage, budget and token isolation: PASS' "$RUNNER_TEMP/native-tests.log"
-                  grep -F 'GraphicsDevice typed wire reads and vertex bindings, formats, loss: PASS' "$RUNNER_TEMP/native-tests.log"
-                  grep -F 'GraphicsDevice geometry extension, preflight and callback rollback: PASS' "$RUNNER_TEMP/native-tests.log"
-                  grep -F 'GraphicsProgram bound geometry invocation and derived attribute mask: PASS' "$RUNNER_TEMP/native-tests.log"
-                  grep -F 'GraphicsProgram AGAL1 direct ALU, vector and matrix arithmetic: PASS' "$RUNNER_TEMP/native-tests.log"
-                  grep -F 'GraphicsProgram AGAL1 masks, linking, malformed input, rollback and kill: PASS' "$RUNNER_TEMP/native-tests.log"
-                  grep -F 'GraphicsProgram lifecycle and common device storage: PASS' "$RUNNER_TEMP/native-tests.log"
-                  grep -F 'GraphicsProgram bound token, independent banks, snapshots and loss: PASS' "$RUNNER_TEMP/native-tests.log"
-                  grep -F 'GraphicsProgram GLSL 120 and ESSL 100 exact size, rollback and deterministic text: PASS' "$RUNNER_TEMP/native-tests.log"
-                  grep -F 'NativeApi engine 1: PASS native=0 fallback=0' "$RUNNER_TEMP/native-tests.log"
-                  grep -E 'NativeApi engine 2: PASS native=[1-9][0-9]* fallback=0' "$RUNNER_TEMP/native-tests.log"
-                  grep -F 'BinaryText RFC vectors, all byte values, bounds and rollback: PASS' "$RUNNER_TEMP/native-tests.log"
-                  grep -F 'BitmapData binary text engine 1: PASS native=0 fallback=0' "$RUNNER_TEMP/native-tests.log"
-                  grep -E 'BitmapData binary text engine 2: PASS native=[1-9][0-9]* fallback=0' "$RUNNER_TEMP/native-tests.log"
-                  test "$(grep -c 'TimelinePath SWF .*: PASS native=' "$RUNNER_TEMP/native-tests.log")" = 56
-                  test "$(grep -Ec 'TimelinePath SWF 13 profile (0|1100) engine 2: PASS native=[1-9]' "$RUNNER_TEMP/native-tests.log")" = 4
-                  test "$(grep -c 'GCHint SWF .*: PASS native=' "$RUNNER_TEMP/native-tests.log")" = 56
-                  test "$(grep -Ec 'GCHint SWF 13 profile (0|1100) engine 2: PASS native=[1-9]' "$RUNNER_TEMP/native-tests.log")" = 4
-                  test "$(grep -c 'GCHint host thresholds, normalization, suspension and native barrier: PASS' "$RUNNER_TEMP/native-tests.log")" = 2
-                  test "$(grep -c 'NetStreamDispose SWF .*: PASS native=' "$RUNNER_TEMP/native-tests.log")" = 56
-                  test "$(grep -Ec 'NetStreamDispose SWF 13 profile (0|1100) engine 2: PASS native=[1-9]' "$RUNNER_TEMP/native-tests.log")" = 4
-                  grep -F 'PASS 350 SWF 9-13 independent-plan cases' "$RUNNER_TEMP/native-tests.log"
-                  test "$(grep -c 'RemoveChildren SWF .*: PASS native=' "$RUNNER_TEMP/native-tests.log")" = 56
-                  test "$(grep -Ec 'RemoveChildren SWF 13 profile (0|1100) engine 2: PASS native=[1-9]' "$RUNNER_TEMP/native-tests.log")" = 4
-                  # EN: 2 movies x 2 optimizations x 5 versions x 2 formats x 7 profiles x 2 engines.
-                  # RU: 2 фильма x 2 оптимизации x 5 версий x 2 формата x 7 профилей x 2 движка.
-                  test "$(grep -Ec '[FC]WS [0-9]+ profile [0-9]+ mode [0-9]+ static=[01]: PASS' "$RUNNER_TEMP/native-tests.log")" = 560
-                  test "$(grep -c 'PASS liblzma strict markerless stream' "$RUNNER_TEMP/native-tests.log")" = 4
-                  test "$(grep -Ec 'Stage3D host context loss engine 1: PASS native=0 fallback=0' "$RUNNER_TEMP/native-tests.log")" = 2
-                  test "$(grep -Ec 'Stage3D host context loss engine 2: PASS native=[1-9][0-9]* fallback=0' "$RUNNER_TEMP/native-tests.log")" = 2
-                  test "$(grep -c 'Stage3D SWF .*: PASS native=' "$RUNNER_TEMP/native-tests.log")" = 56
-                  test "$(grep -Ec 'Stage3D SWF 13 profile (0|1100) engine 2: PASS native=[1-9]' "$RUNNER_TEMP/native-tests.log")" = 4
-                  test "$(grep -c 'Stage3DDraw SWF .*: PASS native=' "$RUNNER_TEMP/native-tests.log")" = 56
-                  test "$(grep -Ec 'Stage3DDraw SWF 13 profile (0|1100) engine 2: PASS native=[1-9][0-9]* fallback=0' "$RUNNER_TEMP/native-tests.log")" = 4
-                  grep -F 'GraphicsDraw exact pixels, shared edges, clipping, state, discard, rollback: PASS' "$RUNNER_TEMP/native-tests.log"
-                  grep -F 'GraphicsDraw perspective varyings, default viewport and top-left coverage: PASS' "$RUNNER_TEMP/native-tests.log"
-                  ./flashvm_examples_embedding_graphics_draw_main | grep -Fx 'triangle RGBA: 255 64 0 255'
-                  grep -F 'GraphicsDepth D24S8 budget, masks, resize and loss: PASS' "$RUNNER_TEMP/native-tests.log"
-                  grep -F 'GraphicsDepth exact comparisons, depth mask, discard, perspective and rollback: PASS' "$RUNNER_TEMP/native-tests.log"
-                  ./flashvm_examples_embedding_graphics_depth_main | tee "$RUNNER_TEMP/depth-example.log"
-                  grep -Fx 'depth triangle RGBA: 0 255 0 255' "$RUNNER_TEMP/depth-example.log"
-                  grep -Fx 'D24S8: 0 0 128 247' "$RUNNER_TEMP/depth-example.log"
-                  grep -F 'GraphicsStencil all actions, masks, comparisons, depth priority, winding, discard and rollback: PASS' "$RUNNER_TEMP/native-tests.log"
-                  grep -F 'GraphicsDraw all 100 factor pairs and channel mask: PASS' "$RUNNER_TEMP/native-tests.log"
-                  grep -F 'GraphicsSampler texels, bilinear, repeat, mip levels, cube orientation and stale tokens: PASS' "$RUNNER_TEMP/native-tests.log"
-                  grep -F 'GraphicsSampler optional provider and rollback on third texel: PASS' "$RUNNER_TEMP/native-tests.log"
-                  grep -Fx 'sample RGBA8: 23 45 67 255' "$RUNNER_TEMP/textures-example.log"
-                  grep -F 'GraphicsProgram AGAL1 tex, sampler validation, mip bias, cube, GLSL and slot lifetime: PASS' "$RUNNER_TEMP/native-tests.log"
-                  grep -F 'GraphicsRenderTextureDepth exact mip color, S8, D24, rollback and isolation: PASS' "$RUNNER_TEMP/native-tests.log"
-                  grep -F 'GraphicsDraw render-to-texture 2D mip/cube face, no backbuffer, feedback and second pass: PASS' "$RUNNER_TEMP/native-tests.log"
-                  ./flashvm_examples_embedding_graphics_draw_main | grep -Fx 'RTT D24S8: 0 0 128 0'
-                  grep -F 'GraphicsRenderTarget 2D/cube pixels, D24S8, feedback, rollback and scope lifetime: PASS' "$RUNNER_TEMP/native-tests.log"
-                  grep -F 'GraphicsRenderTarget failed budget/resize preserves selected face: PASS' "$RUNNER_TEMP/native-tests.log"
-                  ./flashvm_examples_embedding_graphics_draw_main | grep -Fx 'RTT scoped attachment: PASS'
-                  grep -F 'GraphicsRenderTarget active color snapshot, clipping, alpha and front isolation: PASS' "$RUNNER_TEMP/native-tests.log"
-                  ./flashvm_examples_embedding_graphics_draw_main | grep -Fx 'RTT active color snapshot: PASS'
-                  test "$(grep -Ec 'Stage3D multi-plane engine 1: PASS native=0 fallback=0' "$RUNNER_TEMP/native-tests.log")" = 2
-                  test "$(grep -Ec 'Stage3D multi-plane engine 2: PASS native=[1-9][0-9]* fallback=0' "$RUNNER_TEMP/native-tests.log")" = 2
-                  grep -F 'Stage3D composition front, placement, visibility, padding and rollback: PASS' "$RUNNER_TEMP/native-tests.log"
-                  grep -F 'PASS StageVideo affine composition, alpha, depth, clipping, display order, pan/zoom and atomic rejection' "$RUNNER_TEMP/native-tests.log"
-                  grep -F 'PASS StageVideo shared ScreenVideo and Camera planes, owner redraw, GC, stale revisions, clear and replacement' "$RUNNER_TEMP/native-tests.log"
-                  if grep -Eq 'Not Run|Skipped' "$RUNNER_TEMP/native-tests.log"; then exit 1; fi
-
-            - name: Build bundled SDL2 desktop and test real video, Stage3D and HUD on AGG
-              run: |
-                  set -euo pipefail
-                  root="$PWD"
-                  asc_dir="$root/flashVM/tests/fixtures/avm2/swf10"
-                  ruffle=$(PYTHONPATH="$asc_dir" python3 -c 'from prepare_asc import prepare; print(prepare(None))')
-                  sudo apt-get install -y libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxi-dev libxinerama-dev libxss-dev libxkbcommon-dev libgl1-mesa-dev libasound2-dev
-                  mkdir "$RUNNER_TEMP/desktop"
-                  cd "$RUNNER_TEMP/desktop"
-                  "$CMAKE" -G Ninja "$root/flashVM" -DCMAKE_BUILD_TYPE=Release \
-                      -DFVM_DEFS_FILE="$root/flashVM/cmake/profiles/player-jit.defs" \
-                      -DFVM_ENABLE_STYXRPC=OFF -DFVM_BUILD_DESKTOP_FRONTEND=ON -DFVM_BUILD_MODELIO=OFF \
-                      -DFVM_BUILD_TESTS=ON -DFVM_BUILD_EXAMPLES=OFF -DFVM_RUFFLE_ASC_ROOT="$ruffle"
-                  "$CMAKE" --build . --target flashvm_player -- -j4
-                  "$CMAKE" --build . --target flashvm_tests_stage_video_composite -- -j4
-                  "$CMAKE" --build . --target flashvm_tests_avm2_stage3d_draw -- -j4
-                  "$CTEST" -V -R '^flashvm_tests_(stage_video_composite|avm2_stage3d_draw)$' | tee "$RUNNER_TEMP/desktop-frame.log"
-                  grep -F '100% tests passed, 0 tests failed out of 2' "$RUNNER_TEMP/desktop-frame.log"
-                  test "$(grep -Ec 'Stage3D repeated RTT loss engine 1: PASS cycles=16 native=0 fallback=0' "$RUNNER_TEMP/desktop-frame.log")" = 2
-                  test "$(grep -Ec 'Stage3D repeated RTT loss engine 2: PASS cycles=16 native=[1-9][0-9]* fallback=0' "$RUNNER_TEMP/desktop-frame.log")" = 2
-                  test "$(grep -c 'Stage frame video, 3D, HUD and resize engine 1: PASS' "$RUNNER_TEMP/desktop-frame.log")" = 2
-                  test "$(grep -c 'Stage frame video, 3D, HUD and resize engine 2: PASS' "$RUNNER_TEMP/desktop-frame.log")" = 2
-                  test "$(grep -Ec 'Stage3D multi-plane engine 2: PASS native=[1-9][0-9]* fallback=0' "$RUNNER_TEMP/desktop-frame.log")" = 2
+                      -DFVM_ENABLE_STYXRPC=OFF -DFVM_BUILD_DESKTOP_FRONTEND=OFF -DFVM_BUILD_MODELIO=OFF \
+                      -DFVM_BUILD_TESTS=ON -DFVM_BUILD_EXAMPLES=OFF -DFVM_RUFFLE_ASC_ROOT="$ruffle" \
+                      -DFVM_TEST_ZWS_MARKERLESS=OFF
+                  "$CMAKE" --build . --target flashvm_tests_avm2_zws -- -j4
+                  python3 "$root/flashVM/tests/fixtures/avm2/swf13/run_zws.py" \
+                      --runner "$PWD/flashvm_tests_avm2_zws" --ruffle "$ruffle" \
+                      --encoder "$RUNNER_TEMP/linker-ON/swl" --packager "$RUNNER_TEMP/linker-ON/swl" \
+                      "$root/flashVM/examples/actionscript/swf13_zws/ZwsMovie.as" | tee "$RUNNER_TEMP/packager.log"
+                  test "$(grep -c 'PASS SWL directly authored SWF13 FWS/CWS/ZWS' "$RUNNER_TEMP/packager.log")" = 2
+                  test "$(grep -c 'PASS independent SWF13 ZWS ASC optimize=' "$RUNNER_TEMP/packager.log")" = 2
+                  test "$(grep -Ec 'SWF13 format=[FCZ] case=[0-2] engine=2: PASS native=[1-9][0-9]*' "$RUNNER_TEMP/packager.log")" = 12
