@@ -134,6 +134,25 @@ FVM_API void fvm_graphics_atf_image_destroy(FVM_GraphicsAtfImage *image);
 FVM_API FVM_Result fvm_graphics_texture_upload_atf_image(FVM_GraphicsDevice *device,
     FVM_GraphicsHandle texture, const FVM_GraphicsAtfImage *image, size_t max_scratch_bytes);
 
+
+/* EN: Publish an independently decoded image at the zero-based destination
+ * first_level. Image dimensions must equal that mip; all faces, encoding
+ * and remaining level count must match. Untouched head/tail mips of every
+ * face keep their bytes at publication time. A partial range requires
+ * provider read and one full destination scratch copy; full coverage
+ * requires no read or scratch. One atomic write, owner thread only; no
+ * image ownership transfer. Invalid range/token: INVALID_ARGUMENT.
+ * RU: Опубликовать независимо декодированное изображение с уровня
+ * first_level (с нуля). Размеры изображения равны этому mip; совпадают
+ * грани, кодировка, достаточно оставшихся уровней. Начало/хвост каждой
+ * грани сохраняются на момент публикации. Частичный диапазон требует
+ * чтения провайдера и полной scratch-копии, полный — без чтения/scratch.
+ * Одна атомарная запись, только владелец, без передачи владения.
+ * Неверный диапазон/токен: INVALID_ARGUMENT. */
+FVM_API FVM_Result fvm_graphics_texture_upload_atf_image_at(FVM_GraphicsDevice *device,
+    FVM_GraphicsHandle texture, unsigned int first_level,
+    const FVM_GraphicsAtfImage *image, size_t max_scratch_bytes);
+
 #ifdef __cplusplus
 }
 #endif

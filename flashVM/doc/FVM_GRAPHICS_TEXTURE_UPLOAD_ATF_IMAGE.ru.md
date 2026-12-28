@@ -12,6 +12,8 @@ FVM_Result fvm_graphics_texture_upload_atf_image(FVM_GraphicsDevice *device,
 
 См. также: [fvm_graphics_atf_image_decode](FVM_GRAPHICS_ATF_IMAGE_DECODE.ru.md) · [fvm_graphics_atf_image_info](FVM_GRAPHICS_ATF_IMAGE_INFO.ru.md) · [fvm_graphics_atf_image_destroy](FVM_GRAPHICS_ATF_IMAGE_DESTROY.ru.md) · [Probe](FVM_GRAPHICS_ATF_PROBE.ru.md) · [Tutorial](../examples/embedding/graphics_atf/README.ru.md).
 
+[Произвольный начальный mip](FVM_GRAPHICS_TEXTURE_UPLOAD_ATF_IMAGE_AT.ru.md).
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

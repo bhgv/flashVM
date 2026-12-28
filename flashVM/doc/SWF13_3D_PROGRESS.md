@@ -4,6 +4,10 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2752 — R14/R15 · Independent ATF mip ranges
+
+[Contract](FVM_GRAPHICS_TEXTURE_UPLOAD_ATF_IMAGE_AT.md) · [Test](../tests/graphics_atf_image_fixture.inc). Native publication of independently decoded ranges at a selected mip of each face, preserved head/tail, exact scratch boundary, read/write rollback and MSAA sample preservation. Ten C90 graphics tests and SWF13 async interpreter/x64 JIT regression. Sparse ATF wire format and guest streaming remain open.
+
 ## 0.2751 — ModelIO · Independent polygon normals and RGBA
 
 [Contract](../../common/modelio/doc/PLY.md) · [Test](../../common/modelio/tests/ply_face_attributes_test.c) · [Example](../../common/modelio/examples/ply_roundtrip/README.md). Face normal and RGBA schema independent of vertices/edges; scalar and two list fields interleaved freely, exact ordered decode, ASCII/LE/BE, explicit empty schema, cap and rollback. Face ABI grows, rebuild clients. 15 strict C99 tests, seven examples, four PLY ASan/UBSan tests (LSan disabled), C90/C++98 public header. Arbitrary attributes and scene conversion remain open.

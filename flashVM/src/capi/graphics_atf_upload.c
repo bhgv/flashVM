@@ -84,7 +84,7 @@ FVM_API FVM_Result fvm_graphics_texture_upload_atf(FVM_GraphicsDevice *device,
     }
     if (result == FVM_OK)
     {
-        result = fvm_atf_publish(device, texture, entry, copy);
+        result = fvm_atf_publish(device, texture, entry, 0, copy);
     }
     free(copy);
     return result;

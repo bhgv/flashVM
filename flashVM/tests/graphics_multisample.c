@@ -4,6 +4,7 @@
  */
 #include "flashvm/graphics_multisample.h"
 #include "flashvm/graphics_target.h"
+#include "flashvm/graphics_atf.h"
 #include "flashvm/graphics_stencil.h"
 #include "graphics_program_fixture.h"
 #include <stdlib.h>
@@ -276,6 +277,19 @@ static int raster_texture(unsigned int samples)
     const unsigned char joined[] = {255,0,0,255, 128,128,0,255, 128,128,0,255, 0,255,0,255};
     const unsigned char replaced[] = {10,20,30,255, 40,50,60,255, 70,80,90,255, 100,110,120,255};
     const unsigned char after_upload[] = {255,0,0,255, 148,25,30,255, 163,40,45,255, 100,110,120,255};
+    /* EN: Legacy raw opaque 1x1 cube, six independent green blocks.
+     * RU: Старый непрозрачный raw-куб 1x1, шесть зелёных блоков. */
+    static const unsigned char atf[] = {
+        'A','T','F',0,0,106,0x83,0,0,1,
+        0,0,8,224,7,0,0,0,0,0,0,0,0,0,0,0,0,
+        0,0,8,224,7,0,0,0,0,0,0,0,0,0,0,0,0,
+        0,0,8,224,7,0,0,0,0,0,0,0,0,0,0,0,0,
+        0,0,8,224,7,0,0,0,0,0,0,0,0,0,0,0,0,
+        0,0,8,224,7,0,0,0,0,0,0,0,0,0,0,0,0,
+        0,0,8,224,7,0,0,0,0,0,0,0,0,0,0,0,0
+    };
+    const unsigned char green_mip[] = {0,255,0,255};
+    FVM_GraphicsAtfImage *mip_image = NULL;
     const unsigned char mip[] = {21,22,23,255};
     const unsigned char zero[16] = {0};
     FVM_GraphicsDeviceConfig config;
@@ -327,6 +341,10 @@ static int raster_texture(unsigned int samples)
     CHECK(fvm_graphics_texture_read(device, texture, 5, 0, actual, sizeof(actual)) == FVM_OK && !memcmp(actual, half, 16));
     CHECK(fvm_graphics_device_copy_render_target(device, actual, 2, 2, 8, 16, 0) == FVM_OK && !memcmp(actual, half, 16));
     CHECK(fvm_graphics_device_read_reference_depth(device, saved, sizeof(saved)) == FVM_OK);
+    CHECK(fvm_graphics_atf_image_decode(atf,sizeof(atf),24,&mip_image) == FVM_OK);
+    CHECK(fvm_graphics_texture_upload_atf_image_at(device,texture,1,mip_image,120) == FVM_OK);
+    fvm_graphics_atf_image_destroy(mip_image);
+    CHECK(fvm_graphics_texture_read(device,texture,5,0,actual,16) == FVM_OK && !memcmp(actual,half,16));
     CHECK(fvm_graphics_device_set_stencil_reference(device, 19, 255, 255) == FVM_OK);
     CHECK(fvm_graphics_program_set_constants(device, FVM_GRAPHICS_SHADER_FRAGMENT, 0, 1, green, 4) == FVM_OK);
     CHECK(fvm_graphics_device_draw_triangles(device, ib, 3, 2) == FVM_INVALID_ARGUMENT);
@@ -349,7 +367,7 @@ static int raster_texture(unsigned int samples)
         }
     }
     CHECK(fvm_graphics_texture_read(device, texture, 4, 0, actual, 16) == FVM_OK && !memcmp(actual, zero, 16));
-    CHECK(fvm_graphics_texture_read(device, texture, 5, 1, actual, 4) == FVM_OK && !memcmp(actual, mip, 4));
+    CHECK(fvm_graphics_texture_read(device, texture, 5, 1, actual, 4) == FVM_OK && !memcmp(actual, green_mip, 4));
     /* EN: New scope without auxiliary storage; existing color replaced by
      * independent pixel upload. Expand and raster without stale samples.
      * RU: Новая область без D24S8; upload независимых цветов. Развернуть

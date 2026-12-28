@@ -334,10 +334,10 @@ int main(void)
 {
     if (!rgb() || !rgba() || !cube() || !reject() || !etc_rgb() || !etc_cube() || !etc_tables() ||
         !etc_alpha() || !etc_alpha_cube() || !pv_modes() || !pv_rect() || !pv_cube() || !extended_v2() || !extended_v3() ||
-        !etc2_modes() || !etc2_rgba() || !detached_cube() || !detached_codecs())
+        !etc2_modes() || !etc2_rgba() || !detached_cube() || !detached_range() || !detached_codecs())
     {
         return 1;
     }
-    puts("ATF legacy/v2/v3 raw DXT1/DXT5/ETC1/PVRTC1/ETC2 RGB+alpha, mip tail, cube order, detached images, limits and rollback: PASS");
+    puts("ATF legacy/v2/v3 raw DXT1/DXT5/ETC1/PVRTC1/ETC2 RGB+alpha, mip ranges, cube order, detached images, limits and rollback: PASS");
     return 0;
 }

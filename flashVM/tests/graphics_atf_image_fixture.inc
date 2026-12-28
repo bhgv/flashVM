@@ -146,6 +146,99 @@ static int detached_cube(void)
 }
 
 
+/* EN: Publish independently encoded middle and tail ranges for every cube
+ * face. Check exact scratch capacity, dimension/count/encoding rejection,
+ * and preserve separately written head and tail bytes.
+ * RU: Публикация независимо кодированных средних и хвостовых диапазонов
+ * всех граней; точный лимит, отказ размеров/числа/кодировки, неизменность
+ * отдельно записанных начальных и конечных уровней. */
+static int detached_range(void)
+{
+    static const unsigned char red[8] = {0,248,0,0,0,0,0,0};
+    static const unsigned char green[8] = {224,7,0,0,0,0,0,0};
+    FVM_GraphicsDeviceConfig config;
+    FVM_GraphicsDevice *device = NULL;
+    FVM_GraphicsHandle cube, wrong, short_chain, two_d;
+    FVM_GraphicsAtfImage *image = NULL, *tail_image = NULL;
+    Wire w;
+    unsigned char head[64], mid[16], tail[4];
+    unsigned int face, p;
+    begin_atf(&w,0x83,1,1,1);
+    for (face = 0; face < 6U; ++face)
+    {
+        append(&w,red,sizeof(red));
+        append(&w,NULL,0);
+        append(&w,NULL,0);
+    }
+    finish_atf(&w);
+    CHECK(fvm_graphics_atf_image_decode(w.data,w.size,96,&image) == FVM_OK);
+    begin_atf(&w,0x83,1,1,2);
+    for (face = 0; face < 6U; ++face)
+    {
+        append(&w,red,sizeof(red));
+        append(&w,NULL,0);
+        append(&w,NULL,0);
+        append(&w,green,sizeof(green));
+        append(&w,NULL,0);
+        append(&w,NULL,0);
+    }
+    finish_atf(&w);
+    CHECK(fvm_graphics_atf_image_decode(w.data,w.size,120,&tail_image) == FVM_OK);
+    CHECK(fvm_graphics_device_config_init(&config) == FVM_OK);
+    CHECK(fvm_graphics_device_create_cpu(&config,&device) == FVM_OK);
+    CHECK(fvm_graphics_texture_create(device,4,4,6,3,&cube) == FVM_OK);
+    CHECK(fvm_graphics_texture_create_encoded(device,4,4,6,3,FVM_GRAPHICS_TEXTURE_DXT5,&wrong) == FVM_OK);
+    CHECK(fvm_graphics_texture_create(device,4,4,6,2,&short_chain) == FVM_OK);
+    CHECK(fvm_graphics_texture_create(device,4,4,1,3,&two_d) == FVM_OK);
+    for (face = 0; face < 6U; ++face)
+    {
+        memset(head,10+face,sizeof(head));
+        memset(tail,80+face,sizeof(tail));
+        CHECK(fvm_graphics_texture_upload(device,cube,face,0,head,sizeof(head)) == FVM_OK);
+        CHECK(fvm_graphics_texture_upload(device,cube,face,2,tail,sizeof(tail)) == FVM_OK);
+    }
+    CHECK(fvm_graphics_texture_upload_atf_image_at(device,cube,0,image,504) == FVM_INVALID_ARGUMENT);
+    CHECK(fvm_graphics_texture_upload_atf_image_at(device,cube,2,image,504) == FVM_INVALID_ARGUMENT);
+    CHECK(fvm_graphics_texture_upload_atf_image_at(device,cube,~0U,image,504) == FVM_INVALID_ARGUMENT);
+    CHECK(fvm_graphics_texture_upload_atf_image_at(device,wrong,1,image,504) == FVM_INVALID_ARGUMENT);
+    CHECK(fvm_graphics_texture_upload_atf_image_at(device,two_d,1,image,504) == FVM_INVALID_ARGUMENT);
+    CHECK(fvm_graphics_texture_upload_atf_image_at(device,short_chain,1,tail_image,504) == FVM_INVALID_ARGUMENT);
+    CHECK(fvm_graphics_texture_upload_atf_image_at(device,cube,1,image,503) == FVM_OUT_OF_MEMORY);
+    CHECK(fvm_graphics_texture_read(device,cube,5,1,mid,sizeof(mid)) == FVM_OK &&
+        equal(mid,0,0,0,0));
+    CHECK(fvm_graphics_texture_upload_atf_image_at(device,cube,1,image,504) == FVM_OK);
+    for (face = 0; face < 6U; ++face)
+    {
+        CHECK(fvm_graphics_texture_read(device,cube,face,0,head,sizeof(head)) == FVM_OK);
+        for (p = 0; p < sizeof(head); ++p)
+        {
+            CHECK(head[p] == 10+face);
+        }
+        CHECK(fvm_graphics_texture_read(device,cube,face,1,mid,sizeof(mid)) == FVM_OK);
+        for (p = 0; p < sizeof(mid); p += 4U)
+        {
+            CHECK(equal(mid+p,255,0,0,255));
+        }
+        CHECK(fvm_graphics_texture_read(device,cube,face,2,tail,sizeof(tail)) == FVM_OK &&
+            equal(tail,80+face,80+face,80+face,80+face));
+    }
+    CHECK(fvm_graphics_texture_upload_atf_image_at(device,cube,1,tail_image,504) == FVM_OK);
+    for (face = 0; face < 6U; ++face)
+    {
+        CHECK(fvm_graphics_texture_read(device,cube,face,2,tail,sizeof(tail)) == FVM_OK &&
+            equal(tail,0,255,0,255));
+        CHECK(fvm_graphics_texture_read(device,cube,face,0,head,sizeof(head)) == FVM_OK &&
+            equal(head,10+face,10+face,10+face,10+face));
+    }
+    CHECK(fvm_graphics_device_lose(device) == FVM_OK);
+    CHECK(fvm_graphics_texture_upload_atf_image_at(device,cube,1,image,504) == FVM_INVALID_ARGUMENT);
+    fvm_graphics_device_destroy(device);
+    fvm_graphics_atf_image_destroy(image);
+    fvm_graphics_atf_image_destroy(tail_image);
+    return 1;
+}
+
+
 /* EN: Exercise all codec dispatch paths in detached mode; compare against
  * independent expected RGBA (not against the direct upload implementation).
  * RU: Все декодеры в независимом режиме; сравнить с отдельным эталонным

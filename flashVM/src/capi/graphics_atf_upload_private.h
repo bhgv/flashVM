@@ -18,14 +18,14 @@ FVM_Result fvm_atf_target(FVM_GraphicsDevice *device, FVM_GraphicsHandle texture
     const FVM_GraphicsAtfInfo *info, DeviceBuffer **out);
 
 
-/* EN: Submit full packed bytes once and dirty selected MSAA scope on success.
+/* EN: Submit full packed bytes once and dirty selected MSAA scope only if level zero changes.
  * device: owner; texture: matching live token; entry: validated borrowed
- * entry; pixels: stable full target bytes. Return exact callback status.
- * RU: Отправить полные байты один раз, пометить MSAA dirty при успехе.
+ * entry; first_level: first changed mip; pixels: stable full target bytes. Return exact callback status.
+ * RU: Отправить полные байты один раз, пометить MSAA dirty только при изменении mip 0.
  * device — владелец, texture — токен, entry — проверенная запись,
- * pixels — стабильные байты цели. Точный статус callback. */
+ * first_level — первый изменённый mip, pixels — стабильные байты цели. Точный статус callback. */
 FVM_Result fvm_atf_publish(FVM_GraphicsDevice *device, FVM_GraphicsHandle texture,
-    const DeviceBuffer *entry, const unsigned char *pixels);
+    const DeviceBuffer *entry, unsigned int first_level, const unsigned char *pixels);
 
 
 #endif

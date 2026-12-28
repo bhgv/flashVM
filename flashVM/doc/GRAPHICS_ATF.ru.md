@@ -132,6 +132,10 @@ python3 flashVM/tests/graphics_atf_etc2_mesa.py /tmp/libetc2.so
 время жизни входа. [Независимый mock](../tests/graphics_atf_image_provider_fixture.inc)
 проверяет нулевой scratch, отсутствие/отказ чтения, отказ записи и повтор.
 
+## 0.2752 — Нативная публикация диапазона mip
+
+[API диапазона](FVM_GRAPHICS_TEXTURE_UPLOAD_ATF_IMAGE_AT.ru.md): отдельный ATF с базой соответствующего mip публикуется во все грани, сохраняя начало и хвост. При неполном покрытии одна полная scratch-копия и чтение провайдера; при полном — нулевой scratch. Пробы MSAA mip 0 сохраняются при изменении младших mip. Не разреженный формат ATF и не гостевой стриминг.
+
 ## Фоновая очередь CPU (0.2748)
 
 [Очередь ATF](FVM_GRAPHICS_ATF_QUEUE_CREATE.ru.md) создаёт один постоянный

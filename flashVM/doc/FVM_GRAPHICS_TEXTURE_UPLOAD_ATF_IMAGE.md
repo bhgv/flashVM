@@ -12,6 +12,8 @@ Call on the owner thread of device, with a live same-device texture token, and a
 
 Related: [fvm_graphics_atf_image_decode](FVM_GRAPHICS_ATF_IMAGE_DECODE.md) · [fvm_graphics_atf_image_info](FVM_GRAPHICS_ATF_IMAGE_INFO.md) · [fvm_graphics_atf_image_destroy](FVM_GRAPHICS_ATF_IMAGE_DESTROY.md) · [Probe](FVM_GRAPHICS_ATF_PROBE.md) · [Tutorial](../examples/embedding/graphics_atf/README.md).
 
+[Select a destination mip offset](FVM_GRAPHICS_TEXTURE_UPLOAD_ATF_IMAGE_AT.md).
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

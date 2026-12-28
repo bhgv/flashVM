@@ -136,6 +136,10 @@ all admitted codecs, exact bounds, foreign/expired handles, cube tails and
 input lifetime. [Independent callback mock](../tests/graphics_atf_image_provider_fixture.inc)
 checks zero scratch, absent/failed reads and failed writes before retry.
 
+## 0.2752 — Native mip-range publication
+
+[Range API](FVM_GRAPHICS_TEXTURE_UPLOAD_ATF_IMAGE_AT.md): an independent ATF based at the selected mip is published to all faces, preserving both head and tail. Partial coverage stages one full destination read/copy; full coverage needs zero scratch. Base MSAA samples survive lower mip updates. Not sparse ATF framing or guest streaming.
+
 ## Background CPU queue (0.2748)
 
 [Create](FVM_GRAPHICS_ATF_QUEUE_CREATE.md) one persistent native worker with
