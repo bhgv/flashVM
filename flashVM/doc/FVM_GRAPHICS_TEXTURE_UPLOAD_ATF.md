@@ -13,7 +13,7 @@ On the owning device thread, pass a live same-device texture, stable ATF bytes a
 
 Logical DXT1/DXT5 requires matching ATF encoding (mismatch: INVALID_ARGUMENT); ordinary RGBA accepts either. [fvm_graphics_texture_create_encoded](FVM_GRAPHICS_TEXTURE_CREATE_ENCODED.md).
 
-Prefer complete DXT; tags 3 and 5 admit complete ETC1 when DXT is incomplete (tag 5: color followed by independent alpha plane). An invalid ETC1 differential endpoint returns INVALID_ARGUMENT before any pixels publish, even in the final mip.
+Prefer complete DXT; tags 3 and 5 admit complete ETC1 when DXT is incomplete (tag 5: color followed by independent alpha plane). If neither is complete, use PVRTC1 4bpp. An invalid ETC1 differential endpoint returns INVALID_ARGUMENT before any pixels publish, even in the final mip.
 
 [Runnable example](../examples/embedding/graphics_atf/README.md).
 

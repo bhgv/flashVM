@@ -4,6 +4,10 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2741 — R14/R15 · PVRTC1 4bpp in legacy ATF
+
+[Contract](GRAPHICS_ATF.md) · [Example](../examples/embedding/graphics_atf/README.md). Whole chain DXT, otherwise ETC1, otherwise PVRTC1; Morton, padded ≥8×8, wrapped edges, standard/punch-through modulation, RGB and alpha. Nine C90 regressions, C++98 runner, ASan/UBSan (LSan disabled), example; 387096 exact RGBA pixels vs PowerVR SDK. Extended ATF/JPEG XR/LZMA, async, physical GPU and ASC remain open.
+
 ## 0.2740 — ModelIO · Self-contained GLB mesh export
 
 [Contract](../../common/modelio/doc/modelio_gltf_encode_mesh.md) · [Example](../../common/modelio/examples/gltf_mesh_export/README.md). One node/scene, float32 POSITION min/max, packed normal/UV, smallest legal U8/U16/U32 index width, exact GLB allocation without second BIN copy, failure-atomic output. Material reference rejected. Eleven strict C99 tests (including separate upstream cgltf validate), seven examples, three ASan/UBSan (LSan disabled), C90/C++98 header. Full scene writer/cgltf_write, PBR, external resources, meshoptimizer and guest admission remain open.

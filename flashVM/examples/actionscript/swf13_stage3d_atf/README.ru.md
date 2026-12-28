@@ -11,4 +11,6 @@ cmake --build . --target flashvm_tests_avm2_stage3d_atf
 ctest -V -R '^flashvm_tests_avm2_stage3d_atf$'
 ```
 
-Ожидаемый [trace](Stage3DAtfMovie.trace.txt). ASC и CMake недоступны на текущем стенде; реально SWF не запускался. Нативный C90 путь проверен. Только raw ATF 3 (DXT1/ETC1) в госте; DXT5 нативно, GPU и async не реализованы.
+Ожидаемый [trace](Stage3DAtfMovie.trace.txt). ASC и CMake недоступны на текущем стенде; реально SWF не запускался. Нативный C90 путь проверен. Только raw ATF 3 (DXT1/ETC1/PVRTC1) в госте; DXT5 нативно, GPU и async не реализованы.
+
+Третий кадр использует PVRTC-only 1×1 и синий цвет RGBA(0,0,255,255); runner проверяет present_id=3, позицию и endian двух PVRTC ByteArray.

@@ -28,7 +28,7 @@ static FVM_Result decode(FVM_GraphicsDevice *device, FVM_GraphicsHandle texture,
             {
                 return result;
             }
-            if (plan->use_etc1)
+            if (plan->codec == ATF_CODEC_ETC)
             {
                 result = fvm_atf_decode_etc1(&plan->spans[face][level],
                     plan->info.format, pixels + span.offset);
@@ -36,6 +36,10 @@ static FVM_Result decode(FVM_GraphicsDevice *device, FVM_GraphicsHandle texture,
                 {
                     return result;
                 }
+            }
+            else if (plan->codec == ATF_CODEC_PVRTC)
+            {
+                fvm_atf_decode_pvrtc(&plan->spans[face][level], plan->info.format, pixels + span.offset);
             }
             else
             {

@@ -4,6 +4,10 @@
 
 [English](SWF13_3D_PROGRESS.md) · [Роадмап R01–R55](SWF13_3D_ROADMAP.ru.md)
 
+## 0.2741 — R14/R15 · PVRTC1 4bpp в старом ATF
+
+[Контракт](GRAPHICS_ATF.ru.md) · [Пример](../examples/embedding/graphics_atf/README.ru.md). Полная цепочка DXT, иначе ETC1, иначе PVRTC1; Morton, дополнение ≥8×8, циклические края, обычная/punch-through модуляция, RGB и альфа. Девять C90 регрессий, C++98 runner, ASan/UBSan (LSan отключён), пример; 387096 точных RGBA пикселей против PowerVR SDK. Расширенный ATF/JPEG XR/LZMA, async, физический GPU, ASC остаются открыты.
+
 ## 0.2740 — ModelIO · Экспорт самостоятельной сетки GLB
 
 [Контракт](../../common/modelio/doc/modelio_gltf_encode_mesh.ru.md) · [Пример](../../common/modelio/examples/gltf_mesh_export/README.ru.md). Один узел/сцена, float32 POSITION min/max, плотно упакованные normal/UV, минимальная допустимая ширина индексов U8/U16/U32, точное выделение GLB без второй копии BIN, атомарный отказ. Ссылка на материал отклоняется. Одиннадцать строгих C99 тестов (включая отдельный upstream cgltf validate), семь примеров, три ASan/UBSan (LSan отключён), C90/C++98 заголовок. Полный writer сцен/cgltf_write, PBR, внешние ресурсы, meshoptimizer и гостевой API открыты.

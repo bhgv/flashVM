@@ -172,6 +172,13 @@ static int compressed_textures(void)
         'A','T','F',0,0,29,5,0,0,1, 0,0,0, 0,0,0, 0,0,16,
         0,0xff,0,0,0,0,0,0, 0x44,0x88,0xff,0,0,0,0,0
     };
+    static const unsigned char pvrtc_atf[] = {
+        'A','T','F',0,0,45,5,0,0,1, 0,0,0, 0,0,32,
+        0,0,0,0,0xba,0x3f,0x35,0x7a, 0,0,0,0,0xba,0x3f,0x35,0x7a,
+        0,0,0,0,0xba,0x3f,0x35,0x7a, 0,0,0,0,0xba,0x3f,0x35,0x7a,
+        0,0,0
+    };
+    static const unsigned char pv_color[] = {255,189,181,102};
     static const unsigned char red[] = {255,0,0,255};
     static const unsigned char green[] = {0,255,0,64};
     static const unsigned char dual_green[] = {2,255,2,70};
@@ -235,6 +242,9 @@ static int compressed_textures(void)
     CHECK(fvm_graphics_program_run(device,program,FVM_GRAPHICS_SHADER_FRAGMENT,&input,&output) == FVM_OK &&
         rgba_equals(&output,dual_green));
     CHECK(fvm_graphics_texture_upload_atf(device,plain,dual_atf,sizeof(dual_atf),4) == FVM_OK);
+    CHECK(fvm_graphics_texture_upload_atf(device,dxt5,pvrtc_atf,sizeof(pvrtc_atf),4) == FVM_OK);
+    CHECK(fvm_graphics_program_run(device,program,FVM_GRAPHICS_SHADER_FRAGMENT,&input,&output) == FVM_OK &&
+        rgba_equals(&output,pv_color));
     CHECK(fvm_graphics_program_glsl(device,program,FVM_GRAPHICS_SHADER_FRAGMENT,FVM_GRAPHICS_GLSL_120,
         glsl,sizeof(glsl),&bytes) == FVM_OK && strstr(glsl,"texture2D(fvm_fs0"));
     fvm_graphics_device_destroy(device);

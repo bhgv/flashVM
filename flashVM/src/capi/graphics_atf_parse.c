@@ -12,7 +12,7 @@
 #define ATF_VERSION_MARKER 255U /* Extended version marker / Маркер новой версии. */
 #define ATF_MAX_EXPONENT 11U /* Baseline 2048 / Базовый предел 2048. */
 #define ATF_ETC_SLOT 2U /* ETC range index / Индекс ETC. */
-#define ATF_PVRTC_MIN_SIDE 8U /* Minimum raw PVRTC4 extent / Минимум PVRTC4. */
+#define ATF_PVRTC_SLOT 1U /* PVRTC range index / Индекс PVRTC. */
 
 
 /* EN: Read three validated bytes as unsigned big-endian size.
@@ -33,13 +33,13 @@ static size_t blocks(unsigned int w, unsigned int h)
 
 
 /* EN: Validate the three platform ranges; keep pointers for available
- * DXT and ETC. Zero length means this platform has no level. PVRTC remains
- * opaque. Pixel decoding is performed only after selection and budget checks.
- * RU: Проверить три диапазона, сохранить указатели DXT и ETC. Нулевая длина
- * означает отсутствие уровня у платформы. PVRTC непрозрачен. Декодирование
+ * DXT, PVRTC and ETC. Zero length means this platform has no level. Pixel decoding is performed only after selection and budget checks.
+ * RU: Проверить три диапазона, сохранить указатели DXT, PVRTC и ETC. Нулевая длина
+ * означает отсутствие уровня у платформы. Декодирование
  * выполняется только после выбора представления и проверки бюджета. */
 static FVM_Result mip(const unsigned char *data, size_t end, size_t *pos,
-    FVM_GraphicsAtfFormat format, FvmAtfLevel *span, int *missing_dxt, int *missing_etc)
+    FVM_GraphicsAtfFormat format, FvmAtfLevel *span, int *missing_dxt, int *missing_etc,
+    int *missing_pvrtc)
 {
     unsigned int platform;
     size_t n = blocks(span->width, span->height);
@@ -47,7 +47,7 @@ static FVM_Result mip(const unsigned char *data, size_t end, size_t *pos,
     unsigned int pw = span->width < ATF_PVRTC_MIN_SIDE ? ATF_PVRTC_MIN_SIDE : span->width;
     unsigned int ph = span->height < ATF_PVRTC_MIN_SIDE ? ATF_PVRTC_MIN_SIDE : span->height;
     sizes[0] = n * (format == FVM_GRAPHICS_ATF_RAW_DXT5 ? ATF_BC3_BYTES : ATF_BC1_BYTES);
-    sizes[1] = blocks(pw, ph) * ATF_BC1_BYTES;
+    sizes[1] = blocks(pw, ph) * ATF_PVRTC_WORD_BYTES;
     sizes[2] = sizes[0]; /* ETC1 or dual ETC1 / ETC1 или двойной ETC1. */
     for (platform = 0; platform < ATF_PLATFORM_COUNT; ++platform)
     {
@@ -68,6 +68,14 @@ static FVM_Result mip(const unsigned char *data, size_t end, size_t *pos,
             if (!bytes)
             {
                 *missing_dxt = 1;
+            }
+        }
+        else if (platform == ATF_PVRTC_SLOT)
+        {
+            span->pvrtc = bytes ? data + *pos : NULL;
+            if (!bytes)
+            {
+                *missing_pvrtc = 1;
             }
         }
         else if (platform == ATF_ETC_SLOT)
@@ -95,6 +103,7 @@ FVM_Result fvm_atf_plan(const void *input, size_t available, FvmAtfPlan *plan)
     unsigned int format;
     int missing_dxt = 0;
     int missing_etc = 0;
+    int missing_pvrtc = 0;
     if (!data || available < ATF_HEADER_BYTES || data[0] != 'A' || data[1] != 'T' || data[2] != 'F')
     {
         return FVM_INVALID_ARGUMENT;
@@ -148,7 +157,7 @@ FVM_Result fvm_atf_plan(const void *input, size_t available, FvmAtfPlan *plan)
             FVM_Result result;
             span->width = w;
             span->height = h;
-            result = mip(data, end, &pos, plan->info.format, span, &missing_dxt, &missing_etc);
+            result = mip(data, end, &pos, plan->info.format, span, &missing_dxt, &missing_etc, &missing_pvrtc);
             if (result != FVM_OK)
             {
                 return result;
@@ -161,7 +170,7 @@ FVM_Result fvm_atf_plan(const void *input, size_t available, FvmAtfPlan *plan)
     {
         return FVM_INVALID_ARGUMENT;
     }
-    plan->use_etc1 = 0;
+    plan->codec = ATF_CODEC_DXT;
     if (!missing_dxt)
     {
         return FVM_OK;
@@ -172,7 +181,12 @@ FVM_Result fvm_atf_plan(const void *input, size_t available, FvmAtfPlan *plan)
      * В теге 5 две полные плоскости ETC1: RGB, затем альфа. */
     if (!missing_etc)
     {
-        plan->use_etc1 = 1;
+        plan->codec = ATF_CODEC_ETC;
+        return FVM_OK;
+    }
+    if (!missing_pvrtc)
+    {
+        plan->codec = ATF_CODEC_PVRTC;
         return FVM_OK;
     }
     return FVM_UNSUPPORTED;

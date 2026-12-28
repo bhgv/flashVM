@@ -34,6 +34,19 @@ static const unsigned char alpha_asset[] = {
 };
 
 
+/* EN: Tag 5 PVRTC-only 4x4 level; padded 8x8, four translucent words.
+ * RU: Уровень PVRTC тега 5 4x4; дополнение 8x8, четыре прозрачных слова. */
+static const unsigned char pvrtc_asset[] = {
+    'A','T','F',0,0,45,5,2,2,1, /* Legacy length and shape / Размер и форма. */
+    0,0,0,0,0,32, /* DXT absent, PVRTC 32 / Нет DXT, PVRTC 32. */
+    0,0,0,0,0xba,0x3f,0x35,0x7a, /* Endpoint A selected / Выбран цвет A. */
+    0,0,0,0,0xba,0x3f,0x35,0x7a, /* Second word / Второе слово. */
+    0,0,0,0,0xba,0x3f,0x35,0x7a, /* Third word / Третье слово. */
+    0,0,0,0,0xba,0x3f,0x35,0x7a, /* Fourth word / Четвёртое слово. */
+    0,0,0 /* No ETC / Нет ETC. */
+};
+
+
 /* EN: Probe stable data/size, verify expected r/g/b/a on all pixels.
  * RU: Проверить стабильные data/size и эталонный r/g/b/a всех пикселей. */
 static int run(const unsigned char *data, size_t size, unsigned int r,
@@ -70,12 +83,13 @@ static int run(const unsigned char *data, size_t size, unsigned int r,
 } /* End of helper / Конец функции. */
 
 
-/* EN: Exercise DXT, opaque ETC1 and dual ETC1.
- * RU: Проверить DXT, непрозрачный и двойной ETC1. */
+/* EN: Exercise DXT, ETC1 and PVRTC.
+ * RU: Проверить DXT, ETC1 и PVRTC. */
 int main(void)
 {
     if (run(asset,sizeof(asset),255,0,0,255) || run(etc_asset,sizeof(etc_asset),2,255,2,255) || /* Opaque / Непрозрачные. */
-        run(alpha_asset,sizeof(alpha_asset),2,255,2,70)) /* Straight alpha / Прямая альфа. */
+        run(alpha_asset,sizeof(alpha_asset),2,255,2,70) || /* Straight alpha / Альфа. */
+        run(pvrtc_asset,sizeof(pvrtc_asset),255,189,181,102)) /* Straight alpha / Прямая альфа. */
     { /* Any mismatch / Любое несовпадение. */
         return 1; /* Failure / Ошибка. */
     } /* End check / Конец проверки. */

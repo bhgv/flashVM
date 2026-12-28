@@ -61,6 +61,43 @@ package
             return bytes;
         }
 
+        // EN: Original 1x1 opaque PVRTC-only ATF, four padded 4x4 words.
+        // RU: Исходный непрозрачный PVRTC ATF 1x1, четыре слова с дополнением.
+        private function pvrtc(cube:Boolean):ByteArray
+        { // Construct independent host data / Создать независимые данные.
+            var bytes:ByteArray = new ByteArray(); // Stable raw bytes / Байты.
+            bytes.endian = Endian.LITTLE_ENDIAN; // Position/endian checked / Проверка.
+            bytes.writeByte(99); // Prefix outside ATF / Префикс вне ATF.
+            bytes.writeByte(98); // Second prefix byte / Второй байт.
+            var faces:int = cube ? 6 : 1; // Face count / Число граней.
+            var header:Array = [65,84,70,0,0,4 + 41 * faces,cube ? 131 : 3,0,0,1]; // Legacy header / Заголовок.
+            for each (var b:uint in header) // Write exact header / Записать заголовок.
+            { // Byte loop / Цикл.
+                bytes.writeByte(b); // No native alignment / Без выравнивания.
+            } // Header complete / Заголовок готов.
+            for (var face:int = 0; face < faces; face++) // Face-major / По граням.
+            { // Write single mip / Записать mip.
+                var lengths:Array = [0,0,0,0,0,32]; // No DXT; PVRTC 32 bytes / Без DXT.
+                for each (var lengthByte:uint in lengths) // Length fields / Длины.
+                { // Write bytes / Запись.
+                    bytes.writeByte(lengthByte); // BE lengths / Длины BE.
+                } // Lengths complete / Готово.
+                for (var word:int = 0; word < 4; word++) // Minimum word grid / Минимальная сетка.
+                { // All words blue / Все слова синие.
+                    var raw:Array = [0,0,0,0,30,128,31,128]; // Modulation zero, blue endpoints / Синий.
+                    for each (var v:uint in raw) // Exact original word / Слово.
+                    { // Write one byte / Байт.
+                        bytes.writeByte(v); // Raw LE word / Слово LE.
+                    } // Complete word / Слово готово.
+                } // Complete PVRTC / PVRTC готов.
+                bytes.writeByte(0); // No ETC / Нет ETC.
+                bytes.writeByte(0); // Length middle / Средний байт.
+                bytes.writeByte(0); // Length low / Младший байт.
+            } // Complete faces / Грани готовы.
+            bytes.position = 1; // Independent current position / Независимая позиция.
+            return bytes; // Borrowed by uploads / Заимствуется.
+        } // End fixture / Конец фикстуры.
+
         // EN: Write one explicit direct AGAL instruction (LE fields).
         // RU: Записать одну явную прямую инструкцию AGAL (LE).
         private function mov(bytes:ByteArray, destination:int, mask:int, source:int):void
@@ -199,6 +236,13 @@ package
             ctx.present();
             trace("atf",rejects,bytes.position,cubebytes.position,bytes.endian == Endian.LITTLE_ENDIAN);
             trace("etc",etcbytes.position,etcbytes.endian == Endian.LITTLE_ENDIAN);
+            var pvbytes:ByteArray = pvrtc(false); // New representation / Новое представление.
+            var pvcube:ByteArray = pvrtc(true); // Complete cube / Полный куб.
+            texture.uploadCompressedTextureFromByteArray(pvbytes,2); // Same logical DXT1 / Тот же DXT1.
+            cube.uploadCompressedTextureFromByteArray(pvcube,2); // Cube likewise / Аналогично куб.
+            ctx.drawTriangles(ib); // Reuse bound sampler / Тот же сэмплер.
+            ctx.present(); // Third frame, blue / Третий кадр, синий.
+            trace("pvrtc",pvbytes.position,pvcube.position,pvbytes.endian == Endian.LITTLE_ENDIAN); // Verify source cursors / Проверка.
             cube.dispose();
             texture.dispose();
         }

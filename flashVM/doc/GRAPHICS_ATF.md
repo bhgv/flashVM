@@ -4,7 +4,7 @@
 
 Adobe Texture Format bundles alternative GPU encodings of the same mip
 chain. The reference graphics device imports the **legacy unversioned raw**
-format 3 (opaque DXT1/ETC1 RGB) or 5 (DXT5 or dual ETC1 RGBA), with no external decoder or GPU.
+format 3 (opaque DXT1/ETC1/PVRTC1 RGB) or 5 (DXT5, dual ETC1 or PVRTC1 RGBA), with no external decoder or GPU.
 See the pinned [Adobe DDS-to-ATF converter](https://github.com/adobe/dds2atf/blob/cbc479be2e77daa273306161af571f8255aec78d/pvr2atfcore.cpp)
 for framing/face order and [Khronos Data Format, chapter 18](https://registry.khronos.org/DataFormat/specs/1.4/dataformat.1.4.pdf)
 for BC color and alpha rules. Implementation and fixtures here are original.
@@ -14,7 +14,7 @@ bytes specify face/format flags, width/height exponents <=11 and a positive
 mip count within the full chain. Each face is followed by its mip levels,
 each containing three length-prefixed raw ranges: DXT, PVRTC, ETC1.
 All lengths are validated, including nonempty skipped alternatives.
-The decoder prefers a complete DXT representation; for tags 3 and 5, missing DXT in any face/mip permits a complete ETC1 representation. Never mix platform mips. PVRTC remains undecoded.
+The decoder prefers a complete DXT representation; for tags 3 and 5, missing DXT in any face/mip permits a complete ETC1 representation. If neither is complete, accept a complete PVRTC1 4bpp representation. Never mix platform mips.
 A cube must be square; legacy negative-then-positive face order maps to
 the common positive-then-negative face tokens. Pixel rows are decoded in
 stored order, clipped to logical dimensions even for 1x1 and 2x2 mips.
@@ -34,7 +34,7 @@ target is marked dirty for lazy color expansion.
 - [fvm_graphics_texture_upload_atf](FVM_GRAPHICS_TEXTURE_UPLOAD_ATF.md): transactional decode/upload.
 - [Native test](../tests/graphics_atf.c): independent block bytes, alpha modes, mip tail, cube order, malformed inputs and limits.
 
-Logical DXT1/DXT5 textures require matching ATF; ordinary RGBA can import either as converted RGBA. [AS3 COMPRESSED](AVM2_TEXTURE_UPLOAD_COMPRESSED_TEXTURE_FROM_BYTE_ARRAY.md) accepts synchronous raw ATF tag 3 (DXT1 or complete ETC1). Extended ATF, JPEG XR/LZMA, PVRTC decode, sparse streaming, guest COMPRESSED_ALPHA, async, historical validation and GPU compressed storage remain open. [Adobe API reference](https://help.adobe.com/en_US/FlashPlatform/reference/actionscript/3/flash/display3D/Context3DTextureFormat.html#COMPRESSED_ALPHA) places COMPRESSED_ALPHA at FP11.4/AIR 3.4 (R23), not FP11.0/SWF13; keep the baseline guest gate unchanged.
+Logical DXT1/DXT5 textures require matching ATF; ordinary RGBA can import either as converted RGBA. [AS3 COMPRESSED](AVM2_TEXTURE_UPLOAD_COMPRESSED_TEXTURE_FROM_BYTE_ARRAY.md) accepts synchronous raw ATF tag 3 (DXT1, complete ETC1 or complete PVRTC1). Extended ATF, JPEG XR/LZMA, sparse streaming, guest COMPRESSED_ALPHA, async, historical validation and GPU compressed storage remain open. [Adobe API reference](https://help.adobe.com/en_US/FlashPlatform/reference/actionscript/3/flash/display3D/Context3DTextureFormat.html#COMPRESSED_ALPHA) places COMPRESSED_ALPHA at FP11.4/AIR 3.4 (R23), not FP11.0/SWF13; keep the baseline guest gate unchanged.
 
 [ETC1 test](../tests/graphics_atf_etc_fixture.inc): exact colors for all tables, split modes, cube, 1×1, whole-representation selection and rollback on invalid late mip. [Independent Mesa test](../tests/graphics_atf_etc_mesa.py) compares 32 opaque and 32 dual-plane pixels with GL_OES_compressed_ETC1_RGB8_texture. On Linux with Python 3 and Mesa EGL/GLES2 run:
 
@@ -43,6 +43,20 @@ python3 flashVM/tests/graphics_atf_etc_mesa.py
 ```
 
 [Dual ETC1 tests](../tests/graphics_atf_etc_alpha_fixture.inc) cover independent RGB and alpha plane order, red selection, two-block row, cube/mip clipping, incompatible tokens, exact cap and late rollback; [AGAL matching sampler](../tests/graphics_agal_texture_fixture.inc) reuses the same logical DXT5 texture after replacing BC3 with dual ETC1. Mesa llvmpipe: 64/64 exact pixels. Exit 77 means unavailable driver/extension; this is a software GL oracle, not FlashVM hardware backend integration.
+
+
+
+## PVRTC1 4bpp (legacy ATF)
+
+The [C90 decoder](../src/capi/graphics_atf_pvrtc.c) follows [Khronos Data Format §24.2](https://registry.khronos.org/DataFormat/specs/1.4/dataformat.1.4.html). Eight-byte LE words contain modulation and two RGB5/A4 endpoints. Reflected Morton addressing admits rectangular power-of-two dimensions; interpolate four neighboring words with integer arithmetic, standard modulation and punch-through. Tag 3 forces opaque alpha; tag 5 retains PVRTC alpha. The legacy profile wraps at padded dimensions of at least 8×8 and clips to the logical mip, matching PowerVR SDK. Modern padding interpretation can differ when padding endpoints differ. No extra image allocation or scratch-cap change. PVRTC1 2bpp/PVRTC2 are not admitted.
+
+[Native fixture](../tests/graphics_atf_pvrtc_fixture.inc) checks selectors, RGB/A, rectangular Morton, mip tail, cube, DXT/ETC1/PVRTC precedence, truncation and rollback. [Optional SDK comparison](../tests/graphics_atf_pvrtc_oracle.cpp) matched 387096 RGBA pixels byte-for-byte, all power-of-two dimension pairs 1…64, 12 seeds and both tags. Independent oracle: unmodified PowerVR SDK [commit eadb2b7](https://github.com/powervr-graphics/Native_SDK/tree/eadb2b7a7a5fc2432ead5ee64c6155e11764370c/framework/PVRCore/texture), development-only; not a dependency or bundled source. Build the comparison (Linux LE, PVRTDecompress.cpp/.h from that SDK directory in /tmp/pvr):
+
+```sh
+gcc -std=c90 -IflashVM/include -c flashVM/src/capi/graphics_atf_pvrtc.c -o /tmp/pvrtc.o
+g++ -std=c++14 -IflashVM/include -I/tmp/pvr flashVM/tests/graphics_atf_pvrtc_oracle.cpp     /tmp/pvr/PVRTDecompress.cpp /tmp/pvrtc.o -o /tmp/pvrtc-oracle
+/tmp/pvrtc-oracle
+```
 
 <!-- source-links:start -->
 ## Исходники / Source declarations

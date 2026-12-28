@@ -11,4 +11,6 @@ cmake --build . --target flashvm_tests_avm2_stage3d_atf
 ctest -V -R '^flashvm_tests_avm2_stage3d_atf$'
 ```
 
-Expected [trace](Stage3DAtfMovie.trace.txt). ASC and CMake are unavailable on this host; SWF execution is unverified. Native C90 path passed. Guest raw ATF tag 3 (DXT1/ETC1) only; DXT5 native, GPU/async unimplemented.
+Expected [trace](Stage3DAtfMovie.trace.txt). ASC and CMake are unavailable on this host; SWF execution is unverified. Native C90 path passed. Guest raw ATF tag 3 (DXT1/ETC1/PVRTC1) only; DXT5 native, GPU/async unimplemented.
+
+Third frame uses a PVRTC-only 1×1 blue texture RGBA(0,0,255,255); runner checks present_id=3 and both PVRTC ByteArray positions/endian.
