@@ -240,6 +240,20 @@ recvdesktopinput(desktop: ref DesktopState): (ref Uibridge->Message, ref PairedI
         sample := <-desktop.debuganswers =>
             desktop.debugbusy = 0;
             desktop.debugrebuilding = 0;
+            if (sample.id == Idetools->DebugWatchPage && desktop.snapshotmode == "paired-as3" &&
+                desktop.localdebug != nil && desktop.debugattached && sample.status == Idedebug->Ok &&
+                sample.watch != nil && sample.watch.page != nil &&
+                desktop.debuganswer == nil && desktop.debugqueued == 0 && desktop.debugcount == 0 &&
+                stroke == nil && !desktop.pointing && !desktop.drawing && !desktop.modal && !desktop.closing &&
+                desktop.publishedticket == desktop.view.ticket) {
+                # EN: The copied array page extends the displayed Watch without a layout publication.
+                # RU: Копия страницы массива дополняет открытый Watch без публикации раскладки.
+                watchslot := desktop.debugpanes[WatchPanel];
+                if (watchslot != 0 && windows[watchslot - 1] != nil && shown[watchslot - 1].kind == desktop.panes->Debugger) {
+                    debugwatch(codec, desktop.output, watchslot, 0, 0, 0, sample.watch);
+                    continue;
+                }
+            }
             ending := sample.id == Idetools->DebugStop || sample.id == Idetools->DebugRestart;
             if (ending && !sample.attached && desktop.localdebug != nil) {
                 desktop.debugattached = 0;
