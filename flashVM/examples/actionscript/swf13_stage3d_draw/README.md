@@ -49,3 +49,7 @@ The seventh event selects a separate 4×4 target and clears depth to 0.75 and st
 Also in event six, [BitmapData capture](../../../doc/AVM2_CONTEXT3D_DRAW_TO_BITMAP_DATA.md) from the 2×2 render target into 1×1 must be green; null and disposed BitmapData reject. After drawing into back, a 3×3 opaque bitmap capture must preserve original color 0x123456 outside the 2×2 extent. Only then present.
 
 The host also checks [front composition](../../../doc/FVM_STAGE3D_COMPOSITE.md): AS3 changes x/y and visible. The oracle compares unit/double scale, negative x, hiding, padding and while a separate texture target is selected.
+
+## Independent planes and host transparency
+
+The same SWF has a two-plane host scenario. The lower plane queues two events and presents blue; the upper queues two events and presents translucent red at x=1. The host checks round-robin service, separate devices, opaque and source-over exact RGBA pixels, padding and independent readback. It then shrinks to one, restores two, collects GC and verifies stale-call rejection, cancellation and a new green plane. Zero planes preserve the background. The same runner executes this scenario in both engines; the Stage3D multi-plane line reports native/fallback. [C90 host configuration](../../../doc/FVM_STAGE3D_CONFIGURE.md).

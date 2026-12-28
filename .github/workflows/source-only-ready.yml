@@ -1,7 +1,7 @@
 # Copyright (c) 2026 bhgv
 # EN: Verify R14/R15 native programs and prior graphics/AVM2 regressions on x86-64 and ARM64.
 # RU: Проверить программы R14/R15 и прежние регрессии графики/AVM2 на x86-64 и ARM64.
-name: R18 Stage3D front composite candidate
+name: R18 multi-plane Stage3D candidate
 on:
     push:
         branches: [source-only-v02572-prep]
@@ -25,11 +25,11 @@ jobs:
               id: candidate
               run: |
                   set -eu
-                  base=00e55e99975ba43696b700be5b9ec6cc65a2150c
+                  base=03517a4ceec8a9c063affd81fcb378615f473811
                   git fetch --no-tags --depth=1 https://github.com/bhgv/flashVM.git "$base"
                   git rm .github/workflows/source-only-ready.yml
                   git diff --cached "$base" --check
-                  test "$(cat flashVM/VERSION.txt)" = 0.2714
+                  test "$(cat flashVM/VERSION.txt)" = 0.2715
                   python3 tools/test_source_only.py
                   python3 tools/check_source_only.py
                   if ! python3 flashVM/scripts/link_documentation_sources.py --check; then
@@ -38,7 +38,7 @@ jobs:
                       git diff -- flashVM/doc flashVM/examples flashVM/README.md flashVM/README.ru.md
                       exit 1
                   fi
-                  test "$(git write-tree)" = d958175b4ac9e13b75198312c1f963a8d89121b0
+                  test "$(git write-tree)" = 1fdcef46c2a0f7bfbf331032c55f3cc4db51cdbb
                   echo "tree=$(git write-tree)" >> "$GITHUB_OUTPUT"
                   sudo apt-get update
                   sudo apt-get install -y build-essential python3-fonttools python3-pil default-jre-headless ninja-build liblzma-dev libegl1 libgl1 libgles2 libgl1-mesa-dri
@@ -177,6 +177,8 @@ jobs:
                   ./flashvm_examples_embedding_graphics_draw_main | grep -Fx 'RTT scoped attachment: PASS'
                   grep -F 'GraphicsRenderTarget active color snapshot, clipping, alpha and front isolation: PASS' "$RUNNER_TEMP/native-tests.log"
                   ./flashvm_examples_embedding_graphics_draw_main | grep -Fx 'RTT active color snapshot: PASS'
+                  test "$(grep -Ec 'Stage3D multi-plane engine 1: PASS native=0 fallback=0' "$RUNNER_TEMP/native-tests.log")" = 2
+                  test "$(grep -Ec 'Stage3D multi-plane engine 2: PASS native=[1-9][0-9]* fallback=0' "$RUNNER_TEMP/native-tests.log")" = 2
                   grep -F 'Stage3D composition front, placement, visibility, padding and rollback: PASS' "$RUNNER_TEMP/native-tests.log"
                   grep -F 'PASS StageVideo affine composition, alpha, depth, clipping, display order, pan/zoom and atomic rejection' "$RUNNER_TEMP/native-tests.log"
                   grep -F 'PASS StageVideo shared ScreenVideo and Camera planes, owner redraw, GC, stale revisions, clear and replacement' "$RUNNER_TEMP/native-tests.log"

@@ -10,7 +10,8 @@
 ## Architecture
 
 Stage3D introduces a presentation plane distinct from the ordinary display list.
-This first R13 slice provides one portable CPU plane on the active main Stage.
+R13–R18 provide zero to four portable CPU planes on the active main Stage.
+An embedding context defaults to one; the desktop selects four.
 The plane and its Context3D are managed native values. The VM keeps their
 identities through GC; the Context3D owns an actual graphics device, not a
 synthetic driver string. Both the interpreter and native JIT invoke the same
@@ -25,11 +26,11 @@ are introduced.
 
 | Name | Contract |
 | --- | --- |
-| `Stage.stage3Ds:Vector.<Stage3D>` | Fresh fixed vector containing the same active plane at index 0. No direct construction of a native plane. |
+| `Stage.stage3Ds:Vector.<Stage3D>` | Fresh fixed vector of host-configured length, with stable handles for surviving indices. No direct construction of a native plane. |
 | `Stage3D.context3D:Context3D` | Read-only; null until creation and after disposal. |
 | `Stage3D.x, y:Number` | Mutable placement in Stage pixels; starts at 0. Used by the host compositor for the presented layer. |
 | `Stage3D.visible:Boolean` | Initially true; stored independently of context and rendering. |
-| `Stage3D.requestContext3D(mode:String = "auto"):void` | Queue an owner request; auto and software select CPU; unknown mode raises ArgumentError. Every accepted request has its own completion boundary; the pending queue is bounded to 1024. |
+| `Stage3D.requestContext3D(mode:String = "auto"):void` | Queue an owner request; auto and software select CPU; unknown mode raises ArgumentError. Every accepted request has its own completion boundary; each plane's pending queue is bounded to 1024. One request per render boundary, round-robin across planes. |
 | `Context3DRenderMode.AUTO, SOFTWARE` | Read-only strings auto and software. |
 | `Event.CONTEXT3D_CREATE` | String context3DCreate, delivered on the plane after a context exists. |
 | `ErrorEvent.ERROR` | Delivered on the plane on device-creation failure. |
@@ -58,7 +59,7 @@ are introduced.
 
 ## Current boundaries
 
-The one-plane limit and CPU backend are explicit portable FlashVM decisions,
+The four-plane limit and CPU backend are explicit portable FlashVM decisions,
 not a claim of Adobe desktop GPU equivalence. AGAL triangle drawing with optional D24S8, depth and [stencil](AVM2_CONTEXT3D_STENCIL.md) is available. [Shader texture sampling](GRAPHICS_AGAL_TEXTURE.md) is available in the CPU reference. [Reference AS3 targets](AVM2_CONTEXT3D_SET_RENDER_TO_TEXTURE.md) support 2D and cube faces, temporary D24S8 and a first-clear gate. No automatic LOD, hardware driver or physical GPU verification here. [Stage layer composition](FVM_STAGE3D_COMPOSITE.md) reads front above video and below the 2D display list.
 Other historical profiles and later profile arguments remain in their roadmap
 stages. The new host readback is a FlashVM extension, not an Adobe API.
@@ -76,7 +77,11 @@ The logical budget is per device, not process RSS.
 
 [drawToBitmapData](AVM2_CONTEXT3D_DRAW_TO_BITMAP_DATA.md) captures the active surface without presenting.
 
-See the [C composition API](FVM_STAGE3D_COMPOSITE.md) for visibility, placement, stage-to-raster view and clipping. One software plane; native GPU/multiple planes and physical host validation remain open.
+See the [C composition API](FVM_STAGE3D_COMPOSITE.md) for visibility, placement, stage-to-raster view and clipping. Up to four independent software planes; native GPU and physical host validation remain open.
+
+## Multiple planes and hosting
+
+[Configure count and alpha](FVM_STAGE3D_CONFIGURE.md) before SWF load or between frames. Each admitted index has an independent Context3D and its own 32 MiB logical budget. Shrinking drops native resources and cancels pending requests for removed contexts; old handles never revive on growth. Surviving indices retain identity. FlashVM paints lower to higher index with an opaque viewport by default. A standalone application can choose source-over without changing guest ARGB/RGBA rendering or readback. [AIR SDK Stage3D](https://airsdk.dev/reference/actionscript/3.0/flash/display/Stage3D.html) describes historical opacity and the separate layer above StageVideo; exact index order and GPU parity need Adobe comparison.
 
 <!-- source-links:start -->
 ## Исходники / Source declarations

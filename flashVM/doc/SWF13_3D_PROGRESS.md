@@ -4,6 +4,10 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2715 — R18 · Independent Stage3D planes and alpha policy
+
+[Host policy](FVM_STAGE3D_CONFIGURE.md): zero to four independent CPU devices, round-robin requests, stable GC handles, index retirement and recreation, all plane snapshots before frame writes. Opaque viewport by default; standalone source-over opt-in, readback alpha unchanged. Two-plane exact-overlap SWF13 fixture in both engines; physical GPU, exact Adobe order and platforms remain open. v0.2714 acceptance (CI 52213563001): 33/33 on x86-64 and ARM64, SDL2/AGG desktop built and AGG test 1/1 on both CPUs, JIT 67 native/0 fallback.
+
 ## 0.2714 — R18 · Compose the Stage3D plane into the host frame
 
 [Composition](FVM_STAGE3D_COMPOSITE.md): shared rectangle plan, affine clipping and source-over with StageVideo; front-only snapshot, AS3 visibility/position; desktop path between video and 2D. SWF regression checks placement, scale, negative coordinates, hiding, padding, invalid matrix and selected target isolation. One CPU plane, no hardware GPU. v0.2713 CI 52210196139: both architectures 31/31, JIT 67 native, fallback=0.

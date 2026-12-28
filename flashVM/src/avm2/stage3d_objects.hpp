@@ -112,6 +112,11 @@ FVM_Result call_stage3d(FVM_Object &handle, GlobalNative id, const FVM_Value &na
  * allocation or guest code. False leaves outputs unchanged.
  * RU: Прочитать положение/видимость живой плоскости Stage без выделений
  * и кода гостя. При false результаты неизменны. */
-bool stage3d_placement(FVM_Context *context, double &x, double &y, bool &visible);
+bool stage3d_placement(FVM_Context *context, unsigned int index, double &x, double &y, bool &visible);
+
+
+/* [GC:] EN: Retire cached handles from first inclusive to the old plane count.
+ * RU: Удалить кэшированные обёртки от first включительно до прежнего числа. */
+void retire_stage3d_from(FVM_Context *context, unsigned int first);
 }
 #endif

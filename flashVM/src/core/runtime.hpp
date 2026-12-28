@@ -39,7 +39,7 @@
 #include "../details/string.hpp"
 #include "../details/vector.hpp"
 #include "xml_settings.hpp"
-#include "stage_video.hpp"
+#include "stage_planes.hpp"
 
 struct FVM_AudioStopBinding; /* Native stop-control registrations have no managed values. */
 struct FVM_FontSource;
@@ -652,6 +652,7 @@ struct FVM_Context
     FVM_Object *avm1_microphone;    /* [GC:] Explicitly pinned host Microphone, null when unbound. */
     unsigned long microphone_enhanced_sequence; /* Owner request tickets / Номера запросов. */
     class FVM_VideoReadScope *video_read_scope; /* Borrowed while script extraction runs on the owner. */
+    FVM_Stage3DHostState stage3d_host; /* EN: Owner plane policy, no GC edges / RU: Политика слоёв без GC-ссылок. */
 };
 
 /* Allocate a process-local shared resource identity under the registry lock. */

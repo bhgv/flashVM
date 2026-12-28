@@ -23,6 +23,7 @@ struct PlaneDraw
     unsigned int source_width;           /* Source columns / Столбцы источника. */
     unsigned int source_height;          /* Source rows / Строки источника. */
     bool active;                         /* Nonempty covered bounds / Непустая область. */
+    bool opaque;                         /* Ignore sampled alpha / Игнорировать alpha. */
     FVM_StageVideoPlacement position;     /* Logical rectangle / Положение. */
     double crop_x;                       /* Normalized first source column / Начало crop X. */
     double crop_y;                       /* Normalized first source row / Начало crop Y. */
@@ -168,6 +169,7 @@ FVM_Result plan_plane(const FVM_StageVideoHost &host, unsigned int index, const 
     {
         return result;
     }
+    plan.opaque = false;
     plan.pixels = source.pixels;
     plan.source_width = source.width;
     plan.source_height = source.height;
@@ -212,7 +214,20 @@ void paint_plane(const PlaneDraw &plan, const FVM_Affine &inverse, FVM_RasterSur
                 const unsigned int u = sample_index(sx, p.x, p.width, plan.crop_x, plan.span_x, plan.source_width);
                 const unsigned int v = sample_index(sy, p.y, p.height, plan.crop_y, plan.span_y, plan.source_height);
                 const size_t offset = (static_cast<size_t>(v) * plan.source_width + u) * 4U;
-                fvm_raster_over_pixel(pixel, plan.pixels + offset);
+                const unsigned char *source = plan.pixels + offset;
+                if (plan.opaque)
+                {
+                    /* EN: Historical Stage3D rectangles occlude the layers behind them.
+                     * RU: Исторические прямоугольники Stage3D закрывают задние слои. */
+                    pixel[0] = source[0];
+                    pixel[1] = source[1];
+                    pixel[2] = source[2];
+                    pixel[3] = 255;
+                }
+                else
+                {
+                    fvm_raster_over_pixel(pixel, source);
+                }
             }
         }
     }
@@ -268,6 +283,70 @@ extern "C" FVM_Result fvm_stage_video_composite(FVM_Context *context, FVM_Raster
 }
 
 
+namespace
+{
+
+
+/* EN: Preflight and snapshot one selected front. Caller owns snapshot on
+ * success or failure; all destination writes wait until every plane succeeds.
+ * RU: Проверить и снять один front. Снимком владеет вызывающий при успехе
+ * и отказе; записи назначения только после успеха всех слоёв. */
+FVM_Result plan_stage3d(FVM_Context *context, unsigned int index, int alpha,
+    const FVM_Affine &view, const FVM_RasterSurface &dst, PlaneDraw &plan,
+    unsigned char *&snapshot)
+{
+    plan.active = false;
+    FVM_GraphicsDeviceInfo info;
+    info.struct_size = sizeof(info);
+    FVM_Result result = fvm_stage3d_info(context, index, &info);
+    if (result == FVM_NOT_FOUND)
+    {
+        return FVM_OK;
+    }
+    if (result != FVM_OK || info.lost || !info.width || !info.height || !info.present_id)
+    {
+        return result;
+    }
+    bool visible = false;
+    FVM_StageVideoPlacement position;
+    if (!fvm_avm2::stage3d_placement(context, index, position.x, position.y, visible) ||
+        !visible || !finite_number(position.x) || !finite_number(position.y))
+    {
+        return FVM_OK;
+    }
+    position.width = info.width;
+    position.height = info.height;
+    position.depth = static_cast<int>(index);
+    result = plan_geometry(position, view, dst, plan);
+    if (result != FVM_OK || !plan.active)
+    {
+        return result;
+    }
+    /* EN: Read only front into bounded scratch before touching the raster.
+     * RU: Читать только front в ограниченный scratch, до записи в растр. */
+    const size_t bytes = static_cast<size_t>(info.width) * info.height * 4U;
+    snapshot = static_cast<unsigned char *>(std::malloc(bytes));
+    if (!snapshot)
+    {
+        return FVM_OUT_OF_MEMORY;
+    }
+    result = fvm_stage3d_readback(context, index, snapshot, bytes);
+    if (result == FVM_OK)
+    {
+        plan.opaque = alpha == 0;
+        plan.pixels = snapshot;
+        plan.source_width = info.width;
+        plan.source_height = info.height;
+        plan.crop_x = 0;
+        plan.crop_y = 0;
+        plan.span_x = 1;
+        plan.span_y = 1;
+    }
+    return result;
+}
+}
+
+
 /* EN/RU: See flashvm/stage3d.h. / См. flashvm/stage3d.h. */
 extern "C" FVM_Result fvm_stage3d_composite(FVM_Context *context, FVM_RasterSurface *dst,
     const FVM_Affine *view)
@@ -281,53 +360,34 @@ extern "C" FVM_Result fvm_stage3d_composite(FVM_Context *context, FVM_RasterSurf
     {
         return FVM_INVALID_ARGUMENT;
     }
-    FVM_GraphicsDeviceInfo info;
-    info.struct_size = sizeof(info);
-    FVM_Result result = fvm_stage3d_info(context, 0, &info);
-    if (result == FVM_NOT_FOUND)
-    {
-        return FVM_OK;
-    }
-    if (result != FVM_OK || info.lost || !info.width || !info.height || !info.present_id)
+    unsigned int count = 0;
+    int alpha = 0;
+    FVM_Result result = fvm_stage3d_get_config(context, &count, &alpha);
+    if (result != FVM_OK)
     {
         return result;
     }
-    bool visible = false;
-    FVM_StageVideoPlacement p;
-    if (!fvm_avm2::stage3d_placement(context, p.x, p.y, visible) ||
-        !visible || !finite_number(p.x) || !finite_number(p.y))
+    PlaneDraw plans[FVM_STAGE3D_MAX_PLANES];
+    unsigned char *snapshots[FVM_STAGE3D_MAX_PLANES] = {0};
+    for (unsigned int index = 0; index < count && result == FVM_OK; ++index)
     {
-        return FVM_OK;
+        result = plan_stage3d(context, index, alpha, *view, *dst, plans[index], snapshots[index]);
     }
-    p.width = info.width;
-    p.height = info.height;
-    p.depth = 0;
-    PlaneDraw plan;
-    result = plan_geometry(p, *view, *dst, plan);
-    if (result != FVM_OK || !plan.active)
-    {
-        return result;
-    }
-    /* EN: Read only front into bounded scratch before touching the raster.
-     * RU: Читать только front в ограниченный scratch, до записи в растр. */
-    const size_t bytes = static_cast<size_t>(info.width) * info.height * 4U;
-    unsigned char *snapshot = static_cast<unsigned char *>(std::malloc(bytes));
-    if (!snapshot)
-    {
-        return FVM_OUT_OF_MEMORY;
-    }
-    result = fvm_stage3d_readback(context, 0, snapshot, bytes);
     if (result == FVM_OK)
     {
-        plan.pixels = snapshot;
-        plan.source_width = info.width;
-        plan.source_height = info.height;
-        plan.crop_x = 0;
-        plan.crop_y = 0;
-        plan.span_x = 1;
-        plan.span_y = 1;
-        paint_plane(plan, inverse, *dst);
+        /* EN: FlashVM draws increasing index, with larger indices in front.
+         * RU: FlashVM рисует по возрастанию индекса; большие номера спереди. */
+        for (unsigned int index = 0; index < count; ++index)
+        {
+            if (plans[index].active)
+            {
+                paint_plane(plans[index], inverse, *dst);
+            }
+        }
     }
-    std::free(snapshot);
+    for (unsigned int index = 0; index < count; ++index)
+    {
+        std::free(snapshots[index]);
+    }
     return result;
 }

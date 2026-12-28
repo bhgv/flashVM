@@ -63,6 +63,12 @@
     {
         goto cleanup;
     }
+    /* EN: Desktop exposes four lazy CPU Stage3D slots; no GPU is implied.
+     * RU: Desktop предоставляет четыре ленивых CPU-слота Stage3D, без GPU. */
+    if (!checked(fvm_stage3d_configure(context, FVM_STAGE3D_MAX_PLANES, 0), "CPU Stage3D planes", path))
+    {
+        goto cleanup;
+    }
     if (!checked(fvm_load_memory(context, bytes, length), "SWF load", path))
     {
         goto cleanup;

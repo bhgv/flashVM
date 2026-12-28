@@ -31,12 +31,27 @@ package
         private var plane:Stage3D; // Stage owner / Владелец Stage.
         private var indices:IndexBuffer3D; // Retained across events / Между событиями.
         private var calls:int = 0; // Owner boundaries / Границы владельца.
+        private var second:Stage3D; // Higher layer / Верхний слой.
+        private var oldSecond:Context3D; // Retired wrapper / Старая обёртка.
+        private var secondCalls:int = 0; // Second-layer events / События второго слоя.
 
         public function Stage3DDrawMovie()
         {
             super();
             stop();
             plane = stage.stage3Ds[0];
+            if (stage.stage3Ds.length == 2) // Dedicated two-plane host fixture / Два тестовых слоя.
+            {
+                second = stage.stage3Ds[1]; // Independent identity / Отдельная идентичность.
+                plane.addEventListener(Event.CONTEXT3D_CREATE, multiZero); // Lower plane / Нижний слой.
+                second.addEventListener(Event.CONTEXT3D_CREATE, multiOne); // Upper plane / Верхний слой.
+                plane.requestContext3D(); // Round-robin first / Первая очередь.
+                plane.requestContext3D(); // Must not starve second / Не блокирует второй.
+                second.requestContext3D(); // Another pending plane / Второй ожидающий слой.
+                second.requestContext3D(); // Retire this request / Удалить этот запрос.
+                trace("planes pending", stage.stage3Ds.length, plane !== second); // Oracle / Эталон.
+                return; // Separate multi-plane scenario / Отдельный сценарий.
+            }
             plane.addEventListener(Event.CONTEXT3D_CREATE, ready);
             plane.requestContext3D(Context3DRenderMode.SOFTWARE);
             plane.requestContext3D();
@@ -419,6 +434,63 @@ package
                 targetAfterGC(ctx);
                 trace("rtt-gc");
             }
+        }
+
+
+        // EN: Lower layer presents opaque blue, then verifies host shrink/growth.
+        // RU: Нижний слой выводит синий, затем проверяет уменьшение/рост.
+        private function multiZero(event:Event):void
+        {
+            calls++; // Render boundary / Граница вывода.
+            if (calls == 1) // First lower-layer context / Первый контекст.
+            {
+                plane.context3D.configureBackBuffer(2, 2, 0, false); // Own surface / Своя поверхность.
+                plane.context3D.clear(0, 0, 1, 1); // Blue / Синий.
+                plane.context3D.present(); // Publish lower plane / Показать нижний.
+                trace("plane zero"); // First event / Первое событие.
+                return; // Host tests pixels / Хост проверяет пиксели.
+            }
+            if (second.context3D != null || stage.stage3Ds[1] === second) // Retired identity / Устарела.
+            {
+                throw new Error("old Stage3D still live"); // Fail / Ошибка.
+            }
+            var rejected:int = 0; // Count stale calls / Счётчик устаревших вызовов.
+            try // Retired handle / Старая обёртка.
+            {
+                second.requestContext3D(); // Must reject / Должен быть отказ.
+            }
+            catch (error:Error)
+            {
+                rejected++; // Rejected / Отклонён.
+            }
+            try // Retired context / Старый контекст.
+            {
+                oldSecond.clear(1, 0, 1, 1); // Must not affect lower layer / Не менять нижний.
+            }
+            catch (error:Error)
+            {
+                rejected++; // Rejected / Отклонён.
+            }
+            second = stage.stage3Ds[1]; // New identity / Новая идентичность.
+            second.addEventListener(Event.CONTEXT3D_CREATE, multiOne); // New event / Новое событие.
+            second.requestContext3D(); // Recreate / Создать заново.
+            trace("planes retired", rejected); // Both stale calls / Оба старых вызова.
+        }
+
+
+        // EN: Upper layer presents translucent red, then a new opaque green surface.
+        // RU: Верхний слой выводит полупрозрачный красный, затем новый зелёный.
+        private function multiOne(event:Event):void
+        {
+            secondCalls++; // Distinguish original and recreated / Различить контексты.
+            var ctx:Context3D = second.context3D; // Exact owner / Точный владелец.
+            second.x = 1; // Partial overlap / Частичное пересечение.
+            ctx.configureBackBuffer(2, 2, 0, false); // Independent buffer / Независимый буфер.
+            ctx.clear(secondCalls == 1 ? 1 : 0, secondCalls == 1 ? 0 : 1, 0,
+                      secondCalls == 1 ? 0.5 : 1); // Straight RGBA / Прямой RGBA.
+            ctx.present(); // Front snapshot / Front-снимок.
+            oldSecond = ctx; // Retain original for stale-call test / Удержать для теста.
+            trace("plane one", secondCalls); // Event order / Порядок событий.
         }
     }
 }
