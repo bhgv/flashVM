@@ -429,6 +429,7 @@ package desktop {
             this.confirmSaved();
             marks.update(field.text);
             gutter.visible = true;
+            pane.sourceGutter = gutter;
             gutter.slot = pane.slot;
             return gutter.paint(pane, field, marks, points, width);
         }

@@ -22,11 +22,12 @@ static void gate(const char *path)
 
 /* EN: Send a fractional SDL wheel sample with no integer detents.
  * RU: Передать дробный отсчёт колеса SDL без целых делений. */
-static void wheel(int x, int y, float delta)
+static void wheel(int x, int y, float horizontal, float vertical)
 {
     SDL_Event event = {0};
     event.type = SDL_MOUSEWHEEL;
-    event.wheel.preciseY = delta;
+    event.wheel.preciseX = horizontal;
+    event.wheel.preciseY = vertical;
     event.wheel.mouseX = x;
     event.wheel.mouseY = y;
     post(&event);
@@ -47,21 +48,13 @@ static void shift(Uint32 edge)
 }
 
 
-/* EN: Replay separate half-detent samples at a point inside the source body.
- * RU: Воспроизвести отдельные отсчёты по полделения внутри области исходника. */
-static void source_scroll(int horizontal)
+/* EN: Every sample is smaller than one normalized line.
+ * RU: Каждый отсчёт меньше одной строки после нормализации. */
+static void source_scroll(float horizontal, float vertical, unsigned count)
 {
-    if (horizontal)
+    while (count--)
     {
-        shift(SDL_KEYDOWN);
-    }
-    for (int sample = 0; sample < 12; ++sample)
-    {
-        wheel(345, 95, -0.5f);
-    }
-    if (horizontal)
-    {
-        shift(SDL_KEYUP);
+        wheel(345, 95, horizontal, vertical);
     }
 }
 
@@ -89,7 +82,18 @@ static Uint32 SDLCALL start_scroll(Uint32 delay, void *unused)
     {
         return delay;
     }
-    source_scroll(0);
+    if (getenv("FVM_REPLAY_GROUPED_TEXT_SCROLL"))
+    {
+        gate("mdi-wheel-sent");
+        for (unsigned sample = 0; sample < 32; ++sample)
+        {
+            wheel(440, 126, -0.125f, -0.125f);
+        }
+    }
+    else
+    {
+        source_scroll(0, -0.125f, 32);
+    }
     return 0;
 }
 
@@ -113,9 +117,9 @@ static Uint32 SDLCALL finish_scroll(Uint32 delay, void *window_id)
 
 /* EN: Sample the left edge of the painted source viewport, excluding the caret.
  * RU: Снять отсчёт с левого края области исходника за пределами курсора. */
-static unsigned body(SDL_Renderer *renderer)
+static unsigned body(SDL_Renderer *renderer, int x, int y)
 {
-    const SDL_Rect region = {314, 35, 44, 32};
+    const SDL_Rect region = {x, y, 44, 32};
     unsigned char pixels[44 * 32 * 3];
     unsigned hash = 0;
     if (SDL_RenderReadPixels(renderer, &region, SDL_PIXELFORMAT_RGB24, pixels, 44 * 3) != 0)
@@ -145,13 +149,75 @@ static int vertical_thumb(SDL_Renderer *renderer)
 }
 
 
+/* EN: Find the left edge of the horizontal thumb in the text viewport.
+ * RU: Найти левую границу горизонтального бегунка. */
+static int horizontal_thumb(SDL_Renderer *renderer)
+{
+    for (int x = 308; x < 450; ++x)
+    {
+        if (pixel(renderer, x, 244) == 0x86a0a8)
+        {
+            return x;
+        }
+    }
+    return 0;
+}
+
+
+/* EN: Put the same source in an MDI group and exercise its marked body.
+ * RU: Поместить тот же исходник в группу MDI и прокрутить отмеченное тело. */
+static void grouped_scroll(SDL_Renderer *renderer)
+{
+    static int phase;
+    static unsigned before;
+    static Uint32 window_id;
+    if (phase == 0 && vertical_thumb(renderer) == 34 && source_visible(renderer, 300, 23))
+    {
+        SDL_Event release = {0};
+        ++phase;
+        fputs("AS3 text scroll requested MDI grouping\n", stderr);
+        chord(SDLK_g, SDL_SCANCODE_G, KMOD_CTRL);
+        release.type = SDL_KEYUP;
+        release.key.state = SDL_RELEASED;
+        release.key.keysym.sym = SDLK_LCTRL;
+        release.key.keysym.scancode = SDL_SCANCODE_LCTRL;
+        post(&release);
+    }
+    else if (phase == 1 && pixel(renderer, 135, 39) == 0xb7d9e7)
+    {
+        ++phase;
+        before = body(renderer, 394, 116);
+        fputs("AS3 text scroll visible MDI group\n", stderr);
+        gate("table-ready");
+        if (!SDL_AddTimer(20, start_scroll, NULL))
+        {
+            exit(2);
+        }
+    }
+    else if (phase == 2 && !access("mdi-wheel-sent", F_OK) && body(renderer, 394, 116) != before)
+    {
+        ++phase;
+        puts("PASS AS3 grouped source scrolled with Dis paused");
+        fflush(stdout);
+        gate("table-shifted");
+        window_id = SDL_GetWindowID(SDL_RenderGetWindow(renderer));
+        if (!SDL_AddTimer(20, finish_scroll, &window_id))
+        {
+            exit(2);
+        }
+    }
+}
+
+
 /* EN: Check both axes, Escape rollback and release outside with the owner stopped.
  * RU: Проверить обе оси, отмену Escape и отпускание вне окна при остановленном владельце. */
 void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
 {
     static void (SDLCALL *present)(SDL_Renderer *);
     static int phase;
+    static int reported;
     static int scrolled;
+    static int across;
     static unsigned unscrolled_body;
     static unsigned vertical_body;
     static unsigned chrome;
@@ -159,6 +225,7 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
     const unsigned thumb = 0x86a0a8;
     const unsigned current_chrome = pixel(renderer, 444, 18);
     const int vertical = vertical_thumb(renderer);
+    const int horizontal = horizontal_thumb(renderer);
     if (!present)
     {
         void *symbol = dlsym(RTLD_NEXT, "SDL_RenderPresent");
@@ -168,6 +235,12 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
             exit(2);
         }
     }
+    if (getenv("FVM_REPLAY_GROUPED_TEXT_SCROLL"))
+    {
+        grouped_scroll(renderer);
+        present(renderer);
+        return;
+    }
     switch (phase)
     {
     case 0:
@@ -175,7 +248,7 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
         {
             ++phase;
             chrome = current_chrome;
-            unscrolled_body = body(renderer);
+            unscrolled_body = body(renderer, 314, 35);
             gate("table-ready");
             if (!SDL_AddTimer(20, start_scroll, NULL))
             {
@@ -184,22 +257,41 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
         }
         break;
     case 1:
-        if (vertical >= 60 && body(renderer) != unscrolled_body)
+        if (vertical >= 60 && body(renderer, 314, 35) != unscrolled_body)
         {
             ++phase;
             scrolled = vertical;
-            vertical_body = body(renderer);
-            source_scroll(1);
+            vertical_body = body(renderer, 314, 35);
+            source_scroll(-0.125f, 0, 12);
         }
         break;
     case 2:
-        if (vertical == scrolled && pixel(renderer, 308, 244) != thumb && body(renderer) != vertical_body)
+        if (vertical == scrolled && horizontal > 308 && body(renderer, 314, 35) != vertical_body)
+        {
+            ++phase;
+            across = horizontal;
+            source_scroll(0.125f, 0.125f, 8);
+        }
+        break;
+    case 3:
+        if (vertical < scrolled && horizontal >= 308 && horizontal < across)
+        {
+            ++phase;
+            across = horizontal;
+            scrolled = vertical;
+            shift(SDL_KEYDOWN);
+            source_scroll(0, -0.125f, 6);
+            shift(SDL_KEYUP);
+        }
+        break;
+    case 4:
+        if (vertical == scrolled && horizontal > across)
         {
             ++phase;
             button(SDL_MOUSEBUTTONDOWN, 456, 228);
         }
         break;
-    case 3:
+    case 5:
         if (vertical > scrolled + 45)
         {
             ++phase;
@@ -207,7 +299,7 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
             button(SDL_MOUSEBUTTONUP, 456, 228);
         }
         break;
-    case 4:
+    case 6:
         if (vertical == scrolled)
         {
             ++phase;
@@ -215,11 +307,11 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
             button(SDL_MOUSEBUTTONUP, 600, 450);
         }
         break;
-    case 5:
+    case 7:
         if (vertical > scrolled + 45 && current_chrome == chrome && pixel(renderer, 456, 237) == thumb)
         {
             ++phase;
-            puts("PASS AS3 source consumed fractional wheel vertically and with Shift horizontally, "
+            puts("PASS AS3 source consumed fractional wheel on both axes, diagonally and with Shift, "
                  "cancelled and released outside with Dis paused");
             fflush(stdout);
             gate("table-shifted");
@@ -230,6 +322,11 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
             }
         }
         break;
+    }
+    if (phase != reported)
+    {
+        reported = phase;
+        fprintf(stderr, "AS3 text scroll phase %d at %d,%d\n", phase, horizontal, vertical);
     }
     present(renderer);
 }

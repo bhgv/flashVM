@@ -97,7 +97,7 @@ static int present_async(FVM_PairedView *view, FVM_Context *context, FVM_Object 
     else if (!view->drag_pending)
     {
         /* A pending preview still borrows the old displayed recording. */
-        if (view->raster_pending && view->detached_scene && priority_tab_pending(view))
+        if (view->raster_pending && view->detached_scene && priority_editor_pending(view))
         {
             /* The marked pane is checked against the displayed base before submission.
              * If admitted, the queue drops the obsolete independent scene. */
@@ -133,7 +133,7 @@ static int present_async(FVM_PairedView *view, FVM_Context *context, FVM_Object 
                 *wait_ms = 0;
             }
             if (damage < 0 || (!damage && (revision != view->painted_revision ||
-                (view->tab_recover_scene && scene != view->displayed_scene)) &&
+                (view->editor_recover_scene && scene != view->displayed_scene)) &&
                 !submit_camera(view, context, root, revision, scene)))
             {
                 if (damage < 0)

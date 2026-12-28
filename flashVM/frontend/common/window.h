@@ -115,6 +115,14 @@ void fvm_desktop_window_host_input(FVM_DesktopWindow *, int enabled);
 void fvm_desktop_window_stage_shortcuts(FVM_DesktopWindow *view, int enabled, int handles_close);
 
 
+/* EN: Enable two-axis input for the paired Stage. A source hit may take the
+ * current precise sample once, with compatible queued samples at that point.
+ * RU: Подключить обе оси парной сцены. Редактор может один раз взять текущий
+ * точный отсчёт вместе с совместимыми отсчётами в той же точке. */
+void fvm_desktop_window_stage_wheel_axes(FVM_DesktopWindow *, int enabled);
+size_t fvm_desktop_window_source_wheel(FVM_DesktopWindow *, double *horizontal, double *vertical);
+
+
 /* EN: Copy/pop the oldest opted-in event matching kind (zero accepts any).
  * Return zero without changing the FIFO or out if the head does not match.
  * RU: Снять копию первого события, совпадающего с kind (ноль допускает любое).

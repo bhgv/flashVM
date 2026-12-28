@@ -1,7 +1,7 @@
 # Copyright (c) 2026 bhgv
 # EN: Verify R14/R15 native programs and prior graphics/AVM2 regressions on x86-64 and ARM64.
 # RU: Проверить программы R14/R15 и прежние регрессии графики/AVM2 на x86-64 и ARM64.
-name: R16 combined master blend, stencil and texture sampler
+name: R16 integrated stencil and texture sampler on latest master
 on:
     push:
         branches: [source-only-v02572-prep]
@@ -25,7 +25,7 @@ jobs:
               id: candidate
               run: |
                   set -eu
-                  base=6cd3b0c9c43e7793ca6d15a2a049124d3b21cfc3
+                  base=eaf921f4906cf80badbd332efcbc51ac9e32d80e
                   git fetch --no-tags --depth=1 https://github.com/bhgv/flashVM.git "$base"
                   git rm .github/workflows/source-only-ready.yml
                   git diff --cached "$base" --check
@@ -38,7 +38,7 @@ jobs:
                       git diff -- flashVM/doc flashVM/examples flashVM/README.md flashVM/README.ru.md
                       exit 1
                   fi
-                  test "$(git write-tree)" = 09cb9a12b9918151908391b55bc2269c01db410e
+                  test "$(git write-tree)" = baeb24c847aa0d6bbefd98f86eb2cb0fc81b56d9
                   echo "tree=$(git write-tree)" >> "$GITHUB_OUTPUT"
                   sudo apt-get update
                   sudo apt-get install -y build-essential python3-fonttools python3-pil default-jre-headless ninja-build liblzma-dev libegl1 libgl1 libgles2 libgl1-mesa-dri

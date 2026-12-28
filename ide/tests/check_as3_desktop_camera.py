@@ -224,6 +224,9 @@ def replay(out, work, mode, scenario, filename="Scene.svg", timeout=35, view="AS
         env["FVM_REPLAY_API_TUTORIAL_RU"] = "1"
     if scenario == "completion-resize":
         env["FVM_REPLAY_COMPLETION_RESIZE"] = "1"
+    if scenario == "text-scroll-mdi":
+        env["FVM_REPLAY_GROUPED_TEXT_SCROLL"] = "1"
+        (work / "mdi-wheel-sent").unlink(missing_ok=True)
     for marker in ("table-ready", "dis-paused", "table-shifted", "dis-resumed"):
         (work / marker).unlink(missing_ok=True)
     with subprocess.Popen(command, cwd=work, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
@@ -232,7 +235,7 @@ def replay(out, work, mode, scenario, filename="Scene.svg", timeout=35, view="AS
             shifted = paused_input(process, work, timeout=timeout)
         else:
             shifted = scenario in ("windows", "auxiliary", "chrome", "wide", "selection", "drawing", "source-gutter", "movie-source", "terminal-scroll", "source-flow", "completion-resize", "help-examples", "api-context", "course-links", "movieclip-lesson", "debug-session", "object-editor", "onion", "mixed-keys", "timing", "frame-source", "library-place", "image-import", "library-removal", "library-update") or paused_input(
-                process, work, settle=scenario in ("ink", "brush-modes", "brush-selection", "draft-nodes", "pen", "outline", "text-scroll"),
+                process, work, settle=scenario in ("ink", "brush-modes", "brush-selection", "draft-nodes", "pen", "outline", "text-scroll", "text-scroll-mdi"),
                 timeout=timeout if scenario in ("ink", "brush-modes", "brush-selection", "draft-nodes", "pen", "source-catalog") else 15)
         try:
             report, _ = process.communicate(timeout=timeout)
@@ -316,8 +319,10 @@ def replay(out, work, mode, scenario, filename="Scene.svg", timeout=35, view="AS
                     "PASS Debug Movie source gutter cleared the guest-confirmed breakpoint",
                     "PASS Debug Movie refused an unmapped line without drawing a breakpoint", expected[-1]]
     if scenario == "text-scroll":
-        expected = ["PASS AS3 source consumed fractional wheel vertically and with Shift horizontally, "
+        expected = ["PASS AS3 source consumed fractional wheel on both axes, diagonally and with Shift, "
                     "cancelled and released outside with Dis paused", expected[-1]]
+    if scenario == "text-scroll-mdi":
+        expected = ["PASS AS3 grouped source scrolled with Dis paused", expected[-1]]
     if scenario == "terminal-scroll":
         expected = ["PASS AS3 terminal kept scrollback and followed new output only from the end", expected[-1]]
     if scenario == "debug-session":
@@ -524,7 +529,19 @@ def replay(out, work, mode, scenario, filename="Scene.svg", timeout=35, view="AS
         if (work / filename).read_bytes() != VIEWPORT_SOURCE.encode() or any(
                 line.startswith("FVM_PAIRED_CAMERA move ") for line in lines):
             raise RuntimeError(f"{mode} text scroll changed the source file or moved the desktop")
-        print(f"PASS {mode} AS3 fine wheel and Shift-wheel over the source viewport with Dis paused", flush=True)
+        patches = [line.split()[1:] for line in lines if line.startswith("FVM_PAIRED_TEXT_VIEWPORT ")]
+        if len(patches) < 4 or any(int(top) < 30 or int(right) > 480 or int(bottom) > 265
+                                   for _, _, top, right, bottom in patches):
+            raise RuntimeError(f"{mode} did not keep wheel presentations inside the editor body\n{report}")
+        print(f"PASS {mode} AS3 two-axis fine wheel, Shift-wheel and bounded source redraw with Dis paused", flush=True)
+        return
+    if scenario == "text-scroll-mdi":
+        patches = [line.split()[1:] for line in lines if line.startswith("FVM_PAIRED_TEXT_VIEWPORT ")]
+        if (work / filename).read_bytes() != VIEWPORT_SOURCE.encode() or not shifted or not patches or any(
+                int(key) < 13 or int(top) < 80 or int(right) > 850 or int(bottom) > 410
+                for key, _, top, right, bottom in patches):
+            raise RuntimeError(f"{mode} did not present a bounded grouped text update\n{report}")
+        print(f"PASS {mode} AS3 grouped editor body scrolled with Dis paused", flush=True)
         return
     if scenario == "terminal-scroll":
         if (work / filename).read_bytes() != SCROLL_PROGRAM.encode():
@@ -721,7 +738,7 @@ def main():
     parser.add_argument("out", type=Path)
     parser.add_argument("--timeout", type=int, default=35, help="Seconds to finish after the replay begins")
     parser.add_argument("--scenario", choices=("camera", "windows", "auxiliary", "chrome", "wide", "scene", "ink", "brush-modes", "brush-selection", "draft-nodes", "pen", "selection", "drawing", "outline", "source-gutter", "movie-source",
-                                              "text-scroll", "terminal-scroll", "source-flow", "completion-resize", "source-catalog", "help-examples", "api-context", "course-links", "movieclip-lesson", "debug-session", "object-editor", "onion", "mixed-keys", "timing", "frame-source", "library-place", "image-import", "library-removal", "library-update"),
+                                              "text-scroll", "text-scroll-mdi", "terminal-scroll", "source-flow", "completion-resize", "source-catalog", "help-examples", "api-context", "course-links", "movieclip-lesson", "debug-session", "object-editor", "onion", "mixed-keys", "timing", "frame-source", "library-place", "image-import", "library-removal", "library-update"),
                         default="camera")
     parser.add_argument("--object-console", action="store_true", help="run the bound AS2 console regression")
     parser.add_argument("--object-canvas", action="store_true", help="check the bound editor title and fresh artwork")
@@ -739,7 +756,7 @@ def main():
         if args.brush_history:
             brush_replay = (brush_history_movie(args.out.resolve(), work, args.brush_history), args.brush_history)
         flags = shlex.split(subprocess.check_output(["sdl2-config", "--cflags"], text=True))
-        driver = "source-flow" if args.scenario == "completion-resize" else args.scenario
+        driver = {"completion-resize": "source-flow", "text-scroll-mdi": "text-scroll"}.get(args.scenario, args.scenario)
         source = Path(__file__).with_name(f"paired-sdl-as3-{driver}.c")
         subprocess.run(["cc", "-std=c99", "-shared", "-fPIC", *flags, source, "-o", work / "camera.so", "-ldl"],
                        check=True)
@@ -763,7 +780,7 @@ def main():
             elif args.scenario == "movie-source":
                 (work / "DebugSource.as3").write_text(MOVIE_SOURCE, encoding="utf-8")
                 replay(args.out.resolve(), work, mode, args.scenario, "DebugSource.as3", args.timeout)
-            elif args.scenario == "text-scroll":
+            elif args.scenario in ("text-scroll", "text-scroll-mdi"):
                 (work / "Viewport.as3").write_text(VIEWPORT_SOURCE, encoding="utf-8")
                 replay(args.out.resolve(), work, mode, args.scenario, "Viewport.as3", args.timeout)
             elif args.scenario == "terminal-scroll":

@@ -22,6 +22,9 @@ package desktop {
         private var active:Boolean; // EN/RU: Current focus style / текущий стиль фокуса.
         private var sourceReserve:Number = 0; // EN/RU: Width reserved for the outline / ширина структуры.
         private var sourceField:* = null; // EN/RU: Retained editor field / сохранённое поле редактора.
+        public var sourceGutter:* = null; // EN/RU: Retained line gutter / сохранённая колонка строк.
+        private var wheelX:Number = 0; // EN/RU: Fractional horizontal pixels / дробные пиксели по горизонтали.
+        private var wheelY:Number = 0; // EN/RU: Fractional vertical rows / дробные строки по вертикали.
         private var terminalOutput:* = null; // EN/RU: Retained terminal transcript / сохранённый журнал терминала.
         private var terminalInput:* = null; // EN/RU: Retained terminal entry / сохранённое поле ввода терминала.
         private var suggestionField:* = null; // EN/RU: Lexical suggestion / лексическая подсказка.
@@ -212,6 +215,9 @@ package desktop {
             var group:* = pane.parent;
             if (this.sourceField != field) {
                 this.sourceField = field;
+                this.sourceGutter = null;
+                this.wheelX = 0;
+                this.wheelY = 0;
                 if (first && this.grouped) {
                     group.enableSourceClose();
                 } else if (first) {
@@ -395,8 +401,8 @@ package desktop {
         }
 
 
-        // EN: Admit ordinary wheel on the viewport, Shift or the bottom track for horizontal motion.
-        // RU: Принять колесо над видом, Shift или нижнюю дорожку для движения по горизонтали.
+        // EN: Consume the precise SDL axes only after testing the actual text viewport.
+        // RU: Принять точные оси SDL только после проверки попадания в область текста.
         public function wheelText(event:*):Boolean {
             var field:* = this.scrollField();
             var gutter:Boolean = event.target is SourceGutter;
@@ -409,13 +415,40 @@ package desktop {
                 at[1] >= field.height + (source ? 10 : 0) || (at[0] >= field.width && at[1] >= field.height)) {
                 return false;
             }
-            var value:Number = Math.max(-24, Math.min(24, Math.round(event.delta)));
-            if (source && (event.shiftKey || at[1] >= field.height)) {
-                this.scrollText(field, false, field.scrollH - 24 * value);
-            } else {
-                this.scrollText(field, true, field.scrollV - value);
+            var sample:* = {};
+            var port:* = StyxTerminal;
+            var horizontal:Number = 0;
+            var vertical:Number = event.delta;
+            sample.sourceWheel = true;
+            if (port != null && port.repaintCameraPane != null && port.repaintCameraPane(sample)) {
+                horizontal = sample.horizontal;
+                vertical = sample.vertical;
             }
+            if (source && horizontal == 0 && (event.shiftKey || at[1] >= field.height)) {
+                horizontal = vertical;
+                vertical = 0;
+            }
+            this.wheelTextAxes(field, source ? horizontal : 0, vertical);
             return true;
+        }
+
+
+        // EN: Accumulate small trackpad deltas per pane and apply both axes together.
+        // RU: Копить дробные отсчёты для окна и обновлять обе оси вместе.
+        private function wheelTextAxes(field:*, horizontal:Number, vertical:Number):void {
+            var maxX:Number = this.sourceField == null ? 0 : field.maxScrollH;
+            var maxY:Number = field.maxScrollV;
+            var oldX:Number = field.scrollH;
+            var oldY:Number = field.scrollV;
+            var x:Number = this.wheelX - Math.max(-maxX - 1, Math.min(maxX + 1, 24 * horizontal));
+            var y:Number = this.wheelY - Math.max(-maxY - 1, Math.min(maxY + 1, vertical));
+            var stepX:Number = x < 0 ? Math.ceil(x) : Math.floor(x);
+            var stepY:Number = y < 0 ? Math.ceil(y) : Math.floor(y);
+            var nextX:Number = Math.max(0, Math.min(maxX, oldX + stepX));
+            var nextY:Number = Math.max(1, Math.min(maxY, oldY + stepY));
+            this.wheelX = nextX == 0 && x < 0 || nextX == maxX && x > 0 ? 0 : x - stepX;
+            this.wheelY = nextY == 1 && y < 0 || nextY == maxY && y > 0 ? 0 : y - stepY;
+            this.scrollViewport(field, nextX, nextY);
         }
 
 
@@ -477,29 +510,55 @@ package desktop {
         }
 
 
-        // EN: Change the native viewport without changing text, selection or history.
-        // RU: Изменить нативный вид, сохранив текст, выделение и историю правок.
+        // EN: Set a captured thumb position, retiring fractional wheel motion on that axis.
+        // RU: Установить позицию бегунка и сбросить дробный остаток на этой оси.
         private function scrollText(field:*, vertical:Boolean, position:Number):void {
-            var old:Number = vertical ? field.scrollV : field.scrollH;
-            var limit:Number = vertical ? field.maxScrollV : field.maxScrollH;
-            position = Math.max(vertical ? 1 : 0, Math.min(limit, position));
-            if (old == position) {
+            if (vertical) {
+                this.wheelY = 0;
+                this.scrollViewport(field, field.scrollH, Math.max(1, Math.min(field.maxScrollV, position)));
+            } else {
+                this.wheelX = 0;
+                this.scrollViewport(field, Math.max(0, Math.min(field.maxScrollH, position)), field.scrollV);
+            }
+        }
+
+
+        // EN: Keep the scrollbars and visible line labels aligned before recording the patch.
+        // RU: Согласовать полосы и видимые номера строк до записи участка.
+        private function scrollViewport(field:*, x:Number, y:Number):void {
+            var gutter:* = this.sourceGutter;
+            if (field.scrollH == x && field.scrollV == y) {
                 return;
             }
-            if (vertical) {
-                field.scrollV = position;
-            } else {
-                field.scrollH = position;
+            if (field.scrollH != x) {
+                field.scrollH = x;
+            }
+            if (field.scrollV != y) {
+                field.scrollV = y;
             }
             this.paintScrollbars();
+            if (gutter != null && gutter.visible) {
+                gutter.scrollViewport(this);
+            }
+            this.repaintViewport(field);
+        }
+
+
+        // EN: Record the affected body against its retained window or MDI group tile.
+        // RU: Записать затронутую область тела окна или группы MDI.
+        private function repaintViewport(field:*):void {
             var port:* = StyxTerminal;
             var pane:* = this;
-            var near:* = null;
-            var far:* = null;
-            if (!this.grouped && port != null && port.growInk != null) {
-                near = pane.localToGlobal(new Point(field.x, field.y));
-                far = pane.localToGlobal(new Point(field.x + field.width + 10, field.y + field.height + 10));
-                port.growInk(this, [Math.floor(near.x), Math.floor(near.y), Math.ceil(far.x), Math.ceil(far.y)], null);
+            var request:* = {};
+            var near:* = pane.localToGlobal(new Point(0, field.y - 2));
+            var far:* = pane.localToGlobal(new Point(this.wide, this.high));
+            if (port == null || port.repaintCameraPane == null) {
+                return;
+            }
+            request.sourceViewport = this.grouped ? pane.parent : pane;
+            request.bounds = [Math.floor(near.x), Math.floor(near.y), Math.ceil(far.x), Math.ceil(far.y)];
+            if (!port.repaintCameraPane(request) && port.invalidateDesktopOverlay != null) {
+                port.invalidateDesktopOverlay();
             }
         }
     }

@@ -40,6 +40,7 @@ static FVM_Result bind_stage_camera(FVM_Context *c, FVM_Object *receiver, unsign
         view->camera_settling = 1;
     }
     view->stage_bound = 1;
+    fvm_desktop_window_stage_wheel_axes(view->window, 1);
     view->stage_rebound = 1;
     view->painted = 0;
     fvm_value_boolean(out, 1);
@@ -172,14 +173,17 @@ static FVM_Result grow_stage_ink(FVM_Context *c, FVM_Object *receiver, unsigned 
  * Начатый полный кадр может завершиться первым. Границы его плиток
  * будут проверены при чтении очереди. Смена раскладки заменяет обновление. */
 static FVM_Result queue_stage_pane(FVM_Context *c, const FVM_Value *clip,
-    FVM_Value *out, FVM_PairedView *view, int settled, int tab)
+    FVM_Value *out, FVM_PairedView *view, enum PairedPaneUpdate mode, const int *edges)
 {
+    const int settled = mode != PAIRED_PANE_PREVIEW;
+    const int priority = mode == PAIRED_PANE_TAB || mode == PAIRED_PANE_VIEWPORT;
+    enum PairedPaneUpdate editor_input = priority ? mode : PAIRED_PANE_PREVIEW;
     FVM_Value host, revision, key;
-    int same_editor, new_tab;
+    int same_editor;
     fvm_value_boolean(out, 0);
     if (!view->stage_bound || !view->painted || view->stage_rebound || view->drag_key || view->camera_revision ||
         view->stage_revision == PAIRED_FRAME_REVISION_MAX ||
-        (!tab && input_revision(c, "sceneRevision") != view->displayed_scene) ||
+        (!priority && input_revision(c, "sceneRevision") != view->displayed_scene) ||
         fvm_get_global(c, "hostInput", &host) != FVM_OK || host.type != FVM_VALUE_OBJECT ||
         fvm_object_get(c, clip->object, "_dragRasterKey", &key) != FVM_OK ||
         !valid_frame_revision(&key) || key.number < 1 || key.number > PAIRED_FRAME_PANE_MAX)
@@ -188,16 +192,19 @@ static FVM_Result queue_stage_pane(FVM_Context *c, const FVM_Value *clip,
     }
     same_editor = view->damage_count == 1 && view->damage[0].settled_editor &&
         view->damage[0].key == (unsigned)key.number;
-    new_tab = tab || (same_editor && view->damage[0].tab_editor);
+    if (!priority && same_editor)
+    {
+        editor_input = view->damage[0].editor_input;
+    }
     if (settled && (view->stage_movie_preview || view->drag_pending || view->camera_failed ||
-        (!new_tab && view->seen_input != view->presented_inputs) ||
-        (!same_editor && (view->damage_count || (view->raster_pending && (!tab || !view->detached_scene)) ||
-            (!tab && input_revision(c, "frameRevision") != view->painted_revision)))))
+        (editor_input == PAIRED_PANE_PREVIEW && view->seen_input != view->presented_inputs) ||
+        (!same_editor && (view->damage_count || (view->raster_pending && (!priority || !view->detached_scene)) ||
+            (!priority && input_revision(c, "frameRevision") != view->painted_revision)))))
     {
         return FVM_OK;
     }
     stage_revision(view, &revision);
-    if (!queue_damage(view, c, host.object, (unsigned long)revision.number, (unsigned)key.number, clip, !settled, NULL))
+    if (!queue_damage(view, c, host.object, (unsigned long)revision.number, (unsigned)key.number, clip, !settled, edges))
     {
         return FVM_OK;
     }
@@ -205,7 +212,7 @@ static FVM_Result queue_stage_pane(FVM_Context *c, const FVM_Value *clip,
     if (settled)
     {
         view->damage[0].settled_editor = 1;
-        view->damage[0].tab_editor = new_tab;
+        view->damage[0].editor_input = editor_input;
     }
     fvm_value_boolean(out, 1);
     return input_number(c, host.object, "frameRevision", revision.number);
@@ -227,11 +234,11 @@ static FVM_Result repaint_stage_pane(FVM_Context *c, FVM_Object *receiver, unsig
     }
     if (fvm_object_get(c, args[0].object, "settledEditor", &editor) == FVM_OK && editor.type == FVM_VALUE_OBJECT)
     {
-        return queue_stage_pane(c, &editor, out, state, 1, 0);
+        return queue_stage_pane(c, &editor, out, state, PAIRED_PANE_EDITOR, NULL);
     }
     if (fvm_object_get(c, args[0].object, "tabEditor", &editor) == FVM_OK && editor.type == FVM_VALUE_OBJECT)
     {
-        return queue_stage_pane(c, &editor, out, state, 1, 1);
+        return queue_stage_pane(c, &editor, out, state, PAIRED_PANE_TAB, NULL);
     }
     if (fvm_object_get(c, args[0].object, "shelfCards", &editor) == FVM_OK && editor.type == FVM_VALUE_OBJECT)
     {
@@ -242,7 +249,7 @@ static FVM_Result repaint_stage_pane(FVM_Context *c, FVM_Object *receiver, unsig
         editor.boolean)
     {
         FVM_PairedView *view = state;
-        fvm_value_boolean(out, priority_tab_pending(view) &&
+        fvm_value_boolean(out, priority_editor_pending(view) && view->damage[0].editor_input == PAIRED_PANE_TAB &&
             view->painted_revision < view->damage[0].serial);
         return FVM_OK;
     }
@@ -258,7 +265,44 @@ static FVM_Result repaint_stage_pane(FVM_Context *c, FVM_Object *receiver, unsig
         fvm_value_boolean(out, quiet);
         return FVM_OK;
     }
-    return queue_stage_pane(c, args, out, state, 0, 0);
+    if (fvm_object_get(c, args[0].object, "sourceViewport", &editor) == FVM_OK && editor.type == FVM_VALUE_OBJECT)
+    {
+        int edges[4];
+        FVM_Value bounds;
+        if (fvm_object_get(c, args[0].object, "bounds", &bounds) != FVM_OK || bounds.type != FVM_VALUE_OBJECT ||
+            !frame_edges(c, bounds.object, edges))
+        {
+            return FVM_INVALID_ARGUMENT;
+        }
+        return queue_stage_pane(c, &editor, out, state, PAIRED_PANE_VIEWPORT, edges);
+    }
+    if (fvm_object_get(c, args[0].object, "sourceWheel", &editor) == FVM_OK && editor.type == FVM_VALUE_BOOLEAN &&
+        editor.boolean)
+    {
+        FVM_PairedView *view = state;
+        double horizontal, vertical;
+        FVM_Result result = FVM_OK;
+        const size_t samples = fvm_desktop_window_source_wheel(view->window, &horizontal, &vertical);
+        fvm_value_boolean(out, samples != 0);
+        if (samples)
+        {
+            result = input_number(c, args[0].object, "horizontal", horizontal);
+            if (result == FVM_OK)
+            {
+                result = input_number(c, args[0].object, "vertical", vertical);
+            }
+            /* EN/RU: A quiet burst covers only its own inputs / тихая серия покрывает только свой ввод. */
+            if (result == FVM_OK && view->seen_input - view->presented_inputs == samples &&
+                input_revision(c, "frameRevision") == view->painted_revision &&
+                input_revision(c, "sceneRevision") == view->displayed_scene)
+            {
+                view->stage_motion = 1;
+                view->presented_inputs = view->seen_input;
+            }
+        }
+        return result;
+    }
+    return queue_stage_pane(c, args, out, state, PAIRED_PANE_PREVIEW, NULL);
 }
 
 

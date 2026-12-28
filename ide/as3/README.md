@@ -119,12 +119,13 @@ Shift to extend the selection. Tab inserts spaces to the next four-column
 stop. Tab and Shift+Tab indent or outdent selected lines. Enter carries the
 leading indentation to the next line, expanding tabs to spaces.
 
-Wheel events over the editor scroll its text. Hold Shift to scroll
-horizontally. The SDL replay checks half-detent samples over the text in
-both viewport axes with Dis paused. The current native input sends the
-vertical SDL wheel axis to AS3 and truncates each event to whole lines.
-A horizontal-only SDL sample or a fraction smaller than one line does not
-move the viewport.
+Trackpad motion over an editor scrolls the text on both axes. Shift converts
+vertical wheel motion to horizontal scrolling. The editor accumulates
+fractional input and combines consecutive samples at the same pointer
+position. It keeps the line gutter and scrollbars in sync and updates the
+body of the retained window or tab group. The SDL replay checks fractional
+vertical, horizontal and diagonal scrolling, as well as Shift-wheel and
+scrollbar capture, with Dis paused.
 
 The **…** menu at the left of a source tab group offers **Close**,
 **Close Others** and **Reopen Last Closed**. **Close Others** keeps the
