@@ -75,12 +75,30 @@ FVM_Result create(FVM_Object &context_handle, bool vertex, fvm_detail::vector<FV
                   FVM_Value &out, FVM_ExecutionWorkScope &work)
 {
     FVM_Context *context = context_handle.owner;
-    for (size_t i = 0; i < values.size(); ++i)
+    const size_t required = vertex ? 2U : 1U;
+    for (size_t i = 0; i < required; ++i)
     {
         FVM_Result result = coerce(context, values[i], IntType);
         if (result != FVM_OK)
         {
             return result;
+        }
+    }
+    FVM_GraphicsBufferUsage usage = FVM_GRAPHICS_BUFFER_STATIC_DRAW;
+    if (values.size() > required)
+    {
+        const FVM_Result result = coerce(context, values[required], StringType);
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+        if (core_name(values[required], "dynamicDraw"))
+        {
+            usage = FVM_GRAPHICS_BUFFER_DYNAMIC_DRAW;
+        }
+        else if (!core_name(values[required], "staticDraw"))
+        {
+            return raise_error(context, NativeArgumentError, "Invalid Stage3D buffer usage", 2008);
         }
     }
     Stage3DDeviceLease *lease = context3d_live_lease(context_handle);
@@ -117,9 +135,9 @@ FVM_Result create(FVM_Object &context_handle, bool vertex, fvm_detail::vector<FV
     {
         return FVM_OUT_OF_MEMORY;
     }
-    result = fvm_graphics_buffer_create_typed(lease->device,
+    result = fvm_graphics_buffer_create_typed_usage(lease->device,
         vertex ? FVM_GRAPHICS_BUFFER_VERTEX_F32 : FVM_GRAPHICS_BUFFER_INDEX_U16,
-        count, static_cast<unsigned int>(components), &buffer->handle);
+        count, static_cast<unsigned int>(components), usage, &buffer->handle);
     if (result != FVM_OK)
     {
         delete buffer;
@@ -409,67 +427,6 @@ FVM_Result stage3d_index_handle(FVM_Context *context, Stage3DDeviceLease *lease,
     }
     out = buffer->handle;
     return FVM_OK;
-}
-
-
-/* EN/RU: Contract/Договор — stage3d_objects.hpp. */
-FVM_Result read_stage3d_vertex_format(const FVM_Value &name, FVM_Value &out)
-{
-    const char *names[] = {"FLOAT_1", "FLOAT_2", "FLOAT_3", "FLOAT_4", "BYTES_4"};
-    const char *values[] = {"float1", "float2", "float3", "float4", "bytes4"};
-    for (size_t i = 0; i < sizeof(names) / sizeof(*names); ++i)
-    {
-        if (core_name(name, names[i]))
-        {
-            return fvm_value_string(&out, values[i]);
-        }
-    }
-    return FVM_NOT_FOUND;
-}
-
-
-/* EN/RU: See stage3d_private.hpp. / См. stage3d_private.hpp. */
-size_t stage3d_buffer_arity(GlobalNative id, const FVM_Value &name)
-{
-    if (id == NativeContext3D)
-    {
-        if (core_name(name, "setVertexBufferAt"))
-        {
-            return 4;
-        }
-        if (core_name(name, "createVertexBuffer"))
-        {
-            return 2;
-        }
-        if (core_name(name, "createIndexBuffer"))
-        {
-            return 1;
-        }
-    }
-    if (id == NativeVertexBuffer3D || id == NativeIndexBuffer3D)
-    {
-        if (core_name(name, "uploadFromVector"))
-        {
-            return 3;
-        }
-        if (core_name(name, "uploadFromByteArray"))
-        {
-            return 4;
-        }
-        if (core_name(name, "dispose"))
-        {
-            return 0;
-        }
-    }
-    return FVM_AVM2_NO_METHOD;
-}
-
-
-/* EN/RU: See stage3d_private.hpp. / См. stage3d_private.hpp. */
-size_t stage3d_buffer_minimum(GlobalNative id, const FVM_Value &name)
-{
-    return id == NativeContext3D && core_name(name, "setVertexBufferAt") ?
-        2U : stage3d_buffer_arity(id, name);
 }
 
 

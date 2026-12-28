@@ -34,6 +34,52 @@ FVM_Result read_stage3d_profile(FVM_Context *context, const FVM_Value &name, FVM
 }
 
 
+/* EN/RU: Contract/Договор — stage3d_objects.hpp. */
+bool stage3d_versioned_constant_class(GlobalNative id)
+{
+    return id == NativeContext3DProfile || id == NativeContext3DBufferUsage;
+}
+
+
+/* EN/RU: Contract/Договор — stage3d_objects.hpp. */
+FVM_Result read_stage3d_versioned_constant(FVM_Context *context, GlobalNative id,
+    const FVM_Value &name, FVM_Value &out)
+{
+    if (id == NativeContext3DProfile)
+    {
+        return read_stage3d_profile(context, name, out);
+    }
+    if (id == NativeContext3DBufferUsage && caller_api_at_least(context, FVM_AVM2_API_FP12))
+    {
+        if (core_name(name, "STATIC_DRAW"))
+        {
+            return fvm_value_string(&out, "staticDraw");
+        }
+        if (core_name(name, "DYNAMIC_DRAW"))
+        {
+            return fvm_value_string(&out, "dynamicDraw");
+        }
+    }
+    return FVM_NOT_FOUND;
+}
+
+
+/* EN/RU: Contract/Договор — stage3d_objects.hpp. */
+FVM_Result read_stage3d_vertex_format(const FVM_Value &name, FVM_Value &out)
+{
+    const char *names[] = {"FLOAT_1", "FLOAT_2", "FLOAT_3", "FLOAT_4", "BYTES_4"};
+    const char *values[] = {"float1", "float2", "float3", "float4", "bytes4"};
+    for (size_t i = 0; i < sizeof(names) / sizeof(*names); ++i)
+    {
+        if (core_name(name, names[i]))
+        {
+            return fvm_value_string(&out, values[i]);
+        }
+    }
+    return FVM_NOT_FOUND;
+}
+
+
 /* EN/RU: Contract/Договор — stage3d_private.hpp. */
 bool stage3d_decode_profile(FVM_Context *context, const FVM_Value &name, Stage3DRequestKind &kind)
 {

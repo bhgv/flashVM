@@ -187,6 +187,10 @@ FVM_Result read_library_member(FVM_Context *context, const FVM_Value &receiver, 
     {
         return read_stage3d_mode(name, out);
     }
+    if (klass == NativeContext3DBufferUsage)
+    {
+        return read_stage3d_versioned_constant(context, klass, name, out);
+    }
     if (klass == NativeContext3DProfile)
     {
         const FVM_Result result = read_stage3d_profile(context, name, out);
@@ -335,12 +339,12 @@ FVM_Result write_library_member(FVM_Context *context, const FVM_Value &receiver,
     {
         return write_stage3d(*receiver.object, id, name, value);
     }
-    if (klass == NativeContext3DProfile || klass == NativeContext3DRenderMode || klass == NativeContext3DTextureFormat ||
+    if (stage3d_versioned_constant_class(klass) || klass == NativeContext3DRenderMode || klass == NativeContext3DTextureFormat ||
         klass == NativeContext3DProgramType || klass == NativeContext3DVertexBufferFormat || klass == NativeContext3DTriangleFace ||
         klass == NativeContext3DCompareMode || klass == NativeContext3DClearMask || klass == NativeContext3DBlendFactor || klass == NativeContext3DStencilAction)
     {
         FVM_Value ignored;
-        const FVM_Result result = klass == NativeContext3DProfile ? read_stage3d_profile(context, name, ignored) :
+        const FVM_Result result = stage3d_versioned_constant_class(klass) ? read_stage3d_versioned_constant(context, klass, name, ignored) :
             klass == NativeContext3DRenderMode ?
             read_stage3d_mode(name, ignored) : klass == NativeContext3DProgramType ?
             read_stage3d_program_type(name, ignored) : klass == NativeContext3DVertexBufferFormat ?
@@ -354,9 +358,9 @@ FVM_Result write_library_member(FVM_Context *context, const FVM_Value &receiver,
             return raise_error(context, NativeReferenceError, "Texture alpha format requires FP11.4",
                 FVM_AVM2_SEALED_WRITE_ERROR);
         }
-        if (klass == NativeContext3DProfile && result == FVM_NOT_FOUND)
+        if (stage3d_versioned_constant_class(klass) && result == FVM_NOT_FOUND)
         {
-            return raise_error(context, NativeReferenceError, "Context3DProfile member unavailable", FVM_AVM2_SEALED_WRITE_ERROR);
+            return raise_error(context, NativeReferenceError, "Versioned Context3D constant unavailable", FVM_AVM2_SEALED_WRITE_ERROR);
         }
         return result == FVM_OK ?
             raise_error(context, NativeReferenceError, "Context3D constant is read-only", FVM_AVM2_READ_ONLY_ERROR) : result;

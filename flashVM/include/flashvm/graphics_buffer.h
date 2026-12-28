@@ -23,6 +23,15 @@ typedef enum FVM_GraphicsBufferKind
 } FVM_GraphicsBufferKind;
 
 
+/* EN: Geometry usage hint, independent of mutability and byte layout.
+ * RU: Подсказка использования геометрии, независимо от изменяемости и разметки. */
+typedef enum FVM_GraphicsBufferUsage
+{
+    FVM_GRAPHICS_BUFFER_STATIC_DRAW = 0,  /* Infrequent updates / Редкие обновления. */
+    FVM_GRAPHICS_BUFFER_DYNAMIC_DRAW = 1  /* Frequent updates / Частые обновления. */
+} FVM_GraphicsBufferUsage;
+
+
 /* EN: Copy-only, immutable layout of a live buffer. RAW has zero element fields.
  * RU: Копируемая неизменяемая разметка живого буфера. У RAW поля элементов нулевые. */
 typedef struct FVM_GraphicsBufferInfo
@@ -46,6 +55,25 @@ typedef struct FVM_GraphicsBufferInfo
  * Живое устройство использует только владелец. */
 FVM_API FVM_Result fvm_graphics_buffer_create_typed(FVM_GraphicsDevice *device,
     FVM_GraphicsBufferKind kind, size_t count, unsigned int components, FVM_GraphicsHandle *out);
+
+
+/* EN: Same typed creation, with an explicit immutable use hint. Both usages
+ * permit writes; CPU and legacy providers have identical storage semantics.
+ * Reject any other enum before allocation. Owner thread; out unchanged on error.
+ * RU: То же типизированное создание с неизменяемой подсказкой использования.
+ * Обе допускают запись; CPU и прежние провайдеры имеют одинаковую семантику.
+ * Другие значения отвергаются до выделения. Владелец; out неизменен при ошибке. */
+FVM_API FVM_Result fvm_graphics_buffer_create_typed_usage(FVM_GraphicsDevice *device,
+    FVM_GraphicsBufferKind kind, size_t count, unsigned int components,
+    FVM_GraphicsBufferUsage usage, FVM_GraphicsHandle *out);
+
+
+/* EN: Copy the hint of a live typed geometry buffer. No callbacks; raw,
+ * foreign, lost or non-buffer handles fail; out unchanged on error.
+ * RU: Скопировать подсказку живого типизированного буфера. Без callback;
+ * RAW, чужой, потерянный или небуферный токен отклоняется; out неизменен. */
+FVM_API FVM_Result fvm_graphics_buffer_usage(FVM_GraphicsDevice *device,
+    FVM_GraphicsHandle handle, FVM_GraphicsBufferUsage *out);
 
 
 /* EN: Copy the immutable layout for a live same-device handle, including RAW, excluding textures and programs.

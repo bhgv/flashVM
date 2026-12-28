@@ -22,7 +22,9 @@ Library: flashvm.
 - components: 1..64 for vertices, exactly one for indices. Stride is components*4 or 2 bytes respectively.
 - out: writable handle, unchanged upon failure. The device owns the allocation; dispose using the existing [fvm_graphics_buffer_dispose](../include/flashvm/graphics_device.h#L160).
 
-Owner thread only; no recursive call from provider callbacks. Native API independent of SWF profile; AS3 typed-buffer binding is not implemented in this slice.
+Owner thread only; no recursive call from provider callbacks. Native API independent of SWF profile; AS3 typed-buffer binding is described in [Stage3D geometry buffers](AVM2_STAGE3D_BUFFERS.md).
+
+Since 0.2776 the old function delegates with STATIC_DRAW to [explicit usage](FVM_GRAPHICS_BUFFER_CREATE_TYPED_USAGE.md). Guest API: [Buffer usage hint](AVM2_CONTEXT3D_BUFFER_USAGE.md).
 
 ## Returns
 
@@ -48,13 +50,13 @@ Source line links describe the current checkout, including in historical notes.
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
 | `FVM_ERROR` | enum constant | [include/flashvm/flashvm.h:45](../include/flashvm/flashvm.h#L45) |
-| `fvm_graphics_buffer_create_typed` | function | [include/flashvm/graphics_buffer.h:47](../include/flashvm/graphics_buffer.h#L47) |
+| `fvm_graphics_buffer_create_typed` | function | [include/flashvm/graphics_buffer.h:56](../include/flashvm/graphics_buffer.h#L56) |
 | `fvm_graphics_buffer_dispose` | function | [include/flashvm/graphics_device.h:160](../include/flashvm/graphics_device.h#L160) |
 | `FVM_GRAPHICS_BUFFER_INDEX_U16` | enum constant | [include/flashvm/graphics_buffer.h:22](../include/flashvm/graphics_buffer.h#L22) |
 | `FVM_GRAPHICS_BUFFER_VERTEX_F32` | enum constant | [include/flashvm/graphics_buffer.h:21](../include/flashvm/graphics_buffer.h#L21) |
 | `FVM_GRAPHICS_DEVICE_MAX_BYTES` | macro / define | [include/flashvm/graphics_device.h:15](../include/flashvm/graphics_device.h#L15) |
 | `FVM_GraphicsBufferKind` | enum | [include/flashvm/graphics_buffer.h:18](../include/flashvm/graphics_buffer.h#L18) |
-| `FVM_GraphicsDevice` | struct | [src/capi/graphics_device_internal.h:60](../src/capi/graphics_device_internal.h#L60) |
+| `FVM_GraphicsDevice` | struct | [src/capi/graphics_device_internal.h:61](../src/capi/graphics_device_internal.h#L61) |
 | `FVM_GraphicsHandle` | struct | [include/flashvm/graphics_device.h:23](../include/flashvm/graphics_device.h#L23) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |

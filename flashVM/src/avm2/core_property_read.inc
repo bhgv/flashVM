@@ -50,7 +50,7 @@ FVM_Result Activation::read_core_property(const FVM_Value &receiver, const FVM_V
             FVM_AVM2_SEALED_READ_ERROR);
     }
     const bool texture_format = builtin_class_id(script_.context, receiver) == NativeContext3DTextureFormat;
-    const bool stage_profile = builtin_class_id(script_.context, receiver) == NativeContext3DProfile;
+    const bool stage_profile = stage3d_versioned_constant_class(builtin_class_id(script_.context, receiver));
     if (texture_format && core_name(key, "COMPRESSED_ALPHA"))
     {
         return raise_error(script_.context, NativeReferenceError, "Texture alpha format requires FP11.4",

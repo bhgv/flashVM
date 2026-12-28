@@ -9,6 +9,7 @@
 
 [Ограниченный профиль Stage3D](AVM2_CONTEXT3D_PROFILE.ru.md) (FP11.4; добавлен в 0.2770).
 [Согласование профилей Stage3D](AVM2_STAGE3D_PROFILE_MATCHING.ru.md) (0.2775, FP11.8/12).
+[Подсказка bufferUsage](AVM2_CONTEXT3D_BUFFER_USAGE.ru.md) (0.2776, FP12).
 
 ## Архитектура
 

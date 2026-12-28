@@ -92,7 +92,7 @@ size_t stage3d_arity(GlobalNative id, const FVM_Value &name, FVM_Context *contex
     {
         return pipeline;
     }
-    const size_t buffers = stage3d_buffer_arity(id, name);
+    const size_t buffers = stage3d_buffer_arity(id, name, context);
     if (buffers != FVM_AVM2_NO_METHOD)
     {
         return buffers;

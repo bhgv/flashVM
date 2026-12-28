@@ -24,6 +24,6 @@ Source line links describe the current checkout, including in historical notes.
 | --- | --- | --- |
 | `fvm_graphics_device_set_color_mask` | function | [include/flashvm/graphics_device.h:378](../include/flashvm/graphics_device.h#L378) |
 | `FVM_GRAPHICS_WRITE_RED` | macro / define | [include/flashvm/graphics_device.h:236](../include/flashvm/graphics_device.h#L236) |
-| `FVM_GraphicsDevice` | struct | [src/capi/graphics_device_internal.h:60](../src/capi/graphics_device_internal.h#L60) |
+| `FVM_GraphicsDevice` | struct | [src/capi/graphics_device_internal.h:61](../src/capi/graphics_device_internal.h#L61) |
 | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |
 <!-- source-links:end -->

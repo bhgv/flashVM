@@ -66,3 +66,5 @@ python3 disVM/compiler/tests_as3_target_playback.py --compiler PATH_TO_C_TEST --
 **0.2774:** [stopAllMovieClips](AVM2_STOP_ALL_MOVIE_CLIPS.ru.md) подключён; проверены доступное поддерево, sandbox, общий бюджет.
 
 **0.2775:** [Согласование профилей Stage3D](AVM2_STAGE3D_PROFILE_MATCHING.ru.md) — допуск BASELINE_EXTENDED (FP11.8), фактический Context3D.profile и аппаратное согласование (FP12) с асинхронным отказом CPU-провайдера; реальный extended/GPU остаются открыты.
+
+**0.2776:** [Подсказка bufferUsage](AVM2_CONTEXT3D_BUFFER_USAGE.ru.md) — FP12/SWF23, константы STATIC_DRAW/DYNAMIC_DRAW, необязательные аргументы обеих фабрик, нативная метаинформация, аппаратная оптимизация открыта.

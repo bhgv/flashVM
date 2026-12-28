@@ -10,6 +10,7 @@ static int test_typed_buffers(void)
 {
     FVM_GraphicsDeviceConfig config;
     FVM_GraphicsBufferInfo layout;
+    FVM_GraphicsBufferUsage usage;
     FVM_GraphicsDeviceInfo state;
     FVM_GraphicsDevice *device = NULL;
     FVM_GraphicsDevice *other = NULL;
@@ -32,7 +33,13 @@ static int test_typed_buffers(void)
     CHECK(fvm_graphics_buffer_info(device, vertex, &layout) == FVM_OK &&
         layout.kind == FVM_GRAPHICS_BUFFER_VERTEX_F32 && layout.elements == 2 &&
         layout.components == 2 && layout.stride == 8 && layout.bytes == 16);
+    CHECK(fvm_graphics_buffer_usage(device, vertex, &usage) == FVM_OK &&
+        usage == FVM_GRAPHICS_BUFFER_STATIC_DRAW);
+    CHECK(fvm_graphics_buffer_usage(other, vertex, &usage) == FVM_INVALID_ARGUMENT &&
+        usage == FVM_GRAPHICS_BUFFER_STATIC_DRAW);
     unchanged = vertex;
+    CHECK(fvm_graphics_buffer_create_typed_usage(device, FVM_GRAPHICS_BUFFER_VERTEX_F32, 2, 2,
+        (FVM_GraphicsBufferUsage)2, &unchanged) == FVM_INVALID_ARGUMENT);
     CHECK(fvm_graphics_buffer_create_typed(device, FVM_GRAPHICS_BUFFER_VERTEX_F32, 0, 2, &unchanged) == FVM_INVALID_ARGUMENT);
     CHECK(fvm_graphics_buffer_create_typed(device, FVM_GRAPHICS_BUFFER_VERTEX_F32, 2, 65, &unchanged) == FVM_INVALID_ARGUMENT);
     CHECK(fvm_graphics_buffer_create_typed(device, FVM_GRAPHICS_BUFFER_INDEX_U16, 2, 2, &unchanged) == FVM_INVALID_ARGUMENT);
@@ -52,7 +59,14 @@ static int test_typed_buffers(void)
     mock.fail = 0;
     CHECK(fvm_graphics_buffer_dispose(device, vertex) == FVM_OK);
     CHECK(fvm_graphics_buffer_info(device, vertex, &layout) == FVM_INVALID_ARGUMENT && layout.bytes == 16);
-    CHECK(fvm_graphics_buffer_create_typed(device, FVM_GRAPHICS_BUFFER_INDEX_U16, 4, 1, &index) == FVM_OK);
+    CHECK(fvm_graphics_buffer_usage(device, vertex, &usage) == FVM_INVALID_ARGUMENT);
+    mock.fail = 1;
+    CHECK(fvm_graphics_buffer_create_typed_usage(device, FVM_GRAPHICS_BUFFER_INDEX_U16, 4, 1,
+        FVM_GRAPHICS_BUFFER_DYNAMIC_DRAW, &unchanged) == FVM_ERROR && unchanged.token == vertex.token);
+    mock.fail = 0;
+    CHECK(fvm_graphics_buffer_create_typed_usage(device, FVM_GRAPHICS_BUFFER_INDEX_U16, 4, 1,
+        FVM_GRAPHICS_BUFFER_DYNAMIC_DRAW, &index) == FVM_OK);
+    CHECK(fvm_graphics_buffer_usage(device, index, &usage) == FVM_OK && usage == FVM_GRAPHICS_BUFFER_DYNAMIC_DRAW);
     CHECK(index.token != vertex.token);
     CHECK(fvm_graphics_buffer_info(device, index, &layout) == FVM_OK &&
         layout.kind == FVM_GRAPHICS_BUFFER_INDEX_U16 && layout.elements == 4 &&
@@ -61,18 +75,22 @@ static int test_typed_buffers(void)
         !memcmp(mock.bytes + 2, indices, sizeof(indices)));
     CHECK(fvm_graphics_device_lose(device) == FVM_OK);
     CHECK(fvm_graphics_buffer_info(device, index, &layout) == FVM_INVALID_ARGUMENT);
+    CHECK(fvm_graphics_buffer_usage(device, index, &usage) == FVM_INVALID_ARGUMENT && usage == FVM_GRAPHICS_BUFFER_DYNAMIC_DRAW);
     CHECK(fvm_graphics_device_restore(device) == FVM_OK);
     CHECK(fvm_graphics_buffer_create(device, 8, &raw) == FVM_OK);
     CHECK(fvm_graphics_buffer_info(device, raw, &layout) == FVM_OK && layout.kind == FVM_GRAPHICS_BUFFER_RAW &&
         !layout.elements && !layout.components && !layout.stride && layout.bytes == 8);
+    CHECK(fvm_graphics_buffer_usage(device, raw, &usage) == FVM_INVALID_ARGUMENT && usage == FVM_GRAPHICS_BUFFER_DYNAMIC_DRAW);
     CHECK(fvm_graphics_buffer_upload_elements(device, raw, 0, 1, indices, 2) == FVM_INVALID_ARGUMENT);
     CHECK(fvm_graphics_buffer_upload(device, raw, 0, indices, 2) == FVM_OK);
     fvm_graphics_device_destroy(device);
     CHECK(mock.releases == 3 && mock.disposes == 1 && !mock.order_error);
-    CHECK(fvm_graphics_buffer_create_typed(other, FVM_GRAPHICS_BUFFER_VERTEX_F32, 4, 4, &vertex) == FVM_OK);
+    CHECK(fvm_graphics_buffer_create_typed_usage(other, FVM_GRAPHICS_BUFFER_VERTEX_F32, 4, 4,
+        FVM_GRAPHICS_BUFFER_DYNAMIC_DRAW, &vertex) == FVM_OK);
     CHECK(info(other, &state) && state.used_bytes == 64 && state.buffers == 1);
     unchanged = vertex;
-    CHECK(fvm_graphics_buffer_create_typed(other, FVM_GRAPHICS_BUFFER_INDEX_U16, 1, 1, &unchanged) == FVM_OUT_OF_MEMORY);
+    CHECK(fvm_graphics_buffer_create_typed_usage(other, FVM_GRAPHICS_BUFFER_INDEX_U16, 1, 1,
+        FVM_GRAPHICS_BUFFER_STATIC_DRAW, &unchanged) == FVM_OUT_OF_MEMORY);
     CHECK(unchanged.owner == vertex.owner && unchanged.token == vertex.token);
     CHECK(fvm_graphics_buffer_dispose(other, vertex) == FVM_OK);
     CHECK(info(other, &state) && !state.used_bytes && !state.buffers);

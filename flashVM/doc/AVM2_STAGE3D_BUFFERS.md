@@ -24,7 +24,7 @@ either order; it never dereferences swept managed objects.
 All methods run synchronously on the VM owner, require a live receiver
 (except disposal), and return void unless stated otherwise. The guest call
 must stay within its existing execution work budget. Calls use exact argument
-counts; the later bufferUsage hint is not admitted in this FP11.0 slice.
+counts; [Buffer usage hint](AVM2_CONTEXT3D_BUFFER_USAGE.md) is admitted at FP12/SWF23 since 0.2776.
 
 | Method | Parameters and result |
 | --- | --- |

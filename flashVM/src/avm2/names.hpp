@@ -408,7 +408,8 @@ enum GlobalNative
     NativeStandardMessageChannelState, /* Channel states / Состояния канала. */
     NativeStandardMutex, /* Standard recursive mutex / Стандартный рекурсивный mutex. */
     NativeStandardCondition, /* Standard condition / Стандартное условие. */
-    NativeContext3DProfile /* EN: Versioned profile constants. RU: Константы профиля по версии. */
+    NativeContext3DProfile, /* EN: Versioned profile constants. RU: Константы профиля по версии. */
+    NativeContext3DBufferUsage /* EN: FP12 geometry use hints. RU: Подсказки использования геометрии FP12. */
 };
 
 

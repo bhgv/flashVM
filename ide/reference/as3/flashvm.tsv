@@ -415,3 +415,7 @@ flash.events.OutputProgressEvent.bytesTotal	property	instance	bytesTotal:Number	
 flash.events.OutputProgressEvent.clone	method	instance	clone():Event	AVM2_OUTPUT_PROGRESS
 flash.events.OutputProgressEvent.toString	method	instance	toString():String	AVM2_OUTPUT_PROGRESS
 flash.net.Socket.bytesPending	property	instance	bytesPending:uint	AVM2_OUTPUT_PROGRESS
+flash.display3D.Context3DBufferUsage.STATIC_DRAW	constant	static	STATIC_DRAW:String = "staticDraw"	AVM2_CONTEXT3D_BUFFER_USAGE
+flash.display3D.Context3DBufferUsage.DYNAMIC_DRAW	constant	static	DYNAMIC_DRAW:String = "dynamicDraw"	AVM2_CONTEXT3D_BUFFER_USAGE
+flash.display3D.Context3D.createVertexBuffer	method	instance	createVertexBuffer(numVertices:int,data32PerVertex:int,bufferUsage:String="staticDraw"):VertexBuffer3D	AVM2_CONTEXT3D_BUFFER_USAGE
+flash.display3D.Context3D.createIndexBuffer	method	instance	createIndexBuffer(numIndices:int,bufferUsage:String="staticDraw"):IndexBuffer3D	AVM2_CONTEXT3D_BUFFER_USAGE

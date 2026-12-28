@@ -13,6 +13,7 @@
 
 | Дата | Изменение | Основание и проверка |
 | --- | --- | --- |
+| 2026-12-29 | [Подсказка bufferUsage](../flashVM/doc/AVM2_CONTEXT3D_BUFFER_USAGE.ru.md) — Закрытое перечисление 0/1; прежние лимиты буфера, оба режима позволяют запись. | [Тест](../flashVM/tests/avm2_stage3d_buffer_usage.cpp). |
 | 2026-12-28 | [Согласование профилей Stage3D](../flashVM/doc/AVM2_STAGE3D_PROFILE_MATCHING.ru.md) — Общий бюджет на элемент списка; совпадение только GPU; одна заявка согласования без перекрытий; отказ сохраняет поколение. | [Тест](../flashVM/tests/avm2_stage3d_profile_matching.cpp). |
 | 2026-12-28 | [stopAllMovieClips](../flashVM/doc/AVM2_STOP_ALL_MOVIE_CLIPS.ru.md) — FP11.8/SWF21, общий бюджет работы, узлы и рёбра. | Исчерпание при обходе до STOP; чужие sandbox пропускаются; [тест](../flashVM/tests/avm2_stop_all_movie_clips.cpp). |
 | 2026-12-28 | [ATF v2 для SWF21+](../flashVM/doc/AVM2_STAGE3D_ATF_V2.ru.md) — raw 2D v2, FP11.8/SWF21, прежние 2048/12 mip и бюджеты ATF. | Отказ старому/ограниченному вызывающему, v3 и новым кубам до очереди; [тест](../flashVM/tests/avm2_stage3d_atf_v2.cpp). |

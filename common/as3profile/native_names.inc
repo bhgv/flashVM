@@ -115,6 +115,7 @@ FVM_AS3_NATIVE_LEVEL(NativeContext3DBlendFactor, "flash.display3D.Context3DBlend
 FVM_AS3_NATIVE_LEVEL(NativeContext3DClearMask, "flash.display3D.Context3DClearMask", 1100)
 FVM_AS3_NATIVE_LEVEL(NativeContext3DCompareMode, "flash.display3D.Context3DCompareMode", 1100)
 FVM_AS3_NATIVE_LEVEL(NativeContext3DProfile, "flash.display3D.Context3DProfile", 1104)
+FVM_AS3_NATIVE_LEVEL(NativeContext3DBufferUsage, "flash.display3D.Context3DBufferUsage", 1200)
 FVM_AS3_NATIVE_LEVEL(NativeContext3DProgramType, "flash.display3D.Context3DProgramType", 1100)
 FVM_AS3_NATIVE_LEVEL(NativeContext3DRenderMode, "flash.display3D.Context3DRenderMode", 1100)
 FVM_AS3_NATIVE_LEVEL(NativeContext3DStencilAction, "flash.display3D.Context3DStencilAction", 1100)

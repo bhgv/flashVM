@@ -216,10 +216,10 @@ FVM_Result Activation::has_public_member(const FVM_Value &receiver, const FVM_Va
             core_name(name, "constructor");
         return FVM_OK;
     }
-    if (native == NativeContext3DProfile)
+    if (stage3d_versioned_constant_class(native))
     {
         FVM_Value constant;
-        present = read_stage3d_profile(context, name, constant) == FVM_OK ||
+        present = read_stage3d_versioned_constant(context, native, name, constant) == FVM_OK ||
             object_property_arity(name) != FVM_AVM2_NO_METHOD || core_name(name, "constructor");
         return FVM_OK;
     }

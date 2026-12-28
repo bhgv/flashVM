@@ -103,7 +103,7 @@ FVM_Result call_stage3d_draw(FVM_Object &handle, fvm_detail::vector<FVM_Value> &
 
 /* EN: Return exact buffer operation arity, or FVM_AVM2_NO_METHOD.
  * RU: Вернуть точное число параметров операции буфера либо FVM_AVM2_NO_METHOD. */
-size_t stage3d_buffer_arity(GlobalNative id, const FVM_Value &name);
+size_t stage3d_buffer_arity(GlobalNative id, const FVM_Value &name, FVM_Context *context);
 
 
 /* EN: Minimum admitted arity; vertex selection has two optional arguments.

@@ -9,6 +9,7 @@
 
 [Constrained Stage3D profile](AVM2_CONTEXT3D_PROFILE.md) (FP11.4; added in 0.2770).
 [Stage3D profile matching](AVM2_STAGE3D_PROFILE_MATCHING.md) (0.2775, FP11.8/12).
+[Buffer usage hint](AVM2_CONTEXT3D_BUFFER_USAGE.md) (0.2776, FP12).
 
 ## Architecture
 

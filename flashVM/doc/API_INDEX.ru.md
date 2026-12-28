@@ -54,6 +54,8 @@
 - SWF21–24 container / Контейнер: [EN](SWF24_SUBSET.md) / [RU](SWF24_SUBSET.ru.md).
 - SWF18–20 container / Контейнер: [EN](SWF20_SUBSET.md) / [RU](SWF20_SUBSET.ru.md).
 - Stage3D streamingLevels: [EN](AVM2_STAGE3D_STREAMING.md) / [RU](AVM2_STAGE3D_STREAMING.ru.md).
+- Context3DBufferUsage, createVertexBuffer/createIndexBuffer: [EN](AVM2_CONTEXT3D_BUFFER_USAGE.md) / [RU](AVM2_CONTEXT3D_BUFFER_USAGE.ru.md).
+- [fvm_graphics_buffer_create_typed_usage](../include/flashvm/graphics_buffer.h#L66): [EN](FVM_GRAPHICS_BUFFER_CREATE_TYPED_USAGE.md) / [RU](FVM_GRAPHICS_BUFFER_CREATE_TYPED_USAGE.ru.md); [fvm_graphics_buffer_usage](../include/flashvm/graphics_buffer.h#L75): [EN](FVM_GRAPHICS_BUFFER_USAGE.md) / [RU](FVM_GRAPHICS_BUFFER_USAGE.ru.md).
 - Stage3D.requestContext3DMatchingProfiles, Context3D.profile, Context3DProfile.BASELINE_EXTENDED: [EN](AVM2_STAGE3D_PROFILE_MATCHING.md) / [RU](AVM2_STAGE3D_PROFILE_MATCHING.ru.md).
 - Context3DProfile: [EN](AVM2_CONTEXT3D_PROFILE.md) / [RU](AVM2_CONTEXT3D_PROFILE.ru.md).
 - Native ByteArray consumers: [EN](AVM2_BYTE_ARRAY_NATIVE_CONSUMERS.md) / [RU](AVM2_BYTE_ARRAY_NATIVE_CONSUMERS.ru.md).
@@ -203,6 +205,8 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_avm1_set_file_host_ex` | function | [include/flashvm/avm1_file_reference.h:107](../include/flashvm/avm1_file_reference.h#L107) |
 | `fvm_avm2_file_load_complete` | function | [include/flashvm/avm1_file_reference.h:136](../include/flashvm/avm1_file_reference.h#L136) |
 | `fvm_avm2_socket_pending` | function | [include/flashvm/avm2_socket.h:27](../include/flashvm/avm2_socket.h#L27) |
+| `fvm_graphics_buffer_create_typed_usage` | function | [include/flashvm/graphics_buffer.h:66](../include/flashvm/graphics_buffer.h#L66) |
+| `fvm_graphics_buffer_usage` | function | [include/flashvm/graphics_buffer.h:75](../include/flashvm/graphics_buffer.h#L75) |
 | `fvm_graphics_device_set_blend_factors` | function | [include/flashvm/graphics_device.h:385](../include/flashvm/graphics_device.h#L385) |
 | `fvm_input_add_key_listener` | function | [include/flashvm/keyboard.h:88](../include/flashvm/keyboard.h#L88) |
 | `fvm_input_clip_key_code` | function | [include/flashvm/keyboard.h:68](../include/flashvm/keyboard.h#L68) |

@@ -78,6 +78,19 @@ FVM_Result read_stage3d_mode(const FVM_Value &name, FVM_Value &out);
 FVM_Result read_stage3d_profile(FVM_Context *context, const FVM_Value &name, FVM_Value &out);
 
 
+/* EN: Identify versioned sealed Stage3D option classes for reflection.
+ * RU: Определить закрытые классы констант Stage3D с допуском версий. */
+bool stage3d_versioned_constant_class(GlobalNative id);
+
+
+/* EN: Read a fixed option of an admitted class using the active caller.
+ * Return NOT_FOUND for an unavailable name; leave out unchanged.
+ * RU: Читать константу допущенного класса по активному вызывающему.
+ * Для недоступного имени NOT_FOUND без изменения out. */
+FVM_Result read_stage3d_versioned_constant(FVM_Context *context, GlobalNative id,
+    const FVM_Value &name, FVM_Value &out);
+
+
 /* EN: Read BGRA/COMPRESSED and, when admitted by the caller, COMPRESSED_ALPHA.
  * Return NOT_FOUND without modifying out for other names.
  * RU: Читать BGRA/COMPRESSED и COMPRESSED_ALPHA при допуске вызывающего.

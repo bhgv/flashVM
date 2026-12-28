@@ -195,7 +195,8 @@ static int verify_profile(void)
         {"flash.system.MessageChannel", 16, 1104},
         {"flash.system.MessageChannelState", 16, 1104},
         {"flash.concurrent.Mutex", 17, 1105},
-        {"flash.concurrent.Condition", 17, 1105}
+        {"flash.concurrent.Condition", 17, 1105},
+        {"flash.display3D.Context3DBufferUsage", 22, 1200}
     };
     for (size_t i = 0; i < sizeof(cases) / sizeof(cases[0]); ++i)
     {

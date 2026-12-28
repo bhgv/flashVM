@@ -4,6 +4,10 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2776 — R24 · Geometry usage hint
+
+[Buffer usage hint](AVM2_CONTEXT3D_BUFFER_USAGE.md) · FP12/SWF23, STATIC_DRAW/DYNAMIC_DRAW, optional arguments on both factories, native metadata; provider optimization open. 48 guest combinations in both engines; C90 and Coco/R with/without ZWS.
+
 ## 0.2775 — R24 · Stage3D profile identity and matching
 
 [Stage3D profile matching](AVM2_STAGE3D_PROFILE_MATCHING.md) · BASELINE_EXTENDED admission (FP11.8), actual Context3D.profile and hardware matching (FP12) with asynchronous CPU-provider failure; actual extended/GPU remain open. 96 guest combinations across both engines.
