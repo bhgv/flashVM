@@ -168,8 +168,13 @@ static int compressed_textures(void)
         'A','T','F',0,0,29,5,0,0,1, 0,0,16, 64,0,0,0,0,0,0,0,
         0xe0,0x07,0,0,0,0,0,0, 0,0,0,0,0,0
     };
+    static const unsigned char dual_atf[] = {
+        'A','T','F',0,0,29,5,0,0,1, 0,0,0, 0,0,0, 0,0,16,
+        0,0xff,0,0,0,0,0,0, 0x44,0x88,0xff,0,0,0,0,0
+    };
     static const unsigned char red[] = {255,0,0,255};
     static const unsigned char green[] = {0,255,0,64};
+    static const unsigned char dual_green[] = {2,255,2,70};
     FVM_GraphicsDeviceConfig config;
     FVM_GraphicsDevice *device = NULL;
     FVM_GraphicsHandle dxt1, dxt5, plain, program;
@@ -224,6 +229,12 @@ static int compressed_textures(void)
         encoding == FVM_GRAPHICS_TEXTURE_DXT5);
     CHECK(fvm_graphics_program_run(device,program,FVM_GRAPHICS_SHADER_FRAGMENT,&input,&output) == FVM_OK &&
         rgba_equals(&output,green));
+    /* EN: Same DXT5 logical sampler and token, independent ETC1 red alpha.
+     * RU: Тот же DXT5-сэмплер и токен, независимая красная альфа ETC1. */
+    CHECK(fvm_graphics_texture_upload_atf(device,dxt5,dual_atf,sizeof(dual_atf),4) == FVM_OK);
+    CHECK(fvm_graphics_program_run(device,program,FVM_GRAPHICS_SHADER_FRAGMENT,&input,&output) == FVM_OK &&
+        rgba_equals(&output,dual_green));
+    CHECK(fvm_graphics_texture_upload_atf(device,plain,dual_atf,sizeof(dual_atf),4) == FVM_OK);
     CHECK(fvm_graphics_program_glsl(device,program,FVM_GRAPHICS_SHADER_FRAGMENT,FVM_GRAPHICS_GLSL_120,
         glsl,sizeof(glsl),&bytes) == FVM_OK && strstr(glsl,"texture2D(fvm_fs0"));
     fvm_graphics_device_destroy(device);

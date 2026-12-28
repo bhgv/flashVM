@@ -4,6 +4,10 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2738 — R14/R15 · Dual ETC1 alpha in legacy ATF
+
+[Contract](GRAPHICS_ATF.md) · [Example](../examples/embedding/graphics_atf/README.md). Native tag 5 selects complete DXT5 or dual ETC1 (full RGB plane then full alpha plane read from red; independent block selectors). No extra plane buffer, invalid endpoints in either plane roll back entire texture, exact cap and cube/mip coverage. Nine native C90 graphics tests, two ASan/UBSan (LSan disabled), example; Mesa llvmpipe 64/64 pixels (32 opaque + 32 dual-plane). COMPRESSED_ALPHA belongs to FP11.4/R23 per Adobe, so SWF13 guest remains opaque only. Extended ATF, PVRTC, actual GPU and ASC remain open.
+
 ## 0.2737 — ModelIO · Deferred GLB container
 
 [Contract](../../common/modelio/doc/GLB.md) · [Example](../../common/modelio/examples/glb_roundtrip/README.md). Bounded GLB 2.0 framing and UTF-8 JSON syntax, optional BIN, unknown chunks skipped, exact caller cap and rollback. Eight strict C99 ModelIO tests, five examples and GLB ASan/UBSan (LSan disabled) passed. Scene schema/asset version, buffers/accessors, external resources, cgltf integration, guest bindings and viewer remain open.

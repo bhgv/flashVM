@@ -70,7 +70,8 @@ def verify():
         if b"GL_OES_compressed_ETC1_RGB8_texture" not in get_string(0x1f03).split():
             print("SKIP: ETC1 extension absent")
             return 77
-        draw(gl)
+        draw(gl, False)
+        draw(gl, True)
         return 0
     finally:
         make_current(display, None, None, None)
@@ -98,11 +99,11 @@ def shader(gl, kind, text):
     return handle
 
 
-# EN: Draw the same two independent ETC1 blocks as graphics_atf_etc_fixture.inc.
+# EN: Draw independent ETC1 blocks or two planes as in the two native fixtures.
 # The context owns all GL resources; verify every pixel from glReadPixels.
-# RU: Нарисовать те же независимые блоки ETC1, что graphics_atf_etc_fixture.inc.
+# RU: Нарисовать независимые блоки ETC1 или две плоскости как в нативных тестах.
 # Контекст владеет ресурсами GL; проверить все пиксели glReadPixels.
-def draw(gl):
+def draw(gl, dual):
     new_program = bind(gl, "glCreateProgram", U)
     attach = bind(gl, "glAttachShader", None, U, U)
     attribute = bind(gl, "glBindAttribLocation", None, U, U, S)
@@ -112,8 +113,13 @@ def draw(gl):
     program = new_program()
     attach(program, shader(gl, 0x8b31, b"attribute vec2 pos; varying vec2 uv;"
                                       b"void main(){uv=(pos+1.0)*0.5;gl_Position=vec4(pos,0,1);}"))
-    attach(program, shader(gl, 0x8b30, b"precision highp float; varying vec2 uv;"
-                                      b"uniform sampler2D tex; void main(){gl_FragColor=texture2D(tex,uv);}"))
+    fragment = b"precision highp float; varying vec2 uv; uniform sampler2D tex;"
+    if dual:
+        fragment += (b"uniform sampler2D alphaTex; void main(){"
+                     b"gl_FragColor=vec4(texture2D(tex,uv).rgb,texture2D(alphaTex,uv).r);}")
+    else:
+        fragment += b"void main(){gl_FragColor=texture2D(tex,uv);}"
+    attach(program, shader(gl, 0x8b30, fragment))
     attribute(program, 0, b"pos")
     link(program)
     result = I()
@@ -126,17 +132,27 @@ def draw(gl):
     bind_texture = bind(gl, "glBindTexture", None, U, U)
     parameter = bind(gl, "glTexParameteri", None, U, U, I)
     image = bind(gl, "glCompressedTexImage2D", None, U, I, U, I, I, I, I, P)
-    texture = U()
-    generate(1, C.byref(texture))
-    bind_texture(0x0de1, texture)  # GL_TEXTURE_2D.
-    parameter(0x0de1, 0x2801, 0x2600)  # MIN_FILTER, NEAREST.
-    parameter(0x0de1, 0x2800, 0x2600)  # MAG_FILTER, NEAREST.
-    parameter(0x0de1, 0x2802, 0x812f)  # WRAP_S, CLAMP_TO_EDGE.
-    parameter(0x0de1, 0x2803, 0x812f)  # WRAP_T, CLAMP_TO_EDGE.
+    active = bind(gl, "glActiveTexture", None, U)
+    location = bind(gl, "glGetUniformLocation", I, U, S)
+    uniform = bind(gl, "glUniform1i", None, I, I)
     wire = bytes([0x4e, 0xb3, 0x98, 0x80, 0xcc, 0xcc, 0xaa, 0xaa,
                   0xe4, 0x22, 0x18, 0x5f, 0xff, 0x00, 0xf0, 0xf0])
-    data = C.create_string_buffer(wire)
-    image(0x0de1, 0, 0x8d64, 8, 4, 0, len(wire), C.cast(data, P))  # ETC1_RGB8_OES.
+    rgb_wire = bytes([0xff,0,0,0,0,0,0,0, 0,0,0xff,0,0,0,0,0])
+    planes = [(b"tex", rgb_wire if dual else wire)]
+    if dual:
+        planes.append((b"alphaTex", wire))
+    for unit, (name, payload) in enumerate(planes):
+        texture = U()
+        generate(1, C.byref(texture))
+        active(0x84c0 + unit)  # GL_TEXTURE0 + unit.
+        bind_texture(0x0de1, texture)  # GL_TEXTURE_2D.
+        parameter(0x0de1, 0x2801, 0x2600)  # MIN_FILTER, NEAREST.
+        parameter(0x0de1, 0x2800, 0x2600)  # MAG_FILTER, NEAREST.
+        parameter(0x0de1, 0x2802, 0x812f)  # WRAP_S, CLAMP_TO_EDGE.
+        parameter(0x0de1, 0x2803, 0x812f)  # WRAP_T, CLAMP_TO_EDGE.
+        data = C.create_string_buffer(payload)
+        image(0x0de1, 0, 0x8d64, 8, 4, 0, len(payload), C.cast(data, P))  # ETC1_RGB8_OES.
+        uniform(location(program, name), unit)
     error = bind(gl, "glGetError", U)
     check(not error(), "compressed texture upload")
     viewport = bind(gl, "glViewport", None, I, I, I, I)
@@ -162,8 +178,9 @@ def draw(gl):
         for x in range(8):
             color = left[y] if x < 2 else right[y] if x < 4 else top[x-4] if y < 2 else bottom[x-4]
             offset = (y * 8 + x) * 4
-            check(tuple(pixels[offset:offset+4]) == color + (255,), "pixel %d,%d" % (x, y))
-    print("Mesa ETC1 vs CPU fixture: all 32 pixels exact")
+            expected = ((255, 2, 2) if x < 4 else (2, 2, 255)) + (color[0],) if dual else color + (255,)
+            check(tuple(pixels[offset:offset+4]) == expected, "pixel %d,%d" % (x, y))
+    print("Mesa %s vs CPU fixture: all 32 pixels exact" % ("dual ETC1" if dual else "ETC1"))
 
 
 if __name__ == "__main__":

@@ -385,6 +385,8 @@ Use a stable ID, series/commit or run, date, exact attempted operation, observed
 
 | L270 / ModelIO, 0.2737 | GLB 2.0 framing and JSON syntax only; 128 nested objects/arrays, uint32 wire length, caller output cap. Unknown chunks ignored (not exported); no semantic scene checks. Eight C99 tests, five examples and ASan/UBSan (LSan disabled); CMake absent. | [Contract](../../common/modelio/doc/GLB.md) |
 
+| L271 / R14–R15, 0.2738 | Complete legacy ATF 5 dual ETC1 RGB plus red alpha; no plane allocation beyond existing scratch. DXT preferred, no mixing. Guest COMPRESSED_ALPHA is R23 (FP11.4), not SWF13; no extended ATF/async/PVRTC. Nine C90 tests, two ASan/UBSan (LSan disabled), Mesa llvmpipe 64/64 exact pixels; not physical GPU. | [Contract](GRAPHICS_ATF.md) |
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

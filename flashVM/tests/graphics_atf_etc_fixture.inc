@@ -119,12 +119,6 @@ static int etc_rgb(void)
     }
     CHECK(fvm_graphics_texture_encoding(device,t,&encoding) == FVM_OK &&
         encoding == FVM_GRAPHICS_TEXTURE_RGBA);
-    begin_atf(&w,5,0,0,1);
-    append(&w,NULL,0);
-    append(&w,NULL,0);
-    append(&w,etc,sizeof(etc)); /* Dual ETC alpha not admitted / Двойная альфа не допущена. */
-    finish_atf(&w);
-    CHECK(fvm_graphics_atf_probe(w.data,w.size,&info) == FVM_UNSUPPORTED);
     fvm_graphics_device_destroy(device);
     return 1;
 }

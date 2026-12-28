@@ -13,7 +13,7 @@ On the owning device thread, pass a live same-device texture, stable ATF bytes a
 
 Logical DXT1/DXT5 requires matching ATF encoding (mismatch: INVALID_ARGUMENT); ordinary RGBA accepts either. [fvm_graphics_texture_create_encoded](FVM_GRAPHICS_TEXTURE_CREATE_ENCODED.md).
 
-Prefer complete DXT; tag 3 admits complete ETC1 when DXT is incomplete. An invalid ETC1 differential endpoint returns INVALID_ARGUMENT before any pixels publish, even in the final mip.
+Prefer complete DXT; tags 3 and 5 admit complete ETC1 when DXT is incomplete (tag 5: color followed by independent alpha plane). An invalid ETC1 differential endpoint returns INVALID_ARGUMENT before any pixels publish, even in the final mip.
 
 [Runnable example](../examples/embedding/graphics_atf/README.md).
 
@@ -27,7 +27,7 @@ Source line links describe the current checkout, including in historical notes.
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
 | `fvm_graphics_texture_create_encoded` | function | [include/flashvm/graphics_texture.h:73](../include/flashvm/graphics_texture.h#L73) |
-| `fvm_graphics_texture_upload_atf` | function | [include/flashvm/graphics_atf.h:78](../include/flashvm/graphics_atf.h#L78) |
+| `fvm_graphics_texture_upload_atf` | function | [include/flashvm/graphics_atf.h:80](../include/flashvm/graphics_atf.h#L80) |
 | `FVM_GraphicsDevice` | struct | [src/capi/graphics_device_internal.h:58](../src/capi/graphics_device_internal.h#L58) |
 | `FVM_GraphicsHandle` | struct | [include/flashvm/graphics_device.h:23](../include/flashvm/graphics_device.h#L23) |
 | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |

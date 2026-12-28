@@ -24,10 +24,20 @@ static const unsigned char etc_asset[] = {
 };
 
 
-/* EN: Probe each stable asset span, use expected RGB to verify all pixels.
- * RU: Проверить стабильный диапазон asset и эталонный RGB всех пикселей. */
+/* EN: One original tag 5 level, green RGB plus independent red-channel alpha.
+ * RU: Один оригинальный уровень тега 5, зелёный RGB плюс независимая красная альфа. */
+static const unsigned char alpha_asset[] = {
+    'A','T','F',0,0,29,5,2,2,1, /* Legacy raw alpha header / Заголовок с альфой. */
+    0,0,0,0,0,0,                /* No DXT/PVRTC / Нет DXT/PVRTC. */
+    0,0,16,0,0xff,0,0,0,0,0,0, /* Complete RGB plane / Вся плоскость RGB. */
+    0x44,0x88,0xff,0,0,0,0,0    /* Red + 2 = 70 / Красный + 2 = 70. */
+};
+
+
+/* EN: Probe stable data/size, verify expected r/g/b/a on all pixels.
+ * RU: Проверить стабильные data/size и эталонный r/g/b/a всех пикселей. */
 static int run(const unsigned char *data, size_t size, unsigned int r,
-    unsigned int g, unsigned int b)
+    unsigned int g, unsigned int b, unsigned int a)
 {
     FVM_GraphicsAtfInfo info; /* Framing metadata / Метаданные. */
     FVM_GraphicsDeviceConfig config; /* Owner resource limits / Лимиты. */
@@ -48,7 +58,7 @@ static int run(const unsigned char *data, size_t size, unsigned int r,
         result = 0; /* Assume all pixels match / Ожидаем совпадение. */
         for (i = 0; i < sizeof(pixels); i += 4) /* Read complete level / Проверить уровень. */
         { /* One texel / Один пиксель. */
-            if (pixels[i] != r || pixels[i+1] != g || pixels[i+2] != b || pixels[i+3] != 255) /* Independent oracle / Эталон. */
+            if (pixels[i] != r || pixels[i+1] != g || pixels[i+2] != b || pixels[i+3] != a) /* Independent oracle / Эталон. */
             { /* Mismatch / Несовпадение. */
                 result = 1; /* Fail / Ошибка. */
                 break; /* Stop on first difference / Остановиться. */
@@ -60,13 +70,14 @@ static int run(const unsigned char *data, size_t size, unsigned int r,
 } /* End of helper / Конец функции. */
 
 
-/* EN: Exercise both complete platform representations.
- * RU: Проверить оба полных представления платформ. */
+/* EN: Exercise DXT, opaque ETC1 and dual ETC1.
+ * RU: Проверить DXT, непрозрачный и двойной ETC1. */
 int main(void)
 {
-    if (run(asset,sizeof(asset),255,0,0) || run(etc_asset,sizeof(etc_asset),2,255,2))
+    if (run(asset,sizeof(asset),255,0,0,255) || run(etc_asset,sizeof(etc_asset),2,255,2,255) || /* Opaque / Непрозрачные. */
+        run(alpha_asset,sizeof(alpha_asset),2,255,2,70)) /* Straight alpha / Прямая альфа. */
     { /* Any mismatch / Любое несовпадение. */
         return 1; /* Failure / Ошибка. */
     } /* End check / Конец проверки. */
-    return 0; /* Both passed / Оба прошли. */
+    return 0; /* All passed / Все прошли. */
 } /* End tutorial / Конец примера. */

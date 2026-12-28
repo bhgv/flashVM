@@ -45,10 +45,13 @@ void fvm_atf_decode_level(const FvmAtfLevel *level, FVM_GraphicsAtfFormat format
     unsigned char *rgba);
 
 
-/* EN: Expand one opaque ETC1 level into its exact packed RGBA8 range.
+/* EN: Expand one ETC1 level, RGB only for tag 3; tag 5 also has a full
+ * second ETC1 plane whose red component is alpha. Exact packed RGBA8.
  * Reject differential endpoints outside five-bit RGB; no retained state.
- * RU: Развернуть непрозрачный ETC1-уровень в точный RGBA8-диапазон.
+ * RU: Развернуть уровень ETC1: RGB для тега 3, для тега 5 вторая
+ * полная плоскость ETC1 с альфой в красном канале. Точный RGBA8.
  * Отклонить выход дифференциального цвета за пять бит; без владения. */
-FVM_Result fvm_atf_decode_etc1(const FvmAtfLevel *level, unsigned char *rgba);
+FVM_Result fvm_atf_decode_etc1(const FvmAtfLevel *level,
+    FVM_GraphicsAtfFormat format, unsigned char *rgba);
 
 #endif

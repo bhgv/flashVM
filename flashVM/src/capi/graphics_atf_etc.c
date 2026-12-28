@@ -1,6 +1,6 @@
 /* Copyright (c) 2026 bhgv
- * EN: ETC1 RGB block expansion for legacy ATF, independent of CPU endian.
- * RU: Распаковка блоков ETC1 RGB старого ATF независимо от endian CPU.
+ * EN: ETC1 RGB and dual-plane alpha block expansion for legacy ATF, independent of CPU endian.
+ * RU: Распаковка блоков ETC1 RGB и двухплоскостной альфы старого ATF независимо от endian CPU.
  */
 #include "graphics_atf_private.h"
 
@@ -85,20 +85,34 @@ static unsigned char clamp_color(int value)
 }
 
 
-/* EN: Decode one block at bx/by into a clipped mip, row-major output.
- * On malformed endpoint no bytes from this block are written.
- * RU: Декодировать блок bx/by в обрезанный mip, вывод по строкам.
- * При неверном цвете байты этого блока не записываются. */
+/* EN: Decode one readable RGB block p and optional separate alpha block a
+ * at bx/by into level's clipped mip, row-major output rgba. Validate both
+ * blocks (all endpoint channels) before writing any pixels in this block.
+ * RU: Декодировать доступный RGB-блок p и необязательный блок альфы a
+ * в позиции bx/by в обрезанный mip level, вывод rgba по строкам. Проверить
+ * оба блока (все компоненты цветов) до записи пикселей блока. */
 static FVM_Result block(const FvmAtfLevel *level, unsigned int bx, unsigned int by,
-    const unsigned char *p, unsigned char *rgba)
+    const unsigned char *p, const unsigned char *a, unsigned char *rgba)
 {
     int base[2][3];
+    int alpha_base[2][3];
     unsigned int tables[2];
+    unsigned int alpha_tables[2];
     unsigned int x, y;
     const FVM_Result result = endpoints(p, base);
     if (result != FVM_OK)
     {
         return result;
+    }
+    if (a)
+    {
+        const FVM_Result alpha_result = endpoints(a, alpha_base);
+        if (alpha_result != FVM_OK)
+        {
+            return alpha_result;
+        }
+        alpha_tables[0] = a[3] >> 5U;
+        alpha_tables[1] = (a[3] >> 2U) & ETC1_TABLE_MASK;
     }
     tables[0] = p[3] >> 5U;
     tables[1] = (p[3] >> 2U) & ETC1_TABLE_MASK;
@@ -115,7 +129,15 @@ static FVM_Result block(const FvmAtfLevel *level, unsigned int bx, unsigned int 
             {
                 out[c] = clamp_color(base[sub][c] + delta);
             }
-            out[3] = ETC1_OPAQUE_ALPHA;
+            if (a)
+            {
+                const unsigned int alpha_sub = (a[3] & ETC1_FLIP_BIT ? y : x) / ETC1_SUBBLOCK_SIDE;
+                out[3] = clamp_color(alpha_base[alpha_sub][0] + adjustment(a, alpha_tables[alpha_sub], k));
+            }
+            else
+            {
+                out[3] = ETC1_OPAQUE_ALPHA;
+            }
         }
     }
     return FVM_OK;
@@ -123,21 +145,37 @@ static FVM_Result block(const FvmAtfLevel *level, unsigned int bx, unsigned int 
 
 
 /* EN/RU: Contract/Договор — graphics_atf_private.h. */
-FVM_Result fvm_atf_decode_etc1(const FvmAtfLevel *level, unsigned char *rgba)
+FVM_Result fvm_atf_decode_etc1(const FvmAtfLevel *level,
+    FVM_GraphicsAtfFormat format, unsigned char *rgba)
 {
     const unsigned char *p = level->etc;
+    const unsigned char *a = NULL;
     unsigned int y;
+    if (format == FVM_GRAPHICS_ATF_RAW_DXT5)
+    {
+        /* EN: Plane size is exact from the validated mip dimensions; never
+         * interleave color/alpha blocks or split the output allocation.
+         * RU: Размер плоскости точен по проверенным размерам mip; блоки
+         * цвета и альфы не чередуются, выход не разделяется. */
+        const size_t bx = (level->width + ATF_BLOCK_SIDE - 1U) / ATF_BLOCK_SIDE;
+        const size_t by = (level->height + ATF_BLOCK_SIDE - 1U) / ATF_BLOCK_SIDE;
+        a = p + bx * by * ETC1_BYTES;
+    }
     for (y = 0; y < level->height; y += ATF_BLOCK_SIDE)
     {
         unsigned int x;
         for (x = 0; x < level->width; x += ATF_BLOCK_SIDE)
         {
-            const FVM_Result result = block(level, x, y, p, rgba);
+            const FVM_Result result = block(level, x, y, p, a, rgba);
             if (result != FVM_OK)
             {
                 return result;
             }
             p += ETC1_BYTES;
+            if (a)
+            {
+                a += ETC1_BYTES;
+            }
         }
     }
     return FVM_OK;

@@ -167,10 +167,10 @@ FVM_Result fvm_atf_plan(const void *input, size_t available, FvmAtfPlan *plan)
         return FVM_OK;
     }
     /* EN: Select one complete representation, never mixed platform mips.
-     * Dual ETC alpha has a separate unverified packing contract.
+     * Tag 5 has two full ETC1 planes, RGB followed by alpha.
      * RU: Выбирать единое полное представление, не смешивать mip платформ.
-     * У двойного ETC с альфой отдельная непроверенная разметка. */
-    if (format == FVM_GRAPHICS_ATF_RAW_DXT1 && !missing_etc)
+     * В теге 5 две полные плоскости ETC1: RGB, затем альфа. */
+    if (!missing_etc)
     {
         plan->use_etc1 = 1;
         return FVM_OK;

@@ -8,7 +8,7 @@ FVM_Result fvm_graphics_atf_probe(const void *data, size_t available_bytes,
     FVM_GraphicsAtfInfo *out);
 ```
 
-Call with stable nonnull input of accessible length available_bytes starting at ATF. Set out->struct_size to sizeof(*out). Success copies encoded_bytes (whole declared prefix), format, width/height in pixels, faces, levels and RGBA bytes. No allocation, no I/O, no device; thread-independent. Non-OK leaves out unchanged. INVALID_ARGUMENT: invalid signature, dimensions, framing, lengths or pointer. UNSUPPORTED: non-raw/extended format or no complete DXT/admitted ETC1 (tag 3). format is the ATF wire tag, not the chosen codec. Probe validates lengths, not ETC1 differential endpoints; upload checks those. Bytes outside the prefix are ignored.
+Call with stable nonnull input of accessible length available_bytes starting at ATF. Set out->struct_size to sizeof(*out). Success copies encoded_bytes (whole declared prefix), format, width/height in pixels, faces, levels and RGBA bytes. No allocation, no I/O, no device; thread-independent. Non-OK leaves out unchanged. INVALID_ARGUMENT: invalid signature, dimensions, framing, lengths or pointer. UNSUPPORTED: non-raw/extended format or no complete DXT/admitted ETC1 (tag 3 opaque, tag 5 dual plane). format is the ATF wire tag, not the chosen codec. Probe validates lengths, not ETC1 differential endpoints; upload checks those. Bytes outside the prefix are ignored.
 
 [Runnable example](../examples/embedding/graphics_atf/README.md).
 
@@ -21,7 +21,7 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `fvm_graphics_atf_probe` | function | [include/flashvm/graphics_atf.h:55](../include/flashvm/graphics_atf.h#L55) |
+| `fvm_graphics_atf_probe` | function | [include/flashvm/graphics_atf.h:57](../include/flashvm/graphics_atf.h#L57) |
 | `FVM_GraphicsAtfInfo` | struct | [include/flashvm/graphics_atf.h:26](../include/flashvm/graphics_atf.h#L26) |
 | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |
 <!-- source-links:end -->

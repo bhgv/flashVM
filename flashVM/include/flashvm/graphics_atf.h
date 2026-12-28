@@ -17,7 +17,7 @@ extern "C" {
 typedef enum FVM_GraphicsAtfFormat
 {
     FVM_GRAPHICS_ATF_RAW_DXT1 = 3, /* Opaque raw ATF (DXT1/ETC1) / Непрозрачный raw ATF. */
-    FVM_GRAPHICS_ATF_RAW_DXT5 = 5  /* Straight-alpha BC3 / Прямая альфа BC3. */
+    FVM_GRAPHICS_ATF_RAW_DXT5 = 5  /* Straight-alpha BC3 or dual ETC1 / Прямая альфа BC3 или двойной ETC1. */
 } FVM_GraphicsAtfFormat;
 
 
@@ -39,16 +39,18 @@ typedef struct FVM_GraphicsAtfInfo
 /* EN: Validate a stable borrowed span of available bytes, starting at ATF.
  * Consume just its declared legacy prefix; trailing bytes outside it are
  * permitted. Validate all three platform range lengths. Prefer complete DXT;
- * opaque tag 3 also admits complete ETC1. No mixed platform mips, PVRTC or
- * dual ETC alpha fallback. Probe validates framing, not ETC1 endpoint bits.
+ * tag 3 admits opaque ETC1, tag 5 admits dual ETC1 planes (RGB then red as
+ * alpha). No mixed platform mips or PVRTC. Probe validates framing, not
+ * ETC1 endpoint bits.
  * No complete admitted representation or unknown format: UNSUPPORTED;
  * malformed lengths/dimensions: INVALID_ARGUMENT. Out unchanged on failure.
  * No allocation, I/O, device or mutable global state.
  * RU: Проверить стабильный диапазон доступных байтов с начала ATF.
  * Проверяется только объявленный префикс; байты снаружи допустимы.
  * Проверяются длины трёх вариантов. Приоритет полному DXT; непрозрачный
- * формат 3 допускает полный ETC1. Без смешивания mip платформ, PVRTC и
- * двойной альфы ETC. Probe проверяет разметку, а не биты цветов ETC1.
+ * формат 3 допускает полный ETC1, тег 5 — две плоскости ETC1 (RGB, затем
+ * красный как альфа). Без смешивания mip платформ и PVRTC. Probe проверяет
+ * разметку, а не биты цветов ETC1.
  * Нет полного допустимого представления/неизвестный формат — UNSUPPORTED,
  * неверные длины/размеры — INVALID_ARGUMENT. out неизменен при отказе.
  * Без выделения, I/O и устройства. */
