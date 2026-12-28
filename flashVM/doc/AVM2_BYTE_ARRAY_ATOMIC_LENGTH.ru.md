@@ -25,6 +25,6 @@ trace(b.atomicCompareAndSwapLength(0, 2)); // 8 (несовпадение)
 trace(b.length); // 8
 ```
 
-Общая память пока не реализована. См.
+С 0.2767 общая память использует [lock арены и общий лимит](AVM2_BYTE_ARRAY_SHAREABLE.ru.md). См.
 [CAS слова](AVM2_BYTE_ARRAY_ATOMIC_INT.ru.md) и
 [реализацию](../src/avm2/byte_array_atomic.cpp).

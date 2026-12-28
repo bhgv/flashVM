@@ -221,9 +221,9 @@ Graph capture(FVM_Context *c, const FVM_Value &value, const FVM_GraphSlotReader 
         }
         if (dst.kind == FVM_RESOURCE_AVM2_BYTE_ARRAY)
         {
-            charge(budget, fvm_avm2::byte_array_snapshot_size(*src));
-            const FVM_Result result = fvm_avm2::byte_array_snapshot(*src, dst.state.string);
+            const FVM_Result result = fvm_avm2::byte_array_snapshot(*src, budget, dst.state.string);
             require(result == FVM_OK, result);
+            charge(budget, dst.state.string.size());
             dst.state.type = FVM_VALUE_STRING;
         }
         if (dst.kind == FVM_RESOURCE_TEXT_FIELD)

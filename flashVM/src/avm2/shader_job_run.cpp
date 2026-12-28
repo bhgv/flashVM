@@ -146,7 +146,7 @@ FVM_Result ShaderJobRun::prepare(FVM_Object &job, FVM_ExecutionWorkScope &work, 
     {
         return invalid(context, FVM_INVALID_ARGUMENT);
     }
-    ByteArray *bytes = byte_array(context, target);
+    ByteArray *bytes = local_byte_array(context, target);
     VectorValue *vector = vector_value(context, target);
     FVM_BitmapState *bitmap = bitmap_value_type(context, target) == BitmapDataType ?
         fvm_bitmap_pixels(target.object) : 0;
@@ -261,7 +261,7 @@ const FVM_Value &ShaderJobRun::target() const
 /* EN/RU: See shader_job_run.hpp. / См. shader_job_run.hpp. */
 FVM_Result ShaderJobRun::publish(FVM_Context *context, FVM_ExecutionWorkScope &work)
 {
-    ByteArray *bytes = byte_array(context, target_);
+    ByteArray *bytes = local_byte_array(context, target_);
     VectorValue *vector = vector_value(context, target_);
     FVM_BitmapState *bitmap = bitmap_value_type(context, target_) == BitmapDataType ?
         fvm_bitmap_pixels(target_.object) : 0;

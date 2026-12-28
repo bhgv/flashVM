@@ -24,6 +24,6 @@ trace(b.atomicCompareAndSwapLength(0, 2)); // 8 (mismatch)
 trace(b.length); // 8
 ```
 
-Shared storage is not yet implemented. See
+Shared storage uses the [arena lock and aggregate cap](AVM2_BYTE_ARRAY_SHAREABLE.md) since 0.2767. See
 [word CAS](AVM2_BYTE_ARRAY_ATOMIC_INT.md) and
 [implementation](../src/avm2/byte_array_atomic.cpp).

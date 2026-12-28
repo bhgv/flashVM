@@ -182,8 +182,8 @@ FVM_Result upload(FVM_Object &handle, fvm_detail::vector<FVM_Value> &values,
     {
         return context3d_result(context, FVM_NOT_FOUND);
     }
-    const ByteArray *vertex = byte_array(context, values[0]);
-    const ByteArray *fragment = byte_array(context, values[1]);
+    const ByteArray *vertex = local_byte_array(context, values[0]);
+    const ByteArray *fragment = local_byte_array(context, values[1]);
     if (!vertex || !fragment)
     {
         return raise_error(context, NativeTypeError, "Program3D upload requires ByteArray", 1034);

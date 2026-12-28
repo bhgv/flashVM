@@ -333,7 +333,7 @@ FVM_Result read_core_member(FVM_Context *context, const FVM_Value &receiver, con
     const ByteArray *bytes = byte_array(context, receiver);
     if (bytes)
     {
-        return read_byte_array(*bytes, key, out);
+        return read_byte_array(*bytes, key, out, context);
     }
     const FVM_Object *date = fvm_date_calendar::native(context, receiver);
     if (date)

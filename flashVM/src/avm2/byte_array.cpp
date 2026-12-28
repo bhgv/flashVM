@@ -7,6 +7,7 @@
 #include "amf3.hpp"
 #include "amf_contracts.hpp"
 #include "byte_array.hpp"
+#include "byte_array_shared.hpp"
 #include "byte_array_ids.h"
 #include "core_members.hpp"
 #include "host_bindings.hpp"
@@ -23,9 +24,6 @@ namespace fvm_avm2
 {
 namespace
 {
-const char BigEndian[] = "bigEndian";        /* AS3 spelling of big-endian order. */
-const char LittleEndian[] = "littleEndian";  /* AS3 spelling of little-endian order. */
-
 enum Codec { Boolean, Signed, Unsigned, Float, Double, UTF, UTFBytes, MultiByte, Copy, Text, AMF };
 
 struct Member
@@ -54,34 +52,6 @@ const Member Methods[] = {
     {"readObject", AMF, 0, 0, true}, {"writeObject", AMF, 1, 0, false},
     {"toString", Text, 0, 0, true}
 }; /* Flash Player 9 binary and UTF operations. */
-
-
-/* EN: Recognize a canonical uint key, including the full uint range.
- * RU: Распознать канонический uint-ключ во всём диапазоне. */
-bool index_key(const FVM_Value &key, size_t &index)
-{
-    if (key.type != FVM_VALUE_STRING)
-    {
-        return false;
-    }
-    const size_t size = fvm_string_size(key);
-    if (!size || size > 10 || (size > 1 && key.string[0] == '0'))
-    {
-        return false;
-    }
-    uint64_t number = 0;
-    for (size_t i = 0; i < size; ++i)
-    {
-        const unsigned int digit = static_cast<unsigned char>(key.string[i]) - '0';
-        if (digit > 9)
-        {
-            return false;
-        }
-        number = number * 10U + digit;
-    }
-    index = static_cast<size_t>(number);
-    return number <= FVM_UINT32_MASK;
-}
 
 
 /* EN: Find the fixed method descriptor for key.
@@ -161,68 +131,6 @@ ByteArray *byte_array(FVM_Context *context, const FVM_Value &value)
 
 
 /* EN/RU: See byte_array.hpp. / См. byte_array.hpp. */
-FVM_Result read_endian(const FVM_Value &key, FVM_Value &out)
-{
-    if (core_name(key, "BIG_ENDIAN"))
-    {
-        return fvm_value_string(&out, BigEndian);
-    }
-    return core_name(key, "LITTLE_ENDIAN") ? fvm_value_string(&out, LittleEndian) : FVM_NOT_FOUND;
-}
-
-
-/* EN/RU: See byte_array.hpp. / См. byte_array.hpp. */
-FVM_Result read_byte_array(const ByteArray &bytes, const FVM_Value &key, FVM_Value &out)
-{
-    if (core_name(key, "endian"))
-    {
-        return fvm_value_string(&out, bytes.little ? LittleEndian : BigEndian);
-    }
-    size_t number;
-    if (core_name(key, "length"))
-    {
-        number = bytes.data.size();
-    }
-    else if (core_name(key, "position"))
-    {
-        number = bytes.position;
-    }
-    else if (core_name(key, "bytesAvailable"))
-    {
-        number = bytes.available();
-    }
-    else if (core_name(key, "objectEncoding"))
-    {
-        number = bytes.encoding;
-    }
-    else if (index_key(key, number))
-    {
-        if (number >= bytes.data.size())
-        {
-            fvm_value_undefined(&out);
-            return FVM_OK;
-        }
-        number = bytes.data[number];
-    }
-    else
-    {
-        return FVM_NOT_FOUND;
-    }
-    fvm_value_number(&out, static_cast<double>(number));
-    return FVM_OK;
-}
-
-
-/* EN/RU: See byte_array.hpp. / См. byte_array.hpp. */
-bool has_byte_array_member(const ByteArray &bytes, const FVM_Value &key, FVM_Context *context)
-{
-    FVM_Value value;
-    return (read_byte_array(bytes, key, value) == FVM_OK && value.type != FVM_VALUE_UNDEFINED) ||
-        byte_array_arity(key, context) != FVM_AVM2_NO_METHOD;
-}
-
-
-/* EN/RU: See byte_array.hpp. / См. byte_array.hpp. */
 size_t byte_array_arity(const FVM_Value &key, FVM_Context *context)
 {
     const Member *member = find_method(key);
@@ -260,77 +168,6 @@ FVM_Result ByteArrayOperation::argument_text(const FVM_Value &value, FVM_Value &
 
 
 /* EN/RU: See byte_array.hpp. / См. byte_array.hpp. */
-FVM_Result ByteArrayOperation::write(ByteArray &bytes, const FVM_Value &key, const FVM_Value &value)
-{
-    Script &script = frame_.script_;
-    if (core_name(key, "endian"))
-    {
-        FVM_Value text;
-        const FVM_Result status = argument_text(value, text);
-        if (status != FVM_OK)
-        {
-            return status;
-        }
-        if (!core_name(text, BigEndian) && !core_name(text, LittleEndian))
-        {
-            return raise_error(script.context, NativeArgumentError, "Invalid ByteArray endian", FVM_AVM2_BYTES_ENDIAN_ERROR);
-        }
-        bytes.little = core_name(text, LittleEndian);
-        return FVM_OK;
-    }
-    if (core_name(key, "objectEncoding"))
-    {
-        unsigned int encoding;
-        const FVM_Result status = object_encoding(value, encoding);
-        if (status == FVM_OK)
-        {
-            bytes.encoding = encoding;
-        }
-        return status;
-    }
-    const bool length = core_name(key, "length");
-    const bool position = core_name(key, "position");
-    size_t index = 0;
-    if (!length && !position && !index_key(key, index))
-    {
-        const bool known = has_byte_array_member(bytes, key, script.context);
-        return raise_error(script.context, NativeReferenceError, "Cannot assign ByteArray property",
-            known ? FVM_AVM2_READ_ONLY_ERROR : FVM_AVM2_SEALED_WRITE_ERROR);
-    }
-    double number;
-    FVM_Result status = argument_number(value, true, number);
-    if (status != FVM_OK)
-    {
-        return status;
-    }
-    if (position)
-    {
-        bytes.position = static_cast<size_t>(number);
-        return FVM_OK;
-    }
-    if (index >= byte_array_limit(script) && !length)
-    {
-        return FVM_OUT_OF_MEMORY;
-    }
-    const size_t size = length ? static_cast<size_t>(number) : index + 1;
-    if (length || size > bytes.data.size())
-    {
-        status = resize_byte_array(script, bytes, size);
-        if (status != FVM_OK)
-        {
-            return status;
-        }
-        bytes.position = std::min(bytes.position, size);
-    }
-    if (!length)
-    {
-        bytes.data[index] = static_cast<unsigned char>(static_cast<unsigned long>(number));
-    }
-    return FVM_OK;
-}
-
-
-/* EN/RU: See byte_array.hpp. / См. byte_array.hpp. */
 FVM_Result ByteArrayOperation::method(ByteArray &bytes, const FVM_Value &key,
                                      size_t count, const FVM_Value *args, FVM_Value &out)
 {
@@ -340,6 +177,11 @@ FVM_Result ByteArrayOperation::method(ByteArray &bytes, const FVM_Value &key,
     }
     if (byte_array_compression_member(key))
     {
+        if (bytes.shared())
+        {
+            return raise_error(frame_.script_.context, NativeIllegalOperationError, "Shared ByteArray compression is not admitted", 0);
+        }
+        ByteArrayLocalScope local(bytes);
         return compression(bytes, key, count, args, out);
     }
     const Member *member = find_method(key);
@@ -354,31 +196,55 @@ FVM_Result ByteArrayOperation::method(ByteArray &bytes, const FVM_Value &key,
         return raise_error(script.context, NativeArgumentError, "Wrong number of ByteArray arguments", FVM_AVM2_ARGUMENT_COUNT_ERROR);
     }
     fvm_value_undefined(&out);
+    if (bytes.shared() && (member->codec == AMF || member->codec == MultiByte ||
+        member->codec == Text || member->codec == UTF || member->codec == UTFBytes))
+    {
+        return raise_error(script.context, NativeIllegalOperationError, "Shared ByteArray complex codec is not admitted", 0);
+    }
     switch (member->codec)
     {
     case Copy:
         return copy(bytes, member->input, count, args);
     case AMF:
+    {
+        ByteArrayLocalScope local(bytes);
         return byte_array_object(script, bytes, member->input ? 0 : args, out, frame_.available_, frame_.depth_ + 1);
+    }
     case MultiByte:
+    {
+        ByteArrayLocalScope local(bytes);
         return multibyte(bytes, member->input, args, out);
+    }
     case Text:
     case UTF:
     case UTFBytes:
+    {
+        ByteArrayLocalScope local(bytes);
         return member->input ? read_text(bytes, member->codec == Text, member->codec == UTF, args, out) :
             write_text(bytes, member->codec == UTF, args[0]);
+    }
     default:
         break;
     }
     const size_t width = member->width;
     if (member->input)
     {
-        if (width > bytes.available())
+        bool enough;
+        uint64_t bits = 0;
+        {
+            ByteArrayReadAccess access(bytes);
+            enough = width <= access.available();
+            if (enough)
+            {
+                bits = read_byte_word(access.data().begin() + bytes.position, width, bytes.little);
+                bytes.position += width;
+            }
+        }
+        if (!enough)
         {
             return raise_error(script.context, NativeEOFError, "End of ByteArray", FVM_AVM2_BYTES_EOF);
         }
-        decode_number(*member, read_byte_word(bytes.data.begin() + bytes.position, width, bytes.little), out);
-        bytes.position += width;
+        decode_number(*member, bits, out);
         return FVM_OK;
     }
     uint64_t bits;
@@ -408,17 +274,22 @@ FVM_Result ByteArrayOperation::method(ByteArray &bytes, const FVM_Value &key,
         return FVM_OUT_OF_MEMORY;
     }
     const size_t end = bytes.position + width;
-    if (end > bytes.data.size())
+    FVM_Result status = FVM_OK;
     {
-        const FVM_Result status = resize_byte_array(script, bytes.data, end);
-        if (status != FVM_OK)
+        ByteArrayWriteAccess access(bytes);
+        Bytes &data = access.data();
+        if (end > data.size())
         {
-            return status;
+            status = access.resize(script, end);
+        }
+        if (status == FVM_OK)
+        {
+            write_byte_word(data.begin() + bytes.position, width, bytes.little, bits);
+            bytes.position = end;
         }
     }
-    write_byte_word(bytes.data.begin() + bytes.position, width, bytes.little, bits);
-    bytes.position = end;
-    return FVM_OK;
+    return status == FVM_INVALID_ARGUMENT ?
+        raise_error(script.context, NativeRangeError, "Shared domainMemory cannot shrink below its minimum", FVM_AVM2_BYTES_RANGE_ERROR) : status;
 }
 /* EN/RU: See amf_contracts.hpp. / См. amf_contracts.hpp. */
 size_t amf_stream_arity(GlobalNative id, const FVM_Value &key)

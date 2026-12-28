@@ -173,7 +173,7 @@ FVM_Result load_url(Script &script, FVM_Object *info, const FVM_Value &url, FVM_
  * RU: Поставить в очередь снимок всего ByteArray с учётом бюджета работы. */
 FVM_Result enqueue_bytes(Script &script, FVM_Object *info, const FVM_Value &input, FVM_Object *target)
 {
-    const ByteArray *bytes = byte_array(script.context, input);
+    const ByteArray *bytes = local_byte_array(script.context, input);
     if (!bytes || bytes->data.empty())
     {
         return raise_error(script.context, NativeArgumentError, "Loader.loadBytes requires a nonempty ByteArray", 0);

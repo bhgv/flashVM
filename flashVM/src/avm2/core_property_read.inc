@@ -27,6 +27,11 @@ FVM_Result Activation::read_core_property(const FVM_Value &receiver, const FVM_V
         return raise_error(script_.context, NativeReferenceError, "StageVideo.attachCamera requires FP11.4",
             FVM_AVM2_SEALED_READ_ERROR);
     }
+    if (byte_array(script_.context, receiver) && byte_array_shareable_member(key) &&
+        !byte_array_shareable_admitted(script_.context))
+    {
+        return raise_error(script_.context, NativeReferenceError, "ByteArray.shareable requires FP11.5", FVM_AVM2_SEALED_READ_ERROR);
+    }
     if (byte_array(script_.context, receiver) && byte_array_atomic_member(key) &&
         byte_array_atomic_arity(script_.context, key) == FVM_AVM2_NO_METHOD)
     {

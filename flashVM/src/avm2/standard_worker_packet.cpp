@@ -4,6 +4,7 @@
  */
 #include "standard_message_channel.hpp"
 #include "standard_sync.hpp"
+#include "byte_array_shared.hpp"
 #include "amf3.hpp"
 #include "activation.hpp"
 #include "host_bindings.hpp"
@@ -20,6 +21,7 @@ void StandardWorkerPacket::swap(StandardWorkerPacket &other)
     std::swap(boolean, other.boolean);
     std::swap(channel, other.channel);
     std::swap(sync_id, other.sync_id);
+    std::swap(shared_id, other.shared_id);
     text.swap(other.text);
     wire.swap(other.wire);
 }
@@ -38,6 +40,16 @@ FVM_Result pack_worker_value(FVM_Context *context, StandardWorkers &session,
     packet.boolean = value.boolean;
     if (value.type == FVM_VALUE_OBJECT)
     {
+        ByteArray *bytes = byte_array(context, value);
+        if (bytes && bytes->shared())
+        {
+            if (!byte_array_shareable_admitted(context) || bytes->shared_arena() != session.group->shared_bytes)
+            {
+                return raise_error(context, NativeArgumentError, "Shared ByteArray requires its FP11.5 Worker group", 2004);
+            }
+            packet.shared_id = bytes->shared_id();
+            return FVM_OK;
+        }
         StandardChannelRecord *channel = standard_channel_record(session, value.object);
         if (channel)
         {
@@ -74,6 +86,15 @@ FVM_Result unpack_worker_value(FVM_Context *context, StandardWorkers &session,
     switch (packet.type)
     {
     case FVM_VALUE_OBJECT:
+        if (packet.shared_id != static_cast<size_t>(-1))
+        {
+            if (!byte_array_shareable_admitted(context))
+            {
+                return raise_error(context, NativeReferenceError, "Shared ByteArray requires FP11.5", 1069);
+            }
+            const FVM_Result created = new_byte_array(context, 3, out);
+            return created == FVM_OK ? byte_array(context, out)->attach_shared(*session.group->shared_bytes, packet.shared_id) : created;
+        }
         if (packet.sync_id != StandardSyncLimit)
         {
             return standard_sync_facade(context, session, packet.sync_id, out);

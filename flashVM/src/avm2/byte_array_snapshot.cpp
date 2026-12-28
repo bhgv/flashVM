@@ -4,6 +4,7 @@
  */
 #include "byte_array_snapshot.hpp"
 #include "byte_array.hpp"
+#include "byte_array_shared.hpp"
 #include "amf3_ids.h"
 #include "../core/numeric_constants.h"
 #include "../core/runtime.hpp"
@@ -33,25 +34,36 @@ bool valid_encoding(unsigned int encoding)
 size_t byte_array_snapshot_size(const FVM_Object &object)
 {
     const ByteArray *bytes = static_cast<const ByteArray *>(object.resource);
-    return bytes ? SnapshotHeader + bytes->data.size() : 0;
+    if (!bytes)
+    {
+        return 0;
+    }
+    ByteArrayReadAccess access(*bytes);
+    return SnapshotHeader + access.data().size();
 }
 
 
 /* EN/RU: See byte_array_snapshot.hpp. / См. byte_array_snapshot.hpp. */
-FVM_Result byte_array_snapshot(const FVM_Object &object, fvm_detail::string &output)
+FVM_Result byte_array_snapshot(const FVM_Object &object, size_t limit, fvm_detail::string &output)
 {
     const ByteArray *bytes = static_cast<const ByteArray *>(object.resource);
     if (!bytes || bytes->position > FVM_UINT32_MASK || !valid_encoding(bytes->encoding))
     {
         return FVM_INVALID_ARGUMENT;
     }
-    Bytes data(SnapshotHeader + bytes->data.size());
+    ByteArrayReadAccess access(*bytes);
+    const Bytes &source = access.data();
+    if (limit < SnapshotHeader || source.size() > limit - SnapshotHeader)
+    {
+        return FVM_OUT_OF_MEMORY;
+    }
+    Bytes data(SnapshotHeader + source.size());
     write_byte_word(data.begin(), CursorBytes, false, bytes->position);
     data[EndianOffset] = bytes->little ? 1U : 0U;
     data[EncodingOffset] = static_cast<unsigned char>(bytes->encoding);
-    if (!bytes->data.empty())
+    if (!source.empty())
     {
-        std::memcpy(data.begin() + SnapshotHeader, bytes->data.begin(), bytes->data.size());
+        std::memcpy(data.begin() + SnapshotHeader, source.begin(), source.size());
     }
     fvm_detail::string copy(reinterpret_cast<const char *>(data.begin()), data.size());
     output.swap(copy);

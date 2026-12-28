@@ -62,7 +62,7 @@ bool stream_read(const FVM_Value &name)
  * RU: Заимствовать управляемый буфер потока. */
 ByteArray *stream_bytes(FVM_Context *context, FVM_Object &stream)
 {
-    return byte_array(context, load_slot(&stream, DataValue));
+    return local_byte_array(context, load_slot(&stream, DataValue));
 }
 
 
@@ -416,7 +416,7 @@ FVM_Result ServiceOperation::load_data(FVM_Object &receiver, GlobalNative id, co
     if (streaming)
     {
         const ByteArray &prior = *stream_bytes(context, receiver);
-        ByteArray &buffer = *byte_array(context, roots[1]);
+        ByteArray &buffer = *local_byte_array(context, roots[1]);
         buffer.little = prior.little;
         buffer.encoding = prior.encoding;
         buffer.read_end = 0;

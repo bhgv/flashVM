@@ -64,7 +64,7 @@ FVM_Result keep_loader_bytes(FVM_Object &job, const FVM_SWFLibrarySource &source
     FVM_Object &info = *load_object(&job, JobInfo);
     FVM_Context *context = info.owner;
     LoadStream *stream = static_cast<LoadStream *>(job.resource);
-    ByteArray *input = byte_array(context, load_slot(&job, JobInput));
+    ByteArray *input = local_byte_array(context, load_slot(&job, JobInput));
     const size_t limit = context->runtime->config.memory_limit_bytes ?
         context->runtime->config.memory_limit_bytes : FVM_SWF_DEFAULT_LIMIT;
     if (info.resource || (stream && stream->loaded != stream->reserved))

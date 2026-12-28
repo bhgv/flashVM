@@ -23,7 +23,7 @@ using namespace fvm_movieclip_storage;
  * RU: Вернуть ByteArray, удерживаемый запросом при вызовах поставщика и скрипта. */
 ByteArray &data_buffer(FVM_Object &job)
 {
-    return *byte_array(job.owner, load_slot(&job, JobTarget));
+    return *local_byte_array(job.owner, load_slot(&job, JobTarget));
 }
 
 

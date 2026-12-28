@@ -5,6 +5,7 @@
 #include "activation.hpp"
 #include "abc_ids.h"
 #include "byte_array.hpp"
+#include "byte_array_shared.hpp"
 #include "flashvm/acceleration.h"
 #include "byte_array_ids.h"
 #include "host_bindings.hpp"
@@ -181,6 +182,12 @@ FVM_Result ByteArrayOperation::copy(ByteArray &bytes, bool read, size_t count, c
         }
         values[i - 1] = static_cast<size_t>(number);
     }
+    if (bytes.shared() || other->shared())
+    {
+        return shared_copy(bytes, *other, read, values[0], values[1]);
+    }
+    ByteArrayLocalScope local_source(bytes);
+    ByteArrayLocalScope local_other(*other);
     ByteArray &source = read ? bytes : *other;
     ByteArray &target = read ? *other : bytes;
     const size_t offset = values[0];

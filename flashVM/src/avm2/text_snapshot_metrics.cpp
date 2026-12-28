@@ -239,7 +239,7 @@ FVM_Result capture_text_metrics(FVM_Object &clip, FVM_Object &fragments, size_t 
 FVM_Result apply_snapshot_selection(FVM_Object &snapshot, size_t first, size_t last, bool selected,
                                     FVM_ExecutionWorkScope &work)
 {
-    ByteArray &bits = *byte_array(snapshot.owner, load_slot(&snapshot, LibrarySecond));
+    ByteArray &bits = *local_byte_array(snapshot.owner, load_slot(&snapshot, LibrarySecond));
     FVM_Object *fragments = load_object(&snapshot, LibraryFifth);
     if (first >= last || !fragments)
     {
@@ -336,7 +336,7 @@ FVM_Result snapshot_selection_path(FVM_Object &data, const FVM_Affine &world, FV
         return FVM_OK;
     }
     FVM_Object &snapshot = *load_object(fragment, FragmentOwner);
-    ByteArray &bits = *byte_array(data.owner, load_slot(&snapshot, LibrarySecond));
+    ByteArray &bits = *local_byte_array(data.owner, load_slot(&snapshot, LibrarySecond));
     const FVM_Affine text = matrix(*load_object(metrics, FVM_STATIC_TEXT_MATRIX), 0);
     const Point origin = apply(world, text.x0, text.y0);
     const FVM_Affine projected = {world.xx * text.xx + world.xy * text.yx, world.yx * text.xx + world.yy * text.yx,
@@ -391,7 +391,7 @@ FVM_Result query_text_metrics(FVM_Object &snapshot, const FVM_Value &name, size_
             return result;
         }
     }
-    ByteArray &selection = *byte_array(context, load_slot(&snapshot, LibrarySecond));
+    ByteArray &selection = *local_byte_array(context, load_slot(&snapshot, LibrarySecond));
     const size_t total = selection.data.size();
     FVM_Object *array = 0;
     if (hit)

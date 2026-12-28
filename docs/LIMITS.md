@@ -13,6 +13,7 @@ chunk and viewport sizes.
 
 | Date | Change | Basis and verification |
 | --- | --- | --- |
+| 2026-12-28 | [Shared ByteArray](../flashVM/doc/AVM2_BYTE_ARRAY_SHAREABLE.md): 64 stable slots per group; total retained capacities ≤ ByteArray limit of group. | OUT_OF_MEMORY at admission; shared domainMemory ≥1024; no reuse until arena destruction. [Test](../flashVM/tests/avm2_shared_byte_array.cpp). |
 | 2026-12-28 | [SWF18–20](../flashVM/doc/SWF20_SUBSET.md): existing verified tags and ABC 46.16, AS3 required, FP11.5–11.7. | SWF21+, AVM1 in newer containers, unknown tags and new ABC rejected, prior root retained. |
 | 2026-12-28 | [Standard MessageChannel](../flashVM/doc/AVM2_MESSAGE_CHANNEL.md): 64 stable IDs/group, 64 packets/channel, 65536 logical bytes/string or AMF3 packet, 64 pending notifications/channel, primordial wait ≤15s. | Explicit default overflow/retention failure; child waits cancellable; closing drains or discards on receiver retirement. |
 | 2026-12-28 | [Standard Worker](../flashVM/doc/AVM2_STANDARD_WORKERS.md): ≤16 group IDs including primordial/retired, ≤64 property keys per worker, ≤65536 bytes per key/string, retained image capacity and key/value bytes ≤ ByteArray limit. 5 ms idle wait, 50 ms elapsed step. | Identity cap returns null; property/retention cap reports OUT_OF_MEMORY, arguments rejected; [regression](../flashVM/tests/avm2_standard_workers.cpp). Separate heap budgets. |

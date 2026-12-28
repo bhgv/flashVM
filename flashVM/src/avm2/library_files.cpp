@@ -7,6 +7,7 @@
 #include "activation.hpp"
 #include "amf3_ids.h"
 #include "byte_array.hpp"
+#include "byte_array_shared.hpp"
 #include "xml_value.hpp"
 #include "domain_resource.hpp"
 #include "library_services.hpp"
@@ -22,6 +23,7 @@
 #include "../standard/file_reference_state.hpp"
 #include "flashvm/avm1_file_reference.h"
 #include <cstring>
+#include <algorithm>
 
 namespace fvm_avm2
 {
@@ -177,24 +179,31 @@ FVM_Result file_save(FVM_Object &target, size_t count, const FVM_Value *args, FV
     {
         return raise_error(context, NativeArgumentError, "File save expects String, ByteArray or XML", 2004);
     }
-    const size_t size = bytes ? (bytes->read_end < bytes->data.size() ? bytes->read_end : bytes->data.size()) :
-        fvm_value_string_size(&values[0]);
     Bytes snapshot;
-    FVM_Result result = resize_amf_bytes(work, snapshot, size, byte_array_limit(context));
-    if (result != FVM_OK)
+    FVM_Result result;
+    if (bytes)
     {
-        return result;
-    }
-    if (size)
-    {
-        if (bytes)
+        ByteArrayReadAccess access(*bytes);
+        const Bytes &source = access.data();
+        const size_t size = std::min(bytes->read_end, source.size());
+        result = resize_amf_bytes(work, snapshot, size, byte_array_limit(context));
+        if (result == FVM_OK && size)
         {
-            std::memcpy(snapshot.begin(), bytes->data.begin(), size);
+            std::memcpy(snapshot.begin(), source.begin(), size);
         }
-        else
+    }
+    else
+    {
+        const size_t size = fvm_value_string_size(&values[0]);
+        result = resize_amf_bytes(work, snapshot, size, byte_array_limit(context));
+        if (result == FVM_OK && size)
         {
             store_byte_utf8(snapshot.begin(), values[0].string, size);
         }
+    }
+    if (result != FVM_OK)
+    {
+        return result;
     }
 
     /* EN: Name coercion can start another operation or change the host; recheck.
@@ -211,7 +220,7 @@ FVM_Result file_save(FVM_Object &target, size_t count, const FVM_Value *args, FV
     FVM_AVM1FileRequest info = {FVM_AVM1_FILE_SAVE, 0, 0, origin.source.c_str(), "", name.c_str(), 0};
     FVM_Value accepted;
     fvm_value_boolean(&accepted, false);
-    result = fvm_file::queue(context, &target, *file, info, &accepted, size ? snapshot.begin() : 0, size);
+    result = fvm_file::queue(context, &target, *file, info, &accepted, snapshot.size() ? snapshot.begin() : 0, snapshot.size());
     return result == FVM_OK && !accepted.boolean ?
         raise_error(context, NativeIOError, "File save host declined the request", FileIOError) : result;
 }

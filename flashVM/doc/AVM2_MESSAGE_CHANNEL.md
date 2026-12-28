@@ -29,9 +29,7 @@ Vector/Dictionary data, with references and cycles within one packet. Each read
 decodes a new graph in the receiving heap; it does not share the sender's heap.
 A direct MessageChannel value is encoded as a stable group ID rather than AMF3,
 so repeated transfer resolves the same local facade. The same transport is used
-for Worker shared properties. Nested channel tokens, Worker facades, shared
-ByteArray, externalizable/aliased instances and arbitrary native resources are
-not supported. No guest serializers or callbacks run during transport.
+for Worker shared properties. Direct [shareable ByteArray](AVM2_BYTE_ARRAY_SHAREABLE.md) values also carry a group slot ID (FP11.5); nested ByteArrays are AMF copies. Nested channel tokens, Worker facades, externalizable/aliased instances and arbitrary native resources are not supported. No guest serializers or callbacks run during transport.
 
 Up to 64 channel identities per group, never recycled, and 64 packets per FIFO.
 Each counted string or AMF3 wire packet is limited to 65536 bytes; the group

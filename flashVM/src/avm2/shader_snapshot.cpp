@@ -205,7 +205,7 @@ FVM_Result copy_data(FVM_Object &source, FVM_Value &out)
 {
     FVM_Context *context = source.owner;
     const FVM_Value bytes_value = load_slot(&source, LibraryFirst);
-    const ByteArray *bytes = byte_array(context, bytes_value);
+    const ByteArray *bytes = local_byte_array(context, bytes_value);
     if (!bytes || bytes->data.empty())
     {
         return FVM_INVALID_ARGUMENT;

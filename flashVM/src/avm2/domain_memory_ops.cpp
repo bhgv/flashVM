@@ -4,6 +4,7 @@
  */
 #include "activation.hpp"
 #include "byte_array.hpp"
+#include "byte_array_shared.hpp"
 #include "byte_array_ids.h"
 #include "domain_memory.hpp"
 #include "host_bindings.hpp"
@@ -153,23 +154,39 @@ FVM_Result Activation::memory(const Instruction &ins)
     const size_t count = width(opcode);
     /* EN: No unchecked addition, pointer arithmetic or guest calls before bounds checks.
      * RU: До проверки границ не складывать смещение с длиной и не вычислять указатель. */
-    if (address.number < 0 || bytes->data.size() < count ||
-        address.number > static_cast<double>(bytes->data.size() - count))
+    bool outside;
+    double loaded = 0;
+    {
+        ByteArrayWriteAccess access(*bytes);
+        Bytes &storage = access.data();
+        outside = address.number < 0 || storage.size() < count ||
+            address.number > static_cast<double>(storage.size() - count);
+        if (!outside)
+        {
+            unsigned char *data = storage.begin() + static_cast<size_t>(address.number);
+            if (store)
+            {
+                write_byte_word(data, count, true, stored_word(opcode, value.number));
+            }
+            else
+            {
+                loaded = loaded_number(opcode, read_byte_word(data, count, true));
+            }
+        }
+    }
+    if (outside)
     {
         return raise_error(script_.context, NativeRangeError, "Domain memory address is out of bounds",
             FVM_AVM2_BYTES_RANGE_ERROR);
     }
-    const size_t offset = static_cast<size_t>(address.number);
-    unsigned char *data = bytes->data.begin() + offset;
     if (store)
     {
-        write_byte_word(data, count, true, stored_word(opcode, value.number));
         stack_.pop_back();
         stack_.pop_back();
     }
     else
     {
-        fvm_value_number(&stack_.back(), loaded_number(opcode, read_byte_word(data, count, true)));
+        fvm_value_number(&stack_.back(), loaded);
     }
     return FVM_OK;
 }

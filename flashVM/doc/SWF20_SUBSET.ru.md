@@ -50,7 +50,7 @@ python3 disVM/compiler/tests_as3_target_playback.py --compiler PATH_TO_C_TEST --
 [Матрица runtime](../tests/avm2_container_versions.cpp) ·
 [API линкера](../../linker/swl_link_abc_movie_ex.ru.md) · [Компилятор C99](../../disVM/compiler/dvm_compile_as3_project_ex.ru.md).
 
-[Mutex/Condition](AVM2_STANDARD_SYNC.ru.md) реализованы в 0.2765. [CAS локальной ByteArray](AVM2_BYTE_ARRAY_ATOMIC.ru.md) реализован в 0.2766. R23 открыт: shareable ByteArray, межпоточные атомики,
+[Mutex/Condition](AVM2_STANDARD_SYNC.ru.md) реализованы в 0.2765. [CAS локальной ByteArray](AVM2_BYTE_ARRAY_ATOMIC.ru.md) реализован в 0.2766. [Общие буферы и межпоточный CAS](AVM2_BYTE_ARRAY_SHAREABLE.ru.md) реализованы в 0.2767. R23 открыт: полная поддержка потребителей общей ByteArray,
 baselineConstrained и расширенные ATF/графика, остальной версионный API и
 историческая приёмка. [Worker/MessageChannel](AVM2_MESSAGE_CHANNEL.ru.md)
 уже доступны с FP11.4 в ограниченном подмножестве.

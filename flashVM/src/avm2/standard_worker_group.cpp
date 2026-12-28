@@ -4,6 +4,7 @@
  */
 #include "standard_message_channel.hpp"
 #include "standard_sync.hpp"
+#include "byte_array_shared.hpp"
 #include "activation.hpp"
 #include "library_values.hpp"
 #include "service_events.hpp"
@@ -29,7 +30,7 @@ StandardWorkerRecord::StandardWorkerRecord(StandardWorkerGroup *owner, size_t id
 
 /* EN/RU: See standard_worker_state.hpp. / См. standard_worker_state.hpp. */
 StandardWorkerGroup::StandardWorkerGroup(size_t bound)
-    : sync(fvm_port_sync_create()), sync_count(0), channel_count(0), count(0), retained(0), limit(bound)
+    : sync(fvm_port_sync_create()), shared_bytes(0), sync_count(0), channel_count(0), count(0), retained(0), limit(bound)
 {
     for (size_t i = 0; i < StandardWorkerLimit; ++i)
     {
@@ -57,6 +58,10 @@ StandardWorkerGroup::~StandardWorkerGroup()
     for (size_t i = 0; i < sync_count; ++i)
     {
         delete sync_records[i];
+    }
+    if (shared_bytes)
+    {
+        shared_bytes->release();
     }
     if (sync)
     {
@@ -102,6 +107,11 @@ FVM_Result standard_worker_session(FVM_Context *context, StandardWorkers *&out)
     }
     std::auto_ptr<StandardWorkerGroup> group(new StandardWorkerGroup(byte_array_limit(context)));
     if (!group->sync)
+    {
+        return FVM_OUT_OF_MEMORY;
+    }
+    group->shared_bytes = new SharedByteArena(group->limit);
+    if (!group->shared_bytes->ready())
     {
         return FVM_OUT_OF_MEMORY;
     }

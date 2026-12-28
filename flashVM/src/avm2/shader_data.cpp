@@ -309,7 +309,7 @@ FVM_Result parameters(FVM_Object &data, const FVM_Pbj *program,
 /* EN/RU: See shader_value.hpp. / См. shader_value.hpp. */
 FVM_Result shader_data_create(FVM_Context *context, const FVM_Value &source, FVM_Value &out)
 {
-    const ByteArray *bytes = byte_array(context, source);
+    const ByteArray *bytes = local_byte_array(context, source);
     if (!bytes)
     {
         return raise_error(context, NativeTypeError, "ShaderData requires a ByteArray", FVM_AVM2_COERCION_ERROR);

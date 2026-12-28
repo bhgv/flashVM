@@ -18,7 +18,7 @@ size_t byte_array_snapshot_size(const FVM_Object &object);
 
 /* EN: Write a detached copy of the rooted ByteArray object into output.
  * RU: Записать независимую копию удерживаемого объекта ByteArray в output. */
-FVM_Result byte_array_snapshot(const FVM_Object &object, fvm_detail::string &output);
+FVM_Result byte_array_snapshot(const FVM_Object &object, size_t limit, fvm_detail::string &output);
 
 
 /* EN: Validate the counted state without allocating or inspecting text encoding.

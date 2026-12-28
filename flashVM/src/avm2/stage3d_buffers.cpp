@@ -213,7 +213,7 @@ FVM_Result upload_vector(FVM_Context *context, GeometryBuffer &buffer, const FVM
 FVM_Result upload_bytes(FVM_Context *context, GeometryBuffer &buffer, const FVM_Value &source,
     const FVM_GraphicsBufferInfo &info, size_t offset, size_t start, size_t count, FVM_ExecutionWorkScope &work)
 {
-    const ByteArray *bytes = byte_array(context, source);
+    const ByteArray *bytes = local_byte_array(context, source);
     if (!bytes)
     {
         return raise_error(context, NativeTypeError, "Geometry upload requires ByteArray", 1034);

@@ -207,7 +207,7 @@ FVM_Result read_shader_layer(FVM_Context *context, FVM_Object *filter, FVM_Displ
     {
         return admission_error(context, FVM_INVALID_ARGUMENT);
     }
-    const ByteArray *bytes = byte_array(context, load_slot(data.object, LibraryFirst));
+    const ByteArray *bytes = local_byte_array(context, load_slot(data.object, LibraryFirst));
     if (!bytes || bytes->data.empty())
     {
         return admission_error(context, FVM_INVALID_ARGUMENT);

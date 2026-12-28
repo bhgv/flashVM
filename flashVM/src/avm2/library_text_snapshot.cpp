@@ -217,7 +217,7 @@ FVM_Result text_snapshot(FVM_Object &clip, FVM_ExecutionWorkScope &work, FVM_Val
     }
     if (result == FVM_OK)
     {
-        ByteArray *bits = byte_array(clip.owner, load_slot(&snapshot, LibrarySecond));
+        ByteArray *bits = local_byte_array(clip.owner, load_slot(&snapshot, LibrarySecond));
         bits->data.resize(count);
         if (count)
         {
@@ -267,7 +267,7 @@ FVM_Result call_text_snapshot(FVM_Object &snapshot, const FVM_Value &name, size_
     {
         return query_text_metrics(snapshot, name, count, args, work, out);
     }
-    ByteArray &bits = *byte_array(context, load_slot(&snapshot, LibrarySecond));
+    ByteArray &bits = *local_byte_array(context, load_slot(&snapshot, LibrarySecond));
     const size_t size = bits.data.size();
     size_t first = 0, last = size;
     const bool selected_text = core_name(name, "getSelectedText");

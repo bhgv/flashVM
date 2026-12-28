@@ -197,7 +197,7 @@ FVM_Result upload_bytes(FVM_Context *context, TextureResource &texture,
     const FVM_Value &source, size_t offset, unsigned int face, unsigned int mip,
     const FVM_GraphicsTextureLevel &level, FVM_ExecutionWorkScope &work)
 {
-    const ByteArray *bytes = byte_array(context, source);
+    const ByteArray *bytes = local_byte_array(context, source);
     if (!bytes)
     {
         return raise_error(context, NativeTypeError, "Texture upload requires ByteArray", 1034);

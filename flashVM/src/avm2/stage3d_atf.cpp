@@ -25,7 +25,7 @@ FVM_Result stage3d_upload_atf(FVM_Object &wrapper, FVM_Object &owner,
     {
         return context3d_result(context, FVM_INVALID_ARGUMENT);
     }
-    const ByteArray *bytes = byte_array(context, source);
+    const ByteArray *bytes = local_byte_array(context, source);
     if (!bytes)
     {
         return raise_error(context, NativeTypeError, "ATF upload requires ByteArray", 1034);

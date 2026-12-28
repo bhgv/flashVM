@@ -125,7 +125,7 @@ FVM_Result ServiceOperation::call_spectrum(bool measure, size_t count, const FVM
         {
             return status;
         }
-        bytes = byte_array(context, target);
+        bytes = local_byte_array(context, target);
         if (!bytes)
         {
             return raise_error(context, NativeTypeError, "SoundMixer output array is null", FVM_AVM2_DISPLAY_NULL_ARGUMENT);

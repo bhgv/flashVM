@@ -112,7 +112,7 @@ FVM_Result capture_shader_texture(FVM_Object &data, const FVM_PbjParameterInfo &
     {
         return FVM_INVALID_ARGUMENT;
     }
-    ByteArray *bytes = override_bitmap ? 0 : byte_array(context, source);
+    ByteArray *bytes = override_bitmap ? 0 : local_byte_array(context, source);
     VectorValue *vector = override_bitmap ? 0 : vector_value(context, source);
     const FVM_BitmapState *bitmap = override_bitmap ? override_bitmap :
         bitmap_value_type(context, source) == BitmapDataType ? fvm_bitmap_pixels(source.object) : 0;

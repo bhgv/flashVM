@@ -5,6 +5,7 @@
 #include "bitmap.hpp"
 #include "activation.hpp"
 #include "byte_array.hpp"
+#include "byte_array_shared.hpp"
 #include "byte_array_ids.h"
 #include "host_bindings.hpp"
 #include "../core/object_root_scope.hpp"
@@ -112,31 +113,36 @@ FVM_Result write_pixels(Script &script, FVM_Object &target, FVM_BitmapState &bit
                          ByteArray &bytes, FVM_Value &out)
 {
     const size_t area = static_cast<size_t>(region.width) * region.height;
-    const size_t count = std::min(area, bytes.available() / PixelSize);
-    FVM_Result result = charge_byte_array(script, count * PixelSize);
-    if (result != FVM_OK)
+    size_t count;
+    FVM_Result result;
     {
-        return result;
-    }
-    size_t remaining = count;
-    for (unsigned y = 0; remaining; ++y)
-    {
-        unsigned char *row = bitmap.pixels.begin() +
-            (static_cast<size_t>(region.dy + y) * bitmap.width + region.dx) * PixelSize;
-        const size_t columns = std::min(remaining, static_cast<size_t>(region.width));
-        for (size_t x = 0; x < columns; ++x)
+        ByteArrayReadAccess access(bytes);
+        count = std::min(area, access.available() / PixelSize);
+        result = charge_byte_array(script, count * PixelSize);
+        if (result != FVM_OK)
         {
-            const uint32_t color = static_cast<uint32_t>(
-                read_byte_word(bytes.data.begin() + bytes.position, PixelSize, bytes.little));
-            unsigned char *pixel = row + x * PixelSize;
-            pixel[0] = static_cast<unsigned char>(color >> 16);
-            pixel[1] = static_cast<unsigned char>(color >> 8);
-            pixel[2] = static_cast<unsigned char>(color);
-            pixel[3] = bitmap.transparent ? static_cast<unsigned char>(color >> 24) : 255;
-            bitmap_flash_rgb(pixel);
-            bytes.position += PixelSize;
+            return result;
         }
-        remaining -= columns;
+        size_t remaining = count;
+        for (unsigned y = 0; remaining; ++y)
+        {
+            unsigned char *row = bitmap.pixels.begin() +
+                (static_cast<size_t>(region.dy + y) * bitmap.width + region.dx) * PixelSize;
+            const size_t columns = std::min(remaining, static_cast<size_t>(region.width));
+            for (size_t x = 0; x < columns; ++x)
+            {
+                const uint32_t color = static_cast<uint32_t>(
+                    read_byte_word(access.data().begin() + bytes.position, PixelSize, bytes.little));
+                unsigned char *pixel = row + x * PixelSize;
+                pixel[0] = static_cast<unsigned char>(color >> 16);
+                pixel[1] = static_cast<unsigned char>(color >> 8);
+                pixel[2] = static_cast<unsigned char>(color);
+                pixel[3] = bitmap.transparent ? static_cast<unsigned char>(color >> 24) : 255;
+                bitmap_flash_rgb(pixel);
+                bytes.position += PixelSize;
+            }
+            remaining -= columns;
+        }
     }
     if (count)
     {

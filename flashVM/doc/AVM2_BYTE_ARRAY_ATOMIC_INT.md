@@ -22,6 +22,6 @@ trace(b.atomicCompareAndSwapIntAt(0, 0, -7)); // 0
 trace(b.atomicCompareAndSwapIntAt(0, 0, 1));  // -7, unchanged
 ```
 
-Currently owner-local only; no synchronization of worker copies. See
+Shared operations serialize via the [arena lock](AVM2_BYTE_ARRAY_SHAREABLE.md) since 0.2767. See
 [length CAS](AVM2_BYTE_ARRAY_ATOMIC_LENGTH.md) and
 [implementation](../src/avm2/byte_array_atomic.cpp).

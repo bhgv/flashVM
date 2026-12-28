@@ -4,6 +4,10 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2767 — R23 · Native shared ByteArray arena
+
+[Contract](AVM2_BYTE_ARRAY_SHAREABLE.md) · [Regression](../tests/avm2_shared_byte_array.cpp). Direct ID transport, isolated facade metadata, bounded native slots, serialized cross-worker CAS, scalar/indexed/copy access, guarded domainMemory and snapshot consumers. Two actual workers and primordial each increment one word 1000 times in both modes; verify channel transport, profile gates, domain floor, detach and root replacement. Complex codecs, raw consumers and historical/physical acceptance remain open.
+
 ## 0.2766 — R23 · Local ByteArray CAS
 
 [Contract](AVM2_BYTE_ARRAY_ATOMIC.md) · [ABC regression](../tests/avm2_byte_array_atomic.cpp). FP11.5/SWF18: native int32 and length compare/replace of exclusive storage, coercion before storage access, caller gate and reflection, prior-value return, bounds, rollback and domainMemory subscription. SWF17/18 in both engines and adjacent regressions passed. Shareable ByteArray and cross-worker atomicity remain open; all buffer consumers require a shared access protocol.

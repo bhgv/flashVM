@@ -123,7 +123,7 @@ FVM_Result produce(FVM_Context *context, FVM_Object *channel, bool first, FVM_Li
         return fail(context, *channel, first, FVM_OK);
     }
     FVM_ObjectRootScope final_root(context, final_data.type == FVM_VALUE_OBJECT ? final_data.object : 0);
-    ByteArray *bytes = byte_array(context, final_data);
+    ByteArray *bytes = local_byte_array(context, final_data);
     const size_t size = bytes ? (bytes->read_end < bytes->data.size() ? bytes->read_end : bytes->data.size()) : 0;
     size_t frames = 0;
     int stream_open = 0;

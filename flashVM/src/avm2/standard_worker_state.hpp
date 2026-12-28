@@ -44,8 +44,9 @@ struct StandardWorkerPacket
     Bytes wire; /* Owned AMF3 stream / Собственный поток AMF3. */
     size_t channel; /* Channel ID or sentinel / ID канала либо признак отсутствия. */
     size_t sync_id; /* Synchronization ID or sentinel / ID синхронизации либо признак отсутствия. */
+    size_t shared_id; /* Shared byte slot or sentinel / ID общей памяти либо признак отсутствия. */
 
-    StandardWorkerPacket() : type(FVM_VALUE_UNDEFINED), number(0), boolean(0), channel(StandardChannelLimit), sync_id(StandardSyncLimit) {}
+    StandardWorkerPacket() : type(FVM_VALUE_UNDEFINED), number(0), boolean(0), channel(StandardChannelLimit), sync_id(StandardSyncLimit), shared_id(static_cast<size_t>(-1)) {}
     /* EN/RU: Retained logical bytes / Удерживаемые логические байты. */
     size_t bytes() const { return text.size() + wire.size(); }
     /* EN/RU: Swap without allocating / Обмен без выделения. */
@@ -92,6 +93,7 @@ struct StandardWorkerRecord
 struct StandardWorkerGroup
 {
     FVM_PortSync *sync;                     /* Cross-thread guard / Межпоточный lock. */
+    SharedByteArena *shared_bytes;          /* Native arena retained by group / Арена группы. */
     StandardWorkerRecord *records[StandardWorkerLimit]; /* Non-recycled stable slots / Не переиспользуются. */
     StandardChannelRecord *channels[StandardChannelLimit]; /* Stable IDs / Стабильные ID. */
     StandardSyncRecord *sync_records[StandardSyncLimit]; /* Stable records / Стабильные записи. */

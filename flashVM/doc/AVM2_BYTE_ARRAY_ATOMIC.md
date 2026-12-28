@@ -1,4 +1,4 @@
-# ByteArray compare-and-swap (FP11.5): local-storage stage
+# ByteArray compare-and-swap (FP11.5): local and shared storage
 
 [Русский](AVM2_BYTE_ARRAY_ATOMIC.ru.md) · [Worker synchronization](AVM2_STANDARD_SYNC.md) · [ByteArray compression](AVM2_BYTE_ARRAY_COMPRESSION.md) · [Roadmap R23](SWF13_3D_ROADMAP.md)
 
@@ -30,20 +30,9 @@ trace(prior, bytes.atomicCompareAndSwapIntAt(0, 0, 5)); // 0 7
 trace(bytes.atomicCompareAndSwapLength(4, 8), bytes.length); // 4 8
 ```
 
-## Explicitly not shared yet
+## Shared storage since 0.2767
 
-This does not implement `ByteArray.shareable` or inter-worker hardware
-atomics. Passing a ByteArray through Worker properties or MessageChannel
-still copies its AMF3 contents; CAS does not synchronize those copies.
-Local storage needs no cross-thread load/store instruction.
-
-A subsequent shared-storage stage must ensure stable native buffer lifetime
-and serialize (or use an equivalent safe-point protocol for) all consumers:
-indexed access, read/write methods, compression, AMF, domainMemory/JIT raw
-accesses, snapshots, media, texture uploads and host services. In particular,
-a live native pointer must not survive another thread's resize or detach.
-An isolated CAS lock alone would not meet that requirement. Do not mark the
-shared/atomic-memory roadmap task complete until the cross-worker tests pass.
+Both methods now use the native arena lock when shareable=true; local operations remain unchanged. Direct Worker transport preserves backing identity. See [shareable](AVM2_BYTE_ARRAY_SHAREABLE.md) for scope, limits and remaining consumers. Historical and other-platform acceptance remain open.
 
 ## Verification
 

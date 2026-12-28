@@ -16,6 +16,9 @@ namespace fvm_avm2
 {
 class Activation; /* Calling frame. */
 class Script; /* Execution context and work scope. */
+class SharedByteArena; /* Native-only group storage, independent of guest heaps. */
+class ByteArrayReadAccess; /* Scoped native access. */
+class ByteArrayWriteAccess; /* Scoped native mutation. */
 typedef fvm_detail::vector<unsigned char> Bytes; /* Contiguous native byte storage. */
 
 struct ByteArray
@@ -27,7 +30,14 @@ struct ByteArray
     unsigned int encoding; /* Object encoding independent of endian. */
 
   private:
+    SharedByteArena *arena_; /* Retained group backing or null / Удерживаемая память группы либо null. */
+    size_t shared_id_; /* Stable slot when attached / Стабильный слот при привязке. */
+    bool local_only_; /* Legacy raw consumer claimed buffer / Буфер закреплён за локальным потребителем. */
+    size_t local_borrows_; /* Active local codec calls / Активные локальные кодеки. */
     fvm_detail::vector<FVM_WeakObjectRef *> domains_; /* Owned weak subscription edges. */
+    friend class ByteArrayReadAccess;
+    friend class ByteArrayWriteAccess;
+    friend class ByteArrayLocalScope;
     ByteArray(const ByteArray &);
     ByteArray &operator=(const ByteArray &);
 
@@ -35,7 +45,8 @@ struct ByteArray
 
     /* EN: Start an empty big-endian buffer with enc as its object encoding.
      * RU: Создать пустой буфер big-endian с кодировкой объектов enc. */
-    explicit ByteArray(unsigned int enc) : read_end(static_cast<size_t>(-1)), position(0), little(false), encoding(enc)
+    explicit ByteArray(unsigned int enc) : read_end(static_cast<size_t>(-1)), position(0), little(false), encoding(enc),
+        arena_(0), shared_id_(0), local_only_(false), local_borrows_(0)
     {
     }
 
@@ -45,21 +56,48 @@ struct ByteArray
 
     /* [GC:] EN: Add/remove a weak subscriber; prune dead domains during checks.
      * RU: Добавить/удалить слабую подписку; удалять мёртвые домены при проверке. */
-    void subscribe(FVM_Object &domain);
+    FVM_Result subscribe(FVM_Object &domain);
     void unsubscribe(const FVM_Object &domain);
     bool domain_subscribed();
 
-    /* EN: Return bytes readable from position. / RU: Вернуть число доступных байт от position. */
-    size_t available() const
-    {
-        const size_t end = read_end < data.size() ? read_end : data.size();
-        return position < end ? end - position : 0;
-    }
+    /* EN: Return current available byte count, under shared guard when attached.
+     * RU: Вернуть доступное число байт под lock общего буфера при привязке. */
+    size_t available() const;
+
+    /* EN: Report local attachment state; only owner modifies it.
+     * RU: Проверить состояние привязки; меняет только владелец. */
+    bool shared() const { return arena_ != 0; }
+
+    /* EN: Permanently restrict an unshared buffer for legacy raw native consumers.
+     * RU: Закрепить локальный буфер за прежними нативными потребителями. */
+    bool restrict_to_local();
+
+    /* EN: Publish or detach storage in the current group, transactionally.
+     * RU: Транзакционно опубликовать либо отделить хранилище текущей группы. */
+    FVM_Result set_shareable(Script &script, bool enabled);
+
+    /* EN: Import stable native slot from a live group, no guest heap pointers.
+     * RU: Импортировать стабильный слот живой группы без указателей на кучу. */
+    FVM_Result attach_shared(SharedByteArena &arena, size_t id);
+
+    /* EN: Borrow identity while this facade is alive; null for local buffers.
+     * RU: Заимствовать ID на время жизни объекта; null для локальных буферов. */
+    SharedByteArena *shared_arena() const { return arena_; }
+    size_t shared_id() const { return shared_id_; }
+
+    /* EN: Drop native reference when destroying the facade.
+     * RU: Освободить нативную ссылку при удалении объекта. */
+    void release_shared();
 };
 
 
 /* EN: Get the local buffer of value. / RU: Получить локальный буфер value. */
 ByteArray *byte_array(FVM_Context *context, const FVM_Value &value);
+
+
+/* EN: Refuse shared buffers; claim local storage for an unaudited raw consumer.
+ * RU: Отклонить общий буфер; закрепить локальное хранилище за прежним потребителем. */
+ByteArray *local_byte_array(FVM_Context *context, const FVM_Value &value);
 
 
 /* [GC:] EN: Make an empty local ByteArray with the selected encoding.
@@ -77,7 +115,12 @@ FVM_Result read_endian(const FVM_Value &key, FVM_Value &out);
 
 
 /* EN: Read a ByteArray property or byte index. / RU: Прочитать свойство или индекс ByteArray. */
-FVM_Result read_byte_array(const ByteArray &bytes, const FVM_Value &key, FVM_Value &out);
+FVM_Result read_byte_array(const ByteArray &bytes, const FVM_Value &key, FVM_Value &out, FVM_Context *context = 0);
+
+/* EN: Exact shareable property available only at FP11.5.
+ * RU: Точное свойство shareable доступно только с FP11.5. */
+bool byte_array_shareable_member(const FVM_Value &key);
+bool byte_array_shareable_admitted(FVM_Context *context);
 
 
 /* EN: Test whether a property or index exists. / RU: Проверить наличие свойства или индекса. */
@@ -143,6 +186,7 @@ class ByteArrayOperation
     /* EN: Copy ranges, or read/write encoded text at the cursor.
      * RU: Копировать диапазоны или читать/писать кодированный текст начиная с курсора. */
     FVM_Result copy(ByteArray &bytes, bool read, size_t count, const FVM_Value *args);
+    FVM_Result shared_copy(ByteArray &bytes, ByteArray &other, bool read, size_t offset, size_t amount);
     FVM_Result read_text(ByteArray &bytes, bool whole, bool prefixed, const FVM_Value *count, FVM_Value &out);
     FVM_Result write_text(ByteArray &bytes, bool prefixed, const FVM_Value &value);
 

@@ -45,7 +45,7 @@ FVM_Result ShaderGrid::open(FVM_Context *context, const FVM_Value &shader, FVM_E
     {
         return FVM_INVALID_ARGUMENT;
     }
-    const ByteArray *bytes = byte_array(context, load_slot(data.object, LibraryFirst));
+    const ByteArray *bytes = local_byte_array(context, load_slot(data.object, LibraryFirst));
     if (!bytes || bytes->data.empty())
     {
         return FVM_INVALID_ARGUMENT;

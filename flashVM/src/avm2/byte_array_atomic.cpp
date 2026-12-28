@@ -1,12 +1,11 @@
 /* Copyright (c) 2026 bhgv
- * [GC:] EN: FP11.5 compare-and-swap semantics for owner-local ByteArray storage.
- * Shared backing requires its own access/safepoint protocol before use here.
- * RU: Семантика compare-and-swap FP11.5 для локальной ByteArray.
- * Для общей памяти потребуется отдельный протокол доступа/точек безопасности.
+ * [GC:] EN: FP11.5 compare-and-swap for local and shared native ByteArray storage.
+ * RU: Compare-and-swap FP11.5 для локальной и общей нативной ByteArray.
  */
 #include "activation.hpp"
 #include "abc_ids.h"
 #include "byte_array.hpp"
+#include "byte_array_shared.hpp"
 #include "byte_array_ids.h"
 #include "caller_api_level.hpp"
 #include "core_members.hpp"
@@ -44,10 +43,10 @@ size_t byte_array_atomic_arity(FVM_Context *context, const FVM_Value &key)
 
 /* [GC:] EN: Coerce all signed-int args before examining storage, so guest conversion
  * cannot invalidate a previously observed pointer or length. On mismatch return prior
- * value with no mutation. The backing buffer is exclusively owned by this VM.
+ * value with no mutation. The arena lock serializes shared access.
  * RU: Привести все int-аргументы до чтения буфера; гостевое преобразование не может
  * инвалидировать ранее прочитанный указатель или длину. При несовпадении вернуть
- * прежнее значение без изменения. Буфер принадлежит только текущей VM. */
+ * прежнее значение без изменения. Lock арены сериализует общий доступ. */
 FVM_Result ByteArrayOperation::atomic(ByteArray &bytes, const FVM_Value &key, size_t count,
     const FVM_Value *args, FVM_Value &out)
 {
@@ -80,39 +79,65 @@ FVM_Result ByteArrayOperation::atomic(ByteArray &bytes, const FVM_Value &key, si
             return raise_error(context, NativeArgumentError, "ByteArray atomic index must be nonnegative and aligned", 2004);
         }
         const size_t index = static_cast<size_t>(values[0]);
-        if (bytes.data.size() < 4U || index > bytes.data.size() - 4U)
+        bool valid;
+        int32_t previous = 0;
+        {
+            ByteArrayWriteAccess access(bytes);
+            Bytes &data = access.data();
+            valid = data.size() >= 4U && index <= data.size() - 4U;
+            if (valid)
+            {
+                // EN: CAS uses native int32 layout, not the stream endian.
+                // RU: CAS использует нативное представление int32, не endian потока.
+                std::memcpy(&previous, data.begin() + index, 4);
+                if (previous == values[1])
+                {
+                    std::memcpy(data.begin() + index, &values[2], 4);
+                }
+            }
+        }
+        if (!valid)
         {
             return raise_error(context, NativeRangeError, "ByteArray atomic index outside storage", FVM_AVM2_BYTES_RANGE_ERROR);
-        }
-        // EN: CAS uses native int32 layout, not the per-facade stream endian.
-        // RU: CAS использует нативное представление int32, не endian потока.
-        int32_t previous = 0;
-        std::memcpy(&previous, bytes.data.begin() + index, 4);
-        if (previous == values[1])
-        {
-            std::memcpy(bytes.data.begin() + index, &values[2], 4);
         }
         fvm_value_number(&out, static_cast<double>(previous));
         return FVM_OK;
     }
-    const size_t prior = bytes.data.size();
-    if (prior > static_cast<size_t>(INT32_MAX))
+    size_t prior;
+    bool invalid = false;
+    FVM_Result status = FVM_OK;
+    bytes.domain_subscribed();
     {
-        return raise_error(context, NativeRangeError, "ByteArray atomic length exceeds signed range", FVM_AVM2_BYTES_RANGE_ERROR);
+        ByteArrayWriteAccess access(bytes);
+        prior = access.data().size();
+        if (prior > static_cast<size_t>(INT32_MAX))
+        {
+            invalid = true;
+        }
+        else if (values[0] == static_cast<int32_t>(prior))
+        {
+            if (values[1] < 0)
+            {
+                invalid = true;
+            }
+            else
+            {
+                const size_t size = static_cast<size_t>(values[1]);
+                status = access.resize(script, size);
+                if (status == FVM_OK)
+                {
+                    bytes.position = std::min(bytes.position, size);
+                }
+            }
+        }
     }
-    if (values[0] == static_cast<int32_t>(prior))
+    if (invalid || status == FVM_INVALID_ARGUMENT)
     {
-        if (values[1] < 0)
-        {
-            return raise_error(context, NativeRangeError, "Negative ByteArray atomic length", FVM_AVM2_BYTES_RANGE_ERROR);
-        }
-        const size_t size = static_cast<size_t>(values[1]);
-        const FVM_Result status = resize_byte_array(script, bytes, size);
-        if (status != FVM_OK)
-        {
-            return status;
-        }
-        bytes.position = std::min(bytes.position, size);
+        return raise_error(context, NativeRangeError, "Invalid atomic ByteArray length", FVM_AVM2_BYTES_RANGE_ERROR);
+    }
+    if (status != FVM_OK)
+    {
+        return status;
     }
     fvm_value_number(&out, static_cast<double>(prior));
     return FVM_OK;

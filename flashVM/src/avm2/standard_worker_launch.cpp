@@ -117,7 +117,7 @@ static FVM_Result run_standard_worker(FVM_Context *context, const FVM_Value *, F
 FVM_Result standard_worker_create(Script &script, StandardWorkers &session, const FVM_Value &image, FVM_Value &out)
 {
     FVM_Context *context = script.context;
-    ByteArray *bytes = byte_array(context, image);
+    ByteArray *bytes = local_byte_array(context, image);
     if (!bytes)
     {
         return raise_error(context, NativeTypeError, "Worker SWF must be a ByteArray", 1034);

@@ -237,7 +237,7 @@ FVM_Result check_tags(LoadStream &stream, const unsigned char *bytes, size_t ava
 Bytes &source_buffer(FVM_Object &job, LoadStream &stream)
 {
     return load_job_kind(job) == DisplayLoad ? stream.data :
-        byte_array(job.owner, load_slot(&job, JobTarget))->data;
+        local_byte_array(job.owner, load_slot(&job, JobTarget))->data;
 }
 
 

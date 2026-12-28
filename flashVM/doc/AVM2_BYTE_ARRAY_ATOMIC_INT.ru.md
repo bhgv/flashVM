@@ -23,6 +23,6 @@ trace(b.atomicCompareAndSwapIntAt(0, 0, -7)); // 0
 trace(b.atomicCompareAndSwapIntAt(0, 0, 1));  // -7, без изменения
 ```
 
-Пока только локальная память владельца; копии worker не синхронизируются.
+С 0.2767 операции общей памяти сериализуются [lock арены](AVM2_BYTE_ARRAY_SHAREABLE.ru.md).
 См. [CAS длины](AVM2_BYTE_ARRAY_ATOMIC_LENGTH.ru.md) и
 [реализацию](../src/avm2/byte_array_atomic.cpp).

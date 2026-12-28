@@ -73,7 +73,7 @@ FVM_Result ServiceOperation::call_sound_extract(const FVM_Value &receiver, size_
     {
         return result;
     }
-    ByteArray *bytes = byte_array(context, target);
+    ByteArray *bytes = local_byte_array(context, target);
     if (!bytes)
     {
         return raise_error(context, NativeTypeError, "Sound.extract target is null", FVM_AVM2_DISPLAY_NULL_ARGUMENT);

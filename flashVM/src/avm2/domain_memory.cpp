@@ -7,6 +7,7 @@
 #include "activation.hpp"
 #include "abc_ids.h"
 #include "byte_array.hpp"
+#include "byte_array_shared.hpp"
 #include "byte_array_ids.h"
 #include "domain_memory.hpp"
 #include "domain_resource.hpp"
@@ -30,6 +31,7 @@ const unsigned long ScratchMemory = LibraryFifth + 1U; /* Private, non-exposed d
 /* EN/RU: See byte_array.hpp. / См. byte_array.hpp. */
 ByteArray::~ByteArray()
 {
+    release_shared();
     for (size_t i = 0; i < domains_.size(); ++i)
     {
         delete domains_[i];
@@ -38,18 +40,30 @@ ByteArray::~ByteArray()
 
 
 /* EN/RU: See byte_array.hpp. / См. byte_array.hpp. */
-void ByteArray::subscribe(FVM_Object &domain)
+FVM_Result ByteArray::subscribe(FVM_Object &domain)
 {
     unsubscribe(domain);
     std::auto_ptr<FVM_WeakObjectRef> edge(new FVM_WeakObjectRef(domain));
+    const bool first = domains_.empty();
     domains_.push_back(edge.get());
+    if (arena_ && first)
+    {
+        const FVM_Result status = arena_->subscribe(shared_id_);
+        if (status != FVM_OK)
+        {
+            domains_.pop_back();
+            return status;
+        }
+    }
     edge.release();
+    return FVM_OK;
 }
 
 
 /* EN/RU: See byte_array.hpp. / См. byte_array.hpp. */
 void ByteArray::unsubscribe(const FVM_Object &domain)
 {
+    const bool had = !domains_.empty();
     for (size_t i = domains_.size(); i > 0; --i)
     {
         FVM_WeakObjectRef *edge = domains_[i - 1];
@@ -59,12 +73,17 @@ void ByteArray::unsubscribe(const FVM_Object &domain)
             domains_.erase(domains_.begin() + i - 1);
         }
     }
+    if (arena_ && had && domains_.empty())
+    {
+        arena_->unsubscribe(shared_id_);
+    }
 }
 
 
 /* EN/RU: See byte_array.hpp. / См. byte_array.hpp. */
 bool ByteArray::domain_subscribed()
 {
+    const bool had = !domains_.empty();
     for (size_t i = domains_.size(); i > 0; --i)
     {
         FVM_WeakObjectRef *edge = domains_[i - 1];
@@ -73,6 +92,10 @@ bool ByteArray::domain_subscribed()
             delete edge;
             domains_.erase(domains_.begin() + i - 1);
         }
+    }
+    if (arena_ && had && domains_.empty())
+    {
+        arena_->unsubscribe(shared_id_);
     }
     return !domains_.empty();
 }
@@ -103,7 +126,13 @@ FVM_Result set_domain_memory(FVM_Object &domain, const FVM_Value &input)
     {
         return raise_error(context, NativeTypeError, "domainMemory must be a ByteArray", FVM_AVM2_COERCION_ERROR);
     }
-    if (next && next->data.size() < MinDomainMemory)
+    bool too_short = false;
+    if (next)
+    {
+        ByteArrayReadAccess access(*next);
+        too_short = access.data().size() < MinDomainMemory;
+    }
+    if (too_short)
     {
         return raise_error(context, NativeRangeError, "domainMemory is too short", FVM_AVM2_BYTES_RANGE_ERROR);
     }
@@ -113,7 +142,12 @@ FVM_Result set_domain_memory(FVM_Object &domain, const FVM_Value &input)
     }
     if (next)
     {
-        next->subscribe(domain);
+        const FVM_Result status = next->subscribe(domain);
+        if (status != FVM_OK)
+        {
+            return status == FVM_INVALID_ARGUMENT ?
+                raise_error(context, NativeRangeError, "domainMemory is too short", FVM_AVM2_BYTES_RANGE_ERROR) : status;
+        }
     }
     try
     {
@@ -174,7 +208,12 @@ FVM_Result current_domain_memory(Script &script, ByteArray *&out)
     }
     /* EN: A native producer must not bypass the minimum-size invariant.
      * RU: Нативный источник не должен обходить проверку минимального размера. */
-    if (bytes->data.size() < MinDomainMemory)
+    bool valid;
+    {
+        ByteArrayReadAccess access(*bytes);
+        valid = access.data().size() >= MinDomainMemory;
+    }
+    if (!valid)
     {
         return raise_error(script.context, NativeRangeError, "domainMemory is too short", FVM_AVM2_BYTES_RANGE_ERROR);
     }

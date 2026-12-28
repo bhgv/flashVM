@@ -7,6 +7,7 @@
 #include "amf3.hpp"
 #include "loader.hpp"
 #include "byte_array_ids.h"
+#include "byte_array_shared.hpp"
 #include "vector_amf.hpp"
 #include "amf3_dictionary.hpp"
 #include "../core/numeric_words.hpp"
@@ -374,11 +375,13 @@ class Writer
         }
         if (bytes)
         {
-            const size_t size = bytes->data.size();
+            ByteArrayReadAccess access(*bytes);
+            const Bytes &data = access.data();
+            const size_t size = data.size();
             inline_header(size);
             if (size)
             {
-                std::memcpy(append(size), bytes->data.begin(), size);
+                std::memcpy(append(size), data.begin(), size);
             }
         }
         else if (indexed)
