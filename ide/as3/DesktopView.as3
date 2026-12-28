@@ -818,7 +818,9 @@ package {
                 sources.busy() || (this.pending != "" && this.pending != "camera"));
             var editorOnly:Boolean = sourceChanged && next !== true && noReceipts && !modal && !gesture.captured() &&
                 !this.waiting && this.stagedTicket == "" && !movie.previewPaint && !movie.outputPaint &&
-                WorkspaceLayout.noVisibleCompanions(this.auxiliary);
+                (sources.standaloneEditor() || WorkspaceLayout.noVisibleCompanions(this.auxiliary));
+            // EN: A source-only change can reuse open companion layers and their shelf previews.
+            // RU: При изменении исходника сохранить слои открытых панелей и их эскизы.
             var windowsChanged:Boolean = layout.syncAuxiliary(this.auxiliary, next === true || (sourceChanged && !editorOnly));
             if (editorOnly && !windowsChanged && sources.repaintEditor(port)) {
                 sourceChanged = false;

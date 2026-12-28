@@ -22,6 +22,7 @@ package desktop {
         private var retiring:*; // EN/RU: Workers awaiting retirement / завершающиеся потоки.
         private var cleanPaneRoots:* = null; // EN/RU: Last proven-clean roots / проверенные неизменившиеся окна.
         private var changedEditorRoot:* = null; // EN/RU: Only pane changed in the last update / единственное изменившееся окно.
+        private var changedEditorBody:* = null; // EN/RU: Stable active body for priority paint / активное тело для приоритетного показа.
         private var scene:*; // EN/RU: Current visible panes by slot / видимые окна по номерам.
         private var layout:*; // EN/RU: Current shelf owner / владелец видимой полки.
         private var previews:*; // EN/RU: Copied shelf previews / копии для полки.
@@ -503,6 +504,8 @@ package desktop {
             var vectors:* = this.vectors;
             var changedEditor:Number = changed ? -1 : 0;
             this.changedEditorRoot = null;
+            this.changedEditorBody = null;
+            var activeBody:* = null;
             var clean:* = changed ? null : [];
             this.cleanPaneRoots = clean;
             var search:* = this.search;
@@ -533,6 +536,9 @@ package desktop {
                         gutter = buffer.gutter;
                         gutterWidth = buffer.debuggable() ? gutter.extent(buffer.field) : 0;
                         paneChanged = pane.bindSource(buffer.field, editable && slot == active, reserve + gutterWidth) || paneChanged;
+                        if (slot == active && editable && !paneChanged) {
+                            activeBody = pane;
+                        }
                         if (reserve > 0 || navigation.visible || navigation.pending()) {
                             paneChanged = navigation.update(pane, buffer.field, editable && slot == active, this.russian) || paneChanged;
                         }
@@ -588,6 +594,9 @@ package desktop {
             }
             if (changedEditor > 0) {
                 this.changedEditorRoot = layout.panePaintRoot(changedEditor);
+                if (changedEditor == active && activeBody != null && !activeBody.grouped) {
+                    this.changedEditorBody = activeBody;
+                }
             }
             return changed || read != null;
         }
@@ -600,8 +609,15 @@ package desktop {
         }
 
 
-        // EN: Offer only the single changed editor to the retained native pane path.
-        // RU: Передать единственный изменившийся редактор в нативный путь обновления окна.
+        // EN: A mounted standalone editor can repaint independently of its companion windows.
+        // RU: Подключённый самостоятельный редактор может отрисовываться независимо от других окон.
+        public function standaloneEditor():Boolean {
+            return this.changedEditorBody != null;
+        }
+
+
+        // EN: Offer only the changed editor. Native input can require a priority update with exact bounds.
+        // RU: Передать только изменившийся редактор. Нативному вводу может требоваться приоритет с точными границами.
         public function repaintEditor(port:*):Boolean {
             var root:* = this.changedEditorRoot;
             if (root == null || port.repaintCameraPane == null) {
@@ -609,7 +625,11 @@ package desktop {
             }
             var request:* = {};
             request.settledEditor = root;
-            return port.repaintCameraPane(request);
+            if (port.repaintCameraPane(request)) {
+                return true;
+            }
+            var body:* = this.changedEditorBody;
+            return body != null && body.queueViewportPaint(port);
         }
 
 

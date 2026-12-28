@@ -548,18 +548,29 @@ package desktop {
         // RU: Записать затронутую область тела окна или группы MDI.
         private function repaintViewport(field:*):void {
             var port:* = StyxTerminal;
+            if (port != null && port.repaintCameraPane != null && !this.queueViewportPaint(port, field) &&
+                port.invalidateDesktopOverlay != null) {
+                port.invalidateDesktopOverlay();
+            }
+        }
+
+
+        // EN: Submit the retained body bounds without invalidating the desktop on refusal.
+        // RU: Передать границы сохранённого тела без перерисовки стола при отказе.
+        public function queueViewportPaint(port:*, field:* = null):Boolean {
+            if (field == null) {
+                field = this.sourceField;
+            }
+            if (field == null) {
+                return false;
+            }
             var pane:* = this;
             var request:* = {};
             var near:* = pane.localToGlobal(new Point(0, field.y - 2));
             var far:* = pane.localToGlobal(new Point(this.wide, this.high));
-            if (port == null || port.repaintCameraPane == null) {
-                return;
-            }
             request.sourceViewport = this.grouped ? pane.parent : pane;
             request.bounds = [Math.floor(near.x), Math.floor(near.y), Math.ceil(far.x), Math.ceil(far.y)];
-            if (!port.repaintCameraPane(request) && port.invalidateDesktopOverlay != null) {
-                port.invalidateDesktopOverlay();
-            }
+            return port.repaintCameraPane(request);
         }
     }
 }
