@@ -1,0 +1,15 @@
+// Copyright (c) 2026 bhgv
+// EN: Use a native Coco/R-compiled dependency in the document constructor.
+// RU: Вызвать зависимость, собранную своим Coco/R, из конструктора документа.
+package
+{
+    import demo.answer;
+
+    public class TargetDocument extends flash.display.MovieClip
+    {
+        public function TargetDocument()
+        {
+            trace(answer());
+        }
+    }
+}

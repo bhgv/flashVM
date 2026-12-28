@@ -137,6 +137,9 @@ again before admitting the result.
 
 ## AS3 projects
 
+The native [C99 exact SWF target API](../disVM/compiler/dvm_compile_as3_project_ex.md) is available separately; the existing Limbo compileproject entry retains its previous profile.
+
+
 Open the entry script or document class and its named `.as3` dependency buffers. Build and Run
 compile the entry and the transitive imports from those snapshots. A library
 contains one public package function with `Number` parameters and a `Number`

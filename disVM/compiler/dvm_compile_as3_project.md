@@ -35,3 +35,5 @@ that use the generated FIR parser. The call waits for compilation and
 does not retain the input snapshots.
 
 [Dis acceptance program](../../ide/dis/examples/as3-inheritance/README.md)
+
+[Exact SWF9–13 output and FWS/CWS/ZWS](dvm_compile_as3_project_ex.md).
