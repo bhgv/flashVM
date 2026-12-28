@@ -8,6 +8,7 @@
 #include "flashvm/gc.h"
 #include "flashvm/stage.h"
 #include "flashvm/stage3d.h"
+#include "flashvm/path.h"
 #include "flashvm/graphics_target.h"
 #include "../src/avm2/stage3d_objects.hpp"
 #include <cstring>
@@ -33,6 +34,72 @@ bool pixel(FVM_Context *context, unsigned char red, unsigned char green, unsigne
         info.width == 2 && info.height == 2 && info.present_id == serial &&
         fvm_stage3d_readback(context, 0, pixels, sizeof(pixels)) == FVM_OK &&
         std::memcmp(pixels, expected, sizeof(expected)) == 0;
+}
+
+
+/* EN: Verify actual placed front pixels, padding, hidden/no-op and rollback.
+ * RU: Проверить размещённые front-пиксели, padding, скрытие и откат. */
+bool composite(FVM_Context *context, int offset_x, int offset_y, bool visible)
+{
+    const FVM_Affine identity = {1, 0, 0, 1, 0, 0};
+    FVM_Affine invalid = identity;
+    invalid.xx = 0;
+    unsigned char actual[80];
+    unsigned char expected[80];
+    unsigned char front[16];
+    std::memset(actual, 127, sizeof(actual));
+    std::memcpy(expected, actual, sizeof(actual));
+    FVM_RasterSurface target;
+    target.pixels = actual;
+    target.width = 4;
+    target.height = 4;
+    target.stride = 20;
+    if (fvm_stage3d_readback(context, 0, front, sizeof(front)) != FVM_OK ||
+        fvm_stage3d_composite(context, &target, &invalid) != FVM_INVALID_ARGUMENT ||
+        std::memcmp(actual, expected, sizeof(actual)))
+    {
+        return false;
+    }
+    if (visible)
+    {
+        for (int y = 0; y < 2; ++y)
+        {
+            for (int x = 0; x < 2; ++x)
+            {
+                const int dx = x + offset_x, dy = y + offset_y;
+                if (dx >= 0 && dx < 4 && dy >= 0 && dy < 4)
+                {
+                    std::memcpy(expected + dy * 20 + dx * 4, front + y * 8 + x * 4, 4);
+                }
+            }
+        }
+    }
+    if (fvm_stage3d_composite(context, &target, &identity) != FVM_OK ||
+        std::memcmp(actual, expected, sizeof(actual)))
+    {
+        return false;
+    }
+    /* EN: Scale the same stage by two; nearest pixel centers repeat samples.
+     * RU: Удвоить масштаб Stage; nearest в центрах повторяет выборки. */
+    const FVM_Affine scaled = {2, 0, 0, 2, 0, 0};
+    std::memset(actual, 127, sizeof(actual));
+    std::memcpy(expected, actual, sizeof(actual));
+    if (visible)
+    {
+        for (int y = 0; y < 4; ++y)
+        {
+            for (int x = 0; x < 4; ++x)
+            {
+                const int sx = x / 2 - offset_x, sy = y / 2 - offset_y;
+                if (sx >= 0 && sx < 2 && sy >= 0 && sy < 2)
+                {
+                    std::memcpy(expected + y * 20 + x * 4, front + sy * 8 + sx * 4, 4);
+                }
+            }
+        }
+    }
+    return fvm_stage3d_composite(context, &target, &scaled) == FVM_OK &&
+        !std::memcmp(actual, expected, sizeof(actual));
 }
 
 
@@ -82,11 +149,11 @@ bool run(FVM_Runtime *runtime, const Bytes &film, FVM_AVM2ApiProfile profile,
     {
         ok = ok && result == FVM_OK && output.lines.size() == 1 &&
             fvm_gc_collect(context, 0) == FVM_OK && fvm_stage_prepare_render(context) == FVM_OK &&
-            output.lines.size() == 2 && pixel(context, 255, 0, 0, 1) &&
+            output.lines.size() == 2 && pixel(context, 255, 0, 0, 1) && composite(context, 1, 1, true) &&
             fvm_gc_collect(context, 0) == FVM_OK && fvm_stage_prepare_render(context) == FVM_OK &&
-            output.lines.size() == 3 && pixel(context, 0, 255, 255, 2) &&
+            output.lines.size() == 3 && pixel(context, 0, 255, 255, 2) && composite(context, 1, 1, false) &&
             fvm_gc_collect(context, 0) == FVM_OK && fvm_stage_prepare_render(context) == FVM_OK &&
-            output.lines.size() == 4 && pixel(context, 0, 255, 0, 3) && depth(context) &&
+            output.lines.size() == 4 && pixel(context, 0, 255, 0, 3) && depth(context) && composite(context, -1, 0, true) &&
             fvm_gc_collect(context, 0) == FVM_OK && fvm_stage_prepare_render(context) == FVM_OK &&
             output.lines.size() == 5 && pixel(context, 23, 69, 103, 4) &&
             fvm_gc_collect(context, 0) == FVM_OK && fvm_stage_prepare_render(context) == FVM_OK &&
@@ -94,7 +161,7 @@ bool run(FVM_Runtime *runtime, const Bytes &film, FVM_AVM2ApiProfile profile,
             fvm_gc_collect(context, 0) == FVM_OK && fvm_stage_prepare_render(context) == FVM_OK &&
             output.lines.size() == 7 && pixel(context, 0, 255, 0, 6) &&
             fvm_gc_collect(context, 0) == FVM_OK && fvm_stage_prepare_render(context) == FVM_OK &&
-            output.lines.size() == 8 && pixel(context, 0, 255, 0, 6) && target_scope(context) &&
+            output.lines.size() == 8 && pixel(context, 0, 255, 0, 6) && target_scope(context) && composite(context, -1, 0, true) &&
             fvm_gc_collect(context, 0) == FVM_OK && target_scope(context) &&
             fvm_stage_prepare_render(context) == FVM_OK &&
             output.lines == expected && pixel(context, 0, 255, 0, 7) &&
@@ -108,6 +175,10 @@ bool run(FVM_Runtime *runtime, const Bytes &film, FVM_AVM2ApiProfile profile,
         ok = ok && result == FVM_UNSUPPORTED && output.lines.empty() &&
             fvm_execution_get_stats(context, &stats) == FVM_OK &&
             !stats.native_entries && !stats.interpreter_entries && !stats.fallbacks;
+    }
+    if (allowed && ok)
+    {
+        std::puts("Stage3D composition front, placement, visibility, padding and rollback: PASS");
     }
     std::printf("Stage3DDraw SWF %u profile %d engine %d: %s native=%lu fallback=%lu\n",
         static_cast<unsigned int>(film[3]), profile, mode, ok ? "PASS" : "FAIL",

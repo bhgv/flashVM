@@ -325,4 +325,23 @@ FVM_GraphicsDevice *stage3d_device(FVM_Context *context, unsigned int index)
     FVM_Object *handle = plane ? load_object(plane, PlaneContext) : 0;
     return handle ? context3d_live(*handle) : 0;
 }
+
+/* EN/RU: Contract/Договор — stage3d_objects.hpp. */
+bool stage3d_placement(FVM_Context *context, double &x, double &y, bool &visible)
+{
+    FVM_Object *stage = 0;
+    if (main_stage(context, false, stage) != FVM_OK || !stage)
+    {
+        return false;
+    }
+    FVM_Object *plane = load_object(stage, Stage3DPlaneSlot);
+    if (!plane || !stage3d_live(*plane))
+    {
+        return false;
+    }
+    x = load_slot(plane, PlaneX).number;
+    y = load_slot(plane, PlaneY).number;
+    visible = load_slot(plane, PlaneVisible).boolean;
+    return true;
+}
 }
