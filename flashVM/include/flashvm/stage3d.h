@@ -70,6 +70,19 @@ FVM_API FVM_Result fvm_stage3d_configure(FVM_Context *context, unsigned int coun
  * обе обязательны. Без выделения, callback и изменений. */
 FVM_API FVM_Result fvm_stage3d_get_config(FVM_Context *context, unsigned int *count, int *alpha);
 
+
+/* EN: Report loss of one live Stage3D device on the VM owner thread, outside
+ * guest/GC/provider callbacks. Expire this context's resources and old
+ * requests, retain the plane handle and enqueue one automatic creation
+ * event for a fresh device at a later render boundary. No synchronous guest
+ * execution. Other planes unchanged. NOT_FOUND if no live device.
+ * RU: Сообщить о потере живого устройства index у владельца VM вне
+ * callback гостя/GC/провайдера. Удалить ресурсы прежнего контекста и его
+ * запросы, сохранить объект плоскости и запланировать одно новое создание
+ * на будущей границе вывода. Без синхронного исполнения гостя. Остальные слои
+ * неизменны. NOT_FOUND без живого устройства. */
+FVM_API FVM_Result fvm_stage3d_lose(FVM_Context *context, unsigned int index);
+
 #ifdef __cplusplus
 }
 #endif

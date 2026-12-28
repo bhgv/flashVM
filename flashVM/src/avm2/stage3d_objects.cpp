@@ -388,4 +388,46 @@ bool stage3d_placement(FVM_Context *context, unsigned int index, double &x, doub
     visible = load_slot(plane, PlaneVisible).boolean;
     return true;
 }
+
+/* [GC:] EN: Retire a single native device after the host reports loss.
+ * The current plane and context remain rooted until the lease is dropped.
+ * RU: Удалить отдельное устройство после сообщения хоста о потере.
+ * Плоскость и контекст удерживаются до удаления записи владения. */
+FVM_Result stage3d_host_lose(FVM_Context *context, unsigned int index)
+{
+    if (!context || index >= context->stage3d_host.count)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    FVM_Object *stage = 0;
+    FVM_Result result = main_stage(context, false, stage);
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    FVM_Object *plane = stage ? load_object(stage, Stage3DPlaneSlot + index) : 0;
+    FVM_Object *handle = plane ? load_object(plane, PlaneContext) : 0;
+    FVM_GraphicsDevice *device = handle ? context3d_live(*handle) : 0;
+    if (!device)
+    {
+        return FVM_NOT_FOUND;
+    }
+    FVM_ObjectRootScope retained_plane(context, plane);
+    FVM_ObjectRootScope retained_handle(context, handle);
+    result = fvm_stage_request_update(context);
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    result = fvm_graphics_device_lose(device);
+    if (result == FVM_OK)
+    {
+        context3d_dispose(*handle);
+        /* EN: Collapse the lost generation's requests to a single recreate.
+         * RU: Заменить запросы потерянного поколения одним пересозданием. */
+        plane->indexed[PlanePending] = number(1);
+    }
+    return result;
+}
+
 }

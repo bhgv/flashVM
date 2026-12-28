@@ -88,3 +88,14 @@ extern "C" FVM_Result fvm_stage3d_get_config(FVM_Context *context, unsigned int 
     *alpha = context->stage3d_host.alpha;
     return FVM_OK;
 }
+
+
+/* EN/RU: Contract in flashvm/stage3d.h. / Договор в flashvm/stage3d.h. */
+extern "C" FVM_Result fvm_stage3d_lose(FVM_Context *context, unsigned int index)
+{
+    if (!usable(context) || index >= context->stage3d_host.count)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    return fvm_avm2::stage3d_host_lose(context, index);
+}
