@@ -363,6 +363,56 @@ bool run(FVM_Runtime *runtime, const Bytes &film, FVM_AVM2ApiProfile profile,
     fvm_context_destroy(context);
     return ok;
 }
+
+/* [GC:] EN: The real SWF keeps old buffers/programs/textures through a
+ * host-forced loss, then receives the normal creation event and proves
+ * stale-generation rejection. Exercise without modifying the guest trace.
+ * RU: Реальный SWF удерживает буферы/программы/текстуры при потере от хоста,
+ * получает обычное событие создания и проверяет старое поколение. */
+bool run_host_loss(FVM_Runtime *runtime, const Bytes &film, FVM_ExecutionMode mode,
+    const std::vector<std::string> &expected)
+{
+    FVM_Context *context = 0;
+    Trace output;
+    int redraw = 0;
+    bool ok = fvm_context_create(runtime, &context) == FVM_OK &&
+        fvm_execution_set_mode(context, mode, 0) == FVM_OK &&
+        fvm_gc_string_mode(context, FVM_GC_STRINGS_TRACED) == FVM_OK &&
+        first_frame(film, output, context) == FVM_OK &&
+        output.lines.size() == 3 && absent(context) &&
+        fvm_stage3d_lose(context, 1) == FVM_INVALID_ARGUMENT &&
+        fvm_stage3d_lose(context, 0) == FVM_NOT_FOUND &&
+        render(context, output, 7) && pixel(context, 255, 0, 0, 1, 5, 188, 2) &&
+        geometry(context, true) && textures(context, true) &&
+        render(context, output, 9) && pixel(context, 0, 255, 0, 2, 2, 44, 1) &&
+        geometry(context, false) && textures(context, false) &&
+        fvm_stage_take_update(context, &redraw) == FVM_OK &&
+        fvm_stage3d_lose(context, 0) == FVM_OK && absent(context) &&
+        fvm_stage_get_update(context, &redraw) == FVM_OK && redraw &&
+        fvm_stage3d_lose(context, 0) == FVM_NOT_FOUND && output.lines.size() == 9 &&
+        render(context, output, 11) && absent(context) &&
+        render(context, output, 13) && pixel(context, 0, 0, 255, 1, 0, 0, 0) &&
+        render(context, output, 15) && absent(context) &&
+        render(context, output, 15) && output.lines == expected;
+    FVM_ExecutionStats stats;
+    stats.struct_size = sizeof(stats);
+    ok = ok && fvm_execution_get_stats(context, &stats) == FVM_OK &&
+        (mode == FVM_EXECUTION_JIT ? stats.native_entries && !stats.fallbacks :
+            stats.interpreter_entries && !stats.native_entries);
+    std::printf("Stage3D host context loss engine %d: %s native=%lu fallback=%lu\n",
+        mode, ok ? "PASS" : "FAIL", static_cast<unsigned long>(ok ? stats.native_entries : 0),
+        static_cast<unsigned long>(ok ? stats.fallbacks : 0));
+    if (!ok)
+    {
+        for (size_t line = 0; line < output.lines.size(); ++line)
+        {
+            std::fprintf(stderr, "%s\n", output.lines[line].c_str());
+        }
+    }
+    fvm_context_destroy(context);
+    return ok;
+}
+
 }
 
 
@@ -410,6 +460,12 @@ int main(int argc, char **argv)
                 ok = run(runtime, film, profiles[i], FVM_EXECUTION_JIT, allowed, expected) && ok;
             }
         }
+    }
+    film[3] = 13;
+    ok = run_host_loss(runtime, film, FVM_EXECUTION_INTERPRETER, expected) && ok;
+    if (fvm_jit_available())
+    {
+        ok = run_host_loss(runtime, film, FVM_EXECUTION_JIT, expected) && ok;
     }
     fvm_runtime_destroy(runtime);
     return ok ? EXIT_SUCCESS : EXIT_FAILURE;

@@ -1,7 +1,7 @@
 # Copyright (c) 2026 bhgv
 # EN: Verify R14/R15 native programs and prior graphics/AVM2 regressions on x86-64 and ARM64.
 # RU: Проверить программы R14/R15 и прежние регрессии графики/AVM2 на x86-64 и ARM64.
-name: R18 common host frame candidate
+name: R19 host-reported graphics context loss candidate
 on:
     push:
         branches: [source-only-v02572-prep]
@@ -29,7 +29,7 @@ jobs:
                   git fetch --no-tags --depth=1 https://github.com/bhgv/flashVM.git "$base"
                   git rm .github/workflows/source-only-ready.yml
                   git diff --cached "$base" --check
-                  test "$(cat flashVM/VERSION.txt)" = 0.2716
+                  test "$(cat flashVM/VERSION.txt)" = 0.2717
                   python3 tools/test_source_only.py
                   python3 tools/check_source_only.py
                   if ! python3 flashVM/scripts/link_documentation_sources.py --check; then
@@ -38,7 +38,7 @@ jobs:
                       git diff -- flashVM/doc flashVM/examples flashVM/README.md flashVM/README.ru.md
                       exit 1
                   fi
-                  test "$(git write-tree)" = 843b08f39657b393caac5d8fc19fa451316b3ea3
+                  test "$(git write-tree)" = c2e4dc9ac31491adfec2d06d7c8c3697e1c4e417
                   echo "tree=$(git write-tree)" >> "$GITHUB_OUTPUT"
                   sudo apt-get update
                   sudo apt-get install -y build-essential python3-fonttools python3-pil default-jre-headless ninja-build liblzma-dev libegl1 libgl1 libgles2 libgl1-mesa-dri
@@ -57,28 +57,6 @@ jobs:
                   make -j4
                   echo "CMAKE=$PWD/bin/cmake" >> "$GITHUB_ENV"
                   echo "CTEST=$PWD/bin/ctest" >> "$GITHUB_ENV"
-            - name: Build bundled SDL2 desktop and test real video, Stage3D and HUD on AGG
-              run: |
-                  set -euo pipefail
-                  root="$PWD"
-                  asc_dir="$root/flashVM/tests/fixtures/avm2/swf10"
-                  ruffle=$(PYTHONPATH="$asc_dir" python3 -c 'from prepare_asc import prepare; print(prepare(None))')
-                  sudo apt-get install -y libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxi-dev libxinerama-dev libxss-dev libxkbcommon-dev libgl1-mesa-dev libasound2-dev
-                  mkdir "$RUNNER_TEMP/desktop"
-                  cd "$RUNNER_TEMP/desktop"
-                  "$CMAKE" -G Ninja "$root/flashVM" -DCMAKE_BUILD_TYPE=Release \
-                      -DFVM_DEFS_FILE="$root/flashVM/cmake/profiles/player-jit.defs" \
-                      -DFVM_ENABLE_STYXRPC=OFF -DFVM_BUILD_DESKTOP_FRONTEND=ON -DFVM_BUILD_MODELIO=OFF \
-                      -DFVM_BUILD_TESTS=ON -DFVM_BUILD_EXAMPLES=OFF -DFVM_RUFFLE_ASC_ROOT="$ruffle"
-                  "$CMAKE" --build . --target flashvm_player -- -j4
-                  "$CMAKE" --build . --target flashvm_tests_stage_video_composite -- -j4
-                  "$CMAKE" --build . --target flashvm_tests_avm2_stage3d_draw -- -j4
-                  "$CTEST" -V -R '^flashvm_tests_(stage_video_composite|avm2_stage3d_draw)$' | tee "$RUNNER_TEMP/desktop-frame.log"
-                  grep -F '100% tests passed, 0 tests failed out of 2' "$RUNNER_TEMP/desktop-frame.log"
-                  test "$(grep -c 'Stage frame video, 3D, HUD and resize engine 1: PASS' "$RUNNER_TEMP/desktop-frame.log")" = 2
-                  test "$(grep -c 'Stage frame video, 3D, HUD and resize engine 2: PASS' "$RUNNER_TEMP/desktop-frame.log")" = 2
-                  test "$(grep -Ec 'Stage3D multi-plane engine 2: PASS native=[1-9][0-9]* fallback=0' "$RUNNER_TEMP/desktop-frame.log")" = 2
-
             - name: Test indexed reference draw, selected Program3D, constants, bindings and prior R55 regressions
               run: |
                   set -euo pipefail
@@ -173,6 +151,8 @@ jobs:
                   # RU: 2 фильма x 2 оптимизации x 5 версий x 2 формата x 7 профилей x 2 движка.
                   test "$(grep -Ec '[FC]WS [0-9]+ profile [0-9]+ mode [0-9]+ static=[01]: PASS' "$RUNNER_TEMP/native-tests.log")" = 560
                   test "$(grep -c 'PASS liblzma strict markerless stream' "$RUNNER_TEMP/native-tests.log")" = 4
+                  test "$(grep -Ec 'Stage3D host context loss engine 1: PASS native=0 fallback=0' "$RUNNER_TEMP/native-tests.log")" = 2
+                  test "$(grep -Ec 'Stage3D host context loss engine 2: PASS native=[1-9][0-9]* fallback=0' "$RUNNER_TEMP/native-tests.log")" = 2
                   test "$(grep -c 'Stage3D SWF .*: PASS native=' "$RUNNER_TEMP/native-tests.log")" = 56
                   test "$(grep -Ec 'Stage3D SWF 13 profile (0|1100) engine 2: PASS native=[1-9]' "$RUNNER_TEMP/native-tests.log")" = 4
                   test "$(grep -c 'Stage3DDraw SWF .*: PASS native=' "$RUNNER_TEMP/native-tests.log")" = 56
@@ -205,3 +185,25 @@ jobs:
                   grep -F 'PASS StageVideo affine composition, alpha, depth, clipping, display order, pan/zoom and atomic rejection' "$RUNNER_TEMP/native-tests.log"
                   grep -F 'PASS StageVideo shared ScreenVideo and Camera planes, owner redraw, GC, stale revisions, clear and replacement' "$RUNNER_TEMP/native-tests.log"
                   if grep -Eq 'Not Run|Skipped' "$RUNNER_TEMP/native-tests.log"; then exit 1; fi
+
+            - name: Build bundled SDL2 desktop and test real video, Stage3D and HUD on AGG
+              run: |
+                  set -euo pipefail
+                  root="$PWD"
+                  asc_dir="$root/flashVM/tests/fixtures/avm2/swf10"
+                  ruffle=$(PYTHONPATH="$asc_dir" python3 -c 'from prepare_asc import prepare; print(prepare(None))')
+                  sudo apt-get install -y libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxi-dev libxinerama-dev libxss-dev libxkbcommon-dev libgl1-mesa-dev libasound2-dev
+                  mkdir "$RUNNER_TEMP/desktop"
+                  cd "$RUNNER_TEMP/desktop"
+                  "$CMAKE" -G Ninja "$root/flashVM" -DCMAKE_BUILD_TYPE=Release \
+                      -DFVM_DEFS_FILE="$root/flashVM/cmake/profiles/player-jit.defs" \
+                      -DFVM_ENABLE_STYXRPC=OFF -DFVM_BUILD_DESKTOP_FRONTEND=ON -DFVM_BUILD_MODELIO=OFF \
+                      -DFVM_BUILD_TESTS=ON -DFVM_BUILD_EXAMPLES=OFF -DFVM_RUFFLE_ASC_ROOT="$ruffle"
+                  "$CMAKE" --build . --target flashvm_player -- -j4
+                  "$CMAKE" --build . --target flashvm_tests_stage_video_composite -- -j4
+                  "$CMAKE" --build . --target flashvm_tests_avm2_stage3d_draw -- -j4
+                  "$CTEST" -V -R '^flashvm_tests_(stage_video_composite|avm2_stage3d_draw)$' | tee "$RUNNER_TEMP/desktop-frame.log"
+                  grep -F '100% tests passed, 0 tests failed out of 2' "$RUNNER_TEMP/desktop-frame.log"
+                  test "$(grep -c 'Stage frame video, 3D, HUD and resize engine 1: PASS' "$RUNNER_TEMP/desktop-frame.log")" = 2
+                  test "$(grep -c 'Stage frame video, 3D, HUD and resize engine 2: PASS' "$RUNNER_TEMP/desktop-frame.log")" = 2
+                  test "$(grep -Ec 'Stage3D multi-plane engine 2: PASS native=[1-9][0-9]* fallback=0' "$RUNNER_TEMP/desktop-frame.log")" = 2
