@@ -59,16 +59,23 @@ def replace(data, offset, value):
 
 
 
-def verify_packager(tool, runner, abc, document, directory):
+def verify_packager(tool, runner, abc, document, directory, scene=None):
     """Run all three directly authored containers in both VM engines.
     Исполнить все три напрямую собранных контейнера в обоих движках.
     """
     base = [str(tool.resolve()), "abc"]
-    options = ["--swf-version", "13", "--size", "320", "240", "--fps", "12",
-               "--document-class", document]
+    options = ["--swf-version", "13", "--document-class", document]
+    prefix = "linked"
+    runner_options = []
+    if scene:
+        options += ["--scene", str(scene.resolve())]
+        prefix += "-scene"
+        runner_options.append("--scene")
+    else:
+        options += ["--size", "320", "240", "--fps", "12"]
     images = []
     for name, encoding in (("fws", ["--uncompressed"]), ("cws", []), ("zws", ["--zws"])):
-        path = directory / ("linked-" + name + ".swf")
+        path = directory / (prefix + "-" + name + ".swf")
         subprocess.run(base + [str(path), str(abc)] + options + encoding,
                        check=True, timeout=30)
         images.append(path)
@@ -78,15 +85,29 @@ def verify_packager(tool, runner, abc, document, directory):
     fws, cws, compressed = (path.read_bytes() for path in images)
     assert cws[:8] == b"C" + fws[1:8] and zlib.decompress(cws[8:]) == fws[8:]
     assert compressed[:8] == b"Z" + fws[1:8]
+    # EN: Independently decode the SDK output, including its end marker.
+    # RU: Независимо распаковать результат SDK, включая конечный маркер.
+    assert struct.unpack_from("<I", compressed, 8)[0] == len(compressed) - 17
+    encoded, dictionary = struct.unpack_from("<BI", compressed, 12)
+    pb, hist = divmod(encoded, 45)
+    lp, lc = divmod(hist, 9)
+    decoder = lzma.LZMADecompressor(format=lzma.FORMAT_RAW, filters=[{
+        "id": lzma.FILTER_LZMA1, "dict_size": dictionary, "lc": lc, "lp": lp, "pb": pb
+    }])
+    assert decoder.decompress(compressed[17:]) == fws[8:]
+    assert decoder.eof and not decoder.unused_data
     malformed = directory / "linked-short.swf"
     malformed.write_bytes(compressed[:16])
     huge = directory / "linked-huge.swf"
     huge.write_bytes(replace(compressed, 4, struct.pack("<I", 0x7fffffff)))
     future = directory / "linked-future.swf"
     future.write_bytes(replace(compressed, 3, b"\x0e"))
-    subprocess.run([str(runner), "3", "1"] + [str(path) for path in images] +
+    subprocess.run([str(runner)] + runner_options + ["3", "1"] + [str(path) for path in images] +
                    [str(malformed), str(huge), str(future)], check=True, timeout=90)
-    print("PASS SWL directly authored SWF13 FWS/CWS/ZWS", flush=True)
+    if scene:
+        print("PASS SWL authored two-frame SWLP1 SWF13 FWS/CWS/ZWS", flush=True)
+    else:
+        print("PASS SWL directly authored SWF13 FWS/CWS/ZWS", flush=True)
 
 
 def main():
@@ -100,10 +121,13 @@ def main():
     parser.add_argument("--ruffle", type=Path, required=True)
     parser.add_argument("--encoder", type=Path, help="Optional SWL ZWS writer to verify")
     parser.add_argument("--packager", type=Path, help="Optional SWL explicit-version ABC packager")
+    parser.add_argument("--scene-packager", type=Path, help="Two-frame SWLP1 plan (requires --packager)")
     parser.add_argument("--markerless-encoder", type=Path,
                         help="Optional liblzma >= 5.4 markerless oracle helper")
     parser.add_argument("source", type=Path)
     args = parser.parse_args()
+    if args.scene_packager and not args.packager:
+        parser.error("--scene-packager requires --packager")
     with tempfile.TemporaryDirectory(prefix="flashvm-zws-") as work:
         directory = Path(work)
         jar, imports = build_imports(args.ruffle, directory)
@@ -178,6 +202,9 @@ def main():
             print("PASS independent SWF13 ZWS ASC optimize=%s" % optimized, flush=True)
             if args.packager:
                 verify_packager(args.packager, args.runner, local.with_suffix(".abc"), local.stem, directory)
+                if args.scene_packager:
+                    verify_packager(args.packager, args.runner, local.with_suffix(".abc"), local.stem,
+                                    directory, args.scene_packager)
 
 
 if __name__ == "__main__":

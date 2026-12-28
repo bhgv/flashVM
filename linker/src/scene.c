@@ -173,11 +173,17 @@ static void timeline(SceneInput *input, Buffer *output, unsigned frames, int spr
 /* EN: Stage the borrowed plan and optional ABC sequence in one output buffer.
  * RU: Собрать заимствованный план и необязательные блоки ABC в одном буфере. */
 static int link_scene(const void *plan, size_t size, const SwlAbcBlock *blocks, size_t count,
-    const char *document_class, int compressed, SwlWriter writer, void *user, char *error, size_t capacity)
+    const char *document_class, unsigned target, int compressed,
+    SwlWriter writer, void *user, char *error, size_t capacity)
 {
-    if (!plan || !size || size > SWL_SCENE_PLAN_LIMIT || !writer || (compressed != 0 && compressed != 1))
+    if (!plan || !size || size > SWL_SCENE_PLAN_LIMIT || !writer ||
+        (!target && compressed != 0 && compressed != 1))
     {
         return swl_fail(error, capacity, "invalid scene plan or link options");
+    }
+    if (target && !swl_validate_abc_target(target, (SwlAbcEncoding)compressed, error, capacity))
+    {
+        return 0;
     }
     const char *text = plan;
     SceneInput input = {text, text + size, 0};
@@ -218,6 +224,20 @@ static int link_scene(const void *plan, size_t size, const SwlAbcBlock *blocks, 
             avm2 ? "invalid AS3 scene geometry, timeline or AVM1 action record" :
                 "invalid scene geometry or timeline");
     }
+    /* EN: The parser tracked the minimum wire version; only now select an
+     * exact target. Legacy entries keep their historical automatic promotion.
+     * RU: Парсер определил минимальную версию; теперь выбрать точную.
+     * Старые входы сохраняют прежнее автоматическое повышение. */
+    if (target)
+    {
+        if (target < output.data[3])
+        {
+            free(output.data);
+            return swl_fail(error, capacity, "scene records require a higher SWF target");
+        }
+        output.data[3] = (unsigned char)target;
+        return swl_finish_movie(&output, compressed, writer, user, error, capacity);
+    }
     unsigned at;
     for (at = 0; at < 4; ++at)
     {
@@ -238,7 +258,7 @@ static int link_scene(const void *plan, size_t size, const SwlAbcBlock *blocks, 
 int swl_link_scene(const void *plan, size_t size, int compressed, SwlWriter writer,
     void *user, char *error, size_t capacity)
 {
-    return link_scene(plan, size, NULL, 0, NULL, compressed, writer, user, error, capacity);
+    return link_scene(plan, size, NULL, 0, NULL, 0, compressed, writer, user, error, capacity);
 }
 
 
@@ -250,5 +270,23 @@ int swl_link_abc_scene(const void *plan, size_t size, const SwlAbcBlock *blocks,
     {
         return swl_fail(error, capacity, "missing scene ABC blocks");
     }
-    return link_scene(plan, size, blocks, count, document_class, compressed, writer, user, error, capacity);
+    return link_scene(plan, size, blocks, count, document_class, 0, compressed, writer, user, error, capacity);
+}
+
+
+/* EN/RU: See swl.h. / См. swl.h. */
+int swl_link_abc_scene_ex(const void *plan, size_t size, const SwlAbcBlock *blocks, size_t count,
+    const char *document_class, unsigned swf_version, SwlAbcEncoding encoding,
+    SwlWriter writer, void *user, char *error, size_t capacity)
+{
+    if (!blocks || !count)
+    {
+        return swl_fail(error, capacity, "missing scene ABC blocks");
+    }
+    if (!swf_version)
+    {
+        return swl_fail(error, capacity, "invalid ABC movie target or options");
+    }
+    return link_scene(plan, size, blocks, count, document_class, swf_version,
+        encoding, writer, user, error, capacity);
 }

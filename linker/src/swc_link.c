@@ -399,8 +399,17 @@ static int capture(void *user, const unsigned char *bytes, size_t size)
 /* EN: Package the combined ABC and optional authored timeline through existing entry points.
  * RU: Упаковать общий ABC и необязательный таймлайн штатными функциями. */
 static int assemble(const SwlOptions *options, const SwlAbcProject *project, const SwlAbcBlock *blocks,
-    size_t count, int compressed, SwlWriter writer, void *user, char *error, size_t capacity)
+    size_t count, unsigned target, int compressed, SwlWriter writer, void *user, char *error, size_t capacity)
 {
+    if (target)
+    {
+        const SwlAbcEncoding encoding = (SwlAbcEncoding)compressed;
+        return project->scene ?
+            swl_link_abc_scene_ex(project->scene, project->scene_size, blocks, count,
+                project->document_class, target, encoding, writer, user, error, capacity) :
+            swl_link_abc_movie_ex(options, blocks, count, project->document_class,
+                target, encoding, writer, user, error, capacity);
+    }
     return project->scene ? swl_link_abc_scene(project->scene, project->scene_size, blocks, count,
         project->document_class, compressed, writer, user, error, capacity) :
         swl_link_abc_movie(options, blocks, count, project->document_class, compressed, writer, user, error, capacity);
@@ -409,19 +418,23 @@ static int assemble(const SwlOptions *options, const SwlAbcProject *project, con
 
 /* EN: Link the project with either whole archives or a conservative block selection.
  * RU: Связать проект со всеми архивами или с безопасным отбором блоков. */
-static int link_project(const SwlOptions *options, const SwlAbcProject *project, int compressed,
+static int link_project(const SwlOptions *options, const SwlAbcProject *project, unsigned target, int compressed,
     SwlWriter writer, void *user, char *error, size_t capacity, int reachable)
 {
     if (!project || !writer || !project->blocks || !project->block_count ||
         project->block_count > SWL_OBJECT_LIMIT || project->library_count > SWL_OBJECT_LIMIT ||
         (project->library_count && !project->libraries) || (!project->scene && project->scene_size) ||
-        (compressed != 0 && compressed != 1))
+        (!target && compressed != 0 && compressed != 1))
     {
         return swl_fail(error, capacity, "invalid SWC project options");
     }
+    if (target && !swl_validate_abc_target(target, (SwlAbcEncoding)compressed, error, capacity))
+    {
+        return 0;
+    }
     if (!project->library_count)
     {
-        return assemble(options, project, project->blocks, project->block_count, compressed, writer, user,
+        return assemble(options, project, project->blocks, project->block_count, target, compressed, writer, user,
             error, capacity);
     }
     int has_resources = 0;
@@ -460,8 +473,8 @@ static int link_project(const SwlOptions *options, const SwlAbcProject *project,
     count = used + project->block_count;
     Buffer movie = {0};
     int ok = has_resources ?
-        assemble(options, project, blocks, count, 0, capture, &movie, error, capacity) :
-        assemble(options, project, blocks, count, compressed, writer, user, error, capacity);
+        assemble(options, project, blocks, count, target, 0, capture, &movie, error, capacity) :
+        assemble(options, project, blocks, count, target, compressed, writer, user, error, capacity);
     free(blocks);
     if (ok && has_resources)
     {
@@ -485,7 +498,7 @@ static int link_project(const SwlOptions *options, const SwlAbcProject *project,
 int swl_link_swc_project(const SwlOptions *options, const SwlAbcProject *project, int compressed,
     SwlWriter writer, void *user, char *error, size_t capacity)
 {
-    return link_project(options, project, compressed, writer, user, error, capacity, 0);
+    return link_project(options, project, 0, compressed, writer, user, error, capacity, 0);
 }
 
 
@@ -493,5 +506,31 @@ int swl_link_swc_project(const SwlOptions *options, const SwlAbcProject *project
 int swl_link_swc_reachable(const SwlOptions *options, const SwlAbcProject *project, int compressed,
     SwlWriter writer, void *user, char *error, size_t capacity)
 {
-    return link_project(options, project, compressed, writer, user, error, capacity, 1);
+    return link_project(options, project, 0, compressed, writer, user, error, capacity, 1);
+}
+
+
+/* EN/RU: See swl_swc.h. / См. swl_swc.h. */
+int swl_link_swc_project_ex(const SwlOptions *options, const SwlAbcProject *project,
+    unsigned swf_version, SwlAbcEncoding encoding, SwlWriter writer, void *user,
+    char *error, size_t capacity)
+{
+    if (!swf_version)
+    {
+        return swl_fail(error, capacity, "invalid ABC movie target or options");
+    }
+    return link_project(options, project, swf_version, encoding, writer, user, error, capacity, 0);
+}
+
+
+/* EN/RU: See swl_swc.h. / См. swl_swc.h. */
+int swl_link_swc_reachable_ex(const SwlOptions *options, const SwlAbcProject *project,
+    unsigned swf_version, SwlAbcEncoding encoding, SwlWriter writer, void *user,
+    char *error, size_t capacity)
+{
+    if (!swf_version)
+    {
+        return swl_fail(error, capacity, "invalid ABC movie target or options");
+    }
+    return link_project(options, project, swf_version, encoding, writer, user, error, capacity, 1);
 }

@@ -1,0 +1,7 @@
+SWLP1 12 2
+N 1 Setup
+N 2 Result
+W 1 16711680 255 -1 -1 255 0 M 0 0 L 10 0 L 10 10 Z ;
+F
+L second P 1 1 1 0 0 1 12 10 mark F
+E

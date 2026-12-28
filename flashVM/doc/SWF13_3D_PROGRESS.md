@@ -4,6 +4,10 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2720 — R20 · Exact SWF target for SWLP1 and SWC
+
+[Common linker](../../linker/swl_link_abc_scene_ex.md): preserve legacy automatic version, new APIs select SWF9–13 exactly, reject W under SWF9, all encodings and SWC selection/relocation. CLI --scene, two-frame ASC in three encodings, original writer and C ABI. Class/member catalogue, input SWC versions and Coco/R/IDE integration remain open.
+
 ## 0.2719 — R20 · Explicit ABC container target in SWL linker
 
 [API](../../linker/swl_link_abc_movie_ex.md): C99, SWF9–13, FWS/CWS and ZWS only for 13, original ABI retained. CLI accepts document class, stage size, frame rate and encoding. Independent decode, no-writer-on-rejection, builds with/without LZMA SDK and direct execution of real AS3 SWF13 in all three encodings in both engines. Container selection does not enforce the versioned API catalogue; SWC/SWLP1 and compiler remain open.

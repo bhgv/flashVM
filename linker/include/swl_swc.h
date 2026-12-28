@@ -139,6 +139,17 @@ int swl_link_swc_project(const SwlOptions *options, const SwlAbcProject *project
 int swl_link_swc_reachable(const SwlOptions *options, const SwlAbcProject *project, int compressed,
     SwlWriter writer, void *user, char *error, size_t capacity);
 
+/* EN: Exact output version for whole/reachable projects. The imported SWCs
+ * still use the existing Player 9 reader. Arguments and ownership are unchanged.
+ * RU: Точная версия вывода для полных/достижимых проектов. Входные SWC
+ * по-прежнему читаются парсером Player 9. Аргументы и владение неизменны. */
+int swl_link_swc_project_ex(const SwlOptions *options, const SwlAbcProject *project,
+    unsigned swf_version, SwlAbcEncoding encoding, SwlWriter writer, void *user,
+    char *error, size_t capacity);
+int swl_link_swc_reachable_ex(const SwlOptions *options, const SwlAbcProject *project,
+    unsigned swf_version, SwlAbcEncoding encoding, SwlWriter writer, void *user,
+    char *error, size_t capacity);
+
 #ifdef __cplusplus
 }
 #endif

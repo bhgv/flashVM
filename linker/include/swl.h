@@ -227,6 +227,17 @@ int swl_link_abc_movie_ex(const SwlOptions *options, const SwlAbcBlock *blocks, 
     SwlWriter writer, void *user, char *error, size_t capacity);
 
 
+/* EN: Link the same SWLP1 plan with an exact SWF9..13 target. Winding
+ * shapes require at least SWF10; reject a lower target before writer.
+ * ZWS requires SWF13 and the encoder. No silent version promotion.
+ * RU: Собрать тот же SWLP1 с точным target SWF9..13. Фигуры winding
+ * требуют как минимум SWF10; меньшая версия отвергается до writer.
+ * ZWS требует SWF13 и кодировщик. Не повышает версию неявно. */
+int swl_link_abc_scene_ex(const void *plan, size_t size, const SwlAbcBlock *blocks, size_t count,
+    const char *document_class, unsigned swf_version, SwlAbcEncoding encoding,
+    SwlWriter writer, void *user, char *error, size_t capacity);
+
+
 #ifdef __cplusplus
 }
 #endif

@@ -243,6 +243,133 @@ static int button_sound_links(const SwlAbcBlock *entry)
 }
 
 
+/* EN: Capture a small complete scene for exact wire comparisons.
+ * RU: Скопировать небольшой фильм для точного сравнения форматов. */
+typedef struct
+{
+    unsigned char bytes[2048];
+    size_t size;
+    unsigned calls;
+} SceneMovie;
+
+
+static int capture_scene(void *user, const unsigned char *data, size_t size)
+{
+    SceneMovie *movie = user;
+    ++movie->calls;
+    if (size > sizeof(movie->bytes))
+    {
+        return 0;
+    }
+    memcpy(movie->bytes, data, size);
+    movie->size = size;
+    return 1;
+}
+
+
+/* EN: Check complete FWS/CWS equivalence modulo the version byte, and
+ * the declared size of ZWS. The latter uses the shared tested encoder.
+ * RU: Сверить FWS/CWS побайтно кроме версии, для ZWS — объявленную
+ * длину. Последний использует общий проверенный кодировщик. */
+static int scene_encoding(const SceneMovie *reference, const SceneMovie *actual,
+    unsigned version, SwlAbcEncoding encoding)
+{
+    const unsigned char *data = actual->bytes;
+    const unsigned char signature = encoding == SWL_ABC_ZWS ? 'Z' : encoding == SWL_ABC_CWS ? 'C' : 'F';
+    if (actual->calls != 1 || actual->size < 8 || reference->size < 8 ||
+        data[0] != signature || memcmp(data + 1, "WS", 2) || data[3] != version ||
+        memcmp(data + 4, reference->bytes + 4, 4))
+    {
+        return 0;
+    }
+    if (encoding == SWL_ABC_ZWS)
+    {
+        return actual->size > 17 && (size_t)(data[8] | (uint32_t)data[9] << 8 |
+            (uint32_t)data[10] << 16 | (uint32_t)data[11] << 24) == actual->size - 17;
+    }
+    if (encoding == SWL_ABC_CWS)
+    {
+        unsigned char body[2048];
+        uLongf amount = sizeof(body);
+        return uncompress(body, &amount, data + 8, (uLong)(actual->size - 8)) == Z_OK &&
+            amount == reference->size - 8 && !memcmp(body, reference->bytes + 8, amount);
+    }
+    return actual->size == reference->size &&
+        !memcmp(data + 8, reference->bytes + 8, reference->size - 8);
+}
+
+
+/* EN: Preserve automatic versions for old callers and require explicit
+ * scene targets to cover every authored record. Exercise both project paths.
+ * RU: Сохранить автоверсии прежних вызовов; явная версия должна содержать
+ * все записи плана. Проверить обе ветви проектов. */
+static int scene_targets(const SwlAbcBlock *block)
+{
+    const char ordinary[] = "SWLP1 24 2 N 1 A N 2 B T 2 1 F E Y a.C F L second F E";
+    const char winding[] = "SWLP1 24 1 W 1 16711680 255 -1 -1 255 0 M 0 0 L 10 0 L 10 10 Z ; F E";
+    const char *plans[] = {ordinary, winding};
+    char error[128] = {0};
+    for (unsigned plan_index = 0; plan_index < 2; ++plan_index)
+    {
+        const char *plan = plans[plan_index];
+        const size_t size = strlen(plan);
+        const unsigned minimum = 9 + plan_index;
+        SceneMovie reference = {{0}, 0, 0};
+        if (!swl_link_abc_scene(plan, size, block, 1, "a.Entry", 0,
+                capture_scene, &reference, error, sizeof(error)) || reference.bytes[3] != minimum)
+        {
+            fprintf(stderr, "legacy minimum scene version: %s\n", error);
+            return 0;
+        }
+        const SwlAbcProject project = {block, 1, NULL, 0, "a.Entry", plan, size};
+        for (unsigned version = 9; version <= 13; ++version)
+        {
+            for (int format = SWL_ABC_FWS; format <= SWL_ABC_ZWS; ++format)
+            {
+                const SwlAbcEncoding encoding = (SwlAbcEncoding)format;
+                const int allowed = version >= minimum &&
+                    (encoding != SWL_ABC_ZWS || (version == 13 && swl_zws_available()));
+                SceneMovie scene = {{0}, 0, 0};
+                SceneMovie whole = {{0}, 0, 0};
+                SceneMovie reachable = {{0}, 0, 0};
+                const int linked = swl_link_abc_scene_ex(plan, size, block, 1, "a.Entry", version, encoding,
+                    capture_scene, &scene, error, sizeof(error));
+                const int linked_whole = swl_link_swc_project_ex(NULL, &project, version, encoding,
+                    capture_scene, &whole, error, sizeof(error));
+                const int linked_reachable = swl_link_swc_reachable_ex(NULL, &project, version, encoding,
+                    capture_scene, &reachable, error, sizeof(error));
+                if (linked != allowed || linked_whole != allowed || linked_reachable != allowed ||
+                    scene.calls != (unsigned)allowed || whole.calls != (unsigned)allowed ||
+                    reachable.calls != (unsigned)allowed ||
+                    (allowed && (!scene_encoding(&reference, &scene, version, encoding) ||
+                        !scene_encoding(&reference, &whole, version, encoding) ||
+                        !scene_encoding(&reference, &reachable, version, encoding) ||
+                        scene.size != whole.size || scene.size != reachable.size ||
+                        memcmp(scene.bytes, whole.bytes, scene.size) ||
+                        memcmp(scene.bytes, reachable.bytes, scene.size))))
+                {
+                    fprintf(stderr, "explicit scene %u target %u encoding %d: %s\n",
+                        plan_index, version, format, error);
+                    return 0;
+                }
+            }
+        }
+        SceneMovie rejected = {{0}, 0, 0};
+        if (swl_link_abc_scene_ex(plan, size, block, 1, "a.Entry", 0, SWL_ABC_FWS,
+                capture_scene, &rejected, error, sizeof(error)) ||
+            swl_link_swc_project_ex(NULL, &project, 14, SWL_ABC_FWS,
+                capture_scene, &rejected, error, sizeof(error)) ||
+            swl_link_swc_reachable_ex(NULL, &project, 13, (SwlAbcEncoding)3,
+                capture_scene, &rejected, error, sizeof(error)) || rejected.calls)
+        {
+            return 0;
+        }
+    }
+    puts("SWL exact SWLP1 target, winding version and project encodings: PASS");
+    return 1;
+}
+
+
 /* EN: Inspect the ZWS header; Python independently decodes every body byte.
  * RU: Сверить заголовок ZWS; Python независимо распаковывает каждый байт. */
 static int inspect_zws(void *user, const unsigned char *data, size_t size)
@@ -339,5 +466,5 @@ int main(void)
         fprintf(stderr, "Invalid ABC produced SWF output\n");
         return 1;
     }
-    return scene_links(&blocks[0]) && button_sound_links(&blocks[0]) ? 0 : 1;
+    return scene_links(&blocks[0]) && scene_targets(&blocks[0]) && button_sound_links(&blocks[0]) ? 0 : 1;
 }
