@@ -1,7 +1,7 @@
 # Copyright (c) 2026 bhgv
 # EN: Verify R14/R15 native programs and prior graphics/AVM2 regressions on x86-64 and ARM64.
 # RU: Проверить программы R14/R15 и прежние регрессии графики/AVM2 на x86-64 и ARM64.
-name: R18 multi-plane Stage3D candidate
+name: R18 common host frame candidate
 on:
     push:
         branches: [source-only-v02572-prep]
@@ -29,7 +29,7 @@ jobs:
                   git fetch --no-tags --depth=1 https://github.com/bhgv/flashVM.git "$base"
                   git rm .github/workflows/source-only-ready.yml
                   git diff --cached "$base" --check
-                  test "$(cat flashVM/VERSION.txt)" = 0.2715
+                  test "$(cat flashVM/VERSION.txt)" = 0.2716
                   python3 tools/test_source_only.py
                   python3 tools/check_source_only.py
                   if ! python3 flashVM/scripts/link_documentation_sources.py --check; then
@@ -38,7 +38,7 @@ jobs:
                       git diff -- flashVM/doc flashVM/examples flashVM/README.md flashVM/README.ru.md
                       exit 1
                   fi
-                  test "$(git write-tree)" = 1fdcef46c2a0f7bfbf331032c55f3cc4db51cdbb
+                  test "$(git write-tree)" = e196f1e6d1336fc7d83e32c5359a12748e3a978c
                   echo "tree=$(git write-tree)" >> "$GITHUB_OUTPUT"
                   sudo apt-get update
                   sudo apt-get install -y build-essential python3-fonttools python3-pil default-jre-headless ninja-build liblzma-dev libegl1 libgl1 libgles2 libgl1-mesa-dri
@@ -184,7 +184,7 @@ jobs:
                   grep -F 'PASS StageVideo shared ScreenVideo and Camera planes, owner redraw, GC, stale revisions, clear and replacement' "$RUNNER_TEMP/native-tests.log"
                   if grep -Eq 'Not Run|Skipped' "$RUNNER_TEMP/native-tests.log"; then exit 1; fi
 
-            - name: Build bundled SDL2 desktop with AGG and run actual 2D layer regression
+            - name: Build bundled SDL2 desktop and test real video, Stage3D and HUD on AGG
               run: |
                   set -euo pipefail
                   root="$PWD"
@@ -199,4 +199,10 @@ jobs:
                       -DFVM_BUILD_TESTS=ON -DFVM_BUILD_EXAMPLES=OFF -DFVM_RUFFLE_ASC_ROOT="$ruffle"
                   "$CMAKE" --build . --target flashvm_player -- -j4
                   "$CMAKE" --build . --target flashvm_tests_stage_video_composite -- -j4
-                  "$CTEST" -V -R '^flashvm_tests_stage_video_composite$'
+                  "$CMAKE" --build . --target flashvm_tests_avm2_stage3d_draw -- -j4
+                  "$CTEST" -V -R '^flashvm_tests_(stage_video_composite|avm2_stage3d_draw)
+ | tee "$RUNNER_TEMP/desktop-frame.log"
+                  grep -F '100% tests passed, 0 tests failed out of 2' "$RUNNER_TEMP/desktop-frame.log"
+                  test "$(grep -c 'Stage frame video, 3D, HUD and resize engine 1: PASS' "$RUNNER_TEMP/desktop-frame.log")" = 2
+                  test "$(grep -c 'Stage frame video, 3D, HUD and resize engine 2: PASS' "$RUNNER_TEMP/desktop-frame.log")" = 2
+                  test "$(grep -Ec 'Stage3D multi-plane engine 2: PASS native=[1-9][0-9]* fallback=0' "$RUNNER_TEMP/desktop-frame.log")" = 2

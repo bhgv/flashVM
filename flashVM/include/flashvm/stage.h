@@ -116,6 +116,23 @@ FVM_API FVM_Result fvm_stage_take_update(FVM_Context *, int *requested);
  * RU: Доставить fullscreen, доступность/состояние StageVideo FP10.2+ и render AS3 перед новым
  * изображением сцены в потоке владельца. Вне исполнения ВМ; пропускать копии кэша. */
 FVM_API FVM_Result fvm_stage_prepare_render(FVM_Context *);
+
+
+/* EN: Render one complete active root frame, in background, StageVideo,
+ * Stage3D, display-list order. context/clip/dst/view are borrowed; clip must
+ * be the current SWF root. fallback is the color if Stage has no background.
+ * Owner thread, outside VM/GC callbacks; call prepare_render separately first.
+ * Invalid arguments/viewport leave dst unchanged; later layer failures may
+ * leave a partial image, which the host must not present. No retained buffers.
+ * RU: Нарисовать кадр активного корня: фон, StageVideo, Stage3D, display list.
+ * context/clip/dst/view заимствуются; clip — текущий корень SWF. fallback —
+ * цвет при отсутствии фона Stage. Поток владельца вне VM/GC callback;
+ * отдельно вызвать prepare_render до кадра. Ошибочные аргументы/view не
+ * меняют dst; отказ слоя может оставить неполный кадр, не показывать его.
+ * Буферы не удерживаются. */
+struct FVM_Affine;
+FVM_API FVM_Result fvm_stage_render_frame(FVM_Context *context, FVM_Object *clip,
+    FVM_RasterSurface *dst, const struct FVM_Affine *view, FVM_RasterColor fallback);
 #ifdef __cplusplus
 }
 #endif

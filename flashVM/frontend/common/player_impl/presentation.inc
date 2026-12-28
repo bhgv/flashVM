@@ -50,31 +50,6 @@ static int frame_observe(FVM_DesktopFrameSession *frames,
 }
 
 
-/* Clear every stage pixel before rendering so old frames cannot leave trails. */
-static int clear_stage(FVM_Context *context, FVM_RasterSurface *surface)
-{
-    FVM_RasterColor background = {FVM_DESKTOP_WHITE, FVM_DESKTOP_WHITE, FVM_DESKTOP_WHITE, FVM_DESKTOP_OPAQUE};
-    FVM_Result result = fvm_stage_get_background(context, &background);
-    unsigned int x, y;
-    if (result != FVM_OK && result != FVM_NOT_FOUND)
-    {
-        return 0;
-    }
-    for (y = 0; y < surface->height; ++y)
-    {
-        unsigned char *row = surface->pixels + y * surface->stride;
-        for (x = 0; x < surface->width; ++x)
-        {
-            row[x * FVM_DESKTOP_RGBA_BYTES + FVM_DESKTOP_RED] = background.r;
-            row[x * FVM_DESKTOP_RGBA_BYTES + FVM_DESKTOP_GREEN] = background.g;
-            row[x * FVM_DESKTOP_RGBA_BYTES + FVM_DESKTOP_BLUE] = background.b;
-            row[x * FVM_DESKTOP_RGBA_BYTES + FVM_DESKTOP_ALPHA] = background.a;
-        }
-    }
-    return 1;
-}
-
-
 /* EN: Run the pending render event before drawing one fresh stage image.
  * RU: Доставить ожидающее render перед отрисовкой нового изображения сцены. */
 static int present_stage(FVM_Context *context,
@@ -85,27 +60,18 @@ static int present_stage(FVM_Context *context,
                          const char *path)
 {
     FVM_Affine visible = *viewport;
+    const FVM_RasterColor fallback = {FVM_DESKTOP_WHITE, FVM_DESKTOP_WHITE, FVM_DESKTOP_WHITE, FVM_DESKTOP_OPAQUE};
     if (!checked(fvm_stage_prepare_render(context), "stage render event", path))
     {
         return 0;
     }
-    if (!fvm_desktop_window_stage_raster(window, surface, &visible) || !clear_stage(context, surface))
+    if (!fvm_desktop_window_stage_raster(window, surface, &visible))
     {
         return 0;
     }
-    /* EN: Video lies below display objects and above the cleared stage color.
-     * RU: Видео под объектами сцены, но над очищенным цветом фона. */
-    if (!checked(fvm_stage_video_composite(context, surface, &visible), "stage video composition", path))
-    {
-        return 0;
-    }
-    /* EN: The last presented 3D plane sits above video and below the 2D HUD.
-     * RU: Последняя показанная 3D-плоскость над видео и под интерфейсом 2D. */
-    if (!checked(fvm_stage3d_composite(context, surface, &visible), "stage 3D composition", path))
-    {
-        return 0;
-    }
-    if (!checked(fvm_movieclip_render_view(context, clip, surface, &visible), "raster render", path))
+    /* EN: Keep the desktop default, while the common API owns layer order.
+     * RU: Сохранить default desktop; порядок слоёв в общем API. */
+    if (!checked(fvm_stage_render_frame(context, clip, surface, &visible, fallback), "stage frame", path))
     {
         return 0;
     }

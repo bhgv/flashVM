@@ -9,6 +9,8 @@
 #include <cmath>
 #include <cstdlib>
 #include "flashvm/stage3d.h"
+#include "flashvm/stage.h"
+#include "flashvm/movieclip.h"
 #include "../avm2/stage3d_objects.hpp"
 
 namespace
@@ -388,6 +390,53 @@ extern "C" FVM_Result fvm_stage3d_composite(FVM_Context *context, FVM_RasterSurf
     for (unsigned int index = 0; index < count; ++index)
     {
         std::free(snapshots[index]);
+    }
+    return result;
+}
+
+
+/* EN/RU: Public contract in flashvm/stage.h. / Договор в flashvm/stage.h. */
+extern "C" FVM_Result fvm_stage_render_frame(FVM_Context *context, FVM_Object *clip,
+    FVM_RasterSurface *dst, const FVM_Affine *view, FVM_RasterColor fallback)
+{
+    if (!context || !clip || context->swf_root != clip || !dst || !view || !valid_surface(*dst) ||
+        context->destroying || context->gc_collecting || context->gc_releasing ||
+        context->swf_advancing || context->swf_importing || context->avm2_running ||
+        context->avm2_loading || context->script_depth)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    FVM_Affine inverse;
+    if (!inverse_view(*view, *dst, inverse))
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    FVM_Result result = fvm_stage_get_background(context, &fallback);
+    if (result != FVM_OK && result != FVM_NOT_FOUND)
+    {
+        return result;
+    }
+    /* EN: Fill the complete viewport, but never overwrite row padding.
+     * RU: Заполнить весь viewport, не перезаписывая padding строк. */
+    for (unsigned int y = 0; y < dst->height; ++y)
+    {
+        unsigned char *pixel = dst->pixels + y * dst->stride;
+        for (unsigned int x = 0; x < dst->width; ++x, pixel += 4U)
+        {
+            pixel[0] = fallback.r;
+            pixel[1] = fallback.g;
+            pixel[2] = fallback.b;
+            pixel[3] = fallback.a;
+        }
+    }
+    result = fvm_stage_video_composite(context, dst, view);
+    if (result == FVM_OK)
+    {
+        result = fvm_stage3d_composite(context, dst, view);
+    }
+    if (result == FVM_OK)
+    {
+        result = fvm_movieclip_render_view(context, clip, dst, view);
     }
     return result;
 }

@@ -4,6 +4,10 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2716 — R18 · Common host frame rendering
+
+[Common C API](FVM_STAGE_RENDER_FRAME.md): validate current root and viewport, select background, video → Stage3D → 2D in one call, row padding, prior desktop fallback, separate event delivery. SWF fixture paints 2D HUD and two 3D layers above a native test video snapshot; exact 4×3 and 8×6 pixels in both alpha policies, both engines with AGG/Cairo. Not a decoder, physical window/GPU or full-frame transaction claim.
+
 ## 0.2715 — R18 · Independent Stage3D planes and alpha policy
 
 [Host policy](FVM_STAGE3D_CONFIGURE.md): zero to four independent CPU devices, round-robin requests, stable GC handles, index retirement and recreation, all plane snapshots before frame writes. Opaque viewport by default; standalone source-over opt-in, readback alpha unchanged. Two-plane exact-overlap SWF13 fixture in both engines; physical GPU, exact Adobe order and platforms remain open. v0.2714 acceptance (CI 52213563001): 33/33 on x86-64 and ARM64, SDL2/AGG desktop built and AGG test 1/1 on both CPUs, JIT 67 native/0 fallback.

@@ -49,6 +49,9 @@ package
                 plane.requestContext3D(); // Must not starve second / Не блокирует второй.
                 second.requestContext3D(); // Another pending plane / Второй ожидающий слой.
                 second.requestContext3D(); // Retire this request / Удалить этот запрос.
+                graphics.beginFill(0xffff00); // Yellow 2D HUD / Жёлтый HUD.
+                graphics.drawRect(1, 1, 1, 1); // Over both planes / Над обоими слоями.
+                graphics.endFill(); // Finish vector path / Завершить вектор.
                 trace("planes pending", stage.stage3Ds.length, plane !== second); // Oracle / Эталон.
                 return; // Separate multi-plane scenario / Отдельный сценарий.
             }

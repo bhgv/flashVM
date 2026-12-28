@@ -17,6 +17,8 @@ Read only the front image, not active back or selected render texture. Place at 
 
 See [desktop presentation](../frontend/common/player_impl/presentation.inc), [shared plane compositor](../src/capi/stage_video_composite.cpp), [real SWF pixel regression](../tests/avm2_stage3d_draw.cpp) and [original movie fixture](../examples/actionscript/swf13_stage3d_draw/Stage3DDrawMovie.as). This is a CPU reference, not a physical GPU or Adobe pixel-equivalence claim. Index order is the FlashVM contract, not an Adobe-verified order.
 
+For a complete host frame, use the [common frame call](FVM_STAGE_RENDER_FRAME.md), which defines background, video, 3D and ordinary 2D order.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

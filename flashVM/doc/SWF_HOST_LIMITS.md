@@ -348,6 +348,8 @@ Use a stable ID, series/commit or run, date, exact attempted operation, observed
 
 | L245 / R18, 0.2715 | Local environment 6ab832099acc819188e713d6f99726ee unavailable: failed to query executor configuration capabilities. No local sanitizers or physical hardware test. Index order is the FlashVM contract; Adobe order unverified. | Prior CI 52213563001: 33/33 and AGG 1/1 on each CPU plus SDL2 player build; source-only index passed. New scenario: two independent contexts, queued/cancelled requests, shrink/grow, GC and alpha. Check current exact tree in CI; physical GPU and Adobe once access is restored. [Policy](FVM_STAGE3D_CONFIGURE.md). |
 
+| L246 / R18, 0.2716 | Common frame render is not a transaction across layers: host discards partial raster on error after writes begin. Deterministic test video snapshot, not a physical camera/decoder. Local environment offline. | [Contract](FVM_STAGE_RENDER_FRAME.md). CI AGG with real SWF, both CPU architectures and engines, separate StageVideo/decoder test. Physical GPU and windowing remain a separate matrix. |
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

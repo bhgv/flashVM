@@ -64,6 +64,8 @@ if (result == FVM_OK)
 [пиксельный тест](../tests/stage_video_composite.cpp) и
 [реальный декодированный ScreenVideo](../tests/stage_video_planes.cpp).
 
+Для полного кадра после подготовки используйте [общий вывод слоёв](FVM_STAGE_RENDER_FRAME.ru.md).
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 
