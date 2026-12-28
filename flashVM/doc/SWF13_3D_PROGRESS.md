@@ -4,6 +4,10 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2713 — R16 · Active color target snapshot
+
+[Native copy](FVM_GRAPHICS_DEVICE_COPY_RENDER_TARGET.md) and [drawToBitmapData](AVM2_CONTEXT3D_DRAW_TO_BITMAP_DATA.md): read back or texture face, clip without scaling, alpha, row padding, transactional rejection before publication, one C API for interpreter and JIT. Native example and source-built SWF exercise capture without presenting. GPU, later AIR overload, historical after-present behavior and Adobe color oracle remain open. v0.2712 acceptance (CI 52208431326): x86-64 and ARM64 31/31, CMake 3.10.3, 65 native Stage3DDraw entries without fallback.
+
 ## 0.2712 — R16 · AS3 texture target binding
 
 [Selection](AVM2_CONTEXT3D_SET_RENDER_TO_TEXTURE.md) and [return](AVM2_CONTEXT3D_SET_RENDER_TO_BACK_BUFFER.md): common C scope, strong GC edge, first-clear gate, D24S8/target extent accounting and accepted optimization hint. SWF fixture checks two passes, feedback, invalid selection, GC-only target and disposal. Exact historical global pipeline state, R27, MSAA/GPU remain open. Published v0.2710 verification: 31/31 on x86-64 and ARM64, CMake 3.10.3, real SWF13/JIT without fallback (CI 52205387685).

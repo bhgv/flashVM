@@ -342,6 +342,8 @@ Use a stable ID, series/commit or run, date, exact attempted operation, observed
 
 | L242 / R16, 0.2712 | Local executor disconnected after C++98 syntax validation; candidate recovered from current GitHub master without binaries. AS3 scope restores back state, mip zero only; early first-clear gate, no later R27 semantics, MSAA/GPU/MRT. | v0.2710 CI 52205387685: both architectures, 31/31, JIT without fallback. Separate source-built SWF verification on x86-64 and ARM64 for binding; publish only after exact-tree acceptance. [Contract](AVM2_CONTEXT3D_SET_RENDER_TO_TEXTURE.md). |
 
+| L243 / R16, 0.2713 | Local executor still offline; active color read is synchronous straight RGBA8; no GPU, later AIR 25 overload, historical after-present or Adobe pixel comparison. | v0.2712 CI 52208431326: 31/31 on x86-64 and ARM64, 65 native Stage3DDraw entries without fallback. For this series exact tree and source-built SWF, C90/C++98 and CMake 3.10.3 in CI. [Contract](AVM2_CONTEXT3D_DRAW_TO_BITMAP_DATA.md). |
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

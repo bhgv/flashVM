@@ -46,6 +46,8 @@ D24S8: сохранение её содержимого между област�
 
 Размеры цели определяет [fvm_graphics_device_render_size](FVM_GRAPHICS_DEVICE_RENDER_SIZE.ru.md); размеры front остаются прежними. Постоянная отрисовка вызывает уже существующие разовые C API, без дублирования растеризатора.
 
+[Копия активной поверхности](FVM_GRAPHICS_DEVICE_COPY_RENDER_TARGET.ru.md) читает текущий back или выбранную грань без present и без изменения цели. Не путать с readback front.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

@@ -102,6 +102,42 @@ static int feedback(FVM_GraphicsDevice *device, FVM_GraphicsHandle target,
 }
 
 
+/* EN: Inspect active color with independent larger-stride and clipped
+ * smaller destinations. Invalid capacity preserves every byte.
+ * RU: Проверить активный цвет, больший stride и меньший размер назначения.
+ * Неверная capacity сохраняет каждый байт. */
+static int capture(FVM_GraphicsDevice *device, unsigned int width, unsigned int height,
+    FVM_RasterColor color)
+{
+    unsigned char pixels[120];
+    unsigned char old[120];
+    unsigned int y;
+    unsigned char expected[4];
+    const unsigned char untouched[] = {123, 123, 123, 123};
+    expected[0] = color.r;
+    expected[1] = color.g;
+    expected[2] = color.b;
+    expected[3] = 255U;
+    memset(pixels, 123, sizeof(pixels));
+    memcpy(old, pixels, sizeof(old));
+    CHECK(fvm_graphics_device_copy_render_target(device, pixels, 5, 5, 24, 115, 0) == FVM_INVALID_ARGUMENT);
+    CHECK(!memcmp(pixels, old, sizeof(pixels)));
+    CHECK(fvm_graphics_device_copy_render_target(device, pixels, 5, 5, 24, sizeof(pixels), 1) == FVM_OK);
+    for (y = 0; y < 5; ++y)
+    {
+        unsigned int x;
+        for (x = 0; x < 6; ++x)
+        {
+            CHECK(!memcmp(pixels + y * 24U + x * 4U,
+                x < width && y < height ? expected : untouched, 4));
+        }
+    }
+    CHECK(fvm_graphics_device_copy_render_target(device, pixels, 1, 1, 4, 4, 0) == FVM_OK);
+    CHECK(pixels[0] == color.r && pixels[1] == color.g && pixels[2] == color.b && pixels[3] == color.a);
+    return 1;
+}
+
+
 /* EN: Test independence of rendering scope, color/depth publication and
  * expiration; device is borrowed and destroyed by main even on failure.
  * RU: Проверить изоляцию области, публикацию цвета/глубины и завершение;
@@ -109,6 +145,7 @@ static int feedback(FVM_GraphicsDevice *device, FVM_GraphicsHandle target,
 static int run(FVM_GraphicsDevice *device)
 {
     const FVM_RasterColor blue = {0,0,255,255};
+    const FVM_RasterColor partial = {12,34,56,78};
     const FVM_RasterColor green = {0,255,0,255};
     const FVM_RasterColor red = {255,0,0,255};
     const FVM_RasterColor mip = {23,67,103,255};
@@ -128,6 +165,10 @@ static int run(FVM_GraphicsDevice *device)
     CHECK(fvm_graphics_device_configure_reference_depth(device, 2, 2) == FVM_OK);
     CHECK(fvm_graphics_device_clear_reference(device, FVM_GRAPHICS_REFERENCE_CLEAR_ALL, blue, 0.5, 23) == FVM_OK);
     CHECK(fvm_graphics_device_present(device) == FVM_OK);
+    CHECK(fvm_graphics_device_clear(device, partial) == FVM_OK);
+    CHECK(capture(device, 2, 2, partial));
+    CHECK(fvm_graphics_device_readback(device, front, sizeof(front)) == FVM_OK && front[2] == 255);
+    CHECK(fvm_graphics_device_clear(device, blue) == FVM_OK);
     CHECK(geometry(device, &indices, &program));
     CHECK(fvm_graphics_texture_create(device, 4, 4, FVM_GRAPHICS_TEXTURE_2D, 0, &texture) == FVM_OK);
     CHECK(fvm_graphics_texture_upload(device, texture, 0, 2, mip_wire, 4) == FVM_OK);
@@ -154,6 +195,7 @@ static int run(FVM_GraphicsDevice *device)
         FVM_GRAPHICS_STENCIL_KEEP, FVM_GRAPHICS_STENCIL_KEEP) == FVM_OK);
     CHECK(fvm_graphics_device_set_depth_state(device, 1, 1, FVM_GRAPHICS_COMPARE_LESS) == FVM_OK);
     CHECK(fvm_graphics_device_clear_reference(device, FVM_GRAPHICS_REFERENCE_CLEAR_ALL, red, 1.0, 91) == FVM_OK);
+    CHECK(capture(device, 4, 4, red));
     CHECK(fvm_graphics_device_read_reference_depth(device, old, sizeof(old)) == FVM_OK);
     CHECK(fvm_graphics_device_draw_triangles(device, indices, 0, 2) == FVM_INVALID_ARGUMENT);
     CHECK(fvm_graphics_device_read_reference_depth(device, depth, sizeof(depth)) == FVM_OK &&
@@ -188,6 +230,7 @@ static int run(FVM_GraphicsDevice *device)
     CHECK(fvm_graphics_device_set_render_texture(device, cube, 5, 1) == FVM_OK);
     CHECK(fvm_graphics_device_lose(device) == FVM_OK);
     CHECK(fvm_graphics_device_info(device, &info) == FVM_OK && info.used_bytes == 0UL);
+    puts("GraphicsRenderTarget active color snapshot, clipping, alpha and front isolation: PASS");
     puts("GraphicsRenderTarget 2D/cube pixels, D24S8, feedback, rollback and scope lifetime: PASS");
     return 1;
 }

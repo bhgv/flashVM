@@ -160,11 +160,15 @@ int main(void)
             fvm_graphics_device_set_depth_state(device, 1, 1, FVM_GRAPHICS_COMPARE_LESS) == FVM_OK &&
             fvm_graphics_device_draw_triangles(device, ib, 0, 1) == FVM_OK &&
             fvm_graphics_device_read_reference_depth(device, depth, sizeof(depth)) == FVM_OK &&
-            depth[2] == 128 && fvm_graphics_device_set_render_back(device) == FVM_OK &&
+            depth[2] == 128 &&
+            fvm_graphics_device_copy_render_target(device, pixels, 2, 2, 8, sizeof(pixels), 0) == FVM_OK &&
+            memcmp(pixels, textured_expected, sizeof(textured_expected)) == 0 &&
+            fvm_graphics_device_set_render_back(device) == FVM_OK &&
             !fvm_graphics_device_has_reference_depth(device);
         if (ok)
         {
             puts("RTT scoped attachment: PASS");
+            puts("RTT active color snapshot: PASS");
         }
     }
     if (!ok) /* Unified failure / Общий отказ. */

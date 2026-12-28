@@ -124,6 +124,12 @@ FVM_Result call_stage3d_target(FVM_Object &handle, const FVM_Value &name,
     fvm_detail::vector<FVM_Value> &values, FVM_ExecutionWorkScope &work);
 
 
+/* [GC:] EN: Copy active reference color into one rooted writable BitmapData.
+ * RU: Копировать активный цвет в удерживаемую изменяемую BitmapData. */
+FVM_Result call_stage3d_readback(FVM_Object &handle, const FVM_Value &value,
+    FVM_ExecutionWorkScope &work);
+
+
 /* [GC:] EN: Release the managed target root and historical first-clear flag.
  * RU: Снять управляемую ссылку цели и флаг первой очистки. */
 void stage3d_drop_target(FVM_Object &handle);

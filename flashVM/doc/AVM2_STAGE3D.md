@@ -74,6 +74,8 @@ The logical budget is per device, not process RSS.
 
 [AS3 color pipeline edits](AVM2_CONTEXT3D_PIPELINE.md) · [Depth API](AVM2_CONTEXT3D_DEPTH.md).
 
+[drawToBitmapData](AVM2_CONTEXT3D_DRAW_TO_BITMAP_DATA.md) captures the active surface without presenting.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

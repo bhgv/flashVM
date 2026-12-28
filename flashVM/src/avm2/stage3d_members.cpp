@@ -64,6 +64,10 @@ size_t stage3d_arity(GlobalNative id, const FVM_Value &name)
         {
             return 3;
         }
+        if (core_name(name, "drawToBitmapData"))
+        {
+            return 1;
+        }
         if (core_name(name, "clear"))
         {
             return 7;

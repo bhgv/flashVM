@@ -4,6 +4,10 @@
 
 [English](SWF13_3D_PROGRESS.md) · [Роадмап R01–R55](SWF13_3D_ROADMAP.ru.md)
 
+## 0.2713 — R16 · Снимок активной цветовой поверхности
+
+[Нативное копирование](FVM_GRAPHICS_DEVICE_COPY_RENDER_TARGET.ru.md) и [drawToBitmapData](AVM2_CONTEXT3D_DRAW_TO_BITMAP_DATA.ru.md): чтение back или грани текстуры, clipping без масштаба, прозрачность, сохранение padding, атомарный отказ до публикации, общий C API для интерпретатора/JIT. Нативный пример и исходный SWF проверяют активную поверхность без present. Не заявлены GPU, поздний AIR overload, историческая семантика после present и цветовой эталон Adobe. Приёмка v0.2712 (CI 52208431326): x86-64 и ARM64 31/31, CMake 3.10.3, 65 нативных входов Stage3DDraw без fallback.
+
 ## 0.2712 — R16 · Привязка AS3 целей текстур
 
 [Выбор](AVM2_CONTEXT3D_SET_RENDER_TO_TEXTURE.ru.md) и [возврат](AVM2_CONTEXT3D_SET_RENDER_TO_BACK_BUFFER.ru.md): общая C-область, сильная GC-ссылка, первый clear, учёт D24S8 и размера цели, допустимая подсказка оптимизации. SWF-фикстура проверяет два прохода, feedback, ошибки выбора, временную цель после GC и dispose. Точное глобальное состояние исторического pipeline, R27, MSAA/GPU остаются открыты. Проверка опубликованной v0.2710: 31/31 на x86-64 и ARM64, CMake 3.10.3, реальный SWF13/JIT без fallback (CI 52205387685).

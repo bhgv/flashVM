@@ -50,3 +50,5 @@ Third pass: [draw into a fresh texture](../../../doc/FVM_GRAPHICS_DEVICE_DRAW_TR
 The additional [D24S8 pass](../../../doc/FVM_GRAPHICS_DEVICE_DRAW_TRIANGLES_TO_TEXTURE_DEPTH.md) starts with depth one, enables LESS and depth writes, binds the original texture to avoid feedback, and draws into the previous offscreen target. The triangle has z/w=0.5; the first pixel's packed D24S8 is exactly `RTT D24S8: 0 0 128 0`. The caller owns these 16 depth bytes; nothing is presented by this pass.
 
 Next pass: [select the texture](../../../doc/FVM_GRAPHICS_DEVICE_SET_RENDER_TEXTURE.md), clear it, enable LESS and depth writes, use ordinary draw, read D24S8 and [return to back](../../../doc/FVM_GRAPHICS_DEVICE_SET_RENDER_BACK.md). Temporary depth is released without changing back; expected `RTT scoped attachment: PASS`.
+
+Before returning to back, [copy the active color target](../../../doc/FVM_GRAPHICS_DEVICE_COPY_RENDER_TARGET.md) into 16 caller-owned bytes (2×2 RGBA8, stride 8); compare every pixel without presenting. Expected `RTT active color snapshot: PASS`. The host may pass this copy to a 2D component independently of the texture owner.

@@ -47,6 +47,8 @@ budget/resize failure, disposal, present and device loss.
 
 Use [fvm_graphics_device_render_size](FVM_GRAPHICS_DEVICE_RENDER_SIZE.md) for active dimensions; presented front dimensions remain unchanged. Scoped drawing delegates to the existing one-shot C APIs, without another rasterizer.
 
+[Active target copy](FVM_GRAPHICS_DEVICE_COPY_RENDER_TARGET.md) reads current back or selected face without present or target mutation, distinct from front readback.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

@@ -50,3 +50,5 @@ cmake --build . --target flashvm_examples_embedding_graphics_draw_main
 Дополнительный [проход D24S8](../../../doc/FVM_GRAPHICS_DEVICE_DRAW_TRIANGLES_TO_TEXTURE_DEPTH.ru.md) начинает с depth 1, включает LESS и запись глубины, привязывает исходную текстуру без обратной связи, рисует в прежнюю offscreen-цель. Для z/w=0.5 первый упакованный пиксель D24S8: `RTT D24S8: 0 0 128 0`. Эти 16 байт принадлежат вызывающему; проход не выполняет present.
 
 Следующий проход: [выбрать цель](../../../doc/FVM_GRAPHICS_DEVICE_SET_RENDER_TEXTURE.ru.md), очистить её, включить LESS и depth write, вызвать обычный draw, прочитать D24S8 и [вернуться в back](../../../doc/FVM_GRAPHICS_DEVICE_SET_RENDER_BACK.ru.md). Временная поверхность удаляется без изменения back; ожидается `RTT scoped attachment: PASS`.
+
+Перед возвратом в back [копируем активную поверхность](../../../doc/FVM_GRAPHICS_DEVICE_COPY_RENDER_TARGET.ru.md) в 16 байт вызывающего (2×2 RGBA8, stride 8); сравниваем все пиксели, без present. Результат `RTT active color snapshot: PASS`. Можно передать копию 2D-компоненту хоста независимо от владельца текстуры.
