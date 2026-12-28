@@ -4,11 +4,19 @@
 
 [English](SWF13_3D_PROGRESS.md) · [Роадмап R01–R55](SWF13_3D_ROADMAP.ru.md)
 
+## 0.2699 — R16 · Эталонное D24S8 и управляемая проверка глубины
+
+[Нативное attachment](GRAPHICS_DEPTH.ru.md) · [AS3 API](AVM2_CONTEXT3D_DEPTH.ru.md).
+Необязательное D24S8 в общем бюджете; отдельные маски очистки, восемь сравнений,
+маска записи, discard и атомарный откат цвета/глубины. Локально прошли строгий C90,
+синтаксис C++98, ASan/UBSan и пример C90. Реальные SWF/JIT на обеих CPU требуют CI.
+Stencil test/actions, GPU и сверка Adobe остаются открыты.
+
 ## 0.2698 — R16 · Состояния цветового pipeline
 
 [API AS3 и C](AVM2_CONTEXT3D_PIPELINE.ru.md). Culling всех граней, RGBA mask,
 нормализованный scissor, включая пустой, и транзакционные изменения через C API.
-Нативные пиксельные тесты C90 и тест прежнего провайдера прошли; SWF/JIT требует CI.
+Нативные и реальные SWF/JIT тесты прошли 28/28 на каждой x86-64/ARM64 в [CI](https://github.com/bhgv/flashVM/actions/runs/52189383446); master 4717ae39.
 Дробное округление и обход ещё не сверены с Adobe. Blend factors, depth/stencil,
 выборки текстур и GPU остаются.
 

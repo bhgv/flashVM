@@ -8,6 +8,8 @@
 #include "flashvm/gc.h"
 #include "flashvm/stage.h"
 #include "flashvm/stage3d.h"
+#include "flashvm/graphics_depth.h"
+#include "../src/avm2/stage3d_objects.hpp"
 #include <cstring>
 #include <cstdio>
 #include <cstdlib>
@@ -34,8 +36,19 @@ bool pixel(FVM_Context *context, unsigned char red, unsigned char green, unsigne
 }
 
 
-/* EN: Both asynchronous context events execute between explicit collections.
- * RU: Оба отложенных события контекста выполняются между явными GC. */
+/* EN: D24S8 is an owner-local back attachment, not part of RGBA readback.
+ * RU: D24S8 — локальная back-поверхность, не часть RGBA readback. */
+bool depth(FVM_Context *context)
+{
+    const unsigned char expected[] = {0,0,0x40,91, 255,255,255,91, 255,255,255,91, 255,255,255,91};
+    unsigned char actual[sizeof(expected)];
+    return fvm_graphics_device_read_reference_depth(fvm_avm2::stage3d_device(context, 0),
+        actual, sizeof(actual)) == FVM_OK && !std::memcmp(expected, actual, sizeof(expected));
+}
+
+
+/* EN: Three asynchronous context events execute between explicit collections.
+ * RU: Три отложенных события контекста выполняются между явными GC. */
 bool run(FVM_Runtime *runtime, const Bytes &film, FVM_AVM2ApiProfile profile,
     FVM_ExecutionMode mode, bool allowed, const std::vector<std::string> &expected)
 {
@@ -54,7 +67,9 @@ bool run(FVM_Runtime *runtime, const Bytes &film, FVM_AVM2ApiProfile profile,
             fvm_gc_collect(context, 0) == FVM_OK && fvm_stage_prepare_render(context) == FVM_OK &&
             output.lines.size() == 2 && pixel(context, 255, 0, 0, 1) &&
             fvm_gc_collect(context, 0) == FVM_OK && fvm_stage_prepare_render(context) == FVM_OK &&
-            output.lines == expected && pixel(context, 0, 255, 255, 2) &&
+            output.lines.size() == 3 && pixel(context, 0, 255, 255, 2) &&
+            fvm_gc_collect(context, 0) == FVM_OK && fvm_stage_prepare_render(context) == FVM_OK &&
+            output.lines == expected && pixel(context, 0, 255, 0, 3) && depth(context) &&
             fvm_execution_get_stats(context, &stats) == FVM_OK &&
             (mode == FVM_EXECUTION_JIT ? stats.native_entries && !stats.fallbacks :
                 stats.interpreter_entries && !stats.native_entries);
@@ -105,7 +120,7 @@ int main(int argc, char **argv)
     }
     FVM_Config config;
     FVM_Runtime *runtime = 0;
-    if (film.size() < 8 || film[0] != 'F' || film[3] != 13 || expected.size() != 3 ||
+    if (film.size() < 8 || film[0] != 'F' || film[3] != 13 || expected.size() != 4 ||
         fvm_config_init(&config) != FVM_OK || fvm_runtime_create(&config, &runtime) != FVM_OK)
     {
         return EXIT_FAILURE;

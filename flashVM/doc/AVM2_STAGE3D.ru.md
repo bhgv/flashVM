@@ -34,8 +34,8 @@ VM сохраняет их идентичность при GC; Context3D вла�
 | `Event.CONTEXT3D_CREATE` | Строка context3DCreate, событие плоскости после создания контекста. |
 | `ErrorEvent.ERROR` | Событие плоскости при отказе создания устройства. |
 | `Context3D.driverInfo:String` | "Software (FlashVM CPU RGBA8)" для живого CPU-устройства; "Disposed" для удалённого. |
-| `Context3D.configureBackBuffer(width:int,height:int,antiAlias:int,enableDepthAndStencil:Boolean = true):void` | Положительные размеры ≤ 4096 пикселей и в пределах логического бюджета 32 МиБ. В этой серии явно передавать antiAlias=0 и false; depth/stencil или MSAA вызывают Error. При отказе прежние поверхности сохраняются. |
-| `Context3D.clear(red:Number=0,green:Number=0,blue:Number=0,alpha:Number=1,depth:Number=1,stencil:uint=0,mask:uint=0xffffffff):void` | Заполнить только back; компоненты ограничены [0,1] с округлением в RGBA8, NaN в ноль. Бит 0 mask выбирает цвет; отсутствующие depth/stencil не меняются. Нужна настроенная поверхность. |
+| `Context3D.configureBackBuffer(width:int,height:int,antiAlias:int,enableDepthAndStencil:Boolean = true):void` | Положительные размеры ≤ 4096 пикселей и в пределах логического бюджета 32 МиБ. Передавать antiAlias=0; true (по умолчанию) выделяет D24S8, false — только цвет; MSAA вызывает Error. При отказе прежние поверхности сохраняются. |
+| `Context3D.clear(red:Number=0,green:Number=0,blue:Number=0,alpha:Number=1,depth:Number=1,stencil:uint=0,mask:uint=0xffffffff):void` | Заполнить только back; компоненты ограничены [0,1] с округлением в RGBA8, NaN в ноль. Биты 0/1/2 mask выбирают цвет/глубину/stencil; отсутствующие attachments не меняются. Нужна настроенная поверхность. |
 | `Context3D.present():void` | Копировать back во front и увеличить номер показа. Запросить перерисовку у хоста. |
 | `Context3D.dispose(recreate:Boolean=true):void` | Немедленно освободить поверхности и буферы. true планирует новый контекст при следующем выводе, false оставляет null. Dispose отменяет ожидающие запросы. Старые ссылки остаются удалёнными. |
 
@@ -60,8 +60,8 @@ VM сохраняет их идентичность при GC; Context3D вла�
 ## Границы реализации
 
 Одна плоскость и CPU-бэкенд — явные переносимые решения FlashVM, а не
-заявление равенства настольным GPU Adobe. Доступно цветовое рисование треугольников AGAL. Пока нет
-выборки текстур шейдером, depth/stencil, аппаратного
+заявление равенства настольным GPU Adobe. Доступно рисование треугольников AGAL с D24S8 и проверкой глубины. Пока нет
+выборки текстур шейдером, stencil test/actions, аппаратного
 драйвера, композиции Stage и проверки физического GPU.
 Другие исторические профили и поздние аргументы профиля остаются в роадмапе.
 Readback хоста — расширение FlashVM, не API Adobe. Логический бюджет
@@ -75,7 +75,7 @@ Readback хоста — расширение FlashVM, не API Adobe. Логич
 
 [Рисование треугольников цветового режима](AVM2_CONTEXT3D_DRAW_TRIANGLES.ru.md).
 
-[Состояния конвейера AS3](AVM2_CONTEXT3D_PIPELINE.ru.md).
+[Состояния конвейера AS3](AVM2_CONTEXT3D_PIPELINE.ru.md) · [Глубина](AVM2_CONTEXT3D_DEPTH.ru.md).
 
 <!-- source-links:start -->
 ## Исходники / Source declarations

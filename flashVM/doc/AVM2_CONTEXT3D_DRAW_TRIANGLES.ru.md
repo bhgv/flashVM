@@ -18,7 +18,8 @@ Program3D, нужные привязки и банки констант испо
 [fvm_graphics_device_draw_triangles_counted](FVM_GRAPHICS_DEVICE_DRAW_TRIANGLES_COUNTED.ru.md).
 Callback учитывает существующий бюджет VM и остановку worker.
 Синхронно, атомарно при отказе, меняет только back; требуется явный present.
-Пока программный цветовой режим без depth, выборок текстур, GPU, композиции
+Программный режим с необязательным [D24S8 и depth test](AVM2_CONTEXT3D_DEPTH.ru.md),
+без stencil test/actions, выборок текстур, GPU, композиции
 Stage и подтверждённой попиксельной эквивалентности Adobe.
 
 [Состояния конвейера AS3](AVM2_CONTEXT3D_PIPELINE.ru.md).
@@ -32,5 +33,5 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `fvm_graphics_device_draw_triangles_counted` | function | [include/flashvm/graphics_draw.h:79](../include/flashvm/graphics_draw.h#L79) |
+| `fvm_graphics_device_draw_triangles_counted` | function | [include/flashvm/graphics_draw.h:81](../include/flashvm/graphics_draw.h#L81) |
 <!-- source-links:end -->

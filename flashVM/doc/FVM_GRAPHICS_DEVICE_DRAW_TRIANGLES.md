@@ -18,11 +18,11 @@ invalid token or range. If count is zero, only the surface/token/range are
 validated: no shader or provider callbacks. For nonempty work an admitted
 selected AGAL pair and all required bound vertex attributes must be available.
 [FVM_NOT_FOUND](../include/flashvm/flashvm.h#L49) signals missing program or attribute bindings, while [FVM_UNSUPPORTED](../include/flashvm/flashvm.h#L48)
-signals unavailable provider read/replace capabilities, depth state or work cap.
+signals unavailable provider read/replace capabilities, depth state without an attachment or work cap.
 Other provider, device, arithmetic, and allocation errors propagate.
 [FVM_OK](../include/flashvm/flashvm.h#L44) means back was updated (or zero work); only explicit
 [fvm_graphics_device_present](FVM_GRAPHICS_DEVICE_PRESENT.md) publishes front.
-The entire draw rolls back on failure, no partial triangle prefix is exposed.
+The entire color and optional D24S8 draw rolls back on failure, no partial triangle prefix is exposed.
 See [reference conventions and limits](GRAPHICS_DRAW.md).
 
 <!-- source-links:start -->
@@ -34,7 +34,7 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `fvm_graphics_device_draw_triangles` | function | [include/flashvm/graphics_draw.h:68](../include/flashvm/graphics_draw.h#L68) |
+| `fvm_graphics_device_draw_triangles` | function | [include/flashvm/graphics_draw.h:70](../include/flashvm/graphics_draw.h#L70) |
 | `fvm_graphics_device_present` | function | [include/flashvm/graphics_device.h:139](../include/flashvm/graphics_device.h#L139) |
 | `FVM_GraphicsDevice` | struct | [src/capi/graphics_device_internal.h:39](../src/capi/graphics_device_internal.h#L39) |
 | `FVM_GraphicsHandle` | struct | [include/flashvm/graphics_device.h:23](../include/flashvm/graphics_device.h#L23) |

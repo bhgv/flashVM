@@ -328,6 +328,10 @@ Use a stable ID, series/commit or run, date, exact attempted operation, observed
 
 | L235 / R16, 0.2697 | master advanced to 172bbc34 (STEPcode, 0.2696) during CI. | Retain optional profile default OFF. Check combined tree; SWF/JIT CI 52188430598 covers unchanged Stage3D runtime sources. |
 
+| L236 / R16, 0.2699 | Common reference D24S8; no stencil comparisons/actions, MSAA, hardware GPU or Adobe pixel oracle. | [API](GRAPHICS_DEPTH.md). Strict C90, C++98 syntax, ASan/UBSan (LSan disabled under ptrace), native example locally; rerun actual SWF/JIT matrix in CI. |
+
+| L237 / R16, 0.2699 | Executor disconnected (transport timeout, HTTP 409 environment_offline), after local native/sanitizer checks and before exact-tree SWF/JIT CI. | Workspace restored on subsequent goal continuation; regenerate source links, verify source-only index and rerun actual SWF/JIT in CI. The previous master 4717ae39 remained published. |
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

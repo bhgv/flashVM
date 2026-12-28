@@ -15,7 +15,7 @@ Library: flashvm.
 
 ## Parameters, ownership and limits
 
-device: active device. width/height: positive pixels, at most 4096 each. Each image is packed RGBA8; charges 8*width*height logical bytes for both. Existing buffers remain live.
+device: active device. width/height: positive pixels, at most 4096 each. Each image is packed RGBA8; charges 8*width*height logical bytes for both. Existing buffers remain live. A successful color-only configure releases any [D24S8 attachment](GRAPHICS_DEPTH.md).
 
 Call only on the owner thread, never recursively from provider callbacks. Available in native FlashVM builds, independent of historical SWF version; see the partial [Stage3D binding](AVM2_STAGE3D.md) for the actual guest subset.
 

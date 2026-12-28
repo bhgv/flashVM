@@ -49,20 +49,22 @@ FVM_API FVM_Result fvm_graphics_device_create_with_reference_draw(
  * starting at first_index in a live same-device INDEX_U16 buffer.
  * Use bound program, required vertex slots, current constants and pipeline
  * (full viewport defaults if unset). Clip x,y to +/-w and z to [0,w].
- * Reference color-only, perspective varyings, clockwise screen-facing cull,
+ * Reference RGBA8 and optional D24S8 depth (stencil draw later), perspective varyings,
+ * clockwise screen-facing cull,
  * top-left pixel centers, replace/source-over, scissor and color write mask.
- * Reject depth, unsupported reads, invalid ranges, or work cap violations.
- * Copy the back surface to bounded scratch and publish once on success;
+ * Reject unavailable depth attachment, unsupported reads, invalid ranges or work cap.
+ * Copy back color and any depth surface to bounded scratch; publish on success;
  * any failure preserves back/front and present_id. No implicit present.
  * Zero triangles: validate range/surface, then no provider callbacks.
  * RU: Рисовать count треугольников по последовательным uint16-индексам
  * little endian с first_index живого своего буфера INDEX_U16.
  * Выбранная программа, нужные слоты, банки констант и pipeline (полный
  * viewport по умолчанию). Отсечь x,y по +/-w и z по [0,w].
- * Эталонный цветовой режим, перспектива varying, лицевая сторона по часовой
+ * Эталон RGBA8 и необязательная глубина D24S8 (stencil позже),
+ * перспектива varying, лицевая сторона по часовой
  * стрелке экрана, правило top-left, replace/source-over, scissor и маска цвета.
- * Отклонить depth, недоступное чтение, неверный диапазон и превышение бюджета.
- * Скопировать back в ограниченный scratch, опубликовать один раз при успехе;
+ * Отклонить отсутствующую depth, недоступное чтение, неверный диапазон и бюджет.
+ * Скопировать back color и используемую depth в ограниченный scratch;
  * любой отказ сохраняет back/front и present_id. Без неявного present.
  * Ноль треугольников: проверить диапазон/поверхность без callback. */
 FVM_API FVM_Result fvm_graphics_device_draw_triangles(FVM_GraphicsDevice *device,
@@ -70,9 +72,9 @@ FVM_API FVM_Result fvm_graphics_device_draw_triangles(FVM_GraphicsDevice *device
 
 /* EN: Optional work callback; synchronous, no re-entry. Charge one unit
  * per original triangle and bounding-box sample, plus one per 4096 bytes
- * of back-surface copies. Any non-OK result cancels the entire draw.
+ * of each back color/depth surface copy. Any non-OK result cancels the entire draw.
  * RU: Необязательный синхронный учёт без повторного входа. Единица на
- * исходный треугольник и пробу, плюс на 4096 байт копий back.
+ * исходный треугольник и пробу, плюс на 4096 байт копий back color/depth.
  * Любой отказ отменяет весь пакет. */
 typedef FVM_Result (*FVM_GraphicsDrawWork)(void *state, size_t units);
 

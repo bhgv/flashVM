@@ -16,9 +16,10 @@ CPU-устройство выполняет индексированное ри�
 
 Необязательный ABI эталонной поверхности выполняет синхронное чтение и
 транзакционную замену настроенной back-поверхности RGBA8. Временная память —
-точно одна back-поверхность дополнительно к постоянному бюджету устройства.
+одна копия back RGBA8 и, при наличии, одна копия [D24S8](GRAPHICS_DEPTH.ru.md)
+дополнительно к постоянному бюджету устройства.
 Работа ограничена [FVM_GRAPHICS_DRAW_MAX_TRIANGLES](../include/flashvm/graphics_draw.h#L15) и [FVM_GRAPHICS_DRAW_MAX_SAMPLES](../include/flashvm/graphics_draw.h#L16).
-Отказ сохраняет обе поверхности целиком, включая ранее обработанные треугольники
+Отказ сохраняет обе цветовые поверхности и D24S8 целиком, включая ранее обработанные треугольники
 того же пакета. Только явный present публикует back на front.
 
 [AS3 drawTriangles](AVM2_CONTEXT3D_DRAW_TRIANGLES.ru.md).
@@ -32,7 +33,7 @@ CPU-устройство выполняет индексированное ри�
 - [fvm_graphics_program_bind](FVM_GRAPHICS_PROGRAM_BIND.ru.md)
 - [fvm_graphics_device_set_pipeline](FVM_GRAPHICS_DEVICE_SET_PIPELINE.ru.md)
 
-Пока отклоняется depth test/write. Не реализованы stencil, выборки текстур,
+Depth test/write требует необязательного D24S8. Не реализованы stencil test/actions, выборки текстур,
 render targets, GPU, композиция Stage. Вырожденная вершина
 отсечённого многоугольника с W=0 отклоняется. Старые провайдеры не обязаны
 поддерживать этот ABI; скрытого fallback нет.
@@ -51,8 +52,8 @@ Source line links describe the current checkout, including in historical notes.
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
 | `fvm_graphics_device_create_with_reference_draw` | function | [include/flashvm/graphics_draw.h:42](../include/flashvm/graphics_draw.h#L42) |
-| `fvm_graphics_device_draw_triangles` | function | [include/flashvm/graphics_draw.h:68](../include/flashvm/graphics_draw.h#L68) |
-| `fvm_graphics_device_draw_triangles_counted` | function | [include/flashvm/graphics_draw.h:79](../include/flashvm/graphics_draw.h#L79) |
+| `fvm_graphics_device_draw_triangles` | function | [include/flashvm/graphics_draw.h:70](../include/flashvm/graphics_draw.h#L70) |
+| `fvm_graphics_device_draw_triangles_counted` | function | [include/flashvm/graphics_draw.h:81](../include/flashvm/graphics_draw.h#L81) |
 | `fvm_graphics_device_set_pipeline` | function | [include/flashvm/graphics_device.h:337](../include/flashvm/graphics_device.h#L337) |
 | `FVM_GRAPHICS_DRAW_MAX_SAMPLES` | macro / define | [include/flashvm/graphics_draw.h:16](../include/flashvm/graphics_draw.h#L16) |
 | `FVM_GRAPHICS_DRAW_MAX_TRIANGLES` | macro / define | [include/flashvm/graphics_draw.h:15](../include/flashvm/graphics_draw.h#L15) |

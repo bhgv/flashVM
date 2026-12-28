@@ -6,6 +6,8 @@
  */
 #include "stage3d_private.hpp"
 #include "abc_ids.h"
+#include "byte_array.hpp"
+#include "flashvm/graphics_depth.h"
 #include "core_members.hpp"
 #include "host_bindings.hpp"
 #include "loader.hpp"
@@ -68,11 +70,11 @@ FVM_Result request(FVM_Object &plane, fvm_detail::vector<FVM_Value> &values)
 }
 
 
-/* [GC:] EN: Configure an actual RGBA8 back/front pair. Depth, stencil and
- * multisampling are unavailable and explicitly rejected, not silently ignored.
- * RU: Настроить реальные поверхности RGBA8. Глубина, stencil и multisampling
- * недоступны и явно отклоняются, а не игнорируются. */
-FVM_Result configure(FVM_Object &handle, fvm_detail::vector<FVM_Value> &values)
+/* [GC:] EN: Configure RGBA8 plus optional common D24S8. Multisampling
+ * remains explicitly unavailable; stencil storage/clear do not imply stencil tests.
+ * RU: Настроить RGBA8 и необязательную общую D24S8. Multisampling ещё
+ * недоступен; хранение/очистка stencil не означают stencil tests. */
+FVM_Result configure(FVM_Object &handle, fvm_detail::vector<FVM_Value> &values, FVM_ExecutionWorkScope &work)
 {
     const Type types[] = {IntType, IntType, IntType, BooleanType};
     FVM_Result result = convert(handle.owner, values, types);
@@ -90,21 +92,28 @@ FVM_Result configure(FVM_Object &handle, fvm_detail::vector<FVM_Value> &values)
     {
         return context3d_result(handle.owner, FVM_INVALID_ARGUMENT);
     }
-    if (values[2].number != 0 || values.size() == 3 || values[3].boolean)
+    if (values[2].number != 0)
     {
-        return raise_error(handle.owner, NativeError, "Software back buffer requires antiAlias=0 and enableDepthAndStencil=false", 0);
+        return raise_error(handle.owner, NativeError, "Software back buffer requires antiAlias=0", 0);
     }
-    result = fvm_graphics_device_configure(device, static_cast<unsigned int>(values[0].number),
-                                           static_cast<unsigned int>(values[1].number));
+    const bool depth = values.size() == 3 || values[3].boolean;
+    const unsigned int width = static_cast<unsigned int>(values[0].number);
+    const unsigned int height = static_cast<unsigned int>(values[1].number);
+    result = charge_byte_array(work, static_cast<size_t>(width) * height * (depth ? 12U : 8U));
+    if (result == FVM_OK)
+    {
+        result = depth ? fvm_graphics_device_configure_reference_depth(device, width, height) :
+            fvm_graphics_device_configure(device, width, height);
+    }
     return context3d_result(handle.owner, result);
 }
 
 
-/* [GC:] EN: Clear the supported color plane; a configured depth/stencil plane
- * does not yet exist. Requests for only absent buffers are harmless no-ops.
- * RU: Очистить поддержанную цветовую плоскость. Плоскостей глубины/stencil
- * пока нет. Запросы только к отсутствующим буферам ничего не меняют. */
-FVM_Result clear(FVM_Object &handle, fvm_detail::vector<FVM_Value> &values)
+/* [GC:] EN: Clear admitted planes independently, with common work accounting.
+ * Absent optional depth/stencil preserve the historical no-op behavior.
+ * RU: Независимо очистить допущенные поверхности с общим учётом работы.
+ * Отсутствующие depth/stencil сохраняют исторический no-op. */
+FVM_Result clear(FVM_Object &handle, fvm_detail::vector<FVM_Value> &values, FVM_ExecutionWorkScope &work)
 {
     const Type types[] = {NumberType, NumberType, NumberType, NumberType, NumberType, UIntType, UIntType};
     FVM_Result result = convert(handle.owner, values, types);
@@ -117,20 +126,35 @@ FVM_Result clear(FVM_Object &handle, fvm_detail::vector<FVM_Value> &values)
     {
         return context3d_result(handle.owner, FVM_NOT_FOUND);
     }
-    const unsigned long mask = values.size() == 7 ? static_cast<unsigned long>(values[6].number) : 0xffffffffUL;
-    if (!(mask & 1UL))
+    FVM_GraphicsDeviceInfo info;
+    info.struct_size = sizeof(info);
+    result = fvm_graphics_device_info(device, &info);
+    if (result != FVM_OK || !info.width)
     {
-        FVM_GraphicsDeviceInfo info;
-        info.struct_size = sizeof(info);
-        result = fvm_graphics_device_info(device, &info);
-        return context3d_result(handle.owner, result == FVM_OK && !info.width ? FVM_INVALID_ARGUMENT : result);
+        return context3d_result(handle.owner, result == FVM_OK ? FVM_INVALID_ARGUMENT : result);
+    }
+    unsigned int mask = values.size() == 7 ? static_cast<unsigned int>(values[6].number) : FVM_GRAPHICS_REFERENCE_CLEAR_ALL;
+    mask &= FVM_GRAPHICS_REFERENCE_CLEAR_ALL;
+    if (!fvm_graphics_device_has_reference_depth(device))
+    {
+        mask &= FVM_GRAPHICS_REFERENCE_CLEAR_COLOR;
+    }
+    const size_t pixels = static_cast<size_t>(info.width) * info.height;
+    const size_t bytes = pixels * ((mask & FVM_GRAPHICS_REFERENCE_CLEAR_COLOR ? 4U : 0U) +
+        (mask & (FVM_GRAPHICS_REFERENCE_CLEAR_DEPTH | FVM_GRAPHICS_REFERENCE_CLEAR_STENCIL) ? 4U : 0U));
+    result = charge_byte_array(work, bytes);
+    if (result != FVM_OK)
+    {
+        return result;
     }
     FVM_RasterColor color;
     color.r = values.size() > 0 ? color_byte(values[0].number) : 0;
     color.g = values.size() > 1 ? color_byte(values[1].number) : 0;
     color.b = values.size() > 2 ? color_byte(values[2].number) : 0;
     color.a = values.size() > 3 ? color_byte(values[3].number) : 255;
-    return context3d_result(handle.owner, fvm_graphics_device_clear(device, color));
+    const double depth = values.size() > 4 ? values[4].number : 1.0;
+    const unsigned int stencil = values.size() > 5 ? static_cast<unsigned int>(values[5].number) & 255U : 0U;
+    return context3d_result(handle.owner, fvm_graphics_device_clear_reference(device, mask, color, depth, stencil));
 }
 
 
@@ -228,7 +252,7 @@ FVM_Result call_stage3d(FVM_Object &handle, GlobalNative id, const FVM_Value &na
     }
     if (core_name(name, "configureBackBuffer"))
     {
-        return configure(handle, values);
+        return configure(handle, values, work);
     }
     if (core_name(name, "drawTriangles"))
     {
@@ -236,7 +260,7 @@ FVM_Result call_stage3d(FVM_Object &handle, GlobalNative id, const FVM_Value &na
     }
     if (core_name(name, "clear"))
     {
-        return clear(handle, values);
+        return clear(handle, values, work);
     }
     if (core_name(name, "dispose"))
     {

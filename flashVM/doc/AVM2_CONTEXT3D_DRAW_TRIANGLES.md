@@ -17,8 +17,8 @@ required vertex bindings and constant banks are used by the same C function
 in interpreter and JIT: [fvm_graphics_device_draw_triangles_counted](FVM_GRAPHICS_DEVICE_DRAW_TRIANGLES_COUNTED.md).
 The native work callback charges the existing VM budget and respects worker
 cancellation. Drawing is synchronous, atomic on error, updates only the back
-surface and requires explicit present. This checkpoint is software color-only;
-no depth, texture sampling, GPU, Stage composition or Adobe pixel equivalence.
+surface and requires explicit present. This checkpoint supports optional [reference D24S8 and depth testing](AVM2_CONTEXT3D_DEPTH.md);
+no stencil tests/actions, texture sampling, GPU, Stage composition or Adobe pixel equivalence.
 
 [AS3 color pipeline edits](AVM2_CONTEXT3D_PIPELINE.md).
 
@@ -31,5 +31,5 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `fvm_graphics_device_draw_triangles_counted` | function | [include/flashvm/graphics_draw.h:79](../include/flashvm/graphics_draw.h#L79) |
+| `fvm_graphics_device_draw_triangles_counted` | function | [include/flashvm/graphics_draw.h:81](../include/flashvm/graphics_draw.h#L81) |
 <!-- source-links:end -->

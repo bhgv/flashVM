@@ -15,10 +15,10 @@ The current viewport, scissor, culling, replace/source-over blend and color mask
 are honored. Discard preserves the destination.
 
 The optional reference surface ABI uses a synchronous read and a final
-transactional replace of the configured back RGBA8 surface. Scratch is exactly
-one back-surface size (in addition to the retained device budget); work is
+transactional replace of the configured back RGBA8 surface. Scratch is one back RGBA8 copy and, if enabled, one [D24S8](GRAPHICS_DEPTH.md) copy
+(in addition to the retained device budget); work is
 bounded by [FVM_GRAPHICS_DRAW_MAX_TRIANGLES](../include/flashvm/graphics_draw.h#L15) and [FVM_GRAPHICS_DRAW_MAX_SAMPLES](../include/flashvm/graphics_draw.h#L16).
-Failed submissions preserve the complete back and front images, including
+Failed submissions preserve the complete back, front and depth/stencil images, including
 earlier triangles in the same submission. Only explicit present publishes
 the back image to the front.
 
@@ -33,8 +33,8 @@ the back image to the front.
 - [fvm_graphics_program_bind](FVM_GRAPHICS_PROGRAM_BIND.md)
 - [fvm_graphics_device_set_pipeline](FVM_GRAPHICS_DEVICE_SET_PIPELINE.md)
 
-The reference path currently rejects depth test/write and does not implement
-stencil, texture sampling, render targets, GPU submission, Stage composition. A degenerate W=0 clip polygon apex is rejected.
+Depth test/write requires the optional D24S8 attachment. The reference path does not implement
+stencil tests/actions, texture sampling, render targets, GPU submission, Stage composition. A degenerate W=0 clip polygon apex is rejected.
 Existing device providers need not add this optional ABI; there is no implicit
 fallback for their draw calls. See the [native pixel regression](../tests/graphics_draw.c)
 for exact coverage, perspective, clipping and rollback checks.
@@ -51,8 +51,8 @@ Source line links describe the current checkout, including in historical notes.
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
 | `fvm_graphics_device_create_with_reference_draw` | function | [include/flashvm/graphics_draw.h:42](../include/flashvm/graphics_draw.h#L42) |
-| `fvm_graphics_device_draw_triangles` | function | [include/flashvm/graphics_draw.h:68](../include/flashvm/graphics_draw.h#L68) |
-| `fvm_graphics_device_draw_triangles_counted` | function | [include/flashvm/graphics_draw.h:79](../include/flashvm/graphics_draw.h#L79) |
+| `fvm_graphics_device_draw_triangles` | function | [include/flashvm/graphics_draw.h:70](../include/flashvm/graphics_draw.h#L70) |
+| `fvm_graphics_device_draw_triangles_counted` | function | [include/flashvm/graphics_draw.h:81](../include/flashvm/graphics_draw.h#L81) |
 | `fvm_graphics_device_set_pipeline` | function | [include/flashvm/graphics_device.h:337](../include/flashvm/graphics_device.h#L337) |
 | `FVM_GRAPHICS_DRAW_MAX_SAMPLES` | macro / define | [include/flashvm/graphics_draw.h:16](../include/flashvm/graphics_draw.h#L16) |
 | `FVM_GRAPHICS_DRAW_MAX_TRIANGLES` | macro / define | [include/flashvm/graphics_draw.h:15](../include/flashvm/graphics_draw.h#L15) |

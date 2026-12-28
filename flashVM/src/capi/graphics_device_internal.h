@@ -44,6 +44,8 @@ struct FVM_GraphicsDevice
     DeviceBuffer *buffers;           /* Fixed table, owned / Собственная таблица. */
     FVM_GraphicsDeviceInfo info;     /* Published scalar snapshot / Снимок. */
     unsigned long next_token;        /* Zero until first creation / Последний токен. */
+    unsigned char *reference_depth; /* Common back D24S8 / Общая D24S8 back. */
+    unsigned long depth_bytes; /* Included in used_bytes / Входит в used_bytes. */
     unsigned long surface_bytes;     /* Two surfaces included in used_bytes / Две поверхности. */
     FVM_GraphicsPipelineBackend pipeline; /* Optional copied extension / Доп. таблица. */
     FVM_GraphicsPipelineState pipeline_state; /* Last accepted state / Последнее состояние. */

@@ -34,8 +34,8 @@ are introduced.
 | `Event.CONTEXT3D_CREATE` | String context3DCreate, delivered on the plane after a context exists. |
 | `ErrorEvent.ERROR` | Delivered on the plane on device-creation failure. |
 | `Context3D.driverInfo:String` | "Software (FlashVM CPU RGBA8)" for a live CPU device; "Disposed" for a retired handle. |
-| `Context3D.configureBackBuffer(width:int,height:int,antiAlias:int,enableDepthAndStencil:Boolean = true):void` | Positive pixels ≤ 4096 and within the device's 32 MiB logical budget. In this slice pass antiAlias=0 and false explicitly; unsupported depth/stencil or MSAA raises Error. Prior surfaces survive refused configuration. |
-| `Context3D.clear(red:Number=0,green:Number=0,blue:Number=0,alpha:Number=1,depth:Number=1,stencil:uint=0,mask:uint=0xffffffff):void` | Fill the back surface only; components clamp to [0,1] and round to RGBA8, NaN to zero. Mask bit 0 selects color; absent depth/stencil have no effect. Requires configured surface. |
+| `Context3D.configureBackBuffer(width:int,height:int,antiAlias:int,enableDepthAndStencil:Boolean = true):void` | Positive pixels ≤ 4096 and within the device's 32 MiB logical budget. Pass antiAlias=0; true (default) allocates D24S8, false allocates color only; MSAA raises Error. Prior surfaces survive refused configuration. |
+| `Context3D.clear(red:Number=0,green:Number=0,blue:Number=0,alpha:Number=1,depth:Number=1,stencil:uint=0,mask:uint=0xffffffff):void` | Fill the back surface only; components clamp to [0,1] and round to RGBA8, NaN to zero. Mask bits 0/1/2 select color/depth/stencil. Absent attachments have no effect. Requires configured surface. |
 | `Context3D.present():void` | Copy back to front and advance the native presentation serial. Request a host redraw. |
 | `Context3D.dispose(recreate:Boolean=true):void` | Release surfaces and handles immediately. If recreate is true, queue a new context at the next owner boundary; false leaves null. Disposal cancels queued requests. Old references remain disposed. |
 
@@ -59,7 +59,7 @@ are introduced.
 ## Current boundaries
 
 The one-plane limit and CPU backend are explicit portable FlashVM decisions,
-not a claim of Adobe desktop GPU equivalence. Color-only AGAL triangle drawing is now available. No shader texture sampling, depth/stencil attachment,
+not a claim of Adobe desktop GPU equivalence. AGAL triangle drawing with optional D24S8 and depth test is available. No shader texture sampling, stencil tests/actions,
 hardware driver, Stage compositing, or physical GPU verification here.
 Other historical profiles and later profile arguments remain in their roadmap
 stages. The new host readback is a FlashVM extension, not an Adobe API.
@@ -73,7 +73,7 @@ The logical budget is per device, not process RSS.
 
 [Reference color triangle drawing](AVM2_CONTEXT3D_DRAW_TRIANGLES.md).
 
-[AS3 color pipeline edits](AVM2_CONTEXT3D_PIPELINE.md).
+[AS3 color pipeline edits](AVM2_CONTEXT3D_PIPELINE.md) · [Depth API](AVM2_CONTEXT3D_DEPTH.md).
 
 <!-- source-links:start -->
 ## Исходники / Source declarations

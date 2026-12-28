@@ -4,11 +4,19 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2699 — R16 · Reference D24S8 and managed depth testing
+
+[Native attachment](GRAPHICS_DEPTH.md) · [AS3 API](AVM2_CONTEXT3D_DEPTH.md).
+Optional D24S8 in shared device budget; independent clear masks, exact eight comparisons,
+depth write mask, discard and atomic color/depth rollback. Strict C90, C++98 syntax,
+ASan/UBSan and C90 example passed locally. Real SWF/JIT on both CPUs requires CI.
+Stencil comparisons/actions, GPU and Adobe verification remain open.
+
 ## 0.2698 — R16 · Color pipeline state
 
 [AS3 and C API](AVM2_CONTEXT3D_PIPELINE.md). All-face culling, RGBA mask,
 normalized including empty scissor, transactional C API field edits.
-Native C90 pixel and old-provider tests passed; actual SWF/JIT needs CI.
+Native and real SWF/JIT tests passed 28/28 on each x86-64/ARM64 in [CI](https://github.com/bhgv/flashVM/actions/runs/52189383446); master 4717ae39.
 Fractional rounding and winding are not yet Adobe-verified. Blend factors,
 depth/stencil, texture sampling and GPU remain open.
 

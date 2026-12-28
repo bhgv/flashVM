@@ -3,6 +3,7 @@
  * RU: Детерминированная эталонная растеризация цвета отсечённых треугольников AGAL.
  */
 #include "graphics_draw_private.h"
+#include "graphics_depth_private.h"
 #include <float.h>
 #include <math.h>
 #include <string.h>
@@ -126,12 +127,37 @@ static FVM_Result fragment(FvmDrawTarget *target, const ScreenVertex *v,
 {
     double weights[3];
     double sum = 0.0;
+    unsigned long depth = 0UL;
+    unsigned char *depth_pixel = NULL;
     FVM_GraphicsShaderInputs input;
     FVM_GraphicsShaderOutputs output;
     unsigned int i;
     unsigned int reg;
     unsigned int lane;
     FVM_Result result;
+    if (target->depth)
+    {
+        double area = 0.0;
+        double z = 0.0;
+        /* EN: Window z/w is affine in screen barycentrics, unlike varying.
+         * RU: Экранный z/w аффинен в экранных барицентриках, в отличие от varying. */
+        for (i = 0; i < FVM_DRAW_TRIANGLE_VERTICES; ++i)
+        {
+            area += edges[i];
+            z += edges[i] * v[i].source->position[2] * v[i].inverse_w;
+        }
+        if (!(area > 0.0))
+        {
+            return FVM_ERROR;
+        }
+        depth = fvm_draw_depth_value(z / area);
+        depth_pixel = target->depth + ((size_t)y * target->width + x) * FVM_DRAW_DEPTH_STRIDE;
+        if (target->state.depth_test &&
+            !fvm_draw_depth_compare(target->state.compare, depth, fvm_draw_depth_read(depth_pixel)))
+        {
+            return FVM_OK;
+        }
+    }
     memset(&input, 0, sizeof(input));
     input.struct_size = sizeof(input);
     output.struct_size = sizeof(output);
@@ -168,6 +194,10 @@ static FVM_Result fragment(FvmDrawTarget *target, const ScreenVertex *v,
     if (result == FVM_OK && !output.discarded)
     {
         write_color(&target->state, output.output, target->pixels + ((size_t)y * target->width + x) * 4U);
+        if (depth_pixel && target->state.depth_write)
+        {
+            fvm_draw_depth_write(depth_pixel, depth);
+        }
     }
     return result;
 }

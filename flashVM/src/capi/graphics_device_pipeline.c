@@ -87,6 +87,14 @@ FVM_API FVM_Result fvm_graphics_device_set_pipeline(FVM_GraphicsDevice *device,
     {
         return FVM_INVALID_ARGUMENT;
     }
+    /* EN: A reference renderer owns its attachment in the common device.
+     * Other provider ABIs retain their existing depth admission.
+     * RU: Эталон хранит depth в общем устройстве; прочие ABI сохраняют допуск. */
+    if (device->draw.read_back && (state->depth_test || state->depth_write) &&
+        !device->reference_depth)
+    {
+        return FVM_UNSUPPORTED;
+    }
     next = *state;
     if (!next.scissor_enabled)
     {
