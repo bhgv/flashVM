@@ -83,6 +83,7 @@
     - [swf13_output_progress](#example-actionscript-swf13_output_progress) — <small><em>Ход записи TCP / TCP output progress</em></small>
     - [swf13_remove_children](#example-actionscript-swf13_remove_children) — <small><em>Удаление диапазона / Child range removal</em></small>
     - [swf13_stage3d](#example-actionscript-swf13_stage3d) — <small><em>Программная Stage3D / Software Stage3D</em></small>
+    - [swf13_stage3d_atf](#example-actionscript-swf13_stage3d_atf) — <small><em>Сжатые текстуры ATF / Compressed ATF textures</em></small>
     - [swf13_stage3d_draw](#example-actionscript-swf13_stage3d_draw) — <small><em>Треугольники и текстуры AGAL / AGAL triangles and textures</em></small>
     - [swf13_stage3d_multisample](#example-actionscript-swf13_stage3d_multisample) — <small><em>Многовыборочные backbuffer и RTT / Multisample backbuffer and RTT</em></small>
     - [swf13_zws](#example-actionscript-swf13_zws) — <small><em>Один документ, три контейнера / One document, three containers</em></small>
@@ -1200,6 +1201,16 @@ actual RGBA8 frames, disposal and recreation.
 [README EN](actionscript/swf13_stage3d/README.md) / [RU](actionscript/swf13_stage3d/README.ru.md).
 
 [Stage3DMovie.as](actionscript/swf13_stage3d/Stage3DMovie.as) · [API](../doc/AVM2_STAGE3D.md) / [RU](../doc/AVM2_STAGE3D.ru.md) · [Host info](../doc/FVM_STAGE3D_INFO.md) · [Readback](../doc/FVM_STAGE3D_READBACK.md). · [VertexBuffer3D / IndexBuffer3D](../doc/AVM2_STAGE3D_BUFFERS.md) / [RU](../doc/AVM2_STAGE3D_BUFFERS.ru.md) · [Texture / CubeTexture](../doc/AVM2_STAGE3D_TEXTURES.md) / [RU](../doc/AVM2_STAGE3D_TEXTURES.ru.md) · [Program3D / constants](../doc/AVM2_STAGE3D_PROGRAMS.md) / [RU](../doc/AVM2_STAGE3D_PROGRAMS.ru.md).
+
+<a id="example-actionscript-swf13_stage3d_atf"></a>
+
+#### swf13_stage3d_atf
+
+Синхронная загрузка DXT1 ATF и проверка AGAL / Synchronous DXT1 ATF upload and AGAL encoding validation.
+
+[README EN](actionscript/swf13_stage3d_atf/README.md) / [RU](actionscript/swf13_stage3d_atf/README.ru.md).
+
+[Stage3DAtfMovie.as](actionscript/swf13_stage3d_atf/Stage3DAtfMovie.as) · [API](../doc/AVM2_TEXTURE_UPLOAD_COMPRESSED_TEXTURE_FROM_BYTE_ARRAY.md) / [RU](../doc/AVM2_TEXTURE_UPLOAD_COMPRESSED_TEXTURE_FROM_BYTE_ARRAY.ru.md).
 
 <a id="example-actionscript-swf13_stage3d_draw"></a>
 

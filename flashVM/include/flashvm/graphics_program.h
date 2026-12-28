@@ -59,11 +59,11 @@ FVM_API FVM_Result fvm_graphics_program_create(FVM_GraphicsDevice *device,
 
 /* EN: Decode exact AGAL1 vertex/fragment byte spans and link varying lanes.
  * Replace the prior pair only on success; borrow both sources until return.
- * Baseline RGBA8 tex and relative vertex vc are supported; later AGAL is not.
+ * Baseline RGBA/DXT1/DXT5 tex and relative vertex vc are supported; later AGAL is not.
  * Owner thread only; no provider callbacks or native shader compilation.
  * RU: Декодировать точные диапазоны байтов AGAL1 и связать компоненты varying.
  * Заменить прежнюю пару только при успехе; данные нужны до возврата.
- * Базовый RGBA8 tex и косвенные vc вершины поддержаны; поздний AGAL нет.
+ * Базовый RGBA/DXT1/DXT5 tex и косвенные vc вершины поддержаны; поздний AGAL нет.
  * Только поток владельца; без callback и компиляции шейдера провайдером. */
 FVM_API FVM_Result fvm_graphics_program_upload(FVM_GraphicsDevice *device,
     FVM_GraphicsHandle handle, const void *vertex, size_t vertex_bytes,
@@ -139,6 +139,14 @@ FVM_API FVM_Result fvm_graphics_program_run_bound(FVM_GraphicsDevice *device,
 FVM_API FVM_Result fvm_graphics_program_sampler(FVM_GraphicsDevice *device,
     FVM_GraphicsHandle handle, unsigned int slot, unsigned int *out_faces,
     FVM_GraphicsSamplerState *out);
+
+
+/* EN: Query a referenced fragment slot's logical RGBA/DXT encoding.
+ * Invalid/unreferenced slots and unready programs leave out unchanged.
+ * RU: Узнать кодировку RGBA/DXT используемого слота фрагмента.
+ * Неверный/неиспользуемый слот и неготовая программа оставляют out. */
+FVM_API FVM_Result fvm_graphics_program_sampler_encoding(FVM_GraphicsDevice *device,
+    FVM_GraphicsHandle handle, unsigned int slot, FVM_GraphicsTextureEncoding *out);
 
 
 /* EN: Closed text profiles, independent of provider or device capabilities.

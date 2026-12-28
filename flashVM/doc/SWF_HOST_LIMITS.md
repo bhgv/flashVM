@@ -379,6 +379,7 @@ Use a stable ID, series/commit or run, date, exact attempted operation, observed
 | L265 / ModelIO, 0.2732 | PLY 1.0 limited to vertex and optional face; float64 rounds, output float32 and uint32 list indices. Unknown properties reject; no arbitrary attributes, triangulation, scene conversion or guest ABI. C99 native tests and ASan/UBSan passed; CMake/other platforms not verified in this series. | [Contract](../../common/modelio/doc/PLY.md) |
 
 | L266 / R14, 0.2733 | Legacy ATF 3/5 requires raw DXT per encoded level; alternative lengths checked, payload not decoded. CPU RGBA8, no GPU compression, streaming, extended ATF or AS3. C90/ASan/UBSan checked (LSan disabled); CMake/ASC absent. | [Contract](GRAPHICS_ATF.md) |
+| L267 / R14–R15, 0.2734 | Native logical RGBA/DXT1/DXT5; guest synchronous COMPRESSED raw DXT1 only. No COMPRESSED_ALPHA, async/streaming, physical compressed GPU storage or other ATF. Nine C90 regressions, three ASan/UBSan (LSan disabled), C++98 syntax checked. ASC/CMake absent; SWF not executed. | [Contract](AVM2_TEXTURE_UPLOAD_COMPRESSED_TEXTURE_FROM_BYTE_ARRAY.md) |
 
 <!-- source-links:start -->
 ## Исходники / Source declarations

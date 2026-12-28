@@ -34,9 +34,7 @@ target is marked dirty for lazy color expansion.
 - [fvm_graphics_texture_upload_atf](FVM_GRAPHICS_TEXTURE_UPLOAD_ATF.md): transactional decode/upload.
 - [Native test](../tests/graphics_atf.c): independent block bytes, alpha modes, mip tail, cube order, malformed inputs and limits.
 
-Extended ATF headers, JPEG XR/LZMA formats, PVRTC/ETC decoding, sparse
-streaming, historical device-specific texture sampling, GPU compressed
-storage and AS3 compressed texture binding are separate open tasks.
+Logical DXT1/DXT5 textures require matching ATF; ordinary RGBA can import either as converted RGBA. [AS3 COMPRESSED](AVM2_TEXTURE_UPLOAD_COMPRESSED_TEXTURE_FROM_BYTE_ARRAY.md) accepts synchronous DXT1. Extended ATF, JPEG XR/LZMA, PVRTC/ETC decode, sparse streaming, COMPRESSED_ALPHA, async, historical validation and GPU compressed storage remain open.
 
 <!-- source-links:start -->
 ## Исходники / Source declarations

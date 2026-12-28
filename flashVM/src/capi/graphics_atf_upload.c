@@ -58,6 +58,11 @@ FVM_API FVM_Result fvm_graphics_texture_upload_atf(FVM_GraphicsDevice *device,
     {
         return FVM_INVALID_ARGUMENT;
     }
+    if ((entry->encoding == FVM_GRAPHICS_TEXTURE_DXT1 && plan.info.format != FVM_GRAPHICS_ATF_RAW_DXT1) ||
+        (entry->encoding == FVM_GRAPHICS_TEXTURE_DXT5 && plan.info.format != FVM_GRAPHICS_ATF_RAW_DXT5))
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
     if (entry->texture.bytes > max_scratch_bytes)
     {
         return FVM_OUT_OF_MEMORY;

@@ -30,6 +30,7 @@ typedef struct DeviceBuffer
     size_t elements;      /* Typed element count / Число элементов. */
     unsigned int components; /* Per element / На элемент. */
     size_t stride;        /* Typed element size in bytes / Размер элемента. */
+    FVM_GraphicsTextureEncoding encoding; /* Immutable texture encoding / Кодировка текстуры. */
     FVM_GraphicsTextureInfo texture; /* Nonzero faces for texture staging / Разметка текстуры. */
 } DeviceBuffer;
 

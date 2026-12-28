@@ -1,0 +1,79 @@
+/* Copyright (c) 2026 bhgv
+ * [GC:] EN: Synchronous baseline ATF upload from rooted guest ByteArray.
+ * RU: Синхронный базовый upload ATF из удерживаемого гостевого ByteArray.
+ */
+#include "stage3d_private.hpp"
+#include "abc_ids.h"
+#include "byte_array.hpp"
+#include "host_bindings.hpp"
+#include "flashvm/graphics_atf.h"
+
+namespace fvm_avm2
+{
+
+
+/* [GC:] EN/RU: Contract/Договор — stage3d_private.hpp. */
+FVM_Result stage3d_upload_atf(FVM_Context *context, FVM_GraphicsDevice *device,
+    FVM_GraphicsHandle texture, const FVM_Value &source, size_t offset, FVM_ExecutionWorkScope &work)
+{
+    const ByteArray *bytes = byte_array(context, source);
+    if (!bytes)
+    {
+        return raise_error(context, NativeTypeError, "ATF upload requires ByteArray", 1034);
+    }
+    const size_t end = bytes->read_end < bytes->data.size() ? bytes->read_end : bytes->data.size();
+    if (offset >= end)
+    {
+        return raise_error(context, NativeRangeError, "ATF offset is invalid", 0);
+    }
+    FVM_GraphicsTextureEncoding encoding;
+    FVM_Result result = fvm_graphics_texture_encoding(device, texture, &encoding);
+    if (result != FVM_OK || encoding != FVM_GRAPHICS_TEXTURE_DXT1)
+    {
+        return context3d_result(context, FVM_INVALID_ARGUMENT);
+    }
+    FVM_GraphicsAtfInfo info;
+    info.struct_size = sizeof(info);
+    result = fvm_graphics_atf_probe(&bytes->data[offset], end - offset, &info);
+    if (result != FVM_OK)
+    {
+        return context3d_result(context, result);
+    }
+    if (info.format != FVM_GRAPHICS_ATF_RAW_DXT1)
+    {
+        return context3d_result(context, FVM_UNSUPPORTED);
+    }
+    FVM_GraphicsTextureInfo layout;
+    layout.struct_size = sizeof(layout);
+    result = fvm_graphics_texture_info(device, texture, &layout);
+    if (result != FVM_OK || layout.width != info.width || layout.height != info.height ||
+        layout.faces != info.faces || layout.levels < info.levels)
+    {
+        return context3d_result(context, FVM_INVALID_ARGUMENT);
+    }
+    const size_t cap = byte_array_limit(context);
+    if (layout.bytes > cap)
+    {
+        return FVM_OUT_OF_MEMORY;
+    }
+    /* EN: Bound encoded traversal, expansion and full staging copy before
+     * decode. No position/endian mutation and no callback into guest code.
+     * RU: Учесть вход, разворачивание и полную копию до decode. position
+     * и endian неизменны, callback гостя нет. */
+    result = charge_byte_array(work, info.encoded_bytes);
+    if (result == FVM_OK)
+    {
+        result = charge_byte_array(work, layout.bytes);
+    }
+    if (result == FVM_OK)
+    {
+        result = charge_byte_array(work, layout.bytes);
+    }
+    if (result == FVM_OK)
+    {
+        result = fvm_graphics_texture_upload_atf(device, texture, &bytes->data[offset],
+            end - offset, cap);
+    }
+    return context3d_result(context, result);
+}
+}

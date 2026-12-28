@@ -12,6 +12,7 @@ FVM_Result fvm_agal_sampler_preflight(FVM_GraphicsDevice *device, const AgalPlan
 {
     FVM_GraphicsHandle handle;
     FVM_GraphicsTextureInfo info;
+    FVM_GraphicsTextureEncoding encoding;
     unsigned int slot;
     FVM_Result result;
     for (slot = 0; slot < FVM_GRAPHICS_TEXTURE_SLOTS; ++slot)
@@ -28,6 +29,15 @@ FVM_Result fvm_agal_sampler_preflight(FVM_GraphicsDevice *device, const AgalPlan
             if (result != FVM_OK)
             {
                 return result;
+            }
+            result = fvm_graphics_texture_encoding(device, handle, &encoding);
+            if (result != FVM_OK)
+            {
+                return result;
+            }
+            if (encoding != (FVM_GraphicsTextureEncoding)plan->samplers[slot].encoding)
+            {
+                return FVM_INVALID_ARGUMENT;
             }
             if (info.faces != plan->samplers[slot].faces)
             {

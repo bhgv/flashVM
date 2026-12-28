@@ -1,0 +1,28 @@
+# fvm_graphics_texture_encoding
+
+[Русский](FVM_GRAPHICS_TEXTURE_ENCODING.ru.md)
+
+```c
+#include <flashvm/graphics_texture.h>
+FVM_Result fvm_graphics_texture_encoding(FVM_GraphicsDevice *device,
+    FVM_GraphicsHandle handle, FVM_GraphicsTextureEncoding *out);
+```
+
+Owner thread. Copy the live same-device texture's logical encoding to out. RGBA=0, DXT1=1, DXT5=2; underlying storage is always RGBA8. Foreign/stale/non-texture handle, null out or lost device: INVALID_ARGUMENT, unchanged out. No allocation, callback or ownership transfer. See [fvm_graphics_texture_create_encoded](FVM_GRAPHICS_TEXTURE_CREATE_ENCODED.md).
+
+<!-- source-links:start -->
+## Исходники / Source declarations
+
+Ссылки ведут к объявлениям/определениям в текущем дереве исходников;
+номера строк обновляются скриптом `scripts/link_documentation_sources.py`.
+Source line links describe the current checkout, including in historical notes.
+
+| Символ / Symbol | Вид / Kind | Исходник / Source |
+| --- | --- | --- |
+| `fvm_graphics_texture_create_encoded` | function | [include/flashvm/graphics_texture.h:73](../include/flashvm/graphics_texture.h#L73) |
+| `fvm_graphics_texture_encoding` | function | [include/flashvm/graphics_texture.h:80](../include/flashvm/graphics_texture.h#L80) |
+| `FVM_GraphicsDevice` | struct | [src/capi/graphics_device_internal.h:58](../src/capi/graphics_device_internal.h#L58) |
+| `FVM_GraphicsHandle` | struct | [include/flashvm/graphics_device.h:23](../include/flashvm/graphics_device.h#L23) |
+| `FVM_GraphicsTextureEncoding` | enum | [include/flashvm/graphics_texture.h:59](../include/flashvm/graphics_texture.h#L59) |
+| `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |
+<!-- source-links:end -->

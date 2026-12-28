@@ -3,6 +3,7 @@
  * RU: Независимые эталоны tex CPU, проверка байтов, метаданных и слотов.
  */
 #include "graphics_tex_wire_fixture.h"
+#include "flashvm/graphics_atf.h"
 
 
 /* EN: Compare each sampled byte to its normalized output, independently.
@@ -150,5 +151,82 @@ static int textures(void)
     fvm_graphics_device_destroy(other);
     fvm_graphics_device_destroy(device);
     puts("GraphicsProgram AGAL1 tex, sampler validation, mip bias, cube, GLSL and slot lifetime: PASS");
+    return 1;
+}
+
+
+/* EN: Distinct logical compression tags, native ATF import and matching AGAL
+ * sampler semantics. Exact decoded alpha, mismatches and invalid metadata.
+ * RU: Различные логические теги, нативный ATF и семантика совпадения AGAL.
+ * Точная декодированная альфа, несовпадения и неверные метаданные. */
+static int compressed_textures(void)
+{
+    static const unsigned char rgb_atf[] = {
+        'A','T','F',0,0,21,3,0,0,1, 0,0,8, 0,0xf8,0,0,0,0,0,0, 0,0,0,0,0,0
+    };
+    static const unsigned char rgba_atf[] = {
+        'A','T','F',0,0,29,5,0,0,1, 0,0,16, 64,0,0,0,0,0,0,0,
+        0xe0,0x07,0,0,0,0,0,0, 0,0,0,0,0,0
+    };
+    static const unsigned char red[] = {255,0,0,255};
+    static const unsigned char green[] = {0,255,0,64};
+    FVM_GraphicsDeviceConfig config;
+    FVM_GraphicsDevice *device = NULL;
+    FVM_GraphicsHandle dxt1, dxt5, plain, program;
+    FVM_GraphicsTextureEncoding encoding = FVM_GRAPHICS_TEXTURE_RGBA;
+    FVM_GraphicsShaderInputs input;
+    FVM_GraphicsShaderOutputs output, before;
+    Movie vertex, fragment, bad;
+    char glsl[2048];
+    size_t bytes;
+    CHECK(fvm_graphics_device_config_init(&config) == FVM_OK);
+    CHECK(fvm_graphics_device_create_cpu(&config,&device) == FVM_OK);
+    CHECK(fvm_graphics_texture_create_encoded(device,1,1,1,1,FVM_GRAPHICS_TEXTURE_DXT1,&dxt1) == FVM_OK);
+    CHECK(fvm_graphics_texture_create_encoded(device,1,1,1,1,FVM_GRAPHICS_TEXTURE_DXT5,&dxt5) == FVM_OK);
+    CHECK(fvm_graphics_texture_create(device,1,1,1,1,&plain) == FVM_OK);
+    CHECK(fvm_graphics_texture_encoding(device,dxt1,&encoding) == FVM_OK && encoding == FVM_GRAPHICS_TEXTURE_DXT1);
+    CHECK(fvm_graphics_texture_upload_atf(device,dxt1,rgb_atf,sizeof(rgb_atf),4) == FVM_OK);
+    CHECK(fvm_graphics_texture_upload_atf(device,dxt5,rgba_atf,sizeof(rgba_atf),4) == FVM_OK);
+    CHECK(fvm_graphics_texture_upload_atf(device,dxt1,rgba_atf,sizeof(rgba_atf),4) == FVM_INVALID_ARGUMENT);
+    CHECK(fvm_graphics_texture_upload(device,dxt1,0,0,green,4) == FVM_UNSUPPORTED);
+    CHECK(fvm_graphics_texture_upload_atf(device,plain,rgb_atf,sizeof(rgb_atf),4) == FVM_OK);
+    CHECK(fvm_graphics_program_create(device,&program) == FVM_OK);
+    begin(&vertex,0);
+    emit(&vertex,AGAL_MOV,AGAL_OUTPUT,0,15,VA0,UNUSED);
+    emit(&vertex,AGAL_MOV,AGAL_VARYING,0,3,VA0,UNUSED);
+    begin(&fragment,1);
+    emit_tex(&fragment,AGAL_OUTPUT,0,15,V0,0,0,0,0,0,0);
+    fragment.data[7U+16U+5U] = 1U;
+    CHECK(upload(device,program,&vertex,&fragment) == FVM_OK);
+    CHECK(fvm_graphics_program_sampler_encoding(device,program,0,&encoding) == FVM_OK &&
+        encoding == FVM_GRAPHICS_TEXTURE_DXT1);
+    CHECK(fvm_graphics_program_sampler_encoding(device,program,1,&encoding) == FVM_NOT_FOUND &&
+        encoding == FVM_GRAPHICS_TEXTURE_DXT1);
+    CHECK(fvm_graphics_texture_bind(device,0,dxt1) == FVM_OK);
+    inputs_init(&input,&output);
+    CHECK(fvm_graphics_program_run(device,program,FVM_GRAPHICS_SHADER_FRAGMENT,&input,&output) == FVM_OK &&
+        rgba_equals(&output,red));
+    before = output;
+    CHECK(fvm_graphics_texture_bind(device,0,plain) == FVM_OK);
+    CHECK(fvm_graphics_program_run(device,program,FVM_GRAPHICS_SHADER_FRAGMENT,&input,&output) == FVM_INVALID_ARGUMENT &&
+        !memcmp(&before,&output,sizeof(output)));
+    CHECK(fvm_graphics_texture_bind(device,0,dxt5) == FVM_OK);
+    CHECK(fvm_graphics_program_run(device,program,FVM_GRAPHICS_SHADER_FRAGMENT,&input,&output) == FVM_INVALID_ARGUMENT);
+    bad = fragment;
+    bad.data[7U+16U+5U] = 3U;
+    CHECK(upload(device,program,&vertex,&bad) == FVM_UNSUPPORTED);
+    bad = fragment;
+    emit_tex(&bad,AGAL_OUTPUT,0,15,V0,0,0,0,0,0,0);
+    CHECK(upload(device,program,&vertex,&bad) == FVM_UNSUPPORTED);
+    fragment.data[7U+16U+5U] = 2U;
+    CHECK(upload(device,program,&vertex,&fragment) == FVM_OK);
+    CHECK(fvm_graphics_program_sampler_encoding(device,program,0,&encoding) == FVM_OK &&
+        encoding == FVM_GRAPHICS_TEXTURE_DXT5);
+    CHECK(fvm_graphics_program_run(device,program,FVM_GRAPHICS_SHADER_FRAGMENT,&input,&output) == FVM_OK &&
+        rgba_equals(&output,green));
+    CHECK(fvm_graphics_program_glsl(device,program,FVM_GRAPHICS_SHADER_FRAGMENT,FVM_GRAPHICS_GLSL_120,
+        glsl,sizeof(glsl),&bytes) == FVM_OK && strstr(glsl,"texture2D(fvm_fs0"));
+    fvm_graphics_device_destroy(device);
+    puts("GraphicsProgram AGAL1 DXT1/5 matching logical textures, ATF alpha and rollback: PASS");
     return 1;
 }

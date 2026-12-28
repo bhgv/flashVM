@@ -211,7 +211,7 @@ package
             }
             try
             {
-                ctx.createCubeTexture(2, Context3DTextureFormat.COMPRESSED, false);
+                ctx.createCubeTexture(2, "unsupported", false);
             }
             catch (error:ArgumentError)
             {

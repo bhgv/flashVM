@@ -1,0 +1,14 @@
+# Сжатые текстуры Stage3D из raw ATF
+
+[English](README.md) · [AS3](Stage3DAtfMovie.as) · [API](../../../doc/AVM2_TEXTURE_UPLOAD_COMPRESSED_TEXTURE_FROM_BYTE_ARRAY.ru.md) · [AGAL](../../../doc/GRAPHICS_AGAL_TEXTURE.ru.md) · [Runner](../../../tests/avm2_stage3d_atf.cpp)
+
+Пример создаёт ATF DXT1 из независимых байтов с префиксом, загружает 2D и cube, проверяет position/endian, шесть ошибок (async, заголовок, грани, обычный upload, RTT, несовместимый fs) и рисует зелёный прямоугольник. Runner проверяет все четыре пикселя 2×2, trace, GC и статистику движков AUTO/FP11.0.
+
+Подготовить [ASC](../swf13_stage3d/README.ru.md), указать FVM_RUFFLE_ASC_ROOT; в каталоге сборки CMake:
+
+```sh
+cmake --build . --target flashvm_tests_avm2_stage3d_atf
+ctest -V -R '^flashvm_tests_avm2_stage3d_atf$'
+```
+
+Ожидаемый [trace](Stage3DAtfMovie.trace.txt). ASC и CMake недоступны на текущем стенде; реально SWF не запускался. Нативный C90 путь проверен. Только DXT1 в госте; DXT5 нативно, GPU и async не реализованы.

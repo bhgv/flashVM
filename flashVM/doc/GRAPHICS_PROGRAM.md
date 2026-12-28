@@ -98,7 +98,7 @@ caller attributes/varyings. [AS3 program selection and vector/matrix constants](
 Tests generate wire records from source recipes. They cover all listed
 opcodes, matrix rows, masks/swizzle, temporary aliasing, linking, malformed
 input, rejected replacement, undefined arithmetic, discard and loss.
-[AGAL tex and texture slots](GRAPHICS_AGAL_TEXTURE.md) are implemented for the baseline RGBA8 subset. Automatic reference LOD and the relative vc subset are supported. Full historical validation, other source banks and physical GPU submission remain open.
+[AGAL tex and texture slots](GRAPHICS_AGAL_TEXTURE.md) are implemented for RGBA/DXT1/DXT5 with expanded RGBA8 storage. Automatic reference LOD and the relative vc subset are supported. Full historical validation, other source banks and physical GPU submission remain open.
 The current execution is independent of window systems and graphics SDKs.
 [Geometry reads and vertex attributes](GRAPHICS_VERTEX.md) · [fvm_graphics_program_run_bound_vertex](FVM_GRAPHICS_PROGRAM_RUN_BOUND_VERTEX.md).
 
@@ -119,7 +119,7 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_graphics_program_create` | function | [include/flashvm/graphics_program.h:56](../include/flashvm/graphics_program.h#L56) |
 | `fvm_graphics_program_dispose` | function | [include/flashvm/graphics_program.h:88](../include/flashvm/graphics_program.h#L88) |
 | `fvm_graphics_program_get_bound` | function | [include/flashvm/graphics_program.h:104](../include/flashvm/graphics_program.h#L104) |
-| `fvm_graphics_program_glsl` | function | [include/flashvm/graphics_program.h:162](../include/flashvm/graphics_program.h#L162) |
+| `fvm_graphics_program_glsl` | function | [include/flashvm/graphics_program.h:170](../include/flashvm/graphics_program.h#L170) |
 | `fvm_graphics_program_run` | function | [include/flashvm/graphics_program.h:81](../include/flashvm/graphics_program.h#L81) |
 | `fvm_graphics_program_run_bound` | function | [include/flashvm/graphics_program.h:128](../include/flashvm/graphics_program.h#L128) |
 | `fvm_graphics_program_run_bound_vertex` | function | [include/flashvm/graphics_vertex.h:120](../include/flashvm/graphics_vertex.h#L120) |

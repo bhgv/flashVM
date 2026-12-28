@@ -109,6 +109,7 @@ function(fvm_add_program source)
         elseif((target STREQUAL "flashvm_tests_avm2_stage3d" OR
                 target STREQUAL "flashvm_tests_avm2_stage3d_draw" OR
                 target STREQUAL "flashvm_tests_avm2_stage3d_multisample" OR
+                target STREQUAL "flashvm_tests_avm2_stage3d_atf" OR
                 target STREQUAL "flashvm_tests_avm2_remove_children" OR
                 target STREQUAL "flashvm_tests_avm2_net_stream_dispose" OR
                 target STREQUAL "flashvm_tests_avm2_gc_hint" OR
@@ -119,6 +120,8 @@ function(fvm_add_program source)
                 set(asc_document "swf13_stage3d/Stage3DMovie.as")
             elseif(target STREQUAL "flashvm_tests_avm2_stage3d_draw")
                 set(asc_document "swf13_stage3d_draw/Stage3DDrawMovie.as")
+            elseif(target STREQUAL "flashvm_tests_avm2_stage3d_atf")
+                set(asc_document "swf13_stage3d_atf/Stage3DAtfMovie.as")
             elseif(target STREQUAL "flashvm_tests_avm2_stage3d_multisample")
                 set(asc_document "swf13_stage3d_multisample/Stage3DMultisampleMovie.as")
             elseif(target STREQUAL "flashvm_tests_avm2_remove_children")

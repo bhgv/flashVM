@@ -3,6 +3,8 @@
  * RU: Настоящий шейдер tex через индексное покрытие и перспективные varying.
  */
 #include "graphics_tex_wire_fixture.h"
+#include "flashvm/graphics_atf.h"
+#include "flashvm/graphics_target.h"
 
 
 /* EN: Paint a 2x2 mip face across 4x4 target and check each pixel. Reject
@@ -21,6 +23,8 @@ static int textured_square(void)
     const unsigned char order[] = {0,0,1,0,2,0,0,0,2,0,3,0};
     const unsigned char bad_order[] = {0,0,2,0,9,0};
     const unsigned char quad[] = {255,0,0,255,0,255,0,255,0,0,255,255,255,255,0,255};
+    const unsigned char atf[] = {'A','T','F',0,0,21,3,0,0,1,0,0,8,0xe0,0x07,0,0,0,0,0,0,0,0,0,0,0,0};
+    const FVM_RasterColor green = {0,255,0,255};
     const FVM_RasterColor background = {17,19,23,255};
     FVM_GraphicsDeviceConfig config;
     FVM_GraphicsDevice *device = NULL;
@@ -80,7 +84,26 @@ static int textured_square(void)
     }
     CHECK(fvm_graphics_texture_dispose(device, tex) == FVM_OK);
     CHECK(fvm_graphics_device_draw_triangles(device, ib, 0, 2) == FVM_NOT_FOUND);
+    /* EN: Exercise decoded compressed tex through indexed raster, not just
+     * standalone evaluator. RGBA vs DXT mismatch cannot modify the frame.
+     * RU: Проверить распакованный compressed tex в индексном растре,
+     * а не только evaluator. Несовпадение RGBA/DXT не меняет кадр. */
+    CHECK(fvm_graphics_texture_create_encoded(device,1,1,1,1,FVM_GRAPHICS_TEXTURE_DXT1,&tex) == FVM_OK);
+    CHECK(fvm_graphics_texture_upload_atf(device,tex,atf,sizeof(atf),4) == FVM_OK);
+    CHECK(fvm_graphics_texture_bind(device,2,tex) == FVM_OK);
+    CHECK(fvm_graphics_device_clear(device,background) == FVM_OK);
+    CHECK(fvm_graphics_device_draw_triangles(device,ib,0,2) == FVM_INVALID_ARGUMENT);
+    CHECK(fvm_graphics_device_present(device) == FVM_OK);
+    CHECK(fvm_graphics_device_readback(device,pixels,sizeof(pixels)) == FVM_OK &&
+        solid(pixels,sizeof(pixels),background));
+    CHECK(fvm_graphics_device_set_render_texture(device,tex,0,0) == FVM_UNSUPPORTED);
+    fragment.data[7U+16U+5U] = 1;
+    CHECK(upload(device,program,&vertex,&fragment) == FVM_OK);
+    CHECK(fvm_graphics_device_draw_triangles(device,ib,0,2) == FVM_OK);
+    CHECK(fvm_graphics_device_present(device) == FVM_OK);
+    CHECK(fvm_graphics_device_readback(device,pixels,sizeof(pixels)) == FVM_OK &&
+        solid(pixels,sizeof(pixels),green));
     fvm_graphics_device_destroy(device);
-    puts("GraphicsDraw actual textured square, orientation and atomic reject: PASS");
+    puts("GraphicsDraw actual textured square, ATF DXT, orientation and atomic reject: PASS");
     return 1;
 }

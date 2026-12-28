@@ -98,7 +98,7 @@ float4-констант и 28 фрагментных. Это фиксирова�
 Тесты генерируют записи из читаемых рецептов и проверяют все перечисленные
 команды, строки матриц, маски/swizzle, алиасинг, связь, ошибочный вход,
 откат замены, неопределённые вычисления, discard и потерю контекста.
-[AGAL tex и текстурные слоты](GRAPHICS_AGAL_TEXTURE.ru.md) реализованы для базового RGBA8. Автоматический эталонный LOD и подмножество косвенных vc поддержаны. Полная историческая валидация, прочие банки и реальный GPU остаются открытыми.
+[AGAL tex и текстурные слоты](GRAPHICS_AGAL_TEXTURE.ru.md) реализованы для RGBA/DXT1/DXT5 с хранилищем RGBA8. Автоматический эталонный LOD и подмножество косвенных vc поддержаны. Полная историческая валидация, прочие банки и реальный GPU остаются открытыми.
 [Чтение геометрии и атрибуты](GRAPHICS_VERTEX.ru.md) · [fvm_graphics_program_run_bound_vertex](FVM_GRAPHICS_PROGRAM_RUN_BOUND_VERTEX.ru.md).
 
 [Индексированное эталонное рисование](GRAPHICS_DRAW.ru.md).
@@ -118,7 +118,7 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_graphics_program_create` | function | [include/flashvm/graphics_program.h:56](../include/flashvm/graphics_program.h#L56) |
 | `fvm_graphics_program_dispose` | function | [include/flashvm/graphics_program.h:88](../include/flashvm/graphics_program.h#L88) |
 | `fvm_graphics_program_get_bound` | function | [include/flashvm/graphics_program.h:104](../include/flashvm/graphics_program.h#L104) |
-| `fvm_graphics_program_glsl` | function | [include/flashvm/graphics_program.h:162](../include/flashvm/graphics_program.h#L162) |
+| `fvm_graphics_program_glsl` | function | [include/flashvm/graphics_program.h:170](../include/flashvm/graphics_program.h#L170) |
 | `fvm_graphics_program_run` | function | [include/flashvm/graphics_program.h:81](../include/flashvm/graphics_program.h#L81) |
 | `fvm_graphics_program_run_bound` | function | [include/flashvm/graphics_program.h:128](../include/flashvm/graphics_program.h#L128) |
 | `fvm_graphics_program_run_bound_vertex` | function | [include/flashvm/graphics_vertex.h:120](../include/flashvm/graphics_vertex.h#L120) |

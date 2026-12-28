@@ -54,6 +54,33 @@ FVM_API FVM_Result fvm_graphics_texture_create(FVM_GraphicsDevice *device,
     FVM_GraphicsHandle *out);
 
 
+/* EN: Logical sampler encoding; the reference device stores RGBA8 for all.
+ * RU: Логическая кодировка семплера; эталонное устройство хранит RGBA8. */
+typedef enum FVM_GraphicsTextureEncoding
+{
+    FVM_GRAPHICS_TEXTURE_RGBA = 0, /* Ordinary writable RGBA8 / Обычная RGBA8. */
+    FVM_GRAPHICS_TEXTURE_DXT1 = 1, /* ATF BC1 RGB semantic / Семантика BC1 RGB. */
+    FVM_GRAPHICS_TEXTURE_DXT5 = 2  /* ATF BC3 RGBA semantic / Семантика BC3 RGBA. */
+} FVM_GraphicsTextureEncoding;
+
+
+/* EN: Same layout/ownership as create; encoding immutable per token.
+ * DXT1/5 storage is expanded RGBA8, upload via matching ATF only, not a
+ * render target. Owner thread; unchanged out on failure.
+ * RU: Разметка/владение как create; кодировка неизменна на токене.
+ * DXT1/5 хранится развёрнутым RGBA8, загружается совпадающим ATF, не цель
+ * отрисовки. Поток владельца; out неизменен при отказе. */
+FVM_API FVM_Result fvm_graphics_texture_create_encoded(FVM_GraphicsDevice *device,
+    unsigned int width, unsigned int height, unsigned int faces, unsigned int levels,
+    FVM_GraphicsTextureEncoding encoding, FVM_GraphicsHandle *out);
+
+
+/* EN: Query immutable logical encoding of a live texture; no callbacks.
+ * RU: Узнать неизменную кодировку живой текстуры без callback. */
+FVM_API FVM_Result fvm_graphics_texture_encoding(FVM_GraphicsDevice *device,
+    FVM_GraphicsHandle handle, FVM_GraphicsTextureEncoding *out);
+
+
 /* EN: Copy immutable texture layout for a live same-device texture token.
  * Caller initializes exact struct_size. No allocation, out unchanged on error.
  * RU: Скопировать разметку живой текстуры своего устройства. Точный
@@ -73,10 +100,12 @@ FVM_API FVM_Result fvm_graphics_texture_level(FVM_GraphicsDevice *device,
 /* EN: Copy an entire mip face from tightly packed RGBA bytes, with exactly
  * width*height*4 bytes; face/level are zero-based. No row padding, endian
  * conversion or partial updates. Source borrowed only during synchronous call.
+ * Logical DXT1/5 requires ATF, ordinary upload is unsupported.
  * Invalid input never reaches provider. Not a shader-sampleable GPU texture.
  * RU: Скопировать полный уровень грани из плотных RGBA-байтов, ровно
  * width*height*4; face/level от нуля. Без padding, изменения endian или
  * частичного обновления. Источник заимствован на синхронный вызов.
+ * Логический DXT1/5 требует ATF, обычная загрузка не поддержана.
  * Некорректный вход не достигает провайдера. Не GPU-текстура для шейдера. */
 FVM_API FVM_Result fvm_graphics_texture_upload(FVM_GraphicsDevice *device,
     FVM_GraphicsHandle handle, unsigned int face, unsigned int level, const void *rgba, size_t bytes);

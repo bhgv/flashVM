@@ -2,7 +2,7 @@
 
 [English](GRAPHICS_AGAL_TEXTURE.md) · [План AGAL](GRAPHICS_PROGRAM.ru.md) · [Сэмплер](GRAPHICS_SAMPLER.ru.md) · [AS3](AVM2_CONTEXT3D_SET_TEXTURE_AT.ru.md)
 
-Общий C-декодер допускает фрагментную команду `tex destination,coordinate,fsN` в том же неизменном плане AGAL1. Проверяет отдельный 64-битный операнд little endian: номер слота 16 бит (0–7), знаковый bias 8 бит в восьмых LOD, резервный байт ноль, тип 5 и резервные биты, формат, размерность, специальные флаги, wrap, mip, filter. Допущены RGBA8 (формат 0), 2D (размерность 0) или cube (1), специальные флаги ноль, clamp/repeat (куб только clamp), nearest/linear, mip none/nearest/linear. Другие размерности, сжатые/float/video форматы, специальные флаги, анизотропия, разный wrap по осям и вершинный tex не поддерживаются. Разные состояния одного слота отклоняются; bias отдельных команд может различаться. Разметка соответствует [руководству AGAL](https://help.adobe.com/en_US/as3/dev/as3_devguide.pdf) (Sampler field format) и [сдвигам полей ассемблера Adobe](https://github.com/Gamua/Starling-Framework/blob/master/starling/src/com/adobe/utils/AGALMiniAssembler.as). Некорректный формат или связывание varying сохраняет прежнюю пару.
+Общий C-декодер допускает фрагментную команду `tex destination,coordinate,fsN` в том же неизменном плане AGAL1. Проверяет отдельный 64-битный операнд little endian: номер слота 16 бит (0–7), знаковый bias 8 бит в восьмых LOD, резервный байт ноль, тип 5 и резервные биты, формат, размерность, специальные флаги, wrap, mip, filter. Допущены RGBA (формат 0), DXT1 (1), DXT5 (2), 2D (размерность 0) или cube (1), специальные флаги ноль, clamp/repeat (куб только clamp), nearest/linear, mip none/nearest/linear. Другие размерности, прочие сжатые/float/video форматы, специальные флаги, анизотропия, разный wrap по осям и вершинный tex не поддерживаются. Разные состояния одного слота отклоняются; bias отдельных команд может различаться. Разметка соответствует [руководству AGAL](https://help.adobe.com/en_US/as3/dev/as3_devguide.pdf) (Sampler field format) и [сдвигам полей ассемблера Adobe](https://github.com/Gamua/Starling-Framework/blob/master/starling/src/com/adobe/utils/AGALMiniAssembler.as). Некорректный формат или связывание varying сохраняет прежнюю пару.
 
 Источник координат — xy для 2D, xyz для куба после swizzle независимо от маски назначения; результат RGBA в [0,1]. Проверяются только используемые компоненты, неинициализированные временные или отсутствующие varying отклоняются. Автономный вызов CPU по-прежнему использует явный LOD **ноль плюс знаковый bias** (ограничение доступными уровнями), поскольку экранной геометрии нет. Индексная растеризация выбирает неявный LOD при включённых mip. Без mip — всегда уровень ноль.
 
@@ -26,7 +26,9 @@ GLSL 1.20 и ESSL 1.00 выдают sampler2D/samplerCube uniform fvm_fsN, вы�
 - [fvm_graphics_texture_get_bound](FVM_GRAPHICS_TEXTURE_GET_BOUND.ru.md)
 - [fvm_graphics_program_sampler](FVM_GRAPHICS_PROGRAM_SAMPLER.ru.md)
 
-[Нативные тесты](../tests/graphics_agal_texture_fixture.inc), [индексный квадрат](../tests/graphics_textured_draw_fixture.inc), [пиксельные эталоны LOD](../tests/graphics_lod_fixture.inc), [пример AS3](../examples/actionscript/swf13_stage3d_draw/README.ru.md). [Разовый цветовой RTT](GRAPHICS_RENDER_TEXTURE.ru.md) пишет в тот же формат. Постоянная цель AS3, D24S8 и CPU backbuffer/RTT MSAA поддержаны. Сжатый ATF, переопределение состояния сэмплера, GPU и историческое сравнение открыты.
+[Нативные тесты](../tests/graphics_agal_texture_fixture.inc), [индексный квадрат](../tests/graphics_textured_draw_fixture.inc), [пиксельные эталоны LOD](../tests/graphics_lod_fixture.inc), [пример AS3](../examples/actionscript/swf13_stage3d_draw/README.ru.md). [Разовый цветовой RTT](GRAPHICS_RENDER_TEXTURE.ru.md) пишет в обычную RGBA-текстуру. Постоянная цель AS3, D24S8 и CPU backbuffer/RTT MSAA поддержаны. Расширенный ATF, переопределение состояния сэмплера, GPU и историческое сравнение открыты.
+
+Формат fs обязан совпасть с логической кодировкой текстуры до любых изменений. GLSL и CPU используют развёрнутые RGBA8-данные. [fvm_graphics_program_sampler_encoding](FVM_GRAPHICS_PROGRAM_SAMPLER_ENCODING.ru.md).
 
 <!-- source-links:start -->
 ## Исходники / Source declarations
@@ -38,6 +40,7 @@ Source line links describe the current checkout, including in historical notes.
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
 | `fvm_graphics_program_sampler` | function | [include/flashvm/graphics_program.h:139](../include/flashvm/graphics_program.h#L139) |
+| `fvm_graphics_program_sampler_encoding` | function | [include/flashvm/graphics_program.h:148](../include/flashvm/graphics_program.h#L148) |
 | `fvm_graphics_texture_bind` | function | [include/flashvm/graphics_sampler.h:107](../include/flashvm/graphics_sampler.h#L107) |
 | `fvm_graphics_texture_get_bound` | function | [include/flashvm/graphics_sampler.h:113](../include/flashvm/graphics_sampler.h#L113) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |

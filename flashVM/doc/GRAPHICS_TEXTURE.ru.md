@@ -15,7 +15,7 @@ cube — шесть квадратных граней. Ноль уровней �
 без выравнивания строк; сначала грани, затем уровни. У прямоугольного mip
 обе стороны делятся на два, каждая не меньше единицы. Номера граней 0..5;
 гостевой адаптер использует эти номера; [ориентация эталонной выборки](GRAPHICS_SAMPLER.ru.md) определена. Нет неявной генерации mip,
-преобразования формата/альфы или распаковки ATF.
+неявного преобразования формата/альфы. Явная [загрузка ATF](GRAPHICS_ATF.ru.md) разворачивает BC1/BC3.
 
 Владелец вызывает create, info/level, upload, dispose. Токен текстуры
 недопустим для обычных buffer info/upload/dispose и прежнего пакета upload;
@@ -24,6 +24,8 @@ cube — шесть квадратных граней. Ноль уровней �
 
 - [fvm_graphics_texture_layout](FVM_GRAPHICS_TEXTURE_LAYOUT.ru.md)
 - [fvm_graphics_texture_create](FVM_GRAPHICS_TEXTURE_CREATE.ru.md)
+- [fvm_graphics_texture_create_encoded](FVM_GRAPHICS_TEXTURE_CREATE_ENCODED.ru.md)
+- [fvm_graphics_texture_encoding](FVM_GRAPHICS_TEXTURE_ENCODING.ru.md)
 - [fvm_graphics_texture_info](FVM_GRAPHICS_TEXTURE_INFO.ru.md)
 - [fvm_graphics_texture_level](FVM_GRAPHICS_TEXTURE_LEVEL.ru.md)
 - [fvm_graphics_texture_upload](FVM_GRAPHICS_TEXTURE_UPLOAD.ru.md)
@@ -33,9 +35,11 @@ cube — шесть квадратных граней. Ноль уровней �
 прямоугольную цепочку 4x2, все шесть граней cube 2x2, точные байты и откат,
 общий бюджет, старые и чужие токены, отказ пакета и внедрённый отказ
 независимого mock. [Гостевые текстуры AS3](AVM2_STAGE3D_TEXTURES.ru.md) используют это хранилище.
-[Нативная эталонная выборка](GRAPHICS_SAMPLER.ru.md) поддерживает нормированный RGBA8, фильтрацию, явный LOD и выбор грани. [AGAL tex](GRAPHICS_AGAL_TEXTURE.ru.md) использует выборку на CPU. Сжатые форматы и настоящие GPU-текстуры открыты.
+[Нативная эталонная выборка](GRAPHICS_SAMPLER.ru.md) поддерживает нормированный RGBA8, фильтрацию, явный LOD и выбор грани. [AGAL tex](GRAPHICS_AGAL_TEXTURE.ru.md) использует выборку на CPU. Физически сжатое хранилище и настоящие GPU-текстуры открыты.
 
 [Чтение mip](FVM_GRAPHICS_TEXTURE_READ.ru.md) и [вывод в mip](GRAPHICS_RENDER_TEXTURE.ru.md).
+
+Логические DXT1/DXT5 неизменны, используют тот же бюджет RGBA8, допускают только совпадающий ATF и чтение, но не обычный upload/RTT. Аппаратное хранение сжатых блоков открыто.
 
 <!-- source-links:start -->
 ## Исходники / Source declarations
@@ -47,9 +51,11 @@ Source line links describe the current checkout, including in historical notes.
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
 | `fvm_graphics_texture_create` | function | [include/flashvm/graphics_texture.h:52](../include/flashvm/graphics_texture.h#L52) |
-| `fvm_graphics_texture_dispose` | function | [include/flashvm/graphics_texture.h:99](../include/flashvm/graphics_texture.h#L99) |
-| `fvm_graphics_texture_info` | function | [include/flashvm/graphics_texture.h:61](../include/flashvm/graphics_texture.h#L61) |
-| `fvm_graphics_texture_layout` | function | [include/flashvm/graphics_texture.h:107](../include/flashvm/graphics_texture.h#L107) |
-| `fvm_graphics_texture_level` | function | [include/flashvm/graphics_texture.h:69](../include/flashvm/graphics_texture.h#L69) |
-| `fvm_graphics_texture_upload` | function | [include/flashvm/graphics_texture.h:81](../include/flashvm/graphics_texture.h#L81) |
+| `fvm_graphics_texture_create_encoded` | function | [include/flashvm/graphics_texture.h:73](../include/flashvm/graphics_texture.h#L73) |
+| `fvm_graphics_texture_dispose` | function | [include/flashvm/graphics_texture.h:128](../include/flashvm/graphics_texture.h#L128) |
+| `fvm_graphics_texture_encoding` | function | [include/flashvm/graphics_texture.h:80](../include/flashvm/graphics_texture.h#L80) |
+| `fvm_graphics_texture_info` | function | [include/flashvm/graphics_texture.h:88](../include/flashvm/graphics_texture.h#L88) |
+| `fvm_graphics_texture_layout` | function | [include/flashvm/graphics_texture.h:136](../include/flashvm/graphics_texture.h#L136) |
+| `fvm_graphics_texture_level` | function | [include/flashvm/graphics_texture.h:96](../include/flashvm/graphics_texture.h#L96) |
+| `fvm_graphics_texture_upload` | function | [include/flashvm/graphics_texture.h:110](../include/flashvm/graphics_texture.h#L110) |
 <!-- source-links:end -->

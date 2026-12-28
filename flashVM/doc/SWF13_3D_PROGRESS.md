@@ -4,6 +4,10 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2734 — R14/R15 · AGAL encodings and guest ATF upload
+
+[Contract](GRAPHICS_AGAL_TEXTURE.md) · [AS3 example](../examples/actionscript/swf13_stage3d_atf/README.md). Immutable RGBA/DXT1/DXT5 tokens, matching fs preflight, reject ordinary upload/RTT for encoded texture. Synchronous AS3 COMPRESSED legacy DXT1 ATF for 2D/cube, absolute offset, budget, preserve position/endian. Nine native C90 graphics regressions, exact pixels and rollback, three ASan/UBSan runs (LSan disabled), C++98 guest/runner syntax passed; ASC/CMake unavailable. COMPRESSED_ALPHA, async, other ATF and GPU remain open.
+
 ## 0.2733 — R14 · Native legacy raw ATF import
 
 [Contract](GRAPHICS_ATF.md) · [Example](../examples/embedding/graphics_atf/README.md). Bounded legacy ATF 3/5, DXT1 RGB/DXT5 RGBA, 2D/cube and mip prefixes, face order mapping, atomic upload with preserved tails and separate scratch cap. Independent raw blocks, color/alpha branches, truncation, invalid lengths, budget, rollback, context loss and example verified; strict C90/ASan/UBSan (LSan disabled). Extended ATF, JPEG XR/LZMA, PVRTC/ETC, AS3 and physical GPU remain open.

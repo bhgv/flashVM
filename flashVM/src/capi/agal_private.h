@@ -107,6 +107,7 @@ typedef struct AgalInstruction
  * RU: Одно статическое состояние fs; ноль граней — не используется. */
 typedef struct AgalSampler
 {
+    unsigned char encoding; /* RGBA/DXT1/DXT5 / Кодировка. */
     unsigned char faces;   /* 1 or 6 / 1 или 6. */
     unsigned char address; /* Clamp or repeat / Clamp или repeat. */
     unsigned char filter;  /* Nearest or linear / Фильтр. */

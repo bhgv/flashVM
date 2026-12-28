@@ -212,10 +212,10 @@ static int destination(const unsigned char *p, AgalInstruction *ins, unsigned in
 }
 
 
-/* EN: Decode the distinct 64-bit fs operand. RGBA8 baseline supports
+/* EN: Decode the distinct 64-bit fs operand. RGBA/DXT1/DXT5 baseline supports
  * 2D/cube, clamp/repeat, nearest/linear and three mip modes. Different state
  * for the same slot is rejected, but per-instruction signed bias may differ.
- * RU: Декодировать отдельный 64-битный fs. RGBA8: 2D/cube, clamp/repeat,
+ * RU: Декодировать отдельный 64-битный fs. RGBA/DXT1/DXT5: 2D/cube, clamp/repeat,
  * nearest/linear и три mip. Разные состояния одного слота не допускаются,
  * знаковый bias каждой команды может отличаться. */
 static FVM_Result sampler(const unsigned char *p, AgalPlan *plan, AgalInstruction *ins)
@@ -231,18 +231,19 @@ static FVM_Result sampler(const unsigned char *p, AgalPlan *plan, AgalInstructio
     {
         return FVM_INVALID_ARGUMENT;
     }
+    state.encoding = p[5] & AGAL_NIBBLE;
     state.faces = dim ? FVM_GRAPHICS_TEXTURE_CUBE : FVM_GRAPHICS_TEXTURE_2D;
     state.address = p[6] >> 4;
     state.mip = p[7] & AGAL_NIBBLE;
     state.filter = p[7] >> 4;
-    if (dim > 1U || (p[5] & AGAL_NIBBLE) || (p[6] & AGAL_NIBBLE) ||
+    if (dim > 1U || state.encoding > FVM_GRAPHICS_TEXTURE_DXT5 || (p[6] & AGAL_NIBBLE) ||
         state.address > FVM_GRAPHICS_TEXTURE_REPEAT || state.mip > FVM_GRAPHICS_MIP_LINEAR ||
         state.filter > FVM_GRAPHICS_TEXTURE_LINEAR || (dim && state.address))
     {
         return FVM_UNSUPPORTED;
     }
     old = plan->samplers + p[0];
-    if (old->faces && (old->faces != state.faces || old->address != state.address ||
+    if (old->faces && (old->faces != state.faces || old->encoding != state.encoding || old->address != state.address ||
         old->mip != state.mip || old->filter != state.filter))
     {
         return FVM_UNSUPPORTED;

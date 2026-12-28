@@ -16,7 +16,7 @@ Bytes are R,G,B,A in that order, one byte each, tightly packed with no row
 padding, face-major then mip-major. A rectangular mip halves both sides,
 clamped separately to one. Cube face numbers are 0..5; the guest adapter
 uses these numbers. No implicit mip generation, format or alpha conversion,
-or ATF decompression.
+or automatic ATF decompression. Explicit [ATF upload](GRAPHICS_ATF.md) expands BC1/BC3.
 
 The owner calls create, info/level, upload, dispose. Passing a texture token
 to an ordinary buffer info/upload/dispose or legacy upload batch is invalid;
@@ -25,6 +25,8 @@ Device loss/destruction releases every texture as well as geometry.
 
 - [fvm_graphics_texture_layout](FVM_GRAPHICS_TEXTURE_LAYOUT.md)
 - [fvm_graphics_texture_create](FVM_GRAPHICS_TEXTURE_CREATE.md)
+- [fvm_graphics_texture_create_encoded](FVM_GRAPHICS_TEXTURE_CREATE_ENCODED.md)
+- [fvm_graphics_texture_encoding](FVM_GRAPHICS_TEXTURE_ENCODING.md)
 - [fvm_graphics_texture_info](FVM_GRAPHICS_TEXTURE_INFO.md)
 - [fvm_graphics_texture_level](FVM_GRAPHICS_TEXTURE_LEVEL.md)
 - [fvm_graphics_texture_upload](FVM_GRAPHICS_TEXTURE_UPLOAD.md)
@@ -34,9 +36,11 @@ The independent C90 [test](../tests/graphics_texture_fixture.inc) checks a
 4x2 rectangular chain, all six 2x2 cube faces, exact bytes and rollback,
 shared budget, stale and cross-device tokens, batch type rejection, and an
 injected failure through an independent mock. [AS3 textures](AVM2_STAGE3D_TEXTURES.md) use this storage.
-[Native reference sampling](GRAPHICS_SAMPLER.md) now supports normalized RGBA8, filtering, explicit mip LOD and cube selection. [AGAL tex](GRAPHICS_AGAL_TEXTURE.md) uses it on CPU. Compressed formats and actual GPU textures remain open.
+[Native reference sampling](GRAPHICS_SAMPLER.md) now supports normalized RGBA8, filtering, explicit mip LOD and cube selection. [AGAL tex](GRAPHICS_AGAL_TEXTURE.md) uses it on CPU. Physical compressed and GPU textures remain open.
 
 [Read one mip](FVM_GRAPHICS_TEXTURE_READ.md) and [render into a mip](GRAPHICS_RENDER_TEXTURE.md).
+
+Logical DXT1/DXT5 is immutable, uses the same RGBA8 budget, allows matching ATF and reads but not ordinary upload/RTT. GPU compressed storage remains open.
 
 <!-- source-links:start -->
 ## Исходники / Source declarations
@@ -48,9 +52,11 @@ Source line links describe the current checkout, including in historical notes.
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
 | `fvm_graphics_texture_create` | function | [include/flashvm/graphics_texture.h:52](../include/flashvm/graphics_texture.h#L52) |
-| `fvm_graphics_texture_dispose` | function | [include/flashvm/graphics_texture.h:99](../include/flashvm/graphics_texture.h#L99) |
-| `fvm_graphics_texture_info` | function | [include/flashvm/graphics_texture.h:61](../include/flashvm/graphics_texture.h#L61) |
-| `fvm_graphics_texture_layout` | function | [include/flashvm/graphics_texture.h:107](../include/flashvm/graphics_texture.h#L107) |
-| `fvm_graphics_texture_level` | function | [include/flashvm/graphics_texture.h:69](../include/flashvm/graphics_texture.h#L69) |
-| `fvm_graphics_texture_upload` | function | [include/flashvm/graphics_texture.h:81](../include/flashvm/graphics_texture.h#L81) |
+| `fvm_graphics_texture_create_encoded` | function | [include/flashvm/graphics_texture.h:73](../include/flashvm/graphics_texture.h#L73) |
+| `fvm_graphics_texture_dispose` | function | [include/flashvm/graphics_texture.h:128](../include/flashvm/graphics_texture.h#L128) |
+| `fvm_graphics_texture_encoding` | function | [include/flashvm/graphics_texture.h:80](../include/flashvm/graphics_texture.h#L80) |
+| `fvm_graphics_texture_info` | function | [include/flashvm/graphics_texture.h:88](../include/flashvm/graphics_texture.h#L88) |
+| `fvm_graphics_texture_layout` | function | [include/flashvm/graphics_texture.h:136](../include/flashvm/graphics_texture.h#L136) |
+| `fvm_graphics_texture_level` | function | [include/flashvm/graphics_texture.h:96](../include/flashvm/graphics_texture.h#L96) |
+| `fvm_graphics_texture_upload` | function | [include/flashvm/graphics_texture.h:110](../include/flashvm/graphics_texture.h#L110) |
 <!-- source-links:end -->

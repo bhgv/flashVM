@@ -92,6 +92,7 @@ FVM_API FVM_Result fvm_graphics_device_set_render_texture_multisample(
     unsigned int samples, int with_depth)
 {
     FvmTextureTarget next;
+    FVM_GraphicsTextureEncoding encoding;
     FVM_GraphicsPipelineState previous;
     FVM_Result result = fvm_graphics_device_ready_surface(device);
     size_t p;
@@ -116,6 +117,15 @@ FVM_API FVM_Result fvm_graphics_device_set_render_texture_multisample(
     if (result != FVM_OK)
     {
         return result;
+    }
+    result = fvm_graphics_texture_encoding(device, texture, &encoding);
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    if (encoding != FVM_GRAPHICS_TEXTURE_RGBA)
+    {
+        return FVM_UNSUPPORTED;
     }
     next.texture = texture;
     next.face = face;

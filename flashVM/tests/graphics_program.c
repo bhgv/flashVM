@@ -438,5 +438,5 @@ static int vertex_invocation(void)
  * RU: Ненулевой код выхода при ошибке регрессии. */
 int main(void)
 {
-    return run() && bindings() && vertex_invocation() && textures() && indirect_constants() ? EXIT_SUCCESS : EXIT_FAILURE;
+    return run() && bindings() && vertex_invocation() && textures() && compressed_textures() && indirect_constants() ? EXIT_SUCCESS : EXIT_FAILURE;
 }

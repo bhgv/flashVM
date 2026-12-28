@@ -6,7 +6,7 @@
 ctx.setTextureAt(sampler:int, texture:TextureBase):void
 ```
 
-Select a live Texture or CubeTexture of the same current Context3D in fs0–fs7, or null to unbind (undefined coerces to null). Slot is coerced to int before borrowing resources; wrong slot raises RangeError, wrong type TypeError, disposed/foreign texture ArgumentError, unavailable context Error. Failure leaves previous binding. Selection does not validate the current shader or sample immediately. At draw, all referenced sampler slots must have matching dimension and provider read support.
+Select a live Texture or CubeTexture of the same current Context3D in fs0–fs7, or null to unbind (undefined coerces to null). Slot is coerced to int before borrowing resources; wrong slot raises RangeError, wrong type TypeError, disposed/foreign texture ArgumentError, unavailable context Error. Failure leaves previous binding. Selection does not validate the current shader or sample immediately. At draw, all referenced sampler slots must have matching dimension, logical encoding and provider read support.
 
 Context3D strongly roots each selected wrapper until replaced, unbound, explicitly disposed or context disposal. Native slots remain weak tokens. Texture disposal clears all its matching slots; collector finalization never traverses a managed owner. Explicit configureBackBuffer/program selection/reupload preserve slots. No asynchronous work, new texture allocation or framebuffer modification. Synchronous owner-thread; available in admitted SWF13 Stage3D profile. Both engines use [fvm_graphics_texture_bind](FVM_GRAPHICS_TEXTURE_BIND.md). Actual SWF execution with ASC requires the existing external test compiler; only the native path has been locally run.
 

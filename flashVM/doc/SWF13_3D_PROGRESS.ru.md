@@ -4,6 +4,10 @@
 
 [English](SWF13_3D_PROGRESS.md) · [Роадмап R01–R55](SWF13_3D_ROADMAP.ru.md)
 
+## 0.2734 — R14/R15 · Форматы AGAL и гостевая загрузка ATF
+
+[Договор](GRAPHICS_AGAL_TEXTURE.ru.md) · [Пример AS3](../examples/actionscript/swf13_stage3d_atf/README.ru.md). Неизменные RGBA/DXT1/DXT5-токены, проверка совпадения fs до вычисления, отказ обычного upload/RTT сжатой текстуры. Синхронная AS3 COMPRESSED загрузка старого DXT1 ATF для 2D/cube, абсолютное смещение, бюджет и сохранение position/endian. Девять нативных C90 графических регрессий, точные пиксели и откат, три ASan/UBSan (без LSan), синтаксис C++98 гостя и runner проверены; ASC/CMake отсутствуют. COMPRESSED_ALPHA, async, остальные ATF и GPU отдельно.
+
 ## 0.2733 — R14 · Нативный импорт старого raw ATF
 
 [Договор](GRAPHICS_ATF.ru.md) · [Пример](../examples/embedding/graphics_atf/README.ru.md). Ограниченный разбор старого ATF 3/5, DXT1 RGB/DXT5 RGBA, 2D/cube и mip-префикс, преобразование порядка граней, атомарная загрузка с сохранением хвоста и отдельным лимитом scratch. Проверены независимые raw-блоки, обе ветви цвета/альфы, усечения, неверные длины, бюджет, откат, потеря устройства и пример; строгий C90/ASan/UBSan (без LSan). Расширенный ATF, JPEG XR/LZMA, PVRTC/ETC, AS3 и физический GPU открыты.

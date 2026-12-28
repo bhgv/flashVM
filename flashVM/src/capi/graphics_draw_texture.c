@@ -44,6 +44,7 @@ static FVM_Result render_texture(FVM_GraphicsDevice *device,
     void *depth, size_t depth_bytes, FVM_GraphicsDrawWork work, void *work_state)
 {
     FVM_GraphicsTextureLevel span;
+    FVM_GraphicsTextureEncoding encoding;
     FvmDrawTarget target;
     FVM_Result result;
     if (!device)
@@ -59,6 +60,15 @@ static FVM_Result render_texture(FVM_GraphicsDevice *device,
     if (result != FVM_OK)
     {
         return result;
+    }
+    result = fvm_graphics_texture_encoding(device, texture, &encoding);
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    if (encoding != FVM_GRAPHICS_TEXTURE_RGBA)
+    {
+        return FVM_UNSUPPORTED;
     }
     if ((depth && depth_bytes != span.bytes) || (!depth && depth_bytes) ||
         (stencil && (!depth || !valid_stencil(stencil))))

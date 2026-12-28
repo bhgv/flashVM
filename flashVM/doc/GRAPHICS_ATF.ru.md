@@ -33,9 +33,7 @@ mip-хвост при необходимости, декодирует все у
 - [fvm_graphics_texture_upload_atf](FVM_GRAPHICS_TEXTURE_UPLOAD_ATF.ru.md) — атомарное декодирование и upload.
 - [Нативный тест](../tests/graphics_atf.c) — независимые блоки, режимы альфы, хвост mip, куб, ошибки и лимиты.
 
-Расширенные заголовки ATF, JPEG XR/LZMA, декодирование PVRTC/ETC, разреженный
-стриминг, историческое аппаратное семплирование, GPU-сжатое хранилище
-и AS3-привязка сжатых текстур остаются отдельными задачами.
+Логические DXT1/DXT5-текстуры требуют совпадающего формата ATF; обычная RGBA допускает конверсию обоих. [AS3 COMPRESSED](AVM2_TEXTURE_UPLOAD_COMPRESSED_TEXTURE_FROM_BYTE_ARRAY.ru.md) поддерживает синхронный DXT1. Расширенный ATF, JPEG XR/LZMA, PVRTC/ETC, разреженный стриминг, COMPRESSED_ALPHA, async, историческая приёмка и GPU-сжатое хранилище остаются открытыми.
 
 <!-- source-links:start -->
 ## Исходники / Source declarations

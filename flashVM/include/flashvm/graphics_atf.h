@@ -54,7 +54,7 @@ FVM_API FVM_Result fvm_graphics_atf_probe(const void *data, size_t available_byt
 
 
 /* EN: Decode legacy ATF prefix into a live same-device RGBA8 texture with
- * identical base dimensions and faces, and at least the encoded mip count.
+ * identical base dimensions and faces, and at least the encoded mip count. Logical DXT1/5 requires matching ATF.
  * Untouched mip tails are preserved, requiring provider read for partial
  * chains. max_scratch_bytes bounds a single temporary full texture copy
  * (fixed stack, input and retained storage excluded). One failure-atomic
@@ -62,7 +62,7 @@ FVM_API FVM_Result fvm_graphics_atf_probe(const void *data, size_t available_byt
  * dirty only on success. No GPU compression or streaming. Owner-thread only;
  * immutable input valid during call. No ownership transfer.
  * RU: Декодировать старый ATF в живую RGBA8 своего устройства с совпадающими
- * размерами и гранями, не меньшим числом mip. Хвост цепочки сохраняется,
+ * размерами и гранями, не меньшим числом mip. Логический DXT1/5 требует совпадающий ATF. Хвост цепочки сохраняется,
  * для неполной цепочки нужно чтение провайдера. max_scratch_bytes ограничивает
  * одну полную временную копию (без стека, входа и удерживаемого хранилища).
  * Одна атомарная загрузка публикует все подресурсы и помечает активную

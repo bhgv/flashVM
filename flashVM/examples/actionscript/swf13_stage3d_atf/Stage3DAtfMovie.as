@@ -1,0 +1,197 @@
+// Copyright (c) 2026 bhgv
+// EN: Source-built legacy ATF upload, format validation and indexed draw.
+// RU: Загрузка старого ATF, проверка формата и индексный вывод из исходника.
+package
+{
+    import flash.display.MovieClip;
+    import flash.display.Stage3D;
+    import flash.display3D.Context3D;
+    import flash.display3D.Context3DTextureFormat;
+    import flash.display3D.Context3DVertexBufferFormat;
+    import flash.display3D.VertexBuffer3D;
+    import flash.display3D.IndexBuffer3D;
+    import flash.display3D.Program3D;
+    import flash.display3D.textures.Texture;
+    import flash.display3D.textures.CubeTexture;
+    import flash.events.Event;
+    import flash.utils.ByteArray;
+    import flash.utils.Endian;
+
+    public final class Stage3DAtfMovie extends MovieClip
+    {
+        private var plane:Stage3D; // Stage owner / Плоскость Stage.
+
+        public function Stage3DAtfMovie()
+        {
+            super();
+            stop();
+            plane = stage.stage3Ds[0];
+            plane.addEventListener(Event.CONTEXT3D_CREATE, ready);
+            plane.requestContext3D();
+            trace("pending", plane.context3D == null);
+        }
+
+        // EN: Independent legacy ATF fixture at absolute offset 2.
+        // RU: Независимый старый ATF с абсолютным смещением 2.
+        private function atf(cube:Boolean):ByteArray
+        {
+            var bytes:ByteArray = new ByteArray();
+            bytes.endian = Endian.LITTLE_ENDIAN; // Offsets do not depend on endian / Смещение независимо от endian.
+            bytes.writeByte(99);
+            bytes.writeByte(98);
+            var faces:int = cube ? 6 : 1;
+            var header:Array = [65,84,70,0,0,4 + 17 * faces,cube ? 131 : 3,0,0,1];
+            for each (var b:uint in header)
+            {
+                bytes.writeByte(b);
+            }
+            // EN: Each face is one green BC1 block, alternative lengths zero.
+            // RU: Каждая грань — один зелёный BC1, альтернативные длины нулевые.
+            var block:Array = [0,0,8,224,7,0,0,0,0,0,0,0,0,0,0,0,0];
+            for (var face:int = 0; face < faces; face++)
+            {
+                for each (var v:uint in block)
+                {
+                    bytes.writeByte(v);
+                }
+            }
+            bytes.position = 1;
+            return bytes;
+        }
+
+        // EN: Write one explicit direct AGAL instruction (LE fields).
+        // RU: Записать одну явную прямую инструкцию AGAL (LE).
+        private function mov(bytes:ByteArray, destination:int, mask:int, source:int):void
+        {
+            bytes.writeUnsignedInt(0); // MOV / MOV.
+            bytes.writeShort(0); // Destination index / Индекс назначения.
+            bytes.writeByte(mask);
+            bytes.writeByte(destination);
+            bytes.writeShort(source);
+            bytes.writeByte(0); // No displacement / Без смещения.
+            bytes.writeByte(228); // xyzw / xyzw.
+            bytes.writeUnsignedInt(0); // va register bank and reserved bits / Банк va.
+            bytes.writeUnsignedInt(0);
+            bytes.writeUnsignedInt(0);
+        }
+
+        // EN: Vertex MOV op,va0 and MOV v0.xy,va1; fragment TEX oc,v0,fs0.
+        // RU: Vertex MOV op,va0 и MOV v0.xy,va1; fragment TEX oc,v0,fs0.
+        private function shader(fragment:Boolean, encoding:int):ByteArray
+        {
+            var bytes:ByteArray = new ByteArray();
+            bytes.endian = Endian.LITTLE_ENDIAN;
+            bytes.writeByte(160);
+            bytes.writeUnsignedInt(1);
+            bytes.writeByte(161);
+            bytes.writeByte(fragment ? 1 : 0);
+            if (!fragment)
+            {
+                mov(bytes,3,15,0);
+                mov(bytes,4,3,1);
+            }
+            else
+            {
+                bytes.writeUnsignedInt(40); // TEX / TEX.
+                bytes.writeShort(0);
+                bytes.writeByte(15);
+                bytes.writeByte(3);
+                bytes.writeShort(0); // v0 / v0.
+                bytes.writeByte(0);
+                bytes.writeByte(228);
+                bytes.writeUnsignedInt(4); // Varying bank / Банк varying.
+                bytes.writeUnsignedInt(0); // fs0, zero bias / fs0 без bias.
+                bytes.writeByte(5); // Sampler bank / Банк fs.
+                bytes.writeByte(encoding); // RGBA=0, DXT1=1 / Кодировка.
+                bytes.writeByte(0); // clamp, no special flags / Без флагов.
+                bytes.writeByte(0); // nearest, no mip / nearest без mip.
+            }
+            return bytes;
+        }
+
+        // EN: Exercise both texture classes, errors and actual indexed coverage.
+        // RU: Проверить оба класса текстур, ошибки и индексное покрытие.
+        private function ready(event:Event):void
+        {
+            var ctx:Context3D = plane.context3D;
+            ctx.configureBackBuffer(2,2,0,false);
+            var texture:Texture = ctx.createTexture(1,1,Context3DTextureFormat.COMPRESSED,false);
+            var cube:CubeTexture = ctx.createCubeTexture(1,Context3DTextureFormat.COMPRESSED,false);
+            var bytes:ByteArray = atf(false);
+            var cubebytes:ByteArray = atf(true);
+            texture.uploadCompressedTextureFromByteArray(bytes,2);
+            cube.uploadCompressedTextureFromByteArray(cubebytes,2,false);
+            var rejects:int = 0;
+            try
+            {
+                texture.uploadCompressedTextureFromByteArray(bytes,2,true);
+            }
+            catch (error:ArgumentError)
+            {
+                rejects++;
+            }
+            try
+            {
+                texture.uploadCompressedTextureFromByteArray(bytes,0);
+            }
+            catch (error:ArgumentError)
+            {
+                rejects++;
+            }
+            try
+            {
+                texture.uploadCompressedTextureFromByteArray(cubebytes,2);
+            }
+            catch (error:ArgumentError)
+            {
+                rejects++;
+            }
+            try
+            {
+                texture.uploadFromByteArray(bytes,2);
+            }
+            catch (error:ArgumentError)
+            {
+                rejects++;
+            }
+            try
+            {
+                ctx.setRenderToTexture(texture);
+            }
+            catch (error:ArgumentError)
+            {
+                rejects++;
+            }
+
+            var vb:VertexBuffer3D = ctx.createVertexBuffer(4,6);
+            var positions:Vector.<Number> = new Vector.<Number>();
+            positions.push(-1,1,0.5,1,0,0, 1,1,0.5,1,1,0, 1,-1,0.5,1,1,1, -1,-1,0.5,1,0,1);
+            vb.uploadFromVector(positions,0,4);
+            ctx.setVertexBufferAt(0,vb,0,Context3DVertexBufferFormat.FLOAT_4);
+            ctx.setVertexBufferAt(1,vb,4,Context3DVertexBufferFormat.FLOAT_2);
+            var ib:IndexBuffer3D = ctx.createIndexBuffer(6);
+            var indices:Vector.<uint> = new Vector.<uint>();
+            indices.push(0,1,2,0,2,3);
+            ib.uploadFromVector(indices,0,6);
+            var program:Program3D = ctx.createProgram();
+            program.upload(shader(false,0),shader(true,0));
+            ctx.setProgram(program);
+            ctx.setTextureAt(0,texture);
+            ctx.clear(0,0,1,1);
+            try
+            {
+                ctx.drawTriangles(ib);
+            }
+            catch (error:ArgumentError)
+            {
+                rejects++;
+            }
+            program.upload(shader(false,0),shader(true,1));
+            ctx.drawTriangles(ib);
+            ctx.present();
+            trace("atf",rejects,bytes.position,cubebytes.position,bytes.endian == Endian.LITTLE_ENDIAN);
+            cube.dispose();
+            texture.dispose();
+        }
+    }
+}

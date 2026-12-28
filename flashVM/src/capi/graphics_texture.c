@@ -138,11 +138,22 @@ FVM_API FVM_Result fvm_graphics_texture_create(FVM_GraphicsDevice *device,
     unsigned int width, unsigned int height, unsigned int faces, unsigned int levels,
     FVM_GraphicsHandle *out)
 {
+    return fvm_graphics_texture_create_encoded(device, width, height, faces, levels,
+        FVM_GRAPHICS_TEXTURE_RGBA, out);
+}
+
+
+/* EN/RU: Contract/Договор — graphics_texture.h. */
+FVM_API FVM_Result fvm_graphics_texture_create_encoded(FVM_GraphicsDevice *device,
+    unsigned int width, unsigned int height, unsigned int faces, unsigned int levels,
+    FVM_GraphicsTextureEncoding encoding, FVM_GraphicsHandle *out)
+{
     FVM_GraphicsTextureInfo info;
     FVM_GraphicsHandle handle;
     DeviceBuffer *entry;
     FVM_Result result;
-    if (!device || !out)
+    if (!device || !out || (encoding != FVM_GRAPHICS_TEXTURE_RGBA &&
+        encoding != FVM_GRAPHICS_TEXTURE_DXT1 && encoding != FVM_GRAPHICS_TEXTURE_DXT5))
     {
         return FVM_INVALID_ARGUMENT;
     }
@@ -163,7 +174,22 @@ FVM_API FVM_Result fvm_graphics_texture_create(FVM_GraphicsDevice *device,
         return FVM_ERROR;
     }
     entry->texture = info;
+    entry->encoding = encoding;
     *out = handle;
+    return FVM_OK;
+}
+
+
+/* EN/RU: Contract/Договор — graphics_texture.h. */
+FVM_API FVM_Result fvm_graphics_texture_encoding(FVM_GraphicsDevice *device,
+    FVM_GraphicsHandle handle, FVM_GraphicsTextureEncoding *out)
+{
+    const DeviceBuffer *entry = texture_entry(device, handle);
+    if (!entry || !out)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    *out = entry->encoding;
     return FVM_OK;
 }
 
@@ -206,6 +232,10 @@ FVM_API FVM_Result fvm_graphics_texture_upload(FVM_GraphicsDevice *device,
         bytes != span.bytes)
     {
         return FVM_INVALID_ARGUMENT;
+    }
+    if (entry->encoding != FVM_GRAPHICS_TEXTURE_RGBA)
+    {
+        return FVM_UNSUPPORTED;
     }
     result = device->backend.buffer_upload(device->state, entry->native, span.offset, rgba, bytes);
     if (result == FVM_OK && level == 0U && device->target.colors &&

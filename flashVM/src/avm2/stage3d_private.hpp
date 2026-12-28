@@ -119,6 +119,14 @@ FVM_Result stage3d_texture_handle(FVM_Context *context, Stage3DDeviceLease *leas
     const FVM_Value &value, FVM_GraphicsHandle &out);
 
 
+/* [GC:] EN: Validate a rooted ByteArray's absolute ATF prefix and charge
+ * synchronous decode/upload to work before calling the native codec.
+ * RU: Проверить абсолютный префикс ATF удерживаемого ByteArray и учесть
+ * sync декодирование/загрузку в work до вызова нативного кодека. */
+FVM_Result stage3d_upload_atf(FVM_Context *context, FVM_GraphicsDevice *device,
+    FVM_GraphicsHandle texture, const FVM_Value &source, size_t offset, FVM_ExecutionWorkScope &work);
+
+
 /* [GC:] EN: Select a rooted texture or return to back using common C scope.
  * RU: Выбрать удерживаемую текстуру или вернуть back через общий C API. */
 FVM_Result call_stage3d_target(FVM_Object &handle, const FVM_Value &name,

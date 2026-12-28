@@ -3,20 +3,10 @@
  * RU: Транзакционные пары AGAL в общей таблице ресурсов устройства.
  */
 #include "graphics_device_internal.h"
-#include "agal_private.h"
+#include "graphics_program_private.h"
 #include <float.h>
 #include <stdlib.h>
 #include <string.h>
-
-
-/* EN: Fixed retained logical storage; empty has no admitted pair.
- * RU: Фиксированное удерживаемое хранилище; пустое без принятой пары. */
-typedef struct GraphicsProgram
-{
-    int ready;              /* Uploaded linked pair / Загруженная связанная пара. */
-    AgalPlan vertex;        /* Immutable vertex IR / Неизменное IR вершины. */
-    AgalPlan fragment;      /* Immutable fragment IR / Неизменное IR фрагмента. */
-} GraphicsProgram;
 
 
 /* EN: Release the owner's complete program payload, no provider work.
@@ -29,7 +19,7 @@ static void release_program(void *payload)
 
 /* EN: Borrow only an active program entry of the same device.
  * RU: Заимствовать только живую запись программы своего устройства. */
-static DeviceBuffer *program_entry(FVM_GraphicsDevice *device, FVM_GraphicsHandle handle)
+DeviceBuffer *fvm_graphics_program_entry(FVM_GraphicsDevice *device, FVM_GraphicsHandle handle)
 {
     DeviceBuffer *entry = fvm_graphics_device_lookup(device, handle);
     return entry && entry->local_dispose == release_program && entry->local ? entry : NULL;
@@ -68,7 +58,7 @@ FVM_API FVM_Result fvm_graphics_program_upload(FVM_GraphicsDevice *device,
     FVM_GraphicsHandle handle, const void *vertex, size_t vertex_bytes,
     const void *fragment, size_t fragment_bytes)
 {
-    DeviceBuffer *entry = program_entry(device, handle);
+    DeviceBuffer *entry = fvm_graphics_program_entry(device, handle);
     GraphicsProgram *scratch;
     FVM_Result result;
     unsigned int i;
@@ -117,7 +107,7 @@ FVM_API FVM_Result fvm_graphics_program_run(FVM_GraphicsDevice *device,
     FVM_GraphicsHandle handle, FVM_GraphicsShaderStage stage,
     const FVM_GraphicsShaderInputs *inputs, FVM_GraphicsShaderOutputs *out)
 {
-    DeviceBuffer *entry = program_entry(device, handle);
+    DeviceBuffer *entry = fvm_graphics_program_entry(device, handle);
     const GraphicsProgram *program;
     if (!entry || !inputs || !out || inputs->struct_size != sizeof(*inputs) ||
         out->struct_size != sizeof(*out) ||
@@ -139,7 +129,7 @@ FVM_API FVM_Result fvm_graphics_program_run(FVM_GraphicsDevice *device,
 FVM_Result fvm_graphics_program_preflight_textures(FVM_GraphicsDevice *device,
     FVM_GraphicsHandle handle, unsigned long forbidden_texture, unsigned int *reads_per_fragment, unsigned int *helper_steps)
 {
-    const DeviceBuffer *entry = program_entry(device, handle);
+    const DeviceBuffer *entry = fvm_graphics_program_entry(device, handle);
     const GraphicsProgram *program;
     FVM_Result result;
     unsigned int reads = 0;
@@ -204,7 +194,7 @@ FVM_Result fvm_graphics_program_preflight_textures(FVM_GraphicsDevice *device,
 /* EN/RU: Contract/Договор — graphics_program.h. */
 FVM_API FVM_Result fvm_graphics_program_dispose(FVM_GraphicsDevice *device, FVM_GraphicsHandle handle)
 {
-    DeviceBuffer *entry = program_entry(device, handle);
+    DeviceBuffer *entry = fvm_graphics_program_entry(device, handle);
     if (!entry)
     {
         return FVM_INVALID_ARGUMENT;
@@ -215,46 +205,11 @@ FVM_API FVM_Result fvm_graphics_program_dispose(FVM_GraphicsDevice *device, FVM_
 
 
 /* EN/RU: Contract/Договор — graphics_program.h. */
-FVM_API FVM_Result fvm_graphics_program_sampler(FVM_GraphicsDevice *device,
-    FVM_GraphicsHandle handle, unsigned int slot, unsigned int *out_faces,
-    FVM_GraphicsSamplerState *out)
-{
-    const DeviceBuffer *entry = program_entry(device, handle);
-    const GraphicsProgram *program;
-    const AgalSampler *sampler;
-    FVM_GraphicsSamplerState state;
-    if (!entry || !out_faces || !out || out->struct_size != sizeof(*out) ||
-        slot >= FVM_GRAPHICS_TEXTURE_SLOTS)
-    {
-        return FVM_INVALID_ARGUMENT;
-    }
-    program = (const GraphicsProgram *)entry->local;
-    if (!program->ready)
-    {
-        return FVM_ERROR;
-    }
-    sampler = program->fragment.samplers + slot;
-    if (!sampler->faces)
-    {
-        return FVM_NOT_FOUND;
-    }
-    fvm_graphics_sampler_init(&state);
-    state.address_u = (FVM_GraphicsTextureAddress)sampler->address;
-    state.address_v = state.address_u;
-    state.mip = (FVM_GraphicsMipFilter)sampler->mip;
-    state.filter = (FVM_GraphicsTextureFilter)sampler->filter;
-    *out_faces = sampler->faces;
-    *out = state;
-    return FVM_OK;
-}
-
-
-/* EN/RU: Contract/Договор — graphics_program.h. */
 FVM_API FVM_Result fvm_graphics_program_glsl(FVM_GraphicsDevice *device,
     FVM_GraphicsHandle handle, FVM_GraphicsShaderStage stage, FVM_GraphicsShaderDialect dialect,
     char *text, size_t capacity, size_t *required)
 {
-    DeviceBuffer *entry = program_entry(device, handle);
+    DeviceBuffer *entry = fvm_graphics_program_entry(device, handle);
     const GraphicsProgram *program;
     const AgalPlan *plan;
     size_t bytes;
@@ -303,7 +258,7 @@ FVM_API FVM_Result fvm_graphics_program_bind(FVM_GraphicsDevice *device,
         device->bound_program = 0;
         return FVM_OK;
     }
-    entry = program_entry(device, handle);
+    entry = fvm_graphics_program_entry(device, handle);
     if (!entry || !((const GraphicsProgram *)entry->local)->ready)
     {
         return FVM_INVALID_ARGUMENT;
@@ -427,7 +382,7 @@ FVM_Result fvm_graphics_program_run_raster(FVM_GraphicsDevice *device,
     {
         return result;
     }
-    entry = program_entry(device, handle);
+    entry = fvm_graphics_program_entry(device, handle);
     if (!entry || !((const GraphicsProgram *)entry->local)->ready)
     {
         return FVM_ERROR;
@@ -462,7 +417,7 @@ FVM_API FVM_Result fvm_graphics_program_run_bound_vertex(FVM_GraphicsDevice *dev
     {
         return result;
     }
-    entry = program_entry(device, handle);
+    entry = fvm_graphics_program_entry(device, handle);
     if (!entry || !((const GraphicsProgram *)entry->local)->ready)
     {
         return FVM_ERROR;

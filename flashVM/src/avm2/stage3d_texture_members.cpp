@@ -1,0 +1,92 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Fixed texture method metadata and historical baseline format constants.
+ * RU: Метаданные методов текстур и исторические константы базового профиля.
+ */
+#include "stage3d_private.hpp"
+#include "abc_ids.h"
+#include "core_members.hpp"
+
+namespace fvm_avm2
+{
+
+/* EN/RU: Contract/Договор — stage3d_objects.hpp. */
+FVM_Result read_stage3d_texture_format(const FVM_Value &name, FVM_Value &out)
+{
+    if (core_name(name, "BGRA"))
+    {
+        return fvm_value_string(&out, "bgra");
+    }
+    if (core_name(name, "COMPRESSED"))
+    {
+        return fvm_value_string(&out, "compressed");
+    }
+    return FVM_NOT_FOUND;
+}
+
+
+/* EN/RU: Contract/Договор — stage3d_private.hpp. */
+size_t stage3d_texture_arity(GlobalNative id, const FVM_Value &name)
+{
+    if (id == NativeContext3D)
+    {
+        if (core_name(name, "setTextureAt"))
+        {
+            return 2;
+        }
+        if (core_name(name, "setRenderToTexture"))
+        {
+            return 4;
+        }
+        if (core_name(name, "setRenderToBackBuffer"))
+        {
+            return 0;
+        }
+        if (core_name(name, "createTexture"))
+        {
+            return 4;
+        }
+        if (core_name(name, "createCubeTexture"))
+        {
+            return 3;
+        }
+    }
+    if (id == NativeTexture || id == NativeCubeTexture || id == NativeTextureBase)
+    {
+        if (core_name(name, "dispose"))
+        {
+            return 0;
+        }
+        if (id != NativeTextureBase)
+        {
+            if (core_name(name, "uploadCompressedTextureFromByteArray"))
+            {
+                return 3;
+            }
+            if (core_name(name, "uploadFromBitmapData"))
+            {
+                return id == NativeCubeTexture ? 3 : 2;
+            }
+            if (core_name(name, "uploadFromByteArray"))
+            {
+                return id == NativeCubeTexture ? 4 : 3;
+            }
+        }
+    }
+    return FVM_AVM2_NO_METHOD;
+}
+
+
+/* EN/RU: Contract/Договор — stage3d_private.hpp. */
+size_t stage3d_texture_minimum(GlobalNative id, const FVM_Value &name)
+{
+    if (id == NativeContext3D && core_name(name, "setRenderToTexture"))
+    {
+        return 1;
+    }
+    const size_t maximum = stage3d_texture_arity(id, name);
+    return maximum == FVM_AVM2_NO_METHOD || id == NativeContext3D || maximum == 0 ?
+        maximum : maximum - 1U;
+}
+
+
+}

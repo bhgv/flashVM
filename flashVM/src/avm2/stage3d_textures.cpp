@@ -85,7 +85,16 @@ FVM_Result create(FVM_Object &context_handle, bool cube, fvm_detail::vector<FVM_
             return result;
         }
     }
-    if (!core_name(values[format_index], "bgra"))
+    FVM_GraphicsTextureEncoding encoding = FVM_GRAPHICS_TEXTURE_RGBA;
+    if (core_name(values[format_index], "compressed"))
+    {
+        if (values[format_index + 1U].boolean)
+        {
+            return context3d_result(context, FVM_UNSUPPORTED);
+        }
+        encoding = FVM_GRAPHICS_TEXTURE_DXT1;
+    }
+    else if (!core_name(values[format_index], "bgra"))
     {
         return context3d_result(context, FVM_UNSUPPORTED);
     }
@@ -127,7 +136,7 @@ FVM_Result create(FVM_Object &context_handle, bool cube, fvm_detail::vector<FVM_
     {
         return FVM_OUT_OF_MEMORY;
     }
-    result = fvm_graphics_texture_create(lease->device, w, h, faces, 0, &texture->handle);
+    result = fvm_graphics_texture_create_encoded(lease->device, w, h, faces, 0, encoding, &texture->handle);
     if (result != FVM_OK)
     {
         delete texture;
@@ -257,6 +266,37 @@ FVM_Result upload(FVM_Object &handle, bool cube, bool bytes,
 }
 
 
+/* [GC:] EN: Coerce offset/async before resolving resource. Only synchronous
+ * legacy opaque compressed ATF is admitted; no queued guest reference.
+ * RU: Преобразовать offset/async до разрешения ресурса. Допущен только
+ * синхронный старый непрозрачный ATF, без ссылки гостя в очереди. */
+FVM_Result upload_compressed(FVM_Object &handle, fvm_detail::vector<FVM_Value> &values,
+    FVM_ExecutionWorkScope &work)
+{
+    FVM_Context *context = handle.owner;
+    FVM_Result result = coerce(context, values[1], UIntType);
+    if (result == FVM_OK && values.size() == 3U)
+    {
+        result = coerce(context, values[2], BooleanType);
+    }
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    if (values.size() == 3U && values[2].boolean)
+    {
+        return context3d_result(context, FVM_UNSUPPORTED);
+    }
+    const TextureResource *texture = static_cast<const TextureResource *>(handle.resource);
+    if (!texture || !texture->lease->device)
+    {
+        return context3d_result(context, FVM_NOT_FOUND);
+    }
+    return stage3d_upload_atf(context, texture->lease->device, texture->handle,
+        values[0], static_cast<size_t>(values[1].number), work);
+}
+
+
 /* [GC:] EN: Coerce slot before resolving live owner and texture. Only a
  * successful native bind publishes a strong GC edge; null unbinds.
  * RU: Привести слот до разрешения живого владельца и текстуры. Сильная
@@ -355,82 +395,6 @@ FVM_Result stage3d_texture_handle(FVM_Context *context, Stage3DDeviceLease *leas
 }
 
 
-/* EN/RU: Contract/Договор — stage3d_objects.hpp. */
-FVM_Result read_stage3d_texture_format(const FVM_Value &name, FVM_Value &out)
-{
-    if (core_name(name, "BGRA"))
-    {
-        return fvm_value_string(&out, "bgra");
-    }
-    if (core_name(name, "COMPRESSED"))
-    {
-        return fvm_value_string(&out, "compressed");
-    }
-    return FVM_NOT_FOUND;
-}
-
-
-/* EN/RU: Contract/Договор — stage3d_private.hpp. */
-size_t stage3d_texture_arity(GlobalNative id, const FVM_Value &name)
-{
-    if (id == NativeContext3D)
-    {
-        if (core_name(name, "setTextureAt"))
-        {
-            return 2;
-        }
-        if (core_name(name, "setRenderToTexture"))
-        {
-            return 4;
-        }
-        if (core_name(name, "setRenderToBackBuffer"))
-        {
-            return 0;
-        }
-        if (core_name(name, "createTexture"))
-        {
-            return 4;
-        }
-        if (core_name(name, "createCubeTexture"))
-        {
-            return 3;
-        }
-    }
-    if (id == NativeTexture || id == NativeCubeTexture || id == NativeTextureBase)
-    {
-        if (core_name(name, "dispose"))
-        {
-            return 0;
-        }
-        if (id != NativeTextureBase)
-        {
-            if (core_name(name, "uploadFromBitmapData"))
-            {
-                return id == NativeCubeTexture ? 3 : 2;
-            }
-            if (core_name(name, "uploadFromByteArray"))
-            {
-                return id == NativeCubeTexture ? 4 : 3;
-            }
-        }
-    }
-    return FVM_AVM2_NO_METHOD;
-}
-
-
-/* EN/RU: Contract/Договор — stage3d_private.hpp. */
-size_t stage3d_texture_minimum(GlobalNative id, const FVM_Value &name)
-{
-    if (id == NativeContext3D && core_name(name, "setRenderToTexture"))
-    {
-        return 1;
-    }
-    const size_t maximum = stage3d_texture_arity(id, name);
-    return maximum == FVM_AVM2_NO_METHOD || id == NativeContext3D || maximum == 0 ?
-        maximum : maximum - 1U;
-}
-
-
 /* [GC:] EN/RU: Contract/Договор — stage3d_private.hpp. */
 FVM_Result call_stage3d_texture(FVM_Object &handle, GlobalNative id, const FVM_Value &name,
     fvm_detail::vector<FVM_Value> &values, FVM_Value &out, FVM_ExecutionWorkScope &work)
@@ -451,6 +415,10 @@ FVM_Result call_stage3d_texture(FVM_Object &handle, GlobalNative id, const FVM_V
     {
         dispose_texture(handle);
         return FVM_OK;
+    }
+    if (core_name(name, "uploadCompressedTextureFromByteArray"))
+    {
+        return upload_compressed(handle, values, work);
     }
     return upload(handle, id == NativeCubeTexture, core_name(name, "uploadFromByteArray"), values, work);
 }
