@@ -121,14 +121,21 @@ package desktop {
         }
 
 
-        // EN: Render the selected frame or object with its current row selection.
-        // RU: Показать выбранный кадр или объект вместе с текущей строкой.
-        public function render(frame:Number, pinnedFirst:Boolean = false):String {
+        // EN: Select a copied stack frame for Watch commands and reset the trail when it changes.
+        // RU: Выбрать копию кадра для команд Watch и сбросить путь при смене кадра.
+        private function selectFrame(frame:Number):void {
             if (this.frame != frame) {
                 this.frame = frame;
                 this.trail = [["f" + frame, 0, "Watch   #" + frame]];
                 this.note = "";
             }
+        }
+
+
+        // EN: Render the selected frame or object with its current row selection.
+        // RU: Показать выбранный кадр или объект вместе с текущей строкой.
+        public function render(frame:Number, pinnedFirst:Boolean = false):String {
+            this.selectFrame(frame);
             var trail:* = this.trail;
             var focus:* = trail[trail.length - 1];
             var fields:* = this.fields;
@@ -245,11 +252,15 @@ package desktop {
         }
 
 
-        // EN: Hand the canvas only names, scalar copies and identities from this retained snapshot.
-        // RU: Передать на холст только имена, значения и номера объектов из текущей копии.
+        // EN: Refresh the selected frame's expressions and hand the canvas only copied values.
+        // RU: Обновить выражения выбранного кадра и передать на холст только копии значений.
         public function display(canvas:*, frame:Number, russian:Boolean, stopped:Boolean, writable:Boolean):void {
             var memory:* = this.memory;
             var sourcePins:* = this.sourcePins;
+            if (stopped) {
+                this.selectFrame(frame);
+                memory.summary(frame, this.fields, true);
+            }
             var pins:* = memory.displays(frame, this.fields);
             canvas.show(frame, pins.concat(sourcePins.displays(stopped ? this.sourceUnit : 0, this.fields, memory, this.token, russian),
                 memory.formulaDisplays(frame)), this.cardSnapshot(frame), russian,

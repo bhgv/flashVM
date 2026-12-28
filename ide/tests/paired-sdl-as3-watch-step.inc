@@ -90,7 +90,7 @@ static void advance_watch_step(SDL_Renderer *renderer)
         next = "click the guest to enter the nested call";
         break;
     case 4:
-        if (!stop || stop == before_step || pixel(renderer, 645, 470) != 0x233d48)
+        if (!stop || stop == before_step || pixel(renderer, 645, 470) != 0x243b52)
         {
             return;
         }
@@ -479,11 +479,11 @@ static void advance_watch_step(SDL_Renderer *renderer)
         {
             return;
         }
-        click(775, 82);
+        chord(SDLK_F5, SDL_SCANCODE_F5, KMOD_SHIFT);
         next = "close the resumed movie";
         break;
     case 19:
-        if (pixel(renderer, 267, 40) != 0xfff3cf || pixel(renderer, 710, 80) == 0x335144)
+        if (pixel(renderer, 267, 40) != 0xfff3cf || pixel(renderer, 227, 140) == 0xc85825)
         {
             return;
         }
