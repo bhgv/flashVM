@@ -37,6 +37,8 @@ now converts an authored FWS13 to ZWS13 without promoting its version. Stage3D, 
 bytecode/library APIs and platform coverage remain separate work. The previous FWS/CWS paths are unchanged
 apart from the additional admitted container version.
 
+Since v0.2754 the same decoder admits the [bounded SWF14–17 subset](SWF17_SUBSET.md) without relaxing validation; the linker preserves those versions too.
+
 ## Independent no-end-marker fixture
 
 The [test encoder](../tests/fixtures/avm2/swf13/markerless_encoder.c) uses

@@ -4,6 +4,10 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2754 — R22/R23 · SWF14–17 admission
+
+[Contract and tests](SWF17_SUBSET.md). 1782 mixed domain/profile cases and 23 real linker files in both engines; unchanged ABC 46.16/tag restrictions and rejection rollback. Linker 0.3.36. Complete catalogues, compiler service and IDE remain open.
+
 ## 0.2753 — ModelIO · Static GLB hierarchies
 
 [Contract](../../common/modelio/doc/modelio_gltf_decode_scene.md) · [Test](../../common/modelio/tests/gltf_scene_test.c) · [Example](../../common/modelio/examples/gltf_scene/README.md). Explicit/default scene selection, iterative BFS tested to 2048 levels, mesh/camera references, TRS/affine local and world matrices, overflow checks, exact cap and rollback, locale independence. 16 strict C99 tests and eight examples, five ASan/UBSan (LSan disabled), public C90/C++98 header. Full scene assembly, materials, textures, skins, animation and guest bindings remain open.

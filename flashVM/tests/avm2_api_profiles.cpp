@@ -80,7 +80,7 @@ static bool catalog_equivalent()
         FVM_AVM2_API_FP10_0, FVM_AVM2_API_FP10_1, FVM_AVM2_API_FP10_2,
         FVM_AVM2_API_FP10_3, FVM_AVM2_API_FP11_0};
     unsigned int cases = 0;
-    for (unsigned int version = 1; version <= 14; ++version)
+    for (unsigned int version = 1; version <= 13; ++version)
     {
         for (size_t i = 0; i < sizeof(profiles) / sizeof(profiles[0]); ++i)
         {
@@ -172,7 +172,7 @@ bool run(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes &film,
         if (ok)
         {
             Bytes future = film;
-            future[3] = 14;
+            future[3] = 18;
             FVM_Object *current = 0;
             ok = fvm_load_memory(context, &future[0], future.size()) == FVM_UNSUPPORTED &&
                 fvm_swf_root(context, &current) == FVM_OK && current == output.root;

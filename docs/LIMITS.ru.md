@@ -13,6 +13,7 @@
 
 | Дата | Изменение | Основание и проверка |
 | --- | --- | --- |
+| 2026-12-28 | [SWF14–17](../flashVM/doc/SWF17_SUBSET.ru.md): только уже проверенные теги и ABC 46.16, AS3 обязателен. ZWS от 13. | SWF18+, AVM1 в 14–17, неизвестные теги/новый ABC отклоняются; старый корень сохраняется. |
 | 2026-12-28 | Статическая сцена GLB: два scratch массива size_t по общему числу узлов, точный массив достижимых узлов в max_bytes вместе с парсером; quaternion abs(norm²−1) ≤ 0,0001; конечный binary32, токен до 80 байт, степень до 400 по модулю. | LIMIT для бюджета; MALFORMED для числа/связи/переполнения; только доверенный хост. [Тест](../common/modelio/tests/gltf_scene_test.c). |
 | 2026-12-28 | ATF: first_level с нуля, размеры базы равны mip, все грани, число уровней не больше остатка. Полное покрытие — ноль scratch, иначе max_scratch_bytes не меньше полных RGBA-байтов цели. | INVALID_ARGUMENT для неверного диапазона, OUT_OF_MEMORY для лимита, UNSUPPORTED без чтения; [тест](../flashVM/tests/graphics_atf_image_fixture.inc). |
 | 2026-12-28 | PLY атрибуты грани: одна полная конечная нормаль float32/64, uchar RGB и необязательная uchar alpha; максимум 9 полей (два списка и семь скаляров). Лимит хранения включает увеличенный face_count*sizeof(modelio_ply_face). [Схема](../common/modelio/src/ply_header.c) | MALFORMED или UNSUPPORTED при неверной группе/дубликате/типе, неконечных или неверных значениях; LIMIT при лимите байтов. [Тест](../common/modelio/tests/ply_face_attributes_test.c). Пересборка ABI. |

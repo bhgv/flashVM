@@ -19,7 +19,11 @@ typedef enum FVM_AVM2ApiProfile
     FVM_AVM2_API_FP10_1 = 1001,
     FVM_AVM2_API_FP10_2 = 1002,
     FVM_AVM2_API_FP10_3 = 1003,
-    FVM_AVM2_API_FP11_0 = 1100
+    FVM_AVM2_API_FP11_0 = 1100,
+    FVM_AVM2_API_FP11_1 = 1101,  /* SWF14 ceiling / Предел SWF14. */
+    FVM_AVM2_API_FP11_2 = 1102,  /* SWF15 ceiling / Предел SWF15. */
+    FVM_AVM2_API_FP11_3 = 1103,  /* SWF16 ceiling / Предел SWF16. */
+    FVM_AVM2_API_FP11_4 = 1104   /* SWF17 ceiling / Предел SWF17. */
 } FVM_AVM2ApiProfile;
 
 /* EN: Set the requested native-name profile on the owning thread before a

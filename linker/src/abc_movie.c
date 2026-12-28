@@ -69,9 +69,9 @@ int swl_abc_tags(Buffer *movie, const SwlAbcBlock *blocks, size_t count,
 int swl_validate_abc_target(unsigned swf_version, SwlAbcEncoding encoding,
     char *error, size_t capacity)
 {
-    if (swf_version < 9 || swf_version > 13 ||
+    if (swf_version < SWL_ABC_MIN_VERSION || swf_version > SWL_ABC_MAX_VERSION ||
         (encoding != SWL_ABC_FWS && encoding != SWL_ABC_CWS && encoding != SWL_ABC_ZWS) ||
-        (encoding == SWL_ABC_ZWS && swf_version != 13))
+        (encoding == SWL_ABC_ZWS && swf_version < SWL_ZWS_MIN_VERSION))
     {
         return swl_fail(error, capacity, swf_version == 9 ? "invalid SWF 9 link options" : "invalid ABC movie target or options");
     }

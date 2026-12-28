@@ -10,6 +10,7 @@ typedef struct
 {
     unsigned calls;
     int refuse;
+    unsigned version;
 } WriterState;
 
 static uint32_t length(const unsigned char *p)
@@ -22,7 +23,7 @@ static int write_movie(void *user, const unsigned char *data, size_t size)
 {
     WriterState *state = (WriterState *)user;
     ++state->calls;
-    return !state->refuse && size >= 22 && !memcmp(data, "ZWS\015", 4) &&
+    return !state->refuse && size >= 22 && !memcmp(data, "ZWS", 3) && data[3] == state->version &&
         length(data + 4) == 16 && length(data + 8) == size - 17 &&
         length(data + 13) <= 1024U * 1024U;
 }
@@ -33,7 +34,7 @@ int main(void)
 {
     unsigned char fws[16] = {'F', 'W', 'S', 13, 16, 0, 0, 0, 8, 0, 0, 12, 1, 0, 0, 0};
     unsigned char original[16];
-    WriterState state = {0, 0};
+    WriterState state = {0, 0, 13};
     char error[128];
     memcpy(original, fws, sizeof(fws));
     if (!swl_zws_available())
@@ -44,7 +45,15 @@ int main(void)
     }
     CHECK(swl_encode_zws(fws, sizeof(fws), write_movie, &state, error, sizeof(error)));
     CHECK(state.calls == 1 && !memcmp(fws, original, sizeof(fws)));
+    for (unsigned version = 14; version <= 17; ++version)
+    {
+        fws[3] = (unsigned char)version;
+        state.version = version;
+        CHECK(swl_encode_zws(fws, sizeof(fws), write_movie, &state, error, sizeof(error)));
+        CHECK(fws[3] == version);
+    }
     state.calls = 0;
+    state.version = 13;
     CHECK(!swl_encode_zws(NULL, sizeof(fws), write_movie, &state, error, sizeof(error)));
     CHECK(!swl_encode_zws(fws, sizeof(fws), NULL, &state, error, sizeof(error)));
     CHECK(!swl_encode_zws(fws, 8, write_movie, &state, error, sizeof(error)));
@@ -55,7 +64,7 @@ int main(void)
     fws[0] = 'F';
     fws[3] = 12;
     CHECK(!swl_encode_zws(fws, sizeof(fws), write_movie, &state, error, sizeof(error)));
-    fws[3] = 14;
+    fws[3] = 18;
     CHECK(!swl_encode_zws(fws, sizeof(fws), write_movie, &state, error, sizeof(error)));
     CHECK(state.calls == 0 && error[0]);
     fws[3] = 13;

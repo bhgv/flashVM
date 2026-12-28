@@ -13,6 +13,7 @@ chunk and viewport sizes.
 
 | Date | Change | Basis and verification |
 | --- | --- | --- |
+| 2026-12-28 | [SWF14–17](../flashVM/doc/SWF17_SUBSET.md): existing verified tags and ABC 46.16 only, AS3 required. ZWS starts at 13. | SWF18+, AVM1 in 14–17, unknown tags/new ABC rejected; prior root retained. |
 | 2026-12-28 | GLB static scene: two size_t scratch arrays over all nodes, exact reachable array within max_bytes including parser; quaternion abs(norm²−1) ≤ 0.0001; finite binary32, transform token ≤80 bytes and absolute exponent ≤400. | LIMIT for budget; MALFORMED for numeric/link/overflow; trusted host only. [Test](../common/modelio/tests/gltf_scene_test.c). |
 | 2026-12-28 | ATF: zero-based first_level, matching mip dimensions/all faces, levels within destination remainder. Full coverage zero scratch, otherwise max_scratch_bytes >= full destination RGBA bytes. | INVALID_ARGUMENT for range, OUT_OF_MEMORY for cap, UNSUPPORTED without read; [test](../flashVM/tests/graphics_atf_image_fixture.inc). |
 | 2026-12-28 | PLY face attributes: one complete finite float32/64 normal, uchar RGB and optional uchar alpha; 9 fields maximum (two lists + seven scalars). Retained cap includes expanded face_count*sizeof(modelio_ply_face). [Schema](../common/modelio/src/ply_header.c) | MALFORMED or UNSUPPORTED for invalid group/duplicate/type, nonfinite or bad value; LIMIT for byte cap. [Test](../common/modelio/tests/ply_face_attributes_test.c). Rebuild ABI. |

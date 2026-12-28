@@ -1,6 +1,6 @@
 /* Copyright (c) 2026 bhgv
- * EN: Emit bounded SWF13 ZWS from an existing, counted FWS13 container.
- * RU: Выдать ограниченный ZWS SWF13 из существующего контейнера FWS13.
+ * EN: Emit bounded SWF13..17 ZWS from an existing, counted FWS container.
+ * RU: Выдать ограниченный ZWS SWF13..17 из существующего контейнера FWS.
  */
 #include "internal.h"
 /* EN: Detached builds without the extra SDK retain the old linker functions.
@@ -80,14 +80,15 @@ int swl_encode_zws(const void *fws, size_t size, SwlWriter writer, void *user,
     size_t limit;
     SRes status;
     int ok;
-    /* EN: Convert only the current SWF13 wire format; don't promote earlier
+    /* EN: Convert only admitted SWF13..17 wire headers; don't promote earlier
      * SWF/ABC or claim validation of the authored tag stream.
-     * RU: Преобразуется только контейнер SWF13, без повышения версии
+     * RU: Преобразуются только контейнеры SWF13..17, без повышения версии
      * SWF/ABC и без обещания валидации содержимого тегов. */
     if (!source || !writer || size <= 8 || size > SWL_ZWS_MAX_BYTES ||
-        memcmp(source, "FWS\015", 4) || swl_u32(source + 4) != size)
+        (memcmp(source, "FWS", 3) || source[3] < SWL_ZWS_MIN_VERSION ||
+            source[3] > SWL_ABC_MAX_VERSION) || swl_u32(source + 4) != size)
     {
-        return swl_fail(error, capacity, "Expected counted FWS version 13 (up to 64 MiB)");
+        return swl_fail(error, capacity, "Expected counted FWS version 13..17 (up to 64 MiB)");
     }
     /* EN: Allow modest expansion but bound the whole compressed container.
      * RU: Допустить некоторое увеличение, но ограничить весь контейнер. */

@@ -83,7 +83,7 @@ static int link_abc(int argc, char **argv)
             {
                 version = 9;
             }
-            else if (strlen(value) == 2 && value[0] == '1' && value[1] >= '0' && value[1] <= '3')
+            else if (strlen(value) == 2 && value[0] == '1' && value[1] >= '0' && value[1] <= '7')
             {
                 version = 10U + (unsigned)(value[1] - '0');
             }
@@ -137,7 +137,7 @@ static int link_abc(int argc, char **argv)
             return 2;
         }
     }
-    if ((encoding == SWL_ABC_ZWS && version != 13) || (scene && (seen_size || seen_fps)))
+    if ((encoding == SWL_ABC_ZWS && version < SWL_ZWS_MIN_VERSION) || (scene && (seen_size || seen_fps)))
     {
         return 2;
     }
@@ -175,8 +175,8 @@ static int link_abc(int argc, char **argv)
 }
 
 
-/* EN: Compress a ready SWF13 without changing its tags or version.
- * RU: Сжать готовый SWF13 без изменения версии и тегов. */
+/* EN: Compress a ready SWF13..17 without changing its tags or version.
+ * RU: Сжать готовый SWF13..17 без изменения версии и тегов. */
 static int encode_zws(const char *output, const char *input)
 {
     size_t size = 0;
@@ -357,14 +357,14 @@ int main(int argc, char **argv)
     char error[256] = "read/allocation failure";
     if (argc == 2 && !strcmp(argv[1], "--version"))
     {
-        puts("swl 0.3.34 (SWO1/SWA1 to SWF 8, ABC to SWF 9..13, FWS13 to ZWS13)");
+        puts("swl 0.3.36 (SWO1/SWA1 to SWF 8, ABC to SWF 9..17, FWS13..17 to ZWS)");
         return 0;
     }
     if (argc == 2 && !strcmp(argv[1], "--help"))
     {
         puts("usage: swl link OUTPUT.swf [--extensions] [--uncompressed] INPUT.swo|INPUT.swa ...\n"
              "       swl archive OUTPUT.swa INPUT.swo ...\n"
-             "       swl abc OUTPUT.swf INPUT.abc [--swf-version 9|10|11|12|13] [--uncompressed|--zws]\n"
+             "       swl abc OUTPUT.swf INPUT.abc [--swf-version 9|10|11|12|13|14|15|16|17] [--uncompressed|--zws]\n"
              "               [--document-class NAME] [--scene PLAN.swlp | [--size WIDTH HEIGHT] [--fps RATE]]\n"
              "       swl inspect INPUT.swo|INPUT.swa\n"
              "       swl zws OUTPUT.swf INPUT.fws\n"

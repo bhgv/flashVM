@@ -101,7 +101,7 @@ def verify_packager(tool, runner, abc, document, directory, scene=None):
     huge = directory / "linked-huge.swf"
     huge.write_bytes(replace(compressed, 4, struct.pack("<I", 0x7fffffff)))
     future = directory / "linked-future.swf"
-    future.write_bytes(replace(compressed, 3, b"\x0e"))
+    future.write_bytes(replace(compressed, 3, b"\x12"))
     subprocess.run([str(runner)] + runner_options + ["3", "1"] + [str(path) for path in images] +
                    [str(malformed), str(huge), str(future)], check=True, timeout=90)
     if scene:
@@ -196,7 +196,7 @@ def main():
             huge = directory / "huge.swf"
             huge.write_bytes(replace(compressed, 4, struct.pack("<I", 0x7fffffff)))
             future = directory / "future.swf"
-            future.write_bytes(replace(compressed, 3, b"\x0e"))
+            future.write_bytes(replace(compressed, 3, b"\x12"))
             subprocess.run([str(args.runner), str(len(valid)), str(len(invalid))] +
                            paths + [str(huge), str(future)], check=True, timeout=90)
             print("PASS independent SWF13 ZWS ASC optimize=%s" % optimized, flush=True)

@@ -163,7 +163,8 @@ FVM_Result inspect_fws(const unsigned char *p, size_t size, FVM_SWFInfo *info, F
             /* EN: The AVM2 profile has its own admission boundary; do not require a Shape4
              * winding flag in an otherwise valid AVM2 movie.
              * RU: У AVM2 отдельная граница допуска; обычному фильму AVM2 не нужен флаг Shape4. */
-            if (parsed.version > FVM_SWF_AVM1_PLAYBACK_MAX_VERSION && !has_winding &&
+            if (parsed.version > FVM_SWF_AVM1_PLAYBACK_MAX_VERSION &&
+                (!has_winding || parsed.version > FVM_SWF_VERSION_13) &&
                 !(avm2 && avm2->enabled))
             {
                 return FVM_UNSUPPORTED;

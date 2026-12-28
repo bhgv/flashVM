@@ -9,13 +9,16 @@
 #include "flashvm/gc.h"
 #include "../src/avm2/builtin_version.hpp"
 #include <cstdio>
+#include <cstring>
+#include <fstream>
+#include <iterator>
 
 namespace
 {
 using namespace avm2_test;
 
-/* EN: One verified initializer, identical bytecode in all five container versions.
- * RU: Один проверенный инициализатор, одинаковый байткод для пяти версий. */
+/* EN: One verified initializer, identical bytecode in all nine container versions.
+ * RU: Один проверенный инициализатор, одинаковый байткод для девяти версий. */
 Bytes image(unsigned char version)
 {
     const unsigned char code[] = {
@@ -37,12 +40,21 @@ const FVM_AVM2Movie *plan(FVM_Object *clip)
 /* EN: Independent expected matrix, indexed by requested profile and SWF.
  * RU: Независимая матрица ожидаемых уровней, по профилю и версии SWF. */
 const FVM_AVM2ApiProfile profiles[] = {FVM_AVM2_API_AUTO, FVM_AVM2_API_FP9,
-    FVM_AVM2_API_FP10_0, FVM_AVM2_API_FP10_1, FVM_AVM2_API_FP10_2, FVM_AVM2_API_FP10_3, FVM_AVM2_API_FP11_0};
-const unsigned int expected[7][5] = {
-    {900, 1000, 1002, 1003, 1100}, {900, 900, 900, 900, 900},
-    {900, 1000, 1000, 1000, 1000}, {900, 1001, 1001, 1001, 1001},
-    {900, 1001, 1002, 1002, 1002}, {900, 1001, 1002, 1003, 1003},
-    {900, 1001, 1002, 1003, 1100}
+    FVM_AVM2_API_FP10_0, FVM_AVM2_API_FP10_1, FVM_AVM2_API_FP10_2, FVM_AVM2_API_FP10_3,
+    FVM_AVM2_API_FP11_0, FVM_AVM2_API_FP11_1, FVM_AVM2_API_FP11_2,
+    FVM_AVM2_API_FP11_3, FVM_AVM2_API_FP11_4};
+const unsigned int expected[11][9] = {
+    {900,1000,1002,1003,1100,1101,1102,1103,1104},
+    {900,900,900,900,900,900,900,900,900},
+    {900,1000,1000,1000,1000,1000,1000,1000,1000},
+    {900,1001,1001,1001,1001,1001,1001,1001,1001},
+    {900,1001,1002,1002,1002,1002,1002,1002,1002},
+    {900,1001,1002,1003,1003,1003,1003,1003,1003},
+    {900,1001,1002,1003,1100,1100,1100,1100,1100},
+    {900,1001,1002,1003,1100,1101,1101,1101,1101},
+    {900,1001,1002,1003,1100,1101,1102,1102,1102},
+    {900,1001,1002,1003,1100,1101,1102,1103,1103},
+    {900,1001,1002,1003,1100,1101,1102,1103,1104}
 };
 
 
@@ -52,8 +64,8 @@ const unsigned int expected[7][5] = {
  * Ни одна ошибка не должна подменять активный фильм или домен. */
 bool rejection(FVM_Context *context, FVM_Object *root)
 {
-    const Bytes future = image(14);
-    Bytes legacy = image(12);
+    const Bytes future = image(18);
+    Bytes legacy = image(17);
     legacy.resize(14);
     const unsigned char attributes[] = {0, 0, 0, 0};
     tag(legacy, 69, attributes, sizeof(attributes));
@@ -61,10 +73,30 @@ bool rejection(FVM_Context *context, FVM_Object *root)
     tag(legacy, 0);
     legacy[4] = static_cast<unsigned char>(legacy.size());
     legacy[5] = legacy[6] = legacy[7] = 0;
+    Bytes malformed = image(17);
+    malformed.pop_back(); // Counted body truncated / Усечённое тело.
+    Bytes unsupported = image(17);
+    unsupported.resize(unsupported.size()-2);
+    tag(unsupported, 1022);
+    tag(unsupported, 0);
+    unsupported[4] = static_cast<unsigned char>(unsupported.size());
+    Bytes new_abc = image(17);
+    // Find the ABC version signature uniquely in this small fixture / Версия ABC.
+    for (size_t i = 14; i+3 < new_abc.size(); ++i)
+    {
+        if (new_abc[i] == 16 && !new_abc[i+1] && new_abc[i+2] == 46 && !new_abc[i+3])
+        {
+            new_abc[i+2] = 47;
+            break;
+        }
+    }
     FVM_Object *current = 0;
     const FVM_AVM2Movie *before = plan(root);
     return fvm_load_memory(context, &future[0], future.size()) == FVM_UNSUPPORTED &&
         fvm_load_memory(context, &legacy[0], legacy.size()) == FVM_UNSUPPORTED &&
+        fvm_load_memory(context, &malformed[0], malformed.size()) == FVM_INVALID_ARGUMENT &&
+        fvm_load_memory(context, &unsupported[0], unsupported.size()) == FVM_UNSUPPORTED &&
+        fvm_load_memory(context, &new_abc[0], new_abc.size()) == FVM_UNSUPPORTED &&
         fvm_swf_root(context, &current) == FVM_OK && current == root &&
         plan(root) == before;
 }
@@ -118,12 +150,40 @@ bool run(FVM_Runtime *runtime, FVM_ExecutionMode mode, unsigned char first, unsi
     fvm_context_destroy(context);
     return ok;
 }
+
+
+/* EN: Execute one linker-authored on-disk fixture using both execution modes.
+ * RU: Исполнить созданный линкером временный образ в обоих режимах. */
+bool linked(FVM_Runtime *runtime, const Bytes &bytes, FVM_ExecutionMode mode)
+{
+    FVM_Context *context = 0;
+    FVM_Object *root = 0;
+    FVM_ExecutionStats stats;
+    stats.struct_size = sizeof(stats);
+    bool ok = bytes.size() >= 8 && bytes[3] >= 9 && bytes[3] <= 17 &&
+        fvm_context_create(runtime, &context) == FVM_OK &&
+        fvm_execution_set_mode(context, mode, 0) == FVM_OK &&
+        fvm_load_memory(context, &bytes[0], bytes.size()) == FVM_OK &&
+        fvm_standard_install(context) == FVM_OK && fvm_swf_root(context, &root) == FVM_OK &&
+        plan(root) && plan(root)->swf_version == bytes[3] &&
+        fvm_avm2::native_api_level(plan(root)->swf_version, plan(root)->api_profile) ==
+            expected[0][bytes[3]-9] &&
+        fvm_movieclip_advance(context, root, 1) == FVM_OK &&
+        fvm_execution_get_stats(context, &stats) == FVM_OK;
+    if (ok)
+    {
+        ok = mode == FVM_EXECUTION_JIT && fvm_jit_available() ?
+            stats.native_entries == 1 && stats.fallbacks == 0 : stats.interpreter_entries == 1;
+    }
+    fvm_context_destroy(context);
+    return ok;
+}
 }
 
 
 /* EN: Verify mixed version domains in both engines and both loading orders.
  * RU: Проверить смешанные версии доменов в обоих движках и порядках загрузки. */
-int main()
+int main(int argc, char **argv)
 {
     FVM_Config config;
     FVM_Runtime *runtime = 0;
@@ -132,11 +192,32 @@ int main()
         return 1;
     }
     bool ok = true;
+    if (argc > 1)
+    {
+        ok = argc >= 3 && !std::strcmp(argv[1], "--linked");
+        for (int i = 2; i < argc && ok; ++i)
+        {
+            std::ifstream input(argv[i], std::ios::binary);
+            const Bytes bytes((std::istreambuf_iterator<char>(input)), std::istreambuf_iterator<char>());
+            ok = linked(runtime, bytes, FVM_EXECUTION_INTERPRETER) &&
+                linked(runtime, bytes, FVM_EXECUTION_JIT);
+            if (!ok)
+            {
+                std::fprintf(stderr, "Linked fixture failed: %s\n", argv[i]);
+            }
+        }
+        fvm_runtime_destroy(runtime);
+        if (ok)
+        {
+            std::printf("PASS %d linker files in both engines\n", argc-2);
+        }
+        return ok ? 0 : 1;
+    }
     for (size_t i = 0; i < sizeof(profiles) / sizeof(profiles[0]) && ok; ++i)
     {
-        for (unsigned char first = 9; first <= 13 && ok; ++first)
+        for (unsigned char first = 9; first <= 17 && ok; ++first)
         {
-            for (unsigned char second = 9; second <= 13 && ok; ++second)
+            for (unsigned char second = 9; second <= 17 && ok; ++second)
             {
                 ok = run(runtime, FVM_EXECUTION_INTERPRETER, first, second, i) &&
                     run(runtime, FVM_EXECUTION_JIT, first, second, i);
@@ -154,7 +235,7 @@ int main()
         std::fputs("AVM2 declaring container version was not retained\n", stderr);
         return 1;
     }
-    std::puts("PASS 350 SWF 9-13 independent-plan cases in interpreter and requested JIT");
+    std::puts("PASS 1782 SWF 9-17 independent-plan cases in interpreter and requested JIT");
     std::printf("Native JIT available: %d\n", fvm_jit_available() ? 1 : 0);
     return 0;
 }
