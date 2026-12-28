@@ -22,15 +22,23 @@ pickmovieclip(doc: ref Document, frame, x, y: int): int
 {
     sys := load Sys Sys->PATH;
     (hit, nil, rows) := scenehitat(sys, doc, frame, x, y);
-    if (hit == nil || !hit.slot) {
+    if (hit == nil || !hit.slot || !registeredclip(sys, rows, hit.slot)) {
         return 0;
     }
+    return hit.slot;
+}
+
+
+# EN: Check whether an asset slot has a registered editable MovieClip definition.
+# RU: Проверить регистрационную запись редактируемого MovieClip для слота ресурса.
+registeredclip(sys: Sys, rows: list of string, slot: int): int
+{
     for (; rows != nil; rows = tl rows) {
         row := hd rows;
         if (row[0] == 'C' || row[0] == 'T') {
             (nil, fields) := sys->tokenize(row[2:], "|");
-            if (int hd fields == hit.slot) {
-                return hit.slot;
+            if (int hd fields == slot) {
+                return 1;
             }
         }
     }

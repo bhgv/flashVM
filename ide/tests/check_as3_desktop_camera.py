@@ -102,6 +102,8 @@ NAVIGATION_SCENE = NESTED.replace("M|4|4\n", "M|4|120\n").replace(
         f"T|{slot}|Unused_{slot}|{slot}|Clip_{slot}_{'a' * 52}|100|60\nL|Artwork|1\nK|1\nE|{slot}\n"
         for slot in range(4, 17)
     ) + "L|Back|1\n"
+).replace(
+    "K|1\nP|child|", "K|1\nP|sibling|0|12748853|0|1|~|M 40 0 L 80 0 L 80 8 L 40 8 Z \nP|child|"
 )
 
 # EN/RU: Second selectable fill for alignment / вторая заливка для выравнивания.
@@ -290,7 +292,7 @@ def replay(out, work, mode, scenario, filename="Scene.svg", timeout=35, view="AS
     if scenario == "scene-navigation":
         expected = ["PASS entered numeric guides and snapped the ruler zero on release",
                     "PASS selected a layer and frame from the scene matrix",
-                    "PASS native double-click entered Holder then Pulse", expected[-1]]
+                    "PASS native double-click entered Holder then Pulse in place with muted context", expected[-1]]
     if scenario == "library-removal":
         expected = ["PASS AS3 reviewed two pages, cancelled and deleted the MovieClip with Undo and Redo", expected[-1]]
     if scenario == "library-place":

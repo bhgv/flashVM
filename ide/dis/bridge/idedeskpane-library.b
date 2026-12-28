@@ -3,10 +3,10 @@
 # RU: Проверять каждый отдельный черновик библиотеки по ревизии его владельца.
 
 
-# EN: Read the clip slot from the confirmed exposure without joining a fit or encoding geometry.
-# RU: Прочитать слот клипа по подтверждённому кадру без ожидания мазка и упаковки геометрии.
+# EN: Capture the picked placement and its exterior at the confirmed exposure.
+# RU: Зафиксировать выбранный экземпляр и его окружение на подтверждённой экспозиции.
 readplacedclip(request: Request, cursor: ref SceneCursor, vector: Idevector, doc: ref Idevector->Document,
-    mode: int): Reply
+    mode: int, codec: Uibridge, sys: Sys): Reply
 {
     event := request.event;
     reply: Reply;
@@ -17,7 +17,18 @@ readplacedclip(request: Request, cursor: ref SceneCursor, vector: Idevector, doc
     reply.status = Idecore->Conflict;
     if (mode <= 1 && event.kind == Uibridge->Request && cursor.document == doc &&
         event.flags == doc.revision && event.id == cursor.frame && event.text == "") {
-        reply.rangefirst = vector->pickmovieclip(doc, cursor.frame, event.first, event.second);
+        (slot, frame, age, affine, paths) := vector->scopeprojection(doc, cursor.frame, cursor.frame-1+cursor.clock,
+            event.first, event.second, request.text == "paired-as3");
+        reply.rangefirst = slot;
+        reply.rangelast = frame;
+        reply.first = age;
+        if (len affine == 6) {
+            reply.transfer = sys->sprint("%.12g %.12g %.12g %.12g %.12g %.12g",
+                affine[0], affine[1], affine[2], affine[3], affine[4], affine[5]);
+            if (len paths != 0) {
+                reply.parts = styledexposure(vector, codec, paths);
+            }
+        }
         reply.status = Idecore->Ok;
     }
     return reply;

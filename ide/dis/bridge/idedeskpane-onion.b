@@ -44,10 +44,10 @@ sameonionshape(a, b: ref Idevector->Shape): int
 
 # EN: Return one neighbor's paint and geometry without duplicating held artwork.
 # RU: Вернуть оформление и геометрию соседнего кадра без повторов текущих экспозиций.
-onionneighbor(vector: Idevector, doc: ref Idevector->Document, codec: Uibridge,
+onionneighbor(cursor: ref SceneCursor, vector: Idevector, doc: ref Idevector->Document, codec: Uibridge,
     frame: int, current: array of ref Idevector->Shape): array of string
 {
-    (nil, nil, candidates) := vector->mixedexposure(doc, frame);
+    (nil, nil, candidates) := paneexposure(cursor, vector, doc, frame);
     if (len candidates == 0) {
         return nil;
     }
@@ -65,8 +65,15 @@ onionneighbor(vector: Idevector, doc: ref Idevector->Document, codec: Uibridge,
     if (count == 0) {
         return nil;
     }
+    return styledexposure(vector, codec, changed[:count]);
+}
+
+# EN: Encode one immutable style and geometry publication.
+# RU: Упаковать неизменяемые стили и геометрию экспозиции.
+styledexposure(vector: Idevector, codec: Uibridge, paths: array of ref Idevector->Shape): array of string
+{
     preview := vector->create();
-    preview.shapes = changed[:count];
+    preview.shapes = paths;
     paint := vectorpaint(codec, preview.shapes);
     parts := vector->rasterparts(preview, vector->pairedparts(preview));
     packet := array[len parts + 1] of string;
@@ -104,10 +111,10 @@ sceneviewparts(cursor: ref SceneCursor, vector: Idevector, doc: ref Idevector->D
     if (sample == nil || sample.scene != doc.scene || sample.frame != cursor.frame) {
         before, after: array of string;
         if (cursor.frame > 1) {
-            before = onionneighbor(vector, doc, codec, cursor.frame-1, doc.shapes);
+            before = onionneighbor(cursor, vector, doc, codec, cursor.frame-1, doc.shapes);
         }
         if (cursor.frame < cursor.extent) {
-            after = onionneighbor(vector, doc, codec, cursor.frame+1, doc.shapes);
+            after = onionneighbor(cursor, vector, doc, codec, cursor.frame+1, doc.shapes);
         }
         sample = ref OnionSample(doc.scene, cursor.frame, before, after);
         cursor.adjacent = sample;

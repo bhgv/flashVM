@@ -128,6 +128,9 @@ publishview(codec: Uibridge, output: chan of array of byte, ticket, slot, revisi
     if (len parts && len parts[0] && parts[0][0] == 'o') {
         version = Idedesktop->OnionVectorVersion;
     }
+    if (len parts && len parts[0] && parts[0][0] == 's') {
+        version = Idedesktop->ScopeVectorVersion;
+    }
     header := codec->hexword(revision) + codec->hexword(version);
     if (serial != 0) {
         header += codec->hexword(serial);

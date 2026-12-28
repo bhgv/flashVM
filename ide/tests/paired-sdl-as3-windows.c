@@ -52,15 +52,35 @@ static int drawing_bottom(SDL_Renderer *renderer)
     return -1;
 }
 
+
+/* EN: Detect the Scene tile by its light area in the upper-right overview.
+ * RU: Найти плитку сцены по светлому участку в правом верхнем углу мини-карты. */
+static int scene_tile(SDL_Renderer *renderer)
+{
+    enum { Width = 4, Height = 2 };
+    const SDL_Rect sample = {986, 405, Width, Height};
+    unsigned char rgb[Width * Height * 3];
+    if (SDL_RenderReadPixels(renderer, &sample, SDL_PIXELFORMAT_RGB24, rgb, Width * 3) != 0)
+    {
+        return -1;
+    }
+    int light = 0;
+    for (int i = 0; i < Width * Height * 3; i += 3)
+    {
+        light += rgb[i] >= 225 && rgb[i + 1] >= 225 && rgb[i + 2] >= 225;
+    }
+    return light >= 5;
+}
+
+
 /* EN: Wait for paint evidence instead of sending a timed series of drag samples.
  * RU: Дождаться показанного кадра перед следующим отсчётом жеста. */
 void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
 {
     static void (SDLCALL *present)(SDL_Renderer *);
     static int phase;
-    static unsigned map_color;
     static int bottom, offset;
-    const unsigned map = pixel(renderer, 979, 405);
+    const int tile = scene_tile(renderer);
     const unsigned drawing = pixel(renderer, 240, 138);
     if (!present)
     {
@@ -75,23 +95,22 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
     switch (phase)
     {
     case 0:
-        if (drawing == 0xe18437 && amber(renderer, 555, 51))
+        if (drawing == 0xe18437 && amber(renderer, 555, 51) && tile == 1)
         {
-            map_color = map;
             bottom = drawing_bottom(renderer);
             phase++;
             click(884, 25);
         }
         break;
     case 1:
-        if (!amber(renderer, 555, 51) && map != map_color)
+        if (!amber(renderer, 555, 51) && tile == 0)
         {
             phase++;
             click(30, 320);
         }
         break;
     case 2:
-        if (amber(renderer, 555, 51) && map == map_color)
+        if (amber(renderer, 555, 51) && tile == 1)
         {
             phase++;
             puts("PASS AS3 Scene minimized and restored through its own shelf card and minimap tile");

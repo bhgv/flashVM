@@ -209,6 +209,7 @@ Idevector: module
     keyartcommit: fn(rows, source: string): (int, string);
     scenewithcover: fn(rows, cover: string): string;
     mixedexposure: fn(doc: ref Document, frame: int): (int, string, array of ref Shape);
+    mixedexposureat: fn(doc: ref Document, frame, age: int): (int, string, array of ref Shape);
     rasterparts: fn(doc: ref Document, parts: array of string): array of string;
     sceneexposure: fn(doc: ref Document, frame: int): (int, string, array of ref Shape); # Checked root vector scene.
     # EN/RU: Pick a visible clip in the root exposure / выбрать видимый клип корневой экспозиции.
@@ -225,6 +226,9 @@ Idevector: module
     scenenestclip: fn(doc: ref Document, frame, x, y, nested, open: int): (string, string, int);
     openclipplacement: fn(doc: ref Document, frame, x, y, nested, open: int): (string, string, int, string);
     pickmovieclip: fn(doc: ref Document, frame, x, y: int): int; # Immediate MovieClip only / непосредственно выбранный MovieClip.
+    # Exact asset slot, child frame and age, local pose and exterior artwork.
+    # Точный слот, кадр и возраст клипа, местная матрица и внешний рисунок.
+    scopeprojection: fn(doc: ref Document, frame, age, x, y, exterior: int): (int, int, int, array of real, array of ref Shape);
     showboundplacement: fn(doc: ref Document, frame, mixed: int, location: string): (int, string, int);
     # Frozen SWLP1 text or diagnostic. Profile 1 retains AS3 class bodies;
     # profile 2 selects AS1 first-frame scripts when a clip has both AVM1 variants.

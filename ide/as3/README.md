@@ -648,6 +648,14 @@ Use **Edit → Undo** or **Redo** for each change. In a clip, choose
 **Clip → Apply Timeline**, return to the original scene and save its SVG.
 If the parent changed, the draft stays separate to protect newer edits.
 
+In **Scene → Layers**, select the layer whose vector fills define the mask and
+click **Clip** on each target layer. The mask row and its targets carry different
+badges. **Clear** on a target removes the link. Mask geometry follows the source
+layer’s exposed keys. Links stay within one timeline, support Undo and Redo,
+and round-trip in SVG. The SVG cover shows the masked first exposure.
+This version clips solid vector fills. Target strokes, gradients, bitmaps,
+chained masks and SWF export of masked scenes remain unsupported.
+
 **Rename layer** accepts a unique name beginning with an ASCII letter
 or underscore. The remaining characters can also include digits, dots
 and hyphens, up to 64 characters total. **Delete layer** removes the
@@ -700,11 +708,12 @@ scripts. Both clip creation and script changes support scene Undo and Redo.
 
 The right shelf reads [XML descriptors](shelf/) for the focused pane type.
 Select the desktop background or **Desk** to show the desktop descriptor.
-With the Select tool, double-click a placed MovieClip on the SVG canvas to
-open its editable timeline or static artwork. Repeat inside a timeline to
-enter its immediate child. **Back** on the Scene window returns one level.
-Re-entering the same definition brings its existing draft forward. Apply
-the draft through the Clip or Key menu, then save the root SVG.
+With the Select tool, double-click a placed MovieClip to edit it in place.
+It opens at the visible exposure and keeps its placement on the canvas.
+Artwork outside the active clip stays visible, muted and read-only.
+Double-click a child to go deeper. **Back** in the Scene window returns one
+level. Re-entering a definition brings its existing draft forward. Apply the
+draft through the Clip or Key menu, then save the root SVG.
 **Clips** on the right shelf opens the MovieClip catalog, including unplaced
 definitions. Select a clip to open its timeline in a separate window. Select
 an explicit key on an unlocked layer and choose **Edit → Edit Key Artwork**.

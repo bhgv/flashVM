@@ -21,12 +21,13 @@ SceneCursor: adt {
     sourcekeys: list of ref SourceKeys; # Stable positions / устойчивые привязки.
     nextsource: int;  # Highest issued replacement token / последний выданный идентификатор.
     mixed: int;       # The installed viewer accepts raster placements / представление поддерживает размещение растров.
+    clock: int;       # Elapsed parent age beyond the local frame / прошедшее время сверх местного кадра.
 };
 
 
-# EN: Rebind the cursor to frame one when the borrowed owner changes source.
-# RU: Привязать курсор к первому кадру при смене исходника владельца.
-updatescene(cursor: ref SceneCursor, vector: Idevector, doc: ref Idevector->Document)
+# EN: Rebind a changed source, or begin a placed draft at the sampled exposure.
+# RU: Привязать изменённый исходник или открыть экземпляр на выбранной экспозиции.
+updatescene(cursor: ref SceneCursor, vector: Idevector, doc: ref Idevector->Document, frame, age: int)
 {
     if (doc != cursor.document) {
         stopscene(cursor);
@@ -35,11 +36,17 @@ updatescene(cursor: ref SceneCursor, vector: Idevector, doc: ref Idevector->Docu
         cursor.scripts = nil;
         cursor.sourcekeys = nil;
         cursor.nextsource = Idevector->MaxSceneFrames;
-        cursor.frame = 1;
+        cursor.frame = frame;
+        cursor.clock = age - frame + 1;
         cursor.onion = 0;
         cursor.adjacent = nil;
         paths: array of ref Idevector->Shape;
-        (cursor.extent, cursor.label, paths) = paneexposure(cursor, vector, doc, 1);
+        (cursor.extent, cursor.label, paths) = paneexposure(cursor, vector, doc, frame);
+        if (frame > 1 && frame > cursor.extent) {
+            cursor.frame = 1;
+            cursor.clock = 0;
+            (cursor.extent, cursor.label, paths) = paneexposure(cursor, vector, doc, 1);
+        }
         cursor.layers = nil;
         if (cursor.extent != 0) {
             if (cursor.mode <= 1) {
@@ -74,6 +81,9 @@ scenerequest(cursor: ref SceneCursor, vector: Idevector, doc: ref Idevector->Doc
     }
     if (event.code >= ReadFrameLabel && event.code <= ApplyFrameMinimum) {
         return framecontrol(cursor, vector, doc, event);
+    }
+    if (event.code == SceneLayerMask) {
+        return (scenelayermask(cursor, vector, doc, event), "", 0);
     }
     if (doc.scene == "") {
         return flatcommand(cursor, vector, doc, event);
@@ -208,7 +218,7 @@ paneexposure(cursor: ref SceneCursor, vector: Idevector, doc: ref Idevector->Doc
     frame: int): (int, string, array of ref Idevector->Shape)
 {
     if (cursor.mixed || cursor.mode == 1 || cursor.mode == 3) {
-        return vector->mixedexposure(doc, frame);
+        return vector->mixedexposureat(doc, frame, frame-1+cursor.clock);
     }
     return vector->sceneexposure(doc, frame);
 }

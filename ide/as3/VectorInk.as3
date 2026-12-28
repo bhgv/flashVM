@@ -141,12 +141,13 @@ package desktop {
         // RU: Зафиксировать экранное преобразование для показа пера или кисти.
         private function capturePaper(owner:*, paths:*, viewport:*, clip:*, brush:Boolean):void {
             var origin:* = paths.localToGlobal(new Point(0, 0));
-            var unit:* = paths.localToGlobal(new Point(1, 1));
+            var east:* = paths.localToGlobal(new Point(1, 0));
+            var south:* = paths.localToGlobal(new Point(0, 1));
             var near:* = viewport.localToGlobal(new Point(0, 0));
             var far:* = viewport.localToGlobal(new Point(clip.width, clip.height));
-            var scale:Number = unit.x - origin.x;
+            var scale:Number = east.x - origin.x;
             this.document = brush ? owner[14] : null;
-            this.paper = [owner[15], origin.x, origin.y, scale, unit.y - origin.y, near.x, near.y, far.x, far.y, owner[5]];
+            this.paper = [owner[15], origin.x, origin.y, scale, south.y - origin.y, near.x, near.y, far.x, far.y, owner[5], owner[18]];
             this.previous = -1;
             this.stroke = 0;
             this.radius = owner[5] * scale / 2;
@@ -216,7 +217,7 @@ package desktop {
                 return;
             }
             var page:* = this.paper;
-            if (page != null && this.pen == null && !this.placing) {
+            if (page != null && !page[10] && this.pen == null && !this.placing) {
                 if (x >= page[5] && x < page[7] && y >= page[6] && y < page[8]) {
                     this.brush(preview.graphics, samples, Math.max(0, Math.min(1000, Math.round((x - page[1]) / page[3]))),
                         Math.max(0, Math.min(600, Math.round((y - page[2]) / page[4]))));
@@ -236,6 +237,10 @@ package desktop {
             var cursor:* = paths.globalToLocal(new Point(x, y));
             var px:Number = Math.max(0, Math.min(1000, Math.round(cursor.x)));
             var py:Number = Math.max(0, Math.min(600, Math.round(cursor.y)));
+            if (page != null && this.tool == 1 && this.pen == null && !this.placing) {
+                this.brush(preview.graphics, samples, px, py);
+                return;
+            }
             var guides:* = this.guides;
             var point:* = null;
             var plan:* = this.edit;

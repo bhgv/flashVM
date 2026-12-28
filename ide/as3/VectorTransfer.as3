@@ -35,7 +35,7 @@ package desktop {
                 return;
             }
             if (!(size >= 56 && size <= (this.version >= 3 ? 8650000 : 7571000) &&
-                (this.version == 2 || this.version == 3 || this.version == 4))) {
+                (this.version == 2 || this.version == 3 || this.version == 4 || this.version == 5))) {
                 return;
             }
             if (this.delta) {
@@ -94,8 +94,10 @@ package desktop {
             }
             if ((data.charAt(0) == "r") != (this.version == 3) ||
                 (data.charAt(0) == "o") != (this.version == 4) ||
+                (data.charAt(0) == "s") != (this.version == 5) ||
                 (this.version == 3 && header[5] != 0 && header[5] != 1 && header[5] != 3) ||
-                (this.version == 4 && header[4].charAt(0) != "u")) {
+                (this.version == 4 && header[4].charAt(0) != "u") ||
+                (this.version == 5 && header[5] != 1 && header[5] != 4)) {
                 return null;
             }
             return data;

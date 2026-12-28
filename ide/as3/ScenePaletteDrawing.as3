@@ -57,22 +57,24 @@ package desktop {
 
         // EN: Register only visible controls.
         // RU: Регистрировать только видимые кнопки.
-        private function button(name:String, x:Number, y:Number, w:Number, code:Number, active:Boolean):void {
+        private function button(name:String, x:Number, y:Number, w:Number, code:Number, active:Boolean,
+                                height:Number = 19):void {
             var hits:* = this.hits;
             var panel:* = this.panel;
             var g:* = panel.graphics;
-            DesktopSkin.box(g, x, y, w, 19, active ? 0xb97e30 : 0x596669, 1);
-            DesktopSkin.box(g, x + 1, y + 1, w - 2, 17, active ? 0xffcb71 : 0x242b2f, 1);
+            DesktopSkin.box(g, x, y, w, height, active ? 0xb97e30 : 0x596669, 1);
+            DesktopSkin.box(g, x + 1, y + 1, w - 2, height - 2, active ? 0xffcb71 : 0x242b2f, 1);
             g.beginFill(0xffffff, 0.16);
             g.moveTo(x + 1, y + 1);
             g.lineTo(x + w - 1, y + 1);
             g.lineTo(x + w - 1, y + 5);
-            g.lineTo(x + 1, y + 15);
+            g.lineTo(x + 1, y + height - 4);
             g.lineTo(x + 1, y + 1);
             g.endFill();
-            this.label(DesktopSkin.vectorText(name, this.russian), x + 3, y + 2, w - 4, active ? 0x28252a : 0xffffff);
+            this.label(DesktopSkin.vectorText(name, this.russian), x + 3, y + (height == 19 ? 2 : 0), w - 4,
+                active ? 0x28252a : 0xffffff);
             if (code != 0) {
-                hits.push([x, y, w, code]);
+                hits.push([x, y, w, code, height]);
             }
         }
 
@@ -85,6 +87,7 @@ package desktop {
             var g:* = panel.graphics;
             this.russian = russian;
             var layers:* = rows[0].split("\n");
+            var masks:* = tab <= 1 ? this.maskRows(layers) : null;
             var clips:* = rows[1].split("\n");
             var names:* = ["Layers", "Timeline", "Library", "Movie"];
             var high:Number = tab == 4 ? 170 : tab == 1 ? 145 : tab == 2 ? Math.max(130, (mode == 0 ? 84 : 60) + (clips.length - 1) * 22) :
@@ -118,7 +121,7 @@ package desktop {
             if (tab == 4) {
                 this.paintObjects(panel);
             } else if (tab == 0) {
-                this.layers(layers, wire != "", mode);
+                this.layers(layers, masks, wire != "", mode);
             } else if (tab == 1 && wire != "") {
                 timeline.show(slot, revision, wire, mode == 0);
                 if (timeline.parent == null) {
@@ -155,7 +158,7 @@ package desktop {
                 this.label(DesktopSkin.vectorText("Export from the root scene", this.russian), 10, 55, 390, 0x213948);
             }
             if (this.gridY > 0) {
-                this.tracks(layers, wire);
+                this.tracks(layers, masks, wire, mode <= 1);
             }
             for (i = this.used; i < labels.length; i = i + 1) {
                 label = labels[i];
@@ -165,9 +168,55 @@ package desktop {
         }
 
 
+        // EN: Index the relationships against the current ordered layer rows.
+        // RU: Индексировать связи по текущему порядку строк слоёв.
+        private function maskRows(rows:*):* {
+            var references:* = [];
+            var sources:* = [];
+            var selected:Number = 0;
+            var row:Number = 0;
+            var item:String = "";
+            for (row = 0; row < rows.length - 1; row = row + 1) {
+                item = rows[row];
+                references[row + 1] = Number(item.substr(item.lastIndexOf("|") + 1));
+                if (references[row + 1] > 0) {
+                    sources[references[row + 1]] = true;
+                }
+                if (item.charAt(0) == "*") {
+                    selected = row + 1;
+                }
+            }
+            return [references, sources, selected];
+        }
+
+
+        // EN: Use shared mask markings in the layer list and in the exposure grid.
+        // RU: Одинаково отмечать маски в списке слоёв и сетке кадров.
+        private function rowName(name:String, masks:*, row:Number):String {
+            var mark:String = masks[0][row] > 0 ? "↳ " : masks[1][row] ? (this.russian ? "М " : "M ") : "";
+            return mark + name.substr(3);
+        }
+
+
+        // EN: Attach the selected mask source to this row, or remove its current relation.
+        // RU: Привязать выбранную маску к этой строке или снять текущую связь.
+        private function maskButton(name:String, masks:*, row:Number, x:Number, y:Number, width:Number, height:Number):void {
+            if (name.charAt(2) == "l") {
+                return;
+            }
+            var selected:Number = masks[2];
+            var code:Number = 410 + 9 * (row - 1);
+            if (masks[0][row] > 0) {
+                this.button(this.russian ? "Снять" : "Clear", x, y, width, code, true, height);
+            } else if (selected > 0 && selected != row && masks[0][selected] == 0 && !masks[1][row]) {
+                this.button(this.russian ? "Маска" : "Clip", x, y, width, code + selected, false, height);
+            }
+        }
+
+
         // EN: Show layer selection, per-row visibility and locking, and structural edits.
         // RU: Показать выбор, видимость и блокировку слоёв и операции со структурой.
-        private function layers(rows:*, timeline:Boolean, mode:Number):void {
+        private function layers(rows:*, masks:*, timeline:Boolean, mode:Number):void {
             var panel:* = this.panel;
             var g:* = panel.graphics;
             var names:* = ["Add", "Rename", "Front", "Back", "Delete", "Objects"];
@@ -189,8 +238,12 @@ package desktop {
                     DesktopSkin.box(g, 5, y, 393, 21, 0xbfd9e8, 1);
                     DesktopSkin.box(g, 5, y, 3, 21, 0x2557bd, 1);
                 }
-                this.label(row.substring(3, row.indexOf("|")), 11, y + 3, 237, 0x213948);
-                hits.push([5, y, 244, 110 + i]);
+                this.label(this.rowName(row.substring(0, row.indexOf("|")), masks, i + 1), 11, y + 3,
+                    timeline ? 163 : 237, 0x213948);
+                hits.push([5, y, timeline ? 169 : 244, 110 + i, 19]);
+                if (timeline && mode <= 1) {
+                    this.maskButton(row, masks, i + 1, 176, y + 1, 71, 19);
+                }
                 this.button(row.charAt(1) == "v" ? "Shown" : "Hidden", 250, y + 1, 73, 120 + i, row.charAt(1) == "v");
                 this.button(row.charAt(2) == "l" ? "Locked" : "Unlocked", 325, y + 1, 73, 130 + i, row.charAt(2) == "l");
                 y = y + 20;
@@ -200,19 +253,22 @@ package desktop {
             }
             if (timeline && mode <= 1) {
                 this.button("Edit key artwork", 5, y + 23, 144, 217, false);
+                this.label(this.russian ? "Выберите слой-маску, затем «Маска»." : "Select a mask layer, then click Clip.",
+                    154, y + 25, 246, 0x213948);
             }
         }
 
 
         // EN: Align every layer with the same twelve exposures and the confirmed playhead.
         // RU: Показать все слои в общей сетке из двенадцати кадров с подтверждённым указателем.
-        private function tracks(layers:*, wire:String):void {
+        private function tracks(layers:*, masks:*, wire:String, editable:Boolean):void {
             var y:Number = this.gridY;
             var current:Number = VectorDrawing.word(wire, 1);
             var extent:Number = VectorDrawing.word(wire, 9);
             var first:Number = Math.floor((current - 1) / 12) * 12 + 1;
             var panel:* = this.panel;
             var g:* = panel.graphics;
+            var hits:* = this.hits;
             var item:* = null;
             var track:String = "";
             var name:String = "";
@@ -239,7 +295,11 @@ package desktop {
                 name = item[0];
                 track = item[1];
                 DesktopSkin.box(g, 5, y, 398, 16, name.charAt(0) == "*" ? 0xbfd9e8 : 0xe7eef4, 1);
-                this.label(name.substr(3), 9, y, 111, name.charAt(1) == "h" ? 0x637681 : 0x213948);
+                this.label(this.rowName(name, masks, row + 1), 9, y, 111, name.charAt(1) == "h" ? 0x637681 : 0x213948);
+                if (editable) {
+                    hits.push([5, y, 115, 110 + row, 16]);
+                    this.maskButton(name, masks, row + 1, 365, y, 36, 16);
+                }
                 for (frame = first; frame < first + 12 && frame <= extent; frame = frame + 1) {
                     left = 121 + (frame - first) * 20;
                     color = frame == current ? 0x478991 : name.charAt(1) == "h" ? 0x9aabb7 : 0x9cbdce;

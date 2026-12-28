@@ -9,6 +9,7 @@ BoundMark: adt {
     chain: array of string; # Root placement followed by descendants / корневой экземпляр и потомки.
     layer: int;            # One-based root layer of the match / номер корневого слоя.
     paths: list of ref Shape; # Leaves borrowed from the new projection / контуры нового снимка.
+    omit: int;                # Omit the matched placement from the painter / пропустить найденный экземпляр при отрисовке.
 };
 
 
@@ -38,11 +39,11 @@ showboundplacement(doc: ref Document, frame, mixed: int, location: string): (int
     if (count < 1 || count > SceneSlots) {
         return (0, "", 0);
     }
-    mark := ref BoundMark(array[count] of string, 0, nil);
+    mark := ref BoundMark(array[count] of string, 0, nil, 0);
     for (i := 0; steps != nil; steps = tl steps) {
         mark.chain[i++] = hd steps;
     }
-    (extent, label, paths) := projectexposure(doc, frame, mixed, mark);
+    (extent, label, paths) := projectexposure(doc, frame, frame-1, mixed, mark);
     if (!extent) {
         return (0, "", 0);
     }
@@ -63,4 +64,43 @@ showboundplacement(doc: ref Document, frame, mixed: int, location: string): (int
     }
     doc.tool = Select;
     return (extent, label, mark.layer);
+}
+
+
+# EN: Pick the clip at x/y in frame, return its local-to-parent affine and child
+# exposure with a paint-ordered copy of the surrounding artwork. The supplied
+# pane-owned document keeps its scene, displayed shapes, and history.
+# RU: Найти клип в x/y кадра frame. Вернуть его матрицу клип → родитель, номер
+# дочернего кадра и копию внешнего рисунка в порядке отрисовки. Сцена, фигуры
+# и история документа остаются у окна.
+scopeprojection(doc: ref Document, frame, age, x, y, exterior: int): (int, int, int, array of real, array of ref Shape)
+{
+    if (doc == nil || doc.scene == "" || x < 0 || x > 1000 || y < 0 || y > 600 ||
+        frame < 1 || frame > SceneFrames || age < frame-1) {
+        return (0, 0, 0, nil, nil);
+    }
+    sys := load Sys Sys->PATH;
+    (nil, rows) := sys->tokenize(doc.scene, "\n");
+    cache := scenepaths(doc);
+    (valid, root, assets) := scrubassets(sys, rows, cache);
+    if (!valid) {
+        return (0, 0, 0, nil, nil);
+    }
+    hit := scenescopehit(sys, root, assets, frame, age, x, y, cache);
+    if (hit == nil || !hit.slot || !registeredclip(sys, rows, hit.slot)) {
+        return (0, 0, 0, nil, nil);
+    }
+    asset := assets[hit.slot-1];
+    childframe := 1 + hit.age % asset.extent;
+    affine := scrubmatrix(asset, hit.quad);
+    if (!exterior || affine.a*affine.d == affine.b*affine.c) {
+        return (hit.slot, childframe, hit.age, nil, nil);
+    }
+    mark := ref BoundMark(array[] of {placementcode(hit.layername, hit.key, hit.ordinal, hit.fields)}, 0, nil, 1);
+    identity := SvgMatrix(1.0, 0.0, 0.0, 1.0, 0.0, 0.0);
+    (extent, nil, paths) := scrubtimeline(sys, root, assets, frame, age, identity, 0, nil, 1, cache, mark);
+    if (!extent || !mark.layer) {
+        return (hit.slot, childframe, hit.age, nil, nil);
+    }
+    return (hit.slot, childframe, hit.age, array[] of {affine.a, affine.b, affine.c, affine.d, affine.x, affine.y}, paths);
 }

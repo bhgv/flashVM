@@ -118,7 +118,7 @@ startnotified(kind: int, path, text: string, notices: chan of int, identity: int
         return nil;
     }
     if (kind == Vector) {
-        return startvector(path, text, 0, notices, identity, 0);
+        return startvector(path, text, 0, notices, identity, 0, 1, 0);
     }
     sys := load Sys Sys->PATH;
     core := load Idecore Idecore->PATH;
@@ -151,17 +151,24 @@ startnotified(kind: int, path, text: string, notices: chan of int, identity: int
 # RU: Выделить каждому черновику отдельного владельца и ограничить перепривязку.
 startlibrary(text: string, mode: int, notices: chan of int, identity: int): chan of Request
 {
+    return startlibraryat(text, mode, 1, 0, notices, identity);
+}
+
+startlibraryat(text: string, mode, frame, age: int, notices: chan of int, identity: int): chan of Request
+{
     selecting := (mode & LibrarySelect) != 0;
     mode &= ~LibrarySelect;
-    if (mode < 1 || mode > 4 || text == "" || len text > Idevector->MaxSVG) {
+    if (mode < 1 || mode > 4 || frame < 1 || frame > Idevector->MaxSceneFrames || age < frame-1 ||
+        age > Idevector->MaxSceneFrames * Idevector->SceneSlots ||
+        text == "" || len text > Idevector->MaxSVG) {
         return nil;
     }
-    return startvector("", text, mode, notices, identity, selecting);
+    return startvector("", text, mode, notices, identity, selecting, frame, age);
 }
 
 # EN: Parse the initial SVG before admitting a vector owner.
 # RU: Проверить начальный SVG перед запуском владельца векторного окна.
-startvector(path, text: string, mode: int, notices: chan of int, identity, selecting: int): chan of Request
+startvector(path, text: string, mode: int, notices: chan of int, identity, selecting, frame, age: int): chan of Request
 {
     vector := load Idevector Idevector->PATH;
     sys := load Sys Sys->PATH;
@@ -184,7 +191,7 @@ startvector(path, text: string, mode: int, notices: chan of int, identity, selec
         doc.tool = Idevector->Select;
     }
     endpoint := chan of Request;
-    spawn servevector(endpoint, vector, doc, sys, files, path, mode, notices, identity);
+    spawn servevector(endpoint, vector, doc, sys, files, path, mode, notices, identity, frame, age);
     return endpoint;
 }
 

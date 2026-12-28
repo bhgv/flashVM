@@ -59,6 +59,7 @@ Idedeskpane: module
     # Идентификатор кадра с диалектом в id либо смещение клипа с его серией в id.
     RevealBoundSource: con 188;
     ReadPlacedClip: con 189; # Revision, exposure in id, document coordinates / ревизия, кадр в id, координаты документа.
+    SceneLayerMask: con 191; # Layer in first, mask in second, from 1. Zero mask clears. / Слой в first, маска в second, от 1. Ноль снимает маску.
     LibrarySelect: con 1<<8; # Start a canvas-opened library draft with the arrow / открыть черновик с холста со стрелкой.
     FrameSourceAS3: con 184; # Shelf edit, load, save, clear / команды полки в этом порядке.
     PlaceLibraryAsset: con 171; # Place a catalog entry / разместить запись библиотеки.
@@ -178,6 +179,7 @@ Idedeskpane: module
     # copying the complete drawing string. No mutable document or native pointer
     # is sent through readiness notifications.
     startlibrary: fn(text: string, mode: int, notices: chan of int, identity: int): chan of Request;
+    startlibraryat: fn(text: string, mode, frame, age: int, notices: chan of int, identity: int): chan of Request;
     startnotified: fn(kind: int, path, text: string, notices: chan of int,
                       identity: int): chan of Request;
 };

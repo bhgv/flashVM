@@ -12,6 +12,7 @@ package desktop {
         private var marker:*; // EN/RU: Reusable moving crosshair / подвижное перекрестие.
         public var controls:*; // EN/RU: Ruler display and exact guide inputs / линейки и точный ввод направляющих.
         private var placement:String = ""; // EN/RU: Last projected viewport / последние параметры окна.
+        private var editPaths:*; // EN/RU: Active definition transform / преобразование определения.
         private var paths:*; // EN/RU: Committed transform / подтверждённое преобразование.
         private var view:*; // EN/RU: Clipping viewport / область просмотра.
         private var bars:* = []; // EN/RU: Scroll geometry / размеры бегунков.
@@ -54,17 +55,25 @@ package desktop {
 
         // EN: Reproject retained positions after a camera, size or content change.
         // RU: Пересчитать позиции после смены камеры, размера или рисунка.
-        public function place(view:*, paths:*, enabled:Boolean):void {
+        public function place(view:*, paths:*, enabled:Boolean, drawing:*):void {
             this.view = view;
             this.paths = paths;
+            this.editPaths = drawing;
             this.visible = enabled;
             var center:* = this.camera;
             var clip:* = view.scrollRect;
+            var transform:* = null;
+            var affine:* = null;
             if (center != null) {
                 paths.x = 18 + (clip.width - 28) / 2 - center[0] * paths.scaleX;
                 paths.y = 13 + (clip.height - 23) / 2 - center[1] * paths.scaleY;
             }
             var placement:String = clip.width + "/" + clip.height + "/" + paths.x + "/" + paths.y + "/" + paths.scaleX + "/" + enabled + "/" + this.russian;
+            if (drawing != paths) {
+                transform = drawing.transform;
+                affine = transform.matrix;
+                placement = placement + "/" + affine.a + "/" + affine.b + "/" + affine.c + "/" + affine.d + "/" + affine.tx + "/" + affine.ty;
+            }
             if (placement != this.placement) {
                 this.placement = placement;
                 this.paint();
@@ -156,7 +165,7 @@ package desktop {
                     Math.max(bars[0][3], Math.min(bars[0][3] + bars[0][4], start[0] + (drag[3] - x) / paths.scaleX)),
                     Math.max(bars[1][3], Math.min(bars[1][3] + bars[1][4], start[1] + (drag[4] - y) / paths.scaleY))
                 ];
-                this.place(this.view, paths, true);
+                this.place(this.view, paths, true, this.editPaths);
                 return;
             }
             var axis:Number = drag[0] ? 1 : 0;
@@ -166,7 +175,7 @@ package desktop {
             if (info[1] > 0) {
                 center[axis] = info[3] + info[4] * Math.max(0, Math.min(1, (point - drag[1]) / info[1]));
                 this.camera = center;
-                this.place(this.view, this.paths, true);
+                this.place(this.view, this.paths, true, this.editPaths);
             }
         }
 
@@ -175,7 +184,7 @@ package desktop {
         // RU: Сбросить локальное смещение перед вписыванием страницы.
         public function centerPage():void {
             this.camera = [500, 300];
-            this.place(this.view, this.paths, true);
+            this.place(this.view, this.paths, true, this.editPaths);
             this.camera = null;
         }
 
@@ -185,13 +194,15 @@ package desktop {
         public function begin(x:Number, y:Number, wire:*, tool:Number):Boolean {
             var paths:* = this.paths;
             var pivot:* = this.pivot;
-            var px:Number = paths.x + x * paths.scaleX;
-            var py:Number = paths.y + y * paths.scaleY;
+            var paper:* = VectorScope.project(this.paths, this.editPaths, x, y, true);
+            var px:Number = paths.x + paper.x * paths.scaleX;
+            var py:Number = paths.y + paper.y * paths.scaleY;
+            var pivotPaper:* = pivot == null ? null : VectorScope.project(this.paths, this.editPaths, pivot[0], pivot[1], true);
             if (this.action == "" && this.rulers && (px < 18 || py < 13)) {
                 this.action = px < 18 ? (py < 13 ? "origin" : "x") : "y";
             }
-            if (this.action == "" && tool == 6 && pivot != null &&
-                Math.abs(x - pivot[0]) * paths.scaleX < 5 && Math.abs(y - pivot[1]) * paths.scaleY < 5) {
+            if (this.action == "" && tool == 6 && pivotPaper != null &&
+                Math.abs(paper.x - pivotPaper.x) * paths.scaleX < 5 && Math.abs(paper.y - pivotPaper.y) * paths.scaleY < 5) {
                 this.action = "pivot";
             }
             this.dragging = this.action != "";
@@ -267,6 +278,12 @@ package desktop {
         public function resolve(x:Number, y:Number):* {
             var paths:* = this.paths;
             var radius:Number = Math.min(24, Math.max(1, Math.round(5 / paths.scaleX)));
+            var edit:* = this.editPaths;
+            var guideRadius:Number = radius;
+            if (edit != paths) {
+                radius = Math.min(24, Math.max(1, Math.round(5 / (paths.scaleX * Math.max(0.001, Math.abs(edit.scaleX))))));
+            }
+            var paper:* = null;
             var best:Number = radius * radius;
             var dx:Number = 0;
             var dy:Number = 0;
@@ -280,14 +297,14 @@ package desktop {
             var iy:Number = -1;
             var i:Number = 0;
             var attraction:Boolean = !this.dragging || this.action == "origin";
+            var anchor:Boolean = false;
             if (attraction && this.snap) {
-                ix = this.nearest(xs, x, radius);
-                iy = this.nearest(ys, y, radius);
-                if (ix >= 0) {
-                    result[0] = xs[ix];
-                }
-                if (iy >= 0) {
-                    result[1] = ys[iy];
+                paper = VectorScope.project(this.paths, this.editPaths, x, y, true);
+                ix = this.nearest(xs, paper.x, guideRadius);
+                iy = this.nearest(ys, paper.y, guideRadius);
+                if (ix >= 0 || iy >= 0) {
+                    paper = VectorScope.project(this.paths, this.editPaths, ix >= 0 ? xs[ix] : paper.x, iy >= 0 ? ys[iy] : paper.y, false);
+                    result = [Math.round(paper.x), Math.round(paper.y)];
                 }
             }
             if (attraction && this.nodes) {
@@ -299,14 +316,16 @@ package desktop {
                             if (dx * dx + dy * dy <= best) {
                                 result = [x + dx, rows[i]];
                                 best = dx * dx + dy * dy;
+                                anchor = true;
                             }
                         }
                     }
                 }
             }
             if (this.dragging) {
-                this.markerX = result[0];
-                this.markerY = result[1];
+                paper = VectorScope.project(this.paths, this.editPaths, result[0], result[1], true);
+                this.markerX = ix >= 0 && !anchor ? xs[ix] : Math.round(paper.x);
+                this.markerY = iy >= 0 && !anchor ? ys[iy] : Math.round(paper.y);
                 marker.x = paths.x + this.markerX * paths.scaleX;
                 marker.y = paths.y + this.markerY * paths.scaleY;
             }
@@ -326,11 +345,12 @@ package desktop {
             var ix:Number = -1;
             var iy:Number = -1;
             var drag:* = this.capture;
+            var position:* = null;
             if (drag != null) {
                 this.capture = null;
                 if (!commit) {
                     this.camera = drag[2];
-                    this.place(this.view, this.paths, true);
+                    this.place(this.view, this.paths, true, this.editPaths);
                 }
                 return;
             }
@@ -343,7 +363,8 @@ package desktop {
                     this.originY = y;
                     this.rulers = true;
                 } else if (this.action == "pivot") {
-                    this.pivot = [x, y];
+                    position = VectorScope.project(this.paths, this.editPaths, x, y, false);
+                    this.pivot = [Math.round(position.x), Math.round(position.y)];
                 } else if (this.action == "x" && xs.length < 64 && xs.indexOf(x) < 0) {
                     xs.push(x);
                     choice[0] = xs.length - 1;
@@ -417,6 +438,7 @@ package desktop {
             var xs:* = this.vertical;
             var ys:* = this.horizontal;
             var pivot:* = this.pivot;
+            var position:* = null;
             var scale:Number = paths.scaleX;
             var x:Number = 0;
             var y:Number = 0;
@@ -454,8 +476,9 @@ package desktop {
             }
             ink.endFill();
             if (pivot != null) {
-                x = paths.x + pivot[0] * scale;
-                y = paths.y + pivot[1] * scale;
+                position = VectorScope.project(this.paths, this.editPaths, pivot[0], pivot[1], true);
+                x = paths.x + position.x * scale;
+                y = paths.y + position.y * scale;
                 ink.beginFill(0xd03567);
                 ink.drawRect(x - 6, y - 1, 13, 2);
                 ink.drawRect(x - 1, y - 6, 2, 13);

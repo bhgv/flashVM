@@ -164,6 +164,7 @@ presentdesktop(desktop: ref DesktopState)
     shown := desktop.shown;
     output := desktop.output;
 
+    scopelayout(desktop);
     if (desktop.view.focus != desktop.active) {
         desktop.request.operation = desk->Select;
         desktop.request.window = desktop.active;
@@ -232,6 +233,7 @@ presentdesktop(desktop: ref DesktopState)
         }
         items := desktop.view.items;
         nextvectors, bases: array of ref PublishedVector;
+        vectorparts: array of array of string;
         reused: array of int;
         if (desktop.palettebase != 0 && desktop.paletteticket == desktop.view.ticket && desktop.modal == 0) {
             previous := desktop.tools->identity(desktop.tools->index(desktop.paletteprevious));
@@ -244,6 +246,7 @@ presentdesktop(desktop: ref DesktopState)
             if (desktop.snapshotmode == "paired-as3") {
                 nextvectors = array[len windows] of ref PublishedVector;
                 bases = array[len windows] of ref PublishedVector;
+                vectorparts = array[len windows] of array of string;
                 reused = array[len windows] of { * => 0 };
             }
             count := len items;
@@ -265,11 +268,15 @@ presentdesktop(desktop: ref DesktopState)
                                 shown[slot].rangelast == 0;
                         }
                         retain := 0;
-                        if (nextvectors != nil && desktop.vectorpublished != nil && shown[slot].kind == panes->Vector) {
-                            base := desktop.vectorpublished[slot];
+                        if (nextvectors != nil && shown[slot].kind == panes->Vector) {
+                            vectorparts[slot] = scopeparts(desktop, slot+1, shown[slot].parts);
+                            base: ref PublishedVector;
+                            if (desktop.vectorpublished != nil) {
+                                base = desktop.vectorpublished[slot];
+                            }
                             if (base != nil && base.owner == windows[slot]) {
                                 bases[slot] = base;
-                                retain = samevectorparts(shown[slot].parts, base.parts);
+                                retain = samevectorparts(vectorparts[slot], base.parts);
                                 reused[slot] = retain;
                             }
                         }
@@ -308,8 +315,8 @@ presentdesktop(desktop: ref DesktopState)
                 } else if (reused[item.id-1]) {
                     nextvectors[item.id-1] = bases[item.id-1];
                 } else {
-                    nextvectors[item.id-1] = publishvector(desktop, item.id, snapshot, windows[item.id-1],
-                        bases[item.id-1]);
+                    nextvectors[item.id-1] = publishvector(desktop, item.id, snapshot.revision,
+                        vectorparts[item.id-1], windows[item.id-1], bases[item.id-1]);
                     transfers++;
                 }
             }

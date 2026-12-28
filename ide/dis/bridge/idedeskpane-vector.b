@@ -5,14 +5,14 @@
 # EN: Own one vector document and history. File requests can block this owner.
 # RU: Владеть документом и историей в одном потоке. Файловые операции могут его блокировать.
 servevector(requests: chan of Request, vector: Idevector, doc: ref Idevector->Document,
-            sys: Sys, files: Idefileops, path: string, mode: int, notices: chan of int, identity: int)
+            sys: Sys, files: Idefileops, path: string, mode: int, notices: chan of int, identity, initialframe, initialage: int)
 {
     labels := load Idevectorlabels Idevectorlabels->PATH;
     if (labels == nil) {
         raise "fail: vector tool labels";
     }
     control := 0;
-    cursor := ref SceneCursor(nil, 1, 0, "", nil, nil, 0, 0, nil, nil, mode, nil, nil, Idevector->MaxSceneFrames, 0);
+    cursor := ref SceneCursor(nil, 1, 0, "", nil, nil, 0, 0, nil, nil, mode, nil, nil, Idevector->MaxSceneFrames, 0, 0);
     diagnostic := "";
     inkack := 0; # Highest adopted native token; fence follows the actual outgoing wire.
     native: Unibus;
@@ -71,7 +71,7 @@ servevector(requests: chan of Request, vector: Idevector, doc: ref Idevector->Do
             continue;
         }
         if (request.operation == VectorControl && request.event != nil && request.event.code == ReadPlacedClip) {
-            request.reply <-= readplacedclip(request, cursor, vector, doc, mode);
+            request.reply <-= readplacedclip(request, cursor, vector, doc, mode, codec, sys);
             continue;
         }
         if (request.operation == Save || request.operation == FetchSource || request.operation == SyncSource ||
@@ -155,7 +155,8 @@ servevector(requests: chan of Request, vector: Idevector, doc: ref Idevector->Do
         } else if (request.operation == VectorControl && request.event != nil && request.event.code == RevealBoundSource) {
             (status, rangefirst) = revealboundsource(cursor, vector, doc, request.event);
         } else if (request.operation == VectorControl && request.event != nil &&
-            (request.event.code == CreateTimeline || (request.event.code >= SceneKeyMotion && request.event.code <= SceneKeyShape) ||
+            (request.event.code == CreateTimeline || request.event.code == SceneLayerMask ||
+             (request.event.code >= SceneKeyMotion && request.event.code <= SceneKeyShape) ||
              (request.event.code >= ReadFrameLabel && request.event.code <= ApplyFrameSource) ||
              (request.event.code >= ScenePrevious && request.event.code <= ScenePlay) ||
              (request.event.code >= SceneOnion && request.event.code <= ReadScenePlan))) {
@@ -437,8 +438,14 @@ servevector(requests: chan of Request, vector: Idevector, doc: ref Idevector->Do
                 busy = 1;
             }
         }
+        if (request.operation == Snapshot && request.text == "paired-as3" && !cursor.mixed && cursor.document == doc) {
+            initialframe = cursor.frame;
+            initialage = cursor.frame-1 + cursor.clock;
+        }
         paired := request.operation == Snapshot && sceneviewmode(cursor, request.text);
-        updatescene(cursor, vector, doc);
+        updatescene(cursor, vector, doc, initialframe, initialage);
+        initialframe = 1;
+        initialage = 0;
         body := labels->state(doc.tool, doc.width, doc.fill);
         if (doc.tool == vector->Zoom || doc.zoom != 100) {
             body += " | View:" + string doc.zoom + "%";

@@ -8,6 +8,7 @@ LibraryDraft: adt {
     mode, target, layer: int; # Timeline, artwork or preview and its slot/frame / режим, слот или кадр.
     context: chan of Idedeskpane->Request; # Previous editor for canvas navigation / предыдущее окно при входе с холста.
     contextslot: int;       # Exact previous slot / точный слот предыдущего окна.
+    scope: ref ScopeContext; # Placed canvas pose and immutable exterior / положение и неизменяемое окружение.
 };
 
 # EN: Resolve a draft by its exact window owner, clearing a recycled slot.
@@ -139,7 +140,7 @@ openlibrary(desktop: ref DesktopState, event: ref Uibridge->Message)
     } else {
         title += " Preview";
     }
-    registerlibrary(desktop, LibraryDraft(nil, scene, slot, revision, mode, target, layer, nil, 0),
+    registerlibrary(desktop, LibraryDraft(nil, scene, slot, revision, mode, target, layer, nil, 0, nil), 1, 0,
         title, info.transfer[end+1:]);
 }
 
@@ -148,18 +149,25 @@ openlibrary(desktop: ref DesktopState, event: ref Uibridge->Message)
 # RU: Вернуться в предыдущий редактор, пока он открыт, либо к владельцу сохранения.
 backlibrary(desktop: ref DesktopState, draft: ref LibraryDraft)
 {
+    target := 0;
     if (draft != nil && draft.contextslot > 0 && desktop.windows[draft.contextslot-1] == draft.context) {
-        focusobjectdraft(desktop, draft.contextslot);
+        target = draft.contextslot;
     } else if (draft != nil && desktop.windows[draft.parentslot-1] == draft.parent) {
-        focusobjectdraft(desktop, draft.parentslot);
+        target = draft.parentslot;
     } else {
         objectnote(desktop, "The original scene or timeline has been closed.", 0);
+        return;
+    }
+    focusobjectdraft(desktop, target);
+    if (draft.scope != nil && draft.scope.positioned) {
+        request := Idedesktop->Request(1, Idedesktop->Activate, 0, target, 0, 0, 0, "", "", 0, 0, 0, nil, nil);
+        desktop.view = deskcall(desktop.layout, request);
     }
 }
 
 # EN: Reuse an existing editor for the same key or clip and keep its work.
 # RU: Повторно открыть редактор того же ключа или клипа с сохранением его правок.
-registerlibrary(desktop: ref DesktopState, binding: LibraryDraft, title, source: string)
+registerlibrary(desktop: ref DesktopState, binding: LibraryDraft, frame, age: int, title, source: string)
 {
     free := -1;
     for (i := 0; i < len desktop.windows; i++) {
@@ -181,6 +189,7 @@ registerlibrary(desktop: ref DesktopState, binding: LibraryDraft, title, source:
                 entry.context = binding.context;
                 entry.contextslot = binding.contextslot;
             }
+            entry.scope = binding.scope;
             focusobjectdraft(desktop, i+1);
             return;
         }
@@ -197,7 +206,7 @@ registerlibrary(desktop: ref DesktopState, binding: LibraryDraft, title, source:
     if (binding.context != nil) {
         flags |= panes->LibrarySelect;
     }
-    owner := panes->startlibrary(source, flags, desktop.notices, free+1);
+    owner := panes->startlibraryat(source, flags, frame, age, desktop.notices, free+1);
     if (owner == nil) {
         objectnote(desktop, "Cannot start the library editor.", 0);
         return;
@@ -255,17 +264,19 @@ openplacedlibrary(desktop: ref DesktopState, data: string): int
         parent = binding.parentslot;
         source = binding.parent;
     }
-    point := panecall(editor, panes->VectorControl, "",
+    point := panecall(editor, panes->VectorControl, desktop.snapshotmode,
         ref Uibridge->Message(codec->Request, frame, panes->ReadPlacedClip, revision, x, y, ""));
     if (point.status != Idecore->Ok || point.rangefirst < 1 || point.rangefirst > Idevector->SceneSlots) {
         return 0;
     }
     target := point.rangefirst;
+    scope := placescope(desktop, origin, generation, binding, point);
     for (slot := 1; slot <= len windows; slot++) {
         entry := librarydraftstate(desktop, slot);
         if (entry != nil && entry.parent == source && entry.target == target && (entry.mode == 1 || entry.mode == 4)) {
             entry.context = editor;
             entry.contextslot = origin;
+            entry.scope = scope;
             focusobjectdraft(desktop, slot);
             return 1;
         }
@@ -297,7 +308,8 @@ openplacedlibrary(desktop: ref DesktopState, data: string): int
     } else {
         return 0;
     }
-    registerlibrary(desktop, LibraryDraft(nil, source, parent, parentrevision, mode, target, 0, editor, origin),
+    registerlibrary(desktop, LibraryDraft(nil, source, parent, parentrevision, mode, target, 0, editor, origin, scope),
+        point.rangelast, point.first,
         title, result.transfer[end+1:]);
     return 1;
 }

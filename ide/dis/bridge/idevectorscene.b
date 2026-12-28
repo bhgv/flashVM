@@ -198,6 +198,7 @@ scenevalid(sys: Sys, source: string, r: ref Reader, cache: ref ScenePathCache): 
     assets := array[SceneSlots] of string;
     rendered := array[SceneSlots] of {* => 0};
     painted := array[SceneSlots] of {* => 0};
+    unsupported := array[SceneSlots] of {* => 0};
     groups := array[SceneSlots] of {* => 0};
     clipids := array[SceneSlots] of string;
     clipnumbers := array[SceneSlots] of {* => 0};
@@ -220,14 +221,15 @@ scenevalid(sys: Sys, source: string, r: ref Reader, cache: ref ScenePathCache): 
         if (clip != nil) {
             if (line[0] == 'E') {
                 words := sceneitems(sys, line, "|", 2);
-                (valid, leaves, nodes) := scenetimelineextent(clip);
+                (valid, leaves, nodes, masklimits) := scenetimelineextent(clip);
                 if (words == nil || integer(words[1], r) != clipSlot+1 || !valid || r.bad) {
                     return 0;
                 }
                 painted[clipSlot] = leaves;
                 rendered[clipSlot] = nodes;
+                unsupported[clipSlot] = masklimits;
                 clip = nil;
-            } else if (!scenetimelinerow(sys, line, r, clip, painted, rendered, 1, cache)) {
+            } else if (!scenetimelinerow(sys, line, r, clip, painted, rendered, unsupported, 1, cache)) {
                 return 0;
             }
             continue;
@@ -262,11 +264,13 @@ scenevalid(sys: Sys, source: string, r: ref Reader, cache: ref ScenePathCache): 
                     return 0;
                 }
                 rendered[slot] = 5;
+                unsupported[slot] = NoVectorStencil | NoMaskedPaint;
             } else if (line[0] == 'V') {
                 rendered[slot] = len scenepath(words, 3, r, cache);
                 if (!rendered[slot]) {
                     return 0;
                 }
+                unsupported[slot] = masklimitations(sys, words, 3);
             } else if (line[0] == 'T') {
                 if (!sceneclipidentity(slot, integer(words[3], r), words[4],
                     integer(words[5], r), integer(words[6], r), clipnumbers, clipids)) {
@@ -320,6 +324,9 @@ scenevalid(sys: Sys, source: string, r: ref Reader, cache: ref ScenePathCache): 
                 }
                 parts = painted[slot-1];
                 size = rendered[slot-1];
+                unsupported[group] |= unsupported[slot-1];
+            } else {
+                unsupported[group] |= masklimitations(sys, words, 2);
             }
             painted[group] += parts;
             rendered[group] += size;
@@ -336,7 +343,7 @@ scenevalid(sys: Sys, source: string, r: ref Reader, cache: ref ScenePathCache): 
                 return 0;
             }
         * =>
-            if (!scenetimelinerow(sys, line, r, root, painted, rendered, 0, cache)) {
+            if (!scenetimelinerow(sys, line, r, root, painted, rendered, unsupported, 0, cache)) {
                 return 0;
             }
         }
@@ -344,7 +351,7 @@ scenevalid(sys: Sys, source: string, r: ref Reader, cache: ref ScenePathCache): 
             return 0;
         }
     }
-    (valid, nil, nil) := scenetimelineextent(root);
+    (valid, nil, nil, nil) := scenetimelineextent(root);
     return groupchildren == 0 && clip == nil && valid;
 }
 

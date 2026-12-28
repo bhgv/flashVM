@@ -52,6 +52,7 @@ fitmaximized(window: ref Window, width, height, zoom: int)
         }
         window.tablemax = 0;
         window.maxtop = 0;
+        window.maxleft = 84;
     }
     window.maxwide = wide;
     window.maxhigh = high;
@@ -76,6 +77,44 @@ resizewindow(window: ref Window, index, width, left, top, wide, high: int)
     window.manualwide = wide;
     window.manualhigh = high;
     move(window, left - gridx, top - gridy);
+}
+
+# EN: Place a draft over the exact scene body in the same display plane.
+# RU: Поместить черновик поверх области сцены в той же плоскости.
+placescopedwindow(windows: array of ref Window, slot, origin, width, height: int): int
+{
+    if (slot < 1 || slot > len windows || origin < 1 || origin > len windows || slot == origin) {
+        return 0;
+    }
+    child := windows[slot-1];
+    root := windows[origin-1];
+    if (child == nil || child.container != nil || root == nil || root.hidden ||
+        (root.container != nil && root.container.hidden)) {
+        return 0;
+    }
+    (x, y, wide, high) := position(origin-1, width, height, root);
+    # EN/RU: Use the draft's retained grid / использовать сохранённую сетку черновика.
+    (gridx, gridy, nil, nil) := geometry(slot-1, child.gridwidth);
+    child.maximized = child.tablemax = 0;
+    child.zoom = 100;
+    child.manualwide = wide;
+    child.manualhigh = high;
+    child.dx = x - gridx;
+    child.dy = y - gridy;
+    child.hidden = 0;
+    basis := root;
+    if (root.container != nil) {
+        basis = root.container;
+    }
+    if (basis.maximized) {
+        child.maximized = 1;
+        child.tablemax = basis.tablemax;
+        child.maxleft = x;
+        child.maxtop = y;
+        child.maxwide = wide;
+        child.maxhigh = high;
+    }
+    return 1;
 }
 
 

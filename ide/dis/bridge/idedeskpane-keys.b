@@ -31,7 +31,7 @@ keyrange(rows: string, selected, frame: int): (int, int, int, int)
                 while (rows[i] != '|') {
                     i++;
                 }
-                if (end > i + 2) {
+                if (end > i + 3 && rows[i+3] == '1') {
                     return (-1, -1, -1, 0);
                 }
             }
@@ -167,6 +167,7 @@ indextracks(cursor: ref SceneCursor)
     (nil, lines) := sys->tokenize(source[layers.offset:], "\n");
     tracks := array[len layers.names] of string;
     declarations := array[len tracks] of string;
+    masks := array[len tracks] of string;
     layer := -1;
     for (; lines != nil; lines = tl lines) {
         row := hd lines;
@@ -174,7 +175,10 @@ indextracks(cursor: ref SceneCursor)
             layer++;
             (count, fields) := sys->tokenize(row, "|");
             declarations[layer] = row;
-            if (count == 3) {
+            if (count == 5) {
+                masks[layer] = hd tl tl tl tl fields;
+                declarations[layer] = row[:len row - len masks[layer] - 1];
+            } else if (count == 3) {
                 declarations[layer] += "|0";
             }
             tracks[layer] = page;
@@ -193,7 +197,16 @@ indextracks(cursor: ref SceneCursor)
     }
     catalog := "";
     for (layer = 0; layer < len tracks; layer++) {
-        catalog += declarations[layer] + "|" + tracks[layer] + "\n";
+        catalog += declarations[layer] + "|" + tracks[layer];
+        if (masks[layer] != "") {
+            for (masklayer := 0; masklayer < len layers.names; masklayer++) {
+                if (layers.names[masklayer] == masks[layer]) {
+                    catalog += "|" + string (masklayer+1);
+                    break;
+                }
+            }
+        }
+        catalog += "\n";
     }
     layers.tracksource = source;
     layers.tracks = tracks;

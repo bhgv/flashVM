@@ -77,16 +77,16 @@ package desktop {
                     if (fields[0] == "L") {
                         layers = layers + (fields[1] == layer.substr(15) ? "*" : "-") +
                             (fields[2] == "1" ? "v" : "h") + (fields[3] == "1" ? "l" : "u") + fields[1] +
-                            "|" + (fields.length > 4 ? fields[4] : "") + "\n";
+                            "|" + (fields.length > 4 ? fields[4] : "") + "|" + (fields.length > 5 ? fields[5] : "0") + "\n";
                     } else if (fields.length >= 3) {
                         clips = clips + items[i] + "\n";
                     }
                 }
                 if (layers == "" && layer != "") {
-                    layers = "*" + layer.substr(0, 2) + layer.substr(15) + "|" + layer.substr(3, 12) + "\n";
+                    layers = "*" + layer.substr(0, 2) + layer.substr(15) + "|" + layer.substr(3, 12) + "|0\n";
                 }
                 if (items[0] == "") {
-                    layers = "*vuLayer_1|\n";
+                    layers = "*vuLayer_1||0\n";
                 }
                 output.send(layers + "\t" + clips);
                 job = input.recv();
@@ -405,7 +405,6 @@ package desktop {
                 SourceExchange.word(slot) + SourceExchange.word(revision);
         }
 
-
         // EN: Attach a source and destination for move, copy or seek.
         // RU: Указать исходный и конечный кадры перемещения, копирования или перехода.
         public static function frameRequest(ticket:String, slot:Number, revision:Number, from:Number, target:Number, mode:Number):String {
@@ -420,7 +419,7 @@ package desktop {
             var hit:* = null;
             for (var index:Number = 0; index < hits.length; index = index + 1) {
                 hit = hits[index];
-                if (at.x >= hit[0] && at.x < hit[0] + hit[2] && at.y >= hit[1] && at.y < hit[1] + 19) {
+                if (at.x >= hit[0] && at.x < hit[0] + hit[2] && at.y >= hit[1] && at.y < hit[1] + hit[4]) {
                     return hit[3];
                 }
             }
@@ -478,6 +477,10 @@ package desktop {
             }
             if (code == 400 || code == 401) {
                 return ScenePalette.frameRequest(ticket, this.slot, this.revision, 0, first + (code == 400 ? -12 : 12), 2);
+            }
+            if (code >= 410 && code < 482) {
+                return ScenePalette.command(ticket, this.slot, this.revision, 191) +
+                    SourceExchange.word(1 + Math.floor((code - 410) / 9)) + SourceExchange.word((code - 410) % 9);
             }
             if (code >= 200) {
                 if (code > 296 && code <= 312) {

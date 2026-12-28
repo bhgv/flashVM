@@ -65,7 +65,7 @@ scrubpaint(sys: Sys, appearance: string): (int, array of int)
 # RU: Прочитать поддерживаемые определения проекта и показать нужный кадр.
 sceneexposure(doc: ref Document, frame: int): (int, string, array of ref Shape)
 {
-    return projectexposure(doc, frame, 0, nil);
+    return projectexposure(doc, frame, frame-1, 0, nil);
 }
 
 
@@ -73,15 +73,21 @@ sceneexposure(doc: ref Document, frame: int): (int, string, array of ref Shape)
 # RU: Включить размещённые растры вместе с обычными контурами.
 mixedexposure(doc: ref Document, frame: int): (int, string, array of ref Shape)
 {
-    return projectexposure(doc, frame, 1, nil);
+    return mixedexposureat(doc, frame, frame-1);
 }
 
+# EN: Keep the independent playback time of a clip sampled inside its parent.
+# RU: Сохранять независимое время клипа, выбранного в родительской сцене.
+mixedexposureat(doc: ref Document, frame, age: int): (int, string, array of ref Shape)
+{
+    return projectexposure(doc, frame, age, 1, nil);
+}
 
 # EN: Project one checked timeline with the requested bitmap support.
 # RU: Показать кадр проверенного таймлайна с заданной поддержкой растров.
-projectexposure(doc: ref Document, frame, mixed: int, mark: ref BoundMark): (int, string, array of ref Shape)
+projectexposure(doc: ref Document, frame, age, mixed: int, mark: ref BoundMark): (int, string, array of ref Shape)
 {
-    if (doc == nil || doc.scene == "" || frame < 1 || frame > SceneFrames) {
+    if (doc == nil || doc.scene == "" || frame < 1 || frame > SceneFrames || age < frame-1) {
         return (0, "", nil);
     }
     sys := load Sys Sys->PATH;
@@ -95,7 +101,7 @@ projectexposure(doc: ref Document, frame, mixed: int, mark: ref BoundMark): (int
         return (0, "", nil);
     }
     identity := SvgMatrix(1.0, 0.0, 0.0, 1.0, 0.0, 0.0);
-    return scrubtimeline(sys, root, assets, frame, frame - 1, identity, 0, nil, mixed, cache, mark);
+    return scrubtimeline(sys, root, assets, frame, age, identity, 0, nil, mixed, cache, mark);
 }
 
 
@@ -108,6 +114,7 @@ ScrubSpan: adt {
     next: int;                  # Following key or zero / следующий ключ или ноль.
     layer: int;                 # One-based layer / номер слоя.
     name: string;               # Layer identity / имя слоя.
+    mask: string;               # Named stencil / имя маски.
     locked: int;                # Authored layer lock / блокировка слоя.
     exposed: list of string;    # Latest exposure, reversed / текущая экспозиция в обратном порядке.
     following: list of string;  # Following exposure, reversed / следующая экспозиция в обратном порядке.
@@ -125,7 +132,7 @@ scrubtimeline(sys: Sys, rows: list of string, assets: array of ref ScrubAsset, f
         return (0, "", nil);
     }
     shapes: array of ref Shape;
-    tracks: list of ref ScrubSpan;
+    tracks := array[SceneLayers] of ref ScrubSpan;
     if (hit == nil) {
         shapes = array[MaxShapes] of ref Shape;
     }
@@ -133,8 +140,8 @@ scrubtimeline(sys: Sys, rows: list of string, assets: array of ref ScrubAsset, f
     visible := 0;
     accepting := 0;
     extent := 0;
-    used := 0;
-    span := ref ScrubSpan(0, 0, 0, 0, 0, "", 0, nil, nil);
+    masked := 0;
+    span := ref ScrubSpan(0, 0, 0, 0, 0, "", "", 0, nil, nil);
     for (; rows != nil; rows = tl rows) {
         row := hd rows;
         if (row[0] == 'P') {
@@ -160,17 +167,21 @@ scrubtimeline(sys: Sys, rows: list of string, assets: array of ref ScrubAsset, f
                 extent = number;
             }
         'L' =>
-            if (hit == nil) {
-                used = scrubtrack(sys, span, assets, shapes, used, frame, elapsed, parent, depth, mixed, cache, mark);
-                if (used < 0) {
-                    return (0, "", nil);
-                }
-            } else if (span.exposed != nil) {
-                tracks = span :: tracks;
+            if (count < 2 || count > 4 || span.layer >= SceneLayers) {
+                return (0, "", nil);
+            }
+            if (span.layer) {
+                tracks[span.layer-1] = span;
             }
             visible = hd tl words == "1";
             accepting = 0;
-            span = ref ScrubSpan(0, 0, 0, 0, span.layer+1, hd words, count == 3 && hd tl tl words == "1", nil, nil);
+            name := "";
+            if (count == 4) {
+                name = hd tl tl tl words;
+                masked = 1;
+            }
+            span = ref ScrubSpan(0, 0, 0, 0, span.layer+1, hd words, name,
+                count >= 3 && hd tl tl words == "1", nil, nil);
         'K' =>
             number := int hd words;
             if (number > extent) {
@@ -197,17 +208,34 @@ scrubtimeline(sys: Sys, rows: list of string, assets: array of ref ScrubAsset, f
     if (extent == 0 || frame > extent) {
         return (0, "", nil);
     }
+    if (span.layer) {
+        tracks[span.layer-1] = span;
+    }
+    tracks = tracks[:span.layer];
+    if (masked) {
+        (valid, used) := scrubmasked(sys, tracks, assets, shapes, frame, elapsed, parent, depth, hit, mixed, cache, mark);
+        if (!valid) {
+            return (0, "", nil);
+        }
+        if (hit != nil) {
+            return (extent, label, nil);
+        }
+        return (extent, label, shapes[:used]);
+    }
     if (hit != nil) {
-        for (tracks = span :: tracks; tracks != nil; tracks = tl tracks) {
-            if (picktrack(sys, hd tracks, frame, elapsed, hit, cache)) {
+        for (i := len tracks - 1; i >= 0; i--) {
+            if (picktrack(sys, tracks[i], frame, elapsed, hit, cache)) {
                 break;
             }
         }
         return (extent, label, nil);
     }
-    used = scrubtrack(sys, span, assets, shapes, used, frame, elapsed, parent, depth, mixed, cache, mark);
-    if (used < 0) {
-        return (0, "", nil);
+    used := 0;
+    for (i := 0; i < len tracks; i++) {
+        used = scrubtrack(sys, tracks[i], assets, shapes, used, frame, elapsed, parent, depth, mixed, cache, mark);
+        if (used < 0) {
+            return (0, "", nil);
+        }
     }
     return (extent, label, shapes[:used]);
 }
@@ -258,6 +286,10 @@ scrubtrack(sys: Sys, span: ref ScrubSpan, assets: array of ref ScrubAsset, shape
                 mark.layer = span.layer;
             }
             if (depth+1 == len mark.chain) {
+                if (mark.omit) {
+                    index++;
+                    continue;
+                }
                 selected = 1;
             } else {
                 child = mark;

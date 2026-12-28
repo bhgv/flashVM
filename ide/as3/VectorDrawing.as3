@@ -222,7 +222,7 @@ package desktop {
 
         // EN: Repaint a retained path set at its fitted dimensions and copied camera position.
         // RU: Перерисовать контуры под размер окна и скопированную позицию камеры.
-        public static function viewport(wire:*, paths:*, pane:*, viewport:*):void {
+        public static function viewport(wire:*, paths:*, pane:*, viewport:*, inherited:* = null):void {
             var flags:Number = Math.floor(VectorDrawing.word(wire, 0) / 65536);
             var camera:Boolean = (flags & 1) != 0;
             var width:Number = pane.paneWidth();
@@ -234,14 +234,22 @@ package desktop {
             var zoom:Number = camera ? VectorDrawing.word(wire, 48) / 100 : 1;
             var centerX:Number = camera ? VectorDrawing.word(wire, 56) : 500;
             var centerY:Number = camera ? VectorDrawing.word(wire, 64) : 300;
+            if (inherited != null) {
+                zoom = zoom * inherited[0];
+                centerX = inherited[1] + centerX - 500;
+                centerY = inherited[2] + centerY - 300;
+            }
             var background:* = viewport.graphics;
+            var bounds:* = viewport.scrollRect;
             viewport.x = VectorDrawing.shelfEdge();
             viewport.y = 63 + wrap;
-            viewport.scrollRect = new Rectangle(0, 0, wide + 28, high + 23);
-            background.clear();
-            background.beginFill(0xffffff);
-            background.drawRect(0, 0, wide + 28, high + 23);
-            background.endFill();
+            if (bounds == null || bounds.width != wide + 28 || bounds.height != high + 23) {
+                viewport.scrollRect = new Rectangle(0, 0, wide + 28, high + 23);
+                background.clear();
+                background.beginFill(0xffffff);
+                background.drawRect(0, 0, wide + 28, high + 23);
+                background.endFill();
+            }
             paths.scaleX = scale * zoom;
             paths.scaleY = scale * zoom;
             paths.x = 18 + (wide / 2) - centerX * paths.scaleX;

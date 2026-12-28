@@ -7,6 +7,8 @@
 # RU: Область владеет таблицами имён, текущим ключом и счётчиками отрисовки.
 SceneTimeline: adt {
     layers: array of string;       # Layer names / имена слоёв.
+    masks: array of string;        # Named stencil per target / имена масок для слоёв.
+    unsupported: array of int;    # Per-layer mask limitations / ограничения масок по слоям.
     names: array of string;        # Names from all keys / имена всех ключей.
     owners: array of int;          # One-based owner layer / номер слоя.
     keynames: array of string;     # Names from the current key / имена текущего ключа.
@@ -35,6 +37,8 @@ newscenetimeline(): ref SceneTimeline
 {
     state := ref SceneTimeline;
     state.layers = array[SceneLayers] of string;
+    state.masks = array[SceneLayers] of string;
+    state.unsupported = array[SceneLayers] of {* => 0};
     state.names = array[SceneKeys*MaxShapes] of string;
     state.owners = array[len state.names] of int;
     state.keynames = array[MaxShapes] of string;
@@ -79,7 +83,7 @@ scenetimelinename(state: ref SceneTimeline, name: string): int
 # EN: Admit one placement, including the optional target frame and parent scope.
 # RU: Проверить одно размещение с необязательным кадром и областью перехода.
 scenetimelinepath(sys: Sys, line: string, r: ref Reader, state: ref SceneTimeline,
-    painted, rendered: array of int, cache: ref ScenePathCache): int
+    painted, rendered, unsupported: array of int, cache: ref ScenePathCache): int
 {
     words := sceneitems(sys, line, "|", 8);
     if (words == nil) {
@@ -117,6 +121,9 @@ scenetimelinepath(sys: Sys, line: string, r: ref Reader, state: ref SceneTimelin
         }
         size = rendered[slot-1];
         parts = painted[slot-1];
+        state.unsupported[state.layer-1] |= unsupported[slot-1];
+    } else {
+        state.unsupported[state.layer-1] |= masklimitations(sys, words, 3);
     }
     state.nodes += size;
     state.leaves += parts;
@@ -137,7 +144,12 @@ scenetimelinelayer(sys: Sys, line: string, state: ref SceneTimeline): int
     words := sceneitems(sys, line, "|", 3);
     if (words == nil) {
         words = sceneitems(sys, line, "|", 4);
-        if (words == nil || words[3] != "1") {
+        if (words == nil) {
+            words = sceneitems(sys, line, "|", 5);
+            if (words == nil || (words[3] != "0" && words[3] != "1") || !validobjectid(words[4])) {
+                return 0;
+            }
+        } else if (words[3] != "1") {
             return 0;
         }
     }
@@ -151,6 +163,9 @@ scenetimelinelayer(sys: Sys, line: string, state: ref SceneTimeline): int
         }
     }
     state.artwork = 1;
+    if (len words == 5) {
+        state.masks[state.layer] = words[4];
+    }
     state.layers[state.layer++] = words[1];
     state.totalobjects += state.maxobjects;
     state.totalnodes += state.maxnodes;
@@ -237,7 +252,7 @@ scenetimelinemetadata(sys: Sys, line: string, r: ref Reader, state: ref SceneTim
 # EN: Route a row within one timeline, using only definitions already closed.
 # RU: Проверить строку таймлайна по ранее завершённым определениям.
 scenetimelinerow(sys: Sys, line: string, r: ref Reader, state: ref SceneTimeline,
-    painted, rendered: array of int, clip: int, cache: ref ScenePathCache): int
+    painted, rendered, unsupported: array of int, clip: int, cache: ref ScenePathCache): int
 {
     case line[0] {
     'L' =>
@@ -245,7 +260,7 @@ scenetimelinerow(sys: Sys, line: string, r: ref Reader, state: ref SceneTimeline
     'K' =>
         return scenetimelinekey(sys, line, r, state);
     'P' =>
-        return scenetimelinepath(sys, line, r, state, painted, rendered, cache);
+        return scenetimelinepath(sys, line, r, state, painted, rendered, unsupported, cache);
     'M' or 'S' or 'I' or 'J' or 'N' =>
         return scenetimelinemetadata(sys, line, r, state, clip);
     }
@@ -255,16 +270,28 @@ scenetimelinerow(sys: Sys, line: string, r: ref Reader, state: ref SceneTimeline
 
 # EN: Compute the expanded paint budget or reject an incomplete scope.
 # RU: Подсчитать бюджет отрисовки или отклонить незавершённую область.
-scenetimelineextent(state: ref SceneTimeline): (int, int, int)
+scenetimelineextent(state: ref SceneTimeline): (int, int, int, int)
 {
     leaves := state.totalobjects + state.maxobjects;
     nodes := state.totalnodes + state.maxnodes;
     valid := state.layer != 0 && state.key != 0 && leaves <= MaxShapes && nodes <= MaxTotal;
+    (linked, stencils, sources) := masklinks(state.layers[:state.layer], state.masks[:state.layer]);
+    unsupported := 0;
+    for (i := 0; i < state.layer && linked; i++) {
+        if (stencils & (1 << i)) {
+            valid &= !(state.unsupported[i] & NoVectorStencil);
+        } else {
+            if (sources[i] >= 0) {
+                valid &= !(state.unsupported[i] & NoMaskedPaint);
+            }
+            unsupported |= state.unsupported[i];
+        }
+    }
     if (!leaves) {
         leaves = 1;
     }
     if (!nodes) {
         nodes = 1;
     }
-    return (valid, leaves, nodes);
+    return (valid && linked, leaves, nodes, unsupported);
 }

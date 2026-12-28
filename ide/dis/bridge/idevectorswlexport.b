@@ -32,6 +32,12 @@ sceneplan(scene: string, profile: int): (string, string)
     }
     sys := load Sys Sys->PATH;
     (unused, rows) := sys->tokenize(scene, "\n");
+    for (check := rows; check != nil; check = tl check) {
+        row := hd check;
+        if (row[0] == 'L' && sceneitems(sys, row, "|", 5) != nil) {
+            return ("", "SWF export for authored layer masks is unavailable.");
+        }
+    }
     (valid, root, assets) := scrubassets(sys, rows, nil);
     if (!valid) {
         return ("", "This scene could not be represented by the native SWF plan.");

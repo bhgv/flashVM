@@ -2,6 +2,7 @@
 Idedesktop: module
 {
     PATH: con "idedesktop.dis"; # Matched layout/gesture implementation.
+    ScopeVectorVersion: con 5; # Projected exterior beneath a placed edit / окружение редактируемого экземпляра.
     OnionVectorVersion: con 4; # Three bounded view streams / три ограниченных потока представления.
     RasterVectorVersion: con 3; # Counted path stream with a bitmap suffix / контуры с добавлением растра.
     VectorVersion: con 2; # Explicit private UI stream revision; unrelated to Dis64 formats.
@@ -100,6 +101,7 @@ Idedesktop: module
     ReorderShelf: con 22; # Move window to the rank of the shelf slot in x; keep the document owners and focus.
     WorkspaceView: con 23; # Workspace action in window; box left/top/right/bottom in x/y/caret/anchor.
     RaisedBodyHit: con 25; # Validate a locally raised pane's body for an AS selection.
+    PlaceScopedWindow: con 26; # Match an SDI draft to x=scene pane / совместить черновик с окном сцены.
     ResetScale, ResetPosition, DockAll, RestoreAll, ZoomFrame: con iota + 1; # Typed workspace view actions.
     ZoomOut, ZoomIn: con iota + 6; # Visible scale steps on the workspace shelf.
     StyleTableMax: con 268435456; # Root was maximized within the table stack.

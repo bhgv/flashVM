@@ -127,8 +127,8 @@ applyscenerows(cursor: ref SceneCursor, vector: Idevector, doc: ref Idevector->D
     return applysceneprefix(cursor, vector, doc, doc.scene[:cursor.layers.offset], rows);
 }
 
-# EN: Apply definition and key rows together, preserving the original in Undo.
-# RU: Применить определения и ключи вместе с сохранением исходника для отмены.
+# EN: Validate the cover and active exposure before publishing one history entry.
+# RU: Проверить обложку и активный кадр перед публикацией одной записи истории.
 applysceneprefix(cursor: ref SceneCursor, vector: Idevector, doc: ref Idevector->Document,
     prefix, rows: string): int
 {
@@ -138,7 +138,7 @@ applysceneprefix(cursor: ref SceneCursor, vector: Idevector, doc: ref Idevector-
     }
     candidate := *doc;
     candidate.scene = prefix + rows;
-    (extent, nil, paths) := paneexposure(cursor, vector, ref candidate, 1);
+    (extent, label, paths) := paneexposure(cursor, vector, ref candidate, 1);
     if (extent == 0) {
         return 0;
     }
@@ -150,6 +150,18 @@ applysceneprefix(cursor: ref SceneCursor, vector: Idevector, doc: ref Idevector-
         if (result == "") {
             return 0;
         }
+    }
+    activeframe := cursor.frame;
+    if (activeframe > extent) {
+        activeframe = extent;
+    }
+    if (activeframe != 1) {
+        (shown, currentlabel, currentpaths) := paneexposure(cursor, vector, ref candidate, activeframe);
+        if (shown == 0) {
+            return 0;
+        }
+        label = currentlabel;
+        paths = currentpaths;
     }
     stopscene(cursor);
     if (cursor.mixed && cursor.mode <= 1) {
@@ -166,10 +178,10 @@ applysceneprefix(cursor: ref SceneCursor, vector: Idevector, doc: ref Idevector-
     }
     selectscenelayer(layers, active);
     cursor.extent = extent;
-    if (cursor.frame > extent) {
-        cursor.frame = extent;
-    }
-    showexposure(cursor, vector, doc, cursor.frame);
+    cursor.frame = activeframe;
+    cursor.label = label;
+    doc.shapes = paths;
+    doc.presentation = nil;
     return 1;
 }
 

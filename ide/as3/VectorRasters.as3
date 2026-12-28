@@ -30,6 +30,11 @@ package desktop {
         // EN: Extract the ordinary drawing from a counted mixed snapshot or pass it through.
         // RU: Извлечь контуры из смешанного снимка либо вернуть исходный поток.
         public static function geometry(wire:*):String {
+            var header:String = "";
+            if (wire.charAt(0) == "s") {
+                header = wire.substr(0, 41);
+                wire = wire.substr(41 + VectorDrawing.word(header, 25), VectorDrawing.word(header, 1));
+            }
             if (wire.charAt(0) == "o") {
                 wire = wire.substr(25, VectorDrawing.word(wire, 1));
             }
@@ -47,8 +52,16 @@ package desktop {
         // EN: Split a v4 snapshot into canonical geometry and two styled render-only packets.
         // RU: Разделить снимок v4 на рабочую геометрию и два оформленных пакета для просмотра.
         public static function exposures(wire:*):* {
+            var context:* = null;
+            if (wire.charAt(0) == "s") {
+                context = VectorScope.unpack(wire);
+                if (context == null) {
+                    return null;
+                }
+                wire = context[0];
+            }
             if (wire.charAt(0) != "o") {
-                return [wire, "", ""];
+                return [wire, "", "", context];
             }
             var primary:Number = VectorDrawing.word(wire, 1);
             var before:Number = VectorDrawing.word(wire, 9);
@@ -58,7 +71,7 @@ package desktop {
                 return null;
             }
             return [wire.substr(25, primary), wire.substr(25 + primary, before),
-                wire.substr(25 + primary + before, after)];
+                wire.substr(25 + primary + before, after), context];
         }
 
 
@@ -139,28 +152,64 @@ package desktop {
         }
 
 
-        // EN: Validate a candidate on the pane worker before it is painted.
-        // RU: Проверить снимок в рабочем потоке окна до отрисовки.
-        public static function valid(wire:*):Boolean {
-            var views:* = null;
-            if (wire.charAt(0) == "o") {
-                views = VectorRasters.exposures(wire);
-                return views != null && VectorRasters.validDrawing(views[0]) &&
-                    VectorRasters.validExposure(views[1]) && VectorRasters.validExposure(views[2]);
+        // EN: Check changed exposure bodies on the pane worker, retaining checked context.
+        // RU: Проверять изменившиеся экспозиции в рабочем потоке, переиспользуя проверенное окружение.
+        public static function checked(wire:*, previous:*):* {
+            var views:* = VectorRasters.exposures(wire);
+            if (views == null ||
+                ((previous == null || views[0] != previous[0]) && !VectorRasters.validDrawing(views[0])) ||
+                ((previous == null || views[1] != previous[1]) && !VectorRasters.validExposure(views[1])) ||
+                ((previous == null || views[2] != previous[2]) && !VectorRasters.validExposure(views[2]))) {
+                return null;
             }
-            return VectorRasters.validDrawing(wire);
+            var context:* = views[3];
+            if (context == null) {
+                return views;
+            }
+            var old:* = previous == null || previous[3] == null ? null : previous[3][4];
+            var layers:* = context[4];
+            var layer:* = null;
+            for (var index:Number = 0; index < layers.length; index = index + 1) {
+                layer = layers[index];
+                if ((old == null || index >= old.length || old[index][1] != layer[1]) &&
+                    !VectorRasters.validExposure(layer[1])) {
+                    return null;
+                }
+            }
+            return views;
         }
 
 
         // EN: Reject nested preview envelopes and check geometry and bitmap placements together.
         // RU: Отклонить вложенную кальку и совместно проверить контуры и положения растров.
         private static function validDrawing(wire:*):Boolean {
-            if (wire.charAt(0) == "o") {
+            if (wire.charAt(0) == "o" || wire.charAt(0) == "s") {
                 return false;
             }
             var paths:String = VectorRasters.geometry(wire);
             return paths != "" && VectorDrawing.valid(paths) &&
                 (wire.charAt(0) != "r" || VectorRasters.records(wire, paths) != null);
+        }
+
+
+        // EN: Paint one checked read-only exposure on the display owner using retained bitmap resources.
+        // RU: Рисовать проверенный кадр просмотра в потоке отображения с сохранёнными растровыми ресурсами.
+        public function paintExposure(layer:*, packet:String):void {
+            var size:Number = 0;
+            var mixed:* = null;
+            var raw:* = null;
+            if (packet == "") {
+                if (layer.visible) {
+                    layer.visible = false;
+                    layer.graphics.clear();
+                }
+                return;
+            }
+            size = VectorDrawing.word(packet, 0);
+            mixed = packet.substr(8 + size);
+            raw = VectorRasters.geometry(mixed);
+            VectorDrawing.styled(raw, layer, packet.substr(8, size), this.resolve(mixed, raw));
+            layer.visible = true;
         }
 
 

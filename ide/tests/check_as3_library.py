@@ -91,6 +91,10 @@ def installed_model(out, build):
         for mode in ("--no-jit", "--jit"):
             subprocess.run((disvm, "--native-spawn", mode, model), cwd=assets, check=True, timeout=120)
             print(f"PASS {mode} installed AS3 first exposure, frame scripts and nested clip history", flush=True)
+        assets = Path(directory) / "scope-assets"
+        model = prepare_model(disvm, limbo, assets, "", Path(out) / "desktop-ide-as3", "as3-library-scope.b")
+        for mode in ("--no-jit", "--jit"):
+            subprocess.run((disvm, "--native-spawn", mode, model), cwd=assets, check=True, timeout=30)
 
 
 # EN: Run the Update transaction on both execution backends, including RV64.
@@ -104,6 +108,19 @@ def installed_update_model(out, build):
         for mode in ("--no-jit", "--jit"):
             subprocess.run((disvm, "--native-spawn", mode, model), cwd=assets, check=True, timeout=180)
             print(f"PASS {mode} installed AS3 Update model", flush=True)
+
+
+# EN: Verify the installed mask projector and SVG round trip in both VM modes.
+# RU: Проверить установленные маски слоя и переоткрытие SVG в обоих режимах VM.
+def installed_mask_model(out, build):
+    disvm = Path(out).resolve() / "disvm-runtime/disvm"
+    limbo = Path(build).resolve() / "disvm-runtime/own-limbo/limbo_dis"
+    with TemporaryDirectory(prefix="installed-as3-mask-") as directory:
+        assets = Path(directory) / "assets"
+        model = prepare_model(disvm, limbo, assets, "", Path(out) / "desktop-ide-as3", "as3-layer-masks.b")
+        for mode in ("--no-jit", "--jit"):
+            subprocess.run((disvm, "--native-spawn", mode, model), cwd=assets, check=True, timeout=60)
+            print(f"PASS {mode} installed AS3 layer mask model", flush=True)
 
 
 # EN: Replay the selected fixture against the paired desktop and check the exported scene.

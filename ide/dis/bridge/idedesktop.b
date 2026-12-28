@@ -87,11 +87,7 @@ position(index, width, height: int, window: ref Window): (int, int, int, int)
         high = 400;
     }
     if (window.maximized) {
-        left := 84;
-        if (window.tablemax) {
-            left = window.maxleft;
-        }
-        return (left, window.maxtop, window.maxwide, window.maxhigh);
+        return (window.maxleft, window.maxtop, window.maxwide, window.maxhigh);
     }
     if (window.manualwide > 0) {
         wide = window.manualwide;
@@ -148,6 +144,7 @@ maximize(window: ref Window, width, height, scroll, zoom: int)
     window.maxwide = width - tools->RightWidth - 92;
     window.maxhigh = height - 12;
     window.maxtop = 0;
+    window.maxleft = 84;
 }
 
 
@@ -834,6 +831,14 @@ serve(requests: chan of Request)
                         changed = changed || previousfocus != focus;
                         status = Ok;
                     }
+                }
+            } else if (request.operation == PlaceScopedWindow && request.ticket == ticket) {
+                if (placescopedwindow(windows, request.window, request.x, width, height)) {
+                    focus = request.window;
+                    mapdrag = raildrag = dragging = moving = groupdrag = pressed = toolpress = 0;
+                    thumbdrag = -1;
+                    status = Ok;
+                    changed = 1;
                 }
             } else if (request.operation == SizeWindow && request.ticket == ticket) {
                 slot := rootindex(request.window);

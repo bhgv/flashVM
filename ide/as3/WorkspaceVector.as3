@@ -31,6 +31,10 @@ package desktop {
         private var palette:*; // EN/RU: Resident scene companion / постоянное окно сцены.
         private var pen:* = new VectorPath(); // EN/RU: Path pen / перо контуров.
         private var guides:* = new VectorGuides(); // EN/RU: Window-local construction aids / направляющие окна.
+        private var scopeOwners:*; // EN/RU: Exact owner generations for the root camera / поколения владельцев камеры сцены.
+        private var scope:* = null; // EN/RU: Retained context sprites / сохранённые слои окружения.
+        private var scoped:Boolean = false; // EN/RU: Editing a placed instance / правка размещённого экземпляра.
+        private var drawnViews:* = null; // EN/RU: Accepted exposure sections / принятые секции экспозиции.
         private var paths:*; // EN/RU: Vector draw commands owned by the UI / контуры владельца UI.
         private var previous:*; // EN/RU: Read-only adjacent exposure / слой предыдущего кадра.
         private var following:*; // EN/RU: Read-only adjacent exposure / слой следующего кадра.
@@ -66,9 +70,10 @@ package desktop {
 
         // EN: Create one shadow validator and one native clipped viewport for a new owner.
         // RU: Создать отдельный поток валидатора и отсечённое представление нового владельца.
-        public function WorkspaceVector(identity:String, slot:Number) {
+        public function WorkspaceVector(identity:String, slot:Number, owners:*) {
             this.identity = identity;
             this.slot = slot;
+            this.scopeOwners = owners;
             var input:* = new Channel("local", 2);
             var output:* = new Channel("local", 1);
             var viewport:* = new Sprite();
@@ -107,34 +112,14 @@ package desktop {
         }
 
 
-        // EN: Paint one validated neighbor without lending its shapes to editing or hit tests.
-        // RU: Нарисовать проверенный соседний кадр отдельно от редактирования и попадания.
-        private function paintExposure(layer:*, packet:*):void {
-            var rasters:* = this.rasters;
-            var size:Number = 0;
-            var mixed:* = null;
-            var raw:* = null;
-            if (packet == "") {
-                if (layer.visible) {
-                    layer.visible = false;
-                    layer.graphics.clear();
-                }
-                return;
-            }
-            size = VectorDrawing.word(packet, 0);
-            mixed = packet.substr(8 + size);
-            raw = VectorRasters.geometry(mixed);
-            VectorDrawing.styled(raw, layer, packet.substr(8, size), rasters.resolve(mixed, raw));
-            layer.visible = true;
-        }
-
-
         // EN: Read copied data without retaining another VM's objects. An empty job retires this worker.
         // RU: Читать данные без объектов чужой VM. Пустое задание завершает поток.
         public static asinc function validate(input:*, output:*, edits:*):void {
             var geometry:* = input.recv();
             var retained:String = "";
-            var valid:Boolean = false;
+            var views:* = null;
+            var raw:String = "";
+            var selection:String = "";
             var result:String = "";
             while (geometry != null && geometry != "") {
                 if (geometry.charAt(0) == "g") {
@@ -142,9 +127,13 @@ package desktop {
                         VectorDrawing.word(geometry, 9), VectorDrawing.word(geometry, 17), geometry.substr(25));
                     edits.send(result == "" ? "!" : result);
                 } else {
-                    valid = VectorRasters.valid(geometry);
-                    retained = valid ? VectorRasters.geometry(geometry) : "";
-                    output.send(valid ? "v" + VectorGeometry.selection(retained) : "!");
+                    views = VectorRasters.checked(geometry, views);
+                    raw = views == null ? "" : VectorRasters.geometry(views[0]);
+                    if (retained != raw) {
+                        retained = raw;
+                        selection = raw == "" ? "" : VectorGeometry.selection(raw);
+                    }
+                    output.send(views == null ? "!" : "v" + selection);
                 }
                 geometry = input.recv();
             }
@@ -231,10 +220,12 @@ package desktop {
             if (tool == 1 && settings[2] == 3) {
                 color = brush.selectionColor(color);
             }
-            VectorDrawing.viewport(this.geometry, this.paths, pane, viewport);
+            var scope:* = this.scope;
+            var plane:* = this.scoped ? scope.paper : this.paths;
+            VectorDrawing.viewport(this.geometry, plane, pane, viewport, this.scoped ? scope.camera() : null);
             var guides:* = this.guides;
             guides.russian = this.russian;
-            guides.place(viewport, this.paths, true);
+            guides.place(viewport, plane, true, this.paths);
             var pen:* = this.pen;
             pane.vectorCaption(this.russian, guides.hand ? "Hand" : pen.active ? "Pen" : "");
             pen.bind(this.paths, this.drawnRevision, stroke, weight, this.drawnTimeline, this.mode);
@@ -283,6 +274,23 @@ package desktop {
         }
 
 
+        // EN: Capture the visible camera even after panning locally with the Hand tool.
+        // RU: Снять параметры видимой камеры, в том числе после смещения инструментом «Рука».
+        public function paperCamera():* {
+            var viewport:* = this.viewport;
+            var clip:* = viewport.scrollRect;
+            if (clip == null) {
+                return [1, 500, 300];
+            }
+            var paths:* = this.paths;
+            var wide:Number = clip.width - 28;
+            var high:Number = clip.height - 23;
+            var fit:Number = Math.max(0.001, Math.min(wide / 1000, high / 600));
+            return [paths.scaleX / fit, (18 + wide / 2 - paths.x) / paths.scaleX,
+                (13 + high / 2 - paths.y) / paths.scaleY];
+        }
+
+
         // EN: Supply a confirmed editable path surface.
         // RU: Передать подтверждённую поверхность редактирования контуров.
         public function drawing(pane:*):* {
@@ -313,7 +321,7 @@ package desktop {
             return [pane.slot, this.viewport, this.paths, this.revision,
                 color, VectorDrawing.word(this.geometry, 16), tool, flags & 1,
                 tool == 4 ? VectorDrawing.lineAnchor(this.geometry) : null, wire, this.guides, this.geometry, this.pen,
-                this.drawnTimeline != "", this, pane.grouped ? null : pane, stroke, (flags & 64) != 0];
+                this.drawnTimeline != "", this, pane.grouped || this.scoped ? null : pane, stroke, (flags & 64) != 0, this.scoped];
         }
 
 
@@ -785,6 +793,7 @@ package desktop {
             var raw:* = null;
             var views:* = null;
             var previous:* = null;
+            var scope:* = this.scope;
             var brush:* = this.brush;
             var fits:* = brush.fits;
             var retainPaths:Boolean = false;
@@ -801,7 +810,7 @@ package desktop {
                 if (raw != null && raw != "!") {
                     if (this.flight == this.requested) {
                         this.bounds = raw.substr(1);
-                        previous = this.drawn == null ? null : VectorRasters.exposures(this.drawn);
+                        previous = this.drawnViews;
                         this.cached = true;
                         this.drawn = this.flight;
                         this.drawnRevision = this.revision;
@@ -810,6 +819,16 @@ package desktop {
                         this.drawnOpacity = this.requestedOpacity;
                         this.drawnTimeline = this.requestedTimeline;
                         views = VectorRasters.exposures(this.drawn);
+                        this.drawnViews = views;
+                        if (views[3] != null && scope == null) {
+                            scope = new VectorScope();
+                            this.scope = scope;
+                        }
+                        this.scoped = views[3] != null && scope.install(views[3], this.scopeOwners,
+                            this.slot, this.viewport, this.paths);
+                        if (!this.scoped && scope != null) {
+                            scope.detach(this.viewport, this.paths);
+                        }
                         raw = VectorRasters.geometry(views[0]);
                         this.geometry = VectorDrawing.pages(raw);
                         if (!retainPaths || previous == null || !VectorRasters.samePaths(previous[0], views[0])) {
@@ -818,10 +837,10 @@ package desktop {
                             brush.refreshProtection(this.geometry, 0);
                         }
                         if (previous == null || previous[1] != views[1]) {
-                            this.paintExposure(this.previous, views[1]);
+                            rasters.paintExposure(this.previous, views[1]);
                         }
                         if (previous == null || previous[2] != views[2]) {
-                            this.paintExposure(this.following, views[2]);
+                            rasters.paintExposure(this.following, views[2]);
                         }
                         if (this.savingInk >= 0) {
                             if (this.drawnRevision > this.savingInk) {

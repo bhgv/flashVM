@@ -209,7 +209,7 @@ package desktop {
                 if (header != null) {
                     reuse = owner != null && header[7] && (retained[slot] == null || retained[slot][0] != "");
                     if (owner == null) {
-                        owner = new WorkspaceVector(header[0], slot);
+                        owner = new WorkspaceVector(header[0], slot, owners);
                         owners[slot] = owner;
                         owner.language(this.russian);
                     }

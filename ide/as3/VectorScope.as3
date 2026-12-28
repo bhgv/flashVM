@@ -1,0 +1,202 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Display the immutable ancestors of a placed MovieClip beneath its editable definition.
+ * RU: Показывать неизменяемое окружение размещённого MovieClip под его редактируемым определением.
+ */
+package desktop {
+    import flash.display.Sprite;
+    import flash.geom.ColorTransform;
+    import flash.geom.Matrix;
+    import flash.geom.Point;
+
+
+    // EN: The editable paths keep definition coordinates. The shared camera uses root scene coordinates.
+    // RU: Редактируемые контуры в координатах определения. Общая камера в координатах корневой сцены.
+    public final class VectorScope {
+        public var paper:* = new Sprite(); // EN/RU: Root-coordinate canvas / холст в координатах сцены.
+        private var backdrop:* = new Sprite(); // EN/RU: Read-only context in paint order / фон по порядку отрисовки.
+        private var views:* = []; // EN/RU: Accepted matrix, packet and display per ancestor / матрица, снимок и вид предка.
+        private var basis:* = null; // EN/RU: Root camera when entering the current placement / камера сцены при входе.
+        private var placement:String = ""; // EN/RU: Exact placement of the active definition / размещение активного определения.
+
+
+        // EN: Set up a passive gray context layer on the display owner.
+        // RU: Создать пассивный серый слой окружения в потоке отображения.
+        public function VectorScope() {
+            var plate:* = this.backdrop;
+            var camera:* = this.paper;
+            var style:* = plate.transform;
+            style.colorTransform = new ColorTransform(0.24, 0.24, 0.24, 0.36, 90, 90, 90);
+            plate.mouseEnabled = false;
+            plate.mouseChildren = false;
+            camera.addChild(plate);
+        }
+
+
+        // EN: Split the fixed version-five header and bounded affine/paint sections.
+        // RU: Разделить фиксированный заголовок версии 5 и ограниченные секции матриц и рисунка.
+        public static function unpack(wire:String):* {
+            if (wire.length < 41 || wire.length > 8650000 || wire.charAt(0) != "s") {
+                return null;
+            }
+            var head:String = wire.substr(0, 41);
+            var primary:Number = VectorDrawing.word(head, 1);
+            var root:Number = VectorDrawing.word(head, 9);
+            var generation:Number = VectorDrawing.word(head, 17);
+            var matrixSize:Number = VectorDrawing.word(head, 25);
+            var count:Number = VectorDrawing.word(head, 33);
+            var at:Number = 41 + matrixSize;
+            if (!(primary >= 56 && root >= 1 && root <= 8 && generation > 0 &&
+                matrixSize > 0 && matrixSize <= 256 && count >= 0 && count <= 16 && at + primary <= wire.length)) {
+                return null;
+            }
+            var transform:* = VectorScope.coefficients(wire.substr(41, matrixSize));
+            var drawing:String = wire.substr(at, primary);
+            var parts:* = [];
+            var size:Number = 0;
+            var matrix:* = null;
+            if (transform == null || drawing.charAt(0) == "s") {
+                return null;
+            }
+            at = at + primary;
+            for (var index:Number = 0; index < count; index = index + 1) {
+                if (at + 16 > wire.length) {
+                    return null;
+                }
+                head = wire.substr(at, 16);
+                matrixSize = VectorDrawing.word(head, 0);
+                size = VectorDrawing.word(head, 8);
+                at = at + 16;
+                if (!(matrixSize > 0 && matrixSize <= 256 && size >= 64 && at + matrixSize + size <= wire.length)) {
+                    return null;
+                }
+                matrix = VectorScope.coefficients(wire.substr(at, matrixSize));
+                if (matrix == null) {
+                    return null;
+                }
+                at = at + matrixSize;
+                parts.push([matrix, wire.substr(at, size)]);
+                at = at + size;
+            }
+            return at == wire.length ? [drawing, root, wire.substr(17, 8), transform, parts] : null;
+        }
+
+
+        // EN: Check an invertible matrix in logical scene units, including reflection and shear.
+        // RU: Проверить обратимую матрицу в единицах сцены, включая отражение и скос.
+        private static function coefficients(text:String):* {
+            var values:* = text.split(" ");
+            var result:* = [];
+            var value:Number = 0;
+            if (values.length != 6) {
+                return null;
+            }
+            for (var index:Number = 0; index < 6; index = index + 1) {
+                value = Number(values[index]);
+                if (values[index] == "" || !(Math.abs(value) <= 1000000000)) {
+                    return null;
+                }
+                result.push(value);
+            }
+            var area:Number = Math.abs(result[0] * result[3] - result[1] * result[2]);
+            return area >= 0.000000001 && area <= 1000000000 ? result : null;
+        }
+
+
+        // EN: Translate between ruler coordinates and editable paths while editing a placed clip.
+        // RU: Переводить координаты линейки и контуров при правке размещённого клипа.
+        public static function project(rulers:*, edit:*, x:Number, y:Number, toRuler:Boolean):* {
+            var from:* = toRuler ? edit : rulers;
+            var to:* = toRuler ? rulers : edit;
+            var point:* = new Point(x, y);
+            return from == to ? point : to.globalToLocal(from.localToGlobal(point));
+        }
+
+
+        // EN: Install checked context at its root geometry and reuse unchanged ancestor sprites.
+        // RU: Установить проверенное окружение в координатах сцены и переиспользовать неизменившиеся слои.
+        public function install(packet:*, owners:*, slot:Number, viewport:*, paths:*):Boolean {
+            var root:* = owners[packet[1]];
+            if (packet[1] == slot || root == null || root.identity != packet[2]) {
+                return false;
+            }
+            var transform:* = packet[3];
+            var key:String = packet[1] + "/" + packet[2] + "/" + transform.join(" ");
+            var paper:* = this.paper;
+            var plane:* = this.backdrop;
+            var accepted:* = this.views;
+            var layers:* = packet[4];
+            var item:* = null;
+            var previous:* = null;
+            var layer:* = null;
+            var label:String = "";
+            var rasters:* = null;
+            var index:Number = 0;
+            this.basis = root.paperCamera();
+            if (this.placement != key || paths.parent != paper) {
+                this.placement = key;
+                this.matrix(paths, transform);
+            }
+            if (paper.parent != viewport) {
+                viewport.addChildAt(paper, 0);
+            }
+            if (paths.parent != paper) {
+                paper.addChild(paths);
+            }
+            for (index = 0; index < layers.length; index = index + 1) {
+                item = layers[index];
+                transform = item[0];
+                label = transform.join(" ");
+                previous = accepted[index];
+                if (previous == null) {
+                    layer = new Sprite();
+                    rasters = new VectorRasters();
+                    previous = [layer, "", "", rasters];
+                    accepted.push(previous);
+                    plane.addChild(layer);
+                }
+                layer = previous[0];
+                if (previous[1] != label) {
+                    this.matrix(layer, transform);
+                    previous[1] = label;
+                }
+                if (previous[2] != item[1]) {
+                    rasters = previous[3];
+                    rasters.paintExposure(layer, item[1]);
+                    previous[2] = item[1];
+                }
+            }
+            while (accepted.length > layers.length) {
+                previous = accepted.pop();
+                plane.removeChild(previous[0]);
+            }
+            return true;
+        }
+
+
+        // EN: Restore the ordinary document camera after disconnecting an in-place projection.
+        // RU: Восстановить обычную камеру документа при снятии проекции редактирования на месте.
+        public function detach(viewport:*, paths:*):void {
+            var paper:* = this.paper;
+            if (paper.parent == viewport) {
+                viewport.addChildAt(paths, 0);
+                viewport.removeChild(paper);
+                this.matrix(paths, [1, 0, 0, 1, 0, 0]);
+            }
+        }
+
+
+        // EN: Borrow the root zoom and centre, leaving ordinary child camera adjustments available.
+        // RU: Взять масштаб и центр сцены, сохраняя поправки камеры дочернего окна.
+        public function camera():* {
+            return this.basis;
+        }
+
+
+        // EN: Install six checked affine components on an owner-local display object.
+        // RU: Установить шесть проверенных коэффициентов на локальном объекте отображения.
+        private function matrix(target:*, values:*):void {
+            var transform:* = target.transform;
+            transform.matrix = new Matrix(values[0], values[1], values[2], values[3], values[4], values[5]);
+        }
+    }
+}

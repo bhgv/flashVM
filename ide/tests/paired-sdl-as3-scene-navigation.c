@@ -135,15 +135,29 @@ static int guide_turn(SDL_Renderer *renderer)
 }
 
 
-/* EN: Wait for the matrix and each distinct active vector window before proceeding.
- * RU: Дождаться сетки и каждого нового активного векторного окна перед следующим шагом. */
+/* EN: Check that the selected placement stays at its scene coordinates while its context dims.
+ * RU: Проверить, что редактируемый клип остаётся на месте, а его окружение блекнет. */
+static int muted(SDL_Renderer *renderer, SDL_Point point)
+{
+    const unsigned int rgb = pixel(renderer, point.x, point.y);
+    const int red = (rgb >> 16) & 255;
+    const int green = (rgb >> 8) & 255;
+    const int blue = rgb & 255;
+    return abs(red - green) < 40 && abs(red - blue) < 40 && abs(blue - green) < 40 &&
+        red >= 80 && red < 247;
+}
+
+
+/* EN: Wait for the applied scene, Holder and Pulse at the same canvas bounds.
+ * RU: Дождаться принятой сцены, Holder и Pulse в тех же границах холста. */
 static void advance(SDL_Renderer *renderer)
 {
     static int phase;                /* Last verified transition / последний проверенный переход. */
     static SDL_Point matrix;         /* Root matrix origin / начало сетки корня. */
     static SDL_Point artwork;        /* Current MovieClip body's point / точка рисунка MovieClip. */
     static SDL_Point scene_title;    /* Root active title point / точка активного заголовка корня. */
-    static SDL_Point holder_title;   /* Holder title point / точка заголовка Holder. */
+    static SDL_Point outside;        /* Outside root artwork / рисунок вне клипа в корне. */
+    static SDL_Point sibling;        /* Holder artwork outside Pulse / рисунок Holder вне Pulse. */
     static Uint32 single_click;      /* Time of the isolated click / время одиночного щелчка. */
     const SDL_Rect root = {165, 100, 295, 154};    /* Root drawing area / область рисунка корня. */
     const SDL_Rect palette = {490, 133, 405, 160}; /* Root scene matrix / сетка корневой сцены. */
@@ -155,8 +169,11 @@ static void advance(SDL_Renderer *renderer)
     }
     if (phase == 0 && find_color(renderer, table, 0x2546d4, 60, &scene_title) &&
         find_color(renderer, palette, 0x478991, 10, &matrix) &&
-        find_color(renderer, root, 0xe04444, 12, &artwork))
+        find_color(renderer, root, 0xe04444, 12, &artwork) &&
+        find_color(renderer, root, 0x245ac4, 10, &outside))
     {
+        outside.x += 8;
+        outside.y += 6;
         click(matrix.x + 25, matrix.y + 22);
     }
     else if (phase == 1 && pixel(renderer, matrix.x + 24, matrix.y + 21) == 0x478991 &&
@@ -187,23 +204,20 @@ static void advance(SDL_Renderer *renderer)
     {
         double_click(artwork);
     }
-    else if (phase == 5 && find_color(renderer, table, 0x2546d4, 60, &holder_title) &&
-        (holder_title.x != scene_title.x || holder_title.y != scene_title.y))
+    else if (phase == 5 && muted(renderer, outside) &&
+        find_color(renderer, table, 0x2546d4, 60, &active) && active.x == scene_title.x && active.y == scene_title.y &&
+        pixel(renderer, artwork.x, artwork.y) == 0xe04444 &&
+        find_color(renderer, root, 0xc28835, 10, &sibling))
     {
-        const SDL_Rect child = {holder_title.x + 45, holder_title.y + 65, 150, 100};
-        if (!find_color(renderer, child, 0xe04444, 8, &artwork))
-        {
-            return;
-        }
-        artwork.x += 5;
-        artwork.y += 4;
+        sibling.x += 6;
+        sibling.y += 1;
         double_click(artwork);
     }
-    else if (phase == 6 && find_color(renderer, table, 0x2546d4, 60, &active) &&
-        (active.x != holder_title.x || active.y != holder_title.y) &&
-        (active.x != scene_title.x || active.y != scene_title.y))
+    else if (phase == 6 && muted(renderer, outside) && muted(renderer, sibling) &&
+        find_color(renderer, table, 0x2546d4, 60, &active) && active.x == scene_title.x && active.y == scene_title.y &&
+        pixel(renderer, artwork.x, artwork.y) == 0xe04444)
     {
-        puts("PASS native double-click entered Holder then Pulse");
+        puts("PASS native double-click entered Holder then Pulse in place with muted context");
         close_native_window(renderer);
     }
     else

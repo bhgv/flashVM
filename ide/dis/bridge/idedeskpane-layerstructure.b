@@ -80,6 +80,8 @@ layerstructure(cursor: ref SceneCursor, vector: Idevector, doc: ref Idevector->D
         if (count < 2 || lockedlayer(cursor)) {
             return Idecore->Conflict;
         }
+        rows = changescenemaskrefs(rows, layers.names, starts, name, "");
+        starts = layerstarts(rows, count);
         rows = rows[:starts[selected]] + rows[starts[selected+1]:];
     SceneLayerAdd =>
         if (count == RootSceneLayers) {
@@ -94,7 +96,11 @@ layerstructure(cursor: ref SceneCursor, vector: Idevector, doc: ref Idevector->D
         rows = prefix + "L|" + name + "|1\nK|1\n" + rows[at:];
     SceneLayerLock =>
         at := starts[selected] + len name + 4;
-        if (rows[at] == '|') {
+        if (rows[at] == '|' && rows[at+1] == '0') {
+            rows[at+1] = '1';
+        } else if (scenemaskname(rows, at) != "") {
+            rows[at+1] = '0';
+        } else if (rows[at] == '|') {
             rows = rows[:at] + rows[at+2:];
         } else {
             rows = rows[:at] + "|1" + rows[at:];
@@ -183,7 +189,101 @@ layernamecontrol(cursor: ref SceneCursor, vector: Idevector, doc: ref Idevector-
     }
     local := doc.scene[layers.offset:];
     starts := layerstarts(local, len layers.names);
+    local = changescenemaskrefs(local, layers.names, starts, current, name);
+    starts = layerstarts(local, len layers.names);
     first := starts[selected] + 2;
     rows := local[:first] + name + local[first+len current:];
     return (editscenerows(cursor, vector, doc, rows), "", 0);
+}
+
+
+# EN: Read the mask name following the visibility flag and the explicit lock.
+# RU: Прочитать имя маски после флага видимости и явной блокировки.
+scenemaskname(rows: string, aftervisibility: int): string
+{
+    start := aftervisibility + 3;
+    if (start >= len rows || rows[aftervisibility] != '|' || rows[start-1] != '|') {
+        return "";
+    }
+    end := start;
+    while (end < len rows && rows[end] != '\n') {
+        end++;
+    }
+    return rows[start:end];
+}
+
+
+# EN: Replace only the named mask suffix; the optional lock survives unlinking.
+# RU: Заменить только имя маски. При удалении связи блокировка сохраняется.
+setscenemask(rows: string, aftervisibility: int, mask: string): string
+{
+    end := aftervisibility;
+    while (end < len rows && rows[end] != '\n') {
+        end++;
+    }
+    locked := end > aftervisibility + 1 && rows[aftervisibility+1] == '1';
+    suffix := "";
+    if (mask != "") {
+        suffix = "|" + string locked + "|" + mask;
+    } else if (locked) {
+        suffix = "|1";
+    }
+    return rows[:aftervisibility] + suffix + rows[end:];
+}
+
+
+# EN: Move references with a renamed mask or detach them when the source is deleted.
+# RU: Обновить связи при переименовании маски или снять их при удалении слоя.
+changescenemaskrefs(rows: string, names: array of string, starts: array of int,
+    previous, replacement: string): string
+{
+    # Work backwards so replacing a header leaves all earlier offsets intact.
+    # Идти с конца, чтобы замена заголовка не сдвигала более ранние позиции.
+    for (layer := len names-1; layer >= 0; layer--) {
+        at := starts[layer] + len names[layer] + 4;
+        if (scenemaskname(rows, at) == previous) {
+            rows = setscenemask(rows, at, replacement);
+        }
+    }
+    return rows;
+}
+
+
+# EN: Apply a revision-bound layer relationship in the current timeline. first is the
+# one-based clipped layer; second is the one-based mask layer or zero to unlink.
+# RU: Применить связь в текущем таймлайне по проверенной ревизии. first — слой
+# под маской от единицы, second — слой маски от единицы или ноль для снятия.
+scenelayermask(cursor: ref SceneCursor, vector: Idevector, doc: ref Idevector->Document,
+    event: ref Uibridge->Message): int
+{
+    layers := cursor.layers;
+    target := event.first - 1;
+    source := event.second - 1;
+    if (!cursor.mixed || cursor.mode > 1 || cursor.document != doc ||
+        layers == nil || event.kind != Uibridge->Request || event.id != 0 ||
+        event.flags != doc.revision || event.text != "" ||
+        target < 0 || target >= len layers.names || source < -1 ||
+        source >= len layers.names || source == target) {
+        return Idecore->Conflict;
+    }
+    rows := doc.scene[layers.offset:];
+    starts := layerstarts(rows, len layers.names);
+    at := starts[target] + len layers.names[target] + 4;
+    if (rows[at] == '|' && rows[at+1] == '1') {
+        return Idecore->Conflict;
+    }
+    mask := "";
+    if (source >= 0) {
+        mask = layers.names[source];
+        if (scenemaskname(rows, starts[source] + len mask + 4) != "") {
+            return Idecore->Invalid;
+        }
+        for (index := 0; index < len layers.names; index++) {
+            reference := scenemaskname(rows, starts[index] + len layers.names[index] + 4);
+            if (reference == layers.names[target]) {
+                return Idecore->Invalid;
+            }
+        }
+    }
+    return editscenerows(cursor, vector, doc, setscenemask(rows, at, mask));
 }
