@@ -18,7 +18,7 @@ Keep it alive throughout the call and serialize it with other work on that
 context. Link with FlashVM. The function takes no ownership and returns no
 borrowed pointers.
 
-The function delivers pending fullscreen notification, then [StageVideo availability and per-plane renderState](AVM2_STAGE_VIDEO_EVENTS.md), then ordinary render subscribers.
+The function delivers pending fullscreen notification, then [StageVideo availability and per-plane renderState](AVM2_STAGE_VIDEO_EVENTS.md), then one pending Stage3D context creation, then at most one [asynchronous ATF result per live Stage3D plane](AVM2_TEXTURE_UPLOAD_COMPRESSED_TEXTURE_FROM_BYTE_ARRAY.md), then ordinary render subscribers. Pending ATF jobs rearm the update flag until drained; worker threads never call VM.
 
 A request from `Stage.invalidate()` gathers the current weak display
 subscriptions to `Event.RENDER`. The function consumes the request before

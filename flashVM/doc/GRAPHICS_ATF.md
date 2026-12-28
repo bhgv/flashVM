@@ -34,7 +34,7 @@ target is marked dirty for lazy color expansion.
 - [fvm_graphics_texture_upload_atf](FVM_GRAPHICS_TEXTURE_UPLOAD_ATF.md): transactional decode/upload.
 - [Native test](../tests/graphics_atf.c): independent block bytes, alpha modes, mip tail, cube order, malformed inputs and limits.
 
-Logical DXT1/DXT5 textures require matching ATF; ordinary RGBA can import either as converted RGBA. [AS3 COMPRESSED](AVM2_TEXTURE_UPLOAD_COMPRESSED_TEXTURE_FROM_BYTE_ARRAY.md) accepts synchronous raw ATF tag 3 (DXT1, complete ETC1 or complete PVRTC1). Versioned cubes, JPEG XR/LZMA, sparse streaming, guest COMPRESSED_ALPHA, async, historical validation and GPU compressed storage remain open. [Adobe API reference](https://help.adobe.com/en_US/FlashPlatform/reference/actionscript/3/flash/display3D/Context3DTextureFormat.html#COMPRESSED_ALPHA) places COMPRESSED_ALPHA at FP11.4/AIR 3.4 (R23), not FP11.0/SWF13; keep the baseline guest gate unchanged.
+Logical DXT1/DXT5 textures require matching ATF; ordinary RGBA can import either as converted RGBA. [AS3 COMPRESSED](AVM2_TEXTURE_UPLOAD_COMPRESSED_TEXTURE_FROM_BYTE_ARRAY.md) accepts synchronous and bounded asynchronous raw ATF tag 3 (DXT1, complete ETC1 or complete PVRTC1). Versioned cubes, JPEG XR/LZMA, sparse streaming, guest COMPRESSED_ALPHA, historical validation and GPU compressed storage remain open. [Adobe API reference](https://help.adobe.com/en_US/FlashPlatform/reference/actionscript/3/flash/display3D/Context3DTextureFormat.html#COMPRESSED_ALPHA) places COMPRESSED_ALPHA at FP11.4/AIR 3.4 (R23), not FP11.0/SWF13; keep the baseline guest gate unchanged.
 
 [ETC1 test](../tests/graphics_atf_etc_fixture.inc): exact colors for all tables, split modes, cube, 1×1, whole-representation selection and rollback on invalid late mip. [Independent Mesa test](../tests/graphics_atf_etc_mesa.py) compares 32 opaque and 32 dual-plane pixels with GL_OES_compressed_ETC1_RGB8_texture. On Linux with Python 3 and Mesa EGL/GLES2 run:
 
@@ -129,7 +129,7 @@ current per-face mip tails. Destroy through
 Original input can be released after decode; no provider pointer or VM reference
 is retained, and image can be published to different matching devices. The
 decoded pixel cap excludes fixed descriptor/allocator/stack. This is a
-building block for asynchronous guest uploads, not a guest queue or event path.
+building block for asynchronous guest uploads; the owner bridge is described below.
 
 [Tests](../tests/graphics_atf_image_fixture.inc) use two POSIX worker threads,
 all admitted codecs, exact bounds, foreign/expired handles, cube tails and
@@ -152,8 +152,7 @@ the queue and must be published on the device owner. API calls are serialized
 by one owner; no worker callbacks, VM or GPU access.
 
 [Runnable C90 tutorial](../examples/embedding/graphics_atf_queue/README.md) ·
-[Regression](../tests/graphics_atf_queue.c). This is a native queue, not yet
-guest textureReady delivery or asynchronous GPU transfer.
+[Regression](../tests/graphics_atf_queue.c). This native queue remains VM-independent; since 0.2750 the [Stage3D guest bridge](AVM2_TEXTURE_UPLOAD_COMPRESSED_TEXTURE_FROM_BYTE_ARRAY.md) uses it for owner textureReady/error delivery. Asynchronous GPU transfer is separate and remains open.
 
 <!-- source-links:start -->
 ## Исходники / Source declarations

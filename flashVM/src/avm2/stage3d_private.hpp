@@ -26,6 +26,8 @@ const unsigned long ContextVertexFirst = LibraryThird; /* [GC:] EN: Eight strong
 const unsigned long ContextTextureFirst = ContextVertexFirst + FVM_GRAPHICS_AGAL_ATTRIBUTES; /* [GC:] EN: Eight strong fs edges. RU: Восемь сильных связей fs. */
 const unsigned long ContextRenderTarget = ContextTextureFirst + FVM_GRAPHICS_TEXTURE_SLOTS; /* [GC:] EN: Strong target edge. RU: Сильная связь цели. */
 const unsigned long ContextTargetNeedsClear = ContextRenderTarget + 1U; /* EN: Historical texture first clear. RU: Первая очистка цели. */
+const unsigned long ContextAtfFirst = ContextTargetNeedsClear + 1U; /* [GC:] EN: Pending ATF texture roots. RU: Ссылки ожидающих ATF. */
+const unsigned int ContextAtfLimit = 32U; /* EN: Jobs per device. RU: Запросы на устройство. */
 const unsigned long ContextPlane = LibraryFirst; /* EN: Context's owning plane. RU: Плоскость контекста. */
 
 
@@ -38,9 +40,12 @@ bool stage3d_live(FVM_Object &plane);
  * immediately; surviving managed buffers keep the record, never the device.
  * RU: Нативная запись владения. Context немедленно удаляет устройство;
  * оставшиеся буферы удерживают запись, но не устройство. */
+struct Stage3DAtfJobs; /* EN: Private native job table. RU: Закрытая таблица запросов. */
+
 struct Stage3DDeviceLease
 {
     FVM_GraphicsDevice *device; /* Owned until context disposal / Устройство контекста. */
+    Stage3DAtfJobs *atf; /* Native-only queue / Нативная очередь. */
     size_t owners; /* Context and buffer wrappers / Контекст и обёртки. */
 };
 
@@ -119,12 +124,39 @@ FVM_Result stage3d_texture_handle(FVM_Context *context, Stage3DDeviceLease *leas
     const FVM_Value &value, FVM_GraphicsHandle &out);
 
 
-/* [GC:] EN: Validate a rooted ByteArray's absolute ATF prefix and charge
- * synchronous decode/upload to work before calling the native codec.
- * RU: Проверить абсолютный префикс ATF удерживаемого ByteArray и учесть
- * sync декодирование/загрузку в work до вызова нативного кодека. */
-FVM_Result stage3d_upload_atf(FVM_Context *context, FVM_GraphicsDevice *device,
-    FVM_GraphicsHandle texture, const FVM_Value &source, size_t offset, FVM_ExecutionWorkScope &work);
+/* [GC:] EN: Validate and charge an absolute ATF prefix, then upload or
+ * snapshot it for owner-boundary publication. Both wrappers are rooted.
+ * RU: Проверить и учесть абсолютный префикс ATF, затем загрузить либо
+ * скопировать для публикации владельцем. Обе обёртки удерживаются. */
+FVM_Result stage3d_upload_atf(FVM_Object &wrapper, FVM_Object &owner,
+    Stage3DDeviceLease &lease, FVM_GraphicsHandle texture, const FVM_Value &source,
+    size_t offset, bool async, FVM_ExecutionWorkScope &work);
+
+
+/* EN: Check whether this exact native token has an admitted job.
+ * RU: Проверить наличие допущенного запроса для точного токена. */
+bool stage3d_atf_pending(const Stage3DDeviceLease &lease, FVM_GraphicsHandle texture);
+
+
+/* [GC:] EN: Snapshot validated bytes and publish one strong pending wrapper edge.
+ * RU: Скопировать проверенные байты и опубликовать сильную ссылку обёртки. */
+FVM_Result stage3d_atf_enqueue(FVM_Object &wrapper, FVM_Object &owner,
+    Stage3DDeviceLease &lease, FVM_GraphicsHandle texture, const void *data, size_t bytes, size_t cap);
+
+
+/* [GC:] EN: Cancel this token and remove its root, without waiting.
+ * RU: Отменить токен и снять ссылку, не ожидая. */
+void stage3d_atf_cancel(FVM_Object &owner, Stage3DDeviceLease &lease, FVM_GraphicsHandle texture);
+
+
+/* [GC:] EN: Drop all pending managed edges before explicit context retirement.
+ * RU: Снять все управляемые ссылки перед явным удалением контекста. */
+void stage3d_atf_drop_roots(FVM_Object &owner);
+
+
+/* EN: Stop and release native queue; no managed-heap access during GC.
+ * RU: Остановить и освободить нативную очередь без доступа к куче при GC. */
+void stage3d_atf_stop(Stage3DDeviceLease &lease);
 
 
 /* [GC:] EN: Select a rooted texture or return to back using common C scope.

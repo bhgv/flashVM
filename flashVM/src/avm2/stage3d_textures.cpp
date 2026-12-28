@@ -266,10 +266,10 @@ FVM_Result upload(FVM_Object &handle, bool cube, bool bytes,
 }
 
 
-/* [GC:] EN: Coerce offset/async before resolving resource. Only synchronous
- * legacy opaque compressed ATF is admitted; no queued guest reference.
- * RU: Преобразовать offset/async до разрешения ресурса. Допущен только
- * синхронный старый непрозрачный ATF, без ссылки гостя в очереди. */
+/* [GC:] EN: Coerce offset/async before resolving resource. Synchronous
+ * and asynchronous legacy opaque compressed ATF share validation.
+ * RU: Преобразовать offset/async до разрешения ресурса. Синхронный и
+ * асинхронный старый непрозрачный ATF используют общую проверку. */
 FVM_Result upload_compressed(FVM_Object &handle, fvm_detail::vector<FVM_Value> &values,
     FVM_ExecutionWorkScope &work)
 {
@@ -283,17 +283,19 @@ FVM_Result upload_compressed(FVM_Object &handle, fvm_detail::vector<FVM_Value> &
     {
         return result;
     }
-    if (values.size() == 3U && values[2].boolean)
-    {
-        return context3d_result(context, FVM_UNSUPPORTED);
-    }
     const TextureResource *texture = static_cast<const TextureResource *>(handle.resource);
     if (!texture || !texture->lease->device)
     {
         return context3d_result(context, FVM_NOT_FOUND);
     }
-    return stage3d_upload_atf(context, texture->lease->device, texture->handle,
-        values[0], static_cast<size_t>(values[1].number), work);
+    FVM_Object *owner = texture->context.get();
+    FVM_ObjectRootScope root(context, owner);
+    if (!owner || context3d_live_lease(*owner) != texture->lease)
+    {
+        return context3d_result(context, FVM_NOT_FOUND);
+    }
+    return stage3d_upload_atf(handle, *owner, *texture->lease, texture->handle,
+        values[0], static_cast<size_t>(values[1].number), values.size() == 3U && values[2].boolean, work);
 }
 
 
@@ -357,6 +359,7 @@ void dispose_texture(FVM_Object &handle)
     if (owner)
     {
         FVM_ObjectRootScope root(handle.owner, owner);
+        stage3d_atf_cancel(*owner, *texture->lease, texture->handle);
         if (load_object(owner, ContextRenderTarget) == &handle)
         {
             stage3d_drop_target(*owner);

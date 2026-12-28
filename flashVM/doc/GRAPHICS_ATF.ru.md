@@ -32,7 +32,7 @@ mip-хвост при необходимости, декодирует все у
 - [fvm_graphics_texture_upload_atf](FVM_GRAPHICS_TEXTURE_UPLOAD_ATF.ru.md) — атомарное декодирование и upload.
 - [Нативный тест](../tests/graphics_atf.c) — независимые блоки, режимы альфы, хвост mip, куб, ошибки и лимиты.
 
-Логические DXT1/DXT5-текстуры требуют совпадающего формата ATF; обычная RGBA допускает конверсию обоих. [AS3 COMPRESSED](AVM2_TEXTURE_UPLOAD_COMPRESSED_TEXTURE_FROM_BYTE_ARRAY.ru.md) поддерживает синхронный raw ATF 3 (DXT1, полный ETC1 или полный PVRTC1). Версионные кубы, JPEG XR/LZMA, разреженный стриминг, гостевой COMPRESSED_ALPHA, async, историческая приёмка и GPU-сжатое хранилище остаются открытыми. [Справочник Adobe API](https://help.adobe.com/en_US/FlashPlatform/reference/actionscript/3/flash/display3D/Context3DTextureFormat.html#COMPRESSED_ALPHA) относит COMPRESSED_ALPHA к FP11.4/AIR 3.4 (R23), не FP11.0/SWF13; гостевой базовый допуск неизменен.
+Логические DXT1/DXT5-текстуры требуют совпадающего формата ATF; обычная RGBA допускает конверсию обоих. [AS3 COMPRESSED](AVM2_TEXTURE_UPLOAD_COMPRESSED_TEXTURE_FROM_BYTE_ARRAY.ru.md) поддерживает синхронный и ограниченный асинхронный raw ATF 3 (DXT1, полный ETC1 или полный PVRTC1). Версионные кубы, JPEG XR/LZMA, разреженный стриминг, гостевой COMPRESSED_ALPHA, историческая приёмка и GPU-сжатое хранилище остаются открытыми. [Справочник Adobe API](https://help.adobe.com/en_US/FlashPlatform/reference/actionscript/3/flash/display3D/Context3DTextureFormat.html#COMPRESSED_ALPHA) относит COMPRESSED_ALPHA к FP11.4/AIR 3.4 (R23), не FP11.0/SWF13; гостевой базовый допуск неизменен.
 
 [Тест ETC1](../tests/graphics_atf_etc_fixture.inc): точные цвета всех таблиц, разбиения, куб, 1×1, выбор полного представления и откат при неверных цветах в позднем mip. [Независимый тест Mesa](../tests/graphics_atf_etc_mesa.py) сравнивает 32 непрозрачных и 32 двухплоскостных пикселя с GL_OES_compressed_ETC1_RGB8_texture. На Linux с Python 3 и Mesa EGL/GLES2 выполнить:
 
@@ -125,7 +125,7 @@ python3 flashVM/tests/graphics_atf_etc2_mesa.py /tmp/libetc2.so
 Вход можно освободить после decode; без удержания провайдера и VM,
 изображение можно загружать в разные совместимые устройства. Лимит пикселей
 не включает фиксированный дескриптор, аллокатор и стек. Это основа async
-гостя, а не реализация гостевой очереди и событий.
+гостя; мост публикации владельцем описан ниже.
 
 [Тесты](../tests/graphics_atf_image_fixture.inc): два POSIX потока, все
 допущенные кодеки, точные лимиты, чужие/истёкшие токены, хвосты куба и
@@ -149,8 +149,7 @@ python3 flashVM/tests/graphics_atf_etc2_mesa.py /tmp/libetc2.so
 Один последовательный владелец, без callback, VM и GPU в потоке.
 
 [Исполняемый пример C90](../examples/embedding/graphics_atf_queue/README.ru.md) ·
-[Тест](../tests/graphics_atf_queue.c). Это нативная очередь, не готовая
-гостевая доставка textureReady или асинхронный GPU upload.
+[Тест](../tests/graphics_atf_queue.c). Очередь независима от VM; с 0.2750 [гостевой мост Stage3D](AVM2_TEXTURE_UPLOAD_COMPRESSED_TEXTURE_FROM_BYTE_ARRAY.ru.md) использует её для доставки textureReady/error владельцем. Асинхронный GPU upload остаётся открытым.
 
 <!-- source-links:start -->
 ## Исходники / Source declarations

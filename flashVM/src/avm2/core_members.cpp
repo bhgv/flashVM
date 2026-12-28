@@ -201,6 +201,10 @@ static FVM_Result read_event_constant(FVM_Context *context, const FVM_Value &rec
     {
         return caller_fp11(context) ? fvm_value_string(&out, "context3DCreate") : FVM_NOT_FOUND;
     }
+    if (id == NativeEvent && core_name(key, "TEXTURE_READY"))
+    {
+        return caller_fp11(context) ? fvm_value_string(&out, "textureReady") : FVM_NOT_FOUND;
+    }
     const FVM_Result payload = read_payload_constant(id, key, out);
     return payload == FVM_NOT_FOUND ? read_loader(context, receiver, key, out) : payload;
 }

@@ -35,7 +35,7 @@ on the context owner. Only the listed base-profile signatures are supported.
 | `Texture.uploadFromByteArray(data:ByteArray, byteArrayOffset:uint, miplevel:uint=0):void` | Absolute byte offset; copy a complete mip from packed BGRA bytes. |
 | `CubeTexture.uploadFromBitmapData(source:BitmapData, side:uint, miplevel:uint=0):void` | Same bitmap rule, side selects one of six faces, 0..5. |
 | `CubeTexture.uploadFromByteArray(data:ByteArray, byteArrayOffset:uint, side:uint, miplevel:uint=0):void` | Same byte rule, explicit face. |
-| `Texture/CubeTexture.uploadCompressedTextureFromByteArray(data:ByteArray, byteArrayOffset:uint, async:Boolean=false):void` | [Legacy raw ATF tag 3 (DXT1/ETC1/PVRTC1)](AVM2_TEXTURE_UPLOAD_COMPRESSED_TEXTURE_FROM_BYTE_ARRAY.md); synchronous whole encoded chain. |
+| `Texture/CubeTexture.uploadCompressedTextureFromByteArray(data:ByteArray, byteArrayOffset:uint, async:Boolean=false):void` | [Legacy raw ATF tag 3 (DXT1/ETC1/PVRTC1)](AVM2_TEXTURE_UPLOAD_COMPRESSED_TEXTURE_FROM_BYTE_ARRAY.md); synchronous or bounded asynchronous whole encoded chain; textureReady on owner publication. |
 | `TextureBase.dispose():void` | Immediately release the staging allocation; repeated calls, including after context retirement, are safe. Unreachable wrappers are released by GC. |
 
 The default mip level is zero. Side 0..5 is the conventional +X, −X, +Y,
@@ -52,7 +52,7 @@ raises RangeError. Wrong/null source raises TypeError; a disposed bitmap or
 unimplemented storage format raises ArgumentError. An upload to a
 disposed texture or context raises Error. Failure leaves earlier bytes
 unchanged. Device memory or execution budget exhaustion may fail the VM
-operation explicitly. `COMPRESSED` supports synchronous legacy raw ATF tag 3 (DXT1/ETC1/PVRTC1); ordinary pixel uploads and RTT are unsupported. No COMPRESSED_ALPHA, async, extended ATF, streaming level argument, implicit resize, premultiplied-alpha compatibility claim,
+operation explicitly. `COMPRESSED` supports synchronous and bounded asynchronous legacy raw ATF tag 3 (DXT1/ETC1/PVRTC1); ordinary pixel uploads and RTT are unsupported. No COMPRESSED_ALPHA, extended ATF, streaming level argument, implicit resize, premultiplied-alpha compatibility claim,
 physical GPU is provided. [setTextureAt and AGAL tex](AVM2_CONTEXT3D_SET_TEXTURE_AT.md) sample RGBA8 on the CPU. [Render targets](AVM2_CONTEXT3D_SET_RENDER_TO_TEXTURE.md) draw into mip zero.
 
 ## Example

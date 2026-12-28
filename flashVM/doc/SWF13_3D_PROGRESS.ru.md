@@ -4,6 +4,10 @@
 
 [English](SWF13_3D_PROGRESS.md) · [Роадмап R01–R55](SWF13_3D_ROADMAP.ru.md)
 
+## 0.2750 — R14/R15 · Асинхронная гостевая загрузка ATF с публикацией владельцем
+
+[Договор](AVM2_TEXTURE_UPLOAD_COMPRESSED_TEXTURE_FROM_BYTE_ARRAY.ru.md) · [Регрессия native/ABC](../tests/avm2_stage3d_atf_async.cpp). Старый тег 3 Texture/CubeTexture async=true, снимок префикса, ограниченные запросы устройства с сильными GC-ссылками, опрос владельца, атомарная публикация до textureReady/error, отмена при dispose/потере/reload. Один незавершённый upload на текстуру. Настоящие SWF13 callback и константа проходят интерпретатор и JIT x64 без fallback; шесть граней, GC и насыщение, 30 повторных прогонов. Полная ручная минимальная headless-сборка (1047 единиц, системные zlib/PCRE2); десять графических и семь соседних AVM2 тестов, ASan/UBSan изменённых модулей моста/очереди/image (LSan отключён). Эталон ASC и физический GPU открыты.
+
 ## 0.2749 — ModelIO · Явные рёбра PLY
 
 [Контракт](../../common/modelio/doc/PLY.ru.md) · [Тест](../../common/modelio/tests/ply_edge_test.c) · [Пример](../../common/modelio/examples/ply_roundtrip/README.ru.md). Два целочисленных конца, независимый RGBA, edge до/после face, петли/повторы без ремонта, ASCII/LE/BE, точные лимиты и откат. ABI modelio_ply_mesh расширен, нужна пересборка. 14 строгих C99 тестов, семь примеров, два ASan/UBSan (LSan отключён), C90/C++98 заголовок. Произвольные атрибуты, преобразование сцены и гостевой API открыты.

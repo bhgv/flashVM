@@ -18,7 +18,7 @@ FVM_Result fvm_stage_prepare_render(FVM_Context *context);
 операции с контекстом последовательно. Подключите библиотеку FlashVM.
 Функция не принимает владение и не возвращает заимствованные указатели.
 
-Функция доставляет ожидающее уведомление fullscreen, затем [доступность StageVideo и renderState плоскостей](AVM2_STAGE_VIDEO_EVENTS.ru.md), затем обычные события render.
+Функция доставляет ожидающее уведомление fullscreen, затем [доступность StageVideo и renderState плоскостей](AVM2_STAGE_VIDEO_EVENTS.ru.md), затем один запрос создания Context3D, не более одного [асинхронного результата ATF на живую плоскость Stage3D](AVM2_TEXTURE_UPLOAD_COMPRESSED_TEXTURE_FROM_BYTE_ARRAY.ru.md), затем обычные события render. Ожидающие задания ATF повторно выставляют флаг обновления до получения результатов; worker не вызывает VM.
 
 По запросу `Stage.invalidate()` функция собирает действующие слабые
 подписки объектов сцены на `Event.RENDER`. Затем снимает запрос и вызывает

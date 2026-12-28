@@ -1,11 +1,12 @@
 /* Copyright (c) 2026 bhgv
- * [GC:] EN: Synchronous baseline ATF upload from rooted guest ByteArray.
- * RU: Синхронный базовый upload ATF из удерживаемого гостевого ByteArray.
+ * [GC:] EN: Baseline ATF admission and upload from rooted guest ByteArray.
+ * RU: Допуск и базовая загрузка ATF из удерживаемого гостевого ByteArray.
  */
 #include "stage3d_private.hpp"
 #include "abc_ids.h"
 #include "byte_array.hpp"
 #include "host_bindings.hpp"
+#include "../core/runtime.hpp"
 #include "flashvm/graphics_atf.h"
 
 namespace fvm_avm2
@@ -13,9 +14,16 @@ namespace fvm_avm2
 
 
 /* [GC:] EN/RU: Contract/Договор — stage3d_private.hpp. */
-FVM_Result stage3d_upload_atf(FVM_Context *context, FVM_GraphicsDevice *device,
-    FVM_GraphicsHandle texture, const FVM_Value &source, size_t offset, FVM_ExecutionWorkScope &work)
+FVM_Result stage3d_upload_atf(FVM_Object &wrapper, FVM_Object &owner,
+    Stage3DDeviceLease &lease, FVM_GraphicsHandle texture, const FVM_Value &source,
+    size_t offset, bool async, FVM_ExecutionWorkScope &work)
 {
+    FVM_Context *context = owner.owner;
+    FVM_GraphicsDevice *device = lease.device;
+    if (stage3d_atf_pending(lease, texture))
+    {
+        return context3d_result(context, FVM_INVALID_ARGUMENT);
+    }
     const ByteArray *bytes = byte_array(context, source);
     if (!bytes)
     {
@@ -79,8 +87,9 @@ FVM_Result stage3d_upload_atf(FVM_Context *context, FVM_GraphicsDevice *device,
     }
     if (result == FVM_OK)
     {
-        result = fvm_graphics_texture_upload_atf(device, texture, &bytes->data[offset],
-            end - offset, cap);
+        result = async ? stage3d_atf_enqueue(wrapper, owner, lease, texture,
+            &bytes->data[offset], info.encoded_bytes, cap) :
+            fvm_graphics_texture_upload_atf(device, texture, &bytes->data[offset], end - offset, cap);
     }
     return context3d_result(context, result);
 }

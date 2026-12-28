@@ -33,6 +33,11 @@ FVM_Result read_stage3ds(FVM_Object &stage, FVM_Object *caller, FVM_Value &out);
 FVM_Result stage3d_render_event(FVM_Object &stage);
 
 
+/* [GC:] EN: Publish at most one ATF completion per live plane at render.
+ * RU: Опубликовать не более одного результата ATF на живую плоскость при render. */
+FVM_Result stage3d_atf_render_event(FVM_Object &stage);
+
+
 /* EN: Retire native devices and pending events before successful movie replacement.
  * RU: Удалить нативные устройства и запросы перед успешной заменой фильма. */
 void retire_stage3d(FVM_Context *context);

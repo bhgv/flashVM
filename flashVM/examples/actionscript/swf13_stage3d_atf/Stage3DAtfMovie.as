@@ -179,7 +179,7 @@ package
             var rejects:int = 0;
             try
             {
-                texture.uploadCompressedTextureFromByteArray(bytes,2,true);
+                texture.uploadCompressedTextureFromByteArray(bytes,0,true);
             }
             catch (error:ArgumentError)
             {

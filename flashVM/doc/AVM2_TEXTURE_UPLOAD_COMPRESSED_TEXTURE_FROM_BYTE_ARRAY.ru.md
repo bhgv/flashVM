@@ -7,19 +7,26 @@ texture.uploadCompressedTextureFromByteArray(data:ByteArray,
     byteArrayOffset:uint, async:Boolean = false):void
 ```
 
-SWF13/FP11.0: синхронный вызов в потоке владельца. texture создана с Context3DTextureFormat.COMPRESSED и optimizeForRenderToTexture=false. data — живой ByteArray, byteArrayOffset — абсолютное смещение старого raw ATF 3 (полный DXT1, ETC1 либо PVRTC1) в доступном диапазоне. async обязан быть false. position и endian не меняются, исходник не удерживается. Размеры, грани и число уровней проверяются, mip-хвост сохраняется. Ошибки: TypeError — неверный источник; RangeError — смещение вне диапазона; ArgumentError — неверный формат/структура, несовместимая текстура или async=true; Error — удалённая текстура/контекст. При отказе содержимое неизменно; исчерпание бюджета может остановить VM. Вход, декодирование и полная временная копия учитываются в бюджете. Нет потоковой загрузки, COMPRESSED_ALPHA (появился в [FP11.4/AIR 3.4](https://help.adobe.com/en_US/FlashPlatform/reference/actionscript/3/flash/display3D/Context3DTextureFormat.html#COMPRESSED_ALPHA), R23; нативный тег 5 здесь не допускается), JPEG XR/LZMA или GPU-сжатия. См. [fvm_graphics_texture_upload_atf](FVM_GRAPHICS_TEXTURE_UPLOAD_ATF.ru.md) · [Stage3D](AVM2_STAGE3D_TEXTURES.ru.md) · [AS3](../examples/actionscript/swf13_stage3d_atf/README.ru.md).
+SWF13/FP11.0: вызов в потоке владельца. Текстура создана с Context3DTextureFormat.COMPRESSED и optimizeForRenderToTexture=false. data — живой ByteArray, byteArrayOffset — абсолютное смещение старого raw ATF 3 (полный DXT1, ETC1 либо PVRTC1) в доступном диапазоне. position и endian не меняются. Размеры, грани и число уровней проверяются; короткая цепочка сохраняет mip-хвост цели. Вход, декодирование и полная временная копия учитываются в бюджете до допуска.
 
+- async=false (по умолчанию): декодировать и опубликовать до возврата, без события готовности.
+- async=true: скопировать только допущенный префикс ATF, затем вернуться без ожидания decode. Нативный worker владеет только байтами и RGBA, не ByteArray, управляемой текстурой или устройством. Владелец удерживает Texture/CubeTexture управляемой ссылкой Context3D до завершения или отмены. Прежние пиксели видны до атомарной публикации. Подписаться на Event.TEXTURE_READY ("textureReady") текстуры до отправки; невсплывающий Event после успешной публикации владельцем.
+- Ошибка структуры/типа/диапазона возникает синхронно даже при async=true. Поздний отказ декодера/провайдера сохраняет прежние пиксели и вызывает невсплывающий ErrorEvent.ERROR ("error") вместо textureReady. Это базовый договор FlashVM, а не утверждение о точном поведении Adobe.
+- Не более одной незавершённой сжатой загрузки на текстуру, включая готовый непрочитанный результат; повторный sync/async для того же токена вызывает ArgumentError. До 32 запросов на Context3D; суммарный резерв точного префикса входа и RGBA ограничен min(лимит ByteArray, 256 МиБ). Отдельный scratch публикации ограничен учтённым размером цели/лимитом ByteArray. При исчерпании — OUT_OF_MEMORY через VM, без оставшейся ссылки очереди.
+- Встраивающий хост обслуживает [границы render](FVM_STAGE_PREPARE_RENDER.ru.md) при запросах обновления. Не более одного результата на живую плоскость за границу, FIFO для каждого устройства. Worker не вызывает и не будит VM; ожидающая работа повторяет запрос обновления. Dispose текстуры отменяет её задание; потеря/удаление контекста и перезагрузка отменяют все задания без уведомлений (уничтожение нативной очереди может ждать один активный decode). Callback может безопасно удалить или пересоздать контекст.
 
-Нативная поддержка v2/v3 2D не меняет этот базовый гостевой метод: расширенный заголовок отклоняется до декодирования.
+TypeError — неверный источник; RangeError — смещение вне диапазона; ArgumentError — неверный формат/структура, несовместимая текстура либо ожидающий upload; Error — удалённая текстура/контекст. Исчерпание бюджета может остановить VM. Нет потоковой загрузки, COMPRESSED_ALPHA (появился в [FP11.4/AIR 3.4](https://help.adobe.com/en_US/FlashPlatform/reference/actionscript/3/flash/display3D/Context3DTextureFormat.html#COMPRESSED_ALPHA), R23; нативный тег 5 здесь не допускается), JPEG XR/LZMA или GPU-сжатия/передачи. Нативная поддержка v2/v3 2D не меняет этот базовый гостевой метод: расширенный заголовок отклоняется до декодирования.
 
-<!-- source-links:start -->
-## Исходники / Source declarations
+Пример:
 
-Ссылки ведут к объявлениям/определениям в текущем дереве исходников;
-номера строк обновляются скриптом `scripts/link_documentation_sources.py`.
-Source line links describe the current checkout, including in historical notes.
+```actionscript
+texture.addEventListener(Event.TEXTURE_READY, function(event:Event):void {
+    trace("texture published");
+});
+texture.addEventListener(ErrorEvent.ERROR, function(event:ErrorEvent):void {
+    trace(event.text);
+});
+texture.uploadCompressedTextureFromByteArray(data, offset, true);
+```
 
-| Символ / Symbol | Вид / Kind | Исходник / Source |
-| --- | --- | --- |
-| `fvm_graphics_texture_upload_atf` | function | [include/flashvm/graphics_atf.h:83](../include/flashvm/graphics_atf.h#L83) |
-<!-- source-links:end -->
+[Синхронный C API](FVM_GRAPHICS_TEXTURE_UPLOAD_ATF.ru.md) · [Нативная очередь](FVM_GRAPHICS_ATF_QUEUE_CREATE.ru.md) · [Stage3D](AVM2_STAGE3D_TEXTURES.ru.md) · [Пример AS3](../examples/actionscript/swf13_stage3d_atf/README.ru.md) · [Самодостаточная регрессия SWF13 владельца/GC/событий](../tests/avm2_stage3d_atf_async.cpp).

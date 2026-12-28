@@ -241,6 +241,11 @@ FVM_Result stage_render_event(FVM_Context *context)
     {
         return result;
     }
+    result = stage3d_atf_render_event(*stage);
+    if (result != FVM_OK || !stage_document(*stage))
+    {
+        return result;
+    }
     Slots::iterator pending = stage->indexed.find(StageRenderPending);
     if (pending == stage->indexed.end() || !pending->second.boolean)
     {

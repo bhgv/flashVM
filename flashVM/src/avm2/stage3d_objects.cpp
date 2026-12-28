@@ -32,6 +32,7 @@ using namespace fvm_movieclip_storage;
 void release_device(void *opaque)
 {
     Stage3DDeviceLease *lease = static_cast<Stage3DDeviceLease *>(opaque);
+    stage3d_atf_stop(*lease);
     fvm_graphics_device_destroy(lease->device);
     lease->device = 0;
     release_stage3d_lease(lease);
@@ -109,6 +110,7 @@ FVM_Result create_context(FVM_Object &plane)
         return FVM_OUT_OF_MEMORY;
     }
     lease->device = device;
+    lease->atf = 0;
     lease->owners = 1;
     value.object->resource = lease;
     value.object->release_resource = release_device;
@@ -229,6 +231,7 @@ void context3d_dispose(FVM_Object &handle)
     }
     /* [GC:] EN: Drop the selected wrapper before destroying its device.
      * RU: Снять ссылку на выбранную обёртку до удаления устройства. */
+    stage3d_atf_drop_roots(handle);
     stage3d_drop_target(handle);
     handle.indexed[ContextProgram] = object(0);
     for (unsigned int slot = 0; slot < FVM_GRAPHICS_AGAL_ATTRIBUTES; ++slot)
