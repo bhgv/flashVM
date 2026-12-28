@@ -33,7 +33,7 @@ CPU-устройство выполняет индексированное ри�
 - [fvm_graphics_program_bind](FVM_GRAPHICS_PROGRAM_BIND.ru.md)
 - [fvm_graphics_device_set_pipeline](FVM_GRAPHICS_DEVICE_SET_PIPELINE.ru.md)
 
-Depth и [stencil](GRAPHICS_STENCIL.ru.md) требуют необязательного D24S8. [Выборка текстур](GRAPHICS_AGAL_TEXTURE.ru.md) поддержана; [Разовый нативный RTT](GRAPHICS_RENDER_TEXTURE.ru.md) поддерживает отдельный цветовой target; постоянный выбор AS3, автоматический LOD, GPU и композиция Stage открыты. Вырожденная вершина
+Depth и [stencil](GRAPHICS_STENCIL.ru.md) требуют необязательного D24S8. [Выборка текстур](GRAPHICS_AGAL_TEXTURE.ru.md) поддержана; [Разовый нативный RTT](GRAPHICS_RENDER_TEXTURE.ru.md) поддерживает отдельный цветовой target; постоянный выбор AS3 и композиция Stage поддержаны в CPU-пути. Автоматический LOD вычисляется по центру и соседям справа/снизу; MSAA, GPU и историческое соответствие открыты. Вырожденная вершина
 отсечённого многоугольника с W=0 отклоняется. Старые провайдеры не обязаны
 поддерживать этот ABI; скрытого fallback нет.
 [Нативная пиксельная регрессия](../tests/graphics_draw.c) проверяет покрытие,

@@ -187,7 +187,7 @@ static int scalar(unsigned int op, double a, double b, double *out)
  * сохраняя алиасинг. При kill выставить discard. */
 static FVM_Result execute(FVM_GraphicsDevice *device, const AgalPlan *plan,
     const AgalInstruction *ins, const FVM_GraphicsShaderInputs *inputs,
-    float temps[AGAL_TEMPS][4], FVM_GraphicsShaderOutputs *result)
+    float temps[AGAL_TEMPS][4], double lod, FVM_GraphicsShaderOutputs *result)
 {
     unsigned int op = ins->opcode;
     unsigned int mask = fvm_agal_read_mask(op, ins->mask);
@@ -214,7 +214,7 @@ static FVM_Result execute(FVM_GraphicsDevice *device, const AgalPlan *plan,
     {
         float rgba[FVM_GRAPHICS_SAMPLE_COMPONENTS];
         FVM_Result status = fvm_agal_sample(device, plan->samplers + ins->b.reg,
-            ins->b.reg, ins->bias, a, rgba);
+            ins->b.reg, ins->bias, lod, a, rgba);
         if (status != FVM_OK)
         {
             return status;
@@ -301,36 +301,112 @@ static FVM_Result execute(FVM_GraphicsDevice *device, const AgalPlan *plan,
 }
 
 
-/* EN/RU: Contract/Договор — agal_private.h. */
-FVM_Result fvm_agal_evaluate(FVM_GraphicsDevice *device, const AgalPlan *plan, const FVM_GraphicsShaderInputs *inputs,
-    FVM_GraphicsShaderOutputs *out)
+/* EN: Evaluate source coordinates before executing tex in any lane. Invalid
+ * helper coordinates remove only that helper from subsequent instructions.
+ * RU: Получить координаты до исполнения tex; недопустимые координаты
+ * соседа отключают только данного соседа для последующих команд. */
+static FVM_Result texture_lod(FVM_GraphicsDevice *device, const AgalPlan *plan,
+    const AgalInstruction *ins, const FVM_GraphicsShaderInputs *inputs,
+    float temps[FVM_FRAGMENT_SAMPLES][AGAL_TEMPS][4], unsigned int *valid, double *lod)
 {
-    FVM_GraphicsShaderOutputs result;
-    float temps[AGAL_TEMPS][4];
+    const AgalSampler *sampler = plan->samplers + ins->b.reg;
+    const unsigned int mask = sampler->faces == FVM_GRAPHICS_TEXTURE_CUBE ? AGAL_XYZ : AGAL_XY;
+    double coords[FVM_FRAGMENT_SAMPLES][4];
     unsigned int i;
+
+    for (i = 0; i < FVM_FRAGMENT_SAMPLES; ++i)
+    {
+        if (!(*valid & (1U << i)))
+        {
+            continue;
+        }
+        if (!load_source(&ins->a, 0, inputs + i, temps[i], mask, coords[i]) ||
+            (mask == AGAL_XYZ && coords[i][0] == 0.0 && coords[i][1] == 0.0 && coords[i][2] == 0.0))
+        {
+            if (!i)
+            {
+                return FVM_INVALID_ARGUMENT;
+            }
+            *valid &= ~(1U << i);
+        }
+    }
+    return fvm_agal_lod(device, sampler, ins->b.reg, coords, *valid, lod);
+}
+
+
+/* EN/RU: Contract/Договор — agal_private.h. */
+FVM_Result fvm_agal_evaluate_raster(FVM_GraphicsDevice *device, const AgalPlan *plan,
+    const FVM_GraphicsShaderInputs *inputs, unsigned int valid, FVM_GraphicsShaderOutputs *out)
+{
+    FVM_GraphicsShaderOutputs results[FVM_FRAGMENT_SAMPLES];
+    float temps[FVM_FRAGMENT_SAMPLES][AGAL_TEMPS][4];
+    unsigned int i;
+    unsigned int lane;
     FVM_Result status = fvm_agal_sampler_preflight(device, plan);
     if (status != FVM_OK)
     {
         return status;
     }
     memset(temps, 0, sizeof(temps));
-    memset(&result, 0, sizeof(result));
-    result.struct_size = sizeof(result);
+    memset(results, 0, sizeof(results));
+    results[0].struct_size = sizeof(results[0]);
     for (i = 0; i < plan->count; ++i)
     {
-        status = execute(device, plan, plan->code + i, inputs, temps, &result);
+        const AgalInstruction *ins = plan->code + i;
+        double lod = 0.0;
+        if (ins->opcode == AGAL_TEX && valid != FVM_FRAGMENT_CENTER)
+        {
+            status = texture_lod(device, plan, ins, inputs, temps, &valid, &lod);
+            if (status != FVM_OK)
+            {
+                return status;
+            }
+        }
+        status = execute(device, plan, ins, inputs, temps[0], lod, results);
         if (status != FVM_OK)
         {
             return status;
         }
-        if (result.discarded)
+        if (results[0].discarded)
         {
-            memset(&result, 0, sizeof(result));
-            result.struct_size = sizeof(result);
-            result.discarded = 1;
+            memset(results, 0, sizeof(results[0]));
+            results[0].struct_size = sizeof(results[0]);
+            results[0].discarded = 1;
             break;
         }
+        /* KIL affects actual coverage, not helper register evaluation.
+         * KIL влияет на покрытие, а не вычисление регистров соседей. */
+        if (ins->opcode == AGAL_KIL)
+        {
+            continue;
+        }
+        for (lane = 1; lane < FVM_FRAGMENT_SAMPLES; ++lane)
+        {
+            if (valid & (1U << lane))
+            {
+                status = execute(device, plan, ins, inputs + lane, temps[lane], lod, results + lane);
+                if (status != FVM_OK)
+                {
+                    /* All sample coordinates were validated; TEX errors can
+                     * be provider failures and must roll back the draw.
+                     * Координаты tex проверены; ошибки провайдера не скрываем. */
+                    if (ins->opcode == AGAL_TEX)
+                    {
+                        return status;
+                    }
+                    valid &= ~(1U << lane);
+                }
+            }
+        }
     }
-    *out = result;
+    *out = results[0];
     return FVM_OK;
+}
+
+
+/* EN/RU: Contract/Договор — agal_private.h. */
+FVM_Result fvm_agal_evaluate(FVM_GraphicsDevice *device, const AgalPlan *plan,
+    const FVM_GraphicsShaderInputs *inputs, FVM_GraphicsShaderOutputs *out)
+{
+    return fvm_agal_evaluate_raster(device, plan, inputs, FVM_FRAGMENT_CENTER, out);
 }

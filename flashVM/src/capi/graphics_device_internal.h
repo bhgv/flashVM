@@ -110,8 +110,8 @@ void fvm_graphics_device_release_storage(FVM_GraphicsDevice *device, DeviceBuffe
 
 /* EN: Validate all static fragment texture bindings of the selected program.
  * RU: Проверить все статические текстурные привязки выбранной программы. */
-FVM_Result fvm_graphics_program_preflight_textures(FVM_GraphicsDevice *device,
-    FVM_GraphicsHandle program, unsigned long forbidden_texture, unsigned int *reads_per_fragment);
+FVM_Result fvm_graphics_program_preflight_textures(FVM_GraphicsDevice *device, FVM_GraphicsHandle program,
+    unsigned long forbidden_texture, unsigned int *reads_per_fragment, unsigned int *helper_steps);
 
 
 /* EN: Validate a pipeline snapshot against explicit target dimensions.
@@ -123,5 +123,17 @@ int fvm_graphics_pipeline_valid(unsigned int width, unsigned int height,
 /* EN: Check whether device has an active surface.
  * RU: Проверить наличие активной поверхности устройства. */
 FVM_Result fvm_graphics_device_ready_surface(const FVM_GraphicsDevice *device);
+
+#define FVM_FRAGMENT_SAMPLES 3U /* Center, x+1, y+1 / Центр и два соседа. */
+#define FVM_FRAGMENT_CENTER 1U /* Valid center bit / Бит действительного центра. */
+
+
+/* EN: Run the bound fragment plan over center and optional helper inputs with
+ * shared device constants. Only the center result is published; valid is a
+ * bit mask for the initialized input records, including center bit zero.
+ * RU: Выполнить fragment-план центра и соседей с константами устройства.
+ * Публикуется только центр; valid — маска заполненных входов, включая бит 0. */
+FVM_Result fvm_graphics_program_run_raster(FVM_GraphicsDevice *device,
+    FVM_GraphicsShaderInputs *inputs, unsigned int valid, FVM_GraphicsShaderOutputs *out);
 
 #endif

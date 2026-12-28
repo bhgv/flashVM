@@ -375,11 +375,12 @@ static int perspective(void)
 
 #include "graphics_textured_draw_fixture.inc"
 #include "graphics_render_texture_fixture.inc"
+#include "graphics_lod_fixture.inc"
 
 
 /* EN: All image oracles must pass; nonzero exit on failure.
  * RU: Оба пиксельных эталона обязательны; ненулевой выход при ошибке. */
 int main(void)
 {
-    return square() && perspective() && textured_square() && render_to_texture() ? EXIT_SUCCESS : EXIT_FAILURE;
+    return square() && perspective() && textured_square() && render_to_texture() && implicit_lod() ? EXIT_SUCCESS : EXIT_FAILURE;
 }

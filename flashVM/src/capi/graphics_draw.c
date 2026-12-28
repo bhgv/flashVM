@@ -68,7 +68,7 @@ FVM_Result fvm_draw_prepare(FvmDrawTarget *target, FVM_GraphicsDevice *device, s
         return result;
     }
     result = fvm_graphics_program_preflight_textures(device, program, forbidden_texture,
-        &target->texture_reads_per_fragment);
+        &target->texture_reads_per_fragment, &target->helper_steps);
     if (result != FVM_OK)
     {
         return result;

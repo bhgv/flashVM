@@ -137,14 +137,15 @@ FVM_API FVM_Result fvm_graphics_program_run(FVM_GraphicsDevice *device,
 
 /* EN/RU: Contract/Договор — graphics_device_internal.h. */
 FVM_Result fvm_graphics_program_preflight_textures(FVM_GraphicsDevice *device,
-    FVM_GraphicsHandle handle, unsigned long forbidden_texture, unsigned int *reads_per_fragment)
+    FVM_GraphicsHandle handle, unsigned long forbidden_texture, unsigned int *reads_per_fragment, unsigned int *helper_steps)
 {
     const DeviceBuffer *entry = program_entry(device, handle);
     const GraphicsProgram *program;
     FVM_Result result;
     unsigned int reads = 0;
+    unsigned int helpers = 0;
     unsigned int i;
-    if (!entry || !reads_per_fragment)
+    if (!entry || !reads_per_fragment || !helper_steps)
     {
         return FVM_INVALID_ARGUMENT;
     }
@@ -184,9 +185,18 @@ FVM_Result fvm_graphics_program_preflight_textures(FVM_GraphicsDevice *device,
                 cost *= 2U;
             }
             reads += cost;
+            if (sampler->mip != FVM_GRAPHICS_MIP_NONE)
+            {
+                helpers = FVM_FRAGMENT_SAMPLES - 1U;
+            }
         }
     }
-    *reads_per_fragment = reads;
+    /* EN: A mipmapped sample can depend on earlier texture results. Charge
+     * all helper reads and instructions, including earlier non-mip samples.
+     * RU: Mip-выборка может зависеть от прошлых tex; учесть все чтения и
+     * команды соседей, включая ранние выборки без mip. */
+    *reads_per_fragment = reads * (1U + helpers);
+    *helper_steps = helpers * program->fragment.count;
     return FVM_OK;
 }
 
@@ -401,6 +411,36 @@ FVM_API FVM_Result fvm_graphics_program_run_bound(FVM_GraphicsDevice *device,
         memcpy(snapshot.constants, device->fragment_constants, sizeof(device->fragment_constants));
     }
     return fvm_graphics_program_run(device, handle, stage, &snapshot, out);
+}
+
+
+/* EN/RU: Contract/Договор — graphics_device_internal.h. */
+FVM_Result fvm_graphics_program_run_raster(FVM_GraphicsDevice *device,
+    FVM_GraphicsShaderInputs *inputs, unsigned int valid, FVM_GraphicsShaderOutputs *out)
+{
+    FVM_GraphicsHandle handle;
+    const DeviceBuffer *entry;
+    const GraphicsProgram *program;
+    unsigned int i;
+    FVM_Result result = fvm_graphics_program_get_bound(device, &handle);
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    entry = program_entry(device, handle);
+    if (!entry || !((const GraphicsProgram *)entry->local)->ready)
+    {
+        return FVM_ERROR;
+    }
+    program = (const GraphicsProgram *)entry->local;
+    for (i = 0; i < FVM_FRAGMENT_SAMPLES; ++i)
+    {
+        if (valid & (1U << i))
+        {
+            memcpy(inputs[i].constants, device->fragment_constants, sizeof(device->fragment_constants));
+        }
+    }
+    return fvm_agal_evaluate_raster(device, &program->fragment, inputs, valid, out);
 }
 
 

@@ -151,6 +151,88 @@ static void write_color(const FVM_GraphicsPipelineState *state, const float *sou
 }
 
 
+/* EN: Interpolate a center or extrapolated neighbor from the same clipped
+ * triangle. A nonpositive reciprocal-W sum or nonfinite result is invalid.
+ * RU: Интерполировать центр либо экстраполированного соседа из того же
+ * отсечённого треугольника. Неположительная сумма 1/W или Inf/NaN — отказ. */
+static int interpolate(const ScreenVertex *v, const double *edges, FVM_GraphicsShaderInputs *input)
+{
+    double weights[3];
+    double sum = 0.0;
+    unsigned int i;
+    unsigned int reg;
+    unsigned int lane;
+    for (i = 0; i < FVM_DRAW_TRIANGLE_VERTICES; ++i)
+    {
+        weights[i] = edges[i] * v[i].inverse_w;
+        sum += weights[i];
+    }
+    if (!(sum > 0.0))
+    {
+        return 0;
+    }
+    for (i = 0; i < FVM_DRAW_TRIANGLE_VERTICES; ++i)
+    {
+        weights[i] /= sum;
+    }
+    for (reg = 0; reg < FVM_GRAPHICS_AGAL_VARYINGS; ++reg)
+    {
+        for (lane = 0; lane < FVM_DRAW_VERTEX_LANES; ++lane)
+        {
+            double value = 0.0;
+            for (i = 0; i < FVM_DRAW_TRIANGLE_VERTICES; ++i)
+            {
+                value += weights[i] * v[i].source->varying[reg][lane];
+            }
+            if (!(value >= -FLT_MAX && value <= FLT_MAX))
+            {
+                return 0;
+            }
+            input->varyings[reg][lane] = (float)value;
+        }
+    }
+    return 1;
+}
+
+
+/* EN: Offset edge equations by one pixel to obtain neighbor inputs even
+ * across an uncovered edge. Invalid extrapolation drops only that sample.
+ * RU: Сместить уравнения рёбер на пиксель для соседей даже вне покрытия.
+ * Недопустимая экстраполяция отключает только данного соседа. */
+static unsigned int fragment_inputs(const FvmDrawTarget *target, const ScreenVertex *v,
+    const double *edges, FVM_GraphicsShaderInputs *inputs)
+{
+    unsigned int sample;
+    unsigned int i;
+    unsigned int valid = FVM_FRAGMENT_CENTER;
+    memset(inputs, 0, sizeof(*inputs) * (target->helper_steps ? FVM_FRAGMENT_SAMPLES : 1U));
+    if (!interpolate(v, edges, inputs))
+    {
+        return 0;
+    }
+    inputs[0].struct_size = sizeof(*inputs);
+    if (target->helper_steps)
+    {
+        for (sample = 1; sample < FVM_FRAGMENT_SAMPLES; ++sample)
+        {
+            double shifted[3];
+            for (i = 0; i < FVM_DRAW_TRIANGLE_VERTICES; ++i)
+            {
+                const ScreenVertex *a = v + (i + 1U) % FVM_DRAW_TRIANGLE_VERTICES;
+                const ScreenVertex *b = v + (i + 2U) % FVM_DRAW_TRIANGLE_VERTICES;
+                shifted[i] = edges[i] + (sample == 1U ? a->y - b->y : b->x - a->x);
+            }
+            if (interpolate(v, shifted, inputs + sample))
+            {
+                inputs[sample].struct_size = sizeof(*inputs);
+                valid |= 1U << sample;
+            }
+        }
+    }
+    return valid;
+}
+
+
 /* EN: Interpolate varying registers with reciprocal W, invoke the bound
  * fragment plan, honor discard. Scratch output only, error propagated.
  * RU: Интерполировать varying через обратное W, вызвать фрагментный план,
@@ -158,17 +240,14 @@ static void write_color(const FVM_GraphicsPipelineState *state, const float *sou
 static FVM_Result fragment(FvmDrawTarget *target, const ScreenVertex *v,
     const double *edges, unsigned int x, unsigned int y, const FVM_GraphicsStencilFaceState *face)
 {
-    double weights[3];
-    double sum = 0.0;
     unsigned long depth = 0UL;
     unsigned char *depth_pixel = NULL;
     FVM_GraphicsStencilAction stencil_action = FVM_GRAPHICS_STENCIL_KEEP;
     int pass = 1;
-    FVM_GraphicsShaderInputs input;
+    FVM_GraphicsShaderInputs inputs[FVM_FRAGMENT_SAMPLES];
     FVM_GraphicsShaderOutputs output;
     unsigned int i;
-    unsigned int reg;
-    unsigned int lane;
+    unsigned int valid;
     FVM_Result result;
     if (target->depth)
     {
@@ -212,38 +291,12 @@ static FVM_Result fragment(FvmDrawTarget *target, const ScreenVertex *v,
             return FVM_OK;
         }
     }
-    memset(&input, 0, sizeof(input));
-    input.struct_size = sizeof(input);
+    valid = fragment_inputs(target, v, edges, inputs);
+    if (!valid)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
     output.struct_size = sizeof(output);
-    for (i = 0; i < FVM_DRAW_TRIANGLE_VERTICES; ++i)
-    {
-        weights[i] = edges[i] * v[i].inverse_w;
-        sum += weights[i];
-    }
-    if (!(sum > 0.0))
-    {
-        return FVM_ERROR;
-    }
-    for (i = 0; i < FVM_DRAW_TRIANGLE_VERTICES; ++i)
-    {
-        weights[i] /= sum;
-    }
-    for (reg = 0; reg < FVM_GRAPHICS_AGAL_VARYINGS; ++reg)
-    {
-        for (lane = 0; lane < FVM_DRAW_VERTEX_LANES; ++lane)
-        {
-            double value = 0.0;
-            for (i = 0; i < FVM_DRAW_TRIANGLE_VERTICES; ++i)
-            {
-                value += weights[i] * v[i].source->varying[reg][lane];
-            }
-            if (!(value >= -FLT_MAX && value <= FLT_MAX))
-            {
-                return FVM_INVALID_ARGUMENT;
-            }
-            input.varyings[reg][lane] = (float)value;
-        }
-    }
     /* EN: Bound tex work before execution; charge the conservative static
      * number of four-byte reads even if a later KIL discards the fragment.
      * RU: Ограничить работу tex до исполнения; учесть верхнюю оценку
@@ -254,14 +307,14 @@ static FVM_Result fragment(FvmDrawTarget *target, const ScreenVertex *v,
     }
     if (target->texture_reads_per_fragment && target->work)
     {
-        result = target->work(target->work_state, target->texture_reads_per_fragment);
+        result = target->work(target->work_state, target->texture_reads_per_fragment + target->helper_steps);
         if (result != FVM_OK)
         {
             return result;
         }
     }
     target->texture_reads_left -= target->texture_reads_per_fragment;
-    result = fvm_graphics_program_run_bound(target->device, FVM_GRAPHICS_SHADER_FRAGMENT, &input, &output);
+    result = fvm_graphics_program_run_raster(target->device, inputs, valid, &output);
     if (result == FVM_OK && !output.discarded)
     {
         if (depth_pixel && stencil_action != FVM_GRAPHICS_STENCIL_KEEP)

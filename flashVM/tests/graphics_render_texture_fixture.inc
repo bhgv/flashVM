@@ -95,8 +95,16 @@ static int render_to_texture(void)
     /* Rebind existing target as input and reject read/write feedback. */
     begin(&vertex, 0);
     emit(&vertex, AGAL_MOV, AGAL_OUTPUT, 0, 15, Position, Unused);
+    emit(&vertex, AGAL_MOV, AGAL_VARYING, 0, 3, Position, Unused);
     begin(&fragment, 1);
-    emit_tex(&fragment, AGAL_OUTPUT, 0, 15, Constant, 0, 8, 0, 0, 1, 0);
+    {
+        const Operand temp = {AGAL_TEMP, 0, IDENTITY};
+        /* Vary UV by 0.25 per pixel: the 4x4 base gives LOD 0 + bias 1.
+         * UV меняется на 0.25 за пиксель: база 4x4 даёт LOD 0 + bias 1. */
+        emit(&fragment, AGAL_MUL, AGAL_TEMP, 0, 3, Varying, Constant);
+        emit(&fragment, AGAL_ADD, AGAL_TEMP, 0, 3, temp, Constant);
+        emit_tex(&fragment, AGAL_OUTPUT, 0, 15, temp, 0, 8, 0, 0, 1, 0);
+    }
     CHECK(upload(device, program, &vertex, &fragment) == FVM_OK);
     CHECK(fvm_graphics_program_set_constants(device, FVM_GRAPHICS_SHADER_FRAGMENT, 0, 1, uv, 4) == FVM_OK);
     CHECK(fvm_graphics_device_draw_triangles_to_texture(device, tex, 0, 0, ib, 0, 1, NULL, NULL, NULL) == FVM_INVALID_ARGUMENT);

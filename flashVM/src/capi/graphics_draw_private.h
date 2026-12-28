@@ -33,6 +33,7 @@ typedef struct FvmDrawTarget
     unsigned int width;              /* Full backbuffer width / Ширина back. */
     FVM_GraphicsDrawWork work; /* Optional accounting / Учёт работы. */
     void *work_state; /* Borrowed callback state / Состояние callback. */
+    unsigned int helper_steps; /* Extra AGAL instruction visits / Команды соседей. */
     unsigned int texture_reads_per_fragment; /* Static conservative cost / Стоимость выборки. */
     unsigned long texture_reads_left; /* Remaining bounded reads / Остаток чтений. */
     unsigned long samples_left;      /* Remaining bounding-box visits / Остаток проб. */

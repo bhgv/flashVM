@@ -4,6 +4,10 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2724 — R16 · Implicit CPU mip LOD
+
+[Reference](GRAPHICS_AGAL_TEXTURE.md): perspective-correct one-pixel helper inputs, lockstep AGAL registers, 2D/cube footprint before addressing, dependent TEX, signed bias, shared backbuffer/RTT and charged helper work. Standalone invocation retains explicit zero+bias. Exact C90 pixel tests, seven native graphics executables and ASan/UBSan (leak detection unavailable) passed locally on Linux x86-64. Full CMake, SWF interpreter/JIT, physical GPU and Adobe parity remain open.
+
 ## 0.2723 — R20 · Shared native class-name version gates
 
 [Contract](../../disVM/compiler/dvm_as3_native_profile_minimum.md): 118 post-FP9 native IDs from the existing runtime, shared SWF AUTO/ceiling description; AVM2 and C99 service use one list. Exact builds check parsed imports, types and hierarchy of selected sources before discovery. Help displays the existing gate without claiming full members/frontend. Legacy entry points unchanged. Full SWC and Vector checking separate.

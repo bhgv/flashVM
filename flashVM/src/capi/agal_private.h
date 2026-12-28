@@ -4,8 +4,7 @@
  */
 #ifndef FLASHVM_AGAL_PRIVATE_H
 #define FLASHVM_AGAL_PRIVATE_H
-#include "flashvm/graphics_program.h"
-#include "flashvm/graphics_sampler.h"
+#include "graphics_device_internal.h"
 
 #define AGAL_MAGIC 0xa0U           /* Version marker / Маркер версии. */
 #define AGAL_STAGE_MARKER 0xa1U    /* Shader stage marker / Маркер стадии. */
@@ -145,6 +144,15 @@ FVM_Result fvm_agal_evaluate(FVM_GraphicsDevice *device, const AgalPlan *plan, c
     FVM_GraphicsShaderOutputs *out);
 
 
+/* EN: Execute center and optional x/y helper fragments in instruction order.
+ * inputs holds FVM_FRAGMENT_SAMPLES records; valid contains their active bits.
+ * No helper color/depth publication; discard only affects center coverage.
+ * RU: Выполнить центр и соседей x/y синхронно по командам; valid задаёт
+ * активные записи inputs. Цвет/глубина соседей не публикуются. */
+FVM_Result fvm_agal_evaluate_raster(FVM_GraphicsDevice *device, const AgalPlan *plan,
+    const FVM_GraphicsShaderInputs *inputs, unsigned int valid, FVM_GraphicsShaderOutputs *out);
+
+
 /* EN: Verify all referenced fs tokens and dimensions before invocation/draw.
  * RU: Проверить все используемые токены fs и размерность до вызова/рисования. */
 FVM_Result fvm_agal_sampler_preflight(FVM_GraphicsDevice *device, const AgalPlan *plan);
@@ -153,7 +161,16 @@ FVM_Result fvm_agal_sampler_preflight(FVM_GraphicsDevice *device, const AgalPlan
 /* EN: Read normalized texel using decoded state and signed LOD bias.
  * RU: Прочитать нормированный тексель по декодированному состоянию и LOD bias. */
 FVM_Result fvm_agal_sample(FVM_GraphicsDevice *device, const AgalSampler *sampler,
-    unsigned int slot, short bias, const double *coordinates, float *out);
+    unsigned int slot, short bias, double lod, const double *coordinates, float *out);
+
+
+/* EN: Compute implicit LOD from actual swizzled tex coordinates before
+ * address normalization; valid contains center plus available neighbors.
+ * RU: Вычислить LOD по координатам tex после swizzle, до нормализации;
+ * valid содержит центр и доступных соседей. */
+FVM_Result fvm_agal_lod(FVM_GraphicsDevice *device, const AgalSampler *sampler,
+    unsigned int slot, double coordinates[FVM_FRAGMENT_SAMPLES][4],
+    unsigned int valid, double *out);
 
 
 /* EN: Emit already validated plan, or count if text is null; includes NUL.

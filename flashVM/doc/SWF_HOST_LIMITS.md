@@ -362,6 +362,8 @@ Use a stable ID, series/commit or run, date, exact attempted operation, observed
 | L256 / R20, 0.2722 | CI 52224718164: native disvm built; x86-64 stopped at the combined wide Limbo integer assertion. | Separate diagnostics for version/encoding/worker, construct the wide value via runtime arithmetic instead of folded shift, retry acceptance. |
 | L257 / R20, 0.2723 | The 118 native IDs describe existing gates, not the complete historical catalogue. Exact source compiler gates parsed declarations; members, dynamic lookup, binary ABC/SWC and generic type lowering remain separate. | [Contract](../../disVM/compiler/dvm_as3_native_profile_minimum.md); old runtime equivalence and located negative source tests. |
 
+| L258 / R16, 0.2724 | Forward finite-difference CPU LOD, not hardware quad derivatives; cube seams and dependent-sample derivatives are approximate. CMake not installed locally; LeakSanitizer blocked by ptrace. | [Contract](GRAPHICS_AGAL_TEXTURE.md), seven native strict C90 graphics executables passed, ASan/UBSan with leak detection disabled. Recheck full CI and actual driver/Adobe oracles. |
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

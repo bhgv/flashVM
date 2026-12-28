@@ -171,6 +171,21 @@ Windows or Linux GPU/input/audio/IME/camera functionality. Record those
 hardware checks separately. See the [Russian plan](SWF13_3D_ROADMAP.ru.md)
 for historical specifications and detailed workflow.
 
+## Cross-stage deferred and follow-up work
+
+This register supplements the numbered series rather than closing them. Keep
+the current [progress](SWF13_3D_PROGRESS.md) and [limitations ledger](SWF_HOST_LIMITS.md)
+as the evidence of completed substeps and unavailable tests.
+
+| Area | State and next evidence |
+| --- | --- |
+| R14–R17 graphics | Bound AGAL1/CPU color, D24S8, RTT, readback and implicit mip LOD exist. ATF, MSAA/resolve, hardware and historical equivalence remain; [graphics backend choices](GRAPHICS_BACKEND_CHOICES.md) keeps Cogl native first, Vulkan research, optional bgfx/ANGLE, Zink, Diligent Engine and SDL GPU. Import required source closure and licenses only; do not confuse Noop with a renderer. |
+| Compute | [Scalar/SIMD FFT](COMPUTE_ACCELERATION.md) and [optional GPU/DMA admission](COMPUTE_PROVIDER.md) exist. Real accelerator, DSP, codecs, crypto/compression, SVE/RVV and throughput/latency tests remain; loader presence is not hardware evidence. |
+| Multimedia and AEC | [Enhanced capture](AVM2_MICROPHONE_ENHANCED.md) and optional [five-to-three FFT experiment](MICROPHONE_SPECTRAL.md) exist; test actual conversation, intelligibility, latency and acoustic feedback. Adaptive AEC with playback reference, delay estimation and residual echo suppression remains separate; validate media/camera/TTS/STT platform adapters. |
+| ModelIO / CAD | [Format and viewer plan](../../common/modelio/doc/ARCHITECTURE.md): STL, indexed OBJ and trusted STEP exchange exist. MTL/triangulation, PLY, glTF/GLB, guest scene API and original AS3 viewer/editor remain. Preserve STEPcode full-build default and four optional schemas; C99 schema descriptors are not a full C runtime. Research exp2c versus exp2cxx; keep OCCT optional/deferred for exact B-rep, Boolean, NURBS and tessellation, not wholesale import. |
+| Toolchain / platforms | R20 and R45: complete versioned traits/members, native Coco/R and FIR, all linker formats, IDE target and source maps. Preserve DisVM interoperability, channels, threads, mutex and debugger/JIT. Validate Linux/Windows x64, Android ARM64, ARM/RISC-V and headless plus SDL, Clutter3D, GTK3, Qt5, framebuffer/input with explicit physical-device limits (R47). |
+| R49–R55 | [AIR plan](AIR_COMPATIBILITY_ROADMAP.md): confirmed SWF44–51/ABC gates, Float/Vector.float, network/files/compression/crypto, local/remote contexts, shared C ABI and optional ANE/FRE. The multirealization cellular format is waiting for the author's specification, not a substitute design. |
+
 ## AIR continuation: R49–R55 (G8)
 
 R48 remains the independent final international Flash Player 32 acceptance gate. The new stages extend the scope with a separate AIR profile; SWF45–49 are not inferred to be mainstream AIR releases. Details, sources and acceptance: [AIR and SWF 44–51](AIR_COMPATIBILITY_ROADMAP.md).
