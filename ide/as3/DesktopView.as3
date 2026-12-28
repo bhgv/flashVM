@@ -204,6 +204,7 @@ package {
                     action = confirm.request(pane, this.ticket);
                     if (action != "") {
                         this.pending = action;
+                        this.sourceClosing = true;
                         this.waiting = true;
                     }
                 }
@@ -603,6 +604,7 @@ package {
             if (confirm.visible) {
                 if (!this.waiting && event.keyCode == 27) {
                     this.pending = "fvd1:00000004000000000000001b000000010000000000000000";
+                    this.sourceClosing = true;
                     this.waiting = true;
                 }
                 return;
@@ -1088,7 +1090,11 @@ package {
                 if (brushSave != null && wire.substr(45, 8) == "00000001") {
                     brushSave.rejectInkWrite(Number("0x" + wire.substr(37, 8)));
                 }
-                this.releaseCommands(true);
+                // EN: A modifier acknowledgement can arrive after a close is sent. Only a layout can settle the close.
+                // RU: Подтверждение клавиши-модификатора может прийти после запроса закрытия. Закрытие подтверждает снимок.
+                if (!this.sourceClosing) {
+                    this.releaseCommands(true);
+                }
             } else if (view == this.fileTicket && this.fileTicket != "" &&
                 (code == "00010038" || (code == "0001003e" && wire.substr(37, 8) == "00000000"))) {
                 this.waiting = dialog.report(code, wire, tools);
