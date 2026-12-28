@@ -38,7 +38,7 @@ jobs:
                       git diff -- flashVM/doc flashVM/examples flashVM/README.md flashVM/README.ru.md
                       exit 1
                   fi
-                  test "$(git write-tree)" = e196f1e6d1336fc7d83e32c5359a12748e3a978c
+                  test "$(git write-tree)" = 918d8b7fc8f454413ac639fc7b08d14767e9a365
                   echo "tree=$(git write-tree)" >> "$GITHUB_OUTPUT"
                   sudo apt-get update
                   sudo apt-get install -y build-essential python3-fonttools python3-pil default-jre-headless ninja-build liblzma-dev libegl1 libgl1 libgles2 libgl1-mesa-dri
@@ -200,8 +200,7 @@ jobs:
                   "$CMAKE" --build . --target flashvm_player -- -j4
                   "$CMAKE" --build . --target flashvm_tests_stage_video_composite -- -j4
                   "$CMAKE" --build . --target flashvm_tests_avm2_stage3d_draw -- -j4
-                  "$CTEST" -V -R '^flashvm_tests_(stage_video_composite|avm2_stage3d_draw)
- | tee "$RUNNER_TEMP/desktop-frame.log"
+                  "$CTEST" -V -R '^flashvm_tests_(stage_video_composite|avm2_stage3d_draw)$' | tee "$RUNNER_TEMP/desktop-frame.log"
                   grep -F '100% tests passed, 0 tests failed out of 2' "$RUNNER_TEMP/desktop-frame.log"
                   test "$(grep -c 'Stage frame video, 3D, HUD and resize engine 1: PASS' "$RUNNER_TEMP/desktop-frame.log")" = 2
                   test "$(grep -c 'Stage frame video, 3D, HUD and resize engine 2: PASS' "$RUNNER_TEMP/desktop-frame.log")" = 2
