@@ -213,7 +213,7 @@ init()
                         if (scene) {
                             name = "scene";
                         }
-                        write(sys, sys->sprint("%d-%s-%d-%c.swf", version, optimize, formats[encoding]), image);
+                        write(sys, sys->sprint("%d-%s-%d-%c.swf", version, name, optimize, formats[encoding]), image);
                     }
                 }
             }
