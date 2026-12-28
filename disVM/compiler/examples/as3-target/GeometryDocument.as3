@@ -1,0 +1,20 @@
+// Copyright (c) 2026 bhgv
+// EN: Calculate a scalar with native SWF10 geometry from Coco/R-produced ABC.
+// RU: Вычислить скаляр средствами SWF10 из ABC, собранного своим Coco/R.
+package
+{
+    import flash.geom.Vector3D;
+
+    public class GeometryDocument extends flash.display.MovieClip
+    {
+        // EN: The identity matrix transforms b; its dot product with a is 42.
+        // RU: Единичная матрица преобразует b; скалярное произведение с a равно 42.
+        public function GeometryDocument()
+        {
+            var a:Vector3D = new Vector3D(2, 3, 4);
+            var matrix:flash.geom.Matrix3D = new flash.geom.Matrix3D();
+            var b:Vector3D = matrix.transformVector(new Vector3D(1, 4, 7));
+            trace(a.dotProduct(b));
+        }
+    }
+}

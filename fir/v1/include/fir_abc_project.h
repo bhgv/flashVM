@@ -146,6 +146,18 @@ typedef struct
 } FirAbcDefault;
 
 
+/* EN: The native source compiler admits these versioned geometry QNames.
+ * Their original source spans must survive even without explicit imports.
+ * name is a borrowed NUL-terminated QName; no callback or allocation.
+ * RU: Эти версионные QName геометрии допускаются своим компилятором.
+ * Координаты исходника сохраняются даже без явного import. name —
+ * заимствованное имя с NUL, без callback и выделения памяти. */
+static inline int fir_abc_versioned_platform_class(const char *name)
+{
+    return !strcmp(name, "flash.geom.Vector3D") || !strcmp(name, "flash.geom.Matrix3D");
+}
+
+
 /* EN: Recognize built-in reference types available to the native source profile.
  * RU: Определить встроенные ссылочные типы, доступные в нативном профиле исходников. */
 static inline int fir_abc_platform_class(const char *name)
@@ -174,7 +186,7 @@ static inline int fir_abc_platform_class(const char *name)
             return 1;
         }
     }
-    return fir_abc_find_event(name) != FIR_ABC_NO_BASE;
+    return fir_abc_versioned_platform_class(name) || fir_abc_find_event(name) != FIR_ABC_NO_BASE;
 }
 
 

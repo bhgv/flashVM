@@ -69,7 +69,7 @@ if(DVM_COMPILER_TESTS)
   set(as3_target_examples "${CMAKE_CURRENT_SOURCE_DIR}/examples/as3-target")
   add_test(NAME disvm_as3_target COMMAND disvm_as3_target
     "${as3_target_examples}/TargetDocument.as3" "${as3_target_examples}/answer.as3"
-    "${as3_target_examples}/TargetDocument.swlp")
+    "${as3_target_examples}/TargetDocument.swlp" "${as3_target_examples}/GeometryDocument.as3")
   add_test(NAME disvm_compiler_canonical COMMAND disvm_compiler_canonical)
   add_test(NAME disvm_compiler_api COMMAND disvm_compiler_api)
   add_test(NAME disvm_compiler_unavailable_temp COMMAND "${CMAKE_COMMAND}" -E env

@@ -40,11 +40,12 @@ def main():
         directory = Path(work)
         subprocess.run([str(args.compiler.resolve()), str(fixtures / "TargetDocument.as3"),
                         str(fixtures / "answer.as3"), str(fixtures / "TargetDocument.swlp"),
+                        str(fixtures / "GeometryDocument.as3"),
                         str(directory)], check=True, timeout=180)
-        for scene in (False, True):
-            flags = ["--coco"] + (["--scene"] if scene else [])
+        for kind in ("single", "scene", "geometry"):
+            flags = ["--coco"] + (["--scene"] if kind == "scene" else [])
             for optimize in (0, 1):
-                prefix = ("scene" if scene else "single") + "-%d-" % optimize
+                prefix = kind + "-%d-" % optimize
                 paths = [directory / (prefix + c + ".swf") for c in "FCZ"]
                 fws, cws, compressed = (path.read_bytes() for path in paths)
                 verify(fws, cws, compressed)
@@ -57,8 +58,8 @@ def main():
                 subprocess.run([str(args.runner.resolve())] + flags + ["3", "1"] +
                                [str(path) for path in paths + [malformed, huge, future]],
                                check=True, timeout=90)
-                print("PASS Coco/R compiled SWF13 scene=%s optimize=%d FWS/CWS/ZWS" %
-                      (scene, optimize), flush=True)
+                print("PASS Coco/R compiled SWF13 kind=%s optimize=%d FWS/CWS/ZWS" %
+                      (kind, optimize), flush=True)
 
 
 if __name__ == "__main__":

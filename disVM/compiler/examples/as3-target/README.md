@@ -28,3 +28,7 @@ The test generates temporary SWFs, compares decoded bodies, executes
 the document in interpreter/JIT, checks frames, trace, GC and failed-load
 rollback. Without ZWS the C API checks clean rejection. No generated
 SWF/ABC files are added to Git.
+
+## Native 3D geometry with the source compiler
+
+[GeometryDocument.as3](GeometryDocument.as3) imports `Vector3D`, constructs two points, and uses a fully qualified `flash.geom.Matrix3D` without an import. The default matrix is identity; `transformVector` retains the second point's coordinates. The native `dotProduct` gives `2×1 + 3×4 + 4×7 = 42`. The trace is checked, not supplied by the compiler or runner. Both optimization options and each supported encoding are exercised by the same commands above. SWF 9 must report a source diagnostic before dependency lookup; SWF 10–13 admit the two names, with both real AVM2 engines replaying the SWF 13 output. Generic vectors (`Vector.<T>`) and static member signature validation are not provided by this example. See [the class profile contract](../../dvm_as3_native_profile_minimum.md) and [source binding](../../../../fir/v1/compiler/source_project.c).

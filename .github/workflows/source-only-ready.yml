@@ -1,7 +1,7 @@
 # Copyright (c) 2026 bhgv
-# EN: Verify R14/R15 native programs and prior graphics/AVM2 regressions on x86-64 and ARM64.
-# RU: Проверить программы R14/R15 и прежние регрессии графики/AVM2 на x86-64 и ARM64.
-name: R20 shared native name catalogue and source target admission
+# EN: Test native geometry using actual Coco/R, AVM2 and version profiles.
+# RU: Проверить нативную геометрию своим Coco/R, AVM2 и профилями версий.
+name: R20 native geometry from Coco/R with exact target admission
 on:
     push:
         branches: [source-only-v02572-prep]
@@ -25,11 +25,11 @@ jobs:
               id: candidate
               run: |
                   set -eu
-                  base=c72a4e144389e1a95bf461fc12fa6595a5864eeb
+                  base=c9d9f5282277326e7ce4202b071b32e3306a4a0b
                   git fetch --no-tags --depth=1 https://github.com/bhgv/flashVM.git "$base"
                   git rm .github/workflows/source-only-ready.yml
                   git diff --cached "$base" --check
-                  test "$(cat flashVM/VERSION.txt)" = 0.2723
+                  test "$(cat flashVM/VERSION.txt)" = 0.2724
                   python3 tools/test_source_only.py
                   python3 tools/check_source_only.py
                   if ! python3 flashVM/scripts/link_documentation_sources.py --check; then
@@ -38,7 +38,7 @@ jobs:
                       git diff -- flashVM/doc flashVM/examples flashVM/README.md flashVM/README.ru.md
                       exit 1
                   fi
-                  test "$(git write-tree)" = 850096dd9f37d3a49747dbf10d49cdf9ca25217d
+                  test "$(git write-tree)" = 4d872d2ebd7650b51110ae62b6394edda9350743
                   echo "tree=$(git write-tree)" >> "$GITHUB_OUTPUT"
                   sudo apt-get update
                   sudo apt-get install -y build-essential python3-fonttools python3-pil default-jre-headless ninja-build liblzma-dev libegl1 libgl1 libgles2 libgl1-mesa-dri
@@ -108,8 +108,8 @@ jobs:
                   "$CMAKE" --build . --target flashvm_tests_avm2_zws -- -j4
                   python3 "$root/disVM/compiler/tests_as3_target_playback.py" \
                       --compiler "$RUNNER_TEMP/compiler-ON/disvm_as3_target" --runner "$PWD/flashvm_tests_avm2_zws" | tee "$RUNNER_TEMP/coco-play.log"
-                  test "$(grep -c 'PASS Coco/R compiled SWF13 scene=' "$RUNNER_TEMP/coco-play.log")" = 4
-                  test "$(grep -Ec 'SWF13 format=[FCZ] case=[0-2] engine=2: PASS native=[1-9][0-9]*' "$RUNNER_TEMP/coco-play.log")" = 12
+                  test "$(grep -c 'PASS Coco/R compiled SWF13 kind=' "$RUNNER_TEMP/coco-play.log")" = 6
+                  test "$(grep -Ec 'SWF13 format=[FCZ] case=[0-2] engine=2: PASS native=[1-9][0-9]*' "$RUNNER_TEMP/coco-play.log")" = 18
             - name: Compare all native class gates and run source ASC profiles
               run: |
                   set -euo pipefail

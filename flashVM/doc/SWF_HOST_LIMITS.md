@@ -362,6 +362,11 @@ Use a stable ID, series/commit or run, date, exact attempted operation, observed
 | L256 / R20, 0.2722 | CI 52224718164: native disvm built; x86-64 stopped at the combined wide Limbo integer assertion. | Separate diagnostics for version/encoding/worker, construct the wide value via runtime arithmetic instead of folded shift, retry acceptance. |
 | L257 / R20, 0.2723 | The 118 native IDs describe existing gates, not the complete historical catalogue. Exact source compiler gates parsed declarations; members, dynamic lookup, binary ABC/SWC and generic type lowering remain separate. | [Contract](../../disVM/compiler/dvm_as3_native_profile_minimum.md); old runtime equivalence and located negative source tests. |
 
+| L258 / R20, 0.2722–0.2723 | Clean candidate runs [52225844187](https://github.com/bhgv/flashVM/actions/runs/52225844187) and [52226267541](https://github.com/bhgv/flashVM/actions/runs/52226267541) passed on both x86-64 and ARM64. | Verified exact master trees `bc1ddea` and `c9d9f528`; source-only index, both SDK configurations, native Limbo worker and catalogue tests. |
+| L259 / environment, 0.2724 | Local Git and GCC available again; CMake is absent from the executor. The certificate error on the owning upstream remote was resolved using the repo's configured CA, not disabling verification. | Local strict C99 syntax checks, full build and runtime tests in CMake 3.10.3 CI; local full build and hardware tests still open. |
+| L260 / R19 JIT | Existing `amd64-emit.h` bounded-writer warning and unchecked fixed-round fixup require an owning upstream fix; current DisVM snapshot is pinned to `22d7ff87` on an existing backport, not current Inferno master. | Do not edit the vendor snapshot in place. Reproduce in the owning source, check bounds and real native JIT, then refresh the exact selected snapshot. |
+| L261 / R20, 0.2724 | Two named native geometry types; no generic Vector lowering, granular member catalogue or SWC ABI expansion. | [Example](../../disVM/compiler/examples/as3-target/README.md), qualified source gate and actual emitted SWF; keep the runtime authoritative for member checks. |
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

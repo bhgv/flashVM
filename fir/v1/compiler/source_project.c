@@ -197,7 +197,7 @@ void source_project_class_type(const char *name, FirAbcType *type, SourceMark at
         return;
     }
     const char *resolved = imported_name(name);
-    if (fir_abc_platform_class(resolved))
+    if (fir_abc_platform_class(resolved) && !fir_abc_versioned_platform_class(resolved))
     {
         strcpy(type->name, resolved);
         return;

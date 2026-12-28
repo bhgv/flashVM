@@ -4,6 +4,10 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2724 — R20 · Native geometry declarations in Coco/R
+
+[Source tutorial](../../disVM/compiler/examples/as3-target/README.md): `Vector3D` and `Matrix3D` as native named reference types, direct qualified annotations/constructors keep their source span for exact version admission. No resolver or SWC for these references. Geometry regression compiles original source, tests SWF9 rejection and SWF10–13; SWF13 FWS/CWS/ZWS are played in both AVM2 modes. Generic `Vector.<T>` and member-signature checks remain separate.
+
 ## 0.2723 — R20 · Shared native class-name version gates
 
 [Contract](../../disVM/compiler/dvm_as3_native_profile_minimum.md): 118 post-FP9 native IDs from the existing runtime, shared SWF AUTO/ceiling description; AVM2 and C99 service use one list. Exact builds check parsed imports, types and hierarchy of selected sources before discovery. Help displays the existing gate without claiming full members/frontend. Legacy entry points unchanged. Full SWC and Vector checking separate.

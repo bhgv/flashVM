@@ -69,7 +69,7 @@ static int movie(const DvmCompileOutput *output, unsigned version, char encoding
 
 /* EN: Save optional test artifacts into the caller's temporary output directory.
  * RU: Сохранить необязательные результаты теста во временный каталог хоста. */
-static int save(const char *directory, int scene, int optimize, char encoding,
+static int save(const char *directory, const char *prefix, int optimize, char encoding,
     const DvmCompileOutput *output)
 {
     if (!directory)
@@ -78,7 +78,7 @@ static int save(const char *directory, int scene, int optimize, char encoding,
     }
     char path[4096];
     const int written = snprintf(path, sizeof(path), "%s/%s-%d-%c.swf",
-        directory, scene ? "scene" : "single", optimize, encoding);
+        directory, prefix, optimize, encoding);
     if (written < 0 || (size_t)written >= sizeof(path))
     {
         return 0;
@@ -143,7 +143,7 @@ static int verify(const DvmAs3Input *sources, int scene, int optimize, const cha
                     !memcmp(result.debug, original.debug, original.debug_size);
                 if (ok && version == 13)
                 {
-                    ok = save(directory, scene, optimize, signature, &result);
+                    ok = save(directory, scene ? "scene" : "single", optimize, signature, &result);
                 }
                 /* EN: Exercise the explicit snapshot-only API on the same input.
                  * RU: Проверить явный API без resolver на тех же входах. */
@@ -216,20 +216,93 @@ static int verify_profile(void)
 }
 
 
+/* EN: Compile native 3D geometry with the real C99 frontend, not ASC. The
+ * supplied input borrows readable source bytes; outputs belong to the result
+ * until disposed. A pre-FP10 qualified reference must fail before resolver.
+ * RU: Скомпилировать 3D-геометрию своим C99 frontend, не ASC. input заимствует
+ * исходник; результат владеет выходом до dispose. Полное имя до FP10 должно
+ * отклоняться до вызова resolver. */
+static int verify_geometry(const DvmAs3Input *input, const char *directory)
+{
+    const char *const qualified[] = {
+        "var v:flash.geom.Vector3D = new flash.geom.Vector3D(2, 3, 4);\n",
+        "var m:flash.geom.Matrix3D = new flash.geom.Matrix3D();\n"
+    };
+    int ok = 1;
+    for (unsigned i = 0; i < sizeof(qualified) / sizeof(qualified[0]); ++i)
+    {
+        const DvmAs3Input direct = {"Qualified.as3", (const unsigned char *)qualified[i], strlen(qualified[i])};
+        Resolver provider = {{0}, 0};
+        DvmCompileOutput result;
+        dvm_compile_as3_project_sources_ex(&direct, 1, 0, 0, 9, DVM_AS3_FWS,
+            resolve, &provider, &result);
+        ok = failure(&result, DVM_COMPILE_SOURCE) && result.line == 1 &&
+            result.offset >= 0 && strstr(result.message, "AS3 native class requires profile") && !provider.requests;
+        if (!ok)
+        {
+            fprintf(stderr, "qualified geometry gate: %s\n", result.message);
+        }
+        dvm_compile_dispose(&result);
+        if (!ok)
+        {
+            return 0;
+        }
+    }
+    for (int optimize = 0; optimize <= 1; ++optimize)
+    {
+        for (unsigned version = 9; version <= 13; ++version)
+        {
+            for (int format = DVM_AS3_FWS; format <= DVM_AS3_ZWS; ++format)
+            {
+                const DvmAs3Encoding encoding = (DvmAs3Encoding)format;
+                if (!dvm_as3_target_available(version, encoding))
+                {
+                    continue;
+                }
+                Resolver provider = {{0}, 0};
+                DvmCompileOutput result;
+                dvm_compile_as3_project_sources_ex(input, 1, optimize, 1, version, encoding,
+                    resolve, &provider, &result);
+                ok = !provider.requests && (version == 9 ?
+                    failure(&result, DVM_COMPILE_SOURCE) && strstr(result.message, "AS3 native class requires profile") :
+                    movie(&result, version, "FCZ"[format]));
+                if (ok && version == 13)
+                {
+                    ok = save(directory, "geometry", optimize, "FCZ"[format], &result);
+                }
+                if (!ok)
+                {
+                    fprintf(stderr, "geometry v%u format=%d opt=%d stage=%d line=%d resolver=%u: %s\n",
+                        version, format, optimize, result.stage, result.line, provider.requests, result.message);
+                }
+                dvm_compile_dispose(&result);
+                if (!ok)
+                {
+                    return 0;
+                }
+            }
+        }
+    }
+    puts("PASS Coco/R native geometry, exact target and fully qualified references");
+    return 1;
+}
+
+
 int main(int argc, char **argv)
 {
-    if (argc != 4 && argc != 5)
+    if (argc != 5 && argc != 6)
     {
-        fputs("usage: disvm_as3_target DOCUMENT LIBRARY PLAN [OUTPUT_DIR]\n", stderr);
+        fputs("usage: disvm_as3_target DOCUMENT LIBRARY PLAN GEOMETRY [OUTPUT_DIR]\n", stderr);
         return 2;
     }
-    unsigned char storage[3][8192];
+    unsigned char storage[4][8192];
     DvmAs3Input sources[] = {
         {"TargetDocument.as3", NULL, 0},
         {"demo/answer.as3", NULL, 0},
-        {"TargetDocument.swlp", NULL, 0}
+        {"TargetDocument.swlp", NULL, 0},
+        {"GeometryDocument.as3", NULL, 0}
     };
-    for (unsigned i = 0; i < 3; ++i)
+    for (unsigned i = 0; i < 4; ++i)
     {
         if (!load(argv[i + 1], storage[i], sizeof(storage[i]), &sources[i]))
         {
@@ -248,10 +321,10 @@ int main(int argc, char **argv)
     dvm_compile_dispose(&result);
     for (int optimize = 0; ok && optimize <= 1; ++optimize)
     {
-        ok = verify(sources, 0, optimize, argc == 5 ? argv[4] : NULL) &&
-            verify(sources, 1, optimize, argc == 5 ? argv[4] : NULL);
+        ok = verify(sources, 0, optimize, argc == 6 ? argv[5] : NULL) &&
+            verify(sources, 1, optimize, argc == 6 ? argv[5] : NULL);
     }
-    if (!ok || !verify_profile())
+    if (!ok || !verify_profile() || !verify_geometry(&sources[3], argc == 6 ? argv[5] : NULL))
     {
         return 1;
     }

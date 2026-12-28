@@ -290,6 +290,13 @@ int fir_abc_check_class_links(const FirModule *module, const FirAbcSourceUnit *u
     for (unsigned i = 0; i < unit->type_count; ++i)
     {
         const FirAbcImport *item = &unit->type_references[i];
+        /* EN: Versioned native references are recorded for the target check,
+         * not as authored project definitions. / RU: Версионная ссылка нужна
+         * для проверки профиля, а не для поиска авторского определения. */
+        if (fir_abc_versioned_platform_class(item->name))
+        {
+            continue;
+        }
         const FirAbcSourceUnit *target = provider(providers, count, item->name);
         if (!target || target->base == FIR_ABC_NO_BASE)
         {
