@@ -16,7 +16,7 @@
 для RectangleTexture, конфликт параметров одного fs и прочие резервные биты
 по-прежнему отклоняются. Неуспешная загрузка не меняет предыдущую программу;
 неуспешная проверка выборки не меняет выход. CPU-семплер и экспорт метаданных
-[`fvm_graphics_program_sampler`](../include/flashvm/graphics_program.h#L155) используют одно преобразование ниббла.
+[`fvm_graphics_program_sampler`](../include/flashvm/graphics_program.h#L171) используют одно преобразование ниббла.
 GLSL-понижение по-прежнему делегирует режим семплера хосту.
 
 Нативный API: [fvm_graphics_program_upload_options](FVM_GRAPHICS_PROGRAM_UPLOAD_OPTIONS.ru.md).
@@ -30,6 +30,8 @@ Context3DWrapMode, setSamplerStateAt, ignoresampler и физический GPU-
 
 Historical / Исторические источники: [FP13 release notes](https://community.adobe.com/questions-638/4-8-2014-release-flash-player-13-700183) · [AGALMiniAssembler wire flags](https://github.com/Gamua/Starling-Framework/blob/master/starling/src/com/adobe/utils/AGALMiniAssembler.as).
 
+**0.2780:** [Нативное состояние fs](GRAPHICS_PROGRAM_SAMPLER_STATE.ru.md) — bank, ignoresampler, общий preflight и расчёт работы; AS3 допуск ещё открыт.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 
@@ -39,7 +41,7 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `fvm_graphics_program_sampler` | function | [include/flashvm/graphics_program.h:155](../include/flashvm/graphics_program.h#L155) |
+| `fvm_graphics_program_sampler` | function | [include/flashvm/graphics_program.h:171](../include/flashvm/graphics_program.h#L171) |
 | `fvm_graphics_program_upload` | function | [include/flashvm/graphics_program.h:68](../include/flashvm/graphics_program.h#L68) |
-| `fvm_graphics_program_upload_options` | function | [include/flashvm/graphics_program.h:84](../include/flashvm/graphics_program.h#L84) |
+| `fvm_graphics_program_upload_options` | function | [include/flashvm/graphics_program.h:87](../include/flashvm/graphics_program.h#L87) |
 <!-- source-links:end -->

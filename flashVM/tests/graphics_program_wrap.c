@@ -65,7 +65,7 @@ static int run(void)
         CHECK(fvm_graphics_program_upload_options(device,program,vertex.data,vertex.size,bad.data,bad.size,
             FVM_GRAPHICS_PROGRAM_FP13_WRAP)==FVM_UNSUPPORTED);
         CHECK(fvm_graphics_program_upload_options(device,program,vertex.data,vertex.size,fragment.data,
-            fragment.size,2U)==FVM_INVALID_ARGUMENT);
+            fragment.size,4U)==FVM_INVALID_ARGUMENT);
         CHECK(fvm_graphics_program_run(device,program,FVM_GRAPHICS_SHADER_FRAGMENT,&input,&out)==FVM_OK &&
             !memcmp(&out,&before,sizeof(out)));
     }

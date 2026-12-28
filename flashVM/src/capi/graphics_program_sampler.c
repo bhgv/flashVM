@@ -71,3 +71,83 @@ FVM_API FVM_Result fvm_graphics_program_sampler_encoding(FVM_GraphicsDevice *dev
     }
     return result;
 }
+
+
+/* EN: Initial Stage3D state is repeat/nearest/no mip; lazy per slot.
+ * RU: Начальное состояние Stage3D repeat/nearest/без mip, лениво по слоту. */
+static void read_bank(FVM_GraphicsDevice *device, unsigned int slot, FVM_GraphicsSamplerState *out)
+{
+    if (device->sampler_states[slot].struct_size)
+    {
+        *out = device->sampler_states[slot];
+    }
+    else
+    {
+        fvm_graphics_sampler_init(out);
+        out->address_u = FVM_GRAPHICS_TEXTURE_REPEAT;
+        out->address_v = FVM_GRAPHICS_TEXTURE_REPEAT;
+    }
+}
+
+
+/* EN/RU: Contract/Договор — graphics_program.h. */
+FVM_API FVM_Result fvm_graphics_program_set_sampler_state(FVM_GraphicsDevice *device,
+    unsigned int slot, const FVM_GraphicsSamplerState *state)
+{
+    if (!device || slot >= FVM_GRAPHICS_TEXTURE_SLOTS || !fvm_graphics_sampler_valid(state))
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    if (device->info.lost)
+    {
+        return FVM_ERROR;
+    }
+    device->sampler_states[slot] = *state;
+    return FVM_OK;
+}
+
+
+/* EN/RU: Contract/Договор — graphics_program.h. */
+FVM_API FVM_Result fvm_graphics_program_get_sampler_state(FVM_GraphicsDevice *device,
+    unsigned int slot, FVM_GraphicsSamplerState *out)
+{
+    if (!device || slot >= FVM_GRAPHICS_TEXTURE_SLOTS || !out || out->struct_size != sizeof(*out))
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    if (device->info.lost)
+    {
+        return FVM_ERROR;
+    }
+    read_bank(device, slot, out);
+    return FVM_OK;
+}
+
+
+/* EN/RU: Contract/Договор — agal_private.h. */
+void fvm_agal_apply_sampler_bank(FVM_GraphicsDevice *device, const AgalPlan *plan)
+{
+    unsigned int slot;
+    for (slot = 0; slot < FVM_GRAPHICS_TEXTURE_SLOTS; ++slot)
+    {
+        if (plan->samplers[slot].faces && !plan->samplers[slot].ignore)
+        {
+            fvm_agal_sampler_state(&plan->samplers[slot], &device->sampler_states[slot]);
+        }
+    }
+}
+
+
+/* EN/RU: Contract/Договор — agal_private.h. */
+void fvm_agal_effective_sampler_state(FVM_GraphicsDevice *device, const AgalPlan *plan,
+    unsigned int slot, int bound, FVM_GraphicsSamplerState *out)
+{
+    if (bound || plan->samplers[slot].ignore)
+    {
+        read_bank(device, slot, out);
+    }
+    else
+    {
+        fvm_agal_sampler_state(&plan->samplers[slot], out);
+    }
+}

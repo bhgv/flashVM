@@ -424,6 +424,8 @@ Use a stable ID, series/commit or run, date, exact attempted operation, observed
 
 **0.2779:** [AGAL wrap U/V](AVM2_STAGE3D_WRAP.md) — SWF24/FP13, independent axes for 2D; dynamic setSamplerStateAt and GPU remain open.
 
+**0.2780:** [Native fs state](GRAPHICS_PROGRAM_SAMPLER_STATE.md) — bank, ignoresampler, unified preflight/work; AS3 admission remains open.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

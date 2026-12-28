@@ -33,7 +33,7 @@ static int finite_number(double value)
 
 /* EN: Check complete copy-only selectors before any provider read.
  * RU: Проверить все селекторы до чтения провайдера. */
-static int valid_sampler(const FVM_GraphicsSamplerState *sampler)
+int fvm_graphics_sampler_valid(const FVM_GraphicsSamplerState *sampler)
 {
     return sampler && sampler->struct_size == sizeof(*sampler) &&
         (unsigned int)sampler->address_u <= FVM_GRAPHICS_TEXTURE_REPEAT &&
@@ -209,7 +209,7 @@ FVM_API FVM_Result fvm_graphics_texture_sample_face(FVM_GraphicsDevice *device,
     double a[FVM_GRAPHICS_SAMPLE_COMPONENTS];
     double b[FVM_GRAPHICS_SAMPLE_COMPONENTS];
     FVM_Result result;
-    if (!out || !valid_sampler(sampler) || !finite_number(u) || !finite_number(v) || !finite_number(lod))
+    if (!out || !fvm_graphics_sampler_valid(sampler) || !finite_number(u) || !finite_number(v) || !finite_number(lod))
     {
         return FVM_INVALID_ARGUMENT;
     }
@@ -285,7 +285,7 @@ FVM_API FVM_Result fvm_graphics_texture_sample_cube(FVM_GraphicsDevice *device,
     double u;
     double v;
     unsigned int face;
-    if (!out || !valid_sampler(sampler) || sampler->address_u != FVM_GRAPHICS_TEXTURE_CLAMP ||
+    if (!out || !fvm_graphics_sampler_valid(sampler) || sampler->address_u != FVM_GRAPHICS_TEXTURE_CLAMP ||
         sampler->address_v != FVM_GRAPHICS_TEXTURE_CLAMP || !finite_number(x) ||
         !finite_number(y) || !finite_number(z) || !finite_number(lod))
     {

@@ -9,7 +9,8 @@
 
 
 /* EN/RU: Contract/Договор — agal_private.h. */
-FVM_Result fvm_agal_sampler_preflight(FVM_GraphicsDevice *device, const AgalPlan *plan)
+FVM_Result fvm_agal_sampler_preflight(FVM_GraphicsDevice *device, const AgalPlan *plan,
+    int bound, FVM_GraphicsSamplerState *states)
 {
     FVM_GraphicsHandle handle;
     FVM_GraphicsTextureInfo info;
@@ -47,10 +48,12 @@ FVM_Result fvm_agal_sampler_preflight(FVM_GraphicsDevice *device, const AgalPlan
             }
             /* EN: Reject incompatible rectangle sampling before any shader work.
              * RU: Отклонить несовместимый семплер до выполнения шейдера. */
+            fvm_agal_effective_sampler_state(device, plan, slot, bound, states + slot);
             entry = fvm_graphics_device_lookup(device, handle);
-            if (!entry || (entry->rectangle &&
-                (plan->samplers[slot].address != FVM_GRAPHICS_TEXTURE_CLAMP ||
-                 plan->samplers[slot].mip != FVM_GRAPHICS_MIP_NONE)) ||
+            if (!entry || ((entry->rectangle || info.faces == FVM_GRAPHICS_TEXTURE_CUBE) &&
+                (states[slot].address_u != FVM_GRAPHICS_TEXTURE_CLAMP ||
+                 states[slot].address_v != FVM_GRAPHICS_TEXTURE_CLAMP)) ||
+                (entry->rectangle && states[slot].mip != FVM_GRAPHICS_MIP_NONE) ||
                 !fvm_graphics_streaming_ready(entry))
             {
                 return FVM_INVALID_ARGUMENT;
@@ -82,24 +85,22 @@ void fvm_agal_sampler_state(const AgalSampler *sampler, FVM_GraphicsSamplerState
 
 /* EN/RU: Contract/Договор — agal_private.h. */
 FVM_Result fvm_agal_sample(FVM_GraphicsDevice *device, const AgalSampler *sampler,
-    unsigned int slot, short bias, double lod, const double *coordinates, float *out)
+    const FVM_GraphicsSamplerState *state, unsigned int slot, short bias, double lod, const double *coordinates, float *out)
 {
     FVM_GraphicsHandle handle;
-    FVM_GraphicsSamplerState state;
     FVM_Result result = fvm_graphics_texture_get_bound(device, slot, &handle);
     if (result != FVM_OK)
     {
         return result;
     }
-    fvm_agal_sampler_state(sampler, &state);
     lod += bias / AGAL_BIAS_SCALE;
     if (sampler->faces == FVM_GRAPHICS_TEXTURE_CUBE)
     {
         return fvm_graphics_texture_sample_cube(device, handle, coordinates[0],
-            coordinates[1], coordinates[2], lod, &state, out);
+            coordinates[1], coordinates[2], lod, state, out);
     }
     return fvm_graphics_texture_sample_face(device, handle, 0, coordinates[0],
-        coordinates[1], lod, &state, out);
+        coordinates[1], lod, state, out);
 }
 
 
@@ -123,7 +124,7 @@ static int cube_uv(const double *direction, unsigned int major, double sign, dou
 
 /* EN/RU: Contract/Договор — agal_private.h. */
 FVM_Result fvm_agal_lod(FVM_GraphicsDevice *device, const AgalSampler *sampler,
-    unsigned int slot, double coordinates[FVM_FRAGMENT_SAMPLES][4],
+    const FVM_GraphicsSamplerState *state, unsigned int slot, double coordinates[FVM_FRAGMENT_SAMPLES][4],
     unsigned int valid, double *out)
 {
     FVM_GraphicsHandle handle;
@@ -136,7 +137,7 @@ FVM_Result fvm_agal_lod(FVM_GraphicsDevice *device, const AgalSampler *sampler,
     FVM_Result result;
 
     *out = 0.0;
-    if (sampler->mip == FVM_GRAPHICS_MIP_NONE || valid == FVM_FRAGMENT_CENTER)
+    if (state->mip == FVM_GRAPHICS_MIP_NONE || valid == FVM_FRAGMENT_CENTER)
     {
         return FVM_OK;
     }

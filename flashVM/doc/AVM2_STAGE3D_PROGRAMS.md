@@ -39,3 +39,5 @@ acceptance is pending. The C evaluator and GLSL generation can be used by a host
 [Reference color triangle drawing](AVM2_CONTEXT3D_DRAW_TRIANGLES.md).
 
 **0.2779:** [AGAL wrap U/V](AVM2_STAGE3D_WRAP.md) — SWF24/FP13, independent axes for 2D; dynamic setSamplerStateAt and GPU remain open.
+
+**0.2780:** [Native fs state](GRAPHICS_PROGRAM_SAMPLER_STATE.md) — bank, ignoresampler, unified preflight/work; AS3 admission remains open.

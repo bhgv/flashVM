@@ -15,7 +15,7 @@ callers cannot upload the extended wire modes even on a borrowed Program3D.
 This extends AGAL1, not AGAL2. Nibbles 4..15, cube wrapping, RectangleTexture
 repeat, conflicting state within an fs slot and other reserved bits remain
 rejected. Failed upload keeps the previous pair; failed sample preflight
-keeps the output. CPU sampling and [`fvm_graphics_program_sampler`](../include/flashvm/graphics_program.h#L155) metadata
+keeps the output. CPU sampling and [`fvm_graphics_program_sampler`](../include/flashvm/graphics_program.h#L171) metadata
 share the same nibble conversion. GLSL lowering still delegates sampler state
 to the host.
 
@@ -31,6 +31,8 @@ root orders and interpreter/JIT.
 
 Historical / Исторические источники: [FP13 release notes](https://community.adobe.com/questions-638/4-8-2014-release-flash-player-13-700183) · [AGALMiniAssembler wire flags](https://github.com/Gamua/Starling-Framework/blob/master/starling/src/com/adobe/utils/AGALMiniAssembler.as).
 
+**0.2780:** [Native fs state](GRAPHICS_PROGRAM_SAMPLER_STATE.md) — bank, ignoresampler, unified preflight/work; AS3 admission remains open.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 
@@ -40,7 +42,7 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `fvm_graphics_program_sampler` | function | [include/flashvm/graphics_program.h:155](../include/flashvm/graphics_program.h#L155) |
+| `fvm_graphics_program_sampler` | function | [include/flashvm/graphics_program.h:171](../include/flashvm/graphics_program.h#L171) |
 | `fvm_graphics_program_upload` | function | [include/flashvm/graphics_program.h:68](../include/flashvm/graphics_program.h#L68) |
-| `fvm_graphics_program_upload_options` | function | [include/flashvm/graphics_program.h:84](../include/flashvm/graphics_program.h#L84) |
+| `fvm_graphics_program_upload_options` | function | [include/flashvm/graphics_program.h:87](../include/flashvm/graphics_program.h#L87) |
 <!-- source-links:end -->

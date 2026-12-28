@@ -71,7 +71,7 @@ FVM_API FVM_Result fvm_graphics_program_upload_options(FVM_GraphicsDevice *devic
     GraphicsProgram *scratch;
     FVM_Result result;
     unsigned int i;
-    if (!entry || !vertex || !fragment || (flags & ~FVM_GRAPHICS_PROGRAM_FP13_WRAP))
+    if (!entry || !vertex || !fragment || (flags & ~(FVM_GRAPHICS_PROGRAM_FP13_WRAP | FVM_GRAPHICS_PROGRAM_FP11_6_IGNORE)))
     {
         return FVM_INVALID_ARGUMENT;
     }
@@ -110,6 +110,10 @@ FVM_API FVM_Result fvm_graphics_program_upload_options(FVM_GraphicsDevice *devic
         scratch->ready = 1;
         release_program(entry->local);
         entry->local = scratch;
+        if (device->bound_program == handle.token)
+        {
+            fvm_agal_apply_sampler_bank(device, &scratch->fragment);
+        }
     }
     else
     {
@@ -138,7 +142,7 @@ FVM_API FVM_Result fvm_graphics_program_run(FVM_GraphicsDevice *device,
         return FVM_ERROR;
     }
     return fvm_agal_evaluate(device, stage == FVM_GRAPHICS_SHADER_VERTEX ?
-        &program->vertex : &program->fragment, inputs, out);
+        &program->vertex : &program->fragment, inputs, device->bound_program == handle.token, out);
 }
 
 
@@ -148,6 +152,7 @@ FVM_Result fvm_graphics_program_preflight_textures(FVM_GraphicsDevice *device,
 {
     const DeviceBuffer *entry = fvm_graphics_program_entry(device, handle);
     const GraphicsProgram *program;
+    FVM_GraphicsSamplerState states[FVM_GRAPHICS_TEXTURE_SLOTS];
     FVM_Result result;
     unsigned int reads = 0;
     unsigned int helpers = 0;
@@ -161,7 +166,7 @@ FVM_Result fvm_graphics_program_preflight_textures(FVM_GraphicsDevice *device,
     {
         return FVM_ERROR;
     }
-    result = fvm_agal_sampler_preflight(device, &program->fragment);
+    result = fvm_agal_sampler_preflight(device, &program->fragment, device->bound_program == handle.token, states);
     if (result != FVM_OK)
     {
         return result;
@@ -185,7 +190,7 @@ FVM_Result fvm_graphics_program_preflight_textures(FVM_GraphicsDevice *device,
         const AgalInstruction *ins = program->fragment.code + i;
         if (ins->opcode == AGAL_TEX)
         {
-            const AgalSampler *sampler = program->fragment.samplers + ins->b.reg;
+            const FVM_GraphicsSamplerState *sampler = states + ins->b.reg;
             unsigned int cost = sampler->filter == FVM_GRAPHICS_TEXTURE_LINEAR ? 4U : 1U;
             if (sampler->mip == FVM_GRAPHICS_MIP_LINEAR)
             {
@@ -280,6 +285,7 @@ FVM_API FVM_Result fvm_graphics_program_bind(FVM_GraphicsDevice *device,
     {
         return FVM_INVALID_ARGUMENT;
     }
+    fvm_agal_apply_sampler_bank(device, &((const GraphicsProgram *)entry->local)->fragment);
     device->bound_program = handle.token;
     return FVM_OK;
 }
@@ -412,7 +418,7 @@ FVM_Result fvm_graphics_program_run_raster(FVM_GraphicsDevice *device,
             memcpy(inputs[i].constants, device->fragment_constants, sizeof(device->fragment_constants));
         }
     }
-    return fvm_agal_evaluate_raster(device, &program->fragment, inputs, valid, out);
+    return fvm_agal_evaluate_raster(device, &program->fragment, inputs, valid, 1, out);
 }
 
 
@@ -448,5 +454,5 @@ FVM_API FVM_Result fvm_graphics_program_run_bound_vertex(FVM_GraphicsDevice *dev
         return result;
     }
     memcpy(input.constants, device->vertex_constants, sizeof(device->vertex_constants));
-    return fvm_agal_evaluate(device, &program->vertex, &input, out);
+    return fvm_agal_evaluate(device, &program->vertex, &input, 1, out);
 }

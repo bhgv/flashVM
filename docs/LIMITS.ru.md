@@ -13,6 +13,7 @@
 
 | Дата | Изменение | Основание и проверка |
 | --- | --- | --- |
+| 2026-12-29 | **0.2780:** [Нативное состояние fs](../flashVM/doc/GRAPHICS_PROGRAM_SAMPLER_STATE.ru.md) — bank, ignoresampler, общий preflight и расчёт работы; AS3 допуск ещё открыт. Восемь fs; разрешены wrap, nearest/linear и три mip-режима; проверка до вывода. | [C90](../flashVM/tests/graphics_program_sampler_state.c). |
 | 2026-12-29 | **0.2779:** [AGAL wrap U/V](../flashVM/doc/AVM2_STAGE3D_WRAP.ru.md) — SWF24/FP13, независимые оси, 2D; динамический setSamplerStateAt и GPU остаются открыты. Нибблы 2,3 только 2D, остальные значения 4..15 отклоняются. | [C90](../flashVM/tests/graphics_program_wrap.c) · [ABC](../flashVM/tests/avm2_stage3d_wrap.cpp). |
 | 2026-12-29 | **0.2778:** [CPU baselineExtended](../flashVM/doc/AVM2_STAGE3D_EXTENDED.ru.md) — явное включение, RGBA8 2D/NPOT до 4096, 13 mip; cube/ATF и GPU не расширены. Бюджет устройства 96..256 МиБ, не выше лимита runtime. | [C90](../flashVM/tests/graphics_texture_extended.c) · [ABC](../flashVM/tests/avm2_stage3d_rectangle.cpp). |
 | 2026-12-29 | [RectangleTexture](../flashVM/doc/AVM2_RECTANGLE_TEXTURE.ru.md) — Стороны 1..2048, 1 уровень/грань, 4 байт/пиксель; прежний бюджет, только clamp/no-mip. | [C90](../flashVM/tests/graphics_rectangle_texture.c) · [ABC](../flashVM/tests/avm2_stage3d_rectangle.cpp). |

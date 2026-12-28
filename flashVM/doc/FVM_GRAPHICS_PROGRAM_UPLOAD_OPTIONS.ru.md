@@ -8,9 +8,11 @@ FVM_Result fvm_graphics_program_upload_options(FVM_GraphicsDevice *device,
     const void *fragment, size_t fragment_bytes, unsigned int flags);
 ```
 
-Явные flags: 0 либо [FVM_GRAPHICS_PROGRAM_FP13_WRAP](../include/flashvm/graphics_program.h#L75) (1). Остальная проверка AGAL1, связка varying и транзакционная публикация прежние. Разрешает только нибблы wrap 2 и 3 2D, не разрешает cube/rectangle repeat, ignoresampler или AGAL2. Ошибка не меняет принятую пару.
+Явные flags: 0 либо [FVM_GRAPHICS_PROGRAM_FP13_WRAP](../include/flashvm/graphics_program.h#L75) (1). Остальная проверка AGAL1, связка varying и транзакционная публикация прежние. Разрешает только нибблы wrap 2 и 3 2D, не разрешает cube/rectangle repeat, AGAL2. Ошибка не меняет принятую пару.
 
 [Source / Исходник](../src/capi/graphics_program.c) · [C90 test / Тест](../tests/graphics_program_wrap.c).
+
+Дополнительно с v0.2780: [FVM_GRAPHICS_PROGRAM_FP11_6_IGNORE](../include/flashvm/graphics_program.h#L78) (2), бит ignoresampler; комбинация 3 допустима. [Sampler bank](GRAPHICS_PROGRAM_SAMPLER_STATE.ru.md).
 
 <!-- source-links:start -->
 ## Исходники / Source declarations
@@ -21,8 +23,9 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
+| `FVM_GRAPHICS_PROGRAM_FP11_6_IGNORE` | macro / define | [include/flashvm/graphics_program.h:78](../include/flashvm/graphics_program.h#L78) |
 | `FVM_GRAPHICS_PROGRAM_FP13_WRAP` | macro / define | [include/flashvm/graphics_program.h:75](../include/flashvm/graphics_program.h#L75) |
-| `fvm_graphics_program_upload_options` | function | [include/flashvm/graphics_program.h:84](../include/flashvm/graphics_program.h#L84) |
+| `fvm_graphics_program_upload_options` | function | [include/flashvm/graphics_program.h:87](../include/flashvm/graphics_program.h#L87) |
 | `FVM_GraphicsDevice` | struct | [src/capi/graphics_device_internal.h:62](../src/capi/graphics_device_internal.h#L62) |
 | `FVM_GraphicsHandle` | struct | [include/flashvm/graphics_device.h:23](../include/flashvm/graphics_device.h#L23) |
 | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |

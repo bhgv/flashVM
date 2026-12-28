@@ -79,6 +79,7 @@ struct FVM_GraphicsDevice
     FVM_GraphicsStencilState stencil_state; /* Reference S8 / Эталон S8. */
     FVM_GraphicsPipelineState pipeline_state; /* Last accepted state / Последнее состояние. */
     unsigned long texture_bindings[FVM_GRAPHICS_TEXTURE_SLOTS]; /* Weak fs tokens / Слабые fs. */
+    FVM_GraphicsSamplerState sampler_states[FVM_GRAPHICS_TEXTURE_SLOTS]; /* Effective fs bank; zero size is initial / Банк fs, нулевой размер — начальный. */
     unsigned long bound_program; /* Live token or zero / Токен или ноль. */
     float vertex_constants[FVM_GRAPHICS_AGAL_CONSTANTS][4]; /* vc bank / Банк vc. */
     float fragment_constants[FVM_GRAPHICS_AGAL_FRAGMENT_CONSTANTS][4]; /* fc bank / Банк fc. */
@@ -88,6 +89,11 @@ struct FVM_GraphicsDevice
     FvmTextureTarget target; /* Optional reference texture scope / Область текстуры. */
     int pipeline_valid;          /* Accepted after current configuration / Принято. */
 };
+
+
+/* EN: Validate a complete copy-only sampler record.
+ * RU: Проверить полную копируемую запись семплера. */
+int fvm_graphics_sampler_valid(const FVM_GraphicsSamplerState *sampler);
 
 
 /* EN: Resolve live same-device handle or null, without provider callbacks.

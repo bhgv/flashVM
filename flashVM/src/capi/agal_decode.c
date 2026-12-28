@@ -233,17 +233,18 @@ static FVM_Result sampler(const unsigned char *p, AgalPlan *plan, AgalInstructio
     }
     state.encoding = p[5] & AGAL_NIBBLE;
     state.faces = dim ? FVM_GRAPHICS_TEXTURE_CUBE : FVM_GRAPHICS_TEXTURE_2D;
+    state.ignore = p[6] & AGAL_IGNORE_SAMPLER;
     state.address = p[6] >> 4;
     state.mip = p[7] & AGAL_NIBBLE;
     state.filter = p[7] >> 4;
-    if (dim > 1U || state.encoding > FVM_GRAPHICS_TEXTURE_DXT5 || (p[6] & AGAL_NIBBLE) ||
+    if (dim > 1U || state.encoding > FVM_GRAPHICS_TEXTURE_DXT5 || (p[6] & AGAL_NIBBLE & ~((flags & FVM_GRAPHICS_PROGRAM_FP11_6_IGNORE) ? AGAL_IGNORE_SAMPLER : 0U)) ||
         state.address > ((flags & FVM_GRAPHICS_PROGRAM_FP13_WRAP) ? 3U : 1U) || state.mip > FVM_GRAPHICS_MIP_LINEAR ||
         state.filter > FVM_GRAPHICS_TEXTURE_LINEAR || (dim && state.address))
     {
         return FVM_UNSUPPORTED;
     }
     old = plan->samplers + p[0];
-    if (old->faces && (old->faces != state.faces || old->encoding != state.encoding || old->address != state.address ||
+    if (old->faces && (old->faces != state.faces || old->encoding != state.encoding || old->ignore != state.ignore || old->address != state.address ||
         old->mip != state.mip || old->filter != state.filter))
     {
         return FVM_UNSUPPORTED;

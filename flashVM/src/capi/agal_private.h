@@ -20,6 +20,7 @@
 #define AGAL_FRAGMENT_CONSTANTS FVM_GRAPHICS_AGAL_FRAGMENT_CONSTANTS
 #define AGAL_XY 3U                 /* Two texture coordinates / Две координаты. */
 #define AGAL_SAMPLER_TYPE 5U        /* Wire register type / Тип fs. */
+#define AGAL_IGNORE_SAMPLER 4U      /* Special sampler nibble bit / Бит особого ниббла fs. */
 #define AGAL_NIBBLE 15U             /* Four-bit sampler field / Ниббл. */
 #define AGAL_BIAS_SCALE 8.0         /* Eight wire units per LOD / Единиц на LOD. */
 #define AGAL_XYZ 7U                /* Three spatial lanes / Три компоненты. */
@@ -109,6 +110,7 @@ typedef struct AgalSampler
 {
     unsigned char encoding; /* RGBA/DXT1/DXT5 / Кодировка. */
     unsigned char faces;   /* 1 or 6 / 1 или 6. */
+    unsigned char ignore;  /* Preserve context state on bind / Сохранить состояние при bind. */
     unsigned char address; /* AGAL wrap nibble 0..3 / Ниббл wrap. */
     unsigned char filter;  /* Nearest or linear / Фильтр. */
     unsigned char mip;     /* None, nearest or linear / Mip. */
@@ -149,6 +151,17 @@ FVM_Result fvm_agal_decode(const void *data, size_t bytes, unsigned int stage, u
 void fvm_agal_sampler_state(const AgalSampler *sampler, FVM_GraphicsSamplerState *out);
 
 
+/* EN: Apply static sampler fields on a successful program bind/upload.
+ * RU: Применить статические поля семплера при успешном bind/upload. */
+void fvm_agal_apply_sampler_bank(FVM_GraphicsDevice *device, const AgalPlan *plan);
+
+
+/* EN: Resolve the effective state for an admitted slot, without callbacks.
+ * RU: Разрешить эффективное состояние допущенного слота без callback. */
+void fvm_agal_effective_sampler_state(FVM_GraphicsDevice *device, const AgalPlan *plan,
+    unsigned int slot, int bound, FVM_GraphicsSamplerState *out);
+
+
 /* EN: Return source lane mask in swizzled order and source count for opcode.
  * RU: Вернуть маску компонент после swizzle и число источников команды. */
 unsigned int fvm_agal_read_mask(unsigned int opcode, unsigned int mask);
@@ -162,7 +175,7 @@ unsigned int fvm_agal_arity(unsigned int opcode);
 /* EN: Evaluate one validated plan; no output publication on error.
  * RU: Вычислить один проверенный план; при ошибке результат не публикуется. */
 FVM_Result fvm_agal_evaluate(FVM_GraphicsDevice *device, const AgalPlan *plan, const FVM_GraphicsShaderInputs *inputs,
-    FVM_GraphicsShaderOutputs *out);
+    int bound, FVM_GraphicsShaderOutputs *out);
 
 
 /* EN: Execute center and optional x/y helper fragments in instruction order.
@@ -171,18 +184,19 @@ FVM_Result fvm_agal_evaluate(FVM_GraphicsDevice *device, const AgalPlan *plan, c
  * RU: Выполнить центр и соседей x/y синхронно по командам; valid задаёт
  * активные записи inputs. Цвет/глубина соседей не публикуются. */
 FVM_Result fvm_agal_evaluate_raster(FVM_GraphicsDevice *device, const AgalPlan *plan,
-    const FVM_GraphicsShaderInputs *inputs, unsigned int valid, FVM_GraphicsShaderOutputs *out);
+    const FVM_GraphicsShaderInputs *inputs, unsigned int valid, int bound, FVM_GraphicsShaderOutputs *out);
 
 
 /* EN: Verify all referenced fs tokens and dimensions before invocation/draw.
  * RU: Проверить все используемые токены fs и размерность до вызова/рисования. */
-FVM_Result fvm_agal_sampler_preflight(FVM_GraphicsDevice *device, const AgalPlan *plan);
+FVM_Result fvm_agal_sampler_preflight(FVM_GraphicsDevice *device, const AgalPlan *plan,
+    int bound, FVM_GraphicsSamplerState *states);
 
 
 /* EN: Read normalized texel using decoded state and signed LOD bias.
  * RU: Прочитать нормированный тексель по декодированному состоянию и LOD bias. */
 FVM_Result fvm_agal_sample(FVM_GraphicsDevice *device, const AgalSampler *sampler,
-    unsigned int slot, short bias, double lod, const double *coordinates, float *out);
+    const FVM_GraphicsSamplerState *state, unsigned int slot, short bias, double lod, const double *coordinates, float *out);
 
 
 /* EN: Compute implicit LOD from actual swizzled tex coordinates before
@@ -190,7 +204,7 @@ FVM_Result fvm_agal_sample(FVM_GraphicsDevice *device, const AgalSampler *sample
  * RU: Вычислить LOD по координатам tex после swizzle, до нормализации;
  * valid содержит центр и доступных соседей. */
 FVM_Result fvm_agal_lod(FVM_GraphicsDevice *device, const AgalSampler *sampler,
-    unsigned int slot, double coordinates[FVM_FRAGMENT_SAMPLES][4],
+    const FVM_GraphicsSamplerState *state, unsigned int slot, double coordinates[FVM_FRAGMENT_SAMPLES][4],
     unsigned int valid, double *out);
 
 

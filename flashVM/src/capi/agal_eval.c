@@ -216,7 +216,7 @@ static int scalar(unsigned int op, double a, double b, double *out)
  * сохраняя алиасинг. При kill выставить discard. */
 static FVM_Result execute(FVM_GraphicsDevice *device, const AgalPlan *plan,
     const AgalInstruction *ins, const FVM_GraphicsShaderInputs *inputs,
-    float temps[AGAL_TEMPS][4], double lod, FVM_GraphicsShaderOutputs *result)
+    const FVM_GraphicsSamplerState *states, float temps[AGAL_TEMPS][4], double lod, FVM_GraphicsShaderOutputs *result)
 {
     unsigned int op = ins->opcode;
     unsigned int mask = fvm_agal_read_mask(op, ins->mask);
@@ -243,7 +243,7 @@ static FVM_Result execute(FVM_GraphicsDevice *device, const AgalPlan *plan,
     {
         float rgba[FVM_GRAPHICS_SAMPLE_COMPONENTS];
         FVM_Result status = fvm_agal_sample(device, plan->samplers + ins->b.reg,
-            ins->b.reg, ins->bias, lod, a, rgba);
+            states + ins->b.reg, ins->b.reg, ins->bias, lod, a, rgba);
         if (status != FVM_OK)
         {
             return status;
@@ -336,7 +336,7 @@ static FVM_Result execute(FVM_GraphicsDevice *device, const AgalPlan *plan,
  * соседа отключают только данного соседа для последующих команд. */
 static FVM_Result texture_lod(FVM_GraphicsDevice *device, const AgalPlan *plan,
     const AgalInstruction *ins, const FVM_GraphicsShaderInputs *inputs,
-    float temps[FVM_FRAGMENT_SAMPLES][AGAL_TEMPS][4], unsigned int *valid, double *lod)
+    const FVM_GraphicsSamplerState *states, float temps[FVM_FRAGMENT_SAMPLES][AGAL_TEMPS][4], unsigned int *valid, double *lod)
 {
     const AgalSampler *sampler = plan->samplers + ins->b.reg;
     const unsigned int mask = sampler->faces == FVM_GRAPHICS_TEXTURE_CUBE ? AGAL_XYZ : AGAL_XY;
@@ -359,19 +359,20 @@ static FVM_Result texture_lod(FVM_GraphicsDevice *device, const AgalPlan *plan,
             *valid &= ~(1U << i);
         }
     }
-    return fvm_agal_lod(device, sampler, ins->b.reg, coords, *valid, lod);
+    return fvm_agal_lod(device, sampler, states + ins->b.reg, ins->b.reg, coords, *valid, lod);
 }
 
 
 /* EN/RU: Contract/Договор — agal_private.h. */
 FVM_Result fvm_agal_evaluate_raster(FVM_GraphicsDevice *device, const AgalPlan *plan,
-    const FVM_GraphicsShaderInputs *inputs, unsigned int valid, FVM_GraphicsShaderOutputs *out)
+    const FVM_GraphicsShaderInputs *inputs, unsigned int valid, int bound, FVM_GraphicsShaderOutputs *out)
 {
     FVM_GraphicsShaderOutputs results[FVM_FRAGMENT_SAMPLES];
     float temps[FVM_FRAGMENT_SAMPLES][AGAL_TEMPS][4];
     unsigned int i;
     unsigned int lane;
-    FVM_Result status = fvm_agal_sampler_preflight(device, plan);
+    FVM_GraphicsSamplerState states[FVM_GRAPHICS_TEXTURE_SLOTS];
+    FVM_Result status = fvm_agal_sampler_preflight(device, plan, bound, states);
     if (status != FVM_OK)
     {
         return status;
@@ -385,13 +386,13 @@ FVM_Result fvm_agal_evaluate_raster(FVM_GraphicsDevice *device, const AgalPlan *
         double lod = 0.0;
         if (ins->opcode == AGAL_TEX && valid != FVM_FRAGMENT_CENTER)
         {
-            status = texture_lod(device, plan, ins, inputs, temps, &valid, &lod);
+            status = texture_lod(device, plan, ins, inputs, states, temps, &valid, &lod);
             if (status != FVM_OK)
             {
                 return status;
             }
         }
-        status = execute(device, plan, ins, inputs, temps[0], lod, results);
+        status = execute(device, plan, ins, inputs, states, temps[0], lod, results);
         if (status != FVM_OK)
         {
             return status;
@@ -413,7 +414,7 @@ FVM_Result fvm_agal_evaluate_raster(FVM_GraphicsDevice *device, const AgalPlan *
         {
             if (valid & (1U << lane))
             {
-                status = execute(device, plan, ins, inputs + lane, temps[lane], lod, results + lane);
+                status = execute(device, plan, ins, inputs + lane, states, temps[lane], lod, results + lane);
                 if (status != FVM_OK)
                 {
                     /* All sample coordinates were validated; TEX errors can
@@ -435,7 +436,7 @@ FVM_Result fvm_agal_evaluate_raster(FVM_GraphicsDevice *device, const AgalPlan *
 
 /* EN/RU: Contract/Договор — agal_private.h. */
 FVM_Result fvm_agal_evaluate(FVM_GraphicsDevice *device, const AgalPlan *plan,
-    const FVM_GraphicsShaderInputs *inputs, FVM_GraphicsShaderOutputs *out)
+    const FVM_GraphicsShaderInputs *inputs, int bound, FVM_GraphicsShaderOutputs *out)
 {
-    return fvm_agal_evaluate_raster(device, plan, inputs, FVM_FRAGMENT_CENTER, out);
+    return fvm_agal_evaluate_raster(device, plan, inputs, FVM_FRAGMENT_CENTER, bound, out);
 }

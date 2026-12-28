@@ -75,15 +75,31 @@ FVM_API FVM_Result fvm_graphics_program_upload(FVM_GraphicsDevice *device,
 #define FVM_GRAPHICS_PROGRAM_FP13_WRAP 1U /* Independent U/V wrapping / Независимый U/V. */
 
 
-/* EN: Same transactional upload, flags zero or FVM_GRAPHICS_PROGRAM_FP13_WRAP.
+#define FVM_GRAPHICS_PROGRAM_FP11_6_IGNORE 2U /* AGAL ignoresampler / AGAL ignoresampler. */
+
+
+/* EN: Same transactional upload, flags zero or the defined FP13_WRAP / FP11_6_IGNORE bits.
  * With flag, 2D sampler wrap nibbles 2 and 3 select independent axes.
  * Other reserved bits and cube wrapping remain rejected.
- * RU: Та же транзакционная загрузка, flags ноль или FP13_WRAP. С флагом
+ * RU: Та же транзакционная загрузка, flags ноль либо биты FP13_WRAP / FP11_6_IGNORE. С флагом
  * нибблы 2 и 3 2D-семплера выбирают независимые оси. Остальные резервные
  * биты и wrap cube по-прежнему отклоняются. */
 FVM_API FVM_Result fvm_graphics_program_upload_options(FVM_GraphicsDevice *device,
     FVM_GraphicsHandle handle, const void *vertex, size_t vertex_bytes,
     const void *fragment, size_t fragment_bytes, unsigned int flags);
+
+
+/* EN: Set or read the context's effective fs state. Valid state is copied;
+ * slots 0..7, initial repeat/repeat, nearest, no mip. A program bind
+ * replaces referenced states except ignoresampler. No provider callback.
+ * RU: Установить или прочитать эффективное состояние fs контекста.
+ * Копируются проверенные параметры; слоты 0..7, начальные repeat/repeat,
+ * nearest, без mip. Привязка программы заменяет состояния кроме ignoresampler.
+ * Без callback провайдера. */
+FVM_API FVM_Result fvm_graphics_program_set_sampler_state(FVM_GraphicsDevice *device,
+    unsigned int slot, const FVM_GraphicsSamplerState *state);
+FVM_API FVM_Result fvm_graphics_program_get_sampler_state(FVM_GraphicsDevice *device,
+    unsigned int slot, FVM_GraphicsSamplerState *out);
 
 
 /* EN: Evaluate one invocation with exact-size input and output records.
