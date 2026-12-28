@@ -49,6 +49,7 @@
 - Enhanced microphone, confirmed adapter and owner mailbox: [EN](AVM2_MICROPHONE_ENHANCED.md) / [RU](AVM2_MICROPHONE_ENHANCED.ru.md).
   - [fvm_avm1_microphone_enhanced_init](FVM_AVM1_MICROPHONE_ENHANCED_INIT.md) · [fvm_avm1_microphone_enhanced_adapter](FVM_AVM1_MICROPHONE_ENHANCED_ADAPTER.md) · [fvm_avm1_microphone_enhanced_read](FVM_AVM1_MICROPHONE_ENHANCED_READ.md) · [fvm_avm1_microphone_enhanced_request](FVM_AVM1_MICROPHONE_ENHANCED_REQUEST.md) · [fvm_avm1_microphone_enhanced_take](FVM_AVM1_MICROPHONE_ENHANCED_TAKE.md) · [fvm_avm1_microphone_enhanced_complete](FVM_AVM1_MICROPHONE_ENHANCED_COMPLETE.md) · [fvm_avm1_microphone_enhanced_report_voice](FVM_AVM1_MICROPHONE_ENHANCED_REPORT_VOICE.md).
 
+- Stage3D ATF v2: [EN](AVM2_STAGE3D_ATF_V2.md) / [RU](AVM2_STAGE3D_ATF_V2.ru.md).
 - SWF21–24 container / Контейнер: [EN](SWF24_SUBSET.md) / [RU](SWF24_SUBSET.ru.md).
 - SWF18–20 container / Контейнер: [EN](SWF20_SUBSET.md) / [RU](SWF20_SUBSET.ru.md).
 - Stage3D streamingLevels: [EN](AVM2_STAGE3D_STREAMING.md) / [RU](AVM2_STAGE3D_STREAMING.ru.md).

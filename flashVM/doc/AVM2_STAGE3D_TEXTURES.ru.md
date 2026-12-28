@@ -53,7 +53,7 @@ bitmap вызывают RangeError. Неверный/null источник — T
 BitmapData, неподдерживаемый формат — ArgumentError.
 Загрузка в удалённую текстуру или контекст вызывает Error. При отказе прежние
 байты сохраняются. Исчерпание памяти устройства или бюджета работы может
-явно остановить операцию VM. `COMPRESSED` поддерживает синхронный и ограниченный асинхронный raw ATF 3 (DXT1/ETC1/PVRTC1); обычный upload пикселей и RTT запрещены. Начиная с SWF17/FP11.4 доступен [COMPRESSED_ALPHA](AVM2_CONTEXT3D_TEXTURE_FORMAT.ru.md) с raw ATF 5 (DXT5/двойной ETC1/PVRTC1 RGBA). С FP11.3 доступен [Постепенная загрузка mip](AVM2_STAGE3D_STREAMING.ru.md). Нет расширенного ATF, неявного изменения размера, гарантии
+явно остановить операцию VM. `COMPRESSED` поддерживает синхронный и ограниченный асинхронный raw ATF 3 (DXT1/ETC1/PVRTC1); обычный upload пикселей и RTT запрещены. Начиная с SWF17/FP11.4 доступен [COMPRESSED_ALPHA](AVM2_CONTEXT3D_TEXTURE_FORMAT.ru.md) с raw ATF 5 (DXT5/двойной ETC1/PVRTC1 RGBA). С FP11.3 доступен [Постепенная загрузка mip](AVM2_STAGE3D_STREAMING.ru.md). [ATF v2 для SWF21+](AVM2_STAGE3D_ATF_V2.ru.md) поддержан в 0.2773 для 2D. Нет гостевого ATF v3, неявного изменения размера, гарантии
 совместимости premultiplied-alpha и физического GPU. [setTextureAt и AGAL tex](AVM2_CONTEXT3D_SET_TEXTURE_AT.ru.md) выполняют выборку RGBA8 на CPU. [Цели рисования](AVM2_CONTEXT3D_SET_RENDER_TO_TEXTURE.ru.md) выводят в mip 0.
 
 ## Пример

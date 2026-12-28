@@ -60,3 +60,5 @@ python3 disVM/compiler/tests_as3_target_playback.py --compiler PATH_TO_C_TEST --
 [Пределы](../src/swf/format_constants.h) · [Матрица](../tests/avm2_container_versions.cpp) ·
 [API линкера](../../linker/swl_link_abc_movie_ex.ru.md) ·
 [API компилятора](../../disVM/compiler/dvm_compile_as3_project_ex.ru.md).
+
+**0.2773:** [ATF v2 для SWF21+](AVM2_STAGE3D_ATF_V2.ru.md) подключён к существующему API 2D; остальные API R24 остаются открыты.

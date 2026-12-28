@@ -4,6 +4,10 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2773 — R24 · Guest ATF v2
+
+[ATF v2 for SWF21+](AVM2_STAGE3D_ATF_V2.md) · FP11.8, raw 2D tags 3 and 5, shared snapshot lock, old/capped caller and v3/cube rejection, tail retention, sync/async and fresh streamed readiness; both engines and native regressions. GPU transfer and historical acceptance open.
+
 ## 0.2772 — R24 · SWF21–24 containers and toolchain
 
 [Contract](SWF24_SUBSET.md) · FP11.8/11.9/12/13; 9216 independent-domain combinations, 44/32 SWL files, 144 Coco/R movies (288 executions); C99 with and without LZMA. Remaining R24 APIs, full Dis worker and platform acceptance open.

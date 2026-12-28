@@ -32,7 +32,7 @@ mip-хвост при необходимости, декодирует все у
 - [fvm_graphics_texture_upload_atf](FVM_GRAPHICS_TEXTURE_UPLOAD_ATF.ru.md) — атомарное декодирование и upload.
 - [Нативный тест](../tests/graphics_atf.c) — независимые блоки, режимы альфы, хвост mip, куб, ошибки и лимиты.
 
-Логические DXT1/DXT5-текстуры требуют совпадающего формата ATF; обычная RGBA допускает конверсию обоих. [AS3 COMPRESSED](AVM2_TEXTURE_UPLOAD_COMPRESSED_TEXTURE_FROM_BYTE_ARRAY.ru.md) поддерживает синхронный и ограниченный асинхронный raw ATF 3 (DXT1, полный ETC1 или полный PVRTC1). [COMPRESSED_ALPHA](AVM2_CONTEXT3D_TEXTURE_FORMAT.ru.md) с SWF17/FP11.4 допускает raw ATF 5 синхронно и асинхронно. Версионные кубы и гостевой расширенный ATF, JPEG XR/LZMA, разреженный стриминг, историческая приёмка и GPU-сжатое хранилище остаются открытыми. [Справочник Adobe API](https://help.adobe.com/en_US/FlashPlatform/reference/actionscript/3/flash/display3D/Context3DTextureFormat.html#COMPRESSED_ALPHA) относит COMPRESSED_ALPHA к FP11.4/AIR 3.4 (R23), не FP11.0/SWF13; гостевой базовый допуск неизменен.
+Логические DXT1/DXT5-текстуры требуют совпадающего формата ATF; обычная RGBA допускает конверсию обоих. [AS3 COMPRESSED](AVM2_TEXTURE_UPLOAD_COMPRESSED_TEXTURE_FROM_BYTE_ARRAY.ru.md) поддерживает синхронный и ограниченный асинхронный raw ATF 3 (DXT1, полный ETC1 или полный PVRTC1). [COMPRESSED_ALPHA](AVM2_CONTEXT3D_TEXTURE_FORMAT.ru.md) с SWF17/FP11.4 допускает raw ATF 5 синхронно и асинхронно. Версионные кубы и гостевой ATF v3, JPEG XR/LZMA, разреженный стриминг, историческая приёмка и GPU-сжатое хранилище остаются открытыми. [Справочник Adobe API](https://help.adobe.com/en_US/FlashPlatform/reference/actionscript/3/flash/display3D/Context3DTextureFormat.html#COMPRESSED_ALPHA) относит COMPRESSED_ALPHA к FP11.4/AIR 3.4 (R23), не FP11.0/SWF13; гостевой базовый допуск неизменен.
 
 [Тест ETC1](../tests/graphics_atf_etc_fixture.inc): точные цвета всех таблиц, разбиения, куб, 1×1, выбор полного представления и откат при неверных цветах в позднем mip. [Независимый тест Mesa](../tests/graphics_atf_etc_mesa.py) сравнивает 32 непрозрачных и 32 двухплоскостных пикселя с GL_OES_compressed_ETC1_RGB8_texture. На Linux с Python 3 и Mesa EGL/GLES2 выполнить:
 
@@ -56,7 +56,9 @@ g++ -std=c++14 -IflashVM/include -I/tmp/pvr flashVM/tests/graphics_atf_pvrtc_ora
 /tmp/pvrtc-oracle
 ```
 
-## Версионный raw ATF v2/v3 (только нативный 2D, 0.2743)
+## Версионный raw ATF v2/v3 (нативный 2D, 0.2743)
+
+[ATF v2 для SWF21+](AVM2_STAGE3D_ATF_V2.ru.md) подключён к гостю 0.2773. v3 остаётся только нативным; прежний нативный договор ниже.
 
 Нативный импорт допускает raw-теги 3 и 5 в v2/v3: маркер 255 в байте 6,
 версия в 7, длина BE32 в 8 (не включает первые 12 байтов), тег, размеры
@@ -72,7 +74,7 @@ g++ -std=c++14 -IflashVM/include -I/tmp/pvr flashVM/tests/graphics_atf_pvrtc_ora
 назначения сохраняется прежней транзакцией. Разреженный/непустой
 исключённый хвост не поддерживается. Неизвестные версии и новые кубы
 отклоняются до подтверждения порядка граней. В SWF13 нет нового допуска:
-v2/v3 требуют SWF21/29 по [документации API](https://api.openfl.org/openfl/display3D/textures/Texture.html).
+v2/v3 требуют SWF21/29 по [документации API](https://airsdk.dev/reference/actionscript/3.0/flash/display3D/textures/Texture.html).
 
 Независимое подтверждение разметки: Starling Framework [80a9021](https://github.com/Gamua/Starling-Framework/tree/80a9021dcf47c6494be977c2b6d51b9448dc024a),
 [AtfData.as](https://github.com/Gamua/Starling-Framework/blob/80a9021dcf47c6494be977c2b6d51b9448dc024a/starling/src/starling/textures/AtfData.as)

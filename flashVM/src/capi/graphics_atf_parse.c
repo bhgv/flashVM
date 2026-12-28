@@ -3,6 +3,7 @@
  * RU: Разметка старого и версионного ATF, ограниченный план граней/mip без декодирования.
  */
 #include "graphics_atf_private.h"
+#include "graphics_atf_wire.h"
 
 #define ATF_HEADER_BYTES 10U /* Signature, length, format and dimensions / Заголовок. */
 #define ATF_PREFIX_BYTES 6U /* Excluded from legacy declared length / Вне длины. */
@@ -10,8 +11,6 @@
 #define ATF_EXT_PREFIX_BYTES 12U /* Extended declared body start / Начало тела. */
 #define ATF_EXT_HEADER_BYTES 16U /* Extended header size / Размер заголовка. */
 #define ATF_EXT_LENGTH_BYTES 4U /* Extended BE range length / Длина BE. */
-#define ATF_VERSION_2 2U /* Three-platform extended header / Три варианта. */
-#define ATF_VERSION_3 3U /* Adds ETC2 slot / Добавляет ETC2. */
 #define ATF_EMPTY_MIPS 1U /* Base-only hint / Признак только базы. */
 #define ATF_ETC2_SLOT 3U /* ETC2 range index / Индекс ETC2. */
 #define ATF_CUBE_FLAG 128U /* Cubemap bit / Бит куба. */
@@ -69,20 +68,20 @@ static FVM_Result read_header(const unsigned char *data, size_t available,
     {
         return FVM_INVALID_ARGUMENT;
     }
-    if (data[6] == FVM_GRAPHICS_ATF_VERSION_MARKER)
+    if (data[FVM_ATF_MARKER_OFFSET] == FVM_GRAPHICS_ATF_VERSION_MARKER)
     {
         if (available < ATF_EXT_HEADER_BYTES)
         {
             return FVM_INVALID_ARGUMENT;
         }
-        if (data[3] || data[4] || (data[7] != ATF_VERSION_2 && data[7] != ATF_VERSION_3))
+        if (data[3] || data[4] || (data[FVM_ATF_VERSION_OFFSET] != FVM_ATF_VERSION_2 && data[FVM_ATF_VERSION_OFFSET] != FVM_ATF_VERSION_3))
         {
             return FVM_UNSUPPORTED;
         }
         prefix = ATF_EXT_PREFIX_BYTES;
         h->length_bytes = ATF_EXT_LENGTH_BYTES;
         flags = data[5];
-        if (data[7] == ATF_VERSION_3)
+        if (data[FVM_ATF_VERSION_OFFSET] == FVM_ATF_VERSION_3)
         {
             h->slots = ATF_ETC2_SLOT + 1U;
         }

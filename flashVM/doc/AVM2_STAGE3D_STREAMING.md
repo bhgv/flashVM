@@ -37,7 +37,7 @@ The existing format/profile gates remain independent.
   publication of asynchronous ATF each record the exact affected levels
   after native storage succeeds. Native sparse ATF publication also records
   the exact range. Guest compressed upload still begins at mip zero and
-  only accepts the already supported legacy formats. Async byte snapshots,
+  accepts legacy formats and [ATF v2 for SWF21+](AVM2_STAGE3D_ATF_V2.md). Async byte snapshots,
   generation/ownership checks and existing error events are unchanged.
 - Positive streaming is incompatible with the optimization-for-render-target
   hint or use as a render target in this subset. The full logical RGBA8
@@ -45,7 +45,7 @@ The existing format/profile gates remain independent.
 
 This is progressive **sampling**, not partial physical GPU allocation or
 a GPU transfer queue. Historical uninitialised texture behavior, hardware
-capabilities, exact rectangular-streaming limits, versioned guest ATF v2/v3,
+capabilities, exact rectangular-streaming limits, guest ATF v3,
 guest sparse compressed uploads and device acceptance remain open.
 
 ## Example

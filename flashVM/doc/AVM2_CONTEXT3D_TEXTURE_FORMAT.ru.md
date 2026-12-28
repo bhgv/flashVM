@@ -54,3 +54,5 @@ t.uploadCompressedTextureFromByteArray(data, 0, true);
 [ABC-тест](../tests/avm2_stage3d_atf_alpha.cpp) ·
 [Константа](../src/avm2/stage3d_texture_members.cpp) ·
 [Фабрика](../src/avm2/stage3d_textures.cpp) · [Загрузка](../src/avm2/stage3d_atf.cpp).
+
+[ATF v2 для SWF21+](AVM2_STAGE3D_ATF_V2.ru.md) подключён в 0.2773; допуск COMPRESSED_ALPHA сохранён независимо.

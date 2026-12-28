@@ -1,6 +1,6 @@
 /* Copyright (c) 2026 bhgv
- * [GC:] EN: Baseline ATF admission and upload from rooted guest ByteArray.
- * RU: Допуск и базовая загрузка ATF из удерживаемого гостевого ByteArray.
+ * [GC:] EN: Versioned ATF admission and upload from rooted guest ByteArray.
+ * RU: Версионный допуск и загрузка ATF из удерживаемого гостевого ByteArray.
  */
 #include "stage3d_private.hpp"
 #include "abc_ids.h"
@@ -10,6 +10,7 @@
 #include "host_bindings.hpp"
 #include "../core/runtime.hpp"
 #include "flashvm/graphics_atf.h"
+#include "../capi/graphics_atf_wire.h"
 #include <algorithm>
 
 namespace fvm_avm2
@@ -45,11 +46,18 @@ FVM_Result stage3d_upload_atf(FVM_Object &wrapper, FVM_Object &owner,
         bad_offset = offset >= end;
         if (!bad_offset)
         {
-            /* EN: Guest SWF <= 20 admits legacy ATF; v2 needs SWF21
-             * and v3 SWF29. Do not expose native decoders before their gate.
-             * RU: Гостевые SWF <= 20 допускают старый ATF; v2 требует SWF21,
-             * v3 — SWF29. Не выдавать нативные декодеры до допуска. */
-            if (end - offset > 6U && data[offset + 6U] == FVM_GRAPHICS_ATF_VERSION_MARKER)
+            /* EN: Allow only v2 at FP11.8/SWF21 or later in the current
+             * guest subset. The native parser additionally accepts v3, which
+             * must stay behind the future SWF29 gate. Check under the same
+             * read lock used to inspect and snapshot the declared prefix.
+             * RU: В текущем гостевом подмножестве допустить v2 с FP11.8/SWF21.
+             * Нативный парсер принимает также v3, который остаётся за будущим
+             * допуском SWF29. Проверка под тем же lock, что разбор и снимок. */
+            if (end - offset > FVM_ATF_MARKER_OFFSET &&
+                data[offset + FVM_ATF_MARKER_OFFSET] == FVM_GRAPHICS_ATF_VERSION_MARKER &&
+                (!caller_api_at_least(context, FVM_AVM2_API_FP11_8) ||
+                    end - offset <= FVM_ATF_VERSION_OFFSET ||
+                    data[offset + FVM_ATF_VERSION_OFFSET] != FVM_ATF_VERSION_2))
             {
                 captured = FVM_UNSUPPORTED;
             }

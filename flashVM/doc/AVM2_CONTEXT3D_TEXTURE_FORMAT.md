@@ -55,3 +55,5 @@ remain open for guest code.
 [ABC test](../tests/avm2_stage3d_atf_alpha.cpp) ·
 [Constant](../src/avm2/stage3d_texture_members.cpp) ·
 [Factory](../src/avm2/stage3d_textures.cpp) · [Upload](../src/avm2/stage3d_atf.cpp).
+
+[ATF v2 for SWF21+](AVM2_STAGE3D_ATF_V2.md) wired in 0.2773; COMPRESSED_ALPHA keeps its separate gate.

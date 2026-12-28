@@ -13,6 +13,7 @@ chunk and viewport sizes.
 
 | Date | Change | Basis and verification |
 | --- | --- | --- |
+| 2026-12-28 | [ATF v2 for SWF21+](../flashVM/doc/AVM2_STAGE3D_ATF_V2.md) — raw 2D v2, FP11.8/SWF21, existing 2048/12 mip and ATF budgets. | Reject old/capped caller, v3 and extended cubes before enqueue; [test](../flashVM/tests/avm2_stage3d_atf_v2.cpp). |
 | 2026-12-28 | [SWF21–24](../flashVM/doc/SWF24_SUBSET.md): same ABC 46.16/tags, AS3 required, FP11.8–13. | SWF25+, AVM1 in newer containers, unknown tags and ABC rejected, prior root retained. |
 | 2026-12-28 | [Progressive mip residency](../flashVM/doc/AVM2_STAGE3D_STREAMING.md) — 0..floor(log2 shorter side), full RGBA8 budget, readiness by common mip mask. | Reject invalid threshold, unready sampling and streaming RTT. [Guest](../flashVM/tests/avm2_stage3d_streaming.cpp), [C90](../flashVM/tests/graphics_texture_streaming.c). |
 | 2026-12-28 | [Constrained Stage3D profile](../flashVM/doc/AVM2_CONTEXT3D_PROFILE.md) — 1024 FIFO requests/plane, one constrained/Stage owner; logical 64 ALU and four tex/stage, full logical Stage extent. | Queue cap RangeError, second constrained error event, range or program budget rejection; previous generation/pair preserved. [Guest](../flashVM/tests/avm2_stage3d_profile.cpp), [AGAL](../flashVM/tests/graphics_program_constrained.c). |

@@ -52,7 +52,7 @@ raises RangeError. Wrong/null source raises TypeError; a disposed bitmap or
 unimplemented storage format raises ArgumentError. An upload to a
 disposed texture or context raises Error. Failure leaves earlier bytes
 unchanged. Device memory or execution budget exhaustion may fail the VM
-operation explicitly. `COMPRESSED` supports synchronous and bounded asynchronous legacy raw ATF tag 3 (DXT1/ETC1/PVRTC1); ordinary pixel uploads and RTT are unsupported. SWF17/FP11.4 adds [COMPRESSED_ALPHA](AVM2_CONTEXT3D_TEXTURE_FORMAT.md) with raw ATF tag 5 (DXT5/dual ETC1/PVRTC1 RGBA). FP11.3 adds [Progressive mip residency](AVM2_STAGE3D_STREAMING.md). No extended ATF, implicit resize, premultiplied-alpha compatibility claim,
+operation explicitly. `COMPRESSED` supports synchronous and bounded asynchronous legacy raw ATF tag 3 (DXT1/ETC1/PVRTC1); ordinary pixel uploads and RTT are unsupported. SWF17/FP11.4 adds [COMPRESSED_ALPHA](AVM2_CONTEXT3D_TEXTURE_FORMAT.md) with raw ATF tag 5 (DXT5/dual ETC1/PVRTC1 RGBA). FP11.3 adds [Progressive mip residency](AVM2_STAGE3D_STREAMING.md). [ATF v2 for SWF21+](AVM2_STAGE3D_ATF_V2.md) supported for 2D in 0.2773. No guest ATF v3, implicit resize, premultiplied-alpha compatibility claim,
 physical GPU is provided. [setTextureAt and AGAL tex](AVM2_CONTEXT3D_SET_TEXTURE_AT.md) sample RGBA8 on the CPU. [Render targets](AVM2_CONTEXT3D_SET_RENDER_TO_TEXTURE.md) draw into mip zero.
 
 ## Example
