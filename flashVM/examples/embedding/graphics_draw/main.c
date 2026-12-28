@@ -2,6 +2,7 @@
  * EN: Draw an indexed triangle, then sample a texture through AGAL tex.
  * RU: Нарисовать индексный треугольник, затем текстуру через AGAL tex.
  */
+#include "flashvm/graphics_render_texture_depth.h" /* Explicit D24S8 / Явная D24S8. */
 #include "flashvm/graphics_draw.h" /* Indexed draw and device / Рисование и устройство. */
 #include <stdio.h>                 /* Print pixels / Печать пикселей. */
 #include <string.h>                /* Generate wire records / Генерация записей. */
@@ -123,6 +124,31 @@ int main(void)
         {
             printf("RTT second pass RGBA: %u %u %u %u\n", (unsigned int)pixels[0],
                 (unsigned int)pixels[1], (unsigned int)pixels[2], (unsigned int)pixels[3]); /* Pixel / Пиксель. */
+        }
+    }
+    if (ok)
+    {
+        /* EN: Reuse the texture and supply a caller-owned depth attachment;
+         * each D24 starts at 1 and stencil at 0. No second framebuffer.
+         * RU: Повторно использовать текстуру с D24S8 вызывающего;
+         * D24 изначально 1, stencil 0. Без второй экранной поверхности. */
+        unsigned char depth[] = {255,255,255,0,255,255,255,0,255,255,255,0,255,255,255,0};
+        FVM_GraphicsPipelineState state;
+        ok = fvm_graphics_pipeline_init(&state, 2, 2) == FVM_OK;
+        if (ok)
+        {
+            state.depth_test = 1;
+            state.depth_write = 1;
+            state.compare = FVM_GRAPHICS_COMPARE_LESS;
+            ok = fvm_graphics_texture_bind(device, 0, texture) == FVM_OK &&
+                fvm_graphics_device_draw_triangles_to_texture_depth(device, target, 0, 0,
+                    ib, 0, 1, &state, NULL, depth, sizeof(depth), NULL, NULL) == FVM_OK &&
+                depth[0] == 0 && depth[1] == 0 && depth[2] == 128 && depth[3] == 0;
+        }
+        if (ok)
+        {
+            printf("RTT D24S8: %u %u %u %u\n", (unsigned int)depth[0],
+                (unsigned int)depth[1], (unsigned int)depth[2], (unsigned int)depth[3]);
         }
     }
     if (!ok) /* Unified failure / Общий отказ. */

@@ -14,7 +14,9 @@ The output remains a normal RGBA8 texture that can be bound with [fvm_graphics_t
 
 The [native regression](../tests/graphics_render_texture_fixture.inc) covers no-backbuffer rendering, rectangle/mip and cube face isolation, unchanged budget/present state, invalid second triangle, cancellation, pipeline bounds/masks, feedback and sampling the result in a second draw. The C90 example produces the same exact RGBA value after a second pass.
 
-Not included: persistent AS3 setRenderToTexture/setRenderToBackBuffer, RTT-owned depth/stencil, MSAA, resolves, automatic mip generation or real GPU FBO/image-view implementations. They can reuse this color primitive and its tests without another CPU rasterizer.
+Not included: persistent AS3 setRenderToTexture/setRenderToBackBuffer, MSAA, resolves, automatic mip generation or real GPU FBO/image-view implementations. They can reuse this color primitive and its tests without another CPU rasterizer.
+
+The [explicit D24S8 variant](FVM_GRAPHICS_DEVICE_DRAW_TRIANGLES_TO_TEXTURE_DEPTH.md) admits depth and stencil with caller-owned initialized storage at the selected mip size. Color and depth are one transaction; the caller can reuse depth across draws. A persistent Context3D attachment is still not implemented.
 
 <!-- source-links:start -->
 ## Исходники / Source declarations

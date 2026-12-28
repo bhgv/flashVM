@@ -334,6 +334,8 @@ Use a stable ID, series/commit or run, date, exact attempted operation, observed
 
 | L238 / R12–R18, 0.2700 | OBJ polygons and metadata only; no triangulation, MTL access, free-form geometry, viewer or guest ABI. | [Contract](../../common/modelio/doc/OBJ.md). Local strict C99, roundtrip, mutation, sanitizer (LSan disabled under ptrace); rerun exact CMake 3.10.3 on x86-64/ARM64. |
 
+| L239 / R16, 0.2708 | Independent master d7d8072c published color-only RTT; preserve its ABI. Scoped candidate 68e9d1cb not published; prior alternative tex CI 52201567943 passed both CPUs but was superseded. Local LSan unavailable under ptrace. | Add caller-owned D24S8 to the published one-shot primitive. Native strict C90, source and sanitizer checks; exact SWF/JIT and persistent historical AS3 target semantics remain open. |
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

@@ -4,6 +4,10 @@
 
 [English](SWF13_3D_PROGRESS.md) · [Роадмап R01–R55](SWF13_3D_ROADMAP.ru.md)
 
+## 0.2708 — R16 · Явная D24S8 для нативного RTT
+
+[API поверхности](FVM_GRAPHICS_DEVICE_DRAW_TRIANGLES_TO_TEXTURE_DEPTH.ru.md): D24S8 вызывающего на mip/face, явное двустороннее stencil, общий растеризатор, откат цвета и depth. Нативные проверки depth/mip/stencil и пример C90. Постоянная AS3-цель, MSAA, GPU/сверка Adobe и проверка реальных SWF/JIT остаются открыты.
+
 ## 0.2707 — R16 · Нативный разовый RTT общим растеризатором
 
 [RTT](GRAPHICS_RENDER_TEXTURE.ru.md): 2D mip или грань cube, явное цветовое состояние, без backbuffer, запрет feedback, одна scratch-копия и атомарная загрузка, точное чтение текстуры. Двухпроходные тесты, откат неверного пакета/бюджета, изоляция mip/граней, C90-пример прошли. Постоянная цель AS3, D24S8/MSAA RTT, автоматический LOD и реальный GPU открыты.

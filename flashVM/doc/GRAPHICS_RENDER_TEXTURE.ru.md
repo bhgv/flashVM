@@ -14,7 +14,9 @@ Render-to-texture (RTT) делает нарисованное изображен
 
 [Нативная регрессия](../tests/graphics_render_texture_fixture.inc) проверяет рисование без backbuffer, изоляцию mip и грани куба, неизменность бюджета/present, неверный второй треугольник, остановку, границы/маски pipeline, обратную связь и выборку результата во втором рисовании. Пример C90 выдаёт тот же точный RGBA после второго прохода.
 
-Не включены постоянные AS3 setRenderToTexture/setRenderToBackBuffer, собственные depth/stencil RTT, MSAA, resolve, автоматическое построение mip и реальные FBO/image-view GPU. Они смогут использовать общую цветовую примитиву и её тесты без второго CPU-растеризатора.
+Не включены постоянные AS3 setRenderToTexture/setRenderToBackBuffer, MSAA, resolve, автоматическое построение mip и реальные FBO/image-view GPU. Они смогут использовать общую цветовую примитиву и её тесты без второго CPU-растеризатора.
+
+[Вариант с явной D24S8](FVM_GRAPHICS_DEVICE_DRAW_TRIANGLES_TO_TEXTURE_DEPTH.ru.md) допускает depth/stencil с инициализированным хранилищем вызывающего размера выбранного mip. Цвет и глубина публикуются одной транзакцией; вызывающий может повторно использовать depth между вызовами. Постоянная поверхность Context3D пока не реализована.
 
 <!-- source-links:start -->
 ## Исходники / Source declarations
