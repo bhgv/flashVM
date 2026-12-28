@@ -50,12 +50,12 @@ FVM_GraphicsDevice *stage3d_device(FVM_Context *context, unsigned int index);
 
 /* EN: Return the admitted arity or FVM_AVM2_NO_METHOD.
  * RU: Вернуть допустимую арность либо FVM_AVM2_NO_METHOD. */
-size_t stage3d_arity(GlobalNative id, const FVM_Value &name);
+size_t stage3d_arity(GlobalNative id, const FVM_Value &name, FVM_Context *context = 0);
 
 
 /* EN: Match fixed instance properties or methods without executing guest code.
  * RU: Сопоставить фиксированные свойства/методы без исполнения гостевого кода. */
-bool stage3d_member(GlobalNative id, const FVM_Value &name);
+bool stage3d_member(GlobalNative id, const FVM_Value &name, FVM_Context *context = 0);
 
 
 /* EN: Read a managed Stage3D/Context3D property or NOT_FOUND.
@@ -71,6 +71,11 @@ FVM_Result write_stage3d(FVM_Object &handle, GlobalNative id, const FVM_Value &n
 /* EN: Return an exact Context3DRenderMode string constant.
  * RU: Вернуть точную строковую константу Context3DRenderMode. */
 FVM_Result read_stage3d_mode(const FVM_Value &name, FVM_Value &out);
+
+
+/* EN: Read an admitted FP11.4 Context3DProfile constant; NOT_FOUND otherwise.
+ * RU: Прочитать допущенную константу Context3DProfile FP11.4; иначе NOT_FOUND. */
+FVM_Result read_stage3d_profile(FVM_Context *context, const FVM_Value &name, FVM_Value &out);
 
 
 /* EN: Read BGRA/COMPRESSED and, when admitted by the caller, COMPRESSED_ALPHA.

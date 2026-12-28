@@ -54,6 +54,6 @@ python3 disVM/compiler/tests_as3_target_playback.py --compiler PATH_TO_C_TEST --
 [Runtime matrix](../tests/avm2_container_versions.cpp) ·
 [Linker API](../../linker/swl_link_abc_movie_ex.md) · [C99 compiler](../../disVM/compiler/dvm_compile_as3_project_ex.md).
 
-[Mutex/Condition](AVM2_STANDARD_SYNC.md) are implemented in 0.2765. [Local ByteArray CAS](AVM2_BYTE_ARRAY_ATOMIC.md) is implemented in 0.2766. [Shared store and cross-worker CAS](AVM2_BYTE_ARRAY_SHAREABLE.md) are implemented in 0.2767. [Shared codecs](AVM2_BYTE_ARRAY_SHARED_CODECS.md) implemented in 0.2768. [Native ByteArray consumers](AVM2_BYTE_ARRAY_NATIVE_CONSUMERS.md) implemented in 0.2769. R23 remains open: baselineConstrained and extended ATF/graphics, remaining version-specific
+[Mutex/Condition](AVM2_STANDARD_SYNC.md) are implemented in 0.2765. [Local ByteArray CAS](AVM2_BYTE_ARRAY_ATOMIC.md) is implemented in 0.2766. [Shared store and cross-worker CAS](AVM2_BYTE_ARRAY_SHAREABLE.md) are implemented in 0.2767. [Shared codecs](AVM2_BYTE_ARRAY_SHARED_CODECS.md) implemented in 0.2768. [Native ByteArray consumers](AVM2_BYTE_ARRAY_NATIVE_CONSUMERS.md) implemented in 0.2769. [Constrained Stage3D profile](AVM2_CONTEXT3D_PROFILE.md) implemented in 0.2770 as a bounded CPU subset. R23 remains open: exact constrained behavior, extended ATF/graphics, remaining version-specific
 API and historical acceptance. [Standard Worker/MessageChannel](AVM2_MESSAGE_CHANNEL.md)
 is already available from FP11.4 in the bounded subset.

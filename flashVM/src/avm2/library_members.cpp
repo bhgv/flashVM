@@ -187,6 +187,16 @@ FVM_Result read_library_member(FVM_Context *context, const FVM_Value &receiver, 
     {
         return read_stage3d_mode(name, out);
     }
+    if (klass == NativeContext3DProfile)
+    {
+        const FVM_Result result = read_stage3d_profile(context, name, out);
+        if (result == FVM_NOT_FOUND && (core_name(name, "BASELINE") || core_name(name, "BASELINE_CONSTRAINED")) &&
+            !caller_api_at_least(context, FVM_AVM2_API_FP11_4))
+        {
+            return raise_error(context, NativeReferenceError, "Context3DProfile requires FP11.4", FVM_AVM2_SEALED_READ_ERROR);
+        }
+        return result;
+    }
     if (klass == NativeContext3DCompareMode || klass == NativeContext3DClearMask)
     {
         return read_stage3d_depth_constant(klass, name, out);
@@ -325,12 +335,13 @@ FVM_Result write_library_member(FVM_Context *context, const FVM_Value &receiver,
     {
         return write_stage3d(*receiver.object, id, name, value);
     }
-    if (klass == NativeContext3DRenderMode || klass == NativeContext3DTextureFormat ||
+    if (klass == NativeContext3DProfile || klass == NativeContext3DRenderMode || klass == NativeContext3DTextureFormat ||
         klass == NativeContext3DProgramType || klass == NativeContext3DVertexBufferFormat || klass == NativeContext3DTriangleFace ||
         klass == NativeContext3DCompareMode || klass == NativeContext3DClearMask || klass == NativeContext3DBlendFactor || klass == NativeContext3DStencilAction)
     {
         FVM_Value ignored;
-        const FVM_Result result = klass == NativeContext3DRenderMode ?
+        const FVM_Result result = klass == NativeContext3DProfile ? read_stage3d_profile(context, name, ignored) :
+            klass == NativeContext3DRenderMode ?
             read_stage3d_mode(name, ignored) : klass == NativeContext3DProgramType ?
             read_stage3d_program_type(name, ignored) : klass == NativeContext3DVertexBufferFormat ?
             read_stage3d_vertex_format(name, ignored) : klass == NativeContext3DTriangleFace ?
@@ -342,6 +353,10 @@ FVM_Result write_library_member(FVM_Context *context, const FVM_Value &receiver,
         {
             return raise_error(context, NativeReferenceError, "Texture alpha format requires FP11.4",
                 FVM_AVM2_SEALED_WRITE_ERROR);
+        }
+        if (klass == NativeContext3DProfile && result == FVM_NOT_FOUND)
+        {
+            return raise_error(context, NativeReferenceError, "Context3DProfile member unavailable", FVM_AVM2_SEALED_WRITE_ERROR);
         }
         return result == FVM_OK ?
             raise_error(context, NativeReferenceError, "Context3D constant is read-only", FVM_AVM2_READ_ONLY_ERROR) : result;

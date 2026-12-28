@@ -67,7 +67,21 @@ FVM_Result request(FVM_Object &plane, fvm_detail::vector<FVM_Value> &values)
             return raise_error(plane.owner, NativeArgumentError, "Invalid Stage3D render mode", 2008);
         }
     }
-    return stage3d_request(plane);
+    bool constrained = false;
+    if (values.size() == 2)
+    {
+        const FVM_Result result = coerce(plane.owner, values[1], StringType);
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+        constrained = core_name(values[1], "baselineConstrained");
+        if (!constrained && !core_name(values[1], "baseline"))
+        {
+            return raise_error(plane.owner, NativeArgumentError, "Invalid Stage3D profile", 2008);
+        }
+    }
+    return stage3d_request(plane, constrained);
 }
 
 
@@ -101,6 +115,15 @@ FVM_Result configure(FVM_Object &handle, fvm_detail::vector<FVM_Value> &values, 
     const bool depth = values.size() == 3 || values[3].boolean;
     const unsigned int width = static_cast<unsigned int>(values[0].number);
     const unsigned int height = static_cast<unsigned int>(values[1].number);
+    Stage3DDeviceLease *lease = context3d_live_lease(handle);
+    if (lease->constrained)
+    {
+        FVM_Object *plane = load_object(&handle, ContextPlane);
+        if (!stage3d_fits(*plane, load_slot(plane, PlaneX).number, load_slot(plane, PlaneY).number, width, height))
+        {
+            return context3d_result(handle.owner, FVM_INVALID_ARGUMENT);
+        }
+    }
     const unsigned int bytes_per_pixel = 8U + (samples > 1U ? 4U * samples : 0U) +
         (depth ? 4U * samples : 0U);
     result = charge_byte_array(work, static_cast<size_t>(width) * height * bytes_per_pixel);
@@ -186,15 +209,17 @@ FVM_Result dispose(FVM_Object &handle, fvm_detail::vector<FVM_Value> &values)
             return result;
         }
     }
-    if (!context3d_live(handle))
+    Stage3DDeviceLease *lease = context3d_live_lease(handle);
+    if (!lease)
     {
         return FVM_OK;
     }
+    const bool constrained = lease->constrained;
     FVM_Object *plane = load_object(&handle, ContextPlane);
     const bool recreate = values.empty() || values[0].boolean;
     context3d_dispose(handle);
-    plane->indexed[PlanePending] = number(0);
-    return recreate ? stage3d_request(*plane) : fvm_stage_request_update(handle.owner);
+    stage3d_clear_requests(*plane);
+    return recreate ? stage3d_request(*plane, constrained) : fvm_stage_request_update(handle.owner);
 }
 }
 
@@ -218,7 +243,7 @@ FVM_Result context3d_result(FVM_Context *context, FVM_Result result)
 FVM_Result call_stage3d(FVM_Object &handle, GlobalNative id, const FVM_Value &name,
                         size_t count, const FVM_Value *args, FVM_Value &out, FVM_ExecutionWorkScope &work)
 {
-    const size_t arity = stage3d_arity(id, name);
+    const size_t arity = stage3d_arity(id, name, handle.owner);
     if (arity == FVM_AVM2_NO_METHOD)
     {
         return FVM_NOT_FOUND;
@@ -285,7 +310,23 @@ FVM_Result call_stage3d(FVM_Object &handle, GlobalNative id, const FVM_Value &na
     {
         return dispose(handle, values);
     }
-    FVM_GraphicsDevice *device = context3d_live(handle);
+    Stage3DDeviceLease *lease = context3d_live_lease(handle);
+    FVM_GraphicsDevice *device = lease ? lease->device : 0;
+    if (device && lease->constrained)
+    {
+        FVM_GraphicsDeviceInfo info;
+        info.struct_size = sizeof(info);
+        const FVM_Result status = fvm_graphics_device_info(device, &info);
+        if (status != FVM_OK)
+        {
+            return context3d_result(handle.owner, status);
+        }
+        FVM_Object *plane = load_object(&handle, ContextPlane);
+        if (!stage3d_fits(*plane, load_slot(plane, PlaneX).number, load_slot(plane, PlaneY).number, info.width, info.height))
+        {
+            return context3d_result(handle.owner, FVM_INVALID_ARGUMENT);
+        }
+    }
     const FVM_Result result = device ? fvm_graphics_device_present(device) : FVM_NOT_FOUND;
     if (result == FVM_OK)
     {

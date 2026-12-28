@@ -165,6 +165,13 @@ bool usable(const FVM_Context *c)
 } // namespace
 
 
+/* EN/RU: Contract/Договор — stage_avm1.hpp. */
+double fvm_stage_logical_extent(FVM_Context *context, bool horizontal)
+{
+    return extent(context, horizontal);
+}
+
+
 /* EN/RU: See stage_avm1.hpp. / См. stage_avm1.hpp. */
 FVM_Result fvm_prepare_avm1_stage(FVM_Context *c, FVM_Object *stage, FVM_Object *object_prototype)
 {

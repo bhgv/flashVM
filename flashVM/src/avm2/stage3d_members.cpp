@@ -5,6 +5,7 @@
  * используют одни управляемые значения и нативные операции.
  */
 #include "stage3d_private.hpp"
+#include "caller_api_level.hpp"
 #include "abc_ids.h"
 #include "core_members.hpp"
 #include "host_bindings.hpp"
@@ -48,11 +49,11 @@ bool property(GlobalNative id, const FVM_Value &name)
 
 
 /* EN/RU: See stage3d_objects.hpp. / См. stage3d_objects.hpp. */
-size_t stage3d_arity(GlobalNative id, const FVM_Value &name)
+size_t stage3d_arity(GlobalNative id, const FVM_Value &name, FVM_Context *context)
 {
     if (id == NativeStage3D && core_name(name, "requestContext3D"))
     {
-        return 1;
+        return caller_api_at_least(context, FVM_AVM2_API_FP11_4) ? 2 : 1;
     }
     if (id == NativeContext3D)
     {
@@ -97,9 +98,9 @@ size_t stage3d_arity(GlobalNative id, const FVM_Value &name)
 
 
 /* EN/RU: See stage3d_objects.hpp. / См. stage3d_objects.hpp. */
-bool stage3d_member(GlobalNative id, const FVM_Value &name)
+bool stage3d_member(GlobalNative id, const FVM_Value &name, FVM_Context *context)
 {
-    return property(id, name) || stage3d_arity(id, name) != FVM_AVM2_NO_METHOD;
+    return property(id, name) || stage3d_arity(id, name, context) != FVM_AVM2_NO_METHOD;
 }
 
 
@@ -148,6 +149,24 @@ FVM_Result write_stage3d(FVM_Object &handle, GlobalNative id, const FVM_Value &n
     if (!stage3d_live(handle))
     {
         return raise_error(context, NativeIllegalOperationError, "Stage3D plane is retired", 2014);
+    }
+    FVM_Object *current = load_object(&handle, PlaneContext);
+    Stage3DDeviceLease *lease = current ? context3d_live_lease(*current) : 0;
+    if (lease && lease->constrained && slot != PlaneVisible)
+    {
+        FVM_GraphicsDeviceInfo info;
+        info.struct_size = sizeof(info);
+        result = fvm_graphics_device_info(lease->device, &info);
+        if (result != FVM_OK)
+        {
+            return context3d_result(context, result);
+        }
+        const double x = slot == PlaneX ? converted.number : load_slot(&handle, PlaneX).number;
+        const double y = slot == PlaneY ? converted.number : load_slot(&handle, PlaneY).number;
+        if (info.width && info.height && !stage3d_fits(handle, x, y, info.width, info.height))
+        {
+            return context3d_result(context, FVM_INVALID_ARGUMENT);
+        }
     }
     result = fvm_stage_request_update(context);
     if (result == FVM_OK)

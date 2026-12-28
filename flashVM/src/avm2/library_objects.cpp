@@ -196,7 +196,7 @@ FVM_Result LibraryOperation::construct(GlobalNative id, size_t count, const FVM_
     {
         return construct_enhanced_options(context, count, out);
     }
-    if (id == NativeContext3DProgramType || id == NativeContext3DVertexBufferFormat || id == NativeContext3DTriangleFace || id == NativeContext3DCompareMode || id == NativeContext3DClearMask || id == NativeContext3DBlendFactor || id == NativeContext3DStencilAction)
+    if (id == NativeContext3DProfile || id == NativeContext3DProgramType || id == NativeContext3DVertexBufferFormat || id == NativeContext3DTriangleFace || id == NativeContext3DCompareMode || id == NativeContext3DClearMask || id == NativeContext3DBlendFactor || id == NativeContext3DStencilAction)
     {
         return raise_error(context, NativeArgumentError, "Context3D constants class cannot be instantiated", 1112);
     }
@@ -355,7 +355,7 @@ FVM_Result LibraryOperation::call(const FVM_Value &receiver, const FVM_Value &na
     {
         return call_standard_worker(frame_.script_, receiver, id, name, count, args, out);
     }
-    if (stage3d_class(id) && stage3d_arity(id, name) != FVM_AVM2_NO_METHOD)
+    if (stage3d_class(id) && stage3d_arity(id, name, context) != FVM_AVM2_NO_METHOD)
     {
         return call_stage3d(*receiver.object, id, name, count, args, out, frame_.script_.work);
     }

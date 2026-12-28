@@ -72,8 +72,8 @@ FVM_Result read_object_property(Script &script, const FVM_Value &receiver, const
     const Instance target = domain ? instance(*domain, receiver) : Instance();
     const bool array = receiver.object->resource_kind == FVM_RESOURCE_ARRAY;
     const GlobalNative id = builtin_class_id(script.context, receiver);
-    const bool static_option = (swf10_option_class(id) || id == NativeContext3DTextureFormat) &&
-        native_version_allowed(id, script.movie.swf_version, script.movie.api_profile);
+    const bool static_option = id == NativeContext3DProfile || ((swf10_option_class(id) || id == NativeContext3DTextureFormat) &&
+        native_version_allowed(id, script.movie.swf_version, script.movie.api_profile));
     const GlobalNative library = library_value_id(script.context, receiver);
     if (!standard_worker_class(id) && !standard_worker_class(library) && !target.storage && !array && !byte_array(script.context, receiver) && id != NativeFontType && !static_option && !graphics_data_object(library) &&
         !fte_style_class(library) && !fte_config_class(id) && !content_element_class(library) && !content_element_class(id) && library != NativeFileReference && library != NativeStageVideo && !stage3d_class(library) &&
@@ -222,7 +222,7 @@ FVM_Result ObjectPropertyOperation::call(const FVM_Value &receiver, const FVM_Va
     }
     if (stage3d_class(graphic_data) || graphic_data == NativeStageVideo)
     {
-        const bool fixed = stage3d_class(graphic_data) ? stage3d_member(graphic_data, key) : stage_video_member(context, key);
+        const bool fixed = stage3d_class(graphic_data) ? stage3d_member(graphic_data, key, context) : stage_video_member(context, key);
         if (write)
         {
             fvm_value_undefined(&out);
@@ -327,7 +327,7 @@ FVM_Result ObjectPropertyOperation::call(const FVM_Value &receiver, const FVM_Va
     const bool texture_option = id == NativeContext3DTextureFormat &&
         read_stage3d_texture_format(key, option, caller_api_at_least(context, FVM_AVM2_API_FP11_4)) == FVM_OK;
     bool fixed = (id == NativeFontType && text_constant(context, id, key, option) == FVM_OK) ||
-        static_option || texture_option || (id == NativeTextLine && core_name(key, "MAX_LINE_WIDTH")) ||
+        static_option || texture_option || (id == NativeContext3DProfile && read_stage3d_profile(context, key, option) == FVM_OK) || (id == NativeTextLine && core_name(key, "MAX_LINE_WIDTH")) ||
         fte_line_property(object, key) || (array && core_name(key, "length")) ||
         (loader_instance(context, DisplayObjectType, receiver) &&
          (spatial_display_property(key, frame_.script_.movie.swf_version) ||

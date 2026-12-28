@@ -216,7 +216,14 @@ FVM_Result Activation::has_public_member(const FVM_Value &receiver, const FVM_Va
             core_name(name, "constructor");
         return FVM_OK;
     }
-    if (stage3d_class(library) && stage3d_member(library, name))
+    if (native == NativeContext3DProfile)
+    {
+        FVM_Value constant;
+        present = read_stage3d_profile(context, name, constant) == FVM_OK ||
+            object_property_arity(name) != FVM_AVM2_NO_METHOD || core_name(name, "constructor");
+        return FVM_OK;
+    }
+    if (stage3d_class(library) && stage3d_member(library, name, context))
     {
         present = 1;
         return FVM_OK;

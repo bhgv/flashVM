@@ -7,6 +7,8 @@
 [AS3 geometry buffers](AVM2_STAGE3D_BUFFERS.md)
 [AS3 textures](AVM2_STAGE3D_TEXTURES.md).
 
+[Constrained Stage3D profile](AVM2_CONTEXT3D_PROFILE.md) (FP11.4; added in 0.2770).
+
 ## Architecture
 
 Stage3D introduces a presentation plane distinct from the ordinary display list.
@@ -48,7 +50,7 @@ are introduced.
    presentation boundary, never from an already running ActionScript handler.
 2. On completion, the managed context is published before the event; a request
    from a listener is serviced only on a later boundary. Requesting again with
-   an existing context notifies using the existing identity.
+   an existing context of the same requested profile notifies using the existing identity. Since 0.2770 a different admitted profile creates a new generation.
 3. Configure and clear the back buffer; only present changes the host-visible
    front image. The embedding owner can copy it using
    [fvm_stage3d_info](FVM_STAGE3D_INFO.md) and
@@ -61,8 +63,7 @@ are introduced.
 
 The four-plane limit and CPU backend are explicit portable FlashVM decisions,
 not a claim of Adobe desktop GPU equivalence. AGAL triangle drawing with optional D24S8, depth and [stencil](AVM2_CONTEXT3D_STENCIL.md) is available. [Shader texture sampling](GRAPHICS_AGAL_TEXTURE.md) is available in the CPU reference. [Reference AS3 targets](AVM2_CONTEXT3D_SET_RENDER_TO_TEXTURE.md) support 2D and cube faces, temporary D24S8 and a first-clear gate. No automatic LOD, hardware driver or physical GPU verification here. [Stage layer composition](FVM_STAGE3D_COMPOSITE.md) reads front above video and below the 2D display list.
-Other historical profiles and later profile arguments remain in their roadmap
-stages. The new host readback is a FlashVM extension, not an Adobe API.
+The second profile argument is admitted from FP11.4; later profiles and exact constrained presentation remain in their roadmap stages. The new host readback is a FlashVM extension, not an Adobe API.
 The logical budget is per device, not process RSS.
 
 [Lifecycle implementation](../src/avm2/stage3d_objects.cpp) ·

@@ -122,7 +122,8 @@ const LibraryClass LibraryClasses[] = {
     {NativeContext3DCompareMode, AnyType, Display3DPackage, "flash.display3D::Context3DCompareMode"},
     {NativeContext3DClearMask, AnyType, Display3DPackage, "flash.display3D::Context3DClearMask"},
     {NativeContext3DBlendFactor, AnyType, Display3DPackage, "flash.display3D::Context3DBlendFactor"},
-    {NativeContext3DStencilAction, AnyType, Display3DPackage, "flash.display3D::Context3DStencilAction"}
+    {NativeContext3DStencilAction, AnyType, Display3DPackage, "flash.display3D::Context3DStencilAction"},
+    {NativeContext3DProfile, AnyType, Display3DPackage, "flash.display3D::Context3DProfile"}
 };
 const LibraryFunction LibraryFunctions[] = {
     {NativeClearSamples, SamplerPackage, "clearSamples", 0, 0},

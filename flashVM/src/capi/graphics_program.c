@@ -77,6 +77,14 @@ FVM_API FVM_Result fvm_graphics_program_upload(FVM_GraphicsDevice *device,
         result = fvm_agal_decode(fragment, fragment_bytes, FVM_GRAPHICS_SHADER_FRAGMENT,
             &scratch->fragment);
     }
+    if (result == FVM_OK && device->constrained_profile)
+    {
+        result = fvm_agal_constrained_plan(&scratch->vertex);
+        if (result == FVM_OK)
+        {
+            result = fvm_agal_constrained_plan(&scratch->fragment);
+        }
+    }
     if (result == FVM_OK)
     {
         for (i = 0; i < FVM_GRAPHICS_AGAL_VARYINGS; ++i)

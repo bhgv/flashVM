@@ -15,7 +15,6 @@ namespace fvm_avm2
 const unsigned long Stage3DPlaneSlot = 7; /* EN: First of four Stage slots 7..10. RU: Первый из четырёх слотов Stage. */
 const unsigned long PlaneStage = LibraryFirst; /* EN: Reciprocal Stage edge. RU: Обратная связь Stage. */
 const unsigned long PlaneContext = LibrarySecond; /* EN: Published context. RU: Опубликованный контекст. */
-const unsigned long PlanePending = LibraryThird; /* EN: Count of pending requests. RU: Число ожидающих запросов. */
 const unsigned int PlanePendingLimit = 1024; /* EN: Bounded backlog. RU: Ограниченная очередь. */
 const unsigned long PlaneX = LibraryFourth; /* EN: Horizontal position. RU: Положение по x. */
 const unsigned long PlaneY = LibraryFifth; /* EN: Vertical position. RU: Положение по y. */
@@ -47,6 +46,7 @@ struct Stage3DDeviceLease
     FVM_GraphicsDevice *device; /* Owned until context disposal / Устройство контекста. */
     Stage3DAtfJobs *atf; /* Native-only queue / Нативная очередь. */
     size_t owners; /* Context and buffer wrappers / Контекст и обёртки. */
+    bool constrained; /* Immutable profile / Неизменяемый профиль. */
 };
 
 
@@ -231,7 +231,17 @@ void context3d_dispose(FVM_Object &handle);
 
 /* EN: Schedule a request for the next presentation boundary.
  * RU: Запланировать запрос на следующую границу вывода. */
-FVM_Result stage3d_request(FVM_Object &plane);
+FVM_Result stage3d_request(FVM_Object &plane, bool constrained = false);
+
+
+/* EN: Drop queued requests on explicit disposal or retirement, owner only.
+ * RU: Снять запросы при явном удалении или смене фильма, только владелец. */
+void stage3d_clear_requests(FVM_Object &plane);
+
+
+/* EN: Check proposed position and extent against logical Stage bounds.
+ * RU: Проверить положение и размеры относительно логических границ Stage. */
+bool stage3d_fits(FVM_Object &plane, double x, double y, unsigned int width, unsigned int height);
 
 
 /* [GC:] EN: Map a missing/invalid device call to a guest exception.

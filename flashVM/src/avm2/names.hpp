@@ -407,7 +407,8 @@ enum GlobalNative
     NativeStandardMessageChannel, /* Standard queue / Стандартная очередь. */
     NativeStandardMessageChannelState, /* Channel states / Состояния канала. */
     NativeStandardMutex, /* Standard recursive mutex / Стандартный рекурсивный mutex. */
-    NativeStandardCondition /* Standard condition / Стандартное условие. */
+    NativeStandardCondition, /* Standard condition / Стандартное условие. */
+    NativeContext3DProfile /* EN: Versioned profile constants. RU: Константы профиля по версии. */
 };
 
 

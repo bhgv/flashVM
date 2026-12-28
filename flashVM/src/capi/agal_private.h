@@ -130,6 +130,13 @@ typedef struct AgalPlan
 } AgalPlan;
 
 
+/* EN: Check decoded plan against conservative constrained logical budgets;
+ * no allocation or mutation. UNSUPPORTED if exceeded. Owner thread.
+ * RU: Проверить логические лимиты ограниченного профиля декодированного
+ * плана без выделения и изменений. UNSUPPORTED при превышении. */
+FVM_Result fvm_agal_constrained_plan(const AgalPlan *plan);
+
+
 /* EN: Decode an exact stage byte span into a scratch plan, validating all fields,
  * definite initialization and full output. Caller discards plan on error.
  * RU: Декодировать точный диапазон стадии в рабочий план, проверяя поля,

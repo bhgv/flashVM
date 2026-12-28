@@ -36,7 +36,7 @@ size_t library_method_arity(FVM_Context *context, const FVM_Value &receiver, con
     }
     if (stage3d_class(id))
     {
-        return stage3d_arity(id, name);
+        return stage3d_arity(id, name, context);
     }
     if (id == NativeStageVideo && stage_video_method(context, name))
     {

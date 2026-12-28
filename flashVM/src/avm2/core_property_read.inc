@@ -50,6 +50,7 @@ FVM_Result Activation::read_core_property(const FVM_Value &receiver, const FVM_V
             FVM_AVM2_SEALED_READ_ERROR);
     }
     const bool texture_format = builtin_class_id(script_.context, receiver) == NativeContext3DTextureFormat;
+    const bool stage_profile = builtin_class_id(script_.context, receiver) == NativeContext3DProfile;
     if (texture_format && core_name(key, "COMPRESSED_ALPHA"))
     {
         return raise_error(script_.context, NativeReferenceError, "Texture alpha format requires FP11.4",
@@ -61,7 +62,7 @@ FVM_Result Activation::read_core_property(const FVM_Value &receiver, const FVM_V
         return raise_error(script_.context, NativeReferenceError, "FontType.EMBEDDED_CFF requires SWF 10", FVM_AVM2_SEALED_READ_ERROR);
     }
     if (standard_worker_class(library_value_id(script_.context, receiver)) || standard_worker_class(builtin_class_id(script_.context, receiver)) ||
-        byte_array(script_.context, receiver) || font_type || texture_format || shader_class(library_value_id(script_.context, receiver)) || swf10_option_class(builtin_class_id(script_.context, receiver)) ||
+        byte_array(script_.context, receiver) || font_type || texture_format || stage_profile || shader_class(library_value_id(script_.context, receiver)) || swf10_option_class(builtin_class_id(script_.context, receiver)) ||
         graphics_data_object(library_value_id(script_.context, receiver)) ||
         library_value_id(script_.context, receiver) == NativeFontDescription ||
         library_value_id(script_.context, receiver) == NativeElementFormat ||
