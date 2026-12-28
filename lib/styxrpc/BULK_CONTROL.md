@@ -34,7 +34,9 @@ The C API validates state transitions and queues local records on a registered
 UniBus port. It advances locally only after the control queue accepts a record.
 Socket or FIFO creation, attachment to the exact authorized peer, worker
 cancellation and cleanup on control-port loss are responsibilities of the
-transport binding. The test exchanges a 200 GB offer, acceptance and abort over
+transport binding. The hosted [local FIFO binding](BULK_FIFO.md) implements
+this lifecycle for endpoints in one process. The test exchanges a 200 GB
+offer, acceptance and abort over
 an actual UniBus control port. [Test](tests/message_socket.c)
 
 Parallel delivery of UniBus messages uses its own per-tag sequence and renewal
