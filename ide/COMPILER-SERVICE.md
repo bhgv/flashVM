@@ -96,10 +96,10 @@ Test builds the timeline and vector tags in a FlashVM worker from the snapshot
 and compiled actions. It hands the finished SWF bytes to the preview FlashVM in
 memory. Only an explicit export opens a destination SWF file.
 
-The named compiler accepts up to 2 MiB for each source and include.
-The bounded profile accepts 64 KiB of source. Each result array is limited to
-2 MiB. The workspace keeps its aggregate 8 MiB budget. An explicit export
-request chooses its output path.
+Named Limbo sources and includes, and AS3 sources compiled to ABC, can each
+hold up to 2 MiB. The numeric source profile accepts 64 KiB. Artifacts and
+debug results each have a separate 2 MiB budget. The workspace keeps its
+aggregate 8 MiB budget. An explicit export request chooses its output path.
 
 | Stage | Meaning |
 | --- | --- |

@@ -13,7 +13,9 @@ Build independently with the four explicit matching FIR/SWL include/library
 paths documented in the contract. Enable DVM_COMPILER_TESTS for real compilation,
 source/backend/options/budget failures, recovery, double disposal and unavailable
 staging. The service is serialized and blocking; source parsers are Coco/R.
-Artifact/debug budgets are independently 2 MiB and source is at most 64 KiB.
+The numeric source profile accepts up to 64 KiB and each AS3 source compiled
+to ABC can hold up to 2 MiB. Artifacts and debug results each have a separate
+2 MiB budget.
 The supported dependency layout currently uses POSIX static .a archives.
 The standalone build finds the checked-in zlib built by SWL as
 `libfvm_zlib.a` beside `libswl_core.a`. The integrated runtime shares its

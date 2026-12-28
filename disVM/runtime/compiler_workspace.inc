@@ -43,7 +43,7 @@ static int copy_editor_buffer(const EditorSource *edit, DVM_Namespace *group, Dv
     DVM_NamespacePlan plan;
     size_t length = text == H ? 0 : text->len;
     const char *extension = name ? strrchr(name, '.') : NULL;
-    size_t limit = group ? LIMBO_WORKSPACE_FILE : DVM_COMPILER_MAX_SOURCE;
+    size_t limit = group ? LIMBO_WORKSPACE_FILE : FIR_ABC_SOURCE_BYTES;
     if (!group && extension)
     {
         if (!strcmp(extension, ".swlp"))

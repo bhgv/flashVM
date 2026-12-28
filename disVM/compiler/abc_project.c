@@ -208,7 +208,7 @@ static int admit(const DvmAs3Input *sources, size_t count, int optimize, int deb
         }
         const int layout = i != 0 && scene_for(sources[0].path, source->path);
         const size_t limit = layout ? DVM_SCENE_PLAN_LIMIT :
-            (i && dvm_abc_is_swc(source->path) ? DVM_AS3_SWC_LIMIT : DVM_COMPILER_MAX_SOURCE);
+            (i && dvm_abc_is_swc(source->path) ? DVM_AS3_SWC_LIMIT : FIR_ABC_SOURCE_BYTES);
         if (source->size > limit)
         {
             output->stage = DVM_COMPILE_LIMIT;
@@ -283,7 +283,7 @@ static int discover_source(void *user, const char *name, size_t index, DvmCompil
     {
         return found;
     }
-    if (index >= DVM_AS3_MAX_UNITS || input.size > DVM_COMPILER_MAX_SOURCE)
+    if (index >= DVM_AS3_MAX_UNITS || input.size > FIR_ABC_SOURCE_BYTES)
     {
         output->stage = DVM_COMPILE_LIMIT;
         return -1;

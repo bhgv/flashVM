@@ -3,6 +3,7 @@
  * RU: Находить исходники пакетов AS3 через снимок пространства имён Dis.
  */
 #include "../../fir/v1/include/fir.h"
+#include "../../fir/v1/include/fir_abc_project.h"
 
 typedef struct
 {
@@ -82,11 +83,11 @@ static int resolve_as3_source(void *user, const char *entry, const char *name, D
     unsigned char *bytes = NULL;
     size_t size = 0;
     pthread_mutex_unlock(&engine);
-    int result = dvm_compiler_source_read(lookup->namespace, path, 0, DVM_COMPILER_MAX_SOURCE + 1U, &bytes, &size);
+    int result = dvm_compiler_source_read(lookup->namespace, path, 0, FIR_ABC_SOURCE_BYTES + 1U, &bytes, &size);
     if (!result)
     {
         strcpy(path + directory + length, ".as");
-        result = dvm_compiler_source_read(lookup->namespace, path, 0, DVM_COMPILER_MAX_SOURCE + 1U, &bytes, &size);
+        result = dvm_compiler_source_read(lookup->namespace, path, 0, FIR_ABC_SOURCE_BYTES + 1U, &bytes, &size);
     }
     pthread_mutex_lock(&engine);
     if (result > 0)

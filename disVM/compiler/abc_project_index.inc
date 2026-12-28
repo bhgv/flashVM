@@ -24,7 +24,7 @@ static size_t scene_number(const unsigned char **at, const unsigned char *end)
     {
         result = result * 10 + (**at - '0');
         ++*at;
-        if (result > DVM_COMPILER_MAX_SOURCE)
+        if (result > FIR_ABC_SOURCE_BYTES)
         {
             return 0;
         }

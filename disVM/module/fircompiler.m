@@ -27,7 +27,7 @@ Fircompiler: module
     MaxSource: con 65536; # Exact UTF-8 byte budget for the unnamed profile.
     MaxFrameSource: con 8192; # Exact UTF-8 byte budget for the Actions target.
     MaxFrameActions: con 32767; # Bytecode budget, including ActionEnd.
-    MaxWorkspaceSource: con 2097152; # Named Limbo to Dis input budget in bytes.
+    MaxWorkspaceSource: con 2097152; # Bytes per named Limbo input or AS3 project source.
     MaxResult: con 2097152; # Independent artifact and debug byte budgets.
 
     # EN: Capture source bytes. Limbo/Dis with path uses Coco/R, FIR and NC64

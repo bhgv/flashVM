@@ -18,6 +18,8 @@ extern Error_Func Custom_Error;
 #include "source_marked.inc"
 
 
+#include "source_capture.inc"
+
 /* Borrowed only during fir_source_ex; retired on every return path. */
 static char *active_error;
 static size_t active_capacity;
@@ -349,26 +351,19 @@ int fir_source_debug(FILE *input,
         source_error(FIR_DIAG_ARGUMENT, 0, -1, 0, "invalid source arguments");
         goto done;
     }
-    text = (unsigned char *)calloc(65538, 1);
+    text = source_capture(input, source_project_active() ? FIR_ABC_SOURCE_BYTES : NUMERIC_SOURCE_BYTES, &length);
+    if (!text)
+    {
+        goto done;
+    }
     temporary = fir_temporary();
     if (debug_output)
     {
         debug_temporary = fir_temporary();
     }
-    if (!text || !temporary || (debug_output && !debug_temporary))
+    if (!temporary || (debug_output && !debug_temporary))
     {
         source_error(FIR_DIAG_RESOURCE, 0, -1, 0, "temporary allocation failure");
-        goto done;
-    }
-    length = fread(text, 1, 65537, input);
-    if (ferror(input))
-    {
-        source_error(FIR_DIAG_INPUT, 0, -1, 0, "source read error");
-        goto done;
-    }
-    if (length > 65536)
-    {
-        source_error(FIR_DIAG_LIMIT, 0, -1, 0, "source exceeds 64 KiB");
         goto done;
     }
     if (!fir_utf8(text, length))

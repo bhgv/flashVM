@@ -8,6 +8,7 @@
 #include <math.h>
 #include <string.h>
 
+#define FIR_ABC_SOURCE_BYTES (2U * 1024U * 1024U) /* Workspace bytes per AS3 unit / байты исходника AS3. */
 #define FIR_ABC_IMPORT_LIMIT 32U /* Maximum explicit imports in a source unit. */
 #include "fir_abc_metadata.h"
 

@@ -314,10 +314,14 @@ static void capture_source(const F_Fircompiler_compile *call, Array *files, int 
         }
         size = call->source->len;
     }
-    if (size > (named ? LIMBO_WORKSPACE_FILE : DVM_COMPILER_MAX_SOURCE))
+    const int abc = call->language == 3 &&
+        (project || call->target == DVM_COMPILER_TARGET_SWF9 || call->target == DVM_COMPILER_TARGET_DEBUG_SWF);
+    const size_t limit = named ? LIMBO_WORKSPACE_FILE : abc ? FIR_ABC_SOURCE_BYTES : DVM_COMPILER_MAX_SOURCE;
+    if (size > limit)
     {
         output->stage = DVM_COMPILE_LIMIT;
-        strcpy(output->message, named ? "source exceeds 2 MiB" : "source exceeds 64 KiB");
+        strcpy(output->message, abc ? "AS3 source exceeds 2 MiB" :
+            named ? "source exceeds 2 MiB" : "source exceeds 64 KiB");
         return;
     }
     output->stage = DVM_COMPILE_RESOURCE;

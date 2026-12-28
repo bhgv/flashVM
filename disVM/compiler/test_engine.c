@@ -1,6 +1,7 @@
 /* Exercise the public VM-independent service, ownership and recovery contract. */
 #include "compiler_engine.h"
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 
@@ -34,6 +35,58 @@ static int frame_actions(void)
     ok = output.stage == DVM_COMPILE_BACKEND && failed_cleanly(&output);
 #endif
     dvm_compile_dispose(&output);
+    return ok;
+}
+
+
+/* EN: Resolve one borrowed package dependency to exercise the discovery loader.
+ * RU: Найти одну заимствованную зависимость для проверки загрузки пакета. */
+static int find_large_dependency(void *user, const char *entry, const char *name, DvmAs3Input *source)
+{
+    (void)entry;
+    if (strcmp(name, "demo.answer"))
+    {
+        return 0;
+    }
+    *source = *(const DvmAs3Input *)user;
+    return 1;
+}
+
+
+/* EN: Compile a large entry and dependency from explicit and discovered snapshots.
+ * RU: Собрать крупный исходник и зависимость из явного снимка и через поиск пакета. */
+static int large_as3_sources(void)
+{
+    static const char entry[] = "package { import demo.answer; public class Document extends flash.display.Sprite "
+        "{ public function Document() { trace(answer()); } } }";
+    static const char dependency[] = "package demo { public function answer():Number { return 42; } }";
+    const size_t padding = 128U * 1024U;
+    unsigned char *root = malloc(padding + sizeof(entry) - 1U);
+    unsigned char *imported = malloc(padding + sizeof(dependency) - 1U);
+    int ok = root && imported;
+    if (ok)
+    {
+        memset(root, ' ', padding);
+        memset(imported, ' ', padding);
+        memcpy(root + padding, entry, sizeof(entry) - 1U);
+        memcpy(imported + padding, dependency, sizeof(dependency) - 1U);
+        DvmAs3Input files[] = {
+            {"/project/Document.as3", root, padding + sizeof(entry) - 1U},
+            {"/project/demo/answer.as3", imported, padding + sizeof(dependency) - 1U}
+        };
+        DvmCompileOutput output;
+        dvm_compile_as3_project(files, 2, 1, 0, &output);
+        ok = output.stage == DVM_COMPILE_OK && output.artifact_size > 8U;
+        dvm_compile_dispose(&output);
+        if (ok)
+        {
+            dvm_compile_as3_project_sources(files, 1, 0, 1, find_large_dependency, &files[1], &output);
+            ok = output.stage == DVM_COMPILE_OK && output.artifact_size > 8U && output.debug_size > 4U * padding;
+            dvm_compile_dispose(&output);
+        }
+    }
+    free(root);
+    free(imported);
     return ok;
 }
 
@@ -80,6 +133,11 @@ int main(int argc, char **argv)
             dvm_compile_dispose(&output);
         }
         return 0;
+    }
+    if (!large_as3_sources())
+    {
+        fputs("FAIL AS3 project input larger than 64 KiB\n", stderr);
+        return 1;
     }
     static const unsigned char scalar[] = "var x:Number = 0;\nwhile (x < 6) { x += 1; }\n"
                                           "if (x == 6) { trace(x * 7); } else { trace(0); }";
