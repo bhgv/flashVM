@@ -3,10 +3,9 @@
 [Русский](README.ru.md) · [Container and C API](../../../doc/SWF13_ZWS.md)
 
 `ZwsMovie.as` computes a sum using a typed Vector and traces the sum; the C host checks the authored
-stage dimensions. The local CMake test (with the existing ASC SDK configured)
-compiles optimized and unoptimized versions, independently wraps each ABC as
-FWS, CWS, and ZWS using Python's standard zlib and lzma, then loads each in both
-execution modes. The test compares metadata, trace, stage bounds and real
+stage dimensions. The CMake test builds optimized and unoptimized FWS movies with the native AS3
+compiler, wraps each body as CWS and ZWS using Python's standard zlib and lzma,
+then loads all three containers in both execution modes. The test compares metadata, trace, stage bounds and real
 native entries without fallback when JIT is available.
 
 From the configured VM build directory:
@@ -25,13 +24,12 @@ AS3 API: Vector, Sprite and trace. C API:
 [`fvm_swf_root`](../../../include/flashvm/swf.h#L146), [`fvm_execution_set_mode`](../../../include/flashvm/execution_mode.h#L79), [`fvm_execution_get_stats`](../../../include/flashvm/execution_mode.h#L92).
 See [loading](../../../doc/SWF_LOADING.md) and [API index](../../../doc/API_INDEX.md).
 
-To additionally verify the standalone [SWL encoder](../../../../linker/swl_encode_zws.md), build the linker and pass `--encoder /path/to/swl` to `tests/fixtures/avm2/swf13/run_zws.py` along with the same runner, ASC SDK and source. Its ZWS is tested with the other valid encodings.
+To additionally verify the standalone [SWL encoder](../../../../linker/swl_encode_zws.md), build the linker and pass `--encoder /path/to/swl` to `tests/fixtures/avm2/swf13/run_zws.py` along with the runner, `--compiler /path/to/native-as3-movie` and the source. Its ZWS is tested with the other valid encodings.
 
 ## Optional strict markerless stream test
 
 Install the native development headers and library for liblzma 5.4 or later
-only on the test host. With the existing ASC SDK configured, enable the optional
-oracle in the same build directory (CMake 3.10 syntax):
+only on the test host. Enable the optional oracle in the same build directory (CMake 3.10 syntax):
 
 ```sh
 cmake -DFVM_TEST_ZWS_MARKERLESS=ON .
@@ -44,7 +42,7 @@ is compiled as C90 and links only to liblzma; no change to the player libraries.
 It encodes the exact body of the freshly compiled movie with two different
 sets of LZMA properties, checks that strict decoding with no marker allowed
 consumes the entire stream and recovers the original bytes, then passes the
-streams to the existing VM test. For each ASC optimization setting the runner
+streams to the existing VM test. For each FIR optimization setting the runner
 reports two additional valid cases and four malformed cases and exercises
 both engines, including rollback on malformed input. With the option OFF the
 runner explicitly reports that the independent markerless cases were not run.
@@ -54,7 +52,7 @@ To verify direct ABC packaging by SWL, add `--packager /path/to/swl` to
 `run_zws.py`. It independently authors FWS, CWS and ZWS at version 13 with
 its document class, 320×240 stage and 12 fps. Its own FWS is the metadata
 reference (the valid RECT width can differ from the independent wrapper).
-Both VM modes, both ASC optimization modes, invalid input and source-only fixtures.
+The runner checks both VM modes, both compiler settings and malformed input.
 [Linker contract](../../../../linker/swl_link_abc_movie_ex.md).
 
 ## Multi-frame SWLP1

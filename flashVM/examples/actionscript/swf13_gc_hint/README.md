@@ -7,7 +7,7 @@ with different thresholds, checks a bound Function, argument arity and
 FP11.0 admission. The native part verifies actual collection versus
 no-op scheduling. See the [expected trace](GCHintMovie.trace.txt).
 
-In a build configured with the independent ASC SDK (CMake 3.10):
+From a native CMake 3.10 test build directory:
 
 ```sh
 cmake --build . --target flashvm_tests_avm2_gc_hint

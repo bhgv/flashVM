@@ -1,6 +1,6 @@
 /* Copyright (c) 2026 bhgv
- * EN: Exercise FP11.0 stream disposal in real ASC and the shared native C API.
- * RU: Проверить освобождение потока FP11.0 в реальном ASC и общем C API.
+ * EN: Exercise FP11.0 stream disposal through AVM2 and the native C API.
+ * RU: Проверить освобождение потока FP11.0 через AVM2 и нативный C API.
  */
 #include "avm2_fixture.hpp"
 #include "flashvm/avm1_data.h"

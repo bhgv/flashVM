@@ -15,9 +15,10 @@ package
         // RU: Проверить допуск, умолчания, преобразования и корни локальных значений.
         public function GCHintMovie()
         {
-            var available:Boolean = "pauseForGCIfCollectionImminent" in System;
-            if (System.hasOwnProperty("pauseForGCIfCollectionImminent") != available ||
-                System.propertyIsEnumerable("pauseForGCIfCollectionImminent"))
+            var system:* = System;
+            var available:Boolean = "pauseForGCIfCollectionImminent" in system;
+            if (system.hasOwnProperty("pauseForGCIfCollectionImminent") != available ||
+                system.propertyIsEnumerable("pauseForGCIfCollectionImminent"))
             {
                 trace("reflection error");
                 return;
@@ -27,13 +28,14 @@ package
                 trace("hidden");
                 return;
             }
-            var values:Array = ["stay", new Object(), "alive"];
-            values[1].value = 42;
-            System.pauseForGCIfCollectionImminent();
-            System.pauseForGCIfCollectionImminent(1.5);
-            System.pauseForGCIfCollectionImminent(-1);
-            System.pauseForGCIfCollectionImminent(NaN);
-            var hint:Function = System["pauseForGCIfCollectionImminent"];
+            var retained:Object = new Object();
+            var values:Array = ["stay", retained, "alive"];
+            retained.value = 42;
+            system.pauseForGCIfCollectionImminent();
+            system.pauseForGCIfCollectionImminent(1.5);
+            system.pauseForGCIfCollectionImminent(-1);
+            system.pauseForGCIfCollectionImminent(Number.NaN);
+            var hint:Function = system["pauseForGCIfCollectionImminent"];
             try
             {
                 hint(0.5, 0.5);

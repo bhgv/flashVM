@@ -16,7 +16,7 @@ package
         {
             super();
             var child:MovieClip = new MovieClip();
-            addChild(child);
+            this.addChild(child);
             child.graphics.beginFill(0xff0000);
             child.graphics.drawRect(2, 1, 2, 1);
             child.graphics.endFill();

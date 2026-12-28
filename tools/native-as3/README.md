@@ -36,3 +36,10 @@ preserving the compiled tags.
 A player build can use a previously built executable through
 `-DFVM_NATIVE_AS3_COMPILER=/absolute/path/to/native-as3-movie`. For a Linux
 cross-build, run the movie compiler on the build host.
+
+## Run a source fixture
+
+`run_trace.py` builds an AS3 movie with and without FIR optimization, then
+passes it and the adjacent `.trace.txt` to an AVM2 test executable. The
+test executable verifies the interpreter and JIT results. The network
+acceptance uses `--require-jit` to require reported native entries.

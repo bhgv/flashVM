@@ -5,8 +5,8 @@
 option(FVM_TEST_ZWS_MARKERLESS "Test independently encoded markerless ZWS" OFF)
 
 if(FVM_TEST_ZWS_MARKERLESS)
-    if(NOT FVM_BUILD_TESTS OR NOT FVM_RUFFLE_ASC_ROOT OR CMAKE_CROSSCOMPILING)
-        message(FATAL_ERROR "Markerless ZWS test needs native tests and FVM_RUFFLE_ASC_ROOT")
+    if(NOT FVM_BUILD_TESTS OR NOT FVM_TEST_NATIVE_AS3)
+        message(FATAL_ERROR "Markerless ZWS needs native tests and the build-host AS3 compiler")
     endif()
     find_package(LibLZMA 5.4 REQUIRED)
     add_executable(fvm_test_zws_markerless

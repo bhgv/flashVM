@@ -12,16 +12,15 @@ new survivor. `observe` records direct removal order.
 
 ## Build and run
 
-Configure a native test build with the existing pinned ASC SDK, then from the
-build directory:
+From a native CMake test build directory:
 
 ```sh
 cmake --build . --target flashvm_tests_avm2_remove_children
 ctest -V -R '^flashvm_tests_avm2_remove_children$'
 ```
 
-The independent compiler generates optimized and unoptimized ABC in temporary
-directories. The native harness wraps the same ABC in SWF12 and SWF13 and
+The native AS3 compiler generates optimized and unoptimized movies in temporary
+directories. The harness checks each movie at SWF12 and SWF13 and
 exercises all seven API selections, the two engine modes, and explicit GC.
 Only AUTO/FP11.0 with SWF13 should produce the [full expected trace](RemoveChildrenMovie.trace.txt);
 other combinations should report `hidden`. A supported JIT must report native

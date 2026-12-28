@@ -1,6 +1,6 @@
 /* Copyright (c) 2026 bhgv
- * EN: Real ASC display-range fixture across SWF12/13 and seven API profiles.
- * RU: Фикстура диапазонов ASC для SWF12/13 и семи профилей API.
+ * EN: Run the display-range fixture across SWF12/13 and seven API profiles.
+ * RU: Проверить диапазоны списка в SWF12/13 и семи профилях API.
  */
 #include "avm2_fixture.hpp"
 #include "flashvm/avm2_api_profile.h"

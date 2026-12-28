@@ -1,6 +1,6 @@
 /* Copyright (c) 2026 bhgv
- * EN: Real ASC GC scheduling hint across SWF12/13 and seven API profiles.
- * RU: Подсказка GC ASC для SWF12/13 и семи профилей API.
+ * EN: Check the GC scheduling hint across SWF12/13 and seven API profiles.
+ * RU: Проверить подсказку GC для SWF12/13 и семи профилей API.
  */
 #include "avm2_fixture.hpp"
 #include "flashvm/avm2_api_profile.h"

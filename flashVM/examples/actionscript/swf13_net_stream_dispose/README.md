@@ -16,7 +16,7 @@ synthetic pixel at each `paint` trace, without downloading media.
 
 The [expected trace](NetStreamDisposeMovie.trace.txt) describes the visible
 FP11.0 case. Older profiles print only `hidden`. Compile the document with
-the independent ASC runner; do not check generated SWF or ABC into Git.
+the native AS3 runner; do not check generated SWF or ABC into Git.
 
 From the repository root (CMake 3.10 compatible):
 
@@ -24,12 +24,11 @@ From the repository root (CMake 3.10 compatible):
 mkdir -p build-net-dispose
 cd build-net-dispose
 cmake ../flashVM -DFVM_DEFS_FILE="$PWD/../flashVM/cmake/profiles/minimal-jit.defs" \
-  -DFVM_ENABLE_STYXRPC=OFF -DFVM_BUILD_TESTS=ON \
-  -DFVM_RUFFLE_ASC_ROOT=/path/to/ruffle
+  -DFVM_ENABLE_STYXRPC=OFF -DFVM_BUILD_TESTS=ON
 cmake --build . --target flashvm_tests_avm2_net_stream_dispose
 ctest -V -R '^flashvm_tests_avm2_net_stream_dispose$'
 ```
 
 The test drives the normal interpreter and actual native JIT in SWF12/13
-under seven profile choices. It requires the ASC toolchain; a skipped test
+under seven profile choices. A skipped test
 does not count as a pass. No graphical display or decoder is required.

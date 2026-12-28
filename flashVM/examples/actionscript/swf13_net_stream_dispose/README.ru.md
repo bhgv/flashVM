@@ -16,7 +16,7 @@
 
 [Ожидаемый trace](NetStreamDisposeMovie.trace.txt) описывает FP11.0.
 Старые профили выводят только `hidden`. Компиляция документа — независимым
-раннером ASC; сгенерированные SWF и ABC не добавляются в Git.
+раннером нативного AS3; сгенерированные SWF и ABC не добавляются в Git.
 
 Из корня репозитория (совместимо с CMake 3.10):
 
@@ -24,12 +24,11 @@
 mkdir -p build-net-dispose
 cd build-net-dispose
 cmake ../flashVM -DFVM_DEFS_FILE="$PWD/../flashVM/cmake/profiles/minimal-jit.defs" \
-  -DFVM_ENABLE_STYXRPC=OFF -DFVM_BUILD_TESTS=ON \
-  -DFVM_RUFFLE_ASC_ROOT=/path/to/ruffle
+  -DFVM_ENABLE_STYXRPC=OFF -DFVM_BUILD_TESTS=ON
 cmake --build . --target flashvm_tests_avm2_net_stream_dispose
 ctest -V -R '^flashvm_tests_avm2_net_stream_dispose$'
 ```
 
 Тест запускает интерпретатор и реальный нативный JIT в SWF12/13 при семи
-профилях. Нужен ASC; пропуск теста не считается успехом. Графический
+профилях. Пропуск теста не считается успехом. Графический
 дисплей и декодер не требуются.

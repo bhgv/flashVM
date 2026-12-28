@@ -13,29 +13,22 @@ using only public C90 declarations. It uses no GUI or binary asset in Git.
 
 Configure the existing rasterized player-jit profile with CMake 3.10.
 Build the target `flashvm_examples_embedding_movie_raster_poll_main`.
-The ASC imports and pinned compiler are described in the
-[ShaderJob tutorial](../../actionscript/swf10_shader_job/README.md). From
-the repository root, run:
+From the FlashVM build directory, run the source test in CTest.
 
 ```sh
-python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py \
-    --runner build/flashvm_examples_embedding_movie_raster_poll_main \
-    --ruffle /path/to/ruffle --swf-version 10 \
-    flashVM/examples/embedding/movie_raster_poll/RasterShaderPollMovie.as
+ctest -V -R '^flashvm_examples_embedding_movie_raster_poll_main$'
 ```
 
-The runner compiles the original AS3 twice (optimized/unoptimized) to
-temporary SWF files and passes each path to the C executable. You can also
-invoke the executable directly with a separately built movie path. The
-example asserts its own pixel/callback oracle rather than the standard
-trace file; the latter is available for separate timeline verification.
+The test builds the AS3 source with and without FIR optimization and uses
+the C runner to verify pixels and callback boundaries in both execution
+modes. To run it manually from the repository root:
 
-For CTest, configure with `-DFVM_RUFFLE_ASC_ROOT=/path/to/ruffle`
-and run `ctest -R '^flashvm_examples_embedding_movie_raster_poll_main$' -V`
-from the build directory. This uses exactly the source runner above.
-If ASC is not configured, the no-argument test reports an explicit skip
-(exit 77), not a success or a missing-file failure. A configured but
-invalid ASC or failed compile/render remains a test failure.
+```sh
+python3 tools/native-as3/run_trace.py \
+    --compiler build/frontend/native-as3/native-as3-movie \
+    --runner build/flashvm_examples_embedding_movie_raster_poll_main --swf-version 10 \
+    flashVM/examples/embedding/movie_raster_poll/RasterShaderPollMovie.as
+```
 
 See also the [work-aware C API](../../../doc/FVM_MOVIE_RASTER_DRAW_SHADER_WORK_POLL.md). It adds
 independent preparation and work-aware sample callbacks without changing the

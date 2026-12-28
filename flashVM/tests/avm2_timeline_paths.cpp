@@ -1,6 +1,6 @@
 /* Copyright (c) 2026 bhgv
- * EN: Real ASC play flag and cubic paths across SWF12/13 and seven API profiles.
- * RU: Флаг клипа и кубические контуры ASC для SWF12/13 и семи профилей API.
+ * EN: Check the play flag and cubic paths across SWF12/13 and seven API profiles.
+ * RU: Проверить флаг клипа и кубические контуры для SWF12/13 и семи профилей API.
  */
 #include "avm2_fixture.hpp"
 #include "flashvm/avm2_api_profile.h"

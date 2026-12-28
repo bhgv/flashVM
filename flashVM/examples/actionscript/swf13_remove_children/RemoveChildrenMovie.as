@@ -21,40 +21,41 @@ package
         // RU: Проверить видимость профиля, умолчания, ошибки, связь метода и события.
         public function RemoveChildrenMovie()
         {
-            group = new Sprite();
-            if (!("removeChildren" in group))
+            var selected:Sprite = new Sprite();
+            this.group = selected;
+            if (!("removeChildren" in selected))
             {
                 trace("hidden");
                 return;
             }
             trace("visible");
-            addChild(group);
-            make(group, "left");
-            make(group, "inner1");
-            make(group, "inner2");
-            make(group, "right");
-            group.removeChildren(1, 2);
-            trace("inclusive " + names(group));
+            this.addChild(selected);
+            this.make(selected, "left");
+            this.make(selected, "inner1");
+            this.make(selected, "inner2");
+            this.make(selected, "right");
+            selected.removeChildren(1, 2);
+            trace("inclusive " + this.names(selected));
             try
             {
-                group.removeChildren(0, 2);
+                selected.removeChildren(0, 2);
             }
             catch (e:RangeError)
             {
-                trace("range " + e.errorID + " " + names(group));
+                trace("range " + e.errorID + " " + this.names(selected));
             }
-            group.removeChildren(50);
-            group.removeChildren(-1);
-            trace("tail outside " + names(group));
-            var bound:Function = group["removeChildren"];
+            selected.removeChildren(50);
+            selected.removeChildren(-1);
+            trace("tail outside " + this.names(selected));
+            var bound:Function = selected["removeChildren"];
             bound(1);
-            trace("bound " + names(group));
-            group.removeChildren();
-            group.removeChildren();
-            trace("empty " + group.numChildren);
+            trace("bound " + this.names(selected));
+            selected.removeChildren();
+            selected.removeChildren();
+            trace("empty " + selected.numChildren);
             try
             {
-                group.removeChildren(0, 0);
+                selected.removeChildren(0, 0);
             }
             catch (empty:RangeError)
             {
@@ -69,21 +70,23 @@ package
             {
                 trace("loader " + owned.errorID);
             }
-            other = new Sprite();
-            addChild(other);
-            var first:Sprite = make(group, "first");
-            var second:Sprite = make(group, "second");
-            moving = make(group, "moved");
-            var last:Sprite = make(group, "last");
-            first.addEventListener(Event.REMOVED, observe);
-            second.addEventListener(Event.REMOVED, observe);
-            moving.addEventListener(Event.REMOVED, observe);
-            last.addEventListener(Event.REMOVED, observe);
-            first.addEventListener(Event.REMOVED, mutate);
-            group.removeChildren();
-            trace("events " + events);
-            trace("survives " + names(group) + " moved detached " + (moving.parent == null));
-            trace("destination " + other.numChildren);
+            var destination:Sprite = new Sprite();
+            this.other = destination;
+            this.addChild(destination);
+            var first:Sprite = this.make(selected, "first");
+            var second:Sprite = this.make(selected, "second");
+            var moved:Sprite = this.make(selected, "moved");
+            this.moving = moved;
+            var last:Sprite = this.make(selected, "last");
+            first.addEventListener(Event.REMOVED, this.observe);
+            second.addEventListener(Event.REMOVED, this.observe);
+            moved.addEventListener(Event.REMOVED, this.observe);
+            last.addEventListener(Event.REMOVED, this.observe);
+            first.addEventListener(Event.REMOVED, this.mutate);
+            selected.removeChildren();
+            trace("events " + this.events);
+            trace("survives " + this.names(selected) + " moved detached " + (moved.parent == null));
+            trace("destination " + destination.numChildren);
         }
 
 
@@ -103,7 +106,8 @@ package
         private function names(owner:Sprite):String
         {
             var result:String = "";
-            for (var i:int = 0; i < owner.numChildren; i++)
+            var i:int = 0;
+            for (i = 0; i < owner.numChildren; i++)
             {
                 if (i != 0)
                 {
@@ -119,11 +123,13 @@ package
         // RU: Добавить прямую цель event в последовательность событий удаления.
         private function observe(event:Event):void
         {
-            if (events != "")
+            var log:String = this.events;
+            if (log != "")
             {
-                events += ",";
+                log += ",";
             }
-            events += DisplayObject(event.target).name;
+            var child:DisplayObject = event.target as DisplayObject;
+            this.events = log + child.name;
         }
 
 
@@ -135,8 +141,10 @@ package
         {
             var child:Sprite = new Sprite();
             child.name = "survivor";
-            group.addChildAt(child, 0);
-            other.addChild(moving);
+            var source:Sprite = this.group;
+            var destination:Sprite = this.other;
+            source.addChildAt(child, 0);
+            destination.addChild(this.moving);
         }
     }
 }

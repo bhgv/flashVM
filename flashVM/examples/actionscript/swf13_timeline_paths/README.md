@@ -9,7 +9,7 @@ invalid inputs without a partial append, retains the live vectors, and
 draws the closed path with existing Graphics support. The shape tests use
 points inside and outside the fill; see [expected trace](TimelinePathMovie.trace.txt).
 
-With independent ASC configured, from the CMake build directory:
+From a native CMake test build directory:
 
 ```sh
 cmake --build . --target flashvm_tests_avm2_timeline_paths

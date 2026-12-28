@@ -22,10 +22,12 @@ package
         public function NetStreamDisposeMovie()
         {
             super();
-            stop();
-            connection = new NetConnection();
+            this.stop();
+            var connection:NetConnection = new NetConnection();
+            this.connection = connection;
             connection.connect(null);
-            stream = new NetStream(connection);
+            var stream:NetStream = new NetStream(connection);
+            this.stream = stream;
             var available:Boolean = "dispose" in stream;
             if (stream.hasOwnProperty("dispose") != available || stream.propertyIsEnumerable("dispose"))
             {
@@ -37,10 +39,12 @@ package
                 trace("hidden");
                 return;
             }
-            first = new Video(16, 16);
-            second = new Video(16, 16);
-            addChild(first);
-            addChild(second);
+            var first:Video = new Video(16, 16);
+            this.first = first;
+            var second:Video = new Video(16, 16);
+            this.second = second;
+            this.addChild(first);
+            this.addChild(second);
             first.attachNetStream(stream);
             second.attachNetStream(stream);
 

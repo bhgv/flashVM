@@ -6,7 +6,7 @@ package
 {
     import flash.display.MovieClip;
     import flash.display.Sprite;
-    import flash.utils.getDefinitionByName;
+    import flash.system.ApplicationDomain;
 
     public final class TimelinePathMovie extends Sprite
     {
@@ -19,7 +19,7 @@ package
             var parentClip:MovieClip = new MovieClip();
             var clip:MovieClip = new MovieClip();
             parentClip.addChild(clip);
-            addChild(parentClip);
+            this.addChild(parentClip);
             var visible:Boolean = "isPlaying" in clip;
             if (clip.hasOwnProperty("isPlaying") != visible ||
                 clip.propertyIsEnumerable("isPlaying") || ("isPlaying" in new Sprite()))
@@ -27,22 +27,24 @@ package
                 trace("play reflection error");
                 return;
             }
+            var oldPathClass:Class = null;
+            var oldCommands:Class = null;
+            var oldPath:Object = null;
             if (!visible)
             {
                 // EN: The older vector class may exist, but its new member must not.
                 // RU: Старый класс векторов может существовать, но без нового метода.
-                var oldPathClass:Class;
                 try
                 {
-                    oldPathClass = getDefinitionByName("flash.display.GraphicsPath") as Class;
+                    oldPathClass = this.definition("flash.display.GraphicsPath") as Class;
                 }
                 catch (missing:ReferenceError)
                 {
                 }
                 if (oldPathClass != null)
                 {
-                    var oldPath:Object = new oldPathClass();
-                    var oldCommands:Class = getDefinitionByName("flash.display.GraphicsPathCommand") as Class;
+                    oldPath = new oldPathClass();
+                    oldCommands = this.definition("flash.display.GraphicsPathCommand") as Class;
                     if ("cubicCurveTo" in oldPath || oldPath.hasOwnProperty("cubicCurveTo") ||
                         "CUBIC_CURVE_TO" in oldCommands || oldCommands.hasOwnProperty("CUBIC_CURVE_TO"))
                     {
@@ -62,9 +64,9 @@ package
             trace(clip["isPlaying"]);
             clip.gotoAndPlay(1);
             trace(clip["isPlaying"]);
+            var dynamicClip:Object = clip;
             try
             {
-                var dynamicClip:Object = clip;
                 dynamicClip["isPlaying"] = false;
             }
             catch (readonly:ReferenceError)
@@ -72,7 +74,16 @@ package
                 trace("readonly");
             }
             trace(clip["isPlaying"]);
-            testPath();
+            this.testPath();
+        }
+
+
+        // EN: Resolve an exact name in the movie's application domain.
+        // RU: Разрешить точное имя в домене приложения ролика.
+        private function definition(name:String):Object
+        {
+            var domain:ApplicationDomain = ApplicationDomain.currentDomain;
+            return domain.getDefinition(name);
         }
 
 
@@ -80,8 +91,8 @@ package
         // RU: Дописать на месте, атомарно отклонить неверные команды и нарисовать.
         private function testPath():void
         {
-            var pathClass:Class = getDefinitionByName("flash.display.GraphicsPath") as Class;
-            var commandClass:Class = getDefinitionByName("flash.display.GraphicsPathCommand") as Class;
+            var pathClass:Class = this.definition("flash.display.GraphicsPath") as Class;
+            var commandClass:Class = this.definition("flash.display.GraphicsPathCommand") as Class;
             var path:Object = new pathClass();
             if (!("cubicCurveTo" in path) || !path.hasOwnProperty("cubicCurveTo") ||
                 path.propertyIsEnumerable("cubicCurveTo") ||
@@ -106,7 +117,7 @@ package
             }
             try
             {
-                cubic(10, NaN, 90, 90, 90, 10);
+                cubic(10, Number.NaN, 90, 90, 90, 10);
             }
             catch (bad:ArgumentError)
             {
@@ -119,7 +130,7 @@ package
                 commands.length + " " + data.length);
             trace((commands === path.commands) + " " + (data === path.data));
             var canvas:Sprite = new Sprite();
-            addChild(canvas);
+            this.addChild(canvas);
             canvas.graphics.beginFill(0x5080C0);
             canvas.graphics.drawPath(path.commands, path.data);
             canvas.graphics.endFill();

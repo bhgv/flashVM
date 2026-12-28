@@ -5,10 +5,11 @@ import struct
 import subprocess
 
 
-def stage(movie, width, height):
-    """Replace the FWS stage rectangle. / Заменить прямоугольник сцены FWS."""
-    if len(movie) < 14 or movie[:4] != b"FWS\x09" or int.from_bytes(movie[4:8], "little") != len(movie):
-        raise ValueError("expected an uncompressed SWF 9 movie")
+def stage(movie, width, height, fps=None):
+    """Set the FWS rectangle and optional frame rate. / Задать прямоугольник и частоту FWS."""
+    if (len(movie) < 14 or movie[:3] != b"FWS" or not 9 <= movie[3] <= 17 or
+            int.from_bytes(movie[4:8], "little") != len(movie)):
+        raise ValueError("expected an uncompressed AS3 movie")
     xmax, ymax = width * 20, height * 20
     bits = max(xmax, ymax).bit_length() + 1
     if width <= 0 or height <= 0 or bits > 31:
@@ -20,8 +21,24 @@ def stage(movie, width, height):
     count = 5 + bits * 4
     padding = (-count) % 8
     rect = (value << padding).to_bytes((count + padding) // 8, "big")
-    body = rect + movie[8 + old_rect_bytes:]
+    header = 8 + old_rect_bytes
+    if header + 4 > len(movie):
+        raise ValueError("truncated SWF frame header")
+    if fps is not None:
+        if not 1 <= fps <= 255:
+            raise ValueError("invalid SWF frame rate")
+        body = rect + struct.pack("<H", fps << 8) + movie[header + 2:]
+    else:
+        body = rect + movie[header:]
     return movie[:4] + struct.pack("<I", 8 + len(body)) + body
+
+
+def build(compiler, output, source, version, optimize, dependencies=()):
+    """Compile source and dependencies to output. / Собрать исходник с зависимостями в output."""
+    command = [compiler.resolve(), "--swf-version", str(version)]
+    if not optimize:
+        command.append("--no-optimize")
+    subprocess.run(command + [output, source, *dependencies], check=True)
 
 
 def compile_movie(compiler, work, name, source, dependencies, width, height):

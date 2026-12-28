@@ -1,6 +1,6 @@
 /* Copyright (c) 2026 bhgv
- * EN: Real ASC document in three SWF encodings, malformed load rollback.
- * RU: Реальный документ ASC в трёх кодировках SWF, откат неверной загрузки.
+ * EN: Source-built document in three SWF encodings, malformed load rollback.
+ * RU: Документ из исходника в трёх кодировках SWF, откат неверной загрузки.
  */
 #include "avm2_fixture.hpp"
 #include "flashvm/execution_mode.h"

@@ -12,8 +12,8 @@ import sys
 import tempfile
 import zlib
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "swf10"))
-from run_asc_trace import build_imports, movie, asc_timeout
+sys.path.insert(0, str(Path(__file__).resolve().parents[5] / "tools" / "native-as3"))
+from movie import build, stage
 
 
 def zws(fws, dictionary=65536, lc=3, lp=0, pb=2):
@@ -57,6 +57,31 @@ def replace(data, offset, value):
     return data[:offset] + value + data[offset + len(value):]
 
 
+def single_abc(fws):
+    """Extract the sole ABC block for direct packaging. / Извлечь единственный блок ABC для упаковки."""
+    cursor = 12 + (5 + 4 * (fws[8] >> 3) + 7) // 8
+    abc = None
+    while cursor + 2 <= len(fws):
+        header, = struct.unpack_from("<H", fws, cursor)
+        cursor += 2
+        code, size = header >> 6, header & 63
+        if size == 63:
+            size, = struct.unpack_from("<I", fws, cursor)
+            cursor += 4
+        end = cursor + size
+        if end > len(fws):
+            raise ValueError("truncated SWF tag")
+        if code == 82:
+            name_end = fws.find(b"\0", cursor + 4, end)
+            if abc is not None or not cursor + 4 <= name_end < end - 1:
+                raise ValueError("expected one complete DoABC block")
+            abc = fws[name_end + 1:end]
+        cursor = end
+        if code == 0:
+            break
+    if not abc:
+        raise ValueError("missing DoABC block")
+    return abc
 
 
 def verify_packager(tool, runner, abc, document, directory, scene=None):
@@ -118,7 +143,7 @@ def main():
     """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--runner", type=Path, required=True)
-    parser.add_argument("--ruffle", type=Path, required=True)
+    parser.add_argument("--compiler", type=Path, required=True)
     parser.add_argument("--encoder", type=Path, help="Optional SWL ZWS writer to verify")
     parser.add_argument("--packager", type=Path, help="Optional SWL explicit-version ABC packager")
     parser.add_argument("--scene-packager", type=Path, help="Two-frame SWLP1 plan (requires --packager)")
@@ -130,17 +155,10 @@ def main():
         parser.error("--scene-packager requires --packager")
     with tempfile.TemporaryDirectory(prefix="flashvm-zws-") as work:
         directory = Path(work)
-        jar, imports = build_imports(args.ruffle, directory)
         for optimized in (False, True):
-            local = directory / args.source.name
-            local.write_bytes(args.source.read_bytes())
-            cmd = ["java", "-cp", jar, "macromedia.asc.embedding.Main",
-                   "-AS3", "-md", "-import", imports]
-            if optimized:
-                cmd.append("-optimize")
-            subprocess.run(cmd + [local.name], cwd=directory, check=True,
-                           timeout=asc_timeout(45))
-            fws = movie(local.with_suffix(".abc").read_bytes(), local.stem, 13)
+            compiled = directory / "compiled.swf"
+            build(args.compiler, compiled, args.source, 13, optimized)
+            fws = stage(compiled.read_bytes(), 320, 240, 12)
             cws = b"C" + fws[1:8] + zlib.compress(fws[8:])
             compressed = zws(fws)
             # EN: Alter every boundary before a valid movie is loaded again.
@@ -199,11 +217,13 @@ def main():
             future.write_bytes(replace(compressed, 3, b"\x12"))
             subprocess.run([str(args.runner), str(len(valid)), str(len(invalid))] +
                            paths + [str(huge), str(future)], check=True, timeout=90)
-            print("PASS independent SWF13 ZWS ASC optimize=%s" % optimized, flush=True)
+            print("PASS independent SWF13 ZWS native AS3 optimize=%s" % optimized, flush=True)
             if args.packager:
-                verify_packager(args.packager, args.runner, local.with_suffix(".abc"), local.stem, directory)
+                abc = directory / "compiled.abc"
+                abc.write_bytes(single_abc(fws))
+                verify_packager(args.packager, args.runner, abc, args.source.stem, directory)
                 if args.scene_packager:
-                    verify_packager(args.packager, args.runner, local.with_suffix(".abc"), local.stem,
+                    verify_packager(args.packager, args.runner, abc, args.source.stem,
                                     directory, args.scene_packager)
 
 

@@ -10,7 +10,7 @@
 Graphics. Проверяются точки внутри и снаружи заливки; см.
 [ожидаемый trace](TimelinePathMovie.trace.txt).
 
-При настроенном независимом ASC из каталога сборки CMake:
+Из каталога нативной сборки тестов CMake:
 
 ```sh
 cmake --build . --target flashvm_tests_avm2_timeline_paths

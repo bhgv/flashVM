@@ -2,10 +2,11 @@
 # EN: Register VM test/example executables with explicit SDK exclusions.
 # RU: Регистрация VM-тестов и примеров с явными исключениями для SDK.
 
-# EN: Reuse the optional, pinned ASC checkout also used by the desktop chooser.
-# RU: Использовать необязательную закреплённую копию ASC, как и SWF-диалог.
+# EN: Optional pinned ASC checkout for the remaining legacy source fixtures.
+# RU: Необязательная закреплённая копия ASC для оставшихся старых исходных тестов.
 set(FVM_RUFFLE_ASC_ROOT "" CACHE PATH "Existing pinned ASC checkout (optional offline SDK)")
 find_program(FVM_TEST_FFMPEG ffmpeg) # EN: Fixture encoder only. RU: Только кодировщик теста.
+include(cmake/tests/NativeAs3.cmake)
 include(cmake/tests/ZwsMarkerless.cmake)
 
 # EN: Register one source as a linked program, excluding unavailable SDK profiles.
@@ -86,17 +87,8 @@ function(fvm_add_program source)
         if(target STREQUAL "flashvm_examples_player_muted_stream_main")
             add_test(NAME ${target} COMMAND ${target}
                 ${FVM_PLAYER_FIXTURES}/muted_stream/muted-stream.swf)
-        elseif(target STREQUAL "flashvm_examples_embedding_movie_raster_poll_main" AND
-               FVM_RUFFLE_ASC_ROOT AND NOT CMAKE_CROSSCOMPILING)
-            # EN: Compile the movie twice in temporary directories, using the existing source runner.
-            # RU: Собрать фильм дважды во временных каталогах существующим раннером исходников.
-            find_package(PythonInterp 3 REQUIRED)
-            add_test(NAME ${target}
-                COMMAND "${PYTHON_EXECUTABLE}"
-                    "${PROJECT_SOURCE_DIR}/tests/fixtures/avm2/swf10/run_asc_trace.py"
-                    --runner "$<TARGET_FILE:${target}>"
-                    --ruffle "${FVM_RUFFLE_ASC_ROOT}" --swf-version 10
-                    "${PROJECT_SOURCE_DIR}/examples/embedding/movie_raster_poll/RasterShaderPollMovie.as")
+        elseif(FVM_TEST_NATIVE_AS3 AND DEFINED fvm_as3_source_${target})
+            fvm_add_native_as3_test(${target} "${fvm_as3_source_${target}}")
         elseif(target STREQUAL "flashvm_tests_avm2_output_progress" AND FVM_RUFFLE_ASC_ROOT AND
                FVM_ENABLE_OS_PORTS AND NOT CMAKE_CROSSCOMPILING)
             find_package(PythonInterp 3 REQUIRED)
@@ -109,11 +101,7 @@ function(fvm_add_program source)
         elseif((target STREQUAL "flashvm_tests_avm2_stage3d" OR
                 target STREQUAL "flashvm_tests_avm2_stage3d_draw" OR
                 target STREQUAL "flashvm_tests_avm2_stage3d_multisample" OR
-                target STREQUAL "flashvm_tests_avm2_stage3d_atf" OR
-                target STREQUAL "flashvm_tests_avm2_remove_children" OR
-                target STREQUAL "flashvm_tests_avm2_net_stream_dispose" OR
-                target STREQUAL "flashvm_tests_avm2_gc_hint" OR
-                target STREQUAL "flashvm_tests_avm2_timeline_paths") AND
+                target STREQUAL "flashvm_tests_avm2_stage3d_atf") AND
                FVM_RUFFLE_ASC_ROOT AND NOT CMAKE_CROSSCOMPILING)
             find_package(PythonInterp 3 REQUIRED)
             if(target STREQUAL "flashvm_tests_avm2_stage3d")
@@ -122,16 +110,8 @@ function(fvm_add_program source)
                 set(asc_document "swf13_stage3d_draw/Stage3DDrawMovie.as")
             elseif(target STREQUAL "flashvm_tests_avm2_stage3d_atf")
                 set(asc_document "swf13_stage3d_atf/Stage3DAtfMovie.as")
-            elseif(target STREQUAL "flashvm_tests_avm2_stage3d_multisample")
-                set(asc_document "swf13_stage3d_multisample/Stage3DMultisampleMovie.as")
-            elseif(target STREQUAL "flashvm_tests_avm2_remove_children")
-                set(asc_document "swf13_remove_children/RemoveChildrenMovie.as")
-            elseif(target STREQUAL "flashvm_tests_avm2_net_stream_dispose")
-                set(asc_document "swf13_net_stream_dispose/NetStreamDisposeMovie.as")
-            elseif(target STREQUAL "flashvm_tests_avm2_gc_hint")
-                set(asc_document "swf13_gc_hint/GCHintMovie.as")
             else()
-                set(asc_document "swf13_timeline_paths/TimelinePathMovie.as")
+                set(asc_document "swf13_stage3d_multisample/Stage3DMultisampleMovie.as")
             endif()
             add_test(NAME ${target}
                 COMMAND "${PYTHON_EXECUTABLE}"
@@ -139,18 +119,6 @@ function(fvm_add_program source)
                     --runner "$<TARGET_FILE:${target}>" --ruffle "${FVM_RUFFLE_ASC_ROOT}"
                     --swf-version 13
                     "${PROJECT_SOURCE_DIR}/examples/actionscript/${asc_document}")
-        elseif(target STREQUAL "flashvm_tests_avm2_zws" AND FVM_RUFFLE_ASC_ROOT AND NOT CMAKE_CROSSCOMPILING)
-            find_package(PythonInterp 3 REQUIRED)
-            if(TARGET fvm_test_zws_markerless)
-                add_dependencies(${target} fvm_test_zws_markerless)
-            endif()
-            add_test(NAME ${target}
-                COMMAND "${PYTHON_EXECUTABLE}"
-                    "${PROJECT_SOURCE_DIR}/tests/fixtures/avm2/swf13/run_zws.py"
-                    --runner "$<TARGET_FILE:${target}>"
-                    --ruffle "${FVM_RUFFLE_ASC_ROOT}"
-                    ${FVM_ZWS_MARKERLESS_ARGS}
-                    "${PROJECT_SOURCE_DIR}/examples/actionscript/swf13_zws/ZwsMovie.as")
         elseif(target STREQUAL "flashvm_tests_flv_avc_playback" AND
                FVM_TEST_FFMPEG AND NOT CMAKE_CROSSCOMPILING)
             find_package(PythonInterp 3 REQUIRED)

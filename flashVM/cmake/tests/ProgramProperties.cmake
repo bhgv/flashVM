@@ -2,7 +2,11 @@
 # EN: Per-program CTest timeout and explicit skip contracts. Included inside fvm_add_program.
 # RU: Временные лимиты и явные пропуски CTest. Включается внутри fvm_add_program.
 
-set_tests_properties(${target} PROPERTIES TIMEOUT 30)
+if(FVM_TEST_NATIVE_AS3 AND DEFINED fvm_as3_source_${target})
+    set_tests_properties(${target} PROPERTIES TIMEOUT 300)
+else()
+    set_tests_properties(${target} PROPERTIES TIMEOUT 30)
+endif()
 if(target STREQUAL "flashvm_tests_avm2_bitmaps" OR
       target STREQUAL "flashvm_tests_avm2_timers" OR
       target STREQUAL "flashvm_tests_avm2_text" OR
@@ -73,16 +77,10 @@ if(target STREQUAL "flashvm_tests_avm2_bitmaps" OR
     # Missing source-built movies, host capabilities or JIT backends skip explicitly.
     set_tests_properties(${target} PROPERTIES SKIP_RETURN_CODE 77)
 endif()
-if((target STREQUAL "flashvm_examples_embedding_movie_raster_poll_main" OR
-    target STREQUAL "flashvm_tests_avm2_output_progress" OR
-    target STREQUAL "flashvm_tests_avm2_zws" OR
-    target STREQUAL "flashvm_tests_avm2_remove_children" OR
+if((target STREQUAL "flashvm_tests_avm2_output_progress" OR
     target STREQUAL "flashvm_tests_avm2_stage3d" OR
     target STREQUAL "flashvm_tests_avm2_stage3d_draw" OR
     target STREQUAL "flashvm_tests_avm2_stage3d_multisample" OR
-    target STREQUAL "flashvm_tests_avm2_net_stream_dispose" OR
-    target STREQUAL "flashvm_tests_avm2_gc_hint" OR
-    target STREQUAL "flashvm_tests_avm2_timeline_paths" OR
     target STREQUAL "flashvm_tests_avm2_cursor" OR
       target STREQUAL "flashvm_tests_avm2_microphone_enhanced" OR
       target STREQUAL "flashvm_tests_avm2_stage_video_objects" OR

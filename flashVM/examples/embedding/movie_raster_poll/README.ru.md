@@ -13,30 +13,22 @@
 
 Сконфигурируйте существующий профиль player-jit с растеризацией посредством
 CMake 3.10. Соберите цель `flashvm_examples_embedding_movie_raster_poll_main`.
-Импорты ASC и закреплённый компилятор описаны в
-[туториале ShaderJob](../../actionscript/swf10_shader_job/README.ru.md).
-Из корня репозитория запустите:
+Из каталога сборки FlashVM запустите проверку исходника через CTest.
 
 ```sh
-python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py \
-    --runner build/flashvm_examples_embedding_movie_raster_poll_main \
-    --ruffle /path/to/ruffle --swf-version 10 \
-    flashVM/examples/embedding/movie_raster_poll/RasterShaderPollMovie.as
+ctest -V -R '^flashvm_examples_embedding_movie_raster_poll_main$'
 ```
 
-Раннер компилирует оригинальный AS3 дважды (с оптимизацией и без неё) во
-временные SWF, передаёт пути программе C. Можно вызвать программу напрямую
-с путём отдельно собранного фильма. Пример проверяет свой эталон пикселей
-и вызовов callback, а не стандартный файл трассы; последний доступен для
-отдельной проверки обычным раннером шкалы.
+Тест собирает исходник AS3 с оптимизацией FIR и без неё. Раннер на C
+проверяет пиксели и границы обратных вызовов в обоих режимах исполнения.
+Для ручного запуска из корня репозитория:
 
-Для CTest укажите при конфигурировании
-`-DFVM_RUFFLE_ASC_ROOT=/path/to/ruffle` и запустите в каталоге сборки
-`ctest -R '^flashvm_examples_embedding_movie_raster_poll_main$' -V`.
-Используется тот же раннер исходников. Если ASC не настроен, тест без
-аргументов явно пропускается (код 77), а не выдаёт успех или ошибку
-отсутствия файла. Неверно настроенный ASC, ошибка компиляции или вывода
-остаются ошибками теста.
+```sh
+python3 tools/native-as3/run_trace.py \
+    --compiler build/frontend/native-as3/native-as3-movie \
+    --runner build/flashvm_examples_embedding_movie_raster_poll_main --swf-version 10 \
+    flashVM/examples/embedding/movie_raster_poll/RasterShaderPollMovie.as
+```
 
 См. также [C API с учётом работы](../../../doc/FVM_MOVIE_RASTER_DRAW_SHADER_WORK_POLL.ru.md).
 Он добавляет независимые callbacks подготовки и учёта отсчёта, не меняя

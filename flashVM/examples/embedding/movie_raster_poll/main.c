@@ -196,8 +196,8 @@ static int draw(FVM_MovieRaster *job)
 }
 
 
-/* EN: Accept a compiled movie or the existing ASC reference runner contract.
- * RU: Принять собранный фильм либо аргументы существующего раннера ASC. */
+/* EN: Accept a compiled movie path or the source fixture runner's arguments.
+ * RU: Принять путь к собранному фильму или аргументы раннера исходного теста. */
 int main(int argc, char **argv)
 {
     const char *path = argc == 2 ? argv[1] :
@@ -207,11 +207,9 @@ int main(int argc, char **argv)
     unsigned char *bytes;
     int success = 0;
     FVM_MovieRaster *job = NULL;
-    /* EN: A source-only build without configured ASC can explicitly skip CTest.
-     * RU: Сборка только из исходников без настроенного ASC явно пропускает CTest. */
     if (argc == 1)
     {
-        puts("SKIP: build a movie with ASC or set FVM_RUFFLE_ASC_ROOT for CTest");
+        puts("SKIP: build a movie with native-as3-movie or run the source fixture through CTest");
         return 77;
     }
     if (!path)
