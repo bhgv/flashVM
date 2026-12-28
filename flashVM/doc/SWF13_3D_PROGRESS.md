@@ -4,6 +4,10 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2744 — R14/R15 · ETC2 RGB/EAC RGBA8 in ATF v3
+
+[Contract](GRAPHICS_ATF.md) · [Test](../tests/graphics_atf_etc2_fixture.inc). All five ETC2 color modes, 16 EAC modifier tables, alpha-first blocks, clipped mips and full-chain fallback after DXT/ETC1/PVRTC1. Native atomic upload, no ABI or scratch-cap change. Nine C90 tests, two ASan/UBSan (LSan disabled), six-asset example; independent Mesa llvmpipe comparison 524288 exact RGBA pixels. Versioned cubes, compressed GPU storage, async, JPEG XR/LZMA and guest version gates remain open.
+
 ## 0.2743 — R14/R15 · Extended raw ATF v2/v3 2D framing
 
 [Contract](GRAPHICS_ATF.md) · [Test](../tests/graphics_atf_extended_fixture.inc). Exact BE32 framing, three/four slots, explicit empty mip tail and native atomic DXT/ETC1/PVRTC import; three Starling samples independently probed/decoded. New guest header refused at SWF13. Nine C90 tests, example, ASan/UBSan (LSan disabled), runner C++98 syntax; SWF not executed. ETC2, versioned cubes, sparse stream and JPEG XR/LZMA open.

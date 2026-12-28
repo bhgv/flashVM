@@ -93,6 +93,16 @@ static const unsigned char versioned_asset[] = {
 };
 
 
+/* EN: Version 3 ETC2-only with constant EAC alpha and red RGB.
+ * RU: Версия 3 только ETC2 с постоянной EAC-альфой и красным RGB. */
+static const unsigned char etc2_asset[] = {
+    'A','T','F',0,0,0,255,3,0,0,0,36,5,2,2,1, /* Versioned RGBA / Версионный RGBA. */
+    0,0,0,0,0,0,0,0,0,0,0,0, /* No DXT/PVRTC/ETC1 / Нет DXT/PVRTC/ETC1. */
+    0,0,0,16,137,0,0,0,0,0,0,0, /* EAC alpha first / Сначала альфа EAC. */
+    255,0,0,0,0,0,0,0 /* ETC2 color / Цвет ETC2. */
+};
+
+
 /* EN: Exercise DXT, ETC1 and PVRTC.
  * RU: Проверить DXT, ETC1 и PVRTC. */
 int main(void)
@@ -100,7 +110,8 @@ int main(void)
     if (run(asset,sizeof(asset),255,0,0,255) || run(etc_asset,sizeof(etc_asset),2,255,2,255) || /* Opaque / Непрозрачные. */
         run(alpha_asset,sizeof(alpha_asset),2,255,2,70) || /* Straight alpha / Альфа. */
         run(pvrtc_asset,sizeof(pvrtc_asset),255,189,181,102) ||
-        run(versioned_asset,sizeof(versioned_asset),255,0,0,255)) /* Straight alpha / Прямая альфа. */
+        run(versioned_asset,sizeof(versioned_asset),255,0,0,255) || /* v3 DXT priority / Приоритет DXT. */
+        run(etc2_asset,sizeof(etc2_asset),255,2,2,137)) /* Straight alpha / Прямая альфа. */
     { /* Any mismatch / Любое несовпадение. */
         return 1; /* Failure / Ошибка. */
     } /* End check / Конец проверки. */

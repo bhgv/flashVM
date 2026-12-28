@@ -91,7 +91,7 @@ static unsigned char clamp_color(int value)
  * RU: Декодировать доступный RGB-блок p и необязательный блок альфы a
  * в позиции bx/by в обрезанный mip level, вывод rgba по строкам. Проверить
  * оба блока (все компоненты цветов) до записи пикселей блока. */
-static FVM_Result block(const FvmAtfLevel *level, unsigned int bx, unsigned int by,
+FVM_Result fvm_atf_decode_etc1_block(const FvmAtfLevel *level, unsigned int bx, unsigned int by,
     const unsigned char *p, const unsigned char *a, unsigned char *rgba)
 {
     int base[2][3];
@@ -166,7 +166,7 @@ FVM_Result fvm_atf_decode_etc1(const FvmAtfLevel *level,
         unsigned int x;
         for (x = 0; x < level->width; x += ATF_BLOCK_SIDE)
         {
-            const FVM_Result result = block(level, x, y, p, a, rgba);
+            const FVM_Result result = fvm_atf_decode_etc1_block(level, x, y, p, a, rgba);
             if (result != FVM_OK)
             {
                 return result;

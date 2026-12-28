@@ -1878,8 +1878,8 @@ C89 helpers сравнивают spread-обводки, RGB/linearRGB midpoint �
 
 #### graphics_atf
 
-C90: проверка и атомарная загрузка оригинальных raw DXT1/ETC1/PVRTC1 ATF на CPU /
-Validate and atomically upload original legacy and versioned raw DXT1/ETC1/PVRTC1 ATF textures on CPU.
+C90: проверка и атомарная загрузка оригинальных raw DXT1/ETC1/PVRTC1/ETC2 ATF на CPU /
+Validate and atomically upload original legacy and versioned raw DXT1/ETC1/PVRTC1/ETC2 ATF textures on CPU.
 
 **README:** [EN](embedding/graphics_atf/README.md) / [RU](embedding/graphics_atf/README.ru.md).
 

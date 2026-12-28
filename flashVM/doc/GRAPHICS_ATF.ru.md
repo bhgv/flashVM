@@ -32,7 +32,7 @@ mip-хвост при необходимости, декодирует все у
 - [fvm_graphics_texture_upload_atf](FVM_GRAPHICS_TEXTURE_UPLOAD_ATF.ru.md) — атомарное декодирование и upload.
 - [Нативный тест](../tests/graphics_atf.c) — независимые блоки, режимы альфы, хвост mip, куб, ошибки и лимиты.
 
-Логические DXT1/DXT5-текстуры требуют совпадающего формата ATF; обычная RGBA допускает конверсию обоих. [AS3 COMPRESSED](AVM2_TEXTURE_UPLOAD_COMPRESSED_TEXTURE_FROM_BYTE_ARRAY.ru.md) поддерживает синхронный raw ATF 3 (DXT1, полный ETC1 или полный PVRTC1). Версионные кубы, ETC2-only, JPEG XR/LZMA, разреженный стриминг, гостевой COMPRESSED_ALPHA, async, историческая приёмка и GPU-сжатое хранилище остаются открытыми. [Справочник Adobe API](https://help.adobe.com/en_US/FlashPlatform/reference/actionscript/3/flash/display3D/Context3DTextureFormat.html#COMPRESSED_ALPHA) относит COMPRESSED_ALPHA к FP11.4/AIR 3.4 (R23), не FP11.0/SWF13; гостевой базовый допуск неизменен.
+Логические DXT1/DXT5-текстуры требуют совпадающего формата ATF; обычная RGBA допускает конверсию обоих. [AS3 COMPRESSED](AVM2_TEXTURE_UPLOAD_COMPRESSED_TEXTURE_FROM_BYTE_ARRAY.ru.md) поддерживает синхронный raw ATF 3 (DXT1, полный ETC1 или полный PVRTC1). Версионные кубы, JPEG XR/LZMA, разреженный стриминг, гостевой COMPRESSED_ALPHA, async, историческая приёмка и GPU-сжатое хранилище остаются открытыми. [Справочник Adobe API](https://help.adobe.com/en_US/FlashPlatform/reference/actionscript/3/flash/display3D/Context3DTextureFormat.html#COMPRESSED_ALPHA) относит COMPRESSED_ALPHA к FP11.4/AIR 3.4 (R23), не FP11.0/SWF13; гостевой базовый допуск неизменен.
 
 [Тест ETC1](../tests/graphics_atf_etc_fixture.inc): точные цвета всех таблиц, разбиения, куб, 1×1, выбор полного представления и откат при неверных цветах в позднем mip. [Независимый тест Mesa](../tests/graphics_atf_etc_mesa.py) сравнивает 32 непрозрачных и 32 двухплоскостных пикселя с GL_OES_compressed_ETC1_RGB8_texture. На Linux с Python 3 и Mesa EGL/GLES2 выполнить:
 
@@ -63,7 +63,7 @@ g++ -std=c++14 -IflashVM/include -I/tmp/pvr flashVM/tests/graphics_atf_pvrtc_ora
 и число заявленных mip в 12..15. Длины диапазонов тоже BE32. V2 содержит
 три старых варианта, v3 добавляет ETC2 RGB (8 байтов/блок) или ETC2 RGBA8
 (16 байтов/блок). Четвёртый диапазон проверяется по длине даже при пропуске,
-но ETC2-only пока не декодируется. Резервные байты 3..4 нулевые. ABI не изменён.
+а с 0.2744 полная ETC2-цепочка декодируется при неполных DXT, ETC1 и PVRTC1. Резервные байты 3..4 нулевые. ABI не изменён.
 
 Байт 5 может задавать фактический префикс mip: ноль — все заявленные уровни,
 бит 0 — только база, иначе старшие семь бит задают число. Проверить всю
@@ -82,6 +82,34 @@ v2/v3 требуют SWF21/29 по [документации API](https://api.op
 [Оригинальный тест](../tests/graphics_atf_extended_fixture.inc) проверяет
 длины BE, все обрезки, точный префикс, пустой/непустой хвост, неизвестную
 версию, длину ETC2, неизменность пикселей и точный scratch.
+
+## ETC2 RGB и EAC RGBA8 (v3, 0.2744)
+
+[Декодер C90](../src/capi/graphics_atf_etc2.c) реализует
+[Khronos Data Format, главу 22](https://registry.khronos.org/DataFormat/specs/1.4/dataformat.1.4.html):
+individual/differential используют декодирование ETC1; переполнение
+конечной точки выбирает T, H или planar с отдельными правилами цвета.
+Для тега 5 восьмибайтовый EAC-блок альфы перед каждым восьмибайтовым
+блоком ETC2 RGB (чередуются, в отличие от двух плоскостей ETC1).
+Поддержаны все восемь селекторов альфы, 16 таблиц, нулевой множитель
+и ограничение компонент. Выбирается полная цепочка:
+DXT > ETC1 > PVRTC1 > ETC2. Малые mip обрезаются до логических размеров,
+без ещё одного буфера изображения. ETC2 RGB8A1 punch-through, EAC
+R11/RG11 и прочие теги не допускаются.
+
+[Нативная фикстура](../tests/graphics_atf_etc2_fixture.inc) проверяет
+режимы, порядок альфы, строку из двух блоков, малые mip, точный
+scratch и откат при поздней повреждённой длине;
+[AGAL](../tests/graphics_agal_texture_fixture.inc) проверяет логический DXT5
+и отказ для DXT1. [Независимый тест Mesa](../tests/graphics_atf_etc2_mesa.py)
+сравнил 524288 пикселей RGBA побайтно на восьми изображениях 256×256,
+все пять режимов (16346/13484/978/1036/924 блоков). Linux, GCC, Python 3
+и Mesa EGL/GLES3 (llvmpipe); программный эталон, не приёмка физического GPU:
+
+```sh
+gcc -std=c90 -pedantic-errors -Wall -Wextra -Werror -IflashVM/include -fPIC -shared flashVM/src/capi/graphics_atf_etc.c flashVM/src/capi/graphics_atf_etc2.c -o /tmp/libetc2.so
+python3 flashVM/tests/graphics_atf_etc2_mesa.py /tmp/libetc2.so
+```
 
 <!-- source-links:start -->
 ## Исходники / Source declarations

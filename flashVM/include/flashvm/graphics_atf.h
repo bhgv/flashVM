@@ -17,8 +17,8 @@ extern "C" {
  * RU: Допустимые raw-форматы, декодируются в прямой RGBA8. */
 typedef enum FVM_GraphicsAtfFormat
 {
-    FVM_GRAPHICS_ATF_RAW_DXT1 = 3, /* Opaque raw ATF (DXT1/ETC1/PVRTC1) / Непрозрачный raw ATF. */
-    FVM_GRAPHICS_ATF_RAW_DXT5 = 5  /* Straight-alpha BC3, dual ETC1 or PVRTC1 / Прямая альфа BC3 или двойной ETC1. */
+    FVM_GRAPHICS_ATF_RAW_DXT1 = 3, /* Opaque raw ATF (DXT1/ETC1/PVRTC1/ETC2) / Непрозрачный raw ATF. */
+    FVM_GRAPHICS_ATF_RAW_DXT5 = 5  /* Straight-alpha BC3, dual ETC1, PVRTC1 or ETC2/EAC / Прямая альфа BC3 или двойной ETC1. */
 } FVM_GraphicsAtfFormat;
 
 
@@ -40,9 +40,9 @@ typedef struct FVM_GraphicsAtfInfo
 /* EN: Validate a stable borrowed span of available bytes, starting at ATF.
  * Consume just its declared prefix; trailing bytes outside it are
  * permitted. Legacy and v2/v3 2D with validated empty mip tails. Validate
- * all platform lengths, including skipped v3 ETC2. Extended cubes excluded. Prefer complete DXT;
+ * all platform lengths, including v3 ETC2. Extended cubes excluded. Prefer complete DXT;
  * tag 3 admits opaque ETC1, tag 5 admits dual ETC1 planes (RGB then red as
- * alpha). If neither complete, accept full PVRTC1 4bpp. No mixed platform mips. Probe validates framing, not
+ * alpha). If neither complete, accept full PVRTC1 4bpp, otherwise full v3 ETC2/EAC. No mixed platform mips. Probe validates framing, not
  * ETC1 endpoint bits.
  * No complete admitted representation or unknown format: UNSUPPORTED;
  * malformed lengths/dimensions: INVALID_ARGUMENT. Out unchanged on failure.
@@ -50,9 +50,9 @@ typedef struct FVM_GraphicsAtfInfo
  * RU: Проверить стабильный диапазон доступных байтов с начала ATF.
  * Проверяется только объявленный префикс; байты снаружи допустимы.
  * Старый ATF и v2/v3 2D с проверенным пустым хвостом mip. Проверяются
- * длины всех вариантов, включая пропущенный ETC2 v3. Новые кубы исключены. Приоритет полному DXT; непрозрачный
+ * длины всех вариантов, включая ETC2 v3. Новые кубы исключены. Приоритет полному DXT; непрозрачный
  * формат 3 допускает полный ETC1, тег 5 — две плоскости ETC1 (RGB, затем
- * красный как альфа). При отсутствии обоих полных вариантов — PVRTC1 4bpp. Без смешивания mip. Probe проверяет
+ * красный как альфа). При отсутствии обоих полных вариантов — PVRTC1 4bpp, затем ETC2/EAC v3. Без смешивания mip. Probe проверяет
  * разметку, а не биты цветов ETC1.
  * Нет полного допустимого представления/неизвестный формат — UNSUPPORTED,
  * неверные длины/размеры — INVALID_ARGUMENT. out неизменен при отказе.

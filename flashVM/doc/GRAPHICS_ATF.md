@@ -34,7 +34,7 @@ target is marked dirty for lazy color expansion.
 - [fvm_graphics_texture_upload_atf](FVM_GRAPHICS_TEXTURE_UPLOAD_ATF.md): transactional decode/upload.
 - [Native test](../tests/graphics_atf.c): independent block bytes, alpha modes, mip tail, cube order, malformed inputs and limits.
 
-Logical DXT1/DXT5 textures require matching ATF; ordinary RGBA can import either as converted RGBA. [AS3 COMPRESSED](AVM2_TEXTURE_UPLOAD_COMPRESSED_TEXTURE_FROM_BYTE_ARRAY.md) accepts synchronous raw ATF tag 3 (DXT1, complete ETC1 or complete PVRTC1). Versioned cubes, ETC2-only representation, JPEG XR/LZMA, sparse streaming, guest COMPRESSED_ALPHA, async, historical validation and GPU compressed storage remain open. [Adobe API reference](https://help.adobe.com/en_US/FlashPlatform/reference/actionscript/3/flash/display3D/Context3DTextureFormat.html#COMPRESSED_ALPHA) places COMPRESSED_ALPHA at FP11.4/AIR 3.4 (R23), not FP11.0/SWF13; keep the baseline guest gate unchanged.
+Logical DXT1/DXT5 textures require matching ATF; ordinary RGBA can import either as converted RGBA. [AS3 COMPRESSED](AVM2_TEXTURE_UPLOAD_COMPRESSED_TEXTURE_FROM_BYTE_ARRAY.md) accepts synchronous raw ATF tag 3 (DXT1, complete ETC1 or complete PVRTC1). Versioned cubes, JPEG XR/LZMA, sparse streaming, guest COMPRESSED_ALPHA, async, historical validation and GPU compressed storage remain open. [Adobe API reference](https://help.adobe.com/en_US/FlashPlatform/reference/actionscript/3/flash/display3D/Context3DTextureFormat.html#COMPRESSED_ALPHA) places COMPRESSED_ALPHA at FP11.4/AIR 3.4 (R23), not FP11.0/SWF13; keep the baseline guest gate unchanged.
 
 [ETC1 test](../tests/graphics_atf_etc_fixture.inc): exact colors for all tables, split modes, cube, 1×1, whole-representation selection and rollback on invalid late mip. [Independent Mesa test](../tests/graphics_atf_etc_mesa.py) compares 32 opaque and 32 dual-plane pixels with GL_OES_compressed_ETC1_RGB8_texture. On Linux with Python 3 and Mesa EGL/GLES2 run:
 
@@ -65,8 +65,8 @@ byte 6, version at 7, a 32-bit BE declared body length at 8 (excluding
 the first 12 bytes), then tag, dimensions and declared mip count at
 12..15. Range lengths are also BE32. V2 has the three legacy slots; v3
 adds ETC2 RGB (8 bytes/block) or ETC2 RGBA8 (16 bytes/block). The fourth
-slot is structurally checked even when not selected; ETC2-only input is
-not yet decoded. Reserved bytes 3..4 must be zero. No ABI layout change.
+slot is structurally checked even when not selected. Since 0.2744, a
+complete ETC2 chain is decoded if DXT, ETC1 and PVRTC1 are incomplete. Reserved bytes 3..4 must be zero. No ABI layout change.
 
 Byte 5 can declare a present mip prefix: zero means all declared levels;
 bit 0 means only base, otherwise the upper seven bits give the count.
@@ -86,6 +86,33 @@ and 256×256, present base only; 41072 and 163964 bytes) and tests/fixtures/imag
 [Original wire regression](../tests/graphics_atf_extended_fixture.inc)
 validates prefix length, every truncation, BE sizes, absent/late nonempty
 tail, unknown version, ETC2 length, unchanged old pixels, and exact scratch.
+
+## ETC2 RGB and EAC RGBA8 (v3, 0.2744)
+
+The [C90 decoder](../src/capi/graphics_atf_etc2.c) implements
+[Khronos Data Format chapter 22](https://registry.khronos.org/DataFormat/specs/1.4/dataformat.1.4.html):
+individual/differential modes share ETC1 decoding; endpoint overflow selects
+T, H or planar mode with their distinct endpoint and distance rules.
+For tag 5 the eight-byte EAC alpha block precedes each eight-byte ETC2 RGB
+block (interleaved per block, unlike dual ETC1). All eight alpha selectors,
+16 modifier tables, zero multiplier and component clipping are supported.
+One complete representation is required: DXT > ETC1 > PVRTC1 > ETC2.
+Small mips clip to logical dimensions; no additional image allocation.
+ETC2 punch-through RGB8A1, EAC R11/RG11 and other tags are excluded.
+
+[Native fixture](../tests/graphics_atf_etc2_fixture.inc) verifies the new
+modes, alpha order, two-block rows, small mips, exact scratch and late
+malformed-range rollback; [AGAL fixture](../tests/graphics_agal_texture_fixture.inc)
+checks compatibility with logical DXT5 and rejection of DXT1.
+[Independent Mesa test](../tests/graphics_atf_etc2_mesa.py) compares
+524288 RGBA pixels exactly across eight 256×256 images and five color
+modes (16346/13484/978/1036/924 blocks). Linux, GCC, Python 3 and
+Mesa EGL/GLES3 (llvmpipe); software oracle, not physical GPU acceptance:
+
+```sh
+gcc -std=c90 -pedantic-errors -Wall -Wextra -Werror -IflashVM/include -fPIC -shared flashVM/src/capi/graphics_atf_etc.c flashVM/src/capi/graphics_atf_etc2.c -o /tmp/libetc2.so
+python3 flashVM/tests/graphics_atf_etc2_mesa.py /tmp/libetc2.so
+```
 
 <!-- source-links:start -->
 ## Исходники / Source declarations

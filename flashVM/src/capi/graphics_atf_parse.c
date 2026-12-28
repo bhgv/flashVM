@@ -148,14 +148,15 @@ static size_t blocks(unsigned int w, unsigned int h)
 }
 
 
-/* EN: Validate the three platform ranges; keep pointers for available
- * DXT, PVRTC and ETC. Zero length means this platform has no level. Pixel decoding is performed only after selection and budget checks.
- * RU: Проверить три диапазона, сохранить указатели DXT, PVRTC и ETC. Нулевая длина
+/* EN: Validate three or four platform ranges; retain available DXT, PVRTC,
+ * ETC1 and ETC2 pointers. Zero length means no level for that platform.
+ * Pixel decoding follows selection and budget checks.
+ * RU: Проверить три/четыре диапазона, сохранить указатели DXT, PVRTC, ETC1 и ETC2. Нулевая длина
  * означает отсутствие уровня у платформы. Декодирование
  * выполняется только после выбора представления и проверки бюджета. */
 static FVM_Result mip(const unsigned char *data, const AtfHeader *h, size_t *pos,
     FVM_GraphicsAtfFormat format, FvmAtfLevel *span, int *missing_dxt, int *missing_etc,
-    int *missing_pvrtc, int empty)
+    int *missing_pvrtc, int *missing_etc2, int empty)
 {
     unsigned int platform;
     size_t n = blocks(span->width, span->height);
@@ -213,6 +214,14 @@ static FVM_Result mip(const unsigned char *data, const AtfHeader *h, size_t *pos
                 *missing_etc = 1;
             }
         }
+        else if (platform == ATF_ETC2_SLOT)
+        {
+            span->etc2 = bytes ? data + *pos : NULL;
+            if (!bytes)
+            {
+                *missing_etc2 = 1;
+            }
+        }
         *pos += bytes;
     }
     return FVM_OK;
@@ -230,11 +239,13 @@ FVM_Result fvm_atf_plan(const void *input, size_t available, FvmAtfPlan *plan)
     int missing_dxt = 0;
     int missing_etc = 0;
     int missing_pvrtc = 0;
+    int missing_etc2;
     if (status != FVM_OK)
     {
         return status;
     }
     pos = header.pos;
+    missing_etc2 = header.slots <= ATF_ETC2_SLOT;
     for (face = 0; face < plan->info.faces; ++face)
     {
         unsigned int w = plan->info.width;
@@ -252,7 +263,7 @@ FVM_Result fvm_atf_plan(const void *input, size_t available, FvmAtfPlan *plan)
             span->width = w;
             span->height = h;
             result = mip(data, &header, &pos, plan->info.format, span, &missing_dxt, &missing_etc,
-                &missing_pvrtc, level >= plan->info.levels);
+                &missing_pvrtc, &missing_etc2, level >= plan->info.levels);
             if (result != FVM_OK)
             {
                 return result;
@@ -282,6 +293,11 @@ FVM_Result fvm_atf_plan(const void *input, size_t available, FvmAtfPlan *plan)
     if (!missing_pvrtc)
     {
         plan->codec = ATF_CODEC_PVRTC;
+        return FVM_OK;
+    }
+    if (!missing_etc2)
+    {
+        plan->codec = ATF_CODEC_ETC2;
         return FVM_OK;
     }
     return FVM_UNSUPPORTED;

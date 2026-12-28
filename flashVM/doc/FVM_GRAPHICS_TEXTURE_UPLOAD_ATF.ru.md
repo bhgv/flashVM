@@ -13,7 +13,7 @@ FVM_Result fvm_graphics_texture_upload_atf(FVM_GraphicsDevice *device,
 
 Логическая DXT1/DXT5 требует совпадающий кодек ATF (несовпадение: INVALID_ARGUMENT); обычная RGBA допускает оба. [fvm_graphics_texture_create_encoded](FVM_GRAPHICS_TEXTURE_CREATE_ENCODED.ru.md).
 
-Приоритет полной цепочке DXT; для тегов 3 и 5 допустима полная ETC1 (тег 5: цвет, затем отдельная плоскость альфы). Если обоих полных вариантов нет, использовать PVRTC1 4bpp. Неверная дельта ETC1 — INVALID_ARGUMENT до публикации любых пикселей, даже в последнем mip.
+Приоритет полной цепочке DXT; для тегов 3 и 5 допустима полная ETC1 (тег 5: цвет, затем отдельная плоскость альфы). Если обоих полных вариантов нет, использовать полную PVRTC1 4bpp, иначе в v3 — полную ETC2 RGB или EAC RGBA8. Неверная дельта ETC1 — INVALID_ARGUMENT до публикации любых пикселей, даже в последнем mip.
 
 [Runnable example](../examples/embedding/graphics_atf/README.ru.md).
 

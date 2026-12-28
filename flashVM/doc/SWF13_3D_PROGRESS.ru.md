@@ -4,6 +4,10 @@
 
 [English](SWF13_3D_PROGRESS.md) · [Роадмап R01–R55](SWF13_3D_ROADMAP.ru.md)
 
+## 0.2744 — R14/R15 · ETC2 RGB/EAC RGBA8 в ATF v3
+
+[Договор](GRAPHICS_ATF.ru.md) · [Тест](../tests/graphics_atf_etc2_fixture.inc). Все пять цветовых режимов ETC2, 16 таблиц модуляции EAC, блоки с альфой перед RGB, обрезка mip и полная цепочка после DXT/ETC1/PVRTC1. Нативная атомарная загрузка, ABI и scratch прежние. Девять тестов C90, два ASan/UBSan (LSan отключён), пример из шести текстур; независимое сравнение Mesa llvmpipe 524288 точных RGBA-пикселей. Новые кубы, сжатое GPU-хранилище, async, JPEG XR/LZMA и новые гостевые допуски открыты.
+
 ## 0.2743 — R14/R15 · Разметка raw ATF v2/v3 2D
 
 [Договор](GRAPHICS_ATF.ru.md) · [Тест](../tests/graphics_atf_extended_fixture.inc). Точная разметка BE32, три/четыре варианта, явный пустой mip-хвост, атомарный импорт DXT/ETC1/PVRTC; три независимых образца Starling проверены и декодированы. В SWF13 новый заголовок отклонён. Девять тестов C90, пример, ASan/UBSan (LSan отключён), синтаксис runner C++98; SWF не выполнен. ETC2, версионные кубы, разреженный стриминг и JPEG XR/LZMA открыты.

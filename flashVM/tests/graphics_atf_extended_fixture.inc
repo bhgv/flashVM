@@ -135,7 +135,7 @@ static int extended_v2(void)
 
 
 /* EN: v3 four slots per level: ETC1 selected with no DXT, valid ETC2
- * size skipped in this step; prove fourth slot and exact end validation.
+ * size checked even when skipped; prove fourth slot and exact end validation.
  * RU: V3: четыре диапазона. ETC1 без DXT; пропуск ETC2 с верной длиной;
  * проверка четвёртого диапазона и точного конца. */
 static int extended_v3(void)
@@ -169,7 +169,9 @@ static int extended_v3(void)
     append_extended(&w,NULL,0);
     append_extended(&w,NULL,8);
     length32(w.data+8,w.size-12);
-    CHECK(fvm_graphics_atf_probe(w.data,w.size,&info) == FVM_UNSUPPORTED);
+    CHECK(fvm_graphics_atf_probe(w.data,w.size,&info) == FVM_OK);
+    CHECK(fvm_graphics_texture_upload_atf(device,t,w.data,w.size,4) == FVM_OK);
+    CHECK(fvm_graphics_texture_read(device,t,0,0,pixel,4) == FVM_OK && equal(pixel,2,2,2,255));
     fvm_graphics_device_destroy(device);
     return 1;
 }

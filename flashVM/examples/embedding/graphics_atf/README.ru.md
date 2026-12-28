@@ -2,7 +2,7 @@
 
 [English](README.md) · [Формат ATF](../../../doc/GRAPHICS_ATF.ru.md) · [Исходник](main.c)
 
-В исходнике пять оригинальных примеров: красный DXT1, непрозрачный зелёный ETC1, двойной ETC1 с зелёным цветом и альфой 70 и PVRTC1 с прямой альфой и raw v3 красный с дополнительным диапазоном ETC2. Проверяем данные,
+В исходнике шесть оригинальных примеров: красный DXT1, непрозрачный зелёный ETC1, двойной ETC1 с зелёным цветом и альфой 70 и PVRTC1 с прямой альфой raw v3 красный с дополнительным диапазоном ETC2 и raw v3 красный ETC2/EAC с альфой 137. Проверяем данные,
 создаём точную CPU-текстуру, атомарно загружаем все mip, читаем первый
 пиксель и освобождаем устройство. Без GPU и установленного ATF-конвертера.
 
@@ -14,7 +14,7 @@ gcc -std=c90 -IflashVM/include flashVM/examples/embedding/graphics_atf/main.c \
 /tmp/fvm-atf
 ```
 
-Ожидается `ATF first pixel: 255 0 0 255`, затем `ATF first pixel: 2 255 2 255`, затем `ATF first pixel: 2 255 2 70` затем `ATF first pixel: 255 189 181 102` и `ATF first pixel: 255 0 0 255`. CMake также обнаруживает примеры
+Ожидается `ATF first pixel: 255 0 0 255`, затем `ATF first pixel: 2 255 2 255`, затем `ATF first pixel: 2 255 2 70` затем `ATF first pixel: 255 189 181 102` затем `ATF first pixel: 255 0 0 255` и `ATF first pixel: 255 2 2 137`. CMake также обнаруживает примеры
 embedding при их включении. Без сжатого GPU-хранилища и async upload.
 
 - [Probe](../../../doc/FVM_GRAPHICS_ATF_PROBE.ru.md) заимствует вход, проверяет префикс.

@@ -15,13 +15,14 @@
 #define ATF_RGBA_BYTES 4U /* Packed RGBA / Плотный RGBA. */
 
 
-/* EN: Bounded borrowed DXT, PVRTC and ETC1 ranges in canonical face/mip order.
- * RU: Ограниченные диапазоны DXT, PVRTC и ETC1 в каноническом порядке граней/mip. */
+/* EN: Bounded borrowed DXT, PVRTC, ETC1 and ETC2 ranges in canonical face/mip order.
+ * RU: Ограниченные диапазоны DXT, PVRTC, ETC1 и ETC2 в каноническом порядке граней/mip. */
 typedef struct FvmAtfLevel
 {
     const unsigned char *data; /* DXT range or NULL / DXT или NULL. */
     const unsigned char *pvrtc; /* PVRTC1 4bpp range or NULL / PVRTC или NULL. */
     const unsigned char *etc; /* ETC1 range or NULL / ETC1 или NULL. */
+    const unsigned char *etc2; /* ETC2 range or NULL / ETC2 или NULL. */
     unsigned int width; /* Logical width / Ширина. */
     unsigned int height; /* Logical height / Высота. */
 } FvmAtfLevel;
@@ -32,7 +33,8 @@ typedef enum FvmAtfCodec
 {
     ATF_CODEC_DXT, /* Preferred complete BC representation / Полный BC. */
     ATF_CODEC_ETC, /* Second choice / Второй вариант. */
-    ATF_CODEC_PVRTC /* Third choice / Третий вариант. */
+    ATF_CODEC_PVRTC, /* Third choice / Третий вариант. */
+    ATF_CODEC_ETC2 /* Fourth choice for v3 / Четвёртый вариант v3. */
 } FvmAtfCodec;
 
 
@@ -64,6 +66,23 @@ void fvm_atf_decode_level(const FvmAtfLevel *level, FVM_GraphicsAtfFormat format
  * полная плоскость ETC1 с альфой в красном канале. Точный RGBA8.
  * Отклонить выход дифференциального цвета за пять бит; без владения. */
 FVM_Result fvm_atf_decode_etc1(const FvmAtfLevel *level,
+    FVM_GraphicsAtfFormat format, unsigned char *rgba);
+
+
+/* EN: Shared ETC1 individual/differential block in validated level,
+ * clipped at bx/by; p is readable 8 bytes and a optional 8-byte alpha
+ * from a second ETC1 plane. Reject invalid differential endpoints.
+ * RU: Общий блок ETC1 с обрезкой в уровне по bx/by; p — 8 байтов,
+ * a — необязательный 8-байтовый блок альфы. Неверные дельты отклоняются. */
+FVM_Result fvm_atf_decode_etc1_block(const FvmAtfLevel *level, unsigned int bx,
+    unsigned int by, const unsigned char *p, const unsigned char *a, unsigned char *rgba);
+
+
+/* EN: Decode validated ETC2 RGB or ETC2/EAC alpha-first RGBA8 level
+ * to exactly width*height*4 writable bytes; no allocation or I/O.
+ * RU: Декодировать проверенный уровень ETC2 RGB или ETC2/EAC RGBA8
+ * (альфа первой) в ровно width*height*4 байтов без выделений и I/O. */
+FVM_Result fvm_atf_decode_etc2(const FvmAtfLevel *level,
     FVM_GraphicsAtfFormat format, unsigned char *rgba);
 
 

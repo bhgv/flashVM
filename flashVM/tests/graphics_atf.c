@@ -325,16 +325,18 @@ static int reject(void)
 #include "graphics_atf_etc_alpha_fixture.inc"
 #include "graphics_atf_pvrtc_fixture.inc"
 #include "graphics_atf_extended_fixture.inc"
+#include "graphics_atf_etc2_fixture.inc"
 
 
 /* EN/RU: Independent wire checks / Независимые проверки. */
 int main(void)
 {
     if (!rgb() || !rgba() || !cube() || !reject() || !etc_rgb() || !etc_cube() || !etc_tables() ||
-        !etc_alpha() || !etc_alpha_cube() || !pv_modes() || !pv_rect() || !pv_cube() || !extended_v2() || !extended_v3())
+        !etc_alpha() || !etc_alpha_cube() || !pv_modes() || !pv_rect() || !pv_cube() || !extended_v2() || !extended_v3() ||
+        !etc2_modes() || !etc2_rgba())
     {
         return 1;
     }
-    puts("ATF legacy/v2/v3 raw DXT1/DXT5/ETC1/PVRTC1 RGB+alpha, mip tail, cube order, limits and rollback: PASS");
+    puts("ATF legacy/v2/v3 raw DXT1/DXT5/ETC1/PVRTC1/ETC2 RGB+alpha, mip tail, cube order, limits and rollback: PASS");
     return 0;
 }
