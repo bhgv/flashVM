@@ -28,7 +28,7 @@ package desktop {
 
         // EN: Replace the copied graph; when requested, resolve the old path in the same frame and task.
         // RU: Заменить копию графа. По запросу найти прежний путь в том же кадре и задаче.
-        public function snapshot(token:Number, lines:*, task:Number, restoreFrame:Number = -1):void {
+        public function snapshot(token:Number, lines:*, task:Number, restoreFrame:Number = -1, compact:Boolean = false):void {
             var row:* = null;
             var comparable:Boolean = this.token > 0 && restoreFrame >= 0 && this.task == task;
             var selection:* = comparable && this.frame == restoreFrame ?
@@ -55,7 +55,13 @@ package desktop {
             this.lastFrame = 0;
             for (var index:Number = 0; index < lines.length; index = index + 1) {
                 row = lines[index];
-                if (row.indexOf("debug.watch=") == 0) {
+                if (compact) {
+                    if (row.charAt(0) == "!") {
+                        this.complete = Number("0x" + row.substr(1));
+                    } else if (row != "") {
+                        this.add(row);
+                    }
+                } else if (row.indexOf("debug.watch=") == 0) {
                     this.add(row.substr(12));
                 } else if (row.indexOf("debug.watch.complete=") == 0) {
                     this.complete = Number("0x" + row.substr(21));
@@ -68,18 +74,10 @@ package desktop {
         }
 
 
-        // EN: Convert copied semicolon-delimited graph rows to the same snapshot used by a preview guest.
-        // RU: Преобразовать разделённые точками с запятой строки графа в формат снимка локального гостя.
+        // EN: Admit copied graph rows directly without serializing them into a local guest transcript.
+        // RU: Принять скопированные строки графа напрямую, без сборки текста вывода локального гостя.
         public function attachedSnapshot(token:Number, body:*, task:Number):void {
-            var rows:* = body.split(";");
-            var text:String = "";
-            var row:* = null;
-            for (var index:Number = 0; index < rows.length; index = index + 1) {
-                row = rows[index];
-                text = text + (row.charAt(0) == "!" ?
-                    "debug.watch.complete=" + row.substr(1) : "debug.watch=" + row) + "\n";
-            }
-            this.snapshot(token, text.split("\n"), task);
+            this.snapshot(token, body.split(";"), task, -1, true);
         }
 
 

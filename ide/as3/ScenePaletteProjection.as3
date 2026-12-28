@@ -1,0 +1,57 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Project copied layer and library rows for the scene palette worker.
+ * RU: Подготовить строки слоёв и библиотеки из копии для окна сцены.
+ */
+package desktop {
+    // EN: The display owner identifies inputs. The worker normalizes them on its own heap.
+    // RU: Владелец окна определяет входные данные. Поток преобразует их в своей куче.
+    public final class ScenePaletteProjection {
+        // EN: Keep the selected layer name, or the full fallback row when the catalog has no layers.
+        // RU: Сохранить имя выделенного слоя или всю запасную строку, если в каталоге нет слоёв.
+        public static function head(wire:String, layerRows:Boolean):String {
+            var begin:Number = wire.indexOf("|", 25);
+            var end:Number = begin < 0 ? -1 : wire.indexOf("|", begin + 1);
+            var layer:String = begin < 0 ? "" : wire.substring(begin + 1, end < 0 ? wire.length : end);
+            return wire == "" ? "0" : layerRows ? "L" + layer.substr(15) : "1" + layer;
+        }
+
+        // EN: Normalize selected layer, lock bits and library rows without borrowing the display heap.
+        // RU: Собрать выделение, блокировки и каталог без доступа к объектам отображения.
+        public static asinc function project(input:*, output:*):void {
+            var job:* = input.recv();
+            var items:* = null;
+            var fields:* = null;
+            var layer:String = "";
+            var selected:String = "";
+            var layers:String = "";
+            var clips:String = "";
+            var i:Number = 0;
+            while (job != null && job != "") {
+                items = job.split("\n");
+                layer = items[0].substr(1);
+                selected = items[0].charAt(0) == "L" ? layer : layer.substr(15);
+                layers = "";
+                clips = "";
+                for (i = 1; i < items.length; i = i + 1) {
+                    fields = items[i].split("|");
+                    if (fields[0] == "L") {
+                        layers = layers + (fields[1] == selected ? "*" : "-") +
+                            (fields[2] == "1" ? "v" : "h") + (fields[3] == "1" ? "l" : "u") + fields[1] +
+                            "|" + (fields.length > 4 ? fields[4] : "") + "|" + (fields.length > 5 ? fields[5] : "0") + "\n";
+                    } else if (fields.length >= 3) {
+                        clips = clips + items[i] + "\n";
+                    }
+                }
+                if (layers == "" && layer != "") {
+                    layers = "*" + layer.substr(0, 2) + layer.substr(15) + "|" + layer.substr(3, 12) + "|0\n";
+                }
+                if (items[0] == "0") {
+                    layers = "*vuLayer_1||0\n";
+                }
+                output.send(layers + "\t" + clips);
+                job = input.recv();
+            }
+            output.close();
+        }
+    }
+}

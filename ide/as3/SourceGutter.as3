@@ -105,6 +105,7 @@ package desktop {
             var labels:* = this.labels;
             var middle:Number = 0;
             var digit:Number = 0;
+            var caption:String = "";
             var breakpoint:Boolean = false;
             var bookmark:Boolean = false;
             while (row < count && top < height - 2) {
@@ -115,7 +116,10 @@ package desktop {
                     DesktopSkin.box(graphics, 0, top, 3, metrics.height, state % 4 == 1 ? 0xf39932 : 0x3278cf, 1);
                 }
                 number = this.label(row - first, size);
-                number.text = String(row + 1);
+                caption = String(row + 1);
+                if (number.text != caption) {
+                    number.text = caption;
+                }
                 number.y = top - 2;
                 number.width = width - 10;
                 breakpoint = points != null && points[row + 1];

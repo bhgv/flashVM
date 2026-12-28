@@ -165,7 +165,9 @@ package desktop {
         // EN: Install the matching frame, length and label beside their validated geometry.
         // RU: Установить согласованный кадр, длину и метку рядом с проверенной геометрией.
         public function show(slot:Number, revision:Number, wire:String, rootScene:Boolean):void {
-            if (wire == this.shown && slot == this.slot && revision == this.paintedRevision && rootScene == this.rootScene) {
+            if (wire == this.shown && slot == this.slot && rootScene == this.rootScene &&
+                (this.drag == null || revision == this.paintedRevision)) {
+                this.paintedRevision = revision;
                 return;
             }
             this.shown = wire;

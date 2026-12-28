@@ -1,0 +1,65 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Place the retained vector canvas and camera on the AS3 window owner.
+ * RU: Разместить сохранённый холст и камеру у владельца окна AS3.
+ */
+package desktop {
+    import flash.geom.Rectangle;
+
+    // EN: Geometry comes from the current pane and the accepted camera snapshot.
+    // RU: Геометрия берётся из размеров окна и подтверждённого снимка камеры.
+    public final class VectorViewport {
+        // EN: Fit the retained paths and apply only changed camera and viewport properties.
+        // RU: Вписать сохранённые контуры и применить только изменившиеся параметры камеры и холста.
+        public static function viewport(wire:*, paths:*, pane:*, viewport:*, inherited:* = null):void {
+            var flags:Number = Math.floor(VectorDrawing.word(wire, 0) / 65536);
+            var camera:Boolean = (flags & 1) != 0;
+            var width:Number = pane.paneWidth();
+            var propertyWidth:Number = VectorDrawing.propertyWidth(width);
+            var wrap:Number = propertyWidth < 254 ? 19 : 0;
+            var wide:Number = Math.max(1, propertyWidth - 30);
+            var high:Number = Math.max(1, pane.paneHeight() - 90 - wrap);
+            var scale:Number = Math.max(0.001, Math.min(wide / 1000, high / 600));
+            var zoom:Number = camera ? VectorDrawing.word(wire, 48) / 100 : 1;
+            var centerX:Number = camera ? VectorDrawing.word(wire, 56) : 500;
+            var centerY:Number = camera ? VectorDrawing.word(wire, 64) : 300;
+            if (inherited != null) {
+                zoom = zoom * inherited[0];
+                centerX = inherited[1] + centerX - 500;
+                centerY = inherited[2] + centerY - 300;
+            }
+            var background:* = viewport.graphics;
+            var bounds:* = viewport.scrollRect;
+            var left:Number = VectorDrawing.shelfEdge();
+            var top:Number = 63 + wrap;
+            if (viewport.x != left) {
+                viewport.x = left;
+            }
+            if (viewport.y != top) {
+                viewport.y = top;
+            }
+            if (bounds == null || bounds.width != wide + 28 || bounds.height != high + 23) {
+                viewport.scrollRect = new Rectangle(0, 0, wide + 28, high + 23);
+                background.clear();
+                background.beginFill(0xffffff);
+                background.drawRect(0, 0, wide + 28, high + 23);
+                background.endFill();
+            }
+            scale = scale * zoom;
+            if (paths.scaleX != scale) {
+                paths.scaleX = scale;
+            }
+            if (paths.scaleY != scale) {
+                paths.scaleY = scale;
+            }
+            scale = paths.scaleX;
+            left = 18 + (wide / 2) - centerX * scale;
+            top = 13 + (high / 2) - centerY * scale;
+            if (paths.x != left) {
+                paths.x = left;
+            }
+            if (paths.y != top) {
+                paths.y = top;
+            }
+        }
+    }
+}

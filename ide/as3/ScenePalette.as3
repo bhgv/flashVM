@@ -32,6 +32,9 @@ package desktop {
         private var outbox:*; // EN/RU: One result / один ответ.
         private var worker:*; // EN/RU: Resident projection / поток проекции.
         private var requested:String = ""; // EN/RU: Latest projection input / последний запрос.
+        private var libraryText:String = ""; // EN/RU: Last copied library rows / последняя копия библиотеки.
+        private var layerRows:Boolean = false; // EN/RU: Explicit layer metadata / явные строки слоёв.
+        private var projectionHead:String = ""; // EN/RU: Only the selection needed by the worker / только нужное потоку выделение.
         private var flight:String = ""; // EN/RU: Accepted job / принятая работа.
         private var painted:String = ""; // EN/RU: Applied snapshot / готовый снимок.
         private var rows:*; // EN/RU: Layers and clips / слои и клипы.
@@ -51,65 +54,33 @@ package desktop {
             this.drawing = new ScenePaletteDrawing(this);
             this.inbox = new Channel("local", 2);
             this.outbox = new Channel("local", 1);
-            this.worker = ScenePalette.project(this.inbox, this.outbox);
+            this.worker = ScenePaletteProjection.project(this.inbox, this.outbox);
             this.addEventListener("click", this.localClick);
             this.visible = false;
-        }
-
-        // EN: Normalize selected layer, lock bits and library rows without borrowing the display heap.
-        // RU: Собрать выделение, блокировки и каталог без доступа к объектам отображения.
-        public static asinc function project(input:*, output:*):void {
-            var job:* = input.recv();
-            var items:* = null;
-            var fields:* = null;
-            var layer:String = "";
-            var layers:String = "";
-            var clips:String = "";
-            var i:Number = 0;
-            while (job != null && job != "") {
-                items = job.split("\n");
-                fields = items[0].split("|");
-                layer = fields.length > 1 ? fields[1] : "";
-                layers = "";
-                clips = "";
-                for (i = 1; i < items.length; i = i + 1) {
-                    fields = items[i].split("|");
-                    if (fields[0] == "L") {
-                        layers = layers + (fields[1] == layer.substr(15) ? "*" : "-") +
-                            (fields[2] == "1" ? "v" : "h") + (fields[3] == "1" ? "l" : "u") + fields[1] +
-                            "|" + (fields.length > 4 ? fields[4] : "") + "|" + (fields.length > 5 ? fields[5] : "0") + "\n";
-                    } else if (fields.length >= 3) {
-                        clips = clips + items[i] + "\n";
-                    }
-                }
-                if (layers == "" && layer != "") {
-                    layers = "*" + layer.substr(0, 2) + layer.substr(15) + "|" + layer.substr(3, 12) + "|0\n";
-                }
-                if (items[0] == "") {
-                    layers = "*vuLayer_1||0\n";
-                }
-                output.send(layers + "\t" + clips);
-                job = input.recv();
-            }
-            output.close();
         }
 
         // EN: Position beside the editor once, trying left and below before the staggered fallback.
         // RU: Один раз поставить у окна справа, слева, снизу или каскадом.
         public function place(pane:*, layout:*, revision:Number, wire:String, library:String, mode:Number):void {
-            var plane:* = layout.palettePlane();
-            var near:* = plane.globalToLocal(new Point(82, 0));
-            var far:* = plane.globalToLocal(new Point(938, 600));
-            var start:* = plane.globalToLocal(pane.localToGlobal(new Point(0, 0)));
-            var end:* = plane.globalToLocal(pane.localToGlobal(new Point(pane.paneWidth(), pane.paneHeight())));
             var timeline:* = this.timeline;
-            var changed:Boolean = wire != this.wire || revision != this.revision;
+            var changed:Boolean = wire != this.wire || revision != this.revision || mode != this.mode;
+            var plane:* = null;
+            var near:* = null;
+            var far:* = null;
+            var start:* = null;
+            var end:* = null;
+            this.projectRows(wire, library);
             this.slot = pane.slot;
             this.title = pane.documentTitle();
             this.revision = revision;
             this.wire = wire;
             this.mode = mode;
             if (!this.positioned) {
+                plane = layout.palettePlane();
+                near = plane.globalToLocal(new Point(82, 0));
+                far = plane.globalToLocal(new Point(938, 600));
+                start = plane.globalToLocal(pane.localToGlobal(new Point(0, 0)));
+                end = plane.globalToLocal(pane.localToGlobal(new Point(pane.paneWidth(), pane.paneHeight())));
                 this.x = Math.round(end.x + 8);
                 this.y = Math.round(start.y);
                 if (this.x + 408 > far.x) {
@@ -125,7 +96,6 @@ package desktop {
                 }
                 this.positioned = true;
             }
-            this.requested = wire + "\n" + library;
             this.attach(layout);
             this.mouseChildren = this.requested == this.painted;
             if (this.mouseChildren && this.rows != null && this.shown != this.panelState()) {
@@ -136,6 +106,25 @@ package desktop {
                     timeline.show(this.slot, revision, wire, mode == 0);
                 }
                 this.mouseChildren = true;
+            }
+        }
+
+
+        // EN: Give the worker layer selection and library rows. A new playhead position alone does not change them.
+        // RU: Передать потоку выделенный слой и библиотеку. Сдвиг курсора кадров сам по себе их не меняет.
+        private function projectRows(wire:String, library:String):void {
+            var changed:Boolean = library != this.libraryText;
+            if (changed) {
+                this.libraryText = library;
+                this.layerRows = library.indexOf("L|") == 0 || library.indexOf("\nL|") >= 0;
+            }
+            if (!changed && wire == this.wire && this.projectionHead != "") {
+                return;
+            }
+            var head:String = ScenePaletteProjection.head(wire, this.layerRows);
+            if (changed || head != this.projectionHead) {
+                this.projectionHead = head;
+                this.requested = head + "\n" + library;
             }
         }
 
@@ -229,20 +218,29 @@ package desktop {
             var input:* = this.inbox;
             var output:* = this.outbox;
             var result:* = null;
+            var rows:* = null;
+            var previous:* = null;
+            var needed:Boolean = false;
             var layout:* = this.layout;
             if (this.flight != "" && output.pending() != 0) {
                 result = output.recv(1);
                 if (this.flight == this.requested && result != null) {
-                    this.rows = result.split("\t");
+                    rows = result.split("\t");
+                    previous = this.rows;
+                    needed = previous == null || this.shown != this.panelState() ||
+                        (this.tab <= 1 && previous[0] != rows[0]) || (this.tab == 2 && previous[1] != rows[1]);
+                    this.rows = rows;
                     this.painted = this.flight;
                     this.flight = "";
-                    this.refreshPanel();
+                    if (needed) {
+                        this.refreshPanel();
+                    }
                     this.visible = !this.hidden;
                     if (layout != null) {
                         layout.palette(this, false);
                     }
                     this.mouseChildren = true;
-                    return true;
+                    return needed && !this.hidden;
                 }
                 this.flight = "";
             }
@@ -315,7 +313,9 @@ package desktop {
         // EN: Track only data shown by the selected tab. Shape revisions address clicks separately.
         // RU: Учитывать только показанные данные. Ревизия контура используется отдельно при нажатии.
         private function panelState():String {
-            return this.tab + "/" + this.mode + "/" + this.title + "/" + this.wire + "/" +
+            var wire:String = this.wire;
+            var exposure:String = this.tab == 1 ? wire : this.tab == 0 ? wire.substr(1, 16) : "";
+            return this.tab + "/" + this.mode + "/" + this.title + "/" + (wire != "") + "/" + exposure + "/" +
                 (this.tab == 4 ? this.bounds + "/" + this.opacity : "") + "/" + this.russian;
         }
 

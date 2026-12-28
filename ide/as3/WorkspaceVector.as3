@@ -222,7 +222,7 @@ package desktop {
             }
             var scope:* = this.scope;
             var plane:* = this.scoped ? scope.paper : this.paths;
-            VectorDrawing.viewport(this.geometry, plane, pane, viewport, this.scoped ? scope.camera() : null);
+            VectorViewport.viewport(this.geometry, plane, pane, viewport, this.scoped ? scope.camera() : null);
             var guides:* = this.guides;
             guides.russian = this.russian;
             guides.place(viewport, plane, true, this.paths);
