@@ -44,3 +44,5 @@ clipping, perspective varying interpolation, scissor, culling, blending,
 discard and invalid second-triangle rollback. Depth/stencil and texture sampling are available in the reference path; GPU, automatic LOD and Stage composition remain open.
 
 The second draw changes the fragment instruction to tex oc,fc0,fs0. It [creates](../../../doc/FVM_GRAPHICS_TEXTURE_CREATE.md) a 1x1 texture, [uploads](../../../doc/FVM_GRAPHICS_TEXTURE_UPLOAD.md) RGBA8, [binds](../../../doc/FVM_GRAPHICS_TEXTURE_BIND.md) fs0, atomically reuploads the selected program and draws again. The exact output is `textured triangle RGBA: 23 69 103 255`. Texture, geometry and program are released by device destruction. See [AGAL tex](../../../doc/GRAPHICS_AGAL_TEXTURE.md).
+
+Third pass: [draw into a fresh texture](../../../doc/FVM_GRAPHICS_DEVICE_DRAW_TRIANGLES_TO_TEXTURE.md), [read](../../../doc/FVM_GRAPHICS_TEXTURE_READ.md) exact target pixels, bind it as fs0 and draw into the backbuffer. Expected `RTT second pass RGBA: 23 69 103 255`. No GPU or persistent target required.

@@ -18,7 +18,7 @@
 
 [Base64/hex binary text: common C API (R53)](BINARY_TEXT.md) · [C90 tutorial](../examples/embedding/binary_text/README.md).
 
-[RGBA8 texture staging](GRAPHICS_TEXTURE.md). [RGBA8 reference sampler](GRAPHICS_SAMPLER.md). [AGAL tex and slots](GRAPHICS_AGAL_TEXTURE.md).
+[RGBA8 texture staging](GRAPHICS_TEXTURE.md). [RGBA8 reference sampler](GRAPHICS_SAMPLER.md). [AGAL tex and slots](GRAPHICS_AGAL_TEXTURE.md). [Native render-to-texture](GRAPHICS_RENDER_TEXTURE.md).
 
 [Graphics provider choices](GRAPHICS_BACKEND_CHOICES.md).
 [Graphics source dependency group](../../external/graphics/README.md).

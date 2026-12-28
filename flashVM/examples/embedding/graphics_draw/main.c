@@ -48,6 +48,8 @@ int main(void)
     FVM_GraphicsHandle ib; /* Typed index token / Токен индексов. */
     FVM_GraphicsHandle program; /* Program token / Токен программы. */
     FVM_GraphicsHandle texture; /* Device-owned RGBA8 token / Токен RGBA8. */
+    FVM_GraphicsHandle target; /* Separate render target / Отдельная цель. */
+    const float uv[] = {0.25f,0.25f,0,0}; /* Center of target top-left texel / Центр текселя. */
     const unsigned char texel[] = {23,69,103,255}; /* Packed texture / Тексель. */
     const unsigned char textured_expected[] = {23,69,103,255,0,0,0,0,0,0,0,0,0,0,0,0}; /* Oracle / Эталон. */
     unsigned char vertex[MOV_WIRE_BYTES]; /* Generated vertex stage / Стадия вершин. */
@@ -101,6 +103,25 @@ int main(void)
         if (ok) /* Confirm the second visible pixel / Проверить второй результат. */
         {
             printf("textured triangle RGBA: %u %u %u %u\n", (unsigned int)pixels[0],
+                (unsigned int)pixels[1], (unsigned int)pixels[2], (unsigned int)pixels[3]); /* Pixel / Пиксель. */
+        }
+    }
+    if (ok) /* Render one pass offscreen and sample the result / Вывод вне экрана и выборка. */
+    {
+        ok = fvm_graphics_texture_create(device, 2, 2, FVM_GRAPHICS_TEXTURE_2D, 1, &target) == FVM_OK && /* Transparent target / Цель. */
+            fvm_graphics_device_draw_triangles_to_texture(device, target, 0, 0, ib, 0, 1, NULL, NULL, NULL) == FVM_OK && /* Separate target / Отдельная цель. */
+            fvm_graphics_texture_read(device, target, 0, 0, pixels, sizeof(pixels)) == FVM_OK && /* Verify result / Проверить. */
+            memcmp(pixels, textured_expected, sizeof(textured_expected)) == 0 && /* Exact pixels / Пиксели. */
+            fvm_graphics_texture_bind(device, 0, target) == FVM_OK && /* Sample new target / Выбирать новую цель. */
+            fvm_graphics_program_set_constants(device, FVM_GRAPHICS_SHADER_FRAGMENT, 0, 1, uv, 4) == FVM_OK && /* UV center / Центр UV. */
+            fvm_graphics_device_clear(device, clear) == FVM_OK && /* Clear back / Очистить back. */
+            fvm_graphics_device_draw_triangles(device, ib, 0, 1) == FVM_OK && /* Second pass / Второй проход. */
+            fvm_graphics_device_present(device) == FVM_OK && /* Publish / Публикация. */
+            fvm_graphics_device_readback(device, pixels, sizeof(pixels)) == FVM_OK && /* Copy / Копия. */
+            memcmp(pixels, textured_expected, sizeof(textured_expected)) == 0; /* Exact expected result / Эталон. */
+        if (ok) /* Report actual RTT sampling / Вывести результат. */
+        {
+            printf("RTT second pass RGBA: %u %u %u %u\n", (unsigned int)pixels[0],
                 (unsigned int)pixels[1], (unsigned int)pixels[2], (unsigned int)pixels[3]); /* Pixel / Пиксель. */
         }
     }

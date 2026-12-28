@@ -25,12 +25,12 @@ static int valid_flag(int value)
 
 /* EN: Validate all closed selectors before entering the provider.
  * RU: Проверить все закрытые селекторы до вызова провайдера. */
-static int valid_state(const FVM_GraphicsDevice *device, const FVM_GraphicsPipelineState *state)
+int fvm_graphics_pipeline_valid(unsigned int width, unsigned int height, const FVM_GraphicsPipelineState *state)
 {
     return state && state->struct_size == sizeof(*state) &&
-        inside(&state->viewport, device->info.width, device->info.height) &&
+        inside(&state->viewport, width, height) &&
         valid_flag(state->scissor_enabled) &&
-        (!state->scissor_enabled || inside(&state->scissor, device->info.width, device->info.height) ||
+        (!state->scissor_enabled || inside(&state->scissor, width, height) ||
             (!state->scissor.x && !state->scissor.y && !state->scissor.width && !state->scissor.height)) &&
         (unsigned int)state->cull <= FVM_GRAPHICS_CULL_FRONT_AND_BACK &&
         (unsigned int)state->blend <= FVM_GRAPHICS_BLEND_FACTORS_LAST &&
@@ -84,7 +84,7 @@ FVM_API FVM_Result fvm_graphics_device_set_pipeline(FVM_GraphicsDevice *device,
     {
         return result;
     }
-    if (!valid_state(device, state))
+    if (!fvm_graphics_pipeline_valid(device->info.width, device->info.height, state))
     {
         return FVM_INVALID_ARGUMENT;
     }

@@ -96,7 +96,13 @@ void fvm_graphics_device_release_storage(FVM_GraphicsDevice *device, DeviceBuffe
 /* EN: Validate all static fragment texture bindings of the selected program.
  * RU: Проверить все статические текстурные привязки выбранной программы. */
 FVM_Result fvm_graphics_program_preflight_textures(FVM_GraphicsDevice *device,
-    FVM_GraphicsHandle program, unsigned int *reads_per_fragment);
+    FVM_GraphicsHandle program, unsigned long forbidden_texture, unsigned int *reads_per_fragment);
+
+
+/* EN: Validate a pipeline snapshot against explicit target dimensions.
+ * RU: Проверить снимок pipeline для явных размеров цели. */
+int fvm_graphics_pipeline_valid(unsigned int width, unsigned int height,
+    const FVM_GraphicsPipelineState *state);
 
 
 /* EN: Check whether device has an active surface.

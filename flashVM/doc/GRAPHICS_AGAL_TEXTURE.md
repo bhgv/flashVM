@@ -18,7 +18,7 @@ GLSL 1.20 and ESSL 1.00 emit matching sampler2D/samplerCube uniforms named fvm_f
 - [fvm_graphics_texture_get_bound](FVM_GRAPHICS_TEXTURE_GET_BOUND.md)
 - [fvm_graphics_program_sampler](FVM_GRAPHICS_PROGRAM_SAMPLER.md)
 
-See [native tests](../tests/graphics_agal_texture_fixture.inc), [indexed quad](../tests/graphics_textured_draw_fixture.inc) and [source-built AS3 example](../examples/actionscript/swf13_stage3d_draw/README.md). Render-to-texture, automatic mip LOD, compressed ATF, sampler overrides, MSAA, actual provider integration and historical comparisons remain open.
+See [native tests](../tests/graphics_agal_texture_fixture.inc), [indexed quad](../tests/graphics_textured_draw_fixture.inc) and [source-built AS3 example](../examples/actionscript/swf13_stage3d_draw/README.md). [One-shot color RTT](GRAPHICS_RENDER_TEXTURE.md) can write the same texture format. Persistent AS3 target selection, RTT depth/stencil, automatic mip LOD, compressed ATF, sampler overrides, MSAA, real GPU integration and historical comparisons remain open.
 
 <!-- source-links:start -->
 ## Исходники / Source declarations

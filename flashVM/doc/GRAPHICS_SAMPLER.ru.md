@@ -27,7 +27,7 @@
 - [fvm_graphics_texture_sample_face](FVM_GRAPHICS_TEXTURE_SAMPLE_FACE.ru.md)
 - [fvm_graphics_texture_sample_cube](FVM_GRAPHICS_TEXTURE_SAMPLE_CUBE.ru.md)
 
-[Пиксельные тесты и провайдер](../tests/graphics_sampler_fixture.inc) проверяют фильтрацию, mip, ориентацию куба, отрицательные координаты, пределы и внедрённый отказ чтения. [AGAL tex и нативные/гостевые привязки](GRAPHICS_AGAL_TEXTURE.ru.md) используют эту примитиву; вывод в текстуру, автоматический LOD, GPU и историческое совпадение пикселей открыты.
+[Пиксельные тесты и провайдер](../tests/graphics_sampler_fixture.inc) проверяют фильтрацию, mip, ориентацию куба, отрицательные координаты, пределы и внедрённый отказ чтения. [AGAL tex и нативные/гостевые привязки](GRAPHICS_AGAL_TEXTURE.ru.md) используют эту примитиву; [Разовый нативный цветовой RTT](GRAPHICS_RENDER_TEXTURE.ru.md) доступен; постоянная цель AS3, RTT глубина/stencil, автоматический LOD, GPU и историческое совпадение пикселей открыты.
 
 <!-- source-links:start -->
 ## Исходники / Source declarations

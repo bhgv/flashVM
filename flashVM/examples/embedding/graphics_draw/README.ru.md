@@ -44,3 +44,5 @@ cmake --build . --target flashvm_examples_embedding_graphics_draw_main
 и откат неверного второго треугольника. Depth/stencil и выборка реализованы в эталонном пути; GPU, автоматический LOD и композиция Stage открыты.
 
 Во втором рисовании команда фрагмента меняется на tex oc,fc0,fs0. [Создаётся](../../../doc/FVM_GRAPHICS_TEXTURE_CREATE.ru.md) текстура 1x1, [загружается](../../../doc/FVM_GRAPHICS_TEXTURE_UPLOAD.ru.md) RGBA8, [привязывается](../../../doc/FVM_GRAPHICS_TEXTURE_BIND.ru.md) fs0, атомарно заменяется выбранная программа и выполняется рисование. Точный результат: `textured triangle RGBA: 23 69 103 255`. Текстура, геометрия и программа удаляются вместе с устройством. [AGAL tex](../../../doc/GRAPHICS_AGAL_TEXTURE.ru.md).
+
+Третий проход: [рисовать в новую текстуру](../../../doc/FVM_GRAPHICS_DEVICE_DRAW_TRIANGLES_TO_TEXTURE.ru.md), [читать](../../../doc/FVM_GRAPHICS_TEXTURE_READ.ru.md) точные пиксели, привязать как fs0 и нарисовать в backbuffer. Ожидается `RTT second pass RGBA: 23 69 103 255`. Без GPU и постоянной цели.

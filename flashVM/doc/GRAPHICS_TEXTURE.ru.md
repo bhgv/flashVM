@@ -35,6 +35,8 @@ cube — шесть квадратных граней. Ноль уровней �
 независимого mock. [Гостевые текстуры AS3](AVM2_STAGE3D_TEXTURES.ru.md) используют это хранилище.
 [Нативная эталонная выборка](GRAPHICS_SAMPLER.ru.md) поддерживает нормированный RGBA8, фильтрацию, явный LOD и выбор грани. [AGAL tex](GRAPHICS_AGAL_TEXTURE.ru.md) использует выборку на CPU. Сжатые форматы и настоящие GPU-текстуры открыты.
 
+[Чтение mip](FVM_GRAPHICS_TEXTURE_READ.ru.md) и [вывод в mip](GRAPHICS_RENDER_TEXTURE.ru.md).
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 
@@ -45,9 +47,9 @@ Source line links describe the current checkout, including in historical notes.
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
 | `fvm_graphics_texture_create` | function | [include/flashvm/graphics_texture.h:52](../include/flashvm/graphics_texture.h#L52) |
-| `fvm_graphics_texture_dispose` | function | [include/flashvm/graphics_texture.h:89](../include/flashvm/graphics_texture.h#L89) |
+| `fvm_graphics_texture_dispose` | function | [include/flashvm/graphics_texture.h:99](../include/flashvm/graphics_texture.h#L99) |
 | `fvm_graphics_texture_info` | function | [include/flashvm/graphics_texture.h:61](../include/flashvm/graphics_texture.h#L61) |
-| `fvm_graphics_texture_layout` | function | [include/flashvm/graphics_texture.h:97](../include/flashvm/graphics_texture.h#L97) |
+| `fvm_graphics_texture_layout` | function | [include/flashvm/graphics_texture.h:107](../include/flashvm/graphics_texture.h#L107) |
 | `fvm_graphics_texture_level` | function | [include/flashvm/graphics_texture.h:69](../include/flashvm/graphics_texture.h#L69) |
 | `fvm_graphics_texture_upload` | function | [include/flashvm/graphics_texture.h:81](../include/flashvm/graphics_texture.h#L81) |
 <!-- source-links:end -->

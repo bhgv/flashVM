@@ -4,6 +4,10 @@
 
 [English](SWF13_3D_PROGRESS.md) · [Роадмап R01–R55](SWF13_3D_ROADMAP.ru.md)
 
+## 0.2707 — R16 · Нативный разовый RTT общим растеризатором
+
+[RTT](GRAPHICS_RENDER_TEXTURE.ru.md): 2D mip или грань cube, явное цветовое состояние, без backbuffer, запрет feedback, одна scratch-копия и атомарная загрузка, точное чтение текстуры. Двухпроходные тесты, откат неверного пакета/бюджета, изоляция mip/граней, C90-пример прошли. Постоянная цель AS3, D24S8/MSAA RTT, автоматический LOD и реальный GPU открыты.
+
 ## 0.2706 — R15/R16 · AGAL1 tex, слабые слоты fs и управляемая привязка
 
 [Общий AGAL tex](GRAPHICS_AGAL_TEXTURE.ru.md) и [setTextureAt](AVM2_CONTEXT3D_SET_TEXTURE_AT.ru.md): валидируемый RGBA8 2D/cube, знаковый bias, согласованность слота, слабые токены и сильные гостевые корни. Пиксельный эталон 4x4, атомарный бюджет и отказ, GLSL/ESSL из того же плана. CPU LOD ноль плюс bias; производные, render targets, физический GPU и приёмка ASC открыты.

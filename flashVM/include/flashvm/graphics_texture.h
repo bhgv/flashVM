@@ -82,6 +82,16 @@ FVM_API FVM_Result fvm_graphics_texture_upload(FVM_GraphicsDevice *device,
     FVM_GraphicsHandle handle, unsigned int face, unsigned int level, const void *rgba, size_t bytes);
 
 
+/* EN: Copy one exact packed RGBA8 face/mip to caller storage. No allocation.
+ * Requires optional provider read; wrong range/length/token invalid, absent
+ * callback unsupported. On any failure output remains unchanged.
+ * RU: Копировать точную грань/mip RGBA8 в память вызывающего. Без выделения.
+ * Нужно чтение провайдера; неверный диапазон/объём/токен — отказ, без чтения
+ * unsupported. При отказе выход неизменен. */
+FVM_API FVM_Result fvm_graphics_texture_read(FVM_GraphicsDevice *device,
+    FVM_GraphicsHandle handle, unsigned int face, unsigned int level, void *rgba, size_t bytes);
+
+
 /* EN: Release live texture staging storage and expire its token; wrong type,
  * foreign, lost or expired token is invalid. Owner only, synchronous.
  * RU: Освободить живое хранилище текстуры и погасить токен; чужой,

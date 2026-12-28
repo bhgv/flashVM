@@ -37,35 +37,27 @@ static FVM_Result triangle(FvmDrawTarget *target, FVM_GraphicsHandle indices, si
 }
 
 
-/* EN/RU: Contract/Договор — graphics_draw.h. */
-FVM_API FVM_Result fvm_graphics_device_draw_triangles_counted(FVM_GraphicsDevice *device,
-    FVM_GraphicsHandle indices, size_t first_index, size_t count,
-    FVM_GraphicsDrawWork work, void *work_state)
+/* EN/RU: Contract/Договор — graphics_draw_private.h. */
+FVM_Result fvm_draw_validate_indices(FVM_GraphicsDevice *device, FVM_GraphicsHandle indices,
+    size_t first, size_t count)
 {
-    const DeviceBuffer *entry;
-    FVM_GraphicsHandle program;
-    FvmDrawTarget target;
-    size_t i;
-    size_t bytes;
-    size_t depth_bytes;
-    int use_depth;
-    FVM_Result result = fvm_graphics_device_ready_surface(device);
-    if (result != FVM_OK)
-    {
-        return result;
-    }
-    entry = fvm_graphics_device_lookup(device, indices);
+    const DeviceBuffer *entry = fvm_graphics_device_lookup(device, indices);
     if (!entry || !entry->native || entry->kind != FVM_GRAPHICS_BUFFER_INDEX_U16 ||
-        first_index > entry->elements || count > (entry->elements - first_index) / FVM_DRAW_TRIANGLE_VERTICES)
+        first > entry->elements || count > (entry->elements - first) / FVM_DRAW_TRIANGLE_VERTICES)
     {
         return FVM_INVALID_ARGUMENT;
     }
-    if (!count)
-    {
-        return FVM_OK;
-    }
-    if (count > FVM_GRAPHICS_DRAW_MAX_TRIANGLES || !device->draw.read_back ||
-        !device->draw.replace_back || !device->geometry.buffer_read)
+    return FVM_OK;
+}
+
+
+/* EN/RU: Contract/Договор — graphics_draw_private.h. */
+FVM_Result fvm_draw_prepare(FvmDrawTarget *target, FVM_GraphicsDevice *device, size_t count,
+    unsigned long forbidden_texture, FVM_GraphicsDrawWork work, void *work_state)
+{
+    FVM_GraphicsHandle program;
+    FVM_Result result;
+    if (count > FVM_GRAPHICS_DRAW_MAX_TRIANGLES || !device->geometry.buffer_read)
     {
         return FVM_UNSUPPORTED;
     }
@@ -74,17 +66,77 @@ FVM_API FVM_Result fvm_graphics_device_draw_triangles_counted(FVM_GraphicsDevice
     {
         return result;
     }
-    result = fvm_graphics_program_preflight_textures(device, program, &target.texture_reads_per_fragment);
+    result = fvm_graphics_program_preflight_textures(device, program, forbidden_texture,
+        &target->texture_reads_per_fragment);
     if (result != FVM_OK)
     {
         return result;
     }
-    target.device = device;
-    target.work = work;
-    target.work_state = work_state;
+    target->device = device;
+    target->work = work;
+    target->work_state = work_state;
+    target->samples_left = FVM_GRAPHICS_DRAW_MAX_SAMPLES;
+    target->texture_reads_left = FVM_GRAPHICS_DRAW_MAX_TEXEL_READS;
+    return FVM_OK;
+}
+
+
+/* EN/RU: Contract/Договор — graphics_draw_private.h. */
+FVM_Result fvm_draw_charge_copies(FvmDrawTarget *target, size_t color_bytes, size_t depth_bytes)
+{
+    const size_t copy_units = (color_bytes / 4096U + (color_bytes % 4096U != 0U) +
+        depth_bytes / 4096U + (depth_bytes % 4096U != 0U)) * 2U;
+    return target->work ? target->work(target->work_state, copy_units) : FVM_OK;
+}
+
+
+/* EN/RU: Contract/Договор — graphics_draw_private.h. */
+FVM_Result fvm_draw_triangles_scratch(FvmDrawTarget *target, FVM_GraphicsHandle indices,
+    size_t first, size_t count)
+{
+    size_t i;
+    FVM_Result result = FVM_OK;
+    for (i = 0; result == FVM_OK && i < count; ++i)
+    {
+        result = target->work ? target->work(target->work_state, 1U) : FVM_OK;
+        if (result == FVM_OK)
+        {
+            result = triangle(target, indices, first + i * FVM_DRAW_TRIANGLE_VERTICES);
+        }
+    }
+    return result;
+}
+
+
+/* EN/RU: Contract/Договор — graphics_draw.h. */
+FVM_API FVM_Result fvm_graphics_device_draw_triangles_counted(FVM_GraphicsDevice *device,
+    FVM_GraphicsHandle indices, size_t first_index, size_t count,
+    FVM_GraphicsDrawWork work, void *work_state)
+{
+    FvmDrawTarget target;
+    size_t bytes;
+    size_t depth_bytes;
+    int use_depth;
+    FVM_Result result = fvm_graphics_device_ready_surface(device);
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    result = fvm_draw_validate_indices(device, indices, first_index, count);
+    if (result != FVM_OK || !count)
+    {
+        return result;
+    }
+    if (!device->draw.read_back || !device->draw.replace_back)
+    {
+        return FVM_UNSUPPORTED;
+    }
+    result = fvm_draw_prepare(&target, device, count, 0, work, work_state);
+    if (result != FVM_OK)
+    {
+        return result;
+    }
     target.width = device->info.width;
-    target.samples_left = FVM_GRAPHICS_DRAW_MAX_SAMPLES;
-    target.texture_reads_left = FVM_GRAPHICS_DRAW_MAX_TEXEL_READS;
     if (device->pipeline_valid)
     {
         target.state = device->pipeline_state;
@@ -113,17 +165,10 @@ FVM_API FVM_Result fvm_graphics_device_draw_triangles_counted(FVM_GraphicsDevice
      * Только последняя замена меняет провайдер; предыдущие ошибки
      * отбрасывают всю рабочую картинку, не только последний треугольник. */
     bytes = (size_t)(device->surface_bytes / 2UL);
-    if (work)
+    result = fvm_draw_charge_copies(&target, bytes, depth_bytes);
+    if (result != FVM_OK)
     {
-        /* EN: Account for both surface copies before allocation.
-         * RU: Учесть обе копии поверхности до выделения. */
-        const size_t copy_units = (bytes / 4096U + (bytes % 4096U != 0U) +
-            depth_bytes / 4096U + (depth_bytes % 4096U != 0U)) * 2U;
-        result = work(work_state, copy_units);
-        if (result != FVM_OK)
-        {
-            return result;
-        }
+        return result;
     }
     target.pixels = (unsigned char *)malloc(bytes);
     if (!target.pixels)
@@ -141,13 +186,9 @@ FVM_API FVM_Result fvm_graphics_device_draw_triangles_counted(FVM_GraphicsDevice
         memcpy(target.depth, device->reference_depth, depth_bytes);
     }
     result = device->draw.read_back(device->state, target.pixels, bytes);
-    for (i = 0; result == FVM_OK && i < count; ++i)
+    if (result == FVM_OK)
     {
-        result = work ? work(work_state, 1U) : FVM_OK;
-        if (result == FVM_OK)
-        {
-            result = triangle(&target, indices, first_index + i * FVM_DRAW_TRIANGLE_VERTICES);
-        }
+        result = fvm_draw_triangles_scratch(&target, indices, first_index, count);
     }
     if (result == FVM_OK)
     {

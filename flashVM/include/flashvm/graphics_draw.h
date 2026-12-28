@@ -85,6 +85,25 @@ FVM_API FVM_Result fvm_graphics_device_draw_triangles_counted(FVM_GraphicsDevice
     FVM_GraphicsHandle indices, size_t first_index, size_t count,
     FVM_GraphicsDrawWork work, void *work_state);
 
+/* EN: One-shot reference color draw to an existing RGBA8 face/mip, no
+ * backbuffer required. Null pipeline selects full target viewport/defaults;
+ * otherwise exact validated state for target size, depth test/write rejected.
+ * Device bound program/vertices/textures/constants are used; any referenced
+ * texture slot pointing to target object rejects feedback. Target read,
+ * scratch raster and single transactional upload; no other face/mip, surface,
+ * present_id, pipeline or stencil change. Optional counted work as above.
+ * RU: Разовое эталонное рисование цвета в грань/mip RGBA8, без backbuffer.
+ * Null pipeline — исходные параметры полного target; иначе точное состояние
+ * для размера цели, depth test/write отклоняются. Используются программа,
+ * вершины, текстуры и константы устройства; используемый слот самой цели
+ * запрещает обратную связь. Чтение цели, scratch, одна атомарная загрузка.
+ * Не меняет прочие грани/mip, поверхности, present_id, pipeline, stencil.
+ * Необязательный учёт работы как выше. */
+FVM_API FVM_Result fvm_graphics_device_draw_triangles_to_texture(FVM_GraphicsDevice *device,
+    FVM_GraphicsHandle texture, unsigned int face, unsigned int level,
+    FVM_GraphicsHandle indices, size_t first_index, size_t count,
+    const FVM_GraphicsPipelineState *pipeline, FVM_GraphicsDrawWork work, void *work_state);
+
 #ifdef __cplusplus
 }
 #endif

@@ -27,7 +27,7 @@ All calls are synchronous on the device owner thread; provider callbacks must no
 - [fvm_graphics_texture_sample_face](FVM_GRAPHICS_TEXTURE_SAMPLE_FACE.md)
 - [fvm_graphics_texture_sample_cube](FVM_GRAPHICS_TEXTURE_SAMPLE_CUBE.md)
 
-[Native pixel and provider tests](../tests/graphics_sampler_fixture.inc) cover filtering, levels, cube orientation, negative coordinates, bounds and injected read failure. [AGAL tex and native/guest slot bindings](GRAPHICS_AGAL_TEXTURE.md) now use this reference primitive; render-to-texture, automatic LOD, GPU and historical pixel matching remain open.
+[Native pixel and provider tests](../tests/graphics_sampler_fixture.inc) cover filtering, levels, cube orientation, negative coordinates, bounds and injected read failure. [AGAL tex and native/guest slot bindings](GRAPHICS_AGAL_TEXTURE.md) now use this reference primitive; [One-shot native color RTT](GRAPHICS_RENDER_TEXTURE.md) is available; persistent AS3 targets, RTT depth/stencil, automatic LOD, GPU and historical pixel matching remain open.
 
 <!-- source-links:start -->
 ## Исходники / Source declarations

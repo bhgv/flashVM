@@ -211,6 +211,25 @@ FVM_API FVM_Result fvm_graphics_texture_upload(FVM_GraphicsDevice *device,
 
 
 /* EN/RU: Contract/Договор — graphics_texture.h. */
+FVM_API FVM_Result fvm_graphics_texture_read(FVM_GraphicsDevice *device,
+    FVM_GraphicsHandle handle, unsigned int face, unsigned int level, void *rgba, size_t bytes)
+{
+    DeviceBuffer *entry = texture_entry(device, handle);
+    FVM_GraphicsTextureLevel span;
+    if (!entry || !rgba || level_layout(&entry->texture, face, level, &span) != FVM_OK ||
+        bytes != span.bytes)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    if (!device->geometry.buffer_read)
+    {
+        return FVM_UNSUPPORTED;
+    }
+    return device->geometry.buffer_read(device->state, entry->native, span.offset, rgba, bytes);
+}
+
+
+/* EN/RU: Contract/Договор — graphics_texture.h. */
 FVM_API FVM_Result fvm_graphics_texture_dispose(FVM_GraphicsDevice *device, FVM_GraphicsHandle handle)
 {
     DeviceBuffer *entry = texture_entry(device, handle);

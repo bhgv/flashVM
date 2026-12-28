@@ -4,6 +4,10 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2707 — R16 · Native one-shot render-to-texture with shared rasterizer
+
+[RTT](GRAPHICS_RENDER_TEXTURE.md): 2D mip or cube face, explicit color pipeline, no backbuffer requirement, preflight feedback, one scratch and transactional upload, exact raw texture read. Native 2-pass pixel tests, invalid batch and metering rollback, mip/face isolation and C90 example pass. Persistent AS3 target state, D24S8/MSAA RTT, automatic LOD and real GPU remain open.
+
 ## 0.2706 — R15/R16 · AGAL1 tex, weak fs slots and managed binding
 
 [Common AGAL tex](GRAPHICS_AGAL_TEXTURE.md) and [setTextureAt](AVM2_CONTEXT3D_SET_TEXTURE_AT.md): validated RGBA8 2D/cube operand, signed bias, same-slot consistency, weak owner-local tokens and strong guest roots. Actual textured 4x4 pixel oracle, atomic budget and rejection, GLSL/ESSL emitted from same plan. CPU LOD zero plus bias; derivatives, render targets, physical GPU and ASC acceptance remain open.
