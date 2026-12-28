@@ -18,6 +18,7 @@ typedef struct DvmPairedLanesConfig
     uint32_t *tags;                        /* Allocated allowed tags. / Разрешённые теги. */
     size_t count;                         /* Entries including the default tag. / Число тегов. */
     uint32_t lanes;                       /* Configured lane budget per direction. / Число каналов. */
+    int base_only;                        /* Suppress local TCP invitations. / Только базовая отправка. */
 } DvmPairedLanesConfig;
 
 

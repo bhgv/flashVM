@@ -237,8 +237,9 @@ DvmPairedLanes *dvm_paired_lanes_open(struct StyxClient *client)
         .listen_address = input.local, .peer_address = input.peer, .session_key = input.key,
         .tags = input.tags, .tag_count = input.count, .queue_bytes = DVM_LANES_COPY_BYTES,
         .batch_bytes = STYXRPC_MESSAGE_PAYLOAD_MAX, .batch_records = DVM_LANES_BATCH_RECORDS,
-        .reorder_window = DVM_LANES_BATCH_RECORDS, .high_records = DVM_LANES_HIGH_RECORDS,
-        .high_age_ms = DVM_LANES_TICK_MS, .high_rtt_ms = DVM_LANES_HIGH_RTT_MS,
+        .reorder_window = DVM_LANES_BATCH_RECORDS, .high_records = input.base_only ? 0 : DVM_LANES_HIGH_RECORDS,
+        .high_age_ms = input.base_only ? 0 : DVM_LANES_TICK_MS,
+        .high_rtt_ms = input.base_only ? 0 : DVM_LANES_HIGH_RTT_MS,
         .probe_interval_ms = DVM_LANES_PROBE_MS, .retry_ms = DVM_LANES_RETRY_MS,
         .io_buffer_bytes = STYXRPC_MESSAGE_PAYLOAD_MAX, .idle_ms = DVM_LANES_IDLE_MS,
         .recv = receive, .notify = notify, .state = owner};

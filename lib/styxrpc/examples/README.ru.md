@@ -4,6 +4,8 @@
 
 [English](README.md) · [libstyxrpc](../README.ru.md)
 
+[Замер смонтированного UniBus по TCP](disvm/lanes-bench/README.ru.md).
+
 [Граф, несколько каналов и двусторонние очереди](disvm/CHANNEL_RESULTS.ru.md).
 
 [Живые поля, списки, пропуски и ref с каналами](disvm/LIVE_STAGE.ru.md). Один запускаемый пример FlashVM–DisVM и отдельный клиент C.

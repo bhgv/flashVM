@@ -30,6 +30,7 @@ The mounted guest calls `Unibus.rpcopen("/.rpc-lanes")`.
 | `DVM_UNIBUS_LANES_KEY_FD` | Inherited descriptor numbered at least 3. Its regular file contains exactly 32 fresh shared key bytes |
 | `DVM_UNIBUS_LANES_TAGS` | Comma-separated distinct positive Uint32 S-record tags, with tag 1 implicit. Default independent tag is 65536 |
 | `DVM_UNIBUS_LANES_MAX` | Positive maximum slots per direction, default 2, bounded by the configured tags and peer capacity |
+| `DVM_UNIBUS_LANES_MODE` | `adaptive` by default. `base` suppresses this endpoint's offers. Use the same profile on both endpoints for a base-only run |
 
 Provide the same fresh key through a trusted channel at both ends. An
 anonymous regular descriptor such as a Linux memfd works. The process
@@ -62,3 +63,6 @@ and order for two application tags in both directions. The normal case
 observes dedicated TCP traffic in both directions. The fallback case
 provides different keys and verifies delivery through the original port.
 Both cases run with the interpreter and JIT.
+
+The [TCP benchmark](../lib/styxrpc/examples/disvm/lanes-bench/README.md)
+compares both profiles on loopback or on two hosts.

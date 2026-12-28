@@ -4,6 +4,8 @@
 
 [Русский](README.ru.md) · [libstyxrpc](../README.md)
 
+[Mounted UniBus benchmark over TCP](disvm/lanes-bench/README.md).
+
 [A graph, several channels and duplex mailboxes](disvm/CHANNEL_RESULTS.md).
 
 [Live fields, lists, sparse values and refs with channels](disvm/LIVE_STAGE.md). Run the paired FlashVM–DisVM example and the independent C client.

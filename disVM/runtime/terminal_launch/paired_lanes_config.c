@@ -9,6 +9,7 @@
 #include <limits.h>
 #include <openssl/crypto.h>
 #include <stdlib.h>
+#include <string.h>
 #include <sys/stat.h>
 #include <unistd.h>
 
@@ -129,12 +130,18 @@ int dvm_paired_lanes_config(DvmPairedLanesConfig *config)
     config->peer = getenv("DVM_UNIBUS_LANES_PEER");
     const char *fd_text = getenv("DVM_UNIBUS_LANES_KEY_FD");
     const char *max_text = getenv("DVM_UNIBUS_LANES_MAX");
+    const char *mode = getenv("DVM_UNIBUS_LANES_MODE");
     uint32_t fd;
     const char *end = fd_text ? number(fd_text, &fd) : NULL;
     if (!end || *end || fd < 3 || fd > INT_MAX || !address(config->local) || !address(config->peer))
     {
         return 0;
     }
+    if (mode && strcmp(mode, "adaptive") && strcmp(mode, "base"))
+    {
+        return 0;
+    }
+    config->base_only = mode && !strcmp(mode, "base");
     end = number(max_text ? max_text : "2", &config->lanes);
     if (!end || *end || !tags(config, getenv("DVM_UNIBUS_LANES_TAGS")) ||
         !key_file((int)fd, config->key))
