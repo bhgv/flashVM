@@ -350,7 +350,7 @@ Use a stable ID, series/commit or run, date, exact attempted operation, observed
 
 | L246 / R18, 0.2716 | Common frame render is not a transaction across layers: host discards partial raster on error after writes begin. Deterministic test video snapshot, not a physical camera/decoder. Local environment offline. | [Contract](FVM_STAGE_RENDER_FRAME.md). CI AGG with real SWF, both CPU architectures and engines, separate StageVideo/decoder test. Physical GPU and windowing remain a separate matrix. CI 52216411163 did not start: malformed YAML ctest command; corrected, not a test result. |
 
-| L247 / R19, 0.2717 | CPU device loss modelled by a VM-owner call. Hardware notices, GPU switching and real driver queues are not wired yet. | [Contract](FVM_STAGE3D_LOSE.md), source-built SWF13 with GC, stale resources and new context; both engines/architectures in CI. Physical devices and R19/R47 stress remain open. |
+| L247 / R19, 0.2717 | CPU device loss modelled by a VM-owner call. Hardware notices, GPU switching and real driver queues are not wired yet. | [Contract](FVM_STAGE3D_LOSE.md), source-built SWF13 with GC, stale resources and new context; both engines/architectures in CI. Physical devices and R19/R47 stress remain open. CI 52217223312 stopped before compilation: Markdown source-table order and placement; corrected. |
 
 <!-- source-links:start -->
 ## Исходники / Source declarations

@@ -67,6 +67,10 @@ The constants method fills vc0–1, fc0 and fc27 with [program selection](../../
 
 [setVertexBufferAt](../../../doc/AVM2_CONTEXT3D_SET_VERTEX_BUFFER.md) binds three views of one buffer and a temporary buffer at slot 7, retained only by Context3D. The runner inspects native attributes after GC, failed ranges and formats, disposal of all matching slots, release after null, and rejection of the old foreign buffer. No drawing yet.
 
+## Host context loss
+
+An extra scenario in the same runner uses the [host loss C API](../../../doc/FVM_STAGE3D_LOSE.md) after the green frame while guest references to program, texture and geometry are still live. Immediately after loss host info/readback must report no device; the new context has not yet been created. Repeating the notice must not add another event. At a later render the creation event gets a new wrapper; the existing dispose/recreate and stale-resource checks verify that the original objects never revive. After the blue frame and stop there are no extra events. Stage3D host context loss reports interpreter/JIT and fallback statistics. This is a software loss model, not physical GPU evidence.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 
@@ -78,7 +82,3 @@ Source line links describe the current checkout, including in historical notes.
 | --- | --- | --- |
 | `fvm_stage_prepare_render` | function | [include/flashvm/stage.h:118](../../../include/flashvm/stage.h#L118) |
 <!-- source-links:end -->
-
-## Host context loss
-
-An extra scenario in the same runner uses the [host loss C API](../../../doc/FVM_STAGE3D_LOSE.md) after the green frame while guest references to program, texture and geometry are still live. Immediately after loss host info/readback must report no device; the new context has not yet been created. Repeating the notice must not add another event. At a later render the creation event gets a new wrapper; the existing dispose/recreate and stale-resource checks verify that the original objects never revive. After the blue frame and stop there are no extra events. Stage3D host context loss reports interpreter/JIT and fallback statistics. This is a software loss model, not physical GPU evidence.
