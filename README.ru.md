@@ -1,7 +1,5 @@
 [Глобальная справка всех компонентов](docs/GLOBAL_HELP.ru.md)
 
-[R19: потеря и пересоздание Context3D по сигналу хоста](flashVM/doc/FVM_STAGE3D_LOSE.ru.md).
-
 [R18: единый C API кадра видео, 3D и 2D](flashVM/doc/FVM_STAGE_RENDER_FRAME.ru.md).
 
 [R18: независимые слои Stage3D и политика вывода](flashVM/doc/FVM_STAGE3D_CONFIGURE.ru.md).
@@ -48,7 +46,7 @@
 
 [First steps / Первые шаги](README-FIRSTSTEPS.md) · [English](README-FIRSTSTEPS.en.md)
 
-Версия разработки **0.2717**. [English](README.md).
+Версия разработки **0.2716**. [English](README.md).
 [Сборка из исходников и запрет бинарей в Git](docs/SOURCE-ONLY.ru.md)
 
 [Стандартные курсоры](flashVM/doc/AVM2_MOUSE_CURSOR.ru.md) · [Формы SDL](flashVM/doc/AVM2_CURSOR_SDL.ru.md) · [Снимки собственных курсоров](flashVM/doc/AVM2_CURSOR_IMAGE.ru.md) · [MouseCursorData](flashVM/doc/AVM2_CURSOR_DATA.ru.md) · [AUTO по цели](flashVM/doc/FVM_INPUT_RESOLVE_CURSOR.ru.md) · [Нативные видеоплоскости StageVideo](flashVM/doc/STAGE_VIDEO_PLANES.ru.md) · [CPU-композиция StageVideo](flashVM/doc/FVM_STAGE_VIDEO_COMPOSITE.ru.md) · [События StageVideo](flashVM/doc/AVM2_STAGE_VIDEO_EVENTS.ru.md) · [Объекты StageVideo](flashVM/doc/AVM2_STAGE_VIDEO.ru.md).

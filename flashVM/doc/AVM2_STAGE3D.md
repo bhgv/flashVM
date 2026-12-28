@@ -83,10 +83,6 @@ See the [C composition API](FVM_STAGE3D_COMPOSITE.md) for visibility, placement,
 
 [Configure count and alpha](FVM_STAGE3D_CONFIGURE.md) before SWF load or between frames. Each admitted index has an independent Context3D and its own 32 MiB logical budget. Shrinking drops native resources and cancels pending requests for removed contexts; old handles never revive on growth. Surviving indices retain identity. FlashVM paints lower to higher index with an opaque viewport by default. A standalone application can choose source-over without changing guest ARGB/RGBA rendering or readback. [AIR SDK Stage3D](https://airsdk.dev/reference/actionscript/3.0/flash/display/Stage3D.html) describes historical opacity and the separate layer above StageVideo; exact index order and GPU parity need Adobe comparison.
 
-## Host-reported device loss
-
-The [host loss C call](FVM_STAGE3D_LOSE.md) keeps Stage3D but immediately retires its Context3D and old resources, replacing queued requests with one recreation at a future presentation boundary. Independent planes continue running. The application must rebuild its resources on context3DCreate. This is a testable CPU policy; physical GPU event delivery and Adobe parity remain open.
-
 <!-- source-links:start -->
 ## Исходники / Source declarations
 
