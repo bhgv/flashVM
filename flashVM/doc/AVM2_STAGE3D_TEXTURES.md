@@ -39,7 +39,7 @@ on the context owner. Only the listed base-profile signatures are supported.
 | `TextureBase.dispose():void` | Immediately release the staging allocation; repeated calls, including after context retirement, are safe. Unreachable wrappers are released by GC. |
 
 The default mip level is zero. Side 0..5 is the conventional +X, −X, +Y,
-−Y, +Z, −Z order; sampling orientation is not implemented or validated yet.
+−Y, +Z, −Z order; [reference sampling orientation](GRAPHICS_SAMPLER.md) is implemented and pixel-tested.
 ByteArray source is exactly four bytes per pixel, in B,G,R,A order, rows
 tightly packed. The adapter swaps R and B to the native RGBA8 representation
 without alpha transformation. Endian and position do not affect or change
@@ -55,7 +55,7 @@ unchanged. Device memory or execution budget exhaustion may fail the VM
 operation explicitly. `COMPRESSED` is a recognized historical constant,
 not an implemented codec. No ATF, true render-to-texture option, streaming
 level argument, implicit resize, premultiplied-alpha compatibility claim,
-sampler or physical GPU is provided by this slice.
+physical GPU is provided. [setTextureAt and AGAL tex](AVM2_CONTEXT3D_SET_TEXTURE_AT.md) now sample RGBA8 on the CPU.
 
 ## Example
 

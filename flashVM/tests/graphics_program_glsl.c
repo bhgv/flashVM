@@ -2,7 +2,7 @@
  * EN: Verify exact GLSL text sizing and emit optional independent shader fixtures.
  * RU: Проверить точный размер GLSL и выдать необязательные независимые тестовые шейдеры.
  */
-#include "graphics_program_fixture.h"
+#include "graphics_tex_wire_fixture.h"
 #include <stdlib.h>
 
 
@@ -61,6 +61,8 @@ static int test(int argc, char **argv)
     FVM_GraphicsDeviceConfig config;
     FVM_GraphicsDevice *device = NULL;
     FVM_GraphicsHandle program;
+    FVM_GraphicsHandle texture;
+    const unsigned char texels[] = {17,19,23,255,64,96,128,255,31,37,41,255,43,47,53,255};
     Movie vertex;
     Movie fragment;
     FVM_GraphicsShaderInputs input;
@@ -77,17 +79,20 @@ static int test(int argc, char **argv)
     emit(&vertex, AGAL_MOV, AGAL_OUTPUT, 0, AGAL_ALL, VA0, UNUSED);
     emit(&vertex, AGAL_MOV, AGAL_VARYING, 0, AGAL_ALL, FC0, UNUSED);
     begin(&fragment, 1);
-    emit(&fragment, AGAL_MOV, AGAL_OUTPUT, 0, AGAL_ALL, V0, UNUSED);
+    emit_tex(&fragment, AGAL_OUTPUT, 0, AGAL_ALL, V0, 0, 0, 0, 0, 0, 0);
     CHECK(upload(device, program, &vertex, &fragment) == FVM_OK);
+    CHECK(fvm_graphics_texture_create(device, 2, 2, 1, 1, &texture) == FVM_OK);
+    CHECK(fvm_graphics_texture_upload(device, texture, 0, 0, texels, sizeof(texels)) == FVM_OK);
+    CHECK(fvm_graphics_texture_bind(device, 0, texture) == FVM_OK);
     /* EN: CPU oracle for the same constant color as the EGL pbuffer test.
      * RU: Эталон CPU для того же цвета, что проверяется через EGL. */
     memset(&input, 0, sizeof(input));
     memset(&output, 0, sizeof(output));
     input.struct_size = sizeof(input);
     output.struct_size = sizeof(output);
-    input.constants[0][0] = 64.0f / 255.0f;
-    input.constants[0][1] = 96.0f / 255.0f;
-    input.constants[0][2] = 128.0f / 255.0f;
+    input.constants[0][0] = 0.75f;
+    input.constants[0][1] = 0.25f;
+    input.constants[0][2] = 0.0f;
     input.constants[0][3] = 1.0f;
     CHECK(fvm_graphics_program_run(device, program, FVM_GRAPHICS_SHADER_VERTEX, &input, &output) == FVM_OK);
     memcpy(input.varyings, output.varyings, sizeof(input.varyings));
@@ -106,6 +111,11 @@ static int test(int argc, char **argv)
         if (op == AGAL_KIL)
         {
             emit(&fragment, op, 0, 0, 0, FC0, UNUSED);
+        }
+        else if (op == AGAL_TEX)
+        {
+            emit_tex(&fragment, AGAL_TEMP, 0, AGAL_ALL, FC0, 0, -4, 0, 0, 1, 1);
+            emit_tex(&fragment, AGAL_TEMP, 0, AGAL_ALL, FC1, 1, 0, 1, 0, 0, 0);
         }
         else if (fvm_agal_arity(op))
         {

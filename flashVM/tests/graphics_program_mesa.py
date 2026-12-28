@@ -63,6 +63,12 @@ class GL:
         self.attrib = bind(library, "glGetAttribLocation", i, u, C.c_char_p)
         self.uniform = bind(library, "glGetUniformLocation", i, u, C.c_char_p)
         self.uniform4f = bind(library, "glUniform4f", None, i, f, f, f, f)
+        self.uniform1i = bind(library, "glUniform1i", None, i, i)
+        self.gen_textures = bind(library, "glGenTextures", None, i, C.POINTER(u))
+        self.bind_texture = bind(library, "glBindTexture", None, u, u)
+        self.tex_parameter = bind(library, "glTexParameteri", None, u, u, i)
+        self.tex_image = bind(library, "glTexImage2D", None, u, i, i, i, i, i, u, u, p)
+        self.delete_textures = bind(library, "glDeleteTextures", None, i, C.POINTER(u))
         self.enable_attrib = bind(library, "glEnableVertexAttribArray", None, u)
         self.attrib_pointer = bind(library, "glVertexAttribPointer", None, u, i, u, C.c_ubyte, i, p)
         self.viewport = bind(library, "glViewport", None, i, i, i, i)
@@ -127,9 +133,21 @@ def render(es, vertex, fragment, all_ops):
         gl.use(program)
         attr = gl.attrib(program, b"fvm_va0")
         uniform = gl.uniform(program, b"fvm_vc0")
-        check(attr >= 0 and uniform >= 0, "linked register names")
+        sampler = gl.uniform(program, b"fvm_fs0")
+        check(attr >= 0 and uniform >= 0 and sampler >= 0, "linked register names")
+        # EN: Match CPU byte order and nearest/clamp/no-mip state; each texel distinct.
+        # RU: Порядок байтов и nearest/clamp/no-mip как CPU; все тексели различны.
+        texture = u()
+        gl.gen_textures(1, C.byref(texture))
+        gl.bind_texture(0x0DE1, texture)
+        for parameter, value in ((0x2800,0x2600), (0x2801,0x2600),
+                                 (0x2802,0x812F), (0x2803,0x812F)):
+            gl.tex_parameter(0x0DE1, parameter, value)
+        texels = (C.c_ubyte * 16)(17,19,23,255,64,96,128,255,31,37,41,255,43,47,53,255)
+        gl.tex_image(0x0DE1, 0, 0x1908, 2, 2, 0, 0x1908, 0x1401, texels)
+        gl.uniform1i(sampler, 0)
         vertices = (C.c_float * 12)(-1, -1, 0, 1, 3, -1, 0, 1, -1, 3, 0, 1)
-        gl.uniform4f(uniform, 64 / 255.0, 96 / 255.0, 128 / 255.0, 1.0)
+        gl.uniform4f(uniform, 0.75, 0.25, 0.0, 1.0)
         gl.viewport(0, 0, 4, 4)
         gl.disable(0x0BD0)  # Dither / Дизеринг.
         gl.enable_attrib(attr)
@@ -141,6 +159,7 @@ def render(es, vertex, fragment, all_ops):
         check(gl.error() == 0 and tuple(pixel) == (64, 96, 128, 255), f"RGBA {tuple(pixel)}")
         print(f"{'ESSL100' if es else 'GLSL120'} RGBA {tuple(pixel)}: PASS; "
               f"{gl.string(0x1F01).decode()} / {gl.string(0x1F02).decode()}")
+        gl.delete_textures(1, C.byref(texture))
         gl.delete_program(program)
         for shader in (vs, fs, corpus):
             gl.delete_shader(shader)

@@ -5,6 +5,7 @@
 #ifndef FLASHVM_AGAL_PRIVATE_H
 #define FLASHVM_AGAL_PRIVATE_H
 #include "flashvm/graphics_program.h"
+#include "flashvm/graphics_sampler.h"
 
 #define AGAL_MAGIC 0xa0U           /* Version marker / Маркер версии. */
 #define AGAL_STAGE_MARKER 0xa1U    /* Shader stage marker / Маркер стадии. */
@@ -15,6 +16,10 @@
 #define AGAL_RECORD_BYTES 24U      /* Instruction width / Ширина команды. */
 #define AGAL_TEMPS 8U              /* Temporary registers / Временные. */
 #define AGAL_FRAGMENT_CONSTANTS FVM_GRAPHICS_AGAL_FRAGMENT_CONSTANTS
+#define AGAL_XY 3U                 /* Two texture coordinates / Две координаты. */
+#define AGAL_SAMPLER_TYPE 5U        /* Wire register type / Тип fs. */
+#define AGAL_NIBBLE 15U             /* Four-bit sampler field / Ниббл. */
+#define AGAL_BIAS_SCALE 8.0         /* Eight wire units per LOD / Единиц на LOD. */
 #define AGAL_XYZ 7U                /* Three spatial lanes / Три компоненты. */
 #define AGAL_ALL 15U               /* Four lanes / Четыре компоненты. */
 
@@ -59,7 +64,7 @@ typedef enum AgalOpcode
     AGAL_M44 = 24, /* Matrix 4x4 / Матрица 4x4. */
     AGAL_M34 = 25, /* Matrix 3x4 / Матрица 3x4. */
     AGAL_KIL = 39, /* Discard / Отбросить. */
-    AGAL_TEX = 40, /* Sampling (unsupported) / Выборка (пока нет). */
+    AGAL_TEX = 40, /* Sample RGBA8 / Выборка RGBA8. */
     AGAL_SGE = 41, /* Greater or equal / Не меньше. */
     AGAL_SLT = 42, /* Less / Меньше. */
     AGAL_SGN = 43, /* Sign / Знак. */
@@ -87,8 +92,20 @@ typedef struct AgalInstruction
     unsigned char type;   /* Destination bank / Тип назначения. */
     unsigned char mask;   /* Destination lane mask / Маска. */
     AgalSource a;         /* First source / Первый источник. */
-    AgalSource b;         /* Second source / Второй источник. */
+    AgalSource b;         /* Second source or fs index / Второй источник либо fs. */
+    short bias;           /* Signed sampler LOD eighths / Знаковый LOD, восьмые. */
 } AgalInstruction;
+
+
+/* EN: One statically selected fs state; zero faces means unused.
+ * RU: Одно статическое состояние fs; ноль граней — не используется. */
+typedef struct AgalSampler
+{
+    unsigned char faces;   /* 1 or 6 / 1 или 6. */
+    unsigned char address; /* Clamp or repeat / Clamp или repeat. */
+    unsigned char filter;  /* Nearest or linear / Фильтр. */
+    unsigned char mip;     /* None, nearest or linear / Mip. */
+} AgalSampler;
 
 
 /* EN: Fixed owner-local, immutable-after-decode plan.
@@ -100,6 +117,7 @@ typedef struct AgalPlan
     unsigned int attributes; /* Used va slot mask / Маска используемых va. */
     unsigned char reads[FVM_GRAPHICS_AGAL_VARYINGS];  /* Fragment read lanes / Чтение. */
     unsigned char writes[FVM_GRAPHICS_AGAL_VARYINGS]; /* Vertex written lanes / Запись. */
+    AgalSampler samplers[FVM_GRAPHICS_TEXTURE_SLOTS]; /* Static fs state / Состояние fs. */
     AgalInstruction code[AGAL_MAX_INSTRUCTIONS];      /* Decoded operations / Команды. */
 } AgalPlan;
 
@@ -123,8 +141,19 @@ unsigned int fvm_agal_arity(unsigned int opcode);
 
 /* EN: Evaluate one validated plan; no output publication on error.
  * RU: Вычислить один проверенный план; при ошибке результат не публикуется. */
-FVM_Result fvm_agal_evaluate(const AgalPlan *plan, const FVM_GraphicsShaderInputs *inputs,
+FVM_Result fvm_agal_evaluate(FVM_GraphicsDevice *device, const AgalPlan *plan, const FVM_GraphicsShaderInputs *inputs,
     FVM_GraphicsShaderOutputs *out);
+
+
+/* EN: Verify all referenced fs tokens and dimensions before invocation/draw.
+ * RU: Проверить все используемые токены fs и размерность до вызова/рисования. */
+FVM_Result fvm_agal_sampler_preflight(FVM_GraphicsDevice *device, const AgalPlan *plan);
+
+
+/* EN: Read normalized texel using decoded state and signed LOD bias.
+ * RU: Прочитать нормированный тексель по декодированному состоянию и LOD bias. */
+FVM_Result fvm_agal_sample(FVM_GraphicsDevice *device, const AgalSampler *sampler,
+    unsigned int slot, short bias, const double *coordinates, float *out);
 
 
 /* EN: Emit already validated plan, or count if text is null; includes NUL.

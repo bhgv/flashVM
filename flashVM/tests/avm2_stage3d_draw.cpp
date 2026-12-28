@@ -47,8 +47,8 @@ bool depth(FVM_Context *context)
 }
 
 
-/* EN: Three asynchronous context events execute between explicit collections.
- * RU: Три отложенных события контекста выполняются между явными GC. */
+/* EN: Five asynchronous context events execute between explicit collections.
+ * RU: Пять отложенных событий контекста выполняются между явными GC. */
 bool run(FVM_Runtime *runtime, const Bytes &film, FVM_AVM2ApiProfile profile,
     FVM_ExecutionMode mode, bool allowed, const std::vector<std::string> &expected)
 {
@@ -69,7 +69,11 @@ bool run(FVM_Runtime *runtime, const Bytes &film, FVM_AVM2ApiProfile profile,
             fvm_gc_collect(context, 0) == FVM_OK && fvm_stage_prepare_render(context) == FVM_OK &&
             output.lines.size() == 3 && pixel(context, 0, 255, 255, 2) &&
             fvm_gc_collect(context, 0) == FVM_OK && fvm_stage_prepare_render(context) == FVM_OK &&
-            output.lines == expected && pixel(context, 0, 255, 0, 3) && depth(context) &&
+            output.lines.size() == 4 && pixel(context, 0, 255, 0, 3) && depth(context) &&
+            fvm_gc_collect(context, 0) == FVM_OK && fvm_stage_prepare_render(context) == FVM_OK &&
+            output.lines.size() == 5 && pixel(context, 23, 69, 103, 4) &&
+            fvm_gc_collect(context, 0) == FVM_OK && fvm_stage_prepare_render(context) == FVM_OK &&
+            output.lines == expected && pixel(context, 23, 69, 103, 5) &&
             fvm_execution_get_stats(context, &stats) == FVM_OK &&
             (mode == FVM_EXECUTION_JIT ? stats.native_entries && !stats.fallbacks :
                 stats.interpreter_entries && !stats.native_entries);

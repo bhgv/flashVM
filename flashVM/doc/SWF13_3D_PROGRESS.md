@@ -4,6 +4,10 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2706 — R15/R16 · AGAL1 tex, weak fs slots and managed binding
+
+[Common AGAL tex](GRAPHICS_AGAL_TEXTURE.md) and [setTextureAt](AVM2_CONTEXT3D_SET_TEXTURE_AT.md): validated RGBA8 2D/cube operand, signed bias, same-slot consistency, weak owner-local tokens and strong guest roots. Actual textured 4x4 pixel oracle, atomic budget and rejection, GLSL/ESSL emitted from same plan. CPU LOD zero plus bias; derivatives, render targets, physical GPU and ASC acceptance remain open.
+
 ## 0.2705 — R16 · Reference RGBA8 face, mip and cube sampling
 
 [C API](GRAPHICS_SAMPLER.md): nearest/bilinear, per-axis clamp/repeat, explicit nearest/linear mip LOD, six-face direction projection. Synchronous checked provider reads, no allocation, immutable output on error. Native pixel and provider oracles and C89 tutorial pass; AGAL tex, texture slots, render targets, GPU and Adobe comparisons remain open.

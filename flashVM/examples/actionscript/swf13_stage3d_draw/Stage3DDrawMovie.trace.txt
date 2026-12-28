@@ -2,3 +2,5 @@ pending true
 red 3
 cyan 4 true true true
 depth 2 true true true
+tex 2
+tex-gc 1

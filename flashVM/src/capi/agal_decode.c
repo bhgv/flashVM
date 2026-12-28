@@ -35,7 +35,7 @@ static int zero_bytes(const unsigned char *p, unsigned int count)
  * RU: Вернуть число источников; ноль для неизвестной или неподдержанной команды. */
 unsigned int fvm_agal_arity(unsigned int op)
 {
-    if (op <= AGAL_M34 || op == AGAL_KIL || (op >= AGAL_SGE && op <= AGAL_SNE))
+    if (op <= AGAL_M34 || op == AGAL_KIL || op == AGAL_TEX || (op >= AGAL_SGE && op <= AGAL_SNE))
     {
         switch (op)
         {
@@ -166,6 +166,49 @@ static int destination(const unsigned char *p, AgalInstruction *ins, unsigned in
 }
 
 
+/* EN: Decode the distinct 64-bit fs operand. RGBA8 baseline supports
+ * 2D/cube, clamp/repeat, nearest/linear and three mip modes. Different state
+ * for the same slot is rejected, but per-instruction signed bias may differ.
+ * RU: Декодировать отдельный 64-битный fs. RGBA8: 2D/cube, clamp/repeat,
+ * nearest/linear и три mip. Разные состояния одного слота не допускаются,
+ * знаковый bias каждой команды может отличаться. */
+static FVM_Result sampler(const unsigned char *p, AgalPlan *plan, AgalInstruction *ins)
+{
+    AgalSampler state;
+    AgalSampler *old;
+    unsigned int dim = p[5] >> 4;
+    if (!plan->stage)
+    {
+        return FVM_UNSUPPORTED;
+    }
+    if (p[1] || p[0] >= FVM_GRAPHICS_TEXTURE_SLOTS || p[3] || p[4] != AGAL_SAMPLER_TYPE)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    state.faces = dim ? FVM_GRAPHICS_TEXTURE_CUBE : FVM_GRAPHICS_TEXTURE_2D;
+    state.address = p[6] >> 4;
+    state.mip = p[7] & AGAL_NIBBLE;
+    state.filter = p[7] >> 4;
+    if (dim > 1U || (p[5] & AGAL_NIBBLE) || (p[6] & AGAL_NIBBLE) ||
+        state.address > FVM_GRAPHICS_TEXTURE_REPEAT || state.mip > FVM_GRAPHICS_MIP_LINEAR ||
+        state.filter > FVM_GRAPHICS_TEXTURE_LINEAR || (dim && state.address))
+    {
+        return FVM_UNSUPPORTED;
+    }
+    old = plan->samplers + p[0];
+    if (old->faces && (old->faces != state.faces || old->address != state.address ||
+        old->mip != state.mip || old->filter != state.filter))
+    {
+        return FVM_UNSUPPORTED;
+    }
+    *old = state;
+    ins->b.reg = p[0];
+    ins->b.type = AGAL_SAMPLER_TYPE;
+    ins->bias = (short)(p[2] < 128U ? (int)p[2] : (int)p[2] - 256);
+    return FVM_OK;
+}
+
+
 /* EN: Decode one record and validate all sources before destination publication.
  * RU: Декодировать одну команду, проверяя источники до публикации назначения. */
 static FVM_Result instruction(const unsigned char *p, AgalPlan *plan,
@@ -193,6 +236,15 @@ static FVM_Result instruction(const unsigned char *p, AgalPlan *plan,
         return FVM_INVALID_ARGUMENT;
     }
     read_mask = fvm_agal_read_mask((unsigned int)opcode, ins->mask);
+    if (opcode == AGAL_TEX)
+    {
+        result = sampler(p + 16, plan, ins);
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+        read_mask = plan->samplers[ins->b.reg].faces == FVM_GRAPHICS_TEXTURE_CUBE ? AGAL_XYZ : AGAL_XY;
+    }
     result = source(p + 8, &ins->a, plan, temps, read_mask, 0);
     if (result != FVM_OK)
     {
@@ -225,7 +277,7 @@ static FVM_Result instruction(const unsigned char *p, AgalPlan *plan,
             }
         }
     }
-    else
+    else if (opcode != AGAL_TEX)
     {
         result = source(p + 16, &ins->b, plan, temps, read_mask, 0);
         if (result != FVM_OK)

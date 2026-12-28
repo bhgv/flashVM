@@ -18,11 +18,11 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `FVM_GRAPHICS_SAMPLE_COMPONENTS` | macro / define | [include/flashvm/graphics_sampler.h:13](../include/flashvm/graphics_sampler.h#L13) |
-| `fvm_graphics_texture_sample_face` | function | [include/flashvm/graphics_sampler.h:84](../include/flashvm/graphics_sampler.h#L84) |
+| `FVM_GRAPHICS_SAMPLE_COMPONENTS` | macro / define | [include/flashvm/graphics_sampler.h:14](../include/flashvm/graphics_sampler.h#L14) |
+| `fvm_graphics_texture_sample_face` | function | [include/flashvm/graphics_sampler.h:85](../include/flashvm/graphics_sampler.h#L85) |
 | `FVM_GraphicsDevice` | struct | [src/capi/graphics_device_internal.h:39](../src/capi/graphics_device_internal.h#L39) |
 | `FVM_GraphicsHandle` | struct | [include/flashvm/graphics_device.h:23](../include/flashvm/graphics_device.h#L23) |
-| `FVM_GraphicsSamplerState` | struct | [include/flashvm/graphics_sampler.h:59](../include/flashvm/graphics_sampler.h#L59) |
+| `FVM_GraphicsSamplerState` | struct | [include/flashvm/graphics_sampler.h:60](../include/flashvm/graphics_sampler.h#L60) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
 | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |

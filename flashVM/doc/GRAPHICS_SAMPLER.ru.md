@@ -4,7 +4,7 @@
 
 Нативная эталонная CPU-выборка использует проверенную плотную разметку RGBA8 и необязательный callback чтения буферов геометрии. Работает без окна и настроенной поверхности рисования. Не создаёт GPU-объекты, не модифицирует текстуру, не строит mip-уровни и не расширяет ABI провайдера.
 
-Инициализация [`FVM_GraphicsSamplerState`](../include/flashvm/graphics_sampler.h#L59) через [`fvm_graphics_sampler_init`](../include/flashvm/graphics_sampler.h#L71): clamp обеих осей, ближайший тексель, уровень ноль. Проверяются точный `struct_size` и все селекторы. Координаты и явный LOD конечны. Начало нормированных координат грани сверху слева, U вправо, V вниз. Clamp ограничивает координату [0,1]; repeat сначала вычитает её floor. Nearest выбирает floor(U*width), floor(V*height) с обработкой краёв. Linear использует центры текселей: U*width-0.5 и V*height-0.5, интерполирует четыре соседних текселя и отдельно адресует каждый индекс (в том числе через границу повтора). Каждый байт RGBA делится на 255; без sRGB-преобразования, premultiply и коррекции альфы. Результат — четыре float в [0,1].
+Инициализация [`FVM_GraphicsSamplerState`](../include/flashvm/graphics_sampler.h#L60) через [`fvm_graphics_sampler_init`](../include/flashvm/graphics_sampler.h#L72): clamp обеих осей, ближайший тексель, уровень ноль. Проверяются точный `struct_size` и все селекторы. Координаты и явный LOD конечны. Начало нормированных координат грани сверху слева, U вправо, V вниз. Clamp ограничивает координату [0,1]; repeat сначала вычитает её floor. Nearest выбирает floor(U*width), floor(V*height) с обработкой краёв. Linear использует центры текселей: U*width-0.5 и V*height-0.5, интерполирует четыре соседних текселя и отдельно адресует каждый индекс (в том числе через границу повтора). Каждый байт RGBA делится на 255; без sRGB-преобразования, premultiply и коррекции альфы. Результат — четыре float в [0,1].
 
 Режимы mip: NONE выбирает уровень ноль; NEAREST округляет явно заданный LOD до ближайшего уровня (половина вверх); LINEAR смешивает соседние уровни. LOD ограничивается доступной цепочкой. Linear по текселям вместе с linear по mip даёт трилинейную фильтрацию. Нет неявных производных координат, анизотропии или автоматического построения mip.
 
@@ -27,7 +27,7 @@
 - [fvm_graphics_texture_sample_face](FVM_GRAPHICS_TEXTURE_SAMPLE_FACE.ru.md)
 - [fvm_graphics_texture_sample_cube](FVM_GRAPHICS_TEXTURE_SAMPLE_CUBE.ru.md)
 
-[Пиксельные тесты и провайдер](../tests/graphics_sampler_fixture.inc) проверяют фильтрацию, mip, ориентацию куба, отрицательные координаты, пределы и внедрённый отказ чтения. Это только эталонная примитива; инструкция AGAL `tex`, гостевая привязка сэмплера, вывод в текстуру, GPU и историческое совпадение пикселей Stage3D этой серией не реализованы.
+[Пиксельные тесты и провайдер](../tests/graphics_sampler_fixture.inc) проверяют фильтрацию, mip, ориентацию куба, отрицательные координаты, пределы и внедрённый отказ чтения. [AGAL tex и нативные/гостевые привязки](GRAPHICS_AGAL_TEXTURE.ru.md) используют эту примитиву; вывод в текстуру, автоматический LOD, GPU и историческое совпадение пикселей открыты.
 
 <!-- source-links:start -->
 ## Исходники / Source declarations
@@ -38,10 +38,10 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `fvm_graphics_sampler_init` | function | [include/flashvm/graphics_sampler.h:71](../include/flashvm/graphics_sampler.h#L71) |
-| `fvm_graphics_texture_sample_cube` | function | [include/flashvm/graphics_sampler.h:96](../include/flashvm/graphics_sampler.h#L96) |
-| `fvm_graphics_texture_sample_face` | function | [include/flashvm/graphics_sampler.h:84](../include/flashvm/graphics_sampler.h#L84) |
-| `FVM_GraphicsSamplerState` | struct | [include/flashvm/graphics_sampler.h:59](../include/flashvm/graphics_sampler.h#L59) |
+| `fvm_graphics_sampler_init` | function | [include/flashvm/graphics_sampler.h:72](../include/flashvm/graphics_sampler.h#L72) |
+| `fvm_graphics_texture_sample_cube` | function | [include/flashvm/graphics_sampler.h:97](../include/flashvm/graphics_sampler.h#L97) |
+| `fvm_graphics_texture_sample_face` | function | [include/flashvm/graphics_sampler.h:85](../include/flashvm/graphics_sampler.h#L85) |
+| `FVM_GraphicsSamplerState` | struct | [include/flashvm/graphics_sampler.h:60](../include/flashvm/graphics_sampler.h#L60) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `FVM_UNSUPPORTED` | enum constant | [include/flashvm/flashvm.h:48](../include/flashvm/flashvm.h#L48) |
 <!-- source-links:end -->

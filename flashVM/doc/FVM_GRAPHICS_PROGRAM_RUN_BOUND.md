@@ -17,7 +17,7 @@ constants instead. The evaluator writes `out` only on success.
 Return [`FVM_NOT_FOUND`](../include/flashvm/flashvm.h#L49) without a binding, [`FVM_ERROR`](../include/flashvm/flashvm.h#L45) on device loss,
 and [`FVM_INVALID_ARGUMENT`](../include/flashvm/flashvm.h#L47) for invalid structures, stage or arithmetic.
 Like the explicit-handle evaluator, this is a CPU reference, not a draw:
-no interpolation, sampling, framebuffer modification or GPU submission.
+no interpolation, framebuffer modification or GPU submission. [tex](GRAPHICS_AGAL_TEXTURE.md) uses the current texture bindings.
 
 See also: [fvm_graphics_program_bind](FVM_GRAPHICS_PROGRAM_BIND.md) · [fvm_graphics_program_get_bound](FVM_GRAPHICS_PROGRAM_GET_BOUND.md) · [fvm_graphics_program_set_constants](FVM_GRAPHICS_PROGRAM_SET_CONSTANTS.md).
 
@@ -31,10 +31,10 @@ Source line links describe the current checkout, including in historical notes.
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
 | `FVM_ERROR` | enum constant | [include/flashvm/flashvm.h:45](../include/flashvm/flashvm.h#L45) |
-| `fvm_graphics_program_bind` | function | [include/flashvm/graphics_program.h:96](../include/flashvm/graphics_program.h#L96) |
-| `fvm_graphics_program_get_bound` | function | [include/flashvm/graphics_program.h:102](../include/flashvm/graphics_program.h#L102) |
-| `fvm_graphics_program_run_bound` | function | [include/flashvm/graphics_program.h:126](../include/flashvm/graphics_program.h#L126) |
-| `fvm_graphics_program_set_constants` | function | [include/flashvm/graphics_program.h:115](../include/flashvm/graphics_program.h#L115) |
+| `fvm_graphics_program_bind` | function | [include/flashvm/graphics_program.h:98](../include/flashvm/graphics_program.h#L98) |
+| `fvm_graphics_program_get_bound` | function | [include/flashvm/graphics_program.h:104](../include/flashvm/graphics_program.h#L104) |
+| `fvm_graphics_program_run_bound` | function | [include/flashvm/graphics_program.h:128](../include/flashvm/graphics_program.h#L128) |
+| `fvm_graphics_program_set_constants` | function | [include/flashvm/graphics_program.h:117](../include/flashvm/graphics_program.h#L117) |
 | `FVM_GraphicsDevice` | struct | [src/capi/graphics_device_internal.h:39](../src/capi/graphics_device_internal.h#L39) |
 | `FVM_GraphicsShaderInputs` | struct | [include/flashvm/graphics_program.h:32](../include/flashvm/graphics_program.h#L32) |
 | `FVM_GraphicsShaderOutputs` | struct | [include/flashvm/graphics_program.h:43](../include/flashvm/graphics_program.h#L43) |

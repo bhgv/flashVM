@@ -18,7 +18,7 @@ CPU-устройство выполняет индексированное ри�
 транзакционную замену настроенной back-поверхности RGBA8. Временная память —
 одна копия back RGBA8 и, при наличии, одна копия [D24S8](GRAPHICS_DEPTH.ru.md)
 дополнительно к постоянному бюджету устройства.
-Работа ограничена [FVM_GRAPHICS_DRAW_MAX_TRIANGLES](../include/flashvm/graphics_draw.h#L15) и [FVM_GRAPHICS_DRAW_MAX_SAMPLES](../include/flashvm/graphics_draw.h#L16).
+Работа ограничена [FVM_GRAPHICS_DRAW_MAX_TRIANGLES](../include/flashvm/graphics_draw.h#L15) и [FVM_GRAPHICS_DRAW_MAX_SAMPLES](../include/flashvm/graphics_draw.h#L17).
 Отказ сохраняет обе цветовые поверхности и D24S8 целиком, включая ранее обработанные треугольники
 того же пакета. Только явный present публикует back на front.
 
@@ -33,14 +33,15 @@ CPU-устройство выполняет индексированное ри�
 - [fvm_graphics_program_bind](FVM_GRAPHICS_PROGRAM_BIND.ru.md)
 - [fvm_graphics_device_set_pipeline](FVM_GRAPHICS_DEVICE_SET_PIPELINE.ru.md)
 
-Depth и [stencil](GRAPHICS_STENCIL.ru.md) требуют необязательного D24S8. Не реализованы выборки текстур,
-render targets, GPU, композиция Stage. Вырожденная вершина
+Depth и [stencil](GRAPHICS_STENCIL.ru.md) требуют необязательного D24S8. [Выборка текстур](GRAPHICS_AGAL_TEXTURE.ru.md) поддержана; render targets, автоматический LOD, GPU, композиция Stage не реализованы. Вырожденная вершина
 отсечённого многоугольника с W=0 отклоняется. Старые провайдеры не обязаны
 поддерживать этот ABI; скрытого fallback нет.
 [Нативная пиксельная регрессия](../tests/graphics_draw.c) проверяет покрытие,
 перспективу, отсечение и откат.
 
 [Состояния конвейера AS3](AVM2_CONTEXT3D_PIPELINE.ru.md).
+
+Перед непустым рисованием проверяются слоты текстур; [tex](GRAPHICS_AGAL_TEXTURE.ru.md) добавляет верхнюю оценку чтений в бюджет и предел на пакет.
 
 <!-- source-links:start -->
 ## Исходники / Source declarations
@@ -51,12 +52,12 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `fvm_graphics_device_create_with_reference_draw` | function | [include/flashvm/graphics_draw.h:42](../include/flashvm/graphics_draw.h#L42) |
-| `fvm_graphics_device_draw_triangles` | function | [include/flashvm/graphics_draw.h:70](../include/flashvm/graphics_draw.h#L70) |
-| `fvm_graphics_device_draw_triangles_counted` | function | [include/flashvm/graphics_draw.h:81](../include/flashvm/graphics_draw.h#L81) |
+| `fvm_graphics_device_create_with_reference_draw` | function | [include/flashvm/graphics_draw.h:43](../include/flashvm/graphics_draw.h#L43) |
+| `fvm_graphics_device_draw_triangles` | function | [include/flashvm/graphics_draw.h:71](../include/flashvm/graphics_draw.h#L71) |
+| `fvm_graphics_device_draw_triangles_counted` | function | [include/flashvm/graphics_draw.h:84](../include/flashvm/graphics_draw.h#L84) |
 | `fvm_graphics_device_set_pipeline` | function | [include/flashvm/graphics_device.h:362](../include/flashvm/graphics_device.h#L362) |
-| `FVM_GRAPHICS_DRAW_MAX_SAMPLES` | macro / define | [include/flashvm/graphics_draw.h:16](../include/flashvm/graphics_draw.h#L16) |
+| `FVM_GRAPHICS_DRAW_MAX_SAMPLES` | macro / define | [include/flashvm/graphics_draw.h:17](../include/flashvm/graphics_draw.h#L17) |
 | `FVM_GRAPHICS_DRAW_MAX_TRIANGLES` | macro / define | [include/flashvm/graphics_draw.h:15](../include/flashvm/graphics_draw.h#L15) |
-| `fvm_graphics_program_bind` | function | [include/flashvm/graphics_program.h:96](../include/flashvm/graphics_program.h#L96) |
+| `fvm_graphics_program_bind` | function | [include/flashvm/graphics_program.h:98](../include/flashvm/graphics_program.h#L98) |
 | `fvm_graphics_vertex_bind` | function | [include/flashvm/graphics_vertex.h:88](../include/flashvm/graphics_vertex.h#L88) |
 <!-- source-links:end -->

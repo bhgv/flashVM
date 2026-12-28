@@ -114,6 +114,13 @@ void fvm_graphics_device_release_storage(FVM_GraphicsDevice *device, DeviceBuffe
             memset(&device->vertex_bindings[slot], 0, sizeof(device->vertex_bindings[slot]));
         }
     }
+    for (slot = 0; slot < FVM_GRAPHICS_TEXTURE_SLOTS; ++slot)
+    {
+        if (device->texture_bindings[slot] == entry->token)
+        {
+            device->texture_bindings[slot] = 0;
+        }
+    }
     if (device->bound_program == entry->token)
     {
         device->bound_program = 0;
@@ -406,6 +413,7 @@ FVM_API FVM_Result fvm_graphics_device_lose(FVM_GraphicsDevice *device)
     device->backend.lose(device->state);
     device->bound_program = 0;
     memset(device->vertex_bindings, 0, sizeof(device->vertex_bindings));
+    memset(device->texture_bindings, 0, sizeof(device->texture_bindings));
     memset(device->vertex_constants, 0, sizeof(device->vertex_constants));
     memset(device->fragment_constants, 0, sizeof(device->fragment_constants));
     device->info.lost = 1;

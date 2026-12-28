@@ -4,7 +4,7 @@
  */
 #ifndef FLASHVM_GRAPHICS_PROGRAM_H
 #define FLASHVM_GRAPHICS_PROGRAM_H
-#include "graphics_device.h"
+#include "graphics_sampler.h"
 
 #ifdef __cplusplus
 extern "C"
@@ -59,11 +59,11 @@ FVM_API FVM_Result fvm_graphics_program_create(FVM_GraphicsDevice *device,
 
 /* EN: Decode exact AGAL1 vertex/fragment byte spans and link varying lanes.
  * Replace the prior pair only on success; borrow both sources until return.
- * Sampling, indirect registers and later AGAL versions are unsupported.
+ * Baseline RGBA8 tex is supported; indirect registers and later AGAL are not.
  * Owner thread only; no provider callbacks or native shader compilation.
  * RU: Декодировать точные диапазоны байтов AGAL1 и связать компоненты varying.
  * Заменить прежнюю пару только при успехе; данные нужны до возврата.
- * Выборка, косвенные регистры и поздние версии AGAL пока не поддержаны.
+ * RGBA8 tex базового профиля поддержан; косвенные регистры и поздний AGAL нет.
  * Только поток владельца; без callback и компиляции шейдера провайдером. */
 FVM_API FVM_Result fvm_graphics_program_upload(FVM_GraphicsDevice *device,
     FVM_GraphicsHandle handle, const void *vertex, size_t vertex_bytes,
@@ -71,10 +71,12 @@ FVM_API FVM_Result fvm_graphics_program_upload(FVM_GraphicsDevice *device,
 
 
 /* EN: Evaluate one invocation with exact-size input and output records.
- * Result unchanged on error; no rasterization, sampling or GPU execution.
+ * Result unchanged on error; tex uses device slots and LOD zero plus bias.
+ * No rasterization or GPU execution.
  * Reject nonfinite read values and undefined arithmetic. Owner thread only.
  * RU: Вычислить один вызов с точными размерами записей входа/выхода.
- * Результат неизменен при ошибке; без растеризации, выборки и GPU.
+ * Результат неизменен при ошибке; tex использует слоты и LOD ноль плюс bias.
+ * Без растеризации и GPU.
  * Неконечные входы и неопределённые операции отклоняются. Поток владельца. */
 FVM_API FVM_Result fvm_graphics_program_run(FVM_GraphicsDevice *device,
     FVM_GraphicsHandle handle, FVM_GraphicsShaderStage stage,
@@ -126,6 +128,17 @@ FVM_API FVM_Result fvm_graphics_program_set_constants(FVM_GraphicsDevice *device
 FVM_API FVM_Result fvm_graphics_program_run_bound(FVM_GraphicsDevice *device,
     FVM_GraphicsShaderStage stage, const FVM_GraphicsShaderInputs *inputs,
     FVM_GraphicsShaderOutputs *out);
+
+
+/* EN: Copy static fs state of an uploaded program; out_faces (1 or 6)
+ * and exact initialized sampler output are unchanged on failure. NOT_FOUND
+ * for unused slot. Bias is per-instruction and emitted in GLSL, not here.
+ * RU: Копировать состояние fs загруженной программы; out_faces (1 или 6)
+ * и выход с точным размером неизменны при отказе. NOT_FOUND для пустого слота.
+ * Bias задаётся командой и выдаётся в GLSL, не здесь. */
+FVM_API FVM_Result fvm_graphics_program_sampler(FVM_GraphicsDevice *device,
+    FVM_GraphicsHandle handle, unsigned int slot, unsigned int *out_faces,
+    FVM_GraphicsSamplerState *out);
 
 
 /* EN: Closed text profiles, independent of provider or device capabilities.

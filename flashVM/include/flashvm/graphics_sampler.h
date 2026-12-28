@@ -10,6 +10,7 @@
 extern "C" {
 #endif
 
+#define FVM_GRAPHICS_TEXTURE_SLOTS 8U /* AGAL1 fs bank / Банк fs AGAL1. */
 #define FVM_GRAPHICS_SAMPLE_COMPONENTS 4U /* RGBA lanes / Компоненты RGBA. */
 
 
@@ -96,6 +97,21 @@ FVM_API FVM_Result fvm_graphics_texture_sample_face(FVM_GraphicsDevice *device,
 FVM_API FVM_Result fvm_graphics_texture_sample_cube(FVM_GraphicsDevice *device,
     FVM_GraphicsHandle texture, double x, double y, double z, double lod,
     const FVM_GraphicsSamplerState *sampler, float out[FVM_GRAPHICS_SAMPLE_COMPONENTS]);
+
+/* EN: Bind a live same-device 2D/cube texture to a slot 0..7; zero handle
+ * unbinds. Weak native token; no retain, allocation or read. Invalid input
+ * leaves prior binding; device loss and texture disposal clear binding.
+ * RU: Привязать живую текстуру своего устройства к слоту 0..7; нулевой
+ * токен снимает привязку. Слабый токен; без удержания, выделения и чтения.
+ * При ошибке прежняя привязка сохранена; потеря/удаление очищает её. */
+FVM_API FVM_Result fvm_graphics_texture_bind(FVM_GraphicsDevice *device,
+    unsigned int slot, FVM_GraphicsHandle texture);
+
+
+/* EN: Copy live slot token or NOT_FOUND. Owner thread, out unchanged on error.
+ * RU: Копировать живой токен слота либо NOT_FOUND. Поток владельца, при ошибке out неизменен. */
+FVM_API FVM_Result fvm_graphics_texture_get_bound(FVM_GraphicsDevice *device,
+    unsigned int slot, FVM_GraphicsHandle *out);
 
 #ifdef __cplusplus
 }

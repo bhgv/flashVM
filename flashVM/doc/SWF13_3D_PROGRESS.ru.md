@@ -4,6 +4,10 @@
 
 [English](SWF13_3D_PROGRESS.md) · [Роадмап R01–R55](SWF13_3D_ROADMAP.ru.md)
 
+## 0.2706 — R15/R16 · AGAL1 tex, слабые слоты fs и управляемая привязка
+
+[Общий AGAL tex](GRAPHICS_AGAL_TEXTURE.ru.md) и [setTextureAt](AVM2_CONTEXT3D_SET_TEXTURE_AT.ru.md): валидируемый RGBA8 2D/cube, знаковый bias, согласованность слота, слабые токены и сильные гостевые корни. Пиксельный эталон 4x4, атомарный бюджет и отказ, GLSL/ESSL из того же плана. CPU LOD ноль плюс bias; производные, render targets, физический GPU и приёмка ASC открыты.
+
 ## 0.2705 — R16 · Эталонная выборка RGBA8 грани, mip и куба
 
 [C API](GRAPHICS_SAMPLER.ru.md): nearest/bilinear, clamp/repeat по каждой оси, явный LOD с nearest/linear mip, проекция направления на шесть граней. Проверенное синхронное чтение провайдера без выделения, выход при отказе неизменен. Нативные пиксельные тесты, mock и C89-пример прошли; AGAL tex, привязка текстур, вывод в текстуру, GPU и сравнение Adobe открыты.

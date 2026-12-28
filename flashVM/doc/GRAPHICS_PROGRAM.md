@@ -18,7 +18,7 @@ byte arrays. A rejected upload leaves the previous pair intact.
 
 Supported direct operations: mov, add, sub, mul, div, rcp, min, max,
 frc, sqt, rsq, pow, log, exp, nrm, sin, cos, crs, dp3, dp4, abs,
-neg, sat, m33, m44, m34, kil, sge, slt, sgn, seq, sne.
+neg, sat, m33, m44, m34, kil, tex, sge, slt, sgn, seq, sne.
 The xyz results of nrm, crs, m33 and m34 must not write w.
 Matrix sources are consecutive direct constants; only selected rows
 are read. kil is fragment-only. Vertex banks: 8 attributes, 128 constants,
@@ -35,7 +35,7 @@ output are exact-size caller records, with no allocation in an invocation.
 The fixed plan pair is charged to the device budget even before upload.
 Replacement temporarily allocates one additional bounded scratch pair.
 The logical budget excludes allocator metadata and transient scratch.
-Programs occupy a resource slot and never call provider buffer operations.
+Program storage occupies a resource slot without provider buffer operations; tex execution reads bound texture payloads.
 Loss/disposal frees them; restoration does not revive tokens. Neither
 shader source nor native provider handles escape the ABI.
 
@@ -80,12 +80,13 @@ caller attributes/varyings. [AS3 program selection and vector/matrix constants](
 Tests generate wire records from source recipes. They cover all listed
 opcodes, matrix rows, masks/swizzle, temporary aliasing, linking, malformed
 input, rejected replacement, undefined arithmetic, discard and loss.
-Sampling, indirect addressing, full historical AGAL validation rules,
-AS3 attribute binding and reference color drawing are available; later ByteArray constants, depth and sampling remain open.
+[AGAL tex and texture slots](GRAPHICS_AGAL_TEXTURE.md) are implemented for the baseline RGBA8 subset. Indirect addressing, full historical validation, automatic LOD and real GPU submission remain open.
 The current execution is independent of window systems and graphics SDKs.
 [Geometry reads and vertex attributes](GRAPHICS_VERTEX.md) · [fvm_graphics_program_run_bound_vertex](FVM_GRAPHICS_PROGRAM_RUN_BOUND_VERTEX.md).
 
 [Indexed reference color draw](GRAPHICS_DRAW.md).
+
+[Sampler state query](FVM_GRAPHICS_PROGRAM_SAMPLER.md) · [AGAL texture instruction](GRAPHICS_AGAL_TEXTURE.md).
 
 <!-- source-links:start -->
 ## Исходники / Source declarations
@@ -96,14 +97,14 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `fvm_graphics_program_bind` | function | [include/flashvm/graphics_program.h:96](../include/flashvm/graphics_program.h#L96) |
+| `fvm_graphics_program_bind` | function | [include/flashvm/graphics_program.h:98](../include/flashvm/graphics_program.h#L98) |
 | `fvm_graphics_program_create` | function | [include/flashvm/graphics_program.h:56](../include/flashvm/graphics_program.h#L56) |
-| `fvm_graphics_program_dispose` | function | [include/flashvm/graphics_program.h:86](../include/flashvm/graphics_program.h#L86) |
-| `fvm_graphics_program_get_bound` | function | [include/flashvm/graphics_program.h:102](../include/flashvm/graphics_program.h#L102) |
-| `fvm_graphics_program_glsl` | function | [include/flashvm/graphics_program.h:149](../include/flashvm/graphics_program.h#L149) |
-| `fvm_graphics_program_run` | function | [include/flashvm/graphics_program.h:79](../include/flashvm/graphics_program.h#L79) |
-| `fvm_graphics_program_run_bound` | function | [include/flashvm/graphics_program.h:126](../include/flashvm/graphics_program.h#L126) |
+| `fvm_graphics_program_dispose` | function | [include/flashvm/graphics_program.h:88](../include/flashvm/graphics_program.h#L88) |
+| `fvm_graphics_program_get_bound` | function | [include/flashvm/graphics_program.h:104](../include/flashvm/graphics_program.h#L104) |
+| `fvm_graphics_program_glsl` | function | [include/flashvm/graphics_program.h:162](../include/flashvm/graphics_program.h#L162) |
+| `fvm_graphics_program_run` | function | [include/flashvm/graphics_program.h:81](../include/flashvm/graphics_program.h#L81) |
+| `fvm_graphics_program_run_bound` | function | [include/flashvm/graphics_program.h:128](../include/flashvm/graphics_program.h#L128) |
 | `fvm_graphics_program_run_bound_vertex` | function | [include/flashvm/graphics_vertex.h:120](../include/flashvm/graphics_vertex.h#L120) |
-| `fvm_graphics_program_set_constants` | function | [include/flashvm/graphics_program.h:115](../include/flashvm/graphics_program.h#L115) |
+| `fvm_graphics_program_set_constants` | function | [include/flashvm/graphics_program.h:117](../include/flashvm/graphics_program.h#L117) |
 | `fvm_graphics_program_upload` | function | [include/flashvm/graphics_program.h:68](../include/flashvm/graphics_program.h#L68) |
 <!-- source-links:end -->

@@ -6,7 +6,7 @@
 #define FLASHVM_GRAPHICS_DEVICE_INTERNAL_H
 #include "flashvm/graphics_device.h"
 #include "flashvm/graphics_buffer.h"
-#include "flashvm/graphics_texture.h"
+#include "flashvm/graphics_sampler.h"
 #include "flashvm/graphics_program.h"
 #include "flashvm/graphics_vertex.h"
 #include "flashvm/graphics_stencil.h" /* Includes reference draw / Содержит draw. */
@@ -50,6 +50,7 @@ struct FVM_GraphicsDevice
     FVM_GraphicsPipelineBackend pipeline; /* Optional copied extension / Доп. таблица. */
     FVM_GraphicsStencilState stencil_state; /* Reference S8 / Эталон S8. */
     FVM_GraphicsPipelineState pipeline_state; /* Last accepted state / Последнее состояние. */
+    unsigned long texture_bindings[FVM_GRAPHICS_TEXTURE_SLOTS]; /* Weak fs tokens / Слабые fs. */
     unsigned long bound_program; /* Live token or zero / Токен или ноль. */
     float vertex_constants[FVM_GRAPHICS_AGAL_CONSTANTS][4]; /* vc bank / Банк vc. */
     float fragment_constants[FVM_GRAPHICS_AGAL_FRAGMENT_CONSTANTS][4]; /* fc bank / Банк fc. */
@@ -90,6 +91,12 @@ void fvm_graphics_device_publish_storage(FVM_GraphicsDevice *device,
 /* EN: Release one known live storage entry and update common counters.
  * RU: Освободить известную живую запись и обновить общие счётчики. */
 void fvm_graphics_device_release_storage(FVM_GraphicsDevice *device, DeviceBuffer *entry);
+
+
+/* EN: Validate all static fragment texture bindings of the selected program.
+ * RU: Проверить все статические текстурные привязки выбранной программы. */
+FVM_Result fvm_graphics_program_preflight_textures(FVM_GraphicsDevice *device,
+    FVM_GraphicsHandle program, unsigned int *reads_per_fragment);
 
 
 /* EN: Check whether device has an active surface.

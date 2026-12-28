@@ -13,6 +13,7 @@ extern "C"
 
 #define FVM_GRAPHICS_REFERENCE_DRAW_ABI 1UL /* Surface copy ABI / ABI копии поверхности. */
 #define FVM_GRAPHICS_DRAW_MAX_TRIANGLES 65535UL /* Triangle submission bound / Предел пакета. */
+#define FVM_GRAPHICS_DRAW_MAX_TEXEL_READS 16777216UL /* Conservative 4-byte reads per draw / Предел чтений. */
 #define FVM_GRAPHICS_DRAW_MAX_SAMPLES 16777216UL /* Bounding-box pixel visits per draw / Предел проб. */
 
 
@@ -72,9 +73,11 @@ FVM_API FVM_Result fvm_graphics_device_draw_triangles(FVM_GraphicsDevice *device
 
 /* EN: Optional work callback; synchronous, no re-entry. Charge one unit
  * per original triangle and bounding-box sample, plus one per 4096 bytes
- * of each back color/depth surface copy. Any non-OK result cancels the entire draw.
+ * of each back color/depth surface copy. For tex, charge the conservative
+ * static read cost per executed fragment. Any non-OK cancels the whole draw.
  * RU: Необязательный синхронный учёт без повторного входа. Единица на
  * исходный треугольник и пробу, плюс на 4096 байт копий back color/depth.
+ * Для tex учесть верхнюю оценку чтений на исполняемый фрагмент.
  * Любой отказ отменяет весь пакет. */
 typedef FVM_Result (*FVM_GraphicsDrawWork)(void *state, size_t units);
 

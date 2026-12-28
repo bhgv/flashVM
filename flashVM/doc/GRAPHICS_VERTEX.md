@@ -11,7 +11,7 @@ not a caller guess, drives bound vertex invocation. CPU is the reference
 provider; a renderer may later consume the bindings directly on a GPU.
 
 The example uploads an original triangle and reads vertex 2 via its uint16
-index. This example does not draw; the separate color draw API iterates indices, clips and rasterizes without depth or sampling. AS3 setVertexBufferAt now uses the same native slots.
+index. This example does not draw; the separate color draw API iterates indices, clips and rasterizes with optional depth/stencil and [texture sampling](GRAPHICS_AGAL_TEXTURE.md). AS3 setVertexBufferAt now uses the same native slots.
 The native packed byte order is an explicit contract,
 not verified Adobe behavior. Existing providers without the extension retain
 bindings but cannot read nonempty data; no implicit CPU fallback.

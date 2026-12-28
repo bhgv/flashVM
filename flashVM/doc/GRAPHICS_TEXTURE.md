@@ -34,7 +34,7 @@ The independent C90 [test](../tests/graphics_texture_fixture.inc) checks a
 4x2 rectangular chain, all six 2x2 cube faces, exact bytes and rollback,
 shared budget, stale and cross-device tokens, batch type rejection, and an
 injected failure through an independent mock. [AS3 textures](AVM2_STAGE3D_TEXTURES.md) use this storage.
-[Native reference sampling](GRAPHICS_SAMPLER.md) now supports normalized RGBA8, filtering, explicit mip LOD and cube selection. Compressed formats, shader sampling and actual GPU textures remain open.
+[Native reference sampling](GRAPHICS_SAMPLER.md) now supports normalized RGBA8, filtering, explicit mip LOD and cube selection. [AGAL tex](GRAPHICS_AGAL_TEXTURE.md) uses it on CPU. Compressed formats and actual GPU textures remain open.
 
 <!-- source-links:start -->
 ## Исходники / Source declarations

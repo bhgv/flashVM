@@ -182,10 +182,11 @@ static int scalar(unsigned int op, double a, double b, double *out)
 
 
 /* EN: Evaluate an instruction into an independent result, then publish only
- * its selected lanes, preserving source aliasing. Return 2 for kill.
+ * its selected lanes, preserving source aliasing. Set discard on kill.
  * RU: Вычислить команду независимо, затем записать только выбранные компоненты,
- * сохраняя алиасинг. Вернуть 2 для kill. */
-static int execute(const AgalInstruction *ins, const FVM_GraphicsShaderInputs *inputs,
+ * сохраняя алиасинг. При kill выставить discard. */
+static FVM_Result execute(FVM_GraphicsDevice *device, const AgalPlan *plan,
+    const AgalInstruction *ins, const FVM_GraphicsShaderInputs *inputs,
     float temps[AGAL_TEMPS][4], FVM_GraphicsShaderOutputs *result)
 {
     unsigned int op = ins->opcode;
@@ -196,15 +197,34 @@ static int execute(const AgalInstruction *ins, const FVM_GraphicsShaderInputs *i
     double value[4] = {0.0, 0.0, 0.0, 0.0};
     double length;
     float *dest;
+    if (op == AGAL_TEX)
+    {
+        mask = plan->samplers[ins->b.reg].faces == FVM_GRAPHICS_TEXTURE_CUBE ? AGAL_XYZ : AGAL_XY;
+    }
     if (!load_source(&ins->a, 0, inputs, temps, mask, a))
     {
-        return 0;
+        return FVM_INVALID_ARGUMENT;
     }
     if (op == AGAL_KIL)
     {
-        return a[0] < 0.0 || a[1] < 0.0 || a[2] < 0.0 || a[3] < 0.0 ? 2 : 1;
+        result->discarded = a[0] < 0.0 || a[1] < 0.0 || a[2] < 0.0 || a[3] < 0.0;
+        return FVM_OK;
     }
-    if (op >= AGAL_M33 && op <= AGAL_M34)
+    if (op == AGAL_TEX)
+    {
+        float rgba[FVM_GRAPHICS_SAMPLE_COMPONENTS];
+        FVM_Result status = fvm_agal_sample(device, plan->samplers + ins->b.reg,
+            ins->b.reg, ins->bias, a, rgba);
+        if (status != FVM_OK)
+        {
+            return status;
+        }
+        for (i = 0; i < FVM_GRAPHICS_SAMPLE_COMPONENTS; ++i)
+        {
+            value[i] = rgba[i];
+        }
+    }
+    else if (op >= AGAL_M33 && op <= AGAL_M34)
     {
         for (i = 0; i < 4U; ++i)
         {
@@ -212,7 +232,7 @@ static int execute(const AgalInstruction *ins, const FVM_GraphicsShaderInputs *i
             {
                 if (!load_source(&ins->b, i, inputs, temps, mask, b))
                 {
-                    return 0;
+                    return FVM_INVALID_ARGUMENT;
                 }
                 value[i] = dot(a, b, op == AGAL_M33 ? 3U : 4U);
             }
@@ -222,7 +242,7 @@ static int execute(const AgalInstruction *ins, const FVM_GraphicsShaderInputs *i
     {
         if (fvm_agal_arity(op) == 2U && !load_source(&ins->b, 0, inputs, temps, mask, b))
         {
-            return 0;
+            return FVM_INVALID_ARGUMENT;
         }
         switch (op)
         {
@@ -230,7 +250,7 @@ static int execute(const AgalInstruction *ins, const FVM_GraphicsShaderInputs *i
             length = sqrt(dot(a, a, 3U));
             if (length == 0.0)
             {
-                return 0;
+                return FVM_INVALID_ARGUMENT;
             }
             for (i = 0; i < 3U; ++i)
             {
@@ -255,7 +275,7 @@ static int execute(const AgalInstruction *ins, const FVM_GraphicsShaderInputs *i
             {
                 if ((ins->mask & (1U << i)) && !scalar(op, a[i], b[i], &value[i]))
                 {
-                    return 0;
+                    return FVM_INVALID_ARGUMENT;
                 }
             }
             break;
@@ -267,7 +287,7 @@ static int execute(const AgalInstruction *ins, const FVM_GraphicsShaderInputs *i
     {
         if ((ins->mask & (1U << i)) && !finite_float(value[i]))
         {
-            return 0;
+            return FVM_INVALID_ARGUMENT;
         }
     }
     for (i = 0; i < 4U; ++i)
@@ -277,29 +297,33 @@ static int execute(const AgalInstruction *ins, const FVM_GraphicsShaderInputs *i
             dest[i] = (float)value[i];
         }
     }
-    return 1;
+    return FVM_OK;
 }
 
 
 /* EN/RU: Contract/Договор — agal_private.h. */
-FVM_Result fvm_agal_evaluate(const AgalPlan *plan, const FVM_GraphicsShaderInputs *inputs,
+FVM_Result fvm_agal_evaluate(FVM_GraphicsDevice *device, const AgalPlan *plan, const FVM_GraphicsShaderInputs *inputs,
     FVM_GraphicsShaderOutputs *out)
 {
     FVM_GraphicsShaderOutputs result;
     float temps[AGAL_TEMPS][4];
     unsigned int i;
-    int status;
+    FVM_Result status = fvm_agal_sampler_preflight(device, plan);
+    if (status != FVM_OK)
+    {
+        return status;
+    }
     memset(temps, 0, sizeof(temps));
     memset(&result, 0, sizeof(result));
     result.struct_size = sizeof(result);
     for (i = 0; i < plan->count; ++i)
     {
-        status = execute(plan->code + i, inputs, temps, &result);
-        if (!status)
+        status = execute(device, plan, plan->code + i, inputs, temps, &result);
+        if (status != FVM_OK)
         {
-            return FVM_INVALID_ARGUMENT;
+            return status;
         }
-        if (status == 2)
+        if (result.discarded)
         {
             memset(&result, 0, sizeof(result));
             result.struct_size = sizeof(result);

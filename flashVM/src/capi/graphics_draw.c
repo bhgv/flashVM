@@ -74,11 +74,17 @@ FVM_API FVM_Result fvm_graphics_device_draw_triangles_counted(FVM_GraphicsDevice
     {
         return result;
     }
+    result = fvm_graphics_program_preflight_textures(device, program, &target.texture_reads_per_fragment);
+    if (result != FVM_OK)
+    {
+        return result;
+    }
     target.device = device;
     target.work = work;
     target.work_state = work_state;
     target.width = device->info.width;
     target.samples_left = FVM_GRAPHICS_DRAW_MAX_SAMPLES;
+    target.texture_reads_left = FVM_GRAPHICS_DRAW_MAX_TEXEL_READS;
     if (device->pipeline_valid)
     {
         target.state = device->pipeline_state;
