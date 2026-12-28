@@ -3,6 +3,7 @@
  * RU: Кодек пакетов Worker, не удерживающий указатели в гостевую кучу.
  */
 #include "standard_message_channel.hpp"
+#include "standard_sync.hpp"
 #include "amf3.hpp"
 #include "activation.hpp"
 #include "host_bindings.hpp"
@@ -18,6 +19,7 @@ void StandardWorkerPacket::swap(StandardWorkerPacket &other)
     std::swap(number, other.number);
     std::swap(boolean, other.boolean);
     std::swap(channel, other.channel);
+    std::swap(sync_id, other.sync_id);
     text.swap(other.text);
     wire.swap(other.wire);
 }
@@ -42,6 +44,16 @@ FVM_Result pack_worker_value(FVM_Context *context, StandardWorkers &session,
             packet.channel = channel->index;
             return FVM_OK;
         }
+        StandardSyncRecord *sync = standard_sync_record(session, value.object);
+        if (sync)
+        {
+            if (!standard_worker_admitted(context, sync->kind))
+            {
+                return raise_error(context, NativeArgumentError, "Synchronization requires FP11.5", 2004);
+            }
+            packet.sync_id = sync->index;
+            return FVM_OK;
+        }
         const FVM_Result status = write_amf3_transport(context, value,
             std::min(byte_array_limit(context), StandardWorkerStringLimit), packet.wire);
         return status == FVM_UNSUPPORTED || status == FVM_INVALID_ARGUMENT ?
@@ -62,6 +74,10 @@ FVM_Result unpack_worker_value(FVM_Context *context, StandardWorkers &session,
     switch (packet.type)
     {
     case FVM_VALUE_OBJECT:
+        if (packet.sync_id != StandardSyncLimit)
+        {
+            return standard_sync_facade(context, session, packet.sync_id, out);
+        }
         if (packet.channel != StandardChannelLimit)
         {
             return standard_channel_facade(context, session, packet.channel, out);

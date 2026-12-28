@@ -303,7 +303,7 @@ FVM_Result write_library_member(FVM_Context *context, const FVM_Value &receiver,
     if (standard_worker_class(id) || standard_worker_class(klass))
     {
         return raise_error(context, NativeReferenceError, "Worker traits are sealed",
-            standard_worker_admitted(context) && standard_worker_member(standard_worker_class(id) ? id : klass, standard_worker_class(id), name) ? FVM_AVM2_READ_ONLY_ERROR : FVM_AVM2_SEALED_WRITE_ERROR);
+            standard_worker_admitted(context, standard_worker_class(id) ? id : klass) && standard_worker_member(standard_worker_class(id) ? id : klass, standard_worker_class(id), name) ? FVM_AVM2_READ_ONLY_ERROR : FVM_AVM2_SEALED_WRITE_ERROR);
     }
     if (klass == NativeMouse)
     {

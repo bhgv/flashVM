@@ -4,6 +4,10 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2765 — R23 · Standard Mutex and Condition
+
+[Contract](AVM2_STANDARD_SYNC.md) · [ABC regression](../tests/avm2_standard_sync.cpp). FP11.5/SWF18: native IDs with owner-local facades, recursive ownership, FIFO acquisition and notification, explicit timeout, cancellation and ownership retirement. Real SWF workers, three waiters, notify/notifyAll order, recursion restoration, direct property and MessageChannel transfer, older profiles and captured calls, GC, ID cap and reload during wait tested in both engines. Shared ByteArray, CAS, historical acceptance and physical platforms remain open.
+
 ## 0.2764 — R23/R20 · SWF18–20 container, compiler and linker targets
 
 [Contract](SWF20_SUBSET.md): exact FWS/CWS/ZWS admission with FP11.5–11.7 ceiling, retaining independent declaring profiles and old API gates. SWL 0.3.37, C99 Coco/R and Limbo/IDE source target range updated without changing legacy ABI. Linux x86-64 strict C++98/C99: 4032 mixed-plan cases, 32 actual linker containers in both modes, 96 source-built SWF13–20 movies (192 executions) with independent codecs, SDK-off compiler, Worker regression and 35490 legacy catalogue comparisons pass. Dis worker execution, GUI selector, full FP11.5–11.7 API and hardware remain open.

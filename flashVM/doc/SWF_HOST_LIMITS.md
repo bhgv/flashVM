@@ -397,6 +397,9 @@ Use a stable ID, series/commit or run, date, exact attempted operation, observed
 | L280 / R14–R15, 0.2748 | Native ATF queue: snapshot, aggregate encoded+RGBA reservation, FIFO, cancel, join, detached transfer. | Ten C90 tests, 30 repeated queue runs, ASan/UBSan (LSan disabled), example; guest events and physical GPU open. |
 | L279 / R14–R15, 0.2747 | Independent immutable decoded ATF image, exact decoded cap and current-tail merge; no VM or device pointer until owner publication. | Nine C90 tests, two POSIX workers, two ASan/UBSan (LSan disabled), example; guest queue/events and real GPU remain open. |
 
+
+**0.2765 / R23:** [Mutex/Condition](AVM2_STANDARD_SYNC.md) — 64 stable shared IDs, up to 16 Workers, direct IDs (not nested AMF), 15 s primordial wait ceiling, cancellation/native wait failure can interrupt reacquisition. Linux x86-64 both engines; exact historical error/timeout semantics, Windows/Android/ARM64 and shareable ByteArray/CAS remain open.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

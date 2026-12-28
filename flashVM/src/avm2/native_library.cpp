@@ -305,7 +305,7 @@ GlobalNative library_base(GlobalNative id)
 /* EN/RU: See native_library.hpp. / См. native_library.hpp. */
 bool library_reference(Type type)
 {
-    return type == StandardMessageChannelType || type == StandardWorkerType || type == StandardWorkerDomainType || type == Program3DType || type == TextureBaseType || type == TextureType || type == CubeTextureType ||
+    return type == StandardMutexType || type == StandardConditionType || type == StandardMessageChannelType || type == StandardWorkerType || type == StandardWorkerDomainType || type == Program3DType || type == TextureBaseType || type == TextureType || type == CubeTextureType ||
         type == VertexBuffer3DType || type == IndexBuffer3DType ||
         type == Stage3DType || type == Context3DType || type == MicrophoneEnhancedOptionsType || type == StageVideoType || type == StageVideoAvailabilityType || type == MouseCursorDataType || type == GraphicsShaderFillType || (type >= ShaderType && type <= ShaderFilterType) || (type >= FontMetricsType && type <= TextBlockType) || (type >= FontDescriptionType && type <= GraphicElementType) || (type >= NamespaceValueType && type <= ProductManagerType) ||
         (type >= ActionScriptVersionType && type <= ObjectEncodingType) || type == IMEType ||

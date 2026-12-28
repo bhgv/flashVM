@@ -405,7 +405,9 @@ enum GlobalNative
     NativeStandardWorkerState, /* State constants / Константы состояния. */
     NativeVectorStandardWorker, /* Typed snapshot / Типизированный снимок. */
     NativeStandardMessageChannel, /* Standard queue / Стандартная очередь. */
-    NativeStandardMessageChannelState /* Channel states / Состояния канала. */
+    NativeStandardMessageChannelState, /* Channel states / Состояния канала. */
+    NativeStandardMutex, /* Standard recursive mutex / Стандартный рекурсивный mutex. */
+    NativeStandardCondition /* Standard condition / Стандартное условие. */
 };
 
 

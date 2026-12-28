@@ -133,3 +133,5 @@ FVM_AS3_NATIVE_LEVEL(NativeStandardWorkerState, "flash.system.WorkerState", 1104
 FVM_AS3_NATIVE_LEVEL(NativeVectorStandardWorker, "__AS3__.vec.Vector.<flash.system.Worker>", 1104)
 FVM_AS3_NATIVE_LEVEL(NativeStandardMessageChannel, "flash.system.MessageChannel", 1104)
 FVM_AS3_NATIVE_LEVEL(NativeStandardMessageChannelState, "flash.system.MessageChannelState", 1104)
+FVM_AS3_NATIVE_LEVEL(NativeStandardMutex, "flash.concurrent.Mutex", 1105)
+FVM_AS3_NATIVE_LEVEL(NativeStandardCondition, "flash.concurrent.Condition", 1105)

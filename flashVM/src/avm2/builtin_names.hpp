@@ -42,7 +42,8 @@ enum PackageFlag
     VectorPackage = 33554432U, /* __AS3__.vec. */
     TextEnginePackage = 67108864U, /* flash.text.engine. */
     Display3DPackage = 134217728U, /* flash.display3D. */
-    TexturesPackage = 268435456U /* flash.display3D.textures. */
+    TexturesPackage = 268435456U, /* flash.display3D.textures. */
+    ConcurrentPackage = 536870912U /* flash.concurrent. */
 };
 
 

@@ -211,7 +211,7 @@ FVM_Result ObjectPropertyOperation::call(const FVM_Value &receiver, const FVM_Va
     if (standard_worker_class(graphic_data) || standard_worker_class(builtin_class_id(context, receiver)))
     {
         const bool instance = standard_worker_class(graphic_data);
-        const bool fixed = standard_worker_admitted(context) && standard_worker_member(instance ? graphic_data : builtin_class_id(context, receiver), instance, key);
+        const bool fixed = standard_worker_admitted(context, instance ? graphic_data : builtin_class_id(context, receiver)) && standard_worker_member(instance ? graphic_data : builtin_class_id(context, receiver), instance, key);
         if (write)
         {
             fvm_value_undefined(&out);

@@ -87,7 +87,7 @@ Run `flashvm_tests_avm2_standard_workers`. [Regression](../tests/avm2_standard_w
 
 ## Remaining compatibility
 
-Standard MessageChannel and callback-free AMF3 object copies are implemented in a bounded subset; see the [channel contract](AVM2_MESSAGE_CHANNEL.md). Shareable ByteArray, flash.concurrent Mutex/Condition, atomic operations, shared Worker objects, aliased/externalizable AMF objects and nested shared channel tokens remain open. Only primordial creation/launch is supported; child-to-child
+Standard MessageChannel and callback-free AMF3 object copies are implemented in a bounded subset; see the [channel contract](AVM2_MESSAGE_CHANNEL.md). [Mutex/Condition FP11.5](AVM2_STANDARD_SYNC.md) are implemented. Shareable ByteArray, atomic operations, shared Worker objects, aliased/externalizable AMF objects and nested shared channel tokens remain open. Only primordial creation/launch is supported; child-to-child
 launch is refused. Shared property names require actual strings; arbitrary
 guest object coercion is not implemented. Termination and event/error details,
 historical SDK behavior, SWF18–20 and physical OS/backends need further tests.

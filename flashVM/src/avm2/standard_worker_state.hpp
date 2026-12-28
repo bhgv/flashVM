@@ -13,6 +13,7 @@
 
 namespace fvm_avm2
 {
+const size_t StandardSyncLimit = 64U; /* Stable synchronization IDs / Стабильные ID синхронизации. */
 const size_t StandardChannelLimit = 64U; /* Stable channel IDs / Стабильные ID каналов. */
 const size_t StandardChannelQueueLimit = 64U; /* Packets per channel / Пакетов на канал. */
 const size_t StandardWorkerLimit = 16U; /* Includes primordial and retired IDs / Включая первичный и завершённые ID. */
@@ -42,8 +43,9 @@ struct StandardWorkerPacket
 
     Bytes wire; /* Owned AMF3 stream / Собственный поток AMF3. */
     size_t channel; /* Channel ID or sentinel / ID канала либо признак отсутствия. */
+    size_t sync_id; /* Synchronization ID or sentinel / ID синхронизации либо признак отсутствия. */
 
-    StandardWorkerPacket() : type(FVM_VALUE_UNDEFINED), number(0), boolean(0), channel(StandardChannelLimit) {}
+    StandardWorkerPacket() : type(FVM_VALUE_UNDEFINED), number(0), boolean(0), channel(StandardChannelLimit), sync_id(StandardSyncLimit) {}
     /* EN/RU: Retained logical bytes / Удерживаемые логические байты. */
     size_t bytes() const { return text.size() + wire.size(); }
     /* EN/RU: Swap without allocating / Обмен без выделения. */
@@ -60,6 +62,7 @@ struct StandardWorkerProperty
 };
 
 struct StandardWorkerGroup; /* Shared registry with fixed lifetime. */
+struct StandardSyncRecord; /* Native-only mutex or condition / Нативный mutex или condition. */
 struct StandardChannelRecord; /* Native-only queue / Нативная очередь. */
 enum StandardChannelPhase { StandardChannelOpen, StandardChannelClosing, StandardChannelClosed };
 
@@ -91,6 +94,8 @@ struct StandardWorkerGroup
     FVM_PortSync *sync;                     /* Cross-thread guard / Межпоточный lock. */
     StandardWorkerRecord *records[StandardWorkerLimit]; /* Non-recycled stable slots / Не переиспользуются. */
     StandardChannelRecord *channels[StandardChannelLimit]; /* Stable IDs / Стабильные ID. */
+    StandardSyncRecord *sync_records[StandardSyncLimit]; /* Stable records / Стабильные записи. */
+    size_t sync_count; /* Published synchronization records / Опубликованные записи синхронизации. */
     size_t channel_count; /* Published channels / Опубликованные каналы. */
     size_t count;                           /* Published records / Опубликованные записи. */
     size_t retained;                        /* Copied image/key/text bytes / Байты образов, ключей, строк. */
@@ -112,6 +117,7 @@ class StandardWorkers
     FVM_Object *facades[StandardWorkerLimit]; /* Pinned local Worker identities / Локальные представления. */
     StandardWorkerPhase reported[StandardWorkerLimit]; /* Last delivered snapshot / Последнее событие. */
 
+    FVM_Object *sync_facades[StandardSyncLimit]; /* Owner-local pins / Локальные корни. */
     FVM_Object *channel_facades[StandardChannelLimit]; /* Owner-local pins / Локальные корни. */
     StandardChannelPhase channel_reported[StandardChannelLimit]; /* Event snapshots / Снимки событий. */
     StandardWorkers(StandardWorkerGroup *owner, size_t id);

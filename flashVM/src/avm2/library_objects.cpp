@@ -184,6 +184,10 @@ FVM_Result LibraryOperation::construct(GlobalNative id, size_t count, const FVM_
 {
     Script &script = frame_.script_;
     FVM_Context *context = script.context;
+    if (standard_sync_class(id))
+    {
+        return construct_standard_sync(context, id, count, args, out);
+    }
     if (standard_worker_class(id))
     {
         return raise_error(context, NativeArgumentError, "Worker classes cannot be instantiated directly", 1112);

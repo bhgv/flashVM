@@ -3,6 +3,7 @@
  * RU: Удерживаемые локальные представления, реестр, цикл жизни и завершение владельца.
  */
 #include "standard_message_channel.hpp"
+#include "standard_sync.hpp"
 #include "activation.hpp"
 #include "library_values.hpp"
 #include "service_events.hpp"
@@ -28,7 +29,7 @@ StandardWorkerRecord::StandardWorkerRecord(StandardWorkerGroup *owner, size_t id
 
 /* EN/RU: See standard_worker_state.hpp. / См. standard_worker_state.hpp. */
 StandardWorkerGroup::StandardWorkerGroup(size_t bound)
-    : sync(fvm_port_sync_create()), channel_count(0), count(0), retained(0), limit(bound)
+    : sync(fvm_port_sync_create()), sync_count(0), channel_count(0), count(0), retained(0), limit(bound)
 {
     for (size_t i = 0; i < StandardWorkerLimit; ++i)
     {
@@ -53,6 +54,10 @@ StandardWorkerGroup::~StandardWorkerGroup()
     {
         delete channels[i];
     }
+    for (size_t i = 0; i < sync_count; ++i)
+    {
+        delete sync_records[i];
+    }
     if (sync)
     {
         fvm_port_sync_destroy(sync);
@@ -68,6 +73,10 @@ StandardWorkers::StandardWorkers(StandardWorkerGroup *owner, size_t id)
     {
         facades[i] = 0;
         reported[i] = StandardNew;
+    }
+    for (size_t i = 0; i < StandardSyncLimit; ++i)
+    {
+        sync_facades[i] = 0;
     }
     for (size_t i = 0; i < StandardChannelLimit; ++i)
     {
@@ -304,6 +313,13 @@ void close_standard_workers(FVM_Context *context)
         if (session->channel_facades[i])
         {
             fvm_gc_unpin(context, session->channel_facades[i]);
+        }
+    }
+    for (size_t i = 0; i < StandardSyncLimit; ++i)
+    {
+        if (session->sync_facades[i])
+        {
+            fvm_gc_unpin(context, session->sync_facades[i]);
         }
     }
     if (!session->current)

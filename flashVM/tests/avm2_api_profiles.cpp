@@ -109,7 +109,26 @@ static bool catalog_equivalent()
         std::fprintf(stderr, "CompressionAlgorithm name gate failed\n");
         return false;
     }
-    std::printf("PASS shared native class catalogue %u exact historical gates\n", cases);
+    unsigned int synchronization_cases = 0;
+    const FVM_AVM2ApiProfile sync_profiles[] = {FVM_AVM2_API_AUTO, FVM_AVM2_API_FP9,
+        FVM_AVM2_API_FP11_4, FVM_AVM2_API_FP11_5, FVM_AVM2_API_FP11_6, FVM_AVM2_API_FP11_7};
+    for (unsigned int version=16;version<=20;++version)
+    {
+        for (size_t i=0;i<sizeof(sync_profiles)/sizeof(sync_profiles[0]);++i)
+        {
+            const bool expected=version>=18 && (sync_profiles[i]==FVM_AVM2_API_AUTO ||
+                sync_profiles[i]>=FVM_AVM2_API_FP11_5);
+            if (native_version_allowed(NativeStandardMutex,version,sync_profiles[i])!=expected ||
+                native_version_allowed(NativeStandardCondition,version,sync_profiles[i])!=expected)
+            {
+                std::fprintf(stderr,"Synchronization name gate failed\n");
+                return false;
+            }
+            synchronization_cases+=2;
+        }
+    }
+    std::printf("PASS shared native class catalogue %u exact historical gates and %u synchronization gates\n",
+        cases,synchronization_cases);
     return true;
 }
 

@@ -193,7 +193,9 @@ static int verify_profile(void)
         {"flash.system.WorkerDomain", 16, 1104},
         {"flash.system.WorkerState", 16, 1104},
         {"flash.system.MessageChannel", 16, 1104},
-        {"flash.system.MessageChannelState", 16, 1104}
+        {"flash.system.MessageChannelState", 16, 1104},
+        {"flash.concurrent.Mutex", 17, 1105},
+        {"flash.concurrent.Condition", 17, 1105}
     };
     for (size_t i = 0; i < sizeof(cases) / sizeof(cases[0]); ++i)
     {

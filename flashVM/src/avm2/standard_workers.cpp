@@ -1,8 +1,9 @@
 /* Copyright (c) 2026 bhgv
- * [GC:] EN: FP11.4 Worker native trait metadata and owner-local dispatch.
+ * [GC:] EN: FP11.4/11.5 Worker and synchronization trait metadata and owner-local dispatch.
  * RU: Метаданные трейтов FP11.4 Worker и диспетчеризация в локальном контексте.
  */
 #include "standard_message_channel.hpp"
+#include "standard_sync.hpp"
 #include "caller_api_level.hpp"
 #include "builtin_names.hpp"
 #include "core_members.hpp"
@@ -19,7 +20,7 @@ namespace fvm_avm2
 bool standard_worker_class(GlobalNative id)
 {
     return id == NativeStandardWorker || id == NativeStandardWorkerDomain || id == NativeStandardWorkerState ||
-        id == NativeStandardMessageChannel || id == NativeStandardMessageChannelState;
+        id == NativeStandardMessageChannel || id == NativeStandardMessageChannelState || standard_sync_class(id);
 }
 
 
@@ -34,6 +35,8 @@ const char *standard_worker_class_name(GlobalNative id)
     case NativeStandardWorkerState: return "flash.system::WorkerState";
     case NativeStandardMessageChannel: return "flash.system::MessageChannel";
     case NativeStandardMessageChannelState: return "flash.system::MessageChannelState";
+    case NativeStandardMutex: return "flash.concurrent::Mutex";
+    case NativeStandardCondition: return "flash.concurrent::Condition";
     default: return 0;
     }
 }
@@ -45,23 +48,29 @@ Type standard_worker_type(GlobalNative id)
 {
     return id == NativeStandardWorker ? StandardWorkerType :
         id == NativeStandardWorkerDomain ? StandardWorkerDomainType :
-        id == NativeStandardMessageChannel ? StandardMessageChannelType : AnyType;
+        id == NativeStandardMessageChannel ? StandardMessageChannelType :
+        id == NativeStandardMutex ? StandardMutexType : id == NativeStandardCondition ? StandardConditionType : AnyType;
 }
 
 
-/* EN/RU: Resolve a counted local name within the system package into out.
- * RU: Разрешить имя с длиной в пакете system в out. */
+/* EN/RU: Resolve a counted local name within system/concurrent packages into out.
+ * RU: Разрешить имя с длиной в пакетах system/concurrent в out. */
 bool standard_worker_name(const FVM_Value &name, unsigned int packages, Name &out)
 {
-    if (!(packages & SystemPackage))
+    GlobalNative id = NoNative;
+    if (packages & ConcurrentPackage)
     {
-        return false;
+        id = core_name(name, "Mutex") ? NativeStandardMutex :
+            core_name(name, "Condition") ? NativeStandardCondition : NoNative;
     }
-    GlobalNative id = core_name(name, "Worker") ? NativeStandardWorker :
-        core_name(name, "WorkerDomain") ? NativeStandardWorkerDomain :
-        core_name(name, "WorkerState") ? NativeStandardWorkerState :
-        core_name(name, "MessageChannel") ? NativeStandardMessageChannel :
-        core_name(name, "MessageChannelState") ? NativeStandardMessageChannelState : NoNative;
+    if (id == NoNative && (packages & SystemPackage))
+    {
+        id = core_name(name, "Worker") ? NativeStandardWorker :
+            core_name(name, "WorkerDomain") ? NativeStandardWorkerDomain :
+            core_name(name, "WorkerState") ? NativeStandardWorkerState :
+            core_name(name, "MessageChannel") ? NativeStandardMessageChannel :
+            core_name(name, "MessageChannelState") ? NativeStandardMessageChannelState : NoNative;
+    }
     if (id == NoNative)
     {
         return false;
@@ -73,11 +82,11 @@ bool standard_worker_name(const FVM_Value &name, unsigned int packages, Name &ou
 }
 
 
-/* EN/RU: Check the active calling context for FP11.4.
- * RU: Проверить профиль FP11.4 вызывающего контекста. */
-bool standard_worker_admitted(FVM_Context *context)
+/* EN/RU: Check active caller for FP11.4 Worker or FP11.5 synchronization by ID.
+ * RU: Проверить профиль вызывающего: FP11.4 Worker либо FP11.5 синхронизация по ID. */
+bool standard_worker_admitted(FVM_Context *context, GlobalNative id)
 {
-    return caller_api_at_least(context, FVM_AVM2_API_FP11_4);
+    return caller_api_at_least(context, standard_sync_class(id) ? FVM_AVM2_API_FP11_5 : FVM_AVM2_API_FP11_4);
 }
 
 
@@ -85,6 +94,10 @@ bool standard_worker_admitted(FVM_Context *context)
  * RU: Вернуть метаданные метода id/key либо признак отсутствия. */
 size_t standard_worker_arity(GlobalNative id, const FVM_Value &key)
 {
+    if (standard_sync_class(id))
+    {
+        return standard_sync_arity(id, key);
+    }
     if (id == NativeStandardWorker)
     {
         if (core_name(key, "start") || core_name(key, "terminate"))
@@ -134,10 +147,17 @@ size_t standard_worker_arity(GlobalNative id, const FVM_Value &key)
  * RU: Проверить статический или экземплярный трейт без выделения. */
 bool standard_worker_member(GlobalNative id, bool instance, const FVM_Value &key)
 {
+    if (standard_sync_class(id))
+    {
+        return instance ? standard_sync_arity(id, key) != FVM_AVM2_NO_METHOD ||
+            (id == NativeStandardCondition && core_name(key, "mutex")) : core_name(key, "isSupported");
+    }
     if (instance)
+    {
         return standard_worker_arity(id, key) != FVM_AVM2_NO_METHOD ||
             (id == NativeStandardWorker && (core_name(key,"state") || core_name(key,"isPrimordial"))) ||
             (id == NativeStandardMessageChannel && (core_name(key,"state") || core_name(key,"messageAvailable")));
+    }
     if (id == NativeStandardMessageChannelState)
     {
         return core_name(key,"OPEN") || core_name(key,"CLOSING") || core_name(key,"CLOSED");
@@ -176,7 +196,7 @@ FVM_Result read_standard_worker(FVM_Context *context, const FVM_Value &receiver,
     {
         return FVM_NOT_FOUND;
     }
-    if (!standard_worker_admitted(context))
+    if (!standard_worker_admitted(context, id))
     {
         return unavailable(context);
     }
@@ -219,6 +239,10 @@ FVM_Result read_standard_worker(FVM_Context *context, const FVM_Value &receiver,
     if (id == NativeStandardMessageChannel)
     {
         return read_standard_channel(context, *session, receiver, key, out);
+    }
+    if (standard_sync_class(id))
+    {
+        return read_standard_sync(context, *session, receiver, out);
     }
     StandardWorkerRecord *record = standard_worker_record(*session, receiver.object);
     if (!record)
@@ -282,13 +306,14 @@ FVM_Result call_standard_worker(Script &script, const FVM_Value &receiver,
     {
         return FVM_NOT_FOUND;
     }
-    if (!standard_worker_admitted(context))
+    if (!standard_worker_admitted(context, id))
     {
         return unavailable(context);
     }
     if (count != arity && !(id == NativeStandardWorkerDomain && core_name(key,"createWorker") && count == 1) &&
         !(id == NativeStandardMessageChannel && ((core_name(key,"send") && count == 1) ||
-            (core_name(key,"receive") && count == 0))))
+            (core_name(key,"receive") && count == 0))) &&
+        !(id == NativeStandardCondition && core_name(key, "wait") && count == 0))
     {
         return raise_error(context, NativeArgumentError, "Wrong Worker argument count", FVM_AVM2_ARGUMENT_COUNT_ERROR);
     }
@@ -296,6 +321,10 @@ FVM_Result call_standard_worker(Script &script, const FVM_Value &receiver,
     if (!session)
     {
         return unavailable(context);
+    }
+    if (standard_sync_class(id))
+    {
+        return call_standard_sync(context, *session, receiver, id, key, count, args, out);
     }
     if (id == NativeStandardWorkerDomain)
     {

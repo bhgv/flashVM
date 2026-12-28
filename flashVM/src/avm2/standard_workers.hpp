@@ -26,7 +26,13 @@ Type standard_worker_type(GlobalNative id);
 
 /* EN: Check active caller profile, not the receiver's declaring plan.
  * RU: Проверить профиль вызывающего, а не план объявления получателя. */
-bool standard_worker_admitted(FVM_Context *context);
+bool standard_worker_admitted(FVM_Context *context, GlobalNative id = NoNative);
+
+
+/* EN: Identify constructible synchronization classes.
+ * RU: Распознать конструируемые классы синхронизации. */
+bool standard_sync_class(GlobalNative id);
+FVM_Result construct_standard_sync(FVM_Context *context, GlobalNative id, size_t count, const FVM_Value *args, FVM_Value &out);
 
 
 /* EN: Detect a fixed trait or arity without touching the native registry.

@@ -269,7 +269,9 @@ enum Type
     StandardWorkerType, /* Worker facade / Представление Worker. */
     StandardWorkerDomainType, /* WorkerDomain facade / Представление домена. */
     VectorStandardWorkerType, /* Vector.<Worker> / Вектор Worker. */
-    StandardMessageChannelType /* MessageChannel / Канал сообщений. */
+    StandardMessageChannelType, /* MessageChannel / Канал сообщений. */
+    StandardMutexType, /* Mutex / Мьютекс. */
+    StandardConditionType /* Condition / Условие. */
 };
 
 
