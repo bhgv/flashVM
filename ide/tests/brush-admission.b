@@ -11,8 +11,21 @@ Brushsplit: con 17; # ASCII bytes in first piece / Байт ASCII в перво�
 Refused, Partial, Complete: con iota; # Expected assembly result / Ожидаемый результат сборки.
 
 
-# EN: Publish a new vector channel in slot one and drain its generation announcement.
-# RU: Опубликовать новый канал SVG в первом слоте и прочитать объявление поколения.
+# EN: Send the generation header and any timeline catalog fragments to the fixture's receiver.
+# Signal ready only after the receiver has taken the last fragment.
+# RU: Передать получателю заголовок поколения и фрагменты каталога таймлайна.
+# Сообщить о готовности после передачи последнего фрагмента.
+publishbrushpane(desktop: ref DesktopState, owner: chan of Idedeskpane->Request,
+                 output: chan of array of byte, ready: chan of int)
+{
+    textmetadata(desktop.codec, output, desktop.view.ticket, 1, owner, desktop.textowners,
+        desktop.textids, desktop.shown[0], 1, "", 0, 0, 0);
+    ready <-= 1;
+}
+
+
+# EN: Open slot one, then consume its complete vector announcement on a separate channel.
+# RU: Открыть первый слот и принять его объявление SVG целиком через отдельный канал.
 openbrushpane(desktop: ref DesktopState, source: string)
 {
     owner := desktop.panes->start(desktop.panes->Vector, Brushfile, source);
@@ -21,9 +34,28 @@ openbrushpane(desktop: ref DesktopState, source: string)
     }
     desktop.windows[0] = owner;
     desktop.shown[0] = panecall(owner, desktop.panes->Snapshot, "paired-as3", nil);
-    textmetadata(desktop.codec, desktop.output, desktop.view.ticket, 1, owner, desktop.textowners,
-        desktop.textids, desktop.shown[0], 1, "", 0, 0, 0);
-    <-desktop.output;
+    output := chan of array of byte;
+    ready := chan of int;
+    spawn publishbrushpane(desktop, owner, output, ready);
+    header := 0;
+    for (;;) {
+        alt {
+        <-ready =>
+            if (!header) {
+                raise "fail: missing brush pane generation";
+            }
+            return;
+        bytes := <-output =>
+            (valid, event) := desktop.codec->decode(bytes);
+            if (!valid || event.code != desktop.desk->VectorView ||
+                event.flags != desktop.view.ticket || event.first != 1 ||
+                event.second != desktop.shown[0].revision || event.text == "" ||
+                (event.text[0] == 'm') != header) {
+                raise "fail: incorrect brush pane announcement";
+            }
+            header = 1;
+        }
+    }
 }
 
 
