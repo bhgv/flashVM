@@ -114,13 +114,28 @@ init()
     dependency := ("/source-tree/demo/answer.as3", read(sys, "/source-tree/demo/answer.as3"));
     plan := ("/source-tree/TargetDocument.swlp", read(sys, "TargetDocument.swlp"));
     formats := "FCZ";
-    # EN/RU: A full native word must not be truncated to a C int. / Без сужения WORD.
-    wide := (1 << 32) + 13;
-    if (native->targetavailable(wide, Fircompiler->Fws) ||
-        native->targetavailable(13, (1 << 32) + Fircompiler->Cws) ||
-        native->targetavailable(14, Fircompiler->Cws) ||
-        compiler->as3target(12, Fircompiler->Zws, 0) != -1) {
-        raise "fail: target query accepted invalid native word";
+    # EN: Produce a wide word by runtime arithmetic, not a folded 32-bit shift.
+    # RU: Вычислить широкое слово в runtime, не свёрткой 32-битного сдвига.
+    high := 1;
+    for (bit := 0; bit < 32; ++bit) {
+        high *= 2;
+    }
+    wide := high + 13;
+    if (wide <= 13) {
+        raise "fail: native-cell wide-value fixture could not construct 2^32+13";
+    }
+    if (native->targetavailable(wide, Fircompiler->Fws)) {
+        raise sys->sprint("fail: version %d narrowed by target query", wide);
+    }
+    if (native->targetavailable(13, high + Fircompiler->Cws)) {
+        raise sys->sprint("fail: encoding %d narrowed by target query", high + Fircompiler->Cws);
+    }
+    if (native->targetavailable(14, Fircompiler->Cws) ||
+        native->targetavailable(-1, Fircompiler->Fws)) {
+        raise "fail: out-of-range version accepted";
+    }
+    if (compiler->as3target(12, Fircompiler->Zws, 0) != -1) {
+        raise "fail: impossible worker target accepted";
     }
     (status, artifact, index, diagnostic, nil, nil, nil, nil, nil, nil) :=
         native->compileprojecttarget(0, 0, wide, Fircompiler->Fws,

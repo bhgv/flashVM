@@ -359,6 +359,7 @@ Use a stable ID, series/commit or run, date, exact attempted operation, observed
 | L253 / R20, 0.2721 | C99 service selects output via SWL, not a versioned API catalogue or types beyond the existing frontend. | [Contract](../../disVM/compiler/dvm_compile_as3_project_ex.md). Native Coco/R sources, resolver snapshots, C API, ZWS ON/OFF; Limbo IDE and catalogue separate. |
 | L254 / CI, 0.2721 | CI 52223630884: both runners reached FIR build with CMake 3.10.3; its old CLI accepts only a single --target per invocation. Compiler service did not run. | Retry CI with sequential individual build targets, same candidate tree. |
 | L255 / R20, 0.2722 | Fircompiler and worker select the container, not the native class/member catalogue. | [Example](../../ide/dis/examples/as3-target/README.md). Check real Dis calls and both FlashVM modes; graphical selection separate. |
+| L256 / R20, 0.2722 | CI 52224718164: native disvm built; x86-64 stopped at the combined wide Limbo integer assertion. | Separate diagnostics for version/encoding/worker, construct the wide value via runtime arithmetic instead of folded shift, retry acceptance. |
 
 <!-- source-links:start -->
 ## Исходники / Source declarations
