@@ -11,7 +11,7 @@ FVM_Result fvm_graphics_texture_create_encoded(FVM_GraphicsDevice *device,
     FVM_GraphicsHandle *out);
 ```
 
-Размеры, грани и уровни как у [fvm_graphics_texture_create](FVM_GRAPHICS_TEXTURE_CREATE.ru.md). Ноль levels выбирает всю цепочку. encoding: RGBA (0), DXT1 (1), DXT5 (2); неизменное свойство токена. Размер и бюджет для всех форматов — полная RGBA8-цепочка. DXT1/5 загружаются соответствующим raw ATF, обычная загрузка пикселей и RTT запрещены. RGBA допускает существующие способы загрузки. Неверный формат/аргумент — INVALID_ARGUMENT; нехватка памяти/слотов и ошибки провайдера передаются существующим путём. out не меняется при отказе. Освобождение — [fvm_graphics_texture_dispose](FVM_GRAPHICS_TEXTURE_DISPOSE.ru.md).
+Размеры, грани и уровни как у [fvm_graphics_texture_create](FVM_GRAPHICS_TEXTURE_CREATE.ru.md). Ноль levels выбирает всю цепочку. encoding: RGBA (0), DXT1 (1), DXT5 (2); неизменное свойство токена. Размер и бюджет для всех форматов — полная RGBA8-цепочка. DXT1/5 загружаются соответствующим тегом raw ATF (3 допускает полный ETC1), обычная загрузка пикселей и RTT запрещены. RGBA допускает существующие способы загрузки. Неверный формат/аргумент — INVALID_ARGUMENT; нехватка памяти/слотов и ошибки провайдера передаются существующим путём. out не меняется при отказе. Освобождение — [fvm_graphics_texture_dispose](FVM_GRAPHICS_TEXTURE_DISPOSE.ru.md).
 
 [ATF](GRAPHICS_ATF.ru.md) · [AGAL](GRAPHICS_AGAL_TEXTURE.ru.md).
 

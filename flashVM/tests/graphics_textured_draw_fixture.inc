@@ -24,6 +24,8 @@ static int textured_square(void)
     const unsigned char bad_order[] = {0,0,2,0,9,0};
     const unsigned char quad[] = {255,0,0,255,0,255,0,255,0,0,255,255,255,255,0,255};
     const unsigned char atf[] = {'A','T','F',0,0,21,3,0,0,1,0,0,8,0xe0,0x07,0,0,0,0,0,0,0,0,0,0,0,0};
+    const unsigned char etc[] = {'A','T','F',0,0,21,3,0,0,1,0,0,0,0,0,0,0,0,8,0,0xff,0,0,0,0,0,0};
+    const FVM_RasterColor etc_green = {2,255,2,255};
     const FVM_RasterColor green = {0,255,0,255};
     const FVM_RasterColor background = {17,19,23,255};
     FVM_GraphicsDeviceConfig config;
@@ -103,7 +105,12 @@ static int textured_square(void)
     CHECK(fvm_graphics_device_present(device) == FVM_OK);
     CHECK(fvm_graphics_device_readback(device,pixels,sizeof(pixels)) == FVM_OK &&
         solid(pixels,sizeof(pixels),green));
+    CHECK(fvm_graphics_texture_upload_atf(device,tex,etc,sizeof(etc),4) == FVM_OK);
+    CHECK(fvm_graphics_device_draw_triangles(device,ib,0,2) == FVM_OK);
+    CHECK(fvm_graphics_device_present(device) == FVM_OK);
+    CHECK(fvm_graphics_device_readback(device,pixels,sizeof(pixels)) == FVM_OK &&
+        solid(pixels,sizeof(pixels),etc_green));
     fvm_graphics_device_destroy(device);
-    puts("GraphicsDraw actual textured square, ATF DXT, orientation and atomic reject: PASS");
+    puts("GraphicsDraw actual textured square, ATF DXT/ETC1, orientation and atomic reject: PASS");
     return 1;
 }

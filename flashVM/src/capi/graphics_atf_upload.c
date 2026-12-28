@@ -28,7 +28,18 @@ static FVM_Result decode(FVM_GraphicsDevice *device, FVM_GraphicsHandle texture,
             {
                 return result;
             }
-            fvm_atf_decode_level(&plan->spans[face][level], plan->info.format, pixels + span.offset);
+            if (plan->use_etc1)
+            {
+                result = fvm_atf_decode_etc1(&plan->spans[face][level], pixels + span.offset);
+                if (result != FVM_OK)
+                {
+                    return result;
+                }
+            }
+            else
+            {
+                fvm_atf_decode_level(&plan->spans[face][level], plan->info.format, pixels + span.offset);
+            }
         }
     }
     return FVM_OK;

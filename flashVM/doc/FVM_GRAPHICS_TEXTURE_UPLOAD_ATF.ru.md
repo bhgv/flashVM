@@ -13,6 +13,8 @@ FVM_Result fvm_graphics_texture_upload_atf(FVM_GraphicsDevice *device,
 
 Логическая DXT1/DXT5 требует совпадающий кодек ATF (несовпадение: INVALID_ARGUMENT); обычная RGBA допускает оба. [fvm_graphics_texture_create_encoded](FVM_GRAPHICS_TEXTURE_CREATE_ENCODED.ru.md).
 
+Приоритет полной цепочке DXT; для тега 3 допустима полная ETC1. Неверная дельта ETC1 — INVALID_ARGUMENT до публикации любых пикселей, даже в последнем mip.
+
 [Runnable example](../examples/embedding/graphics_atf/README.ru.md).
 
 <!-- source-links:start -->
@@ -25,7 +27,7 @@ Source line links describe the current checkout, including in historical notes.
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
 | `fvm_graphics_texture_create_encoded` | function | [include/flashvm/graphics_texture.h:73](../include/flashvm/graphics_texture.h#L73) |
-| `fvm_graphics_texture_upload_atf` | function | [include/flashvm/graphics_atf.h:71](../include/flashvm/graphics_atf.h#L71) |
+| `fvm_graphics_texture_upload_atf` | function | [include/flashvm/graphics_atf.h:78](../include/flashvm/graphics_atf.h#L78) |
 | `FVM_GraphicsDevice` | struct | [src/capi/graphics_device_internal.h:58](../src/capi/graphics_device_internal.h#L58) |
 | `FVM_GraphicsHandle` | struct | [include/flashvm/graphics_device.h:23](../include/flashvm/graphics_device.h#L23) |
 | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |

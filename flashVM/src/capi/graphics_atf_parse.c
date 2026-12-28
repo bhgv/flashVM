@@ -11,6 +11,7 @@
 #define ATF_FORMAT_MASK 127U /* Remaining format bits / Биты формата. */
 #define ATF_VERSION_MARKER 255U /* Extended version marker / Маркер новой версии. */
 #define ATF_MAX_EXPONENT 11U /* Baseline 2048 / Базовый предел 2048. */
+#define ATF_ETC_SLOT 2U /* ETC range index / Индекс ETC. */
 #define ATF_PVRTC_MIN_SIDE 8U /* Minimum raw PVRTC4 extent / Минимум PVRTC4. */
 
 
@@ -31,12 +32,14 @@ static size_t blocks(unsigned int w, unsigned int h)
 }
 
 
-/* EN: Validate the three platform lengths; non-DXT payload is opaque.
- * A zero DXT range records an unsupported missing level, not a decoded mip.
- * RU: Проверить размеры трёх вариантов; не-DXT непрозрачен. Нулевой DXT
- * означает неподдерживаемый отсутствующий уровень, а не декодирование. */
+/* EN: Validate the three platform ranges; keep pointers for available
+ * DXT and ETC. Zero length means this platform has no level. PVRTC remains
+ * opaque. Pixel decoding is performed only after selection and budget checks.
+ * RU: Проверить три диапазона, сохранить указатели DXT и ETC. Нулевая длина
+ * означает отсутствие уровня у платформы. PVRTC непрозрачен. Декодирование
+ * выполняется только после выбора представления и проверки бюджета. */
 static FVM_Result mip(const unsigned char *data, size_t end, size_t *pos,
-    FVM_GraphicsAtfFormat format, FvmAtfLevel *span, int *missing)
+    FVM_GraphicsAtfFormat format, FvmAtfLevel *span, int *missing_dxt, int *missing_etc)
 {
     unsigned int platform;
     size_t n = blocks(span->width, span->height);
@@ -61,10 +64,18 @@ static FVM_Result mip(const unsigned char *data, size_t end, size_t *pos,
         }
         if (!platform)
         {
-            span->data = data + *pos;
+            span->data = bytes ? data + *pos : NULL;
             if (!bytes)
             {
-                *missing = 1;
+                *missing_dxt = 1;
+            }
+        }
+        else if (platform == ATF_ETC_SLOT)
+        {
+            span->etc = bytes ? data + *pos : NULL;
+            if (!bytes)
+            {
+                *missing_etc = 1;
             }
         }
         *pos += bytes;
@@ -82,7 +93,8 @@ FVM_Result fvm_atf_plan(const void *input, size_t available, FvmAtfPlan *plan)
     size_t pos = ATF_HEADER_BYTES;
     unsigned int face;
     unsigned int format;
-    int missing = 0;
+    int missing_dxt = 0;
+    int missing_etc = 0;
     if (!data || available < ATF_HEADER_BYTES || data[0] != 'A' || data[1] != 'T' || data[2] != 'F')
     {
         return FVM_INVALID_ARGUMENT;
@@ -136,7 +148,7 @@ FVM_Result fvm_atf_plan(const void *input, size_t available, FvmAtfPlan *plan)
             FVM_Result result;
             span->width = w;
             span->height = h;
-            result = mip(data, end, &pos, plan->info.format, span, &missing);
+            result = mip(data, end, &pos, plan->info.format, span, &missing_dxt, &missing_etc);
             if (result != FVM_OK)
             {
                 return result;
@@ -149,7 +161,21 @@ FVM_Result fvm_atf_plan(const void *input, size_t available, FvmAtfPlan *plan)
     {
         return FVM_INVALID_ARGUMENT;
     }
-    return missing ? FVM_UNSUPPORTED : FVM_OK;
+    plan->use_etc1 = 0;
+    if (!missing_dxt)
+    {
+        return FVM_OK;
+    }
+    /* EN: Select one complete representation, never mixed platform mips.
+     * Dual ETC alpha has a separate unverified packing contract.
+     * RU: Выбирать единое полное представление, не смешивать mip платформ.
+     * У двойного ETC с альфой отдельная непроверенная разметка. */
+    if (format == FVM_GRAPHICS_ATF_RAW_DXT1 && !missing_etc)
+    {
+        plan->use_etc1 = 1;
+        return FVM_OK;
+    }
+    return FVM_UNSUPPORTED;
 }
 
 

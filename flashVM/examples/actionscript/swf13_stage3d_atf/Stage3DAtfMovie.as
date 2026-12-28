@@ -33,7 +33,7 @@ package
 
         // EN: Independent legacy ATF fixture at absolute offset 2.
         // RU: Независимый старый ATF с абсолютным смещением 2.
-        private function atf(cube:Boolean):ByteArray
+        private function atf(cube:Boolean, etc:Boolean = false):ByteArray
         {
             var bytes:ByteArray = new ByteArray();
             bytes.endian = Endian.LITTLE_ENDIAN; // Offsets do not depend on endian / Смещение независимо от endian.
@@ -45,9 +45,11 @@ package
             {
                 bytes.writeByte(b);
             }
-            // EN: Each face is one green BC1 block, alternative lengths zero.
-            // RU: Каждая грань — один зелёный BC1, альтернативные длины нулевые.
-            var block:Array = [0,0,8,224,7,0,0,0,0,0,0,0,0,0,0,0,0];
+            // EN: Each face stores BC1 green or ETC1 with no DXT range.
+            // RU: Каждая грань — зелёный BC1 либо ETC1 без диапазона DXT.
+            var block:Array = etc ?
+                [0,0,0,0,0,0,0,0,8,0,255,0,0,0,0,0,0] :
+                [0,0,8,224,7,0,0,0,0,0,0,0,0,0,0,0,0];
             for (var face:int = 0; face < faces; face++)
             {
                 for each (var v:uint in block)
@@ -189,7 +191,14 @@ package
             program.upload(shader(false,0),shader(true,1));
             ctx.drawTriangles(ib);
             ctx.present();
+            // EN: Reuse the same DXT1 logical token and AGAL sampler for ETC1.
+            // RU: Повторно использовать логический DXT1-токен и AGAL с ETC1.
+            var etcbytes:ByteArray = atf(false,true);
+            texture.uploadCompressedTextureFromByteArray(etcbytes,2);
+            ctx.drawTriangles(ib);
+            ctx.present();
             trace("atf",rejects,bytes.position,cubebytes.position,bytes.endian == Endian.LITTLE_ENDIAN);
+            trace("etc",etcbytes.position,etcbytes.endian == Endian.LITTLE_ENDIAN);
             cube.dispose();
             texture.dispose();
         }

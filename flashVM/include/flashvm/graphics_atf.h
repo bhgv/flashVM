@@ -16,7 +16,7 @@ extern "C" {
  * RU: Допустимые старые форматы, декодируются в прямой RGBA8. */
 typedef enum FVM_GraphicsAtfFormat
 {
-    FVM_GRAPHICS_ATF_RAW_DXT1 = 3, /* Opaque RGB BC1 / Непрозрачный RGB BC1. */
+    FVM_GRAPHICS_ATF_RAW_DXT1 = 3, /* Opaque raw ATF (DXT1/ETC1) / Непрозрачный raw ATF. */
     FVM_GRAPHICS_ATF_RAW_DXT5 = 5  /* Straight-alpha BC3 / Прямая альфа BC3. */
 } FVM_GraphicsAtfFormat;
 
@@ -27,7 +27,7 @@ typedef struct FVM_GraphicsAtfInfo
 {
     size_t struct_size; /* Exact sizeof / Точный размер. */
     size_t encoded_bytes; /* Header plus declared body / Заголовок и тело. */
-    FVM_GraphicsAtfFormat format; /* Raw encoding / Raw-кодировка. */
+    FVM_GraphicsAtfFormat format; /* ATF wire tag, not chosen codec / Тег ATF, не кодек. */
     unsigned int width; /* Base pixels / Пиксели базы. */
     unsigned int height; /* Base pixels / Пиксели базы. */
     unsigned int faces; /* 1 or 6 / 1 или 6. */
@@ -38,23 +38,28 @@ typedef struct FVM_GraphicsAtfInfo
 
 /* EN: Validate a stable borrowed span of available bytes, starting at ATF.
  * Consume just its declared legacy prefix; trailing bytes outside it are
- * permitted. Require raw DXT data for all faces/levels, validate lengths of
- * three platform blocks per mip; PVRTC/ETC contents are not decoded. Unknown
- * versions/formats or missing DXT return UNSUPPORTED; malformed lengths and
- * dimensions INVALID_ARGUMENT. Exact-size out unchanged on failure.
+ * permitted. Validate all three platform range lengths. Prefer complete DXT;
+ * opaque tag 3 also admits complete ETC1. No mixed platform mips, PVRTC or
+ * dual ETC alpha fallback. Probe validates framing, not ETC1 endpoint bits.
+ * No complete admitted representation or unknown format: UNSUPPORTED;
+ * malformed lengths/dimensions: INVALID_ARGUMENT. Out unchanged on failure.
  * No allocation, I/O, device or mutable global state.
  * RU: Проверить стабильный диапазон доступных байтов с начала ATF.
  * Проверяется только объявленный префикс; байты снаружи допустимы.
- * Нужны raw DXT всех граней/уровней, проверяются длины трёх платформенных
- * блоков; содержимое PVRTC/ETC не декодируется. Неизвестная версия/формат
- * или нет DXT — UNSUPPORTED, неверные длины/размеры — INVALID_ARGUMENT.
- * out точного размера неизменен при отказе. Без выделения, I/O и устройства. */
+ * Проверяются длины трёх вариантов. Приоритет полному DXT; непрозрачный
+ * формат 3 допускает полный ETC1. Без смешивания mip платформ, PVRTC и
+ * двойной альфы ETC. Probe проверяет разметку, а не биты цветов ETC1.
+ * Нет полного допустимого представления/неизвестный формат — UNSUPPORTED,
+ * неверные длины/размеры — INVALID_ARGUMENT. out неизменен при отказе.
+ * Без выделения, I/O и устройства. */
 FVM_API FVM_Result fvm_graphics_atf_probe(const void *data, size_t available_bytes,
     FVM_GraphicsAtfInfo *out);
 
 
 /* EN: Decode legacy ATF prefix into a live same-device RGBA8 texture with
- * identical base dimensions and faces, and at least the encoded mip count. Logical DXT1/5 requires matching ATF.
+ * identical base dimensions and faces, and at least the encoded mip count.
+ * Logical DXT1/5 requires matching ATF tag. ETC1 invalid differential
+ * endpoint returns INVALID_ARGUMENT without publishing any pixels.
  * Untouched mip tails are preserved, requiring provider read for partial
  * chains. max_scratch_bytes bounds a single temporary full texture copy
  * (fixed stack, input and retained storage excluded). One failure-atomic
@@ -62,7 +67,9 @@ FVM_API FVM_Result fvm_graphics_atf_probe(const void *data, size_t available_byt
  * dirty only on success. No GPU compression or streaming. Owner-thread only;
  * immutable input valid during call. No ownership transfer.
  * RU: Декодировать старый ATF в живую RGBA8 своего устройства с совпадающими
- * размерами и гранями, не меньшим числом mip. Логический DXT1/5 требует совпадающий ATF. Хвост цепочки сохраняется,
+ * размерами и гранями, не меньшим числом mip. Логический DXT1/5 требует
+ * соответствующий тег ATF. Неверный дифференциальный цвет ETC1 —
+ * INVALID_ARGUMENT без публикации пикселей. Хвост цепочки сохраняется,
  * для неполной цепочки нужно чтение провайдера. max_scratch_bytes ограничивает
  * одну полную временную копию (без стека, входа и удерживаемого хранилища).
  * Одна атомарная загрузка публикует все подресурсы и помечает активную

@@ -1206,7 +1206,7 @@ actual RGBA8 frames, disposal and recreation.
 
 #### swf13_stage3d_atf
 
-Синхронная загрузка DXT1 ATF и проверка AGAL / Synchronous DXT1 ATF upload and AGAL encoding validation.
+Синхронная загрузка DXT1/ETC1 ATF и проверка AGAL / Synchronous DXT1/ETC1 ATF upload and AGAL encoding validation.
 
 [README EN](actionscript/swf13_stage3d_atf/README.md) / [RU](actionscript/swf13_stage3d_atf/README.ru.md).
 
@@ -1878,8 +1878,8 @@ C89 helpers сравнивают spread-обводки, RGB/linearRGB midpoint �
 
 #### graphics_atf
 
-C90: проверка и атомарная загрузка оригинального raw DXT1 ATF на CPU /
-Validate and atomically upload an original raw DXT1 ATF on CPU.
+C90: проверка и атомарная загрузка оригинальных raw DXT1/ETC1 ATF на CPU /
+Validate and atomically upload original raw DXT1/ETC1 ATF textures on CPU.
 
 **README:** [EN](embedding/graphics_atf/README.md) / [RU](embedding/graphics_atf/README.ru.md).
 

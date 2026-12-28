@@ -18,16 +18,16 @@ namespace
 using namespace avm2_test;
 
 
-/* EN: Check all four presented pixels are opaque green from DXT1.
- * RU: Проверить все четыре показанных пикселя зелёного DXT1. */
+/* EN: Check all four presented pixels are opaque ETC1 green after DXT1.
+ * RU: Проверить все четыре показанных пикселя зелёного ETC1 после DXT1. */
 bool frame(FVM_Context *context)
 {
-    const unsigned char expected[] = {0,255,0,255, 0,255,0,255, 0,255,0,255, 0,255,0,255};
+    const unsigned char expected[] = {2,255,2,255, 2,255,2,255, 2,255,2,255, 2,255,2,255};
     unsigned char rgba[sizeof(expected)];
     FVM_GraphicsDeviceInfo info;
     info.struct_size = sizeof(info);
     return fvm_stage3d_info(context, 0, &info) == FVM_OK &&
-        info.width == 2 && info.height == 2 && info.present_id == 1 &&
+        info.width == 2 && info.height == 2 && info.present_id == 2 &&
         fvm_stage3d_readback(context, 0, rgba, sizeof(rgba)) == FVM_OK &&
         !std::memcmp(rgba, expected, sizeof(expected));
 }
@@ -91,7 +91,7 @@ int main(int argc, char **argv)
     {
         expected.push_back(line);
     }
-    if (film.size() < 8 || film[0] != 'F' || film[3] != 13 || expected.size() != 2)
+    if (film.size() < 8 || film[0] != 'F' || film[3] != 13 || expected.size() != 3)
     {
         return EXIT_FAILURE;
     }

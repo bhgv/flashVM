@@ -2,7 +2,7 @@
 
 [English](README.md) · [Формат ATF](../../../doc/GRAPHICS_ATF.ru.md) · [Исходник](main.c)
 
-В исходнике один оригинальный красный raw DXT1-блок. Проверяем данные,
+В исходнике два оригинальных блока: красный DXT1 и зелёный ETC1 без DXT. Проверяем данные,
 создаём точную CPU-текстуру, атомарно загружаем все mip, читаем первый
 пиксель и освобождаем устройство. Без GPU и установленного ATF-конвертера.
 
@@ -14,7 +14,7 @@ gcc -std=c90 -IflashVM/include flashVM/examples/embedding/graphics_atf/main.c \
 /tmp/fvm-atf
 ```
 
-Ожидается `ATF first pixel: 255 0 0 255`. CMake также обнаруживает примеры
+Ожидается `ATF first pixel: 255 0 0 255`, затем `ATF first pixel: 2 255 2 255`. CMake также обнаруживает примеры
 embedding при их включении. Без сжатого GPU-хранилища и async upload.
 
 - [Probe](../../../doc/FVM_GRAPHICS_ATF_PROBE.ru.md) заимствует вход, проверяет префикс.

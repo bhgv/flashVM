@@ -15,30 +15,58 @@ static const unsigned char asset[] = {
 };
 
 
-/* EN: Create, decode, check and release a CPU texture.
- * RU: Создать, декодировать, проверить и освободить CPU-текстуру. */
-int main(void)
+/* EN: One original ETC1 RGB level with empty DXT/PVRTC ranges.
+ * RU: Один оригинальный ETC1 RGB-уровень, пустые DXT/PVRTC. */
+static const unsigned char etc_asset[] = {
+    'A','T','F',0,0,21,3,2,2,1, /* Same legacy header / Тот же заголовок. */
+    0,0,0,0,0,0,                /* No DXT/PVRTC / Нет DXT/PVRTC. */
+    0,0,8,0,0xff,0,0,0,0,0,0   /* Green base, +2 modifier / Зелёная база. */
+};
+
+
+/* EN: Probe each stable asset span, use expected RGB to verify all pixels.
+ * RU: Проверить стабильный диапазон asset и эталонный RGB всех пикселей. */
+static int run(const unsigned char *data, size_t size, unsigned int r,
+    unsigned int g, unsigned int b)
 {
-    FVM_GraphicsAtfInfo info; /* Validated metadata / Метаданные. */
+    FVM_GraphicsAtfInfo info; /* Framing metadata / Метаданные. */
     FVM_GraphicsDeviceConfig config; /* Owner resource limits / Лимиты. */
     FVM_GraphicsDevice *device = NULL; /* Destroy on any exit / Удалить в конце. */
     FVM_GraphicsHandle texture; /* Device-owned token / Токен устройства. */
     unsigned char pixels[64]; /* Exact 4x4 RGBA / Точные 4x4 RGBA. */
     int result = 1; /* Nonzero until verified / До проверки ненулевой. */
     info.struct_size = sizeof(info); /* ABI version by size / Версия ABI. */
-    if (fvm_graphics_atf_probe(asset,sizeof(asset),&info) == FVM_OK && /* Validate / Проверка. */
+    if (fvm_graphics_atf_probe(data,size,&info) == FVM_OK && /* Validate / Проверка. */
         fvm_graphics_device_config_init(&config) == FVM_OK && /* Defaults / По умолчанию. */
         fvm_graphics_device_create_cpu(&config,&device) == FVM_OK && /* CPU owner / CPU. */
         fvm_graphics_texture_create(device,info.width,info.height,info.faces,info.levels,&texture) == FVM_OK && /* Exact chain / Цепочка. */
-        fvm_graphics_texture_upload_atf(device,texture,asset,sizeof(asset),sizeof(pixels)) == FVM_OK && /* Atomic decode / Атомарно. */
+        fvm_graphics_texture_upload_atf(device,texture,data,size,sizeof(pixels)) == FVM_OK && /* Atomic decode / Атомарно. */
         fvm_graphics_texture_read(device,texture,0,0,pixels,sizeof(pixels)) == FVM_OK) /* Read resolved RGBA / Чтение. */
     { /* Success only / Только при успехе. */
+        size_t i; /* Packed texel offset / Смещение пикселя. */
         printf("ATF first pixel: %u %u %u %u\n",(unsigned)pixels[0],(unsigned)pixels[1],(unsigned)pixels[2],(unsigned)pixels[3]); /* Report / Вывод. */
-        if (pixels[0] == 255 && !pixels[1] && !pixels[2] && pixels[3] == 255) /* Independent red check / Проверка красного. */
-        { /* Match / Совпадает. */
-            result = 0; /* Success / Успех. */
-        } /* End check / Конец проверки. */
+        result = 0; /* Assume all pixels match / Ожидаем совпадение. */
+        for (i = 0; i < sizeof(pixels); i += 4) /* Read complete level / Проверить уровень. */
+        { /* One texel / Один пиксель. */
+            if (pixels[i] != r || pixels[i+1] != g || pixels[i+2] != b || pixels[i+3] != 255) /* Independent oracle / Эталон. */
+            { /* Mismatch / Несовпадение. */
+                result = 1; /* Fail / Ошибка. */
+                break; /* Stop on first difference / Остановиться. */
+            } /* End color check / Конец проверки. */
+        } /* End range check / Конец диапазона. */
     } /* End successful chain / Конец цепочки. */
     fvm_graphics_device_destroy(device); /* Includes texture; NULL safe / Включая текстуру. */
     return result; /* Report failure to host / Код результата. */
-} /* End of example / Конец примера. */
+} /* End of helper / Конец функции. */
+
+
+/* EN: Exercise both complete platform representations.
+ * RU: Проверить оба полных представления платформ. */
+int main(void)
+{
+    if (run(asset,sizeof(asset),255,0,0) || run(etc_asset,sizeof(etc_asset),2,255,2))
+    { /* Any mismatch / Любое несовпадение. */
+        return 1; /* Failure / Ошибка. */
+    } /* End check / Конец проверки. */
+    return 0; /* Both passed / Оба прошли. */
+} /* End tutorial / Конец примера. */

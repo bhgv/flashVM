@@ -321,13 +321,16 @@ static int reject(void)
 }
 
 
+#include "graphics_atf_etc_fixture.inc"
+
+
 /* EN/RU: Independent wire checks / Независимые проверки. */
 int main(void)
 {
-    if (!rgb() || !rgba() || !cube() || !reject())
+    if (!rgb() || !rgba() || !cube() || !reject() || !etc_rgb() || !etc_cube() || !etc_tables())
     {
         return 1;
     }
-    puts("ATF raw DXT1/DXT5, mip tail, cube order, limits and rollback: PASS");
+    puts("ATF raw DXT1/DXT5/ETC1, mip tail, cube order, limits and rollback: PASS");
     return 0;
 }

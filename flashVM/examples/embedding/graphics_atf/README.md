@@ -2,7 +2,7 @@
 
 [Русский](README.ru.md) · [ATF format](../../../doc/GRAPHICS_ATF.md) · [Source](main.c)
 
-The source embeds one original raw DXT1 red block. Probe the data, create
+The source embeds two original blocks: red DXT1 and green ETC1 without DXT. Probe the data, create
 the exact CPU texture, upload all mip data atomically, read the first pixel
 and clean up the device. No GPU or installed ATF converter.
 
@@ -14,7 +14,7 @@ gcc -std=c90 -IflashVM/include flashVM/examples/embedding/graphics_atf/main.c \
 /tmp/fvm-atf
 ```
 
-Expected: `ATF first pixel: 255 0 0 255`. CMake also discovers embedding examples
+Expected: `ATF first pixel: 255 0 0 255`, then `ATF first pixel: 2 255 2 255`. CMake also discovers embedding examples
 when enabled. No compressed GPU storage or asynchronous upload.
 
 - [Probe](../../../doc/FVM_GRAPHICS_ATF_PROBE.md) borrows input, validates the prefix.

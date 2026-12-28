@@ -1,2 +1,3 @@
 pending true
 atf 6 1 1 true
+etc 1 true

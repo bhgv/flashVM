@@ -2,7 +2,7 @@
 
 [Русский](README.ru.md) · [AS3](Stage3DAtfMovie.as) · [API](../../../doc/AVM2_TEXTURE_UPLOAD_COMPRESSED_TEXTURE_FROM_BYTE_ARRAY.md) · [AGAL](../../../doc/GRAPHICS_AGAL_TEXTURE.md) · [Runner](../../../tests/avm2_stage3d_atf.cpp)
 
-The fixture generates independent raw DXT1 ATF bytes with a prefix, uploads 2D and cube textures, checks position/endian, six errors (async, header, face count, ordinary upload, RTT, mismatched fs) and draws a green quad. The runner checks all four 2×2 pixels, trace, GC and AUTO/FP11.0 engine statistics.
+The fixture generates independent raw DXT1 ATF bytes with a prefix, uploads 2D and cube textures, checks position/endian, six errors (async, header, face count, ordinary upload, RTT, mismatched fs) and draws a green quad. It then uploads ETC1 without DXT to the same token and draws again, expecting RGBA(2,255,2,255). The runner checks all four 2×2 pixels, trace, GC and AUTO/FP11.0 engine statistics.
 
 Prepare [ASC](../swf13_stage3d/README.md), configure FVM_RUFFLE_ASC_ROOT; in the CMake build directory:
 
@@ -11,4 +11,4 @@ cmake --build . --target flashvm_tests_avm2_stage3d_atf
 ctest -V -R '^flashvm_tests_avm2_stage3d_atf$'
 ```
 
-Expected [trace](Stage3DAtfMovie.trace.txt). ASC and CMake are unavailable on this host; SWF execution is unverified. Native C90 path passed. Guest DXT1 only; DXT5 native, GPU/async unimplemented.
+Expected [trace](Stage3DAtfMovie.trace.txt). ASC and CMake are unavailable on this host; SWF execution is unverified. Native C90 path passed. Guest raw ATF tag 3 (DXT1/ETC1) only; DXT5 native, GPU/async unimplemented.

@@ -7,7 +7,7 @@ texture.uploadCompressedTextureFromByteArray(data:ByteArray,
     byteArrayOffset:uint, async:Boolean = false):void
 ```
 
-SWF13/FP11.0: синхронный вызов в потоке владельца. texture создана с Context3DTextureFormat.COMPRESSED и optimizeForRenderToTexture=false. data — живой ByteArray, byteArrayOffset — абсолютное смещение старого raw ATF DXT1 в доступном диапазоне. async обязан быть false. position и endian не меняются, исходник не удерживается. Размеры, грани и число уровней проверяются, mip-хвост сохраняется. Ошибки: TypeError — неверный источник; RangeError — смещение вне диапазона; ArgumentError — неверный формат/структура, несовместимая текстура или async=true; Error — удалённая текстура/контекст. При отказе содержимое неизменно; исчерпание бюджета может остановить VM. Вход, декодирование и полная временная копия учитываются в бюджете. Нет потоковой загрузки, COMPRESSED_ALPHA, JPEG XR/LZMA или GPU-сжатия. См. [fvm_graphics_texture_upload_atf](FVM_GRAPHICS_TEXTURE_UPLOAD_ATF.ru.md) · [Stage3D](AVM2_STAGE3D_TEXTURES.ru.md) · [AS3](../examples/actionscript/swf13_stage3d_atf/README.ru.md).
+SWF13/FP11.0: синхронный вызов в потоке владельца. texture создана с Context3DTextureFormat.COMPRESSED и optimizeForRenderToTexture=false. data — живой ByteArray, byteArrayOffset — абсолютное смещение старого raw ATF 3 (полный DXT1 либо ETC1) в доступном диапазоне. async обязан быть false. position и endian не меняются, исходник не удерживается. Размеры, грани и число уровней проверяются, mip-хвост сохраняется. Ошибки: TypeError — неверный источник; RangeError — смещение вне диапазона; ArgumentError — неверный формат/структура, несовместимая текстура или async=true; Error — удалённая текстура/контекст. При отказе содержимое неизменно; исчерпание бюджета может остановить VM. Вход, декодирование и полная временная копия учитываются в бюджете. Нет потоковой загрузки, COMPRESSED_ALPHA, JPEG XR/LZMA или GPU-сжатия. См. [fvm_graphics_texture_upload_atf](FVM_GRAPHICS_TEXTURE_UPLOAD_ATF.ru.md) · [Stage3D](AVM2_STAGE3D_TEXTURES.ru.md) · [AS3](../examples/actionscript/swf13_stage3d_atf/README.ru.md).
 
 <!-- source-links:start -->
 ## Исходники / Source declarations
@@ -18,5 +18,5 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `fvm_graphics_texture_upload_atf` | function | [include/flashvm/graphics_atf.h:71](../include/flashvm/graphics_atf.h#L71) |
+| `fvm_graphics_texture_upload_atf` | function | [include/flashvm/graphics_atf.h:78](../include/flashvm/graphics_atf.h#L78) |
 <!-- source-links:end -->

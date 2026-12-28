@@ -7,7 +7,7 @@ texture.uploadCompressedTextureFromByteArray(data:ByteArray,
     byteArrayOffset:uint, async:Boolean = false):void
 ```
 
-SWF13/FP11.0 synchronous owner-thread call. texture must be created with Context3DTextureFormat.COMPRESSED and optimizeForRenderToTexture=false. data is a live ByteArray, byteArrayOffset the absolute offset of legacy raw DXT1 ATF in the accessible range. async must be false. position and endian remain unchanged, source is not retained. Base dimensions, faces and mip count are checked, mip tail retained. TypeError: wrong source; RangeError: out-of-range offset; ArgumentError: malformed/unsupported format, incompatible texture or async=true; Error: disposed texture/context. Failure leaves bytes unchanged; budget exhaustion may stop the VM operation. Input, decoding and full temporary copy are charged to the work budget. No streaming, COMPRESSED_ALPHA, JPEG XR/LZMA or GPU compressed storage. See [fvm_graphics_texture_upload_atf](FVM_GRAPHICS_TEXTURE_UPLOAD_ATF.md) · [Stage3D](AVM2_STAGE3D_TEXTURES.md) · [AS3](../examples/actionscript/swf13_stage3d_atf/README.md).
+SWF13/FP11.0 synchronous owner-thread call. texture must be created with Context3DTextureFormat.COMPRESSED and optimizeForRenderToTexture=false. data is a live ByteArray, byteArrayOffset the absolute offset of legacy raw ATF tag 3 (complete DXT1 or ETC1) in the accessible range. async must be false. position and endian remain unchanged, source is not retained. Base dimensions, faces and mip count are checked, mip tail retained. TypeError: wrong source; RangeError: out-of-range offset; ArgumentError: malformed/unsupported format, incompatible texture or async=true; Error: disposed texture/context. Failure leaves bytes unchanged; budget exhaustion may stop the VM operation. Input, decoding and full temporary copy are charged to the work budget. No streaming, COMPRESSED_ALPHA, JPEG XR/LZMA or GPU compressed storage. See [fvm_graphics_texture_upload_atf](FVM_GRAPHICS_TEXTURE_UPLOAD_ATF.md) · [Stage3D](AVM2_STAGE3D_TEXTURES.md) · [AS3](../examples/actionscript/swf13_stage3d_atf/README.md).
 
 <!-- source-links:start -->
 ## Исходники / Source declarations
@@ -18,5 +18,5 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `fvm_graphics_texture_upload_atf` | function | [include/flashvm/graphics_atf.h:71](../include/flashvm/graphics_atf.h#L71) |
+| `fvm_graphics_texture_upload_atf` | function | [include/flashvm/graphics_atf.h:78](../include/flashvm/graphics_atf.h#L78) |
 <!-- source-links:end -->

@@ -11,7 +11,7 @@ FVM_Result fvm_graphics_texture_create_encoded(FVM_GraphicsDevice *device,
     FVM_GraphicsHandle *out);
 ```
 
-Dimensions, faces and levels follow [fvm_graphics_texture_create](FVM_GRAPHICS_TEXTURE_CREATE.md). Zero levels selects the whole chain. encoding: RGBA (0), DXT1 (1), DXT5 (2), immutable per token. Layout and budget always use the full RGBA8 chain. DXT1/5 accept matching raw ATF; ordinary pixel upload and RTT are unsupported. RGBA retains existing uploads. Invalid encoding/arguments return INVALID_ARGUMENT; resource exhaustion/provider failure follow the existing contract. out is unchanged on failure. Release with [fvm_graphics_texture_dispose](FVM_GRAPHICS_TEXTURE_DISPOSE.md).
+Dimensions, faces and levels follow [fvm_graphics_texture_create](FVM_GRAPHICS_TEXTURE_CREATE.md). Zero levels selects the whole chain. encoding: RGBA (0), DXT1 (1), DXT5 (2), immutable per token. Layout and budget always use the full RGBA8 chain. DXT1/5 accept matching raw ATF tags (tag 3 permits complete ETC1); ordinary pixel upload and RTT are unsupported. RGBA retains existing uploads. Invalid encoding/arguments return INVALID_ARGUMENT; resource exhaustion/provider failure follow the existing contract. out is unchanged on failure. Release with [fvm_graphics_texture_dispose](FVM_GRAPHICS_TEXTURE_DISPOSE.md).
 
 [ATF](GRAPHICS_ATF.md) · [AGAL](GRAPHICS_AGAL_TEXTURE.md).
 

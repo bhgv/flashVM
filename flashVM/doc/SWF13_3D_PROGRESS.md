@@ -4,6 +4,10 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2736 — R14/R15 · ETC1 RGB in legacy ATF
+
+[Contract](GRAPHICS_ATF.md) · [Example](../examples/embedding/graphics_atf/README.md). Select complete DXT or complete ETC1 for tag 3, no mixing. Individual/differential, flip, all tables, BE selectors, clipped mips, opaque alpha, reject invalid differential endpoints before publication. Nine native C90 graphics tests, two ASan/UBSan (LSan disabled), example, C++98 runner syntax; Mesa llvmpipe 32/32 exact pixels. Extended guest AS3 source test, unexecuted SWF (ASC/CMake absent). Dual ETC alpha, PVRTC, extended ATF and physical GPU remain open.
+
 ## 0.2735 — ModelIO · Deferred MTL export
 
 [Contract](../../common/modelio/doc/modelio_mtl_encode.md) · [Example](../../common/modelio/examples/mtl_lookup/README.md). Two-pass canonical classic MTL output, exact byte cap, retained names/maps, duplicates, present fields, normalized d/Tr and bump. Independent wire text, binary32 edges, forged spans/fields and rollback. Seven native C99 ModelIO tests and four examples, MTL ASan/UBSan (LSan disabled) passed. Map options, VFS, glTF/GLB, guest API and viewer remain open.

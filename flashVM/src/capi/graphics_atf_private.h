@@ -13,11 +13,12 @@
 #define ATF_RGBA_BYTES 4U /* Packed RGBA / Плотный RGBA. */
 
 
-/* EN: A bounded borrowed DXT range in canonical face/mip order.
- * RU: Ограниченный диапазон DXT в каноническом порядке граней/mip. */
+/* EN: Bounded borrowed DXT and ETC1 ranges in canonical face/mip order.
+ * RU: Ограниченные диапазоны DXT и ETC1 в каноническом порядке граней/mip. */
 typedef struct FvmAtfLevel
 {
-    const unsigned char *data; /* Raw block start / Начало блоков. */
+    const unsigned char *data; /* DXT range or NULL / DXT или NULL. */
+    const unsigned char *etc; /* ETC1 range or NULL / ETC1 или NULL. */
     unsigned int width; /* Logical width / Ширина. */
     unsigned int height; /* Logical height / Высота. */
 } FvmAtfLevel;
@@ -27,6 +28,7 @@ typedef struct FvmAtfLevel
  * RU: Проверенный план фиксированного размера без выделений и владения. */
 typedef struct FvmAtfPlan
 {
+    int use_etc1; /* Whole-chain fallback / Запасной вариант всей цепочки. */
     FVM_GraphicsAtfInfo info; /* Validated metadata / Метаданные. */
     FvmAtfLevel spans[FVM_GRAPHICS_TEXTURE_CUBE][FVM_GRAPHICS_ATF_MAX_LEVELS]; /* Canonical faces / Грани. */
 } FvmAtfPlan;
@@ -41,5 +43,12 @@ FVM_Result fvm_atf_plan(const void *data, size_t available, FvmAtfPlan *plan);
  * RU: Декодировать проверенный уровень в width*height*4 байтов без выделений. */
 void fvm_atf_decode_level(const FvmAtfLevel *level, FVM_GraphicsAtfFormat format,
     unsigned char *rgba);
+
+
+/* EN: Expand one opaque ETC1 level into its exact packed RGBA8 range.
+ * Reject differential endpoints outside five-bit RGB; no retained state.
+ * RU: Развернуть непрозрачный ETC1-уровень в точный RGBA8-диапазон.
+ * Отклонить выход дифференциального цвета за пять бит; без владения. */
+FVM_Result fvm_atf_decode_etc1(const FvmAtfLevel *level, unsigned char *rgba);
 
 #endif
