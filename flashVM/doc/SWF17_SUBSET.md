@@ -22,8 +22,11 @@ malformed data is not accepted. Failure does not replace the active movie.
 
 The standalone [SWL API](../../linker/swl_link_abc_movie_ex.md) 0.3.36 authors
 SWF9–17 FWS/CWS; ZWS requires the enabled encoder and SWF13–17.
-The older default authoring APIs still output SWF9. This does not upgrade the
-compiler service or IDE target selection, which remains SWF9–13.
+The older default authoring APIs still output SWF9. Since 0.2758 the C99
+[compiler service](../../disVM/compiler/dvm_compile_as3_project_ex.md) emits
+exact SWF9–17 from Coco/R AS3 sources; 60 SWF13–17 movies passed both
+AVM2 engines. The Dis native entry and IDE target-cell mapping have been
+extended, but full Dis worker and graphical target selector acceptance remain.
 [COMPRESSED_ALPHA](AVM2_CONTEXT3D_TEXTURE_FORMAT.md) is wired in 0.2755; [StageVideo.attachCamera](AVM2_STAGE_VIDEO_ATTACH_CAMERA.md) in 0.2756. Other new API names, Worker semantics, newer bytecode/tag coverage and platform
 tests remain separate roadmap work.
 

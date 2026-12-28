@@ -115,8 +115,15 @@ typedef enum
 {
     DVM_AS3_FWS = 0, /* Uncompressed / Без сжатия. */
     DVM_AS3_CWS = 1, /* zlib / zlib. */
-    DVM_AS3_ZWS = 2  /* Raw LZMA1, SWF13 only / LZMA1, только SWF13. */
+    DVM_AS3_ZWS = 2  /* Raw LZMA1, SWF13..17 / LZMA1, SWF13..17. */
 } DvmAs3Encoding;
+
+
+/* EN: Exact container bounds, not a member catalogue.
+ * RU: Границы контейнера, не каталог нативных членов. */
+#define DVM_AS3_TARGET_MIN 9
+#define DVM_AS3_TARGET_MAX 17
+#define DVM_AS3_TARGET_ZWS_MIN 13
 
 
 /* EN: Query the exact output capability of this linked SDK. No parser or VM.
@@ -131,10 +138,10 @@ int dvm_as3_target_available(unsigned swf_version, DvmAs3Encoding encoding);
 unsigned dvm_as3_native_profile_minimum(const char *qualified_name);
 
 
-/* EN: Same snapshots, debug and ownership contract, exact SWF9..13 output.
+/* EN: Same snapshots, debug and ownership contract, exact SWF9..17 output.
  * Reject invalid target/encoding and unavailable ZWS before parser/resolver.
  * This sets the container, not the native AS3 member compatibility catalogue.
- * RU: Тот же договор снимков, отладки и владения, точный SWF9..13.
+ * RU: Тот же договор снимков, отладки и владения, точный SWF9..17.
  * Отказ неверной версии/формата и недоступного ZWS до парсера/resolver.
  * Выбирает контейнер, а не каталог совместимости нативных членов AS3. */
 void dvm_compile_as3_project_ex(const DvmAs3Input *sources, size_t count, int optimize,

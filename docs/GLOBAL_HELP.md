@@ -94,3 +94,5 @@ Links to non-document source files and unsupported local media remain repository
 URLs. Existing supported SVG diagrams are bundled through the safe drawing
 projection. The root `python3 view_docs.py` opens the workspace help and can
 also browse the original source paths.
+
+[Exact compiler targets SWF9–17](../disVM/compiler/dvm_compile_as3_project_ex.md) · [Dis IDE worker](../ide/dis/examples/as3-target/README.md).

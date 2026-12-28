@@ -2,7 +2,7 @@
 
 [Русский](dvm_compile_as3_project_ex.ru.md) · [Overview](README.md) · [C API](compiler_engine.h) · [Implementation](abc_project.c) · [Linker](../../linker/swl_link_abc_scene_ex.md)
 
-C99 service 0.1.2 selects the exact output SWF version for the
+C99 service 0.1.3 selects the exact output SWF version for the
 [existing project](dvm_compile_as3_project.md), including SWLP1,
 SWC and resolver-discovered source snapshots. Old APIs and ABI
 are unchanged: CWS/SWF9 or SWF10 for W as before.
@@ -12,8 +12,8 @@ rewrite a header after assembly.
 | Argument | Meaning |
 | --- | --- |
 | sources/count, optimize/debug | Same source snapshots, optimizer and debugger index as before. |
-| swf_version | 9, 10, 11, 12 or 13. Zero is invalid. |
-| encoding | DVM_AS3_FWS, DVM_AS3_CWS, DVM_AS3_ZWS (SWF13 with encoder only). |
+| swf_version | 9 through 17 inclusive. Zero is invalid. |
+| encoding | DVM_AS3_FWS, DVM_AS3_CWS, DVM_AS3_ZWS (SWF13–17 with encoder only). |
 | resolve/user | Only for sources_ex: original source provider contract. |
 | output | Owns movie and index bytes; release with dvm_compile_dispose. |
 
@@ -33,7 +33,14 @@ DVM_COMPILE_BACKEND, both before dependency lookup. A plan with W under
 SWF9 reports located DVM_COMPILE_SOURCE in the .swlp. Failures publish
 no partial buffers. Existing Coco/R serialization, budgets and source
 snapshots are retained. This selects the container version; it does
-**not** enforce the native class/member catalogue or all Player changes.
-Limbo/IDE continues to use its original profile until the new entry is wired.
+**not** enforce the full native member catalogue or all Player changes.
+Known class-name gates use the shared AUTO level. The Limbo native entry and
+IDE worker accept the extended target range; previous packed request cells
+are unchanged. The graphical selector remains separate.
+In 0.2758 the C99 service was built with fresh Coco/R grammars and tested with
+and without the encoder. 60 source-built SWF13–17 movies (three encodings,
+optimized/unoptimized, with/without SWLP1 scene) passed both AVM2 engines
+including source-index equality, independent decompression and failed-load
+rollback. Full Dis worker execution is still required on the target SDK.
 
 [Runnable project example](examples/as3-target/README.md).

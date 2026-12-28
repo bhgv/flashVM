@@ -130,11 +130,13 @@ init()
     if (native->targetavailable(13, high + Fircompiler->Cws)) {
         raise sys->sprint("fail: encoding %d narrowed by target query", high + Fircompiler->Cws);
     }
-    if (native->targetavailable(14, Fircompiler->Cws) ||
+    if (native->targetavailable(18, Fircompiler->Cws) ||
         native->targetavailable(-1, Fircompiler->Fws)) {
         raise "fail: out-of-range version accepted";
     }
-    if (compiler->as3target(12, Fircompiler->Zws, 0) != -1) {
+    if (compiler->as3target(12, Fircompiler->Zws, 0) != -1 ||
+        compiler->as3target(18, Fircompiler->Cws, 0) != -1 ||
+        compiler->as3target(17, Fircompiler->Zws, 0) < 0) {
         raise "fail: impossible worker target accepted";
     }
     (status, artifact, index, diagnostic, nil, nil, nil, nil, nil, nil) :=
@@ -166,20 +168,20 @@ init()
                 raise "fail: legacy target changed " + diagnostic;
             }
             legacyindex := index;
-            for (version := 9; version <= 13; ++version) {
+            for (version := 9; version <= 17; ++version) {
                 for (encoding := 0; encoding < 3; ++encoding) {
                     available := native->targetavailable(version, encoding);
                     if (encoding != Fircompiler->Zws && !available) {
                         raise "fail: FWS/CWS unexpectedly unavailable";
                     }
-                    if (encoding == Fircompiler->Zws && version != 13 && available) {
+                    if (encoding == Fircompiler->Zws && version < 13 && available) {
                         raise "fail: ZWS accepted before SWF13";
                     }
                     (status, artifact, index, diagnostic, nil, line, nil, nil, file, nil) =
                         native->compileprojecttarget(optimize, debug, version, encoding, body, path, discovered);
                     if (!available) {
                         expected := Fircompiler->Invalid;
-                        if (encoding == Fircompiler->Zws && version == 13) {
+                        if (encoding == Fircompiler->Zws && version >= 13) {
                             expected = Fircompiler->Backend;
                         }
                         if (status != expected || artifact != nil || index != nil || diagnostic == "") {
@@ -206,12 +208,12 @@ init()
                         !equal(image, artifact) || !equal(result.debug, index)) {
                         raise "fail: revision-bound target " + result.diagnostic;
                     }
-                    if (version == 13) {
+                    if (version >= 13) {
                         name := "single";
                         if (scene) {
                             name = "scene";
                         }
-                        write(sys, sys->sprint("%s-%d-%c.swf", name, optimize, formats[encoding]), image);
+                        write(sys, sys->sprint("%d-%s-%d-%c.swf", version, optimize, formats[encoding]), image);
                     }
                 }
             }

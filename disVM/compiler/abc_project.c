@@ -320,38 +320,6 @@ static int discover_source(void *user, const char *name, size_t index, DvmCompil
 }
 
 
-/* EN: Match the runtime's AUTO profile for one exact target container.
- * RU: Сопоставить точному контейнеру профиль AUTO runtime. */
-static unsigned target_profile(unsigned version)
-{
-    switch (version)
-    {
-#define FVM_AS3_SWF_LEVEL(swf, automatic, ceiling) case swf: return automatic;
-#include "../../common/as3profile/swf_levels.inc"
-#undef FVM_AS3_SWF_LEVEL
-    default: return 0;
-    }
-}
-
-
-/* EN: Check the target syntax without entering the parser or a dependency resolver.
- * RU: Проверить синтаксис target до парсера и поиска зависимостей. */
-static int valid_target(unsigned version, DvmAs3Encoding encoding)
-{
-    return version >= 9 && version <= 13 &&
-        (encoding == DVM_AS3_FWS || encoding == DVM_AS3_CWS ||
-            (encoding == DVM_AS3_ZWS && version == 13));
-}
-
-
-/* EN/RU: See compiler_engine.h. / См. compiler_engine.h. */
-int dvm_as3_target_available(unsigned swf_version, DvmAs3Encoding encoding)
-{
-    return valid_target(swf_version, encoding) &&
-        (encoding != DVM_AS3_ZWS || swl_zws_available());
-}
-
-
 /* EN: Link borrowed project sources, optionally copying the selected sources
  * into a separate index for the caller's editor. The result owns all bytes.
  * RU: Связать заимствованные исходники и при необходимости скопировать
@@ -372,7 +340,7 @@ static void compile_project(const DvmAs3Input *inputs, size_t count, int optimiz
     memset(output, 0, sizeof(*output));
     output->stage = DVM_COMPILE_INVALID;
     output->offset = -1;
-    if (exact && !valid_target(target, encoding))
+    if (exact && !dvm_as3_target_valid(target, encoding))
     {
         snprintf(output->message, sizeof(output->message), "invalid AS3 SWF target or encoding");
         return;
@@ -417,7 +385,7 @@ static void compile_project(const DvmAs3Input *inputs, size_t count, int optimiz
     Discovery discovery = {project, sources, resolve, user};
     ok = ok && dvm_abc_read_libraries(libraries, sources, count, output) &&
         dvm_abc_select_sources(&project->declarations, libraries, sources, &count,
-            exact ? target_profile(target) : 0, resolve ? discover_source : NULL, &discovery, output);
+            exact ? dvm_as3_target_profile(target) : 0, resolve ? discover_source : NULL, &discovery, output);
     SwlAbcBlock order[DVM_AS3_MAX_UNITS];
     size_t used = 0;
     /* Libraries are lazy. Put the entry last for eager first-frame execution.

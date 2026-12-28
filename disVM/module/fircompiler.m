@@ -82,8 +82,8 @@ Fircompiler: module
     Cws: con 1;
     Zws: con 2;
 
-    # EN: Test SWF9..13 FWS/CWS or optional SWF13 ZWS without I/O.
-    # RU: Проверить FWS/CWS SWF9..13 или необязательный ZWS SWF13 без I/O.
+    # EN: Test SWF9..17 FWS/CWS or optional SWF13..17 ZWS without I/O.
+    # RU: Проверить FWS/CWS SWF9..17 или необязательный ZWS SWF13..17 без I/O.
     targetavailable: fn(swfversion, encoding: int): int;
 
     # EN: Same copied output and diagnostics as compileproject, but no version

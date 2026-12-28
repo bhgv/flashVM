@@ -23,8 +23,11 @@ SWF18+, AVM1 в SWF14–17, неизвестные теги и неподдер�
 
 Самостоятельный [линкер SWL](../../linker/swl_link_abc_movie_ex.ru.md) 0.3.36
 создаёт SWF9–17 FWS/CWS; ZWS требует включённого кодировщика и SWF13–17.
-Старые API по умолчанию по-прежнему создают SWF9. Служба компиляции и IDE
-пока ограничивают выбор цели диапазоном SWF9–13. [COMPRESSED_ALPHA](AVM2_CONTEXT3D_TEXTURE_FORMAT.ru.md) подключён в 0.2755, [StageVideo.attachCamera](AVM2_STAGE_VIDEO_ATTACH_CAMERA.ru.md) — в 0.2756. Остальные новые имена API,
+Старые API по умолчанию по-прежнему создают SWF9. С 0.2758
+[сервис C99](../../disVM/compiler/dvm_compile_as3_project_ex.ru.md) выпускает
+точный SWF9–17 из исходников AS3 на Coco/R; 60 фильмов SWF13–17 прошли оба
+движка AVM2. Расширены вход Dis и код цели worker IDE; приёмка настоящего
+worker Dis и графический селектор ещё открыты. [COMPRESSED_ALPHA](AVM2_CONTEXT3D_TEXTURE_FORMAT.ru.md) подключён в 0.2755, [StageVideo.attachCamera](AVM2_STAGE_VIDEO_ATTACH_CAMERA.ru.md) — в 0.2756. Остальные новые имена API,
 семантика Worker, другие байткод/теги и тесты платформ остаются задачами роадмапа.
 
 ## Воспроизведение

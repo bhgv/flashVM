@@ -93,3 +93,5 @@ python3 ide/tests/check_global_help.py out/global-help
 упаковываются через безопасную проекцию рисунков. Корневой
 `python3 view_docs.py` открывает справку проекта и позволяет просматривать
 оригинальные исходные файлы.
+
+[Точные цели компиляции SWF9–17](../disVM/compiler/dvm_compile_as3_project_ex.ru.md) · [Worker IDE Dis](../ide/dis/examples/as3-target/README.ru.md).

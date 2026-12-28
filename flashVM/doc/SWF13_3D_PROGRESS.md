@@ -3183,6 +3183,7 @@ programs were also built and passed (31 unique programs with the AVM1 timeline).
 The documentation checker found stale anchors from earlier changes; the
 unrelated bulk refresh is deferred to a separate change. This headless build excludes image codecs,
 media and fonts; it is not a physical device or GPU validation.
+- **0.2758 / R20–R23:** rebuilt actual C Coco/R (9eb70db), AS3 and FIR; exact [C99 compiler targets SWF9–17](../../disVM/compiler/dvm_compile_as3_project_ex.md), 120 successful AVM2 executions with native JIT and independent codecs. Dis native wrapper/IDE cell sources updated, full Dis worker and historical catalogue remain open.
 
 <!-- source-links:start -->
 ## Исходники / Source declarations

@@ -20,4 +20,13 @@ DvmCompileStage dvm_compiler_capture(FILE *stream, unsigned char **destination, 
 void dvm_compile_as3_single(const unsigned char *source, size_t size, int optimize,
     int debug, DvmCompileOutput *output);
 
+
+/* EN: Validate unsigned exact version and encoding before callbacks.
+ * RU: Проверить точную версию и формат до вызовов поставщика. */
+int dvm_as3_target_valid(unsigned version, DvmAs3Encoding encoding);
+
+/* EN: Return shared AUTO level for exact version, or zero when absent.
+ * RU: Вернуть общий уровень AUTO версии либо ноль при отсутствии. */
+unsigned dvm_as3_target_profile(unsigned version);
+
 #endif

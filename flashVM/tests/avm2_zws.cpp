@@ -16,6 +16,8 @@ namespace
 {
 using namespace avm2_test;
 
+/* EN: Read a temporary counted test movie; return empty on failed open.
+ * RU: Прочитать временный фильм, при ошибке открытия вернуть пустой массив. */
 Bytes read_file(const char *path)
 {
     std::ifstream input(path, std::ios::binary);
@@ -23,6 +25,8 @@ Bytes read_file(const char *path)
     return Bytes(start, std::istreambuf_iterator<char>());
 }
 
+/* EN: Compare decoded container metadata without comparing compressed sizes.
+ * RU: Сравнить метаданные распакованного контейнера, не размеры сжатого. */
 bool same_info(const FVM_SWFInfo &a, const FVM_SWFInfo &b)
 {
     return a.version == b.version && a.frame_count == b.frame_count &&
@@ -46,6 +50,8 @@ bool reject(FVM_Context *context, FVM_Object *root, const FVM_SWFInfo &expected,
 }
 }
 
+/* EN: Execute all encoded variants and check transactional load failures.
+ * RU: Выполнить варианты формата и проверить транзакционный отказ загрузки. */
 int main(int argc, char **argv)
 {
     if (argc == 1)
@@ -83,7 +89,7 @@ int main(int argc, char **argv)
     FVM_Config config;
     FVM_Runtime *runtime = 0;
     if (fws.empty() || fvm_swf_inspect(&fws[0], fws.size(), &reference) != FVM_OK ||
-        reference.version != 13 || reference.declared_length != fws.size() ||
+        (reference.version < 13 || reference.version > 17) || reference.declared_length != fws.size() ||
         reference.frame_count != (scene ? 2U : 1U) ||
         fvm_config_init(&config) != FVM_OK || fvm_runtime_create(&config, &runtime) != FVM_OK)
     {
@@ -137,8 +143,8 @@ int main(int argc, char **argv)
                     pass = false;
                 }
             }
-            std::printf("SWF13 format=%c case=%d engine=%d: %s native=%lu\n",
-                film.empty() ? '?' : film[0], i, modes[engine], pass ? "PASS" : "FAIL",
+            std::printf("SWF%d format=%c case=%d engine=%d: %s native=%lu\n",
+                reference.version, film.empty() ? '?' : film[0], i, modes[engine], pass ? "PASS" : "FAIL",
                 static_cast<unsigned long>(pass ? stats.native_entries : 0));
             if (!pass)
             {

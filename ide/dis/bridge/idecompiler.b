@@ -87,12 +87,14 @@ project(native: Fircompiler, optimize, debug: int, source: array of byte, path: 
 # RU: Использовать отдельный диапазон без изменения структуры Request.
 ExactBase: con 100;
 ExactStride: con 12;
-ExactEnd: con ExactBase + 5*ExactStride;
+ExactEnd: con ExactBase + 9*ExactStride;
 
+# EN: Encode a validated version/encoding/debug tuple in an existing Request cell.
+# RU: Упаковать проверенную версию, формат и отладку в существующую ячейку Request.
 as3target(swfversion, encoding, debug: int): int
 {
-    if (swfversion < 9 || swfversion > 13 || encoding < Fircompiler->Fws ||
-        encoding > Fircompiler->Zws || (encoding == Fircompiler->Zws && swfversion != 13) ||
+    if (swfversion < 9 || swfversion > 17 || encoding < Fircompiler->Fws ||
+        encoding > Fircompiler->Zws || (encoding == Fircompiler->Zws && swfversion < 13) ||
         debug < 0 || debug > Fircompiler->ListSources) {
         return -1;
     }

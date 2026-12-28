@@ -14,6 +14,8 @@ typedef struct
 } Resolver;
 
 
+/* EN: Resolve only the borrowed test dependency; count each requested name.
+ * RU: Найти только заимствованную зависимость теста; сосчитать запросы. */
 static int resolve(void *user, const char *entry, const char *name, DvmAs3Input *source)
 {
     Resolver *resolver = user;
@@ -58,6 +60,8 @@ static int failure(const DvmCompileOutput *output, DvmCompileStage stage)
 }
 
 
+/* EN: Validate owned result framing and the copied nonempty debug index.
+ * RU: Проверить заголовок собственного результата и скопированный индекс. */
 static int movie(const DvmCompileOutput *output, unsigned version, char encoding)
 {
     return output->stage == DVM_COMPILE_OK && output->artifact &&
@@ -69,7 +73,7 @@ static int movie(const DvmCompileOutput *output, unsigned version, char encoding
 
 /* EN: Save optional test artifacts into the caller's temporary output directory.
  * RU: Сохранить необязательные результаты теста во временный каталог хоста. */
-static int save(const char *directory, int scene, int optimize, char encoding,
+static int save(const char *directory, unsigned version, int scene, int optimize, char encoding,
     const DvmCompileOutput *output)
 {
     if (!directory)
@@ -77,8 +81,8 @@ static int save(const char *directory, int scene, int optimize, char encoding,
         return 1;
     }
     char path[4096];
-    const int written = snprintf(path, sizeof(path), "%s/%s-%d-%c.swf",
-        directory, scene ? "scene" : "single", optimize, encoding);
+    const int written = snprintf(path, sizeof(path), "%s/%u-%s-%d-%c.swf",
+        directory, version, scene ? "scene" : "single", optimize, encoding);
     if (written < 0 || (size_t)written >= sizeof(path))
     {
         return 0;
@@ -112,7 +116,7 @@ static int verify(const DvmAs3Input *sources, int scene, int optimize, const cha
     }
     const DvmAs3Input missing[] = {sources[0], sources[2]};
     int ok = 1;
-    for (unsigned version = 9; ok && version <= 13; ++version)
+    for (unsigned version = 9; ok && version <= 17; ++version)
     {
         for (int format = DVM_AS3_FWS; ok && format <= DVM_AS3_ZWS; ++format)
         {
@@ -123,7 +127,7 @@ static int verify(const DvmAs3Input *sources, int scene, int optimize, const cha
             DvmCompileOutput result;
             dvm_compile_as3_project_sources_ex(missing, scene ? 2 : 1, optimize, 1,
                 version, encoding, resolve, &provider, &result);
-            if (format == DVM_AS3_ZWS && version != 13)
+            if (format == DVM_AS3_ZWS && version < 13)
             {
                 ok = !available && !provider.requests && failure(&result, DVM_COMPILE_INVALID);
             }
@@ -141,9 +145,9 @@ static int verify(const DvmAs3Input *sources, int scene, int optimize, const cha
                 ok = provider.requests && movie(&result, version, signature) &&
                     result.debug_size == original.debug_size &&
                     !memcmp(result.debug, original.debug, original.debug_size);
-                if (ok && version == 13)
+                if (ok && version >= 13)
                 {
-                    ok = save(directory, scene, optimize, signature, &result);
+                    ok = save(directory, version, scene, optimize, signature, &result);
                 }
                 /* EN: Exercise the explicit snapshot-only API on the same input.
                  * RU: Проверить явный API без resolver на тех же входах. */
@@ -216,6 +220,8 @@ static int verify_profile(void)
 }
 
 
+/* EN: Read project input and test exact targets without retaining caller bytes.
+ * RU: Прочитать вход проекта и проверить точные цели без удержания байтов. */
 int main(int argc, char **argv)
 {
     if (argc != 4 && argc != 5)
@@ -243,8 +249,11 @@ int main(int argc, char **argv)
     dvm_compile_as3_project_sources_ex(sources, 1, 0, 0, 0, DVM_AS3_CWS, resolve, &provider, &result);
     int ok = failure(&result, DVM_COMPILE_INVALID) && !provider.requests &&
         !dvm_as3_target_available(0, DVM_AS3_CWS) &&
-        !dvm_as3_target_available(14, DVM_AS3_FWS) &&
+        !dvm_as3_target_available(18, DVM_AS3_FWS) &&
         !dvm_as3_target_available(13, (DvmAs3Encoding)3);
+    dvm_compile_dispose(&result);
+    dvm_compile_as3_project_sources_ex(sources, 1, 0, 0, 18, DVM_AS3_ZWS, resolve, &provider, &result);
+    ok = ok && failure(&result, DVM_COMPILE_INVALID) && !provider.requests;
     dvm_compile_dispose(&result);
     for (int optimize = 0; ok && optimize <= 1; ++optimize)
     {
