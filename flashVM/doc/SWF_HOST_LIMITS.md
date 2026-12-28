@@ -370,6 +370,8 @@ Use a stable ID, series/commit or run, date, exact attempted operation, observed
 
 | L261 / R16, 0.2728 | CPU sample-rate shading 2x/4x; fixed grid, independent channel-byte mean, no premultiply/gamma adjustment. CPU back only; AS3, multisampled RTT, physical GPU and Adobe acceptance remain. | [Contract](GRAPHICS_MULTISAMPLE.md) |
 
+| L262 / R16, 0.2729 | AS3 antiAlias=0/2/4 on the CPU backbuffer; 1, 8 and other values reject. Retained-byte charging before configuration/clear. Source-built oracle registered; C++98 syntax passed, ASC/SWF execution and physical GPU/Adobe acceptance pending. | [Contract](AVM2_CONTEXT3D_CONFIGURE_BACK_BUFFER.md) |
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

@@ -1,0 +1,53 @@
+# Context3D.configureBackBuffer (FP11.0 / SWF13)
+
+[Русский](AVM2_CONTEXT3D_CONFIGURE_BACK_BUFFER.ru.md) · [Stage3D](AVM2_STAGE3D.md) ·
+[Multisample contract](GRAPHICS_MULTISAMPLE.md) ·
+[Source-built tutorial](../examples/actionscript/swf13_stage3d_multisample/README.md)
+
+```actionscript
+context.configureBackBuffer(width:int, height:int, antiAlias:int,
+                            enableDepthAndStencil:Boolean = true):void
+```
+
+| Argument | Reference implementation |
+| --- | --- |
+| width, height | Positive dimensions up to 4096 pixels, additionally bounded by the 32 MiB logical device budget, including resources. |
+| antiAlias | 0 = ordinary single sample; 2 or 4 = independent sample-rate color, depth and stencil. Other values raise Error, including 1 and 8. |
+| enableDepthAndStencil | True (default) allocates D24S8 per sample. False allocates only color. |
+
+Call from the owner thread on a live Context3D. A successful configuration
+replaces back and front, resets the pipeline and ends any active texture
+scope. Invalid dimensions or sample counts, insufficient device memory and
+execution work denial do not replace the previous surfaces. For P pixels
+and N samples, charge 8P for resolved back/front, 4PN extra for sample colors
+when N > 1, and 4PN if depth/stencil is enabled. Clear charges the resolved
+color plus all retained samples, or the selected auxiliary sample bytes,
+before mutation. Drawing and resolve are metered by the common CPU rasterizer.
+
+clear, drawTriangles, drawToBitmapData and present retain the historical
+single resolved RGBA8 interface. Successive draws share the individual
+samples; render-to-texture still accepts antiAlias=0 only, and returning
+to the backbuffer does not reduce its sample count. No hardware MSAA or
+Adobe-identical sample pattern is asserted.
+
+Implementation: [guest adapter](../src/avm2/stage3d_calls.cpp),
+[fvm_graphics_device_configure_reference_multisample](FVM_GRAPHICS_DEVICE_CONFIGURE_REFERENCE_MULTISAMPLE.md),
+[fvm_graphics_device_reference_samples](FVM_GRAPHICS_DEVICE_REFERENCE_SAMPLES.md),
+[fvm_graphics_device_read_reference_depth](FVM_GRAPHICS_DEVICE_READ_REFERENCE_DEPTH.md).
+
+The guest path and C++98 runner are syntax-checked; execution of the
+source-built SWF13 on interpreter/JIT requires ASC and remains pending.
+
+<!-- source-links:start -->
+## Исходники / Source declarations
+
+Ссылки ведут к объявлениям/определениям в текущем дереве исходников;
+номера строк обновляются скриптом `scripts/link_documentation_sources.py`.
+Source line links describe the current checkout, including in historical notes.
+
+| Символ / Symbol | Вид / Kind | Исходник / Source |
+| --- | --- | --- |
+| `fvm_graphics_device_configure_reference_multisample` | function | [include/flashvm/graphics_multisample.h:30](../include/flashvm/graphics_multisample.h#L30) |
+| `fvm_graphics_device_read_reference_depth` | function | [include/flashvm/graphics_depth.h:54](../include/flashvm/graphics_depth.h#L54) |
+| `fvm_graphics_device_reference_samples` | function | [include/flashvm/graphics_multisample.h:39](../include/flashvm/graphics_multisample.h#L39) |
+<!-- source-links:end -->

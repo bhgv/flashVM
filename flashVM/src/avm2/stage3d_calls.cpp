@@ -8,6 +8,7 @@
 #include "abc_ids.h"
 #include "byte_array.hpp"
 #include "flashvm/graphics_target.h"
+#include "flashvm/graphics_multisample.h"
 #include "core_members.hpp"
 #include "host_bindings.hpp"
 #include "loader.hpp"
@@ -70,10 +71,10 @@ FVM_Result request(FVM_Object &plane, fvm_detail::vector<FVM_Value> &values)
 }
 
 
-/* [GC:] EN: Configure RGBA8 plus optional common D24S8. Multisampling
- * remains explicitly unavailable; stencil storage/clear do not imply stencil tests.
- * RU: Настроить RGBA8 и необязательную общую D24S8. Multisampling ещё
- * недоступен; хранение/очистка stencil не означают stencil tests. */
+/* [GC:] EN: Admit ordinary, 2x and 4x common CPU backbuffers, with
+ * optional D24S8. Precharge every retained byte before configuration.
+ * RU: Допустить обычную, 2x и 4x общую CPU backbuffer с необязательной
+ * D24S8. Учесть каждый постоянный байт до настройки. */
 FVM_Result configure(FVM_Object &handle, fvm_detail::vector<FVM_Value> &values, FVM_ExecutionWorkScope &work)
 {
     const Type types[] = {IntType, IntType, IntType, BooleanType};
@@ -92,18 +93,20 @@ FVM_Result configure(FVM_Object &handle, fvm_detail::vector<FVM_Value> &values, 
     {
         return context3d_result(handle.owner, FVM_INVALID_ARGUMENT);
     }
-    if (values[2].number != 0)
+    if (values[2].number != 0 && values[2].number != 2 && values[2].number != 4)
     {
-        return raise_error(handle.owner, NativeError, "Software back buffer requires antiAlias=0", 0);
+        return raise_error(handle.owner, NativeError, "Software back buffer requires antiAlias=0, 2 or 4", 0);
     }
+    const unsigned int samples = values[2].number == 0 ? 1U : static_cast<unsigned int>(values[2].number);
     const bool depth = values.size() == 3 || values[3].boolean;
     const unsigned int width = static_cast<unsigned int>(values[0].number);
     const unsigned int height = static_cast<unsigned int>(values[1].number);
-    result = charge_byte_array(work, static_cast<size_t>(width) * height * (depth ? 12U : 8U));
+    const unsigned int bytes_per_pixel = 8U + (samples > 1U ? 4U * samples : 0U) +
+        (depth ? 4U * samples : 0U);
+    result = charge_byte_array(work, static_cast<size_t>(width) * height * bytes_per_pixel);
     if (result == FVM_OK)
     {
-        result = depth ? fvm_graphics_device_configure_reference_depth(device, width, height) :
-            fvm_graphics_device_configure(device, width, height);
+        result = fvm_graphics_device_configure_reference_multisample(device, width, height, samples, depth ? 1 : 0);
         if (result == FVM_OK)
         {
             stage3d_drop_target(handle);
@@ -144,8 +147,10 @@ FVM_Result clear(FVM_Object &handle, fvm_detail::vector<FVM_Value> &values, FVM_
         mask &= FVM_GRAPHICS_REFERENCE_CLEAR_COLOR;
     }
     const size_t pixels = static_cast<size_t>(width) * height;
-    const size_t bytes = pixels * ((mask & FVM_GRAPHICS_REFERENCE_CLEAR_COLOR ? 4U : 0U) +
-        (mask & (FVM_GRAPHICS_REFERENCE_CLEAR_DEPTH | FVM_GRAPHICS_REFERENCE_CLEAR_STENCIL) ? 4U : 0U));
+    const unsigned int samples = fvm_graphics_device_reference_samples(device);
+    const unsigned int color_bytes = 4U * (samples > 1U ? samples + 1U : 1U);
+    const size_t bytes = pixels * ((mask & FVM_GRAPHICS_REFERENCE_CLEAR_COLOR ? color_bytes : 0U) +
+        (mask & (FVM_GRAPHICS_REFERENCE_CLEAR_DEPTH | FVM_GRAPHICS_REFERENCE_CLEAR_STENCIL) ? 4U * samples : 0U));
     result = charge_byte_array(work, bytes);
     if (result != FVM_OK)
     {

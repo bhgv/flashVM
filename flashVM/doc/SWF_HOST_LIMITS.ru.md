@@ -370,6 +370,8 @@
 
 | L261 / R16, 0.2728 | CPU sample-rate shading 2x/4x; фиксированная сетка, среднее независимых байтов канала без premultiply/гаммы. Только CPU back; AS3, multisample RTT, GPU и приёмка Adobe открыты. | [Договор](GRAPHICS_MULTISAMPLE.ru.md) |
 
+| L262 / R16, 0.2729 | AS3 antiAlias=0/2/4 на CPU backbuffer; 1, 8 и другие значения отклоняются. Учёт постоянных байтов до настройки/очистки. Эталон из исходников зарегистрирован, синтаксис C++98 пройден; исполнение ASC/SWF, физический GPU и приёмка Adobe ожидаются. | [Договор](AVM2_CONTEXT3D_CONFIGURE_BACK_BUFFER.ru.md) |
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

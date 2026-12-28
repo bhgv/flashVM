@@ -4,6 +4,10 @@
 
 [English](SWF13_3D_PROGRESS.md) · [Роадмап R01–R55](SWF13_3D_ROADMAP.ru.md)
 
+## 0.2729 — R16 · Допуск multisample в AS3
+
+[configureBackBuffer](AVM2_CONTEXT3D_CONFIGURE_BACK_BUFFER.ru.md) принимает 0, 2 и 4, отклоняет остальные значения без замены прежних поверхностей; гостевые configure/clear учитывают байты всех проб, counted draw использует нативный resolve. [Новый пример SWF13 из исходников](../examples/actionscript/swf13_stage3d_multisample/README.ru.md) и эталон хоста проверяют откат, разрешённый цвет и отдельные depth/stencil пробы на двух событиях владельца, интерпретаторе и JIT. Синтаксическая проверка адаптера и runner C++98; исполнение ASC/SWF и полная CMake-сборка ожидаются (инструменты локально отсутствуют). Нативные графические регрессии повторены.
+
 ## 0.2728 — R16 · Нативная многовыборочная backbuffer CPU
 
 [Договор](GRAPHICS_MULTISAMPLE.ru.md) · [Пример](../examples/embedding/graphics_multisample/README.ru.md). Две/четыре независимые пробы цвета и D24S8, детерминированное покрытие и AGAL на пробу, лимиты работы/resolve, транзакционный откат, прежняя разрешённая front/readback, потеря и изоляция однопробной RTT. Строгий C90: точные пиксельные/depth/stencil эталоны и лимиты, восемь графических регрессий, ASan/UBSan (без LSan) на Linux x86-64. Допуск AS3, multisample RTT, физический GPU и историческое соответствие отдельно.

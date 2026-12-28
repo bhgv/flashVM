@@ -46,8 +46,10 @@ sample; color readback is ordinary resolved RGBA8.
 Texture target scopes are single-sample and do not change backbuffer
 samples. Successful resize, loss and destruction release retained samples.
 No 8x, hardware MSAA, RTT multisampling, explicit GPU resolve, historical
-Adobe sample pattern/precision certification or AS3 antiAlias admission in
-this native checkpoint.
+Adobe sample pattern/precision certification.
+[AS3 configureBackBuffer](AVM2_CONTEXT3D_CONFIGURE_BACK_BUFFER.md) admits
+0, 2 and 4 through this same path; the source-built SWF13 acceptance test
+requires ASC and remains to be run.
 
 [Implementation](../src/capi/graphics_multisample.c) · [Independent test](../tests/graphics_multisample.c).
 

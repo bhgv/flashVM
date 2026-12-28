@@ -11,8 +11,9 @@ context.clear(red:Number=0, green:Number=0, blue:Number=0, alpha:Number=1,
               depth:Number=1, stencil:uint=0, mask:uint=0xffffffff):void
 ```
 
-При antiAlias=0 и enableDepthAndStencil=true (также по умолчанию) выделяется
-реальная общая D24S8 back. False отключает её. Настройка ограничена бюджетом
+При [antiAlias=0, 2 или 4](AVM2_CONTEXT3D_CONFIGURE_BACK_BUFFER.ru.md) и
+enableDepthAndStencil=true (также по умолчанию) выделяется реальная общая
+D24S8 back, независимо на каждую пробу. False отключает её. Настройка ограничена бюджетом
 устройства; отказ сохраняет прежние поверхности.
 Прочие настройки описаны в [Stage3D](AVM2_STAGE3D.ru.md).
 
@@ -27,5 +28,5 @@ stencil 0, все биты. Clear независим от маски pipeline и
 Настройка и очистка учитывают байты в бюджете исполнения до изменений.
 
 Интерпретатор и JIT используют один C API. Хранение и очистка stencil ещё
-дополнены [stencil tests/actions](AVM2_CONTEXT3D_STENCIL.ru.md); MSAA, GPU, выборки текстур и независимое
-сравнение растера Adobe остаются открытыми.
+дополнены [stencil tests/actions](AVM2_CONTEXT3D_STENCIL.ru.md); 2x/4x CPU backbuffer MSAA и ограниченная выборка текстур поддержаны.
+Multisample RTT, GPU и независимое сравнение растера Adobe остаются открытыми.
