@@ -28,7 +28,7 @@ Do not use the triangle-only STL boundary as the final model/scene/CAD ABI.
 | --- | --- | --- | --- |
 | STL ASCII/binary | Implemented | Implemented | One triangle mesh; preserve input positions, winding and normals, but not a scene. |
 | OBJ/MTL | OBJ and bounded MTL subset implemented | OBJ and bounded MTL subset implemented | [Indexed polygons](OBJ.md), relative indices, preserved group/material directives and [planar triangulation](modelio_obj_triangulate.md); [MTL read, lookup and export](MTL.md). Map options and resource resolution remain open. |
-| glTF 2.0/GLB | [Container](GLB.md) | [Container](GLB.md) | Scene semantics planned: scene hierarchy and instances, meshes, PBR materials, textures, skins, animation; extensions explicitly supported or rejected. |
+| glTF 2.0/GLB | [Container](GLB.md), [one embedded triangle primitive](GLTF.md) | [Container](GLB.md) | Scene semantics planned: scene hierarchy and instances, meshes, PBR materials, textures, skins, animation; extensions explicitly supported or rejected. |
 | PLY | Bounded subset | Bounded subset | [ASCII and binary LE/BE](PLY.md), polygons/points, XYZ, normals, RGBA; arbitrary attributes and mesh conversion remain open. |
 | STEP/STP | Trusted-memory exchange | Trusted-memory exchange | Four pinned schemas; C probe, bounded output and native reference resolution. Units, assemblies, tessellation and guest isolation remain open. |
 | 3MF | Later | Later | Print-oriented mesh and build/material metadata, with bounded package expansion. |
@@ -42,9 +42,7 @@ ideas/code with provenance, not its CLI and output format as the universal
 model layer. For glTF, use the bundled upstream
 [cgltf reader and writer](https://github.com/bkaradzic/bgfx/tree/991098b5e9bd56d09c09c8d97ed144b098557d86/3rdparty/cgltf)
 (C, MIT), plus [meshoptimizer](https://github.com/bkaradzic/bgfx/tree/991098b5e9bd56d09c09c8d97ed144b098557d86/3rdparty/meshoptimizer)
-where compression/optimization is needed. Sources of those two dependencies
-in the pinned bgfx tree occupy about 0.91 MB combined; they have not been
-imported into FlashVM yet. Isolate optional C++ acceleration behind a C ABI;
+where compression/optimization is needed. The [pinned cgltf reader](../vendor/cgltf/README.md) is now vendored unchanged and used by the bounded primitive reader. The writer and meshoptimizer remain deferred. Sources of the originally planned two dependencies occupy about 0.91 MB combined. Isolate optional C++ acceleration behind a C ABI;
 preserve a C-only build independent of bgfx and meshoptimizer. Build with
 CMake 3.10 from directly vendored source and licenses, not submodules,
 downloads, precompiled tools or mandatory installed model libraries.

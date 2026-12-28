@@ -1,0 +1,319 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Checked extraction of mesh-local triangles from embedded GLB.
+ * RU: Проверенное извлечение локальных треугольников из встроенного GLB.
+ */
+#include "gltf_private.h"
+#include <float.h>
+#include <stdint.h>
+#include <math.h>
+#include <stdlib.h>
+#include <string.h>
+
+typedef struct GltfSpan {
+    const unsigned char *bytes; /* First element / Первый элемент. */
+    size_t stride; /* Element spacing / Шаг элемента. */
+    size_t count; /* Element count / Число элементов. */
+    size_t width; /* Number of bytes per element / Байт в элементе. */
+} GltfSpan;
+
+/* EN/RU: Validate accessor storage against embedded BIN / Проверить хранение
+ * accessor в BIN. doc: metadata / метаданные; bin: borrowed chunk / чанк;
+ * a: accessor / доступ; width, component: byte widths / размеры в байтах;
+ * indices: packed index flag / признак индексов; out: validated range / диапазон.
+ */
+static modelio_glb_status span(const cgltf_data *doc, const unsigned char *bin,
+    const cgltf_accessor *a, size_t width, size_t component, int indices, GltfSpan *out)
+{
+    const cgltf_buffer_view *v = a->buffer_view;
+    size_t stride;
+    if (a->is_sparse || a->normalized || !v || v->has_meshopt_compression ||
+        v->buffer != doc->buffers) {
+        return MODELIO_GLB_UNSUPPORTED;
+    }
+    stride = v->stride ? v->stride : width;
+    if (!a->count || v->offset > v->buffer->size ||
+        v->size > v->buffer->size - v->offset ||
+        a->offset > v->size || width > v->size - a->offset ||
+        stride < width || (a->offset % component) ||
+        (v->offset % component) ||
+        (indices ? v->stride != 0 : (v->stride && (stride > 252 || stride % 4))) ||
+        (a->count - 1) > (v->size - a->offset - width) / stride ||
+        (indices && v->type == cgltf_buffer_view_type_vertices) ||
+        (!indices && v->type == cgltf_buffer_view_type_indices)) {
+        return MODELIO_GLB_MALFORMED;
+    }
+    out->bytes = bin + v->offset + a->offset;
+    out->stride = stride;
+    out->count = a->count;
+    out->width = width;
+    return MODELIO_GLB_OK;
+}
+
+/* EN/RU: Read little-endian unsigned component / Прочитать беззнаковый
+ * компонент LE. p: input / вход; width: 1,2,4 bytes / байта.
+ */
+static uint32_t read_uint(const unsigned char *p, size_t width)
+{
+    uint32_t value = 0;
+    size_t i;
+    for (i = 0; i < width; ++i) {
+        value |= (uint32_t)p[i] << (8 * i);
+    }
+    return value;
+}
+
+/* EN/RU: Decode finite binary32 components / Декодировать конечные binary32.
+ * src: element / элемент; dest: output / выход; n: components / компоненты.
+ */
+static int read_floats(const unsigned char *src, float *dest, size_t n)
+{
+    size_t i;
+    for (i = 0; i < n; ++i) {
+        uint32_t bits = read_uint(src + 4 * i, 4);
+        if ((bits & UINT32_C(0x7f800000)) == UINT32_C(0x7f800000)) {
+            return 0;
+        }
+        memcpy(dest + i, &bits, sizeof(bits));
+    }
+    return 1;
+}
+
+/* EN/RU: Admit exactly supported local attribute semantics / Допустить только
+ * поддерживаемые локальные атрибуты. doc,bin: metadata/data / метаданные/данные;
+ * p: selected primitive / примитив; attrs: three spans / три диапазона.
+ */
+static modelio_glb_status attributes(const cgltf_data *doc, const unsigned char *bin,
+    const cgltf_primitive *p, GltfSpan attrs[3])
+{
+    static const char *const names[3] = { "POSITION", "NORMAL", "TEXCOORD_0" };
+    size_t i, k;
+    for (i = 0; i < p->attributes_count; ++i) {
+        const cgltf_attribute *attr = p->attributes + i;
+        const cgltf_accessor *a = attr->data;
+        modelio_glb_status status;
+        for (k = 0; k < 3; ++k) {
+            if (attr->name && !strcmp(attr->name, names[k])) {
+                break;
+            }
+        }
+        if (k == 3 || a->component_type != cgltf_component_type_r_32f ||
+            a->type != (k == 2 ? cgltf_type_vec2 : cgltf_type_vec3)) {
+            return MODELIO_GLB_UNSUPPORTED;
+        }
+        if (attrs[k].bytes) {
+            return MODELIO_GLB_MALFORMED;
+        }
+        status = span(doc, bin, a, k == 2 ? 8 : 12, 4, 0, &attrs[k]);
+        if (status != MODELIO_GLB_OK) {
+            return status;
+        }
+    }
+    if (!attrs[0].bytes ||
+        (attrs[1].bytes && attrs[1].count != attrs[0].count) ||
+        (attrs[2].bytes && attrs[2].count != attrs[0].count)) {
+        return MODELIO_GLB_MALFORMED;
+    }
+    return MODELIO_GLB_OK;
+}
+
+/* EN/RU: Validate and fill index triples / Проверить и заполнить тройки.
+ * mesh: allocated output / выход; ind: index span or empty / диапазон или пустой.
+ */
+static int fill_indices(modelio_gltf_mesh *mesh, const GltfSpan *ind)
+{
+    size_t i;
+    for (i = 0; i < mesh->index_count; ++i) {
+        if (ind->bytes) {
+            uint32_t value = read_uint(ind->bytes + i * ind->stride, ind->width);
+            uint32_t reserved = ind->width == 1 ? UINT32_C(255) :
+                (ind->width == 2 ? UINT32_C(65535) : UINT32_MAX);
+            if (value == reserved || value >= mesh->vertex_count) {
+                return 0;
+            }
+            mesh->indices[i] = (size_t)value;
+        } else {
+            mesh->indices[i] = i;
+        }
+    }
+    return 1;
+}
+
+/* EN/RU: Release owned arrays and mesh / Освободить массивы и сетку.
+ * mesh: result or NULL / результат или NULL. */
+void modelio_gltf_free(modelio_gltf_mesh *mesh)
+{
+    if (mesh) {
+        free(mesh->vertices);
+        free(mesh->indices);
+        free(mesh);
+    }
+}
+
+/* EN/RU: Allocate result within remaining live budget / Выделить результат
+ * в остатке бюджета. attrs,ind: spans / диапазоны; remaining: bytes / байты;
+ * out: completed mesh / готовая сетка.
+ */
+static modelio_glb_status build_mesh(const GltfSpan attrs[3], const GltfSpan *ind,
+    size_t remaining, modelio_gltf_mesh **out)
+{
+    size_t nv = attrs[0].count;
+    size_t ni = ind->bytes ? ind->count : nv;
+    size_t i;
+    modelio_gltf_mesh *mesh;
+    if (!ni || ni % 3) {
+        return MODELIO_GLB_MALFORMED;
+    }
+    if (remaining < sizeof(*mesh)) {
+        return MODELIO_GLB_LIMIT;
+    }
+    remaining -= sizeof(*mesh);
+    if (nv > remaining / sizeof(modelio_gltf_vertex)) {
+        return MODELIO_GLB_LIMIT;
+    }
+    remaining -= nv * sizeof(modelio_gltf_vertex);
+    if (ni > remaining / sizeof(size_t)) {
+        return MODELIO_GLB_LIMIT;
+    }
+    mesh = (modelio_gltf_mesh *)calloc(1, sizeof(*mesh));
+    if (!mesh) {
+        return MODELIO_GLB_MEMORY;
+    }
+    mesh->vertices = (modelio_gltf_vertex *)calloc(nv, sizeof(*mesh->vertices));
+    mesh->indices = (size_t *)malloc(ni * sizeof(*mesh->indices));
+    if (!mesh->vertices || !mesh->indices) {
+        modelio_gltf_free(mesh);
+        return MODELIO_GLB_MEMORY;
+    }
+    mesh->vertex_count = nv;
+    mesh->index_count = ni;
+    mesh->has_normals = attrs[1].bytes != NULL;
+    mesh->has_texcoords = attrs[2].bytes != NULL;
+    for (i = 0; i < nv; ++i) {
+        modelio_gltf_vertex *v = mesh->vertices + i;
+        if (!read_floats(attrs[0].bytes + i * attrs[0].stride, v->position, 3) ||
+            (mesh->has_normals && !read_floats(attrs[1].bytes + i * attrs[1].stride, v->normal, 3)) ||
+            (mesh->has_texcoords && !read_floats(attrs[2].bytes + i * attrs[2].stride, v->texcoord, 2))) {
+            modelio_gltf_free(mesh);
+            return MODELIO_GLB_MALFORMED;
+        }
+    }
+    if (!fill_indices(mesh, ind)) {
+        modelio_gltf_free(mesh);
+        return MODELIO_GLB_MALFORMED;
+    }
+    *out = mesh;
+    return MODELIO_GLB_OK;
+}
+
+/* EN/RU: Select exact mesh/primitive and checked spans / Выбрать точный
+ * примитив и проверенные диапазоны. doc: metadata / метаданные;
+ * bin,bin_size: chunk / чанк; mesh_index,primitive_index: selectors / индексы;
+ * remaining: bytes / байты; out: owned result / владеющий результат.
+ */
+static modelio_glb_status extract(const cgltf_data *doc, const unsigned char *bin,
+    size_t bin_size, size_t mesh_index, size_t primitive_index,
+    size_t remaining, modelio_gltf_mesh **out)
+{
+    GltfSpan attrs[3], ind;
+    const cgltf_primitive *p;
+    const cgltf_mesh *source;
+    modelio_glb_status status;
+    size_t i;
+    if (!doc->asset.version || strcmp(doc->asset.version, "2.0") ||
+        (doc->asset.min_version && strcmp(doc->asset.min_version, "2.0")) ||
+        doc->extensions_required_count || !doc->buffers_count ||
+        doc->buffers[0].uri) {
+        return MODELIO_GLB_UNSUPPORTED;
+    }
+    if (!doc->buffers[0].size || doc->buffers[0].size > bin_size ||
+        bin_size - doc->buffers[0].size > 3 || mesh_index >= doc->meshes_count) {
+        return MODELIO_GLB_MALFORMED;
+    }
+    for (i = doc->buffers[0].size; i < bin_size; ++i) {
+        if (bin[i]) {
+            return MODELIO_GLB_MALFORMED;
+        }
+    }
+    source = &doc->meshes[mesh_index];
+    if (primitive_index >= source->primitives_count) {
+        return MODELIO_GLB_MALFORMED;
+    }
+    p = &source->primitives[primitive_index];
+    if (p->type != cgltf_primitive_type_triangles || p->has_draco_mesh_compression ||
+        p->targets_count || source->weights_count) {
+        return MODELIO_GLB_UNSUPPORTED;
+    }
+    memset(attrs, 0, sizeof(attrs));
+    memset(&ind, 0, sizeof(ind));
+    status = attributes(doc, bin, p, attrs);
+    if (status != MODELIO_GLB_OK) {
+        return status;
+    }
+    if (p->indices) {
+        size_t width;
+        switch (p->indices->component_type) {
+        case cgltf_component_type_r_8u:
+            width = 1;
+            break;
+        case cgltf_component_type_r_16u:
+            width = 2;
+            break;
+        case cgltf_component_type_r_32u:
+            width = 4;
+            break;
+        default:
+            return MODELIO_GLB_UNSUPPORTED;
+        }
+        if (p->indices->type != cgltf_type_scalar) {
+            return MODELIO_GLB_UNSUPPORTED;
+        }
+        status = span(doc, bin, p->indices, width, width, 1, &ind);
+        if (status != MODELIO_GLB_OK) {
+            return status;
+        }
+    }
+    status = build_mesh(attrs, &ind, remaining, out);
+    if (status == MODELIO_GLB_OK && p->material) {
+        (*out)->has_material = 1;
+        (*out)->material_index = (size_t)(p->material - doc->materials);
+    }
+    return status;
+}
+
+/* EN/RU: Synchronous GLB extraction, no I/O / Извлечение GLB без I/O.
+ * data,size: stable input / стабильный вход; mesh_index,primitive_index:
+ * selectors / индексы; max_bytes: bytes / бюджет в байтах; out: owned result
+ * at success, unchanged error / владеющий результат, при ошибке неизменен. */
+modelio_glb_status modelio_gltf_decode_primitive(const void *data, size_t size,
+    size_t mesh_index, size_t primitive_index, size_t max_bytes, modelio_gltf_mesh **out)
+{
+    const unsigned char *bytes = (const unsigned char *)data;
+    modelio_glb_info info;
+    GltfBudget budget;
+    cgltf_data *doc = NULL;
+    modelio_glb_status status;
+    if (!out) {
+        return MODELIO_GLB_ARGUMENT;
+    }
+    status = modelio_glb_probe(data, size, &info);
+    if (status != MODELIO_GLB_OK) {
+        return status;
+    }
+    if (!info.has_bin || sizeof(float) != 4 || FLT_RADIX != 2 ||
+        FLT_MANT_DIG != 24 || FLT_MAX_EXP != 128) {
+        return MODELIO_GLB_UNSUPPORTED;
+    }
+    memset(&budget, 0, sizeof(budget));
+    budget.limit = max_bytes;
+    status = modelio_gltf_parse(&budget, (const char *)bytes + info.json_offset,
+        info.json_size, &doc);
+    if (status == MODELIO_GLB_OK) {
+        status = extract(doc, bytes + info.bin_offset, info.bin_size, mesh_index,
+            primitive_index, budget.limit - budget.used, out);
+    }
+    if (doc) {
+        cgltf_free(doc);
+    }
+    modelio_gltf_budget_clear(&budget);
+    return status;
+}

@@ -1,0 +1,69 @@
+/* Copyright (c) 2026 bhgv
+ * EN/RU: Private cgltf bridge / Внутренний мост cgltf.
+ */
+#ifndef MODELIO_GLTF_PRIVATE_H
+#define MODELIO_GLTF_PRIVATE_H
+#include "modelio/gltf.h"
+#include <setjmp.h>
+/* Prefix private vendor entry points to coexist with host cgltf.
+ * Префикс функций библиотеки для совместимости с cgltf хоста. */
+#define cgltf_accessor_index modelio_vendor_cgltf_accessor_index
+#define cgltf_accessor_read_float modelio_vendor_cgltf_accessor_read_float
+#define cgltf_accessor_read_index modelio_vendor_cgltf_accessor_read_index
+#define cgltf_accessor_read_uint modelio_vendor_cgltf_accessor_read_uint
+#define cgltf_accessor_unpack_floats modelio_vendor_cgltf_accessor_unpack_floats
+#define cgltf_accessor_unpack_indices modelio_vendor_cgltf_accessor_unpack_indices
+#define cgltf_animation_channel_index modelio_vendor_cgltf_animation_channel_index
+#define cgltf_animation_index modelio_vendor_cgltf_animation_index
+#define cgltf_animation_sampler_index modelio_vendor_cgltf_animation_sampler_index
+#define cgltf_buffer_index modelio_vendor_cgltf_buffer_index
+#define cgltf_buffer_view_data modelio_vendor_cgltf_buffer_view_data
+#define cgltf_buffer_view_index modelio_vendor_cgltf_buffer_view_index
+#define cgltf_calc_size modelio_vendor_cgltf_calc_size
+#define cgltf_camera_index modelio_vendor_cgltf_camera_index
+#define cgltf_component_size modelio_vendor_cgltf_component_size
+#define cgltf_copy_extras_json modelio_vendor_cgltf_copy_extras_json
+#define cgltf_decode_string modelio_vendor_cgltf_decode_string
+#define cgltf_decode_uri modelio_vendor_cgltf_decode_uri
+#define cgltf_find_accessor modelio_vendor_cgltf_find_accessor
+#define cgltf_free modelio_vendor_cgltf_free
+#define cgltf_image_index modelio_vendor_cgltf_image_index
+#define cgltf_light_index modelio_vendor_cgltf_light_index
+#define cgltf_load_buffer_base64 modelio_vendor_cgltf_load_buffer_base64
+#define cgltf_load_buffers modelio_vendor_cgltf_load_buffers
+#define cgltf_material_index modelio_vendor_cgltf_material_index
+#define cgltf_mesh_index modelio_vendor_cgltf_mesh_index
+#define cgltf_node_index modelio_vendor_cgltf_node_index
+#define cgltf_node_transform_local modelio_vendor_cgltf_node_transform_local
+#define cgltf_node_transform_world modelio_vendor_cgltf_node_transform_world
+#define cgltf_num_components modelio_vendor_cgltf_num_components
+#define cgltf_parse modelio_vendor_cgltf_parse
+#define cgltf_parse_file modelio_vendor_cgltf_parse_file
+#define cgltf_sampler_index modelio_vendor_cgltf_sampler_index
+#define cgltf_scene_index modelio_vendor_cgltf_scene_index
+#define cgltf_skin_index modelio_vendor_cgltf_skin_index
+#define cgltf_texture_index modelio_vendor_cgltf_texture_index
+#define cgltf_validate modelio_vendor_cgltf_validate
+#include "../vendor/cgltf/cgltf.h"
+
+typedef union GltfAllocation GltfAllocation;
+typedef struct GltfBudget {
+    size_t limit; /* User allocation budget / Бюджет выделений. */
+    size_t used; /* Live parser bytes / Живые байты парсера. */
+    GltfAllocation *head; /* Tracked allocations / Учтённые выделения. */
+    modelio_glb_status error; /* First allocator error / Первая ошибка. */
+    jmp_buf *escape; /* Active vendor allocation boundary / Граница выделений библиотеки. */
+} GltfBudget;
+
+/* EN/RU: Parse checked JSON with allocation budget / Разбор проверенного JSON с бюджетом.
+ * budget: shared call budget / общий бюджет; json,size: GLB JSON / JSON GLB;
+ * out: owned cgltf metadata / владеющие метаданные.
+ */
+modelio_glb_status modelio_gltf_parse(GltfBudget *budget, const char *json,
+    size_t size, cgltf_data **out);
+
+/* EN/RU: Discard any remaining parser allocations / Удалить оставшиеся выделения парсера.
+ * budget: same parser budget / тот же бюджет парсера.
+ */
+void modelio_gltf_budget_clear(GltfBudget *budget);
+#endif

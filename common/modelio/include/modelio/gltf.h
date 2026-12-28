@@ -1,0 +1,52 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Host-side extraction of one embedded GLB triangle primitive.
+ * RU: Извлечение одного встроенного треугольного примитива GLB на хосте.
+ */
+#ifndef MODELIO_GLTF_H
+#define MODELIO_GLTF_H
+#include "glb.h"
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+typedef struct modelio_gltf_vertex {
+    float position[3]; /* Local XYZ / Локальные XYZ. */
+    float normal[3]; /* Local normal or zero / Локальная нормаль или ноль. */
+    float texcoord[2]; /* TEXCOORD_0 or zero / TEXCOORD_0 или ноль. */
+} modelio_gltf_vertex;
+
+typedef struct modelio_gltf_mesh {
+    modelio_gltf_vertex *vertices; /* Owned array / Владеющий массив. */
+    size_t *indices; /* Owned triples / Владеющий массив троек. */
+    size_t vertex_count; /* Number of vertices / Число вершин. */
+    size_t index_count; /* Number of indices / Число индексов. */
+    unsigned has_normals; /* NORMAL present / Есть NORMAL. */
+    unsigned has_texcoords; /* TEXCOORD_0 present / Есть TEXCOORD_0. */
+    unsigned has_material; /* Material reference present / Есть ссылка на материал. */
+    size_t material_index; /* Reference, not decoded material / Индекс, не декодированный материал. */
+} modelio_gltf_mesh;
+
+/* EN: Extract selected mesh/primitive indices (zero-based) from exact GLB data.
+ * max_bytes bounds peak live allocations made by this call, including parser
+ * allocation bookkeeping (not allocator overhead or borrowed input).
+ * Trusted host data only: no URI access, scene evaluation or complete schema
+ * validation. Supports float32 POSITION, optional NORMAL/TEXCOORD_0, packed
+ * unsigned indices or generated triples. Result unchanged on error.
+ * RU: Извлечь mesh/primitive (индексы с нуля) из точного буфера GLB.
+ * max_bytes ограничивает пик живых выделений вызова с учётом служебных
+ * заголовков парсера (без накладных расходов malloc и входа).
+ * Только доверенные данные хоста: без доступа к URI, вычисления сцены и
+ * полной проверки схемы. float32 POSITION, необязательные NORMAL/TEXCOORD_0,
+ * упакованные беззнаковые индексы либо генерируемые тройки.
+ * При ошибке результат не меняется.
+ */
+modelio_glb_status modelio_gltf_decode_primitive(const void *data, size_t size,
+    size_t mesh_index, size_t primitive_index, size_t max_bytes,
+    modelio_gltf_mesh **out);
+
+/* EN/RU: Free owned mesh or NULL / Освободить владеющую сетку или NULL. */
+void modelio_gltf_free(modelio_gltf_mesh *mesh);
+#ifdef __cplusplus
+}
+#endif
+#endif

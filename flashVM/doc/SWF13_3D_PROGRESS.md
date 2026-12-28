@@ -4,6 +4,10 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2739 — ModelIO · Embedded GLB triangle extraction
+
+[Contract](../../common/modelio/doc/GLTF.md) · [Example](../../common/modelio/examples/gltf_primitive/README.md). Pinned MIT cgltf, checked BIN, float32 POSITION/NORMAL/TEXCOORD_0, U8/U16/U32 or sequential indices, stride and range checks, finite components, exact peak allocation budget, material index, failure-atomic output. Prefixed cgltf symbols, no I/O; C allocation-failure escape with tracked cleanup. Nine strict C99 regressions, six examples and ASan/UBSan (LSan disabled). Trusted host only; scenes, materials, resources, writer, meshoptimizer and guest admission remain open.
+
 ## 0.2738 — R14/R15 · Dual ETC1 alpha in legacy ATF
 
 [Contract](GRAPHICS_ATF.md) · [Example](../examples/embedding/graphics_atf/README.md). Native tag 5 selects complete DXT5 or dual ETC1 (full RGB plane then full alpha plane read from red; independent block selectors). No extra plane buffer, invalid endpoints in either plane roll back entire texture, exact cap and cube/mip coverage. Nine native C90 graphics tests, two ASan/UBSan (LSan disabled), example; Mesa llvmpipe 64/64 pixels (32 opaque + 32 dual-plane). COMPRESSED_ALPHA belongs to FP11.4/R23 per Adobe, so SWF13 guest remains opaque only. Extended ATF, PVRTC, actual GPU and ASC remain open.

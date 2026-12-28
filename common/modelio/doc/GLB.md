@@ -13,3 +13,5 @@ The JSON scanner permits standard JSON whitespace, literals, numbers without num
 This is not a full glTF implementation. Asset version, schema, extensionsRequired, buffers/accessors, scene graphs, meshes, PBR, image payloads, animation and resource URI policies remain open. No external resources are opened. Writing a syntactically valid container is not certification of a glTF asset. Do not feed the returned spans to a renderer without semantic validation. The writer emits only JSON/BIN; to preserve unknown chunks retain the original input. The intended scene implementation remains cgltf plus optional meshoptimizer; this small framing layer does not replace them.
 
 [Native regression](../tests/glb_test.c) · [Limit register](../../../docs/LIMITS.md).
+
+[Embedded triangle extraction](GLTF.md) is a separate operation over the checked container.
