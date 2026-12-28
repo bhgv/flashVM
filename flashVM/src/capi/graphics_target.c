@@ -123,7 +123,7 @@ FVM_API FVM_Result fvm_graphics_device_set_render_texture_multisample(
     {
         return result;
     }
-    if (encoding != FVM_GRAPHICS_TEXTURE_RGBA)
+    if (encoding != FVM_GRAPHICS_TEXTURE_RGBA || fvm_graphics_device_lookup(device, texture)->streaming_level)
     {
         return FVM_UNSUPPORTED;
     }

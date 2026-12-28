@@ -32,6 +32,8 @@ typedef struct DeviceBuffer
     size_t stride;        /* Typed element size in bytes / Размер элемента. */
     FVM_GraphicsTextureEncoding encoding; /* Immutable texture encoding / Кодировка текстуры. */
     FVM_GraphicsTextureInfo texture; /* Nonzero faces for texture staging / Разметка текстуры. */
+    unsigned int streaming_level; /* Positive threshold, zero legacy / Порог или обычная текстура. */
+    unsigned int resident_levels[FVM_GRAPHICS_TEXTURE_CUBE]; /* Per-face uploaded mask / Маска mip грани. */
 } DeviceBuffer;
 
 

@@ -2,7 +2,7 @@
  * EN: Bounded reference texel/mip interpolation using existing provider reads.
  * RU: Ограниченная интерполяция текселей/mip через существующее чтение провайдера.
  */
-#include "graphics_device_internal.h"
+#include "graphics_streaming.h"
 #include "flashvm/graphics_sampler.h"
 #include <float.h>
 #include <math.h>
@@ -181,6 +181,10 @@ static FVM_Result source_for(FVM_GraphicsDevice *device, FVM_GraphicsHandle text
     {
         return FVM_INVALID_ARGUMENT;
     }
+    if (!fvm_graphics_streaming_ready(entry))
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
     if (!device->geometry.buffer_read)
     {
         return FVM_UNSUPPORTED;
@@ -199,6 +203,7 @@ FVM_API FVM_Result fvm_graphics_texture_sample_face(FVM_GraphicsDevice *device,
 {
     SampleSource source;
     unsigned int level;
+    unsigned int second;
     unsigned int lane;
     double fraction = 0.0;
     double a[FVM_GRAPHICS_SAMPLE_COMPONENTS];
@@ -213,7 +218,11 @@ FVM_API FVM_Result fvm_graphics_texture_sample_face(FVM_GraphicsDevice *device,
     {
         return result;
     }
-    if (sampler->mip == FVM_GRAPHICS_MIP_NONE || lod <= 0.0)
+    if (source.entry->streaming_level)
+    {
+        fvm_graphics_streaming_levels(source.entry, sampler->mip, lod, &level, &second, &fraction);
+    }
+    else if (sampler->mip == FVM_GRAPHICS_MIP_NONE || lod <= 0.0)
     {
         level = 0;
     }
@@ -230,6 +239,10 @@ FVM_API FVM_Result fvm_graphics_texture_sample_face(FVM_GraphicsDevice *device,
         level = (unsigned int)floor(lod);
         fraction = lod - level;
     }
+    if (!source.entry->streaming_level)
+    {
+        second = level + 1U;
+    }
     result = sample_level(&source, face, level, u, v, sampler, a);
     if (result != FVM_OK)
     {
@@ -237,7 +250,7 @@ FVM_API FVM_Result fvm_graphics_texture_sample_face(FVM_GraphicsDevice *device,
     }
     if (fraction > 0.0)
     {
-        result = sample_level(&source, face, level + 1U, u, v, sampler, b);
+        result = sample_level(&source, face, second, u, v, sampler, b);
         if (result != FVM_OK)
         {
             return result;

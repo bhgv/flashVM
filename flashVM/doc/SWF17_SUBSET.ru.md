@@ -52,3 +52,5 @@ python3 flashVM/tests/avm2_container_linker.py PATH_TO_FLASHVM_TEST PATH_TO_SWL
 [Таблица профилей](../../common/as3profile/swf_levels.inc) · [Парсер](../src/swf/parser.cpp) ·
 [Публичные профили](../include/flashvm/avm2_api_profile.h) ·
 [Матрица](../tests/avm2_container_versions.cpp) · [Сквозной тест](../tests/avm2_container_linker.py).
+
+[Постепенная загрузка mip](AVM2_STAGE3D_STREAMING.ru.md) подключён в 0.2771 для FP11.3/SWF16; аппаратная приёмка открыта.

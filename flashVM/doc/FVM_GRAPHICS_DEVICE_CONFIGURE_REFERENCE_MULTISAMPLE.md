@@ -46,7 +46,7 @@ Source line links describe the current checkout, including in historical notes.
 | `FVM_GRAPHICS_REFERENCE_SAMPLE_2` | macro / define | [include/flashvm/graphics_multisample.h:12](../include/flashvm/graphics_multisample.h#L12) |
 | `FVM_GRAPHICS_REFERENCE_SAMPLE_4` | macro / define | [include/flashvm/graphics_multisample.h:13](../include/flashvm/graphics_multisample.h#L13) |
 | `FVM_GRAPHICS_REFERENCE_SAMPLE_8` | macro / define | [include/flashvm/graphics_multisample.h:14](../include/flashvm/graphics_multisample.h#L14) |
-| `FVM_GraphicsDevice` | struct | [src/capi/graphics_device_internal.h:58](../src/capi/graphics_device_internal.h#L58) |
+| `FVM_GraphicsDevice` | struct | [src/capi/graphics_device_internal.h:60](../src/capi/graphics_device_internal.h#L60) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
 | `FVM_OUT_OF_MEMORY` | enum constant | [include/flashvm/flashvm.h:46](../include/flashvm/flashvm.h#L46) |

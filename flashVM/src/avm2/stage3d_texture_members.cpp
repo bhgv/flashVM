@@ -3,6 +3,7 @@
  * RU: Метаданные методов текстур и исторические константы базового профиля.
  */
 #include "stage3d_private.hpp"
+#include "caller_api_level.hpp"
 #include "abc_ids.h"
 #include "core_members.hpp"
 
@@ -29,7 +30,7 @@ FVM_Result read_stage3d_texture_format(const FVM_Value &name, FVM_Value &out, bo
 
 
 /* EN/RU: Contract/Договор — stage3d_private.hpp. */
-size_t stage3d_texture_arity(GlobalNative id, const FVM_Value &name)
+size_t stage3d_texture_arity(GlobalNative id, const FVM_Value &name, FVM_Context *context)
 {
     if (id == NativeContext3D)
     {
@@ -47,11 +48,11 @@ size_t stage3d_texture_arity(GlobalNative id, const FVM_Value &name)
         }
         if (core_name(name, "createTexture"))
         {
-            return 4;
+            return caller_api_at_least(context, FVM_AVM2_API_FP11_3) ? 5 : 4;
         }
         if (core_name(name, "createCubeTexture"))
         {
-            return 3;
+            return caller_api_at_least(context, FVM_AVM2_API_FP11_3) ? 4 : 3;
         }
     }
     if (id == NativeTexture || id == NativeCubeTexture || id == NativeTextureBase)

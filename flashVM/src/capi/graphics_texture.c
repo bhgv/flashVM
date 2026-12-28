@@ -2,7 +2,7 @@
  * EN: Checked RGBA8 mip/cube staging in the common device storage table.
  * RU: Проверенная разметка RGBA8 mip/cube в общей таблице устройства.
  */
-#include "graphics_device_internal.h"
+#include "graphics_streaming.h"
 
 #define RGBA_BYTES 4U /* Packed R,G,B,A / Плотные R,G,B,A. */
 
@@ -238,6 +238,10 @@ FVM_API FVM_Result fvm_graphics_texture_upload(FVM_GraphicsDevice *device,
         return FVM_UNSUPPORTED;
     }
     result = device->backend.buffer_upload(device->state, entry->native, span.offset, rgba, bytes);
+    if (result == FVM_OK)
+    {
+        fvm_graphics_streaming_uploaded(entry, face, level, 1U);
+    }
     if (result == FVM_OK && level == 0U && device->target.colors &&
         handle.token == device->target.texture.token && face == device->target.face)
     {

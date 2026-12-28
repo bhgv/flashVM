@@ -178,7 +178,7 @@ void stage3d_drop_target(FVM_Object &handle);
 
 /* EN: Maximum texture method arity; return NO_METHOD for unrelated names.
  * RU: Максимальная арность метода текстуры; NO_METHOD для других имён. */
-size_t stage3d_texture_arity(GlobalNative id, const FVM_Value &name);
+size_t stage3d_texture_arity(GlobalNative id, const FVM_Value &name, FVM_Context *context = 0);
 
 
 /* EN: Minimum required argument count of an admitted texture call.

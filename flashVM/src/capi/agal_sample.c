@@ -3,6 +3,7 @@
  * RU: Проверка AGAL fs и вызов общего сэмплера RGBA8.
  */
 #include "agal_private.h"
+#include "graphics_streaming.h"
 #include <float.h>
 #include <math.h>
 
@@ -40,6 +41,10 @@ FVM_Result fvm_agal_sampler_preflight(FVM_GraphicsDevice *device, const AgalPlan
                 return FVM_INVALID_ARGUMENT;
             }
             if (info.faces != plan->samplers[slot].faces)
+            {
+                return FVM_INVALID_ARGUMENT;
+            }
+            if (!fvm_graphics_streaming_ready(fvm_graphics_device_lookup(device, handle)))
             {
                 return FVM_INVALID_ARGUMENT;
             }

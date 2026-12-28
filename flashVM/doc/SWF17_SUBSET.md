@@ -52,3 +52,5 @@ without fallback when JIT is available.
 [Profile map](../../common/as3profile/swf_levels.inc) · [Parser](../src/swf/parser.cpp) ·
 [Public profiles](../include/flashvm/avm2_api_profile.h) ·
 [Matrix test](../tests/avm2_container_versions.cpp) · [Cross-test](../tests/avm2_container_linker.py).
+
+[Progressive mip residency](AVM2_STAGE3D_STREAMING.md) is wired in 0.2771 for FP11.3/SWF16; hardware acceptance remains open.

@@ -3,6 +3,7 @@
  * RU: Атомарная публикация неизменяемого ATF в потоке владельца.
  */
 #include "graphics_atf_upload_private.h"
+#include "graphics_streaming.h"
 #include <stdlib.h>
 #include <string.h>
 
@@ -48,10 +49,18 @@ FVM_Result fvm_atf_target(FVM_GraphicsDevice *device, FVM_GraphicsHandle texture
 
 /* EN/RU: Contract/Договор — graphics_atf_image_private.h. */
 FVM_Result fvm_atf_publish(FVM_GraphicsDevice *device, FVM_GraphicsHandle texture,
-    const DeviceBuffer *entry, unsigned int first_level, const unsigned char *pixels)
+    DeviceBuffer *entry, unsigned int first_level, unsigned int levels, const unsigned char *pixels)
 {
     FVM_Result result = device->backend.buffer_upload(device->state, entry->native,
         0, pixels, entry->texture.bytes);
+    if (result == FVM_OK)
+    {
+        unsigned int face;
+        for (face = 0; face < entry->texture.faces; ++face)
+        {
+            fvm_graphics_streaming_uploaded(entry, face, first_level, levels);
+        }
+    }
     if (result == FVM_OK && !first_level && device->target.colors && texture.token == device->target.texture.token)
     {
         device->target.colors_dirty = 1;
@@ -82,7 +91,7 @@ FVM_API FVM_Result fvm_graphics_texture_upload_atf_image_at(FVM_GraphicsDevice *
     pixels = (const unsigned char *)(image + 1);
     if (!first_level && entry->texture.levels == image->info.levels)
     {
-        return fvm_atf_publish(device, texture, entry, first_level, pixels);
+        return fvm_atf_publish(device, texture, entry, first_level, image->info.levels, pixels);
     }
     if (entry->texture.bytes > max_scratch_bytes)
     {
@@ -108,7 +117,7 @@ FVM_API FVM_Result fvm_graphics_texture_upload_atf_image_at(FVM_GraphicsDevice *
             memcpy(copy + (size_t)face * entry->texture.face_bytes + offset,
                 pixels + (size_t)face * face_bytes, face_bytes);
         }
-        result = fvm_atf_publish(device, texture, entry, first_level, copy);
+        result = fvm_atf_publish(device, texture, entry, first_level, image->info.levels, copy);
     }
     free(copy);
     return result;

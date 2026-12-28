@@ -5,6 +5,7 @@
  * Хранилище принадлежит устройству; без GPU-сэмплинга и управляемых указателей в провайдере.
  */
 #include "stage3d_private.hpp"
+#include "../capi/graphics_streaming.h"
 #include "abc_ids.h"
 #include "byte_array.hpp"
 #include "byte_array_shared.hpp"
@@ -80,7 +81,7 @@ FVM_Result create(FVM_Object &context_handle, bool cube, fvm_detail::vector<FVM_
     for (size_t i = 0; i < values.size(); ++i)
     {
         const Type type = i < format_index ? IntType :
-            i == format_index ? StringType : BooleanType;
+            i == format_index ? StringType : i == format_index + 1U ? BooleanType : IntType;
         const FVM_Result result = coerce(context, values[i], type);
         if (result != FVM_OK)
         {
@@ -116,6 +117,17 @@ FVM_Result create(FVM_Object &context_handle, bool cube, fvm_detail::vector<FVM_
     const unsigned int w = static_cast<unsigned int>(values[0].number);
     const unsigned int h = static_cast<unsigned int>(height);
     const unsigned int faces = cube ? FVM_GRAPHICS_TEXTURE_CUBE : FVM_GRAPHICS_TEXTURE_2D;
+    const size_t stream_index = format_index + 2U;
+    const double stream = values.size() > stream_index ? values[stream_index].number : 0;
+    unsigned int max_stream = 0;
+    for (unsigned int side = w < h ? w : h; side > 1U; side /= 2U)
+    {
+        ++max_stream;
+    }
+    if (stream < 0 || stream > max_stream || (stream > 0 && values[format_index + 1U].boolean))
+    {
+        return context3d_result(context, FVM_INVALID_ARGUMENT);
+    }
     FVM_GraphicsTextureInfo layout;
     layout.struct_size = sizeof(layout);
     FVM_Result result = fvm_graphics_texture_layout(w, h, faces, 0, &layout);
@@ -145,6 +157,17 @@ FVM_Result create(FVM_Object &context_handle, bool cube, fvm_detail::vector<FVM_
     {
         delete texture;
         return context3d_result(context, result);
+    }
+    if (stream > 0)
+    {
+        result = fvm_graphics_texture_enable_streaming(lease->device, texture->handle,
+            static_cast<unsigned int>(stream));
+        if (result != FVM_OK)
+        {
+            fvm_graphics_texture_dispose(lease->device, texture->handle);
+            delete texture;
+            return context3d_result(context, result);
+        }
     }
     texture->lease = lease;
     ++lease->owners;

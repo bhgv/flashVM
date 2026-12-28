@@ -45,8 +45,10 @@ FVM_Result stage3d_upload_atf(FVM_Object &wrapper, FVM_Object &owner,
         bad_offset = offset >= end;
         if (!bad_offset)
         {
-            // EN: Guest profile admits only unversioned ATF.
-            // RU: Гостевой профиль допускает только старую разметку ATF.
+            /* EN: Guest SWF <= 20 admits legacy ATF; v2 needs SWF21
+             * and v3 SWF29. Do not expose native decoders before their gate.
+             * RU: Гостевые SWF <= 20 допускают старый ATF; v2 требует SWF21,
+             * v3 — SWF29. Не выдавать нативные декодеры до допуска. */
             if (end - offset > 6U && data[offset + 6U] == FVM_GRAPHICS_ATF_VERSION_MARKER)
             {
                 captured = FVM_UNSUPPORTED;
