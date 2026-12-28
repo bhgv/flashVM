@@ -47,11 +47,7 @@ FVM_API FVM_Result fvm_graphics_program_sampler(FVM_GraphicsDevice *device,
     {
         return result;
     }
-    fvm_graphics_sampler_init(&state);
-    state.address_u = (FVM_GraphicsTextureAddress)sampler->address;
-    state.address_v = state.address_u;
-    state.mip = (FVM_GraphicsMipFilter)sampler->mip;
-    state.filter = (FVM_GraphicsTextureFilter)sampler->filter;
+    fvm_agal_sampler_state(sampler, &state);
     *out_faces = sampler->faces;
     *out = state;
     return FVM_OK;

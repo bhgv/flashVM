@@ -37,3 +37,5 @@ ATF, поздний AGAL и физический GPU остаются откры
 [Context3DProgramType](AVM2_CONTEXT3D_PROGRAM_TYPE.ru.md) выбирает отдельный банк vc/fc. [Загрузка Vector](AVM2_CONTEXT3D_SET_CONSTANTS_VECTOR.ru.md) и [Matrix](AVM2_CONTEXT3D_SET_CONSTANTS_MATRIX.ru.md) копируют полные регистры через тот же C API, без GPU и отрисовки. Загрузка констант ByteArray относится к более позднему API (AIR 3.1), здесь не открывается. [Справочник AIR](https://airsdk.dev/reference/actionscript/3.0/flash/display3D/Context3D.html).
 
 [Рисование треугольников цветового режима](AVM2_CONTEXT3D_DRAW_TRIANGLES.ru.md).
+
+**0.2779:** [AGAL wrap U/V](AVM2_STAGE3D_WRAP.ru.md) — SWF24/FP13, независимые оси, 2D; динамический setSamplerStateAt и GPU остаются открыты.

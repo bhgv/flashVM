@@ -37,3 +37,5 @@ acceptance is pending. The C evaluator and GLSL generation can be used by a host
 [Context3DProgramType](AVM2_CONTEXT3D_PROGRAM_TYPE.md) selects the separate vc/fc bank. [Vector](AVM2_CONTEXT3D_SET_CONSTANTS_VECTOR.md) and [Matrix](AVM2_CONTEXT3D_SET_CONSTANTS_MATRIX.md) uploads copy complete registers through the same C API without GPU or drawing. ByteArray constant upload belongs to a later API (AIR 3.1) and is not admitted here. [AIR reference](https://airsdk.dev/reference/actionscript/3.0/flash/display3D/Context3D.html).
 
 [Reference color triangle drawing](AVM2_CONTEXT3D_DRAW_TRIANGLES.md).
+
+**0.2779:** [AGAL wrap U/V](AVM2_STAGE3D_WRAP.md) — SWF24/FP13, independent axes for 2D; dynamic setSamplerStateAt and GPU remain open.

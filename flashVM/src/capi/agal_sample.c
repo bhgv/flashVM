@@ -66,6 +66,21 @@ FVM_Result fvm_agal_sampler_preflight(FVM_GraphicsDevice *device, const AgalPlan
 
 
 /* EN/RU: Contract/Договор — agal_private.h. */
+void fvm_agal_sampler_state(const AgalSampler *sampler, FVM_GraphicsSamplerState *out)
+{
+    fvm_graphics_sampler_init(out);
+    /* EN: Wire 2 repeats V only, wire 3 repeats U only.
+     * RU: Код 2 повторяет только V, код 3 только U. */
+    out->address_u = sampler->address == 1U || sampler->address == 3U ?
+        FVM_GRAPHICS_TEXTURE_REPEAT : FVM_GRAPHICS_TEXTURE_CLAMP;
+    out->address_v = sampler->address == 1U || sampler->address == 2U ?
+        FVM_GRAPHICS_TEXTURE_REPEAT : FVM_GRAPHICS_TEXTURE_CLAMP;
+    out->filter = (FVM_GraphicsTextureFilter)sampler->filter;
+    out->mip = (FVM_GraphicsMipFilter)sampler->mip;
+}
+
+
+/* EN/RU: Contract/Договор — agal_private.h. */
 FVM_Result fvm_agal_sample(FVM_GraphicsDevice *device, const AgalSampler *sampler,
     unsigned int slot, short bias, double lod, const double *coordinates, float *out)
 {
@@ -76,11 +91,7 @@ FVM_Result fvm_agal_sample(FVM_GraphicsDevice *device, const AgalSampler *sample
     {
         return result;
     }
-    fvm_graphics_sampler_init(&state);
-    state.address_u = (FVM_GraphicsTextureAddress)sampler->address;
-    state.address_v = state.address_u;
-    state.filter = (FVM_GraphicsTextureFilter)sampler->filter;
-    state.mip = (FVM_GraphicsMipFilter)sampler->mip;
+    fvm_agal_sampler_state(sampler, &state);
     lod += bias / AGAL_BIAS_SCALE;
     if (sampler->faces == FVM_GRAPHICS_TEXTURE_CUBE)
     {

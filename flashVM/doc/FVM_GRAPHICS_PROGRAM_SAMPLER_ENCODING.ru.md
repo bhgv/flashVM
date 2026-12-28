@@ -20,8 +20,8 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `fvm_graphics_program_sampler` | function | [include/flashvm/graphics_program.h:139](../include/flashvm/graphics_program.h#L139) |
-| `fvm_graphics_program_sampler_encoding` | function | [include/flashvm/graphics_program.h:148](../include/flashvm/graphics_program.h#L148) |
+| `fvm_graphics_program_sampler` | function | [include/flashvm/graphics_program.h:155](../include/flashvm/graphics_program.h#L155) |
+| `fvm_graphics_program_sampler_encoding` | function | [include/flashvm/graphics_program.h:164](../include/flashvm/graphics_program.h#L164) |
 | `FVM_GraphicsDevice` | struct | [src/capi/graphics_device_internal.h:62](../src/capi/graphics_device_internal.h#L62) |
 | `FVM_GraphicsHandle` | struct | [include/flashvm/graphics_device.h:23](../include/flashvm/graphics_device.h#L23) |
 | `FVM_GraphicsTextureEncoding` | enum | [include/flashvm/graphics_texture.h:60](../include/flashvm/graphics_texture.h#L60) |

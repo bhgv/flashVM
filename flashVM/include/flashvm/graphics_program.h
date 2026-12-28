@@ -70,6 +70,22 @@ FVM_API FVM_Result fvm_graphics_program_upload(FVM_GraphicsDevice *device,
     const void *fragment, size_t fragment_bytes);
 
 
+/* EN: Explicit historical AGAL1 feature admission; no AGAL2 support.
+ * RU: Явный допуск исторического расширения AGAL1; без AGAL2. */
+#define FVM_GRAPHICS_PROGRAM_FP13_WRAP 1U /* Independent U/V wrapping / Независимый U/V. */
+
+
+/* EN: Same transactional upload, flags zero or FVM_GRAPHICS_PROGRAM_FP13_WRAP.
+ * With flag, 2D sampler wrap nibbles 2 and 3 select independent axes.
+ * Other reserved bits and cube wrapping remain rejected.
+ * RU: Та же транзакционная загрузка, flags ноль или FP13_WRAP. С флагом
+ * нибблы 2 и 3 2D-семплера выбирают независимые оси. Остальные резервные
+ * биты и wrap cube по-прежнему отклоняются. */
+FVM_API FVM_Result fvm_graphics_program_upload_options(FVM_GraphicsDevice *device,
+    FVM_GraphicsHandle handle, const void *vertex, size_t vertex_bytes,
+    const void *fragment, size_t fragment_bytes, unsigned int flags);
+
+
 /* EN: Evaluate one invocation with exact-size input and output records.
  * Result unchanged on error; tex uses device slots and LOD zero plus bias.
  * No rasterization or GPU execution.

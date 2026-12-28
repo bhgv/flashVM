@@ -27,6 +27,8 @@ fvm_graphics_program_upload(device, program, vertex, sizeof(vertex), fragment, s
 
 The complete tutorial checks return status and destroys the device.
 
+**0.2779:** [AGAL wrap U/V](AVM2_STAGE3D_WRAP.md) — SWF24/FP13, independent axes for 2D; dynamic setSamplerStateAt and GPU remain open.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

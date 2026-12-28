@@ -97,3 +97,5 @@ python3 ide/tests/check_global_help.py out/global-help
 [Точные цели компиляции SWF9–24](../disVM/compiler/dvm_compile_as3_project_ex.ru.md) · [Worker IDE Dis](../ide/dis/examples/as3-target/README.ru.md).
 
 **0.2778:** [CPU baselineExtended](../flashVM/doc/AVM2_STAGE3D_EXTENDED.ru.md) — явное включение, RGBA8 2D/NPOT до 4096, 13 mip; cube/ATF и GPU не расширены.
+
+**0.2779:** [AGAL wrap U/V](../flashVM/doc/AVM2_STAGE3D_WRAP.ru.md) — SWF24/FP13, независимые оси, 2D; динамический setSamplerStateAt и GPU остаются открыты.

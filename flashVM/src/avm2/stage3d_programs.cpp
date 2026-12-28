@@ -7,6 +7,7 @@
 #include "byte_array.hpp"
 #include "byte_array_shared.hpp"
 #include "core_members.hpp"
+#include "caller_api_level.hpp"
 #include "host_bindings.hpp"
 #include "loader_state.hpp"
 #include "../standard/movieclip_storage.hpp"
@@ -216,8 +217,9 @@ FVM_Result upload(FVM_Object &handle, fvm_detail::vector<FVM_Value> &values,
     {
         return context3d_result(context, result);
     }
-    return context3d_result(context, fvm_graphics_program_upload(program->lease->device,
-        program->handle, vertex_code.begin(), vertex_code.size(), fragment_code.begin(), fragment_code.size()));
+    const unsigned int flags = caller_api_at_least(context, FVM_AVM2_API_FP13) ? FVM_GRAPHICS_PROGRAM_FP13_WRAP : 0U;
+    return context3d_result(context, fvm_graphics_program_upload_options(program->lease->device,
+        program->handle, vertex_code.begin(), vertex_code.size(), fragment_code.begin(), fragment_code.size(), flags));
 }
 }
 

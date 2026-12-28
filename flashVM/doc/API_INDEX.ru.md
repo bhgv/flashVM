@@ -194,6 +194,8 @@ Resource dispatcher / Диспетчер: [EN](RESOURCE_DISPATCH.md) / [RU](RESO
 - [fvm_graphics_texture_create_extended](FVM_GRAPHICS_TEXTURE_CREATE_EXTENDED.md) / [RU](FVM_GRAPHICS_TEXTURE_CREATE_EXTENDED.ru.md).
 - [fvm_stage3d_configure_extended_reference](FVM_STAGE3D_CONFIGURE_EXTENDED_REFERENCE.md) / [RU](FVM_STAGE3D_CONFIGURE_EXTENDED_REFERENCE.ru.md).
 
+- [fvm_graphics_program_upload_options](FVM_GRAPHICS_PROGRAM_UPLOAD_OPTIONS.md) / [RU](FVM_GRAPHICS_PROGRAM_UPLOAD_OPTIONS.ru.md).
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 
@@ -216,6 +218,7 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_graphics_buffer_create_typed_usage` | function | [include/flashvm/graphics_buffer.h:66](../include/flashvm/graphics_buffer.h#L66) |
 | `fvm_graphics_buffer_usage` | function | [include/flashvm/graphics_buffer.h:75](../include/flashvm/graphics_buffer.h#L75) |
 | `fvm_graphics_device_set_blend_factors` | function | [include/flashvm/graphics_device.h:385](../include/flashvm/graphics_device.h#L385) |
+| `fvm_graphics_program_upload_options` | function | [include/flashvm/graphics_program.h:84](../include/flashvm/graphics_program.h#L84) |
 | `fvm_graphics_texture_create_extended` | function | [include/flashvm/graphics_texture.h:93](../include/flashvm/graphics_texture.h#L93) |
 | `fvm_graphics_texture_create_rectangle` | function | [include/flashvm/graphics_texture.h:168](../include/flashvm/graphics_texture.h#L168) |
 | `fvm_graphics_texture_is_rectangle` | function | [include/flashvm/graphics_texture.h:173](../include/flashvm/graphics_texture.h#L173) |

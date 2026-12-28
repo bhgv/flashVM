@@ -58,11 +58,20 @@ FVM_API FVM_Result fvm_graphics_program_upload(FVM_GraphicsDevice *device,
     FVM_GraphicsHandle handle, const void *vertex, size_t vertex_bytes,
     const void *fragment, size_t fragment_bytes)
 {
+    return fvm_graphics_program_upload_options(device, handle, vertex, vertex_bytes, fragment, fragment_bytes, 0);
+}
+
+
+/* EN/RU: Contract/Договор — graphics_program.h. */
+FVM_API FVM_Result fvm_graphics_program_upload_options(FVM_GraphicsDevice *device,
+    FVM_GraphicsHandle handle, const void *vertex, size_t vertex_bytes,
+    const void *fragment, size_t fragment_bytes, unsigned int flags)
+{
     DeviceBuffer *entry = fvm_graphics_program_entry(device, handle);
     GraphicsProgram *scratch;
     FVM_Result result;
     unsigned int i;
-    if (!entry || !vertex || !fragment)
+    if (!entry || !vertex || !fragment || (flags & ~FVM_GRAPHICS_PROGRAM_FP13_WRAP))
     {
         return FVM_INVALID_ARGUMENT;
     }
@@ -71,10 +80,10 @@ FVM_API FVM_Result fvm_graphics_program_upload(FVM_GraphicsDevice *device,
     {
         return FVM_OUT_OF_MEMORY;
     }
-    result = fvm_agal_decode(vertex, vertex_bytes, FVM_GRAPHICS_SHADER_VERTEX, &scratch->vertex);
+    result = fvm_agal_decode(vertex, vertex_bytes, FVM_GRAPHICS_SHADER_VERTEX, flags, &scratch->vertex);
     if (result == FVM_OK)
     {
-        result = fvm_agal_decode(fragment, fragment_bytes, FVM_GRAPHICS_SHADER_FRAGMENT,
+        result = fvm_agal_decode(fragment, fragment_bytes, FVM_GRAPHICS_SHADER_FRAGMENT, flags,
             &scratch->fragment);
     }
     if (result == FVM_OK && device->constrained_profile)

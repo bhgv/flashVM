@@ -109,7 +109,7 @@ typedef struct AgalSampler
 {
     unsigned char encoding; /* RGBA/DXT1/DXT5 / Кодировка. */
     unsigned char faces;   /* 1 or 6 / 1 или 6. */
-    unsigned char address; /* Clamp or repeat / Clamp или repeat. */
+    unsigned char address; /* AGAL wrap nibble 0..3 / Ниббл wrap. */
     unsigned char filter;  /* Nearest or linear / Фильтр. */
     unsigned char mip;     /* None, nearest or linear / Mip. */
 } AgalSampler;
@@ -141,7 +141,12 @@ FVM_Result fvm_agal_constrained_plan(const AgalPlan *plan);
  * definite initialization and full output. Caller discards plan on error.
  * RU: Декодировать точный диапазон стадии в рабочий план, проверяя поля,
  * инициализацию и полный выход. При ошибке вызывающий отбрасывает план. */
-FVM_Result fvm_agal_decode(const void *data, size_t bytes, unsigned int stage, AgalPlan *plan);
+FVM_Result fvm_agal_decode(const void *data, size_t bytes, unsigned int stage, unsigned int flags, AgalPlan *plan);
+
+
+/* EN: Convert admitted wire state to the common independent-axis sampler.
+ * RU: Преобразовать допущенное состояние в независимые оси общего семплера. */
+void fvm_agal_sampler_state(const AgalSampler *sampler, FVM_GraphicsSamplerState *out);
 
 
 /* EN: Return source lane mask in swizzled order and source count for opcode.

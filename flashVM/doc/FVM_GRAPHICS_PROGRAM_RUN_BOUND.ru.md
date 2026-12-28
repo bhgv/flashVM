@@ -31,10 +31,10 @@ Source line links describe the current checkout, including in historical notes.
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
 | `FVM_ERROR` | enum constant | [include/flashvm/flashvm.h:45](../include/flashvm/flashvm.h#L45) |
-| `fvm_graphics_program_bind` | function | [include/flashvm/graphics_program.h:98](../include/flashvm/graphics_program.h#L98) |
-| `fvm_graphics_program_get_bound` | function | [include/flashvm/graphics_program.h:104](../include/flashvm/graphics_program.h#L104) |
-| `fvm_graphics_program_run_bound` | function | [include/flashvm/graphics_program.h:128](../include/flashvm/graphics_program.h#L128) |
-| `fvm_graphics_program_set_constants` | function | [include/flashvm/graphics_program.h:117](../include/flashvm/graphics_program.h#L117) |
+| `fvm_graphics_program_bind` | function | [include/flashvm/graphics_program.h:114](../include/flashvm/graphics_program.h#L114) |
+| `fvm_graphics_program_get_bound` | function | [include/flashvm/graphics_program.h:120](../include/flashvm/graphics_program.h#L120) |
+| `fvm_graphics_program_run_bound` | function | [include/flashvm/graphics_program.h:144](../include/flashvm/graphics_program.h#L144) |
+| `fvm_graphics_program_set_constants` | function | [include/flashvm/graphics_program.h:133](../include/flashvm/graphics_program.h#L133) |
 | `FVM_GraphicsDevice` | struct | [src/capi/graphics_device_internal.h:62](../src/capi/graphics_device_internal.h#L62) |
 | `FVM_GraphicsShaderInputs` | struct | [include/flashvm/graphics_program.h:32](../include/flashvm/graphics_program.h#L32) |
 | `FVM_GraphicsShaderOutputs` | struct | [include/flashvm/graphics_program.h:43](../include/flashvm/graphics_program.h#L43) |

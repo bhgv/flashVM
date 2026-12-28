@@ -218,7 +218,7 @@ static int destination(const unsigned char *p, AgalInstruction *ins, unsigned in
  * RU: Декодировать отдельный 64-битный fs. RGBA/DXT1/DXT5: 2D/cube, clamp/repeat,
  * nearest/linear и три mip. Разные состояния одного слота не допускаются,
  * знаковый bias каждой команды может отличаться. */
-static FVM_Result sampler(const unsigned char *p, AgalPlan *plan, AgalInstruction *ins)
+static FVM_Result sampler(const unsigned char *p, AgalPlan *plan, AgalInstruction *ins, unsigned int flags)
 {
     AgalSampler state;
     AgalSampler *old;
@@ -237,7 +237,7 @@ static FVM_Result sampler(const unsigned char *p, AgalPlan *plan, AgalInstructio
     state.mip = p[7] & AGAL_NIBBLE;
     state.filter = p[7] >> 4;
     if (dim > 1U || state.encoding > FVM_GRAPHICS_TEXTURE_DXT5 || (p[6] & AGAL_NIBBLE) ||
-        state.address > FVM_GRAPHICS_TEXTURE_REPEAT || state.mip > FVM_GRAPHICS_MIP_LINEAR ||
+        state.address > ((flags & FVM_GRAPHICS_PROGRAM_FP13_WRAP) ? 3U : 1U) || state.mip > FVM_GRAPHICS_MIP_LINEAR ||
         state.filter > FVM_GRAPHICS_TEXTURE_LINEAR || (dim && state.address))
     {
         return FVM_UNSUPPORTED;
@@ -259,7 +259,7 @@ static FVM_Result sampler(const unsigned char *p, AgalPlan *plan, AgalInstructio
 /* EN: Decode one record and validate all sources before destination publication.
  * RU: Декодировать одну команду, проверяя источники до публикации назначения. */
 static FVM_Result instruction(const unsigned char *p, AgalPlan *plan,
-    AgalInstruction *ins, unsigned char *temps, unsigned int *output)
+    AgalInstruction *ins, unsigned char *temps, unsigned int *output, unsigned int flags)
 {
     unsigned long opcode = word(p);
     unsigned int arity = opcode <= AGAL_SNE ? fvm_agal_arity((unsigned int)opcode) : 0U;
@@ -285,7 +285,7 @@ static FVM_Result instruction(const unsigned char *p, AgalPlan *plan,
     read_mask = fvm_agal_read_mask((unsigned int)opcode, ins->mask);
     if (opcode == AGAL_TEX)
     {
-        result = sampler(p + 16, plan, ins);
+        result = sampler(p + 16, plan, ins, flags);
         if (result != FVM_OK)
         {
             return result;
@@ -352,7 +352,7 @@ static FVM_Result instruction(const unsigned char *p, AgalPlan *plan,
 
 
 /* EN/RU: Contract/Договор — agal_private.h. */
-FVM_Result fvm_agal_decode(const void *data, size_t bytes, unsigned int stage, AgalPlan *plan)
+FVM_Result fvm_agal_decode(const void *data, size_t bytes, unsigned int stage, unsigned int flags, AgalPlan *plan)
 {
     const unsigned char *p = (const unsigned char *)data;
     unsigned char temps[AGAL_TEMPS];
@@ -382,7 +382,7 @@ FVM_Result fvm_agal_decode(const void *data, size_t bytes, unsigned int stage, A
     p += AGAL_HEADER_BYTES;
     for (i = 0; i < plan->count; ++i, p += AGAL_RECORD_BYTES)
     {
-        result = instruction(p, plan, plan->code + i, temps, &output);
+        result = instruction(p, plan, plan->code + i, temps, &output, flags);
         if (result != FVM_OK)
         {
             return result;

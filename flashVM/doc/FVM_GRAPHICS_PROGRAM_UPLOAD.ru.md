@@ -27,6 +27,8 @@ fvm_graphics_program_upload(device, program, vertex, sizeof(vertex), fragment, s
 
 Полный пример проверяет код возврата и освобождает устройство.
 
+**0.2779:** [AGAL wrap U/V](AVM2_STAGE3D_WRAP.ru.md) — SWF24/FP13, независимые оси, 2D; динамический setSamplerStateAt и GPU остаются открыты.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

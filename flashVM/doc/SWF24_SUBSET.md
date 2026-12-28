@@ -70,3 +70,5 @@ python3 disVM/compiler/tests_as3_target_playback.py --compiler PATH_TO_C_TEST --
 **0.2777:** [RectangleTexture BGRA/NPOT](AVM2_RECTANGLE_TEXTURE.md) — FP11.8/SWF21, one level up to 2048, upload, RTT, clamp/no-mip; extended/packed formats open.
 
 **0.2778:** [CPU baselineExtended](AVM2_STAGE3D_EXTENDED.md) — explicit opt-in, RGBA8 2D/NPOT up to 4096 and 13 mips; no cube/ATF or GPU expansion.
+
+**0.2779:** [AGAL wrap U/V](AVM2_STAGE3D_WRAP.md) — SWF24/FP13, independent axes for 2D; dynamic setSamplerStateAt and GPU remain open.

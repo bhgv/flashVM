@@ -9,6 +9,8 @@ FVM_Result fvm_graphics_program_sampler(FVM_GraphicsDevice *device, FVM_Graphics
 
 Копирует неизменные метаданные сэмплера загруженной своей программы, слот 0..7. Оба выхода доступны на запись и не пересекаются; out->struct_size точного размера. [FVM_OK](../include/flashvm/flashvm.h#L44) записывает число граней (1 или 6), address/filter/mip. [FVM_NOT_FOUND](../include/flashvm/flashvm.h#L49) если слот не используется; [FVM_INVALID_ARGUMENT](../include/flashvm/flashvm.h#L47) — неверный токен/слот/указатели/размер; [FVM_ERROR](../include/flashvm/flashvm.h#L45) пустая программа. Оба выхода при ошибке неизменны. Bias относится к команде. Без выделения, callback, изменения привязки и GPU. Только поток владельца; независимо от живой текстуры.
 
+**0.2779:** [AGAL wrap U/V](AVM2_STAGE3D_WRAP.ru.md) — SWF24/FP13, независимые оси, 2D; динамический setSamplerStateAt и GPU остаются открыты.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 
@@ -19,7 +21,7 @@ Source line links describe the current checkout, including in historical notes.
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
 | `FVM_ERROR` | enum constant | [include/flashvm/flashvm.h:45](../include/flashvm/flashvm.h#L45) |
-| `fvm_graphics_program_sampler` | function | [include/flashvm/graphics_program.h:139](../include/flashvm/graphics_program.h#L139) |
+| `fvm_graphics_program_sampler` | function | [include/flashvm/graphics_program.h:155](../include/flashvm/graphics_program.h#L155) |
 | `FVM_GraphicsDevice` | struct | [src/capi/graphics_device_internal.h:62](../src/capi/graphics_device_internal.h#L62) |
 | `FVM_GraphicsHandle` | struct | [include/flashvm/graphics_device.h:23](../include/flashvm/graphics_device.h#L23) |
 | `FVM_GraphicsSamplerState` | struct | [include/flashvm/graphics_sampler.h:60](../include/flashvm/graphics_sampler.h#L60) |

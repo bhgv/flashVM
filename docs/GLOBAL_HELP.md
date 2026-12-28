@@ -98,3 +98,5 @@ also browse the original source paths.
 [Exact compiler targets SWF9–24](../disVM/compiler/dvm_compile_as3_project_ex.md) · [Dis IDE worker](../ide/dis/examples/as3-target/README.md).
 
 **0.2778:** [CPU baselineExtended](../flashVM/doc/AVM2_STAGE3D_EXTENDED.md) — explicit opt-in, RGBA8 2D/NPOT up to 4096 and 13 mips; no cube/ATF or GPU expansion.
+
+**0.2779:** [AGAL wrap U/V](../flashVM/doc/AVM2_STAGE3D_WRAP.md) — SWF24/FP13, independent axes for 2D; dynamic setSamplerStateAt and GPU remain open.
