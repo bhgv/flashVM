@@ -194,6 +194,7 @@ iteration and namespace mutations.
 [Pollable VFS streams](VFS_STREAMS.md) open, read and cancel one file without waiting on the caller.
 [Bulk stream control](BULK_CONTROL.md) defines the UniBus invitation, carrier selection and completion.
 [Dedicated local FIFOs](BULK_FIFO.md) carry payloads between owners inside one process.
+[Dedicated TCP streams](BULK_TCP.md) carry payloads between Linux SDK processes over TLS.
 
 Use [open](reference/vfs_open.md) for a persistent descriptor with [stat](reference/vfs_file_stat.md), [read](reference/vfs_file_read.md), [write](reference/vfs_file_write.md) and [close](reference/vfs_close.md). [List](reference/vfs_list.md) reads a mounted directory. Native external int variables use [one-value reads](reference/vfs_int_read.md) and [writes](reference/vfs_int_write.md). Use [create](reference/vfs_create.md) for an exclusive write-only create.
 Use [mkdir](reference/vfs_mkdir.md) to create a directory and [remove](reference/vfs_remove.md) to remove an ordinary entry.

@@ -39,6 +39,9 @@ this lifecycle for endpoints in one process. The test exchanges a 200 GB
 offer, acceptance and abort over
 an actual UniBus control port. [Test](tests/message_socket.c)
 
+The [TCP/TLS SDK binding](BULK_TCP.md) uses these records under its own
+`styxrpc.bulk.tcp.tls` schema and opens a dedicated socket between processes.
+
 Parallel delivery of UniBus messages uses its own per-tag sequence and renewal
 barrier. It can reuse [backlog diagnostics](../../disVM/native/terminal/route/PRESSURE.md)
 and the [ordered broker](../../disVM/native/terminal/order/broker/README.md).
