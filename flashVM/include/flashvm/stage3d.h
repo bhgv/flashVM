@@ -71,6 +71,16 @@ FVM_API FVM_Result fvm_stage3d_configure(FVM_Context *context, unsigned int coun
 FVM_API FVM_Result fvm_stage3d_get_config(FVM_Context *context, unsigned int *count, int *alpha);
 
 
+/* EN: Opt into the CPU-only baselineExtended reference profile for future
+ * context generations. Zero disables; otherwise per-device bytes in
+ * [96 MiB, 256 MiB], not above the configured runtime byte limit. Does not
+ * advertise hardware or change live devices. Owner thread, outside callbacks.
+ * RU: Включить CPU-профиль baselineExtended для будущих поколений. Ноль
+ * отключает, иначе бюджет устройства 96..256 МиБ, не выше лимита runtime.
+ * Не объявляет GPU и не меняет живые устройства. Владелец вне callback. */
+FVM_API FVM_Result fvm_stage3d_configure_extended_reference(FVM_Context *context, unsigned long byte_limit);
+
+
 /* EN: Report loss of one live Stage3D device on the VM owner thread, outside
  * guest/GC/provider callbacks. Expire this context's resources and old
  * requests, retain the plane handle and enqueue one automatic creation

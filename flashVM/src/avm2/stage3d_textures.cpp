@@ -32,12 +32,13 @@ struct TextureResource
 {
     Stage3DDeviceLease *lease; /* Retained lease / Удерживаемая запись. */
     FVM_GraphicsHandle handle; /* Same-device token / Токен устройства. */
+    bool large; /* Extended API admission / Допуск расширенного API. */
     FVM_WeakObjectRef context; /* [GC:] Explicit-dispose observer / Наблюдатель dispose. */
 
 
     /* [GC:] EN: Observe a rooted creator; token installed after allocation.
      * RU: Наблюдать удерживаемого создателя; токен устанавливается после выделения. */
-    explicit TextureResource(FVM_Object &owner) : lease(0), handle(), context(owner)
+    explicit TextureResource(FVM_Object &owner) : lease(0), handle(), large(false), context(owner)
     {
     }
 };
@@ -114,9 +115,12 @@ FVM_Result create(FVM_Object &context_handle, GlobalNative texture_id, fvm_detai
     {
         return context3d_result(context, FVM_UNSUPPORTED);
     }
+    const bool extended = lease->extended && !cube && encoding == FVM_GRAPHICS_TEXTURE_RGBA &&
+        caller_api_at_least(context, FVM_AVM2_API_FP11_8);
+    const unsigned int maximum = extended ? FVM_GRAPHICS_TEXTURE_EXTENDED_MAX_DIM : FVM_GRAPHICS_TEXTURE_MAX_DIM;
     const double height = cube ? values[0].number : values[1].number;
-    if (values[0].number <= 0 || values[0].number > FVM_GRAPHICS_TEXTURE_MAX_DIM ||
-        height <= 0 || height > FVM_GRAPHICS_TEXTURE_MAX_DIM)
+    if (values[0].number <= 0 || values[0].number > maximum ||
+        height <= 0 || height > maximum)
     {
         return range_error(context);
     }
@@ -136,8 +140,10 @@ FVM_Result create(FVM_Object &context_handle, GlobalNative texture_id, fvm_detai
     }
     FVM_GraphicsTextureInfo layout;
     layout.struct_size = sizeof(layout);
-    FVM_Result result = rectangle ? fvm_graphics_texture_layout_rectangle(w, h, &layout) :
-        fvm_graphics_texture_layout(w, h, faces, 0, &layout);
+    const bool large = w > FVM_GRAPHICS_TEXTURE_MAX_DIM || h > FVM_GRAPHICS_TEXTURE_MAX_DIM;
+    FVM_Result result = large ? fvm_graphics_texture_layout_extended(w, h, rectangle ? 1U : 0U, rectangle, &layout) :
+        (rectangle ? fvm_graphics_texture_layout_rectangle(w, h, &layout) :
+         fvm_graphics_texture_layout(w, h, faces, 0, &layout));
     if (result != FVM_OK || layout.bytes > byte_array_limit(context))
     {
         return range_error(context);
@@ -159,8 +165,9 @@ FVM_Result create(FVM_Object &context_handle, GlobalNative texture_id, fvm_detai
     {
         return FVM_OUT_OF_MEMORY;
     }
-    result = rectangle ? fvm_graphics_texture_create_rectangle(lease->device, w, h, &texture->handle) :
-        fvm_graphics_texture_create_encoded(lease->device, w, h, faces, 0, encoding, &texture->handle);
+    result = large ? fvm_graphics_texture_create_extended(lease->device, w, h, rectangle ? 1U : 0U,
+        rectangle, &texture->handle) : (rectangle ? fvm_graphics_texture_create_rectangle(lease->device, w, h,
+            &texture->handle) : fvm_graphics_texture_create_encoded(lease->device, w, h, faces, 0, encoding, &texture->handle));
     if (result != FVM_OK)
     {
         delete texture;
@@ -177,6 +184,7 @@ FVM_Result create(FVM_Object &context_handle, GlobalNative texture_id, fvm_detai
             return context3d_result(context, result);
         }
     }
+    texture->large = large;
     texture->lease = lease;
     ++lease->owners;
     value.object->resource = texture;
@@ -276,6 +284,10 @@ FVM_Result upload(FVM_Object &handle, bool cube, bool bytes,
     if (!texture || !texture->lease->device)
     {
         return context3d_result(context, FVM_NOT_FOUND);
+    }
+    if (texture->large && !caller_api_at_least(context, FVM_AVM2_API_FP11_8))
+    {
+        return context3d_result(context, FVM_UNSUPPORTED);
     }
     const size_t side_index = bytes ? 2U : 1U;
     const size_t mip_index = side_index + (cube ? 1U : 0U);
@@ -426,6 +438,10 @@ FVM_Result stage3d_texture_handle(FVM_Context *context, Stage3DDeviceLease *leas
     if (!texture || texture->lease != lease)
     {
         return context3d_result(context, FVM_INVALID_ARGUMENT);
+    }
+    if (texture->large && !caller_api_at_least(context, FVM_AVM2_API_FP11_8))
+    {
+        return context3d_result(context, FVM_UNSUPPORTED);
     }
     out = texture->handle;
     return FVM_OK;

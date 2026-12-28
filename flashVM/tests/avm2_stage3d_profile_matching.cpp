@@ -350,6 +350,31 @@ bool run(FVM_Context *context,unsigned char recent,bool modern_root,FVM_AVM2ApiP
         events.created == 3 && load_object(plane,PlaneContext) != constrained);
     handle = object(load_object(plane,PlaneContext));
     CHECK(call(modern,Profile,1,&handle,out) == FVM_OK && load_name(out,"baselineConstrained"));
+    const unsigned long budget = 96UL*1024UL*1024UL;
+    CHECK(fvm_stage3d_configure_extended_reference(context,budget) == FVM_OK);
+    args[0] = object(plane);
+    fvm_value_string(&args[1],"software");
+    fvm_value_string(&args[2],"baselineExtended");
+    CHECK(call(modern,Request,3,args,out) == FVM_OK && fvm_stage_prepare_render(context) == FVM_OK && events.created == 4);
+    FVM_Object *extended_handle = load_object(plane,PlaneContext);
+    FVM_ObjectRootScope extended_root(context,extended_handle);
+    CHECK(extended_handle && context3d_live_lease(*extended_handle)->extended);
+    handle = object(extended_handle);
+    CHECK(call(modern,Profile,1,&handle,out) == FVM_OK && load_name(out,"baselineExtended"));
+    CHECK(call(modern,Request,3,args,out) == FVM_OK && fvm_stage_prepare_render(context) == FVM_OK &&
+        events.created == 5 && load_object(plane,PlaneContext) == extended_handle);
+    args[1] = vector;
+    CHECK(call(modern,Match,2,args,out) == FVM_OK && fvm_stage_prepare_render(context) == FVM_OK &&
+        events.failed == 4 && events.created == 5 && load_object(plane,PlaneContext) == extended_handle);
+    CHECK(fvm_stage3d_configure_extended_reference(context,0) == FVM_OK && context3d_live(*extended_handle));
+    fvm_value_string(&args[1],"auto");
+    CHECK(call(modern,Request,3,args,out) == FVM_OK && fvm_stage_prepare_render(context) == FVM_OK &&
+        events.failed == 5 && events.created == 5 && load_object(plane,PlaneContext) == extended_handle);
+    CHECK(fvm_stage3d_configure_extended_reference(context,budget+1024UL) == FVM_OK &&
+        call(modern,Request,3,args,out) == FVM_OK && fvm_stage_prepare_render(context) == FVM_OK &&
+        events.created == 6 && !context3d_live(*extended_handle));
+    handle = object(load_object(plane,PlaneContext));
+    CHECK(call(modern,Profile,1,&handle,out) == FVM_OK && load_name(out,"baselineExtended"));
     return fvm_avm1_set_trace_rooted(context,0,0,0) == FVM_OK;
 }
 }
@@ -361,7 +386,9 @@ int main()
 {
     FVM_Config config;
     FVM_Runtime *runtime = 0;
-    if (fvm_config_init(&config) != FVM_OK || fvm_runtime_create(&config,&runtime) != FVM_OK)
+    if (fvm_config_init(&config) != FVM_OK) return 1;
+    config.memory_limit_bytes = 128UL*1024UL*1024UL;
+    if (fvm_runtime_create(&config,&runtime) != FVM_OK)
     {
         return 1;
     }

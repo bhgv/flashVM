@@ -55,9 +55,9 @@
 - SWF18–20 container / Контейнер: [EN](SWF20_SUBSET.md) / [RU](SWF20_SUBSET.ru.md).
 - Stage3D streamingLevels: [EN](AVM2_STAGE3D_STREAMING.md) / [RU](AVM2_STAGE3D_STREAMING.ru.md).
 - RectangleTexture / NPOT: [EN](AVM2_RECTANGLE_TEXTURE.md) / [RU](AVM2_RECTANGLE_TEXTURE.ru.md).
-- [fvm_graphics_texture_layout_rectangle](../include/flashvm/graphics_texture.h#L146): [EN](FVM_GRAPHICS_TEXTURE_LAYOUT_RECTANGLE.md) / [RU](FVM_GRAPHICS_TEXTURE_LAYOUT_RECTANGLE.ru.md).
-- [fvm_graphics_texture_create_rectangle](../include/flashvm/graphics_texture.h#L148): [EN](FVM_GRAPHICS_TEXTURE_CREATE_RECTANGLE.md) / [RU](FVM_GRAPHICS_TEXTURE_CREATE_RECTANGLE.ru.md).
-- [fvm_graphics_texture_is_rectangle](../include/flashvm/graphics_texture.h#L153): [EN](FVM_GRAPHICS_TEXTURE_IS_RECTANGLE.md) / [RU](FVM_GRAPHICS_TEXTURE_IS_RECTANGLE.ru.md).
+- [fvm_graphics_texture_layout_rectangle](../include/flashvm/graphics_texture.h#L166): [EN](FVM_GRAPHICS_TEXTURE_LAYOUT_RECTANGLE.md) / [RU](FVM_GRAPHICS_TEXTURE_LAYOUT_RECTANGLE.ru.md).
+- [fvm_graphics_texture_create_rectangle](../include/flashvm/graphics_texture.h#L168): [EN](FVM_GRAPHICS_TEXTURE_CREATE_RECTANGLE.md) / [RU](FVM_GRAPHICS_TEXTURE_CREATE_RECTANGLE.ru.md).
+- [fvm_graphics_texture_is_rectangle](../include/flashvm/graphics_texture.h#L173): [EN](FVM_GRAPHICS_TEXTURE_IS_RECTANGLE.md) / [RU](FVM_GRAPHICS_TEXTURE_IS_RECTANGLE.ru.md).
 - Context3DBufferUsage, createVertexBuffer/createIndexBuffer: [EN](AVM2_CONTEXT3D_BUFFER_USAGE.md) / [RU](AVM2_CONTEXT3D_BUFFER_USAGE.ru.md).
 - [fvm_graphics_buffer_create_typed_usage](../include/flashvm/graphics_buffer.h#L66): [EN](FVM_GRAPHICS_BUFFER_CREATE_TYPED_USAGE.md) / [RU](FVM_GRAPHICS_BUFFER_CREATE_TYPED_USAGE.ru.md); [fvm_graphics_buffer_usage](../include/flashvm/graphics_buffer.h#L75): [EN](FVM_GRAPHICS_BUFFER_USAGE.md) / [RU](FVM_GRAPHICS_BUFFER_USAGE.ru.md).
 - Stage3D.requestContext3DMatchingProfiles, Context3D.profile, Context3DProfile.BASELINE_EXTENDED: [EN](AVM2_STAGE3D_PROFILE_MATCHING.md) / [RU](AVM2_STAGE3D_PROFILE_MATCHING.ru.md).
@@ -395,6 +395,10 @@ Resource dispatcher / Диспетчер: [EN](RESOURCE_DISPATCH.md) / [RU](RESO
 
 [AS3 color pipeline edits](AVM2_CONTEXT3D_PIPELINE.md). · [fvm_graphics_device_set_blend_factors](FVM_GRAPHICS_DEVICE_SET_BLEND_FACTORS.md).
 
+- [fvm_graphics_texture_layout_extended](FVM_GRAPHICS_TEXTURE_LAYOUT_EXTENDED.md) / [RU](FVM_GRAPHICS_TEXTURE_LAYOUT_EXTENDED.ru.md).
+- [fvm_graphics_texture_create_extended](FVM_GRAPHICS_TEXTURE_CREATE_EXTENDED.md) / [RU](FVM_GRAPHICS_TEXTURE_CREATE_EXTENDED.ru.md).
+- [fvm_stage3d_configure_extended_reference](FVM_STAGE3D_CONFIGURE_EXTENDED_REFERENCE.md) / [RU](FVM_STAGE3D_CONFIGURE_EXTENDED_REFERENCE.ru.md).
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 
@@ -437,9 +441,11 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_graphics_buffer_create_typed_usage` | function | [include/flashvm/graphics_buffer.h:66](../include/flashvm/graphics_buffer.h#L66) |
 | `fvm_graphics_buffer_usage` | function | [include/flashvm/graphics_buffer.h:75](../include/flashvm/graphics_buffer.h#L75) |
 | `fvm_graphics_device_set_blend_factors` | function | [include/flashvm/graphics_device.h:385](../include/flashvm/graphics_device.h#L385) |
-| `fvm_graphics_texture_create_rectangle` | function | [include/flashvm/graphics_texture.h:148](../include/flashvm/graphics_texture.h#L148) |
-| `fvm_graphics_texture_is_rectangle` | function | [include/flashvm/graphics_texture.h:153](../include/flashvm/graphics_texture.h#L153) |
-| `fvm_graphics_texture_layout_rectangle` | function | [include/flashvm/graphics_texture.h:146](../include/flashvm/graphics_texture.h#L146) |
+| `fvm_graphics_texture_create_extended` | function | [include/flashvm/graphics_texture.h:93](../include/flashvm/graphics_texture.h#L93) |
+| `fvm_graphics_texture_create_rectangle` | function | [include/flashvm/graphics_texture.h:168](../include/flashvm/graphics_texture.h#L168) |
+| `fvm_graphics_texture_is_rectangle` | function | [include/flashvm/graphics_texture.h:173](../include/flashvm/graphics_texture.h#L173) |
+| `fvm_graphics_texture_layout_extended` | function | [include/flashvm/graphics_texture.h:85](../include/flashvm/graphics_texture.h#L85) |
+| `fvm_graphics_texture_layout_rectangle` | function | [include/flashvm/graphics_texture.h:166](../include/flashvm/graphics_texture.h#L166) |
 | `fvm_input_add_key_listener` | function | [include/flashvm/keyboard.h:88](../include/flashvm/keyboard.h#L88) |
 | `fvm_input_clip_key_code` | function | [include/flashvm/keyboard.h:68](../include/flashvm/keyboard.h#L68) |
 | `fvm_input_dispatch_gesture_event` | function | [include/flashvm/gesture_event.h:62](../include/flashvm/gesture_event.h#L62) |
@@ -496,6 +502,7 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_scene3d_unproject` | function | [include/flashvm/scene3d.h:111](../include/flashvm/scene3d.h#L111) |
 | `fvm_sound_pcm_extract` | function | [include/flashvm/sound_pcm_extract.h:40](../include/flashvm/sound_pcm_extract.h#L40) |
 | `fvm_sound_sample_data_pcm` | function | [include/flashvm/sound_sample_data.h:39](../include/flashvm/sound_sample_data.h#L39) |
+| `fvm_stage3d_configure_extended_reference` | function | [include/flashvm/stage3d.h:81](../include/flashvm/stage3d.h#L81) |
 | `fvm_stage_get_frame_rate` | function | [include/flashvm/stage.h:51](../include/flashvm/stage.h#L51) |
 | `fvm_stage_get_quality` | function | [include/flashvm/stage.h:62](../include/flashvm/stage.h#L62) |
 | `fvm_stage_get_update` | function | [include/flashvm/stage.h:105](../include/flashvm/stage.h#L105) |

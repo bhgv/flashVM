@@ -31,5 +31,5 @@ Source line links describe the current checkout, including in historical notes.
 | --- | --- | --- |
 | `fvm_graphics_device_draw_triangles_to_texture` | function | [include/flashvm/graphics_draw.h:102](../include/flashvm/graphics_draw.h#L102) |
 | `fvm_graphics_texture_bind` | function | [include/flashvm/graphics_sampler.h:107](../include/flashvm/graphics_sampler.h#L107) |
-| `fvm_graphics_texture_read` | function | [include/flashvm/graphics_texture.h:120](../include/flashvm/graphics_texture.h#L120) |
+| `fvm_graphics_texture_read` | function | [include/flashvm/graphics_texture.h:140](../include/flashvm/graphics_texture.h#L140) |
 <!-- source-links:end -->

@@ -13,6 +13,7 @@ chunk and viewport sizes.
 
 | Date | Change | Basis and verification |
 | --- | --- | --- |
+| 2026-12-29 | **0.2778:** [CPU baselineExtended](../flashVM/doc/AVM2_STAGE3D_EXTENDED.md) — explicit opt-in, RGBA8 2D/NPOT up to 4096 and 13 mips; no cube/ATF or GPU expansion. Per-device budget 96..256 MiB, bounded by runtime limit. | [C90](../flashVM/tests/graphics_texture_extended.c) · [ABC](../flashVM/tests/avm2_stage3d_rectangle.cpp). |
 | 2026-12-29 | [RectangleTexture](../flashVM/doc/AVM2_RECTANGLE_TEXTURE.md) — Rectangle dimensions 1..2048, 1 level and face, 4 bytes/pixel; existing budget, clamp/no-mip only. | [C90](../flashVM/tests/graphics_rectangle_texture.c) · [ABC](../flashVM/tests/avm2_stage3d_rectangle.cpp). |
 | 2026-12-29 | [Buffer usage hint](../flashVM/doc/AVM2_CONTEXT3D_BUFFER_USAGE.md) — Closed enum 0/1; existing buffer limits, both modes allow updates. | [Test](../flashVM/tests/avm2_stage3d_buffer_usage.cpp). |
 | 2026-12-28 | [Stage3D profile matching](../flashVM/doc/AVM2_STAGE3D_PROFILE_MATCHING.md) — Shared work per list entry; hardware only; one matching request without overlap; failure preserves generation. | [Test](../flashVM/tests/avm2_stage3d_profile_matching.cpp). |

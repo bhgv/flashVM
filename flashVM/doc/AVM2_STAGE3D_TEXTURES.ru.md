@@ -34,7 +34,7 @@ mip-цепочки проверяется [fvm_graphics_texture_layout](FVM_GRAP
 
 | Метод | Параметры и поведение |
 | --- | --- |
-| `Context3D.createTexture(width:int, height:int, format:String, optimizeForRenderToTexture:Boolean):Texture` | Ширина и высота в пикселях — степени двойки от 1 до 2048. `Context3DTextureFormat.BGRA` ("bgra") и любой optimizeForRenderToTexture либо COMPRESSED ("compressed") с false (логический DXT1). Выделяет полную mip-цепочку. |
+| `Context3D.createTexture(width:int, height:int, format:String, optimizeForRenderToTexture:Boolean):Texture` | Ширина и высота в пикселях — степени двойки от 1 до 2048 (RGBA8 до 4096 при [явном CPU baselineExtended](AVM2_STAGE3D_EXTENDED.ru.md)). `Context3DTextureFormat.BGRA` ("bgra") и любой optimizeForRenderToTexture либо COMPRESSED ("compressed") с false (логический DXT1). Выделяет полную mip-цепочку. |
 | `Context3D.createCubeTexture(size:int, format:String, optimizeForRenderToTexture:Boolean):CubeTexture` | Те же правила, шесть квадратных граней size × size. |
 | `Texture.uploadFromBitmapData(source:BitmapData, miplevel:uint=0):void` | Живой источник точно размеров выбранного уровня. Берёт изменяемые straight RGBA8-байты bitmap. |
 | `Texture.uploadFromByteArray(data:ByteArray, byteArrayOffset:uint, miplevel:uint=0):void` | Абсолютное байтовое смещение; копирование полного уровня из плотных BGRA-байтов. |
@@ -81,6 +81,8 @@ t.dispose();
 fallback. [Реализация](../src/avm2/stage3d_textures.cpp) использует
 [нативную загрузку текстур](FVM_GRAPHICS_TEXTURE_UPLOAD.ru.md).
 
+**0.2778:** [CPU baselineExtended](AVM2_STAGE3D_EXTENDED.ru.md) — явное включение, RGBA8 2D/NPOT до 4096, 13 mip; cube/ATF и GPU не расширены.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 
@@ -90,5 +92,5 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `fvm_graphics_texture_layout` | function | [include/flashvm/graphics_texture.h:136](../include/flashvm/graphics_texture.h#L136) |
+| `fvm_graphics_texture_layout` | function | [include/flashvm/graphics_texture.h:156](../include/flashvm/graphics_texture.h#L156) |
 <!-- source-links:end -->

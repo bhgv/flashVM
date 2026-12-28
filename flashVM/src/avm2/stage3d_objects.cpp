@@ -81,9 +81,11 @@ FVM_Result plane_handle(FVM_Object &stage, unsigned int index, FVM_Value &out)
  * after all managed edges are installed. Failed creation leaves no live context.
  * RU: Выделить управляемый контекст и передать CPU-устройство после создания
  * всех управляемых связей. Отказ не оставляет живого контекста. */
-FVM_Result create_context(FVM_Object &plane, bool constrained)
+FVM_Result create_context(FVM_Object &plane, Stage3DRequestKind kind)
 {
     FVM_Context *context = plane.owner;
+    const bool constrained = kind == RequestConstrained;
+    const bool extended = kind == RequestExtended;
     FVM_Object *old = load_object(&plane, PlaneContext);
     FVM_ObjectRootScope retained(context, old);
     if (constrained)
@@ -108,7 +110,7 @@ FVM_Result create_context(FVM_Object &plane, bool constrained)
     }
     FVM_ObjectRootScope root(context, value.object);
     value.object->indexed[ContextPlane] = object(&plane);
-    value.object->indexed[ContextProfile] = number(constrained ? RequestConstrained : RequestBaseline);
+    value.object->indexed[ContextProfile] = number(kind);
     value.object->indexed[ContextProgram] = object(0);
     for (unsigned int slot = 0; slot < FVM_GRAPHICS_AGAL_ATTRIBUTES; ++slot)
     {
@@ -124,6 +126,10 @@ FVM_Result create_context(FVM_Object &plane, bool constrained)
     result = fvm_graphics_device_config_init(&config);
     if (result == FVM_OK)
     {
+        if (extended)
+        {
+            config.byte_limit = context->stage3d_host.extended_bytes;
+        }
         result = fvm_graphics_device_create_cpu(&config, &device);
     }
     if (result != FVM_OK)
@@ -138,6 +144,7 @@ FVM_Result create_context(FVM_Object &plane, bool constrained)
     }
     device->constrained_profile = constrained ? 1 : 0;
     lease->constrained = constrained;
+    lease->extended = extended;
     lease->device = device;
     lease->atf = 0;
     lease->owners = 1;
@@ -335,9 +342,11 @@ FVM_Result stage3d_render_event(FVM_Object &stage)
     }
     FVM_Object *handle = load_object(plane, PlaneContext);
     Stage3DDeviceLease *lease = handle ? context3d_live_lease(*handle) : 0;
-    const bool unavailable = kind == RequestHardwareMatch || kind == RequestExtended;
+    const bool extended = kind == RequestExtended;
+    const bool unavailable = kind == RequestHardwareMatch || (extended && !host.extended_bytes);
     FVM_Result result = unavailable ? FVM_UNSUPPORTED :
-        (lease && lease->constrained == constrained ? FVM_OK : create_context(*plane, constrained));
+        (lease && lease->constrained == constrained && lease->extended == extended &&
+         (!extended || lease->device->config.byte_limit == host.extended_bytes) ? FVM_OK : create_context(*plane, kind));
     if (result == FVM_OK)
     {
         return service_event(*plane, NativeEvent, "context3DCreate");
@@ -443,7 +452,9 @@ FVM_Result stage3d_host_lose(FVM_Context *context, unsigned int index)
     {
         return result;
     }
-    const bool constrained = context3d_live_lease(*handle)->constrained;
+    const Stage3DDeviceLease *lease = context3d_live_lease(*handle);
+    const Stage3DRequestKind kind = lease->extended ? RequestExtended :
+        (lease->constrained ? RequestConstrained : RequestBaseline);
     result = fvm_graphics_device_lose(device);
     if (result == FVM_OK)
     {
@@ -452,7 +463,7 @@ FVM_Result stage3d_host_lose(FVM_Context *context, unsigned int index)
          * RU: Заменить запросы потерянного поколения одним пересозданием. */
         stage3d_clear_requests(*plane);
         PlaneRequests &queue = requests(*plane);
-        queue.profiles[0] = constrained ? RequestConstrained : RequestBaseline;
+        queue.profiles[0] = kind;
         queue.count = 1;
     }
     return result;

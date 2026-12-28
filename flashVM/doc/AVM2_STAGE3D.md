@@ -91,6 +91,8 @@ See the [C composition API](FVM_STAGE3D_COMPOSITE.md) for visibility, placement,
 
 The [host loss C call](FVM_STAGE3D_LOSE.md) keeps Stage3D but immediately retires its Context3D and old resources, replacing queued requests with one recreation at a future presentation boundary. Independent planes continue running. The application must rebuild its resources on context3DCreate. This is a testable CPU policy; physical GPU event delivery and Adobe parity remain open.
 
+**0.2778:** [CPU baselineExtended](AVM2_STAGE3D_EXTENDED.md) — explicit opt-in, RGBA8 2D/NPOT up to 4096 and 13 mips; no cube/ATF or GPU expansion.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

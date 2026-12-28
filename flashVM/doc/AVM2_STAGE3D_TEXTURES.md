@@ -31,7 +31,7 @@ on the context owner. Only the listed signatures are supported. [Format admissio
 
 | Method | Parameters and behavior |
 | --- | --- |
-| `Context3D.createTexture(width:int, height:int, format:String, optimizeForRenderToTexture:Boolean):Texture` | Positive power-of-two dimensions 1..2048, width and height in pixels. Use `Context3DTextureFormat.BGRA` ("bgra") and either optimization hint or COMPRESSED ("compressed") with false (logical DXT1). Allocates the whole mip chain. |
+| `Context3D.createTexture(width:int, height:int, format:String, optimizeForRenderToTexture:Boolean):Texture` | Positive power-of-two dimensions 1..2048 (RGBA8 up to 4096 with [explicit CPU baselineExtended](AVM2_STAGE3D_EXTENDED.md)), width and height in pixels. Use `Context3DTextureFormat.BGRA` ("bgra") and either optimization hint or COMPRESSED ("compressed") with false (logical DXT1). Allocates the whole mip chain. |
 | `Context3D.createCubeTexture(size:int, format:String, optimizeForRenderToTexture:Boolean):CubeTexture` | Same rules, six square faces of size × size. |
 | `Texture.uploadFromBitmapData(source:BitmapData, miplevel:uint=0):void` | Source must be live and exactly the selected mip size. Uses the writable bitmap's straight RGBA8 bytes. |
 | `Texture.uploadFromByteArray(data:ByteArray, byteArrayOffset:uint, miplevel:uint=0):void` | Absolute byte offset; copy a complete mip from packed BGRA bytes. |
@@ -80,6 +80,8 @@ context recreation in both execution engines. They require actual native
 JIT entries with zero fallback. [Implementation](../src/avm2/stage3d_textures.cpp)
 uses [native texture upload](FVM_GRAPHICS_TEXTURE_UPLOAD.md).
 
+**0.2778:** [CPU baselineExtended](AVM2_STAGE3D_EXTENDED.md) — explicit opt-in, RGBA8 2D/NPOT up to 4096 and 13 mips; no cube/ATF or GPU expansion.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 
@@ -89,5 +91,5 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `fvm_graphics_texture_layout` | function | [include/flashvm/graphics_texture.h:136](../include/flashvm/graphics_texture.h#L136) |
+| `fvm_graphics_texture_layout` | function | [include/flashvm/graphics_texture.h:156](../include/flashvm/graphics_texture.h#L156) |
 <!-- source-links:end -->

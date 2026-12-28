@@ -9,9 +9,9 @@
 
 /* EN: Return whether a side is a supported base-profile power of two.
  * RU: Проверить сторону на степень двойки в пределах базового профиля. */
-static int valid_side(unsigned int side)
+static int valid_side(unsigned int side, unsigned int maximum)
 {
-    return side && side <= FVM_GRAPHICS_TEXTURE_MAX_DIM && !(side & (side - 1U));
+    return side && side <= maximum && !(side & (side - 1U));
 }
 
 
@@ -28,7 +28,8 @@ static unsigned int next_side(unsigned int side)
  * RU: Вычислить ограниченную разметку до выделения и callback, включая
  * прямоугольные цепочки и шесть квадратных граней. Публикация после проверки. */
 static FVM_Result layout(unsigned int width, unsigned int height,
-    unsigned int faces, unsigned int levels, FVM_GraphicsTextureInfo *out)
+    unsigned int faces, unsigned int levels, unsigned int maximum,
+    FVM_GraphicsTextureInfo *out)
 {
     unsigned int w = width;
     unsigned int h = height;
@@ -36,7 +37,7 @@ static FVM_Result layout(unsigned int width, unsigned int height,
     unsigned int i;
     size_t total = 0;
     size_t bytes;
-    if (!valid_side(width) || !valid_side(height) ||
+    if (!valid_side(width, maximum) || !valid_side(height, maximum) ||
         (faces != FVM_GRAPHICS_TEXTURE_2D && faces != FVM_GRAPHICS_TEXTURE_CUBE) ||
         (faces == FVM_GRAPHICS_TEXTURE_CUBE && width != height))
     {
@@ -92,7 +93,37 @@ FVM_API FVM_Result fvm_graphics_texture_layout(unsigned int width, unsigned int 
     {
         return FVM_INVALID_ARGUMENT;
     }
-    return layout(width, height, faces, levels, out);
+    return layout(width, height, faces, levels, FVM_GRAPHICS_TEXTURE_MAX_DIM, out);
+}
+
+
+/* EN/RU: Contract/Договор — graphics_texture.h. */
+FVM_API FVM_Result fvm_graphics_texture_layout_extended(unsigned int width,
+    unsigned int height, unsigned int levels, int rectangle, FVM_GraphicsTextureInfo *out)
+{
+    size_t bytes;
+    if (!out || out->struct_size != sizeof(*out) || (rectangle != 0 && rectangle != 1))
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    if (!rectangle)
+    {
+        return layout(width, height, FVM_GRAPHICS_TEXTURE_2D, levels,
+            FVM_GRAPHICS_TEXTURE_EXTENDED_MAX_DIM, out);
+    }
+    if (levels != 1U || !width || !height || width > FVM_GRAPHICS_TEXTURE_EXTENDED_MAX_DIM ||
+        height > FVM_GRAPHICS_TEXTURE_EXTENDED_MAX_DIM)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    bytes = (size_t)width * height * RGBA_BYTES;
+    out->width = width;
+    out->height = height;
+    out->faces = FVM_GRAPHICS_TEXTURE_2D;
+    out->levels = 1U;
+    out->face_bytes = bytes;
+    out->bytes = bytes;
+    return FVM_OK;
 }
 
 
@@ -143,27 +174,14 @@ FVM_API FVM_Result fvm_graphics_texture_create(FVM_GraphicsDevice *device,
 }
 
 
-/* EN/RU: Contract/Договор — graphics_texture.h. */
-FVM_API FVM_Result fvm_graphics_texture_create_encoded(FVM_GraphicsDevice *device,
-    unsigned int width, unsigned int height, unsigned int faces, unsigned int levels,
-    FVM_GraphicsTextureEncoding encoding, FVM_GraphicsHandle *out)
+/* EN: Publish immutable metadata only after checked allocation.
+ * RU: Публиковать метаданные только после проверенного выделения. */
+static FVM_Result create_layout(FVM_GraphicsDevice *device, FVM_GraphicsTextureInfo *info,
+    FVM_GraphicsTextureEncoding encoding, int rectangle, FVM_GraphicsHandle *out)
 {
-    FVM_GraphicsTextureInfo info;
     FVM_GraphicsHandle handle;
     DeviceBuffer *entry;
-    FVM_Result result;
-    if (!device || !out || (encoding != FVM_GRAPHICS_TEXTURE_RGBA &&
-        encoding != FVM_GRAPHICS_TEXTURE_DXT1 && encoding != FVM_GRAPHICS_TEXTURE_DXT5))
-    {
-        return FVM_INVALID_ARGUMENT;
-    }
-    info.struct_size = sizeof(info);
-    result = fvm_graphics_texture_layout(width, height, faces, levels, &info);
-    if (result != FVM_OK)
-    {
-        return result;
-    }
-    result = fvm_graphics_buffer_create(device, info.bytes, &handle);
+    FVM_Result result = fvm_graphics_buffer_create(device, info->bytes, &handle);
     if (result != FVM_OK)
     {
         return result;
@@ -173,10 +191,50 @@ FVM_API FVM_Result fvm_graphics_texture_create_encoded(FVM_GraphicsDevice *devic
     {
         return FVM_ERROR;
     }
-    entry->texture = info;
+    entry->texture = *info;
     entry->encoding = encoding;
+    entry->rectangle = rectangle;
     *out = handle;
     return FVM_OK;
+}
+
+
+/* EN/RU: Contract/Договор — graphics_texture.h. */
+FVM_API FVM_Result fvm_graphics_texture_create_encoded(FVM_GraphicsDevice *device,
+    unsigned int width, unsigned int height, unsigned int faces, unsigned int levels,
+    FVM_GraphicsTextureEncoding encoding, FVM_GraphicsHandle *out)
+{
+    FVM_GraphicsTextureInfo info;
+    FVM_Result result;
+    if (!device || !out || (encoding != FVM_GRAPHICS_TEXTURE_RGBA &&
+        encoding != FVM_GRAPHICS_TEXTURE_DXT1 && encoding != FVM_GRAPHICS_TEXTURE_DXT5))
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    info.struct_size = sizeof(info);
+    result = fvm_graphics_texture_layout(width, height, faces, levels, &info);
+    return result == FVM_OK ? create_layout(device, &info, encoding, 0, out) : result;
+}
+
+
+/* EN/RU: Contract/Договор — graphics_texture.h. */
+FVM_API FVM_Result fvm_graphics_texture_create_extended(FVM_GraphicsDevice *device,
+    unsigned int width, unsigned int height, unsigned int levels, int rectangle,
+    FVM_GraphicsHandle *out)
+{
+    FVM_GraphicsTextureInfo info;
+    FVM_Result result;
+    if (!device || !out)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    if (device->constrained_profile)
+    {
+        return FVM_UNSUPPORTED;
+    }
+    info.struct_size = sizeof(info);
+    result = fvm_graphics_texture_layout_extended(width, height, levels, rectangle, &info);
+    return result == FVM_OK ? create_layout(device, &info, FVM_GRAPHICS_TEXTURE_RGBA, rectangle, out) : result;
 }
 
 

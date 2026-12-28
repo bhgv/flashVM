@@ -43,6 +43,8 @@ cube — шесть квадратных граней. Ноль уровней �
 
 Логические DXT1/DXT5 неизменны, используют тот же бюджет RGBA8, допускают только совпадающий ATF и чтение, но не обычный upload/RTT. Аппаратное хранение сжатых блоков открыто.
 
+**0.2778:** [CPU baselineExtended](AVM2_STAGE3D_EXTENDED.ru.md) — явное включение, RGBA8 2D/NPOT до 4096, 13 mip; cube/ATF и GPU не расширены.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 
@@ -52,12 +54,12 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `fvm_graphics_texture_create` | function | [include/flashvm/graphics_texture.h:52](../include/flashvm/graphics_texture.h#L52) |
-| `fvm_graphics_texture_create_encoded` | function | [include/flashvm/graphics_texture.h:73](../include/flashvm/graphics_texture.h#L73) |
-| `fvm_graphics_texture_dispose` | function | [include/flashvm/graphics_texture.h:128](../include/flashvm/graphics_texture.h#L128) |
-| `fvm_graphics_texture_encoding` | function | [include/flashvm/graphics_texture.h:80](../include/flashvm/graphics_texture.h#L80) |
-| `fvm_graphics_texture_info` | function | [include/flashvm/graphics_texture.h:88](../include/flashvm/graphics_texture.h#L88) |
-| `fvm_graphics_texture_layout` | function | [include/flashvm/graphics_texture.h:136](../include/flashvm/graphics_texture.h#L136) |
-| `fvm_graphics_texture_level` | function | [include/flashvm/graphics_texture.h:96](../include/flashvm/graphics_texture.h#L96) |
-| `fvm_graphics_texture_upload` | function | [include/flashvm/graphics_texture.h:110](../include/flashvm/graphics_texture.h#L110) |
+| `fvm_graphics_texture_create` | function | [include/flashvm/graphics_texture.h:53](../include/flashvm/graphics_texture.h#L53) |
+| `fvm_graphics_texture_create_encoded` | function | [include/flashvm/graphics_texture.h:74](../include/flashvm/graphics_texture.h#L74) |
+| `fvm_graphics_texture_dispose` | function | [include/flashvm/graphics_texture.h:148](../include/flashvm/graphics_texture.h#L148) |
+| `fvm_graphics_texture_encoding` | function | [include/flashvm/graphics_texture.h:100](../include/flashvm/graphics_texture.h#L100) |
+| `fvm_graphics_texture_info` | function | [include/flashvm/graphics_texture.h:108](../include/flashvm/graphics_texture.h#L108) |
+| `fvm_graphics_texture_layout` | function | [include/flashvm/graphics_texture.h:156](../include/flashvm/graphics_texture.h#L156) |
+| `fvm_graphics_texture_level` | function | [include/flashvm/graphics_texture.h:116](../include/flashvm/graphics_texture.h#L116) |
+| `fvm_graphics_texture_upload` | function | [include/flashvm/graphics_texture.h:130](../include/flashvm/graphics_texture.h#L130) |
 <!-- source-links:end -->

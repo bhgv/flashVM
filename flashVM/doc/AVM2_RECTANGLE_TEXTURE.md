@@ -13,7 +13,7 @@ interpreter and JIT use the same implementation.
 
 | Method | Contract |
 | --- | --- |
-| `Context3D.createRectangleTexture(width:int,height:int,format:String,optimizeForRenderToTexture:Boolean):RectangleTexture` | Both dimensions 1..2048, arbitrary integer dimensions (including NPOT). Use `"bgra"`; either optimization hint. Four required arguments. Baseline context only in this implementation. |
+| `Context3D.createRectangleTexture(width:int,height:int,format:String,optimizeForRenderToTexture:Boolean):RectangleTexture` | Both dimensions 1..2048 in baseline (up to 4096 with [explicit CPU baselineExtended](AVM2_STAGE3D_EXTENDED.md)), arbitrary integer dimensions (including NPOT). Use `"bgra"`; either optimization hint. Four required arguments. Baseline context only in this implementation. |
 | `RectangleTexture.uploadFromBitmapData(source:BitmapData):void` | Exact size, live bitmap; copy its straight RGBA8 bytes. |
 | `RectangleTexture.uploadFromByteArray(data:ByteArray,byteArrayOffset:uint):void` | Copy full packed BGRA8 at an absolute byte offset. Convert to RGBA8 without changing position/endian, also for the shared-byte snapshot path. |
 | `TextureBase.dispose():void` | Release the resource, detach texture slots and the render target if necessary. Repeat disposal safe. |
@@ -63,7 +63,7 @@ tex.dispose();
 ```
 
 Requires a live baseline Context3D with configured back buffer.
-Packed 16-bit formats and actual baselineExtended/4096 support,
+Packed 16-bit formats and hardware baselineExtended support,
 hardware-provider texture objects and historical exception parity
 remain open; they are not claimed by this slice.
 

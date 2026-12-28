@@ -64,7 +64,7 @@ Source line links describe the current checkout, including in historical notes.
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
 | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |
 | `fvm_stage3d_info` | function | [include/flashvm/stage3d.h:20](../include/flashvm/stage3d.h#L20) |
-| `fvm_stage3d_lose` | function | [include/flashvm/stage3d.h:84](../include/flashvm/stage3d.h#L84) |
+| `fvm_stage3d_lose` | function | [include/flashvm/stage3d.h:94](../include/flashvm/stage3d.h#L94) |
 | `fvm_stage3d_readback` | function | [include/flashvm/stage3d.h:27](../include/flashvm/stage3d.h#L27) |
 | `fvm_stage_prepare_render` | function | [include/flashvm/stage.h:118](../include/flashvm/stage.h#L118) |
 <!-- source-links:end -->

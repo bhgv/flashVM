@@ -35,7 +35,7 @@ enum Method
 {
     Resolve=1, DynamicResolve, Has, In, BindFactory, Factory, InvokeFactory,
     NoFormat, Upload, UploadExtra, UploadBitmap, BindTexture, Target, Back,
-    Dispose, Type, BaseTypeCheck, Construct, End
+    Dispose, Type, BaseTypeCheck, Construct, Factory2D, Request, End
 };
 
 
@@ -49,19 +49,19 @@ avm2_test::Bytes film(unsigned char version,bool allowed)
         "setTextureAt","setRenderToTexture","setRenderToBackBuffer","dispose",
         "resolve","dynamicResolve","has","inMember","bindFactory","factory","invokeFactory",
         "noFormat","upload","uploadExtra","uploadBitmap","bindTexture","target","back",
-        "disposeTexture","typeCheck","baseTypeCheck","construct"};
-    const unsigned char prefix[]={16,0,46,0,0,0,0,33};
+        "disposeTexture","typeCheck","baseTypeCheck","construct","factory2D","request","createTexture","requestContext3D"};
+    const unsigned char prefix[]={16,0,46,0,0,0,0,37};
     avm2_test::Bytes abc(prefix,prefix+sizeof(prefix));
     for (size_t i=0;i<sizeof(names)/sizeof(*names);++i) string(abc,names[i]);
-    const unsigned char ns[]={4,0x16,0,0x16,1,0x16,4,0,33};
+    const unsigned char ns[]={4,0x16,0,0x16,1,0x16,4,0,37};
     abc.insert(abc.end(),ns,ns+sizeof(ns));
-    for (unsigned char i=1;i<33;++i)
+    for (unsigned char i=1;i<37;++i)
     {
         const unsigned char multiname[]={7,static_cast<unsigned char>((i==2 && allowed)||i==3?2:i==5?3:1),i};
         abc.insert(abc.end(),multiname,multiname+sizeof(multiname));
     }
     abc.push_back(End);
-    const unsigned char counts[]={0,0,0,2,2,1,5,5,3,3,4,2,3,2,1,1,1,1,0};
+    const unsigned char counts[]={0,0,0,2,2,1,5,5,3,3,4,2,3,2,1,1,1,1,0,5,3};
     for (size_t i=0;i<End;++i)
     {
         abc.push_back(counts[i]);
@@ -102,13 +102,15 @@ avm2_test::Bytes film(unsigned char version,bool allowed)
     const unsigned char type[]={0xd1,0xb2,2,0x48};
     const unsigned char base[]={0xd1,0xb2,3,0x48};
     const unsigned char construct[]={0x60,2,0x42,0,0x48};
+    const unsigned char factory2d[]={0xd1,0xd2,0xd3,0x62,4,0x62,5,0x46,35,4,0x48};
+    const unsigned char request[]={0xd1,0xd2,0xd3,0x4f,36,2,0x47};
     const unsigned char *code[]={allowed?resolve:dynamic_resolve,dynamic_resolve,has,in,bind_factory,
         factory,invoke,noformat,upload,extra,bitmap,bind,target,back,dispose,allowed?type:base,base,
-        allowed?construct:dynamic_resolve};
+        allowed?construct:dynamic_resolve,factory2d,request};
     const size_t sizes[]={allowed?sizeof(resolve):sizeof(dynamic_resolve),sizeof(dynamic_resolve),sizeof(has),
         sizeof(in),sizeof(bind_factory),sizeof(factory),sizeof(invoke),sizeof(noformat),sizeof(upload),
         sizeof(extra),sizeof(bitmap),sizeof(bind),sizeof(target),sizeof(back),sizeof(dispose),
-        allowed?sizeof(type):sizeof(base),sizeof(base),allowed?sizeof(construct):sizeof(dynamic_resolve)};
+        allowed?sizeof(type):sizeof(base),sizeof(base),allowed?sizeof(construct):sizeof(dynamic_resolve),sizeof(factory2d),sizeof(request)};
     for (unsigned char i=1;i<End;++i) body(abc,i,6,counts[i]+1,1,1,code[i-1],sizes[i-1]);
     return movie(abc,0,false,version);
 }
@@ -283,7 +285,55 @@ bool run(FVM_Context *context,unsigned char recent,bool modern_root,FVM_AVM2ApiP
     handle=load_object(plane,PlaneContext);
     CHECK(handle && context3d_live_lease(*handle)->constrained);
     args[0]=object(handle);args[1]=number(3);
-    return fault(context,call(modern,Factory,5,args,out),2004);
+    CHECK(fault(context,call(modern,Factory,5,args,out),2004));
+    const unsigned long budget=96UL*1024UL*1024UL;
+    CHECK(fvm_stage3d_configure_extended_reference(context,budget-1)==FVM_INVALID_ARGUMENT &&
+        fvm_stage3d_configure_extended_reference(context,257UL*1024UL*1024UL)==FVM_INVALID_ARGUMENT &&
+        fvm_stage3d_configure_extended_reference(context,budget)==FVM_OK);
+    args[0]=object(plane);
+    fvm_value_string(&args[1],"auto");fvm_value_string(&args[2],"baselineExtended");
+    CHECK(fault(context,call(old,Request,3,args,out),2008));
+    CHECK(call(modern,Request,3,args,out)==FVM_OK && fvm_stage_prepare_render(context)==FVM_OK);
+    handle=load_object(plane,PlaneContext);
+    CHECK(handle && context3d_live_lease(*handle)->extended && !context3d_live_lease(*handle)->constrained);
+    FVM_ObjectRootScope extended_root(context,handle);
+    device=context3d_live(*handle);
+    CHECK(device && device->config.byte_limit==budget);
+    args[0]=object(handle);args[1]=number(4096);args[2]=number(1);
+    fvm_value_string(&args[3],"bgra");fvm_value_boolean(&args[4],false);
+    CHECK(fault(context,call(old,Factory2D,5,args,out)));
+    CHECK(call(modern,Factory2D,5,args,value)==FVM_OK && value.type==FVM_VALUE_OBJECT);
+    {
+        FVM_ObjectRootScope texture_root(context,value.object);
+        FVM_GraphicsHandle large;
+        args[1]=number(0);args[2]=value;
+        CHECK(fault(context,call(old,BindTexture,3,args,out),2004));
+        CHECK(call(modern,BindTexture,3,args,out)==FVM_OK && fvm_graphics_texture_get_bound(device,0,&large)==FVM_OK);
+        FVM_GraphicsTextureInfo info;info.struct_size=sizeof(info);
+        CHECK(fvm_graphics_texture_info(device,large,&info)==FVM_OK && info.width==4096 && info.levels==13);
+        CHECK(call(modern,Dispose,1,&value,out)==FVM_OK);
+    }
+    args[1]=number(4096);args[2]=number(3);
+    CHECK(call(modern,Factory,5,args,value)==FVM_OK && value.type==FVM_VALUE_OBJECT);
+    {
+        FVM_ObjectRootScope texture_root(context,value.object);
+        FVM_GraphicsHandle large;
+        int rectangle=0;
+        args[1]=number(0);args[2]=value;
+        CHECK(call(modern,BindTexture,3,args,out)==FVM_OK && fvm_graphics_texture_get_bound(device,0,&large)==FVM_OK &&
+            fvm_graphics_texture_is_rectangle(device,large,&rectangle)==FVM_OK && rectangle);
+        CHECK(call(modern,Dispose,1,&value,out)==FVM_OK);
+    }
+    args[1]=number(4097);
+    CHECK(fault(context,call(modern,Factory,5,args,out)));
+    args[1]=number(4096);args[2]=number(1);fvm_value_string(&args[3],"compressed");
+    CHECK(fault(context,call(modern,Factory2D,5,args,out)));
+    CHECK(fvm_stage3d_configure_extended_reference(context,0)==FVM_OK && context3d_live(*handle)==device &&
+        fvm_stage3d_configure_extended_reference(context,budget)==FVM_OK);
+    CHECK(fvm_stage3d_lose(context,0)==FVM_OK && fvm_stage_prepare_render(context)==FVM_OK);
+    FVM_Object *replacement=load_object(plane,PlaneContext);
+    CHECK(replacement && replacement!=handle && !context3d_live(*handle) && context3d_live_lease(*replacement)->extended);
+    return true;
 }
 }
 
@@ -292,7 +342,9 @@ bool run(FVM_Context *context,unsigned char recent,bool modern_root,FVM_AVM2ApiP
 int main()
 {
     FVM_Config config;FVM_Runtime *runtime=0;
-    if (fvm_config_init(&config)!=FVM_OK || fvm_runtime_create(&config,&runtime)!=FVM_OK) return 1;
+    if (fvm_config_init(&config)!=FVM_OK) return 1;
+    config.memory_limit_bytes=128UL*1024UL*1024UL;
+    if (fvm_runtime_create(&config,&runtime)!=FVM_OK) return 1;
     const FVM_AVM2ApiProfile caps[]={FVM_AVM2_API_AUTO,FVM_AVM2_API_FP11_7,FVM_AVM2_API_FP11_8,FVM_AVM2_API_FP13};
     const FVM_ExecutionMode modes[]={FVM_EXECUTION_INTERPRETER,FVM_EXECUTION_JIT};
     bool ok=true;

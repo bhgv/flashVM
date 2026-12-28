@@ -11,6 +11,7 @@ extern "C" {
 #endif
 
 #define FVM_GRAPHICS_TEXTURE_MAX_DIM 2048U /* Base profile side limit / Предел стороны. */
+#define FVM_GRAPHICS_TEXTURE_EXTENDED_MAX_DIM 4096U /* Explicit extended / Расширенный предел. */
 #define FVM_GRAPHICS_TEXTURE_2D 1U /* One face / Одна грань. */
 #define FVM_GRAPHICS_TEXTURE_CUBE 6U /* Six faces / Шесть граней. */
 
@@ -73,6 +74,25 @@ typedef enum FVM_GraphicsTextureEncoding
 FVM_API FVM_Result fvm_graphics_texture_create_encoded(FVM_GraphicsDevice *device,
     unsigned int width, unsigned int height, unsigned int faces, unsigned int levels,
     FVM_GraphicsTextureEncoding encoding, FVM_GraphicsHandle *out);
+
+
+/* EN: Explicit extended RGBA8 2D layout, up to 4096 per side. POT texture
+ * supports full mip chain (levels=0); rectangle requires levels=1 and may
+ * be NPOT. Does not extend cube or compressed ATF limits. Unchanged out on error.
+ * RU: Явная расширенная разметка RGBA8 до 4096 на сторону; POT с mip-цепочкой
+ * (levels=0), прямоугольная NPOT при levels=1. Не расширяет cube/ATF.
+ * При ошибке out неизменен. */
+FVM_API FVM_Result fvm_graphics_texture_layout_extended(unsigned int width,
+    unsigned int height, unsigned int levels, int rectangle, FVM_GraphicsTextureInfo *out);
+
+
+/* EN: Allocate the explicit extended layout within the existing device budget.
+ * Not available on constrained devices. Same ownership as texture_create.
+ * RU: Выделить расширенную разметку в бюджете устройства. Не поддерживается
+ * для constrained. Владение как у texture_create. */
+FVM_API FVM_Result fvm_graphics_texture_create_extended(FVM_GraphicsDevice *device,
+    unsigned int width, unsigned int height, unsigned int levels, int rectangle,
+    FVM_GraphicsHandle *out);
 
 
 /* EN: Query immutable logical encoding of a live texture; no callbacks.

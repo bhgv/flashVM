@@ -420,6 +420,8 @@
 **0.2770 / R23:** [Ограниченный профиль Stage3D](AVM2_CONTEXT3D_PROFILE.ru.md) — 1024 запроса профиля/слой, один constrained/владелец Stage, 64 логических ALU и четыре tex/стадия, размещение в границах Stage; отказ без замены прежнего поколения/программы.
 **0.2777 / R24:** [RectangleTexture BGRA/NPOT](AVM2_RECTANGLE_TEXTURE.ru.md) — FP11.8/SWF21, один уровень до 2048, загрузка, RTT, clamp/no-mip; extended/packed форматы открыты.
 
+**0.2778:** [CPU baselineExtended](AVM2_STAGE3D_EXTENDED.ru.md) — явное включение, RGBA8 2D/NPOT до 4096, 13 mip; cube/ATF и GPU не расширены.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

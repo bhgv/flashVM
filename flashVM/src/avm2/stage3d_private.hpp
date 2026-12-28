@@ -47,6 +47,7 @@ struct Stage3DDeviceLease
     FVM_GraphicsDevice *device; /* Owned until context disposal / Устройство контекста. */
     Stage3DAtfJobs *atf; /* Native-only queue / Нативная очередь. */
     size_t owners; /* Context and buffer wrappers / Контекст и обёртки. */
+    bool extended; /* Explicit reference profile / Явный эталонный профиль. */
     bool constrained; /* Immutable profile / Неизменяемый профиль. */
 };
 
@@ -236,7 +237,7 @@ enum Stage3DRequestKind
 {
     RequestBaseline,    /* CPU baseline / CPU baseline. */
     RequestConstrained, /* CPU constrained / Ограниченный CPU. */
-    RequestExtended,    /* Recognized, unavailable / Известный, недоступный. */
+    RequestExtended,    /* Explicit reference opt-in / Явное включение. */
     RequestHardwareMatch /* Requires GPU, no CPU fallback / Только GPU. */
 };
 

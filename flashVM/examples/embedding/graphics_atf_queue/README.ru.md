@@ -52,7 +52,7 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_graphics_device_config_init` | function | [include/flashvm/graphics_device.h:95](../../../include/flashvm/graphics_device.h#L95) |
 | `fvm_graphics_device_create_cpu` | function | [include/flashvm/graphics_device.h:110](../../../include/flashvm/graphics_device.h#L110) |
 | `fvm_graphics_device_destroy` | function | [include/flashvm/graphics_device.h:116](../../../include/flashvm/graphics_device.h#L116) |
-| `fvm_graphics_texture_create` | function | [include/flashvm/graphics_texture.h:52](../../../include/flashvm/graphics_texture.h#L52) |
-| `fvm_graphics_texture_read` | function | [include/flashvm/graphics_texture.h:120](../../../include/flashvm/graphics_texture.h#L120) |
+| `fvm_graphics_texture_create` | function | [include/flashvm/graphics_texture.h:53](../../../include/flashvm/graphics_texture.h#L53) |
+| `fvm_graphics_texture_read` | function | [include/flashvm/graphics_texture.h:140](../../../include/flashvm/graphics_texture.h#L140) |
 | `fvm_graphics_texture_upload_atf_image` | function | [include/flashvm/graphics_atf.h:134](../../../include/flashvm/graphics_atf.h#L134) |
 <!-- source-links:end -->

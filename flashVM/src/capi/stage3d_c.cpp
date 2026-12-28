@@ -4,6 +4,7 @@
  */
 #include "flashvm/stage3d.h"
 #include "../avm2/stage3d_objects.hpp"
+#include "../avm2/byte_array.hpp"
 #include "../core/runtime.hpp"
 #include "flashvm/stage.h"
 
@@ -98,4 +99,17 @@ extern "C" FVM_Result fvm_stage3d_lose(FVM_Context *context, unsigned int index)
         return FVM_INVALID_ARGUMENT;
     }
     return fvm_avm2::stage3d_host_lose(context, index);
+}
+
+
+/* EN/RU: Contract/Договор — flashvm/stage3d.h. */
+extern "C" FVM_Result fvm_stage3d_configure_extended_reference(FVM_Context *context, unsigned long byte_limit)
+{
+    if (!usable(context) || (byte_limit && (byte_limit < 96UL * 1024UL * 1024UL ||
+        byte_limit > FVM_GRAPHICS_DEVICE_MAX_BYTES || byte_limit > fvm_avm2::byte_array_limit(context))))
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    context->stage3d_host.extended_bytes = byte_limit;
+    return FVM_OK;
 }
