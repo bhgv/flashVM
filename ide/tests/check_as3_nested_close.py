@@ -58,17 +58,17 @@ def close_assets(out, work):
         }
 
 """ + dirty),))
-    key = "        private function handleKey(event:KeyboardEvent):void {"
-    replace_once(sources / "DesktopView.as3", ((key, key + """
-            var closeReplaySources:* = this.sources;
-            var closeReplayVectors:* = closeReplaySources.vectors;
+    # EN/RU: Keep the gate in the source controls / разместить тестовый канал в обработчике исходников.
+    key = "        public function controlsKey(slot:Number, event:*, port:*):Boolean {"
+    replace_once(sources / "WorkspaceSources.as3", ((key, key + """
+            var closeReplayVectors:* = this.vectors;
             var closeReplayOwner:* = null;
             if (event.keyCode == 123) {
                 closeReplayOwner = closeReplayVectors.dirtyInkOwner(0);
                 if (closeReplayOwner != null) {
                     closeReplayOwner.releaseCloseReplay();
                 }
-                return;
+                return true;
             }"""),))
     staged = work / "out"
     staged.mkdir()
