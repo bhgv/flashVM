@@ -83,7 +83,7 @@
     - [swf13_output_progress](#example-actionscript-swf13_output_progress) — <small><em>Ход записи TCP / TCP output progress</em></small>
     - [swf13_remove_children](#example-actionscript-swf13_remove_children) — <small><em>Удаление диапазона / Child range removal</em></small>
     - [swf13_stage3d](#example-actionscript-swf13_stage3d) — <small><em>Программная Stage3D / Software Stage3D</em></small>
-    - [swf13_stage3d_draw](#example-actionscript-swf13_stage3d_draw) — <small><em>Треугольники AGAL / AGAL triangles</em></small>
+    - [swf13_stage3d_draw](#example-actionscript-swf13_stage3d_draw) — <small><em>Треугольники и текстуры AGAL / AGAL triangles and textures</em></small>
     - [swf13_zws](#example-actionscript-swf13_zws) — <small><em>Один документ, три контейнера / One document, three containers</em></small>
     - [swf10_multitouch](#example-actionscript-swf10_multitouch) — <small><em>Возможности хоста и режим касаний / Host capabilities and requested touch mode</em></small>
     - [swf10_projective_mesh](#example-actionscript-swf10_projective_mesh) — <small><em>Перспективный bitmap mesh / Projected bitmap mesh</em></small>

@@ -1,7 +1,5 @@
 # Global project help
 
-[AGAL1 tex, 2D and cube](../flashVM/doc/GRAPHICS_TEX_PROGRAM.md).
-
 [R16: AS3 vertex attribute binding](../flashVM/doc/AVM2_CONTEXT3D_SET_VERTEX_BUFFER.md).
 
 [R16: vertex attributes and AGAL invocation](../flashVM/doc/GRAPHICS_VERTEX.md).
@@ -20,7 +18,7 @@
 
 [Base64/hex binary text: common C API (R53)](../flashVM/doc/BINARY_TEXT.md) · [C90 tutorial](../flashVM/examples/embedding/binary_text/README.md).
 
-[RGBA8 texture staging](../flashVM/doc/GRAPHICS_TEXTURE.md). [RGBA8 reference sampler](../flashVM/doc/GRAPHICS_SAMPLER.md).
+[RGBA8 texture staging](../flashVM/doc/GRAPHICS_TEXTURE.md). [RGBA8 reference sampler](../flashVM/doc/GRAPHICS_SAMPLER.md). [AGAL tex and slots](../flashVM/doc/GRAPHICS_AGAL_TEXTURE.md).
 
 [Graphics provider choices](../flashVM/doc/GRAPHICS_BACKEND_CHOICES.md).
 [ModelIO and 3D exchange](../common/modelio/README.md) ([architecture, STEP and AS viewer plan](../common/modelio/doc/ARCHITECTURE.md)). [STEPcode: default build, C schema images and native exchange](../external/stepcode/README.md). [OBJ API and tutorial](../common/modelio/doc/OBJ.md).

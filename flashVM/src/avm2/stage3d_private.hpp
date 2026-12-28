@@ -7,7 +7,6 @@
 #include "stage3d_objects.hpp"
 #include "library_values.hpp"
 #include "flashvm/graphics_vertex.h"
-#include "flashvm/graphics_texture.h"
 
 #define FVM_STAGE3D_REGISTER_COMPONENTS 4U /* EN: xyzw lanes / RU: Компоненты xyzw. */
 
@@ -23,7 +22,7 @@ const unsigned long PlaneY = LibraryFifth; /* EN: Vertical position. RU: Пол�
 const unsigned long PlaneVisible = LibrarySixth; /* EN: Visibility flag. RU: Видимость. */
 const unsigned long ContextProgram = LibrarySecond; /* [GC:] EN: Strong selected program edge. RU: Сильная связь с программой. */
 const unsigned long ContextVertexFirst = LibraryThird; /* [GC:] EN: Eight strong vertex edges. RU: Восемь сильных связей вершин. */
-const unsigned long ContextTextureFirst = ContextVertexFirst + FVM_GRAPHICS_AGAL_ATTRIBUTES; /* [GC:] EN: Eight strong texture edges. RU: Восемь сильных связей текстур. */
+const unsigned long ContextTextureFirst = ContextVertexFirst + FVM_GRAPHICS_AGAL_ATTRIBUTES; /* [GC:] EN: Eight strong fs edges. RU: Восемь сильных связей fs. */
 const unsigned long ContextPlane = LibraryFirst; /* EN: Context's owning plane. RU: Плоскость контекста. */
 
 

@@ -1,0 +1,154 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Independent CPU tex oracles, wire validation, shader metadata and slots.
+ * RU: Независимые эталоны tex CPU, проверка байтов, метаданных и слотов.
+ */
+#include "graphics_tex_wire_fixture.h"
+
+
+/* EN: Compare each sampled byte to its normalized output, independently.
+ * RU: Сравнить каждый байт выборки с нормированным выходом. */
+static int rgba_equals(const FVM_GraphicsShaderOutputs *out, const unsigned char *rgba)
+{
+    unsigned int lane;
+    for (lane = 0; lane < 4U; ++lane)
+    {
+        if (fabs(out->output[lane] - rgba[lane] / 255.0) > 0.000001)
+        {
+            return 0;
+        }
+    }
+    return !out->discarded;
+}
+
+
+/* EN: Generate valid pairs and verify two-dimensional and cube sampling,
+ * bias, read mask, texture lifecycle, failed upload and source lowering.
+ * RU: Проверить двумерную и кубическую выборку, bias, маску чтения,
+ * жизненный цикл текстуры, отказ загрузки и понижение в GLSL. */
+static int textures(void)
+{
+    const unsigned char quad[] = {255,0,0,255, 0,255,0,255, 0,0,255,255, 255,255,0,255};
+    const unsigned char mip[] = {32,64,96,255};
+    const unsigned char cube_pixel[] = {7,21,49,255};
+    const unsigned char yellow[] = {255,255,0,255};
+    const Operand v0xy = {AGAL_VARYING, 0, IDENTITY};
+    const Operand ft0 = {AGAL_TEMP, 0, IDENTITY};
+    const FVM_GraphicsHandle null_handle = {NULL, 0};
+    FVM_GraphicsDeviceConfig config;
+    FVM_GraphicsDevice *device = NULL;
+    FVM_GraphicsDevice *other = NULL;
+    FVM_GraphicsHandle tex, cube, foreign, program, bound;
+    FVM_GraphicsShaderInputs input;
+    FVM_GraphicsShaderOutputs out, before;
+    FVM_GraphicsSamplerState sampler;
+    Movie vertex, fragment, bad;
+    unsigned int faces, b;
+    char glsl[4096];
+    size_t bytes;
+    CHECK(fvm_graphics_device_config_init(&config) == FVM_OK);
+    CHECK(fvm_graphics_device_create_cpu(&config, &device) == FVM_OK);
+    CHECK(fvm_graphics_device_create_cpu(&config, &other) == FVM_OK);
+    CHECK(fvm_graphics_texture_create(device, 2, 2, 1, 0, &tex) == FVM_OK);
+    CHECK(fvm_graphics_texture_create(device, 1, 1, 6, 1, &cube) == FVM_OK);
+    CHECK(fvm_graphics_texture_create(other, 1, 1, 1, 1, &foreign) == FVM_OK);
+    CHECK(fvm_graphics_texture_upload(device, tex, 0, 0, quad, sizeof(quad)) == FVM_OK);
+    CHECK(fvm_graphics_texture_upload(device, tex, 0, 1, mip, sizeof(mip)) == FVM_OK);
+    CHECK(fvm_graphics_texture_upload(device, cube, 5, 0, cube_pixel, sizeof(cube_pixel)) == FVM_OK);
+    CHECK(fvm_graphics_program_create(device, &program) == FVM_OK);
+    begin(&vertex, 0);
+    emit(&vertex, AGAL_MOV, AGAL_OUTPUT, 0, 15, VA0, UNUSED);
+    emit(&vertex, AGAL_MOV, AGAL_VARYING, 0, 3, VA0, UNUSED);
+    begin(&fragment, 1);
+    emit_tex(&fragment, AGAL_OUTPUT, 0, 15, v0xy, 7, 0, 0, 0, 0, 0);
+    CHECK(upload(device, program, &vertex, &fragment) == FVM_OK);
+    inputs_init(&input, &out);
+    input.varyings[0][0] = 0.75f;
+    input.varyings[0][1] = 0.75f;
+    input.varyings[0][2] = (float)HUGE_VAL; /* 2D only reads xy / Только xy. */
+    input.varyings[0][3] = (float)HUGE_VAL;
+    before = out;
+    CHECK(fvm_graphics_program_run(device, program, FVM_GRAPHICS_SHADER_FRAGMENT, &input, &out) == FVM_NOT_FOUND);
+    CHECK(memcmp(&out, &before, sizeof(out)) == 0);
+    CHECK(fvm_graphics_texture_bind(device, 7, cube) == FVM_OK);
+    CHECK(fvm_graphics_program_run(device, program, FVM_GRAPHICS_SHADER_FRAGMENT, &input, &out) == FVM_INVALID_ARGUMENT);
+    CHECK(memcmp(&out, &before, sizeof(out)) == 0);
+    CHECK(fvm_graphics_texture_bind(device, 7, tex) == FVM_OK);
+    CHECK(fvm_graphics_texture_bind(device, 7, foreign) == FVM_INVALID_ARGUMENT);
+    CHECK(fvm_graphics_texture_bind(device, 8, tex) == FVM_INVALID_ARGUMENT);
+    CHECK(fvm_graphics_texture_bind(device, 7, program) == FVM_INVALID_ARGUMENT);
+    CHECK(fvm_graphics_texture_get_bound(device, 7, &bound) == FVM_OK && bound.token == tex.token);
+    CHECK(fvm_graphics_program_run(device, program, FVM_GRAPHICS_SHADER_FRAGMENT, &input, &out) == FVM_OK && rgba_equals(&out, yellow));
+    CHECK(fvm_graphics_sampler_init(&sampler) == FVM_OK);
+    CHECK(fvm_graphics_program_sampler(device, program, 7, &faces, &sampler) == FVM_OK && faces == 1 &&
+        sampler.filter == FVM_GRAPHICS_TEXTURE_NEAREST && sampler.mip == FVM_GRAPHICS_MIP_NONE);
+    CHECK(fvm_graphics_program_sampler(device, program, 0, &faces, &sampler) == FVM_NOT_FOUND && faces == 1);
+    /* Independent invalid sampler fields must preserve the admitted pair. */
+    for (b = 0; b < 7; ++b)
+    {
+        static const unsigned char pos[] = {0,1,3,4,5,6,7};
+        static const unsigned char val[] = {8,1,1,4,0x20,0x01,0x30};
+        bad = fragment;
+        bad.data[7U + 16U + pos[b]] = val[b];
+        CHECK(upload(device, program, &vertex, &bad) != FVM_OK);
+        CHECK(fvm_graphics_program_run(device, program, FVM_GRAPHICS_SHADER_FRAGMENT, &input, &out) == FVM_OK &&
+            rgba_equals(&out, yellow));
+    }
+    /* Reject same-slot state conflict; allow differing LOD bias. */
+    bad = fragment;
+    emit_tex(&bad, AGAL_OUTPUT, 0, 15, v0xy, 7, 0, 0, 1, 0, 0);
+    CHECK(upload(device, program, &vertex, &bad) == FVM_UNSUPPORTED);
+    begin(&fragment, 1);
+    emit_tex(&fragment, AGAL_TEMP, 0, 15, v0xy, 7, -8, 0, 1, 1, 0);
+    emit_tex(&fragment, AGAL_OUTPUT, 0, 15, v0xy, 7, 8, 0, 1, 1, 0);
+    CHECK(upload(device, program, &vertex, &fragment) == FVM_OK);
+    CHECK(fvm_graphics_program_run(device, program, FVM_GRAPHICS_SHADER_FRAGMENT, &input, &out) == FVM_OK && rgba_equals(&out, mip));
+    CHECK(fvm_graphics_program_glsl(device, program, FVM_GRAPHICS_SHADER_FRAGMENT,
+        FVM_GRAPHICS_ESSL_100, glsl, sizeof(glsl), &bytes) == FVM_OK);
+    CHECK(strstr(glsl, "uniform sampler2D fvm_fs7;") && strstr(glsl, "texture2D(fvm_fs7, (fvm_v0.xyzw).xy, (-8.0 / 8.0))"));
+    CHECK(strstr(glsl, "(8.0 / 8.0)") && bytes == strlen(glsl) + 1U);
+    begin(&fragment, 1);
+    emit_tex(&fragment, AGAL_TEMP, 0, 15, v0xy, 7, 4, 0, 0, 2, 1);
+    emit(&fragment, AGAL_MOV, AGAL_OUTPUT, 0, 15, ft0, UNUSED);
+    CHECK(upload(device, program, &vertex, &fragment) == FVM_OK);
+    input.varyings[0][0] = 0.5f;
+    input.varyings[0][1] = 0.5f;
+    CHECK(fvm_graphics_program_run(device, program, FVM_GRAPHICS_SHADER_FRAGMENT, &input, &out) == FVM_OK);
+    CHECK(fabs(out.output[0] - (127.5 + 32.0) / 510.0) < .000001);
+    CHECK(fabs(out.output[1] - (127.5 + 64.0) / 510.0) < .000001);
+    CHECK(fabs(out.output[2] - (63.75 + 96.0) / 510.0) < .000001 && out.output[3] == 1);
+    /* Cube requires z; a vertex producing only xy cannot link. */
+    begin(&fragment, 1);
+    emit_tex(&fragment, AGAL_OUTPUT, 0, 15, v0xy, 7, 0, 1, 0, 0, 1);
+    CHECK(upload(device, program, &vertex, &fragment) == FVM_INVALID_ARGUMENT);
+    begin(&vertex, 0);
+    emit(&vertex, AGAL_MOV, AGAL_OUTPUT, 0, 15, VA0, UNUSED);
+    emit(&vertex, AGAL_MOV, AGAL_VARYING, 0, 7, VA0, UNUSED);
+    CHECK(upload(device, program, &vertex, &fragment) == FVM_OK);
+    CHECK(fvm_graphics_texture_bind(device, 7, cube) == FVM_OK);
+    input.varyings[0][0] = 0;
+    input.varyings[0][1] = 0;
+    input.varyings[0][2] = -1;
+    CHECK(fvm_graphics_program_run(device, program, FVM_GRAPHICS_SHADER_FRAGMENT, &input, &out) == FVM_OK && rgba_equals(&out, cube_pixel));
+    CHECK(fvm_graphics_program_glsl(device, program, FVM_GRAPHICS_SHADER_FRAGMENT, FVM_GRAPHICS_GLSL_120, glsl, sizeof(glsl), &bytes) == FVM_OK);
+    CHECK(strstr(glsl, "uniform samplerCube fvm_fs7;") && strstr(glsl, "textureCube(fvm_fs7, (fvm_v0.xyzw).xyz)"));
+    before = out;
+    input.varyings[0][2] = 0;
+    CHECK(fvm_graphics_program_run(device, program, FVM_GRAPHICS_SHADER_FRAGMENT, &input, &out) == FVM_INVALID_ARGUMENT &&
+        !memcmp(&before, &out, sizeof(out)));
+    CHECK(fvm_graphics_texture_bind(device, 0, cube) == FVM_OK);
+    CHECK(fvm_graphics_texture_dispose(device, cube) == FVM_OK);
+    CHECK(fvm_graphics_texture_get_bound(device, 0, &bound) == FVM_NOT_FOUND);
+    CHECK(fvm_graphics_texture_get_bound(device, 7, &bound) == FVM_NOT_FOUND);
+    CHECK(fvm_graphics_texture_bind(device, 7, tex) == FVM_OK);
+    CHECK(fvm_graphics_texture_bind(device, 7, null_handle) == FVM_OK);
+    CHECK(fvm_graphics_texture_get_bound(device, 7, &bound) == FVM_NOT_FOUND);
+    CHECK(fvm_graphics_texture_bind(device, 7, tex) == FVM_OK);
+    CHECK(fvm_graphics_device_lose(device) == FVM_OK);
+    CHECK(fvm_graphics_texture_get_bound(device, 7, &bound) == FVM_ERROR);
+    CHECK(fvm_graphics_device_restore(device) == FVM_OK);
+    CHECK(fvm_graphics_texture_get_bound(device, 7, &bound) == FVM_NOT_FOUND);
+    fvm_graphics_device_destroy(other);
+    fvm_graphics_device_destroy(device);
+    puts("GraphicsProgram AGAL1 tex, sampler validation, mip bias, cube, GLSL and slot lifetime: PASS");
+    return 1;
+}

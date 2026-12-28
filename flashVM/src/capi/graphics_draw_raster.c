@@ -244,6 +244,23 @@ static FVM_Result fragment(FvmDrawTarget *target, const ScreenVertex *v,
             input.varyings[reg][lane] = (float)value;
         }
     }
+    /* EN: Bound tex work before execution; charge the conservative static
+     * number of four-byte reads even if a later KIL discards the fragment.
+     * RU: Ограничить работу tex до исполнения; учесть верхнюю оценку
+     * чтений по 4 байта даже при последующем KIL. */
+    if (target->texture_reads_per_fragment > target->texture_reads_left)
+    {
+        return FVM_UNSUPPORTED;
+    }
+    if (target->texture_reads_per_fragment && target->work)
+    {
+        result = target->work(target->work_state, target->texture_reads_per_fragment);
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+    }
+    target->texture_reads_left -= target->texture_reads_per_fragment;
     result = fvm_graphics_program_run_bound(target->device, FVM_GRAPHICS_SHADER_FRAGMENT, &input, &output);
     if (result == FVM_OK && !output.discarded)
     {

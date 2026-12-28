@@ -10,6 +10,8 @@ FVM_Result fvm_graphics_device_read_reference_depth(const FVM_GraphicsDevice *de
 
 Копировать текущую back D24S8 вызывающему по четыре байта на пиксель сверху. Первые три байта little-endian округлённой unorm глубины, затем stencil. capacity не меньше width*height*4; нет поверхности — [FVM_UNSUPPORTED](../include/flashvm/flashvm.h#L48). Отказ сохраняет выход. Синхронно в потоке владельца; нет front-поверхности или present.
 
+Читается D24S8 текущей цели или backbuffer вне области текстуры. [Эталонная цель](GRAPHICS_RENDER_TARGET.ru.md).
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 
@@ -20,7 +22,7 @@ Source line links describe the current checkout, including in historical notes.
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
 | `fvm_graphics_device_read_reference_depth` | function | [include/flashvm/graphics_depth.h:54](../include/flashvm/graphics_depth.h#L54) |
-| `FVM_GraphicsDevice` | struct | [src/capi/graphics_device_internal.h:39](../src/capi/graphics_device_internal.h#L39) |
+| `FVM_GraphicsDevice` | struct | [src/capi/graphics_device_internal.h:53](../src/capi/graphics_device_internal.h#L53) |
 | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |
 | `FVM_UNSUPPORTED` | enum constant | [include/flashvm/flashvm.h:48](../include/flashvm/flashvm.h#L48) |
 <!-- source-links:end -->

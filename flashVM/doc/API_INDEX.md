@@ -1,7 +1,5 @@
 # FlashVM C89/C++98 API index
 
-[AGAL1 tex, 2D and cube](GRAPHICS_TEX_PROGRAM.md).
-
 [R16: AS3 vertex attribute binding](AVM2_CONTEXT3D_SET_VERTEX_BUFFER.md).
 
 [R16: vertex attributes and AGAL invocation](GRAPHICS_VERTEX.md).
@@ -20,7 +18,7 @@
 
 [Base64/hex binary text: common C API (R53)](BINARY_TEXT.md) · [C90 tutorial](../examples/embedding/binary_text/README.md).
 
-[RGBA8 texture staging](GRAPHICS_TEXTURE.md). [RGBA8 reference sampler](GRAPHICS_SAMPLER.md).
+[RGBA8 texture staging](GRAPHICS_TEXTURE.md). [RGBA8 reference sampler](GRAPHICS_SAMPLER.md). [AGAL tex and slots](GRAPHICS_AGAL_TEXTURE.md).
 
 [Graphics provider choices](GRAPHICS_BACKEND_CHOICES.md).
 [Graphics source dependency group](../../external/graphics/README.md).

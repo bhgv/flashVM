@@ -36,17 +36,4 @@ all-face cull and empty scissor draw nothing; additive blending and the G/B mask
 Third event: configure D24S8, set EQUAL stencil comparison, increment on pass, invert on depth failure, zero on stencil failure. Draw far red and near green with reference 17 then 18, reject an invalid action and partially invalid batch atomically. Clear S8 to 91 independently; a depth-failed red triangle inverts the first byte to 164. The runner checks green at (0,0), blue elsewhere, and exact D24S8 bytes 00 00 40 a4 at (0,0); remaining samples keep depth 1 and stencil 91. [Stencil methods](../../../doc/AVM2_CONTEXT3D_STENCIL.md).
 [Depth methods](../../../doc/AVM2_CONTEXT3D_DEPTH.md) · [C90 depth example](../../embedding/graphics_depth/README.md).
 
-
-### Texture exercise
-
-After event 3, setupTexture creates the two-source AGAL pair:
-`mov op,va0; mov v0.xy,vc0.xy` and `tex oc,v0,fs7 <2d,clamp,nearest,nomip>`.
-It uploads straight RGBA from BitmapData, disposes that source, binds the
-texture in fs6 and fs7, then unbinds fs6. The test collects before event 4.
-The remaining fs7 root must preserve the texture; the first triangle becomes
-RGBA (23,67,103,255). Subsequent unbind and disposed-texture draws must fail
-without changing the attachment. The runner checks the actual four front
-surfaces and five trace lines, not merely AS3 output. See
-[setTextureAt](../../../doc/AVM2_CONTEXT3D_SET_TEXTURE_AT.md).
-
-After event 4 setupTexture(ctx,true) creates a CubeTexture, uploads face -Z, and selects tex cube with direction (0.5,0.5,-1) in vc0.xyz. After GC event 5 must produce RGBA (224,85,26,255).
+Fourth and fifth events: upload one BitmapData texel, select fs7 through [setTextureAt](../../../doc/AVM2_CONTEXT3D_SET_TEXTURE_AT.md), select tex AGAL, reject disposed texture and out-of-range slot. The runner checks RGBA (23,69,103,255) at (0,0) on both presents, with an explicit GC between and only a Context3D root. Null unbinds; a rejected draw preserves the earlier successful triangle. Source-built ASC acceptance remains pending when the compiler is unavailable.

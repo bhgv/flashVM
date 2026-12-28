@@ -16,7 +16,7 @@ Evaluate one invocation of a previously uploaded vertex or fragment plan.
 - `inputs`: exact-size [FVM_GraphicsShaderInputs](../include/flashvm/graphics_program.h#L32), caller-owned finite float registers. Only read lanes are inspected.
 - `out`: exact-size [FVM_GraphicsShaderOutputs](../include/flashvm/graphics_program.h#L43), copied only on success.
 
-[FVM_OK](../include/flashvm/flashvm.h#L44) returns op/oc, vertex varying values or discard with zero values. [FVM_ERROR](../include/flashvm/flashvm.h#L45) for empty program; [FVM_INVALID_ARGUMENT](../include/flashvm/flashvm.h#L47) for invalid handle, stage, records, nonfinite input, undefined arithmetic or overflow. No allocation, GPU or rasterization. [tex](GRAPHICS_TEX_PROGRAM.md) synchronously reads the provider via current texture slots; [FVM_NOT_FOUND](../include/flashvm/flashvm.h#L49) for an empty slot, [FVM_UNSUPPORTED](../include/flashvm/flashvm.h#L48) for absent read extension, other provider errors propagate. Binary32 registers, double intermediate computation, not a GPU precision oracle.
+[FVM_OK](../include/flashvm/flashvm.h#L44) returns op/oc, vertex varying values or discard with zero values. [FVM_ERROR](../include/flashvm/flashvm.h#L45) for empty program; [FVM_INVALID_ARGUMENT](../include/flashvm/flashvm.h#L47) for invalid handle, stage, records, nonfinite input, undefined arithmetic or overflow. No allocation, GPU or rasterization. [tex](GRAPHICS_AGAL_TEXTURE.md) uses the bound texture slots via synchronous reads; [FVM_NOT_FOUND](../include/flashvm/flashvm.h#L49) for an empty required slot, [FVM_UNSUPPORTED](../include/flashvm/flashvm.h#L48) for absent read capability; provider errors propagate unchanged. Binary32 registers, double intermediate computation, not a GPU precision oracle.
 
 Owner thread only; synchronous, no transfer of device ownership. Native C API since v0.2690; not tied to a SWF version.
 
@@ -38,10 +38,10 @@ Source line links describe the current checkout, including in historical notes.
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
 | `FVM_ERROR` | enum constant | [include/flashvm/flashvm.h:45](../include/flashvm/flashvm.h#L45) |
-| `fvm_graphics_program_run` | function | [include/flashvm/graphics_program.h:85](../include/flashvm/graphics_program.h#L85) |
+| `fvm_graphics_program_run` | function | [include/flashvm/graphics_program.h:81](../include/flashvm/graphics_program.h#L81) |
 | `FVM_GRAPHICS_SHADER_FRAGMENT` | enum constant | [include/flashvm/graphics_program.h:26](../include/flashvm/graphics_program.h#L26) |
 | `FVM_GRAPHICS_SHADER_VERTEX` | enum constant | [include/flashvm/graphics_program.h:25](../include/flashvm/graphics_program.h#L25) |
-| `FVM_GraphicsDevice` | struct | [src/capi/graphics_device_internal.h:39](../src/capi/graphics_device_internal.h#L39) |
+| `FVM_GraphicsDevice` | struct | [src/capi/graphics_device_internal.h:53](../src/capi/graphics_device_internal.h#L53) |
 | `FVM_GraphicsHandle` | struct | [include/flashvm/graphics_device.h:23](../include/flashvm/graphics_device.h#L23) |
 | `FVM_GraphicsShaderInputs` | struct | [include/flashvm/graphics_program.h:32](../include/flashvm/graphics_program.h#L32) |
 | `FVM_GraphicsShaderOutputs` | struct | [include/flashvm/graphics_program.h:43](../include/flashvm/graphics_program.h#L43) |

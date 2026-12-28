@@ -71,9 +71,9 @@ bool run(FVM_Runtime *runtime, const Bytes &film, FVM_AVM2ApiProfile profile,
             fvm_gc_collect(context, 0) == FVM_OK && fvm_stage_prepare_render(context) == FVM_OK &&
             output.lines.size() == 4 && pixel(context, 0, 255, 0, 3) && depth(context) &&
             fvm_gc_collect(context, 0) == FVM_OK && fvm_stage_prepare_render(context) == FVM_OK &&
-            output.lines.size() == 5 && pixel(context, 23, 67, 103, 4) &&
+            output.lines.size() == 5 && pixel(context, 23, 69, 103, 4) &&
             fvm_gc_collect(context, 0) == FVM_OK && fvm_stage_prepare_render(context) == FVM_OK &&
-            output.lines == expected && pixel(context, 224, 85, 26, 5) &&
+            output.lines == expected && pixel(context, 23, 69, 103, 5) &&
             fvm_execution_get_stats(context, &stats) == FVM_OK &&
             (mode == FVM_EXECUTION_JIT ? stats.native_entries && !stats.fallbacks :
                 stats.interpreter_entries && !stats.native_entries);
@@ -124,7 +124,7 @@ int main(int argc, char **argv)
     }
     FVM_Config config;
     FVM_Runtime *runtime = 0;
-    if (film.size() < 8 || film[0] != 'F' || film[3] != 13 || expected.size() != 6 ||
+    if (film.size() < 8 || film[0] != 'F' || film[3] != 13 || expected.size() != 4 ||
         fvm_config_init(&config) != FVM_OK || fvm_runtime_create(&config, &runtime) != FVM_OK)
     {
         return EXIT_FAILURE;

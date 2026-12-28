@@ -17,7 +17,7 @@ FVM_Result fvm_graphics_program_glsl(FVM_GraphicsDevice *device,
 
 - `device`, `handle`: live program owned by the device.
 - `stage`: [FVM_GRAPHICS_SHADER_VERTEX](../include/flashvm/graphics_program.h#L25) or [FVM_GRAPHICS_SHADER_FRAGMENT](../include/flashvm/graphics_program.h#L26).
-- `dialect`: [FVM_GRAPHICS_GLSL_120](../include/flashvm/graphics_program.h#L141) or [FVM_GRAPHICS_ESSL_100](../include/flashvm/graphics_program.h#L142), not an
+- `dialect`: [FVM_GRAPHICS_GLSL_120](../include/flashvm/graphics_program.h#L148) or [FVM_GRAPHICS_ESSL_100](../include/flashvm/graphics_program.h#L149), not an
   assertion that a particular provider supports that profile.
 - `text`: caller-owned output buffer, or null for a size query.
 - `capacity`: available bytes; zero when text is null.
@@ -30,7 +30,7 @@ text unchanged. [FVM_ERROR](../include/flashvm/flashvm.h#L45) for empty program.
 invalid handle, stage, dialect, required or null-text/nonzero capacity.
 Other errors leave both outputs unchanged.
 
-No allocation, compiler, driver, GPU, texture sampling or rasterization. Plans containing tex return [FVM_UNSUPPORTED](../include/flashvm/flashvm.h#L48) with text and required unchanged.
+No allocation, compiler, driver, GPU, texture sampling or rasterization.
 Only the owner thread invokes this operation, synchronously. Text becomes
 owned solely by its caller and does not change if the program is replaced.
 Available in native C API v0.2690.
@@ -71,18 +71,17 @@ Source line links describe the current checkout, including in historical notes.
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
 | `FVM_ERROR` | enum constant | [include/flashvm/flashvm.h:45](../include/flashvm/flashvm.h#L45) |
-| `FVM_GRAPHICS_ESSL_100` | enum constant | [include/flashvm/graphics_program.h:142](../include/flashvm/graphics_program.h#L142) |
-| `FVM_GRAPHICS_GLSL_120` | enum constant | [include/flashvm/graphics_program.h:141](../include/flashvm/graphics_program.h#L141) |
-| `fvm_graphics_program_glsl` | function | [include/flashvm/graphics_program.h:157](../include/flashvm/graphics_program.h#L157) |
+| `FVM_GRAPHICS_ESSL_100` | enum constant | [include/flashvm/graphics_program.h:149](../include/flashvm/graphics_program.h#L149) |
+| `FVM_GRAPHICS_GLSL_120` | enum constant | [include/flashvm/graphics_program.h:148](../include/flashvm/graphics_program.h#L148) |
+| `fvm_graphics_program_glsl` | function | [include/flashvm/graphics_program.h:162](../include/flashvm/graphics_program.h#L162) |
 | `FVM_GRAPHICS_SHADER_FRAGMENT` | enum constant | [include/flashvm/graphics_program.h:26](../include/flashvm/graphics_program.h#L26) |
 | `FVM_GRAPHICS_SHADER_VERTEX` | enum constant | [include/flashvm/graphics_program.h:25](../include/flashvm/graphics_program.h#L25) |
-| `FVM_GraphicsDevice` | struct | [src/capi/graphics_device_internal.h:39](../src/capi/graphics_device_internal.h#L39) |
+| `FVM_GraphicsDevice` | struct | [src/capi/graphics_device_internal.h:53](../src/capi/graphics_device_internal.h#L53) |
 | `FVM_GraphicsHandle` | struct | [include/flashvm/graphics_device.h:23](../include/flashvm/graphics_device.h#L23) |
-| `FVM_GraphicsShaderDialect` | enum | [include/flashvm/graphics_program.h:139](../include/flashvm/graphics_program.h#L139) |
+| `FVM_GraphicsShaderDialect` | enum | [include/flashvm/graphics_program.h:146](../include/flashvm/graphics_program.h#L146) |
 | `FVM_GraphicsShaderStage` | enum | [include/flashvm/graphics_program.h:23](../include/flashvm/graphics_program.h#L23) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
 | `FVM_OUT_OF_MEMORY` | enum constant | [include/flashvm/flashvm.h:46](../include/flashvm/flashvm.h#L46) |
 | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |
-| `FVM_UNSUPPORTED` | enum constant | [include/flashvm/flashvm.h:48](../include/flashvm/flashvm.h#L48) |
 <!-- source-links:end -->

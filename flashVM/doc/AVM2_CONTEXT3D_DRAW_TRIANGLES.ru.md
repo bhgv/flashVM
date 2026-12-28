@@ -19,7 +19,7 @@ Program3D, нужные привязки и банки констант испо
 Callback учитывает существующий бюджет VM и остановку worker.
 Синхронно, атомарно при отказе, меняет только back; требуется явный present.
 Программный режим с необязательным [D24S8 и depth test](AVM2_CONTEXT3D_DEPTH.ru.md),
-без stencil test/actions, выборок текстур, GPU, композиции
+с [stencil](AVM2_CONTEXT3D_STENCIL.ru.md) и [tex](AVM2_CONTEXT3D_SET_TEXTURE_AT.ru.md); без GPU, вывода в текстуру, автоматического LOD, композиции
 Stage и подтверждённой попиксельной эквивалентности Adobe.
 
 [Состояния конвейера AS3](AVM2_CONTEXT3D_PIPELINE.ru.md).
@@ -33,5 +33,5 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `fvm_graphics_device_draw_triangles_counted` | function | [include/flashvm/graphics_draw.h:81](../include/flashvm/graphics_draw.h#L81) |
+| `fvm_graphics_device_draw_triangles_counted` | function | [include/flashvm/graphics_draw.h:84](../include/flashvm/graphics_draw.h#L84) |
 <!-- source-links:end -->

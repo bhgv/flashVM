@@ -25,6 +25,10 @@ Other provider, device, arithmetic, and allocation errors propagate.
 The entire color and optional D24S8 draw rolls back on failure, no partial triangle prefix is exposed.
 See [reference conventions and limits](GRAPHICS_DRAW.md).
 
+Texture bindings are checked before any nonempty draw; [tex](GRAPHICS_AGAL_TEXTURE.md) adds a conservative read cost to the work budget and a per-draw limit.
+
+Operations use the active reference texture face and its separate temporary D24S8 when a texture scope is selected; otherwise they use back. [Reference render target](GRAPHICS_RENDER_TARGET.md).
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 
@@ -34,9 +38,9 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `fvm_graphics_device_draw_triangles` | function | [include/flashvm/graphics_draw.h:70](../include/flashvm/graphics_draw.h#L70) |
+| `fvm_graphics_device_draw_triangles` | function | [include/flashvm/graphics_draw.h:71](../include/flashvm/graphics_draw.h#L71) |
 | `fvm_graphics_device_present` | function | [include/flashvm/graphics_device.h:139](../include/flashvm/graphics_device.h#L139) |
-| `FVM_GraphicsDevice` | struct | [src/capi/graphics_device_internal.h:39](../src/capi/graphics_device_internal.h#L39) |
+| `FVM_GraphicsDevice` | struct | [src/capi/graphics_device_internal.h:53](../src/capi/graphics_device_internal.h#L53) |
 | `FVM_GraphicsHandle` | struct | [include/flashvm/graphics_device.h:23](../include/flashvm/graphics_device.h#L23) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `FVM_NOT_FOUND` | enum constant | [include/flashvm/flashvm.h:49](../include/flashvm/flashvm.h#L49) |

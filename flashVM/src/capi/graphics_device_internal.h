@@ -6,7 +6,7 @@
 #define FLASHVM_GRAPHICS_DEVICE_INTERNAL_H
 #include "flashvm/graphics_device.h"
 #include "flashvm/graphics_buffer.h"
-#include "flashvm/graphics_texture.h"
+#include "flashvm/graphics_sampler.h"
 #include "flashvm/graphics_program.h"
 #include "flashvm/graphics_vertex.h"
 #include "flashvm/graphics_stencil.h" /* Includes reference draw / Содержит draw. */
@@ -34,6 +34,20 @@ typedef struct DeviceBuffer
 } DeviceBuffer;
 
 
+/* EN: Temporary reference framebuffer bound to one live texture face.
+ * RU: Временная эталонная поверхность одной живой грани текстуры. */
+typedef struct FvmTextureTarget
+{
+    FVM_GraphicsHandle texture; /* Weak token, zero when inactive / Слабый токен. */
+    unsigned int face; /* Base face / Базовая грань. */
+    FVM_GraphicsTextureLevel span; /* Immutable face layout / Разметка грани. */
+    unsigned char *depth; /* Owned temporary D24S8 / Собственная временная D24S8. */
+    size_t depth_bytes; /* Included in used_bytes / Входит в used_bytes. */
+    FVM_GraphicsPipelineState pipeline; /* Isolated scope / Отдельная область. */
+    FVM_GraphicsStencilState stencil; /* Isolated scope / Отдельная область. */
+} FvmTextureTarget;
+
+
 /* EN: Owner-thread device; callback state and table survive until destruction.
  * RU: Устройство потока владельца; state и таблица живут до удаления. */
 struct FVM_GraphicsDevice
@@ -50,13 +64,14 @@ struct FVM_GraphicsDevice
     FVM_GraphicsPipelineBackend pipeline; /* Optional copied extension / Доп. таблица. */
     FVM_GraphicsStencilState stencil_state; /* Reference S8 / Эталон S8. */
     FVM_GraphicsPipelineState pipeline_state; /* Last accepted state / Последнее состояние. */
+    unsigned long texture_bindings[FVM_GRAPHICS_TEXTURE_SLOTS]; /* Weak fs tokens / Слабые fs. */
     unsigned long bound_program; /* Live token or zero / Токен или ноль. */
     float vertex_constants[FVM_GRAPHICS_AGAL_CONSTANTS][4]; /* vc bank / Банк vc. */
     float fragment_constants[FVM_GRAPHICS_AGAL_FRAGMENT_CONSTANTS][4]; /* fc bank / Банк fc. */
     FVM_GraphicsReferenceDrawBackend draw; /* Optional surface copy / Копия поверхности. */
     FVM_GraphicsGeometryBackend geometry; /* Optional read extension / Расширение чтения. */
     FVM_GraphicsVertexBinding vertex_bindings[FVM_GRAPHICS_AGAL_ATTRIBUTES]; /* Weak slots / Слабые слоты. */
-    FVM_GraphicsHandle texture_bindings[FVM_GRAPHICS_AGAL_SAMPLERS]; /* Weak fs slots / Слабые fs. */
+    FvmTextureTarget target; /* Optional reference texture scope / Область текстуры. */
     int pipeline_valid;          /* Accepted after current configuration / Принято. */
 };
 
@@ -93,8 +108,15 @@ void fvm_graphics_device_publish_storage(FVM_GraphicsDevice *device,
 void fvm_graphics_device_release_storage(FVM_GraphicsDevice *device, DeviceBuffer *entry);
 
 
+/* EN: Validate all static fragment texture bindings of the selected program.
+ * RU: Проверить все статические текстурные привязки выбранной программы. */
+FVM_Result fvm_graphics_program_preflight_textures(FVM_GraphicsDevice *device,
+    FVM_GraphicsHandle program, unsigned int *reads_per_fragment);
+
+
 /* EN: Check whether device has an active surface.
  * RU: Проверить наличие активной поверхности устройства. */
 FVM_Result fvm_graphics_device_ready_surface(const FVM_GraphicsDevice *device);
+
 
 #endif

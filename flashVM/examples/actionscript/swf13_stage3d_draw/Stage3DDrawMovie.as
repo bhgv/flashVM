@@ -4,10 +4,9 @@
 package
 {
     import flash.display.MovieClip;
-    import flash.display.BitmapData;
-    import flash.display3D.textures.Texture;
-    import flash.display3D.textures.CubeTexture;
-    import flash.display3D.Context3DTextureFormat;
+    import flash.display.BitmapData; // CPU texture source / Источник текстуры.
+    import flash.display3D.textures.Texture; // Managed texture / Управляемая текстура.
+    import flash.display3D.Context3DTextureFormat; // RGBA admission / Допуск RGBA.
     import flash.display.Stage3D;
     import flash.display3D.Context3D;
     import flash.display3D.Context3DRenderMode;
@@ -41,8 +40,8 @@ package
             plane.requestContext3D(Context3DRenderMode.SOFTWARE);
             plane.requestContext3D();
             plane.requestContext3D();
-            plane.requestContext3D();
-            plane.requestContext3D();
+            plane.requestContext3D(); // Texture test / Тест текстуры.
+            plane.requestContext3D(); // GC boundary / Граница GC.
             trace("pending", plane.context3D == null);
         }
 
@@ -108,81 +107,47 @@ package
             ctx.setProgramConstantsFromVector(Context3DProgramType.FRAGMENT, 0, c, 1);
         }
 
-        // EN: Select a texture shader and keep only Context3D roots.
-        // RU: Выбрать текстурный шейдер, оставить только корни Context3D.
-        private function setupTexture(ctx:Context3D, cube:Boolean = false):void
+        // EN: Encode tex oc,fc0,fs7 <2d,nearest,clamp,mipnone>.
+        // RU: Кодировать tex oc,fc0,fs7 с точным полем сэмплера.
+        private function textureShader():ByteArray
         {
-            var vertex:ByteArray = agal(0);
-            // mov v0.xy/xyz, vc0 / UV или направление.
-            vertex.writeUnsignedInt(0);
-            vertex.writeShort(0);
-            vertex.writeByte(cube ? 7 : 3);
-            vertex.writeByte(4);
-            vertex.writeShort(0);
-            vertex.writeByte(0);
-            vertex.writeByte(228);
-            vertex.writeByte(1);
-            vertex.writeByte(0);
-            vertex.writeShort(0);
-            vertex.writeUnsignedInt(0);
-            vertex.writeUnsignedInt(0);
-            var fragment:ByteArray = agal(1);
-            fragment.position = 7;
-            fragment.writeUnsignedInt(40); // tex / Выборка.
-            fragment.position = 18;
-            fragment.writeByte(228);
-            fragment.writeByte(4); // v0 / Межстадийный UV.
-            fragment.position = 23;
-            fragment.writeShort(7); // fs7 / Слот.
-            fragment.writeShort(0); // No bias / Без bias.
-            fragment.writeUnsignedInt(cube ? 0x1005 : 5); // cube/2d, clamp, nearest, nomip.
-            var program:Program3D = ctx.createProgram();
-            program.upload(vertex, fragment);
-            ctx.setProgram(program);
-            var uv:Vector.<Number> = new Vector.<Number>();
-            uv.push(cube ? 0.5 : 0.25, cube ? 0.5 : 0.25, cube ? -1 : 0, 0);
-            ctx.setProgramConstantsFromVector(Context3DProgramType.VERTEX, 0, uv, 1);
-            var image:BitmapData = new BitmapData(2, 2, true,
-                cube ? 0xffe0551a : 0xff174367);
-            if (cube)
-            {
-                var cubeTexture:CubeTexture = ctx.createCubeTexture(2, Context3DTextureFormat.BGRA, false);
-                cubeTexture.uploadFromBitmapData(image, 5);
-                ctx.setTextureAt(7, cubeTexture);
-            }
-            else
-            {
-                var texture:Texture = ctx.createTexture(2, 2, Context3DTextureFormat.BGRA, false);
-                texture.uploadFromBitmapData(image);
-                ctx.setTextureAt(7, texture);
-                ctx.setTextureAt(6, texture);
-                ctx.setTextureAt(6, null);
-            }
-            image.dispose();
+            var bytes:ByteArray = new ByteArray(); // Temporary wire recipe / Рецепт.
+            bytes.endian = Endian.LITTLE_ENDIAN; // AGAL integer order / Порядок.
+            bytes.writeByte(0xa0); // Version tag / Маркер.
+            bytes.writeUnsignedInt(1); // AGAL1 / Версия.
+            bytes.writeByte(0xa1); // Stage tag / Маркер стадии.
+            bytes.writeByte(1); // Fragment / Фрагмент.
+            bytes.writeUnsignedInt(40); // tex opcode / Код tex.
+            bytes.writeShort(0); // oc0 / Назначение.
+            bytes.writeByte(15); // Write RGBA / Маска.
+            bytes.writeByte(3); // Output bank / Банк.
+            bytes.writeShort(0); // fc0 / Координаты.
+            bytes.writeByte(0); // Direct offset / Смещение.
+            bytes.writeByte(228); // xyzw swizzle / Селекторы.
+            bytes.writeByte(1); // Constant bank / Константы.
+            bytes.writeByte(0); // Reserved / Резерв.
+            bytes.writeShort(0); // Direct index / Прямой индекс.
+            bytes.writeShort(7); // fs7 slot / Слот.
+            bytes.writeByte(0); // LOD bias / Смещение LOD.
+            bytes.writeByte(0); // Reserved / Резерв.
+            bytes.writeUnsignedInt(5); // Type 5, remaining flags zero / fs, флаги ноль.
+            return bytes; // No retained source / Источник не удерживается.
         }
 
-        // EN: Exercise texture surviving collection, unbind and explicit dispose.
-        // RU: Проверить текстуру после GC, отвязку и явное удаление.
-        private function drawTexture(ctx:Context3D):void
+        // EN: Only Context3D retains the live selected texture and program.
+        // RU: Только Context3D удерживает живую текстуру и программу.
+        private function setupTexture(ctx:Context3D):void
         {
-            var rejects:int = 0;
-            ctx.configureBackBuffer(2, 2, 0, false);
-            ctx.clear(0, 0, 1, 1);
-            ctx.setBlendFactors(Context3DBlendFactor.ONE, Context3DBlendFactor.ZERO);
-            ctx.setColorMask(true, true, true, true);
-            ctx.drawTriangles(indices, 0, 1);
-            ctx.setTextureAt(7, null);
-            try { ctx.drawTriangles(indices, 0, 1); }
-            catch (error:Error) { rejects++; }
-            var texture:Texture = ctx.createTexture(2, 2, Context3DTextureFormat.BGRA, false);
-            ctx.setTextureAt(7, texture);
-            texture.dispose();
-            try { ctx.drawTriangles(indices, 0, 1); }
-            catch (error:Error) { rejects++; }
-            try { ctx.setTextureAt(7, texture); }
-            catch (error:ArgumentError) { rejects++; }
-            ctx.present();
-            trace("texture", rejects);
+            setup(ctx); // Same clip triangle / Тот же треугольник.
+            var program:Program3D = ctx.createProgram(); // Owner resource / Ресурс.
+            program.upload(agal(0), textureShader()); // Validated pair / Пара.
+            ctx.setProgram(program); // Strong managed edge / Сильная связь.
+            var tex:Texture = ctx.createTexture(1, 1, Context3DTextureFormat.BGRA, false); // One texel / Тексель.
+            var image:BitmapData = new BitmapData(1, 1, true, 0xff174567); // Exact color / Цвет.
+            tex.uploadFromBitmapData(image); // Snapshot / Копия.
+            image.dispose(); // Texture independent of source / Независимое хранение.
+            ctx.setTextureAt(7, tex); // Strong fs edge / Сильная связь fs.
+            color(ctx, 0, 0); // UV = 0,0 / Координаты.
         }
 
         private function ready(event:Event):void
@@ -275,19 +240,30 @@ package
                 trace("depth", rejects, Context3DClearMask.DEPTH == 2,
                       Context3DCompareMode.GREATER_EQUAL == "greaterEqual",
                       Context3DStencilAction.DECREMENT_WRAP == "decrementWrap"); // Constant / Константа.
-                setupTexture(ctx);
             }
             else if (calls == 4)
             {
-                drawTexture(ctx);
-                setupTexture(ctx, true);
+                setupTexture(ctx); // No local texture reference survives / Без локальной ссылки.
+                var dead:Texture = ctx.createTexture(1, 1, Context3DTextureFormat.BGRA, false); // Independent / Отдельная.
+                dead.dispose(); // Invalid token / Просроченный токен.
+                try { ctx.setTextureAt(7, dead); } // Must preserve prior binding / Сохранить привязку.
+                catch (error:ArgumentError) { rejects++; }
+                try { ctx.setTextureAt(8, null); } // Reject out of bounds / Вне диапазона.
+                catch (error:RangeError) { rejects++; }
+                ctx.clear(0, 0, 1, 1); // Background / Фон.
+                ctx.drawTriangles(indices, 0, 1); // Sample fs7 / Выборка.
+                ctx.present(); // Publish pixels / Опубликовать.
+                trace("tex", rejects); // Native runner checks color / Проверка цвета.
             }
             else
             {
-                ctx.clear(0, 0, 1, 1);
-                ctx.drawTriangles(indices, 0, 1);
-                ctx.present();
-                trace("cube");
+                ctx.clear(0, 0, 1, 1); // GC ran between events / Между событиями GC.
+                ctx.drawTriangles(indices, 0, 1); // Texture survives solely through slot / Только слот.
+                ctx.setTextureAt(7, null); // Release slot / Снять привязку.
+                try { ctx.drawTriangles(indices, 0, 1); } // Reject missing texture / Нет текстуры.
+                catch (error:Error) { rejects++; }
+                ctx.present(); // Earlier successful pixels must survive / Сохранить результат.
+                trace("tex-gc", rejects); // Expected one error / Одна ошибка.
             }
         }
     }

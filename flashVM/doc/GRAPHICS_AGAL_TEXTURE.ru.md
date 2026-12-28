@@ -1,0 +1,38 @@
+# Текстурные инструкции AGAL1 и слоты fs (R15/R16)
+
+[English](GRAPHICS_AGAL_TEXTURE.md) · [План AGAL](GRAPHICS_PROGRAM.ru.md) · [Сэмплер](GRAPHICS_SAMPLER.ru.md) · [AS3](AVM2_CONTEXT3D_SET_TEXTURE_AT.ru.md)
+
+Общий C-декодер допускает фрагментную команду `tex destination,coordinate,fsN` в том же неизменном плане AGAL1. Проверяет отдельный 64-битный операнд little endian: номер слота 16 бит (0–7), знаковый bias 8 бит в восьмых LOD, резервный байт ноль, тип 5 и резервные биты, формат, размерность, специальные флаги, wrap, mip, filter. Допущены RGBA8 (формат 0), 2D (размерность 0) или cube (1), специальные флаги ноль, clamp/repeat (куб только clamp), nearest/linear, mip none/nearest/linear. Другие размерности, сжатые/float/video форматы, специальные флаги, анизотропия, разный wrap по осям и вершинный tex не поддерживаются. Разные состояния одного слота отклоняются; bias отдельных команд может различаться. Разметка соответствует [руководству AGAL](https://help.adobe.com/en_US/as3/dev/as3_devguide.pdf) (Sampler field format) и [сдвигам полей ассемблера Adobe](https://github.com/Gamua/Starling-Framework/blob/master/starling/src/com/adobe/utils/AGALMiniAssembler.as). Некорректный формат или связывание varying сохраняет прежнюю пару.
+
+Источник координат — xy для 2D, xyz для куба после swizzle независимо от маски назначения; результат RGBA в [0,1]. Проверяются только используемые компоненты, неинициализированные временные или отсутствующие varying отклоняются. CPU использует общий сэмплер с явным LOD **ноль плюс знаковый bias** (ограничение доступными уровнями); неявных экранных производных пока нет. Без mip — всегда уровень ноль. Это действует и в индексном рисовании с перспективной интерполяцией. Не заявляется совпадение mip и швов с Adobe GPU.
+
+Устройство хранит восемь слабых токенов текстур независимо от программы и констант, изначально пустых. Привязка живой своей 2D/cube либо нулевой токен для снятия; неверная привязка ничего не меняет. Перенастройка и загрузка программы сохраняют слоты; удаление/потеря очищают. До вычисления и непустого рисования все используемые слоты проверяются на размерность и поддержку чтения, даже если последующий discard не использует отсчёт. Пустой слот даёт [FVM_NOT_FOUND](../include/flashvm/flashvm.h#L49), неверная размерность [FVM_INVALID_ARGUMENT](../include/flashvm/flashvm.h#L47), нет чтения [FVM_UNSUPPORTED](../include/flashvm/flashvm.h#L48). Ошибка чтения, арифметики или бюджета сохраняет выход и не публикует весь пакет. Нет нового ABI провайдера, выделения на отсчёт или GPU-объектов.
+
+Рисование вычисляет верхнюю оценку чтений на фрагмент (1 или 4 текселя, удвоение при linear mip для каждой команды). Перед исполнением покрытого фрагмента, дошедшего до шейдера, эта оценка взимается через callback бюджета; действует общий предел 16 777 216 чтений по 4 байта на вызов. При отказе весь пакет откатывается. Учёт без текстур прежний.
+
+GLSL 1.20 и ESSL 1.00 выдают sampler2D/samplerCube uniform fvm_fsN, вызовы texture2D/textureCube; при включённых mip ненулевой bias выдаётся точной дробью. Будущий backend должен установить wrap, filter, mip, начало координат/разметку по неизменным метаданным. GLSL использует производные драйвера, в отличие от текущего CPU LOD. Текст независимо компилируется и исполняется программной Mesa; FlashVM пока не отправляет его автоматически GPU.
+
+## Справка C
+
+- [fvm_graphics_texture_bind](FVM_GRAPHICS_TEXTURE_BIND.ru.md)
+- [fvm_graphics_texture_get_bound](FVM_GRAPHICS_TEXTURE_GET_BOUND.ru.md)
+- [fvm_graphics_program_sampler](FVM_GRAPHICS_PROGRAM_SAMPLER.ru.md)
+
+[Нативные тесты](../tests/graphics_agal_texture_fixture.inc), [индексный квадрат](../tests/graphics_textured_draw_fixture.inc), [пример AS3](../examples/actionscript/swf13_stage3d_draw/README.ru.md). Вывод в текстуру, автоматический LOD, сжатый ATF, переопределение состояния сэмплера, MSAA, интеграция GPU и историческое сравнение открыты.
+
+<!-- source-links:start -->
+## Исходники / Source declarations
+
+Ссылки ведут к объявлениям/определениям в текущем дереве исходников;
+номера строк обновляются скриптом `scripts/link_documentation_sources.py`.
+Source line links describe the current checkout, including in historical notes.
+
+| Символ / Symbol | Вид / Kind | Исходник / Source |
+| --- | --- | --- |
+| `fvm_graphics_program_sampler` | function | [include/flashvm/graphics_program.h:139](../include/flashvm/graphics_program.h#L139) |
+| `fvm_graphics_texture_bind` | function | [include/flashvm/graphics_sampler.h:107](../include/flashvm/graphics_sampler.h#L107) |
+| `fvm_graphics_texture_get_bound` | function | [include/flashvm/graphics_sampler.h:113](../include/flashvm/graphics_sampler.h#L113) |
+| `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
+| `FVM_NOT_FOUND` | enum constant | [include/flashvm/flashvm.h:49](../include/flashvm/flashvm.h#L49) |
+| `FVM_UNSUPPORTED` | enum constant | [include/flashvm/flashvm.h:48](../include/flashvm/flashvm.h#L48) |
+<!-- source-links:end -->

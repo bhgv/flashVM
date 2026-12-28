@@ -1,8 +1,8 @@
 /* Copyright (c) 2026 bhgv
  * [GC:] EN: Managed Texture and CubeTexture staging over the shared GraphicsDevice.
- * All storage uses its owner lease; managed fs roots remain outside the provider.
+ * All storage uses its owner lease; no GPU sampling or managed pointers in the provider.
  * RU: Управляемые Texture и CubeTexture поверх общего GraphicsDevice.
- * Хранилище принадлежит устройству; управляемые fs-ссылки вне провайдера.
+ * Хранилище принадлежит устройству; без GPU-сэмплинга и управляемых указателей в провайдере.
  */
 #include "stage3d_private.hpp"
 #include "abc_ids.h"
@@ -10,9 +10,9 @@
 #include "core_members.hpp"
 #include "host_bindings.hpp"
 #include "loader_state.hpp"
-#include "../standard/movieclip_storage.hpp"
-#include "../gc/common/weak_object.hpp"
 #include "../core/object_root_scope.hpp"
+#include "../gc/common/weak_object.hpp"
+#include "../standard/movieclip_storage.hpp"
 #include "../standard/bitmap_state.hpp"
 #include "flashvm/graphics_texture.h"
 #include <new>
@@ -32,7 +32,7 @@ struct TextureResource
     FVM_WeakObjectRef context; /* [GC:] Explicit-dispose observer / Наблюдатель dispose. */
 
 
-    /* [GC:] EN: Observe the rooted creator; token installed after allocation.
+    /* [GC:] EN: Observe a rooted creator; token installed after allocation.
      * RU: Наблюдать удерживаемого создателя; токен устанавливается после выделения. */
     explicit TextureResource(FVM_Object &owner) : lease(0), handle(), context(owner)
     {
@@ -256,13 +256,12 @@ FVM_Result upload(FVM_Object &handle, bool cube, bool bytes,
         upload_bitmap(context, *texture, values[0], face, mip, level, work);
 }
 
-/* [GC:] EN: Bind a rooted TextureBase argument or null in an exact live
- * Context3D. Coercion can run guest code, so resolve the lease afterwards.
- * Native edit must succeed before the corresponding strong GC root changes.
- * RU: Привязать удерживаемый TextureBase или null в живом Context3D.
- * Приведение может вызвать гостевой код; получить lease после него.
- * Сильная GC-ссылка меняется лишь после успеха нативной операции. */
-FVM_Result select_texture(FVM_Object &handle, fvm_detail::vector<FVM_Value> &values)
+
+/* [GC:] EN: Coerce slot before resolving live owner and texture. Only a
+ * successful native bind publishes a strong GC edge; null unbinds.
+ * RU: Привести слот до разрешения живого владельца и текстуры. Сильная
+ * GC-связь публикуется только при успехе нативной привязки; null снимает. */
+FVM_Result bind(FVM_Object &handle, fvm_detail::vector<FVM_Value> &values)
 {
     FVM_Context *context = handle.owner;
     FVM_Result result = coerce(context, values[0], IntType);
@@ -275,7 +274,7 @@ FVM_Result select_texture(FVM_Object &handle, fvm_detail::vector<FVM_Value> &val
     {
         return context3d_result(context, FVM_NOT_FOUND);
     }
-    if (values[0].number < 0 || values[0].number >= FVM_GRAPHICS_AGAL_SAMPLERS)
+    if (values[0].number < 0 || values[0].number >= FVM_GRAPHICS_TEXTURE_SLOTS)
     {
         return range_error(context);
     }
@@ -309,12 +308,10 @@ FVM_Result select_texture(FVM_Object &handle, fvm_detail::vector<FVM_Value> &val
 }
 
 
-/* [GC:] EN: Clear only roots selecting this exact wrapper, then retire its
- * native token. The weak owner is rooted for detachment; release_texture()
- * used by collector finalization never traverses managed objects.
- * RU: Очистить только ссылки на эту обёртку и погасить токен.
- * Слабый владелец удерживается при отсоединении; release_texture()
- * при финализации GC не обходит управляемые объекты. */
+/* [GC:] EN: Clear only slots holding this wrapper. The weak owner is rooted
+ * while detaching, but finalizer release never visits the managed heap.
+ * RU: Очистить только слоты этой обёртки. Слабый владелец удерживается при
+ * отсоединении; финализатор не обращается к управляемой куче. */
 void dispose_texture(FVM_Object &handle)
 {
     TextureResource *texture = static_cast<TextureResource *>(handle.resource);
@@ -326,7 +323,7 @@ void dispose_texture(FVM_Object &handle)
     if (owner)
     {
         FVM_ObjectRootScope root(handle.owner, owner);
-        for (unsigned int slot = 0; slot < FVM_GRAPHICS_AGAL_SAMPLERS; ++slot)
+        for (unsigned int slot = 0; slot < FVM_GRAPHICS_TEXTURE_SLOTS; ++slot)
         {
             if (load_object(owner, ContextTextureFirst + slot) == &handle)
             {
@@ -338,7 +335,6 @@ void dispose_texture(FVM_Object &handle)
     handle.resource = 0;
     handle.release_resource = 0;
 }
-
 }
 
 
@@ -414,7 +410,7 @@ FVM_Result call_stage3d_texture(FVM_Object &handle, GlobalNative id, const FVM_V
     {
         if (core_name(name, "setTextureAt"))
         {
-            return select_texture(handle, values);
+            return bind(handle, values);
         }
         return create(handle, core_name(name, "createCubeTexture"), values, out, work);
     }

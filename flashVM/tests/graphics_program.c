@@ -430,9 +430,12 @@ static int vertex_invocation(void)
 }
 
 
+#include "graphics_agal_texture_fixture.inc"
+
+
 /* EN: Nonzero process exit on any failed regression.
  * RU: Ненулевой код выхода при ошибке регрессии. */
 int main(void)
 {
-    return run() && bindings() && vertex_invocation() ? EXIT_SUCCESS : EXIT_FAILURE;
+    return run() && bindings() && vertex_invocation() && textures() ? EXIT_SUCCESS : EXIT_FAILURE;
 }

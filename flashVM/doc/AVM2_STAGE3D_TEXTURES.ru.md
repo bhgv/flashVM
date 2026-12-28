@@ -39,8 +39,7 @@ mip-цепочки проверяется [fvm_graphics_texture_layout](FVM_GRAP
 | `TextureBase.dispose():void` | Немедленно освобождает хранилище; повторный вызов, в том числе после удаления контекста, безопасен. Недостижимые обёртки удаляет GC. |
 
 Уровень mip по умолчанию — 0. Номера граней 0..5 соответствуют обычному
-порядку +X, −X, +Y, −Y, +Z, −Z; ориентация выборки ещё не реализована и
-не проверена. В ByteArray четыре байта на пиксель B,G,R,A, строки плотные.
+порядку +X, −X, +Y, −Y, +Z, −Z; [ориентация эталонной выборки](GRAPHICS_SAMPLER.ru.md) реализована и проверена. В ByteArray четыре байта на пиксель B,G,R,A, строки плотные.
 Адаптер меняет R и B для нативного RGBA8 без преобразования alpha. Endian
 и position не влияют на операцию и не изменяются. BitmapData используется
 в изменяемом состоянии, а не как снимок вывода при lock. Объект-источник
@@ -54,8 +53,7 @@ BitmapData, неподдерживаемый формат или цель выв
 явно остановить операцию VM. `COMPRESSED` — известная историческая
 константа, а не реализованный кодек. Нет ATF, true для render-to-texture,
 параметра потоковых уровней, неявного изменения размера, гарантии
-совместимости premultiplied-alpha, cube/LOD-сэмплера и физического GPU.
-[Context3D.setTextureAt](AVM2_CONTEXT3D_SET_TEXTURE_AT.ru.md) связывает живые текстуры со слотами; базовая 2D tex использует эталонный сэмплер.
+совместимости premultiplied-alpha и физического GPU. [setTextureAt и AGAL tex](AVM2_CONTEXT3D_SET_TEXTURE_AT.ru.md) выполняют выборку RGBA8 на CPU.
 
 ## Пример
 
@@ -89,5 +87,5 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `fvm_graphics_texture_layout` | function | [include/flashvm/graphics_texture.h:118](../include/flashvm/graphics_texture.h#L118) |
+| `fvm_graphics_texture_layout` | function | [include/flashvm/graphics_texture.h:97](../include/flashvm/graphics_texture.h#L97) |
 <!-- source-links:end -->

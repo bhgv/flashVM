@@ -1,5 +1,7 @@
 [Глобальная справка всех компонентов](docs/GLOBAL_HELP.ru.md)
 
+[R16: эталонное рисование в текстуру](flashVM/doc/GRAPHICS_RENDER_TARGET.ru.md).
+
 [ModelIO: чтение и запись индексированных OBJ](common/modelio/doc/OBJ.ru.md).
 
 [R16: эталонная глубина D24S8](flashVM/doc/GRAPHICS_DEPTH.ru.md).

@@ -4,6 +4,7 @@
  */
 #include "graphics_draw_private.h"
 #include "graphics_stencil_private.h"
+#include "graphics_target_private.h"
 #include <stdlib.h>
 #include <string.h>
 
@@ -48,6 +49,8 @@ FVM_API FVM_Result fvm_graphics_device_draw_triangles_counted(FVM_GraphicsDevice
     size_t i;
     size_t bytes;
     size_t depth_bytes;
+    unsigned char *attachment;
+    unsigned int height;
     int use_depth;
     FVM_Result result = fvm_graphics_device_ready_surface(device);
     if (result != FVM_OK)
@@ -74,27 +77,41 @@ FVM_API FVM_Result fvm_graphics_device_draw_triangles_counted(FVM_GraphicsDevice
     {
         return result;
     }
+    result = fvm_graphics_program_preflight_textures(device, program, &target.texture_reads_per_fragment);
+    if (result != FVM_OK)
+    {
+        return result;
+    }
     target.device = device;
     target.work = work;
     target.work_state = work_state;
-    target.width = device->info.width;
+    fvm_graphics_target_size(device, &target.width, &height);
     target.samples_left = FVM_GRAPHICS_DRAW_MAX_SAMPLES;
-    if (device->pipeline_valid)
+    target.texture_reads_left = FVM_GRAPHICS_DRAW_MAX_TEXEL_READS;
+    if (device->target.texture.token)
+    {
+        target.state = device->target.pipeline;
+    }
+    else if (device->pipeline_valid)
     {
         target.state = device->pipeline_state;
     }
     else
     {
-        result = fvm_graphics_pipeline_init(&target.state, device->info.width, device->info.height);
+        result = fvm_graphics_pipeline_init(&target.state, target.width, height);
         if (result != FVM_OK)
         {
             return result;
         }
     }
-    target.stencil = device->stencil_state;
+    target.stencil = *fvm_graphics_target_stencil(device);
     use_depth = target.state.depth_test || target.state.depth_write ||
         fvm_draw_stencil_active(&target.stencil.front) || fvm_draw_stencil_active(&target.stencil.back);
-    depth_bytes = use_depth ? (size_t)device->depth_bytes : 0U;
+    attachment = fvm_graphics_target_depth(device, &depth_bytes);
+    if (!use_depth)
+    {
+        depth_bytes = 0U;
+    }
     if (use_depth && !depth_bytes)
     {
         return FVM_UNSUPPORTED;
@@ -106,7 +123,7 @@ FVM_API FVM_Result fvm_graphics_device_draw_triangles_counted(FVM_GraphicsDevice
      * RU: Scratch ограничен размерами back color и D24S8.
      * Только последняя замена меняет провайдер; предыдущие ошибки
      * отбрасывают всю рабочую картинку, не только последний треугольник. */
-    bytes = (size_t)(device->surface_bytes / 2UL);
+    bytes = (size_t)target.width * height * 4U;
     if (work)
     {
         /* EN: Account for both surface copies before allocation.
@@ -132,9 +149,9 @@ FVM_API FVM_Result fvm_graphics_device_draw_triangles_counted(FVM_GraphicsDevice
             free(target.pixels);
             return FVM_OUT_OF_MEMORY;
         }
-        memcpy(target.depth, device->reference_depth, depth_bytes);
+        memcpy(target.depth, attachment, depth_bytes);
     }
-    result = device->draw.read_back(device->state, target.pixels, bytes);
+    result = fvm_graphics_target_read(device, target.pixels, bytes);
     for (i = 0; result == FVM_OK && i < count; ++i)
     {
         result = work ? work(work_state, 1U) : FVM_OK;
@@ -145,12 +162,12 @@ FVM_API FVM_Result fvm_graphics_device_draw_triangles_counted(FVM_GraphicsDevice
     }
     if (result == FVM_OK)
     {
-        result = device->draw.replace_back(device->state, target.pixels, bytes);
+        result = fvm_graphics_target_replace(device, target.pixels, bytes);
         /* EN: Publish color first; the common depth copy cannot fail.
          * RU: Сначала опубликовать цвет; копия общей глубины безошибочна. */
         if (result == FVM_OK && depth_bytes)
         {
-            memcpy(device->reference_depth, target.depth, depth_bytes);
+            memcpy(attachment, target.depth, depth_bytes);
         }
     }
     free(target.depth);

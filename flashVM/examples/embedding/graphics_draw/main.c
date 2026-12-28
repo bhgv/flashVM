@@ -1,7 +1,8 @@
 /* Copyright (c) 2026 bhgv
- * EN: Draw one original triangle through the common native AGAL color path.
- * RU: Нарисовать собственный треугольник через общий нативный цветовой AGAL.
+ * EN: Draw an indexed triangle, then sample a texture through AGAL tex.
+ * RU: Нарисовать индексный треугольник, затем текстуру через AGAL tex.
  */
+#include "flashvm/graphics_target.h" /* Offscreen texture scope / Область текстуры. */
 #include "flashvm/graphics_draw.h" /* Indexed draw and device / Рисование и устройство. */
 #include <stdio.h>                 /* Print pixels / Печать пикселей. */
 #include <string.h>                /* Generate wire records / Генерация записей. */
@@ -47,6 +48,10 @@ int main(void)
     FVM_GraphicsHandle vb; /* Typed vertex token / Токен вершин. */
     FVM_GraphicsHandle ib; /* Typed index token / Токен индексов. */
     FVM_GraphicsHandle program; /* Program token / Токен программы. */
+    FVM_GraphicsHandle offscreen; /* Output texture / Целевая текстура. */
+    FVM_GraphicsHandle texture; /* Device-owned RGBA8 token / Токен RGBA8. */
+    const unsigned char texel[] = {23,69,103,255}; /* Packed texture / Тексель. */
+    const unsigned char textured_expected[] = {23,69,103,255,0,0,0,0,0,0,0,0,0,0,0,0}; /* Oracle / Эталон. */
     unsigned char vertex[MOV_WIRE_BYTES]; /* Generated vertex stage / Стадия вершин. */
     unsigned char fragment[MOV_WIRE_BYTES]; /* Generated fragment stage / Стадия фрагментов. */
     unsigned char pixels[16]; /* Four packed RGBA8 pixels / Четыре пикселя. */
@@ -78,7 +83,55 @@ int main(void)
         printf("triangle RGBA: %u %u %u %u\n", (unsigned int)pixels[0],
             (unsigned int)pixels[1], (unsigned int)pixels[2], (unsigned int)pixels[3]); /* Pixel / Пиксель. */
     }
-    else
+    if (ok) /* Reuse the same geometry, program handle and surfaces / Повторно использовать ресурсы. */
+    {
+        /* EN: Convert mov oc,fc0 into tex oc,fc0,fs0. fc0.xy is the
+         * finite UV; 1x1 clamps to the only texel. All other flags zero.
+         * RU: Преобразовать mov oc,fc0 в tex oc,fc0,fs0. fc0.xy —
+         * конечный UV, 1x1 прижимается к единственному текселю. Остальные флаги ноль. */
+        fragment[7] = 40; /* tex opcode / Код tex. */
+        fragment[27] = 5; /* Second source fs register type / Тип fs. */
+        ok = fvm_graphics_texture_create(device, 1, 1, FVM_GRAPHICS_TEXTURE_2D, 1, &texture) == FVM_OK && /* Allocate / Создать. */
+            fvm_graphics_texture_upload(device, texture, 0, 0, texel, sizeof(texel)) == FVM_OK && /* Snapshot / Копия. */
+            fvm_graphics_texture_bind(device, 0, texture) == FVM_OK && /* Select fs0 / Привязка. */
+            fvm_graphics_program_upload(device, program, vertex, sizeof(vertex), fragment, sizeof(fragment)) == FVM_OK && /* Replace / Заменить. */
+            fvm_graphics_device_clear(device, clear) == FVM_OK && /* Clear prior color / Очистить. */
+            fvm_graphics_device_draw_triangles(device, ib, 0, 1) == FVM_OK && /* Sample during draw / Выборка. */
+            fvm_graphics_device_present(device) == FVM_OK && /* Publish / Показать. */
+            fvm_graphics_device_readback(device, pixels, sizeof(pixels)) == FVM_OK && /* Read / Читать. */
+            memcmp(pixels, textured_expected, sizeof(textured_expected)) == 0; /* Exact expected result / Эталон. */
+        if (ok) /* Confirm the second visible pixel / Проверить второй результат. */
+        {
+            printf("textured triangle RGBA: %u %u %u %u\n", (unsigned int)pixels[0],
+                (unsigned int)pixels[1], (unsigned int)pixels[2], (unsigned int)pixels[3]); /* Pixel / Пиксель. */
+        }
+    }
+    if (ok)
+    {
+        /* EN: Render with the same textured shader into independent storage;
+         * sample it on the next pass instead of copying a screenshot.
+         * RU: Рисовать тем же текстурным шейдером в отдельное хранилище;
+         * использовать его в следующем проходе, не копируя экран. */
+        const float uv[] = {0.25f,0.25f,0,1}; /* Top-left texel / Верхний левый тексель. */
+        ok = fvm_graphics_texture_create(device, 2, 2, FVM_GRAPHICS_TEXTURE_2D, 1, &offscreen) == FVM_OK &&
+            fvm_graphics_device_set_render_texture(device, offscreen, 0, 0) == FVM_OK &&
+            fvm_graphics_device_clear(device, clear) == FVM_OK &&
+            fvm_graphics_device_draw_triangles(device, ib, 0, 1) == FVM_OK &&
+            fvm_graphics_device_set_render_back(device) == FVM_OK &&
+            fvm_graphics_texture_bind(device, 0, offscreen) == FVM_OK &&
+            fvm_graphics_program_set_constants(device, FVM_GRAPHICS_SHADER_FRAGMENT, 0, 1, uv, 4) == FVM_OK &&
+            fvm_graphics_device_clear(device, clear) == FVM_OK &&
+            fvm_graphics_device_draw_triangles(device, ib, 0, 1) == FVM_OK &&
+            fvm_graphics_device_present(device) == FVM_OK &&
+            fvm_graphics_device_readback(device, pixels, sizeof(pixels)) == FVM_OK &&
+            memcmp(pixels, textured_expected, sizeof(textured_expected)) == 0;
+        if (ok)
+        {
+            printf("offscreen two-pass RGBA: %u %u %u %u\n", (unsigned int)pixels[0],
+                (unsigned int)pixels[1], (unsigned int)pixels[2], (unsigned int)pixels[3]);
+        }
+    }
+    if (!ok) /* Unified failure / Общий отказ. */
     {
         fputs("Reference draw failed.\n", stderr); /* Error path / Ошибка. */
     }

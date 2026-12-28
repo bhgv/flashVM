@@ -41,5 +41,8 @@ the other three pixels remain transparent (top-left rule).
 
 The [native pixel regression](../../../tests/graphics_draw.c) covers shared edges,
 clipping, perspective varying interpolation, scissor, culling, blending,
-discard and invalid second-triangle rollback. No depth/stencil, sampling,
-GPU or Stage composition in this checkpoint.
+discard and invalid second-triangle rollback. Depth/stencil and texture sampling are available in the reference path; GPU, automatic LOD and Stage composition remain open.
+
+The second draw changes the fragment instruction to tex oc,fc0,fs0. It [creates](../../../doc/FVM_GRAPHICS_TEXTURE_CREATE.md) a 1x1 texture, [uploads](../../../doc/FVM_GRAPHICS_TEXTURE_UPLOAD.md) RGBA8, [binds](../../../doc/FVM_GRAPHICS_TEXTURE_BIND.md) fs0, atomically reuploads the selected program and draws again. The exact output is `textured triangle RGBA: 23 69 103 255`. Texture, geometry and program are released by device destruction. See [AGAL tex](../../../doc/GRAPHICS_AGAL_TEXTURE.md).
+
+The third pass [selects the output texture](../../../doc/FVM_GRAPHICS_DEVICE_SET_RENDER_TEXTURE.md), clears and draws into its 2x2 face, then [restores back](../../../doc/FVM_GRAPHICS_DEVICE_SET_RENDER_BACK.md). Bind the output texture in fs0, set fc0.xy to (0.25, 0.25), clear and draw the original triangle, then present and read. The visible first pixel is `offscreen two-pass RGBA: 23 69 103 255`. The output texture is not concurrently sampled during its creation. Failure in the offscreen pass leaves the backbuffer untouched.

@@ -334,7 +334,7 @@ Use a stable ID, series/commit or run, date, exact attempted operation, observed
 
 | L238 / R12–R18, 0.2700 | OBJ polygons and metadata only; no triangulation, MTL access, free-form geometry, viewer or guest ABI. | [Contract](../../common/modelio/doc/OBJ.md). Local strict C99, roundtrip, mutation, sanitizer (LSan disabled under ptrace); rerun exact CMake 3.10.3 on x86-64/ARM64. |
 
-| L246 / R16, v0.2706 | CI 52199447398 stopped in GLSL arithmetic-enumeration fixture at tex; concurrent master 7950e7a73 published the sampler state ABI, cube and explicit LOD. | Retain published API and use it in tex (nomip). Exclude tex from GLSL arithmetic fixture and check explicit GLSL rejection; rerun exact CMake and actual SWF/JIT matrix. Implicit LOD/derivatives, ATF, hardware GLSL tex and seam filtering remain open. |
+| L239 / R16, 0.2707 | Parallel master 6a4e876b published AGAL tex and slots during CI; independent candidate superseded. Earlier exact CI 52200620581 was interrupted by a malformed test shell script, retried in 52201567943. Local LSan unavailable under ptrace. | Preserve published AGAL GLSL and sampling; native reference target tested over current master, ASan/UBSan with leak detection disabled. Historical AS3 target rules and GPU/Adobe/other host tests remain open. |
 
 <!-- source-links:start -->
 ## Исходники / Source declarations

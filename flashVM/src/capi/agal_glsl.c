@@ -141,7 +141,7 @@ static void declarations(ShaderText *sink, const AgalPlan *plan, FVM_GraphicsSha
                 }
             }
         }
-        else if (fvm_agal_arity(ins->opcode) == 2U)
+        else if (ins->opcode != AGAL_TEX && fvm_agal_arity(ins->opcode) == 2U)
         {
             mark(&registers, &ins->b, 0);
         }
@@ -172,6 +172,17 @@ static void declarations(ShaderText *sink, const AgalPlan *plan, FVM_GraphicsSha
         if (plan->stage ? plan->reads[i] : plan->writes[i])
         {
             declaration(sink, es ? "varying mediump " : "varying ", "fvm_v", i, 0);
+        }
+    }
+    for (i = 0; i < FVM_GRAPHICS_TEXTURE_SLOTS; ++i)
+    {
+        if (plan->samplers[i].faces)
+        {
+            char name[GLSL_NAME_BYTES];
+            sprintf(name, "fvm_fs%u;\n", i);
+            append(sink, plan->samplers[i].faces == FVM_GRAPHICS_TEXTURE_CUBE ?
+                "uniform samplerCube " : "uniform sampler2D ");
+            append(sink, name);
         }
     }
     append(sink, "void main() {\n");
@@ -375,7 +386,7 @@ static void expression(ShaderText *sink, unsigned int op, const char *a, const c
 
 /* EN: Emit one exact write mask after a temporary expression, or fragment kill.
  * RU: Выдать точную маску записи после временного выражения либо kill. */
-static void instruction(ShaderText *sink, const AgalInstruction *ins, unsigned int stage)
+static void instruction(ShaderText *sink, const AgalInstruction *ins, const AgalPlan *plan)
 {
     char a[GLSL_NAME_BYTES];
     char b[GLSL_NAME_BYTES];
@@ -384,6 +395,7 @@ static void instruction(ShaderText *sink, const AgalInstruction *ins, unsigned i
     unsigned int i;
     unsigned int count = 1U;
     static const char lanes[] = "xyzw"; /* Destination component names / Компоненты. */
+    unsigned int stage = plan->stage;
     source_name(a, &ins->a, 0, stage);
     if (ins->opcode == AGAL_KIL)
     {
@@ -393,7 +405,25 @@ static void instruction(ShaderText *sink, const AgalInstruction *ins, unsigned i
         return;
     }
     append(sink, "    fvm_value = ");
-    if (ins->opcode >= AGAL_M33 && ins->opcode <= AGAL_M34)
+    if (ins->opcode == AGAL_TEX)
+    {
+        const AgalSampler *sampler = plan->samplers + ins->b.reg;
+        int cube = sampler->faces == FVM_GRAPHICS_TEXTURE_CUBE;
+        char name[GLSL_NAME_BYTES];
+        append(sink, cube ? "textureCube(" : "texture2D(");
+        sprintf(name, "fvm_fs%u, (", (unsigned int)ins->b.reg);
+        append(sink, name);
+        append(sink, a);
+        append(sink, cube ? ").xyz" : ").xy");
+        if (ins->bias && sampler->mip != FVM_GRAPHICS_MIP_NONE)
+        {
+            /* EN: Locale-independent exact fractional bias / RU: Точный bias без locale. */
+            sprintf(name, ", (%d.0 / 8.0)", (int)ins->bias);
+            append(sink, name);
+        }
+        append(sink, ")");
+    }
+    else if (ins->opcode >= AGAL_M33 && ins->opcode <= AGAL_M34)
     {
         matrix(sink, ins, stage, a);
     }
@@ -438,7 +468,7 @@ size_t fvm_agal_glsl(const AgalPlan *plan, FVM_GraphicsShaderDialect dialect, ch
     declarations(&sink, plan, dialect);
     for (i = 0; i < plan->count; ++i)
     {
-        instruction(&sink, plan->code + i, plan->stage);
+        instruction(&sink, plan->code + i, plan);
     }
     append(&sink, "}\n");
     if (text)

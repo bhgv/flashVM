@@ -129,13 +129,13 @@ FVM_API FVM_Result fvm_graphics_device_configure(FVM_GraphicsDevice *device,
     unsigned int width, unsigned int height);
 
 
-/* EN: Clear only the back surface with straight RGBA8 color.
- * RU: Очистить только back-поверхность цветом RGBA8 с прямой альфой. */
+/* EN: Clear back or selected reference texture with straight RGBA8 color.
+ * RU: Очистить back или выбранную эталонную текстуру RGBA8 с прямой альфой. */
 FVM_API FVM_Result fvm_graphics_device_clear(FVM_GraphicsDevice *device, FVM_RasterColor color);
 
 
-/* EN: Present back to front; advance present_id only on success.
- * RU: Показать back во front; увеличивать present_id только при успехе. */
+/* EN: Present back to front; end texture scope and advance present_id only on success.
+ * RU: Показать back во front; завершить область текстуры и увеличить present_id лишь при успехе. */
 FVM_API FVM_Result fvm_graphics_device_present(FVM_GraphicsDevice *device);
 
 

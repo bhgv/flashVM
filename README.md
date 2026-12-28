@@ -1,5 +1,7 @@
 [Global help for every component](docs/GLOBAL_HELP.md)
 
+[R16: scoped reference render-to-texture](flashVM/doc/GRAPHICS_RENDER_TARGET.md).
+
 [ModelIO: indexed OBJ read/write](common/modelio/doc/OBJ.md).
 
 [R16: reference D24S8 depth](flashVM/doc/GRAPHICS_DEPTH.md).

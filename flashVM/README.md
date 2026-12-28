@@ -1,5 +1,7 @@
 [Global help for every component](../docs/GLOBAL_HELP.md)
 
+[R16: scoped reference render-to-texture](doc/GRAPHICS_RENDER_TARGET.md).
+
 [ModelIO: indexed OBJ read/write](../common/modelio/doc/OBJ.md).
 
 [R16: reference D24S8 depth](doc/GRAPHICS_DEPTH.md).
@@ -60,7 +62,7 @@
 
 [Source-only builds and binary policy](../docs/SOURCE-ONLY.md)
 
-Development version **0.2706** (see [VERSION.txt](VERSION.txt)). New commit subjects
+Development version **0.2707** (see [VERSION.txt](VERSION.txt)). New commit subjects
 start with `v<version> ` and an English description. Increase the subversion before each
 commit and append `-v<version>` before `.zip` in delivered source/Git archive names.
 

@@ -19,7 +19,7 @@
 
 Прямые команды: mov, add, sub, mul, div, rcp, min, max, frc, sqt, rsq,
 pow, log, exp, nrm, sin, cos, crs, dp3, dp4, abs, neg, sat, m33, m44,
-m34, kil, sge, slt, sgn, seq, sne. Результаты xyz у nrm, crs, m33 и m34
+m34, kil, tex, sge, slt, sgn, seq, sne. Результаты xyz у nrm, crs, m33 и m34
 не должны писать w. Источник матрицы — последовательные прямые константы;
 читаются только выбранные строки. kil только во фрагменте. Вершина:
 8 атрибутов, 128 констант, 8 временных, 8 выходов varying и op.
@@ -36,7 +36,7 @@ CPU использует регистры binary32 и промежуточные
 Фиксированная пара планов учитывается в бюджете даже до загрузки.
 При замене временно выделяется ещё одна ограниченная рабочая пара.
 Логический бюджет не включает метаданные аллокатора и временную память.
-Программа занимает слот ресурса и не вызывает операции буфера провайдера.
+Хранилище программы занимает слот без операций буфера провайдера; tex при исполнении читает привязанные текстуры.
 Потеря контекста и dispose освобождают программу; восстановление не оживляет
 токен. Исходники шейдера и внутренние дескрипторы не выдаются через ABI.
 
@@ -80,11 +80,12 @@ float4-констант и 28 фрагментных. Это фиксирова�
 Тесты генерируют записи из читаемых рецептов и проверяют все перечисленные
 команды, строки матриц, маски/swizzle, алиасинг, связь, ошибочный вход,
 откат замены, неопределённые вычисления, discard и потерю контекста.
-Доступны привязка атрибутов AS3, глубина/stencil и эталонное рисование. [AGAL1 tex и слоты текстур](GRAPHICS_TEX_PROGRAM.ru.md) поддерживают базовую выборку 2D. Косвенная адресация, неявный LOD, cube-выборка, поздняя загрузка констант ByteArray и полная историческая валидация остаются открытыми.
-Вычисление не зависит от оконной системы и графических SDK.
+[AGAL tex и текстурные слоты](GRAPHICS_AGAL_TEXTURE.ru.md) реализованы для базового RGBA8. Косвенная адресация, историческая валидация, автоматический LOD и реальный GPU остаются открытыми.
 [Чтение геометрии и атрибуты](GRAPHICS_VERTEX.ru.md) · [fvm_graphics_program_run_bound_vertex](FVM_GRAPHICS_PROGRAM_RUN_BOUND_VERTEX.ru.md).
 
 [Индексированное эталонное рисование](GRAPHICS_DRAW.ru.md).
+
+[Запрос состояния сэмплера](FVM_GRAPHICS_PROGRAM_SAMPLER.ru.md) · [Текстурная команда AGAL](GRAPHICS_AGAL_TEXTURE.ru.md).
 
 <!-- source-links:start -->
 ## Исходники / Source declarations
@@ -95,14 +96,14 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `fvm_graphics_program_bind` | function | [include/flashvm/graphics_program.h:102](../include/flashvm/graphics_program.h#L102) |
+| `fvm_graphics_program_bind` | function | [include/flashvm/graphics_program.h:98](../include/flashvm/graphics_program.h#L98) |
 | `fvm_graphics_program_create` | function | [include/flashvm/graphics_program.h:56](../include/flashvm/graphics_program.h#L56) |
-| `fvm_graphics_program_dispose` | function | [include/flashvm/graphics_program.h:92](../include/flashvm/graphics_program.h#L92) |
-| `fvm_graphics_program_get_bound` | function | [include/flashvm/graphics_program.h:108](../include/flashvm/graphics_program.h#L108) |
-| `fvm_graphics_program_glsl` | function | [include/flashvm/graphics_program.h:157](../include/flashvm/graphics_program.h#L157) |
-| `fvm_graphics_program_run` | function | [include/flashvm/graphics_program.h:85](../include/flashvm/graphics_program.h#L85) |
-| `fvm_graphics_program_run_bound` | function | [include/flashvm/graphics_program.h:132](../include/flashvm/graphics_program.h#L132) |
+| `fvm_graphics_program_dispose` | function | [include/flashvm/graphics_program.h:88](../include/flashvm/graphics_program.h#L88) |
+| `fvm_graphics_program_get_bound` | function | [include/flashvm/graphics_program.h:104](../include/flashvm/graphics_program.h#L104) |
+| `fvm_graphics_program_glsl` | function | [include/flashvm/graphics_program.h:162](../include/flashvm/graphics_program.h#L162) |
+| `fvm_graphics_program_run` | function | [include/flashvm/graphics_program.h:81](../include/flashvm/graphics_program.h#L81) |
+| `fvm_graphics_program_run_bound` | function | [include/flashvm/graphics_program.h:128](../include/flashvm/graphics_program.h#L128) |
 | `fvm_graphics_program_run_bound_vertex` | function | [include/flashvm/graphics_vertex.h:120](../include/flashvm/graphics_vertex.h#L120) |
-| `fvm_graphics_program_set_constants` | function | [include/flashvm/graphics_program.h:121](../include/flashvm/graphics_program.h#L121) |
-| `fvm_graphics_program_upload` | function | [include/flashvm/graphics_program.h:72](../include/flashvm/graphics_program.h#L72) |
+| `fvm_graphics_program_set_constants` | function | [include/flashvm/graphics_program.h:117](../include/flashvm/graphics_program.h#L117) |
+| `fvm_graphics_program_upload` | function | [include/flashvm/graphics_program.h:68](../include/flashvm/graphics_program.h#L68) |
 <!-- source-links:end -->

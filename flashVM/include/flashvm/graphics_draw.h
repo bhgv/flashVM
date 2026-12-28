@@ -13,6 +13,7 @@ extern "C"
 
 #define FVM_GRAPHICS_REFERENCE_DRAW_ABI 1UL /* Surface copy ABI / ABI копии поверхности. */
 #define FVM_GRAPHICS_DRAW_MAX_TRIANGLES 65535UL /* Triangle submission bound / Предел пакета. */
+#define FVM_GRAPHICS_DRAW_MAX_TEXEL_READS 16777216UL /* Conservative 4-byte reads per draw / Предел чтений. */
 #define FVM_GRAPHICS_DRAW_MAX_SAMPLES 16777216UL /* Bounding-box pixel visits per draw / Предел проб. */
 
 
@@ -53,8 +54,8 @@ FVM_API FVM_Result fvm_graphics_device_create_with_reference_draw(
  * clockwise screen-facing cull,
  * top-left pixel centers, replace/source-over/factor pairs, scissor and color write mask.
  * Reject unavailable depth attachment, unsupported reads, invalid ranges or work cap.
- * Copy back color and any depth surface to bounded scratch; publish on success;
- * any failure preserves back/front and present_id. No implicit present.
+ * Copy active color (back or selected texture) and any depth surface to bounded scratch; publish on success;
+ * any failure preserves the selected color/depth, back/front and present_id. No implicit present.
  * Zero triangles: validate range/surface, then no provider callbacks.
  * RU: Рисовать count треугольников по последовательным uint16-индексам
  * little endian с first_index живого своего буфера INDEX_U16.
@@ -64,17 +65,19 @@ FVM_API FVM_Result fvm_graphics_device_create_with_reference_draw(
  * перспектива varying, лицевая сторона по часовой
  * стрелке экрана, правило top-left, replace/source-over/factor pairs, scissor и маска цвета.
  * Отклонить отсутствующую depth, недоступное чтение, неверный диапазон и бюджет.
- * Скопировать back color и используемую depth в ограниченный scratch;
- * любой отказ сохраняет back/front и present_id. Без неявного present.
+ * Скопировать цвет активной цели (back или текстура) и используемую depth в ограниченный scratch;
+ * любой отказ сохраняет цвет/depth цели, back/front и present_id. Без неявного present.
  * Ноль треугольников: проверить диапазон/поверхность без callback. */
 FVM_API FVM_Result fvm_graphics_device_draw_triangles(FVM_GraphicsDevice *device,
     FVM_GraphicsHandle indices, size_t first_index, size_t count);
 
 /* EN: Optional work callback; synchronous, no re-entry. Charge one unit
  * per original triangle and bounding-box sample, plus one per 4096 bytes
- * of each back color/depth surface copy. Any non-OK result cancels the entire draw.
+ * of each back color/depth surface copy. For tex, charge the conservative
+ * static read cost per executed fragment. Any non-OK cancels the whole draw.
  * RU: Необязательный синхронный учёт без повторного входа. Единица на
  * исходный треугольник и пробу, плюс на 4096 байт копий back color/depth.
+ * Для tex учесть верхнюю оценку чтений на исполняемый фрагмент.
  * Любой отказ отменяет весь пакет. */
 typedef FVM_Result (*FVM_GraphicsDrawWork)(void *state, size_t units);
 

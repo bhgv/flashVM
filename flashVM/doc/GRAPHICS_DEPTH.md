@@ -33,6 +33,8 @@ The metered draw charges both. No GPU depth/stencil, MSAA, render targets,
 physical device or independent Adobe raster comparison yet.
 [Native depth regression](../tests/graphics_depth.c).
 
+Operations use the active reference texture face and its separate temporary D24S8 when a texture scope is selected; otherwise they use back. [Reference render target](GRAPHICS_RENDER_TARGET.md).
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

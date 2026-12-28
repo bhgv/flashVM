@@ -1,32 +1,23 @@
 # Context3D.setTextureAt
 
-[Русский](AVM2_CONTEXT3D_SET_TEXTURE_AT.ru.md) · [TextureBase](AVM2_STAGE3D_TEXTURES.md) · [AGAL tex](GRAPHICS_TEX_PROGRAM.md)
+[Русский](AVM2_CONTEXT3D_SET_TEXTURE_AT.ru.md) · [Textures](AVM2_STAGE3D_TEXTURES.md) · [AGAL tex](GRAPHICS_AGAL_TEXTURE.md) · [Tutorial](../examples/actionscript/swf13_stage3d_draw/README.md)
 
 ```actionscript
-import flash.display3D.textures.TextureBase;
-// Context3D method:
-setTextureAt(sampler:int, texture:TextureBase):void
+ctx.setTextureAt(sampler:int, texture:TextureBase):void
 ```
 
-For SWF13 / FP11 profile and later supported profiles. `sampler` is 0..7,
-selecting fs0..fs7; `texture` is a live Texture or CubeTexture created by
-this Context3D, or null for unbind. No return value. The wrapper first
-validates/coerces arguments, then calls [native bind](FVM_GRAPHICS_TEXTURE_BIND.md)
-and changes the strong GC slot only on success. A selected texture survives
-collection, and explicit dispose removes every slot selecting it. Neither
-replacement nor unbind disposes storage. Context disposal releases all slots.
+Select a live Texture or CubeTexture of the same current Context3D in fs0–fs7, or null to unbind (undefined coerces to null). Slot is coerced to int before borrowing resources; wrong slot raises RangeError, wrong type TypeError, disposed/foreign texture ArgumentError, unavailable context Error. Failure leaves previous binding. Selection does not validate the current shader or sample immediately. At draw, all referenced sampler slots must have matching dimension and provider read support.
 
-RangeError: slot out of range. TypeError: wrong texture type. ArgumentError:
-foreign or disposed texture. Error: unavailable context. On rejection the
-previous slot remains. Synchronous owner-thread call, no pixel upload or GPU
-submission. The current tex accepts 2D or cube at the base level; the bound resource must match the instruction.
+Context3D strongly roots each selected wrapper until replaced, unbound, explicitly disposed or context disposal. Native slots remain weak tokens. Texture disposal clears all its matching slots; collector finalization never traverses a managed owner. Explicit configureBackBuffer/program selection/reupload preserve slots. No asynchronous work, new texture allocation or framebuffer modification. Synchronous owner-thread; available in admitted SWF13 Stage3D profile. Both engines use [fvm_graphics_texture_bind](FVM_GRAPHICS_TEXTURE_BIND.md). Actual SWF execution with ASC requires the existing external test compiler; only the native path has been locally run.
 
-```actionscript
-ctx.setTextureAt(7, texture);
-ctx.drawTriangles(indices, 0, 1);
-ctx.setTextureAt(7, null);
-```
+<!-- source-links:start -->
+## Исходники / Source declarations
 
-The [source-built movie](../examples/actionscript/swf13_stage3d_draw/README.md)
-sets up the program, UV and textures, collects between events, checks actual
-pixels and exercises disposal in both execution engines.
+Ссылки ведут к объявлениям/определениям в текущем дереве исходников;
+номера строк обновляются скриптом `scripts/link_documentation_sources.py`.
+Source line links describe the current checkout, including in historical notes.
+
+| Символ / Symbol | Вид / Kind | Исходник / Source |
+| --- | --- | --- |
+| `fvm_graphics_texture_bind` | function | [include/flashvm/graphics_sampler.h:107](../include/flashvm/graphics_sampler.h#L107) |
+<!-- source-links:end -->

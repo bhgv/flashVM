@@ -23,7 +23,8 @@ A bounded native plan allocation consumes the device's resource slot and
 byte budget; work is charged before native creation or upload.
 
 Only the direct AGAL1 subset documented in the native API is admitted;
-including [basic AGAL1 2D tex](GRAPHICS_TEX_PROGRAM.md). Indirect addressing, later AGAL, ATF, cube/LOD sampling and GPU rendering remain open. Attribute binding and reference drawTriangles are available.
+no sampler, indirect addressing or later AGAL. Attribute binding,
+ATF, sampling and GPU rendering remain open; color-only drawTriangles is available.
 The native C evaluator and GLSL generation can already be used by a host.
 
 ## Program selection and context registers

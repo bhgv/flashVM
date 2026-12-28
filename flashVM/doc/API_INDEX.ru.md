@@ -1,7 +1,5 @@
 # Указатель C API FlashVM
 
-[AGAL1 tex, 2D и cube](GRAPHICS_TEX_PROGRAM.ru.md).
-
 [R16: привязка атрибутов AS3](AVM2_CONTEXT3D_SET_VERTEX_BUFFER.ru.md).
 
 [R16: атрибуты вершин и вызов AGAL](GRAPHICS_VERTEX.ru.md).
@@ -20,7 +18,7 @@
 
 [Бинарный текст Base64/hex: общий C API (R53)](BINARY_TEXT.ru.md) · [Туториал C90](../examples/embedding/binary_text/README.ru.md).
 
-[Хранилище текстур RGBA8](GRAPHICS_TEXTURE.ru.md). [Эталонный сэмплер RGBA8](GRAPHICS_SAMPLER.ru.md).
+[Хранилище текстур RGBA8](GRAPHICS_TEXTURE.ru.md). [Эталонный сэмплер RGBA8](GRAPHICS_SAMPLER.ru.md). [AGAL tex и слоты](GRAPHICS_AGAL_TEXTURE.ru.md).
 
 [Выбор графических провайдеров](GRAPHICS_BACKEND_CHOICES.ru.md).
 [Графические зависимости из исходников](../../external/graphics/README.ru.md).
