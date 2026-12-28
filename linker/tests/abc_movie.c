@@ -26,6 +26,7 @@ typedef struct
     unsigned calls; /* Callback count. / Число вызовов. */
     int compressed; /* Expected output encoding. / Ожидаемое сжатие. */
     int reject;     /* Simulate a writer failure when set. / Сымитировать ошибку записи. */
+    unsigned version; /* Expected SWF version / Ожидаемая версия SWF. */
 } Output;
 
 
@@ -38,7 +39,7 @@ static int inspect(void *user, const unsigned char *data, size_t size)
     unsigned char body[256];
     uLongf length = sizeof(body);
     if (output->reject || size < 8 || data[0] != (output->compressed ? 'C' : 'F') ||
-        memcmp(data + 1, "WS\x09", 3) != 0)
+        memcmp(data + 1, "WS", 2) != 0 || data[3] != output->version)
     {
         return 0;
     }
@@ -242,6 +243,67 @@ static int button_sound_links(const SwlAbcBlock *entry)
 }
 
 
+/* EN: Inspect the ZWS header; Python independently decodes every body byte.
+ * RU: Сверить заголовок ZWS; Python независимо распаковывает каждый байт. */
+static int inspect_zws(void *user, const unsigned char *data, size_t size)
+{
+    Output *output = user;
+    ++output->calls;
+    return !output->reject && size > 17 && !memcmp(data, "ZWS\015", 4) &&
+        data[4] == 8 + 10 + 4 + sizeof(tags) && !data[5] && !data[6] && !data[7] &&
+        (size_t)(data[8] | (uint32_t)data[9] << 8 | (uint32_t)data[10] << 16 |
+            (uint32_t)data[11] << 24) == size - 17;
+}
+
+
+/* EN: All explicit versions, optional encoder and rejection before writer.
+ * RU: Все явные версии, необязательный кодировщик и отказ до writer. */
+static int target_versions(const SwlOptions *stage, const SwlAbcBlock *blocks)
+{
+    char error[128] = {0};
+    for (unsigned version = 9; version <= 13; ++version)
+    {
+        for (int encoding = SWL_ABC_FWS; encoding <= SWL_ABC_CWS; ++encoding)
+        {
+            Output output = {0, encoding == SWL_ABC_CWS, 0, version};
+            if (!swl_link_abc_movie_ex(stage, blocks, 2, "demo.Entry", version,
+                    (SwlAbcEncoding)encoding, inspect, &output, error, sizeof(error)) || output.calls != 1)
+            {
+                fprintf(stderr, "explicit SWF %u encoding %d: %s\n", version, encoding, error);
+                return 0;
+            }
+        }
+    }
+    Output output = {0, 0, 0, 13};
+    if (swl_link_abc_movie_ex(stage, blocks, 2, "demo.Entry", 8, SWL_ABC_FWS, inspect, &output, error, sizeof(error)) ||
+        swl_link_abc_movie_ex(stage, blocks, 2, "demo.Entry", 14, SWL_ABC_CWS, inspect, &output, error, sizeof(error)) ||
+        swl_link_abc_movie_ex(stage, blocks, 2, "demo.Entry", 12, SWL_ABC_ZWS, inspect, &output, error, sizeof(error)) ||
+        swl_link_abc_movie_ex(stage, blocks, 2, "demo.Entry", 13, (SwlAbcEncoding)3, inspect, &output, error, sizeof(error)) ||
+        output.calls)
+    {
+        return 0;
+    }
+    int have_zws = swl_zws_available();
+    if (swl_link_abc_movie_ex(stage, blocks, 2, "demo.Entry", 13, SWL_ABC_ZWS, inspect_zws, &output,
+            error, sizeof(error)) != have_zws || output.calls != (unsigned)have_zws)
+    {
+        fprintf(stderr, "explicit ZWS contract: %s\n", error);
+        return 0;
+    }
+    if (have_zws)
+    {
+        output.reject = 1;
+        if (swl_link_abc_movie_ex(stage, blocks, 2, "demo.Entry", 13, SWL_ABC_ZWS, inspect_zws, &output,
+                error, sizeof(error)) || output.calls != 2 || strcmp(error, "ZWS writer rejected output"))
+        {
+            return 0;
+        }
+    }
+    puts("SWL explicit SWF 9..13 FWS/CWS and optional ZWS: PASS");
+    return 1;
+}
+
+
 /* EN: Exercise ordered blocks, both encodings and failure paths.
  * RU: Проверить порядок блоков, оба представления и пути ошибок. */
 int main(void)
@@ -251,7 +313,7 @@ int main(void)
     char error[128] = {0};
     for (int compressed = 0; compressed <= 1; ++compressed)
     {
-        Output output = {0, compressed, 0};
+        Output output = {0, compressed, 0, 9};
         if (!swl_link_abc_movie(&options, blocks, 2, "demo.Entry", compressed, inspect, &output, error, sizeof(error)) ||
             output.calls != 1)
         {
@@ -259,7 +321,11 @@ int main(void)
             return 1;
         }
     }
-    Output output = {0, 0, 1};
+    if (!target_versions(&options, blocks))
+    {
+        return 1;
+    }
+    Output output = {0, 0, 1, 9};
     if (swl_link_abc_movie(NULL, blocks, 2, NULL, 0, inspect, &output, error, sizeof(error)) ||
         output.calls != 1 || strcmp(error, "output callback failed") != 0)
     {
