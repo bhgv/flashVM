@@ -22,3 +22,17 @@ Expected first line: `4x resolved RGBA: 32 64 96 255`. Each sample prints
 `0 0 128 23` (D24 little-endian plus S8). The [separate native regression](../../../tests/graphics_multisample.c)
 draws complementary triangles, verifies fractional edge coverage and independent
 depth/stencil, and checks rollback, texture-scope isolation and context loss.
+
+The final step selects an independent 8x color-only 1x1 texture using [fvm_graphics_device_set_render_texture_multisample](../../../doc/FVM_GRAPHICS_DEVICE_SET_RENDER_TEXTURE_MULTISAMPLE.md), clears it, reads ordinary RGBA8 and restores the original 4x backbuffer. Expected last line: `8x texture RGBA: 32 64 96 255`.
+
+<!-- source-links:start -->
+## Исходники / Source declarations
+
+Ссылки ведут к объявлениям/определениям в текущем дереве исходников;
+номера строк обновляются скриптом `scripts/link_documentation_sources.py`.
+Source line links describe the current checkout, including in historical notes.
+
+| Символ / Symbol | Вид / Kind | Исходник / Source |
+| --- | --- | --- |
+| `fvm_graphics_device_set_render_texture_multisample` | function | [include/flashvm/graphics_multisample.h:50](../../../include/flashvm/graphics_multisample.h#L50) |
+<!-- source-links:end -->

@@ -66,6 +66,15 @@ FVM_Result fvm_draw_triangles_scratch(FvmDrawTarget *target, FVM_GraphicsHandle 
     size_t first, size_t count);
 
 
+/* EN: Draw into the selected CPU multisample texture scope, retaining its
+ * private samples until success; resolve to the texture's base face.
+ * RU: Рисовать в выбранную многовыборочную CPU-текстуру, сохранить частные
+ * пробы до успеха; resolve в базовую грань текстуры. */
+FVM_Result fvm_draw_multisample_texture(FVM_GraphicsDevice *device,
+    FVM_GraphicsHandle indices, size_t first, size_t count,
+    FVM_GraphicsDrawWork work, void *work_state);
+
+
 /* EN: Convert admitted vertex results, clip to the homogeneous frustum,
  * triangulate and rasterize into private scratch. No provider publication.
  * RU: Преобразовать допущенные вершины, отсечь, триангулировать и растеризовать

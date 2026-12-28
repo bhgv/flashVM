@@ -6,7 +6,7 @@
 context.setRenderToBackBuffer():void
 ```
 
-FP11.0 / SWF13. No arguments. On the owner thread of a live configured Context3D, end the selected texture scope and return to the preserved backbuffer. Temporary D24S8 is released and the strong managed target edge and first-clear flag are removed; the texture's color remains available for sampling. Back pipeline/stencil and dimensions are restored by the reference scope. Programs, buffers, constants and sampler bindings remain as selected. This operation does not present or clear anything; it is idempotent on a configured backbuffer. Lost/unconfigured device and invalid argument count reject. No blocking or guest reentry is needed. Failure preserves the previous scope.
+FP11.0 / SWF13. No arguments. On the owner thread of a live configured Context3D, end the selected texture scope and return to the preserved backbuffer. Temporary D24S8 and multisample color storage are released and the strong managed target edge and first-clear flag are removed; the texture's color remains available for sampling. Back pipeline/stencil and dimensions are restored by the reference scope. Programs, buffers, constants and sampler bindings remain as selected. This operation does not present or clear anything; it is idempotent on a configured backbuffer. Lost/unconfigured device and invalid argument count reject. No blocking or guest reentry is needed. Failure preserves the previous scope.
 
 ```actionscript
 context.setRenderToBackBuffer();

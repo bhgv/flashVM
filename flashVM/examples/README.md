@@ -84,7 +84,7 @@
     - [swf13_remove_children](#example-actionscript-swf13_remove_children) — <small><em>Удаление диапазона / Child range removal</em></small>
     - [swf13_stage3d](#example-actionscript-swf13_stage3d) — <small><em>Программная Stage3D / Software Stage3D</em></small>
     - [swf13_stage3d_draw](#example-actionscript-swf13_stage3d_draw) — <small><em>Треугольники и текстуры AGAL / AGAL triangles and textures</em></small>
-    - [swf13_stage3d_multisample](#example-actionscript-swf13_stage3d_multisample) — <small><em>Многовыборочная backbuffer / Multisample backbuffer</em></small>
+    - [swf13_stage3d_multisample](#example-actionscript-swf13_stage3d_multisample) — <small><em>Многовыборочные backbuffer и RTT / Multisample backbuffer and RTT</em></small>
     - [swf13_zws](#example-actionscript-swf13_zws) — <small><em>Один документ, три контейнера / One document, three containers</em></small>
     - [swf10_multitouch](#example-actionscript-swf10_multitouch) — <small><em>Возможности хоста и режим касаний / Host capabilities and requested touch mode</em></small>
     - [swf10_projective_mesh](#example-actionscript-swf10_projective_mesh) — <small><em>Перспективный bitmap mesh / Projected bitmap mesh</em></small>
@@ -1214,7 +1214,7 @@ actual RGBA8 frames, disposal and recreation.
 
 #### swf13_stage3d_multisample
 
-2x/4x CPU backbuffer, покрытие, D24S8 и откат / 2x/4x CPU backbuffer, coverage, D24S8 and rollback.
+2x/4x/8x CPU backbuffer и RTT, покрытие, D24S8 и откат / 2x/4x/8x CPU backbuffer and RTT, coverage, D24S8 and rollback.
 
 [README EN](actionscript/swf13_stage3d_multisample/README.md) / [RU](actionscript/swf13_stage3d_multisample/README.ru.md).
 

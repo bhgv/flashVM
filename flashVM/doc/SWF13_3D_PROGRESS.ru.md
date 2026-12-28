@@ -4,6 +4,10 @@
 
 [English](SWF13_3D_PROGRESS.md) · [Роадмап R01–R55](SWF13_3D_ROADMAP.ru.md)
 
+## 0.2731 — R16 · 8x backbuffer и многовыборочная RTT
+
+[Договор multisample](GRAPHICS_MULTISAMPLE.ru.md) · [API текстуры](FVM_GRAPHICS_DEVICE_SET_RENDER_TEXTURE_MULTISAMPLE.ru.md). CPU 8x симметричное покрытие, независимые 2/4/8x пробы текстуры, отдельные depth/stencil, ленивое учитываемое разворачивание после upload/clear, непосредственный resolve при успехе и транзакционные отказы. AS3 configureBackBuffer/setRenderToTexture допускают 0/2/4/8 через общий путь C. Строгий C90: восемь графических регрессий, точные грани/mip куба и depth/stencil, бюджеты/потеря/откат, ASan/UBSan (без LSan), пример и синтаксис C++98 адаптера/runner прошли локально; полная приёмка ASC и GPU/Adobe отдельно.
+
 ## 0.2730 — ModelIO · Отложенный разбор материалов MTL
 
 [Договор](../../common/modelio/doc/MTL.ru.md) · [Пример](../../common/modelio/examples/mtl_lookup/README.ru.md). Два прохода C99 с точным лимитом сохраняемой памяти, классические RGB/скаляры материала, непрозрачные ссылки на текстуры, точный поиск OBJ usemtl со статусами отсутствия/неоднозначности. Отказ неподдержанных опций/директив и конфликтов opacity; без неявной файловой системы/GPU. Строгий C99, независимый тест и ASan/UBSan (без LSan), нативный пример и прежние C-only тесты моделей прошли на Linux x86-64. Экспорт, VFS/текстуры, PBR и гостевая сцена/просмотрщик открыты.

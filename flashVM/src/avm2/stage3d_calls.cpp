@@ -71,9 +71,9 @@ FVM_Result request(FVM_Object &plane, fvm_detail::vector<FVM_Value> &values)
 }
 
 
-/* [GC:] EN: Admit ordinary, 2x and 4x common CPU backbuffers, with
+/* [GC:] EN: Admit ordinary, 2x, 4x and 8x common CPU backbuffers, with
  * optional D24S8. Precharge every retained byte before configuration.
- * RU: Допустить обычную, 2x и 4x общую CPU backbuffer с необязательной
+ * RU: Допустить обычную, 2x, 4x и 8x общую CPU backbuffer с необязательной
  * D24S8. Учесть каждый постоянный байт до настройки. */
 FVM_Result configure(FVM_Object &handle, fvm_detail::vector<FVM_Value> &values, FVM_ExecutionWorkScope &work)
 {
@@ -93,9 +93,9 @@ FVM_Result configure(FVM_Object &handle, fvm_detail::vector<FVM_Value> &values, 
     {
         return context3d_result(handle.owner, FVM_INVALID_ARGUMENT);
     }
-    if (values[2].number != 0 && values[2].number != 2 && values[2].number != 4)
+    if (values[2].number != 0 && values[2].number != 2 && values[2].number != 4 && values[2].number != 8)
     {
-        return raise_error(handle.owner, NativeError, "Software back buffer requires antiAlias=0, 2 or 4", 0);
+        return raise_error(handle.owner, NativeError, "Software back buffer requires antiAlias=0, 2, 4 or 8", 0);
     }
     const unsigned int samples = values[2].number == 0 ? 1U : static_cast<unsigned int>(values[2].number);
     const bool depth = values.size() == 3 || values[3].boolean;

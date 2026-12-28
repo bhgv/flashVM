@@ -5,12 +5,12 @@
 [Depth](../../../doc/AVM2_CONTEXT3D_DEPTH.md) · [Stencil](../../../doc/AVM2_CONTEXT3D_STENCIL.md) ·
 [Native equivalent](../../embedding/graphics_multisample/README.md)
 
-The source-built SWF13 requests two asynchronous events. In each, configure
-2x2 with 2x then 4x sampling; reject 1 and 8 without resizing. Create two
+The source-built SWF13 requests three asynchronous events. In each, configure
+2x2 with 2x, 4x then 8x sampling; reject 1 and 16 without resizing. Create two
 complementary triangles, with different depth values and stencil references.
 Draw red over blue, check half-covered pixels in BitmapData, reject a batch
 with one invalid index, verify the unchanged resolved image, then draw green
-and present. The [runner](../../../tests/avm2_stage3d_multisample.cpp)
+and repeat the two draws in an independent [multisample RTT scope](../../../doc/AVM2_CONTEXT3D_SET_RENDER_TO_TEXTURE.md), reject count 3, restore the preserved backbuffer and present. The [runner](../../../tests/avm2_stage3d_multisample.cpp)
 checks all four front pixels and every native depth/stencil sample after
 each owner event and explicit GC, independently of the guest trace.
 

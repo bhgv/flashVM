@@ -1,9 +1,9 @@
-# Reference backbuffer multisampling (R16)
+# Reference backbuffer and texture multisampling (R16)
 
 [Русский](GRAPHICS_MULTISAMPLE.ru.md) · [Graphics draw](GRAPHICS_DRAW.md) · [Tutorial](../examples/embedding/graphics_multisample/README.md)
 
-The built-in CPU device can keep 2 or 4 color and optional D24S8 samples
-per backbuffer pixel. The ordinary RGBA8 back/front pair, provider callback
+The built-in CPU device can keep 2, 4 or 8 color and optional D24S8 samples
+per backbuffer or selected texture pixel. The ordinary RGBA8 back/front pair, provider callback
 ABI and public device configuration structs are unchanged. The retained
 sample arrays are owned by the common device, not by the caller or a GPU.
 The renderer evaluates each covered sample (sample-rate shading, not a
@@ -14,6 +14,7 @@ claim of hardware pixel-rate MSAA equivalence).
 | 1 | (0.5, 0.5) |
 | 2 | (0.25, 0.25), (0.75, 0.75) |
 | 4 | (0.375, 0.125), (0.875, 0.375), (0.125, 0.625), (0.625, 0.875) |
+| 8 | (1,11), (3,3), (5,15), (7,7), (9,9), (11,1), (13,13), (15,5), each divided by 16 |
 
 Clip, cull, scissor and top-left coverage are shared by all paths.
 Depth/stencil, discard, blending, write masks and fragment evaluation are
@@ -28,7 +29,7 @@ for the next draw, clear and present. The front is updated only by present.
 A failed geometry, shader, budget, cancellation or resolve preflight preserves
 the previous color and depth/stencil, including individual samples.
 
-For P pixels and N=2 or 4, retained surfaces cost 8P+4PN bytes,
+For P pixels and N=2, 4 or 8, retained surfaces cost 8P+4PN bytes,
 plus 4PN for optional D24S8. Existing N=1 retains only 8P plus optional 4P.
 Resources share the same logical device limit; draw scratch and resolved
 scratch are bounded by these extents, outside the retained budget. Metered
@@ -39,17 +40,27 @@ sample; color readback is ordinary resolved RGBA8.
 ## API
 
 - [fvm_graphics_device_configure_reference_multisample](FVM_GRAPHICS_DEVICE_CONFIGURE_REFERENCE_MULTISAMPLE.md)
+- [fvm_graphics_device_set_render_texture_multisample](FVM_GRAPHICS_DEVICE_SET_RENDER_TEXTURE_MULTISAMPLE.md)
 - [fvm_graphics_device_reference_samples](FVM_GRAPHICS_DEVICE_REFERENCE_SAMPLES.md)
 - [fvm_graphics_device_read_reference_depth](FVM_GRAPHICS_DEVICE_READ_REFERENCE_DEPTH.md)
 - [fvm_graphics_device_clear_reference](FVM_GRAPHICS_DEVICE_CLEAR_REFERENCE.md)
 
-Texture target scopes are single-sample and do not change backbuffer
-samples. Successful resize, loss and destruction release retained samples.
-No 8x, hardware MSAA, RTT multisampling, explicit GPU resolve, historical
-Adobe sample pattern/precision certification.
-[AS3 configureBackBuffer](AVM2_CONTEXT3D_CONFIGURE_BACK_BUFFER.md) admits
-0, 2 and 4 through this same path; the source-built SWF13 acceptance test
-requires ASC and remains to be run.
+A texture scope may independently select 1/2/4/8 samples; its extra retained
+color and optional D24S8 cost 4PN each for N > 1, plus the already allocated
+single-sample texture (N=1 has only optional 4P auxiliary bytes). A new scope
+starts with the resolved base face, fresh depth=1/stencil=0. Clear or external
+upload to that face invalidates cached colors; the next draw charges and
+expands the resolved pixels into all samples in its private scratch. Each
+successful draw resolves back to the texture; samples persist until end of
+scope, not across selection. Failure preserves the prior contents. Other
+faces/mips and the backbuffer remain independent. Successful target disposal,
+present, resize, loss and destruction release the temporary arrays.
+
+No hardware MSAA, MRT, implicit mip generation, explicit GPU resolve or
+historical Adobe sample pattern/precision certification.
+[AS3 configureBackBuffer](AVM2_CONTEXT3D_CONFIGURE_BACK_BUFFER.md) and
+[setRenderToTexture](AVM2_CONTEXT3D_SET_RENDER_TO_TEXTURE.md) admit 0, 2, 4
+and 8; the source-built SWF13 acceptance test requires ASC and remains to be run.
 
 [Implementation](../src/capi/graphics_multisample.c) · [Independent test](../tests/graphics_multisample.c).
 
@@ -63,7 +74,8 @@ Source line links describe the current checkout, including in historical notes.
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
 | `fvm_graphics_device_clear_reference` | function | [include/flashvm/graphics_depth.h:44](../include/flashvm/graphics_depth.h#L44) |
-| `fvm_graphics_device_configure_reference_multisample` | function | [include/flashvm/graphics_multisample.h:30](../include/flashvm/graphics_multisample.h#L30) |
+| `fvm_graphics_device_configure_reference_multisample` | function | [include/flashvm/graphics_multisample.h:31](../include/flashvm/graphics_multisample.h#L31) |
 | `fvm_graphics_device_read_reference_depth` | function | [include/flashvm/graphics_depth.h:54](../include/flashvm/graphics_depth.h#L54) |
-| `fvm_graphics_device_reference_samples` | function | [include/flashvm/graphics_multisample.h:39](../include/flashvm/graphics_multisample.h#L39) |
+| `fvm_graphics_device_reference_samples` | function | [include/flashvm/graphics_multisample.h:59](../include/flashvm/graphics_multisample.h#L59) |
+| `fvm_graphics_device_set_render_texture_multisample` | function | [include/flashvm/graphics_multisample.h:50](../include/flashvm/graphics_multisample.h#L50) |
 <!-- source-links:end -->

@@ -4,6 +4,10 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2731 — R16 · 8x backbuffer and scoped multisample RTT
+
+[Multisample contract](GRAPHICS_MULTISAMPLE.md) · [Texture API](FVM_GRAPHICS_DEVICE_SET_RENDER_TEXTURE_MULTISAMPLE.md). CPU 8x stratified coverage, independent 2/4/8x texture samples, per-scope depth/stencil, lazy charged expansion after upload/clear, immediate successful resolve and transactional failures. AS3 configureBackBuffer/setRenderToTexture admit 0/2/4/8 through the same C path. Native strict C90 eight graphics regressions, exact cube face/mip and depth/stencil oracles, budget/loss/rollback, ASan/UBSan (without LSan), tutorial and C++98 guest/runner syntax passed locally; full ASC and actual GPU/Adobe acceptance remain.
+
 ## 0.2730 — ModelIO · Deferred MTL material read
 
 [Contract](../../common/modelio/doc/MTL.md) · [Example](../../common/modelio/examples/mtl_lookup/README.md). Two-pass C99 read with exact retained memory limit, classic RGB/scalar material fields, opaque texture references, exact OBJ usemtl lookup with missing/ambiguous results. Reject unsupported options/directives and conflicting opacity; no implicit filesystem/GPU. Strict C99 independent test and ASan/UBSan (without LSan), native example and prior C-only model tests pass on Linux x86-64. Export, texture/VFS resolution, PBR and guest scene/viewer remain open.

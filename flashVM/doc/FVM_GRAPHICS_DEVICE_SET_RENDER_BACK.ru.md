@@ -8,7 +8,7 @@ FVM_Result fvm_graphics_device_set_render_back(FVM_GraphicsDevice *device);
 ```
 
 Библиотека flashvm. Заимствует настроенное активное устройство в потоке
-владельца. Завершает область текстуры, освобождает временную D24S8 и
+владельца. Завершает область текстуры, освобождает временную D24S8 и пробы цвета и
 возвращает pipeline/stencil backbuffer. Цвет уже находится в текстуре.
 Без present, копирования цвета, callback провайдера, погашения токена
 текстуры или передачи владения. Повторный вызов для backbuffer допустим.
@@ -29,7 +29,7 @@ Source line links describe the current checkout, including in historical notes.
 | --- | --- | --- |
 | `FVM_ERROR` | enum constant | [include/flashvm/flashvm.h:45](../include/flashvm/flashvm.h#L45) |
 | `fvm_graphics_device_set_render_back` | function | [include/flashvm/graphics_target.h:45](../include/flashvm/graphics_target.h#L45) |
-| `FVM_GraphicsDevice` | struct | [src/capi/graphics_device_internal.h:53](../src/capi/graphics_device_internal.h#L53) |
+| `FVM_GraphicsDevice` | struct | [src/capi/graphics_device_internal.h:57](../src/capi/graphics_device_internal.h#L57) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
 | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |

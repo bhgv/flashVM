@@ -374,6 +374,8 @@ Use a stable ID, series/commit or run, date, exact attempted operation, observed
 
 | L263 / ModelIO, 0.2730 | Classic MTL read-only subset; exact byte name lookup in one library, duplicate names ambiguous. Literal map paths, no options/texture loading, PBR or implicit VFS. | [Contract](../../common/modelio/doc/MTL.md) |
 
+| L264 / R16, 0.2731 | CPU 8x symmetric stratified pattern and scoped 2/4/8x RTT; no historical/hardware sample pattern claim. New scope resets D24S8, expands prior resolved color lazily, no automatic mip generation or MRT. AS3 source-built fixture updated; ASC execution pending. | [Contract](GRAPHICS_MULTISAMPLE.md) |
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

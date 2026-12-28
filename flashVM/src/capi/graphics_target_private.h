@@ -19,8 +19,8 @@ unsigned char *fvm_graphics_target_depth(const FVM_GraphicsDevice *device, size_
  * RU: Заимствовать активное состояние stencil; только владелец, без callback. */
 FVM_GraphicsStencilState *fvm_graphics_target_stencil(FVM_GraphicsDevice *device);
 
-/* EN: Release temporary D24S8 and restore unchanged backbuffer scope.
- * RU: Освободить временную D24S8, вернуть неизменную область back. */
+/* EN: Release temporary color and D24S8, restore unchanged backbuffer scope.
+ * RU: Освободить временные цвет и D24S8, вернуть неизменную область back. */
 void fvm_graphics_target_drop(FVM_GraphicsDevice *device);
 
 /* EN: Clear only the selected texture, caller checks live target.

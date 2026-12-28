@@ -22,3 +22,17 @@ cmake --build . --target flashvm_examples_embedding_graphics_multisample_main
 `0 0 128 23` (D24 little-endian и S8). [Отдельная нативная регрессия](../../../tests/graphics_multisample.c)
 рисует дополняющие треугольники, проверяет дробное покрытие края, независимые
 depth/stencil, откат, изоляцию текстурной цели и потерю контекста.
+
+Последний шаг выбирает независимую текстуру 1x1 с 8x пробами цвета через [fvm_graphics_device_set_render_texture_multisample](../../../doc/FVM_GRAPHICS_DEVICE_SET_RENDER_TEXTURE_MULTISAMPLE.ru.md), очищает, читает обычную RGBA8 и возвращается к прежней backbuffer 4x. Последняя строка: `8x texture RGBA: 32 64 96 255`.
+
+<!-- source-links:start -->
+## Исходники / Source declarations
+
+Ссылки ведут к объявлениям/определениям в текущем дереве исходников;
+номера строк обновляются скриптом `scripts/link_documentation_sources.py`.
+Source line links describe the current checkout, including in historical notes.
+
+| Символ / Symbol | Вид / Kind | Исходник / Source |
+| --- | --- | --- |
+| `fvm_graphics_device_set_render_texture_multisample` | function | [include/flashvm/graphics_multisample.h:50](../../../include/flashvm/graphics_multisample.h#L50) |
+<!-- source-links:end -->

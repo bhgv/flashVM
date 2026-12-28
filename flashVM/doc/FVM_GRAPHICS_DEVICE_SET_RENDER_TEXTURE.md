@@ -10,7 +10,7 @@ FVM_Result fvm_graphics_device_set_render_texture(FVM_GraphicsDevice *device,
 
 Library: flashvm. Borrow the active configured owner-thread device and its
 live RGBA8 texture handle. `face` is zero for 2D or 0..5 for cube,
-`with_depth` is exactly 0 or 1. No ownership transfers. Select mip zero;
+`with_depth` is exactly 0 or 1. No ownership transfers. Select mip zero (one sample; see [multisample variant](FVM_GRAPHICS_DEVICE_SET_RENDER_TEXTURE_MULTISAMPLE.md));
 the temporary D24S8 (four bytes per pixel, depth one, stencil zero) is
 charged against retained device bytes. No provider callback or guest reentry.
 The previous selected scope remains intact if any validation or allocation fails.
@@ -39,7 +39,7 @@ Source line links describe the current checkout, including in historical notes.
 | `FVM_ERROR` | enum constant | [include/flashvm/flashvm.h:45](../include/flashvm/flashvm.h#L45) |
 | `fvm_graphics_device_set_render_back` | function | [include/flashvm/graphics_target.h:45](../include/flashvm/graphics_target.h#L45) |
 | `fvm_graphics_device_set_render_texture` | function | [include/flashvm/graphics_target.h:35](../include/flashvm/graphics_target.h#L35) |
-| `FVM_GraphicsDevice` | struct | [src/capi/graphics_device_internal.h:53](../src/capi/graphics_device_internal.h#L53) |
+| `FVM_GraphicsDevice` | struct | [src/capi/graphics_device_internal.h:57](../src/capi/graphics_device_internal.h#L57) |
 | `FVM_GraphicsHandle` | struct | [include/flashvm/graphics_device.h:23](../include/flashvm/graphics_device.h#L23) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |

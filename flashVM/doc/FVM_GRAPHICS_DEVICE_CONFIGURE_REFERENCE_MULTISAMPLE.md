@@ -9,11 +9,11 @@ FVM_Result fvm_graphics_device_configure_reference_multisample(
     unsigned int samples, int with_depth);
 ```
 
-Configure one backbuffer with supported sample count: 1, 2 or 4.
+Configure one backbuffer with supported sample count: 1, 2, 4 or 8.
 `device` is a live owner-thread device, `width` and `height` are positive
 up to [FVM_GRAPHICS_DEVICE_MAX_DIM](../include/flashvm/graphics_device.h#L14), `samples` is one of
 [FVM_GRAPHICS_REFERENCE_SAMPLE_1](../include/flashvm/graphics_multisample.h#L11), [FVM_GRAPHICS_REFERENCE_SAMPLE_2](../include/flashvm/graphics_multisample.h#L12),
-[FVM_GRAPHICS_REFERENCE_SAMPLE_4](../include/flashvm/graphics_multisample.h#L13), and `with_depth` is exactly 0 or 1.
+[FVM_GRAPHICS_REFERENCE_SAMPLE_4](../include/flashvm/graphics_multisample.h#L13), [FVM_GRAPHICS_REFERENCE_SAMPLE_8](../include/flashvm/graphics_multisample.h#L14), and `with_depth` is exactly 0 or 1.
 
 The CPU reference allocates zeroed color samples (if multisample), initializes
 D24S8 to depth=1 and stencil=0, retains the ordinary front/back pair and
@@ -40,12 +40,13 @@ Source line links describe the current checkout, including in historical notes.
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
 | `FVM_ERROR` | enum constant | [include/flashvm/flashvm.h:45](../include/flashvm/flashvm.h#L45) |
-| `fvm_graphics_device_configure_reference_multisample` | function | [include/flashvm/graphics_multisample.h:30](../include/flashvm/graphics_multisample.h#L30) |
+| `fvm_graphics_device_configure_reference_multisample` | function | [include/flashvm/graphics_multisample.h:31](../include/flashvm/graphics_multisample.h#L31) |
 | `FVM_GRAPHICS_DEVICE_MAX_DIM` | macro / define | [include/flashvm/graphics_device.h:14](../include/flashvm/graphics_device.h#L14) |
 | `FVM_GRAPHICS_REFERENCE_SAMPLE_1` | macro / define | [include/flashvm/graphics_multisample.h:11](../include/flashvm/graphics_multisample.h#L11) |
 | `FVM_GRAPHICS_REFERENCE_SAMPLE_2` | macro / define | [include/flashvm/graphics_multisample.h:12](../include/flashvm/graphics_multisample.h#L12) |
 | `FVM_GRAPHICS_REFERENCE_SAMPLE_4` | macro / define | [include/flashvm/graphics_multisample.h:13](../include/flashvm/graphics_multisample.h#L13) |
-| `FVM_GraphicsDevice` | struct | [src/capi/graphics_device_internal.h:53](../src/capi/graphics_device_internal.h#L53) |
+| `FVM_GRAPHICS_REFERENCE_SAMPLE_8` | macro / define | [include/flashvm/graphics_multisample.h:14](../include/flashvm/graphics_multisample.h#L14) |
+| `FVM_GraphicsDevice` | struct | [src/capi/graphics_device_internal.h:57](../src/capi/graphics_device_internal.h#L57) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
 | `FVM_OUT_OF_MEMORY` | enum constant | [include/flashvm/flashvm.h:46](../include/flashvm/flashvm.h#L46) |

@@ -9,6 +9,7 @@
 #include "loader_state.hpp"
 #include "../standard/movieclip_storage.hpp"
 #include "flashvm/graphics_target.h"
+#include "flashvm/graphics_multisample.h"
 
 namespace fvm_avm2
 {
@@ -54,11 +55,14 @@ FVM_Result call_stage3d_target(FVM_Object &handle, const FVM_Value &name,
     {
         return context3d_result(context, FVM_NOT_FOUND);
     }
-    if ((values.size() > 2 && values[2].number != 0) ||
+    const double anti_alias = values.size() > 2 ? values[2].number : 0;
+    if ((anti_alias != 0 && anti_alias != 2 && anti_alias != 4 && anti_alias != 8) ||
         (values.size() > 3 && (values[3].number < 0 || values[3].number > 5)))
     {
         return context3d_result(context, FVM_INVALID_ARGUMENT);
     }
+    const unsigned int samples = anti_alias == 0 ? FVM_GRAPHICS_REFERENCE_SAMPLE_1 :
+        static_cast<unsigned int>(anti_alias);
     const bool depth = values.size() > 1 && values[1].boolean;
     const unsigned int face = values.size() > 3 ? static_cast<unsigned int>(values[3].number) : 0U;
     FVM_GraphicsHandle token;
@@ -70,13 +74,15 @@ FVM_Result call_stage3d_target(FVM_Object &handle, const FVM_Value &name,
     FVM_GraphicsTextureLevel layout;
     layout.struct_size = sizeof(layout);
     result = fvm_graphics_texture_level(lease->device, token, face, 0, &layout);
-    if (result == FVM_OK && depth)
+    if (result == FVM_OK)
     {
-        result = charge_byte_array(work, layout.bytes);
+        const size_t bytes = layout.bytes * samples *
+            ((depth ? 1U : 0U) + (samples > FVM_GRAPHICS_REFERENCE_SAMPLE_1 ? 1U : 0U));
+        result = charge_byte_array(work, bytes);
     }
     if (result == FVM_OK)
     {
-        result = fvm_graphics_device_set_render_texture(lease->device, token, face, depth ? 1 : 0);
+        result = fvm_graphics_device_set_render_texture_multisample(lease->device, token, face, samples, depth ? 1 : 0);
     }
     if (result == FVM_OK)
     {

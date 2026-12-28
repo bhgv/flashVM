@@ -11,7 +11,7 @@ context.clear(red:Number=0, green:Number=0, blue:Number=0, alpha:Number=1,
               depth:Number=1, stencil:uint=0, mask:uint=0xffffffff):void
 ```
 
-With [antiAlias=0, 2 or 4](AVM2_CONTEXT3D_CONFIGURE_BACK_BUFFER.md),
+With [antiAlias=0, 2, 4 or 8](AVM2_CONTEXT3D_CONFIGURE_BACK_BUFFER.md),
 enableDepthAndStencil=true (also the default) allocates the actual common
 D24S8 back attachment, independently per sample. False disables it. Configuration is
 bounded by the device byte budget; existing surfaces survive failure.
@@ -27,5 +27,5 @@ stencil uses the low eight bits. Default depth=1, stencil=0, all mask bits.
 Clear is independent of pipeline mask and draw state. Configure and clear
 charge the execution work budget by bytes before mutation.
 
-All methods use the common C API in interpreter and JIT. [Stencil tests and actions](AVM2_CONTEXT3D_STENCIL.md) use the same attachment; 2x/4x CPU backbuffer multisampling and bounded texture sampling are supported.
-Multisampled RTT, GPU and independent Adobe raster comparison remain open.
+All methods use the common C API in interpreter and JIT. [Stencil tests and actions](AVM2_CONTEXT3D_STENCIL.md) use the same attachment; 2x/4x/8x CPU backbuffer and texture multisampling and bounded texture sampling are supported.
+GPU and independent Adobe raster comparison remain open.

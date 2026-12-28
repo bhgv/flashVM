@@ -29,7 +29,7 @@ bool frame(FVM_Context *context, unsigned int samples, unsigned long serial)
     const unsigned char near_sample[] = {0,0,0x40,11};
     const unsigned char far_sample[] = {255,255,0xbf,19};
     unsigned char rgba[sizeof(expected)];
-    unsigned char depth[64];
+    unsigned char depth[128];
     FVM_GraphicsDeviceInfo info;
     info.struct_size = sizeof(info);
     FVM_GraphicsDevice *device = fvm_avm2::stage3d_device(context, 0);
@@ -46,7 +46,9 @@ bool frame(FVM_Context *context, unsigned int samples, unsigned long serial)
     {
         for (unsigned int s = 0; s < samples; ++s)
         {
-            const bool near = p == 0 || (p != 3 && (s == 0 || (samples == 4 && s == 2)));
+            const bool covered = samples == 2U ? s == 0U : samples == 4U ? s == 0U || s == 2U :
+                s == 0U || s == 1U || s == 3U || s == 5U;
+            const bool near = p == 0 || (p != 3 && covered);
             if (std::memcmp(depth + (p * samples + s) * 4U, near ? near_sample : far_sample, 4))
             {
                 return false;
@@ -74,7 +76,9 @@ bool run(FVM_Runtime *runtime, const Bytes &film, FVM_AVM2ApiProfile profile,
         fvm_gc_collect(context, 0) == FVM_OK && fvm_stage_prepare_render(context) == FVM_OK &&
         output.lines.size() == 2 && frame(context, 2, 1) &&
         fvm_gc_collect(context, 0) == FVM_OK && fvm_stage_prepare_render(context) == FVM_OK &&
-        output.lines == expected && frame(context, 4, 2) &&
+        output.lines.size() == 3 && frame(context, 4, 2) &&
+        fvm_gc_collect(context, 0) == FVM_OK && fvm_stage_prepare_render(context) == FVM_OK &&
+        output.lines == expected && frame(context, 8, 3) &&
         fvm_execution_get_stats(context, &stats) == FVM_OK &&
         (mode == FVM_EXECUTION_JIT ? stats.native_entries && !stats.fallbacks :
             stats.interpreter_entries && !stats.native_entries);
@@ -117,7 +121,7 @@ int main(int argc, char **argv)
     {
         expected.push_back(line);
     }
-    if (film.size() < 8 || film[0] != 'F' || film[3] != 13 || expected.size() != 3)
+    if (film.size() < 8 || film[0] != 'F' || film[3] != 13 || expected.size() != 4)
     {
         return EXIT_FAILURE;
     }

@@ -131,6 +131,10 @@ FVM_API FVM_Result fvm_graphics_device_draw_triangles_counted(FVM_GraphicsDevice
     if (device->target.texture.token)
     {
         const FvmTextureTarget *selected = &device->target;
+        if (selected->colors)
+        {
+            return fvm_draw_multisample_texture(device, indices, first_index, count, work, work_state);
+        }
         if (selected->depth)
         {
             return fvm_graphics_device_draw_triangles_to_texture_depth(device,

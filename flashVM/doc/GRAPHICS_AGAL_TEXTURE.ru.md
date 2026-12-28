@@ -26,7 +26,7 @@ GLSL 1.20 и ESSL 1.00 выдают sampler2D/samplerCube uniform fvm_fsN, вы�
 - [fvm_graphics_texture_get_bound](FVM_GRAPHICS_TEXTURE_GET_BOUND.ru.md)
 - [fvm_graphics_program_sampler](FVM_GRAPHICS_PROGRAM_SAMPLER.ru.md)
 
-[Нативные тесты](../tests/graphics_agal_texture_fixture.inc), [индексный квадрат](../tests/graphics_textured_draw_fixture.inc), [пиксельные эталоны LOD](../tests/graphics_lod_fixture.inc), [пример AS3](../examples/actionscript/swf13_stage3d_draw/README.ru.md). [Разовый цветовой RTT](GRAPHICS_RENDER_TEXTURE.ru.md) пишет в тот же формат. Постоянная цель AS3 и D24S8 поддержаны. Сжатый ATF, переопределение состояния сэмплера, MSAA, GPU и историческое сравнение открыты.
+[Нативные тесты](../tests/graphics_agal_texture_fixture.inc), [индексный квадрат](../tests/graphics_textured_draw_fixture.inc), [пиксельные эталоны LOD](../tests/graphics_lod_fixture.inc), [пример AS3](../examples/actionscript/swf13_stage3d_draw/README.ru.md). [Разовый цветовой RTT](GRAPHICS_RENDER_TEXTURE.ru.md) пишет в тот же формат. Постоянная цель AS3, D24S8 и CPU backbuffer/RTT MSAA поддержаны. Сжатый ATF, переопределение состояния сэмплера, GPU и историческое сравнение открыты.
 
 <!-- source-links:start -->
 ## Исходники / Source declarations

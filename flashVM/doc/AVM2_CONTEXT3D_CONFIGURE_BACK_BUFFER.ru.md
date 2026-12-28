@@ -12,7 +12,7 @@ context.configureBackBuffer(width:int, height:int, antiAlias:int,
 | Аргумент | Эталонная реализация |
 | --- | --- |
 | width, height | Положительные размеры до 4096 пикселей, дополнительно ограниченные логическим бюджетом устройства 32 МиБ вместе с ресурсами. |
-| antiAlias | 0 — обычная одна проба; 2 или 4 — независимые пробы цвета, глубины и stencil. Другие значения вызывают Error, включая 1 и 8. |
+| antiAlias | 0 — обычная одна проба; 2, 4 или 8 — независимые пробы цвета, глубины и stencil. Другие значения вызывают Error, включая 1 и 16. |
 | enableDepthAndStencil | True (по умолчанию) выделяет D24S8 на пробу, false — только цвет. |
 
 Вызывать в потоке владельца живого Context3D. Успешная настройка заменяет
@@ -26,7 +26,7 @@ Draw и resolve учитываются общим CPU-растеризаторо
 
 Clear, drawTriangles, drawToBitmapData и present сохраняют прежний интерфейс
 разрешённой RGBA8. Последовательные draw используют одни и те же отдельные
-пробы; render-to-texture пока допускает только antiAlias=0, а возврат
+пробы; [render-to-texture](AVM2_CONTEXT3D_SET_RENDER_TO_TEXTURE.ru.md) независимо допускает 0/2/4/8, а возврат
 к backbuffer не снижает её число проб. Аппаратная MSAA и тождество
 шаблона проб Adobe не заявляются.
 
@@ -47,7 +47,7 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `fvm_graphics_device_configure_reference_multisample` | function | [include/flashvm/graphics_multisample.h:30](../include/flashvm/graphics_multisample.h#L30) |
+| `fvm_graphics_device_configure_reference_multisample` | function | [include/flashvm/graphics_multisample.h:31](../include/flashvm/graphics_multisample.h#L31) |
 | `fvm_graphics_device_read_reference_depth` | function | [include/flashvm/graphics_depth.h:54](../include/flashvm/graphics_depth.h#L54) |
-| `fvm_graphics_device_reference_samples` | function | [include/flashvm/graphics_multisample.h:39](../include/flashvm/graphics_multisample.h#L39) |
+| `fvm_graphics_device_reference_samples` | function | [include/flashvm/graphics_multisample.h:59](../include/flashvm/graphics_multisample.h#L59) |
 <!-- source-links:end -->

@@ -201,12 +201,23 @@ FVM_API FVM_Result fvm_graphics_texture_upload(FVM_GraphicsDevice *device,
 {
     DeviceBuffer *entry = texture_entry(device, handle);
     FVM_GraphicsTextureLevel span;
+    FVM_Result result;
     if (!entry || !rgba || level_layout(&entry->texture, face, level, &span) != FVM_OK ||
         bytes != span.bytes)
     {
         return FVM_INVALID_ARGUMENT;
     }
-    return device->backend.buffer_upload(device->state, entry->native, span.offset, rgba, bytes);
+    result = device->backend.buffer_upload(device->state, entry->native, span.offset, rgba, bytes);
+    if (result == FVM_OK && level == 0U && device->target.colors &&
+        handle.token == device->target.texture.token && face == device->target.face)
+    {
+        /* EN: Lazy expansion preserves uniform replacement without doing
+         * unmetered per-sample work in uploads. A scoped draw repopulates it.
+         * RU: Ленивое разворачивание исключает неучтённую работу upload;
+         * scoped draw восстановит пробы. */
+        device->target.colors_dirty = 1;
+    }
+    return result;
 }
 
 

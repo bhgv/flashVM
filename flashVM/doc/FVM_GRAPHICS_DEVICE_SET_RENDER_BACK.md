@@ -8,7 +8,7 @@ FVM_Result fvm_graphics_device_set_render_back(FVM_GraphicsDevice *device);
 ```
 
 Library: flashvm. Borrow the configured active device on its owner thread.
-End the current texture scope; release its temporary D24S8 and restore the
+End the current texture scope; release its temporary D24S8 and multisample color storage and restore the
 backbuffer pipeline/stencil. Texture color already resides in the texture.
 Do not present, copy color, call the provider, consume an attached texture
 token or transfer ownership. Idempotent on an already selected backbuffer.
@@ -29,7 +29,7 @@ Source line links describe the current checkout, including in historical notes.
 | --- | --- | --- |
 | `FVM_ERROR` | enum constant | [include/flashvm/flashvm.h:45](../include/flashvm/flashvm.h#L45) |
 | `fvm_graphics_device_set_render_back` | function | [include/flashvm/graphics_target.h:45](../include/flashvm/graphics_target.h#L45) |
-| `FVM_GraphicsDevice` | struct | [src/capi/graphics_device_internal.h:53](../src/capi/graphics_device_internal.h#L53) |
+| `FVM_GraphicsDevice` | struct | [src/capi/graphics_device_internal.h:57](../src/capi/graphics_device_internal.h#L57) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
 | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |

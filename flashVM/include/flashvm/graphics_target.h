@@ -19,7 +19,7 @@ extern "C"
  * The target begins with a full viewport, no scissor, and independent
  * pipeline/stencil state copied from the preceding scope where applicable.
  * Clear and indexed draw address the selected face; readback still reads
- * the presented backbuffer. No implicit mip generation, MSAA or GPU ABI.
+ * the presented backbuffer. Single sample; see graphics_multisample.h for the scoped MSAA variant. No implicit mip generation or GPU ABI.
  * On failure previous selection and attachments remain unchanged.
  * The token is weak; disposal, successful configure/present or loss ends
  * the scope. Owner thread only; no callback may re-enter the device.
@@ -29,17 +29,17 @@ extern "C"
  * Полный viewport, scissor выключен; отдельное состояние pipeline/stencil
  * наследуется из предыдущей области, где применимо.
  * Clear и draw работают с выбранной гранью; readback читает прежний front.
- * Без неявных mip, MSAA и GPU ABI. При отказе прежний выбор и данные целы.
+ * Одна проба; вариант MSAA в graphics_multisample.h. Без неявных mip и GPU ABI. При отказе прежний выбор и данные целы.
  * Токен слабый; dispose, успешные configure/present или loss завершают
  * область. Только поток владельца; callback не входит повторно. */
 FVM_API FVM_Result fvm_graphics_device_set_render_texture(FVM_GraphicsDevice *device,
     FVM_GraphicsHandle texture, unsigned int face, int with_depth);
 
 
-/* EN: End the texture scope and return to the unchanged backbuffer pipeline
+/* EN: End the texture scope, release temporary samples and return to the unchanged backbuffer pipeline
  * and depth/stencil. Texture color is already committed by each successful
  * clear/draw. On inactive device return error; otherwise idempotent.
- * RU: Завершить область текстуры, вернуть прежние pipeline и D24S8 back.
+ * RU: Завершить область текстуры, освободить временные пробы, вернуть прежние pipeline и D24S8 back.
  * Цвет текстуры уже опубликован успешными clear/draw. Ошибка на неактивном
  * устройстве, иначе повторный вызов допустим. */
 FVM_API FVM_Result fvm_graphics_device_set_render_back(FVM_GraphicsDevice *device);

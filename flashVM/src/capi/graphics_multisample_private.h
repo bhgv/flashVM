@@ -17,13 +17,26 @@ void fvm_graphics_multisample_clear(FVM_GraphicsDevice *device, FVM_RasterColor 
 
 
 /* EN: Average each independent channel of pixel-major, packed samples.
- * Prevalidated count 2/4, destination exactly pixel_count RGBA8 pixels.
+ * Prevalidated count 2/4/8, destination exactly pixel_count RGBA8 pixels.
  * Buffers are distinct and borrowed; no allocation or failure.
  * RU: Усреднить каждый независимый канал плотных проб пикселя. Проверенное
- * число 2/4, выход pixel_count пикселей RGBA8. Буферы раздельны и
+ * число 2/4/8, выход pixel_count пикселей RGBA8. Буферы раздельны и
  * заимствованы; без выделения памяти и ошибок. */
 void fvm_graphics_multisample_resolve(const unsigned char *samples,
     unsigned char *resolved, size_t pixel_count, unsigned int sample_count);
+
+
+/* EN: Validate a reference count independently of provider admission.
+ * RU: Проверить число проб независимо от допуска провайдера. */
+int fvm_graphics_multisample_valid(unsigned int samples);
+
+
+/* EN: Expand resolved RGBA8 bytes from the prefix of a sample-sized buffer
+ * into all of its pixel-major samples, in reverse order. No allocation.
+ * RU: Развернуть RGBA8 из начала буфера проб во все пробы по пикселям,
+ * в обратном порядке. Без выделения памяти. */
+void fvm_graphics_multisample_expand(unsigned char *pixels,
+    size_t pixel_count, unsigned int samples);
 
 
 /* EN: Return fixed offset in a pixel, for valid count and index.

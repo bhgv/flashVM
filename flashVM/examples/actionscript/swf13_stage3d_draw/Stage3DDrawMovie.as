@@ -238,7 +238,7 @@ package
             }
             try
             {
-                ctx.setRenderToTexture(target, true, 2);
+                ctx.setRenderToTexture(target, true, 3); // Rejected count / Недопустимое число.
             }
             catch (error:ArgumentError)
             {

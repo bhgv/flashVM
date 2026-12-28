@@ -5,6 +5,8 @@
 #include "flashvm/graphics_target.h"
 #include "graphics_target_private.h"
 #include "graphics_depth_private.h"
+#include "graphics_multisample_private.h"
+#include "flashvm/graphics_multisample.h"
 #include "graphics_stencil_private.h"
 #include <stdlib.h>
 #include <string.h>
@@ -38,7 +40,9 @@ FVM_GraphicsStencilState *fvm_graphics_target_stencil(FVM_GraphicsDevice *device
 void fvm_graphics_target_drop(FVM_GraphicsDevice *device)
 {
     free(device->target.depth);
-    device->info.used_bytes -= (unsigned long)device->target.depth_bytes;
+    free(device->target.colors);
+    device->info.used_bytes -= (unsigned long)device->target.depth_bytes +
+        (unsigned long)device->target.color_bytes;
     memset(&device->target, 0, sizeof(device->target));
 }
 
@@ -77,6 +81,16 @@ FVM_API FVM_Result fvm_graphics_device_set_render_back(FVM_GraphicsDevice *devic
 FVM_API FVM_Result fvm_graphics_device_set_render_texture(FVM_GraphicsDevice *device,
     FVM_GraphicsHandle texture, unsigned int face, int with_depth)
 {
+    return fvm_graphics_device_set_render_texture_multisample(device, texture, face,
+        FVM_GRAPHICS_REFERENCE_SAMPLE_1, with_depth);
+}
+
+
+/* EN/RU: Contract/Договор — graphics_multisample.h. */
+FVM_API FVM_Result fvm_graphics_device_set_render_texture_multisample(
+    FVM_GraphicsDevice *device, FVM_GraphicsHandle texture, unsigned int face,
+    unsigned int samples, int with_depth)
+{
     FvmTextureTarget next;
     FVM_GraphicsPipelineState previous;
     FVM_Result result = fvm_graphics_device_ready_surface(device);
@@ -86,11 +100,12 @@ FVM_API FVM_Result fvm_graphics_device_set_render_texture(FVM_GraphicsDevice *de
     {
         return result;
     }
-    if (with_depth != 0 && with_depth != 1)
+    if (!fvm_graphics_multisample_valid(samples) || (with_depth != 0 && with_depth != 1))
     {
         return FVM_INVALID_ARGUMENT;
     }
-    if (!device->draw.read_back || !device->draw.replace_back ||
+    if ((samples > FVM_GRAPHICS_REFERENCE_SAMPLE_1 && !device->reference_multisample_cpu) ||
+        !device->draw.read_back || !device->draw.replace_back ||
         !device->geometry.buffer_read || !device->pipeline.configure_state)
     {
         return FVM_UNSUPPORTED;
@@ -104,9 +119,13 @@ FVM_API FVM_Result fvm_graphics_device_set_render_texture(FVM_GraphicsDevice *de
     }
     next.texture = texture;
     next.face = face;
-    next.depth_bytes = with_depth ? next.span.bytes : 0U;
-    retained = device->info.used_bytes - (unsigned long)device->target.depth_bytes;
-    if (next.depth_bytes > device->config.byte_limit - retained)
+    next.sample_count = samples;
+    next.depth_bytes = with_depth ? next.span.bytes * samples : 0U;
+    next.color_bytes = samples > FVM_GRAPHICS_REFERENCE_SAMPLE_1 ? next.span.bytes * samples : 0U;
+    next.colors_dirty = next.color_bytes != 0U;
+    retained = device->info.used_bytes - (unsigned long)device->target.depth_bytes -
+        (unsigned long)device->target.color_bytes;
+    if (next.color_bytes + next.depth_bytes > device->config.byte_limit - retained)
     {
         return FVM_OUT_OF_MEMORY;
     }
@@ -134,11 +153,20 @@ FVM_API FVM_Result fvm_graphics_device_set_render_texture(FVM_GraphicsDevice *de
             return result;
         }
     }
+    if (next.color_bytes)
+    {
+        next.colors = (unsigned char *)malloc(next.color_bytes);
+        if (!next.colors)
+        {
+            return FVM_OUT_OF_MEMORY;
+        }
+    }
     if (next.depth_bytes)
     {
         next.depth = (unsigned char *)malloc(next.depth_bytes);
         if (!next.depth)
         {
+            free(next.colors);
             return FVM_OUT_OF_MEMORY;
         }
         next.stencil = *fvm_graphics_target_stencil(device);
@@ -156,7 +184,7 @@ FVM_API FVM_Result fvm_graphics_device_set_render_texture(FVM_GraphicsDevice *de
     }
     fvm_graphics_target_drop(device);
     device->target = next;
-    device->info.used_bytes += (unsigned long)next.depth_bytes;
+    device->info.used_bytes += (unsigned long)next.depth_bytes + (unsigned long)next.color_bytes;
     return FVM_OK;
 }
 

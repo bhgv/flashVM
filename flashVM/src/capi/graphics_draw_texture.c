@@ -3,6 +3,7 @@
  * RU: Разовый эталонный вывод в текстуру общим растеризатором.
  */
 #include "graphics_draw_private.h"
+#include "graphics_multisample_private.h"
 #include "flashvm/graphics_render_texture_depth.h"
 #include "graphics_stencil_private.h"
 #include <stdlib.h>
@@ -176,4 +177,108 @@ FVM_API FVM_Result fvm_graphics_device_draw_triangles_to_texture_depth(FVM_Graph
     }
     return render_texture(device, texture, face, level, indices, first_index, count,
         pipeline, stencil, depth, depth_bytes, work, work_state);
+}
+
+/* EN/RU: Contract/Договор — graphics_draw_private.h. */
+FVM_Result fvm_draw_multisample_texture(FVM_GraphicsDevice *device,
+    FVM_GraphicsHandle indices, size_t first, size_t count,
+    FVM_GraphicsDrawWork work, void *work_state)
+{
+    FvmTextureTarget *selected = &device->target;
+    FvmDrawTarget target;
+    unsigned char *resolved;
+    const size_t pixels = selected->span.bytes / FVM_REFERENCE_RGBA_BYTES;
+    const size_t sample_units = selected->color_bytes / FVM_REFERENCE_RGBA_BYTES;
+    FVM_Result result = fvm_draw_validate_indices(device, indices, first, count);
+    if (result != FVM_OK || !count)
+    {
+        return result;
+    }
+    if (!selected->depth && (selected->pipeline.depth_test || selected->pipeline.depth_write ||
+        fvm_draw_stencil_active(&selected->stencil.front) || fvm_draw_stencil_active(&selected->stencil.back)))
+    {
+        return FVM_UNSUPPORTED;
+    }
+    result = fvm_draw_prepare(&target, device, count, selected->texture.token, work, work_state);
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    target.width = selected->span.width;
+    target.sample_count = selected->sample_count;
+    target.state = selected->pipeline;
+    target.stencil = selected->stencil;
+    target.depth = NULL;
+    result = fvm_draw_charge_copies(&target, selected->color_bytes + selected->span.bytes,
+        selected->depth_bytes);
+    if (result == FVM_OK && selected->colors_dirty && work)
+    {
+        result = work(work_state, sample_units);
+    }
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    target.pixels = (unsigned char *)malloc(selected->color_bytes);
+    resolved = (unsigned char *)malloc(selected->span.bytes);
+    if (selected->depth_bytes)
+    {
+        target.depth = (unsigned char *)malloc(selected->depth_bytes);
+    }
+    if (!target.pixels || !resolved || (selected->depth_bytes && !target.depth))
+    {
+        result = FVM_OUT_OF_MEMORY;
+    }
+    if (result == FVM_OK && selected->depth_bytes)
+    {
+        memcpy(target.depth, selected->depth, selected->depth_bytes);
+    }
+    if (result == FVM_OK && selected->colors_dirty)
+    {
+        /* EN: New scope or upload: read only the resolved prefix, expand
+         * backwards in private memory. A failure leaves the dirty flag set.
+         * RU: Новая область или upload: читать разрешённое начало, разворачивать
+         * в обратном порядке в закрытой памяти. При ошибке dirty остаётся. */
+        result = fvm_graphics_texture_read(device, selected->texture, selected->face,
+            0, target.pixels, selected->span.bytes);
+        if (result == FVM_OK)
+        {
+            fvm_graphics_multisample_expand(target.pixels, pixels, selected->sample_count);
+        }
+    }
+    else if (result == FVM_OK)
+    {
+        memcpy(target.pixels, selected->colors, selected->color_bytes);
+    }
+    if (result == FVM_OK)
+    {
+        result = fvm_draw_triangles_scratch(&target, indices, first, count);
+    }
+    if (result == FVM_OK && work)
+    {
+        result = work(work_state, sample_units);
+    }
+    if (result == FVM_OK)
+    {
+        fvm_graphics_multisample_resolve(target.pixels, resolved, pixels, selected->sample_count);
+        result = fvm_graphics_texture_upload(device, selected->texture, selected->face, 0,
+            resolved, selected->span.bytes);
+    }
+    if (result == FVM_OK)
+    {
+        /* EN: The CPU upload published the resolved image. Commit all retained
+         * samples without allocation; the public upload's dirty bit is cleared.
+         * RU: CPU upload опубликовал разрешённую картинку; сохранить пробы
+         * без выделения и снять dirty, выставленный общим upload. */
+        memcpy(selected->colors, target.pixels, selected->color_bytes);
+        selected->colors_dirty = 0;
+        if (selected->depth_bytes)
+        {
+            memcpy(selected->depth, target.depth, selected->depth_bytes);
+        }
+    }
+    free(target.depth);
+    free(resolved);
+    free(target.pixels);
+    return result;
 }

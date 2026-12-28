@@ -10,7 +10,7 @@ FVM_Result fvm_graphics_device_set_render_texture(FVM_GraphicsDevice *device,
 
 Библиотека flashvm. Заимствует настроенное активное устройство потока владельца
 и токен его живой RGBA8-текстуры. `face`: 0 для 2D, 0..5 для cube.
-`with_depth` строго 0/1. Владение не передаётся. Выбирает mip 0;
+`with_depth` строго 0/1. Владение не передаётся. Выбирает mip 0 (одна проба; см. [многовыборочный вариант](FVM_GRAPHICS_DEVICE_SET_RENDER_TEXTURE_MULTISAMPLE.ru.md));
 временная D24S8 (четыре байта/пиксель, depth 1, stencil 0) учитывается
 в лимите хранимых байтов устройства. Без callback провайдера и повторного
 входа в VM. Отказ проверки или выделения сохраняет прежнюю область.
@@ -38,7 +38,7 @@ Source line links describe the current checkout, including in historical notes.
 | `FVM_ERROR` | enum constant | [include/flashvm/flashvm.h:45](../include/flashvm/flashvm.h#L45) |
 | `fvm_graphics_device_set_render_back` | function | [include/flashvm/graphics_target.h:45](../include/flashvm/graphics_target.h#L45) |
 | `fvm_graphics_device_set_render_texture` | function | [include/flashvm/graphics_target.h:35](../include/flashvm/graphics_target.h#L35) |
-| `FVM_GraphicsDevice` | struct | [src/capi/graphics_device_internal.h:53](../src/capi/graphics_device_internal.h#L53) |
+| `FVM_GraphicsDevice` | struct | [src/capi/graphics_device_internal.h:57](../src/capi/graphics_device_internal.h#L57) |
 | `FVM_GraphicsHandle` | struct | [include/flashvm/graphics_device.h:23](../include/flashvm/graphics_device.h#L23) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |

@@ -12,6 +12,8 @@ package
     import flash.display3D.Context3DVertexBufferFormat;
     import flash.display3D.Context3DStencilAction;
     import flash.display3D.Context3DTriangleFace;
+    import flash.display3D.Context3DTextureFormat;
+    import flash.display3D.textures.Texture;
     import flash.display3D.VertexBuffer3D;
     import flash.display3D.IndexBuffer3D;
     import flash.display3D.Program3D;
@@ -30,6 +32,7 @@ package
             stop();
             plane = stage.stage3Ds[0];
             plane.addEventListener(Event.CONTEXT3D_CREATE, ready);
+            plane.requestContext3D();
             plane.requestContext3D();
             plane.requestContext3D();
             trace("pending", plane.context3D == null);
@@ -76,11 +79,11 @@ package
         {
             var ctx:Context3D = plane.context3D;
             calls++;
-            var samples:int = calls == 1 ? 2 : 4;
+            var samples:int = calls == 1 ? 2 : (calls == 2 ? 4 : 8);
             ctx.configureBackBuffer(2, 2, samples, true);
             var rejects:int = 0;
             try { ctx.configureBackBuffer(3, 3, 1, true); } catch (error:Error) { rejects++; }
-            try { ctx.configureBackBuffer(3, 3, 8, true); } catch (error:Error) { rejects++; }
+            try { ctx.configureBackBuffer(3, 3, 16, true); } catch (error:Error) { rejects++; }
 
             var vb:VertexBuffer3D = ctx.createVertexBuffer(6, 4);
             var positions:Vector.<Number> = new Vector.<Number>();
@@ -116,12 +119,47 @@ package
             var resolved:Boolean = bitmap.getPixel32(1, 0) == 0xff808000 &&
                 bitmap.getPixel32(0, 0) == 0xffff0000 &&
                 bitmap.getPixel32(1, 1) == 0xff00ff00;
+            var textureOK:Boolean = rtt(ctx, ib, samples, bitmap);
             ctx.present();
-            trace("msaa", samples, rejects, interim, rollback, resolved);
+            trace("msaa", samples, rejects, interim, rollback, resolved, textureOK);
             bitmap.dispose();
             vb.dispose();
             ib.dispose();
             program.dispose();
+        }
+        // EN: Independently resolve into a selected texture, then restore back.
+        // RU: Независимый resolve в текстуру, затем возврат в back.
+        private function rtt(ctx:Context3D, ib:IndexBuffer3D, samples:int, bitmap:BitmapData):Boolean
+        {
+            var target:Texture = ctx.createTexture(2, 2, Context3DTextureFormat.BGRA, true);
+            ctx.setRenderToTexture(target, true, samples);
+            ctx.clear(0, 0, 1, 1, 1, 7);
+            ctx.setStencilReferenceValue(11, 255, 255);
+            color(ctx, 1, 0);
+            ctx.drawTriangles(ib, 0, 1);
+            ctx.drawToBitmapData(bitmap);
+            var partial:Boolean = bitmap.getPixel32(1, 0) == 0xff800080;
+            var rejected:Boolean = false;
+            try
+            {
+                ctx.setRenderToTexture(target, true, 3);
+            }
+            catch (error:ArgumentError)
+            {
+                rejected = true;
+            }
+            color(ctx, 0, 1);
+            ctx.setStencilReferenceValue(19, 255, 255);
+            ctx.drawTriangles(ib, 3, 1);
+            ctx.drawToBitmapData(bitmap);
+            var joined:Boolean = bitmap.getPixel32(1, 0) == 0xff808000 &&
+                bitmap.getPixel32(1, 1) == 0xff00ff00;
+            ctx.setRenderToBackBuffer();
+            ctx.drawToBitmapData(bitmap);
+            var restored:Boolean = bitmap.getPixel32(0, 0) == 0xffff0000 &&
+                bitmap.getPixel32(1, 0) == 0xff808000;
+            target.dispose();
+            return partial && rejected && joined && restored;
         }
     }
 }

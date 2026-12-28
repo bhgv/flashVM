@@ -4,6 +4,7 @@
  */
 #include "graphics_multisample_private.h"
 #include "flashvm/graphics_multisample.h"
+#include <string.h>
 
 
 /* EN/RU: Contract/Договор — graphics_multisample_private.h. */
@@ -46,13 +47,50 @@ void fvm_graphics_multisample_resolve(const unsigned char *samples,
 
 
 /* EN/RU: Contract/Договор — graphics_multisample_private.h. */
+int fvm_graphics_multisample_valid(unsigned int samples)
+{
+    return samples == FVM_GRAPHICS_REFERENCE_SAMPLE_1 ||
+        samples == FVM_GRAPHICS_REFERENCE_SAMPLE_2 ||
+        samples == FVM_GRAPHICS_REFERENCE_SAMPLE_4 ||
+        samples == FVM_GRAPHICS_REFERENCE_SAMPLE_8;
+}
+
+
+/* EN/RU: Contract/Договор — graphics_multisample_private.h. */
+void fvm_graphics_multisample_expand(unsigned char *pixels,
+    size_t pixel_count, unsigned int samples)
+{
+    while (pixel_count)
+    {
+        unsigned char rgba[FVM_REFERENCE_RGBA_BYTES];
+        unsigned int s;
+        const size_t p = --pixel_count;
+        memcpy(rgba, pixels + p * FVM_REFERENCE_RGBA_BYTES, sizeof(rgba));
+        for (s = 0; s < samples; ++s)
+        {
+            memcpy(pixels + (p * samples + s) * FVM_REFERENCE_RGBA_BYTES, rgba, sizeof(rgba));
+        }
+    }
+}
+
+
+/* EN/RU: Contract/Договор — graphics_multisample_private.h. */
 void fvm_graphics_multisample_offset(unsigned int count, unsigned int index,
     double *x, double *y)
 {
     static const double pattern[FVM_GRAPHICS_REFERENCE_SAMPLE_4][2] = {
         {0.375, 0.125}, {0.875, 0.375}, {0.125, 0.625}, {0.625, 0.875}
     }; /* Rotated grid, pixel-local fractions / Поворотная сетка. */
-    if (count == FVM_GRAPHICS_REFERENCE_SAMPLE_4)
+    static const double pattern8[FVM_GRAPHICS_REFERENCE_SAMPLE_8][2] = {
+        {0.0625, 0.6875}, {0.1875, 0.1875}, {0.3125, 0.9375}, {0.4375, 0.4375},
+        {0.5625, 0.5625}, {0.6875, 0.0625}, {0.8125, 0.8125}, {0.9375, 0.3125}
+    }; /* Stratified symmetric grid / Симметричная сетка по слоям. */
+    if (count == FVM_GRAPHICS_REFERENCE_SAMPLE_8)
+    {
+        *x = pattern8[index][0];
+        *y = pattern8[index][1];
+    }
+    else if (count == FVM_GRAPHICS_REFERENCE_SAMPLE_4)
     {
         *x = pattern[index][0];
         *y = pattern[index][1];
@@ -77,5 +115,5 @@ FVM_API unsigned int fvm_graphics_device_reference_samples(const FVM_GraphicsDev
     {
         return 0;
     }
-    return device->target.texture.token ? FVM_GRAPHICS_REFERENCE_SAMPLE_1 : device->reference_sample_count;
+    return device->target.texture.token ? device->target.sample_count : device->reference_sample_count;
 }

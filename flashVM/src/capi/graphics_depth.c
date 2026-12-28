@@ -5,6 +5,7 @@
 #include "graphics_device_internal.h"
 #include "flashvm/graphics_multisample.h"
 #include "graphics_depth_private.h"
+#include "graphics_multisample_private.h"
 #include "graphics_stencil_private.h"
 #include "graphics_target_private.h"
 #include <stdlib.h>
@@ -71,8 +72,7 @@ static FVM_Result configure(FVM_GraphicsDevice *device, unsigned int width,
     FVM_Result result;
     if (!device || !width || !height || width > FVM_GRAPHICS_DEVICE_MAX_DIM ||
         height > FVM_GRAPHICS_DEVICE_MAX_DIM ||
-        (samples != FVM_GRAPHICS_REFERENCE_SAMPLE_1 && samples != FVM_GRAPHICS_REFERENCE_SAMPLE_2 &&
-            samples != FVM_GRAPHICS_REFERENCE_SAMPLE_4) || (with_depth != 0 && with_depth != 1))
+        !fvm_graphics_multisample_valid(samples) || (with_depth != 0 && with_depth != 1))
     {
         return FVM_INVALID_ARGUMENT;
     }
@@ -89,7 +89,8 @@ static FVM_Result configure(FVM_GraphicsDevice *device, unsigned int width,
     depth = with_depth ? color / 2UL * samples : 0UL;
     sample_color = samples > FVM_GRAPHICS_REFERENCE_SAMPLE_1 ? color / 2UL * samples : 0UL;
     retained = device->info.used_bytes - device->surface_bytes - device->depth_bytes -
-        device->sample_color_bytes - (unsigned long)device->target.depth_bytes;
+        device->sample_color_bytes - (unsigned long)device->target.depth_bytes -
+        (unsigned long)device->target.color_bytes;
     if (color + depth + sample_color > device->config.byte_limit - retained)
     {
         return FVM_OUT_OF_MEMORY;

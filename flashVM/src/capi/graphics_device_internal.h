@@ -43,6 +43,10 @@ typedef struct FvmTextureTarget
     FVM_GraphicsTextureLevel span; /* Immutable face layout / Разметка грани. */
     unsigned char *depth; /* Owned temporary D24S8 / Собственная временная D24S8. */
     size_t depth_bytes; /* Included in used_bytes / Входит в used_bytes. */
+    unsigned char *colors; /* Owned temporary RGBA samples / Временные пробы RGBA. */
+    size_t color_bytes; /* Additional retained bytes / Дополнительные байты. */
+    unsigned int sample_count; /* Active sample count / Число проб цели. */
+    int colors_dirty; /* Resolved upload not yet expanded / Upload ещё не развёрнут. */
     FVM_GraphicsPipelineState pipeline; /* Isolated scope / Отдельная область. */
     FVM_GraphicsStencilState stencil; /* Isolated scope / Отдельная область. */
 } FvmTextureTarget;

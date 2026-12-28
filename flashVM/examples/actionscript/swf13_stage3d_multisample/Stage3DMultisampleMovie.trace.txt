@@ -1,3 +1,4 @@
 pending true
-msaa 2 3 true true true
-msaa 4 3 true true true
+msaa 2 3 true true true true
+msaa 4 3 true true true true
+msaa 8 3 true true true true

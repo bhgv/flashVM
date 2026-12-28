@@ -1,6 +1,6 @@
 /* Copyright (c) 2026 bhgv
- * EN: Independent reference 2x/4x coverage, D24S8, resolve and rollback.
- * RU: Независимые проверки покрытия, D24S8, resolve и отката для 2x/4x.
+ * EN: Independent reference 2x/4x/8x coverage, D24S8, resolve and rollback.
+ * RU: Независимые проверки покрытия, D24S8, resolve и отката для 2x/4x/8x.
  */
 #include "flashvm/graphics_multisample.h"
 #include "flashvm/graphics_target.h"
@@ -147,8 +147,10 @@ static FVM_Result stop_resolve(void *state, size_t units)
  * RU: Независимое ожидаемое покрытие проб x+y<2 в viewport 2x2. */
 static int first_triangle(unsigned int pixel, unsigned int sample, unsigned int samples)
 {
-    return pixel == 0U || (pixel != 3U &&
-        (samples == 2U ? sample == 0U : sample == 0U || sample == 2U));
+    const int covered = samples == 2U ? sample == 0U :
+        samples == 4U ? sample == 0U || sample == 2U :
+        sample == 0U || sample == 1U || sample == 3U || sample == 5U;
+    return pixel == 0U || (pixel != 3U && covered);
 }
 
 
@@ -170,8 +172,8 @@ static int raster(unsigned int samples)
     FVM_GraphicsPipelineState state;
     unsigned char front[16];
     unsigned char back[16];
-    unsigned char depth_saved[64];
-    unsigned char depth[64];
+    unsigned char depth_saved[128];
+    unsigned char depth[128];
     unsigned int pixel;
     unsigned int s;
     ResolveStop stop;
@@ -258,14 +260,163 @@ static int raster(unsigned int samples)
 }
 
 
-/* EN: Build and verify both supported multi-sample profiles and storage.
- * RU: Проверить оба профиля многовыборочности и хранилище. */
+/* EN: Repeated scoped draws retain depth, stencil and color samples;
+ * resolved cube face/level updates are independent from the back and other
+ * faces. External upload invalidates only the matching active image.
+ * RU: Scoped draw сохраняет depth/stencil/цвет проб; обновление грани/уровня
+ * независимо от back и других граней. Upload инвалидирует только свою цель. */
+static int raster_texture(unsigned int samples)
+{
+    const FVM_RasterColor purple = {7,8,9,255};
+    const FVM_RasterColor unused = {0,0,0,0};
+    const float red[] = {1,0,0,1};
+    const float green[] = {0,1,0,1};
+    const unsigned char blue[] = {0,0,255,255, 0,0,255,255, 0,0,255,255, 0,0,255,255};
+    const unsigned char half[] = {255,0,0,255, 128,0,128,255, 128,0,128,255, 0,0,255,255};
+    const unsigned char joined[] = {255,0,0,255, 128,128,0,255, 128,128,0,255, 0,255,0,255};
+    const unsigned char replaced[] = {10,20,30,255, 40,50,60,255, 70,80,90,255, 100,110,120,255};
+    const unsigned char after_upload[] = {255,0,0,255, 148,25,30,255, 163,40,45,255, 100,110,120,255};
+    const unsigned char mip[] = {21,22,23,255};
+    const unsigned char zero[16] = {0};
+    FVM_GraphicsDeviceConfig config;
+    FVM_GraphicsDeviceInfo info;
+    FVM_GraphicsDevice *device = NULL;
+    FVM_GraphicsPipelineState state;
+    FVM_GraphicsHandle ib;
+    FVM_GraphicsHandle program;
+    FVM_GraphicsHandle texture;
+    unsigned char actual[16];
+    unsigned char depth[128];
+    unsigned char saved[128];
+    unsigned char back_depth[32];
+    unsigned long retained;
+    unsigned int p;
+    unsigned int s;
+    ResolveStop stop;
+    CHECK(fvm_graphics_device_config_init(&config) == FVM_OK);
+    CHECK(fvm_graphics_device_create_cpu(&config, &device) == FVM_OK);
+    CHECK(fvm_graphics_device_configure_reference_multisample(device, 2, 2, 2, 1) == FVM_OK);
+    CHECK(fvm_graphics_device_clear_reference(device, FVM_GRAPHICS_REFERENCE_CLEAR_ALL, purple, 0.5, 23) == FVM_OK);
+    CHECK(fvm_graphics_device_read_reference_depth(device, back_depth, sizeof(back_depth)) == FVM_OK);
+    CHECK(geometry(device, &ib, &program));
+    CHECK(fvm_graphics_texture_create(device, 2, 2, 6, 2, &texture) == FVM_OK);
+    CHECK(fvm_graphics_texture_upload(device, texture, 5, 0, blue, sizeof(blue)) == FVM_OK);
+    CHECK(fvm_graphics_texture_upload(device, texture, 5, 1, mip, sizeof(mip)) == FVM_OK);
+    info.struct_size = sizeof(info);
+    CHECK(fvm_graphics_device_info(device, &info) == FVM_OK);
+    retained = info.used_bytes;
+    CHECK(fvm_graphics_device_set_render_texture_multisample(device, texture, 5, samples, 1) == FVM_OK);
+    CHECK(fvm_graphics_device_reference_samples(device) == samples);
+    CHECK(fvm_graphics_device_info(device, &info) == FVM_OK && info.used_bytes == retained + 32UL * samples);
+    CHECK(fvm_graphics_device_set_render_texture_multisample(device, texture, 6, samples, 1) == FVM_INVALID_ARGUMENT);
+    CHECK(fvm_graphics_device_set_render_texture_multisample(device, texture, 5, 3, 1) == FVM_INVALID_ARGUMENT);
+    CHECK(fvm_graphics_device_reference_samples(device) == samples);
+    CHECK(fvm_graphics_pipeline_init(&state, 2, 2) == FVM_OK);
+    state.depth_test = 1;
+    state.depth_write = 1;
+    state.compare = FVM_GRAPHICS_COMPARE_LESS;
+    CHECK(fvm_graphics_device_set_pipeline(device, &state) == FVM_OK);
+    CHECK(fvm_graphics_device_set_stencil_actions(device, FVM_GRAPHICS_CULL_FRONT_AND_BACK,
+        FVM_GRAPHICS_COMPARE_ALWAYS, FVM_GRAPHICS_STENCIL_SET, FVM_GRAPHICS_STENCIL_KEEP,
+        FVM_GRAPHICS_STENCIL_KEEP) == FVM_OK);
+    CHECK(fvm_graphics_device_set_stencil_reference(device, 11, 255, 255) == FVM_OK);
+    CHECK(fvm_graphics_device_clear_reference(device, FVM_GRAPHICS_REFERENCE_CLEAR_DEPTH |
+        FVM_GRAPHICS_REFERENCE_CLEAR_STENCIL, unused, 1.0, 7) == FVM_OK);
+    CHECK(fvm_graphics_program_set_constants(device, FVM_GRAPHICS_SHADER_FRAGMENT, 0, 1, red, 4) == FVM_OK);
+    CHECK(fvm_graphics_device_draw_triangles(device, ib, 0, 1) == FVM_OK);
+    CHECK(fvm_graphics_texture_read(device, texture, 5, 0, actual, sizeof(actual)) == FVM_OK && !memcmp(actual, half, 16));
+    CHECK(fvm_graphics_device_copy_render_target(device, actual, 2, 2, 8, 16, 0) == FVM_OK && !memcmp(actual, half, 16));
+    CHECK(fvm_graphics_device_read_reference_depth(device, saved, sizeof(saved)) == FVM_OK);
+    CHECK(fvm_graphics_device_set_stencil_reference(device, 19, 255, 255) == FVM_OK);
+    CHECK(fvm_graphics_program_set_constants(device, FVM_GRAPHICS_SHADER_FRAGMENT, 0, 1, green, 4) == FVM_OK);
+    CHECK(fvm_graphics_device_draw_triangles(device, ib, 3, 2) == FVM_INVALID_ARGUMENT);
+    stop.units = 4U * samples;
+    stop.stopped = 0;
+    CHECK(fvm_graphics_device_draw_triangles_counted(device, ib, 3, 1, stop_resolve, &stop) == FVM_ERROR && stop.stopped);
+    CHECK(fvm_graphics_texture_read(device, texture, 5, 0, actual, 16) == FVM_OK && !memcmp(actual, half, 16));
+    CHECK(fvm_graphics_device_read_reference_depth(device, depth, sizeof(depth)) == FVM_OK &&
+        !memcmp(depth, saved, 16U * samples));
+    CHECK(fvm_graphics_device_draw_triangles(device, ib, 3, 1) == FVM_OK);
+    CHECK(fvm_graphics_texture_read(device, texture, 5, 0, actual, 16) == FVM_OK && !memcmp(actual, joined, 16));
+    CHECK(fvm_graphics_device_read_reference_depth(device, depth, sizeof(depth)) == FVM_OK);
+    for (p = 0; p < 4U; ++p)
+    {
+        for (s = 0; s < samples; ++s)
+        {
+            const int covered = first_triangle(p, s, samples);
+            CHECK(depth_sample(depth + (p * samples + s) * 4U,
+                covered ? 0x400000UL : 0xbfffffUL, covered ? 11U : 19U));
+        }
+    }
+    CHECK(fvm_graphics_texture_read(device, texture, 4, 0, actual, 16) == FVM_OK && !memcmp(actual, zero, 16));
+    CHECK(fvm_graphics_texture_read(device, texture, 5, 1, actual, 4) == FVM_OK && !memcmp(actual, mip, 4));
+    /* EN: New scope without auxiliary storage; existing color replaced by
+     * independent pixel upload. Expand and raster without stale samples.
+     * RU: Новая область без D24S8; upload независимых цветов. Развернуть
+     * и рисовать без устаревших проб. */
+    CHECK(fvm_graphics_device_set_render_texture_multisample(device, texture, 5, samples, 0) == FVM_OK);
+    CHECK(!fvm_graphics_device_has_reference_depth(device));
+    CHECK(fvm_graphics_device_info(device, &info) == FVM_OK && info.used_bytes == retained + 16UL * samples);
+    CHECK(fvm_graphics_texture_upload(device, texture, 5, 0, replaced, 16) == FVM_OK);
+    CHECK(fvm_graphics_program_set_constants(device, FVM_GRAPHICS_SHADER_FRAGMENT, 0, 1, red, 4) == FVM_OK);
+    stop.stopped = 0;
+    CHECK(fvm_graphics_device_draw_triangles_counted(device, ib, 0, 1, stop_resolve, &stop) == FVM_ERROR && stop.stopped);
+    CHECK(fvm_graphics_texture_read(device, texture, 5, 0, actual, 16) == FVM_OK && !memcmp(actual, replaced, 16));
+    CHECK(fvm_graphics_device_draw_triangles(device, ib, 0, 1) == FVM_OK);
+    CHECK(fvm_graphics_texture_read(device, texture, 5, 0, actual, 16) == FVM_OK && !memcmp(actual, after_upload, 16));
+    CHECK(fvm_graphics_device_present(device) == FVM_OK);
+    CHECK(fvm_graphics_device_reference_samples(device) == 2U);
+    CHECK(fvm_graphics_device_info(device, &info) == FVM_OK && info.used_bytes == retained);
+    CHECK(fvm_graphics_device_read_reference_depth(device, depth, sizeof(depth)) == FVM_OK &&
+        !memcmp(depth, back_depth, sizeof(back_depth)));
+    CHECK(fvm_graphics_device_readback(device, actual, 16) == FVM_OK && actual[0] == 7 && actual[1] == 8 && actual[2] == 9);
+    CHECK(fvm_graphics_device_set_render_texture_multisample(device, texture, 5, samples, 1) == FVM_OK);
+    CHECK(fvm_graphics_texture_dispose(device, texture) == FVM_OK);
+    CHECK(fvm_graphics_device_reference_samples(device) == 2U);
+    CHECK(fvm_graphics_device_info(device, &info) == FVM_OK && info.used_bytes == retained - 120UL);
+    fvm_graphics_device_destroy(device);
+    return 1;
+}
+
+
+/* EN: Scope replacement and resize account for both independent arrays.
+ * RU: Замена области и resize учитывают оба независимых массива. */
+static int texture_budget(void)
+{
+    FVM_GraphicsDeviceConfig config;
+    FVM_GraphicsDevice *device = NULL;
+    FVM_GraphicsDeviceInfo info;
+    FVM_GraphicsHandle texture;
+    CHECK(fvm_graphics_device_config_init(&config) == FVM_OK);
+    config.byte_limit = 176UL;
+    CHECK(fvm_graphics_device_create_cpu(&config, &device) == FVM_OK);
+    CHECK(fvm_graphics_device_configure(device, 2, 2) == FVM_OK);
+    CHECK(fvm_graphics_texture_create(device, 2, 2, 1, 1, &texture) == FVM_OK);
+    CHECK(fvm_graphics_device_set_render_texture_multisample(device, texture, 0, 4, 1) == FVM_OK);
+    info.struct_size = sizeof(info);
+    CHECK(fvm_graphics_device_info(device, &info) == FVM_OK && info.used_bytes == 176UL);
+    CHECK(fvm_graphics_device_set_render_texture_multisample(device, texture, 0, 8, 1) == FVM_OUT_OF_MEMORY);
+    CHECK(fvm_graphics_device_reference_samples(device) == 4U);
+    CHECK(fvm_graphics_device_info(device, &info) == FVM_OK && info.used_bytes == 176UL);
+    CHECK(fvm_graphics_device_configure_reference_multisample(device, 2, 2, 4, 0) == FVM_OK);
+    CHECK(fvm_graphics_device_info(device, &info) == FVM_OK && info.used_bytes == 112UL);
+    CHECK(fvm_graphics_device_set_render_texture_multisample(device, texture, 0, 4, 0) == FVM_OK);
+    CHECK(fvm_graphics_device_lose(device) == FVM_OK);
+    CHECK(fvm_graphics_device_info(device, &info) == FVM_OK && info.used_bytes == 0);
+    fvm_graphics_device_destroy(device);
+    return 1;
+}
+
+
+/* EN: Build and verify three supported multi-sample profiles and storage.
+ * RU: Проверить три профиля многовыборочности и хранилище. */
 int main(void)
 {
-    if (!storage() || !raster(2U) || !raster(4U))
+    if (!storage() || !raster(2U) || !raster(4U) || !raster(8U) ||
+        !raster_texture(2U) || !raster_texture(4U) || !raster_texture(8U) || !texture_budget())
     {
         return EXIT_FAILURE;
     }
-    puts("GraphicsMultisample 2x/4x: per-sample coverage, D24S8, resolve, rollback, target and loss PASS");
+    puts("GraphicsMultisample 2x/4x/8x: per-sample coverage, D24S8, resolve, rollback, target and loss PASS");
     return EXIT_SUCCESS;
 }

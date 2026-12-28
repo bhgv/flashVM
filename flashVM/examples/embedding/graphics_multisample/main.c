@@ -16,6 +16,7 @@ int main(void)
     const FVM_RasterColor color = {32, 64, 96, 255}; /* Identical color per sample / Цвет каждой пробы. */
     unsigned char rgba[4]; /* One resolved output pixel / Разрешённый пиксель. */
     unsigned char depth[16]; /* Four packed D24S8 samples / Четыре D24S8. */
+    FVM_GraphicsHandle texture; /* Optional 8x texture target / Цель текстуры 8x. */
     unsigned int s; /* Sample iterator / Номер пробы. */
     int result = EXIT_FAILURE; /* Failure until all checks pass / Пока отказ. */
     if (fvm_graphics_device_config_init(&config) != FVM_OK || /* Initialize limits / Пределы. */
@@ -38,7 +39,20 @@ int main(void)
             printf("sample %u: %u %u %u %u\n", s, (unsigned)depth[s * 4U], /* Index and D24 low / Номер и младший байт. */
                 (unsigned)depth[s * 4U + 1U], (unsigned)depth[s * 4U + 2U], (unsigned)depth[s * 4U + 3U]); /* Other bytes / Остальные. */
         } /* End sample iteration / Конец обхода. */
-        result = EXIT_SUCCESS; /* All API calls succeeded / Все API успешны. */
+        /* Demonstrate an independent multisample texture scope / Независимая область текстуры. */
+        if (fvm_graphics_texture_create(device, 1, 1, 1, 1, &texture) == FVM_OK && /* Base texture / Текстура. */
+            fvm_graphics_device_set_render_texture_multisample(device, texture, 0, /* 2D face / Грань. */
+                FVM_GRAPHICS_REFERENCE_SAMPLE_8, 0) == FVM_OK && /* Eight color samples / Восемь проб. */
+            fvm_graphics_device_clear(device, color) == FVM_OK && /* Clear texture / Очистка текстуры. */
+            fvm_graphics_device_reference_samples(device) == FVM_GRAPHICS_REFERENCE_SAMPLE_8 && /* Active count / Число проб цели. */
+            fvm_graphics_texture_read(device, texture, 0, 0, rgba, sizeof(rgba)) == FVM_OK && /* Resolved color / Разрешённый цвет. */
+            fvm_graphics_device_set_render_back(device) == FVM_OK && /* Restore back / Вернуть back. */
+            fvm_graphics_device_reference_samples(device) == FVM_GRAPHICS_REFERENCE_SAMPLE_4) /* Original samples / Прежние пробы. */
+        { /* Only success reaches this block / Только при успехе. */
+            printf("8x texture RGBA: %u %u %u %u\n", (unsigned)rgba[0], (unsigned)rgba[1], /* Resolved R/G / R/G. */
+                (unsigned)rgba[2], (unsigned)rgba[3]); /* Resolved B/A / B/A. */
+            result = EXIT_SUCCESS; /* Device destruction also releases texture / Удаление освобождает текстуру. */
+        } /* Any failed API leaves failure status / При отказе код ошибки. */
     } /* Original device is valid even after configuration failure / Владение сохраняется. */
     fvm_graphics_device_destroy(device); /* Release surface and CPU state / Освободить ресурсы. */
     return result; /* Return observed status / Наблюдаемый статус. */
