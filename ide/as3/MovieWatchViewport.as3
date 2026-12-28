@@ -19,6 +19,8 @@ package desktop {
         private var frames:* = {}; // EN/RU: Camera states by frame / положение камеры по кадрам.
         private var camera:* = [0, 0, 1]; // EN/RU: Current screen offsets and scale / смещения и масштаб.
         private var cards:* = []; // EN/RU: Current card instances / карточки текущего кадра.
+        private var cardStates:* = {}; // EN/RU: Layout by frame and path / раскладка по кадру и пути.
+        private var cardFrame:Number = -1; // EN/RU: Frame that owns the visible cards / владелец видимых карточек.
         private var drag:* = null; // EN/RU: Captured card or background drag / захват карточки или фона.
         private var links:*; // EN/RU: Redraw links after moving cards / перерисовка связей при движении карточек.
         private var layers:* = null; // EN/RU: Frozen drag layers / сохранённые слои жеста.
@@ -48,7 +50,56 @@ package desktop {
         }
 
 
-        // EN: Restore the frame's camera after replacing its display instances at a new stop.
+        // EN: Reuse cards of the same frame and path, attaching only added pins and detaching removed ones.
+        // RU: Сохранить карточки того же кадра и пути, подключая новые и убирая снятые закрепления.
+        public function rebindCards(frame:Number, pins:*, snapshot:*, stopped:Boolean, ru:Boolean, read:*):* {
+            var plane:* = this.world;
+            var links:* = this.links;
+            var previous:* = this.cards;
+            var states:* = this.cardStates;
+            var sameFrame:Boolean = this.cardFrame == frame;
+            var retained:* = {};
+            var cards:* = [];
+            var card:* = null;
+            var pin:* = null;
+            var state:* = null;
+            var key:String = "";
+            var i:Number = 0;
+            if (sameFrame) {
+                for (i = 0; i < previous.length; i = i + 1) {
+                    card = previous[i];
+                    retained["@" + card.path()] = card;
+                }
+            }
+            for (i = 0; i < pins.length; i = i + 1) {
+                pin = pins[i];
+                card = retained["@" + pin[0]];
+                if (card == null) {
+                    key = frame + "/" + pin[0];
+                    state = states[key];
+                    if (state == null) {
+                        state = MovieWatchViewport.cardState(i);
+                        states[key] = state;
+                    }
+                    card = new MovieWatchCard(pin, state, snapshot, read, ru, stopped, links);
+                    plane.addChild(card);
+                } else {
+                    delete retained["@" + pin[0]];
+                    card.rebind(pin, snapshot, ru, stopped);
+                }
+                cards.push(card);
+            }
+            for (i = 0; i < previous.length; i = i + 1) {
+                card = previous[i];
+                if (!sameFrame || retained["@" + card.path()] != null) {
+                    plane.removeChild(card);
+                }
+            }
+            return cards;
+        }
+
+
+        // EN: Restore the frame's camera after binding its cards to a new snapshot.
         // RU: Восстановить камеру кадра после обновления карточек на новой остановке.
         public function bind(frame:Number, cards:*):void {
             var frames:* = this.frames;
@@ -58,6 +109,7 @@ package desktop {
             }
             this.camera = frames[key];
             this.cards = cards;
+            this.cardFrame = frame;
             this.apply();
         }
 
@@ -66,8 +118,15 @@ package desktop {
         // RU: Снять захват и сбросить положения камеры при смене задачи.
         public function reset():void {
             this.finish(null);
+            var plane:* = this.world;
+            var cards:* = this.cards;
+            for (var index:Number = 0; index < cards.length; index = index + 1) {
+                plane.removeChild(cards[index]);
+            }
             this.frames = {};
             this.cards = [];
+            this.cardStates = {};
+            this.cardFrame = -1;
             this.hasLinks = false;
         }
 
@@ -183,11 +242,17 @@ package desktop {
             var world:* = this.world;
             var camera:* = this.camera;
             var changed:* = this.scaleChanged;
-            world.x = camera[0];
-            world.y = camera[1];
-            world.scaleX = camera[2];
-            world.scaleY = camera[2];
-            changed(camera[2]);
+            if (world.x != camera[0]) {
+                world.x = camera[0];
+            }
+            if (world.y != camera[1]) {
+                world.y = camera[1];
+            }
+            if (world.scaleX != camera[2] || world.scaleY != camera[2]) {
+                world.scaleX = camera[2];
+                world.scaleY = camera[2];
+                changed(camera[2]);
+            }
         }
 
 

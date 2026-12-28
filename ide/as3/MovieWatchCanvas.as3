@@ -11,8 +11,9 @@ package desktop {
         private var viewport:*; // EN/RU: Independent Watch camera / отдельная камера Watch.
         private var tools:*; // EN/RU: Navigation toolbar and finder / панель навигации и поиска.
         private var cards:* = []; // EN/RU: Cards in the selected frame / карточки выбранного кадра.
-        private var states:* = {}; // EN/RU: Layout by frame and path / раскладка по кадру и пути.
+        private var emptyHint:*; // EN/RU: Reused instruction for an empty canvas / подсказка для пустого холста.
         private var edges:* = []; // EN/RU: Named copied references / копии именованных связей.
+        private var paths:* = []; // EN/RU: Retained link geometry / сохранённая геометрия связей.
         private var read:*; // EN/RU: Page request on the current stop / запрос страницы текущей остановки.
         private var summary:*; // EN/RU: Selected relationship caption / подпись связи.
         private var legendDetail:*; // EN/RU: Full caption on hover / полная подпись при наведении.
@@ -48,6 +49,7 @@ package desktop {
             detail.visible = false;
             this.summary = summary;
             this.legendDetail = detail;
+            this.emptyHint = this.caption("", 8, 8, 381, 76);
             this.addChild(summary);
             this.addChild(detail);
             summary.addEventListener("mouseOver", this.showLegend);
@@ -60,9 +62,11 @@ package desktop {
         // EN/RU: Discard positions when a different task owns the inspector / сбросить раскладку при смене задачи.
         public function reset():void {
             this.dismiss();
-            this.states = {};
             var viewport:* = this.viewport;
             viewport.reset();
+            this.cards = [];
+            this.edges = [];
+            this.drawLinks();
         }
 
         // EN: Restore card geometry and expanded paths while rebinding copied values to the latest stop.
@@ -73,16 +77,10 @@ package desktop {
             this.dismissMenu();
             var plane:* = viewport.world;
             var tools:* = this.tools;
-            var states:* = this.states;
-            var cards:* = [];
+            var cards:* = viewport.rebindCards(frame, pins, snapshot, capability[0], ru, this.read);
             var pinned:* = {};
-            var state:* = null;
-            var key:String = "";
-            var card:* = null;
-            var hint:* = null;
-            while (plane.numChildren > 0) {
-                plane.removeChildAt(0);
-            }
+            var hint:* = this.emptyHint;
+            var instruction:String = "";
             this.russian = ru;
             this.stopped = capability[0];
             this.writable = capability[1];
@@ -90,22 +88,19 @@ package desktop {
             this.cards = cards;
             for (var index:Number = 0; index < pins.length; index = index + 1) {
                 pinned["@" + pins[index][0]] = true;
-                key = frame + "/" + pins[index][0];
-                state = states[key];
-                if (state == null) {
-                    state = MovieWatchViewport.cardState(index);
-                    states[key] = state;
-                }
-                card = new MovieWatchCard(pins[index], state, snapshot, this.read, ru, this.stopped, this.drawLinks);
-                cards.push(card);
-                plane.addChild(card);
             }
+            hint.visible = pins.length == 0;
             if (pins.length == 0) {
-                hint = this.caption(ru ? "Закрепите переменную из меню её имени в исходнике или выберите поле на вкладке «Поля» и нажмите Ctrl+6." :
-                    "Add a variable from its source context menu, or select a copied field in Fields and press Ctrl+6.", 8, 8, 381, 76);
-                plane.addChild(hint);
+                instruction = ru ? "Закрепите переменную из меню её имени в исходнике или выберите поле на вкладке «Поля» и нажмите Ctrl+6." :
+                    "Add a variable from its source context menu, or select a copied field in Fields and press Ctrl+6.";
+                if (hint.text != instruction) {
+                    hint.text = instruction;
+                }
+                if (hint.parent == null) {
+                    plane.addChild(hint);
+                }
             }
-            this.edges = this.references(pins, snapshot[0], ru);
+            this.edges = WatchGraph.namedReferences(pins, snapshot[0], ru);
             this.drawLinks();
             viewport.bind(frame, cards);
             tools.bind(snapshot, pins, ru);
@@ -320,58 +315,15 @@ package desktop {
         }
 
 
-        // EN: Match real object IDs only within this snapshot, preserving variable names and field paths.
-        // RU: Сопоставлять реальные ID только внутри снимка, сохраняя имена переменных и поля.
-        private function references(pins:*, fields:*, ru:Boolean):* {
-            var edges:* = [];
-            var first:* = null;
-            var second:* = null;
-            var children:* = null;
-            var id:String = "";
-            var target:String = "";
-            var member:* = null;
-            var j:Number = 0;
-            var k:Number = 0;
-            for (var i:Number = 0; i < pins.length; i = i + 1) {
-                first = pins[i];
-                id = first[2] == null ? "-" : first[2][0];
-                if (id == "-") {
-                    continue;
-                }
-                children = fields[id];
-                for (j = 0; j < pins.length; j = j + 1) {
-                    second = pins[j];
-                    target = second[2] == null ? "-" : second[2][0];
-                    if (target == "-") {
-                        continue;
-                    }
-                    if (i < j && id == target) {
-                        edges.push([i, j, first[1] + " ↔ " + second[1] +
-                            (ru ? " · общий объект" : " · shared object"), true]);
-                    }
-                    if (children != null && (id != target || i == j)) {
-                        for (k = 0; k < children.length; k = k + 1) {
-                            if (children[k][0] == target) {
-                                member = children[k][2];
-                                edges.push([i, j, first[1] + (member.charAt(0) == "[" ? "" : ".") +
-                                    member + " → " + second[1], false, first[0] + "/" + children[k][5]]);
-                            }
-                        }
-                    }
-                }
-            }
-            return edges;
-        }
-
         // EN: Join visible member rows to their targets. Collapsed rows share the heading anchor.
         // RU: Соединить видимые строки полей с целями. Скрытые строки используют заголовок.
         private function drawLinks():void {
             var viewport:* = this.viewport;
             var plane:* = viewport.world;
-            var ink:* = plane.graphics;
             var cards:* = this.cards;
             var edges:* = this.edges;
             var seen:* = {};
+            var paths:* = [];
             var edge:* = null;
             var from:* = null;
             var to:* = null;
@@ -382,7 +334,6 @@ package desktop {
             var end:Number = 0;
             var direction:Number = 0;
             viewport.hasLinks = edges.length > 0;
-            ink.clear();
             for (var i:Number = 0; i < edges.length; i = i + 1) {
                 edge = edges[i];
                 from = cards[edge[0]];
@@ -397,23 +348,51 @@ package desktop {
                 a = from.x + (direction == 1 ? 166 : 0);
                 b = to.x + (direction == 1 ? 0 : 166);
                 end = to.y + (edge[3] ? 7 : 14);
-                ink.lineStyle(1.5, edge[3] ? 0x81d9c7 : 0xf2bc72, 1);
-                ink.moveTo(a, y);
                 if (from == to) {
                     end = y >= from.y + 26 ? from.y + 14 : y + 10;
-                    ink.lineTo(a + 9, y);
-                    ink.lineTo(a + 9, end);
                     b = a;
                     direction = -1;
                 }
-                ink.lineTo(b, end);
-                this.arrow(ink, b, end, direction);
-                if (edge[3]) {
-                    this.arrow(ink, a, y, -direction);
+                paths.push([a, y, b, end, direction, edge[3], from == to]);
+            }
+            this.paintLinks(plane.graphics, paths);
+            this.legend();
+        }
+
+
+        // EN: Replace the link layer only when its visible paths differ from the last paint.
+        // RU: Перерисовать слой связей только при изменении видимых путей.
+        private function paintLinks(ink:*, paths:*):void {
+            var old:* = this.paths;
+            var same:Boolean = old.length == paths.length;
+            var path:* = null;
+            var i:Number = 0;
+            var j:Number = 0;
+            for (i = 0; same && i < paths.length; i = i + 1) {
+                for (j = 0; same && j < paths[i].length; j = j + 1) {
+                    same = old[i][j] === paths[i][j];
+                }
+            }
+            if (same) {
+                return;
+            }
+            this.paths = paths;
+            ink.clear();
+            for (i = 0; i < paths.length; i = i + 1) {
+                path = paths[i];
+                ink.lineStyle(1.5, path[5] ? 0x81d9c7 : 0xf2bc72, 1);
+                ink.moveTo(path[0], path[1]);
+                if (path[6]) {
+                    ink.lineTo(path[0] + 9, path[1]);
+                    ink.lineTo(path[0] + 9, path[3]);
+                }
+                ink.lineTo(path[2], path[3]);
+                this.arrow(ink, path[2], path[3], path[4]);
+                if (path[5]) {
+                    this.arrow(ink, path[0], path[1], -path[4]);
                 }
             }
             ink.lineStyle();
-            this.legend();
         }
 
         // EN/RU: Mark the direction at a card edge / отметить направление на краю карточки.
@@ -430,9 +409,12 @@ package desktop {
             var field:* = this.summary;
             var detail:* = this.legendDetail;
             this.summaryIndex = edges.length == 0 ? 0 : this.summaryIndex % edges.length;
-            field.text = edges.length == 0 ? (this.russian ? "Нет связей" : "No links") :
+            var label:String = edges.length == 0 ? (this.russian ? "Нет связей" : "No links") :
                 String(this.summaryIndex + 1) + "/" + edges.length + "  " + edges[this.summaryIndex][2] + "   ›";
-            detail.text = field.text;
+            if (field.text != label) {
+                field.text = label;
+                detail.text = label;
+            }
         }
 
 

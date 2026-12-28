@@ -240,5 +240,76 @@ package desktop {
                 }
             }
         }
+
+
+        // EN: Match real object IDs only within this snapshot, preserving variable names and field paths.
+        // RU: Сопоставлять реальные ID только внутри снимка, сохраняя имена переменных и поля.
+        public static function namedReferences(pins:*, fields:*, ru:Boolean):* {
+            var edges:* = [];
+            var indexed:* = {};
+            var byTarget:* = null;
+            var first:* = null;
+            var second:* = null;
+            var children:* = null;
+            var id:String = "";
+            var target:String = "";
+            var member:* = null;
+            var j:Number = 0;
+            var k:Number = 0;
+            for (var i:Number = 0; i < pins.length; i = i + 1) {
+                first = pins[i];
+                id = first[2] == null ? "-" : first[2][0];
+                if (id == "-") {
+                    continue;
+                }
+                byTarget = indexed[id];
+                if (byTarget == null) {
+                    byTarget = WatchGraph.groupTargets(fields[id]);
+                    indexed[id] = byTarget;
+                }
+                for (j = 0; j < pins.length; j = j + 1) {
+                    second = pins[j];
+                    target = second[2] == null ? "-" : second[2][0];
+                    if (target == "-") {
+                        continue;
+                    }
+                    if (i < j && id == target) {
+                        edges.push([i, j, first[1] + " ↔ " + second[1] +
+                            (ru ? " · общий объект" : " · shared object"), true]);
+                    }
+                    children = byTarget[target];
+                    if (children != null && (id != target || i == j)) {
+                        for (k = 0; k < children.length; k = k + 1) {
+                            member = children[k][2];
+                            edges.push([i, j, first[1] + (member.charAt(0) == "[" ? "" : ".") +
+                                member + " → " + second[1], false, first[0] + "/" + children[k][5]]);
+                        }
+                    }
+                }
+            }
+            return edges;
+        }
+
+
+        // EN: Index copied outgoing references once per object, preserving source row order.
+        // RU: Индексировать скопированные ссылки объекта один раз, сохраняя порядок строк.
+        private static function groupTargets(rows:*):* {
+            var result:* = {};
+            var row:* = null;
+            var group:* = null;
+            var target:String = "";
+            for (var index:Number = 0; rows != null && index < rows.length; index = index + 1) {
+                row = rows[index];
+                target = row[0];
+                if (target != "-") {
+                    if (result[target] == null) {
+                        result[target] = [];
+                    }
+                    group = result[target];
+                    group.push(row);
+                }
+            }
+            return result;
+        }
     }
 }

@@ -381,6 +381,9 @@ Click the relationship caption to read the next one. Ctrl+C copies the
 displayed values and named links. Watch keeps positions and open branches
 and the first visible field on each card. At the next comparable stop,
 Watch restores previously copied pages of expanded branches on demand.
+The canvas keeps cards for the same frame and path. A new snapshot updates
+their copied data and repaints cards whose visible rows or controls change.
+Links keep their drawing while their endpoints and shape stay the same.
 A warm highlight marks a changed value or reference, or a new field in a
 previously complete object. When both stops have a complete copy of the
 same object, vanished fields appear as **[removed]** for one stop. A

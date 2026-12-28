@@ -20,21 +20,29 @@ package desktop {
         private var russian:Boolean; // EN/RU: Inspector locale / язык инспектора.
         private var stopped:Boolean; // EN/RU: Whether the stop is still retained / действует ли остановка.
         private var relink:*; // EN/RU: Redraw visible field links / обновить видимые связи полей.
+        private var appearance:*; // EN/RU: Last painted fields and controls / показанные поля и кнопки.
 
         // EN: Build a compact card for one independently positioned expression.
         // RU: Построить компактную карточку для одного выражения с независимой позицией.
         public function MovieWatchCard(pin:*, state:*, context:*, read:*, russian:Boolean, stopped:Boolean, relink:*) {
             super();
-            this.pin = pin;
             this.state = state;
-            this.context = context;
             this.read = read;
-            this.russian = russian;
-            this.stopped = stopped;
             this.relink = relink;
             this.x = state[0];
             this.y = state[1];
             this.addEventListener("click", this.choose);
+            this.rebind(pin, context, russian, stopped);
+        }
+
+
+        // EN: Adopt the current copied values and page state while keeping this card's display object.
+        // RU: Принять текущую копию значений и страниц, сохранив экранный объект карточки.
+        public function rebind(pin:*, context:*, russian:Boolean, stopped:Boolean):void {
+            this.pin = pin;
+            this.context = context;
+            this.russian = russian;
+            this.stopped = stopped;
             this.refresh();
         }
 
@@ -225,8 +233,8 @@ package desktop {
         }
 
 
-        // EN: Redraw five rows and keep the footer controls inside the card.
-        // RU: Перерисовать пять строк и удерживать кнопки страниц внутри карточки.
+        // EN: Update copied rows and build the appearance of the five visible rows and controls.
+        // RU: Обновить копии строк и собрать оформление пяти видимых строк и кнопок.
         private function refresh():void {
             var pin:* = this.pin;
             var state:* = this.state;
@@ -241,16 +249,17 @@ package desktop {
             var y:Number = 0;
             var i:Number = 0;
             var changed:Boolean = false;
-            while (this.numChildren > 0) {
-                this.removeChildAt(0);
-            }
-            this.graphics.clear();
-            this.targets = [];
+            var selection:Boolean = false;
+            var header:* = [0, state[5] == pin[0], pin[4] != null];
+            var paint:* = [header];
             this.rows = rows;
             this.missing = [];
             if (pin[4] != null) {
-                this.background(108);
-                this.drawFormula(pin[1], pin[4]);
+                paint.push([pin[1], pin[4][0], pin[4][1], this.russian, pin[0]]);
+                if (this.replaceAppearance(paint)) {
+                    this.background(108);
+                    this.drawFormula(pin[1], pin[4]);
+                }
                 return;
             }
             this.removedPin = pin[2] == null && this.stopped ? history.removedRow(pin[0], context) : null;
@@ -259,10 +268,10 @@ package desktop {
             } else if (pin[2] != null) {
                 this.expand(pin[2], pin[0], 0, [], pin[3]);
             }
-            this.background(21 + 15 * Math.max(1, Math.min(5, rows.length)) + (rows.length > 5 ? 19 : 0));
-            this.label(pin[1], 4, 0, 158, 0xffffff);
+            header[0] = 21 + 15 * Math.max(1, Math.min(5, rows.length)) + (rows.length > 5 ? 19 : 0);
+            paint.push([pin[1], 4, 0, 158, 0xffffff]);
             if (rows.length == 0) {
-                this.label(this.russian ? "Нет значения" : "Unavailable", 4, 19, 158, 0x36536a);
+                paint.push([this.russian ? "Нет значения" : "Unavailable", 4, 19, 158, 0x36536a]);
             }
             this.first = this.top(rows, state);
             for (i = this.first; i < Math.min(rows.length, this.first + 5); i = i + 1) {
@@ -271,32 +280,77 @@ package desktop {
                 x = 4 + Math.min(entry[2], 8) * 9;
                 y = 19 + (i - this.first) * 15;
                 changed = entry[6] == true || (row != null && history.changed(context[4], entry[1], row));
-                if (changed) {
-                    DesktopSkin.box(this.graphics, 1, y, 164, 15, 0xffe7d2, 1);
-                }
-                if (state[5] == entry[1] && row != null && !entry[6]) {
-                    DesktopSkin.box(this.graphics, 1, y, 3, 15, 0x4dcdec, 1);
-                }
+                selection = state[5] == entry[1] && row != null && !entry[6];
                 if (row == null) {
-                    this.button(this.russian ? "Ещё поля" : "More fields", x, y, 162 - x, ["page", entry[4]]);
+                    paint.push([this.russian ? "Ещё поля" : "More fields", x, y, 162 - x,
+                        0, changed, selection, "page", entry[4]]);
                 } else if (row[0] != "-" && !entry[3] && !entry[6]) {
                     mark = state[2][entry[1]] ? "− " : "+ ";
                     label = entry[2] == 0 ? MovieWatchHistory.kind(row) : row[2];
-                    this.button(mark + label + "  #" + row[0].substr(1), x, y, 162 - x, ["toggle", entry[1], row[0]]);
+                    paint.push([mark + label + "  #" + row[0].substr(1), x, y, 162 - x,
+                        0, changed, selection, "toggle", entry[1], row[0]]);
                 } else {
                     label = this.value(entry);
-                    this.label(label, x, y, 162 - x, changed ? 0x960934 : entry[3] ? 0x85501b : 0x183143);
+                    paint.push([label, x, y, 162 - x, changed ? 0x960934 : entry[3] ? 0x85501b : 0x183143,
+                        changed, selection]);
                 }
             }
             if (rows.length > 5) {
-                this.label(String(this.first + 1) + "–" + Math.min(rows.length, this.first + 5) + " / " + rows.length,
-                    28, 96, 106, 0x36536a);
+                paint.push([String(this.first + 1) + "–" + Math.min(rows.length, this.first + 5) + " / " + rows.length,
+                    28, 96, 106, 0x36536a]);
                 if (this.first > 0) {
-                    this.button("‹", 4, 97, 19, ["scroll", -4]);
+                    paint.push(["‹", 4, 97, 19, 0, false, false, "scroll", -4]);
                 }
                 if (this.first + 5 < rows.length) {
-                    this.button("›", 143, 97, 19, ["scroll", 4]);
+                    paint.push(["›", 143, 97, 19, 0, false, false, "scroll", 4]);
                 }
+            }
+            if (this.replaceAppearance(paint)) {
+                this.background(header[0]);
+                for (i = 1; i < paint.length; i = i + 1) {
+                    this.paintRow(paint[i]);
+                }
+            }
+        }
+
+
+        // EN: Discard display children only if visible fields or input commands changed.
+        // RU: Удалить экранные объекты только при смене видимых полей или команд.
+        private function replaceAppearance(paint:*):Boolean {
+            var old:* = this.appearance;
+            var same:Boolean = old != null && old.length == paint.length;
+            var j:Number = 0;
+            for (var i:Number = 0; same && i < paint.length; i = i + 1) {
+                same = old[i].length == paint[i].length;
+                for (j = 0; same && j < paint[i].length; j = j + 1) {
+                    same = old[i][j] === paint[i][j];
+                }
+            }
+            if (!same) {
+                this.appearance = paint;
+                while (this.numChildren > 0) {
+                    this.removeChildAt(this.numChildren - 1);
+                }
+                this.graphics.clear();
+                this.targets = [];
+            }
+            return !same;
+        }
+
+
+        // EN: Paint the caption, bounds, color, change and search marks, then the optional button command.
+        // RU: Нарисовать подпись, границы, цвет и метки изменения и поиска, затем привязать команду кнопки.
+        private function paintRow(entry:*):void {
+            if (entry[5]) {
+                DesktopSkin.box(this.graphics, 1, entry[2], 164, 15, 0xffe7d2, 1);
+            }
+            if (entry[6]) {
+                DesktopSkin.box(this.graphics, 1, entry[2], 3, 15, 0x4dcdec, 1);
+            }
+            if (entry.length > 7) {
+                this.button(entry[0], entry[1], entry[2], entry[3], entry.slice(7));
+            } else {
+                this.label(entry[0], entry[1], entry[2], entry[3], entry[4]);
             }
         }
 
