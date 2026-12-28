@@ -122,11 +122,21 @@ int main(int argc, char **argv)
     {
         expected.push_back(line);
     }
+    /* EN: Pending plus five event traces, including texture and post-GC.
+     * Report fixture preflight failures separately from VM execution.
+     * RU: Pending и пять событий, включая текстуру и проверку после GC.
+     * Ошибки проверки фикстуры отделять от выполнения VM. */
+    if (film.size() < 8 || film[0] != 'F' || film[3] != 13 || expected.size() != 6)
+    {
+        std::fprintf(stderr, "Stage3DDraw invalid SWF13 fixture or trace count: %lu bytes, %lu lines (expected 6)\n",
+            static_cast<unsigned long>(film.size()), static_cast<unsigned long>(expected.size()));
+        return EXIT_FAILURE;
+    }
     FVM_Config config;
     FVM_Runtime *runtime = 0;
-    if (film.size() < 8 || film[0] != 'F' || film[3] != 13 || expected.size() != 4 ||
-        fvm_config_init(&config) != FVM_OK || fvm_runtime_create(&config, &runtime) != FVM_OK)
+    if (fvm_config_init(&config) != FVM_OK || fvm_runtime_create(&config, &runtime) != FVM_OK)
     {
+        std::fprintf(stderr, "Stage3DDraw runtime initialization failed\n");
         return EXIT_FAILURE;
     }
     const FVM_AVM2ApiProfile profiles[] = {FVM_AVM2_API_AUTO, FVM_AVM2_API_FP9,

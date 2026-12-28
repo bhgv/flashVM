@@ -336,6 +336,8 @@ Use a stable ID, series/commit or run, date, exact attempted operation, observed
 
 | L239 / R16, 0.2708 | Independent master d7d8072c published color-only RTT; preserve its ABI. Scoped candidate 68e9d1cb not published; prior alternative tex CI 52201567943 passed both CPUs but was superseded. Local LSan unavailable under ptrace. | Add caller-owned D24S8 to the published one-shot primitive. Native strict C90, source and sanitizer checks; exact SWF/JIT and persistent historical AS3 target semantics remain open. |
 
+| L240 / R16, 0.2709 | Exact-tree CI 52203178822 reached the real ASC-built SWF13 but the runner rejected the six-line texture/GC oracle because the preflight still expected four lines. This is a fixture failure before VM execution; not a JIT result. | Corrected the expected count and added an explicit diagnostic for preflight failure. Rerun both architectures, both engines, all profiles. |
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 
