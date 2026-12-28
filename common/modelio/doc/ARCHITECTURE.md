@@ -27,7 +27,7 @@ Do not use the triangle-only STL boundary as the final model/scene/CAD ABI.
 | Format | Read | Write | Intended coverage |
 | --- | --- | --- | --- |
 | STL ASCII/binary | Implemented | Implemented | One triangle mesh; preserve input positions, winding and normals, but not a scene. |
-| OBJ/MTL | Planned | Planned | Polygon geometry, texture coordinates, normals, groups/materials; robust indices and triangulation. |
+| OBJ/MTL | OBJ implemented; MTL pending | OBJ implemented; MTL pending | [Indexed polygons](OBJ.md), relative indices, preserved group/material directives; triangulation and MTL interpretation pending. |
 | glTF 2.0/GLB | Planned | Planned | Scene hierarchy and instances, meshes, PBR materials, textures, skins, animation; extensions explicitly supported or rejected. |
 | PLY | Planned | Planned | Polygon or point cloud; ASCII and binary variants, preserve supported vertex attributes. |
 | STEP/STP | Native STEPcode tested; ModelIO pending | Native STEPcode tested; ModelIO pending | Four pinned schema profiles; exact entity/reference exchange from trusted files. Bounded ModelIO, units, assembly semantics and tessellation remain open. |

@@ -3,13 +3,12 @@
  * RU: Детерминированная запись ASCII STL с лимитом вывода и нормализацией дробной точки.
  */
 #include "stl_internal.h"
+#include "text_decimal.h"
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
-#define MODELIO_STL_PRINT_DECIMALS 9u    /* Fractional digits in scientific format / знаки. */
-#define MODELIO_STL_PRINT_BUFFER 64u     /* Local snprintf capacity / ёмкость строки числа. */
 
 
 /* EN: Counting or writing cursor; never exceeds capacity.
@@ -49,50 +48,17 @@ static int literal(writer *w, const char *text)
 }
 
 
-/* EN: Write finite float value in locale-independent decimal scientific form.
- * snprintf supplies rounding; normalize the decimal separator by taking the
- * leading sign/digit and the fixed number of digits immediately before e.
- * RU: Записать конечное value в десятичной научной записи независимо от локали.
- * snprintf округляет; отделитель нормализуется по знаку/цифре и фиксированному
- * числу цифр прямо перед e.
- */
+/* EN/RU: Write a shared decimal coordinate / записать общую десятичную координату. */
 static modelio_stl_status number(writer *w, float value)
 {
-    char text[MODELIO_STL_PRINT_BUFFER];
-    const char *e;
-    const char *fraction;
-    size_t prefix;
-    size_t i;
-    int n;
+    char text[MODELIO_TEXT_FLOAT_BYTES];
     if (!isfinite(value)) {
         return MODELIO_STL_MALFORMED;
     }
-    n = snprintf(text, sizeof(text), "%.*e",
-        (int)MODELIO_STL_PRINT_DECIMALS, (double)value);
-    if (n <= 0 || (size_t)n >= sizeof(text)) {
+    if (!modelio_text_format_float(value, text)) {
         return MODELIO_STL_UNSUPPORTED;
     }
-    prefix = text[0] == '-' || text[0] == '+' ? 2u : 1u;
-    /* Search backwards so a locale's decimal separator cannot be confused
-     * with the exponent marker. */
-    e = strrchr(text, 'e');
-    if (e == NULL || (size_t)(e - text) <= prefix + MODELIO_STL_PRINT_DECIMALS) {
-        return MODELIO_STL_UNSUPPORTED;
-    }
-    fraction = e - MODELIO_STL_PRINT_DECIMALS;
-    for (i = 0; i < MODELIO_STL_PRINT_DECIMALS; ++i) {
-        if (fraction[i] < '0' || fraction[i] > '9') {
-            return MODELIO_STL_UNSUPPORTED;
-        }
-    }
-    if (text[prefix - 1] < '0' || text[prefix - 1] > '9') {
-        return MODELIO_STL_UNSUPPORTED;
-    }
-    if (!append(w, text, prefix) || !literal(w, ".") ||
-        !append(w, fraction, MODELIO_STL_PRINT_DECIMALS) || !literal(w, e)) {
-        return MODELIO_STL_LIMIT;
-    }
-    return MODELIO_STL_OK;
+    return literal(w, text) ? MODELIO_STL_OK : MODELIO_STL_LIMIT;
 }
 
 

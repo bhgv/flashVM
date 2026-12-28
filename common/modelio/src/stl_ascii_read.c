@@ -3,13 +3,12 @@
  * RU: Ограниченный сканер ASCII STL, разбор чисел и транзакционное чтение.
  */
 #include "stl_internal.h"
+#include "text_decimal.h"
 #include <float.h>
 #include <math.h>
 #include <stdlib.h>
 #include <string.h>
 
-#define MODELIO_STL_NUMBER_BYTES 80u  /* Limit of numeric token / предел длины числа. */
-#define MODELIO_STL_EXP_LIMIT 400    /* Bound decimal exponent magnitude / предел степени. */
 
 
 /* EN: Cursor over borrowed text; no NUL terminator is required.
@@ -29,15 +28,6 @@ static int space(unsigned char c)
 {
     return c == ' ' || c == '\t' || c == '\n' || c == '\r' ||
         c == '\v' || c == '\f';
-}
-
-
-/* EN: Test whether c is an ASCII digit.
- * RU: Проверить, является ли c цифрой ASCII.
- */
-static int digit(unsigned char c)
-{
-    return c >= '0' && c <= '9';
 }
 
 
@@ -95,92 +85,13 @@ static int skip_name(scanner *s)
 }
 
 
-/* EN: Parse an optional exponent at p..n after the mantissa. Advance *p,
- * output signed exponent, and reject an empty or excessively large exponent.
- * RU: Разобрать необязательную степень в p..n после мантиссы; переместить
- * *p, вернуть знаковую степень, отклонить пустую или чрезмерную степень.
- */
-static int decimal_exponent(const unsigned char *t, size_t n, size_t *p, int *out)
-{
-    int sign = 1;
-    int value = 0;
-    *out = 0;
-    if (*p == n || (t[*p] != 'e' && t[*p] != 'E')) {
-        return 1;
-    }
-    ++*p;
-    if (*p < n && (t[*p] == '+' || t[*p] == '-')) {
-        if (t[*p] == '-') {
-            sign = -1;
-        }
-        ++*p;
-    }
-    if (*p == n || !digit(t[*p])) {
-        return 0;
-    }
-    while (*p < n && digit(t[*p])) {
-        value = value * 10 + (t[*p] - '0');
-        if (value > MODELIO_STL_EXP_LIMIT) {
-            return 0;
-        }
-        ++*p;
-    }
-    *out = sign * value;
-    return 1;
-}
-
-
-/* EN: Parse a bounded STL decimal token from s into output without using locale.
- * Reject missing digits, extra characters, nonfinite results and float overflow.
- * RU: Разобрать ограниченное десятичное число из s в output без локали.
- * Отклонить отсутствие цифр, лишние символы, неконечность и переполнение float.
- */
+/* EN/RU: Read shared decimal coordinate / прочитать общую десятичную координату. */
 static int number(scanner *s, float *output)
 {
-    const unsigned char *t;
-    size_t n;
-    size_t p = 0;
-    int digits = 0;
-    int fraction = 0;
-    int negative = 0;
-    int exponent;
-    double mantissa = 0.0;
-    double value;
-    token(s, &t, &n);
-    if (n == 0 || n > MODELIO_STL_NUMBER_BYTES) {
-        return 0;
-    }
-    if (t[p] == '+' || t[p] == '-') {
-        negative = t[p] == '-';
-        ++p;
-    }
-    while (p < n && digit(t[p])) {
-        mantissa = mantissa * 10.0 + (t[p++] - '0');
-        ++digits;
-    }
-    if (p < n && t[p] == '.') {
-        ++p;
-        while (p < n && digit(t[p])) {
-            mantissa = mantissa * 10.0 + (t[p++] - '0');
-            ++fraction;
-            ++digits;
-        }
-    }
-    if (digits == 0 || !decimal_exponent(t, n, &p, &exponent) || p != n) {
-        return 0;
-    }
-    exponent -= fraction;
-    if (mantissa == 0.0) {
-        value = 0.0;
-    } else {
-        value = mantissa * pow(10.0, (double)exponent);
-    }
-    /* Reject overflow before casting; tiny finite values can round to zero. */
-    if (!isfinite(value) || value > FLT_MAX) {
-        return 0;
-    }
-    *output = (float)(negative ? -value : value);
-    return 1;
+    const unsigned char *text;
+    size_t size;
+    token(s, &text, &size);
+    return modelio_text_parse_float(text, size, output);
 }
 
 

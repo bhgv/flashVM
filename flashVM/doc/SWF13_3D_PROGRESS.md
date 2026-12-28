@@ -4,6 +4,10 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2700 — R12–R18 · Indexed OBJ format for ModelIO
+
+[Contract and API](../../common/modelio/doc/OBJ.md). Independent position, UV and normal indices; polygons (including concave), relative indices, object/group/smoothing/material directives. Two-pass bounded memory, canonical writing, shared STL decimal codec. Strict local C99, OBJ/STL regression, ASan/UBSan and tutorial passed; CMake 3.10.3 and ARM64 CI pending. No triangulation, MTL I/O, guest binding or renderer yet.
+
 ## 0.2699 — R16 · Reference D24S8 and managed depth testing
 
 [Native attachment](GRAPHICS_DEPTH.md) · [AS3 API](AVM2_CONTEXT3D_DEPTH.md).

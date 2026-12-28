@@ -9,13 +9,14 @@ on the CPU and exported independently of its renderer. Hosts supply bytes from
 their own filesystem, network or virtual-resource services; the codec itself
 does not open files or URLs.
 
-The first implementation, in FlashVM v0.2694, is **STL only**: one ASCII solid or an exact binary
+The first implementation, in FlashVM v0.2694, supports **STL**: one ASCII solid or an exact binary
 STL record sequence, encoding and decoding in both directions. The in-memory
 triangle representation retains coordinates, winding and normals without
 implicit unit conversion. STL does not convey a complete scene or a CAD solid.
 The [architecture](doc/ARCHITECTURE.md) separates planned scene and precise CAD
-models from this first mesh codec. OBJ, glTF, GLB and STEP are not implemented
-by this library yet. [Vendored STEPcode](../../external/stepcode/README.md) now reads and writes four STEP schema profiles in trusted native-file tests; a controlled ModelIO C ABI and geometry/scene conversion are still open. No ActionScript binding or interactive viewer is claimed.
+models from this first mesh codec. [OBJ polygon read/write](doc/OBJ.md) now supports independent indices,
+relative addressing and face-related material/group metadata. MTL resolution,
+triangulation, glTF, GLB and ModelIO STEP remain open. [Vendored STEPcode](../../external/stepcode/README.md) now reads and writes four STEP schema profiles in trusted native-file tests; a controlled ModelIO C ABI and geometry/scene conversion are still open. No ActionScript binding or interactive viewer is claimed.
 
 ## Build and exercise
 
@@ -25,7 +26,7 @@ compiler, GPU, external downloads or installed model importer is required.
 ```sh
 mkdir -p build/modelio
 (cd build/modelio && cmake ../../common/modelio)
-cmake --build build/modelio --target modelio_stl_test
+cmake --build build/modelio
 (cd build/modelio && ctest --output-on-failure)
 ```
 
@@ -59,3 +60,5 @@ global model state, graphics handle or filesystem permission is involved.
 The library does not check watertightness, repair meshes, preserve opaque STL
 names/headers or support vendor binary color fields; nonzero facet attributes
 are rejected rather than silently discarded.
+
+[OBJ C API](doc/OBJ.md) · [OBJ tutorial](examples/obj_roundtrip/README.md).
