@@ -3,6 +3,7 @@
  * RU: Проверка отдельных fid сообщений и именованных RPC через смонтированный сокет.
  */
 #include "styxrpc/messages.h"
+#include "styxrpc/bulk_control.h"
 #include "styxrpc/scalar_module.h"
 #include "styxrpc/scalar_client.h"
 #include "styxrpc/vfs_client.h"
@@ -23,6 +24,7 @@ typedef struct MessageTest
     size_t opened;         /* Dispatcher opens, read by main after join. */
     size_t closed;         /* Dispatcher closes, read by main after join. */
     size_t received;       /* Accepted sample records, read by main after join. */
+    StyxRpcBulkState bulk;  /* One independently routed bulk control conversation. */
     int error;             /* Hook failure, read by main after join. */
 } MessageTest;
 
@@ -84,6 +86,65 @@ static int client_hello(StyxRpcMessagePort *port, void *context, const void *pay
     Receiver *receiver = context;
     receiver->greetings++;
     return !size;
+}
+
+
+/* EN: Negotiate a size exceeding 32 bits and acknowledge cancellation.
+ * RU: Согласовать размер шире 32 бит и подтвердить получение отмены. */
+static int server_bulk(StyxRpcMessagePort *port, void *context, const void *payload, size_t size)
+{
+    StyxRpcBulkState *state = context;
+    StyxRpcBulkRecord record;
+    if (!styxrpc_bulk_control_read(payload, size, &record) ||
+        !styxrpc_bulk_control_step(state, &record, 1, 0, 0))
+    {
+        return 0;
+    }
+    if (record.action == STYXRPC_BULK_OFFER && record.length == UINT64_C(200000000000))
+    {
+        StyxRpcBulkRecord accept = {.id = record.id, .length = record.length,
+            .endpoint = 97, .transports = STYXRPC_BULK_LOCAL_FIFO, .action = STYXRPC_BULK_ACCEPT};
+        return styxrpc_bulk_message_send(port, state, &accept, 0, 0) == STYXRPC_OK;
+    }
+    return record.action == STYXRPC_BULK_ABORT &&
+        styxrpc_message_send(port, "app.hello", 1, NULL, 0) == STYXRPC_OK;
+}
+
+
+/* EN: Apply a receiver response in the sender's borrowed context.
+ * RU: Применить ответ получателя в заимствованном контексте отправителя. */
+static int client_bulk(StyxRpcMessagePort *port, void *context, const void *payload, size_t size)
+{
+    (void)port;
+    StyxRpcBulkRecord record;
+    return styxrpc_bulk_control_read(payload, size, &record) &&
+        styxrpc_bulk_control_step(context, &record, 0, 0, 0);
+}
+
+
+/* EN: Use a real control port and keep the ordinary named RPC live.
+ * RU: Использовать настоящий порт управления и проверить обычный именованный RPC. */
+static int bulk_exchange(StyxClient *client)
+{
+    StyxRpcBulkState state = {0};
+    Receiver receiver = {0};
+    StyxRpcMessageType types[] = {
+        {STYXRPC_BULK_CONTROL_TYPE, STYXRPC_BULK_CONTROL_VERSION, 71, client_bulk, &state},
+        {"app.hello", 1, 0, client_hello, &receiver}
+    };
+    StyxRpcMessageSpec spec = {types, 2, NULL, NULL, NULL};
+    StyxRpcMessagePort *port = NULL;
+    StyxRpcBulkRecord offer = {.id = 87, .length = UINT64_C(200000000000),
+        .transports = STYXRPC_BULK_TCP | STYXRPC_BULK_LOCAL_FIFO, .action = STYXRPC_BULK_OFFER};
+    StyxRpcBulkRecord abort = {.id = offer.id, .action = STYXRPC_BULK_ABORT};
+    int good = styxrpc_messages_open_at(client, "bulk", &spec, &port) == STYXRPC_OK &&
+        styxrpc_bulk_message_send(port, &state, &offer, 1, 0) == STYXRPC_OK &&
+        styxrpc_messages_pump(port) == STYXRPC_OK && state.phase == STYXRPC_BULK_ACCEPTED &&
+        state.transports == STYXRPC_BULK_LOCAL_FIFO && state.endpoint == 97 &&
+        styxrpc_bulk_message_send(port, &state, &abort, 1, 0) == STYXRPC_OK &&
+        styxrpc_messages_pump(port) == STYXRPC_OK && receiver.greetings == 1;
+    styxrpc_messages_close(port);
+    return good;
 }
 
 
@@ -301,6 +362,11 @@ int main(void)
     int rejected = test.server && styxrpc_messages_enable(test.server, &spec) == STYXRPC_INVALID;
     types[1].send_tag = 55;
     StyxRpcMessageSpec isolated = {types + 1, 1, opened_port, closed_port, &test};
+    StyxRpcMessageType bulk_types[] = {
+        {STYXRPC_BULK_CONTROL_TYPE, STYXRPC_BULK_CONTROL_VERSION, 72, server_bulk, &test.bulk},
+        {"app.hello", 1, 73, NULL, NULL}
+    };
+    StyxRpcMessageSpec bulk_spec = {bulk_types, 2, NULL, NULL, NULL};
     test.replacement = &isolated;
     pthread_t owner;
     if (!rejected || styxrpc_messages_enable(test.server, &spec) != STYXRPC_OK ||
@@ -309,6 +375,7 @@ int main(void)
         styxrpc_messages_publish(test.server, NULL, &isolated) != STYXRPC_OK ||
         styxrpc_messages_publish(test.server, STYXRPC_UNIBUS_FILE, &isolated) != STYXRPC_INVALID ||
         styxrpc_messages_publish(test.server, "events", &isolated) != STYXRPC_OK ||
+        styxrpc_messages_publish(test.server, "bulk", &bulk_spec) != STYXRPC_OK ||
         pthread_create(&owner, NULL, dispatch, &test))
     {
         styxrpc_server_destroy(test.server);
@@ -320,12 +387,13 @@ int main(void)
     StyxRpcVfsFile *raw = NULL;
     int good = client && exchange(client) &&
         styxrpc_vfs_exchange_open(client, "events", STYXRPC_FILE_RDWR, &raw) == STYXRPC_IO_OK &&
-        reject_corrupt(raw) && replace_and_check(client) && call_increment(client);
+        reject_corrupt(raw) && replace_and_check(client) && bulk_exchange(client) && call_increment(client);
     styxrpc_vfs_close(raw, 0);
     styxclientshutdown(client);
     styxclientfree(client);
     pthread_join(owner, NULL);
-    if (!good || test.error || test.opened != 5 || test.closed != 5 || test.received != 2)
+    if (!good || test.error || test.opened != 5 || test.closed != 5 || test.received != 2 ||
+        test.bulk.phase != STYXRPC_BULK_ABORTED)
     {
         fprintf(stderr, "message socket failed (I/O=%d, hook error=%d, opens=%zu, closes=%zu, samples=%zu)\n",
             good, test.error, test.opened, test.closed, test.received);

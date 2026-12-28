@@ -112,6 +112,7 @@ if(DVM_TERMINAL_LAUNCH_SDK)
         "${root}/lib/styxrpc/src/vfs_client.c"
         "${root}/lib/styxrpc/src/vfs_int.c"
         "${root}/lib/styxrpc/src/vfs_control.c"
+        "${root}/lib/styxrpc/protocol/bulk_control.c"
         "${root}/lib/styxrpc/protocol/module_ref.c"
         "${root}/lib/styxrpc/src/variable_ref_client.c"
         "${root}/lib/styxrpc/src/module_ref_port.c")
