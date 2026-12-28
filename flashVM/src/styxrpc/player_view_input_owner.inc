@@ -26,6 +26,7 @@ static int update_input_owner(FVM_PairedView *view, FVM_Context *c)
             return -1;
         }
         fvm_desktop_window_host_input(view->window, 0);
+        fvm_desktop_window_stage_wheel_axes(view->window, 0);
         view->input_owner = owner;
         view->painted = 0;
         view->painted_revision = 0;
@@ -39,7 +40,7 @@ static int update_input_owner(FVM_PairedView *view, FVM_Context *c)
         view->stage_bound = view->stage_motion = view->stage_rebound = 0;
         view->stage_movie_preview = 0;
         view->stage_revision = 0;
-        view->tab_presented = view->tab_recover_scene = 0;
+        view->tab_presented = view->editor_recover_scene = 0;
         view->damage_count = 0;
         reset_ink(view);
         view->camera_revision = 0;

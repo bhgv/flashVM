@@ -21,6 +21,7 @@ package desktop {
         private var localRequest:* = null; // EN/RU: Auxiliary editor action / команда вспомогательного окна.
         private var chosen:Number = 0; // EN/RU: Line captured for the menu / выбранная строка меню.
         public var execution:Number = 0; // EN/RU: Next executable line / следующая выполняемая строка.
+        private var laneWidth:Number = 0; // EN/RU: Retained gutter width / ширина колонки.
         private var fontSize:Number = 0; // EN/RU: Last rendered font size / последний показанный кегль.
         public var slot:Number = 0; // EN/RU: Owning editor slot / номер редактора-владельца.
 
@@ -80,13 +81,16 @@ package desktop {
             this.y = field.y;
             var height:Number = field.height;
             var size:Number = Number(field.defaultTextFormat.size);
-            var signature:String = width + "/" + height + "/" + size + "/" + field.scrollV + "/" +
-                field.numLines + "/" + this.execution + "/" + (marks == null ? 0 : marks.revision);
+            var count:Number = field.numLines;
+            var first:Number = field.scrollV - 1;
+            var signature:String = width + "/" + height + "/" + size + "/" + first + "/" +
+                count + "/" + this.execution + "/" + (marks == null ? 0 : marks.revision);
             if (signature == this.key && points === this.points) {
                 return mounted;
             }
             this.key = signature;
             this.points = points;
+            this.laneWidth = width;
             gutter.scrollRect = new Rectangle(0, 0, width, height);
             var graphics:* = this.graphics;
             graphics.clear();
@@ -94,7 +98,6 @@ package desktop {
             DesktopSkin.box(graphics, width - 1, 0, 1, height, 0xd3c58d, 1);
             var bands:* = [];
             var top:Number = 2;
-            var first:Number = field.scrollV - 1;
             var row:Number = first;
             var metrics:* = null;
             var state:Number = 0;
@@ -104,7 +107,7 @@ package desktop {
             var digit:Number = 0;
             var breakpoint:Boolean = false;
             var bookmark:Boolean = false;
-            while (row < field.numLines && top < height - 2) {
+            while (row < count && top < height - 2) {
                 metrics = field.getLineMetrics(row);
                 middle = Math.floor(top + metrics.height / 2);
                 state = marks == null ? 0 : marks.state(row + 1);
@@ -115,9 +118,11 @@ package desktop {
                 number.text = String(row + 1);
                 number.y = top - 2;
                 number.width = width - 10;
-                digit = Math.max(10, width - 5 - Math.floor(number.textWidth / 2));
                 breakpoint = points != null && points[row + 1];
                 bookmark = state >= 4;
+                if (breakpoint || bookmark) {
+                    digit = Math.max(10, width - 5 - Math.floor(number.textWidth / 2));
+                }
                 if (bookmark) {
                     graphics.beginFill(0x246dcc);
                     graphics.drawCircle(digit, middle, breakpoint ? 7 : 6);
@@ -148,6 +153,13 @@ package desktop {
             this.fontSize = size;
             this.bands = bands;
             return true;
+        }
+
+
+        // EN: Move the visible labels with the native viewport using the last admitted marks.
+        // RU: Сдвинуть видимые номера вместе с нативным видом, сохранив принятые отметки.
+        public function scrollViewport(pane:*):void {
+            this.paint(pane, this.field, this.marks, this.points, this.laneWidth);
         }
 
 

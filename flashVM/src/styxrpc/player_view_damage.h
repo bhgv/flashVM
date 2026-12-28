@@ -7,6 +7,14 @@
 #include "../render/movie_raster.h"
 
 #define PAIRED_DAMAGE_LIMIT 32U /* Maximum queued pane invalidations per movie owner. */
+enum PairedPaneUpdate
+{
+    PAIRED_PANE_PREVIEW,
+    PAIRED_PANE_EDITOR,
+    PAIRED_PANE_TAB,
+    PAIRED_PANE_VIEWPORT
+};
+
 #define PAIRED_INK_BATCH 32U /* Maximum native samples before using the vector recovery path. */
 
 
@@ -39,7 +47,7 @@ typedef struct PairedDamage
     unsigned slot;            /* Rooted clip property on this owner's HostInput. */
     int progressive;          /* Accept intermediate revisions of a growing preview. */
     int bounded;              /* Only dirty[] may have changed in this pane. */
-    int tab_editor;           /* A local tab selection, including its native input count. */
+    enum PairedPaneUpdate editor_input; /* A certified local tab or viewport input. */
     int settled_editor;       /* The unchanged desktop base was certified for this editor patch. */
 } PairedDamage;
 #endif

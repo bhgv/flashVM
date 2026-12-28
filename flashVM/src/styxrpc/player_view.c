@@ -105,7 +105,7 @@ struct FVM_PairedView
     PairedInk ink;                          /* Native incremental stroke scoped to this view. */
     FVM_RenderQueue *shelf_queue; /* Detached fixed card work, independent of editor raster jobs. */
     int tab_presented;          /* Yield to new input after presenting the priority editor. */
-    int tab_recover_scene;      /* A tab patch superseded detached work for the rest of the scene. */
+    int editor_recover_scene;      /* An editor patch superseded detached work for the rest of the scene. */
     unsigned long stage_revision; /* EN/RU: AVM2 sequence / счётчик AVM2. */
     int stage_bound;               /* EN/RU: Stage opts in / сцена подключена. */
     int stage_motion;              /* EN/RU: Camera input / ввод камеры. */

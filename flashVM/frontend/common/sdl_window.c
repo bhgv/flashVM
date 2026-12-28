@@ -31,7 +31,8 @@ typedef struct FVM_DesktopEvent
     FVM_MouseEventType mouse_type; /* Down/move/up when kind is the pointer variant. */
     double x, y;                   /* Logical coordinates captured at this event, before stage origin. */
     FVM_KeyboardState state;       /* Complete post-transition polling state. */
-    double wheel_delta;            /* Signed host-normalized lines, used only by wheel entries. */
+    double wheel_delta;            /* Signed vertical lines, used only by wheel entries. */
+    double wheel_cross;            /* Signed horizontal lines for a paired source editor. */
     int pressed;                   /* One for physical down/repeat, zero for release. */
     unsigned int code;             /* Virtual key or button for direct input. */
     Uint32 time_ms;                /* Original SDL pointer timestamp. */
@@ -74,6 +75,10 @@ struct FVM_DesktopWindow
     int stage_close;                /* The paired Stage owns the native close request. */
     int stage_shortcuts;            /* The paired stage handles Escape and clipboard shortcuts. */
     unsigned int clipboard_key;     /* Clipboard shortcut being delivered to the paired stage. */
+    int stage_wheel_axes;             /* Paired desktop opted into two-axis scroll. */
+    const FVM_DesktopEvent *stage_wheel; /* Owner's current stack copy, only during dispatch. */
+    size_t stage_wheel_remaining;      /* Previously queued events still available to fold. */
+    size_t stage_wheel_folded;         /* Entries consumed by the editor during this call. */
 #if defined(_WIN32) && defined(SDL_VIDEO_DRIVER_WINDOWS)
     HWND caption_window;          /* Borrowed Win32 handle until the caption hook is detached. */
     WNDPROC caption_original;      /* SDL's previous window procedure. */
@@ -106,6 +111,60 @@ struct FVM_DesktopWindow
 #if defined(_WIN32) && defined(SDL_VIDEO_DRIVER_WINDOWS)
 #include "sdl_window_caption_win32.inc"
 #endif
+
+/* EN/RU: See window.h. / См. window.h. */
+void fvm_desktop_window_stage_wheel_axes(FVM_DesktopWindow *view, int enabled)
+{
+    if (view)
+    {
+        view->stage_wheel_axes = enabled;
+    }
+}
+
+
+/* EN: Stop at a reversal so the editor can clamp each run independently.
+ * RU: Остановиться на развороте, чтобы ограничивать каждую серию отдельно. */
+static int wheel_axis_continues(double value, double next)
+{
+    if (next > 0)
+    {
+        return value >= 0 && value <= DBL_MAX - next;
+    }
+    return next == 0 || (value <= 0 && value >= -DBL_MAX - next);
+}
+
+
+/* EN/RU: See window.h. / См. window.h. */
+size_t fvm_desktop_window_source_wheel(FVM_DesktopWindow *view, double *horizontal, double *vertical)
+{
+    const FVM_DesktopEvent *current = view ? view->stage_wheel : NULL;
+    if (!current)
+    {
+        return 0;
+    }
+    view->stage_wheel = NULL;
+    *horizontal = current->wheel_cross;
+    *vertical = current->wheel_delta;
+    while (view->event_count && view->stage_wheel_folded < view->stage_wheel_remaining)
+    {
+        const FVM_DesktopEvent *next = view->pending_events + view->event_head;
+        if (next->kind != FVM_DESKTOP_EVENT_WHEEL || next->x != current->x || next->y != current->y ||
+            next->state.down[FVM_KEY_CONTROL] != current->state.down[FVM_KEY_CONTROL] ||
+            next->state.down[FVM_KEY_SHIFT] != current->state.down[FVM_KEY_SHIFT] ||
+            (next->wheel_cross == 0) != (current->wheel_cross == 0) ||
+            !wheel_axis_continues(*horizontal, next->wheel_cross) || !wheel_axis_continues(*vertical, next->wheel_delta))
+        {
+            break;
+        }
+        *horizontal += next->wheel_cross;
+        *vertical += next->wheel_delta;
+        view->event_head = (view->event_head + 1U) % FVM_DESKTOP_PENDING_EVENTS;
+        --view->event_count;
+        ++view->stage_wheel_folded;
+    }
+    return 1 + view->stage_wheel_folded;
+}
+
 
 /* Create a fixed logical stage and an independently resizable OS window. */
 FVM_DesktopWindow *fvm_desktop_window_open(const char *title, unsigned int width, unsigned int height)
@@ -602,6 +661,7 @@ queue_input(FVM_DesktopWindow *view, unsigned int kind, FVM_MouseEventType mouse
     queued->state = view->input.keyboard;
     queued->pressed = pressed;
     queued->wheel_delta = wheel_delta;
+    queued->wheel_cross = 0;
     queued->x = view->input.x;
     queued->y = view->input.y;
     queued->code = 0;
@@ -1109,24 +1169,29 @@ static int handle_event(FVM_DesktopWindow *view, const SDL_Event *event)
     if (event->type == SDL_MOUSEWHEEL)
     {
         double delta = event->wheel.y;
+        double cross = view->stage_wheel_axes ? event->wheel.x : 0;
         if (event->wheel.which == SDL_TOUCH_MOUSEID || view->touch_active)
         {
             return 1;
         }
 #if SDL_VERSION_ATLEAST(2, 0, 18)
         delta = event->wheel.preciseY;
+        cross = view->stage_wheel_axes ? event->wheel.preciseX : 0;
 #endif
         if (event->wheel.direction == SDL_MOUSEWHEEL_FLIPPED)
         {
             delta = -delta;
+            cross = -cross;
         }
         delta *= FVM_DESKTOP_WHEEL_LINES_PER_UNIT;
-        if (!(delta >= -DBL_MAX && delta <= DBL_MAX))
+        cross *= FVM_DESKTOP_WHEEL_LINES_PER_UNIT;
+        if (!(delta >= -DBL_MAX && delta <= DBL_MAX && cross >= -DBL_MAX && cross <= DBL_MAX))
         {
             view->event_error = FVM_ERROR;
         }
-        else if (delta != 0)
+        else if (delta != 0 || cross != 0)
         {
+            FVM_DesktopEvent *queued;
 #if SDL_VERSION_ATLEAST(2, 26, 0)
             /* EN: SDL 2.30.1 began mapping the wheel position in its renderer watcher.
              * Check the linked SDL version before projecting a raw position.
@@ -1147,7 +1212,11 @@ static int handle_event(FVM_DesktopWindow *view, const SDL_Event *event)
             view->input.x = logical_x;
             view->input.y = logical_y;
 #endif
-            queue_input(view, FVM_DESKTOP_EVENT_WHEEL, FVM_MOUSE_EVENT_MOVE, 0, delta);
+            queued = queue_input(view, FVM_DESKTOP_EVENT_WHEEL, FVM_MOUSE_EVENT_MOVE, 0, delta);
+            if (queued)
+            {
+                queued->wheel_cross = cross;
+            }
         }
         return 1;
     }
@@ -1363,7 +1432,12 @@ FVM_Result fvm_desktop_window_pump_clip_input(
         }
         else if (event.kind == FVM_DESKTOP_EVENT_WHEEL)
         {
+            view->stage_wheel = view->stage_wheel_axes ? &event : NULL;
+            view->stage_wheel_remaining = remaining;
+            view->stage_wheel_folded = 0;
             result = fvm_input_dispatch_mouse_wheel(context, event.wheel_delta, world_x, world_y);
+            remaining -= view->stage_wheel_folded;
+            view->stage_wheel = NULL;
         }
         else if (event.kind == FVM_DESKTOP_EVENT_TOUCH)
         {
