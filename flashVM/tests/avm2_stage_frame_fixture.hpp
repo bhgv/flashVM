@@ -7,6 +7,7 @@
 #include "flashvm/stage.h"
 #include "flashvm/stage_video.h"
 #include "flashvm/path.h"
+#include "../src/core/runtime.hpp"
 #include "../src/standard/connection/net_stream.hpp"
 #include <cstring>
 #include <cstdio>
@@ -29,34 +30,26 @@ inline bool checked(FVM_Result result, const char *operation)
 }
 
 
-/* EN: Attach a real native stream with a deterministic one-pixel green frame.
- * RU: Привязать нативный поток с детерминированным зелёным кадром в 1 пиксель. */
+/* EN: Feed the AS3-bound native stream a deterministic one-pixel green frame.
+ * RU: Передать связанному из AS3 потоку детерминированный зелёный кадр в 1 пиксель. */
 inline bool video_layer(FVM_Context *context)
 {
-    FVM_Object *connection = 0;
-    FVM_Object *stream = 0;
-    FVM_Value argument, result;
-    fvm_value_undefined(&argument);
-    argument.type = FVM_VALUE_NULL;
-    if (!checked(fvm_stage_video_configure(context, 1), "configure video") ||
-        !checked(fvm_construct(context, "NetConnection", 0, 0, &connection), "construct connection") ||
-        !checked(fvm_object_call(context, connection, "connect", 1, &argument, &result), "connect local"))
+    const FVM_StageVideoHost &host = context->stage_video;
+    const int slot = host.planes[0].source;
+    /* [GC:] EN: The real AS3 constructor bound this source. The plane retains
+     * it across GC. Never construct AVM1 classes in an AVM2 context.
+     * RU: Этот источник привязан реальным конструктором AS3. Плоскость
+     * удерживает его при GC. Не создавать классы AVM1 в контексте AVM2. */
+    if (host.count != 1 || slot < 0 || static_cast<unsigned int>(slot) >= FVM_STAGE_VIDEO_MAX_PLANES)
     {
+        std::fprintf(stderr, "stage frame AS3 video source absent\n");
         return false;
     }
-    argument.type = FVM_VALUE_OBJECT;
-    argument.object = connection;
+    FVM_NetStreamState *native = fvm_net::state(context, host.sources[slot].object);
     const FVM_StageVideoPlacement position = {0, 0, 3, 3, 0};
-    if (!checked(fvm_construct(context, "NetStream", 1, &argument, &stream), "construct stream") ||
-        !checked(fvm_stage_video_attach(context, 0, stream), "attach video") ||
-        !checked(fvm_stage_video_place(context, 0, &position), "place video"))
+    if (!native || !checked(fvm_stage_video_place(context, 0, &position), "place video"))
     {
-        return false;
-    }
-    FVM_NetStreamState *native = fvm_net::state(context, stream);
-    if (!native)
-    {
-        std::fprintf(stderr, "stage frame video native state absent\n");
+        std::fprintf(stderr, "stage frame AS3 video native state absent or placement failed\n");
         return false;
     }
     native->media.width = 1;
@@ -69,6 +62,11 @@ inline bool video_layer(FVM_Context *context)
     info.struct_size = sizeof(info);
     if (!checked(fvm_stage_video_info(context, 0, &info), "video snapshot info"))
     {
+        return false;
+    }
+    if (!info.attached || info.frame_status != FVM_OK || info.video_width != 1 || info.video_height != 1)
+    {
+        std::fprintf(stderr, "stage frame AS3 video snapshot not available\n");
         return false;
     }
     return true;

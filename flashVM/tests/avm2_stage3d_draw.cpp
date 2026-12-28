@@ -9,6 +9,7 @@
 #include "flashvm/stage.h"
 #include "flashvm/stage3d.h"
 #include "avm2_stage_frame_fixture.hpp"
+#include "flashvm/stage_video.h"
 #include "flashvm/path.h"
 #include "flashvm/graphics_target.h"
 #include "../src/avm2/stage3d_objects.hpp"
@@ -274,6 +275,7 @@ bool run_planes(FVM_Runtime *runtime, const Bytes &film, FVM_ExecutionMode mode)
         fvm_stage3d_get_config(context, &count, &alpha) == FVM_OK &&
         count == FVM_STAGE3D_MAX_PLANES && alpha == 0 &&
         fvm_stage3d_configure(context, 2, 0) == FVM_OK &&
+        fvm_stage_video_configure(context, 1) == FVM_OK &&
         first_frame(film, output, context) == FVM_OK &&
         output.lines.size() == 1 && output.lines[0] == "planes pending 2 true" &&
         fvm_stage3d_info(context, 1, &info) == FVM_NOT_FOUND &&
