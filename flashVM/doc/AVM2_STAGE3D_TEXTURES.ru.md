@@ -54,7 +54,8 @@ BitmapData, неподдерживаемый формат или цель выв
 явно остановить операцию VM. `COMPRESSED` — известная историческая
 константа, а не реализованный кодек. Нет ATF, true для render-to-texture,
 параметра потоковых уровней, неявного изменения размера, гарантии
-совместимости premultiplied-alpha, сэмплера и физического GPU.
+совместимости premultiplied-alpha, cube/LOD-сэмплера и физического GPU.
+[Context3D.setTextureAt](AVM2_CONTEXT3D_SET_TEXTURE_AT.ru.md) связывает живые текстуры со слотами; базовая 2D tex использует эталонный сэмплер.
 
 ## Пример
 
@@ -88,5 +89,5 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `fvm_graphics_texture_layout` | function | [include/flashvm/graphics_texture.h:97](../include/flashvm/graphics_texture.h#L97) |
+| `fvm_graphics_texture_layout` | function | [include/flashvm/graphics_texture.h:118](../include/flashvm/graphics_texture.h#L118) |
 <!-- source-links:end -->

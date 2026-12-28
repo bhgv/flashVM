@@ -398,7 +398,7 @@ enum GlobalNative
     NativeContext3DCompareMode, /* EN: Depth comparisons. RU: Сравнения глубины. */
     NativeContext3DClearMask, /* EN: Clear bits. RU: Биты очистки. */
     NativeContext3DBlendFactor, /* EN: Blend multipliers. RU: Множители смешивания. */
-    NativeContext3DStencilAction /* EN: Stencil actions. RU: Действия stencil. */
+    NativeContext3DStencilAction /* EN: S8 action constants. RU: Константы операций S8. */
 };
 
 

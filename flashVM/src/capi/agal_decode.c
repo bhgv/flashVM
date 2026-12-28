@@ -3,6 +3,7 @@
  * RU: Точный декодер AGAL1 и проверка компонент линейной программы.
  */
 #include "agal_private.h"
+#include "flashvm/graphics_texture.h"
 #include <string.h>
 
 
@@ -35,7 +36,7 @@ static int zero_bytes(const unsigned char *p, unsigned int count)
  * RU: Вернуть число источников; ноль для неизвестной или неподдержанной команды. */
 unsigned int fvm_agal_arity(unsigned int op)
 {
-    if (op <= AGAL_M34 || op == AGAL_KIL || (op >= AGAL_SGE && op <= AGAL_SNE))
+    if (op <= AGAL_M34 || op == AGAL_KIL || op == AGAL_TEX || (op >= AGAL_SGE && op <= AGAL_SNE))
     {
         switch (op)
         {
@@ -58,6 +59,8 @@ unsigned int fvm_agal_read_mask(unsigned int op, unsigned int mask)
 {
     switch (op)
     {
+    case AGAL_TEX:
+        return 3U;
     case AGAL_NRM: case AGAL_CRS: case AGAL_DP3: case AGAL_M33:
         return AGAL_XYZ;
     case AGAL_DP4: case AGAL_M44: case AGAL_M34: case AGAL_KIL:
@@ -166,6 +169,35 @@ static int destination(const unsigned char *p, AgalInstruction *ins, unsigned in
 }
 
 
+/* EN: Decode the distinct eight-byte sampler source (AGAL1 wire layout).
+ * Only 2D RGBA base mip, clamp/repeat and nearest/linear are admitted.
+ * Malformed reserved bytes and register numbers are invalid; other sampler
+ * modes are unsupported. Publish only validated fields to the scratch plan.
+ * RU: Декодировать отдельный восьмибайтовый источник sampler AGAL1.
+ * Только базовый mip RGBA 2D, clamp/repeat, nearest/linear.
+ * Неверные зарезервированные байты/регистры — ошибка, прочие режимы не
+ * поддержаны. Записать лишь проверенные поля в рабочий план. */
+static FVM_Result sampler(const unsigned char *p, AgalInstruction *ins, AgalPlan *plan)
+{
+    unsigned int wrap = p[6] >> 4;
+    unsigned int filter = p[7] >> 4;
+    if (p[1] || p[0] >= FVM_GRAPHICS_AGAL_SAMPLERS || p[3] || p[4] != AGAL_SAMPLER)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    if (p[2] || p[5] || (p[6] & 15U) || (p[7] & 15U) || wrap > 1U || filter > 1U)
+    {
+        return FVM_UNSUPPORTED;
+    }
+    ins->b.reg = p[0];
+    ins->b.type = AGAL_SAMPLER;
+    ins->sampler_wrap = (unsigned char)wrap;
+    ins->sampler_filter = (unsigned char)filter;
+    plan->samplers |= 1U << p[0];
+    return FVM_OK;
+}
+
+
 /* EN: Decode one record and validate all sources before destination publication.
  * RU: Декодировать одну команду, проверяя источники до публикации назначения. */
 static FVM_Result instruction(const unsigned char *p, AgalPlan *plan,
@@ -176,7 +208,7 @@ static FVM_Result instruction(const unsigned char *p, AgalPlan *plan,
     unsigned int read_mask;
     unsigned int row;
     FVM_Result result;
-    if (!arity)
+    if (!arity || (opcode == AGAL_TEX && !plan->stage))
     {
         return FVM_UNSUPPORTED;
     }
@@ -203,6 +235,14 @@ static FVM_Result instruction(const unsigned char *p, AgalPlan *plan,
         if (!zero_bytes(p + 16, 8))
         {
             return FVM_INVALID_ARGUMENT;
+        }
+    }
+    else if (opcode == AGAL_TEX)
+    {
+        result = sampler(p + 16, ins, plan);
+        if (result != FVM_OK)
+        {
+            return result;
         }
     }
     else if (opcode >= AGAL_M33 && opcode <= AGAL_M34)

@@ -4,13 +4,12 @@
  */
 #ifndef FLASHVM_GRAPHICS_DEVICE_INTERNAL_H
 #define FLASHVM_GRAPHICS_DEVICE_INTERNAL_H
-#include "graphics_stencil_private.h"
 #include "flashvm/graphics_device.h"
 #include "flashvm/graphics_buffer.h"
 #include "flashvm/graphics_texture.h"
 #include "flashvm/graphics_program.h"
 #include "flashvm/graphics_vertex.h"
-#include "flashvm/graphics_draw.h"
+#include "flashvm/graphics_stencil.h" /* Includes reference draw / Содержит draw. */
 
 
 #define TOKEN_MAX 4294967295UL /* Same nonzero token space on ILP32/LP64 / Единый диапазон. */
@@ -45,11 +44,11 @@ struct FVM_GraphicsDevice
     DeviceBuffer *buffers;           /* Fixed table, owned / Собственная таблица. */
     FVM_GraphicsDeviceInfo info;     /* Published scalar snapshot / Снимок. */
     unsigned long next_token;        /* Zero until first creation / Последний токен. */
-    FvmStencilState stencil; /* Reference state / Эталонное состояние. */
     unsigned char *reference_depth; /* Common back D24S8 / Общая D24S8 back. */
     unsigned long depth_bytes; /* Included in used_bytes / Входит в used_bytes. */
     unsigned long surface_bytes;     /* Two surfaces included in used_bytes / Две поверхности. */
     FVM_GraphicsPipelineBackend pipeline; /* Optional copied extension / Доп. таблица. */
+    FVM_GraphicsStencilState stencil_state; /* Reference S8 / Эталон S8. */
     FVM_GraphicsPipelineState pipeline_state; /* Last accepted state / Последнее состояние. */
     unsigned long bound_program; /* Live token or zero / Токен или ноль. */
     float vertex_constants[FVM_GRAPHICS_AGAL_CONSTANTS][4]; /* vc bank / Банк vc. */
@@ -57,6 +56,7 @@ struct FVM_GraphicsDevice
     FVM_GraphicsReferenceDrawBackend draw; /* Optional surface copy / Копия поверхности. */
     FVM_GraphicsGeometryBackend geometry; /* Optional read extension / Расширение чтения. */
     FVM_GraphicsVertexBinding vertex_bindings[FVM_GRAPHICS_AGAL_ATTRIBUTES]; /* Weak slots / Слабые слоты. */
+    FVM_GraphicsHandle texture_bindings[FVM_GRAPHICS_AGAL_SAMPLERS]; /* Weak fs slots / Слабые fs. */
     int pipeline_valid;          /* Accepted after current configuration / Принято. */
 };
 

@@ -24,7 +24,8 @@ typedef enum AgalRegister
     AGAL_CONSTANT = 1,  /* vc/fc / Константа. */
     AGAL_TEMP = 2,      /* vt/ft / Временный. */
     AGAL_OUTPUT = 3,    /* op/oc / Выход. */
-    AGAL_VARYING = 4    /* v / Межстадийный. */
+    AGAL_VARYING = 4,   /* v / Межстадийный. */
+    AGAL_SAMPLER = 5    /* fs / Сэмплер. */
 } AgalRegister;
 
 
@@ -59,7 +60,7 @@ typedef enum AgalOpcode
     AGAL_M44 = 24, /* Matrix 4x4 / Матрица 4x4. */
     AGAL_M34 = 25, /* Matrix 3x4 / Матрица 3x4. */
     AGAL_KIL = 39, /* Discard / Отбросить. */
-    AGAL_TEX = 40, /* Sampling (unsupported) / Выборка (пока нет). */
+    AGAL_TEX = 40, /* 2D base-level sampling / Выборка 2D базового уровня. */
     AGAL_SGE = 41, /* Greater or equal / Не меньше. */
     AGAL_SLT = 42, /* Less / Меньше. */
     AGAL_SGN = 43, /* Sign / Знак. */
@@ -87,7 +88,9 @@ typedef struct AgalInstruction
     unsigned char type;   /* Destination bank / Тип назначения. */
     unsigned char mask;   /* Destination lane mask / Маска. */
     AgalSource a;         /* First source / Первый источник. */
-    AgalSource b;         /* Second source / Второй источник. */
+    AgalSource b;         /* Second source or fs index / Второй источник или fs. */
+    unsigned char sampler_wrap;   /* 0 clamp, 1 repeat / Адресация. */
+    unsigned char sampler_filter; /* 0 nearest, 1 linear / Фильтр. */
 } AgalInstruction;
 
 
@@ -97,6 +100,7 @@ typedef struct AgalPlan
 {
     unsigned int count;    /* Accepted instruction count / Число команд. */
     unsigned int stage;    /* 0 vertex or 1 fragment / Стадия. */
+    unsigned int samplers; /* Used fs slot mask / Маска fs. */
     unsigned int attributes; /* Used va slot mask / Маска используемых va. */
     unsigned char reads[FVM_GRAPHICS_AGAL_VARYINGS];  /* Fragment read lanes / Чтение. */
     unsigned char writes[FVM_GRAPHICS_AGAL_VARYINGS]; /* Vertex written lanes / Запись. */
@@ -123,7 +127,7 @@ unsigned int fvm_agal_arity(unsigned int opcode);
 
 /* EN: Evaluate one validated plan; no output publication on error.
  * RU: Вычислить один проверенный план; при ошибке результат не публикуется. */
-FVM_Result fvm_agal_evaluate(const AgalPlan *plan, const FVM_GraphicsShaderInputs *inputs,
+FVM_Result fvm_agal_evaluate(FVM_GraphicsDevice *device, const AgalPlan *plan, const FVM_GraphicsShaderInputs *inputs,
     FVM_GraphicsShaderOutputs *out);
 
 

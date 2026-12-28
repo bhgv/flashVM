@@ -6,7 +6,7 @@
 
 Read normalized RGBA from an existing provider texture without a GPU, a
 window or shader state. This is the deterministic, explicit-level reference
-sampling primitive for later AGAL texture instructions.
+sampling primitive used by the [AGAL1 tex instruction](GRAPHICS_TEX_PROGRAM.md).
 
 ## Syntax
 
@@ -88,8 +88,8 @@ Source line links describe the current checkout, including in historical notes.
 | `FVM_GRAPHICS_TEXTURE_NEAREST` | enum constant | [include/flashvm/graphics_sampler.h:19](../include/flashvm/graphics_sampler.h#L19) |
 | `FVM_GRAPHICS_TEXTURE_REPEAT` | enum constant | [include/flashvm/graphics_sampler.h:29](../include/flashvm/graphics_sampler.h#L29) |
 | `fvm_graphics_texture_sample` | function | [include/flashvm/graphics_sampler.h:47](../include/flashvm/graphics_sampler.h#L47) |
-| `fvm_graphics_texture_upload` | function | [include/flashvm/graphics_texture.h:81](../include/flashvm/graphics_texture.h#L81) |
-| `FVM_GraphicsDevice` | struct | [src/capi/graphics_device_internal.h:40](../src/capi/graphics_device_internal.h#L40) |
+| `fvm_graphics_texture_upload` | function | [include/flashvm/graphics_texture.h:82](../include/flashvm/graphics_texture.h#L82) |
+| `FVM_GraphicsDevice` | struct | [src/capi/graphics_device_internal.h:39](../src/capi/graphics_device_internal.h#L39) |
 | `FVM_GraphicsHandle` | struct | [include/flashvm/graphics_device.h:23](../include/flashvm/graphics_device.h#L23) |
 | `FVM_GraphicsTextureFilter` | enum | [include/flashvm/graphics_sampler.h:17](../include/flashvm/graphics_sampler.h#L17) |
 | `FVM_GraphicsTextureWrap` | enum | [include/flashvm/graphics_sampler.h:26](../include/flashvm/graphics_sampler.h#L26) |

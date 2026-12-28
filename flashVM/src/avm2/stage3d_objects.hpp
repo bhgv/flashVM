@@ -88,6 +88,11 @@ FVM_Result read_stage3d_triangle_face(const FVM_Value &name, FVM_Value &out);
 FVM_Result read_stage3d_blend_factor(const FVM_Value &name, FVM_Value &out);
 
 
+/* EN: Resolve an exact Context3DStencilAction constant.
+ * RU: Разрешить точную константу Context3DStencilAction. */
+FVM_Result read_stage3d_stencil_action(const FVM_Value &name, FVM_Value &out);
+
+
 /* EN: Read VERTEX/FRAGMENT constants of Context3DProgramType.
  * RU: Прочитать константы VERTEX/FRAGMENT Context3DProgramType. */
 FVM_Result read_stage3d_program_type(const FVM_Value &name, FVM_Value &out);

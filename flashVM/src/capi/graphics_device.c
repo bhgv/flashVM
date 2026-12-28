@@ -3,6 +3,7 @@
  * RU: Общие пределы устройства и жизнь ресурсов независимо от провайдера.
  */
 #include "graphics_device_internal.h"
+#include "graphics_stencil_private.h"
 #include <stdlib.h>
 #include <string.h>
 
@@ -111,6 +112,13 @@ void fvm_graphics_device_release_storage(FVM_GraphicsDevice *device, DeviceBuffe
         if (device->vertex_bindings[slot].handle.token == entry->token)
         {
             memset(&device->vertex_bindings[slot], 0, sizeof(device->vertex_bindings[slot]));
+        }
+    }
+    for (slot = 0; slot < FVM_GRAPHICS_AGAL_SAMPLERS; ++slot)
+    {
+        if (device->texture_bindings[slot].token == entry->token)
+        {
+            memset(&device->texture_bindings[slot], 0, sizeof(device->texture_bindings[slot]));
         }
     }
     if (device->bound_program == entry->token)
@@ -405,11 +413,12 @@ FVM_API FVM_Result fvm_graphics_device_lose(FVM_GraphicsDevice *device)
     device->backend.lose(device->state);
     device->bound_program = 0;
     memset(device->vertex_bindings, 0, sizeof(device->vertex_bindings));
+    memset(device->texture_bindings, 0, sizeof(device->texture_bindings));
     memset(device->vertex_constants, 0, sizeof(device->vertex_constants));
     memset(device->fragment_constants, 0, sizeof(device->fragment_constants));
     device->info.lost = 1;
     device->pipeline_valid = 0;
-    fvm_graphics_stencil_reset(&device->stencil);
+    fvm_draw_stencil_reset(&device->stencil_state);
     device->info.width = 0;
     device->info.height = 0;
     device->info.used_bytes = 0;

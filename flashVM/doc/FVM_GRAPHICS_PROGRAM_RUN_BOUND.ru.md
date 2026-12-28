@@ -17,7 +17,7 @@ FVM_Result fvm_graphics_program_run_bound(FVM_GraphicsDevice *device, FVM_Graphi
 записывает `out` только при успехе. Без привязки — [`FVM_NOT_FOUND`](../include/flashvm/flashvm.h#L49),
 потеря устройства — [`FVM_ERROR`](../include/flashvm/flashvm.h#L45), неверные структуры, этап или арифметика —
 [`FVM_INVALID_ARGUMENT`](../include/flashvm/flashvm.h#L47). Как и вычислитель с явным токеном, это CPU-эталон,
-а не рисование: нет интерполяции, выборки, изменения буфера или GPU-вызова.
+а не рисование: нет интерполяции, изменения буфера или GPU-вызова. [tex](GRAPHICS_TEX_PROGRAM.ru.md) использует текущие слоты устройства.
 
 См. также: [fvm_graphics_program_bind](FVM_GRAPHICS_PROGRAM_BIND.ru.md) · [fvm_graphics_program_get_bound](FVM_GRAPHICS_PROGRAM_GET_BOUND.ru.md) · [fvm_graphics_program_set_constants](FVM_GRAPHICS_PROGRAM_SET_CONSTANTS.ru.md).
 
@@ -31,11 +31,11 @@ Source line links describe the current checkout, including in historical notes.
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
 | `FVM_ERROR` | enum constant | [include/flashvm/flashvm.h:45](../include/flashvm/flashvm.h#L45) |
-| `fvm_graphics_program_bind` | function | [include/flashvm/graphics_program.h:96](../include/flashvm/graphics_program.h#L96) |
-| `fvm_graphics_program_get_bound` | function | [include/flashvm/graphics_program.h:102](../include/flashvm/graphics_program.h#L102) |
-| `fvm_graphics_program_run_bound` | function | [include/flashvm/graphics_program.h:126](../include/flashvm/graphics_program.h#L126) |
-| `fvm_graphics_program_set_constants` | function | [include/flashvm/graphics_program.h:115](../include/flashvm/graphics_program.h#L115) |
-| `FVM_GraphicsDevice` | struct | [src/capi/graphics_device_internal.h:40](../src/capi/graphics_device_internal.h#L40) |
+| `fvm_graphics_program_bind` | function | [include/flashvm/graphics_program.h:100](../include/flashvm/graphics_program.h#L100) |
+| `fvm_graphics_program_get_bound` | function | [include/flashvm/graphics_program.h:106](../include/flashvm/graphics_program.h#L106) |
+| `fvm_graphics_program_run_bound` | function | [include/flashvm/graphics_program.h:130](../include/flashvm/graphics_program.h#L130) |
+| `fvm_graphics_program_set_constants` | function | [include/flashvm/graphics_program.h:119](../include/flashvm/graphics_program.h#L119) |
+| `FVM_GraphicsDevice` | struct | [src/capi/graphics_device_internal.h:39](../src/capi/graphics_device_internal.h#L39) |
 | `FVM_GraphicsShaderInputs` | struct | [include/flashvm/graphics_program.h:32](../include/flashvm/graphics_program.h#L32) |
 | `FVM_GraphicsShaderOutputs` | struct | [include/flashvm/graphics_program.h:43](../include/flashvm/graphics_program.h#L43) |
 | `FVM_GraphicsShaderStage` | enum | [include/flashvm/graphics_program.h:23](../include/flashvm/graphics_program.h#L23) |

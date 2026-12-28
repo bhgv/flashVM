@@ -18,9 +18,9 @@ Use it to check your memory/work budget before resource creation.
 | Parameter | Meaning |
 | --- | --- |
 | width, height | Pixel dimensions, positive powers of two, at most 2048. |
-| faces | [FVM_GRAPHICS_TEXTURE_2D](../include/flashvm/graphics_texture.h#L14) (1) or [FVM_GRAPHICS_TEXTURE_CUBE](../include/flashvm/graphics_texture.h#L15) (6); a cube must be square. |
+| faces | [FVM_GRAPHICS_TEXTURE_2D](../include/flashvm/graphics_texture.h#L15) (1) or [FVM_GRAPHICS_TEXTURE_CUBE](../include/flashvm/graphics_texture.h#L16) (6); a cube must be square. |
 | levels | 0 = full mip chain to 1×1; otherwise positive prefix length including mip zero. |
-| out | Caller-owned writable [FVM_GraphicsTextureInfo](../include/flashvm/graphics_texture.h#L20); initialize struct_size to sizeof(*out). |
+| out | Caller-owned writable [FVM_GraphicsTextureInfo](../include/flashvm/graphics_texture.h#L21); initialize struct_size to sizeof(*out). |
 
 Returns [FVM_OK](../include/flashvm/flashvm.h#L44) with dimensions, actual levels, total bytes per face and total
 bytes for all faces. [FVM_INVALID_ARGUMENT](../include/flashvm/flashvm.h#L47) covers null output, size mismatch,
@@ -49,10 +49,10 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `FVM_GRAPHICS_TEXTURE_2D` | macro / define | [include/flashvm/graphics_texture.h:14](../include/flashvm/graphics_texture.h#L14) |
-| `FVM_GRAPHICS_TEXTURE_CUBE` | macro / define | [include/flashvm/graphics_texture.h:15](../include/flashvm/graphics_texture.h#L15) |
-| `fvm_graphics_texture_layout` | function | [include/flashvm/graphics_texture.h:97](../include/flashvm/graphics_texture.h#L97) |
-| `FVM_GraphicsTextureInfo` | struct | [include/flashvm/graphics_texture.h:20](../include/flashvm/graphics_texture.h#L20) |
+| `FVM_GRAPHICS_TEXTURE_2D` | macro / define | [include/flashvm/graphics_texture.h:15](../include/flashvm/graphics_texture.h#L15) |
+| `FVM_GRAPHICS_TEXTURE_CUBE` | macro / define | [include/flashvm/graphics_texture.h:16](../include/flashvm/graphics_texture.h#L16) |
+| `fvm_graphics_texture_layout` | function | [include/flashvm/graphics_texture.h:118](../include/flashvm/graphics_texture.h#L118) |
+| `FVM_GraphicsTextureInfo` | struct | [include/flashvm/graphics_texture.h:21](../include/flashvm/graphics_texture.h#L21) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
 | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |

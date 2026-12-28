@@ -4,6 +4,7 @@
  */
 #include "graphics_draw_private.h"
 #include "graphics_depth_private.h"
+#include "graphics_stencil_private.h"
 #include <float.h>
 #include <math.h>
 #include <string.h>
@@ -155,14 +156,14 @@ static void write_color(const FVM_GraphicsPipelineState *state, const float *sou
  * RU: Интерполировать varying через обратное W, вызвать фрагментный план,
  * учесть discard. Только scratch; ошибка передаётся. */
 static FVM_Result fragment(FvmDrawTarget *target, const ScreenVertex *v,
-    const double *edges, unsigned int x, unsigned int y, const FvmStencilFace *face)
+    const double *edges, unsigned int x, unsigned int y, const FVM_GraphicsStencilFaceState *face)
 {
     double weights[3];
     double sum = 0.0;
     unsigned long depth = 0UL;
     unsigned char *depth_pixel = NULL;
-    int stencil_pass = 1;
-    int depth_pass = 1;
+    FVM_GraphicsStencilAction stencil_action = FVM_GRAPHICS_STENCIL_KEEP;
+    int pass = 1;
     FVM_GraphicsShaderInputs input;
     FVM_GraphicsShaderOutputs output;
     unsigned int i;
@@ -186,12 +187,27 @@ static FVM_Result fragment(FvmDrawTarget *target, const ScreenVertex *v,
         }
         depth = fvm_draw_depth_value(z / area);
         depth_pixel = target->depth + ((size_t)y * target->width + x) * FVM_DRAW_DEPTH_STRIDE;
-        stencil_pass = !face || fvm_graphics_stencil_pass(&target->stencil, face, depth_pixel[3]);
-        depth_pass = !target->state.depth_test ||
-            fvm_draw_depth_compare(target->state.compare, depth, fvm_draw_depth_read(depth_pixel));
-        /* EN: Stencil actions require late discard-aware evaluation.
-         * RU: Действия stencil выполняются поздно, с учётом discard. */
-        if (!face && !depth_pass)
+        /* EN: Stage3D evaluates depth first. Do not compare stencil on depth
+         * failure. Only update S8 after a non-discarded fragment.
+         * RU: Stage3D сначала проверяет глубину. При отказе не сравнивать S8.
+         * Обновить S8 только после фрагмента без discard. */
+        if (target->state.depth_test &&
+            !fvm_draw_depth_compare(target->state.compare, depth, fvm_draw_depth_read(depth_pixel)))
+        {
+            pass = 0;
+            stencil_action = face->depth_fail;
+        }
+        else if (face->compare != FVM_GRAPHICS_COMPARE_ALWAYS &&
+            !fvm_draw_stencil_compare(&target->stencil, face->compare, depth_pixel[FVM_DRAW_STENCIL_OFFSET]))
+        {
+            pass = 0;
+            stencil_action = face->stencil_fail;
+        }
+        else
+        {
+            stencil_action = face->both_pass;
+        }
+        if (!pass && stencil_action == FVM_GRAPHICS_STENCIL_KEEP)
         {
             return FVM_OK;
         }
@@ -231,20 +247,17 @@ static FVM_Result fragment(FvmDrawTarget *target, const ScreenVertex *v,
     result = fvm_graphics_program_run_bound(target->device, FVM_GRAPHICS_SHADER_FRAGMENT, &input, &output);
     if (result == FVM_OK && !output.discarded)
     {
-        if (face)
+        if (depth_pixel && stencil_action != FVM_GRAPHICS_STENCIL_KEEP)
         {
-            const FVM_GraphicsStencilAction action = !stencil_pass ? face->stencil_fail :
-                !depth_pass ? face->depth_fail : face->pass;
-            depth_pixel[3] = fvm_graphics_stencil_apply(&target->stencil, action, depth_pixel[3]);
+            fvm_draw_stencil_update(&target->stencil, stencil_action, depth_pixel + FVM_DRAW_STENCIL_OFFSET);
         }
-        if (!stencil_pass || !depth_pass)
+        if (pass)
         {
-            return FVM_OK;
-        }
-        write_color(&target->state, output.output, target->pixels + ((size_t)y * target->width + x) * 4U);
-        if (depth_pixel && target->state.depth_write)
-        {
-            fvm_draw_depth_write(depth_pixel, depth);
+            write_color(&target->state, output.output, target->pixels + ((size_t)y * target->width + x) * 4U);
+            if (depth_pixel && target->state.depth_write)
+            {
+                fvm_draw_depth_write(depth_pixel, depth);
+            }
         }
     }
     return result;
@@ -321,7 +334,7 @@ FVM_Result fvm_draw_raster(FvmDrawTarget *target,
     unsigned int x;
     unsigned int y;
     double area;
-    const FvmStencilFace *face = NULL;
+    const FVM_GraphicsStencilFaceState *face;
     if (!project(a, &target->state.viewport, v) ||
         !project(b, &target->state.viewport, v + 1) ||
         !project(c, &target->state.viewport, v + 2))
@@ -335,10 +348,7 @@ FVM_Result fvm_draw_raster(FvmDrawTarget *target,
     {
         return FVM_OK;
     }
-    if (target->stencil.enabled)
-    {
-        face = area > 0.0 ? &target->stencil.front : &target->stencil.back;
-    }
+    face = area > 0.0 ? &target->stencil.front : &target->stencil.back;
     if (area < 0.0)
     {
         ScreenVertex swap = v[1];

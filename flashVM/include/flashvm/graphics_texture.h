@@ -10,6 +10,7 @@
 extern "C" {
 #endif
 
+#define FVM_GRAPHICS_AGAL_SAMPLERS 8U /* AGAL1 fragment slots / Слоты фрагмента AGAL1. */
 #define FVM_GRAPHICS_TEXTURE_MAX_DIM 2048U /* Base profile side limit / Предел стороны. */
 #define FVM_GRAPHICS_TEXTURE_2D 1U /* One face / Одна грань. */
 #define FVM_GRAPHICS_TEXTURE_CUBE 6U /* Six faces / Шесть граней. */
@@ -87,6 +88,26 @@ FVM_API FVM_Result fvm_graphics_texture_upload(FVM_GraphicsDevice *device,
  * RU: Освободить живое хранилище текстуры и погасить токен; чужой,
  * потерянный, просроченный или неверного типа токен недопустим. */
 FVM_API FVM_Result fvm_graphics_texture_dispose(FVM_GraphicsDevice *device, FVM_GraphicsHandle handle);
+
+/* EN: Bind a same-device live Texture/CubeTexture token to fs[0..7].
+ * A zero owner and token unbinds. Slots are weak, cleared by disposal/loss.
+ * Invalid or lost-device input leaves the previous slot intact. Owner thread
+ * only; no allocation or provider calls, no implicit sampling.
+ * RU: Привязать живую Texture/CubeTexture своего устройства к fs[0..7].
+ * Нулевые owner и token отвязывают. Слабые слоты очищаются при dispose/loss.
+ * Ошибка входа или потеря устройства не меняют прежний слот. Только поток
+ * владельца; без выделения, callback и неявной выборки. */
+FVM_API FVM_Result fvm_graphics_texture_bind(FVM_GraphicsDevice *device,
+    unsigned int slot, FVM_GraphicsHandle texture);
+
+
+/* EN: Copy the borrowed live token in fs[0..7] to caller-owned out. Return
+ * FVM_NOT_FOUND for an empty slot; no output change on error. Owner only.
+ * RU: Скопировать заимствованный живой токен fs[0..7] в out вызывающего.
+ * Пустой слот: FVM_NOT_FOUND; при отказе out неизменен. Только владелец. */
+FVM_API FVM_Result fvm_graphics_texture_get_binding(FVM_GraphicsDevice *device,
+    unsigned int slot, FVM_GraphicsHandle *out);
+
 
 /* EN: Compute the exact storage layout without a device or allocation.
  * Dimension/face/level rules match create; caller supplies exact struct_size.

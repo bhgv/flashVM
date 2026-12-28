@@ -1,37 +1,45 @@
-# Reference stencil testing (R16)
+# Reference stencil operations (R16)
 
-[Русский](GRAPHICS_STENCIL.ru.md) · [D24S8 attachment](GRAPHICS_DEPTH.md) ·
-[AS3 methods](AVM2_CONTEXT3D_STENCIL.md) · [C90 tutorial](../examples/embedding/graphics_depth/README.md)
+[Русский](GRAPHICS_STENCIL.ru.md) · [D24S8 attachment](GRAPHICS_DEPTH.md) · [AS3](AVM2_CONTEXT3D_STENCIL.md) · [C90 tutorial](../examples/embedding/graphics_depth/README.md)
 
-Stencil uses the existing common D24S8 back attachment, not a separate provider
-ABI or graphical resource. Front and back faces have independent comparison
-and action triples. The reference convention uses clockwise faces in top-left
-screen coordinates. The original face classification survives raster winding
-normalization. A shared reference byte and independent read/write masks default
-to 0, 255, 255. Successful surface configuration resets both faces to
-ALWAYS/KEEP and disables stencil until actions are explicitly set.
+Stencil is an unsigned byte accompanying the 24-bit depth value. Applications
+can mark regions, compose masks, or count triangle coverage without writing color.
+The common reference rasterizer snapshots independent clockwise/front and
+counterclockwise/back face records. Culling still rejects triangles before any
+sample changes. Stencil works with D24S8 even if depth comparison/write are off.
 
-In a covered pixel, compare (reference & readMask) against
-(stored & readMask) using the existing eight comparison selectors.
-Stencil failure takes precedence over depth failure; both passing selects
-the pass action. With stencil enabled, evaluate the admitted fragment shader
-before applying any stencil action. Discard preserves both attachments, including
-the failure-action paths. The selected action produces a byte which is merged
-with the previous byte through the write mask; a zero write mask changes nothing.
-Only a fragment passing both enabled tests can write color and enabled depth.
-Clear remains independent of pipeline masks. Failed submissions roll back color,
-depth and stencil together through the existing scratch transaction and work budget.
+The FlashVM reference sequence is depth comparison, then masked reference
+comparison (reference OP stored) if depth passes. Each outcome chooses an
+operation, and an AGAL discarded fragment leaves all attachments unchanged.
+Color and depth writes require both tests to pass. When a failed test selects
+KEEP, the fragment can be skipped entirely. Every update merges the newly
+computed byte with the original using the write mask.
 
-Eight actions: KEEP, ZERO, SET (reference), INVERT, INCREMENT_SATURATE,
-DECREMENT_SATURATE, INCREMENT_WRAP and DECREMENT_WRAP. Saturation clamps
-to 0/255; wrap is modulo 256.
+| Action | New byte before write mask |
+| --- | --- |
+| KEEP | Previous byte |
+| ZERO | 0 |
+| SET | Reference |
+| INVERT | Bitwise complement |
+| INCREMENT_SATURATE / DECREMENT_SATURATE | Increment/decrement within 0..255 |
+| INCREMENT_WRAP / DECREMENT_WRAP | Increment/decrement modulo 256 |
+
+Separate masks allow independent bit fields. Clear uses the selected attachment
+mask, not the draw write mask. Successful configure establishes reference 0,
+read/write masks 255, both faces ALWAYS/KEEP/KEEP/KEEP. No additional pixel
+storage beyond D24S8. The whole draw still commits the color and D24S8 scratch
+atomically, and work metering accounts for the extra copy even when only stencil
+is active. The old provider structures remain unchanged.
+
+## API
 
 - [fvm_graphics_device_set_stencil_actions](FVM_GRAPHICS_DEVICE_SET_STENCIL_ACTIONS.md)
 - [fvm_graphics_device_set_stencil_reference](FVM_GRAPHICS_DEVICE_SET_STENCIL_REFERENCE.md)
+- [fvm_graphics_device_get_stencil](FVM_GRAPHICS_DEVICE_GET_STENCIL.md)
 
-No change to the stable provider v1 structs, GPU-specific stencil state, MSAA or
-render-target binding. This is a deterministic reference contract, not an Adobe
-pixel comparison. [Native regression](../tests/graphics_depth.c).
+CPU reference only. The NONE face selector edits neither record; exact Adobe
+winding, NONE behavior, edge rounding and physical GPU behavior require later
+comparison. No MSAA or render-to-texture stencil yet. See the [native regression](../tests/graphics_depth.c).
 
 <!-- source-links:start -->
 ## Исходники / Source declarations
@@ -42,6 +50,7 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `fvm_graphics_device_set_stencil_actions` | function | [include/flashvm/graphics_stencil.h:37](../include/flashvm/graphics_stencil.h#L37) |
-| `fvm_graphics_device_set_stencil_reference` | function | [include/flashvm/graphics_stencil.h:47](../include/flashvm/graphics_stencil.h#L47) |
+| `fvm_graphics_device_get_stencil` | function | [include/flashvm/graphics_stencil.h:79](../include/flashvm/graphics_stencil.h#L79) |
+| `fvm_graphics_device_set_stencil_actions` | function | [include/flashvm/graphics_stencil.h:62](../include/flashvm/graphics_stencil.h#L62) |
+| `fvm_graphics_device_set_stencil_reference` | function | [include/flashvm/graphics_stencil.h:71](../include/flashvm/graphics_stencil.h#L71) |
 <!-- source-links:end -->

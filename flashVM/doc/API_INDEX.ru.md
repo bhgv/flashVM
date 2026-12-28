@@ -1,5 +1,7 @@
 # Указатель C API FlashVM
 
+[AGAL1 2D tex и слоты текстур](GRAPHICS_TEX_PROGRAM.ru.md) · [fvm_graphics_texture_bind](FVM_GRAPHICS_TEXTURE_BIND.ru.md) · [fvm_graphics_texture_get_binding](FVM_GRAPHICS_TEXTURE_GET_BINDING.ru.md) · [Context3D.setTextureAt](AVM2_CONTEXT3D_SET_TEXTURE_AT.ru.md).
+
 [R16: привязка атрибутов AS3](AVM2_CONTEXT3D_SET_VERTEX_BUFFER.ru.md).
 
 [R16: атрибуты вершин и вызов AGAL](GRAPHICS_VERTEX.ru.md).
@@ -165,8 +167,7 @@ Accepted resource/filesystem design / Принятый план ФС ресур�
 Resource dispatcher / Диспетчер: [EN](RESOURCE_DISPATCH.md) / [RU](RESOURCE_DISPATCH.ru.md).
 
 [Индексированное эталонное рисование](GRAPHICS_DRAW.ru.md).
-[Эталонное D24S8](GRAPHICS_DEPTH.ru.md).
-[Эталонный stencil](GRAPHICS_STENCIL.ru.md).
+[Эталонное D24S8](GRAPHICS_DEPTH.ru.md) · [Эталонный stencil](GRAPHICS_STENCIL.ru.md) · [AS3 stencil](AVM2_CONTEXT3D_STENCIL.ru.md).
 
 [Состояния конвейера AS3](AVM2_CONTEXT3D_PIPELINE.ru.md). · [fvm_graphics_device_set_blend_factors](FVM_GRAPHICS_DEVICE_SET_BLEND_FACTORS.ru.md).
 
@@ -190,6 +191,8 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_avm2_file_load_complete` | function | [include/flashvm/avm1_file_reference.h:136](../include/flashvm/avm1_file_reference.h#L136) |
 | `fvm_avm2_socket_pending` | function | [include/flashvm/avm2_socket.h:27](../include/flashvm/avm2_socket.h#L27) |
 | `fvm_graphics_device_set_blend_factors` | function | [include/flashvm/graphics_device.h:385](../include/flashvm/graphics_device.h#L385) |
+| `fvm_graphics_texture_bind` | function | [include/flashvm/graphics_texture.h:100](../include/flashvm/graphics_texture.h#L100) |
+| `fvm_graphics_texture_get_binding` | function | [include/flashvm/graphics_texture.h:108](../include/flashvm/graphics_texture.h#L108) |
 | `fvm_graphics_texture_sample` | function | [include/flashvm/graphics_sampler.h:47](../include/flashvm/graphics_sampler.h#L47) |
 | `fvm_input_add_key_listener` | function | [include/flashvm/keyboard.h:88](../include/flashvm/keyboard.h#L88) |
 | `fvm_input_clip_key_code` | function | [include/flashvm/keyboard.h:68](../include/flashvm/keyboard.h#L68) |

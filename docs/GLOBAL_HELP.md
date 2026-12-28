@@ -1,5 +1,7 @@
 # Global project help
 
+[AGAL1 2D tex and texture slots](../flashVM/doc/GRAPHICS_TEX_PROGRAM.md).
+
 [R16: AS3 vertex attribute binding](../flashVM/doc/AVM2_CONTEXT3D_SET_VERTEX_BUFFER.md).
 
 [R16: vertex attributes and AGAL invocation](../flashVM/doc/GRAPHICS_VERTEX.md).
@@ -27,7 +29,7 @@
 [Graphics device: R12 C ABI](../flashVM/doc/GRAPHICS_DEVICE.md) · [Tutorial](../flashVM/examples/embedding/graphics_device/README.md).
 [Graphics device command batch](../flashVM/doc/FVM_GRAPHICS_DEVICE_SUBMIT.md).
 [Typed graphics buffers](../flashVM/doc/FVM_GRAPHICS_BUFFER_CREATE_TYPED.md) · [Tutorial](../flashVM/examples/embedding/graphics_buffers/README.md).
-[Stage3D and Context3D](../flashVM/doc/AVM2_STAGE3D.md) · [Tutorial](../flashVM/examples/actionscript/swf13_stage3d/README.md) · [Info](../flashVM/doc/FVM_STAGE3D_INFO.md) · [Readback](../flashVM/doc/FVM_STAGE3D_READBACK.md).
+[Stage3D and Context3D](../flashVM/doc/AVM2_STAGE3D.md) · [Tutorial](../flashVM/examples/actionscript/swf13_stage3d/README.md) · [Info](../flashVM/doc/FVM_STAGE3D_INFO.md) · [Readback](../flashVM/doc/FVM_STAGE3D_READBACK.md) · [Stencil](../flashVM/doc/AVM2_CONTEXT3D_STENCIL.md).
 [AS3 geometry buffers](../flashVM/doc/AVM2_STAGE3D_BUFFERS.md).
 [AS3 textures](../flashVM/doc/AVM2_STAGE3D_TEXTURES.md) · [Layout](../flashVM/doc/FVM_GRAPHICS_TEXTURE_LAYOUT.md).
 [Graphics pipeline state](../flashVM/doc/FVM_GRAPHICS_DEVICE_SET_PIPELINE.md).

@@ -1,37 +1,32 @@
 /* Copyright (c) 2026 bhgv
- * EN/RU: Common reference state / общее эталонное состояние.
+ * EN: Private stencil arithmetic and reset hooks for common D24S8.
+ * RU: Закрытая арифметика stencil и сброс общей D24S8.
  */
 #ifndef FLASHVM_GRAPHICS_STENCIL_PRIVATE_H
 #define FLASHVM_GRAPHICS_STENCIL_PRIVATE_H
 #include "flashvm/graphics_stencil.h"
 
-typedef struct FvmStencilFace
-{
-    FVM_GraphicsCompare compare;
-    FVM_GraphicsStencilAction pass;
-    FVM_GraphicsStencilAction depth_fail;
-    FVM_GraphicsStencilAction stencil_fail;
-} FvmStencilFace;
+#define FVM_DRAW_STENCIL_OFFSET 3U /* Byte after little-endian D24 / Байт после D24. */
 
-typedef struct FvmStencilState
-{
-    int enabled;                /* Explicit actions configured / Правила заданы. */
-    unsigned int reference;
-    unsigned int read_mask;
-    unsigned int write_mask;
-    FvmStencilFace front;
-    FvmStencilFace back;
-} FvmStencilState;
 
-/* EN/RU: Reset default rules / сброс правил. */
-void fvm_graphics_stencil_reset(FvmStencilState *state);
+/* EN: Reset an owned state to default comparison/actions and masks.
+ * RU: Сбросить состояние владельца к исходным сравнению/операциям и маскам. */
+void fvm_draw_stencil_reset(FVM_GraphicsStencilState *state);
 
-/* EN/RU: Compare masked stencil / сравнить masked stencil. */
-int fvm_graphics_stencil_pass(const FvmStencilState *state, const FvmStencilFace *face,
-    unsigned int stored);
 
-/* EN/RU: Apply one action and write mask / применить действие и маску записи. */
-unsigned char fvm_graphics_stencil_apply(const FvmStencilState *state,
-    FVM_GraphicsStencilAction action, unsigned char stored);
+/* EN: Nonzero when this face needs a stencil test or update.
+ * RU: Неноль, когда грани нужна проверка или обновление S8. */
+int fvm_draw_stencil_active(const FVM_GraphicsStencilFaceState *face);
 
+
+/* EN: Compare masked eight-bit reference against masked stored value.
+ * RU: Сравнить маскированное восьмибитное reference с сохранённым. */
+int fvm_draw_stencil_compare(const FVM_GraphicsStencilState *state,
+    FVM_GraphicsCompare compare, unsigned char stored);
+
+
+/* EN: Apply an admitted operation, combining only write-mask bits with old S8.
+ * RU: Применить допущенную операцию, заменяя только биты write-mask. */
+void fvm_draw_stencil_update(const FVM_GraphicsStencilState *state,
+    FVM_GraphicsStencilAction action, unsigned char *stored);
 #endif

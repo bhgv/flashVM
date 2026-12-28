@@ -85,6 +85,10 @@ FVM_Result create_context(FVM_Object &plane)
     {
         value.object->indexed[ContextVertexFirst + slot] = object(0);
     }
+    for (unsigned int slot = 0; slot < FVM_GRAPHICS_AGAL_SAMPLERS; ++slot)
+    {
+        value.object->indexed[ContextTextureFirst + slot] = object(0);
+    }
     FVM_GraphicsDeviceConfig config;
     FVM_GraphicsDevice *device = 0;
     result = fvm_graphics_device_config_init(&config);
@@ -220,6 +224,10 @@ void context3d_dispose(FVM_Object &handle)
     for (unsigned int slot = 0; slot < FVM_GRAPHICS_AGAL_ATTRIBUTES; ++slot)
     {
         handle.indexed[ContextVertexFirst + slot] = object(0);
+    }
+    for (unsigned int slot = 0; slot < FVM_GRAPHICS_AGAL_SAMPLERS; ++slot)
+    {
+        handle.indexed[ContextTextureFirst + slot] = object(0);
     }
     if (handle.resource)
     {

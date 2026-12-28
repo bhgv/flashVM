@@ -1,5 +1,7 @@
 # FlashVM C89/C++98 API index
 
+[AGAL1 2D tex and texture slots](GRAPHICS_TEX_PROGRAM.md) · [fvm_graphics_texture_bind](FVM_GRAPHICS_TEXTURE_BIND.md) · [fvm_graphics_texture_get_binding](FVM_GRAPHICS_TEXTURE_GET_BINDING.md) · [Context3D.setTextureAt](AVM2_CONTEXT3D_SET_TEXTURE_AT.md).
+
 [R16: AS3 vertex attribute binding](AVM2_CONTEXT3D_SET_VERTEX_BUFFER.md).
 
 [R16: vertex attributes and AGAL invocation](GRAPHICS_VERTEX.md).
@@ -370,8 +372,7 @@ Accepted resource/filesystem design / Принятый план ФС ресур�
 Resource dispatcher / Диспетчер: [EN](RESOURCE_DISPATCH.md) / [RU](RESOURCE_DISPATCH.ru.md).
 
 [Indexed reference color draw](GRAPHICS_DRAW.md).
-[Reference D24S8](GRAPHICS_DEPTH.md).
-[Reference stencil](GRAPHICS_STENCIL.md).
+[Reference D24S8](GRAPHICS_DEPTH.md) · [Reference stencil](GRAPHICS_STENCIL.md) · [AS3 stencil](AVM2_CONTEXT3D_STENCIL.md).
 
 [AS3 color pipeline edits](AVM2_CONTEXT3D_PIPELINE.md). · [fvm_graphics_device_set_blend_factors](FVM_GRAPHICS_DEVICE_SET_BLEND_FACTORS.md).
 
@@ -415,6 +416,8 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_context_create` | function | [include/flashvm/flashvm.h:82](../include/flashvm/flashvm.h#L82) |
 | `fvm_context_destroy` | function | [include/flashvm/flashvm.h:86](../include/flashvm/flashvm.h#L86) |
 | `fvm_graphics_device_set_blend_factors` | function | [include/flashvm/graphics_device.h:385](../include/flashvm/graphics_device.h#L385) |
+| `fvm_graphics_texture_bind` | function | [include/flashvm/graphics_texture.h:100](../include/flashvm/graphics_texture.h#L100) |
+| `fvm_graphics_texture_get_binding` | function | [include/flashvm/graphics_texture.h:108](../include/flashvm/graphics_texture.h#L108) |
 | `fvm_graphics_texture_sample` | function | [include/flashvm/graphics_sampler.h:47](../include/flashvm/graphics_sampler.h#L47) |
 | `fvm_input_add_key_listener` | function | [include/flashvm/keyboard.h:88](../include/flashvm/keyboard.h#L88) |
 | `fvm_input_clip_key_code` | function | [include/flashvm/keyboard.h:68](../include/flashvm/keyboard.h#L68) |

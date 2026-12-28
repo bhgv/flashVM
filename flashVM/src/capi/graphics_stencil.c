@@ -1,23 +1,88 @@
 /* Copyright (c) 2026 bhgv
- * EN: Shared 8-bit stencil state and operations for reference indexed draw.
- * RU: Общие состояния и операции 8-битного stencil эталонного draw.
+ * EN: Common D24S8 face state and eight-bit stencil arithmetic.
+ * RU: Общее состояние граней D24S8 и восьмибитная арифметика stencil.
  */
 #include "graphics_device_internal.h"
 #include "graphics_depth_private.h"
+#include "graphics_stencil_private.h"
 #include <string.h>
 
 
-void fvm_graphics_stencil_reset(FvmStencilState *state)
+/* EN/RU: Contract/Договор — graphics_stencil_private.h. */
+void fvm_draw_stencil_reset(FVM_GraphicsStencilState *state)
 {
     memset(state, 0, sizeof(*state));
-    state->read_mask = 255U;
-    state->write_mask = 255U;
+    state->struct_size = sizeof(*state);
+    state->read_mask = FVM_GRAPHICS_STENCIL_MASK;
+    state->write_mask = FVM_GRAPHICS_STENCIL_MASK;
     state->front.compare = FVM_GRAPHICS_COMPARE_ALWAYS;
     state->back.compare = FVM_GRAPHICS_COMPARE_ALWAYS;
 }
 
 
-static FVM_Result ready(FVM_GraphicsDevice *device)
+/* EN/RU: Contract/Договор — graphics_stencil_private.h. */
+int fvm_draw_stencil_active(const FVM_GraphicsStencilFaceState *face)
+{
+    return face->compare != FVM_GRAPHICS_COMPARE_ALWAYS ||
+        face->both_pass != FVM_GRAPHICS_STENCIL_KEEP ||
+        face->depth_fail != FVM_GRAPHICS_STENCIL_KEEP ||
+        face->stencil_fail != FVM_GRAPHICS_STENCIL_KEEP;
+}
+
+
+/* EN/RU: Contract/Договор — graphics_stencil_private.h. */
+int fvm_draw_stencil_compare(const FVM_GraphicsStencilState *state,
+    FVM_GraphicsCompare compare, unsigned char stored)
+{
+    return fvm_draw_depth_compare(compare, state->reference & state->read_mask,
+        (unsigned int)stored & state->read_mask);
+}
+
+
+/* EN/RU: Contract/Договор — graphics_stencil_private.h. */
+void fvm_draw_stencil_update(const FVM_GraphicsStencilState *state,
+    FVM_GraphicsStencilAction action, unsigned char *stored)
+{
+    unsigned int next = *stored;
+    switch (action)
+    {
+        case FVM_GRAPHICS_STENCIL_ZERO:
+            next = 0;
+            break;
+        case FVM_GRAPHICS_STENCIL_SET:
+            next = state->reference;
+            break;
+        case FVM_GRAPHICS_STENCIL_INVERT:
+            next ^= FVM_GRAPHICS_STENCIL_MASK;
+            break;
+        case FVM_GRAPHICS_STENCIL_INCREMENT_SATURATE:
+            if (next != FVM_GRAPHICS_STENCIL_MASK)
+            {
+                ++next;
+            }
+            break;
+        case FVM_GRAPHICS_STENCIL_DECREMENT_SATURATE:
+            if (next)
+            {
+                --next;
+            }
+            break;
+        case FVM_GRAPHICS_STENCIL_INCREMENT_WRAP:
+            next = (next + 1U) & FVM_GRAPHICS_STENCIL_MASK;
+            break;
+        case FVM_GRAPHICS_STENCIL_DECREMENT_WRAP:
+            next = (next - 1U) & FVM_GRAPHICS_STENCIL_MASK;
+            break;
+        default:
+            return;
+    }
+    *stored = (unsigned char)((*stored & ~state->write_mask) | (next & state->write_mask));
+}
+
+
+/* EN: Reject lost/unconfigured devices and devices without common D24S8.
+ * RU: Отклонить потерянные/ненастроенные устройства и устройства без D24S8. */
+static FVM_Result ready(const FVM_GraphicsDevice *device)
 {
     FVM_Result result = fvm_graphics_device_ready_surface(device);
     if (result != FVM_OK)
@@ -28,42 +93,38 @@ static FVM_Result ready(FVM_GraphicsDevice *device)
 }
 
 
-static int valid_action(FVM_GraphicsStencilAction action)
-{
-    return action >= FVM_GRAPHICS_STENCIL_KEEP && action <= FVM_GRAPHICS_STENCIL_DECREMENT_WRAP;
-}
-
-
 /* EN/RU: Contract/Договор — graphics_stencil.h. */
 FVM_API FVM_Result fvm_graphics_device_set_stencil_actions(FVM_GraphicsDevice *device,
-    FVM_GraphicsCull faces, FVM_GraphicsCompare compare, FVM_GraphicsStencilAction pass,
+    FVM_GraphicsCull faces, FVM_GraphicsCompare compare, FVM_GraphicsStencilAction both_pass,
     FVM_GraphicsStencilAction depth_fail, FVM_GraphicsStencilAction stencil_fail)
 {
-    FvmStencilFace state;
-    FVM_Result result = ready(device);
+    FVM_GraphicsStencilFaceState face;
+    FVM_Result result;
+    if ((unsigned int)faces > FVM_GRAPHICS_CULL_FRONT_AND_BACK ||
+        (unsigned int)compare > FVM_GRAPHICS_COMPARE_ALWAYS ||
+        (unsigned int)both_pass > FVM_GRAPHICS_STENCIL_DECREMENT_WRAP ||
+        (unsigned int)depth_fail > FVM_GRAPHICS_STENCIL_DECREMENT_WRAP ||
+        (unsigned int)stencil_fail > FVM_GRAPHICS_STENCIL_DECREMENT_WRAP)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    result = ready(device);
     if (result != FVM_OK)
     {
         return result;
     }
-    if (faces < FVM_GRAPHICS_CULL_FRONT || faces > FVM_GRAPHICS_CULL_FRONT_AND_BACK ||
-        compare < FVM_GRAPHICS_COMPARE_NEVER || compare > FVM_GRAPHICS_COMPARE_ALWAYS ||
-        !valid_action(pass) || !valid_action(depth_fail) || !valid_action(stencil_fail))
-    {
-        return FVM_INVALID_ARGUMENT;
-    }
-    state.compare = compare;
-    state.pass = pass;
-    state.depth_fail = depth_fail;
-    state.stencil_fail = stencil_fail;
+    face.compare = compare;
+    face.both_pass = both_pass;
+    face.depth_fail = depth_fail;
+    face.stencil_fail = stencil_fail;
     if (faces == FVM_GRAPHICS_CULL_FRONT || faces == FVM_GRAPHICS_CULL_FRONT_AND_BACK)
     {
-        device->stencil.front = state;
+        device->stencil_state.front = face;
     }
     if (faces == FVM_GRAPHICS_CULL_BACK || faces == FVM_GRAPHICS_CULL_FRONT_AND_BACK)
     {
-        device->stencil.back = state;
+        device->stencil_state.back = face;
     }
-    device->stencil.enabled = 1;
     return FVM_OK;
 }
 
@@ -73,43 +134,29 @@ FVM_API FVM_Result fvm_graphics_device_set_stencil_reference(FVM_GraphicsDevice 
     unsigned int reference, unsigned int read_mask, unsigned int write_mask)
 {
     FVM_Result result = ready(device);
-    if (result != FVM_OK)
+    if (result == FVM_OK)
     {
-        return result;
+        device->stencil_state.reference = reference & FVM_GRAPHICS_STENCIL_MASK;
+        device->stencil_state.read_mask = read_mask & FVM_GRAPHICS_STENCIL_MASK;
+        device->stencil_state.write_mask = write_mask & FVM_GRAPHICS_STENCIL_MASK;
     }
-    if (reference > 255U || read_mask > 255U || write_mask > 255U)
+    return result;
+}
+
+
+/* EN/RU: Contract/Договор — graphics_stencil.h. */
+FVM_API FVM_Result fvm_graphics_device_get_stencil(const FVM_GraphicsDevice *device,
+    FVM_GraphicsStencilState *out)
+{
+    FVM_Result result;
+    if (!out || out->struct_size != sizeof(*out))
     {
         return FVM_INVALID_ARGUMENT;
     }
-    device->stencil.reference = reference;
-    device->stencil.read_mask = read_mask;
-    device->stencil.write_mask = write_mask;
-    return FVM_OK;
-}
-
-
-int fvm_graphics_stencil_pass(const FvmStencilState *state, const FvmStencilFace *face,
-    unsigned int stored)
-{
-    return fvm_draw_depth_compare(face->compare, state->reference & state->read_mask,
-        stored & state->read_mask);
-}
-
-
-unsigned char fvm_graphics_stencil_apply(const FvmStencilState *state,
-    FVM_GraphicsStencilAction action, unsigned char stored)
-{
-    unsigned int value = stored;
-    switch (action)
+    result = ready(device);
+    if (result == FVM_OK)
     {
-        case FVM_GRAPHICS_STENCIL_KEEP: break;
-        case FVM_GRAPHICS_STENCIL_ZERO: value = 0; break;
-        case FVM_GRAPHICS_STENCIL_SET: value = state->reference; break;
-        case FVM_GRAPHICS_STENCIL_INVERT: value ^= 255U; break;
-        case FVM_GRAPHICS_STENCIL_INCREMENT_SATURATE: if (value < 255U) ++value; break;
-        case FVM_GRAPHICS_STENCIL_DECREMENT_SATURATE: if (value > 0U) --value; break;
-        case FVM_GRAPHICS_STENCIL_INCREMENT_WRAP: value = (value + 1U) & 255U; break;
-        case FVM_GRAPHICS_STENCIL_DECREMENT_WRAP: value = (value + 255U) & 255U; break;
+        *out = device->stencil_state;
     }
-    return (unsigned char)((value & state->write_mask) | (stored & ~state->write_mask));
+    return result;
 }

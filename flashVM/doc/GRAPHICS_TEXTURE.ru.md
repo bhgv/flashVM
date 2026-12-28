@@ -34,7 +34,7 @@ cube — шесть квадратных граней. Ноль уровней �
 прямоугольную цепочку 4x2, все шесть граней cube 2x2, точные байты и откат,
 общий бюджет, старые и чужие токены, отказ пакета и внедрённый отказ
 независимого mock. [Гостевые текстуры AS3](AVM2_STAGE3D_TEXTURES.ru.md) используют это хранилище.
-Сжатые форматы, настоящие GPU-текстуры и выборка остаются открытыми.
+Доступны [явная выборка RGBA8](FVM_GRAPHICS_TEXTURE_SAMPLE.ru.md) и [привязки AGAL1](GRAPHICS_TEX_PROGRAM.ru.md). Сжатые форматы, направление cube/LOD и настоящие GPU-текстуры остаются открытыми.
 
 <!-- source-links:start -->
 ## Исходники / Source declarations
@@ -45,11 +45,11 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `fvm_graphics_texture_create` | function | [include/flashvm/graphics_texture.h:52](../include/flashvm/graphics_texture.h#L52) |
-| `fvm_graphics_texture_dispose` | function | [include/flashvm/graphics_texture.h:89](../include/flashvm/graphics_texture.h#L89) |
-| `fvm_graphics_texture_info` | function | [include/flashvm/graphics_texture.h:61](../include/flashvm/graphics_texture.h#L61) |
-| `fvm_graphics_texture_layout` | function | [include/flashvm/graphics_texture.h:97](../include/flashvm/graphics_texture.h#L97) |
-| `fvm_graphics_texture_level` | function | [include/flashvm/graphics_texture.h:69](../include/flashvm/graphics_texture.h#L69) |
+| `fvm_graphics_texture_create` | function | [include/flashvm/graphics_texture.h:53](../include/flashvm/graphics_texture.h#L53) |
+| `fvm_graphics_texture_dispose` | function | [include/flashvm/graphics_texture.h:90](../include/flashvm/graphics_texture.h#L90) |
+| `fvm_graphics_texture_info` | function | [include/flashvm/graphics_texture.h:62](../include/flashvm/graphics_texture.h#L62) |
+| `fvm_graphics_texture_layout` | function | [include/flashvm/graphics_texture.h:118](../include/flashvm/graphics_texture.h#L118) |
+| `fvm_graphics_texture_level` | function | [include/flashvm/graphics_texture.h:70](../include/flashvm/graphics_texture.h#L70) |
 | `fvm_graphics_texture_sample` | function | [include/flashvm/graphics_sampler.h:47](../include/flashvm/graphics_sampler.h#L47) |
-| `fvm_graphics_texture_upload` | function | [include/flashvm/graphics_texture.h:81](../include/flashvm/graphics_texture.h#L81) |
+| `fvm_graphics_texture_upload` | function | [include/flashvm/graphics_texture.h:82](../include/flashvm/graphics_texture.h#L82) |
 <!-- source-links:end -->

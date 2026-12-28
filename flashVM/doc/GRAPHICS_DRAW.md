@@ -33,8 +33,7 @@ the back image to the front.
 - [fvm_graphics_program_bind](FVM_GRAPHICS_PROGRAM_BIND.md)
 - [fvm_graphics_device_set_pipeline](FVM_GRAPHICS_DEVICE_SET_PIPELINE.md)
 
-Depth test/write and [stencil tests/actions](GRAPHICS_STENCIL.md) require the optional D24S8 attachment. The reference path does not implement
-texture sampling, render targets, GPU submission, Stage composition. A degenerate W=0 clip polygon apex is rejected.
+Depth and [stencil](GRAPHICS_STENCIL.md) tests/updates require the optional D24S8 attachment. The reference path does not implement cube sampling, implicit LOD, render targets, GPU submission, Stage composition. A degenerate W=0 clip polygon apex is rejected.
 Existing device providers need not add this optional ABI; there is no implicit
 fallback for their draw calls. See the [native pixel regression](../tests/graphics_draw.c)
 for exact coverage, perspective, clipping and rollback checks.
@@ -56,6 +55,6 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_graphics_device_set_pipeline` | function | [include/flashvm/graphics_device.h:362](../include/flashvm/graphics_device.h#L362) |
 | `FVM_GRAPHICS_DRAW_MAX_SAMPLES` | macro / define | [include/flashvm/graphics_draw.h:16](../include/flashvm/graphics_draw.h#L16) |
 | `FVM_GRAPHICS_DRAW_MAX_TRIANGLES` | macro / define | [include/flashvm/graphics_draw.h:15](../include/flashvm/graphics_draw.h#L15) |
-| `fvm_graphics_program_bind` | function | [include/flashvm/graphics_program.h:96](../include/flashvm/graphics_program.h#L96) |
+| `fvm_graphics_program_bind` | function | [include/flashvm/graphics_program.h:100](../include/flashvm/graphics_program.h#L100) |
 | `fvm_graphics_vertex_bind` | function | [include/flashvm/graphics_vertex.h:88](../include/flashvm/graphics_vertex.h#L88) |
 <!-- source-links:end -->

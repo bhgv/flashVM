@@ -4,17 +4,15 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
-## 0.2704 — R16 · Explicit RGBA8 sampling
+## 0.2705 — R16 · AGAL1 2D tex and texture binding
 
-[API](FVM_GRAPHICS_TEXTURE_SAMPLE.md): nearest/linear, independent clamp/repeat, explicit mip/face and atomic output on provider failure. CPU and independent mock, C90/C++98, ASan/UBSan and tutorial tested. AGAL tex, cube direction and LOD selection remain open.
+[Native and AS3 contract](GRAPHICS_TEX_PROGRAM.md). Eight weak native slots, managed GC roots and exact dispose/unbind, fragment tex with XY swizzle, base-level clamp/repeat and nearest/linear. Local C90 numerical regression and C++98 wrapper syntax passed; actual source-built SWF/JIT and original CMake CI must still pass before publication. GPU sampler state, cube/LOD and hardware equivalence remain open.
 
-## 0.2703 — R16 · Common stencil comparisons and actions
+[Explicit RGBA8 sampler](FVM_GRAPHICS_TEXTURE_SAMPLE.md): face/mip, independent wrap and atomic output. Earlier sampler CI 52197623265 passed 30/30 on both CPUs against an alternate stencil implementation; the published stencil is retained, and this combined tree is tested independently.
 
-[Reference state](GRAPHICS_STENCIL.md) · [AS3 wrappers](AVM2_CONTEXT3D_STENCIL.md).
-Separate face rules, all eight comparisons and actions, independent masks,
-late discard and whole-submission rollback. Native C90, C++98 syntax,
-ASan/UBSan and C90 depth/stencil example passed; real SWF/JIT requires CI.
-No provider v1 ABI change; GPU, MSAA, texture sampling and Adobe parity open.
+## 0.2704 — R16 · Two-sided S8 stencil and AS3 actions
+
+[Native](GRAPHICS_STENCIL.md) · [AS3](AVM2_CONTEXT3D_STENCIL.md). Eight stencil actions, all comparisons, two face records, low-byte reference/read/write, depth-first outcome selection, discard and atomic rollback. Existing provider layout unchanged, no extra retained pixel bytes. CMake 3.10.3: 12 focused native/ModelIO tests passed, two ASC tests skipped; the C90 tutorial produced the exact S8 byte 247. Native byte/pixel oracles and previous depth/blend regressions pass locally; real Adobe behavior, GPU and ASC movie CI remain open.
 
 ## 0.2702 — R16 · Reference blend factors and AS3 binding
 
@@ -33,7 +31,7 @@ No provider v1 ABI change; GPU, MSAA, texture sampling and Adobe parity open.
 [Native attachment](GRAPHICS_DEPTH.md) · [AS3 API](AVM2_CONTEXT3D_DEPTH.md).
 Optional D24S8 in shared device budget; independent clear masks, exact eight comparisons,
 depth write mask, discard and atomic color/depth rollback. Strict C90, C++98 syntax,
-ASan/UBSan and C90 example passed locally. Real SWF/JIT on both CPUs passed 29/29 in [CI](https://github.com/bhgv/flashVM/actions/runs/52192585843), published master c4e116de.
+ASan/UBSan and C90 example passed locally. Real SWF/JIT on both CPUs requires CI.
 Stencil comparisons/actions, GPU and Adobe verification remain open.
 
 ## 0.2698 — R16 · Color pipeline state

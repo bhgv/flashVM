@@ -7,6 +7,7 @@
 #include "stage3d_objects.hpp"
 #include "library_values.hpp"
 #include "flashvm/graphics_vertex.h"
+#include "flashvm/graphics_texture.h"
 
 #define FVM_STAGE3D_REGISTER_COMPONENTS 4U /* EN: xyzw lanes / RU: Компоненты xyzw. */
 
@@ -22,6 +23,7 @@ const unsigned long PlaneY = LibraryFifth; /* EN: Vertical position. RU: Пол�
 const unsigned long PlaneVisible = LibrarySixth; /* EN: Visibility flag. RU: Видимость. */
 const unsigned long ContextProgram = LibrarySecond; /* [GC:] EN: Strong selected program edge. RU: Сильная связь с программой. */
 const unsigned long ContextVertexFirst = LibraryThird; /* [GC:] EN: Eight strong vertex edges. RU: Восемь сильных связей вершин. */
+const unsigned long ContextTextureFirst = ContextVertexFirst + FVM_GRAPHICS_AGAL_ATTRIBUTES; /* [GC:] EN: Eight strong texture edges. RU: Восемь сильных связей текстур. */
 const unsigned long ContextPlane = LibraryFirst; /* EN: Context's owning plane. RU: Плоскость контекста. */
 
 
@@ -60,7 +62,23 @@ FVM_Result stage3d_index_handle(FVM_Context *context, Stage3DDeviceLease *lease,
 /* EN: Return pipeline method arity, or NO_METHOD.
  * RU: Вернуть арность метода pipeline либо NO_METHOD. */
 size_t stage3d_pipeline_arity(GlobalNative id, const FVM_Value &name);
+
+
+/* EN: Required arguments for a known pipeline method; others use exact arity.
+ * RU: Обязательные аргументы метода pipeline; остальным нужна точная арность. */
 size_t stage3d_pipeline_minimum(GlobalNative id, const FVM_Value &name);
+
+
+/* EN: Look up a coerced exact Face/CompareMode string; negative if missing.
+ * RU: Найти приведённую точную строку Face/CompareMode; иначе отрицательное. */
+int stage3d_face_selector(const FVM_Value &value);
+int stage3d_compare_selector(const FVM_Value &value);
+
+
+/* [GC:] EN: Convert rooted stencil arguments including optional defaults.
+ * RU: Привести удерживаемые аргументы stencil с необязательными defaults. */
+FVM_Result call_stage3d_stencil(FVM_Object &handle, const FVM_Value &name,
+    fvm_detail::vector<FVM_Value> &values);
 
 
 /* [GC:] EN: Coerce rooted pipeline arguments, then call the common C edits.

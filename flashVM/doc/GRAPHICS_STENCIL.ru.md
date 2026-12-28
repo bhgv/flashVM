@@ -1,36 +1,44 @@
-# Эталонная проверка stencil (R16)
+# Эталонные операции stencil (R16)
 
-[English](GRAPHICS_STENCIL.md) · [D24S8](GRAPHICS_DEPTH.ru.md) ·
-[Методы AS3](AVM2_CONTEXT3D_STENCIL.ru.md) · [Туториал C90](../examples/embedding/graphics_depth/README.ru.md)
+[English](GRAPHICS_STENCIL.md) · [Поверхность D24S8](GRAPHICS_DEPTH.ru.md) · [AS3](AVM2_CONTEXT3D_STENCIL.ru.md) · [Пример C90](../examples/embedding/graphics_depth/README.ru.md)
 
-Stencil использует существующую общую back-поверхность D24S8, без отдельного
-ABI провайдера и графического ресурса. Лицевые и обратные грани имеют независимые
-сравнения и тройки действий. Эталонный лицевой обход — по часовой стрелке в
-экранных координатах сверху слева. Исходная классификация грани сохраняется
-при нормализации обхода растером. Общий байт reference и отдельные маски
-чтения/записи по умолчанию 0, 255, 255. Успешная настройка поверхности
-сбрасывает обе грани в ALWAYS/KEEP и отключает stencil до задания правил.
+Stencil — беззнаковый байт рядом с 24-битной глубиной. Приложение может
+помечать области, комбинировать маски или считать покрытие треугольников без
+записи цвета. Общий эталонный растеризатор копирует независимые записи
+лицевых (по часовой стрелке экрана) и обратных граней. Culling отбрасывает
+треугольники до изменений проб. При D24S8 stencil работает и без depth test/write.
 
-В покрытом пикселе сравниваются (reference & readMask) и (stored & readMask)
-одним из восьми существующих селекторов. Отказ stencil имеет приоритет над
-отказом глубины; при двух успехах выполняется pass. При включённом stencil
-допущенный фрагментный шейдер выполняется до применения действия.
-Discard сохраняет обе поверхности, включая пути отказа. Результирующий байт
-объединяется с прежним через маску записи; нулевая маска ничего не меняет.
-Только прохождение обоих включённых тестов разрешает запись цвета и глубины.
-Clear независим от масок pipeline. При отказе пакета цвет, глубина и stencil
-откатываются вместе через существующий scratch и учёт работы.
+Порядок эталона FlashVM: сравнение глубины, затем (при её pass) сравнение
+маскированных reference OP stored. Для каждого исхода выбирается операция;
+AGAL discard сохраняет все поверхности. Запись цвета и глубины требует
+обоих pass. При отказе с KEEP фрагмент можно пропустить. Каждое обновление
+объединяет новый и прежний байт по маске записи.
 
-Восемь действий: KEEP, ZERO, SET (reference), INVERT, INCREMENT_SATURATE,
-DECREMENT_SATURATE, INCREMENT_WRAP, DECREMENT_WRAP. Насыщение ограничивает
-до 0/255, циклическое изменение по модулю 256.
+| Операция | Новый байт до write-mask |
+| --- | --- |
+| KEEP | Прежний байт |
+| ZERO | 0 |
+| SET | Reference |
+| INVERT | Побитное дополнение |
+| INCREMENT_SATURATE / DECREMENT_SATURATE | Увеличение/уменьшение в 0..255 |
+| INCREMENT_WRAP / DECREMENT_WRAP | Увеличение/уменьшение по модулю 256 |
+
+Маски дают независимые битовые поля. Clear применяет маску поверхностей,
+не draw write-mask. При успешном configure reference 0, обе маски 255,
+грани ALWAYS/KEEP/KEEP/KEEP. Дополнительной памяти пикселей сверх D24S8
+нет. Пакет по-прежнему атомарно публикует scratch цвета и D24S8, а бюджет
+учитывает копирование, даже если активен только stencil. Старые ABI таблиц
+провайдеров не изменены.
+
+## API
 
 - [fvm_graphics_device_set_stencil_actions](FVM_GRAPHICS_DEVICE_SET_STENCIL_ACTIONS.ru.md)
 - [fvm_graphics_device_set_stencil_reference](FVM_GRAPHICS_DEVICE_SET_STENCIL_REFERENCE.ru.md)
+- [fvm_graphics_device_get_stencil](FVM_GRAPHICS_DEVICE_GET_STENCIL.ru.md)
 
-ABI провайдера v1 не меняется. GPU stencil, MSAA и render targets не реализованы.
-Это эталонный договор, не попиксельное сравнение с Adobe.
-[Нативная регрессия](../tests/graphics_depth.c).
+Только эталон CPU. NONE не редактирует ни одну грань; точное поведение Adobe
+(NONE, направление обхода, края) и реальный GPU требуют проверки.
+Нет MSAA и stencil для render-to-texture. [Нативный тест](../tests/graphics_depth.c).
 
 <!-- source-links:start -->
 ## Исходники / Source declarations
@@ -41,6 +49,7 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `fvm_graphics_device_set_stencil_actions` | function | [include/flashvm/graphics_stencil.h:37](../include/flashvm/graphics_stencil.h#L37) |
-| `fvm_graphics_device_set_stencil_reference` | function | [include/flashvm/graphics_stencil.h:47](../include/flashvm/graphics_stencil.h#L47) |
+| `fvm_graphics_device_get_stencil` | function | [include/flashvm/graphics_stencil.h:79](../include/flashvm/graphics_stencil.h#L79) |
+| `fvm_graphics_device_set_stencil_actions` | function | [include/flashvm/graphics_stencil.h:62](../include/flashvm/graphics_stencil.h#L62) |
+| `fvm_graphics_device_set_stencil_reference` | function | [include/flashvm/graphics_stencil.h:71](../include/flashvm/graphics_stencil.h#L71) |
 <!-- source-links:end -->

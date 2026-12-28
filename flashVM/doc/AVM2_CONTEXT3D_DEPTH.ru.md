@@ -26,5 +26,6 @@ Context3DClearMask предоставляет COLOR=1, DEPTH=2, STENCIL=4, ALL=7
 stencil 0, все биты. Clear независим от маски pipeline и состояния draw.
 Настройка и очистка учитывают байты в бюджете исполнения до изменений.
 
-Интерпретатор и JIT используют один C API. [Stencil tests/actions](AVM2_CONTEXT3D_STENCIL.ru.md) описаны отдельно; MSAA, GPU, выборки текстур и независимое
+Интерпретатор и JIT используют один C API. Хранение и очистка stencil ещё
+дополнены [stencil tests/actions](AVM2_CONTEXT3D_STENCIL.ru.md); MSAA, GPU, выборки текстур и независимое
 сравнение растера Adobe остаются открытыми.

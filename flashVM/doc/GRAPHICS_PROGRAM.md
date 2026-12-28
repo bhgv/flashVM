@@ -80,8 +80,7 @@ caller attributes/varyings. [AS3 program selection and vector/matrix constants](
 Tests generate wire records from source recipes. They cover all listed
 opcodes, matrix rows, masks/swizzle, temporary aliasing, linking, malformed
 input, rejected replacement, undefined arithmetic, discard and loss.
-Sampling, indirect addressing, full historical AGAL validation rules,
-AS3 attribute binding and reference color drawing are available; later ByteArray constants, depth and sampling remain open.
+AS3 attribute binding, depth/stencil and reference drawing are available. [AGAL1 tex and texture slots](GRAPHICS_TEX_PROGRAM.md) support basic 2D sampling. Indirect addressing, implicit LOD, cube sampling, later ByteArray constants and complete historical validation remain open.
 The current execution is independent of window systems and graphics SDKs.
 [Geometry reads and vertex attributes](GRAPHICS_VERTEX.md) · [fvm_graphics_program_run_bound_vertex](FVM_GRAPHICS_PROGRAM_RUN_BOUND_VERTEX.md).
 
@@ -96,14 +95,14 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `fvm_graphics_program_bind` | function | [include/flashvm/graphics_program.h:96](../include/flashvm/graphics_program.h#L96) |
+| `fvm_graphics_program_bind` | function | [include/flashvm/graphics_program.h:100](../include/flashvm/graphics_program.h#L100) |
 | `fvm_graphics_program_create` | function | [include/flashvm/graphics_program.h:56](../include/flashvm/graphics_program.h#L56) |
-| `fvm_graphics_program_dispose` | function | [include/flashvm/graphics_program.h:86](../include/flashvm/graphics_program.h#L86) |
-| `fvm_graphics_program_get_bound` | function | [include/flashvm/graphics_program.h:102](../include/flashvm/graphics_program.h#L102) |
-| `fvm_graphics_program_glsl` | function | [include/flashvm/graphics_program.h:149](../include/flashvm/graphics_program.h#L149) |
-| `fvm_graphics_program_run` | function | [include/flashvm/graphics_program.h:79](../include/flashvm/graphics_program.h#L79) |
-| `fvm_graphics_program_run_bound` | function | [include/flashvm/graphics_program.h:126](../include/flashvm/graphics_program.h#L126) |
+| `fvm_graphics_program_dispose` | function | [include/flashvm/graphics_program.h:90](../include/flashvm/graphics_program.h#L90) |
+| `fvm_graphics_program_get_bound` | function | [include/flashvm/graphics_program.h:106](../include/flashvm/graphics_program.h#L106) |
+| `fvm_graphics_program_glsl` | function | [include/flashvm/graphics_program.h:155](../include/flashvm/graphics_program.h#L155) |
+| `fvm_graphics_program_run` | function | [include/flashvm/graphics_program.h:83](../include/flashvm/graphics_program.h#L83) |
+| `fvm_graphics_program_run_bound` | function | [include/flashvm/graphics_program.h:130](../include/flashvm/graphics_program.h#L130) |
 | `fvm_graphics_program_run_bound_vertex` | function | [include/flashvm/graphics_vertex.h:120](../include/flashvm/graphics_vertex.h#L120) |
-| `fvm_graphics_program_set_constants` | function | [include/flashvm/graphics_program.h:115](../include/flashvm/graphics_program.h#L115) |
-| `fvm_graphics_program_upload` | function | [include/flashvm/graphics_program.h:68](../include/flashvm/graphics_program.h#L68) |
+| `fvm_graphics_program_set_constants` | function | [include/flashvm/graphics_program.h:119](../include/flashvm/graphics_program.h#L119) |
+| `fvm_graphics_program_upload` | function | [include/flashvm/graphics_program.h:70](../include/flashvm/graphics_program.h#L70) |
 <!-- source-links:end -->

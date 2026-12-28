@@ -55,7 +55,8 @@ unchanged. Device memory or execution budget exhaustion may fail the VM
 operation explicitly. `COMPRESSED` is a recognized historical constant,
 not an implemented codec. No ATF, true render-to-texture option, streaming
 level argument, implicit resize, premultiplied-alpha compatibility claim,
-sampler or physical GPU is provided by this slice.
+cube direction/LOD sampler or physical GPU is provided by this slice.
+[Context3D.setTextureAt](AVM2_CONTEXT3D_SET_TEXTURE_AT.md) binds live textures to fragment slots; basic 2D tex uses the reference sampler.
 
 ## Example
 
@@ -89,5 +90,5 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `fvm_graphics_texture_layout` | function | [include/flashvm/graphics_texture.h:97](../include/flashvm/graphics_texture.h#L97) |
+| `fvm_graphics_texture_layout` | function | [include/flashvm/graphics_texture.h:118](../include/flashvm/graphics_texture.h#L118) |
 <!-- source-links:end -->

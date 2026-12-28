@@ -16,7 +16,7 @@ unlike shader varying interpolation. The chosen native reference rule
 rounds to nearest 24-bit sample, with endpoints clamped. Depth writes can
 be enabled independently; discard does not update depth. Color and depth
 scratch images publish only when the entire indexed submission succeeds.
-Stencil is independently clearable and, when explicitly enabled, evaluated through the [common reference stencil state](GRAPHICS_STENCIL.md).
+Stencil is retained, independently clearable and used by the [reference stencil pipeline](GRAPHICS_STENCIL.md) when configured; default operations preserve it.
 
 ## API
 

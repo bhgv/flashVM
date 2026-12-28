@@ -59,7 +59,7 @@ are introduced.
 ## Current boundaries
 
 The one-plane limit and CPU backend are explicit portable FlashVM decisions,
-not a claim of Adobe desktop GPU equivalence. AGAL triangle drawing with optional D24S8 and depth test is available. Reference [stencil tests/actions](AVM2_CONTEXT3D_STENCIL.md) are supported. No shader texture sampling,
+not a claim of Adobe desktop GPU equivalence. AGAL triangle drawing with optional D24S8, depth and [stencil](AVM2_CONTEXT3D_STENCIL.md) is available. Basic [2D tex](GRAPHICS_TEX_PROGRAM.md) is supported. No cube/LOD sampling,
 hardware driver, Stage compositing, or physical GPU verification here.
 Other historical profiles and later profile arguments remain in their roadmap
 stages. The new host readback is a FlashVM extension, not an Adobe API.

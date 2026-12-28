@@ -59,11 +59,13 @@ FVM_API FVM_Result fvm_graphics_program_create(FVM_GraphicsDevice *device,
 
 /* EN: Decode exact AGAL1 vertex/fragment byte spans and link varying lanes.
  * Replace the prior pair only on success; borrow both sources until return.
- * Sampling, indirect registers and later AGAL versions are unsupported.
+ * Fragment tex supports RGBA 2D nomip, clamp/repeat, nearest/linear;
+ * other sampler modes, indirect registers and later versions are unsupported.
  * Owner thread only; no provider callbacks or native shader compilation.
  * RU: Декодировать точные диапазоны байтов AGAL1 и связать компоненты varying.
  * Заменить прежнюю пару только при успехе; данные нужны до возврата.
- * Выборка, косвенные регистры и поздние версии AGAL пока не поддержаны.
+ * Фрагментная tex: RGBA 2D nomip, clamp/repeat, nearest/linear;
+ * прочие режимы выборки, косвенные регистры и поздние версии не поддержаны.
  * Только поток владельца; без callback и компиляции шейдера провайдером. */
 FVM_API FVM_Result fvm_graphics_program_upload(FVM_GraphicsDevice *device,
     FVM_GraphicsHandle handle, const void *vertex, size_t vertex_bytes,
@@ -71,10 +73,12 @@ FVM_API FVM_Result fvm_graphics_program_upload(FVM_GraphicsDevice *device,
 
 
 /* EN: Evaluate one invocation with exact-size input and output records.
- * Result unchanged on error; no rasterization, sampling or GPU execution.
+ * Result unchanged on error; tex reads current device texture slots synchronously.
+ * No rasterization or GPU execution.
  * Reject nonfinite read values and undefined arithmetic. Owner thread only.
  * RU: Вычислить один вызов с точными размерами записей входа/выхода.
- * Результат неизменен при ошибке; без растеризации, выборки и GPU.
+ * Результат неизменен при ошибке; tex синхронно читает слоты текстур.
+ * Без растеризации и GPU.
  * Неконечные входы и неопределённые операции отклоняются. Поток владельца. */
 FVM_API FVM_Result fvm_graphics_program_run(FVM_GraphicsDevice *device,
     FVM_GraphicsHandle handle, FVM_GraphicsShaderStage stage,
@@ -142,10 +146,12 @@ typedef enum FVM_GraphicsShaderDialect
  * capacity zero is a size query. Too small non-null text returns
  * FVM_OUT_OF_MEMORY and required, leaving text unchanged. All other errors
  * leave both outputs unchanged. Text and required must not overlap.
+ * A plan using tex returns FVM_UNSUPPORTED (no hardware sampler contract).
  * RU: Выдать GLSL из удерживаемого проверенного плана, не из байтов вызывающего.
  * required получает точный объём с NUL. text=null и capacity=0 — запрос.
  * Малый ненулевой буфер даёт FVM_OUT_OF_MEMORY и required, text неизменен.
- * При других ошибках оба выхода неизменны. text и required не пересекаются. */
+ * При других ошибках оба выхода неизменны. text и required не пересекаются.
+ * План с tex возвращает FVM_UNSUPPORTED (нет аппаратного sampler-контракта). */
 FVM_API FVM_Result fvm_graphics_program_glsl(FVM_GraphicsDevice *device,
     FVM_GraphicsHandle handle, FVM_GraphicsShaderStage stage, FVM_GraphicsShaderDialect dialect,
     char *text, size_t capacity, size_t *required);

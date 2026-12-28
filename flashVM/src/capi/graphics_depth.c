@@ -4,6 +4,7 @@
  */
 #include "graphics_device_internal.h"
 #include "graphics_depth_private.h"
+#include "graphics_stencil_private.h"
 #include <stdlib.h>
 #include <string.h>
 
@@ -95,7 +96,7 @@ static FVM_Result configure(FVM_GraphicsDevice *device, unsigned int width,
         for (i = 0; i < (size_t)depth; i += FVM_DRAW_DEPTH_STRIDE)
         {
             fvm_draw_depth_write(attachment + i, FVM_DRAW_DEPTH_MAX);
-            attachment[i + 3U] = 0;
+            attachment[i + FVM_DRAW_STENCIL_OFFSET] = 0;
         }
     }
     result = device->backend.configure(device->state, width, height);
@@ -105,7 +106,7 @@ static FVM_Result configure(FVM_GraphicsDevice *device, unsigned int width,
         device->reference_depth = attachment;
         device->depth_bytes = depth;
         device->pipeline_valid = 0;
-        fvm_graphics_stencil_reset(&device->stencil);
+        fvm_draw_stencil_reset(&device->stencil_state);
         device->info.width = width;
         device->info.height = height;
         device->surface_bytes = color;
@@ -178,7 +179,7 @@ FVM_API FVM_Result fvm_graphics_device_clear_reference(FVM_GraphicsDevice *devic
             }
             if (mask & FVM_GRAPHICS_REFERENCE_CLEAR_STENCIL)
             {
-                device->reference_depth[i + 3U] = (unsigned char)stencil;
+                device->reference_depth[i + FVM_DRAW_STENCIL_OFFSET] = (unsigned char)stencil;
             }
         }
     }

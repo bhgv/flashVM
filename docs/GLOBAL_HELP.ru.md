@@ -1,5 +1,7 @@
 # Глобальная справка проекта
 
+[AGAL1 2D tex и слоты текстур](../flashVM/doc/GRAPHICS_TEX_PROGRAM.ru.md).
+
 [R16: привязка атрибутов AS3](../flashVM/doc/AVM2_CONTEXT3D_SET_VERTEX_BUFFER.ru.md).
 
 [R16: атрибуты вершин и вызов AGAL](../flashVM/doc/GRAPHICS_VERTEX.ru.md).
@@ -27,7 +29,7 @@
 [Графическое устройство: C ABI R12](../flashVM/doc/GRAPHICS_DEVICE.ru.md) · [Пример](../flashVM/examples/embedding/graphics_device/README.ru.md).
 [Пакет команд графического устройства](../flashVM/doc/FVM_GRAPHICS_DEVICE_SUBMIT.ru.md).
 [Типизированные графические буферы](../flashVM/doc/FVM_GRAPHICS_BUFFER_CREATE_TYPED.ru.md) · [Учебный пример](../flashVM/examples/embedding/graphics_buffers/README.ru.md).
-[Stage3D и Context3D](../flashVM/doc/AVM2_STAGE3D.ru.md) · [Учебный пример](../flashVM/examples/actionscript/swf13_stage3d/README.ru.md) · [Info](../flashVM/doc/FVM_STAGE3D_INFO.ru.md) · [Readback](../flashVM/doc/FVM_STAGE3D_READBACK.ru.md).
+[Stage3D и Context3D](../flashVM/doc/AVM2_STAGE3D.ru.md) · [Учебный пример](../flashVM/examples/actionscript/swf13_stage3d/README.ru.md) · [Info](../flashVM/doc/FVM_STAGE3D_INFO.ru.md) · [Readback](../flashVM/doc/FVM_STAGE3D_READBACK.ru.md) · [Stencil](../flashVM/doc/AVM2_CONTEXT3D_STENCIL.ru.md).
 [Буферы геометрии AS3](../flashVM/doc/AVM2_STAGE3D_BUFFERS.ru.md).
 [Текстуры AS3](../flashVM/doc/AVM2_STAGE3D_TEXTURES.ru.md) · [Layout](../flashVM/doc/FVM_GRAPHICS_TEXTURE_LAYOUT.ru.md).
 [Состояние pipeline](../flashVM/doc/FVM_GRAPHICS_DEVICE_SET_PIPELINE.ru.md).

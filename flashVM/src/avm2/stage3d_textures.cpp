@@ -1,14 +1,17 @@
 /* Copyright (c) 2026 bhgv
  * [GC:] EN: Managed Texture and CubeTexture staging over the shared GraphicsDevice.
- * All storage uses its owner lease; no GPU sampling or managed pointers in the provider.
+ * All storage uses its owner lease; managed fs roots remain outside the provider.
  * RU: Управляемые Texture и CubeTexture поверх общего GraphicsDevice.
- * Хранилище принадлежит устройству; без GPU-сэмплинга и управляемых указателей в провайдере.
+ * Хранилище принадлежит устройству; управляемые fs-ссылки вне провайдера.
  */
 #include "stage3d_private.hpp"
 #include "abc_ids.h"
 #include "byte_array.hpp"
 #include "core_members.hpp"
 #include "host_bindings.hpp"
+#include "loader_state.hpp"
+#include "../standard/movieclip_storage.hpp"
+#include "../gc/common/weak_object.hpp"
 #include "../core/object_root_scope.hpp"
 #include "../standard/bitmap_state.hpp"
 #include "flashvm/graphics_texture.h"
@@ -26,6 +29,14 @@ struct TextureResource
 {
     Stage3DDeviceLease *lease; /* Retained lease / Удерживаемая запись. */
     FVM_GraphicsHandle handle; /* Same-device token / Токен устройства. */
+    FVM_WeakObjectRef context; /* [GC:] Explicit-dispose observer / Наблюдатель dispose. */
+
+
+    /* [GC:] EN: Observe the rooted creator; token installed after allocation.
+     * RU: Наблюдать удерживаемого создателя; токен устанавливается после выделения. */
+    explicit TextureResource(FVM_Object &owner) : lease(0), handle(), context(owner)
+    {
+    }
 };
 
 
@@ -111,7 +122,7 @@ FVM_Result create(FVM_Object &context_handle, bool cube, fvm_detail::vector<FVM_
         return result;
     }
     FVM_ObjectRootScope root(context, value.object);
-    TextureResource *texture = new (std::nothrow) TextureResource;
+    TextureResource *texture = new (std::nothrow) TextureResource(context_handle);
     if (!texture)
     {
         return FVM_OUT_OF_MEMORY;
@@ -244,6 +255,90 @@ FVM_Result upload(FVM_Object &handle, bool cube, bool bytes,
         static_cast<size_t>(values[1].number), face, mip, level, work) :
         upload_bitmap(context, *texture, values[0], face, mip, level, work);
 }
+
+/* [GC:] EN: Bind a rooted TextureBase argument or null in an exact live
+ * Context3D. Coercion can run guest code, so resolve the lease afterwards.
+ * Native edit must succeed before the corresponding strong GC root changes.
+ * RU: Привязать удерживаемый TextureBase или null в живом Context3D.
+ * Приведение может вызвать гостевой код; получить lease после него.
+ * Сильная GC-ссылка меняется лишь после успеха нативной операции. */
+FVM_Result select_texture(FVM_Object &handle, fvm_detail::vector<FVM_Value> &values)
+{
+    FVM_Context *context = handle.owner;
+    FVM_Result result = coerce(context, values[0], IntType);
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    Stage3DDeviceLease *lease = context3d_live_lease(handle);
+    if (!lease || !lease->device)
+    {
+        return context3d_result(context, FVM_NOT_FOUND);
+    }
+    if (values[0].number < 0 || values[0].number >= FVM_GRAPHICS_AGAL_SAMPLERS)
+    {
+        return range_error(context);
+    }
+    const unsigned int slot = static_cast<unsigned int>(values[0].number);
+    FVM_Value &value = values[1];
+    if (value.type == FVM_VALUE_UNDEFINED)
+    {
+        value = fvm_movieclip_storage::object(0);
+    }
+    FVM_GraphicsHandle token = {0, 0};
+    if (value.type != FVM_VALUE_NULL)
+    {
+        const GlobalNative id = library_value_id(context, value);
+        if (id != NativeTexture && id != NativeCubeTexture)
+        {
+            return raise_error(context, NativeTypeError, "setTextureAt requires TextureBase", 1034);
+        }
+        const TextureResource *texture = static_cast<const TextureResource *>(value.object->resource);
+        if (!texture || texture->lease != lease)
+        {
+            return context3d_result(context, FVM_INVALID_ARGUMENT);
+        }
+        token = texture->handle;
+    }
+    result = fvm_graphics_texture_bind(lease->device, slot, token);
+    if (result == FVM_OK)
+    {
+        handle.indexed[ContextTextureFirst + slot] = value;
+    }
+    return context3d_result(context, result);
+}
+
+
+/* [GC:] EN: Clear only roots selecting this exact wrapper, then retire its
+ * native token. The weak owner is rooted for detachment; release_texture()
+ * used by collector finalization never traverses managed objects.
+ * RU: Очистить только ссылки на эту обёртку и погасить токен.
+ * Слабый владелец удерживается при отсоединении; release_texture()
+ * при финализации GC не обходит управляемые объекты. */
+void dispose_texture(FVM_Object &handle)
+{
+    TextureResource *texture = static_cast<TextureResource *>(handle.resource);
+    if (!texture)
+    {
+        return;
+    }
+    FVM_Object *owner = texture->context.get();
+    if (owner)
+    {
+        FVM_ObjectRootScope root(handle.owner, owner);
+        for (unsigned int slot = 0; slot < FVM_GRAPHICS_AGAL_SAMPLERS; ++slot)
+        {
+            if (load_object(owner, ContextTextureFirst + slot) == &handle)
+            {
+                owner->indexed[ContextTextureFirst + slot] = fvm_movieclip_storage::object(0);
+            }
+        }
+    }
+    release_texture(texture);
+    handle.resource = 0;
+    handle.release_resource = 0;
+}
+
 }
 
 
@@ -267,6 +362,10 @@ size_t stage3d_texture_arity(GlobalNative id, const FVM_Value &name)
 {
     if (id == NativeContext3D)
     {
+        if (core_name(name, "setTextureAt"))
+        {
+            return 2;
+        }
         if (core_name(name, "createTexture"))
         {
             return 4;
@@ -313,16 +412,15 @@ FVM_Result call_stage3d_texture(FVM_Object &handle, GlobalNative id, const FVM_V
 {
     if (id == NativeContext3D)
     {
+        if (core_name(name, "setTextureAt"))
+        {
+            return select_texture(handle, values);
+        }
         return create(handle, core_name(name, "createCubeTexture"), values, out, work);
     }
     if (core_name(name, "dispose"))
     {
-        if (handle.resource)
-        {
-            release_texture(handle.resource);
-            handle.resource = 0;
-            handle.release_resource = 0;
-        }
+        dispose_texture(handle);
         return FVM_OK;
     }
     return upload(handle, id == NativeCubeTexture, core_name(name, "uploadFromByteArray"), values, work);

@@ -3,6 +3,7 @@
  * RU: Скалярный конечный эталон CPU для проверенных прямых команд AGAL1.
  */
 #include "agal_private.h"
+#include "flashvm/graphics_sampler.h"
 #include <float.h>
 #include <math.h>
 #include <string.h>
@@ -281,8 +282,63 @@ static int execute(const AgalInstruction *ins, const FVM_GraphicsShaderInputs *i
 }
 
 
+/* EN: Execute one validated 2D tex instruction. Load only XY selected by
+ * swizzle, resolve the current weak fs token and read the base mip. A late
+ * provider failure propagates unchanged; destination lanes are untouched.
+ * RU: Выполнить проверенную 2D tex. Читать лишь XY с учётом swizzle,
+ * разрешить текущий слабый fs-токен и читать базовый mip. Поздний отказ
+ * провайдера передаётся без изменения; компоненты назначения нетронуты. */
+static FVM_Result execute_sample(FVM_GraphicsDevice *device, const AgalInstruction *ins,
+    const FVM_GraphicsShaderInputs *inputs, float temps[AGAL_TEMPS][4],
+    FVM_GraphicsShaderOutputs *result)
+{
+    FVM_GraphicsHandle texture;
+    FVM_GraphicsTextureInfo info;
+    double uv[4];
+    double rgba[4];
+    float *dest;
+    unsigned int i;
+    FVM_GraphicsTextureWrap wrap = (FVM_GraphicsTextureWrap)ins->sampler_wrap;
+    FVM_Result status;
+    if (!load_source(&ins->a, 0, inputs, temps, 3U, uv))
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    status = fvm_graphics_texture_get_binding(device, ins->b.reg, &texture);
+    if (status != FVM_OK)
+    {
+        return status;
+    }
+    info.struct_size = sizeof(info);
+    status = fvm_graphics_texture_info(device, texture, &info);
+    if (status != FVM_OK)
+    {
+        return status;
+    }
+    if (info.faces != FVM_GRAPHICS_TEXTURE_2D)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    status = fvm_graphics_texture_sample(device, texture, 0, 0, uv[0], uv[1],
+        wrap, wrap, (FVM_GraphicsTextureFilter)ins->sampler_filter, rgba);
+    if (status != FVM_OK)
+    {
+        return status;
+    }
+    dest = ins->type == AGAL_TEMP ? temps[ins->reg] : result->output;
+    for (i = 0; i < 4U; ++i)
+    {
+        if (ins->mask & (1U << i))
+        {
+            dest[i] = (float)rgba[i];
+        }
+    }
+    return FVM_OK;
+}
+
+
 /* EN/RU: Contract/Договор — agal_private.h. */
-FVM_Result fvm_agal_evaluate(const AgalPlan *plan, const FVM_GraphicsShaderInputs *inputs,
+FVM_Result fvm_agal_evaluate(FVM_GraphicsDevice *device, const AgalPlan *plan, const FVM_GraphicsShaderInputs *inputs,
     FVM_GraphicsShaderOutputs *out)
 {
     FVM_GraphicsShaderOutputs result;
@@ -294,6 +350,15 @@ FVM_Result fvm_agal_evaluate(const AgalPlan *plan, const FVM_GraphicsShaderInput
     result.struct_size = sizeof(result);
     for (i = 0; i < plan->count; ++i)
     {
+        if (plan->code[i].opcode == AGAL_TEX)
+        {
+            FVM_Result sample_status = execute_sample(device, plan->code + i, inputs, temps, &result);
+            if (sample_status != FVM_OK)
+            {
+                return sample_status;
+            }
+            continue;
+        }
         status = execute(plan->code + i, inputs, temps, &result);
         if (!status)
         {

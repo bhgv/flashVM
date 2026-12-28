@@ -33,14 +33,18 @@ No SWF binary in the repository; without ASC the test is explicitly skipped.
 [Pipeline edits](../../../doc/AVM2_CONTEXT3D_PIPELINE.md):
 all-face cull and empty scissor draw nothing; additive blending and the G/B mask turn yellow over blue into cyan. An invalid factor is rejected without disturbing the accepted pair. Reconfiguration restores replacement.
 
-Third event: configure D24S8, draw far red and near green, reject a partially
-invalid batch atomically, occlude later red, then clear stencil only to 91.
-The runner checks green at (0,0), blue elsewhere, and exact D24S8 bytes
-00 00 40 5b at (0,0); the remaining samples keep depth 1 and stencil 91.
+Third event: configure D24S8, set EQUAL stencil comparison, increment on pass, invert on depth failure, zero on stencil failure. Draw far red and near green with reference 17 then 18, reject an invalid action and partially invalid batch atomically. Clear S8 to 91 independently; a depth-failed red triangle inverts the first byte to 164. The runner checks green at (0,0), blue elsewhere, and exact D24S8 bytes 00 00 40 a4 at (0,0); remaining samples keep depth 1 and stencil 91. [Stencil methods](../../../doc/AVM2_CONTEXT3D_STENCIL.md).
 [Depth methods](../../../doc/AVM2_CONTEXT3D_DEPTH.md) · [C90 depth example](../../embedding/graphics_depth/README.md).
 
-Fourth event: front-face masked SET, transaction rollback, depth-fail increment,
-and second admitted draw. The pixel remains green with exact D24S8 00 00 40 a7;
-other samples keep depth 1 and stencil 75 (hex). [Stencil API](../../../doc/AVM2_CONTEXT3D_STENCIL.md).
 
-Fifth event: half-opacity red over blue, invalid draw rollback and rejected factor pair, then green with only G writable. Runner checks RGBA 128,128,128,191; other pixels remain blue. [Blend C API](../../../doc/FVM_GRAPHICS_DEVICE_SET_BLEND_FACTORS.md).
+### Texture exercise
+
+After event 3, setupTexture creates the two-source AGAL pair:
+`mov op,va0; mov v0.xy,vc0.xy` and `tex oc,v0,fs7 <2d,clamp,nearest,nomip>`.
+It uploads straight RGBA from BitmapData, disposes that source, binds the
+texture in fs6 and fs7, then unbinds fs6. The test collects before event 4.
+The remaining fs7 root must preserve the texture; the first triangle becomes
+RGBA (23,67,103,255). Subsequent unbind and disposed-texture draws must fail
+without changing the attachment. The runner checks the actual four front
+surfaces and five trace lines, not merely AS3 output. See
+[setTextureAt](../../../doc/AVM2_CONTEXT3D_SET_TEXTURE_AT.md).

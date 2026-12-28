@@ -130,7 +130,7 @@ FVM_API FVM_Result fvm_graphics_program_run(FVM_GraphicsDevice *device,
     {
         return FVM_ERROR;
     }
-    return fvm_agal_evaluate(stage == FVM_GRAPHICS_SHADER_VERTEX ?
+    return fvm_agal_evaluate(device, stage == FVM_GRAPHICS_SHADER_VERTEX ?
         &program->vertex : &program->fragment, inputs, out);
 }
 
@@ -169,6 +169,10 @@ FVM_API FVM_Result fvm_graphics_program_glsl(FVM_GraphicsDevice *device,
         return FVM_ERROR;
     }
     plan = stage == FVM_GRAPHICS_SHADER_VERTEX ? &program->vertex : &program->fragment;
+    if (plan->samplers)
+    {
+        return FVM_UNSUPPORTED;
+    }
     bytes = fvm_agal_glsl(plan, dialect, NULL);
     if (text && capacity < bytes)
     {
@@ -345,5 +349,5 @@ FVM_API FVM_Result fvm_graphics_program_run_bound_vertex(FVM_GraphicsDevice *dev
         return result;
     }
     memcpy(input.constants, device->vertex_constants, sizeof(device->vertex_constants));
-    return fvm_agal_evaluate(&program->vertex, &input, out);
+    return fvm_agal_evaluate(device, &program->vertex, &input, out);
 }

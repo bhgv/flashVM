@@ -8,7 +8,6 @@
 #include "host_bindings.hpp"
 #include "loader_state.hpp"
 #include "flashvm/graphics_depth.h"
-#include "flashvm/graphics_stencil.h"
 #include "../standard/geometry_support.hpp"
 
 namespace fvm_avm2
@@ -23,71 +22,6 @@ const char *const CompareNames[] = {"NEVER", "LESS", "EQUAL", "LESS_EQUAL",
     "GREATER", "NOT_EQUAL", "GREATER_EQUAL", "ALWAYS"};
 const char *const CompareValues[] = {"never", "less", "equal", "lessEqual",
     "greater", "notEqual", "greaterEqual", "always"};
-
-
-const char *const StencilNames[] = {"KEEP", "ZERO", "SET", "INVERT", "INCREMENT_SATURATE",
-    "DECREMENT_SATURATE", "INCREMENT_WRAP", "DECREMENT_WRAP"};
-const char *const StencilValues[] = {"keep", "zero", "set", "invert", "incrementSaturate",
-    "decrementSaturate", "incrementWrap", "decrementWrap"};
-
-
-/* [GC:] EN: Rooted arguments are coerced before borrowing the context device.
- * Omitted arguments use the historical Stage3D defaults.
- * RU: Удерживаемые аргументы приводятся до заимствования устройства.
- * Пропущенные аргументы используют исторические defaults Stage3D. */
-FVM_Result set_stencil_actions(FVM_Object &handle, fvm_detail::vector<FVM_Value> &values)
-{
-    FVM_Context *context = handle.owner;
-    unsigned int selectors[] = {FVM_GRAPHICS_CULL_FRONT_AND_BACK, FVM_GRAPHICS_COMPARE_ALWAYS,
-        FVM_GRAPHICS_STENCIL_KEEP, FVM_GRAPHICS_STENCIL_KEEP, FVM_GRAPHICS_STENCIL_KEEP};
-    for (size_t i = 0; i < values.size(); ++i)
-    {
-        const FVM_Result result = coerce(context, values[i], StringType);
-        if (result != FVM_OK)
-        {
-            return result;
-        }
-        const char *const *names = i == 0 ? FaceValues : i == 1 ? CompareValues : StencilValues;
-        const size_t count = i == 0 ? sizeof(FaceValues) / sizeof(*FaceValues) :
-            i == 1 ? sizeof(CompareValues) / sizeof(*CompareValues) : sizeof(StencilValues) / sizeof(*StencilValues);
-        size_t n = 0;
-        while (n < count && !core_name(values[i], names[n]))
-        {
-            ++n;
-        }
-        if (n == count || (i == 0 && n == FVM_GRAPHICS_CULL_NONE))
-        {
-            return raise_error(context, NativeArgumentError, "Invalid stencil selector", 2008);
-        }
-        selectors[i] = static_cast<unsigned int>(n);
-    }
-    FVM_GraphicsDevice *device = context3d_live(handle);
-    return context3d_result(context, device ? fvm_graphics_device_set_stencil_actions(device,
-        static_cast<FVM_GraphicsCull>(selectors[0]), static_cast<FVM_GraphicsCompare>(selectors[1]),
-        static_cast<FVM_GraphicsStencilAction>(selectors[2]), static_cast<FVM_GraphicsStencilAction>(selectors[3]),
-        static_cast<FVM_GraphicsStencilAction>(selectors[4])) : FVM_NOT_FOUND);
-}
-
-
-/* [GC:] EN: Guest uint arguments select the low eight bits; native API is strict.
- * RU: Аргументы uint гостя выбирают младшие восемь бит; C API строгий. */
-FVM_Result set_stencil_reference(FVM_Object &handle, fvm_detail::vector<FVM_Value> &values)
-{
-    FVM_Context *context = handle.owner;
-    unsigned int args[] = {0, 255, 255};
-    for (size_t i = 0; i < values.size(); ++i)
-    {
-        const FVM_Result result = coerce(context, values[i], UIntType);
-        if (result != FVM_OK)
-        {
-            return result;
-        }
-        args[i] = static_cast<unsigned int>(values[i].number) & 255U;
-    }
-    FVM_GraphicsDevice *device = context3d_live(handle);
-    return context3d_result(context, device ? fvm_graphics_device_set_stencil_reference(
-        device, args[0], args[1], args[2]) : FVM_NOT_FOUND);
-}
 
 
 const char *const BlendNames[FVM_GRAPHICS_FACTOR_COUNT] = {"ZERO", "ONE", "SOURCE_COLOR",
@@ -245,16 +179,6 @@ FVM_Result read_stage3d_depth_constant(GlobalNative id, const FVM_Value &name, F
             }
         }
     }
-    else if (id == NativeContext3DStencilAction)
-    {
-        for (size_t i = 0; i < sizeof(StencilNames) / sizeof(*StencilNames); ++i)
-        {
-            if (core_name(name, StencilNames[i]))
-            {
-                return fvm_value_string(&out, StencilValues[i]);
-            }
-        }
-    }
     else
     {
         const char *const names[] = {"COLOR", "DEPTH", "STENCIL", "ALL"};
@@ -301,6 +225,34 @@ FVM_Result read_stage3d_blend_factor(const FVM_Value &name, FVM_Value &out)
 
 
 /* EN/RU: Contract/Договор — stage3d_private.hpp. */
+int stage3d_face_selector(const FVM_Value &value)
+{
+    for (size_t i = 0; i < sizeof(FaceValues) / sizeof(*FaceValues); ++i)
+    {
+        if (core_name(value, FaceValues[i]))
+        {
+            return static_cast<int>(i);
+        }
+    }
+    return -1;
+}
+
+
+/* EN/RU: Contract/Договор — stage3d_private.hpp. */
+int stage3d_compare_selector(const FVM_Value &value)
+{
+    for (size_t i = 0; i < sizeof(CompareValues) / sizeof(*CompareValues); ++i)
+    {
+        if (core_name(value, CompareValues[i]))
+        {
+            return static_cast<int>(i);
+        }
+    }
+    return -1;
+}
+
+
+/* EN/RU: Contract/Договор — stage3d_private.hpp. */
 size_t stage3d_pipeline_arity(GlobalNative id, const FVM_Value &name)
 {
     if (id != NativeContext3D)
@@ -331,12 +283,21 @@ size_t stage3d_pipeline_arity(GlobalNative id, const FVM_Value &name)
 }
 
 
-/* EN/RU: Minimum arity for optional stencil arguments / минимальная арность. */
+/* EN/RU: Contract/Договор — stage3d_private.hpp. */
 size_t stage3d_pipeline_minimum(GlobalNative id, const FVM_Value &name)
 {
-    return id == NativeContext3D && core_name(name, "setStencilActions") ? 0U :
-        id == NativeContext3D && core_name(name, "setStencilReferenceValue") ? 1U :
-        stage3d_pipeline_arity(id, name);
+    if (id == NativeContext3D)
+    {
+        if (core_name(name, "setStencilActions"))
+        {
+            return 0;
+        }
+        if (core_name(name, "setStencilReferenceValue"))
+        {
+            return 1;
+        }
+    }
+    return stage3d_pipeline_arity(id, name);
 }
 
 
@@ -344,13 +305,9 @@ size_t stage3d_pipeline_minimum(GlobalNative id, const FVM_Value &name)
 FVM_Result call_stage3d_pipeline(FVM_Object &handle, const FVM_Value &name,
     fvm_detail::vector<FVM_Value> &values)
 {
-    if (core_name(name, "setStencilActions"))
+    if (core_name(name, "setStencilActions") || core_name(name, "setStencilReferenceValue"))
     {
-        return set_stencil_actions(handle, values);
-    }
-    if (core_name(name, "setStencilReferenceValue"))
-    {
-        return set_stencil_reference(handle, values);
+        return call_stage3d_stencil(handle, name, values);
     }
     if (core_name(name, "setBlendFactors"))
     {

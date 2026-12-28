@@ -3,6 +3,7 @@
  * RU: Атомарная эталонная отрисовка цвета поверх общей геометрии и AGAL.
  */
 #include "graphics_draw_private.h"
+#include "graphics_stencil_private.h"
 #include <stdlib.h>
 #include <string.h>
 
@@ -47,6 +48,7 @@ FVM_API FVM_Result fvm_graphics_device_draw_triangles_counted(FVM_GraphicsDevice
     size_t i;
     size_t bytes;
     size_t depth_bytes;
+    int use_depth;
     FVM_Result result = fvm_graphics_device_ready_surface(device);
     if (result != FVM_OK)
     {
@@ -89,10 +91,11 @@ FVM_API FVM_Result fvm_graphics_device_draw_triangles_counted(FVM_GraphicsDevice
             return result;
         }
     }
-    target.stencil = device->stencil;
-    depth_bytes = target.state.depth_test || target.state.depth_write || target.stencil.enabled ?
-        (size_t)device->depth_bytes : 0U;
-    if ((target.state.depth_test || target.state.depth_write || target.stencil.enabled) && !depth_bytes)
+    target.stencil = device->stencil_state;
+    use_depth = target.state.depth_test || target.state.depth_write ||
+        fvm_draw_stencil_active(&target.stencil.front) || fvm_draw_stencil_active(&target.stencil.back);
+    depth_bytes = use_depth ? (size_t)device->depth_bytes : 0U;
+    if (use_depth && !depth_bytes)
     {
         return FVM_UNSUPPORTED;
     }

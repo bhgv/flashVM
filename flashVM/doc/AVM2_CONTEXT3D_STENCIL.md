@@ -1,30 +1,23 @@
-# Context3D stencil controls (FP11.0 / SWF13)
+# Context3D stencil (FP11.0 / SWF13)
 
-[Русский](AVM2_CONTEXT3D_STENCIL.ru.md) · [Common C API](GRAPHICS_STENCIL.md) ·
-[Real SWF tutorial](../examples/actionscript/swf13_stage3d_draw/README.md)
+[Русский](AVM2_CONTEXT3D_STENCIL.ru.md) · [C ABI](GRAPHICS_STENCIL.md) · [AS3 tutorial](../examples/actionscript/swf13_stage3d_draw/README.md)
 
 ```actionscript
-context.setStencilActions(triangleFace:String = "frontAndBack",
-    compareMode:String = "always", actionOnBothPass:String = "keep",
-    actionOnDepthFail:String = "keep",
-    actionOnDepthPassStencilFail:String = "keep"):void
-context.setStencilReferenceValue(referenceValue:uint,
-    readMask:uint = 255, writeMask:uint = 255):void
+context.setStencilActions(triangleFace:String="frontAndBack",
+    compareMode:String="always", actionOnBothPass:String="keep",
+    actionOnDepthFail:String="keep", actionOnDepthPassStencilFail:String="keep"):void
+context.setStencilReferenceValue(referenceValue:uint, readMask:uint=255,
+    writeMask:uint=255):void
 ```
 
-A live configured context with D24S8 is required. The exact strings front,
-back and frontAndBack select independent face rules; none and unknown strings
-reject. Context3DCompareMode is shared with depth. Context3DStencilAction has
-read-only KEEP, ZERO, SET, INVERT, INCREMENT_SATURATE, DECREMENT_SATURATE,
-INCREMENT_WRAP, DECREMENT_WRAP strings. It cannot be instantiated. The optional
-arguments default as shown; the reference/masks use the low eight bits of
-typed uint arguments. Reference alone does not enable actions. Unknown
-selectors and invalid arity reject before changing state.
-
-Interpreter and JIT both call the same C API after rooted coercion. In the
-reference rasterizer stencil failure takes precedence over depth failure;
-shader discard suppresses all writes. The fourth event of the source-built
-test exercises masked SET, depth failure increment, invalid draw rollback,
-optional arguments, GC and actual RGBA8/D24S8 readback. Historical winding,
-masked references and error IDs have not yet been independently compared
-against Adobe.
+The eight read-only Context3DStencilAction constants are KEEP, ZERO, SET, INVERT,
+INCREMENT_SATURATE, DECREMENT_SATURATE, INCREMENT_WRAP, DECREMENT_WRAP.
+All five action arguments are optional; reference requires one argument and
+both masks default to 255. Explicit arguments are coerced in source order
+before borrowing the live device. Invalid strings and invalid arity reject
+without publishing state. Low eight bits of uint arguments are used.
+The configured device must have D24S8. Both calls share the native contract
+in interpreter and JIT. Stencil state and writes are independent of color
+write mask and culling state; both tests must pass before color or depth writes.
+A failed depth test selects depth_fail without comparing stencil. No physical
+GPU or Adobe compatibility claim. [AIR API](https://airsdk.dev/reference/actionscript/3.0/flash/display3D/Context3D.html#setStencilActions()).
