@@ -4,6 +4,10 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2733 — R14 · Native legacy raw ATF import
+
+[Contract](GRAPHICS_ATF.md) · [Example](../examples/embedding/graphics_atf/README.md). Bounded legacy ATF 3/5, DXT1 RGB/DXT5 RGBA, 2D/cube and mip prefixes, face order mapping, atomic upload with preserved tails and separate scratch cap. Independent raw blocks, color/alpha branches, truncation, invalid lengths, budget, rollback, context loss and example verified; strict C90/ASan/UBSan (LSan disabled). Extended ATF, JPEG XR/LZMA, PVRTC/ETC, AS3 and physical GPU remain open.
+
 ## 0.2732 — ModelIO · Deferred PLY exchange
 
 [Contract](../../common/modelio/doc/PLY.md) · [Example](../../common/modelio/examples/ply_roundtrip/README.md). Two-pass bounded PLY 1.0 ASCII, LE/BE read/write, polygons/points, normals and RGBA. Independent wire bytes, float extremes, exact limits, rollback, truncation and mutation verified. Six native C99 ModelIO regressions and example passed with GCC; PLY ASan/UBSan passed (LSan disabled); CMake and ASC unavailable. Arbitrary attributes, scene conversion, guest ABI and AS viewer remain open.

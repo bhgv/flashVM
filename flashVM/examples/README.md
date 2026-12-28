@@ -150,6 +150,7 @@
     - [drawing](#example-embedding-drawing) — <small><em>Рисование и host-интеграция — AS-эскиз</em></small>
     - [geometry](#example-embedding-geometry) — <small><em>Point, Matrix и Rectangle — AS-исходник</em></small>
     - [gradients](#example-embedding-gradients) — <small><em>Градиенты, RGB/linearRGB и внутренние focal-позиции</em></small>
+    - [graphics_atf](#example-embedding-graphics_atf) — <small><em>C90: импорт raw ATF / Raw ATF decode and upload</em></small>
     - [graphics_buffers](#example-embedding-graphics_buffers) — <small><em>C90: буферы вершин и индексов / Vertex and index buffers</em></small>
     - [graphics_depth](#example-embedding-graphics_depth) — <small><em>C90: D24S8, depth и stencil / D24S8 depth and stencil</em></small>
     - [graphics_draw](#example-embedding-graphics_draw) — <small><em>C90: эталонное рисование треугольников, текстуры и RTT / indexed color and texture draw, RTT</em></small>
@@ -1861,6 +1862,17 @@ AS2-исходник использует Point, Matrix и Rectangle: перен
 C89 helpers сравнивают spread-обводки, RGB/linearRGB midpoint и signed interior focal по реальным пикселям; путь и буфер сохраняют владение main.
 
 [К оглавлению](#оглавление).
+
+<a id="example-embedding-graphics_atf"></a>
+
+#### graphics_atf
+
+C90: проверка и атомарная загрузка оригинального raw DXT1 ATF на CPU /
+Validate and atomically upload an original raw DXT1 ATF on CPU.
+
+**README:** [EN](embedding/graphics_atf/README.md) / [RU](embedding/graphics_atf/README.ru.md).
+
+[main.c](embedding/graphics_atf/main.c) · [API](../doc/GRAPHICS_ATF.md) / [RU](../doc/GRAPHICS_ATF.ru.md).
 
 <a id="example-embedding-graphics_depth"></a>
 
@@ -3950,6 +3962,7 @@ Source line links describe the current checkout, including in historical notes.
 - [get_timer — embedding/get_timer](#example-embedding-get_timer)
 - [gradients — embedding/gradients](#example-embedding-gradients)
 - [gtk3 — frontends/gtk3](#example-frontends-gtk3)
+- [graphics_atf — embedding/graphics_atf](#example-embedding-graphics_atf)
 - [graphics_mesh — embedding/graphics_mesh](#example-embedding-graphics_mesh)
 - [graphics_mesh_draw — embedding/graphics_mesh_draw](#example-embedding-graphics_mesh_draw)
 - [graphics_mesh_project — embedding/graphics_mesh_project](#example-embedding-graphics_mesh_project)

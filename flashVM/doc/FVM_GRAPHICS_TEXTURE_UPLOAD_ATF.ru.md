@@ -1,0 +1,29 @@
+# fvm_graphics_texture_upload_atf
+
+[English](FVM_GRAPHICS_TEXTURE_UPLOAD_ATF.md) · [ATF](GRAPHICS_ATF.ru.md) · [Header](../include/flashvm/graphics_atf.h) · [Source](../src/capi/graphics_atf_upload.c)
+
+```c
+#include <flashvm/graphics_atf.h>
+FVM_Result fvm_graphics_texture_upload_atf(FVM_GraphicsDevice *device,
+    FVM_GraphicsHandle texture, const void *data, size_t available_bytes,
+    size_t max_scratch_bytes);
+```
+
+На потоке владельца передать живой токен текстуры, стабильные байты ATF и доступную длину. Размеры базы и грани совпадают, число mip цели не меньше входного. max_scratch_bytes — лимит временного выделения, при допуске точно info.bytes цели. Для неполной цепочки нужен buffer_read; все изменения одним buffer_upload. При отказе текстура, область и удерживаемые счётчики неизменны по договору провайдера. INVALID_ARGUMENT — неверный токен, диапазон, разметка или структура; UNSUPPORTED — исключённый формат или нет чтения; OUT_OF_MEMORY — лимит scratch/выделение; ошибки callback передаются. Без удержания указателя, async работы или нового токена.
+
+[Runnable example](../examples/embedding/graphics_atf/README.ru.md).
+
+<!-- source-links:start -->
+## Исходники / Source declarations
+
+Ссылки ведут к объявлениям/определениям в текущем дереве исходников;
+номера строк обновляются скриптом `scripts/link_documentation_sources.py`.
+Source line links describe the current checkout, including in historical notes.
+
+| Символ / Symbol | Вид / Kind | Исходник / Source |
+| --- | --- | --- |
+| `fvm_graphics_texture_upload_atf` | function | [include/flashvm/graphics_atf.h:71](../include/flashvm/graphics_atf.h#L71) |
+| `FVM_GraphicsDevice` | struct | [src/capi/graphics_device_internal.h:57](../src/capi/graphics_device_internal.h#L57) |
+| `FVM_GraphicsHandle` | struct | [include/flashvm/graphics_device.h:23](../include/flashvm/graphics_device.h#L23) |
+| `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |
+<!-- source-links:end -->
