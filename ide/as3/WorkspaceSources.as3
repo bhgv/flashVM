@@ -8,6 +8,7 @@ package desktop {
     public final class WorkspaceSources {
         private var russian:Boolean = false; // EN/RU: Confirmed interface locale / подтверждённый язык.
         private var navigating:Boolean = false; // EN/RU: Local replies pending / ожидаются локальные ответы.
+        private var comparingLines:Boolean = false; // EN/RU: Visible source marks pending / ожидаются отметки видимых строк.
         private var analysisOwners:* = []; // EN/RU: One in-flight exchange per slot / один текущий обмен на слот.
         private var size:Number = 0; // EN/RU: Accepted editor font size / подтверждённый кегль.
         private var history:* = new SourceEditHistory(); // EN/RU: Confirmed file saves / подтверждённые сохранения.
@@ -511,9 +512,11 @@ package desktop {
             var gutter:* = null;
             var points:* = this.breakpoints;
             var movie:* = this.movieDebug;
+            var marks:* = null;
             var unit:Number = 0;
             var slot:Number = 0;
             this.navigating = false;
+            this.comparingLines = false;
             if (scene != null) {
                 for (slot = 1; slot <= 8; slot = slot + 1) {
                     pane = scene[slot];
@@ -561,6 +564,8 @@ package desktop {
                         gutter.execution = movie.execution(unit);
                         paneChanged = buffer.paintGutter(pane,
                             unit > 0 ? movie.points(unit) : points.lines(buffer.documentPath), gutterWidth) || paneChanged;
+                        marks = buffer.lineMarks;
+                        this.comparingLines = this.comparingLines || marks.pending();
                     }
                     if (pane != null) {
                         paneChanged = pane.paintScrollbars() || paneChanged;
@@ -896,6 +901,14 @@ package desktop {
             var search:* = this.search;
             return this.navigating || search.pending || this.flight != null ||
                 this.flushing || retired.length != 0 || vectors.pending();
+        }
+
+
+        // EN: Combine the current, help and visible-mark deadlines without gating input.
+        // RU: Совместить сроки текущего пробуждения, справки и отметок строк без задержки ввода.
+        public function nextOwnerDelay(next:Number, help:Number):Number {
+            var delay:Number = this.comparingLines ? (help > 0 ? Math.min(help, 12) : 12) : help;
+            return delay <= 0 ? next : next < 0 ? delay : Math.min(next, delay);
         }
     }
 }

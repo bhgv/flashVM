@@ -87,7 +87,7 @@ package desktop {
             var bound:* = this.bound;
             var field:* = buffer.field;
             var index:* = this.index;
-            var text:* = field.text;
+            var text:* = null;
             var key:String = buffer.identity;
             var link:* = bound[key];
             if (this.scene && link == null) {
@@ -96,7 +96,16 @@ package desktop {
             var alias:Boolean = link != null && link.charAt(0) != "/";
             var path:String = link != null && !alias ? link : buffer.documentPath;
             var known:* = cache[key];
-            if (known == null || known[0] != text || known[1] != path || known[2] != index.revision) {
+            var mapped:Boolean = known != null && known[1] == path && known[2] == index.revision;
+            if (mapped && known[0] == null) {
+                return 0;
+            }
+            if (!mapped && !alias && index.namedUnit(path) == 0) {
+                cache[key] = [null, path, index.revision, 0];
+                return 0;
+            }
+            text = field.text;
+            if (!mapped || known[0] != text) {
                 known = [text, path, index.revision, index.match(path, text, alias, alias ? link : "")];
                 cache[key] = known;
             }

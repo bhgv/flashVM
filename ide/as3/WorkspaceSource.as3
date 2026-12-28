@@ -477,12 +477,14 @@ package desktop {
         }
 
 
-        // EN: Queue retirement of both exchanges and the local index when this slot generation disappears.
-        // RU: Завершить оба обмена и локальный индекс при исчезновении поколения окна.
+        // EN: Retire the source exchanges, local index and line comparison with the pane generation.
+        // RU: Завершить обмены, локальный индекс и сравнение строк при исчезновении поколения окна.
         public function retire():void {
             var worker:* = this.exchange;
             var navigation:* = this.navigation;
+            var marks:* = this.lineMarks;
             navigation.retire();
+            marks.retire();
             worker.closeWorker();
             worker = this.analyzer;
             if (worker != null) {
@@ -491,13 +493,14 @@ package desktop {
         }
 
 
-        // EN: True once the independent worker has exited.
-        // RU: True после выхода отдельного потока.
+        // EN: Return true when all independent work for this buffer has retired.
+        // RU: Вернуть true после завершения всех независимых потоков буфера.
         public function retired():Boolean {
             var worker:* = this.exchange;
             var navigation:* = this.navigation;
             var analyzer:* = this.analyzer;
-            return navigation.retired() && worker.retired() && (analyzer == null || analyzer.retired());
+            var marks:* = this.lineMarks;
+            return navigation.retired() && marks.retired() && worker.retired() && (analyzer == null || analyzer.retired());
         }
     }
 }

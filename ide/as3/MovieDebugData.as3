@@ -11,6 +11,7 @@ package desktop {
         private var encoded:String = ""; // EN/RU: Guest's immutable symbol manifest / манифест символов гостя.
         private var rows:* = null; // EN/RU: Encoded sources in unit order / исходники в порядке номеров.
         private var units:* = null; // EN/RU: Already decoded source units / декодированные единицы исходника.
+        private var byPath:* = null; // EN/RU: Encoded paths to ordered units / номера исходников по кодированным путям.
 
 
         // EN: Compare copied stack shape and functions, ignoring instruction offsets that change on a step.
@@ -74,6 +75,7 @@ package desktop {
             this.encoded = symbols;
             this.rows = null;
             this.units = null;
+            this.byPath = null;
         }
 
 
@@ -88,16 +90,29 @@ package desktop {
             var row:* = null;
             var candidate:* = "";
             var separator:Number = 0;
-            var frozen:String = this.transcode(text.split("\r\n").join("\n").split("\r").join("\n"), true);
+            var matches:* = this.pathUnits(path);
+            if (matches == null && !sceneAlias) {
+                return 0;
+            }
+            if (text.indexOf("\r") >= 0) {
+                text = text.split("\r\n").join("\n").split("\r").join("\n");
+            }
+            var frozen:String = this.transcode(text, true);
+            for (var direct:Number = 0; matches != null && direct < matches.length; direct = direct + 1) {
+                row = rows[matches[direct]];
+                if (row.substr(row.indexOf(" ") + 1) == frozen) {
+                    return matches[direct];
+                }
+            }
+            if (!sceneAlias) {
+                return 0;
+            }
             for (var i:Number = 1; i < rows.length; i = i + 1) {
                 row = rows[i];
                 separator = row.indexOf(" ");
                 if (separator > 0 && row.substr(separator + 1) == frozen) {
                     candidate = this.transcode(row.substr(0, separator), false);
-                    if (path != "" && candidate == path) {
-                        return i;
-                    }
-                    if (sceneAlias && (suffix == "" || candidate.substr(-suffix.length) == suffix)) {
+                    if (suffix == "" || candidate.substr(-suffix.length) == suffix) {
                         unit = unit == 0 ? i : -1;
                     }
                 }
@@ -109,8 +124,37 @@ package desktop {
         // EN: Resolve a frozen, unique source path without depending on current editor text.
         // RU: Найти уникальный путь сборки независимо от текста открытого черновика.
         public function namedUnit(path:String):Number {
-            var paths:* = this.paths("");
-            return path == "" ? 0 : Math.max(0, paths.indexOf(this.transcode(path, true)));
+            var matches:* = this.pathUnits(path);
+            return matches == null ? 0 : matches[0];
+        }
+
+
+        // EN: Index exact manifest paths once per guest, retaining duplicate units in their original order.
+        // RU: Индексировать точные пути один раз на гостя, сохраняя порядок повторяющихся имён.
+        private function pathUnits(path:String):* {
+            if (path == "" || !this.prepare()) {
+                return null;
+            }
+            var index:* = this.byPath;
+            var paths:* = null;
+            var matches:* = null;
+            var unit:Number = 0;
+            if (index == null) {
+                index = {};
+                paths = this.paths("");
+                for (unit = 1; unit < paths.length; unit = unit + 1) {
+                    if (paths[unit] != null) {
+                        matches = index[paths[unit]];
+                        if (matches == null) {
+                            matches = [];
+                            index[paths[unit]] = matches;
+                        }
+                        matches.push(unit);
+                    }
+                }
+                this.byPath = index;
+            }
+            return index[this.transcode(path, true)];
         }
 
 

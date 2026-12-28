@@ -824,8 +824,8 @@ package {
             if (sourceChanged) {
                 next = true;
             }
-            if (next !== true && help > 0) {
-                next = tools.reportDelay(next, help);
+            if (next !== true) {
+                next = sources.nextOwnerDelay(next, help);
             }
             var preview:* = this.moviePane;
             var output:* = this.movieOutput;

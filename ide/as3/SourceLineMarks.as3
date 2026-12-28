@@ -3,16 +3,20 @@
  * RU: Сохранять отметки правок и закладки при смене снимков редактора.
  */
 package desktop {
+    import flashvm.Channel;
+
     public final class SourceLineMarks {
         private var original:* = null; // EN/RU: Opened text / текст при открытии.
         private var saved:* = null; // EN/RU: Last saved text / последний сохранённый текст.
-        private var openedRows:*; // EN/RU: Parsed opening baseline / строки при открытии.
-        private var savedRows:*; // EN/RU: Parsed saved baseline / строки сохранённого файла.
         private var current:* = null; // EN/RU: Last live draft / последний живой черновик.
-        private var lines:* = []; // EN/RU: Logical rows of the draft / логические строки черновика.
+        private var bookmarkText:* = null; // EN/RU: Draft for the current bookmark indexes / черновик с текущими индексами закладок.
         private var bookmarks:* = []; // EN/RU: Bookmarked draft row indexes / индексы строк с закладками.
-        private var dirty:* = []; // EN/RU: Rows changed since save / строки после последнего сохранения.
-        private var committed:* = []; // EN/RU: Rows changed since opening / строки после открытия.
+        private var flags:String = ""; // EN/RU: Accepted mark state per row / принятые отметки строк.
+        private var edits:* = []; // EN/RU: Accepted project rows / принятые строки правок проекта.
+        private var draft:Number = 0; // EN/RU: Latest draft and baseline generation / поколение черновика и сохранения.
+        private var issued:Number = 0; // EN/RU: Last submitted generation / последнее переданное поколение.
+        private var awaiting:Boolean = false; // EN/RU: One result in flight / один ожидаемый ответ.
+        private var lane:* = null; // EN/RU: Private comparison task and queues / поток сравнения и его очереди.
         public var revision:Number = 0; // EN/RU: Gutter repaint key / ключ перерисовки колонки.
 
 
@@ -21,7 +25,6 @@ package desktop {
         public function open(text:String, baseline:* = null):void {
             if (this.original == null) {
                 this.original = baseline == null ? text : baseline;
-                this.openedRows = SourceLineMarks.rows(this.original);
                 this.save(text);
             }
         }
@@ -32,7 +35,6 @@ package desktop {
         public function save(text:String):Boolean {
             if (text != this.saved) {
                 this.saved = text;
-                this.savedRows = text == this.original ? this.openedRows : SourceLineMarks.rows(text);
                 this.current = null;
                 return true;
             }
@@ -48,8 +50,8 @@ package desktop {
             if (source == null || saved == null || source == saved) {
                 return null;
             }
-            var lines:* = this.savedRows;
-            var changed:* = this.changed(this.openedRows, lines);
+            var lines:* = SourceLineMarks.rows(saved);
+            var changed:* = SourceLineMarks.changed(SourceLineMarks.rows(source), lines);
             var result:* = [];
             var preview:* = null;
             var units:Number = source.length + saved.length;
@@ -64,25 +66,181 @@ package desktop {
         }
 
 
-        // EN: Move bookmarks with retained rows and compare the live draft with both baselines.
-        // RU: Сдвинуть закладки вместе с сохранёнными строками и сравнить черновик с двумя снимками.
+        // EN: Keep bookmark coordinates exact on edit. Queue only the latest full comparison.
+        // RU: Сохранить точные позиции закладок при правке. Сравнить в фоне последний черновик.
         public function update(text:String):void {
-            if (text == this.current) {
+            var bookmarks:* = this.bookmarks;
+            var edits:* = this.edits;
+            this.open(text);
+            if (text != this.current) {
+                if (bookmarks.length != 0 && this.bookmarkText != text) {
+                    this.bookmarks = this.relocate(
+                        SourceLineMarks.align(SourceLineMarks.rows(this.bookmarkText), SourceLineMarks.rows(text)),
+                        bookmarks);
+                    this.revision = this.revision + 1;
+                }
+                this.bookmarkText = text;
+                this.current = text;
+                this.draft = this.draft + 1;
+                if (edits.length != 0) {
+                    this.flags = "";
+                    this.edits = [];
+                    this.revision = this.revision + 1;
+                }
+            }
+            this.advance();
+        }
+
+
+        // EN: Read copied rows on the display owner and discard results for superseded drafts.
+        // RU: Принять копию строк в потоке отображения и отбросить результат старого черновика.
+        private function advance():void {
+            var lane:* = this.lane;
+            var output:* = lane == null ? null : lane[1];
+            var reply:* = output == null ? null : output.recv(1);
+            if (reply != null) {
+                this.awaiting = false;
+                if (reply[0] == this.draft) {
+                    this.accept(reply[1]);
+                }
+            } else if (this.awaiting && this.retired()) {
+                this.awaiting = false;
+                this.lane = null;
+                this.issued = this.draft;
+                this.compareCurrent();
+            }
+            if (!this.awaiting && this.issued != this.draft) {
+                this.submit();
+            }
+        }
+
+
+        // EN: Submit immutable strings to this editor's private worker without delaying the editor.
+        // RU: Передать неизменяемые строки своему потоку без задержки редактора.
+        private function submit():void {
+            var lane:* = this.lane;
+            var next:* = this.current;
+            var saved:* = this.saved;
+            var original:* = this.original;
+            var input:* = null;
+            var output:* = null;
+            this.issued = this.draft;
+            if (next == original && next == saved) {
                 return;
             }
-            this.open(text);
-            this.current = text;
-            var rows:* = SourceLineMarks.rows(text);
-            var prior:* = this.lines;
-            var bookmarks:* = this.bookmarks;
-            if (bookmarks.length != 0) {
-                this.bookmarks = this.relocate(this.align(prior, rows), bookmarks);
+            if (lane == null) {
+                input = new Channel("local", 2);
+                output = new Channel("local", 1);
+                lane = [input, output, SourceLineMarks.compare(input, output), null, null];
+                this.lane = lane;
             }
-            this.lines = rows;
-            this.dirty = text == this.saved ? [] : this.changed(this.savedRows, rows);
-            this.committed = this.saved == this.original ? this.dirty :
-                text == this.original ? [] : this.changed(this.openedRows, rows);
-            this.revision = this.revision + 1;
+            input = lane[0];
+            if (input.send([this.draft, next, lane[3] == original ? null : original,
+                lane[4] == saved ? null : saved], 1)) {
+                lane[3] = original;
+                lane[4] = saved;
+                this.awaiting = true;
+            } else {
+                this.compareCurrent();
+            }
+        }
+
+
+        // EN: Recover the exact marks once if the local task or channel cannot accept this draft.
+        // RU: Один раз восстановить точные отметки, если поток или канал не может принять черновик.
+        private function compareCurrent():void {
+            var original:String = this.original;
+            var saved:String = this.saved;
+            var opened:* = SourceLineMarks.rows(original);
+            this.accept(SourceLineMarks.classify(this.current, original, saved, opened,
+                original == saved ? opened : SourceLineMarks.rows(saved)));
+        }
+
+
+        // EN: Adopt ready results. An unchanged gutter with no edits needs no paint.
+        // RU: Принять готовый результат. Не обновлять колонку без видимых изменений.
+        private function accept(result:*):void {
+            var edits:* = result[1];
+            this.flags = result[0];
+            this.edits = edits;
+            if (edits.length != 0) {
+                this.revision = this.revision + 1;
+            }
+        }
+
+
+        // EN: Compare immutable text in a per-editor VM. Reuse unchanged baseline row indexes.
+        // RU: Сравнить неизменяемый текст в ВМ редактора. Переиспользовать индексы исходных строк.
+        public static asinc function compare(input:*, output:*):void {
+            var job:* = input.recv();
+            var original:* = null;
+            var saved:* = null;
+            var openedRows:* = [];
+            var savedRows:* = [];
+            while (job != null && job.length != 0) {
+                if (job[2] != null) {
+                    original = job[2];
+                    openedRows = SourceLineMarks.rows(original);
+                }
+                if (job[3] != null) {
+                    saved = job[3];
+                    savedRows = saved == original ? openedRows : SourceLineMarks.rows(saved);
+                }
+                if (!output.send([job[0], SourceLineMarks.classify(job[1], original, saved, openedRows, savedRows)])) {
+                    break;
+                }
+                job = input.recv();
+            }
+            output.close();
+        }
+
+
+        // EN: Compare one draft with the cached opening and disk rows, returning immutable display data.
+        // RU: Сравнить черновик с кэшированными исходными и сохранёнными строками, вернуть данные отображения.
+        private static function classify(text:String, original:String, saved:String, openedRows:*, savedRows:*):* {
+            var rows:* = text == original ? openedRows : text == saved ? savedRows : SourceLineMarks.rows(text);
+            var dirty:* = text == saved ? [] : SourceLineMarks.changed(savedRows, rows);
+            var committed:* = saved == original ? dirty : text == original ? [] : SourceLineMarks.changed(openedRows, rows);
+            var flags:* = [];
+            var edits:* = [];
+            var state:String = "";
+            for (var index:Number = 0; index < rows.length; index = index + 1) {
+                state = dirty[index] ? "1" : committed[index] ? "2" : "0";
+                flags.push(state);
+                if (state != "0") {
+                    edits.push([index + 1, rows[index].split("\t").join(" ")]);
+                }
+            }
+            return [flags.join(""), edits];
+        }
+
+
+        // EN: Keep an owner wakeup while the visible editor has a pending comparison.
+        // RU: Оставить пробуждение владельца, пока видимый редактор ждёт сравнения.
+        public function pending():Boolean {
+            return this.awaiting || this.issued != this.draft;
+        }
+
+
+        // EN: Stop after the admitted comparison. Its buffered reply never waits for a closed editor.
+        // RU: Завершиться после принятого сравнения. Буфер ответа не ждёт закрытый редактор.
+        public function retire():void {
+            var lane:* = this.lane;
+            var input:* = null;
+            if (lane != null) {
+                input = lane[0];
+                input.send([], 1);
+            }
+        }
+
+
+        // EN: Acknowledge this editor's background task before releasing its owner.
+        // RU: Подтвердить выход фонового потока перед освобождением редактора.
+        public function retired():Boolean {
+            var lane:* = this.lane;
+            var task:* = lane == null ? null : lane[2];
+            var state:* = task == null ? null : task.poll();
+            return state == null || state.done;
         }
 
 
@@ -90,26 +248,17 @@ package desktop {
         // RU: Вернуть статус правки и закладку для строки, считая с единицы.
         public function state(line:Number):Number {
             var index:Number = line - 1;
-            var dirty:* = this.dirty;
-            var committed:* = this.committed;
             var bookmarks:* = this.bookmarks;
-            return (dirty[index] ? 1 : committed[index] ? 2 : 0) + (bookmarks.indexOf(index) >= 0 ? 4 : 0);
+            var flags:* = this.flags;
+            var flag:Number = index >= 0 && index < flags.length ? flags.charCodeAt(index) - 48 : 0;
+            return flag + (bookmarks.indexOf(index) >= 0 ? 4 : 0);
         }
 
 
         // EN: Return one-based logical lines changed since save or opening, excluding bookmarks.
         // RU: Вернуть логические строки с правками после сохранения или открытия, без закладок.
         public function changedRows():* {
-            var lines:* = this.lines;
-            var dirty:* = this.dirty;
-            var committed:* = this.committed;
-            var changed:* = [];
-            for (var index:Number = 0; index < lines.length; index = index + 1) {
-                if (dirty[index] || committed[index]) {
-                    changed.push([index + 1, lines[index]]);
-                }
-            }
-            return changed;
+            return this.edits;
         }
 
 
@@ -141,7 +290,7 @@ package desktop {
 
         // EN: Match common ends and ordered unique anchors inside the edited span.
         // RU: Сопоставить общие края и упорядоченные уникальные строки внутри правки.
-        private function align(before:*, after:*):* {
+        private static function align(before:*, after:*):* {
             var result:* = [];
             var prefix:Number = 0;
             var left:Number = before.length;
@@ -174,10 +323,10 @@ package desktop {
                 key = "line:" + after[index];
                 found = old[key];
                 if (found != null && found >= next && fresh[key] == index) {
-                    this.match(result, found, index);
+                    SourceLineMarks.match(result, found, index);
                     next = found + 1;
                 } else if (before[next] == after[index]) {
-                    this.match(result, next, index);
+                    SourceLineMarks.match(result, next, index);
                     next = next + 1;
                 }
             }
@@ -191,7 +340,7 @@ package desktop {
 
         // EN: Join adjacent equal rows into a run to avoid a record per unchanged row.
         // RU: Объединить соседние совпавшие строки в интервал вместо отдельных записей.
-        private function match(runs:*, old:Number, next:Number):void {
+        private static function match(runs:*, old:Number, next:Number):void {
             var tail:* = runs.length == 0 ? null : runs[runs.length - 1];
             if (tail != null && tail[0] + tail[2] == old && tail[1] + tail[2] == next) {
                 tail[2] = tail[2] + 1;
@@ -238,8 +387,8 @@ package desktop {
 
         // EN: Flag inserted or edited rows. A pure deletion marks its nearest visible edge.
         // RU: Отметить добавленные и изменённые строки. Чистое удаление отметить на ближайшей строке.
-        private function changed(before:*, rows:*):* {
-            var pairs:* = this.align(before, rows);
+        private static function changed(before:*, rows:*):* {
+            var pairs:* = SourceLineMarks.align(before, rows);
             var marked:* = [];
             var old:Number = 0;
             var next:Number = 0;

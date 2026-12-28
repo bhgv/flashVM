@@ -428,7 +428,6 @@ package desktop {
             var path:String = "";
             var changed:* = null;
             var row:* = null;
-            var content:* = null;
             var line:Number = 0;
             for (var index:Number = 0; index < sources.length; index = index + 1) {
                 buffer = sources[index];
@@ -453,8 +452,7 @@ package desktop {
                     changed = marks.changedRows();
                     for (line = 0; line < changed.length; line = line + 1) {
                         row = changed[line];
-                        content = row[1];
-                        rows.push(["e", path, row[0], content.split("\t").join(" ")]);
+                        rows.push(["e", path, row[0], row[1]]);
                     }
                 }
             }

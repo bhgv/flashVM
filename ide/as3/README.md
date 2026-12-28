@@ -146,6 +146,10 @@ file closes during the same IDE session. Discarding a draft removes its
 unsaved rows and leaves earlier saves available. Select a row to open the
 file at that line. Use the wheel to scroll the list.
 
+Each editor compares its draft with the opened and saved text on a separate
+worker. The gutter and project shelf accept line marks for the current
+draft and save only. Further input updates the editor while that comparison runs.
+
 ActionScript immediately selects an ordinary source tab in the current group
 and focuses its local draft. A file still loading gains focus when its text
 arrives. The document service receives the selected slot separately for legacy
@@ -356,6 +360,9 @@ frame and Ctrl+F11 to show or hide the inspector. Ctrl+T and Ctrl+Shift+T
 switch between the timeline and its workers. The header shows the selected
 task. Pause, continue, and Watch follow that task. Ctrl+F12 toggles Locals and Fields.
 Movie Watch and the debugger controls stay available during Continue.
+The debugger indexes compiled source paths once per guest. It compares a
+draft only with the units at its path, with a fallback for scene-owned script
+aliases. Breakpoint and execution markers still require the matching source text.
 Movie Watch has Locals, Links, Fields, Layers and Watch tabs. Layers lists
 the authored layers captured for this debug launch, including MovieClips.
 Links fits the incoming and outgoing references into Movie Watch. The tabs
