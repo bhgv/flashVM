@@ -115,6 +115,8 @@ thread или очереди гостевых команд. Не считать 
 
 [Состояния конвейера AS3](AVM2_CONTEXT3D_PIPELINE.ru.md). · [fvm_graphics_device_set_blend_factors](FVM_GRAPHICS_DEVICE_SET_BLEND_FACTORS.ru.md).
 
+При выбранной [нативной области текстуры](GRAPHICS_RENDER_TARGET.ru.md) операции clear/draw, pipeline и depth/stencil обращаются к этой цели. Readback читает front, успешные present и configure завершают область.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

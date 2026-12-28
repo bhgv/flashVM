@@ -48,3 +48,5 @@ cmake --build . --target flashvm_examples_embedding_graphics_draw_main
 Третий проход: [рисовать в новую текстуру](../../../doc/FVM_GRAPHICS_DEVICE_DRAW_TRIANGLES_TO_TEXTURE.ru.md), [читать](../../../doc/FVM_GRAPHICS_TEXTURE_READ.ru.md) точные пиксели, привязать как fs0 и нарисовать в backbuffer. Ожидается `RTT second pass RGBA: 23 69 103 255`. Без GPU и постоянной цели.
 
 Дополнительный [проход D24S8](../../../doc/FVM_GRAPHICS_DEVICE_DRAW_TRIANGLES_TO_TEXTURE_DEPTH.ru.md) начинает с depth 1, включает LESS и запись глубины, привязывает исходную текстуру без обратной связи, рисует в прежнюю offscreen-цель. Для z/w=0.5 первый упакованный пиксель D24S8: `RTT D24S8: 0 0 128 0`. Эти 16 байт принадлежат вызывающему; проход не выполняет present.
+
+Следующий проход: [выбрать цель](../../../doc/FVM_GRAPHICS_DEVICE_SET_RENDER_TEXTURE.ru.md), очистить её, включить LESS и depth write, вызвать обычный draw, прочитать D24S8 и [вернуться в back](../../../doc/FVM_GRAPHICS_DEVICE_SET_RENDER_BACK.ru.md). Временная поверхность удаляется без изменения back; ожидается `RTT scoped attachment: PASS`.

@@ -4,6 +4,10 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2710 — R16 · Native scoped render-to-texture
+
+[Target scope](GRAPHICS_RENDER_TARGET.md): 2D/cube mip zero, full viewport, temporary D24S8, isolated pipeline/stencil and exact retained budget; draw delegates to the published one-shot APIs. Tests for color, depth, scissor, feedback, rollback, disposal/present/configure/loss. No ActionScript binding, MSAA, GPU/Adobe validation; actual SWF/JIT still requires execution.
+
 ## 0.2708 — R16 · Explicit D24S8 for native RTT
 
 [Native attachment API](FVM_GRAPHICS_DEVICE_DRAW_TRIANGLES_TO_TEXTURE_DEPTH.md): caller-owned D24S8 per mip/face, explicit two-sided stencil, shared raster, rollback of both color and depth. Native depth/mip/stencil tests and C90 example. Persistent AS3 target, MSAA, GPU/Adobe comparison and actual SWF/JIT acceptance remain open.

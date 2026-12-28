@@ -4,6 +4,10 @@
 
 [English](SWF13_3D_PROGRESS.md) · [Роадмап R01–R55](SWF13_3D_ROADMAP.ru.md)
 
+## 0.2710 — R16 · Нативная область render-to-texture
+
+[Область цели](GRAPHICS_RENDER_TARGET.ru.md): 2D/cube mip 0, полный viewport, временная D24S8, изолированные pipeline и stencil, точный бюджет; draw вызывает опубликованные разовые API. Проверки цвета, depth, scissor, feedback, отката, dispose/present/configure/loss. Без AS3-привязки, MSAA, GPU/проверки Adobe; реальный SWF/JIT ещё требует прогона.
+
 ## 0.2708 — R16 · Явная D24S8 для нативного RTT
 
 [API поверхности](FVM_GRAPHICS_DEVICE_DRAW_TRIANGLES_TO_TEXTURE_DEPTH.ru.md): D24S8 вызывающего на mip/face, явное двустороннее stencil, общий растеризатор, откат цвета и depth. Нативные проверки depth/mip/stencil и пример C90. Постоянная AS3-цель, MSAA, GPU/сверка Adobe и проверка реальных SWF/JIT остаются открыты.

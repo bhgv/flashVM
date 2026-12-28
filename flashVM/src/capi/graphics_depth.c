@@ -5,6 +5,7 @@
 #include "graphics_device_internal.h"
 #include "graphics_depth_private.h"
 #include "graphics_stencil_private.h"
+#include "graphics_target_private.h"
 #include <stdlib.h>
 #include <string.h>
 
@@ -80,7 +81,8 @@ static FVM_Result configure(FVM_GraphicsDevice *device, unsigned int width,
     }
     color = (unsigned long)width * height * 8UL;
     depth = with_depth ? color / 2UL : 0UL;
-    retained = device->info.used_bytes - device->surface_bytes - device->depth_bytes;
+    retained = device->info.used_bytes - device->surface_bytes - device->depth_bytes -
+        (unsigned long)device->target.depth_bytes;
     if (color + depth > device->config.byte_limit - retained)
     {
         return FVM_OUT_OF_MEMORY;
@@ -102,6 +104,7 @@ static FVM_Result configure(FVM_GraphicsDevice *device, unsigned int width,
     result = device->backend.configure(device->state, width, height);
     if (result == FVM_OK)
     {
+        fvm_graphics_target_drop(device);
         free(device->reference_depth);
         device->reference_depth = attachment;
         device->depth_bytes = depth;
@@ -139,7 +142,8 @@ FVM_API FVM_Result fvm_graphics_device_configure_reference_depth(FVM_GraphicsDev
 /* EN/RU: Contract/Договор — graphics_depth.h. */
 FVM_API int fvm_graphics_device_has_reference_depth(const FVM_GraphicsDevice *device)
 {
-    return device && !device->info.lost && device->reference_depth != NULL;
+    size_t bytes;
+    return device && !device->info.lost && fvm_graphics_target_depth(device, &bytes) != NULL;
 }
 
 
@@ -147,6 +151,8 @@ FVM_API int fvm_graphics_device_has_reference_depth(const FVM_GraphicsDevice *de
 FVM_API FVM_Result fvm_graphics_device_clear_reference(FVM_GraphicsDevice *device,
     unsigned int mask, FVM_RasterColor color, double depth, unsigned int stencil)
 {
+    unsigned char *attachment;
+    size_t bytes;
     const unsigned int aux = mask & (FVM_GRAPHICS_REFERENCE_CLEAR_DEPTH | FVM_GRAPHICS_REFERENCE_CLEAR_STENCIL);
     FVM_Result result = fvm_graphics_device_ready_surface(device);
     if (result != FVM_OK)
@@ -159,7 +165,8 @@ FVM_API FVM_Result fvm_graphics_device_clear_reference(FVM_GraphicsDevice *devic
     {
         return FVM_INVALID_ARGUMENT;
     }
-    if (aux && !device->reference_depth)
+    attachment = fvm_graphics_target_depth(device, &bytes);
+    if (aux && !attachment)
     {
         return FVM_UNSUPPORTED;
     }
@@ -171,15 +178,15 @@ FVM_API FVM_Result fvm_graphics_device_clear_reference(FVM_GraphicsDevice *devic
     {
         size_t i;
         const unsigned long value = mask & FVM_GRAPHICS_REFERENCE_CLEAR_DEPTH ? fvm_draw_depth_value(depth) : 0UL;
-        for (i = 0; i < device->depth_bytes; i += FVM_DRAW_DEPTH_STRIDE)
+        for (i = 0; i < bytes; i += FVM_DRAW_DEPTH_STRIDE)
         {
             if (mask & FVM_GRAPHICS_REFERENCE_CLEAR_DEPTH)
             {
-                fvm_draw_depth_write(device->reference_depth + i, value);
+                fvm_draw_depth_write(attachment + i, value);
             }
             if (mask & FVM_GRAPHICS_REFERENCE_CLEAR_STENCIL)
             {
-                device->reference_depth[i + FVM_DRAW_STENCIL_OFFSET] = (unsigned char)stencil;
+                attachment[i + FVM_DRAW_STENCIL_OFFSET] = (unsigned char)stencil;
             }
         }
     }
@@ -191,19 +198,22 @@ FVM_API FVM_Result fvm_graphics_device_clear_reference(FVM_GraphicsDevice *devic
 FVM_API FVM_Result fvm_graphics_device_read_reference_depth(const FVM_GraphicsDevice *device,
     void *out, size_t capacity)
 {
+    size_t bytes;
+    const unsigned char *attachment;
     FVM_Result result = fvm_graphics_device_ready_surface(device);
     if (result != FVM_OK)
     {
         return result;
     }
-    if (!device->reference_depth)
+    attachment = fvm_graphics_target_depth(device, &bytes);
+    if (!attachment)
     {
         return FVM_UNSUPPORTED;
     }
-    if (!out || capacity < device->depth_bytes)
+    if (!out || capacity < bytes)
     {
         return FVM_INVALID_ARGUMENT;
     }
-    memcpy(out, device->reference_depth, (size_t)device->depth_bytes);
+    memcpy(out, attachment, bytes);
     return FVM_OK;
 }

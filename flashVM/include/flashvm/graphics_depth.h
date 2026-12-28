@@ -11,9 +11,9 @@ extern "C"
 {
 #endif
 
-#define FVM_GRAPHICS_REFERENCE_CLEAR_COLOR 1U /* Back RGBA8 / Цвет back. */
-#define FVM_GRAPHICS_REFERENCE_CLEAR_DEPTH 2U /* Back D24 / Глубина back. */
-#define FVM_GRAPHICS_REFERENCE_CLEAR_STENCIL 4U /* Back S8 / Stencil back. */
+#define FVM_GRAPHICS_REFERENCE_CLEAR_COLOR 1U /* Target RGBA8 / Цвет цели. */
+#define FVM_GRAPHICS_REFERENCE_CLEAR_DEPTH 2U /* Target D24 / Глубина цели. */
+#define FVM_GRAPHICS_REFERENCE_CLEAR_STENCIL 4U /* Target S8 / Stencil цели. */
 #define FVM_GRAPHICS_REFERENCE_CLEAR_ALL 7U /* All attachments / Все поверхности. */
 
 /* EN: Configure RGBA8 front/back plus one common D24S8 back attachment.
@@ -28,8 +28,8 @@ FVM_API FVM_Result fvm_graphics_device_configure_reference_depth(FVM_GraphicsDev
     unsigned int width, unsigned int height);
 
 
-/* EN: Nonzero for a live configured common D24S8 attachment, else zero.
- * RU: Неноль для живой настроенной общей D24S8, иначе ноль. */
+/* EN: Nonzero for a live active common D24S8 attachment, else zero.
+ * RU: Неноль для живой активной общей D24S8, иначе ноль. */
 FVM_API int fvm_graphics_device_has_reference_depth(const FVM_GraphicsDevice *device);
 
 
@@ -45,10 +45,10 @@ FVM_API FVM_Result fvm_graphics_device_clear_reference(FVM_GraphicsDevice *devic
     unsigned int mask, FVM_RasterColor color, double depth, unsigned int stencil);
 
 
-/* EN: Copy current back D24S8 as four bytes per pixel, top row first:
+/* EN: Copy active target D24S8 as four bytes per pixel, top row first:
  * little-endian unsigned 24-bit normalized depth, then stencil byte.
  * No pointer escapes, no present. Capacity >= exact bytes; errors preserve out.
- * RU: Копировать текущую back D24S8 по четыре байта на пиксель сверху:
+ * RU: Копировать D24S8 активной цели по четыре байта на пиксель сверху:
  * little-endian uint24 нормализованной глубины, затем байт stencil.
  * Без выдачи указателя и present; capacity >= размер; отказ сохраняет out. */
 FVM_API FVM_Result fvm_graphics_device_read_reference_depth(const FVM_GraphicsDevice *device,

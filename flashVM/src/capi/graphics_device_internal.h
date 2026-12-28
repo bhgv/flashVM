@@ -34,6 +34,20 @@ typedef struct DeviceBuffer
 } DeviceBuffer;
 
 
+/* EN: Temporary reference framebuffer bound to one live texture face.
+ * RU: Временная эталонная поверхность одной живой грани текстуры. */
+typedef struct FvmTextureTarget
+{
+    FVM_GraphicsHandle texture; /* Weak token, zero when inactive / Слабый токен. */
+    unsigned int face; /* Base face / Базовая грань. */
+    FVM_GraphicsTextureLevel span; /* Immutable face layout / Разметка грани. */
+    unsigned char *depth; /* Owned temporary D24S8 / Собственная временная D24S8. */
+    size_t depth_bytes; /* Included in used_bytes / Входит в used_bytes. */
+    FVM_GraphicsPipelineState pipeline; /* Isolated scope / Отдельная область. */
+    FVM_GraphicsStencilState stencil; /* Isolated scope / Отдельная область. */
+} FvmTextureTarget;
+
+
 /* EN: Owner-thread device; callback state and table survive until destruction.
  * RU: Устройство потока владельца; state и таблица живут до удаления. */
 struct FVM_GraphicsDevice
@@ -57,6 +71,7 @@ struct FVM_GraphicsDevice
     FVM_GraphicsReferenceDrawBackend draw; /* Optional surface copy / Копия поверхности. */
     FVM_GraphicsGeometryBackend geometry; /* Optional read extension / Расширение чтения. */
     FVM_GraphicsVertexBinding vertex_bindings[FVM_GRAPHICS_AGAL_ATTRIBUTES]; /* Weak slots / Слабые слоты. */
+    FvmTextureTarget target; /* Optional reference texture scope / Область текстуры. */
     int pipeline_valid;          /* Accepted after current configuration / Принято. */
 };
 

@@ -3,6 +3,7 @@
  * RU: Атомарная эталонная отрисовка цвета поверх общей геометрии и AGAL.
  */
 #include "graphics_draw_private.h"
+#include "flashvm/graphics_render_texture_depth.h"
 #include "graphics_stencil_private.h"
 #include <stdlib.h>
 #include <string.h>
@@ -121,6 +122,20 @@ FVM_API FVM_Result fvm_graphics_device_draw_triangles_counted(FVM_GraphicsDevice
     if (result != FVM_OK)
     {
         return result;
+    }
+    if (device->target.texture.token)
+    {
+        const FvmTextureTarget *selected = &device->target;
+        if (selected->depth)
+        {
+            return fvm_graphics_device_draw_triangles_to_texture_depth(device,
+                selected->texture, selected->face, 0, indices, first_index, count,
+                &selected->pipeline, &selected->stencil, selected->depth,
+                selected->depth_bytes, work, work_state);
+        }
+        return fvm_graphics_device_draw_triangles_to_texture(device,
+            selected->texture, selected->face, 0, indices, first_index, count,
+            &selected->pipeline, work, work_state);
     }
     result = fvm_draw_validate_indices(device, indices, first_index, count);
     if (result != FVM_OK || !count)

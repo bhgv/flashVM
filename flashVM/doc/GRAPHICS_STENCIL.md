@@ -41,6 +41,8 @@ CPU reference only. The NONE face selector edits neither record; exact Adobe
 winding, NONE behavior, edge rounding and physical GPU behavior require later
 comparison. No MSAA or render-to-texture stencil yet. See the [native regression](../tests/graphics_depth.c).
 
+With a selected [native texture scope](GRAPHICS_RENDER_TARGET.md), clear/draw, pipeline and depth/stencil address that target. Readback reads front; successful present and configure end the scope.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 
