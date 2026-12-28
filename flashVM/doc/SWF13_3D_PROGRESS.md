@@ -4,6 +4,10 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2730 — ModelIO · Deferred MTL material read
+
+[Contract](../../common/modelio/doc/MTL.md) · [Example](../../common/modelio/examples/mtl_lookup/README.md). Two-pass C99 read with exact retained memory limit, classic RGB/scalar material fields, opaque texture references, exact OBJ usemtl lookup with missing/ambiguous results. Reject unsupported options/directives and conflicting opacity; no implicit filesystem/GPU. Strict C99 independent test and ASan/UBSan (without LSan), native example and prior C-only model tests pass on Linux x86-64. Export, texture/VFS resolution, PBR and guest scene/viewer remain open.
+
 ## 0.2729 — R16 · AS3 multisample admission
 
 [configureBackBuffer](AVM2_CONTEXT3D_CONFIGURE_BACK_BUFFER.md) accepts 0, 2 and 4, rejecting other counts without replacing existing surfaces; guest configure/clear charge all retained sample bytes, and counted draw uses the native resolution path. [New source-built SWF13 movie](../examples/actionscript/swf13_stage3d_multisample/README.md) and host oracle check rollback, resolved color and individual depth/stencil samples in two owner events, interpreter and JIT. C++98 adapter and runner syntax checked; actual ASC/SWF and full CMake execution pending (tools absent locally). Native graphics regressions rerun.

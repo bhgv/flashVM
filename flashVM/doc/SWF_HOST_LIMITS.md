@@ -372,6 +372,8 @@ Use a stable ID, series/commit or run, date, exact attempted operation, observed
 
 | L262 / R16, 0.2729 | AS3 antiAlias=0/2/4 on the CPU backbuffer; 1, 8 and other values reject. Retained-byte charging before configuration/clear. Source-built oracle registered; C++98 syntax passed, ASC/SWF execution and physical GPU/Adobe acceptance pending. | [Contract](AVM2_CONTEXT3D_CONFIGURE_BACK_BUFFER.md) |
 
+| L263 / ModelIO, 0.2730 | Classic MTL read-only subset; exact byte name lookup in one library, duplicate names ambiguous. Literal map paths, no options/texture loading, PBR or implicit VFS. | [Contract](../../common/modelio/doc/MTL.md) |
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

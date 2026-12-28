@@ -20,7 +20,7 @@ arrays and negative relative indices are supported. Index zero, missing required
 components, malformed slash forms, overflow and out-of-range indices reject.
 CR, LF, CRLF, inline comments and missing terminal newline are accepted. Other
 records, line continuation, forward references, free-form surfaces, lines and
-points are unsupported or reject as malformed; no MTL file is parsed yet.
+points are unsupported or reject as malformed; the OBJ decoder never parses or opens MTL itself. Decode a separately supplied [MTL library](MTL.md) and resolve exact usemtl bytes through modelio_mtl_find.
 
 Polygons, including concave faces, are retained without triangulation. Canonical
 output declares the arrays first, then directives/faces, with positive
