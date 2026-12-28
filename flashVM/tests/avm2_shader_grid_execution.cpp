@@ -3,6 +3,7 @@
  * RU: Подготовить и продолжить ShaderGrid после освобождения управляемых источников.
  */
 #include "flashvm/flashvm.h"
+#include "avm2_shared_native_fixture.hpp"
 #include "flashvm/gc.h"
 #include "../src/avm2/shader_grid.hpp"
 #include "../src/avm2/shader_value.hpp"
@@ -112,11 +113,16 @@ bool prepare(FVM_Context *context, ShaderGridExecution &execution)
     }
     FVM_ObjectRootScope code_root(context, code.object);
     build_program(byte_array(context, code)->data);
-    if (construct_shader_value(context, NativeShader, 1, &code, shader) != FVM_OK)
+    if (!avm2_test::share_native_fixture(*byte_array(context,code),byte_array_limit(context)) ||
+        construct_shader_value(context, NativeShader, 1, &code, shader) != FVM_OK)
     {
         return false;
     }
     FVM_ObjectRootScope shader_root(context, shader.object);
+    {
+        ByteArrayWriteAccess access(*byte_array(context,code));
+        std::memset(access.data().begin(),0,access.data().size());
+    }
     if (read(context, shader, NativeShader, "data", data) != FVM_OK ||
         read(context, data, NativeShaderData, "t", image) != FVM_OK ||
         new_byte_array(context, 3, source) != FVM_OK)
@@ -133,6 +139,10 @@ bool prepare(FVM_Context *context, ShaderGridExecution &execution)
         uint32_t bits = 0;
         std::memcpy(&bits, cells + i, sizeof(bits));
         write_byte_word(raw.data.begin() + i * 4, 4, true, bits);
+    }
+    if (!avm2_test::share_native_fixture(raw,byte_array_limit(context)))
+    {
+        return false;
     }
     fvm_value_number(&two, 2);
     if (write(context, image, "width", two) != FVM_OK ||
@@ -153,7 +163,10 @@ bool prepare(FVM_Context *context, ShaderGridExecution &execution)
     {
         return false;
     }
-    std::memset(raw.data.begin(), 0, raw.data.size());
+    {
+        ByteArrayWriteAccess access(raw);
+        std::memset(access.data().begin(),0,access.data().size());
+    }
     return true;
 }
 

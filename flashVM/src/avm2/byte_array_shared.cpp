@@ -186,9 +186,17 @@ Bytes &ByteArrayWriteAccess::data()
 /* EN/RU: See byte_array_shared.hpp. / См. byte_array_shared.hpp. */
 FVM_Result ByteArrayWriteAccess::resize(Script &script, size_t size)
 {
+    return resize(script.context, script.work, size);
+}
+
+
+/* EN/RU: See byte_array_shared.hpp. / См. byte_array_shared.hpp. */
+FVM_Result ByteArrayWriteAccess::resize(FVM_Context *context, FVM_ExecutionWorkScope &work, size_t size)
+{
     if (!arena_)
     {
-        return resize_byte_array(script, writable_, size);
+        const FVM_Result status = check_domain_memory_length(context, writable_, size);
+        return status == FVM_OK ? resize_amf_bytes(work, writable_.data, size, byte_array_limit(context)) : status;
     }
     SharedByteSlot &slot = arena_->slots_[writable_.shared_id_];
     if (size < MinDomainMemory && slot.subscribers)
@@ -197,8 +205,8 @@ FVM_Result ByteArrayWriteAccess::resize(Script &script, size_t size)
     }
     const size_t prior = slot.data.capacity();
     const size_t available = arena_->limit_ - arena_->retained_;
-    const size_t limit = std::min(byte_array_limit(script), prior + available);
-    const FVM_Result status = resize_amf_bytes(script.work, slot.data, size, limit);
+    const size_t limit = std::min(byte_array_limit(context), prior + available);
+    const FVM_Result status = resize_amf_bytes(work, slot.data, size, limit);
     if (status == FVM_OK)
     {
         arena_->retained_ += slot.data.capacity() - prior;

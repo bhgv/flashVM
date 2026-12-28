@@ -12,6 +12,7 @@
 #include "activation.hpp"
 #include "abc_ids.h"
 #include "byte_array.hpp"
+#include "byte_array_shared.hpp"
 #include "core_members.hpp"
 #include "host_bindings.hpp"
 #include "domain_memory.hpp"
@@ -40,16 +41,10 @@ FVM_Result publish_bytes(FVM_Context *context, FVM_ExecutionWorkScope &work,
                          ByteArray &target, const fvm_detail::vector<float> &output)
 {
     const size_t size = output.size() * sizeof(float);
-    const size_t length = std::max(size, target.data.size());
     const size_t limit = byte_array_limit(context);
-    if (size > limit || length > limit - size)
+    if (size > limit || size > limit - size)
     {
         return FVM_OUT_OF_MEMORY;
-    }
-    FVM_Result status = check_domain_memory_length(context, target, length);
-    if (status != FVM_OK)
-    {
-        return status;
     }
     /* EN: Confirm the host's float bit layout before using memcpy.
      * RU: Подтвердить разметку float хоста перед memcpy. */
@@ -61,21 +56,37 @@ FVM_Result publish_bytes(FVM_Context *context, FVM_ExecutionWorkScope &work,
         return FVM_UNSUPPORTED;
     }
     Bytes staged;
-    status = resize_amf_bytes(work, staged, length, limit - size);
+    FVM_Result status = resize_amf_bytes(work, staged, size, limit - size);
     if (status != FVM_OK)
     {
         return status;
-    }
-    if (target.data.size())
-    {
-        std::memcpy(staged.begin(), target.data.begin(), target.data.size());
     }
     for (size_t i = 0; i < output.size(); ++i)
     {
         std::memcpy(&bits, &output[i], sizeof(bits));
         write_byte_word(staged.begin() + i * sizeof(bits), sizeof(bits), true, bits);
     }
-    target.data.swap(staged);
+    {
+        ByteArrayWriteAccess access(target);
+        Bytes &data = access.data();
+        const size_t length = std::max(size, data.size());
+        if (length > limit - size)
+        {
+            return FVM_OUT_OF_MEMORY;
+        }
+        if (length > data.size())
+        {
+            status = access.resize(context, work, length);
+            if (status != FVM_OK)
+            {
+                return status;
+            }
+        }
+        if (size)
+        {
+            std::memcpy(data.begin(), staged.begin(), size);
+        }
+    }
     return FVM_OK;
 }
 
@@ -146,7 +157,7 @@ FVM_Result ShaderJobRun::prepare(FVM_Object &job, FVM_ExecutionWorkScope &work, 
     {
         return invalid(context, FVM_INVALID_ARGUMENT);
     }
-    ByteArray *bytes = local_byte_array(context, target);
+    ByteArray *bytes = byte_array(context, target);
     VectorValue *vector = vector_value(context, target);
     FVM_BitmapState *bitmap = bitmap_value_type(context, target) == BitmapDataType ?
         fvm_bitmap_pixels(target.object) : 0;
@@ -192,9 +203,15 @@ FVM_Result ShaderJobRun::prepare(FVM_Object &job, FVM_ExecutionWorkScope &work, 
     {
         return invalid(context, FVM_INVALID_ARGUMENT);
     }
-    if (bytes && std::max(count * sizeof(float), bytes->data.size()) > limit - count * sizeof(float))
+    size_t byte_target_size = 0;
+    if (bytes)
     {
-        return FVM_OUT_OF_MEMORY;
+        ByteArrayReadAccess access(*bytes);
+        byte_target_size = std::max(count * sizeof(float), access.data().size());
+        if (byte_target_size > limit - count * sizeof(float))
+        {
+            return FVM_OUT_OF_MEMORY;
+        }
     }
     if (bitmap && (bitmap->pixels.size() != grid.width * grid.height * 4 ||
         bitmap->pixels.size() > limit - count * sizeof(float)))
@@ -207,7 +224,7 @@ FVM_Result ShaderJobRun::prepare(FVM_Object &job, FVM_ExecutionWorkScope &work, 
     }
     /* EN: Share the staging cap between target and all texture snapshots.
      * RU: Разделить бюджет подготовки между целью и снимками всех текстур. */
-    const size_t target_bytes = bytes ? std::max(count * sizeof(float), bytes->data.size()) :
+    const size_t target_bytes = bytes ? byte_target_size :
         bitmap ? bitmap->pixels.size() : count * sizeof(FVM_Value);
     status = plan.prepare(work, grid, target_bytes, 0, execution_, reserved_bytes);
     if (status != FVM_OK)
@@ -261,7 +278,7 @@ const FVM_Value &ShaderJobRun::target() const
 /* EN/RU: See shader_job_run.hpp. / См. shader_job_run.hpp. */
 FVM_Result ShaderJobRun::publish(FVM_Context *context, FVM_ExecutionWorkScope &work)
 {
-    ByteArray *bytes = local_byte_array(context, target_);
+    ByteArray *bytes = byte_array(context, target_);
     VectorValue *vector = vector_value(context, target_);
     FVM_BitmapState *bitmap = bitmap_value_type(context, target_) == BitmapDataType ?
         fvm_bitmap_pixels(target_.object) : 0;

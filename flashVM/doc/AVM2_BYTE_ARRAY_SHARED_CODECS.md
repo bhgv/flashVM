@@ -52,9 +52,7 @@ allocation failure preserves the backing and cursor. The successful compressor
 sets the local cursor to output length; decompressor sets it to zero.
 
 This is a FlashVM conflict policy, not a claim about exact Adobe concurrency
-semantics. Historical and multi-platform acceptance remain open. Native
-loader, shader, audio and GPU raw-buffer consumers still have their separately
-documented restrictions.
+semantics. Historical and multi-platform acceptance remain open. [Native ByteArray consumers](AVM2_BYTE_ARRAY_NATIVE_CONSUMERS.md) are admitted from 0.2769.
 
 ## Verification
 

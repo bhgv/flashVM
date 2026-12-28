@@ -9,6 +9,7 @@
 #include "host_bindings.hpp"
 #include <algorithm>
 #include <cstring>
+#include <new>
 
 namespace fvm_avm2
 {
@@ -32,12 +33,19 @@ FVM_Result snapshot_byte_range(const ByteArrayReadAccess &access, FVM_ExecutionW
     {
         return status;
     }
-    Bytes snapshot(size);
-    if (size)
+    try
     {
-        std::memcpy(snapshot.begin(), data.begin() + start, size);
+        Bytes snapshot(size);
+        if (size)
+        {
+            std::memcpy(snapshot.begin(), data.begin() + start, size);
+        }
+        out.swap(snapshot);
     }
-    out.swap(snapshot);
+    catch (const std::bad_alloc &)
+    {
+        return FVM_OUT_OF_MEMORY;
+    }
     return FVM_OK;
 }
 
@@ -48,6 +56,20 @@ FVM_Result snapshot_byte_array(const ByteArray &bytes, FVM_ExecutionWorkScope &w
 {
     ByteArrayReadAccess access(bytes);
     return snapshot_byte_range(access, work, 0, std::min(bytes.read_end, access.data().size()), limit, out);
+}
+
+
+/* EN/RU: Contract / Договор — byte_array_shared.hpp. */
+FVM_Result snapshot_visible_byte_range(const ByteArray &bytes, FVM_ExecutionWorkScope &work,
+    size_t offset, size_t size, size_t limit, Bytes &out)
+{
+    ByteArrayReadAccess access(bytes);
+    const size_t end = std::min(bytes.read_end, access.data().size());
+    if (offset > end || size > end - offset)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    return snapshot_byte_range(access, work, offset, size, limit, out);
 }
 
 
@@ -73,12 +95,34 @@ FVM_Result ByteArrayWriteAccess::replace_if_equal(Script &script, const Bytes &e
     {
         return FVM_NOT_FOUND;
     }
+    return replace(script.context, replacement);
+}
+
+
+/* EN/RU: Contract / Договор — byte_array_shared.hpp. */
+FVM_Result ByteArrayWriteAccess::replace(FVM_Context *context, Bytes &replacement)
+{
+    if (!arena_)
+    {
+        if (replacement.capacity() > byte_array_limit(context))
+        {
+            return FVM_OUT_OF_MEMORY;
+        }
+        const FVM_Result status = check_domain_memory_length(context, writable_, replacement.size());
+        if (status == FVM_OK)
+        {
+            writable_.data.swap(replacement);
+        }
+        return status;
+    }
+    SharedByteSlot &slot = arena_->slots_[writable_.shared_id_];
+    Bytes &data = slot.data;
     if (replacement.size() < MinDomainMemory && slot.subscribers)
     {
         return FVM_INVALID_ARGUMENT;
     }
     const size_t remaining = arena_->limit_ - (arena_->retained_ - data.capacity());
-    if (replacement.capacity() > std::min(remaining, byte_array_limit(script)))
+    if (replacement.capacity() > std::min(remaining, byte_array_limit(context)))
     {
         return FVM_OUT_OF_MEMORY;
     }

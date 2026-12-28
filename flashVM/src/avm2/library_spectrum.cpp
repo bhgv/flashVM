@@ -4,6 +4,8 @@
  */
 #include "activation.hpp"
 #include "byte_array.hpp"
+#include "byte_array_shared.hpp"
+#include "byte_array_ids.h"
 #include "core_members.hpp"
 #include "host_bindings.hpp"
 #include "library_services.hpp"
@@ -88,9 +90,19 @@ FVM_Result write_spectrum(Script &script, ByteArray &out, const FVM_SoundAnalysi
             write_byte_word(result.begin() + at, FVM_SOUND_ANALYSIS_FLOAT_BYTES, out.little, wire);
         }
     }
-    out.data.swap(result);
-    out.position = 0;
-    return FVM_OK;
+    out.domain_subscribed();
+    FVM_Result published;
+    {
+        ByteArrayWriteAccess access(out);
+        published = access.replace(script.context, result);
+        if (published == FVM_OK)
+        {
+            out.position = 0;
+        }
+    }
+    return published == FVM_INVALID_ARGUMENT ?
+        raise_error(script.context, NativeRangeError, "Shared domainMemory cannot shrink below its minimum",
+            FVM_AVM2_BYTES_RANGE_ERROR) : published;
 }
 }
 
@@ -125,7 +137,7 @@ FVM_Result ServiceOperation::call_spectrum(bool measure, size_t count, const FVM
         {
             return status;
         }
-        bytes = local_byte_array(context, target);
+        bytes = byte_array(context, target);
         if (!bytes)
         {
             return raise_error(context, NativeTypeError, "SoundMixer output array is null", FVM_AVM2_DISPLAY_NULL_ARGUMENT);

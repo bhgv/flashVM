@@ -3,6 +3,7 @@
  * RU: Проверить опрос таймера владельца, удержания ShaderJob и откат.
  */
 #include "flashvm/flashvm.h"
+#include "avm2_shared_native_fixture.hpp"
 #include "flashvm/gc.h"
 #include "flashvm/timers.h"
 #include "flashvm/pbj.h"
@@ -107,11 +108,25 @@ bool poll(FVM_Context *context, FVM_Result expected)
 
 /* [GC:] EN: Real GC between owner polls, retargeting and private output.
  * RU: Настоящая GC между опросами, смена цели и частный выход. */
-bool finish(FVM_Context *context)
+bool finish(FVM_Context *context, bool shared)
 {
     FVM_Value job, target;
-    if (!check(make_job(context, 130, job, target), "construct") ||
-        !check(start_shader_job_async(*job.object) == FVM_OK, "enqueue") ||
+    if (!check(make_job(context, 130, job, target), "construct"))
+    {
+        return false;
+    }
+    ByteArray &bytes = *byte_array(context, target);
+    const size_t result_size = 130 * sizeof(float);
+    const size_t initial_size = shared ? result_size + 1 : 1;
+    if (shared)
+    {
+        bytes.data.resize(initial_size);
+        if (!check(avm2_test::share_native_fixture(bytes, byte_array_limit(context)), "shared target"))
+        {
+            return false;
+        }
+    }
+    if (!check(start_shader_job_async(*job.object) == FVM_OK, "enqueue") ||
         !check(ready(context, true) && pins(context, job, 1) && pins(context, target, 1),
             "owner ready and both pins"))
     {
@@ -122,20 +137,35 @@ bool finish(FVM_Context *context)
     unsigned long reclaimed = 0;
     if (!check(fvm_gc_collect(context, &reclaimed) == FVM_OK && reclaimed,
         "collect original shader while both pins survive") ||
-        !check(poll(context, FVM_OK) && ready(context, true) &&
-            byte_array(context, target)->data.size() == 1 && byte_array(context, target)->data[0] == 77,
-            "first slice stays private") ||
-        !check(fvm_gc_collect(context, 0) == FVM_OK && poll(context, FVM_OK) && ready(context, true),
+        !check(poll(context, FVM_OK) && ready(context, true), "first slice"))
+    {
+        return false;
+    }
+    {
+        ByteArrayWriteAccess access(bytes);
+        Bytes &raw=access.data();
+        if (!check(raw.size()==initial_size && raw[0]==77,"first slice stays private"))
+        {
+            return false;
+        }
+        if (shared)
+        {
+            raw[result_size]=99; // A late shared suffix write must survive the output prefix.
+        }
+    }
+    if (!check(fvm_gc_collect(context, 0) == FVM_OK && poll(context, FVM_OK) && ready(context, true),
             "second slice after collection") ||
         !check(poll(context, FVM_OK) && ready(context, false) &&
             pins(context, job, 0) && pins(context, target, 0), "terminal pins dropped"))
     {
         return false;
     }
-    const Bytes &raw = byte_array(context, target)->data;
-    return check(raw.size() == 130 * sizeof(float) && raw[2] == 0x80 && raw[3] == 0x3f &&
-        raw[raw.size() - 2] == 0x80 && raw[raw.size() - 1] == 0x3f &&
-        job.object->indexed[LibraryFifth].number == 1, "completed original target");
+    ByteArrayReadAccess access(bytes);
+    const Bytes &raw=access.data();
+    return check(raw.size() == (shared ? result_size+1 : result_size) && raw[2] == 0x80 && raw[3] == 0x3f &&
+        raw[result_size - 2] == 0x80 && raw[result_size - 1] == 0x3f &&
+        (!shared || raw[result_size]==99) &&
+        job.object->indexed[LibraryFifth].number == 1, "completed original target and preserved suffix");
 }
 
 
@@ -226,7 +256,7 @@ int main()
     }
     FVM_Value job, target;
     const bool ok = fvm_context_create(runtime, &context) == FVM_OK &&
-        finish(context) && cancel_and_fail(context) && reservation(context) &&
+        finish(context,false) && finish(context,true) && cancel_and_fail(context) && reservation(context) &&
         make_job(context, 130, job, target) && start_shader_job_async(*job.object) == FVM_OK;
     if (context)
     {
@@ -235,7 +265,7 @@ int main()
     fvm_runtime_destroy(runtime);
     if (ok)
     {
-        std::puts("ShaderJob queue: public poll, GC, cancel, failure, reservation and teardown passed");
+        std::puts("ShaderJob queue: local/shared output, public poll, GC, cancel, failure, reservation and teardown passed");
     }
     return ok ? 0 : 1;
 }

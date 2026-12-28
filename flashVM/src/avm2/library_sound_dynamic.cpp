@@ -7,6 +7,7 @@
 #include "library_sound_dynamic.hpp"
 #include "library_sound_extract.hpp"
 #include "byte_array.hpp"
+#include "byte_array_shared.hpp"
 #include "library_values.hpp"
 #include "loader_state.hpp"
 #include "service_events.hpp"
@@ -16,6 +17,7 @@
 #include "../standard/linked_sound_state.hpp"
 #include "flashvm/sound_sample_data.h"
 #include <new>
+#include <algorithm>
 
 namespace fvm_avm2
 {
@@ -123,12 +125,24 @@ FVM_Result produce(FVM_Context *context, FVM_Object *channel, bool first, FVM_Li
         return fail(context, *channel, first, FVM_OK);
     }
     FVM_ObjectRootScope final_root(context, final_data.type == FVM_VALUE_OBJECT ? final_data.object : 0);
-    ByteArray *bytes = local_byte_array(context, final_data);
-    const size_t size = bytes ? (bytes->read_end < bytes->data.size() ? bytes->read_end : bytes->data.size()) : 0;
+    const ByteArray *bytes = byte_array(context, final_data);
+    const bool little = bytes && bytes->little;
+    Bytes snapshot;
+    if (bytes)
+    {
+        ByteArrayReadAccess access(*bytes);
+        const size_t size = std::min(bytes->read_end, access.data().size());
+        const size_t cap = FVM_SOUND_SAMPLE_DATA_MAX_FRAMES * FVM_SOUND_EXTRACT_FRAME_BYTES;
+        result = size > cap ? FVM_INVALID_ARGUMENT :
+            snapshot_byte_range(access, work, 0, size, std::min(cap, byte_array_limit(context)), snapshot);
+    }
+    if (result != FVM_OK)
+    {
+        return fail(context, *channel, first, result);
+    }
     size_t frames = 0;
     int stream_open = 0;
-    result = fvm_sound_sample_data_pcm(bytes && !bytes->data.empty() ? bytes->data.begin() : 0,
-        size, bytes && bytes->little, 0, 0, &frames, &stream_open);
+    result = fvm_sound_sample_data_pcm(snapshot.begin(), snapshot.size(), little, 0, 0, &frames, &stream_open);
     if (result != FVM_OK || position > MaxPosition - frames)
     {
         return fail(context, *channel, first, result == FVM_OK ? FVM_OUT_OF_MEMORY : result);
@@ -157,8 +171,7 @@ FVM_Result produce(FVM_Context *context, FVM_Object *channel, bool first, FVM_Li
     {
         return fail(context, *channel, first, FVM_OUT_OF_MEMORY);
     }
-    result = fvm_sound_sample_data_pcm(bytes && !bytes->data.empty() ? bytes->data.begin() : 0,
-        size, bytes && bytes->little,
+    result = fvm_sound_sample_data_pcm(snapshot.begin(), snapshot.size(), little,
         pcm.empty() ? 0 : pcm.begin(), pcm.size(), &frames, &stream_open);
     if (result != FVM_OK)
     {

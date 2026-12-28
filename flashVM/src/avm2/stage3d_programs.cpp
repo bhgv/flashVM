@@ -5,6 +5,7 @@
 #include "stage3d_private.hpp"
 #include "abc_ids.h"
 #include "byte_array.hpp"
+#include "byte_array_shared.hpp"
 #include "core_members.hpp"
 #include "host_bindings.hpp"
 #include "loader_state.hpp"
@@ -13,6 +14,7 @@
 #include "../core/object_root_scope.hpp"
 #include "flashvm/graphics_program.h"
 #include <new>
+#include <algorithm>
 
 namespace fvm_avm2
 {
@@ -169,6 +171,21 @@ void dispose(FVM_Object &handle)
 }
 
 
+/* EN: Snapshot a complete visible shader bounded by the format and owner.
+ * RU: Снять весь видимый шейдер с лимитом формата и владельца. */
+FVM_Result snapshot_program(FVM_ExecutionWorkScope &work,
+    const ByteArray &bytes, size_t limit, Bytes &out)
+{
+    ByteArrayReadAccess access(bytes);
+    const size_t size = std::min(bytes.read_end, access.data().size());
+    if (!size || size > FVM_GRAPHICS_AGAL_MAX_SHADER_BYTES)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    return snapshot_byte_range(access, work, 0, size, limit, out);
+}
+
+
 /* [GC:] EN: Read both complete ByteArray spans at absolute zero; the decoder
  * copies plans and never retains guest memory. Position/endian stay unchanged.
  * RU: Читать полные диапазоны ByteArray с абсолютного нуля; декодер
@@ -182,26 +199,25 @@ FVM_Result upload(FVM_Object &handle, fvm_detail::vector<FVM_Value> &values,
     {
         return context3d_result(context, FVM_NOT_FOUND);
     }
-    const ByteArray *vertex = local_byte_array(context, values[0]);
-    const ByteArray *fragment = local_byte_array(context, values[1]);
+    const ByteArray *vertex = byte_array(context, values[0]);
+    const ByteArray *fragment = byte_array(context, values[1]);
     if (!vertex || !fragment)
     {
         return raise_error(context, NativeTypeError, "Program3D upload requires ByteArray", 1034);
     }
-    const size_t vsize = vertex->read_end < vertex->data.size() ? vertex->read_end : vertex->data.size();
-    const size_t fsize = fragment->read_end < fragment->data.size() ? fragment->read_end : fragment->data.size();
-    if (!vsize || !fsize || vsize > FVM_GRAPHICS_AGAL_MAX_SHADER_BYTES ||
-        fsize > FVM_GRAPHICS_AGAL_MAX_SHADER_BYTES)
+    Bytes vertex_code, fragment_code;
+    const size_t limit = byte_array_limit(context);
+    FVM_Result result = snapshot_program(work, *vertex, limit, vertex_code);
+    if (result == FVM_OK)
     {
-        return context3d_result(context, FVM_INVALID_ARGUMENT);
+        result = snapshot_program(work, *fragment, limit - vertex_code.capacity(), fragment_code);
     }
-    FVM_Result result = charge_byte_array(work, vsize + fsize);
     if (result != FVM_OK)
     {
-        return result;
+        return context3d_result(context, result);
     }
     return context3d_result(context, fvm_graphics_program_upload(program->lease->device,
-        program->handle, &vertex->data[0], vsize, &fragment->data[0], fsize));
+        program->handle, vertex_code.begin(), vertex_code.size(), fragment_code.begin(), fragment_code.size()));
 }
 }
 

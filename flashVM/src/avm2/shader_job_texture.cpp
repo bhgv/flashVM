@@ -5,6 +5,7 @@
 #include "shader_job_texture.hpp"
 #include "flashvm/pbj_rgba.h"
 #include "activation.hpp"
+#include "byte_array_shared.hpp"
 #include "bitmap.hpp"
 #include "core_members.hpp"
 #include "instance.hpp"
@@ -52,10 +53,10 @@ bool cell(double value, float &out)
 
 /* EN: Snapshot one raw LE binary32 word; source cursor is irrelevant.
  * RU: Снять одно сырое LE-слово binary32, позиция источника не важна. */
-bool byte_cell(const ByteArray &bytes, size_t index, float &out)
+bool byte_cell(const Bytes &bytes, size_t index, float &out)
 {
     const unsigned long word = static_cast<unsigned long>(
-        read_byte_word(bytes.data.begin() + index * 4U, 4U, true));
+        read_byte_word(bytes.begin() + index * 4U, 4U, true));
     double value = 0;
     return fvm_pbj_binary32_number(word, &value) == FVM_OK && cell(value, out);
 }
@@ -112,7 +113,7 @@ FVM_Result capture_shader_texture(FVM_Object &data, const FVM_PbjParameterInfo &
     {
         return FVM_INVALID_ARGUMENT;
     }
-    ByteArray *bytes = override_bitmap ? 0 : local_byte_array(context, source);
+    const ByteArray *bytes = override_bitmap ? 0 : byte_array(context, source);
     VectorValue *vector = override_bitmap ? 0 : vector_value(context, source);
     const FVM_BitmapState *bitmap = override_bitmap ? override_bitmap :
         bitmap_value_type(context, source) == BitmapDataType ? fvm_bitmap_pixels(source.object) : 0;
@@ -149,9 +150,18 @@ FVM_Result capture_shader_texture(FVM_Object &data, const FVM_PbjParameterInfo &
         return FVM_OUT_OF_MEMORY;
     }
     const size_t count = pixels * param.texture_channels;
-    if ((bytes && bytes->data.size() / 4U < count) ||
-        (vector && vector->elements.size() < count) ||
+    if ((vector && vector->elements.size() < count) ||
         (bitmap && (pixels > static_cast<size_t>(-1) / 4U || bitmap->pixels.size() != pixels * 4U)))
+    {
+        return short_source(context);
+    }
+    bool short_bytes = false;
+    if (bytes)
+    {
+        ByteArrayReadAccess access(*bytes);
+        short_bytes = access.data().size() / 4U < count;
+    }
+    if (short_bytes)
     {
         return short_source(context);
     }
@@ -188,6 +198,33 @@ FVM_Result capture_shader_texture(FVM_Object &data, const FVM_PbjParameterInfo &
             }
         }
     }
+    else if (bytes)
+    {
+        {
+            ByteArrayReadAccess access(*bytes);
+            const Bytes &raw = access.data();
+            short_bytes = raw.size() / 4U < count;
+            if (!short_bytes)
+            {
+                for (size_t i = 0; i < count; ++i)
+                {
+                    status = work.step();
+                    if (status != FVM_OK)
+                    {
+                        return status;
+                    }
+                    if (!byte_cell(raw, i, cells[i]))
+                    {
+                        return FVM_INVALID_ARGUMENT;
+                    }
+                }
+            }
+        }
+        if (short_bytes)
+        {
+            return short_source(context);
+        }
+    }
     else
     {
         for (size_t i = 0; i < count; ++i)
@@ -197,16 +234,7 @@ FVM_Result capture_shader_texture(FVM_Object &data, const FVM_PbjParameterInfo &
             {
                 return status;
             }
-            float &out = cells[i];
-            if (bytes)
-            {
-                if (!byte_cell(*bytes, i, out))
-                {
-                    return FVM_INVALID_ARGUMENT;
-                }
-            }
-            else if (vector->elements[i].type != FVM_VALUE_NUMBER ||
-                     !cell(vector->elements[i].number, out))
+            if (vector->elements[i].type != FVM_VALUE_NUMBER || !cell(vector->elements[i].number, cells[i]))
             {
                 return FVM_INVALID_ARGUMENT;
             }

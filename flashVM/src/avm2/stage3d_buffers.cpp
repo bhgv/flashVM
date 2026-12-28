@@ -5,6 +5,7 @@
 #include "stage3d_private.hpp"
 #include "abc_ids.h"
 #include "byte_array.hpp"
+#include "byte_array_shared.hpp"
 #include "core_members.hpp"
 #include "host_bindings.hpp"
 #include "loader_state.hpp"
@@ -213,24 +214,24 @@ FVM_Result upload_vector(FVM_Context *context, GeometryBuffer &buffer, const FVM
 FVM_Result upload_bytes(FVM_Context *context, GeometryBuffer &buffer, const FVM_Value &source,
     const FVM_GraphicsBufferInfo &info, size_t offset, size_t start, size_t count, FVM_ExecutionWorkScope &work)
 {
-    const ByteArray *bytes = local_byte_array(context, source);
+    const ByteArray *bytes = byte_array(context, source);
     if (!bytes)
     {
         return raise_error(context, NativeTypeError, "Geometry upload requires ByteArray", 1034);
     }
-    const size_t end = bytes->read_end < bytes->data.size() ? bytes->read_end : bytes->data.size();
     const size_t size = count * info.stride;
-    if (offset > end || size > end - offset)
+    Bytes snapshot;
+    const FVM_Result result = snapshot_visible_byte_range(*bytes, work, offset, size, byte_array_limit(context), snapshot);
+    if (result == FVM_INVALID_ARGUMENT)
     {
         return range_error(context);
     }
-    const FVM_Result result = charge_byte_array(work, size);
     if (result != FVM_OK)
     {
         return result;
     }
     return context3d_result(context, fvm_graphics_buffer_upload_elements(buffer.lease->device,
-        buffer.handle, start, count, size ? &bytes->data[offset] : 0, size));
+        buffer.handle, start, count, size ? snapshot.begin() : 0, size));
 }
 
 

@@ -13,6 +13,7 @@
 
 | Дата | Изменение | Основание и проверка |
 | --- | --- | --- |
+| 2026-12-28 | [Нативные потребители ByteArray](../flashVM/doc/AVM2_BYTE_ARRAY_NATIVE_CONSUMERS.ru.md) — лимит ByteArray вызывающего и учёт работы при снимках, общий лимит пары AGAL, ёмкость арены и живой минимум domainMemory при записи. | Ошибка диапазона или лимита; общий заимствованный буфер не удерживается между нативными/отложенными вызовами. |
 | 2026-12-28 | [Кодеки общей ByteArray](../flashVM/doc/AVM2_BYTE_ARRAY_SHARED_CODECS.ru.md): ёмкость снимка + результата сжатия ≤ заданного лимита ByteArray; остаточный лимит LZMA, прежняя память арены и рабочая память zlib отдельно. [Публикация](../flashVM/src/avm2/byte_array_shared_snapshot.cpp) | OUT_OF_MEMORY при превышении лимита; IllegalOperationError при отличии байтов; RangeError при нарушении минимума domainMemory; без замены при ошибке. [Тест](../flashVM/tests/avm2_shared_byte_array_codecs.cpp). |
 | 2026-12-28 | [Общая ByteArray](../flashVM/doc/AVM2_BYTE_ARRAY_SHAREABLE.ru.md): 64 стабильных слота на группу; суммарная ёмкость ≤ лимита ByteArray группы. | OUT_OF_MEMORY при превышении лимита; общая domainMemory ≥1024; слоты не переиспользуются до удаления арены. [Тест](../flashVM/tests/avm2_shared_byte_array.cpp). |
 | 2026-12-28 | [SWF18–20](../flashVM/doc/SWF20_SUBSET.ru.md): прежние проверенные теги и ABC 46.16, требуется AS3, FP11.5–11.7. | SWF21+, AVM1 в новых контейнерах, неизвестные теги и новые ABC отклоняются с сохранением корня. |

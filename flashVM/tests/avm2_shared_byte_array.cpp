@@ -28,7 +28,7 @@ using avm2_test::Bytes;
 enum Slot
 {
     Lookup=1, Current, Create, Start, Stop, State, Set, Get, ShareRead, ShareWrite,
-    Cas, CasLength, Length, Position, SetPosition, MakeChannel, Send, Receive, Increment, LoadWord, WriteInt, ReadInt, WriteBytes, ReadBytes, IndexGet, IndexSet, End
+    Cas, CasLength, Length, Position, SetPosition, MakeChannel, Send, Receive, Increment, LoadWord, WriteInt, ReadInt, WriteBytes, ReadBytes, IndexGet, IndexSet, Construct0, LoadBytes, Content, End
 };
 
 
@@ -40,7 +40,7 @@ Bytes film(unsigned char version, bool child)
         "terminate","state","setSharedProperty","getSharedProperty","flash.system::Worker",
         "shareable","atomicCompareAndSwapIntAt","atomicCompareAndSwapLength","length","position",
         "createMessageChannel","send","receive","bytes","channel","done",
-        "writeInt","readInt","writeBytes","readBytes","0"};
+        "writeInt","readInt","writeBytes","readBytes","0","loadBytes","content"};
     const unsigned int n=sizeof(names)/sizeof(*names);
     const unsigned char prefix[]={16,0,46,0,0,0,0};
     Bytes abc(prefix,prefix+sizeof(prefix));
@@ -64,7 +64,7 @@ Bytes film(unsigned char version, bool child)
         abc.insert(abc.end(),q,q+sizeof(q));
     }
     abc.push_back(End);
-    const unsigned char argc[]={0,1,1,2,1,1,1,3,2,1,2,4,3,1,1,2,2,2,1,2,1,2,1,2,2,1,2};
+    const unsigned char argc[]={0,1,1,2,1,1,1,3,2,1,2,4,3,1,1,2,2,2,1,2,1,2,1,2,2,1,2,1,2,1};
     for (unsigned int i=0;i<End;++i)
     {
         abc.push_back(argc[i]);
@@ -127,12 +127,15 @@ Bytes film(unsigned char version, bool child)
     const unsigned char read_bytes[]={0xd1,0xd2,0x46,25,1,0x48};
     const unsigned char index_get[]={0xd1,0x66,26,0x48};
     const unsigned char index_set[]={0xd1,0xd2,0x61,26,0x47};
+    const unsigned char construct0[]={0xd1,0x42,0,0x48};
+    const unsigned char load_bytes[]={0xd1,0xd2,0x46,27,1,0x48};
+    const unsigned char content[]={0xd1,0x66,28,0x48};
     const unsigned char *codes[]={0,lookup,current,create,start,stop,state,set,get,shared,share,
-        cas,cas_length,length,pos,setpos,channel,send,receive,increment,load,write_int,read_int,write_bytes,read_bytes,index_get,index_set};
+        cas,cas_length,length,pos,setpos,channel,send,receive,increment,load,write_int,read_int,write_bytes,read_bytes,index_get,index_set,construct0,load_bytes,content};
     const size_t sizes[]={0,sizeof(lookup),sizeof(current),sizeof(create),sizeof(start),sizeof(stop),sizeof(state),
         sizeof(set),sizeof(get),sizeof(shared),sizeof(share),sizeof(cas),sizeof(cas_length),sizeof(length),
         sizeof(pos),sizeof(setpos),sizeof(channel),sizeof(send),sizeof(receive),sizeof(increment),sizeof(load),sizeof(write_int),sizeof(read_int),sizeof(write_bytes),
-        sizeof(read_bytes),sizeof(index_get),sizeof(index_set)};
+        sizeof(read_bytes),sizeof(index_get),sizeof(index_set),sizeof(construct0),sizeof(load_bytes),sizeof(content)};
     for (unsigned int i=1;i<End;++i)
     {
         avm2_test::body(abc,i,6,i==Increment?4:argc[i]+1,1,1,codes[i],sizes[i]);
@@ -260,6 +263,9 @@ bool run(FVM_Context *c,FVM_ExecutionMode mode)
     FVM_Value application;
     CHECK(memory_domain && application_domain(*memory_domain,application)==FVM_OK &&
         set_domain_memory(*application.object,shared)==FVM_OK);
+    args[0]=byte;
+    fvm_value_boolean(args+1,true);
+    CHECK(call(root,ShareWrite,2,args,out)==FVM_OK && byte_array(c,byte)->shared());
     FVM_Value workers[2],channels[2];
     for (size_t i=0;i<2;++i)
     {
@@ -268,6 +274,11 @@ bool run(FVM_Context *c,FVM_ExecutionMode mode)
         args[0]=workers[i];args[1]=primordial;
         CHECK(call(root,MakeChannel,2,args,channels[i])==FVM_OK);
         CHECK(set(root,workers[i],"bytes",shared) && set(root,workers[i],"channel",channels[i]));
+    }
+    // Worker creation owns its decoded image: corrupt the shared source before start.
+    {
+        ByteArrayWriteAccess access(*byte_array(c,byte));
+        access.data()[0]=0;
     }
     for (size_t i=0;i<2;++i)
     {
@@ -331,8 +342,31 @@ bool run(FVM_Context *c,FVM_ExecutionMode mode)
     CHECK(local_byte_array(c,copy)==byte_array(c,copy) && !local_byte_array(c,received));
     args[0]=copy;fvm_value_boolean(args+1,true);
     CHECK(fault(c,call(root,ShareWrite,2,args,out)));
+    // Loader.loadBytes must own the admitted SWF before the source is modified.
+    FVM_Value loader,load_image;
+    CHECK(new_byte_array(c,3,load_image)==FVM_OK);
+    FVM_ObjectRootScope image_root(c,load_image.object);
+    byte_array(c,load_image)->data.assign(&parent[0],&parent[0]+parent.size());
+    args[0]=load_image;fvm_value_boolean(args+1,true);
+    CHECK(call(root,ShareWrite,2,args,out)==FVM_OK);
+    fvm_value_string(args,"flash.display::Loader");
+    CHECK(call(root,Lookup,1,args,klass)==FVM_OK && call(root,Construct0,1,&klass,loader)==FVM_OK);
+    FVM_ObjectRootScope loader_root(c,loader.object);
+    args[0]=loader;args[1]=load_image;
+    CHECK(call(root,LoadBytes,2,args,out)==FVM_OK);
+    {
+        ByteArrayWriteAccess access(*byte_array(c,load_image));
+        access.data()[0]=0;
+    }
+    for (size_t i=0;i<8;++i)
+    {
+        CHECK(fvm_movieclip_advance(c,root,1)==FVM_OK);
+    }
+    CHECK(call(root,Content,1,&loader,out)==FVM_OK && out.type==FVM_VALUE_OBJECT && out.object);
+    CHECK(byte_array(c,load_image)->shared());
+    fvm_value_boolean(args+1,true);
     // Published stable IDs are not recycled even when the facade is collected.
-    for (size_t i=1;i<SharedByteLimit;++i)
+    for (size_t i=3;i<SharedByteLimit;++i)
     {
         CHECK(new_byte_array(c,3,args[0])==FVM_OK && call(root,ShareWrite,2,args,out)==FVM_OK);
     }

@@ -3,6 +3,7 @@
  * RU: Проверить ATF с альфой FP11.4 собственными ABC-замыканиями смешанных доменов.
  */
 #include "avm2_fixture.hpp"
+#include "avm2_shared_native_fixture.hpp"
 #include "../src/avm2/abc_ids.h"
 #include "../src/avm2/bound_method.hpp"
 #include "../src/avm2/byte_array.hpp"
@@ -310,6 +311,9 @@ bool transfer(FVM_Object *modern, FVM_Object *old, FVM_Object *owner, bool cube)
         pixels(*lease,token,faces,true));
     bytes->data.assign(valid.begin(),valid.end());
     CHECK(bytes->position == 1 && bytes->little);
+    // An admitted read-only local input can still be shared after previous uploads.
+    CHECK(avm2_test::share_native_fixture(*bytes,byte_array_limit(context)));
+    CHECK(call(modern,Upload,3,args,out) == FVM_OK && pixels(*lease,token,faces,true));
     // New zero-filled texture for actual async publication. / Новая текстура для async.
     args[0] = fvm_movieclip_storage::object(owner);
     fvm_value_string(&args[1],"compressedAlpha");
@@ -324,7 +328,10 @@ bool transfer(FVM_Object *modern, FVM_Object *old, FVM_Object *owner, bool cube)
     fvm_value_boolean(&args[2],true);
     CHECK(call(modern,Upload,3,args,out) == FVM_OK && stage3d_atf_pending(*lease,token) &&
         pixels(*lease,token,faces,false) && notice.ready == 0);
-    bytes->data.assign(wrong.begin(),wrong.end());
+    {
+        ByteArrayWriteAccess access(*bytes);
+        access.data()[2]=0; // Corrupt the captured ATF after enqueue.
+    }
     CHECK(fvm_gc_collect(context,0) == FVM_OK && drain(context,notice));
     CHECK(bytes->position == 1 && bytes->little && pixels(*lease,token,faces,true));
     CHECK(fvm_avm1_set_trace_rooted(context,0,0,0) == FVM_OK);

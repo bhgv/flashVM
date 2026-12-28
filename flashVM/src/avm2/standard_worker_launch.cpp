@@ -3,6 +3,7 @@
  * RU: Запуск изолированного SWF worker, кооперативное исполнение без кучи владельца.
  */
 #include "standard_worker_state.hpp"
+#include "byte_array_shared.hpp"
 #include "caller_api_level.hpp"
 #include "library_values.hpp"
 #include "host_bindings.hpp"
@@ -117,7 +118,7 @@ static FVM_Result run_standard_worker(FVM_Context *context, const FVM_Value *, F
 FVM_Result standard_worker_create(Script &script, StandardWorkers &session, const FVM_Value &image, FVM_Value &out)
 {
     FVM_Context *context = script.context;
-    ByteArray *bytes = local_byte_array(context, image);
+    const ByteArray *bytes = byte_array(context, image);
     if (!bytes)
     {
         return raise_error(context, NativeTypeError, "Worker SWF must be a ByteArray", 1034);
@@ -137,7 +138,8 @@ FVM_Result standard_worker_create(Script &script, StandardWorkers &session, cons
             return FVM_OK;
         }
     }
-    FVM_Result status = charge_byte_array(script, bytes->data.size());
+    Bytes input;
+    FVM_Result status = snapshot_byte_array(*bytes, script.work, session.group->limit, input);
     if (status != FVM_OK)
     {
         return status;
@@ -147,7 +149,7 @@ FVM_Result standard_worker_create(Script &script, StandardWorkers &session, cons
     FVM_AVM2Movie plan;
     plan.api_profile = caller_api_level(context);
     Bytes decoded;
-    status = fvm_swf_decode(bytes->data.begin(), bytes->data.size(), session.group->limit, decoded, &info, &plan);
+    status = fvm_swf_decode(input.begin(), input.size(), session.group->limit, decoded, &info, &plan);
     if (status == FVM_OUT_OF_MEMORY)
     {
         return status;

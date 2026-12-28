@@ -13,6 +13,7 @@
 #include "loader_state.hpp"
 #include "activation.hpp"
 #include "byte_array.hpp"
+#include "byte_array_shared.hpp"
 #include "host_bindings.hpp"
 #include "../core/object_root_scope.hpp"
 #include <new>
@@ -173,30 +174,35 @@ FVM_Result load_url(Script &script, FVM_Object *info, const FVM_Value &url, FVM_
  * RU: Поставить в очередь снимок всего ByteArray с учётом бюджета работы. */
 FVM_Result enqueue_bytes(Script &script, FVM_Object *info, const FVM_Value &input, FVM_Object *target)
 {
-    const ByteArray *bytes = local_byte_array(script.context, input);
-    if (!bytes || bytes->data.empty())
+    const ByteArray *bytes = byte_array(script.context, input);
+    if (!bytes)
     {
         return raise_error(script.context, NativeArgumentError, "Loader.loadBytes requires a nonempty ByteArray", 0);
     }
-    FVM_Result result = check_loader_bytes_policy(script.context, bytes->data.begin(), bytes->data.size());
+    const unsigned int encoding = bytes->encoding;
+    Bytes detached;
+    FVM_Result result = snapshot_byte_array(*bytes, script.work, byte_array_limit(script), detached);
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    if (detached.empty())
+    {
+        return raise_error(script.context, NativeArgumentError, "Loader.loadBytes requires a nonempty ByteArray", 0);
+    }
+    result = check_loader_bytes_policy(script.context, detached.begin(), detached.size());
     if (result != FVM_OK)
     {
         return result;
     }
     FVM_Value snapshot;
-    result = new_byte_array(script.context, bytes->encoding, snapshot);
+    result = new_byte_array(script.context, encoding, snapshot);
     if (result != FVM_OK)
     {
         return result;
     }
     FVM_ObjectRootScope retained(script.context, snapshot.object);
-    Bytes &data = byte_array(script.context, snapshot)->data;
-    result = resize_byte_array(script, data, bytes->data.size());
-    if (result != FVM_OK)
-    {
-        return result;
-    }
-    std::memcpy(data.begin(), bytes->data.begin(), data.size());
+    local_byte_array(script.context, snapshot)->data.swap(detached);
     return enqueue_load(script, info, snapshot, target);
 }
 

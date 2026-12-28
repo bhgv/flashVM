@@ -50,6 +50,7 @@
   - [fvm_avm1_microphone_enhanced_init](FVM_AVM1_MICROPHONE_ENHANCED_INIT.md) · [fvm_avm1_microphone_enhanced_adapter](FVM_AVM1_MICROPHONE_ENHANCED_ADAPTER.md) · [fvm_avm1_microphone_enhanced_read](FVM_AVM1_MICROPHONE_ENHANCED_READ.md) · [fvm_avm1_microphone_enhanced_request](FVM_AVM1_MICROPHONE_ENHANCED_REQUEST.md) · [fvm_avm1_microphone_enhanced_take](FVM_AVM1_MICROPHONE_ENHANCED_TAKE.md) · [fvm_avm1_microphone_enhanced_complete](FVM_AVM1_MICROPHONE_ENHANCED_COMPLETE.md) · [fvm_avm1_microphone_enhanced_report_voice](FVM_AVM1_MICROPHONE_ENHANCED_REPORT_VOICE.md).
 
 - SWF18–20 container / Контейнер: [EN](SWF20_SUBSET.md) / [RU](SWF20_SUBSET.ru.md).
+- Native ByteArray consumers: [EN](AVM2_BYTE_ARRAY_NATIVE_CONSUMERS.md) / [RU](AVM2_BYTE_ARRAY_NATIVE_CONSUMERS.ru.md).
 - Shared ByteArray codecs: [EN](AVM2_BYTE_ARRAY_SHARED_CODECS.md) / [RU](AVM2_BYTE_ARRAY_SHARED_CODECS.ru.md).
 - ByteArray.shareable: [EN](AVM2_BYTE_ARRAY_SHAREABLE.md) / [RU](AVM2_BYTE_ARRAY_SHAREABLE.ru.md).
 - ByteArray CAS: [EN](AVM2_BYTE_ARRAY_ATOMIC.md) / [RU](AVM2_BYTE_ARRAY_ATOMIC.ru.md).

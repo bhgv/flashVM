@@ -5,6 +5,7 @@
 #include "activation.hpp"
 #include "abc_ids.h"
 #include "byte_array.hpp"
+#include "byte_array_shared.hpp"
 #include "byte_array_ids.h"
 #include "core_members.hpp"
 #include "domain_resource.hpp"
@@ -73,7 +74,7 @@ FVM_Result ServiceOperation::call_sound_extract(const FVM_Value &receiver, size_
     {
         return result;
     }
-    ByteArray *bytes = local_byte_array(context, target);
+    ByteArray *bytes = byte_array(context, target);
     if (!bytes)
     {
         return raise_error(context, NativeTypeError, "Sound.extract target is null", FVM_AVM2_DISPLAY_NULL_ARGUMENT);
@@ -135,27 +136,35 @@ FVM_Result ServiceOperation::call_sound_extract(const FVM_Value &receiver, size_
         const size_t size = pairs * FVM_SOUND_EXTRACT_FRAME_BYTES;
         const size_t end = bytes->position + size;
         result = charge_byte_array(script, size);
-        if (result == FVM_OK && end > bytes->data.size())
-        {
-            result = resize_byte_array(script, *bytes, end);
-        }
         if (result != FVM_OK)
         {
             return result;
         }
+        {
+            ByteArrayWriteAccess access(*bytes);
+            Bytes &data = access.data();
+            if (end > data.size())
+            {
+                result = access.resize(script, end);
+                if (result != FVM_OK)
+                {
+                    return result;
+                }
+            }
 
-        /* EN: With validated geometry, exact capacity and no script/GC callback,
-         * the second call cannot fail. Grow without shrinking an existing suffix.
-         * RU: При проверенной геометрии, точной ёмкости и без callback/GC второй
-         * вызов не может завершиться ошибкой. Увеличить буфер без удаления хвоста. */
-        size_t written = 0;
-        result = fvm_sound_pcm_extract(source.pcm, source.pcm_frames, source.pcm_rate,
-            source.pcm_channels, start, pairs, bytes->little, bytes->data.begin() + bytes->position, size, &written);
-        if (result != FVM_OK)
-        {
-            return result;
+            /* EN: Geometry validated by the first native call, exact capacity and
+             * no guest callback. Protect conversion and cursor in the same scope.
+             * RU: Геометрия проверена первым нативным вызовом, ёмкость точна и
+             * нет гостевого callback. Преобразование и курсор в одной области. */
+            size_t written = 0;
+            result = fvm_sound_pcm_extract(source.pcm, source.pcm_frames, source.pcm_rate,
+                source.pcm_channels, start, pairs, bytes->little, data.begin() + bytes->position, size, &written);
+            if (result != FVM_OK)
+            {
+                return result;
+            }
+            bytes->position = end;
         }
-        bytes->position = end;
     }
     sound.indexed[LibrarySixth] = number(static_cast<double>(start + pairs));
     out = number(static_cast<double>(pairs));

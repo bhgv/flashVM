@@ -4,6 +4,10 @@
 
 [English](SWF13_3D_PROGRESS.md) · [Роадмап R01–R55](SWF13_3D_ROADMAP.ru.md)
 
+## 0.2769 — R23 · Нативные потребители общей ByteArray
+
+[Нативные потребители ByteArray](AVM2_BYTE_ARRAY_NATIVE_CONSUMERS.ru.md) · Снимки образов Loader/Worker, диапазонов Stage3D, AGAL и ATF; защищённый доступ Pixel Bender, результата ShaderJob и аудио. Публичные локальные входы больше не закрепляются навсегда. Нативные регрессии гостевых Loader/Worker, аудио, ATF, отложенного изменения и прежних служб ByteArray: headless, интерпретатор/JIT; GPU и историческая приёмка открыты.
+
 ## 0.2768 — R23 · Кодеки общей ByteArray
 
 [Контракт](AVM2_BYTE_ARRAY_SHARED_CODECS.ru.md) · [Регрессия](../tests/avm2_shared_byte_array_codecs.cpp). Общие UTF, multibyte, текст, AMF0/3 и zlib/raw DEFLATE/LZMA; снимки чтения, подготовка записи, условная замена с проверкой конфликта/минимума/лимита и реентерабельной привязки. Собственные гостевые SWF18 в интерпретаторе и нативном JIT. Сырые потребители, историческое поведение и физическая приёмка открыты.

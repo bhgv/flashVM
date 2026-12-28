@@ -13,6 +13,7 @@ chunk and viewport sizes.
 
 | Date | Change | Basis and verification |
 | --- | --- | --- |
+| 2026-12-28 | [Native ByteArray consumers](../flashVM/doc/AVM2_BYTE_ARRAY_NATIVE_CONSUMERS.md) — caller ByteArray cap and work charge on input snapshots; combined cap for AGAL pair; shared backing capacity and live domainMemory floor on output. | Reject invalid or over-budget ranges; no borrowed shared storage across native/async calls. |
 | 2026-12-28 | [Shared ByteArray codecs](../flashVM/doc/AVM2_BYTE_ARRAY_SHARED_CODECS.md): detached compression input + result capacity ≤ configured ByteArray limit; LZMA remaining scratch budget, existing arena backing and zlib workspace separate. [Publication](../flashVM/src/avm2/byte_array_shared_snapshot.cpp) | OUT_OF_MEMORY at capacity; IllegalOperationError on byte mismatch; RangeError below live domainMemory minimum; no replacement on error. [Test](../flashVM/tests/avm2_shared_byte_array_codecs.cpp). |
 | 2026-12-28 | [Shared ByteArray](../flashVM/doc/AVM2_BYTE_ARRAY_SHAREABLE.md): 64 stable slots per group; total retained capacities ≤ ByteArray limit of group. | OUT_OF_MEMORY at admission; shared domainMemory ≥1024; no reuse until arena destruction. [Test](../flashVM/tests/avm2_shared_byte_array.cpp). |
 | 2026-12-28 | [SWF18–20](../flashVM/doc/SWF20_SUBSET.md): existing verified tags and ABC 46.16, AS3 required, FP11.5–11.7. | SWF21+, AVM1 in newer containers, unknown tags and new ABC rejected, prior root retained. |

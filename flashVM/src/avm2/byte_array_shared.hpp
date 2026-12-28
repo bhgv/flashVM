@@ -129,6 +129,14 @@ class ByteArrayWriteAccess : public ByteArrayReadAccess
     /* EN: Resize while locked, preserve shared subscriber floor; native limits.
      * RU: Изменить размер под lock, сохранить минимум подписок и лимиты. */
     FVM_Result resize(Script &script, size_t size);
+    FVM_Result resize(FVM_Context *context, FVM_ExecutionWorkScope &work, size_t size);
+
+
+    /* EN: Publish complete detached storage, accounting for retained capacities
+     * and domain subscribers. On success replacement receives the old storage.
+     * RU: Опубликовать готовое отдельное хранилище с учётом ёмкости и подписок.
+     * При успехе replacement получает прежнее хранилище. */
+    FVM_Result replace(FVM_Context *context, Bytes &replacement);
 
     /* EN: Swap detached output into shared storage if the snapshot still matches;
      * enforce the arena capacity and subscriber minimum. FVM_NOT_FOUND on conflict.
@@ -150,6 +158,14 @@ FVM_Result snapshot_byte_range(const ByteArrayReadAccess &access, FVM_ExecutionW
  * RU: Скопировать видимый префикс (включая пустой буфер), независимо от position. */
 FVM_Result snapshot_byte_array(const ByteArray &bytes, FVM_ExecutionWorkScope &work,
     size_t limit, Bytes &out);
+
+
+/* EN: Capture an absolute range within the visible prefix, checking bounds and
+ * the caller's cap within the same native access scope.
+ * RU: Снять абсолютный диапазон видимого префикса, проверить границы и
+ * лимит вызывающего в той же нативной области доступа. */
+FVM_Result snapshot_visible_byte_range(const ByteArray &bytes, FVM_ExecutionWorkScope &work,
+    size_t offset, size_t size, size_t limit, Bytes &out);
 
 
 /* EN: Conditionally replace shared bytes with transformed output; on conflict

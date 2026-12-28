@@ -6,9 +6,11 @@
 #include "abc_ids.h"
 #include "caller_api_level.hpp"
 #include "byte_array.hpp"
+#include "byte_array_shared.hpp"
 #include "host_bindings.hpp"
 #include "../core/runtime.hpp"
 #include "flashvm/graphics_atf.h"
+#include <algorithm>
 
 namespace fvm_avm2
 {
@@ -25,15 +27,47 @@ FVM_Result stage3d_upload_atf(FVM_Object &wrapper, FVM_Object &owner,
     {
         return context3d_result(context, FVM_INVALID_ARGUMENT);
     }
-    const ByteArray *bytes = local_byte_array(context, source);
+    const ByteArray *bytes = byte_array(context, source);
     if (!bytes)
     {
         return raise_error(context, NativeTypeError, "ATF upload requires ByteArray", 1034);
     }
-    const size_t end = bytes->read_end < bytes->data.size() ? bytes->read_end : bytes->data.size();
-    if (offset >= end)
+    const size_t cap = byte_array_limit(context);
+    Bytes snapshot;
+    FVM_GraphicsAtfInfo info;
+    info.struct_size = sizeof(info);
+    FVM_Result captured = FVM_OK;
+    bool bad_offset;
+    {
+        ByteArrayReadAccess access(*bytes);
+        const Bytes &data = access.data();
+        const size_t end = std::min(bytes->read_end, data.size());
+        bad_offset = offset >= end;
+        if (!bad_offset)
+        {
+            // EN: Guest profile admits only unversioned ATF.
+            // RU: Гостевой профиль допускает только старую разметку ATF.
+            if (end - offset > 6U && data[offset + 6U] == FVM_GRAPHICS_ATF_VERSION_MARKER)
+            {
+                captured = FVM_UNSUPPORTED;
+            }
+            else
+            {
+                captured = fvm_graphics_atf_probe(data.begin() + offset, end - offset, &info);
+                if (captured == FVM_OK)
+                {
+                    captured = snapshot_byte_range(access, work, offset, info.encoded_bytes, cap, snapshot);
+                }
+            }
+        }
+    }
+    if (bad_offset)
     {
         return raise_error(context, NativeRangeError, "ATF offset is invalid", 0);
+    }
+    if (captured != FVM_OK)
+    {
+        return context3d_result(context, captured);
     }
     FVM_GraphicsTextureEncoding encoding;
     FVM_Result result = fvm_graphics_texture_encoding(device, texture, &encoding);
@@ -47,21 +81,6 @@ FVM_Result stage3d_upload_atf(FVM_Object &wrapper, FVM_Object &owner,
     {
         return context3d_result(context, FVM_INVALID_ARGUMENT);
     }
-    /* EN: Native importer accepts later framing; guest admission through FP11.4
-     * stays restricted to unversioned ATF. No byte-array mutation.
-     * RU: Нативный импорт допускает позднюю разметку; гостевой допуск до
-     * FP11.4 ограничен старым ATF. Без изменения ByteArray. */
-    if (end - offset > 6U && bytes->data[offset + 6U] == FVM_GRAPHICS_ATF_VERSION_MARKER)
-    {
-        return context3d_result(context, FVM_UNSUPPORTED);
-    }
-    FVM_GraphicsAtfInfo info;
-    info.struct_size = sizeof(info);
-    result = fvm_graphics_atf_probe(&bytes->data[offset], end - offset, &info);
-    if (result != FVM_OK)
-    {
-        return context3d_result(context, result);
-    }
     if (info.format != (alpha ? FVM_GRAPHICS_ATF_RAW_DXT5 : FVM_GRAPHICS_ATF_RAW_DXT1))
     {
         return context3d_result(context, FVM_UNSUPPORTED);
@@ -74,7 +93,6 @@ FVM_Result stage3d_upload_atf(FVM_Object &wrapper, FVM_Object &owner,
     {
         return context3d_result(context, FVM_INVALID_ARGUMENT);
     }
-    const size_t cap = byte_array_limit(context);
     if (layout.bytes > cap)
     {
         return FVM_OUT_OF_MEMORY;
@@ -83,11 +101,7 @@ FVM_Result stage3d_upload_atf(FVM_Object &wrapper, FVM_Object &owner,
      * decode. No position/endian mutation and no callback into guest code.
      * RU: Учесть вход, разворачивание и полную копию до decode. position
      * и endian неизменны, callback гостя нет. */
-    result = charge_byte_array(work, info.encoded_bytes);
-    if (result == FVM_OK)
-    {
-        result = charge_byte_array(work, layout.bytes);
-    }
+    result = charge_byte_array(work, layout.bytes);
     if (result == FVM_OK)
     {
         result = charge_byte_array(work, layout.bytes);
@@ -95,8 +109,8 @@ FVM_Result stage3d_upload_atf(FVM_Object &wrapper, FVM_Object &owner,
     if (result == FVM_OK)
     {
         result = async ? stage3d_atf_enqueue(wrapper, owner, lease, texture,
-            &bytes->data[offset], info.encoded_bytes, cap) :
-            fvm_graphics_texture_upload_atf(device, texture, &bytes->data[offset], end - offset, cap);
+            snapshot.begin(), snapshot.size(), cap) :
+            fvm_graphics_texture_upload_atf(device, texture, snapshot.begin(), snapshot.size(), cap);
     }
     return context3d_result(context, result);
 }

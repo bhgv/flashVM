@@ -4,6 +4,10 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2769 — R23 · Shared ByteArray native consumers
+
+[Native ByteArray consumers](AVM2_BYTE_ARRAY_NATIVE_CONSUMERS.md) · Loader/Worker image snapshots; Stage3D range/AGAL/ATF capture; Pixel Bender input, ShaderJob output and audio guarded access. Local public inputs are no longer permanently pinned. Native regressions cover actual guest loader/worker, audio, ATF, asynchronous mutation and prior byte-array services; headless interpreter/JIT, GPU and historical acceptance remain open.
+
 ## 0.2768 — R23 · Shared ByteArray codecs
 
 [Contract](AVM2_BYTE_ARRAY_SHARED_CODECS.md) · [Regression](../tests/avm2_shared_byte_array_codecs.cpp). Shared UTF, multibyte, text, AMF0/3 and zlib/raw DEFLATE/LZMA; detached reads, staged writes, conditional replacement with deterministic conflict/floor/cap checks and reentrant backing guard. Original SWF18 guest fixtures in interpreter and native JIT. Raw consumers, historic behavior and physical acceptance remain open.

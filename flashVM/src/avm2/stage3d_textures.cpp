@@ -7,6 +7,7 @@
 #include "stage3d_private.hpp"
 #include "abc_ids.h"
 #include "byte_array.hpp"
+#include "byte_array_shared.hpp"
 #include "core_members.hpp"
 #include "caller_api_level.hpp"
 #include "host_bindings.hpp"
@@ -197,32 +198,27 @@ FVM_Result upload_bytes(FVM_Context *context, TextureResource &texture,
     const FVM_Value &source, size_t offset, unsigned int face, unsigned int mip,
     const FVM_GraphicsTextureLevel &level, FVM_ExecutionWorkScope &work)
 {
-    const ByteArray *bytes = local_byte_array(context, source);
+    const ByteArray *bytes = byte_array(context, source);
     if (!bytes)
     {
         return raise_error(context, NativeTypeError, "Texture upload requires ByteArray", 1034);
     }
-    const size_t end = bytes->read_end < bytes->data.size() ? bytes->read_end : bytes->data.size();
-    if (offset > end || level.bytes > end - offset)
+    Bytes rgba;
+    const FVM_Result result = snapshot_visible_byte_range(*bytes, work, offset, level.bytes,
+        byte_array_limit(context), rgba);
+    if (result == FVM_INVALID_ARGUMENT)
     {
         return range_error(context);
     }
-    if (level.bytes > byte_array_limit(context))
-    {
-        return FVM_OUT_OF_MEMORY;
-    }
-    const FVM_Result result = charge_byte_array(work, level.bytes);
     if (result != FVM_OK)
     {
         return result;
     }
-    Bytes rgba(level.bytes);
-    for (size_t i = 0; i < level.bytes; i += 4)
+    for (size_t i = 0; i < rgba.size(); i += 4)
     {
-        rgba[i] = bytes->data[offset + i + 2];
-        rgba[i + 1] = bytes->data[offset + i + 1];
-        rgba[i + 2] = bytes->data[offset + i];
-        rgba[i + 3] = bytes->data[offset + i + 3];
+        const unsigned char blue = rgba[i];
+        rgba[i] = rgba[i + 2];
+        rgba[i + 2] = blue;
     }
     return context3d_result(context, fvm_graphics_texture_upload(texture.lease->device,
         texture.handle, face, mip, &rgba[0], level.bytes));

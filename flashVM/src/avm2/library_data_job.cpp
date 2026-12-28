@@ -19,11 +19,11 @@ namespace
 using namespace fvm_movieclip_storage;
 
 
-/* EN: Return the ByteArray rooted by the job across provider and script calls.
- * RU: Вернуть ByteArray, удерживаемый запросом при вызовах поставщика и скрипта. */
+/* EN: Return the private ByteArray rooted by the job until retirement (binary URLLoader exposes it only at completion).
+ * RU: Вернуть закрытую ByteArray до завершения запроса (URLLoader открывает двоичный результат только при завершении). */
 ByteArray &data_buffer(FVM_Object &job)
 {
-    return *local_byte_array(job.owner, load_slot(&job, JobTarget));
+    return *byte_array(job.owner, load_slot(&job, JobTarget));
 }
 
 

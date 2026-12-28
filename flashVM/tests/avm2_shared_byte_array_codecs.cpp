@@ -3,6 +3,7 @@
  * RU: Собственные гостевые фикстуры SWF18 кодеков общей ByteArray и условной публикации.
  */
 #include "avm2_fixture.hpp"
+#include "avm2_shared_audio_fixture.hpp"
 #include "../src/avm2/abc_ids.h"
 #include "../src/avm2/activation.hpp"
 #include "../src/avm2/bound_method.hpp"
@@ -10,6 +11,8 @@
 #include "../src/avm2/domain_memory.hpp"
 #include "../src/avm2/domain_resource.hpp"
 #include "../src/avm2/library_values.hpp"
+#include "../src/avm2/loader.hpp"
+#include "../src/swf/sound_analysis.h"
 #include "../src/core/object_root_scope.hpp"
 #include "flashvm/exception.h"
 #include "flashvm/gc.h"
@@ -27,9 +30,9 @@ enum Slot
 {
     Share=1, Shared, Position, SetPosition, Length, SetLength, Encoding, WriteUTF, ReadUTF,
     WriteUTFBytes, ReadUTFBytes, ToString, WriteMulti, ReadMulti, WriteObject, ReadObject,
-    Compress, Uncompress, Deflate, Inflate, IndexSet, End
+    Compress, Uncompress, Deflate, Inflate, IndexSet, ComputeSpectrum, Construct0, Construct1, LoadSound, Extract, End
 };
-enum Operation { ReadProperty, WriteProperty, Call };
+enum Operation { ReadProperty, WriteProperty, Call, Construct };
 struct Member
 {
     const char *name; /* Guest member / Гостевой член. */
@@ -43,7 +46,8 @@ const Member Members[]={
     {"writeUTFBytes",Call,1},{"readUTFBytes",Call,1},{"toString",Call,0},
     {"writeMultiByte",Call,2},{"readMultiByte",Call,2},{"writeObject",Call,1},
     {"readObject",Call,0},{"compress",Call,1},{"uncompress",Call,1},
-    {"deflate",Call,0},{"inflate",Call,0},{"0",WriteProperty,1}
+    {"deflate",Call,0},{"inflate",Call,0},{"0",WriteProperty,1},{"computeSpectrum",Call,1},{"unused",Construct,0},{"unused",Construct,1},
+    {"load",Call,1},{"extract",Call,3}
 };
 
 
@@ -107,16 +111,27 @@ Bytes film()
         code.push_back(0xd1);
         for (unsigned int j=0;j<m.argc;++j)
         {
-            code.push_back(0xd2+j);
+            if (j<2)
+            {
+                code.push_back(0xd2+j);
+            }
+            else
+            {
+                code.push_back(0x62);
+                code.push_back(j+2);
+            }
         }
-        code.push_back(m.op==ReadProperty?0x66:m.op==WriteProperty?0x61:0x46);
-        code.push_back(i);
-        if (m.op==Call)
+        code.push_back(m.op==ReadProperty?0x66:m.op==WriteProperty?0x61:m.op==Construct?0x42:0x46);
+        if (m.op!=Construct)
+        {
+            code.push_back(i);
+        }
+        if (m.op==Call || m.op==Construct)
         {
             code.push_back(m.argc);
         }
         code.push_back(m.op==WriteProperty?0x47:0x48);
-        avm2_test::body(abc,i,4,m.argc+2,1,1,&code[0],code.size());
+        avm2_test::body(abc,i,5,m.argc+2,1,1,&code[0],code.size());
     }
     return avm2_test::movie(abc,0,false,18);
 }
@@ -131,7 +146,7 @@ FVM_Result call(FVM_Object *clip,Slot slot,const FVM_Value &receiver,const FVM_V
     {
         return FVM_ERROR;
     }
-    FVM_Value undefined,values[3];
+    FVM_Value undefined,values[4];
     fvm_value_undefined(&undefined);
     values[0]=receiver;
     const size_t count=Members[slot-1].argc;
@@ -323,6 +338,79 @@ bool transactions(FVM_Object *root,const FVM_Value &a,const FVM_Value &b)
 }
 
 
+/* EN: Provide a deterministic stereo sample independent of audio devices.
+ * RU: Предоставить детерминированные стереоданные независимо от аудиоустройств. */
+FVM_Result spectrum_snapshot(FVM_Object *,FVM_SoundAnalysis *out,void *)
+{
+    for (size_t i=0;i<FVM_SOUND_ANALYSIS_FRAMES;++i)
+    {
+        out->pcm[i*2]=16384;
+        out->pcm[i*2+1]=-16384;
+    }
+    return FVM_OK;
+}
+
+
+/* [GC:] EN: Actual SoundMixer guest invocation replaces a shared result and
+ * the independent alias observes exact binary32 values.
+ * RU: Гостевой SoundMixer заменяет общий результат; другое представление
+ * видит точные значения binary32. */
+bool spectrum(FVM_Object *root,const FVM_Value &a,const FVM_Value &b)
+{
+    FVM_Context *c=root->owner;
+    FVM_AVM2Movie *plan=fvm_avm2_domain_plan(fvm_avm2_bound_domain(root->resource_result.object));
+    FVM_Value klass,out;
+    CHECK(builtin_class(*plan,NativeSoundMixer,klass)==FVM_OK &&
+        fvm_sound_analysis_set(c,spectrum_snapshot,0)==FVM_OK);
+    CHECK(call(root,ComputeSpectrum,klass,&a,out)==FVM_OK &&
+        call(root,Length,b,0,out)==FVM_OK && out.number==2048 &&
+        call(root,Position,a,0,out)==FVM_OK && out.number==0);
+    {
+        ByteArrayReadAccess access(*byte_array(c,b));
+        CHECK(read_byte_word(access.data().begin(),4,false)==0x3f000000UL &&
+            read_byte_word(access.data().begin()+1024,4,false)==0xbf000000UL);
+    }
+    CHECK(fvm_sound_analysis_set(c,0,0)==FVM_OK);
+    return true;
+}
+
+
+/* [GC:] EN: Compare PCM extraction into local and shared guest destinations.
+ * RU: Сравнить извлечение PCM в локальное и общее гостевые назначения. */
+bool extract(FVM_Object *root,const FVM_Value &a,const FVM_Value &b)
+{
+    FVM_Context *c=root->owner;
+    FVM_AVM2Movie *plan=fvm_avm2_domain_plan(fvm_avm2_bound_domain(root->resource_result.object));
+    avm2_test::ExtractHost host;
+    FVM_Value klass,request,sound,local,args[3],out;
+    CHECK(fvm_avm1_set_data_request_ex(c,avm2_test::acquire_extract,&host)==FVM_OK);
+    CHECK(builtin_class(*plan,NativeURLRequest,klass)==FVM_OK);
+    fvm_value_string(args,"tone.mp3");
+    CHECK(call(root,Construct1,klass,args,request)==FVM_OK);
+    FVM_ObjectRootScope request_root(c,request.object);
+    CHECK(builtin_class(*plan,NativeSound,klass)==FVM_OK && call(root,Construct0,klass,0,sound)==FVM_OK);
+    FVM_ObjectRootScope sound_root(c,sound.object);
+    CHECK(call(root,LoadSound,sound,&request,out)==FVM_OK && avm2_test::deliver_extract(c,host)==FVM_OK);
+    CHECK(new_byte_array(c,3,local)==FVM_OK);
+    FVM_ObjectRootScope local_root(c,local.object);
+    args[0]=local;
+    fvm_value_number(args+1,4);
+    fvm_value_number(args+2,0);
+    CHECK(call(root,Extract,sound,args,out)==FVM_OK && out.number==4);
+    CHECK(set_number(root,SetPosition,a,0));
+    args[0]=a;
+    CHECK(call(root,Extract,sound,args,out)==FVM_OK && out.number==4 &&
+        call(root,Position,a,0,out)==FVM_OK && out.number==32);
+    {
+        ByteArrayReadAccess access(*byte_array(c,b));
+        CHECK(access.data().size()>=32 && byte_array(c,local)->data.size()==32 &&
+            !std::memcmp(access.data().begin(),byte_array(c,local)->data.begin(),32));
+    }
+    CHECK(fvm_avm1_set_data_request_ex(c,0,0)==FVM_OK);
+    return true;
+}
+
+
 /* [GC:] EN: Establish a group and two owner facades of the same stable slot.
  * RU: Создать группу и два представления владельца одного стабильного слота. */
 bool run(FVM_Context *c,FVM_ExecutionMode mode)
@@ -340,7 +428,7 @@ bool run(FVM_Context *c,FVM_ExecutionMode mode)
     CHECK(call(root,Share,a,&arg,out)==FVM_OK);
     ByteArray *bytes=byte_array(c,a);
     CHECK(bytes->shared() && byte_array(c,b)->attach_shared(*bytes->shared_arena(),bytes->shared_id())==FVM_OK);
-    CHECK(text_codecs(root,a,b) && object_codecs(root,a,b) && compression(root,a,b) && transactions(root,a,b));
+    CHECK(text_codecs(root,a,b) && object_codecs(root,a,b) && compression(root,a,b) && transactions(root,a,b) && spectrum(root,a,b) && extract(root,a,b));
     CHECK(fvm_gc_collect(c,0)==FVM_OK);
     FVM_ExecutionStats stats;
     stats.struct_size=sizeof(stats);

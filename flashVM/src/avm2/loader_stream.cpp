@@ -232,12 +232,12 @@ FVM_Result check_tags(LoadStream &stream, const unsigned char *bytes, size_t ava
 }
 
 
-/* [GC:] EN: Borrow the input buffer from the rooted data job or the movie lease.
- * RU: Заимствовать входной буфер удерживаемых данных либо ресурса фильма. */
+/* [GC:] EN: Borrow the private input buffer from the rooted unfinished data job or movie lease.
+ * RU: Заимствовать закрытый входной буфер незавершённых данных либо ресурса фильма. */
 Bytes &source_buffer(FVM_Object &job, LoadStream &stream)
 {
     return load_job_kind(job) == DisplayLoad ? stream.data :
-        local_byte_array(job.owner, load_slot(&job, JobTarget))->data;
+        byte_array(job.owner, load_slot(&job, JobTarget))->data;
 }
 
 

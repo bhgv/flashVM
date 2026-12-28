@@ -9,6 +9,7 @@
 #include "activation.hpp"
 #include "abc_ids.h"
 #include "byte_array.hpp"
+#include "byte_array_shared.hpp"
 #include "byte_array_ids.h"
 #include "core_members.hpp"
 #include "library_values.hpp"
@@ -309,27 +310,38 @@ FVM_Result parameters(FVM_Object &data, const FVM_Pbj *program,
 /* EN/RU: See shader_value.hpp. / См. shader_value.hpp. */
 FVM_Result shader_data_create(FVM_Context *context, const FVM_Value &source, FVM_Value &out)
 {
-    const ByteArray *bytes = local_byte_array(context, source);
+    const ByteArray *bytes = byte_array(context, source);
     if (!bytes)
     {
         return raise_error(context, NativeTypeError, "ShaderData requires a ByteArray", FVM_AVM2_COERCION_ERROR);
     }
-    const size_t size = std::min(bytes->data.size(), bytes->read_end);
-    if (!size || size > FVM_PBJ_MAX_BYTES)
+    const unsigned int encoding = bytes->encoding;
+    FVM_ExecutionWorkScope work(context);
+    Bytes snapshot;
+    FVM_Result status = FVM_OK;
+    bool invalid_size;
+    {
+        ByteArrayReadAccess access(*bytes);
+        const size_t size = std::min(access.data().size(), bytes->read_end);
+        invalid_size = !size || size > FVM_PBJ_MAX_BYTES;
+        if (!invalid_size)
+        {
+            status = snapshot_byte_range(access, work, 0, size, byte_array_limit(context), snapshot);
+        }
+    }
+    if (invalid_size)
     {
         return raise_error(context, NativeArgumentError, "Invalid PBJ size", 2004);
     }
-    if (size > byte_array_limit(context))
+    if (status != FVM_OK)
     {
-        return FVM_OUT_OF_MEMORY;
+        return status;
     }
-    FVM_ExecutionWorkScope work(context);
-    FVM_Result status = charge_byte_array(work, size);
     Program program;
     FVM_PbjOpenIssue issue = FVM_PBJ_OPEN_OTHER;
     if (status == FVM_OK)
     {
-        status = fvm_pbj_open_diagnostic_poll(bytes->data.begin(), size, &program.value, 0, &issue,
+        status = fvm_pbj_open_diagnostic_poll(snapshot.begin(), snapshot.size(), &program.value, 0, &issue,
             fvm_pbj_owner_prepare, &work);
     }
     if (status == FVM_INVALID_ARGUMENT || status == FVM_UNSUPPORTED)
@@ -389,17 +401,13 @@ FVM_Result shader_data_create(FVM_Context *context, const FVM_Value &source, FVM
      * RU: Сохранить закрытую неизменяемую копию для будущего исполнения;
      * позиция, порядок байтов и данные исходного ByteArray не изменяются. */
     FVM_Value copy;
-    status = new_byte_array(context, bytes->encoding, copy);
+    status = new_byte_array(context, encoding, copy);
     if (status == FVM_OK)
     {
         data.object->indexed[LibraryFirst] = copy;
-        ByteArray *saved = byte_array(context, copy);
-        status = resize_amf_bytes(work, saved->data, size, byte_array_limit(context));
-        if (status == FVM_OK)
-        {
-            std::memcpy(saved->data.begin(), bytes->data.begin(), size);
-            out = data;
-        }
+        ByteArray *saved = local_byte_array(context, copy);
+        saved->data.swap(snapshot);
+        out = data;
     }
     return status;
 }
