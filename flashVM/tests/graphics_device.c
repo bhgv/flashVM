@@ -6,6 +6,8 @@
 #include "flashvm/graphics_buffer.h"
 #include "flashvm/graphics_texture.h"
 #include "flashvm/graphics_sampler.h"
+#include <float.h>
+#include <math.h>
 #include "../src/capi/graphics_device_internal.h"
 #include <stdio.h>
 #include <stdlib.h>
@@ -431,5 +433,5 @@ static int test_submit(void)
  * RU: Проверить оба провайдера; при ошибке ненулевой статус процесса. */
 int main(void)
 {
-    return test_cpu() && test_mock() && test_submit() && test_pipeline() && test_typed_buffers() && test_texture_cpu() && test_texture_mock() && test_local_storage() && test_vertices() && test_geometry_provider() && test_sampler_provider() ? EXIT_SUCCESS : EXIT_FAILURE;
+    return test_cpu() && test_mock() && test_submit() && test_pipeline() && test_typed_buffers() && test_texture_cpu() && test_texture_mock() && test_local_storage() && test_vertices() && test_geometry_provider() && test_sampler_cpu() && test_sampler_provider() ? EXIT_SUCCESS : EXIT_FAILURE;
 }

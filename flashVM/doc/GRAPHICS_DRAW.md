@@ -55,6 +55,6 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_graphics_device_set_pipeline` | function | [include/flashvm/graphics_device.h:362](../include/flashvm/graphics_device.h#L362) |
 | `FVM_GRAPHICS_DRAW_MAX_SAMPLES` | macro / define | [include/flashvm/graphics_draw.h:16](../include/flashvm/graphics_draw.h#L16) |
 | `FVM_GRAPHICS_DRAW_MAX_TRIANGLES` | macro / define | [include/flashvm/graphics_draw.h:15](../include/flashvm/graphics_draw.h#L15) |
-| `fvm_graphics_program_bind` | function | [include/flashvm/graphics_program.h:100](../include/flashvm/graphics_program.h#L100) |
+| `fvm_graphics_program_bind` | function | [include/flashvm/graphics_program.h:102](../include/flashvm/graphics_program.h#L102) |
 | `fvm_graphics_vertex_bind` | function | [include/flashvm/graphics_vertex.h:88](../include/flashvm/graphics_vertex.h#L88) |
 <!-- source-links:end -->

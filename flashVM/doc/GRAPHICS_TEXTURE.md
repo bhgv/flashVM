@@ -29,13 +29,12 @@ Device loss/destruction releases every texture as well as geometry.
 - [fvm_graphics_texture_level](FVM_GRAPHICS_TEXTURE_LEVEL.md)
 - [fvm_graphics_texture_upload](FVM_GRAPHICS_TEXTURE_UPLOAD.md)
 - [fvm_graphics_texture_dispose](FVM_GRAPHICS_TEXTURE_DISPOSE.md)
-- [fvm_graphics_texture_sample](FVM_GRAPHICS_TEXTURE_SAMPLE.md)
 
 The independent C90 [test](../tests/graphics_texture_fixture.inc) checks a
 4x2 rectangular chain, all six 2x2 cube faces, exact bytes and rollback,
 shared budget, stale and cross-device tokens, batch type rejection, and an
 injected failure through an independent mock. [AS3 textures](AVM2_STAGE3D_TEXTURES.md) use this storage.
-[Explicit RGBA8 sampling](FVM_GRAPHICS_TEXTURE_SAMPLE.md) and [AGAL1 texture bindings](GRAPHICS_TEX_PROGRAM.md) are available. Compressed formats, cube direction/LOD and actual GPU textures remain open.
+[Native reference sampling](GRAPHICS_SAMPLER.md) now supports normalized RGBA8, filtering, explicit mip LOD and cube selection. Compressed formats, shader sampling and actual GPU textures remain open.
 
 <!-- source-links:start -->
 ## Исходники / Source declarations
@@ -51,6 +50,5 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_graphics_texture_info` | function | [include/flashvm/graphics_texture.h:62](../include/flashvm/graphics_texture.h#L62) |
 | `fvm_graphics_texture_layout` | function | [include/flashvm/graphics_texture.h:118](../include/flashvm/graphics_texture.h#L118) |
 | `fvm_graphics_texture_level` | function | [include/flashvm/graphics_texture.h:70](../include/flashvm/graphics_texture.h#L70) |
-| `fvm_graphics_texture_sample` | function | [include/flashvm/graphics_sampler.h:47](../include/flashvm/graphics_sampler.h#L47) |
 | `fvm_graphics_texture_upload` | function | [include/flashvm/graphics_texture.h:82](../include/flashvm/graphics_texture.h#L82) |
 <!-- source-links:end -->

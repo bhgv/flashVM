@@ -1,6 +1,6 @@
 # Указатель C API FlashVM
 
-[AGAL1 2D tex и слоты текстур](GRAPHICS_TEX_PROGRAM.ru.md) · [fvm_graphics_texture_bind](FVM_GRAPHICS_TEXTURE_BIND.ru.md) · [fvm_graphics_texture_get_binding](FVM_GRAPHICS_TEXTURE_GET_BINDING.ru.md) · [Context3D.setTextureAt](AVM2_CONTEXT3D_SET_TEXTURE_AT.ru.md).
+[AGAL1 tex, 2D и cube](GRAPHICS_TEX_PROGRAM.ru.md).
 
 [R16: привязка атрибутов AS3](AVM2_CONTEXT3D_SET_VERTEX_BUFFER.ru.md).
 
@@ -20,7 +20,7 @@
 
 [Бинарный текст Base64/hex: общий C API (R53)](BINARY_TEXT.ru.md) · [Туториал C90](../examples/embedding/binary_text/README.ru.md).
 
-[Хранилище текстур RGBA8](GRAPHICS_TEXTURE.ru.md). · [fvm_graphics_texture_sample](FVM_GRAPHICS_TEXTURE_SAMPLE.ru.md).
+[Хранилище текстур RGBA8](GRAPHICS_TEXTURE.ru.md). [Эталонный сэмплер RGBA8](GRAPHICS_SAMPLER.ru.md).
 
 [Выбор графических провайдеров](GRAPHICS_BACKEND_CHOICES.ru.md).
 [Графические зависимости из исходников](../../external/graphics/README.ru.md).
@@ -191,9 +191,6 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_avm2_file_load_complete` | function | [include/flashvm/avm1_file_reference.h:136](../include/flashvm/avm1_file_reference.h#L136) |
 | `fvm_avm2_socket_pending` | function | [include/flashvm/avm2_socket.h:27](../include/flashvm/avm2_socket.h#L27) |
 | `fvm_graphics_device_set_blend_factors` | function | [include/flashvm/graphics_device.h:385](../include/flashvm/graphics_device.h#L385) |
-| `fvm_graphics_texture_bind` | function | [include/flashvm/graphics_texture.h:100](../include/flashvm/graphics_texture.h#L100) |
-| `fvm_graphics_texture_get_binding` | function | [include/flashvm/graphics_texture.h:108](../include/flashvm/graphics_texture.h#L108) |
-| `fvm_graphics_texture_sample` | function | [include/flashvm/graphics_sampler.h:47](../include/flashvm/graphics_sampler.h#L47) |
 | `fvm_input_add_key_listener` | function | [include/flashvm/keyboard.h:88](../include/flashvm/keyboard.h#L88) |
 | `fvm_input_clip_key_code` | function | [include/flashvm/keyboard.h:68](../include/flashvm/keyboard.h#L68) |
 | `fvm_input_dispatch_gesture_event` | function | [include/flashvm/gesture_event.h:62](../include/flashvm/gesture_event.h#L62) |

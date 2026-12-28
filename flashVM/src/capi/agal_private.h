@@ -60,7 +60,7 @@ typedef enum AgalOpcode
     AGAL_M44 = 24, /* Matrix 4x4 / Матрица 4x4. */
     AGAL_M34 = 25, /* Matrix 3x4 / Матрица 3x4. */
     AGAL_KIL = 39, /* Discard / Отбросить. */
-    AGAL_TEX = 40, /* 2D base-level sampling / Выборка 2D базового уровня. */
+    AGAL_TEX = 40, /* Base-level sampling / Выборка базового уровня. */
     AGAL_SGE = 41, /* Greater or equal / Не меньше. */
     AGAL_SLT = 42, /* Less / Меньше. */
     AGAL_SGN = 43, /* Sign / Знак. */
@@ -89,6 +89,7 @@ typedef struct AgalInstruction
     unsigned char mask;   /* Destination lane mask / Маска. */
     AgalSource a;         /* First source / Первый источник. */
     AgalSource b;         /* Second source or fs index / Второй источник или fs. */
+    unsigned char sampler_dimension; /* 0 2D, 1 cube / Размерность. */
     unsigned char sampler_wrap;   /* 0 clamp, 1 repeat / Адресация. */
     unsigned char sampler_filter; /* 0 nearest, 1 linear / Фильтр. */
 } AgalInstruction;

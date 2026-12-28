@@ -14,7 +14,7 @@ cube — шесть квадратных граней. Ноль уровней �
 до 1x1, положительное число — её начало. Байты R,G,B,A по одному байту
 без выравнивания строк; сначала грани, затем уровни. У прямоугольного mip
 обе стороны делятся на два, каждая не меньше единицы. Номера граней 0..5;
-гостевой адаптер использует эти номера; ориентация выборки ещё не реализована. Нет неявной генерации mip,
+гостевой адаптер использует эти номера; [ориентация эталонной выборки](GRAPHICS_SAMPLER.ru.md) определена. Нет неявной генерации mip,
 преобразования формата/альфы или распаковки ATF.
 
 Владелец вызывает create, info/level, upload, dispose. Токен текстуры
@@ -28,13 +28,12 @@ cube — шесть квадратных граней. Ноль уровней �
 - [fvm_graphics_texture_level](FVM_GRAPHICS_TEXTURE_LEVEL.ru.md)
 - [fvm_graphics_texture_upload](FVM_GRAPHICS_TEXTURE_UPLOAD.ru.md)
 - [fvm_graphics_texture_dispose](FVM_GRAPHICS_TEXTURE_DISPOSE.ru.md)
-- [fvm_graphics_texture_sample](FVM_GRAPHICS_TEXTURE_SAMPLE.ru.md)
 
 Независимый [тест C90](../tests/graphics_texture_fixture.inc) проверяет
 прямоугольную цепочку 4x2, все шесть граней cube 2x2, точные байты и откат,
 общий бюджет, старые и чужие токены, отказ пакета и внедрённый отказ
 независимого mock. [Гостевые текстуры AS3](AVM2_STAGE3D_TEXTURES.ru.md) используют это хранилище.
-Доступны [явная выборка RGBA8](FVM_GRAPHICS_TEXTURE_SAMPLE.ru.md) и [привязки AGAL1](GRAPHICS_TEX_PROGRAM.ru.md). Сжатые форматы, направление cube/LOD и настоящие GPU-текстуры остаются открытыми.
+[Нативная эталонная выборка](GRAPHICS_SAMPLER.ru.md) поддерживает нормированный RGBA8, фильтрацию, явный LOD и выбор грани. Сжатые форматы, выборка шейдером и настоящие GPU-текстуры остаются открытыми.
 
 <!-- source-links:start -->
 ## Исходники / Source declarations
@@ -50,6 +49,5 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_graphics_texture_info` | function | [include/flashvm/graphics_texture.h:62](../include/flashvm/graphics_texture.h#L62) |
 | `fvm_graphics_texture_layout` | function | [include/flashvm/graphics_texture.h:118](../include/flashvm/graphics_texture.h#L118) |
 | `fvm_graphics_texture_level` | function | [include/flashvm/graphics_texture.h:70](../include/flashvm/graphics_texture.h#L70) |
-| `fvm_graphics_texture_sample` | function | [include/flashvm/graphics_sampler.h:47](../include/flashvm/graphics_sampler.h#L47) |
 | `fvm_graphics_texture_upload` | function | [include/flashvm/graphics_texture.h:82](../include/flashvm/graphics_texture.h#L82) |
 <!-- source-links:end -->

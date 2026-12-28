@@ -334,7 +334,7 @@ Use a stable ID, series/commit or run, date, exact attempted operation, observed
 
 | L238 / R12–R18, 0.2700 | OBJ polygons and metadata only; no triangulation, MTL access, free-form geometry, viewer or guest ABI. | [Contract](../../common/modelio/doc/OBJ.md). Local strict C99, roundtrip, mutation, sanitizer (LSan disabled under ptrace); rerun exact CMake 3.10.3 on x86-64/ARM64. |
 
-| L246 / R16, v0.2705 | Earlier combined stencil/sampler trees passed CI 52197623265 and 52198130685 on both CPUs, but master independently acquired b345fa30 stencil API; no force or duplicate implementation. Local ASC fetch still unavailable (L243). | Retain master stencil, add native sampler and tex, rerun exact source-built SWF/JIT and CMake 3.10.3. GPU sampler state, cube direction/LOD and Adobe pixel parity remain open. |
+| L246 / R16, v0.2706 | CI 52199447398 stopped in GLSL arithmetic-enumeration fixture at tex; concurrent master 7950e7a73 published the sampler state ABI, cube and explicit LOD. | Retain published API and use it in tex (nomip). Exclude tex from GLSL arithmetic fixture and check explicit GLSL rejection; rerun exact CMake and actual SWF/JIT matrix. Implicit LOD/derivatives, ATF, hardware GLSL tex and seam filtering remain open. |
 
 <!-- source-links:start -->
 ## Исходники / Source declarations

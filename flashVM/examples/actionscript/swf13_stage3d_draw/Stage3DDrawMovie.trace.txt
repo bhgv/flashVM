@@ -3,3 +3,4 @@ red 3
 cyan 4 true true true
 depth 2 true true true
 texture 3
+cube

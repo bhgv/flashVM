@@ -6,6 +6,7 @@ package
     import flash.display.MovieClip;
     import flash.display.BitmapData;
     import flash.display3D.textures.Texture;
+    import flash.display3D.textures.CubeTexture;
     import flash.display3D.Context3DTextureFormat;
     import flash.display.Stage3D;
     import flash.display3D.Context3D;
@@ -38,6 +39,7 @@ package
             plane = stage.stage3Ds[0];
             plane.addEventListener(Event.CONTEXT3D_CREATE, ready);
             plane.requestContext3D(Context3DRenderMode.SOFTWARE);
+            plane.requestContext3D();
             plane.requestContext3D();
             plane.requestContext3D();
             plane.requestContext3D();
@@ -108,13 +110,13 @@ package
 
         // EN: Select a texture shader and keep only Context3D roots.
         // RU: Выбрать текстурный шейдер, оставить только корни Context3D.
-        private function setupTexture(ctx:Context3D):void
+        private function setupTexture(ctx:Context3D, cube:Boolean = false):void
         {
             var vertex:ByteArray = agal(0);
-            // mov v0.xy, vc0.xy / Межстадийные UV.
+            // mov v0.xy/xyz, vc0 / UV или направление.
             vertex.writeUnsignedInt(0);
             vertex.writeShort(0);
-            vertex.writeByte(3);
+            vertex.writeByte(cube ? 7 : 3);
             vertex.writeByte(4);
             vertex.writeShort(0);
             vertex.writeByte(0);
@@ -133,20 +135,30 @@ package
             fragment.position = 23;
             fragment.writeShort(7); // fs7 / Слот.
             fragment.writeShort(0); // No bias / Без bias.
-            fragment.writeUnsignedInt(5); // 2d, clamp, nearest, nomip.
+            fragment.writeUnsignedInt(cube ? 0x1005 : 5); // cube/2d, clamp, nearest, nomip.
             var program:Program3D = ctx.createProgram();
             program.upload(vertex, fragment);
             ctx.setProgram(program);
             var uv:Vector.<Number> = new Vector.<Number>();
-            uv.push(0.25, 0.25, 0, 0);
+            uv.push(cube ? 0.5 : 0.25, cube ? 0.5 : 0.25, cube ? -1 : 0, 0);
             ctx.setProgramConstantsFromVector(Context3DProgramType.VERTEX, 0, uv, 1);
-            var image:BitmapData = new BitmapData(2, 2, true, 0xff174367);
-            var texture:Texture = ctx.createTexture(2, 2, Context3DTextureFormat.BGRA, false);
-            texture.uploadFromBitmapData(image);
+            var image:BitmapData = new BitmapData(2, 2, true,
+                cube ? 0xffe0551a : 0xff174367);
+            if (cube)
+            {
+                var cubeTexture:CubeTexture = ctx.createCubeTexture(2, Context3DTextureFormat.BGRA, false);
+                cubeTexture.uploadFromBitmapData(image, 5);
+                ctx.setTextureAt(7, cubeTexture);
+            }
+            else
+            {
+                var texture:Texture = ctx.createTexture(2, 2, Context3DTextureFormat.BGRA, false);
+                texture.uploadFromBitmapData(image);
+                ctx.setTextureAt(7, texture);
+                ctx.setTextureAt(6, texture);
+                ctx.setTextureAt(6, null);
+            }
             image.dispose();
-            ctx.setTextureAt(7, texture);
-            ctx.setTextureAt(6, texture);
-            ctx.setTextureAt(6, null);
         }
 
         // EN: Exercise texture surviving collection, unbind and explicit dispose.
@@ -265,9 +277,17 @@ package
                       Context3DStencilAction.DECREMENT_WRAP == "decrementWrap"); // Constant / Константа.
                 setupTexture(ctx);
             }
-            else
+            else if (calls == 4)
             {
                 drawTexture(ctx);
+                setupTexture(ctx, true);
+            }
+            else
+            {
+                ctx.clear(0, 0, 1, 1);
+                ctx.drawTriangles(indices, 0, 1);
+                ctx.present();
+                trace("cube");
             }
         }
     }

@@ -1,6 +1,6 @@
 # Глобальная справка проекта
 
-[AGAL1 2D tex и слоты текстур](../flashVM/doc/GRAPHICS_TEX_PROGRAM.ru.md).
+[AGAL1 tex, 2D и cube](../flashVM/doc/GRAPHICS_TEX_PROGRAM.ru.md).
 
 [R16: привязка атрибутов AS3](../flashVM/doc/AVM2_CONTEXT3D_SET_VERTEX_BUFFER.ru.md).
 
@@ -20,7 +20,7 @@
 
 [Бинарный текст Base64/hex: общий C API (R53)](../flashVM/doc/BINARY_TEXT.ru.md) · [Туториал C90](../flashVM/examples/embedding/binary_text/README.ru.md).
 
-[Хранилище текстур RGBA8](../flashVM/doc/GRAPHICS_TEXTURE.ru.md). · [fvm_graphics_texture_sample](../flashVM/doc/FVM_GRAPHICS_TEXTURE_SAMPLE.ru.md).
+[Хранилище текстур RGBA8](../flashVM/doc/GRAPHICS_TEXTURE.ru.md). [Эталонный сэмплер RGBA8](../flashVM/doc/GRAPHICS_SAMPLER.ru.md).
 
 [Выбор графических провайдеров](../flashVM/doc/GRAPHICS_BACKEND_CHOICES.ru.md).
 [ModelIO и обмен 3D-моделями](../common/modelio/README.ru.md) ([архитектура, STEP и план AS-просмотрщика](../common/modelio/doc/ARCHITECTURE.ru.md)). [STEPcode: сборка по умолчанию, схемы на C и нативный обмен](../external/stepcode/README.ru.md). [API и туториал OBJ](../common/modelio/doc/OBJ.ru.md).

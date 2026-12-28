@@ -67,7 +67,7 @@ static int run(FVM_GraphicsDevice *device, FVM_GraphicsDevice *other)
     const unsigned char pixels[16] = {255,0,0,255, 0,255,0,64, 0,0,255,128, 255,255,255,0};
     const unsigned char mip[] = {99,77,55,33};
     const unsigned int fields[] = {18U, 21U, 22U, 23U, 23U};
-    const unsigned char options[] = {1U, 16U, 1U, 1U, 32U};
+    const unsigned char options[] = {1U, 32U, 1U, 1U, 32U};
     memset(&in, 0, sizeof(in));
     memset(&out, 0, sizeof(out));
     in.struct_size = sizeof(in);
@@ -120,6 +120,24 @@ static int run(FVM_GraphicsDevice *device, FVM_GraphicsDevice *other)
     CHECK(fvm_graphics_texture_bind(device, 7, cube) == FVM_OK);
     CHECK(fvm_graphics_program_run_bound(device, FVM_GRAPHICS_SHADER_FRAGMENT, &in, &out) == FVM_INVALID_ARGUMENT);
     CHECK(memcmp(&out, &before, sizeof(out)) == 0);
+    pair(&vertex, &fragment, 0, 0);
+    fragment.data[AGAL_HEADER_BYTES + 21U] = 16U;
+    /* EN: Cube reads XYZ, whereas the old vertex only supplied XY.
+     * RU: Cube читает XYZ, старая вершина задала только XY. */
+    CHECK(upload(device, program, &vertex, &fragment) == FVM_INVALID_ARGUMENT);
+    vertex.data[AGAL_HEADER_BYTES + AGAL_RECORD_BYTES + 6U] = AGAL_XYZ;
+    CHECK(upload(device, program, &vertex, &fragment) == FVM_OK);
+    CHECK(fvm_graphics_texture_upload(device, cube, 5, 0, pixels, sizeof(pixels)) == FVM_OK);
+    in.varyings[0][0] = 0.5f;
+    in.varyings[0][1] = 0.5f;
+    in.varyings[0][2] = -1.0f;
+    CHECK(fvm_graphics_program_run_bound(device, FVM_GRAPHICS_SHADER_FRAGMENT, &in, &out) == FVM_OK);
+    CHECK(color(&out, 255, 0, 0, 255));
+    before = out;
+    CHECK(fvm_graphics_texture_bind(device, 7, texture) == FVM_OK);
+    CHECK(fvm_graphics_program_run_bound(device, FVM_GRAPHICS_SHADER_FRAGMENT, &in, &out) == FVM_INVALID_ARGUMENT);
+    CHECK(memcmp(&out, &before, sizeof(out)) == 0);
+    CHECK(fvm_graphics_texture_bind(device, 7, cube) == FVM_OK);
     CHECK(fvm_graphics_texture_bind(device, 0, cube) == FVM_OK);
     CHECK(fvm_graphics_texture_dispose(device, cube) == FVM_OK);
     CHECK(fvm_graphics_texture_get_binding(device, 7, &got) == FVM_NOT_FOUND);

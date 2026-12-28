@@ -95,14 +95,14 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `fvm_graphics_program_bind` | function | [include/flashvm/graphics_program.h:100](../include/flashvm/graphics_program.h#L100) |
+| `fvm_graphics_program_bind` | function | [include/flashvm/graphics_program.h:102](../include/flashvm/graphics_program.h#L102) |
 | `fvm_graphics_program_create` | function | [include/flashvm/graphics_program.h:56](../include/flashvm/graphics_program.h#L56) |
-| `fvm_graphics_program_dispose` | function | [include/flashvm/graphics_program.h:90](../include/flashvm/graphics_program.h#L90) |
-| `fvm_graphics_program_get_bound` | function | [include/flashvm/graphics_program.h:106](../include/flashvm/graphics_program.h#L106) |
-| `fvm_graphics_program_glsl` | function | [include/flashvm/graphics_program.h:155](../include/flashvm/graphics_program.h#L155) |
-| `fvm_graphics_program_run` | function | [include/flashvm/graphics_program.h:83](../include/flashvm/graphics_program.h#L83) |
-| `fvm_graphics_program_run_bound` | function | [include/flashvm/graphics_program.h:130](../include/flashvm/graphics_program.h#L130) |
+| `fvm_graphics_program_dispose` | function | [include/flashvm/graphics_program.h:92](../include/flashvm/graphics_program.h#L92) |
+| `fvm_graphics_program_get_bound` | function | [include/flashvm/graphics_program.h:108](../include/flashvm/graphics_program.h#L108) |
+| `fvm_graphics_program_glsl` | function | [include/flashvm/graphics_program.h:157](../include/flashvm/graphics_program.h#L157) |
+| `fvm_graphics_program_run` | function | [include/flashvm/graphics_program.h:85](../include/flashvm/graphics_program.h#L85) |
+| `fvm_graphics_program_run_bound` | function | [include/flashvm/graphics_program.h:132](../include/flashvm/graphics_program.h#L132) |
 | `fvm_graphics_program_run_bound_vertex` | function | [include/flashvm/graphics_vertex.h:120](../include/flashvm/graphics_vertex.h#L120) |
-| `fvm_graphics_program_set_constants` | function | [include/flashvm/graphics_program.h:119](../include/flashvm/graphics_program.h#L119) |
-| `fvm_graphics_program_upload` | function | [include/flashvm/graphics_program.h:70](../include/flashvm/graphics_program.h#L70) |
+| `fvm_graphics_program_set_constants` | function | [include/flashvm/graphics_program.h:121](../include/flashvm/graphics_program.h#L121) |
+| `fvm_graphics_program_upload` | function | [include/flashvm/graphics_program.h:72](../include/flashvm/graphics_program.h#L72) |
 <!-- source-links:end -->

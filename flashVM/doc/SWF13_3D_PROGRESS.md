@@ -4,11 +4,13 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
-## 0.2705 — R16 · AGAL1 2D tex and texture binding
+## 0.2706 — R14–R16 · AGAL1 2D and cube tex over published sampler
 
-[Native and AS3 contract](GRAPHICS_TEX_PROGRAM.md). Eight weak native slots, managed GC roots and exact dispose/unbind, fragment tex with XY swizzle, base-level clamp/repeat and nearest/linear. Local C90 numerical regression and C++98 wrapper syntax passed; actual source-built SWF/JIT and original CMake CI must still pass before publication. GPU sampler state, cube/LOD and hardware equivalence remain open.
+[Native and managed contract](GRAPHICS_TEX_PROGRAM.md): eight weak native texture slots, strong GC edges, selective dispose/unbind, distinct sampler operand, XY/XYZ validation, exact base-level 2D and cube sampling via the published C state API. Numeric C90 and C++98 wrapper checks pass. Earlier exact CI 52199447398 stopped in the GLSL fixture because it treated tex as direct arithmetic; the fixture now excludes tex from its arithmetic enumeration and tests its unsupported GLSL status separately. Actual SWF/JIT and hardware acceptance remain open.
 
-[Explicit RGBA8 sampler](FVM_GRAPHICS_TEXTURE_SAMPLE.md): face/mip, independent wrap and atomic output. Earlier sampler CI 52197623265 passed 30/30 on both CPUs against an alternate stencil implementation; the published stencil is retained, and this combined tree is tested independently.
+## 0.2705 — R16 · Reference RGBA8 face, mip and cube sampling
+
+[C API](GRAPHICS_SAMPLER.md): nearest/bilinear, per-axis clamp/repeat, explicit nearest/linear mip LOD, six-face direction projection. Synchronous checked provider reads, no allocation, immutable output on error. Native pixel and provider oracles and C89 tutorial pass; AGAL tex, texture slots, render targets, GPU and Adobe comparisons remain open.
 
 ## 0.2704 — R16 · Two-sided S8 stencil and AS3 actions
 

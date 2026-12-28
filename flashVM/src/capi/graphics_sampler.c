@@ -1,6 +1,6 @@
 /* Copyright (c) 2026 bhgv
- * EN: Bounded scalar reference texture sampling over provider byte reads.
- * RU: Ограниченная скалярная выборка текстуры через чтение байтов провайдера.
+ * EN: Bounded reference texel/mip interpolation using existing provider reads.
+ * RU: Ограниченная интерполяция текселей/mip через существующее чтение провайдера.
  */
 #include "graphics_device_internal.h"
 #include "flashvm/graphics_sampler.h"
@@ -8,140 +8,301 @@
 #include <math.h>
 #include <string.h>
 
+#define SAMPLER_NEIGHBORS 2U /* Per axis / На ось. */
+#define SAMPLER_QUAD_TEXELS 4U /* Four texels / Четыре текселя. */
+#define SAMPLER_BYTE_MAX 255.0 /* RGBA8 normalization / Нормировка. */
 
-/* EN: Normalize one finite coordinate before any integer conversion.
- * RU: Нормировать конечную координату до целочисленного преобразования. */
-static double normalized(double value, FVM_GraphicsTextureWrap wrap)
+
+/* EN: Borrow one checked texture payload and its provider for synchronous reads.
+ * RU: Заимствовать проверенный ресурс и провайдера для синхронного чтения. */
+typedef struct SampleSource
 {
-    if (wrap == FVM_GRAPHICS_TEXTURE_REPEAT)
-    {
-        double fraction = value - floor(value);
-        /* EN: A tiny negative input can round its fraction up to one.
-         * RU: Дробная часть малого отрицательного входа может округлиться к 1. */
-        return fraction == 1.0 ? 1.0 - DBL_EPSILON : fraction;
-    }
-    if (value < 0.0)
-    {
-        return 0.0;
-    }
-    return value > 1.0 ? 1.0 : value;
+    FVM_GraphicsDevice *device; /* Owner device / Устройство владельца. */
+    const DeviceBuffer *entry; /* Checked texture / Проверенная текстура. */
+    FVM_GraphicsHandle handle; /* Token for mip layout / Токен разметки. */
+} SampleSource;
+
+
+/* EN: Detect NaN/Inf before coordinate arithmetic.
+ * RU: Проверить NaN/Inf до координатной арифметики. */
+static int finite_number(double value)
+{
+    return value >= -DBL_MAX && value <= DBL_MAX;
 }
 
 
-/* EN: Resolve a tap index in [-1,size] after normalized conversion.
- * RU: Разрешить индекс [-1,size] после нормированного преобразования. */
-static unsigned int tap_index(int index, unsigned int size, FVM_GraphicsTextureWrap wrap)
+/* EN: Check complete copy-only selectors before any provider read.
+ * RU: Проверить все селекторы до чтения провайдера. */
+static int valid_sampler(const FVM_GraphicsSamplerState *sampler)
 {
-    if (index < 0)
-    {
-        return wrap == FVM_GRAPHICS_TEXTURE_REPEAT ? size - 1U : 0U;
-    }
-    if ((unsigned int)index >= size)
-    {
-        return wrap == FVM_GRAPHICS_TEXTURE_REPEAT ? 0U : size - 1U;
-    }
-    return (unsigned int)index;
+    return sampler && sampler->struct_size == sizeof(*sampler) &&
+        (unsigned int)sampler->address_u <= FVM_GRAPHICS_TEXTURE_REPEAT &&
+        (unsigned int)sampler->address_v <= FVM_GRAPHICS_TEXTURE_REPEAT &&
+        (unsigned int)sampler->filter <= FVM_GRAPHICS_TEXTURE_LINEAR &&
+        (unsigned int)sampler->mip <= FVM_GRAPHICS_MIP_LINEAR;
 }
 
 
-/* EN: Read exactly one already-resolved RGBA8 tap. The validated span is
- * borrowed and its dimensions/offset guarantee a checked provider range.
- * RU: Прочитать ровно один разрешённый RGBA8-тексель. Проверенные размеры
- * и смещение заимствованного span гарантируют допустимый диапазон. */
-static FVM_Result read_tap(FVM_GraphicsDevice *device, const DeviceBuffer *entry,
-    const FVM_GraphicsTextureLevel *span, unsigned int x, unsigned int y,
-    unsigned char rgba[4])
+/* EN/RU: Contract/Договор — graphics_sampler.h. */
+FVM_API FVM_Result fvm_graphics_sampler_init(FVM_GraphicsSamplerState *out)
 {
-    const size_t offset = span->offset + ((size_t)y * span->width + x) * 4U;
-    return device->geometry.buffer_read(device->state, entry->native, offset, rgba, 4U);
-}
-
-
-/* EN: Return one coordinate's first tap, second tap and interpolation weight.
- * The normalized coordinate times the maximum side fits an int.
- * RU: Вернуть первый/второй тексели оси и вес интерполяции.
- * Нормированная координата, умноженная на максимальную сторону, входит в int. */
-static void linear_axis(double coord, unsigned int size, FVM_GraphicsTextureWrap wrap,
-    unsigned int *first, unsigned int *second, double *weight)
-{
-    double pos = coord * size - 0.5;
-    int base = (int)floor(pos);
-    *first = tap_index(base, size, wrap);
-    *second = tap_index(base + 1, size, wrap);
-    *weight = pos - base;
-}
-
-
-/* EN/RU: Public contract / Договор — graphics_sampler.h. */
-FVM_API FVM_Result fvm_graphics_texture_sample(FVM_GraphicsDevice *device,
-    FVM_GraphicsHandle texture, unsigned int face, unsigned int level,
-    double u, double v, FVM_GraphicsTextureWrap wrap_u, FVM_GraphicsTextureWrap wrap_v,
-    FVM_GraphicsTextureFilter filter, double out_rgba[4])
-{
-    const DeviceBuffer *entry;
-    FVM_GraphicsTextureLevel span;
-    unsigned char taps[4][4];
-    double rgba[4];
-    unsigned int x[2];
-    unsigned int y[2];
-    double fx;
-    double fy;
-    unsigned int i;
-    FVM_Result result;
-    if (!device || !out_rgba || !(u >= -DBL_MAX && u <= DBL_MAX) ||
-        !(v >= -DBL_MAX && v <= DBL_MAX) ||
-        (wrap_u != FVM_GRAPHICS_TEXTURE_CLAMP && wrap_u != FVM_GRAPHICS_TEXTURE_REPEAT) ||
-        (wrap_v != FVM_GRAPHICS_TEXTURE_CLAMP && wrap_v != FVM_GRAPHICS_TEXTURE_REPEAT) ||
-        (filter != FVM_GRAPHICS_TEXTURE_NEAREST && filter != FVM_GRAPHICS_TEXTURE_LINEAR))
+    if (!out)
     {
         return FVM_INVALID_ARGUMENT;
     }
+    memset(out, 0, sizeof(*out));
+    out->struct_size = sizeof(*out);
+    return FVM_OK;
+}
+
+
+/* EN: Keep a coordinate within one period before scaling by texture dimensions.
+ * RU: Ограничить координату одним периодом до умножения на размеры. */
+static double normalized(double value, FVM_GraphicsTextureAddress address)
+{
+    if (address == FVM_GRAPHICS_TEXTURE_REPEAT)
+    {
+        return value - floor(value);
+    }
+    return value <= 0.0 ? 0.0 : value >= 1.0 ? 1.0 : value;
+}
+
+
+/* EN: Neighbor indices are bounded to [-1,size] by normalized().
+ * Clamp at edges or wrap one neighbor, no arbitrary integer overflow.
+ * RU: Индексы соседей в [-1,size] благодаря normalized().
+ * Ограничить край или перенести соседа, без переполнения. */
+static unsigned int address_index(int value, unsigned int size,
+    FVM_GraphicsTextureAddress address)
+{
+    if (value < 0)
+    {
+        return address == FVM_GRAPHICS_TEXTURE_REPEAT ? size - 1U : 0U;
+    }
+    if ((unsigned int)value >= size)
+    {
+        return address == FVM_GRAPHICS_TEXTURE_REPEAT ? 0U : size - 1U;
+    }
+    return (unsigned int)value;
+}
+
+
+/* EN: Read one four-byte texel of validated layout into caller scratch.
+ * RU: Прочитать один тексель из проверенной разметки в scratch вызывающего. */
+static FVM_Result texel(const SampleSource *source, const FVM_GraphicsTextureLevel *span,
+    unsigned int x, unsigned int y, unsigned char *out)
+{
+    const size_t offset = span->offset + ((size_t)y * span->width + x) *
+        FVM_GRAPHICS_SAMPLE_COMPONENTS;
+    return source->device->geometry.buffer_read(source->device->state, source->entry->native,
+        offset, out, FVM_GRAPHICS_SAMPLE_COMPONENTS);
+}
+
+
+/* EN: Sample one mip with texel-center bilinear weights or nearest lookup.
+ * All reads use scratch; caller publishes only after all levels succeed.
+ * RU: Выборка уровня по центрам текселей или ближайшему индексу.
+ * Все чтения в scratch; публикация только после успеха всех уровней. */
+static FVM_Result sample_level(const SampleSource *source, unsigned int face, unsigned int level,
+    double u, double v, const FVM_GraphicsSamplerState *sampler, double *out)
+{
+    FVM_GraphicsTextureLevel span;
+    unsigned int xs[SAMPLER_NEIGHBORS];
+    unsigned int ys[SAMPLER_NEIGHBORS];
+    unsigned char rgba[SAMPLER_QUAD_TEXELS][FVM_GRAPHICS_SAMPLE_COMPONENTS];
+    unsigned int lane;
+    FVM_Result result;
+    double px;
+    double py;
     span.struct_size = sizeof(span);
-    result = fvm_graphics_texture_level(device, texture, face, level, &span);
+    result = fvm_graphics_texture_level(source->device, source->handle, face, level, &span);
     if (result != FVM_OK)
     {
         return result;
+    }
+    px = normalized(u, sampler->address_u) * span.width;
+    py = normalized(v, sampler->address_v) * span.height;
+    if (sampler->filter == FVM_GRAPHICS_TEXTURE_NEAREST)
+    {
+        xs[0] = address_index((int)floor(px), span.width, sampler->address_u);
+        ys[0] = address_index((int)floor(py), span.height, sampler->address_v);
+        result = texel(source, &span, xs[0], ys[0], rgba[0]);
+        if (result == FVM_OK)
+        {
+            for (lane = 0; lane < FVM_GRAPHICS_SAMPLE_COMPONENTS; ++lane)
+            {
+                out[lane] = rgba[0][lane] / SAMPLER_BYTE_MAX;
+            }
+        }
+        return result;
+    }
+    px -= 0.5;
+    py -= 0.5;
+    {
+        const int left = (int)floor(px);
+        const int top = (int)floor(py);
+        unsigned int row;
+        unsigned int col;
+        const double fx = px - left;
+        const double fy = py - top;
+        xs[0] = address_index(left, span.width, sampler->address_u);
+        xs[1] = address_index(left + 1, span.width, sampler->address_u);
+        ys[0] = address_index(top, span.height, sampler->address_v);
+        ys[1] = address_index(top + 1, span.height, sampler->address_v);
+        for (row = 0; row < SAMPLER_NEIGHBORS; ++row)
+        {
+            for (col = 0; col < SAMPLER_NEIGHBORS; ++col)
+            {
+                result = texel(source, &span, xs[col], ys[row], rgba[row * SAMPLER_NEIGHBORS + col]);
+                if (result != FVM_OK)
+                {
+                    return result;
+                }
+            }
+        }
+        for (lane = 0; lane < FVM_GRAPHICS_SAMPLE_COMPONENTS; ++lane)
+        {
+            const double a = rgba[0][lane] * (1.0 - fx) + rgba[1][lane] * fx;
+            const double b = rgba[2][lane] * (1.0 - fx) + rgba[3][lane] * fx;
+            out[lane] = (a * (1.0 - fy) + b * fy) / SAMPLER_BYTE_MAX;
+        }
+    }
+    return FVM_OK;
+}
+
+
+/* EN: Validate a same-device texture and read capability before first read.
+ * RU: Проверить текстуру своего устройства и наличие чтения до первого вызова. */
+static FVM_Result source_for(FVM_GraphicsDevice *device, FVM_GraphicsHandle texture,
+    unsigned int face, SampleSource *out)
+{
+    const DeviceBuffer *entry = fvm_graphics_device_lookup(device, texture);
+    if (!entry || !entry->native || !entry->texture.faces || face >= entry->texture.faces)
+    {
+        return FVM_INVALID_ARGUMENT;
     }
     if (!device->geometry.buffer_read)
     {
         return FVM_UNSUPPORTED;
     }
-    entry = fvm_graphics_device_lookup(device, texture);
-    u = normalized(u, wrap_u);
-    v = normalized(v, wrap_v);
-    if (filter == FVM_GRAPHICS_TEXTURE_NEAREST)
+    out->device = device;
+    out->entry = entry;
+    out->handle = texture;
+    return FVM_OK;
+}
+
+
+/* EN/RU: Contract/Договор — graphics_sampler.h. */
+FVM_API FVM_Result fvm_graphics_texture_sample_face(FVM_GraphicsDevice *device,
+    FVM_GraphicsHandle texture, unsigned int face, double u, double v, double lod,
+    const FVM_GraphicsSamplerState *sampler, float out[FVM_GRAPHICS_SAMPLE_COMPONENTS])
+{
+    SampleSource source;
+    unsigned int level;
+    unsigned int lane;
+    double fraction = 0.0;
+    double a[FVM_GRAPHICS_SAMPLE_COMPONENTS];
+    double b[FVM_GRAPHICS_SAMPLE_COMPONENTS];
+    FVM_Result result;
+    if (!out || !valid_sampler(sampler) || !finite_number(u) || !finite_number(v) || !finite_number(lod))
     {
-        x[0] = tap_index((int)floor(u * span.width), span.width, wrap_u);
-        y[0] = tap_index((int)floor(v * span.height), span.height, wrap_v);
-        result = read_tap(device, entry, &span, x[0], y[0], taps[0]);
+        return FVM_INVALID_ARGUMENT;
+    }
+    result = source_for(device, texture, face, &source);
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    if (sampler->mip == FVM_GRAPHICS_MIP_NONE || lod <= 0.0)
+    {
+        level = 0;
+    }
+    else if (lod >= (double)(source.entry->texture.levels - 1U))
+    {
+        level = source.entry->texture.levels - 1U;
+    }
+    else if (sampler->mip == FVM_GRAPHICS_MIP_NEAREST)
+    {
+        level = (unsigned int)floor(lod + 0.5);
+    }
+    else
+    {
+        level = (unsigned int)floor(lod);
+        fraction = lod - level;
+    }
+    result = sample_level(&source, face, level, u, v, sampler, a);
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    if (fraction > 0.0)
+    {
+        result = sample_level(&source, face, level + 1U, u, v, sampler, b);
         if (result != FVM_OK)
         {
             return result;
         }
-        for (i = 0; i < 4U; ++i)
+        for (lane = 0; lane < FVM_GRAPHICS_SAMPLE_COMPONENTS; ++lane)
         {
-            rgba[i] = taps[0][i] / 255.0;
+            a[lane] = a[lane] * (1.0 - fraction) + b[lane] * fraction;
         }
+    }
+    for (lane = 0; lane < FVM_GRAPHICS_SAMPLE_COMPONENTS; ++lane)
+    {
+        out[lane] = (float)a[lane];
+    }
+    return FVM_OK;
+}
+
+
+/* EN/RU: Contract/Договор — graphics_sampler.h. */
+FVM_API FVM_Result fvm_graphics_texture_sample_cube(FVM_GraphicsDevice *device,
+    FVM_GraphicsHandle texture, double x, double y, double z, double lod,
+    const FVM_GraphicsSamplerState *sampler, float out[FVM_GRAPHICS_SAMPLE_COMPONENTS])
+{
+    FVM_GraphicsTextureInfo info;
+    double ax;
+    double ay;
+    double az;
+    double u;
+    double v;
+    unsigned int face;
+    if (!out || !valid_sampler(sampler) || sampler->address_u != FVM_GRAPHICS_TEXTURE_CLAMP ||
+        sampler->address_v != FVM_GRAPHICS_TEXTURE_CLAMP || !finite_number(x) ||
+        !finite_number(y) || !finite_number(z) || !finite_number(lod))
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    ax = fabs(x);
+    ay = fabs(y);
+    az = fabs(z);
+    if (ax == 0.0 && ay == 0.0 && az == 0.0)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    info.struct_size = sizeof(info);
+    if (fvm_graphics_texture_info(device, texture, &info) != FVM_OK || info.faces != FVM_GRAPHICS_TEXTURE_CUBE)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    if (ax >= ay && ax >= az)
+    {
+        face = x > 0.0 ? FVM_GRAPHICS_CUBE_POSITIVE_X : FVM_GRAPHICS_CUBE_NEGATIVE_X; /* +X/-X / Грани X. */
+        u = (x > 0.0 ? -z : z) / ax;
+        v = -y / ax;
+    }
+    else if (ay >= az)
+    {
+        face = y > 0.0 ? FVM_GRAPHICS_CUBE_POSITIVE_Y : FVM_GRAPHICS_CUBE_NEGATIVE_Y; /* +Y/-Y / Грани Y. */
+        u = x / ay;
+        v = (y > 0.0 ? z : -z) / ay;
     }
     else
     {
-        linear_axis(u, span.width, wrap_u, x, x + 1, &fx);
-        linear_axis(v, span.height, wrap_v, y, y + 1, &fy);
-        for (i = 0; i < 4U; ++i)
-        {
-            result = read_tap(device, entry, &span, x[i % 2U], y[i / 2U], taps[i]);
-            if (result != FVM_OK)
-            {
-                return result;
-            }
-        }
-        for (i = 0; i < 4U; ++i)
-        {
-            double top = taps[0][i] * (1.0 - fx) + taps[1][i] * fx;
-            double bottom = taps[2][i] * (1.0 - fx) + taps[3][i] * fx;
-            rgba[i] = (top * (1.0 - fy) + bottom * fy) / 255.0;
-        }
+        face = z > 0.0 ? FVM_GRAPHICS_CUBE_POSITIVE_Z : FVM_GRAPHICS_CUBE_NEGATIVE_Z; /* +Z/-Z / Грани Z. */
+        u = (z > 0.0 ? x : -x) / az;
+        v = -y / az;
     }
-    memcpy(out_rgba, rgba, sizeof(rgba));
-    return FVM_OK;
+    return fvm_graphics_texture_sample_face(device, texture, face,
+        (u + 1.0) * 0.5, (v + 1.0) * 0.5, lod, sampler, out);
 }

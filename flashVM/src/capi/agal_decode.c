@@ -170,27 +170,31 @@ static int destination(const unsigned char *p, AgalInstruction *ins, unsigned in
 
 
 /* EN: Decode the distinct eight-byte sampler source (AGAL1 wire layout).
- * Only 2D RGBA base mip, clamp/repeat and nearest/linear are admitted.
+ * 2D RGBA base mip, clamp/repeat and cube with clamp, nearest/linear.
  * Malformed reserved bytes and register numbers are invalid; other sampler
  * modes are unsupported. Publish only validated fields to the scratch plan.
  * RU: Декодировать отдельный восьмибайтовый источник sampler AGAL1.
- * Только базовый mip RGBA 2D, clamp/repeat, nearest/linear.
+ * Базовый mip RGBA 2D, clamp/repeat и cube с clamp, nearest/linear.
  * Неверные зарезервированные байты/регистры — ошибка, прочие режимы не
  * поддержаны. Записать лишь проверенные поля в рабочий план. */
 static FVM_Result sampler(const unsigned char *p, AgalInstruction *ins, AgalPlan *plan)
 {
+    unsigned int dimension = p[5] >> 4;
     unsigned int wrap = p[6] >> 4;
     unsigned int filter = p[7] >> 4;
     if (p[1] || p[0] >= FVM_GRAPHICS_AGAL_SAMPLERS || p[3] || p[4] != AGAL_SAMPLER)
     {
         return FVM_INVALID_ARGUMENT;
     }
-    if (p[2] || p[5] || (p[6] & 15U) || (p[7] & 15U) || wrap > 1U || filter > 1U)
+    if (p[2] || (p[5] & 15U) || dimension > 1U ||
+        (p[6] & 15U) || (p[7] & 15U) || wrap > 1U || filter > 1U ||
+        (dimension == 1U && wrap != 0U))
     {
         return FVM_UNSUPPORTED;
     }
     ins->b.reg = p[0];
     ins->b.type = AGAL_SAMPLER;
+    ins->sampler_dimension = (unsigned char)dimension;
     ins->sampler_wrap = (unsigned char)wrap;
     ins->sampler_filter = (unsigned char)filter;
     plan->samplers |= 1U << p[0];
@@ -225,6 +229,15 @@ static FVM_Result instruction(const unsigned char *p, AgalPlan *plan,
         return FVM_INVALID_ARGUMENT;
     }
     read_mask = fvm_agal_read_mask((unsigned int)opcode, ins->mask);
+    if (opcode == AGAL_TEX)
+    {
+        result = sampler(p + 16, ins, plan);
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+        read_mask = ins->sampler_dimension ? AGAL_XYZ : 3U;
+    }
     result = source(p + 8, &ins->a, plan, temps, read_mask, 0);
     if (result != FVM_OK)
     {
@@ -239,11 +252,8 @@ static FVM_Result instruction(const unsigned char *p, AgalPlan *plan,
     }
     else if (opcode == AGAL_TEX)
     {
-        result = sampler(p + 16, ins, plan);
-        if (result != FVM_OK)
-        {
-            return result;
-        }
+        /* EN: The distinct second operand was decoded before source A.
+         * RU: Отдельный второй операнд декодирован до источника A. */
     }
     else if (opcode >= AGAL_M33 && opcode <= AGAL_M34)
     {

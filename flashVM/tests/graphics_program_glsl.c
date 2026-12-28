@@ -107,7 +107,9 @@ static int test(int argc, char **argv)
         {
             emit(&fragment, op, 0, 0, 0, FC0, UNUSED);
         }
-        else if (fvm_agal_arity(op))
+        /* EN: tex has a sampler operand and no GLSL contract yet.
+         * RU: У tex отдельный операнд sampler, договора GLSL ещё нет. */
+        else if (op != AGAL_TEX && fvm_agal_arity(op))
         {
             mask = op == AGAL_NRM || op == AGAL_CRS || op == AGAL_M33 || op == AGAL_M34 ?
                 AGAL_XYZ : AGAL_ALL;

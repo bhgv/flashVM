@@ -282,10 +282,10 @@ static int execute(const AgalInstruction *ins, const FVM_GraphicsShaderInputs *i
 }
 
 
-/* EN: Execute one validated 2D tex instruction. Load only XY selected by
+/* EN: Execute one validated tex. Load XY (2D) or XYZ (cube) selected by
  * swizzle, resolve the current weak fs token and read the base mip. A late
  * provider failure propagates unchanged; destination lanes are untouched.
- * RU: Выполнить проверенную 2D tex. Читать лишь XY с учётом swizzle,
+ * RU: Выполнить проверенную tex. Читать XY (2D) или XYZ (cube) с учётом swizzle,
  * разрешить текущий слабый fs-токен и читать базовый mip. Поздний отказ
  * провайдера передаётся без изменения; компоненты назначения нетронуты. */
 static FVM_Result execute_sample(FVM_GraphicsDevice *device, const AgalInstruction *ins,
@@ -295,12 +295,12 @@ static FVM_Result execute_sample(FVM_GraphicsDevice *device, const AgalInstructi
     FVM_GraphicsHandle texture;
     FVM_GraphicsTextureInfo info;
     double uv[4];
-    double rgba[4];
+    float rgba[FVM_GRAPHICS_SAMPLE_COMPONENTS];
     float *dest;
     unsigned int i;
-    FVM_GraphicsTextureWrap wrap = (FVM_GraphicsTextureWrap)ins->sampler_wrap;
+    FVM_GraphicsSamplerState sampler;
     FVM_Result status;
-    if (!load_source(&ins->a, 0, inputs, temps, 3U, uv))
+    if (!load_source(&ins->a, 0, inputs, temps, ins->sampler_dimension ? AGAL_XYZ : 3U, uv))
     {
         return FVM_INVALID_ARGUMENT;
     }
@@ -309,18 +309,34 @@ static FVM_Result execute_sample(FVM_GraphicsDevice *device, const AgalInstructi
     {
         return status;
     }
-    info.struct_size = sizeof(info);
-    status = fvm_graphics_texture_info(device, texture, &info);
+    status = fvm_graphics_sampler_init(&sampler);
     if (status != FVM_OK)
     {
         return status;
     }
-    if (info.faces != FVM_GRAPHICS_TEXTURE_2D)
+    sampler.address_u = (FVM_GraphicsTextureAddress)ins->sampler_wrap;
+    sampler.address_v = sampler.address_u;
+    sampler.filter = (FVM_GraphicsTextureFilter)ins->sampler_filter;
+    if (ins->sampler_dimension)
     {
-        return FVM_INVALID_ARGUMENT;
+        status = fvm_graphics_texture_sample_cube(device, texture, uv[0], uv[1], uv[2],
+            0.0, &sampler, rgba);
     }
-    status = fvm_graphics_texture_sample(device, texture, 0, 0, uv[0], uv[1],
-        wrap, wrap, (FVM_GraphicsTextureFilter)ins->sampler_filter, rgba);
+    else
+    {
+        info.struct_size = sizeof(info);
+        status = fvm_graphics_texture_info(device, texture, &info);
+        if (status != FVM_OK)
+        {
+            return status;
+        }
+        if (info.faces != FVM_GRAPHICS_TEXTURE_2D)
+        {
+            return FVM_INVALID_ARGUMENT;
+        }
+        status = fvm_graphics_texture_sample_face(device, texture, 0, uv[0], uv[1],
+            0.0, &sampler, rgba);
+    }
     if (status != FVM_OK)
     {
         return status;
@@ -330,7 +346,7 @@ static FVM_Result execute_sample(FVM_GraphicsDevice *device, const AgalInstructi
     {
         if (ins->mask & (1U << i))
         {
-            dest[i] = (float)rgba[i];
+            dest[i] = rgba[i];
         }
     }
     return FVM_OK;

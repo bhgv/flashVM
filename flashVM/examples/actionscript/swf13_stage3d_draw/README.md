@@ -48,3 +48,5 @@ RGBA (23,67,103,255). Subsequent unbind and disposed-texture draws must fail
 without changing the attachment. The runner checks the actual four front
 surfaces and five trace lines, not merely AS3 output. See
 [setTextureAt](../../../doc/AVM2_CONTEXT3D_SET_TEXTURE_AT.md).
+
+After event 4 setupTexture(ctx,true) creates a CubeTexture, uploads face -Z, and selects tex cube with direction (0.5,0.5,-1) in vc0.xyz. After GC event 5 must produce RGBA (224,85,26,255).

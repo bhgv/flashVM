@@ -59,12 +59,14 @@ FVM_API FVM_Result fvm_graphics_program_create(FVM_GraphicsDevice *device,
 
 /* EN: Decode exact AGAL1 vertex/fragment byte spans and link varying lanes.
  * Replace the prior pair only on success; borrow both sources until return.
- * Fragment tex supports RGBA 2D nomip, clamp/repeat, nearest/linear;
+ * Fragment tex supports RGBA 2D nomip clamp/repeat and cube nomip clamp,
+ * nearest/linear;
  * other sampler modes, indirect registers and later versions are unsupported.
  * Owner thread only; no provider callbacks or native shader compilation.
  * RU: Декодировать точные диапазоны байтов AGAL1 и связать компоненты varying.
  * Заменить прежнюю пару только при успехе; данные нужны до возврата.
- * Фрагментная tex: RGBA 2D nomip, clamp/repeat, nearest/linear;
+ * Фрагментная tex: RGBA 2D nomip clamp/repeat и cube nomip clamp,
+ * nearest/linear;
  * прочие режимы выборки, косвенные регистры и поздние версии не поддержаны.
  * Только поток владельца; без callback и компиляции шейдера провайдером. */
 FVM_API FVM_Result fvm_graphics_program_upload(FVM_GraphicsDevice *device,

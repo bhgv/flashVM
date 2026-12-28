@@ -19,7 +19,7 @@ replacement nor unbind disposes storage. Context disposal releases all slots.
 RangeError: slot out of range. TypeError: wrong texture type. ArgumentError:
 foreign or disposed texture. Error: unavailable context. On rejection the
 previous slot remains. Synchronous owner-thread call, no pixel upload or GPU
-submission. Cube can be stored in a slot but current tex supports only 2D.
+submission. The current tex accepts 2D or cube at the base level; the bound resource must match the instruction.
 
 ```actionscript
 ctx.setTextureAt(7, texture);

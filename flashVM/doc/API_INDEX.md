@@ -1,6 +1,6 @@
 # FlashVM C89/C++98 API index
 
-[AGAL1 2D tex and texture slots](GRAPHICS_TEX_PROGRAM.md) · [fvm_graphics_texture_bind](FVM_GRAPHICS_TEXTURE_BIND.md) · [fvm_graphics_texture_get_binding](FVM_GRAPHICS_TEXTURE_GET_BINDING.md) · [Context3D.setTextureAt](AVM2_CONTEXT3D_SET_TEXTURE_AT.md).
+[AGAL1 tex, 2D and cube](GRAPHICS_TEX_PROGRAM.md).
 
 [R16: AS3 vertex attribute binding](AVM2_CONTEXT3D_SET_VERTEX_BUFFER.md).
 
@@ -20,7 +20,7 @@
 
 [Base64/hex binary text: common C API (R53)](BINARY_TEXT.md) · [C90 tutorial](../examples/embedding/binary_text/README.md).
 
-[RGBA8 texture staging](GRAPHICS_TEXTURE.md). · [fvm_graphics_texture_sample](FVM_GRAPHICS_TEXTURE_SAMPLE.md).
+[RGBA8 texture staging](GRAPHICS_TEXTURE.md). [RGBA8 reference sampler](GRAPHICS_SAMPLER.md).
 
 [Graphics provider choices](GRAPHICS_BACKEND_CHOICES.md).
 [Graphics source dependency group](../../external/graphics/README.md).
@@ -416,9 +416,6 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_context_create` | function | [include/flashvm/flashvm.h:82](../include/flashvm/flashvm.h#L82) |
 | `fvm_context_destroy` | function | [include/flashvm/flashvm.h:86](../include/flashvm/flashvm.h#L86) |
 | `fvm_graphics_device_set_blend_factors` | function | [include/flashvm/graphics_device.h:385](../include/flashvm/graphics_device.h#L385) |
-| `fvm_graphics_texture_bind` | function | [include/flashvm/graphics_texture.h:100](../include/flashvm/graphics_texture.h#L100) |
-| `fvm_graphics_texture_get_binding` | function | [include/flashvm/graphics_texture.h:108](../include/flashvm/graphics_texture.h#L108) |
-| `fvm_graphics_texture_sample` | function | [include/flashvm/graphics_sampler.h:47](../include/flashvm/graphics_sampler.h#L47) |
 | `fvm_input_add_key_listener` | function | [include/flashvm/keyboard.h:88](../include/flashvm/keyboard.h#L88) |
 | `fvm_input_clip_key_code` | function | [include/flashvm/keyboard.h:68](../include/flashvm/keyboard.h#L68) |
 | `fvm_input_dispatch_gesture_event` | function | [include/flashvm/gesture_event.h:62](../include/flashvm/gesture_event.h#L62) |
