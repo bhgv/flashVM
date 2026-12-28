@@ -6,6 +6,7 @@
 #include "amf3.hpp"
 #include "amf_contracts.hpp"
 #include "byte_array_ids.h"
+#include "byte_array_shared.hpp"
 #include "core_members.hpp"
 #include "host_bindings.hpp"
 #include "loader.hpp"
@@ -99,23 +100,45 @@ namespace
  * RU: Прочитать из bytes без изменения курсора при некорректном вводе. */
 FVM_Result read_object(Script &script, ByteArray &bytes, FVM_Value &out, size_t limit, unsigned int depth)
 {
-    if (!bytes.available())
-    {
-        return FVM_NOT_FOUND;
-    }
     const size_t start = bytes.position;
-    const unsigned char *data = bytes.data.begin() + start;
-    size_t used = 0;
-    FVM_Result status;
-    if (bytes.encoding == FVM_AMF_ENCODING_0)
+    const bool shared = bytes.shared();
+    Bytes snapshot;
+    const unsigned char *data = 0;
+    size_t available;
+    const bool amf0 = bytes.encoding == FVM_AMF_ENCODING_0;
+    FVM_Result status = FVM_OK;
+    size_t size;
     {
-        const size_t size = std::min(bytes.available(), std::min(limit, static_cast<size_t>(FVM_SOL_MAX_BYTES)));
+        ByteArrayReadAccess access(bytes);
+        available = access.available();
+        if (!available)
+        {
+            return FVM_NOT_FOUND;
+        }
+        size = amf0 ? std::min(available, std::min(limit, static_cast<size_t>(FVM_SOL_MAX_BYTES))) : available;
         if (!size)
         {
             return FVM_OUT_OF_MEMORY;
         }
+        if (shared)
+        {
+            status = snapshot_byte_range(access, script.work, start, size, byte_array_limit(script), snapshot);
+            data = snapshot.begin();
+        }
+        else
+        {
+            data = access.data().begin() + start;
+        }
+    }
+    if (status != FVM_OK)
+    {
+        return status;
+    }
+    size_t used = 0;
+    if (amf0)
+    {
         status = fvm_sol::read_value(script.context, 0, data, size, &out, &used, &script.work);
-        if (status == FVM_NOT_FOUND && size < bytes.available())
+        if (status == FVM_NOT_FOUND && size < available)
         {
             status = FVM_OUT_OF_MEMORY;
         }
@@ -126,12 +149,13 @@ FVM_Result read_object(Script &script, ByteArray &bytes, FVM_Value &out, size_t 
         status = builtin_class(script.movie, NativeByteArray, klass);
         if (status == FVM_OK)
         {
-            status = read_amf3(script, data, bytes.available(), byte_array_default_encoding(*klass.object), limit, depth, out, used);
+            status = read_amf3(script, data, size, byte_array_default_encoding(*klass.object), limit, depth, out, used);
         }
     }
     if (status == FVM_OK)
     {
-        if (bytes.position != start || used > bytes.available())
+        const size_t readable = shared ? size : bytes.available();
+        if (bytes.position != start || used > readable)
         {
             return FVM_INVALID_ARGUMENT;
         }
@@ -166,16 +190,23 @@ FVM_Result write_object(Script &script, ByteArray &bytes, const FVM_Value &input
         return FVM_INVALID_ARGUMENT;
     }
     const size_t end = start + encoded.size();
-    if (end > bytes.data.size())
     {
-        status = resize_byte_array(script, bytes.data, end);
-        if (status != FVM_OK)
+        ByteArrayWriteAccess access(bytes);
+        Bytes &data = access.data();
+        if (end > data.size())
         {
-            return status;
+            status = access.resize(script, end);
+            if (status != FVM_OK)
+            {
+                return status;
+            }
         }
+        if (!encoded.empty())
+        {
+            std::memcpy(data.begin() + start, encoded.begin(), encoded.size());
+        }
+        bytes.position = end;
     }
-    std::memcpy(bytes.data.begin() + start, encoded.begin(), encoded.size());
-    bytes.position = end;
     return FVM_OK;
 }
 }

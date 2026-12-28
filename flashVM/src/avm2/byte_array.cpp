@@ -177,11 +177,7 @@ FVM_Result ByteArrayOperation::method(ByteArray &bytes, const FVM_Value &key,
     }
     if (byte_array_compression_member(key))
     {
-        if (bytes.shared())
-        {
-            return raise_error(frame_.script_.context, NativeIllegalOperationError, "Shared ByteArray compression is not admitted", 0);
-        }
-        ByteArrayLocalScope local(bytes);
+        ByteArrayBackingScope local(bytes);
         return compression(bytes, key, count, args, out);
     }
     const Member *member = find_method(key);
@@ -196,30 +192,25 @@ FVM_Result ByteArrayOperation::method(ByteArray &bytes, const FVM_Value &key,
         return raise_error(script.context, NativeArgumentError, "Wrong number of ByteArray arguments", FVM_AVM2_ARGUMENT_COUNT_ERROR);
     }
     fvm_value_undefined(&out);
-    if (bytes.shared() && (member->codec == AMF || member->codec == MultiByte ||
-        member->codec == Text || member->codec == UTF || member->codec == UTFBytes))
-    {
-        return raise_error(script.context, NativeIllegalOperationError, "Shared ByteArray complex codec is not admitted", 0);
-    }
     switch (member->codec)
     {
     case Copy:
         return copy(bytes, member->input, count, args);
     case AMF:
     {
-        ByteArrayLocalScope local(bytes);
+        ByteArrayBackingScope local(bytes);
         return byte_array_object(script, bytes, member->input ? 0 : args, out, frame_.available_, frame_.depth_ + 1);
     }
     case MultiByte:
     {
-        ByteArrayLocalScope local(bytes);
+        ByteArrayBackingScope local(bytes);
         return multibyte(bytes, member->input, args, out);
     }
     case Text:
     case UTF:
     case UTFBytes:
     {
-        ByteArrayLocalScope local(bytes);
+        ByteArrayBackingScope local(bytes);
         return member->input ? read_text(bytes, member->codec == Text, member->codec == UTF, args, out) :
             write_text(bytes, member->codec == UTF, args[0]);
     }

@@ -33,11 +33,11 @@ struct ByteArray
     SharedByteArena *arena_; /* Retained group backing or null / Удерживаемая память группы либо null. */
     size_t shared_id_; /* Stable slot when attached / Стабильный слот при привязке. */
     bool local_only_; /* Legacy raw consumer claimed buffer / Буфер закреплён за локальным потребителем. */
-    size_t local_borrows_; /* Active local codec calls / Активные локальные кодеки. */
+    size_t backing_borrows_; /* Active backing borrows / Активные заимствования памяти. */
     fvm_detail::vector<FVM_WeakObjectRef *> domains_; /* Owned weak subscription edges. */
     friend class ByteArrayReadAccess;
     friend class ByteArrayWriteAccess;
-    friend class ByteArrayLocalScope;
+    friend class ByteArrayBackingScope;
     ByteArray(const ByteArray &);
     ByteArray &operator=(const ByteArray &);
 
@@ -46,7 +46,7 @@ struct ByteArray
     /* EN: Start an empty big-endian buffer with enc as its object encoding.
      * RU: Создать пустой буфер big-endian с кодировкой объектов enc. */
     explicit ByteArray(unsigned int enc) : read_end(static_cast<size_t>(-1)), position(0), little(false), encoding(enc),
-        arena_(0), shared_id_(0), local_only_(false), local_borrows_(0)
+        arena_(0), shared_id_(0), local_only_(false), backing_borrows_(0)
     {
     }
 

@@ -4,6 +4,7 @@
  */
 #include "activation.hpp"
 #include "byte_array.hpp"
+#include "byte_array_shared.hpp"
 #include "byte_array_ids.h"
 #include "domain_memory.hpp"
 #include "host_bindings.hpp"
@@ -54,10 +55,9 @@ class ZlibStream
 
 /* EN: Transform bytes into an unpublished result, yielding work at chunk boundaries.
  * RU: Преобразовать байты во временный результат, учитывая работу по блокам. */
-FVM_Result transform(Script &script, ZlibStream &codec, Bytes &input, Bytes &output)
+FVM_Result transform(Script &script, ZlibStream &codec, Bytes &input, Bytes &output, size_t limit)
 {
     z_stream &stream = codec.stream;
-    const size_t limit = byte_array_limit(script);
     size_t next = 0;
     int result = codec.initialized;
     while (result == Z_OK)
@@ -87,7 +87,7 @@ FVM_Result transform(Script &script, ZlibStream &codec, Bytes &input, Bytes &out
             {
                 return FVM_OUT_OF_MEMORY;
             }
-            const FVM_Result resized = resize_byte_array(script, output, prior + size);
+            const FVM_Result resized = resize_amf_bytes(script.work, output, prior + size, limit);
             if (resized != FVM_OK)
             {
                 return resized;
@@ -109,13 +109,33 @@ FVM_Result transform(Script &script, ZlibStream &codec, Bytes &input, Bytes &out
 /* EN/RU: See byte_array.hpp. / См. byte_array.hpp. */
 FVM_Result byte_array_zlib(Script &script, ByteArray &bytes, bool decompress, bool raw)
 {
-    if (bytes.data.empty())
+    Bytes snapshot;
+    const bool shared = bytes.shared();
+    const size_t limit = byte_array_limit(script);
+    if (shared)
+    {
+        const FVM_Result status = snapshot_byte_array(bytes, script.work, limit, snapshot);
+        if (status != FVM_OK)
+        {
+            return status;
+        }
+    }
+    Bytes &input = shared ? snapshot : bytes.data;
+    if (input.empty())
     {
         return FVM_OK;
     }
+    if (shared && input.capacity() >= limit)
+    {
+        return FVM_OUT_OF_MEMORY;
+    }
     ZlibStream codec(decompress, raw);
     Bytes output;
-    FVM_Result status = transform(script, codec, bytes.data, output);
+    FVM_Result status = transform(script, codec, input, output, shared ? limit - input.capacity() : limit);
+    if (status == FVM_OK && shared)
+    {
+        return publish_byte_transform(script, bytes, snapshot, output, decompress);
+    }
     if (status == FVM_OK)
     {
         status = check_domain_memory_length(script.context, bytes, output.size());

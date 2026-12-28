@@ -186,8 +186,8 @@ FVM_Result ByteArrayOperation::copy(ByteArray &bytes, bool read, size_t count, c
     {
         return shared_copy(bytes, *other, read, values[0], values[1]);
     }
-    ByteArrayLocalScope local_source(bytes);
-    ByteArrayLocalScope local_other(*other);
+    ByteArrayBackingScope local_source(bytes);
+    ByteArrayBackingScope local_other(*other);
     ByteArray &source = read ? bytes : *other;
     ByteArray &target = read ? *other : bytes;
     const size_t offset = values[0];
@@ -239,17 +239,8 @@ FVM_Result ByteArrayOperation::copy(ByteArray &bytes, bool read, size_t count, c
 FVM_Result ByteArrayOperation::read_text(ByteArray &bytes, bool whole, bool prefixed, const FVM_Value *count, FVM_Value &out)
 {
     Script &script = frame_.script_;
-    size_t amount = bytes.data.size();
-    if (prefixed)
-    {
-        if (bytes.available() < PrefixWidth)
-        {
-            return raise_error(script.context, NativeEOFError, "End of ByteArray", FVM_AVM2_BYTES_EOF);
-        }
-        amount = static_cast<size_t>(read_byte_word(bytes.data.begin() + bytes.position, PrefixWidth, bytes.little));
-        bytes.position += PrefixWidth;
-    }
-    else if (!whole)
+    size_t amount = 0;
+    if (!whole && !prefixed)
     {
         double number;
         const FVM_Result status = argument_number(*count, true, number);
@@ -259,13 +250,53 @@ FVM_Result ByteArrayOperation::read_text(ByteArray &bytes, bool whole, bool pref
         }
         amount = static_cast<size_t>(number);
     }
-    if (!whole && amount > bytes.available())
+    Bytes snapshot;
+    bool short_input = false;
+    const char *input = "";
+    FVM_Result status = FVM_OK;
+    {
+        ByteArrayReadAccess access(bytes);
+        const Bytes &data = access.data();
+        if (whole)
+        {
+            amount = data.size();
+        }
+        else if (prefixed)
+        {
+            short_input = access.available() < PrefixWidth;
+            if (!short_input)
+            {
+                amount = static_cast<size_t>(read_byte_word(data.begin() + bytes.position, PrefixWidth, bytes.little));
+                bytes.position += PrefixWidth;
+            }
+        }
+        short_input = short_input || (!whole && amount > access.available());
+        if (!short_input && amount)
+        {
+            const size_t start = whole ? 0 : bytes.position;
+            if (bytes.shared())
+            {
+                status = snapshot_byte_range(access, script.work, start, amount, byte_array_limit(script), snapshot);
+                if (status == FVM_OK)
+                {
+                    input = reinterpret_cast<const char *>(snapshot.begin());
+                }
+            }
+            else
+            {
+                input = reinterpret_cast<const char *>(data.begin() + start);
+            }
+        }
+    }
+    if (short_input)
     {
         return raise_error(script.context, NativeEOFError, "End of ByteArray", FVM_AVM2_BYTES_EOF);
     }
-    const size_t start = whole ? 0 : bytes.position;
-    const char *input = amount ? reinterpret_cast<const char *>(bytes.data.begin() + start) : "";
-    const FVM_Result status = decode_bytes(script, input, amount, whole, out);
+    if (status != FVM_OK)
+    {
+        return status;
+    }
+    status = decode_bytes(script, input, amount, whole, out);
     if (status == FVM_OK && !whole)
     {
         bytes.position += amount;
@@ -297,21 +328,29 @@ FVM_Result ByteArrayOperation::write_text(ByteArray &bytes, bool prefixed, const
     }
     const size_t end = bytes.position + prefix + size;
     status = charge_byte_array(script, size);
-    if (status == FVM_OK && end > bytes.data.size())
+    if (status != FVM_OK)
     {
-        status = resize_byte_array(script, bytes.data, end);
+        return status;
     }
-    if (status == FVM_OK)
     {
-        if (prefixed)
+        ByteArrayWriteAccess access(bytes);
+        Bytes &data = access.data();
+        if (end > data.size())
         {
-            write_byte_word(bytes.data.begin() + bytes.position, prefix, bytes.little, size);
+            status = access.resize(script, end);
         }
-        if (size)
+        if (status == FVM_OK)
         {
-            store_byte_utf8(bytes.data.begin() + bytes.position + prefix, string.string, size);
+            if (prefixed)
+            {
+                write_byte_word(data.begin() + bytes.position, prefix, bytes.little, size);
+            }
+            if (size)
+            {
+                store_byte_utf8(data.begin() + bytes.position + prefix, string.string, size);
+            }
+            bytes.position = end;
         }
-        bytes.position = end;
     }
     return status;
 }

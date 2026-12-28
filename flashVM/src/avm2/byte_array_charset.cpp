@@ -4,6 +4,7 @@
  */
 #include "activation.hpp"
 #include "byte_array.hpp"
+#include "byte_array_shared.hpp"
 #include "byte_array_ids.h"
 #include "host_bindings.hpp"
 #include "../core/string_internal.hpp"
@@ -310,14 +311,36 @@ FVM_Result ByteArrayOperation::multibyte(ByteArray &bytes, bool read, const FVM_
     if (read)
     {
         const size_t size = static_cast<size_t>(amount);
-        if (size > bytes.available())
+        Bytes snapshot;
+        const unsigned char *data = 0;
+        bool short_input;
+        {
+            ByteArrayReadAccess access(bytes);
+            short_input = size > access.available();
+            if (!short_input && size)
+            {
+                if (bytes.shared())
+                {
+                    result = snapshot_byte_range(access, script.work, bytes.position, size,
+                        byte_array_limit(script), snapshot);
+                    data = snapshot.begin();
+                }
+                else
+                {
+                    data = access.data().begin() + bytes.position;
+                }
+            }
+        }
+        if (short_input)
         {
             return raise_error(script.context, NativeEOFError, "End of ByteArray", FVM_AVM2_BYTES_EOF);
         }
-        result = charge_byte_array(script, size);
         if (result == FVM_OK)
         {
-            const unsigned char *data = size ? bytes.data.begin() + bytes.position : 0;
+            result = charge_byte_array(script, size);
+        }
+        if (result == FVM_OK)
+        {
             result = decode_text(script, charset, data, size, out);
         }
         if (result == FVM_OK)
@@ -342,14 +365,18 @@ FVM_Result ByteArrayOperation::multibyte(ByteArray &bytes, bool read, const FVM_
         return result;
     }
     const size_t end = bytes.position + encoded.size();
-    if (end > bytes.data.size())
     {
-        result = resize_byte_array(script, bytes.data, end);
-    }
-    if (result == FVM_OK)
-    {
-        std::memcpy(bytes.data.begin() + bytes.position, encoded.begin(), encoded.size());
-        bytes.position = end;
+        ByteArrayWriteAccess access(bytes);
+        Bytes &data = access.data();
+        if (end > data.size())
+        {
+            result = access.resize(script, end);
+        }
+        if (result == FVM_OK)
+        {
+            std::memcpy(data.begin() + bytes.position, encoded.begin(), encoded.size());
+            bytes.position = end;
+        }
     }
     return result;
 }

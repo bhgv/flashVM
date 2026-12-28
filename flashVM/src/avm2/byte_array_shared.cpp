@@ -268,9 +268,13 @@ FVM_Result ByteArray::set_shareable(Script &script, bool enabled)
     {
         return FVM_OK;
     }
+    if (backing_borrows_)
+    {
+        return raise_error(script.context, NativeIllegalOperationError, "ByteArray backing is borrowed by a codec", 0);
+    }
     if (enabled)
     {
-        if (local_only_ || local_borrows_ || read_end != static_cast<size_t>(-1))
+        if (local_only_ || read_end != static_cast<size_t>(-1))
         {
             return raise_error(script.context, NativeIllegalOperationError, "ByteArray is reserved for a local native consumer", 0);
         }

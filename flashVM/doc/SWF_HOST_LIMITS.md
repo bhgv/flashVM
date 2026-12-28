@@ -403,6 +403,7 @@ Use a stable ID, series/commit or run, date, exact attempted operation, observed
 
 **0.2766 / R23:** [Local ByteArray CAS](AVM2_BYTE_ARRAY_ATOMIC.md) is not shared memory. Native int32 layout; length within memory and domainMemory limits. Exact historic errors and other platforms remain open. Shared backing access and safe resize/detach are outstanding.
 **0.2767 / R23:** [Shared ByteArray](AVM2_BYTE_ARRAY_SHAREABLE.md) — 64 non-reused slots/group; aggregate retained capacity ≤ group ByteArray limit. Serialized native CAS and scoped access; no lock-free claim. Shared complex codecs and raw consumers still restricted.
+**0.2768 / R23:** [Shared codecs](AVM2_BYTE_ARRAY_SHARED_CODECS.md) — compression snapshot + output capacity ≤ caller ByteArray limit; byte-for-byte compare before publish, aggregate retained capacity and domainMemory floor preserved. No callback under arena mutex.
 
 <!-- source-links:start -->
 ## Исходники / Source declarations

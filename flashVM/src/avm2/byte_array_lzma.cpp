@@ -4,6 +4,7 @@
  */
 #include "activation.hpp"
 #include "byte_array.hpp"
+#include "byte_array_shared.hpp"
 #include "byte_array_ids.h"
 #include "domain_memory.hpp"
 #include "host_bindings.hpp"
@@ -88,26 +89,41 @@ FVM_Result encode_bytes(Script &script, const Bytes &input, Bytes &output, size_
 /* EN/RU: See byte_array.hpp. / См. byte_array.hpp. */
 FVM_Result byte_array_lzma(Script &script, ByteArray &bytes, bool decompress)
 {
-    if (bytes.data.empty())
+    Bytes snapshot;
+    const bool shared = bytes.shared();
+    const size_t limit = byte_array_limit(script);
+    if (shared)
+    {
+        const FVM_Result status = snapshot_byte_array(bytes, script.work, limit, snapshot);
+        if (status != FVM_OK)
+        {
+            return status;
+        }
+    }
+    const Bytes &input = shared ? snapshot : bytes.data;
+    if (input.empty())
     {
         return FVM_OK;
     }
-    const size_t limit = byte_array_limit(script);
-    if (bytes.data.capacity() >= limit)
+    if (input.capacity() >= limit)
     {
         return FVM_OUT_OF_MEMORY;
     }
-    FVM_Result result = charge_byte_array(script, bytes.data.size());
+    FVM_Result result = charge_byte_array(script, input.size());
     Bytes output;
     if (result == FVM_OK)
     {
-        const size_t remaining = limit - bytes.data.capacity();
-        result = decompress ? decode_bytes(script, bytes.data, output, remaining) :
-            encode_bytes(script, bytes.data, output, remaining);
+        const size_t remaining = limit - input.capacity();
+        result = decompress ? decode_bytes(script, input, output, remaining) :
+            encode_bytes(script, input, output, remaining);
     }
     if (result == FVM_INVALID_ARGUMENT)
     {
         return raise_error(script.context, NativeIOError, "Invalid ByteArray LZMA stream", FVM_AVM2_BYTES_ZLIB_ERROR);
+    }
+    if (result == FVM_OK && shared)
+    {
+        return publish_byte_transform(script, bytes, snapshot, output, decompress);
     }
     if (result == FVM_OK)
     {

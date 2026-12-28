@@ -51,8 +51,7 @@ comparison against original Player/AIR.
   writing the destination; this is not a transaction across two buffers.
   AMF3 and FileReference.save copy a bounded snapshot. Nested AMF ByteArrays
   lose shared identity. BitmapData.setPixels reads under a short scope.
-- Compression, UTF/multibyte/text and AMF stream methods on a shared facade
-  are currently explicitly rejected. Legacy native consumers of raw buffers
+- [Shared text, AMF and compression codecs](AVM2_BYTE_ARRAY_SHARED_CODECS.md) are admitted from 0.2768. Reads snapshot; compression publishes only if the backing still matches its snapshot. Legacy native consumers of raw buffers
   (including loader/stream, Stage3D, shader and audio paths) reject shared
   input and reserve admitted local buffers against later sharing; these
   conservative restrictions are not claimed as historical Player behavior.

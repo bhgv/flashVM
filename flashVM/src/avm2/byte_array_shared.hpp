@@ -68,19 +68,19 @@ class SharedByteArena
 };
 
 
-/* EN: Keep an already-local facade local during potentially reentrant codecs.
- * RU: Сохранить локальным объект на время потенциально реентерабельного кодека. */
-class ByteArrayLocalScope
+/* EN: Keep the facade attachment fixed during potentially reentrant codecs.
+ * RU: Не менять привязку объекта на время потенциально реентерабельного кодека. */
+class ByteArrayBackingScope
 {
     ByteArray &bytes_; /* Borrowed owner state / Локальное состояние. */
-    ByteArrayLocalScope(const ByteArrayLocalScope &);
-    ByteArrayLocalScope &operator=(const ByteArrayLocalScope &);
+    ByteArrayBackingScope(const ByteArrayBackingScope &);
+    ByteArrayBackingScope &operator=(const ByteArrayBackingScope &);
 
   public:
-    /* EN: Add temporary local borrow. / RU: Добавить временное локальное заимствование. */
-    explicit ByteArrayLocalScope(ByteArray &bytes) : bytes_(bytes) { ++bytes_.local_borrows_; }
-    /* EN: Release temporary borrow. / RU: Снять временное заимствование. */
-    ~ByteArrayLocalScope() { --bytes_.local_borrows_; }
+    /* EN: Pin current backing for a codec. / RU: Закрепить текущее хранилище для кодека. */
+    explicit ByteArrayBackingScope(ByteArray &bytes) : bytes_(bytes) { ++bytes_.backing_borrows_; }
+    /* EN: Release backing borrow. / RU: Снять заимствование памяти. */
+    ~ByteArrayBackingScope() { --bytes_.backing_borrows_; }
 };
 
 
@@ -129,6 +129,34 @@ class ByteArrayWriteAccess : public ByteArrayReadAccess
     /* EN: Resize while locked, preserve shared subscriber floor; native limits.
      * RU: Изменить размер под lock, сохранить минимум подписок и лимиты. */
     FVM_Result resize(Script &script, size_t size);
+
+    /* EN: Swap detached output into shared storage if the snapshot still matches;
+     * enforce the arena capacity and subscriber minimum. FVM_NOT_FOUND on conflict.
+     * RU: Заменить общую память отдельным результатом при совпадении снимка;
+     * проверить лимит арены и минимум подписок. FVM_NOT_FOUND при конфликте. */
+    FVM_Result replace_if_equal(Script &script, const Bytes &expected, Bytes &replacement);
 };
+
+
+/* EN: Copy a checked absolute range under an existing access scope.
+ * The native result is detached and capped, no heap callback under lock.
+ * RU: Скопировать проверенный абсолютный диапазон под существующим lock.
+ * Результат отдельный и ограниченный, без callback в куче. */
+FVM_Result snapshot_byte_range(const ByteArrayReadAccess &access, FVM_ExecutionWorkScope &work,
+    size_t start, size_t size, size_t limit, Bytes &out);
+
+
+/* EN: Copy the visible prefix (including zero-length buffers), independently of position.
+ * RU: Скопировать видимый префикс (включая пустой буфер), независимо от position. */
+FVM_Result snapshot_byte_array(const ByteArray &bytes, FVM_ExecutionWorkScope &work,
+    size_t limit, Bytes &out);
+
+
+/* EN: Conditionally replace shared bytes with transformed output; on conflict
+ * throw after unlock. Commit the owner cursor only on success.
+ * RU: Условно заменить общие байты результатом преобразования; конфликт
+ * оформить после unlock. Менять курсор владельца только при успехе. */
+FVM_Result publish_byte_transform(Script &script, ByteArray &bytes, const Bytes &input,
+    Bytes &output, bool decompress);
 }
 #endif
