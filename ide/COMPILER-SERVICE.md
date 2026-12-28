@@ -401,3 +401,7 @@ do not claim this entire matrix.
 The shared Math fix is published upstream and the host-only rewrite is retired.
 Checked fetch precedes GC/quota; direct dispatch uses captured callback pointers.
 See the pinned [synchronization record](../disVM/SYNC.md).
+
+## Exact SWF target from Limbo
+
+[Tutorial and contract](dis/examples/as3-target/README.md): Fircompiler.targetavailable and compileprojecttarget retain the result tuple and Dis VFS resolution. Idecompiler.as3target uses the existing Request.target cell, without changing the ADT or channel layout. Versioned API catalogue and graphical selection are separate.

@@ -83,6 +83,59 @@ project(native: Fircompiler, optimize, debug: int, source: array of byte, path: 
 }
 
 
+# EN: Reserve a disjoint range, preserving the original Request layout.
+# RU: Использовать отдельный диапазон без изменения структуры Request.
+ExactBase: con 100;
+ExactStride: con 12;
+ExactEnd: con ExactBase + 5*ExactStride;
+
+as3target(swfversion, encoding, debug: int): int
+{
+    if (swfversion < 9 || swfversion > 13 || encoding < Fircompiler->Fws ||
+        encoding > Fircompiler->Zws || (encoding == Fircompiler->Zws && swfversion != 13) ||
+        debug < 0 || debug > Fircompiler->ListSources) {
+        return -1;
+    }
+    return ExactBase + (swfversion-9)*ExactStride + encoding*4 + debug;
+}
+
+
+# EN: Decode the cell only after its bounded range has been checked.
+# RU: Разобрать ячейку только после проверки её диапазона.
+decodeexact(target: int): (int, int, int)
+{
+    if (target < ExactBase || target >= ExactEnd) {
+        return (0, 0, 0);
+    }
+    value := target - ExactBase;
+    version := 9 + value/ExactStride;
+    encoding := (value%ExactStride)/4;
+    debug := value%4;
+    if (as3target(version, encoding, debug) != target) {
+        return (0, 0, 0);
+    }
+    return (version, encoding, debug);
+}
+
+
+# EN/RU: See idecompiler.m. / См. idecompiler.m.
+projecttarget(native: Fircompiler, optimize, debug, swfversion, encoding: int,
+    source: array of byte, path: string, includes: array of (string, array of byte)):
+    (int, array of byte, array of byte, string, int, int, int, int, string, string)
+{
+    # EN/RU: Reject the target before reading a sibling SWC. / Отказ до чтения SWC.
+    if (!native->targetavailable(swfversion, encoding) || as3target(swfversion, encoding, debug) < 0 ||
+        (optimize != 0 && optimize != 1) || (optimize && (debug == 1 || debug == Fircompiler->DebugScene))) {
+        return native->compileprojecttarget(optimize, debug, swfversion, encoding, source, path, includes);
+    }
+    (inputs, problem) := library(path, includes);
+    if (problem != "") {
+        return (Fircompiler->Source, nil, nil, problem, 0, 0, -1, 0, "", "");
+    }
+    return native->compileprojecttarget(optimize, debug, swfversion, encoding, source, path, inputs);
+}
+
+
 # EN: Serve borrowed workspace/native/owner and requests to acknowledged shutdown.
 # Only this resident awaits compilation. Workspace admits results by ticket.
 # RU: Обслужить workspace/native/owner и requests до подтверждённого завершения.
@@ -106,10 +159,12 @@ serve(workspace: Ideworkspace, native: Fircompiler,
             request.reply <-= response;
             return;
         }
+        (version, encoding, exactdebug) := decodeexact(request.target);
         if (request.operation != Build || request.language < Fircompiler->AS1 ||
             request.language > Fircompiler->Limbo || request.target < Fircompiler->Dis ||
-            (request.target > Fircompiler->Swf && request.target != Fircompiler->DebugSwf &&
+            (version == 0 && request.target > Fircompiler->Swf && request.target != Fircompiler->DebugSwf &&
              request.target != Fircompiler->Swf9) ||
+            (version != 0 && request.language != Fircompiler->AS3) ||
             (request.optimize != 0 && request.optimize != 1)) {
             request.reply <-= response;
             continue;
@@ -118,7 +173,7 @@ serve(workspace: Ideworkspace, native: Fircompiler,
         if (request.target == Fircompiler->Fir) {
             target = "fir";
         } else if (request.target == Fircompiler->Swf || request.target == Fircompiler->DebugSwf ||
-                   request.target == Fircompiler->Swf9) {
+                   request.target == Fircompiler->Swf9 || version != 0) {
             target = "swf";
         }
         job := Ideworkspace->Request(request.id, Ideworkspace->BeginBuild, request.document,
@@ -133,7 +188,12 @@ serve(workspace: Ideworkspace, native: Fircompiler,
         artifact: array of byte;
         debug: array of byte;
         file, note: string;
-        if (request.language == Fircompiler->AS3 &&
+        if (version != 0) {
+            (response.compiler, artifact, debug, response.diagnostic, response.kind,
+             response.line, response.offset, response.length, file, note) =
+                projecttarget(native, request.optimize, exactdebug, version, encoding,
+                    array of byte snapshot.text, request.path, request.includes);
+        } else if (request.language == Fircompiler->AS3 &&
             (request.target == Fircompiler->Swf9 || request.target == Fircompiler->DebugSwf)) {
             profile := Fircompiler->ListSources;
             if (request.target == Fircompiler->DebugSwf) {

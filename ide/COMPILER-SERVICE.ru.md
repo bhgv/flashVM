@@ -386,3 +386,7 @@ Dis, собранный из несохранённого снимка, с ре�
 Общий Math fix опубликован в Inferno, локальный обход удалён. Новая выборка
 инструкций проверяет PC/opcode до GC/quota и использует захваченные callback-адреса.
 Снимок и доказательства: [SYNC](../disVM/SYNC.ru.md).
+
+## Точный SWF target из Limbo
+
+[Пример и контракт](dis/examples/as3-target/README.ru.md): Fircompiler.targetavailable и compileprojecttarget сохраняют кортеж результата и чтение через Dis VFS. Idecompiler.as3target использует существующее поле Request.target, без изменения ADT и сети каналов. Возможности версионного каталога API и графический выбор версии отдельно.

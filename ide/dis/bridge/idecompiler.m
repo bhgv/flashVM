@@ -16,7 +16,7 @@ Idecompiler: module
         document: int; # Workspace document identity.
         revision: int; # Exact expected source revision.
         language: int; # Fircompiler AS1/AS2/AS3/Limbo constant.
-        target: int; # Fircompiler Dis/Fir/Swf constant.
+        target: int; # Fircompiler target or exact AS3 target from as3target.
         optimize: int; # Exactly zero or one.
         path: string; # Logical source path, empty for an unnamed build.
         includes: array of (string, array of byte); # Build-only source and SWC snapshots.
@@ -63,5 +63,18 @@ Idecompiler: module
     # RU: Собрать снимок проекта AS3 в VFS вызывающего, включая соседний SWC.
     project: fn(native: Fircompiler, optimize, debug: int, source: array of byte, path: string,
         includes: array of (string, array of byte)):
+        (int, array of byte, array of byte, string, int, int, int, int, string, string);
+    # EN: Encode a checked exact SWF version, encoding and debug policy into an
+    # existing Request.target cell. Return -1 for an invalid tuple. Capability
+    # (including built-in LZMA) is separately checked by the native compiler.
+    # RU: Кодировать проверенные версию SWF, формат и отладку в существующее
+    # поле Request.target. При неверном кортеже вернуть -1. Доступность LZMA
+    # отдельно проверяется нативным компилятором.
+    as3target: fn(swfversion, encoding, debug: int): int;
+
+    # EN: Same sibling SWC snapshot as project, but with an exact target.
+    # RU: Тот же снимок соседнего SWC, но с точной целью.
+    projecttarget: fn(native: Fircompiler, optimize, debug, swfversion, encoding: int,
+        source: array of byte, path: string, includes: array of (string, array of byte)):
         (int, array of byte, array of byte, string, int, int, int, int, string, string);
 };

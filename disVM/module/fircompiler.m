@@ -76,6 +76,24 @@ Fircompiler: module
     compileproject: fn(optimize, debug: int, source: array of byte, path: string, files: array of (string, array of byte)):
         (int, array of byte, array of byte, string, int, int, int, int, string, string);
 
+    # EN: Exact AS3 output format (not an API compatibility profile).
+    # RU: Точный формат результата AS3 (не профиль совместимости API).
+    Fws: con 0;
+    Cws: con 1;
+    Zws: con 2;
+
+    # EN: Test SWF9..13 FWS/CWS or optional SWF13 ZWS without I/O.
+    # RU: Проверить FWS/CWS SWF9..13 или необязательный ZWS SWF13 без I/O.
+    targetavailable: fn(swfversion, encoding: int): int;
+
+    # EN: Same copied output and diagnostics as compileproject, but no version
+    # promotion. Invalid or unavailable targets fail before namespace reads.
+    # RU: Те же копии и диагностика compileproject, но без повышения версии.
+    # Неверная или недоступная цель отвергается до чтения namespace.
+    compileprojecttarget: fn(optimize, debug, swfversion, encoding: int, source: array of byte,
+        path: string, files: array of (string, array of byte)):
+        (int, array of byte, array of byte, string, int, int, int, int, string, string);
+
     MaxScenePlan: con 32*1024*1024; # Counted bytes of a prepared SWLP1 plan.
     SceneFws, SceneCws, SceneBounds, SceneDebug, SceneImage: con iota; # FWS, CWS, path bounds or FWS with optional SWD.
 
