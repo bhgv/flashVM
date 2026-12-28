@@ -4,6 +4,10 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2764 — R23/R20 · SWF18–20 container, compiler and linker targets
+
+[Contract](SWF20_SUBSET.md): exact FWS/CWS/ZWS admission with FP11.5–11.7 ceiling, retaining independent declaring profiles and old API gates. SWL 0.3.37, C99 Coco/R and Limbo/IDE source target range updated without changing legacy ABI. Linux x86-64 strict C++98/C99: 4032 mixed-plan cases, 32 actual linker containers in both modes, 96 source-built SWF13–20 movies (192 executions) with independent codecs, SDK-off compiler, Worker regression and 35490 legacy catalogue comparisons pass. Dis worker execution, GUI selector, full FP11.5–11.7 API and hardware remain open.
+
 ## 0.2763 — R23 · Standard MessageChannel and AMF3 transport
 
 [Contract](AVM2_MESSAGE_CHANNEL.md) · [ABC regression](../tests/avm2_standard_workers.cpp). FP11.4/SWF17: stable owner-local channel facades, directional FIFO, bounded queueLimit, cancellable waits, close/drain, endpoint retirement, channel events and direct group tokens in both shared properties and messages. Callback-free AMF3 graph copies preserve cycles and independent bytes. Real child SWFs echo a graph, counted string and channel identity; verify older caller and captured-call denial, events, full queue, stable ID cap, GC and root replacement while waiting, in both execution modes. Shareable bytes, Mutex/Condition, atomics, arbitrary AMF classes and historical/platform acceptance remain open.

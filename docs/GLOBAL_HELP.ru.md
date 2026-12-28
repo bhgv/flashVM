@@ -43,7 +43,7 @@
 [Ускорение вычислений при запуске](../flashVM/doc/COMPUTE_ACCELERATION.ru.md).
 
 [Enhanced microphone FP10.3](../flashVM/doc/AVM2_MICROPHONE_ENHANCED.ru.md).
-[MessageChannel](../flashVM/doc/AVM2_MESSAGE_CHANNEL.ru.md) · [Стандартные Worker](../flashVM/doc/AVM2_STANDARD_WORKERS.ru.md) · [Сжатие ByteArray](../flashVM/doc/AVM2_BYTE_ARRAY_COMPRESSION.ru.md) · [StageVideo.attachCamera](../flashVM/doc/AVM2_STAGE_VIDEO_ATTACH_CAMERA.ru.md) · [Гостевой COMPRESSED_ALPHA](../flashVM/doc/AVM2_CONTEXT3D_TEXTURE_FORMAT.ru.md) · [Подмножество SWF14–17](../flashVM/doc/SWF17_SUBSET.ru.md) · [ZWS SWF13](../flashVM/doc/SWF13_ZWS.ru.md) · [Кодировщик линкера](../linker/swl_encode_zws.ru.md) · [Пример с исходниками](../flashVM/examples/actionscript/swf13_zws/README.ru.md)
+[MessageChannel](../flashVM/doc/AVM2_MESSAGE_CHANNEL.ru.md) · [Стандартные Worker](../flashVM/doc/AVM2_STANDARD_WORKERS.ru.md) · [Сжатие ByteArray](../flashVM/doc/AVM2_BYTE_ARRAY_COMPRESSION.ru.md) · [StageVideo.attachCamera](../flashVM/doc/AVM2_STAGE_VIDEO_ATTACH_CAMERA.ru.md) · [Гостевой COMPRESSED_ALPHA](../flashVM/doc/AVM2_CONTEXT3D_TEXTURE_FORMAT.ru.md) · [Подмножество SWF18–20](../flashVM/doc/SWF20_SUBSET.ru.md) · [Подмножество SWF14–17](../flashVM/doc/SWF17_SUBSET.ru.md) · [ZWS SWF13](../flashVM/doc/SWF13_ZWS.ru.md) · [Кодировщик линкера](../linker/swl_encode_zws.ru.md) · [Пример с исходниками](../flashVM/examples/actionscript/swf13_zws/README.ru.md)
 
 [English](GLOBAL_HELP.md) · [Проект](../README.ru.md) · [IDE](../ide/README.ru.md)
 
@@ -94,4 +94,4 @@ python3 ide/tests/check_global_help.py out/global-help
 `python3 view_docs.py` открывает справку проекта и позволяет просматривать
 оригинальные исходные файлы.
 
-[Точные цели компиляции SWF9–17](../disVM/compiler/dvm_compile_as3_project_ex.ru.md) · [Worker IDE Dis](../ide/dis/examples/as3-target/README.ru.md).
+[Точные цели компиляции SWF9–20](../disVM/compiler/dvm_compile_as3_project_ex.ru.md) · [Worker IDE Dis](../ide/dis/examples/as3-target/README.ru.md).

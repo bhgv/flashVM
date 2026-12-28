@@ -29,4 +29,4 @@ the document in interpreter/JIT, checks frames, trace, GC and failed-load
 rollback. Without ZWS the C API checks clean rejection. No generated
 SWF/ABC files are added to Git.
 
-The C service tests exact SWF9–17 and independent playback of SWF13–17 in all three encodings.
+The C service tests exact SWF9–20 and independent playback of SWF13–20 in all three encodings.

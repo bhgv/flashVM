@@ -141,7 +141,7 @@ static int verify(const unsigned char *entry, size_t size, const char *expected,
     }
     /* EN: Relocate the same dictionary and select blocks for every target.
      * RU: Перенумеровать тот же словарь и отобрать блоки для всех версий. */
-    for (unsigned version = 9; version <= 17; ++version)
+    for (unsigned version = 9; version <= 20; ++version)
     {
         for (int compressed = 0; compressed <= 1; ++compressed)
         {

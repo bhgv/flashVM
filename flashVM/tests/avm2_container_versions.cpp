@@ -17,8 +17,8 @@ namespace
 {
 using namespace avm2_test;
 
-/* EN: One verified initializer, identical bytecode in all nine container versions.
- * RU: Один проверенный инициализатор, одинаковый байткод для девяти версий. */
+/* EN: One verified initializer, identical bytecode in all twelve container versions.
+ * RU: Один проверенный инициализатор, одинаковый байткод для двенадцати версий. */
 Bytes image(unsigned char version)
 {
     const unsigned char code[] = {
@@ -42,19 +42,23 @@ const FVM_AVM2Movie *plan(FVM_Object *clip)
 const FVM_AVM2ApiProfile profiles[] = {FVM_AVM2_API_AUTO, FVM_AVM2_API_FP9,
     FVM_AVM2_API_FP10_0, FVM_AVM2_API_FP10_1, FVM_AVM2_API_FP10_2, FVM_AVM2_API_FP10_3,
     FVM_AVM2_API_FP11_0, FVM_AVM2_API_FP11_1, FVM_AVM2_API_FP11_2,
-    FVM_AVM2_API_FP11_3, FVM_AVM2_API_FP11_4};
-const unsigned int expected[11][9] = {
-    {900,1000,1002,1003,1100,1101,1102,1103,1104},
-    {900,900,900,900,900,900,900,900,900},
-    {900,1000,1000,1000,1000,1000,1000,1000,1000},
-    {900,1001,1001,1001,1001,1001,1001,1001,1001},
-    {900,1001,1002,1002,1002,1002,1002,1002,1002},
-    {900,1001,1002,1003,1003,1003,1003,1003,1003},
-    {900,1001,1002,1003,1100,1100,1100,1100,1100},
-    {900,1001,1002,1003,1100,1101,1101,1101,1101},
-    {900,1001,1002,1003,1100,1101,1102,1102,1102},
-    {900,1001,1002,1003,1100,1101,1102,1103,1103},
-    {900,1001,1002,1003,1100,1101,1102,1103,1104}
+    FVM_AVM2_API_FP11_3, FVM_AVM2_API_FP11_4, FVM_AVM2_API_FP11_5,
+    FVM_AVM2_API_FP11_6, FVM_AVM2_API_FP11_7};
+const unsigned int expected[14][12] = {
+    {900,1000,1002,1003,1100,1101,1102,1103,1104,1105,1106,1107},
+    {900,900,900,900,900,900,900,900,900,900,900,900},
+    {900,1000,1000,1000,1000,1000,1000,1000,1000,1000,1000,1000},
+    {900,1001,1001,1001,1001,1001,1001,1001,1001,1001,1001,1001},
+    {900,1001,1002,1002,1002,1002,1002,1002,1002,1002,1002,1002},
+    {900,1001,1002,1003,1003,1003,1003,1003,1003,1003,1003,1003},
+    {900,1001,1002,1003,1100,1100,1100,1100,1100,1100,1100,1100},
+    {900,1001,1002,1003,1100,1101,1101,1101,1101,1101,1101,1101},
+    {900,1001,1002,1003,1100,1101,1102,1102,1102,1102,1102,1102},
+    {900,1001,1002,1003,1100,1101,1102,1103,1103,1103,1103,1103},
+    {900,1001,1002,1003,1100,1101,1102,1103,1104,1104,1104,1104},
+    {900,1001,1002,1003,1100,1101,1102,1103,1104,1105,1105,1105},
+    {900,1001,1002,1003,1100,1101,1102,1103,1104,1105,1106,1106},
+    {900,1001,1002,1003,1100,1101,1102,1103,1104,1105,1106,1107}
 };
 
 
@@ -64,8 +68,8 @@ const unsigned int expected[11][9] = {
  * Ни одна ошибка не должна подменять активный фильм или домен. */
 bool rejection(FVM_Context *context, FVM_Object *root)
 {
-    const Bytes future = image(18);
-    Bytes legacy = image(17);
+    const Bytes future = image(21);
+    Bytes legacy = image(20);
     legacy.resize(14);
     const unsigned char attributes[] = {0, 0, 0, 0};
     tag(legacy, 69, attributes, sizeof(attributes));
@@ -73,14 +77,14 @@ bool rejection(FVM_Context *context, FVM_Object *root)
     tag(legacy, 0);
     legacy[4] = static_cast<unsigned char>(legacy.size());
     legacy[5] = legacy[6] = legacy[7] = 0;
-    Bytes malformed = image(17);
+    Bytes malformed = image(20);
     malformed.pop_back(); // Counted body truncated / Усечённое тело.
-    Bytes unsupported = image(17);
+    Bytes unsupported = image(20);
     unsupported.resize(unsupported.size()-2);
     tag(unsupported, 1022);
     tag(unsupported, 0);
     unsupported[4] = static_cast<unsigned char>(unsupported.size());
-    Bytes new_abc = image(17);
+    Bytes new_abc = image(20);
     // Find the ABC version signature uniquely in this small fixture / Версия ABC.
     for (size_t i = 14; i+3 < new_abc.size(); ++i)
     {
@@ -117,6 +121,8 @@ bool run(FVM_Runtime *runtime, FVM_ExecutionMode mode, unsigned char first, unsi
     FVM_AVM2ApiProfile selected = FVM_AVM2_API_FP9;
     bool ok = fvm_context_create(runtime, &context) == FVM_OK &&
         fvm_context_get_avm2_api_profile(context, &selected) == FVM_OK && selected == FVM_AVM2_API_AUTO &&
+        fvm_context_set_avm2_api_profile(context, static_cast<FVM_AVM2ApiProfile>(1108)) == FVM_INVALID_ARGUMENT &&
+        fvm_context_get_avm2_api_profile(context, &selected) == FVM_OK && selected == FVM_AVM2_API_AUTO &&
         fvm_context_set_avm2_api_profile(context, profile) == FVM_OK &&
         fvm_execution_set_mode(context, mode, 0) == FVM_OK &&
         fvm_load_memory(context, &main[0], main.size()) == FVM_OK &&
@@ -130,6 +136,10 @@ bool run(FVM_Runtime *runtime, FVM_ExecutionMode mode, unsigned char first, unsi
             a->api_profile == profile && b->api_profile == profile &&
             fvm_avm2::native_api_level(a->swf_version, a->api_profile) == expected[selection][first - 9] &&
             fvm_avm2::native_api_level(b->swf_version, b->api_profile) == expected[selection][second - 9] &&
+            fvm_avm2::native_version_allowed(fvm_avm2::NativeStandardWorker, first, profile) ==
+                (expected[selection][first - 9] >= 1104) &&
+            fvm_avm2::native_version_allowed(fvm_avm2::NativeStandardMessageChannel, second, profile) ==
+                (expected[selection][second - 9] >= 1104) &&
             fvm_context_set_avm2_api_profile(context, FVM_AVM2_API_AUTO) == FVM_INVALID_ARGUMENT &&
             fvm_context_get_avm2_api_profile(context, &selected) == FVM_OK && selected == profile &&
             fvm_movieclip_advance(context, root, 1) == FVM_OK &&
@@ -160,7 +170,7 @@ bool linked(FVM_Runtime *runtime, const Bytes &bytes, FVM_ExecutionMode mode)
     FVM_Object *root = 0;
     FVM_ExecutionStats stats;
     stats.struct_size = sizeof(stats);
-    bool ok = bytes.size() >= 8 && bytes[3] >= 9 && bytes[3] <= 17 &&
+    bool ok = bytes.size() >= 8 && bytes[3] >= 9 && bytes[3] <= 20 &&
         fvm_context_create(runtime, &context) == FVM_OK &&
         fvm_execution_set_mode(context, mode, 0) == FVM_OK &&
         fvm_load_memory(context, &bytes[0], bytes.size()) == FVM_OK &&
@@ -215,9 +225,9 @@ int main(int argc, char **argv)
     }
     for (size_t i = 0; i < sizeof(profiles) / sizeof(profiles[0]) && ok; ++i)
     {
-        for (unsigned char first = 9; first <= 17 && ok; ++first)
+        for (unsigned char first = 9; first <= 20 && ok; ++first)
         {
-            for (unsigned char second = 9; second <= 17 && ok; ++second)
+            for (unsigned char second = 9; second <= 20 && ok; ++second)
             {
                 ok = run(runtime, FVM_EXECUTION_INTERPRETER, first, second, i) &&
                     run(runtime, FVM_EXECUTION_JIT, first, second, i);
@@ -235,7 +245,7 @@ int main(int argc, char **argv)
         std::fputs("AVM2 declaring container version was not retained\n", stderr);
         return 1;
     }
-    std::puts("PASS 1782 SWF 9-17 independent-plan cases in interpreter and requested JIT");
+    std::puts("PASS 4032 SWF 9-20 independent-plan cases in interpreter and requested JIT");
     std::printf("Native JIT available: %d\n", fvm_jit_available() ? 1 : 0);
     return 0;
 }

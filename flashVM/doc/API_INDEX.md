@@ -49,6 +49,7 @@
 - Enhanced microphone, confirmed adapter and owner mailbox: [EN](AVM2_MICROPHONE_ENHANCED.md) / [RU](AVM2_MICROPHONE_ENHANCED.ru.md).
   - [fvm_avm1_microphone_enhanced_init](FVM_AVM1_MICROPHONE_ENHANCED_INIT.md) · [fvm_avm1_microphone_enhanced_adapter](FVM_AVM1_MICROPHONE_ENHANCED_ADAPTER.md) · [fvm_avm1_microphone_enhanced_read](FVM_AVM1_MICROPHONE_ENHANCED_READ.md) · [fvm_avm1_microphone_enhanced_request](FVM_AVM1_MICROPHONE_ENHANCED_REQUEST.md) · [fvm_avm1_microphone_enhanced_take](FVM_AVM1_MICROPHONE_ENHANCED_TAKE.md) · [fvm_avm1_microphone_enhanced_complete](FVM_AVM1_MICROPHONE_ENHANCED_COMPLETE.md) · [fvm_avm1_microphone_enhanced_report_voice](FVM_AVM1_MICROPHONE_ENHANCED_REPORT_VOICE.md).
 
+- SWF18–20 container / Контейнер: [EN](SWF20_SUBSET.md) / [RU](SWF20_SUBSET.ru.md).
 - MessageChannel / Каналы сообщений: [EN](AVM2_MESSAGE_CHANNEL.md) / [RU](AVM2_MESSAGE_CHANNEL.ru.md).
 - Standard Worker / Стандартный Worker: [EN](AVM2_STANDARD_WORKERS.md) / [RU](AVM2_STANDARD_WORKERS.ru.md).
 - ByteArray compression / Сжатие ByteArray: [EN](AVM2_BYTE_ARRAY_COMPRESSION.md) / [RU](AVM2_BYTE_ARRAY_COMPRESSION.ru.md).

@@ -30,6 +30,8 @@ SWF18+, AVM1 в SWF14–17, неизвестные теги и неподдер�
 worker Dis и графический селектор ещё открыты. [COMPRESSED_ALPHA](AVM2_CONTEXT3D_TEXTURE_FORMAT.ru.md) подключён в 0.2755, [StageVideo.attachCamera](AVM2_STAGE_VIDEO_ATTACH_CAMERA.ru.md) — в 0.2756. [LZMA-alone и raw DEFLATE ByteArray](AVM2_BYTE_ARRAY_COMPRESSION.ru.md) подключены в 0.2760. [Ограниченный жизненный цикл стандартных Worker и примитивы](AVM2_STANDARD_WORKERS.ru.md) подключены в 0.2762. [MessageChannel и отделённый AMF3](AVM2_MESSAGE_CHANNEL.ru.md) реализованы в 0.2763. Остальные новые имена API,
 семантика Worker, другие байткод/теги и тесты платформ остаются задачами роадмапа.
 
+**Обновление 0.2764:** [SWF18–20](SWF20_SUBSET.ru.md) теперь также допускаются; текущие тесты используют границу SWF21, а числа ниже относятся к первоначальной серии.
+
 ## Воспроизведение
 
 Собрать тесты плеера и самостоятельный линкер по их инструкциям сборки.

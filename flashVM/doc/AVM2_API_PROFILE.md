@@ -19,21 +19,24 @@ FP11.0 profile, including [Socket output progress](AVM2_OUTPUT_PROGRESS.md); the
 
 Include [flashvm/avm2_api_profile.h](../include/flashvm/avm2_api_profile.h).
 
-| Requested profile | SWF 9 | SWF 10 | SWF 11 | SWF 12 | SWF 13 | SWF 14 | SWF 15 | SWF 16 | SWF 17 |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| [`FVM_AVM2_API_AUTO`](../include/flashvm/avm2_api_profile.h#L16) (0) | 9 | 10.0 | 10.2 | 10.3 | 11.0 | 11.1 | 11.2 | 11.3 | 11.4 |
-| [`FVM_AVM2_API_FP9`](../include/flashvm/avm2_api_profile.h#L17) (900) | 9 | 9 | 9 | 9 | 9 | 9 | 9 | 9 | 9 |
-| [`FVM_AVM2_API_FP10_0`](../include/flashvm/avm2_api_profile.h#L18) (1000) | 9 | 10.0 | 10.0 | 10.0 | 10.0 | 10.0 | 10.0 | 10.0 | 10.0 |
-| [`FVM_AVM2_API_FP10_1`](../include/flashvm/avm2_api_profile.h#L19) (1001) | 9 | 10.1 | 10.1 | 10.1 | 10.1 | 10.1 | 10.1 | 10.1 | 10.1 |
-| [`FVM_AVM2_API_FP10_2`](../include/flashvm/avm2_api_profile.h#L20) (1002) | 9 | 10.1 | 10.2 | 10.2 | 10.2 | 10.2 | 10.2 | 10.2 | 10.2 |
-| [`FVM_AVM2_API_FP10_3`](../include/flashvm/avm2_api_profile.h#L21) (1003) | 9 | 10.1 | 10.2 | 10.3 | 10.3 | 10.3 | 10.3 | 10.3 | 10.3 |
-| [`FVM_AVM2_API_FP11_0`](../include/flashvm/avm2_api_profile.h#L22) (1100) | 9 | 10.1 | 10.2 | 10.3 | 11.0 | 11.0 | 11.0 | 11.0 | 11.0 |
-| [`FVM_AVM2_API_FP11_1`](../include/flashvm/avm2_api_profile.h#L23) (1101) | 9 | 10.1 | 10.2 | 10.3 | 11.0 | 11.1 | 11.1 | 11.1 | 11.1 |
-| [`FVM_AVM2_API_FP11_2`](../include/flashvm/avm2_api_profile.h#L24) (1102) | 9 | 10.1 | 10.2 | 10.3 | 11.0 | 11.1 | 11.2 | 11.2 | 11.2 |
-| [`FVM_AVM2_API_FP11_3`](../include/flashvm/avm2_api_profile.h#L25) (1103) | 9 | 10.1 | 10.2 | 10.3 | 11.0 | 11.1 | 11.2 | 11.3 | 11.3 |
-| [`FVM_AVM2_API_FP11_4`](../include/flashvm/avm2_api_profile.h#L26) (1104) | 9 | 10.1 | 10.2 | 10.3 | 11.0 | 11.1 | 11.2 | 11.3 | 11.4 |
+| Requested profile | SWF 9 | SWF 10 | SWF 11 | SWF 12 | SWF 13 | SWF 14 | SWF 15 | SWF 16 | SWF 17 | SWF 18 | SWF 19 | SWF 20 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| [`FVM_AVM2_API_AUTO`](../include/flashvm/avm2_api_profile.h#L16) (0) | 9 | 10.0 | 10.2 | 10.3 | 11.0 | 11.1 | 11.2 | 11.3 | 11.4 | 11.5 | 11.6 | 11.7 |
+| [`FVM_AVM2_API_FP9`](../include/flashvm/avm2_api_profile.h#L17) (900) | 9 | 9 | 9 | 9 | 9 | 9 | 9 | 9 | 9 | 9 | 9 | 9 |
+| [`FVM_AVM2_API_FP10_0`](../include/flashvm/avm2_api_profile.h#L18) (1000) | 9 | 10.0 | 10.0 | 10.0 | 10.0 | 10.0 | 10.0 | 10.0 | 10.0 | 10.0 | 10.0 | 10.0 |
+| [`FVM_AVM2_API_FP10_1`](../include/flashvm/avm2_api_profile.h#L19) (1001) | 9 | 10.1 | 10.1 | 10.1 | 10.1 | 10.1 | 10.1 | 10.1 | 10.1 | 10.1 | 10.1 | 10.1 |
+| [`FVM_AVM2_API_FP10_2`](../include/flashvm/avm2_api_profile.h#L20) (1002) | 9 | 10.1 | 10.2 | 10.2 | 10.2 | 10.2 | 10.2 | 10.2 | 10.2 | 10.2 | 10.2 | 10.2 |
+| [`FVM_AVM2_API_FP10_3`](../include/flashvm/avm2_api_profile.h#L21) (1003) | 9 | 10.1 | 10.2 | 10.3 | 10.3 | 10.3 | 10.3 | 10.3 | 10.3 | 10.3 | 10.3 | 10.3 |
+| [`FVM_AVM2_API_FP11_0`](../include/flashvm/avm2_api_profile.h#L22) (1100) | 9 | 10.1 | 10.2 | 10.3 | 11.0 | 11.0 | 11.0 | 11.0 | 11.0 | 11.0 | 11.0 | 11.0 |
+| [`FVM_AVM2_API_FP11_1`](../include/flashvm/avm2_api_profile.h#L23) (1101) | 9 | 10.1 | 10.2 | 10.3 | 11.0 | 11.1 | 11.1 | 11.1 | 11.1 | 11.1 | 11.1 | 11.1 |
+| [`FVM_AVM2_API_FP11_2`](../include/flashvm/avm2_api_profile.h#L24) (1102) | 9 | 10.1 | 10.2 | 10.3 | 11.0 | 11.1 | 11.2 | 11.2 | 11.2 | 11.2 | 11.2 | 11.2 |
+| [`FVM_AVM2_API_FP11_3`](../include/flashvm/avm2_api_profile.h#L25) (1103) | 9 | 10.1 | 10.2 | 10.3 | 11.0 | 11.1 | 11.2 | 11.3 | 11.3 | 11.3 | 11.3 | 11.3 |
+| [`FVM_AVM2_API_FP11_4`](../include/flashvm/avm2_api_profile.h#L26) (1104) | 9 | 10.1 | 10.2 | 10.3 | 11.0 | 11.1 | 11.2 | 11.3 | 11.4 | 11.4 | 11.4 | 11.4 |
+| [`FVM_AVM2_API_FP11_5`](../include/flashvm/avm2_api_profile.h#L27) (1105) | 9 | 10.1 | 10.2 | 10.3 | 11.0 | 11.1 | 11.2 | 11.3 | 11.4 | 11.5 | 11.5 | 11.5 |
+| [`FVM_AVM2_API_FP11_6`](../include/flashvm/avm2_api_profile.h#L28) (1106) | 9 | 10.1 | 10.2 | 10.3 | 11.0 | 11.1 | 11.2 | 11.3 | 11.4 | 11.5 | 11.6 | 11.6 |
+| [`FVM_AVM2_API_FP11_7`](../include/flashvm/avm2_api_profile.h#L29) (1107) | 9 | 10.1 | 10.2 | 10.3 | 11.0 | 11.1 | 11.2 | 11.3 | 11.4 | 11.5 | 11.6 | 11.7 |
 
-Levels 11.1–11.4 are admission ceilings, not complete catalogues. FP11.4 admits [COMPRESSED_ALPHA](AVM2_CONTEXT3D_TEXTURE_FORMAT.md) and [StageVideo.attachCamera](AVM2_STAGE_VIDEO_ATTACH_CAMERA.md). See [SWF14–17 subset](SWF17_SUBSET.md).
+Levels 11.1–11.7 are admission ceilings, not complete catalogues. FP11.4 admits [COMPRESSED_ALPHA](AVM2_CONTEXT3D_TEXTURE_FORMAT.md) and [StageVideo.attachCamera](AVM2_STAGE_VIDEO_ATTACH_CAMERA.md). See [SWF14–17 subset](SWF17_SUBSET.md) and [SWF18–20 subset](SWF20_SUBSET.md).
 
 The 10.1 catalogue extends 10.0 with [TouchEvent](AVM2_TOUCH_EVENT.md) and
 [Multitouch / MultitouchInputMode](AVM2_MULTITOUCH.md) and
@@ -110,11 +113,14 @@ Source line links describe the current checkout, including in historical notes.
 | `FVM_AVM2_API_FP11_2` | enum constant | [include/flashvm/avm2_api_profile.h:24](../include/flashvm/avm2_api_profile.h#L24) |
 | `FVM_AVM2_API_FP11_3` | enum constant | [include/flashvm/avm2_api_profile.h:25](../include/flashvm/avm2_api_profile.h#L25) |
 | `FVM_AVM2_API_FP11_4` | enum constant | [include/flashvm/avm2_api_profile.h:26](../include/flashvm/avm2_api_profile.h#L26) |
+| `FVM_AVM2_API_FP11_5` | enum constant | [include/flashvm/avm2_api_profile.h:27](../include/flashvm/avm2_api_profile.h#L27) |
+| `FVM_AVM2_API_FP11_6` | enum constant | [include/flashvm/avm2_api_profile.h:28](../include/flashvm/avm2_api_profile.h#L28) |
+| `FVM_AVM2_API_FP11_7` | enum constant | [include/flashvm/avm2_api_profile.h:29](../include/flashvm/avm2_api_profile.h#L29) |
 | `FVM_AVM2_API_FP9` | enum constant | [include/flashvm/avm2_api_profile.h:17](../include/flashvm/avm2_api_profile.h#L17) |
 | `FVM_AVM2ApiProfile` | enum | [include/flashvm/avm2_api_profile.h:14](../include/flashvm/avm2_api_profile.h#L14) |
 | `FVM_Config` | struct | [include/flashvm/flashvm.h:55](../include/flashvm/flashvm.h#L55) |
-| `fvm_context_get_avm2_api_profile` | function | [include/flashvm/avm2_api_profile.h:43](../include/flashvm/avm2_api_profile.h#L43) |
-| `fvm_context_set_avm2_api_profile` | function | [include/flashvm/avm2_api_profile.h:37](../include/flashvm/avm2_api_profile.h#L37) |
+| `fvm_context_get_avm2_api_profile` | function | [include/flashvm/avm2_api_profile.h:46](../include/flashvm/avm2_api_profile.h#L46) |
+| `fvm_context_set_avm2_api_profile` | function | [include/flashvm/avm2_api_profile.h:40](../include/flashvm/avm2_api_profile.h#L40) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
 | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |

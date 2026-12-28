@@ -36,7 +36,7 @@ def check(runtime, runner, directory, fixtures, mode, enabled):
                              enabled) not in result.stdout:
         raise RuntimeError(result.stdout + result.stderr)
 
-    for version in range(13, 18):
+    for version in range(13, 21):
         for scene in (False, True):
             for optimize in (0, 1):
                 prefix = "%d-%s-%d-" % (version, "scene" if scene else "single", optimize)
@@ -51,7 +51,7 @@ def check(runtime, runner, directory, fixtures, mode, enabled):
                                            ("short", "huge", "future"))
                 malformed.write_bytes(zws[:16])
                 huge.write_bytes(zws[:4] + struct.pack("<I", 0x7fffffff) + zws[8:])
-                future.write_bytes(zws[:3] + b"\x12" + zws[4:])
+                future.write_bytes(zws[:3] + b"\x15" + zws[4:])
                 flags = ["--coco"] + (["--scene"] if scene else [])
                 subprocess.run([str(runner)] + flags + ["3", "1"] +
                                [str(p) for p in paths + [malformed, huge, future]],

@@ -131,6 +131,9 @@
 #define FVM_SWF_VERSION_15 15U /* Player 11.2 container / Контейнер 11.2. */
 #define FVM_SWF_VERSION_16 16U /* Player 11.3 container / Контейнер 11.3. */
 #define FVM_SWF_VERSION_17 17U /* Player 11.4 container / Контейнер 11.4. */
+#define FVM_SWF_VERSION_18 18U /* Player 11.5 container / Контейнер 11.5. */
+#define FVM_SWF_VERSION_19 19U /* Player 11.6 container / Контейнер 11.6. */
+#define FVM_SWF_VERSION_20 20U /* Player 11.7 container / Контейнер 11.7. */
 /* Solid fill style discriminator. */
 #define FVM_SWF_FILL_SOLID 0x00U
 /* Linear gradient fill style. */
@@ -194,8 +197,8 @@
 #define FVM_SWF_TAG_DO_ABC 82U /* Flags and terminated name followed by ABC. */
 #define FVM_SWF_ABC_MIN_VERSION FVM_SWF_VERSION_9 /* Earliest SWF with AVM2 scripts. */
 #define FVM_SWF_AVM1_PLAYBACK_MAX_VERSION FVM_SWF_VERSION_9 /* AVM1 library and connection profile. */
-#define FVM_SWF_AVM2_PLAYBACK_MAX_VERSION FVM_SWF_VERSION_17 /* Verified ABC/tag subset / Проверенное подмножество. */
-#define FVM_SWF_SCENE_PLAYBACK_MAX_VERSION FVM_SWF_VERSION_17 /* Timeline and retained scene metadata. */
+#define FVM_SWF_AVM2_PLAYBACK_MAX_VERSION FVM_SWF_VERSION_20 /* Verified ABC/tag subset / Проверенное подмножество. */
+#define FVM_SWF_SCENE_PLAYBACK_MAX_VERSION FVM_SWF_VERSION_20 /* Timeline and retained scene metadata. */
 /* Flags represented in the root document without enabling new host operations. */
 #define FVM_SWF_FILE_ATTRIBUTES_PLAYBACK_FLAGS (FVM_SWF_FILE_ATTRIBUTES_METADATA | FVM_SWF_FILE_ATTRIBUTES_NETWORK)
 #endif

@@ -30,6 +30,8 @@ extended, but full Dis worker and graphical target selector acceptance remain.
 [COMPRESSED_ALPHA](AVM2_CONTEXT3D_TEXTURE_FORMAT.md) is wired in 0.2755; [StageVideo.attachCamera](AVM2_STAGE_VIDEO_ATTACH_CAMERA.md) in 0.2756. [ByteArray LZMA-alone and raw DEFLATE](AVM2_BYTE_ARRAY_COMPRESSION.md) are wired in 0.2760. [Restricted standard Worker lifecycle and primitives](AVM2_STANDARD_WORKERS.md) are wired in 0.2762. [MessageChannel and detached AMF3 transport](AVM2_MESSAGE_CHANNEL.md) are wired in 0.2763. Other new API names, full Worker semantics, newer bytecode/tag coverage and platform
 tests remain separate roadmap work.
 
+**0.2764 update:** [SWF18–20](SWF20_SUBSET.md) are now also admitted; the current tests use the SWF21 boundary and the counts below describe the original series.
+
 ## Reproduce
 
 Build the player tests and standalone linker using their respective build

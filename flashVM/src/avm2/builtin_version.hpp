@@ -25,10 +25,10 @@ inline bool swf10_native(GlobalNative id)
 
 /* EN: Effective names follow the declaring container's ceiling, not the
  * root's version. SWF 10 AUTO still means FP10.0; newer names opt in to
- * 10.1 there. SWF 11/12 identify FP10.2/10.3, SWF 13..17 FP11.0..11.4.
+ * 10.1 there. SWF 11/12 identify FP10.2/10.3, SWF 13..20 FP11.0..11.7.
  * RU: Имена ограничены версией контейнера объявления, а не корня.
  * Для SWF 10 AUTO по-прежнему означает FP10.0; 10.1 выбирается явно.
- * SWF 11/12 соответствуют FP10.2/10.3, SWF 13..17 — FP11.0..11.4. */
+ * SWF 11/12 соответствуют FP10.2/10.3, SWF 13..20 — FP11.0..11.7. */
 inline FVM_AVM2ApiProfile native_api_level(unsigned int version, FVM_AVM2ApiProfile profile)
 {
     if (version < FVM_SWF_VERSION_10)

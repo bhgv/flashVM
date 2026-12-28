@@ -93,7 +93,7 @@ ExactEnd: con ExactBase + 9*ExactStride;
 # RU: Упаковать проверенную версию, формат и отладку в существующую ячейку Request.
 as3target(swfversion, encoding, debug: int): int
 {
-    if (swfversion < 9 || swfversion > 17 || encoding < Fircompiler->Fws ||
+    if (swfversion < 9 || swfversion > 20 || encoding < Fircompiler->Fws ||
         encoding > Fircompiler->Zws || (encoding == Fircompiler->Zws && swfversion < 13) ||
         debug < 0 || debug > Fircompiler->ListSources) {
         return -1;
