@@ -1,7 +1,7 @@
 # Copyright (c) 2026 bhgv
 # EN: Verify R14/R15 native programs and prior graphics/AVM2 regressions on x86-64 and ARM64.
 # RU: Проверить программы R14/R15 и прежние регрессии графики/AVM2 на x86-64 и ARM64.
-name: R18 common host frame candidate
+name: R19 host-reported graphics context loss candidate
 on:
     push:
         branches: [source-only-v02572-prep]
@@ -25,11 +25,11 @@ jobs:
               id: candidate
               run: |
                   set -eu
-                  base=03517a4ceec8a9c063affd81fcb378615f473811
+                  base=c72a4e144389e1a95bf461fc12fa6595a5864eeb
                   git fetch --no-tags --depth=1 https://github.com/bhgv/flashVM.git "$base"
                   git rm .github/workflows/source-only-ready.yml
                   git diff --cached "$base" --check
-                  test "$(cat flashVM/VERSION.txt)" = 0.2716
+                  test "$(cat flashVM/VERSION.txt)" = 0.2717
                   python3 tools/test_source_only.py
                   python3 tools/check_source_only.py
                   if ! python3 flashVM/scripts/link_documentation_sources.py --check; then
@@ -38,7 +38,7 @@ jobs:
                       git diff -- flashVM/doc flashVM/examples flashVM/README.md flashVM/README.ru.md
                       exit 1
                   fi
-                  test "$(git write-tree)" = 918d8b7fc8f454413ac639fc7b08d14767e9a365
+                  test "$(git write-tree)" = d8699435c2922ffddd76f1c6e153cf0d2d4765a4
                   echo "tree=$(git write-tree)" >> "$GITHUB_OUTPUT"
                   sudo apt-get update
                   sudo apt-get install -y build-essential python3-fonttools python3-pil default-jre-headless ninja-build liblzma-dev libegl1 libgl1 libgles2 libgl1-mesa-dri
@@ -151,6 +151,8 @@ jobs:
                   # RU: 2 фильма x 2 оптимизации x 5 версий x 2 формата x 7 профилей x 2 движка.
                   test "$(grep -Ec '[FC]WS [0-9]+ profile [0-9]+ mode [0-9]+ static=[01]: PASS' "$RUNNER_TEMP/native-tests.log")" = 560
                   test "$(grep -c 'PASS liblzma strict markerless stream' "$RUNNER_TEMP/native-tests.log")" = 4
+                  test "$(grep -Ec 'Stage3D host context loss engine 1: PASS native=0 fallback=0' "$RUNNER_TEMP/native-tests.log")" = 2
+                  test "$(grep -Ec 'Stage3D host context loss engine 2: PASS native=[1-9][0-9]* fallback=0' "$RUNNER_TEMP/native-tests.log")" = 2
                   test "$(grep -c 'Stage3D SWF .*: PASS native=' "$RUNNER_TEMP/native-tests.log")" = 56
                   test "$(grep -Ec 'Stage3D SWF 13 profile (0|1100) engine 2: PASS native=[1-9]' "$RUNNER_TEMP/native-tests.log")" = 4
                   test "$(grep -c 'Stage3DDraw SWF .*: PASS native=' "$RUNNER_TEMP/native-tests.log")" = 56

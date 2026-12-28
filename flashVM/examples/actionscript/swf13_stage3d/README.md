@@ -78,3 +78,7 @@ Source line links describe the current checkout, including in historical notes.
 | --- | --- | --- |
 | `fvm_stage_prepare_render` | function | [include/flashvm/stage.h:118](../../../include/flashvm/stage.h#L118) |
 <!-- source-links:end -->
+
+## Host context loss
+
+An extra scenario in the same runner uses the [host loss C API](../../../doc/FVM_STAGE3D_LOSE.md) after the green frame while guest references to program, texture and geometry are still live. Immediately after loss host info/readback must report no device; the new context has not yet been created. Repeating the notice must not add another event. At a later render the creation event gets a new wrapper; the existing dispose/recreate and stale-resource checks verify that the original objects never revive. After the blue frame and stop there are no extra events. Stage3D host context loss reports interpreter/JIT and fallback statistics. This is a software loss model, not physical GPU evidence.

@@ -320,7 +320,7 @@ bool run_planes(FVM_Runtime *runtime, const Bytes &film, FVM_ExecutionMode mode)
 #if defined(FVM_HAS_AGG) || defined(FVM_HAS_CAIRO)
     if (ok)
     {
-        std::printf("Stage frame video, 3D, HUD and resize engine %d: PASS\\n", mode);
+        std::printf("Stage frame video, 3D, HUD and resize engine %d: PASS\n", mode);
     }
 #endif
     std::printf("Stage3D multi-plane engine %d: %s native=%lu fallback=%lu\n",
