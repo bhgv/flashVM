@@ -66,10 +66,10 @@ FVM_Result range_error(FVM_Context *context)
 
 /* [GC:] EN: Create one zero-filled Texture/CubeTexture through the owner lease.
  * Rooted values have the factory signature. Validate and charge exact native
- * layout before allocation. Unsupported formats or render targets stay absent.
+ * layout before allocation. The optimization hint has no CPU storage effect.
  * RU: Создать обнулённую Texture/CubeTexture через запись владельца.
  * Удерживаемые values соответствуют фабрике. Проверить и учесть точную
- * разметку до выделения. Неподдерживаемые форматы и render target не создаются. */
+ * разметку до выделения. Подсказка оптимизации не влияет на хранилище CPU. */
 FVM_Result create(FVM_Object &context_handle, bool cube, fvm_detail::vector<FVM_Value> &values,
                   FVM_Value &out, FVM_ExecutionWorkScope &work)
 {
@@ -85,7 +85,7 @@ FVM_Result create(FVM_Object &context_handle, bool cube, fvm_detail::vector<FVM_
             return result;
         }
     }
-    if (!core_name(values[format_index], "bgra") || values[format_index + 1U].boolean)
+    if (!core_name(values[format_index], "bgra"))
     {
         return context3d_result(context, FVM_UNSUPPORTED);
     }
@@ -287,17 +287,11 @@ FVM_Result bind(FVM_Object &handle, fvm_detail::vector<FVM_Value> &values)
     FVM_GraphicsHandle token = {0, 0};
     if (value.type != FVM_VALUE_NULL)
     {
-        const GlobalNative id = library_value_id(context, value);
-        if (id != NativeTexture && id != NativeCubeTexture)
+        result = stage3d_texture_handle(context, lease, value, token);
+        if (result != FVM_OK)
         {
-            return raise_error(context, NativeTypeError, "setTextureAt requires TextureBase", 1034);
+            return result;
         }
-        const TextureResource *texture = static_cast<const TextureResource *>(value.object->resource);
-        if (!texture || texture->lease != lease)
-        {
-            return context3d_result(context, FVM_INVALID_ARGUMENT);
-        }
-        token = texture->handle;
     }
     result = fvm_graphics_texture_bind(lease->device, slot, token);
     if (result == FVM_OK)
@@ -323,6 +317,10 @@ void dispose_texture(FVM_Object &handle)
     if (owner)
     {
         FVM_ObjectRootScope root(handle.owner, owner);
+        if (load_object(owner, ContextRenderTarget) == &handle)
+        {
+            stage3d_drop_target(*owner);
+        }
         for (unsigned int slot = 0; slot < FVM_GRAPHICS_TEXTURE_SLOTS; ++slot)
         {
             if (load_object(owner, ContextTextureFirst + slot) == &handle)
@@ -335,6 +333,25 @@ void dispose_texture(FVM_Object &handle)
     handle.resource = 0;
     handle.release_resource = 0;
 }
+}
+
+
+/* [GC:] EN/RU: Contract/Договор — stage3d_private.hpp. */
+FVM_Result stage3d_texture_handle(FVM_Context *context, Stage3DDeviceLease *lease,
+    const FVM_Value &value, FVM_GraphicsHandle &out)
+{
+    const GlobalNative id = library_value_id(context, value);
+    if (id != NativeTexture && id != NativeCubeTexture)
+    {
+        return raise_error(context, NativeTypeError, "TextureBase required", 1034);
+    }
+    const TextureResource *texture = static_cast<const TextureResource *>(value.object->resource);
+    if (!texture || texture->lease != lease)
+    {
+        return context3d_result(context, FVM_INVALID_ARGUMENT);
+    }
+    out = texture->handle;
+    return FVM_OK;
 }
 
 
@@ -361,6 +378,14 @@ size_t stage3d_texture_arity(GlobalNative id, const FVM_Value &name)
         if (core_name(name, "setTextureAt"))
         {
             return 2;
+        }
+        if (core_name(name, "setRenderToTexture"))
+        {
+            return 4;
+        }
+        if (core_name(name, "setRenderToBackBuffer"))
+        {
+            return 0;
         }
         if (core_name(name, "createTexture"))
         {
@@ -396,6 +421,10 @@ size_t stage3d_texture_arity(GlobalNative id, const FVM_Value &name)
 /* EN/RU: Contract/Договор — stage3d_private.hpp. */
 size_t stage3d_texture_minimum(GlobalNative id, const FVM_Value &name)
 {
+    if (id == NativeContext3D && core_name(name, "setRenderToTexture"))
+    {
+        return 1;
+    }
     const size_t maximum = stage3d_texture_arity(id, name);
     return maximum == FVM_AVM2_NO_METHOD || id == NativeContext3D || maximum == 0 ?
         maximum : maximum - 1U;
@@ -411,6 +440,10 @@ FVM_Result call_stage3d_texture(FVM_Object &handle, GlobalNative id, const FVM_V
         if (core_name(name, "setTextureAt"))
         {
             return bind(handle, values);
+        }
+        if (core_name(name, "setRenderToTexture") || core_name(name, "setRenderToBackBuffer"))
+        {
+            return call_stage3d_target(handle, name, values, work);
         }
         return create(handle, core_name(name, "createCubeTexture"), values, out, work);
     }

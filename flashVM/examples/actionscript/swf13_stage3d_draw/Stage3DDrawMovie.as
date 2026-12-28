@@ -5,6 +5,7 @@ package
 {
     import flash.display.MovieClip;
     import flash.display.BitmapData; // CPU texture source / Источник текстуры.
+    import flash.display3D.textures.CubeTexture; // Face target / Цель-куб.
     import flash.display3D.textures.Texture; // Managed texture / Управляемая текстура.
     import flash.display3D.Context3DTextureFormat; // RGBA admission / Допуск RGBA.
     import flash.display.Stage3D;
@@ -42,6 +43,9 @@ package
             plane.requestContext3D();
             plane.requestContext3D(); // Texture test / Тест текстуры.
             plane.requestContext3D(); // GC boundary / Граница GC.
+            plane.requestContext3D(); // Two-pass target / Два прохода.
+            plane.requestContext3D(); // Target-only root / Корень цели.
+            plane.requestContext3D(); // Survives GC / Переживает GC.
             trace("pending", plane.context3D == null);
         }
 
@@ -150,6 +154,105 @@ package
             color(ctx, 0, 0); // UV = 0,0 / Координаты.
         }
 
+        // EN: Draw into a live 2D texture, reject invalid selection and
+        // feedback, sample it into back, and select cube face 5 as a color target.
+        // RU: Рисовать в 2D, отклонить неверный выбор и feedback,
+        // выбрать результат в back и грань 5 куба как цветовую цель.
+        private function renderTarget(ctx:Context3D):int
+        {
+            setup(ctx);
+            ctx.clear(0, 0, 1, 1);
+            var target:Texture = ctx.createTexture(2, 2, Context3DTextureFormat.BGRA, true);
+            ctx.setRenderToTexture(target, true);
+            var rejects:int = 0;
+            try
+            {
+                ctx.drawTriangles(indices, 0, 1);
+            }
+            catch (error:Error)
+            {
+                rejects++;
+            }
+            ctx.clear(1, 0, 0, 1);
+            ctx.setDepthTest(true, Context3DCompareMode.LESS);
+            color(ctx, 0, 1);
+            ctx.drawTriangles(indices, 0, 1);
+            try
+            {
+                ctx.setRenderToTexture(target, true, 2);
+            }
+            catch (error:ArgumentError)
+            {
+                rejects++;
+            }
+            try
+            {
+                ctx.setRenderToTexture(target, true, 0, 1);
+            }
+            catch (error:ArgumentError)
+            {
+                rejects++;
+            }
+            var program:Program3D = ctx.createProgram();
+            program.upload(agal(0), textureShader());
+            ctx.setProgram(program);
+            ctx.setTextureAt(7, target);
+            color(ctx, 0, 0);
+            try
+            {
+                ctx.drawTriangles(indices, 0, 1);
+            }
+            catch (error:ArgumentError)
+            {
+                rejects++;
+            }
+            ctx.setRenderToBackBuffer();
+            var cube:CubeTexture = ctx.createCubeTexture(1, Context3DTextureFormat.BGRA, true);
+            ctx.setRenderToTexture(cube, false, 0, 5);
+            ctx.clear(1, 0, 0, 1);
+            ctx.setRenderToBackBuffer();
+            cube.dispose();
+            var dead:Texture = ctx.createTexture(1, 1, Context3DTextureFormat.BGRA, true);
+            dead.dispose();
+            try
+            {
+                ctx.setRenderToTexture(dead);
+            }
+            catch (error:ArgumentError)
+            {
+                rejects++;
+            }
+            ctx.drawTriangles(indices, 0, 1);
+            ctx.present();
+            return rejects;
+        }
+
+
+        // EN: Scope is the sole root once this function returns.
+        // RU: После возврата область — единственный корень текстуры.
+        private function targetOnly(ctx:Context3D):void
+        {
+            var target:Texture = ctx.createTexture(4, 4, Context3DTextureFormat.BGRA, true);
+            ctx.setRenderToTexture(target, true);
+            ctx.clear(1, 0, 0, 1, 0.75, 3);
+        }
+
+
+        // EN: Draw after GC, then dispose another selected target.
+        // RU: Рисовать после GC, затем удалить другую выбранную цель.
+        private function targetAfterGC(ctx:Context3D):void
+        {
+            ctx.drawTriangles(indices, 0, 1);
+            ctx.setRenderToBackBuffer();
+            var doomed:Texture = ctx.createTexture(4, 4, Context3DTextureFormat.BGRA, true);
+            ctx.setRenderToTexture(doomed);
+            doomed.dispose();
+            ctx.clear(0, 0, 1, 1);
+            ctx.drawTriangles(indices, 0, 1);
+            ctx.present();
+        }
+
+
         private function ready(event:Event):void
         {
             var ctx:Context3D = plane.context3D;
@@ -255,7 +358,7 @@ package
                 ctx.present(); // Publish pixels / Опубликовать.
                 trace("tex", rejects); // Native runner checks color / Проверка цвета.
             }
-            else
+            else if (calls == 5)
             {
                 ctx.clear(0, 0, 1, 1); // GC ran between events / Между событиями GC.
                 ctx.drawTriangles(indices, 0, 1); // Texture survives solely through slot / Только слот.
@@ -264,6 +367,20 @@ package
                 catch (error:Error) { rejects++; }
                 ctx.present(); // Earlier successful pixels must survive / Сохранить результат.
                 trace("tex-gc", rejects); // Expected one error / Одна ошибка.
+            }
+            else if (calls == 6)
+            {
+                trace("rtt", renderTarget(ctx));
+            }
+            else if (calls == 7)
+            {
+                targetOnly(ctx);
+                trace("rtt-selected");
+            }
+            else
+            {
+                targetAfterGC(ctx);
+                trace("rtt-gc");
             }
         }
     }

@@ -35,8 +35,8 @@ VM сохраняет их идентичность при GC; Context3D вла�
 | `ErrorEvent.ERROR` | Событие плоскости при отказе создания устройства. |
 | `Context3D.driverInfo:String` | "Software (FlashVM CPU RGBA8)" для живого CPU-устройства; "Disposed" для удалённого. |
 | `Context3D.configureBackBuffer(width:int,height:int,antiAlias:int,enableDepthAndStencil:Boolean = true):void` | Положительные размеры ≤ 4096 пикселей и в пределах логического бюджета 32 МиБ. Передавать antiAlias=0; true (по умолчанию) выделяет D24S8, false — только цвет; MSAA вызывает Error. При отказе прежние поверхности сохраняются. |
-| `Context3D.clear(red:Number=0,green:Number=0,blue:Number=0,alpha:Number=1,depth:Number=1,stencil:uint=0,mask:uint=0xffffffff):void` | Заполнить только back; компоненты ограничены [0,1] с округлением в RGBA8, NaN в ноль. Биты 0/1/2 mask выбирают цвет/глубину/stencil; отсутствующие attachments не меняются. Нужна настроенная поверхность. |
-| `Context3D.present():void` | Копировать back во front и увеличить номер показа. Запросить перерисовку у хоста. |
+| `Context3D.clear(red:Number=0,green:Number=0,blue:Number=0,alpha:Number=1,depth:Number=1,stencil:uint=0,mask:uint=0xffffffff):void` | Заполнить активную цель; компоненты ограничены [0,1] с округлением в RGBA8, NaN в ноль. Биты 0/1/2 mask выбирают цвет/глубину/stencil; отсутствующие attachments не меняются. Нужна настроенная поверхность. |
+| `Context3D.present():void` | Копировать back во front, завершить область текстуры и увеличить номер показа. Запросить перерисовку у хоста. |
 | `Context3D.dispose(recreate:Boolean=true):void` | Немедленно освободить поверхности и буферы. true планирует новый контекст при следующем выводе, false оставляет null. Dispose отменяет ожидающие запросы. Старые ссылки остаются удалёнными. |
 
 ## Владение и последовательность вызовов
@@ -60,7 +60,7 @@ VM сохраняет их идентичность при GC; Context3D вла�
 ## Границы реализации
 
 Одна плоскость и CPU-бэкенд — явные переносимые решения FlashVM, а не
-заявление равенства настольным GPU Adobe. Доступно рисование треугольников AGAL с D24S8, проверкой глубины и [stencil](AVM2_CONTEXT3D_STENCIL.ru.md). [Выборка текстур шейдером](GRAPHICS_AGAL_TEXTURE.ru.md) доступна в CPU-эталоне. Пока нет render-to-texture, автоматического LOD, аппаратного
+заявление равенства настольным GPU Adobe. Доступно рисование треугольников AGAL с D24S8, проверкой глубины и [stencil](AVM2_CONTEXT3D_STENCIL.ru.md). [Выборка текстур шейдером](GRAPHICS_AGAL_TEXTURE.ru.md) доступна в CPU-эталоне. [Цели AS3](AVM2_CONTEXT3D_SET_RENDER_TO_TEXTURE.ru.md) поддерживают 2D и cube, временную D24S8 и первую очистку. Пока нет автоматического LOD, аппаратного
 драйвера, композиции Stage и проверки физического GPU.
 Другие исторические профили и поздние аргументы профиля остаются в роадмапе.
 Readback хоста — расширение FlashVM, не API Adobe. Логический бюджет

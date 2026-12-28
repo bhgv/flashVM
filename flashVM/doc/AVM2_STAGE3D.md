@@ -35,8 +35,8 @@ are introduced.
 | `ErrorEvent.ERROR` | Delivered on the plane on device-creation failure. |
 | `Context3D.driverInfo:String` | "Software (FlashVM CPU RGBA8)" for a live CPU device; "Disposed" for a retired handle. |
 | `Context3D.configureBackBuffer(width:int,height:int,antiAlias:int,enableDepthAndStencil:Boolean = true):void` | Positive pixels ≤ 4096 and within the device's 32 MiB logical budget. Pass antiAlias=0; true (default) allocates D24S8, false allocates color only; MSAA raises Error. Prior surfaces survive refused configuration. |
-| `Context3D.clear(red:Number=0,green:Number=0,blue:Number=0,alpha:Number=1,depth:Number=1,stencil:uint=0,mask:uint=0xffffffff):void` | Fill the back surface only; components clamp to [0,1] and round to RGBA8, NaN to zero. Mask bits 0/1/2 select color/depth/stencil. Absent attachments have no effect. Requires configured surface. |
-| `Context3D.present():void` | Copy back to front and advance the native presentation serial. Request a host redraw. |
+| `Context3D.clear(red:Number=0,green:Number=0,blue:Number=0,alpha:Number=1,depth:Number=1,stencil:uint=0,mask:uint=0xffffffff):void` | Fill the active render target; components clamp to [0,1] and round to RGBA8, NaN to zero. Mask bits 0/1/2 select color/depth/stencil. Absent attachments have no effect. Requires configured surface. |
+| `Context3D.present():void` | Copy back to front, end a selected texture scope and advance the native presentation serial. Request a host redraw. |
 | `Context3D.dispose(recreate:Boolean=true):void` | Release surfaces and handles immediately. If recreate is true, queue a new context at the next owner boundary; false leaves null. Disposal cancels queued requests. Old references remain disposed. |
 
 ## Ownership and calling order
@@ -59,7 +59,7 @@ are introduced.
 ## Current boundaries
 
 The one-plane limit and CPU backend are explicit portable FlashVM decisions,
-not a claim of Adobe desktop GPU equivalence. AGAL triangle drawing with optional D24S8, depth and [stencil](AVM2_CONTEXT3D_STENCIL.md) is available. [Shader texture sampling](GRAPHICS_AGAL_TEXTURE.md) is available in the CPU reference. No render-to-texture, automatic LOD, hardware driver, Stage compositing, or physical GPU verification here.
+not a claim of Adobe desktop GPU equivalence. AGAL triangle drawing with optional D24S8, depth and [stencil](AVM2_CONTEXT3D_STENCIL.md) is available. [Shader texture sampling](GRAPHICS_AGAL_TEXTURE.md) is available in the CPU reference. [Reference AS3 targets](AVM2_CONTEXT3D_SET_RENDER_TO_TEXTURE.md) support 2D and cube faces, temporary D24S8 and a first-clear gate. No automatic LOD, hardware driver, Stage compositing or physical GPU verification here.
 Other historical profiles and later profile arguments remain in their roadmap
 stages. The new host readback is a FlashVM extension, not an Adobe API.
 The logical budget is per device, not process RSS.

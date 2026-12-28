@@ -1,0 +1,88 @@
+/* Copyright (c) 2026 bhgv
+ * [GC:] EN: Rooted AS3 texture target selection, shared C scope and clear gate.
+ * RU: Выбор удерживаемой AS3-цели, общая C-область и проверка первой очистки.
+ */
+#include "stage3d_private.hpp"
+#include "byte_array.hpp"
+#include "core_members.hpp"
+#include "host_bindings.hpp"
+#include "loader_state.hpp"
+#include "../standard/movieclip_storage.hpp"
+#include "flashvm/graphics_target.h"
+
+namespace fvm_avm2
+{
+
+
+/* [GC:] EN/RU: Contract/Договор — stage3d_private.hpp. */
+void stage3d_drop_target(FVM_Object &handle)
+{
+    handle.indexed[ContextRenderTarget] = fvm_movieclip_storage::object(0);
+    fvm_value_boolean(&handle.indexed[ContextTargetNeedsClear], false);
+}
+
+
+/* [GC:] EN/RU: Contract/Договор — stage3d_private.hpp. */
+FVM_Result call_stage3d_target(FVM_Object &handle, const FVM_Value &name,
+    fvm_detail::vector<FVM_Value> &values, FVM_ExecutionWorkScope &work)
+{
+    FVM_Context *context = handle.owner;
+    if (core_name(name, "setRenderToBackBuffer"))
+    {
+        FVM_GraphicsDevice *device = context3d_live(handle);
+        const FVM_Result result = device ? fvm_graphics_device_set_render_back(device) : FVM_NOT_FOUND;
+        if (result == FVM_OK)
+        {
+            stage3d_drop_target(handle);
+        }
+        return context3d_result(context, result);
+    }
+    /* EN: Coercion may re-enter AS3. Resolve the lease and root only after
+     * all optional numeric/Boolean arguments have been converted.
+     * RU: Приведение может повторно войти в AS3. Разрешить lease после
+     * приведения необязательных чисел и Boolean. */
+    for (size_t arg = 1; arg < values.size(); ++arg)
+    {
+        const FVM_Result result = coerce(context, values[arg], arg == 1 ? BooleanType : IntType);
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+    }
+    Stage3DDeviceLease *lease = context3d_live_lease(handle);
+    if (!lease || !lease->device)
+    {
+        return context3d_result(context, FVM_NOT_FOUND);
+    }
+    if ((values.size() > 2 && values[2].number != 0) ||
+        (values.size() > 3 && (values[3].number < 0 || values[3].number > 5)))
+    {
+        return context3d_result(context, FVM_INVALID_ARGUMENT);
+    }
+    const bool depth = values.size() > 1 && values[1].boolean;
+    const unsigned int face = values.size() > 3 ? static_cast<unsigned int>(values[3].number) : 0U;
+    FVM_GraphicsHandle token;
+    FVM_Result result = stage3d_texture_handle(context, lease, values[0], token);
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    FVM_GraphicsTextureLevel layout;
+    layout.struct_size = sizeof(layout);
+    result = fvm_graphics_texture_level(lease->device, token, face, 0, &layout);
+    if (result == FVM_OK && depth)
+    {
+        result = charge_byte_array(work, layout.bytes);
+    }
+    if (result == FVM_OK)
+    {
+        result = fvm_graphics_device_set_render_texture(lease->device, token, face, depth ? 1 : 0);
+    }
+    if (result == FVM_OK)
+    {
+        handle.indexed[ContextRenderTarget] = values[0];
+        fvm_value_boolean(&handle.indexed[ContextTargetNeedsClear], true);
+    }
+    return context3d_result(context, result);
+}
+}

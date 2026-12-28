@@ -4,6 +4,10 @@
 
 [English](SWF13_3D_PROGRESS.md) · [Роадмап R01–R55](SWF13_3D_ROADMAP.ru.md)
 
+## 0.2712 — R16 · Привязка AS3 целей текстур
+
+[Выбор](AVM2_CONTEXT3D_SET_RENDER_TO_TEXTURE.ru.md) и [возврат](AVM2_CONTEXT3D_SET_RENDER_TO_BACK_BUFFER.ru.md): общая C-область, сильная GC-ссылка, первый clear, учёт D24S8 и размера цели, допустимая подсказка оптимизации. SWF-фикстура проверяет два прохода, feedback, ошибки выбора, временную цель после GC и dispose. Точное глобальное состояние исторического pipeline, R27, MSAA/GPU остаются открыты. Проверка опубликованной v0.2710: 31/31 на x86-64 и ARM64, CMake 3.10.3, реальный SWF13/JIT без fallback (CI 52205387685).
+
 ## 0.2710 — R16 · Нативная область render-to-texture
 
 [Область цели](GRAPHICS_RENDER_TARGET.ru.md): 2D/cube mip 0, полный viewport, временная D24S8, изолированные pipeline и stencil, точный бюджет; draw вызывает опубликованные разовые API. Проверки цвета, depth, scissor, feedback, отката, dispose/present/configure/loss. Без AS3-привязки, MSAA, GPU/проверки Adobe; реальный SWF/JIT ещё требует прогона.

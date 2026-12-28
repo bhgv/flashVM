@@ -16,9 +16,9 @@ native state produces the appropriate Stage3D exception. A selected Program3D,
 required vertex bindings and constant banks are used by the same C function
 in interpreter and JIT: [fvm_graphics_device_draw_triangles_counted](FVM_GRAPHICS_DEVICE_DRAW_TRIANGLES_COUNTED.md).
 The native work callback charges the existing VM budget and respects worker
-cancellation. Drawing is synchronous, atomic on error, updates only the back
-surface and requires explicit present. This checkpoint supports optional [reference D24S8 and depth testing](AVM2_CONTEXT3D_DEPTH.md);
-[Stencil](AVM2_CONTEXT3D_STENCIL.md) and [tex](AVM2_CONTEXT3D_SET_TEXTURE_AT.md) are supported in the reference path; GPU, render-to-texture, automatic LOD, Stage composition and Adobe pixel equivalence remain open.
+cancellation. Drawing is synchronous, atomic on error, updates the active target; back requires explicit present. Texture scope
+requires a successful nonzero clear before nonempty draws. This checkpoint supports optional [reference D24S8 and depth testing](AVM2_CONTEXT3D_DEPTH.md);
+[Stencil](AVM2_CONTEXT3D_STENCIL.md) and [tex](AVM2_CONTEXT3D_SET_TEXTURE_AT.md) are supported in the reference path; [Texture targets](AVM2_CONTEXT3D_SET_RENDER_TO_TEXTURE.md) use the same path; GPU, automatic LOD, Stage composition and Adobe pixel equivalence remain open.
 
 [AS3 color pipeline edits](AVM2_CONTEXT3D_PIPELINE.md).
 

@@ -12,8 +12,7 @@ pipeline exists. This R14 slice exposes sealed `TextureBase`, `Texture` and
 base and cannot be constructed directly. The live Context3D owns a common
 graphics device; its native lease holds textures independently of managed
 GC sweep order. There is no second implementation for JIT or a guest pointer
-in generated machine code. A texture is a staging resource, not yet
-a shader-sampleable image or a render target.
+in generated machine code. A texture is RGBA8 storage for shader sampling or a scoped render target.
 
 A texture occupies one native storage slot and shares the current device
 budget (32 MiB logical bytes, 256 slots, including surfaces and geometry).
@@ -30,7 +29,7 @@ on the context owner. Only the listed base-profile signatures are supported.
 
 | Method | Parameters and behavior |
 | --- | --- |
-| `Context3D.createTexture(width:int, height:int, format:String, optimizeForRenderToTexture:Boolean):Texture` | Positive power-of-two dimensions 1..2048, width and height in pixels. Use `Context3DTextureFormat.BGRA` ("bgra") and false. Allocates the whole mip chain. |
+| `Context3D.createTexture(width:int, height:int, format:String, optimizeForRenderToTexture:Boolean):Texture` | Positive power-of-two dimensions 1..2048, width and height in pixels. Use `Context3DTextureFormat.BGRA` ("bgra") and either optimization hint (CPU storage is identical). Allocates the whole mip chain. |
 | `Context3D.createCubeTexture(size:int, format:String, optimizeForRenderToTexture:Boolean):CubeTexture` | Same rules, six square faces of size × size. |
 | `Texture.uploadFromBitmapData(source:BitmapData, miplevel:uint=0):void` | Source must be live and exactly the selected mip size. Uses the writable bitmap's straight RGBA8 bytes. |
 | `Texture.uploadFromByteArray(data:ByteArray, byteArrayOffset:uint, miplevel:uint=0):void` | Absolute byte offset; copy a complete mip from packed BGRA bytes. |
@@ -49,13 +48,13 @@ retained. Upload does not generate other mip levels.
 
 Invalid dimension, mip, face, short byte range or wrong bitmap dimensions
 raises RangeError. Wrong/null source raises TypeError; a disposed bitmap or
-unimplemented storage format/target raises ArgumentError. An upload to a
+unimplemented storage format raises ArgumentError. An upload to a
 disposed texture or context raises Error. Failure leaves earlier bytes
 unchanged. Device memory or execution budget exhaustion may fail the VM
 operation explicitly. `COMPRESSED` is a recognized historical constant,
-not an implemented codec. No ATF, true render-to-texture option, streaming
+not an implemented codec. No ATF, streaming
 level argument, implicit resize, premultiplied-alpha compatibility claim,
-physical GPU is provided. [setTextureAt and AGAL tex](AVM2_CONTEXT3D_SET_TEXTURE_AT.md) now sample RGBA8 on the CPU.
+physical GPU is provided. [setTextureAt and AGAL tex](AVM2_CONTEXT3D_SET_TEXTURE_AT.md) sample RGBA8 on the CPU. [Render targets](AVM2_CONTEXT3D_SET_RENDER_TO_TEXTURE.md) draw into mip zero.
 
 ## Example
 

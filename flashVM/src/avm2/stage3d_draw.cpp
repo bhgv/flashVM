@@ -72,6 +72,10 @@ FVM_Result call_stage3d_draw(FVM_Object &handle, fvm_detail::vector<FVM_Value> &
     const size_t offset = static_cast<size_t>(first);
     const size_t count = triangles == -1 ? (info.elements - offset) / 3U :
         static_cast<size_t>(triangles);
+    if (count && handle.indexed[ContextTargetNeedsClear].boolean)
+    {
+        return raise_error(context, NativeError, "Texture target requires clear before draw", 0);
+    }
     return context3d_result(context, fvm_graphics_device_draw_triangles_counted(
         lease->device, token, offset, count, charge, &work));
 }

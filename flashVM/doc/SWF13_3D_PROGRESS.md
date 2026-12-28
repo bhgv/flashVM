@@ -4,6 +4,10 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2712 — R16 · AS3 texture target binding
+
+[Selection](AVM2_CONTEXT3D_SET_RENDER_TO_TEXTURE.md) and [return](AVM2_CONTEXT3D_SET_RENDER_TO_BACK_BUFFER.md): common C scope, strong GC edge, first-clear gate, D24S8/target extent accounting and accepted optimization hint. SWF fixture checks two passes, feedback, invalid selection, GC-only target and disposal. Exact historical global pipeline state, R27, MSAA/GPU remain open. Published v0.2710 verification: 31/31 on x86-64 and ARM64, CMake 3.10.3, real SWF13/JIT without fallback (CI 52205387685).
+
 ## 0.2710 — R16 · Native scoped render-to-texture
 
 [Target scope](GRAPHICS_RENDER_TARGET.md): 2D/cube mip zero, full viewport, temporary D24S8, isolated pipeline/stencil and exact retained budget; draw delegates to the published one-shot APIs. Tests for color, depth, scissor, feedback, rollback, disposal/present/configure/loss. No ActionScript binding, MSAA, GPU/Adobe validation; actual SWF/JIT still requires execution.
