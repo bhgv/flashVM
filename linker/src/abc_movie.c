@@ -64,21 +64,38 @@ int swl_abc_tags(Buffer *movie, const SwlAbcBlock *blocks, size_t count,
 }
 
 
-/* EN/RU: See swl.h. / См. swl.h. */
-int swl_link_abc_movie_ex(const SwlOptions *options, const SwlAbcBlock *blocks, size_t count,
-    const char *document_class, unsigned swf_version, SwlAbcEncoding encoding,
-    SwlWriter writer, void *user, char *error, size_t capacity)
+/* EN: Shared exact target policy for one-frame, timeline and SWC projects.
+ * RU: Общий договор точной версии для однокадровых, timeline и SWC-проектов. */
+int swl_validate_abc_target(unsigned swf_version, SwlAbcEncoding encoding,
+    char *error, size_t capacity)
 {
-    SwlOptions stage;
-    if (!writer || swf_version < 9 || swf_version > 13 ||
+    if (swf_version < 9 || swf_version > 13 ||
         (encoding != SWL_ABC_FWS && encoding != SWL_ABC_CWS && encoding != SWL_ABC_ZWS) ||
-        (encoding == SWL_ABC_ZWS && swf_version != 13) || !swl_resolve_options(options, &stage))
+        (encoding == SWL_ABC_ZWS && swf_version != 13))
     {
         return swl_fail(error, capacity, swf_version == 9 ? "invalid SWF 9 link options" : "invalid ABC movie target or options");
     }
     if (encoding == SWL_ABC_ZWS && !swl_zws_available())
     {
         return swl_fail(error, capacity, "ZWS encoder not built (SWL_ENABLE_ZWS)");
+    }
+    return 1;
+}
+
+
+/* EN/RU: See swl.h. / См. swl.h. */
+int swl_link_abc_movie_ex(const SwlOptions *options, const SwlAbcBlock *blocks, size_t count,
+    const char *document_class, unsigned swf_version, SwlAbcEncoding encoding,
+    SwlWriter writer, void *user, char *error, size_t capacity)
+{
+    SwlOptions stage;
+    if (!writer || !swl_resolve_options(options, &stage))
+    {
+        return swl_fail(error, capacity, swf_version == 9 ? "invalid SWF 9 link options" : "invalid ABC movie target or options");
+    }
+    if (!swl_validate_abc_target(swf_version, encoding, error, capacity))
+    {
+        return 0;
     }
     Buffer movie = {0};
     const unsigned char header[8] = {'F', 'W', 'S', (unsigned char)swf_version};

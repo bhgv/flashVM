@@ -57,6 +57,15 @@ reference (the valid RECT width can differ from the independent wrapper).
 Both VM modes, both ASC optimization modes, invalid input and source-only fixtures.
 [Linker contract](../../../../linker/swl_link_abc_movie_ex.md).
 
+## Multi-frame SWLP1
+
+The [ZwsMovie.swlp plan](ZwsMovie.swlp) has two frames, Setup/Result
+scenes, a W contour and a second-frame placement. Add
+`--scene-packager /path/to/ZwsMovie.swlp` together with `--packager /path/to/swl`.
+The host executes both frames and checks metadata, 1000×600 stage bounds,
+trace, GC and real JIT entries. Generated movies are temporary.
+[SWL contract](../../../../linker/swl_link_abc_scene_ex.md).
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

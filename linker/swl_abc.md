@@ -31,3 +31,9 @@ encoder returns 1 without modifying the output. [Extended C API](swl_link_abc_mo
 Also: `--document-class NAME` binds the document class and sets lazy DoABC;
 `--size WIDTH HEIGHT` selects 1–3276 pixels, `--fps RATE` selects 1–255 fps.
 Without them the original eager one-frame 550×400 at 12 fps is unchanged.
+
+SWL 0.3.35: `--scene PLAN.swlp` selects a prepared multi-frame
+[SWLP1 plan](swl_link_scene.md). The plan supplies frame rate, stage is
+1000×600; `--size` and `--fps` are conflicts. Select 10–13 for plans with
+a `W` record. A lower version is rejected before writer.
+[Scene and SWC project contract](swl_link_abc_scene_ex.md).

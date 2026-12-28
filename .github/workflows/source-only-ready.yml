@@ -1,7 +1,7 @@
 # Copyright (c) 2026 bhgv
 # EN: Verify R14/R15 native programs and prior graphics/AVM2 regressions on x86-64 and ARM64.
 # RU: Проверить программы R14/R15 и прежние регрессии графики/AVM2 на x86-64 и ARM64.
-name: R20 explicit SWF target and direct ZWS candidate
+name: R20 SWLP1 and SWC exact target candidate
 on:
     push:
         branches: [source-only-v02572-prep]
@@ -29,7 +29,7 @@ jobs:
                   git fetch --no-tags --depth=1 https://github.com/bhgv/flashVM.git "$base"
                   git rm .github/workflows/source-only-ready.yml
                   git diff --cached "$base" --check
-                  test "$(cat flashVM/VERSION.txt)" = 0.2719
+                  test "$(cat flashVM/VERSION.txt)" = 0.2720
                   python3 tools/test_source_only.py
                   python3 tools/check_source_only.py
                   if ! python3 flashVM/scripts/link_documentation_sources.py --check; then
@@ -38,7 +38,7 @@ jobs:
                       git diff -- flashVM/doc flashVM/examples flashVM/README.md flashVM/README.ru.md
                       exit 1
                   fi
-                  test "$(git write-tree)" = ba9a230f378c92e2f21e438d9b269f3a686ca29c
+                  test "$(git write-tree)" = 21887c571463a397d91c0d4ce5205ba074a460cf
                   echo "tree=$(git write-tree)" >> "$GITHUB_OUTPUT"
                   sudo apt-get update
                   sudo apt-get install -y build-essential python3-fonttools python3-pil default-jre-headless ninja-build liblzma-dev libegl1 libgl1 libgles2 libgl1-mesa-dri
@@ -69,8 +69,11 @@ jobs:
                       "$CMAKE" --build . -- -j4
                       "$CTEST" -V | tee "$RUNNER_TEMP/linker-$profile.log"
                       grep -F 'SWL explicit SWF 9..13 FWS/CWS and optional ZWS: PASS' "$RUNNER_TEMP/linker-$profile.log"
+                      grep -F 'SWL exact SWLP1 target, winding version and project encodings: PASS' "$RUNNER_TEMP/linker-$profile.log"
+                      grep -F 'SWL exact SWC target and relocated dictionary with whole/reachable blocks: PASS' "$RUNNER_TEMP/linker-$profile.log"
                       if [ "$profile" = ON ]; then
                           grep -F 'SWL target CLI SWF9..13 FWS/CWS/ZWS raw round-trip: PASS' "$RUNNER_TEMP/linker-$profile.log"
+                          grep -F 'SWL exact SWLP1 CLI and raw round-trip: PASS' "$RUNNER_TEMP/linker-$profile.log"
                       fi
                   done
             - name: Execute direct linker-authored FWS, CWS and ZWS with actual ASC and native JIT
@@ -91,7 +94,9 @@ jobs:
                   python3 "$root/flashVM/tests/fixtures/avm2/swf13/run_zws.py" \
                       --runner "$PWD/flashvm_tests_avm2_zws" --ruffle "$ruffle" \
                       --encoder "$RUNNER_TEMP/linker-ON/swl" --packager "$RUNNER_TEMP/linker-ON/swl" \
+                      --scene-packager "$root/flashVM/examples/actionscript/swf13_zws/ZwsMovie.swlp" \
                       "$root/flashVM/examples/actionscript/swf13_zws/ZwsMovie.as" | tee "$RUNNER_TEMP/packager.log"
                   test "$(grep -c 'PASS SWL directly authored SWF13 FWS/CWS/ZWS' "$RUNNER_TEMP/packager.log")" = 2
+                  test "$(grep -c 'PASS SWL authored two-frame SWLP1 SWF13 FWS/CWS/ZWS' "$RUNNER_TEMP/packager.log")" = 2
                   test "$(grep -c 'PASS independent SWF13 ZWS ASC optimize=' "$RUNNER_TEMP/packager.log")" = 2
-                  test "$(grep -Ec 'SWF13 format=[FCZ] case=[0-2] engine=2: PASS native=[1-9][0-9]*' "$RUNNER_TEMP/packager.log")" = 12
+                  test "$(grep -Ec 'SWF13 format=[FCZ] case=[0-2] engine=2: PASS native=[1-9][0-9]*' "$RUNNER_TEMP/packager.log")" = 18

@@ -109,6 +109,10 @@ int swl_abc_tags(Buffer *movie, const SwlAbcBlock *blocks, size_t count,
  * if requested and invoke writer once. Return 0 with a diagnostic on failure.
  * RU: Освободить собранный буфер после заполнения длины, возможного сжатия и
  * одного вызова writer. При ошибке вернуть 0 с сообщением. */
+/* EN/RU: Validate the explicit ABC target. / Проверить явную версию ABC. */
+int swl_validate_abc_target(unsigned swf_version, SwlAbcEncoding encoding,
+    char *error, size_t capacity);
+
 int swl_finish_movie(Buffer *movie, int compressed, SwlWriter writer, void *user, char *error, size_t capacity);
 
 

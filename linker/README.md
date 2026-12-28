@@ -1,4 +1,4 @@
-# SWL linker 0.3.34
+# SWL linker 0.3.35
 
 [Explicit target SWF9–13 and FWS/CWS/ZWS encoding](swl_link_abc_movie_ex.md).
 
@@ -8,6 +8,8 @@
 
 [Package ABC blocks as SWF 9](swl_link_abc_movie.md) to emit an FWS or CWS with a document class.
 [Link ABC with a SWLP1 timeline](swl_link_abc_scene.md) for a document with authored frames and assets.
+[Exact SWLP1 and SWC project output target](swl_link_abc_scene_ex.md), including ZWS.
+
 [Read a SWC library](swl_read_swc.md) and [link its code and assets into SWF 9](swl_link_swc_project.md).
 [Select reachable SWC blocks](swl_link_swc_reachable.md) by fixed package
 names and resource bindings.

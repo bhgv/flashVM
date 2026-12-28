@@ -83,6 +83,32 @@ def main():
             assert output.read_bytes() == b"untouched" and source.read_bytes() == abc
         print("SWL target CLI SWF9..13 FWS/CWS/ZWS raw round-trip: PASS")
 
+        # EN: The explicit timeline target must not be upgraded silently.
+        # RU: Явная версия таймлайна не повышается автоматически.
+        scene = Path(directory) / "timeline.swlp"
+        scene.write_text("SWLP1 12 2 W 1 16711680 255 -1 -1 255 0 M 0 0 L 10 0 L 10 10 Z ; F F E\n",
+                         encoding="ascii")
+        options = ["--scene", str(scene)]
+        for version in range(10, 14):
+            args = ["--swf-version", str(version)] + options
+            subprocess.run(command + args + ["--uncompressed"], check=True, timeout=30)
+            fws = output.read_bytes()
+            assert fws[:4] == b"FWS" + bytes((version,))
+            subprocess.run(command + args, check=True, timeout=30)
+            cws = output.read_bytes()
+            assert cws[:8] == b"C" + fws[1:8] and zlib.decompress(cws[8:]) == fws[8:]
+            if version == 13:
+                subprocess.run(command + args + ["--zws"], check=True, timeout=30)
+                verify(fws, output.read_bytes())
+        output.write_bytes(b"untouched")
+        assert subprocess.run(command + options, timeout=30).returncode == 1
+        assert output.read_bytes() == b"untouched"
+        for args in (["--scene"], options + options, options + ["--size", "320", "240"],
+                     ["--fps", "12"] + options):
+            assert subprocess.run(command + args, timeout=30).returncode == 2
+            assert output.read_bytes() == b"untouched"
+        print("SWL exact SWLP1 CLI and raw round-trip: PASS")
+
 
 if __name__ == "__main__":
     main()

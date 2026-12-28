@@ -1,4 +1,4 @@
-# Линкер SWL 0.3.34
+# Линкер SWL 0.3.35
 
 [Явный выбор версии SWF9–13 и формата FWS/CWS/ZWS](swl_link_abc_movie_ex.ru.md).
 
@@ -8,6 +8,8 @@
 
 [Упаковка блоков ABC в SWF 9](swl_link_abc_movie.ru.md) выдаёт FWS или CWS с классом документа.
 [Привязка ABC к таймлайну SWLP1](swl_link_abc_scene.ru.md) собирает документ с авторскими кадрами и ресурсами.
+[Точная версия SWLP1 и выходного SWC-проекта](swl_link_abc_scene_ex.ru.md), включая ZWS.
+
 [Чтение SWC](swl_read_swc.ru.md) и [связывание кода и ресурсов с проектом SWF 9](swl_link_swc_project.ru.md).
 [Отбор достижимых блоков SWC](swl_link_swc_reachable.ru.md) по фиксированным
 именам пакетов и привязкам ресурсов.
