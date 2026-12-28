@@ -22,7 +22,7 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `fvm_graphics_device_set_culling` | function | [include/flashvm/graphics_device.h:352](../include/flashvm/graphics_device.h#L352) |
+| `fvm_graphics_device_set_culling` | function | [include/flashvm/graphics_device.h:377](../include/flashvm/graphics_device.h#L377) |
 | `FVM_GraphicsCull` | enum | [include/flashvm/graphics_device.h:254](../include/flashvm/graphics_device.h#L254) |
 | `FVM_GraphicsDevice` | struct | [src/capi/graphics_device_internal.h:39](../src/capi/graphics_device_internal.h#L39) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |

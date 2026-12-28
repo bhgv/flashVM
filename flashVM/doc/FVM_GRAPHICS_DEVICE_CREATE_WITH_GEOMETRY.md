@@ -44,7 +44,7 @@ Source line links describe the current checkout, including in historical notes.
 | `FVM_GraphicsDevice` | struct | [src/capi/graphics_device_internal.h:39](../src/capi/graphics_device_internal.h#L39) |
 | `FVM_GraphicsDeviceConfig` | struct | [include/flashvm/graphics_device.h:32](../include/flashvm/graphics_device.h#L32) |
 | `FVM_GraphicsGeometryBackend` | struct | [include/flashvm/graphics_vertex.h:25](../include/flashvm/graphics_vertex.h#L25) |
-| `FVM_GraphicsPipelineBackend` | struct | [include/flashvm/graphics_device.h:308](../include/flashvm/graphics_device.h#L308) |
+| `FVM_GraphicsPipelineBackend` | struct | [include/flashvm/graphics_device.h:333](../include/flashvm/graphics_device.h#L333) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
 | `FVM_OUT_OF_MEMORY` | enum constant | [include/flashvm/flashvm.h:46](../include/flashvm/flashvm.h#L46) |

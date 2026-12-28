@@ -83,6 +83,11 @@ FVM_Result read_stage3d_depth_constant(GlobalNative id, const FVM_Value &name, F
 FVM_Result read_stage3d_triangle_face(const FVM_Value &name, FVM_Value &out);
 
 
+/* EN: Resolve an exact historical Context3DBlendFactor constant.
+ * RU: Разрешить точную историческую константу Context3DBlendFactor. */
+FVM_Result read_stage3d_blend_factor(const FVM_Value &name, FVM_Value &out);
+
+
 /* EN: Read VERTEX/FRAGMENT constants of Context3DProgramType.
  * RU: Прочитать константы VERTEX/FRAGMENT Context3DProgramType. */
 FVM_Result read_stage3d_program_type(const FVM_Value &name, FVM_Value &out);

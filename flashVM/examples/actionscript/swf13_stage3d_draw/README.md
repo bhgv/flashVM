@@ -31,7 +31,7 @@ interpreter and JIT are tested. Expected trace is
 No SWF binary in the repository; without ASC the test is explicitly skipped.
 
 [Pipeline edits](../../../doc/AVM2_CONTEXT3D_PIPELINE.md):
-all-face cull and empty scissor draw nothing; green-only mask preserves blue.
+all-face cull and empty scissor draw nothing; additive blending and the G/B mask turn yellow over blue into cyan. An invalid factor is rejected without disturbing the accepted pair. Reconfiguration restores replacement.
 
 Third event: configure D24S8, draw far red and near green, reject a partially
 invalid batch atomically, occlude later red, then clear stencil only to 91.

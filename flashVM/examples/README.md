@@ -1202,7 +1202,7 @@ actual RGBA8 frames, disposal and recreation.
 
 #### swf13_stage3d_draw
 
-Индексированные треугольники AGAL, GC и атомарный откат / Indexed AGAL triangles, GC and atomic rollback.
+Индексированные треугольники AGAL, смешивание, GC и атомарный откат / Indexed AGAL triangles, blending, GC and atomic rollback.
 
 [README EN](actionscript/swf13_stage3d_draw/README.md) / [RU](actionscript/swf13_stage3d_draw/README.ru.md).
 

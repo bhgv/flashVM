@@ -84,6 +84,72 @@ static FVM_Result charge(void *state, size_t units)
 }
 
 
+/* EN: Independent integer oracle for all ten by ten factor combinations.
+ * Source components are exact quarters; scale factors by lcm(4,255)=1020.
+ * A true half-byte may round either way after floating-point calculations.
+ * RU: Независимый целочисленный эталон всех ста комбинаций. */
+static int factor_pixels(FVM_GraphicsDevice *device, FVM_GraphicsHandle ib)
+{
+    const float color[] = {0.25f,0.5f,0.75f,0.25f};
+    const unsigned long src[] = {1,2,3,1};
+    const unsigned long dst[] = {17,91,173,211};
+    const FVM_RasterColor background = {17,91,173,211};
+    unsigned char pixels[64];
+    FVM_GraphicsPipelineState snapshot;
+    unsigned int i, j, lane;
+    size_t pixel;
+    snapshot.struct_size = sizeof(snapshot);
+    CHECK(fvm_graphics_program_set_constants(device, FVM_GRAPHICS_SHADER_FRAGMENT, 0, 1, color, 4) == FVM_OK);
+    for (i = 0; i < 10; ++i)
+    {
+        for (j = 0; j < 10; ++j)
+        {
+            unsigned int mask = (i+j)%3 == 0 ? 9U : 15U;
+            CHECK(fvm_graphics_device_set_blend_factors(device,
+                (FVM_GraphicsBlendFactor)i, (FVM_GraphicsBlendFactor)j) == FVM_OK);
+            CHECK(fvm_graphics_device_set_color_mask(device, mask) == FVM_OK);
+            CHECK(fvm_graphics_device_get_pipeline(device, &snapshot) == FVM_OK &&
+                (unsigned int)snapshot.blend == 2U + 10U*i+j && snapshot.color_mask == mask);
+            CHECK(fvm_graphics_device_clear(device, background) == FVM_OK);
+            CHECK(fvm_graphics_device_draw_triangles(device, ib, 0, 2) == FVM_OK);
+            CHECK(fvm_graphics_device_present(device) == FVM_OK);
+            CHECK(fvm_graphics_device_readback(device, pixels, sizeof(pixels)) == FVM_OK);
+            for (lane = 0; lane < 4; ++lane)
+            {
+                unsigned long k[10];
+                unsigned long numerator, high, low;
+                k[0] = 0; k[1] = 1020;
+                k[2] = src[lane]*255; k[3] = 1020-k[2];
+                k[4] = src[3]*255; k[5] = 1020-k[4];
+                k[6] = dst[lane]*4; k[7] = 1020-k[6];
+                k[8] = dst[3]*4; k[9] = 1020-k[8];
+                numerator = src[lane]*k[i]*1020 + dst[lane]*k[j]*16;
+                high = (numerator + 8160)/16320;
+                low = numerator%16320 == 8160 ? high-1 : high;
+                high = high > 255 ? 255 : high;
+                low = low > 255 ? 255 : low;
+                if (!(mask & (1U << lane)))
+                {
+                    low = high = dst[lane];
+                }
+                for (pixel = lane; pixel < sizeof(pixels); pixel += 4)
+                {
+                    CHECK(pixels[pixel] >= low && pixels[pixel] <= high);
+                }
+            }
+        }
+    }
+    CHECK(fvm_graphics_device_set_blend_factors(device, (FVM_GraphicsBlendFactor)-1,
+        FVM_GRAPHICS_FACTOR_ZERO) == FVM_INVALID_ARGUMENT);
+    CHECK(fvm_graphics_device_set_blend_factors(device, FVM_GRAPHICS_FACTOR_ONE,
+        (FVM_GraphicsBlendFactor)10) == FVM_INVALID_ARGUMENT);
+    CHECK(fvm_graphics_device_get_pipeline(device, &snapshot) == FVM_OK &&
+        snapshot.blend == FVM_GRAPHICS_BLEND_FACTORS_LAST);
+    puts("GraphicsDraw all 100 factor pairs and channel mask: PASS");
+    return 1;
+}
+
+
 /* EN: Two clockwise triangles cover a square. Test shared edges, presents,
  * clipping, scissor, cull, mask, discard and an invalid second triangle.
  * RU: Два треугольника по часовой стрелке покрывают квадрат. Проверить
@@ -157,6 +223,10 @@ static int square(void)
     CHECK(fvm_graphics_device_present(device) == FVM_OK);
     CHECK(fvm_graphics_device_readback(device, pixels, sizeof(pixels)) == FVM_OK && solid(pixels, sizeof(pixels), blue));
     CHECK(fvm_graphics_buffer_upload_elements(device, ib, 0, 6, indices, sizeof(indices)) == FVM_OK);
+    CHECK(factor_pixels(device, ib));
+    CHECK(fvm_graphics_program_set_constants(device, FVM_GRAPHICS_SHADER_FRAGMENT, 0, 2, constants, 8) == FVM_OK);
+    CHECK(fvm_graphics_device_set_pipeline(device, &state) == FVM_OK);
+    CHECK(fvm_graphics_device_clear(device, blue) == FVM_OK);
     /* EN: Make both sides cross the clip volume; every pixel still covered.
      * RU: Обе стороны пересекают clip-объём; все пиксели ещё покрыты. */
     for (x = 0; x < 4; ++x)

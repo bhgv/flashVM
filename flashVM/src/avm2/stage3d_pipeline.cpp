@@ -24,6 +24,47 @@ const char *const CompareValues[] = {"never", "less", "equal", "lessEqual",
     "greater", "notEqual", "greaterEqual", "always"};
 
 
+const char *const BlendNames[FVM_GRAPHICS_FACTOR_COUNT] = {"ZERO", "ONE", "SOURCE_COLOR",
+    "ONE_MINUS_SOURCE_COLOR", "SOURCE_ALPHA", "ONE_MINUS_SOURCE_ALPHA", "DESTINATION_COLOR",
+    "ONE_MINUS_DESTINATION_COLOR", "DESTINATION_ALPHA", "ONE_MINUS_DESTINATION_ALPHA"};
+const char *const BlendValues[FVM_GRAPHICS_FACTOR_COUNT] = {"zero", "one", "sourceColor",
+    "oneMinusSourceColor", "sourceAlpha", "oneMinusSourceAlpha", "destinationColor",
+    "oneMinusDestinationColor", "destinationAlpha", "oneMinusDestinationAlpha"};
+
+
+/* [GC:] EN: Coerce both rooted arguments before borrowing a live device.
+ * RU: Привести оба удерживаемых аргумента до заимствования устройства. */
+FVM_Result set_blend(FVM_Object &handle, fvm_detail::vector<FVM_Value> &values)
+{
+    FVM_Context *context = handle.owner;
+    unsigned int factors[2];
+    for (unsigned int arg = 0; arg < 2; ++arg)
+    {
+        const FVM_Result result = coerce(context, values[arg], StringType);
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+    }
+    for (unsigned int arg = 0; arg < 2; ++arg)
+    {
+        unsigned int i = 0;
+        for (; i < FVM_GRAPHICS_FACTOR_COUNT && !core_name(values[arg], BlendValues[i]); ++i)
+        {
+        }
+        if (i == FVM_GRAPHICS_FACTOR_COUNT)
+        {
+            return raise_error(context, NativeArgumentError, "Invalid Context3DBlendFactor", 2008);
+        }
+        factors[arg] = i;
+    }
+    FVM_GraphicsDevice *device = context3d_live(handle);
+    return context3d_result(context, device ? fvm_graphics_device_set_blend_factors(device,
+        static_cast<FVM_GraphicsBlendFactor>(factors[0]),
+        static_cast<FVM_GraphicsBlendFactor>(factors[1])) : FVM_NOT_FOUND);
+}
+
+
 /* [GC:] EN: Convert depth mask and compare before borrowing a live device.
  * RU: Привести маску и сравнение до заимствования живого устройства. */
 FVM_Result set_depth(FVM_Object &handle, fvm_detail::vector<FVM_Value> &values)
@@ -169,6 +210,20 @@ FVM_Result read_stage3d_triangle_face(const FVM_Value &name, FVM_Value &out)
 }
 
 
+/* EN/RU: Contract/Договор — stage3d_objects.hpp. */
+FVM_Result read_stage3d_blend_factor(const FVM_Value &name, FVM_Value &out)
+{
+    for (size_t i = 0; i < FVM_GRAPHICS_FACTOR_COUNT; ++i)
+    {
+        if (core_name(name, BlendNames[i]))
+        {
+            return fvm_value_string(&out, BlendValues[i]);
+        }
+    }
+    return FVM_NOT_FOUND;
+}
+
+
 /* EN/RU: Contract/Договор — stage3d_private.hpp. */
 size_t stage3d_pipeline_arity(GlobalNative id, const FVM_Value &name)
 {
@@ -176,7 +231,7 @@ size_t stage3d_pipeline_arity(GlobalNative id, const FVM_Value &name)
     {
         return FVM_AVM2_NO_METHOD;
     }
-    if (core_name(name, "setDepthTest"))
+    if (core_name(name, "setDepthTest") || core_name(name, "setBlendFactors"))
     {
         return 2;
     }
@@ -196,6 +251,10 @@ size_t stage3d_pipeline_arity(GlobalNative id, const FVM_Value &name)
 FVM_Result call_stage3d_pipeline(FVM_Object &handle, const FVM_Value &name,
     fvm_detail::vector<FVM_Value> &values)
 {
+    if (core_name(name, "setBlendFactors"))
+    {
+        return set_blend(handle, values);
+    }
     if (core_name(name, "setDepthTest"))
     {
         return set_depth(handle, values);

@@ -81,6 +81,27 @@ static unsigned char rgba8(double value)
 }
 
 
+/* EN: Calculate a single channel multiplier from the original RGBA pair.
+ * RU: Вычислить множитель канала по исходной паре RGBA. */
+static double blend_factor(unsigned int factor, const double *src, const unsigned char *dst,
+    unsigned int lane)
+{
+    switch (factor)
+    {
+        case FVM_GRAPHICS_FACTOR_ONE: return 1.0;
+        case FVM_GRAPHICS_FACTOR_SOURCE_COLOR: return src[lane];
+        case FVM_GRAPHICS_FACTOR_ONE_MINUS_SOURCE_COLOR: return 1.0 - src[lane];
+        case FVM_GRAPHICS_FACTOR_SOURCE_ALPHA: return src[3];
+        case FVM_GRAPHICS_FACTOR_ONE_MINUS_SOURCE_ALPHA: return 1.0 - src[3];
+        case FVM_GRAPHICS_FACTOR_DESTINATION_COLOR: return dst[lane] / 255.0;
+        case FVM_GRAPHICS_FACTOR_ONE_MINUS_DESTINATION_COLOR: return 1.0 - dst[lane] / 255.0;
+        case FVM_GRAPHICS_FACTOR_DESTINATION_ALPHA: return dst[3] / 255.0;
+        case FVM_GRAPHICS_FACTOR_ONE_MINUS_DESTINATION_ALPHA: return 1.0 - dst[3] / 255.0;
+        default: return 0.0;
+    }
+}
+
+
 /* EN: Blend straight RGBA (not premultiplied), then apply write mask.
  * Fully transparent source over is a no-op, preserving hidden RGB.
  * RU: Смешать прямой RGBA (не premultiplied), затем маска записи.
@@ -106,6 +127,17 @@ static void write_color(const FVM_GraphicsPipelineState *state, const float *sou
         for (lane = 0; lane < 3; ++lane)
         {
             out[lane] = (out[lane] * sa + dst[lane] / 255.0 * remain) / out[3];
+        }
+    }
+    else if (state->blend >= FVM_GRAPHICS_BLEND_FACTORS_BASE)
+    {
+        double src[4];
+        const unsigned int pair = (unsigned int)state->blend - FVM_GRAPHICS_BLEND_FACTORS_BASE;
+        memcpy(src, out, sizeof(src));
+        for (lane = 0; lane < 4; ++lane)
+        {
+            out[lane] = src[lane] * blend_factor(pair / FVM_GRAPHICS_FACTOR_COUNT, src, dst, lane) +
+                dst[lane] / 255.0 * blend_factor(pair % FVM_GRAPHICS_FACTOR_COUNT, src, dst, lane);
         }
     }
     for (lane = 0; lane < 4; ++lane)

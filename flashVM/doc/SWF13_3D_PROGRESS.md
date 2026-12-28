@@ -4,6 +4,10 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2702 — R16 · Reference blend factors and AS3 binding
+
+[Native and managed pipeline](AVM2_CONTEXT3D_PIPELINE.md): ten factor constants, all 100 pairs, original destination RGBA, write mask, rejection without publication, default replacement on configure. Existing pipeline layout and provider selectors preserved. CMake 3.10.3: 11 relevant native/ModelIO tests passed, including all 100 factor pairs; two ASC movie tests skipped because ASC is unavailable. CPU reference only; GPU, actual Adobe pixel equivalence, stencil actions and render targets remain open.
+
 ## 0.2701 — R12–R18 · Indexed OBJ format for ModelIO
 
 [Contract and API](../../common/modelio/doc/OBJ.md). Independent position, UV and normal indices; polygons (including concave), relative indices, object/group/smoothing/material directives. Two-pass bounded memory, canonical writing, shared STL decimal codec. Strict local C99, OBJ/STL regression, ASan/UBSan and tutorial passed; CMake 3.10.3 and ARM64 CI pending. No triangulation, MTL I/O, guest binding or renderer yet.

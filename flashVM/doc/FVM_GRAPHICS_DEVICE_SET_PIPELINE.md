@@ -15,7 +15,7 @@ Library: flashvm.
 
 ## Parameters, ownership and limits
 
-device: active configured device admitting the extension. state: exact-size snapshot; viewport positive and inside backbuffer; enabled scissor positive inside backbuffer or canonical all-zero; booleans exactly 0/1; closed cull/blend/compare selectors and RGBA bit mask. Disabled scissor canonicalizes to viewport. Provider callback borrows the canonical copy only until return and must preserve old state on failure.
+device: active configured device admitting the extension. state: exact-size snapshot; viewport positive and inside backbuffer; enabled scissor positive inside backbuffer or canonical all-zero; booleans exactly 0/1; closed cull/blend/compare selectors and RGBA bit mask. Disabled scissor canonicalizes to viewport. Provider callback borrows the canonical copy only until return and must preserve old state on failure. Encoded [blend factor pairs](FVM_GRAPHICS_DEVICE_SET_BLEND_FACTORS.md) are admitted only for common-reference draw; its callback receives legacy REPLACE, while the common snapshot retains the actual pair.
 
 One owner thread; no recursive callback entry. This is a native state contract, not Stage3D drawing/pipeline yet: no shaders, depth attachment, physical GPU or Adobe API parity claim.
 
@@ -37,9 +37,9 @@ Source line links describe the current checkout, including in historical notes.
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
 | `FVM_ERROR` | enum constant | [include/flashvm/flashvm.h:45](../include/flashvm/flashvm.h#L45) |
-| `fvm_graphics_device_set_pipeline` | function | [include/flashvm/graphics_device.h:337](../include/flashvm/graphics_device.h#L337) |
+| `fvm_graphics_device_set_pipeline` | function | [include/flashvm/graphics_device.h:362](../include/flashvm/graphics_device.h#L362) |
 | `FVM_GraphicsDevice` | struct | [src/capi/graphics_device_internal.h:39](../src/capi/graphics_device_internal.h#L39) |
-| `FVM_GraphicsPipelineState` | struct | [include/flashvm/graphics_device.h:285](../include/flashvm/graphics_device.h#L285) |
+| `FVM_GraphicsPipelineState` | struct | [include/flashvm/graphics_device.h:307](../include/flashvm/graphics_device.h#L307) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
 | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |

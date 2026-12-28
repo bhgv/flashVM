@@ -17,6 +17,7 @@ package
     import flash.display3D.Context3DTriangleFace;
     import flash.display3D.Context3DCompareMode;
     import flash.display3D.Context3DClearMask;
+    import flash.display3D.Context3DBlendFactor; // Factor constants / Множители.
     import flash.utils.ByteArray;
     import flash.utils.Endian;
 
@@ -139,14 +140,17 @@ package
                 ctx.drawTriangles(indices, 3);
                 ctx.setScissorRectangle(null);
                 ctx.setScissorRectangle(new Rectangle(-1, -1, 2, 2));
-                ctx.setColorMask(false, true, false, false);
+                ctx.setBlendFactors(Context3DBlendFactor.ONE, Context3DBlendFactor.ONE); // Add RGBA / Сложить RGBA.
+                ctx.setColorMask(false, true, true, false); // Preserve R/A / Сохранить R/A.
+                try { ctx.setBlendFactors(Context3DBlendFactor.ZERO, "invalid"); } // Reject / Отказ.
+                catch (error:ArgumentError) { rejects++; } // Preserve accepted pair / Сохранить пару.
                 try { ctx.setCulling("invalid"); }
                 catch (error:ArgumentError) { rejects++; }
                 try { ctx.setScissorRectangle(new Rectangle(NaN, 0, 1, 1)); }
                 catch (error:ArgumentError) { rejects++; }
-                color(ctx, 0, 1);
-                // EN: Green mask preserves blue, producing cyan at (0,0).
-                // RU: Зелёная маска сохраняет синий — cyan в (0,0).
+                color(ctx, 1, 1); // Yellow source / Жёлтый источник.
+                // EN: Add yellow to blue, but mask prevents a red write: cyan.
+                // RU: Сложить жёлтый и синий, маска запрещает R: cyan.
                 ctx.drawTriangles(indices, 3); // Default remaining triangle / Остаток.
                 ctx.drawTriangles(indices, 6, 0);
                 indices.dispose();
@@ -154,7 +158,8 @@ package
                 catch (error:ArgumentError) { rejects++; }
                 ctx.present();
                 trace("cyan", rejects, Context3DTriangleFace.FRONT == "front",
-                      Context3DTriangleFace.BACK == "back");
+                      Context3DTriangleFace.BACK == "back",
+                      Context3DBlendFactor.ONE_MINUS_SOURCE_ALPHA == "oneMinusSourceAlpha"); // Exact spelling / Точная строка.
             }
             else
             {
