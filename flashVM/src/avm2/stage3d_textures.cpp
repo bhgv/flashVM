@@ -8,6 +8,7 @@
 #include "abc_ids.h"
 #include "byte_array.hpp"
 #include "core_members.hpp"
+#include "caller_api_level.hpp"
 #include "host_bindings.hpp"
 #include "loader_state.hpp"
 #include "../core/object_root_scope.hpp"
@@ -86,13 +87,15 @@ FVM_Result create(FVM_Object &context_handle, bool cube, fvm_detail::vector<FVM_
         }
     }
     FVM_GraphicsTextureEncoding encoding = FVM_GRAPHICS_TEXTURE_RGBA;
-    if (core_name(values[format_index], "compressed"))
+    const bool alpha = core_name(values[format_index], "compressedAlpha");
+    if (alpha || core_name(values[format_index], "compressed"))
     {
-        if (values[format_index + 1U].boolean)
+        if (values[format_index + 1U].boolean ||
+            (alpha && !caller_api_at_least(context, FVM_AVM2_API_FP11_4)))
         {
             return context3d_result(context, FVM_UNSUPPORTED);
         }
-        encoding = FVM_GRAPHICS_TEXTURE_DXT1;
+        encoding = alpha ? FVM_GRAPHICS_TEXTURE_DXT5 : FVM_GRAPHICS_TEXTURE_DXT1;
     }
     else if (!core_name(values[format_index], "bgra"))
     {

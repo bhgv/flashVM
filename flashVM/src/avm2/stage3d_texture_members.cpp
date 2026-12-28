@@ -10,7 +10,7 @@ namespace fvm_avm2
 {
 
 /* EN/RU: Contract/Договор — stage3d_objects.hpp. */
-FVM_Result read_stage3d_texture_format(const FVM_Value &name, FVM_Value &out)
+FVM_Result read_stage3d_texture_format(const FVM_Value &name, FVM_Value &out, bool alpha)
 {
     if (core_name(name, "BGRA"))
     {
@@ -19,6 +19,10 @@ FVM_Result read_stage3d_texture_format(const FVM_Value &name, FVM_Value &out)
     if (core_name(name, "COMPRESSED"))
     {
         return fvm_value_string(&out, "compressed");
+    }
+    if (alpha && core_name(name, "COMPRESSED_ALPHA"))
+    {
+        return fvm_value_string(&out, "compressedAlpha");
     }
     return FVM_NOT_FOUND;
 }

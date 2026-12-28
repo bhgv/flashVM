@@ -21,6 +21,7 @@
 #include "library_cursor_data.hpp"
 #include "stage_video_objects.hpp"
 #include "stage3d_objects.hpp"
+#include "caller_api_level.hpp"
 #include "library_services.hpp"
 #include "display_options.hpp"
 #include "library_values.hpp"
@@ -207,7 +208,7 @@ FVM_Result read_library_member(FVM_Context *context, const FVM_Value &receiver, 
     }
     if (klass == NativeContext3DTextureFormat)
     {
-        return read_stage3d_texture_format(name, out);
+        return read_stage3d_texture_format(name, out, caller_api_at_least(context, FVM_AVM2_API_FP11_4));
     }
     if (id == NativeStageVideo)
     {
@@ -326,7 +327,12 @@ FVM_Result write_library_member(FVM_Context *context, const FVM_Value &receiver,
             read_stage3d_triangle_face(name, ignored) : klass == NativeContext3DBlendFactor ?
             read_stage3d_blend_factor(name, ignored) : klass == NativeContext3DStencilAction ?
             read_stage3d_stencil_action(name, ignored) : klass == NativeContext3DCompareMode || klass == NativeContext3DClearMask ?
-            read_stage3d_depth_constant(klass, name, ignored) : read_stage3d_texture_format(name, ignored);
+            read_stage3d_depth_constant(klass, name, ignored) : read_stage3d_texture_format(name, ignored, caller_api_at_least(context, FVM_AVM2_API_FP11_4));
+        if (result == FVM_NOT_FOUND && klass == NativeContext3DTextureFormat && core_name(name, "COMPRESSED_ALPHA"))
+        {
+            return raise_error(context, NativeReferenceError, "Texture alpha format requires FP11.4",
+                FVM_AVM2_SEALED_WRITE_ERROR);
+        }
         return result == FVM_OK ?
             raise_error(context, NativeReferenceError, "Context3D constant is read-only", FVM_AVM2_READ_ONLY_ERROR) : result;
     }

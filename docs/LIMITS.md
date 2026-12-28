@@ -13,6 +13,7 @@ chunk and viewport sizes.
 
 | Date | Change | Basis and verification |
 | --- | --- | --- |
+| 2026-12-28 | [Guest COMPRESSED_ALPHA](../flashVM/doc/AVM2_CONTEXT3D_TEXTURE_FORMAT.md): SWF17/FP11.4, legacy raw ATF 5 only, same size and queue caps. | Older calling domain, wrong format and extended headers rejected before publication; RGBA8 staging, not GPU. |
 | 2026-12-28 | [SWF14–17](../flashVM/doc/SWF17_SUBSET.md): existing verified tags and ABC 46.16 only, AS3 required. ZWS starts at 13. | SWF18+, AVM1 in 14–17, unknown tags/new ABC rejected; prior root retained. |
 | 2026-12-28 | GLB static scene: two size_t scratch arrays over all nodes, exact reachable array within max_bytes including parser; quaternion abs(norm²−1) ≤ 0.0001; finite binary32, transform token ≤80 bytes and absolute exponent ≤400. | LIMIT for budget; MALFORMED for numeric/link/overflow; trusted host only. [Test](../common/modelio/tests/gltf_scene_test.c). |
 | 2026-12-28 | ATF: zero-based first_level, matching mip dimensions/all faces, levels within destination remainder. Full coverage zero scratch, otherwise max_scratch_bytes >= full destination RGBA bytes. | INVALID_ARGUMENT for range, OUT_OF_MEMORY for cap, UNSUPPORTED without read; [test](../flashVM/tests/graphics_atf_image_fixture.inc). |

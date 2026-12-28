@@ -4,6 +4,7 @@
  */
 #include "stage3d_private.hpp"
 #include "abc_ids.h"
+#include "caller_api_level.hpp"
 #include "byte_array.hpp"
 #include "host_bindings.hpp"
 #include "../core/runtime.hpp"
@@ -36,14 +37,20 @@ FVM_Result stage3d_upload_atf(FVM_Object &wrapper, FVM_Object &owner,
     }
     FVM_GraphicsTextureEncoding encoding;
     FVM_Result result = fvm_graphics_texture_encoding(device, texture, &encoding);
-    if (result != FVM_OK || encoding != FVM_GRAPHICS_TEXTURE_DXT1)
+    if (result != FVM_OK)
+    {
+        return context3d_result(context, result);
+    }
+    const bool alpha = encoding == FVM_GRAPHICS_TEXTURE_DXT5;
+    if ((alpha && !caller_api_at_least(context, FVM_AVM2_API_FP11_4)) ||
+        (!alpha && encoding != FVM_GRAPHICS_TEXTURE_DXT1))
     {
         return context3d_result(context, FVM_INVALID_ARGUMENT);
     }
-    /* EN: The native importer accepts later framing; keep the FP11.0
-     * guest contract restricted to unversioned ATF. No byte-array mutation.
-     * RU: Нативный импорт допускает позднюю разметку, гостевой FP11.0 —
-     * только неверсионный ATF. Без изменения ByteArray. */
+    /* EN: Native importer accepts later framing; guest admission through FP11.4
+     * stays restricted to unversioned ATF. No byte-array mutation.
+     * RU: Нативный импорт допускает позднюю разметку; гостевой допуск до
+     * FP11.4 ограничен старым ATF. Без изменения ByteArray. */
     if (end - offset > 6U && bytes->data[offset + 6U] == FVM_GRAPHICS_ATF_VERSION_MARKER)
     {
         return context3d_result(context, FVM_UNSUPPORTED);
@@ -55,7 +62,7 @@ FVM_Result stage3d_upload_atf(FVM_Object &wrapper, FVM_Object &owner,
     {
         return context3d_result(context, result);
     }
-    if (info.format != FVM_GRAPHICS_ATF_RAW_DXT1)
+    if (info.format != (alpha ? FVM_GRAPHICS_ATF_RAW_DXT5 : FVM_GRAPHICS_ATF_RAW_DXT1))
     {
         return context3d_result(context, FVM_UNSUPPORTED);
     }

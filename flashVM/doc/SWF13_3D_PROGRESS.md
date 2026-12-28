@@ -4,6 +4,10 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2755 — R23 · Guest COMPRESSED_ALPHA
+
+[Contract](AVM2_CONTEXT3D_TEXTURE_FORMAT.md) · [ABC test](../tests/avm2_stage3d_atf_alpha.cpp). FP11.4/SWF17: read-only constant, consistent read/in/hasOwnProperty, logical DXT5, 2D/cube legacy raw ATF 5 sync/async. Verified 12 contexts, 60 SWF13–17 domains, two loading orders, both engines, exact pixels and GC; an older caller is denied even on the shared device. Versioned guest ATF, streaming and physical GPU remain open.
+
 ## 0.2754 — R22/R23 · SWF14–17 admission
 
 [Contract and tests](SWF17_SUBSET.md). 1782 mixed domain/profile cases and 23 real linker files in both engines; unchanged ABC 46.16/tag restrictions and rejection rollback. Linker 0.3.36. Complete catalogues, compiler service and IDE remain open.

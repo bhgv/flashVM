@@ -24,7 +24,7 @@ The standalone [SWL API](../../linker/swl_link_abc_movie_ex.md) 0.3.36 authors
 SWF9–17 FWS/CWS; ZWS requires the enabled encoder and SWF13–17.
 The older default authoring APIs still output SWF9. This does not upgrade the
 compiler service or IDE target selection, which remains SWF9–13.
-New API names, Worker semantics, newer bytecode/tag coverage and platform
+[COMPRESSED_ALPHA](AVM2_CONTEXT3D_TEXTURE_FORMAT.md) is wired in 0.2755. Other new API names, Worker semantics, newer bytecode/tag coverage and platform
 tests remain separate roadmap work.
 
 ## Reproduce

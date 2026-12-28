@@ -73,9 +73,11 @@ FVM_Result write_stage3d(FVM_Object &handle, GlobalNative id, const FVM_Value &n
 FVM_Result read_stage3d_mode(const FVM_Value &name, FVM_Value &out);
 
 
-/* EN: Read base-profile texture format constants; bgra and compressed (legacy DXT1) admitted.
- * RU: Прочитать константы форматов базового профиля; допущены bgra и compressed (старый DXT1). */
-FVM_Result read_stage3d_texture_format(const FVM_Value &name, FVM_Value &out);
+/* EN: Read BGRA/COMPRESSED and, when admitted by the caller, COMPRESSED_ALPHA.
+ * Return NOT_FOUND without modifying out for other names.
+ * RU: Читать BGRA/COMPRESSED и COMPRESSED_ALPHA при допуске вызывающего.
+ * Для других имён NOT_FOUND без изменения out. */
+FVM_Result read_stage3d_texture_format(const FVM_Value &name, FVM_Value &out, bool alpha);
 
 
 /* EN: Read historical compare strings and clear bit constants.

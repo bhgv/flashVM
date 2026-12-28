@@ -16,7 +16,7 @@ namespace fvm_avm2
  * supplied SWF version and owner's profile. Null owner is never admitted.
  * RU: Использовать активный план вызова; вне кадра гостя взять явно заданную
  * версию SWF и профиль владельца. Без владельца допуск запрещён. */
-inline bool caller_fp11(FVM_Context *context, unsigned int version = 0)
+inline bool caller_api_at_least(FVM_Context *context, FVM_AVM2ApiProfile level, unsigned int version = 0)
 {
     if (!context)
     {
@@ -24,8 +24,16 @@ inline bool caller_fp11(FVM_Context *context, unsigned int version = 0)
     }
     const FVM_AVM2Movie *caller = fvm_avm2_domain_plan(context->avm2_calling_movie);
     return caller ?
-        native_api_level(caller->swf_version, caller->api_profile) >= FVM_AVM2_API_FP11_0 :
-        native_api_level(version, context->avm2_api_profile) >= FVM_AVM2_API_FP11_0;
+        native_api_level(caller->swf_version, caller->api_profile) >= level :
+        native_api_level(version, context->avm2_api_profile) >= level;
+}
+
+
+/* EN: Legacy FP11.0 gate, unchanged for existing callers.
+ * RU: Прежний допуск FP11.0, без изменений для текущих вызовов. */
+inline bool caller_fp11(FVM_Context *context, unsigned int version = 0)
+{
+    return caller_api_at_least(context, FVM_AVM2_API_FP11_0, version);
 }
 }
 #endif

@@ -1,4 +1,4 @@
-# Текстуры Stage3D (SWF 13 / FP11.0, staging)
+# Текстуры Stage3D (SWF13+ / FP11.0+, staging)
 
 [English](AVM2_STAGE3D_TEXTURES.md) · [Жизненный цикл Stage3D](AVM2_STAGE3D.ru.md) ·
 [Нативная разметка и хранилище](GRAPHICS_TEXTURE.ru.md) ·
@@ -25,8 +25,10 @@ mip-цепочки проверяется [fvm_graphics_texture_layout](FVM_GRAP
 
 ## Справочник
 
-Классы и методы требуют SWF 13 и FP11.0. Вызовы синхронны в потоке владельца.
+Классам и методам необходимы как минимум SWF 13 и FP11.0. Допуск синхронный в потоке владельца.
 Поддерживаются только перечисленные сигнатуры базового профиля.
+
+[Границы допуска форматов](AVM2_CONTEXT3D_TEXTURE_FORMAT.ru.md): COMPRESSED_ALPHA только при SWF17/FP11.4, включая createCubeTexture.
 
 | Метод | Параметры и поведение |
 | --- | --- |
@@ -51,7 +53,7 @@ bitmap вызывают RangeError. Неверный/null источник — T
 BitmapData, неподдерживаемый формат — ArgumentError.
 Загрузка в удалённую текстуру или контекст вызывает Error. При отказе прежние
 байты сохраняются. Исчерпание памяти устройства или бюджета работы может
-явно остановить операцию VM. `COMPRESSED` поддерживает синхронный и ограниченный асинхронный raw ATF 3 (DXT1/ETC1/PVRTC1); обычный upload пикселей и RTT запрещены. Нет COMPRESSED_ALPHA, расширенного ATF, параметра потоковых уровней, неявного изменения размера, гарантии
+явно остановить операцию VM. `COMPRESSED` поддерживает синхронный и ограниченный асинхронный raw ATF 3 (DXT1/ETC1/PVRTC1); обычный upload пикселей и RTT запрещены. Начиная с SWF17/FP11.4 доступен [COMPRESSED_ALPHA](AVM2_CONTEXT3D_TEXTURE_FORMAT.ru.md) с raw ATF 5 (DXT5/двойной ETC1/PVRTC1 RGBA). Нет расширенного ATF, параметра потоковых уровней, неявного изменения размера, гарантии
 совместимости premultiplied-alpha и физического GPU. [setTextureAt и AGAL tex](AVM2_CONTEXT3D_SET_TEXTURE_AT.ru.md) выполняют выборку RGBA8 на CPU. [Цели рисования](AVM2_CONTEXT3D_SET_RENDER_TO_TEXTURE.ru.md) выводят в mip 0.
 
 ## Пример
