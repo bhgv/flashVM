@@ -389,6 +389,7 @@ Use a stable ID, series/commit or run, date, exact attempted operation, observed
 | L272 / ModelIO, 0.2739 | GLB selected triangle primitive, float32 XYZ, normal/UV, packed U8/U16/U32 indices; caller max_bytes caps peak allocations. JSON ≤ (INT_MAX−1)/2; geometry integer fields ≤ INT_MAX−1. Trusted host only, no scene, compression, sparse, morph or URI. | [Contract](../../common/modelio/doc/GLTF.md) |
 | L273 / ModelIO, 0.2740 | Self-contained GLB mesh, one scene/node, BIN ≤ INT_MAX−1 bytes, POSITION min/max, smallest legal indices; max_bytes bounds exact output. No full scene, material references rejected. | [Contract](../../common/modelio/doc/modelio_gltf_encode_mesh.md) |
 | L274 / R14–R15, 0.2741 | PVRTC1 4bpp in raw ATF 3/5, min 8×8, Morton, padded wrapping and clipping; DXT/ETC1 preferred. Nine C90 tests, 387096 RGBA vs SDK, ASan/UBSan without LSan; SWF unexecuted. No PVRTC2/2bpp, extended ATF, async or GPU compressed storage. | [Contract](GRAPHICS_ATF.md) |
+| L275 / R14–R15, 0.2743 | Native v2/v3 raw tags 3/5 2D; BE32 exact length, reserved bytes zero, present prefix and all-zero excluded tail; fourth ETC2 slot size checked only. Limits 2048/12 and scratch unchanged. Versioned cubes and SWF13 versioned admission unsupported. Three real fixtures, nine C90 tests and ASan/UBSan; no ASC execution. | [Contract](GRAPHICS_ATF.md) |
 
 <!-- source-links:start -->
 ## Исходники / Source declarations

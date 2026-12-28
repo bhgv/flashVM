@@ -32,6 +32,14 @@ FVM_Result stage3d_upload_atf(FVM_Context *context, FVM_GraphicsDevice *device,
     {
         return context3d_result(context, FVM_INVALID_ARGUMENT);
     }
+    /* EN: The native importer accepts later framing; keep the FP11.0
+     * guest contract restricted to unversioned ATF. No byte-array mutation.
+     * RU: Нативный импорт допускает позднюю разметку, гостевой FP11.0 —
+     * только неверсионный ATF. Без изменения ByteArray. */
+    if (end - offset > 6U && bytes->data[offset + 6U] == FVM_GRAPHICS_ATF_VERSION_MARKER)
+    {
+        return context3d_result(context, FVM_UNSUPPORTED);
+    }
     FVM_GraphicsAtfInfo info;
     info.struct_size = sizeof(info);
     result = fvm_graphics_atf_probe(&bytes->data[offset], end - offset, &info);

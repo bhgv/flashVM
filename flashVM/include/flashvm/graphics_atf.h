@@ -1,6 +1,6 @@
 /* Copyright (c) 2026 bhgv
- * EN: Bounded legacy Adobe Texture Format raw block admission and upload.
- * RU: Ограниченный импорт старого Adobe Texture Format с raw-блоками.
+ * EN: Bounded raw Adobe Texture Format raw block admission and upload.
+ * RU: Ограниченный импорт Adobe Texture Format с raw-блоками.
  */
 #ifndef FLASHVM_GRAPHICS_ATF_H
 #define FLASHVM_GRAPHICS_ATF_H
@@ -9,11 +9,12 @@
 extern "C" {
 #endif
 
+#define FVM_GRAPHICS_ATF_VERSION_MARKER 255U /* ATF byte 6, extended header / Маркер нового ATF. */
 #define FVM_GRAPHICS_ATF_MAX_LEVELS 12U /* Baseline mip limit / Предел mip. */
 
 
-/* EN: Accepted legacy wire formats, decoded to straight RGBA8.
- * RU: Допустимые старые форматы, декодируются в прямой RGBA8. */
+/* EN: Accepted raw wire formats, decoded to straight RGBA8.
+ * RU: Допустимые raw-форматы, декодируются в прямой RGBA8. */
 typedef enum FVM_GraphicsAtfFormat
 {
     FVM_GRAPHICS_ATF_RAW_DXT1 = 3, /* Opaque raw ATF (DXT1/ETC1/PVRTC1) / Непрозрачный raw ATF. */
@@ -21,8 +22,8 @@ typedef enum FVM_GraphicsAtfFormat
 } FVM_GraphicsAtfFormat;
 
 
-/* EN: Copy-only description of one validated legacy ATF prefix.
- * RU: Копируемое описание одного проверенного префикса старого ATF. */
+/* EN: Copy-only description of one validated ATF prefix.
+ * RU: Копируемое описание одного проверенного префикса ATF. */
 typedef struct FVM_GraphicsAtfInfo
 {
     size_t struct_size; /* Exact sizeof / Точный размер. */
@@ -37,8 +38,9 @@ typedef struct FVM_GraphicsAtfInfo
 
 
 /* EN: Validate a stable borrowed span of available bytes, starting at ATF.
- * Consume just its declared legacy prefix; trailing bytes outside it are
- * permitted. Validate all three platform range lengths. Prefer complete DXT;
+ * Consume just its declared prefix; trailing bytes outside it are
+ * permitted. Legacy and v2/v3 2D with validated empty mip tails. Validate
+ * all platform lengths, including skipped v3 ETC2. Extended cubes excluded. Prefer complete DXT;
  * tag 3 admits opaque ETC1, tag 5 admits dual ETC1 planes (RGB then red as
  * alpha). If neither complete, accept full PVRTC1 4bpp. No mixed platform mips. Probe validates framing, not
  * ETC1 endpoint bits.
@@ -47,7 +49,8 @@ typedef struct FVM_GraphicsAtfInfo
  * No allocation, I/O, device or mutable global state.
  * RU: Проверить стабильный диапазон доступных байтов с начала ATF.
  * Проверяется только объявленный префикс; байты снаружи допустимы.
- * Проверяются длины трёх вариантов. Приоритет полному DXT; непрозрачный
+ * Старый ATF и v2/v3 2D с проверенным пустым хвостом mip. Проверяются
+ * длины всех вариантов, включая пропущенный ETC2 v3. Новые кубы исключены. Приоритет полному DXT; непрозрачный
  * формат 3 допускает полный ETC1, тег 5 — две плоскости ETC1 (RGB, затем
  * красный как альфа). При отсутствии обоих полных вариантов — PVRTC1 4bpp. Без смешивания mip. Probe проверяет
  * разметку, а не биты цветов ETC1.
@@ -58,7 +61,7 @@ FVM_API FVM_Result fvm_graphics_atf_probe(const void *data, size_t available_byt
     FVM_GraphicsAtfInfo *out);
 
 
-/* EN: Decode legacy ATF prefix into a live same-device RGBA8 texture with
+/* EN: Decode raw ATF prefix into a live same-device RGBA8 texture with
  * identical base dimensions and faces, and at least the encoded mip count.
  * Logical DXT1/5 requires matching ATF tag. ETC1 invalid differential
  * endpoint returns INVALID_ARGUMENT without publishing any pixels.
@@ -68,7 +71,7 @@ FVM_API FVM_Result fvm_graphics_atf_probe(const void *data, size_t available_byt
  * provider upload publishes all subresources, marks a live multisample scope
  * dirty only on success. No GPU compression or streaming. Owner-thread only;
  * immutable input valid during call. No ownership transfer.
- * RU: Декодировать старый ATF в живую RGBA8 своего устройства с совпадающими
+ * RU: Декодировать raw ATF в живую RGBA8 своего устройства с совпадающими
  * размерами и гранями, не меньшим числом mip. Логический DXT1/5 требует
  * соответствующий тег ATF. Неверный дифференциальный цвет ETC1 —
  * INVALID_ARGUMENT без публикации пикселей. Хвост цепочки сохраняется,

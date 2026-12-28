@@ -83,13 +83,24 @@ static int run(const unsigned char *data, size_t size, unsigned int r,
 } /* End of helper / Конец функции. */
 
 
+/* EN: Version 3 opaque 4x4 red, fourth platform range present and skipped.
+ * RU: Версия 3, красный DXT1 4x4, четвёртый вариант присутствует и пропущен. */
+static const unsigned char versioned_asset[] = {
+    'A','T','F',0,0,0,255,3,0,0,0,36,3,2,2,1, /* BE32 body / Тело BE32. */
+    0,0,0,8,0,248,0,0,0,0,0,0, /* BC1 red / Красный BC1. */
+    0,0,0,0,0,0,0,0, /* No PVRTC or ETC1 / Нет PVRTC/ETC1. */
+    0,0,0,8,0,0,0,0,0,0,0,0 /* ETC2, unused / ETC2, не используется. */
+};
+
+
 /* EN: Exercise DXT, ETC1 and PVRTC.
  * RU: Проверить DXT, ETC1 и PVRTC. */
 int main(void)
 {
     if (run(asset,sizeof(asset),255,0,0,255) || run(etc_asset,sizeof(etc_asset),2,255,2,255) || /* Opaque / Непрозрачные. */
         run(alpha_asset,sizeof(alpha_asset),2,255,2,70) || /* Straight alpha / Альфа. */
-        run(pvrtc_asset,sizeof(pvrtc_asset),255,189,181,102)) /* Straight alpha / Прямая альфа. */
+        run(pvrtc_asset,sizeof(pvrtc_asset),255,189,181,102) ||
+        run(versioned_asset,sizeof(versioned_asset),255,0,0,255)) /* Straight alpha / Прямая альфа. */
     { /* Any mismatch / Любое несовпадение. */
         return 1; /* Failure / Ошибка. */
     } /* End check / Конец проверки. */

@@ -1,4 +1,4 @@
-# Импорт старого raw ATF (R14)
+# Импорт raw ATF (R14)
 
 [English](GRAPHICS_ATF.md) · [Заголовок C](../include/flashvm/graphics_atf.h) · [Пример](../examples/embedding/graphics_atf/README.ru.md)
 
@@ -32,7 +32,7 @@ mip-хвост при необходимости, декодирует все у
 - [fvm_graphics_texture_upload_atf](FVM_GRAPHICS_TEXTURE_UPLOAD_ATF.ru.md) — атомарное декодирование и upload.
 - [Нативный тест](../tests/graphics_atf.c) — независимые блоки, режимы альфы, хвост mip, куб, ошибки и лимиты.
 
-Логические DXT1/DXT5-текстуры требуют совпадающего формата ATF; обычная RGBA допускает конверсию обоих. [AS3 COMPRESSED](AVM2_TEXTURE_UPLOAD_COMPRESSED_TEXTURE_FROM_BYTE_ARRAY.ru.md) поддерживает синхронный raw ATF 3 (DXT1, полный ETC1 или полный PVRTC1). Расширенный ATF, JPEG XR/LZMA, разреженный стриминг, гостевой COMPRESSED_ALPHA, async, историческая приёмка и GPU-сжатое хранилище остаются открытыми. [Справочник Adobe API](https://help.adobe.com/en_US/FlashPlatform/reference/actionscript/3/flash/display3D/Context3DTextureFormat.html#COMPRESSED_ALPHA) относит COMPRESSED_ALPHA к FP11.4/AIR 3.4 (R23), не FP11.0/SWF13; гостевой базовый допуск неизменен.
+Логические DXT1/DXT5-текстуры требуют совпадающего формата ATF; обычная RGBA допускает конверсию обоих. [AS3 COMPRESSED](AVM2_TEXTURE_UPLOAD_COMPRESSED_TEXTURE_FROM_BYTE_ARRAY.ru.md) поддерживает синхронный raw ATF 3 (DXT1, полный ETC1 или полный PVRTC1). Версионные кубы, ETC2-only, JPEG XR/LZMA, разреженный стриминг, гостевой COMPRESSED_ALPHA, async, историческая приёмка и GPU-сжатое хранилище остаются открытыми. [Справочник Adobe API](https://help.adobe.com/en_US/FlashPlatform/reference/actionscript/3/flash/display3D/Context3DTextureFormat.html#COMPRESSED_ALPHA) относит COMPRESSED_ALPHA к FP11.4/AIR 3.4 (R23), не FP11.0/SWF13; гостевой базовый допуск неизменен.
 
 [Тест ETC1](../tests/graphics_atf_etc_fixture.inc): точные цвета всех таблиц, разбиения, куб, 1×1, выбор полного представления и откат при неверных цветах в позднем mip. [Независимый тест Mesa](../tests/graphics_atf_etc_mesa.py) сравнивает 32 непрозрачных и 32 двухплоскостных пикселя с GL_OES_compressed_ETC1_RGB8_texture. На Linux с Python 3 и Mesa EGL/GLES2 выполнить:
 
@@ -56,6 +56,33 @@ g++ -std=c++14 -IflashVM/include -I/tmp/pvr flashVM/tests/graphics_atf_pvrtc_ora
 /tmp/pvrtc-oracle
 ```
 
+## Версионный raw ATF v2/v3 (только нативный 2D, 0.2743)
+
+Нативный импорт допускает raw-теги 3 и 5 в v2/v3: маркер 255 в байте 6,
+версия в 7, длина BE32 в 8 (не включает первые 12 байтов), тег, размеры
+и число заявленных mip в 12..15. Длины диапазонов тоже BE32. V2 содержит
+три старых варианта, v3 добавляет ETC2 RGB (8 байтов/блок) или ETC2 RGBA8
+(16 байтов/блок). Четвёртый диапазон проверяется по длине даже при пропуске,
+но ETC2-only пока не декодируется. Резервные байты 3..4 нулевые. ABI не изменён.
+
+Байт 5 может задавать фактический префикс mip: ноль — все заявленные уровни,
+бит 0 — только база, иначе старшие семь бит задают число. Проверить всю
+заявленную цепочку по размерам; каждый диапазон исключённого хвоста должен
+иметь нулевую длину. levels/rgba_bytes описывают фактический префикс; хвост
+назначения сохраняется прежней транзакцией. Разреженный/непустой
+исключённый хвост не поддерживается. Неизвестные версии и новые кубы
+отклоняются до подтверждения порядка граней. В SWF13 нет нового допуска:
+v2/v3 требуют SWF21/29 по [документации API](https://api.openfl.org/openfl/display3D/textures/Texture.html).
+
+Независимое подтверждение разметки: Starling Framework [80a9021](https://github.com/Gamua/Starling-Framework/tree/80a9021dcf47c6494be977c2b6d51b9448dc024a),
+[AtfData.as](https://github.com/Gamua/Starling-Framework/blob/80a9021dcf47c6494be977c2b6d51b9448dc024a/starling/src/starling/textures/AtfData.as)
+и фикстуры. Нативный probe/upload двух demo-mobile v2 (128×128 и 256×256,
+только база; 41072 и 163964 байта) и tests/fixtures/image.atf (v3, 64×64,
+семь mip, 19408 байтов) прошли. Сторонние файлы не включены.
+[Оригинальный тест](../tests/graphics_atf_extended_fixture.inc) проверяет
+длины BE, все обрезки, точный префикс, пустой/непустой хвост, неизвестную
+версию, длину ETC2, неизменность пикселей и точный scratch.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 
@@ -65,6 +92,6 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `fvm_graphics_atf_probe` | function | [include/flashvm/graphics_atf.h:57](../include/flashvm/graphics_atf.h#L57) |
-| `fvm_graphics_texture_upload_atf` | function | [include/flashvm/graphics_atf.h:80](../include/flashvm/graphics_atf.h#L80) |
+| `fvm_graphics_atf_probe` | function | [include/flashvm/graphics_atf.h:60](../include/flashvm/graphics_atf.h#L60) |
+| `fvm_graphics_texture_upload_atf` | function | [include/flashvm/graphics_atf.h:83](../include/flashvm/graphics_atf.h#L83) |
 <!-- source-links:end -->

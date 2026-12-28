@@ -98,6 +98,22 @@ package
             return bytes; // Borrowed by uploads / Заимствуется.
         } // End fixture / Конец фикстуры.
 
+        // EN: Valid v2 raw 1x1 ATF at offset 2, rejected by SWF13 admission.
+        // RU: Корректный raw ATF v2 1x1 со смещением 2, отклоняется SWF13.
+        private function versioned():ByteArray
+        { // Native format, later guest version / Поздний гостевой формат.
+            var bytes:ByteArray = new ByteArray(); // Independent fixture / Фикстура.
+            bytes.endian = Endian.LITTLE_ENDIAN; // Not wire endianness / Не порядок ATF.
+            var wire:Array = [99,98,65,84,70,0,0,0,255,2,0,0,0,24,3,0,0,1,
+                0,0,0,8,0,248,0,0,0,0,0,0,0,0,0,0,0,0,0,0]; // Red BC1, two empty ranges / Красный BC1.
+            for each (var b:uint in wire) // Literal bytes / Байты.
+            { // Exact write / Точная запись.
+                bytes.writeByte(b); // No endian conversion / Без конверсии.
+            } // Complete / Готово.
+            bytes.position = 1; // Preserve caller cursor / Сохранить позицию.
+            return bytes; // Owner remains AS3 / Владелец AS3.
+        } // End / Конец.
+
         // EN: Write one explicit direct AGAL instruction (LE fields).
         // RU: Записать одну явную прямую инструкцию AGAL (LE).
         private function mov(bytes:ByteArray, destination:int, mask:int, source:int):void
@@ -201,6 +217,16 @@ package
             {
                 rejects++;
             }
+
+            var later:ByteArray = versioned(); // Valid native later format / Поздний нативный формат.
+            try // Baseline must refuse / База обязана отказать.
+            { // No change on rejection / Без изменения.
+                texture.uploadCompressedTextureFromByteArray(later,2); // FP11.0 / FP11.0.
+            } // End attempt / Конец.
+            catch (lateError:ArgumentError) // Unsupported guest format / Неподдержанный формат.
+            { // Record gate / Учёт допуска.
+                rejects++; // One additional expected refusal / Ещё один отказ.
+            } // End gate check / Конец проверки.
 
             var vb:VertexBuffer3D = ctx.createVertexBuffer(4,6);
             var positions:Vector.<Number> = new Vector.<Number>();

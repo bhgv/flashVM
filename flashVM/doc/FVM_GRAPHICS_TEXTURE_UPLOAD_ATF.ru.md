@@ -9,7 +9,7 @@ FVM_Result fvm_graphics_texture_upload_atf(FVM_GraphicsDevice *device,
     size_t max_scratch_bytes);
 ```
 
-На потоке владельца передать живой токен текстуры, стабильные байты ATF и доступную длину. Размеры базы и грани совпадают, число mip цели не меньше входного. max_scratch_bytes — лимит временного выделения, при допуске точно info.bytes цели. Для неполной цепочки нужен buffer_read; все изменения одним buffer_upload. При отказе текстура, область и удерживаемые счётчики неизменны по договору провайдера. INVALID_ARGUMENT — неверный токен, диапазон, разметка или структура; UNSUPPORTED — исключённый формат или нет чтения; OUT_OF_MEMORY — лимит scratch/выделение; ошибки callback передаются. Без удержания указателя, async работы или нового токена.
+На потоке владельца передать живой токен текстуры, стабильные байты ATF и доступную длину. Размеры базы и грани совпадают, число mip цели не меньше входного. max_scratch_bytes — лимит временного выделения, при допуске точно info.bytes цели. Для неполной цепочки (включая явно пустой хвост v2/v3) нужен buffer_read; все изменения одним buffer_upload. При отказе текстура, область и удерживаемые счётчики неизменны по договору провайдера. INVALID_ARGUMENT — неверный токен, диапазон, разметка или структура; UNSUPPORTED — исключённый формат или нет чтения; OUT_OF_MEMORY — лимит scratch/выделение; ошибки callback передаются. Без удержания указателя, async работы или нового токена.
 
 Логическая DXT1/DXT5 требует совпадающий кодек ATF (несовпадение: INVALID_ARGUMENT); обычная RGBA допускает оба. [fvm_graphics_texture_create_encoded](FVM_GRAPHICS_TEXTURE_CREATE_ENCODED.ru.md).
 
@@ -27,7 +27,7 @@ Source line links describe the current checkout, including in historical notes.
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
 | `fvm_graphics_texture_create_encoded` | function | [include/flashvm/graphics_texture.h:73](../include/flashvm/graphics_texture.h#L73) |
-| `fvm_graphics_texture_upload_atf` | function | [include/flashvm/graphics_atf.h:80](../include/flashvm/graphics_atf.h#L80) |
+| `fvm_graphics_texture_upload_atf` | function | [include/flashvm/graphics_atf.h:83](../include/flashvm/graphics_atf.h#L83) |
 | `FVM_GraphicsDevice` | struct | [src/capi/graphics_device_internal.h:58](../src/capi/graphics_device_internal.h#L58) |
 | `FVM_GraphicsHandle` | struct | [include/flashvm/graphics_device.h:23](../include/flashvm/graphics_device.h#L23) |
 | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |

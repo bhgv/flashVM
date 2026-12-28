@@ -1,4 +1,4 @@
-# Legacy ATF raw block import (R14)
+# Raw ATF block import (R14)
 
 [Русский](GRAPHICS_ATF.ru.md) · [C header](../include/flashvm/graphics_atf.h) · [Tutorial](../examples/embedding/graphics_atf/README.md)
 
@@ -34,7 +34,7 @@ target is marked dirty for lazy color expansion.
 - [fvm_graphics_texture_upload_atf](FVM_GRAPHICS_TEXTURE_UPLOAD_ATF.md): transactional decode/upload.
 - [Native test](../tests/graphics_atf.c): independent block bytes, alpha modes, mip tail, cube order, malformed inputs and limits.
 
-Logical DXT1/DXT5 textures require matching ATF; ordinary RGBA can import either as converted RGBA. [AS3 COMPRESSED](AVM2_TEXTURE_UPLOAD_COMPRESSED_TEXTURE_FROM_BYTE_ARRAY.md) accepts synchronous raw ATF tag 3 (DXT1, complete ETC1 or complete PVRTC1). Extended ATF, JPEG XR/LZMA, sparse streaming, guest COMPRESSED_ALPHA, async, historical validation and GPU compressed storage remain open. [Adobe API reference](https://help.adobe.com/en_US/FlashPlatform/reference/actionscript/3/flash/display3D/Context3DTextureFormat.html#COMPRESSED_ALPHA) places COMPRESSED_ALPHA at FP11.4/AIR 3.4 (R23), not FP11.0/SWF13; keep the baseline guest gate unchanged.
+Logical DXT1/DXT5 textures require matching ATF; ordinary RGBA can import either as converted RGBA. [AS3 COMPRESSED](AVM2_TEXTURE_UPLOAD_COMPRESSED_TEXTURE_FROM_BYTE_ARRAY.md) accepts synchronous raw ATF tag 3 (DXT1, complete ETC1 or complete PVRTC1). Versioned cubes, ETC2-only representation, JPEG XR/LZMA, sparse streaming, guest COMPRESSED_ALPHA, async, historical validation and GPU compressed storage remain open. [Adobe API reference](https://help.adobe.com/en_US/FlashPlatform/reference/actionscript/3/flash/display3D/Context3DTextureFormat.html#COMPRESSED_ALPHA) places COMPRESSED_ALPHA at FP11.4/AIR 3.4 (R23), not FP11.0/SWF13; keep the baseline guest gate unchanged.
 
 [ETC1 test](../tests/graphics_atf_etc_fixture.inc): exact colors for all tables, split modes, cube, 1×1, whole-representation selection and rollback on invalid late mip. [Independent Mesa test](../tests/graphics_atf_etc_mesa.py) compares 32 opaque and 32 dual-plane pixels with GL_OES_compressed_ETC1_RGB8_texture. On Linux with Python 3 and Mesa EGL/GLES2 run:
 
@@ -58,6 +58,35 @@ g++ -std=c++14 -IflashVM/include -I/tmp/pvr flashVM/tests/graphics_atf_pvrtc_ora
 /tmp/pvrtc-oracle
 ```
 
+## Versioned raw ATF v2/v3 (native 2D only, 0.2743)
+
+The native importer also admits raw tags 3 and 5 in v2/v3: marker 255 at
+byte 6, version at 7, a 32-bit BE declared body length at 8 (excluding
+the first 12 bytes), then tag, dimensions and declared mip count at
+12..15. Range lengths are also BE32. V2 has the three legacy slots; v3
+adds ETC2 RGB (8 bytes/block) or ETC2 RGBA8 (16 bytes/block). The fourth
+slot is structurally checked even when not selected; ETC2-only input is
+not yet decoded. Reserved bytes 3..4 must be zero. No ABI layout change.
+
+Byte 5 can declare a present mip prefix: zero means all declared levels;
+bit 0 means only base, otherwise the upper seven bits give the count.
+Validate the physical declared chain against dimensions; require every
+range in the excluded tail to have zero length. Report the present prefix
+in levels/rgba_bytes and preserve the target tail using the existing
+transaction. A sparse/nonempty excluded tail is unsupported.
+Unknown versions and versioned cubes remain unsupported pending evidence
+of their face ordering. No versioned guest admission at SWF13: later
+v2/v3 require SWF21/29 per [API documentation](https://api.openfl.org/openfl/display3D/textures/Texture.html).
+
+Independent framing evidence: Starling Framework [pinned 80a9021](https://github.com/Gamua/Starling-Framework/tree/80a9021dcf47c6494be977c2b6d51b9448dc024a)
+[AtfData.as](https://github.com/Gamua/Starling-Framework/blob/80a9021dcf47c6494be977c2b6d51b9448dc024a/starling/src/starling/textures/AtfData.as)
+and fixtures. Native probe/upload of the two demo-mobile v2 samples (128×128
+and 256×256, present base only; 41072 and 163964 bytes) and tests/fixtures/image.atf
+(v3, 64×64, seven mips, 19408 bytes) passed. Third-party files not bundled.
+[Original wire regression](../tests/graphics_atf_extended_fixture.inc)
+validates prefix length, every truncation, BE sizes, absent/late nonempty
+tail, unknown version, ETC2 length, unchanged old pixels, and exact scratch.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 
@@ -67,6 +96,6 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `fvm_graphics_atf_probe` | function | [include/flashvm/graphics_atf.h:57](../include/flashvm/graphics_atf.h#L57) |
-| `fvm_graphics_texture_upload_atf` | function | [include/flashvm/graphics_atf.h:80](../include/flashvm/graphics_atf.h#L80) |
+| `fvm_graphics_atf_probe` | function | [include/flashvm/graphics_atf.h:60](../include/flashvm/graphics_atf.h#L60) |
+| `fvm_graphics_texture_upload_atf` | function | [include/flashvm/graphics_atf.h:83](../include/flashvm/graphics_atf.h#L83) |
 <!-- source-links:end -->

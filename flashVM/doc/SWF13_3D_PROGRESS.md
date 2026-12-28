@@ -4,6 +4,10 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2743 — R14/R15 · Extended raw ATF v2/v3 2D framing
+
+[Contract](GRAPHICS_ATF.md) · [Test](../tests/graphics_atf_extended_fixture.inc). Exact BE32 framing, three/four slots, explicit empty mip tail and native atomic DXT/ETC1/PVRTC import; three Starling samples independently probed/decoded. New guest header refused at SWF13. Nine C90 tests, example, ASan/UBSan (LSan disabled), runner C++98 syntax; SWF not executed. ETC2, versioned cubes, sparse stream and JPEG XR/LZMA open.
+
 ## 0.2742 — ModelIO · Typed MTL map options
 
 [Contract](../../common/modelio/doc/MTL.md) · [Example](../../common/modelio/examples/mtl_lookup/README.md). Eleven leading options, typed metadata per map, canonical export, exact caps, unchanged output on errors. Twelve C99 test executables and example passed, option ASan/UBSan passed (LSan disabled). Material record enlarged: rebuild clients. Historical map options, color/PBR rendering and resource resolution remain open.

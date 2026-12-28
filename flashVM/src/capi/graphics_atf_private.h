@@ -1,6 +1,6 @@
 /* Copyright (c) 2026 bhgv
- * EN: Internal immutable spans for legacy raw ATF decoding.
- * RU: Внутренние неизменяемые диапазоны старого raw ATF.
+ * EN: Internal immutable spans for raw ATF decoding.
+ * RU: Внутренние неизменяемые диапазоны raw ATF.
  */
 #ifndef FVM_GRAPHICS_ATF_PRIVATE_H
 #define FVM_GRAPHICS_ATF_PRIVATE_H
@@ -46,8 +46,8 @@ typedef struct FvmAtfPlan
 } FvmAtfPlan;
 
 
-/* EN: Parse one exact legacy prefix from data available bytes into private plan.
- * RU: Разобрать один точный старый префикс из available байтов в план. */
+/* EN: Parse one exact raw prefix from data available bytes into private plan.
+ * RU: Разобрать один точный raw-префикс из available байтов в план. */
 FVM_Result fvm_atf_plan(const void *data, size_t available, FvmAtfPlan *plan);
 
 
