@@ -70,7 +70,9 @@ jobs:
                   "$CMAKE" -G Ninja "$root/fir/v1" -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF \
                       -DFIR_BUILD_SYNTAX_FRONTEND=OFF -DCOCOR_ROOT="$root/tools/coco-r-C/upstream" \
                       -DCOCOR_EXECUTABLE="$RUNNER_TEMP/coco/cocor"
-                  "$CMAKE" --build . --target fir1_source_api fir1_ir fir1_io -- -j4
+                  for target in fir1_source_api fir1_ir fir1_io; do
+                      "$CMAKE" --build . --target "$target" -- -j4
+                  done
             - name: Build and verify compiler service with both linker profiles
               run: |
                   set -euo pipefail
