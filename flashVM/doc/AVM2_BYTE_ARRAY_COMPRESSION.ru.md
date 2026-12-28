@@ -69,3 +69,5 @@ python3 flashVM/tests/avm2_byte_array_compression_oracle.py PATH_TO_TEST
 [Python/liblzma oracle](../tests/avm2_byte_array_compression_oracle.py) ·
 [Вызов](../src/avm2/byte_array_compression.cpp) ·
 [Формат LZMA](../src/avm2/byte_array_lzma.cpp) · [raw/zlib](../src/avm2/byte_array_zlib.cpp).
+
+[CAS локальной ByteArray FP11.5](AVM2_BYTE_ARRAY_ATOMIC.ru.md): отдельный контракт; сжатие общей памяти пока не реализовано.

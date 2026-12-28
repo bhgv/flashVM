@@ -69,3 +69,5 @@ python3 flashVM/tests/avm2_byte_array_compression_oracle.py PATH_TO_TEST
 [Python/liblzma oracle](../tests/avm2_byte_array_compression_oracle.py) ·
 [Dispatch](../src/avm2/byte_array_compression.cpp) ·
 [LZMA framing](../src/avm2/byte_array_lzma.cpp) · [raw/zlib](../src/avm2/byte_array_zlib.cpp).
+
+[FP11.5 local ByteArray CAS](AVM2_BYTE_ARRAY_ATOMIC.md): separate contract; shared storage compression is not implemented.

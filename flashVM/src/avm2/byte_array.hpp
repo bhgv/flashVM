@@ -92,6 +92,12 @@ size_t byte_array_arity(const FVM_Value &key, FVM_Context *context = 0);
 bool byte_array_compression_member(const FVM_Value &key);
 size_t byte_array_compression_arity(FVM_Context *context, const FVM_Value &key);
 
+
+/* EN: Recognize FP11.5 CAS names and active caller arity.
+ * RU: Распознать имена CAS FP11.5 и арность в профиле вызывающего. */
+bool byte_array_atomic_member(const FVM_Value &key);
+size_t byte_array_atomic_arity(FVM_Context *context, const FVM_Value &key);
+
 /* EN: Resolve the versioned constants without allocating a class instance.
  * RU: Разрешить версионные константы без создания экземпляра класса. */
 FVM_Result read_compression_constant(const FVM_Value &key, FVM_Value &out, FVM_AVM2ApiProfile level);
@@ -144,6 +150,10 @@ class ByteArrayOperation
     /* [GC:] EN: Convert the counted text/length and charset in args, then commit bytes or the read cursor.
      * RU: Преобразовать строку или длину и кодировку из args, затем сохранить байты или позицию. */
     FVM_Result multibyte(ByteArray &bytes, bool read, const FVM_Value *args, FVM_Value &out);
+
+    /* EN: Compare and swap a local aligned signed word or length after coercion.
+     * RU: Сравнить и заменить выровненное локальное слово int либо длину после приведения. */
+    FVM_Result atomic(ByteArray &bytes, const FVM_Value &key, size_t count, const FVM_Value *args, FVM_Value &out);
 
     /* EN: Dispatch compression after profile and argument validation.
      * RU: Выполнить сжатие после проверки профиля и аргументов. */

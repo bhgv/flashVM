@@ -309,9 +309,9 @@ FVM_Result ObjectPropertyOperation::call(const FVM_Value &receiver, const FVM_Va
     const GlobalNative id = builtin_class_id(context, receiver);
     FVM_Value option;
     const ByteArray *bytes = byte_array(context, receiver);
-    if (bytes && byte_array_compression_member(key))
+    if (bytes && (byte_array_compression_member(key) || byte_array_atomic_member(key)))
     {
-        const bool present = byte_array_compression_arity(context, key) != FVM_AVM2_NO_METHOD;
+        const bool present = byte_array_arity(key, context) != FVM_AVM2_NO_METHOD;
         if (write)
         {
             fvm_value_undefined(&out);

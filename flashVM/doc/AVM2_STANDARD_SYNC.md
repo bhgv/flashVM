@@ -88,8 +88,9 @@ IDs and the timeout ceiling require original Player acceptance.
 Run `flashvm_tests_avm2_standard_sync` with the native test build.
 Linux x86-64 interpreter and native JIT verified independent child execution,
 mixed SWF17/18 domains, captured calls, FIFO, recursion, timeout, non-owner
-errors, stable identity, GC, cancellation and root replacement. Hardware and
-other OS/architecture acceptance, shared ByteArray and CAS remain open.
+errors, stable identity, GC, cancellation and root replacement. Hardware and other OS/architecture acceptance remain open.
+[Local ByteArray CAS](AVM2_BYTE_ARRAY_ATOMIC.md) is implemented separately;
+shared ByteArray and cross-worker CAS remain open.
 
 [Facade implementation](../src/avm2/standard_sync.cpp) ·
 [Native wait implementation](../src/avm2/standard_sync_wait.cpp).

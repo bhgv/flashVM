@@ -226,7 +226,11 @@ bool has_byte_array_member(const ByteArray &bytes, const FVM_Value &key, FVM_Con
 size_t byte_array_arity(const FVM_Value &key, FVM_Context *context)
 {
     const Member *member = find_method(key);
-    return member ? member->arity : byte_array_compression_arity(context, key);
+    if (member)
+    {
+        return member->arity;
+    }
+    return byte_array_atomic_member(key) ? byte_array_atomic_arity(context, key) : byte_array_compression_arity(context, key);
 }
 
 
@@ -330,6 +334,10 @@ FVM_Result ByteArrayOperation::write(ByteArray &bytes, const FVM_Value &key, con
 FVM_Result ByteArrayOperation::method(ByteArray &bytes, const FVM_Value &key,
                                      size_t count, const FVM_Value *args, FVM_Value &out)
 {
+    if (byte_array_atomic_member(key))
+    {
+        return atomic(bytes, key, count, args, out);
+    }
     if (byte_array_compression_member(key))
     {
         return compression(bytes, key, count, args, out);

@@ -400,6 +400,9 @@ Use a stable ID, series/commit or run, date, exact attempted operation, observed
 
 **0.2765 / R23:** [Mutex/Condition](AVM2_STANDARD_SYNC.md) — 64 stable shared IDs, up to 16 Workers, direct IDs (not nested AMF), 15 s primordial wait ceiling, cancellation/native wait failure can interrupt reacquisition. Linux x86-64 both engines; exact historical error/timeout semantics, Windows/Android/ARM64 and shareable ByteArray/CAS remain open.
 
+
+**0.2766 / R23:** [Local ByteArray CAS](AVM2_BYTE_ARRAY_ATOMIC.md) is not shared memory. Native int32 layout; length within memory and domainMemory limits. Exact historic errors and other platforms remain open. Shared backing access and safe resize/detach are outstanding.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

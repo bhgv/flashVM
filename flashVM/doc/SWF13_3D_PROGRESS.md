@@ -4,6 +4,10 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2766 — R23 · Local ByteArray CAS
+
+[Contract](AVM2_BYTE_ARRAY_ATOMIC.md) · [ABC regression](../tests/avm2_byte_array_atomic.cpp). FP11.5/SWF18: native int32 and length compare/replace of exclusive storage, coercion before storage access, caller gate and reflection, prior-value return, bounds, rollback and domainMemory subscription. SWF17/18 in both engines and adjacent regressions passed. Shareable ByteArray and cross-worker atomicity remain open; all buffer consumers require a shared access protocol.
+
 ## 0.2765 — R23 · Standard Mutex and Condition
 
 [Contract](AVM2_STANDARD_SYNC.md) · [ABC regression](../tests/avm2_standard_sync.cpp). FP11.5/SWF18: native IDs with owner-local facades, recursive ownership, FIFO acquisition and notification, explicit timeout, cancellation and ownership retirement. Real SWF workers, three waiters, notify/notifyAll order, recursion restoration, direct property and MessageChannel transfer, older profiles and captured calls, GC, ID cap and reload during wait tested in both engines. Shared ByteArray, CAS, historical acceptance and physical platforms remain open.

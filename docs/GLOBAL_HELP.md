@@ -43,7 +43,7 @@
 [Runtime compute acceleration](../flashVM/doc/COMPUTE_ACCELERATION.md).
 
 [Enhanced microphone FP10.3](../flashVM/doc/AVM2_MICROPHONE_ENHANCED.md).
-[Mutex/Condition](../flashVM/doc/AVM2_STANDARD_SYNC.md) · [MessageChannel](../flashVM/doc/AVM2_MESSAGE_CHANNEL.md) · [Standard Workers](../flashVM/doc/AVM2_STANDARD_WORKERS.md) · [ByteArray compression](../flashVM/doc/AVM2_BYTE_ARRAY_COMPRESSION.md) · [StageVideo.attachCamera](../flashVM/doc/AVM2_STAGE_VIDEO_ATTACH_CAMERA.md) · [Guest COMPRESSED_ALPHA](../flashVM/doc/AVM2_CONTEXT3D_TEXTURE_FORMAT.md) · [SWF18–20 subset](../flashVM/doc/SWF20_SUBSET.md) · [SWF14–17 subset](../flashVM/doc/SWF17_SUBSET.md) · [SWF13 ZWS](../flashVM/doc/SWF13_ZWS.md) · [Linker encoder](../linker/swl_encode_zws.md) · [Source example](../flashVM/examples/actionscript/swf13_zws/README.md)
+[ByteArray CAS](../flashVM/doc/AVM2_BYTE_ARRAY_ATOMIC.md) · [Mutex/Condition](../flashVM/doc/AVM2_STANDARD_SYNC.md) · [MessageChannel](../flashVM/doc/AVM2_MESSAGE_CHANNEL.md) · [Standard Workers](../flashVM/doc/AVM2_STANDARD_WORKERS.md) · [ByteArray compression](../flashVM/doc/AVM2_BYTE_ARRAY_COMPRESSION.md) · [StageVideo.attachCamera](../flashVM/doc/AVM2_STAGE_VIDEO_ATTACH_CAMERA.md) · [Guest COMPRESSED_ALPHA](../flashVM/doc/AVM2_CONTEXT3D_TEXTURE_FORMAT.md) · [SWF18–20 subset](../flashVM/doc/SWF20_SUBSET.md) · [SWF14–17 subset](../flashVM/doc/SWF17_SUBSET.md) · [SWF13 ZWS](../flashVM/doc/SWF13_ZWS.md) · [Linker encoder](../linker/swl_encode_zws.md) · [Source example](../flashVM/examples/actionscript/swf13_zws/README.md)
 
 [Русский](GLOBAL_HELP.ru.md) · [Workspace](../README.md) · [IDE](../ide/README.md)
 
