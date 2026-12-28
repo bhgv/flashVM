@@ -5,6 +5,10 @@
 #include "activation.hpp"
 #include "abc_ids.h"
 #include "bound_method.hpp"
+#include "builtin_version.hpp"
+#include "domain_resource.hpp"
+#include "movie_security.hpp"
+#include "stage.hpp"
 #include "events.hpp"
 #include "frame_phases.hpp"
 #include "graphics.hpp"
@@ -285,6 +289,104 @@ FVM_Result TimelineOperation::call(FVM_Object &clip, const FVM_Value &name, size
         }
     }
     return fvm_movieclip_frame_control(context, &clip, command, &absolute, play);
+}
+
+
+/* [GC:] EN/RU: See timeline.hpp. / См. timeline.hpp. */
+FVM_Result TimelineOperation::stop_all(FVM_Object &clip, size_t count, FVM_Value &out)
+{
+    FVM_Context *context = clip.owner;
+    const FVM_AVM2Movie &declaring = frame_.script_.movie;
+    FVM_Object *active = context->avm2_calling_movie;
+    const FVM_AVM2Movie *caller = fvm_avm2_domain_plan(active);
+    if (native_api_level(declaring.swf_version, declaring.api_profile) < FVM_AVM2_API_FP11_8 ||
+        (caller && native_api_level(caller->swf_version, caller->api_profile) < FVM_AVM2_API_FP11_8) ||
+        !display_matches(&clip, DisplayContainerType))
+    {
+        return FVM_NOT_FOUND;
+    }
+    if (count)
+    {
+        return raise_error(context, NativeArgumentError, "stopAllMovieClips takes no arguments",
+                           FVM_AVM2_ARGUMENT_COUNT_ERROR);
+    }
+    fvm_value_undefined(&out);
+    if (clip.resource_kind == FVM_RESOURCE_AVM2_STAGE && !stage_document(clip))
+    {
+        return FVM_NOT_FOUND;
+    }
+
+    /* [GC:] No script or host callbacks are entered while borrowing scene edges.
+     * Preflight the entire accessible subtree on the existing work budget so
+     * an exhausted traversal cannot change some timelines before failing.
+     * Нет вызовов сценария/хоста при заимствовании рёбер сцены.
+     * Полный обход доступного поддерева на общем бюджете до остановки. */
+    FVM_NativeCallGuard barrier(context);
+    FVM_ObjectRootScope root(context, &clip);
+    /* [GC:] A host-delivered bound callback has no active script. Use its
+     * declaring movie, never the trusted host as a sandbox bypass.
+     * У callback от хоста без активного скрипта используем его фильм
+     * объявления, а не неограниченные полномочия хоста. */
+    MovieSecurityScope security(*context, active ? active : declaring.resource);
+    FVM_ExecutionWorkScope &work = frame_.script_.work;
+    fvm_detail::vector<FVM_Object *> pending, targets;
+    pending.push_back(&clip);
+    while (!pending.empty())
+    {
+        FVM_Object *node = pending.back();
+        pending.pop_back();
+        bool allowed = false;
+        FVM_Result result = work.step();
+        if (result == FVM_OK)
+        {
+            result = query_display_script(context, node, allowed);
+        }
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+        if (!allowed)
+        {
+            continue;
+        }
+        if (display_matches(node, MovieClipType))
+        {
+            targets.push_back(node);
+        }
+        if (!display_matches(node, DisplayContainerType))
+        {
+            continue;
+        }
+        FVM_Object *children = 0;
+        result = fvm_movieclip_scene_children(node, &children);
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+        for (Slots::const_iterator child = children->indexed.begin(); child != children->indexed.end(); ++child)
+        {
+            result = work.step();
+            if (result != FVM_OK)
+            {
+                return result;
+            }
+            if (child->second.type != FVM_VALUE_OBJECT || !child->second.object ||
+                child->second.object->owner != context)
+            {
+                return FVM_INVALID_ARGUMENT;
+            }
+            pending.push_back(child->second.object);
+        }
+    }
+    for (size_t i = 0; i < targets.size(); ++i)
+    {
+        const FVM_Result result = fvm_movieclip_frame_control(context, targets[i], FVM_EXEC_STOP, 0, 0);
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+    }
+    return FVM_OK;
 }
 
 

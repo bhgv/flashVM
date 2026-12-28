@@ -315,6 +315,10 @@ FVM_Result DisplayOperation::call(FVM_Object &clip, const FVM_Value &name, size_
         return fte_atom_method(clip, name, count, args, out);
     }
     const DisplayMethod *method = find_method(name);
+    if (method && method->op == StopAll)
+    {
+        return TimelineOperation(frame_).stop_all(clip, count, out);
+    }
     if (!method || (method->op == RemoveRange &&
         native_api_level(frame_.script_.movie.swf_version, frame_.script_.movie.api_profile) < FVM_AVM2_API_FP11_0))
     {

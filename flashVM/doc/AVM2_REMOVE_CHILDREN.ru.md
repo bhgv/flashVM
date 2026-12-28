@@ -56,3 +56,5 @@ pane.removeChildren();  // Очистить панель.
 ```
 
 В уроке приведены ожидаемые события, ошибки и проверки профилей и движков.
+
+См. также: [stopAllMovieClips](AVM2_STOP_ALL_MOVIE_CLIPS.ru.md).

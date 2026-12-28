@@ -55,3 +55,5 @@ pane.removeChildren();  // Empty the pane.
 ```
 
 See the tutorial for expected event traces, errors, profile and engine checks.
+
+See also: [stopAllMovieClips](AVM2_STOP_ALL_MOVIE_CLIPS.md).

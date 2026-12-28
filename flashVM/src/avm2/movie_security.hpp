@@ -45,6 +45,13 @@ bool movie_allows_script(FVM_Object *target, const fvm_connections::Origin &from
                          const fvm_connections::Origin &to);
 
 
+/* [GC:] EN: Inspect script access to clip without creating a guest exception;
+ * write allowed on success, propagate origin lookup failures unchanged.
+ * RU: Проверить доступ к clip без исключения гостя; записать allowed при
+ * успехе, иначе вернуть ошибку определения происхождения. */
+FVM_Result query_display_script(FVM_Context *context, FVM_Object *clip, bool &allowed);
+
+
 /* [GC:] EN: Guard a display edge obtained by the currently executing SWF.
  * RU: Проверить доступ к ссылке на объект сцены из исполняемого SWF. */
 FVM_Result check_display_script(FVM_Context *context, FVM_Object *clip,

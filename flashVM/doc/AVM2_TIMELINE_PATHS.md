@@ -46,6 +46,7 @@ See [MovieClip](https://docs.ruffle.rs/en_US/FlashPlatform/reference/actionscrip
 and [GraphicsPath](https://docs.ruffle.rs/en_US/FlashPlatform/reference/actionscript/3/flash/display/GraphicsPath.html)
 for historical API context. The tests use source-only ASC fixtures; they
 are not a complete differential suite against Adobe or a GPU benchmark.
+See also: [stopAllMovieClips](AVM2_STOP_ALL_MOVIE_CLIPS.md).
 
 <!-- source-links:start -->
 ## Исходники / Source declarations

@@ -13,6 +13,7 @@
 
 | Дата | Изменение | Основание и проверка |
 | --- | --- | --- |
+| 2026-12-28 | [stopAllMovieClips](../flashVM/doc/AVM2_STOP_ALL_MOVIE_CLIPS.ru.md) — FP11.8/SWF21, общий бюджет работы, узлы и рёбра. | Исчерпание при обходе до STOP; чужие sandbox пропускаются; [тест](../flashVM/tests/avm2_stop_all_movie_clips.cpp). |
 | 2026-12-28 | [ATF v2 для SWF21+](../flashVM/doc/AVM2_STAGE3D_ATF_V2.ru.md) — raw 2D v2, FP11.8/SWF21, прежние 2048/12 mip и бюджеты ATF. | Отказ старому/ограниченному вызывающему, v3 и новым кубам до очереди; [тест](../flashVM/tests/avm2_stage3d_atf_v2.cpp). |
 | 2026-12-28 | [SWF21–24](../flashVM/doc/SWF24_SUBSET.ru.md): те же ABC 46.16 и теги, обязательный AS3, FP11.8–13. | SWF25+, AVM1 в новых контейнерах, неизвестные теги и ABC отвергаются, прежний корень сохранён. |
 | 2026-12-28 | [Постепенная загрузка mip](../flashVM/doc/AVM2_STAGE3D_STREAMING.ru.md) — 0..floor(log2 короткой стороны), полный RGBA8 бюджет, готовность по общей маске mip. | Отклонить неверный порог, неготовую выборку и streaming RTT. [Гостевой тест](../flashVM/tests/avm2_stage3d_streaming.cpp), [C90](../flashVM/tests/graphics_texture_streaming.c). |

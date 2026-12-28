@@ -24,6 +24,7 @@
 #include "content_text.h"
 #include "display_transform.hpp"
 #include "graphics.hpp"
+#include "display_list.hpp"
 #include "text_field.hpp"
 #include "graphics_path_value.hpp"
 #include "timeline_scenes.hpp"
@@ -331,7 +332,9 @@ FVM_Result ObjectPropertyOperation::call(const FVM_Value &receiver, const FVM_Va
         fte_line_property(object, key) || (array && core_name(key, "length")) ||
         (loader_instance(context, DisplayObjectType, receiver) &&
          (spatial_display_property(key, frame_.script_.movie.swf_version) ||
-          movieclip_playing_property(object, key, frame_.script_.movie.swf_version)));
+          movieclip_playing_property(object, key, frame_.script_.movie.swf_version) ||
+          (core_name(key, "stopAllMovieClips") &&
+           display_arity(object, key, frame_.script_.movie.swf_version) != FVM_AVM2_NO_METHOD)));
     if (target.storage)
     {
         const TraitKey trait = {domain->public_namespace, key.string, fvm_value_string_size(&key)};

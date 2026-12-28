@@ -45,6 +45,13 @@ class TimelineOperation
     }
 
 
+    /* [GC:] EN: Stop the accessible MovieClip subtree of clip on the calling
+     * movie's FP11.8+ profile; count must be zero. Return undefined on success.
+     * RU: Остановить доступное поддерево MovieClip от clip для профиля
+     * вызывающего FP11.8+; count равен нулю. При успехе вернуть undefined. */
+    FVM_Result stop_all(FVM_Object &clip, size_t count, FVM_Value &out);
+
+
     /* EN: Dispatch a counted method name over rooted positional operands.
      * RU: Вызвать метод по точному имени с укоренёнными позиционными операндами. */
     FVM_Result call(FVM_Object &clip, const FVM_Value &name, size_t count, const FVM_Value *args, FVM_Value &out);

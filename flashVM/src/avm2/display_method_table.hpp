@@ -27,7 +27,8 @@ enum Operation
     AddAt,       /* Attach at index / Поместить по индексу. */
     SetIndex,    /* Move child / Переместить ребёнка. */
     Swap,        /* Swap children / Поменять детей местами. */
-    SwapAt       /* Swap indices / Поменять индексы местами. */
+    SwapAt,      /* Swap indices / Поменять индексы местами. */
+    StopAll      /* Stop accessible MovieClip timelines / Остановить доступные таймлайны. */
 };
 
 

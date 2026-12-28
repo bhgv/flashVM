@@ -48,6 +48,7 @@ FP11.0 в SWF13. Они фиксированы и не перечисляютс�
 [GraphicsPath](https://docs.ruffle.rs/en_US/FlashPlatform/reference/actionscript/3/flash/display/GraphicsPath.html).
 Тесты ASC собираются из исходников; это не полный дифференциальный
 набор Adobe и не тест скорости GPU.
+См. также: [stopAllMovieClips](AVM2_STOP_ALL_MOVIE_CLIPS.ru.md).
 
 <!-- source-links:start -->
 ## Исходники / Source declarations

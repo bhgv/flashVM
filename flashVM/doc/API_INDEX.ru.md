@@ -34,6 +34,7 @@
 - MovieClip.isPlaying / GraphicsPath.cubicCurveTo: [EN](AVM2_TIMELINE_PATHS.md) / [RU](AVM2_TIMELINE_PATHS.ru.md).
 - System.pauseForGCIfCollectionImminent: [EN](AVM2_GC_HINT.md) / [RU](AVM2_GC_HINT.ru.md).
 - NetStream.dispose: [EN](AVM2_NET_STREAM_DISPOSE.md) / [RU](AVM2_NET_STREAM_DISPOSE.ru.md).
+- DisplayObjectContainer.stopAllMovieClips: [EN](AVM2_STOP_ALL_MOVIE_CLIPS.md) / [RU](AVM2_STOP_ALL_MOVIE_CLIPS.ru.md).
 - DisplayObjectContainer.removeChildren: [EN](AVM2_REMOVE_CHILDREN.md) / [RU](AVM2_REMOVE_CHILDREN.ru.md).
 
 - [Допуск аппаратных FFT и DMA](COMPUTE_PROVIDER.ru.md): [fvm_runtime_create_with_compute](FVM_RUNTIME_CREATE_WITH_COMPUTE.ru.md) · [fvm_runtime_compute_info](FVM_RUNTIME_COMPUTE_INFO.ru.md).

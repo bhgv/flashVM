@@ -62,3 +62,5 @@ python3 disVM/compiler/tests_as3_target_playback.py --compiler PATH_TO_C_TEST --
 [API компилятора](../../disVM/compiler/dvm_compile_as3_project_ex.ru.md).
 
 **0.2773:** [ATF v2 для SWF21+](AVM2_STAGE3D_ATF_V2.ru.md) подключён к существующему API 2D; остальные API R24 остаются открыты.
+
+**0.2774:** [stopAllMovieClips](AVM2_STOP_ALL_MOVIE_CLIPS.ru.md) подключён; проверены доступное поддерево, sandbox, общий бюджет.

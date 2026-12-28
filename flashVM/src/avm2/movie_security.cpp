@@ -88,12 +88,13 @@ bool movie_allows_script(FVM_Object *target, const fvm_connections::Origin &from
 
 
 /* [GC:] EN/RU: See movie_security.hpp. / См. movie_security.hpp. */
-FVM_Result check_display_script(FVM_Context *context, FVM_Object *clip, unsigned int error_id)
+FVM_Result query_display_script(FVM_Context *context, FVM_Object *clip, bool &allowed)
 {
     FVM_Object *caller = context->avm2_calling_movie;
     FVM_Object *target = display_security_movie(clip);
     if (!caller || !target || caller == target)
     {
+        allowed = true;
         return FVM_OK;
     }
     FVM_Value from, to;
@@ -101,15 +102,25 @@ FVM_Result check_display_script(FVM_Context *context, FVM_Object *clip, unsigned
     const FVM_Result destination = read_load_origin(target, to);
     if (source == FVM_NOT_FOUND || destination == FVM_NOT_FOUND)
     {
+        allowed = true;
         return FVM_OK; /* Headless ABC plans may have no associated SWF source. */
     }
     if (source != FVM_OK || destination != FVM_OK)
     {
         return source == FVM_OK ? destination : source;
     }
-    return movie_allows_script(target, fvm_connections::origin(from, 0), fvm_connections::origin(to, 0)) ?
-        FVM_OK : raise_error(context, NativeSecurityError, "Display object is in another movie sandbox",
-                              error_id);
+    allowed = movie_allows_script(target, fvm_connections::origin(from, 0), fvm_connections::origin(to, 0));
+    return FVM_OK;
+}
+
+
+/* [GC:] EN/RU: See movie_security.hpp. / См. movie_security.hpp. */
+FVM_Result check_display_script(FVM_Context *context, FVM_Object *clip, unsigned int error_id)
+{
+    bool allowed = false;
+    const FVM_Result result = query_display_script(context, clip, allowed);
+    return result != FVM_OK || allowed ? result :
+        raise_error(context, NativeSecurityError, "Display object is in another movie sandbox", error_id);
 }
 
 
