@@ -10,6 +10,7 @@ import struct
 import subprocess
 import sys
 import tempfile
+import zlib
 
 
 def verify(fws, zws):
@@ -53,6 +54,34 @@ def main():
                                   timeout=30).returncode == 1
             assert output.read_bytes() == b"untouched"
         assert subprocess.run([encoder, "zws"], timeout=30).returncode == 2
+        # EN: Run the real ABC command, not a header-promotion helper.
+        # RU: Вызвать настоящую команду ABC, не замену версии заголовка.
+        abc = bytes((16, 0, 46, 0, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0))
+        source.write_bytes(abc)
+        command = [encoder, "abc", str(output), str(source)]
+        for version in range(9, 14):
+            args = ["--swf-version", str(version)]
+            subprocess.run(command + args + ["--uncompressed"], check=True, timeout=30)
+            fws = output.read_bytes()
+            assert fws[:4] == b"FWS" + bytes((version,))
+            assert struct.unpack_from("<I", fws, 4)[0] == len(fws)
+            subprocess.run(command + args, check=True, timeout=30)
+            cws = output.read_bytes()
+            assert cws[:8] == b"C" + fws[1:8]
+            assert zlib.decompress(cws[8:]) == fws[8:]
+            if version == 13:
+                subprocess.run(command + ["--zws"] + args, check=True, timeout=30)
+                verify(fws, output.read_bytes())
+        for args in (["--zws"], ["--swf-version", "12", "--zws"],
+                     ["--swf-version"], ["--swf-version", "14"],
+                     ["--swf-version", "13", "--swf-version", "13"],
+                     ["--uncompressed", "--zws", "--swf-version", "13"],
+                     ["--document-class"], ["--size", "0", "240"],
+                     ["--fps", "256"], ["--size", "320"]):
+            output.write_bytes(b"untouched")
+            assert subprocess.run(command + args, timeout=30).returncode == 2
+            assert output.read_bytes() == b"untouched" and source.read_bytes() == abc
+        print("SWL target CLI SWF9..13 FWS/CWS/ZWS raw round-trip: PASS")
 
 
 if __name__ == "__main__":

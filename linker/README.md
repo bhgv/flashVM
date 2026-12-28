@@ -1,4 +1,6 @@
-# SWL linker 0.3.33
+# SWL linker 0.3.34
+
+[Explicit target SWF9–13 and FWS/CWS/ZWS encoding](swl_link_abc_movie_ex.md).
 
 [Encode FWS13 as ZWS with bounded LZMA1](swl_encode_zws.md).
 

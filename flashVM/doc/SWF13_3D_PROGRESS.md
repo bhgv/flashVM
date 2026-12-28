@@ -4,6 +4,12 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2719 — R20 · Explicit ABC container target in SWL linker
+
+[API](../../linker/swl_link_abc_movie_ex.md): C99, SWF9–13, FWS/CWS and ZWS only for 13, original ABI retained. CLI accepts document class, stage size, frame rate and encoding. Independent decode, no-writer-on-rejection, builds with/without LZMA SDK and direct execution of real AS3 SWF13 in all three encodings in both engines. Container selection does not enforce the versioned API catalogue; SWC/SWLP1 and compiler remain open.
+
+Initial linker check — [CI 52219954963](https://github.com/bhgv/flashVM/actions/runs/52219954963), before merging the ModelIO repair: x86-64/ARM64, SDK ON 9/9, OFF 8/8; ASC unoptimized/optimized, independent and direct packaging, 12 native JIT runs per CPU.
+
 ## 0.2718 — R19 · Repeated independent plane loss with active RTT
 
 Three planes, two independent native surfaces, 16 upper losses with active RTT and D24S8. Checks RGBA, Stage3D identity/placement, stale handles, budget, absent third plane, GC, single recreation and reload. Both engines; GPU queues, sanitizers and physical devices remain separate. [Contract](FVM_STAGE3D_LOSE.md).
@@ -14,9 +20,13 @@ Additionally, ARM64 CI STEP round-trip exposed STEPcode replacing the authored t
 
 [Common C API](FVM_STAGE3D_LOSE.md): native device loss, stale old resources, stable plane and single recreation request. In the source-built SWF13 the host signals between frames, retained GC references never revive and a new context recreates resources; interpreter/JIT. Physical driver, GPU queues and concurrent stress remain open.
 
+0.2717 acceptance — [CI 52219022364](https://github.com/bhgv/flashVM/actions/runs/52219022364): x86-64/ARM64, 33/33 plus desktop AGG 2/2; JIT 67 native/0 fallback. Master dd95a27.
+
 ## 0.2716 — R18 · Common host frame rendering
 
 [Common C API](FVM_STAGE_RENDER_FRAME.md): validate current root and viewport, select background, video → Stage3D → 2D in one call, row padding, prior desktop fallback, separate event delivery. SWF fixture paints 2D HUD and two 3D layers above a native test video snapshot; exact 4×3 and 8×6 pixels in both alpha policies, both engines with AGG/Cairo. Not a decoder, physical window/GPU or full-frame transaction claim.
+
+0.2716 acceptance — [CI 52219016725](https://github.com/bhgv/flashVM/actions/runs/52219016725): CMake 3.10.3, x86-64/ARM64, 33/33 plus desktop AGG 2/2; multi-plane JIT 9 native/0 fallback, Stage3DDraw 67/0. Master bb7921a.
 
 ## 0.2715 — R18 · Independent Stage3D planes and alpha policy
 

@@ -36,24 +36,7 @@ oracle in the same build directory (CMake 3.10 syntax):
 ```sh
 cmake -DFVM_TEST_ZWS_MARKERLESS=ON .
 cmake --build . --target flashvm_tests_avm2_zws
-ctest -V -R '^flashvm_tests_avm2_zws
-## Исходники / Source declarations
-
-Ссылки ведут к объявлениям/определениям в текущем дереве исходников;
-номера строк обновляются скриптом `scripts/link_documentation_sources.py`.
-Source line links describe the current checkout, including in historical notes.
-
-| Символ / Symbol | Вид / Kind | Исходник / Source |
-| --- | --- | --- |
-| `fvm_execution_get_stats` | function | [include/flashvm/execution_mode.h:92](../../../include/flashvm/execution_mode.h#L92) |
-| `fvm_execution_set_mode` | function | [include/flashvm/execution_mode.h:79](../../../include/flashvm/execution_mode.h#L79) |
-| `fvm_load_memory` | function | [include/flashvm/flashvm.h:90](../../../include/flashvm/flashvm.h#L90) |
-| `fvm_swf_info` | function | [include/flashvm/swf.h:53](../../../include/flashvm/swf.h#L53) |
-| `fvm_swf_inspect` | function | [include/flashvm/swf.h:49](../../../include/flashvm/swf.h#L49) |
-| `fvm_swf_root` | function | [include/flashvm/swf.h:146](../../../include/flashvm/swf.h#L146) |
-| `fvm_swf_stage_bounds` | function | [include/flashvm/swf.h:45](../../../include/flashvm/swf.h#L45) |
-<!-- source-links:end -->
-
+ctest -V -R '^flashvm_tests_avm2_zws$'
 ```
 
 The [helper source](../../../tests/fixtures/avm2/swf13/markerless_encoder.c)
@@ -65,6 +48,14 @@ streams to the existing VM test. For each ASC optimization setting the runner
 reports two additional valid cases and four malformed cases and exercises
 both engines, including rollback on malformed input. With the option OFF the
 runner explicitly reports that the independent markerless cases were not run.
+
+
+To verify direct ABC packaging by SWL, add `--packager /path/to/swl` to
+`run_zws.py`. It independently authors FWS, CWS and ZWS at version 13 with
+its document class, 320×240 stage and 12 fps. Its own FWS is the metadata
+reference (the valid RECT width can differ from the independent wrapper).
+Both VM modes, both ASC optimization modes, invalid input and source-only fixtures.
+[Linker contract](../../../../linker/swl_link_abc_movie_ex.md).
 
 <!-- source-links:start -->
 ## Исходники / Source declarations
