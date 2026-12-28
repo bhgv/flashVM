@@ -1,0 +1,61 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Shared fixtures for the independent UniBus message lane owners.
+ * RU: Общие данные теста независимых владельцев каналов UniBus.
+ */
+#ifndef STYXRPC_TEST_MESSAGE_LANES_H
+#define STYXRPC_TEST_MESSAGE_LANES_H
+#include "styxrpc/message_lanes.h"
+
+#define BURST 8U                /* Records in each lane batch. / Записей в пакете. */
+#define TOTAL (BURST + 2U)      /* Batch, one overtaker and one that waits for credit. / Пакет и две следующие записи. */
+#define BODY 503U               /* Application bytes per record. / Байты записи. */
+#define HEAVY 7U                /* Selected application tag. / Тег пакета. */
+#define LIGHT 9U                /* Unrelated application tag. / Независимый тег. */
+#define CAPS (PHY_STREAM | PHY_ORDERED | PHY_RELIABLE) /* Control TCP capabilities. / Возможности TCP. */
+#define COUNT_PRESSURE 0        /* Trigger by queued count. / Порог записей. */
+#define AGE_PRESSURE 1          /* Trigger by oldest age. / Порог возраста. */
+#define REFUSAL 2               /* Receiver refuses the size budget. / Отказ по размеру. */
+#define WRONG_KEY 3             /* TLS failure after accepting the batch. / Сбой TLS. */
+#define NO_PRESSURE 4           /* Both triggers disabled. / Оба порога выключены. */
+#define MISSING_REPLY 5         /* READY delayed past the deadline. / READY опоздал. */
+#define RTT_PRESSURE 6          /* Trigger by a delayed base-port round trip. / Порог RTT. */
+#define IDLE_MS 3000U           /* Application and test transport deadline. / Тайм-аут. */
+#define AGE_BOUND 10000U        /* Age threshold for a virtual timestamp. / Возраст с тестовыми часами. */
+
+typedef struct Fixture
+{
+    StyxRpcMessageLanes *lanes;  /* Owned exchange controller. / Контроллер обмена. */
+    StyxRpcMessagePort *port;    /* Port of this owner. / Порт владельца. */
+    StyxRpcMessageType original[STYXRPC_MESSAGE_LANES_TYPES]; /* Receivers wrapped by the observer. / Колбэки. */
+    uint64_t heavy;             /* Next expected heavy record. / Следующий номер пакета. */
+    uint64_t light;             /* Next expected independent record. / Следующий независимый номер. */
+    uint64_t epoch;             /* Latest received invitation ID. / Последняя входящая эпоха. */
+    int provider;               /* 1 in provider process. / 1 на сервере. */
+    int mode;                   /* Scenario selector. / Сценарий. */
+    unsigned invites;           /* Received epoch invitations. / Предложения эпох. */
+    unsigned finishes;          /* Received exact TLS acknowledgements. / Подтверждения TLS. */
+    unsigned aborts;            /* Received TCP ABORTs. / Отмены TCP. */
+    unsigned refusals;          /* Received lane REFUSE. / Отказы канала. */
+    unsigned drops;             /* Received lane DROP. / Снятые предложения. */
+    unsigned echoes;            /* Received probe replies. / Ответы на замеры. */
+    unsigned overtakes;         /* Base record reached the port before its predecessor. / Обгоны. */
+    unsigned unrelated;         /* Independent tag delivered while the batch was pending. / Прогресс другого тега. */
+    unsigned char accept[STYXRPC_BULK_CONTROL_BYTES]; /* Delayed ACCEPT for deterministic overtaking. / Отложенный ACCEPT. */
+    unsigned char ready[13];    /* Delayed lane READY. / Отложенный READY. */
+    int delayed;                /* Observer owns one pending ACCEPT. / Один ожидающий ACCEPT. */
+    int late;                   /* Observer owns one held READY. / Один отложенный READY. */
+    uint64_t clock_advance;     /* Advance the test clock after holding READY. / Сдвиг тестовых часов. */
+    int failed;                 /* Data or controller failure. / Ошибка данных либо контроллера. */
+} Fixture;
+
+
+
+/* EN: Own the provider port until its peer disconnects. Return 1 on setup success.
+ * RU: Владеть портом сервера до отключения пары. Вернуть 1 при успешной настройке. */
+int lanes_test_serve(Fixture *, int fd, const unsigned char *key);
+
+/* EN: Run the client endpoint on fd. Return 1 after the expected exchanges complete.
+ * RU: Выполнить клиентский сценарий на fd. Вернуть 1 после ожидаемых обменов. */
+int lanes_test_call(Fixture *, int fd, const unsigned char *key);
+
+#endif

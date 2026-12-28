@@ -198,6 +198,7 @@ DisVM обрабатывает обе отложенные операции че
 [Управление отдельным потоком](BULK_CONTROL.ru.md) задаёт приглашение, выбор носителя и завершение по UniBus.
 [Отдельные локальные FIFO](BULK_FIFO.ru.md) передают данные между владельцами в одном процессе.
 [Отдельные потоки TCP](BULK_TCP.ru.md) передают данные между Linux-процессами с C SDK по TLS.
+[Адаптивные каналы UniBus](MESSAGE_LANES.ru.md) передают пакеты упорядоченных сообщений по отдельным соединениям TCP/TLS.
 
 Используйте [open](reference/vfs_open.ru.md) для удерживаемого дескриптора с [stat](reference/vfs_file_stat.ru.md), [чтением](reference/vfs_file_read.ru.md), [записью](reference/vfs_file_write.ru.md) и [закрытием](reference/vfs_close.ru.md). [List](reference/vfs_list.ru.md) читает каталог. Внешние переменные int используют [чтение целого значения](reference/vfs_int_read.ru.md) и [запись](reference/vfs_int_write.ru.md). Для исключительного создания файла на запись используйте [create](reference/vfs_create.ru.md).
 Создание каталогов и удаление выполняют [mkdir](reference/vfs_mkdir.ru.md) и [remove](reference/vfs_remove.ru.md).
