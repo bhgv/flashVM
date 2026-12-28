@@ -111,6 +111,27 @@ gcc -std=c90 -pedantic-errors -Wall -Wextra -Werror -IflashVM/include -fPIC -sha
 python3 flashVM/tests/graphics_atf_etc2_mesa.py /tmp/libetc2.so
 ```
 
+## Независимые декодированные изображения (0.2747)
+
+Декодировать проверенный префикс в собственные неизменяемые CPU-байты через
+[fvm_graphics_atf_image_decode](FVM_GRAPHICS_ATF_IMAGE_DECODE.ru.md) независимо
+от устройства, в рабочем потоке при стабильном входе. Получить
+[fvm_graphics_atf_image_info](FVM_GRAPHICS_ATF_IMAGE_INFO.ru.md), передать
+владение с синхронизацией хоста, затем вызвать
+[fvm_graphics_texture_upload_atf_image](FVM_GRAPHICS_TEXTURE_UPLOAD_ATF_IMAGE.ru.md)
+у владельца устройства. Полная цепочка без дополнительного scratch/read;
+неполная требует полную временную копию цели, с текущим хвостом каждой грани.
+Освободить через [fvm_graphics_atf_image_destroy](FVM_GRAPHICS_ATF_IMAGE_DESTROY.ru.md).
+Вход можно освободить после decode; без удержания провайдера и VM,
+изображение можно загружать в разные совместимые устройства. Лимит пикселей
+не включает фиксированный дескриптор, аллокатор и стек. Это основа async
+гостя, а не реализация гостевой очереди и событий.
+
+[Тесты](../tests/graphics_atf_image_fixture.inc): два POSIX потока, все
+допущенные кодеки, точные лимиты, чужие/истёкшие токены, хвосты куба и
+время жизни входа. [Независимый mock](../tests/graphics_atf_image_provider_fixture.inc)
+проверяет нулевой scratch, отсутствие/отказ чтения, отказ записи и повтор.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 
@@ -120,6 +141,10 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
+| `fvm_graphics_atf_image_decode` | function | [include/flashvm/graphics_atf.h:103](../include/flashvm/graphics_atf.h#L103) |
+| `fvm_graphics_atf_image_destroy` | function | [include/flashvm/graphics_atf.h:120](../include/flashvm/graphics_atf.h#L120) |
+| `fvm_graphics_atf_image_info` | function | [include/flashvm/graphics_atf.h:113](../include/flashvm/graphics_atf.h#L113) |
 | `fvm_graphics_atf_probe` | function | [include/flashvm/graphics_atf.h:60](../include/flashvm/graphics_atf.h#L60) |
 | `fvm_graphics_texture_upload_atf` | function | [include/flashvm/graphics_atf.h:83](../include/flashvm/graphics_atf.h#L83) |
+| `fvm_graphics_texture_upload_atf_image` | function | [include/flashvm/graphics_atf.h:134](../include/flashvm/graphics_atf.h#L134) |
 <!-- source-links:end -->

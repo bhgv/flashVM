@@ -4,6 +4,10 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2747 — R14/R15 · Detached immutable ATF images
+
+[Contract](GRAPHICS_ATF.md) · [Example](../examples/embedding/graphics_atf/README.md). Decode all existing codecs independently, owner publication zero scratch for complete chains, one staged current-tail merge for partial chains. Two real POSIX decode threads, mock provider failure/rollback, nine strict C90 graphics tests, two ASan/UBSan (LSan disabled), example and C90/C++98 headers. No guest queue/event, async GPU transfer, versioned cube or new codec claim.
+
 ## 0.2746 — Roadmap scope correction · FlashVM-native widgets
 
 User direction: keep application widgets/controls/layout/interaction in FlashVM and script layers. Platform hosts remain thin; the historical GTK3/Qt5 examples are excluded from active R01–R55 tasks and acceptance, preserved without extension. Only reconsider after R55 by explicit user decision. Documentation-only; no runtime/build claim. [Roadmap](SWF13_3D_ROADMAP.md) · [Host guide](../../docs/VM-FRONTENDS.md).

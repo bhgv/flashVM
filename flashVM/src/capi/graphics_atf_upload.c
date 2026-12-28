@@ -2,8 +2,7 @@
  * EN: Decode all admitted ATF subresources into one transactional upload.
  * RU: Декодировать все допустимые подресурсы ATF в одну транзакцию.
  */
-#include "graphics_atf_private.h"
-#include "graphics_device_internal.h"
+#include "graphics_atf_upload_private.h"
 #include <stdlib.h>
 
 
@@ -28,31 +27,10 @@ static FVM_Result decode(FVM_GraphicsDevice *device, FVM_GraphicsHandle texture,
             {
                 return result;
             }
-            if (plan->codec == ATF_CODEC_ETC)
+            result = fvm_atf_decode_span(plan, face, level, pixels + span.offset);
+            if (result != FVM_OK)
             {
-                result = fvm_atf_decode_etc1(&plan->spans[face][level],
-                    plan->info.format, pixels + span.offset);
-                if (result != FVM_OK)
-                {
-                    return result;
-                }
-            }
-            else if (plan->codec == ATF_CODEC_ETC2)
-            {
-                result = fvm_atf_decode_etc2(&plan->spans[face][level],
-                    plan->info.format, pixels + span.offset);
-                if (result != FVM_OK)
-                {
-                    return result;
-                }
-            }
-            else if (plan->codec == ATF_CODEC_PVRTC)
-            {
-                fvm_atf_decode_pvrtc(&plan->spans[face][level], plan->info.format, pixels + span.offset);
-            }
-            else
-            {
-                fvm_atf_decode_level(&plan->spans[face][level], plan->info.format, pixels + span.offset);
+                return result;
             }
         }
     }
@@ -78,15 +56,10 @@ FVM_API FVM_Result fvm_graphics_texture_upload_atf(FVM_GraphicsDevice *device,
     {
         return result;
     }
-    if (entry->texture.width != plan.info.width || entry->texture.height != plan.info.height ||
-        entry->texture.faces != plan.info.faces || entry->texture.levels < plan.info.levels)
+    result = fvm_atf_target(device, texture, &plan.info, &entry);
+    if (result != FVM_OK)
     {
-        return FVM_INVALID_ARGUMENT;
-    }
-    if ((entry->encoding == FVM_GRAPHICS_TEXTURE_DXT1 && plan.info.format != FVM_GRAPHICS_ATF_RAW_DXT1) ||
-        (entry->encoding == FVM_GRAPHICS_TEXTURE_DXT5 && plan.info.format != FVM_GRAPHICS_ATF_RAW_DXT5))
-    {
-        return FVM_INVALID_ARGUMENT;
+        return result;
     }
     if (entry->texture.bytes > max_scratch_bytes)
     {
@@ -111,12 +84,8 @@ FVM_API FVM_Result fvm_graphics_texture_upload_atf(FVM_GraphicsDevice *device,
     }
     if (result == FVM_OK)
     {
-        result = device->backend.buffer_upload(device->state, entry->native, 0, copy, entry->texture.bytes);
+        result = fvm_atf_publish(device, texture, entry, copy);
     }
     free(copy);
-    if (result == FVM_OK && device->target.colors && texture.token == device->target.texture.token)
-    {
-        device->target.colors_dirty = 1;
-    }
     return result;
 }

@@ -53,17 +53,19 @@ static int run(const unsigned char *data, size_t size, unsigned int r,
     unsigned int g, unsigned int b, unsigned int a)
 {
     FVM_GraphicsAtfInfo info; /* Framing metadata / Метаданные. */
+    FVM_GraphicsAtfImage *image = NULL; /* Owned CPU image / Собственное CPU-изображение. */
     FVM_GraphicsDeviceConfig config; /* Owner resource limits / Лимиты. */
     FVM_GraphicsDevice *device = NULL; /* Destroy on any exit / Удалить в конце. */
     FVM_GraphicsHandle texture; /* Device-owned token / Токен устройства. */
     unsigned char pixels[64]; /* Exact 4x4 RGBA / Точные 4x4 RGBA. */
     int result = 1; /* Nonzero until verified / До проверки ненулевой. */
     info.struct_size = sizeof(info); /* ABI version by size / Версия ABI. */
-    if (fvm_graphics_atf_probe(data,size,&info) == FVM_OK && /* Validate / Проверка. */
+    if (fvm_graphics_atf_image_decode(data,size,sizeof(pixels),&image) == FVM_OK && /* CPU decode before device / Decode до устройства. */
+        fvm_graphics_atf_image_info(image,&info) == FVM_OK && /* Copy metadata / Копия метаданных. */
         fvm_graphics_device_config_init(&config) == FVM_OK && /* Defaults / По умолчанию. */
         fvm_graphics_device_create_cpu(&config,&device) == FVM_OK && /* CPU owner / CPU. */
         fvm_graphics_texture_create(device,info.width,info.height,info.faces,info.levels,&texture) == FVM_OK && /* Exact chain / Цепочка. */
-        fvm_graphics_texture_upload_atf(device,texture,data,size,sizeof(pixels)) == FVM_OK && /* Atomic decode / Атомарно. */
+        fvm_graphics_texture_upload_atf_image(device,texture,image,0) == FVM_OK && /* Exact chain, zero scratch / Полная цепочка без scratch. */
         fvm_graphics_texture_read(device,texture,0,0,pixels,sizeof(pixels)) == FVM_OK) /* Read resolved RGBA / Чтение. */
     { /* Success only / Только при успехе. */
         size_t i; /* Packed texel offset / Смещение пикселя. */
@@ -79,6 +81,7 @@ static int run(const unsigned char *data, size_t size, unsigned int r,
         } /* End range check / Конец диапазона. */
     } /* End successful chain / Конец цепочки. */
     fvm_graphics_device_destroy(device); /* Includes texture; NULL safe / Включая текстуру. */
+    fvm_graphics_atf_image_destroy(image); /* Independent owned image; NULL safe / Собственное изображение. */
     return result; /* Report failure to host / Код результата. */
 } /* End of helper / Конец функции. */
 

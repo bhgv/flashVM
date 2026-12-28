@@ -84,6 +84,56 @@ FVM_API FVM_Result fvm_graphics_texture_upload_atf(FVM_GraphicsDevice *device,
     FVM_GraphicsHandle texture, const void *data, size_t available_bytes,
     size_t max_scratch_bytes);
 
+
+/* EN: Immutable owned decoded ATF image, independent of any VM or device.
+ * RU: Неизменяемое собственное изображение ATF без связи с VM/устройством. */
+typedef struct FVM_GraphicsAtfImage FVM_GraphicsAtfImage;
+
+
+/* EN: Decode the validated ATF prefix into a new owned image. data is
+ * stable for available_bytes during this call only; max_rgba_bytes limits
+ * the exact decoded prefix (fixed descriptor, stack and allocator excluded).
+ * On any failure *out is unchanged. No I/O/provider/guest reference; may run
+ * on a worker thread. Release with fvm_graphics_atf_image_destroy.
+ * RU: Декодировать проверенный ATF-префикс в собственное изображение.
+ * data стабилен на available_bytes только до возврата; max_rgba_bytes
+ * ограничивает точные байты RGBA (без дескриптора, стека и аллокатора).
+ * При отказе *out неизменен. Без I/O/провайдера/ссылки гостя; допускается
+ * рабочий поток. Освободить через fvm_graphics_atf_image_destroy. */
+FVM_API FVM_Result fvm_graphics_atf_image_decode(const void *data, size_t available_bytes,
+    size_t max_rgba_bytes, FVM_GraphicsAtfImage **out);
+
+
+/* EN: Copy metadata from a live immutable image into out (exact struct_size).
+ * Does not expose pixels or transfer ownership. Safe concurrent reads if
+ * destruction is excluded by caller synchronization.
+ * RU: Скопировать метаданные живого изображения в out (точный struct_size).
+ * Пиксели не выдаются, владение не передаётся. Параллельное чтение допустимо
+ * при исключении удаления синхронизацией вызывающего. */
+FVM_API FVM_Result fvm_graphics_atf_image_info(const FVM_GraphicsAtfImage *image,
+    FVM_GraphicsAtfInfo *out);
+
+
+/* EN: Release owned image or NULL; no device needed. Caller excludes readers.
+ * RU: Освободить собственное изображение или NULL без устройства.
+ * Вызывающий исключает параллельных читателей. */
+FVM_API void fvm_graphics_atf_image_destroy(FVM_GraphicsAtfImage *image);
+
+
+/* EN: Publish a borrowed immutable decoded image to a live matching texture.
+ * Owner thread only. When all mips match, upload directly with zero scratch;
+ * otherwise max_scratch_bytes bounds one full destination copy, preserving
+ * the current tail (not the tail at decode time). One atomic provider write.
+ * Does not consume image, retain a device pointer or create a token.
+ * RU: Опубликовать заимствованное неизменяемое изображение в живую
+ * совпадающую текстуру. Только поток владельца; при полном совпадении mip
+ * нет scratch, иначе max_scratch_bytes ограничивает полную копию цели,
+ * с текущим хвостом (не на момент декодирования). Одна атомарная запись.
+ * Изображение не потребляется, указатель устройства не удерживается,
+ * новый токен не создаётся. */
+FVM_API FVM_Result fvm_graphics_texture_upload_atf_image(FVM_GraphicsDevice *device,
+    FVM_GraphicsHandle texture, const FVM_GraphicsAtfImage *image, size_t max_scratch_bytes);
+
 #ifdef __cplusplus
 }
 #endif

@@ -48,6 +48,16 @@ typedef struct FvmAtfPlan
 } FvmAtfPlan;
 
 
+/* EN: Dispatch a validated canonical face/level to the chosen whole-chain
+ * decoder. plan: borrowed complete plan; face/level: validated indices;
+ * rgba: exact writable logical level. Return decoder status, no allocation.
+ * RU: Передать проверенную грань/уровень декодеру всей цепочки.
+ * plan — план; face/level — проверенные индексы; rgba — точный выход.
+ * Статус декодера, без выделений. */
+FVM_Result fvm_atf_decode_span(const FvmAtfPlan *plan, unsigned int face,
+    unsigned int level, unsigned char *rgba);
+
+
 /* EN: Parse one exact raw prefix from data available bytes into private plan.
  * RU: Разобрать один точный raw-префикс из available байтов в план. */
 FVM_Result fvm_atf_plan(const void *data, size_t available, FvmAtfPlan *plan);
