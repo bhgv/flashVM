@@ -65,6 +65,15 @@ objectscriptcontrol(cursor: ref SceneCursor, vector: Idevector, doc: ref Idevect
         return (Idecore->Conflict, "");
     }
     if (project != doc.project) {
+        layers := cursor.layers;
+        if (layers != nil && (cursor.mixed || cursor.mode == 1)) {
+            # EN/RU: Clip scripts precede the root layers / скрипты клипов находятся перед корневыми слоями.
+            offset := vector->rootlayerstart(rows);
+            if (offset < 0) {
+                return (Idecore->Invalid, "");
+            }
+            layers.offset = offset;
+        }
         recordobject(cursor, doc);
         doc.project = project;
         doc.scene = rows;
