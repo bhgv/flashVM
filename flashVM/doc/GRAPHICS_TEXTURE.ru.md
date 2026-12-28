@@ -28,6 +28,7 @@ cube — шесть квадратных граней. Ноль уровней �
 - [fvm_graphics_texture_level](FVM_GRAPHICS_TEXTURE_LEVEL.ru.md)
 - [fvm_graphics_texture_upload](FVM_GRAPHICS_TEXTURE_UPLOAD.ru.md)
 - [fvm_graphics_texture_dispose](FVM_GRAPHICS_TEXTURE_DISPOSE.ru.md)
+- [fvm_graphics_texture_sample](FVM_GRAPHICS_TEXTURE_SAMPLE.ru.md)
 
 Независимый [тест C90](../tests/graphics_texture_fixture.inc) проверяет
 прямоугольную цепочку 4x2, все шесть граней cube 2x2, точные байты и откат,
@@ -49,5 +50,6 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_graphics_texture_info` | function | [include/flashvm/graphics_texture.h:61](../include/flashvm/graphics_texture.h#L61) |
 | `fvm_graphics_texture_layout` | function | [include/flashvm/graphics_texture.h:97](../include/flashvm/graphics_texture.h#L97) |
 | `fvm_graphics_texture_level` | function | [include/flashvm/graphics_texture.h:69](../include/flashvm/graphics_texture.h#L69) |
+| `fvm_graphics_texture_sample` | function | [include/flashvm/graphics_sampler.h:47](../include/flashvm/graphics_sampler.h#L47) |
 | `fvm_graphics_texture_upload` | function | [include/flashvm/graphics_texture.h:81](../include/flashvm/graphics_texture.h#L81) |
 <!-- source-links:end -->

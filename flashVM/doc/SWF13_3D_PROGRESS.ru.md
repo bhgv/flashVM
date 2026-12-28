@@ -4,6 +4,10 @@
 
 [English](SWF13_3D_PROGRESS.md) · [Роадмап R01–R55](SWF13_3D_ROADMAP.ru.md)
 
+## 0.2703 — R16 · Явная выборка RGBA8
+
+[API](FVM_GRAPHICS_TEXTURE_SAMPLE.ru.md): nearest/linear, clamp/repeat каждой оси, явные mip/грани, атомарный output при ошибке провайдера. Проверены CPU и независимый mock, C90/C++98 и ASan/UBSan, пример. AGAL tex, направление cube и выбор LOD остаются открыты.
+
 ## 0.2702 — R16 · Явные факторы смешивания RGBA
 
 [Нативное API](GRAPHICS_BLEND.ru.md) · [AS3](AVM2_CONTEXT3D_BLEND.ru.md). Десять селекторов в обеих позициях; 20 независимых пиксельных эталонов, маски, сброс и откат. Отдельное эталонное состояние сохраняет ABI v1 провайдера и прежний нормированный source-over. Локально C90, C++98, ASan/UBSan и пример C90 прошли; реальный SWF/JIT требует CI. GPU, MSAA, выборки и сверка Adobe открыты.

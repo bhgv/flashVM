@@ -18,7 +18,7 @@
 
 [Бинарный текст Base64/hex: общий C API (R53)](BINARY_TEXT.ru.md) · [Туториал C90](../examples/embedding/binary_text/README.ru.md).
 
-[Хранилище текстур RGBA8](GRAPHICS_TEXTURE.ru.md).
+[Хранилище текстур RGBA8](GRAPHICS_TEXTURE.ru.md). · [fvm_graphics_texture_sample](FVM_GRAPHICS_TEXTURE_SAMPLE.ru.md).
 
 [Выбор графических провайдеров](GRAPHICS_BACKEND_CHOICES.ru.md).
 [Графические зависимости из исходников](../../external/graphics/README.ru.md).
@@ -190,6 +190,7 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_avm1_set_file_host_ex` | function | [include/flashvm/avm1_file_reference.h:107](../include/flashvm/avm1_file_reference.h#L107) |
 | `fvm_avm2_file_load_complete` | function | [include/flashvm/avm1_file_reference.h:136](../include/flashvm/avm1_file_reference.h#L136) |
 | `fvm_avm2_socket_pending` | function | [include/flashvm/avm2_socket.h:27](../include/flashvm/avm2_socket.h#L27) |
+| `fvm_graphics_texture_sample` | function | [include/flashvm/graphics_sampler.h:47](../include/flashvm/graphics_sampler.h#L47) |
 | `fvm_input_add_key_listener` | function | [include/flashvm/keyboard.h:88](../include/flashvm/keyboard.h#L88) |
 | `fvm_input_clip_key_code` | function | [include/flashvm/keyboard.h:68](../include/flashvm/keyboard.h#L68) |
 | `fvm_input_dispatch_gesture_event` | function | [include/flashvm/gesture_event.h:62](../include/flashvm/gesture_event.h#L62) |

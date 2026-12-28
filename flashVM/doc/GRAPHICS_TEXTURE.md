@@ -29,6 +29,7 @@ Device loss/destruction releases every texture as well as geometry.
 - [fvm_graphics_texture_level](FVM_GRAPHICS_TEXTURE_LEVEL.md)
 - [fvm_graphics_texture_upload](FVM_GRAPHICS_TEXTURE_UPLOAD.md)
 - [fvm_graphics_texture_dispose](FVM_GRAPHICS_TEXTURE_DISPOSE.md)
+- [fvm_graphics_texture_sample](FVM_GRAPHICS_TEXTURE_SAMPLE.md)
 
 The independent C90 [test](../tests/graphics_texture_fixture.inc) checks a
 4x2 rectangular chain, all six 2x2 cube faces, exact bytes and rollback,
@@ -50,5 +51,6 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_graphics_texture_info` | function | [include/flashvm/graphics_texture.h:61](../include/flashvm/graphics_texture.h#L61) |
 | `fvm_graphics_texture_layout` | function | [include/flashvm/graphics_texture.h:97](../include/flashvm/graphics_texture.h#L97) |
 | `fvm_graphics_texture_level` | function | [include/flashvm/graphics_texture.h:69](../include/flashvm/graphics_texture.h#L69) |
+| `fvm_graphics_texture_sample` | function | [include/flashvm/graphics_sampler.h:47](../include/flashvm/graphics_sampler.h#L47) |
 | `fvm_graphics_texture_upload` | function | [include/flashvm/graphics_texture.h:81](../include/flashvm/graphics_texture.h#L81) |
 <!-- source-links:end -->

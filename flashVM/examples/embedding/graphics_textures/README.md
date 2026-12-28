@@ -9,7 +9,8 @@ face-major storage offset. It does not create GPU objects or render triangles.
 From the FlashVM component root, use a C89/C++98 toolchain and CMake:
 
 ```sh
-cmake -S . -B build-texture -DFVM_DEFS_FILE=cmake/profiles/minimal.defs -DFVM_BUILD_DESKTOP_FRONTEND=OFF -DFVM_BUILD_EXAMPLES=ON
+mkdir -p build-texture
+(cd build-texture && cmake .. -DFVM_DEFS_FILE=../cmake/profiles/minimal.defs -DFVM_BUILD_DESKTOP_FRONTEND=OFF -DFVM_BUILD_EXAMPLES=ON -DFVM_BUILD_STEPCODE=OFF)
 cmake --build build-texture --target flashvm_examples_embedding_graphics_textures_main
 ./build-texture/flashvm_examples_embedding_graphics_textures_main
 ```
@@ -24,3 +25,5 @@ API: [create](../../../doc/FVM_GRAPHICS_TEXTURE_CREATE.md),
 [level](../../../doc/FVM_GRAPHICS_TEXTURE_LEVEL.md),
 [upload](../../../doc/FVM_GRAPHICS_TEXTURE_UPLOAD.md),
 [dispose](../../../doc/FVM_GRAPHICS_TEXTURE_DISPOSE.md).
+
+After upload, [sample](../../../doc/FVM_GRAPHICS_TEXTURE_SAMPLE.md) reads the center of face 5 mip 1x1 with linear/clamp and prints `sample RGBA: 23 45 67 255`. The output is normalized; multiply each channel by 255 to compare with the original bytes. Sampling is synchronous and needs no surface; on failure the whole device is released. This tutorial explicitly disables STEPcode, which textures do not need, without changing its full-build default.

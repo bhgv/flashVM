@@ -18,7 +18,7 @@
 
 [Base64/hex binary text: common C API (R53)](BINARY_TEXT.md) · [C90 tutorial](../examples/embedding/binary_text/README.md).
 
-[RGBA8 texture staging](GRAPHICS_TEXTURE.md).
+[RGBA8 texture staging](GRAPHICS_TEXTURE.md). · [fvm_graphics_texture_sample](FVM_GRAPHICS_TEXTURE_SAMPLE.md).
 
 [Graphics provider choices](GRAPHICS_BACKEND_CHOICES.md).
 [Graphics source dependency group](../../external/graphics/README.md).
@@ -415,6 +415,7 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_config_init` | function | [include/flashvm/flashvm.h:70](../include/flashvm/flashvm.h#L70) |
 | `fvm_context_create` | function | [include/flashvm/flashvm.h:82](../include/flashvm/flashvm.h#L82) |
 | `fvm_context_destroy` | function | [include/flashvm/flashvm.h:86](../include/flashvm/flashvm.h#L86) |
+| `fvm_graphics_texture_sample` | function | [include/flashvm/graphics_sampler.h:47](../include/flashvm/graphics_sampler.h#L47) |
 | `fvm_input_add_key_listener` | function | [include/flashvm/keyboard.h:88](../include/flashvm/keyboard.h#L88) |
 | `fvm_input_clip_key_code` | function | [include/flashvm/keyboard.h:68](../include/flashvm/keyboard.h#L68) |
 | `fvm_input_dispatch_gesture_event` | function | [include/flashvm/gesture_event.h:62](../include/flashvm/gesture_event.h#L62) |
