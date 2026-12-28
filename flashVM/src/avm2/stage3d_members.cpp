@@ -40,10 +40,11 @@ unsigned long mutable_slot(const FVM_Value &name)
 
 /* EN: Match an admitted property; methods are handled separately.
  * RU: Сопоставить допущенное свойство; методы обрабатываются отдельно. */
-bool property(GlobalNative id, const FVM_Value &name)
+bool property(GlobalNative id, const FVM_Value &name, FVM_Context *context)
 {
     return id == NativeStage3D ? mutable_slot(name) != 0 || core_name(name, "context3D") :
-        id == NativeContext3D && core_name(name, "driverInfo");
+        id == NativeContext3D && (core_name(name, "driverInfo") ||
+            (caller_api_at_least(context, FVM_AVM2_API_FP12) && core_name(name, "profile")));
 }
 }
 
@@ -54,6 +55,10 @@ size_t stage3d_arity(GlobalNative id, const FVM_Value &name, FVM_Context *contex
     if (id == NativeStage3D && core_name(name, "requestContext3D"))
     {
         return caller_api_at_least(context, FVM_AVM2_API_FP11_4) ? 2 : 1;
+    }
+    if (id == NativeStage3D && core_name(name, "requestContext3DMatchingProfiles"))
+    {
+        return caller_api_at_least(context, FVM_AVM2_API_FP12) ? 1 : FVM_AVM2_NO_METHOD;
     }
     if (id == NativeContext3D)
     {
@@ -100,19 +105,29 @@ size_t stage3d_arity(GlobalNative id, const FVM_Value &name, FVM_Context *contex
 /* EN/RU: See stage3d_objects.hpp. / См. stage3d_objects.hpp. */
 bool stage3d_member(GlobalNative id, const FVM_Value &name, FVM_Context *context)
 {
-    return property(id, name) || stage3d_arity(id, name, context) != FVM_AVM2_NO_METHOD;
+    return property(id, name, context) || stage3d_arity(id, name, context) != FVM_AVM2_NO_METHOD;
 }
 
 
 /* EN/RU: See stage3d_objects.hpp. / См. stage3d_objects.hpp. */
 FVM_Result read_stage3d(FVM_Object &handle, GlobalNative id, const FVM_Value &name, FVM_Value &out)
 {
-    if (!property(id, name))
+    if (!property(id, name, handle.owner))
     {
         return FVM_NOT_FOUND;
     }
     if (id == NativeContext3D)
     {
+        if (core_name(name, "profile"))
+        {
+            const FVM_Value selected = load_slot(&handle, ContextProfile);
+            if (selected.type != FVM_VALUE_NUMBER ||
+                (selected.number != RequestBaseline && selected.number != RequestConstrained))
+            {
+                return FVM_NOT_FOUND;
+            }
+            return fvm_value_string(&out, selected.number == RequestConstrained ? "baselineConstrained" : "baseline");
+        }
         return fvm_value_string(&out, context3d_live(handle) ? "Software (FlashVM CPU RGBA8)" : "Disposed");
     }
     const unsigned long slot = mutable_slot(name);
@@ -129,7 +144,7 @@ FVM_Result read_stage3d(FVM_Object &handle, GlobalNative id, const FVM_Value &na
 /* [GC:] EN/RU: See stage3d_objects.hpp. / См. stage3d_objects.hpp. */
 FVM_Result write_stage3d(FVM_Object &handle, GlobalNative id, const FVM_Value &name, const FVM_Value &value)
 {
-    if (!stage3d_member(id, name))
+    if (!stage3d_member(id, name, handle.owner))
     {
         return FVM_NOT_FOUND;
     }

@@ -405,6 +405,8 @@ Use a stable ID, series/commit or run, date, exact attempted operation, observed
 **0.2767 / R23:** [Shared ByteArray](AVM2_BYTE_ARRAY_SHAREABLE.md) — 64 non-reused slots/group; aggregate retained capacity ≤ group ByteArray limit. Serialized native CAS and scoped access; no lock-free claim. Shared complex codecs and raw consumers still restricted.
 **0.2768 / R23:** [Shared codecs](AVM2_BYTE_ARRAY_SHARED_CODECS.md) — compression snapshot + output capacity ≤ caller ByteArray limit; byte-for-byte compare before publish, aggregate retained capacity and domainMemory floor preserved. No callback under arena mutex.
 **0.2769 / R23:** [Native ByteArray consumers](AVM2_BYTE_ARRAY_NATIVE_CONSUMERS.md) — captured ranges bounded by caller ByteArray and execution-work limits; AGAL pair shares the input cap. Explicit writes preserve live domainMemory minimum and arena capacity. No retained borrowed shared pointer.
+**0.2775 / R24:** [Stage3D profile matching](AVM2_STAGE3D_PROFILE_MATCHING.md) — BASELINE_EXTENDED admission (FP11.8), actual Context3D.profile and hardware matching (FP12) with asynchronous CPU-provider failure; actual extended/GPU remain open.
+
 **0.2774 / R24:** [stopAllMovieClips](AVM2_STOP_ALL_MOVIE_CLIPS.md) — FP11.8/SWF21, accessible subtree on shared budget; exhaustion during traversal before STOP.
 
 **0.2773 / R24:** [ATF v2 for SWF21+](AVM2_STAGE3D_ATF_V2.md) — effective FP11.8 caller, raw 2D, existing 2048/12 mip and queue limits; v3, extended cube and old profile rejected before enqueue.

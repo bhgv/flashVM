@@ -25,8 +25,7 @@ stage.stage3Ds[0].requestContext3D(
   profile raises ArgumentError; a second argument is not admitted on an
   earlier calling domain. Existing zero/one-argument calls use baseline.
   No synchronous guest event or caller pointer is retained.
-- Earlier domains cannot access the new class. The `Context3D.profile` getter
-  belongs to FP12, not this checkpoint. Future profile names are rejected.
+- Earlier domains cannot access the new class. See [Stage3D profile matching](AVM2_STAGE3D_PROFILE_MATCHING.md) for 0.2775; unknown and out-of-profile names are rejected.
 
 ## Owner boundary and lifetime
 

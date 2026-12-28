@@ -27,6 +27,7 @@ const unsigned long ContextRenderTarget = ContextTextureFirst + FVM_GRAPHICS_TEX
 const unsigned long ContextTargetNeedsClear = ContextRenderTarget + 1U; /* EN: Historical texture first clear. RU: Первая очистка цели. */
 const unsigned long ContextAtfFirst = ContextTargetNeedsClear + 1U; /* [GC:] EN: Pending ATF texture roots. RU: Ссылки ожидающих ATF. */
 const unsigned int ContextAtfLimit = 32U; /* EN: Jobs per device. RU: Запросы на устройство. */
+const unsigned long ContextProfile = ContextAtfFirst + ContextAtfLimit; /* EN: Immutable selected profile. RU: Неизменяемый профиль. */
 const unsigned long ContextPlane = LibraryFirst; /* EN: Context's owning plane. RU: Плоскость контекста. */
 
 
@@ -227,6 +228,27 @@ FVM_GraphicsDevice *context3d_live(FVM_Object &handle);
 /* EN: Retire this context immediately; repeated disposal is harmless.
  * RU: Немедленно удалить контекст; повторное удаление безвредно. */
 void context3d_dispose(FVM_Object &handle);
+
+
+/* EN: Concrete software requests and requests needing unavailable capabilities.
+ * RU: Конкретные программные запросы и запросы недоступных возможностей. */
+enum Stage3DRequestKind
+{
+    RequestBaseline,    /* CPU baseline / CPU baseline. */
+    RequestConstrained, /* CPU constrained / Ограниченный CPU. */
+    RequestExtended,    /* Recognized, unavailable / Известный, недоступный. */
+    RequestHardwareMatch /* Requires GPU, no CPU fallback / Только GPU. */
+};
+
+
+/* EN: Decode exact profile string under the active API gate.
+ * RU: Распознать точную строку профиля с допуском вызывающего API. */
+bool stage3d_decode_profile(FVM_Context *context, const FVM_Value &name, Stage3DRequestKind &kind);
+
+
+/* EN: Enqueue a concrete admitted request; matching requires an empty queue.
+ * RU: Поставить допущенный запрос; согласование требует пустой очереди. */
+FVM_Result stage3d_enqueue_request(FVM_Object &plane, Stage3DRequestKind kind);
 
 
 /* EN: Schedule a request for the next presentation boundary.

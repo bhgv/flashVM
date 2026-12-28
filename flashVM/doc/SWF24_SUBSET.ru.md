@@ -64,3 +64,5 @@ python3 disVM/compiler/tests_as3_target_playback.py --compiler PATH_TO_C_TEST --
 **0.2773:** [ATF v2 для SWF21+](AVM2_STAGE3D_ATF_V2.ru.md) подключён к существующему API 2D; остальные API R24 остаются открыты.
 
 **0.2774:** [stopAllMovieClips](AVM2_STOP_ALL_MOVIE_CLIPS.ru.md) подключён; проверены доступное поддерево, sandbox, общий бюджет.
+
+**0.2775:** [Согласование профилей Stage3D](AVM2_STAGE3D_PROFILE_MATCHING.ru.md) — допуск BASELINE_EXTENDED (FP11.8), фактический Context3D.profile и аппаратное согласование (FP12) с асинхронным отказом CPU-провайдера; реальный extended/GPU остаются открыты.

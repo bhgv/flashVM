@@ -54,6 +54,7 @@
 - SWF21–24 container / Контейнер: [EN](SWF24_SUBSET.md) / [RU](SWF24_SUBSET.ru.md).
 - SWF18–20 container / Контейнер: [EN](SWF20_SUBSET.md) / [RU](SWF20_SUBSET.ru.md).
 - Stage3D streamingLevels: [EN](AVM2_STAGE3D_STREAMING.md) / [RU](AVM2_STAGE3D_STREAMING.ru.md).
+- Stage3D.requestContext3DMatchingProfiles, Context3D.profile, Context3DProfile.BASELINE_EXTENDED: [EN](AVM2_STAGE3D_PROFILE_MATCHING.md) / [RU](AVM2_STAGE3D_PROFILE_MATCHING.ru.md).
 - Context3DProfile: [EN](AVM2_CONTEXT3D_PROFILE.md) / [RU](AVM2_CONTEXT3D_PROFILE.ru.md).
 - Native ByteArray consumers: [EN](AVM2_BYTE_ARRAY_NATIVE_CONSUMERS.md) / [RU](AVM2_BYTE_ARRAY_NATIVE_CONSUMERS.ru.md).
 - Shared ByteArray codecs: [EN](AVM2_BYTE_ARRAY_SHARED_CODECS.md) / [RU](AVM2_BYTE_ARRAY_SHARED_CODECS.ru.md).

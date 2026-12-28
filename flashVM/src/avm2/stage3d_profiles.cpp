@@ -26,7 +26,33 @@ FVM_Result read_stage3d_profile(FVM_Context *context, const FVM_Value &name, FVM
     {
         return fvm_value_string(&out, "baselineConstrained");
     }
+    if (caller_api_at_least(context, FVM_AVM2_API_FP11_8) && core_name(name, "BASELINE_EXTENDED"))
+    {
+        return fvm_value_string(&out, "baselineExtended");
+    }
     return FVM_NOT_FOUND;
+}
+
+
+/* EN/RU: Contract/Договор — stage3d_private.hpp. */
+bool stage3d_decode_profile(FVM_Context *context, const FVM_Value &name, Stage3DRequestKind &kind)
+{
+    if (core_name(name, "baseline"))
+    {
+        kind = RequestBaseline;
+        return true;
+    }
+    if (caller_api_at_least(context, FVM_AVM2_API_FP11_4) && core_name(name, "baselineConstrained"))
+    {
+        kind = RequestConstrained;
+        return true;
+    }
+    if (caller_api_at_least(context, FVM_AVM2_API_FP11_8) && core_name(name, "baselineExtended"))
+    {
+        kind = RequestExtended;
+        return true;
+    }
+    return false;
 }
 
 

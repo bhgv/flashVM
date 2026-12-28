@@ -13,6 +13,7 @@ chunk and viewport sizes.
 
 | Date | Change | Basis and verification |
 | --- | --- | --- |
+| 2026-12-28 | [Stage3D profile matching](../flashVM/doc/AVM2_STAGE3D_PROFILE_MATCHING.md) — Shared work per list entry; hardware only; one matching request without overlap; failure preserves generation. | [Test](../flashVM/tests/avm2_stage3d_profile_matching.cpp). |
 | 2026-12-28 | [stopAllMovieClips](../flashVM/doc/AVM2_STOP_ALL_MOVIE_CLIPS.md) — FP11.8/SWF21, existing instruction/work budget per node and edge. | Exhaustion during traversal before STOP; inaccessible sandbox subtrees skipped; [test](../flashVM/tests/avm2_stop_all_movie_clips.cpp). |
 | 2026-12-28 | [ATF v2 for SWF21+](../flashVM/doc/AVM2_STAGE3D_ATF_V2.md) — raw 2D v2, FP11.8/SWF21, existing 2048/12 mip and ATF budgets. | Reject old/capped caller, v3 and extended cubes before enqueue; [test](../flashVM/tests/avm2_stage3d_atf_v2.cpp). |
 | 2026-12-28 | [SWF21–24](../flashVM/doc/SWF24_SUBSET.md): same ABC 46.16/tags, AS3 required, FP11.8–13. | SWF25+, AVM1 in newer containers, unknown tags and ABC rejected, prior root retained. |

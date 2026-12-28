@@ -1,0 +1,95 @@
+# Stage3D profile identification and matching (R24)
+
+[Русский](AVM2_STAGE3D_PROFILE_MATCHING.ru.md) · [Stage3D](AVM2_STAGE3D.md) ·
+[Baseline and constrained](AVM2_CONTEXT3D_PROFILE.md) · [SWF21–24](SWF24_SUBSET.md)
+
+FlashVM 0.2775 separates the profile actually created by the graphics
+provider from the names admitted by the guest API. API admission is not a
+claim that the underlying device can provide the profile.
+
+## AS3 API
+
+| Member | Version | Contract in this implementation |
+| --- | --- | --- |
+| `Context3DProfile.BASELINE_EXTENDED:String` | FP11.8 / SWF21 | Read-only static constant `"baselineExtended"`. A single-profile request recognizes it; the current provider reports asynchronous unavailability. |
+| `Context3D.profile:String` | FP12 / SWF23 | Read-only actual profile of this generation: `"baseline"` or `"baselineConstrained"`. |
+| `Stage3D.requestContext3DMatchingProfiles(profiles:Vector.<String>):void` | FP12 / SWF23 | Admit a nonempty exact typed vector of known profiles; schedule hardware negotiation without software fallback. |
+
+The gate uses the executing movie's SWF ceiling and configured API cap,
+including lookup, reflection, borrowed receivers and dispatch. Older callers
+cannot read or call these members even on a handle created by a newer movie.
+Missing native members may still return a VM missing/unsupported status
+rather than the exact historical guest exception.
+
+```actionscript
+import flash.display.Stage3D;
+import flash.display3D.Context3DProfile;
+import flash.events.Event;
+import flash.events.ErrorEvent;
+
+var plane:Stage3D = stage.stage3Ds[0];
+plane.addEventListener(Event.CONTEXT3D_CREATE, function(e:Event):void {
+    trace(plane.context3D.profile);
+});
+plane.addEventListener(ErrorEvent.ERROR, function(e:ErrorEvent):void {
+    trace(e.text);
+});
+plane.requestContext3DMatchingProfiles(
+    new <String>[Context3DProfile.BASELINE_EXTENDED,
+                 Context3DProfile.BASELINE]);
+```
+
+The example requires FP12 or newer. On the current CPU reference it reports
+an error at the next serviced render boundary, not a creation event. For
+software baseline explicitly use the existing single-profile request instead.
+
+## Validation, ownership and asynchronous completion
+
+- The matching method requires one argument (1063 on wrong arity).
+  Non-Vector.<String> input fails coercion (1034); empty lists, null/unknown
+  entries and names outside the admitted profile set fail with ArgumentError
+  (2008). Each element consumes the shared execution work budget.
+- A context3DCreate listener must already be registered. A matching request
+  cannot overlap any queued request on that plane, in either direction.
+  Rejection leaves the queue and live generation unchanged. Existing ordinary
+  requests retain the 1024-entry per-plane FIFO and round-robin processing.
+- Admission copies no managed vector or string into the queue; the only
+  captured data is a request kind. Mutation or collection of the vector
+  cannot change the pending completion. This is sufficient for the
+  unavailable-provider path; a future GPU implementation must capture the
+  actual ordered list and negotiate according to the hardware contract.
+- Matching requires hardware. The current provider cannot satisfy it, even
+  if CPU baseline is live. It consumes the pending request, dispatches
+  ErrorEvent.error at the render boundary and keeps any live context.
+  A recognized single-profile baselineExtended request likewise fails
+  asynchronously. No fake baselineExtended context or success event appears.
+- The concrete profile is recorded when a baseline/constrained generation is
+  created. Context loss recreates the same concrete profile; historical
+  handles retain their recorded name even after disposal (FlashVM diagnostic
+  choice, not a claim about historical Player behavior).
+
+These operations run on the plane's VM owner thread; event callbacks use the
+existing delivery path. The current queue contains no GC references.
+
+## Verification and remaining work
+
+[Guest regression](../tests/avm2_stage3d_profile_matching.cpp) builds actual
+SWF21–24 ABC closures alongside SWF20, with six API ceilings, both root orders
+and interpreter/native JIT (96 combinations). It checks reflection, immutable
+profile, argument errors, missing listener, queue exclusion, mutation/GC,
+asynchronous errors, preservation of a live generation and loss/recreation.
+
+Successful hardware negotiation, an actual baselineExtended implementation,
+4096 textures, RectangleTexture, hardware-specific limits and historical
+exception/acceptance comparisons remain open. No R24 completion is claimed.
+
+[Profile decoder](../src/avm2/stage3d_profiles.cpp#L38) ·
+[Member access](../src/avm2/stage3d_members.cpp#L113) ·
+[Validation](../src/avm2/stage3d_calls.cpp#L94) ·
+[Queue](../src/avm2/stage3d_requests.cpp#L21) ·
+[Delivery](../src/avm2/stage3d_objects.cpp#L297).
+
+Historical references:
+[Stage3D matching](https://docs.ruffle.rs/en_US/FlashPlatform/reference/actionscript/3/flash/display/Stage3D.html#requestContext3DMatchingProfiles()) ·
+[Context3D.profile](https://docs.ruffle.rs/en_US/FlashPlatform/reference/actionscript/3/flash/display3D/Context3D.html#profile) ·
+[Context3DProfile](https://docs.ruffle.rs/en_US/FlashPlatform/reference/actionscript/3/flash/display3D/Context3DProfile.html).

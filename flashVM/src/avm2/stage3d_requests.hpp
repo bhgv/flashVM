@@ -17,7 +17,7 @@ namespace fvm_avm2
  * профиль; повторный вход callback не меняет поставленные запросы. */
 struct PlaneRequests
 {
-    bool profiles[PlanePendingLimit]; /* Queued profiles / Профили запросов. */
+    Stage3DRequestKind profiles[PlanePendingLimit]; /* Queued profiles / Профили запросов. */
     unsigned int head; /* Read index / Индекс чтения. */
     unsigned int count; /* Pending count / Число запросов. */
 };

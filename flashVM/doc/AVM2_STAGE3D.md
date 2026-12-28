@@ -8,6 +8,7 @@
 [AS3 textures](AVM2_STAGE3D_TEXTURES.md).
 
 [Constrained Stage3D profile](AVM2_CONTEXT3D_PROFILE.md) (FP11.4; added in 0.2770).
+[Stage3D profile matching](AVM2_STAGE3D_PROFILE_MATCHING.md) (0.2775, FP11.8/12).
 
 ## Architecture
 

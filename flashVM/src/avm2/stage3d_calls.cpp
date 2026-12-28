@@ -13,7 +13,9 @@
 #include "host_bindings.hpp"
 #include "loader.hpp"
 #include "loader_state.hpp"
+#include "vector_value.hpp"
 #include "../core/value_vector_root_scope.hpp"
+#include "../core/execution_work_scope.hpp"
 #include "../core/object_root_scope.hpp"
 #include "../standard/movieclip_storage.hpp"
 #include "flashvm/stage.h"
@@ -67,7 +69,7 @@ FVM_Result request(FVM_Object &plane, fvm_detail::vector<FVM_Value> &values)
             return raise_error(plane.owner, NativeArgumentError, "Invalid Stage3D render mode", 2008);
         }
     }
-    bool constrained = false;
+    Stage3DRequestKind kind = RequestBaseline;
     if (values.size() == 2)
     {
         const FVM_Result result = coerce(plane.owner, values[1], StringType);
@@ -75,13 +77,62 @@ FVM_Result request(FVM_Object &plane, fvm_detail::vector<FVM_Value> &values)
         {
             return result;
         }
-        constrained = core_name(values[1], "baselineConstrained");
-        if (!constrained && !core_name(values[1], "baseline"))
+        if (!stage3d_decode_profile(plane.owner, values[1], kind))
         {
             return raise_error(plane.owner, NativeArgumentError, "Invalid Stage3D profile", 2008);
         }
     }
-    return stage3d_request(plane, constrained);
+    return stage3d_enqueue_request(plane, kind);
+}
+
+
+/* [GC:] EN: Validate an exact Vector.<String> of admitted profiles before
+ * enqueue. The current provider is CPU-only; the asynchronous completion
+ * must report unavailable hardware instead of silently creating software.
+ * RU: Проверить точный Vector.<String> допущенных профилей до очереди.
+ * Сейчас провайдер только CPU; асинхронный отказ вместо подмены GPU. */
+FVM_Result matching(FVM_Object &plane, const FVM_Value &value, FVM_ExecutionWorkScope &work)
+{
+    FVM_Context *context = plane.owner;
+    const VectorValue *profiles = vector_value(context, value);
+    if (!profiles || profiles->type != VectorStringType)
+    {
+        return raise_error(context, NativeTypeError, "Expected Vector.<String> of Stage3D profiles", FVM_AVM2_COERCION_ERROR);
+    }
+    if (profiles->elements.empty())
+    {
+        return raise_error(context, NativeArgumentError, "Expected a nonempty Stage3D profile list", 2008);
+    }
+    for (size_t i = 0; i < profiles->elements.size(); ++i)
+    {
+        Stage3DRequestKind kind = RequestBaseline;
+        const FVM_Result result = work.step();
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+        if (!stage3d_decode_profile(context, profiles->elements[i], kind))
+        {
+            return raise_error(context, NativeArgumentError, "Invalid Stage3D matching profile", 2008);
+        }
+    }
+    FVM_Object *table = 0;
+    FVM_Result result = event_table(plane, false, table);
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    FVM_Value type;
+    result = fvm_value_string(&type, "context3DCreate");
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    if (!has_listener(table, type, true))
+    {
+        return raise_error(context, NativeError, "Missing context3DCreate listener", 0);
+    }
+    return stage3d_enqueue_request(plane, RequestHardwareMatch);
 }
 
 
@@ -258,7 +309,8 @@ FVM_Result call_stage3d(FVM_Object &handle, GlobalNative id, const FVM_Value &na
         (texture_call && count < stage3d_texture_minimum(id, name)) ||
         (id == NativeContext3D && core_name(name, "configureBackBuffer") && count < 3) ||
         (id == NativeContext3D && core_name(name, "drawTriangles") && count < 1) ||
-        (id == NativeContext3D && core_name(name, "drawToBitmapData") && count < 1))
+        (id == NativeContext3D && core_name(name, "drawToBitmapData") && count < 1) ||
+        (id == NativeStage3D && core_name(name, "requestContext3DMatchingProfiles") && count != 1))
     {
         return raise_error(handle.owner, NativeArgumentError, "Wrong Stage3D argument count", FVM_AVM2_ARGUMENT_COUNT_ERROR);
     }
@@ -288,7 +340,8 @@ FVM_Result call_stage3d(FVM_Object &handle, GlobalNative id, const FVM_Value &na
     }
     if (id == NativeStage3D)
     {
-        return request(handle, values);
+        return core_name(name, "requestContext3DMatchingProfiles") ?
+            matching(handle, values[0], work) : request(handle, values);
     }
     if (core_name(name, "configureBackBuffer"))
     {

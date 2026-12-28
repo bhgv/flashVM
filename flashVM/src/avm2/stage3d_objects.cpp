@@ -108,6 +108,7 @@ FVM_Result create_context(FVM_Object &plane, bool constrained)
     }
     FVM_ObjectRootScope root(context, value.object);
     value.object->indexed[ContextPlane] = object(&plane);
+    value.object->indexed[ContextProfile] = number(constrained ? RequestConstrained : RequestBaseline);
     value.object->indexed[ContextProgram] = object(0);
     for (unsigned int slot = 0; slot < FVM_GRAPHICS_AGAL_ATTRIBUTES; ++slot)
     {
@@ -283,37 +284,6 @@ void context3d_dispose(FVM_Object &handle)
 }
 
 
-/* EN/RU: See stage3d_private.hpp. / См. stage3d_private.hpp. */
-FVM_Result stage3d_request(FVM_Object &plane, bool constrained)
-{
-    if (!stage3d_live(plane))
-    {
-        return raise_error(plane.owner, NativeIllegalOperationError, "Stage3D plane is retired", 2014);
-    }
-    PlaneRequests &queue = requests(plane);
-    if (queue.count >= PlanePendingLimit)
-    {
-        return raise_error(plane.owner, NativeRangeError, "Too many pending Stage3D requests", 0);
-    }
-    const FVM_Result result = fvm_stage_request_update(plane.owner);
-    if (result == FVM_OK)
-    {
-        queue.profiles[(queue.head + queue.count) % PlanePendingLimit] = constrained;
-        ++queue.count;
-    }
-    return result;
-}
-
-
-/* EN/RU: Contract/Договор — stage3d_private.hpp. */
-void stage3d_clear_requests(FVM_Object &plane)
-{
-    PlaneRequests &queue = requests(plane);
-    queue.head = 0;
-    queue.count = 0;
-}
-
-
 /* EN: Borrow one live queued plane, without touching its pending count.
  * RU: Заимствовать живой ожидающий слой, не изменяя число запросов. */
 static FVM_Object *pending_plane(FVM_Object &stage, unsigned int index)
@@ -346,7 +316,8 @@ FVM_Result stage3d_render_event(FVM_Object &stage)
     /* EN: Consume one request before callbacks and rotate to the next slot.
      * RU: Поглотить один запрос до callback, затем перейти к следующему слою. */
     PlaneRequests &queue = requests(*plane);
-    const bool constrained = queue.profiles[queue.head];
+    const Stage3DRequestKind kind = queue.profiles[queue.head];
+    const bool constrained = kind == RequestConstrained;
     queue.head = (queue.head + 1U) % PlanePendingLimit;
     --queue.count;
     host.next = (index + 1U) % host.count;
@@ -364,13 +335,17 @@ FVM_Result stage3d_render_event(FVM_Object &stage)
     }
     FVM_Object *handle = load_object(plane, PlaneContext);
     Stage3DDeviceLease *lease = handle ? context3d_live_lease(*handle) : 0;
-    FVM_Result result = lease && lease->constrained == constrained ? FVM_OK : create_context(*plane, constrained);
+    const bool unavailable = kind == RequestHardwareMatch || kind == RequestExtended;
+    FVM_Result result = unavailable ? FVM_UNSUPPORTED :
+        (lease && lease->constrained == constrained ? FVM_OK : create_context(*plane, constrained));
     if (result == FVM_OK)
     {
         return service_event(*plane, NativeEvent, "context3DCreate");
     }
     FVM_Value reason;
-    result = fvm_value_string(&reason, "Unable to initialize the FlashVM software graphics context");
+    result = fvm_value_string(&reason, kind == RequestHardwareMatch ? "No matching hardware Stage3D profile" :
+        kind == RequestExtended ? "The extended Stage3D profile is unavailable" :
+        "Unable to initialize the FlashVM software graphics context");
     return result == FVM_OK ? service_event(*plane, NativeErrorEvent, "error", &reason) : result;
 }
 
@@ -477,7 +452,7 @@ FVM_Result stage3d_host_lose(FVM_Context *context, unsigned int index)
          * RU: Заменить запросы потерянного поколения одним пересозданием. */
         stage3d_clear_requests(*plane);
         PlaneRequests &queue = requests(*plane);
-        queue.profiles[0] = constrained;
+        queue.profiles[0] = constrained ? RequestConstrained : RequestBaseline;
         queue.count = 1;
     }
     return result;
