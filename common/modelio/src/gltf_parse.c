@@ -8,6 +8,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <math.h>
+#include "text_decimal.h"
 
 /* EN/RU: Bounded unsigned conversion for vendor integers / Ограниченный разбор
  * беззнаковых целых для библиотеки. s: token / токен; limit: bound / предел.
@@ -25,16 +26,15 @@ static unsigned long long parse_unsigned(const char *s, unsigned long long limit
     return value;
 }
 
-/* EN/RU: Metadata floats are not used in geometry / Числа метаданных не
- * используются в геометрии. s: numeric string / строка числа.
- */
+/* EN: Convert vendor metadata floats without depending on process locale.
+ * The scene preflight rejects invalid transform tokens before this callback;
+ * unrelated metadata floats remain outside the geometry contract.
+ * RU: Числа метаданных без зависимости от локали. Preflight сцены отклоняет
+ * неверные числа преобразований до callback; прочие поля вне договора геометрии. */
 static double metadata_float(const char *s)
 {
-    double value = strtod(s, NULL);
-    if (!isfinite(value) || value > FLT_MAX || value < -FLT_MAX) {
-        return 0;
-    }
-    return value;
+    float value;
+    return modelio_text_parse_float((const unsigned char *)s, strlen(s), &value) ? value : 0.0;
 }
 
 #define CGLTF_ATOI(s) ((int)parse_unsigned((s), INT_MAX))
@@ -230,11 +230,158 @@ static modelio_glb_status preflight(const char *json, const jsmntok_t *tokens, i
     return MODELIO_GLB_OK;
 }
 
+/* EN: Validate a raw scalar index array; no coercion of signs/booleans.
+ * RU: Проверить массив индексов, без преобразования знаков/boolean. */
+static int index_array(const char *json, const jsmntok_t *tok)
+{
+    int i;
+    if (tok->type != JSMN_ARRAY) {
+        return 0;
+    }
+    for (i = 1; i <= tok->size; ++i) {
+        if (!integer_token(json, tok + i, INT_MAX - 1u)) {
+            return 0;
+        }
+    }
+    return 1;
+}
+
+
+/* EN: Validate exact finite transform component arrays with the same decimal
+ * routine used by the vendor callback. JSON syntax was checked by GLB probe.
+ * RU: Проверить точные конечные компоненты тем же десятичным преобразованием,
+ * что и callback библиотеки; синтаксис JSON уже проверен GLB probe. */
+static int transform_array(const char *json, const jsmntok_t *tok, int count)
+{
+    int i;
+    float value;
+    if (tok->type != JSMN_ARRAY || tok->size != count) {
+        return 0;
+    }
+    for (i = 1; i <= count; ++i) {
+        const jsmntok_t *item = tok + i;
+        if (item->type != JSMN_PRIMITIVE ||
+            !modelio_text_parse_float((const unsigned char *)json + item->start,
+                (size_t)(item->end - item->start), &value)) {
+            return 0;
+        }
+    }
+    return 1;
+}
+
+
+/* EN: Walk only actual scene/node objects, not arbitrary extras/material
+ * keys. Reject escaped property names instead of silently missing a field
+ * in cgltf's raw-name dispatch; reject duplicate recognized fields.
+ * RU: Обойти объекты scene/node, не произвольные extras/material. Имена
+ * с escape отклонять вместо пропуска библиотекой; известные поля уникальны. */
+static modelio_glb_status scene_objects(const char *json, const jsmntok_t *tokens,
+    int array, int nodes)
+{
+    static const char *const node_keys[] = {
+        "children", "mesh", "skin", "camera", "translation", "rotation", "scale", "matrix", "weights"
+    };
+    int object, k;
+    if (tokens[array].type != JSMN_ARRAY) {
+        return MODELIO_GLB_MALFORMED;
+    }
+    object = array + 1;
+    for (k = 0; k < tokens[array].size; ++k) {
+        unsigned seen = 0;
+        int j, key = object + 1;
+        if (tokens[object].type != JSMN_OBJECT) {
+            return MODELIO_GLB_MALFORMED;
+        }
+        for (j = 0; j < tokens[object].size; ++j) {
+            const jsmntok_t *name = tokens + key;
+            const jsmntok_t *value = name + 1;
+            unsigned type = 0;
+            if (memchr(json + name->start, '\\', (size_t)(name->end - name->start))) {
+                return MODELIO_GLB_UNSUPPORTED;
+            }
+            if (nodes) {
+                for (type = 0; type < sizeof(node_keys)/sizeof(node_keys[0]); ++type) {
+                    if (key_is(json,name,node_keys[type])) {
+                        break;
+                    }
+                }
+            } else {
+                type = key_is(json,name,"nodes") ? 0u : 9u;
+            }
+            if (type < 9u) {
+                if (seen & (1u << type)) {
+                    return MODELIO_GLB_MALFORMED;
+                }
+                seen |= 1u << type;
+                if ((type == 0u && !index_array(json,value)) ||
+                    (type >= 1u && type <= 3u && !integer_token(json,value,INT_MAX-1u)) ||
+                    (type >= 4u && type <= 7u &&
+                        !transform_array(json,value,type == 7u ? 16 : type == 5u ? 4 : 3))) {
+                    return MODELIO_GLB_MALFORMED;
+                }
+            }
+            key = cgltf_skip_json(tokens,key+1);
+            if (key < 0) {
+                return MODELIO_GLB_MALFORMED;
+            }
+        }
+        if (nodes && (seen & (1u << 7)) && (seen & ((1u << 4)|(1u << 5)|(1u << 6)))) {
+            return MODELIO_GLB_MALFORMED;
+        }
+        object = key;
+    }
+    return MODELIO_GLB_OK;
+}
+
+
+/* EN: Strict scene selector and node/scene array preflight before cgltf.
+ * RU: Строгая проверка индекса сцены и массивов узлов/сцен до cgltf. */
+static modelio_glb_status scene_preflight(const char *json, const jsmntok_t *tokens)
+{
+    static const char *const keys[] = {"nodes","scenes","scene","meshes","asset","animations","skins","cameras"};
+    unsigned seen = 0;
+    int j, key = 1;
+    for (j = 0; j < tokens[0].size; ++j) {
+        const jsmntok_t *name = tokens + key;
+        unsigned type;
+        if (memchr(json + name->start,'\\',(size_t)(name->end-name->start))) {
+            return MODELIO_GLB_UNSUPPORTED;
+        }
+        for (type = 0; type < sizeof(keys)/sizeof(keys[0]); ++type) {
+            if (key_is(json,name,keys[type])) {
+                break;
+            }
+        }
+        if (type < sizeof(keys)/sizeof(keys[0])) {
+            modelio_glb_status result;
+            if (seen & (1u << type)) {
+                return MODELIO_GLB_MALFORMED;
+            }
+            seen |= 1u << type;
+            if (type < 2u) {
+                result = scene_objects(json,tokens,key+1,type == 0u);
+                if (result != MODELIO_GLB_OK) {
+                    return result;
+                }
+            } else if (type == 2u && !integer_token(json,name+1,INT_MAX-1u)) {
+                return MODELIO_GLB_MALFORMED;
+            }
+        }
+        key = cgltf_skip_json(tokens,key+1);
+        if (key < 0) {
+            return MODELIO_GLB_MALFORMED;
+        }
+    }
+    return MODELIO_GLB_OK;
+}
+
+
 /* EN/RU: Parse checked JSON with tracked allocations / Разобрать проверенный
  * JSON с учтёнными выделениями. budget: state / бюджет; json,size: input / вход;
+ * scene_checks: strict scene preflight / строгая проверка сцены;
  * out: metadata only on success / метаданные только при успехе. */
 modelio_glb_status modelio_gltf_parse(GltfBudget *budget, const char *json,
-    size_t size, cgltf_data **out)
+    size_t size, int scene_checks, cgltf_data **out)
 {
     cgltf_options options;
     cgltf_result result;
@@ -259,6 +406,9 @@ modelio_glb_status modelio_gltf_parse(GltfBudget *budget, const char *json,
     jsmn_init(&parser);
     parsed = jsmn_parse(&parser, json, size, tokens, (size_t)count);
     status = parsed == count ? preflight(json, tokens, count) : MODELIO_GLB_MALFORMED;
+    if (status == MODELIO_GLB_OK && scene_checks) {
+        status = scene_preflight(json,tokens);
+    }
     budget_free(budget, tokens);
     if (status != MODELIO_GLB_OK) {
         return status;

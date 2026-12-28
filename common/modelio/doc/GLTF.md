@@ -16,6 +16,10 @@ The C99 bridge compiles the vendored reader with prefixed symbols and no bgfx, C
 
 [Native regression](../tests/gltf_test.c) · [Limits](../../../docs/LIMITS.md).
 
+## Static scene metadata (0.2753)
+
+[Scene extraction](modelio_gltf_decode_scene.md) selects an explicit/default scene and returns reachable nodes in breadth-first order, original mesh/camera references, parent output indices and local/world affine matrices. Budget covers parser, two size_t arrays over all document nodes and exact reachable output. JSON-only GLB, TRS and explicit matrices, negative/zero scale admitted. Not full scene assembly or material/animation evaluation; no guest admission. [Example](../examples/gltf_scene/README.md) · [Regression](../tests/gltf_scene_test.c) · [Release](modelio_gltf_scene_free.md).
+
 ## Export
 
 The [single-mesh writer](modelio_gltf_encode_mesh.md) creates one scene, identity node, packed accessors, POSITION min/max and smallest legal index width. It writes BIN directly into the final allocation; rejects material references. Caller supplies unit normals if present. BIN cap INT_MAX−1 bytes matches the reader, max_bytes bounds the full GLB length. This is not an arbitrary scene writer or cgltf_write. [Export tutorial](../examples/gltf_mesh_export/README.md) · [Separate cgltf validation path](../tests/gltf_validate_test.c).

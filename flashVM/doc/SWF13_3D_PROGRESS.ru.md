@@ -4,6 +4,10 @@
 
 [English](SWF13_3D_PROGRESS.md) · [Роадмап R01–R55](SWF13_3D_ROADMAP.ru.md)
 
+## 0.2753 — ModelIO · Статические иерархии GLB
+
+[API](../../common/modelio/doc/modelio_gltf_decode_scene.ru.md) · [Тест](../../common/modelio/tests/gltf_scene_test.c) · [Пример](../../common/modelio/examples/gltf_scene/README.ru.md). Явный/default выбор сцены, нерекурсивный обход в ширину до 2048 проверенных уровней, ссылки на меши/камеры, TRS/affine local и world, проверка переполнения, точный бюджет и откат, независимость от локали. 16 тестов и 8 примеров strict C99, пять ASan/UBSan (LSan отключён), публичный заголовок C90/C++98. Полная сборка сцены, материалы, текстуры, скелеты, анимация и guest остаются.
+
 ## 0.2752 — R14/R15 · Независимые диапазоны mip ATF
 
 [API](FVM_GRAPHICS_TEXTURE_UPLOAD_ATF_IMAGE_AT.ru.md) · [Тест](../tests/graphics_atf_image_fixture.inc). Нативное размещение отдельного декодированного диапазона в выбранном mip каждой грани, сохраняются начало/хвост, точная scratch-граница, откат при отказе чтения/записи, пробы MSAA сохраняются. 10 графических тестов C90 и SWF13 async в интерпретаторе/x64 JIT. Специфика sparse ATF и гостевой стриминг открыты.

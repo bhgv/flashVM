@@ -57,10 +57,11 @@ typedef struct GltfBudget {
 
 /* EN/RU: Parse checked JSON with allocation budget / Разбор проверенного JSON с бюджетом.
  * budget: shared call budget / общий бюджет; json,size: GLB JSON / JSON GLB;
+ * scene_checks: strict scene tokens / строгие токены сцены;
  * out: owned cgltf metadata / владеющие метаданные.
  */
 modelio_glb_status modelio_gltf_parse(GltfBudget *budget, const char *json,
-    size_t size, cgltf_data **out);
+    size_t size, int scene_checks, cgltf_data **out);
 
 /* EN/RU: Discard any remaining parser allocations / Удалить оставшиеся выделения парсера.
  * budget: same parser budget / тот же бюджет парсера.

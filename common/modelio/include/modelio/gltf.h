@@ -62,6 +62,51 @@ modelio_glb_status modelio_gltf_encode_mesh(const modelio_gltf_mesh *mesh,
 
 /* EN/RU: Free owned mesh or NULL / Освободить владеющую сетку или NULL. */
 void modelio_gltf_free(modelio_gltf_mesh *mesh);
+
+#define MODELIO_GLTF_NO_INDEX ((size_t)-1) /* Missing reference or default selector / Нет ссылки или выбор по умолчанию. */
+
+
+/* EN: Static node metadata, in breadth-first order, independent of input.
+ * RU: Метаданные статического узла в порядке обхода в ширину, без входа. */
+typedef struct modelio_gltf_scene_node {
+    size_t node_index; /* Original glTF node index / Исходный индекс узла. */
+    size_t parent; /* Index in output nodes, or NO_INDEX / Индекс в выходе или NO_INDEX. */
+    size_t mesh_index; /* Original mesh index, or NO_INDEX / Индекс меша или NO_INDEX. */
+    size_t primitive_count; /* Number of mesh primitive references / Число примитивов меша. */
+    size_t camera_index; /* Original camera index, or NO_INDEX / Индекс камеры или NO_INDEX. */
+    float local[16]; /* Column-major local matrix / Локальная матрица по столбцам. */
+    float world[16]; /* Column-major parent * local / Мировая матрица parent * local. */
+} modelio_gltf_scene_node;
+
+
+/* EN: Owned selected static scene metadata. No retained JSON or mesh bytes.
+ * RU: Владеющие метаданные выбранной статической сцены, без JSON/мешей. */
+typedef struct modelio_gltf_scene {
+    size_t scene_index; /* Resolved zero-based scene selector / Индекс выбранной сцены. */
+    size_t node_count; /* Number of reachable nodes / Число достижимых узлов. */
+    modelio_gltf_scene_node *nodes; /* Owned array, NULL if empty / Владеющий массив или NULL. */
+} modelio_gltf_scene;
+
+
+/* EN: Read a selected GLB scene, or its explicitly declared default when
+ * scene_index == NO_INDEX. Parent precedes child, root/child order preserved
+ * within breadth-first traversal. Local affine matrix or TRS, checked finite
+ * world matrices; references only (no mesh/material/camera data or animation).
+ * Trusted host data, no I/O. max_bytes bounds peak parser+walk+result bytes;
+ * result unchanged on failure, caller frees with modelio_gltf_scene_free.
+ * RU: Прочитать сцену GLB либо явно объявленную default при NO_INDEX.
+ * Родитель раньше потомка, порядок корней/детей сохранён в обходе в ширину.
+ * Локальная affine-матрица или TRS, конечные мировые матрицы; только ссылки,
+ * без мешей/материалов/данных камер/анимации. Доверенный вход, без I/O.
+ * max_bytes — пик parser+обход+результат. При отказе выход неизменен.
+ * Освободить через modelio_gltf_scene_free. */
+modelio_glb_status modelio_gltf_decode_scene(const void *data, size_t size,
+    size_t scene_index, size_t max_bytes, modelio_gltf_scene **out);
+
+
+/* EN: Release owned static scene or NULL. RU: Освободить сцену или NULL. */
+void modelio_gltf_scene_free(modelio_gltf_scene *scene);
+
 #ifdef __cplusplus
 }
 #endif

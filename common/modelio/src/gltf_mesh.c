@@ -312,7 +312,7 @@ modelio_glb_status modelio_gltf_decode_primitive(const void *data, size_t size,
     memset(&budget, 0, sizeof(budget));
     budget.limit = max_bytes;
     status = modelio_gltf_parse(&budget, (const char *)bytes + info.json_offset,
-        info.json_size, &doc);
+        info.json_size, 0, &doc);
     if (status == MODELIO_GLB_OK) {
         status = extract(doc, bytes + info.bin_offset, info.bin_size, mesh_index,
             primitive_index, budget.limit - budget.used, out);

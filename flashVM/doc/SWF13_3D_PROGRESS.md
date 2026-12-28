@@ -4,6 +4,10 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2753 — ModelIO · Static GLB hierarchies
+
+[Contract](../../common/modelio/doc/modelio_gltf_decode_scene.md) · [Test](../../common/modelio/tests/gltf_scene_test.c) · [Example](../../common/modelio/examples/gltf_scene/README.md). Explicit/default scene selection, iterative BFS tested to 2048 levels, mesh/camera references, TRS/affine local and world matrices, overflow checks, exact cap and rollback, locale independence. 16 strict C99 tests and eight examples, five ASan/UBSan (LSan disabled), public C90/C++98 header. Full scene assembly, materials, textures, skins, animation and guest bindings remain open.
+
 ## 0.2752 — R14/R15 · Independent ATF mip ranges
 
 [Contract](FVM_GRAPHICS_TEXTURE_UPLOAD_ATF_IMAGE_AT.md) · [Test](../tests/graphics_atf_image_fixture.inc). Native publication of independently decoded ranges at a selected mip of each face, preserved head/tail, exact scratch boundary, read/write rollback and MSAA sample preservation. Ten C90 graphics tests and SWF13 async interpreter/x64 JIT regression. Sparse ATF wire format and guest streaming remain open.
