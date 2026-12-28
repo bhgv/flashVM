@@ -4,6 +4,10 @@
 
 [English](SWF13_3D_PROGRESS.md) · [Роадмап R01–R55](SWF13_3D_ROADMAP.ru.md)
 
+## 0.2735 — ModelIO · Отложенный экспорт MTL
+
+[Договор](../../common/modelio/doc/modelio_mtl_encode.ru.md) · [Пример](../../common/modelio/examples/mtl_lookup/README.ru.md). Двухпроходная каноническая запись классического MTL, точный лимит байтов, сохранение имён/карт, дубликатов, present, d/Tr и bump. Независимый эталон текста, binary32 крайние значения, поддельные span/поля и откат. Семь нативных тестов C99 ModelIO и четыре примера, ASan/UBSan MTL (без LSan) прошли. Опции карт, VFS, glTF/GLB, гостевой API и просмотрщик открыты.
+
 ## 0.2734 — R14/R15 · Форматы AGAL и гостевая загрузка ATF
 
 [Договор](GRAPHICS_AGAL_TEXTURE.ru.md) · [Пример AS3](../examples/actionscript/swf13_stage3d_atf/README.ru.md). Неизменные RGBA/DXT1/DXT5-токены, проверка совпадения fs до вычисления, отказ обычного upload/RTT сжатой текстуры. Синхронная AS3 COMPRESSED загрузка старого DXT1 ATF для 2D/cube, абсолютное смещение, бюджет и сохранение position/endian. Девять нативных C90 графических регрессий, точные пиксели и откат, три ASan/UBSan (без LSan), синтаксис C++98 гостя и runner проверены; ASC/CMake отсутствуют. COMPRESSED_ALPHA, async, остальные ATF и GPU отдельно.

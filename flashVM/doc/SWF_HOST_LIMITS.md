@@ -380,6 +380,7 @@ Use a stable ID, series/commit or run, date, exact attempted operation, observed
 
 | L266 / R14, 0.2733 | Legacy ATF 3/5 requires raw DXT per encoded level; alternative lengths checked, payload not decoded. CPU RGBA8, no GPU compression, streaming, extended ATF or AS3. C90/ASan/UBSan checked (LSan disabled); CMake/ASC absent. | [Contract](GRAPHICS_ATF.md) |
 | L267 / R14–R15, 0.2734 | Native logical RGBA/DXT1/DXT5; guest synchronous COMPRESSED raw DXT1 only. No COMPRESSED_ALPHA, async/streaming, physical compressed GPU storage or other ATF. Nine C90 regressions, three ASan/UBSan (LSan disabled), C++98 syntax checked. ASC/CMake absent; SWF not executed. | [Contract](AVM2_TEXTURE_UPLOAD_COMPRESSED_TEXTURE_FROM_BYTE_ARRAY.md) |
+| L268 / ModelIO, 0.2735 | Canonical classic MTL export, exact caller cap. Map options, PBR, VFS and guest scene open. Seven C99 tests, four examples and ASan/UBSan (LSan disabled); CMake/native STEPcode not tested. | [Contract](../../common/modelio/doc/modelio_mtl_encode.md) |
 
 <!-- source-links:start -->
 ## Исходники / Source declarations

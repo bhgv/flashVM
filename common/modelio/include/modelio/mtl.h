@@ -83,6 +83,20 @@ typedef struct modelio_mtl_library {
 modelio_mtl_status modelio_mtl_decode(const void *data, size_t size,
     size_t max_library_bytes, modelio_mtl_library **out);
 
+/* EN: Serialize a stable library in canonical LF-terminated text, preserving
+ * declaration order, supplied property bits and opaque names/map paths.
+ * max_bytes bounds the exact output allocation; no NUL terminator.
+ * On failure both outputs remain unchanged; release successful *out with free.
+ * No filesystem or resource resolution; caller owns stable readable arrays.
+ * RU: Записать стабильную библиотеку каноническим текстом с LF, сохраняя
+ * порядок, заданные свойства, непрозрачные имена и пути. max_bytes ограничивает
+ * точное выделение вывода; без NUL. При отказе оба результата неизменны;
+ * освободить успешный *out через free. Без файлов и разрешения ресурсов.
+ * Вызывающий владеет стабильными доступными массивами.
+ */
+modelio_mtl_status modelio_mtl_encode(const modelio_mtl_library *library,
+    size_t max_bytes, void **out, size_t *out_size);
+
 /* EN: Resolve an exact byte name (e.g. OBJ usemtl) in a decoded library.
  * Duplicate declarations are ambiguous, not first/last wins. On failure
  * *out_index is unchanged. No allocation; linear in material count.

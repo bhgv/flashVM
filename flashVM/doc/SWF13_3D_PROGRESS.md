@@ -4,6 +4,10 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2735 — ModelIO · Deferred MTL export
+
+[Contract](../../common/modelio/doc/modelio_mtl_encode.md) · [Example](../../common/modelio/examples/mtl_lookup/README.md). Two-pass canonical classic MTL output, exact byte cap, retained names/maps, duplicates, present fields, normalized d/Tr and bump. Independent wire text, binary32 edges, forged spans/fields and rollback. Seven native C99 ModelIO tests and four examples, MTL ASan/UBSan (LSan disabled) passed. Map options, VFS, glTF/GLB, guest API and viewer remain open.
+
 ## 0.2734 — R14/R15 · AGAL encodings and guest ATF upload
 
 [Contract](GRAPHICS_AGAL_TEXTURE.md) · [AS3 example](../examples/actionscript/swf13_stage3d_atf/README.md). Immutable RGBA/DXT1/DXT5 tokens, matching fs preflight, reject ordinary upload/RTT for encoded texture. Synchronous AS3 COMPRESSED legacy DXT1 ATF for 2D/cube, absolute offset, budget, preserve position/endian. Nine native C90 graphics regressions, exact pixels and rollback, three ASan/UBSan runs (LSan disabled), C++98 guest/runner syntax passed; ASC/CMake unavailable. COMPRESSED_ALPHA, async, other ATF and GPU remain open.

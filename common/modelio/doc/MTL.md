@@ -34,11 +34,12 @@ path to a filesystem without host capability and path validation.
 ## API
 
 - [modelio_mtl_decode](modelio_mtl_decode.md) — count and validate, then fill exact-size allocations, bounded by the supplied retained byte cap.
+- [modelio_mtl_encode](modelio_mtl_encode.md) — canonical text with exact output cap and transactional results.
 - [modelio_mtl_find](modelio_mtl_find.md) — exact byte comparison against one decoded library; explicit missing/ambiguous results.
 - [modelio_mtl_free](modelio_mtl_free.md) — release all owned arrays.
 
-This is a read-only classic subset. MTL export, map options, cross-library
+[Canonical export](modelio_mtl_encode.md) retains order, explicitly supplied properties and exact paths; Tr becomes d, map_bump becomes bump. Map options, cross-library
 resolution, secure VFS/texture loading, PBR translation, actual rendering,
 guest admission and the AS3 viewer remain separate.
 
-[Implementation](../src/mtl_read.c) · [Independent test](../tests/mtl_test.c).
+[Reader](../src/mtl_read.c) · [Writer](../src/mtl_write.c) · [Writer test](../tests/mtl_write_test.c) · [Independent test](../tests/mtl_test.c).

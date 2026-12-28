@@ -27,7 +27,7 @@ Do not use the triangle-only STL boundary as the final model/scene/CAD ABI.
 | Format | Read | Write | Intended coverage |
 | --- | --- | --- | --- |
 | STL ASCII/binary | Implemented | Implemented | One triangle mesh; preserve input positions, winding and normals, but not a scene. |
-| OBJ/MTL | OBJ and bounded MTL subset implemented | OBJ implemented; MTL pending | [Indexed polygons](OBJ.md), relative indices, preserved group/material directives; [Planar triangulation](modelio_obj_triangulate.md) implemented; [Classic MTL properties and exact lookup](MTL.md) implemented; map options, texture resolution and export pending. |
+| OBJ/MTL | OBJ and bounded MTL subset implemented | OBJ and bounded MTL subset implemented | [Indexed polygons](OBJ.md), relative indices, preserved group/material directives and [planar triangulation](modelio_obj_triangulate.md); [MTL read, lookup and export](MTL.md). Map options and resource resolution remain open. |
 | glTF 2.0/GLB | Planned | Planned | Scene hierarchy and instances, meshes, PBR materials, textures, skins, animation; extensions explicitly supported or rejected. |
 | PLY | Bounded subset | Bounded subset | [ASCII and binary LE/BE](PLY.md), polygons/points, XYZ, normals, RGBA; arbitrary attributes and mesh conversion remain open. |
 | STEP/STP | Trusted-memory exchange | Trusted-memory exchange | Four pinned schemas; C probe, bounded output and native reference resolution. Units, assemblies, tessellation and guest isolation remain open. |

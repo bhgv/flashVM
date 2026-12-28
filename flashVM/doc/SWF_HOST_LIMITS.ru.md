@@ -380,6 +380,7 @@
 
 | L266 / R14, 0.2733 | Старый ATF 3/5 с обязательным raw DXT для каждого уровня; альтернативы проверяются по длине, но не декодируются. CPU RGBA8, без GPU-компрессии, стриминга, расширенного ATF и AS3. C90/ASan/UBSan проверены (LSan отключён); CMake/ASC отсутствуют. | [Договор](GRAPHICS_ATF.ru.md) |
 | L267 / R14–R15, 0.2734 | Логические форматы RGBA/DXT1/DXT5 нативно, AS3 только синхронный COMPRESSED raw DXT1. Без COMPRESSED_ALPHA, async/стриминга, аппаратного сжатого хранилища и остальных ATF. Девять C90 регрессий, три ASan/UBSan (без LSan), синтаксис C++98 проверены. ASC/CMake отсутствуют, SWF не выполнен. | [Договор](AVM2_TEXTURE_UPLOAD_COMPRESSED_TEXTURE_FROM_BYTE_ARRAY.ru.md) |
+| L268 / ModelIO, 0.2735 | Канонический экспорт классического MTL, точный лимит вызывающего. Опции карт, PBR, VFS и гостевая сцена открыты. Семь C99 тестов, четыре примера и ASan/UBSan (без LSan); CMake/STEPcode native не проверены. | [Договор](../../common/modelio/doc/modelio_mtl_encode.ru.md) |
 
 <!-- source-links:start -->
 ## Исходники / Source declarations
