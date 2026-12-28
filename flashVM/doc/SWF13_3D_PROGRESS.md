@@ -4,6 +4,10 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2745 — ModelIO · Vertex and polygon-corner PLY UV
+
+[Contract](../../common/modelio/doc/PLY.md) · [UV test](../../common/modelio/tests/ply_uv_test.c). Three vertex UV naming pairs, face texcoord list in both orders, independent seams, float32 canonical output, three encodings and transactional exact caps. Public vertex and mesh layout enlarged; rebuild clients. 13 strict C99 tests, seven examples, two ASan/UBSan (LSan disabled), C90/C++98 header. Arbitrary attributes/edges, textures/materials, mesh conversion and guest integration remain open.
+
 ## 0.2744 — R14/R15 · ETC2 RGB/EAC RGBA8 in ATF v3
 
 [Contract](GRAPHICS_ATF.md) · [Test](../tests/graphics_atf_etc2_fixture.inc). All five ETC2 color modes, 16 EAC modifier tables, alpha-first blocks, clipped mips and full-chain fallback after DXT/ETC1/PVRTC1. Native atomic upload, no ABI or scratch-cap change. Nine C90 tests, two ASan/UBSan (LSan disabled), six-asset example; independent Mesa llvmpipe comparison 524288 exact RGBA pixels. Versioned cubes, compressed GPU storage, async, JPEG XR/LZMA and guest version gates remain open.

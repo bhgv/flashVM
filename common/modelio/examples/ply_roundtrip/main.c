@@ -10,8 +10,9 @@ static const char triangle[] =
     "ply\nformat ascii 1.0\nelement vertex 3\n"
     "property float x\nproperty float y\nproperty float z\n"
     "property uchar red\nproperty uchar green\nproperty uchar blue\n"
-    "element face 1\nproperty list uchar int vertex_indices\nend_header\n"
-    "0 0 0 255 0 0\n1 0 0 0 255 0\n0 1 0 0 0 255\n3 0 1 2\n";
+    "property float s\nproperty float t\n"
+    "element face 1\nproperty list uchar int vertex_indices\nproperty list uchar float texcoord\nend_header\n"
+    "0 0 0 255 0 0 0 0\n1 0 0 0 255 0 1 0\n0 1 0 0 0 255 0 1\n3 0 1 2 6 0 0 2 0 0 2\n";
 
 
 /* EN: Transfer owned results and release them at all exits.
@@ -30,7 +31,12 @@ int main(void)
             (unsigned long)copy->vertex_count, (unsigned long)copy->face_count,
             (unsigned long)size, (unsigned)copy->vertices[0].rgba[0]);
         if (copy->vertex_count == 3 && copy->face_count == 1 &&
-            copy->indices[2] == 2 && copy->vertices[0].rgba[0] == 255) {
+            copy->indices[2] == 2 && copy->vertices[0].rgba[0] == 255 &&
+            (copy->attributes & (MODELIO_PLY_UV | MODELIO_PLY_CORNER_UV)) ==
+                (MODELIO_PLY_UV | MODELIO_PLY_CORNER_UV) &&
+            copy->vertices[1].uv[0] == 1 && copy->corner_uv[2] == 2) {
+            printf("PLY vertex U=%g corner U=%g\n", (double)copy->vertices[1].uv[0],
+                   (double)copy->corner_uv[2]);
             result = 0;
         }
     }

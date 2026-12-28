@@ -29,7 +29,7 @@ Do not use the triangle-only STL boundary as the final model/scene/CAD ABI.
 | STL ASCII/binary | Implemented | Implemented | One triangle mesh; preserve input positions, winding and normals, but not a scene. |
 | OBJ/MTL | OBJ and bounded MTL subset implemented | OBJ and bounded MTL subset implemented | [Indexed polygons](OBJ.md), relative indices, preserved group/material directives and [planar triangulation](modelio_obj_triangulate.md); [MTL read, lookup and export](MTL.md). Typed common map options implemented. Historical extensions and resource resolution remain open. |
 | glTF 2.0/GLB | [Container](GLB.md), [one embedded triangle primitive](GLTF.md) | [Container](GLB.md), [single indexed mesh](modelio_gltf_encode_mesh.md) | Scene semantics planned: scene hierarchy and instances, meshes, PBR materials, textures, skins, animation; extensions explicitly supported or rejected. |
-| PLY | Bounded subset | Bounded subset | [ASCII and binary LE/BE](PLY.md), polygons/points, XYZ, normals, RGBA; arbitrary attributes and mesh conversion remain open. |
+| PLY | Bounded subset | Bounded subset | [ASCII and binary LE/BE](PLY.md), polygons/points, XYZ, normals, RGBA, vertex/corner UV; arbitrary attributes and mesh conversion remain open. |
 | STEP/STP | Trusted-memory exchange | Trusted-memory exchange | Four pinned schemas; C probe, bounded output and native reference resolution. Units, assemblies, tessellation and guest isolation remain open. |
 | 3MF | Later | Later | Print-oriented mesh and build/material metadata, with bounded package expansion. |
 | COLLADA/DAE | Later | Later | Scene/animation interchange; XML budgets and relative resources. |

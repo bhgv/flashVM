@@ -29,11 +29,14 @@ typedef enum modelio_ply_encoding {
 #define MODELIO_PLY_NORMALS 1u /* Complete nx/ny/nz / Полная нормаль. */
 #define MODELIO_PLY_RGB 2u     /* Complete red/green/blue / Полный RGB. */
 #define MODELIO_PLY_ALPHA 4u   /* Explicit alpha alongside RGB / Явная alpha с RGB. */
+#define MODELIO_PLY_UV 8u      /* Complete vertex UV / Полные UV вершин. */
+#define MODELIO_PLY_CORNER_UV 16u /* UV pair per face corner / Пара UV на угол грани. */
 
 typedef struct modelio_ply_vertex {
     float position[3];    /* XYZ, finite binary32 storage / Конечные XYZ float. */
     float normal[3];      /* Unnormalized; zero if absent / Без нормализации, ноль при отсутствии. */
     unsigned char rgba[4]; /* Straight RGBA8, white if absent / Прямой RGBA8, белый при отсутствии. */
+    float uv[2]; /* Finite UV, zero if absent / Конечные UV, ноль при отсутствии. */
 } modelio_ply_vertex;
 
 typedef struct modelio_ply_face {
@@ -49,6 +52,7 @@ typedef struct modelio_ply_mesh {
     size_t *indices;              /* Packed zero-based indices / Плотные индексы с нуля. */
     size_t index_count;           /* Total polygon corners / Общее число углов. */
     unsigned attributes;         /* MODELIO_PLY_* flags / Флаги атрибутов. */
+    float *corner_uv; /* Owned 2*index_count UV scalars or NULL / Собственные 2*index_count UV или NULL. */
 } modelio_ply_mesh;
 
 
@@ -67,12 +71,13 @@ modelio_ply_status modelio_ply_decode(const void *data, size_t size,
 
 
 /* EN: Encode stable borrowed mesh arrays into canonical PLY 1.0, using
- * float32 geometry, optional normals/RGBA, uint32 face list counts and indices.
+ * float32 geometry, optional normals/RGBA/vertex UV and independent corner
+ * UV, uint32 face list counts and indices.
  * max_bytes bounds exact output allocation; no terminal NUL. No I/O.
  * On failure both outputs unchanged. Caller releases bytes with
  * modelio_ply_free_bytes. Binary export requires IEEE binary32 host floats.
  * RU: Записать стабильные заимствованные массивы в канонический PLY 1.0:
- * геометрия float32, необязательные нормали/RGBA, размеры списков и индексы
+ * геометрия float32, необязательные нормали/RGBA/UV вершин и углов, размеры списков и индексы
  * uint32. max_bytes ограничивает точное выделение без NUL. Без I/O.
  * При ошибке оба результата неизменны. Освободить modelio_ply_free_bytes.
  * Binary требует float IEEE binary32 на хосте. */

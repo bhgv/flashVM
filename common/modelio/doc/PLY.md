@@ -12,7 +12,9 @@ or an external loader. See the [original PLY format description](https://gamma-w
 | First element vertex (count may be zero) | XYZ, float or double input; finite float storage |
 | Optional nx, ny, nz | Complete float/double group, no normalization |
 | Optional red, green, blue; optional alpha with RGB | Complete uchar RGB, straight alpha; white and alpha 255 by default |
+| Optional vertex UV | Complete float/double pair u/v, s/t or texture_u/texture_v; one naming convention |
 | Optional second element face (positive count) | One list named vertex_indices or vertex_index; integer count and indices; at least three indices per polygon |
+| Optional face texcoord | One list of 2 real scalars per corner, in the same order as the indices; either property order |
 | Header | LF or CRLF; comment and obj_info; arbitrary admitted vertex-property order |
 
 Integer types char/uchar/short/ushort/int/uint and their explicit 8/16/32-bit
@@ -22,10 +24,38 @@ attribute groups, invalid indices, nonfinite geometry, truncation and extra
 body bytes (apart from ASCII whitespace) reject rather than silently lose data.
 Float64 import is rounded to host float; source comments, order and spelling
 are not retained. The canonical writer outputs float geometry, optional
-normals and RGBA, uint32 list counts and zero-based indices, and omits the
+normals, RGBA and UV, uint32 list counts and zero-based indices, and omits the
 face element for point clouds. Faces stay polygons; no triangulation or
 mesh repair. The retained byte cap includes struct and all arrays; output
 has its own independent cap. Both paths count/validate before allocation.
+
+## Texture coordinates and ABI (0.2745)
+
+PLY allows application-defined properties. This profile admits the
+[common vertex UV naming conventions and face UV convention](https://github.com/mikedh/trimesh/blob/main/trimesh/exchange/ply.py).
+The vertex `uv[2]` field is present when MODELIO_PLY_UV is set, zero otherwise.
+Float/double values must be finite and representable as float; negative
+or greater-than-one values are not clamped, flipped, or normalized.
+One complete naming pair is required; duplicate semantic lanes and mixed
+pairs reject. The canonical writer emits `s` and `t`.
+
+MODELIO_PLY_CORNER_UV indicates an independent owned `corner_uv` array
+of exactly 2*index_count floats. For face f and zero-based corner j,
+use `corner_uv[2*(f.first_index+j)]` and the next scalar.
+The optional texcoord list uses an integer scalar count (exactly twice
+polygon size, at most UINT32_MAX) and float/double items, not indices.
+A zero-face texcoord element is excluded. Read either order; write canonical
+`property list uint float texcoord` after indices. Both UV domains can
+coexist; do not merge vertices across seams or silently choose one.
+Indices and UV count are validated together before publication. Retained
+cap includes two floats per corner only if enabled; vertex stride and
+mesh struct always grow. **Rebuild clients and library together**:
+the public modelio_ply_vertex and modelio_ply_mesh sizes changed.
+No texture image loading, filename preservation or material binding.
+
+[UV verification](../tests/ply_uv_test.c): all three encodings, independent
+binary LE/BE, reversed face property order, duplicate/incomplete schemas,
+seams, f64 rounding, signed zero, nonfinite values, exact caps and rollback.
 
 ## API
 
@@ -37,5 +67,5 @@ has its own independent cap. Both paths count/validate before allocation.
 [Header parsing](../src/ply_header.c) · [Scalar decoding](../src/ply_scalar.c) ·
 [Mesh decoding](../src/ply_read.c) · [Writer](../src/ply_write.c) · [Tests](../tests/ply_test.c).
 
-Arbitrary vertex/face attributes, edges, UVs, textures, materials, scene
+Arbitrary vertex/face attributes, edges, textures, materials, scene
 conversion, CAD, guest bindings and rendering are not implemented here.

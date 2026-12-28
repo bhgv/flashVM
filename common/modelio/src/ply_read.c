@@ -26,6 +26,10 @@ static int vertex(PlyCursor *cursor, const PlySchema *schema, modelio_ply_vertex
             if (!modelio_ply_real(cursor, field->scalar, &out->normal[field->property - PLY_NX])) {
                 return 0;
             }
+        } else if (field->property >= PLY_U) {
+            if (!modelio_ply_real(cursor, field->scalar, &out->uv[field->property - PLY_U])) {
+                return 0;
+            }
         } else {
             size_t value;
             if (!modelio_ply_integer(cursor, field->scalar, &value)) {
@@ -35,6 +39,59 @@ static int vertex(PlyCursor *cursor, const PlySchema *schema, modelio_ply_vertex
         }
     }
     return 1;
+}
+
+
+/* EN: Read one bounded list of indices, optionally into caller-owned staging.
+ * RU: Прочитать ограниченный список индексов, при наличии — во временный массив. */
+static modelio_ply_status polygon_indices(PlyCursor *cursor, const PlySchema *schema,
+    size_t max, size_t *dest, size_t *out_count)
+{
+    size_t count, j;
+    if (!modelio_ply_integer(cursor, schema->face_count_type, &count) || count < 3u) {
+        return MODELIO_PLY_MALFORMED;
+    }
+    if (count > max) {
+        return MODELIO_PLY_LIMIT;
+    }
+    for (j = 0; j < count; ++j) {
+        size_t value;
+        if (!modelio_ply_integer(cursor, schema->face_index_type, &value) || value >= schema->vertices) {
+            return MODELIO_PLY_MALFORMED;
+        }
+        if (dest) {
+            dest[j] = value;
+        }
+    }
+    *out_count = count;
+    return MODELIO_PLY_OK;
+}
+
+
+/* EN: Read UV pairs; the wire count is scalar count, not corner count.
+ * RU: Прочитать пары UV; размер списка в скалярах, а не в углах. */
+static modelio_ply_status polygon_uv(PlyCursor *cursor, const PlySchema *schema,
+    size_t max, float *dest, size_t *out_count)
+{
+    size_t size, j;
+    if (!modelio_ply_integer(cursor, schema->face_uv_count_type, &size) ||
+        size < 6u || size % 2u) {
+        return MODELIO_PLY_MALFORMED;
+    }
+    if (size / 2u > max) {
+        return MODELIO_PLY_LIMIT;
+    }
+    for (j = 0; j < size; ++j) {
+        float value;
+        if (!modelio_ply_real(cursor, schema->face_uv_scalar, &value)) {
+            return MODELIO_PLY_MALFORMED;
+        }
+        if (dest) {
+            dest[j] = value;
+        }
+    }
+    *out_count = size / 2u;
+    return MODELIO_PLY_OK;
 }
 
 
@@ -57,26 +114,33 @@ static modelio_ply_status body(PlyCursor *cursor, const PlySchema *schema,
         }
     }
     for (i = 0; i < schema->faces; ++i) {
-        size_t count;
-        size_t j;
-        if (!modelio_ply_integer(cursor, schema->face_count_type, &count) || count < 3u) {
-            return MODELIO_PLY_MALFORMED;
+        size_t count = 0, uv_count = 0;
+        size_t *index = target ? target->indices + total : NULL;
+        float *uv = target && target->corner_uv ? target->corner_uv + 2u * total : NULL;
+        modelio_ply_status status;
+        const int has_uv = (schema->attributes & MODELIO_PLY_CORNER_UV) != 0;
+        if (has_uv && schema->face_uv_first) {
+            status = polygon_uv(cursor, schema, max_indices - total, uv, &uv_count);
+            if (status != MODELIO_PLY_OK) {
+                return status;
+            }
         }
-        if (count > max_indices - total) {
-            return MODELIO_PLY_LIMIT;
+        status = polygon_indices(cursor, schema, max_indices - total, index, &count);
+        if (status != MODELIO_PLY_OK) {
+            return status;
+        }
+        if (has_uv && !schema->face_uv_first) {
+            status = polygon_uv(cursor, schema, max_indices - total, uv, &uv_count);
+            if (status != MODELIO_PLY_OK) {
+                return status;
+            }
+        }
+        if (has_uv && uv_count != count) {
+            return MODELIO_PLY_MALFORMED;
         }
         if (target) {
             target->faces[i].first_index = total;
             target->faces[i].index_count = count;
-        }
-        for (j = 0; j < count; ++j) {
-            size_t value;
-            if (!modelio_ply_integer(cursor, schema->face_index_type, &value) || value >= schema->vertices) {
-                return MODELIO_PLY_MALFORMED;
-            }
-            if (target) {
-                target->indices[total + j] = value;
-            }
         }
         total += count;
     }
@@ -107,6 +171,7 @@ void modelio_ply_free(modelio_ply_mesh *mesh)
         free(mesh->vertices);
         free(mesh->faces);
         free(mesh->indices);
+        free(mesh->corner_uv);
         free(mesh);
     }
 }
@@ -123,6 +188,7 @@ modelio_ply_status modelio_ply_decode(const void *data, size_t size,
     size_t remaining;
     size_t indices;
     size_t actual;
+    size_t bytes_per_corner;
     if (!data || !out) {
         return MODELIO_PLY_ARGUMENT;
     }
@@ -142,7 +208,11 @@ modelio_ply_status modelio_ply_decode(const void *data, size_t size,
     cursor.size = size;
     cursor.pos = schema.body;
     cursor.format = schema.format;
-    status = body(&cursor, &schema, remaining / sizeof(*mesh->indices), NULL, &indices);
+    bytes_per_corner = sizeof(*mesh->indices);
+    if (schema.attributes & MODELIO_PLY_CORNER_UV) {
+        bytes_per_corner += 2u * sizeof(float);
+    }
+    status = body(&cursor, &schema, remaining / bytes_per_corner, NULL, &indices);
     if (status != MODELIO_PLY_OK) {
         return status;
     }
@@ -162,9 +232,13 @@ modelio_ply_status modelio_ply_decode(const void *data, size_t size,
     }
     if (indices) {
         mesh->indices = malloc(indices * sizeof(*mesh->indices));
+        if (schema.attributes & MODELIO_PLY_CORNER_UV) {
+            mesh->corner_uv = malloc(indices * 2u * sizeof(float));
+        }
     }
     if ((schema.vertices && !mesh->vertices) || (schema.faces && !mesh->faces) ||
-        (indices && !mesh->indices)) {
+        (indices && !mesh->indices) ||
+        ((schema.attributes & MODELIO_PLY_CORNER_UV) && !mesh->corner_uv)) {
         modelio_ply_free(mesh);
         return MODELIO_PLY_MEMORY;
     }

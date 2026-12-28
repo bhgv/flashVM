@@ -100,8 +100,16 @@ static int header(PlyWriter *w, const modelio_ply_mesh *m)
     if ((m->attributes & MODELIO_PLY_ALPHA) && !literal(w, "property uchar alpha\n")) {
         return 0;
     }
+    if ((m->attributes & MODELIO_PLY_UV) &&
+        !literal(w, "property float s\nproperty float t\n")) {
+        return 0;
+    }
     if (m->face_count && (!literal(w, "element face ") || !number(w, m->face_count) ||
         !literal(w, "\nproperty list uint uint vertex_indices\n"))) {
+        return 0;
+    }
+    if ((m->attributes & MODELIO_PLY_CORNER_UV) &&
+        !literal(w, "property list uint float texcoord\n")) {
         return 0;
     }
     return literal(w, "end_header\n");
@@ -170,6 +178,14 @@ static modelio_ply_status vertices(PlyWriter *w, const modelio_ply_mesh *m)
                 }
             }
         }
+        if (m->attributes & MODELIO_PLY_UV) {
+            for (lane = 0; lane < 2u; ++lane) {
+                status = real(w, v->uv[lane], 1);
+                if (status != MODELIO_PLY_OK) {
+                    return status;
+                }
+            }
+        }
         if (w->encoding == MODELIO_PLY_ASCII && !literal(w, "\n")) {
             return MODELIO_PLY_LIMIT;
         }
@@ -190,7 +206,8 @@ static modelio_ply_status faces(PlyWriter *w, const modelio_ply_mesh *m)
         const modelio_ply_face *f = &m->faces[i];
         size_t j;
         if (f->first_index != first || f->index_count < 3u || f->index_count > m->index_count - first ||
-            f->index_count > UINT32_MAX) {
+            f->index_count > UINT32_MAX ||
+            ((m->attributes & MODELIO_PLY_CORNER_UV) && f->index_count > UINT32_MAX / 2u)) {
             return MODELIO_PLY_MALFORMED;
         }
         if (w->encoding == MODELIO_PLY_ASCII ? !number(w, f->index_count) : !word(w, (uint32_t)f->index_count)) {
@@ -207,6 +224,20 @@ static modelio_ply_status faces(PlyWriter *w, const modelio_ply_mesh *m)
                 }
             } else if (!word(w, (uint32_t)index)) {
                 return MODELIO_PLY_LIMIT;
+            }
+        }
+        if (m->attributes & MODELIO_PLY_CORNER_UV) {
+            size_t scalars;
+            scalars = 2u * f->index_count;
+            if (w->encoding == MODELIO_PLY_ASCII ?
+                (!literal(w, " ") || !number(w, scalars)) : !word(w, (uint32_t)scalars)) {
+                return MODELIO_PLY_LIMIT;
+            }
+            for (j = 0; j < scalars; ++j) {
+                modelio_ply_status status = real(w, m->corner_uv[2u * first + j], 1);
+                if (status != MODELIO_PLY_OK) {
+                    return status;
+                }
             }
         }
         first += f->index_count;
@@ -245,14 +276,18 @@ modelio_ply_status modelio_ply_encode(const modelio_ply_mesh *mesh,
     PlyWriter writer;
     modelio_ply_status status;
     size_t expected;
-    unsigned allowed = MODELIO_PLY_NORMALS | MODELIO_PLY_RGB | MODELIO_PLY_ALPHA;
+    unsigned allowed = MODELIO_PLY_NORMALS | MODELIO_PLY_RGB | MODELIO_PLY_ALPHA |
+        MODELIO_PLY_UV | MODELIO_PLY_CORNER_UV;
     if (!mesh || !out || !out_size || (mesh->vertex_count && !mesh->vertices) ||
         (mesh->face_count && !mesh->faces) || (mesh->index_count && !mesh->indices) ||
         (encoding != MODELIO_PLY_ASCII && encoding != MODELIO_PLY_BINARY_LE && encoding != MODELIO_PLY_BINARY_BE)) {
         return MODELIO_PLY_ARGUMENT;
     }
     if ((mesh->attributes & ~allowed) || ((mesh->attributes & MODELIO_PLY_ALPHA) &&
-        !(mesh->attributes & MODELIO_PLY_RGB))) {
+        !(mesh->attributes & MODELIO_PLY_RGB)) ||
+        ((mesh->attributes & MODELIO_PLY_CORNER_UV) &&
+        (!mesh->face_count || !mesh->index_count || !mesh->corner_uv ||
+        mesh->index_count > SIZE_MAX / (2u * sizeof(float))))) {
         return MODELIO_PLY_MALFORMED;
     }
     if (encoding != MODELIO_PLY_ASCII && !binary32_supported()) {

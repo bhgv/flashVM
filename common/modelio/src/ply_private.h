@@ -36,6 +36,8 @@ typedef enum PlyProperty {
     PLY_G, /* Green / Зелёный. */
     PLY_B, /* Blue / Синий. */
     PLY_A, /* Alpha / Альфа. */
+    PLY_U, /* Vertex texture U / Текстурная U вершины. */
+    PLY_V, /* Vertex texture V / Текстурная V вершины. */
     PLY_PROPERTY_COUNT /* Fixed schema bound / Предел схемы. */
 } PlyProperty;
 
@@ -60,6 +62,10 @@ typedef struct PlySchema {
     PlyField fields[PLY_PROPERTY_COUNT]; /* Wire order fields / Порядок полей. */
     PlyScalar face_count_type; /* List count integer type / Тип размера списка. */
     PlyScalar face_index_type; /* List element type / Тип индекса. */
+    unsigned uv_style; /* Matching UV alias pair, zero absent / Пара имён UV, ноль при отсутствии. */
+    PlyScalar face_uv_count_type; /* UV list count / Размер списка UV. */
+    PlyScalar face_uv_scalar; /* UV list item / Элемент списка UV. */
+    int face_uv_first; /* UV list precedes indices / UV перед индексами. */
 } PlySchema;
 
 typedef struct PlyCursor {

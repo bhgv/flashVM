@@ -99,68 +99,111 @@ static PlyScalar scalar(PlySpan span)
 }
 
 
+/* EN: Map common UV naming pairs to one semantic pair; never mix styles.
+ * RU: Сопоставить распространённые пары имён UV; не смешивать стили. */
+static unsigned uv_property(PlySpan name, unsigned *style)
+{
+    static const char *const pairs[3][2] = {
+        {"u", "v"}, {"s", "t"}, {"texture_u", "texture_v"}
+    };
+    unsigned i;
+    for (i = 0; i < 3u; ++i) {
+        if (equals(name, pairs[i][0]) || equals(name, pairs[i][1])) {
+            *style = i + 1u;
+            return equals(name, pairs[i][0]) ? PLY_U : PLY_V;
+        }
+    }
+    return PLY_PROPERTY_COUNT;
+}
+
+
 /* EN: Add a known vertex property exactly once, in header order.
  * RU: Добавить известное свойство вершины ровно один раз, в порядке заголовка. */
 static modelio_ply_status vertex_property(PlySchema *schema, PlySpan line)
 {
-    static const char *const names[PLY_PROPERTY_COUNT] = {
+    static const char *const names[PLY_U] = {
         "x", "y", "z", "nx", "ny", "nz", "red", "green", "blue", "alpha"
     }; /* Admitted semantic lanes / Допустимые компоненты. */
     const PlyScalar type = scalar(token(&line));
     const PlySpan name = token(&line);
-    unsigned i;
+    unsigned i, mask, style = 0;
     if (type == PLY_SCALAR_INVALID) {
         return MODELIO_PLY_UNSUPPORTED;
     }
     if (!name.size || token(&line).size) {
         return MODELIO_PLY_MALFORMED;
     }
-    for (i = 0; i < PLY_PROPERTY_COUNT; ++i) {
+    for (i = 0; i < PLY_U; ++i) {
         if (equals(name, names[i])) {
-            const unsigned mask = 1u << i;
-            if (schema->mask & mask) {
-                return MODELIO_PLY_MALFORMED;
-            }
-            if ((i <= PLY_NZ && type != PLY_F32 && type != PLY_F64) ||
-                (i >= PLY_R && type != PLY_U8)) {
-                return MODELIO_PLY_UNSUPPORTED;
-            }
-            schema->fields[schema->field_count].property = (PlyProperty)i;
-            schema->fields[schema->field_count].scalar = type;
-            ++schema->field_count;
-            schema->mask |= mask;
-            return MODELIO_PLY_OK;
+            break;
         }
     }
-    return MODELIO_PLY_UNSUPPORTED;
+    if (i == PLY_U) {
+        i = uv_property(name, &style);
+    }
+    if (i == PLY_PROPERTY_COUNT) {
+        return MODELIO_PLY_UNSUPPORTED;
+    }
+    mask = 1u << i;
+    if (schema->mask & mask) {
+        return MODELIO_PLY_MALFORMED;
+    }
+    if ((i >= PLY_R && i <= PLY_A) ? type != PLY_U8 :
+        (type != PLY_F32 && type != PLY_F64)) {
+        return MODELIO_PLY_UNSUPPORTED;
+    }
+    if (style) {
+        if (schema->uv_style && schema->uv_style != style) {
+            return MODELIO_PLY_UNSUPPORTED;
+        }
+        schema->uv_style = style;
+    }
+    schema->fields[schema->field_count].property = (PlyProperty)i;
+    schema->fields[schema->field_count].scalar = type;
+    ++schema->field_count;
+    schema->mask |= mask;
+    return MODELIO_PLY_OK;
 }
 
 
-/* EN: Admit exactly one face list with integer count and integer index types.
- * RU: Допустить ровно один список грани с целыми размером и индексом. */
+/* EN: Admit one index list and optionally one real-valued UV list, either order.
+ * RU: Допустить один список индексов и необязательный список UV в любом порядке. */
 static modelio_ply_status face_property(PlySchema *schema, PlySpan line)
 {
     PlyScalar count_type;
-    PlyScalar index_type;
+    PlyScalar item_type;
     PlySpan name;
-    if (schema->face_count_type != PLY_SCALAR_INVALID) {
-        return MODELIO_PLY_UNSUPPORTED;
-    }
     if (!equals(token(&line), "list")) {
         return MODELIO_PLY_UNSUPPORTED;
     }
     count_type = scalar(token(&line));
-    index_type = scalar(token(&line));
+    item_type = scalar(token(&line));
     name = token(&line);
-    if (!modelio_ply_integer_type(count_type) || !modelio_ply_integer_type(index_type) ||
-        (!equals(name, "vertex_indices") && !equals(name, "vertex_index"))) {
+    if (!modelio_ply_integer_type(count_type)) {
         return MODELIO_PLY_UNSUPPORTED;
     }
     if (token(&line).size) {
         return MODELIO_PLY_MALFORMED;
     }
-    schema->face_count_type = count_type;
-    schema->face_index_type = index_type;
+    if (equals(name, "vertex_indices") || equals(name, "vertex_index")) {
+        if (schema->face_count_type != PLY_SCALAR_INVALID ||
+            !modelio_ply_integer_type(item_type)) {
+            return MODELIO_PLY_UNSUPPORTED;
+        }
+        schema->face_count_type = count_type;
+        schema->face_index_type = item_type;
+    } else if (equals(name, "texcoord")) {
+        if (schema->face_uv_count_type != PLY_SCALAR_INVALID ||
+            (item_type != PLY_F32 && item_type != PLY_F64) || !schema->faces) {
+            return MODELIO_PLY_UNSUPPORTED;
+        }
+        schema->face_uv_count_type = count_type;
+        schema->face_uv_scalar = item_type;
+        schema->face_uv_first = schema->face_count_type == PLY_SCALAR_INVALID;
+        schema->attributes |= MODELIO_PLY_CORNER_UV;
+    } else {
+        return MODELIO_PLY_UNSUPPORTED;
+    }
     return MODELIO_PLY_OK;
 }
 
@@ -172,11 +215,16 @@ static modelio_ply_status groups(PlySchema *schema)
     const unsigned positions = (1u << PLY_X) | (1u << PLY_Y) | (1u << PLY_Z);
     const unsigned normals = (1u << PLY_NX) | (1u << PLY_NY) | (1u << PLY_NZ);
     const unsigned rgb = (1u << PLY_R) | (1u << PLY_G) | (1u << PLY_B);
+    const unsigned uv = (1u << PLY_U) | (1u << PLY_V);
     if ((schema->mask & positions) != positions ||
         ((schema->mask & normals) && (schema->mask & normals) != normals) ||
         ((schema->mask & rgb) && (schema->mask & rgb) != rgb) ||
+        ((schema->mask & uv) && (schema->mask & uv) != uv) ||
         ((schema->mask & (1u << PLY_A)) && (schema->mask & rgb) != rgb)) {
         return MODELIO_PLY_UNSUPPORTED;
+    }
+    if (schema->mask & uv) {
+        schema->attributes |= MODELIO_PLY_UV;
     }
     if (schema->mask & normals) {
         schema->attributes |= MODELIO_PLY_NORMALS;
