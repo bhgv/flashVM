@@ -4,6 +4,7 @@
  */
 #include "graphics_draw_private.h"
 #include <stdlib.h>
+#include <string.h>
 
 
 /* EN: Copy three uint16 indices, fetch and run their selected vertex shaders.
@@ -45,6 +46,7 @@ FVM_API FVM_Result fvm_graphics_device_draw_triangles_counted(FVM_GraphicsDevice
     FvmDrawTarget target;
     size_t i;
     size_t bytes;
+    size_t depth_bytes;
     FVM_Result result = fvm_graphics_device_ready_surface(device);
     if (result != FVM_OK)
     {
@@ -87,14 +89,17 @@ FVM_API FVM_Result fvm_graphics_device_draw_triangles_counted(FVM_GraphicsDevice
             return result;
         }
     }
-    if (target.state.depth_test || target.state.depth_write)
+    depth_bytes = target.state.depth_test || target.state.depth_write ?
+        (size_t)device->depth_bytes : 0U;
+    if ((target.state.depth_test || target.state.depth_write) && !depth_bytes)
     {
         return FVM_UNSUPPORTED;
     }
-    /* EN: Scratch is bounded by the existing configured back surface size.
+    target.depth = NULL;
+    /* EN: Scratch is bounded by the configured back color and D24S8 sizes.
      * Only the final replacement can affect the provider; earlier errors
      * discard the complete working image, not just the last triangle.
-     * RU: Scratch ограничен размером существующей back-поверхности.
+     * RU: Scratch ограничен размерами back color и D24S8.
      * Только последняя замена меняет провайдер; предыдущие ошибки
      * отбрасывают всю рабочую картинку, не только последний треугольник. */
     bytes = (size_t)(device->surface_bytes / 2UL);
@@ -102,7 +107,8 @@ FVM_API FVM_Result fvm_graphics_device_draw_triangles_counted(FVM_GraphicsDevice
     {
         /* EN: Account for both surface copies before allocation.
          * RU: Учесть обе копии поверхности до выделения. */
-        const size_t copy_units = (bytes / 4096U + (bytes % 4096U != 0U)) * 2U;
+        const size_t copy_units = (bytes / 4096U + (bytes % 4096U != 0U) +
+            depth_bytes / 4096U + (depth_bytes % 4096U != 0U)) * 2U;
         result = work(work_state, copy_units);
         if (result != FVM_OK)
         {
@@ -113,6 +119,16 @@ FVM_API FVM_Result fvm_graphics_device_draw_triangles_counted(FVM_GraphicsDevice
     if (!target.pixels)
     {
         return FVM_OUT_OF_MEMORY;
+    }
+    if (depth_bytes)
+    {
+        target.depth = (unsigned char *)malloc(depth_bytes);
+        if (!target.depth)
+        {
+            free(target.pixels);
+            return FVM_OUT_OF_MEMORY;
+        }
+        memcpy(target.depth, device->reference_depth, depth_bytes);
     }
     result = device->draw.read_back(device->state, target.pixels, bytes);
     for (i = 0; result == FVM_OK && i < count; ++i)
@@ -126,7 +142,14 @@ FVM_API FVM_Result fvm_graphics_device_draw_triangles_counted(FVM_GraphicsDevice
     if (result == FVM_OK)
     {
         result = device->draw.replace_back(device->state, target.pixels, bytes);
+        /* EN: Publish color first; the common depth copy cannot fail.
+         * RU: Сначала опубликовать цвет; копия общей глубины безошибочна. */
+        if (result == FVM_OK && depth_bytes)
+        {
+            memcpy(device->reference_depth, target.depth, depth_bytes);
+        }
     }
+    free(target.depth);
     free(target.pixels);
     return result;
 }

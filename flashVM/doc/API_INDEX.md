@@ -370,6 +370,7 @@ Accepted resource/filesystem design / Принятый план ФС ресур�
 Resource dispatcher / Диспетчер: [EN](RESOURCE_DISPATCH.md) / [RU](RESOURCE_DISPATCH.ru.md).
 
 [Indexed reference color draw](GRAPHICS_DRAW.md).
+[Reference D24S8](GRAPHICS_DEPTH.md).
 
 [AS3 color pipeline edits](AVM2_CONTEXT3D_PIPELINE.md).
 

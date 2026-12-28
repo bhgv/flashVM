@@ -7,6 +7,7 @@
 #include "core_members.hpp"
 #include "host_bindings.hpp"
 #include "loader_state.hpp"
+#include "flashvm/graphics_depth.h"
 #include "../standard/geometry_support.hpp"
 
 namespace fvm_avm2
@@ -15,6 +16,39 @@ namespace
 {
 const char *const FaceNames[] = {"NONE", "FRONT", "BACK", "FRONT_AND_BACK"};
 const char *const FaceValues[] = {"none", "front", "back", "frontAndBack"};
+
+
+const char *const CompareNames[] = {"NEVER", "LESS", "EQUAL", "LESS_EQUAL",
+    "GREATER", "NOT_EQUAL", "GREATER_EQUAL", "ALWAYS"};
+const char *const CompareValues[] = {"never", "less", "equal", "lessEqual",
+    "greater", "notEqual", "greaterEqual", "always"};
+
+
+/* [GC:] EN: Convert depth mask and compare before borrowing a live device.
+ * RU: Привести маску и сравнение до заимствования живого устройства. */
+FVM_Result set_depth(FVM_Object &handle, fvm_detail::vector<FVM_Value> &values)
+{
+    FVM_Context *context = handle.owner;
+    FVM_Result result = coerce(context, values[0], BooleanType);
+    if (result == FVM_OK)
+    {
+        result = coerce(context, values[1], StringType);
+    }
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    for (unsigned int i = 0; i < sizeof(CompareValues) / sizeof(*CompareValues); ++i)
+    {
+        if (core_name(values[1], CompareValues[i]))
+        {
+            FVM_GraphicsDevice *device = context3d_live(handle);
+            return context3d_result(context, device ? fvm_graphics_device_set_depth_state(device, 1,
+                values[0].boolean ? 1 : 0, static_cast<FVM_GraphicsCompare>(i)) : FVM_NOT_FOUND);
+        }
+    }
+    return raise_error(context, NativeArgumentError, "Invalid Context3DCompareMode", 2008);
+}
 
 
 /* [GC:] EN: Coerce before borrowing the device; assign only through C API.
@@ -92,6 +126,36 @@ FVM_Result set_scissor(FVM_Object &handle, FVM_Value &value)
 
 
 /* EN/RU: Contract/Договор — stage3d_objects.hpp. */
+FVM_Result read_stage3d_depth_constant(GlobalNative id, const FVM_Value &name, FVM_Value &out)
+{
+    if (id == NativeContext3DCompareMode)
+    {
+        for (size_t i = 0; i < sizeof(CompareNames) / sizeof(*CompareNames); ++i)
+        {
+            if (core_name(name, CompareNames[i]))
+            {
+                return fvm_value_string(&out, CompareValues[i]);
+            }
+        }
+    }
+    else
+    {
+        const char *const names[] = {"COLOR", "DEPTH", "STENCIL", "ALL"};
+        const unsigned int masks[] = {1U, 2U, 4U, 7U};
+        for (size_t i = 0; i < sizeof(names) / sizeof(*names); ++i)
+        {
+            if (core_name(name, names[i]))
+            {
+                fvm_value_number(&out, masks[i]);
+                return FVM_OK;
+            }
+        }
+    }
+    return FVM_NOT_FOUND;
+}
+
+
+/* EN/RU: Contract/Договор — stage3d_objects.hpp. */
 FVM_Result read_stage3d_triangle_face(const FVM_Value &name, FVM_Value &out)
 {
     for (size_t i = 0; i < sizeof(FaceNames) / sizeof(*FaceNames); ++i)
@@ -112,6 +176,10 @@ size_t stage3d_pipeline_arity(GlobalNative id, const FVM_Value &name)
     {
         return FVM_AVM2_NO_METHOD;
     }
+    if (core_name(name, "setDepthTest"))
+    {
+        return 2;
+    }
     if (core_name(name, "setColorMask"))
     {
         return 4;
@@ -128,6 +196,10 @@ size_t stage3d_pipeline_arity(GlobalNative id, const FVM_Value &name)
 FVM_Result call_stage3d_pipeline(FVM_Object &handle, const FVM_Value &name,
     fvm_detail::vector<FVM_Value> &values)
 {
+    if (core_name(name, "setDepthTest"))
+    {
+        return set_depth(handle, values);
+    }
     if (core_name(name, "setCulling"))
     {
         return set_culling(handle, values[0]);

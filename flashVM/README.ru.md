@@ -1,5 +1,7 @@
 [Глобальная справка всех компонентов](../docs/GLOBAL_HELP.ru.md)
 
+[R16: эталонная глубина D24S8](doc/GRAPHICS_DEPTH.ru.md).
+
 [R16: состояния цветового конвейера AS3](doc/AVM2_CONTEXT3D_PIPELINE.ru.md).
 
 [R16: индексированное рисование AGAL](doc/GRAPHICS_DRAW.ru.md) · [Туториал C90](examples/embedding/graphics_draw/README.ru.md).
@@ -56,7 +58,7 @@
 
 [Сборка из исходников и запрет бинарей в Git](../docs/SOURCE-ONLY.ru.md)
 
-Версия разработки **0.2698** ([VERSION.txt](VERSION.txt)). Текущие этапы
+Версия разработки **0.2699** ([VERSION.txt](VERSION.txt)). Текущие этапы
 [роудмапа](doc/ROADMAP.md) остаются открытыми; текущие доказательства и
 ограничения описаны в [приёмке](doc/RELEASE_ACCEPTANCE.md).
 

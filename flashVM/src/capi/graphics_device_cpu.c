@@ -206,19 +206,13 @@ static void cpu_dispose(void *state)
 }
 
 
-/* EN: Retain the accepted scalar state. Depth attachments are not implemented;
- * reject depth use rather than advertise it. Other states are not yet used
- * for drawing; clear/present retain their existing full-surface contract.
- * RU: Удержать принятое скалярное состояние. Глубинные поверхности ещё
- * не реализованы; отклонить depth вместо объявления поддержки. Остальные
- * поля ещё не участвуют в рисовании; clear/present работают как раньше. */
+/* EN: Retain the accepted state; common device validates and owns D24S8.
+ * Full-surface clear/present retain their prior contracts.
+ * RU: Удержать принятое состояние; устройство проверяет и владеет D24S8.
+ * Clear/present сохраняют прежний договор. */
 static FVM_Result cpu_pipeline(void *state, const FVM_GraphicsPipelineState *pipeline)
 {
     CpuDevice *cpu = (CpuDevice *)state;
-    if (pipeline->depth_test || pipeline->depth_write)
-    {
-        return FVM_UNSUPPORTED;
-    }
     cpu->pipeline = *pipeline;
     cpu->pipeline_valid = 1;
     return FVM_OK;

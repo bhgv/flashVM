@@ -32,3 +32,9 @@ No SWF binary in the repository; without ASC the test is explicitly skipped.
 
 [Pipeline edits](../../../doc/AVM2_CONTEXT3D_PIPELINE.md):
 all-face cull and empty scissor draw nothing; green-only mask preserves blue.
+
+Third event: configure D24S8, draw far red and near green, reject a partially
+invalid batch atomically, occlude later red, then clear stencil only to 91.
+The runner checks green at (0,0), blue elsewhere, and exact D24S8 bytes
+00 00 40 5b at (0,0); the remaining samples keep depth 1 and stencil 91.
+[Depth methods](../../../doc/AVM2_CONTEXT3D_DEPTH.md) · [C90 depth example](../../embedding/graphics_depth/README.md).

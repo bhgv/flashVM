@@ -165,6 +165,7 @@ Accepted resource/filesystem design / Принятый план ФС ресур�
 Resource dispatcher / Диспетчер: [EN](RESOURCE_DISPATCH.md) / [RU](RESOURCE_DISPATCH.ru.md).
 
 [Индексированное эталонное рисование](GRAPHICS_DRAW.ru.md).
+[Эталонное D24S8](GRAPHICS_DEPTH.ru.md).
 
 [Состояния конвейера AS3](AVM2_CONTEXT3D_PIPELINE.ru.md).
 

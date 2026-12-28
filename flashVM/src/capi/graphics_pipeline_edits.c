@@ -3,6 +3,7 @@
  * RU: Общие изменения полей и отсечение scissor без дублирования.
  */
 #include "graphics_device_internal.h"
+#include "flashvm/graphics_depth.h"
 #include <float.h>
 #include <math.h>
 #include <string.h>
@@ -110,5 +111,22 @@ FVM_API FVM_Result fvm_graphics_device_set_scissor_rect(FVM_GraphicsDevice *devi
             memset(&state.scissor, 0, sizeof(state.scissor));
         }
     }
+    return fvm_graphics_device_set_pipeline(device, &state);
+}
+
+
+/* EN/RU: Contract/Договор — graphics_depth.h. */
+FVM_API FVM_Result fvm_graphics_device_set_depth_state(FVM_GraphicsDevice *device,
+    int test, int write, FVM_GraphicsCompare compare)
+{
+    FVM_GraphicsPipelineState state;
+    FVM_Result result = current(device, &state);
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    state.depth_test = test;
+    state.depth_write = write;
+    state.compare = compare;
     return fvm_graphics_device_set_pipeline(device, &state);
 }

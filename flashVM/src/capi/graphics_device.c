@@ -259,41 +259,6 @@ FVM_API FVM_Result fvm_graphics_device_info(const FVM_GraphicsDevice *device, FV
 }
 
 
-/* EN/RU: Contract/Договор — graphics_device.h. */
-FVM_API FVM_Result fvm_graphics_device_configure(FVM_GraphicsDevice *device,
-    unsigned int width, unsigned int height)
-{
-    unsigned long bytes;
-    unsigned long retained;
-    FVM_Result result;
-    if (!device || !width || !height || width > FVM_GRAPHICS_DEVICE_MAX_DIM ||
-        height > FVM_GRAPHICS_DEVICE_MAX_DIM)
-    {
-        return FVM_INVALID_ARGUMENT;
-    }
-    if (device->info.lost)
-    {
-        return FVM_ERROR;
-    }
-    bytes = (unsigned long)width * height * 8UL;
-    retained = device->info.used_bytes - device->surface_bytes;
-    if (bytes > device->config.byte_limit - retained)
-    {
-        return FVM_OUT_OF_MEMORY;
-    }
-    result = device->backend.configure(device->state, width, height);
-    if (result == FVM_OK)
-    {
-        device->pipeline_valid = 0;
-        device->info.width = width;
-        device->info.height = height;
-        device->surface_bytes = bytes;
-        device->info.used_bytes = retained + bytes;
-    }
-    return result;
-}
-
-
 /* EN: Require an active configured device without evaluating absent callbacks.
  * RU: Требовать активное настроенное устройство без обращения к отсутствующим callback. */
 FVM_Result fvm_graphics_device_ready_surface(const FVM_GraphicsDevice *device)
@@ -448,6 +413,9 @@ FVM_API FVM_Result fvm_graphics_device_lose(FVM_GraphicsDevice *device)
     device->info.height = 0;
     device->info.used_bytes = 0;
     device->surface_bytes = 0;
+    free(device->reference_depth);
+    device->reference_depth = NULL;
+    device->depth_bytes = 0;
     return FVM_OK;
 }
 

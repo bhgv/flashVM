@@ -407,7 +407,7 @@ package
                 var rejected:Boolean = false;
                 try
                 {
-                    ctx.configureBackBuffer(6, 5, 0, true);
+                    ctx.configureBackBuffer(6, 5, 1, true);
                 }
                 catch (error:Error)
                 {

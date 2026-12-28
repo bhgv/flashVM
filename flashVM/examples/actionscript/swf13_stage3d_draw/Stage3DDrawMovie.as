@@ -15,6 +15,8 @@ package
     import flash.events.Event;
     import flash.geom.Rectangle;
     import flash.display3D.Context3DTriangleFace;
+    import flash.display3D.Context3DCompareMode;
+    import flash.display3D.Context3DClearMask;
     import flash.utils.ByteArray;
     import flash.utils.Endian;
 
@@ -31,6 +33,7 @@ package
             plane = stage.stage3Ds[0];
             plane.addEventListener(Event.CONTEXT3D_CREATE, ready);
             plane.requestContext3D(Context3DRenderMode.SOFTWARE);
+            plane.requestContext3D();
             plane.requestContext3D();
             trace("pending", plane.context3D == null);
         }
@@ -63,13 +66,11 @@ package
 
         // EN: Keep only the strong Context3D roots after returning.
         // RU: После возврата остаются только сильные корни Context3D.
-        private function setup(ctx:Context3D):void
+        private function setup(ctx:Context3D, depth:Boolean = false):VertexBuffer3D
         {
-            ctx.configureBackBuffer(2, 2, 0, false);
-            var positions:Vector.<Number> = new Vector.<Number>();
-            positions.push(-1, 1, 0.5, 1, 1, 1, 0.5, 1, -1, -1, 0.5, 1);
+            ctx.configureBackBuffer(2, 2, 0, depth);
             var vb:VertexBuffer3D = ctx.createVertexBuffer(3, 4);
-            vb.uploadFromVector(positions, 0, 3);
+            uploadPosition(vb, 0.5);
             ctx.setVertexBufferAt(0, vb, 0, Context3DVertexBufferFormat.FLOAT_4);
             var program:Program3D = ctx.createProgram();
             program.upload(agal(0), agal(1));
@@ -78,6 +79,16 @@ package
             var order:Vector.<uint> = new Vector.<uint>();
             order.push(0, 1, 2, 0, 1, 9); // Second triangle invalid / Второй неверен.
             indices.uploadFromVector(order, 0, 6);
+            return vb;
+        }
+
+        // EN: Change clip-space depth of every vertex, preserving XY/w.
+        // RU: Изменить глубину всех вершин clip, сохраняя XY/w.
+        private function uploadPosition(vb:VertexBuffer3D, z:Number):void
+        {
+            var positions:Vector.<Number> = new Vector.<Number>();
+            positions.push(-1, 1, z, 1, 1, 1, z, 1, -1, -1, z, 1);
+            vb.uploadFromVector(positions, 0, 3);
         }
 
         // EN: One copied fragment constant; caller vector not retained.
@@ -112,7 +123,7 @@ package
                 ctx.present();
                 trace("red", rejects);
             }
-            else
+            else if (calls == 2)
             {
                 var order:Vector.<uint> = new Vector.<uint>();
                 order.push(0, 1, 2, 0, 1, 2);
@@ -144,6 +155,27 @@ package
                 ctx.present();
                 trace("cyan", rejects, Context3DTriangleFace.FRONT == "front",
                       Context3DTriangleFace.BACK == "back");
+            }
+            else
+            {
+                var vb:VertexBuffer3D = setup(ctx, true);
+                ctx.clear(0, 0, 1, 1, 1, 17, Context3DClearMask.ALL);
+                ctx.setDepthTest(true, Context3DCompareMode.LESS);
+                uploadPosition(vb, 0.75);
+                color(ctx, 1, 0);
+                ctx.drawTriangles(indices, 0, 1);
+                uploadPosition(vb, 0.25);
+                color(ctx, 0, 1);
+                try { ctx.drawTriangles(indices); }
+                catch (error:ArgumentError) { rejects++; }
+                ctx.drawTriangles(indices, 0, 1);
+                uploadPosition(vb, 0.5);
+                color(ctx, 1, 0);
+                ctx.drawTriangles(indices, 0, 1); // Occluded / Закрыто.
+                ctx.clear(0, 0, 0, 0, 0, 91, Context3DClearMask.STENCIL);
+                ctx.present();
+                trace("depth", rejects, Context3DClearMask.DEPTH == 2,
+                      Context3DCompareMode.GREATER_EQUAL == "greaterEqual");
             }
         }
     }

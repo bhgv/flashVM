@@ -73,6 +73,11 @@ FVM_Result read_stage3d_mode(const FVM_Value &name, FVM_Value &out);
 FVM_Result read_stage3d_texture_format(const FVM_Value &name, FVM_Value &out);
 
 
+/* EN: Read historical compare strings and clear bit constants.
+ * RU: Прочитать исторические строки сравнения и биты очистки. */
+FVM_Result read_stage3d_depth_constant(GlobalNative id, const FVM_Value &name, FVM_Value &out);
+
+
 /* EN: Read the four historical Context3DTriangleFace constants.
  * RU: Прочитать четыре исторические константы Context3DTriangleFace. */
 FVM_Result read_stage3d_triangle_face(const FVM_Value &name, FVM_Value &out);

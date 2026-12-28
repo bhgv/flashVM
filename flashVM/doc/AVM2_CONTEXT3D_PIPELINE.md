@@ -28,5 +28,5 @@ Other pipeline fields survive each edit; successful surface reconfiguration
 resets to defaults. Provider rejection preserves the whole previous state.
 The exact screen winding and fractional scissor convention are reference
 FlashVM behavior, not yet independently verified Adobe pixels. Blend factors,
-depth, stencil and texture sampling remain roadmap work. All methods use the
+stencil tests/actions and texture sampling remain roadmap work. See the [depth API](AVM2_CONTEXT3D_DEPTH.md). All methods use the
 same native entry for interpreter and JIT.

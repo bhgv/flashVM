@@ -118,7 +118,9 @@ const LibraryClass LibraryClasses[] = {
     {NativeProgram3D, Program3DType, Display3DPackage, "flash.display3D::Program3D"},
     {NativeContext3DProgramType, AnyType, Display3DPackage, "flash.display3D::Context3DProgramType"},
     {NativeContext3DVertexBufferFormat, AnyType, Display3DPackage, "flash.display3D::Context3DVertexBufferFormat"},
-    {NativeContext3DTriangleFace, AnyType, Display3DPackage, "flash.display3D::Context3DTriangleFace"}
+    {NativeContext3DTriangleFace, AnyType, Display3DPackage, "flash.display3D::Context3DTriangleFace"},
+    {NativeContext3DCompareMode, AnyType, Display3DPackage, "flash.display3D::Context3DCompareMode"},
+    {NativeContext3DClearMask, AnyType, Display3DPackage, "flash.display3D::Context3DClearMask"}
 };
 const LibraryFunction LibraryFunctions[] = {
     {NativeClearSamples, SamplerPackage, "clearSamples", 0, 0},

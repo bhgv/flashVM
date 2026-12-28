@@ -12,7 +12,8 @@ FVM_Result fvm_graphics_device_draw_triangles_counted(FVM_GraphicsDevice *device
 
 Same submission and transactional contract as the unmetered entry, with
 optional synchronous work callback. The callback receives positive work
-units: two rounded-up surface-copy charges of 4096 bytes each, then one per
+units: two rounded-up RGBA8 surface-copy charges in units of 4096 bytes, plus
+two such charges for attached D24S8, then one per
 original triangle and one per bounding-box sample (in row batches).
 For null callback, only the native caps apply. Non-OK aborts the entire
 submission and propagates the callback result. Zero triangles make no
@@ -29,9 +30,9 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `fvm_graphics_device_draw_triangles_counted` | function | [include/flashvm/graphics_draw.h:79](../include/flashvm/graphics_draw.h#L79) |
+| `fvm_graphics_device_draw_triangles_counted` | function | [include/flashvm/graphics_draw.h:81](../include/flashvm/graphics_draw.h#L81) |
 | `FVM_GraphicsDevice` | struct | [src/capi/graphics_device_internal.h:39](../src/capi/graphics_device_internal.h#L39) |
-| `FVM_GraphicsDrawWork` | callback typedef | [include/flashvm/graphics_draw.h:77](../include/flashvm/graphics_draw.h#L77) |
+| `FVM_GraphicsDrawWork` | callback typedef | [include/flashvm/graphics_draw.h:79](../include/flashvm/graphics_draw.h#L79) |
 | `FVM_GraphicsHandle` | struct | [include/flashvm/graphics_device.h:23](../include/flashvm/graphics_device.h#L23) |
 | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |
 <!-- source-links:end -->

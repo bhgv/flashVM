@@ -394,7 +394,9 @@ enum GlobalNative
     NativeProgram3D, /* EN: Managed AGAL program. RU: Управляемая программа AGAL. */
     NativeContext3DProgramType, /* EN: Program stage constants. RU: Константы стадии программы. */
     NativeContext3DVertexBufferFormat, /* EN: Vertex formats. RU: Форматы вершин. */
-    NativeContext3DTriangleFace /* EN: Culling constants. RU: Константы отсечения граней. */
+    NativeContext3DTriangleFace, /* EN: Culling constants. RU: Константы отсечения граней. */
+    NativeContext3DCompareMode, /* EN: Depth comparisons. RU: Сравнения глубины. */
+    NativeContext3DClearMask /* EN: Clear bits. RU: Биты очистки. */
 };
 
 

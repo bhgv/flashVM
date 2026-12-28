@@ -18,11 +18,11 @@ first_index — позиция индекса от нуля; count — числ�
 шейдер и callbacks не вызываются. Для непустой операции нужна выбранная
 допустимая пара AGAL и все требуемые привязанные атрибуты.
 [FVM_NOT_FOUND](../include/flashvm/flashvm.h#L49) означает отсутствующую программу/атрибуты; [FVM_UNSUPPORTED](../include/flashvm/flashvm.h#L48) —
-нет read/replace у провайдера, включён depth либо превышен предел работы.
+нет read/replace у провайдера, включён depth без attachment либо превышен предел работы.
 Прочие ошибки провайдера, устройства, арифметики и памяти передаются вызывающему.
 [FVM_OK](../include/flashvm/flashvm.h#L44) означает обновление back (или нулевую работу); только явный
 [fvm_graphics_device_present](FVM_GRAPHICS_DEVICE_PRESENT.ru.md) публикует front.
-При отказе откатывается весь пакет, не виден даже префикс треугольников.
+При отказе откатывается весь пакет цвета и D24S8, не виден даже префикс треугольников.
 См. [правила и ограничения эталона](GRAPHICS_DRAW.ru.md).
 
 <!-- source-links:start -->
@@ -34,7 +34,7 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `fvm_graphics_device_draw_triangles` | function | [include/flashvm/graphics_draw.h:68](../include/flashvm/graphics_draw.h#L68) |
+| `fvm_graphics_device_draw_triangles` | function | [include/flashvm/graphics_draw.h:70](../include/flashvm/graphics_draw.h#L70) |
 | `fvm_graphics_device_present` | function | [include/flashvm/graphics_device.h:139](../include/flashvm/graphics_device.h#L139) |
 | `FVM_GraphicsDevice` | struct | [src/capi/graphics_device_internal.h:39](../src/capi/graphics_device_internal.h#L39) |
 | `FVM_GraphicsHandle` | struct | [include/flashvm/graphics_device.h:23](../include/flashvm/graphics_device.h#L23) |
