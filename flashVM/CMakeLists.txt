@@ -33,17 +33,21 @@ option(FVM_BUILD_BGFX_CORE "Build optional vendored bgfx core (Noop linkage prof
 if(FVM_BUILD_BGFX_C_API_CHECK OR FVM_BUILD_BGFX_CORE)
     fvm_add_external(graphics fvm_graphics_bgfx_c_api_check)
 endif()
-# EN: Standalone C-only mesh exchange; not yet linked to the guest VM.
-# RU: Автономный обмен геометрией на C; пока не связан с гостевой VM.
-option(FVM_BUILD_MODELIO "Build the independent C model exchange library" OFF)
-if(FVM_BUILD_MODELIO)
-    add_subdirectory(../common/modelio bundled/modelio)
-endif()
-# EN: Optional schema-driven STEP exchange library, isolated from the guest VM.
-# RU: Необязательная библиотека обмена STEP по схемам, изолированная от гостевой VM.
-option(FVM_BUILD_STEPCODE "Build the vendored STEPcode exchange profiles" OFF)
+# EN: Model exchange is enabled for full builds; independent switches retain tiny profiles.
+# RU: Обмен моделями включён в полную сборку; отдельные ключи сохраняют малые профили.
+option(FVM_BUILD_MODELIO "Build the independent C model exchange library" ON)
+option(FVM_BUILD_STEPCODE "Build the vendored STEPcode exchange profiles" ON)
 if(FVM_BUILD_STEPCODE)
     fvm_add_external(stepcode fvm_stepcode_runtime)
+    if(TARGET fvm_stepcode_checks)
+        # EXCLUDE_FROM_ALL keeps the dependency lean, but root CTest visits
+        # its enabled tests. Build the test executables in normal test builds.
+        add_custom_target(fvm_stepcode_default_checks ALL)
+        add_dependencies(fvm_stepcode_default_checks fvm_stepcode_checks)
+    endif()
+endif()
+if(FVM_BUILD_MODELIO)
+    add_subdirectory(../common/modelio bundled/modelio)
 endif()
 option(FVM_ENABLE_RENDER "Require a raster backend" OFF)
 if(FVM_ENABLE_RENDER AND NOT FVM_ENABLE_AGG AND NOT FVM_ENABLE_CAIRO)
@@ -70,6 +74,15 @@ add_library(flashvm STATIC ${FVM_PROTOCOL_SOURCES} ${FVM_CORE_SOURCES} src/stand
 target_include_directories(flashvm PUBLIC ${PROJECT_SOURCE_DIR}/include ${FVM_GENERATED_INCLUDE}
     PRIVATE ${PROJECT_SOURCE_DIR}/ports ${PROJECT_SOURCE_DIR}/external/mini_regex)
 target_compile_definitions(flashvm PUBLIC ${FVM_BUILD_KEYS})
+if(FVM_BUILD_MODELIO)
+    target_link_libraries(flashvm PUBLIC modelio)
+endif()
+if(FVM_BUILD_MODELIO AND FVM_BUILD_STEPCODE AND TARGET modelio_step)
+    target_link_libraries(flashvm PUBLIC modelio_step)
+elseif(FVM_BUILD_STEPCODE)
+    target_link_libraries(flashvm PUBLIC fvm_stepcode)
+endif()
+
 # OpenCL is dynamically loaded; only the headers are needed to compile the
 # optional probe. Missing SDK/loader/GPU never disables CPU execution.
 option(FVM_ENABLE_OPENCL_COMPUTE "Probe system OpenCL FP64 GPU/accelerator at runtime" ON)

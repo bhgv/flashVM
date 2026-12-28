@@ -4,6 +4,10 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2700 — ModelIO · STEP exchange and C schema generation (parallel R12–R18)
+
+[ModelIO memory C ABI](../../common/modelio/README.md) and [STEPcode settings](../../external/stepcode/README.md): enabled by default, four selectable profiles, bounded structural probe and trusted-memory two-pass native exchange. The C99 schema/complex image output stage retains C++11 runtime bindings; cross builds automatically build the host generator. Native and C-only tests are covered; untrusted guest input, mesh/scene conversion, AS/Dis bindings and actual platform hardware remain open. No R16/R17/R18 closure claimed.
+
 ## 0.2699 — R16 · Reference D24S8 and managed depth testing
 
 [Native attachment](GRAPHICS_DEPTH.md) · [AS3 API](AVM2_CONTEXT3D_DEPTH.md).

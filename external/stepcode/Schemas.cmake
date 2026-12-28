@@ -27,24 +27,53 @@ function(fvm_stepcode_add_schema profile)
     else()
         message(FATAL_ERROR "Unknown STEPcode schema profile: ${profile}")
     endif()
-    set(dir "${CMAKE_CURRENT_BINARY_DIR}/generated/${profile}-${FVM_STEPCODE_METADATA}")
+    set(image_mode cxx)
+    if(FVM_STEPCODE_C_IMAGES)
+        set(image_mode c)
+    endif()
+    set(dir "${CMAKE_CURRENT_BINARY_DIR}/generated/${profile}-${FVM_STEPCODE_METADATA}-${image_mode}")
     file(MAKE_DIRECTORY "${dir}")
     set(sources "${dir}/SdaiAll.cc" "${dir}/compstructs.cc"
         "${dir}/schema.cc" "${dir}/Sdai${schema}.cc" "${dir}/Sdai${schema}.init.cc")
     set(headers "${dir}/schema.h" "${dir}/Sdaiclasses.h"
         "${dir}/Sdai${schema}.h" "${dir}/Sdai${schema}Names.h")
     set(manifest "${dir}/Sdai${schema}.sources.cmake")
-    add_custom_command(OUTPUT ${sources} ${headers} "${manifest}"
+    set(raw_sources ${sources})
+    set(image_command)
+    set(image_deps)
+    if(FVM_STEPCODE_C_IMAGES)
+        list(REMOVE_ITEM sources "${dir}/SdaiAll.cc" "${dir}/compstructs.cc")
+        list(APPEND sources "${dir}/generatedSchemaImage.c" "${dir}/generatedComplexImage.c"
+            "${dir}/generatedSchemaImage.bridge.cc" "${dir}/generatedComplexImage.bridge.cc")
+        list(APPEND headers "${dir}/image_layout.h")
+        set(image_script "${CMAKE_CURRENT_SOURCE_DIR}/SplitCImages.cmake")
+        set(image_command COMMAND "${CMAKE_COMMAND}" "-DDIR=${dir}"
+            "-DUPSTREAM=${FVM_SC_UPSTREAM}" "-DPROFILE=${profile}" -P "${image_script}")
+        set(image_deps "${image_script}"
+            "${FVM_SC_UPSTREAM}/include/clstepcore/schemaInit.h"
+            "${FVM_SC_UPSTREAM}/include/clstepcore/schemaModule.h"
+            "${FVM_SC_UPSTREAM}/include/clstepcore/baseType.h"
+            "${FVM_SC_UPSTREAM}/include/clstepcore/attrDescriptor.h"
+            "${FVM_SC_UPSTREAM}/include/clstepcore/aggrTypeDescriptor.h"
+            "${FVM_SC_UPSTREAM}/include/cldai/sdaiEnum.h")
+    endif()
+    set(outputs ${raw_sources} ${sources} ${headers} "${manifest}")
+    list(REMOVE_DUPLICATES outputs)
+    add_custom_command(OUTPUT ${outputs}
         COMMAND "${CMAKE_COMMAND}" -E env LC_ALL=C "${FVM_SC_GENERATOR_EXE}"
             -V 2 --late-bound --metadata "${FVM_STEPCODE_METADATA}"
             "${FVM_SC_UPSTREAM}/data/${path}"
-        DEPENDS ${FVM_SC_GENERATOR_DEP} "${FVM_SC_UPSTREAM}/data/${path}"
+        ${image_command}
+        DEPENDS ${FVM_SC_GENERATOR_DEP} ${image_deps} "${FVM_SC_UPSTREAM}/data/${path}"
         WORKING_DIRECTORY "${dir}"
         COMMENT "Generating STEPcode ${profile} descriptors"
         VERBATIM)
     set(target "fvm_stepcode_${profile}")
     add_library("${target}" STATIC ${sources} ${headers})
     fvm_stepcode_target("${target}")
+    if(FVM_STEPCODE_C_IMAGES)
+        set_target_properties("${target}" PROPERTIES C_STANDARD 99)
+    endif()
     target_include_directories("${target}" PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/include" PRIVATE "${dir}")
     target_link_libraries("${target}" PUBLIC fvm_stepcode_runtime)
     target_compile_definitions("${target}" PRIVATE
@@ -52,6 +81,9 @@ function(fvm_stepcode_add_schema profile)
         "InitSchemasAndEnts=fvm_stepcode_init_entities_${profile}"
         "GetModelContents=fvm_stepcode_model_contents_${profile}"
         "gencomplex=fvm_stepcode_complex_${profile}")
+    if(FVM_STEPCODE_C_IMAGES AND CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
+        target_compile_options("${target}" PRIVATE $<$<COMPILE_LANGUAGE:C>:-Wno-overlength-strings>)
+    endif()
     if(MSVC)
         target_compile_options("${target}" PRIVATE /bigobj)
     endif()

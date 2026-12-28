@@ -32,7 +32,7 @@ if(WIN32)
     target_link_libraries(fvm_stepcode_runtime PUBLIC shlwapi)
 endif()
 
-# The only build-time tool is the local EXPRESS -> C++ descriptor generator.
+# The local EXPRESS generator emits packed tables and C++ runtime bindings.
 if(NOT CMAKE_CROSSCOMPILING)
     add_library(fvm_stepcode_express STATIC ${FVM_SC_EXPRESS})
     fvm_stepcode_target(fvm_stepcode_express)
@@ -56,26 +56,30 @@ endif()
 
 # EN: Profile descriptors are generated from the four included EXPRESS files.
 # RU: Дескрипторы профилей генерируются из четырёх включённых EXPRESS-схем.
+option(FVM_STEPCODE_C_IMAGES "Compile generated schema and complex descriptor images as C99" ON)
 option(FVM_STEPCODE_HOST_TOOLS_ONLY "Configure only the local host generator and core" OFF)
-option(FVM_STEPCODE_TESTS "Build STEP exchange roundtrip checks" ON)
+set(stepcode_test_default ON)
+if(DEFINED FVM_BUILD_TESTS)
+    set(stepcode_test_default "${FVM_BUILD_TESTS}")
+elseif(DEFINED MODELIO_BUILD_TESTS)
+    set(stepcode_test_default "${MODELIO_BUILD_TESTS}")
+endif()
+option(FVM_STEPCODE_TESTS "Build STEP exchange roundtrip checks" ${stepcode_test_default})
 set(FVM_STEPCODE_SCHEMAS "ap203;ap203e2;ap214;ap242" CACHE STRING
     "Semicolon-separated selected STEP protocol profiles")
 set(FVM_STEPCODE_METADATA "structural" CACHE STRING
     "Descriptor metadata: structural (exchange) or full (including schema texts)")
+if(NOT FVM_STEPCODE_HOST_TOOLS_ONLY AND NOT FVM_STEPCODE_SCHEMAS)
+    message(FATAL_ERROR "Select at least one STEPcode schema or disable FVM_BUILD_STEPCODE")
+endif()
+list(REMOVE_DUPLICATES FVM_STEPCODE_SCHEMAS)
 set_property(CACHE FVM_STEPCODE_METADATA PROPERTY STRINGS structural full)
 if(NOT FVM_STEPCODE_METADATA MATCHES "^(structural|full)$")
     message(FATAL_ERROR "FVM_STEPCODE_METADATA must be structural or full")
 endif()
 if(NOT FVM_STEPCODE_HOST_TOOLS_ONLY)
     if(CMAKE_CROSSCOMPILING)
-        set(FVM_STEPCODE_HOST_EXP2CXX "" CACHE FILEPATH
-            "Native exp2cxx built offline from the same source revision")
-        if(NOT EXISTS "${FVM_STEPCODE_HOST_EXP2CXX}")
-            message(FATAL_ERROR
-                "STEPcode cross build requires the local host generator. Build fvm_stepcode_exp2cxx with FVM_STEPCODE_HOST_TOOLS_ONLY=ON using native CMake, then pass its path.")
-        endif()
-        set(FVM_SC_GENERATOR_EXE "${FVM_STEPCODE_HOST_EXP2CXX}")
-        set(FVM_SC_GENERATOR_DEP "${FVM_STEPCODE_HOST_EXP2CXX}")
+        include(HostGenerator.cmake)
     else()
         set(FVM_SC_GENERATOR_EXE "$<TARGET_FILE:fvm_stepcode_exp2cxx>")
         set(FVM_SC_GENERATOR_DEP fvm_stepcode_exp2cxx)

@@ -9,31 +9,34 @@ on the CPU and exported independently of its renderer. Hosts supply bytes from
 their own filesystem, network or virtual-resource services; the codec itself
 does not open files or URLs.
 
-The first implementation, in FlashVM v0.2694, is **STL only**: one ASCII solid or an exact binary
-STL record sequence, encoding and decoding in both directions. The in-memory
-triangle representation retains coordinates, winding and normals without
-implicit unit conversion. STL does not convey a complete scene or a CAD solid.
-The [architecture](doc/ARCHITECTURE.md) separates planned scene and precise CAD
-models from this first mesh codec. OBJ, glTF, GLB and STEP are not implemented
-by this library yet. [Vendored STEPcode](../../external/stepcode/README.md) now reads and writes four STEP schema profiles in trusted native-file tests; a controlled ModelIO C ABI and geometry/scene conversion are still open. No ActionScript binding or interactive viewer is claimed.
+The C99 core supports bounded STL ASCII/binary import/export and a pure C
+structural STEP Part 21 probe. Optional `modelio_step` wraps the vendored
+STEPcode runtime behind a C89-callable ABI: select AP203/AP203e2/AP214/AP242
+by FILE_SCHEMA, read trusted memory, resolve entity references, validate and
+serialize back to memory. This is precise entity exchange, not a CAD editor,
+scene import or tessellator. [Format architecture](doc/ARCHITECTURE.md).
 
 ## Build and exercise
 
-CMake 3.10, a C99 compiler and its standard math library suffice; no C++
-compiler, GPU, external downloads or installed model importer is required.
+Standalone C-only ModelIO (STL and STEP probe) needs CMake 3.10, C99 and the
+standard math library, without C++, installed importers or network access.
 
 ```sh
 mkdir -p build/modelio
 (cd build/modelio && cmake ../../common/modelio)
-cmake --build build/modelio --target modelio_stl_test
+cmake --build build/modelio
 (cd build/modelio && ctest --output-on-failure)
 ```
 
-These commands start from the repository root. In the FlashVM component
-configuration, add `-DFVM_BUILD_MODELIO=ON` (default OFF); build
-`modelio_stl_test` in the same build tree and run
-`bundled/modelio/modelio_stl_test`. The library is not linked into the VM
-or DisVM yet. For a library-only build set `MODELIO_BUILD_TESTS=OFF`.
+To add native STEP read/write to the standalone library, configure with
+`-DMODELIO_STEPCODE_SOURCE=/absolute/path/to/external/stepcode`. It enables
+C++11 only for the STEPcode native adapter/runtime. FlashVM enables both ModelIO
+and STEPcode by default and links their CMake targets; explicit
+`-DFVM_BUILD_STEPCODE=OFF` excludes native STEP and leaves the C probe and STL.
+`-DFVM_BUILD_MODELIO=OFF` excludes the ModelIO facade entirely. For a smaller
+build choose `-DFVM_STEPCODE_SCHEMAS=ap242` or a quoted semicolon list.
+`MODELIO_BUILD_TESTS=OFF` omits tests. Build `modelio_step_test` and run CTest
+in `bundled/modelio` from the FlashVM build. [STEPcode options and cross build](../../external/stepcode/README.md).
 
 The regression exercises ASCII/binary read/write, independent hand-specified
 wire bytes, binary headers beginning with `solid`, float extremes, signed zeros,
@@ -43,7 +46,22 @@ Validated on Linux x64 with GCC 14.2 and CMake 3.10.3. Other platforms and
 actual visualization remain to be tested. ASan/UBSan passed; LeakSanitizer
 could not run under tracing in this environment, so leak detection was not exercised.
 
-## API and ownership
+## STEP API and ownership
+
+Include [modelio/step.h](include/modelio/step.h). Link `modelio` for the C-only
+[modelio_step_probe](doc/modelio_step_probe.md), or `modelio_step` for native
+[modelio_step_profile_enabled](doc/modelio_step_profile_enabled.md),
+[modelio_step_transcode](doc/modelio_step_transcode.md) and
+[modelio_step_free](doc/modelio_step_free.md).
+The probe enforces exact section syntax, one pinned schema name, resource
+limits and a closed nonduplicate ID graph. The native adapter parses twice
+from the same memory without opening/reopening a pathname, uses a bounded
+output stream, verifies STEPcode diagnostics and output metadata. The host
+retains ownership of input; output is independently allocated. Only trusted
+host input is supported: structural bounds are not a complete hard memory or
+CPU sandbox or EXPRESS semantic validator. No guest AS binding yet.
+
+## STL API and ownership
 
 Include [modelio/stl.h](include/modelio/stl.h) and link the `modelio` target.
 The declarations are C89/C++98 callable; the implementation is C99.

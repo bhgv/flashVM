@@ -32,7 +32,7 @@
 
 [First steps / Первые шаги](README-FIRSTSTEPS.md) · [English](README-FIRSTSTEPS.en.md)
 
-Development version **0.2699**. [Русская версия](README.ru.md).
+Development version **0.2700**. [Русская версия](README.ru.md).
 [Source-only builds and binary policy](docs/SOURCE-ONLY.md)
 
 [Standard cursor requests](flashVM/doc/AVM2_MOUSE_CURSOR.md) · [SDL cursor shapes](flashVM/doc/AVM2_CURSOR_SDL.md) · [Custom cursor snapshots](flashVM/doc/AVM2_CURSOR_IMAGE.md) · [MouseCursorData](flashVM/doc/AVM2_CURSOR_DATA.md) · [AUTO cursor by target](flashVM/doc/FVM_INPUT_RESOLVE_CURSOR.md) · [Native StageVideo planes](flashVM/doc/STAGE_VIDEO_PLANES.md) · [CPU StageVideo composition](flashVM/doc/FVM_STAGE_VIDEO_COMPOSITE.md) · [StageVideo events](flashVM/doc/AVM2_STAGE_VIDEO_EVENTS.md) · [StageVideo objects](flashVM/doc/AVM2_STAGE_VIDEO.md).
@@ -45,7 +45,7 @@ Development version **0.2699**. [Русская версия](README.ru.md).
 [Socket output progress](flashVM/doc/AVM2_OUTPUT_PROGRESS.md)
 
 [SWF 10–51 / Flash Player 32 + AIR roadmap (R01–R55)](flashVM/doc/SWF13_3D_ROADMAP.md)
-[ModelIO: 3D model exchange](common/modelio/README.md)
+[ModelIO: 3D model exchange and STEPcode (default on)](common/modelio/README.md)
 
 [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](flashVM/doc/AIR_COMPATIBILITY_ROADMAP.md)
 
