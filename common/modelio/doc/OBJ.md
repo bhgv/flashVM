@@ -26,8 +26,8 @@ Polygons, including concave faces, are retained without triangulation. Canonical
 output declares the arrays first, then directives/faces, with positive
 one-based indices and normalized decimal coordinates. Comments and original
 relative index spelling are not retained; geometry and directive order are.
-A separate mesh-to-render conversion must triangulate correctly, not simply fan
-all concave polygons. No scene hierarchy, material interpretation, automatic
+The separate [bounded triangulator](modelio_obj_triangulate.md) derives triangles
+from simple planar concave polygons without altering the input. No scene hierarchy, material interpretation, automatic
 texture loading, renderer or ActionScript/Limbo object binding is implied.
 
 ## Read and write

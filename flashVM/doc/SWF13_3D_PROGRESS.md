@@ -4,6 +4,10 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2727 — ModelIO · Deferred OBJ triangulation
+
+[Contract](../../common/modelio/doc/modelio_obj_triangulate.md) · [Example](../../common/modelio/examples/obj_triangulate/README.md). C99 bounded ear clipping of simple planar convex/concave faces, source corner/face provenance, independent UV/normal indices, winding, peak allocation and work limits, no partial output. Independent CW/CCW area/coverage, planar/rotated, malformed, budget and rollback tests; rejects collinear, self-intersecting, nonplanar and non-unit W. Native strict C99 and sanitizers locally; CMake/ARM64, viewer and materials remain separate.
+
 ## 0.2725 — R15 · Relative vertex AGAL1 constants
 
 [Contract](GRAPHICS_PROGRAM.md): validate relative vc via va/vt component, signed displacement, swizzle and selected matrix rows; finite truncation toward zero, required attribute mask, transactional rejection. Shared CPU path and deterministic GLSL120/ESSL100 uniform-array lowering. Seven strict C90 native graphics regressions, ASan/UBSan on the program regression (without LSan), and independent Mesa llvmpipe direct/relative matrix pixel oracles passed on Linux x86-64. No physical GPU or Adobe address parity claim; full VM/ARM64 CI pending.

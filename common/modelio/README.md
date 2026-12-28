@@ -16,7 +16,7 @@ by FILE_SCHEMA, read trusted memory, resolve entity references, validate and
 serialize back to memory. This is precise entity exchange, not a CAD editor,
 scene import or tessellator. [Format architecture](doc/ARCHITECTURE.md).
 
-[OBJ polygon read/write](doc/OBJ.md) supports independent indices, relative addressing and face-related material/group metadata. MTL resolution, triangulation, glTF/GLB, guest bindings and an interactive viewer remain open.
+[OBJ polygon read/write](doc/OBJ.md) supports independent indices, relative addressing and face-related material/group metadata. [Bounded triangulation](doc/modelio_obj_triangulate.md) derives indexed triangles from simple planar concave faces. MTL resolution, glTF/GLB, guest bindings and a viewer remain open.
 
 ## Build and exercise
 

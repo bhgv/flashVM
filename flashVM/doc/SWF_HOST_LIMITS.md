@@ -366,6 +366,8 @@ Use a stable ID, series/commit or run, date, exact attempted operation, observed
 
 | L259 / R15, 0.2725 | Relative vertex vc via va/vt only; CPU finite truncation and transactional bounds rejection vs guarded GLSL zero for invalid address. Dynamic uniform-array capacity and physical GPU/Adobe behavior require verification. | [Contract](GRAPHICS_PROGRAM.md) |
 
+| L260 / ModelIO, 0.2727 | Planar simple polygons only, consecutive collinear/touching/crossing edges rejected; finite XYZ and optional W=1, no holes, no renderer. Near-degenerate geometry conservatively rejected. Work/peak limits and rollback. | [Contract](../../common/modelio/doc/modelio_obj_triangulate.md) |
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 
