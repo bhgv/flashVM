@@ -42,3 +42,5 @@ Backend использует повторно разобранный канон�
 Старые входы и владение не изменены.
 
 [Нативный вызов из Limbo и worker IDE](../../ide/dis/examples/as3-target/README.ru.md).
+
+[Общий каталог порогов имён](dvm_as3_native_profile_minimum.ru.md): проверка объявлений точного target.

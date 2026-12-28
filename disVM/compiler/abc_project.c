@@ -320,6 +320,20 @@ static int discover_source(void *user, const char *name, size_t index, DvmCompil
 }
 
 
+/* EN: Match the runtime's AUTO profile for one exact target container.
+ * RU: Сопоставить точному контейнеру профиль AUTO runtime. */
+static unsigned target_profile(unsigned version)
+{
+    switch (version)
+    {
+#define FVM_AS3_SWF_LEVEL(swf, automatic, ceiling) case swf: return automatic;
+#include "../../common/as3profile/swf_levels.inc"
+#undef FVM_AS3_SWF_LEVEL
+    default: return 0;
+    }
+}
+
+
 /* EN: Check the target syntax without entering the parser or a dependency resolver.
  * RU: Проверить синтаксис target до парсера и поиска зависимостей. */
 static int valid_target(unsigned version, DvmAs3Encoding encoding)
@@ -403,7 +417,7 @@ static void compile_project(const DvmAs3Input *inputs, size_t count, int optimiz
     Discovery discovery = {project, sources, resolve, user};
     ok = ok && dvm_abc_read_libraries(libraries, sources, count, output) &&
         dvm_abc_select_sources(&project->declarations, libraries, sources, &count,
-            resolve ? discover_source : NULL, &discovery, output);
+            exact ? target_profile(target) : 0, resolve ? discover_source : NULL, &discovery, output);
     SwlAbcBlock order[DVM_AS3_MAX_UNITS];
     size_t used = 0;
     /* Libraries are lazy. Put the entry last for eager first-frame execution.

@@ -4,6 +4,10 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2723 — R20 · Shared native class-name version gates
+
+[Contract](../../disVM/compiler/dvm_as3_native_profile_minimum.md): 118 post-FP9 native IDs from the existing runtime, shared SWF AUTO/ceiling description; AVM2 and C99 service use one list. Exact builds check parsed imports, types and hierarchy of selected sources before discovery. Help displays the existing gate without claiming full members/frontend. Legacy entry points unchanged. Full SWC and Vector checking separate.
+
 ## 0.2722 — R20 · Exact SWF target in Dis and the IDE worker
 
 [Contract and example](../../ide/dis/examples/as3-target/README.md): new Fircompiler methods validate the full WORD before C narrowing; old signatures, common publication, GC and Dis/VFS resolver retained. A target code uses the existing Request.target cell. Limbo test mounts sources, compares snapshots and actual builds, passes SWF13 to FlashVM. Graphical selector and class/member catalogue separate.

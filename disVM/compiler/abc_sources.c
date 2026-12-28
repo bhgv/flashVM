@@ -15,6 +15,7 @@ typedef struct
     DvmCompileOutput *output;  /* Caller-owned first diagnostic. / Первая ошибка. */
     DvmAbcDiscover discover;   /* Optional source discovery. / Поиск исходников. */
     void *user;                /* Borrowed discovery state. / Состояние поиска. */
+    unsigned profile;          /* Exact AUTO profile or zero for legacy. / Профиль или 0. */
     size_t count;              /* Number of snapshots. / Число снимков. */
     size_t pending[DVM_AS3_MAX_UNITS]; /* Breadth-first work list. / Очередь обхода. */
     size_t length;             /* Occupied queue entries. / Длина очереди. */
@@ -60,6 +61,86 @@ static int report(Selection *selection, size_t consumer, const FirAbcImport *ite
     snprintf(output->message, sizeof(output->message), "%s: %s", message, item->name);
     dvm_abc_location(output, &point, consumer ? selection->input[consumer].path : NULL);
     return 0;
+}
+
+
+/* EN/RU: Exact canonical native QName. See compiler_engine.h. / См. compiler_engine.h. */
+unsigned dvm_as3_native_profile_minimum(const char *qualified_name)
+{
+    if (!qualified_name)
+    {
+        return 0;
+    }
+    static const struct
+    {
+        const char *name; /* Canonical native QName / Полное нативное имя. */
+        unsigned minimum; /* Existing runtime gate / Порог runtime. */
+    } names[] = {
+#define FVM_AS3_NATIVE_LEVEL(id, name, first) {name, first},
+#include "../../common/as3profile/native_names.inc"
+#undef FVM_AS3_NATIVE_LEVEL
+    };
+    for (size_t i = 0; i < sizeof(names) / sizeof(names[0]); ++i)
+    {
+        if (!strcmp(qualified_name, names[i].name))
+        {
+            return names[i].minimum;
+        }
+    }
+    return 0;
+}
+
+
+/* EN: Inspect only selected declarations; unrelated editor buffers are not errors.
+ * RU: Проверить только выбранные декларации; посторонние буферы не дают ошибку. */
+static int profile_name(Selection *selection, size_t consumer, const FirAbcImport *item)
+{
+    const unsigned minimum = dvm_as3_native_profile_minimum(item->name);
+    if (selection->profile && minimum > selection->profile)
+    {
+        char message[128];
+        snprintf(message, sizeof(message), "AS3 native class requires profile %u, target profile %u",
+            minimum, selection->profile);
+        return report(selection, consumer, item, message);
+    }
+    return 1;
+}
+
+
+/* EN: Check exact parsed imports, annotations and hierarchy before source lookup.
+ * RU: Проверить разобранные импорты, типы и иерархию до поиска исходников. */
+static int profile_unit(Selection *selection, size_t consumer, const FirAbcSourceUnit *unit)
+{
+    if (!selection->profile)
+    {
+        return 1;
+    }
+    if (unit->superclass.name[0] && !profile_name(selection, consumer, &unit->superclass))
+    {
+        return 0;
+    }
+    for (unsigned i = 0; i < unit->interface_count; ++i)
+    {
+        if (!profile_name(selection, consumer, &unit->interfaces[i]))
+        {
+            return 0;
+        }
+    }
+    for (unsigned i = 0; i < unit->count; ++i)
+    {
+        if (!profile_name(selection, consumer, &unit->imports[i]))
+        {
+            return 0;
+        }
+    }
+    for (unsigned i = 0; i < unit->type_count; ++i)
+    {
+        if (!profile_name(selection, consumer, &unit->type_references[i]))
+        {
+            return 0;
+        }
+    }
+    return 1;
 }
 
 
@@ -387,7 +468,7 @@ static int check_contracts(Selection *selection, size_t index)
 
 /* EN/RU: See abc_sources.h. / См. abc_sources.h. */
 int dvm_abc_select_sources(DvmAbcSources *project, DvmAbcLibraries *libraries, const DvmAs3Input *sources,
-    size_t *count, DvmAbcDiscover discover, void *user, DvmCompileOutput *output)
+    size_t *count, unsigned profile, DvmAbcDiscover discover, void *user, DvmCompileOutput *output)
 {
     Selection selection = {0};
     selection.project = project;
@@ -395,6 +476,7 @@ int dvm_abc_select_sources(DvmAbcSources *project, DvmAbcLibraries *libraries, c
     selection.input = sources;
     selection.output = output;
     selection.count = *count;
+    selection.profile = profile;
     selection.discover = discover;
     selection.user = user;
     selection.length = 1;
@@ -403,6 +485,10 @@ int dvm_abc_select_sources(DvmAbcSources *project, DvmAbcLibraries *libraries, c
     {
         const size_t consumer = selection.pending[visit];
         const FirAbcSourceUnit *unit = &project->units[consumer];
+        if (!profile_unit(&selection, consumer, unit))
+        {
+            return 0;
+        }
         if (unit->base == FIR_ABC_AUTHORED_BASE)
         {
             size_t *parent = &selection.parents[consumer];

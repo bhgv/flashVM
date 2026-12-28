@@ -390,3 +390,5 @@ Dis, собранный из несохранённого снимка, с ре�
 ## Точный SWF target из Limbo
 
 [Пример и контракт](dis/examples/as3-target/README.ru.md): Fircompiler.targetavailable и compileprojecttarget сохраняют кортеж результата и чтение через Dis VFS. Idecompiler.as3target использует существующее поле Request.target, без изменения ADT и сети каналов. Возможности версионного каталога API и графический выбор версии отдельно.
+
+[Пороги имён нативного каталога](../disVM/compiler/dvm_as3_native_profile_minimum.ru.md) общие для AVM2, C99-сервиса и генерируемой справки.

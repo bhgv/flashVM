@@ -3,6 +3,7 @@
  * RU: Запускать AVM2-ролики из исходников с независимыми профилями имён.
  */
 #include "avm2_fixture.hpp"
+#include "../src/avm2/builtin_version.hpp"
 #include "flashvm/avm2_api_profile.h"
 #include "flashvm/execution_mode.h"
 #include "flashvm/gc.h"
@@ -15,6 +16,95 @@
 namespace
 {
 using namespace avm2_test;
+
+
+/* EN: Independent historical gate retained as an equivalence oracle for the
+ * complete native enum, including every vector specialization and option ID.
+ * RU: Независимый прежний допуск как oracle эквивалентности полного enum,
+ * включая все специализации Vector и идентификаторы параметров. */
+using namespace fvm_avm2;
+static FVM_AVM2ApiProfile legacy_api_level(unsigned int version, FVM_AVM2ApiProfile profile)
+{
+    if (version < FVM_SWF_VERSION_10)
+    {
+        return FVM_AVM2_API_FP9;
+    }
+    const FVM_AVM2ApiProfile ceiling = version >= FVM_SWF_VERSION_13 ?
+        FVM_AVM2_API_FP11_0 : version >= FVM_SWF_VERSION_12 ?
+        FVM_AVM2_API_FP10_3 : version == FVM_SWF_VERSION_11 ?
+        FVM_AVM2_API_FP10_2 : FVM_AVM2_API_FP10_1;
+    if (profile == FVM_AVM2_API_AUTO)
+    {
+        return version == FVM_SWF_VERSION_10 ? FVM_AVM2_API_FP10_0 : ceiling;
+    }
+    return profile < ceiling ? profile : ceiling;
+}
+
+
+/* EN: One shared gate for static and dynamic native-name resolution.
+ * RU: Единый допуск статического и динамического разрешения нативных имён. */
+static bool legacy_version_allowed(GlobalNative id, unsigned int version, FVM_AVM2ApiProfile profile)
+{
+    const FVM_AVM2ApiProfile level = legacy_api_level(version, profile);
+    if (id == NativeOutputProgressEvent || id == NativeStage3D || id == NativeContext3D ||
+        id == NativeVectorStage3D || id == NativeContext3DRenderMode ||
+        id == NativeVertexBuffer3D || id == NativeIndexBuffer3D || id == NativeProgram3D ||
+        id == NativeContext3DProgramType || id == NativeContext3DVertexBufferFormat || id == NativeContext3DTriangleFace || id == NativeContext3DCompareMode || id == NativeContext3DClearMask || id == NativeContext3DBlendFactor || id == NativeContext3DStencilAction ||
+        (id >= NativeTextureBase && id <= NativeContext3DTextureFormat))
+    {
+        return level >= FVM_AVM2_API_FP11_0;
+    }
+    if (id == NativeMicrophoneEnhancedOptions || id == NativeMicrophoneEnhancedMode)
+    {
+        return level >= FVM_AVM2_API_FP10_3;
+    }
+    if (id == NativeMouseCursorData || id == NativeStageVideoAvailabilityEvent ||
+        id == NativeStageVideoEvent || id == NativeStageVideoAvailability ||
+        id == NativeStageVideo || id == NativeVectorStageVideo)
+    {
+        return level >= FVM_AVM2_API_FP10_2;
+    }
+    if (id == NativeTouchEvent || id == NativeMultitouch || id == NativeMultitouchInputMode ||
+        id == NativeGestureEvent || id == NativeGesturePhase ||
+        id == NativeTransformGestureEvent || id == NativePressAndTapGestureEvent)
+    {
+        return level >= FVM_AVM2_API_FP10_1;
+    }
+    return level >= FVM_AVM2_API_FP10_0 || !swf10_native(id);
+}
+
+
+static bool catalog_equivalent()
+{
+    const FVM_AVM2ApiProfile profiles[] = {FVM_AVM2_API_AUTO, FVM_AVM2_API_FP9,
+        FVM_AVM2_API_FP10_0, FVM_AVM2_API_FP10_1, FVM_AVM2_API_FP10_2,
+        FVM_AVM2_API_FP10_3, FVM_AVM2_API_FP11_0};
+    unsigned int cases = 0;
+    for (unsigned int version = 1; version <= 14; ++version)
+    {
+        for (size_t i = 0; i < sizeof(profiles) / sizeof(profiles[0]); ++i)
+        {
+            if (legacy_api_level(version, profiles[i]) != native_api_level(version, profiles[i]))
+            {
+                return false;
+            }
+            for (int id = NoNative; id <= NativeContext3DStencilAction; ++id)
+            {
+                const GlobalNative token = static_cast<GlobalNative>(id);
+                if (legacy_version_allowed(token, version, profiles[i]) !=
+                    native_version_allowed(token, version, profiles[i]))
+                {
+                    std::fprintf(stderr, "catalog mismatch id=%d version=%u profile=%d\n",
+                        id, version, profiles[i]);
+                    return false;
+                }
+                ++cases;
+            }
+        }
+    }
+    std::printf("PASS shared native class catalogue %u exact historical gates\n", cases);
+    return true;
+}
 
 
 /* EN: Static name refusal occurs before execution; string-only lookup runs.
@@ -117,6 +207,10 @@ bool run(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes &film,
  * RU: Каждый собранный образ проверяется в семи профилях и двух движках. */
 int main(int argc, char **argv)
 {
+    if (argc == 2 && !std::strcmp(argv[1], "--catalog"))
+    {
+        return catalog_equivalent() ? EXIT_SUCCESS : EXIT_FAILURE;
+    }
     if (argc != 4 || (std::strcmp(argv[1], "--static") && std::strcmp(argv[1], "--reflect")))
     {
         return argc == 1 ? 77 : EXIT_FAILURE;

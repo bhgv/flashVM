@@ -15,6 +15,8 @@ TRAITS = {  # Public ABC trait kinds / виды публичных членов 
 }
 PACKAGE = {  # Native flags whose names differ from the Flash package / особые имена пакетов.
     "AdobeUtils": "adobe.utils", "Public": "", "Extension": "flashvm",
+    "TextEngine": "flash.text.engine", "Display3D": "flash.display3D",
+    "Textures": "flash.display3D.textures", "Vector": "__AS3__.vec",
 }
 
 
@@ -40,6 +42,14 @@ def package_name(flag):
     return PACKAGE.get(flag, "flash." + flag.lower())
 
 
+# EN: Read the exact class gates used by the runtime, not a second version table.
+# RU: Читать точные пороги runtime, не вторую таблицу версий.
+def native_profile_levels():
+    source = (ROOT / "common/as3profile/native_names.inc").read_text(encoding="utf-8")
+    return {name: int(level) for name, level in
+            re.findall(r'FVM_AS3_NATIVE_LEVEL\(Native\w+, "([^"]+)", (\d+)\)', source)}
+
+
 # EN: Add native classes, functions, option constants and extension methods.
 # RU: Добавить нативные классы, функции, константы параметров и методы расширений.
 def native_rows():
@@ -50,10 +60,17 @@ def native_rows():
     classes = re.findall(r'\{(\w+)Package, "([\w:]+)", Native\w+, \w+Type\}', builtins)
     classes += re.findall(r'\{(\w+)Package, "([\w.:]+)"\}', options)
     classes += re.findall(r'\{Native\w+, \w+Type, (\w+)Package, "([\w.:]+)"\}', library)
+    named = set()
     for flag, name in classes:
         package = package_name(flag)
         qualified = name.replace("::", ".") if ":" in name else f"{package}.{name}" if package else name
+        named.add(qualified)
         yield qualified, "class", f"import {qualified};" if "." in qualified else qualified, ""
+    # EN/RU: Include named option classes; generic instantiations are not filenames.
+    # Именованные классы параметров; специализации generic не имена файлов.
+    for qualified in native_profile_levels():
+        if qualified not in named and not qualified.startswith("__AS3__.vec."):
+            yield qualified, "class", f"import {qualified};", ""
     for flag, name in re.findall(r'\{Native\w+, (\w+)Package, "(\w+)", \d+, \d+\}', library):
         package = package_name(flag)
         yield f"{package}.{name}" if package else name, "function", "", ""
@@ -139,6 +156,7 @@ def generated_articles(rows, authored):
     }
     names = {row[1] for row in rows if row[2] != "keyword"}
     typed = declarations()
+    native_levels = native_profile_levels()
     classes = {}
     for _, name, kind, *_ in rows:
         if kind in {"class", "type"} and "." in name:
@@ -176,6 +194,15 @@ def generated_articles(rows, authored):
                     text.append(f"{label} API ActionScript 3.")
                 if syntax and syntax != name:
                     text.append(f"## {declaration}\n\n```actionscript\n{syntax}\n```")
+            minimum = native_levels.get(name)
+            if kind == "class" and minimum:
+                version = f"{minimum // 100}.{minimum % 100}"
+                if locale == "ru":
+                    text.append(f"## Версионный допуск\n\nНативное имя: профиль FP {version} или выше. "
+                                "Это порог имени runtime, не гарантия всех членов или компиляции.")
+                else:
+                    text.append(f"## Version admission\n\nNative name: FP {version} profile or newer. "
+                                "This is the runtime name gate, not a guarantee of all members or compilation.")
             if links:
                 text.append(f"## {related}\n\n" + "\n".join(f"- [`{item}`]({item}.md)" for item in links))
             if source:

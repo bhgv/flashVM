@@ -42,3 +42,5 @@ export acceptance compares all three formats with independently run tools.
 [Exact SWF9–13 output and FWS/CWS/ZWS](dvm_compile_as3_project_ex.md).
 
 [Native Limbo call and IDE worker](../../ide/dis/examples/as3-target/README.md).
+
+[Shared native-name profile gates](dvm_as3_native_profile_minimum.md): exact target declaration checking.

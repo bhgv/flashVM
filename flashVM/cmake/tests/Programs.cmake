@@ -399,6 +399,13 @@ if(FVM_BUILD_EXAMPLES)
     endforeach()
 endif()
 
+# EN/RU: Exact shared catalogue regression needs no ASC checkout.
+# Проверка общего каталога не требует ASC.
+if(TARGET flashvm_tests_avm2_api_profiles)
+    add_test(NAME flashvm_tests_avm2_api_profiles_catalog
+        COMMAND flashvm_tests_avm2_api_profiles --catalog)
+endif()
+
 # EN: Compile the font-registered bidi SWF from source and test both engines.
 # RU: Собрать bidi SWF со шрифтом из исходников и проверить оба движка.
 if(FVM_BUILD_TESTS AND FVM_ENABLE_FONTS AND FVM_ENABLE_JIT AND

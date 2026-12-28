@@ -124,6 +124,13 @@ typedef enum
 int dvm_as3_target_available(unsigned swf_version, DvmAs3Encoding encoding);
 
 
+/* EN: Return the existing runtime gate for an exact canonical dotted name,
+ * or zero when no post-FP9 class gate is recorded. This is not a support claim.
+ * RU: Вернуть порог runtime для точного имени с точками либо 0, если порог
+ * класса после FP9 не записан. Это не гарантия реализации. */
+unsigned dvm_as3_native_profile_minimum(const char *qualified_name);
+
+
 /* EN: Same snapshots, debug and ownership contract, exact SWF9..13 output.
  * Reject invalid target/encoding and unavailable ZWS before parser/resolver.
  * This sets the container, not the native AS3 member compatibility catalogue.

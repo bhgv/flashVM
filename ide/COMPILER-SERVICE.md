@@ -405,3 +405,5 @@ See the pinned [synchronization record](../disVM/SYNC.md).
 ## Exact SWF target from Limbo
 
 [Tutorial and contract](dis/examples/as3-target/README.md): Fircompiler.targetavailable and compileprojecttarget retain the result tuple and Dis VFS resolution. Idecompiler.as3target uses the existing Request.target cell, without changing the ADT or channel layout. Versioned API catalogue and graphical selection are separate.
+
+[Native name catalogue gates](../disVM/compiler/dvm_as3_native_profile_minimum.md) shared by AVM2, the C99 service and generated help.
