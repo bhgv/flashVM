@@ -3,6 +3,7 @@
  * RU: Детерминированная эталонная растеризация цвета отсечённых треугольников AGAL.
  */
 #include "graphics_draw_private.h"
+#include "graphics_multisample_private.h"
 #include "graphics_depth_private.h"
 #include "graphics_stencil_private.h"
 #include <float.h>
@@ -49,9 +50,9 @@ static int project(const FvmDrawVertex *source, const FVM_GraphicsRect *viewport
 
 
 /* EN: Signed edge in top-left screen coordinates, positive interior
- * for clockwise winding. Pixel centers are sampled, not corner points.
+ * for clockwise winding. Sample offsets are inside the pixel, not at corners.
  * RU: Знаковое ребро в экранных координатах сверху, внутри положительно
- * при обходе по часовой стрелке. Пробы в центрах пикселей. */
+ * при обходе по часовой стрелке. Пробы внутри пикселей. */
 static double edge(const ScreenVertex *a, const ScreenVertex *b, double x, double y)
 {
     return (b->x - a->x) * (y - a->y) - (b->y - a->y) * (x - a->x);
@@ -238,7 +239,7 @@ static unsigned int fragment_inputs(const FvmDrawTarget *target, const ScreenVer
  * RU: Интерполировать varying через обратное W, вызвать фрагментный план,
  * учесть discard. Только scratch; ошибка передаётся. */
 static FVM_Result fragment(FvmDrawTarget *target, const ScreenVertex *v,
-    const double *edges, unsigned int x, unsigned int y, const FVM_GraphicsStencilFaceState *face)
+    const double *edges, size_t sample_index, const FVM_GraphicsStencilFaceState *face)
 {
     unsigned long depth = 0UL;
     unsigned char *depth_pixel = NULL;
@@ -265,7 +266,7 @@ static FVM_Result fragment(FvmDrawTarget *target, const ScreenVertex *v,
             return FVM_ERROR;
         }
         depth = fvm_draw_depth_value(z / area);
-        depth_pixel = target->depth + ((size_t)y * target->width + x) * FVM_DRAW_DEPTH_STRIDE;
+        depth_pixel = target->depth + sample_index * FVM_DRAW_DEPTH_STRIDE;
         /* EN: Stage3D evaluates depth first. Do not compare stencil on depth
          * failure. Only update S8 after a non-discarded fragment.
          * RU: Stage3D сначала проверяет глубину. При отказе не сравнивать S8.
@@ -323,7 +324,7 @@ static FVM_Result fragment(FvmDrawTarget *target, const ScreenVertex *v,
         }
         if (pass)
         {
-            write_color(&target->state, output.output, target->pixels + ((size_t)y * target->width + x) * 4U);
+            write_color(&target->state, output.output, target->pixels + sample_index * FVM_REFERENCE_RGBA_BYTES);
             if (depth_pixel && target->state.depth_write)
             {
                 fvm_draw_depth_write(depth_pixel, depth);
@@ -426,7 +427,7 @@ FVM_Result fvm_draw_raster(FvmDrawTarget *target,
         v[2] = swap;
     }
     rect = bounds(v, &target->state);
-    samples = (unsigned long)rect.width * rect.height;
+    samples = (unsigned long)rect.width * rect.height * target->sample_count;
     if (samples > target->samples_left)
     {
         return FVM_UNSUPPORTED;
@@ -438,7 +439,7 @@ FVM_Result fvm_draw_raster(FvmDrawTarget *target,
          * RU: Проверить бюджет/остановку перед строкой, даже для пустых пикселей. */
         if (target->work && rect.width)
         {
-            const FVM_Result result = target->work(target->work_state, rect.width);
+            const FVM_Result result = target->work(target->work_state, (size_t)rect.width * target->sample_count);
             if (result != FVM_OK)
             {
                 return result;
@@ -446,19 +447,27 @@ FVM_Result fvm_draw_raster(FvmDrawTarget *target,
         }
         for (x = rect.x; x < rect.x + rect.width; ++x)
         {
-            double e[3];
-            double px = x + 0.5;
-            double py = y + 0.5;
-            e[0] = edge(v + 1, v + 2, px, py);
-            e[1] = edge(v + 2, v, px, py);
-            e[2] = edge(v, v + 1, px, py);
-            if (covered(e[0], v + 1, v + 2) && covered(e[1], v + 2, v) &&
-                covered(e[2], v, v + 1))
+            unsigned int s;
+            const size_t base = ((size_t)y * target->width + x) * target->sample_count;
+            for (s = 0; s < target->sample_count; ++s)
             {
-                FVM_Result result = fragment(target, v, e, x, y, face);
-                if (result != FVM_OK)
+                double e[3];
+                double px;
+                double py;
+                fvm_graphics_multisample_offset(target->sample_count, s, &px, &py);
+                px += x;
+                py += y;
+                e[0] = edge(v + 1, v + 2, px, py);
+                e[1] = edge(v + 2, v, px, py);
+                e[2] = edge(v, v + 1, px, py);
+                if (covered(e[0], v + 1, v + 2) && covered(e[1], v + 2, v) &&
+                    covered(e[2], v, v + 1))
                 {
-                    return result;
+                    FVM_Result result = fragment(target, v, e, base + s, face);
+                    if (result != FVM_OK)
+                    {
+                        return result;
+                    }
                 }
             }
         }

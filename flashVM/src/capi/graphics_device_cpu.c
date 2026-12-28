@@ -2,7 +2,7 @@
  * EN: Deterministic memory-only graphics provider; no OS window or GL required.
  * RU: Детерминированный графический провайдер в памяти без окна ОС и GL.
  */
-#include "flashvm/graphics_draw.h"
+#include "graphics_device_internal.h"
 #include <stdlib.h>
 #include <string.h>
 
@@ -265,6 +265,10 @@ FVM_API FVM_Result fvm_graphics_device_create_cpu(const FVM_GraphicsDeviceConfig
     if (result != FVM_OK)
     {
         free(cpu);
+    }
+    else
+    {
+        (*out)->reference_multisample_cpu = 1;
     }
     return result;
 }

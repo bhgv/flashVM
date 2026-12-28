@@ -3,6 +3,7 @@
  * RU: Общая эталонная поверхность и транзакционная настройка.
  */
 #include "graphics_device_internal.h"
+#include "flashvm/graphics_multisample.h"
 #include "graphics_depth_private.h"
 #include "graphics_stencil_private.h"
 #include "graphics_target_private.h"
@@ -55,19 +56,23 @@ int fvm_draw_depth_compare(FVM_GraphicsCompare compare, unsigned long incoming, 
 
 /* EN: Allocate all fallible common state before entering configure callback.
  * Only successful provider configure commits new dimensions, attachment,
- * and budget; color and D24S8 old payloads survive any earlier error.
+ * and budget; old color samples and D24S8 survive any earlier error.
  * RU: Выделить всё общее состояние до callback configure. Только успех
  * провайдера публикует размеры, поверхность и бюджет; старое сохраняется. */
 static FVM_Result configure(FVM_GraphicsDevice *device, unsigned int width,
-    unsigned int height, int with_depth)
+    unsigned int height, unsigned int samples, int with_depth)
 {
     unsigned long color;
     unsigned long depth;
+    unsigned long sample_color;
     unsigned long retained;
     unsigned char *attachment = NULL;
+    unsigned char *sample_pixels = NULL;
     FVM_Result result;
     if (!device || !width || !height || width > FVM_GRAPHICS_DEVICE_MAX_DIM ||
-        height > FVM_GRAPHICS_DEVICE_MAX_DIM)
+        height > FVM_GRAPHICS_DEVICE_MAX_DIM ||
+        (samples != FVM_GRAPHICS_REFERENCE_SAMPLE_1 && samples != FVM_GRAPHICS_REFERENCE_SAMPLE_2 &&
+            samples != FVM_GRAPHICS_REFERENCE_SAMPLE_4) || (with_depth != 0 && with_depth != 1))
     {
         return FVM_INVALID_ARGUMENT;
     }
@@ -75,17 +80,27 @@ static FVM_Result configure(FVM_GraphicsDevice *device, unsigned int width,
     {
         return FVM_ERROR;
     }
-    if (with_depth && (!device->draw.read_back || !device->draw.replace_back))
+    if ((samples > FVM_GRAPHICS_REFERENCE_SAMPLE_1 && !device->reference_multisample_cpu) ||
+        (with_depth && (!device->draw.read_back || !device->draw.replace_back)))
     {
         return FVM_UNSUPPORTED;
     }
     color = (unsigned long)width * height * 8UL;
-    depth = with_depth ? color / 2UL : 0UL;
+    depth = with_depth ? color / 2UL * samples : 0UL;
+    sample_color = samples > FVM_GRAPHICS_REFERENCE_SAMPLE_1 ? color / 2UL * samples : 0UL;
     retained = device->info.used_bytes - device->surface_bytes - device->depth_bytes -
-        (unsigned long)device->target.depth_bytes;
-    if (color + depth > device->config.byte_limit - retained)
+        device->sample_color_bytes - (unsigned long)device->target.depth_bytes;
+    if (color + depth + sample_color > device->config.byte_limit - retained)
     {
         return FVM_OUT_OF_MEMORY;
+    }
+    if (sample_color)
+    {
+        sample_pixels = (unsigned char *)calloc((size_t)sample_color, 1U);
+        if (!sample_pixels)
+        {
+            return FVM_OUT_OF_MEMORY;
+        }
     }
     if (depth)
     {
@@ -93,6 +108,7 @@ static FVM_Result configure(FVM_GraphicsDevice *device, unsigned int width,
         attachment = (unsigned char *)malloc((size_t)depth);
         if (!attachment)
         {
+            free(sample_pixels);
             return FVM_OUT_OF_MEMORY;
         }
         for (i = 0; i < (size_t)depth; i += FVM_DRAW_DEPTH_STRIDE)
@@ -108,16 +124,21 @@ static FVM_Result configure(FVM_GraphicsDevice *device, unsigned int width,
         free(device->reference_depth);
         device->reference_depth = attachment;
         device->depth_bytes = depth;
+        free(device->reference_colors);
+        device->reference_colors = sample_pixels;
+        device->sample_color_bytes = sample_color;
+        device->reference_sample_count = samples;
         device->pipeline_valid = 0;
         fvm_draw_stencil_reset(&device->stencil_state);
         device->info.width = width;
         device->info.height = height;
         device->surface_bytes = color;
-        device->info.used_bytes = retained + color + depth;
+        device->info.used_bytes = retained + color + depth + sample_color;
     }
     else
     {
         free(attachment);
+        free(sample_pixels);
     }
     return result;
 }
@@ -127,7 +148,7 @@ static FVM_Result configure(FVM_GraphicsDevice *device, unsigned int width,
 FVM_API FVM_Result fvm_graphics_device_configure(FVM_GraphicsDevice *device,
     unsigned int width, unsigned int height)
 {
-    return configure(device, width, height, 0);
+    return configure(device, width, height, FVM_GRAPHICS_REFERENCE_SAMPLE_1, 0);
 }
 
 
@@ -135,7 +156,7 @@ FVM_API FVM_Result fvm_graphics_device_configure(FVM_GraphicsDevice *device,
 FVM_API FVM_Result fvm_graphics_device_configure_reference_depth(FVM_GraphicsDevice *device,
     unsigned int width, unsigned int height)
 {
-    return configure(device, width, height, 1);
+    return configure(device, width, height, FVM_GRAPHICS_REFERENCE_SAMPLE_1, 1);
 }
 
 
@@ -216,4 +237,14 @@ FVM_API FVM_Result fvm_graphics_device_read_reference_depth(const FVM_GraphicsDe
     }
     memcpy(out, attachment, bytes);
     return FVM_OK;
+}
+
+
+
+/* EN/RU: Contract/Договор — graphics_multisample.h. */
+FVM_API FVM_Result fvm_graphics_device_configure_reference_multisample(
+    FVM_GraphicsDevice *device, unsigned int width, unsigned int height,
+    unsigned int samples, int with_depth)
+{
+    return configure(device, width, height, samples, with_depth);
 }

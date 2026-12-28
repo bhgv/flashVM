@@ -3,6 +3,8 @@
  * RU: Атомарная эталонная отрисовка цвета поверх общей геометрии и AGAL.
  */
 #include "graphics_draw_private.h"
+#include "graphics_multisample_private.h"
+#include "flashvm/graphics_multisample.h"
 #include "flashvm/graphics_render_texture_depth.h"
 #include "graphics_stencil_private.h"
 #include <stdlib.h>
@@ -74,6 +76,7 @@ FVM_Result fvm_draw_prepare(FvmDrawTarget *target, FVM_GraphicsDevice *device, s
         return result;
     }
     target->device = device;
+    target->sample_count = FVM_GRAPHICS_REFERENCE_SAMPLE_1;
     target->work = work;
     target->work_state = work_state;
     target->samples_left = FVM_GRAPHICS_DRAW_MAX_SAMPLES;
@@ -116,7 +119,9 @@ FVM_API FVM_Result fvm_graphics_device_draw_triangles_counted(FVM_GraphicsDevice
 {
     FvmDrawTarget target;
     size_t bytes;
+    size_t resolved_bytes;
     size_t depth_bytes;
+    unsigned char *resolved = NULL;
     int use_depth;
     FVM_Result result = fvm_graphics_device_ready_surface(device);
     if (result != FVM_OK)
@@ -152,6 +157,7 @@ FVM_API FVM_Result fvm_graphics_device_draw_triangles_counted(FVM_GraphicsDevice
         return result;
     }
     target.width = device->info.width;
+    target.sample_count = device->reference_sample_count;
     if (device->pipeline_valid)
     {
         target.state = device->pipeline_state;
@@ -179,8 +185,9 @@ FVM_API FVM_Result fvm_graphics_device_draw_triangles_counted(FVM_GraphicsDevice
      * RU: Scratch ограничен размерами back color и D24S8.
      * Только последняя замена меняет провайдер; предыдущие ошибки
      * отбрасывают всю рабочую картинку, не только последний треугольник. */
-    bytes = (size_t)(device->surface_bytes / 2UL);
-    result = fvm_draw_charge_copies(&target, bytes, depth_bytes);
+    resolved_bytes = (size_t)(device->surface_bytes / 2UL);
+    bytes = device->reference_colors ? (size_t)device->sample_color_bytes : resolved_bytes;
+    result = fvm_draw_charge_copies(&target, bytes + (device->reference_colors ? resolved_bytes : 0U), depth_bytes);
     if (result != FVM_OK)
     {
         return result;
@@ -190,31 +197,69 @@ FVM_API FVM_Result fvm_graphics_device_draw_triangles_counted(FVM_GraphicsDevice
     {
         return FVM_OUT_OF_MEMORY;
     }
+    if (device->reference_colors)
+    {
+        resolved = (unsigned char *)malloc(resolved_bytes);
+        if (!resolved)
+        {
+            free(target.pixels);
+            return FVM_OUT_OF_MEMORY;
+        }
+    }
     if (depth_bytes)
     {
         target.depth = (unsigned char *)malloc(depth_bytes);
         if (!target.depth)
         {
+            free(resolved);
             free(target.pixels);
             return FVM_OUT_OF_MEMORY;
         }
         memcpy(target.depth, device->reference_depth, depth_bytes);
     }
-    result = device->draw.read_back(device->state, target.pixels, bytes);
+    if (resolved)
+    {
+        memcpy(target.pixels, device->reference_colors, bytes);
+    }
+    else
+    {
+        result = device->draw.read_back(device->state, target.pixels, bytes);
+    }
     if (result == FVM_OK)
     {
         result = fvm_draw_triangles_scratch(&target, indices, first_index, count);
     }
-    if (result == FVM_OK)
+    if (result == FVM_OK && resolved)
     {
-        result = device->draw.replace_back(device->state, target.pixels, bytes);
-        /* EN: Publish color first; the common depth copy cannot fail.
-         * RU: Сначала опубликовать цвет; копия общей глубины безошибочна. */
-        if (result == FVM_OK && depth_bytes)
+        /* EN: Charge every resolve sample before publication; retained samples
+         * survive cancellation just as they survive invalid geometry.
+         * RU: Учесть каждую пробу resolve до публикации; постоянные пробы
+         * сохраняются и при остановке, и при неверной геометрии. */
+        result = work ? work(work_state, bytes / FVM_REFERENCE_RGBA_BYTES) : FVM_OK;
+        if (result == FVM_OK)
         {
-            memcpy(device->reference_depth, target.depth, depth_bytes);
+            fvm_graphics_multisample_resolve(target.pixels, resolved,
+                resolved_bytes / FVM_REFERENCE_RGBA_BYTES, target.sample_count);
         }
     }
+    if (result == FVM_OK)
+    {
+        result = device->draw.replace_back(device->state, resolved ? resolved : target.pixels, resolved_bytes);
+        /* EN: Publish resolved color first; the retained copies cannot fail.
+         * RU: Сначала общий разрешённый цвет; постоянные копии безошибочны. */
+        if (result == FVM_OK)
+        {
+            if (resolved)
+            {
+                memcpy(device->reference_colors, target.pixels, bytes);
+            }
+            if (depth_bytes)
+            {
+                memcpy(device->reference_depth, target.depth, depth_bytes);
+            }
+        }
+    }
+    free(resolved);
     free(target.depth);
     free(target.pixels);
     return result;

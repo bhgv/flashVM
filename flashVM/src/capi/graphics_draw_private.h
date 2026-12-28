@@ -31,6 +31,7 @@ typedef struct FvmDrawTarget
     FVM_GraphicsStencilState stencil; /* Fixed S8 state / Состояние S8. */
     FVM_GraphicsPipelineState state; /* Fixed draw state / Состояние вызова. */
     unsigned int width;              /* Full backbuffer width / Ширина back. */
+    unsigned int sample_count;       /* Color/depth samples per pixel / Пробы пикселя. */
     FVM_GraphicsDrawWork work; /* Optional accounting / Учёт работы. */
     void *work_state; /* Borrowed callback state / Состояние callback. */
     unsigned int helper_steps; /* Extra AGAL instruction visits / Команды соседей. */

@@ -4,6 +4,10 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2728 — R16 · Native CPU multisample backbuffer
+
+[Contract](GRAPHICS_MULTISAMPLE.md) · [Tutorial](../examples/embedding/graphics_multisample/README.md). Two/four independent color and D24S8 samples per pixel, deterministic coverage and sample-rate AGAL, retained work and resolve accounting, transactional rollback, unchanged resolved front/readback ABI, loss and single-sample RTT isolation. Native strict C90 pixel/depth/stencil and budget oracles, eight graphics regressions, ASan/UBSan (LSan unavailable) on Linux x86-64. AS3 admission, multisampled RTT, real GPU and historical parity pending.
+
 ## 0.2727 — ModelIO · Deferred OBJ triangulation
 
 [Contract](../../common/modelio/doc/modelio_obj_triangulate.md) · [Example](../../common/modelio/examples/obj_triangulate/README.md). C99 bounded ear clipping of simple planar convex/concave faces, source corner/face provenance, independent UV/normal indices, winding, peak allocation and work limits, no partial output. Independent CW/CCW area/coverage, planar/rotated, malformed, budget and rollback tests; rejects collinear, self-intersecting, nonplanar and non-unit W. Native strict C99 and sanitizers locally; CMake/ARM64, viewer and materials remain separate.

@@ -61,6 +61,10 @@ struct FVM_GraphicsDevice
     unsigned char *reference_depth; /* Common back D24S8 / Общая D24S8 back. */
     unsigned long depth_bytes; /* Included in used_bytes / Входит в used_bytes. */
     unsigned long surface_bytes;     /* Two surfaces included in used_bytes / Две поверхности. */
+    unsigned char *reference_colors; /* Persistent RGBA8 samples, or NULL / Постоянные пробы. */
+    unsigned long sample_color_bytes; /* Retained additional color bytes / Дополнительные байты. */
+    unsigned int reference_sample_count; /* Configured count, 0 without surface / Число проб. */
+    int reference_multisample_cpu; /* Built-in CPU provider admission / Допуск CPU-провайдера. */
     FVM_GraphicsPipelineBackend pipeline; /* Optional copied extension / Доп. таблица. */
     FVM_GraphicsStencilState stencil_state; /* Reference S8 / Эталон S8. */
     FVM_GraphicsPipelineState pipeline_state; /* Last accepted state / Последнее состояние. */

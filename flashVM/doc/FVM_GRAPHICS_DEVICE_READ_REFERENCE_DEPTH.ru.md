@@ -8,7 +8,7 @@ FVM_Result fvm_graphics_device_read_reference_depth(const FVM_GraphicsDevice *de
     void *out, size_t capacity);
 ```
 
-Копировать текущую D24S8 активной цели вызывающему по четыре байта на пиксель сверху. Первые три байта little-endian округлённой unorm глубины, затем stencil. capacity не меньше width*height*4; нет поверхности — [FVM_UNSUPPORTED](../include/flashvm/flashvm.h#L48). Отказ сохраняет выход. Синхронно в потоке владельца; нет front-поверхности или present.
+Копировать текущую D24S8 активной цели вызывающему по четыре байта на пробу в порядке проб каждого пикселя, строки сверху. Первые три байта little-endian округлённой unorm глубины, затем stencil. capacity не меньше width*height*4, умноженного на [число проб](FVM_GRAPHICS_DEVICE_REFERENCE_SAMPLES.ru.md); нет поверхности — [FVM_UNSUPPORTED](../include/flashvm/flashvm.h#L48). Отказ сохраняет выход. Синхронно в потоке владельца; нет front-поверхности или present.
 
 При выбранной [нативной области текстуры](GRAPHICS_RENDER_TARGET.ru.md) операции clear/draw, pipeline и depth/stencil обращаются к этой цели. Readback читает front, успешные present и configure завершают область.
 

@@ -14,7 +14,7 @@ extern "C"
 #define FVM_GRAPHICS_REFERENCE_DRAW_ABI 1UL /* Surface copy ABI / ABI копии поверхности. */
 #define FVM_GRAPHICS_DRAW_MAX_TRIANGLES 65535UL /* Triangle submission bound / Предел пакета. */
 #define FVM_GRAPHICS_DRAW_MAX_TEXEL_READS 16777216UL /* Conservative 4-byte reads per draw / Предел чтений. */
-#define FVM_GRAPHICS_DRAW_MAX_SAMPLES 16777216UL /* Bounding-box pixel visits per draw / Предел проб. */
+#define FVM_GRAPHICS_DRAW_MAX_SAMPLES 16777216UL /* Bounding-box sample visits per draw / Предел проб. */
 
 
 /* EN: Optional synchronous copy of the exact back RGBA8 surface, straight

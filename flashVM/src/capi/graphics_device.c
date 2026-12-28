@@ -5,6 +5,7 @@
 #include "graphics_device_internal.h"
 #include "graphics_stencil_private.h"
 #include "graphics_target_private.h"
+#include "graphics_multisample_private.h"
 #include <stdlib.h>
 #include <string.h>
 
@@ -292,8 +293,16 @@ FVM_API FVM_Result fvm_graphics_device_clear(FVM_GraphicsDevice *device, FVM_Ras
     {
         return result;
     }
-    return device->target.texture.token ? fvm_graphics_target_clear(device, color) :
-        device->backend.clear(device->state, color);
+    if (device->target.texture.token)
+    {
+        return fvm_graphics_target_clear(device, color);
+    }
+    result = device->backend.clear(device->state, color);
+    if (result == FVM_OK)
+    {
+        fvm_graphics_multisample_clear(device, color);
+    }
+    return result;
 }
 
 
@@ -435,6 +444,10 @@ FVM_API FVM_Result fvm_graphics_device_lose(FVM_GraphicsDevice *device)
     device->info.height = 0;
     device->info.used_bytes = 0;
     device->surface_bytes = 0;
+    free(device->reference_colors);
+    device->reference_colors = NULL;
+    device->sample_color_bytes = 0;
+    device->reference_sample_count = 0;
     free(device->reference_depth);
     device->reference_depth = NULL;
     device->depth_bytes = 0;

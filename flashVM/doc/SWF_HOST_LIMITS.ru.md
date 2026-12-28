@@ -368,6 +368,8 @@
 
 | L260 / ModelIO, 0.2727 | Только простые плоские грани; последовательные коллинеарные вершины, касания/пересечения отклоняются; конечные XYZ и W=1, без отверстий и рендерера. Почти вырожденная геометрия может отклоняться. Лимиты работы/пика и откат. | [Договор](../../common/modelio/doc/modelio_obj_triangulate.ru.md) |
 
+| L261 / R16, 0.2728 | CPU sample-rate shading 2x/4x; фиксированная сетка, среднее независимых байтов канала без premultiply/гаммы. Только CPU back; AS3, multisample RTT, GPU и приёмка Adobe открыты. | [Договор](GRAPHICS_MULTISAMPLE.ru.md) |
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

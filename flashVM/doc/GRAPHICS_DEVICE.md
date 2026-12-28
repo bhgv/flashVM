@@ -1,5 +1,7 @@
 # Graphics device: first C ABI layer (R12)
 
+[CPU reference backbuffer multisampling](GRAPHICS_MULTISAMPLE.md).
+
 [Native AGAL1 programs (R14/R15)](GRAPHICS_PROGRAM.md).
 
 [RGBA8 texture staging](GRAPHICS_TEXTURE.md). The buffers counter includes staging entries.

@@ -33,7 +33,7 @@ the back image to the front.
 - [fvm_graphics_program_bind](FVM_GRAPHICS_PROGRAM_BIND.md)
 - [fvm_graphics_device_set_pipeline](FVM_GRAPHICS_DEVICE_SET_PIPELINE.md)
 
-Depth and [stencil](GRAPHICS_STENCIL.md) tests/updates require the optional D24S8 attachment. [Texture sampling](GRAPHICS_AGAL_TEXTURE.md) is supported; [One-shot native RTT](GRAPHICS_RENDER_TEXTURE.md) supports separate color targets; persistent AS3 target selection and Stage composition are supported in the CPU path. Automatic mip LOD uses center/right/down helper evaluation; MSAA, GPU and historical parity remain open. A degenerate W=0 clip polygon apex is rejected.
+Depth and [stencil](GRAPHICS_STENCIL.md) tests/updates require the optional D24S8 attachment. [Texture sampling](GRAPHICS_AGAL_TEXTURE.md) is supported; [One-shot native RTT](GRAPHICS_RENDER_TEXTURE.md) supports separate color targets; persistent AS3 target selection and Stage composition are supported in the CPU path. Automatic mip LOD uses center/right/down helper evaluation; [Native 2x/4x backbuffer sample-rate shading and resolve](GRAPHICS_MULTISAMPLE.md) are supported; multisampled RTT, GPU and historical parity remain open. A degenerate W=0 clip polygon apex is rejected.
 Existing device providers need not add this optional ABI; there is no implicit
 fallback for their draw calls. See the [native pixel regression](../tests/graphics_draw.c)
 for exact coverage, perspective, clipping and rollback checks.

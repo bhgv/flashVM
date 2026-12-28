@@ -24,7 +24,7 @@
 [ModelIO and 3D exchange](../common/modelio/README.md) ([architecture, STEP and AS viewer plan](../common/modelio/doc/ARCHITECTURE.md)). [STEPcode: default build, C schema images and native exchange](../external/stepcode/README.md). [OBJ API and tutorial](../common/modelio/doc/OBJ.md). [OBJ triangulation](../common/modelio/doc/modelio_obj_triangulate.md).
 [Graphics source dependency group](../external/graphics/README.md).
 
-[Graphics device: R12 C ABI](../flashVM/doc/GRAPHICS_DEVICE.md) · [Tutorial](../flashVM/examples/embedding/graphics_device/README.md).
+[Graphics device: R12 C ABI](../flashVM/doc/GRAPHICS_DEVICE.md) · [Tutorial](../flashVM/examples/embedding/graphics_device/README.md). [Reference multisampling](../flashVM/doc/GRAPHICS_MULTISAMPLE.md).
 [Graphics device command batch](../flashVM/doc/FVM_GRAPHICS_DEVICE_SUBMIT.md).
 [Typed graphics buffers](../flashVM/doc/FVM_GRAPHICS_BUFFER_CREATE_TYPED.md) · [Tutorial](../flashVM/examples/embedding/graphics_buffers/README.md).
 [Stage3D and Context3D](../flashVM/doc/AVM2_STAGE3D.md) · [Tutorial](../flashVM/examples/actionscript/swf13_stage3d/README.md) · [Info](../flashVM/doc/FVM_STAGE3D_INFO.md) · [Readback](../flashVM/doc/FVM_STAGE3D_READBACK.md) · [Stencil](../flashVM/doc/AVM2_CONTEXT3D_STENCIL.md).

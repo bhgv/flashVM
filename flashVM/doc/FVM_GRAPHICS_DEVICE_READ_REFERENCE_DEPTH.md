@@ -8,7 +8,7 @@ FVM_Result fvm_graphics_device_read_reference_depth(const FVM_GraphicsDevice *de
     void *out, size_t capacity);
 ```
 
-Copy current active target D24S8 to caller storage, four bytes per pixel top row first. First three bytes are little-endian rounded unorm depth, then stencil. Require capacity at least width*height*4; missing attachment is [FVM_UNSUPPORTED](../include/flashvm/flashvm.h#L48). Errors preserve output. Owner thread synchronous; no front attachment or presentation.
+Copy current active target D24S8 to caller storage, four bytes per sample, top row first in pixel-major sample order. First three bytes are little-endian rounded unorm depth, then stencil. Require capacity at least width*height*4 times the [active sample count](FVM_GRAPHICS_DEVICE_REFERENCE_SAMPLES.md); missing attachment is [FVM_UNSUPPORTED](../include/flashvm/flashvm.h#L48). Errors preserve output. Owner thread synchronous; no front attachment or presentation.
 
 With a selected [native texture scope](GRAPHICS_RENDER_TARGET.md), clear/draw, pipeline and depth/stencil address that target. Readback reads front; successful present and configure end the scope.
 

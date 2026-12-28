@@ -368,6 +368,8 @@ Use a stable ID, series/commit or run, date, exact attempted operation, observed
 
 | L260 / ModelIO, 0.2727 | Planar simple polygons only, consecutive collinear/touching/crossing edges rejected; finite XYZ and optional W=1, no holes, no renderer. Near-degenerate geometry conservatively rejected. Work/peak limits and rollback. | [Contract](../../common/modelio/doc/modelio_obj_triangulate.md) |
 
+| L261 / R16, 0.2728 | CPU sample-rate shading 2x/4x; fixed grid, independent channel-byte mean, no premultiply/gamma adjustment. CPU back only; AS3, multisampled RTT, physical GPU and Adobe acceptance remain. | [Contract](GRAPHICS_MULTISAMPLE.md) |
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

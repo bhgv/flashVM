@@ -152,6 +152,7 @@
     - [graphics_buffers](#example-embedding-graphics_buffers) — <small><em>C90: буферы вершин и индексов / Vertex and index buffers</em></small>
     - [graphics_depth](#example-embedding-graphics_depth) — <small><em>C90: D24S8, depth и stencil / D24S8 depth and stencil</em></small>
     - [graphics_draw](#example-embedding-graphics_draw) — <small><em>C90: эталонное рисование треугольников, текстуры и RTT / indexed color and texture draw, RTT</em></small>
+    - [graphics_multisample](#example-embedding-graphics_multisample) — <small><em>C90: пробы CPU и resolve / CPU sample storage and resolve</em></small>
     - [graphics_program](#example-embedding-graphics_program) — <small><em>C90: пары AGAL1 / AGAL1 program pairs</em></small>
     - [graphics_mesh](#example-embedding-graphics_mesh) — <small><em>C89: индексы, отсечение и UVT треугольников / Triangle indices, culling and UVT</em></small>
     - [graphics_mesh_draw](#example-embedding-graphics_mesh_draw) — <small><em>C89: текстурный растр треугольников / Textured triangle raster</em></small>
@@ -1871,6 +1872,16 @@ Indexed AGAL triangle, texture sampling and two-pass RTT with exact reference pi
 **README:** [EN](embedding/graphics_draw/README.md) / [RU](embedding/graphics_draw/README.ru.md).
 
 [main.c](embedding/graphics_draw/main.c) · [API](../doc/GRAPHICS_DRAW.md) / [RU](../doc/GRAPHICS_DRAW.ru.md) · [RTT](../doc/GRAPHICS_RENDER_TEXTURE.md) / [RU](../doc/GRAPHICS_RENDER_TEXTURE.ru.md).
+
+<a id="example-embedding-graphics_multisample"></a>
+
+#### graphics_multisample
+
+C90: настроить 4x пробы и проверить D24S8 и resolve / configure 4x samples and inspect D24S8 and resolve.
+
+**README:** [EN](embedding/graphics_multisample/README.md) / [RU](embedding/graphics_multisample/README.ru.md).
+
+[main.c](embedding/graphics_multisample/main.c) · [API](../doc/GRAPHICS_MULTISAMPLE.md) / [RU](../doc/GRAPHICS_MULTISAMPLE.ru.md).
 
 <a id="example-embedding-graphics_program"></a>
 

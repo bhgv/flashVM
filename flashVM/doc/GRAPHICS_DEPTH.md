@@ -4,7 +4,7 @@
 [AS3 depth API](AVM2_CONTEXT3D_DEPTH.md) · [C90 tutorial](../examples/embedding/graphics_depth/README.md)
 
 An optional common back attachment stores D24 unorm as three little-endian
-bytes, plus one S8 byte, per pixel. It shares the device's retained budget
+bytes, plus one S8 byte, per sample (one per pixel or [2/4 reference samples](GRAPHICS_MULTISAMPLE.md)). It shares the device's retained budget
 with two RGBA8 surfaces and buffers. Configure initializes all depth to 1
 and stencil to zero. The old surface configure releases D24S8; context loss
 releases it along with other resources. Allocation and provider admission
@@ -28,9 +28,9 @@ Stencil is retained, independently clearable and used by the [reference stencil 
 
 The reference surface provider ABI remains unchanged; common device owns the
 attachment, so old providers may reject unavailable depth state.
-Scratch adds at most one RGBA8 back copy plus one D24S8 back copy.
-The metered draw charges both. No GPU depth/stencil, MSAA, render targets,
-physical device or independent Adobe raster comparison yet.
+Scratch adds a copy of color and active D24S8, plus a resolved color buffer
+for a multisample backbuffer. Metered draw charges copies and resolve.
+No GPU depth/stencil, multisampled RTT, physical device or independent Adobe raster comparison yet.
 [Native depth regression](../tests/graphics_depth.c).
 
 The clear/read/has operations address D24S8 of the [active target](GRAPHICS_RENDER_TARGET.md), not just back.
