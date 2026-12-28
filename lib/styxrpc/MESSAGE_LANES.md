@@ -110,3 +110,5 @@ on the healthy lane before a stalled lane falls back, slot reuse, aggregate
 staging refusal, asymmetric capacities and operation with a single-lane
 peer. A zero exit code means that callbacks saw each expected record once
 and in order.
+
+[DisVM mounted host setup and interpreter/JIT tests](../../disVM/UNIBUS-MESSAGE-LANES.md)

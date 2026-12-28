@@ -5,6 +5,9 @@
 #ifndef DISVM_PAIRED_EXCHANGE_H
 #define DISVM_PAIRED_EXCHANGE_H
 #include "styxrpc/exchange.h"
+#ifdef DVM_TERMINAL_MESSAGE_LANES
+#include "paired_lanes.h"
+#endif
 
 #define DVM_EXCHANGE_SLOTS 8U /* Outstanding ports for one mounted guest. */
 
@@ -12,6 +15,9 @@ typedef struct DvmPairedPort
 {
     StyxRpcExchange *exchange; /* Owned native mailbox. */
     StyxRpcMessagePort *wire;  /* Owned client fid and stream buffers. */
+#ifdef DVM_TERMINAL_MESSAGE_LANES
+    DvmPairedLanes *lanes;     /* Optional native worker on the selected named port. */
+#endif
     int lease;                /* Positive non-reusable guest identifier. */
 } DvmPairedPort;
 

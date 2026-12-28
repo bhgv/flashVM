@@ -20,6 +20,7 @@
 [Загрузка программ, библиотек и данных в RAM](examples/ram-launch/README.ru.md).
 [Устройства FlashVM для загруженных Dis-программ](runtime/FLASHVM-DEVICE.ru.md).
 [Запуск через VFS](runtime/VFS-LAUNCH.ru.md) · [Запускаемый пример](examples/vfs-run/README.ru.md)
+[Адаптивный обмен UniBus в смонтированном DisVM](UNIBUS-MESSAGE-LANES.ru.md)
 
 
 [Проверенная синхронизация](SYNC.md) · [Профили native64](PLATFORM-PROFILES.ru.md) ·

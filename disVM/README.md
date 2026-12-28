@@ -8,6 +8,7 @@
 
 [Broker diagnostics and portable clients](broker/README.md)
 [Mounted command execution](runtime/VFS-LAUNCH.md) · [Runnable example](examples/vfs-run/README.md)
+[Mounted adaptive UniBus exchange](UNIBUS-MESSAGE-LANES.md)
 
 
 [Русский](README.ru.md) · [Upstream manifest](UPSTREAM.json) ·

@@ -5,6 +5,18 @@
 #ifndef STYXRPC_EXCHANGE_RECORD_H
 #define STYXRPC_EXCHANGE_RECORD_H
 #include "styxrpc/exchange.h"
+
+/* EN: Validate and copy one unified record into a native exchange mailbox.
+ * RU: Проверить и скопировать единую запись в нативную очередь обмена. */
+int styxrpc_exchange_accept(StyxRpcExchange *exchange, const void *bytes, size_t size);
+
+/* EN: Create an exchange with explicit receive budgets, or return NULL.
+ * RU: Создать очередь с явным бюджетом приёма либо вернуть NULL. */
+StyxRpcExchange *styxrpc_exchange_create_bounded(size_t bytes, size_t records);
+
+/* EN: Report saturation of either caller-selected receive watermark.
+ * RU: Сообщить о достижении одного из заданных порогов приёма. */
+int styxrpc_exchange_high(const StyxRpcExchange *exchange, size_t bytes, size_t records);
 #include "flashvm/sunified.h"
 
 

@@ -27,6 +27,9 @@ extern char *dvm_runtime_file_path(String *name); /* Borrow UTF-8 after rejectin
  * RU: Закрыть один порт и освободить нативную очередь. Требует единственного владельца. */
 static void close_port(DvmPairedPort *port)
 {
+#ifdef DVM_TERMINAL_MESSAGE_LANES
+    dvm_paired_lanes_close(port->lanes);
+#endif
     styxrpc_messages_close(port->wire);
     styxrpc_exchange_destroy(port->exchange);
     memset(port, 0, sizeof(*port));
@@ -73,6 +76,18 @@ static WORD open_port(DvmPairedExchange *exchange, struct StyxClient *client, DV
     {
         return -1;
     }
+#ifdef DVM_TERMINAL_MESSAGE_LANES
+    if (!device && !strcmp(address, DVM_PAIRED_LANES_PORT))
+    {
+        port->lanes = dvm_paired_lanes_open(client);
+        if (port->lanes)
+        {
+            port->lease = ++exchange->last;
+        }
+        dvm_runtime_gc_native_enter(released);
+        return port->lease ? port->lease : -1;
+    }
+#endif
     port->exchange = styxrpc_exchange_create();
     if (port->exchange)
     {
@@ -91,6 +106,20 @@ static WORD open_port(DvmPairedExchange *exchange, struct StyxClient *client, DV
     }
     dvm_runtime_gc_native_enter(released);
     return port->lease ? port->lease : -1;
+}
+
+
+/* EN: Queue a mixed value with the port's selected host transport.
+ * RU: Поставить смешанное значение в очередь выбранного транспорта порта. */
+static StyxRpcStatus send_value(DvmPairedPort *port, StyxRpcExchangeKind kind, const void *bytes, size_t size)
+{
+#ifdef DVM_TERMINAL_MESSAGE_LANES
+    if (port->lanes)
+    {
+        return dvm_paired_lanes_send(port->lanes, kind, bytes, size);
+    }
+#endif
+    return styxrpc_exchange_send(port->exchange, kind, bytes, size);
 }
 
 
@@ -128,14 +157,14 @@ static StyxRpcStatus queue_frame(DvmPairedPort *port, const unsigned char *data,
             memcpy(&value, &bits, sizeof(value));
             encoded = styxrpc_value_real(value, wire, sizeof(wire), &size);
         }
-        return encoded == STYXRPC_OK ? styxrpc_exchange_send(port->exchange, kind, wire, size) : encoded;
+        return encoded == STYXRPC_OK ? send_value(port, kind, wire, size) : encoded;
     }
     if ((kind == STYXRPC_EXCHANGE_BOOL && (size != 1 || data[0] > 1)) ||
         (kind == STYXRPC_EXCHANGE_NULL && size != 0))
     {
         return STYXRPC_INVALID;
     }
-    return styxrpc_exchange_send(port->exchange, kind, data, size);
+    return send_value(port, kind, data, size);
 }
 
 
@@ -196,7 +225,7 @@ static WORD send_frame(DvmPairedPort *port, Array *array)
         return 1;
     }
     StyxRpcStatus status = queue_frame(port, bytes, size);
-    if (status == STYXRPC_OK && styxrpc_messages_flush(port->wire) != STYXRPC_OK)
+    if (status == STYXRPC_OK && port->wire && styxrpc_messages_flush(port->wire) != STYXRPC_OK)
     {
         close_port(port);
         status = STYXRPC_INVALID;
@@ -211,9 +240,19 @@ static WORD send_frame(DvmPairedPort *port, Array *array)
 static StyxRpcStatus take_frame(DvmPairedPort *port, unsigned char *bytes, size_t *size)
 {
     StyxRpcExchangeKind kind;
-    StyxRpcStatus status = styxrpc_exchange_recv(port->exchange, STYXRPC_EXCHANGE_TYPED, &kind, bytes + 1,
-        STYXRPC_MESSAGE_PAYLOAD_MAX, size);
-    if (status == STYXRPC_MORE)
+    StyxRpcStatus status;
+#ifdef DVM_TERMINAL_MESSAGE_LANES
+    if (port->lanes)
+    {
+        status = dvm_paired_lanes_recv(port->lanes, &kind, bytes + 1, STYXRPC_MESSAGE_PAYLOAD_MAX, size);
+    }
+    else
+#endif
+    {
+        status = styxrpc_exchange_recv(port->exchange, STYXRPC_EXCHANGE_TYPED, &kind, bytes + 1,
+            STYXRPC_MESSAGE_PAYLOAD_MAX, size);
+    }
+    if (status == STYXRPC_MORE && port->wire)
     {
         int released = dvm_runtime_gc_native_try_leave();
         if (released < 0)

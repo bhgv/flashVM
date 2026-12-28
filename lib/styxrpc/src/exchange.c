@@ -26,6 +26,8 @@ struct StyxRpcExchange
     ExchangeRecord **tail;                   /* Link to append the next record to. */
     size_t pending_bytes;                    /* Bytes held in currently queued messages. */
     size_t pending_records;                  /* Number of currently queued messages. */
+    size_t max_bytes;                        /* Maximum copied wire bytes. / Бюджет байтов. */
+    size_t max_records;                      /* Maximum queued records. / Бюджет записей. */
 };
 
 /* EN: Free the queue head after delivery or teardown. Requires a nonempty exchange.
@@ -58,12 +60,28 @@ void styxrpc_exchange_attach(StyxRpcExchange *exchange, StyxRpcMessagePort *port
 /* EN/RU: See exchange.h. / См. exchange.h. */
 StyxRpcExchange *styxrpc_exchange_create(void)
 {
+    return styxrpc_exchange_create_bounded(EXCHANGE_BUFFER_LIMIT, EXCHANGE_RECORD_LIMIT);
+}
+
+
+/* EN/RU: See exchange_record.h. / См. exchange_record.h. */
+StyxRpcExchange *styxrpc_exchange_create_bounded(size_t bytes, size_t records)
+{
     StyxRpcExchange *exchange = calloc(1, sizeof(*exchange));
     if (exchange)
     {
         exchange->tail = &exchange->head;
+        exchange->max_bytes = bytes;
+        exchange->max_records = records;
     }
     return exchange;
+}
+
+
+/* EN/RU: See exchange_record.h. / См. exchange_record.h. */
+int styxrpc_exchange_high(const StyxRpcExchange *exchange, size_t bytes, size_t records)
+{
+    return exchange->pending_bytes >= bytes || exchange->pending_records >= records;
 }
 
 
@@ -91,13 +109,11 @@ static int project_record(const void *bytes, size_t size, unsigned char scratch[
 }
 
 
-/* EN: Copy one accepted record from the active port. On exhaustion fail that port.
- * RU: Скопировать запись активного порта. При исчерпании ресурсов закрыть порт с ошибкой. */
-static int recv(StyxRpcMessagePort *port, void *context, const void *bytes, size_t size)
+/* EN/RU: See exchange_record.h. / См. exchange_record.h. */
+int styxrpc_exchange_accept(StyxRpcExchange *exchange, const void *bytes, size_t size)
 {
-    StyxRpcExchange *exchange = context;
-    if (port != exchange->port || exchange->pending_records == EXCHANGE_RECORD_LIMIT ||
-        size > EXCHANGE_BUFFER_LIMIT - exchange->pending_bytes)
+    if (exchange->pending_records == exchange->max_records ||
+        size > exchange->max_bytes - exchange->pending_bytes || size > SIZE_MAX - sizeof(ExchangeRecord))
     {
         return 0;
     }
@@ -124,6 +140,15 @@ static int recv(StyxRpcMessagePort *port, void *context, const void *bytes, size
     exchange->pending_bytes += size;
     ++exchange->pending_records;
     return 1;
+}
+
+
+/* EN: Admit input only from the exact attached port.
+ * RU: Принять входные данные только от точного подключённого порта. */
+static int recv(StyxRpcMessagePort *port, void *context, const void *bytes, size_t size)
+{
+    StyxRpcExchange *exchange = context;
+    return port == exchange->port && styxrpc_exchange_accept(exchange, bytes, size);
 }
 
 

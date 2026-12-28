@@ -2,6 +2,10 @@
 # EN: Link the optional one-shot launcher against the source-matched native SDK.
 # RU: Связать необязательный лаунчер с нативным SDK той же версии.
 set(DVM_TERMINAL_LAUNCH_SDK "" CACHE PATH "Build directory of the source-matched Linux native Styx SDK")
+option(DVM_TERMINAL_MESSAGE_LANES "Build the mounted DisVM adaptive UniBus exchange" OFF)
+if(DVM_TERMINAL_MESSAGE_LANES AND NOT DVM_TERMINAL_LAUNCH_SDK)
+    message(FATAL_ERROR "DVM_TERMINAL_MESSAGE_LANES requires DVM_TERMINAL_LAUNCH_SDK")
+endif()
 if(DVM_TERMINAL_LAUNCH_SDK)
     set(terminal_launch_archives
         terminal/order/files/libstyx_ordered_files.a
@@ -116,12 +120,23 @@ if(DVM_TERMINAL_LAUNCH_SDK)
         "${root}/lib/styxrpc/protocol/module_ref.c"
         "${root}/lib/styxrpc/src/variable_ref_client.c"
         "${root}/lib/styxrpc/src/module_ref_port.c")
+    if(DVM_TERMINAL_MESSAGE_LANES)
+        find_package(OpenSSL 1.1.1 REQUIRED COMPONENTS SSL)
+        list(APPEND styxrpc_terminal_sources terminal_launch/paired_lanes.c
+            terminal_launch/paired_lanes_config.c
+            "${root}/lib/styxrpc/src/bulk_tcp.c" "${root}/lib/styxrpc/src/bulk_tcp_tls.c"
+            "${root}/lib/styxrpc/src/bulk_tcp_worker.c" "${root}/lib/styxrpc/src/message_lanes.c"
+            "${root}/lib/styxrpc/src/message_lanes_control.c" "${root}/lib/styxrpc/src/message_lanes_parallel.c"
+            "${root}/lib/styxrpc/src/message_lanes_schedule.c" "${root}/lib/styxrpc/src/message_lanes_tcp.c")
+        target_compile_definitions(disvm PRIVATE DVM_TERMINAL_MESSAGE_LANES=1)
+        target_link_libraries(disvm PRIVATE OpenSSL::SSL)
+    endif()
     target_sources(disvm PRIVATE ${styxrpc_terminal_sources})
     set(styxrpc_terminal_includes
         "${root}/lib/styxrpc/include" "${root}/lib/styxrpc/protocol" "${root}/lib/styxrpc/src"
         "${root}/disVM/native/client" "${root}/disVM/native/vfs"
         "${root}/disVM/native"
-        "${root}/disVM/native/terminal" "${root}/remote_phy")
+        "${root}/disVM/native/terminal" "${root}/disVM/native/terminal/order" "${root}/remote_phy")
     if(CMAKE_VERSION VERSION_LESS 3.11)
         # Keep these quoted headers ahead of the target includes, including its other client.h.
         foreach(group launch styxrpc_terminal)

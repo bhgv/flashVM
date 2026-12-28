@@ -17,7 +17,7 @@
 #define LANE_INVITE_BYTES 33U /* Action, ID, tag, first ordinal, count and byte extent. / Размер предложения. */
 #define LANE_REPLY_BYTES 13U  /* Action, ID and credit. / Размер ответа. */
 #define LANE_PACKET_MAX (STYXRPC_MESSAGE_PAYLOAD_MAX - 1U) /* One byte for LANE_DATA. / Байт команды. */
-#define LANE_BODY_MAX (LANE_PACKET_MAX - FVM_SORDER_PREFIX_MAX - 3U * FVM_SRECORD_INTEGER_MAX) /* Safe body bound. / Полезная нагрузка. */
+#define LANE_BODY_MAX STYXRPC_MESSAGE_LANES_PAYLOAD_MAX /* Safe body bound. / Полезная нагрузка. */
 #define LANE_RECORD_LIMIT (LANE_BODY_MAX + FVM_SRECORD_INTEGER_MAX) /* Body plus tag for decoder. / Данные и тег. */
 
 typedef struct LanePacket

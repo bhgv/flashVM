@@ -6,6 +6,7 @@
 #define STYXRPC_MESSAGE_LANES_H
 #include "styxrpc/bulk_tcp.h"
 #include "styxrpc/messages.h"
+#include "flashvm/sorder.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -16,6 +17,7 @@ extern "C" {
 #define STYXRPC_MESSAGE_LANES_TYPES 2U                  /* Lane and TCP control registrations. / Две регистрации. */
 #define STYXRPC_MESSAGE_LANES_PARALLEL_TYPE "styxrpc.unibus.lanes.parallel" /* Optional capability. / Возможность. */
 #define STYXRPC_MESSAGE_LANES_PARALLEL_VERSION 1U        /* Slot count schema. / Схема числа каналов. */
+#define STYXRPC_MESSAGE_LANES_PAYLOAD_MAX (STYXRPC_MESSAGE_PAYLOAD_MAX - 1U - FVM_SORDER_PREFIX_MAX - 3U * FVM_SRECORD_INTEGER_MAX) /* Per ordered body. / Данные записи. */
 
 typedef struct StyxRpcMessageLanes StyxRpcMessageLanes; /* Owner-thread controller. / Контроллер владельца. */
 
