@@ -27,7 +27,7 @@ No GPU claim is made.
 [Native test](../tests/graphics_program_sampler_state.c): program transitions,
 independent slots, override, ignore, reupload, actual colors, raster neighbors,
 budget, NPOT restrictions, loss and rejected arguments.
-Guest setSamplerStateAt and FP11.6 constants are the next stage.
+[Guest API implemented in 0.2781](AVM2_CONTEXT3D_SET_SAMPLER_STATE.md).
 
 [Historical contract / Исторический контракт](https://airsdk.dev/reference/actionscript/3.0/flash/display3D/Context3D.html#setSamplerStateAt()).
 

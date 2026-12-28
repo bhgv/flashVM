@@ -55,3 +55,5 @@ python3 disVM/compiler/tests_as3_target_playback.py --compiler PATH_TO_C_TEST --
 [Mutex/Condition](AVM2_STANDARD_SYNC.ru.md) реализованы в 0.2765. [CAS локальной ByteArray](AVM2_BYTE_ARRAY_ATOMIC.ru.md) реализован в 0.2766. [Общие буферы и межпоточный CAS](AVM2_BYTE_ARRAY_SHAREABLE.ru.md) реализованы в 0.2767. [Кодеки общей ByteArray](AVM2_BYTE_ARRAY_SHARED_CODECS.ru.md) реализованы в 0.2768. [Нативные потребители ByteArray](AVM2_BYTE_ARRAY_NATIVE_CONSUMERS.ru.md) реализованы в 0.2769. [Ограниченный профиль Stage3D](AVM2_CONTEXT3D_PROFILE.ru.md) реализован в 0.2770 как ограниченное CPU-подмножество. [Постепенная загрузка mip](AVM2_STAGE3D_STREAMING.ru.md) реализован в 0.2771 (CPU). R23 открыт: точное поведение constrained, расширенные ATF/графика, остальной версионный API и
 историческая приёмка. [Worker/MessageChannel](AVM2_MESSAGE_CHANNEL.ru.md)
 уже доступны с FP11.4 в ограниченном подмножестве.
+
+**0.2781:** [Гостевое состояние fs](AVM2_CONTEXT3D_SET_SAMPLER_STATE.ru.md) — FP11.6/SWF19, три класса, метод и AGAL ignoresampler; оси FP13/SWF24, CPU-подмножество, GPU остаётся открытым.

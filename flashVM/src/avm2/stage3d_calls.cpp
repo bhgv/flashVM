@@ -308,6 +308,7 @@ FVM_Result call_stage3d(FVM_Object &handle, GlobalNative id, const FVM_Value &na
         (program_call && count < stage3d_program_minimum(id, name)) ||
         (texture_call && count < stage3d_texture_minimum(id, name)) ||
         (id == NativeContext3D && core_name(name, "configureBackBuffer") && count < 3) ||
+        (id == NativeContext3D && core_name(name, "setSamplerStateAt") && count != 4) ||
         (id == NativeContext3D && core_name(name, "drawTriangles") && count < 1) ||
         (id == NativeContext3D && core_name(name, "drawToBitmapData") && count < 1) ||
         (id == NativeStage3D && core_name(name, "requestContext3DMatchingProfiles") && count != 1))
@@ -342,6 +343,10 @@ FVM_Result call_stage3d(FVM_Object &handle, GlobalNative id, const FVM_Value &na
     {
         return core_name(name, "requestContext3DMatchingProfiles") ?
             matching(handle, values[0], work) : request(handle, values);
+    }
+    if (core_name(name, "setSamplerStateAt"))
+    {
+        return call_stage3d_sampler(handle, values);
     }
     if (core_name(name, "configureBackBuffer"))
     {

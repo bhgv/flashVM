@@ -197,6 +197,9 @@ static int verify_profile(void)
         {"flash.concurrent.Mutex", 17, 1105},
         {"flash.concurrent.Condition", 17, 1105},
         {"flash.display3D.Context3DBufferUsage", 22, 1200},
+        {"flash.display3D.Context3DWrapMode", 18, 1106},
+        {"flash.display3D.Context3DTextureFilter", 18, 1106},
+        {"flash.display3D.Context3DMipFilter", 18, 1106},
         {"flash.display3D.textures.RectangleTexture", 20, 1108}
     };
     for (size_t i = 0; i < sizeof(cases) / sizeof(cases[0]); ++i)

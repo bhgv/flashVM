@@ -187,7 +187,7 @@ FVM_Result read_library_member(FVM_Context *context, const FVM_Value &receiver, 
     {
         return read_stage3d_mode(name, out);
     }
-    if (klass == NativeContext3DBufferUsage)
+    if (klass == NativeContext3DBufferUsage || stage3d_sampler_class(klass))
     {
         return read_stage3d_versioned_constant(context, klass, name, out);
     }

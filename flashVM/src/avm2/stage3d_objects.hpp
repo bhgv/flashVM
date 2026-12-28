@@ -78,6 +78,17 @@ FVM_Result read_stage3d_mode(const FVM_Value &name, FVM_Value &out);
 FVM_Result read_stage3d_profile(FVM_Context *context, const FVM_Value &name, FVM_Value &out);
 
 
+/* EN: Recognize the three sealed sampler constant classes.
+ * RU: Распознать три закрытых класса констант семплера. */
+bool stage3d_sampler_class(GlobalNative id);
+
+
+/* EN: Read the version-admitted constant, or NOT_FOUND.
+ * RU: Прочитать допущенную по версии константу либо NOT_FOUND. */
+FVM_Result read_stage3d_sampler_constant(FVM_Context *context, GlobalNative id,
+    const FVM_Value &name, FVM_Value &out);
+
+
 /* EN: Identify versioned sealed Stage3D option classes for reflection.
  * RU: Определить закрытые классы констант Stage3D с допуском версий. */
 bool stage3d_versioned_constant_class(GlobalNative id);

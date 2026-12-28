@@ -13,6 +13,7 @@ chunk and viewport sizes.
 
 | Date | Change | Basis and verification |
 | --- | --- | --- |
+| 2026-12-29 | **0.2781:** [Guest fs state](../flashVM/doc/AVM2_CONTEXT3D_SET_SAMPLER_STATE.md) — FP11.6/SWF19, three classes, method and AGAL ignoresampler; FP13/SWF24 axes, CPU subset, GPU remains open. | [ABC](../flashVM/tests/avm2_stage3d_sampler_state.cpp) · [C99](../disVM/compiler/test_as3_target.c). |
 | 2026-12-29 | **0.2780:** [Native fs state](../flashVM/doc/GRAPHICS_PROGRAM_SAMPLER_STATE.md) — bank, ignoresampler, unified preflight/work; AS3 admission remains open. Eight fs slots, address, nearest/linear and three mip modes; preflight before output. | [C90](../flashVM/tests/graphics_program_sampler_state.c). |
 | 2026-12-29 | **0.2779:** [AGAL wrap U/V](../flashVM/doc/AVM2_STAGE3D_WRAP.md) — SWF24/FP13, independent axes for 2D; dynamic setSamplerStateAt and GPU remain open. Nibbles 2,3 for 2D only; 4..15 rejected. | [C90](../flashVM/tests/graphics_program_wrap.c) · [ABC](../flashVM/tests/avm2_stage3d_wrap.cpp). |
 | 2026-12-29 | **0.2778:** [CPU baselineExtended](../flashVM/doc/AVM2_STAGE3D_EXTENDED.md) — explicit opt-in, RGBA8 2D/NPOT up to 4096 and 13 mips; no cube/ATF or GPU expansion. Per-device budget 96..256 MiB, bounded by runtime limit. | [C90](../flashVM/tests/graphics_texture_extended.c) · [ABC](../flashVM/tests/avm2_stage3d_rectangle.cpp). |

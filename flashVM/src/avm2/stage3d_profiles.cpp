@@ -37,7 +37,7 @@ FVM_Result read_stage3d_profile(FVM_Context *context, const FVM_Value &name, FVM
 /* EN/RU: Contract/Договор — stage3d_objects.hpp. */
 bool stage3d_versioned_constant_class(GlobalNative id)
 {
-    return id == NativeContext3DProfile || id == NativeContext3DBufferUsage;
+    return id == NativeContext3DProfile || id == NativeContext3DBufferUsage || stage3d_sampler_class(id);
 }
 
 
@@ -48,6 +48,10 @@ FVM_Result read_stage3d_versioned_constant(FVM_Context *context, GlobalNative id
     if (id == NativeContext3DProfile)
     {
         return read_stage3d_profile(context, name, out);
+    }
+    if (stage3d_sampler_class(id))
+    {
+        return read_stage3d_sampler_constant(context, id, name, out);
     }
     if (id == NativeContext3DBufferUsage && caller_api_at_least(context, FVM_AVM2_API_FP12))
     {

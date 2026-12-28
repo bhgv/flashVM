@@ -84,6 +84,11 @@ int stage3d_face_selector(const FVM_Value &value);
 int stage3d_compare_selector(const FVM_Value &value);
 
 
+/* [GC:] EN: Coerce the four rooted arguments before accessing the device.
+ * RU: Преобразовать четыре удерживаемых аргумента до доступа к устройству. */
+FVM_Result call_stage3d_sampler(FVM_Object &handle, fvm_detail::vector<FVM_Value> &values);
+
+
 /* [GC:] EN: Convert rooted stencil arguments including optional defaults.
  * RU: Привести удерживаемые аргументы stencil с необязательными defaults. */
 FVM_Result call_stage3d_stencil(FVM_Object &handle, const FVM_Value &name,

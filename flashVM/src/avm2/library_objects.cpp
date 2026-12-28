@@ -196,7 +196,7 @@ FVM_Result LibraryOperation::construct(GlobalNative id, size_t count, const FVM_
     {
         return construct_enhanced_options(context, count, out);
     }
-    if (id == NativeContext3DBufferUsage || id == NativeContext3DProfile || id == NativeContext3DProgramType || id == NativeContext3DVertexBufferFormat || id == NativeContext3DTriangleFace || id == NativeContext3DCompareMode || id == NativeContext3DClearMask || id == NativeContext3DBlendFactor || id == NativeContext3DStencilAction)
+    if (stage3d_versioned_constant_class(id) || id == NativeContext3DProgramType || id == NativeContext3DVertexBufferFormat || id == NativeContext3DTriangleFace || id == NativeContext3DCompareMode || id == NativeContext3DClearMask || id == NativeContext3DBlendFactor || id == NativeContext3DStencilAction)
     {
         return raise_error(context, NativeArgumentError, "Context3D constants class cannot be instantiated", 1112);
     }

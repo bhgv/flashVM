@@ -20,8 +20,7 @@
 GLSL-понижение по-прежнему делегирует режим семплера хосту.
 
 Нативный API: [fvm_graphics_program_upload_options](FVM_GRAPHICS_PROGRAM_UPLOAD_OPTIONS.ru.md).
-Старый [fvm_graphics_program_upload](../include/flashvm/graphics_program.h#L68) сохраняет базовый допуск. Открыты
-Context3DWrapMode, setSamplerStateAt, ignoresampler и физический GPU-эталон.
+Старый [fvm_graphics_program_upload](../include/flashvm/graphics_program.h#L68) сохраняет базовый допуск. Гостевой API реализован в 0.2781; физический GPU-эталон открыт.
 
 Проверки: [C90](../tests/graphics_program_wrap.c) — реальные цвета
 асимметричной текстуры, обе оси, метаданные и транзакционные отказы;
@@ -31,6 +30,8 @@ Context3DWrapMode, setSamplerStateAt, ignoresampler и физический GPU-
 Historical / Исторические источники: [FP13 release notes](https://community.adobe.com/questions-638/4-8-2014-release-flash-player-13-700183) · [AGALMiniAssembler wire flags](https://github.com/Gamua/Starling-Framework/blob/master/starling/src/com/adobe/utils/AGALMiniAssembler.as).
 
 **0.2780:** [Нативное состояние fs](GRAPHICS_PROGRAM_SAMPLER_STATE.ru.md) — bank, ignoresampler, общий preflight и расчёт работы; AS3 допуск ещё открыт.
+
+**0.2781:** [Гостевое состояние fs](AVM2_CONTEXT3D_SET_SAMPLER_STATE.ru.md) — FP11.6/SWF19, три класса, метод и AGAL ignoresampler; оси FP13/SWF24, CPU-подмножество, GPU остаётся открытым.
 
 <!-- source-links:start -->
 ## Исходники / Source declarations

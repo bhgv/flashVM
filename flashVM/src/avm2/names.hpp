@@ -410,7 +410,10 @@ enum GlobalNative
     NativeStandardCondition, /* Standard condition / Стандартное условие. */
     NativeContext3DProfile, /* EN: Versioned profile constants. RU: Константы профиля по версии. */
     NativeContext3DBufferUsage, /* EN: FP12 geometry use hints. RU: Подсказки использования геометрии FP12. */
-    NativeRectangleTexture /* EN: FP11.8 NPOT texture. RU: Текстура NPOT FP11.8. */
+    NativeRectangleTexture, /* EN: FP11.8 NPOT texture. RU: Текстура NPOT FP11.8. */
+    NativeContext3DWrapMode, /* EN: Versioned address constants. RU: Константы адресации. */
+    NativeContext3DTextureFilter, /* EN: Texture filter constants. RU: Константы фильтра. */
+    NativeContext3DMipFilter /* EN: Mip filter constants. RU: Константы mip. */
 };
 
 

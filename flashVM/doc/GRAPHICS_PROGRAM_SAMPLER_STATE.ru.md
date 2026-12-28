@@ -31,6 +31,8 @@ AS3 setSamplerStateAt и константы FP11.6 — следующий эта
 
 [Historical contract / Исторический контракт](https://airsdk.dev/reference/actionscript/3.0/flash/display3D/Context3D.html#setSamplerStateAt()).
 
+**0.2781:** [Гостевое состояние fs](AVM2_CONTEXT3D_SET_SAMPLER_STATE.ru.md) — FP11.6/SWF19, три класса, метод и AGAL ignoresampler; оси FP13/SWF24, CPU-подмножество, GPU остаётся открытым.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

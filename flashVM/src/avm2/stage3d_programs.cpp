@@ -217,7 +217,8 @@ FVM_Result upload(FVM_Object &handle, fvm_detail::vector<FVM_Value> &values,
     {
         return context3d_result(context, result);
     }
-    const unsigned int flags = caller_api_at_least(context, FVM_AVM2_API_FP13) ? FVM_GRAPHICS_PROGRAM_FP13_WRAP : 0U;
+    const unsigned int flags = (caller_api_at_least(context, FVM_AVM2_API_FP13) ? FVM_GRAPHICS_PROGRAM_FP13_WRAP : 0U) |
+        (caller_api_at_least(context, FVM_AVM2_API_FP11_6) ? FVM_GRAPHICS_PROGRAM_FP11_6_IGNORE : 0U);
     return context3d_result(context, fvm_graphics_program_upload_options(program->lease->device,
         program->handle, vertex_code.begin(), vertex_code.size(), fragment_code.begin(), fragment_code.size(), flags));
 }

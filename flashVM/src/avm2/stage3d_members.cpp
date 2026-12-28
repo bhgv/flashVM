@@ -62,6 +62,10 @@ size_t stage3d_arity(GlobalNative id, const FVM_Value &name, FVM_Context *contex
     }
     if (id == NativeContext3D)
     {
+        if (core_name(name, "setSamplerStateAt"))
+        {
+            return caller_api_at_least(context, FVM_AVM2_API_FP11_6) ? 4 : FVM_AVM2_NO_METHOD;
+        }
         if (core_name(name, "configureBackBuffer"))
         {
             return 4;
