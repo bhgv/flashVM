@@ -392,6 +392,7 @@ Use a stable ID, series/commit or run, date, exact attempted operation, observed
 | L275 / R14–R15, 0.2743 | Native v2/v3 raw tags 3/5 2D; BE32 exact length, reserved bytes zero, present prefix and all-zero excluded tail; fourth ETC2 slot size checked only. Limits 2048/12 and scratch unchanged. Versioned cubes and SWF13 versioned admission unsupported. Three real fixtures, nine C90 tests and ASan/UBSan; no ASC execution. | [Contract](GRAPHICS_ATF.md) |
 | L276 / R14–R15, 0.2744 | Native v3 tag 3 ETC2 RGB and tag 5 interleaved EAC/ETC2 RGBA8, 8/16 bytes per block; full-chain fallback, 2048/12 and scratch cap unchanged. | Nine C90 regressions, ASan/UBSan (LSan disabled), 524288 Mesa pixels exact; guest gates, extended cubes and hardware open. |
 | L277 / ModelIO, 0.2745 | PLY vertex and corner UV, exactly 2 real scalars per corner, separate retained array only with flag, complete alias pair; public vertex/mesh ABI enlarged. | 13 C99 tests, seven examples, two ASan/UBSan (LSan disabled); arbitrary fields, textures and guest integration open. |
+| L278 / Scope, 0.2746 | User explicitly excludes GTK3/Qt5 from active R01–R55 tasks and acceptance; FlashVM/script widgets and thin host frontends, historical examples retained. | Documentation-only, no new runtime/build claim. Reconsider after R55 only by explicit user decision. |
 
 <!-- source-links:start -->
 ## Исходники / Source declarations

@@ -133,6 +133,15 @@ connected bhgv identity when local HTTPS credentials are unavailable.
 
 # UI composition and modularity
 
+- Current user direction (2026-12-28): implement application and IDE widgets,
+  controls, layout and interaction using FlashVM rendering/input and script
+  layers. Platform frontends are thin hosts for windows/surfaces, presentation,
+  native input/IME, permissions and OS/media services, not native widget toolkits.
+  GTK3/Qt5 existing optional examples are historical; their extension, systematic
+  porting and acceptance are outside R01–R55. Do not spend active series on them
+  or introduce new GTK/Qt dependencies. Reconsider only by explicit user decision
+  after R55. Preserve existing example source/history; no deletion requested.
+
 - Put each control/view and each algorithm in a separate source module, across
   Limbo, AS and C. Coordinators compose modules rather than growing monoliths.
 - IDE window/panel styling and behavior belong in executable Limbo/AS sources.

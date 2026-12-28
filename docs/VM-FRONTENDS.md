@@ -2,6 +2,15 @@
 
 [Русская версия](VM-FRONTENDS.ru.md) · [Workspace](../README.md)
 
+## UI ownership and roadmap scope
+
+Widgets, controls, layout and interaction belong to FlashVM and its script
+layer. The frontend is a thin platform host for the window/surface, frame
+presentation, input/IME and OS/media services. The existing GTK3/Qt5 tutorials
+are historical opt-in examples, not active work or R55 acceptance requirements.
+Do not add toolkit dependencies; reconsider only after R55 at the user's
+explicit request. See the [roadmap](../flashVM/doc/SWF13_3D_ROADMAP.md).
+
 ## Build menu
 
 Run `python3 build-menu.py` from the repository root and select **FlashVM**.

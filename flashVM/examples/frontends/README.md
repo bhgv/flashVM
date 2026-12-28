@@ -5,14 +5,20 @@
 These are independent host examples for the same public FlashVM C89 ABI.
 They demonstrate **real frame consumption and input delivery**, not full Flash
 player compatibility. The VM never owns a window, actor or GLES context.
+Application widgets and controls live in FlashVM; host examples do not define
+application UI. GTK3/Qt5 are historical optional tutorials, outside the active
+R01–R55 roadmap; do not extend or require them until explicit user approval
+after R55. / Виджеты и контролы реализуются во FlashVM. GTK3/Qt5 — исторические
+необязательные примеры вне R01–R55, возвращение только по отдельному решению
+пользователя после R55.
 
 | Frontend | Purpose / Назначение | Build target |
 | --- | --- | --- |
 | [clutter3d](clutter3d/README.md) | Clutter/Cogl texture actor, stage→actor→world input, first touch | flashvm_example_clutter3d (opt-in SDK) |
-| [gtk3](gtk3/README.md) | GTK3 DrawingArea/Cairo, scaled pointer and focus loss | flashvm_example_gtk3 (opt-in SDK) |
+| [gtk3](gtk3/README.md) | Historical GTK3 DrawingArea/Cairo, scaled pointer and focus loss | flashvm_example_gtk3 (opt-in SDK) |
 | [headless](headless/README.md) | Synchronous memory consumer, raster/pointer checks without a window | flashvm_examples_frontends_headless_main |
 | [linux_fb](linux_fb/README.md) | Linux fbdev, evdev/mousedev, optional V4L2 MMAP preview | flashvm_example_linux_fb (Linux opt-in) |
-| [qt5](qt5/README.md) | Qt5 QWidget/QImage, scaled pointer and deactivation | flashvm_example_qt5 (opt-in SDK) |
+| [qt5](qt5/README.md) | Historical Qt5 QWidget/QImage, scaled pointer and deactivation | flashvm_example_qt5 (opt-in SDK) |
 | [sdl](sdl/README.md) | SDL2 streaming texture, logical mouse and first-contact touch | flashvm_example_sdl (opt-in SDK) |
 
 `common/demo.h` is shared tutorial implementation, not a separate frontend.
