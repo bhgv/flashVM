@@ -11,7 +11,7 @@ coordinates, and evaluates the fragment program for covered pixel centers.
 Clip space is x/y in [-w,w], z in [0,w]. The reference convention is clockwise
 front faces in top-left screen coordinates; it is not an Adobe pixel oracle.
 Perspective-correct varying interpolation uses the actual vertex outputs.
-The current viewport, scissor, culling, replace/source-over blend and color mask
+The current viewport, scissor, culling, replace/source-over or [explicit blend factors](GRAPHICS_BLEND.md) and color mask
 are honored. Discard preserves the destination.
 
 The optional reference surface ABI uses a synchronous read and a final

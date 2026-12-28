@@ -372,6 +372,7 @@ Resource dispatcher / Диспетчер: [EN](RESOURCE_DISPATCH.md) / [RU](RESO
 [Indexed reference color draw](GRAPHICS_DRAW.md).
 [Reference D24S8](GRAPHICS_DEPTH.md).
 [Reference stencil](GRAPHICS_STENCIL.md).
+[Explicit blend factors](GRAPHICS_BLEND.md).
 
 [AS3 color pipeline edits](AVM2_CONTEXT3D_PIPELINE.md).
 

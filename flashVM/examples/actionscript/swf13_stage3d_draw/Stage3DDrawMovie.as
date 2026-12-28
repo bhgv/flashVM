@@ -18,6 +18,7 @@ package
     import flash.display3D.Context3DCompareMode;
     import flash.display3D.Context3DClearMask;
     import flash.display3D.Context3DStencilAction;
+    import flash.display3D.Context3DBlendFactor;
     import flash.utils.ByteArray;
     import flash.utils.Endian;
 
@@ -34,6 +35,7 @@ package
             plane = stage.stage3Ds[0];
             plane.addEventListener(Event.CONTEXT3D_CREATE, ready);
             plane.requestContext3D(Context3DRenderMode.SOFTWARE);
+            plane.requestContext3D();
             plane.requestContext3D();
             plane.requestContext3D();
             plane.requestContext3D();
@@ -95,10 +97,10 @@ package
 
         // EN: One copied fragment constant; caller vector not retained.
         // RU: Одна копируемая константа; Vector не удерживается.
-        private function color(ctx:Context3D, r:Number, g:Number):void
+        private function color(ctx:Context3D, r:Number, g:Number, a:Number = 1):void
         {
             var c:Vector.<Number> = new Vector.<Number>();
-            c.push(r, g, 0, 1);
+            c.push(r, g, 0, a);
             ctx.setProgramConstantsFromVector(Context3DProgramType.FRAGMENT, 0, c, 1);
         }
 
@@ -179,7 +181,7 @@ package
                 trace("depth", rejects, Context3DClearMask.DEPTH == 2,
                       Context3DCompareMode.GREATER_EQUAL == "greaterEqual");
             }
-            else
+            else if (calls == 4)
             {
                 var stencilVB:VertexBuffer3D = setup(ctx, true);
                 ctx.clear(0, 0, 1, 1, 1, 0x75, Context3DClearMask.ALL);
@@ -214,6 +216,26 @@ package
                 ctx.present();
                 trace("stencil", rejects, Context3DStencilAction.INCREMENT_WRAP == "incrementWrap",
                     Context3DStencilAction.DECREMENT_SATURATE == "decrementSaturate");
+            }
+            else
+            {
+                setup(ctx);
+                ctx.clear(0, 0, 1, 1);
+                ctx.setBlendFactors(Context3DBlendFactor.SOURCE_ALPHA,
+                    Context3DBlendFactor.ONE_MINUS_SOURCE_ALPHA);
+                ctx.setColorMask(true, true, true, true);
+                color(ctx, 1, 0, 0.5);
+                ctx.drawTriangles(indices, 0, 1); // RGBA 128,0,128,191.
+                color(ctx, 0, 1, 0.5);
+                try { ctx.drawTriangles(indices); }
+                catch (error:ArgumentError) { rejects++; }
+                try { ctx.setBlendFactors("invalid", Context3DBlendFactor.ZERO); }
+                catch (error:ArgumentError) { rejects++; }
+                ctx.setColorMask(false, true, false, false);
+                ctx.drawTriangles(indices, 0, 1); // RGBA 128,128,128,191.
+                ctx.present();
+                trace("blend", rejects, Context3DBlendFactor.DESTINATION_COLOR == "destinationColor",
+                    Context3DBlendFactor.ONE_MINUS_DESTINATION_ALPHA == "oneMinusDestinationAlpha");
             }
         }
     }

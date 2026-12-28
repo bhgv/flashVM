@@ -17,7 +17,7 @@ FVM_Result fvm_graphics_device_set_pipeline(FVM_GraphicsDevice *device, const FV
 
 device: настроенное активное устройство с расширением. state: снимок точного размера; viewport положителен; включённый scissor положительный или канонический нулевой и внутри backbuffer; флаги точно 0/1; закрытые cull/blend/compare и маска RGBA. Выключенный scissor канонизируется по viewport. Callback заимствует копию до возврата и обязан сохранить прежнее состояние при отказе.
 
-Один поток владельца; запрещён рекурсивный вход из callback. Это договор нативного состояния, пока не draw/pipeline Stage3D: нет шейдеров, depth attachment, аппаратного GPU или обещания точных API Adobe.
+Один поток владельца; запрещён рекурсивный вход из callback. Нативное состояние используется эталонным AGAL draw и D24S8. Успешная явная замена всего состояния отключает [явные факторы смешивания](GRAPHICS_BLEND.ru.md); изменения отдельных полей сохраняют их. Нет обещания аппаратного GPU или точной совместимости Adobe.
 
 ## Результат и ошибки
 
@@ -38,7 +38,7 @@ Source line links describe the current checkout, including in historical notes.
 | --- | --- | --- |
 | `FVM_ERROR` | enum constant | [include/flashvm/flashvm.h:45](../include/flashvm/flashvm.h#L45) |
 | `fvm_graphics_device_set_pipeline` | function | [include/flashvm/graphics_device.h:337](../include/flashvm/graphics_device.h#L337) |
-| `FVM_GraphicsDevice` | struct | [src/capi/graphics_device_internal.h:40](../src/capi/graphics_device_internal.h#L40) |
+| `FVM_GraphicsDevice` | struct | [src/capi/graphics_device_internal.h:41](../src/capi/graphics_device_internal.h#L41) |
 | `FVM_GraphicsPipelineState` | struct | [include/flashvm/graphics_device.h:285](../include/flashvm/graphics_device.h#L285) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |

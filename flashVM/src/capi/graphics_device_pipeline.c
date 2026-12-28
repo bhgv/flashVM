@@ -65,7 +65,7 @@ FVM_API FVM_Result fvm_graphics_pipeline_init(FVM_GraphicsPipelineState *out,
 
 
 /* EN/RU: Contract/Договор — graphics_device.h. */
-FVM_API FVM_Result fvm_graphics_device_set_pipeline(FVM_GraphicsDevice *device,
+FVM_Result fvm_graphics_device_apply_pipeline(FVM_GraphicsDevice *device,
     const FVM_GraphicsPipelineState *state)
 {
     FVM_Result result;
@@ -105,6 +105,20 @@ FVM_API FVM_Result fvm_graphics_device_set_pipeline(FVM_GraphicsDevice *device,
     {
         device->pipeline_state = next;
         device->pipeline_valid = 1;
+    }
+    return result;
+}
+
+
+/* EN: Explicit whole-state replacement selects legacy blend.
+ * RU: Явная замена полного состояния выбирает прежнее смешивание. */
+FVM_API FVM_Result fvm_graphics_device_set_pipeline(FVM_GraphicsDevice *device,
+    const FVM_GraphicsPipelineState *state)
+{
+    const FVM_Result result = fvm_graphics_device_apply_pipeline(device, state);
+    if (result == FVM_OK)
+    {
+        fvm_graphics_blend_reset(&device->blend_factors);
     }
     return result;
 }

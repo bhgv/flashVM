@@ -410,6 +410,7 @@ FVM_API FVM_Result fvm_graphics_device_lose(FVM_GraphicsDevice *device)
     device->info.lost = 1;
     device->pipeline_valid = 0;
     fvm_graphics_stencil_reset(&device->stencil);
+    fvm_graphics_blend_reset(&device->blend_factors);
     device->info.width = 0;
     device->info.height = 0;
     device->info.used_bytes = 0;

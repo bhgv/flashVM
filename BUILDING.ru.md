@@ -239,3 +239,15 @@ FIR_SYNTAX_ROOT=/absolute/path/to/fir/v1/frontend; [пример](compiler/PARSE
 При отделении проекта сохраните общую MIT LICENSE и уведомления generated frames.
 
 [0.6.0: Unicode, regexp, CONFIG, Vector, generator boundary](compiler/LEXICAL_PROFILE.ru.md).
+
+## Ключи сборки обмена моделями
+
+В FlashVM по умолчанию включены общие ModelIO и STEPcode. Для исключения
+нативного STEP runtime задайте `-DFVM_BUILD_STEPCODE=OFF`; также можете
+исключить ModelIO через `-DFVM_BUILD_MODELIO=OFF`. `-DFVM_STEPCODE_SCHEMAS=ap242`
+оставляет только AP242; список профилей через точку с запятой берётся в кавычки.
+Данные схем генерируются на C99 (`FVM_STEPCODE_C_IMAGES=ON`), runtime STEPcode
+пока C++11. Генератор собирается из включённых исходников, при кросс-сборке
+используется нативная сборка хоста. См. [ключи STEPcode](external/stepcode/README.ru.md)
+и [API ModelIO](common/modelio/README.ru.md). Ключи не меняют мультимедиа и
+графику в DEFS.txt.

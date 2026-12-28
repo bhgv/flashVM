@@ -42,3 +42,6 @@ The runner checks green at (0,0), blue elsewhere, and exact D24S8 bytes
 Fourth event: front-face masked SET, transaction rollback, depth-fail increment,
 and second admitted draw. The pixel remains green with exact D24S8 00 00 40 a7;
 other samples keep depth 1 and stencil 75 (hex). [Stencil API](../../../doc/AVM2_CONTEXT3D_STENCIL.md).
+
+Fifth event: half-alpha red over blue, invalid batch rollback, invalid selector
+and green-only mask. Exact RGBA at (0,0): 128 128 128 191. [Blend API](../../../doc/AVM2_CONTEXT3D_BLEND.md).

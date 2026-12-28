@@ -21,7 +21,7 @@
 [RGBA8 texture staging](../flashVM/doc/GRAPHICS_TEXTURE.md).
 
 [Graphics provider choices](../flashVM/doc/GRAPHICS_BACKEND_CHOICES.md).
-[ModelIO and 3D exchange](../common/modelio/README.md) ([architecture, STEP and AS viewer plan](../common/modelio/doc/ARCHITECTURE.md)). [STEPcode build and native exchange](../external/stepcode/README.md). [OBJ API and tutorial](../common/modelio/doc/OBJ.md).
+[ModelIO and 3D exchange](../common/modelio/README.md) ([architecture, STEP and AS viewer plan](../common/modelio/doc/ARCHITECTURE.md)). [STEPcode: default build, C schema images and native exchange](../external/stepcode/README.md). [OBJ API and tutorial](../common/modelio/doc/OBJ.md).
 [Graphics source dependency group](../external/graphics/README.md).
 
 [Graphics device: R12 C ABI](../flashVM/doc/GRAPHICS_DEVICE.md) · [Tutorial](../flashVM/examples/embedding/graphics_device/README.md).

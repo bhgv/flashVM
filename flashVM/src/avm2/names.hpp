@@ -397,7 +397,8 @@ enum GlobalNative
     NativeContext3DTriangleFace, /* EN: Culling constants. RU: Константы отсечения граней. */
     NativeContext3DCompareMode, /* EN: Depth comparisons. RU: Сравнения глубины. */
     NativeContext3DClearMask, /* EN: Clear bits. RU: Биты очистки. */
-    NativeContext3DStencilAction /* EN: Stencil actions. RU: Действия stencil. */
+    NativeContext3DStencilAction, /* EN: Stencil actions. RU: Действия stencil. */
+    NativeContext3DBlendFactor /* EN: Blend factors. RU: Факторы смешивания. */
 };
 
 

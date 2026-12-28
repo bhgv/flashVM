@@ -85,15 +85,20 @@ static unsigned char rgba8(double value)
  * Fully transparent source over is a no-op, preserving hidden RGB.
  * RU: Смешать прямой RGBA (не premultiplied), затем маска записи.
  * Полностью прозрачный source-over — без изменений скрытого RGB. */
-static void write_color(const FVM_GraphicsPipelineState *state, const float *source, unsigned char *dst)
+static void write_color(const FvmDrawTarget *target, const float *source, unsigned char *dst)
 {
     double out[4];
+    const FVM_GraphicsPipelineState *state = &target->state;
     unsigned int lane;
     for (lane = 0; lane < 4; ++lane)
     {
         out[lane] = unit(source[lane]);
     }
-    if (state->blend == FVM_GRAPHICS_BLEND_SOURCE_OVER)
+    if (target->blend_factors.enabled)
+    {
+        fvm_graphics_blend_apply(&target->blend_factors, out, dst);
+    }
+    else if (state->blend == FVM_GRAPHICS_BLEND_SOURCE_OVER)
     {
         const double sa = out[3];
         const double da = dst[3] / 255.0;
@@ -209,7 +214,7 @@ static FVM_Result fragment(FvmDrawTarget *target, const ScreenVertex *v,
         {
             return FVM_OK;
         }
-        write_color(&target->state, output.output, target->pixels + ((size_t)y * target->width + x) * 4U);
+        write_color(target, output.output, target->pixels + ((size_t)y * target->width + x) * 4U);
         if (depth_pixel && target->state.depth_write)
         {
             fvm_draw_depth_write(depth_pixel, depth);

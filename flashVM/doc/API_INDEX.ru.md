@@ -167,6 +167,7 @@ Resource dispatcher / Диспетчер: [EN](RESOURCE_DISPATCH.md) / [RU](RESO
 [Индексированное эталонное рисование](GRAPHICS_DRAW.ru.md).
 [Эталонное D24S8](GRAPHICS_DEPTH.ru.md).
 [Эталонный stencil](GRAPHICS_STENCIL.ru.md).
+[Явные факторы смешивания](GRAPHICS_BLEND.ru.md).
 
 [Состояния конвейера AS3](AVM2_CONTEXT3D_PIPELINE.ru.md).
 

@@ -4,7 +4,11 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
-## 0.2701 — R16 · Common stencil comparisons and actions
+## 0.2702 — R16 · Explicit RGBA blend factors
+
+[Native](GRAPHICS_BLEND.md) · [AS3](AVM2_CONTEXT3D_BLEND.md). Ten selectors in both operand positions; 20 independent pixel oracles, masks, reset, rollback. Separate reference state preserves provider v1 ABI and old normalized source-over. C90, C++98 syntax, ASan/UBSan and C90 example passed locally; actual SWF/JIT requires CI. GPU, MSAA, texture sampling and Adobe parity open.
+
+## 0.2702 — R16 · Common stencil comparisons and actions
 
 [Reference state](GRAPHICS_STENCIL.md) · [AS3 wrappers](AVM2_CONTEXT3D_STENCIL.md).
 Separate face rules, all eight comparisons and actions, independent masks,
@@ -12,9 +16,13 @@ late discard and whole-submission rollback. Native C90, C++98 syntax,
 ASan/UBSan and C90 depth/stencil example passed; real SWF/JIT requires CI.
 No provider v1 ABI change; GPU, MSAA, texture sampling and Adobe parity open.
 
-## 0.2700 — R12–R18 · Indexed OBJ format for ModelIO
+## 0.2701 — R12–R18 · Indexed OBJ format for ModelIO
 
 [Contract and API](../../common/modelio/doc/OBJ.md). Independent position, UV and normal indices; polygons (including concave), relative indices, object/group/smoothing/material directives. Two-pass bounded memory, canonical writing, shared STL decimal codec. Strict local C99, OBJ/STL regression, ASan/UBSan and tutorial passed; CMake 3.10.3 and ARM64 CI pending. No triangulation, MTL I/O, guest binding or renderer yet.
+
+## 0.2700 — ModelIO · STEP exchange and C schema generation (parallel R12–R18)
+
+[ModelIO memory C ABI](../../common/modelio/README.md) and [STEPcode settings](../../external/stepcode/README.md): enabled by default, four selectable profiles, bounded structural probe and trusted-memory two-pass native exchange. The C99 schema/complex image output stage retains C++11 runtime bindings; cross builds automatically build the host generator. Native and C-only tests are covered; untrusted guest input, mesh/scene conversion, AS/Dis bindings and actual platform hardware remain open. No R16/R17/R18 closure claimed.
 
 ## 0.2699 — R16 · Reference D24S8 and managed depth testing
 

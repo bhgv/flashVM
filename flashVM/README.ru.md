@@ -1,5 +1,7 @@
 [Глобальная справка всех компонентов](../docs/GLOBAL_HELP.ru.md)
 
+[R16: явные факторы смешивания RGBA](doc/GRAPHICS_BLEND.ru.md).
+
 [R16: эталонный stencil и действия AS3](doc/GRAPHICS_STENCIL.ru.md).
 
 [ModelIO: чтение и запись индексированных OBJ](../common/modelio/doc/OBJ.ru.md).
@@ -62,7 +64,7 @@
 
 [Сборка из исходников и запрет бинарей в Git](../docs/SOURCE-ONLY.ru.md)
 
-Версия разработки **0.2701** ([VERSION.txt](VERSION.txt)). Текущие этапы
+Версия разработки **0.2702** ([VERSION.txt](VERSION.txt)). Текущие этапы
 [роудмапа](doc/ROADMAP.md) остаются открытыми; текущие доказательства и
 ограничения описаны в [приёмке](doc/RELEASE_ACCEPTANCE.md).
 

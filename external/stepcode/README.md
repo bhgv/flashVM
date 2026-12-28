@@ -48,39 +48,53 @@ cmake --build build/stepcode --target fvm_stepcode_checks
 (cd build/stepcode && ctest --output-on-failure)
 ```
 
-With the regular FlashVM component CMake, configure using
-`-DFVM_BUILD_STEPCODE=ON` (defaults OFF), build the same
-`fvm_stepcode_checks` target, run CTest in its `bundled/stepcode` build
-subdirectory. The C++11 requirement remains isolated, not a new requirement
-for C-only DisVM or the C89/C++98 FlashVM core. This is not yet a VM linkage
-or a guest-facing ModelIO importer.
+With FlashVM, STEPcode is enabled by default (`-DFVM_BUILD_STEPCODE=ON`),
+including all four profiles and the host [ModelIO C ABI](../../common/modelio/README.md).
+`-DFVM_BUILD_STEPCODE=OFF` excludes the native codec. The C++11 requirement
+remains isolated: the FlashVM core is C89/C++98 and the standalone C ModelIO
+and DisVM core do not require C++.
 
 | Option / target | Purpose |
 | --- | --- |
-| `FVM_STEPCODE_SCHEMAS` | Semicolon-separated profiles: ap203;ap203e2;ap214;ap242 (default all four). E.g. `-DFVM_STEPCODE_SCHEMAS=ap242`. |
-| `FVM_STEPCODE_METADATA` | structural (default conversion profile); full retains additional generated rule/function/schema text metadata. Neither is proof of exhaustive EXPRESS constraint evaluation. |
-| `FVM_STEPCODE_TESTS` | ON by default; OFF excludes the native checks. |
+| `FVM_BUILD_STEPCODE` | ON in FlashVM; OFF excludes the native codec and generator. |
+| `FVM_BUILD_MODELIO` | ON in FlashVM; OFF omits the ModelIO C facade and STL, independently of STEPcode. |
+| `FVM_STEPCODE_SCHEMAS` | Semicolon-separated profiles: ap203;ap203e2;ap214;ap242 (all four by default); e.g. `-DFVM_STEPCODE_SCHEMAS=ap242`. |
+| `FVM_STEPCODE_METADATA` | structural (default exchange); full adds generated rule/function/schema text metadata; not exhaustive EXPRESS evaluation. |
+| `FVM_STEPCODE_C_IMAGES` | ON: generated relocation-free schema and complex topology tables are C99; OFF: retain the original C++ table output. |
+| `FVM_STEPCODE_TESTS` | ON in standalone builds, follows `FVM_BUILD_TESTS` by default inside FlashVM. |
 | `fvm_stepcode_profiles` | Build all selected static libraries without tests. |
-| `fvm_stepcode_checks` | Build libraries and native roundtrip/link checks. |
+| `fvm_stepcode_checks` | Build native roundtrip/link checks. Run CTest in `bundled/stepcode` when using FlashVM. |
 | `fvm_stepcode_exp2cxx` | Native generator, built from retained source. |
 | `fvm_stepcode_runtime` | Part 21 exchange core independent of the generator. |
 | `fvm_stepcode` | CMake interface target linking all selected profile libraries and exchange core. |
 | `fvm_stepcode_ap203`, etc. | Link only the needed schema and runtime. |
 
-The only build-time executable is the locally built C/C++ exp2cxx generator.
-It produces the schema C++ files under the build directory (never in Git).
-Use the system C/C++ standard libraries; Windows additionally uses the
-system shlwapi interface. No installed STEP SDK, Python, Lemon, Perplex, re2c,
-OCCT, Qt or other CAD/graphics libraries are needed for this recipe.
+### C code generation
 
-For a real cross build, first build a native host generator from the same
-source revision with `-DFVM_STEPCODE_HOST_TOOLS_ONLY=ON` in a separate
-native build tree, then pass the absolute path to the executable as
-`-DFVM_STEPCODE_HOST_EXP2CXX=/path/to/fvm_stepcode_exp2cxx` in the
-target configuration. It is an output from the common CMake source build,
-not an externally supplied binary. The target generator is not executed;
-schema descriptors are generated locally on the host. Target platform
-compiler/SDK and actual device validation are separate requirements.
+STEPcode's late-bound API v2 already emits fixed-width, offset-based tables.
+[SplitCImages.cmake](SplitCImages.cmake) derives a C layout header from the
+pinned record and enum declarations, moves schema and complex-entity data
+into `generatedSchemaImage.c` and `generatedComplexImage.c`, and retains
+small C++ binding files. Both ABI layouts originate from the same declarations;
+normal image runtime validation still runs. This is a C output stage of the
+schema generator, not a C port of the STEPcode runtime. C++11 remains needed
+for registry, entity operations and the native generator itself. The original
+upstream files are unchanged. Generated C/C++ and executables exist only in
+build directories, never in Git. Neither Python nor a system STEP SDK is needed.
+
+### Cross compilation
+
+When CMake is cross-compiling, [HostGenerator.cmake](HostGenerator.cmake)
+uses ExternalProject to configure a separate **native** build of the included
+exp2cxx sources automatically, without propagating the target toolchain or
+sysroot. The resulting program is used to generate target C data and C++
+bindings. Override the host compiler/build system with
+`FVM_STEPCODE_HOST_CC`, `FVM_STEPCODE_HOST_CXX` and
+`FVM_STEPCODE_HOST_GENERATOR` if needed. Host flags are separately set through
+`FVM_STEPCODE_HOST_C_FLAGS`, `FVM_STEPCODE_HOST_CXX_FLAGS`, `FVM_STEPCODE_HOST_LINK_FLAGS`. Alternatively build the generator
+with `-DFVM_STEPCODE_HOST_TOOLS_ONLY=ON` and pass its absolute path via
+`FVM_STEPCODE_HOST_EXP2CXX`; use the same pinned source revision. No build-time
+network download. Actual target SDK/compilers and platform validation remain separate.
 
 ## Native usage and limitations
 
@@ -104,12 +118,11 @@ FlashVM entry point. The full AP242 option and explicit native-host-generator
 path also pass two tests in a simulated cross configuration using the same
 architecture; that is not Windows, Android or arm64 validation.
 
-STEPcode's current reader reopens the host filesystem input on its second
-pass and has global descriptor/header state and diagnostic output. It is
-currently a **trusted native-file** codec, not a safe arbitrary guest-byte
-API. No concurrent access, untrusted parser admission, exhaustive Part 21
-edition/EXPRESS compliance or CAD operations are claimed. Further work:
-controlled memory/host-stream input, explicit resource limits, schema
-selection and loss/error handling, then C ABI / ModelIO scene/CAD integration,
-geometry/tessellation and an AS3 viewer. OCCT is deferred; see the linked
-architecture note.
+The upstream native pathname reader reopens the file for its second pass.
+The [ModelIO memory adapter](../../common/modelio/doc/modelio_step_transcode.md)
+uses the protected header and DATA routines with the same borrowed input
+snapshot, strictly preflights a single HEADER/DATA section, profile, IDs and
+limits, and serializes access to its registry. Direct STEPcode access is not
+covered by that lock. This remains a **trusted-host** exchange codec, not a
+sandbox for untrusted guest data; full EXPRESS constraints, geometric editing,
+units/assembly semantics, tessellation and ActionScript/DisVM bindings are open.

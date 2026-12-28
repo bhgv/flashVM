@@ -2,7 +2,7 @@
 
 Optional graphics source group / Необязательная графическая группа: [EN](graphics/README.md) · [RU](graphics/README.ru.md). No default GPU dependency.
 
-Optional native STEP exchange / Необязательный обмен STEP: [EN](stepcode/README.md) · [RU](stepcode/README.ru.md). Included source, no CAD kernel or GPU dependency.
+Native STEP exchange (on by default in FlashVM) / Нативный обмен STEP (в FlashVM по умолчанию включён): [EN](stepcode/README.md) · [RU](stepcode/README.ru.md). Included source, no CAD kernel or GPU dependency.
 
 Obtain the pinned source trees once from the repository root to configure and
 build offline. If the SDL2, libarchive or libgit2 submodule is empty, the build

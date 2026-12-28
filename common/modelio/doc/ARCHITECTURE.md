@@ -30,7 +30,7 @@ Do not use the triangle-only STL boundary as the final model/scene/CAD ABI.
 | OBJ/MTL | OBJ implemented; MTL pending | OBJ implemented; MTL pending | [Indexed polygons](OBJ.md), relative indices, preserved group/material directives; triangulation and MTL interpretation pending. |
 | glTF 2.0/GLB | Planned | Planned | Scene hierarchy and instances, meshes, PBR materials, textures, skins, animation; extensions explicitly supported or rejected. |
 | PLY | Planned | Planned | Polygon or point cloud; ASCII and binary variants, preserve supported vertex attributes. |
-| STEP/STP | Native STEPcode tested; ModelIO pending | Native STEPcode tested; ModelIO pending | Four pinned schema profiles; exact entity/reference exchange from trusted files. Bounded ModelIO, units, assembly semantics and tessellation remain open. |
+| STEP/STP | Trusted-memory exchange | Trusted-memory exchange | Four pinned schemas; C probe, bounded output and native reference resolution. Units, assemblies, tessellation and guest isolation remain open. |
 | 3MF | Later | Later | Print-oriented mesh and build/material metadata, with bounded package expansion. |
 | COLLADA/DAE | Later | Later | Scene/animation interchange; XML budgets and relative resources. |
 | FBX | Evaluate | Evaluate | Broad animated-model interchange if a suitable self-contained licensed codec exists. |
@@ -57,12 +57,12 @@ extensions and unknown required extensions cannot be silently ignored.
 ## STEP is a distinct CAD problem
 
 A STEP reader must handle entity references, units and topology as well as
-numerical geometry. [STEPcode](../../../external/stepcode/README.md) is now
-directly included with AP203, AP203e2, AP214 and AP242 EXPRESS schemas.
-It builds under CMake 3.10, reads/writes trusted native files and preserves
-the tested precise cylindrical surface and faceted B-rep entities. It is
-not a CAD modeler, a complete STEP edition conformance claim, or a bounded
-ModelIO guest API; the latter needs controlled streams and C ABI.
+numerical geometry. [STEPcode](../../../external/stepcode/README.md) is
+included and enabled by default with four EXPRESS profiles. ModelIO provides
+[a C structural probe](modelio_step_probe.md) and [trusted-memory read/write](modelio_step_transcode.md)
+with explicit bounds and no input file reopening. The schema generator emits
+C99 descriptor images and small C++ runtime bindings. This is not a CAD
+modeler, complete EXPRESS conformance, a secure guest API or a scene importer.
 
 **Deferred optional CAD kernel: OCCT (Open CASCADE Technology)**,
 [upstream source](https://github.com/Open-Cascade-SAS/OCCT).

@@ -240,3 +240,16 @@ target platform, not copied from the host build. Carry the common MIT LICENSE
 and generated-frame notices when detaching a component.
 
 [0.6.0: Unicode, regexp, CONFIG, Vector, generator boundary](compiler/LEXICAL_PROFILE.md).
+
+## Model exchange build switches
+
+FlashVM includes the shared ModelIO and STEPcode by default. To omit the
+native STEP runtime, pass `-DFVM_BUILD_STEPCODE=OFF`; to omit ModelIO too,
+pass `-DFVM_BUILD_MODELIO=OFF`. `-DFVM_STEPCODE_SCHEMAS=ap242` selects only the
+AP242 schema, or quote the semicolon-separated list of profiles. Schema data
+is generated as C99 by default (`FVM_STEPCODE_C_IMAGES=ON`), while the optional
+STEPcode runtime remains C++11. The native schema generator is built from
+included sources; cross compilation uses a host-tool build. See
+[STEPcode build options](external/stepcode/README.md) and
+[ModelIO API](common/modelio/README.md). These switches do not alter DEFS.txt
+multimedia or graphics selections.
