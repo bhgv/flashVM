@@ -89,7 +89,10 @@ static unsigned movie_stop_stamp(SDL_Renderer *renderer)
     const SDL_Rect region = {280, 69, 220, 22};
     unsigned char data[220 * 22 * 3];
     unsigned stamp = 0;
-    if (pixel(renderer, 710, 80) != 0x395769 ||
+    /* EN/RU: The Project shelf can overlap the right end / полка проекта может закрыть правый край. */
+    const int status = pixel(renderer, 710, 80) == 0x395769 ||
+        (pixel(renderer, 650, 80) == 0x395769 && pixel(renderer, 690, 80) == 0x395769);
+    if (!status ||
         SDL_RenderReadPixels(renderer, &region, SDL_PIXELFORMAT_RGB24, data, 220 * 3) != 0)
     {
         return 0;
