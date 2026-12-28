@@ -3,6 +3,7 @@
  * RU: Проверить точный размер GLSL и выдать необязательные независимые тестовые шейдеры.
  */
 #include "graphics_tex_wire_fixture.h"
+#include "graphics_relative_wire_fixture.h"
 #include <stdlib.h>
 
 
@@ -100,10 +101,10 @@ static int test(int argc, char **argv)
     CHECK((int)(output.output[0] * 255.0f + 0.5f) == 64 &&
         (int)(output.output[1] * 255.0f + 0.5f) == 96 &&
         (int)(output.output[2] * 255.0f + 0.5f) == 128 && output.output[3] == 1.0f);
-    CHECK(emit_text(device, program, FVM_GRAPHICS_SHADER_VERTEX, FVM_GRAPHICS_GLSL_120, argc == 7 ? argv[1] : NULL));
-    CHECK(emit_text(device, program, FVM_GRAPHICS_SHADER_FRAGMENT, FVM_GRAPHICS_GLSL_120, argc == 7 ? argv[2] : NULL));
-    CHECK(emit_text(device, program, FVM_GRAPHICS_SHADER_VERTEX, FVM_GRAPHICS_ESSL_100, argc == 7 ? argv[4] : NULL));
-    CHECK(emit_text(device, program, FVM_GRAPHICS_SHADER_FRAGMENT, FVM_GRAPHICS_ESSL_100, argc == 7 ? argv[5] : NULL));
+    CHECK(emit_text(device, program, FVM_GRAPHICS_SHADER_VERTEX, FVM_GRAPHICS_GLSL_120, argc >= 7 ? argv[1] : NULL));
+    CHECK(emit_text(device, program, FVM_GRAPHICS_SHADER_FRAGMENT, FVM_GRAPHICS_GLSL_120, argc >= 7 ? argv[2] : NULL));
+    CHECK(emit_text(device, program, FVM_GRAPHICS_SHADER_VERTEX, FVM_GRAPHICS_ESSL_100, argc >= 7 ? argv[4] : NULL));
+    CHECK(emit_text(device, program, FVM_GRAPHICS_SHADER_FRAGMENT, FVM_GRAPHICS_ESSL_100, argc >= 7 ? argv[5] : NULL));
     begin(&fragment, 1);
     emit(&fragment, AGAL_MOV, AGAL_TEMP, 0, AGAL_ALL, FC0, UNUSED);
     for (op = 0; op <= AGAL_SNE; ++op)
@@ -127,8 +128,32 @@ static int test(int argc, char **argv)
     }
     emit(&fragment, AGAL_MOV, AGAL_OUTPUT, 0, AGAL_ALL, FT0, UNUSED);
     CHECK(upload(device, program, &vertex, &fragment) == FVM_OK);
-    CHECK(emit_text(device, program, FVM_GRAPHICS_SHADER_FRAGMENT, FVM_GRAPHICS_GLSL_120, argc == 7 ? argv[3] : NULL));
-    CHECK(emit_text(device, program, FVM_GRAPHICS_SHADER_FRAGMENT, FVM_GRAPHICS_ESSL_100, argc == 7 ? argv[6] : NULL));
+    CHECK(emit_text(device, program, FVM_GRAPHICS_SHADER_FRAGMENT, FVM_GRAPHICS_GLSL_120, argc >= 7 ? argv[3] : NULL));
+    CHECK(emit_text(device, program, FVM_GRAPHICS_SHADER_FRAGMENT, FVM_GRAPHICS_ESSL_100, argc >= 7 ? argv[6] : NULL));
+    /* EN: Compile and render relative vc and matrix rows, including a direct constant.
+     * RU: Компиляция и отрисовка косвенной vc и строк матрицы, включая прямую vc. */
+    begin(&vertex, 0);
+    emit(&vertex, AGAL_MOV, AGAL_TEMP, 0, 8, VA0, UNUSED);
+    emit(&vertex, AGAL_M44, AGAL_OUTPUT, 0, AGAL_ALL, VA0, FC0);
+    relative(&vertex, 1, AGAL_TEMP, 0, 3, 3);
+    emit(&vertex, AGAL_ADD, AGAL_VARYING, 0, AGAL_ALL, FC0, FC1);
+    relative(&vertex, 0, AGAL_TEMP, 0, 3, -1);
+    begin(&fragment, 1);
+    emit_tex(&fragment, AGAL_OUTPUT, 0, AGAL_ALL, V0, 0, 0, 0, 0, 0, 0);
+    CHECK(upload(device, program, &vertex, &fragment) == FVM_OK);
+    input.attributes[0][3] = 1.0f;
+    for (op = 0; op < 4U; ++op)
+    {
+        input.constants[4 + op][op] = 1.0f;
+    }
+    CHECK(fvm_graphics_program_run(device, program, FVM_GRAPHICS_SHADER_VERTEX, &input, &output) == FVM_OK);
+    memcpy(input.varyings, output.varyings, sizeof(input.varyings));
+    CHECK(fvm_graphics_program_run(device, program, FVM_GRAPHICS_SHADER_FRAGMENT, &input, &output) == FVM_OK);
+    CHECK((int)(output.output[0] * 255.0f + 0.5f) == 64 &&
+        (int)(output.output[1] * 255.0f + 0.5f) == 96 &&
+        (int)(output.output[2] * 255.0f + 0.5f) == 128 && output.output[3] == 1.0f);
+    CHECK(emit_text(device, program, FVM_GRAPHICS_SHADER_VERTEX, FVM_GRAPHICS_GLSL_120, argc == 9 ? argv[7] : NULL));
+    CHECK(emit_text(device, program, FVM_GRAPHICS_SHADER_VERTEX, FVM_GRAPHICS_ESSL_100, argc == 9 ? argv[8] : NULL));
     CHECK(fvm_graphics_program_dispose(device, program) == FVM_OK);
     fvm_graphics_device_destroy(device);
     puts("GraphicsProgram GLSL 120 and ESSL 100 exact size, rollback and deterministic text: PASS");
@@ -136,11 +161,11 @@ static int test(int argc, char **argv)
 }
 
 
-/* EN: Accept no arguments or six ignored-output shader paths.
- * RU: Без аргументов либо шесть путей тестовых шейдеров вне Git. */
+/* EN: Accept no arguments or six/eight ignored-output shader paths.
+ * RU: Без аргументов либо шесть/восемь путей тестовых шейдеров вне Git. */
 int main(int argc, char **argv)
 {
-    if (argc != 1 && argc != 7)
+    if (argc != 1 && argc != 7 && argc != 9)
     {
         return EXIT_FAILURE;
     }

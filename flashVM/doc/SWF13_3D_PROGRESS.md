@@ -4,6 +4,10 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2725 — R15 · Relative vertex AGAL1 constants
+
+[Contract](GRAPHICS_PROGRAM.md): validate relative vc via va/vt component, signed displacement, swizzle and selected matrix rows; finite truncation toward zero, required attribute mask, transactional rejection. Shared CPU path and deterministic GLSL120/ESSL100 uniform-array lowering. Seven strict C90 native graphics regressions, ASan/UBSan on the program regression (without LSan), and independent Mesa llvmpipe direct/relative matrix pixel oracles passed on Linux x86-64. No physical GPU or Adobe address parity claim; full VM/ARM64 CI pending.
+
 ## 0.2724 — R16 · Implicit CPU mip LOD
 
 [Reference](GRAPHICS_AGAL_TEXTURE.md): perspective-correct one-pixel helper inputs, lockstep AGAL registers, 2D/cube footprint before addressing, dependent TEX, signed bias, shared backbuffer/RTT and charged helper work. Standalone invocation retains explicit zero+bias. Exact C90 pixel tests, seven native graphics executables and ASan/UBSan (leak detection unavailable) passed locally on Linux x86-64. Full CMake, SWF interpreter/JIT, physical GPU and Adobe parity remain open.

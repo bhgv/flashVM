@@ -1,6 +1,6 @@
 /* Copyright (c) 2026 bhgv
- * EN: Bounded AGAL1 direct-register intermediate form used by shared C code.
- * RU: Ограниченная форма AGAL1 с прямыми регистрами для общего C-кода.
+ * EN: Bounded AGAL1 register intermediate form used by shared C code.
+ * RU: Ограниченная форма AGAL1 с регистрами для общего C-кода.
  */
 #ifndef FLASHVM_AGAL_PRIVATE_H
 #define FLASHVM_AGAL_PRIVATE_H
@@ -10,6 +10,9 @@
 #define AGAL_STAGE_MARKER 0xa1U    /* Shader stage marker / Маркер стадии. */
 #define AGAL_VERSION 1UL           /* Accepted wire version / Версия формата. */
 #define AGAL_INDIRECT_FLAG 128U    /* Indirect register bit / Бит косвенного регистра. */
+#define AGAL_INDEX_LANE_COUNT 4U   /* Scalar index components / Компоненты индекса. */
+#define AGAL_OFFSET_SIGN 128U      /* Sign threshold for wire displacement / Знак смещения. */
+#define AGAL_OFFSET_MODULUS 256    /* Modulus of wire displacement / Модуль смещения. */
 #define AGAL_MAX_INSTRUCTIONS 200U /* AGAL1 straight-line cap / Предел AGAL1. */
 #define AGAL_HEADER_BYTES 7U       /* Version and stage / Версия и стадия. */
 #define AGAL_RECORD_BYTES 24U      /* Instruction width / Ширина команды. */
@@ -72,13 +75,17 @@ typedef enum AgalOpcode
 } AgalOpcode;
 
 
-/* EN: Checked direct source with original component selection.
- * RU: Проверенный прямой источник с исходным выбором компонент. */
+/* EN: Checked direct or relative source with original component selection.
+ * RU: Проверенный прямой/косвенный источник с исходным выбором компонент. */
 typedef struct AgalSource
 {
     unsigned char reg;     /* Index in the admitted bank / Номер. */
     unsigned char type;    /* AgalRegister / Тип регистра. */
     unsigned char swizzle; /* Four packed two-bit selectors / Четыре селектора. */
+    unsigned char indirect; /* Nonzero for vc indexed read / Косвенное чтение vc. */
+    unsigned char index_type; /* va or vt bank / Банк va или vt. */
+    unsigned char index_lane; /* Scalar component of index / Компонента индекса. */
+    short offset; /* Signed wire displacement / Знаковое смещение. */
 } AgalSource;
 
 
@@ -114,6 +121,7 @@ typedef struct AgalPlan
     unsigned int count;    /* Accepted instruction count / Число команд. */
     unsigned int stage;    /* 0 vertex or 1 fragment / Стадия. */
     unsigned int attributes; /* Used va slot mask / Маска используемых va. */
+    unsigned int relative_constants; /* Full vertex bank needed / Нужен весь банк vc. */
     unsigned char reads[FVM_GRAPHICS_AGAL_VARYINGS];  /* Fragment read lanes / Чтение. */
     unsigned char writes[FVM_GRAPHICS_AGAL_VARYINGS]; /* Vertex written lanes / Запись. */
     AgalSampler samplers[FVM_GRAPHICS_TEXTURE_SLOTS]; /* Static fs state / Состояние fs. */

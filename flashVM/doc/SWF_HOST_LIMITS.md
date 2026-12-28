@@ -364,6 +364,8 @@ Use a stable ID, series/commit or run, date, exact attempted operation, observed
 
 | L258 / R16, 0.2724 | Forward finite-difference CPU LOD, not hardware quad derivatives; cube seams and dependent-sample derivatives are approximate. CMake not installed locally; LeakSanitizer blocked by ptrace. | [Contract](GRAPHICS_AGAL_TEXTURE.md), seven native strict C90 graphics executables passed, ASan/UBSan with leak detection disabled. Recheck full CI and actual driver/Adobe oracles. |
 
+| L259 / R15, 0.2725 | Relative vertex vc via va/vt only; CPU finite truncation and transactional bounds rejection vs guarded GLSL zero for invalid address. Dynamic uniform-array capacity and physical GPU/Adobe behavior require verification. | [Contract](GRAPHICS_PROGRAM.md) |
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

@@ -35,6 +35,10 @@ Only the owner thread invokes this operation, synchronously. Text becomes
 owned solely by its caller and does not change if the program is replaced.
 Available in native C API v0.2690.
 
+Since v0.2725, relative vertex vc uses uniform array `fvm_vc[128]` for all
+vertex constants in that plan. Direct-only names are unchanged. See
+[relative addressing and GPU constraints](GRAPHICS_PROGRAM.md).
+
 ## Example
 
 ```c

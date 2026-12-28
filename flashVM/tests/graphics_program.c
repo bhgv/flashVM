@@ -13,7 +13,7 @@
 #include <string.h>
 
 
-#include "graphics_program_fixture.h"
+#include "graphics_relative_wire_fixture.h"
 
 static const Operand VA0 = {AGAL_ATTRIBUTE, 0, IDENTITY}; /* Vertex input / Атрибут. */
 static const Operand VC0 = {AGAL_CONSTANT, 0, IDENTITY}; /* Base constants / Константы. */
@@ -431,11 +431,12 @@ static int vertex_invocation(void)
 
 
 #include "graphics_agal_texture_fixture.inc"
+#include "graphics_indirect_fixture.inc"
 
 
 /* EN: Nonzero process exit on any failed regression.
  * RU: Ненулевой код выхода при ошибке регрессии. */
 int main(void)
 {
-    return run() && bindings() && vertex_invocation() && textures() ? EXIT_SUCCESS : EXIT_FAILURE;
+    return run() && bindings() && vertex_invocation() && textures() && indirect_constants() ? EXIT_SUCCESS : EXIT_FAILURE;
 }

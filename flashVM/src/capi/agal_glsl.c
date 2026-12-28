@@ -25,7 +25,7 @@ typedef struct ShaderRegisters
 } ShaderRegisters;
 
 
-#define GLSL_NAME_BYTES 32U /* Maximum generated operand string capacity / Размер имени. */
+#define GLSL_NAME_BYTES 96U /* Maximum generated operand string capacity / Размер имени. */
 
 
 /* EN: Append a NUL-terminated literal; emission pass has sufficient capacity.
@@ -58,17 +58,7 @@ static const char *prefix(unsigned int type, unsigned int stage)
 }
 
 
-/* EN: Format source bank/index and exact four-lane swizzle into bounded storage.
- * RU: Форматировать банк, номер и точный swizzle в ограниченную память. */
-static void source_name(char *out, const AgalSource *source, unsigned int row,
-    unsigned int stage)
-{
-    static const char lanes[] = "xyzw"; /* AGAL component mapping / Компоненты. */
-    unsigned int swizzle = source->swizzle;
-    sprintf(out, "%s%u.%c%c%c%c", prefix(source->type, stage),
-        (unsigned int)source->reg + row, lanes[swizzle & 3U],
-        lanes[(swizzle >> 2) & 3U], lanes[(swizzle >> 4) & 3U], lanes[(swizzle >> 6) & 3U]);
-}
+#include "agal_glsl_operands.inc"
 
 
 /* EN: Append formatted source with optional spatial-only component selection.
@@ -83,21 +73,6 @@ static void source_text(ShaderText *sink, const char *name, int xyz)
     if (xyz)
     {
         append(sink, ").xyz");
-    }
-}
-
-
-/* EN: Track a validated source index. Matrix callers mark each used row.
- * RU: Учесть проверенный номер источника; матрица отмечает каждую читаемую строку. */
-static void mark(ShaderRegisters *registers, const AgalSource *source, unsigned int row)
-{
-    if (source->type == AGAL_ATTRIBUTE)
-    {
-        registers->attributes[source->reg] = 1;
-    }
-    else if (source->type == AGAL_CONSTANT)
-    {
-        registers->constants[source->reg + row] = 1;
     }
 }
 
@@ -160,7 +135,19 @@ static void declarations(ShaderText *sink, const AgalPlan *plan, FVM_GraphicsSha
             declaration(sink, "attribute ", "fvm_va", i, 0);
         }
     }
-    for (i = 0; i < FVM_GRAPHICS_AGAL_CONSTANTS; ++i)
+    if (plan->relative_constants)
+    {
+        char count[GLSL_NAME_BYTES];
+        sprintf(count, "uniform vec4 fvm_vc[%u];\n", FVM_GRAPHICS_AGAL_CONSTANTS);
+        append(sink, count);
+        append(sink, "vec4 fvm_read_vc(float index, int displacement) {\n"
+            "    float address = (index < 0.0 ? ceil(index) : floor(index)) + float(displacement);\n");
+        sprintf(count, "    if (!(address >= 0.0 && address < %u.0)) return vec4(0.0);\n",
+            FVM_GRAPHICS_AGAL_CONSTANTS);
+        append(sink, count);
+        append(sink, "    return fvm_vc[int(address)];\n}\n");
+    }
+    for (i = 0; !plan->relative_constants && i < FVM_GRAPHICS_AGAL_CONSTANTS; ++i)
     {
         if (registers.constants[i])
         {
@@ -220,7 +207,7 @@ static void dot_text(ShaderText *sink, const char *a, const char *b, int xyz)
 
 /* EN: Emit matrix result, skipping unused rows and keeping source aliasing.
  * RU: Выдать результат матрицы, пропуская ненужные строки и сохраняя алиасинг. */
-static void matrix(ShaderText *sink, const AgalInstruction *ins, unsigned int stage, const char *a)
+static void matrix(ShaderText *sink, const AgalInstruction *ins, const AgalPlan *plan, const char *a)
 {
     unsigned int row;
     char b[GLSL_NAME_BYTES];
@@ -233,7 +220,7 @@ static void matrix(ShaderText *sink, const AgalInstruction *ins, unsigned int st
         }
         if (ins->mask & (1U << row))
         {
-            source_name(b, &ins->b, row, stage);
+            source_name(b, &ins->b, row, plan);
             dot_text(sink, a, b, ins->opcode == AGAL_M33);
         }
         else
@@ -396,7 +383,7 @@ static void instruction(ShaderText *sink, const AgalInstruction *ins, const Agal
     unsigned int count = 1U;
     static const char lanes[] = "xyzw"; /* Destination component names / Компоненты. */
     unsigned int stage = plan->stage;
-    source_name(a, &ins->a, 0, stage);
+    source_name(a, &ins->a, 0, plan);
     if (ins->opcode == AGAL_KIL)
     {
         append(sink, "    if (any(lessThan(");
@@ -425,11 +412,11 @@ static void instruction(ShaderText *sink, const AgalInstruction *ins, const Agal
     }
     else if (ins->opcode >= AGAL_M33 && ins->opcode <= AGAL_M34)
     {
-        matrix(sink, ins, stage, a);
+        matrix(sink, ins, plan, a);
     }
     else
     {
-        source_name(b, &ins->b, 0, stage);
+        source_name(b, &ins->b, 0, plan);
         expression(sink, ins->opcode, a, b);
     }
     append(sink, ";\n    ");

@@ -59,11 +59,11 @@ FVM_API FVM_Result fvm_graphics_program_create(FVM_GraphicsDevice *device,
 
 /* EN: Decode exact AGAL1 vertex/fragment byte spans and link varying lanes.
  * Replace the prior pair only on success; borrow both sources until return.
- * Baseline RGBA8 tex is supported; indirect registers and later AGAL are not.
+ * Baseline RGBA8 tex and relative vertex vc are supported; later AGAL is not.
  * Owner thread only; no provider callbacks or native shader compilation.
  * RU: Декодировать точные диапазоны байтов AGAL1 и связать компоненты varying.
  * Заменить прежнюю пару только при успехе; данные нужны до возврата.
- * RGBA8 tex базового профиля поддержан; косвенные регистры и поздний AGAL нет.
+ * Базовый RGBA8 tex и косвенные vc вершины поддержаны; поздний AGAL нет.
  * Только поток владельца; без callback и компиляции шейдера провайдером. */
 FVM_API FVM_Result fvm_graphics_program_upload(FVM_GraphicsDevice *device,
     FVM_GraphicsHandle handle, const void *vertex, size_t vertex_bytes,

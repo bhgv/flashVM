@@ -11,7 +11,7 @@ execution engines and future DisVM hosts or independent renderers.
 The 7-byte AGAL1 header declares version and vertex/fragment stage; each
 instruction is exactly 24 bytes. Decode explicit little-endian fields into
 a fixed, typed intermediate plan. Admit 1–200 instructions per stage.
-Require direct sources, initialized temporary lanes, legal destination
+Require valid direct or supported relative sources, initialized temporary lanes, legal destination
 banks and a fully written output. Check each swizzle and the fragment's
 varying reads against the vertex's written lanes. Do not retain caller
 byte arrays. A rejected upload leaves the previous pair intact.
@@ -20,7 +20,7 @@ Supported direct operations: mov, add, sub, mul, div, rcp, min, max,
 frc, sqt, rsq, pow, log, exp, nrm, sin, cos, crs, dp3, dp4, abs,
 neg, sat, m33, m44, m34, kil, tex, sge, slt, sgn, seq, sne.
 The xyz results of nrm, crs, m33 and m34 must not write w.
-Matrix sources are consecutive direct constants; only selected rows
+Matrix sources are consecutive constants, direct or relative; only selected rows
 are read. kil is fragment-only. Vertex banks: 8 attributes, 128 constants,
 8 temporaries, 8 varying outputs and op. Fragment banks: 28 constants,
 8 temporaries, 8 varying inputs and oc. No output register reads.
@@ -39,11 +39,29 @@ Program storage occupies a resource slot without provider buffer operations; tex
 Loss/disposal frees them; restoration does not revive tokens. Neither
 shader source nor native provider handles escape the ABI.
 
+## Relative vertex constants (R15, v0.2725)
+
+The AGAL1 indirect source subset admits `vc[vaN.component+offset]` and
+`vc[vtN.component+offset]`, including a signed 8-bit displacement,
+independent result swizzle and matrix row addition. The index lane must
+be initialized and attributes used only as indices still require binding.
+The [original AGAL operand layout](https://github.com/adobe/glsl2agal/blob/master/agalassembler/agal.h)
+specifies index bank, component, displacement and indirect flag.
+Reserved bits, other index banks, indirect non-vc sources and fragment
+indirection are rejected. The CPU reference truncates the selected finite
+float toward zero before adding displacement and matrix row; only addresses
+0–127 are accepted. Invalid reads fail without publishing outputs.
+Historical runtime parity for invalid/fractional addresses is not certified.
+
 ## GLSL source lowering
 
 The common validated plan emits GLSL 1.20 and ESSL 1.00 without allocation.
 Names: `fvm_vaN` attributes, `fvm_vcN`/`fvm_fcN` direct constants,
-`fvm_vN` varying; only used registers are declared. ES varyings are
+`fvm_vN` varying; only used registers are declared for direct-only plans.
+Relative vertex plans use `fvm_vc[128]` for **both** direct and indirect
+constants and a guarded lookup returning zero on invalid index (CPU rejects
+the invocation instead). A backend must check vertex uniform capacity and
+dynamic indexing support. ES varyings are
 mediump on both sides; fragment highp when available, otherwise mediump.
 A temporary vec4 preserves aliasing, writes respect masks, kill is discard.
 Outputs gl_Position/gl_FragColor have no clip-Z or color conversion.
@@ -80,7 +98,7 @@ caller attributes/varyings. [AS3 program selection and vector/matrix constants](
 Tests generate wire records from source recipes. They cover all listed
 opcodes, matrix rows, masks/swizzle, temporary aliasing, linking, malformed
 input, rejected replacement, undefined arithmetic, discard and loss.
-[AGAL tex and texture slots](GRAPHICS_AGAL_TEXTURE.md) are implemented for the baseline RGBA8 subset. Indirect addressing, full historical validation, automatic LOD and real GPU submission remain open.
+[AGAL tex and texture slots](GRAPHICS_AGAL_TEXTURE.md) are implemented for the baseline RGBA8 subset. Automatic reference LOD and the relative vc subset are supported. Full historical validation, other source banks and physical GPU submission remain open.
 The current execution is independent of window systems and graphics SDKs.
 [Geometry reads and vertex attributes](GRAPHICS_VERTEX.md) · [fvm_graphics_program_run_bound_vertex](FVM_GRAPHICS_PROGRAM_RUN_BOUND_VERTEX.md).
 

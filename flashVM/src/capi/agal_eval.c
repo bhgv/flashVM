@@ -16,6 +16,31 @@ static int finite_float(double value)
 }
 
 
+/* EN: Resolve one relative vertex constant row, checking the numeric
+ * address before conversion to an array index. Index truncates toward zero.
+ * RU: Разрешить строку косвенной vc, до преобразования проверить адрес.
+ * Индекс округляется к нулю. */
+static int relative_index(const AgalSource *source, unsigned int row,
+    const FVM_GraphicsShaderInputs *inputs, float temps[AGAL_TEMPS][4], unsigned int *out)
+{
+    double index = source->index_type == AGAL_ATTRIBUTE ?
+        inputs->attributes[source->reg][source->index_lane] :
+        temps[source->reg][source->index_lane];
+    double address;
+    if (!finite_float(index))
+    {
+        return 0;
+    }
+    address = (index < 0.0 ? ceil(index) : floor(index)) + source->offset + row;
+    if (!(address >= 0.0 && address < FVM_GRAPHICS_AGAL_CONSTANTS))
+    {
+        return 0;
+    }
+    *out = (unsigned int)address;
+    return 1;
+}
+
+
 /* EN: Load the selected lanes of a validated source, adding a matrix row.
  * Output is local scratch, unread lanes are zero. Nonfinite reads fail.
  * RU: Загрузить выбранные компоненты проверенного источника со строкой матрицы.
@@ -27,6 +52,10 @@ static int load_source(const AgalSource *source, unsigned int row,
     const float *reg;
     unsigned int index = source->reg + row;
     unsigned int i;
+    if (source->indirect && !relative_index(source, row, inputs, temps, &index))
+    {
+        return 0;
+    }
     switch (source->type)
     {
     case AGAL_ATTRIBUTE:

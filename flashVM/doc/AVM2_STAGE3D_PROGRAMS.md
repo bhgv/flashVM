@@ -22,10 +22,13 @@ replacement or re-creation. An unselected forgotten program is released by GC.
 A bounded native plan allocation consumes the device's resource slot and
 byte budget; work is charged before native creation or upload.
 
-Only the direct AGAL1 subset documented in the native API is admitted;
-no sampler, indirect addressing or later AGAL. Attribute binding,
-ATF, sampling and GPU rendering remain open; color-only drawTriangles is available.
-The native C evaluator and GLSL generation can already be used by a host.
+The admitted [AGAL1 subset](GRAPHICS_PROGRAM.md) includes baseline texture
+sampling, direct instructions and relative vertex vc addressing. CPU
+drawTriangles uses bound attributes, texture slots and the same program
+decoder; ATF, later AGAL and physical GPU rendering remain open.
+Relative addressing has native C/Mesa acceptance; separate SWF engine
+acceptance is pending. The C evaluator and GLSL generation can be used by a host.
+
 
 ## Program selection and context registers
 

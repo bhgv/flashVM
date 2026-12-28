@@ -85,8 +85,54 @@ static unsigned int selected(unsigned int swizzle, unsigned int mask)
 }
 
 
-/* EN: Read a direct source and validate every referenced lane of one row.
- * RU: Прочитать прямой источник и проверить компоненты одной строки. */
+/* EN: Decode the vertex vc[index + signed displacement] subset. The
+ * index must be one readable va/vt component, not a destination or sampler.
+ * RU: Декодировать вершинный vc[индекс + знаковое смещение]. Индекс —
+ * одна читаемая компонента va/vt, не выход и не сэмплер. */
+static FVM_Result relative_source(const unsigned char *p, AgalSource *out,
+    AgalPlan *plan, const unsigned char *temps, unsigned int reg)
+{
+    if (plan->stage || p[4] != AGAL_CONSTANT)
+    {
+        return FVM_UNSUPPORTED;
+    }
+    if (p[7] != AGAL_INDIRECT_FLAG || p[6] >= AGAL_INDEX_LANE_COUNT)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    if (p[5] == AGAL_ATTRIBUTE)
+    {
+        if (reg >= FVM_GRAPHICS_AGAL_ATTRIBUTES)
+        {
+            return FVM_INVALID_ARGUMENT;
+        }
+        plan->attributes |= 1U << reg;
+    }
+    else if (p[5] == AGAL_TEMP)
+    {
+        if (reg >= AGAL_TEMPS || !(temps[reg] & (1U << p[6])))
+        {
+            return FVM_INVALID_ARGUMENT;
+        }
+    }
+    else
+    {
+        return FVM_UNSUPPORTED;
+    }
+    out->reg = (unsigned char)reg;
+    out->type = AGAL_CONSTANT;
+    out->swizzle = p[3];
+    out->indirect = 1U;
+    out->index_type = p[5];
+    out->index_lane = p[6];
+    out->offset = (short)(p[2] < AGAL_OFFSET_SIGN ? (int)p[2] : (int)p[2] - AGAL_OFFSET_MODULUS);
+    plan->relative_constants = 1U;
+    return FVM_OK;
+}
+
+
+/* EN: Read a direct or relative source and validate referenced lanes of one row.
+ * RU: Прочитать прямой/косвенный источник и проверить компоненты одной строки. */
 static FVM_Result source(const unsigned char *p, AgalSource *out, AgalPlan *plan,
     const unsigned char *temps, unsigned int mask, unsigned int row)
 {
@@ -95,7 +141,7 @@ static FVM_Result source(const unsigned char *p, AgalSource *out, AgalPlan *plan
     unsigned int lanes = selected(p[3], mask);
     if (p[7] & AGAL_INDIRECT_FLAG)
     {
-        return FVM_UNSUPPORTED;
+        return relative_source(p, out, plan, temps, reg);
     }
     if (p[2] || p[5] || p[6] || p[7] || reg > 127U || row > 127U - reg)
     {
@@ -204,7 +250,7 @@ static FVM_Result sampler(const unsigned char *p, AgalPlan *plan, AgalInstructio
     *old = state;
     ins->b.reg = p[0];
     ins->b.type = AGAL_SAMPLER_TYPE;
-    ins->bias = (short)(p[2] < 128U ? (int)p[2] : (int)p[2] - 256);
+    ins->bias = (short)(p[2] < AGAL_OFFSET_SIGN ? (int)p[2] : (int)p[2] - AGAL_OFFSET_MODULUS);
     return FVM_OK;
 }
 
@@ -259,8 +305,8 @@ static FVM_Result instruction(const unsigned char *p, AgalPlan *plan,
     }
     else if (opcode >= AGAL_M33 && opcode <= AGAL_M34)
     {
-        /* EN: Direct matrix rows must be consecutive constants.
-         * RU: Строки прямой матрицы — последовательные константы. */
+        /* EN: Matrix rows must be consecutive constants (direct or relative).
+         * RU: Строки матрицы — последовательные константы. */
         if (p[20] != AGAL_CONSTANT)
         {
             return FVM_INVALID_ARGUMENT;

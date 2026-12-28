@@ -58,13 +58,13 @@ into the ignored build directory:
 ```sh
 cmake --build . --target flashvm_tests_graphics_program_glsl
 mkdir -p shaders
-./flashvm_tests_graphics_program_glsl shaders/v120.vert shaders/f120.frag shaders/all120.frag shaders/v100.vert shaders/f100.frag shaders/all100.frag
-python3 "$ROOT/flashVM/tests/graphics_program_mesa.py" shaders/v120.vert shaders/f120.frag shaders/all120.frag shaders/v100.vert shaders/f100.frag shaders/all100.frag
+./flashvm_tests_graphics_program_glsl shaders/v120.vert shaders/f120.frag shaders/all120.frag shaders/v100.vert shaders/f100.frag shaders/all100.frag shaders/rel120.vert shaders/rel100.vert
+python3 "$ROOT/flashVM/tests/graphics_program_mesa.py" shaders/v120.vert shaders/f120.frag shaders/all120.frag shaders/v100.vert shaders/f100.frag shaders/all100.frag shaders/rel120.vert shaders/rel100.vert
 ```
 
 The C test verifies exact size, short-buffer rollback and deterministic text.
 Mesa compiles the full expression corpus and draws one triangle through each
-dialect. A pixel of RGBA (64, 96, 128, 255) matches a CPU invocation.
+dialect, both direct and relative vertex constants (including matrix rows). A pixel of RGBA (64, 96, 128, 255) matches a CPU invocation.
 See [fvm_graphics_program_glsl](../../../doc/FVM_GRAPHICS_PROGRAM_GLSL.md).
 No physical GPU or in-player rendering is involved.
 

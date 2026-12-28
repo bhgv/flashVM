@@ -84,7 +84,7 @@ class GL:
 
 # EN: Create one surfaceless pbuffer and test an independently compiled pair.
 # RU: Создать один surfaceless pbuffer и проверить независимо скомпилированную пару.
-def render(es, vertex, fragment, all_ops):
+def render(es, vertex, fragment, all_ops, relative=False):
     p, i, u = C.c_void_p, C.c_int, C.c_uint
     pi = C.POINTER(i)
     egl = C.CDLL("libEGL.so.1")
@@ -132,7 +132,7 @@ def render(es, vertex, fragment, all_ops):
             raise RuntimeError(log.value.decode(errors="replace"))
         gl.use(program)
         attr = gl.attrib(program, b"fvm_va0")
-        uniform = gl.uniform(program, b"fvm_vc0")
+        uniform = gl.uniform(program, b"fvm_vc[0]" if relative else b"fvm_vc0")
         sampler = gl.uniform(program, b"fvm_fs0")
         check(attr >= 0 and uniform >= 0 and sampler >= 0, "linked register names")
         # EN: Match CPU byte order and nearest/clamp/no-mip state; each texel distinct.
@@ -148,6 +148,11 @@ def render(es, vertex, fragment, all_ops):
         gl.uniform1i(sampler, 0)
         vertices = (C.c_float * 12)(-1, -1, 0, 1, 3, -1, 0, 1, -1, 3, 0, 1)
         gl.uniform4f(uniform, 0.75, 0.25, 0.0, 1.0)
+        if relative:
+            for row in range(4):
+                location = gl.uniform(program, f"fvm_vc[{4 + row}]".encode())
+                check(location >= 0, "relative matrix uniform")
+                gl.uniform4f(location, *(float(col == row) for col in range(4)))
         gl.viewport(0, 0, 4, 4)
         gl.disable(0x0BD0)  # Dither / Дизеринг.
         gl.enable_attrib(attr)
@@ -157,7 +162,7 @@ def render(es, vertex, fragment, all_ops):
         pixel = (C.c_ubyte * 4)()
         gl.read(1, 1, 1, 1, 0x1908, 0x1401, pixel)
         check(gl.error() == 0 and tuple(pixel) == (64, 96, 128, 255), f"RGBA {tuple(pixel)}")
-        print(f"{'ESSL100' if es else 'GLSL120'} RGBA {tuple(pixel)}: PASS; "
+        print(f"{'ESSL100' if es else 'GLSL120'} {'relative' if relative else 'direct'} RGBA {tuple(pixel)}: PASS; "
               f"{gl.string(0x1F01).decode()} / {gl.string(0x1F02).decode()}")
         gl.delete_textures(1, C.byref(texture))
         gl.delete_program(program)
@@ -175,12 +180,15 @@ def render(es, vertex, fragment, all_ops):
 # EN: Require explicit fixture paths; force Mesa software/surfaceless only here.
 # RU: Требовать пути тестовых шейдеров; программная Mesa только для этого теста.
 def main():
-    if len(sys.argv) != 7:
-        raise SystemExit("usage: graphics_program_mesa.py v120 f120 all120 v100 f100 all100")
+    if len(sys.argv) not in (7, 9):
+        raise SystemExit("usage: graphics_program_mesa.py v120 f120 all120 v100 f100 all100 [rel120 rel100]")
     os.environ["EGL_PLATFORM"] = "surfaceless"
     os.environ["LIBGL_ALWAYS_SOFTWARE"] = "1"
     render(False, *sys.argv[1:4])
     render(True, *sys.argv[4:7])
+    if len(sys.argv) == 9:
+        render(False, sys.argv[7], sys.argv[2], sys.argv[3], relative=True)
+        render(True, sys.argv[8], sys.argv[5], sys.argv[6], relative=True)
 
 
 if __name__ == "__main__":
