@@ -2,6 +2,28 @@
 # EN: Guard each detached library draft at the revision of its parent owner.
 # RU: Проверять каждый отдельный черновик библиотеки по ревизии его владельца.
 
+
+# EN: Read the clip slot from the confirmed exposure without joining a fit or encoding geometry.
+# RU: Прочитать слот клипа по подтверждённому кадру без ожидания мазка и упаковки геометрии.
+readplacedclip(request: Request, cursor: ref SceneCursor, vector: Idevector, doc: ref Idevector->Document,
+    mode: int): Reply
+{
+    event := request.event;
+    reply: Reply;
+    reply.id = request.id;
+    reply.kind = Vector;
+    reply.revision = doc.revision;
+    reply.saved = doc.saved;
+    reply.status = Idecore->Conflict;
+    if (mode <= 1 && event.kind == Uibridge->Request && cursor.document == doc &&
+        event.flags == doc.revision && event.id == cursor.frame && event.text == "") {
+        reply.rangefirst = vector->pickmovieclip(doc, cursor.frame, event.first, event.second);
+        reply.status = Idecore->Ok;
+    }
+    return reply;
+}
+
+
 librarycontrol(cursor: ref SceneCursor, vector: Idevector, doc: ref Idevector->Document,
     request: Request, sys: Sys): (int, string)
 {
@@ -308,7 +330,10 @@ vectorpresentation(cursor: ref SceneCursor, vector: Idevector, doc: ref Idevecto
             catalog = vector->scenelibrary(doc);
         }
         layers := cursor.layers;
-        if (layers != nil && len layers.names > 1) {
+        if (layers != nil && cursor.mixed) {
+            indextracks(cursor);
+            catalog += layers.catalog;
+        } else if (layers != nil && len layers.names > 1) {
             sys := load Sys Sys->PATH;
             (nil, rows) := sys->tokenize(doc.scene[layers.offset:], "\n");
             for (; rows != nil; rows = tl rows) {
@@ -318,7 +343,11 @@ vectorpresentation(cursor: ref SceneCursor, vector: Idevector, doc: ref Idevecto
                 }
             }
         }
-        prefix = "b" + codec->hexword(len catalog) + catalog;
+        tag := "b";
+        if (cursor.mixed) {
+            tag = "q";
+        }
+        prefix = tag + codec->hexword(len catalog) + catalog;
     }
     return prefix + scenedeclaration(codec, cursor) + paint;
 }

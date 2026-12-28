@@ -216,7 +216,8 @@ package desktop {
             button.showSelection(panel.visible);
             var previews:* = this.companionPreviews;
             var atlas:* = this.atlas;
-            if (panel.visible && previews.capture(this, key, panel.identity, panel, 0, refresh)) {
+            if (panel.visible && (!(panel is ScenePalette) || refresh) &&
+                previews.capture(this, key, panel.identity, panel, 0, refresh)) {
                 record[2] = true;
             } else if (record[2] !== panel.visible) {
                 record[2] = panel.visible;

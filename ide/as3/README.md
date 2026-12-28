@@ -514,8 +514,12 @@ split intervals. A refused operation leaves the originals intact.
 crosshair in Select mode to move it. **Auto pivot** restores the outline
 centre. **Guides** toggles rulers, guide and node snapping independently.
 Drag from the top or left ruler to place a horizontal or vertical guide,
-or from their corner to move the origin. The same operations have menu
-buttons. To remove a guide, choose **Remove nearest guide** and click near
+or hold the left button in their corner to move the origin. The crosshair
+previews the snapped position while held and disappears on release. Use
+**Guides** in the top properties bar to enter X for a vertical guide or Y
+for a horizontal guide, measured from the ruler zero. Enter accepts the value.
+Click **X ›** or **Y ›** to cycle through existing guides on that axis.
+To remove a guide, choose **Remove nearest guide** and click near
 it. Each window holds up to 64 guides per axis. The construction overlay
 and rotation origin last for the window lifetime and stay out of saved SVG.
 
@@ -580,7 +584,12 @@ Press Ctrl+Z or
 Ctrl+Y to move through history, and use **Save** or **Save As** to write
 the SVG. Reopening the file uses a new owner and renders the stored paths.
 In a root vector scene, **Scene → Timeline** shows
-the current frame, total frame count and label. Use the arrow buttons to
+the current frame, total frame count and label. The matrix in **Layers**
+and **Timeline** lines up every layer against the same numbered exposures.
+Click a cell to select its layer and frame together. A dark square marks an
+explicit key, an amber square marks a Stop key, and the blue column marks
+the current frame. The matrix arrows go to the first frame of the adjacent page.
+Use the arrow buttons to
 view adjacent exposures. Use **|<** or **>|** to jump to the first or last
 frame. Ctrl-clicking an arrow has the same effect.
 Use Play to advance held frames at the scene’s
@@ -691,6 +700,11 @@ scripts. Both clip creation and script changes support scene Undo and Redo.
 
 The right shelf reads [XML descriptors](shelf/) for the focused pane type.
 Select the desktop background or **Desk** to show the desktop descriptor.
+With the Select tool, double-click a placed MovieClip on the SVG canvas to
+open its editable timeline or static artwork. Repeat inside a timeline to
+enter its immediate child. **Back** on the Scene window returns one level.
+Re-entering the same definition brings its existing draft forward. Apply
+the draft through the Clip or Key menu, then save the root SVG.
 **Clips** on the right shelf opens the MovieClip catalog, including unplaced
 definitions. Select a clip to open its timeline in a separate window. Select
 an explicit key on an unlocked layer and choose **Edit → Edit Key Artwork**.

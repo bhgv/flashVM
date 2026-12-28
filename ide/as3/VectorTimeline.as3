@@ -15,6 +15,7 @@ package desktop {
         private var extent:Number = 0; // EN/RU: Confirmed frame count / подтверждённая длина.
         private var playback:*; // EN/RU: Play or pause caption / подпись воспроизведения.
         private var playing:Boolean = false; // EN/RU: Last visible play state / показанное состояние проигрывания.
+        private var shown:String = ""; // EN/RU: Last installed exposure / последняя установленная экспозиция.
         private var layerButton:*; // EN/RU: Selected layer action / действие выбранного слоя.
         private var nextLayer:*; // EN/RU: Layer selection button / кнопка выбора слоя.
         private var hasLayer:Boolean; // EN/RU: A selected layer exists / слой выбран.
@@ -150,6 +151,7 @@ package desktop {
             var item:* = null;
             var field:* = null;
             this.russian = value;
+            this.shown = "";
             for (var i:Number = 0; i < captions.length; i = i + 1) {
                 item = captions[i];
                 field = item[0];
@@ -163,6 +165,10 @@ package desktop {
         // EN: Install the matching frame, length and label beside their validated geometry.
         // RU: Установить согласованный кадр, длину и метку рядом с проверенной геометрией.
         public function show(slot:Number, revision:Number, wire:String, rootScene:Boolean):void {
+            if (wire == this.shown && slot == this.slot && revision == this.paintedRevision && rootScene == this.rootScene) {
+                return;
+            }
+            this.shown = wire;
             var field:* = this.readout;
             this.slot = slot;
             this.paintedRevision = revision;

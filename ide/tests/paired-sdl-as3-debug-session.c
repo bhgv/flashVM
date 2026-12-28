@@ -163,7 +163,7 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
         click(menu.x + 55, menu.y + 144);
         copy_watch();
     }
-    else if (phase == 7 && copied("Watch", "* this._rotation = 0"))
+    else if (phase == 7 && copied("Clip_1 AS2.as2 · this._rotation]", "\n= 0"))
     {
         phase = 32;
         puts("PASS bound source context added the selected property to Movie Watch");
@@ -186,21 +186,21 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
         puts("PASS Movie Watch fitted the graph above the breakpoint footer");
         click(826, 211);
     }
-    else if (phase == 34 && pixel(renderer, 550, 259) == 0xf0f4f8 &&
-             pixel(renderer, 550, 276) == 0x192f43)
+    else if (phase == 34 && pixel(renderer, 635, 321) == 0xf0f4f8 &&
+             pixel(renderer, 550, 348) == 0x192f43)
     {
         phase = 35;
         puts("PASS Movie Watch fitted a scalar card to its single value");
         move_scalar_card();
     }
-    else if (phase == 35 && pixel(renderer, 614, 304) == 0xf0f4f8 &&
+    else if (phase == 35 && pixel(renderer, 704, 370) == 0xf0f4f8 &&
              pixel(renderer, 550, 259) == 0x192f43)
     {
         phase = 36;
         puts("PASS Movie Watch moved the AS2 scalar card while the pointer was held");
         release_scalar_card();
     }
-    else if (phase == 36 && pixel(renderer, 614, 304) == 0xf0f4f8)
+    else if (phase == 36 && pixel(renderer, 704, 370) == 0xf0f4f8)
     {
         phase = 8;
         click(744, 211);

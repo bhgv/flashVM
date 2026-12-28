@@ -7,7 +7,7 @@
 #include "stage3d_private.hpp"
 #include "abc_ids.h"
 #include "byte_array.hpp"
-#include "flashvm/graphics_depth.h"
+#include "flashvm/graphics_target.h"
 #include "core_members.hpp"
 #include "host_bindings.hpp"
 #include "loader.hpp"
@@ -104,6 +104,10 @@ FVM_Result configure(FVM_Object &handle, fvm_detail::vector<FVM_Value> &values, 
     {
         result = depth ? fvm_graphics_device_configure_reference_depth(device, width, height) :
             fvm_graphics_device_configure(device, width, height);
+        if (result == FVM_OK)
+        {
+            stage3d_drop_target(handle);
+        }
     }
     return context3d_result(handle.owner, result);
 }
@@ -126,12 +130,12 @@ FVM_Result clear(FVM_Object &handle, fvm_detail::vector<FVM_Value> &values, FVM_
     {
         return context3d_result(handle.owner, FVM_NOT_FOUND);
     }
-    FVM_GraphicsDeviceInfo info;
-    info.struct_size = sizeof(info);
-    result = fvm_graphics_device_info(device, &info);
-    if (result != FVM_OK || !info.width)
+    unsigned int width;
+    unsigned int height;
+    result = fvm_graphics_device_render_size(device, &width, &height);
+    if (result != FVM_OK)
     {
-        return context3d_result(handle.owner, result == FVM_OK ? FVM_INVALID_ARGUMENT : result);
+        return context3d_result(handle.owner, result);
     }
     unsigned int mask = values.size() == 7 ? static_cast<unsigned int>(values[6].number) : FVM_GRAPHICS_REFERENCE_CLEAR_ALL;
     mask &= FVM_GRAPHICS_REFERENCE_CLEAR_ALL;
@@ -139,7 +143,7 @@ FVM_Result clear(FVM_Object &handle, fvm_detail::vector<FVM_Value> &values, FVM_
     {
         mask &= FVM_GRAPHICS_REFERENCE_CLEAR_COLOR;
     }
-    const size_t pixels = static_cast<size_t>(info.width) * info.height;
+    const size_t pixels = static_cast<size_t>(width) * height;
     const size_t bytes = pixels * ((mask & FVM_GRAPHICS_REFERENCE_CLEAR_COLOR ? 4U : 0U) +
         (mask & (FVM_GRAPHICS_REFERENCE_CLEAR_DEPTH | FVM_GRAPHICS_REFERENCE_CLEAR_STENCIL) ? 4U : 0U));
     result = charge_byte_array(work, bytes);
@@ -154,7 +158,12 @@ FVM_Result clear(FVM_Object &handle, fvm_detail::vector<FVM_Value> &values, FVM_
     color.a = values.size() > 3 ? color_byte(values[3].number) : 255;
     const double depth = values.size() > 4 ? values[4].number : 1.0;
     const unsigned int stencil = values.size() > 5 ? static_cast<unsigned int>(values[5].number) & 255U : 0U;
-    return context3d_result(handle.owner, fvm_graphics_device_clear_reference(device, mask, color, depth, stencil));
+    result = fvm_graphics_device_clear_reference(device, mask, color, depth, stencil);
+    if (result == FVM_OK && mask)
+    {
+        fvm_value_boolean(&handle.indexed[ContextTargetNeedsClear], false);
+    }
+    return context3d_result(handle.owner, result);
 }
 
 
@@ -268,6 +277,11 @@ FVM_Result call_stage3d(FVM_Object &handle, GlobalNative id, const FVM_Value &na
     }
     FVM_GraphicsDevice *device = context3d_live(handle);
     const FVM_Result result = device ? fvm_graphics_device_present(device) : FVM_NOT_FOUND;
-    return result == FVM_OK ? fvm_stage_request_update(handle.owner) : context3d_result(handle.owner, result);
+    if (result == FVM_OK)
+    {
+        stage3d_drop_target(handle);
+        return fvm_stage_request_update(handle.owner);
+    }
+    return context3d_result(handle.owner, result);
 }
 }

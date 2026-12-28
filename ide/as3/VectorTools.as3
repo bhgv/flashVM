@@ -38,6 +38,7 @@ package desktop {
         private var draft:Number = 0; // EN/RU: Editable RGB draft / черновик цвета.
         private var currentFill:Boolean = false; // EN/RU: Closed-shape option / заливка фигур.
         private var currentScene:Boolean = false; // EN/RU: Scene role / режим сцены.
+        private var guideEntry:Boolean = false; // EN/RU: Numeric guide controls / числовой ввод направляющих.
         private var palette:* = [0x222222, 0x777777, 0xbbbbbb, 0xffffff,
             0xe04444, 0xf0b323, 0x229955, 0x245ac4, 0x9933bb, 0x26a6a6,
             0x8e303e, 0xd46739, 0x866817, 0x406475, 0x59407a, 0x443335,
@@ -78,6 +79,8 @@ package desktop {
                 text.y = y + 2;
                 text.width = w - 3;
                 text.height = h;
+                text.mouseEnabled = false;
+                text.selectable = false;
                 text.setTextFormat(format);
                 this.addChild(text);
             }
@@ -94,17 +97,20 @@ package desktop {
             var wide:Number = pane.paneWidth();
             var high:Number = pane.paneHeight();
             var dock:Number = VectorTools.dockWidth(wide);
+            var span:Number = VectorDrawing.propertyWidth(wide);
             var i:Number = 0;
             var hit:* = null;
             var hits:* = [];
             var pen:* = this.pen;
             var toolbar:* = this.graphics;
             var guides:* = this.guides;
+            var coordinates:* = guides.controls;
             if (this.bar == 0 && this.stamp != "" && tool != this.lastTool) {
                 guides.hand = false;
             }
             var stamp:String = this.bounds + "/" + pen.active + "/" + wide + "/" + high + "/" + tool + "/" + color + "/" + fill + "/" + opacity + "/" + scene;
             stamp = stamp + "/" + stroke + "/" + width + "/" + mode + "/" + ink[3] + "/" + this.target + "/" + this.draft + "/" + this.armed + "/" + guides.hand + "/" + this.russian;
+            stamp = stamp + "/" + this.guideEntry;
             this.slot = pane.slot;
             this.currentFill = fill;
             this.currentScene = scene;
@@ -136,12 +142,18 @@ package desktop {
                 this.button(0, 0, 23, 18, 5, 0xe9edf2, false, "");
                 this.button(24, 0, 23, 18, 6, 0xe9edf2, false, "");
                 this.button(51, 0, 98, 18, 1040, 0xe9edf2, false, "Transform");
-                this.button(150, 0, 71, 18, 23, 0xe9edf2, false, "Fit page");
-                if (VectorDrawing.propertyWidth(wide) >= 283) {
-                    this.button(223, 0, 60, 18, 1034, 0xe9edf2, false, "Rulers");
-                }
+                this.button(150, 0, 59, 18, 23, 0xe9edf2, false, "Fit page");
+                this.button(210, 0, 54, 18, 1041, 0xe9edf2, this.guideEntry, this.russian ? "Линии" : "Guides");
+                this.mouseChildren = this.guideEntry;
                 this.baseY = 20;
-                this.properties(VectorDrawing.propertyWidth(wide), tool, opacity, scene);
+                if (this.guideEntry) {
+                    this.button(0, 0, 25, 18, 1042, 0xe9edf2, false, "X ›");
+                    this.button(92, 0, 25, 18, 1043, 0xe9edf2, false, "Y ›");
+                    this.addChild(coordinates.coordinateField(0, 26));
+                    this.addChild(coordinates.coordinateField(1, 118));
+                } else {
+                    this.properties(span, tool, opacity, scene);
+                }
                 this.baseY = 0;
             }
             var drawing:* = this.graphics;
@@ -503,6 +515,7 @@ package desktop {
             var scenePalette:* = this.paletteOwner;
             var transform:* = this.transformOwner;
             var guides:* = this.guides;
+            var coordinates:* = guides.controls;
             var channel:Number = 0;
             var amount:Number = 0;
             var scale:Number = 0;
@@ -535,6 +548,11 @@ package desktop {
                 }
             } else if (code == 1040) {
                 transform.toggle();
+            } else if (code == 1041) {
+                this.guideEntry = !this.guideEntry;
+            } else if (code == 1042 || code == 1043) {
+                coordinates.cycleCoordinate(code - 1042);
+                return "";
             } else if (code == 1015) {
                 this.target = -1;
             } else if (code == 1014 || (code >= 1100 && code < 1124)) {

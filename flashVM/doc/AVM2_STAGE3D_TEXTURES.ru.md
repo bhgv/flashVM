@@ -13,7 +13,7 @@ TextureBase — базовый диспетчер событий; прямое �
 Живой Context3D владеет общим графическим устройством; нативная запись
 владения удерживает текстуры независимо от порядка сборки GC. Нет второй
 реализации для JIT и указателя на гостя в машинном коде. Текстура является
-промежуточным хранилищем, пока не изображением для шейдера или render target.
+хранилищем RGBA8, доступным шейдеру или цели рисования.
 
 Текстура занимает одну запись и делит бюджет устройства (32 МиБ логических
 байтов, 256 записей, включая поверхности и геометрию). Точный размер
@@ -30,7 +30,7 @@ mip-цепочки проверяется [fvm_graphics_texture_layout](FVM_GRAP
 
 | Метод | Параметры и поведение |
 | --- | --- |
-| `Context3D.createTexture(width:int, height:int, format:String, optimizeForRenderToTexture:Boolean):Texture` | Ширина и высота в пикселях — степени двойки от 1 до 2048. `Context3DTextureFormat.BGRA` ("bgra") и false. Выделяет полную mip-цепочку. |
+| `Context3D.createTexture(width:int, height:int, format:String, optimizeForRenderToTexture:Boolean):Texture` | Ширина и высота в пикселях — степени двойки от 1 до 2048. `Context3DTextureFormat.BGRA` ("bgra") и любой optimizeForRenderToTexture (CPU хранит одинаково). Выделяет полную mip-цепочку. |
 | `Context3D.createCubeTexture(size:int, format:String, optimizeForRenderToTexture:Boolean):CubeTexture` | Те же правила, шесть квадратных граней size × size. |
 | `Texture.uploadFromBitmapData(source:BitmapData, miplevel:uint=0):void` | Живой источник точно размеров выбранного уровня. Берёт изменяемые straight RGBA8-байты bitmap. |
 | `Texture.uploadFromByteArray(data:ByteArray, byteArrayOffset:uint, miplevel:uint=0):void` | Абсолютное байтовое смещение; копирование полного уровня из плотных BGRA-байтов. |
@@ -47,13 +47,13 @@ mip-цепочки проверяется [fvm_graphics_texture_layout](FVM_GRAP
 
 Неверный размер, mip, грань, короткий диапазон байтов или несовпадающий размер
 bitmap вызывают RangeError. Неверный/null источник — TypeError; удалённый
-BitmapData, неподдерживаемый формат или цель вывода — ArgumentError.
+BitmapData, неподдерживаемый формат — ArgumentError.
 Загрузка в удалённую текстуру или контекст вызывает Error. При отказе прежние
 байты сохраняются. Исчерпание памяти устройства или бюджета работы может
 явно остановить операцию VM. `COMPRESSED` — известная историческая
-константа, а не реализованный кодек. Нет ATF, true для render-to-texture,
+константа, а не реализованный кодек. Нет ATF,
 параметра потоковых уровней, неявного изменения размера, гарантии
-совместимости premultiplied-alpha и физического GPU. [setTextureAt и AGAL tex](AVM2_CONTEXT3D_SET_TEXTURE_AT.ru.md) выполняют выборку RGBA8 на CPU.
+совместимости premultiplied-alpha и физического GPU. [setTextureAt и AGAL tex](AVM2_CONTEXT3D_SET_TEXTURE_AT.ru.md) выполняют выборку RGBA8 на CPU. [Цели рисования](AVM2_CONTEXT3D_SET_RENDER_TO_TEXTURE.ru.md) выводят в mip 0.
 
 ## Пример
 

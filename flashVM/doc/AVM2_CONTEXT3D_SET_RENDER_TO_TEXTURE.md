@@ -1,0 +1,32 @@
+# Context3D.setRenderToTexture
+
+[Русский](AVM2_CONTEXT3D_SET_RENDER_TO_TEXTURE.ru.md) · [Stage3D](AVM2_STAGE3D.md) · [Native target scope](GRAPHICS_RENDER_TARGET.md) · [Runnable AS3 tutorial](../examples/actionscript/swf13_stage3d_draw/README.md)
+
+## Syntax
+
+```actionscript
+context.setRenderToTexture(texture:TextureBase,
+    enableDepthAndStencil:Boolean = false,
+    antiAlias:int = 0, surfaceSelector:int = 0):void
+```
+
+FP11.0 / SWF13 baseline. Synchronous owner-thread call on the current configured Context3D. A live RGBA8 Texture or CubeTexture from this exact context must be supplied; selection does not transfer ownership. Mip zero is selected. surfaceSelector is 0 for 2D, 0..5 for cube (+X, −X, +Y, −Y, +Z, −Z). Only antiAlias 0 is supported. A true depth/stencil flag creates temporary D24S8 (four bytes per pixel) at depth 1 and stencil 0 within the retained device budget. The createTexture/createCubeTexture optimization flag is accepted as a hint without changing CPU storage. No blocking I/O is performed.
+
+On success the scope holds a strong managed reference, sets the full target viewport, disables scissor and routes ordinary clear, draw, and pipeline edits to the target. A successful clear with a nonzero effective mask is required before a nonempty draw in this early profile; zero-triangle draws only validate the current target and geometry. Color remains in the selected texture. Front pixels, back dimensions and present serial are unchanged. Only the exact selected face is written; other mips/faces are preserved. Shader reads of the target object itself are rejected.
+
+Invalid face, disposed/foreign texture or antiAlias not equal to 0 raises ArgumentError; a wrong object type raises TypeError. A missing live Context3D raises Error; allocation or execution budget failures propagate. Errors do not replace the previous target. Dispose of the selected texture, successful configureBackBuffer, present or context disposal ends the scope. Present still publishes only the backbuffer. Returning to back releases the temporary attachment and restores the preserved back pipeline. Geometry, programs, constants and texture sampling slots remain device-wide.
+
+## Example
+
+```actionscript
+var result:Texture = context.createTexture(2, 2, Context3DTextureFormat.BGRA, true);
+context.setRenderToTexture(result, true);
+context.clear(0, 0, 0, 1);
+context.drawTriangles(indices, 0, 1);
+context.setRenderToBackBuffer();
+context.setTextureAt(0, result);
+```
+
+The example assumes valid bound geometry and a program that does not read result during the write pass. Bind a sampling program only for the next pass. The complete [source-built movie](../examples/actionscript/swf13_stage3d_draw/Stage3DDrawMovie.as) covers rejected selections, two-pass pixels and GC.
+
+The [common C entry](FVM_GRAPHICS_DEVICE_SET_RENDER_TEXTURE.md) owns native selection; [managed adapter](../src/avm2/stage3d_render_target.cpp) performs argument conversion, GC edges and budget checks for both interpreter and JIT. [Return to back](AVM2_CONTEXT3D_SET_RENDER_TO_BACK_BUFFER.md). MSAA, MRT, automatic mipmaps, later clear/depth-retention rules (R27), exact historical global pipeline state and physical GPU behavior remain open; the scoped CPU path does not claim Adobe equivalence.

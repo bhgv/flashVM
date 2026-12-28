@@ -24,10 +24,11 @@ package desktop {
 
 
         // EN: Rasterize the viewport once. In a pan, include the offscreen
-        // world so newly exposed cards can appear without drawing again.
+        // world so newly exposed cards can appear without drawing again. An
+        // isolated card leaves the viewport's existing flat fill as its background.
         // RU: Один раз растеризовать холст. При сдвиге включить рисунок за
-        // границами области, чтобы показать карточки без новой растеризации.
-        public function capture(world:*, card:*, width:Number, height:Number):Boolean {
+        // границами области. Для одиночной карточки сохранить фоновую заливку самого окна.
+        public function capture(world:*, card:*, width:Number, height:Number, onlyCard:Boolean):Boolean {
             var scale:Number = world.scaleX;
             var bounds:* = null;
             var right:Number = width;
@@ -44,6 +45,13 @@ package desktop {
                 moving = this.raster(card, scale, 0, 0, Math.ceil(166 * scale), Math.ceil(card.cardHeight * scale));
                 if (moving == null) {
                     return false;
+                }
+                if (onlyCard) {
+                    this.subject = moving;
+                    this.addChild(moving);
+                    this.place(world, card);
+                    world.visible = false;
+                    return true;
                 }
                 card.visible = false;
             }

@@ -223,6 +223,9 @@ package desktop {
             var palette:* = this.palette;
             var properties:* = this.properties;
             var scene:Boolean = this.drawnTimeline != "";
+            if (scene && this.mode <= 1) {
+                pane.doubleClickEnabled = true;
+            }
             var brush:* = this.brush;
             var selected:* = brush.selectedStroke();
             if (tool == 1 && settings[2] == 3) {
@@ -734,6 +737,18 @@ package desktop {
             return SourceExchange.word(pane.slot) + this.identity + SourceExchange.word(this.drawnRevision) +
                 SourceExchange.word(Math.floor(p.x)) + SourceExchange.word(Math.floor(p.y)) +
                 (source == 0 ? "" : SourceExchange.word(source));
+        }
+
+
+        // EN: Capture the visible MovieClip pick against its exposure and exact document generation.
+        // RU: Зафиксировать поиск MovieClip в видимом кадре и точном поколении документа.
+        public function clipPoint(pane:*, x:Number, y:Number):String {
+            var wire:String = this.drawnTimeline;
+            if (wire == "" || this.mode > 1 || !this.arrowVisible() || this.workingInk()) {
+                return "";
+            }
+            var point:String = this.objectPoint(pane, x, y, true);
+            return point.length == 40 ? point + wire.substr(1, 8) : "";
         }
 
 

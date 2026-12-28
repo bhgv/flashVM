@@ -217,14 +217,10 @@ package
             {
                 rejects++;
             }
-            try
-            {
-                ctx.createTexture(2, 2, Context3DTextureFormat.BGRA, true);
-            }
-            catch (error:ArgumentError)
-            {
-                rejects++;
-            }
+            // EN: CPU accepts the target optimization hint; dispose immediately.
+            // RU: CPU принимает подсказку цели; сразу освободить.
+            var target:Texture = ctx.createTexture(2, 2, Context3DTextureFormat.BGRA, true);
+            target.dispose();
             // EN: Temporary texture is released by GC. / RU: Временную текстуру удаляет GC.
             ctx.createTexture(1, 1, Context3DTextureFormat.BGRA, false);
             trace("textures", base === texture, texture is TextureBase, cube is CubeTexture,

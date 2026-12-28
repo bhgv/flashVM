@@ -19,6 +19,9 @@ SceneLayerState: adt {
     redo: array of string;  # Redo scene rows / строки сцены для повтора.
     nundo: int;             # Undo length / длина истории отмены.
     nredo: int;             # Redo length / длина истории повтора.
+    tracksource: string;    # Immutable rows used for the cell index / строки индекса кадров.
+    tracks: array of string; # Explicit keys per layer / явные ключи каждого слоя.
+    catalog: string;        # Layer roles and tracks sent to AS3 / слои с ключами для AS3.
 };
 
 
@@ -38,7 +41,8 @@ scenelayers(doc: ref Idevector->Document, vector: Idevector, projected: int): re
     if (len names == 0) {
         return nil;
     }
-    return ref SceneLayerState(names, 0, mask, offset, doc.scene, doc.project, array[16] of string, array[16] of string, 0, 0);
+    return ref SceneLayerState(names, 0, mask, offset, doc.scene, doc.project,
+        array[16] of string, array[16] of string, 0, 0, "", nil, "");
 }
 
 

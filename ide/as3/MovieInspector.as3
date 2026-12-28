@@ -25,7 +25,6 @@ package desktop {
         private var retainedStop:Number = 0; // EN/RU: Snapshot stop token / номер остановки снимка.
         private var raw:String = ""; // EN/RU: Last immutable snapshot / последний неизменяемый снимок.
         private var frames:*; // EN/RU: Numbered stack rows / нумерованные строки стека.
-        private var values:*; // EN/RU: Values grouped by frame number / значения по номерам кадров.
         private var selected:Number = 0; // EN/RU: Displayed frame / показанный кадр.
         private var open:Boolean = true; // EN/RU: Inspector visibility preference / видимость инспектора.
         private var live:Boolean = false; // EN/RU: Running or paused session / запущенный или остановленный сеанс.
@@ -156,6 +155,7 @@ package desktop {
             var stack:* = this.stack;
             var locals:* = this.locals;
             var oldFrames:* = this.frames;
+            var rows:* = null;
             var restore:Boolean = this.live && this.task == task;
             if (this.live == live && this.retainedStop == stop && this.raw == raw && this.task == task) {
                 return stop > 0 && this.visible && this.watchShown && watch.pollPage(port, guest, this.paint, canvas.visible ? canvas : null);
@@ -178,21 +178,23 @@ package desktop {
             this.raw = raw;
             this.visible = this.open && live;
             if (stop > 0) {
-                this.decode(raw);
+                rows = raw.split("\n");
+                this.decode(rows);
                 restore = restore && MovieDebugData.sameStack(oldFrames, this.frames, this.selected);
                 if (!restore) {
                     this.selected = 0;
                 }
-                watch.snapshot(stop, raw, task, restore ? this.selected : -1);
+                watch.snapshot(stop, rows, task, restore ? this.selected : -1);
                 this.locationText = location.text;
-                this.paint();
+                if (this.visible) {
+                    this.paint();
+                }
             } else if (live) {
                 location.text = this.locationText == "" ? running : running + " · " + this.locationText;
                 graph.close();
                 this.refreshCanvas();
             } else {
                 this.frames = null;
-                this.values = null;
                 this.locationText = "";
                 stack.text = "";
                 locals.text = "";
@@ -254,13 +256,12 @@ package desktop {
         }
 
 
-        // EN/RU: Adopt a copied snapshot's stack and locals / принять копии стека и локальных значений.
-        private function decode(raw:String):void {
-            var snapshot:* = MovieDebugData.frameLocals(raw);
+        // EN/RU: Adopt the stack from shared stop rows / принять стек из общих строк остановки.
+        private function decode(rows:*):void {
+            var snapshot:* = MovieDebugData.frameList(rows);
             var location:* = this.location;
             location.text = snapshot[0];
             this.frames = snapshot[1];
-            this.values = snapshot[2];
         }
 
         // EN: Consume the inspector toggle or a frame navigation key at a retained stop.
@@ -279,6 +280,9 @@ package desktop {
                 canvas.dismiss();
                 this.open = !this.open;
                 this.visible = this.open && this.live;
+                if (this.visible && this.retainedStop > 0) {
+                    this.paint();
+                }
                 return true;
             }
             if (this.live && ctrl && code == 123) {
@@ -289,7 +293,7 @@ package desktop {
                 return true;
             }
             if (this.visible && ctrl && !shift && code == 67 && port != null && port.editorClipboard != null) {
-                port.editorClipboard(locals.text + (this.tab == 4 ? canvas.describe() : ""));
+                port.editorClipboard(this.tab == 4 ? watch.render(this.selected, true) + canvas.describe() : locals.text);
                 return true;
             }
             var action:Number = WatchValueFormat.command(code, ctrl, shift);
@@ -483,7 +487,6 @@ package desktop {
         private function paint():void {
             var graph:* = this.graph;
             graph.close();
-            var values:* = this.values;
             var stack:* = this.stack;
             var locals:* = this.locals;
             var watch:* = this.watch;
@@ -491,10 +494,16 @@ package desktop {
             tabs.highlight(this.tab);
             stack.visible = this.tab != 4;
             locals.visible = this.tab != 4;
-            stack.text = MovieDebugData.stackText(this.frames, this.selected);
-            if (this.tab == 3 || values == null) {
+            if (stack.visible) {
+                stack.text = MovieDebugData.stackText(this.frames, this.selected);
+            }
+            if (this.tab == 3 || this.frames == null) {
                 locals.wordWrap = true;
                 locals.text = this.tab == 3 ? MovieWatchTabs.layers(this.layerRows, this.russian) : "";
+                this.refreshCanvas();
+                return;
+            }
+            if (!locals.visible) {
                 this.refreshCanvas();
                 return;
             }

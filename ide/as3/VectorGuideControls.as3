@@ -1,0 +1,167 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Keep the vector ruler annotations and position inputs attached to their display owners.
+ * RU: Сохранять подписи линеек и поля координат у их владельцев отображения.
+ */
+package desktop {
+    import flash.text.TextField;
+    import flash.text.TextFormat;
+
+
+    // EN: Retain text instances while ruler marks move or the tool strip changes.
+    // RU: Сохранять текстовые объекты при движении делений и смене полосы инструментов.
+    public final class VectorGuideControls {
+        private var owner:*; // EN/RU: Guide geometry and overlay / геометрия направляющих и оверлей.
+        private var fields:* = []; // EN/RU: Retained numeric inputs / поля числового ввода.
+        private var labels:* = []; // EN/RU: Retained ruler labels / сохранённые подписи шкалы.
+        private var used:Number = 0; // EN/RU: Labels assigned by the current paint / занятые подписи.
+
+
+        // EN: Borrow the guide overlay without intercepting its pointer gestures.
+        // RU: Заимствовать оверлей направляющих без перехвата его жестов.
+        public function VectorGuideControls(owner:*) {
+            this.owner = owner;
+        }
+
+
+        // EN: Reuse an axis field so tool refreshes preserve the input object.
+        // RU: Переиспользовать поле оси, сохраняя объект при обновлении панели.
+        public function coordinateField(axis:Number, x:Number):* {
+            var fields:* = this.fields;
+            var owner:* = this.owner;
+            var field:* = fields[axis];
+            var format:* = null;
+            if (field == null) {
+                field = new TextField();
+                field.type = "input";
+                field.border = true;
+                field.background = true;
+                field.backgroundColor = 0xffffff;
+                field.restrict = "0-9.\\-";
+                field.maxChars = 12;
+                field.width = 60;
+                field.height = 18;
+                field.y = 20;
+                format = new TextFormat();
+                format.size = 10;
+                field.defaultTextFormat = format;
+                field.text = owner.coordinate(axis, false);
+                field.addEventListener("keyDown", this.acceptCoordinate);
+                fields[axis] = field;
+            }
+            field.x = x;
+            return field;
+        }
+
+
+        // EN: Commit only on Enter and keep text keys out of desktop commands.
+        // RU: Принять по Enter и не передавать нажатия глобальным командам.
+        private function acceptCoordinate(event:*):void {
+            var field:* = event.currentTarget;
+            var fields:* = this.fields;
+            var owner:* = this.owner;
+            event.stopPropagation();
+            if (event.keyCode == 13) {
+                field.text = owner.setCoordinate(fields[0] == field ? 0 : 1, field.text);
+                event.preventDefault();
+            }
+        }
+
+
+        // EN: Select the next existing guide and expose its exact position in the field.
+        // RU: Выбрать следующую линию и показать её точную позицию в поле.
+        public function cycleCoordinate(axis:Number):void {
+            var fields:* = this.fields;
+            var owner:* = this.owner;
+            var field:* = fields[axis];
+            field.text = owner.coordinate(axis, true);
+        }
+
+
+        // EN: Refresh readouts when a ruler operation changes their coordinate system.
+        // RU: Обновить поля после изменения системы координат линеек.
+        public function refreshCoordinates():void {
+            var fields:* = this.fields;
+            var owner:* = this.owner;
+            var field:* = null;
+            for (var axis:Number = 0; axis < fields.length; axis = axis + 1) {
+                field = fields[axis];
+                field.text = owner.coordinate(axis, false);
+            }
+        }
+
+
+        // EN: Place a small readout in viewport pixels, independent of document zoom.
+        // RU: Разместить небольшую подпись в пикселях окна независимо от масштаба документа.
+        public function label(value:String, x:Number, y:Number, width:Number):void {
+            var labels:* = this.labels;
+            var owner:* = this.owner;
+            var field:* = labels[this.used];
+            var style:* = null;
+            if (field == null) {
+                field = new TextField();
+                labels.push(field);
+                field.height = 18;
+                field.textColor = 0x16465b;
+                field.selectable = false;
+                owner.addChild(field);
+            }
+            this.used = this.used + 1;
+            field.visible = true;
+            field.x = x;
+            field.y = y;
+            if (field.width != width) {
+                style = new TextFormat();
+                style.size = width > 50 ? 10 : 7;
+                field.defaultTextFormat = style;
+                field.width = width;
+            }
+            if (field.text != value) {
+                field.text = value;
+            }
+        }
+
+
+        // EN: AS2 ruler axis. Only visit visible tenths, including those before the custom zero.
+        // RU: Шкала AS2. Обходить видимые деления, включая отрицательные от нового нуля.
+        public function axis(vertical:Boolean, extent:Number, start:Number, scale:Number, zero:Number):void {
+            var owner:* = this.owner;
+            var ink:* = owner.graphics;
+            var unit:Number = Math.max(1, Math.ceil((vertical ? 40 : 50) / (scale * 10)));
+            var mark:Number = Math.ceil((start - zero) / unit);
+            var pixel:Number = Math.round((mark * unit + zero - start) * scale);
+            var depth:Number = 0;
+            while (pixel < extent) {
+                depth = mark % 10 == 0 ? 7 : mark % 5 == 0 ? 4 : 2;
+                if (vertical) {
+                    DesktopSkin.box(ink, 18 - depth, 13 + pixel, depth, 1, 6909803, 1);
+                } else {
+                    DesktopSkin.box(ink, 18 + pixel, 13 - depth, 1, depth, 6909803, 1);
+                }
+                if (depth == 7 && pixel + (vertical ? 10 : 24) < extent) {
+                    this.label(String(mark * unit), vertical ? 0 : 20 + pixel, vertical ? 13 + pixel : 0, vertical ? 18 : 26);
+                }
+                mark = mark + 1;
+                pixel = Math.round((mark * unit + zero - start) * scale);
+            }
+        }
+
+
+        // EN: Start a ruler update with the first retained caption.
+        // RU: Начать обновление линеек с первой сохранённой подписи.
+        public function beginLabels():void {
+            this.used = 0;
+        }
+
+
+        // EN: Hide captions beyond the currently visible ticks.
+        // RU: Скрыть подписи за пределами видимых делений.
+        public function finishLabels():void {
+            var labels:* = this.labels;
+            var field:* = null;
+            for (var index:Number = this.used; index < labels.length; index = index + 1) {
+                field = labels[index];
+                field.visible = false;
+            }
+        }
+    }
+}

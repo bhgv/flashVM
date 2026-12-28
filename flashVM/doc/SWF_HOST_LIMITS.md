@@ -340,6 +340,8 @@ Use a stable ID, series/commit or run, date, exact attempted operation, observed
 
 | L241 / R16, 0.2710 | Native scope, not full Context3D semantics: mip zero only; temporary D24S8 and isolated back state. AS3/SWF/JIT, MSAA, GPU and Adobe not yet verified. | [Contract](GRAPHICS_RENDER_TARGET.md), C90 tests and ASan/UBSan (LSan disabled under ptrace); run end-to-end x86-64/ARM64. |
 
+| L242 / R16, 0.2712 | Local executor disconnected after C++98 syntax validation; candidate recovered from current GitHub master without binaries. AS3 scope restores back state, mip zero only; early first-clear gate, no later R27 semantics, MSAA/GPU/MRT. | v0.2710 CI 52205387685: both architectures, 31/31, JIT without fallback. Separate source-built SWF verification on x86-64 and ARM64 for binding; publish only after exact-tree acceptance. [Contract](AVM2_CONTEXT3D_SET_RENDER_TO_TEXTURE.md). |
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

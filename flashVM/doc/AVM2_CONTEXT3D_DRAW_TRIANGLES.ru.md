@@ -17,9 +17,10 @@ Program3D, нужные привязки и банки констант испо
 в интерпретаторе и JIT:
 [fvm_graphics_device_draw_triangles_counted](FVM_GRAPHICS_DEVICE_DRAW_TRIANGLES_COUNTED.ru.md).
 Callback учитывает существующий бюджет VM и остановку worker.
-Синхронно, атомарно при отказе, меняет только back; требуется явный present.
+Синхронно, атомарно при отказе, меняет активную цель; для back требуется явный present. Цель текстуры
+требует успешной ненулевой очистки перед непустым draw.
 Программный режим с необязательным [D24S8 и depth test](AVM2_CONTEXT3D_DEPTH.ru.md),
-с [stencil](AVM2_CONTEXT3D_STENCIL.ru.md) и [tex](AVM2_CONTEXT3D_SET_TEXTURE_AT.ru.md); без GPU, вывода в текстуру, автоматического LOD, композиции
+с [stencil](AVM2_CONTEXT3D_STENCIL.ru.md) и [tex](AVM2_CONTEXT3D_SET_TEXTURE_AT.ru.md); с [выводом в текстуру](AVM2_CONTEXT3D_SET_RENDER_TO_TEXTURE.ru.md); без GPU, автоматического LOD, композиции
 Stage и подтверждённой попиксельной эквивалентности Adobe.
 
 [Состояния конвейера AS3](AVM2_CONTEXT3D_PIPELINE.ru.md).

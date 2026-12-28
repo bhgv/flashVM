@@ -39,8 +39,7 @@ Selecting again starts a fresh attachment; no depth content is promised across
 target scopes. Geometry, program, constants and texture slots stay device-wide.
 Both faces and mips not selected remain unchanged. No implicit mip generation,
 multisample resolve, MRT, implicit LOD, hardware target or Adobe pixel parity
-is claimed. Historical SWF clear rules and the ActionScript wrapper are separate
-remaining R16 tasks; R27 will address later clear/depth-retention behavior.
+is claimed. The [ActionScript wrapper](AVM2_CONTEXT3D_SET_RENDER_TO_TEXTURE.md) uses this scope with a first-clear gate. R27 remains responsible for later clear/depth-retention behavior; global historical pipeline state across target switches is not claimed.
 
 The [native regression](../tests/graphics_render_target.c) exercises exact
 2D and cube pixels, D24S8 isolation, bad second triangle rollback, feedback,

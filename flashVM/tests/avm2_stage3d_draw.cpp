@@ -8,7 +8,7 @@
 #include "flashvm/gc.h"
 #include "flashvm/stage.h"
 #include "flashvm/stage3d.h"
-#include "flashvm/graphics_depth.h"
+#include "flashvm/graphics_target.h"
 #include "../src/avm2/stage3d_objects.hpp"
 #include <cstring>
 #include <cstdio>
@@ -47,8 +47,25 @@ bool depth(FVM_Context *context)
 }
 
 
-/* EN: Five asynchronous context events execute between explicit collections.
- * RU: Пять отложенных событий контекста выполняются между явными GC. */
+/* EN: Scope is still live without a guest local reference after collection.
+ * The 4x4 D24S8 is separate from unchanged 2x2 presented front.
+ * RU: Область жива после GC без локальной ссылки гостя. D24S8 4x4
+ * отдельна от прежнего front 2x2. */
+bool target_scope(FVM_Context *context)
+{
+    FVM_GraphicsDevice *device = fvm_avm2::stage3d_device(context, 0);
+    unsigned int width = 0;
+    unsigned int height = 0;
+    unsigned char attachment[64];
+    return fvm_graphics_device_render_size(device, &width, &height) == FVM_OK &&
+        width == 4 && height == 4 &&
+        fvm_graphics_device_read_reference_depth(device, attachment, sizeof(attachment)) == FVM_OK &&
+        attachment[0] == 255 && attachment[1] == 255 && attachment[2] == 191 && attachment[3] == 3;
+}
+
+
+/* EN: Eight asynchronous context events execute between explicit collections.
+ * RU: Восемь отложенных событий контекста выполняются между явными GC. */
 bool run(FVM_Runtime *runtime, const Bytes &film, FVM_AVM2ApiProfile profile,
     FVM_ExecutionMode mode, bool allowed, const std::vector<std::string> &expected)
 {
@@ -73,7 +90,15 @@ bool run(FVM_Runtime *runtime, const Bytes &film, FVM_AVM2ApiProfile profile,
             fvm_gc_collect(context, 0) == FVM_OK && fvm_stage_prepare_render(context) == FVM_OK &&
             output.lines.size() == 5 && pixel(context, 23, 69, 103, 4) &&
             fvm_gc_collect(context, 0) == FVM_OK && fvm_stage_prepare_render(context) == FVM_OK &&
-            output.lines == expected && pixel(context, 23, 69, 103, 5) &&
+            output.lines.size() == 6 && pixel(context, 23, 69, 103, 5) &&
+            fvm_gc_collect(context, 0) == FVM_OK && fvm_stage_prepare_render(context) == FVM_OK &&
+            output.lines.size() == 7 && pixel(context, 0, 255, 0, 6) &&
+            fvm_gc_collect(context, 0) == FVM_OK && fvm_stage_prepare_render(context) == FVM_OK &&
+            output.lines.size() == 8 && pixel(context, 0, 255, 0, 6) && target_scope(context) &&
+            fvm_gc_collect(context, 0) == FVM_OK && target_scope(context) &&
+            fvm_stage_prepare_render(context) == FVM_OK &&
+            output.lines == expected && pixel(context, 0, 255, 0, 7) &&
+            !fvm_graphics_device_has_reference_depth(fvm_avm2::stage3d_device(context, 0)) &&
             fvm_execution_get_stats(context, &stats) == FVM_OK &&
             (mode == FVM_EXECUTION_JIT ? stats.native_entries && !stats.fallbacks :
                 stats.interpreter_entries && !stats.native_entries);
@@ -82,11 +107,12 @@ bool run(FVM_Runtime *runtime, const Bytes &film, FVM_AVM2ApiProfile profile,
     {
         ok = ok && result == FVM_UNSUPPORTED && output.lines.empty() &&
             fvm_execution_get_stats(context, &stats) == FVM_OK &&
-            !stats.native_entries && !stats.interpreter_entries;
+            !stats.native_entries && !stats.interpreter_entries && !stats.fallbacks;
     }
-    std::printf("Stage3DDraw SWF %u profile %d engine %d: %s native=%lu\n",
+    std::printf("Stage3DDraw SWF %u profile %d engine %d: %s native=%lu fallback=%lu\n",
         static_cast<unsigned int>(film[3]), profile, mode, ok ? "PASS" : "FAIL",
-        static_cast<unsigned long>(ok ? stats.native_entries : 0));
+        static_cast<unsigned long>(ok ? stats.native_entries : 0),
+        static_cast<unsigned long>(ok ? stats.fallbacks : 0));
     if (!ok)
     {
         for (size_t i = 0; i < output.lines.size(); ++i)
@@ -122,13 +148,13 @@ int main(int argc, char **argv)
     {
         expected.push_back(line);
     }
-    /* EN: Pending plus five event traces, including texture and post-GC.
+    /* EN: Pending plus eight events, including targets and post-GC.
      * Report fixture preflight failures separately from VM execution.
-     * RU: Pending и пять событий, включая текстуру и проверку после GC.
+     * RU: Pending и восемь событий, включая цели и проверку после GC.
      * Ошибки проверки фикстуры отделять от выполнения VM. */
-    if (film.size() < 8 || film[0] != 'F' || film[3] != 13 || expected.size() != 6)
+    if (film.size() < 8 || film[0] != 'F' || film[3] != 13 || expected.size() != 9)
     {
-        std::fprintf(stderr, "Stage3DDraw invalid SWF13 fixture or trace count: %lu bytes, %lu lines (expected 6)\n",
+        std::fprintf(stderr, "Stage3DDraw invalid SWF13 fixture or trace count: %lu bytes, %lu lines (expected 9)\n",
             static_cast<unsigned long>(film.size()), static_cast<unsigned long>(expected.size()));
         return EXIT_FAILURE;
     }

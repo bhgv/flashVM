@@ -70,6 +70,10 @@ servevector(requests: chan of Request, vector: Idevector, doc: ref Idevector->Do
         if (request.reply == nil) {
             continue;
         }
+        if (request.operation == VectorControl && request.event != nil && request.event.code == ReadPlacedClip) {
+            request.reply <-= readplacedclip(request, cursor, vector, doc, mode);
+            continue;
+        }
         if (request.operation == Save || request.operation == FetchSource || request.operation == SyncSource ||
             request.operation == Shutdown || request.operation == Open ||
             request.operation == ExportSelection || request.operation == CutSelection || request.operation == PasteSelection ||

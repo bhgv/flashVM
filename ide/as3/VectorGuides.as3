@@ -4,14 +4,14 @@
  */
 package desktop {
     import flash.display.Sprite;
-    import flash.text.TextField;
-    import flash.text.TextFormat;
 
 
     // EN: All stored positions use document units. The overlay never enters SVG history.
     // RU: Все позиции в единицах документа. Вспомогательный слой не входит в историю SVG.
     public final class VectorGuides extends Sprite {
         private var marker:*; // EN/RU: Reusable moving crosshair / подвижное перекрестие.
+        public var controls:*; // EN/RU: Ruler display and exact guide inputs / линейки и точный ввод направляющих.
+        private var placement:String = ""; // EN/RU: Last projected viewport / последние параметры окна.
         private var paths:*; // EN/RU: Committed transform / подтверждённое преобразование.
         private var view:*; // EN/RU: Clipping viewport / область просмотра.
         private var bars:* = []; // EN/RU: Scroll geometry / размеры бегунков.
@@ -26,6 +26,7 @@ package desktop {
         private var anchors:* = []; // EN/RU: Anchor rows by X / ординаты узлов по X.
         private var vertical:* = []; // EN/RU: Vertical guides / вертикали.
         private var horizontal:* = []; // EN/RU: Horizontal guides / горизонтали.
+        private var chosen:* = [-1, -1]; // EN/RU: Guide edited per coordinate / редактируемая линия по каждой оси.
         private var originX:Number = 0; // EN/RU: Horizontal zero / ноль по X.
         private var originY:Number = 0; // EN/RU: Vertical zero / ноль по Y.
         private var action:String = ""; // EN/RU: Next canvas operation / следующая операция на холсте.
@@ -39,6 +40,7 @@ package desktop {
         // RU: Пропускать события указателя к штатному захвату окна.
         public function VectorGuides() {
             super();
+            this.controls = new VectorGuideControls(this);
             var marker:* = new Sprite();
             marker.graphics.beginFill(0xd03567);
             marker.graphics.drawRect(-6, -1, 13, 2);
@@ -62,13 +64,18 @@ package desktop {
                 paths.x = 18 + (clip.width - 28) / 2 - center[0] * paths.scaleX;
                 paths.y = 13 + (clip.height - 23) / 2 - center[1] * paths.scaleY;
             }
-            this.paint();
+            var placement:String = clip.width + "/" + clip.height + "/" + paths.x + "/" + paths.y + "/" + paths.scaleX + "/" + enabled + "/" + this.russian;
+            if (placement != this.placement) {
+                this.placement = placement;
+                this.paint();
+            }
         }
 
 
         // EN: Dispatch a visible menu choice. A placement consumes the next canvas drag.
         // RU: Обработать команду меню. Размещение займёт следующий жест на холсте.
         public function choose(name:String):void {
+            var controls:* = this.controls;
             this.action = "";
             if (name == "guide-rulers") {
                 this.rulers = !this.rulers;
@@ -83,8 +90,10 @@ package desktop {
             } else if (name == "guide-clear") {
                 this.vertical = [];
                 this.horizontal = [];
+                this.chosen = [-1, -1];
                 this.originX = 0;
                 this.originY = 0;
+                controls.refreshCoordinates();
             } else {
                 this.action = name.substr(6);
             }
@@ -186,13 +195,14 @@ package desktop {
                 this.action = "pivot";
             }
             this.dragging = this.action != "";
-            if (this.dragging) {
-                this.addChild(this.marker);
-            }
-            if (this.nodes && !this.dragging && wire != this.indexed) {
+            if (this.nodes && (!this.dragging || this.action == "origin") && wire != this.indexed) {
                 this.anchors = [];
                 this.indexNodes(wire, tool);
                 this.indexed = wire;
+            }
+            if (this.dragging) {
+                this.addChild(this.marker);
+                this.resolve(x, y);
             }
             return this.dragging;
         }
@@ -269,14 +279,8 @@ package desktop {
             var ix:Number = -1;
             var iy:Number = -1;
             var i:Number = 0;
-            if (this.dragging) {
-                this.markerX = x;
-                this.markerY = y;
-                marker.x = paths.x + x * paths.scaleX;
-                marker.y = paths.y + y * paths.scaleY;
-                return result;
-            }
-            if (this.snap) {
+            var attraction:Boolean = !this.dragging || this.action == "origin";
+            if (attraction && this.snap) {
                 ix = this.nearest(xs, x, radius);
                 iy = this.nearest(ys, y, radius);
                 if (ix >= 0) {
@@ -286,7 +290,7 @@ package desktop {
                     result[1] = ys[iy];
                 }
             }
-            if (this.nodes) {
+            if (attraction && this.nodes) {
                 for (dx = -radius; dx <= radius; dx = dx + 1) {
                     rows = grid[x + dx];
                     if (rows != null) {
@@ -300,6 +304,12 @@ package desktop {
                     }
                 }
             }
+            if (this.dragging) {
+                this.markerX = result[0];
+                this.markerY = result[1];
+                marker.x = paths.x + this.markerX * paths.scaleX;
+                marker.y = paths.y + this.markerY * paths.scaleY;
+            }
             return result;
         }
 
@@ -307,10 +317,12 @@ package desktop {
         // EN: Commit only on release. Escape discards the proposed position.
         // RU: Принять позицию только при отпускании. Escape отменяет предложение.
         public function finish(commit:Boolean):void {
+            var controls:* = this.controls;
             var x:Number = this.markerX;
             var y:Number = this.markerY;
             var xs:* = this.vertical;
             var ys:* = this.horizontal;
+            var choice:* = this.chosen;
             var ix:Number = -1;
             var iy:Number = -1;
             var drag:* = this.capture;
@@ -334,8 +346,10 @@ package desktop {
                     this.pivot = [x, y];
                 } else if (this.action == "x" && xs.length < 64 && xs.indexOf(x) < 0) {
                     xs.push(x);
+                    choice[0] = xs.length - 1;
                 } else if (this.action == "y" && ys.length < 64 && ys.indexOf(y) < 0) {
                     ys.push(y);
+                    choice[1] = ys.length - 1;
                 } else if (this.action == "remove") {
                     ix = this.nearest(xs, x, 1000);
                     iy = this.nearest(ys, y, 600);
@@ -346,51 +360,50 @@ package desktop {
                     }
                 }
             }
+            if (this.action == "remove") {
+                this.chosen = [xs.length - 1, ys.length - 1];
+            }
             this.dragging = false;
+            this.removeChild(this.marker);
             this.action = "";
             this.paint();
+            controls.refreshCoordinates();
         }
 
 
-        // EN: Place a small readout in viewport pixels, independent of document zoom.
-        // RU: Разместить небольшую подпись в пикселях окна независимо от масштаба документа.
-        private function label(value:String, x:Number, y:Number, width:Number):void {
-            var style:* = new TextFormat();
-            var field:* = new TextField();
-            field.x = x;
-            field.y = y;
-            field.width = width;
-            field.height = 18;
-            field.textColor = 0x16465b;
-            field.text = value;
-            field.selectable = false;
-            style.size = width > 50 ? 10 : 7;
-            field.setTextFormat(style);
-            this.addChild(field);
-        }
-
-
-        // EN: AS2 ruler axis. Only visit visible tenths, including those before the custom zero.
-        // RU: Шкала AS2. Обходить видимые деления, включая отрицательные от нового нуля.
-        private function axis(vertical:Boolean, extent:Number, start:Number, scale:Number):void {
-            var zero:Number = vertical ? this.originY : this.originX;
-            var unit:Number = Math.max(1, Math.ceil((vertical ? 40 : 50) / (scale * 10)));
-            var mark:Number = Math.ceil((start - zero) / unit);
-            var pixel:Number = Math.round((mark * unit + zero - start) * scale);
-            var depth:Number = 0;
-            while (pixel < extent) {
-                depth = mark % 10 == 0 ? 7 : mark % 5 == 0 ? 4 : 2;
-                if (vertical) {
-                    DesktopSkin.box(this.graphics, 18 - depth, 13 + pixel, depth, 1, 6909803, 1);
-                } else {
-                    DesktopSkin.box(this.graphics, 18 + pixel, 13 - depth, 1, depth, 6909803, 1);
-                }
-                if (depth == 7 && pixel + (vertical ? 10 : 24) < extent) {
-                    this.label(String(mark * unit), vertical ? 0 : 20 + pixel, vertical ? 13 + pixel : 0, vertical ? 18 : 26);
-                }
-                mark = mark + 1;
-                pixel = Math.round((mark * unit + zero - start) * scale);
+        // EN: Return the selected guide's coordinate relative to the ruler origin.
+        // RU: Вернуть координату выбранной направляющей относительно нуля линейки.
+        public function coordinate(axis:Number, next:Boolean):String {
+            var guides:* = axis == 0 ? this.vertical : this.horizontal;
+            var choice:* = this.chosen;
+            if (next && guides.length > 0) {
+                choice[axis] = (choice[axis] + 1) % guides.length;
             }
+            return choice[axis] < 0 ? "" : String(guides[choice[axis]] - (axis == 0 ? this.originX : this.originY));
+        }
+
+
+        // EN: Set the selected guide in ruler units, or add the first guide on this axis.
+        // RU: Задать выбранную направляющую в единицах линейки либо добавить первую на оси.
+        public function setCoordinate(axis:Number, value:String):String {
+            var number:Number = Number(value);
+            var guides:* = axis == 0 ? this.vertical : this.horizontal;
+            var choice:* = this.chosen;
+            var position:Number = number + (axis == 0 ? this.originX : this.originY);
+            var existing:Number = -1;
+            if (value != "" && Math.abs(position) <= 10000) {
+                existing = guides.indexOf(position);
+                if (existing >= 0) {
+                    choice[axis] = existing;
+                } else if (choice[axis] < 0) {
+                    guides.push(position);
+                    choice[axis] = 0;
+                } else {
+                    guides[choice[axis]] = position;
+                }
+                this.paint();
+            }
+            return this.coordinate(axis, false);
         }
 
 
@@ -416,9 +429,8 @@ package desktop {
             var status:String = (this.snap ? (this.russian ? "К линиям " : "Guides ") : "") +
                 (this.nodes ? (this.russian ? "К узлам " : "Nodes ") : "") + action;
             ink.clear();
-            while (this.numChildren > 0) {
-                this.removeChildAt(this.numChildren - 1);
-            }
+            var controls:* = this.controls;
+            controls.beginLabels();
             if (!this.visible || clip == null) {
                 return;
             }
@@ -430,8 +442,8 @@ package desktop {
             if (this.rulers) {
                 DesktopSkin.box(ink, 0, 0, clip.width, 13, 0xdbe3e4, 1);
                 DesktopSkin.box(ink, 0, 13, 18, clip.height - 13, 0xdbe3e4, 1);
-                this.axis(false, w, (18 - paths.x) / scale, scale);
-                this.axis(true, h, (13 - paths.y) / scale, scale);
+                controls.axis(false, w, (18 - paths.x) / scale, scale, this.originX);
+                controls.axis(true, h, (13 - paths.y) / scale, scale, this.originY);
             }
             ink.beginFill(0x10a9bf);
             for (i = 0; i < xs.length; i = i + 1) {
@@ -458,8 +470,9 @@ package desktop {
                 DesktopSkin.box(ink, 19 + w, 14 + down[2], 8, down[0] - 2, 8822952, 1);
             }
             if (status != "") {
-                this.label(status, 18, clip.height - 29, 180);
+                controls.label(status, 18, clip.height - 29, 180);
             }
+            controls.finishLabels();
         }
     }
 }

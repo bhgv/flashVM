@@ -41,7 +41,7 @@ movie and C host snapshots.
   performs its owner render boundary; only then does the first event arrive.
 - Configure 4 × 3 pixels, no depth/stencil or multisampling. Clear red, present,
   then clear green without presenting. The host sees all 12 red pixels. Out-of-range components clamp; a rejected MSAA reconfiguration leaves the original buffer intact.
-- Create 2D and cube textures from Context3D, upload 2 × 2 BitmapData and one BGRA pixel from ByteArray offset 1. Mutate the sources; the native bytes must survive. Verify nine rejections, zero-filled untouched faces and GC of a temporary texture.
+- Create 2D and cube textures from Context3D, upload 2 × 2 BitmapData and one BGRA pixel from ByteArray offset 1. Mutate the sources; the native bytes must survive. Accept the BGRA optimization hint without changing storage, dispose the temporary target, and verify eight rejections, zero-filled untouched faces and GC of a temporary texture.
 - On the next event, the same Context3D presents green. Dispose with recreation
   on the third event; host info and readback report NOT_FOUND. The fourth event
   contains a different object, renders blue; the old object's driverInfo is
@@ -53,7 +53,7 @@ movie and C host snapshots.
 For real embedding, call [fvm_stage_prepare_render](../../../doc/FVM_STAGE_PREPARE_RENDER.md)
 outside guest execution, then [info](../../../doc/FVM_STAGE3D_INFO.md) and
 [readback](../../../doc/FVM_STAGE3D_READBACK.md). Do not use the example as a
-claim of GPU acceleration: MSAA, texture sampling and Stage composition still require later stages;
+claim of GPU acceleration: MSAA, GPU execution and Stage composition still require later stages;
 software [AGAL triangles and depth](../swf13_stage3d_draw/README.md) are separate.
 
 ## Program3D

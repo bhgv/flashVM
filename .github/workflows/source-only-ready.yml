@@ -1,7 +1,7 @@
 # Copyright (c) 2026 bhgv
 # EN: Verify R14/R15 native programs and prior graphics/AVM2 regressions on x86-64 and ARM64.
 # RU: Проверить программы R14/R15 и прежние регрессии графики/AVM2 на x86-64 и ARM64.
-name: R16 published native texture scopes
+name: R16 AS3 managed render targets candidate
 on:
     push:
         branches: [source-only-v02572-prep]
@@ -25,11 +25,11 @@ jobs:
               id: candidate
               run: |
                   set -eu
-                  base=ddf7aff9325d7a13d44b6f57468c50dceffcf271
+                  base=bcb1e00397d8340cd47b070c2272fc3f8fdf98fe
                   git fetch --no-tags --depth=1 https://github.com/bhgv/flashVM.git "$base"
                   git rm .github/workflows/source-only-ready.yml
                   git diff --cached "$base" --check
-                  test "$(cat flashVM/VERSION.txt)" = 0.2710
+                  test "$(cat flashVM/VERSION.txt)" = 0.2712
                   python3 tools/test_source_only.py
                   python3 tools/check_source_only.py
                   if ! python3 flashVM/scripts/link_documentation_sources.py --check; then
@@ -38,7 +38,7 @@ jobs:
                       git diff -- flashVM/doc flashVM/examples flashVM/README.md flashVM/README.ru.md
                       exit 1
                   fi
-                  test "$(git write-tree)" = 26ef49ad27642ff64d442cae57a96a4aa7ff806d
+                  test "$(git write-tree)" = 3f836132c4d7ea52b8bf345dc406f9ac4e00bedc
                   echo "tree=$(git write-tree)" >> "$GITHUB_OUTPUT"
                   sudo apt-get update
                   sudo apt-get install -y build-essential python3-fonttools python3-pil default-jre-headless ninja-build liblzma-dev libegl1 libgl1 libgles2 libgl1-mesa-dri
@@ -154,7 +154,7 @@ jobs:
                   test "$(grep -c 'Stage3D SWF .*: PASS native=' "$RUNNER_TEMP/native-tests.log")" = 56
                   test "$(grep -Ec 'Stage3D SWF 13 profile (0|1100) engine 2: PASS native=[1-9]' "$RUNNER_TEMP/native-tests.log")" = 4
                   test "$(grep -c 'Stage3DDraw SWF .*: PASS native=' "$RUNNER_TEMP/native-tests.log")" = 56
-                  test "$(grep -Ec 'Stage3DDraw SWF 13 profile (0|1100) engine 2: PASS native=[1-9]' "$RUNNER_TEMP/native-tests.log")" = 4
+                  test "$(grep -Ec 'Stage3DDraw SWF 13 profile (0|1100) engine 2: PASS native=[1-9][0-9]* fallback=0' "$RUNNER_TEMP/native-tests.log")" = 4
                   grep -F 'GraphicsDraw exact pixels, shared edges, clipping, state, discard, rollback: PASS' "$RUNNER_TEMP/native-tests.log"
                   grep -F 'GraphicsDraw perspective varyings, default viewport and top-left coverage: PASS' "$RUNNER_TEMP/native-tests.log"
                   ./flashvm_examples_embedding_graphics_draw_main | grep -Fx 'triangle RGBA: 255 64 0 255'

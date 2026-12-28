@@ -58,6 +58,8 @@ Idedeskpane: module
     # Frame token with dialect in id, or clip exposure offset with clip serial in id.
     # Идентификатор кадра с диалектом в id либо смещение клипа с его серией в id.
     RevealBoundSource: con 188;
+    ReadPlacedClip: con 189; # Revision, exposure in id, document coordinates / ревизия, кадр в id, координаты документа.
+    LibrarySelect: con 1<<8; # Start a canvas-opened library draft with the arrow / открыть черновик с холста со стрелкой.
     FrameSourceAS3: con 184; # Shelf edit, load, save, clear / команды полки в этом порядке.
     PlaceLibraryAsset: con 171; # Place a catalog entry / разместить запись библиотеки.
     # Apply uses a frame number for import (id=0) or a tab token (id=1).

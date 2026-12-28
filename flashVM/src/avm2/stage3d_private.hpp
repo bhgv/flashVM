@@ -23,6 +23,8 @@ const unsigned long PlaneVisible = LibrarySixth; /* EN: Visibility flag. RU: В�
 const unsigned long ContextProgram = LibrarySecond; /* [GC:] EN: Strong selected program edge. RU: Сильная связь с программой. */
 const unsigned long ContextVertexFirst = LibraryThird; /* [GC:] EN: Eight strong vertex edges. RU: Восемь сильных связей вершин. */
 const unsigned long ContextTextureFirst = ContextVertexFirst + FVM_GRAPHICS_AGAL_ATTRIBUTES; /* [GC:] EN: Eight strong fs edges. RU: Восемь сильных связей fs. */
+const unsigned long ContextRenderTarget = ContextTextureFirst + FVM_GRAPHICS_TEXTURE_SLOTS; /* [GC:] EN: Strong target edge. RU: Сильная связь цели. */
+const unsigned long ContextTargetNeedsClear = ContextRenderTarget + 1U; /* EN: Historical texture first clear. RU: Первая очистка цели. */
 const unsigned long ContextPlane = LibraryFirst; /* EN: Context's owning plane. RU: Плоскость контекста. */
 
 
@@ -106,6 +108,25 @@ size_t stage3d_buffer_minimum(GlobalNative id, const FVM_Value &name);
  * RU: Выполнить удерживаемую фабрику/операцию геометрии в бюджете работы. */
 FVM_Result call_stage3d_buffer(FVM_Object &handle, GlobalNative id, const FVM_Value &name,
     fvm_detail::vector<FVM_Value> &values, FVM_Value &out, FVM_ExecutionWorkScope &work);
+
+
+/* [GC:] EN: Resolve an exact current lease's live TextureBase native token.
+ * The caller roots value and completes all reentrant coercion first.
+ * RU: Получить токен TextureBase текущей записи. Вызывающий удерживает
+ * value и завершает все преобразования с возможным повторным входом. */
+FVM_Result stage3d_texture_handle(FVM_Context *context, Stage3DDeviceLease *lease,
+    const FVM_Value &value, FVM_GraphicsHandle &out);
+
+
+/* [GC:] EN: Select a rooted texture or return to back using common C scope.
+ * RU: Выбрать удерживаемую текстуру или вернуть back через общий C API. */
+FVM_Result call_stage3d_target(FVM_Object &handle, const FVM_Value &name,
+    fvm_detail::vector<FVM_Value> &values, FVM_ExecutionWorkScope &work);
+
+
+/* [GC:] EN: Release the managed target root and historical first-clear flag.
+ * RU: Снять управляемую ссылку цели и флаг первой очистки. */
+void stage3d_drop_target(FVM_Object &handle);
 
 
 /* EN: Maximum texture method arity; return NO_METHOD for unrelated names.

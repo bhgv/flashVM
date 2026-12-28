@@ -1,0 +1,32 @@
+# Context3D.setRenderToTexture
+
+[English](AVM2_CONTEXT3D_SET_RENDER_TO_TEXTURE.md) · [Stage3D](AVM2_STAGE3D.ru.md) · [Нативная область](GRAPHICS_RENDER_TARGET.ru.md) · [Туториал AS3](../examples/actionscript/swf13_stage3d_draw/README.ru.md)
+
+## Синтаксис
+
+```actionscript
+context.setRenderToTexture(texture:TextureBase,
+    enableDepthAndStencil:Boolean = false,
+    antiAlias:int = 0, surfaceSelector:int = 0):void
+```
+
+Базовый FP11.0 / SWF13. Синхронно в потоке владельца текущего настроенного Context3D. Передаётся живая RGBA8 Texture или CubeTexture именно этого контекста; владение не передаётся. Выбирается mip 0. surfaceSelector — 0 для 2D, 0..5 для cube (+X, −X, +Y, −Y, +Z, −Z). Только antiAlias 0. Если depth/stencil включён, временная D24S8 (четыре байта на пиксель) создаётся с depth 1 и stencil 0 в рамках бюджета устройства. Флаг оптимизации createTexture/createCubeTexture принимается как подсказка без изменения CPU-хранилища. Блокирующего I/O нет.
+
+При успехе область удерживает сильную управляемую ссылку, устанавливает полный viewport, выключает scissor и направляет обычные clear, draw и изменения pipeline в цель. Для непустого draw раннего профиля требуется успешная очистка с ненулевой эффективной маской; нулевой draw только проверяет цель и геометрию. Цвет сохраняется в выбранной текстуре. Front, размеры back и номер вывода не меняются. Записывается только выбранная грань, остальные mip и грани сохраняются. Чтение объекта цели тем же шейдером отклоняется.
+
+Неверная грань, удалённая/чужая текстура или ненулевой antiAlias вызывают ArgumentError; неверный тип — TypeError. Нет живого Context3D — Error. Отказы памяти и бюджета исполнения передаются вызывающему. Ошибка сохраняет прежнюю цель. Dispose выбранной текстуры, успешные configureBackBuffer, present или dispose контекста завершают область. Present по-прежнему выводит только backbuffer. Возврат в back освобождает временную D24S8 и восстанавливает сохранённый pipeline back. Геометрия, программы, константы и слоты выборки общие.
+
+## Пример
+
+```actionscript
+var result:Texture = context.createTexture(2, 2, Context3DTextureFormat.BGRA, true);
+context.setRenderToTexture(result, true);
+context.clear(0, 0, 0, 1);
+context.drawTriangles(indices, 0, 1);
+context.setRenderToBackBuffer();
+context.setTextureAt(0, result);
+```
+
+Предполагаются уже привязанные геометрия и программа, не читающая result при записи. Программу выборки привязать только для следующего прохода. Полный [SWF из исходника](../examples/actionscript/swf13_stage3d_draw/Stage3DDrawMovie.as) проверяет ошибки выбора, два прохода и GC.
+
+[Общий C-вход](FVM_GRAPHICS_DEVICE_SET_RENDER_TEXTURE.ru.md) реализует выбор; [управляемый адаптер](../src/avm2/stage3d_render_target.cpp) выполняет приведение аргументов, GC-связи и учёт бюджета для интерпретатора и JIT. [Возврат в back](AVM2_CONTEXT3D_SET_RENDER_TO_BACK_BUFFER.ru.md). MSAA, MRT, автоматические mip, поздние правила clear/сохранения depth (R27), точное историческое глобальное состояние pipeline и физический GPU остаются открытыми. Совпадение с Adobe не заявлено.

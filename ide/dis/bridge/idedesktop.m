@@ -34,6 +34,8 @@ Idedesktop: module
     TerminalView: con 65587; # Staged terminal slot, ownership generation and focus.
     TerminalOutput: con 65588; # Slot generation, slot, status and appended terminal text.
     VectorView: con 65589; # Staged SVG generation and revision; flags: bit 0 active, bit 1 reuse preceding AS3 geometry. Scene cursor and paint follow.
+    # AS3 catalog fragments for this ticket, slot and revision start with m, ASCII offset and total.
+    # Фрагменты каталога AS3 для того же билета, окна и ревизии начинаются с m, смещения и длины ASCII.
     VectorRetainGeometry: con 1<<1; # VectorView reuses the same owner's prior bytes / VectorView использует предыдущие байты того же владельца.
     FieldValue: con 65590; # View: layout ticket, packed caret/mode/slot, anchor and initial text. Request: field ticket, first=1 for document-owner search, final text.
     WorkspaceEdit: con 65591; # Request: chooser ID, operation, path scalars, path+name. Reply: chooser ID, status and diagnostic.
@@ -53,6 +55,8 @@ Idedesktop: module
     ChromeWorkspace: con 12; # Current ticket, workspace action, optional four-word viewport rectangle.
     ChromeObject: con 13; # Dialect and pane identity, revision, point, optional brush token / диалект, окно, ревизия, точка, идентификатор мазка.
     ChromeLibrary: con 15; # Focused vector library and key commands / команды библиотеки векторного окна.
+    # Action 20 addresses a canvas pick with slot, generation, revision, X, Y and exposure.
+    # Действие 20 адресует щелчок по холсту слотом, поколением, ревизией, X, Y и кадром.
     ChromeAppearance: con 14; # Workspace appearance option / настройка внешнего вида.
     ChromeOpen: con 7; # Workspace path selected by the local file chooser.
     ChromeResize: con 6; # Root key and four hex words: signed left, top, width, height.

@@ -37,3 +37,11 @@ Third event: configure D24S8, set EQUAL stencil comparison, increment on pass, i
 [Depth methods](../../../doc/AVM2_CONTEXT3D_DEPTH.md) · [C90 depth example](../../embedding/graphics_depth/README.md).
 
 Fourth and fifth events: upload one BitmapData texel, select fs7 through [setTextureAt](../../../doc/AVM2_CONTEXT3D_SET_TEXTURE_AT.md), select tex AGAL, reject disposed texture and out-of-range slot. The runner checks RGBA (23,69,103,255) at (0,0) on both presents, with an explicit GC between and only a Context3D root. Null unbinds; a rejected draw preserves the earlier successful triangle. Source-built ASC acceptance remains pending when the compiler is unavailable.
+
+## Sixth to eighth events: render-to-texture
+
+After configuring the 2×2 backbuffer, create a 2×2 RGBA8 target with the optimization hint. Select it with depth/stencil, demonstrate the first-clear gate, clear red and draw green. Invalid antiAlias, invalid 2D face and a shader that samples its own target must be rejected without losing the target. Return to back, select cube face 5 as another color target, then unbind and sample the earlier 2D target. Disposed textures are rejected. The sixth present is green at pixel (0,0), blue elsewhere.
+
+The seventh event selects a separate 4×4 target and clears depth to 0.75 and stencil to 3, then returns without keeping any guest reference. The runner explicitly collects GC and checks active dimensions and D24S8 bytes FF FF BF 03; front readback remains 2×2. The eighth event draws after GC, returns to back, selects and disposes a temporary target, and presents the earlier green sample. The seventh present must contain green at (0,0). The fixture requires a live native JIT and zero fallback for every admitted JIT case.
+
+[Select method](../../../doc/AVM2_CONTEXT3D_SET_RENDER_TO_TEXTURE.md) · [Return method](../../../doc/AVM2_CONTEXT3D_SET_RENDER_TO_BACK_BUFFER.md). This is a scoped software reference, not GPU parity or full historical state retention.

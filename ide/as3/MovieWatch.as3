@@ -28,8 +28,7 @@ package desktop {
 
         // EN: Replace the copied graph; when requested, resolve the old path in the same frame and task.
         // RU: Заменить копию графа. По запросу найти прежний путь в том же кадре и задаче.
-        public function snapshot(token:Number, raw:*, task:Number, restoreFrame:Number = -1):void {
-            var lines:* = raw.split("\n");
+        public function snapshot(token:Number, lines:*, task:Number, restoreFrame:Number = -1):void {
             var row:* = null;
             var comparable:Boolean = this.token > 0 && restoreFrame >= 0 && this.task == task;
             var selection:* = comparable && this.frame == restoreFrame ?
@@ -80,7 +79,7 @@ package desktop {
                 text = text + (row.charAt(0) == "!" ?
                     "debug.watch.complete=" + row.substr(1) : "debug.watch=" + row) + "\n";
             }
-            this.snapshot(token, text, task);
+            this.snapshot(token, text.split("\n"), task);
         }
 
 

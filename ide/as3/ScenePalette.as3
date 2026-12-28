@@ -4,8 +4,6 @@
 package desktop {
     import flash.display.Sprite;
     import flash.geom.Point;
-    import flash.text.TextField;
-    import flash.text.TextFormat;
     import flashvm.Channel;
     import flashvm.StyxTerminal;
 
@@ -23,7 +21,8 @@ package desktop {
         private var title:String; // EN/RU: Document name / имя документа.
         private var wire:String; // EN/RU: Current exposure / экспозиция.
         private var timeline:* = new VectorTimeline(); // EN/RU: Key strip / сетка кадров.
-        private var thumbnailDirty:Boolean = false; // EN/RU: Coalesce artwork previews after paint / объединить эскизы после перерисовки.
+        private var drawing:*; // EN/RU: Retained panel renderer / постоянное представление панели.
+        private var gridY:Number = 0; // EN/RU: Layer matrix header position / положение заголовка сетки слоёв.
         private var tab:Number = 0; // EN/RU: Local page / локальная вкладка.
         private var positioned:Boolean = false; // EN/RU: Initial placement / начальное положение.
         private var drag:* = null; // EN/RU: Screen capture / захват заголовка.
@@ -38,6 +37,8 @@ package desktop {
         private var rows:*; // EN/RU: Layers and clips / слои и клипы.
         private var russian:Boolean = false; // EN/RU: Confirmed interface language / подтверждённый язык.
         private var hidden:Boolean = false; // EN/RU: Minimized by the user / свёрнуто пользователем.
+        private var panelDirty:Boolean = false; // EN/RU: A minimized panel needs its latest projection / у свёрнутой панели есть обновление.
+        private var shown:String = ""; // EN/RU: Last visible chrome state / последнее показанное состояние панели.
         private var layout:*; // EN/RU: Current table and shelf / текущий стол и полка.
         private var high:Number = 134; // EN/RU: Painted height / показанная высота.
         private var epoch:Number = 0; // EN/RU: Thumbnail change / изменение эскиза.
@@ -47,9 +48,11 @@ package desktop {
         public function ScenePalette(identity:String) {
             super();
             this.identity = identity;
+            this.drawing = new ScenePaletteDrawing(this);
             this.inbox = new Channel("local", 2);
             this.outbox = new Channel("local", 1);
             this.worker = ScenePalette.project(this.inbox, this.outbox);
+            this.addEventListener("click", this.localClick);
             this.visible = false;
         }
 
@@ -65,24 +68,25 @@ package desktop {
             var i:Number = 0;
             while (job != null && job != "") {
                 items = job.split("\n");
-                fields = items[1].split("|");
+                fields = items[0].split("|");
                 layer = fields.length > 1 ? fields[1] : "";
                 layers = "";
                 clips = "";
-                for (i = 2; i < items.length; i = i + 1) {
+                for (i = 1; i < items.length; i = i + 1) {
                     fields = items[i].split("|");
                     if (fields[0] == "L") {
                         layers = layers + (fields[1] == layer.substr(15) ? "*" : "-") +
-                            (fields[2] == "1" ? "v" : "h") + (fields[3] == "1" ? "l" : "u") + fields[1] + "\n";
+                            (fields[2] == "1" ? "v" : "h") + (fields[3] == "1" ? "l" : "u") + fields[1] +
+                            "|" + (fields.length > 4 ? fields[4] : "") + "\n";
                     } else if (fields.length >= 3) {
                         clips = clips + items[i] + "\n";
                     }
                 }
                 if (layers == "" && layer != "") {
-                    layers = "*" + layer.substr(0, 2) + layer.substr(15) + "\n";
+                    layers = "*" + layer.substr(0, 2) + layer.substr(15) + "|" + layer.substr(3, 12) + "\n";
                 }
-                if (items[1] == "") {
-                    layers = "*vuLayer_1\n";
+                if (items[0] == "") {
+                    layers = "*vuLayer_1|\n";
                 }
                 output.send(layers + "\t" + clips);
                 job = input.recv();
@@ -98,6 +102,8 @@ package desktop {
             var far:* = plane.globalToLocal(new Point(938, 600));
             var start:* = plane.globalToLocal(pane.localToGlobal(new Point(0, 0)));
             var end:* = plane.globalToLocal(pane.localToGlobal(new Point(pane.paneWidth(), pane.paneHeight())));
+            var timeline:* = this.timeline;
+            var changed:Boolean = wire != this.wire || revision != this.revision;
             this.slot = pane.slot;
             this.title = pane.documentTitle();
             this.revision = revision;
@@ -119,13 +125,16 @@ package desktop {
                 }
                 this.positioned = true;
             }
-            this.requested = revision + "/" + mode + "/" + this.bounds + "/" + this.opacity + "/" + this.title + "\n" + wire + "\n" + library;
+            this.requested = wire + "\n" + library;
             this.attach(layout);
             this.mouseChildren = this.requested == this.painted;
-            if (this.tab == 1 && wire != "" && this.pending()) {
-                // EN: Publish keys on the geometry tick. A late catalog reply must never reset a drag.
-                // RU: Публиковать сетку в такт с рисунком. Ответ каталога не должен прерывать жест.
-                this.paint();
+            if (this.mouseChildren && this.rows != null && this.shown != this.panelState()) {
+                this.refreshPanel();
+            }
+            if (!this.hidden && this.tab == 1 && wire != "" && timeline.parent != null) {
+                if (changed) {
+                    timeline.show(this.slot, revision, wire, mode == 0);
+                }
                 this.mouseChildren = true;
             }
         }
@@ -136,7 +145,7 @@ package desktop {
             this.russian = value;
             timeline.language(value);
             if (this.rows != null) {
-                this.paint();
+                this.refreshPanel();
             }
         }
 
@@ -174,6 +183,7 @@ package desktop {
         public function toggleDock():void {
             var layout:* = this.layout;
             if (this.visible) {
+                layout.palette(this, true);
                 this.hidden = true;
                 this.visible = false;
                 layout.palette(this, false);
@@ -186,6 +196,9 @@ package desktop {
         // RU: Показать сохранённое вспомогательное окно и сразу поднять его.
         public function reveal():void {
             this.hidden = false;
+            if (this.panelDirty && this.rows != null) {
+                this.paint();
+            }
             this.visible = this.painted != "";
             this.raise();
         }
@@ -195,7 +208,7 @@ package desktop {
         public function selectTab(tab:Number):void {
             if (this.tab != tab) {
                 this.tab = tab;
-                this.paint();
+                this.refreshPanel();
             }
             this.reveal();
         }
@@ -223,9 +236,7 @@ package desktop {
                     this.rows = result.split("\t");
                     this.painted = this.flight;
                     this.flight = "";
-                    if (this.tab != 1 || this.wire == "") {
-                        this.paint();
-                    }
+                    this.refreshPanel();
                     this.visible = !this.hidden;
                     if (layout != null) {
                         layout.palette(this, false);
@@ -237,11 +248,6 @@ package desktop {
             }
             if (this.flight == "" && this.requested != this.painted && input.send(this.requested, 1)) {
                 this.flight = this.requested;
-            }
-            if (this.thumbnailDirty && layout != null && this.visible) {
-                this.thumbnailDirty = false;
-                layout.palette(this, false);
-                return true;
             }
             return false;
         }
@@ -263,6 +269,17 @@ package desktop {
         }
 
 
+        // EN: Admit projection updates while minimized without scheduling display changes.
+        // RU: Принимать проекцию свёрнутого окна без постановки работ на отрисовку.
+        private function refreshPanel():void {
+            if (this.hidden) {
+                this.panelDirty = true;
+            } else if (this.rows != null) {
+                this.paint();
+            }
+        }
+
+
         // EN: Stop in FIFO order.
         // RU: Завершить в порядке очереди.
         public function closeWorker():void {
@@ -280,193 +297,33 @@ package desktop {
         }
 
 
-        // EN: Labels pass pointer hits to the panel.
-        // RU: Подписи передают нажатия панели.
-        private function label(text:String, x:Number, y:Number, w:Number, rgb:Number):void {
-            var field:* = new TextField();
-            var format:* = new TextFormat();
-            format.size = 10;
-            field.mouseEnabled = false;
-            field.selectable = false;
-            field.x = x;
-            field.y = y;
-            field.width = w;
-            field.height = 17;
-            field.textColor = rgb;
-            field.text = text;
-            field.setTextFormat(format);
-            this.addChild(field);
-        }
-
-
-        // EN: Register only visible controls.
-        // RU: Регистрировать только видимые кнопки.
-        private function button(name:String, x:Number, y:Number, w:Number, code:Number, active:Boolean):void {
-            var hits:* = this.hits;
-            var g:* = this.graphics;
-            DesktopSkin.box(g, x, y, w, 19, active ? 0xb97e30 : 0x596669, 1);
-            DesktopSkin.box(g, x + 1, y + 1, w - 2, 17, active ? 0xffcb71 : 0x242b2f, 1);
-            g.beginFill(0xffffff, 0.16);
-            g.moveTo(x + 1, y + 1);
-            g.lineTo(x + w - 1, y + 1);
-            g.lineTo(x + w - 1, y + 5);
-            g.lineTo(x + 1, y + 15);
-            g.lineTo(x + 1, y + 1);
-            g.endFill();
-            this.label(DesktopSkin.vectorText(name, this.russian), x + 3, y + 2, w - 4, active ? 0x28252a : 0xffffff);
-            if (code != 0) {
-                hits.push([x, y, w, code]);
-            }
-        }
-
-
-        // EN: Lay out the active tab independently of the size and zoom of the art.
-        // RU: Разместить активную вкладку независимо от размера и масштаба холста.
+        // EN: Publish the measured controls of this window after painting its current projection.
+        // RU: Опубликовать области управления окна после показа его текущей проекции.
         private function paint():void {
-            var rows:* = this.rows;
-            var layers:* = rows[0].split("\n");
-            var clips:* = rows[1].split("\n");
-            var names:* = ["Layers", "Timeline", "Library", "Movie"];
-            var timeline:* = this.timeline;
-            var high:Number = this.tab == 4 ? 170 : this.tab == 1 ? 145 : this.tab == 2 ? Math.max(130, (this.mode == 0 ? 84 : 60) + (clips.length - 1) * 22) :
-                this.tab == 0 ? 110 + (layers.length - 1) * 20 : 130;
-            var i:Number = 0;
-            var fields:* = null;
-            this.hits = [];
-            while (this.numChildren > 0) {
-                this.removeChildAt(this.numChildren - 1);
-            }
-            this.graphics.clear();
-            this.high = high + 4;
-            DesktopSkin.pane(this.graphics, 408, this.high, true);
-            WorkspaceLayout.mark(this, this.windowKey(), 408, this.high);
-            this.label(this.caption(), 11, 5, 365, 0xffffff);
-            this.button("–", 383, 3, 19, 0, false);
-            for (i = 0; i < 4; i = i + 1) {
-                this.button(names[i], 5 + i * 99, 27, 96, -1 - i, i == this.tab);
-            }
-            if (this.tab == 4) {
-                this.paintObjects();
-            } else if (this.tab == 0) {
-                this.layers(layers);
-            } else if (this.tab == 1 && this.wire != "") {
-                timeline.show(this.slot, this.revision, this.wire, this.mode == 0);
-                this.addChild(timeline);
-            } else if (this.tab == 2) {
-                if (clips.length == 1) {
-                    this.label(DesktopSkin.vectorText("No clips", this.russian), 10, 55, 390, 0x213948);
-                }
-                for (i = 0; i < clips.length - 1; i = i + 1) {
-                    fields = clips[i].split("|");
-                    this.label(fields[2], 10, 53 + i * 22, 80, 0x213948);
-                    this.button("Place", 91, 51 + i * 22, 70, 264 + Number(fields[1]), false);
-                    if (this.mode == 0 && fields[0] != "B") {
-                        this.button("Preview", 164, 51 + i * 22, 58, 200 + Number(fields[1]), false);
-                        this.button("Update", 276, 51 + i * 22, 51, 328 + Number(fields[1]), false);
-                        this.button("Delete", 330, 51 + i * 22, 69, 296 + Number(fields[1]), false);
-                    }
-                    if (this.mode == 0 && fields[0] == "C") {
-                        this.button("Artwork", 225, 51 + i * 22, 48, 232 + Number(fields[1]), false);
-                    }
-                }
-                if (this.mode == 0 && this.wire != "") {
-                    this.button("Import Image", 6, 55 + (clips.length - 1) * 22, 160, 172, false);
-                }
-            } else if (this.wire == "") {
-                this.button("Create timeline", 6, 54, 140, 105, false);
-            } else if (this.mode == 0) {
-                this.button("Test SWF 8", 6, 54, 192, 84, false);
-                this.button("Export SWF 8", 201, 54, 196, 82, false);
-                this.button("Test SWF 9 / AS3", 6, 76, 192, 85, false);
-                this.button("Export SWF 9 / AS3", 201, 76, 196, 86, false);
-            } else {
-                this.label(DesktopSkin.vectorText("Export from the root scene", this.russian), 10, 55, 390, 0x213948);
-            }
+            var drawing:* = this.drawing;
+            var result:* = drawing.show(this.rows, this.tab, this.mode, this.wire,
+                this.slot, this.revision, this.russian, this.timeline);
+            this.high = result[0];
+            this.gridY = result[1];
+            this.hits = result[2];
+            this.shown = this.panelState();
+            this.panelDirty = false;
             this.epoch = this.epoch + 1;
-            this.thumbnailDirty = true;
         }
 
 
-        // EN: Show layer selection, per-row visibility and locking, and structural edits.
-        // RU: Показать выбор, видимость и блокировку слоёв и операции со структурой.
-        private function layers(rows:*):void {
-            var names:* = ["Add", "Rename", "Front", "Back", "Delete", "Objects"];
-            var codes:* = [69, 76, 70, 71, 78, -5];
-            var hits:* = this.hits;
-            var row:String = "";
-            var y:Number = 68;
-            var i:Number = 0;
-            if (rows.length == 1) {
-                this.label(DesktopSkin.vectorText("Scene preview", this.russian), 10, 54, 390, 0x213948);
-                return;
-            }
-            this.label(DesktopSkin.vectorText("Layer", this.russian), 11, 51, 238, 0x213948);
-            this.label(DesktopSkin.vectorText("Visible", this.russian), 255, 51, 70, 0x213948);
-            this.label(DesktopSkin.vectorText("Lock", this.russian), 330, 51, 70, 0x213948);
-            for (i = 0; i < rows.length - 1; i = i + 1) {
-                row = rows[i];
-                if (row.charAt(0) == "*") {
-                    DesktopSkin.box(this.graphics, 5, y, 393, 21, 0xbfd9e8, 1);
-                    DesktopSkin.box(this.graphics, 5, y, 3, 21, 0x2557bd, 1);
-                }
-                this.label(row.substr(3), 11, y + 3, 237, 0x213948);
-                hits.push([5, y, 244, 110 + i]);
-                this.button(row.charAt(1) == "v" ? "Shown" : "Hidden", 250, y + 1, 73, 120 + i, row.charAt(1) == "v");
-                this.button(row.charAt(2) == "l" ? "Locked" : "Unlocked", 325, y + 1, 73, 130 + i, row.charAt(2) == "l");
-                y = y + 20;
-            }
-            for (i = 0; i < names.length; i = i + 1) {
-                this.button(names[i], 5 + i * 66, y + 2, 64, codes[i], false);
-            }
-            if (this.wire != "" && this.mode <= 1) {
-                this.button("Edit key artwork", 5, y + 23, 144, 217, false);
-            }
+        // EN: Track only data shown by the selected tab. Shape revisions address clicks separately.
+        // RU: Учитывать только показанные данные. Ревизия контура используется отдельно при нажатии.
+        private function panelState():String {
+            return this.tab + "/" + this.mode + "/" + this.title + "/" + this.wire + "/" +
+                (this.tab == 4 ? this.bounds + "/" + this.opacity : "") + "/" + this.russian;
         }
 
 
         // EN: The overlapping squares and the Objects button share this page.
         // RU: Значок перекрытых рамок и кнопка Objects открывают одну страницу.
         public function objects():void {
-            this.tab = 4;
-            this.reveal();
-            if (this.rows != null) {
-                this.paint();
-            }
-        }
-
-
-        // EN: Mirror the AS2 object rows and keep opacity edits visible beside them.
-        // RU: Повторить ряды объектов AS2 и сохранить доступ к прозрачности.
-        private function paintObjects():void {
-            var paint:* = ["Style", "Union", "Subtract", "Intersect"];
-            var alignment:* = ["Left", "Center", "Right", "Top", "Middle", "Bottom"];
-            var names:* = ["X", "Y", "dX", "dY", "W", "H"];
-            var actions:* = ["Snap guides", "Snap nodes", "Set zero", "Clear guides"];
-            var values:String = this.bounds;
-            var fields:* = values.split(",");
-            var opacity:String = this.opacity;
-            var codes:* = [150, 151, 154, 155, 152, 153];
-            var guides:* = this.guides;
-            var i:Number = 0;
-            var amount:Number = 0;
-            var value:String = "";
-            for (i = 0; i < 4; i = i + 1) {
-                this.button(paint[i], 5 + i * 99, 48, 96, i == 0 ? 60 : 97 + i, false);
-                this.button(actions[i], 5 + i * 99, 111, 96, 160 + i, guides.option(i));
-            }
-            for (i = 0; i < 6; i = i + 1) {
-                this.button(alignment[i], 5 + i * 66, 69, 64, 140 + i, false);
-                value = values == "" ? "-" : codes[i] >= 154 ? "0" : fields[codes[i] - 150];
-                this.button(names[i] + " " + value, 5 + i * 66, 90, 64, codes[i], false);
-            }
-            for (i = 0; i < 2; i = i + 1) {
-                amount = Number("0x" + opacity.substr(i * 2, 2));
-                if (opacity.length == 4 && amount <= 100) {
-                    this.label(DesktopSkin.vectorText((i == 0 ? "Fill " : "Stroke ") + amount + "%", this.russian), 8 + 198 * i, 137, 95, 0x213948);
-                    this.button("-", 105 + i * 198, 134, 45, 33 + i * 2, false);
-                    this.button("+", 152 + i * 198, 134, 45, 34 + i * 2, false);
-                }
-            }
+            this.selectTab(4);
         }
 
 
@@ -556,56 +413,85 @@ package desktop {
         }
 
 
-        // EN: Handle tabs locally, reuse the existing bound artwork and clip requests.
-        // RU: Переключать вкладки локально и использовать штатные запросы клипов и рисунков.
-        public function request(ticket:String, x:Number, y:Number, ctrl:Boolean, shift:Boolean):String {
-            var panel:* = this;
-            var at:* = panel.globalToLocal(new Point(x, y));
-            if (at.y < 24 && at.x >= 383) {
-                this.toggleDock();
-                return "";
-            }
+        // EN: Read a control from the palette that is actually visible to the pointer.
+        // RU: Найти кнопку по фактически показанной разметке палитры.
+        private function controlAt(at:*):Number {
             var hits:* = this.hits;
             var hit:* = null;
-            var code:Number = 0;
-            var suffix:String = "";
+            for (var index:Number = 0; index < hits.length; index = index + 1) {
+                hit = hits[index];
+                if (at.x >= hit[0] && at.x < hit[0] + hit[2] && at.y >= hit[1] && at.y < hit[1] + 19) {
+                    return hit[3];
+                }
+            }
+            return 0;
+        }
+
+
+        // EN: Change palette tabs and ruler preferences without the document service or worker receipt.
+        // RU: Переключать вкладки палитры и параметры линеек без ответа службы документа или потока.
+        private function localClick(event:*):void {
+            var panel:* = this;
+            if (event.target != panel) {
+                return;
+            }
+            var at:* = panel.globalToLocal(new Point(event.stageX, event.stageY));
+            var code:Number = this.controlAt(at);
             var guides:* = this.guides;
             var options:* = ["guide-snap", "guide-nodes", "guide-origin", "guide-clear"];
+            if (at.y < 24 && at.x >= 383) {
+                this.toggleDock();
+            } else if (code < 0) {
+                this.selectTab(-code - 1);
+            } else if (code >= 160 && code <= 163) {
+                guides.choose(options[code - 160]);
+                this.paint();
+            } else {
+                return;
+            }
+            event.stopPropagation();
+        }
+
+
+        // EN: Address document actions only after the visible layer projection is current.
+        // RU: Адресовать команды документа только после подтверждения показанных слоёв.
+        public function request(ticket:String, x:Number, y:Number, ctrl:Boolean, shift:Boolean):String {
             if (this.painted != this.requested) {
                 return "";
             }
+            var panel:* = this;
+            var at:* = panel.globalToLocal(new Point(x, y));
             var wire:String = this.wire;
             var layer:Number = wire.indexOf("|");
-            for (var i:Number = 0; i < hits.length; i = i + 1) {
-                hit = hits[i];
-                if (at.x >= hit[0] && at.x < hit[0] + hit[2] && at.y >= hit[1] && at.y < hit[1] + 19) {
-                    code = hit[3];
-                    if (code < 0) {
-                        this.tab = -code - 1;
-                        this.paint();
-                        return "";
-                    }
-                    if (code >= 160 && code <= 163) {
-                        guides.choose(options[code - 160]);
-                        this.paint();
-                        return "";
-                    }
-                    if (code >= 200) {
-                        if (code > 296 && code <= 312) {
-                            suffix = "00000000";
-                        } else if (code == 217 || code > 264) {
-                            if (layer < 0 || wire.charAt(layer + 2) == "l") {
-                                return "";
-                            }
-                            suffix = wire.substr(1, 8) + wire.substr(layer + 16).split("|")[0];
-                        }
-                        return "fvd1:00000001000000010001002e" + ticket + "0000000f" + SourceExchange.word(code - 200) +
-                            SourceExchange.word(this.slot) + this.identity + SourceExchange.word(this.revision) + suffix;
-                    }
-                    return ScenePalette.command(ticket, this.slot, this.revision, code);
-                }
+            var first:Number = Math.floor((VectorDrawing.word(wire, 1) - 1) / 12) * 12 + 1;
+            var row:Number = Math.floor((at.y - this.gridY) / 17);
+            var frame:Number = first + Math.floor((at.x - 121) / 20);
+            if (this.gridY > 0 && row > 0 && at.x >= 121 && at.x < 361 && at.y < this.high - 4 &&
+                frame <= VectorDrawing.word(wire, 9)) {
+                return ScenePalette.frameRequest(ticket, this.slot, this.revision, row, frame, 2);
             }
-            return "";
+            var code:Number = this.controlAt(at);
+            var suffix:String = "";
+            if (code == 402) {
+                return "fvd1:00000001000000010001002e" + ticket + "0000000f00000012" +
+                    SourceExchange.word(this.slot) + this.identity + SourceExchange.word(this.revision);
+            }
+            if (code == 400 || code == 401) {
+                return ScenePalette.frameRequest(ticket, this.slot, this.revision, 0, first + (code == 400 ? -12 : 12), 2);
+            }
+            if (code >= 200) {
+                if (code > 296 && code <= 312) {
+                    suffix = "00000000";
+                } else if (code == 217 || code > 264) {
+                    if (layer < 0 || wire.charAt(layer + 2) == "l") {
+                        return "";
+                    }
+                    suffix = wire.substr(1, 8) + wire.substr(layer + 16).split("|")[0];
+                }
+                return "fvd1:00000001000000010001002e" + ticket + "0000000f" + SourceExchange.word(code - 200) +
+                    SourceExchange.word(this.slot) + this.identity + SourceExchange.word(this.revision) + suffix;
+            }
+            return code <= 0 || (code >= 160 && code <= 163) ? "" : ScenePalette.command(ticket, this.slot, this.revision, code);
         }
     }
 }
