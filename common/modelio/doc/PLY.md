@@ -13,8 +13,9 @@ or an external loader. See the [original PLY format description](https://gamma-w
 | Optional nx, ny, nz | Complete float/double group, no normalization |
 | Optional red, green, blue; optional alpha with RGB | Complete uchar RGB, straight alpha; white and alpha 255 by default |
 | Optional vertex UV | Complete float/double pair u/v, s/t or texture_u/texture_v; one naming convention |
-| Optional face element after vertex (positive count) | One list named vertex_indices or vertex_index; integer count and indices; at least three indices per polygon |
-| Optional face texcoord | One list of 2 real scalars per corner, in the same order as the indices; either property order |
+| Optional face element after vertex | One list named vertex_indices or vertex_index; integer count and indices; at least three indices per polygon |
+| Optional face texcoord | One list of 2 real scalars per corner, in the same order as the indices |
+| Optional face nx/ny/nz and RGB(A) | Complete float/double normal and/or uchar RGB with optional alpha; arbitrary order among face lists |
 | Optional edge element after vertex | Two scalar integer vertex1/vertex2 indices, optional independent uchar RGB(A) |
 | Header | LF or CRLF; comment and obj_info; arbitrary admitted vertex-property order |
 
@@ -25,8 +26,8 @@ attribute groups, invalid indices, nonfinite geometry, truncation and extra
 body bytes (apart from ASCII whitespace) reject rather than silently lose data.
 Float64 import is rounded to host float; source comments, order and spelling
 are not retained. The canonical writer outputs float geometry, optional
-normals, RGBA and UV, uint32 list counts and zero-based indices, and omits the
-face element for point clouds. Faces stay polygons; no triangulation or
+independent vertex/face normals, RGBA and UV, uint32 list counts and zero-based indices, and omits the
+face element for point clouds without explicit face attribute flags. Faces stay polygons; no triangulation or
 mesh repair. The retained byte cap includes struct and all arrays; output
 has its own independent cap. Both paths count/validate before allocation.
 
@@ -83,6 +84,27 @@ modelio_ply_mesh has grown.
 [Edge regression](../tests/ply_edge_test.c) checks independent ASCII/binary
 fixtures, both relative edge/face orders, reordered fields, separate colors,
 loops/duplicates, three encodings, exact caps, truncation and rollback.
+
+## Independent face attributes (0.2751)
+
+Each polygon owns a separate finite, unnormalized normal (float/double
+input, canonical float storage/export) and/or straight RGB(A) (uchar).
+The schema flags MODELIO_PLY_FACE_NORMALS, MODELIO_PLY_FACE_RGB and
+MODELIO_PLY_FACE_ALPHA are independent of corresponding vertex/edge flags.
+Alpha requires RGB; incomplete groups, duplicate lanes, unknown properties,
+nonfinite/out-of-range values reject. Normals default to zero and RGBA to
+white/255 if absent. Do not normalize, interpolate, or infer face attributes
+from vertices or edges. Input can interleave the scalar fields with both
+index and corner UV lists in any order; canonical output orders indices,
+optional corner UV, normal and RGBA. Empty face elements preserve explicit
+normal/color schema, but not a corner UV list. Retained cap includes
+face_count*sizeof(modelio_ply_face), including the newly added fields.
+**ABI changed: rebuild clients and library together.**
+
+[Independent regression](../tests/ply_face_attributes_test.c) covers two
+distinct polygons, independent vertex/edge colors, interleaved lists and
+scalars, binary32/64, three encodings, empty/default attributes, exact
+caps, every truncated binary prefix, invalid groups and transactional output.
 
 ## API
 

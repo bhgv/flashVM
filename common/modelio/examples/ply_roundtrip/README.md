@@ -3,7 +3,7 @@
 [Русский](README.ru.md) · [PLY format subset](../../doc/PLY.md) · [Source](main.c)
 
 Decode an original colored triangle, encode binary big-endian, decode again
-and check the color, winding indices, independent vertex and corner UV. The independent directed edge 2 → 0 retains RGBA 12 34 56 255. Expected U on vertex 1: 1; U on corner 1: 2. Rebuild clients with the new PLY structs. No files or graphics context.
+and check the color, winding indices, independent vertex and corner UV. The face retains a nonnormalized normal (0,0,2) and independent RGBA 90 80 70 60; neither replaces vertex colors. The independent directed edge 2 → 0 retains RGBA 12 34 56 255. Expected U on vertex 1: 1; U on corner 1: 2. Rebuild clients with the new PLY structs. No files or graphics context.
 
 ```sh
 mkdir -p build/modelio

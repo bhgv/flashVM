@@ -4,6 +4,10 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2751 — ModelIO · Independent polygon normals and RGBA
+
+[Contract](../../common/modelio/doc/PLY.md) · [Test](../../common/modelio/tests/ply_face_attributes_test.c) · [Example](../../common/modelio/examples/ply_roundtrip/README.md). Face normal and RGBA schema independent of vertices/edges; scalar and two list fields interleaved freely, exact ordered decode, ASCII/LE/BE, explicit empty schema, cap and rollback. Face ABI grows, rebuild clients. 15 strict C99 tests, seven examples, four PLY ASan/UBSan tests (LSan disabled), C90/C++98 public header. Arbitrary attributes and scene conversion remain open.
+
 ## 0.2750 — R14/R15 · Owner-published asynchronous AS3 ATF
 
 [Contract](AVM2_TEXTURE_UPLOAD_COMPRESSED_TEXTURE_FROM_BYTE_ARRAY.md) · [Native/ABC regression](../tests/avm2_stage3d_atf_async.cpp). Legacy tag 3 Texture/CubeTexture async=true, copied prefix, bounded per-device jobs with strong GC roots, bounded owner polling, atomic publication before textureReady/error, cancel on disposal/loss/reload. One in-flight upload per texture. Real SWF13 callback and constant pass interpreter and x64 JIT with no fallback; six cube faces, GC and saturation, 30 repeated runs. Full manual minimal headless build (1047 compilation units; system zlib/PCRE2); ten graphics and seven neighboring AVM2 tests, ASan/UBSan on modified bridge/queue/image units (LSan disabled). ASC oracle and physical GPU remain open.

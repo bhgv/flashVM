@@ -166,19 +166,13 @@ static modelio_ply_status vertex_property(PlySchema *schema, PlySpan line)
 }
 
 
-/* EN: Admit one index list and optionally one real-valued UV list, either order.
- * RU: Допустить один список индексов и необязательный список UV в любом порядке. */
-static modelio_ply_status face_property(PlySchema *schema, PlySpan line)
+/* EN: Admit index and UV lists, recording their position among scalars.
+ * RU: Допустить списки индексов и UV, запомнить порядок среди скаляров. */
+static modelio_ply_status face_list(PlySchema *schema, PlySpan line, unsigned *lane)
 {
-    PlyScalar count_type;
-    PlyScalar item_type;
-    PlySpan name;
-    if (!equals(token(&line), "list")) {
-        return MODELIO_PLY_UNSUPPORTED;
-    }
-    count_type = scalar(token(&line));
-    item_type = scalar(token(&line));
-    name = token(&line);
+    const PlyScalar count_type = scalar(token(&line));
+    const PlyScalar item_type = scalar(token(&line));
+    const PlySpan name = token(&line);
     if (!modelio_ply_integer_type(count_type)) {
         return MODELIO_PLY_UNSUPPORTED;
     }
@@ -192,6 +186,7 @@ static modelio_ply_status face_property(PlySchema *schema, PlySpan line)
         }
         schema->face_count_type = count_type;
         schema->face_index_type = item_type;
+        *lane = PLY_FACE_INDICES;
     } else if (equals(name, "texcoord")) {
         if (schema->face_uv_count_type != PLY_SCALAR_INVALID ||
             (item_type != PLY_F32 && item_type != PLY_F64) || !schema->faces) {
@@ -199,10 +194,71 @@ static modelio_ply_status face_property(PlySchema *schema, PlySpan line)
         }
         schema->face_uv_count_type = count_type;
         schema->face_uv_scalar = item_type;
-        schema->face_uv_first = schema->face_count_type == PLY_SCALAR_INVALID;
         schema->attributes |= MODELIO_PLY_CORNER_UV;
+        *lane = PLY_FACE_UV;
     } else {
         return MODELIO_PLY_UNSUPPORTED;
+    }
+    return MODELIO_PLY_OK;
+}
+
+
+/* EN: Add exactly one unique list or scalar lane in face wire order.
+ * RU: Добавить одно уникальное поле списка или скаляра в порядке грани. */
+static modelio_ply_status face_property(PlySchema *schema, PlySpan line)
+{
+    static const char *const names[] = {"nx", "ny", "nz", "red", "green", "blue", "alpha"};
+    const PlySpan first = token(&line);
+    PlyScalar type = PLY_SCALAR_INVALID;
+    unsigned lane;
+    if (equals(first, "list")) {
+        modelio_ply_status status = face_list(schema, line, &lane);
+        if (status != MODELIO_PLY_OK) {
+            return status;
+        }
+    } else {
+        const PlySpan name = token(&line);
+        type = scalar(first);
+        if (!name.size || token(&line).size) {
+            return MODELIO_PLY_MALFORMED;
+        }
+        for (lane = 0; lane < PLY_FACE_INDICES && !equals(name, names[lane]); ++lane) {
+        }
+        if (lane == PLY_FACE_INDICES ||
+            (lane <= PLY_FACE_NZ ? (type != PLY_F32 && type != PLY_F64) : type != PLY_U8)) {
+            return MODELIO_PLY_UNSUPPORTED;
+        }
+    }
+    if (schema->face_mask & (1u << lane)) {
+        return MODELIO_PLY_MALFORMED;
+    }
+    schema->face_mask |= 1u << lane;
+    schema->face_fields[schema->face_field_count].property = (PlyFaceProperty)lane;
+    schema->face_fields[schema->face_field_count].scalar = type;
+    ++schema->face_field_count;
+    return MODELIO_PLY_OK;
+}
+
+
+/* EN: Require complete optional normals/RGB and alpha only with RGB.
+ * RU: Требовать полные необязательные нормали/RGB, alpha только с RGB. */
+static modelio_ply_status face_groups(PlySchema *schema)
+{
+    const unsigned normals = (1u << PLY_FACE_NX) | (1u << PLY_FACE_NY) | (1u << PLY_FACE_NZ);
+    const unsigned rgb = (1u << PLY_FACE_R) | (1u << PLY_FACE_G) | (1u << PLY_FACE_B);
+    if (((schema->face_mask & normals) && (schema->face_mask & normals) != normals) ||
+        ((schema->face_mask & rgb) && (schema->face_mask & rgb) != rgb) ||
+        ((schema->face_mask & (1u << PLY_FACE_A)) && (schema->face_mask & rgb) != rgb)) {
+        return MODELIO_PLY_UNSUPPORTED;
+    }
+    if (schema->face_mask & normals) {
+        schema->attributes |= MODELIO_PLY_FACE_NORMALS;
+    }
+    if (schema->face_mask & rgb) {
+        schema->attributes |= MODELIO_PLY_FACE_RGB;
+    }
+    if (schema->face_mask & (1u << PLY_FACE_A)) {
+        schema->attributes |= MODELIO_PLY_FACE_ALPHA;
     }
     return MODELIO_PLY_OK;
 }
@@ -359,6 +415,9 @@ modelio_ply_status modelio_ply_header(const unsigned char *data, size_t size, Pl
                 return MODELIO_PLY_MALFORMED;
             }
             status = groups(&schema);
+            if (status == MODELIO_PLY_OK && seen_face) {
+                status = face_groups(&schema);
+            }
             if (status == MODELIO_PLY_OK && seen_edge) {
                 status = edge_groups(&schema);
             }

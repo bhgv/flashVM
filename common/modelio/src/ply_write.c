@@ -79,8 +79,8 @@ static int binary32_supported(void)
 }
 
 
-/* EN: Canonical format and properties; omit face element for point clouds.
- * RU: Канонический format и свойства; без face для облака точек. */
+/* EN: Canonical format and properties; omit empty face unless an attribute schema is explicit.
+ * RU: Канонический format и свойства; без пустого face, если нет явной схемы атрибутов. */
 static int header(PlyWriter *w, const modelio_ply_mesh *m)
 {
     const char *format = w->encoding == MODELIO_PLY_ASCII ? "ascii" :
@@ -104,12 +104,24 @@ static int header(PlyWriter *w, const modelio_ply_mesh *m)
         !literal(w, "property float s\nproperty float t\n")) {
         return 0;
     }
-    if (m->face_count && (!literal(w, "element face ") || !number(w, m->face_count) ||
+    if ((m->face_count || (m->attributes & (MODELIO_PLY_FACE_NORMALS | MODELIO_PLY_FACE_RGB))) &&
+        (!literal(w, "element face ") || !number(w, m->face_count) ||
         !literal(w, "\nproperty list uint uint vertex_indices\n"))) {
         return 0;
     }
     if ((m->attributes & MODELIO_PLY_CORNER_UV) &&
         !literal(w, "property list uint float texcoord\n")) {
+        return 0;
+    }
+    if ((m->attributes & MODELIO_PLY_FACE_NORMALS) &&
+        !literal(w, "property float nx\nproperty float ny\nproperty float nz\n")) {
+        return 0;
+    }
+    if ((m->attributes & MODELIO_PLY_FACE_RGB) &&
+        !literal(w, "property uchar red\nproperty uchar green\nproperty uchar blue\n")) {
+        return 0;
+    }
+    if ((m->attributes & MODELIO_PLY_FACE_ALPHA) && !literal(w, "property uchar alpha\n")) {
         return 0;
     }
     if (m->edge_count || (m->attributes & MODELIO_PLY_EDGE_RGB)) {
@@ -253,6 +265,26 @@ static modelio_ply_status faces(PlyWriter *w, const modelio_ply_mesh *m)
                 }
             }
         }
+        if (m->attributes & MODELIO_PLY_FACE_NORMALS) {
+            for (j = 0; j < 3u; ++j) {
+                const modelio_ply_status status = real(w, f->normal[j], 1);
+                if (status != MODELIO_PLY_OK) {
+                    return status;
+                }
+            }
+        }
+        if (m->attributes & MODELIO_PLY_FACE_RGB) {
+            const unsigned channels = m->attributes & MODELIO_PLY_FACE_ALPHA ? 4u : 3u;
+            for (j = 0; j < channels; ++j) {
+                if (w->encoding == MODELIO_PLY_ASCII) {
+                    if (!literal(w, " ") || !number(w, f->rgba[j])) {
+                        return MODELIO_PLY_LIMIT;
+                    }
+                } else if (!append(w, f->rgba + j, 1)) {
+                    return MODELIO_PLY_LIMIT;
+                }
+            }
+        }
         first += f->index_count;
         if (w->encoding == MODELIO_PLY_ASCII && !literal(w, "\n")) {
             return MODELIO_PLY_LIMIT;
@@ -337,19 +369,22 @@ modelio_ply_status modelio_ply_encode(const modelio_ply_mesh *mesh,
     modelio_ply_status status;
     size_t expected;
     unsigned allowed = MODELIO_PLY_NORMALS | MODELIO_PLY_RGB | MODELIO_PLY_ALPHA |
-        MODELIO_PLY_UV | MODELIO_PLY_CORNER_UV | MODELIO_PLY_EDGE_RGB | MODELIO_PLY_EDGE_ALPHA;
+        MODELIO_PLY_UV | MODELIO_PLY_CORNER_UV | MODELIO_PLY_EDGE_RGB | MODELIO_PLY_EDGE_ALPHA |
+        MODELIO_PLY_FACE_NORMALS | MODELIO_PLY_FACE_RGB | MODELIO_PLY_FACE_ALPHA;
     if (!mesh || !out || !out_size || (mesh->vertex_count && !mesh->vertices) ||
         (mesh->face_count && !mesh->faces) || (mesh->index_count && !mesh->indices) ||
         (mesh->edge_count && !mesh->edges) ||
         (encoding != MODELIO_PLY_ASCII && encoding != MODELIO_PLY_BINARY_LE && encoding != MODELIO_PLY_BINARY_BE)) {
         return MODELIO_PLY_ARGUMENT;
     }
-    if (mesh->edge_count > SIZE_MAX / sizeof(*mesh->edges)) {
+    if (mesh->face_count > SIZE_MAX / sizeof(*mesh->faces) ||
+        mesh->edge_count > SIZE_MAX / sizeof(*mesh->edges)) {
         return MODELIO_PLY_LIMIT;
     }
     if ((mesh->attributes & ~allowed) || ((mesh->attributes & MODELIO_PLY_ALPHA) &&
         !(mesh->attributes & MODELIO_PLY_RGB)) ||
         ((mesh->attributes & MODELIO_PLY_EDGE_ALPHA) && !(mesh->attributes & MODELIO_PLY_EDGE_RGB)) ||
+        ((mesh->attributes & MODELIO_PLY_FACE_ALPHA) && !(mesh->attributes & MODELIO_PLY_FACE_RGB)) ||
         ((mesh->attributes & MODELIO_PLY_CORNER_UV) &&
         (!mesh->face_count || !mesh->index_count || !mesh->corner_uv ||
         mesh->index_count > SIZE_MAX / (2u * sizeof(float))))) {

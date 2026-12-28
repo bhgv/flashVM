@@ -158,33 +158,42 @@ static modelio_ply_status body(PlyCursor *cursor, const PlySchema *schema,
         }
     }
     for (i = 0; i < schema->faces; ++i) {
+        modelio_ply_face face;
         size_t count = 0, uv_count = 0;
         size_t *index = target ? target->indices + total : NULL;
         float *uv = target && target->corner_uv ? target->corner_uv + 2u * total : NULL;
-        modelio_ply_status status;
-        const int has_uv = (schema->attributes & MODELIO_PLY_CORNER_UV) != 0;
-        if (has_uv && schema->face_uv_first) {
-            status = polygon_uv(cursor, schema, max_indices - total, uv, &uv_count);
+        unsigned lane;
+        memset(&face, 0, sizeof(face));
+        memset(face.rgba, 255, sizeof(face.rgba));
+        for (lane = 0; lane < schema->face_field_count; ++lane) {
+            const PlyFaceField *field = &schema->face_fields[lane];
+            modelio_ply_status status = MODELIO_PLY_OK;
+            if (field->property == PLY_FACE_INDICES) {
+                status = polygon_indices(cursor, schema, max_indices - total, index, &count);
+            } else if (field->property == PLY_FACE_UV) {
+                status = polygon_uv(cursor, schema, max_indices - total, uv, &uv_count);
+            } else if (field->property <= PLY_FACE_NZ) {
+                if (!modelio_ply_real(cursor, field->scalar, &face.normal[field->property])) {
+                    return MODELIO_PLY_MALFORMED;
+                }
+            } else {
+                size_t value;
+                if (!modelio_ply_integer(cursor, field->scalar, &value)) {
+                    return MODELIO_PLY_MALFORMED;
+                }
+                face.rgba[field->property - PLY_FACE_R] = (unsigned char)value;
+            }
             if (status != MODELIO_PLY_OK) {
                 return status;
             }
         }
-        status = polygon_indices(cursor, schema, max_indices - total, index, &count);
-        if (status != MODELIO_PLY_OK) {
-            return status;
-        }
-        if (has_uv && !schema->face_uv_first) {
-            status = polygon_uv(cursor, schema, max_indices - total, uv, &uv_count);
-            if (status != MODELIO_PLY_OK) {
-                return status;
-            }
-        }
-        if (has_uv && uv_count != count) {
+        if ((schema->attributes & MODELIO_PLY_CORNER_UV) && uv_count != count) {
             return MODELIO_PLY_MALFORMED;
         }
         if (target) {
-            target->faces[i].first_index = total;
-            target->faces[i].index_count = count;
+            face.first_index = total;
+            face.index_count = count;
+            target->faces[i] = face;
         }
         total += count;
     }

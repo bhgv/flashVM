@@ -58,6 +58,26 @@ typedef struct PlyEdgeField {
     PlyScalar scalar; /* Wire scalar type / Тип скаляра. */
 } PlyEdgeField;
 
+/* EN: Face record wire order, including both lists and scalar attributes.
+ * RU: Порядок полей грани, включая оба списка и скалярные атрибуты. */
+typedef enum PlyFaceProperty {
+    PLY_FACE_NX = 0, /* Normal X / Нормаль X. */
+    PLY_FACE_NY, /* Normal Y / Нормаль Y. */
+    PLY_FACE_NZ, /* Normal Z / Нормаль Z. */
+    PLY_FACE_R, /* Red / Красный. */
+    PLY_FACE_G, /* Green / Зелёный. */
+    PLY_FACE_B, /* Blue / Синий. */
+    PLY_FACE_A, /* Alpha / Альфа. */
+    PLY_FACE_INDICES, /* Index list / Список индексов. */
+    PLY_FACE_UV, /* Corner UV list / Список UV углов. */
+    PLY_FACE_PROPERTY_COUNT /* Fixed record cap / Предел полей. */
+} PlyFaceProperty;
+
+typedef struct PlyFaceField {
+    PlyFaceProperty property; /* Face lane / Компонента. */
+    PlyScalar scalar; /* Scalar type, invalid for lists / Тип скаляра, не для списка. */
+} PlyFaceField;
+
 typedef struct PlySpan {
     const unsigned char *data; /* Borrowed bytes / Заимствованные байты. */
     size_t size;              /* Byte length / Длина. */
@@ -87,7 +107,9 @@ typedef struct PlySchema {
     unsigned edge_mask; /* Independent edge presence / Маска ребра. */
     unsigned edge_field_count; /* Number of admitted lanes / Число полей. */
     PlyEdgeField edge_fields[PLY_EDGE_PROPERTY_COUNT]; /* Wire order / Порядок. */
-    int face_uv_first; /* UV list precedes indices / UV перед индексами. */
+    unsigned face_mask; /* Independent face presence mask / Маска грани. */
+    unsigned face_field_count; /* Number of admitted lanes / Число полей. */
+    PlyFaceField face_fields[PLY_FACE_PROPERTY_COUNT]; /* Wire order / Порядок. */
 } PlySchema;
 
 typedef struct PlyCursor {
