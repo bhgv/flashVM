@@ -1,5 +1,7 @@
 [Глобальная справка всех компонентов](docs/GLOBAL_HELP.ru.md)
 
+[R18: независимые слои Stage3D и политика вывода](flashVM/doc/FVM_STAGE3D_CONFIGURE.ru.md).
+
 [R18: композиция Stage3D, StageVideo и 2D](flashVM/doc/FVM_STAGE3D_COMPOSITE.ru.md).
 
 [R16: снимок активной цели в BitmapData](flashVM/doc/AVM2_CONTEXT3D_DRAW_TO_BITMAP_DATA.ru.md).
@@ -42,7 +44,7 @@
 
 [First steps / Первые шаги](README-FIRSTSTEPS.md) · [English](README-FIRSTSTEPS.en.md)
 
-Версия разработки **0.2714**. [English](README.md).
+Версия разработки **0.2715**. [English](README.md).
 [Сборка из исходников и запрет бинарей в Git](docs/SOURCE-ONLY.ru.md)
 
 [Стандартные курсоры](flashVM/doc/AVM2_MOUSE_CURSOR.ru.md) · [Формы SDL](flashVM/doc/AVM2_CURSOR_SDL.ru.md) · [Снимки собственных курсоров](flashVM/doc/AVM2_CURSOR_IMAGE.ru.md) · [MouseCursorData](flashVM/doc/AVM2_CURSOR_DATA.ru.md) · [AUTO по цели](flashVM/doc/FVM_INPUT_RESOLVE_CURSOR.ru.md) · [Нативные видеоплоскости StageVideo](flashVM/doc/STAGE_VIDEO_PLANES.ru.md) · [CPU-композиция StageVideo](flashVM/doc/FVM_STAGE_VIDEO_COMPOSITE.ru.md) · [События StageVideo](flashVM/doc/AVM2_STAGE_VIDEO_EVENTS.ru.md) · [Объекты StageVideo](flashVM/doc/AVM2_STAGE_VIDEO.ru.md).

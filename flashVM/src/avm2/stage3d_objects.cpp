@@ -1,7 +1,7 @@
 /* Copyright (c) 2026 bhgv
- * [GC:] EN: Own one software Stage3D plane per presented movie. Native data
+ * [GC:] EN: Own host-admitted software Stage3D planes per presented movie. Native data
  * belongs to a managed Context3D, never to a generated code pointer.
- * RU: Владеть одной программной 3D-плоскостью на фильм. Нативными данными
+ * RU: Владеть допущенными программными 3D-плоскостями фильма. Нативными данными
  * владеет управляемый Context3D, а не указатель сгенерированного кода.
  */
 #include "stage3d_private.hpp"
@@ -40,9 +40,9 @@ void release_device(void *opaque)
 
 /* [GC:] EN: Get the Stage's stable plane or create, root and publish it.
  * RU: Получить постоянную плоскость Stage либо создать, удержать и опубликовать. */
-FVM_Result plane_handle(FVM_Object &stage, FVM_Value &out)
+FVM_Result plane_handle(FVM_Object &stage, unsigned int index, FVM_Value &out)
 {
-    if (FVM_Object *plane = load_object(&stage, Stage3DPlaneSlot))
+    if (FVM_Object *plane = load_object(&stage, Stage3DPlaneSlot + index))
     {
         out = object(plane);
         return FVM_OK;
@@ -60,7 +60,8 @@ FVM_Result plane_handle(FVM_Object &stage, FVM_Value &out)
     plane.indexed[PlaneX] = number(0);
     plane.indexed[PlaneY] = number(0);
     fvm_value_boolean(&plane.indexed[PlaneVisible], true);
-    stage.indexed[Stage3DPlaneSlot] = out;
+    plane.indexed[PlaneIndex] = number(index);
+    stage.indexed[Stage3DPlaneSlot + index] = out;
     return FVM_OK;
 }
 
@@ -160,14 +161,18 @@ FVM_Result read_stage3ds(FVM_Object &stage, FVM_Object *caller, FVM_Value &out)
     }
     FVM_ObjectRootScope scene(context, &stage);
     FVM_Value list;
-    FVM_Result result = new_vector(context, VectorStage3DType, 1, true, list);
+    const unsigned int count = context->stage3d_host.count;
+    FVM_Result result = new_vector(context, VectorStage3DType, count, true, list);
     if (result != FVM_OK)
     {
         return result;
     }
     FVM_ObjectRootScope retained(context, list.object);
     VectorValue *vector = vector_value(context, list);
-    result = plane_handle(stage, vector->elements[0]);
+    for (unsigned int index = 0; index < count && result == FVM_OK; ++index)
+    {
+        result = plane_handle(stage, index, vector->elements[index]);
+    }
     if (result == FVM_OK)
     {
         out = list;
@@ -180,7 +185,10 @@ FVM_Result read_stage3ds(FVM_Object &stage, FVM_Object *caller, FVM_Value &out)
 bool stage3d_live(FVM_Object &plane)
 {
     FVM_Object *stage = load_object(&plane, PlaneStage);
-    return stage && stage_document(*stage) && load_object(stage, Stage3DPlaneSlot) == &plane;
+    const FVM_Value index = load_slot(&plane, PlaneIndex);
+    return stage && stage_document(*stage) && index.type == FVM_VALUE_NUMBER &&
+        index.number >= 0 && index.number < plane.owner->stage3d_host.count &&
+        load_object(stage, Stage3DPlaneSlot + static_cast<unsigned int>(index.number)) == &plane;
 }
 
 
@@ -261,26 +269,50 @@ FVM_Result stage3d_request(FVM_Object &plane)
 }
 
 
+/* EN: Borrow one live queued plane, without touching its pending count.
+ * RU: Заимствовать живой ожидающий слой, не изменяя число запросов. */
+static FVM_Object *pending_plane(FVM_Object &stage, unsigned int index)
+{
+    FVM_Object *plane = load_object(&stage, Stage3DPlaneSlot + index);
+    return plane && stage3d_live(*plane) && load_slot(plane, PlanePending).number > 0 ? plane : 0;
+}
+
+
 /* [GC:] EN/RU: See stage3d_objects.hpp. / См. stage3d_objects.hpp. */
 FVM_Result stage3d_render_event(FVM_Object &stage)
 {
-    FVM_Object *plane = load_object(&stage, Stage3DPlaneSlot);
-    if (!plane || !stage3d_live(*plane) || load_slot(plane, PlanePending).number == 0)
+    FVM_Stage3DHostState &host = stage.owner->stage3d_host;
+    unsigned int index = host.next;
+    FVM_Object *plane = 0;
+    for (unsigned int offset = 0; offset < host.count; ++offset)
+    {
+        index = (host.next + offset) % host.count;
+        plane = pending_plane(stage, index);
+        if (plane)
+        {
+            break;
+        }
+    }
+    if (!plane)
     {
         return FVM_OK;
     }
     FVM_ObjectRootScope retained(stage.owner, plane);
-    /* EN: Consume exactly one request before callbacks and schedule the next
-     * boundary when more remain. RU: Поглотить ровно один запрос до callback
-     * и запланировать следующую границу при наличии остальных. */
+    /* EN: Consume one request before callbacks and rotate to the next slot.
+     * RU: Поглотить один запрос до callback, затем перейти к следующему слою. */
     const double remaining = load_slot(plane, PlanePending).number - 1;
     plane->indexed[PlanePending] = number(remaining);
-    if (remaining > 0)
+    host.next = (index + 1U) % host.count;
+    for (unsigned int slot = 0; slot < host.count; ++slot)
     {
-        const FVM_Result update = fvm_stage_request_update(stage.owner);
-        if (update != FVM_OK)
+        if (pending_plane(stage, slot))
         {
-            return update;
+            const FVM_Result update = fvm_stage_request_update(stage.owner);
+            if (update != FVM_OK)
+            {
+                return update;
+            }
+            break;
         }
     }
     FVM_Result result = load_object(plane, PlaneContext) ? FVM_OK : create_context(*plane);
@@ -294,22 +326,33 @@ FVM_Result stage3d_render_event(FVM_Object &stage)
 }
 
 
-/* EN/RU: See stage3d_objects.hpp. / См. stage3d_objects.hpp. */
-void retire_stage3d(FVM_Context *context)
+/* [GC:] EN/RU: See stage3d_objects.hpp. / См. stage3d_objects.hpp. */
+void retire_stage3d_from(FVM_Context *context, unsigned int first)
 {
     FVM_Object *stage = 0;
     if (main_stage(context, false, stage) == FVM_OK && stage)
     {
-        if (FVM_Object *plane = load_object(stage, Stage3DPlaneSlot))
+        for (unsigned int index = first; index < context->stage3d_host.count; ++index)
         {
-            plane->indexed[PlanePending] = number(0);
-            if (FVM_Object *handle = load_object(plane, PlaneContext))
+            if (FVM_Object *plane = load_object(stage, Stage3DPlaneSlot + index))
             {
-                context3d_dispose(*handle);
+                plane->indexed[PlanePending] = number(0);
+                if (FVM_Object *handle = load_object(plane, PlaneContext))
+                {
+                    context3d_dispose(*handle);
+                }
+                stage->indexed.erase(Stage3DPlaneSlot + index);
             }
-            stage->indexed.erase(Stage3DPlaneSlot);
         }
     }
+}
+
+
+/* EN/RU: See stage3d_objects.hpp. / См. stage3d_objects.hpp. */
+void retire_stage3d(FVM_Context *context)
+{
+    retire_stage3d_from(context, 0);
+    context->stage3d_host.next = 0;
 }
 
 
@@ -317,25 +360,25 @@ void retire_stage3d(FVM_Context *context)
 FVM_GraphicsDevice *stage3d_device(FVM_Context *context, unsigned int index)
 {
     FVM_Object *stage = 0;
-    if (index || main_stage(context, false, stage) != FVM_OK || !stage)
+    if (index >= context->stage3d_host.count || main_stage(context, false, stage) != FVM_OK || !stage)
     {
         return 0;
     }
-    FVM_Object *plane = load_object(stage, Stage3DPlaneSlot);
+    FVM_Object *plane = load_object(stage, Stage3DPlaneSlot + index);
     FVM_Object *handle = plane ? load_object(plane, PlaneContext) : 0;
     return handle ? context3d_live(*handle) : 0;
 }
 
 
 /* EN/RU: Contract/Договор — stage3d_objects.hpp. */
-bool stage3d_placement(FVM_Context *context, double &x, double &y, bool &visible)
+bool stage3d_placement(FVM_Context *context, unsigned int index, double &x, double &y, bool &visible)
 {
     FVM_Object *stage = 0;
-    if (main_stage(context, false, stage) != FVM_OK || !stage)
+    if (index >= context->stage3d_host.count || main_stage(context, false, stage) != FVM_OK || !stage)
     {
         return false;
     }
-    FVM_Object *plane = load_object(stage, Stage3DPlaneSlot);
+    FVM_Object *plane = load_object(stage, Stage3DPlaneSlot + index);
     if (!plane || !stage3d_live(*plane))
     {
         return false;

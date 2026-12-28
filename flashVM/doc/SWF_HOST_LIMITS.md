@@ -346,6 +346,8 @@ Use a stable ID, series/commit or run, date, exact attempted operation, observed
 
 | L244 / R18, 0.2714 | Compose one CPU front, nearest, StageVideo → Stage3D → 2D; skip hidden/unconfigured and nonfinite placement. No GPU, multiple Stage3D, physical devices or Adobe color oracle claimed. Local executor offline. | v0.2713 CI 52210196139: both architectures 31/31, JIT 67 native/0 fallback. Composition requires exact-pixel SWF/StageVideo and desktop build in CI. First CI 52212114259 stopped on two unlinked Markdown references before compilation; links corrected. [Contract](FVM_STAGE3D_COMPOSITE.md). |
 
+| L245 / R18, 0.2715 | Local environment 6ab832099acc819188e713d6f99726ee unavailable: failed to query executor configuration capabilities. No local sanitizers or physical hardware test. Index order is the FlashVM contract; Adobe order unverified. | Prior CI 52213563001: 33/33 and AGG 1/1 on each CPU plus SDL2 player build; source-only index passed. New scenario: two independent contexts, queued/cancelled requests, shrink/grow, GC and alpha. Check current exact tree in CI; physical GPU and Adobe once access is restored. [Policy](FVM_STAGE3D_CONFIGURE.md). |
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

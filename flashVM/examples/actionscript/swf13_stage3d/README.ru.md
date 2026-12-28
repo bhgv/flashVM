@@ -53,8 +53,7 @@ ctest -V -R '^flashvm_tests_avm2_stage3d$'
 При встраивании вызывать [fvm_stage_prepare_render](../../../doc/FVM_STAGE_PREPARE_RENDER.ru.md)
 вне исполнения гостя, затем [info](../../../doc/FVM_STAGE3D_INFO.ru.md) и
 [readback](../../../doc/FVM_STAGE3D_READBACK.ru.md). Это не пример аппаратного
-ускорения: MSAA, аппаратное выполнение и композиция относятся
-к следующим этапам роадмапа.
+ускорения: MSAA и аппаратное выполнение относятся к следующим этапам роадмапа. [Композиция слоёв](../../../doc/FVM_STAGE3D_COMPOSITE.ru.md) доступна для CPU.
 
 ## Program3D
 

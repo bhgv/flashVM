@@ -194,6 +194,134 @@ bool run(FVM_Runtime *runtime, const Bytes &film, FVM_AVM2ApiProfile profile,
     fvm_context_destroy(context);
     return ok;
 }
+
+/* EN: Compare each active front with a uniform straight-alpha color.
+ * RU: Сверить каждый активный front с однородным цветом straight-alpha. */
+bool plane_color(FVM_Context *context, unsigned int index, unsigned char red,
+    unsigned char green, unsigned char blue, unsigned char alpha)
+{
+    const unsigned char expected[] = {red, green, blue, alpha};
+    unsigned char data[16];
+    FVM_GraphicsDeviceInfo info;
+    info.struct_size = sizeof(info);
+    if (fvm_stage3d_info(context, index, &info) != FVM_OK || info.width != 2 ||
+        info.height != 2 || info.present_id != 1 ||
+        fvm_stage3d_readback(context, index, data, sizeof(data)) != FVM_OK)
+    {
+        return false;
+    }
+    for (unsigned int pixel = 0; pixel < 4; ++pixel)
+    {
+        if (std::memcmp(data + pixel * 4U, expected, 4))
+        {
+            return false;
+        }
+    }
+    return true;
+}
+
+
+/* EN: Verify exact overlapping pixels on a padded two-row raster.
+ * RU: Сверить точные пиксели пересечения на растре с padding. */
+bool planes_pixels(FVM_Context *context, const unsigned char (&row)[12])
+{
+    unsigned char actual[32];
+    unsigned char expected[32];
+    const unsigned char background[] = {0,0,0,255};
+    const FVM_Affine view = {1,0,0,1,0,0};
+    FVM_RasterSurface target = {actual, 3, 2, 16};
+    std::memset(actual, 97, sizeof(actual));
+    std::memset(expected, 97, sizeof(expected));
+    for (unsigned int y = 0; y < 2; ++y)
+    {
+        std::memcpy(expected + y * 16U, row, sizeof(row));
+        for (unsigned int x = 0; x < 3; ++x)
+        {
+            std::memcpy(actual + y * 16U + x * 4U, background, 4);
+        }
+    }
+    return fvm_stage3d_composite(context, &target, &view) == FVM_OK &&
+        std::memcmp(actual, expected, sizeof(actual)) == 0;
+}
+
+
+/* [GC:] EN: Execute independent AS3 planes, fair requests, host alpha policy,
+ * retirement and recreation across GC in interpreter and real native JIT.
+ * RU: Независимые AS3-слои, справедливая очередь, режим альфы, удаление и
+ * пересоздание после GC в интерпретаторе и настоящем JIT. */
+bool run_planes(FVM_Runtime *runtime, const Bytes &film, FVM_ExecutionMode mode)
+{
+    FVM_Context *context = 0;
+    Trace output;
+    unsigned int count = 99;
+    int alpha = -1;
+    FVM_GraphicsDeviceInfo info;
+    info.struct_size = sizeof(info);
+    const unsigned char blue[] = {0,0,255,255, 0,0,255,255, 0,0,0,255};
+    const unsigned char opaque[] = {0,0,255,255, 255,0,0,255, 255,0,0,255};
+    const unsigned char over[] = {0,0,255,255, 128,0,127,255, 128,0,0,255};
+    const unsigned char green[] = {0,0,255,255, 0,255,0,255, 0,255,0,255};
+    const unsigned char black[] = {0,0,0,255, 0,0,0,255, 0,0,0,255};
+    bool ok = fvm_context_create(runtime, &context) == FVM_OK &&
+        fvm_execution_set_mode(context, mode, 0) == FVM_OK &&
+        fvm_gc_string_mode(context, FVM_GC_STRINGS_TRACED) == FVM_OK &&
+        fvm_stage3d_get_config(context, &count, &alpha) == FVM_OK &&
+        count == FVM_STAGE3D_DEFAULT_PLANES && alpha == 0 &&
+        fvm_stage3d_configure(context, FVM_STAGE3D_MAX_PLANES + 1U, 0) == FVM_INVALID_ARGUMENT &&
+        fvm_stage3d_configure(context, 2, 2) == FVM_INVALID_ARGUMENT &&
+        fvm_stage3d_configure(context, FVM_STAGE3D_MAX_PLANES, 0) == FVM_OK &&
+        fvm_stage3d_get_config(context, &count, &alpha) == FVM_OK &&
+        count == FVM_STAGE3D_MAX_PLANES && alpha == 0 &&
+        fvm_stage3d_configure(context, 2, 0) == FVM_OK &&
+        first_frame(film, output, context) == FVM_OK &&
+        output.lines.size() == 1 && output.lines[0] == "planes pending 2 true" &&
+        fvm_stage3d_info(context, 1, &info) == FVM_NOT_FOUND &&
+        fvm_gc_collect(context, 0) == FVM_OK &&
+        fvm_stage_prepare_render(context) == FVM_OK &&
+        output.lines.size() == 2 && output.lines[1] == "plane zero" &&
+        plane_color(context, 0, 0, 0, 255, 255) && planes_pixels(context, blue) &&
+        fvm_stage3d_info(context, 1, &info) == FVM_NOT_FOUND &&
+        fvm_gc_collect(context, 0) == FVM_OK &&
+        fvm_stage_prepare_render(context) == FVM_OK &&
+        output.lines.size() == 3 && output.lines[2] == "plane one 1" &&
+        plane_color(context, 0, 0, 0, 255, 255) &&
+        plane_color(context, 1, 255, 0, 0, 128) && planes_pixels(context, opaque) &&
+        fvm_avm2::stage3d_device(context, 0) != fvm_avm2::stage3d_device(context, 1) &&
+        fvm_stage3d_configure(context, 2, 1) == FVM_OK && planes_pixels(context, over) &&
+        plane_color(context, 1, 255, 0, 0, 128) &&
+        fvm_stage3d_configure(context, 1, 1) == FVM_OK && planes_pixels(context, blue) &&
+        fvm_stage3d_info(context, 1, &info) == FVM_INVALID_ARGUMENT &&
+        fvm_stage3d_configure(context, 2, 1) == FVM_OK &&
+        fvm_stage3d_info(context, 1, &info) == FVM_NOT_FOUND &&
+        fvm_gc_collect(context, 0) == FVM_OK &&
+        fvm_stage_prepare_render(context) == FVM_OK &&
+        output.lines.size() == 4 && output.lines[3] == "planes retired 2" &&
+        planes_pixels(context, blue) &&
+        fvm_gc_collect(context, 0) == FVM_OK &&
+        fvm_stage_prepare_render(context) == FVM_OK &&
+        output.lines.size() == 5 && output.lines[4] == "plane one 2" &&
+        plane_color(context, 1, 0, 255, 0, 255) && planes_pixels(context, green) &&
+        fvm_stage3d_configure(context, 0, 0) == FVM_OK && planes_pixels(context, black) &&
+        fvm_stage3d_get_config(context, &count, &alpha) == FVM_OK && count == 0 && alpha == 0 &&
+        fvm_gc_collect(context, 0) == FVM_OK;
+    FVM_ExecutionStats stats;
+    stats.struct_size = sizeof(stats);
+    ok = ok && fvm_execution_get_stats(context, &stats) == FVM_OK &&
+        (mode == FVM_EXECUTION_JIT ? stats.native_entries && !stats.fallbacks :
+            stats.interpreter_entries && !stats.native_entries);
+    std::printf("Stage3D multi-plane engine %d: %s native=%lu fallback=%lu\n",
+        mode, ok ? "PASS" : "FAIL", static_cast<unsigned long>(ok ? stats.native_entries : 0),
+        static_cast<unsigned long>(ok ? stats.fallbacks : 0));
+    if (!ok)
+    {
+        for (size_t line = 0; line < output.lines.size(); ++line)
+        {
+            std::fprintf(stderr, "%s\n", output.lines[line].c_str());
+        }
+    }
+    fvm_context_destroy(context);
+    return ok;
+}
 }
 
 
@@ -253,6 +381,12 @@ int main(int argc, char **argv)
                 ok = run(runtime, film, profiles[i], FVM_EXECUTION_JIT, allowed, expected) && ok;
             }
         }
+    }
+    film[3] = 13;
+    ok = run_planes(runtime, film, FVM_EXECUTION_INTERPRETER) && ok;
+    if (fvm_jit_available())
+    {
+        ok = run_planes(runtime, film, FVM_EXECUTION_JIT) && ok;
     }
     fvm_runtime_destroy(runtime);
     return ok ? EXIT_SUCCESS : EXIT_FAILURE;

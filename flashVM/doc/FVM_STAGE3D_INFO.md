@@ -16,7 +16,7 @@ Library: flashvm.
 ## Parameters and lifetime
 
 - context: borrowed live VM context, only from the owner thread outside script execution, render callbacks, import and GC.
-- index: zero for the current single-plane implementation; all other values are invalid.
+- index: zero through the current plane count minus one; see [configuration](FVM_STAGE3D_CONFIGURE.md). With zero planes every index is invalid.
 - out: writable structure initialized with struct_size equal to sizeof(*out). On success, receives width/height in pixels (zero until configured), logical used bytes, buffer count, loss flag, and present serial. No ownership transfer.
 
 The call creates neither a Stage nor a context and never dispatches ActionScript. Device state may change at the next owner call; do not cache it as an authorization or device identity.

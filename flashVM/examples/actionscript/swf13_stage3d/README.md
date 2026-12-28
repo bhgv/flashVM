@@ -53,7 +53,7 @@ movie and C host snapshots.
 For real embedding, call [fvm_stage_prepare_render](../../../doc/FVM_STAGE_PREPARE_RENDER.md)
 outside guest execution, then [info](../../../doc/FVM_STAGE3D_INFO.md) and
 [readback](../../../doc/FVM_STAGE3D_READBACK.md). Do not use the example as a
-claim of GPU acceleration: MSAA, GPU execution and Stage composition still require later stages;
+claim of GPU acceleration: MSAA and GPU execution still require later stages; [CPU layer composition](../../../doc/FVM_STAGE3D_COMPOSITE.md) is available;
 software [AGAL triangles and depth](../swf13_stage3d_draw/README.md) are separate.
 
 ## Program3D

@@ -12,7 +12,7 @@
 
 namespace fvm_avm2
 {
-const unsigned long Stage3DPlaneSlot = 7; /* EN: After StageVideo slots 3..6. RU: После StageVideo 3..6. */
+const unsigned long Stage3DPlaneSlot = 7; /* EN: First of four Stage slots 7..10. RU: Первый из четырёх слотов Stage. */
 const unsigned long PlaneStage = LibraryFirst; /* EN: Reciprocal Stage edge. RU: Обратная связь Stage. */
 const unsigned long PlaneContext = LibrarySecond; /* EN: Published context. RU: Опубликованный контекст. */
 const unsigned long PlanePending = LibraryThird; /* EN: Count of pending requests. RU: Число ожидающих запросов. */
@@ -20,6 +20,7 @@ const unsigned int PlanePendingLimit = 1024; /* EN: Bounded backlog. RU: Огр�
 const unsigned long PlaneX = LibraryFourth; /* EN: Horizontal position. RU: Положение по x. */
 const unsigned long PlaneY = LibraryFifth; /* EN: Vertical position. RU: Положение по y. */
 const unsigned long PlaneVisible = LibrarySixth; /* EN: Visibility flag. RU: Видимость. */
+const unsigned long PlaneIndex = PlaneVisible + 1U; /* EN: Stable plane index. RU: Постоянный номер слоя. */
 const unsigned long ContextProgram = LibrarySecond; /* [GC:] EN: Strong selected program edge. RU: Сильная связь с программой. */
 const unsigned long ContextVertexFirst = LibraryThird; /* [GC:] EN: Eight strong vertex edges. RU: Восемь сильных связей вершин. */
 const unsigned long ContextTextureFirst = ContextVertexFirst + FVM_GRAPHICS_AGAL_ATTRIBUTES; /* [GC:] EN: Eight strong fs edges. RU: Восемь сильных связей fs. */

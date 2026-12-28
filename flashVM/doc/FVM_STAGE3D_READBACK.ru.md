@@ -16,7 +16,7 @@ FVM_Result fvm_stage3d_readback(FVM_Context *context, unsigned int index, void *
 ## Параметры и время жизни
 
 - context: заимствованный живой контекст VM; ограничения владельца и жизненного цикла как у [fvm_stage3d_info](FVM_STAGE3D_INFO.ru.md).
-- index: ноль (текущая единственная плоскость).
+- index: от нуля до числа настроенных плоскостей минус один; см. [настройку](FVM_STAGE3D_CONFIGURE.ru.md).
 - pixels: ненулевая записываемая память вызывающего.
 - capacity: байты, не менее width*height*4, вычисленных по текущей info. Записывает ровно это изображение плотным RGBA8 сверху вниз с прямой альфой.
 

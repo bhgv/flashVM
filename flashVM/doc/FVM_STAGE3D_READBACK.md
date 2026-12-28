@@ -16,7 +16,7 @@ Library: flashvm.
 ## Parameters and lifetime
 
 - context: borrowed live VM context; same owner and lifecycle restrictions as [fvm_stage3d_info](FVM_STAGE3D_INFO.md).
-- index: zero (current single plane).
+- index: zero through configured plane count minus one; see [configuration](FVM_STAGE3D_CONFIGURE.md).
 - pixels: non-null writable memory owned by the caller.
 - capacity: bytes, at least width*height*4, calculated from the current info. Writes exactly this image as tightly packed top-first RGBA8 with straight alpha.
 
