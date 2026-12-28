@@ -129,13 +129,13 @@ FVM_API FVM_Result fvm_graphics_device_configure(FVM_GraphicsDevice *device,
     unsigned int width, unsigned int height);
 
 
-/* EN: Clear only the back surface with straight RGBA8 color.
- * RU: Очистить только back-поверхность цветом RGBA8 с прямой альфой. */
+/* EN: Clear active target (back or selected texture) with straight RGBA8.
+ * RU: Очистить активную цель (back или текстуру) цветом RGBA8. */
 FVM_API FVM_Result fvm_graphics_device_clear(FVM_GraphicsDevice *device, FVM_RasterColor color);
 
 
-/* EN: Present back to front; advance present_id only on success.
- * RU: Показать back во front; увеличивать present_id только при успехе. */
+/* EN: Present back to front; advance present_id and drop target only on success.
+ * RU: Показать back во front; увеличить present_id и снять цель только при успехе. */
 FVM_API FVM_Result fvm_graphics_device_present(FVM_GraphicsDevice *device);
 
 
@@ -386,11 +386,11 @@ FVM_API FVM_Result fvm_graphics_device_set_blend_factors(FVM_GraphicsDevice *dev
     FVM_GraphicsBlendFactor source, FVM_GraphicsBlendFactor destination);
 
 
-/* EN: Set a finite half-open scissor rectangle in backbuffer coordinates.
+/* EN: Set a finite half-open scissor rectangle in active target coordinates.
  * Round left/top down and right/bottom up, clip to the surface; empty or
  * disjoint rectangles become all-zero enabled scissor. enabled=0 resets it
  * and ignores x,y,width,height. Provider rejection preserves old state.
- * RU: Задать конечный полуоткрытый scissor в координатах backbuffer.
+ * RU: Задать конечный полуоткрытый scissor в координатах активной цели.
  * Округление начала вниз, конца вверх, пересечение с поверхностью;
  * пустые/непересекающиеся — включённый нулевой scissor. enabled=0 снимает
  * отсечение, координаты игнорируются. Отказ провайдера сохраняет прежнее. */

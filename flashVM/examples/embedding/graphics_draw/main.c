@@ -2,6 +2,7 @@
  * EN: Draw an indexed triangle, then sample a texture through AGAL tex.
  * RU: Нарисовать индексный треугольник, затем текстуру через AGAL tex.
  */
+#include "flashvm/graphics_target.h" /* Scoped target / Область цели. */
 #include "flashvm/graphics_render_texture_depth.h" /* Explicit D24S8 / Явная D24S8. */
 #include "flashvm/graphics_draw.h" /* Indexed draw and device / Рисование и устройство. */
 #include <stdio.h>                 /* Print pixels / Печать пикселей. */
@@ -149,6 +150,21 @@ int main(void)
         {
             printf("RTT D24S8: %u %u %u %u\n", (unsigned int)depth[0],
                 (unsigned int)depth[1], (unsigned int)depth[2], (unsigned int)depth[3]);
+        }
+    }
+    if (ok) /* A persistent native target reuses the same draw / Постоянная цель. */
+    {
+        unsigned char depth[16];
+        ok = fvm_graphics_device_set_render_texture(device, target, 0, 1) == FVM_OK &&
+            fvm_graphics_device_clear_reference(device, FVM_GRAPHICS_REFERENCE_CLEAR_ALL, clear, 1, 0) == FVM_OK &&
+            fvm_graphics_device_set_depth_state(device, 1, 1, FVM_GRAPHICS_COMPARE_LESS) == FVM_OK &&
+            fvm_graphics_device_draw_triangles(device, ib, 0, 1) == FVM_OK &&
+            fvm_graphics_device_read_reference_depth(device, depth, sizeof(depth)) == FVM_OK &&
+            depth[2] == 128 && fvm_graphics_device_set_render_back(device) == FVM_OK &&
+            !fvm_graphics_device_has_reference_depth(device);
+        if (ok)
+        {
+            puts("RTT scoped attachment: PASS");
         }
     }
     if (!ok) /* Unified failure / Общий отказ. */

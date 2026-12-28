@@ -40,6 +40,8 @@ AGAL discard сохраняет все поверхности. Запись цв
 (NONE, направление обхода, края) и реальный GPU требуют проверки.
 Нет MSAA и stencil для render-to-texture. [Нативный тест](../tests/graphics_depth.c).
 
+При выбранной [нативной области текстуры](GRAPHICS_RENDER_TARGET.ru.md) операции clear/draw, pipeline и depth/stencil обращаются к этой цели. Readback читает front, успешные present и configure завершают область.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

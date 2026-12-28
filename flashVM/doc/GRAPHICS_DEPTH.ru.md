@@ -32,6 +32,8 @@ Scratch добавляет максимум по одной копии RGBA8 и 
 физического устройства и независимого сравнения растера Adobe.
 [Нативная регрессия depth](../tests/graphics_depth.c).
 
+Операции clear/read/has используют D24S8 [активной цели](GRAPHICS_RENDER_TARGET.ru.md), а не только back.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

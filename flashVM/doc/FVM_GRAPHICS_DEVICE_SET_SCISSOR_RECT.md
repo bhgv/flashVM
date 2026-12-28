@@ -18,6 +18,8 @@ reject with [FVM_INVALID_ARGUMENT](../include/flashvm/flashvm.h#L47). Providers 
 scissor if unsupported; the previous whole state is preserved.
 The original pipeline table size and callback contract stay unchanged.
 
+With a selected [native texture scope](GRAPHICS_RENDER_TARGET.md), clear/draw, pipeline and depth/stencil address that target. Readback reads front; successful present and configure end the scope.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 
@@ -28,7 +30,7 @@ Source line links describe the current checkout, including in historical notes.
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
 | `fvm_graphics_device_set_scissor_rect` | function | [include/flashvm/graphics_device.h:397](../include/flashvm/graphics_device.h#L397) |
-| `FVM_GraphicsDevice` | struct | [src/capi/graphics_device_internal.h:39](../src/capi/graphics_device_internal.h#L39) |
+| `FVM_GraphicsDevice` | struct | [src/capi/graphics_device_internal.h:53](../src/capi/graphics_device_internal.h#L53) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |
 <!-- source-links:end -->

@@ -43,6 +43,8 @@ Depth и [stencil](GRAPHICS_STENCIL.ru.md) требуют необязатель
 
 Перед непустым рисованием проверяются слоты текстур; [tex](GRAPHICS_AGAL_TEXTURE.ru.md) добавляет верхнюю оценку чтений в бюджет и предел на пакет.
 
+Для [нативной области цели](GRAPHICS_RENDER_TARGET.ru.md) draw направляет пакет в выбранную грань и использует её размеры, pipeline и D24S8.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

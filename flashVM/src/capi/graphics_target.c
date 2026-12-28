@@ -1,0 +1,186 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Scoped reference texture target with transactional color and depth.
+ * RU: Область эталонной текстуры с транзакционными цветом и глубиной.
+ */
+#include "flashvm/graphics_target.h"
+#include "graphics_target_private.h"
+#include "graphics_depth_private.h"
+#include "graphics_stencil_private.h"
+#include <stdlib.h>
+#include <string.h>
+
+
+/* EN/RU: Contract/Договор — graphics_target_private.h. */
+void fvm_graphics_target_size(const FVM_GraphicsDevice *device, unsigned int *width,
+    unsigned int *height)
+{
+    *width = device->target.texture.token ? device->target.span.width : device->info.width;
+    *height = device->target.texture.token ? device->target.span.height : device->info.height;
+}
+
+
+/* EN/RU: Contract/Договор — graphics_target_private.h. */
+unsigned char *fvm_graphics_target_depth(const FVM_GraphicsDevice *device, size_t *bytes)
+{
+    *bytes = device->target.texture.token ? device->target.depth_bytes : (size_t)device->depth_bytes;
+    return device->target.texture.token ? device->target.depth : device->reference_depth;
+}
+
+
+/* EN/RU: Contract/Договор — graphics_target_private.h. */
+FVM_GraphicsStencilState *fvm_graphics_target_stencil(FVM_GraphicsDevice *device)
+{
+    return device->target.texture.token ? &device->target.stencil : &device->stencil_state;
+}
+
+
+/* EN/RU: Contract/Договор — graphics_target_private.h. */
+void fvm_graphics_target_drop(FVM_GraphicsDevice *device)
+{
+    free(device->target.depth);
+    device->info.used_bytes -= (unsigned long)device->target.depth_bytes;
+    memset(&device->target, 0, sizeof(device->target));
+}
+
+
+/* EN/RU: Contract/Договор — graphics_target.h. */
+FVM_API FVM_Result fvm_graphics_device_render_size(const FVM_GraphicsDevice *device,
+    unsigned int *width, unsigned int *height)
+{
+    FVM_Result result;
+    if (!width || !height || width == height)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    result = fvm_graphics_device_ready_surface(device);
+    if (result == FVM_OK)
+    {
+        fvm_graphics_target_size(device, width, height);
+    }
+    return result;
+}
+
+
+/* EN/RU: Contract/Договор — graphics_target.h. */
+FVM_API FVM_Result fvm_graphics_device_set_render_back(FVM_GraphicsDevice *device)
+{
+    FVM_Result result = fvm_graphics_device_ready_surface(device);
+    if (result == FVM_OK)
+    {
+        fvm_graphics_target_drop(device);
+    }
+    return result;
+}
+
+
+/* EN/RU: Contract/Договор — graphics_target.h. */
+FVM_API FVM_Result fvm_graphics_device_set_render_texture(FVM_GraphicsDevice *device,
+    FVM_GraphicsHandle texture, unsigned int face, int with_depth)
+{
+    FvmTextureTarget next;
+    FVM_GraphicsPipelineState previous;
+    FVM_Result result = fvm_graphics_device_ready_surface(device);
+    size_t p;
+    unsigned long retained;
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    if (with_depth != 0 && with_depth != 1)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    if (!device->draw.read_back || !device->draw.replace_back ||
+        !device->geometry.buffer_read || !device->pipeline.configure_state)
+    {
+        return FVM_UNSUPPORTED;
+    }
+    memset(&next, 0, sizeof(next));
+    next.span.struct_size = sizeof(next.span);
+    result = fvm_graphics_texture_level(device, texture, face, 0, &next.span);
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    next.texture = texture;
+    next.face = face;
+    next.depth_bytes = with_depth ? next.span.bytes : 0U;
+    retained = device->info.used_bytes - (unsigned long)device->target.depth_bytes;
+    if (next.depth_bytes > device->config.byte_limit - retained)
+    {
+        return FVM_OUT_OF_MEMORY;
+    }
+    previous.struct_size = sizeof(previous);
+    result = fvm_graphics_device_get_pipeline(device, &previous);
+    if (result != FVM_OK && result != FVM_NOT_FOUND)
+    {
+        return result;
+    }
+    if (result == FVM_OK)
+    {
+        next.pipeline = previous;
+        next.pipeline.viewport.x = 0;
+        next.pipeline.viewport.y = 0;
+        next.pipeline.viewport.width = next.span.width;
+        next.pipeline.viewport.height = next.span.height;
+        next.pipeline.scissor_enabled = 0;
+        next.pipeline.scissor = next.pipeline.viewport;
+    }
+    else
+    {
+        result = fvm_graphics_pipeline_init(&next.pipeline, next.span.width, next.span.height);
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+    }
+    if (next.depth_bytes)
+    {
+        next.depth = (unsigned char *)malloc(next.depth_bytes);
+        if (!next.depth)
+        {
+            return FVM_OUT_OF_MEMORY;
+        }
+        next.stencil = *fvm_graphics_target_stencil(device);
+        for (p = 0; p < next.depth_bytes; p += FVM_DRAW_DEPTH_STRIDE)
+        {
+            fvm_draw_depth_write(next.depth + p, FVM_DRAW_DEPTH_MAX);
+            next.depth[p + FVM_DRAW_STENCIL_OFFSET] = 0;
+        }
+    }
+    else
+    {
+        next.pipeline.depth_test = 0;
+        next.pipeline.depth_write = 0;
+        fvm_draw_stencil_reset(&next.stencil);
+    }
+    fvm_graphics_target_drop(device);
+    device->target = next;
+    device->info.used_bytes += (unsigned long)next.depth_bytes;
+    return FVM_OK;
+}
+
+
+/* EN/RU: Contract/Договор — graphics_target_private.h. */
+FVM_Result fvm_graphics_target_clear(FVM_GraphicsDevice *device, FVM_RasterColor color)
+{
+    const size_t bytes = device->target.span.bytes;
+    unsigned char *pixels = (unsigned char *)malloc(bytes);
+    size_t i;
+    FVM_Result result;
+    if (!pixels)
+    {
+        return FVM_OUT_OF_MEMORY;
+    }
+    for (i = 0; i < bytes; i += 4U)
+    {
+        pixels[i] = color.r;
+        pixels[i + 1U] = color.g;
+        pixels[i + 2U] = color.b;
+        pixels[i + 3U] = color.a;
+    }
+    result = fvm_graphics_texture_upload(device, device->target.texture,
+        device->target.face, 0, pixels, bytes);
+    free(pixels);
+    return result;
+}

@@ -33,6 +33,8 @@ The metered draw charges both. No GPU depth/stencil, MSAA, render targets,
 physical device or independent Adobe raster comparison yet.
 [Native depth regression](../tests/graphics_depth.c).
 
+The clear/read/has operations address D24S8 of the [active target](GRAPHICS_RENDER_TARGET.md), not just back.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

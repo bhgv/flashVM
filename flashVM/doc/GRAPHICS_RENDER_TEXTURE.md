@@ -18,6 +18,8 @@ Not included: persistent AS3 setRenderToTexture/setRenderToBackBuffer, MSAA, res
 
 The [explicit D24S8 variant](FVM_GRAPHICS_DEVICE_DRAW_TRIANGLES_TO_TEXTURE_DEPTH.md) admits depth and stencil with caller-owned initialized storage at the selected mip size. Color and depth are one transaction; the caller can reuse depth across draws. A persistent Context3D attachment is still not implemented.
 
+The [native scoped target](GRAPHICS_RENDER_TARGET.md) now delegates to these one-shot C APIs; its ActionScript binding remains open.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

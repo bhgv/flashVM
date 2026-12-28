@@ -338,6 +338,8 @@ Use a stable ID, series/commit or run, date, exact attempted operation, observed
 
 | L240 / R16, 0.2709 | Exact-tree CI 52203178822 reached the real ASC-built SWF13 but the runner rejected the six-line texture/GC oracle because the preflight still expected four lines. This is a fixture failure before VM execution; not a JIT result. | Corrected the expected count and added an explicit diagnostic for preflight failure. Rerun both architectures, both engines, all profiles. |
 
+| L241 / R16, 0.2710 | Native scope, not full Context3D semantics: mip zero only; temporary D24S8 and isolated back state. AS3/SWF/JIT, MSAA, GPU and Adobe not yet verified. | [Contract](GRAPHICS_RENDER_TARGET.md), C90 tests and ASan/UBSan (LSan disabled under ptrace); run end-to-end x86-64/ARM64. |
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

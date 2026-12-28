@@ -113,6 +113,8 @@ command queue yet. R12 remains open.
 
 [AS3 color pipeline edits](AVM2_CONTEXT3D_PIPELINE.md). · [fvm_graphics_device_set_blend_factors](FVM_GRAPHICS_DEVICE_SET_BLEND_FACTORS.md).
 
+With a selected [native texture scope](GRAPHICS_RENDER_TARGET.md), clear/draw, pipeline and depth/stencil address that target. Readback reads front; successful present and configure end the scope.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

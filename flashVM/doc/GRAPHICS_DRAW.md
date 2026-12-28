@@ -42,6 +42,8 @@ for exact coverage, perspective, clipping and rollback checks.
 
 Texture bindings are checked before any nonempty draw; [tex](GRAPHICS_AGAL_TEXTURE.md) adds a conservative read cost to the work budget and a per-draw limit.
 
+With a [native scoped target](GRAPHICS_RENDER_TARGET.md), draw addresses the selected face using its own extent, pipeline and D24S8.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 
