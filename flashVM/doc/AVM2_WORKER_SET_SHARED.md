@@ -8,7 +8,7 @@ Available to AS3 FP11.4/SWF17 in a supported context.
 setSharedProperty(key:String, value:*):void
 ```
 
-Copies key and primitive value into the target identity. Supports undefined, null, Boolean, Number and counted strings, including embedded NUL. No guest objects or metadata; invalid key/value gives ArgumentError 2004. Each string/key is limited to 65536 bytes, up to 64 keys per worker; a replacement does not consume another key. Budget/memory failure reports OUT_OF_MEMORY, unchanged prior entry. No return value.
+Copies the key and detached value into the target identity. Supports undefined, null, Boolean, Number, counted strings including embedded NUL, [callback-free AMF3 objects and direct MessageChannel tokens](AVM2_MESSAGE_CHANNEL.md). Unsupported native objects/metadata are rejected; invalid key/value gives ArgumentError 2004. Each string/key or AMF3 wire packet is limited to 65536 bytes, up to 64 keys per worker; a replacement does not consume another key. Budget/memory failure reports OUT_OF_MEMORY, unchanged prior entry. No return value.
 
 Call from an admitted script (see declarations in the overview):
 

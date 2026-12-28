@@ -49,6 +49,7 @@
 - Enhanced microphone, подтверждённые параметры и обмен владельца: [EN](AVM2_MICROPHONE_ENHANCED.md) / [RU](AVM2_MICROPHONE_ENHANCED.ru.md).
   - [fvm_avm1_microphone_enhanced_init](FVM_AVM1_MICROPHONE_ENHANCED_INIT.ru.md) · [fvm_avm1_microphone_enhanced_adapter](FVM_AVM1_MICROPHONE_ENHANCED_ADAPTER.ru.md) · [fvm_avm1_microphone_enhanced_read](FVM_AVM1_MICROPHONE_ENHANCED_READ.ru.md) · [fvm_avm1_microphone_enhanced_request](FVM_AVM1_MICROPHONE_ENHANCED_REQUEST.ru.md) · [fvm_avm1_microphone_enhanced_take](FVM_AVM1_MICROPHONE_ENHANCED_TAKE.ru.md) · [fvm_avm1_microphone_enhanced_complete](FVM_AVM1_MICROPHONE_ENHANCED_COMPLETE.ru.md) · [fvm_avm1_microphone_enhanced_report_voice](FVM_AVM1_MICROPHONE_ENHANCED_REPORT_VOICE.ru.md).
 
+- MessageChannel / Каналы сообщений: [EN](AVM2_MESSAGE_CHANNEL.md) / [RU](AVM2_MESSAGE_CHANNEL.ru.md).
 - Standard Worker / Стандартный Worker: [EN](AVM2_STANDARD_WORKERS.md) / [RU](AVM2_STANDARD_WORKERS.ru.md).
 - ByteArray compression / Сжатие ByteArray: [EN](AVM2_BYTE_ARRAY_COMPRESSION.md) / [RU](AVM2_BYTE_ARRAY_COMPRESSION.ru.md).
 - AVM2 API name profiles / Профили имён API: [EN](AVM2_API_PROFILE.md) / [RU](AVM2_API_PROFILE.ru.md).

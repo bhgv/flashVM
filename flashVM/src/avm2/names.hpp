@@ -403,7 +403,9 @@ enum GlobalNative
     NativeStandardWorker, /* Standard Worker / Стандартный Worker. */
     NativeStandardWorkerDomain, /* Worker registry / Реестр Worker. */
     NativeStandardWorkerState, /* State constants / Константы состояния. */
-    NativeVectorStandardWorker /* Typed snapshot / Типизированный снимок. */
+    NativeVectorStandardWorker, /* Typed snapshot / Типизированный снимок. */
+    NativeStandardMessageChannel, /* Standard queue / Стандартная очередь. */
+    NativeStandardMessageChannelState /* Channel states / Состояния канала. */
 };
 
 

@@ -13,6 +13,8 @@
 
 namespace fvm_avm2
 {
+const size_t StandardChannelLimit = 64U; /* Stable channel IDs / Стабильные ID каналов. */
+const size_t StandardChannelQueueLimit = 64U; /* Packets per channel / Пакетов на канал. */
 const size_t StandardWorkerLimit = 16U; /* Includes primordial and retired IDs / Включая первичный и завершённые ID. */
 const size_t StandardWorkerPropertyLimit = 64U; /* Entries per worker / Записей на worker. */
 const size_t StandardWorkerStringLimit = 65536U; /* Per key or value bytes / Байт ключа/значения. */
@@ -29,8 +31,8 @@ enum StandardWorkerPhase
 };
 
 
-/* EN: Only primitive data crosses VM heaps in this first transport.
- * RU: В первой реализации транспорта между кучами проходят только примитивы. */
+/* EN: Detached primitives, AMF3 bytes or stable channel IDs, no heap references.
+ * RU: Отделённые примитивы, AMF3 или стабильные ID каналов, без ссылок на кучу. */
 struct StandardWorkerPacket
 {
     FVM_ValueType type; /* Tag, never a guest heap pointer / Тип, без указателя гостя. */
@@ -38,7 +40,14 @@ struct StandardWorkerPacket
     int boolean;       /* Boolean payload / Логическое значение. */
     fvm_detail::string text; /* Counted owned bytes / Собственные байты с длиной. */
 
-    StandardWorkerPacket() : type(FVM_VALUE_UNDEFINED), number(0), boolean(0) {}
+    Bytes wire; /* Owned AMF3 stream / Собственный поток AMF3. */
+    size_t channel; /* Channel ID or sentinel / ID канала либо признак отсутствия. */
+
+    StandardWorkerPacket() : type(FVM_VALUE_UNDEFINED), number(0), boolean(0), channel(StandardChannelLimit) {}
+    /* EN/RU: Retained logical bytes / Удерживаемые логические байты. */
+    size_t bytes() const { return text.size() + wire.size(); }
+    /* EN/RU: Swap without allocating / Обмен без выделения. */
+    void swap(StandardWorkerPacket &other);
 };
 
 
@@ -51,6 +60,8 @@ struct StandardWorkerProperty
 };
 
 struct StandardWorkerGroup; /* Shared registry with fixed lifetime. */
+struct StandardChannelRecord; /* Native-only queue / Нативная очередь. */
+enum StandardChannelPhase { StandardChannelOpen, StandardChannelClosing, StandardChannelClosed };
 
 
 /* EN: Stable group entry, no pointers to another VM heap. Locked except immutable launch settings.
@@ -79,6 +90,8 @@ struct StandardWorkerGroup
 {
     FVM_PortSync *sync;                     /* Cross-thread guard / Межпоточный lock. */
     StandardWorkerRecord *records[StandardWorkerLimit]; /* Non-recycled stable slots / Не переиспользуются. */
+    StandardChannelRecord *channels[StandardChannelLimit]; /* Stable IDs / Стабильные ID. */
+    size_t channel_count; /* Published channels / Опубликованные каналы. */
     size_t count;                           /* Published records / Опубликованные записи. */
     size_t retained;                        /* Copied image/key/text bytes / Байты образов, ключей, строк. */
     size_t limit;                           /* Group retention bound / Лимит удержания. */
@@ -99,6 +112,8 @@ class StandardWorkers
     FVM_Object *facades[StandardWorkerLimit]; /* Pinned local Worker identities / Локальные представления. */
     StandardWorkerPhase reported[StandardWorkerLimit]; /* Last delivered snapshot / Последнее событие. */
 
+    FVM_Object *channel_facades[StandardChannelLimit]; /* Owner-local pins / Локальные корни. */
+    StandardChannelPhase channel_reported[StandardChannelLimit]; /* Event snapshots / Снимки событий. */
     StandardWorkers(StandardWorkerGroup *owner, size_t id);
 };
 
@@ -118,6 +133,7 @@ class StandardWorkerLock
 
 /* [GC:] EN: Obtain/create group binding or local facade, publishing only pinned objects.
  * RU: Получить/создать привязку группы или локальное представление, публикуя только удерживаемые объекты. */
+FVM_Result standard_worker_local_facade(FVM_Context *context, GlobalNative id, FVM_Object *&slot, FVM_Value &out);
 FVM_Result standard_worker_session(FVM_Context *context, StandardWorkers *&out);
 FVM_Result standard_worker_facade(FVM_Context *context, StandardWorkers &session, size_t index, FVM_Value &out);
 FVM_Result standard_worker_domain(FVM_Context *context, StandardWorkers &session, FVM_Value &out);

@@ -224,7 +224,7 @@ FVM_Result Activation::has_public_member(const FVM_Value &receiver, const FVM_Va
     if (standard_worker_class(library) || standard_worker_class(native))
     {
         present = (standard_worker_admitted(context) && standard_worker_member(standard_worker_class(library) ? library : native, standard_worker_class(library), name)) ||
-            (library == NativeStandardWorker && event_native_member(NativeEventDispatcher, name)) ||
+            ((library == NativeStandardWorker || library == NativeStandardMessageChannel) && event_native_member(NativeEventDispatcher, name)) ||
             object_property_arity(name) != FVM_AVM2_NO_METHOD || core_name(name, "constructor");
         return FVM_OK;
     }

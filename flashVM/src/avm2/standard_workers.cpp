@@ -2,7 +2,7 @@
  * [GC:] EN: FP11.4 Worker native trait metadata and owner-local dispatch.
  * RU: Метаданные трейтов FP11.4 Worker и диспетчеризация в локальном контексте.
  */
-#include "standard_worker_state.hpp"
+#include "standard_message_channel.hpp"
 #include "caller_api_level.hpp"
 #include "builtin_names.hpp"
 #include "core_members.hpp"
@@ -18,7 +18,8 @@ namespace fvm_avm2
  * RU: Распознать нативный ID без контекста. */
 bool standard_worker_class(GlobalNative id)
 {
-    return id == NativeStandardWorker || id == NativeStandardWorkerDomain || id == NativeStandardWorkerState;
+    return id == NativeStandardWorker || id == NativeStandardWorkerDomain || id == NativeStandardWorkerState ||
+        id == NativeStandardMessageChannel || id == NativeStandardMessageChannelState;
 }
 
 
@@ -31,6 +32,8 @@ const char *standard_worker_class_name(GlobalNative id)
     case NativeStandardWorker: return "flash.system::Worker";
     case NativeStandardWorkerDomain: return "flash.system::WorkerDomain";
     case NativeStandardWorkerState: return "flash.system::WorkerState";
+    case NativeStandardMessageChannel: return "flash.system::MessageChannel";
+    case NativeStandardMessageChannelState: return "flash.system::MessageChannelState";
     default: return 0;
     }
 }
@@ -41,7 +44,8 @@ const char *standard_worker_class_name(GlobalNative id)
 Type standard_worker_type(GlobalNative id)
 {
     return id == NativeStandardWorker ? StandardWorkerType :
-        id == NativeStandardWorkerDomain ? StandardWorkerDomainType : AnyType;
+        id == NativeStandardWorkerDomain ? StandardWorkerDomainType :
+        id == NativeStandardMessageChannel ? StandardMessageChannelType : AnyType;
 }
 
 
@@ -55,7 +59,9 @@ bool standard_worker_name(const FVM_Value &name, unsigned int packages, Name &ou
     }
     GlobalNative id = core_name(name, "Worker") ? NativeStandardWorker :
         core_name(name, "WorkerDomain") ? NativeStandardWorkerDomain :
-        core_name(name, "WorkerState") ? NativeStandardWorkerState : NoNative;
+        core_name(name, "WorkerState") ? NativeStandardWorkerState :
+        core_name(name, "MessageChannel") ? NativeStandardMessageChannel :
+        core_name(name, "MessageChannelState") ? NativeStandardMessageChannelState : NoNative;
     if (id == NoNative)
     {
         return false;
@@ -85,7 +91,7 @@ size_t standard_worker_arity(GlobalNative id, const FVM_Value &key)
         {
             return 0;
         }
-        if (core_name(key, "getSharedProperty"))
+        if (core_name(key, "getSharedProperty") || core_name(key, "createMessageChannel"))
         {
             return 1;
         }
@@ -105,6 +111,21 @@ size_t standard_worker_arity(GlobalNative id, const FVM_Value &key)
             return 0;
         }
     }
+    if (id == NativeStandardMessageChannel)
+    {
+        if (core_name(key, "send"))
+        {
+            return 2;
+        }
+        if (core_name(key, "receive"))
+        {
+            return 1;
+        }
+        if (core_name(key, "close"))
+        {
+            return 0;
+        }
+    }
     return FVM_AVM2_NO_METHOD;
 }
 
@@ -115,7 +136,12 @@ bool standard_worker_member(GlobalNative id, bool instance, const FVM_Value &key
 {
     if (instance)
         return standard_worker_arity(id, key) != FVM_AVM2_NO_METHOD ||
-            (id == NativeStandardWorker && (core_name(key,"state") || core_name(key,"isPrimordial")));
+            (id == NativeStandardWorker && (core_name(key,"state") || core_name(key,"isPrimordial"))) ||
+            (id == NativeStandardMessageChannel && (core_name(key,"state") || core_name(key,"messageAvailable")));
+    if (id == NativeStandardMessageChannelState)
+    {
+        return core_name(key,"OPEN") || core_name(key,"CLOSING") || core_name(key,"CLOSED");
+    }
     if (id == NativeStandardWorkerState)
     {
         return core_name(key,"NEW") || core_name(key,"RUNNING") || core_name(key,"TERMINATED");
@@ -154,6 +180,11 @@ FVM_Result read_standard_worker(FVM_Context *context, const FVM_Value &receiver,
     {
         return unavailable(context);
     }
+    if (!instance && id == NativeStandardMessageChannelState)
+    {
+        return fvm_value_string(&out, standard_channel_phase_name(core_name(key,"OPEN") ? StandardChannelOpen :
+            core_name(key,"CLOSING") ? StandardChannelClosing : StandardChannelClosed));
+    }
     if (!instance && id == NativeStandardWorkerState)
     {
         return fvm_value_string(&out, phase_name(core_name(key,"NEW") ? StandardNew :
@@ -184,6 +215,10 @@ FVM_Result read_standard_worker(FVM_Context *context, const FVM_Value &receiver,
     {
         return id == NativeStandardWorker ? standard_worker_facade(context, *session, session->current, out) :
             standard_worker_domain(context, *session, out);
+    }
+    if (id == NativeStandardMessageChannel)
+    {
+        return read_standard_channel(context, *session, receiver, key, out);
     }
     StandardWorkerRecord *record = standard_worker_record(*session, receiver.object);
     if (!record)
@@ -251,7 +286,9 @@ FVM_Result call_standard_worker(Script &script, const FVM_Value &receiver,
     {
         return unavailable(context);
     }
-    if (count != arity && !(id == NativeStandardWorkerDomain && core_name(key,"createWorker") && count == 1))
+    if (count != arity && !(id == NativeStandardWorkerDomain && core_name(key,"createWorker") && count == 1) &&
+        !(id == NativeStandardMessageChannel && ((core_name(key,"send") && count == 1) ||
+            (core_name(key,"receive") && count == 0))))
     {
         return raise_error(context, NativeArgumentError, "Wrong Worker argument count", FVM_AVM2_ARGUMENT_COUNT_ERROR);
     }
@@ -269,10 +306,18 @@ FVM_Result call_standard_worker(Script &script, const FVM_Value &receiver,
         return core_name(key,"listWorkers") ? list_workers(context, *session, out) :
             standard_worker_create(script, *session, args[0], out);
     }
+    if (id == NativeStandardMessageChannel)
+    {
+        return call_standard_channel(script, *session, receiver, key, count, args, out);
+    }
     StandardWorkerRecord *record = standard_worker_record(*session, receiver.object);
     if (!record)
     {
         return unavailable(context);
+    }
+    if (core_name(key,"createMessageChannel"))
+    {
+        return standard_channel_create(context, *session, *record, args[0], out);
     }
     if (core_name(key,"start"))
     {

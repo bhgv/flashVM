@@ -108,6 +108,7 @@ static FVM_Result run_standard_worker(FVM_Context *context, const FVM_Value *, F
             record.stats = stats;
         }
         record.phase = StandardTerminated;
+        fvm_port_sync_signal_all(record.group->sync);
     }
     return result;
 }
@@ -235,6 +236,7 @@ FVM_Result standard_worker_stop(StandardWorkerRecord &record, bool &stopped)
     if (result == FVM_OK)
     {
         stopped = record.stop_requested = true;
+        fvm_port_sync_signal_all(record.group->sync);
     }
     return result;
 }

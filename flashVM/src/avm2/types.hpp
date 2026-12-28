@@ -268,7 +268,8 @@ enum Type
     Program3DType, /* EN: Program reference. RU: Ссылка на программу. */
     StandardWorkerType, /* Worker facade / Представление Worker. */
     StandardWorkerDomainType, /* WorkerDomain facade / Представление домена. */
-    VectorStandardWorkerType /* Vector.<Worker> / Вектор Worker. */
+    VectorStandardWorkerType, /* Vector.<Worker> / Вектор Worker. */
+    StandardMessageChannelType /* MessageChannel / Канал сообщений. */
 };
 
 

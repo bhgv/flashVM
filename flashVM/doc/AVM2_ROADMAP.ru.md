@@ -227,7 +227,7 @@ Loader также принимает SWF и изображения через `l
 
 **В v0.2760** [версионное сжатие ByteArray](AVM2_BYTE_ARRAY_COMPRESSION.ru.md)
 добавляет FP10.0 raw DEFLATE и FP11.4 LZMA-alone, сохраняя режим FP9 zlib.
-Общее хранилище, стандартный Worker и историческая приёмка остаются открытыми.
+[Ограниченные стандартные Worker и MessageChannel](AVM2_STANDARD_WORKERS.ru.md) реализованы; общие байты, синхронизация и историческая приёмка открыты.
 
 **В v0.2114** [`readObject` и `writeObject`](../src/avm2/byte_array_amf.cpp)
 сохраняют графы обычных объектов и массивов, включая циклы и общие ссылки.

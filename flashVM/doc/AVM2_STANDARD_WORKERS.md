@@ -20,7 +20,8 @@ for the same group identities. No managed pointer is exchanged across heaps.
 | Event.WORKER_STATE | Read-only string `workerState`; dispatched on the local Worker object at an owner poll when its observed state changes. |
 | WorkerDomain.[createWorker](AVM2_WORKER_CREATE.md), [listWorkers](AVM2_WORKER_LIST.md) | Create from a copied AVM2 SWF; snapshot running workers as Vector.&lt;Worker&gt;. |
 | Worker.[start](AVM2_WORKER_START.md), [terminate](AVM2_WORKER_TERMINATE.md) | Asynchronous launch and cooperative stop. |
-| Worker.[setSharedProperty](AVM2_WORKER_SET_SHARED.md), [getSharedProperty](AVM2_WORKER_GET_SHARED.md) | Bounded detached primitive exchange by counted string key. |
+| Worker.[setSharedProperty](AVM2_WORKER_SET_SHARED.md), [getSharedProperty](AVM2_WORKER_GET_SHARED.md) | Bounded detached primitive/AMF3 exchange and channel tokens by counted string key. |
+| Worker.[createMessageChannel](AVM2_WORKER_CREATE_CHANNEL.md) | Create a directional standard [MessageChannel](AVM2_MESSAGE_CHANNEL.md). |
 
 Direct construction is forbidden. Admission is FP11.4/SWF17; older active
 callers cannot use the new fixed traits or invoke a newer captured Worker
@@ -40,8 +41,8 @@ surface or audio/camera device is attached. No application privilege is granted.
 The group contains up to 16 identities including the primordial one, unstarted
 and terminated records. IDs are not reused until successful main-movie
 replacement or context destruction. The aggregate retained image capacity
-and property key/value bytes are bounded by the local ByteArray limit.
-Up to 64 properties per worker and 65536 bytes per key or string are admitted.
+and logical property/queued payload bytes are bounded by the local ByteArray limit.
+Up to 64 properties per worker and 65536 bytes per key, string or AMF3 packet are admitted. Up to 64 stable channel IDs and 64 packets per channel.
 These are implementation budgets, not historical Adobe limits. Each separate
 runtime has its own configured memory budget; the aggregate bound is not a
 limit on the sum of child VM heaps.
@@ -86,9 +87,7 @@ Run `flashvm_tests_avm2_standard_workers`. [Regression](../tests/avm2_standard_w
 
 ## Remaining compatibility
 
-No standard MessageChannel, AMF object transfer, shareable ByteArray,
-flash.concurrent Mutex/Condition or atomic operations are implemented by this
-checkpoint. Only primordial creation/launch is supported; child-to-child
+Standard MessageChannel and callback-free AMF3 object copies are implemented in a bounded subset; see the [channel contract](AVM2_MESSAGE_CHANNEL.md). Shareable ByteArray, flash.concurrent Mutex/Condition, atomic operations, shared Worker objects, aliased/externalizable AMF objects and nested shared channel tokens remain open. Only primordial creation/launch is supported; child-to-child
 launch is refused. Shared property names require actual strings; arbitrary
 guest object coercion is not implemented. Termination and event/error details,
 historical SDK behavior, SWF18–20 and physical OS/backends need further tests.

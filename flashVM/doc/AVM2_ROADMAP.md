@@ -221,7 +221,7 @@ raise `EOFError` and `IOError`. Additional text encodings and subclasses of
 
 **In v0.2760**, [versioned ByteArray compression](AVM2_BYTE_ARRAY_COMPRESSION.md)
 adds FP10.0 raw DEFLATE and FP11.4 LZMA-alone without changing FP9 zlib calls.
-Shared storage, standard Worker and historical reference acceptance remain open.
+[Bounded standard Worker and MessageChannel](AVM2_STANDARD_WORKERS.md) are implemented; shared byte storage, concurrency and historical reference acceptance remain open.
 
 **In v0.2114**, [`readObject` and `writeObject`](../src/avm2/byte_array_amf.cpp)
 round-trip plain data objects and arrays, including cycles and shared

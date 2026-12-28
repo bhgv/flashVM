@@ -191,7 +191,9 @@ static int verify_profile(void)
         {"flash.display.Stage3D", 12, 1100},
         {"flash.system.Worker", 16, 1104},
         {"flash.system.WorkerDomain", 16, 1104},
-        {"flash.system.WorkerState", 16, 1104}
+        {"flash.system.WorkerState", 16, 1104},
+        {"flash.system.MessageChannel", 16, 1104},
+        {"flash.system.MessageChannelState", 16, 1104}
     };
     for (size_t i = 0; i < sizeof(cases) / sizeof(cases[0]); ++i)
     {

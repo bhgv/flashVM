@@ -4,6 +4,10 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2763 — R23 · Standard MessageChannel and AMF3 transport
+
+[Contract](AVM2_MESSAGE_CHANNEL.md) · [ABC regression](../tests/avm2_standard_workers.cpp). FP11.4/SWF17: stable owner-local channel facades, directional FIFO, bounded queueLimit, cancellable waits, close/drain, endpoint retirement, channel events and direct group tokens in both shared properties and messages. Callback-free AMF3 graph copies preserve cycles and independent bytes. Real child SWFs echo a graph, counted string and channel identity; verify older caller and captured-call denial, events, full queue, stable ID cap, GC and root replacement while waiting, in both execution modes. Shareable bytes, Mutex/Condition, atomics, arbitrary AMF classes and historical/platform acceptance remain open.
+
 ## 0.2762 — R23 · Standard Worker lifecycle
 
 [Contract](AVM2_STANDARD_WORKERS.md) · [ABC regression](../tests/avm2_standard_workers.cpp). FP11.4/SWF17: copied SWF, independent native thread and VM, typed running-worker snapshot, counted primitive exchange, owner-poll events, cooperative cancellation and reload/teardown. Original parent and child ABC executed in both modes with actual child native entries; old direct/captured calls denied, capacity/GC/retirement tested. MessageChannel, AMF, shared/atomic bytes, Mutex/Condition, nested workers, historical and physical acceptance remain open.

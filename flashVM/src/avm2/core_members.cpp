@@ -199,9 +199,11 @@ bool intrinsic_receiver(FVM_Context *context, const FVM_Value &receiver)
 static FVM_Result read_event_constant(FVM_Context *context, const FVM_Value &receiver, GlobalNative id,
                                       const FVM_Value &key, FVM_Value &out)
 {
-    if (id == NativeEvent && core_name(key, "WORKER_STATE"))
+    if (id == NativeEvent && (core_name(key, "WORKER_STATE") || core_name(key, "CHANNEL_MESSAGE") ||
+        core_name(key, "CHANNEL_STATE")))
     {
-        return standard_worker_admitted(context) ? fvm_value_string(&out, "workerState") : FVM_NOT_FOUND;
+        return standard_worker_admitted(context) ? fvm_value_string(&out, core_name(key, "WORKER_STATE") ? "workerState" :
+            core_name(key, "CHANNEL_MESSAGE") ? "channelMessage" : "channelState") : FVM_NOT_FOUND;
     }
     if (id == NativeEvent && core_name(key, "CONTEXT3D_CREATE"))
     {

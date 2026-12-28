@@ -8,7 +8,7 @@ Available to AS3 FP11.4/SWF17 in a supported context.
 getSharedProperty(key:String):*
 ```
 
-Returns a primitive copy from the named target worker record; missing key gives undefined. Invalid/non-string key or more than 65536 key bytes gives ArgumentError 2004. Locks only during detached copy; string output belongs to the calling context. Memory or work-budget failure is explicit; never returns another heap pointer.
+Returns a primitive or AMF3 copy, or an owner-local MessageChannel identity from the named target worker record; missing key gives undefined. Invalid/non-string key or more than 65536 key bytes gives ArgumentError 2004. Locks only during detached copy; decoded output belongs to the calling context. Memory or work-budget failure is explicit; never returns another heap pointer.
 
 Call from an admitted script (see declarations in the overview):
 

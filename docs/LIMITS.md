@@ -13,6 +13,7 @@ chunk and viewport sizes.
 
 | Date | Change | Basis and verification |
 | --- | --- | --- |
+| 2026-12-28 | [Standard MessageChannel](../flashVM/doc/AVM2_MESSAGE_CHANNEL.md): 64 stable IDs/group, 64 packets/channel, 65536 logical bytes/string or AMF3 packet, 64 pending notifications/channel, primordial wait ≤15s. | Explicit default overflow/retention failure; child waits cancellable; closing drains or discards on receiver retirement. |
 | 2026-12-28 | [Standard Worker](../flashVM/doc/AVM2_STANDARD_WORKERS.md): ≤16 group IDs including primordial/retired, ≤64 property keys per worker, ≤65536 bytes per key/string, retained image capacity and key/value bytes ≤ ByteArray limit. 5 ms idle wait, 50 ms elapsed step. | Identity cap returns null; property/retention cap reports OUT_OF_MEMORY, arguments rejected; [regression](../flashVM/tests/avm2_standard_workers.cpp). Separate heap budgets. |
 | 2026-12-28 | [StageVideo.attachCamera](../flashVM/doc/AVM2_STAGE_VIDEO_ATTACH_CAMERA.md): SWF17/FP11.4, current authorized same-context Camera only, at most four planes. | Older calling domain, wrong type, revoked source and retired plane rejected; no device opening. |
 | 2026-12-28 | [Guest COMPRESSED_ALPHA](../flashVM/doc/AVM2_CONTEXT3D_TEXTURE_FORMAT.md): SWF17/FP11.4, legacy raw ATF 5 only, same size and queue caps. | Older calling domain, wrong format and extended headers rejected before publication; RGBA8 staging, not GPU. |

@@ -2,7 +2,7 @@
  * [GC:] EN: Rooted local facades, bounded registry, native lifecycle and owner teardown.
  * RU: Удерживаемые локальные представления, реестр, цикл жизни и завершение владельца.
  */
-#include "standard_worker_state.hpp"
+#include "standard_message_channel.hpp"
 #include "activation.hpp"
 #include "library_values.hpp"
 #include "service_events.hpp"
@@ -28,11 +28,15 @@ StandardWorkerRecord::StandardWorkerRecord(StandardWorkerGroup *owner, size_t id
 
 /* EN/RU: See standard_worker_state.hpp. / См. standard_worker_state.hpp. */
 StandardWorkerGroup::StandardWorkerGroup(size_t bound)
-    : sync(fvm_port_sync_create()), count(0), retained(0), limit(bound)
+    : sync(fvm_port_sync_create()), channel_count(0), count(0), retained(0), limit(bound)
 {
     for (size_t i = 0; i < StandardWorkerLimit; ++i)
     {
         records[i] = 0;
+    }
+    for (size_t i = 0; i < StandardChannelLimit; ++i)
+    {
+        channels[i] = 0;
     }
 }
 
@@ -44,6 +48,10 @@ StandardWorkerGroup::~StandardWorkerGroup()
     for (size_t i = 0; i < count; ++i)
     {
         delete records[i];
+    }
+    for (size_t i = 0; i < channel_count; ++i)
+    {
+        delete channels[i];
     }
     if (sync)
     {
@@ -60,6 +68,11 @@ StandardWorkers::StandardWorkers(StandardWorkerGroup *owner, size_t id)
     {
         facades[i] = 0;
         reported[i] = StandardNew;
+    }
+    for (size_t i = 0; i < StandardChannelLimit; ++i)
+    {
+        channel_facades[i] = 0;
+        channel_reported[i] = StandardChannelOpen;
     }
 }
 
@@ -94,7 +107,7 @@ FVM_Result standard_worker_session(FVM_Context *context, StandardWorkers *&out)
 
 /* [GC:] EN: Allocate an exact library value and pin it before publishing to a session slot.
  * RU: Создать точное библиотечное значение и удержать перед публикацией в сессии. */
-static FVM_Result facade(FVM_Context *context, GlobalNative id, FVM_Object *&slot, FVM_Value &out)
+FVM_Result standard_worker_local_facade(FVM_Context *context, GlobalNative id, FVM_Object *&slot, FVM_Value &out)
 {
     if (!slot)
     {
@@ -135,14 +148,14 @@ FVM_Result standard_worker_facade(FVM_Context *context, StandardWorkers &session
         }
         session.reported[index] = standard_worker_phase(*session.group->records[index]);
     }
-    return facade(context, NativeStandardWorker, session.facades[index], out);
+    return standard_worker_local_facade(context, NativeStandardWorker, session.facades[index], out);
 }
 
 
 /* [GC:] EN/RU: See standard_worker_state.hpp. / См. standard_worker_state.hpp. */
 FVM_Result standard_worker_domain(FVM_Context *context, StandardWorkers &session, FVM_Value &out)
 {
-    return facade(context, NativeStandardWorkerDomain, session.domain, out);
+    return standard_worker_local_facade(context, NativeStandardWorkerDomain, session.domain, out);
 }
 
 
@@ -231,7 +244,7 @@ FVM_Result poll_standard_workers(FVM_Context *context, int &pending)
             }
         }
     }
-    return FVM_OK;
+    return poll_standard_channels(context, *session, pending);
 }
 
 
@@ -260,6 +273,7 @@ void close_standard_workers(FVM_Context *context)
                     fvm_worker_stop(handles[i]);
                 }
             }
+            fvm_port_sync_signal_all(group->sync);
         }
         /* EN: The callback may require the group lock to finish; never hold it through join.
          * RU: Callback может требовать lock для завершения; не удерживать его во время join. */
@@ -283,6 +297,13 @@ void close_standard_workers(FVM_Context *context)
         if (session->facades[i])
         {
             fvm_gc_unpin(context, session->facades[i]);
+        }
+    }
+    for (size_t i = 0; i < StandardChannelLimit; ++i)
+    {
+        if (session->channel_facades[i])
+        {
+            fvm_gc_unpin(context, session->channel_facades[i]);
         }
     }
     if (!session->current)
