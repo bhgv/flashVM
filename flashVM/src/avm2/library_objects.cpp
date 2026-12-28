@@ -346,7 +346,7 @@ FVM_Result LibraryOperation::call(const FVM_Value &receiver, const FVM_Value &na
     {
         return call_stage3d(*receiver.object, id, name, count, args, out, frame_.script_.work);
     }
-    if (id == NativeStageVideo && stage_video_method(name))
+    if (id == NativeStageVideo && stage_video_method(context, name))
     {
         return call_stage_video(*receiver.object, name, count, args, out);
     }

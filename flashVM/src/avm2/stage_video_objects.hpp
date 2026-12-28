@@ -46,14 +46,24 @@ FVM_Result read_stage_video(FVM_Object &handle, const FVM_Value &name, FVM_Value
 FVM_Result write_stage_video(FVM_Object &handle, const FVM_Value &name, const FVM_Value &value);
 
 
-/* EN: Recognize the supported StageVideo methods' exact spelling.
- * RU: Распознать точное имя поддержанного метода StageVideo. */
-bool stage_video_method(const FVM_Value &name);
+/* EN: Resolve the live plane of a rooted handle, or raise IllegalOperationError.
+ * RU: Найти живую плоскость удерживаемого объекта либо создать IllegalOperationError. */
+FVM_Result stage_video_require_live(FVM_Object &handle, unsigned int &index);
+
+
+/* EN: Recognize a hidden camera attachment method by the active calling profile.
+ * RU: Распознать скрытый метод привязки камеры по активному профилю вызова. */
+bool stage_video_camera_denied(FVM_Context *context, const FVM_Value &name);
+
+
+/* EN: Recognize exact method names admitted by the active caller, not the receiver.
+ * RU: Распознать точные имена методов, допущенные вызывающим фильмом. */
+bool stage_video_method(FVM_Context *context, const FVM_Value &name);
 
 
 /* EN: Recognize fixed traits without invoking a getter or allocating a bound method.
  * RU: Распознать фиксированные трейты без вызова getter и выделения метода. */
-bool stage_video_member(const FVM_Value &name);
+bool stage_video_member(FVM_Context *context, const FVM_Value &name);
 
 
 /* [GC:] EN: Attach/detach a rooted same-context typed NetStream or authorized Camera to a live handle.

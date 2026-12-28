@@ -26,6 +26,7 @@ document's sandbox cannot obtain the document's plane list.
 | `StageVideo.depth:int` | Signed ordering among video planes; ascending order, then host index, below normal display objects. |
 | `StageVideo.videoWidth:int`, `videoHeight:int` | Read-only dimensions of the currently retained presented source picture, zero if none. |
 | `StageVideo.attachNetStream(netStream:NetStream):void` | Retain a same-context stream and present its existing snapshots. Passing null detaches it. No new decoder, network permission, or pixel-access permission. |
+| `StageVideo.attachCamera(camera:Camera):void` | [SWF17/FP11.4](AVM2_STAGE_VIDEO_ATTACH_CAMERA.md): bind the current authorized same-context camera; null detaches the source. |
 | `StageVideo.pan:Point` | Copied normalized offset on each axis [-1,1], initially (0,0). |
 | `StageVideo.zoom:Point` | Copied magnification on each axis [1,8], initially (1,1). |
 | `StageVideo.colorSpaces:Vector.<String>` | Read-only, fresh initially fixed empty vector; this CPU RGBA path reports no negotiated color capabilities. |
@@ -34,7 +35,7 @@ A plane handle is a managed reference, not a raw pointer or plane number.
 The Stage holds each handle in its private managed cache, and the handle
 retains its Stage. The GC sees these edges. Reducing the native pool removes
 the higher handle edges immediately; re-expanding creates new identities.
-A saved retired handle cannot read placement or call attachNetStream on the
+A saved retired handle cannot read placement or call attachNetStream/attachCamera on the
 new plane at that index (IllegalOperationError). Movie replacement retires
 the old handles and detaches their native sources, preserving only host count.
 The ordinary Video target and data provenance of the NetStream are unchanged.
@@ -65,9 +66,10 @@ detaches all consumers of the old source. A new source needs a new binding.
 Wrong/revoked objects are rejected by the C API; passing null detaches.
 CPU renderState remains software/unavailable.
 
-Guest StageVideo.attachCamera was introduced in FP11.4/AIR 3.4 (R23,
-SWF 17), not FP10.2/10.3. The native API remains available to autonomous
-hosts independently of the historical profile.
+Since 0.2756 [StageVideo.attachCamera](AVM2_STAGE_VIDEO_ATTACH_CAMERA.md)
+is admitted for SWF17/FP11.4 (R23). Admission follows the calling movie,
+not the plane's origin. The native owner API remains independent of the
+historical profile. The method does not open a physical camera.
 
 ## Source sampling
 

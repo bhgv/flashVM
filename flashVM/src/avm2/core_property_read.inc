@@ -21,6 +21,12 @@ FVM_Result Activation::read_core_property(const FVM_Value &receiver, const FVM_V
     {
         return read;
     }
+    if (library_value_id(script_.context, receiver) == NativeStageVideo &&
+        stage_video_camera_denied(script_.context, key))
+    {
+        return raise_error(script_.context, NativeReferenceError, "StageVideo.attachCamera requires FP11.4",
+            FVM_AVM2_SEALED_READ_ERROR);
+    }
     const bool texture_format = builtin_class_id(script_.context, receiver) == NativeContext3DTextureFormat;
     if (texture_format && core_name(key, "COMPRESSED_ALPHA"))
     {

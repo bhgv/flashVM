@@ -19,6 +19,11 @@ FVM_Result Activation::call_core_member(const FVM_Value &receiver, const FVM_Val
         return call_native(script_.context, receiver, key, static_cast<unsigned int>(count), args, out);
     }
     const GlobalNative receiver_type = library_value_id(script_.context, receiver);
+    if (receiver_type == NativeStageVideo && stage_video_camera_denied(script_.context, key))
+    {
+        return raise_error(script_.context, NativeReferenceError, "StageVideo.attachCamera requires FP11.4",
+            FVM_AVM2_SEALED_READ_ERROR);
+    }
     if (receiver_type == NativeFileReference && file_load_member(key) && !file_load_supported(script_.context))
     {
         return raise_error(script_.context, NativeReferenceError, "FileReference member requires SWF 10", FVM_AVM2_SEALED_READ_ERROR);

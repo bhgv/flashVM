@@ -20,6 +20,8 @@ fvm_stage_video_attach_camera(context, 0, 0);
 
 Trusted native host only, synchronous, outside GC/release/teardown. Includes no physical camera implementation. [Implementation](../src/capi/stage_video_c.cpp).
 
+[Guest FP11.4 AS3 adapter](AVM2_STAGE_VIDEO_ATTACH_CAMERA.md) calls this owner API after checking profile admission.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

@@ -20,6 +20,8 @@ fvm_stage_video_attach_camera(context, 0, 0);
 
 Только доверенный нативный хост, синхронно, вне GC/освобождения/завершения. Не реализует физическую камеру. [Реализация](../src/capi/stage_video_c.cpp).
 
+[Гостевой AS3-адаптер FP11.4](AVM2_STAGE_VIDEO_ATTACH_CAMERA.ru.md) использует этот же API владельца; допуск профиля проверяется до вызова.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

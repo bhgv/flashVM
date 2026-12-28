@@ -208,7 +208,7 @@ FVM_Result ObjectPropertyOperation::call(const FVM_Value &receiver, const FVM_Va
     }
     if (stage3d_class(graphic_data) || graphic_data == NativeStageVideo)
     {
-        const bool fixed = stage3d_class(graphic_data) ? stage3d_member(graphic_data, key) : stage_video_member(key);
+        const bool fixed = stage3d_class(graphic_data) ? stage3d_member(graphic_data, key) : stage_video_member(context, key);
         if (write)
         {
             fvm_value_undefined(&out);

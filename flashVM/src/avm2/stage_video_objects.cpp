@@ -51,15 +51,6 @@ bool live(FVM_Object &handle, unsigned int &index)
 }
 
 
-/* [GC:] EN: Resolve a live plane or raise the unavailable-operation error.
- * RU: Найти живую плоскость или создать ошибку недоступности операции. */
-FVM_Result require_live(FVM_Object &handle, unsigned int &index)
-{
-    return live(handle, index) ? FVM_OK :
-        raise_error(handle.owner, NativeIllegalOperationError, "StageVideo plane is retired", RetiredHandle);
-}
-
-
 /* EN: Choose supported native data members, without calling property code.
  * RU: Выбрать поддержанное нативное поле без вызова кода свойств. */
 enum VideoProperty
@@ -156,6 +147,15 @@ bool software_ready(const FVM_Context &context, unsigned int index)
     return source >= 0 && host.sources[source].status == FVM_OK;
 }
 
+}
+
+
+/* [GC:] EN: Resolve a live plane or raise the unavailable-operation error.
+ * RU: Найти живую плоскость или создать ошибку недоступности операции. */
+FVM_Result stage_video_require_live(FVM_Object &handle, unsigned int &index)
+{
+    return live(handle, index) ? FVM_OK :
+        raise_error(handle.owner, NativeIllegalOperationError, "StageVideo plane is retired", RetiredHandle);
 }
 
 
@@ -299,7 +299,7 @@ FVM_Result read_stage_video(FVM_Object &handle, const FVM_Value &name, FVM_Value
         return FVM_NOT_FOUND;
     }
     unsigned int index = 0;
-    FVM_Result result = require_live(handle, index);
+    FVM_Result result = stage_video_require_live(handle, index);
     if (result != FVM_OK)
     {
         return result;
@@ -354,6 +354,14 @@ FVM_Result write_stage_video(FVM_Object &handle, const FVM_Value &name, const FV
     const VideoProperty field = property(name);
     if (field == NoProperty)
     {
+        if (core_name(name, "attachCamera"))
+        {
+            return stage_video_camera_denied(handle.owner, name) ?
+                raise_error(handle.owner, NativeReferenceError, "StageVideo.attachCamera requires FP11.4",
+                    FVM_AVM2_SEALED_WRITE_ERROR) :
+                raise_error(handle.owner, NativeReferenceError, "StageVideo method is read-only",
+                    FVM_AVM2_READ_ONLY_ERROR);
+        }
         return FVM_NOT_FOUND;
     }
     FVM_Context *context = handle.owner;
@@ -362,7 +370,7 @@ FVM_Result write_stage_video(FVM_Object &handle, const FVM_Value &name, const FV
         return raise_error(context, NativeReferenceError, "StageVideo property is read-only", FVM_AVM2_READ_ONLY_ERROR);
     }
     unsigned int index = 0;
-    FVM_Result result = require_live(handle, index);
+    FVM_Result result = stage_video_require_live(handle, index);
     if (result != FVM_OK)
     {
         return result;
@@ -398,7 +406,7 @@ FVM_Result write_stage_video(FVM_Object &handle, const FVM_Value &name, const FV
     }
     /* EN: Accessors or callbacks might have changed the host since conversion.
      * RU: Accessor или обработчик мог изменить хост при преобразовании. */
-    result = require_live(handle, index);
+    result = stage_video_require_live(handle, index);
     if (result != FVM_OK)
     {
         return result;
@@ -439,52 +447,8 @@ FVM_Result write_stage_video(FVM_Object &handle, const FVM_Value &name, const FV
 
 
 /* EN/RU: See stage_video_objects.hpp. / См. stage_video_objects.hpp. */
-bool stage_video_method(const FVM_Value &name)
+bool stage_video_member(FVM_Context *context, const FVM_Value &name)
 {
-    /* EN: Guest attachCamera begins with FP11.4/AIR 3.4 (R23), not FP10.2.
-     * The owner C API remains available for autonomous application hosts.
-     * RU: Гостевой attachCamera появляется в FP11.4/AIR 3.4 (R23), не FP10.2.
-     * C API владельца доступен автономному хосту. */
-    return core_name(name, "attachNetStream");
-}
-
-
-
-/* EN/RU: See stage_video_objects.hpp. / См. stage_video_objects.hpp. */
-bool stage_video_member(const FVM_Value &name)
-{
-    return property(name) != NoProperty || stage_video_method(name);
-}
-
-/* [GC:] EN/RU: See stage_video_objects.hpp. / См. stage_video_objects.hpp. */
-FVM_Result call_stage_video(FVM_Object &handle, const FVM_Value &name, size_t count,
-                            const FVM_Value *args, FVM_Value &out)
-{
-    if (!stage_video_method(name))
-    {
-        return FVM_NOT_FOUND;
-    }
-    FVM_Context *context = handle.owner;
-    if (count != 1)
-    {
-        return raise_error(context, NativeArgumentError, "StageVideo attachment expects one argument", FVM_AVM2_ARGUMENT_COUNT_ERROR);
-    }
-    FVM_Value source = args[0];
-    const FVM_Result converted = coerce(context, source, NetStreamType);
-    if (converted != FVM_OK)
-    {
-        return converted == FVM_ERROR ?
-            raise_error(context, NativeTypeError, "StageVideo attachment requires the declared source type or null", FVM_AVM2_COERCION_ERROR) :
-            converted;
-    }
-    unsigned int index = 0;
-    const FVM_Result alive = require_live(handle, index);
-    if (alive != FVM_OK)
-    {
-        return alive;
-    }
-    fvm_value_undefined(&out);
-    FVM_Object *object = source.type == FVM_VALUE_OBJECT ? source.object : 0;
-    return fvm_stage_video_attach(context, index, object);
+    return property(name) != NoProperty || stage_video_method(context, name);
 }
 }

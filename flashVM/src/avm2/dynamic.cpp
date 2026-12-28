@@ -220,9 +220,10 @@ FVM_Result Activation::has_public_member(const FVM_Value &receiver, const FVM_Va
         present = 1;
         return FVM_OK;
     }
-    if (library == NativeStageVideo && stage_video_member(name))
+    if (library == NativeStageVideo)
     {
-        present = 1;
+        present = stage_video_member(context, name) || object_property_arity(name) != FVM_AVM2_NO_METHOD ||
+            core_name(name, "constructor");
         return FVM_OK;
     }
     if (shader_class(library))

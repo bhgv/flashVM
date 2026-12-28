@@ -4,6 +4,10 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2756 — R23 · StageVideo.attachCamera
+
+[Contract](AVM2_STAGE_VIDEO_ATTACH_CAMERA.md) · [ABC test](../tests/avm2_stage_video_camera.cpp). SWF17/FP11.4: direct/bound call, consistent reflection and old-caller denial, shared source on two planes, exact RGBA, mute, revoke, GC, renderState and handle retirement. 12 contexts, 60 domains, both engines; 13 adjacent tests passed. Physical camera and historical acceptance remain open.
+
 ## 0.2755 — R23 · Guest COMPRESSED_ALPHA
 
 [Contract](AVM2_CONTEXT3D_TEXTURE_FORMAT.md) · [ABC test](../tests/avm2_stage3d_atf_alpha.cpp). FP11.4/SWF17: read-only constant, consistent read/in/hasOwnProperty, logical DXT5, 2D/cube legacy raw ATF 5 sync/async. Verified 12 contexts, 60 SWF13–17 domains, two loading orders, both engines, exact pixels and GC; an older caller is denied even on the shared device. Versioned guest ATF, streaming and physical GPU remain open.

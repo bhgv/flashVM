@@ -33,7 +33,7 @@ Include [flashvm/avm2_api_profile.h](../include/flashvm/avm2_api_profile.h).
 | [`FVM_AVM2_API_FP11_3`](../include/flashvm/avm2_api_profile.h#L25) (1103) | 9 | 10.1 | 10.2 | 10.3 | 11.0 | 11.1 | 11.2 | 11.3 | 11.3 |
 | [`FVM_AVM2_API_FP11_4`](../include/flashvm/avm2_api_profile.h#L26) (1104) | 9 | 10.1 | 10.2 | 10.3 | 11.0 | 11.1 | 11.2 | 11.3 | 11.4 |
 
-Levels 11.1–11.4 are admission ceilings, not complete catalogues. FP11.4 admits [COMPRESSED_ALPHA](AVM2_CONTEXT3D_TEXTURE_FORMAT.md). See [SWF14–17 subset](SWF17_SUBSET.md).
+Levels 11.1–11.4 are admission ceilings, not complete catalogues. FP11.4 admits [COMPRESSED_ALPHA](AVM2_CONTEXT3D_TEXTURE_FORMAT.md) and [StageVideo.attachCamera](AVM2_STAGE_VIDEO_ATTACH_CAMERA.md). See [SWF14–17 subset](SWF17_SUBSET.md).
 
 The 10.1 catalogue extends 10.0 with [TouchEvent](AVM2_TOUCH_EVENT.md) and
 [Multitouch / MultitouchInputMode](AVM2_MULTITOUCH.md) and
