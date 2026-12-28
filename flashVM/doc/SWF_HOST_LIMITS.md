@@ -376,6 +376,8 @@ Use a stable ID, series/commit or run, date, exact attempted operation, observed
 
 | L264 / R16, 0.2731 | CPU 8x symmetric stratified pattern and scoped 2/4/8x RTT; no historical/hardware sample pattern claim. New scope resets D24S8, expands prior resolved color lazily, no automatic mip generation or MRT. AS3 source-built fixture updated; ASC execution pending. | [Contract](GRAPHICS_MULTISAMPLE.md) |
 
+| L265 / ModelIO, 0.2732 | PLY 1.0 limited to vertex and optional face; float64 rounds, output float32 and uint32 list indices. Unknown properties reject; no arbitrary attributes, triangulation, scene conversion or guest ABI. C99 native tests and ASan/UBSan passed; CMake/other platforms not verified in this series. | [Contract](../../common/modelio/doc/PLY.md) |
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

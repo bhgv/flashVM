@@ -1,0 +1,11 @@
+# modelio_ply_encode
+
+[English](modelio_ply_encode.md) · [PLY](PLY.ru.md) · [C header](../include/modelio/ply.h) · [Source](../src/ply_write.c)
+
+```c
+#include <modelio/ply.h>
+modelio_ply_status modelio_ply_encode(const modelio_ply_mesh *mesh,
+    modelio_ply_encoding encoding, size_t max_bytes, void **out, size_t *out_size);
+```
+
+Стабильная заимствованная сетка и массивы; MODELIO_PLY_ASCII, MODELIO_PLY_BINARY_LE или MODELIO_PLY_BINARY_BE. Требуются непрерывные диапазоны граней, допустимые индексы, атрибуты и конечные присутствующие координаты. max_bytes ограничивает точный выход без NUL. При ошибке оба результата неизменны. Освободить [modelio_ply_free_bytes](modelio_ply_free_bytes.ru.md). Binary требует нативного float IEEE binary32.

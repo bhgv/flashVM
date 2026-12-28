@@ -1,0 +1,19 @@
+# Круговой обмен PLY
+
+[English](README.md) · [Подмножество формата](../../doc/PLY.ru.md) · [Исходник](main.c)
+
+Читаем оригинальный цветной треугольник, записываем binary big-endian,
+читаем снова и проверяем цвет и порядок индексов. Без файлов и GPU.
+
+```sh
+mkdir -p build/modelio
+(cd build/modelio && cmake ../../common/modelio)
+cmake --build build/modelio --target modelio_ply_example
+(cd build/modelio && ctest -R modelio_ply_example --output-on-failure)
+```
+
+API: [чтение](../../doc/modelio_ply_decode.ru.md), [запись](../../doc/modelio_ply_encode.ru.md),
+[освобождение сетки](../../doc/modelio_ply_free.ru.md), [освобождение байтов](../../doc/modelio_ply_free_bytes.ru.md).
+Аргумент лимита независимо ограничивает сетку и выходные байты.
+Аргумент кодировки выбирает ASCII, LE или BE. Пример использует BE;
+тестируются все три.

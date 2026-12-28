@@ -1,0 +1,18 @@
+# PLY roundtrip
+
+[Русский](README.ru.md) · [PLY format subset](../../doc/PLY.md) · [Source](main.c)
+
+Decode an original colored triangle, encode binary big-endian, decode again
+and check the color and winding indices. No files or graphics context.
+
+```sh
+mkdir -p build/modelio
+(cd build/modelio && cmake ../../common/modelio)
+cmake --build build/modelio --target modelio_ply_example
+(cd build/modelio && ctest -R modelio_ply_example --output-on-failure)
+```
+
+API: [decode](../../doc/modelio_ply_decode.md), [encode](../../doc/modelio_ply_encode.md),
+[free mesh](../../doc/modelio_ply_free.md), [free bytes](../../doc/modelio_ply_free_bytes.md).
+The budget argument independently bounds mesh and encoded bytes. The encoding
+argument selects ASCII, LE or BE. The example uses BE; all three are tested.

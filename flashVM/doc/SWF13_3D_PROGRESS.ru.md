@@ -4,6 +4,10 @@
 
 [English](SWF13_3D_PROGRESS.md) · [Роадмап R01–R55](SWF13_3D_ROADMAP.ru.md)
 
+## 0.2732 — ModelIO · Отложенный обмен PLY
+
+[Договор](../../common/modelio/doc/PLY.ru.md) · [Пример](../../common/modelio/examples/ply_roundtrip/README.ru.md). Двухпроходное ограниченное чтение/запись PLY 1.0 ASCII, LE/BE, полигоны/точки, нормали и RGBA. Проверены независимые байты, крайние float, точные лимиты, откат, усечения и мутации. Шесть C99 регрессий ModelIO и пример прошли с GCC, PLY ASan/UBSan прошли (LSan отключён); CMake и ASC недоступны. Произвольные атрибуты, преобразование сцен, гостевой ABI и AS-просмотрщик открыты.
+
 ## 0.2731 — R16 · 8x backbuffer и многовыборочная RTT
 
 [Договор multisample](GRAPHICS_MULTISAMPLE.ru.md) · [API текстуры](FVM_GRAPHICS_DEVICE_SET_RENDER_TEXTURE_MULTISAMPLE.ru.md). CPU 8x симметричное покрытие, независимые 2/4/8x пробы текстуры, отдельные depth/stencil, ленивое учитываемое разворачивание после upload/clear, непосредственный resolve при успехе и транзакционные отказы. AS3 configureBackBuffer/setRenderToTexture допускают 0/2/4/8 через общий путь C. Строгий C90: восемь графических регрессий, точные грани/mip куба и depth/stencil, бюджеты/потеря/откат, ASan/UBSan (без LSan), пример и синтаксис C++98 адаптера/runner прошли локально; полная приёмка ASC и GPU/Adobe отдельно.

@@ -16,11 +16,11 @@ by FILE_SCHEMA, read trusted memory, resolve entity references, validate and
 serialize back to memory. This is precise entity exchange, not a CAD editor,
 scene import or tessellator. [Format architecture](doc/ARCHITECTURE.md).
 
-[OBJ polygon read/write](doc/OBJ.md) supports independent indices, relative addressing and face-related material/group metadata. [Bounded triangulation](doc/modelio_obj_triangulate.md) derives indexed triangles from simple planar concave faces. [Bounded MTL read and exact material lookup](doc/MTL.md) preserve classic properties and opaque map paths. MTL export, map options, cross-library resource resolution, glTF/GLB, guest bindings and a viewer remain open.
+[OBJ polygon read/write](doc/OBJ.md) supports independent indices, relative addressing and face-related material/group metadata. [Bounded triangulation](doc/modelio_obj_triangulate.md) derives indexed triangles from simple planar concave faces. [Bounded MTL read and exact material lookup](doc/MTL.md) preserve classic properties and opaque map paths. [Bounded PLY ASCII/binary LE/BE read/write](doc/PLY.md) supports polygons, point clouds, normals and RGBA. Arbitrary PLY properties, MTL export, map options, cross-library resource resolution, glTF/GLB, guest bindings and a viewer remain open.
 
 ## Build and exercise
 
-Standalone C-only ModelIO (STL, OBJ and STEP probe) needs CMake 3.10, C99 and the
+Standalone C-only ModelIO (STL, OBJ, MTL, PLY and STEP probe) needs CMake 3.10, C99 and the
 standard math library, without C++, installed importers or network access.
 
 ```sh

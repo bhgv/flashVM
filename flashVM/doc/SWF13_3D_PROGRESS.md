@@ -4,6 +4,10 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2732 — ModelIO · Deferred PLY exchange
+
+[Contract](../../common/modelio/doc/PLY.md) · [Example](../../common/modelio/examples/ply_roundtrip/README.md). Two-pass bounded PLY 1.0 ASCII, LE/BE read/write, polygons/points, normals and RGBA. Independent wire bytes, float extremes, exact limits, rollback, truncation and mutation verified. Six native C99 ModelIO regressions and example passed with GCC; PLY ASan/UBSan passed (LSan disabled); CMake and ASC unavailable. Arbitrary attributes, scene conversion, guest ABI and AS viewer remain open.
+
 ## 0.2731 — R16 · 8x backbuffer and scoped multisample RTT
 
 [Multisample contract](GRAPHICS_MULTISAMPLE.md) · [Texture API](FVM_GRAPHICS_DEVICE_SET_RENDER_TEXTURE_MULTISAMPLE.md). CPU 8x stratified coverage, independent 2/4/8x texture samples, per-scope depth/stencil, lazy charged expansion after upload/clear, immediate successful resolve and transactional failures. AS3 configureBackBuffer/setRenderToTexture admit 0/2/4/8 through the same C path. Native strict C90 eight graphics regressions, exact cube face/mip and depth/stencil oracles, budget/loss/rollback, ASan/UBSan (without LSan), tutorial and C++98 guest/runner syntax passed locally; full ASC and actual GPU/Adobe acceptance remain.
