@@ -208,6 +208,64 @@ static modelio_ply_status face_property(PlySchema *schema, PlySpan line)
 }
 
 
+/* EN: Add one endpoint or uchar edge color in wire order. schema is
+ * private staging; line contains remaining property tokens. Reject unknown,
+ * duplicate or incompatible fields without silently dropping data.
+ * RU: Добавить конец или uchar цвет ребра в порядке файла. schema — staging,
+ * line содержит оставшиеся токены. Отклонить неизвестное, дубликат и неверный тип. */
+static modelio_ply_status edge_property(PlySchema *schema, PlySpan line)
+{
+    static const char *const names[PLY_EDGE_PROPERTY_COUNT] = {
+        "vertex1", "vertex2", "red", "green", "blue", "alpha"
+    }; /* Exact common names / Точные распространённые имена. */
+    const PlyScalar type = scalar(token(&line));
+    const PlySpan name = token(&line);
+    unsigned i, mask;
+    if (!name.size || token(&line).size) {
+        return MODELIO_PLY_MALFORMED;
+    }
+    for (i = 0; i < PLY_EDGE_PROPERTY_COUNT; ++i) {
+        if (equals(name, names[i])) {
+            break;
+        }
+    }
+    if (i == PLY_EDGE_PROPERTY_COUNT ||
+        (i <= PLY_EDGE_VERTEX2 ? !modelio_ply_integer_type(type) : type != PLY_U8)) {
+        return MODELIO_PLY_UNSUPPORTED;
+    }
+    mask = 1u << i;
+    if (schema->edge_mask & mask) {
+        return MODELIO_PLY_MALFORMED;
+    }
+    schema->edge_fields[schema->edge_field_count].property = (PlyEdgeProperty)i;
+    schema->edge_fields[schema->edge_field_count].scalar = type;
+    ++schema->edge_field_count;
+    schema->edge_mask |= mask;
+    return MODELIO_PLY_OK;
+}
+
+
+/* EN: Require both endpoints, complete optional RGB and alpha only with RGB.
+ * RU: Требовать оба конца, полный необязательный RGB, alpha только с RGB. */
+static modelio_ply_status edge_groups(PlySchema *schema)
+{
+    const unsigned endpoints = (1u << PLY_EDGE_VERTEX1) | (1u << PLY_EDGE_VERTEX2);
+    const unsigned rgb = (1u << PLY_EDGE_R) | (1u << PLY_EDGE_G) | (1u << PLY_EDGE_B);
+    if ((schema->edge_mask & endpoints) != endpoints ||
+        ((schema->edge_mask & rgb) && (schema->edge_mask & rgb) != rgb) ||
+        ((schema->edge_mask & (1u << PLY_EDGE_A)) && (schema->edge_mask & rgb) != rgb)) {
+        return MODELIO_PLY_UNSUPPORTED;
+    }
+    if (schema->edge_mask & rgb) {
+        schema->attributes |= MODELIO_PLY_EDGE_RGB;
+    }
+    if (schema->edge_mask & (1u << PLY_EDGE_A)) {
+        schema->attributes |= MODELIO_PLY_EDGE_ALPHA;
+    }
+    return MODELIO_PLY_OK;
+}
+
+
 /* EN: Verify complete position/normal/RGB groups, and optional alpha.
  * RU: Проверить полные группы позиции/нормали/RGB и необязательную alpha. */
 static modelio_ply_status groups(PlySchema *schema)
@@ -279,6 +337,8 @@ modelio_ply_status modelio_ply_header(const unsigned char *data, size_t size, Pl
     PlySpan line;
     int seen_vertex = 0;
     int seen_face = 0;
+    int seen_edge = 0;
+    enum { HEADER_NONE, HEADER_VERTEX, HEADER_FACE, HEADER_EDGE } element = HEADER_NONE; /* Current declaration / Текущее объявление. */
     modelio_ply_status status;
     memset(&schema, 0, sizeof(schema));
     cursor.data = data;
@@ -299,6 +359,9 @@ modelio_ply_status modelio_ply_header(const unsigned char *data, size_t size, Pl
                 return MODELIO_PLY_MALFORMED;
             }
             status = groups(&schema);
+            if (status == MODELIO_PLY_OK && seen_edge) {
+                status = edge_groups(&schema);
+            }
             if (status == MODELIO_PLY_OK) {
                 schema.body = cursor.pos;
                 *out = schema;
@@ -315,14 +378,27 @@ modelio_ply_status modelio_ply_header(const unsigned char *data, size_t size, Pl
             if (!seen_vertex && equals(name, "vertex")) {
                 schema.vertices = n;
                 seen_vertex = 1;
+                element = HEADER_VERTEX;
             } else if (seen_vertex && !seen_face && equals(name, "face")) {
                 schema.faces = n;
                 seen_face = 1;
+                element = HEADER_FACE;
+            } else if (seen_vertex && !seen_edge && equals(name, "edge")) {
+                schema.edges = n;
+                schema.edge_before_face = !seen_face;
+                seen_edge = 1;
+                element = HEADER_EDGE;
             } else {
                 return MODELIO_PLY_UNSUPPORTED;
             }
         } else if (equals(kind, "property") && seen_vertex) {
-            status = seen_face ? face_property(&schema, line) : vertex_property(&schema, line);
+            if (element == HEADER_FACE) {
+                status = face_property(&schema, line);
+            } else if (element == HEADER_EDGE) {
+                status = edge_property(&schema, line);
+            } else {
+                status = vertex_property(&schema, line);
+            }
             if (status != MODELIO_PLY_OK) {
                 return status;
             }

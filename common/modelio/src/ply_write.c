@@ -112,6 +112,19 @@ static int header(PlyWriter *w, const modelio_ply_mesh *m)
         !literal(w, "property list uint float texcoord\n")) {
         return 0;
     }
+    if (m->edge_count || (m->attributes & MODELIO_PLY_EDGE_RGB)) {
+        if (!literal(w, "element edge ") || !number(w, m->edge_count) ||
+            !literal(w, "\nproperty uint vertex1\nproperty uint vertex2\n")) {
+            return 0;
+        }
+        if ((m->attributes & MODELIO_PLY_EDGE_RGB) &&
+            !literal(w, "property uchar red\nproperty uchar green\nproperty uchar blue\n")) {
+            return 0;
+        }
+        if ((m->attributes & MODELIO_PLY_EDGE_ALPHA) && !literal(w, "property uchar alpha\n")) {
+            return 0;
+        }
+    }
     return literal(w, "end_header\n");
 }
 
@@ -249,6 +262,50 @@ static modelio_ply_status faces(PlyWriter *w, const modelio_ply_mesh *m)
 }
 
 
+/* EN: Emit explicit edge rows after polygons, keeping direction, loops,
+ * duplicates and independent colors. w counts or writes; m owns input.
+ * Validate uint32 indices before emission. RU: Рёбра после полигонов:
+ * сохранить направление, петли, дубликаты и независимые цвета. w считает
+ * или пишет; m владеет входом. Проверить индексы uint32 перед записью. */
+static modelio_ply_status edges(PlyWriter *w, const modelio_ply_mesh *m)
+{
+    size_t i;
+    for (i = 0; i < m->edge_count; ++i) {
+        const modelio_ply_edge *edge = &m->edges[i];
+        unsigned lane;
+        for (lane = 0; lane < 2u; ++lane) {
+            const size_t index = edge->vertex[lane];
+            if (index >= m->vertex_count || index > UINT32_MAX) {
+                return MODELIO_PLY_MALFORMED;
+            }
+            if (w->encoding == MODELIO_PLY_ASCII) {
+                if ((lane && !literal(w, " ")) || !number(w, index)) {
+                    return MODELIO_PLY_LIMIT;
+                }
+            } else if (!word(w, (uint32_t)index)) {
+                return MODELIO_PLY_LIMIT;
+            }
+        }
+        if (m->attributes & MODELIO_PLY_EDGE_RGB) {
+            const unsigned channels = m->attributes & MODELIO_PLY_EDGE_ALPHA ? 4u : 3u;
+            for (lane = 0; lane < channels; ++lane) {
+                if (w->encoding == MODELIO_PLY_ASCII) {
+                    if (!literal(w, " ") || !number(w, edge->rgba[lane])) {
+                        return MODELIO_PLY_LIMIT;
+                    }
+                } else if (!append(w, &edge->rgba[lane], 1)) {
+                    return MODELIO_PLY_LIMIT;
+                }
+            }
+        }
+        if (w->encoding == MODELIO_PLY_ASCII && !literal(w, "\n")) {
+            return MODELIO_PLY_LIMIT;
+        }
+    }
+    return MODELIO_PLY_OK;
+}
+
+
 /* EN: The same exact validation and emission in counting and writing passes.
  * RU: Одинаковые проверка и запись в проходах подсчёта и заполнения. */
 static modelio_ply_status write_mesh(PlyWriter *w, const modelio_ply_mesh *m)
@@ -258,7 +315,10 @@ static modelio_ply_status write_mesh(PlyWriter *w, const modelio_ply_mesh *m)
         return MODELIO_PLY_LIMIT;
     }
     status = vertices(w, m);
-    return status == MODELIO_PLY_OK ? faces(w, m) : status;
+    if (status == MODELIO_PLY_OK) {
+        status = faces(w, m);
+    }
+    return status == MODELIO_PLY_OK ? edges(w, m) : status;
 }
 
 
@@ -277,14 +337,19 @@ modelio_ply_status modelio_ply_encode(const modelio_ply_mesh *mesh,
     modelio_ply_status status;
     size_t expected;
     unsigned allowed = MODELIO_PLY_NORMALS | MODELIO_PLY_RGB | MODELIO_PLY_ALPHA |
-        MODELIO_PLY_UV | MODELIO_PLY_CORNER_UV;
+        MODELIO_PLY_UV | MODELIO_PLY_CORNER_UV | MODELIO_PLY_EDGE_RGB | MODELIO_PLY_EDGE_ALPHA;
     if (!mesh || !out || !out_size || (mesh->vertex_count && !mesh->vertices) ||
         (mesh->face_count && !mesh->faces) || (mesh->index_count && !mesh->indices) ||
+        (mesh->edge_count && !mesh->edges) ||
         (encoding != MODELIO_PLY_ASCII && encoding != MODELIO_PLY_BINARY_LE && encoding != MODELIO_PLY_BINARY_BE)) {
         return MODELIO_PLY_ARGUMENT;
     }
+    if (mesh->edge_count > SIZE_MAX / sizeof(*mesh->edges)) {
+        return MODELIO_PLY_LIMIT;
+    }
     if ((mesh->attributes & ~allowed) || ((mesh->attributes & MODELIO_PLY_ALPHA) &&
         !(mesh->attributes & MODELIO_PLY_RGB)) ||
+        ((mesh->attributes & MODELIO_PLY_EDGE_ALPHA) && !(mesh->attributes & MODELIO_PLY_EDGE_RGB)) ||
         ((mesh->attributes & MODELIO_PLY_CORNER_UV) &&
         (!mesh->face_count || !mesh->index_count || !mesh->corner_uv ||
         mesh->index_count > SIZE_MAX / (2u * sizeof(float))))) {

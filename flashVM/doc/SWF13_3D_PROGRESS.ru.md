@@ -4,6 +4,10 @@
 
 [English](SWF13_3D_PROGRESS.md) · [Роадмап R01–R55](SWF13_3D_ROADMAP.ru.md)
 
+## 0.2749 — ModelIO · Явные рёбра PLY
+
+[Контракт](../../common/modelio/doc/PLY.ru.md) · [Тест](../../common/modelio/tests/ply_edge_test.c) · [Пример](../../common/modelio/examples/ply_roundtrip/README.ru.md). Два целочисленных конца, независимый RGBA, edge до/после face, петли/повторы без ремонта, ASCII/LE/BE, точные лимиты и откат. ABI modelio_ply_mesh расширен, нужна пересборка. 14 строгих C99 тестов, семь примеров, два ASan/UBSan (LSan отключён), C90/C++98 заголовок. Произвольные атрибуты, преобразование сцены и гостевой API открыты.
+
 ## 0.2748 — R14/R15 · Ограниченная фоновая очередь ATF
 
 [Контракт](FVM_GRAPHICS_ATF_QUEUE_CREATE.ru.md) · [Пример](../examples/embedding/graphics_atf_queue/README.ru.md). Один нативный поток на очередь, снимок префикса, суммарный резерв ATF+RGBA, FIFO, уникальные ID, статус декодера, отмена и join. Десять строгих C90 графических тестов, 30 повторных прогонов очереди, ASan/UBSan (LSan отключён), пример, C90/C++98 заголовок. Гостевые ссылки/граница событий, textureReady и асинхронный GPU остаются открыты.

@@ -4,6 +4,10 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2749 — ModelIO · Explicit PLY edges
+
+[Contract](../../common/modelio/doc/PLY.md) · [Test](../../common/modelio/tests/ply_edge_test.c) · [Example](../../common/modelio/examples/ply_roundtrip/README.md). Two integer endpoints, independent RGBA, edge before/after face, loops/duplicates without repair, ASCII/LE/BE, exact caps and rollback. Expanded modelio_ply_mesh ABI requires rebuild. 14 strict C99 tests, seven examples, two ASan/UBSan (LSan disabled), C90/C++98 header. Arbitrary attributes, scene conversion and guest API remain open.
+
 ## 0.2748 — R14/R15 · Bounded background ATF queue
 
 [Contract](FVM_GRAPHICS_ATF_QUEUE_CREATE.md) · [Example](../examples/embedding/graphics_atf_queue/README.md). One native worker per queue, prefix snapshot, aggregate ATF+RGBA reservation, FIFO unique tickets, decoder status, cancellation and join. Ten strict C90 graphics tests, 30 repeated queue runs, ASan/UBSan (LSan disabled), example, C90/C++98 header. Guest rooting/event boundary, textureReady and asynchronous GPU transfer remain open.

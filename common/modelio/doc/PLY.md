@@ -13,8 +13,9 @@ or an external loader. See the [original PLY format description](https://gamma-w
 | Optional nx, ny, nz | Complete float/double group, no normalization |
 | Optional red, green, blue; optional alpha with RGB | Complete uchar RGB, straight alpha; white and alpha 255 by default |
 | Optional vertex UV | Complete float/double pair u/v, s/t or texture_u/texture_v; one naming convention |
-| Optional second element face (positive count) | One list named vertex_indices or vertex_index; integer count and indices; at least three indices per polygon |
+| Optional face element after vertex (positive count) | One list named vertex_indices or vertex_index; integer count and indices; at least three indices per polygon |
 | Optional face texcoord | One list of 2 real scalars per corner, in the same order as the indices; either property order |
+| Optional edge element after vertex | Two scalar integer vertex1/vertex2 indices, optional independent uchar RGB(A) |
 | Header | LF or CRLF; comment and obj_info; arbitrary admitted vertex-property order |
 
 Integer types char/uchar/short/ushort/int/uint and their explicit 8/16/32-bit
@@ -57,6 +58,32 @@ No texture image loading, filename preservation or material binding.
 binary LE/BE, reversed face property order, duplicate/incomplete schemas,
 seams, f64 rounding, signed zero, nonfinite values, exact caps and rollback.
 
+## Explicit edges (0.2749)
+
+Line models, separately colored wire edges and polygon meshes can contain
+an independent edge element. After vertex, edge and face are admitted in
+either relative order, once each. Edge requires scalar integer vertex1 and
+vertex2: nonnegative zero-based indices of existing vertices. Any admitted
+property order is accepted. Complete uchar RGB and optional alpha alongside
+RGB are independent of vertex color. Unknown/duplicate fields, incomplete
+groups and out-of-range indices reject. Preserve edge direction, loops,
+duplicates and independent colors as authored; do not infer edges from
+polygons, deduplicate or change polygon topology.
+
+[modelio_ply_edge](../include/modelio/ply.h) stores vertex[2] and straight
+rgba[4], white when absent and alpha 255 when absent. MODELIO_PLY_EDGE_RGB
+and MODELIO_PLY_EDGE_ALPHA are independent of vertex color flags. The mesh
+owns edges[edge_count]; NULL for zero count. Canonical output after face:
+edge, uint vertex1/vertex2, then explicitly present uchar colors. Empty
+colored schemas are retained; an empty uncolored edge element may be
+omitted. The retained cap includes edge_count*sizeof(modelio_ply_edge) and
+the larger mesh descriptor. **Rebuild library and clients together**:
+modelio_ply_mesh has grown.
+
+[Edge regression](../tests/ply_edge_test.c) checks independent ASCII/binary
+fixtures, both relative edge/face orders, reordered fields, separate colors,
+loops/duplicates, three encodings, exact caps, truncation and rollback.
+
 ## API
 
 - [modelio_ply_decode](modelio_ply_decode.md) — decode a bounded memory span.
@@ -67,5 +94,5 @@ seams, f64 rounding, signed zero, nonfinite values, exact caps and rollback.
 [Header parsing](../src/ply_header.c) · [Scalar decoding](../src/ply_scalar.c) ·
 [Mesh decoding](../src/ply_read.c) · [Writer](../src/ply_write.c) · [Tests](../tests/ply_test.c).
 
-Arbitrary vertex/face attributes, edges, textures, materials, scene
+Arbitrary vertex/face/edge attributes, textures, materials, scene
 conversion, CAD, guest bindings and rendering are not implemented here.

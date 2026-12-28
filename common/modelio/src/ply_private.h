@@ -41,6 +41,23 @@ typedef enum PlyProperty {
     PLY_PROPERTY_COUNT /* Fixed schema bound / Предел схемы. */
 } PlyProperty;
 
+/* EN: Exact edge scalar lanes; never share vertex color presence masks.
+ * RU: Точные компоненты ребра, независимые от маски цветов вершин. */
+typedef enum PlyEdgeProperty {
+    PLY_EDGE_VERTEX1 = 0, /* First endpoint / Первый конец. */
+    PLY_EDGE_VERTEX2, /* Second endpoint / Второй конец. */
+    PLY_EDGE_R, /* Red / Красный. */
+    PLY_EDGE_G, /* Green / Зелёный. */
+    PLY_EDGE_B, /* Blue / Синий. */
+    PLY_EDGE_A, /* Alpha / Альфа. */
+    PLY_EDGE_PROPERTY_COUNT /* Fixed record field cap / Предел полей. */
+} PlyEdgeProperty;
+
+typedef struct PlyEdgeField {
+    PlyEdgeProperty property; /* Edge lane / Компонента. */
+    PlyScalar scalar; /* Wire scalar type / Тип скаляра. */
+} PlyEdgeField;
+
 typedef struct PlySpan {
     const unsigned char *data; /* Borrowed bytes / Заимствованные байты. */
     size_t size;              /* Byte length / Длина. */
@@ -65,6 +82,11 @@ typedef struct PlySchema {
     unsigned uv_style; /* Matching UV alias pair, zero absent / Пара имён UV, ноль при отсутствии. */
     PlyScalar face_uv_count_type; /* UV list count / Размер списка UV. */
     PlyScalar face_uv_scalar; /* UV list item / Элемент списка UV. */
+    size_t edges; /* Declared edge count / Число рёбер. */
+    int edge_before_face; /* Body order after vertex / Порядок после vertex. */
+    unsigned edge_mask; /* Independent edge presence / Маска ребра. */
+    unsigned edge_field_count; /* Number of admitted lanes / Число полей. */
+    PlyEdgeField edge_fields[PLY_EDGE_PROPERTY_COUNT]; /* Wire order / Порядок. */
     int face_uv_first; /* UV list precedes indices / UV перед индексами. */
 } PlySchema;
 

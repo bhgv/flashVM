@@ -7,4 +7,4 @@
 void modelio_ply_free(modelio_ply_mesh *mesh);
 ```
 
-Release a complete result from [modelio_ply_decode](modelio_ply_decode.md), including its vertex, face and index arrays. NULL is accepted. Do not call on borrowed or stack meshes; do not reuse freed pointers.
+Release a complete result from [modelio_ply_decode](modelio_ply_decode.md), including its vertex, face, index, corner UV and explicit edge arrays. NULL is accepted. Do not call on borrowed or stack meshes; do not reuse freed pointers.

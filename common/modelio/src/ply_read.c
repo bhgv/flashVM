@@ -95,6 +95,44 @@ static modelio_ply_status polygon_uv(PlyCursor *cursor, const PlySchema *schema,
 }
 
 
+/* EN: Parse edge rows in declared scalar order. Both endpoints must be
+ * nonnegative and refer to a declared vertex; preserve loops and duplicates.
+ * In pass one target is NULL; in pass two the exact edge array is allocated.
+ * RU: Разобрать рёбра в объявленном порядке. Концы неотрицательны и ссылаются
+ * на вершины; петли и дубликаты сохраняются. target=NULL при первом проходе,
+ * при втором массив выделен точно. */
+static modelio_ply_status edges(PlyCursor *cursor, const PlySchema *schema,
+    modelio_ply_mesh *target)
+{
+    size_t i;
+    for (i = 0; i < schema->edges; ++i) {
+        modelio_ply_edge edge;
+        unsigned lane;
+        memset(&edge, 0, sizeof(edge));
+        memset(edge.rgba, 255, sizeof(edge.rgba));
+        for (lane = 0; lane < schema->edge_field_count; ++lane) {
+            const PlyEdgeField *field = &schema->edge_fields[lane];
+            size_t value;
+            if (!modelio_ply_integer(cursor, field->scalar, &value)) {
+                return MODELIO_PLY_MALFORMED;
+            }
+            if (field->property <= PLY_EDGE_VERTEX2) {
+                if (value >= schema->vertices) {
+                    return MODELIO_PLY_MALFORMED;
+                }
+                edge.vertex[field->property] = value;
+            } else {
+                edge.rgba[field->property - PLY_EDGE_R] = (unsigned char)value;
+            }
+        }
+        if (target) {
+            target->edges[i] = edge;
+        }
+    }
+    return MODELIO_PLY_OK;
+}
+
+
 /* EN: Parse all records without writing caller storage. In pass two, fill
  * only exact preallocated arrays. Track every index against max_indices.
  * RU: Разобрать все записи без изменения памяти вызывающего. Во втором
@@ -111,6 +149,12 @@ static modelio_ply_status body(PlyCursor *cursor, const PlySchema *schema,
         }
         if (target) {
             target->vertices[i] = v;
+        }
+    }
+    if (schema->edge_before_face) {
+        const modelio_ply_status status = edges(cursor, schema, target);
+        if (status != MODELIO_PLY_OK) {
+            return status;
         }
     }
     for (i = 0; i < schema->faces; ++i) {
@@ -144,6 +188,12 @@ static modelio_ply_status body(PlyCursor *cursor, const PlySchema *schema,
         }
         total += count;
     }
+    if (!schema->edge_before_face) {
+        const modelio_ply_status status = edges(cursor, schema, target);
+        if (status != MODELIO_PLY_OK) {
+            return status;
+        }
+    }
     if (!modelio_ply_end(cursor)) {
         return MODELIO_PLY_MALFORMED;
     }
@@ -172,6 +222,7 @@ void modelio_ply_free(modelio_ply_mesh *mesh)
         free(mesh->faces);
         free(mesh->indices);
         free(mesh->corner_uv);
+        free(mesh->edges);
         free(mesh);
     }
 }
@@ -201,7 +252,8 @@ modelio_ply_status modelio_ply_decode(const void *data, size_t size,
     }
     remaining = max_mesh_bytes - sizeof(*mesh);
     if (!reserve(&remaining, schema.vertices, sizeof(*mesh->vertices)) ||
-        !reserve(&remaining, schema.faces, sizeof(*mesh->faces))) {
+        !reserve(&remaining, schema.faces, sizeof(*mesh->faces)) ||
+        !reserve(&remaining, schema.edges, sizeof(*mesh->edges))) {
         return MODELIO_PLY_LIMIT;
     }
     cursor.data = data;
@@ -224,11 +276,15 @@ modelio_ply_status modelio_ply_decode(const void *data, size_t size,
     mesh->face_count = schema.faces;
     mesh->index_count = indices;
     mesh->attributes = schema.attributes;
+    mesh->edge_count = schema.edges;
     if (schema.vertices) {
         mesh->vertices = malloc(schema.vertices * sizeof(*mesh->vertices));
     }
     if (schema.faces) {
         mesh->faces = malloc(schema.faces * sizeof(*mesh->faces));
+    }
+    if (schema.edges) {
+        mesh->edges = malloc(schema.edges * sizeof(*mesh->edges));
     }
     if (indices) {
         mesh->indices = malloc(indices * sizeof(*mesh->indices));
@@ -237,7 +293,7 @@ modelio_ply_status modelio_ply_decode(const void *data, size_t size,
         }
     }
     if ((schema.vertices && !mesh->vertices) || (schema.faces && !mesh->faces) ||
-        (indices && !mesh->indices) ||
+        (indices && !mesh->indices) || (schema.edges && !mesh->edges) ||
         ((schema.attributes & MODELIO_PLY_CORNER_UV) && !mesh->corner_uv)) {
         modelio_ply_free(mesh);
         return MODELIO_PLY_MEMORY;
