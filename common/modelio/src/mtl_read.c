@@ -4,6 +4,7 @@
  */
 #include "modelio/mtl.h"
 #include "text_decimal.h"
+#include "mtl_options.h"
 #include <stdlib.h>
 #include <string.h>
 
@@ -214,8 +215,8 @@ static modelio_mtl_status scalar(reader *r, span type, span line)
 }
 
 
-/* EN: Admit plain texture path spans without option parsing or opening them.
- * RU: Допустить простые диапазоны путей без разбора опций и открытия. */
+/* EN: Parse supported options and retain only the remaining opaque map path.
+ * RU: Разобрать поддержанные опции, сохранить только непрозрачный путь карты. */
 static modelio_mtl_status texture(reader *r, span type, span line)
 {
     static const char *const names[MODELIO_MTL_MAP_COUNT] = {
@@ -227,8 +228,10 @@ static modelio_mtl_status texture(reader *r, span type, span line)
             if (r->current.maps[i].size || !line.size) {
                 return MODELIO_MTL_MALFORMED;
             }
-            if (line.data[0] == '-') {
-                return MODELIO_MTL_UNSUPPORTED;
+            modelio_mtl_status status = modelio_mtl_parse_options(&line.data, &line.size,
+                i, &r->current.map_options[i]);
+            if (status != MODELIO_MTL_OK) {
+                return status;
             }
             return retain(r, line, &r->current.maps[i]);
         }

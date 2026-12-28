@@ -17,3 +17,5 @@ modelio_mtl_status modelio_mtl_decode(const void *data, size_t size,
 ARGUMENT — обязательный NULL, MALFORMED — неверная запись/значение,
 LIMIT — отказ бюджета, MEMORY — отказ выделения, UNSUPPORTED — неподдержанная
 грамматика. Освободить [modelio_mtl_free](modelio_mtl_free.ru.md).
+
+Типизированные опции входят в лимит памяти записи материала; см. [грамматику и ABI](MTL.ru.md#типизированные-опции-карт-02742). Пересобрать вызывающий код с увеличенной записью.

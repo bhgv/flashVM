@@ -4,6 +4,8 @@
  */
 #include "modelio/mtl.h"
 #include "text_decimal.h"
+#include "mtl_options.h"
+#include <stdio.h>
 #include <math.h>
 #include <stdint.h>
 #include <stdlib.h>
@@ -69,7 +71,7 @@ static modelio_mtl_status named(writer *w, const modelio_mtl_library *library,
     if (map && name[0] == '-') {
         return MODELIO_MTL_UNSUPPORTED;
     }
-    if (!literal(w, key) || !literal(w, " ") || !append(w, name, value.size) ||
+    if ((key && !literal(w, key)) || !literal(w, " ") || !append(w, name, value.size) ||
         !literal(w, "\n")) {
         return MODELIO_MTL_LIMIT;
     }
@@ -159,6 +161,85 @@ static modelio_mtl_status properties(writer *w, const modelio_mtl_material *m)
 }
 
 
+/* EN: Emit each explicitly supplied option before the path. w is a count
+ * or output pass; o is stable metadata; kind identifies the map slot.
+ * Unknown flags reject; invalid values reject without publishing output.
+ * RU: Вывести явно заданные опции перед путём. w — проход подсчёта/записи,
+ * o — стабильные метаданные, kind — вид карты. Ошибки без публикации вывода. */
+static modelio_mtl_status map_options(writer *w, const modelio_mtl_map_options *o, unsigned kind)
+{
+    const struct {
+        unsigned bit;       /* Presence flag / Флаг. */
+        const char *key;    /* Output key / Ключ. */
+        const float *value; /* Borrowed vector / Вектор. */
+        unsigned n;         /* Components / Компоненты. */
+    } numeric[] = {
+        {MODELIO_MTL_OPT_OFFSET, " -o", o->offset, 3},
+        {MODELIO_MTL_OPT_SCALE, " -s", o->scale, 3},
+        {MODELIO_MTL_OPT_TURBULENCE, " -t", o->turbulence, 3},
+        {MODELIO_MTL_OPT_MM, " -mm", o->base_gain, 2},
+        {MODELIO_MTL_OPT_BUMP, " -bm", &o->bump_multiplier, 1}
+    };
+    static const struct {
+        unsigned bit;    /* Switch flag / Флаг. */
+        const char *key; /* Output key / Ключ. */
+    } boolean[] = {
+        {MODELIO_MTL_OPT_CLAMP, " -clamp"},
+        {MODELIO_MTL_OPT_BLENDU, " -blendu"},
+        {MODELIO_MTL_OPT_BLENDV, " -blendv"},
+        {MODELIO_MTL_OPT_CC, " -cc"}
+    };
+    unsigned i;
+    if ((o->present & ~MTL_OPTION_KNOWN) ||
+        ((o->present & MODELIO_MTL_OPT_BUMP) && kind != MODELIO_MTL_MAP_BUMP)) {
+        return MODELIO_MTL_UNSUPPORTED;
+    }
+    for (i = 0; i < sizeof(numeric) / sizeof(numeric[0]); ++i) {
+        if (o->present & numeric[i].bit) {
+            unsigned j;
+            if (!literal(w, numeric[i].key)) {
+                return MODELIO_MTL_LIMIT;
+            }
+            for (j = 0; j < numeric[i].n; ++j) {
+                char value[MODELIO_TEXT_FLOAT_BYTES];
+                if (!isfinite(numeric[i].value[j]) ||
+                    !modelio_text_format_float(numeric[i].value[j], value)) {
+                    return MODELIO_MTL_MALFORMED;
+                }
+                if (!literal(w, " ") || !literal(w, value)) {
+                    return MODELIO_MTL_LIMIT;
+                }
+            }
+        }
+    }
+    for (i = 0; i < sizeof(boolean) / sizeof(boolean[0]); ++i) {
+        if (o->present & boolean[i].bit &&
+            (!literal(w, boolean[i].key) ||
+            !literal(w, o->switches & boolean[i].bit ? " on" : " off"))) {
+            return MODELIO_MTL_LIMIT;
+        }
+    }
+    if (o->present & MODELIO_MTL_OPT_CHANNEL) {
+        if (!memchr("rgbmlz", o->channel, 6)) {
+            return MODELIO_MTL_MALFORMED;
+        }
+        if (!literal(w, " -imfchan ") || !append(w, &o->channel, 1)) {
+            return MODELIO_MTL_LIMIT;
+        }
+    }
+    if (o->present & MODELIO_MTL_OPT_RESOLUTION) {
+        char number[sizeof(unsigned) * 3u + 1u];
+        if (!o->resolution || snprintf(number, sizeof(number), "%u", o->resolution) <= 0) {
+            return MODELIO_MTL_MALFORMED;
+        }
+        if (!literal(w, " -texres ") || !literal(w, number)) {
+            return MODELIO_MTL_LIMIT;
+        }
+    }
+    return MODELIO_MTL_OK;
+}
+
+
 /* EN: Emit one declaration and its map spans; duplicates retain their order.
  * RU: Вывести одно объявление и карты; дубликаты сохраняют порядок. */
 static modelio_mtl_status material(writer *w, const modelio_mtl_library *library,
@@ -177,10 +258,18 @@ static modelio_mtl_status material(writer *w, const modelio_mtl_library *library
     }
     for (i = 0; i < MODELIO_MTL_MAP_COUNT; ++i) {
         if (m->maps[i].size) {
-            status = named(w, library, keys[i], m->maps[i], 1);
+            if (!literal(w, keys[i])) {
+                return MODELIO_MTL_LIMIT;
+            }
+            status = map_options(w, &m->map_options[i], i);
+            if (status == MODELIO_MTL_OK) {
+                status = named(w, library, NULL, m->maps[i], 1);
+            }
             if (status != MODELIO_MTL_OK) {
                 return status;
             }
+        } else if (m->map_options[i].present) {
+            return MODELIO_MTL_MALFORMED;
         }
     }
     return MODELIO_MTL_OK;

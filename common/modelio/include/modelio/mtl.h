@@ -51,6 +51,32 @@ typedef struct modelio_mtl_span {
     size_t size;   /* Bytes, no NUL; zero for absent map / Байты без NUL; ноль при отсутствии. */
 } modelio_mtl_span;
 
+/* EN/RU: Map option presence (also switch value bits) / Наличие опций (также значения переключателей). */
+#define MODELIO_MTL_OPT_OFFSET (1u << 0)    /* -o / смещение. */
+#define MODELIO_MTL_OPT_SCALE (1u << 1)     /* -s / масштаб. */
+#define MODELIO_MTL_OPT_TURBULENCE (1u << 2) /* -t / турбулентность. */
+#define MODELIO_MTL_OPT_MM (1u << 3)        /* -mm / база и усиление. */
+#define MODELIO_MTL_OPT_BUMP (1u << 4)      /* -bm / множитель bump. */
+#define MODELIO_MTL_OPT_CLAMP (1u << 5)     /* -clamp / ограничение. */
+#define MODELIO_MTL_OPT_BLENDU (1u << 6)    /* -blendu / смешивание U. */
+#define MODELIO_MTL_OPT_BLENDV (1u << 7)    /* -blendv / смешивание V. */
+#define MODELIO_MTL_OPT_CHANNEL (1u << 8)   /* -imfchan / канал. */
+#define MODELIO_MTL_OPT_RESOLUTION (1u << 9) /* -texres / разрешение. */
+#define MODELIO_MTL_OPT_CC (1u << 10)       /* -cc / коррекция цвета. */
+
+typedef struct modelio_mtl_map_options {
+    unsigned present;     /* MODELIO_MTL_OPT_* / Флаги наличия. */
+    unsigned switches;    /* Explicit on bits (clamp, blendu/v, cc) / Биты on. */
+    float offset[3];      /* -o, omitted components 0 / Пропущенные компоненты 0. */
+    float scale[3];       /* -s, omitted components 1 / Пропущенные компоненты 1. */
+    float turbulence[3];  /* -t, omitted components 0 / Пропущенные компоненты 0. */
+    float base_gain[2];   /* -mm base gain / База и усиление. */
+    float bump_multiplier; /* -bm, bump only / Только bump. */
+    unsigned resolution; /* -texres, positive integer / Положительное целое. */
+    char channel;        /* -imfchan r,g,b,m,l,z / Выбор канала. */
+} modelio_mtl_map_options;
+
+
 typedef struct modelio_mtl_material {
     modelio_mtl_span name; /* Nonempty newmtl name / Непустое имя newmtl. */
     unsigned present;     /* MODELIO_MTL_* property flags / Флаги свойств. */
@@ -64,6 +90,7 @@ typedef struct modelio_mtl_material {
     float opacity;       /* d or 1-Tr; default 1 / d или 1-Tr; по умолчанию 1. */
     unsigned illumination; /* illum, 0..10 / illum, 0..10. */
     modelio_mtl_span maps[MODELIO_MTL_MAP_COUNT]; /* Opaque paths / Непрозрачные пути. */
+    modelio_mtl_map_options map_options[MODELIO_MTL_MAP_COUNT]; /* Per-map metadata / Метаданные каждой карты. */
 } modelio_mtl_material;
 
 typedef struct modelio_mtl_library {

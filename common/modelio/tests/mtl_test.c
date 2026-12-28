@@ -117,7 +117,7 @@ static int errors(void)
         {"newmtl a\nillum 1.0", MODELIO_MTL_MALFORMED},
         {"newmtl a\nmap_Kd", MODELIO_MTL_MALFORMED},
         {"newmtl a\nbump a\nmap_bump b", MODELIO_MTL_MALFORMED},
-        {"newmtl a\nmap_Kd -s 1 1 1 file.png", MODELIO_MTL_UNSUPPORTED},
+        {"newmtl a\nmap_Kd -unknown 1 file.png", MODELIO_MTL_UNSUPPORTED},
         {"newmtl a\nKd xyz 1 1 1", MODELIO_MTL_UNSUPPORTED},
         {"newmtl a\nKa spectral a.rfl", MODELIO_MTL_UNSUPPORTED},
         {"newmtl a\nd -halo 1", MODELIO_MTL_UNSUPPORTED},

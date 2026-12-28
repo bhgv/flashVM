@@ -4,6 +4,10 @@
 
 [English](SWF13_3D_PROGRESS.md) · [Роадмап R01–R55](SWF13_3D_ROADMAP.ru.md)
 
+## 0.2742 — ModelIO · Типизированные опции карт MTL
+
+[Договор](../../common/modelio/doc/MTL.ru.md) · [Пример](../../common/modelio/examples/mtl_lookup/README.ru.md). Одиннадцать опций в начале, отдельные метаданные карт, каноническая запись, точные лимиты, откат. Двенадцать исполняемых тестов C99 и пример прошли, ASan/UBSan опций прошли (LSan отключён). Размер записи увеличен: пересобрать клиентов. Исторические опции, PBR/вычисление цвета и разрешение ресурсов открыты.
+
 ## 0.2741 — R14/R15 · PVRTC1 4bpp в старом ATF
 
 [Контракт](GRAPHICS_ATF.ru.md) · [Пример](../examples/embedding/graphics_atf/README.ru.md). Полная цепочка DXT, иначе ETC1, иначе PVRTC1; Morton, дополнение ≥8×8, циклические края, обычная/punch-through модуляция, RGB и альфа. Девять C90 регрессий, C++98 runner, ASan/UBSan (LSan отключён), пример; 387096 точных RGBA пикселей против PowerVR SDK. Расширенный ATF/JPEG XR/LZMA, async, физический GPU, ASC остаются открыты.

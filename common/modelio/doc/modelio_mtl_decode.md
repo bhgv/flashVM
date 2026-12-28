@@ -17,3 +17,5 @@ an allocated empty library. Publish *out only on success. ARGUMENT for null
 required pointers, MALFORMED for invalid records/values, LIMIT for memory
 budget refusal, MEMORY for allocation failure, UNSUPPORTED for excluded
 grammar. Release with [modelio_mtl_free](modelio_mtl_free.md).
+
+Typed options in each material are included in the retained byte budget; see [grammar and ABI](MTL.md#typed-map-options-02742). Rebuild clients against the enlarged material record.

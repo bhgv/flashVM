@@ -4,6 +4,10 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2742 — ModelIO · Typed MTL map options
+
+[Contract](../../common/modelio/doc/MTL.md) · [Example](../../common/modelio/examples/mtl_lookup/README.md). Eleven leading options, typed metadata per map, canonical export, exact caps, unchanged output on errors. Twelve C99 test executables and example passed, option ASan/UBSan passed (LSan disabled). Material record enlarged: rebuild clients. Historical map options, color/PBR rendering and resource resolution remain open.
+
 ## 0.2741 — R14/R15 · PVRTC1 4bpp in legacy ATF
 
 [Contract](GRAPHICS_ATF.md) · [Example](../examples/embedding/graphics_atf/README.md). Whole chain DXT, otherwise ETC1, otherwise PVRTC1; Morton, padded ≥8×8, wrapped edges, standard/punch-through modulation, RGB and alpha. Nine C90 regressions, C++98 runner, ASan/UBSan (LSan disabled), example; 387096 exact RGBA pixels vs PowerVR SDK. Extended ATF/JPEG XR/LZMA, async, physical GPU and ASC remain open.
