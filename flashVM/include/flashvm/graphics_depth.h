@@ -45,10 +45,10 @@ FVM_API FVM_Result fvm_graphics_device_clear_reference(FVM_GraphicsDevice *devic
     unsigned int mask, FVM_RasterColor color, double depth, unsigned int stencil);
 
 
-/* EN: Copy active target D24S8 as four bytes per pixel, top row first:
+/* EN: Copy current back D24S8 as four bytes per pixel, top row first:
  * little-endian unsigned 24-bit normalized depth, then stencil byte.
  * No pointer escapes, no present. Capacity >= exact bytes; errors preserve out.
- * RU: Копировать D24S8 активной цели по четыре байта на пиксель сверху:
+ * RU: Копировать текущую back D24S8 по четыре байта на пиксель сверху:
  * little-endian uint24 нормализованной глубины, затем байт stencil.
  * Без выдачи указателя и present; capacity >= размер; отказ сохраняет out. */
 FVM_API FVM_Result fvm_graphics_device_read_reference_depth(const FVM_GraphicsDevice *device,

@@ -3,7 +3,6 @@
  * RU: Проверить переносимое состояние pipeline и публиковать только принятые снимки.
  */
 #include "graphics_device_internal.h"
-#include "graphics_target_private.h"
 #include <string.h>
 
 
@@ -26,11 +25,8 @@ static int valid_flag(int value)
 
 /* EN: Validate all closed selectors before entering the provider.
  * RU: Проверить все закрытые селекторы до вызова провайдера. */
-static int valid_state(const FVM_GraphicsDevice *device, const FVM_GraphicsPipelineState *state)
+int fvm_graphics_pipeline_valid(unsigned int width, unsigned int height, const FVM_GraphicsPipelineState *state)
 {
-    unsigned int width;
-    unsigned int height;
-    fvm_graphics_target_size(device, &width, &height);
     return state && state->struct_size == sizeof(*state) &&
         inside(&state->viewport, width, height) &&
         valid_flag(state->scissor_enabled) &&
@@ -75,7 +71,6 @@ FVM_API FVM_Result fvm_graphics_device_set_pipeline(FVM_GraphicsDevice *device,
     FVM_Result result;
     FVM_GraphicsPipelineState next;
     FVM_GraphicsPipelineState provider_state;
-    size_t depth_bytes;
     if (!device || !state || state->struct_size != sizeof(*state))
     {
         return FVM_INVALID_ARGUMENT;
@@ -89,7 +84,7 @@ FVM_API FVM_Result fvm_graphics_device_set_pipeline(FVM_GraphicsDevice *device,
     {
         return result;
     }
-    if (!valid_state(device, state))
+    if (!fvm_graphics_pipeline_valid(device->info.width, device->info.height, state))
     {
         return FVM_INVALID_ARGUMENT;
     }
@@ -97,7 +92,7 @@ FVM_API FVM_Result fvm_graphics_device_set_pipeline(FVM_GraphicsDevice *device,
      * Other provider ABIs retain their existing depth admission.
      * RU: Эталон хранит depth в общем устройстве; прочие ABI сохраняют допуск. */
     if (device->draw.read_back && (state->depth_test || state->depth_write) &&
-        !fvm_graphics_target_depth(device, &depth_bytes))
+        !device->reference_depth)
     {
         return FVM_UNSUPPORTED;
     }
@@ -109,13 +104,6 @@ FVM_API FVM_Result fvm_graphics_device_set_pipeline(FVM_GraphicsDevice *device,
     if (!next.scissor_enabled)
     {
         next.scissor = next.viewport;
-    }
-    if (device->target.texture.token)
-    {
-        /* EN: Keep the provider's backbuffer state unchanged in this scope.
-         * RU: Сохранять состояние backbuffer провайдера в этой области. */
-        device->target.pipeline = next;
-        return FVM_OK;
     }
     provider_state = next;
     /* EN: Factor arithmetic belongs to the common reference draw. Legacy
@@ -150,11 +138,6 @@ FVM_API FVM_Result fvm_graphics_device_get_pipeline(const FVM_GraphicsDevice *de
     if (device->info.lost)
     {
         return FVM_ERROR;
-    }
-    if (device->target.texture.token)
-    {
-        *out = device->target.pipeline;
-        return FVM_OK;
     }
     if (!device->pipeline_valid)
     {

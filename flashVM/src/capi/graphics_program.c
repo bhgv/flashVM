@@ -137,7 +137,7 @@ FVM_API FVM_Result fvm_graphics_program_run(FVM_GraphicsDevice *device,
 
 /* EN/RU: Contract/Договор — graphics_device_internal.h. */
 FVM_Result fvm_graphics_program_preflight_textures(FVM_GraphicsDevice *device,
-    FVM_GraphicsHandle handle, unsigned int *reads_per_fragment)
+    FVM_GraphicsHandle handle, unsigned long forbidden_texture, unsigned int *reads_per_fragment)
 {
     const DeviceBuffer *entry = program_entry(device, handle);
     const GraphicsProgram *program;
@@ -157,6 +157,20 @@ FVM_Result fvm_graphics_program_preflight_textures(FVM_GraphicsDevice *device,
     if (result != FVM_OK)
     {
         return result;
+    }
+    /* EN: Reject feedback from any referenced slot of the target object,
+     * even if its other mip or face could be read by a shader.
+     * RU: Запретить обратную связь через используемый слот целевой текстуры,
+     * даже если шейдер мог читать другие mip или грань. */
+    if (forbidden_texture)
+    {
+        for (i = 0; i < FVM_GRAPHICS_TEXTURE_SLOTS; ++i)
+        {
+            if (program->fragment.samplers[i].faces && device->texture_bindings[i] == forbidden_texture)
+            {
+                return FVM_INVALID_ARGUMENT;
+            }
+        }
     }
     for (i = 0; i < program->fragment.count; ++i)
     {

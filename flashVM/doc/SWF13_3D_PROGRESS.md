@@ -4,9 +4,13 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
-## 0.2707 — R16 · Scoped reference texture target
+## 0.2708 — R16 · Explicit D24S8 for native RTT
 
-[Native render target](GRAPHICS_RENDER_TARGET.md): 2D/cube face-zero-level color, independent temporary D24S8, common indexed rasterizer and transactional publication. Two-pass C90 example and native exact-pixel regressions. AS3 historical API/clear semantics, GPU targets, MSAA, implicit LOD and Stage composition remain open.
+[Native attachment API](FVM_GRAPHICS_DEVICE_DRAW_TRIANGLES_TO_TEXTURE_DEPTH.md): caller-owned D24S8 per mip/face, explicit two-sided stencil, shared raster, rollback of both color and depth. Native depth/mip/stencil tests and C90 example. Persistent AS3 target, MSAA, GPU/Adobe comparison and actual SWF/JIT acceptance remain open.
+
+## 0.2707 — R16 · Native one-shot render-to-texture with shared rasterizer
+
+[RTT](GRAPHICS_RENDER_TEXTURE.md): 2D mip or cube face, explicit color pipeline, no backbuffer requirement, preflight feedback, one scratch and transactional upload, exact raw texture read. Native 2-pass pixel tests, invalid batch and metering rollback, mip/face isolation and C90 example pass. Persistent AS3 target state, D24S8/MSAA RTT, automatic LOD and real GPU remain open.
 
 ## 0.2706 — R15/R16 · AGAL1 tex, weak fs slots and managed binding
 

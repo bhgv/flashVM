@@ -3,7 +3,6 @@
  * RU: Общие изменения полей и отсечение scissor без дублирования.
  */
 #include "graphics_device_internal.h"
-#include "graphics_target_private.h"
 #include "flashvm/graphics_depth.h"
 #include <float.h>
 #include <math.h>
@@ -106,11 +105,8 @@ FVM_API FVM_Result fvm_graphics_device_set_scissor_rect(FVM_GraphicsDevice *devi
     state.scissor_enabled = enabled;
     if (enabled)
     {
-        unsigned int target_width;
-        unsigned int target_height;
-        fvm_graphics_target_size(device, &target_width, &target_height);
-        if (!interval(x, width, target_width, &state.scissor.x, &state.scissor.width) ||
-            !interval(y, height, target_height, &state.scissor.y, &state.scissor.height))
+        if (!interval(x, width, device->info.width, &state.scissor.x, &state.scissor.width) ||
+            !interval(y, height, device->info.height, &state.scissor.y, &state.scissor.height))
         {
             memset(&state.scissor, 0, sizeof(state.scissor));
         }

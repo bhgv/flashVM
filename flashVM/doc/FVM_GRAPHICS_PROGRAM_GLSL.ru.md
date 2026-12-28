@@ -75,7 +75,7 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_graphics_program_glsl` | function | [include/flashvm/graphics_program.h:162](../include/flashvm/graphics_program.h#L162) |
 | `FVM_GRAPHICS_SHADER_FRAGMENT` | enum constant | [include/flashvm/graphics_program.h:26](../include/flashvm/graphics_program.h#L26) |
 | `FVM_GRAPHICS_SHADER_VERTEX` | enum constant | [include/flashvm/graphics_program.h:25](../include/flashvm/graphics_program.h#L25) |
-| `FVM_GraphicsDevice` | struct | [src/capi/graphics_device_internal.h:53](../src/capi/graphics_device_internal.h#L53) |
+| `FVM_GraphicsDevice` | struct | [src/capi/graphics_device_internal.h:39](../src/capi/graphics_device_internal.h#L39) |
 | `FVM_GraphicsHandle` | struct | [include/flashvm/graphics_device.h:23](../include/flashvm/graphics_device.h#L23) |
 | `FVM_GraphicsShaderDialect` | enum | [include/flashvm/graphics_program.h:146](../include/flashvm/graphics_program.h#L146) |
 | `FVM_GraphicsShaderStage` | enum | [include/flashvm/graphics_program.h:23](../include/flashvm/graphics_program.h#L23) |

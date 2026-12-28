@@ -4,7 +4,6 @@
  */
 #include "graphics_device_internal.h"
 #include "graphics_stencil_private.h"
-#include "graphics_target_private.h"
 #include <stdlib.h>
 #include <string.h>
 
@@ -108,10 +107,6 @@ void fvm_graphics_device_publish_storage(FVM_GraphicsDevice *device,
 void fvm_graphics_device_release_storage(FVM_GraphicsDevice *device, DeviceBuffer *entry)
 {
     unsigned int slot;
-    if (device->target.texture.token == entry->token)
-    {
-        fvm_graphics_target_drop(device);
-    }
     for (slot = 0; slot < FVM_GRAPHICS_AGAL_ATTRIBUTES; ++slot)
     {
         if (device->vertex_bindings[slot].handle.token == entry->token)
@@ -288,12 +283,7 @@ FVM_Result fvm_graphics_device_ready_surface(const FVM_GraphicsDevice *device)
 FVM_API FVM_Result fvm_graphics_device_clear(FVM_GraphicsDevice *device, FVM_RasterColor color)
 {
     FVM_Result result = fvm_graphics_device_ready_surface(device);
-    if (result != FVM_OK)
-    {
-        return result;
-    }
-    return device->target.texture.token ? fvm_graphics_target_clear(device, color) :
-        device->backend.clear(device->state, color);
+    return result == FVM_OK ? device->backend.clear(device->state, color) : result;
 }
 
 
@@ -307,7 +297,6 @@ FVM_API FVM_Result fvm_graphics_device_present(FVM_GraphicsDevice *device)
     }
     if (result == FVM_OK)
     {
-        fvm_graphics_target_drop(device);
         device->info.present_id = device->info.present_id == TOKEN_MAX ? 1UL :
             device->info.present_id + 1UL;
     }
@@ -420,7 +409,6 @@ FVM_API FVM_Result fvm_graphics_device_lose(FVM_GraphicsDevice *device)
             fvm_graphics_device_release_storage(device, entry);
         }
     }
-    fvm_graphics_target_drop(device);
     device->backend.drop(device->state);
     device->backend.lose(device->state);
     device->bound_program = 0;

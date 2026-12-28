@@ -22,12 +22,6 @@ FVM_Result fvm_agal_sampler_preflight(FVM_GraphicsDevice *device, const AgalPlan
             {
                 return result;
             }
-            /* EN: Reject destination feedback before any shader/provider reads.
-             * RU: Отклонить обратную связь с целью до чтения шейдера/провайдера. */
-            if (device->target.texture.token == handle.token)
-            {
-                return FVM_INVALID_ARGUMENT;
-            }
             info.struct_size = sizeof(info);
             result = fvm_graphics_texture_info(device, handle, &info);
             if (result != FVM_OK)
@@ -58,10 +52,6 @@ FVM_Result fvm_agal_sample(FVM_GraphicsDevice *device, const AgalSampler *sample
     if (result != FVM_OK)
     {
         return result;
-    }
-    if (device->target.texture.token == handle.token)
-    {
-        return FVM_INVALID_ARGUMENT;
     }
     fvm_graphics_sampler_init(&state);
     state.address_u = (FVM_GraphicsTextureAddress)sampler->address;

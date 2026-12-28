@@ -4,7 +4,6 @@
  */
 #include "graphics_device_internal.h"
 #include "graphics_depth_private.h"
-#include "graphics_target_private.h"
 #include "graphics_stencil_private.h"
 #include <string.h>
 
@@ -90,7 +89,7 @@ static FVM_Result ready(const FVM_GraphicsDevice *device)
     {
         return result;
     }
-    return fvm_graphics_device_has_reference_depth(device) ? FVM_OK : FVM_UNSUPPORTED;
+    return device->reference_depth ? FVM_OK : FVM_UNSUPPORTED;
 }
 
 
@@ -120,11 +119,11 @@ FVM_API FVM_Result fvm_graphics_device_set_stencil_actions(FVM_GraphicsDevice *d
     face.stencil_fail = stencil_fail;
     if (faces == FVM_GRAPHICS_CULL_FRONT || faces == FVM_GRAPHICS_CULL_FRONT_AND_BACK)
     {
-        fvm_graphics_target_stencil(device)->front = face;
+        device->stencil_state.front = face;
     }
     if (faces == FVM_GRAPHICS_CULL_BACK || faces == FVM_GRAPHICS_CULL_FRONT_AND_BACK)
     {
-        fvm_graphics_target_stencil(device)->back = face;
+        device->stencil_state.back = face;
     }
     return FVM_OK;
 }
@@ -137,9 +136,9 @@ FVM_API FVM_Result fvm_graphics_device_set_stencil_reference(FVM_GraphicsDevice 
     FVM_Result result = ready(device);
     if (result == FVM_OK)
     {
-        fvm_graphics_target_stencil(device)->reference = reference & FVM_GRAPHICS_STENCIL_MASK;
-        fvm_graphics_target_stencil(device)->read_mask = read_mask & FVM_GRAPHICS_STENCIL_MASK;
-        fvm_graphics_target_stencil(device)->write_mask = write_mask & FVM_GRAPHICS_STENCIL_MASK;
+        device->stencil_state.reference = reference & FVM_GRAPHICS_STENCIL_MASK;
+        device->stencil_state.read_mask = read_mask & FVM_GRAPHICS_STENCIL_MASK;
+        device->stencil_state.write_mask = write_mask & FVM_GRAPHICS_STENCIL_MASK;
     }
     return result;
 }
@@ -157,7 +156,7 @@ FVM_API FVM_Result fvm_graphics_device_get_stencil(const FVM_GraphicsDevice *dev
     result = ready(device);
     if (result == FVM_OK)
     {
-        *out = device->target.texture.token ? device->target.stencil : device->stencil_state;
+        *out = device->stencil_state;
     }
     return result;
 }

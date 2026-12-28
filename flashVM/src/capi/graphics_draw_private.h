@@ -39,6 +39,31 @@ typedef struct FvmDrawTarget
 } FvmDrawTarget;
 
 
+/* EN: Validate same-device typed index range, including zero triangles.
+ * RU: Проверить диапазон своего типизированного индекса, в том числе ноль. */
+FVM_Result fvm_draw_validate_indices(FVM_GraphicsDevice *device, FVM_GraphicsHandle indices,
+    size_t first, size_t count);
+
+
+/* EN: Preflight bound program, required texture slots and static read cost.
+ * Set shared work/cap fields; forbidden token zero disables feedback check.
+ * RU: Проверить программу, слоты и оценку чтений; заполнить бюджет. Нулевой
+ * forbidden token отключает запрет обратной связи. */
+FVM_Result fvm_draw_prepare(FvmDrawTarget *target, FVM_GraphicsDevice *device, size_t count,
+    unsigned long forbidden_texture, FVM_GraphicsDrawWork work, void *work_state);
+
+
+/* EN: Account for reading and final publication of private packed copies.
+ * RU: Учесть чтение и конечную публикацию закрытых плотных копий. */
+FVM_Result fvm_draw_charge_copies(FvmDrawTarget *target, size_t color_bytes, size_t depth_bytes);
+
+
+/* EN: Iterate original triangles only into caller's allocated scratch.
+ * RU: Обойти исходные треугольники только в выделенном scratch вызывающего. */
+FVM_Result fvm_draw_triangles_scratch(FvmDrawTarget *target, FVM_GraphicsHandle indices,
+    size_t first, size_t count);
+
+
 /* EN: Convert admitted vertex results, clip to the homogeneous frustum,
  * triangulate and rasterize into private scratch. No provider publication.
  * RU: Преобразовать допущенные вершины, отсечь, триангулировать и растеризовать

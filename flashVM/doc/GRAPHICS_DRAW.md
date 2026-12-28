@@ -33,7 +33,7 @@ the back image to the front.
 - [fvm_graphics_program_bind](FVM_GRAPHICS_PROGRAM_BIND.md)
 - [fvm_graphics_device_set_pipeline](FVM_GRAPHICS_DEVICE_SET_PIPELINE.md)
 
-Depth and [stencil](GRAPHICS_STENCIL.md) tests/updates require the optional D24S8 attachment. [Texture sampling](GRAPHICS_AGAL_TEXTURE.md) is supported; native scoped render targets are supported, but AS3 render targets, automatic LOD, GPU submission and Stage composition remain open. A degenerate W=0 clip polygon apex is rejected.
+Depth and [stencil](GRAPHICS_STENCIL.md) tests/updates require the optional D24S8 attachment. [Texture sampling](GRAPHICS_AGAL_TEXTURE.md) is supported; [One-shot native RTT](GRAPHICS_RENDER_TEXTURE.md) supports separate color targets; persistent AS3 target selection, automatic LOD, GPU and Stage composition remain open. A degenerate W=0 clip polygon apex is rejected.
 Existing device providers need not add this optional ABI; there is no implicit
 fallback for their draw calls. See the [native pixel regression](../tests/graphics_draw.c)
 for exact coverage, perspective, clipping and rollback checks.
@@ -41,8 +41,6 @@ for exact coverage, perspective, clipping and rollback checks.
 [AS3 color pipeline edits](AVM2_CONTEXT3D_PIPELINE.md).
 
 Texture bindings are checked before any nonempty draw; [tex](GRAPHICS_AGAL_TEXTURE.md) adds a conservative read cost to the work budget and a per-draw limit.
-
-Operations use the active reference texture face and its separate temporary D24S8 when a texture scope is selected; otherwise they use back. [Reference render target](GRAPHICS_RENDER_TARGET.md).
 
 <!-- source-links:start -->
 ## Исходники / Source declarations

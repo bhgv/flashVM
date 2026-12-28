@@ -1,7 +1,5 @@
 [Глобальная справка всех компонентов](docs/GLOBAL_HELP.ru.md)
 
-[R16: эталонное рисование в текстуру](flashVM/doc/GRAPHICS_RENDER_TARGET.ru.md).
-
 [ModelIO: чтение и запись индексированных OBJ](common/modelio/doc/OBJ.ru.md).
 
 [R16: эталонная глубина D24S8](flashVM/doc/GRAPHICS_DEPTH.ru.md).
@@ -40,7 +38,7 @@
 
 [First steps / Первые шаги](README-FIRSTSTEPS.md) · [English](README-FIRSTSTEPS.en.md)
 
-Версия разработки **0.2706**. [English](README.md).
+Версия разработки **0.2707**. [English](README.md).
 [Сборка из исходников и запрет бинарей в Git](docs/SOURCE-ONLY.ru.md)
 
 [Стандартные курсоры](flashVM/doc/AVM2_MOUSE_CURSOR.ru.md) · [Формы SDL](flashVM/doc/AVM2_CURSOR_SDL.ru.md) · [Снимки собственных курсоров](flashVM/doc/AVM2_CURSOR_IMAGE.ru.md) · [MouseCursorData](flashVM/doc/AVM2_CURSOR_DATA.ru.md) · [AUTO по цели](flashVM/doc/FVM_INPUT_RESOLVE_CURSOR.ru.md) · [Нативные видеоплоскости StageVideo](flashVM/doc/STAGE_VIDEO_PLANES.ru.md) · [CPU-композиция StageVideo](flashVM/doc/FVM_STAGE_VIDEO_COMPOSITE.ru.md) · [События StageVideo](flashVM/doc/AVM2_STAGE_VIDEO_EVENTS.ru.md) · [Объекты StageVideo](flashVM/doc/AVM2_STAGE_VIDEO.ru.md).

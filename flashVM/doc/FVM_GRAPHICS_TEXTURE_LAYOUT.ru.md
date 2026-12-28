@@ -52,7 +52,7 @@ Source line links describe the current checkout, including in historical notes.
 | --- | --- | --- |
 | `FVM_GRAPHICS_TEXTURE_2D` | macro / define | [include/flashvm/graphics_texture.h:14](../include/flashvm/graphics_texture.h#L14) |
 | `FVM_GRAPHICS_TEXTURE_CUBE` | macro / define | [include/flashvm/graphics_texture.h:15](../include/flashvm/graphics_texture.h#L15) |
-| `fvm_graphics_texture_layout` | function | [include/flashvm/graphics_texture.h:97](../include/flashvm/graphics_texture.h#L97) |
+| `fvm_graphics_texture_layout` | function | [include/flashvm/graphics_texture.h:107](../include/flashvm/graphics_texture.h#L107) |
 | `FVM_GraphicsTextureInfo` | struct | [include/flashvm/graphics_texture.h:20](../include/flashvm/graphics_texture.h#L20) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |

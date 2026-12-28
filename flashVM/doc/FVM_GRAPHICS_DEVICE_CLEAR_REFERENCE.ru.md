@@ -10,8 +10,6 @@ FVM_Result fvm_graphics_device_clear_reference(FVM_GraphicsDevice *device,
 
 Выбрать COLOR=1, DEPTH=2, STENCIL=4; ноль — проверяемый no-op. Неизвестные биты, выбранная глубина вне [0,1] или NaN, выбранный stencil больше 255 отклоняются до изменения. Выбранная отсутствующая D24S8 даёт [FVM_UNSUPPORTED](../include/flashvm/flashvm.h#L48). Сначала очистить выбранный цвет через провайдер; только при успехе записать выбранные вспомогательные каналы. Остальные, front и present_id прежние. Маски состояния draw не действуют.
 
-При выбранной области текстуры операции используют её активную грань и отдельную временную D24S8; иначе back. [Эталонная цель](GRAPHICS_RENDER_TARGET.ru.md).
-
 <!-- source-links:start -->
 ## Исходники / Source declarations
 
@@ -22,7 +20,7 @@ Source line links describe the current checkout, including in historical notes.
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
 | `fvm_graphics_device_clear_reference` | function | [include/flashvm/graphics_depth.h:44](../include/flashvm/graphics_depth.h#L44) |
-| `FVM_GraphicsDevice` | struct | [src/capi/graphics_device_internal.h:53](../src/capi/graphics_device_internal.h#L53) |
+| `FVM_GraphicsDevice` | struct | [src/capi/graphics_device_internal.h:39](../src/capi/graphics_device_internal.h#L39) |
 | `FVM_RasterColor` | struct | [include/flashvm/raster.h:33](../include/flashvm/raster.h#L33) |
 | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |
 | `FVM_UNSUPPORTED` | enum constant | [include/flashvm/flashvm.h:48](../include/flashvm/flashvm.h#L48) |

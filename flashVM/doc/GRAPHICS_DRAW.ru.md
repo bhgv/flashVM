@@ -33,7 +33,7 @@ CPU-устройство выполняет индексированное ри�
 - [fvm_graphics_program_bind](FVM_GRAPHICS_PROGRAM_BIND.ru.md)
 - [fvm_graphics_device_set_pipeline](FVM_GRAPHICS_DEVICE_SET_PIPELINE.ru.md)
 
-Depth и [stencil](GRAPHICS_STENCIL.ru.md) требуют необязательного D24S8. [Выборка текстур](GRAPHICS_AGAL_TEXTURE.ru.md) поддержана; нативные области render targets поддержаны, но AS3 render targets, автоматический LOD, GPU и композиция Stage не реализованы. Вырожденная вершина
+Depth и [stencil](GRAPHICS_STENCIL.ru.md) требуют необязательного D24S8. [Выборка текстур](GRAPHICS_AGAL_TEXTURE.ru.md) поддержана; [Разовый нативный RTT](GRAPHICS_RENDER_TEXTURE.ru.md) поддерживает отдельный цветовой target; постоянный выбор AS3, автоматический LOD, GPU и композиция Stage открыты. Вырожденная вершина
 отсечённого многоугольника с W=0 отклоняется. Старые провайдеры не обязаны
 поддерживать этот ABI; скрытого fallback нет.
 [Нативная пиксельная регрессия](../tests/graphics_draw.c) проверяет покрытие,
@@ -42,8 +42,6 @@ Depth и [stencil](GRAPHICS_STENCIL.ru.md) требуют необязатель
 [Состояния конвейера AS3](AVM2_CONTEXT3D_PIPELINE.ru.md).
 
 Перед непустым рисованием проверяются слоты текстур; [tex](GRAPHICS_AGAL_TEXTURE.ru.md) добавляет верхнюю оценку чтений в бюджет и предел на пакет.
-
-При выбранной области текстуры операции используют её активную грань и отдельную временную D24S8; иначе back. [Эталонная цель](GRAPHICS_RENDER_TARGET.ru.md).
 
 <!-- source-links:start -->
 ## Исходники / Source declarations

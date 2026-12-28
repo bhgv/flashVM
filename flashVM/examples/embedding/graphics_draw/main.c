@@ -2,7 +2,7 @@
  * EN: Draw an indexed triangle, then sample a texture through AGAL tex.
  * RU: Нарисовать индексный треугольник, затем текстуру через AGAL tex.
  */
-#include "flashvm/graphics_target.h" /* Offscreen texture scope / Область текстуры. */
+#include "flashvm/graphics_render_texture_depth.h" /* Explicit D24S8 / Явная D24S8. */
 #include "flashvm/graphics_draw.h" /* Indexed draw and device / Рисование и устройство. */
 #include <stdio.h>                 /* Print pixels / Печать пикселей. */
 #include <string.h>                /* Generate wire records / Генерация записей. */
@@ -48,8 +48,9 @@ int main(void)
     FVM_GraphicsHandle vb; /* Typed vertex token / Токен вершин. */
     FVM_GraphicsHandle ib; /* Typed index token / Токен индексов. */
     FVM_GraphicsHandle program; /* Program token / Токен программы. */
-    FVM_GraphicsHandle offscreen; /* Output texture / Целевая текстура. */
     FVM_GraphicsHandle texture; /* Device-owned RGBA8 token / Токен RGBA8. */
+    FVM_GraphicsHandle target; /* Separate render target / Отдельная цель. */
+    const float uv[] = {0.25f,0.25f,0,0}; /* Center of target top-left texel / Центр текселя. */
     const unsigned char texel[] = {23,69,103,255}; /* Packed texture / Тексель. */
     const unsigned char textured_expected[] = {23,69,103,255,0,0,0,0,0,0,0,0,0,0,0,0}; /* Oracle / Эталон. */
     unsigned char vertex[MOV_WIRE_BYTES]; /* Generated vertex stage / Стадия вершин. */
@@ -106,29 +107,48 @@ int main(void)
                 (unsigned int)pixels[1], (unsigned int)pixels[2], (unsigned int)pixels[3]); /* Pixel / Пиксель. */
         }
     }
+    if (ok) /* Render one pass offscreen and sample the result / Вывод вне экрана и выборка. */
+    {
+        ok = fvm_graphics_texture_create(device, 2, 2, FVM_GRAPHICS_TEXTURE_2D, 1, &target) == FVM_OK && /* Transparent target / Цель. */
+            fvm_graphics_device_draw_triangles_to_texture(device, target, 0, 0, ib, 0, 1, NULL, NULL, NULL) == FVM_OK && /* Separate target / Отдельная цель. */
+            fvm_graphics_texture_read(device, target, 0, 0, pixels, sizeof(pixels)) == FVM_OK && /* Verify result / Проверить. */
+            memcmp(pixels, textured_expected, sizeof(textured_expected)) == 0 && /* Exact pixels / Пиксели. */
+            fvm_graphics_texture_bind(device, 0, target) == FVM_OK && /* Sample new target / Выбирать новую цель. */
+            fvm_graphics_program_set_constants(device, FVM_GRAPHICS_SHADER_FRAGMENT, 0, 1, uv, 4) == FVM_OK && /* UV center / Центр UV. */
+            fvm_graphics_device_clear(device, clear) == FVM_OK && /* Clear back / Очистить back. */
+            fvm_graphics_device_draw_triangles(device, ib, 0, 1) == FVM_OK && /* Second pass / Второй проход. */
+            fvm_graphics_device_present(device) == FVM_OK && /* Publish / Публикация. */
+            fvm_graphics_device_readback(device, pixels, sizeof(pixels)) == FVM_OK && /* Copy / Копия. */
+            memcmp(pixels, textured_expected, sizeof(textured_expected)) == 0; /* Exact expected result / Эталон. */
+        if (ok) /* Report actual RTT sampling / Вывести результат. */
+        {
+            printf("RTT second pass RGBA: %u %u %u %u\n", (unsigned int)pixels[0],
+                (unsigned int)pixels[1], (unsigned int)pixels[2], (unsigned int)pixels[3]); /* Pixel / Пиксель. */
+        }
+    }
     if (ok)
     {
-        /* EN: Render with the same textured shader into independent storage;
-         * sample it on the next pass instead of copying a screenshot.
-         * RU: Рисовать тем же текстурным шейдером в отдельное хранилище;
-         * использовать его в следующем проходе, не копируя экран. */
-        const float uv[] = {0.25f,0.25f,0,1}; /* Top-left texel / Верхний левый тексель. */
-        ok = fvm_graphics_texture_create(device, 2, 2, FVM_GRAPHICS_TEXTURE_2D, 1, &offscreen) == FVM_OK &&
-            fvm_graphics_device_set_render_texture(device, offscreen, 0, 0) == FVM_OK &&
-            fvm_graphics_device_clear(device, clear) == FVM_OK &&
-            fvm_graphics_device_draw_triangles(device, ib, 0, 1) == FVM_OK &&
-            fvm_graphics_device_set_render_back(device) == FVM_OK &&
-            fvm_graphics_texture_bind(device, 0, offscreen) == FVM_OK &&
-            fvm_graphics_program_set_constants(device, FVM_GRAPHICS_SHADER_FRAGMENT, 0, 1, uv, 4) == FVM_OK &&
-            fvm_graphics_device_clear(device, clear) == FVM_OK &&
-            fvm_graphics_device_draw_triangles(device, ib, 0, 1) == FVM_OK &&
-            fvm_graphics_device_present(device) == FVM_OK &&
-            fvm_graphics_device_readback(device, pixels, sizeof(pixels)) == FVM_OK &&
-            memcmp(pixels, textured_expected, sizeof(textured_expected)) == 0;
+        /* EN: Reuse the texture and supply a caller-owned depth attachment;
+         * each D24 starts at 1 and stencil at 0. No second framebuffer.
+         * RU: Повторно использовать текстуру с D24S8 вызывающего;
+         * D24 изначально 1, stencil 0. Без второй экранной поверхности. */
+        unsigned char depth[] = {255,255,255,0,255,255,255,0,255,255,255,0,255,255,255,0};
+        FVM_GraphicsPipelineState state;
+        ok = fvm_graphics_pipeline_init(&state, 2, 2) == FVM_OK;
         if (ok)
         {
-            printf("offscreen two-pass RGBA: %u %u %u %u\n", (unsigned int)pixels[0],
-                (unsigned int)pixels[1], (unsigned int)pixels[2], (unsigned int)pixels[3]);
+            state.depth_test = 1;
+            state.depth_write = 1;
+            state.compare = FVM_GRAPHICS_COMPARE_LESS;
+            ok = fvm_graphics_texture_bind(device, 0, texture) == FVM_OK &&
+                fvm_graphics_device_draw_triangles_to_texture_depth(device, target, 0, 0,
+                    ib, 0, 1, &state, NULL, depth, sizeof(depth), NULL, NULL) == FVM_OK &&
+                depth[0] == 0 && depth[1] == 0 && depth[2] == 128 && depth[3] == 0;
+        }
+        if (ok)
+        {
+            printf("RTT D24S8: %u %u %u %u\n", (unsigned int)depth[0],
+                (unsigned int)depth[1], (unsigned int)depth[2], (unsigned int)depth[3]);
         }
     }
     if (!ok) /* Unified failure / Общий отказ. */

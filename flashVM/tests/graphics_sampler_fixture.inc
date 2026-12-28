@@ -144,15 +144,21 @@ static int test_sampler_provider(void)
     FVM_GraphicsHandle image;
     FVM_GraphicsSamplerState sampler;
     float out[4];
+    unsigned char packed[16];
+    unsigned char untouched[16];
     memset(&mock, 0, sizeof(mock));
     CHECK(fvm_graphics_device_config_init(&config) == FVM_OK);
     CHECK(fvm_graphics_sampler_init(&sampler) == FVM_OK);
     sampler.filter = FVM_GRAPHICS_TEXTURE_LINEAR;
     memcpy(out, sentinel, sizeof(out));
+    memset(untouched, 33, sizeof(untouched));
+    memcpy(packed, untouched, sizeof(packed));
     CHECK(fvm_graphics_device_create(&config, &MockBackend, &mock, &device) == FVM_OK);
     CHECK(fvm_graphics_texture_create(device,2,2,FVM_GRAPHICS_TEXTURE_2D,1,&image) == FVM_OK);
     CHECK(fvm_graphics_texture_sample_face(device,image,0,0.5,0.5,0,&sampler,out) == FVM_UNSUPPORTED);
     CHECK(!memcmp(out,sentinel,sizeof(out)) && !mock.read_calls);
+    CHECK(fvm_graphics_texture_read(device,image,0,0,packed,sizeof(packed)) == FVM_UNSUPPORTED &&
+        !memcmp(packed,untouched,sizeof(packed)) && !mock.read_calls);
     fvm_graphics_device_destroy(device);
     memset(&mock,0,sizeof(mock));
     CHECK(fvm_graphics_device_create_with_geometry(&config,&MockBackend,NULL,&geometry,&mock,&device) == FVM_OK);
@@ -164,6 +170,12 @@ static int test_sampler_provider(void)
     mock.fail_read_at = 0;
     CHECK(fvm_graphics_texture_sample_face(device,image,0,0.5,0.5,0,&sampler,out) == FVM_OK &&
         mock.read_calls == 7 && sample_rgba(out,0.5,0.5,0.5,447.0/1020));
+    mock.fail_read_at = 8;
+    CHECK(fvm_graphics_texture_read(device,image,0,0,packed,sizeof(packed)) == FVM_ERROR &&
+        !memcmp(packed,untouched,sizeof(packed)));
+    mock.fail_read_at = 0;
+    CHECK(fvm_graphics_texture_read(device,image,0,0,packed,sizeof(packed)) == FVM_OK &&
+        !memcmp(packed,image_bytes,sizeof(packed)));
     fvm_graphics_device_destroy(device);
     puts("GraphicsSampler optional provider and rollback on third texel: PASS");
     return 1;
