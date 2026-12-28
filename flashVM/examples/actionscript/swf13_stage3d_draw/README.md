@@ -61,4 +61,3 @@ In the two-plane scenario AS3 paints a yellow 1×1 rectangle at (1,1). The host 
 ## Independent plane loss (R19)
 
 With the native runner and three configured planes, the same AS3 source verifies 16 upper Context3D losses with active RTT/D24S8, unchanged lower front and placement, stale objects and exact live-resource accounting. One plane stays absent. Explicit GC between events and SWF reload; both engines, native JIT without fallback. [C API contract](../../../doc/FVM_STAGE3D_LOSE.md).
-
