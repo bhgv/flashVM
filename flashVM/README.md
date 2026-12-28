@@ -1,5 +1,7 @@
 [Global help for every component](../docs/GLOBAL_HELP.md)
 
+[R18: Stage3D, StageVideo and 2D composition](doc/FVM_STAGE3D_COMPOSITE.md).
+
 [R16: active target capture into BitmapData](doc/AVM2_CONTEXT3D_DRAW_TO_BITMAP_DATA.md).
 
 [ModelIO: indexed OBJ read/write](../common/modelio/doc/OBJ.md).
@@ -62,7 +64,7 @@
 
 [Source-only builds and binary policy](../docs/SOURCE-ONLY.md)
 
-Development version **0.2713** (see [VERSION.txt](VERSION.txt)). New commit subjects
+Development version **0.2714** (see [VERSION.txt](VERSION.txt)). New commit subjects
 start with `v<version> ` and an English description. Increase the subversion before each
 commit and append `-v<version>` before `.zip` in delivered source/Git archive names.
 

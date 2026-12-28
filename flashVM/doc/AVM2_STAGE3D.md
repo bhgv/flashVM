@@ -27,7 +27,7 @@ are introduced.
 | --- | --- |
 | `Stage.stage3Ds:Vector.<Stage3D>` | Fresh fixed vector containing the same active plane at index 0. No direct construction of a native plane. |
 | `Stage3D.context3D:Context3D` | Read-only; null until creation and after disposal. |
-| `Stage3D.x, y:Number` | Mutable placement in Stage pixels; starts at 0. Stored, not yet composited into the display list. |
+| `Stage3D.x, y:Number` | Mutable placement in Stage pixels; starts at 0. Used by the host compositor for the presented layer. |
 | `Stage3D.visible:Boolean` | Initially true; stored independently of context and rendering. |
 | `Stage3D.requestContext3D(mode:String = "auto"):void` | Queue an owner request; auto and software select CPU; unknown mode raises ArgumentError. Every accepted request has its own completion boundary; the pending queue is bounded to 1024. |
 | `Context3DRenderMode.AUTO, SOFTWARE` | Read-only strings auto and software. |
@@ -59,7 +59,7 @@ are introduced.
 ## Current boundaries
 
 The one-plane limit and CPU backend are explicit portable FlashVM decisions,
-not a claim of Adobe desktop GPU equivalence. AGAL triangle drawing with optional D24S8, depth and [stencil](AVM2_CONTEXT3D_STENCIL.md) is available. [Shader texture sampling](GRAPHICS_AGAL_TEXTURE.md) is available in the CPU reference. [Reference AS3 targets](AVM2_CONTEXT3D_SET_RENDER_TO_TEXTURE.md) support 2D and cube faces, temporary D24S8 and a first-clear gate. No automatic LOD, hardware driver, Stage compositing or physical GPU verification here.
+not a claim of Adobe desktop GPU equivalence. AGAL triangle drawing with optional D24S8, depth and [stencil](AVM2_CONTEXT3D_STENCIL.md) is available. [Shader texture sampling](GRAPHICS_AGAL_TEXTURE.md) is available in the CPU reference. [Reference AS3 targets](AVM2_CONTEXT3D_SET_RENDER_TO_TEXTURE.md) support 2D and cube faces, temporary D24S8 and a first-clear gate. No automatic LOD, hardware driver or physical GPU verification here. [Stage layer composition](FVM_STAGE3D_COMPOSITE.md) reads front above video and below the 2D display list.
 Other historical profiles and later profile arguments remain in their roadmap
 stages. The new host readback is a FlashVM extension, not an Adobe API.
 The logical budget is per device, not process RSS.
@@ -75,6 +75,8 @@ The logical budget is per device, not process RSS.
 [AS3 color pipeline edits](AVM2_CONTEXT3D_PIPELINE.md) · [Depth API](AVM2_CONTEXT3D_DEPTH.md).
 
 [drawToBitmapData](AVM2_CONTEXT3D_DRAW_TO_BITMAP_DATA.md) captures the active surface without presenting.
+
+See the [C composition API](FVM_STAGE3D_COMPOSITE.md) for visibility, placement, stage-to-raster view and clipping. One software plane; native GPU/multiple planes and physical host validation remain open.
 
 <!-- source-links:start -->
 ## Исходники / Source declarations

@@ -291,6 +291,8 @@ package
             var rejects:int = 0;
             if (calls == 1)
             {
+                plane.x = 1; // Stage pixel placement / Положение в пикселях Stage.
+                plane.y = 1;
                 setup(ctx);
                 ctx.clear(0, 0, 1, 1);
                 color(ctx, 1, 0);
@@ -309,6 +311,7 @@ package
             }
             else if (calls == 2)
             {
+                plane.visible = false; // Front stays readable / Front остаётся доступен.
                 var order:Vector.<uint> = new Vector.<uint>();
                 order.push(0, 1, 2, 0, 1, 2);
                 indices.uploadFromVector(order, 0, 6);
@@ -346,6 +349,9 @@ package
             }
             else if (calls == 3)
             {
+                plane.visible = true;
+                plane.x = -1; // Clip / Отсечь.
+                plane.y = 0;
                 var vb:VertexBuffer3D = setup(ctx, true);
                 ctx.clear(0, 0, 1, 1, 1, 17, Context3DClearMask.ALL);
                 ctx.setDepthTest(true, Context3DCompareMode.LESS);

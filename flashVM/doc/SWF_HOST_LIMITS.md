@@ -344,6 +344,8 @@ Use a stable ID, series/commit or run, date, exact attempted operation, observed
 
 | L243 / R16, 0.2713 | Local executor still offline; active color read is synchronous straight RGBA8; no GPU, later AIR 25 overload, historical after-present or Adobe pixel comparison. | v0.2712 CI 52208431326: 31/31 on x86-64 and ARM64, 65 native Stage3DDraw entries without fallback. For this series exact tree and source-built SWF, C90/C++98 and CMake 3.10.3 in CI. [Contract](AVM2_CONTEXT3D_DRAW_TO_BITMAP_DATA.md). |
 
+| L244 / R18, 0.2714 | Compose one CPU front, nearest, StageVideo → Stage3D → 2D; skip hidden/unconfigured and nonfinite placement. No GPU, multiple Stage3D, physical devices or Adobe color oracle claimed. Local executor offline. | v0.2713 CI 52210196139: both architectures 31/31, JIT 67 native/0 fallback. Composition requires exact-pixel SWF/StageVideo and desktop build in CI. First CI 52212114259 stopped on two unlinked Markdown references before compilation; links corrected. [Contract](FVM_STAGE3D_COMPOSITE.md). |
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

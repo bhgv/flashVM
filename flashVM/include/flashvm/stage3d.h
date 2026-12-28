@@ -26,6 +26,24 @@ FVM_API FVM_Result fvm_stage3d_info(FVM_Context *context, unsigned int index, FV
  * вызывающего. Дескриптор устройства не покидает VM. Ограничения как у info. */
 FVM_API FVM_Result fvm_stage3d_readback(FVM_Context *context, unsigned int index, void *pixels, size_t capacity);
 
+
+
+/* EN: Composite the last presented visible Stage3D plane onto an existing
+ * straight RGBA8 raster. The caller owns dst and supplies finite invertible
+ * stage-to-raster view. Clip using pixel centers, source-over, nearest
+ * sampling; never read active back/texture. No device or storage escapes.
+ * No plane, hidden, unconfigured, or nonfinite placement is a no-op.
+ * Validation/readback failures preserve dst; owner outside VM/GC callbacks.
+ * RU: Наложить последний показанный видимый слой Stage3D на straight RGBA8
+ * хоста. dst принадлежит вызывающему; view конечное обратимое отображение
+ * Stage в растр. Отсечение центрами пикселей, source-over, nearest; не
+ * читать активную back/texture. Дескриптор и память не выдаются.
+ * Нет слоя, скрыт, не настроен или нечисловое положение — без записи.
+ * Ошибка проверки/чтения сохраняет dst; владелец вне VM/GC callback. */
+struct FVM_Affine;
+FVM_API FVM_Result fvm_stage3d_composite(FVM_Context *context, FVM_RasterSurface *dst,
+    const struct FVM_Affine *view);
+
 #ifdef __cplusplus
 }
 #endif

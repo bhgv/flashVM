@@ -1,21 +1,28 @@
 /* Copyright (c) 2026 bhgv
- * EN: Composite bounded native video snapshots beneath the ordinary display list.
- * RU: Наложение ограниченных нативных видеокадров под обычным списком сцены.
+ * EN: Composite bounded native video and 3D snapshots beneath the display list.
+ * RU: Наложение ограниченных нативных видеокадров и 3D под списком сцены.
  */
 #include "../core/runtime.hpp"
 #include "../render/raster_blit.h"
 #include "flashvm/affine.h"
 #include <cfloat>
 #include <cmath>
+#include <cstdlib>
+#include "flashvm/stage3d.h"
+#include "../avm2/stage3d_objects.hpp"
 
 namespace
 {
+
 
 /* EN: Validated per-plane paint plan, valid during this synchronous call only.
  * RU: Проверенная команда плоскости, действительна только в синхронном вызове. */
 struct PlaneDraw
 {
-    const FVM_StageVideoSource *source;   /* Borrowed immutable snapshot / Снимок. */
+    const unsigned char *pixels;         /* Borrowed immutable RGBA8 / Снимок. */
+    unsigned int source_width;           /* Source columns / Столбцы источника. */
+    unsigned int source_height;          /* Source rows / Строки источника. */
+    bool active;                         /* Nonempty covered bounds / Непустая область. */
     FVM_StageVideoPlacement position;     /* Logical rectangle / Положение. */
     double crop_x;                       /* Normalized first source column / Начало crop X. */
     double crop_y;                       /* Normalized first source row / Начало crop Y. */
@@ -91,22 +98,13 @@ bool inverse_view(const FVM_Affine &view, const FVM_RasterSurface &dst, FVM_Affi
 }
 
 
-/* EN: Bound one plane before any destination write. Absent or hidden planes
- * are successful no-ops; an unrepresentable visible placement fails preflight.
- * RU: Ограничить плоскость до записи. Скрытая/пустая — успешный пропуск,
- * непредставимая видимая геометрия — отказ предварительной проверки. */
-FVM_Result plan_plane(const FVM_StageVideoHost &host, unsigned int index, const FVM_Affine &view,
-                      const FVM_RasterSurface &dst, PlaneDraw &plan)
+/* EN: Bound a common StageVideo/Stage3D rectangle before writing pixels.
+ * RU: Ограничить общий прямоугольник StageVideo/Stage3D до записи пикселей. */
+FVM_Result plan_geometry(const FVM_StageVideoPlacement &p, const FVM_Affine &view,
+                         const FVM_RasterSurface &dst, PlaneDraw &plan)
 {
-    plan.source = 0;
-    const FVM_StageVideoPlane &plane = host.planes[index];
-    const FVM_StageVideoPlacement &p = plane.placement;
-    if (plane.source < 0 || p.width == 0 || p.height == 0)
-    {
-        return FVM_OK;
-    }
-    const FVM_StageVideoSource &source = host.sources[plane.source];
-    if (source.status != FVM_OK)
+    plan.active = false;
+    if (p.width == 0 || p.height == 0)
     {
         return FVM_OK;
     }
@@ -138,21 +136,47 @@ FVM_Result plan_plane(const FVM_StageVideoHost &host, unsigned int index, const 
         return FVM_OK;
     }
     plan.position = p;
-    /* EN: Crop a normalized source interval of width 1/zoom. Pan distributes
-     * the unused source extent from the first to the last edge.
-     * RU: Выбрать интервал 1/zoom; pan распределяет остаток от первой до
-     * последней границы источника. */
-    plan.span_x = 1.0 / plane.sampling.zoom_x;
-    plan.span_y = 1.0 / plane.sampling.zoom_y;
-    plan.crop_x = (1.0 - plan.span_x) * (plane.sampling.pan_x + 1.0) * 0.5;
-    plan.crop_y = (1.0 - plan.span_y) * (plane.sampling.pan_y + 1.0) * 0.5;
     plan.right = right;
     plan.bottom = bottom;
     plan.left_pixel = xmin <= 0 ? 0U : static_cast<unsigned int>(std::floor(xmin));
     plan.top_pixel = ymin <= 0 ? 0U : static_cast<unsigned int>(std::floor(ymin));
     plan.right_pixel = xmax >= dst.width ? dst.width : static_cast<unsigned int>(std::ceil(xmax));
     plan.bottom_pixel = ymax >= dst.height ? dst.height : static_cast<unsigned int>(std::ceil(ymax));
-    plan.source = &source;
+    plan.active = true;
+    return FVM_OK;
+}
+
+
+/* EN: Resolve one video snapshot and its pan/zoom after the shared bounds.
+ * RU: Выбрать видеоснимок и его pan/zoom после общих границ. */
+FVM_Result plan_plane(const FVM_StageVideoHost &host, unsigned int index, const FVM_Affine &view,
+                      const FVM_RasterSurface &dst, PlaneDraw &plan)
+{
+    plan.active = false;
+    const FVM_StageVideoPlane &plane = host.planes[index];
+    if (plane.source < 0)
+    {
+        return FVM_OK;
+    }
+    const FVM_StageVideoSource &source = host.sources[plane.source];
+    if (source.status != FVM_OK)
+    {
+        return FVM_OK;
+    }
+    const FVM_Result result = plan_geometry(plane.placement, view, dst, plan);
+    if (result != FVM_OK || !plan.active)
+    {
+        return result;
+    }
+    plan.pixels = source.pixels;
+    plan.source_width = source.width;
+    plan.source_height = source.height;
+    /* EN: Crop a normalized source interval of width 1/zoom.
+     * RU: Выбрать нормализованный интервал ширины 1/zoom. */
+    plan.span_x = 1.0 / plane.sampling.zoom_x;
+    plan.span_y = 1.0 / plane.sampling.zoom_y;
+    plan.crop_x = (1.0 - plan.span_x) * (plane.sampling.pan_x + 1.0) * 0.5;
+    plan.crop_y = (1.0 - plan.span_y) * (plane.sampling.pan_y + 1.0) * 0.5;
     return FVM_OK;
 }
 
@@ -175,7 +199,6 @@ unsigned int sample_index(double coordinate, double origin, double extent,
  * повороте/сдвиге отсечение по обратной матрице, не по bounding box. */
 void paint_plane(const PlaneDraw &plan, const FVM_Affine &inverse, FVM_RasterSurface &dst)
 {
-    const FVM_StageVideoSource &source = *plan.source;
     const FVM_StageVideoPlacement &p = plan.position;
     for (unsigned int y = plan.top_pixel; y < plan.bottom_pixel; ++y)
     {
@@ -186,10 +209,10 @@ void paint_plane(const PlaneDraw &plan, const FVM_Affine &inverse, FVM_RasterSur
             if (transform(inverse, x + 0.5, y + 0.5, sx, sy) &&
                 sx >= p.x && sx < plan.right && sy >= p.y && sy < plan.bottom)
             {
-                const unsigned int u = sample_index(sx, p.x, p.width, plan.crop_x, plan.span_x, source.width);
-                const unsigned int v = sample_index(sy, p.y, p.height, plan.crop_y, plan.span_y, source.height);
-                const size_t offset = (static_cast<size_t>(v) * source.width + u) * 4U;
-                fvm_raster_over_pixel(pixel, source.pixels + offset);
+                const unsigned int u = sample_index(sx, p.x, p.width, plan.crop_x, plan.span_x, plan.source_width);
+                const unsigned int v = sample_index(sy, p.y, p.height, plan.crop_y, plan.span_y, plan.source_height);
+                const size_t offset = (static_cast<size_t>(v) * plan.source_width + u) * 4U;
+                fvm_raster_over_pixel(pixel, plan.pixels + offset);
             }
         }
     }
@@ -222,7 +245,7 @@ extern "C" FVM_Result fvm_stage_video_composite(FVM_Context *context, FVM_Raster
         {
             return result;
         }
-        if (!plan.source)
+        if (!plan.active)
         {
             continue;
         }
@@ -242,4 +265,69 @@ extern "C" FVM_Result fvm_stage_video_composite(FVM_Context *context, FVM_Raster
         paint_plane(plans[i], inverse, *dst);
     }
     return FVM_OK;
+}
+
+
+/* EN/RU: See flashvm/stage3d.h. / См. flashvm/stage3d.h. */
+extern "C" FVM_Result fvm_stage3d_composite(FVM_Context *context, FVM_RasterSurface *dst,
+    const FVM_Affine *view)
+{
+    if (!context || !dst || !view || !valid_surface(*dst))
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    FVM_Affine inverse;
+    if (!inverse_view(*view, *dst, inverse))
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    FVM_GraphicsDeviceInfo info;
+    info.struct_size = sizeof(info);
+    FVM_Result result = fvm_stage3d_info(context, 0, &info);
+    if (result == FVM_NOT_FOUND)
+    {
+        return FVM_OK;
+    }
+    if (result != FVM_OK || info.lost || !info.width || !info.height || !info.present_id)
+    {
+        return result;
+    }
+    bool visible = false;
+    FVM_StageVideoPlacement p;
+    if (!fvm_avm2::stage3d_placement(context, p.x, p.y, visible) ||
+        !visible || !finite_number(p.x) || !finite_number(p.y))
+    {
+        return FVM_OK;
+    }
+    p.width = info.width;
+    p.height = info.height;
+    p.depth = 0;
+    PlaneDraw plan;
+    result = plan_geometry(p, *view, *dst, plan);
+    if (result != FVM_OK || !plan.active)
+    {
+        return result;
+    }
+    /* EN: Read only front into bounded scratch before touching the raster.
+     * RU: Читать только front в ограниченный scratch, до записи в растр. */
+    const size_t bytes = static_cast<size_t>(info.width) * info.height * 4U;
+    unsigned char *snapshot = static_cast<unsigned char *>(std::malloc(bytes));
+    if (!snapshot)
+    {
+        return FVM_OUT_OF_MEMORY;
+    }
+    result = fvm_stage3d_readback(context, 0, snapshot, bytes);
+    if (result == FVM_OK)
+    {
+        plan.pixels = snapshot;
+        plan.source_width = info.width;
+        plan.source_height = info.height;
+        plan.crop_x = 0;
+        plan.crop_y = 0;
+        plan.span_x = 1;
+        plan.span_y = 1;
+        paint_plane(plan, inverse, *dst);
+    }
+    std::free(snapshot);
+    return result;
 }

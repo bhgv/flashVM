@@ -47,3 +47,5 @@ The seventh event selects a separate 4×4 target and clears depth to 0.75 and st
 [Select method](../../../doc/AVM2_CONTEXT3D_SET_RENDER_TO_TEXTURE.md) · [Return method](../../../doc/AVM2_CONTEXT3D_SET_RENDER_TO_BACK_BUFFER.md). This is a scoped software reference, not GPU parity or full historical state retention.
 
 Also in event six, [BitmapData capture](../../../doc/AVM2_CONTEXT3D_DRAW_TO_BITMAP_DATA.md) from the 2×2 render target into 1×1 must be green; null and disposed BitmapData reject. After drawing into back, a 3×3 opaque bitmap capture must preserve original color 0x123456 outside the 2×2 extent. Only then present.
+
+The host also checks [front composition](../../../doc/FVM_STAGE3D_COMPOSITE.md): AS3 changes x/y and visible. The oracle compares unit/double scale, negative x, hiding, padding and while a separate texture target is selected.

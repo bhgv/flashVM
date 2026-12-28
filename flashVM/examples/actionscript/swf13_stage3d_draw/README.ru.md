@@ -54,3 +54,5 @@ ctest -V -R '^flashvm_tests_avm2_stage3d_draw$'
 [Выбор цели](../../../doc/AVM2_CONTEXT3D_SET_RENDER_TO_TEXTURE.ru.md) · [Возврат](../../../doc/AVM2_CONTEXT3D_SET_RENDER_TO_BACK_BUFFER.ru.md). Это программная область, а не утверждение GPU-совместимости или всех правил исторического состояния.
 
 Дополнительно в шестом событии [снимок BitmapData](../../../doc/AVM2_CONTEXT3D_DRAW_TO_BITMAP_DATA.ru.md) из 2×2 цели в 1×1 должен быть зелёным; null и удалённая BitmapData отклоняются. После рисования в back копия в 3×3 непрозрачную BitmapData сохраняет вне 2×2 исходный цвет 0x123456. Только затем выполняется present.
+
+Хост проверяет также [композицию](../../../doc/FVM_STAGE3D_COMPOSITE.ru.md) front: AS3 изменяет x/y и visible. Эталон сравнивается при единичном и двойном масштабе, отрицательном x, скрытии, padding и при выбранной отдельной текстуре.

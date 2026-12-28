@@ -107,5 +107,11 @@ FVM_Result read_stage3d_vertex_format(const FVM_Value &name, FVM_Value &out);
  * RU: Выполнить один поддержанный метод на удерживаемом объекте владельца. */
 FVM_Result call_stage3d(FVM_Object &handle, GlobalNative id, const FVM_Value &name,
                         size_t count, const FVM_Value *args, FVM_Value &out, FVM_ExecutionWorkScope &work);
+
+/* EN: Borrow the position/visibility of the live Stage-owned plane; no
+ * allocation or guest code. False leaves outputs unchanged.
+ * RU: Прочитать положение/видимость живой плоскости Stage без выделений
+ * и кода гостя. При false результаты неизменны. */
+bool stage3d_placement(FVM_Context *context, double &x, double &y, bool &visible);
 }
 #endif
