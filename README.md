@@ -1,5 +1,7 @@
 [Global help for every component](docs/GLOBAL_HELP.md)
 
+[ModelIO: indexed OBJ read/write](common/modelio/doc/OBJ.md).
+
 [R16: reference D24S8 depth](flashVM/doc/GRAPHICS_DEPTH.md).
 
 [R16: AS3 color pipeline edits](flashVM/doc/AVM2_CONTEXT3D_PIPELINE.md).

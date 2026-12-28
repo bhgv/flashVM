@@ -16,9 +16,11 @@ by FILE_SCHEMA, read trusted memory, resolve entity references, validate and
 serialize back to memory. This is precise entity exchange, not a CAD editor,
 scene import or tessellator. [Format architecture](doc/ARCHITECTURE.md).
 
+[OBJ polygon read/write](doc/OBJ.md) supports independent indices, relative addressing and face-related material/group metadata. MTL resolution, triangulation, glTF/GLB, guest bindings and an interactive viewer remain open.
+
 ## Build and exercise
 
-Standalone C-only ModelIO (STL and STEP probe) needs CMake 3.10, C99 and the
+Standalone C-only ModelIO (STL, OBJ and STEP probe) needs CMake 3.10, C99 and the
 standard math library, without C++, installed importers or network access.
 
 ```sh
@@ -32,7 +34,7 @@ To add native STEP read/write to the standalone library, configure with
 `-DMODELIO_STEPCODE_SOURCE=/absolute/path/to/external/stepcode`. It enables
 C++11 only for the STEPcode native adapter/runtime. FlashVM enables both ModelIO
 and STEPcode by default and links their CMake targets; explicit
-`-DFVM_BUILD_STEPCODE=OFF` excludes native STEP and leaves the C probe and STL.
+`-DFVM_BUILD_STEPCODE=OFF` excludes native STEP and leaves the C probe, OBJ and STL.
 `-DFVM_BUILD_MODELIO=OFF` excludes the ModelIO facade entirely. For a smaller
 build choose `-DFVM_STEPCODE_SCHEMAS=ap242` or a quoted semicolon list.
 `MODELIO_BUILD_TESTS=OFF` omits tests. Build `modelio_step_test` and run CTest
@@ -77,3 +79,5 @@ global model state, graphics handle or filesystem permission is involved.
 The library does not check watertightness, repair meshes, preserve opaque STL
 names/headers or support vendor binary color fields; nonzero facet attributes
 are rejected rather than silently discarded.
+
+[OBJ C API](doc/OBJ.md) · [OBJ tutorial](examples/obj_roundtrip/README.md).

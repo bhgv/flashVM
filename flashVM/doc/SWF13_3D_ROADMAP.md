@@ -95,7 +95,7 @@ the expanded scope and historical reference links.
 
 ### Model exchange and viewer (independent extension)
 
-In parallel with R12–R18, use [ModelIO](../../common/modelio/README.md) for graphics-independent model exchange and the [scene/CAD/viewer plan](../../common/modelio/doc/ARCHITECTURE.md). Native STL ASCII/binary and trusted-memory STEP exchange with C ABI are implemented; STEPcode defaults on, supports AP203/AP203e2/AP214/AP242 and generates C99 descriptor tables. OCCT is deferred. OBJ/MTL, glTF/GLB, PLY, secure guest admission, precise scene conversion, AS bindings and a viewer remain open. R45/R47 should test interpreter/JIT and available renderers. This extension does not close R17 or R18.
+In parallel with R12–R18, use [ModelIO](../../common/modelio/README.md) for graphics-independent model exchange and the [scene/CAD/viewer plan](../../common/modelio/doc/ARCHITECTURE.md). Native STL ASCII/binary and trusted-memory STEP exchange with C ABI are implemented; STEPcode defaults on, supports AP203/AP203e2/AP214/AP242 and generates C99 descriptor tables. OCCT is deferred. OBJ implemented ([API](../../common/modelio/doc/OBJ.md)); MTL interpretation, triangulation, glTF/GLB, PLY, secure guest admission, precise scene conversion, AS bindings and a viewer remain open. R45/R47 should test interpreter/JIT and available renderers. This extension does not close R17 or R18.
 
 G1 follows R01 and correction of blocking legacy regressions; G2 follows R10,
 G3 follows R21 (SWF 13 / Player 11), G4 follows R25 (Player 13),

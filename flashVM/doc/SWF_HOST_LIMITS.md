@@ -332,6 +332,8 @@ Use a stable ID, series/commit or run, date, exact attempted operation, observed
 
 | L237 / R16, 0.2699 | Executor disconnected (transport timeout, HTTP 409 environment_offline), after local native/sanitizer checks and before exact-tree SWF/JIT CI. | Workspace restored on subsequent goal continuation; regenerate source links, verify source-only index and rerun actual SWF/JIT in CI. The previous master 4717ae39 remained published. |
 
+| L238 / R12–R18, 0.2700 | OBJ polygons and metadata only; no triangulation, MTL access, free-form geometry, viewer or guest ABI. | [Contract](../../common/modelio/doc/OBJ.md). Local strict C99, roundtrip, mutation, sanitizer (LSan disabled under ptrace); rerun exact CMake 3.10.3 on x86-64/ARM64. |
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 
