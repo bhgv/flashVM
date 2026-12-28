@@ -19,12 +19,15 @@ class ZlibStream
 {
   public:
     z_stream stream; /* Encoder or decoder state. */
+    const bool raw; /* Raw RFC 1951 instead of RFC 1950. */
     const bool decompress; /* Select inflate or deflate. */
     const int initialized; /* zlib initialization result. */
 
     /* EN: Initialize for a single zlib stream. / RU: Инициализировать один поток zlib. */
-    explicit ZlibStream(bool decode) : stream(), decompress(decode),
-        initialized(decode ? inflateInit(&stream) : deflateInit(&stream, Z_DEFAULT_COMPRESSION)) {}
+    explicit ZlibStream(bool decode, bool raw_stream) : stream(), raw(raw_stream), decompress(decode),
+        initialized(decode ? inflateInit2(&stream, raw ? -MAX_WBITS : MAX_WBITS) :
+            deflateInit2(&stream, Z_DEFAULT_COMPRESSION, Z_DEFLATED,
+                raw ? -MAX_WBITS : MAX_WBITS, 8, Z_DEFAULT_STRATEGY)) {}
 
     /* EN: Release zlib allocations even on work or allocation failure.
      * RU: Освободить память zlib в том числе при превышении бюджета и сбое выделения. */
@@ -92,24 +95,25 @@ FVM_Result transform(Script &script, ZlibStream &codec, Bytes &input, Bytes &out
             std::memcpy(output.begin() + prior, block, size);
         }
     }
-    if (result == Z_STREAM_END)
+    if (result == Z_STREAM_END && (!codec.raw || !codec.decompress ||
+        (!stream.avail_in && next == input.size())))
     {
         return FVM_OK;
     }
     return result == Z_MEM_ERROR ? FVM_OUT_OF_MEMORY :
-        raise_error(script.context, NativeIOError, "Invalid ByteArray zlib stream", FVM_AVM2_BYTES_ZLIB_ERROR);
+        raise_error(script.context, NativeIOError, "Invalid ByteArray compressed stream", FVM_AVM2_BYTES_ZLIB_ERROR);
 }
 }
 
 
 /* EN/RU: See byte_array.hpp. / См. byte_array.hpp. */
-FVM_Result byte_array_zlib(Script &script, ByteArray &bytes, bool decompress)
+FVM_Result byte_array_zlib(Script &script, ByteArray &bytes, bool decompress, bool raw)
 {
     if (bytes.data.empty())
     {
         return FVM_OK;
     }
-    ZlibStream codec(decompress);
+    ZlibStream codec(decompress, raw);
     Bytes output;
     FVM_Result status = transform(script, codec, bytes.data, output);
     if (status == FVM_OK)

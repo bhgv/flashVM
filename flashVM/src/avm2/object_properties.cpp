@@ -12,6 +12,7 @@
 #include "object_properties.hpp"
 #include "activation.hpp"
 #include "array_instance.hpp"
+#include "byte_array.hpp"
 #include "bound_method.hpp"
 #include "core_members.hpp"
 #include "font_description.hpp"
@@ -73,7 +74,7 @@ FVM_Result read_object_property(Script &script, const FVM_Value &receiver, const
     const bool static_option = (swf10_option_class(id) || id == NativeContext3DTextureFormat) &&
         native_version_allowed(id, script.movie.swf_version, script.movie.api_profile);
     const GlobalNative library = library_value_id(script.context, receiver);
-    if (!target.storage && !array && id != NativeFontType && !static_option && !graphics_data_object(library) &&
+    if (!target.storage && !array && !byte_array(script.context, receiver) && id != NativeFontType && !static_option && !graphics_data_object(library) &&
         !fte_style_class(library) && !fte_config_class(id) && !content_element_class(library) && !content_element_class(id) && library != NativeFileReference && library != NativeStageVideo && !stage3d_class(library) &&
         library != NativeMicrophone && library != NativeMicrophoneEnhancedOptions && library != NativeSocket &&
         library != NativeNetStream && id != NativeSystem &&
@@ -294,8 +295,21 @@ FVM_Result ObjectPropertyOperation::call(const FVM_Value &receiver, const FVM_Va
      * RU: Константы Graphics и FTE — собственные фиксированные неперечисляемые трейты. */
     const GlobalNative id = builtin_class_id(context, receiver);
     FVM_Value option;
+    const ByteArray *bytes = byte_array(context, receiver);
+    if (bytes && byte_array_compression_member(key))
+    {
+        const bool present = byte_array_compression_arity(context, key) != FVM_AVM2_NO_METHOD;
+        if (write)
+        {
+            fvm_value_undefined(&out);
+            return present ? FVM_OK : raise_error(context, NativeReferenceError,
+                "Cannot enumerate a missing ByteArray member", FVM_AVM2_SEALED_WRITE_ERROR);
+        }
+        fvm_value_boolean(&out, present && core_name(name, "hasOwnProperty"));
+        return FVM_OK;
+    }
     const bool static_option = swf10_option_class(id) && native_version_allowed(id, frame_.script_.movie.swf_version, frame_.script_.movie.api_profile) &&
-        read_option_constant(id, key, option, caller_fp11(context, frame_.script_.movie.swf_version)) == FVM_OK;
+        read_option_constant(id, key, option, caller_api_level(context, frame_.script_.movie.swf_version)) == FVM_OK;
     const bool texture_option = id == NativeContext3DTextureFormat &&
         read_stage3d_texture_format(key, option, caller_api_at_least(context, FVM_AVM2_API_FP11_4)) == FVM_OK;
     bool fixed = (id == NativeFontType && text_constant(context, id, key, option) == FVM_OK) ||

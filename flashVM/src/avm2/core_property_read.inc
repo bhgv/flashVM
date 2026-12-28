@@ -27,6 +27,17 @@ FVM_Result Activation::read_core_property(const FVM_Value &receiver, const FVM_V
         return raise_error(script_.context, NativeReferenceError, "StageVideo.attachCamera requires FP11.4",
             FVM_AVM2_SEALED_READ_ERROR);
     }
+    if (byte_array(script_.context, receiver) && byte_array_compression_member(key) &&
+        byte_array_compression_arity(script_.context, key) == FVM_AVM2_NO_METHOD)
+    {
+        return raise_error(script_.context, NativeReferenceError, "ByteArray compression member requires FP10",
+            FVM_AVM2_SEALED_READ_ERROR);
+    }
+    if (builtin_class_id(script_.context, receiver) == NativeCompressionAlgorithm && core_name(key, "LZMA"))
+    {
+        return raise_error(script_.context, NativeReferenceError, "LZMA requires FP11.4",
+            FVM_AVM2_SEALED_READ_ERROR);
+    }
     const bool texture_format = builtin_class_id(script_.context, receiver) == NativeContext3DTextureFormat;
     if (texture_format && core_name(key, "COMPRESSED_ALPHA"))
     {
@@ -38,7 +49,7 @@ FVM_Result Activation::read_core_property(const FVM_Value &receiver, const FVM_V
     {
         return raise_error(script_.context, NativeReferenceError, "FontType.EMBEDDED_CFF requires SWF 10", FVM_AVM2_SEALED_READ_ERROR);
     }
-    if (font_type || texture_format || shader_class(library_value_id(script_.context, receiver)) || swf10_option_class(builtin_class_id(script_.context, receiver)) ||
+    if (byte_array(script_.context, receiver) || font_type || texture_format || shader_class(library_value_id(script_.context, receiver)) || swf10_option_class(builtin_class_id(script_.context, receiver)) ||
         graphics_data_object(library_value_id(script_.context, receiver)) ||
         library_value_id(script_.context, receiver) == NativeFontDescription ||
         library_value_id(script_.context, receiver) == NativeElementFormat ||
@@ -76,7 +87,7 @@ FVM_Result Activation::read_core_property(const FVM_Value &receiver, const FVM_V
     const size_t arity = array ? array_member_arity(key) :
         regex_pattern(script_.context, receiver) ? regexp_arity(key) :
         vector_value(script_.context, receiver) ? vector_arity(key) :
-        byte_array(script_.context, receiver) ? byte_array_arity(key) :
+        byte_array(script_.context, receiver) ? byte_array_arity(key, script_.context) :
         fvm_date_calendar::native(script_.context, receiver) ? date_arity(key, false) :
         id == NativeDate ? date_arity(key, true) :
         graphics_owner(script_.context, receiver) ? graphics_arity(key, script_.movie.swf_version) :

@@ -7,6 +7,7 @@
 #define FVM_AVM2_BYTES_NULL_ARGUMENT 1507 /* A required ByteArray or String is null. */
 #define FVM_AVM2_BYTES_RANGE_ERROR 1506 /* A binary range cannot be represented. */
 #define FVM_AVM2_BYTES_ENDIAN_ERROR 2008 /* Invalid Endian spelling. */
+#define FVM_AVM2_BYTES_ALGORITHM_ERROR 2008 /* Invalid compression selector. */
 #define FVM_AVM2_BYTES_EOF 2030 /* A read extends beyond available bytes. */
 #define FVM_AVM2_BYTES_ZLIB_ERROR 2058 /* A zlib stream is invalid or incomplete. */
 #define FVM_AVM2_BYTE_BITS 8U /* Bits in a ByteArray element. */

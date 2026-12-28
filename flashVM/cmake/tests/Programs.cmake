@@ -412,6 +412,20 @@ if(TARGET flashvm_tests_avm2_api_profiles)
         COMMAND flashvm_tests_avm2_api_profiles --catalog)
 endif()
 
+# EN: Optional independent format oracle, in addition to the ordinary ABC test.
+# RU: Независимая проверка формата дополнительно к обычному тесту ABC.
+if(TARGET flashvm_tests_avm2_byte_array_compression AND NOT CMAKE_CROSSCOMPILING)
+    find_package(PythonInterp 3 QUIET)
+    if(PYTHONINTERP_FOUND)
+        execute_process(COMMAND "${PYTHON_EXECUTABLE}" -c "import lzma" RESULT_VARIABLE FVM_PYTHON_LZMA)
+        if(FVM_PYTHON_LZMA EQUAL 0)
+            add_test(NAME flashvm_tests_avm2_byte_array_compression_oracle
+                COMMAND "${PYTHON_EXECUTABLE}" "${PROJECT_SOURCE_DIR}/tests/avm2_byte_array_compression_oracle.py"
+                "$<TARGET_FILE:flashvm_tests_avm2_byte_array_compression>")
+        endif()
+    endif()
+endif()
+
 # EN: Compile the font-registered bidi SWF from source and test both engines.
 # RU: Собрать bidi SWF со шрифтом из исходников и проверить оба движка.
 if(FVM_BUILD_TESTS AND FVM_ENABLE_FONTS AND FVM_ENABLE_JIT AND

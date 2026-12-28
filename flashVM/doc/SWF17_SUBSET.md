@@ -27,7 +27,7 @@ The older default authoring APIs still output SWF9. Since 0.2758 the C99
 exact SWF9–17 from Coco/R AS3 sources; 60 SWF13–17 movies passed both
 AVM2 engines. The Dis native entry and IDE target-cell mapping have been
 extended, but full Dis worker and graphical target selector acceptance remain.
-[COMPRESSED_ALPHA](AVM2_CONTEXT3D_TEXTURE_FORMAT.md) is wired in 0.2755; [StageVideo.attachCamera](AVM2_STAGE_VIDEO_ATTACH_CAMERA.md) in 0.2756. Other new API names, Worker semantics, newer bytecode/tag coverage and platform
+[COMPRESSED_ALPHA](AVM2_CONTEXT3D_TEXTURE_FORMAT.md) is wired in 0.2755; [StageVideo.attachCamera](AVM2_STAGE_VIDEO_ATTACH_CAMERA.md) in 0.2756. [ByteArray LZMA-alone and raw DEFLATE](AVM2_BYTE_ARRAY_COMPRESSION.md) are wired in 0.2760. Other new API names, Worker semantics, newer bytecode/tag coverage and platform
 tests remain separate roadmap work.
 
 ## Reproduce

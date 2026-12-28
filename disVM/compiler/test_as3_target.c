@@ -184,6 +184,7 @@ static int verify_profile(void)
         unsigned minimum;
     } cases[] = {
         {"flash.geom.Vector3D", 9, 1000},
+        {"flash.utils.CompressionAlgorithm", 9, 1000},
         {"flash.events.TouchEvent", 10, 1001},
         {"flash.media.StageVideo", 10, 1002},
         {"flash.media.MicrophoneEnhancedOptions", 11, 1003},

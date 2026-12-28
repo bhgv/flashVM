@@ -49,6 +49,7 @@
 - Enhanced microphone, подтверждённые параметры и обмен владельца: [EN](AVM2_MICROPHONE_ENHANCED.md) / [RU](AVM2_MICROPHONE_ENHANCED.ru.md).
   - [fvm_avm1_microphone_enhanced_init](FVM_AVM1_MICROPHONE_ENHANCED_INIT.ru.md) · [fvm_avm1_microphone_enhanced_adapter](FVM_AVM1_MICROPHONE_ENHANCED_ADAPTER.ru.md) · [fvm_avm1_microphone_enhanced_read](FVM_AVM1_MICROPHONE_ENHANCED_READ.ru.md) · [fvm_avm1_microphone_enhanced_request](FVM_AVM1_MICROPHONE_ENHANCED_REQUEST.ru.md) · [fvm_avm1_microphone_enhanced_take](FVM_AVM1_MICROPHONE_ENHANCED_TAKE.ru.md) · [fvm_avm1_microphone_enhanced_complete](FVM_AVM1_MICROPHONE_ENHANCED_COMPLETE.ru.md) · [fvm_avm1_microphone_enhanced_report_voice](FVM_AVM1_MICROPHONE_ENHANCED_REPORT_VOICE.ru.md).
 
+- ByteArray compression / Сжатие ByteArray: [EN](AVM2_BYTE_ARRAY_COMPRESSION.md) / [RU](AVM2_BYTE_ARRAY_COMPRESSION.ru.md).
 - AVM2 API name profiles / Профили имён API: [EN](AVM2_API_PROFILE.md) / [RU](AVM2_API_PROFILE.ru.md).
 - Socket output progress / Ход записи Socket: [EN](AVM2_OUTPUT_PROGRESS.md) / [RU](AVM2_OUTPUT_PROGRESS.ru.md); [fvm_avm2_socket_pending](FVM_AVM2_SOCKET_PENDING.ru.md).
 - SWF 13 bounded ZWS / Ограниченный ZWS: [EN](SWF13_ZWS.md) / [RU](SWF13_ZWS.ru.md). [Кодировщик линкера](../../linker/swl_encode_zws.ru.md).

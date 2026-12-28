@@ -346,7 +346,7 @@ FVM_Result Activation::has_public_member(const FVM_Value &receiver, const FVM_Va
     }
     else if (const ByteArray *bytes = byte_array(context, receiver))
     {
-        present = has_byte_array_member(*bytes, name);
+        present = has_byte_array_member(*bytes, name, script_.context);
     }
     else if (fvm_date_calendar::native(context, receiver))
     {

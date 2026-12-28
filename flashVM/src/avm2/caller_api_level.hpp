@@ -16,16 +16,24 @@ namespace fvm_avm2
  * supplied SWF version and owner's profile. Null owner is never admitted.
  * RU: Использовать активный план вызова; вне кадра гостя взять явно заданную
  * версию SWF и профиль владельца. Без владельца допуск запрещён. */
-inline bool caller_api_at_least(FVM_Context *context, FVM_AVM2ApiProfile level, unsigned int version = 0)
+inline FVM_AVM2ApiProfile caller_api_level(FVM_Context *context, unsigned int version = 0)
 {
     if (!context)
     {
-        return false;
+        return FVM_AVM2_API_FP9;
     }
     const FVM_AVM2Movie *caller = fvm_avm2_domain_plan(context->avm2_calling_movie);
     return caller ?
-        native_api_level(caller->swf_version, caller->api_profile) >= level :
-        native_api_level(version, context->avm2_api_profile) >= level;
+        native_api_level(caller->swf_version, caller->api_profile) :
+        native_api_level(version, context->avm2_api_profile);
+}
+
+
+/* EN: Check requested level for a real caller context.
+ * RU: Проверить уровень для существующего контекста вызывающего. */
+inline bool caller_api_at_least(FVM_Context *context, FVM_AVM2ApiProfile level, unsigned int version = 0)
+{
+    return context && caller_api_level(context, version) >= level;
 }
 
 

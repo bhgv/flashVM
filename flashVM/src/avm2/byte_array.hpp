@@ -6,6 +6,7 @@
 #define FVM_AVM2_BYTE_ARRAY_HPP
 #include "../details/vector.hpp"
 #include "flashvm/value.h"
+#include "flashvm/avm2_api_profile.h"
 #include <stdint.h>
 
 class FVM_WeakObjectRef;     /* Owner-thread weak subscription to a domain. */
@@ -80,11 +81,20 @@ FVM_Result read_byte_array(const ByteArray &bytes, const FVM_Value &key, FVM_Val
 
 
 /* EN: Test whether a property or index exists. / RU: Проверить наличие свойства или индекса. */
-bool has_byte_array_member(const ByteArray &bytes, const FVM_Value &key);
+bool has_byte_array_member(const ByteArray &bytes, const FVM_Value &key, FVM_Context *context = 0);
 
 
 /* EN: Find a ByteArray method's declared arity. / RU: Найти объявленное число параметров метода. */
-size_t byte_array_arity(const FVM_Value &key);
+size_t byte_array_arity(const FVM_Value &key, FVM_Context *context = 0);
+
+/* EN: Identify compression names and caller-visible arity.
+ * RU: Распознать имена сжатия и число аргументов для профиля вызывающего. */
+bool byte_array_compression_member(const FVM_Value &key);
+size_t byte_array_compression_arity(FVM_Context *context, const FVM_Value &key);
+
+/* EN: Resolve the versioned constants without allocating a class instance.
+ * RU: Разрешить версионные константы без создания экземпляра класса. */
+FVM_Result read_compression_constant(const FVM_Value &key, FVM_Value &out, FVM_AVM2ApiProfile level);
 
 
 /* EN: Share the cursor-independent endian codec. / RU: Переиспользовать кодек порядка байтов. */
@@ -135,6 +145,10 @@ class ByteArrayOperation
      * RU: Преобразовать строку или длину и кодировку из args, затем сохранить байты или позицию. */
     FVM_Result multibyte(ByteArray &bytes, bool read, const FVM_Value *args, FVM_Value &out);
 
+    /* EN: Dispatch compression after profile and argument validation.
+     * RU: Выполнить сжатие после проверки профиля и аргументов. */
+    FVM_Result compression(ByteArray &bytes, const FVM_Value &key, size_t count, const FVM_Value *args, FVM_Value &out);
+
   public:
 
     /* EN: Borrow frame for one native call. / RU: Заимствовать кадр для одного нативного вызова. */
@@ -163,6 +177,10 @@ void store_byte_utf8(unsigned char *output, const char *input, size_t size);
 
 /* EN: Run a zlib transform and publish the buffer only on success.
  * RU: Преобразовать буфер через zlib и заменить его только при успехе. */
-FVM_Result byte_array_zlib(Script &script, ByteArray &bytes, bool decompress);
+FVM_Result byte_array_zlib(Script &script, ByteArray &bytes, bool decompress, bool raw = false);
+
+/* EN: Transform LZMA-alone bytes with a known size and bounded scratch.
+ * RU: Преобразовать LZMA-alone с известным размером и ограниченной рабочей памятью. */
+FVM_Result byte_array_lzma(Script &script, ByteArray &bytes, bool decompress);
 }
 #endif

@@ -261,7 +261,7 @@ FVM_Result protect_core_constant(FVM_Context *context, const FVM_Value &receiver
             bitmap_arity(id == NativePoint ? PointType : BitmapDataType, key, true) != FVM_AVM2_NO_METHOD) ||
         (id == NativeFont && font_arity(key, true) != FVM_AVM2_NO_METHOD) ||
         (loader_instance(context, FontType, receiver) && font_property(key)) ||
-        (option_class_name(id) && read_option_constant(id, key, constant, caller_fp11(context)) == FVM_OK) ||
+        (option_class_name(id) && read_option_constant(id, key, constant, caller_api_level(context)) == FVM_OK) ||
         (text_option_class(id) && text_constant(context, id, key, constant) == FVM_OK) ||
         (gradient_option_class(id) && read_gradient_constant(id, key, constant) == FVM_OK) ||
         (filter_option_class(id) && read_filter_constant(id, key, constant) == FVM_OK))
@@ -365,7 +365,7 @@ FVM_Result read_core_member(FVM_Context *context, const FVM_Value &receiver, con
     }
     if (option_class_name(id))
     {
-        return native_version_allowed(id, version, profile) ? read_option_constant(id, key, out, native_api_level(version, profile) >= FVM_AVM2_API_FP11_0) : FVM_NOT_FOUND;
+        return native_version_allowed(id, version, profile) ? read_option_constant(id, key, out, native_api_level(version, profile)) : FVM_NOT_FOUND;
     }
     if (gradient_option_class(id))
     {

@@ -5,6 +5,7 @@
 #ifndef FVM_AVM2_DISPLAY_OPTIONS_HPP
 #define FVM_AVM2_DISPLAY_OPTIONS_HPP
 #include "names.hpp"
+#include "flashvm/avm2_api_profile.h"
 
 namespace fvm_avm2
 {
@@ -34,7 +35,7 @@ inline bool text_engine_option_class(GlobalNative id)
 inline bool swf10_option_class(GlobalNative id)
 {
     return text_engine_option_class(id) || id == NativeGraphicsPathCommand ||
-        id == NativeGraphicsPathWinding || id == NativeTriangleCulling;
+        id == NativeGraphicsPathWinding || id == NativeTriangleCulling || id == NativeCompressionAlgorithm;
 }
 
 
@@ -60,6 +61,6 @@ bool text_engine_option_value(GlobalNative id, const FVM_Value &value);
 
 /* EN: Read the constant selected by key on id. Unknown members return NOT_FOUND.
  * RU: Прочитать константу класса id по ключу key. Для неизвестного имени вернуть NOT_FOUND. */
-FVM_Result read_option_constant(GlobalNative id, const FVM_Value &key, FVM_Value &out, bool fp11 = false);
+FVM_Result read_option_constant(GlobalNative id, const FVM_Value &key, FVM_Value &out, FVM_AVM2ApiProfile level = FVM_AVM2_API_FP9);
 }
 #endif

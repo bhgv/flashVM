@@ -128,6 +128,10 @@ FVM_Result Activation::call_core_member(const FVM_Value &receiver, const FVM_Val
     ByteArray *bytes = byte_array(script_.context, receiver);
     if (bytes)
     {
+        if (object_property_arity(key) != FVM_AVM2_NO_METHOD)
+        {
+            return ObjectPropertyOperation(*this).call(receiver, key, count, args, out);
+        }
         return ByteArrayOperation(*this).method(*bytes, key, count, args, out);
     }
     FVM_Object *date = fvm_date_calendar::native(script_.context, receiver);

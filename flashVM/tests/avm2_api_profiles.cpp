@@ -102,6 +102,13 @@ static bool catalog_equivalent()
             }
         }
     }
+    if (native_version_allowed(NativeCompressionAlgorithm, 9, FVM_AVM2_API_AUTO) ||
+        native_version_allowed(NativeCompressionAlgorithm, 17, FVM_AVM2_API_FP9) ||
+        !native_version_allowed(NativeCompressionAlgorithm, 10, FVM_AVM2_API_AUTO))
+    {
+        std::fprintf(stderr, "CompressionAlgorithm name gate failed\n");
+        return false;
+    }
     std::printf("PASS shared native class catalogue %u exact historical gates\n", cases);
     return true;
 }

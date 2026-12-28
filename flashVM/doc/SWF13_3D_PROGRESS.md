@@ -4,6 +4,10 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2760 — R11/R23 · Raw DEFLATE and LZMA ByteArray
+
+[Contract](AVM2_BYTE_ARRAY_COMPRESSION.md) · [ABC regression](../tests/avm2_byte_array_compression.cpp). FP10 raw deflate/inflate, FP11.4 LZMA-alone, shared compiler name gate, direct and captured calls, bounded scratch/work and subscribed domainMemory rollback. Four contexts, 16 declaring domains, both engines, independent zlib/liblzma input fixtures and Python decode of guest output. Eight adjacent native regressions plus 1782 container cases and 23 real linker files; native C99 compiler target test passed. Historic selector/arity comparisons, Worker/shared bytes and physical ports remain open.
+
 ## 0.2756 — R23 · StageVideo.attachCamera
 
 [Contract](AVM2_STAGE_VIDEO_ATTACH_CAMERA.md) · [ABC test](../tests/avm2_stage_video_camera.cpp). SWF17/FP11.4: direct/bound call, consistent reflection and old-caller denial, shared source on two planes, exact RGBA, mute, revoke, GC, renderState and handle retirement. 12 contexts, 60 domains, both engines; 13 adjacent tests passed. Physical camera and historical acceptance remain open.

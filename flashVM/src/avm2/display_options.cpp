@@ -3,6 +3,7 @@
  * RU: Использовать общие классы параметров в ABC, рефлексии и доступе к свойствам.
  */
 #include "display_options.hpp"
+#include "byte_array.hpp"
 #include "flashvm/graphics_path.h"
 #include "filters.hpp"
 #include "text_field.hpp"
@@ -291,6 +292,10 @@ const OptionConstant EngineConstants[] = {
 /* EN/RU: See display_options.hpp. / См. display_options.hpp. */
 GlobalNative option_class_id(const FVM_Value &name, unsigned int packages)
 {
+    if ((packages & UtilsPackage) && core_name(name, "CompressionAlgorithm"))
+    {
+        return NativeCompressionAlgorithm;
+    }
     if ((packages & MediaPackage) && core_name(name, "StageVideoAvailability"))
     {
         return NativeStageVideoAvailability;
@@ -349,6 +354,8 @@ const char *option_class_name(GlobalNative id)
     }
     switch (id)
     {
+    case NativeCompressionAlgorithm:
+        return "flash.utils::CompressionAlgorithm";
     case NativeStageVideoAvailability:
         return "flash.media::StageVideoAvailability";
     case NativeOrientation3D:
@@ -443,13 +450,17 @@ bool text_engine_option_value(GlobalNative id, const FVM_Value &value)
 
 
 /* EN/RU: See display_options.hpp. / См. display_options.hpp. */
-FVM_Result read_option_constant(GlobalNative id, const FVM_Value &key, FVM_Value &out, bool fp11)
+FVM_Result read_option_constant(GlobalNative id, const FVM_Value &key, FVM_Value &out, FVM_AVM2ApiProfile level)
 {
+    if (id == NativeCompressionAlgorithm)
+    {
+        return read_compression_constant(key, out, level);
+    }
     /* EN: New selector on a class already available in FP10.
      * RU: Новый селектор в классе, уже доступном в FP10. */
     if (id == NativeGraphicsPathCommand && core_name(key, "CUBIC_CURVE_TO"))
     {
-        if (!fp11)
+        if (level < FVM_AVM2_API_FP11_0)
         {
             return FVM_NOT_FOUND;
         }

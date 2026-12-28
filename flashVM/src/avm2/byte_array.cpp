@@ -26,7 +26,7 @@ namespace
 const char BigEndian[] = "bigEndian";        /* AS3 spelling of big-endian order. */
 const char LittleEndian[] = "littleEndian";  /* AS3 spelling of little-endian order. */
 
-enum Codec { Boolean, Signed, Unsigned, Float, Double, UTF, UTFBytes, MultiByte, Copy, Zlib, Text, AMF };
+enum Codec { Boolean, Signed, Unsigned, Float, Double, UTF, UTFBytes, MultiByte, Copy, Text, AMF };
 
 struct Member
 {
@@ -51,18 +51,9 @@ const Member Methods[] = {
     {"writeUTF", UTF, 1, 0, false}, {"writeUTFBytes", UTFBytes, 1, 0, false},
     {"readMultiByte", MultiByte, 2, 0, true}, {"writeMultiByte", MultiByte, 2, 0, false},
     {"readBytes", Copy, 3, 0, true}, {"writeBytes", Copy, 3, 0, false},
-    {"compress", Zlib, 0, 0, false}, {"uncompress", Zlib, 0, 0, true},
     {"readObject", AMF, 0, 0, true}, {"writeObject", AMF, 1, 0, false},
     {"toString", Text, 0, 0, true}
 }; /* Flash Player 9 binary and UTF operations. */
-
-
-/* EN: Release the native allocation at object finalization.
- * RU: Освободить нативную память при финализации объекта. */
-void release_bytes(void *resource)
-{
-    delete static_cast<ByteArray *>(resource);
-}
 
 
 /* EN: Recognize a canonical uint key, including the full uint range.
@@ -223,19 +214,19 @@ FVM_Result read_byte_array(const ByteArray &bytes, const FVM_Value &key, FVM_Val
 
 
 /* EN/RU: See byte_array.hpp. / См. byte_array.hpp. */
-bool has_byte_array_member(const ByteArray &bytes, const FVM_Value &key)
+bool has_byte_array_member(const ByteArray &bytes, const FVM_Value &key, FVM_Context *context)
 {
     FVM_Value value;
     return (read_byte_array(bytes, key, value) == FVM_OK && value.type != FVM_VALUE_UNDEFINED) ||
-        find_method(key) != 0;
+        byte_array_arity(key, context) != FVM_AVM2_NO_METHOD;
 }
 
 
 /* EN/RU: See byte_array.hpp. / См. byte_array.hpp. */
-size_t byte_array_arity(const FVM_Value &key)
+size_t byte_array_arity(const FVM_Value &key, FVM_Context *context)
 {
     const Member *member = find_method(key);
-    return member ? member->arity : FVM_AVM2_NO_METHOD;
+    return member ? member->arity : byte_array_compression_arity(context, key);
 }
 
 
@@ -261,51 +252,6 @@ FVM_Result ByteArrayOperation::argument_text(const FVM_Value &value, FVM_Value &
         return raise_error(frame_.script_.context, NativeTypeError, "ByteArray argument is null", FVM_AVM2_BYTES_NULL_ARGUMENT);
     }
     return frame_.coerce_operand(out, StringType, FVM_AVM2_NO_CLASS);
-}
-
-
-/* [GC:] EN/RU: See byte_array.hpp. / См. byte_array.hpp. */
-FVM_Result ByteArrayOperation::construct(bool cast, size_t count, const FVM_Value *args, FVM_Value &out)
-{
-    FVM_Context *context = frame_.script_.context;
-    if (count != (cast ? 1U : 0U))
-    {
-        return raise_error(context, NativeArgumentError, "Wrong number of ByteArray arguments", FVM_AVM2_ARGUMENT_COUNT_ERROR);
-    }
-    if (cast)
-    {
-        out = args[0];
-        const FVM_Result status = frame_.coerce_operand(out, ByteArrayType, FVM_AVM2_NO_CLASS);
-        return status == FVM_ERROR ? raise_error(context, NativeTypeError, "Cannot cast to ByteArray",
-            FVM_AVM2_COERCION_ERROR) : status;
-    }
-    return new_byte_array(frame_.script_, out);
-}
-
-
-/* [GC:] EN/RU: See byte_array.hpp. / См. byte_array.hpp. */
-FVM_Result new_byte_array(Script &script, FVM_Value &out)
-{
-    FVM_Value klass;
-    const FVM_Result status = builtin_class(script.movie, NativeByteArray, klass);
-    return status == FVM_OK ? new_byte_array(script.context, byte_array_default_encoding(*klass.object), out) : status;
-}
-
-
-/* [GC:] EN/RU: See byte_array.hpp. / См. byte_array.hpp. */
-FVM_Result new_byte_array(FVM_Context *context, unsigned int encoding, FVM_Value &out)
-{
-    std::auto_ptr<ByteArray> bytes(new ByteArray(encoding));
-    FVM_Object *object = 0;
-    const FVM_Result status = fvm_object_create(context, &object);
-    if (status == FVM_OK)
-    {
-        object->resource_kind = FVM_RESOURCE_AVM2_BYTE_ARRAY;
-        object->resource = bytes.release();
-        object->release_resource = release_bytes;
-        out = fvm_movieclip_storage::object(object);
-    }
-    return status;
 }
 
 
@@ -343,7 +289,7 @@ FVM_Result ByteArrayOperation::write(ByteArray &bytes, const FVM_Value &key, con
     size_t index = 0;
     if (!length && !position && !index_key(key, index))
     {
-        const bool known = has_byte_array_member(bytes, key);
+        const bool known = has_byte_array_member(bytes, key, script.context);
         return raise_error(script.context, NativeReferenceError, "Cannot assign ByteArray property",
             known ? FVM_AVM2_READ_ONLY_ERROR : FVM_AVM2_SEALED_WRITE_ERROR);
     }
@@ -384,6 +330,10 @@ FVM_Result ByteArrayOperation::write(ByteArray &bytes, const FVM_Value &key, con
 FVM_Result ByteArrayOperation::method(ByteArray &bytes, const FVM_Value &key,
                                      size_t count, const FVM_Value *args, FVM_Value &out)
 {
+    if (byte_array_compression_member(key))
+    {
+        return compression(bytes, key, count, args, out);
+    }
     const Member *member = find_method(key);
     if (!member)
     {
@@ -400,8 +350,6 @@ FVM_Result ByteArrayOperation::method(ByteArray &bytes, const FVM_Value &key,
     {
     case Copy:
         return copy(bytes, member->input, count, args);
-    case Zlib:
-        return byte_array_zlib(script, bytes, member->input);
     case AMF:
         return byte_array_object(script, bytes, member->input ? 0 : args, out, frame_.available_, frame_.depth_ + 1);
     case MultiByte:
@@ -468,7 +416,7 @@ FVM_Result ByteArrayOperation::method(ByteArray &bytes, const FVM_Value &key,
 size_t amf_stream_arity(GlobalNative id, const FVM_Value &key)
 {
     const Member *member = find_method(key);
-    return member && member->input == (id == NativeObjectInput) && member->codec != Zlib &&
+    return member && member->input == (id == NativeObjectInput) &&
         member->codec != Text ? member->arity : FVM_AVM2_NO_METHOD;
 }
 

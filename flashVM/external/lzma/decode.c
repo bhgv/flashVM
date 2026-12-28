@@ -6,39 +6,7 @@
 #include "LzmaDec.h"
 #include <stdlib.h>
 
-typedef struct FVM_LzmaAllocator
-{
-    ISzAlloc api;
-    size_t remaining;
-} FVM_LzmaAllocator;
-
-
-/* EN: One-shot LzmaDecode allocates only its probability table; charging
- * cumulatively also keeps the limit valid if the SDK later changes.
- * RU: LzmaDecode выделяет только таблицу вероятностей; суммарный учёт
- * сохраняет лимит и при изменении реализации SDK. */
-static void *allocate(ISzAllocPtr api, size_t size)
-{
-    FVM_LzmaAllocator *allocator = (FVM_LzmaAllocator *)api;
-    void *result;
-    if (size > allocator->remaining)
-    {
-        return NULL;
-    }
-    result = malloc(size);
-    if (result)
-    {
-        allocator->remaining -= size;
-    }
-    return result;
-}
-
-
-static void release(ISzAllocPtr api, void *memory)
-{
-    (void)api;
-    free(memory);
-}
+#include "allocator.h"
 
 
 FVM_Result fvm_lzma_decode(const unsigned char *props, const unsigned char *input,
@@ -53,9 +21,7 @@ FVM_Result fvm_lzma_decode(const unsigned char *props, const unsigned char *inpu
     {
         return FVM_INVALID_ARGUMENT;
     }
-    allocator.api.Alloc = allocate;
-    allocator.api.Free = release;
-    allocator.remaining = scratch_limit;
+    init_allocator(&allocator, scratch_limit);
     /* EN: The caller's output is the dictionary, irrespective of the
      * advertised dictionary size. FINISH_END checks a marker if present.
      * RU: Выход вызывающего служит словарём независимо от размера в props.
