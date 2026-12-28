@@ -177,6 +177,29 @@ package
             ctx.setDepthTest(true, Context3DCompareMode.LESS);
             color(ctx, 0, 1);
             ctx.drawTriangles(indices, 0, 1);
+            var cropped:BitmapData = new BitmapData(1, 1, true, 0);
+            ctx.drawToBitmapData(cropped);
+            if (cropped.getPixel32(0, 0) != 0xff00ff00)
+            {
+                throw new Error("active target snapshot mismatch");
+            }
+            cropped.dispose();
+            try
+            {
+                ctx.drawToBitmapData(cropped);
+            }
+            catch (error:ArgumentError)
+            {
+                rejects++;
+            }
+            try
+            {
+                ctx.drawToBitmapData(null);
+            }
+            catch (error:TypeError)
+            {
+                rejects++;
+            }
             try
             {
                 ctx.setRenderToTexture(target, true, 2);
@@ -223,6 +246,14 @@ package
                 rejects++;
             }
             ctx.drawTriangles(indices, 0, 1);
+            var larger:BitmapData = new BitmapData(3, 3, false, 0xff123456);
+            ctx.drawToBitmapData(larger);
+            if (larger.getPixel(0, 0) != 0x00ff00 || larger.getPixel(1, 1) != 0x0000ff ||
+                larger.getPixel(2, 2) != 0x123456)
+            {
+                throw new Error("back snapshot clipping mismatch");
+            }
+            larger.dispose();
             ctx.present();
             return rejects;
         }

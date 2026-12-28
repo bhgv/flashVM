@@ -45,3 +45,5 @@ After configuring the 2×2 backbuffer, create a 2×2 RGBA8 target with the optim
 The seventh event selects a separate 4×4 target and clears depth to 0.75 and stencil to 3, then returns without keeping any guest reference. The runner explicitly collects GC and checks active dimensions and D24S8 bytes FF FF BF 03; front readback remains 2×2. The eighth event draws after GC, returns to back, selects and disposes a temporary target, and presents the earlier green sample. The seventh present must contain green at (0,0). The fixture requires a live native JIT and zero fallback for every admitted JIT case.
 
 [Select method](../../../doc/AVM2_CONTEXT3D_SET_RENDER_TO_TEXTURE.md) · [Return method](../../../doc/AVM2_CONTEXT3D_SET_RENDER_TO_BACK_BUFFER.md). This is a scoped software reference, not GPU parity or full historical state retention.
+
+Also in event six, [BitmapData capture](../../../doc/AVM2_CONTEXT3D_DRAW_TO_BITMAP_DATA.md) from the 2×2 render target into 1×1 must be green; null and disposed BitmapData reject. After drawing into back, a 3×3 opaque bitmap capture must preserve original color 0x123456 outside the 2×2 extent. Only then present.

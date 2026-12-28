@@ -76,6 +76,8 @@ Readback хоста — расширение FlashVM, не API Adobe. Логич
 
 [Состояния конвейера AS3](AVM2_CONTEXT3D_PIPELINE.ru.md) · [Глубина](AVM2_CONTEXT3D_DEPTH.ru.md).
 
+[drawToBitmapData](AVM2_CONTEXT3D_DRAW_TO_BITMAP_DATA.ru.md) читает активную поверхность без present.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

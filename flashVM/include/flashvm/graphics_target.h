@@ -54,6 +54,23 @@ FVM_API FVM_Result fvm_graphics_device_set_render_back(FVM_GraphicsDevice *devic
 FVM_API FVM_Result fvm_graphics_device_render_size(const FVM_GraphicsDevice *device,
     unsigned int *width, unsigned int *height);
 
+
+/* EN: Copy active reference RGBA8 target into caller-owned top-left rows.
+ * Width/height are positive destination pixels; stride/capacity in bytes.
+ * Clip to overlapping extent without scaling; preserve other bytes/padding.
+ * opaque=1 sets copied alpha to 255, 0 retains straight RGBA. Synchronous
+ * owner thread; no reentry, no pointer retained, no present or state change.
+ * A bounded private snapshot ensures destination is unchanged on failure.
+ * RU: Копировать активную цель RGBA8 в строки вызывающего сверху слева.
+ * Width/height — положительные размеры назначения, stride/capacity в байтах.
+ * Ограничить общей областью без масштаба, сохранить прочие байты и padding.
+ * opaque=1 задаёт alpha 255 в копии, 0 сохраняет straight RGBA. Синхронно
+ * в потоке владельца; без повторного входа, сохранения указателя и вывода.
+ * Ограниченный закрытый снимок сохраняет назначение при отказе. */
+FVM_API FVM_Result fvm_graphics_device_copy_render_target(FVM_GraphicsDevice *device,
+    void *rgba, unsigned int width, unsigned int height, size_t stride,
+    size_t capacity, int opaque);
+
 #ifdef __cplusplus
 }
 #endif
