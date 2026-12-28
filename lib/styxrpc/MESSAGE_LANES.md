@@ -4,11 +4,11 @@
 
 The hosted C SDK can open a dedicated TCP/TLS lane for a burst of ordinary
 UniBus messages. A burst is eligible when the pending message count, oldest
-pending age or measured base-port round-trip time reaches a configured threshold. The controller selects a
-prefix for one application tag. The original port carries the invitation,
-acceptance and completion while other tags continue sending on that port.
-There can be one additional lane in each direction at the same time. Each
-lane closes when its batch is complete or fails.
+pending age or measured base-port round-trip time reaches a configured
+threshold. The controller selects a prefix for one application tag. The
+original port carries the invitation, acceptance and completion. Both peers
+can opt into multiple simultaneous lanes per direction, with one active
+epoch per tag. Each lane closes when its batch completes or fails.
 
 Each application tag has an independent 64-bit sequence in each direction.
 The receiver uses the existing [UniBus ordered queues](../libunibus/README.md)
@@ -34,14 +34,18 @@ discards duplicates of already admitted packets.
 3. [Get the two registrations](reference/message_lanes_types.md) and add
    them to the port specification. Their direction-local send tags must
    be free in this port. Keep the controller alive while the port can use
-   these registrations. The peer must implement this opt-in profile.
+   these registrations. To allow multiple lanes, add the [third capability
+   registration](reference/message_lanes_parallel.md) before opening the
+   port. The base profile uses one additional lane per direction until
+   both peers advertise higher capacity.
 4. [Send](reference/message_lanes_send.md) a message with an application tag
    and monotonic timestamp. After `MORE`, retry it when queue space is
    available. [Step](reference/message_lanes_step.md) on the port owner
    and continue the existing UniBus event loop. Step after a transport
    notification or readiness event, and arrange a timer for a pending
    age threshold, probe or invitation deadline. Callbacks run on the port owner.
-   The worker signals readiness through the optional `notify` callback.
+   Workers signal readiness through the optional `notify` callback.
+   The callback can be invoked concurrently.
 5. On port shutdown retire the registrations and [close](reference/message_lanes_close.md)
    the controller. A terminal base port loss ends the local delivery
    guarantee. Applications that need recovery across sessions must
@@ -53,6 +57,12 @@ The base registry advertises `styxrpc.unibus.lanes` v1 and the existing
 `styxrpc.bulk.tcp.tls` v1 transport control. Fields below are unsigned
 big-endian. The directional epoch ID is positive. Its low bit identifies
 the originator, and each originator uses increasing IDs for one session.
+
+When both peers declare `styxrpc.unibus.lanes.parallel` v1, each sends its
+positive per-direction slot capacity as a four-byte unsigned big-endian
+value in that schema. Each sender uses the smaller of its local slot
+capacity and the peer's advertised capacity. The original invite, reply,
+data and TLS records keep their formats.
 
 | Command | Body |
 | --- | --- |
@@ -72,13 +82,18 @@ validates the tag, ordinal range, framing and exact size of the whole TCP
 batch before it becomes eligible for dispatch. The original port stays
 available for unrelated messages and for replay. The controller keeps its
 original encoded frames until it can release them or queue them for replay.
+Pending and replay queues belong to each tag. The scheduler rotates across
+eligible tags. A failure releases its slot and sends only that tag's
+retained frames back to the base port. The receiver can refuse another
+batch when its aggregate encoded staging budget is occupied.
 
 This SDK profile uses one-shot lanes. Set all three trigger fields to zero
 for base-only delivery through the same ordered profile. The optional RTT
 probe measures elapsed time from base-port enqueue to the owner processing
 the reply, including queueing and dispatch time. Only one probe per direction
 is outstanding. A sample is valid for the configured probe interval plus
-the transport idle timeout. Cooldown delays new offers after refusal or failure.
+the transport idle timeout. The count trigger groups tags with multiple
+waiting records. Cooldown delays a failed tag's next offer.
 
 ## Run the two-process test
 
@@ -90,5 +105,8 @@ ctest --test-dir build -R '^styxrpc-message-lanes$' --output-on-failure
 processes. It wires both owners, triggers lane creation by count, age and RTT,
 holds the TCP accept to force reordering, and repeats epochs on one session.
 It also checks budget refusal, key mismatch, all-base delivery and an expired
-invitation. A zero exit code means that callbacks saw each expected record
-once and in order.
+invitation. Parallel cases verify two active lanes per direction, delivery
+on the healthy lane before a stalled lane falls back, slot reuse, aggregate
+staging refusal, asymmetric capacities and operation with a single-lane
+peer. A zero exit code means that callbacks saw each expected record once
+and in order.

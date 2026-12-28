@@ -50,7 +50,8 @@ static int recv_message(void *opaque, uint32_t tag, uint64_t ordinal, const void
         }
     }
     ++*next;
-    if (tag == LIGHT && fixture->heavy < fixture->light * TOTAL)
+    if (tag == LIGHT && (fixture->mode == PARALLEL_RUN ? fixture->heavy == 0 :
+        fixture->heavy < fixture->light * TOTAL))
     {
         ++fixture->unrelated;
     }
@@ -58,16 +59,18 @@ static int recv_message(void *opaque, uint32_t tag, uint64_t ordinal, const void
 }
 
 
-/* EN: Enqueue a burst, two later packets for the same tag and one independent packet.
- * RU: Поставить пакет, две следующие записи того же тега и запись другого тега. */
+/* EN: Enqueue a burst with overtakers, or alternate every record of two full tags.
+ * RU: Поставить пакет с обгоняющими записями либо попеременно записи двух тегов. */
 static int queue_epoch(Fixture *fixture, unsigned epoch)
 {
     uint64_t now = now_ms();
-    for (unsigned i = 0; i <= TOTAL; ++i)
+    int multiple = fixture->mode >= PARALLEL_RUN;
+    unsigned count = multiple ? 2 * TOTAL : TOTAL + 1;
+    for (unsigned i = 0; i < count; ++i)
     {
         unsigned char bytes[BODY];
-        uint32_t tag = i < TOTAL ? HEAVY : LIGHT;
-        uint64_t ordinal = i < TOTAL ? epoch * TOTAL + i : epoch;
+        uint32_t tag = (multiple ? i % 2 == 0 : i < TOTAL) ? HEAVY : LIGHT;
+        uint64_t ordinal = multiple ? epoch * TOTAL + i / 2 : tag == HEAVY ? epoch * TOTAL + i : epoch;
         for (size_t j = 0; j < sizeof(bytes); ++j)
         {
             bytes[j] = pattern(fixture->provider, tag, ordinal, j);
@@ -149,6 +152,24 @@ static int observe_tcp(StyxRpcMessagePort *port, void *opaque, const void *input
     {
         return 0;
     }
+    if (record.action == STYXRPC_BULK_ACCEPT)
+    {
+        ++fixture->live_lanes;
+        if (fixture->live_lanes > fixture->peak_lanes)
+        {
+            fixture->peak_lanes = fixture->live_lanes;
+        }
+        if (fixture->mode == PARALLEL_RUN && !fixture->stalled)
+        {
+            fixture->stalled = record.id;
+            return 1;
+        }
+    }
+    else if ((record.action == STYXRPC_BULK_DONE || record.action == STYXRPC_BULK_ABORT) &&
+        (record.id & 1U) == (unsigned)fixture->provider && fixture->live_lanes)
+    {
+        --fixture->live_lanes;
+    }
     if (record.action == STYXRPC_BULK_ACCEPT && fixture->mode < REFUSAL)
     {
         if (fixture->delayed)
@@ -168,6 +189,22 @@ static int observe_tcp(StyxRpcMessagePort *port, void *opaque, const void *input
         ++fixture->aborts;
     }
     return fixture->original[1].recv(port, fixture->original[1].context, input, size);
+}
+
+
+/* EN: Observe the peer capacity and forward its advertisement unchanged.
+ * RU: Проверить число каналов пары и передать её объявление без изменений. */
+static int observe_parallel(StyxRpcMessagePort *port, void *opaque, const void *input, size_t size)
+{
+    Fixture *fixture = opaque;
+    const unsigned char *bytes = input;
+    if (size != 4)
+    {
+        return 0;
+    }
+    fixture->peer_limit = ((uint32_t)bytes[0] << 24) | ((uint32_t)bytes[1] << 16) |
+        ((uint32_t)bytes[2] << 8) | bytes[3];
+    return fixture->original[2].recv(port, fixture->original[2].context, input, size);
 }
 
 
@@ -209,26 +246,41 @@ static int drive(Fixture *fixture)
 }
 
 
-/* EN: Use a scalar call to advance the provider in deterministic lockstep and observe progress.
+/* EN: Count complete iterations after expected callbacks and control outcomes.
+ * RU: Подсчитать законченные итерации по обработчикам и итогам управления. */
+static uint64_t completed(const Fixture *fixture)
+{
+    uint64_t count = fixture->heavy / TOTAL;
+    uint64_t light = fixture->mode >= PARALLEL_RUN ? fixture->light / TOTAL : fixture->light;
+    if (light < count)
+    {
+        count = light;
+    }
+    if ((fixture->mode < REFUSAL || fixture->mode == RTT_PRESSURE ||
+        fixture->mode >= STAGING_PRESSURE) && fixture->finishes < count)
+    {
+        count = fixture->finishes;
+    }
+    uint64_t settled = fixture->aborts ? (fixture->finishes + 1) / 2 : 0;
+    if (fixture->mode == PARALLEL_RUN && settled < count)
+    {
+        count = settled;
+    }
+    return count;
+}
+
+
+/* EN: Use a scalar call to advance the provider in lockstep and observe progress.
  * RU: Скалярный вызов продвигает владельца сервера и возвращает состояние. */
 static int tick(void *opaque, int64_t argument, int64_t *result)
 {
     Fixture *fixture = opaque;
-    if (argument == 2 && !queue_epoch(fixture, 1))
-    {
-        return 0;
-    }
-    if (!drive(fixture))
+    if (((argument == 2 || argument == 4) && !queue_epoch(fixture, argument == 2)) || !drive(fixture))
     {
         fixture->failed = 1;
         return 0;
     }
-    uint64_t completed = fixture->heavy / TOTAL;
-    if ((fixture->mode < REFUSAL || fixture->mode == RTT_PRESSURE) && fixture->finishes < completed)
-    {
-        completed = fixture->finishes;
-    }
-    *result = (int64_t)completed;
+    *result = argument == 3 ? fixture->peer_limit : (int64_t)completed(fixture);
     return 1;
 }
 
@@ -236,7 +288,7 @@ static int tick(void *opaque, int64_t argument, int64_t *result)
 /* EN: Set up a real same-profile port; vary only pressure, receiver budget, or peer key.
  * RU: Настроить настоящий порт. Меняются порог, бюджет приёмника или ключ пары. */
 static int prepare(Fixture *fixture, const unsigned char *key,
-    StyxRpcMessageType types[STYXRPC_MESSAGE_LANES_TYPES])
+    StyxRpcMessageType types[PARALLEL_TYPES])
 {
     const uint32_t tags[] = {HEAVY, LIGHT};
     StyxRpcMessageLanesConfig config = {
@@ -258,6 +310,11 @@ static int prepare(Fixture *fixture, const unsigned char *key,
         config.probe_interval_ms = 500;
         config.batch_records = TOTAL;
     }
+    if (fixture->mode == PARALLEL_RUN)
+    {
+        config.idle_ms = 1500;
+        config.retry_ms = 0;
+    }
     fixture->lanes = styxrpc_message_lanes_create(&config);
     if (!fixture->lanes || !styxrpc_message_lanes_types(fixture->lanes, fixture->original, 11, 12))
     {
@@ -269,7 +326,21 @@ static int prepare(Fixture *fixture, const unsigned char *key,
     types[1] = fixture->original[1];
     types[1].recv = observe_tcp;
     types[1].context = fixture;
-    return queue_epoch(fixture, 0);
+    fixture->types_count = STYXRPC_MESSAGE_LANES_TYPES;
+    if (fixture->mode >= PARALLEL_RUN && !(fixture->mode == SINGLE_PEER && fixture->provider))
+    {
+        uint32_t local = fixture->mode == ASYMMETRIC && fixture->provider ? 1 : 2;
+        size_t budget = fixture->mode == STAGING_PRESSURE ? 5000 : 32768;
+        if (!styxrpc_message_lanes_parallel(fixture->lanes, local, budget, 13, &fixture->original[2]))
+        {
+            return 0;
+        }
+        fixture->types_count = PARALLEL_TYPES;
+        types[2] = fixture->original[2];
+        types[2].recv = observe_parallel;
+        types[2].context = fixture;
+    }
+    return fixture->mode >= PARALLEL_RUN || queue_epoch(fixture, 0);
 }
 
 
@@ -279,14 +350,14 @@ int lanes_test_serve(Fixture *fixture, int fd, const unsigned char *key)
 {
     StyxRpcScalarModule module;
     const StyxRpcExport exports[] = {{"tick", STYXRPC_INT_SIGNATURE, tick, fixture}};
-    StyxRpcMessageType types[STYXRPC_MESSAGE_LANES_TYPES];
+    StyxRpcMessageType types[PARALLEL_TYPES];
     if (fd < 0 || !prepare(fixture, key, types) ||
         styxrpc_scalar_module_init(&module, "lanes.dis", exports, 1) != STYXRPC_OK)
     {
         return 0;
     }
     StyxRpcServer *server = styxrpc_server_create(phyposixfd(fd, CAPS), &styxrpc_scalar_module_tree, &module);
-    StyxRpcMessageSpec spec = {types, STYXRPC_MESSAGE_LANES_TYPES, opened, NULL, fixture};
+    StyxRpcMessageSpec spec = {types, fixture->types_count, opened, NULL, fixture};
     int good = server && styxrpc_messages_publish(server, "lanes", &spec) == STYXRPC_OK;
     if (good)
     {
@@ -299,21 +370,28 @@ int lanes_test_serve(Fixture *fixture, int fd, const unsigned char *key)
 }
 
 
-/* EN: Drive both owners until the epoch is delivered in each direction and observed on the wire.
+/* EN: Drive both owners and deliver a batch from the base port to the client.
+ * RU: Обслужить обе стороны и передать клиенту порцию основного порта. */
+static int cycle(StyxClient *client, Fixture *fixture, int64_t command, int64_t *result)
+{
+    return drive(fixture) && styxrpc_scalar_invoke(client, "mounted/lanes.dis", "tick",
+        STYXRPC_INT_SIGNATURE, command, 1000, result) == STYXRPC_CALL_OK &&
+        styxrpc_messages_pump(fixture->port) != STYXRPC_INVALID;
+}
+
+
+/* EN: Drive both owners until the epoch is delivered in each direction.
  * RU: Обслуживать обе стороны до доставки эпохи в обоих направлениях. */
 static int pump(StyxClient *client, Fixture *fixture, unsigned expected)
 {
     for (unsigned attempt = 0; attempt < 4000; ++attempt)
     {
         int64_t provider;
-        if (!drive(fixture) || styxrpc_scalar_invoke(client, "mounted/lanes.dis", "tick",
-             STYXRPC_INT_SIGNATURE, 0, 1000, &provider) != STYXRPC_CALL_OK ||
-             styxrpc_messages_pump(fixture->port) == STYXRPC_INVALID)
+        if (!cycle(client, fixture, 0, &provider))
         {
             return 0;
         }
-        if (provider >= expected && fixture->heavy == expected * TOTAL && fixture->light == expected &&
-            ((fixture->mode >= REFUSAL && fixture->mode != RTT_PRESSURE) || fixture->finishes == expected))
+        if (provider >= expected && completed(fixture) >= expected)
         {
             return 1;
         }
@@ -323,33 +401,52 @@ static int pump(StyxClient *client, Fixture *fixture, unsigned expected)
 }
 
 
+/* EN: Exchange declarations and capacities before sending interleaved parallel test traffic.
+ * RU: Обменяться регистрациями и вместимостями до отправки чередующихся записей. */
+static int negotiate(StyxClient *client, Fixture *fixture)
+{
+    int64_t provider = 0;
+    for (unsigned step = 0; step < 32; ++step)
+    {
+        if (!cycle(client, fixture, 3, &provider))
+        {
+            return 0;
+        }
+        if (fixture->peer_limit && provider > 0)
+        {
+            return fixture->peer_limit == (fixture->mode == ASYMMETRIC ? 1U : 2U) && provider == 2;
+        }
+    }
+    return fixture->mode == SINGLE_PEER && !fixture->peer_limit && !provider;
+}
+
+
 /* EN: Mount the client and repeat the epoch on the same connection in the count-pressure case.
  * RU: Смонтировать клиента и повторить эпоху на том же соединении в тесте порога количества. */
 int lanes_test_call(Fixture *fixture, int fd, const unsigned char *key)
 {
-    StyxRpcMessageType types[STYXRPC_MESSAGE_LANES_TYPES];
+    StyxRpcMessageType types[PARALLEL_TYPES];
     if (fd < 0 || !prepare(fixture, key, types))
     {
         return 0;
     }
     StyxClient *client = styxclientmountfd(fd, 1024, "lanes", "", 2000, 8);
-    StyxRpcMessageSpec spec = {types, STYXRPC_MESSAGE_LANES_TYPES, NULL, NULL, NULL};
-    int good = client && styxrpc_messages_open_at(client, "lanes", &spec, &fixture->port) == STYXRPC_OK &&
-        pump(client, fixture, 1);
-    if (good && fixture->mode == COUNT_PRESSURE)
+    StyxRpcMessageSpec spec = {types, fixture->types_count, NULL, NULL, NULL};
+    int64_t result;
+    int good = client && styxrpc_messages_open_at(client, "lanes", &spec, &fixture->port) == STYXRPC_OK;
+    if (good && fixture->mode >= PARALLEL_RUN)
     {
-        int64_t echoed;
-        good = queue_epoch(fixture, 1) &&
-            styxrpc_scalar_invoke(client, "mounted/lanes.dis", "tick", STYXRPC_INT_SIGNATURE, 2, 1000,
-                &echoed) == STYXRPC_CALL_OK && pump(client, fixture, 2);
+        good = negotiate(client, fixture) && queue_epoch(fixture, 0) && cycle(client, fixture, 4, &result);
+    }
+    good = good && pump(client, fixture, 1);
+    if (good && (fixture->mode == COUNT_PRESSURE || fixture->mode == PARALLEL_RUN))
+    {
+        good = queue_epoch(fixture, 1) && cycle(client, fixture, 2, &result) && pump(client, fixture, 2);
     }
     /* EN/RU: Finish driving acknowledgements already queued by the final receive. / Доставить последние подтверждения. */
     for (unsigned i = 0; good && i < 5; ++i)
     {
-        int64_t echoed;
-        good = drive(fixture) && styxrpc_scalar_invoke(client, "mounted/lanes.dis", "tick",
-            STYXRPC_INT_SIGNATURE, 0, 1000, &echoed) == STYXRPC_CALL_OK &&
-            styxrpc_messages_pump(fixture->port) != STYXRPC_INVALID;
+        good = cycle(client, fixture, 0, &result);
     }
     styxrpc_messages_close(fixture->port);
     styxclientshutdown(client);

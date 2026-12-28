@@ -14,6 +14,8 @@ extern "C" {
 #define STYXRPC_MESSAGE_LANES_TYPE "styxrpc.unibus.lanes" /* Base port coordination and data. / Управление и данные. */
 #define STYXRPC_MESSAGE_LANES_VERSION 1U                /* Negotiated schema version. / Версия схемы. */
 #define STYXRPC_MESSAGE_LANES_TYPES 2U                  /* Lane and TCP control registrations. / Две регистрации. */
+#define STYXRPC_MESSAGE_LANES_PARALLEL_TYPE "styxrpc.unibus.lanes.parallel" /* Optional capability. / Возможность. */
+#define STYXRPC_MESSAGE_LANES_PARALLEL_VERSION 1U        /* Slot count schema. / Схема числа каналов. */
 
 typedef struct StyxRpcMessageLanes StyxRpcMessageLanes; /* Owner-thread controller. / Контроллер владельца. */
 
@@ -55,6 +57,19 @@ StyxRpcMessageLanes *styxrpc_message_lanes_create(const StyxRpcMessageLanesConfi
  * в настройки обоих концов базового порта. Вернуть 1 при успехе. Контроллер живёт дольше регистраций. */
 int styxrpc_message_lanes_types(StyxRpcMessageLanes *lanes,
     StyxRpcMessageType types[STYXRPC_MESSAGE_LANES_TYPES], uint32_t lane_tag, uint32_t tcp_tag);
+
+
+/* EN: Before binding the controller, reserve up to max_lanes per direction and
+ * cap incoming encoded staging at receive_bytes. Return 1 and write a third
+ * registration to capability, or return 0 without changing either object.
+ * The nonzero send_tag must be free on the port. Both peers must advertise the
+ * extra registration to use multiple lanes. One epoch per application tag.
+ * RU: До привязки контроллера выделить до max_lanes каналов на направление
+ * и ограничить входной буфер receive_bytes. При успехе вернуть 1 и заполнить
+ * третью регистрацию capability. Ненулевой send_tag свободен в порту.
+ * Несколько каналов работают, когда обе стороны добавили эту регистрацию. */
+int styxrpc_message_lanes_parallel(StyxRpcMessageLanes *lanes, uint32_t max_lanes,
+    size_t receive_bytes, uint32_t send_tag, StyxRpcMessageType *capability);
 
 
 /* EN: Queue a copy on an allowed application tag at monotonic now_ms. OK owns the copy,

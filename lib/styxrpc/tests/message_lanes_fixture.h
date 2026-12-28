@@ -19,6 +19,11 @@
 #define NO_PRESSURE 4           /* Both triggers disabled. / Оба порога выключены. */
 #define MISSING_REPLY 5         /* READY delayed past the deadline. / READY опоздал. */
 #define RTT_PRESSURE 6          /* Trigger by a delayed base-port round trip. / Порог RTT. */
+#define PARALLEL_RUN 7          /* One of two simultaneous lanes times out. / Тайм-аут одного из двух. */
+#define STAGING_PRESSURE 8      /* The second epoch exceeds aggregate RX budget. / Второй пакет выходит за бюджет. */
+#define SINGLE_PEER 9           /* Only one endpoint advertises parallel support. / Возможность объявляет один узел. */
+#define ASYMMETRIC 10           /* Both advertise, with capacities two and one. / Вместимости два и один. */
+#define PARALLEL_TYPES (STYXRPC_MESSAGE_LANES_TYPES + 1U) /* Includes optional registration. / С новой схемой. */
 #define IDLE_MS 3000U           /* Application and test transport deadline. / Тайм-аут. */
 #define AGE_BOUND 10000U        /* Age threshold for a virtual timestamp. / Возраст с тестовыми часами. */
 
@@ -26,7 +31,7 @@ typedef struct Fixture
 {
     StyxRpcMessageLanes *lanes;  /* Owned exchange controller. / Контроллер обмена. */
     StyxRpcMessagePort *port;    /* Port of this owner. / Порт владельца. */
-    StyxRpcMessageType original[STYXRPC_MESSAGE_LANES_TYPES]; /* Receivers wrapped by the observer. / Колбэки. */
+    StyxRpcMessageType original[PARALLEL_TYPES]; /* Receivers wrapped by the observer. / Колбэки. */
     uint64_t heavy;             /* Next expected heavy record. / Следующий номер пакета. */
     uint64_t light;             /* Next expected independent record. / Следующий независимый номер. */
     uint64_t epoch;             /* Latest received invitation ID. / Последняя входящая эпоха. */
@@ -40,6 +45,11 @@ typedef struct Fixture
     unsigned echoes;            /* Received probe replies. / Ответы на замеры. */
     unsigned overtakes;         /* Base record reached the port before its predecessor. / Обгоны. */
     unsigned unrelated;         /* Independent tag delivered while the batch was pending. / Прогресс другого тега. */
+    unsigned peak_lanes;        /* Most simultaneous TCP accepts awaiting retirement. / Максимум открытых каналов. */
+    unsigned live_lanes;        /* Accepted outgoing epochs awaiting DONE/ABORT. / Активные исходящие эпохи. */
+    uint32_t peer_limit;        /* Limit received on the optional registration. / Лимит пары. */
+    size_t types_count;         /* Number of declared message registrations. / Число схем порта. */
+    uint64_t stalled;           /* First ACCEPT deliberately withheld. / Задержанный первый ACCEPT. */
     unsigned char accept[STYXRPC_BULK_CONTROL_BYTES]; /* Delayed ACCEPT for deterministic overtaking. / Отложенный ACCEPT. */
     unsigned char ready[13];    /* Delayed lane READY. / Отложенный READY. */
     int delayed;                /* Observer owns one pending ACCEPT. / Один ожидающий ACCEPT. */

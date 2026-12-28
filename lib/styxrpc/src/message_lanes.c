@@ -26,7 +26,7 @@ static int valid(const StyxRpcMessageLanesConfig *config)
     if (!config || !config->tags || !config->tag_count || config->side > 1 || !config->session_key ||
         !config->queue_bytes || !config->batch_bytes || config->batch_bytes > config->queue_bytes ||
         !config->batch_records || !config->reorder_window || !config->io_buffer_bytes ||
-        config->tag_count > SIZE_MAX / sizeof(uint64_t) || config->idle_ms <= 0 ||
+        config->tag_count > SIZE_MAX / sizeof(LaneTag) || config->idle_ms <= 0 ||
         (config->high_rtt_ms && !config->probe_interval_ms) ||
         !config->recv || !address_ok(config->listen_address) ||
         !address_ok(config->peer_address))
@@ -63,11 +63,11 @@ StyxRpcMessageLanes *styxrpc_message_lanes_create(const StyxRpcMessageLanesConfi
     {
         return NULL;
     }
-    lanes->tail = &lanes->head;
-    lanes->tags = malloc(config->tag_count * sizeof(*lanes->tags));
-    lanes->ordinals = calloc(config->tag_count, sizeof(*lanes->ordinals));
+    lanes->tags = calloc(config->tag_count, sizeof(*lanes->tags));
+    lanes->tx = calloc(1, sizeof(*lanes->tx));
+    lanes->rx = calloc(1, sizeof(*lanes->rx));
     lanes->order = styxordercreate(LANE_RECORD_LIMIT, config->reorder_window);
-    if (!lanes->tags || !lanes->ordinals || !lanes->order)
+    if (!lanes->tags || !lanes->tx || !lanes->rx || !lanes->order)
     {
         styxrpc_message_lanes_close(lanes);
         return NULL;
@@ -78,7 +78,14 @@ StyxRpcMessageLanes *styxrpc_message_lanes_create(const StyxRpcMessageLanesConfi
     lanes->config.listen_address = NULL;
     lanes->config.peer_address = NULL;
     lanes->outbound_id = config->side ? 1 : 0;
-    memcpy(lanes->tags, config->tags, config->tag_count * sizeof(*lanes->tags));
+    lanes->capacity = 1;
+    lanes->send_limit = 1;
+    lanes->receive_limit = config->batch_bytes;
+    for (size_t i = 0; i < config->tag_count; ++i)
+    {
+        lanes->tags[i].id = config->tags[i];
+        lanes->tags[i].tail = &lanes->tags[i].head;
+    }
     memcpy(lanes->key, config->session_key, sizeof(lanes->key));
     strcpy(lanes->listen_address, config->listen_address);
     strcpy(lanes->peer_address, config->peer_address);
@@ -103,14 +110,28 @@ int styxrpc_message_lanes_types(StyxRpcMessageLanes *lanes,
 
 
 /* EN/RU: See message_lanes_internal.h. / См. message_lanes_internal.h. */
-size_t styxrpc_lanes_index(const StyxRpcMessageLanes *lanes, uint32_t tag)
+LaneTag *styxrpc_lanes_tag(const StyxRpcMessageLanes *lanes, uint32_t tag)
 {
     size_t i = 0;
-    while (i < lanes->config.tag_count && lanes->tags[i] != tag)
+    while (i < lanes->config.tag_count && lanes->tags[i].id != tag)
     {
         ++i;
     }
-    return i;
+    return i < lanes->config.tag_count ? &lanes->tags[i] : NULL;
+}
+
+
+/* EN/RU: See message_lanes_internal.h. / См. message_lanes_internal.h. */
+LaneEpoch *styxrpc_lanes_epoch(LaneEpoch *slots, size_t count, uint64_t id)
+{
+    for (size_t i = 0; i < count; ++i)
+    {
+        if (slots[i].id == id)
+        {
+            return &slots[i];
+        }
+    }
+    return NULL;
 }
 
 
@@ -122,12 +143,12 @@ StyxRpcStatus styxrpc_message_lanes_send(StyxRpcMessageLanes *lanes, uint32_t ta
     {
         return STYXRPC_INVALID;
     }
-    size_t index = styxrpc_lanes_index(lanes, tag);
-    if (index == lanes->config.tag_count || lanes->ordinals[index] == UINT64_MAX)
+    LaneTag *pending = styxrpc_lanes_tag(lanes, tag);
+    if (!pending || pending->ordinal == UINT64_MAX)
     {
         return STYXRPC_INVALID;
     }
-    uint64_t ordinal = lanes->ordinals[index];
+    uint64_t ordinal = pending->ordinal;
     FVM_SOrdinal limbs = {(unsigned long)(ordinal >> 32), (unsigned long)(ordinal & UINT32_MAX)};
     unsigned char frame[LANE_PACKET_MAX];
     size_t used;
@@ -149,13 +170,13 @@ StyxRpcStatus styxrpc_message_lanes_send(StyxRpcMessageLanes *lanes, uint32_t ta
     {
         return STYXRPC_INVALID;
     }
-    *packet = (LanePacket){.queued_ms = now_ms, .ordinal = ordinal, .tag = tag, .size = used};
+    *packet = (LanePacket){.queued_ms = now_ms, .ordinal = ordinal, .size = used};
     memcpy(packet->bytes, frame, used);
-    *lanes->tail = packet;
-    lanes->tail = &packet->next;
+    *pending->tail = packet;
+    pending->tail = &packet->next;
     lanes->queued_bytes += used;
     ++lanes->queued_records;
-    ++lanes->ordinals[index];
+    ++pending->ordinal;
     return STYXRPC_OK;
 }
 
@@ -178,7 +199,7 @@ int styxrpc_lanes_deliver(StyxRpcMessageLanes *lanes, const void *bytes, size_t 
     size_t used;
     if (fvm_sordered_read(bytes, size, LANE_RECORD_LIMIT, &frame, &used) != FVM_S_OK ||
         used != size || frame.record.size > LANE_BODY_MAX ||
-        styxrpc_lanes_index(lanes, (uint32_t)frame.record.tag) == lanes->config.tag_count)
+        !styxrpc_lanes_tag(lanes, (uint32_t)frame.record.tag))
     {
         return 0;
     }
@@ -227,107 +248,6 @@ void styxrpc_lanes_discard(StyxRpcMessageLanes *lanes, LanePacket *packet)
 }
 
 
-/* EN: Detach an immutable prefix of one tag without copying payload bytes on the owner.
- * RU: Отсоединить неизменный префикс одного тега без копирования данных владельцем. */
-static int select_batch(StyxRpcMessageLanes *lanes, uint64_t now_ms)
-{
-    LanePacket *first = lanes->head;
-    if (!first || lanes->tx.id || lanes->outbound_id > UINT64_MAX - 2 || now_ms < lanes->retry_after)
-    {
-        return 0;
-    }
-    int count_pressure = lanes->config.high_records && lanes->queued_records >= lanes->config.high_records;
-    int age_pressure = lanes->config.high_age_ms && now_ms >= first->queued_ms &&
-        now_ms - first->queued_ms >= lanes->config.high_age_ms;
-    int rtt_pressure = lanes->config.high_rtt_ms && now_ms <= lanes->rtt_until &&
-        lanes->rtt_ms >= lanes->config.high_rtt_ms;
-    if (!count_pressure && !age_pressure && !rtt_pressure)
-    {
-        return 0;
-    }
-    LanePacket *last = NULL;
-    size_t length = 0;
-    uint32_t count = 0;
-    for (LanePacket *packet = first; packet && packet->tag == first->tag &&
-         count < lanes->config.batch_records && packet->size <= lanes->config.batch_bytes - length;
-         packet = packet->next)
-    {
-        last = packet;
-        length += packet->size;
-        ++count;
-    }
-    if (!last)
-    {
-        return 0;
-    }
-    lanes->outbound_id += 2;
-    lanes->head = last->next;
-    last->next = NULL;
-    if (!lanes->head)
-    {
-        lanes->tail = &lanes->head;
-    }
-    lanes->queued_records -= count;
-    lanes->tx = (LaneEpoch){.id = lanes->outbound_id, .first = first->ordinal, .tag = first->tag,
-        .count = count, .length = length, .first_packet = first};
-    return 1;
-}
-
-
-/* EN: Queue a replay packet or a fresh packet whose tag has carrier credit.
- * RU: Поставить в очередь повтор либо свежую запись тега с доступным кредитом. */
-static StyxRpcStatus send_base(StyxRpcMessageLanes *lanes)
-{
-    LaneEpoch *tx = &lanes->tx;
-    LanePacket **slot = &lanes->head;
-    if (tx->fallback && tx->first_packet)
-    {
-        slot = &tx->first_packet;
-    }
-    else if (tx->id && !tx->credit)
-    {
-        if (tx->bypass)
-        {
-            slot = tx->bypass;
-        }
-        while (*slot && (*slot)->tag == tx->tag)
-        {
-            slot = &(*slot)->next;
-        }
-        tx->bypass = slot;
-    }
-    else
-    {
-        tx->bypass = NULL;
-    }
-    LanePacket *packet = *slot;
-    if (!packet)
-    {
-        return STYXRPC_MORE;
-    }
-    StyxRpcStatus status = styxrpc_lanes_base(lanes, packet);
-    if (status == STYXRPC_OK)
-    {
-        *slot = packet->next;
-        if (!tx->fallback || slot != &tx->first_packet)
-        {
-            if (lanes->tail == &packet->next)
-            {
-                lanes->tail = slot;
-            }
-            --lanes->queued_records;
-            if (tx->id && packet->tag == tx->tag)
-            {
-                --tx->credit;
-            }
-        }
-        packet->next = NULL;
-        styxrpc_lanes_discard(lanes, packet);
-    }
-    return status;
-}
-
-
 /* EN/RU: See message_lanes.h. / См. message_lanes.h. */
 StyxRpcStatus styxrpc_message_lanes_step(StyxRpcMessageLanes *lanes, StyxRpcMessagePort *port,
     uint64_t now_ms)
@@ -338,19 +258,13 @@ StyxRpcStatus styxrpc_message_lanes_step(StyxRpcMessageLanes *lanes, StyxRpcMess
     }
     lanes->port = port;
     StyxRpcStatus control = styxrpc_lanes_control(lanes, now_ms);
-    StyxRpcStatus sent = STYXRPC_MORE;
-    int selected = 0;
-    if (control != STYXRPC_INVALID)
-    {
-        selected = select_batch(lanes, now_ms);
-        sent = send_base(lanes);
-    }
-    if (control == STYXRPC_INVALID || sent == STYXRPC_INVALID)
+    StyxRpcStatus scheduled = control == STYXRPC_INVALID ? control : styxrpc_lanes_schedule(lanes, now_ms);
+    if (scheduled == STYXRPC_INVALID)
     {
         lanes->failed = 1;
         return STYXRPC_INVALID;
     }
-    return selected || control == STYXRPC_OK || sent == STYXRPC_OK ? STYXRPC_OK : STYXRPC_MORE;
+    return control == STYXRPC_OK || scheduled == STYXRPC_OK ? STYXRPC_OK : STYXRPC_MORE;
 }
 
 
@@ -359,13 +273,21 @@ void styxrpc_message_lanes_close(StyxRpcMessageLanes *lanes)
 {
     if (lanes)
     {
-        styxrpc_lanes_release(&lanes->tx);
-        styxrpc_lanes_release(&lanes->rx);
-        styxrpc_lanes_discard(lanes, lanes->head);
-        styxrpc_lanes_discard(lanes, lanes->tx.first_packet);
+        for (size_t i = 0; i < lanes->capacity; ++i)
+        {
+            styxrpc_lanes_release(&lanes->tx[i]);
+            styxrpc_lanes_release(&lanes->rx[i]);
+            styxrpc_lanes_discard(lanes, lanes->tx[i].first_packet);
+        }
+        for (size_t i = 0; i < lanes->config.tag_count; ++i)
+        {
+            styxrpc_lanes_discard(lanes, lanes->tags[i].head);
+            styxrpc_lanes_discard(lanes, lanes->tags[i].replay);
+        }
+        free(lanes->tx);
+        free(lanes->rx);
         styxorderfree(lanes->order);
         free(lanes->tags);
-        free(lanes->ordinals);
         OPENSSL_cleanse(lanes->key, sizeof(lanes->key));
         free(lanes);
     }

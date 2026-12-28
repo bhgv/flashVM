@@ -11,6 +11,6 @@ int styxrpc_message_lanes_types(StyxRpcMessageLanes *lanes,
 
 Linux C SDK. Link `StyxRpc::message_lanes`.
 
-Write both registrations for `lanes` into caller-owned `types`. Choose distinct nonzero `lane_tag` and `tcp_tag` values unused by other registrations in this port direction. They identify the lane and TCP control schemas, respectively. Return 1 on success or 0 for invalid arguments. Copy the registrations into the base port specification on each side. The controller must outlive the port callbacks.
+Write both registrations for `lanes` into caller-owned `types`. Choose distinct nonzero `lane_tag` and `tcp_tag` values unused by other registrations in this port direction. They identify the lane and TCP control schemas, respectively. Return 1 on success or 0 for invalid arguments. Copy the registrations into the base port specification on each side. The controller must outlive the port callbacks. Use the optional third [parallel registration](message_lanes_parallel.md) to negotiate more slots.
 
 [Lane setup](../MESSAGE_LANES.md) · [Two-process fixture](../tests/message_lanes.c) · [Source](../src/message_lanes.c)

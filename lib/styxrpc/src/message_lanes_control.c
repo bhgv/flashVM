@@ -44,6 +44,49 @@ static int bind_port(StyxRpcMessageLanes *lanes, StyxRpcMessagePort *port)
 }
 
 
+/* EN: Retire an admitted receive epoch after its worker exits, releasing its exact budget.
+ * RU: Закрыть принятую эпоху после выхода работника и вернуть её бюджет. */
+static void retire_rx(StyxRpcMessageLanes *lanes, LaneEpoch *rx)
+{
+    LaneTag *tag = styxrpc_lanes_tag(lanes, rx->tag);
+    if (tag->rx == rx)
+    {
+        tag->rx = NULL;
+    }
+    lanes->receive_bytes -= rx->length;
+    styxrpc_lanes_release(rx);
+    *rx = (LaneEpoch){0};
+}
+
+
+/* EN: Reserve staging for one tag if its batch fits the remaining incoming byte budget.
+ * RU: Выделить входной буфер тега, если пакет помещается в оставшийся бюджет. */
+static void stage_rx(StyxRpcMessageLanes *lanes, LaneEpoch *rx, LaneTag *tag, uint64_t length)
+{
+    size_t records = rx->count;
+    if (tag->rx || length > lanes->config.batch_bytes || rx->count > lanes->config.batch_records ||
+        length > lanes->receive_limit - lanes->receive_bytes || records >= SIZE_MAX / sizeof(*rx->offsets))
+    {
+        return;
+    }
+    rx->length = (size_t)length;
+    rx->bytes = malloc(rx->length);
+    rx->offsets = malloc((records + 1) * sizeof(*rx->offsets));
+    if (rx->bytes && rx->offsets && styxrpc_lanes_tcp(lanes, rx, 0))
+    {
+        lanes->receive_bytes += rx->length;
+        rx->credit = rx->count <= lanes->config.reorder_window ? lanes->config.reorder_window - rx->count + 1 : 0;
+        rx->reply = LANE_READY;
+        tag->rx = rx;
+    }
+    else
+    {
+        styxrpc_lanes_release(rx);
+        rx->length = 0;
+    }
+}
+
+
 /* EN: Validate a new peer epoch and reserve bounded receiver storage, or schedule REFUSE.
  * RU: Проверить новую эпоху пары и выделить буфер приёмника либо подготовить REFUSE. */
 static int invite(StyxRpcMessageLanes *lanes, const unsigned char *bytes, size_t size)
@@ -57,8 +100,9 @@ static int invite(StyxRpcMessageLanes *lanes, const unsigned char *bytes, size_t
     uint64_t first = decode(bytes + 13, 8);
     uint32_t count = (uint32_t)decode(bytes + 21, 4);
     uint64_t length = decode(bytes + 25, 8);
+    LaneTag *stream = styxrpc_lanes_tag(lanes, tag);
     if (!id || (id & 1U) == lanes->config.side || !count || !length || count > length ||
-        first > UINT64_MAX - count || styxrpc_lanes_index(lanes, tag) == lanes->config.tag_count)
+        first > UINT64_MAX - count || !stream)
     {
         return 0;
     }
@@ -66,26 +110,15 @@ static int invite(StyxRpcMessageLanes *lanes, const unsigned char *bytes, size_t
     {
         return 1;
     }
-    LaneEpoch *rx = &lanes->rx;
-    if (rx->id)
+    size_t allowed = lanes->advertised && lanes->peer_limit_seen ? lanes->capacity : 1;
+    LaneEpoch *rx = styxrpc_lanes_epoch(lanes->rx, allowed, 0);
+    if (!rx)
     {
         return 0;
     }
     lanes->inbound_id = id;
     *rx = (LaneEpoch){.id = id, .tag = tag, .first = first, .count = count, .reply = LANE_REFUSE};
-    size_t records = count;
-    if (length <= lanes->config.batch_bytes && count <= lanes->config.batch_records &&
-        records < SIZE_MAX / sizeof(*rx->offsets))
-    {
-        rx->length = (size_t)length;
-        rx->bytes = malloc(rx->length);
-        rx->offsets = malloc((records + 1) * sizeof(*rx->offsets));
-        if (rx->bytes && rx->offsets && styxrpc_lanes_tcp(lanes, rx, 0))
-        {
-            rx->credit = count <= lanes->config.reorder_window ? lanes->config.reorder_window - count + 1 : 0;
-            rx->reply = LANE_READY;
-        }
-    }
+    stage_rx(lanes, rx, stream, length);
     return 1;
 }
 
@@ -110,10 +143,10 @@ static int reply(StyxRpcMessageLanes *lanes, const unsigned char *bytes, size_t 
         {
             return 0;
         }
-        if (id == lanes->rx.id)
+        LaneEpoch *rx = styxrpc_lanes_epoch(lanes->rx, lanes->capacity, id);
+        if (rx)
         {
-            styxrpc_lanes_release(&lanes->rx);
-            lanes->rx = (LaneEpoch){0};
+            retire_rx(lanes, rx);
         }
         return 1;
     }
@@ -121,8 +154,8 @@ static int reply(StyxRpcMessageLanes *lanes, const unsigned char *bytes, size_t 
     {
         return 0;
     }
-    LaneEpoch *tx = &lanes->tx;
-    if (id != tx->id || tx->fallback)
+    LaneEpoch *tx = styxrpc_lanes_epoch(lanes->tx, lanes->capacity, id);
+    if (!tx)
     {
         return 1;
     }
@@ -201,7 +234,7 @@ int styxrpc_lanes_recv(StyxRpcMessagePort *port, void *context, const void *payl
 
 /* EN: Forward owner-side completion from a bulk control callback.
  * RU: Обслужить завершение в потоке владельца из колбэка управления TCP. */
-static StyxRpcStatus receive_step(StyxRpcMessageLanes *lanes);
+static StyxRpcStatus receive_step(StyxRpcMessageLanes *lanes, LaneEpoch *rx);
 
 
 /* EN/RU: See message_lanes_internal.h. / См. message_lanes_internal.h. */
@@ -214,11 +247,11 @@ int styxrpc_lanes_tcp_recv(StyxRpcMessagePort *port, void *context, const void *
         return 0;
     }
     int own = (record.id & 1U) == lanes->config.side;
-    LaneEpoch *epoch = own ? &lanes->tx : &lanes->rx;
-    if (record.id == epoch->id && epoch->tcp)
+    LaneEpoch *epoch = styxrpc_lanes_epoch(own ? lanes->tx : lanes->rx, lanes->capacity, record.id);
+    if (epoch && epoch->tcp)
     {
         int good = styxrpc_bulk_tcp_control_recv(port, epoch->tcp, payload, size) &&
-            (own || receive_step(lanes) != STYXRPC_INVALID);
+            (own || receive_step(lanes, epoch) != STYXRPC_INVALID);
         lanes->failed = !good;
         return good;
     }
@@ -229,7 +262,7 @@ int styxrpc_lanes_tcp_recv(StyxRpcMessagePort *port, void *context, const void *
 
 /* EN: Queue an invitation or a response on the already bound base port.
  * RU: Поставить предложение или ответ в очередь привязанного основного порта. */
-static StyxRpcStatus signal_epoch(StyxRpcMessageLanes *lanes, LaneEpoch *epoch, unsigned action)
+static StyxRpcStatus signal_epoch(StyxRpcMessageLanes *lanes, const LaneEpoch *epoch, unsigned action)
 {
     unsigned char bytes[LANE_INVITE_BYTES];
     bytes[0] = (unsigned char)action;
@@ -252,6 +285,13 @@ static StyxRpcStatus signal_epoch(StyxRpcMessageLanes *lanes, LaneEpoch *epoch, 
 }
 
 
+/* EN/RU: See message_lanes_internal.h. / См. message_lanes_internal.h. */
+StyxRpcStatus styxrpc_lanes_offer(StyxRpcMessageLanes *lanes, const LaneEpoch *epoch)
+{
+    return signal_epoch(lanes, epoch, LANE_INVITE);
+}
+
+
 /* EN: Feed the validated frame extents prepared by the finished data worker.
  * RU: Передать готовые границы записей, проверенные завершённым работником. */
 static int dispatch(StyxRpcMessageLanes *lanes, const LaneEpoch *epoch)
@@ -271,9 +311,8 @@ static int dispatch(StyxRpcMessageLanes *lanes, const LaneEpoch *epoch)
 
 /* EN: Accept or refuse a peer epoch. Join a completed receiver before publishing its bytes.
  * RU: Принять или отклонить эпоху пары. Перед выдачей байтов дождаться работника. */
-static StyxRpcStatus receive_step(StyxRpcMessageLanes *lanes)
+static StyxRpcStatus receive_step(StyxRpcMessageLanes *lanes, LaneEpoch *rx)
 {
-    LaneEpoch *rx = &lanes->rx;
     if (!rx->id)
     {
         return STYXRPC_MORE;
@@ -286,8 +325,7 @@ static StyxRpcStatus receive_step(StyxRpcMessageLanes *lanes)
             rx->announced = 1;
             if (rx->reply == LANE_REFUSE)
             {
-                styxrpc_lanes_release(rx);
-                *rx = (LaneEpoch){0};
+                retire_rx(lanes, rx);
             }
         }
         return queued;
@@ -300,55 +338,44 @@ static StyxRpcStatus receive_step(StyxRpcMessageLanes *lanes)
     styxrpc_bulk_tcp_close(rx->tcp);
     rx->tcp = NULL;
     int good = status != STYXRPC_OK || dispatch(lanes, rx);
-    styxrpc_lanes_release(rx);
-    *rx = (LaneEpoch){0};
+    retire_rx(lanes, rx);
     return good ? STYXRPC_OK : STYXRPC_INVALID;
 }
 
 
-/* EN: Retire the transport and keep exact pending packets for replay on the base.
- * RU: Закрыть транспорт и сохранить точные записи для повтора по базе. */
-static void use_base(StyxRpcMessageLanes *lanes, uint64_t now_ms)
+/* EN: Retire an outbound slot and hand off its original packets to the tag or free them.
+ * RU: Освободить исходящий слот, передать его записи тегу для повтора либо удалить. */
+static void retire_tx(StyxRpcMessageLanes *lanes, LaneEpoch *tx, int replay, uint64_t now_ms)
 {
-    LaneEpoch *tx = &lanes->tx;
+    LaneTag *tag = styxrpc_lanes_tag(lanes, tx->tag);
     styxrpc_lanes_release(tx);
-    tx->fallback = 1;
-    tx->credit = 0;
-    lanes->retry_after = now_ms > UINT64_MAX - lanes->config.retry_ms ?
-        UINT64_MAX : now_ms + lanes->config.retry_ms;
+    if (replay)
+    {
+        tag->replay = tx->first_packet;
+        tag->retry_after = now_ms > UINT64_MAX - lanes->config.retry_ms ?
+            UINT64_MAX : now_ms + lanes->config.retry_ms;
+    }
+    else
+    {
+        styxrpc_lanes_discard(lanes, tx->first_packet);
+    }
+    tag->tx = NULL;
+    --lanes->tx_active;
+    *tx = (LaneEpoch){0};
 }
 
 
-/* EN: Offer one queued burst, start only after READY and fall back after failure or refusal.
- * RU: Предложить передачу пакета, запустить после READY и перейти на базу при сбое или отказе. */
-static StyxRpcStatus send_step(StyxRpcMessageLanes *lanes, uint64_t now_ms)
+/* EN: Start an offered lane only after READY and fall back after failure or refusal.
+ * RU: Запустить предложенный канал после READY либо перейти на базу при сбое или отказе. */
+static StyxRpcStatus send_step(StyxRpcMessageLanes *lanes, LaneEpoch *tx, uint64_t now_ms)
 {
-    LaneEpoch *tx = &lanes->tx;
     if (!tx->id)
     {
         return STYXRPC_MORE;
     }
-    if (tx->fallback)
-    {
-        if (!tx->first_packet)
-        {
-            *tx = (LaneEpoch){0};
-        }
-        return STYXRPC_MORE;
-    }
-    if (!tx->announced)
-    {
-        StyxRpcStatus queued = signal_epoch(lanes, tx, LANE_INVITE);
-        if (queued == STYXRPC_OK)
-        {
-            tx->announced = 1;
-            tx->offered_ms = now_ms;
-        }
-        return queued;
-    }
     if (tx->reply == LANE_REFUSE)
     {
-        use_base(lanes, now_ms);
+        retire_tx(lanes, tx, 1, now_ms);
         return STYXRPC_OK;
     }
     if (!tx->tcp)
@@ -367,22 +394,17 @@ static StyxRpcStatus send_step(StyxRpcMessageLanes *lanes, uint64_t now_ms)
         StyxRpcStatus queued = signal_epoch(lanes, tx, LANE_DROP);
         if (queued == STYXRPC_OK)
         {
-            use_base(lanes, now_ms);
+            retire_tx(lanes, tx, 1, now_ms);
         }
         return queued;
     }
     StyxRpcStatus status = styxrpc_bulk_tcp_step(tx->tcp, lanes->port);
-    if (status == STYXRPC_OK)
+    if (status != STYXRPC_MORE)
     {
-        styxrpc_lanes_release(tx);
-        styxrpc_lanes_discard(lanes, tx->first_packet);
-        *tx = (LaneEpoch){0};
+        retire_tx(lanes, tx, status != STYXRPC_OK, now_ms);
+        return STYXRPC_OK;
     }
-    else if (status != STYXRPC_MORE)
-    {
-        use_base(lanes, now_ms);
-    }
-    return status == STYXRPC_MORE ? status : STYXRPC_OK;
+    return status;
 }
 
 
@@ -440,20 +462,30 @@ static StyxRpcStatus probe_step(StyxRpcMessageLanes *lanes, uint64_t now_ms)
 /* EN/RU: See message_lanes_internal.h. / См. message_lanes_internal.h. */
 StyxRpcStatus styxrpc_lanes_control(StyxRpcMessageLanes *lanes, uint64_t now_ms)
 {
-    StyxRpcStatus received = receive_step(lanes);
-    if (received == STYXRPC_INVALID)
+    StyxRpcStatus parallel = styxrpc_lanes_parallel_step(lanes);
+    if (parallel == STYXRPC_INVALID)
     {
-        return received;
+        return parallel;
     }
-    StyxRpcStatus sent = send_step(lanes, now_ms);
-    if (sent == STYXRPC_INVALID)
+    int progressed = parallel == STYXRPC_OK;
+    for (size_t i = 0; i < lanes->capacity; ++i)
     {
-        return sent;
+        StyxRpcStatus received = receive_step(lanes, &lanes->rx[i]);
+        if (received == STYXRPC_INVALID)
+        {
+            return received;
+        }
+        StyxRpcStatus sent = send_step(lanes, &lanes->tx[i], now_ms);
+        if (sent == STYXRPC_INVALID)
+        {
+            return sent;
+        }
+        progressed = progressed || received == STYXRPC_OK || sent == STYXRPC_OK;
     }
     StyxRpcStatus probe = probe_step(lanes, now_ms);
     if (probe == STYXRPC_INVALID)
     {
         return probe;
     }
-    return received == STYXRPC_OK || sent == STYXRPC_OK || probe == STYXRPC_OK ? STYXRPC_OK : STYXRPC_MORE;
+    return progressed || probe == STYXRPC_OK ? STYXRPC_OK : STYXRPC_MORE;
 }

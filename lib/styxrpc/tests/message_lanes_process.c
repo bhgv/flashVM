@@ -15,7 +15,7 @@
 static int verify(Fixture *fixture, int good)
 {
     styxrpc_message_lanes_close(fixture->lanes);
-    unsigned expected = fixture->mode == COUNT_PRESSURE ? 2 : 1;
+    unsigned expected = fixture->mode == COUNT_PRESSURE || fixture->mode == PARALLEL_RUN ? 2 : 1;
     if (fixture->mode < REFUSAL)
     {
         good = good && fixture->invites == expected && fixture->finishes == expected &&
@@ -44,14 +44,31 @@ static int verify(Fixture *fixture, int good)
     {
         good = good && fixture->echoes != 0 && fixture->invites == 1 && fixture->finishes == 1;
     }
-    good = good && !fixture->failed && fixture->heavy == expected * TOTAL && fixture->light == expected;
+    if (fixture->mode == PARALLEL_RUN)
+    {
+        good = good && fixture->peak_lanes == 2 && fixture->aborts == 1 && fixture->invites == 4 &&
+            fixture->finishes == 3 && fixture->unrelated == TOTAL && fixture->peer_limit == 2;
+    }
+    if (fixture->mode == STAGING_PRESSURE)
+    {
+        good = good && fixture->invites == 2 && fixture->refusals == 1 && fixture->finishes == 1 &&
+            fixture->peak_lanes == 1 && !fixture->aborts;
+    }
+    if (fixture->mode == SINGLE_PEER || fixture->mode == ASYMMETRIC)
+    {
+        uint32_t limit = fixture->mode == SINGLE_PEER ? 0 : fixture->provider ? 2U : 1U;
+        good = good && fixture->peer_limit == limit && fixture->peak_lanes == 1 &&
+            !fixture->aborts && !fixture->refusals;
+    }
+    unsigned light = expected * (fixture->mode >= PARALLEL_RUN ? TOTAL : 1U);
+    good = good && !fixture->failed && fixture->heavy == expected * TOTAL && fixture->light == light;
     if (!good)
     {
         fprintf(stderr, "mode=%d provider=%d heavy=%llu light=%llu invite=%u done=%u overtake=%u "
-            "other=%u abort=%u refusal=%u\n", fixture->mode, fixture->provider,
+            "other=%u abort=%u refusal=%u peak=%u peer_limit=%u\n", fixture->mode, fixture->provider,
             (unsigned long long)fixture->heavy, (unsigned long long)fixture->light,
             fixture->invites, fixture->finishes, fixture->overtakes, fixture->unrelated,
-            fixture->aborts, fixture->refusals);
+            fixture->aborts, fixture->refusals, fixture->peak_lanes, fixture->peer_limit);
     }
     return good;
 }
@@ -103,13 +120,13 @@ static int run(int mode)
  * RU: Выполнить сценарии порогов, повтора, отказа и сбоя транспорта. */
 int main(void)
 {
-    for (int mode = COUNT_PRESSURE; mode <= RTT_PRESSURE; ++mode)
+    for (int mode = COUNT_PRESSURE; mode <= ASYMMETRIC; ++mode)
     {
         if (!run(mode))
         {
             return 1;
         }
     }
-    puts("PASS adaptive UniBus TCP batches, independent tags, overtaking, repeated epochs and base fallback");
+    puts("PASS UniBus adaptive lanes, simultaneous tags, fault isolation, fallback and peer capacity");
     return 0;
 }
