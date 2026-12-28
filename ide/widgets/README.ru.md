@@ -19,10 +19,11 @@
 
 Все шесть SWF генерируются при сборке IDE (или командами ниже); в Git только исходники. FileWindow требует Linux-адаптер плеера.
 
-Соберите десктопный плеер с FONTS по [руководству файлового окна](../../flashVM/doc/LINUX_SWF_FILE_WINDOW.ru.md). Используйте закреплённый ASC из тестов SWF10 (ruffle-rs/ruffle, коммит 02ba23c03a2c777d05ccc74af0cd5d733a23aebd). Из корня репозитория:
+Соберите десктопный плеер с FONTS по [руководству файлового окна](../../flashVM/doc/LINUX_SWF_FILE_WINDOW.ru.md). Для виджетов используется тот же [нативный компилятор AS3](../../tools/native-as3/README.ru.md). Из корня репозитория:
 
 ```sh
-python3 ide/widgets/build.py --ruffle ruffle-asc --output build/widgets
+python3 ide/widgets/build.py \
+  --compiler build-desktop/frontend/native-as3/native-as3-movie --output build/widgets
 build-desktop/frontend/flashvm_player --jit build/widgets/MarkdownView.swf
 build-desktop/frontend/flashvm_player --no-jit build/widgets/VectorEditor.swf
 ```

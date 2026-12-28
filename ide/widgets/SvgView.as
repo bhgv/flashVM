@@ -17,7 +17,8 @@ package desktop {
 
         // EN: Return the displayed height. RU: Вернуть высоту показанной схемы.
         public function show(rows:String):Number {
-            return this.picture.show(rows, 580, 340);
+            var drawing:* = this.picture;
+            return drawing.show(rows, 580, 340);
         }
     }
 }

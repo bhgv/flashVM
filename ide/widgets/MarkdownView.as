@@ -24,7 +24,8 @@ package desktop {
 
         // EN: Replace the whole article. RU: Заменить статью целиком.
         public function open(text:String):void {
-            this.page.show(text, "", false);
+            var article:* = this.page;
+            article.show(text, "", false);
         }
 
         // EN: Resolve only the embedded illustration. RU: Разрешать только вложенный рисунок.
@@ -34,19 +35,22 @@ package desktop {
 
         // EN: Only local anchors are actionable. RU: Переход возможен только к местным якорям.
         private function follow(target:String):void {
+            var article:* = this.page;
             if (target.charAt(0) == "#") {
-                this.page.locate(target.substr(1));
+                article.locate(target.substr(1));
             }
         }
 
         // EN/RU: Step back / Шаг назад.
         private function previousPage(event:*):void {
-            this.page.turn(-1);
+            var article:* = this.page;
+            article.turn(-1);
         }
 
         // EN/RU: Step forward / Шаг вперёд.
         private function nextPage(event:*):void {
-            this.page.turn(1);
+            var article:* = this.page;
+            article.turn(1);
         }
     }
 }

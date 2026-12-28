@@ -37,22 +37,26 @@ package desktop {
 
         // EN: Discard stale ranges on the first edit. RU: Снять старые стили при первой правке.
         private function changed(event:*):void {
-            this.clearColors(this.field, this.field.text);
+            var input:* = this.field;
+            this.clearColors(input, input.text);
             this.recheck = true;
         }
 
         // EN: Give the field native keyboard focus. RU: Передать полю фокус клавиатуры.
         private function focusInput(event:*):void {
-            if (this.stage != null) {
-                this.stage.focus = this.field;
+            var owner:* = this.stage;
+            if (owner != null) {
+                owner.focus = this.field;
             }
         }
 
         // EN: Allow one batch per frame. RU: До одного пакета на кадр.
         private function paint(event:*):void {
+            var input:* = this.field;
+            var text:String = "";
             if (this.recheck) {
                 this.recheck = false;
-                var text:String = this.field.text;
+                text = input.text;
                 this.apply(text, this.lex(text));
                 return;
             }
@@ -61,33 +65,43 @@ package desktop {
 
         // EN: Read the current draft. RU: Получить текущий черновик.
         public function draft():String {
-            return this.field.text;
+            var input:* = this.field;
+            return input.text;
         }
 
         // EN: Accept only complete, in-bounds records from the IDE analyzer.
         // RU: Принимать только полные записи анализатора IDE в пределах текста.
         public function apply(snapshot:String, wire:String):Boolean {
-            if (snapshot != this.field.text || wire.length % 17 != 0 || wire.length > 69632) {
+            var input:* = this.field;
+            var ranges:Array = this.ranges;
+            var kinds:String = "2345";
+            var hex:String = "0123456789abcdefABCDEF";
+            var i:int = 0;
+            var k:int = 0;
+            var start:Number = 0;
+            var end:Number = 0;
+            if (snapshot != input.text || wire.length % 17 != 0 || wire.length > 69632) {
                 return false;
             }
-            for (var i:int = 0; i < wire.length; i += 17) {
-                if ("2345".indexOf(wire.charAt(i)) < 0) {
+            for (i = 0; i < wire.length; i += 17) {
+                if (kinds.indexOf(wire.charAt(i)) < 0) {
                     return false;
                 }
-                for (var k:int = 1; k <= 16; ++k) {
-                    if ("0123456789abcdefABCDEF".indexOf(wire.charAt(i + k)) < 0) {
+                for (k = 1; k <= 16; ++k) {
+                    if (hex.indexOf(wire.charAt(i + k)) < 0) {
                         return false;
                     }
                 }
-                var start:Number = Number("0x" + wire.substr(i + 1, 8));
-                var end:Number = Number("0x" + wire.substr(i + 9, 8));
+                start = Number("0x" + wire.substr(i + 1, 8));
+                end = Number("0x" + wire.substr(i + 9, 8));
                 if (start >= end || end > snapshot.length) {
                     return false;
                 }
             }
             this.recheck = false;
-            this.clearColors(this.field, snapshot);
-            this.ranges.push(wire);
+            this.clearColors(input, snapshot);
+            ranges = this.ranges;
+            ranges.push(wire);
             this.paintAnalysis();
             return true;
         }
@@ -95,8 +109,10 @@ package desktop {
         // EN: Encode one UTF-16 range boundary as eight hexadecimal digits.
         // RU: Записать границу UTF-16 восемью цифрами шестнадцатеричного числа.
         private function word(value:int):String {
-            var result:String = value.toString(16);
-            return "00000000".substr(result.length) + result;
+            var number:* = value;
+            var result:String = number.toString(16);
+            var zeroes:String = "00000000";
+            return zeroes.substr(result.length) + result;
         }
 
         // EN: ASCII word characters; other text remains unstyled.
@@ -115,15 +131,25 @@ package desktop {
         // RU: Малый местный лексер с пределом 16 Ки единиц UTF-16 и 4096 записей.
         // Анализатор IDE может заменить цвета результатом полного анализа того же текста.
         private function lex(text:String):String {
+            var output:Array = [];
+            var i:int = 0;
+            var start:int = 0;
+            var end:int = 0;
+            var ch:String = "";
+            var kind:String = "";
+            var next:String = "";
+            var token:String = "";
+            var code:Number = 0;
+            var keywords:String = "|var|function|return|public|private|class|if|else|while|for|new|import|package|";
             if (text.length > 16384) {
                 return "";
             }
-            var output:Array = [];
-            var i:int = 0;
             while (i < text.length && output.length < 4096) {
-                var start:int = i;
-                var ch:String = text.charAt(i++);
-                var kind:String = "";
+                start = i;
+                ch = text.charAt(i);
+                code = ch.charCodeAt(0);
+                kind = "";
+                i += 1;
                 if (ch == "/" && text.charAt(i) == "/") {
                     kind = "5";
                     while (i < text.length && text.charAt(i) != "\n") {
@@ -131,12 +157,13 @@ package desktop {
                     }
                 } else if (ch == "/" && text.charAt(i) == "*") {
                     kind = "5";
-                    var end:int = text.indexOf("*/", i + 1);
+                    end = text.indexOf("*/", i + 1);
                     i = end < 0 ? text.length : end + 2;
-                } else if (ch == '"' || ch == "'") {
+                } else if (code == 34 || code == 39) {
                     kind = "3";
                     while (i < text.length) {
-                        var next:String = text.charAt(i++);
+                        next = text.charAt(i);
+                        i += 1;
                         if (next == ch) {
                             break;
                         }
@@ -148,11 +175,10 @@ package desktop {
                     while (this.wordChar(text.charAt(i))) {
                         ++i;
                     }
-                    var token:String = text.substring(start, i);
-                    if (ch >= "0" && ch <= "9") {
+                    token = text.substring(start, i);
+                    if (code >= 48 && code <= 57) {
                         kind = "4";
-                    } else if (("|var|function|return|public|private|class|if|else|while|for|new|import|package|"
-                                ).indexOf("|" + token + "|") >= 0) {
+                    } else if (keywords.indexOf("|" + token + "|") >= 0) {
                         kind = "2";
                     }
                 }

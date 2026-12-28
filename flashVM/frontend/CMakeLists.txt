@@ -134,29 +134,7 @@ endif()
 if(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND NOT ANDROID)
   target_sources(flashvm_player_host PRIVATE linux/camera.c)
   target_compile_definitions(flashvm_player_host PRIVATE FVM_DESKTOP_V4L2_CAMERA)
-  # EN/RU: Compile the trusted AS3 chooser at build time; never track its bytes.
-  # Собрать AS3-диалог при сборке, не сохранять байты в Git.
-  find_package(PythonInterp 3 REQUIRED)
-  set(FVM_RUFFLE_ASC_ROOT "" CACHE PATH "Existing pinned ASC checkout (optional offline SDK)")
-  set(chooser_asc_args)
-  if(FVM_RUFFLE_ASC_ROOT)
-    list(APPEND chooser_asc_args --ruffle "${FVM_RUFFLE_ASC_ROOT}")
-  endif()
-  set(chooser_dir "${CMAKE_CURRENT_BINARY_DIR}/generated/chooser")
-  set(chooser_root "${PROJECT_SOURCE_DIR}/../ide/as3")
-  if(NOT EXISTS "${chooser_root}/WorkspaceDialog.as3")
-    message(FATAL_ERROR "Linux chooser requires the IDE AS3 control sources from the workspace")
-  endif()
-  add_custom_command(OUTPUT "${chooser_dir}/file_window.inc" "${chooser_dir}/FileWindow.swf"
-    COMMAND "${PYTHON_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/linux/chooser/build.py"
-      ${chooser_asc_args} --output "${chooser_dir}"
-    DEPENDS linux/chooser/build.py linux/chooser/FileWindow.as
-      "${chooser_root}/WorkspaceDialog.as3" "${chooser_root}/ToolbarButton.as3"
-      "${chooser_root}/DesktopSkin.as3"
-      "${PROJECT_SOURCE_DIR}/tests/fixtures/avm2/swf10/prepare_asc.py"
-      "${PROJECT_SOURCE_DIR}/tests/fixtures/avm2/swf10/run_asc_trace.py" VERBATIM)
-  add_custom_target(fvm_file_window DEPENDS "${chooser_dir}/file_window.inc" "${chooser_dir}/FileWindow.swf")
-  add_dependencies(flashvm_player_host fvm_file_window)
+  include(linux/chooser/Build.cmake)
   target_sources(flashvm_player_host PRIVATE linux/file_chooser.c linux/file_chooser_gtk.c linux/file_chooser_swf.c linux/file_transfer.c linux/file_save_worker.c)
   target_compile_definitions(flashvm_player_host PRIVATE FVM_DESKTOP_FILE_CHOOSER)
 endif()

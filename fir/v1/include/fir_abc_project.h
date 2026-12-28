@@ -159,7 +159,7 @@ static inline int fir_abc_platform_class(const char *name)
         "flash.display.InteractiveObject", "flash.display.Loader", "flash.display.LoaderInfo",
         "flash.display.MovieClip", "flash.display.SimpleButton", "flash.display.Sprite", "flash.display.Stage",
         "flash.display.Graphics", "flash.display.Shape", "flash.display.Bitmap", "flash.display.BitmapData",
-        "flash.events.IEventDispatcher",
+        "flash.events.IEventDispatcher", "flash.external.ExternalInterface",
         "flash.geom.Point", "flash.geom.Rectangle", "flash.geom.Matrix", "flash.geom.ColorTransform", "flash.geom.Transform",
         "flash.net.URLRequest", "flash.net.URLLoader", "flash.net.URLVariables", "flash.net.Socket",
         "flash.system.ApplicationDomain", "flash.system.System", "flash.text.TextField", "flash.text.TextFormat",

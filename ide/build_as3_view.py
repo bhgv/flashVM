@@ -50,7 +50,7 @@ def tool_glyphs(path):
 
 # EN: Pack the same original monogram as AS2 into the temporary AS3 project.
 # RU: Упаковать исходный вензель AS2 во временный проект AS3.
-def desktop_art(path, output):
+def desktop_skin(path, source):
     svg = ET.parse(path).getroot()
     paths = [path_commands(item.attrib["d"], 1190) for item in svg.findall(SVG + "path")]
     if not paths or svg.get("viewBox") != "0 0 1190 370":
@@ -62,13 +62,19 @@ def desktop_art(path, output):
     icons.update(tool_glyphs(path.with_name("vector-tools.svg")))
     commands = sorted(map(int, icons))
     glyphs = "".join(f'if (key == {key}) {{ return "{icons[str(key)]}"; }}' for key in commands)
-    # EN: Keep the generated glyphs with their skin within the 64-unit project budget.
-    # RU: Включить значки в класс оформления в пределах лимита 64 модулей проекта.
-    skin = output.read_text(encoding="utf-8").rsplit("}", 2)[0]
-    output.write_text(
-        skin + "public static function points():String {"
+    # EN: Keep the generated glyphs with their skin within the existing snapshot budget.
+    # RU: Поместить значки в класс оформления в пределах существующего бюджета снимков.
+    skin = source.rsplit("}", 2)[0]
+    return (skin + "public static function points():String {"
         + 'return "' + '" + "'.join(chunks) + '"; }'
-        + 'public static function glyph(key:Number):String {' + glyphs + 'return ""; } } }', encoding="utf-8")
+        + 'public static function glyph(key:Number):String {' + glyphs + 'return ""; } } }')
+
+
+# EN: Augment the staged skin with the original vector artwork.
+# RU: Дополнить подготовленное оформление исходной векторной графикой.
+def desktop_art(path, output):
+    source = output.read_text(encoding="utf-8")
+    output.write_text(desktop_skin(path, source), encoding="utf-8")
 
 
 # EN: Compile staged AS3 and scene snapshots, then publish only a successful movie.

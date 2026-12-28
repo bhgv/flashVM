@@ -50,15 +50,24 @@ The directory view retains up to 512 entries from the first 2048 entries scanned
 
 [AS3 movie](../frontend/linux/chooser/FileWindow.as) · [Build script](../frontend/linux/chooser/build.py) · [C owner](../frontend/linux/file_chooser_swf.c) · [Directory model](../frontend/linux/chooser/directory.inc) · [Shared transfer](../frontend/linux/file_chooser_transfer.inc)
 
-Use the same pinned ASC checkout as the [SWF10 fixtures](../tests/fixtures/avm2/swf10/run_asc_trace.py).
+The desktop target builds the file window from AS3 with the workspace
+compiler and SWL on the build host. The generated SWF and its C include
+stay under `frontend/generated/chooser` in the build tree. For a separate
+generation step, supply the already built `native-as3-movie` executable
+from [tools/native-as3](../../tools/native-as3/README.md).
 
 ```sh
-python3 flashVM/frontend/linux/chooser/build.py --ruffle ruffle-asc --output generated
+python3 flashVM/frontend/linux/chooser/build.py \
+  --compiler build-desktop/frontend/native-as3/native-as3-movie --output generated
 sha256sum generated/FileWindow.swf
-export FLASHVM_TEST_CHOOSER=default FLASHVM_DIALOG_STATS=1
-xvfb-run -a bash -c 'export FLASHVM_NATIVE_CHOOSER_TEST_DISPLAY="$DISPLAY"; python3 flashVM/frontend/tests/native_file_save.py --player build-desktop/frontend/flashvm_player --ruffle ruffle-asc'
+cmake --build build-desktop --target flashvm_frontend_native_file_window
+ctest --test-dir build-desktop -R '^flashvm_frontend_native_file_window_' --output-on-failure
 ```
 
-With the default test selector the harness removes FLASHVM_FILE_CHOOSER from the child process environment, and inspects the live process mappings to reject loaded GTK/GDK libraries. Select `FLASHVM_TEST_CHOOSER=swf` or `gtk3` for explicit adapter testing.
+With tests and a device font enabled, this smoke test drives the generated
+chooser through SDL, selects the fixture file and cancels a fresh dialog.
+It registers the interpreter and, in a JIT-enabled build, JIT. SDL's
+dummy driver covers the VM and host event boundary on a headless builder.
 
-The [LOAD harness](../frontend/tests/native_file_load.py) uses the same arguments. Test both caller and dialog statistics, and compare actual output bytes. See the [host ledger](SWF_HOST_LIMITS.md) for evidence and outstanding acceptance.
+The [host ledger](SWF_HOST_LIMITS.md) records separate window-system and
+FileReference acceptance.

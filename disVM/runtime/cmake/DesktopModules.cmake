@@ -59,9 +59,17 @@ endif()
 
 option(DVM_DESKTOP_BYTECODE "Build the DesktopIDE SWF and its companion assets" OFF)
 if(DVM_DESKTOP_BYTECODE)
+    if(NOT TARGET disvm_compiler_engine)
+        message(FATAL_ERROR "DesktopIDE needs DVM_RUNTIME_COMPILER for its native AS3 widget build")
+    endif()
+    add_executable(disvm_native_as3_movie "${root}/tools/native-as3/main.c")
+    target_link_libraries(disvm_native_as3_movie PRIVATE disvm_compiler_engine)
+    set_target_properties(disvm_native_as3_movie PROPERTIES C_STANDARD 99 C_STANDARD_REQUIRED YES)
     add_custom_target(disvm_widget_movies ALL
         COMMAND "${PYTHON_EXECUTABLE}" "${root}/ide/widgets/build.py"
+            --compiler "$<TARGET_FILE:disvm_native_as3_movie>"
             --output "${CMAKE_CURRENT_BINARY_DIR}/widgets" VERBATIM)
+    add_dependencies(disvm_widget_movies disvm_native_as3_movie)
     if(NOT DVM_TERMINAL_LAUNCH_SDK OR NOT DVM_AS_VIEW_COMPILER OR NOT DVM_FIR_COMPILER OR NOT DVM_SWF_LINKER)
         message(FATAL_ERROR "DesktopIDE needs the terminal SDK and the AS2, FIR and SWL build tools")
     endif()

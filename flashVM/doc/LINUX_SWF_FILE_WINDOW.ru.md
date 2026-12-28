@@ -50,15 +50,24 @@ build-desktop/frontend/flashvm_player --jit movie.swf
 
 [Фильм AS3](../frontend/linux/chooser/FileWindow.as) · [Сборщик](../frontend/linux/chooser/build.py) · [Владелец C](../frontend/linux/file_chooser_swf.c) · [Модель каталога](../frontend/linux/chooser/directory.inc) · [Общая передача](../frontend/linux/file_chooser_transfer.inc)
 
-Используйте ту же закреплённую версию ASC, что и [тесты SWF10](../tests/fixtures/avm2/swf10/run_asc_trace.py).
+Десктопная цель собирает файловое окно из AS3 штатным компилятором и
+линкером SWL на машине сборки. SWF и C-заголовок остаются в
+`frontend/generated/chooser` внутри дерева сборки. Для отдельной генерации
+передайте собранный `native-as3-movie` из
+[tools/native-as3](../../tools/native-as3/README.ru.md).
 
 ```sh
-python3 flashVM/frontend/linux/chooser/build.py --ruffle ruffle-asc --output generated
+python3 flashVM/frontend/linux/chooser/build.py \
+  --compiler build-desktop/frontend/native-as3/native-as3-movie --output generated
 sha256sum generated/FileWindow.swf
-export FLASHVM_TEST_CHOOSER=default FLASHVM_DIALOG_STATS=1
-xvfb-run -a bash -c 'export FLASHVM_NATIVE_CHOOSER_TEST_DISPLAY="$DISPLAY"; python3 flashVM/frontend/tests/native_file_save.py --player build-desktop/frontend/flashvm_player --ruffle ruffle-asc'
+cmake --build build-desktop --target flashvm_frontend_native_file_window
+ctest --test-dir build-desktop -R '^flashvm_frontend_native_file_window_' --output-on-failure
 ```
 
-При default тест удаляет FLASHVM_FILE_CHOOSER из среды дочернего процесса и проверяет его реально загруженные библиотеки, отклоняя GTK/GDK. Для явной проверки адаптера задайте `FLASHVM_TEST_CHOOSER=swf` или `gtk3`.
+При включённых тестах и наличии системного шрифта проверка открывает
+собранное окно, выбирает файл и отменяет выбор в новом окне. Проверяются
+интерпретатор и JIT, если сборка его поддерживает. Драйвер SDL dummy
+проверяет работу VM и доставку событий на машине без дисплея.
 
-[Тест LOAD](../frontend/tests/native_file_load.py) принимает те же параметры. Проверяйте статистику приложения и диалога и сравнивайте фактические байты. Результаты и оставшиеся проверки указаны в [журнале](SWF_HOST_LIMITS.ru.md).
+[Реестр хоста](SWF_HOST_LIMITS.ru.md) ведёт отдельную приёмку оконного
+сервера и FileReference.

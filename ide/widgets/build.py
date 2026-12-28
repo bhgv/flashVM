@@ -14,10 +14,10 @@ import tempfile
 HERE = Path(__file__).resolve().parent
 IDE = HERE.parent
 sys.path.insert(0, str(IDE))
-sys.path.insert(0, str(IDE.parent / "flashVM/tests/fixtures/avm2/swf10"))
+sys.path.insert(0, str(IDE.parent / "tools/native-as3"))
 from build_tutorials import illustration
-from run_asc_trace import asc_timeout, build_imports, movie
-from prepare_asc import prepare
+from build_as3_view import desktop_skin
+from movie import compile_movie
 
 # EN/RU: Exact per-movie dependencies / точные зависимости каждого фильма.
 PARTS = {
@@ -39,6 +39,8 @@ def part(name):
     Оставить отрисовку кубической кривой и исключить уведомления панели отдельной сцены.
     """
     text = original(name)
+    if name == "DesktopSkin":
+        return desktop_skin(IDE / "assets/fvm-welcome.svg", text)
     if name == "VectorDrawing":
         start = text.index("        public static function strokeCubic(")
         text = text[:text.index("        // EN:")] + text[start:]
@@ -72,15 +74,27 @@ def assemble(name, data):
         owner = original("WorkspaceSource")
         begin = owner.index("        // EN: Remove previous runs")
         end = owner.index("        // EN: Copy or replace only", begin)
-        text = text.replace("        // @workspace-paint", owner[begin:end].rstrip())
-    text = re.sub(r"@([A-Z]+)@", lambda m: json.dumps(data[m[1]]), text)
-    return "\n".join([text] + [part(p) for p in PARTS[name]])
+        paint = owner[begin:end].replace("            var keys:* = this.keys;\n", "")
+        paint = paint.replace("            keys.finishSelection();\n", "")
+        text = text.replace("        // @workspace-paint", paint.rstrip())
+    text = re.sub(r"@([A-Z]+)@", lambda m: literal(data[m[1]]), text)
+    return text, [(dependency + ".as3", part(dependency)) for dependency in PARTS[name]]
+
+
+def literal(value):
+    """Keep UTF-8 literal tokens within the native source scanner's budget.
+    Уложить литералы UTF-8 в бюджет токена нативного анализатора.
+    """
+    if isinstance(value, list):
+        return "[" + ", ".join(literal(item) for item in value) + "]"
+    parts = [json.dumps(value[i:i + 48], ensure_ascii=False) for i in range(0, len(value), 48)]
+    return " + ".join(parts) or '""'
 
 
 def main():
     """Compile each document independently. / Собрать каждый документ отдельно."""
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--ruffle", type=Path, help="existing pinned ASC checkout (offline)")
+    parser.add_argument("--compiler", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--markdown", type=Path, default=IDE / "tutorials/add-layer.md")
     parser.add_argument("--svg", type=Path, default=IDE / "tutorials/images/add-layer.svg")
@@ -90,27 +104,21 @@ def main():
     parser.add_argument("--only", choices=(*PARTS, "FileWindow"))
     args = parser.parse_args()
     args.output.mkdir(parents=True, exist_ok=True)
-    ruffle = prepare(args.ruffle)
     if not args.only or args.only == "FileWindow":
         chooser = IDE.parent / "flashVM/frontend/linux/chooser/build.py"
-        subprocess.run([sys.executable, chooser, "--ruffle", ruffle,
+        subprocess.run([sys.executable, chooser, "--compiler", args.compiler.resolve(),
                         "--output", args.output.resolve()], check=True)
     if args.only == "FileWindow":
         return
     data = project(args)
     with tempfile.TemporaryDirectory() as work:
         root = Path(work)
-        jar, imports = build_imports(ruffle, root)
         for name in PARTS:
             if args.only and args.only != name:
                 continue
-            script = root / (name + ".as")
-            script.write_text(assemble(name, data), encoding="utf-8")
-            subprocess.run(["java", "-cp", jar, "macromedia.asc.embedding.Main",
-                            "-AS3", "-md", "-optimize", "-import", imports, script.name],
-                           cwd=root, check=True, timeout=asc_timeout(60))
-            abc = script.with_suffix(".abc").read_bytes()
-            (args.output / (name + ".swf")).write_bytes(movie(abc, "desktop." + name, 9, 580, 340))
+            entry, dependencies = assemble(name, data)
+            (args.output / (name + ".swf")).write_bytes(
+                compile_movie(args.compiler, root, name, entry, dependencies, 580, 340))
 
 
 if __name__ == "__main__":

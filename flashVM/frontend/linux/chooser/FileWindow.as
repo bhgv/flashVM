@@ -26,31 +26,39 @@ package desktop {
             this.graphics.beginFill(0x293d53);
             this.graphics.drawRect(0, 149, 426, 290);
             this.graphics.endFill();
+            var headingView:* = this.heading;
+            var pathView:* = this.pathInput;
+            var noteView:* = this.fileProblem;
+            var okView:* = this.acceptButton;
+            var cancelView:* = this.cancelButton;
+            var rowList:Array = this.rows;
             this.upload = ExternalInterface.call("upload");
-            this.heading.text = ExternalInterface.call("heading");
-            this.acceptButton.setCaption(ExternalInterface.call("action"));
-            this.acceptButton.setWidth(100);
-            this.cancelButton.x = 120;
-            this.cancelButton.setWidth(100);
-            this.cancelButton.setCaption(ExternalInterface.call("cancelLabel"));
-            this.acceptButton.addEventListener("click", this.confirm);
-            this.cancelButton.addEventListener("click", this.dismiss);
-            this.pathInput.type = "dynamic";
-            this.pathInput.selectable = false;
-            this.pathInput.mouseEnabled = false;
+            headingView.text = ExternalInterface.call("heading");
+            okView.setCaption(ExternalInterface.call("action"));
+            okView.setWidth(100);
+            cancelView.x = 120;
+            cancelView.setWidth(100);
+            cancelView.setCaption(ExternalInterface.call("cancelLabel"));
+            okView.addEventListener("click", this.confirm);
+            cancelView.addEventListener("click", this.dismiss);
+            pathView.type = "dynamic";
+            pathView.selectable = false;
+            pathView.mouseEnabled = false;
+            var row:* = null;
+            var i:int = 0;
             if (this.upload) {
-                this.fileProblem.height = 286;
-                this.acceptButton.y = 389;
-                this.cancelButton.y = 389;
+                noteView.height = 286;
+                okView.y = 389;
+                cancelView.y = 389;
             } else {
                 this.navigation("..", 235, this.parentFolder);
                 this.navigation("<", 300, this.previous);
                 this.navigation(">", 365, this.next);
-                for (var i:int = 0; i < 10; ++i) {
-                    var row:ToolbarButton = new ToolbarButton("", 144 + i * 29);
+                for (i = 0; i < 10; ++i) {
+                    row = new ToolbarButton("", 144 + i * 29);
                     row.setWidth(406);
                     row.addEventListener("click", this.choose);
-                    this.rows.push(row);
+                    rowList.push(row);
                     this.addChild(row);
                 }
             }
@@ -71,12 +79,18 @@ package desktop {
         // EN: Read plain text only. Keep the end of long paths in view.
         // RU: Читать обычный текст. Показывать конец длинного пути.
         private function refresh():void {
-            this.pathInput.text = ExternalInterface.call("path");
-            this.pathInput.scrollH = this.pathInput.maxScrollH;
-            this.fileProblem.text = ExternalInterface.call("note");
-            for (var i:int = 0; i < this.rows.length; ++i) {
-                var label:String = ExternalInterface.call("row", i);
-                var row:ToolbarButton = this.rows[i];
+            var pathView:* = this.pathInput;
+            var noteView:* = this.fileProblem;
+            var rowList:Array = this.rows;
+            var row:* = null;
+            var label:String = "";
+            pathView.text = ExternalInterface.call("path");
+            pathView.scrollH = pathView.maxScrollH;
+            noteView.text = ExternalInterface.call("note");
+            var i:int = 0;
+            for (i = 0; i < rowList.length; ++i) {
+                label = ExternalInterface.call("row", i);
+                row = rowList[i];
                 row.visible = label != "";
                 row.setCaption(label);
                 row.showSelection(ExternalInterface.call("marked", i));
@@ -93,8 +107,10 @@ package desktop {
         // EN: Select the displayed entry by index, never by its clipped label.
         // RU: Выбирать элемент по индексу, а не по обрезанной подписи.
         private function choose(event:Event):void {
-            for (var i:int = 0; i < this.rows.length; ++i) {
-                if (event.currentTarget == this.rows[i]) {
+            var rowList:Array = this.rows;
+            var i:int = 0;
+            for (i = 0; i < rowList.length; ++i) {
+                if (event.currentTarget == rowList[i]) {
                     this.command("row", String(i));
                     return;
                 }

@@ -5,15 +5,16 @@
 """
 import argparse
 from pathlib import Path
-import subprocess
 import sys
 import tempfile
 
 HERE = Path(__file__).resolve().parent
-IDE = HERE.parents[3] / "ide/as3"
-sys.path.insert(0, str(HERE.parents[2] / "tests/fixtures/avm2/swf10"))
-from run_asc_trace import asc_timeout, build_imports, movie
-from prepare_asc import prepare
+WORKSPACE = HERE.parents[3]
+IDE = WORKSPACE / "ide/as3"
+sys.path.insert(0, str(WORKSPACE / "tools/native-as3"))
+sys.path.insert(0, str(IDE.parent))
+from movie import compile_movie
+from build_as3_view import desktop_skin
 
 
 def source():
@@ -24,28 +25,20 @@ def source():
     begin = workspace.index("            this.graphics.beginFill(0x405368);")
     end = workspace.index("            var swap:* = new ToolbarButton(", begin)
     view = (HERE / "FileWindow.as").read_text(encoding="utf-8")
-    controls = workspace[begin:end].rstrip()
-    parts = [view.replace("            // @workspace-controls", controls)]
-    for name in ("ToolbarButton", "DesktopSkin"):
-        parts.append((IDE / (name + ".as3")).read_text(encoding="utf-8"))
-    return "\n".join(parts)
+    return view.replace("            // @workspace-controls", workspace[begin:end].rstrip())
 
 
 def main():
     """Emit the SWF and its portable C array. / Создать SWF и переносимый массив C."""
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--ruffle", type=Path, help="existing pinned ASC checkout (offline)")
+    parser.add_argument("--compiler", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
+    skin = desktop_skin(IDE.parent / "assets/fvm-welcome.svg", (IDE / "DesktopSkin.as3").read_text(encoding="utf-8"))
+    dependencies = [("ToolbarButton.as3", (IDE / "ToolbarButton.as3").read_text(encoding="utf-8")),
+                    ("DesktopSkin.as3", skin)]
     with tempfile.TemporaryDirectory() as work:
-        path = Path(work)
-        jar, imports = build_imports(prepare(args.ruffle), path)
-        script = path / "FileWindow.as"
-        script.write_text(source(), encoding="utf-8")
-        subprocess.run(["java", "-cp", jar, "macromedia.asc.embedding.Main",
-                        "-AS3", "-md", "-optimize", "-import", imports, script.name],
-                       cwd=path, check=True, timeout=asc_timeout(60))
-        data = movie(script.with_suffix(".abc").read_bytes(), "desktop.FileWindow", 9, 426, 439)
+        data = compile_movie(args.compiler, Path(work), "FileWindow", source(), dependencies, 426, 439)
     args.output.mkdir(parents=True, exist_ok=True)
     (args.output / "FileWindow.swf").write_bytes(data)
     lines = ["/* Copyright (c) 2026 bhgv",

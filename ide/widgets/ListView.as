@@ -12,11 +12,14 @@ package desktop {
         // EN: Allocate one visible page. RU: Создать одну видимую страницу.
         public function ListView() {
             super();
-            for (var i:int = 0; i < 10; ++i) {
-                var cell:ToolbarButton = new ToolbarButton("", 8 + 32 * i);
+            var cells:Array = this.cells;
+            var cell:* = null;
+            var i:int = 0;
+            for (i = 0; i < 10; ++i) {
+                cell = new ToolbarButton("", 8 + 32 * i);
                 cell.setWidth(560);
                 cell.addEventListener("click", this.pick);
-                this.cells.push(cell);
+                cells.push(cell);
                 this.addChild(cell);
             }
             this.show(@LINES@);
@@ -24,12 +27,15 @@ package desktop {
 
         // EN: Reject excess rows before replacing a page. RU: До замены проверить размер страницы.
         public function show(names:Array):Boolean {
-            if (names.length > this.cells.length) {
+            var cells:Array = this.cells;
+            var cell:* = null;
+            var i:int = 0;
+            if (names.length > cells.length) {
                 return false;
             }
             this.selected = -1;
-            for (var i:int = 0; i < this.cells.length; ++i) {
-                var cell:ToolbarButton = this.cells[i];
+            for (i = 0; i < cells.length; ++i) {
+                cell = cells[i];
                 cell.visible = i < names.length;
                 cell.setCaption(cell.visible ? String(names[i]) : "");
                 cell.showSelection(false);
@@ -39,14 +45,19 @@ package desktop {
 
         // EN: Publish the index after repaint. RU: Сообщить индекс после перерисовки.
         private function pick(event:*):void {
-            for (var i:int = 0; i < this.cells.length; ++i) {
-                var cell:ToolbarButton = this.cells[i];
+            var owner:* = this;
+            var changed:* = new Event("change");
+            var cells:Array = this.cells;
+            var cell:* = null;
+            var i:int = 0;
+            for (i = 0; i < cells.length; ++i) {
+                cell = cells[i];
                 cell.showSelection(event.currentTarget == cell);
                 if (event.currentTarget == cell) {
                     this.selected = i;
                 }
             }
-            this.dispatchEvent(new Event("change"));
+            owner.dispatchEvent(changed);
         }
     }
 }

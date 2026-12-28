@@ -19,6 +19,9 @@ on:
             - 'flashVM/src/styxrpc/player_asset_text.c'
             - 'flashVM/src/avm2/extension_methods.cpp'
             - 'flashVM/frontend/common/sdl_window.c'
+            - 'flashVM/frontend/linux/chooser/**'
+            - 'tools/native-as3/**'
+            - 'ide/widgets/**'
             - 'ide/as2/**'
             - 'ide/as3/*.as3'
             - 'ide/as3/*.swlp'
@@ -117,7 +120,7 @@ jobs:
                   persist-credentials: false
                   submodules: recursive
             - name: Install Linux build tools and shared SDL2
-              run: sudo apt-get update && sudo apt-get install -y build-essential cmake python3 python3-fonttools python3-pil default-jre-headless git ca-certificates ffmpeg libsdl2-dev
+              run: sudo apt-get update && sudo apt-get install -y build-essential cmake python3 python3-fonttools python3-pil git ca-certificates ffmpeg libsdl2-dev
             - name: Build, install, zoom and close both views
               run: bash ide/tests/check_desktop_packages.sh "${{ matrix.arch }}"
 
@@ -147,11 +150,10 @@ jobs:
                   platforms: riscv64
             - name: Build and run the complete pair inside RV64 userspace
               run: |
-                  # EN/RU: ASC runs inside the emulated guest / ASC работает в эмулируемой системе.
                   docker run --rm --platform linux/riscv64 -v "$PWD:/src:ro" -w /src \
-                      -e DEBIAN_FRONTEND=noninteractive -e FVM_ASC_BUILD_TIMEOUT=600 \
+                      -e DEBIAN_FRONTEND=noninteractive \
                       ubuntu:24.04 bash -eu -c '
                           apt-get update
-                          apt-get install -y --no-install-recommends build-essential cmake python3 python3-fonttools python3-pil default-jre-headless git ca-certificates ffmpeg libsdl2-dev
+                          apt-get install -y --no-install-recommends build-essential cmake python3 python3-fonttools python3-pil git ca-certificates ffmpeg libsdl2-dev
                           bash ide/tests/check_desktop_packages.sh riscv64 /tmp/build /tmp/out 600
                       '

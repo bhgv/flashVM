@@ -19,10 +19,11 @@ Each movie has its own SWF 9 document class and includes the required ActionScri
 
 The six SWF outputs are generated during the IDE build (or by the commands below); no SWF is tracked in Git. FileWindow requires the Linux player adapter.
 
-Build the FONTS-enabled desktop player as described in the [file window guide](../../flashVM/doc/LINUX_SWF_FILE_WINDOW.md). Use the pinned ASC checkout from the existing SWF10 tests (ruffle-rs/ruffle at 02ba23c03a2c777d05ccc74af0cd5d733a23aebd). From the repository root:
+Build the desktop player with FONTS using the [file window guide](../../flashVM/doc/LINUX_SWF_FILE_WINDOW.md). The widgets use the same [native AS3 compiler](../../tools/native-as3/README.md). From the repository root:
 
 ```sh
-python3 ide/widgets/build.py --ruffle ruffle-asc --output build/widgets
+python3 ide/widgets/build.py \
+  --compiler build-desktop/frontend/native-as3/native-as3-movie --output build/widgets
 build-desktop/frontend/flashvm_player --jit build/widgets/MarkdownView.swf
 build-desktop/frontend/flashvm_player --no-jit build/widgets/VectorEditor.swf
 ```
