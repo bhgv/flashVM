@@ -4,6 +4,10 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2705 — R16 · Reference RGBA8 face, mip and cube sampling
+
+[C API](GRAPHICS_SAMPLER.md): nearest/bilinear, per-axis clamp/repeat, explicit nearest/linear mip LOD, six-face direction projection. Synchronous checked provider reads, no allocation, immutable output on error. Native pixel and provider oracles and C89 tutorial pass; AGAL tex, texture slots, render targets, GPU and Adobe comparisons remain open.
+
 ## 0.2704 — R16 · Two-sided S8 stencil and AS3 actions
 
 [Native](GRAPHICS_STENCIL.md) · [AS3](AVM2_CONTEXT3D_STENCIL.md). Eight stencil actions, all comparisons, two face records, low-byte reference/read/write, depth-first outcome selection, discard and atomic rollback. Existing provider layout unchanged, no extra retained pixel bytes. CMake 3.10.3: 12 focused native/ModelIO tests passed, two ASC tests skipped; the C90 tutorial produced the exact S8 byte 247. Native byte/pixel oracles and previous depth/blend regressions pass locally; real Adobe behavior, GPU and ASC movie CI remain open.
