@@ -136,6 +136,25 @@ all admitted codecs, exact bounds, foreign/expired handles, cube tails and
 input lifetime. [Independent callback mock](../tests/graphics_atf_image_provider_fixture.inc)
 checks zero scratch, absent/failed reads and failed writes before retry.
 
+## Background CPU queue (0.2748)
+
+[Create](FVM_GRAPHICS_ATF_QUEUE_CREATE.md) one persistent native worker with
+count (1–1024) and aggregate payload caps. [Submit](FVM_GRAPHICS_ATF_QUEUE_SUBMIT.md)
+probes framing and copies only the declared prefix; input may immediately be
+modified/freed. Each job reserves encoded_bytes + rgba_bytes until transfer
+or cancellation cleanup; fixed descriptors, thread stack and allocator overhead
+are excluded. [Poll](FVM_GRAPHICS_ATF_QUEUE_POLL.md) returns FIFO completions by
+ticket without waiting for decoding; distinguish delivery status from codec
+status. [Cancel](FVM_GRAPHICS_ATF_QUEUE_CANCEL.md) suppresses completion,
+allowing an active codec to finish privately. [Destroy](FVM_GRAPHICS_ATF_QUEUE_DESTROY.md)
+discards remaining work and joins the active worker. Transferred images survive
+the queue and must be published on the device owner. API calls are serialized
+by one owner; no worker callbacks, VM or GPU access.
+
+[Runnable C90 tutorial](../examples/embedding/graphics_atf_queue/README.md) ·
+[Regression](../tests/graphics_atf_queue.c). This is a native queue, not yet
+guest textureReady delivery or asynchronous GPU transfer.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

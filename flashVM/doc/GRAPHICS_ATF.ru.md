@@ -132,6 +132,26 @@ python3 flashVM/tests/graphics_atf_etc2_mesa.py /tmp/libetc2.so
 время жизни входа. [Независимый mock](../tests/graphics_atf_image_provider_fixture.inc)
 проверяет нулевой scratch, отсутствие/отказ чтения, отказ записи и повтор.
 
+## Фоновая очередь CPU (0.2748)
+
+[Очередь ATF](FVM_GRAPHICS_ATF_QUEUE_CREATE.ru.md) создаёт один постоянный
+нативный рабочий поток с лимитами 1–1024 записей и суммарного резерва байтов.
+[submit](FVM_GRAPHICS_ATF_QUEUE_SUBMIT.ru.md) проверяет разметку и копирует
+только объявленный префикс; исходник можно немедленно изменить/удалить.
+Резерв каждого запроса равен encoded_bytes + rgba_bytes и держится до
+передачи или очистки отмены; фиксированные дескрипторы, стек и аллокатор
+не учитываются. [poll](FVM_GRAPHICS_ATF_QUEUE_POLL.ru.md) доставляет FIFO
+результаты по ID, не ожидая декодирования; отличать статус доставки от статуса
+кодека. [cancel](FVM_GRAPHICS_ATF_QUEUE_CANCEL.ru.md) подавляет результат,
+активный кодек дорабатывает приватно. [destroy](FVM_GRAPHICS_ATF_QUEUE_DESTROY.ru.md)
+удаляет непрочитанное и join активный поток. Переданное изображение переживает
+очередь; публикация выполняется только владельцем устройства.
+Один последовательный владелец, без callback, VM и GPU в потоке.
+
+[Исполняемый пример C90](../examples/embedding/graphics_atf_queue/README.ru.md) ·
+[Тест](../tests/graphics_atf_queue.c). Это нативная очередь, не готовая
+гостевая доставка textureReady или асинхронный GPU upload.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

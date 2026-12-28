@@ -152,6 +152,7 @@
     - [geometry](#example-embedding-geometry) — <small><em>Point, Matrix и Rectangle — AS-исходник</em></small>
     - [gradients](#example-embedding-gradients) — <small><em>Градиенты, RGB/linearRGB и внутренние focal-позиции</em></small>
     - [graphics_atf](#example-embedding-graphics_atf) — <small><em>C90: импорт raw ATF / Raw ATF decode and upload</em></small>
+    - [graphics_atf_queue](#example-embedding-graphics_atf_queue) — <small><em>C90: фоновая очередь ATF / Background ATF queue</em></small>
     - [graphics_buffers](#example-embedding-graphics_buffers) — <small><em>C90: буферы вершин и индексов / Vertex and index buffers</em></small>
     - [graphics_depth](#example-embedding-graphics_depth) — <small><em>C90: D24S8, depth и stencil / D24S8 depth and stencil</em></small>
     - [graphics_draw](#example-embedding-graphics_draw) — <small><em>C90: эталонное рисование треугольников, текстуры и RTT / indexed color and texture draw, RTT</em></small>
@@ -1884,6 +1885,17 @@ Decode independent immutable images and atomically upload legacy/versioned raw D
 **README:** [EN](embedding/graphics_atf/README.md) / [RU](embedding/graphics_atf/README.ru.md).
 
 [main.c](embedding/graphics_atf/main.c) · [API](../doc/GRAPHICS_ATF.md) / [RU](../doc/GRAPHICS_ATF.ru.md).
+
+<a id="example-embedding-graphics_atf_queue"></a>
+
+#### graphics_atf_queue
+
+C90: фоновая очередь с копией входа, лимитом, передачей изображения и публикацией владельцем /
+Background CPU queue, input snapshot, admission caps, transferred image and owner publication.
+
+**README:** [EN](embedding/graphics_atf_queue/README.md) / [RU](embedding/graphics_atf_queue/README.ru.md).
+
+[main.c](embedding/graphics_atf_queue/main.c) · [API](../doc/FVM_GRAPHICS_ATF_QUEUE_CREATE.md) / [RU](../doc/FVM_GRAPHICS_ATF_QUEUE_CREATE.ru.md).
 
 <a id="example-embedding-graphics_depth"></a>
 
@@ -3974,6 +3986,7 @@ Source line links describe the current checkout, including in historical notes.
 - [gradients — embedding/gradients](#example-embedding-gradients)
 - [gtk3 — frontends/gtk3](#example-frontends-gtk3)
 - [graphics_atf — embedding/graphics_atf](#example-embedding-graphics_atf)
+- [graphics_atf_queue — embedding/graphics_atf_queue](#example-embedding-graphics_atf_queue)
 - [graphics_mesh — embedding/graphics_mesh](#example-embedding-graphics_mesh)
 - [graphics_mesh_draw — embedding/graphics_mesh_draw](#example-embedding-graphics_mesh_draw)
 - [graphics_mesh_project — embedding/graphics_mesh_project](#example-embedding-graphics_mesh_project)

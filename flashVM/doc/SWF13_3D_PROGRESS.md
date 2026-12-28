@@ -4,6 +4,10 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2748 — R14/R15 · Bounded background ATF queue
+
+[Contract](FVM_GRAPHICS_ATF_QUEUE_CREATE.md) · [Example](../examples/embedding/graphics_atf_queue/README.md). One native worker per queue, prefix snapshot, aggregate ATF+RGBA reservation, FIFO unique tickets, decoder status, cancellation and join. Ten strict C90 graphics tests, 30 repeated queue runs, ASan/UBSan (LSan disabled), example, C90/C++98 header. Guest rooting/event boundary, textureReady and asynchronous GPU transfer remain open.
+
 ## 0.2747 — R14/R15 · Detached immutable ATF images
 
 [Contract](GRAPHICS_ATF.md) · [Example](../examples/embedding/graphics_atf/README.md). Decode all existing codecs independently, owner publication zero scratch for complete chains, one staged current-tail merge for partial chains. Two real POSIX decode threads, mock provider failure/rollback, nine strict C90 graphics tests, two ASan/UBSan (LSan disabled), example and C90/C++98 headers. No guest queue/event, async GPU transfer, versioned cube or new codec claim.
