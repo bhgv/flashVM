@@ -4,9 +4,15 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2721 — R20 · Exact output target in the Dis/Coco/R compiler service
+
+[New C APIs](../../disVM/compiler/dvm_compile_as3_project_ex.md): pass exact SWF9–13 and encoding from the native compiler to SWL; preserve old entries, snapshots, resolver and debug index. Invalid target and missing SDK before lookup, W under SWF9 is a located plan error. Native Coco/R sources and both engines; Limbo IDE and catalogue separate.
+
 ## 0.2720 — R20 · Exact SWF target for SWLP1 and SWC
 
 [Common linker](../../linker/swl_link_abc_scene_ex.md): preserve legacy automatic version, new APIs select SWF9–13 exactly, reject W under SWF9, all encodings and SWC selection/relocation. CLI --scene, two-frame ASC in three encodings, original writer and C ABI. Class/member catalogue, input SWC versions and Coco/R/IDE integration remain open.
+
+0.2720 acceptance: [CI 52221711046](https://github.com/bhgv/flashVM/actions/runs/52221711046), x86-64/ARM64, SWL 9/9 and 8/8 (SDK ON/OFF), 18 native JIT runs per CPU; CMake 3.10.3. Master 4b92d10.
 
 ## 0.2719 — R20 · Explicit ABC container target in SWL linker
 

@@ -1,7 +1,7 @@
 # Copyright (c) 2026 bhgv
 # EN: Verify R14/R15 native programs and prior graphics/AVM2 regressions on x86-64 and ARM64.
 # RU: Проверить программы R14/R15 и прежние регрессии графики/AVM2 на x86-64 и ARM64.
-name: R20 SWLP1 and SWC exact target candidate
+name: R20 native Coco/R compiler exact targets
 on:
     push:
         branches: [source-only-v02572-prep]
@@ -29,7 +29,7 @@ jobs:
                   git fetch --no-tags --depth=1 https://github.com/bhgv/flashVM.git "$base"
                   git rm .github/workflows/source-only-ready.yml
                   git diff --cached "$base" --check
-                  test "$(cat flashVM/VERSION.txt)" = 0.2720
+                  test "$(cat flashVM/VERSION.txt)" = 0.2721
                   python3 tools/test_source_only.py
                   python3 tools/check_source_only.py
                   if ! python3 flashVM/scripts/link_documentation_sources.py --check; then
@@ -38,7 +38,7 @@ jobs:
                       git diff -- flashVM/doc flashVM/examples flashVM/README.md flashVM/README.ru.md
                       exit 1
                   fi
-                  test "$(git write-tree)" = 21887c571463a397d91c0d4ce5205ba074a460cf
+                  test "$(git write-tree)" = 5216119b50d7e56b352eeeb9a070aa1adceaa21a
                   echo "tree=$(git write-tree)" >> "$GITHUB_OUTPUT"
                   sudo apt-get update
                   sudo apt-get install -y build-essential python3-fonttools python3-pil default-jre-headless ninja-build liblzma-dev libegl1 libgl1 libgles2 libgl1-mesa-dri
@@ -57,46 +57,54 @@ jobs:
                   make -j4
                   echo "CMAKE=$PWD/bin/cmake" >> "$GITHUB_ENV"
                   echo "CTEST=$PWD/bin/ctest" >> "$GITHUB_ENV"
-            - name: Build standalone C99 linker with and without ZWS SDK
+            - name: Build bundled Coco/R and source FIR libraries
               run: |
                   set -euo pipefail
                   root="$PWD"
                   "$CMAKE" --version | grep -Fx 'cmake version 3.10.3'
+                  mkdir "$RUNNER_TEMP/coco" "$RUNNER_TEMP/fir"
+                  cd "$RUNNER_TEMP/coco"
+                  "$CMAKE" -G Ninja "$root/tools/coco-r-C" -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF
+                  "$CMAKE" --build . -- -j4
+                  cd "$RUNNER_TEMP/fir"
+                  "$CMAKE" -G Ninja "$root/fir/v1" -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF \
+                      -DFIR_BUILD_SYNTAX_FRONTEND=OFF -DCOCOR_ROOT="$root/tools/coco-r-C/upstream" \
+                      -DCOCOR_EXECUTABLE="$RUNNER_TEMP/coco/cocor"
+                  "$CMAKE" --build . --target fir1_source_api fir1_ir fir1_io -- -j4
+            - name: Build and verify compiler service with both linker profiles
+              run: |
+                  set -euo pipefail
+                  root="$PWD"
                   for profile in ON OFF; do
-                      mkdir "$RUNNER_TEMP/linker-$profile"
+                      mkdir "$RUNNER_TEMP/linker-$profile" "$RUNNER_TEMP/compiler-$profile"
                       cd "$RUNNER_TEMP/linker-$profile"
                       "$CMAKE" -G Ninja "$root/linker" -DCMAKE_BUILD_TYPE=Release -DSWL_ENABLE_ZWS="$profile"
                       "$CMAKE" --build . -- -j4
                       "$CTEST" -V | tee "$RUNNER_TEMP/linker-$profile.log"
-                      grep -F 'SWL explicit SWF 9..13 FWS/CWS and optional ZWS: PASS' "$RUNNER_TEMP/linker-$profile.log"
-                      grep -F 'SWL exact SWLP1 target, winding version and project encodings: PASS' "$RUNNER_TEMP/linker-$profile.log"
-                      grep -F 'SWL exact SWC target and relocated dictionary with whole/reachable blocks: PASS' "$RUNNER_TEMP/linker-$profile.log"
-                      if [ "$profile" = ON ]; then
-                          grep -F 'SWL target CLI SWF9..13 FWS/CWS/ZWS raw round-trip: PASS' "$RUNNER_TEMP/linker-$profile.log"
-                          grep -F 'SWL exact SWLP1 CLI and raw round-trip: PASS' "$RUNNER_TEMP/linker-$profile.log"
-                      fi
+                      cd "$RUNNER_TEMP/compiler-$profile"
+                      "$CMAKE" -G Ninja "$root/disVM/compiler" -DCMAKE_BUILD_TYPE=Release \
+                          -DDVM_COMPILER_TESTS=ON -DDVM_COMPILER_FIR_INCLUDE="$root/fir/v1/include" \
+                          -DDVM_COMPILER_FIR_LIB="$RUNNER_TEMP/fir" \
+                          -DDVM_COMPILER_SWL_INCLUDE="$root/linker/include" \
+                          -DDVM_COMPILER_SWL_LIB="$RUNNER_TEMP/linker-$profile"
+                      "$CMAKE" --build . -- -j4
+                      "$CTEST" -V | tee "$RUNNER_TEMP/compiler-$profile.log"
+                      grep -F 'PASS native Coco/R AS3 exact targets, resolver, debug snapshots and clean rejection' "$RUNNER_TEMP/compiler-$profile.log"
+                      grep -F '100% tests passed, 0 tests failed out of 4' "$RUNNER_TEMP/compiler-$profile.log"
                   done
-            - name: Execute direct linker-authored FWS, CWS and ZWS with actual ASC and native JIT
+            - name: Execute native compiler artifacts in real AVM2 interpreter and JIT
               run: |
                   set -euo pipefail
                   root="$PWD"
-                  asc_dir="$root/flashVM/tests/fixtures/avm2/swf10"
-                  ruffle=$(PYTHONPATH="$asc_dir" python3 -c 'from prepare_asc import prepare; print(prepare(None))')
                   sed 's/^NO_IMAGE_CODECS$/IMAGE_CODECS/' "$root/flashVM/cmake/profiles/minimal-jit.defs" > "$RUNNER_TEMP/codec.defs"
                   mkdir "$RUNNER_TEMP/minimal"
                   cd "$RUNNER_TEMP/minimal"
                   "$CMAKE" -G Ninja "$root/flashVM" -DCMAKE_BUILD_TYPE=Release \
                       -DFVM_DEFS_FILE="$RUNNER_TEMP/codec.defs" \
                       -DFVM_ENABLE_STYXRPC=OFF -DFVM_BUILD_DESKTOP_FRONTEND=OFF -DFVM_BUILD_MODELIO=OFF \
-                      -DFVM_BUILD_TESTS=ON -DFVM_BUILD_EXAMPLES=OFF -DFVM_RUFFLE_ASC_ROOT="$ruffle" \
-                      -DFVM_TEST_ZWS_MARKERLESS=OFF
+                      -DFVM_BUILD_TESTS=ON -DFVM_BUILD_EXAMPLES=OFF -DFVM_TEST_ZWS_MARKERLESS=OFF
                   "$CMAKE" --build . --target flashvm_tests_avm2_zws -- -j4
-                  python3 "$root/flashVM/tests/fixtures/avm2/swf13/run_zws.py" \
-                      --runner "$PWD/flashvm_tests_avm2_zws" --ruffle "$ruffle" \
-                      --encoder "$RUNNER_TEMP/linker-ON/swl" --packager "$RUNNER_TEMP/linker-ON/swl" \
-                      --scene-packager "$root/flashVM/examples/actionscript/swf13_zws/ZwsMovie.swlp" \
-                      "$root/flashVM/examples/actionscript/swf13_zws/ZwsMovie.as" | tee "$RUNNER_TEMP/packager.log"
-                  test "$(grep -c 'PASS SWL directly authored SWF13 FWS/CWS/ZWS' "$RUNNER_TEMP/packager.log")" = 2
-                  test "$(grep -c 'PASS SWL authored two-frame SWLP1 SWF13 FWS/CWS/ZWS' "$RUNNER_TEMP/packager.log")" = 2
-                  test "$(grep -c 'PASS independent SWF13 ZWS ASC optimize=' "$RUNNER_TEMP/packager.log")" = 2
-                  test "$(grep -Ec 'SWF13 format=[FCZ] case=[0-2] engine=2: PASS native=[1-9][0-9]*' "$RUNNER_TEMP/packager.log")" = 18
+                  python3 "$root/disVM/compiler/tests_as3_target_playback.py" \
+                      --compiler "$RUNNER_TEMP/compiler-ON/disvm_as3_target" --runner "$PWD/flashvm_tests_avm2_zws" | tee "$RUNNER_TEMP/coco-play.log"
+                  test "$(grep -c 'PASS Coco/R compiled SWF13 scene=' "$RUNNER_TEMP/coco-play.log")" = 4
+                  test "$(grep -Ec 'SWF13 format=[FCZ] case=[0-2] engine=2: PASS native=[1-9][0-9]*' "$RUNNER_TEMP/coco-play.log")" = 12

@@ -233,14 +233,20 @@ static int admit(const DvmAs3Input *sources, size_t count, int optimize, int deb
 /* EN: Publish the prepared ABC with the optional borrowed timeline.
  * RU: Опубликовать готовый ABC с необязательным заимствованным таймлайном. */
 static int link_movie(const SwlAbcBlock *blocks, size_t count, const char *document_class,
-    const DvmAs3Input *scene, const DvmAbcLibraries *libraries, DvmCompileOutput *output)
+    const DvmAs3Input *scene, const DvmAbcLibraries *libraries,
+    unsigned target, DvmAs3Encoding encoding, DvmCompileOutput *output)
 {
     const SwlOptions options = {640, 480, 12, 0};
     const void *layout = scene ? (scene->data ? scene->data : (const void *)"") : NULL;
     const SwlAbcProject project = {blocks, count, libraries->items, libraries->count,
         document_class, layout, scene ? scene->size : 0};
-    const int ok = swl_link_swc_reachable(&options, &project, 1, publish, output,
-        output->message, sizeof(output->message));
+    const SwlAbcEncoding wire = encoding == DVM_AS3_ZWS ? SWL_ABC_ZWS :
+        encoding == DVM_AS3_CWS ? SWL_ABC_CWS : SWL_ABC_FWS;
+    const int ok = target ?
+        swl_link_swc_reachable_ex(&options, &project, target, wire, publish, output,
+            output->message, sizeof(output->message)) :
+        swl_link_swc_reachable(&options, &project, 1, publish, output,
+            output->message, sizeof(output->message));
     if (!ok && scene && output->stage == DVM_COMPILE_BACKEND && strstr(output->message, "scene"))
     {
         FirSourceDiagnostic point = {0};
@@ -314,12 +320,31 @@ static int discover_source(void *user, const char *name, size_t index, DvmCompil
 }
 
 
+/* EN: Check the target syntax without entering the parser or a dependency resolver.
+ * RU: Проверить синтаксис target до парсера и поиска зависимостей. */
+static int valid_target(unsigned version, DvmAs3Encoding encoding)
+{
+    return version >= 9 && version <= 13 &&
+        (encoding == DVM_AS3_FWS || encoding == DVM_AS3_CWS ||
+            (encoding == DVM_AS3_ZWS && version == 13));
+}
+
+
+/* EN/RU: See compiler_engine.h. / См. compiler_engine.h. */
+int dvm_as3_target_available(unsigned swf_version, DvmAs3Encoding encoding)
+{
+    return valid_target(swf_version, encoding) &&
+        (encoding != DVM_AS3_ZWS || swl_zws_available());
+}
+
+
 /* EN: Link borrowed project sources, optionally copying the selected sources
  * into a separate index for the caller's editor. The result owns all bytes.
  * RU: Связать заимствованные исходники и при необходимости скопировать
  * выбранные файлы в индекс редактора. Результат владеет всеми массивами. */
 static void compile_project(const DvmAs3Input *inputs, size_t count, int optimize,
-    int debug, int source_map, DvmAs3Resolve resolve, void *user, DvmCompileOutput *output)
+    int debug, int source_map, int exact, unsigned target, DvmAs3Encoding encoding,
+    DvmAs3Resolve resolve, void *user, DvmCompileOutput *output)
 {
     if (!output)
     {
@@ -333,6 +358,17 @@ static void compile_project(const DvmAs3Input *inputs, size_t count, int optimiz
     memset(output, 0, sizeof(*output));
     output->stage = DVM_COMPILE_INVALID;
     output->offset = -1;
+    if (exact && !valid_target(target, encoding))
+    {
+        snprintf(output->message, sizeof(output->message), "invalid AS3 SWF target or encoding");
+        return;
+    }
+    if (exact && !dvm_as3_target_available(target, encoding))
+    {
+        output->stage = DVM_COMPILE_BACKEND;
+        snprintf(output->message, sizeof(output->message), "AS3 ZWS encoder unavailable");
+        return;
+    }
     DvmAs3Input sources[DVM_AS3_MAX_UNITS];
     const DvmAs3Input *scene = NULL;
     if (inputs && count <= DVM_AS3_MAX_UNITS)
@@ -403,7 +439,8 @@ static void compile_project(const DvmAs3Input *inputs, size_t count, int optimiz
         }
         else
         {
-            ok = link_movie(order, used, display ? entry->exported : NULL, scene, libraries, output);
+            ok = link_movie(order, used, display ? entry->exported : NULL, scene, libraries,
+                exact ? target : 0, encoding, output);
         }
     }
     if (ok && source_map)
@@ -439,7 +476,7 @@ static void compile_project(const DvmAs3Input *inputs, size_t count, int optimiz
 void dvm_compile_as3_project(const DvmAs3Input *sources, size_t count, int optimize,
     int debug, DvmCompileOutput *output)
 {
-    compile_project(sources, count, optimize, debug, debug, NULL, NULL, output);
+    compile_project(sources, count, optimize, debug, debug, 0, 0, DVM_AS3_CWS, NULL, NULL, output);
 }
 
 
@@ -447,7 +484,26 @@ void dvm_compile_as3_project(const DvmAs3Input *sources, size_t count, int optim
 void dvm_compile_as3_project_sources(const DvmAs3Input *sources, size_t count, int optimize,
     int debug, DvmAs3Resolve resolve, void *user, DvmCompileOutput *output)
 {
-    compile_project(sources, count, optimize, debug, debug, resolve, user, output);
+    compile_project(sources, count, optimize, debug, debug, 0, 0, DVM_AS3_CWS, resolve, user, output);
+}
+
+
+/* EN/RU: See compiler_engine.h. / См. compiler_engine.h. */
+void dvm_compile_as3_project_ex(const DvmAs3Input *sources, size_t count, int optimize,
+    int debug, unsigned swf_version, DvmAs3Encoding encoding, DvmCompileOutput *output)
+{
+    compile_project(sources, count, optimize, debug, debug, 1, swf_version, encoding,
+        NULL, NULL, output);
+}
+
+
+/* EN/RU: See compiler_engine.h. / См. compiler_engine.h. */
+void dvm_compile_as3_project_sources_ex(const DvmAs3Input *sources, size_t count, int optimize,
+    int debug, unsigned swf_version, DvmAs3Encoding encoding,
+    DvmAs3Resolve resolve, void *user, DvmCompileOutput *output)
+{
+    compile_project(sources, count, optimize, debug, debug, 1, swf_version, encoding,
+        resolve, user, output);
 }
 
 
@@ -456,5 +512,5 @@ void dvm_compile_as3_single(const unsigned char *source, size_t size, int optimi
     int debug, DvmCompileOutput *output)
 {
     const DvmAs3Input unit = {FVM_ABC_IDE_SOURCE, source, size};
-    compile_project(&unit, 1, optimize, debug, 0, NULL, NULL, output);
+    compile_project(&unit, 1, optimize, debug, 0, 0, 0, DVM_AS3_CWS, NULL, NULL, output);
 }

@@ -1,0 +1,10 @@
+// Copyright (c) 2026 bhgv
+// EN: A package function selected from the borrowed source snapshots.
+// RU: Функция пакета, выбираемая из заимствованных снимков.
+package demo
+{
+    public function answer():Number
+    {
+        return 42;
+    }
+}

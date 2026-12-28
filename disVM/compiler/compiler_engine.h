@@ -109,6 +109,35 @@ void dvm_compile_as3_project_sources(const DvmAs3Input *sources, size_t count, i
     int debug, DvmAs3Resolve resolve, void *user, DvmCompileOutput *output);
 
 
+/* EN: Explicit AS3 output container, independent of the linker header.
+ * RU: Явный контейнер AS3 без зависимости от заголовка линкера. */
+typedef enum
+{
+    DVM_AS3_FWS = 0, /* Uncompressed / Без сжатия. */
+    DVM_AS3_CWS = 1, /* zlib / zlib. */
+    DVM_AS3_ZWS = 2  /* Raw LZMA1, SWF13 only / LZMA1, только SWF13. */
+} DvmAs3Encoding;
+
+
+/* EN: Query the exact output capability of this linked SDK. No parser or VM.
+ * RU: Запросить возможность вывода связанного SDK. Без парсера и VM. */
+int dvm_as3_target_available(unsigned swf_version, DvmAs3Encoding encoding);
+
+
+/* EN: Same snapshots, debug and ownership contract, exact SWF9..13 output.
+ * Reject invalid target/encoding and unavailable ZWS before parser/resolver.
+ * This sets the container, not the native AS3 member compatibility catalogue.
+ * RU: Тот же договор снимков, отладки и владения, точный SWF9..13.
+ * Отказ неверной версии/формата и недоступного ZWS до парсера/resolver.
+ * Выбирает контейнер, а не каталог совместимости нативных членов AS3. */
+void dvm_compile_as3_project_ex(const DvmAs3Input *sources, size_t count, int optimize,
+    int debug, unsigned swf_version, DvmAs3Encoding encoding, DvmCompileOutput *output);
+
+void dvm_compile_as3_project_sources_ex(const DvmAs3Input *sources, size_t count, int optimize,
+    int debug, unsigned swf_version, DvmAs3Encoding encoding,
+    DvmAs3Resolve resolve, void *user, DvmCompileOutput *output);
+
+
 /* EN: Compile one ActionScript source with SWD for AVM1 or embedded positions for AVM2.
  * RU: Скомпилировать файл ActionScript с SWD для AVM1 или позициями в ABC для AVM2. */
 #define DVM_COMPILER_TARGET_DEBUG_SWF 6 /* Separate movie and symbol outputs. */

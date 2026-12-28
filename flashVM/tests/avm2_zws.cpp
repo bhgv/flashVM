@@ -52,9 +52,22 @@ int main(int argc, char **argv)
     {
         return 77; /* Independent compiler unavailable / Компилятор недоступен. */
     }
-    const bool scene = argc > 1 && !std::strcmp(argv[1], "--scene");
-    if (scene)
+    bool scene = false;
+    bool coco = false;
+    while (argc > 1)
     {
+        if (!scene && !std::strcmp(argv[1], "--scene"))
+        {
+            scene = true;
+        }
+        else if (!coco && !std::strcmp(argv[1], "--coco"))
+        {
+            coco = true;
+        }
+        else
+        {
+            break;
+        }
         --argc;
         ++argv;
     }
@@ -104,10 +117,11 @@ int main(int argc, char **argv)
                 (!scene || (fvm_movieclip_advance(context, trace.root, 1) == FVM_OK &&
                     fvm_movieclip_get_playback_info(context, trace.root, &playback) == FVM_OK &&
                     playback.frame == 2 && playback.total_frames == 2 && playback.entered)) &&
-                trace.lines.size() == 1 && trace.lines[0] == "zws 22" &&
+                trace.lines.size() == 1 && trace.lines[0] == (coco ? "42" : "zws 22") &&
                 fvm_swf_stage_bounds(context, &bounds) == FVM_OK &&
                 bounds.x_min == 0 && bounds.y_min == 0 &&
-                bounds.x_max == (scene ? 20000 : 6400) && bounds.y_max == (scene ? 12000 : 4800) &&
+                bounds.x_max == (scene ? 20000 : coco ? 12800 : 6400) &&
+                bounds.y_max == (scene ? 12000 : coco ? 9600 : 4800) &&
                 fvm_gc_collect(context, 0) == FVM_OK &&
                 fvm_execution_get_stats(context, &stats) == FVM_OK &&
                 (modes[engine] == FVM_EXECUTION_JIT && fvm_jit_available() ?

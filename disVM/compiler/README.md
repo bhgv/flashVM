@@ -1,5 +1,7 @@
 # VM-independent compiler service library
 
+[Русский](README.ru.md)
+
 [Contract EN](../../ide/COMPILER-SERVICE.md) / [RU](../../ide/COMPILER-SERVICE.ru.md) · [Public C99 API](compiler_engine.h) · [Actual API fixture](test_engine.c)
 
 This library composes our existing source/FIR and SWL libraries. It owns staging
@@ -36,3 +38,5 @@ in-memory value slots allocated; reparse gives the same slot layout to library
 and CLI consumers. Original FIRDBG1 stays separate. The standalone canonical
 regression compares exact Dis bytes for four languages and both options, and
 export acceptance compares all three formats with independently run tools.
+
+[Exact SWF9–13 output and FWS/CWS/ZWS](dvm_compile_as3_project_ex.md).
