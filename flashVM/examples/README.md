@@ -150,7 +150,7 @@
     - [geometry](#example-embedding-geometry) — <small><em>Point, Matrix и Rectangle — AS-исходник</em></small>
     - [gradients](#example-embedding-gradients) — <small><em>Градиенты, RGB/linearRGB и внутренние focal-позиции</em></small>
     - [graphics_buffers](#example-embedding-graphics_buffers) — <small><em>C90: буферы вершин и индексов / Vertex and index buffers</em></small>
-    - [graphics_depth](#example-embedding-graphics_depth) — <small><em>C90: D24S8 и проверка глубины / D24S8 and depth testing</em></small>
+    - [graphics_depth](#example-embedding-graphics_depth) — <small><em>C90: D24S8, depth и stencil / D24S8 depth and stencil</em></small>
     - [graphics_draw](#example-embedding-graphics_draw) — <small><em>C90: эталонное рисование треугольников / indexed reference color draw</em></small>
     - [graphics_program](#example-embedding-graphics_program) — <small><em>C90: пары AGAL1 / AGAL1 program pairs</em></small>
     - [graphics_mesh](#example-embedding-graphics_mesh) — <small><em>C89: индексы, отсечение и UVT треугольников / Triangle indices, culling and UVT</em></small>
@@ -1854,8 +1854,8 @@ C89 helpers сравнивают spread-обводки, RGB/linearRGB midpoint �
 
 #### graphics_depth
 
-C90: D24S8, затенение дальних треугольников, независимая очистка stencil /
-D24S8, occlusion of far triangles, independent stencil clear.
+C90: D24S8, затенение дальних треугольников, независимая очистка и операции stencil /
+D24S8, occlusion of far triangles, independent stencil clear and actions on depth fail.
 
 **README:** [EN](embedding/graphics_depth/README.md) / [RU](embedding/graphics_depth/README.ru.md).
 

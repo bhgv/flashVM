@@ -49,9 +49,9 @@ FVM_API FVM_Result fvm_graphics_device_create_with_reference_draw(
  * starting at first_index in a live same-device INDEX_U16 buffer.
  * Use bound program, required vertex slots, current constants and pipeline
  * (full viewport defaults if unset). Clip x,y to +/-w and z to [0,w].
- * Reference RGBA8 and optional D24S8 depth (stencil draw later), perspective varyings,
+ * Reference RGBA8 and optional D24S8 depth/stencil, perspective varyings,
  * clockwise screen-facing cull,
- * top-left pixel centers, replace/source-over, scissor and color write mask.
+ * top-left pixel centers, replace/source-over/factor pairs, scissor and color write mask.
  * Reject unavailable depth attachment, unsupported reads, invalid ranges or work cap.
  * Copy back color and any depth surface to bounded scratch; publish on success;
  * any failure preserves back/front and present_id. No implicit present.
@@ -60,9 +60,9 @@ FVM_API FVM_Result fvm_graphics_device_create_with_reference_draw(
  * little endian с first_index живого своего буфера INDEX_U16.
  * Выбранная программа, нужные слоты, банки констант и pipeline (полный
  * viewport по умолчанию). Отсечь x,y по +/-w и z по [0,w].
- * Эталон RGBA8 и необязательная глубина D24S8 (stencil позже),
+ * Эталон RGBA8 и необязательная D24S8 (глубина и stencil),
  * перспектива varying, лицевая сторона по часовой
- * стрелке экрана, правило top-left, replace/source-over, scissor и маска цвета.
+ * стрелке экрана, правило top-left, replace/source-over/factor pairs, scissor и маска цвета.
  * Отклонить отсутствующую depth, недоступное чтение, неверный диапазон и бюджет.
  * Скопировать back color и используемую depth в ограниченный scratch;
  * любой отказ сохраняет back/front и present_id. Без неявного present.

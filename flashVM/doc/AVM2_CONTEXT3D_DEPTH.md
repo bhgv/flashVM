@@ -26,6 +26,5 @@ stencil uses the low eight bits. Default depth=1, stencil=0, all mask bits.
 Clear is independent of pipeline mask and draw state. Configure and clear
 charge the execution work budget by bytes before mutation.
 
-All methods use the common C API in interpreter and JIT. Stencil storage
-and clear do not imply stencil tests or actions; multisampling, GPU, texture
+All methods use the common C API in interpreter and JIT. [Stencil tests and actions](AVM2_CONTEXT3D_STENCIL.md) use the same attachment; multisampling, GPU, texture
 sampling and independent Adobe raster comparison remain open.

@@ -2,7 +2,7 @@
  * EN: Draw overlapping triangles through common AGAL and D24S8.
  * RU: Нарисовать перекрывающиеся треугольники через общий AGAL и D24S8.
  */
-#include "flashvm/graphics_depth.h" /* Indexed draw and device / Рисование и устройство. */
+#include "flashvm/graphics_stencil.h" /* D24S8, indexed draw and device / D24S8 и рисование. */
 #include <stdio.h>                 /* Print pixels / Печать пикселей. */
 #include <string.h>                /* Generate wire records / Генерация записей. */
 
@@ -61,6 +61,10 @@ int main(void)
         fvm_graphics_device_configure_reference_depth(device, 2, 2) == FVM_OK && /* RGBA8 + D24S8. */
         fvm_graphics_device_clear_reference(device, FVM_GRAPHICS_REFERENCE_CLEAR_ALL, clear, 1, 7) == FVM_OK &&
         fvm_graphics_device_set_depth_state(device, 1, 1, FVM_GRAPHICS_COMPARE_LESS) == FVM_OK &&
+        fvm_graphics_device_set_stencil_reference(device, 7, 255, 255) == FVM_OK && /* Full masks / Полные маски. */
+        fvm_graphics_device_set_stencil_actions(device, FVM_GRAPHICS_CULL_FRONT_AND_BACK,
+            FVM_GRAPHICS_COMPARE_ALWAYS, FVM_GRAPHICS_STENCIL_INCREMENT_WRAP, /* Near pass increments / Pass увеличивает. */
+            FVM_GRAPHICS_STENCIL_INVERT, FVM_GRAPHICS_STENCIL_KEEP) == FVM_OK && /* Depth fail inverts / Fail инвертирует. */
         fvm_graphics_buffer_create_typed(device, FVM_GRAPHICS_BUFFER_VERTEX_F32, 3, 4, &vb) == FVM_OK &&
         fvm_graphics_buffer_upload_elements(device, vb, 0, 3, positions, sizeof(positions)) == FVM_OK &&
         fvm_graphics_buffer_create_typed(device, FVM_GRAPHICS_BUFFER_INDEX_U16, 3, 1, &ib) == FVM_OK &&
@@ -84,7 +88,7 @@ int main(void)
         fvm_graphics_program_set_constants(device, FVM_GRAPHICS_SHADER_FRAGMENT, 0, 1, far_color, 4) == FVM_OK &&
         fvm_graphics_device_draw_triangles(device, ib, 0, 1) == FVM_OK &&
         fvm_graphics_device_read_reference_depth(device, depth, sizeof(depth)) == FVM_OK &&
-        depth[0] == 0 && depth[1] == 0 && depth[2] == 128 && depth[3] == 7 &&
+        depth[0] == 0 && depth[1] == 0 && depth[2] == 128 && depth[3] == 247 &&
         fvm_graphics_device_present(device) == FVM_OK && /* Publish back / Показать. */
         fvm_graphics_device_readback(device, pixels, sizeof(pixels)) == FVM_OK && /* Copy front / Копия. */
         memcmp(pixels, expected, sizeof(expected)) == 0; /* Exact expected result / Точный эталон. */

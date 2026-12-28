@@ -33,8 +33,5 @@ No SWF binary in the repository; without ASC the test is explicitly skipped.
 [Pipeline edits](../../../doc/AVM2_CONTEXT3D_PIPELINE.md):
 all-face cull and empty scissor draw nothing; additive blending and the G/B mask turn yellow over blue into cyan. An invalid factor is rejected without disturbing the accepted pair. Reconfiguration restores replacement.
 
-Third event: configure D24S8, draw far red and near green, reject a partially
-invalid batch atomically, occlude later red, then clear stencil only to 91.
-The runner checks green at (0,0), blue elsewhere, and exact D24S8 bytes
-00 00 40 5b at (0,0); the remaining samples keep depth 1 and stencil 91.
+Third event: configure D24S8, set EQUAL stencil comparison, increment on pass, invert on depth failure, zero on stencil failure. Draw far red and near green with reference 17 then 18, reject an invalid action and partially invalid batch atomically. Clear S8 to 91 independently; a depth-failed red triangle inverts the first byte to 164. The runner checks green at (0,0), blue elsewhere, and exact D24S8 bytes 00 00 40 a4 at (0,0); remaining samples keep depth 1 and stencil 91. [Stencil methods](../../../doc/AVM2_CONTEXT3D_STENCIL.md).
 [Depth methods](../../../doc/AVM2_CONTEXT3D_DEPTH.md) · [C90 depth example](../../embedding/graphics_depth/README.md).

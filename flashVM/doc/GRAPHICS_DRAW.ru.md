@@ -33,7 +33,7 @@ CPU-устройство выполняет индексированное ри�
 - [fvm_graphics_program_bind](FVM_GRAPHICS_PROGRAM_BIND.ru.md)
 - [fvm_graphics_device_set_pipeline](FVM_GRAPHICS_DEVICE_SET_PIPELINE.ru.md)
 
-Depth test/write требует необязательного D24S8. Не реализованы stencil test/actions, выборки текстур,
+Depth и [stencil](GRAPHICS_STENCIL.ru.md) требуют необязательного D24S8. Не реализованы выборки текстур,
 render targets, GPU, композиция Stage. Вырожденная вершина
 отсечённого многоугольника с W=0 отклоняется. Старые провайдеры не обязаны
 поддерживать этот ABI; скрытого fallback нет.

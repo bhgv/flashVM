@@ -3,6 +3,7 @@
  * RU: Общие пределы устройства и жизнь ресурсов независимо от провайдера.
  */
 #include "graphics_device_internal.h"
+#include "graphics_stencil_private.h"
 #include <stdlib.h>
 #include <string.h>
 
@@ -409,6 +410,7 @@ FVM_API FVM_Result fvm_graphics_device_lose(FVM_GraphicsDevice *device)
     memset(device->fragment_constants, 0, sizeof(device->fragment_constants));
     device->info.lost = 1;
     device->pipeline_valid = 0;
+    fvm_draw_stencil_reset(&device->stencil_state);
     device->info.width = 0;
     device->info.height = 0;
     device->info.used_bytes = 0;

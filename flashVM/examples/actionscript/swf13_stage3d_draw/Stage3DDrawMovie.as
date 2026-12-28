@@ -17,6 +17,7 @@ package
     import flash.display3D.Context3DTriangleFace;
     import flash.display3D.Context3DCompareMode;
     import flash.display3D.Context3DClearMask;
+    import flash.display3D.Context3DStencilAction; // S8 actions / Операции S8.
     import flash.display3D.Context3DBlendFactor; // Factor constants / Множители.
     import flash.utils.ByteArray;
     import flash.utils.Endian;
@@ -166,9 +167,16 @@ package
                 var vb:VertexBuffer3D = setup(ctx, true);
                 ctx.clear(0, 0, 1, 1, 1, 17, Context3DClearMask.ALL);
                 ctx.setDepthTest(true, Context3DCompareMode.LESS);
+                ctx.setStencilReferenceValue(17); // Default masks 255 / Маски по умолчанию.
+                ctx.setStencilActions(Context3DTriangleFace.FRONT_AND_BACK, Context3DCompareMode.EQUAL,
+                    Context3DStencilAction.INCREMENT_SATURATE, Context3DStencilAction.INVERT,
+                    Context3DStencilAction.ZERO); // Pass / depth fail / stencil fail.
                 uploadPosition(vb, 0.75);
                 color(ctx, 1, 0);
                 ctx.drawTriangles(indices, 0, 1);
+                ctx.setStencilReferenceValue(274, 511, 511); // Low eight bits give 18 / Младшие 8 бит.
+                try { ctx.setStencilActions(Context3DTriangleFace.FRONT_AND_BACK, Context3DCompareMode.ALWAYS, "invalid"); } // Reject / Отказ.
+                catch (error:ArgumentError) { rejects++; } // Preserve actions / Сохранить операции.
                 uploadPosition(vb, 0.25);
                 color(ctx, 0, 1);
                 try { ctx.drawTriangles(indices); }
@@ -178,9 +186,12 @@ package
                 color(ctx, 1, 0);
                 ctx.drawTriangles(indices, 0, 1); // Occluded / Закрыто.
                 ctx.clear(0, 0, 0, 0, 0, 91, Context3DClearMask.STENCIL);
+                ctx.drawTriangles(indices, 0, 1); // Depth fail inverts 91 to 164 / Инверсия при depth fail.
+                ctx.setStencilActions(); // Reset actions using defaults / Сброс по умолчанию.
                 ctx.present();
                 trace("depth", rejects, Context3DClearMask.DEPTH == 2,
-                      Context3DCompareMode.GREATER_EQUAL == "greaterEqual");
+                      Context3DCompareMode.GREATER_EQUAL == "greaterEqual",
+                      Context3DStencilAction.DECREMENT_WRAP == "decrementWrap"); // Constant / Константа.
             }
         }
     }

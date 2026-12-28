@@ -225,11 +225,47 @@ FVM_Result read_stage3d_blend_factor(const FVM_Value &name, FVM_Value &out)
 
 
 /* EN/RU: Contract/Договор — stage3d_private.hpp. */
+int stage3d_face_selector(const FVM_Value &value)
+{
+    for (size_t i = 0; i < sizeof(FaceValues) / sizeof(*FaceValues); ++i)
+    {
+        if (core_name(value, FaceValues[i]))
+        {
+            return static_cast<int>(i);
+        }
+    }
+    return -1;
+}
+
+
+/* EN/RU: Contract/Договор — stage3d_private.hpp. */
+int stage3d_compare_selector(const FVM_Value &value)
+{
+    for (size_t i = 0; i < sizeof(CompareValues) / sizeof(*CompareValues); ++i)
+    {
+        if (core_name(value, CompareValues[i]))
+        {
+            return static_cast<int>(i);
+        }
+    }
+    return -1;
+}
+
+
+/* EN/RU: Contract/Договор — stage3d_private.hpp. */
 size_t stage3d_pipeline_arity(GlobalNative id, const FVM_Value &name)
 {
     if (id != NativeContext3D)
     {
         return FVM_AVM2_NO_METHOD;
+    }
+    if (core_name(name, "setStencilActions"))
+    {
+        return 5;
+    }
+    if (core_name(name, "setStencilReferenceValue"))
+    {
+        return 3;
     }
     if (core_name(name, "setDepthTest") || core_name(name, "setBlendFactors"))
     {
@@ -247,10 +283,32 @@ size_t stage3d_pipeline_arity(GlobalNative id, const FVM_Value &name)
 }
 
 
+/* EN/RU: Contract/Договор — stage3d_private.hpp. */
+size_t stage3d_pipeline_minimum(GlobalNative id, const FVM_Value &name)
+{
+    if (id == NativeContext3D)
+    {
+        if (core_name(name, "setStencilActions"))
+        {
+            return 0;
+        }
+        if (core_name(name, "setStencilReferenceValue"))
+        {
+            return 1;
+        }
+    }
+    return stage3d_pipeline_arity(id, name);
+}
+
+
 /* [GC:] EN/RU: See stage3d_private.hpp. / См. stage3d_private.hpp. */
 FVM_Result call_stage3d_pipeline(FVM_Object &handle, const FVM_Value &name,
     fvm_detail::vector<FVM_Value> &values)
 {
+    if (core_name(name, "setStencilActions") || core_name(name, "setStencilReferenceValue"))
+    {
+        return call_stage3d_stencil(handle, name, values);
+    }
     if (core_name(name, "setBlendFactors"))
     {
         return set_blend(handle, values);

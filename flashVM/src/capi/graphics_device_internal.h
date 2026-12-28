@@ -9,7 +9,7 @@
 #include "flashvm/graphics_texture.h"
 #include "flashvm/graphics_program.h"
 #include "flashvm/graphics_vertex.h"
-#include "flashvm/graphics_draw.h"
+#include "flashvm/graphics_stencil.h" /* Includes reference draw / Содержит draw. */
 
 
 #define TOKEN_MAX 4294967295UL /* Same nonzero token space on ILP32/LP64 / Единый диапазон. */
@@ -48,6 +48,7 @@ struct FVM_GraphicsDevice
     unsigned long depth_bytes; /* Included in used_bytes / Входит в used_bytes. */
     unsigned long surface_bytes;     /* Two surfaces included in used_bytes / Две поверхности. */
     FVM_GraphicsPipelineBackend pipeline; /* Optional copied extension / Доп. таблица. */
+    FVM_GraphicsStencilState stencil_state; /* Reference S8 / Эталон S8. */
     FVM_GraphicsPipelineState pipeline_state; /* Last accepted state / Последнее состояние. */
     unsigned long bound_program; /* Live token or zero / Токен или ноль. */
     float vertex_constants[FVM_GRAPHICS_AGAL_CONSTANTS][4]; /* vc bank / Банк vc. */

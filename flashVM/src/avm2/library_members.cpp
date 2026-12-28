@@ -185,6 +185,10 @@ FVM_Result read_library_member(FVM_Context *context, const FVM_Value &receiver, 
     {
         return read_stage3d_depth_constant(klass, name, out);
     }
+    if (klass == NativeContext3DStencilAction)
+    {
+        return read_stage3d_stencil_action(name, out);
+    }
     if (klass == NativeContext3DBlendFactor)
     {
         return read_stage3d_blend_factor(name, out);
@@ -312,7 +316,7 @@ FVM_Result write_library_member(FVM_Context *context, const FVM_Value &receiver,
     }
     if (klass == NativeContext3DRenderMode || klass == NativeContext3DTextureFormat ||
         klass == NativeContext3DProgramType || klass == NativeContext3DVertexBufferFormat || klass == NativeContext3DTriangleFace ||
-        klass == NativeContext3DCompareMode || klass == NativeContext3DClearMask || klass == NativeContext3DBlendFactor)
+        klass == NativeContext3DCompareMode || klass == NativeContext3DClearMask || klass == NativeContext3DBlendFactor || klass == NativeContext3DStencilAction)
     {
         FVM_Value ignored;
         const FVM_Result result = klass == NativeContext3DRenderMode ?
@@ -320,7 +324,8 @@ FVM_Result write_library_member(FVM_Context *context, const FVM_Value &receiver,
             read_stage3d_program_type(name, ignored) : klass == NativeContext3DVertexBufferFormat ?
             read_stage3d_vertex_format(name, ignored) : klass == NativeContext3DTriangleFace ?
             read_stage3d_triangle_face(name, ignored) : klass == NativeContext3DBlendFactor ?
-            read_stage3d_blend_factor(name, ignored) : klass == NativeContext3DCompareMode || klass == NativeContext3DClearMask ?
+            read_stage3d_blend_factor(name, ignored) : klass == NativeContext3DStencilAction ?
+            read_stage3d_stencil_action(name, ignored) : klass == NativeContext3DCompareMode || klass == NativeContext3DClearMask ?
             read_stage3d_depth_constant(klass, name, ignored) : read_stage3d_texture_format(name, ignored);
         return result == FVM_OK ?
             raise_error(context, NativeReferenceError, "Context3D constant is read-only", FVM_AVM2_READ_ONLY_ERROR) : result;

@@ -40,7 +40,7 @@ bool pixel(FVM_Context *context, unsigned char red, unsigned char green, unsigne
  * RU: D24S8 — локальная back-поверхность, не часть RGBA readback. */
 bool depth(FVM_Context *context)
 {
-    const unsigned char expected[] = {0,0,0x40,91, 255,255,255,91, 255,255,255,91, 255,255,255,91};
+    const unsigned char expected[] = {0,0,0x40,164, 255,255,255,91, 255,255,255,91, 255,255,255,91};
     unsigned char actual[sizeof(expected)];
     return fvm_graphics_device_read_reference_depth(fvm_avm2::stage3d_device(context, 0),
         actual, sizeof(actual)) == FVM_OK && !std::memcmp(expected, actual, sizeof(expected));

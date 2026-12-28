@@ -28,6 +28,7 @@ typedef struct FvmDrawTarget
     FVM_GraphicsDevice *device;      /* Borrowed owner device / Заимствованное устройство. */
     unsigned char *depth; /* Optional private D24S8 copy / Закрытая копия D24S8. */
     unsigned char *pixels;           /* Private RGBA8 copy / Закрытая копия RGBA8. */
+    FVM_GraphicsStencilState stencil; /* Fixed S8 state / Состояние S8. */
     FVM_GraphicsPipelineState state; /* Fixed draw state / Состояние вызова. */
     unsigned int width;              /* Full backbuffer width / Ширина back. */
     FVM_GraphicsDrawWork work; /* Optional accounting / Учёт работы. */
