@@ -6,6 +6,8 @@ LibraryDraft: adt {
     editor, parent: chan of Idedeskpane->Request; # Exact owners / точные владельцы.
     parentslot, revision: int; # Last accepted parent revision / последняя принятая ревизия владельца.
     mode, target, layer: int; # Timeline, artwork or preview and its slot/frame / режим, слот или кадр.
+    context: chan of Idedeskpane->Request; # Previous editor for canvas navigation / предыдущее окно при входе с холста.
+    contextslot: int;       # Exact previous slot / точный слот предыдущего окна.
 };
 
 # EN: Resolve a draft by its exact window owner, clearing a recycled slot.
@@ -36,22 +38,25 @@ bounddraftmode(desktop: ref DesktopState, slot: int): int
 openlibrary(desktop: ref DesktopState, event: ref Uibridge->Message)
 {
     slot := desktop.active;
+    codec := desktop.codec;
+    bytes := array of byte event.text;
+    action := event.second;
+    if (action == 18 && len bytes == 24) {
+        (valid, origin) := codec->parseword(bytes, 0);
+        if (!valid) {
+            return;
+        }
+        slot = origin;
+    }
     if (slot < 1 || slot > len desktop.windows || desktop.windows[slot-1] == nil ||
         desktop.shown[slot-1].kind != Idedeskpane->Vector) {
         return;
     }
     draft := librarydraftstate(desktop, slot);
-    action := event.second;
-    if (action == 18 && event.text == "") {
-        if (draft != nil && desktop.windows[draft.parentslot-1] == draft.parent) {
-            focusobjectdraft(desktop, draft.parentslot);
-        } else {
-            objectnote(desktop, "The original scene or timeline has been closed.", 0);
-        }
+    if (action == 18 && len bytes == 0) {
+        backlibrary(desktop, draft);
         return;
     }
-    codec := desktop.codec;
-    bytes := array of byte event.text;
     if (len bytes < 24) {
         return;
     }
@@ -59,6 +64,10 @@ openlibrary(desktop: ref DesktopState, event: ref Uibridge->Message)
     (ownerok, generation) := codec->parseword(bytes, 8);
     (revisionok, revision) := codec->parseword(bytes, 16);
     if (!slotok || !ownerok || !revisionok || origin != slot || desktop.textids[slot-1] != generation) {
+        return;
+    }
+    if (action == 18 && len bytes == 24) {
+        backlibrary(desktop, draft);
         return;
     }
     panes := desktop.panes;
@@ -130,8 +139,22 @@ openlibrary(desktop: ref DesktopState, event: ref Uibridge->Message)
     } else {
         title += " Preview";
     }
-    registerlibrary(desktop, LibraryDraft(nil, scene, slot, revision, mode, target, layer),
+    registerlibrary(desktop, LibraryDraft(nil, scene, slot, revision, mode, target, layer, nil, 0),
         title, info.transfer[end+1:]);
+}
+
+
+# EN: Return to the immediate editor if its owner still exists, otherwise to the save owner.
+# RU: Вернуться в предыдущий редактор, пока он открыт, либо к владельцу сохранения.
+backlibrary(desktop: ref DesktopState, draft: ref LibraryDraft)
+{
+    if (draft != nil && draft.contextslot > 0 && desktop.windows[draft.contextslot-1] == draft.context) {
+        focusobjectdraft(desktop, draft.contextslot);
+    } else if (draft != nil && desktop.windows[draft.parentslot-1] == draft.parent) {
+        focusobjectdraft(desktop, draft.parentslot);
+    } else {
+        objectnote(desktop, "The original scene or timeline has been closed.", 0);
+    }
 }
 
 # EN: Reuse an existing editor for the same key or clip and keep its work.
@@ -154,6 +177,10 @@ registerlibrary(desktop: ref DesktopState, binding: LibraryDraft, title, source:
                 }
                 entry.revision = binding.revision;
             }
+            if (binding.context != nil) {
+                entry.context = binding.context;
+                entry.contextslot = binding.contextslot;
+            }
             focusobjectdraft(desktop, i+1);
             return;
         }
@@ -166,7 +193,11 @@ registerlibrary(desktop: ref DesktopState, binding: LibraryDraft, title, source:
         return;
     }
     panes := desktop.panes;
-    owner := panes->startlibrary(source, binding.mode, desktop.notices, free+1);
+    flags := binding.mode;
+    if (binding.context != nil) {
+        flags |= panes->LibrarySelect;
+    }
+    owner := panes->startlibrary(source, flags, desktop.notices, free+1);
     if (owner == nil) {
         objectnote(desktop, "Cannot start the library editor.", 0);
         return;
@@ -185,6 +216,90 @@ registerlibrary(desktop: ref DesktopState, binding: LibraryDraft, title, source:
     binding.editor = owner;
     desktop.librarydrafts[free] = ref binding;
     focusobjectdraft(desktop, free+1);
+}
+
+
+# EN: Resolve a native double-click against the originating exposure. Nested drafts keep
+# the canonical scene as their save owner and the immediate editor as their Back target.
+# RU: Разрешить двойной щелчок по исходному кадру. Вложенный черновик сохраняется
+# через корневую сцену, а команда возврата ведёт в непосредственно предыдущий редактор.
+openplacedlibrary(desktop: ref DesktopState, data: string): int
+{
+    codec := desktop.codec;
+    bytes := array of byte data;
+    if (len bytes != 48) {
+        return 0;
+    }
+    (ok, origin) := codec->parseword(bytes, 0);
+    (generationok, generation) := codec->parseword(bytes, 8);
+    (revisionok, revision) := codec->parseword(bytes, 16);
+    (xok, x) := codec->parseword(bytes, 24);
+    (yok, y) := codec->parseword(bytes, 32);
+    (frameok, frame) := codec->parseword(bytes, 40);
+    windows := desktop.windows;
+    panes := desktop.panes;
+    if (!ok || !generationok || !revisionok || !xok || !yok || !frameok ||
+        origin < 1 || origin > len windows || windows[origin-1] == nil ||
+        desktop.textids[origin-1] != generation || desktop.shown[origin-1].kind != panes->Vector) {
+        return 0;
+    }
+    editor := windows[origin-1];
+    parent := origin;
+    source := editor;
+    binding := librarydraftstate(desktop, origin);
+    if (binding != nil) {
+        if (binding.mode != 1 || windows[binding.parentslot-1] != binding.parent ||
+            desktop.shown[binding.parentslot-1].revision != binding.revision) {
+            return 0;
+        }
+        parent = binding.parentslot;
+        source = binding.parent;
+    }
+    point := panecall(editor, panes->VectorControl, "",
+        ref Uibridge->Message(codec->Request, frame, panes->ReadPlacedClip, revision, x, y, ""));
+    if (point.status != Idecore->Ok || point.rangefirst < 1 || point.rangefirst > Idevector->SceneSlots) {
+        return 0;
+    }
+    target := point.rangefirst;
+    for (slot := 1; slot <= len windows; slot++) {
+        entry := librarydraftstate(desktop, slot);
+        if (entry != nil && entry.parent == source && entry.target == target && (entry.mode == 1 || entry.mode == 4)) {
+            entry.context = editor;
+            entry.contextslot = origin;
+            focusobjectdraft(desktop, slot);
+            return 1;
+        }
+    }
+    parentrevision := desktop.shown[parent-1].revision;
+    result := panecall(source, panes->VectorControl, "",
+        ref Uibridge->Message(codec->Request, 0, panes->ReadStaticArtwork, parentrevision, target, 0, ""));
+    if (result.status != Idecore->Ok) {
+        result = panecall(source, panes->VectorControl, "",
+            ref Uibridge->Message(codec->Request, 0, panes->ReadLibraryClip, parentrevision, target, 0, ""));
+    }
+    if (result.status != Idecore->Ok) {
+        return 0;
+    }
+    end := 0;
+    while (end < len result.transfer && result.transfer[end] != '\n') {
+        end++;
+    }
+    (count, fields) := desktop.sys->tokenize(result.transfer[:end], "|");
+    if (count != 2 || end == len result.transfer) {
+        return 0;
+    }
+    mode := int hd fields;
+    title := hd tl fields;
+    if (mode == 1) {
+        title += " Timeline";
+    } else if (mode == 4) {
+        title += " Artwork";
+    } else {
+        return 0;
+    }
+    registerlibrary(desktop, LibraryDraft(nil, source, parent, parentrevision, mode, target, 0, editor, origin),
+        title, result.transfer[end+1:]);
+    return 1;
 }
 
 # EN: Acknowledge the draft only after the parent commits the checked replacement.

@@ -2,6 +2,8 @@
 # EN: Hit-test registered root placements and edit independent MovieClip sources.
 # RU: Выбирать размещения корневой сцены и редактировать независимые исходники MovieClip.
 
+# EN: Keep the topmost sampled outline or placement at one scene coordinate.
+# RU: Хранить верхний контур или экземпляр в одной точке сцены.
 ClipHit: adt {
     x, y: int; # Pointer in the logical viewport / указатель в логической области.
     slot: int; # Topmost asset, or zero for path / верхний ресурс или ноль для контура.
@@ -12,6 +14,28 @@ ClipHit: adt {
     art: ref Shape; # Sampled contour, retained for promotion / контур для преобразования в клип.
     quad: array of Node; # Sampled registration / рамка на текущем кадре.
 };
+
+
+# EN: Read only the immediate MovieClip under the pointer. Never promote ordinary paths.
+# RU: Найти непосредственно указанный MovieClip. Обычный контур остаётся контуром.
+pickmovieclip(doc: ref Document, frame, x, y: int): int
+{
+    sys := load Sys Sys->PATH;
+    (hit, nil, rows) := scenehitat(sys, doc, frame, x, y);
+    if (hit == nil || !hit.slot) {
+        return 0;
+    }
+    for (; rows != nil; rows = tl rows) {
+        row := hd rows;
+        if (row[0] == 'C' || row[0] == 'T') {
+            (nil, fields) := sys->tokenize(row[2:], "|");
+            if (int hd fields == hit.slot) {
+                return hit.slot;
+            }
+        }
+    }
+    return 0;
+}
 
 # EN: Use the same sampled placement as preview, including its motion tween.
 # RU: Использовать то же положение, что и при просмотре, включая интерполяцию.

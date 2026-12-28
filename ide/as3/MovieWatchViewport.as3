@@ -15,6 +15,7 @@ package desktop {
         public static const WIDTH:Number = 397; // EN/RU: Viewport width / ширина области.
         public static const HEIGHT:Number = 235; // EN/RU: Viewport height / высота области.
         public var world:*; // EN/RU: Transformed card and link layer / слой карточек и связей.
+        public var hasLinks:Boolean = false; // EN/RU: The current world includes link ink / на холсте есть линии связей.
         private var frames:* = {}; // EN/RU: Camera states by frame / положение камеры по кадрам.
         private var camera:* = [0, 0, 1]; // EN/RU: Current screen offsets and scale / смещения и масштаб.
         private var cards:* = []; // EN/RU: Current card instances / карточки текущего кадра.
@@ -67,6 +68,7 @@ package desktop {
             this.finish(null);
             this.frames = {};
             this.cards = [];
+            this.hasLinks = false;
         }
 
 
@@ -257,13 +259,14 @@ package desktop {
             var card:* = drag[1];
             var state:* = null;
             var layers:* = this.layers;
+            var onlyCard:Boolean = card != null && world.numChildren == 1 && !this.hasLinks;
             if (!drag[7]) {
                 if (point.x == drag[2] && point.y == drag[3]) {
                     return;
                 }
                 drag[7] = true;
                 layers = new WatchDragLayers();
-                if (layers.capture(world, card, MovieWatchViewport.WIDTH, MovieWatchViewport.HEIGHT)) {
+                if (layers.capture(world, card, MovieWatchViewport.WIDTH, MovieWatchViewport.HEIGHT, onlyCard)) {
                     this.layers = layers;
                     this.addChild(layers);
                 } else {

@@ -105,17 +105,21 @@ scenerequest(cursor: ref SceneCursor, vector: Idevector, doc: ref Idevector->Doc
             event.text != "" || cursor.document != doc || event.second < 1 || event.second > cursor.extent) {
             return (Idecore->Conflict, "", 0);
         }
-        if (event.code == SceneSeek && event.first == 0) {
+        if (event.code == SceneSeek) {
+            layers := cursor.layers;
+            if (event.first < 0 || (event.first > 0 && (layers == nil || event.first > len layers.names))) {
+                return (Idecore->Invalid, "", 0);
+            }
             stopscene(cursor);
-            if (showexposure(cursor, vector, doc, event.second)) {
+            if (cursor.frame == event.second || showexposure(cursor, vector, doc, event.second)) {
+                if (event.first > 0) {
+                    layers.selected = event.first - 1;
+                }
                 return (Idecore->Ok, "", 0);
             }
             return (Idecore->Invalid, "", 0);
         }
-        if (event.code != SceneSeek) {
-            return (movescenekey(cursor, vector, doc, event.first, event.second, event.code == SceneKeyCopy), "", 0);
-        }
-        return (Idecore->Conflict, "", 0);
+        return (movescenekey(cursor, vector, doc, event.first, event.second, event.code == SceneKeyCopy), "", 0);
     }
     return (scrubscene(cursor, vector, doc, event, sys), "", 0);
 }

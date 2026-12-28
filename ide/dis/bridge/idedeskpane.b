@@ -118,7 +118,7 @@ startnotified(kind: int, path, text: string, notices: chan of int, identity: int
         return nil;
     }
     if (kind == Vector) {
-        return startvector(path, text, 0, notices, identity);
+        return startvector(path, text, 0, notices, identity, 0);
     }
     sys := load Sys Sys->PATH;
     core := load Idecore Idecore->PATH;
@@ -151,15 +151,17 @@ startnotified(kind: int, path, text: string, notices: chan of int, identity: int
 # RU: Выделить каждому черновику отдельного владельца и ограничить перепривязку.
 startlibrary(text: string, mode: int, notices: chan of int, identity: int): chan of Request
 {
+    selecting := (mode & LibrarySelect) != 0;
+    mode &= ~LibrarySelect;
     if (mode < 1 || mode > 4 || text == "" || len text > Idevector->MaxSVG) {
         return nil;
     }
-    return startvector("", text, mode, notices, identity);
+    return startvector("", text, mode, notices, identity, selecting);
 }
 
 # EN: Parse the initial SVG before admitting a vector owner.
 # RU: Проверить начальный SVG перед запуском владельца векторного окна.
-startvector(path, text: string, mode: int, notices: chan of int, identity: int): chan of Request
+startvector(path, text: string, mode: int, notices: chan of int, identity, selecting: int): chan of Request
 {
     vector := load Idevector Idevector->PATH;
     sys := load Sys Sys->PATH;
@@ -177,6 +179,9 @@ startvector(path, text: string, mode: int, notices: chan of int, identity: int):
     }
     if ((mode == 1 || mode == 3) && doc.scene == "" || (mode == 2 || mode == 4) && doc.scene != "") {
         return nil;
+    }
+    if (selecting) {
+        doc.tool = Idevector->Select;
     }
     endpoint := chan of Request;
     spawn servevector(endpoint, vector, doc, sys, files, path, mode, notices, identity);

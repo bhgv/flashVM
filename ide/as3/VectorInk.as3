@@ -242,7 +242,7 @@ package desktop {
             var dx:Number = 0;
             var dy:Number = 0;
             if (this.placing) {
-                guides.resolve(px, py);
+                guides.resolve(Math.round(cursor.x), Math.round(cursor.y));
                 return;
             }
             if ((this.tool >= 2 && this.tool <= 4) ||

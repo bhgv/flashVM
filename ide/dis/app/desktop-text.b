@@ -426,9 +426,9 @@ textmetadata(codec: Uibridge, output: chan of array of byte, ticket, slot: int,
         if (reused) {
             flags |= Idedesktop->VectorRetainGeometry;
         }
-        send(codec, output, Idedesktop->VectorView, ticket, slot, snapshot.revision,
-            codec->hexword(identity[index]) + codec->hexword(snapshot.saved) + codec->hexword(flags) +
-            mode + snapshot.colors);
+        vectorviewmetadata(codec, output, ticket, slot, snapshot.revision,
+            codec->hexword(identity[index]) + codec->hexword(snapshot.saved) + codec->hexword(flags) + mode,
+            snapshot.colors);
         return;
     }
     language := "";
@@ -456,6 +456,34 @@ textmetadata(codec: Uibridge, output: chan of array of byte, ticket, slot: int,
         codec->hexword(identity[index]) + codec->hexword(snapshot.saved) +
         codec->hexword(active == slot) + codec->hexword(snapshot.rangefirst) +
         codec->hexword(snapshot.rangelast) + language + "\n" + snapshot.path);
+}
+
+
+# EN: Keep the vector header within the common message size. The AS3 layer
+# and library catalog follows as counted ASCII fragments for the same owner/ticket.
+# RU: Уложить заголовок в общий предел сообщения. Каталог слоёв и ресурсов AS3
+# идёт нумерованными фрагментами ASCII для того же владельца и билета.
+vectorviewmetadata(codec: Uibridge, output: chan of array of byte, ticket, slot, revision: int, header, colors: string)
+{
+    catalog := "";
+    if (len colors >= 9 && colors[0] == 'q') {
+        (valid, size) := codec->parseword(array of byte colors[:9], 1);
+        if (!valid || size < 0 || size > len colors-9) {
+            raise "fail: desktop vector catalog";
+        }
+        catalog = colors[9:9+size];
+        colors = colors[9+size:];
+    }
+    send(codec, output, Idedesktop->VectorView, ticket, slot, revision, header + colors);
+    for (offset := 0; offset < len catalog;) {
+        end := offset + Uibridge->MaxText - 17;
+        if (end > len catalog) {
+            end = len catalog;
+        }
+        send(codec, output, Idedesktop->VectorView, ticket, slot, revision,
+            "m" + codec->hexword(offset) + codec->hexword(len catalog) + catalog[offset:end]);
+        offset = end;
+    }
 }
 
 

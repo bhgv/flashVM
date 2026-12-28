@@ -381,6 +381,7 @@ package desktop {
             var y:Number = 0;
             var end:Number = 0;
             var direction:Number = 0;
+            viewport.hasLinks = edges.length > 0;
             ink.clear();
             for (var i:Number = 0; i < edges.length; i = i + 1) {
                 edge = edges[i];

@@ -9,12 +9,15 @@ package desktop {
         private var deferredTool:* = null; // EN/RU: Latest selection press and its owner / ожидающее нажатие и владелец.
         private var arrowOwner:* = null; // EN/RU: Owner that is switching to the arrow / окно, переключаемое на стрелку.
         private var deferredPick:* = null; // EN/RU: Completed arrow tap and stage position / завершённый щелчок стрелки.
+        private var clipTap:* = null; // EN/RU: First click of a possible native pair / первый щелчок возможной пары.
+        private var clipOpen:String = ""; // EN/RU: Frozen clip hit address / зафиксированный адрес клипа.
         private var localBrushChanged:Boolean = false; // EN/RU: Local brush controls need paint / нужен показ локальных инструментов.
         private var waitingPress:* = null; // EN/RU: Pointer down received during the switch / нажатие при переключении.
         private var inkOwner:* = null; // EN/RU: Owner of a locally captured stroke edit / владелец захваченной правки мазка.
         private var copiedInk:* = null; // EN/RU: Clipboard text and immutable outline / текст буфера и неизменяемый контур.
         private var headers:*; // EN/RU: Staged slot generation and revision / подготовленные поколения и ревизии.
         private var transfers:*; // EN/RU: In-progress vector streams by slot / входящие потоки по слотам.
+        private var catalogs:*; // EN/RU: Partial scene catalogs by slot / частичные каталоги по окнам.
         private var retained:* = []; // EN/RU: Last admitted serial and body for the live owner / номер и тело действующего владельца.
         private var owners:*; // EN/RU: Resident vector windows / постоянные владельцы векторных окон.
         private var russian:Boolean = false; // EN/RU: Confirmed interface language / подтверждённый язык.
@@ -54,6 +57,7 @@ package desktop {
         public function begin():void {
             this.headers = [];
             this.transfers = [];
+            this.catalogs = [];
         }
 
 
@@ -83,6 +87,10 @@ package desktop {
                 return;
             }
             if (code == "00010035") {
+                if (part.charAt(0) == "m") {
+                    this.catalogPart(headers[slot], slot, size, part);
+                    return;
+                }
                 paint = wire.substr(77);
                 if (paint.charAt(0) == "d") {
                     mode = Number(paint.charAt(1));
@@ -149,6 +157,32 @@ package desktop {
         }
 
 
+        // EN: Admit successive catalog fragments only for the staged document revision.
+        // RU: Принять последовательные фрагменты каталога только для подготовленной ревизии.
+        private function catalogPart(header:*, slot:Number, revision:Number, part:String):void {
+            var catalogs:* = this.catalogs;
+            var start:Number = VectorDrawing.word(part, 1);
+            var total:Number = VectorDrawing.word(part, 9);
+            var text:String = part.substr(17);
+            var saved:* = catalogs[slot];
+            if (header == null || header[1] != revision || text == "" ||
+                !(start >= 0 && start + text.length <= total && total <= 3200)) {
+                return;
+            }
+            if (start == 0) {
+                saved = [total, ""];
+                catalogs[slot] = saved;
+            }
+            if (saved != null && saved[0] == total && saved[1].length == start) {
+                saved[1] = saved[1] + text;
+                if (start + text.length == total) {
+                    header[6] = saved[1];
+                    catalogs[slot] = null;
+                }
+            }
+        }
+
+
         // EN: Bind vector owners to a complete scene. Reusing the slot alone cannot reuse its worker.
         // RU: Привязать владельцев к полному снимку. Повторный слот сам по себе не сохраняет поток.
         public function commit(panes:*, layout:*):void {
@@ -203,9 +237,37 @@ package desktop {
         }
 
 
+        // EN: Accept native doubleClick only near the first click in the same vector owner.
+        // RU: Принять нативный doubleClick рядом с первым щелчком в том же векторном окне.
+        public function pointer(event:*, waiting:Boolean):Boolean {
+            var target:* = event.target;
+            var owners:* = this.owners;
+            var owner:* = target is DesktopPane ? owners[target.slot] : null;
+            var prior:* = this.clipTap;
+            var x:Number = event.stageX;
+            var y:Number = event.stageY;
+            var address:String = "";
+            if (event.type == "click") {
+                this.clipTap = owner != null && owner.clipPoint(target, x, y) != "" ? [owner, x, y] : null;
+                return this.deferSelection(target, x, y, waiting);
+            }
+            this.clipTap = null;
+            if (event.type == "doubleClick" && owner != null && prior != null && prior[0] == owner &&
+                Math.abs(x - prior[1]) <= 4 && Math.abs(y - prior[2]) <= 4) {
+                address = owner.clipPoint(target, x, y);
+                if (address != "") {
+                    this.clipOpen = address;
+                    this.deferredPick = null;
+                    return true;
+                }
+            }
+            return false;
+        }
+
+
         // EN: Retain a selection click from the ink transaction until its confirmed snapshot arrives.
         // RU: Сохранить выбор инструмента во время мазка до подтверждённого снимка.
-        public function deferSelection(target:*, x:Number, y:Number, waiting:Boolean):Boolean {
+        private function deferSelection(target:*, x:Number, y:Number, waiting:Boolean):Boolean {
             if (!(target is VectorTools)) {
                 return false;
             }
@@ -359,6 +421,11 @@ package desktop {
             var owners:* = this.owners;
             var pick:* = this.deferredPick;
             var owner:* = null;
+            var address:String = this.clipOpen;
+            if (address != "") {
+                this.clipOpen = "";
+                return "fvd1:00000001000000010001002e" + ticket + "0000000f00000014" + address;
+            }
             if (choice == null) {
                 if (pick != null && !pick[0].workingInk()) {
                     this.deferredPick = null;
@@ -397,6 +464,9 @@ package desktop {
         // EN: Find a scene draft in one pane, or the oldest ready fit of any pane when slot is zero.
         // RU: Найти мазок таймлайна в одном окне, либо готовый мазок любого окна при нулевом slot.
         public function timelineInkOwner(slot:Number):* {
+            if (slot == 0 && this.clipOpen != "") {
+                return null;
+            }
             var owners:* = this.owners;
             var owner:* = null;
             var first:Number = slot == 0 ? 1 : slot;

@@ -302,6 +302,11 @@ handledesktoprequest(desktop: ref DesktopState, event: ref Uibridge->Message, co
             return 1;
         }
         if (event.first == desk->ChromeLibrary) {
+            if (event.second == 20) {
+                desktop.refresh = openplacedlibrary(desktop, event.text);
+                desktop.pointercredit = !desktop.refresh;
+                return 1;
+            }
             openlibrary(desktop, event);
             desktop.refresh = 1;
             return 1;

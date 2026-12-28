@@ -18,6 +18,7 @@ from check_as3_brush_undo import brush_history_movie, check_brush_history_save
 from check_as3_scene_export import read_movie, records
 from check_installed_svg_startup import SCENE, percentile
 from check_scene_onion import stage as onion_stage
+from paired_as3_svg_scenes import NESTED
 
 MOVIE_SOURCE = """package {
     import flash.display.Sprite;
@@ -93,6 +94,14 @@ UPDATE_SCENE = REMOVAL_SCENE.replace(
 UPDATE_RESULT = UPDATE_SCENE.replace(
     REMOVAL_DEFINITION,
     "T|3|TargetShape|3|Target|64|64\nL|Layer_1|1\nK|1\n" + UPDATE_ART + "E|3\nU|3|3|73746f7028293b\n",
+)
+
+# EN/RU: A catalog larger than one bridge payload / каталог размером больше одного сообщения моста.
+NAVIGATION_SCENE = NESTED.replace("M|4|4\n", "M|4|120\n").replace(
+    "L|Back|1\n", "".join(
+        f"T|{slot}|Unused_{slot}|{slot}|Clip_{slot}_{'a' * 52}|100|60\nL|Artwork|1\nK|1\nE|{slot}\n"
+        for slot in range(4, 17)
+    ) + "L|Back|1\n"
 )
 
 # EN/RU: Second selectable fill for alignment / вторая заливка для выравнивания.
@@ -234,7 +243,7 @@ def replay(out, work, mode, scenario, filename="Scene.svg", timeout=35, view="AS
         if history is not None:
             shifted = paused_input(process, work, timeout=timeout)
         else:
-            shifted = scenario in ("windows", "auxiliary", "chrome", "wide", "selection", "drawing", "source-gutter", "movie-source", "terminal-scroll", "source-flow", "completion-resize", "help-examples", "api-context", "course-links", "movieclip-lesson", "debug-session", "object-editor", "onion", "mixed-keys", "timing", "frame-source", "library-place", "image-import", "library-removal", "library-update") or paused_input(
+            shifted = scenario in ("windows", "auxiliary", "chrome", "wide", "selection", "drawing", "source-gutter", "movie-source", "terminal-scroll", "source-flow", "completion-resize", "help-examples", "api-context", "course-links", "movieclip-lesson", "debug-session", "object-editor", "onion", "mixed-keys", "timing", "frame-source", "library-place", "image-import", "library-removal", "library-update", "scene-navigation") or paused_input(
                 process, work, settle=scenario in ("ink", "brush-modes", "brush-selection", "draft-nodes", "pen", "outline", "text-scroll", "text-scroll-mdi"),
                 timeout=timeout if scenario in ("ink", "brush-modes", "brush-selection", "draft-nodes", "pen", "source-catalog") else 15)
         try:
@@ -278,6 +287,10 @@ def replay(out, work, mode, scenario, filename="Scene.svg", timeout=35, view="AS
         expected = ["PASS AS3 rejected a truncated image and imported the intact bitmap", expected[-1]]
     if scenario == "library-update":
         expected = ["PASS AS3 updated a shared MovieClip, undid and redid the replacement", expected[-1]]
+    if scenario == "scene-navigation":
+        expected = ["PASS entered numeric guides and snapped the ruler zero on release",
+                    "PASS selected a layer and frame from the scene matrix",
+                    "PASS native double-click entered Holder then Pulse", expected[-1]]
     if scenario == "library-removal":
         expected = ["PASS AS3 reviewed two pages, cancelled and deleted the MovieClip with Undo and Redo", expected[-1]]
     if scenario == "library-place":
@@ -573,6 +586,11 @@ def replay(out, work, mode, scenario, filename="Scene.svg", timeout=35, view="AS
             raise RuntimeError("Scene controls changed the original file")
         print(f"PASS {mode} AS3 local tabs, scroll and drag, pen, layer visibility, alignment and Undo", flush=True)
         return
+    if scenario == "scene-navigation":
+        if (work / filename).read_bytes() != NAVIGATION_SCENE.encode():
+            raise RuntimeError(f"{mode} navigation altered the saved scene")
+        print(f"PASS {mode} AS3 layer matrix, nested native double-click, exact guides and snapped ruler zero", flush=True)
+        return
     if scenario == "onion":
         if (work / filename).read_bytes() != ONION_SCENE.encode():
             raise RuntimeError(f"{mode} onion replay changed the source file")
@@ -738,7 +756,7 @@ def main():
     parser.add_argument("out", type=Path)
     parser.add_argument("--timeout", type=int, default=35, help="Seconds to finish after the replay begins")
     parser.add_argument("--scenario", choices=("camera", "windows", "auxiliary", "chrome", "wide", "scene", "ink", "brush-modes", "brush-selection", "draft-nodes", "pen", "selection", "drawing", "outline", "source-gutter", "movie-source",
-                                              "text-scroll", "text-scroll-mdi", "terminal-scroll", "source-flow", "completion-resize", "source-catalog", "help-examples", "api-context", "course-links", "movieclip-lesson", "debug-session", "object-editor", "onion", "mixed-keys", "timing", "frame-source", "library-place", "image-import", "library-removal", "library-update"),
+                                              "text-scroll", "text-scroll-mdi", "terminal-scroll", "source-flow", "completion-resize", "source-catalog", "help-examples", "api-context", "course-links", "movieclip-lesson", "debug-session", "object-editor", "onion", "mixed-keys", "timing", "frame-source", "library-place", "image-import", "library-removal", "library-update", "scene-navigation"),
                         default="camera")
     parser.add_argument("--object-console", action="store_true", help="run the bound AS2 console regression")
     parser.add_argument("--object-canvas", action="store_true", help="check the bound editor title and fresh artwork")
@@ -815,6 +833,9 @@ def main():
             elif args.scenario == "completion-resize":
                 (work / "Draft.as3").write_text(COMPLETION_DRAFT, encoding="utf-8")
                 replay(args.out.resolve(), work, mode, args.scenario, "Draft.as3", args.timeout)
+            elif args.scenario == "scene-navigation":
+                (work / "Scene.svg").write_bytes(NAVIGATION_SCENE.encode())
+                replay(args.out.resolve(), work, mode, args.scenario, timeout=args.timeout)
             elif args.scenario in ("mixed-keys", "timing", "frame-source", "library-place", "image-import", "library-removal", "library-update"):
                 if args.scenario == "image-import":
                     bitmap = next(row for row in MIXED_KEYS.splitlines() if row.startswith("B|1|"))

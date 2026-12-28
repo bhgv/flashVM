@@ -1,0 +1,292 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Paint one Scene palette and reuse the owner's caption fields across exposure changes.
+ * RU: Рисовать палитру «Сцена», переиспользуя поля подписей при смене кадра.
+ */
+package desktop {
+    import flash.text.TextField;
+    import flash.text.TextFormat;
+
+
+    // EN: Keep display work on the palette owner. Hit regions use palette-local pixels.
+    // RU: Рисовать в потоке владельца палитры. Области нажатий заданы в её пикселях.
+    public final class ScenePaletteDrawing {
+        private var panel:*; // EN/RU: Palette display owner / владелец отображения палитры.
+        private var labels:* = []; // EN/RU: Retained text fields / сохранённые поля подписей.
+        private var used:Number = 0; // EN/RU: Label count in this view / число подписей текущего вида.
+        private var hits:*; // EN/RU: Current controls / текущие кнопки.
+        private var gridY:Number = 0; // EN/RU: Matrix header position / положение заголовка сетки.
+        private var russian:Boolean = false; // EN/RU: Interface language / язык интерфейса.
+
+
+        // EN: Borrow the owning palette without creating another event target.
+        // RU: Заимствовать палитру без создания отдельной цели событий.
+        public function ScenePaletteDrawing(panel:*) {
+            this.panel = panel;
+        }
+
+
+        // EN: Labels pass pointer hits to the panel.
+        // RU: Подписи передают нажатия панели.
+        private function label(text:String, x:Number, y:Number, w:Number, rgb:Number):void {
+            var panel:* = this.panel;
+            var labels:* = this.labels;
+            var field:* = labels[this.used];
+            var format:* = null;
+            if (field == null) {
+                format = new TextFormat();
+                format.size = 10;
+                field = new TextField();
+                field.defaultTextFormat = format;
+                field.mouseEnabled = false;
+                field.selectable = false;
+                field.height = 17;
+                labels.push(field);
+                panel.addChild(field);
+            }
+            this.used = this.used + 1;
+            field.visible = true;
+            field.x = x;
+            field.y = y;
+            field.width = w;
+            field.textColor = rgb;
+            if (field.text != text) {
+                field.text = text;
+            }
+        }
+
+
+        // EN: Register only visible controls.
+        // RU: Регистрировать только видимые кнопки.
+        private function button(name:String, x:Number, y:Number, w:Number, code:Number, active:Boolean):void {
+            var hits:* = this.hits;
+            var panel:* = this.panel;
+            var g:* = panel.graphics;
+            DesktopSkin.box(g, x, y, w, 19, active ? 0xb97e30 : 0x596669, 1);
+            DesktopSkin.box(g, x + 1, y + 1, w - 2, 17, active ? 0xffcb71 : 0x242b2f, 1);
+            g.beginFill(0xffffff, 0.16);
+            g.moveTo(x + 1, y + 1);
+            g.lineTo(x + w - 1, y + 1);
+            g.lineTo(x + w - 1, y + 5);
+            g.lineTo(x + 1, y + 15);
+            g.lineTo(x + 1, y + 1);
+            g.endFill();
+            this.label(DesktopSkin.vectorText(name, this.russian), x + 3, y + 2, w - 4, active ? 0x28252a : 0xffffff);
+            if (code != 0) {
+                hits.push([x, y, w, code]);
+            }
+        }
+
+
+        // EN: Lay out the active tab independently of the size and zoom of the art.
+        // RU: Разместить активную вкладку независимо от размера и масштаба холста.
+        public function show(rows:*, tab:Number, mode:Number, wire:String, slot:Number, revision:Number,
+                             russian:Boolean, timeline:*):* {
+            var panel:* = this.panel;
+            var g:* = panel.graphics;
+            this.russian = russian;
+            var layers:* = rows[0].split("\n");
+            var clips:* = rows[1].split("\n");
+            var names:* = ["Layers", "Timeline", "Library", "Movie"];
+            var high:Number = tab == 4 ? 170 : tab == 1 ? 145 : tab == 2 ? Math.max(130, (mode == 0 ? 84 : 60) + (clips.length - 1) * 22) :
+                tab == 0 ? (wire == "" ? 110 : 130) + (layers.length - 1) * 20 : 130;
+            var i:Number = 0;
+            var fields:* = null;
+            var labels:* = this.labels;
+            var label:* = null;
+            this.hits = [];
+            this.used = 0;
+            this.gridY = 0;
+            if (wire != "" && (tab == 0 || tab == 1) && layers.length > 1) {
+                this.gridY = high;
+                high = high + layers.length * 17;
+            }
+            if ((tab != 1 || wire == "") && timeline.parent != null) {
+                panel.removeChild(timeline);
+            }
+            g.clear();
+            high = high + 4;
+            DesktopSkin.pane(g, 408, high, true);
+            WorkspaceLayout.mark(panel, panel.windowKey(), 408, high);
+            this.label(panel.caption(), 11, 5, mode == 0 ? 365 : 300, 0xffffff);
+            if (mode != 0) {
+                this.button(this.russian ? "Назад" : "Back", 315, 3, 65, 402, false);
+            }
+            this.button("–", 383, 3, 19, 0, false);
+            for (i = 0; i < 4; i = i + 1) {
+                this.button(names[i], 5 + i * 99, 27, 96, -1 - i, i == tab);
+            }
+            if (tab == 4) {
+                this.paintObjects(panel);
+            } else if (tab == 0) {
+                this.layers(layers, wire != "", mode);
+            } else if (tab == 1 && wire != "") {
+                timeline.show(slot, revision, wire, mode == 0);
+                if (timeline.parent == null) {
+                    panel.addChild(timeline);
+                }
+            } else if (tab == 2) {
+                if (clips.length == 1) {
+                    this.label(DesktopSkin.vectorText("No clips", this.russian), 10, 55, 390, 0x213948);
+                }
+                for (i = 0; i < clips.length - 1; i = i + 1) {
+                    fields = clips[i].split("|");
+                    this.label(fields[2], 10, 53 + i * 22, 80, 0x213948);
+                    this.button("Place", 91, 51 + i * 22, 70, 264 + Number(fields[1]), false);
+                    if (mode == 0 && fields[0] != "B") {
+                        this.button("Preview", 164, 51 + i * 22, 58, 200 + Number(fields[1]), false);
+                        this.button("Update", 276, 51 + i * 22, 51, 328 + Number(fields[1]), false);
+                        this.button("Delete", 330, 51 + i * 22, 69, 296 + Number(fields[1]), false);
+                    }
+                    if (mode == 0 && fields[0] == "C") {
+                        this.button("Artwork", 225, 51 + i * 22, 48, 232 + Number(fields[1]), false);
+                    }
+                }
+                if (mode == 0 && wire != "") {
+                    this.button("Import Image", 6, 55 + (clips.length - 1) * 22, 160, 172, false);
+                }
+            } else if (wire == "") {
+                this.button("Create timeline", 6, 54, 140, 105, false);
+            } else if (mode == 0) {
+                this.button("Test SWF 8", 6, 54, 192, 84, false);
+                this.button("Export SWF 8", 201, 54, 196, 82, false);
+                this.button("Test SWF 9 / AS3", 6, 76, 192, 85, false);
+                this.button("Export SWF 9 / AS3", 201, 76, 196, 86, false);
+            } else {
+                this.label(DesktopSkin.vectorText("Export from the root scene", this.russian), 10, 55, 390, 0x213948);
+            }
+            if (this.gridY > 0) {
+                this.tracks(layers, wire);
+            }
+            for (i = this.used; i < labels.length; i = i + 1) {
+                label = labels[i];
+                label.visible = false;
+            }
+            return [high, this.gridY, this.hits];
+        }
+
+
+        // EN: Show layer selection, per-row visibility and locking, and structural edits.
+        // RU: Показать выбор, видимость и блокировку слоёв и операции со структурой.
+        private function layers(rows:*, timeline:Boolean, mode:Number):void {
+            var panel:* = this.panel;
+            var g:* = panel.graphics;
+            var names:* = ["Add", "Rename", "Front", "Back", "Delete", "Objects"];
+            var codes:* = [69, 76, 70, 71, 78, -5];
+            var hits:* = this.hits;
+            var row:String = "";
+            var y:Number = 68;
+            var i:Number = 0;
+            if (rows.length == 1) {
+                this.label(DesktopSkin.vectorText("Scene preview", this.russian), 10, 54, 390, 0x213948);
+                return;
+            }
+            this.label(DesktopSkin.vectorText("Layer", this.russian), 11, 51, 238, 0x213948);
+            this.label(DesktopSkin.vectorText("Visible", this.russian), 255, 51, 70, 0x213948);
+            this.label(DesktopSkin.vectorText("Lock", this.russian), 330, 51, 70, 0x213948);
+            for (i = 0; i < rows.length - 1; i = i + 1) {
+                row = rows[i];
+                if (row.charAt(0) == "*") {
+                    DesktopSkin.box(g, 5, y, 393, 21, 0xbfd9e8, 1);
+                    DesktopSkin.box(g, 5, y, 3, 21, 0x2557bd, 1);
+                }
+                this.label(row.substring(3, row.indexOf("|")), 11, y + 3, 237, 0x213948);
+                hits.push([5, y, 244, 110 + i]);
+                this.button(row.charAt(1) == "v" ? "Shown" : "Hidden", 250, y + 1, 73, 120 + i, row.charAt(1) == "v");
+                this.button(row.charAt(2) == "l" ? "Locked" : "Unlocked", 325, y + 1, 73, 130 + i, row.charAt(2) == "l");
+                y = y + 20;
+            }
+            for (i = 0; i < names.length; i = i + 1) {
+                this.button(names[i], 5 + i * 66, y + 2, 64, codes[i], false);
+            }
+            if (timeline && mode <= 1) {
+                this.button("Edit key artwork", 5, y + 23, 144, 217, false);
+            }
+        }
+
+
+        // EN: Align every layer with the same twelve exposures and the confirmed playhead.
+        // RU: Показать все слои в общей сетке из двенадцати кадров с подтверждённым указателем.
+        private function tracks(layers:*, wire:String):void {
+            var y:Number = this.gridY;
+            var current:Number = VectorDrawing.word(wire, 1);
+            var extent:Number = VectorDrawing.word(wire, 9);
+            var first:Number = Math.floor((current - 1) / 12) * 12 + 1;
+            var panel:* = this.panel;
+            var g:* = panel.graphics;
+            var item:* = null;
+            var track:String = "";
+            var name:String = "";
+            var cell:String = "";
+            var row:Number = 0;
+            var frame:Number = 0;
+            var left:Number = 0;
+            var color:Number = 0;
+            DesktopSkin.box(g, 5, y, 398, 17, 0x273b4d, 1);
+            this.label(DesktopSkin.vectorText("Layer", this.russian), 9, y, 110, 0xffffff);
+            if (first > 1) {
+                this.button("‹", 365, y, 17, 400, false);
+            }
+            if (first + 12 <= extent) {
+                this.button("›", 384, y, 17, 401, false);
+            }
+            for (frame = first; frame < first + 12 && frame <= extent; frame = frame + 1) {
+                this.label(String(frame), 122 + (frame - first) * 20, y, 20, 0xffffff);
+            }
+            for (row = 0; row < layers.length - 1; row = row + 1) {
+                y = y + 17;
+                name = layers[row];
+                item = name.split("|");
+                name = item[0];
+                track = item[1];
+                DesktopSkin.box(g, 5, y, 398, 16, name.charAt(0) == "*" ? 0xbfd9e8 : 0xe7eef4, 1);
+                this.label(name.substr(3), 9, y, 111, name.charAt(1) == "h" ? 0x637681 : 0x213948);
+                for (frame = first; frame < first + 12 && frame <= extent; frame = frame + 1) {
+                    left = 121 + (frame - first) * 20;
+                    color = frame == current ? 0x478991 : name.charAt(1) == "h" ? 0x9aabb7 : 0x9cbdce;
+                    DesktopSkin.box(g, left, y, 19, 16, color, 1);
+                    cell = track.charAt(frame - 1);
+                    if (cell == "k" || cell == "s") {
+                        DesktopSkin.box(g, left + 6, y + 5, 6, 6, cell == "s" ? 0xecad55 : 0x233d52, 1);
+                    }
+                }
+            }
+        }
+
+
+        // EN: Mirror the AS2 object rows and keep opacity edits visible beside them.
+        // RU: Повторить ряды объектов AS2 и сохранить доступ к прозрачности.
+        private function paintObjects(panel:*):void {
+            var paint:* = ["Style", "Union", "Subtract", "Intersect"];
+            var alignment:* = ["Left", "Center", "Right", "Top", "Middle", "Bottom"];
+            var names:* = ["X", "Y", "dX", "dY", "W", "H"];
+            var actions:* = ["Snap guides", "Snap nodes", "Set zero", "Clear guides"];
+            var values:String = panel.bounds;
+            var fields:* = values.split(",");
+            var opacity:String = panel.opacity;
+            var codes:* = [150, 151, 154, 155, 152, 153];
+            var guides:* = panel.guides;
+            var i:Number = 0;
+            var amount:Number = 0;
+            var value:String = "";
+            for (i = 0; i < 4; i = i + 1) {
+                this.button(paint[i], 5 + i * 99, 48, 96, i == 0 ? 60 : 97 + i, false);
+                this.button(actions[i], 5 + i * 99, 111, 96, 160 + i, guides.option(i));
+            }
+            for (i = 0; i < 6; i = i + 1) {
+                this.button(alignment[i], 5 + i * 66, 69, 64, 140 + i, false);
+                value = values == "" ? "-" : codes[i] >= 154 ? "0" : fields[codes[i] - 150];
+                this.button(names[i] + " " + value, 5 + i * 66, 90, 64, codes[i], false);
+            }
+            for (i = 0; i < 2; i = i + 1) {
+                amount = Number("0x" + opacity.substr(i * 2, 2));
+                if (opacity.length == 4 && amount <= 100) {
+                    this.label(DesktopSkin.vectorText((i == 0 ? "Fill " : "Stroke ") + amount + "%", this.russian), 8 + 198 * i, 137, 95, 0x213948);
+                    this.button("-", 105 + i * 198, 134, 45, 33 + i * 2, false);
+                    this.button("+", 152 + i * 198, 134, 45, 34 + i * 2, false);
+                }
+            }
+        }
+
+
+    }
+}

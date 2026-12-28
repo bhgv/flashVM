@@ -100,7 +100,7 @@ package desktop {
             this.savedRows = null;
             this.extent = 0;
             this.chunk = "";
-            watch.snapshot(0, "", this.selected);
+            watch.snapshot(0, [], this.selected);
             this.paint();
         }
 

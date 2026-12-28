@@ -209,8 +209,7 @@ package {
                 }
                 return;
             }
-            if (this.fileTicket == "" && this.ticket != "" && event.type == "click" &&
-                vectors.deferSelection(pane, event.stageX, event.stageY, this.waiting)) {
+            if (this.fileTicket == "" && this.ticket != "" && vectors.pointer(event, this.waiting)) {
                 return;
             }
             if (this.fileTicket == "" && event.type == "click" && gesture.draftControl(pane, event)) {

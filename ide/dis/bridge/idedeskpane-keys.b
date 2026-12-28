@@ -144,30 +144,60 @@ editkey(cursor: ref SceneCursor, vector: Idevector, doc: ref Idevector->Document
 # RU: Передать ключи для местного перелистывания и отметить подтверждённые флаги остановки для AS3.
 keypage(cursor: ref SceneCursor): string
 {
+    indextracks(cursor);
+    limit := ((cursor.extent + 11) / 12) * 12;
+    return cursor.layers.tracks[cursor.layers.selected][:limit];
+}
+
+
+# EN: Index all explicit keys once per authored timeline. A playhead move reuses this index.
+# RU: Индексировать ключи всех дорожек при правке таймлайна. При смене кадра брать готовый индекс.
+indextracks(cursor: ref SceneCursor)
+{
+    layers := cursor.layers;
+    source := cursor.document.scene;
+    if (layers.tracksource == source && layers.tracks != nil) {
+        return;
+    }
     page := "............";
-    while (len page < cursor.extent) {
+    while (len page < Idevector->MaxSceneFrames) {
         page += "............";
     }
-    selected := cursor.layers.selected;
-    root := cursor.document.scene[cursor.layers.offset:];
-    starts := layerstarts(root, len cursor.layers.names);
-    rows := root[starts[selected]:starts[selected+1]];
     sys := load Sys Sys->PATH;
-    (unused, lines) := sys->tokenize(rows, "\n");
+    (nil, lines) := sys->tokenize(source[layers.offset:], "\n");
+    tracks := array[len layers.names] of string;
+    declarations := array[len tracks] of string;
+    layer := -1;
     for (; lines != nil; lines = tl lines) {
         row := hd lines;
-        if (row[0] == 'K') {
+        if (row[0] == 'L') {
+            layer++;
+            (count, fields) := sys->tokenize(row, "|");
+            declarations[layer] = row;
+            if (count == 3) {
+                declarations[layer] += "|0";
+            }
+            tracks[layer] = page;
+        } else if (row[0] == 'K' && layer >= 0) {
             end := keynumberend(row, 2);
             cell := int row[2:end] - 1;
             if (cell >= 0 && cell < len page) {
-                page[cell] = 'k';
+                track := tracks[layer];
+                track[cell] = 'k';
                 if (cursor.mixed && end < len row && ((row[end+1] - '0') & 2)) {
-                    page[cell] = 's';
+                    track[cell] = 's';
                 }
+                tracks[layer] = track;
             }
         }
     }
-    return page;
+    catalog := "";
+    for (layer = 0; layer < len tracks; layer++) {
+        catalog += declarations[layer] + "|" + tracks[layer] + "\n";
+    }
+    layers.tracksource = source;
+    layers.tracks = tracks;
+    layers.catalog = catalog;
 }
 
 
