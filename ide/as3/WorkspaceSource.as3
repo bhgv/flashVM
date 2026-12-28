@@ -208,21 +208,17 @@ package desktop {
         }
 
 
-        // EN: Paint one bounded batch on the movie owner. Drop colors and suggestions
-        // as soon as the underlying draft changes, even before a new reply arrives.
-        // RU: Нанести ограниченную порцию подсветки в потоке фильма. Сбрасывать
-        // подсветку и подсказки сразу при изменении черновика, до следующего ответа.
-        public function paintAnalysis():Boolean {
+        // EN: Paint one bounded batch for the draft read by this owner turn. Clear stale colors before the next reply.
+        // RU: Нанести порцию подсветки для черновика этого такта. Сбросить старые цвета до следующего ответа.
+        public function paintAnalysis(live:String):Boolean {
             var input:* = this.field;
             var keys:* = this.keys;
             var pending:* = this.ranges;
             var wire:* = null;
             var style:* = null;
-            var colors:* = [0, 0, 0x165ca4, 0xa94410, 0x753a91, 0x526275];
             var offset:Number = 0;
             var middle:Number = 0;
             keys.finishSelection();
-            var live:* = input.text;
             if (live != this.paintedText) {
                 this.clearColors(input, live);
                 return true;
@@ -230,6 +226,7 @@ package desktop {
             if (pending.length == 0) {
                 return false;
             }
+            var colors:* = [0, 0, 0x165ca4, 0xa94410, 0x753a91, 0x526275];
             // EN: Split at record boundaries only as needed. Each repeated substr reads at most 32 ranges.
             // RU: Делить по границам записей по мере надобности. Повторные substr читают до 32 интервалов.
             wire = pending.pop();
@@ -424,7 +421,7 @@ package desktop {
 
         // EN: Update the gutter from the live draft and the acknowledged save revision.
         // RU: Обновить колонку по живому черновику и подтверждённой сохранённой ревизии.
-        public function paintGutter(pane:*, points:*, width:Number):Boolean {
+        public function paintGutter(pane:*, points:*, width:Number, text:String):Boolean {
             var gutter:* = this.gutter;
             var marks:* = this.lineMarks;
             var field:* = this.field;
@@ -433,7 +430,7 @@ package desktop {
                 return false;
             }
             this.confirmSaved();
-            marks.update(field.text);
+            marks.update(text);
             gutter.visible = true;
             pane.sourceGutter = gutter;
             gutter.slot = pane.slot;

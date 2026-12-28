@@ -106,6 +106,7 @@ package desktop {
             var middle:Number = 0;
             var digit:Number = 0;
             var caption:String = "";
+            var color:Number = 0;
             var breakpoint:Boolean = false;
             var bookmark:Boolean = false;
             while (row < count && top < height - 2) {
@@ -120,8 +121,12 @@ package desktop {
                 if (number.text != caption) {
                     number.text = caption;
                 }
-                number.y = top - 2;
-                number.width = width - 10;
+                if (number.y != top - 2) {
+                    number.y = top - 2;
+                }
+                if (number.width != width - 10) {
+                    number.width = width - 10;
+                }
                 breakpoint = points != null && points[row + 1];
                 bookmark = state >= 4;
                 if (breakpoint || bookmark) {
@@ -137,7 +142,10 @@ package desktop {
                     graphics.drawCircle(digit, middle, bookmark ? 4 : 6);
                     graphics.endFill();
                 }
-                number.textColor = breakpoint || bookmark ? 0xffffff : 0x544725;
+                color = breakpoint || bookmark ? 0xffffff : 0x544725;
+                if (number.textColor != color) {
+                    number.textColor = color;
+                }
                 if (this.execution == row + 1) {
                     graphics.lineStyle(2, 0x785210, 1);
                     graphics.moveTo(3, middle - 4);

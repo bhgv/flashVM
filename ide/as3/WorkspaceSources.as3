@@ -496,6 +496,7 @@ package desktop {
             var frame:* = null;
             var completion:* = null;
             var suggestion:String = "";
+            var sourceText:String = "";
             var navigation:* = null;
             var field:* = null;
             var parentStage:* = null;
@@ -549,7 +550,8 @@ package desktop {
                             paneChanged = search.selectMatch(buffer) || paneChanged;
                         }
                         frame = messages[slot];
-                        paneChanged = buffer.paintAnalysis() || paneChanged;
+                        sourceText = buffer.field.text;
+                        paneChanged = buffer.paintAnalysis(sourceText) || paneChanged;
                         completion = buffer.completion;
                         completion.reference = this.reference;
                         completion.russian = this.russian;
@@ -563,7 +565,7 @@ package desktop {
                         unit = movie.editorUnit(buffer);
                         gutter.execution = movie.execution(unit);
                         paneChanged = buffer.paintGutter(pane,
-                            unit > 0 ? movie.points(unit) : points.lines(buffer.documentPath), gutterWidth) || paneChanged;
+                            unit > 0 ? movie.points(unit) : points.lines(buffer.documentPath), gutterWidth, sourceText) || paneChanged;
                         marks = buffer.lineMarks;
                         this.comparingLines = this.comparingLines || marks.pending();
                     }

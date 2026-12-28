@@ -51,9 +51,8 @@ package desktop {
             if (paths.scaleY != scale) {
                 paths.scaleY = scale;
             }
-            scale = paths.scaleX;
-            left = 18 + (wide / 2) - centerX * scale;
-            top = 13 + (high / 2) - centerY * scale;
+            left = 18 + (wide / 2) - centerX * paths.scaleX;
+            top = 13 + (high / 2) - centerY * paths.scaleY;
             if (paths.x != left) {
                 paths.x = left;
             }
