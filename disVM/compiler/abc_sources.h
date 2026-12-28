@@ -29,5 +29,5 @@ typedef int (*DvmAbcDiscover)(void *user, const char *name, size_t index, DvmCom
 /* EN: Select dependencies, update the source count and bind the selected hierarchy.
  * RU: Выбрать зависимости, обновить число исходников и связать выбранную иерархию. */
 int dvm_abc_select_sources(DvmAbcSources *project, DvmAbcLibraries *libraries, const DvmAs3Input *sources,
-    size_t *count, DvmAbcDiscover discover, void *user, DvmCompileOutput *output);
+    size_t *count, unsigned profile, DvmAbcDiscover discover, void *user, DvmCompileOutput *output);
 #endif

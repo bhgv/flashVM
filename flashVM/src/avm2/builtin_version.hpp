@@ -35,15 +35,17 @@ inline FVM_AVM2ApiProfile native_api_level(unsigned int version, FVM_AVM2ApiProf
     {
         return FVM_AVM2_API_FP9;
     }
-    const FVM_AVM2ApiProfile ceiling = version >= FVM_SWF_VERSION_13 ?
-        FVM_AVM2_API_FP11_0 : version >= FVM_SWF_VERSION_12 ?
-        FVM_AVM2_API_FP10_3 : version == FVM_SWF_VERSION_11 ?
-        FVM_AVM2_API_FP10_2 : FVM_AVM2_API_FP10_1;
-    if (profile == FVM_AVM2_API_AUTO)
+    switch (version)
     {
-        return version == FVM_SWF_VERSION_10 ? FVM_AVM2_API_FP10_0 : ceiling;
+#define FVM_AS3_SWF_LEVEL(swf, automatic, ceiling) \
+    case swf: return static_cast<FVM_AVM2ApiProfile>(profile == FVM_AVM2_API_AUTO ? automatic : \
+        profile < ceiling ? profile : ceiling);
+#include "../../../common/as3profile/swf_levels.inc"
+#undef FVM_AS3_SWF_LEVEL
+    default:
+        return profile == FVM_AVM2_API_AUTO || profile > FVM_AVM2_API_FP11_0 ?
+                FVM_AVM2_API_FP11_0 : profile;
     }
-    return profile < ceiling ? profile : ceiling;
 }
 
 
@@ -52,31 +54,13 @@ inline FVM_AVM2ApiProfile native_api_level(unsigned int version, FVM_AVM2ApiProf
 inline bool native_version_allowed(GlobalNative id, unsigned int version, FVM_AVM2ApiProfile profile)
 {
     const FVM_AVM2ApiProfile level = native_api_level(version, profile);
-    if (id == NativeOutputProgressEvent || id == NativeStage3D || id == NativeContext3D ||
-        id == NativeVectorStage3D || id == NativeContext3DRenderMode ||
-        id == NativeVertexBuffer3D || id == NativeIndexBuffer3D || id == NativeProgram3D ||
-        id == NativeContext3DProgramType || id == NativeContext3DVertexBufferFormat || id == NativeContext3DTriangleFace || id == NativeContext3DCompareMode || id == NativeContext3DClearMask || id == NativeContext3DBlendFactor || id == NativeContext3DStencilAction ||
-        (id >= NativeTextureBase && id <= NativeContext3DTextureFormat))
+    switch (id)
     {
-        return level >= FVM_AVM2_API_FP11_0;
+#define FVM_AS3_NATIVE_LEVEL(id, name, first) case id: return level >= first;
+#include "../../../common/as3profile/native_names.inc"
+#undef FVM_AS3_NATIVE_LEVEL
+    default: return true;
     }
-    if (id == NativeMicrophoneEnhancedOptions || id == NativeMicrophoneEnhancedMode)
-    {
-        return level >= FVM_AVM2_API_FP10_3;
-    }
-    if (id == NativeMouseCursorData || id == NativeStageVideoAvailabilityEvent ||
-        id == NativeStageVideoEvent || id == NativeStageVideoAvailability ||
-        id == NativeStageVideo || id == NativeVectorStageVideo)
-    {
-        return level >= FVM_AVM2_API_FP10_2;
-    }
-    if (id == NativeTouchEvent || id == NativeMultitouch || id == NativeMultitouchInputMode ||
-        id == NativeGestureEvent || id == NativeGesturePhase ||
-        id == NativeTransformGestureEvent || id == NativePressAndTapGestureEvent)
-    {
-        return level >= FVM_AVM2_API_FP10_1;
-    }
-    return level >= FVM_AVM2_API_FP10_0 || !swf10_native(id);
 }
 }
 #endif

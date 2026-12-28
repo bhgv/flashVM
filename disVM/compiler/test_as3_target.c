@@ -169,6 +169,53 @@ static int verify(const DvmAs3Input *sources, int scene, int optimize, const cha
 }
 
 
+/* EN: Reject a known unavailable class at its parsed import, before resolver.
+ * RU: Отклонить известный недоступный класс в позиции импорта до resolver. */
+static int verify_profile(void)
+{
+    static const struct
+    {
+        const char *name;
+        unsigned version;
+        unsigned minimum;
+    } cases[] = {
+        {"flash.geom.Vector3D", 9, 1000},
+        {"flash.events.TouchEvent", 10, 1001},
+        {"flash.media.StageVideo", 10, 1002},
+        {"flash.media.MicrophoneEnhancedOptions", 11, 1003},
+        {"flash.display.Stage3D", 12, 1100}
+    };
+    for (size_t i = 0; i < sizeof(cases) / sizeof(cases[0]); ++i)
+    {
+        char text[512];
+        const int length = snprintf(text, sizeof(text), "import %s;\ntrace(42);\n", cases[i].name);
+        const DvmAs3Input source = {"Profile.as3", (const unsigned char *)text, (size_t)length};
+        Resolver provider = {{0}, 0};
+        DvmCompileOutput result;
+        dvm_compile_as3_project_sources_ex(&source, 1, 0, 0, cases[i].version, DVM_AS3_CWS,
+            resolve, &provider, &result);
+        const int ok = dvm_as3_native_profile_minimum(cases[i].name) == cases[i].minimum &&
+            failure(&result, DVM_COMPILE_SOURCE) && result.line == 1 && result.offset >= 0 &&
+            strstr(result.message, "AS3 native class requires profile") &&
+            strstr(result.message, cases[i].name) && !provider.requests;
+        if (!ok)
+        {
+            fprintf(stderr, "profile gate %s: stage=%d line=%d resolver=%u %s\n",
+                cases[i].name, result.stage, result.line, provider.requests, result.message);
+        }
+        dvm_compile_dispose(&result);
+        if (!ok)
+        {
+            return 0;
+        }
+    }
+    return dvm_as3_native_profile_minimum("demo.Stage3D") == 0 &&
+        dvm_as3_native_profile_minimum("flash.display.MovieClip") == 0 &&
+        dvm_as3_native_profile_minimum("__AS3__.vec.Vector.<flash.display.Stage3D>") == 1100 &&
+        !dvm_as3_native_profile_minimum(NULL);
+}
+
+
 int main(int argc, char **argv)
 {
     if (argc != 4 && argc != 5)
@@ -204,7 +251,7 @@ int main(int argc, char **argv)
         ok = verify(sources, 0, optimize, argc == 5 ? argv[4] : NULL) &&
             verify(sources, 1, optimize, argc == 5 ? argv[4] : NULL);
     }
-    if (!ok)
+    if (!ok || !verify_profile())
     {
         return 1;
     }

@@ -1,7 +1,7 @@
 # Copyright (c) 2026 bhgv
 # EN: Verify R14/R15 native programs and prior graphics/AVM2 regressions on x86-64 and ARM64.
 # RU: Проверить программы R14/R15 и прежние регрессии графики/AVM2 на x86-64 и ARM64.
-name: R20 native Dis compiler and IDE worker exact targets
+name: R20 shared native name catalogue and source target admission
 on:
     push:
         branches: [source-only-v02572-prep]
@@ -14,7 +14,7 @@ jobs:
             matrix:
                 runner: [ubuntu-24.04, ubuntu-24.04-arm]
         runs-on: ${{ matrix.runner }}
-        timeout-minutes: 100
+        timeout-minutes: 55
         outputs:
             tree: ${{ steps.candidate.outputs.tree }}
         steps:
@@ -29,7 +29,7 @@ jobs:
                   git fetch --no-tags --depth=1 https://github.com/bhgv/flashVM.git "$base"
                   git rm .github/workflows/source-only-ready.yml
                   git diff --cached "$base" --check
-                  test "$(cat flashVM/VERSION.txt)" = 0.2722
+                  test "$(cat flashVM/VERSION.txt)" = 0.2723
                   python3 tools/test_source_only.py
                   python3 tools/check_source_only.py
                   if ! python3 flashVM/scripts/link_documentation_sources.py --check; then
@@ -38,7 +38,7 @@ jobs:
                       git diff -- flashVM/doc flashVM/examples flashVM/README.md flashVM/README.ru.md
                       exit 1
                   fi
-                  test "$(git write-tree)" = 279f58f4af7fb71891a4139b71faa484de91a015
+                  test "$(git write-tree)" = 850096dd9f37d3a49747dbf10d49cdf9ca25217d
                   echo "tree=$(git write-tree)" >> "$GITHUB_OUTPUT"
                   sudo apt-get update
                   sudo apt-get install -y build-essential python3-fonttools python3-pil default-jre-headless ninja-build liblzma-dev libegl1 libgl1 libgles2 libgl1-mesa-dri
@@ -110,23 +110,15 @@ jobs:
                       --compiler "$RUNNER_TEMP/compiler-ON/disvm_as3_target" --runner "$PWD/flashvm_tests_avm2_zws" | tee "$RUNNER_TEMP/coco-play.log"
                   test "$(grep -c 'PASS Coco/R compiled SWF13 scene=' "$RUNNER_TEMP/coco-play.log")" = 4
                   test "$(grep -Ec 'SWF13 format=[FCZ] case=[0-2] engine=2: PASS native=[1-9][0-9]*' "$RUNNER_TEMP/coco-play.log")" = 12
-            - name: Execute the actual Limbo module and revision-bound IDE worker
+            - name: Compare all native class gates and run source ASC profiles
               run: |
                   set -euo pipefail
                   root="$PWD"
-                  mkdir "$RUNNER_TEMP/dis-runtime"
-                  cd "$RUNNER_TEMP/dis-runtime"
-                  for profile in ON OFF; do
-                      "$CMAKE" -G Ninja "$root/disVM/runtime" -DCMAKE_BUILD_TYPE=Release \
-                          -DDVM_RUNTIME_COMPILER=ON -DDVM_RUNTIME_TESTS=OFF \
-                          -DDVM_COMPILER_FIR_INCLUDE="$root/fir/v1/include" \
-                          -DDVM_COMPILER_FIR_LIB="$RUNNER_TEMP/fir" \
-                          -DDVM_COMPILER_SWL_INCLUDE="$root/linker/include" \
-                          -DDVM_COMPILER_SWL_LIB="$RUNNER_TEMP/linker-$profile"
-                      "$CMAKE" --build . --target disvm -- -j4
-                      python3 "$root/disVM/runtime/test_as3_target.py" --runtime "$PWD/disvm" \
-                          --runner "$RUNNER_TEMP/minimal/flashvm_tests_avm2_zws" --zws "$profile" | tee "$RUNNER_TEMP/dis-target-$profile.log"
-                      test "$(grep -c 'PASS native Dis AS3 exact targets and revision-bound worker' "$RUNNER_TEMP/dis-target-$profile.log")" = 2
-                  done
-                  test "$(grep -c 'PASS Dis worker SWF13 mode=' "$RUNNER_TEMP/dis-target-ON.log")" = 8
-                  test "$(grep -Ec 'SWF13 format=[FCZ] case=[0-2] engine=2: PASS native=[1-9][0-9]*' "$RUNNER_TEMP/dis-target-ON.log")" = 24
+                  asc_dir="$root/flashVM/tests/fixtures/avm2/swf10"
+                  ruffle=$(PYTHONPATH="$asc_dir" python3 -c 'from prepare_asc import prepare; print(prepare(None))')
+                  cd "$RUNNER_TEMP/minimal"
+                  "$CMAKE" --build . --target flashvm_tests_avm2_api_profiles -- -j4
+                  ./flashvm_tests_avm2_api_profiles --catalog
+                  python3 "$asc_dir/run_api_profile.py" --runner "$PWD/flashvm_tests_avm2_api_profiles" \
+                      --ruffle "$ruffle" --reflect "$root/flashVM/examples/actionscript/swf10_api_profile/ProfileReflectionMovie.as" | tee "$RUNNER_TEMP/api-profiles.log"
+                  test "$(grep -c 'profile .* mode .* static=.*: PASS' "$RUNNER_TEMP/api-profiles.log")" = 560
