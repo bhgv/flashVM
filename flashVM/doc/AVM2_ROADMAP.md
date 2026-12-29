@@ -611,6 +611,31 @@ x86-64 CPU. Each sample visits the innermost body 1,048,576 times.
 | Legacy JIT | 1069.0215 | 1211.8916 |
 | Register JIT | 4.3554 | 2.8177 |
 
+#### Pause, step and cancellation in native loops
+
+A long register loop with an attached mailbox, debugger or worker returns
+to the VM owner after each bounded slice. It first writes back locals and
+fields and charges the operations already executed. A Pause request stops
+on the next original bytecode instruction. Step resumes at that instruction.
+An armed offset or source breakpoint uses normal bytecode dispatch for its
+affected region. While debugging, calls keep their own activation and
+backtrace. An inlined cycle that would exceed the polling quantum in a
+single iteration runs its actual callee, where the inner loop can yield.
+
+Five warm runs on one Linux x86-64 CPU, 1,048,576 innermost visits per run.
+All runs returned the same count and charged 18,931,910 operations
+including warmup. Times are medians in milliseconds.
+
+| Mode | Mailbox before | Mailbox after | No mailbox before | No mailbox after |
+| --- | ---: | ---: | ---: | ---: |
+| Interpreter | 1026.8742 | 1084.0641 | 1036.5404 | 1110.7054 |
+| Legacy JIT | 1020.8422 | 1066.0716 | 1057.4796 | 1124.8589 |
+| Register JIT | 1030.2216 | 5.7401 | 2.7352 | 2.7127 |
+
+[Runtime checkpoints](../src/avm2/register_jit/register_checkpoint.cpp) ·
+[Pause and cancellation replay](../tests/avm2_register_checkpoints.cpp) ·
+[Benchmark](../tests/avm2_register_callee_bounds.cpp)
+
 #### Branches inside register loops
 
 Numeric `if/else`, `break` and `continue` can run inside the same native loop

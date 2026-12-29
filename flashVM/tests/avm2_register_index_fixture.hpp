@@ -79,9 +79,15 @@ FVM_Result observe(FVM_Context *, FVM_Object *, unsigned int count, const FVM_Va
 }
 
 
+/* EN: Optionally configure the isolated context immediately before first playback.
+ * RU: Необязательно настроить отдельный контекст перед первым запуском. */
+typedef FVM_Result (*PlaybackSetup)(FVM_Context *, void *);
+
+
 /* EN: Run swf under mode with the given work limit and collect guest-visible results.
  * RU: Запустить swf в режиме mode с бюджетом limit и собрать видимые скрипту результаты. */
-Outcome play(const Bytes &swf, FVM_ExecutionMode mode, unsigned long limit)
+Outcome play(const Bytes &swf, FVM_ExecutionMode mode, unsigned long limit,
+    PlaybackSetup setup = 0, void *data = 0)
 {
     FVM_Config config;
     FVM_Runtime *runtime = 0;
@@ -97,7 +103,8 @@ Outcome play(const Bytes &swf, FVM_ExecutionMode mode, unsigned long limit)
     if (fvm_runtime_create(&config, &runtime) == FVM_OK && fvm_context_create(runtime, &context) == FVM_OK &&
         fvm_gc_mode(context, FVM_GC_SUSPENDED) == FVM_OK && fvm_execution_set_mode(context, mode, 0) == FVM_OK &&
         fvm_load_memory(context, &swf[0], swf.size()) == FVM_OK && fvm_standard_install(context) == FVM_OK &&
-        fvm_swf_root(context, &root) == FVM_OK && fvm_avm1_set_trace_rooted(context, observe, &out, 0) == FVM_OK)
+        fvm_swf_root(context, &root) == FVM_OK && fvm_avm1_set_trace_rooted(context, observe, &out, 0) == FVM_OK &&
+        (!setup || setup(context, data) == FVM_OK))
     {
         out.status = fvm_movieclip_advance(context, root, 1);
         out.work = context->avm1_steps;

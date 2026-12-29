@@ -4,9 +4,9 @@
  */
 #include "register_lowering.hpp"
 #include "register_members.hpp"
+#include "register_checkpoint.hpp"
 #ifdef FVM_AVM2_NATIVE_REGISTER_LOOPS
 #include "../core_members.hpp"
-#include "../debug_frame.hpp"
 #include "../loader.hpp"
 #include "../dictionary_index.hpp"
 #include "../numeric_index.hpp"
@@ -14,6 +14,7 @@
 #include "../../avm1/encoding_constants.h"
 #include "../../core/sampler_state.hpp"
 #include "../../core/string_internal.hpp"
+#include <algorithm>
 #include <cstring>
 #include <limits>
 #include <new>
@@ -73,7 +74,7 @@ struct RegisterLoopFrame
      * RU: Выполнить целые итерации и опубликовать результат в локальных слотах. */
     template <class Cell>
     static void run(Invocation &state, const FVM_JitCode &child, const RegisterLoopHeader &header,
-                    unsigned long remaining);
+                    unsigned long remaining, bool observed);
 
     /* [GC:] EN: Execute complete iterations using a prepared cell buffer.
      * RU: Выполнить целые итерации с подготовленным буфером ячеек. */
@@ -315,7 +316,7 @@ void RegisterLoopFrame::execute(Invocation &state, const FVM_JitCode &child, con
 /* EN/RU: See RegisterLoopFrame. / См. RegisterLoopFrame. */
 template <class Cell>
 void RegisterLoopFrame::run(Invocation &state, const FVM_JitCode &child, const RegisterLoopHeader &header,
-                           unsigned long remaining)
+                           unsigned long remaining, bool observed)
 {
     Cell words[RegisterLoopInlineWords];
     RegisterBoundField inline_fields[RegisterLoopInlineFields];
@@ -325,6 +326,13 @@ void RegisterLoopFrame::run(Invocation &state, const FVM_JitCode &child, const R
         (!resolve_register_work(state.activation.locals_.begin(), child.source.begin(), header, required) ||
          required > remaining))
     {
+        return;
+    }
+    const unsigned long quantum = FVM_AVM2_REGISTER_POLL_WORK;
+    if (observed && header.inline_cycles && required > quantum)
+    {
+        /* EN: Use the real callee so its own next loop header can become a checkpoint.
+         * RU: Вызвать настоящий метод, чтобы его заголовок цикла стал контрольной точкой. */
         return;
     }
     try
@@ -342,8 +350,9 @@ void RegisterLoopFrame::run(Invocation &state, const FVM_JitCode &child, const R
         {
             return;
         }
-        const unsigned long budget = header.once ? 1 :
-            header.branching ? remaining : remaining / (header.maximum_work.fixed + text_work);
+        const unsigned long iteration = header.branching ? required : header.maximum_work.fixed + text_work;
+        const unsigned long slice = observed ? std::min(remaining, std::max(quantum, iteration)) : remaining;
+        const unsigned long budget = header.once ? 1 : header.branching ? slice : slice / iteration;
         if (header.words <= sizeof(words) / sizeof(*words))
         {
             execute(state, child, header, words, fields, texts, budget, text_work, required);
@@ -367,31 +376,45 @@ FVM_Result enter_register_loop(FVM_JitInvocation *frame, unsigned int child_inde
     Invocation &state = *static_cast<Invocation *>(frame);
     FVM_Context *context = state.context;
     state.condition = false;
-    if (state.diagnostic || DebugFrame::enabled(context) || context->execution_mode.breakpoint_probe ||
-        context->exception_pending || context->fault_pending ||
-        context->worker || !fvm_gc_background_idle(context))
-    {
-        return FVM_OK;
-    }
-    const FVM_JitCode &child = *state.code->blocks[child_index].code;
+    const FVM_JitBlock &block = state.code->blocks[child_index];
+    const FVM_JitCode &child = *block.code;
     RegisterLoopHeader header;
     std::memcpy(&header, child.source.begin(), sizeof(header));
-    const unsigned long limit = context->runtime->config.instruction_limit;
-    const unsigned long ceiling = limit ? limit : std::numeric_limits<unsigned long>::max();
-    const unsigned long remaining = context->avm1_steps < ceiling ? ceiling - context->avm1_steps : 0;
-    if (!remaining || remaining < header.maximum_work.fixed)
+    const bool observed = state.diagnostic || context->execution_mode.breakpoint_probe || context->worker;
+    FVM_Result status = FVM_OK;
+    if (observed && register_slice_allowed(state, header, block.offset))
     {
-        return FVM_OK;
+        status = register_slice_checkpoint(state, block.offset);
     }
-    if (header.binary64)
+    while (status == FVM_OK && register_slice_allowed(state, header, block.offset))
     {
-        RegisterLoopFrame::run<double>(state, child, header, remaining);
+        const unsigned long limit = context->runtime->config.instruction_limit;
+        const unsigned long ceiling = limit ? limit : std::numeric_limits<unsigned long>::max();
+        const unsigned long previous = context->avm1_steps;
+        const unsigned long remaining = previous < ceiling ? ceiling - previous : 0;
+        if (!remaining || remaining < header.maximum_work.fixed)
+        {
+            break;
+        }
+        if (header.binary64)
+        {
+            RegisterLoopFrame::run<double>(state, child, header, remaining, observed);
+        }
+        else
+        {
+            RegisterLoopFrame::run<int32_t>(state, child, header, remaining, observed);
+        }
+        if (!observed || previous == context->avm1_steps)
+        {
+            break;
+        }
+        status = register_slice_checkpoint(state, state.condition ? header.exit : block.offset);
+        if (state.condition)
+        {
+            break;
+        }
     }
-    else
-    {
-        RegisterLoopFrame::run<int32_t>(state, child, header, remaining);
-    }
-    return FVM_OK;
+    return status;
 }
 }
 #endif

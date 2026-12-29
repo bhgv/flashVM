@@ -322,7 +322,7 @@ void emit_register_region(RegisterLoop &loop, FVM_JitCode &parent, RegisterLoopG
                                  loop.fields.size(), loop.field_uses.size(), loop.calls.size(), loop.inline_labels ? 1 : loop.inline_work,
                                  loop.inline_bytes, loop.inline_depth, loop.borrows.size(),
                                  !loop.blocks.empty(), loop.once, loop.unary || loop.binary, loop.texts.size(),
-                                 loop.count_ranges.size(), loop.work_expressions.size()};
+                                 !loop.inline_cycles.empty(), loop.count_ranges.size(), loop.work_expressions.size()};
     const bool emitted = loop.binary64 ? emit_number_loop(loop, *child, header.words, code_left) :
         emit_register_loop(loop, *child, header.words, code_left);
     if (!emitted)

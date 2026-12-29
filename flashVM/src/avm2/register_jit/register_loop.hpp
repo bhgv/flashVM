@@ -248,6 +248,7 @@ struct RegisterLoopHeader
     bool once;      /* Execute only one forward passage. */
     bool math;      /* Validate and consume the Math receiver at the top of the incoming stack. */
     size_t texts;   /* Number of ASCII descriptors after the field and call records. */
+    bool inline_cycles; /* A whole iteration can contain a repeated inlined body. */
     size_t count_ranges; /* Number of dynamic count ranges following the text descriptors. */
     size_t work_expressions; /* Number of reservation expressions following the ranges. */
 };
