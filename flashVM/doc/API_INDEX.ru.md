@@ -1,5 +1,9 @@
 # Указатель C API FlashVM
 
+[fvm_graphics_program_run2](FVM_GRAPHICS_PROGRAM_RUN2.ru.md) · [fvm_graphics_program_run_bound2](FVM_GRAPHICS_PROGRAM_RUN_BOUND2.ru.md) · [fvm_graphics_program_run_bound_vertex2](FVM_GRAPHICS_PROGRAM_RUN_BOUND_VERTEX2.ru.md).
+
+[R26: Десять varying AGAL2 и полный ABI записей C](GRAPHICS_AGAL2.ru.md#varyings-02804).
+
 [R26: 1024 команды AGAL2 и точный учёт хранилища](GRAPHICS_AGAL2.ru.md#tokens-02802).
 
 [R26: Структурные ветвления AGAL2](GRAPHICS_AGAL2.ru.md#flow-02801).
@@ -230,6 +234,9 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_graphics_buffer_usage` | function | [include/flashvm/graphics_buffer.h:75](../include/flashvm/graphics_buffer.h#L75) |
 | `fvm_graphics_device_set_blend_factors` | function | [include/flashvm/graphics_device.h:385](../include/flashvm/graphics_device.h#L385) |
 | `fvm_graphics_program_get_sampler_state` | function | [include/flashvm/graphics_program.h:110](../include/flashvm/graphics_program.h#L110) |
+| `fvm_graphics_program_run2` | function | [include/flashvm/graphics_program2.h:45](../include/flashvm/graphics_program2.h#L45) |
+| `fvm_graphics_program_run_bound2` | function | [include/flashvm/graphics_program2.h:54](../include/flashvm/graphics_program2.h#L54) |
+| `fvm_graphics_program_run_bound_vertex2` | function | [include/flashvm/graphics_program2.h:65](../include/flashvm/graphics_program2.h#L65) |
 | `fvm_graphics_program_set_sampler_state` | function | [include/flashvm/graphics_program.h:108](../include/flashvm/graphics_program.h#L108) |
 | `fvm_graphics_program_upload_options` | function | [include/flashvm/graphics_program.h:96](../include/flashvm/graphics_program.h#L96) |
 | `fvm_graphics_texture_create_extended` | function | [include/flashvm/graphics_texture.h:93](../include/flashvm/graphics_texture.h#L93) |

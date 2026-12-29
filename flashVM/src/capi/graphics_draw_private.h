@@ -17,7 +17,7 @@
 typedef struct FvmDrawVertex
 {
     double position[FVM_DRAW_VERTEX_LANES]; /* Clip xyzw / Clip xyzw. */
-    double varying[FVM_GRAPHICS_AGAL_VARYINGS][FVM_DRAW_VERTEX_LANES]; /* Outputs / Выходы. */
+    double varying[FVM_GRAPHICS_AGAL2_VARYINGS][FVM_DRAW_VERTEX_LANES]; /* Outputs / Выходы. */
 } FvmDrawVertex;
 
 
@@ -79,7 +79,7 @@ FVM_Result fvm_draw_multisample_texture(FVM_GraphicsDevice *device,
  * triangulate and rasterize into private scratch. No provider publication.
  * RU: Преобразовать допущенные вершины, отсечь, триангулировать и растеризовать
  * в закрытый scratch. Без публикации провайдеру. */
-FVM_Result fvm_draw_clipped(FvmDrawTarget *target, const FVM_GraphicsShaderOutputs *vertices);
+FVM_Result fvm_draw_clipped(FvmDrawTarget *target, const FVM_GraphicsShaderOutputs2 *vertices);
 
 
 /* EN: Project and rasterize one clipped triangle. Failure may modify only

@@ -11,7 +11,7 @@
 typedef struct AgalFlowFrame
 {
     unsigned char temps[AGAL_TEMPS]; /* Incoming or then-arm masks / Вход или then. */
-    unsigned char writes[FVM_GRAPHICS_AGAL_VARYINGS]; /* Varying masks / Маски v. */
+    unsigned char writes[FVM_GRAPHICS_AGAL2_VARYINGS]; /* Varying masks / Маски v. */
     unsigned int output; /* Output mask / Маска выхода. */
     unsigned int branch; /* Unresolved forward jump / Незакрытый переход. */
     int has_else; /* Else already seen / Уже был else. */

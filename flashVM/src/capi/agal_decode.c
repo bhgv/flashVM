@@ -171,7 +171,7 @@ static FVM_Result source(const unsigned char *p, AgalSource *out, AgalPlan *plan
         }
         break;
     case AGAL_VARYING:
-        if (!plan->stage || reg >= FVM_GRAPHICS_AGAL_VARYINGS)
+        if (!plan->stage || reg >= AGAL_PLAN_VARYINGS(plan))
         {
             return FVM_INVALID_ARGUMENT;
         }
@@ -197,7 +197,7 @@ static int destination(const unsigned char *p, AgalInstruction *ins, const AgalP
     if (p[1] || !mask || mask > AGAL_ALL ||
         !((type == AGAL_TEMP && reg < AGAL_PLAN_TEMPS(plan)) ||
           (type == AGAL_OUTPUT && !reg) ||
-          (type == AGAL_VARYING && !plan->stage && reg < FVM_GRAPHICS_AGAL_VARYINGS)))
+          (type == AGAL_VARYING && !plan->stage && reg < AGAL_PLAN_VARYINGS(plan))))
     {
         return 0;
     }

@@ -18,7 +18,7 @@
 static FVM_Result triangle(FvmDrawTarget *target, FVM_GraphicsHandle indices, size_t first)
 {
     unsigned char wire[6];
-    FVM_GraphicsShaderOutputs vertices[FVM_DRAW_TRIANGLE_VERTICES];
+    FVM_GraphicsShaderOutputs2 vertices[FVM_DRAW_TRIANGLE_VERTICES];
     unsigned int i;
     FVM_Result result = fvm_graphics_buffer_read_elements(target->device, indices,
         first, FVM_DRAW_TRIANGLE_VERTICES, wire, sizeof(wire));
@@ -30,7 +30,7 @@ static FVM_Result triangle(FvmDrawTarget *target, FVM_GraphicsHandle indices, si
     {
         size_t index = (size_t)wire[i * 2U] | ((size_t)wire[i * 2U + 1U] << 8);
         vertices[i].struct_size = sizeof(vertices[i]);
-        result = fvm_graphics_program_run_bound_vertex(target->device, index, vertices + i);
+        result = fvm_graphics_program_run_bound_vertex2(target->device, index, vertices + i);
         if (result != FVM_OK)
         {
             return result;

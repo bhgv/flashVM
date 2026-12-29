@@ -7,7 +7,7 @@
 #include "flashvm/graphics_device.h"
 #include "flashvm/graphics_buffer.h"
 #include "flashvm/graphics_sampler.h"
-#include "flashvm/graphics_program.h"
+#include "flashvm/graphics_program2.h"
 #include "flashvm/graphics_vertex.h"
 #include "flashvm/graphics_stencil.h" /* Includes reference draw / Содержит draw. */
 
@@ -148,12 +148,20 @@ FVM_Result fvm_graphics_device_ready_surface(const FVM_GraphicsDevice *device);
 #define FVM_FRAGMENT_CENTER 1U /* Valid center bit / Бит действительного центра. */
 
 
+/* EN: Compact per-sample fragment input; constants are device-owned.
+ * RU: Компактный вход фрагмента на пробу; константы устройства. */
+typedef struct FvmRasterInput
+{
+    float varyings[FVM_GRAPHICS_AGAL2_VARYINGS][4]; /* Perspective values / Перспективные значения. */
+} FvmRasterInput;
+
+
 /* EN: Run the bound fragment plan over center and optional helper inputs with
  * shared device constants. Only the center result is published; valid is a
  * bit mask for the initialized input records, including center bit zero.
  * RU: Выполнить fragment-план центра и соседей с константами устройства.
  * Публикуется только центр; valid — маска заполненных входов, включая бит 0. */
 FVM_Result fvm_graphics_program_run_raster(FVM_GraphicsDevice *device,
-    FVM_GraphicsShaderInputs *inputs, unsigned int valid, FVM_GraphicsShaderOutputs *out);
+    const FvmRasterInput *inputs, unsigned int valid, FVM_GraphicsShaderOutputs2 *out);
 
 #endif

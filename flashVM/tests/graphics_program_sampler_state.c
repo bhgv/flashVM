@@ -13,7 +13,9 @@ static int run(void)
     FVM_GraphicsDeviceConfig config;
     FVM_GraphicsDevice *device=NULL;
     FVM_GraphicsHandle program,ignored,pot,rect,other;
-    FVM_GraphicsShaderInputs input,raster[FVM_FRAGMENT_SAMPLES];
+    FVM_GraphicsShaderInputs input;
+    FvmRasterInput raster[FVM_FRAGMENT_SAMPLES];
+    FVM_GraphicsShaderOutputs2 raster_out;
     FVM_GraphicsShaderOutputs out,before;
     FVM_GraphicsSamplerState state,actual;
     Movie vertex,fragment,wire,bad;
@@ -81,10 +83,14 @@ static int run(void)
         reads==24 && helpers==2);
     CHECK(fvm_graphics_program_run(device,program,FVM_GRAPHICS_SHADER_FRAGMENT,&input,&out)==FVM_OK &&
         out.output[0]==1 && out.output[1]==1 && out.output[2]==1);
-    raster[0]=input;raster[1]=input;raster[2]=input;
+    memset(raster,0,sizeof(raster));
+    memcpy(raster[0].varyings,input.varyings,sizeof(input.varyings));
+    raster[1]=raster[0];
+    raster[2]=raster[0];
+    raster_out.struct_size=sizeof(raster_out);
     raster[1].varyings[0][0]+=1.0f;raster[2].varyings[0][1]+=1.0f;
-    CHECK(fvm_graphics_program_run_raster(device,raster,7U,&out)==FVM_OK &&
-        out.output[0]==1 && out.output[1]==1 && out.output[2]==1);
+    CHECK(fvm_graphics_program_run_raster(device,raster,7U,&raster_out)==FVM_OK &&
+        raster_out.output[0]==1 && raster_out.output[1]==1 && raster_out.output[2]==1);
     before=out;
     CHECK(fvm_graphics_texture_bind(device,0,rect)==FVM_OK);
     CHECK(fvm_graphics_program_run(device,program,FVM_GRAPHICS_SHADER_FRAGMENT,&input,&out)==FVM_INVALID_ARGUMENT &&

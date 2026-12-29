@@ -3,8 +3,8 @@
  * RU: Переход вперёд для одного конечного скалярного вызова после load_source.
  */
 static FVM_Result flow_next(const AgalInstruction *ins,
-    const FVM_GraphicsShaderInputs *inputs, float temps[AGAL_TEMPS][4],
-    const float (*bank)[4], unsigned int limit, unsigned int *index)
+    const AgalInvocation *inputs, float temps[AGAL_TEMPS][4],
+    unsigned int limit, unsigned int *index)
 {
     double a[4], b[4];
     int take;
@@ -17,8 +17,8 @@ static FVM_Result flow_next(const AgalInstruction *ins,
         *index = ins->target - 1U;
         return FVM_OK;
     }
-    if (!load_source(&ins->a, 0, inputs, temps, bank, limit, 1U, a) ||
-        !load_source(&ins->b, 0, inputs, temps, bank, limit, 1U, b))
+    if (!load_source(&ins->a, 0, inputs, temps, limit, 1U, a) ||
+        !load_source(&ins->b, 0, inputs, temps, limit, 1U, b))
     {
         return FVM_INVALID_ARGUMENT;
     }

@@ -21,6 +21,8 @@ no interpolation, framebuffer modification or GPU submission. [tex](GRAPHICS_AGA
 
 See also: [fvm_graphics_program_bind](FVM_GRAPHICS_PROGRAM_BIND.md) · [fvm_graphics_program_get_bound](FVM_GRAPHICS_PROGRAM_GET_BOUND.md) · [fvm_graphics_program_set_constants](FVM_GRAPHICS_PROGRAM_SET_CONSTANTS.md).
 
+Since 0.2804 this old record ABI rejects possible reads/writes of v8/v9 before invocation. Use the complete [new interface](FVM_GRAPHICS_PROGRAM_RUN_BOUND2.md) for those plans. The selected banks are borrowed for the synchronous owner-thread call.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

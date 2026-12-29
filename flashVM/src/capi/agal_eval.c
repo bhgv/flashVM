@@ -21,7 +21,7 @@ static int finite_float(double value)
  * RU: Разрешить строку косвенной vc, до преобразования проверить адрес.
  * Индекс округляется к нулю. */
 static int relative_index(const AgalSource *source, unsigned int row,
-    const FVM_GraphicsShaderInputs *inputs, float temps[AGAL_TEMPS][4], unsigned int limit, unsigned int *out)
+    const AgalInvocation *inputs, float temps[AGAL_TEMPS][4], unsigned int limit, unsigned int *out)
 {
     double index = source->index_type == AGAL_ATTRIBUTE ?
         inputs->attributes[source->reg][source->index_lane] :
@@ -46,8 +46,8 @@ static int relative_index(const AgalSource *source, unsigned int row,
  * RU: Загрузить выбранные компоненты проверенного источника со строкой матрицы.
  * Выход — локальная память, остальные компоненты нулевые. Неконечный вход — отказ. */
 static int load_source(const AgalSource *source, unsigned int row,
-    const FVM_GraphicsShaderInputs *inputs, float temps[AGAL_TEMPS][4],
-    const float (*bank)[4], unsigned int limit, unsigned int mask, double *out)
+    const AgalInvocation *inputs, float temps[AGAL_TEMPS][4],
+    unsigned int limit, unsigned int mask, double *out)
 {
     const float *reg;
     unsigned int index = source->reg + row;
@@ -66,7 +66,7 @@ static int load_source(const AgalSource *source, unsigned int row,
         {
             return 0;
         }
-        reg = bank ? bank[index] : inputs->constants[index];
+        reg = inputs->constants[index];
         break;
     case AGAL_VARYING:
         reg = inputs->varyings[index];
@@ -222,9 +222,9 @@ static int scalar(unsigned int op, double a, double b, double *out)
  * RU: Вычислить команду независимо, затем записать только выбранные компоненты,
  * сохраняя алиасинг. При kill выставить discard. */
 static FVM_Result execute(FVM_GraphicsDevice *device, const AgalPlan *plan,
-    const AgalInstruction *ins, const FVM_GraphicsShaderInputs *inputs,
-    const float (*bank)[4], unsigned int limit,
-    const FVM_GraphicsSamplerState *states, float temps[AGAL_TEMPS][4], double lod, FVM_GraphicsShaderOutputs *result)
+    const AgalInstruction *ins, const AgalInvocation *inputs,
+    unsigned int limit,
+    const FVM_GraphicsSamplerState *states, float temps[AGAL_TEMPS][4], double lod, FVM_GraphicsShaderOutputs2 *result)
 {
     unsigned int op = ins->opcode;
     unsigned int mask = fvm_agal_read_mask(op, ins->mask);
@@ -238,7 +238,7 @@ static FVM_Result execute(FVM_GraphicsDevice *device, const AgalPlan *plan,
     {
         mask = plan->samplers[ins->b.reg].faces == FVM_GRAPHICS_TEXTURE_CUBE ? AGAL_XYZ : AGAL_XY;
     }
-    if (!load_source(&ins->a, 0, inputs, temps, bank, limit, mask, a))
+    if (!load_source(&ins->a, 0, inputs, temps, limit, mask, a))
     {
         return FVM_INVALID_ARGUMENT;
     }
@@ -267,7 +267,7 @@ static FVM_Result execute(FVM_GraphicsDevice *device, const AgalPlan *plan,
         {
             if (ins->mask & (1U << i))
             {
-                if (!load_source(&ins->b, i, inputs, temps, bank, limit, mask, b))
+                if (!load_source(&ins->b, i, inputs, temps, limit, mask, b))
                 {
                     return FVM_INVALID_ARGUMENT;
                 }
@@ -277,7 +277,7 @@ static FVM_Result execute(FVM_GraphicsDevice *device, const AgalPlan *plan,
     }
     else
     {
-        if (fvm_agal_arity(op) == 2U && !load_source(&ins->b, 0, inputs, temps, bank, limit, mask, b))
+        if (fvm_agal_arity(op) == 2U && !load_source(&ins->b, 0, inputs, temps, limit, mask, b))
         {
             return FVM_INVALID_ARGUMENT;
         }
@@ -343,8 +343,8 @@ static FVM_Result execute(FVM_GraphicsDevice *device, const AgalPlan *plan,
  * RU: Получить координаты до исполнения tex; недопустимые координаты
  * соседа отключают только данного соседа для последующих команд. */
 static FVM_Result texture_lod(FVM_GraphicsDevice *device, const AgalPlan *plan,
-    const AgalInstruction *ins, const FVM_GraphicsShaderInputs *inputs,
-    const float (*bank)[4], unsigned int limit,
+    const AgalInstruction *ins, const AgalInvocation *inputs,
+    unsigned int limit,
     const FVM_GraphicsSamplerState *states, float temps[FVM_FRAGMENT_SAMPLES][AGAL_TEMPS][4], unsigned int *valid, double *lod)
 {
     const AgalSampler *sampler = plan->samplers + ins->b.reg;
@@ -358,7 +358,7 @@ static FVM_Result texture_lod(FVM_GraphicsDevice *device, const AgalPlan *plan,
         {
             continue;
         }
-        if (!load_source(&ins->a, 0, inputs + i, temps[i], bank, limit, mask, coords[i]) ||
+        if (!load_source(&ins->a, 0, inputs + i, temps[i], limit, mask, coords[i]) ||
             (mask == AGAL_XYZ && coords[i][0] == 0.0 && coords[i][1] == 0.0 && coords[i][2] == 0.0))
         {
             if (!i)
@@ -372,15 +372,12 @@ static FVM_Result texture_lod(FVM_GraphicsDevice *device, const AgalPlan *plan,
 }
 
 
-/* EN: Evaluate admitted samples with a shared explicit constant bank, or
- * each input's legacy bank if bank is null. Clamp reads to both wire and storage limits.
- * RU: Вычислить допущенные пробы с общим явным банком либо банком каждого
- * входа при bank=null. Учитывать предел формата и вместимость массива. */
-static FVM_Result evaluate_samples(FVM_GraphicsDevice *device, const AgalPlan *plan,
-    const FVM_GraphicsShaderInputs *inputs, const float (*bank)[4], unsigned int bank_count,
-    unsigned int valid, int bound, FVM_GraphicsShaderOutputs *out)
+/* EN/RU: Contract/Договор — agal_private.h. */
+FVM_Result fvm_agal_evaluate_samples(FVM_GraphicsDevice *device, const AgalPlan *plan,
+    const AgalInvocation *inputs, unsigned int bank_count,
+    unsigned int valid, int bound, FVM_GraphicsShaderOutputs2 *out)
 {
-    FVM_GraphicsShaderOutputs results[FVM_FRAGMENT_SAMPLES];
+    FVM_GraphicsShaderOutputs2 results[FVM_FRAGMENT_SAMPLES];
     float temps[FVM_FRAGMENT_SAMPLES][AGAL_TEMPS][4];
     unsigned int i;
     unsigned int lane;
@@ -410,7 +407,7 @@ static FVM_Result evaluate_samples(FVM_GraphicsDevice *device, const AgalPlan *p
         double lod = 0.0;
         if (ins->opcode >= AGAL_IFE && ins->opcode <= AGAL_EIF)
         {
-            status = flow_next(ins, inputs, temps[0], bank, limit, &i);
+            status = flow_next(ins, inputs, temps[0], limit, &i);
             if (status != FVM_OK)
             {
                 return status;
@@ -419,13 +416,13 @@ static FVM_Result evaluate_samples(FVM_GraphicsDevice *device, const AgalPlan *p
         }
         if (ins->opcode == AGAL_TEX && valid != FVM_FRAGMENT_CENTER)
         {
-            status = texture_lod(device, plan, ins, inputs, bank, limit, states, temps, &valid, &lod);
+            status = texture_lod(device, plan, ins, inputs, limit, states, temps, &valid, &lod);
             if (status != FVM_OK)
             {
                 return status;
             }
         }
-        status = execute(device, plan, ins, inputs, bank, limit, states, temps[0], lod, results);
+        status = execute(device, plan, ins, inputs, limit, states, temps[0], lod, results);
         if (status != FVM_OK)
         {
             return status;
@@ -447,7 +444,7 @@ static FVM_Result evaluate_samples(FVM_GraphicsDevice *device, const AgalPlan *p
         {
             if (valid & (1U << lane))
             {
-                status = execute(device, plan, ins, inputs + lane, bank, limit, states, temps[lane], lod, results + lane);
+                status = execute(device, plan, ins, inputs + lane, limit, states, temps[lane], lod, results + lane);
                 if (status != FVM_OK)
                 {
                     /* All sample coordinates were validated; TEX errors can
@@ -464,21 +461,4 @@ static FVM_Result evaluate_samples(FVM_GraphicsDevice *device, const AgalPlan *p
     }
     *out = results[0];
     return FVM_OK;
-}
-
-
-/* EN/RU: Contract/Договор — agal_private.h. */
-FVM_Result fvm_agal_evaluate_raster(FVM_GraphicsDevice *device, const AgalPlan *plan,
-    const FVM_GraphicsShaderInputs *inputs, unsigned int valid, int bound, FVM_GraphicsShaderOutputs *out)
-{
-    return evaluate_samples(device, plan, inputs, NULL, FVM_GRAPHICS_AGAL_CONSTANTS, valid, bound, out);
-}
-
-
-/* EN/RU: Contract/Договор — agal_private.h. */
-FVM_Result fvm_agal_evaluate(FVM_GraphicsDevice *device, const AgalPlan *plan,
-    const FVM_GraphicsShaderInputs *inputs, const float (*bank)[4], unsigned int bank_count,
-    int bound, FVM_GraphicsShaderOutputs *out)
-{
-    return evaluate_samples(device, plan, inputs, bank, bank_count, FVM_FRAGMENT_CENTER, bound, out);
 }

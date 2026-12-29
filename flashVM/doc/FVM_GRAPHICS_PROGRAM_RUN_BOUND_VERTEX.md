@@ -13,7 +13,7 @@ FVM_Result fvm_graphics_program_run_bound_vertex(FVM_GraphicsDevice *device,
 Evaluate one vertex of the uploaded AGAL1 pair selected on `device`. `vertex`
 is its zero-based index in the bound buffers; the admitted plan determines exactly
 which va slots are required, not the caller. A program with no attribute reads needs
-no geometry extension. The current vc bank is copied, with no caller-supplied constants.
+no geometry extension. The current vc bank is borrowed, with no caller-supplied constants.
 Initialize `out->struct_size` to sizeof(*out); [FVM_OK](../include/flashvm/flashvm.h#L44) publishes clip position (op)
 and varyings. [FVM_NOT_FOUND](../include/flashvm/flashvm.h#L49) means no program or required binding. Invalid out/range
 returns [FVM_INVALID_ARGUMENT](../include/flashvm/flashvm.h#L47); loss/provider/AGAL failures propagate as in
@@ -21,6 +21,8 @@ returns [FVM_INVALID_ARGUMENT](../include/flashvm/flashvm.h#L47); loss/provider/
 Every failure preserves out. Reupload changes required slots; disposing a buffer
 invalidates its slot. Owner thread only; synchronous provider reads, bounded stack,
 no rasterization, index iteration, fragment invocation or GPU submission.
+
+Since 0.2804 this old record ABI rejects possible reads/writes of v8/v9 before invocation. Use the complete [new interface](FVM_GRAPHICS_PROGRAM_RUN_BOUND_VERTEX2.md) for those plans. The selected banks are borrowed for the synchronous owner-thread call.
 
 <!-- source-links:start -->
 ## Исходники / Source declarations

@@ -21,6 +21,8 @@ FVM_Result fvm_graphics_program_run_bound(FVM_GraphicsDevice *device, FVM_Graphi
 
 См. также: [fvm_graphics_program_bind](FVM_GRAPHICS_PROGRAM_BIND.ru.md) · [fvm_graphics_program_get_bound](FVM_GRAPHICS_PROGRAM_GET_BOUND.ru.md) · [fvm_graphics_program_set_constants](FVM_GRAPHICS_PROGRAM_SET_CONSTANTS.ru.md).
 
+С 0.2804 прежний ABI отклоняет возможные чтения/записи v8/v9 до вызова. Для таких планов используйте [полный интерфейс](FVM_GRAPHICS_PROGRAM_RUN_BOUND2.ru.md). Выбранные банки заимствуются на время синхронного вызова потока владельца.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

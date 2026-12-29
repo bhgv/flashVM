@@ -30,6 +30,8 @@ The complete tutorial checks return status and destroys the device.
 
 0.2800: AGAL2 reads outside these 128 input constants are rejected even if the shader was admitted. For the full bank see [fvm_graphics_program_run_extended](FVM_GRAPHICS_PROGRAM_RUN_EXTENDED.md).
 
+Since 0.2804 this old record ABI rejects possible reads/writes of v8/v9 before invocation. Use the complete [new interface](FVM_GRAPHICS_PROGRAM_RUN2.md) for those plans. The selected banks are borrowed for the synchronous owner-thread call.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

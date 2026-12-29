@@ -32,6 +32,8 @@ Device/handle/stage выбирают ту же проверенную неизм
 [Реализация](../src/capi/graphics_program_execute.c) ·
 [C90 проверка](../tests/graphics_program_agal2_vertex_constants.c).
 
+С 0.2804 прежний ABI отклоняет возможные чтения/записи v8/v9 до вызова. Для таких планов используйте [полный интерфейс](FVM_GRAPHICS_PROGRAM_RUN2.ru.md). Выбранные банки заимствуются на время синхронного вызова потока владельца.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

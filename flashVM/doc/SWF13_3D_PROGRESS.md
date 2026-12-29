@@ -4,6 +4,10 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2804 — R26 · AGAL2 ten varying registers and full-record C ABI
+
+[AGAL2 ten varying registers and full-record C ABI](GRAPHICS_AGAL2.md#varyings-02804) — Independent version gates retain eight for AGAL1; v8/v9 linking, clipping, interpolation, full explicit and bound records, old ABI unchanged. 44 pairs and CPU/Mesa pixels.
+
 ## 0.2802 — R26 · AGAL2 1024-token stages and exact retained storage
 
 [AGAL2 1024-token stages and exact retained storage](GRAPHICS_AGAL2.md#tokens-02802) — Independent version gates retain AGAL1 200; exact-sized decoded arrays, checked device memory and atomic replacement. 32 boundary cases, 1024-record flow and budget rollback.

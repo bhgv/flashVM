@@ -158,7 +158,7 @@ static void declarations(ShaderText *sink, const AgalPlan *plan, FVM_GraphicsSha
             declaration(sink, "uniform ", plan->stage ? "fvm_fc" : "fvm_vc", i, 0);
         }
     }
-    for (i = 0; i < FVM_GRAPHICS_AGAL_VARYINGS; ++i)
+    for (i = 0; i < AGAL_PLAN_VARYINGS(plan); ++i)
     {
         if (plan->stage ? plan->reads[i] : plan->may_write[i])
         {
@@ -184,7 +184,7 @@ static void declarations(ShaderText *sink, const AgalPlan *plan, FVM_GraphicsSha
     append(sink, "    vec4 fvm_value;\n");
     if (!plan->stage)
     {
-        for (i = 0; i < FVM_GRAPHICS_AGAL_VARYINGS; ++i)
+        for (i = 0; i < AGAL_PLAN_VARYINGS(plan); ++i)
         {
             if (plan->may_write[i])
             {

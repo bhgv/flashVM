@@ -179,6 +179,45 @@ and R25 acceptance remain open.
 
 The changed C modules and both new tests also passed ASan/UBSan; LeakSanitizer was unavailable in the traced host environment.
 
+## varyings (0.2804)
+
+The [AGAL register table](https://airsdk.dev/docs/development/appendixes/adobe-graphics-assembly-language-agal/agal-bytecode-format)
+specifies eight varying rows for AGAL1 and ten for AGAL2. Validation now
+enforces each stage's version separately. Fragment read masks must be
+covered by definitely written vertex lanes, including every arm of a
+structured branch. A varying written only conditionally may be declared,
+but cannot satisfy an unconditional fragment read.
+
+The original [FVM_GraphicsShaderInputs](../include/flashvm/graphics_program.h#L34) and [FVM_GraphicsShaderOutputs](../include/flashvm/graphics_program.h#L45)
+records and eight-row macro are unchanged. The additive
+[graphics_program2.h](../include/flashvm/graphics_program2.h) contains
+[FVM_GRAPHICS_AGAL2_VARYINGS](../include/flashvm/graphics_program2.h#L14), [FVM_GraphicsShaderInputs2](../include/flashvm/graphics_program2.h#L19) (250 constants,
+8 attributes, 10 varyings) and [FVM_GraphicsShaderOutputs2](../include/flashvm/graphics_program2.h#L30) (10 varying
+outputs). Use [explicit run2](FVM_GRAPHICS_PROGRAM_RUN2.md),
+[bound run2](FVM_GRAPHICS_PROGRAM_RUN_BOUND2.md), or
+[bound vertex2](FVM_GRAPHICS_PROGRAM_RUN_BOUND_VERTEX2.md).
+Old calls reject potential v8/v9 reads or writes with INVALID_ARGUMENT
+before evaluation or geometry reads; they never truncate output or
+invent missing inputs. Version-one plans retain all existing limits even
+with the new records. Only selected source lanes need be finite.
+
+The common evaluator borrows bank views rather than copying full input
+records; raster samples now carry only ten varying rows, with constants
+borrowed from the owning device. Full results flow through homogeneous
+clipping and perspective interpolation; no old record is reinterpreted.
+GLSL/ESSL emit the actual used v8/v9 declarations. This does not certify
+physical GPU uniform/varying capacity or Standard profile admission.
+
+[Regression](../tests/graphics_program_agal2_varyings.c): 44 independently
+versioned pairs, 0…10 varying bounds, partial masks, conditional writes,
+failed reupload, legacy explicit/bound/vertex rejection, full direct and
+bound execution and wrong-size rollback. Oversized triangle clipped and
+drawn with both high rows yields an exact red/green split in 16 pixels;
+independent Mesa GLSL120/ESSL100 match. Rechecked 14 older native graphics
+programs and eight guest/JIT programs including the independent 0.2803
+Number/integer register loop. AGAL2 derivatives, 16 samplers, depth output,
+texture/flow mixing, float resources and actual Standard remain open.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 
@@ -189,10 +228,15 @@ Source line links describe the current checkout, including in historical notes.
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
 | `FVM_GRAPHICS_AGAL2_MAX_SHADER_BYTES` | macro / define | [include/flashvm/graphics_program.h:21](../include/flashvm/graphics_program.h#L21) |
+| `FVM_GRAPHICS_AGAL2_VARYINGS` | macro / define | [include/flashvm/graphics_program2.h:14](../include/flashvm/graphics_program2.h#L14) |
 | `FVM_GRAPHICS_AGAL_MAX_SHADER_BYTES` | macro / define | [include/flashvm/graphics_program.h:14](../include/flashvm/graphics_program.h#L14) |
 | `FVM_GRAPHICS_PROGRAM_AGAL2_SUBSET` | macro / define | [include/flashvm/graphics_program.h:87](../include/flashvm/graphics_program.h#L87) |
 | `fvm_graphics_program_run_extended` | function | [include/flashvm/graphics_program.h:142](../include/flashvm/graphics_program.h#L142) |
 | `fvm_graphics_program_set_constants_options` | function | [include/flashvm/graphics_program.h:190](../include/flashvm/graphics_program.h#L190) |
 | `fvm_graphics_program_upload_options` | function | [include/flashvm/graphics_program.h:96](../include/flashvm/graphics_program.h#L96) |
 | `FVM_GraphicsShaderConstantBank` | struct | [include/flashvm/graphics_program.h:129](../include/flashvm/graphics_program.h#L129) |
+| `FVM_GraphicsShaderInputs` | struct | [include/flashvm/graphics_program.h:34](../include/flashvm/graphics_program.h#L34) |
+| `FVM_GraphicsShaderInputs2` | struct | [include/flashvm/graphics_program2.h:19](../include/flashvm/graphics_program2.h#L19) |
+| `FVM_GraphicsShaderOutputs` | struct | [include/flashvm/graphics_program.h:45](../include/flashvm/graphics_program.h#L45) |
+| `FVM_GraphicsShaderOutputs2` | struct | [include/flashvm/graphics_program2.h:30](../include/flashvm/graphics_program2.h#L30) |
 <!-- source-links:end -->

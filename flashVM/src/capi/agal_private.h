@@ -25,6 +25,8 @@
     FVM_GRAPHICS_AGAL2_VERTEX_CONSTANTS : FVM_GRAPHICS_AGAL_CONSTANTS)
 #define AGAL_PLAN_FRAGMENT_CONSTANTS(plan) ((plan)->version == AGAL2_VERSION ? \
     FVM_GRAPHICS_AGAL2_FRAGMENT_CONSTANTS : FVM_GRAPHICS_AGAL_FRAGMENT_CONSTANTS)
+#define AGAL_PLAN_VARYINGS(plan) ((plan)->version == AGAL2_VERSION ? \
+    FVM_GRAPHICS_AGAL2_VARYINGS : FVM_GRAPHICS_AGAL_VARYINGS)
 #define AGAL_XY 3U                 /* Two texture coordinates / Две координаты. */
 #define AGAL_SAMPLER_TYPE 5U        /* Wire register type / Тип fs. */
 #define AGAL_IGNORE_SAMPLER 4U      /* Special sampler nibble bit / Бит особого ниббла fs. */
@@ -141,9 +143,9 @@ typedef struct AgalPlan
     unsigned int attributes; /* Used va slot mask / Маска используемых va. */
     unsigned int relative_constants; /* Full vertex bank needed / Нужен весь банк vc. */
     unsigned int flow; /* Structured flow present / Есть ветвление. */
-    unsigned char may_write[FVM_GRAPHICS_AGAL_VARYINGS]; /* Any vertex write / Любая запись. */
-    unsigned char reads[FVM_GRAPHICS_AGAL_VARYINGS];  /* Fragment read lanes / Чтение. */
-    unsigned char writes[FVM_GRAPHICS_AGAL_VARYINGS]; /* Definitely written vertex lanes / Гарантированная запись. */
+    unsigned char may_write[FVM_GRAPHICS_AGAL2_VARYINGS]; /* Any vertex write / Любая запись. */
+    unsigned char reads[FVM_GRAPHICS_AGAL2_VARYINGS];  /* Fragment read lanes / Чтение. */
+    unsigned char writes[FVM_GRAPHICS_AGAL2_VARYINGS]; /* Definitely written vertex lanes / Гарантированная запись. */
     AgalSampler samplers[FVM_GRAPHICS_TEXTURE_SLOTS]; /* Static fs state / Состояние fs. */
     AgalInstruction *code; /* Owner-supplied exact record storage / Массив владельца. */
 } AgalPlan;
@@ -197,19 +199,27 @@ unsigned int fvm_agal_read_mask(unsigned int opcode, unsigned int mask);
 unsigned int fvm_agal_arity(unsigned int opcode);
 
 
-/* EN: Evaluate one validated plan; no output publication on error.
- * RU: Вычислить один проверенный план; при ошибке результат не публикуется. */
-FVM_Result fvm_agal_evaluate(FVM_GraphicsDevice *device, const AgalPlan *plan, const FVM_GraphicsShaderInputs *inputs,
-    const float (*bank)[4], unsigned int bank_count, int bound, FVM_GraphicsShaderOutputs *out);
+/* EN: Borrow one set of stage input banks. Caller proves adequate array
+ * length; legacy invocation is forbidden for a plan using v8/v9.
+ * RU: Заимствовать набор входных банков. Вызывающий проверяет размеры;
+ * старый вызов запрещён для плана с v8/v9. */
+typedef struct AgalInvocation
+{
+    const float (*attributes)[4]; /* va, vertex only / Только вершина. */
+    const float (*constants)[4]; /* Stage constant storage / Банк стадии. */
+    const float (*varyings)[4]; /* v, fragment only / Только фрагмент. */
+} AgalInvocation;
 
 
-/* EN: Execute center and optional x/y helper fragments in instruction order.
- * inputs holds FVM_FRAGMENT_SAMPLES records; valid contains their active bits.
- * No helper color/depth publication; discard only affects center coverage.
- * RU: Выполнить центр и соседей x/y синхронно по командам; valid задаёт
- * активные записи inputs. Цвет/глубина соседей не публикуются. */
-FVM_Result fvm_agal_evaluate_raster(FVM_GraphicsDevice *device, const AgalPlan *plan,
-    const FVM_GraphicsShaderInputs *inputs, unsigned int valid, int bound, FVM_GraphicsShaderOutputs *out);
+/* EN: Execute center and optional helper fragments in instruction order.
+ * Valid bits select initialized views with bank_count available rows each.
+ * Publish full center result only on success; helpers never publish.
+ * RU: Исполнить центр и соседей синхронно; биты valid выбирают заполненные
+ * представления, bank_count — доступные строки констант. Публикуется только
+ * полный результат центра и только при успехе. */
+FVM_Result fvm_agal_evaluate_samples(FVM_GraphicsDevice *device, const AgalPlan *plan,
+    const AgalInvocation *inputs, unsigned int bank_count, unsigned int valid,
+    int bound, FVM_GraphicsShaderOutputs2 *out);
 
 
 /* EN: Verify all referenced fs tokens and dimensions before invocation/draw.

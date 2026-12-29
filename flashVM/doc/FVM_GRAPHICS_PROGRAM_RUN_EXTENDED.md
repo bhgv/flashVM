@@ -32,6 +32,8 @@ submission. The original C ABI records remain unchanged.
 [Implementation](../src/capi/graphics_program_execute.c) ·
 [C90 regression](../tests/graphics_program_agal2_vertex_constants.c).
 
+Since 0.2804 this old record ABI rejects possible reads/writes of v8/v9 before invocation. Use the complete [new interface](FVM_GRAPHICS_PROGRAM_RUN2.md) for those plans. The selected banks are borrowed for the synchronous owner-thread call.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

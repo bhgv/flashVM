@@ -125,7 +125,7 @@ FVM_API FVM_Result fvm_graphics_program_upload_options(FVM_GraphicsDevice *devic
     }
     if (result == FVM_OK)
     {
-        for (i = 0; i < FVM_GRAPHICS_AGAL_VARYINGS; ++i)
+        for (i = 0; i < FVM_GRAPHICS_AGAL2_VARYINGS; ++i)
         {
             if ((scratch->vertex.writes[i] & scratch->fragment.reads[i]) != scratch->fragment.reads[i])
             {

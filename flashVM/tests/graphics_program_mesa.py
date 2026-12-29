@@ -229,8 +229,8 @@ def render(es, vertex, fragment, all_ops, relative=False, extended_fc=False, flo
 # EN: Require explicit fixture paths; force Mesa software/surfaceless only here.
 # RU: Требовать пути тестовых шейдеров; программная Mesa только для этого теста.
 def main():
-    if len(sys.argv) not in (7, 9, 13, 17):
-        raise SystemExit("usage: graphics_program_mesa.py v120 f120 all120 v100 f100 all100 [rel120 rel100 [agal2v120 agal2f120 agal2v100 agal2f100 [flowv120 flowf120 flowv100 flowf100]]]")
+    if len(sys.argv) not in (7, 9, 13, 17, 21):
+        raise SystemExit("usage: graphics_program_mesa.py v120 f120 all120 v100 f100 all100 [rel120 rel100 [agal2v120 agal2f120 agal2v100 agal2f100 [flowv120 flowf120 flowv100 flowf100 [varyv120 varyf120 varyv100 varyf100]]]]")
     os.environ["EGL_PLATFORM"] = "surfaceless"
     os.environ["LIBGL_ALWAYS_SOFTWARE"] = "1"
     render(False, *sys.argv[1:4])
@@ -241,9 +241,12 @@ def main():
     if len(sys.argv) >= 13:
         render(False, sys.argv[9], sys.argv[10], sys.argv[3], relative=True, extended_fc=True)
         render(True, sys.argv[11], sys.argv[12], sys.argv[6], relative=True, extended_fc=True)
-    if len(sys.argv) == 17:
+    if len(sys.argv) >= 17:
         render(False, sys.argv[13], sys.argv[14], sys.argv[3], flow=True)
         render(True, sys.argv[15], sys.argv[16], sys.argv[6], flow=True)
+    if len(sys.argv) == 21:
+        render(False, sys.argv[17], sys.argv[18], sys.argv[3], flow=True)
+        render(True, sys.argv[19], sys.argv[20], sys.argv[6], flow=True)
 
 
 if __name__ == "__main__":

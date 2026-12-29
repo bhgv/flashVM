@@ -44,7 +44,7 @@ static void intersection(FvmDrawVertex *out, const FvmDrawVertex *a,
     {
         out->position[lane] = a->position[lane] + t * (b->position[lane] - a->position[lane]);
     }
-    for (reg = 0; reg < FVM_GRAPHICS_AGAL_VARYINGS; ++reg)
+    for (reg = 0; reg < FVM_GRAPHICS_AGAL2_VARYINGS; ++reg)
     {
         for (lane = 0; lane < FVM_DRAW_VERTEX_LANES; ++lane)
         {
@@ -98,7 +98,7 @@ static FVM_Result clip_plane(const FvmDrawVertex *in, unsigned int count,
 
 
 /* EN/RU: Contract/Договор — graphics_draw_private.h. */
-FVM_Result fvm_draw_clipped(FvmDrawTarget *target, const FVM_GraphicsShaderOutputs *vertices)
+FVM_Result fvm_draw_clipped(FvmDrawTarget *target, const FVM_GraphicsShaderOutputs2 *vertices)
 {
     FvmDrawVertex polygons[2][FVM_DRAW_CLIP_VERTICES];
     unsigned int n = FVM_DRAW_TRIANGLE_VERTICES;
@@ -114,7 +114,7 @@ FVM_Result fvm_draw_clipped(FvmDrawTarget *target, const FVM_GraphicsShaderOutpu
         {
             polygons[0][i].position[lane] = vertices[i].output[lane];
         }
-        for (reg = 0; reg < FVM_GRAPHICS_AGAL_VARYINGS; ++reg)
+        for (reg = 0; reg < FVM_GRAPHICS_AGAL2_VARYINGS; ++reg)
         {
             for (lane = 0; lane < FVM_DRAW_VERTEX_LANES; ++lane)
             {

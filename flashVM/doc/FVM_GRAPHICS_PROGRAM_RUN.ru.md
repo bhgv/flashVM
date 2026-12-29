@@ -30,6 +30,8 @@ fvm_graphics_program_run(device, program, FVM_GRAPHICS_SHADER_FRAGMENT, &input, 
 
 0.2800: обращения AGAL2 за пределы 128 констант этого входа отклоняются, даже если шейдер успешно принят. Для полного банка см. [fvm_graphics_program_run_extended](FVM_GRAPHICS_PROGRAM_RUN_EXTENDED.ru.md).
 
+С 0.2804 прежний ABI отклоняет возможные чтения/записи v8/v9 до вызова. Для таких планов используйте [полный интерфейс](FVM_GRAPHICS_PROGRAM_RUN2.ru.md). Выбранные банки заимствуются на время синхронного вызова потока владельца.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

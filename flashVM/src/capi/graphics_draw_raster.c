@@ -156,7 +156,7 @@ static void write_color(const FVM_GraphicsPipelineState *state, const float *sou
  * triangle. A nonpositive reciprocal-W sum or nonfinite result is invalid.
  * RU: Интерполировать центр либо экстраполированного соседа из того же
  * отсечённого треугольника. Неположительная сумма 1/W или Inf/NaN — отказ. */
-static int interpolate(const ScreenVertex *v, const double *edges, FVM_GraphicsShaderInputs *input)
+static int interpolate(const ScreenVertex *v, const double *edges, FvmRasterInput *input)
 {
     double weights[3];
     double sum = 0.0;
@@ -176,7 +176,7 @@ static int interpolate(const ScreenVertex *v, const double *edges, FVM_GraphicsS
     {
         weights[i] /= sum;
     }
-    for (reg = 0; reg < FVM_GRAPHICS_AGAL_VARYINGS; ++reg)
+    for (reg = 0; reg < FVM_GRAPHICS_AGAL2_VARYINGS; ++reg)
     {
         for (lane = 0; lane < FVM_DRAW_VERTEX_LANES; ++lane)
         {
@@ -201,7 +201,7 @@ static int interpolate(const ScreenVertex *v, const double *edges, FVM_GraphicsS
  * RU: Сместить уравнения рёбер на пиксель для соседей даже вне покрытия.
  * Недопустимая экстраполяция отключает только данного соседа. */
 static unsigned int fragment_inputs(const FvmDrawTarget *target, const ScreenVertex *v,
-    const double *edges, FVM_GraphicsShaderInputs *inputs)
+    const double *edges, FvmRasterInput *inputs)
 {
     unsigned int sample;
     unsigned int i;
@@ -211,7 +211,6 @@ static unsigned int fragment_inputs(const FvmDrawTarget *target, const ScreenVer
     {
         return 0;
     }
-    inputs[0].struct_size = sizeof(*inputs);
     if (target->helper_steps)
     {
         for (sample = 1; sample < FVM_FRAGMENT_SAMPLES; ++sample)
@@ -225,7 +224,6 @@ static unsigned int fragment_inputs(const FvmDrawTarget *target, const ScreenVer
             }
             if (interpolate(v, shifted, inputs + sample))
             {
-                inputs[sample].struct_size = sizeof(*inputs);
                 valid |= 1U << sample;
             }
         }
@@ -245,8 +243,8 @@ static FVM_Result fragment(FvmDrawTarget *target, const ScreenVertex *v,
     unsigned char *depth_pixel = NULL;
     FVM_GraphicsStencilAction stencil_action = FVM_GRAPHICS_STENCIL_KEEP;
     int pass = 1;
-    FVM_GraphicsShaderInputs inputs[FVM_FRAGMENT_SAMPLES];
-    FVM_GraphicsShaderOutputs output;
+    FvmRasterInput inputs[FVM_FRAGMENT_SAMPLES];
+    FVM_GraphicsShaderOutputs2 output;
     unsigned int i;
     unsigned int valid;
     FVM_Result result;
