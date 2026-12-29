@@ -1,3 +1,6 @@
+/* Copyright (c) 2026 bhgv */
+#include "flashvm/native_lease.h"
+#include <string.h>
 /* Native registration replacement preserves old captures and cached identity on allocation failure. */
 #include <stdio.h>
 #include <stdlib.h>
@@ -91,7 +94,22 @@ void operator delete[](void *p, const std::nothrow_t &) throw()
 #undef main
 
 
-int main()
+/* [GC:] EN: Exercise both paths with exactly the same captured object and key.
+ * RU: Сравнить оба пути с одним и тем же объектом и ключом. */
+static FVM_Result replace_global(FVM_Context *context, const char *name, FVM_Object *capture,
+    FVM_NativeLease *lease)
+{
+    if (lease)
+    {
+        return fvm_native_lease_register(context, name, strlen(name), replacement_native, capture, capture, lease);
+    }
+    return fvm_register_function_rooted(context, name, replacement_native, capture, capture);
+}
+
+
+/* [GC:] EN: Move the failure boundary past every allocation until replacement succeeds.
+ * RU: Сдвигать границу отказа после каждого выделения до успешной замены. */
+static int check_replacement(bool leased)
 {
     FVM_Config config;
     FVM_Runtime *runtime = 0;
@@ -134,13 +152,14 @@ int main()
                 exit(EXIT_FAILURE);
             }
             size_t registered_count = c->functions.size();
+            FVM_NativeLease token = 0;
             allowance = boundary;
-            FVM_Result status = fvm_register_function_rooted(c, updated, replacement_native, new_capture, new_capture);
+            FVM_Result status = replace_global(c, updated, new_capture, leased ? &token : 0);
             allowance = -1;
             if (status == FVM_OUT_OF_MEMORY)
             {
                 failed = true;
-                if (!(c->functions.size() == registered_count && fvm_get_global(c, original, &out) == FVM_OK &&
+                if (!(token == 0 && c->native_leases.empty() && c->functions.size() == registered_count && fvm_get_global(c, original, &out) == FVM_OK &&
                       out.object == original_function.object))
                 {
                     fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
@@ -151,7 +170,7 @@ int main()
                     fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
                     exit(EXIT_FAILURE);
                 }
-                if (!(fvm_register_function_rooted(c, updated, replacement_native, new_capture, new_capture) == FVM_OK))
+                if (!(replace_global(c, updated, new_capture, leased ? &token : 0) == FVM_OK))
                 {
                     fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
                     exit(EXIT_FAILURE);
@@ -184,6 +203,18 @@ int main()
                 fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
                 exit(EXIT_FAILURE);
             }
+            if (leased)
+            {
+                allowance = 0;
+                status = fvm_native_lease_revoke(c, token);
+                allowance = -1;
+                if (status != FVM_OK || !c->native_leases.empty() ||
+                    fvm_gc_collect(c, 0) != FVM_OK || replacement_alive(c, new_capture))
+                {
+                    fprintf(stderr, "%s:%d: lease cleanup failed\n", __FILE__, __LINE__);
+                    exit(EXIT_FAILURE);
+                }
+            }
             fvm_context_destroy(c);
         }
         if (!(failed && success))
@@ -194,4 +225,11 @@ int main()
     }
     fvm_runtime_destroy(runtime);
     return 0;
+}
+
+
+/* EN: Compare v1 and v2 under memory pressure. RU: Сравнить v1 и v2 при дефиците памяти. */
+int main()
+{
+    return check_replacement(false) || check_replacement(true);
 }

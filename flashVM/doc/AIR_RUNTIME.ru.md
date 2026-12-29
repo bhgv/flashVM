@@ -60,6 +60,35 @@ trace(bytes.toHexString());         // 00010241
 
 [Кодек C](BINARY_TEXT.ru.md) принимает канонический Base64 с дополнением и чётное количество шестнадцатеричных цифр любого регистра. На выходе hex используется верхний регистр. При неверном тексте, включая внутренний ноль, возникает ArgumentError до изменения буфера. При null возникает TypeError. Учитываются лимиты памяти ByteArray и нативной работы. В `tests/avm2_air_binary_text.cpp` проверяются рефлексия, запись в общую память и разные домены. Авторские примеры ABC 46.16 проверяют службы независимо от компилятора AIR.
 
+<a id="native-leases"></a>
+## v0.2856 — Отзыв нативной функции
+
+Для доверенного локального модуля подключите [native_lease.h](../include/flashvm/native_lease.h). Вызывайте функции из потока владельца контекста. Укажите в struct_size точный sizeof([FVM_NativeApiV2](../include/flashvm/native_lease.h#L41)), запросите нужную версию и ABI ядра. Ошибка размера или выходного указателя даёт [FVM_INVALID_ARGUMENT](../include/flashvm/flashvm.h#L47), несовпадение версии или ABI даёт [FVM_UNSUPPORTED](../include/flashvm/flashvm.h#L48). Выходная таблица меняется только при успехе. Прежние операции доступны через api.v1.
+
+Передайте в [fvm_native_lease_register](../include/flashvm/native_lease.h#L26) непустое имя с явной длиной в байтах, обработчик, данные хоста и при необходимости объект этого контекста, который надо удерживать от сборки мусора. В имени возможны нулевые байты. Сохраните номер регистрации. При нехватке памяти [FVM_OUT_OF_MEMORY](../include/flashvm/flashvm.h#L46) оставляет прежнюю привязку и выходной номер без изменений. После замены имени старая функция доступна через сохранённый Function и удерживает связанный объект.
+
+```c
+#include "flashvm/native_lease.h"
+
+FVM_Result install(FVM_Context *owner, FVM_NativeFunction callback,
+                   void *host, FVM_NativeLease *token)
+{
+    FVM_NativeApiV2 api = {0};
+    FVM_Result status;
+    api.struct_size = sizeof(api);
+    status = fvm_native_api_query_v2(FVM_NATIVE_API_VERSION_2, FVM_ABI_VERSION, &api);
+    if (status != FVM_OK)
+    {
+        return status;
+    }
+    return api.lease_register(owner, "host.log", 8, callback, host, NULL, token);
+}
+```
+
+Перед освобождением данных хоста вызовите [fvm_native_lease_revoke](../include/flashvm/native_lease.h#L36)(owner, token) или api.lease_revoke. При [FVM_OK](../include/flashvm/flashvm.h#L44) ядро снимает только эту регистрацию, освобождает корень GC и прекращает вход в хост через все сохранённые ссылки. Их прямой вызов даёт [FVM_NOT_FOUND](../include/flashvm/flashvm.h#L49). Поиск по имени снова даёт обычный для отсутствующего имени результат или находит более новую регистрацию. Чужой или устаревший номер даёт [FVM_NOT_FOUND](../include/flashvm/flashvm.h#L49). Ноль, изменение во время GC или закрытия, отзыв во время активного вызова, включая рекурсию, дают [FVM_INVALID_ARGUMENT](../include/flashvm/flashvm.h#L47). Повторите отзыв в потоке владельца после выхода из обработчика.
+
+Храните модуль и данные хоста до успешного отзыва или полного уничтожения контекста. Отдельно завершите остальные вызовы, включая обработчики v1, финализаторы и асинхронную работу. Локальный номер не даёт прав удалённого доступа. Динамическая загрузка, выгрузка модуля целиком и FRE остаются открыты. См. [сценарии C89](../tests/native_lease.c) и [отказы выделения памяти](../tests/global_native_replacement_allocation.cpp).
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 
@@ -69,14 +98,23 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
+| `FVM_ABI_VERSION` | macro / define | [include/flashvm/flashvm.h:25](../include/flashvm/flashvm.h#L25) |
 | `FVM_AIR_33_1` | enum constant | [include/flashvm/air.h:19](../include/flashvm/air.h#L19) |
 | `FVM_AIR_50` | enum constant | [include/flashvm/air.h:20](../include/flashvm/air.h#L20) |
 | `FVM_AIR_51` | enum constant | [include/flashvm/air.h:21](../include/flashvm/air.h#L21) |
 | `fvm_air_inspect` | function | [include/flashvm/air.h:33](../include/flashvm/air.h#L33) |
 | `fvm_air_load_memory` | function | [include/flashvm/air.h:45](../include/flashvm/air.h#L45) |
 | `FVM_AIRProfile` | enum | [include/flashvm/air.h:17](../include/flashvm/air.h#L17) |
+| `FVM_Context` | struct | [src/core/runtime.hpp:380](../src/core/runtime.hpp#L380) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `fvm_movieclip_advance` | function | [include/flashvm/movieclip.h:167](../include/flashvm/movieclip.h#L167) |
+| `fvm_native_api_query_v2` | function | [include/flashvm/native_lease.h:56](../include/flashvm/native_lease.h#L56) |
+| `FVM_NATIVE_API_VERSION_2` | macro / define | [include/flashvm/native_lease.h:13](../include/flashvm/native_lease.h#L13) |
+| `fvm_native_lease_register` | function | [include/flashvm/native_lease.h:26](../include/flashvm/native_lease.h#L26) |
+| `fvm_native_lease_revoke` | function | [include/flashvm/native_lease.h:36](../include/flashvm/native_lease.h#L36) |
+| `FVM_NativeApiV2` | struct | [include/flashvm/native_lease.h:41](../include/flashvm/native_lease.h#L41) |
+| `FVM_NativeFunction` | callback typedef | [include/flashvm/value.h:41](../include/flashvm/value.h#L41) |
+| `FVM_NOT_FOUND` | enum constant | [include/flashvm/flashvm.h:49](../include/flashvm/flashvm.h#L49) |
 | `FVM_Object` | struct | [src/core/runtime.hpp:233](../src/core/runtime.hpp#L233) |
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
 | `FVM_OUT_OF_MEMORY` | enum constant | [include/flashvm/flashvm.h:46](../include/flashvm/flashvm.h#L46) |

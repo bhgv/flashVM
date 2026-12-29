@@ -67,6 +67,10 @@ GC/root ownership, rejection of foreign captures, both callback shapes
 and actual native-entry counters. Platform acceptance depends on real test
 results, not the declaration.
 
+## Local callback lifetime
+
+The [v2 table](AIR_RUNTIME.md#native-leases) preserves v1 and adds per-registration revocation.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

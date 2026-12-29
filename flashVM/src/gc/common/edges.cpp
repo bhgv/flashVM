@@ -116,6 +116,12 @@ void fvm_gc_visit_roots(const FVM_Context *context, const FVM_GCVisitor &visitor
     objects(context->joining_arrays, visitor);
     objects(context->lexical_scopes, visitor);
     objects(context->watch_running, visitor);
+    /* [GC:] EN: Retain active leases across name replacement. RU: Сохранить привязки при замене имён. */
+    typedef fvm_detail::map<unsigned long, FVM_Object *>::const_iterator Lease;
+    for (Lease binding = context->native_leases.begin(); binding != context->native_leases.end(); ++binding)
+    {
+        object_edge(visitor, binding->second);
+    }
     typedef fvm_detail::map<fvm_detail::string, FVM_Object *>::const_iterator Function;
     for (Function entry = context->function_objects.begin(); entry != context->function_objects.end(); ++entry)
     {

@@ -1,5 +1,7 @@
 # Указатель C API FlashVM
 
+[R55: Отзыв нативной функции](AIR_RUNTIME.ru.md#native-leases).
+
 [R53: Base64 и hex для ByteArray AIR 51](AIR_RUNTIME.ru.md#binary-text).
 
 [R49: Явные корни AIR для SWF44, SWF50 и SWF51](AIR_RUNTIME.ru.md#roots).

@@ -60,6 +60,35 @@ trace(bytes.toHexString());         // 00010241
 
 The [C codec](BINARY_TEXT.md) accepts canonical padded Base64 and even-length hexadecimal in either case. Encoded hex is uppercase. Invalid text, including embedded NUL, raises ArgumentError before mutation. Null inputs raise TypeError. Conversion uses the ByteArray memory and native work limits. See `tests/avm2_air_binary_text.cpp` for reflection, shared writes and mixed-domain tests. These hand-assembled ABC 46.16 fixtures exercise service bindings independently of the AIR compiler.
 
+<a id="native-leases"></a>
+## v0.2856 — Revoking a native callback
+
+Use [native_lease.h](../include/flashvm/native_lease.h) for a trusted local module. Call from the context owner thread. Set struct_size to sizeof([FVM_NativeApiV2](../include/flashvm/native_lease.h#L41)) and request the exact version and core ABI. A size or output error returns [FVM_INVALID_ARGUMENT](../include/flashvm/flashvm.h#L47). A version or ABI mismatch returns [FVM_UNSUPPORTED](../include/flashvm/flashvm.h#L48). The output changes only on success. Use api.v1 for existing operations.
+
+Pass a nonempty name and its byte count, a callback, borrowed host data and an optional same-context capture to [fvm_native_lease_register](../include/flashvm/native_lease.h#L26). The name may contain zero bytes. Keep the token for this registration. On allocation failure [FVM_OUT_OF_MEMORY](../include/flashvm/flashvm.h#L46) preserves the previous binding and token. A replaced registration can still be invoked through a saved Function and keeps its capture alive.
+
+```c
+#include "flashvm/native_lease.h"
+
+FVM_Result install(FVM_Context *owner, FVM_NativeFunction callback,
+                   void *host, FVM_NativeLease *token)
+{
+    FVM_NativeApiV2 api = {0};
+    FVM_Result status;
+    api.struct_size = sizeof(api);
+    status = fvm_native_api_query_v2(FVM_NATIVE_API_VERSION_2, FVM_ABI_VERSION, &api);
+    if (status != FVM_OK)
+    {
+        return status;
+    }
+    return api.lease_register(owner, "host.log", 8, callback, host, NULL, token);
+}
+```
+
+Before releasing host data, call [fvm_native_lease_revoke](../include/flashvm/native_lease.h#L36)(owner, token) or api.lease_revoke. On [FVM_OK](../include/flashvm/flashvm.h#L44) the core removes just this generation, drops the capture root and prevents all saved wrappers from entering the host. Their direct invocation now returns [FVM_NOT_FOUND](../include/flashvm/flashvm.h#L49). Name lookup resumes its usual missing-name behavior unless a replacement exists. A stale or foreign token returns [FVM_NOT_FOUND](../include/flashvm/flashvm.h#L49). Zero, mutation during GC or teardown, and revocation during an active call, including recursion, return [FVM_INVALID_ARGUMENT](../include/flashvm/flashvm.h#L47). Retry after the call has unwound on the owner thread.
+
+Keep the module and borrowed data live until successful revocation or completed context destruction. Separately drain all other routes including v1 callbacks, finalizers and asynchronous work. This local ID cannot be sent as a remote authorization. Dynamic loading, module-wide unloading and FRE remain open. See [C89 scenarios](../tests/native_lease.c) and [allocation failures](../tests/global_native_replacement_allocation.cpp).
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 
@@ -69,14 +98,23 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
+| `FVM_ABI_VERSION` | macro / define | [include/flashvm/flashvm.h:25](../include/flashvm/flashvm.h#L25) |
 | `FVM_AIR_33_1` | enum constant | [include/flashvm/air.h:19](../include/flashvm/air.h#L19) |
 | `FVM_AIR_50` | enum constant | [include/flashvm/air.h:20](../include/flashvm/air.h#L20) |
 | `FVM_AIR_51` | enum constant | [include/flashvm/air.h:21](../include/flashvm/air.h#L21) |
 | `fvm_air_inspect` | function | [include/flashvm/air.h:33](../include/flashvm/air.h#L33) |
 | `fvm_air_load_memory` | function | [include/flashvm/air.h:45](../include/flashvm/air.h#L45) |
 | `FVM_AIRProfile` | enum | [include/flashvm/air.h:17](../include/flashvm/air.h#L17) |
+| `FVM_Context` | struct | [src/core/runtime.hpp:380](../src/core/runtime.hpp#L380) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `fvm_movieclip_advance` | function | [include/flashvm/movieclip.h:167](../include/flashvm/movieclip.h#L167) |
+| `fvm_native_api_query_v2` | function | [include/flashvm/native_lease.h:56](../include/flashvm/native_lease.h#L56) |
+| `FVM_NATIVE_API_VERSION_2` | macro / define | [include/flashvm/native_lease.h:13](../include/flashvm/native_lease.h#L13) |
+| `fvm_native_lease_register` | function | [include/flashvm/native_lease.h:26](../include/flashvm/native_lease.h#L26) |
+| `fvm_native_lease_revoke` | function | [include/flashvm/native_lease.h:36](../include/flashvm/native_lease.h#L36) |
+| `FVM_NativeApiV2` | struct | [include/flashvm/native_lease.h:41](../include/flashvm/native_lease.h#L41) |
+| `FVM_NativeFunction` | callback typedef | [include/flashvm/value.h:41](../include/flashvm/value.h#L41) |
+| `FVM_NOT_FOUND` | enum constant | [include/flashvm/flashvm.h:49](../include/flashvm/flashvm.h#L49) |
 | `FVM_Object` | struct | [src/core/runtime.hpp:233](../src/core/runtime.hpp#L233) |
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
 | `FVM_OUT_OF_MEMORY` | enum constant | [include/flashvm/flashvm.h:46](../include/flashvm/flashvm.h#L46) |

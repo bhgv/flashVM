@@ -62,7 +62,7 @@ Audit existing services first, retain independent C89 APIs and use them from bot
 
 ## R55: native extensions, contexts and DisVM
 
-The initial local [function table v1](NATIVE_API.md) reuses existing C API addresses. Loader, safe unload, ANE/FRE and remote contexts are still open.
+The initial local [function table v1](NATIVE_API.md) reuses existing C API addresses. Loader, safe unload, ANE/FRE and remote contexts are still open. The [v2 table](AIR_RUNTIME.md#native-leases) preserves v1 and adds per-registration revocation.
 
 ### Existing foundation (reuse, not replacement)
 

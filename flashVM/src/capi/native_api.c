@@ -3,6 +3,7 @@
  * RU: Запросить фиксированную локальную таблицу существующих функций C API.
  */
 #include "flashvm/native_api.h"
+#include "flashvm/native_lease.h"
 #include <string.h>
 
 
@@ -60,6 +61,35 @@ FVM_Result fvm_native_api_query(unsigned long requested_version,
     table.stack_setfield_bytes = fvm_stack_setfield_bytes;
     table.stack_getglobal_bytes = fvm_stack_getglobal_bytes;
     table.stack_setglobal_bytes = fvm_stack_setglobal_bytes;
+    *out = table;
+    return FVM_OK;
+}
+
+
+/* EN/RU: Public contract in native_lease.h / Договор в native_lease.h. */
+FVM_Result fvm_native_api_query_v2(unsigned long version, unsigned long required_core_abi, FVM_NativeApiV2 *out)
+{
+    FVM_NativeApiV2 table;
+    FVM_Result status;
+    if (!out || out->struct_size != sizeof(table))
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    if (version != FVM_NATIVE_API_VERSION_2)
+    {
+        return FVM_UNSUPPORTED;
+    }
+    memset(&table, 0, sizeof(table));
+    table.struct_size = sizeof(table);
+    table.version = version;
+    table.v1.struct_size = sizeof(table.v1);
+    status = fvm_native_api_query(FVM_NATIVE_API_VERSION_1, required_core_abi, &table.v1);
+    if (status != FVM_OK)
+    {
+        return status;
+    }
+    table.lease_register = fvm_native_lease_register;
+    table.lease_revoke = fvm_native_lease_revoke;
     *out = table;
     return FVM_OK;
 }
