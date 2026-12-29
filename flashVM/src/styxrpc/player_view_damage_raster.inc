@@ -47,7 +47,7 @@ static int submit_visible_damage(FVM_PairedView *view, FVM_Context *context, FVM
     FVM_RasterColor background = {255, 255, 255, 255};
     PairedRasterFrame *frame;
     int replace;
-    double start = paired_frame_start(view);
+    double captured, start = paired_frame_start(view);
     if (!damage_clip(context, host, entry->slot, &clip))
     {
         return 0;
@@ -74,10 +74,17 @@ static int submit_visible_damage(FVM_PairedView *view, FVM_Context *context, FVM
     frame->surface.pixels = malloc(frame->surface.stride * frame->surface.height);
     replace = fvm_object_get(context, clip.object, "_dragRasterKey", &mark) == FVM_OK &&
         mark.type == FVM_VALUE_NUMBER && mark.number == entry->key;
-    if (!frame->surface.pixels ||
-        fvm_movie_raster_capture(context, clip.object, viewport, frame->surface.width, frame->surface.height,
-            background, &frame->recording) != FVM_OK ||
-        !fvm_movie_raster_overlay_at(frame->recording, view->displayed_recording, &entry->bounds, replace) ||
+    if (!frame->surface.pixels || fvm_movie_raster_capture(context, clip.object, viewport,
+        frame->surface.width, frame->surface.height, background, &frame->recording) != FVM_OK)
+    {
+        release_raster(frame);
+        return 0;
+    }
+    if (start > 0 && fvm_port_monotonic_ms(&captured))
+    {
+        frame->walk_ms = captured - start;
+    }
+    if (!fvm_movie_raster_overlay_at(frame->recording, view->displayed_recording, &entry->bounds, replace) ||
         fvm_render_queue_submit(view->raster_queue, frame) != FVM_OK)
     {
         release_raster(frame);
@@ -239,9 +246,14 @@ static int take_damage(FVM_PairedView *view, FVM_Context *context, PairedRasterF
         if (entry->editor_input == PAIRED_PANE_TAB)
         {
             fprintf(stderr, "FVM_PAIRED_TAB_EDITOR %u\n", entry->key);
+            fprintf(stderr, "FVM_PAIRED_TAB_CAPTURE %.3f\n", frame->walk_ms);
             if (fvm_movie_raster_patch_reused_bitmap(frame->recording))
             {
                 fprintf(stderr, "FVM_PAIRED_TAB_BITMAP %u\n", entry->key);
+            }
+            if (fvm_movie_raster_reused_crops(frame->recording))
+            {
+                fprintf(stderr, "FVM_PAIRED_GUTTER_BITMAP %u\n", entry->key);
             }
         }
         else if (entry->editor_input == PAIRED_PANE_VIEWPORT && entry->bounded)

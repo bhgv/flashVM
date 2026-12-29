@@ -26,6 +26,22 @@ namespace
 const size_t max_recording_bytes = 96U * 1024U * 1024U; /* Bounds copied paints per frame. */
 enum PaintKind { Solid, Bitmap, Gradient, Text, Group, Mesh, FrozenPane };
 
+/* EN: Own the exact stamp and optional frozen pixels of one opaque crop.
+ * RU: Владеть точной меткой и готовыми пикселями непрозрачной области. */
+struct RetainedCrop
+{
+    FVM_RasterCache *cache;                /* Shared context raster cache. */
+    fvm_detail::vector<unsigned char> key; /* Clip identity and validated raster inputs. */
+    int x, y;                             /* Integer destination in recording coordinates. */
+    unsigned width, height;               /* Complete cropped extent. */
+
+    /* EN: Prepare an unbound crop. / RU: Подготовить незакреплённую область. */
+    RetainedCrop() : cache(0), x(0), y(0), width(0), height(0) {}
+
+    /* EN: Release the recording reference. / RU: Освободить ссылку записи. */
+    ~RetainedCrop() { fvm_raster_cache_release(cache); }
+};
+
 /* EN: Retain a clipped run while borrowing silhouettes from the parent recording.
  * RU: Владеть группой рисования, заимствуя маски из родительской записи. */
 struct PaintGroup
@@ -64,6 +80,7 @@ struct Paint
     PaintGroup *group; /* Own a clipped run for Group commands only. */
     FVM_DeferredRaster *deferred;
     RasterPlane *frozen; /* Shared immutable pixels, for FrozenPane only. */
+    RetainedCrop *opaque_crop; /* Certified clipped widget, with vectors only on a miss. */
     int frozen_x, frozen_y; /* Pane origin in this snapshot's device coordinates. */
     FVM_RasterColor color;
     FVM_Affine matrix;
@@ -87,12 +104,13 @@ struct Paint
     unsigned long memory_limit;
 
     /* EN: Initialize ownership before copying data. / RU: Подготовить владение перед копированием. */
-    Paint() : path(0), mesh(0), mesh_work(0), mesh_textured(false), group(0), deferred(0), frozen(0), row_cache(0), halo_cache(0),
-        projective(false) {}
+    Paint() : path(0), mesh(0), mesh_work(0), mesh_textured(false), group(0), deferred(0), frozen(0), opaque_crop(0),
+        row_cache(0), halo_cache(0), projective(false) {}
     /* EN: Retire the copied path. / RU: Освободить скопированный контур. */
     ~Paint()
     {
         fvm_raster_cache_release(row_cache);
+        delete opaque_crop;
         fvm_raster_cache_release(halo_cache);
         fvm_deferred_raster_release(deferred);
         delete frozen;
@@ -139,6 +157,8 @@ struct FVM_MovieRaster
     FVM_RasterCache *pane_cache; /* Optional retained context bitmaps for pane paint prefixes. */
     const FVM_DesktopCapture *capture; /* Borrowed owner-only policy, cleared before transfer. */
     size_t reused_panes; /* Count of panes retained before visiting descendants. */
+    size_t crop_hits;    /* Root count of crops retained before visiting descendants. */
+    size_t *crop_count;  /* Root counter shared by owner-only nested captures. */
     bool reused_project_rows; /* The fixed result list used the previously displayed pixels. */
     size_t movable_panes;  /* End of both movable bands, below the fixed upper range. */
     size_t floating_start; /* First tile in the independently raised floating band. */
@@ -194,6 +214,8 @@ FVM_MovieRaster *fvm_movie_raster_create(unsigned width, unsigned height, FVM_Ra
         job->project_rows = 0;
         job->capture = 0;
         job->reused_panes = 0;
+        job->crop_hits = 0;
+        job->crop_count = &job->crop_hits;
         job->reused_project_rows = false;
         job->movable_panes = 0;
         job->floating_start = 0;
@@ -513,6 +535,8 @@ struct PaintPath
 /* EN: Replay a masked group with the same viewport and a shared scratch budget.
  * RU: Отрисовать группу с тем же преобразованием и общим лимитом временных буферов. */
 static FVM_Result draw_group(const PaintGroup &, FVM_RasterSurface *, int x, int y, size_t *budget, bool in_layer, FVM_RasterShaderPoll *poll);
+static bool draw_retained_crop(const Paint &, FVM_RasterSurface *, int, int, size_t *, bool, FVM_RasterShaderPoll *);
+static void copy_opaque_crop(FVM_RasterSurface &, const FVM_RasterSurface &, int x, int y);
 
 
 /* EN: Replay an immutable command after an integer change of raster origin.
@@ -525,11 +549,22 @@ static FVM_Result draw(const Paint &p, FVM_RasterSurface *s, int x = 0, int y = 
 #endif
     if (p.kind == Group)
     {
+        if (p.opaque_crop && draw_retained_crop(p, s, x, y, budget, in_layer, poll))
+        {
+            return FVM_OK;
+        }
         return draw_group(*p.group, s, x, y, budget, in_layer, poll);
     }
     if (p.kind == FrozenPane)
     {
-        fvm_raster_over(s, &p.frozen->surface, p.frozen_x + x, p.frozen_y + y);
+        if (p.opaque_crop)
+        {
+            copy_opaque_crop(*s, p.frozen->surface, p.frozen_x + x, p.frozen_y + y);
+        }
+        else
+        {
+            fvm_raster_over(s, &p.frozen->surface, p.frozen_x + x, p.frozen_y + y);
+        }
         return FVM_OK;
     }
     const FVM_Path *path = p.path;
@@ -658,6 +693,7 @@ static FVM_Result replay(const FVM_MovieRaster *job, FVM_RasterSurface *surface,
 }
 
 #include "movie_raster_groups.inc"
+#include "movie_raster_opaque_crop.inc"
 #include "movie_raster_debug.inc"
 #include "movie_raster_host_layer.inc"
 #include "movie_raster_preview.inc"

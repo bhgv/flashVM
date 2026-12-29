@@ -3539,10 +3539,17 @@ FVM_Result render_clip(FVM_Context *c,
             return r;
         }
     }
-    const DesktopCaptureTag tag = desktop_capture_tag(c, o, drawing_base ? 0 : recording, transform, !drawing_base && !inside_mask &&
-        !inside_grid && !silhouette && !projection && !coverage && !sink);
+    const bool reusable = !drawing_base && !inside_mask && !inside_grid && !silhouette && !projection && !coverage && !sink;
+    const DesktopCaptureTag tag = desktop_capture_tag(c, o, drawing_base ? 0 : recording, transform, reusable);
     if (tag.stamp.identity &&
         fvm_movie_raster_retain_pane(recording, tag.key, world, tag.width, tag.height, tag.header, tag.stamp))
+    {
+        return FVM_OK;
+    }
+    FVM_OpaqueCropStamp crop_stamp = {};
+    FVM_RasterCache *crop_cache = reusable && cropped && !tag.key ?
+        source_gutter_cache(*c, *o, *data, recording, world, transform, scroll, crop_stamp) : 0;
+    if (crop_cache && fvm_movie_raster_retain_crop(recording, crop_cache, crop_stamp))
     {
         return FVM_OK;
     }
@@ -3642,6 +3649,10 @@ FVM_Result render_clip(FVM_Context *c,
     {
         fvm_movie_raster_mark_pane(parent_recording, tag.key, first_paint, world,
             tag.width, tag.height, tag.header, tag.stamp);
+    }
+    if (crop_cache)
+    {
+        fvm_movie_raster_cache_crop(parent_recording, first_paint, crop_cache, crop_stamp);
     }
     return finish_viewport(c, temporary, surface, effects.finish(c, surface));
 }
@@ -6320,6 +6331,20 @@ fvm_movieclip_render_view(FVM_Context *c, FVM_Object *clip, FVM_RasterSurface *s
 
 
 #include "movieclip_host_layers_entry.inc"
+
+
+/* [GC:] EN/RU: See movie_raster.h. / См. movie_raster.h. */
+extern "C" FVM_Result fvm_movieclip_stamp_source_gutter(FVM_Context *context, FVM_Object *clip, unsigned long revision)
+{
+    FVM_Object *data = 0;
+    if (!clip || clip->owner != context || state(clip, data) != FVM_OK || !data || data->owner != context)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    FVM_Value stamp;
+    fvm_value_number(&stamp, (double)revision);
+    return fvm_object_set(context, data, "sourceGutterRevision", &stamp);
+}
 
 /* EN: Capture the provided viewport. Debug recording includes the other SWF
  * levels and copies paint ranges for individual clips.

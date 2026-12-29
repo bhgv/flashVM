@@ -18,7 +18,7 @@ uses the current internal recording interface without creating a VM.
   names source texture index 7.
 - The right extension is two pixels. Create a 4 × 1 native viewport
   and a one-pixel red path in x = -1…0, entirely outside it.
-- [`fvm_movie_raster_effect`](../../../src/render/movie_raster.hpp#L85) transfers the filter command into the
+- [`fvm_movie_raster_effect`](../../../src/render/movie_raster.hpp#L100) transfers the filter command into the
   detached parent recording and returns its child recording; write the
   rectangle into that child. The filter service
   [fvm_pbj_filter_render_rgba8](../../../doc/FVM_PBJ_FILTER_RENDER_RGBA8.md)
@@ -53,6 +53,6 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `fvm_movie_raster_effect` | function | [src/render/movie_raster.hpp:85](../../../src/render/movie_raster.hpp#L85) |
+| `fvm_movie_raster_effect` | function | [src/render/movie_raster.hpp:100](../../../src/render/movie_raster.hpp#L100) |
 | `fvm_pbj_filter_render_rgba8` | function | [include/flashvm/pbj_filter_render.h:60](../../../include/flashvm/pbj_filter_render.h#L60) |
 <!-- source-links:end -->

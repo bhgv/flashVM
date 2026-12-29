@@ -286,6 +286,16 @@ bool key_replay_range(PaintKey &key, const FVM_MovieRaster &job, size_t first, s
     for (size_t i = first; key.complete() && i < end; ++i)
     {
         const Paint &paint = *job.paints[i];
+        if (paint.opaque_crop)
+        {
+            const unsigned stamp = UINT_MAX;
+            key.scalar(stamp);
+            key.scalar(x);
+            key.scalar(y);
+            key.scalar(paint.opaque_crop->key.size());
+            key.append(paint.opaque_crop->key.begin(), paint.opaque_crop->key.size());
+            continue;
+        }
         if (!paint.group)
         {
             if (!key_paint(key, paint, x, y))

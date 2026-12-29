@@ -83,7 +83,7 @@ Source line links describe the current checkout, including in historical notes.
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
 | `fvm_movie_raster_draw_shader_work_poll` | function | [include/flashvm/movie_raster.h:63](../include/flashvm/movie_raster.h#L63) |
-| `FVM_MovieRaster` | struct | [src/render/movie_raster.cpp:129](../src/render/movie_raster.cpp#L129) |
+| `FVM_MovieRaster` | struct | [src/render/movie_raster.cpp:147](../src/render/movie_raster.cpp#L147) |
 | `FVM_MovieRasterShaderSamplePoll` | callback typedef | [include/flashvm/movie_raster.h:49](../include/flashvm/movie_raster.h#L49) |
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
 | `FVM_PbjPreparePoll` | callback typedef | [include/flashvm/pbj.h:114](../include/flashvm/pbj.h#L114) |

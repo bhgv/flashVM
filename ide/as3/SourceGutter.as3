@@ -8,6 +8,7 @@ package desktop {
     import flash.geom.Rectangle;
     import flash.text.TextField;
     import flash.text.TextFormat;
+    import flashvm.StyxTerminal;
 
     public final class SourceGutter extends Sprite {
         private var labels:* = []; // EN/RU: Reused labels for visible rows / переиспользуемые номера строк.
@@ -23,6 +24,7 @@ package desktop {
         public var execution:Number = 0; // EN/RU: Next executable line / следующая выполняемая строка.
         private var laneWidth:Number = 0; // EN/RU: Retained gutter width / ширина колонки.
         private var fontSize:Number = 0; // EN/RU: Last rendered font size / последний показанный кегль.
+        private var rasterRevision:Number = 0; // EN/RU: Completed clipped paint / завершённая отрисовка области.
         public var slot:Number = 0; // EN/RU: Owning editor slot / номер редактора-владельца.
 
 
@@ -88,8 +90,11 @@ package desktop {
             if (signature == this.key && points === this.points) {
                 return mounted;
             }
-            this.key = signature;
-            this.points = points;
+            var port:* = StyxTerminal;
+            var canStamp:Boolean = port != null && port.stampSourceGutter != null;
+            if (canStamp) {
+                port.stampSourceGutter(this, 0);
+            }
             this.laneWidth = width;
             gutter.scrollRect = new Rectangle(0, 0, width, height);
             var graphics:* = this.graphics;
@@ -152,6 +157,12 @@ package desktop {
             }
             this.fontSize = size;
             this.bands = bands;
+            this.key = signature;
+            this.points = points;
+            if (canStamp && this.rasterRevision < 4294967295) {
+                this.rasterRevision = this.rasterRevision + 1;
+                port.stampSourceGutter(this, this.rasterRevision);
+            }
             return true;
         }
 

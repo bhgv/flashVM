@@ -479,6 +479,7 @@ static FVM_Result install_stage_camera(FVM_Context *c, FVM_Object *port, FVM_Pai
         fvm_object_define_method_rooted(c, port, "repaintCameraPane", repaint_stage_pane, view, NULL) != FVM_OK ||
         fvm_object_define_method_rooted(c, port, "repaintRetainedPanes", repaint_retained_panes, view, NULL) != FVM_OK ||
         fvm_object_define_method_rooted(c, port, "stampProjectRows", stamp_project_rows, view, NULL) != FVM_OK ||
+        fvm_object_define_method_rooted(c, port, "stampSourceGutter", stamp_source_gutter, view, NULL) != FVM_OK ||
         fvm_object_define_method_rooted(c, port, "previewPaneDrag", preview_stage_drag, view, NULL) != FVM_OK ||
         fvm_object_define_method_rooted(c, port, "previewPaneResize", preview_stage_resize, view, NULL) != FVM_OK)
     {

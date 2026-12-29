@@ -20,6 +20,7 @@ FVM_MovieRaster *layer(FVM_MovieRaster *owner, bool silhouette, bool isolated)
         result->record_clip_spans = owner->record_clip_spans && !silhouette;
         result->isolated = isolated;
         result->budget_used = owner->budget_used;
+        result->crop_count = owner->crop_count;
     }
     return result;
 }

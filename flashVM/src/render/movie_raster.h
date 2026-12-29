@@ -59,6 +59,11 @@ FVM_Result fvm_movie_raster_capture_desktop(FVM_Context *context, FVM_Object *ro
 /* EN: Return the number of skipped subtrees in a completed capture, or zero for NULL.
  * RU: Вернуть число пропущенных поддеревьев завершённой записи или ноль для NULL. */
 size_t fvm_movie_raster_reused_panes(const FVM_MovieRaster *);
+size_t fvm_movie_raster_reused_crops(const FVM_MovieRaster *);
+
+/* EN: Set the paired editor's completed gutter generation on native clip state.
+ * RU: Сохранить поколение готовой колонки парного редактора в нативном состоянии клипа. */
+FVM_Result fvm_movieclip_stamp_source_gutter(FVM_Context *, FVM_Object *, unsigned long revision);
 
 
 /* EN: Report whether capture skipped the fixed project result list.

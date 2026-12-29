@@ -465,6 +465,40 @@ editor.
 | Legacy JIT | 8.25 → 8.40 | 5.70 → 4.00 | 12 / 12 |
 | Register JIT | 6.95 → 8.15 | 5.35 → 3.35 | 12 / 12 |
 
+### Retained editor gutters
+
+The source gutter publishes its revision after painting line numbers, the
+execution line, breakpoints and bookmarks. The desktop capture checks that
+revision, clip identity, position, scale and quality before visiting any
+of the gutter's children. A matching opaque tile is copied one row at a
+time into the affected region. On a miss, the raster worker draws the
+clipped branch and verifies full opacity before admitting its pixels.
+The existing text raster cache supplies the memory budget.
+
+The [detached replay](../../flashVM/tests/raster_opaque_crop.cpp) compares
+all pixels across an initial capture, a cached capture, a changed revision
+and a translucent crop. The [installed project replay](../tests/check_as3_source_tabs.py)
+accepts `--require-gutter-bitmaps` and checks reuse before capture on repeated
+tab switches. The source-gutter replay checks bookmarks, saved marks,
+breakpoints and the shelf divider in both execution modes.
+
+The interleaved Linux x86-64 comparison uses the same installed view and
+the same player build with gutter stamps disabled or enabled. The native
+SDL dummy replay uses DisVM JIT. Each column gives warm medians in
+milliseconds, with three runs per mode and variant. The 151-line return
+samples selections four and six. All six of those selections per mode
+used the complete pane bitmap and skipped capture of the clean gutter.
+
+| FlashVM mode | Short tabs, click to present | 151 lines, capture | 151 lines, click to present |
+| --- | ---: | ---: | ---: |
+| Interpreter | 2.95 → 2.75 | 1.008 → 0.887 | 4.20 → 3.35 |
+| Legacy JIT | 3.50 → 3.15 | 1.260 → 0.844 | 5.15 → 3.95 |
+| Register JIT | 3.40 → 3.45 | 1.155 → 1.008 | 3.70 → 4.90 |
+
+The register JIT capture shortened on the 151-line tab. Time from the
+click to capture and time from capture to presentation both grew in
+that run. The new reuse path is scoped to the gutter.
+
 ## Device checks
 
 In a graphical session without the probe, open the same SVG with

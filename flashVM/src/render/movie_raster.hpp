@@ -62,6 +62,21 @@ bool fvm_movie_raster_retain_pane(FVM_MovieRaster *, int key, const FVM_Affine &
 void fvm_movie_raster_mark_pane(FVM_MovieRaster *, int key, size_t first, const FVM_Affine &,
     double width, double height, double header, const FVM_DesktopPaneStamp &);
 
+/* EN: Owner-certified, rectangular widget with an opaque backdrop.
+ * RU: Прямоугольный виджет с непрозрачным фоном, подтверждённый владельцем. */
+struct FVM_OpaqueCropStamp
+{
+    unsigned long identity, revision; /* Stable clip identity and completed paint generation. */
+    unsigned quality;                /* Raster quality inherited from the stage. */
+    double scale_x, scale_y;           /* Positive affine scales for the widget. */
+    FVM_PathBounds box;                /* Exact device-space crop. */
+};
+
+/* EN: Reuse completed opaque pixels before capture, or seed from the recorded crop after a miss.
+ * RU: Удержать непрозрачный растр до записи либо подготовить кэш из записанной области. */
+bool fvm_movie_raster_retain_crop(FVM_MovieRaster *, FVM_RasterCache *, const FVM_OpaqueCropStamp &);
+void fvm_movie_raster_cache_crop(FVM_MovieRaster *, size_t first, FVM_RasterCache *, const FVM_OpaqueCropStamp &);
+
 FVM_MovieRaster *fvm_movie_raster_create(unsigned width, unsigned height, FVM_RasterColor background);
 /* EN: Own a mask layer in the parent recording. A silhouette uses geometry and
  * an alpha mask keeps the paint alpha and effects.
