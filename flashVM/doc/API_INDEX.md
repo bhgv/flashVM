@@ -1,5 +1,7 @@
 # FlashVM C89/C++98 API index
 
+[R36: SWF35 and spherical video metadata](SWF35_SUBSET.md#targets).
+
 [R35: SWF34, FP23 and local AVM2 policy](SWF34_SUBSET.md#targets).
 
 [R34: SWF32–33, GPU memory and Loader recovery](SWF33_SUBSET.md#targets).
@@ -501,6 +503,8 @@ StageVideo orientation — [fvm_stage_video_set_rotation](FVM_STAGE_VIDEO_SET_RO
 
 Local AVM2 policy — [fvm_context_set_avm2_local_sandbox](FVM_CONTEXT_SET_AVM2_LOCAL_SANDBOX.md).
 
+Source MP4 metadata — [fvm_avm2_net_stream_set_mp4_metadata](FVM_AVM2_NET_STREAM_SET_MP4_METADATA.md).
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 
@@ -534,13 +538,14 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_avm1_microphone_enhanced_take` | function | [include/flashvm/avm1_microphone.h:153](../include/flashvm/avm1_microphone.h#L153) |
 | `fvm_avm1_set_file_host_ex` | function | [include/flashvm/avm1_file_reference.h:107](../include/flashvm/avm1_file_reference.h#L107) |
 | `fvm_avm2_file_load_complete` | function | [include/flashvm/avm1_file_reference.h:136](../include/flashvm/avm1_file_reference.h#L136) |
+| `fvm_avm2_net_stream_set_mp4_metadata` | function | [include/flashvm/avm2_net_stream.h:44](../include/flashvm/avm2_net_stream.h#L44) |
 | `fvm_avm2_socket_pending` | function | [include/flashvm/avm2_socket.h:27](../include/flashvm/avm2_socket.h#L27) |
 | `fvm_call` | function | [include/flashvm/value.h:204](../include/flashvm/value.h#L204) |
 | `FVM_Config` | struct | [include/flashvm/flashvm.h:55](../include/flashvm/flashvm.h#L55) |
 | `fvm_config_init` | function | [include/flashvm/flashvm.h:70](../include/flashvm/flashvm.h#L70) |
 | `fvm_context_create` | function | [include/flashvm/flashvm.h:82](../include/flashvm/flashvm.h#L82) |
 | `fvm_context_destroy` | function | [include/flashvm/flashvm.h:86](../include/flashvm/flashvm.h#L86) |
-| `fvm_context_set_avm2_local_sandbox` | function | [include/flashvm/avm2_api_profile.h:62](../include/flashvm/avm2_api_profile.h#L62) |
+| `fvm_context_set_avm2_local_sandbox` | function | [include/flashvm/avm2_api_profile.h:63](../include/flashvm/avm2_api_profile.h#L63) |
 | `fvm_graphics_buffer_create_typed_usage` | function | [include/flashvm/graphics_buffer.h:66](../include/flashvm/graphics_buffer.h#L66) |
 | `fvm_graphics_buffer_usage` | function | [include/flashvm/graphics_buffer.h:75](../include/flashvm/graphics_buffer.h#L75) |
 | `fvm_graphics_device_draw_triangles_mrt2` | function | [include/flashvm/graphics_render_mrt.h:63](../include/flashvm/graphics_render_mrt.h#L63) |

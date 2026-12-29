@@ -76,3 +76,17 @@ uses system FFmpeg only for encoding the fixture; the VM uses its pinned
 SDK. No media file is committed.
 
 The same AS3 regression copies the final presented AVC picture from two [native StageVideo planes](STAGE_VIDEO_PLANES.md), sharing one retained source across GC. It checks dimensions and exact RGBA agreement against the decoded source.
+
+Source MP4 metadata — [fvm_avm2_net_stream_set_mp4_metadata](FVM_AVM2_NET_STREAM_SET_MP4_METADATA.md).
+
+<!-- source-links:start -->
+## Исходники / Source declarations
+
+Ссылки ведут к объявлениям/определениям в текущем дереве исходников;
+номера строк обновляются скриптом `scripts/link_documentation_sources.py`.
+Source line links describe the current checkout, including in historical notes.
+
+| Символ / Symbol | Вид / Kind | Исходник / Source |
+| --- | --- | --- |
+| `fvm_avm2_net_stream_set_mp4_metadata` | function | [include/flashvm/avm2_net_stream.h:44](../include/flashvm/avm2_net_stream.h#L44) |
+<!-- source-links:end -->

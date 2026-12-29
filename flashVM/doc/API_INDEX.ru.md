@@ -1,5 +1,7 @@
 # Указатель C API FlashVM
 
+[R36: SWF35 и метаданные сферического видео](SWF35_SUBSET.ru.md#targets).
+
 [R35: SWF34, FP23 и локальные разрешения AVM2](SWF34_SUBSET.ru.md#targets).
 
 [R34: SWF32–33, память GPU и восстановление Loader](SWF33_SUBSET.ru.md#targets).
@@ -296,6 +298,8 @@ Resource dispatcher / Диспетчер: [EN](RESOURCE_DISPATCH.md) / [RU](RESO
 
 Политика локального AVM2 — [fvm_context_set_avm2_local_sandbox](FVM_CONTEXT_SET_AVM2_LOCAL_SANDBOX.ru.md).
 
+Метаданные исходного MP4 — [fvm_avm2_net_stream_set_mp4_metadata](FVM_AVM2_NET_STREAM_SET_MP4_METADATA.ru.md).
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 
@@ -314,8 +318,9 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_avm1_microphone_enhanced_take` | function | [include/flashvm/avm1_microphone.h:153](../include/flashvm/avm1_microphone.h#L153) |
 | `fvm_avm1_set_file_host_ex` | function | [include/flashvm/avm1_file_reference.h:107](../include/flashvm/avm1_file_reference.h#L107) |
 | `fvm_avm2_file_load_complete` | function | [include/flashvm/avm1_file_reference.h:136](../include/flashvm/avm1_file_reference.h#L136) |
+| `fvm_avm2_net_stream_set_mp4_metadata` | function | [include/flashvm/avm2_net_stream.h:44](../include/flashvm/avm2_net_stream.h#L44) |
 | `fvm_avm2_socket_pending` | function | [include/flashvm/avm2_socket.h:27](../include/flashvm/avm2_socket.h#L27) |
-| `fvm_context_set_avm2_local_sandbox` | function | [include/flashvm/avm2_api_profile.h:62](../include/flashvm/avm2_api_profile.h#L62) |
+| `fvm_context_set_avm2_local_sandbox` | function | [include/flashvm/avm2_api_profile.h:63](../include/flashvm/avm2_api_profile.h#L63) |
 | `fvm_graphics_buffer_create_typed_usage` | function | [include/flashvm/graphics_buffer.h:66](../include/flashvm/graphics_buffer.h#L66) |
 | `fvm_graphics_buffer_usage` | function | [include/flashvm/graphics_buffer.h:75](../include/flashvm/graphics_buffer.h#L75) |
 | `fvm_graphics_device_draw_triangles_mrt2` | function | [include/flashvm/graphics_render_mrt.h:63](../include/flashvm/graphics_render_mrt.h#L63) |

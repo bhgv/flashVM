@@ -148,6 +148,7 @@ void FVM_FLVPlayback::reset()
     oriented = false;
     rotation = 0;
     metadata_offset = metadata_size = 0;
+    FVM_MP4Metadata().swap(mp4);
     clear_frame = false;
     avc.reset();
     audio.reset();

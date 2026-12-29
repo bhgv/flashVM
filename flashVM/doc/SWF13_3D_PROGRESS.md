@@ -4,6 +4,10 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2848 — R36 · SWF35 and spherical video metadata
+
+[SWF35 and spherical video metadata](SWF35_SUBSET.md#targets) — FP24 NetStream client callbacks receive copied Spatial Media v1 strings. FP20+ exposes per-source MP4 header matrices through a bounded host adapter.
+
 ## 0.2847 — R35 · SWF34, FP23 and local AVM2 policy
 
 [SWF34, FP23 and local AVM2 policy](SWF34_SUBSET.md#targets) — Local network defaults, explicit file and trusted modes, checks before Loader, socket and host dispatch, and isolation of Worker byte images.

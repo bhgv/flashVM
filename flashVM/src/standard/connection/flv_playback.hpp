@@ -6,6 +6,7 @@
 #define FVM_FLV_PLAYBACK_HPP /* Private retained FLV decoder and timestamp index. */
 #include "../../swf/video.hpp"
 #include "flv_audio.hpp"
+#include "mp4_metadata.hpp"
 #include "flv_avc.h"
 
 #define FVM_FLV_MAX_SOURCE (16UL * 1024UL * 1024UL) /* Maximum buffered FLV size per stream. */
@@ -67,6 +68,7 @@ struct FVM_FLVPlayback
     bool oriented;                            /* AMF angle checked / Угол AMF уже проверен. */
     unsigned int rotation;                    /* Clockwise degrees / Поворот по часовой стрелке. */
     size_t metadata_size;                     /* AMF0 value size, zero if absent. */
+    FVM_MP4Metadata mp4;                     /* Optional source headers / Заголовки исходного MP4. */
     FVM_FLVAVCState avc;                       /* Timed AVC decoder/index state. */
     FVM_FLVAudio audio;                        /* Rewindable audio buffer and playback identity. */
     unsigned width;                          /* Pixel dimensions of all pictures in this file. */

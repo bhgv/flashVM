@@ -6,6 +6,7 @@
 #include "swf_scene.cpp"
 #include "../src/standard/connection/net_stream.hpp"
 #include "flashvm/avm1_data.h"
+#include "flashvm/avm2_net_stream.h"
 #include "flashvm/avm1_camera.h"
 #include "flashvm/avm1_connections.h"
 #include "flashvm/stage.h"
@@ -149,6 +150,9 @@ Bytes source_movie(FVM_Context *context)
 }
 
 
+#include "stage_video_mp4.hpp"
+
+
 /* EN: Deterministic owner time in milliseconds; no modification to core clock.
  * RU: Детерминированное время владельца в мс, без изменения часов ядра. */
 extern "C" int fvm_port_monotonic_ms(double *out)
@@ -282,6 +286,8 @@ int main()
     call(context, stream, "close");
     CHECK(fvm_stage_video_get_rotation(context, 0, &configured, &angle) == FVM_OK && angle == 0);
     CHECK(info(context, 0).attached && info(context, 0).frame_status == FVM_NOT_FOUND);
+    mp4_fixture::Trace trace = {false, false, 0};
+    mp4_fixture::exercise(context, other, request, trace);
     CHECK(fvm_load_memory(context, swf.begin(), swf.size()) == FVM_OK);
     CHECK(fvm_stage_video_count(context, &count) == FVM_OK && count == 1);
     CHECK(!info(context, 0).attached && info(context, 0).placement.width == 0);

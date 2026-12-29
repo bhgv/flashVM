@@ -3,6 +3,9 @@
  * RU: Декодировать метаданные FLV и вызвать клиента ActionScript.
  */
 #include "net_stream.hpp"
+#include "../base_state.hpp"
+#include "../movieclip_storage.hpp"
+#include "../../core/object_root_scope.hpp"
 #include "../../avm2/builtin_version.hpp"
 #include "net_remoting.hpp"
 #include "../../avm2/library_connections.hpp"
@@ -44,6 +47,107 @@ static unsigned int picture_rotation(const FVM_Value &metadata)
 }
 
 
+/* EN: Recognize the four unit rotations in a row-vector header matrix.
+ * Translation is allowed. Return a negative value for scale, shear or projection.
+ * RU: Найти четверть оборота в матрице для вектора-строки. Допустить перенос,
+ * вернуть отрицательное число при масштабе, сдвиге осей или проекции. */
+static int quarter_turn(const fvm_detail::vector<double> &m)
+{
+    if (m.empty())
+    {
+        return 0;
+    }
+    if (m[2] || m[5] || m[8] != 1 || m[0] != m[4] || m[1] != -m[3])
+    {
+        return -1;
+    }
+    if (!m[1] && (m[0] == 1 || m[0] == -1))
+    {
+        return m[0] == 1 ? 0 : 180;
+    }
+    if (!m[0] && (m[1] == 1 || m[1] == -1))
+    {
+        return m[1] == 1 ? 90 : 270;
+    }
+    return -1;
+}
+
+
+/* [GC:] EN: Build one own array on rooted info for the requested field. Use
+ * numbers for a matrix or strings for spherical video. Propagate allocation errors.
+ * RU: Создать в закреплённом info собственный массив field. Для матрицы брать
+ * numbers, для сферического видео — strings. Передавать ошибки выделения памяти. */
+static FVM_Result field_array(FVM_Context *context, FVM_Object &info, const char *field,
+    const fvm_detail::vector<double> *numbers, const fvm_detail::vector<fvm_detail::string> *strings)
+{
+    const size_t count = numbers ? numbers->size() : strings->size();
+    if (!count)
+    {
+        return FVM_OK;
+    }
+    FVM_Object *array = 0;
+    FVM_Result result = fvm_array_create_like(context, 0, static_cast<unsigned long>(count), &array, true);
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    FVM_ObjectRootScope root(context, array);
+    for (size_t i = 0; i < count; ++i)
+    {
+        FVM_Value item;
+        if (numbers)
+        {
+            item = fvm_movieclip_storage::number((*numbers)[i]);
+        }
+        else
+        {
+            const fvm_detail::string &text = (*strings)[i];
+            result = fvm_value_string_bytes(&item, text.c_str(), text.size());
+            if (result != FVM_OK)
+            {
+                return result;
+            }
+        }
+        result = fvm_array_store_own(context, array, static_cast<unsigned long>(i), item);
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+    }
+    info.properties[field] = fvm_movieclip_storage::object(array);
+    return FVM_OK;
+}
+
+
+/* [GC:] EN: Merge copied MP4 fields into the unpublished info on context.
+ * Compute rotation for exact quarter turns only. Keep the FLV angle otherwise.
+ * RU: Добавить скопированные поля MP4 в ещё не переданный объект info.
+ * Вычислить rotation для точных четвертей оборота, иначе оставить угол FLV. */
+static FVM_Result apply_headers(FVM_Context *context, FVM_Object &info, const FVM_MP4Metadata &mp4,
+    unsigned int &rotation)
+{
+    FVM_Result result = field_array(context, info, "movieHeaderBoxMatrix", &mp4.movie, 0);
+    if (result == FVM_OK)
+    {
+        result = field_array(context, info, "trackHeaderBoxMatrix", &mp4.track, 0);
+    }
+    if (result == FVM_OK)
+    {
+        result = field_array(context, info, "sphericalVideoInfo", 0, &mp4.spherical);
+    }
+    if (result == FVM_OK && (!mp4.movie.empty() || !mp4.track.empty()))
+    {
+        const int movie = quarter_turn(mp4.movie);
+        const int track = quarter_turn(mp4.track);
+        if (movie >= 0 && track >= 0)
+        {
+            rotation = static_cast<unsigned int>((movie + track) % 360);
+        }
+    }
+    return result;
+}
+
+
 /* [GC:] EN/RU: See net_stream.hpp. / См. net_stream.hpp. */
 void reset_metadata(FVM_NetStreamState &stream, bool skip)
 {
@@ -58,7 +162,8 @@ void reset_metadata(FVM_NetStreamState &stream, bool skip)
  * вспомогательные данные не мешают воспроизведению. */
 FVM_Result send_metadata(FVM_Context *context, FVM_NetStreamState &stream, bool preview)
 {
-    if (!stream.media.metadata_size || (stream.metadata_sent && (!preview || stream.media.oriented)))
+    if ((!stream.media.metadata_size && stream.media.mp4.empty()) ||
+        (stream.metadata_sent && (!preview || stream.media.oriented)))
     {
         return FVM_OK;
     }
@@ -87,8 +192,17 @@ FVM_Result send_metadata(FVM_Context *context, FVM_NetStreamState &stream, bool 
     else
     {
         const Connection *source = connection(context, stream.connection);
-        const FVM_Result read = fvm_sol::read_value(context, source ? source->storage : 0,
-            media.bytes.begin() + media.metadata_offset, media.metadata_size, &metadata);
+        static const unsigned char empty[] = {3, 0, 0, 9}; /* Empty AMF0 object / Пустой объект AMF0. */
+        FVM_Result read = FVM_ERROR;
+        if (media.metadata_size)
+        {
+            read = fvm_sol::read_value(context, source ? source->storage : 0,
+                media.bytes.begin() + media.metadata_offset, media.metadata_size, &metadata);
+        }
+        if (read != FVM_OK && read != FVM_OUT_OF_MEMORY && !media.mp4.empty())
+        {
+            read = fvm_sol::read_value(context, source ? source->storage : 0, empty, sizeof(empty), &metadata);
+        }
         if (read == FVM_OUT_OF_MEMORY)
         {
             return read;
@@ -99,7 +213,26 @@ FVM_Result send_metadata(FVM_Context *context, FVM_NetStreamState &stream, bool 
             stream.metadata_sent = true;
             return FVM_OK;
         }
-        stream.media.rotation = orient ? picture_rotation(metadata) : 0;
+        /* [GC:] EN: The legacy AMF reader creates a plain table. Expose the
+         * new top-level object to AVM2 without enabling typed AMF constructors.
+         * RU: Декодер AMF создаёт обычную таблицу. Открыть новый корневой
+         * объект для AVM2 без включения конструкторов типизированного AMF. */
+        if (metadata.type == FVM_VALUE_OBJECT && metadata.object &&
+            metadata.object->resource_kind == FVM_RESOURCE_PLAIN_OBJECT &&
+            fvm_avm2::service_value_id(context, stream.object) == fvm_avm2::NativeNetStream)
+        {
+            metadata.object->resource_kind = FVM_RESOURCE_OBJECT;
+        }
+        unsigned int rotation = orient ? picture_rotation(metadata) : 0;
+        if (!media.mp4.empty() && metadata.type == FVM_VALUE_OBJECT && metadata.object)
+        {
+            const FVM_Result result = apply_headers(context, *metadata.object, media.mp4, rotation);
+            if (result != FVM_OK)
+            {
+                return result;
+            }
+        }
+        stream.media.rotation = rotation;
         stream.media.oriented = true;
         if (stream.metadata_sent)
         {

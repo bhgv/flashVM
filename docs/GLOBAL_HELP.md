@@ -119,6 +119,8 @@ also browse the original source paths.
 
 **0.2788:** [GameInput sampling](../flashVM/doc/AVM2_GAME_INPUT.md) — enabled sampleInterval int, bounded monotonic raw offers, latest frame sample at zero and rate-limited positive offers, unchanged direct publication; caching and OS ports remain open.
 
+**0.2848:** [SWF35 and spherical video metadata](../flashVM/doc/SWF35_SUBSET.md#targets) — FP24 NetStream client callbacks receive copied Spatial Media v1 strings. FP20+ exposes per-source MP4 header matrices through a bounded host adapter.
+
 **0.2847:** [SWF34, FP23 and local AVM2 policy](../flashVM/doc/SWF34_SUBSET.md#targets) — Local network defaults, explicit file and trusted modes, checks before Loader, socket and host dispatch, and isolation of Worker byte images.
 
 **0.2846:** [SWF32–33, GPU memory and Loader recovery](../flashVM/doc/SWF33_SUBSET.md#targets) — FP21 property visibility, CPU budget breakdown, FP20–30 static SDK deltas and malformed shared Loader replacements.

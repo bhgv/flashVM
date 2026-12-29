@@ -76,3 +76,17 @@ AVC; соответствие профилям проверяется отдел
 Никакие медиафайлы не коммитятся.
 
 Та же AS3-регрессия копирует финальный показанный кадр AVC из двух [нативных плоскостей StageVideo](STAGE_VIDEO_PLANES.ru.md), разделяющих один снимок при GC. Проверяются размеры и совпадение RGBA с декодированным источником.
+
+Метаданные исходного MP4 — [fvm_avm2_net_stream_set_mp4_metadata](FVM_AVM2_NET_STREAM_SET_MP4_METADATA.ru.md).
+
+<!-- source-links:start -->
+## Исходники / Source declarations
+
+Ссылки ведут к объявлениям/определениям в текущем дереве исходников;
+номера строк обновляются скриптом `scripts/link_documentation_sources.py`.
+Source line links describe the current checkout, including in historical notes.
+
+| Символ / Symbol | Вид / Kind | Исходник / Source |
+| --- | --- | --- |
+| `fvm_avm2_net_stream_set_mp4_metadata` | function | [include/flashvm/avm2_net_stream.h:44](../include/flashvm/avm2_net_stream.h#L44) |
+<!-- source-links:end -->

@@ -110,7 +110,7 @@
     - [resource_debugger](#example-debugger-resource_debugger) — <small><em>Два наблюдателя, claim и продолжение через очередь</em></small>
     - [source_breakpoints](#example-debugger-source_breakpoints) — <small><em>SWF/SWD, breakpoint и строка исходника</em></small>
 - [embedding](#group-embedding)
-  - [avm2_api_profile](#example-embedding-avm2_api_profile) — <small><em>Выбор профиля 9–10.3 / Name profile selection</em></small>
+  - [avm2_api_profile](#example-embedding-avm2_api_profile) — <small><em>Профили API до FP24 / API profile through FP24</em></small>
   - [compute_acceleration](#example-embedding-compute_acceleration) — <small><em>Выбор CPU FFT и безопасная копия / CPU FFT and byte transfer</em></small>
   - [cursor_image](#example-embedding-cursor_image) — <small><em>Снимки собственных курсоров / Custom cursor snapshots</em></small>
   - [cursor_state](#example-embedding-cursor_state) — <small><em>Независимые запросы курсора / Independent cursor requests</em></small>
@@ -1458,6 +1458,8 @@ listener и 9P. [main.c](debugger/resource_debugger/main.c), [контракт](
 
 <a id="example-embedding-avm2_api_profile"></a>
 ### avm2_api_profile
+
+Выбор профиля до загрузки SWF, включая FP23 и FP24. Select a profile before loading a movie.
 
 **README:** [EN](embedding/avm2_api_profile/README.md) / [RU](embedding/avm2_api_profile/README.ru.md).
 

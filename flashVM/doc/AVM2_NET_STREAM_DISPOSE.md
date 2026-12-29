@@ -52,6 +52,8 @@ pending transfer cancellation, reuse and host planes. It is not a decoder,
 network-server or physical graphics-device test. Actual encoded media,
 RTMP callbacks and mixed Loader-domain disposal remain separate coverage.
 
+Source MP4 metadata — [fvm_avm2_net_stream_set_mp4_metadata](FVM_AVM2_NET_STREAM_SET_MP4_METADATA.md).
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 
@@ -62,4 +64,5 @@ Source line links describe the current checkout, including in historical notes.
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
 | `fvm_avm2_net_stream_dispose` | function | [include/flashvm/avm2_net_stream.h:27](../include/flashvm/avm2_net_stream.h#L27) |
+| `fvm_avm2_net_stream_set_mp4_metadata` | function | [include/flashvm/avm2_net_stream.h:44](../include/flashvm/avm2_net_stream.h#L44) |
 <!-- source-links:end -->

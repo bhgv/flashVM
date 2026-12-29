@@ -51,6 +51,8 @@ stream.play("another.flv");
 графического устройства. Сжатое медиа, RTMP-обработчики и смешанные
 Loader-домены остаются отдельными проверками.
 
+Метаданные исходного MP4 — [fvm_avm2_net_stream_set_mp4_metadata](FVM_AVM2_NET_STREAM_SET_MP4_METADATA.ru.md).
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 
@@ -61,4 +63,5 @@ Source line links describe the current checkout, including in historical notes.
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
 | `fvm_avm2_net_stream_dispose` | function | [include/flashvm/avm2_net_stream.h:27](../include/flashvm/avm2_net_stream.h#L27) |
+| `fvm_avm2_net_stream_set_mp4_metadata` | function | [include/flashvm/avm2_net_stream.h:44](../include/flashvm/avm2_net_stream.h#L44) |
 <!-- source-links:end -->
