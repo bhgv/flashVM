@@ -3,6 +3,7 @@
  * RU: Запись цвета по формату. Подключается graphics_draw_raster.c.
  */
 #include "graphics_half_private.h"
+#include "flashvm/graphics_render_mrt_ex.h"
 
 
 /* EN: Calculate a single channel multiplier from the original RGBA pair.
@@ -79,8 +80,10 @@ static FVM_Result write_target_color(const FvmDrawTarget *target, const float *s
     unsigned char *pixels, size_t index, unsigned int slot)
 {
     const int half = (target->half_color_mask & (1U << slot)) != 0;
-    const unsigned int mask = target->state.color_mask;
-    const FVM_GraphicsBlend blend = target->state.blend;
+    const FVM_GraphicsMrtColor *color = target->mrt && (target->mrt->overrides & (1U << slot)) ?
+        target->mrt->color + slot : NULL;
+    const unsigned int mask = color ? color->color_mask : target->state.color_mask;
+    const FVM_GraphicsBlend blend = color ? color->blend : target->state.blend;
     unsigned char *pixel = pixels + index * (half ? FVM_GRAPHICS_RGBA16F_BYTES : FVM_REFERENCE_RGBA_BYTES);
     double src[4], dst[4], out[4];
     const double *result = src;

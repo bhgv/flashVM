@@ -13,6 +13,7 @@ chunk and viewport sizes.
 
 | Date | Change | Basis and verification |
 | --- | --- | --- |
+| 2026-12-29 | **0.2827:** Extended MRT, 1/2/4/8 samples, one mask and blend per color. [MSAA preflight](../flashVM/src/capi/graphics_mrt_samples.inc). | 256 MiB temporary cap on aggregate MSAA samples, resolved colors and optional D24S8. Larger draws return OUT_OF_MEMORY before import. [Tests](../flashVM/tests/graphics_half_mrt_msaa.inc). |
 | 2026-12-29 | **0.2826:** CPU [half scope](../flashVM/src/capi/graphics_target.c), 1/2/4/8 samples, 8 bytes per retained half color sample, 4 per optional D24S8. | Exact retained cap before allocation. Failure preserves the previous scope. [Tests](../flashVM/tests/graphics_half_scope.inc). |
 | 2026-12-29 | **0.2825:** Half blend [implementation](../flashVM/src/capi/graphics_draw_color.inc) admits 100 factor pairs and SOURCE_OVER with both opacities in [0,1]. | Enabled half channel outside ±65504 or invalid opacity rolls back the draw. [Tests](../flashVM/tests/graphics_half_blend.inc). |
 | 2026-12-29 | **0.2823:** Mixed RGBA8/RGBA16F native MRT, 1..4 levels, strides 4/8 bytes and shared D24S8 4 bytes/pixel. [Contract](../flashVM/include/flashvm/graphics_render_mrt.h). | Half REPLACE only; finite range, nearest/ties-even; failure preserves all levels/depth. [Regression](../flashVM/tests/graphics_texture_half_draw.c). |

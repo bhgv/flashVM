@@ -666,6 +666,18 @@ mip output and signed HDR. [MSAA tests](../tests/graphics_half_scope.inc)
 check per-sample derivatives, discard, depth, stencil, padded snapshots,
 exact work limits and rollback. This is native CPU functionality.
 
+<a id="mrt-msaa-02827"></a>
+## v0.2827 — Multisampled MRT and per-output blending
+
+[Extended MRT](FVM_GRAPHICS_DEVICE_DRAW_TRIANGLES_MRT_EX.md) supports mixed
+RGBA8/finite RGBA16F levels with independent masks and blend selectors,
+one common viewport and 1, 2, 4 or 8 samples. Per-sample depth, stencil,
+shader evaluation and discard precede the per-level resolve. The caller
+can retain color sample arrays across draws. A failing import, shader,
+work callback or resolve discards all private results. This extends
+the [single-sample call](FVM_GRAPHICS_DEVICE_DRAW_TRIANGLES_MRT2.md)
+without changing its layout or defaults. Native CPU only.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

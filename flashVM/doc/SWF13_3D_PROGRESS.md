@@ -4,6 +4,10 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2827 — R26 · Multisampled MRT and per-output blending
+
+[Multisampled MRT and per-output blending](GRAPHICS_AGAL2.md#mrt-msaa-02827) — Retain individual CPU samples and configure each color mask and blend independently.
+
 ## 0.2826 — R26 · Scoped and multisampled RGBA16F targets
 
 [Scoped and multisampled RGBA16F targets](GRAPHICS_AGAL2.md#half-scope-02826) — One-shot mip rendering and scoped 1/2/4/8-sample CPU targets with independent D24S8, half resolve and byte snapshots.

@@ -66,6 +66,8 @@ and 8; the source-built SWF13 acceptance test requires ASC and remains to be run
 
 [RGBA16F, 0.2826](GRAPHICS_AGAL2.md#half-scope-02826) — CPU half clear normalizes bytes, copy saturates to RGBA8. Exact half read and D24S8 sizes are independent.
 
+[fvm_graphics_device_draw_triangles_mrt_ex](FVM_GRAPHICS_DEVICE_DRAW_TRIANGLES_MRT_EX.md) — 0.2827, independent blend/masks and optional retained MSAA sample arrays.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 
@@ -77,6 +79,7 @@ Source line links describe the current checkout, including in historical notes.
 | --- | --- | --- |
 | `fvm_graphics_device_clear_reference` | function | [include/flashvm/graphics_depth.h:44](../include/flashvm/graphics_depth.h#L44) |
 | `fvm_graphics_device_configure_reference_multisample` | function | [include/flashvm/graphics_multisample.h:31](../include/flashvm/graphics_multisample.h#L31) |
+| `fvm_graphics_device_draw_triangles_mrt_ex` | function | [include/flashvm/graphics_render_mrt_ex.h:56](../include/flashvm/graphics_render_mrt_ex.h#L56) |
 | `fvm_graphics_device_read_reference_depth` | function | [include/flashvm/graphics_depth.h:54](../include/flashvm/graphics_depth.h#L54) |
 | `fvm_graphics_device_reference_samples` | function | [include/flashvm/graphics_multisample.h:59](../include/flashvm/graphics_multisample.h#L59) |
 | `fvm_graphics_device_set_render_texture_multisample` | function | [include/flashvm/graphics_multisample.h:50](../include/flashvm/graphics_multisample.h#L50) |

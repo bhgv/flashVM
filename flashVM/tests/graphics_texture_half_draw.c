@@ -182,6 +182,7 @@ static FVM_Result charge(void *state,size_t units)
 
 
 #include "graphics_half_blend.inc"
+#include "graphics_half_mrt_msaa.inc"
 
 
 /* EN: Mixed color/half MRT and shared depth, errors, per-slot stride and sampling.
@@ -204,6 +205,8 @@ static int run(FVM_GraphicsDevice *d)
     CHECK(fvm_graphics_texture_create_encoded(d,8,8,6,0,FVM_GRAPHICS_TEXTURE_RGBA16F,&a.color[2].texture)==FVM_OK);
     a.color[0].level=a.color[1].level=a.color[2].level=1;
     a.color[2].face=5;
+    CHECK(mixed_msaa(d,&a,ib,2) && mixed_msaa(d,&a,ib,4) && mixed_msaa(d,&a,ib,8));
+    CHECK(scratch_cap(d,ib));
     CHECK(factor_pairs(d,&a,ib) && blend_edges(d,&a,ib));
     c[2]=-(float)ldexp(1.0,-25);
     c[10]=1.0f+3.0f*(float)ldexp(1.0,-11);
@@ -275,8 +278,12 @@ int main(int argc,char **argv)
     FVM_GraphicsDeviceConfig c;
     FVM_GraphicsDevice *d=NULL;
     int passed;
-    if (!conversion() || fvm_graphics_device_config_init(&c)!=FVM_OK ||
-        fvm_graphics_device_create_cpu(&c,&d)!=FVM_OK)
+    if (!conversion() || fvm_graphics_device_config_init(&c)!=FVM_OK)
+    {
+        return 1;
+    }
+    c.byte_limit=FVM_GRAPHICS_DEVICE_MAX_BYTES;
+    if (fvm_graphics_device_create_cpu(&c,&d)!=FVM_OK)
     {
         return 1;
     }
@@ -286,6 +293,6 @@ int main(int argc,char **argv)
     {
         return 1;
     }
-    puts("PASS exhaustive finite half round-trip, mixed MRT, D24S8 and rollback");
+    puts("PASS exhaustive finite half round-trip, mixed MRT, independent blend/masks, retained 2/4/8x, D24S8 and rollback");
     return 0;
 }

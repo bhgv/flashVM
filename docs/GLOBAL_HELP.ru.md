@@ -118,6 +118,8 @@ python3 ide/tests/check_global_help.py out/global-help
 
 **0.2788:** [Выборки GameInput](../flashVM/doc/AVM2_GAME_INPUT.ru.md) — sampleInterval int, ограниченные сырые предложения с монотонным временем, последняя выборка кадра при нуле и ограничение частоты при положительном интервале, прежняя прямая публикация; кэш и OS-порты открыты.
 
+**0.2827:** [MSAA для MRT и смешивание по выходам](../flashVM/doc/GRAPHICS_AGAL2.ru.md#mrt-msaa-02827) — Сохранение отдельных проб CPU, независимые маски цвета и смешивание для каждой цели.
+
 **0.2826:** [Цели RGBA16F с выбором грани и MSAA](../flashVM/doc/GRAPHICS_AGAL2.ru.md#half-scope-02826) — Разовый вывод в mip и CPU-цели на 1/2/4/8 проб, независимая D24S8, усреднение half и снимки RGBA8.
 
 **0.2825:** [Смешивание RGBA16F](../flashVM/doc/GRAPHICS_AGAL2.ru.md#half-blend-02825) — Все 100 пар множителей и прямая альфа для смешанных CPU-целей.

@@ -13,6 +13,7 @@
 
 | Дата | Изменение | Основание и проверка |
 | --- | --- | --- |
+| 2026-12-29 | **0.2827:** Расширенный MRT, 1/2/4/8 проб, отдельные маска и blend. [Проверка MSAA](../flashVM/src/capi/graphics_mrt_samples.inc). | До 256 МиБ на сумму временных проб MSAA, итоговых цветов и D24S8. При превышении OUT_OF_MEMORY до импорта. [Тесты](../flashVM/tests/graphics_half_mrt_msaa.inc). |
 | 2026-12-29 | **0.2826:** [Область half CPU](../flashVM/src/capi/graphics_target.c), 1/2/4/8 проб, 8 байт на удерживаемый цвет и 4 на необязательную D24S8. | Проверка бюджета до выделения. При ошибке прежняя область цела. [Тесты](../flashVM/tests/graphics_half_scope.inc). |
 | 2026-12-29 | **0.2825:** [Смешивание half](../flashVM/src/capi/graphics_draw_color.inc) допускает 100 пар и SOURCE_OVER при обеих альфах в [0,1]. | Выход включённого канала за ±65504 или неверная альфа отменяют draw. [Тесты](../flashVM/tests/graphics_half_blend.inc). |
 | 2026-12-29 | **0.2823:** Смешанный нативный MRT RGBA8/RGBA16F, 1..4 уровня, шаг 4/8 байт, общая D24S8 4 байта/пиксель. [Контракт](../flashVM/include/flashvm/graphics_render_mrt.h). | Half только REPLACE; конечный диапазон, ближайшее/чётное; отказ сохраняет все уровни и depth. [Регрессия](../flashVM/tests/graphics_texture_half_draw.c). |

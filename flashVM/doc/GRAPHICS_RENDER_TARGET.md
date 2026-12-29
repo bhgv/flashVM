@@ -51,6 +51,8 @@ Use [fvm_graphics_device_render_size](FVM_GRAPHICS_DEVICE_RENDER_SIZE.md) for ac
 
 [RGBA16F, 0.2826](GRAPHICS_AGAL2.md#half-scope-02826) — CPU only. The output texture retains its own physical format.
 
+[fvm_graphics_device_draw_triangles_mrt_ex](FVM_GRAPHICS_DEVICE_DRAW_TRIANGLES_MRT_EX.md) — 0.2827, independent blend/masks and optional retained MSAA sample arrays.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 
@@ -60,5 +62,6 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
+| `fvm_graphics_device_draw_triangles_mrt_ex` | function | [include/flashvm/graphics_render_mrt_ex.h:56](../include/flashvm/graphics_render_mrt_ex.h#L56) |
 | `fvm_graphics_device_render_size` | function | [include/flashvm/graphics_target.h:54](../include/flashvm/graphics_target.h#L54) |
 <!-- source-links:end -->

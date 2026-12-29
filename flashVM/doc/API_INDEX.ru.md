@@ -1,5 +1,7 @@
 # Указатель C API FlashVM
 
+[R26: MSAA для MRT и смешивание по выходам](GRAPHICS_AGAL2.ru.md#mrt-msaa-02827).
+
 [R26: Цели RGBA16F с выбором грани и MSAA](GRAPHICS_AGAL2.ru.md#half-scope-02826).
 
 [R26: Смешивание RGBA16F](GRAPHICS_AGAL2.ru.md#half-blend-02825).

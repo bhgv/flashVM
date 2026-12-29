@@ -2,7 +2,7 @@
  * EN: CPU-only multi-target transaction; all publication is infallible copies.
  * RU: Транзакция нескольких CPU-целей; публикация копиями без отказа.
  */
-#include "flashvm/graphics_render_mrt.h"
+#include "flashvm/graphics_render_mrt_ex.h"
 #include "graphics_streaming.h"
 #include "graphics_depth_private.h"
 
@@ -11,7 +11,11 @@ typedef struct MrtStorage
     DeviceBuffer *entry; /* Validated CPU buffer / Проверенный CPU-буфер. */
     FVM_GraphicsTextureLevel span; /* Selected range / Выбранный диапазон. */
     unsigned char *scratch; /* Original and raster result / Исходный и итоговый цвет. */
+    unsigned char *resolved; /* Private MSAA result / Итог MSAA. */
+    size_t sample_bytes;     /* Full sample storage / Размер всех проб. */
 } MrtStorage;
+
+#include "graphics_mrt_samples.inc"
 
 
 /* EN: Resolve exact selected levels, forbid duplicate objects and mixed sizes.
@@ -88,7 +92,11 @@ static FVM_Result mrt_transaction(FvmDrawTarget *target, MrtStorage *storage,
             {
                 target->half_color_mask |= 1U << i;
             }
-            status = fvm_draw_charge_copies(target, storage[i].span.bytes, !i ? depth_bytes : 0U);
+            status = fvm_draw_charge_copies(target, storage[i].sample_bytes, !i ? depth_bytes : 0U);
+            if (status == FVM_OK && target->sample_count > FVM_GRAPHICS_REFERENCE_SAMPLE_1)
+            {
+                status = fvm_draw_charge_copies(target, storage[i].span.bytes, 0);
+            }
         }
     }
     for (i = 0; i < FVM_GRAPHICS_AGAL2_COLOR_OUTPUTS && status == FVM_OK; ++i)
@@ -96,21 +104,7 @@ static FVM_Result mrt_transaction(FvmDrawTarget *target, MrtStorage *storage,
         MrtStorage *s = storage + i;
         if (s->entry)
         {
-            s->scratch = (unsigned char *)malloc(s->span.bytes);
-            if (!s->scratch)
-            {
-                status = FVM_OUT_OF_MEMORY;
-                break;
-            }
-            memcpy(s->scratch, (const unsigned char *)s->entry->native + s->span.offset, s->span.bytes);
-            if (i)
-            {
-                target->extra_pixels[i - 1U] = s->scratch;
-            }
-            else
-            {
-                target->pixels = s->scratch;
-            }
+            status = mrt_import(target, s, i);
         }
     }
     if (status == FVM_OK && depth)
@@ -129,6 +123,10 @@ static FVM_Result mrt_transaction(FvmDrawTarget *target, MrtStorage *storage,
     {
         status = fvm_draw_triangles_scratch(target, indices, first_index, count);
     }
+    if (status == FVM_OK && target->sample_count > FVM_GRAPHICS_REFERENCE_SAMPLE_1)
+    {
+        status = mrt_resolve(target, storage);
+    }
     if (status == FVM_OK)
     {
         for (i = 0; i < FVM_GRAPHICS_AGAL2_COLOR_OUTPUTS; ++i)
@@ -136,7 +134,12 @@ static FVM_Result mrt_transaction(FvmDrawTarget *target, MrtStorage *storage,
             MrtStorage *s = storage + i;
             if (s->entry)
             {
-                memcpy((unsigned char *)s->entry->native + s->span.offset, s->scratch, s->span.bytes);
+                memcpy((unsigned char *)s->entry->native + s->span.offset,
+                    s->resolved ? s->resolved : s->scratch, s->span.bytes);
+                if (target->mrt && target->mrt->color[i].samples)
+                {
+                    memcpy(target->mrt->color[i].samples, s->scratch, s->sample_bytes);
+                }
                 fvm_graphics_streaming_uploaded(s->entry, attachments->color[i].face,
                     attachments->color[i].level, 1U);
             }
@@ -149,6 +152,7 @@ static FVM_Result mrt_transaction(FvmDrawTarget *target, MrtStorage *storage,
     for (i = 0; i < FVM_GRAPHICS_AGAL2_COLOR_OUTPUTS; ++i)
     {
         free(storage[i].scratch);
+        free(storage[i].resolved);
     }
     free(target->depth);
     return status;
@@ -162,6 +166,19 @@ FVM_API FVM_Result fvm_graphics_device_draw_triangles_mrt2(FVM_GraphicsDevice *d
     const FVM_GraphicsStencilState *stencil, void *depth, size_t depth_bytes,
     FVM_GraphicsDrawWork work, void *work_state)
 {
+    return fvm_graphics_device_draw_triangles_mrt_ex(device, attachments, NULL, indices,
+        first_index, count, pipeline, stencil, depth, depth_bytes, work, work_state);
+}
+
+
+/* EN/RU: Contract/Договор — graphics_render_mrt_ex.h. */
+FVM_API FVM_Result fvm_graphics_device_draw_triangles_mrt_ex(FVM_GraphicsDevice *device,
+    const FVM_GraphicsMrtAttachments2 *attachments, const FVM_GraphicsMrtOptions *options,
+    FVM_GraphicsHandle indices, size_t first_index, size_t count,
+    const FVM_GraphicsPipelineState *pipeline, const FVM_GraphicsStencilState *stencil,
+    void *depth, size_t depth_bytes, FVM_GraphicsDrawWork work, void *work_state)
+{
+    unsigned int samples = FVM_GRAPHICS_REFERENCE_SAMPLE_1;
     FvmDrawTarget target;
     MrtStorage storage[FVM_GRAPHICS_AGAL2_COLOR_OUTPUTS];
     unsigned long tokens[FVM_GRAPHICS_AGAL2_COLOR_OUTPUTS];
@@ -179,16 +196,29 @@ FVM_API FVM_Result fvm_graphics_device_draw_triangles_mrt2(FVM_GraphicsDevice *d
     {
         return FVM_UNSUPPORTED;
     }
+    if (options)
+    {
+        if (options->struct_size != sizeof(*options) || !fvm_graphics_multisample_valid(options->samples))
+        {
+            return FVM_INVALID_ARGUMENT;
+        }
+        samples = options->samples;
+    }
     memset(storage, 0, sizeof(storage));
     status = mrt_targets(device, attachments, storage, tokens, &mask);
     if (status != FVM_OK)
     {
         return status;
     }
-    if ((depth && depth_bytes != (size_t)storage[0].span.width * storage[0].span.height * FVM_DRAW_DEPTH_STRIDE) || (!depth && depth_bytes) ||
+    if ((depth && depth_bytes != (size_t)storage[0].span.width * storage[0].span.height * samples * FVM_DRAW_DEPTH_STRIDE) || (!depth && depth_bytes) ||
         (stencil && (!depth || !valid_stencil(stencil))))
     {
         return FVM_INVALID_ARGUMENT;
+    }
+    status = mrt_options(storage, mask, options, depth_bytes);
+    if (status != FVM_OK)
+    {
+        return status;
     }
     target.width = storage[0].span.width;
     target.height = storage[0].span.height;
@@ -227,6 +257,8 @@ FVM_API FVM_Result fvm_graphics_device_draw_triangles_mrt2(FVM_GraphicsDevice *d
             FVM_GRAPHICS_AGAL2_COLOR_OUTPUTS, mask, work, work_state);
         if (status == FVM_OK)
         {
+            target.sample_count = samples;
+            target.mrt = options;
             status = mrt_transaction(&target, storage, attachments, indices, first_index,
                 count, depth, depth_bytes);
         }

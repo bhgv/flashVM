@@ -1,5 +1,7 @@
 # FlashVM C89/C++98 API index
 
+[R26: Multisampled MRT and per-output blending](GRAPHICS_AGAL2.md#mrt-msaa-02827).
+
 [R26: Scoped and multisampled RGBA16F targets](GRAPHICS_AGAL2.md#half-scope-02826).
 
 [R26: RGBA16F blending](GRAPHICS_AGAL2.md#half-blend-02825).
