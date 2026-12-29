@@ -14,7 +14,7 @@ add_library(modelio STATIC src/stl.c src/stl_binary.c src/stl_ascii_read.c src/s
     src/step_scan.c src/step_token.c
     src/text_decimal.c src/obj_read.c src/obj_write.c src/obj_triangulate.c src/mtl_read.c src/mtl_write.c src/mtl_options.c
     src/ply_header.c src/ply_scalar.c src/ply_read.c src/ply_write.c
-    src/glb.c src/glb_json.c src/gltf_parse.c src/gltf_mesh.c src/gltf_scene.c src/gltf_camera.c src/gltf_write.c)
+    src/glb.c src/glb_json.c src/gltf_parse.c src/gltf_mesh.c src/gltf_scene.c src/gltf_camera.c src/gltf_material.c src/gltf_write.c)
 set_target_properties(modelio PROPERTIES C_STANDARD 99 C_STANDARD_REQUIRED ON C_EXTENSIONS OFF POSITION_INDEPENDENT_CODE ON)
 target_include_directories(modelio PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/include")
 if(NOT WIN32)
@@ -56,6 +56,14 @@ if(MODELIO_BUILD_TESTS)
     set_target_properties(modelio_gltf_write_test PROPERTIES C_STANDARD 99 C_STANDARD_REQUIRED ON C_EXTENSIONS OFF)
     target_link_libraries(modelio_gltf_write_test PRIVATE modelio)
     add_test(NAME modelio_gltf_write_test COMMAND modelio_gltf_write_test)
+    add_executable(modelio_gltf_material_test tests/gltf_material_test.c)
+    set_target_properties(modelio_gltf_material_test PROPERTIES C_STANDARD 99 C_STANDARD_REQUIRED ON C_EXTENSIONS OFF)
+    target_link_libraries(modelio_gltf_material_test PRIVATE modelio)
+    add_test(NAME modelio_gltf_material_test COMMAND modelio_gltf_material_test)
+    add_executable(modelio_gltf_material_example examples/gltf_material/main.c)
+    set_target_properties(modelio_gltf_material_example PROPERTIES C_STANDARD 99 C_STANDARD_REQUIRED ON C_EXTENSIONS OFF)
+    target_link_libraries(modelio_gltf_material_example PRIVATE modelio)
+    add_test(NAME modelio_gltf_material_example COMMAND modelio_gltf_material_example)
     add_executable(modelio_gltf_camera_test tests/gltf_camera_test.c)
     set_target_properties(modelio_gltf_camera_test PROPERTIES C_STANDARD 99 C_STANDARD_REQUIRED ON C_EXTENSIONS OFF)
     target_link_libraries(modelio_gltf_camera_test PRIVATE modelio)

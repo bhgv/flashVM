@@ -1,5 +1,7 @@
 # FlashVM C89/C++98 API index
 
+[Core GLB PBR material metadata](../../common/modelio/doc/modelio_gltf_decode_material.md).
+
 [Calling explicitly passed native module functions from AVM2](AIR_RUNTIME.md#native-module-avm2).
 
 [GLB cameras and projection matrices](../../common/modelio/doc/modelio_gltf_decode_camera.md) · [modelio_gltf_camera_projection](../../common/modelio/doc/modelio_gltf_camera_projection.md).

@@ -27,3 +27,7 @@ The [single-mesh writer](modelio_gltf_encode_mesh.md) creates one scene, identit
 ## GLB cameras
 
 [GLB cameras](modelio_gltf_decode_camera.md) copy a selected camera and [projection matrices](modelio_gltf_camera_projection.md) support finite/infinite perspective and orthographic projection without a GPU. Camera world-transform inversion and backend depth adaptation remain viewer tasks.
+
+## Core GLB PBR material metadata
+
+[Core GLB PBR material metadata](modelio_gltf_decode_material.md) — Core defaults, five texture references, strict preflight and caller-owned output; no image loading or rendering. [Example / Пример](../examples/gltf_material/README.md).

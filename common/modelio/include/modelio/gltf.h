@@ -142,6 +142,46 @@ modelio_glb_status modelio_gltf_decode_camera(const void *data, size_t size,
 modelio_glb_status modelio_gltf_camera_projection(const modelio_gltf_camera *camera,
     float viewport_aspect, float out[16]);
 
+/* EN: Core metallic-roughness material, not renderer state.
+ * RU: Материал metallic-roughness ядра, а не состояние рендерера. */
+typedef enum modelio_gltf_alpha_mode {
+    MODELIO_GLTF_OPAQUE = 0,
+    MODELIO_GLTF_MASK = 1,
+    MODELIO_GLTF_BLEND = 2
+} modelio_gltf_alpha_mode;
+
+typedef struct modelio_gltf_texture_ref {
+    size_t texture_index; /* Original index or NO_INDEX / Исходный индекс или NO_INDEX. */
+    unsigned texcoord; /* TEXCOORD set index / Индекс набора TEXCOORD. */
+} modelio_gltf_texture_ref;
+
+typedef struct modelio_gltf_material {
+    float base_color[4]; /* Linear RGBA factor / Линейный коэффициент RGBA. */
+    float metallic, roughness; /* Unit factors / Коэффициенты [0,1]. */
+    float emissive[3]; /* Linear RGB factor / Линейный коэффициент RGB. */
+    float alpha_cutoff; /* Threshold for MASK / Порог MASK. */
+    float normal_scale; /* Normal XY scale / Масштаб XY нормали. */
+    float occlusion_strength; /* Unit strength / Сила [0,1]. */
+    modelio_gltf_alpha_mode alpha_mode; /* Alpha interpretation / Режим alpha. */
+    unsigned double_sided; /* Disable backface culling / Без отсечения обратных граней. */
+    modelio_gltf_texture_ref base_color_texture, metallic_roughness_texture;
+    modelio_gltf_texture_ref normal_texture, occlusion_texture, emissive_texture;
+} modelio_gltf_material;
+
+/* EN: Copy one explicit material (zero-based material_index) into caller
+ * storage. Core glTF 2.0 defaults, factors and five texture references only;
+ * no image decode, URI access, sampler acquisition or shading. All material
+ * records pass strict preflight; max_bytes bounds peak parser allocations.
+ * Trusted host data, out unchanged on failure.
+ * RU: Скопировать один явный материал (material_index с нуля) в выход.
+ * Только defaults, коэффициенты и пять ссылок на текстуры ядра glTF 2.0;
+ * без декодирования изображений, URI, sampler или шейдинга. Все записи
+ * материалов проходят строгую проверку; max_bytes — пик памяти парсера.
+ * Доверенный вход, при отказе out неизменен.
+ */
+modelio_glb_status modelio_gltf_decode_material(const void *data, size_t size,
+    size_t material_index, size_t max_bytes, modelio_gltf_material *out);
+
 #ifdef __cplusplus
 }
 #endif

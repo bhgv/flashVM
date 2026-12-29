@@ -4,6 +4,10 @@
 
 [English](SWF13_3D_PROGRESS.md) · [Роадмап R01–R55](SWF13_3D_ROADMAP.ru.md)
 
+## 0.2878 — ModelIO / CAD · Метаданные PBR-материала GLB
+
+[Метаданные PBR-материала GLB](../../common/modelio/doc/modelio_gltf_decode_material.ru.md) — Значения по умолчанию, пять ссылок на текстуры, строгая проверка и выход вызывающего; без загрузки изображений и рендеринга.
+
 ## 0.2877 — R55 · Вызов явно переданных нативных функций из AVM2
 
 [Вызов явно переданных нативных функций из AVM2](AIR_RUNTIME.ru.md#native-module-avm2).

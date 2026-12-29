@@ -1,5 +1,7 @@
 # Указатель C API FlashVM
 
+[Метаданные PBR-материала GLB](../../common/modelio/doc/modelio_gltf_decode_material.ru.md).
+
 [Вызов явно переданных нативных функций из AVM2](AIR_RUNTIME.ru.md#native-module-avm2).
 
 [Камеры GLB и матрицы проекции](../../common/modelio/doc/modelio_gltf_decode_camera.ru.md) · [modelio_gltf_camera_projection](../../common/modelio/doc/modelio_gltf_camera_projection.ru.md).
