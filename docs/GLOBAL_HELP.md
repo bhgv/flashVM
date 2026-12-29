@@ -119,6 +119,8 @@ also browse the original source paths.
 
 **0.2788:** [GameInput sampling](../flashVM/doc/AVM2_GAME_INPUT.md) — enabled sampleInterval int, bounded monotonic raw offers, latest frame sample at zero and rate-limited positive offers, unchanged direct publication; caching and OS ports remain open.
 
+**0.2874:** [Native module owner teardown](../flashVM/doc/AIR_RUNTIME.md#native-module-owner-teardown) — Detach host-owned handles after context cleanup; other contexts sharing the library remain operational and the host closes detached handles explicitly.
+
 **0.2872:** [Local native C module loader](../flashVM/doc/AIR_RUNTIME.md#native-module-loader) — Trusted module loading with C ABI v3, export introspection and group revocation before unload.
 
 **0.2870:** [AIR 51 String, Array and Vector queries](../flashVM/doc/AIR_RUNTIME.md#air51-sequences) — Six methods share UTF-16, loose equality, work limits and caller gating.

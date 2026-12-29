@@ -71,24 +71,28 @@ typedef struct FVM_NativeModuleCallV1
  * No guest file access or DisVM VFS policy. No registration during open.
  * Invalid arguments: INVALID_ARGUMENT; OS open failure: NOT_FOUND; missing
  * descriptor or unsupported version/ABI/backend: UNSUPPORTED. Preserve out
- * on failure. The context and application userdata must outlive the handle.
+ * on failure. Application userdata must outlive the handle. The owner may be destroyed
+ * first; then the host handle is detached and only close is allowed.
  * RU: Загрузить явно разрешённый абсолютный путь UTF-8 в потоке владельца.
  * Архитектуру и зависимости проверяет ОС. Только доверенный нативный код:
  * инициализация библиотеки может выполниться до проверки дескриптора.
  * Нет гостевого доступа к файлам или политики DisVM VFS. Без регистрации
  * при open. Неверные аргументы: INVALID_ARGUMENT; отказ ОС: NOT_FOUND;
  * нет дескриптора, неподдерживаемая версия/ABI/backend: UNSUPPORTED.
- * При ошибке out неизменен. Контекст и userdata должны пережить handle. */
+ * При ошибке out неизменен. Userdata должно пережить handle. Владелец
+ * может быть уничтожен первым; тогда handle отсоединён и доступен только close. */
 FVM_API FVM_Result fvm_native_module_open(FVM_Context *context, const char *absolute_path,
     void *userdata, FVM_NativeModule **out);
 
 
 /* EN: Inspect immutable export metadata on the owner thread. Outputs are
  * unchanged on error. Names are borrowed, not necessarily zero-terminated,
- * and only valid until close. Malformed exports fail at access/registration.
+ * and only valid until owner teardown or close. Detached handles return
+ * INVALID_ARGUMENT. Malformed exports fail at access/registration.
  * RU: Прочитать неизменяемые метаданные экспорта в потоке владельца.
  * При ошибке выходы неизменны. Имена заимствованы, могут не иметь нуля,
- * действуют до close. Неверные записи отклоняются при чтении/регистрации. */
+ * действуют до закрытия владельца или close. Отсоединённый handle возвращает
+ * INVALID_ARGUMENT. Неверные записи отклоняются при чтении/регистрации. */
 FVM_API FVM_Result fvm_native_module_export_count(const FVM_NativeModule *module, size_t *out);
 FVM_API FVM_Result fvm_native_module_export_name(const FVM_NativeModule *module, size_t export_index,
     const char **name, size_t *length);
@@ -99,27 +103,34 @@ FVM_API FVM_Result fvm_native_module_export_name(const FVM_NativeModule *module,
  * independently; no new entry remains on failure. Caller retains normal
  * capture ownership and thread rules. No other module callback registration
  * is tracked; extensions must not leave independent callbacks or threads.
+ * Registration on a detached handle returns INVALID_ARGUMENT.
  * RU: Зарегистрировать экспорт по индексу в контексте владельца через
  * существующий API отзыва с корнями GC. Повторы и замены отслеживаются
  * отдельно; при отказе новая запись не остаётся. Прежние правила capture и
  * потока. Другие регистрации загрузчик не отслеживает; модуль не должен
- * оставлять независимые callbacks или потоки. */
+ * оставлять независимые callbacks или потоки. Регистрация отсоединённого
+ * handle возвращает INVALID_ARGUMENT. */
 FVM_API FVM_Result fvm_native_module_register(FVM_NativeModule *module, size_t export_index,
     FVM_Object *capture);
 
 
-/* [GC:] EN: Close before destroying the owning context, after the host has
- * quiesced all external entry points. Atomically revoke every tracked lease,
- * then unload. Busy/reentrant callbacks or invalid leases prevent unloading;
- * retry on the owner thread. Failure preserves the handle; after an OS close
- * failure the leases remain revoked and only another close is permitted.
- * Success consumes the handle. Saved Functions no longer enter module code.
- * RU: Закрыть до уничтожения контекста после остановки внешних точек входа.
- * Атомарно отозвать все учтённые регистрации, затем выгрузить. Активный/
- * повторный callback или неверная регистрация блокируют выгрузку; повторить
- * в потоке владельца. При отказе handle сохраняется; после ошибки выгрузки
- * регистрации отозваны и допустим только повтор close. Успех поглощает
- * handle. Сохранённые функции больше не входят в код модуля. */
+/* [GC:] EN: Close on the owner thread after the host has quiesced all external
+ * entry points, either before owner destruction or after completed teardown.
+ * Atomically revoke all tracked leases on a live owner, then unload. Owner
+ * teardown detaches the handle without unloading; the host must still close
+ * it. Busy/reentrant callbacks, teardown or invalid leases prevent unloading.
+ * Do not destroy the owner during a module operation: destruction is refused.
+ * Failure preserves the handle; after an OS close failure only another close
+ * is permitted. Success consumes the handle. Saved Functions no longer call
+ * module code.
+ * RU: Закрыть в потоке владельца после остановки внешних точек входа до
+ * уничтожения владельца или после полностью завершённой очистки. У живого
+ * владельца атомарно отозвать регистрации, затем выгрузить. При уничтожении
+ * владельца handle отсоединяется без выгрузки; хост обязан выполнить close.
+ * Активный/вложенный callback, очистка или ошибочная регистрация блокируют
+ * выгрузку. Не уничтожать владельца во время операции модуля: будет отказ.
+ * При отказе handle сохраняется; после ошибки ОС допустим только повтор
+ * close. Успех поглощает handle. Сохранённые функции больше не входят в модуль. */
 FVM_API FVM_Result fvm_native_module_close(FVM_NativeModule *module);
 
 #ifdef __cplusplus

@@ -80,6 +80,8 @@ sizeof([FVM_NativeApiV1](../include/flashvm/native_api.h#L26)). При несо�
 
 [Локальный загрузчик нативных C-модулей](AIR_RUNTIME.ru.md#native-module-loader).
 
+[Уничтожение владельца нативного модуля](AIR_RUNTIME.ru.md#native-module-owner-teardown).
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

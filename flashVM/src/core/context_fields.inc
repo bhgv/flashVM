@@ -75,6 +75,8 @@
     fvm_detail::map<fvm_detail::string, FVM_Object *>
         function_objects;                            /* [GC:] Registered script Function instances. */
     fvm_detail::map<unsigned long, FVM_Object *> native_leases; /* [GC:] Revocable callback roots / Отзываемые вызовы. */
+    struct FVM_NativeModule *native_modules; /* Intrusive host handle list / Список handle хоста. */
+    bool native_module_busy; /* Host module operation prevents teardown / Операция модуля блокирует завершение. */
     fvm_detail::vector<FVM_Object *> lexical_scopes; /* [GC:] Captured lexical scope chain. */
     /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
     fvm_detail::vector<FVM_Object *> watch_running; /* [GC:] Watch callbacks currently executing; prevents recursion. */

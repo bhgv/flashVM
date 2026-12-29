@@ -153,6 +153,140 @@ static int exercise(FVM_Context *context, FVM_Context *other, const char *path,
 }
 
 
+/* EN: Keep all owner and handle state available to the failure path.
+ * RU: Сохранить владельцев и handles для очистки при ошибке. */
+typedef struct OwnerFixture
+{
+    FVM_Context *first;          /* First owner / Первый владелец. */
+    FVM_Context *second;         /* Independent owner / Независимый владелец. */
+    State a;                   /* First registered module / Первый модуль. */
+    State b;                   /* Second registered module / Второй модуль. */
+    FVM_NativeModule *middle;   /* Removed before teardown / Удалён до очистки. */
+    FVM_NativeModule *empty;    /* No registrations / Без регистраций. */
+    unsigned int finalized;    /* Capture finalization count / Число финализаций. */
+    FVM_Result close_status;    /* Reentrant close result / Результат вложенного close. */
+} OwnerFixture;
+
+
+/* [GC:] EN: Capture finalizers must not unload code during owner teardown.
+ * RU: Финализатор capture не должен выгружать код во время очистки владельца. */
+static void owner_finalized(void *userdata)
+{
+    OwnerFixture *f = (OwnerFixture *)userdata;
+    ++f->finalized;
+    f->close_status = fvm_native_module_close(f->a.module);
+}
+
+
+/* [GC:] EN: Exercise intrusive list removal, owner-first teardown and shared
+ * OS-library lifetime, without retaining any dead context pointer.
+ * RU: Проверить удаление из списка, уничтожение владельца первым и время
+ * жизни общей библиотеки ОС без ссылки на уничтоженный контекст. */
+static int owner_exercise(FVM_Runtime *runtime, const char *path, OwnerFixture *f)
+{
+    FVM_Object *capture = NULL;
+    size_t count = 123, length = 8;
+    const char *original = "sentinel";
+    const char *name = original;
+#ifdef RTLD_NOLOAD
+    void *loaded;
+#endif
+    CHECK(fvm_context_create(runtime,&f->first) == FVM_OK);
+    CHECK(fvm_context_create(runtime,&f->second) == FVM_OK);
+    CHECK(fvm_native_module_open(f->first,path,&f->a,&f->a.module) == FVM_OK);
+    CHECK(fvm_native_module_open(f->first,path,NULL,&f->middle) == FVM_OK);
+    CHECK(fvm_native_module_open(f->first,path,NULL,&f->empty) == FVM_OK);
+    CHECK(fvm_native_module_close(f->middle) == FVM_OK);
+    f->middle = NULL;
+    CHECK(fvm_native_module_open(f->second,path,&f->b,&f->b.module) == FVM_OK);
+    CHECK(fvm_object_create(f->first,&capture) == FVM_OK &&
+        fvm_userdata_attach(f->first,capture,f,owner_finalized) == FVM_OK);
+    CHECK(fvm_native_module_register(f->a.module,1,capture) == FVM_OK);
+    CHECK(fvm_native_module_register(f->b.module,1,NULL) == FVM_OK);
+    CHECK(guest(f->first,FVM_EXECUTION_INTERPRETER));
+    CHECK(guest(f->second,FVM_EXECUTION_INTERPRETER));
+    if (fvm_jit_available())
+    {
+        CHECK(guest(f->first,FVM_EXECUTION_JIT));
+        CHECK(guest(f->second,FVM_EXECUTION_JIT));
+    }
+    fvm_context_destroy(f->first);
+    f->first = NULL;
+    CHECK(f->finalized == 1 && f->close_status == FVM_INVALID_ARGUMENT);
+    CHECK(fvm_native_module_export_count(f->a.module,&count) == FVM_INVALID_ARGUMENT && count == 123);
+    CHECK(fvm_native_module_export_name(f->a.module,1,&name,&length) == FVM_INVALID_ARGUMENT &&
+        name == original && length == 8);
+    CHECK(fvm_native_module_register(f->a.module,1,NULL) == FVM_INVALID_ARGUMENT);
+    CHECK(fvm_native_module_register(f->empty,1,NULL) == FVM_INVALID_ARGUMENT);
+    CHECK(fvm_native_module_close(f->a.module) == FVM_OK);
+    f->a.module = NULL;
+    CHECK(fvm_native_module_close(f->empty) == FVM_OK);
+    f->empty = NULL;
+#ifdef RTLD_NOLOAD
+    loaded = dlopen(path,RTLD_NOLOAD | RTLD_NOW);
+    CHECK(loaded && dlclose(loaded) == 0);
+#endif
+    CHECK(guest(f->second,FVM_EXECUTION_INTERPRETER));
+    if (fvm_jit_available())
+    {
+        CHECK(guest(f->second,FVM_EXECUTION_JIT));
+    }
+    fvm_context_destroy(f->second);
+    f->second = NULL;
+    CHECK(fvm_native_module_register(f->b.module,1,NULL) == FVM_INVALID_ARGUMENT);
+#ifdef RTLD_NOLOAD
+    loaded = dlopen(path,RTLD_NOLOAD | RTLD_NOW);
+    CHECK(loaded && dlclose(loaded) == 0);
+#endif
+    CHECK(fvm_native_module_close(f->b.module) == FVM_OK);
+    f->b.module = NULL;
+#ifdef RTLD_NOLOAD
+    CHECK(!dlopen(path,RTLD_NOLOAD | RTLD_NOW));
+#endif
+    return 1;
+}
+
+
+/* [GC:] EN: Always clean up before dropping borrowed fixture userdata.
+ * RU: Всегда выполнить очистку до освобождения заимствованного userdata. */
+static int owners(FVM_Runtime *runtime, const char *path)
+{
+    OwnerFixture f;
+    int ok;
+    memset(&f,0,sizeof(f));
+    f.a.close = fvm_native_module_close;
+    f.b.close = fvm_native_module_close;
+    ok = owner_exercise(runtime,path,&f);
+    if (f.first)
+    {
+        fvm_context_destroy(f.first);
+    }
+    if (f.second)
+    {
+        fvm_context_destroy(f.second);
+    }
+    if (f.a.module && fvm_native_module_close(f.a.module) != FVM_OK)
+    {
+        ok = 0;
+    }
+    if (f.b.module && fvm_native_module_close(f.b.module) != FVM_OK)
+    {
+        ok = 0;
+    }
+    if (f.middle && fvm_native_module_close(f.middle) != FVM_OK)
+    {
+        ok = 0;
+    }
+    if (f.empty && fvm_native_module_close(f.empty) != FVM_OK)
+    {
+        ok = 0;
+    }
+    printf("Native module owner teardown: finalized=%u, independent owner entries=%u: %s\n",
+        f.finalized,f.b.calls,ok?"PASS":"FAIL");
+    return ok;
+}
+
+
 /* EN: Keep the module state alive until owner teardown. RU: Сохранить состояние модуля до закрытия владельца. */
 int main(int argc, char **argv)
 {
@@ -182,6 +316,7 @@ int main(int argc, char **argv)
     {
         fvm_context_destroy(context);
     }
+    ok = ok && owners(runtime,argv[1]);
     fvm_runtime_destroy(runtime);
     printf("Native module: 16 generations, blocked active closes=%u, captured releases=%u, JIT=%d: %s\n",
         state.blocked,state.released,fvm_jit_available(),ok?"PASS":"FAIL");

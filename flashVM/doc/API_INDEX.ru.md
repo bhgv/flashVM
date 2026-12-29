@@ -1,5 +1,7 @@
 # Указатель C API FlashVM
 
+[Уничтожение владельца нативного модуля](AIR_RUNTIME.ru.md#native-module-owner-teardown).
+
 [R55: Локальный загрузчик нативных C-модулей](AIR_RUNTIME.ru.md#native-module-loader).
 
 [R53: Запросы String, Array и Vector AIR 51](AIR_RUNTIME.ru.md#air51-sequences).

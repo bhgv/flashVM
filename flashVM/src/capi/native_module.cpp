@@ -5,12 +5,15 @@
 #include "flashvm/native_module.h"
 #include "native_module_platform.hpp"
 #include "../core/runtime.hpp"
+#include "../core/native_module_context.hpp"
 #include "../details/vector.hpp"
 #include <new>
 
 struct FVM_NativeModule
 {
-    FVM_Context *context; /* Borrowed owner, must outlive module / Владелец переживает модуль. */
+    FVM_Context *context; /* Borrowed until teardown, then null / До закрытия владельца. */
+    FVM_NativeModule *previous; /* Previous live-owner handle / Предыдущий handle владельца. */
+    FVM_NativeModule *next;     /* Next live-owner handle / Следующий handle владельца. */
     void *handle;        /* OS library / Библиотека ОС. */
     const FVM_NativeModuleDescriptorV1 *descriptor; /* Borrowed until close / До выгрузки. */
     FVM_NativeApiV3 api;  /* Stable copied table / Стабильная копия таблицы. */
@@ -22,7 +25,7 @@ struct FVM_NativeModule
 
     /* EN: Prepare an owner-local empty handle. RU: Подготовить пустой локальный handle. */
     FVM_NativeModule(FVM_Context *owner, void *userdata) :
-        context(owner), handle(0), descriptor(0), busy(false), revoked(false)
+        context(owner), previous(0), next(0), handle(0), descriptor(0), busy(false), revoked(false)
     {
         api.struct_size = sizeof(api);
         call.api = &api;
@@ -35,8 +38,100 @@ namespace
 /* EN: Check the owner state before mutating leases. RU: Проверить состояние владельца до изменения регистраций. */
 bool available(FVM_Context *context)
 {
-    return context && !context->destroying && !context->gc_releasing && !context->gc_collecting;
+    return context && !context->destroying && !context->gc_releasing &&
+        !context->gc_collecting && !context->native_module_busy;
 }
+
+
+/* EN: Hold the live owner across a native module operation, including OS code
+ * run by library initialization or unloading. A detached handle has no owner.
+ * RU: Удержать владельца на время операции, включая код ОС при загрузке/
+ * выгрузке библиотеки. У отсоединённого handle владельца нет. */
+class OwnerOperation
+{
+    FVM_Context *context_; /* Borrowed during operation, or null / Заимствован на время операции. */
+    OwnerOperation(const OwnerOperation &);
+    OwnerOperation &operator=(const OwnerOperation &);
+
+  public:
+
+
+    /* EN: Enter a previously admitted owner operation.
+     * RU: Войти в ранее разрешённую операцию владельца. */
+    explicit OwnerOperation(FVM_Context *context) : context_(context)
+    {
+        if (context_)
+        {
+            context_->native_module_busy = true;
+        }
+    }
+
+
+    /* EN: Release the owner; context destruction is possible again.
+     * RU: Освободить владельца; уничтожение контекста снова допустимо. */
+    ~OwnerOperation()
+    {
+        if (context_)
+        {
+            context_->native_module_busy = false;
+        }
+    }
+};
+
+
+/* EN: Link one successfully opened handle without allocating.
+ * RU: Связать успешно открытый handle без выделения памяти. */
+void link(FVM_NativeModule &module)
+{
+    FVM_NativeModule *&head = module.context->native_modules;
+    module.next = head;
+    if (head)
+    {
+        head->previous = &module;
+    }
+    head = &module;
+}
+
+
+/* EN: Remove a live-owner handle from the owner list before deleting it.
+ * A detached handle has already been removed.
+ * RU: Убрать handle живого владельца из списка перед удалением.
+ * Отсоединённый handle уже удалён из списка. */
+void unlink(FVM_NativeModule &module)
+{
+    if (!module.context)
+    {
+        return;
+    }
+    if (module.previous)
+    {
+        module.previous->next = module.next;
+    }
+    else
+    {
+        module.context->native_modules = module.next;
+    }
+    if (module.next)
+    {
+        module.next->previous = module.previous;
+    }
+    module.previous = 0;
+    module.next = 0;
+}
+}
+
+
+/* [GC:] EN/RU: See native_module_context.hpp. / См. native_module_context.hpp. */
+void fvm_native_module_context_detach(FVM_Context *context)
+{
+    while (context->native_modules)
+    {
+        FVM_NativeModule *module = context->native_modules;
+        unlink(*module);
+        module->context = 0;
+        module->revoked = true;
+        module->leases.clear();
+    }
 }
 
 
@@ -48,6 +143,7 @@ extern "C" FVM_Result fvm_native_module_open(FVM_Context *context, const char *p
     {
         return FVM_INVALID_ARGUMENT;
     }
+    OwnerOperation operation(context);
     FVM_NativeModule *module = new (std::nothrow) FVM_NativeModule(context, userdata);
     if (!module)
     {
@@ -77,6 +173,7 @@ extern "C" FVM_Result fvm_native_module_open(FVM_Context *context, const char *p
         delete module;
         return status;
     }
+    link(*module);
     *out = module;
     return FVM_OK;
 }
@@ -136,6 +233,7 @@ extern "C" FVM_Result fvm_native_module_register(FVM_NativeModule *module, size_
     {
         return FVM_OUT_OF_MEMORY;
     }
+    OwnerOperation operation(module->context);
     module->busy = true;
     const FVM_Result status = fvm_native_lease_register(module->context, name, length,
         entry.call, &module->call, capture, &module->leases.back());
@@ -151,10 +249,11 @@ extern "C" FVM_Result fvm_native_module_register(FVM_NativeModule *module, size_
 /* [GC:] EN/RU: See native_module.h. / См. native_module.h. */
 extern "C" FVM_Result fvm_native_module_close(FVM_NativeModule *module)
 {
-    if (!module || module->busy || !available(module->context))
+    if (!module || module->busy || (module->context && !available(module->context)))
     {
         return FVM_INVALID_ARGUMENT;
     }
+    OwnerOperation operation(module->context);
     module->busy = true;
     FVM_Result status = FVM_OK;
     if (!module->revoked)
@@ -171,6 +270,7 @@ extern "C" FVM_Result fvm_native_module_close(FVM_NativeModule *module)
         status = fvm_native_module_platform::close(module->handle);
         if (status == FVM_OK)
         {
+            unlink(*module);
             delete module;
             return FVM_OK;
         }

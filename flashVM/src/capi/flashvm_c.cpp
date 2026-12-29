@@ -158,6 +158,8 @@ FVM_Result fvm_context_create(FVM_Runtime *runtime, FVM_Context **out_context)
     /* Computation / Вычисление и обновление состояния. */
     /* [GC:] Работаем с очередью объектов для итеративного обхода графа. */
     context->standard_workers = 0;
+    context->native_modules = 0;
+    context->native_module_busy = false;
     context->exception_pending = context->fault_pending = false;
     /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
     std::memset(&context->fault, 0, sizeof(context->fault));

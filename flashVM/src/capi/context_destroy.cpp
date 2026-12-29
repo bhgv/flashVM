@@ -9,6 +9,7 @@
 
 #include "../multimedia/audio/channel.hpp" /* Stop registered host outputs before releasing the context. */
 #include "../core/runtime.hpp"
+#include "../core/native_module_context.hpp"
 #include "../avm2/standard_workers.hpp"
 #include "../core/cursor_image.hpp"
 #include "../core/game_input_registry.hpp"
@@ -48,7 +49,8 @@ extern "C"
 /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
 void fvm_context_destroy(FVM_Context *context)
 /* [GC:] Граница блока, управляющего жизненным циклом объектов или корней. */
-{ /* [GC:] Reclaim an exported heap before reading mutable state or releasing its roots. */
+{
+    /* [GC:] Reclaim an exported heap before reading mutable state or releasing its roots. */
     if (fvm_function_context_quiesce(context) != FVM_OK)
     {
         return;
@@ -58,7 +60,7 @@ void fvm_context_destroy(FVM_Context *context)
     if (!context || context->destroying || context->gc_collecting || context->gc_native_depth ||
         context->clip_input_dispatching || context->keyboard_dispatching || context->mouse_dispatching ||
         context->pumping_input || context->timers_dispatching || context->async_exchanging || context->swf_advancing ||
-        context->avm2_running || context->avm2_loading)
+        context->avm2_running || context->avm2_loading || context->native_module_busy)
     { /* [GC:] Возвращаем результат операции сборщика или защиты корней. */
         return;
     }
@@ -66,6 +68,9 @@ void fvm_context_destroy(FVM_Context *context)
 
     /* Computation / Вычисление и обновление состояния. */
     /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
+    /* EN: Prevent a module operation or nested destruction during all owner cleanup.
+     * RU: Запретить операцию модуля и вложенное уничтожение до конца очистки. */
+    context->native_module_busy = true;
     fvm_avm2::close_standard_workers(context);
     fvm_function_context_cleanup(context);
     fvm_shared_objects_close(context);
@@ -137,6 +142,7 @@ void fvm_context_destroy(FVM_Context *context)
     fvm_raster_cache_release(context->text_row_cache);
     fvm_game_input_cleanup(context);
     fvm_cursor_image_cleanup(context);
+    fvm_native_module_context_detach(context);
     /* [GC:] Удаляем запись или область корней после завершения работы с ней. */
     delete context;
     /* [GC:] Граница блока, управляющего жизненным циклом объектов или корней. */
