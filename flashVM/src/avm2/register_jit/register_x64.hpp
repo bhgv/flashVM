@@ -81,6 +81,21 @@ void append(Bytes &bytes, const unsigned char (&code)[Size])
     }
 }
 
+/* EN: Emit conversion from xmm into eax using the AVM2 modulo rule.
+ * RU: Выпустить преобразование из xmm в eax по правилу AVM2. */
+void to_word(Bytes &bytes, unsigned int xmm);
+
+
+/* EN: Emit a word operation opcode on r10d and eax, returning the result in eax.
+ * RU: Выпустить операцию opcode над r10d и eax, оставляя результат в eax. */
+void word_arithmetic(Bytes &bytes, RegisterOpcode opcode);
+
+
+/* EN: Emit an unboxed Number probe for the Dictionary in cell. Return the miss branch offset.
+ * RU: Выпустить запрос Number к Dictionary в cell. Вернуть смещение перехода при промахе. */
+size_t dictionary_read_number(Bytes &bytes, size_t cell);
+
+
 /* EN: Emit an imm32 and return its offset for optional relocation.
  * RU: Выпустить imm32 и вернуть его смещение для возможной подстановки. */
 size_t word(Bytes &bytes, uint32_t data = 0);

@@ -33,6 +33,23 @@ Index errors follow the checked Vector range path; attempts to change fixed leng
 
 [Native Dictionary](../src/avm2/library_dictionary.cpp) stores object identity separately from textual/numeric keys. new Dictionary(weakKeys=false) creates a managed map. Read and write with bracket notation, use in to check existence, delete to remove keys and for/for each to enumerate. Strong keys retain objects. Weak object keys are observed without rooting them; after key retirement the associated value edge is removed and an otherwise unreachable value is reclaimed on a subsequent collection. A strong path from value back to key can keep it alive. Do not rely on deterministic weak-key retirement time. The owner VM serializes native operations; no explicit free is required. Only serializable object/string keys and the documented integer conversion below are accepted for AMF3 writes.
 
+The [exact-key index](../src/avm2/dictionary_index.cpp) uses hash buckets
+and checks the original typed key on a collision. Thus 0, "0" and false can
+coexist. Both signs of zero refer to one entry and all NaN keys compare equal.
+String hashing reads the counted bytes, including embedded zeros. A lookup
+takes an expected constant number of probes plus the cost of the key bytes.
+Colliding keys can require a longer chain. Prefix and full-text queries have
+no special operation on Dictionary.
+
+The managed pairs remain authoritative. After AMF3 decoding, the first lookup
+can build the index in one pass over the pairs and their keys. If initial index
+allocation fails, ordinary operations can still scan those pairs. The smallest
+vacant slot is reused after deletion or weak-key retirement. Enumeration
+stops at the allocated slot range. [Watch](../src/core/debug_snapshot_dictionary.inc)
+keeps the insertion-order iterator only during one stopped-owner page.
+[Regression and native lookup timings](../tests/avm2_dictionary_index.cpp) ·
+[Register JIT execution](AVM2_ROADMAP.md#dictionary-probes)
+
 <a id="amf3"></a>
 ## ByteArray object encoding 3
 

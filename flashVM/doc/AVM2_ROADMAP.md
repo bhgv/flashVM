@@ -559,6 +559,41 @@ including the byte charges made by the original String contract.
 [String admission and accounting](../src/avm2/register_jit/register_loop_runtime.cpp) ·
 [AMD64 bounds and byte load](../src/avm2/register_jit/register_number_x64.cpp)
 
+<a id="dictionary-probes"></a>
+#### Dictionary reads in register loops
+
+The [Linux AMD64 lowering](../src/avm2/register_jit/register_dictionary.cpp)
+recognizes a local receiver followed by a local or literal key and a public
+computed read. With an invariant Dictionary and key, a numeric result is
+loaded once at entry. The activation keeps both inputs live. Each new entry
+checks the receiver and repeats the lookup. With a changing numeric local,
+the [typed call](../src/avm2/register_jit/register_dictionary_x64.cpp)
+passes the key in xmm0. Only linear loops with all such probes before the
+first write can use this form. A miss or a nonnumeric result resumes ordinary
+execution at the start of the unfinished iteration. Completed iterations
+retain their results and guest charges. Debug stops and workers keep their
+usual instruction handlers.
+
+Run the [SWF fixture](../tests/avm2_register_dictionary.cpp) with
+`--require-register-dictionary` to check native entries, type changes,
+misses and every work boundary. Its `--benchmark` mode times eight calls
+of 1,024 reads each after one warmup. The string key was inserted after
+the numeric keys. The changing key visits each number from 0 to 1,023.
+Each playback charged 100,475 units including setup and warmup. Median
+milliseconds from seven runs pinned to one Linux x86-64 CPU on 29 December
+2026, comparing v0.2862 with this change, are shown below.
+
+| Key | Interpreter | Legacy JIT | Register JIT |
+|---|---:|---:|---:|
+| Fixed String | 44.9276 → 1.1167 | 39.6810 → 0.9966 | 35.4996 → 0.0245 |
+| Changing Number | 23.5655 → 1.1903 | 19.2654 → 1.2340 | 19.5069 → 0.1423 |
+
+The separate [native fixture](../tests/avm2_dictionary_index.cpp) with
+`--benchmark` measured 8,192 boxed numeric probes against 1,024 keys.
+Hits went from 19.7149 to 0.1694 ms and misses from 38.7373 to 0.0859 ms.
+These microbenchmarks isolate [Dictionary](AVM2_SWF10_CONTAINERS.md#dictionary)
+access and the surrounding loop. They do not measure IDE response time.
+
 - Maintain a Flash Player 9 matrix of tags, opcodes and APIs with versions, tests and known discrepancies. Keep source and reproducible builds for external samples. Test real movies, playback and debugging, mixed movies and existing AVM1 regressions. Record results with and without StyxRPC and for each tested platform and graphics configuration.
 - Maintain native parity on x86, x86-64, ARMv7, ARM64, RV32 and RV64 as ABC coverage grows. Exercise branches, calls, exceptions, GC and debugger stops in both modes. Profile hot paths before optimizing.
 - **Release criterion.** Each claimed SWF 9 feature has a reproducible test and documented API boundaries. Claim full compatibility after closing the matrix and running an independent SWF corpus.

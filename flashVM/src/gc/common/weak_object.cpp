@@ -7,8 +7,9 @@
 
 
 /* [GC:] EN/RU: See weak_object.hpp. / См. weak_object.hpp. */
-FVM_WeakObjectRef::FVM_WeakObjectRef(FVM_Object &object, FVM_Object *holder, unsigned long slot)
-    : link_(&object.owner->gc_weak_objects), next_(*link_), object_(&object), holder_(holder), slot_(slot)
+FVM_WeakObjectRef::FVM_WeakObjectRef(FVM_Object &object, FVM_Object *holder, unsigned long slot,
+                                     void (*expired)(FVM_Object &))
+    : link_(&object.owner->gc_weak_objects), next_(*link_), object_(&object), holder_(holder), slot_(slot), expired_(expired)
 {
     if (next_)
     {
@@ -51,6 +52,10 @@ void FVM_WeakObjectRef::sweep(FVM_Context &context)
             if (edge->holder_)
             {
                 edge->holder_->indexed.erase(edge->slot_);
+                if (edge->expired_)
+                {
+                    edge->expired_(*edge->holder_);
+                }
                 edge->holder_ = 0;
             }
         }

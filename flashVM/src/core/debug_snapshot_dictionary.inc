@@ -62,6 +62,7 @@ static unsigned long dictionary_fields(Watch *watch, unsigned int id, FVM_Object
     unsigned long cursor, unsigned int field_limit, unsigned int scan_limit, WatchFields segment, int *exact)
 {
     unsigned int scanned = 0, captured = 0;
+    const void *next = NULL; /* [GC:] Borrowed only for this stopped-owner page. */
     if (segment == WATCH_NAMED)
     {
         return 0;
@@ -71,7 +72,7 @@ static unsigned long dictionary_fields(Watch *watch, unsigned int id, FVM_Object
         unsigned long previous = cursor;
         FVM_Value key, pair;
         char name[WATCH_TEXT + 1];
-        int found = fvm_debug_dictionary_next(object, &cursor, &key, &pair);
+        int found = fvm_debug_dictionary_next(object, &cursor, &next, &key, &pair);
         if (!found)
         {
             return 0;

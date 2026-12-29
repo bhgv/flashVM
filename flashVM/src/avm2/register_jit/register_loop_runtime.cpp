@@ -9,6 +9,7 @@
 #include "../host_bindings.hpp"
 #include "../instance.hpp"
 #include "../loader.hpp"
+#include "../dictionary_index.hpp"
 #include "../../avm1/encoding_constants.h"
 #include "../../core/sampler_state.hpp"
 #include "../../core/string_internal.hpp"
@@ -206,8 +207,37 @@ void RegisterLoopFrame::execute(Invocation &state, const FVM_JitCode &child, con
         {
             continue;
         }
-        const FVM_Value &value = home.field ? *fields[home.slot] : locals[home.slot];
-        if (home.length)
+        if (home.source == FixedKeySource || home.source == MovingKeySource)
+        {
+            const Instruction *read = state.operations + home.slot;
+            const FVM_Value &receiver = locals[read[0].index];
+            if (!dictionary_value(state.context, receiver) || receiver.metatable || receiver.object->metatable)
+            {
+                return;
+            }
+            if (home.source == MovingKeySource)
+            {
+                if (sizeof(Cell) != sizeof(receiver.object) || !DictionaryIndex::get(*receiver.object, true))
+                {
+                    return;
+                }
+                std::memcpy(words + i + 1, &receiver.object, sizeof(receiver.object));
+            }
+            else
+            {
+                const FVM_Value &key = read[1].opcode == GetLocal ? locals[read[1].index] : read[1].literal;
+                FVM_Value result;
+                bool present = false;
+                if (dictionary_read(*receiver.object, key, result, present) != FVM_OK || !present ||
+                    !capture_number(result, words[i + 1]))
+                {
+                    return;
+                }
+            }
+            continue;
+        }
+        const FVM_Value &value = home.source == FieldSource ? *fields[home.slot] : locals[home.slot];
+        if (home.source == LengthSource)
         {
             size_t bytes, units;
             if (!capture_text(state.context, value, bytes, units))
@@ -236,6 +266,12 @@ void RegisterLoopFrame::execute(Invocation &state, const FVM_JitCode &child, con
     std::memcpy(&leaf, &child.memory, sizeof(leaf));
     words[0] = 0;
     const unsigned long left = leaf(words, budget, texts);
+    if (left == budget)
+    {
+        /* EN: First-key rejection leaves every local and work counter untouched.
+         * RU: Отказ на первом ключе сохраняет все локальные слоты и счётчики работы. */
+        return;
+    }
     FVM_ExecutionModeState &mode = state.context->execution_mode;
     ++mode.stats.native_entries;
     mode.abc_register_regions += header.once;
@@ -268,7 +304,7 @@ void RegisterLoopFrame::execute(Invocation &state, const FVM_JitCode &child, con
             }
             else
             {
-                (home.field ? *fields[home.slot] : locals[home.slot]) = value;
+                (home.source == FieldSource ? *fields[home.slot] : locals[home.slot]) = value;
             }
         }
     }

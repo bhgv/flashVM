@@ -25,7 +25,7 @@
         require(count <= (size_ - at_) / 2, FVM_NOT_FOUND);
         typedef fvm_detail::map<unsigned long, FVM_Value>::entry Slot;
         reserve(sizeof(FVM_Object) + sizeof(FVM_Value) + 2 * sizeof(Slot));
-        const size_t pair = sizeof(FVM_Object) + 3 * sizeof(Slot) + (weak ? sizeof(FVM_WeakObjectRef) : 0);
+        const size_t pair = sizeof(FVM_Object) + 3 * sizeof(Slot) + (weak ? sizeof(DictionaryWeakKey) : 0);
         require(count <= limit_ / pair, FVM_OUT_OF_MEMORY);
         reserve(count * pair);
         const FVM_Result charged = charge_byte_array(work_, count * pair);

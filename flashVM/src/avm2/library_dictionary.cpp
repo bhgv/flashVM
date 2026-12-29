@@ -7,7 +7,7 @@
 #include "loader_state.hpp"
 #include "../core/object_root_scope.hpp"
 #include "../core/debug_snapshot.h"
-#include "../gc/common/weak_object.hpp"
+#include "dictionary_index.hpp"
 #include <new>
 
 namespace fvm_avm2
@@ -18,66 +18,26 @@ using namespace fvm_movieclip_storage;
 const unsigned long FirstEntry = LibrarySecond; /* Indices before this hold the class tag and weak flag. */
 
 
-/* EN: Release the non-owning object key handle. / RU: Освободить слабую ссылку ключа. */
-void release_key(void *weak)
+/* EN: Borrow pair matching key by hash in index, returning zero if no live pair exists.
+ * RU: Заимствовать пару по ключу и хешу из индекса либо вернуть ноль для отсутствующего ключа. */
+unsigned long find(FVM_Object &dictionary, const FVM_Value &key, DictionaryIndex *index, uint32_t hash,
+                   FVM_Object *&pair)
 {
-    delete static_cast<FVM_WeakObjectRef *>(weak);
-}
-
-
-/* [GC:] EN: Resolve a stored key, returning undefined for a retired weak key.
- * RU: Прочитать сохранённый ключ, возвращая undefined для освобождённого слабого ключа. */
-bool key_of(FVM_Object &entry, FVM_Value &key)
-{
-    if (entry.release_resource == release_key)
+    if (index)
     {
-        FVM_Object *object_key = static_cast<FVM_WeakObjectRef *>(entry.resource)->get();
-        key = object(object_key);
-        return object_key != 0;
+        return index->find(dictionary, key, hash, pair);
     }
-    key = load_slot(&entry, 0);
-    return true;
-}
-
-
-/* EN: Compare typed keys by value for scalars or by identity for objects.
- * RU: Сравнить скалярные ключи по значению, а объектные по идентичности. */
-bool same(const FVM_Value &a, const FVM_Value &b)
-{
-    if (a.type != b.type)
-    {
-        return false;
-    }
-    switch (a.type)
-    {
-    case FVM_VALUE_OBJECT:
-        return a.object == b.object;
-    case FVM_VALUE_BOOLEAN:
-        return a.boolean == b.boolean;
-    case FVM_VALUE_NUMBER:
-        return a.number == b.number || (a.number != a.number && b.number != b.number);
-    case FVM_VALUE_STRING:
-    {
-        const size_t size = fvm_value_string_size(&a);
-        return size == fvm_value_string_size(&b) && (!size || !std::memcmp(a.string, b.string, size));
-    }
-    default:
-        return true;
-    }
-}
-
-
-/* EN: Find a live key among private entry indices, or return the size sentinel.
- * RU: Найти живой ключ среди закрытых записей либо вернуть признак отсутствия. */
-unsigned long find(FVM_Object &dictionary, const FVM_Value &key)
-{
+    /* EN: Managed pairs remain readable even when the optional index could not be allocated.
+     * RU: Если памяти для индекса нет, управляемые пары по-прежнему доступны. */
     for (Slots::const_iterator it = dictionary.indexed.begin(); it != dictionary.indexed.end(); ++it)
     {
         if (it->first >= FirstEntry)
         {
             FVM_Value stored;
-            if (key_of(*it->second.object, stored) && same(key, stored))
+            if (it->second.type == FVM_VALUE_OBJECT && it->second.object &&
+                dictionary_key(*it->second.object, stored) && dictionary_equal(key, stored))
             {
+                pair = it->second.object;
                 return it->first;
             }
         }
@@ -87,10 +47,11 @@ unsigned long find(FVM_Object &dictionary, const FVM_Value &key)
 
 
 /* [GC:] EN: Install a pair in free_slot using the caller's validated key and
- * managed value retained. A weak object key never becomes a strong pair edge.
+ * managed value retained. Attach hash to index only after publishing the pair.
  * RU: Записать в free_slot проверенный key и управляемое значение retained.
- * Слабый объектный ключ не создаёт сильной ссылки из пары. */
-FVM_Result publish(FVM_Object &dictionary, unsigned long free_slot, const FVM_Value &key, const FVM_Value &retained)
+ * Передать hash в index только после публикации пары. */
+FVM_Result publish(FVM_Object &dictionary, unsigned long free_slot, const FVM_Value &key,
+                   const FVM_Value &retained, DictionaryIndex *index, uint32_t hash)
 {
     FVM_Context *context = dictionary.owner;
     FVM_Object *entry = 0;
@@ -107,13 +68,13 @@ FVM_Result publish(FVM_Object &dictionary, unsigned long free_slot, const FVM_Va
          * Never erase the dictionary slot here, as it may have been reused.
          * RU: Закрытая пара владеет ссылкой и зависимым значением. Ячейку
          * словаря трогать нельзя, она уже может принадлежать другой паре. */
-        FVM_WeakObjectRef *weak = new (std::nothrow) FVM_WeakObjectRef(*key.object, entry, 1);
+        DictionaryWeakKey *weak = new (std::nothrow) DictionaryWeakKey(*key.object, *entry);
         if (!weak)
         {
             return FVM_OUT_OF_MEMORY;
         }
         entry->resource = weak;
-        entry->release_resource = release_key;
+        entry->release_resource = release_dictionary_key;
     }
     else
     {
@@ -126,6 +87,10 @@ FVM_Result publish(FVM_Object &dictionary, unsigned long free_slot, const FVM_Va
         entry->indexed[0] = managed;
     }
     dictionary.indexed[free_slot] = object(entry);
+    if (index)
+    {
+        index->insert(static_cast<unsigned int>(free_slot), hash, *entry);
+    }
     return FVM_OK;
 }
 }
@@ -141,11 +106,13 @@ bool dictionary_value(FVM_Context *context, const FVM_Value &value)
 /* [GC:] EN/RU: See library_dictionary.hpp. / См. library_dictionary.hpp. */
 FVM_Result dictionary_read(FVM_Object &dictionary, const FVM_Value &key, FVM_Value &out, bool &present)
 {
-    const unsigned long slot = find(dictionary, key);
+    DictionaryIndex *index = DictionaryIndex::get(dictionary, dictionary.indexed.size() > FirstEntry);
+    FVM_Object *pair = 0;
+    const unsigned long slot = find(dictionary, key, index, dictionary_hash(key), pair);
     present = slot != 0;
     if (present)
     {
-        out = load_slot(load_object(&dictionary, slot), 1);
+        out = load_slot(pair, 1);
     }
     else
     {
@@ -169,18 +136,26 @@ FVM_Result dictionary_write(FVM_Object &dictionary, const FVM_Value &key, const 
     {
         return result;
     }
-    const unsigned long existing = find(dictionary, key);
+    DictionaryIndex *index = DictionaryIndex::get(dictionary, true);
+    const uint32_t hash = dictionary_hash(key);
+    FVM_Object *pair = 0;
+    const unsigned long existing = find(dictionary, key, index, hash, pair);
     if (existing)
     {
-        load_object(&dictionary, existing)->indexed[1] = retained;
+        pair->indexed[1] = retained;
         return FVM_OK;
+    }
+    if (index)
+    {
+        const unsigned int slot = index->prepare();
+        return slot ? publish(dictionary, slot, key, retained, index, hash) : FVM_UNSUPPORTED;
     }
     unsigned long free_slot = 0;
     for (unsigned long i = FirstEntry; i < FirstEntry + FVM_AVM2_DICTIONARY_ENTRY_LIMIT && !free_slot; ++i)
     {
         FVM_Object *entry = load_object(&dictionary, i);
         FVM_Value ignored;
-        if (!entry || !key_of(*entry, ignored))
+        if (!entry || !dictionary_key(*entry, ignored))
         {
             free_slot = i;
         }
@@ -189,7 +164,7 @@ FVM_Result dictionary_write(FVM_Object &dictionary, const FVM_Value &key, const 
     {
         return FVM_UNSUPPORTED;
     }
-    return publish(dictionary, free_slot, key, retained);
+    return publish(dictionary, free_slot, key, retained, 0, hash);
 }
 
 
@@ -208,14 +183,27 @@ FVM_Result dictionary_append(FVM_Object &dictionary, size_t count, const FVM_Val
     }
     FVM_Value retained = value;
     const FVM_Result result = fvm_native_result(dictionary.owner, FVM_OK, &retained);
-    return result == FVM_OK ? publish(dictionary, slot, key, retained) : result;
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    /* EN: Decode dense AMF pairs without building a redundant index. If a guest
+     * callback has already requested one, keep it current through the append.
+     * RU: Читать плотные пары AMF без лишнего индекса. Если его уже запросил
+     * гостевой обработчик, обновлять его при каждом добавлении. */
+    DictionaryIndex *index = DictionaryIndex::get(dictionary, false);
+    if (index && !index->prepare_append(slot))
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    return publish(dictionary, slot, key, retained, index, index ? dictionary_hash(key) : 0);
 }
 
 
 /* [GC:] EN/RU: See library_dictionary.hpp. / См. library_dictionary.hpp. */
 bool dictionary_pair(const FVM_Value &entry, FVM_Value &key, FVM_Value &value)
 {
-    if (entry.type != FVM_VALUE_OBJECT || !entry.object || !key_of(*entry.object, key))
+    if (entry.type != FVM_VALUE_OBJECT || !entry.object || !dictionary_key(*entry.object, key))
     {
         return false;
     }
@@ -227,9 +215,15 @@ bool dictionary_pair(const FVM_Value &entry, FVM_Value &key, FVM_Value &value)
 /* EN/RU: See library_dictionary.hpp. / См. library_dictionary.hpp. */
 void dictionary_erase(FVM_Object &dictionary, const FVM_Value &key)
 {
-    const unsigned long slot = find(dictionary, key);
+    DictionaryIndex *index = DictionaryIndex::get(dictionary, dictionary.indexed.size() > FirstEntry);
+    FVM_Object *pair = 0;
+    const unsigned long slot = find(dictionary, key, index, dictionary_hash(key), pair);
     if (slot)
     {
+        if (index)
+        {
+            index->erase(static_cast<unsigned int>(slot));
+        }
         dictionary.indexed.erase(slot);
     }
 }
@@ -238,11 +232,17 @@ void dictionary_erase(FVM_Object &dictionary, const FVM_Value &key)
 /* EN/RU: See library_dictionary.hpp. / См. library_dictionary.hpp. */
 size_t dictionary_next(FVM_Object &dictionary, size_t cursor)
 {
-    for (size_t i = cursor < FirstEntry ? FirstEntry : cursor + 1; i < FirstEntry + FVM_AVM2_DICTIONARY_ENTRY_LIMIT; ++i)
+    if (dictionary.indexed.size() <= FirstEntry)
+    {
+        return 0;
+    }
+    const DictionaryIndex *index = DictionaryIndex::get(dictionary, true);
+    const size_t end = index ? index->end() : FirstEntry + FVM_AVM2_DICTIONARY_ENTRY_LIMIT;
+    for (size_t i = cursor < FirstEntry ? FirstEntry : cursor + 1; i < end; ++i)
     {
         FVM_Object *entry = load_object(&dictionary, static_cast<unsigned long>(i));
         FVM_Value key;
-        if (entry && key_of(*entry, key))
+        if (entry && dictionary_key(*entry, key))
         {
             return i;
         }
@@ -257,7 +257,7 @@ FVM_Value dictionary_element(FVM_Object &dictionary, size_t cursor, bool value)
     FVM_Value result;
     fvm_value_undefined(&result);
     FVM_Object *entry = load_object(&dictionary, static_cast<unsigned long>(cursor));
-    if (entry && key_of(*entry, result))
+    if (entry && dictionary_key(*entry, result))
     {
         return value ? load_slot(entry, 1) : result;
     }
@@ -268,24 +268,31 @@ FVM_Value dictionary_element(FVM_Object &dictionary, size_t cursor, bool value)
 
 
 /* [GC:] EN/RU: See debug_snapshot.h. / См. debug_snapshot.h. */
-int fvm_debug_dictionary_next(FVM_Object *dictionary, unsigned long *cursor, FVM_Value *key, FVM_Value *pair)
+int fvm_debug_dictionary_next(FVM_Object *dictionary, unsigned long *cursor, const void **next,
+                              FVM_Value *key, FVM_Value *pair)
 {
     if (*cursor >= dictionary->indexed.size())
     {
         return 0;
     }
-    fvm_movieclip_storage::Slots::const_iterator entry = dictionary->indexed.begin();
-    for (unsigned long ordinal = 0; ordinal < *cursor; ++ordinal)
+    typedef fvm_movieclip_storage::Slots::entry Entry;
+    const Entry *entry = static_cast<const Entry *>(*next);
+    if (!entry)
     {
-        ++entry;
+        entry = &*dictionary->indexed.begin();
+        for (unsigned long ordinal = 0; ordinal < *cursor; ++ordinal)
+        {
+            entry = entry->next;
+        }
     }
+    *next = entry->next;
     ++*cursor;
     if (entry->first < fvm_avm2::FirstEntry)
     {
         return -1;
     }
     *pair = entry->second;
-    if (pair->type != FVM_VALUE_OBJECT || !pair->object || !fvm_avm2::key_of(*pair->object, *key))
+    if (pair->type != FVM_VALUE_OBJECT || !pair->object || !fvm_avm2::dictionary_key(*pair->object, *key))
     {
         return -1;
     }
@@ -296,7 +303,7 @@ int fvm_debug_dictionary_next(FVM_Object *dictionary, unsigned long *cursor, FVM
 /* [GC:] EN/RU: See debug_snapshot.h. / См. debug_snapshot.h. */
 int fvm_debug_dictionary_pair(FVM_Object *entry, FVM_Value *key, FVM_Value *value)
 {
-    if (!fvm_avm2::key_of(*entry, *key))
+    if (!fvm_avm2::dictionary_key(*entry, *key))
     {
         return 0;
     }

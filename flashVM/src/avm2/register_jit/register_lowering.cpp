@@ -28,7 +28,7 @@ size_t find_home(RegisterLowering &state, size_t slot)
     size_t &index = state.by_local[slot];
     if (index == NoRegisterValue)
     {
-        const RegisterHome home = {slot, false, false, false, false, false};
+        const RegisterHome home = {slot, false, false, false, LocalSource};
         index = state.loop.homes.size();
         state.loop.homes.push_back(home);
     }
@@ -137,7 +137,7 @@ size_t text_length(RegisterLowering &state, size_t slot)
     {
         return register_read(state, old->second);
     }
-    const RegisterHome home = {slot, true, false, false, false, true};
+    const RegisterHome home = {slot, true, false, false, LengthSource};
     const size_t index = state.loop.homes.size();
     state.loop.homes.push_back(home);
     state.by_length[slot] = index;

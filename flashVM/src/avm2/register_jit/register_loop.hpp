@@ -21,7 +21,7 @@ enum RegisterOpcode
     RegisterLiteral, RegisterRead, RegisterWrite,
     RegisterAdd, RegisterSubtract, RegisterMultiply, RegisterAnd, RegisterOr, RegisterXor,
     RegisterSignedWord, RegisterUnsignedWord, RegisterNumberAdd, RegisterNumberSubtract,
-    RegisterNumberMultiply, RegisterNumberDivide, RegisterNumberNegate, RegisterMathCall, RegisterAsciiChar
+    RegisterNumberMultiply, RegisterNumberDivide, RegisterNumberNegate, RegisterMathCall, RegisterAsciiChar, RegisterDictionaryRead
 };
 
 enum RegisterPredicate
@@ -64,16 +64,27 @@ struct RegisterInstruction
     double literal;
 };
 
+/* EN: Source of a transferred cell. Only locals and fields can be written back.
+ * RU: Источник переносимой ячейки. Запись разрешена лишь в локальные слоты и поля. */
+enum RegisterSource
+{
+    LocalSource,      /* Ordinary local or the final stack output. */
+    FieldSource,      /* Numeric field of a guarded instance. */
+    LengthSource,     /* UTF-16 length of an invariant string. */
+    FixedKeySource,   /* Number looked up at loop entry. */
+    MovingKeySource   /* Rooted Dictionary passed to a typed lookup. */
+};
+
+
 /* EN: Classify a local used by a loop so entry and exit need only transfer live words.
  * RU: Описать локальное значение, чтобы при входе и выходе переносить только живые слова. */
 struct RegisterHome
 {
-    size_t slot;  /* Local index, field descriptor index, or NoRegisterValue for an operand result. */
+    size_t slot;  /* Local, field, Dictionary instruction offset or NoRegisterValue for an output. */
     bool read_before_write;
     bool written;
     bool word; /* A checked Int32 retained in the mixed loop's word lane. */
-    bool field;   /* Read and publish a slot of an invariant receiver. */
-    bool length;  /* UTF-16 length read from an invariant string local. */
+    RegisterSource source; /* Interpretation of slot for this entry. */
 };
 
 /* EN: One local providing a rooted ASCII string for register indexing.
@@ -126,6 +137,7 @@ struct RegisterLoop
     size_t inline_work;  /* Original callee instructions summed over the IR. */
     size_t inline_slots; /* Largest logical callee frame. */
     size_t maximum_work; /* Most guest instructions on any complete path through one iteration. */
+    bool indexed;        /* Calls the typed numeric Dictionary kernel inside a linear loop. */
     bool once;           /* A forward fragment without an internal back edge. */
     MathUnary unary;     /* Optional pure C ABI Number kernel taking one argument. */
     MathBinary binary;   /* Optional pure C ABI Number kernel taking two arguments. */

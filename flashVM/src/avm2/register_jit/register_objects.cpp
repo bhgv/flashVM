@@ -144,7 +144,7 @@ bool lower_register_field(RegisterLowering &state, const Instruction &ins)
     if (existing == state.by_field.end())
     {
         const RegisterField field = {receiver, klass, slot, property};
-        const RegisterHome initial = {state.loop.fields.size(), false, false, false, true, false};
+        const RegisterHome initial = {state.loop.fields.size(), false, false, false, FieldSource};
         state.loop.fields.push_back(field);
         home = state.loop.homes.size();
         state.loop.homes.push_back(initial);

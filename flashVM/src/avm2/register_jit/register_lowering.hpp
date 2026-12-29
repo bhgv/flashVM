@@ -53,6 +53,7 @@ struct RegisterLowering
     fvm_detail::map<RegisterFieldKey, size_t> by_field; /* Canonical home by receiver and slot. */
     fvm_detail::map<size_t, size_t> by_length; /* UTF-16 length home for each invariant string local. */
     fvm_detail::map<size_t, size_t> by_text; /* ASCII argument record for each rooted string local. */
+    fvm_detail::map<size_t, bool> changed; /* Locals assigned by a loop with a public computed read. */
     fvm_detail::vector<size_t> *inline_locals; /* Optional private SSA frame for an inlined callee. */
 
     /* EN: Start a candidate with reusable local lookup and analysis budget.
@@ -105,6 +106,21 @@ bool register_char_call(const FVM_AVM2Movie &movie, const Instruction &ins);
 /* EN: Lower one adjacent string read within a single control-flow block.
  * RU: Перевести последовательные команды чтения строки внутри одного базового блока. */
 size_t lower_register_text(RegisterLowering &state, const Instruction *operations, size_t available);
+
+/* EN: Record candidate writes for loops with computed reads in [first,last).
+ * RU: Запомнить изменяемые слоты циклов с вычисляемыми ключами в [first,last). */
+void register_dictionary_inputs(RegisterLowering &state, const Instruction *code, size_t first, size_t last);
+
+
+/* EN: Consume the three instructions at pc if they form an exact-key read.
+ * RU: Обработать три команды в pc, если они читают по точному ключу. */
+bool lower_register_dictionary(RegisterLowering &state, const Instruction *code, size_t pc);
+
+
+/* EN: Allow failure of a moving-key guard only before any writes in a linear body.
+ * RU: Разрешать отказ проверки переменного ключа лишь до записей в линейном теле. */
+bool register_dictionary_exits(const RegisterLoop &loop);
+
 
 /* EN: Resolve and lower a verified positional or named field access.
  * RU: Разрешить и перевести проверенный позиционный или именованный доступ к полю. */

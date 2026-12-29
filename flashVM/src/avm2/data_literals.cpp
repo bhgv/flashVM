@@ -254,7 +254,24 @@ FVM_Result Activation::late_property(const Instruction &ins)
     const FVM_Value &key = stack_[first + 1];
     FVM_Result result;
     XmlName qualified;
-    if (!dictionary_value(script_.context, receiver) && xml_qname(script_.context, key, qualified))
+    if (dictionary_value(script_.context, receiver))
+    {
+        /* EN: The receiver has already been resolved. Preserve the typed key even for QName.
+         * RU: Получатель уже определён. Сохранить тип ключа даже для QName. */
+        if (ins.opcode == DeletePublicLate)
+        {
+            dictionary_erase(*receiver.object, key);
+            fvm_value_boolean(&value, 1);
+            result = FVM_OK;
+        }
+        else
+        {
+            bool found = false;
+            result = write ? dictionary_write(*receiver.object, key, stack_.back()) :
+                dictionary_read(*receiver.object, key, value, found);
+        }
+    }
+    else if (xml_qname(script_.context, key, qualified))
     {
         Property binding = Property();
         binding.runtime_name = true;

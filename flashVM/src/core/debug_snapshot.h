@@ -98,11 +98,13 @@ unsigned long fvm_debug_watch_identity(FVM_Context *, FVM_Object *);
 
 /* [GC:] EN: Advance the private dictionary slot cursor. Return 1 for a borrowed
  * live entry, -1 for a retired weak key (cursor advances), or 0 at the end.
- * The stopped owner borrows each key and pair only until its next safe point.
+ * Set *next to null on each new page. The stopped owner borrows this iterator,
+ * key and pair only during a single read-only page traversal.
  * RU: Продвинуть курсор словаря. 1 означает живую заимствованную запись,
  * -1 освобождённый слабый ключ с продвижением курсора, 0 конец.
- * Остановленный владелец заимствует пару до следующей безопасной точки. */
-int fvm_debug_dictionary_next(FVM_Object *, unsigned long *, FVM_Value *, FVM_Value *);
+ * Обнулить *next в начале страницы. Остановленный владелец заимствует итератор,
+ * ключ и пару только на время чтения одной страницы без изменений. */
+int fvm_debug_dictionary_next(FVM_Object *, unsigned long *, const void **, FVM_Value *, FVM_Value *);
 
 
 /* [GC:] EN: Borrow the key and value of a pair already admitted by the same stop.

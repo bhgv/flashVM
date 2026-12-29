@@ -116,12 +116,13 @@ bool lower_register_block(RegisterLowering &state, const Instruction *operations
     const size_t limit = end - static_cast<size_t>(fused);
     for (size_t i = first; i < limit;)
     {
-        const size_t text = lower_register_text(state, operations + i, limit - i);
-        if (!text && !lower_register_operation(state, operations[i]))
+        const size_t consumed = limit - i >= 3 && operations[i + 2].opcode == GetPublicLate &&
+            lower_register_dictionary(state, operations, i) ? 3 : lower_register_text(state, operations + i, limit - i);
+        if (!consumed && !lower_register_operation(state, operations[i]))
         {
             return false;
         }
-        i += text ? text : 1;
+        i += consumed ? consumed : 1;
     }
     if (!branch)
     {
@@ -182,6 +183,7 @@ bool stable_inputs(const RegisterLowering &state)
  * RU: Для линейного тела выбрать прежний путь с постоянным числом команд. */
 bool body(const Instruction *operations, size_t first, size_t last, RegisterLowering &state)
 {
+    register_dictionary_inputs(state, operations, first, last);
     bool branching = operations[last].opcode == Jump;
     for (size_t i = first; !branching && i < last; ++i)
     {
@@ -194,7 +196,8 @@ bool body(const Instruction *operations, size_t first, size_t last, RegisterLowe
     {
         loop.maximum_work = last + 1 - first + loop.inline_work;
     }
-    return accepted && (!branching || loop.texts.empty()) && !loop.homes.empty() && stable_inputs(state);
+    return accepted && (!branching || loop.texts.empty()) && !loop.homes.empty() &&
+        register_dictionary_exits(loop) && stable_inputs(state);
 }
 
 /* EN: Keep locals in the word lane when a word operator updates them and every store is Int32.
@@ -288,7 +291,7 @@ void reset_locals(const RegisterLoop &loop, fvm_detail::vector<size_t> &by_local
 {
     for (size_t i = 0; i < loop.homes.size(); ++i)
     {
-        if (!loop.homes[i].field && !loop.homes[i].length)
+        if (loop.homes[i].source == LocalSource)
         {
             by_local[loop.homes[i].slot] = NoRegisterValue;
         }
@@ -462,7 +465,7 @@ void compile_register_regions(const FVM_AVM2Movie &movie, const Method &method, 
         {
             if (!state.stack.empty())
             {
-                const RegisterHome output = {NoRegisterValue, false, false, false, false, false};
+                const RegisterHome output = {NoRegisterValue, false, false, false, LocalSource};
                 loop.homes.push_back(output);
                 register_write(state, loop.homes.size() - 1, state.stack.back().word);
             }

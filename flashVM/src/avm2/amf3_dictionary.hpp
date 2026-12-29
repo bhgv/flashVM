@@ -5,10 +5,9 @@
 #ifndef FVM_AVM2_AMF3_DICTIONARY_HPP
 #define FVM_AVM2_AMF3_DICTIONARY_HPP
 #include "byte_array.hpp"
-#include "library_dictionary.hpp"
+#include "dictionary_index.hpp"
 #include "library_values.hpp"
 #include "script.hpp"
-#include "../gc/common/weak_object.hpp"
 #include "../swf/format_constants.h"
 
 namespace fvm_avm2
