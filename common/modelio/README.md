@@ -1,5 +1,7 @@
 # ModelIO — shared model exchange
 
+[Borrowed embedded GLB image bytes](doc/modelio_gltf_view_image.md) — PNG/JPEG declared type and bounded BIN range; no URI resolution or pixel decoding.
+
 [Русский](README.ru.md) · [Architecture and format roadmap](doc/ARCHITECTURE.md) · [Global help](../../docs/GLOBAL_HELP.md)
 
 ModelIO is a portable C library for reading and writing 3D geometry. It does

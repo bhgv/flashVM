@@ -4,6 +4,10 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2892 — ModelIO / CAD · Borrowed embedded GLB image bytes
+
+[Borrowed embedded GLB image bytes](../../common/modelio/doc/modelio_gltf_view_image.md).
+
 ## 0.2889 — R55 · Private Functions from local and DisVM modules
 
 [Private Functions from local and DisVM modules](AIR_RUNTIME.md#native-private).

@@ -224,6 +224,34 @@ typedef struct modelio_gltf_texture {
 modelio_glb_status modelio_gltf_decode_texture(const void *data, size_t size,
     size_t texture_index, size_t max_bytes, modelio_gltf_texture *out);
 
+
+/* EN: Declared MIME type only. RU: Только объявленный тип MIME. */
+typedef enum modelio_gltf_image_type {
+    MODELIO_GLTF_IMAGE_PNG,  /* image/png */
+    MODELIO_GLTF_IMAGE_JPEG  /* image/jpeg */
+} modelio_gltf_image_type;
+
+
+/* EN: Read-only subrange of the original GLB. Keep the GLB alive and unchanged.
+ * RU: Срез исходного GLB только для чтения. Храните GLB без изменений. */
+typedef struct modelio_gltf_image_view {
+    const unsigned char *data;      /* Borrowed encoded bytes / Заимствованные байты. */
+    size_t size;                    /* Exact byteLength / Длина без выравнивания. */
+    size_t buffer_view_index;       /* Original view / Исходный индекс bufferView. */
+    modelio_gltf_image_type type;   /* Declared format / Объявленный формат. */
+} modelio_gltf_image_view;
+
+
+/* EN: Locate images[image_index] in a trusted, complete GLB of size bytes.
+ * max_bytes bounds parser allocations. No copy, URI resolution, image validation
+ * or decoding. The caller owns out, unchanged on failure. Synchronous, no I/O.
+ * RU: Найти images[image_index] в доверенном полном GLB длиной size байт.
+ * max_bytes ограничивает выделения парсера. Без копирования, открытия URI,
+ * проверки и декодирования изображения. При ошибке out вызывающего остаётся
+ * прежним. Выполняется синхронно без ввода-вывода. */
+modelio_glb_status modelio_gltf_view_image(const void *data, size_t size,
+    size_t image_index, size_t max_bytes, modelio_gltf_image_view *out);
+
 #ifdef __cplusplus
 }
 #endif

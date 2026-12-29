@@ -1,5 +1,7 @@
 # Global project help
 
+[Borrowed embedded GLB image bytes](../common/modelio/doc/modelio_gltf_view_image.md) — PNG/JPEG declared type and bounded BIN range; no URI resolution or pixel decoding.
+
 [R16: AS3 vertex attribute binding](../flashVM/doc/AVM2_CONTEXT3D_SET_VERTEX_BUFFER.md).
 
 [R16: vertex attributes and AGAL invocation](../flashVM/doc/GRAPHICS_VERTEX.md).

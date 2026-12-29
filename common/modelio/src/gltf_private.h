@@ -61,6 +61,14 @@ typedef struct GltfBudget {
 #define MODELIO_GLTF_CHECK_MATERIAL 3
 #define MODELIO_GLTF_CHECK_TEXTURE 4 /* Strict material, texture and sampler metadata / Строгие метаданные. */
 
+#define MODELIO_GLTF_CHECK_IMAGE 5 /* Embedded image records / Встроенные изображения. */
+
+
+/* EN: Check the embedded buffer and its zero padding before reading BIN.
+ * RU: Проверить встроенный буфер и его нулевое дополнение до чтения BIN. */
+modelio_glb_status modelio_gltf_check_bin(const cgltf_data *doc, const unsigned char *bin, size_t size);
+
+
 /* EN/RU: Parse checked JSON with allocation budget / Разбор проверенного JSON с бюджетом.
  * budget: shared call budget / общий бюджет; json,size: GLB JSON / JSON GLB;
  * scene_checks: strict scene, camera, material or texture tokens / строгие токены сцены, камер, материалов или текстур;

@@ -1,5 +1,7 @@
 # Глобальная справка проекта
 
+[Заимствованный срез встроенного изображения GLB](../common/modelio/doc/modelio_gltf_view_image.ru.md) — Объявленный тип PNG/JPEG и ограниченный диапазон BIN, без открытия URI и декодирования пикселей.
+
 [R16: привязка атрибутов AS3](../flashVM/doc/AVM2_CONTEXT3D_SET_VERTEX_BUFFER.ru.md).
 
 [R16: атрибуты вершин и вызов AGAL](../flashVM/doc/GRAPHICS_VERTEX.ru.md).

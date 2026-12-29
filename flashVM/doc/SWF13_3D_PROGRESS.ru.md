@@ -4,6 +4,10 @@
 
 [English](SWF13_3D_PROGRESS.md) · [Роадмап R01–R55](SWF13_3D_ROADMAP.ru.md)
 
+## 0.2892 — ModelIO / CAD · Заимствованный срез встроенного изображения GLB
+
+[Заимствованный срез встроенного изображения GLB](../../common/modelio/doc/modelio_gltf_view_image.ru.md).
+
 ## 0.2889 — R55 · Передача функций локальных модулей и DisVM без глобальных имён
 
 [Передача функций локальных модулей и DisVM без глобальных имён](AIR_RUNTIME.ru.md#native-private).

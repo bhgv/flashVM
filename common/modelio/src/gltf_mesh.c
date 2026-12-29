@@ -218,21 +218,12 @@ static modelio_glb_status extract(const cgltf_data *doc, const unsigned char *bi
     const cgltf_primitive *p;
     const cgltf_mesh *source;
     modelio_glb_status status;
-    size_t i;
-    if (!doc->asset.version || strcmp(doc->asset.version, "2.0") ||
-        (doc->asset.min_version && strcmp(doc->asset.min_version, "2.0")) ||
-        doc->extensions_required_count || !doc->buffers_count ||
-        doc->buffers[0].uri) {
-        return MODELIO_GLB_UNSUPPORTED;
+    status = modelio_gltf_check_bin(doc, bin, bin_size);
+    if (status != MODELIO_GLB_OK) {
+        return status;
     }
-    if (!doc->buffers[0].size || doc->buffers[0].size > bin_size ||
-        bin_size - doc->buffers[0].size > 3 || mesh_index >= doc->meshes_count) {
+    if (mesh_index >= doc->meshes_count) {
         return MODELIO_GLB_MALFORMED;
-    }
-    for (i = doc->buffers[0].size; i < bin_size; ++i) {
-        if (bin[i]) {
-            return MODELIO_GLB_MALFORMED;
-        }
     }
     source = &doc->meshes[mesh_index];
     if (primitive_index >= source->primitives_count) {

@@ -1,5 +1,7 @@
 # FlashVM C89/C++98 API index
 
+[Borrowed embedded GLB image bytes](../../common/modelio/doc/modelio_gltf_view_image.md) — PNG/JPEG declared type and bounded BIN range; no URI resolution or pixel decoding.
+
 [Private Functions from local and DisVM modules](AIR_RUNTIME.md#native-private)
 
 [fvm_native_lease_create](FVM_NATIVE_LEASE_CREATE.md) · [fvm_native_module_function](FVM_NATIVE_MODULE_FUNCTION.md) · [fvm_styxrpc_module_lease](FVM_STYXRPC_MODULE_LEASE.md) · [fvm_styxrpc_module_unload](FVM_STYXRPC_MODULE_UNLOAD.md)

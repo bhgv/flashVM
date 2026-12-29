@@ -1,5 +1,7 @@
 # Указатель C API FlashVM
 
+[Заимствованный срез встроенного изображения GLB](../../common/modelio/doc/modelio_gltf_view_image.ru.md) — Объявленный тип PNG/JPEG и ограниченный диапазон BIN, без открытия URI и декодирования пикселей.
+
 [Передача функций локальных модулей и DisVM без глобальных имён](AIR_RUNTIME.ru.md#native-private)
 
 [fvm_native_lease_create](FVM_NATIVE_LEASE_CREATE.ru.md) · [fvm_native_module_function](FVM_NATIVE_MODULE_FUNCTION.ru.md) · [fvm_styxrpc_module_lease](FVM_STYXRPC_MODULE_LEASE.ru.md) · [fvm_styxrpc_module_unload](FVM_STYXRPC_MODULE_UNLOAD.ru.md)

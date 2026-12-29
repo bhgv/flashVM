@@ -35,3 +35,7 @@ The [single-mesh writer](modelio_gltf_encode_mesh.md) creates one scene, identit
 ## GLB texture and sampler metadata
 
 [GLB texture and sampler metadata](modelio_gltf_decode_texture.md) — Image and sampler indices, exact filters and U/V wrapping, without resource loading. [Example / Пример](../examples/gltf_texture/README.md).
+
+## Borrowed embedded GLB image bytes
+
+[Borrowed embedded GLB image bytes](modelio_gltf_view_image.md) — PNG/JPEG declared type and bounded BIN range; no URI resolution or pixel decoding.
