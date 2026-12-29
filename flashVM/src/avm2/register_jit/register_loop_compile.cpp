@@ -203,6 +203,18 @@ bool stable_register_inputs(const RegisterLowering &state)
             return false;
         }
     }
+    for (size_t i = 0; i < loop.count_ranges.size(); ++i)
+    {
+        const RegisterCountRange &range = loop.count_ranges[i];
+        const size_t locals[] = {range.initial.local, range.limit.local};
+        for (size_t j = 0; j < sizeof(locals) / sizeof(*locals); ++j)
+        {
+            if (locals[j] != NoRegisterValue && loop.homes[state.by_local[locals[j]]].written)
+            {
+                return false;
+            }
+        }
+    }
     return true;
 }
 
@@ -225,12 +237,12 @@ bool body(const Instruction *operations, size_t first, size_t last, RegisterLowe
         lower_register_block(state, operations, first, last, true, loop.condition);
     if (!branching)
     {
-        loop.maximum_work = last + 1 - first + loop.inline_work;
-        if (!add_register_work(loop.maximum_work, loop.routed_work))
+        loop.maximum_work.fixed = last + 1 - first + loop.inline_work;
+        if (!combine_register_work(loop, WorkAdd, loop.maximum_work, loop.routed_work))
         {
             return false;
         }
-        if (accepted && loop.routed_work)
+        if (accepted && (loop.routed_work.fixed || loop.routed_work.expression))
         {
             const RegisterBlock block = {loop.instructions.size(), loop.condition, 0, 1,
                 last + 1 - first + loop.inline_work, loop.routed_work, loop.inline_work};
@@ -241,8 +253,7 @@ bool body(const Instruction *operations, size_t first, size_t last, RegisterLowe
             }
         }
     }
-    size_t callee_work = loop.routed_work;
-    return accepted && add_register_work(callee_work, loop.inline_work) && (loop.blocks.empty() || loop.texts.empty()) && !loop.homes.empty() &&
+    return accepted && (loop.blocks.empty() || loop.texts.empty()) && !loop.homes.empty() &&
         register_index_exits(loop) && stable_register_inputs(state);
 }
 
@@ -253,9 +264,20 @@ void assign_word_homes(RegisterLoop &loop)
     fvm_detail::vector<unsigned char> is_word(loop.values);
     fvm_detail::vector<unsigned char> word_operator(loop.values);
     fvm_detail::vector<unsigned char> word_update(loop.homes.size());
+    fvm_detail::vector<unsigned char> word_input(loop.homes.size());
+    fvm_detail::map<size_t, bool> count_inputs;
+    for (size_t i = 0; i < loop.count_ranges.size(); ++i)
+    {
+        const RegisterCountRange &range = loop.count_ranges[i];
+        count_inputs[range.initial.local] = true;
+        count_inputs[range.limit.local] = true;
+    }
     for (size_t i = 0; i < loop.homes.size(); ++i)
     {
-        loop.homes[i].word = loop.homes[i].written && loop.homes[i].source != DirectFieldSource;
+        RegisterHome &home = loop.homes[i];
+        home.word = home.written && home.source != DirectFieldSource;
+        word_input[i] = home.source == LocalSource && home.slot != NoRegisterValue &&
+            count_inputs.find(home.slot) != count_inputs.end();
     }
     for (size_t i = 0; i < loop.instructions.size(); ++i)
     {
@@ -268,13 +290,14 @@ void assign_word_homes(RegisterLoop &loop)
         }
         else if (ins.output != NoRegisterValue)
         {
-            is_word[ins.output] = register_word_result(ins);
+            is_word[ins.output] = register_word_result(ins) ||
+                (ins.opcode == RegisterRead && word_input[ins.home]);
             word_operator[ins.output] = ins.opcode >= RegisterAdd && ins.opcode <= RegisterSignedWord;
         }
     }
     for (size_t i = 0; i < loop.homes.size(); ++i)
     {
-        loop.homes[i].word = loop.homes[i].word && word_update[i];
+        loop.homes[i].word = word_input[i] || (loop.homes[i].word && word_update[i]);
     }
 }
 
@@ -296,9 +319,10 @@ void emit_register_region(RegisterLoop &loop, FVM_JitCode &parent, RegisterLoopG
     FVM_JitCode *child = new FVM_JitCode;
     parent.blocks.back().code = child;
     RegisterLoopHeader header = {exit, loop.maximum_work, 0, loop.homes.size(), loop.binary64,
-                                 loop.fields.size(), loop.field_uses.size(), loop.calls.size(), loop.inline_work + loop.routed_work,
+                                 loop.fields.size(), loop.field_uses.size(), loop.calls.size(), loop.inline_labels ? 1 : loop.inline_work,
                                  loop.inline_bytes, loop.inline_depth, loop.borrows.size(),
-                                 !loop.blocks.empty(), loop.once, loop.unary || loop.binary, loop.texts.size()};
+                                 !loop.blocks.empty(), loop.once, loop.unary || loop.binary, loop.texts.size(),
+                                 loop.count_ranges.size(), loop.work_expressions.size()};
     const bool emitted = loop.binary64 ? emit_number_loop(loop, *child, header.words, code_left) :
         emit_register_loop(loop, *child, header.words, code_left);
     if (!emitted)
@@ -315,7 +339,10 @@ void emit_register_region(RegisterLoop &loop, FVM_JitCode &parent, RegisterLoopG
     const size_t calls = loop.calls.size() * sizeof(RegisterCall);
     const size_t borrows = loop.borrows.size() * sizeof(RegisterBorrow);
     const size_t texts = loop.texts.size() * sizeof(RegisterText);
-    child->source.resize(sizeof(header) + homes + fields + uses + calls + borrows + texts);
+    const size_t ranges = loop.count_ranges.size() * sizeof(RegisterCountRange);
+    const size_t prices = loop.work_expressions.size() * sizeof(RegisterWorkExpression);
+    const size_t fixed = sizeof(header) + homes + fields + uses + calls + borrows + texts;
+    child->source.resize(fixed + ranges + prices);
     unsigned char *const source = child->source.begin();
     std::memcpy(source, &header, sizeof(header));
     if (homes)
@@ -341,6 +368,14 @@ void emit_register_region(RegisterLoop &loop, FVM_JitCode &parent, RegisterLoopG
     if (texts)
     {
         std::memcpy(source + sizeof(header) + homes + fields + uses + calls + borrows, loop.texts.begin(), texts);
+    }
+    if (ranges)
+    {
+        std::memcpy(source + fixed, loop.count_ranges.begin(), ranges);
+    }
+    if (prices)
+    {
+        std::memcpy(source + fixed + ranges, loop.work_expressions.begin(), prices);
     }
     gate.exit = header.exit;
     gate.child = child_index;

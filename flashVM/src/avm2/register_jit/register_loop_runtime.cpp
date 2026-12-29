@@ -80,7 +80,7 @@ struct RegisterLoopFrame
     template <class Cell>
     static void execute(Invocation &state, const FVM_JitCode &child, const RegisterLoopHeader &header,
                         Cell *words, const RegisterBoundField *fields, const RegisterTextView *texts,
-                        unsigned long budget, unsigned long text_work);
+                        unsigned long budget, unsigned long text_work, size_t required);
 };
 
 /* EN/RU: See RegisterLoopFrame. / См. RegisterLoopFrame. */
@@ -106,7 +106,7 @@ bool RegisterLoopFrame::admit_text(Invocation &state, const FVM_JitCode &child, 
     const unsigned char *cursor = child.source.begin() + sizeof(header) + header.homes * sizeof(RegisterHome) +
         header.fields * sizeof(RegisterField) + header.field_uses * sizeof(RegisterFieldUse) + header.calls * sizeof(RegisterCall) +
         header.borrows * sizeof(RegisterBorrow);
-    unsigned long room = remaining - header.maximum_work;
+    unsigned long room = remaining - header.maximum_work.fixed;
     for (size_t i = 0; i < header.texts; ++i)
     {
         RegisterText text;
@@ -132,7 +132,7 @@ bool RegisterLoopFrame::admit_text(Invocation &state, const FVM_JitCode &child, 
 template <class Cell>
 void RegisterLoopFrame::execute(Invocation &state, const FVM_JitCode &child, const RegisterLoopHeader &header,
                                Cell *words, const RegisterBoundField *fields, const RegisterTextView *texts,
-                               unsigned long budget, unsigned long text_work)
+                               unsigned long budget, unsigned long text_work, size_t required)
 {
     fvm_detail::vector<FVM_Value> &locals = state.activation.locals_;
     fvm_detail::vector<FVM_Value> &stack = state.activation.stack_;
@@ -242,11 +242,11 @@ void RegisterLoopFrame::execute(Invocation &state, const FVM_JitCode &child, con
         }
     }
 
-    typedef unsigned long (*LoopLeaf)(Cell *, unsigned long, const RegisterTextView *);
+    typedef unsigned long (*LoopLeaf)(Cell *, unsigned long, const RegisterTextView *, size_t);
     LoopLeaf leaf;
     std::memcpy(&leaf, &child.memory, sizeof(leaf));
     words[0] = 0;
-    const unsigned long left = leaf(words, budget, texts);
+    const unsigned long left = leaf(words, budget, texts, required);
     if (left == budget)
     {
         /* EN: First-key rejection leaves every local and work counter untouched.
@@ -290,7 +290,7 @@ void RegisterLoopFrame::execute(Invocation &state, const FVM_JitCode &child, con
         }
     }
     const unsigned long consumed = budget - left;
-    const unsigned long work = header.branching ? consumed : consumed * (header.maximum_work + text_work);
+    const unsigned long work = header.branching ? consumed : consumed * (header.maximum_work.fixed + text_work);
     unsigned long inline_work = 0;
     if (header.inline_work)
     {
@@ -320,6 +320,13 @@ void RegisterLoopFrame::run(Invocation &state, const FVM_JitCode &child, const R
     Cell words[RegisterLoopInlineWords];
     RegisterBoundField inline_fields[RegisterLoopInlineFields];
     RegisterTextView inline_texts[RegisterLoopInlineTexts];
+    size_t required = header.maximum_work.fixed;
+    if (header.maximum_work.expression &&
+        (!resolve_register_work(state.activation.locals_.begin(), child.source.begin(), header, required) ||
+         required > remaining))
+    {
+        return;
+    }
     try
     {
         fvm_detail::vector<RegisterBoundField> expanded_fields(header.fields > RegisterLoopInlineFields ? header.fields : 0);
@@ -336,15 +343,15 @@ void RegisterLoopFrame::run(Invocation &state, const FVM_JitCode &child, const R
             return;
         }
         const unsigned long budget = header.once ? 1 :
-            header.branching ? remaining : remaining / (header.maximum_work + text_work);
+            header.branching ? remaining : remaining / (header.maximum_work.fixed + text_work);
         if (header.words <= sizeof(words) / sizeof(*words))
         {
-            execute(state, child, header, words, fields, texts, budget, text_work);
+            execute(state, child, header, words, fields, texts, budget, text_work, required);
         }
         else
         {
             fvm_detail::vector<Cell> expanded(header.words);
-            execute(state, child, header, expanded.begin(), fields, texts, budget, text_work);
+            execute(state, child, header, expanded.begin(), fields, texts, budget, text_work, required);
         }
     }
     catch (const std::bad_alloc &)
@@ -372,7 +379,7 @@ FVM_Result enter_register_loop(FVM_JitInvocation *frame, unsigned int child_inde
     const unsigned long limit = context->runtime->config.instruction_limit;
     const unsigned long ceiling = limit ? limit : std::numeric_limits<unsigned long>::max();
     const unsigned long remaining = context->avm1_steps < ceiling ? ceiling - context->avm1_steps : 0;
-    if (remaining < header.maximum_work)
+    if (!remaining || remaining < header.maximum_work.fixed)
     {
         return FVM_OK;
     }

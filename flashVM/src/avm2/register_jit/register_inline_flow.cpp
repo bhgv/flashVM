@@ -38,7 +38,7 @@ struct InlineBlock
 {
     size_t first_ir; /* IR instruction where this block starts. */
     size_t label; /* Register label emitted at the first operation. */
-    size_t cost;  /* Original instructions plus the longest nested call paths in this block. */
+    RegisterWork cost; /* Original instructions plus the longest nested call paths in this block. */
     size_t taken; /* Main successor, or block count for a return. */
     size_t next;  /* Second successor, or block count for a single edge. */
     bool live;    /* A reachable predecessor has supplied locals. */
@@ -165,8 +165,7 @@ bool repeat_locals(RegisterLowering &state, const InlineBlock &header)
         {
             return false;
         }
-        if ((first.receiver != NoRegisterValue && first.receiver != next.receiver) ||
-            (first.text != NoRegisterValue && first.text != next.text))
+        if (first.receiver != NoRegisterValue && (first.receiver != next.receiver || first.text != next.text))
         {
             return false;
         }
@@ -176,11 +175,10 @@ bool repeat_locals(RegisterLowering &state, const InlineBlock &header)
 
 /* EN: Reserve enough work to finish an iteration even if every admitted loop runs to its bound.
  * RU: Резервировать работу до конца итерации, даже если каждый допущенный цикл достигнет границы. */
-bool inline_work(const fvm_detail::vector<InlineBlock> &blocks,
-                 const fvm_detail::vector<RegisterCountedCycle> &cycles,
-                 size_t prior, size_t &result)
+bool inline_work(RegisterLoop &loop, const fvm_detail::vector<InlineBlock> &blocks,
+                 const fvm_detail::vector<RegisterCountedCycle> &cycles, RegisterWork &result)
 {
-    fvm_detail::vector<size_t> work(blocks.size() + 1);
+    fvm_detail::vector<RegisterWork> work(blocks.size() + 1);
     size_t remaining = cycles.size();
     for (size_t i = blocks.size(); i > 0; --i)
     {
@@ -192,36 +190,58 @@ bool inline_work(const fvm_detail::vector<InlineBlock> &blocks,
             remaining -= static_cast<size_t>(preheader);
             continue;
         }
-        const size_t taken = block.taken > index ? work[block.taken] : 0;
+        RegisterWork next = work[block.next];
         work[index] = block.cost;
-        if (!add_register_work(work[index], std::max(taken, work[block.next])))
+        if ((block.taken > index && !combine_register_work(loop, WorkMaximum, next, work[block.taken])) ||
+            !combine_register_work(loop, WorkAdd, work[index], next))
         {
             return false;
         }
         if (preheader)
         {
             const RegisterCountedCycle &cycle = cycles[--remaining];
-            size_t trip = 0;
-            for (size_t j = cycle.header; j <= cycle.latch; ++j)
+            const bool dynamic = cycle.range.initial.local != NoRegisterValue || cycle.range.limit.local != NoRegisterValue;
+            const RegisterWork fixed = {cycle.trips ? cycle.trips - 1 : 0, 0};
+            const RegisterWork repeats = dynamic ? reserve_register_count(loop, cycle.range) : fixed;
+            RegisterWork extra = RegisterWork();
+            if (repeats.fixed || repeats.expression)
             {
-                if (!add_register_work(trip, blocks[j].cost))
+                for (size_t j = cycle.header; j <= cycle.latch; ++j)
                 {
-                    return false;
+                    if (!combine_register_work(loop, WorkAdd, extra, blocks[j].cost))
+                    {
+                        return false;
+                    }
                 }
             }
-            size_t repeated = block.cost;
-            if (!add_register_work(repeated, work[cycle.header]) ||
-                (cycle.top_tested && !add_register_work(repeated, blocks[cycle.latch].cost)) ||
-                !repeat_register_work(repeated, trip, cycle.trips - 1))
+            RegisterWork repeated = block.cost;
+            if (!combine_register_work(loop, WorkMultiply, extra, repeats) ||
+                !combine_register_work(loop, WorkAdd, repeated, work[cycle.header]) ||
+                (cycle.range.top_tested && !combine_register_work(loop, WorkAdd, repeated, blocks[cycle.latch].cost)) ||
+                !combine_register_work(loop, WorkAdd, repeated, extra) ||
+                !combine_register_work(loop, WorkMaximum, work[index], repeated))
             {
                 return false;
             }
-            work[index] = std::max(work[index], repeated);
         }
     }
-    result = prior;
-    return add_register_work(result, work[0]);
+    return combine_register_work(loop, WorkAdd, result, work[0]);
 }
+
+/* EN: The proof guarantees that this induction step is exactly representable as an Int32.
+ * RU: Доказательство гарантирует точное представление шага счётчика как Int32. */
+Opcode word_step(Opcode opcode)
+{
+    switch (opcode)
+    {
+    case IncLocal: return IncLocalInt;
+    case DecLocal: return DecLocalInt;
+    case Increment: return IncrementInt;
+    case Decrement: return DecrementInt;
+    default: return opcode;
+    }
+}
+
 
 /* EN: Route a return to one continuation and record one shared numeric or rooted result.
  * RU: Направить возврат к общему продолжению и записать общий числовой результат или ссылку. */
@@ -310,7 +330,7 @@ bool lower_inline_graph(RegisterLowering &state, const Instruction *code, size_t
     {
         return false;
     }
-    const size_t prior_work = loop.routed_work;
+    RegisterWork prior_work = loop.routed_work;
     size_t active = 0;
     bool returned = false;
     size_t returned_home = NoRegisterValue;
@@ -346,18 +366,26 @@ bool lower_inline_graph(RegisterLowering &state, const Instruction *code, size_t
             return false;
         }
         const size_t work = last + 1 - first + (i == 0 ? start : 0);
-        const size_t before_calls = loop.routed_work;
+        loop.routed_work = RegisterWork();
         register_inline_control(loop, RegisterInlineLabel, block.label);
         register_inline_control(loop, RegisterInlineDebit, work);
         for (size_t pc = first; pc < body_end; ++pc)
         {
-            if (!lower_register_operation(state, code[pc]))
+            const Instruction *ins = code + pc;
+            Instruction step;
+            if (cycle && pc == cycle->step)
+            {
+                step = *ins;
+                step.opcode = word_step(step.opcode);
+                ins = &step;
+            }
+            if (!lower_register_operation(state, *ins))
             {
                 return false;
             }
         }
-        block.cost = work;
-        if (!add_register_work(block.cost, loop.routed_work - before_calls))
+        block.cost.fixed = work;
+        if (!combine_register_work(loop, WorkAdd, block.cost, loop.routed_work))
         {
             return false;
         }
@@ -374,7 +402,7 @@ bool lower_inline_graph(RegisterLowering &state, const Instruction *code, size_t
         else if (block.taken >= count || (conditional && (block.next >= count || !take_register_branch(state, condition))) ||
                  !state.stack.empty() ||
                  !(latch ? repeat_locals(state, blocks[block.taken]) : merge(state, blocks[block.taken])) ||
-                 (cycle && cycle->top_tested && i + 1 == cycle->header && !merge(state, blocks[cycle->header])) ||
+                 (cycle && cycle->range.top_tested && i + 1 == cycle->header && !merge(state, blocks[cycle->header])) ||
                  (conditional && block.taken != block.next && !merge(state, blocks[block.next])))
         {
             return false;
@@ -395,10 +423,11 @@ bool lower_inline_graph(RegisterLowering &state, const Instruction *code, size_t
             register_inline_control(loop, RegisterInlineJump, blocks[block.taken].label);
         }
     }
-    if (!returned || !inline_work(blocks, cycles, prior_work, loop.routed_work))
+    if (!returned || !inline_work(loop, blocks, cycles, prior_work))
     {
         return false;
     }
+    loop.routed_work = prior_work;
     register_inline_control(loop, RegisterInlineLabel, exit);
     if (returned_home != NoRegisterValue)
     {

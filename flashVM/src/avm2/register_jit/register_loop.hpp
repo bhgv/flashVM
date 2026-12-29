@@ -6,6 +6,7 @@
 #define FVM_AVM2_REGISTER_LOOP_HPP
 #include "../handlers.hpp"
 #include "../math_values.hpp"
+#include "register_budget.hpp"
 #include <stdint.h>
 
 #if defined(FVM_EXPERIMENTAL_AVM2_REGISTER_LOOPS) && defined(__linux__) && defined(__x86_64__) && !defined(__ILP32__)
@@ -60,7 +61,7 @@ struct RegisterBlock
     size_t taken;             /* Target block, zero for the next iteration, or block count for exit. */
     size_t next;              /* Untaken target for a conditional branch. */
     size_t work;              /* Work charged at block entry, including straight-line callees. */
-    size_t extra_work;        /* Maximum additional work along embedded branches. */
+    RegisterWork extra_work;        /* Maximum additional work along embedded branches. */
     size_t inline_work;       /* The call instructions charged to callee frames. */
 };
 
@@ -203,14 +204,16 @@ struct RegisterLoop
     RegisterCondition condition; /* Back edge of the constant-work linear loop. */
     bool binary64;   /* Locals and virtual values use Number; word operations convert explicitly. */
     size_t inline_work;   /* Callee instructions charged by the outer blocks. */
-    size_t routed_work;   /* Maximum callee work charged along internal paths. */
+    RegisterWork routed_work; /* Work of routed calls within the block being lowered. */
     size_t inline_labels; /* Number of local branch labels in the register instructions. */
     fvm_detail::vector<RegisterInlineEdge> inline_edges; /* Condition and target for each internal edge. */
     fvm_detail::vector<RegisterInlineCycle> inline_cycles;
     fvm_detail::vector<RegisterBorrow> borrows; /* Entry checks for borrowed arguments and results. */
     size_t inline_bytes; /* Largest simultaneous footprint of elided frames. */
     size_t inline_depth; /* Deepest chain of elided frames. */
-    size_t maximum_work; /* Most guest instructions on any complete path through one iteration. */
+    RegisterWork maximum_work; /* Work reservation for one complete iteration. */
+    fvm_detail::vector<RegisterCountRange> count_ranges; /* Invariant endpoints read during admission. */
+    fvm_detail::vector<RegisterWorkExpression> work_expressions; /* Dynamic work graph in evaluation order. */
     bool indexed;        /* Uses guarded numeric indexing inside a linear loop. */
     bool once;           /* A forward fragment without an internal back edge. */
     MathUnary unary;     /* Optional pure C ABI Number kernel taking one argument. */
@@ -230,7 +233,7 @@ struct RegisterLoopGate
 struct RegisterLoopHeader
 {
     size_t exit;
-    size_t maximum_work;
+    RegisterWork maximum_work;
     size_t words;  /* Count of mode-specific transfer cells, including the completion flag. */
     size_t homes;
     bool binary64; /* Eight-byte Number cells instead of four-byte word cells. */
@@ -245,6 +248,8 @@ struct RegisterLoopHeader
     bool once;      /* Execute only one forward passage. */
     bool math;      /* Validate and consume the Math receiver at the top of the incoming stack. */
     size_t texts;   /* Number of ASCII descriptors after the field and call records. */
+    size_t count_ranges; /* Number of dynamic count ranges following the text descriptors. */
+    size_t work_expressions; /* Number of reservation expressions following the ranges. */
 };
 
 /* EN: Generate a bounded AMD64 leaf. words includes the completion flag at index zero.

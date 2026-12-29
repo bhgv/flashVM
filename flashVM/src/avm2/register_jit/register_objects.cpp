@@ -342,7 +342,8 @@ bool lower_register_call(RegisterLowering &state, const Instruction &ins)
             if (frame.routed)
             {
                 register_inline_control(state.loop, RegisterInlineDebit, callee.length);
-                if (!add_register_work(state.loop.routed_work, callee.length))
+                const RegisterWork work = {callee.length, 0};
+                if (!combine_register_work(state.loop, WorkAdd, state.loop.routed_work, work))
                 {
                     return false;
                 }

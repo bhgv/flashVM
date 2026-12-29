@@ -54,9 +54,17 @@ void linear_back_edge(Bytes &bytes, const RegisterCondition &condition, const Pr
 /* EN/RU: See register_x64.hpp. / См. register_x64.hpp. */
 Flow::Flow(Bytes &bytes, const RegisterLoop &loop, size_t &words, size_t stride)
     : bytes_(bytes), loop_(loop), labels_(loop.blocks.empty() ? 0 : loop.blocks.size() + 2),
-      inline_offset_(NoRegisterValue)
+      budget_offset_(NoRegisterValue), inline_offset_(NoRegisterValue)
 {
-    if (!loop.blocks.empty() && (loop.inline_work || loop.routed_work))
+    if (loop.maximum_work.expression)
+    {
+        budget_offset_ = words * stride;
+        words += sizeof(unsigned long) / stride;
+        const unsigned char store[] = {0x48, 0x89, 0x8f}; /* mov [rdi+disp32],rcx */
+        append(bytes_, store);
+        word(bytes_, static_cast<uint32_t>(budget_offset_));
+    }
+    if (!loop.blocks.empty() && (loop.inline_work || loop.inline_labels))
     {
         inline_offset_ = words * stride;
         words += sizeof(unsigned long) / stride;
@@ -72,7 +80,7 @@ void Flow::begin(size_t index)
     const RegisterBlock &block = loop_.blocks[index];
     const unsigned char debit[] = {0x48, 0x81, 0xee}; /* sub rsi,imm32 */
     append(bytes_, debit);
-    word(bytes_, static_cast<uint32_t>(block.work));
+    word(bytes_, static_cast<uint32_t>(block.work - block.inline_work));
     if (block.inline_work)
     {
         const unsigned char count[] = {0x48, 0x81, 0xc5}; /* add rbp,imm32 */
@@ -113,20 +121,43 @@ void Flow::finish()
 {
     const size_t count = loop_.blocks.size();
     labels_[count + 1] = bytes_.size();
-    if (loop_.maximum_work <= INT32_MAX)
+    const bool counted_calls = inline_offset_ != NoRegisterValue;
+    if (counted_calls)
     {
-        const unsigned char budget[] = {0x48, 0x81, 0xfe}; /* cmp rsi,imm32 */
+        /* EN: Routed callee blocks debit rbp. Reconcile only at the enclosing back edge.
+         * RU: Блоки встроенных методов списывают работу в rbp. Сверяем её на внешнем переходе. */
+        const unsigned char remaining[] = {0x48, 0x89, 0xf0, 0x48, 0x29, 0xe8}; /* mov rax,rsi; sub rax,rbp */
+        append(bytes_, remaining);
+    }
+    if (budget_offset_ != NoRegisterValue)
+    {
+        const unsigned char budget[] = {0x48, 0x3b, 0x87}; /* cmp rax,[rdi+disp32] */
         append(bytes_, budget);
-        word(bytes_, static_cast<uint32_t>(loop_.maximum_work));
+        word(bytes_, static_cast<uint32_t>(budget_offset_));
+    }
+    else if (loop_.maximum_work.fixed <= INT32_MAX)
+    {
+        bytes_.push_back(0x48);
+        if (counted_calls)
+        {
+            bytes_.push_back(0x3d); /* cmp rax,imm32 */
+        }
+        else
+        {
+            bytes_.push_back(0x81); /* cmp rsi,imm32 */
+            bytes_.push_back(0xfe);
+        }
+        word(bytes_, static_cast<uint32_t>(loop_.maximum_work.fixed));
     }
     else
     {
-        const unsigned char immediate[] = {0x48, 0xb8}; /* movabs rax,imm64 */
-        const unsigned char budget[] = {0x48, 0x39, 0xc6}; /* cmp rsi,rax */
+        const unsigned char immediate[] = {0x48, 0xba}; /* movabs rdx,imm64 */
+        const unsigned char budget[] = {0x48, 0x39}; /* cmp rax or rsi,rdx */
         append(bytes_, immediate);
-        word(bytes_, static_cast<uint32_t>(loop_.maximum_work));
-        word(bytes_, static_cast<uint32_t>(loop_.maximum_work >> 32));
+        word(bytes_, static_cast<uint32_t>(loop_.maximum_work.fixed));
+        word(bytes_, static_cast<uint32_t>(loop_.maximum_work.fixed >> 32));
         append(bytes_, budget);
+        bytes_.push_back(counted_calls ? 0xd0 : 0xd6);
     }
     relocate(bytes_, conditional(bytes_, 0x83), labels_[0]); /* jae header */
     const size_t suspend = jump(bytes_);
@@ -139,7 +170,7 @@ void Flow::finish()
     }
     if (inline_offset_ != NoRegisterValue)
     {
-        const unsigned char store[] = {0x48, 0x89, 0xaf}; /* mov [rdi+disp32],rbp */
+        const unsigned char store[] = {0x48, 0x29, 0xee, 0x48, 0x89, 0xaf}; /* sub rsi,rbp; mov [rdi+disp32],rbp */
         append(bytes_, store);
         word(bytes_, static_cast<uint32_t>(inline_offset_));
         bytes_.push_back(0x5d); /* pop rbp */

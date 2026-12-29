@@ -44,22 +44,25 @@ bool find_leaders(const Instruction *operations, size_t first, size_t limit,
 
 /* EN: Count the largest possible path until the next iteration or the exit.
  * RU: Посчитать самый длинный путь до следующей итерации либо выхода. */
-bool maximum_work(const fvm_detail::vector<RegisterBlock> &blocks, size_t &result)
+bool maximum_work(RegisterLoop &loop)
 {
-    fvm_detail::vector<size_t> remaining(blocks.size() + 1);
+    const fvm_detail::vector<RegisterBlock> &blocks = loop.blocks;
+    fvm_detail::vector<RegisterWork> remaining(blocks.size() + 1);
     for (size_t i = blocks.size(); i != 0; --i)
     {
         const RegisterBlock &block = blocks[i - 1];
-        const size_t taken = block.taken ? remaining[block.taken] : 0;
-        const size_t next = block.condition.left != NoRegisterValue && block.next ? remaining[block.next] : 0;
-        size_t &work = remaining[i - 1];
-        work = block.work;
-        if (!add_register_work(work, block.extra_work) || !add_register_work(work, std::max(taken, next)))
+        RegisterWork next = remaining[block.taken ? block.taken : blocks.size()];
+        RegisterWork &work = remaining[i - 1];
+        work.fixed = block.work;
+        if ((block.condition.left != NoRegisterValue && block.next &&
+             !combine_register_work(loop, WorkMaximum, next, remaining[block.next])) ||
+            !combine_register_work(loop, WorkAdd, work, block.extra_work) ||
+            !combine_register_work(loop, WorkAdd, work, next))
         {
             return false;
         }
     }
-    result = remaining[0];
+    loop.maximum_work = remaining[0];
     return true;
 }
 }
@@ -85,7 +88,7 @@ bool lower_register_flow(RegisterLowering &state, const Instruction *operations,
         const bool conditional = branches && last.opcode != Jump;
         RegisterBlock block = RegisterBlock();
         const size_t before_calls = loop.inline_work;
-        const size_t before_routes = loop.routed_work;
+        loop.routed_work = RegisterWork();
         if (!lower_register_block(state, operations, leaders[i], end + (branches ? 0 : 1),
                                   conditional, block.condition))
         {
@@ -96,11 +99,11 @@ bool lower_register_flow(RegisterLowering &state, const Instruction *operations,
         block.next = i + 1;
         block.inline_work = loop.inline_work - before_calls;
         block.work = end + 1 - leaders[i] + block.inline_work;
-        block.extra_work = loop.routed_work - before_routes;
+        block.extra_work = loop.routed_work;
         exits = exits || block.taken == count || (conditional && block.next == count);
         loop.blocks.push_back(block);
     }
-    if (!exits || !maximum_work(loop.blocks, loop.maximum_work))
+    if (!exits || !maximum_work(loop))
     {
         return false;
     }

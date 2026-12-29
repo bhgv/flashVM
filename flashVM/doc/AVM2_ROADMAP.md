@@ -586,6 +586,31 @@ counter invalidates the proof. [SWF fixture](../tests/avm2_register_borrows.cpp)
 | Ascending count | 71.8300 → 74.4017 | 67.5572 → 70.0740 | 6.3085 → 0.1899 |
 | Top-tested cycle | 68.6133 → 68.4221 | 67.5367 → 70.5663 | 6.6176 → 0.1929 |
 
+#### Argument-dependent callee bounds
+
+Signed ascending cycles and countdowns may take endpoints from the caller's
+unchanged numeric locals. The compiler traces those arguments through the
+inlined calls and checks that every path preserves them. At entry, it checks
+that each endpoint is exactly representable and evaluates the nested work
+reservation before the machine code changes guest state. Multiplication and
+addition use checked host-width arithmetic. If the total cannot be reserved,
+the existing dispatch resumes from the original entry. The leaf debits the
+blocks that actually ran. Proven counters use the signed-word register lane.
+
+`flashvm_tests_avm2_register_callee_bounds` compares the result and work at
+every instruction-budget cutoff, including nested dynamic counts, zero trips,
+fractional inputs, a reassigned source and early exit from the full signed
+range. `--benchmark` reports the median of five warm samples on one Linux
+x86-64 CPU. Each sample visits the innermost body 1,048,576 times.
+[Work reservation](../src/avm2/register_jit/register_budget.cpp) ·
+[Tests](../tests/avm2_register_callee_bounds.cpp)
+
+| Mode | v0.2873, ms | v0.2876, ms |
+| --- | ---: | ---: |
+| Interpreter | 1093.9168 | 1110.9636 |
+| Legacy JIT | 1069.0215 | 1211.8916 |
+| Register JIT | 4.3554 | 2.8177 |
+
 #### Branches inside register loops
 
 Numeric `if/else`, `break` and `continue` can run inside the same native loop

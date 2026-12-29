@@ -15,8 +15,9 @@ struct RegisterCountedCycle
 {
     size_t header;   /* First block of the body. */
     size_t latch;    /* Last block of the cycle, with the conditional back edge. */
-    size_t trips;    /* Maximum number of visits to the body from the preheader. */
-    bool top_tested; /* The preheader jumps to the latch before executing the body. */
+    size_t step;             /* Verified induction arithmetic before the latch test. */
+    size_t trips;            /* Body visits when both endpoints are constants. */
+    RegisterCountRange range; /* Endpoints and test for the fixed or entry-dependent count. */
 };
 
 /* EN: Find disjoint cycles whose trip bounds can be proved from bytecode.

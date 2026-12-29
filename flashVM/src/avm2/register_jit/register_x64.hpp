@@ -97,6 +97,7 @@ private:
     const RegisterLoop &loop_;        /* Basic blocks and their guest-work counts. */
     fvm_detail::vector<size_t> labels_; /* Native offset of each destination. */
     fvm_detail::vector<Link> links_;     /* Forward and backward rel32 fixups. */
+    size_t budget_offset_;            /* Transfer offset for an entry-dependent reservation. */
     size_t inline_offset_;            /* Transfer offset for callee work, or NoRegisterValue. */
 };
 
