@@ -428,6 +428,8 @@ Use a stable ID, series/commit or run, date, exact attempted operation, observed
 
 **0.2781:** [Guest fs state](AVM2_CONTEXT3D_SET_SAMPLER_STATE.md) — FP11.6/SWF19, three classes, method and AGAL ignoresampler; FP13/SWF24 axes, CPU subset, GPU remains open.
 
+**0.2782:** [Native GameInput](GAME_INPUT_HOST.md) — context-owned registry, copied descriptors, connection tokens, atomic snapshots; AVM2 and OS adapters remain open.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

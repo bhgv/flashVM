@@ -11,6 +11,7 @@
 #include "../core/runtime.hpp"
 #include "../avm2/standard_workers.hpp"
 #include "../core/cursor_image.hpp"
+#include "../core/game_input_registry.hpp"
 #include "../core/source_origin.hpp"
 #include "../gc/background/workers.hpp"
 #include "../core/filesystem_internal.h"
@@ -129,6 +130,7 @@ void fvm_context_destroy(FVM_Context *context)
 #endif
     fvm_raster_cache_release(context->text_halo_cache);
     fvm_raster_cache_release(context->text_row_cache);
+    fvm_game_input_cleanup(context);
     fvm_cursor_image_cleanup(context);
     /* [GC:] Удаляем запись или область корней после завершения работы с ней. */
     delete context;

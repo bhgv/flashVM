@@ -428,6 +428,8 @@
 
 **0.2781:** [Гостевое состояние fs](AVM2_CONTEXT3D_SET_SAMPLER_STATE.ru.md) — FP11.6/SWF19, три класса, метод и AGAL ignoresampler; оси FP13/SWF24, CPU-подмножество, GPU остаётся открытым.
 
+**0.2782:** [Нативный GameInput](GAME_INPUT_HOST.ru.md) — контекстный реестр, копии, поколения, атомарные снимки; AVM2 и OS-адаптеры открыты.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

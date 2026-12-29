@@ -1,0 +1,68 @@
+# Host GameInput interface
+
+[Русская версия](GAME_INPUT_HOST.ru.md)
+
+FlashVM v0.2782 provides a common controller data ingress for R24. A platform
+adapter selects devices and permissions, registers copied descriptors, and
+publishes coherent samples. The native registry belongs to a context, not a
+Stage or individual SWF. Enumeration indices may move; connection tokens
+are not recycled. A retired token cannot affect a newly connected device.
+Support defaults to false even if physical hardware is present.
+
+This is the host foundation for GameInput (FP11.8/SWF21), not the
+ActionScript API or a specific OS driver. Guest events, enable, sample
+caching and hardware adapters remain open.
+All operations run on the owner thread, without GC edges or callbacks.
+One lazily allocated bounded registry: 16 connected devices × 64 controls.
+IDs up to 63 bytes and names up to 127 bytes of UTF-8 excluding NUL. Tokens
+1..2147483647 are exhausted rather than recycled. These are implementation
+limits, not historical Player restrictions. No implicit normalization:
+finite values must fit the specified closed interval.
+
+## C89 API
+
+| Function | Purpose |
+| --- | --- |
+| [fvm_game_input_set_available](FVM_GAME_INPUT_SET_AVAILABLE.md) | Declare whether this context has a host controller provider. |
+| [fvm_game_input_status](FVM_GAME_INPUT_STATUS.md) | Read host availability together with the connected device count. |
+| [fvm_game_input_attach](FVM_GAME_INPUT_ATTACH.md) | Register one connection and copy its immutable descriptors and initial values. |
+| [fvm_game_input_detach](FVM_GAME_INPUT_DETACH.md) | Remove one live connection, compacting enumeration order. |
+| [fvm_game_input_device_at](FVM_GAME_INPUT_DEVICE_AT.md) | Copy the device at a current enumeration index. |
+| [fvm_game_input_device_info](FVM_GAME_INPUT_DEVICE_INFO.md) | Copy device metadata using its stable connection token. |
+| [fvm_game_input_control_at](FVM_GAME_INPUT_CONTROL_AT.md) | Copy a control descriptor and last accepted numeric value. |
+| [fvm_game_input_publish](FVM_GAME_INPUT_PUBLISH.md) | Publish a complete coherent device sample without entering guest execution. |
+
+## Usage sequence
+
+1. Open a permitted controller using the host OS API.
+2. Declare support and attach a device with its ID, descriptors and initial samples.
+3. For each host poll, publish all controls through [`fvm_game_input_publish`](../include/flashvm/game_input.h#L96).
+4. Use connection tokens, not enumeration indices, for reads and detach.
+5. Disable the provider at shutdown. Context destruction automatically releases copied state.
+
+[Source-built C90 test](../tests/game_input.c) is a headless exercise of all
+operations, two contexts, bounds, transactional rejection, string copying,
+reconnection and token retirement. No physical device was tested.
+
+[Historical GameInput API](https://airsdk.dev/reference/actionscript/3.0/flash/ui/GameInput.html)
+· [FP11.8 announcement](https://community.adobe.com/questions-638/7-9-2013-flash-player-11-8-release-announcement-691793)
+· [R24](SWF13_3D_ROADMAP.md).
+
+<!-- source-links:start -->
+## Исходники / Source declarations
+
+Ссылки ведут к объявлениям/определениям в текущем дереве исходников;
+номера строк обновляются скриптом `scripts/link_documentation_sources.py`.
+Source line links describe the current checkout, including in historical notes.
+
+| Символ / Symbol | Вид / Kind | Исходник / Source |
+| --- | --- | --- |
+| `fvm_game_input_attach` | function | [include/flashvm/game_input.h:65](../include/flashvm/game_input.h#L65) |
+| `fvm_game_input_control_at` | function | [include/flashvm/game_input.h:88](../include/flashvm/game_input.h#L88) |
+| `fvm_game_input_detach` | function | [include/flashvm/game_input.h:71](../include/flashvm/game_input.h#L71) |
+| `fvm_game_input_device_at` | function | [include/flashvm/game_input.h:78](../include/flashvm/game_input.h#L78) |
+| `fvm_game_input_device_info` | function | [include/flashvm/game_input.h:83](../include/flashvm/game_input.h#L83) |
+| `fvm_game_input_publish` | function | [include/flashvm/game_input.h:96](../include/flashvm/game_input.h#L96) |
+| `fvm_game_input_set_available` | function | [include/flashvm/game_input.h:50](../include/flashvm/game_input.h#L50) |
+| `fvm_game_input_status` | function | [include/flashvm/game_input.h:55](../include/flashvm/game_input.h#L55) |
+<!-- source-links:end -->
