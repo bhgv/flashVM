@@ -33,23 +33,29 @@ typedef struct FVM_GraphicsMrtAttachments2
 
 
 /* EN: One indexed triangle transaction on the built-in CPU provider only.
- * Nonempty oc0, distinct RGBA8 textures with equal selected dimensions,
+ * Nonempty oc0, distinct RGBA8 or finite RGBA16F textures with equal selected dimensions,
  * exact shader color mask; empty slots have all fields zero. No active
  * texture scope, no MSAA. Null pipeline selects normal default state; null
  * stencil selects ALWAYS/KEEP. Optional writable initialized D24S8 has
  * exactly width*height*4 bytes; required for depth/stencil tests or writes.
  * Blend and color mask are common across attachments, each blends with
- * its own prior destination. No implicit clear, present or retained scratch.
+ * its own prior destination. If any target is RGBA16F only REPLACE is
+ * admitted; enabled channels round to nearest binary16, ties to even,
+ * rejecting out-of-range values before publication. Masked words unchanged.
+ * No implicit clear, present or retained scratch.
  * No aliasing caller records, callback mutation/re-entry or concurrent access.
  * Every failure preserves all attachments and caller depth. Zero triangles
  * validate target/state/index range, but need no bound program.
  * RU: Транзакция индексных треугольников только встроенного CPU-провайдера.
- * Непустой oc0, разные RGBA8-текстуры одинакового размера выбранных уровней,
+ * Непустой oc0, разные RGBA8/RGBA16F одинакового размера выбранных уровней,
  * точная маска выходов шейдера; у пустого слота все поля нулевые. Без
  * активной области текстуры и MSAA. Null pipeline — обычное состояние,
  * null stencil — ALWAYS/KEEP. Необязательная D24S8 вызывающего размером
  * ровно width*height*4 нужна для проверок/записей depth/stencil.
  * Blend и маска цвета общие, каждая цель смешивается со своим цветом.
+ * При RGBA16F только REPLACE; включённые каналы округляются к ближайшему
+ * binary16, при равенстве — к чётному; выход из диапазона — отказ до
+ * публикации. Маскированные слова неизменны.
  * Без неявного clear, present, удержания scratch. Не совмещать записи,
  * не менять их из callback, не вызывать повторно и параллельно.
  * При любом отказе все цели и глубина неизменны. Ноль треугольников

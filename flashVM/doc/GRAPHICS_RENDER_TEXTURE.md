@@ -20,6 +20,8 @@ The [explicit D24S8 variant](FVM_GRAPHICS_DEVICE_DRAW_TRIANGLES_TO_TEXTURE_DEPTH
 
 The [native scoped target](GRAPHICS_RENDER_TARGET.md) now delegates to these one-shot C APIs; its [AS3 binding](AVM2_CONTEXT3D_SET_RENDER_TO_TEXTURE.md) performs managed selection and historical first-clear checks.
 
+Since 0.2823 the separate [MRT transaction](FVM_GRAPHICS_DEVICE_DRAW_TRIANGLES_MRT2.md) supports mixed finite RGBA16F and RGBA8 levels in REPLACE mode. This does not change the scoped texture target API, clear/resolve semantics or guest admission.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

@@ -20,6 +20,8 @@ Render-to-texture (RTT) делает нарисованное изображен
 
 Теперь также доступна [нативная область цели](GRAPHICS_RENDER_TARGET.ru.md), использующая эти разовые C API; [AS3-привязка](AVM2_CONTEXT3D_SET_RENDER_TO_TEXTURE.ru.md) управляет выбором и проверкой первой очистки.
 
+С 0.2823 отдельная [MRT-транзакция](FVM_GRAPHICS_DEVICE_DRAW_TRIANGLES_MRT2.ru.md) допускает смесь конечных уровней RGBA16F и RGBA8 в REPLACE. Это не меняет API scoped-цели, clear/resolve или допуск гостя.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

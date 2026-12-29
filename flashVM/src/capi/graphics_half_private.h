@@ -27,4 +27,13 @@ int fvm_graphics_half_finite(const unsigned char *data,size_t bytes);
  * субнормальные; без clamp. При неконечном весь выход неизменен. */
 FVM_Result fvm_graphics_half_texel(const unsigned char *data,double *out);
 
+
+/* EN: Replace enabled lanes only with finite binary16, nearest/ties-even.
+ * Reject any enabled channel outside [-65504,65504] or NaN before changing
+ * dst. Exact computed zero becomes +0; masked lanes preserve raw words.
+ * RU: Заменить включённые каналы конечным binary16, ближайшее/чётное.
+ * Отклонить включённый канал вне [-65504,65504] или NaN до изменения
+ * dst. Точный вычисленный ноль — +0; маскированные слова неизменны. */
+FVM_Result fvm_graphics_half_write(unsigned char *dst,const float *source,unsigned int mask);
+
 #endif

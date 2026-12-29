@@ -15,7 +15,7 @@ FVM_Result fvm_graphics_texture_create_encoded(FVM_GraphicsDevice *device,
 
 [ATF](GRAPHICS_ATF.ru.md) · [AGAL](GRAPHICS_AGAL_TEXTURE.ru.md).
 
-С 0.2822 [FVM_GRAPHICS_TEXTURE_RGBA16F](../include/flashvm/graphics_texture.h#L65) (3) — отдельное нативное хранилище, не код AGAL. Встроенный CPU без constrained; 8 байт на тексель, тот же бюджет и правила POT/mip. [Разметка](FVM_GRAPHICS_TEXTURE_LAYOUT_HALF.ru.md), [загрузка](FVM_GRAPHICS_TEXTURE_UPLOAD_HALF.ru.md) и [чтение](FVM_GRAPHICS_TEXTURE_READ_HALF.ru.md). Другой провайдер/constrained — [FVM_UNSUPPORTED](../include/flashvm/flashvm.h#L48). ATF, обычный upload/read и RTT не допускаются.
+С 0.2822 [FVM_GRAPHICS_TEXTURE_RGBA16F](../include/flashvm/graphics_texture.h#L65) (3) — отдельное нативное хранилище, не код AGAL. Встроенный CPU без constrained; 8 байт на тексель, тот же бюджет и правила POT/mip. [Разметка](FVM_GRAPHICS_TEXTURE_LAYOUT_HALF.ru.md), [загрузка](FVM_GRAPHICS_TEXTURE_UPLOAD_HALF.ru.md) и [чтение](FVM_GRAPHICS_TEXTURE_READ_HALF.ru.md). Другой провайдер/constrained — [FVM_UNSUPPORTED](../include/flashvm/flashvm.h#L48). ATF, обычный upload/read и scoped RTT не допускаются; [нативный MRT REPLACE](GRAPHICS_AGAL2.ru.md#rgba16f-mrt-02823) с 0.2823.
 
 <!-- source-links:start -->
 ## Исходники / Source declarations

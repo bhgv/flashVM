@@ -32,6 +32,7 @@ typedef struct FvmDrawTarget
     FVM_GraphicsStencilState stencil; /* Fixed S8 state / Состояние S8. */
     FVM_GraphicsPipelineState state; /* Fixed draw state / Состояние вызова. */
     unsigned int height; /* Full target height / Высота цели. */
+    unsigned int half_color_mask; /* RGBA16F attachment slots / Цели RGBA16F. */
     unsigned int color_mask; /* Exact attached/output masks / Точная маска целей/выходов. */
     unsigned int shader_depth; /* Late depth test for od / Поздняя проверка od. */
     unsigned int derivative_quad; /* Aligned quad for derivatives or converged mip / Квадрат производных или mip. */

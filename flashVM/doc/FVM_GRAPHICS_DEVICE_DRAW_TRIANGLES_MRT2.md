@@ -14,16 +14,16 @@ FVM_Result fvm_graphics_device_draw_triangles_mrt2(
 
 ## Purpose
 
-Draw an indexed triangle range into the selected independent RGBA8 levels using
+Draw an indexed triangle range into the selected independent RGBA8/RGBA16F levels using
 one bound AGAL fragment evaluation per raster sample. Available since 0.2817,
 C89 header and linked FlashVM library. No GPU or AVM2 API admission.
 
 ## Parameters
 
 - device: live built-in CPU device, owner thread, no active texture scope or constrained profile.
-- attachments: exact-size [FVM_GraphicsMrtAttachments2](../include/flashvm/graphics_render_mrt.h#L28); color[0] mandatory; color[1..3] optional (zero owner, token, face and level for an empty slot). Distinct live same-device RGBA8 textures, equal selected width/height; face 0 for 2D or 0..5 for cube; level in allocated mip range. Mask exactly matches ready bound shader outputs.
+- attachments: exact-size [FVM_GraphicsMrtAttachments2](../include/flashvm/graphics_render_mrt.h#L28); color[0] mandatory; color[1..3] optional (zero owner, token, face and level for an empty slot). Distinct live same-device RGBA8 or RGBA16F textures (half since 0.2823), equal selected width/height; face 0 for 2D or 0..5 for cube; level in allocated mip range. Mask exactly matches ready bound shader outputs.
 - indices: live typed index buffer; first_index is an element index, count is the number of triangles.
-- pipeline: valid target-sized pipeline; NULL selects normal viewport, replace, all color channels, no depth test/write. All attachments use the same fixed state, each blending with its own destination.
+- pipeline: valid target-sized pipeline; NULL selects normal viewport, replace, all color channels, no depth test/write. All attachments use the same fixed state, each blending with its own destination for byte-only MRT. A half attachment requires REPLACE across the draw. Enabled finite channels in [-65504,65504] round to nearest binary16, ties to even. Masked words are preserved; exact computed zero becomes +0.
 - stencil: optional valid exact-size two-sided state; NULL selects ALWAYS/KEEP/default masks. Requires non-null depth if supplied.
 - depth: optional writable initialized caller D24S8, little-endian D24 + S8, top row first; depth_bytes exactly width*height*4, or both zero/null for absent depth. Depth tests/writes require depth.
 - work and work_state: optional existing synchronous [FVM_GraphicsDrawWork](../include/flashvm/graphics_draw.h#L88) accounting callback and borrowed state. Callback must not re-enter/mutate device or caller records. Copies charged per target, established raster and shader budgets enforced.
@@ -33,8 +33,8 @@ C89 header and linked FlashVM library. No GPU or AVM2 API admission.
 [FVM_OK](../include/flashvm/flashvm.h#L44) publishes all target levels and depth together; zero triangles checks
 attachments, state and index range without requiring a bound program. [FVM_INVALID_ARGUMENT](../include/flashvm/flashvm.h#L47)
 for malformed records, duplicate/stale/foreign handles, mismatched dimensions, feedback,
-bad depth size or index range. [FVM_UNSUPPORTED](../include/flashvm/flashvm.h#L48) for non-CPU/constrained/active scope,
-unsupported texture encoding, unmatched output mask, depth state without depth or
+bad depth size or index range, or out-of-range half color. [FVM_UNSUPPORTED](../include/flashvm/flashvm.h#L48) for non-CPU/constrained/active scope,
+unsupported texture encoding or half blend, unmatched output mask, depth state without depth or
 exhausted work cap. [FVM_ERROR](../include/flashvm/flashvm.h#L45) for lost/unready state; [FVM_OUT_OF_MEMORY](../include/flashvm/flashvm.h#L46) for scratch
 allocation failure; evaluation/callback failures propagate. All failures preserve
 every target, residency and caller depth. No implicit clear, present, mip generation
@@ -65,7 +65,7 @@ Source line links describe the current checkout, including in historical notes.
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
 | `FVM_ERROR` | enum constant | [include/flashvm/flashvm.h:45](../include/flashvm/flashvm.h#L45) |
-| `fvm_graphics_device_draw_triangles_mrt2` | function | [include/flashvm/graphics_render_mrt.h:57](../include/flashvm/graphics_render_mrt.h#L57) |
+| `fvm_graphics_device_draw_triangles_mrt2` | function | [include/flashvm/graphics_render_mrt.h:63](../include/flashvm/graphics_render_mrt.h#L63) |
 | `FVM_GraphicsDevice` | struct | [src/capi/graphics_device_internal.h:62](../src/capi/graphics_device_internal.h#L62) |
 | `FVM_GraphicsDrawWork` | callback typedef | [include/flashvm/graphics_draw.h:88](../include/flashvm/graphics_draw.h#L88) |
 | `FVM_GraphicsHandle` | struct | [include/flashvm/graphics_device.h:23](../include/flashvm/graphics_device.h#L23) |

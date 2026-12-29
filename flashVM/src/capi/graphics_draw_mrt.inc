@@ -4,6 +4,7 @@
  */
 #include "flashvm/graphics_render_mrt.h"
 #include "graphics_streaming.h"
+#include "graphics_depth_private.h"
 
 typedef struct MrtStorage
 {
@@ -53,7 +54,8 @@ static FVM_Result mrt_targets(FVM_GraphicsDevice *device, const FVM_GraphicsMrtA
         {
             return FVM_INVALID_ARGUMENT;
         }
-        if (s->entry->encoding != FVM_GRAPHICS_TEXTURE_RGBA)
+        if (s->entry->encoding != FVM_GRAPHICS_TEXTURE_RGBA &&
+            s->entry->encoding != FVM_GRAPHICS_TEXTURE_RGBA16F)
         {
             return FVM_UNSUPPORTED;
         }
@@ -82,6 +84,10 @@ static FVM_Result mrt_transaction(FvmDrawTarget *target, MrtStorage *storage,
     {
         if (storage[i].entry)
         {
+            if (storage[i].entry->encoding == FVM_GRAPHICS_TEXTURE_RGBA16F)
+            {
+                target->half_color_mask |= 1U << i;
+            }
             status = fvm_draw_charge_copies(target, storage[i].span.bytes, !i ? depth_bytes : 0U);
         }
     }
@@ -159,7 +165,7 @@ FVM_API FVM_Result fvm_graphics_device_draw_triangles_mrt2(FVM_GraphicsDevice *d
     FvmDrawTarget target;
     MrtStorage storage[FVM_GRAPHICS_AGAL2_COLOR_OUTPUTS];
     unsigned long tokens[FVM_GRAPHICS_AGAL2_COLOR_OUTPUTS];
-    unsigned int mask;
+    unsigned int mask,i;
     FVM_Result status;
     if (!device || !attachments || attachments->struct_size != sizeof(*attachments))
     {
@@ -179,7 +185,7 @@ FVM_API FVM_Result fvm_graphics_device_draw_triangles_mrt2(FVM_GraphicsDevice *d
     {
         return status;
     }
-    if ((depth && depth_bytes != storage[0].span.bytes) || (!depth && depth_bytes) ||
+    if ((depth && depth_bytes != (size_t)storage[0].span.width * storage[0].span.height * FVM_DRAW_DEPTH_STRIDE) || (!depth && depth_bytes) ||
         (stencil && (!depth || !valid_stencil(stencil))))
     {
         return FVM_INVALID_ARGUMENT;
@@ -204,6 +210,14 @@ FVM_API FVM_Result fvm_graphics_device_draw_triangles_mrt2(FVM_GraphicsDevice *d
         if (status != FVM_OK)
         {
             return status;
+        }
+    }
+    for (i = 0; i < FVM_GRAPHICS_AGAL2_COLOR_OUTPUTS; ++i)
+    {
+        if (storage[i].entry && storage[i].entry->encoding == FVM_GRAPHICS_TEXTURE_RGBA16F &&
+            target.state.blend != FVM_GRAPHICS_BLEND_REPLACE)
+        {
+            return FVM_UNSUPPORTED;
         }
     }
     if (stencil)

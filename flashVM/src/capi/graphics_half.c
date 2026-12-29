@@ -63,3 +63,68 @@ FVM_Result fvm_graphics_half_texel(const unsigned char *data,double *out)
     memcpy(out,result,sizeof(result));
     return FVM_OK;
 }
+
+
+/* EN: Round a nonnegative significand to nearest, ties to even.
+ * RU: Округлить неотрицательную мантиссу к ближайшему, при равенстве к чётному. */
+static unsigned int half_round(double value)
+{
+    const unsigned int lower = (unsigned int)value;
+    const double fraction = value - (double)lower;
+    return lower + (fraction > 0.5 || (fraction == 0.5 && (lower & 1U)) ? 1U : 0U);
+}
+
+
+/* EN: Encode one finite, representable-range double. Computed exact zero
+ * is canonical positive zero; a negative nonzero can underflow to -0.
+ * RU: Кодировать один double конечного диапазона. Точный вычисленный ноль
+ * канонически положителен; отрицательное ненулевое может перейти в -0. */
+static unsigned int half_encode(double value)
+{
+    const unsigned int sign = value < 0.0 ? FVM_HALF_SIGN_MASK : 0U;
+    const double magnitude = fabs(value);
+    unsigned int fraction;
+    int exponent;
+    if (magnitude < ldexp(1.0,1-FVM_HALF_EXP_BIAS))
+    {
+        return sign | half_round(ldexp(magnitude,FVM_HALF_EXP_BIAS-1+(int)FVM_HALF_EXP_SHIFT));
+    }
+    (void)frexp(magnitude,&exponent);
+    --exponent;
+    fraction = half_round(ldexp(magnitude,(int)FVM_HALF_EXP_SHIFT-exponent));
+    if (fraction == 2U*FVM_HALF_FRACTION_SCALE)
+    {
+        fraction = FVM_HALF_FRACTION_SCALE;
+        ++exponent;
+    }
+    return sign | ((unsigned int)(exponent+FVM_HALF_EXP_BIAS)<<FVM_HALF_EXP_SHIFT) |
+        (fraction-FVM_HALF_FRACTION_SCALE);
+}
+
+
+/* EN/RU: Contract/Договор — graphics_half_private.h. */
+FVM_Result fvm_graphics_half_write(unsigned char *dst,const float *source,unsigned int mask)
+{
+    unsigned char result[FVM_GRAPHICS_RGBA16F_BYTES];
+    unsigned int lane,word;
+    if (!dst || !source || mask > 15U)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    memcpy(result,dst,sizeof(result));
+    for (lane=0;lane<4U;++lane)
+    {
+        if (mask & (1U<<lane))
+        {
+            if (!(source[lane] >= -65504.0 && source[lane] <= 65504.0))
+            {
+                return FVM_INVALID_ARGUMENT;
+            }
+            word = half_encode(source[lane]);
+            result[2U*lane]=(unsigned char)word;
+            result[2U*lane+1U]=(unsigned char)(word>>8);
+        }
+    }
+    memcpy(dst,result,sizeof(result));
+    return FVM_OK;
+}

@@ -119,6 +119,8 @@ also browse the original source paths.
 
 **0.2788:** [GameInput sampling](../flashVM/doc/AVM2_GAME_INPUT.md) — enabled sampleInterval int, bounded monotonic raw offers, latest frame sample at zero and rate-limited positive offers, unchanged direct publication; caching and OS ports remain open.
 
+**0.2823:** [Mixed RGBA16F native MRT](../flashVM/doc/GRAPHICS_AGAL2.md#rgba16f-mrt-02823) — Finite binary16 render targets, exact per-format stride, shared D24S8 and deterministic rounding; guest and GPU admission remain open.
+
 **0.2822:** [Native RGBA16F storage and sampling](../flashVM/doc/GRAPHICS_AGAL2.md#rgba16f-storage-02822) — Finite binary16 mip/cube levels, exact physical budget, AGAL2 unclamped sampling and independent Mesa; float target and guest admission remain open.
 
 **0.2821:** [Converged flow mip sampling](../flashVM/doc/GRAPHICS_AGAL2.md#converged-flow-mip-02821) — AGAL2 mip before/after divergent control flow with independently advancing quad PCs and effective-state guards; inside-branch mip remains open.

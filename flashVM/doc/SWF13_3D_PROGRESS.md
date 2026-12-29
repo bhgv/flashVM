@@ -4,6 +4,10 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2823 — R26 · Mixed RGBA16F native MRT
+
+[Mixed RGBA16F native MRT](GRAPHICS_AGAL2.md#rgba16f-mrt-02823) — Finite binary16 render targets, exact per-format stride, shared D24S8 and deterministic rounding; guest and GPU admission remain open.
+
 ## 0.2822 — R26 · Native RGBA16F storage and sampling
 
 [Native RGBA16F storage and sampling](GRAPHICS_AGAL2.md#rgba16f-storage-02822) — Finite binary16 mip/cube levels, exact physical budget, AGAL2 unclamped sampling and independent Mesa; float target and guest admission remain open.

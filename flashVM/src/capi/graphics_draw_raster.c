@@ -152,6 +152,9 @@ static void write_color(const FVM_GraphicsPipelineState *state, const float *sou
 }
 
 
+#include "graphics_draw_half.inc"
+
+
 /* EN: Interpolate a center or extrapolated neighbor from the same clipped
  * triangle. A nonpositive reciprocal-W sum or nonfinite result is invalid.
  * RU: Интерполировать центр либо экстраполированного соседа из того же
@@ -316,14 +319,17 @@ static FVM_Result fragment(FvmDrawTarget *target, const ScreenVertex *v,
         }
         if (pass)
         {
-            write_color(&target->state, output.output, target->pixels + sample_index * FVM_REFERENCE_RGBA_BYTES);
-            for (i = 1U; i < FVM_GRAPHICS_AGAL2_COLOR_OUTPUTS; ++i)
+            result = write_target_color(target, output.output, target->pixels, sample_index, 0);
+            for (i = 1U; i < FVM_GRAPHICS_AGAL2_COLOR_OUTPUTS && result == FVM_OK; ++i)
             {
                 if (target->extra_pixels[i - 1U])
                 {
-                    write_color(&target->state, extra[i - 1U],
-                        target->extra_pixels[i - 1U] + sample_index * FVM_REFERENCE_RGBA_BYTES);
+                    result = write_target_color(target, extra[i - 1U], target->extra_pixels[i - 1U], sample_index, i);
                 }
+            }
+            if (result != FVM_OK)
+            {
+                return result;
             }
             if (depth_pixel && target->state.depth_write)
             {

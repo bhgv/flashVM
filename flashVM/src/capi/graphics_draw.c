@@ -96,6 +96,7 @@ FVM_Result fvm_draw_prepare_targets(FvmDrawTarget *target, FVM_GraphicsDevice *d
         return result;
     }
     memset(target->extra_pixels, 0, sizeof(target->extra_pixels));
+    target->half_color_mask = 0U;
     target->color_mask = color_mask;
     target->shader_steps_left = FVM_GRAPHICS_DRAW_MAX_AGAL2_STEPS;
     target->device = device;

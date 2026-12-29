@@ -599,6 +599,34 @@ layout, byte budget, raw signed zero, finite extremes, all filtering modes,
 AGAL1 rejection, AGAL2 direct and scaled raster result. [Mesa](../tests/graphics_texture_half_mesa.py)
 uploads a real half texture and checks sixteen pixels per GLSL120/ESSL100.
 
+<a id="rgba16f-mrt-02823"></a>
+## v0.2823 — Native finite RGBA16F color targets
+
+[fvm_graphics_device_draw_triangles_mrt2](FVM_GRAPHICS_DEVICE_DRAW_TRIANGLES_MRT2.md)
+can now attach one to four equal-size levels mixing RGBA8 and RGBA16F.
+Each level uses its exact byte stride (4 or 8), and optional shared D24S8
+is always four bytes per pixel even when oc0 is half. The entire draw
+uses private scratch; no target or depth changes if evaluation, range,
+allocation, index validation or work accounting fails.
+
+If any target is RGBA16F, the common pipeline blend must be REPLACE.
+Enabled channels are rounded to finite binary16, nearest/ties-even;
+values outside [-65504,65504] or NaN are rejected before publication.
+Exact computed zero becomes +0, negative nonzero underflow can become -0,
+and disabled channels retain their exact prior words. RGBA8 slots still
+use their original normalized conversion. No float blend, MSAA MRT,
+scoped setRenderToTexture, GPU provider or guest Standard admission yet.
+
+[Native regression](../tests/graphics_texture_half_draw.c) exhaustively
+round-trips 63,488 finite words, checks midpoint/subnormal/overflow,
+three mixed attachments including a cube mip, masks, exact depth size,
+sampling after a draw, budget failure and late rollback.
+[Desktop Mesa oracle](../tests/graphics_texture_half_draw_mesa.py) compares
+all 48 color pixels of a real half/byte FBO for exactly representable inputs.
+It reports GL's midpoint result independently: on the tested Mesa software
+driver it chose 1.0009765625, whereas the explicitly defined CPU nearest-even
+policy yields 1.001953125. No claim of identical GL rounding or guest semantics.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 
@@ -611,7 +639,7 @@ Source line links describe the current checkout, including in historical notes.
 | `FVM_GRAPHICS_AGAL2_MAX_SHADER_BYTES` | macro / define | [include/flashvm/graphics_program.h:21](../include/flashvm/graphics_program.h#L21) |
 | `FVM_GRAPHICS_AGAL2_VARYINGS` | macro / define | [include/flashvm/graphics_program2.h:16](../include/flashvm/graphics_program2.h#L16) |
 | `FVM_GRAPHICS_AGAL_MAX_SHADER_BYTES` | macro / define | [include/flashvm/graphics_program.h:14](../include/flashvm/graphics_program.h#L14) |
-| `fvm_graphics_device_draw_triangles_mrt2` | function | [include/flashvm/graphics_render_mrt.h:57](../include/flashvm/graphics_render_mrt.h#L57) |
+| `fvm_graphics_device_draw_triangles_mrt2` | function | [include/flashvm/graphics_render_mrt.h:63](../include/flashvm/graphics_render_mrt.h#L63) |
 | `FVM_GRAPHICS_DRAW_MAX_AGAL2_STEPS` | macro / define | [include/flashvm/graphics_draw.h:18](../include/flashvm/graphics_draw.h#L18) |
 | `FVM_GRAPHICS_PROGRAM_AGAL2_SUBSET` | macro / define | [include/flashvm/graphics_program.h:87](../include/flashvm/graphics_program.h#L87) |
 | `fvm_graphics_program_get_sampler_state2` | function | [include/flashvm/graphics_program2.h:149](../include/flashvm/graphics_program2.h#L149) |

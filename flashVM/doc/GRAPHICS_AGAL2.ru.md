@@ -593,6 +593,34 @@ GPU-провайдером и неконечные значения пока н�
 явный AGAL2 и растр с масштабированием. [Mesa](../tests/graphics_texture_half_mesa.py)
 загружает настоящую half-текстуру и проверяет 16 пикселей GLSL120/ESSL100.
 
+<a id="rgba16f-mrt-02823"></a>
+## v0.2823 — Нативные конечные цветовые цели RGBA16F
+
+[fvm_graphics_device_draw_triangles_mrt2](FVM_GRAPHICS_DEVICE_DRAW_TRIANGLES_MRT2.ru.md)
+допускает от одного до четырёх уровней одинакового размера, в том числе
+смесь RGBA8 и RGBA16F. Шаг каждой цели 4 или 8 байт; необязательная общая
+D24S8 всегда четырёхбайтовая, даже если oc0 — half. Вся отрисовка работает
+в закрытом scratch: ошибка исполнения, диапазона, выделения, индекса или
+учёта работы не меняет ни одну цель и глубину.
+
+Если есть RGBA16F, общий blend только REPLACE. Включённые каналы
+округляются к конечному binary16, ближайшее/чётное; вне [-65504,65504]
+или NaN — отказ до публикации. Точный вычисленный ноль превращается в +0,
+отрицательное ненулевое при потере порядка может дать -0; отключённые
+каналы сохраняют точные прежние слова. Цели RGBA8 используют прежнее
+нормированное преобразование. Пока без float blend, MSAA MRT, scoped
+setRenderToTexture, GPU-провайдера и допуска гостевого Standard.
+
+[Нативная регрессия](../tests/graphics_texture_half_draw.c) перебирает
+63 488 конечных слов, проверяет пороги, переполнение, три смешанные цели
+включая mip куба, маску, точный размер depth, выборку после draw, исчерпание
+бюджета и поздний откат. [Эталон Mesa Desktop](../tests/graphics_texture_half_draw_mesa.py)
+сравнивает все 48 цветовых пикселей настоящего half/byte FBO для точно
+представимых входов; отдельно сообщает результат GL на середине интервала.
+Проверенный программный драйвер выбрал 1.0009765625, а заданное правило
+nearest-even CPU даёт 1.001953125. Не заявляется тождественная точность GL
+или семантика гостя.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 
@@ -605,7 +633,7 @@ Source line links describe the current checkout, including in historical notes.
 | `FVM_GRAPHICS_AGAL2_MAX_SHADER_BYTES` | macro / define | [include/flashvm/graphics_program.h:21](../include/flashvm/graphics_program.h#L21) |
 | `FVM_GRAPHICS_AGAL2_VARYINGS` | macro / define | [include/flashvm/graphics_program2.h:16](../include/flashvm/graphics_program2.h#L16) |
 | `FVM_GRAPHICS_AGAL_MAX_SHADER_BYTES` | macro / define | [include/flashvm/graphics_program.h:14](../include/flashvm/graphics_program.h#L14) |
-| `fvm_graphics_device_draw_triangles_mrt2` | function | [include/flashvm/graphics_render_mrt.h:57](../include/flashvm/graphics_render_mrt.h#L57) |
+| `fvm_graphics_device_draw_triangles_mrt2` | function | [include/flashvm/graphics_render_mrt.h:63](../include/flashvm/graphics_render_mrt.h#L63) |
 | `FVM_GRAPHICS_DRAW_MAX_AGAL2_STEPS` | macro / define | [include/flashvm/graphics_draw.h:18](../include/flashvm/graphics_draw.h#L18) |
 | `FVM_GRAPHICS_PROGRAM_AGAL2_SUBSET` | macro / define | [include/flashvm/graphics_program.h:87](../include/flashvm/graphics_program.h#L87) |
 | `fvm_graphics_program_get_sampler_state2` | function | [include/flashvm/graphics_program2.h:149](../include/flashvm/graphics_program2.h#L149) |
