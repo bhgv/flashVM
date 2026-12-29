@@ -1,5 +1,7 @@
 # Указатель C API FlashVM
 
+[R53: Запросы String, Array и Vector AIR 51](AIR_RUNTIME.ru.md#air51-sequences).
+
 [R54: Событие AIR PermissionEvent](AIR_RUNTIME.ru.md#permission-event).
 
 [R55: Согласуемая локальная таблица v3](AIR_RUNTIME.ru.md#native-table-v3).

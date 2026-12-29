@@ -43,6 +43,8 @@ AIR 50 release notes explain the jump from SWF44 to SWF50 to avoid collision wit
 | R54 | AIR-compatible system and multimedia adapters, per-platform availability and user/host permissions; see below. Original applications and independent API/host tests, not duplicated OS functions. |
 | R55 | Extend existing C ABI/context and Dis calls where gaps are demonstrated; optional ANE/FRE adapter. G8 validation of local, threaded, process and remote scenarios, lifetime/failures and both VM modes. Cellular format remains open pending author specification. |
 
+0.2870 · [AIR 51 String, Array and Vector queries](AIR_RUNTIME.md#air51-sequences).
+
 R53 · [C89](BINARY_TEXT.md) · [AIR 51 ByteArray](AIR_RUNTIME.md#binary-text).
 
 For every feature record introduced/deprecated/removed status and source, exact SDK build and runtime/profile, SWF and ABC gates, existing implementation or gap, test and result (pass/fail/skip/absent). Do not label an implementation as complete simply because the header can load.

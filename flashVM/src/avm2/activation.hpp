@@ -184,6 +184,13 @@ class Activation
                            size_t count, const FVM_Value *args, FVM_Value &out);
 
 
+    /* [GC:] EN: AIR 51 affix and collection queries on rooted values.
+     * RU: Проверки префикса, суффикса и коллекций AIR 51 на удерживаемых значениях. */
+    FVM_Result air51_string(const FVM_Value &receiver, const FVM_Value &key,
+                            size_t count, const FVM_Value *args, FVM_Value &out);
+    FVM_Result air51_collection(const FVM_Value &receiver, const FVM_Value &key,
+                                size_t count, const FVM_Value *args, FVM_Value &out);
+
     /* [GC:] EN: Run an Array search or callback method on a rooted receiver.
      * RU: Выполнить поиск либо обход Array на удерживаемом получателе. */
     FVM_Result visit_array(const FVM_Value &receiver, const FVM_Value &key,

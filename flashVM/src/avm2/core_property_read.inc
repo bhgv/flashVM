@@ -133,7 +133,19 @@ FVM_Result Activation::read_core_property(const FVM_Value &receiver, const FVM_V
     const bool array = array_receiver(script_.context, receiver);
     const Type bitmap = bitmap_value_type(script_.context, receiver);
     const FVM_AVM2ApiProfile level = native_api_level(script_.movie.swf_version, script_.movie.api_profile);
-    const size_t arity = array ? array_member_arity(key, level) :
+    const bool string = receiver.type == FVM_VALUE_STRING;
+    const bool vector = vector_value(script_.context, receiver) != 0;
+    const bool sequence = string ? air51_string_key(key) :
+        (array || vector) && air51_collection_key(key);
+    const size_t sequence_arity = sequence ?
+        air51_sequence_arity(script_.context, key, string) : FVM_AVM2_NO_METHOD;
+    if (sequence && !array && sequence_arity == FVM_AVM2_NO_METHOD)
+    {
+        return raise_error(script_.context, NativeReferenceError, "Sequence member requires AIR 51",
+            FVM_AVM2_SEALED_READ_ERROR);
+    }
+    const size_t arity = sequence_arity != FVM_AVM2_NO_METHOD ? sequence_arity :
+        array ? array_member_arity(key, level) :
         regex_pattern(script_.context, receiver) ? regexp_arity(key) :
         vector_value(script_.context, receiver) ? vector_arity(key, level) :
         byte_array(script_.context, receiver) ? byte_array_arity(key, script_.context) :

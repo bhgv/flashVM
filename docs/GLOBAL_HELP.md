@@ -119,6 +119,8 @@ also browse the original source paths.
 
 **0.2788:** [GameInput sampling](../flashVM/doc/AVM2_GAME_INPUT.md) — enabled sampleInterval int, bounded monotonic raw offers, latest frame sample at zero and rate-limited positive offers, unchanged direct publication; caching and OS ports remain open.
 
+**0.2870:** [AIR 51 String, Array and Vector queries](../flashVM/doc/AIR_RUNTIME.md#air51-sequences) — Six methods share UTF-16, loose equality, work limits and caller gating.
+
 **0.2868:** [AIR PermissionEvent](../flashVM/doc/AIR_RUNTIME.md#permission-event) — Typed synthetic events reuse the existing payload and dispatch implementation; no OS grant is implied.
 
 **0.2866:** [Negotiated local native table v3](../flashVM/doc/AIR_RUNTIME.md#native-table-v3) — The v3 table retains v1/v2 and exposes the existing transactional batch operation for no-link modules.

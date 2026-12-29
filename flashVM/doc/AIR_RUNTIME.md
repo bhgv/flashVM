@@ -251,6 +251,32 @@ The [original ABC test](../tests/avm2_air_permissions.cpp) checks direct and dyn
 
 The Linux x86-64 minimal-JIT build with CMake 3.10.3 ran 14 of 16 selected CTest entries successfully, with no failures. Gesture and StageVideo events were skipped in that build; real devices, Windows and Android remain unverified.
 
+<a id="air51-sequences"></a>
+## v0.2870 — AIR 51 String, Array and Vector queries
+
+The [String](https://airsdk.dev/reference/actionscript/3.0/String.html), [Array](https://airsdk.dev/reference/actionscript/3.0/Array.html) and [Vector](https://airsdk.dev/reference/actionscript/3.0/Vector.html) AIR 51 references document six new methods:
+
+| Receiver | Member | Result |
+| --- | --- | --- |
+| String | startsWith(other:String), endsWith(other:String) | Case-sensitive Boolean affix test, including an empty needle. |
+| Array, Vector | includes(item:*) | Boolean using ActionScript loose equality (`==`), not strict equality or JavaScript SameValueZero. |
+| Array, Vector | isEmpty() | Boolean; the length, not the number of populated slots, must be zero. |
+
+```actionscript
+trace("FlashVM".startsWith("Flash")); // true
+trace("FlashVM".endsWith("VM"));      // true
+trace([1, 2].includes("1"));          // true
+trace([].isEmpty());                 // true
+var v:Vector.<int> = new <int>[1, 2];
+trace(v.includes("2"));              // true
+```
+
+[Implementation](../src/avm2/air51_sequences.cpp) shares existing UTF-16 conversion, AVM2 equality, rooted operands and work limits. Counted strings retain embedded zeroes and lone surrogate units. Collection scans use the initial length bound and fetch each element anew; a shortened Vector stops at its current length. There is no mutation by these methods themselves. Argument conversion uses the existing String conversion rules. Wrong argument count raises ArgumentError 1063. Only SWF51 caller domains admit the methods; older callers cannot gain access by borrowing an intrinsic method closure. Array's authored dynamic members remain usable regardless of profile.
+
+[Original ABC test](../tests/avm2_air_sequences.cpp) checks direct/runtime names, arities, method extraction, GC, loose equality and isolated caller profiles. Exact vendor behavior for null String arguments, sparse/mutating collections, prototype access and compiler AIR declarations still needs independent AIR SDK fixtures. This is a partial R53 increment, not a complete AIR 51 library.
+
+Linux x86-64 minimal-JIT, CMake 3.10.3: 15 of 16 selected regressions passed, one skipped, no failures. The new ABC test passed all six SWF44/50/51 and interpreter/JIT combinations without JIT fallback. Independent AIR SDK and other platforms were not tested.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

@@ -2,6 +2,7 @@
  * [GC:] EN: Search native AS3 arrays and call AS3 functions over indexed values.
  * RU: Искать в нативных массивах AS3 и вызывать функции AS3 над их элементами.
  */
+#include "air51_sequences.hpp"
 #include "activation.hpp"
 #include "abc_ids.h"
 #include "array_instance.hpp"
@@ -208,6 +209,10 @@ FVM_Result Activation::search_array(const FVM_Value &receiver, bool reverse, siz
 FVM_Result Activation::visit_array(const FVM_Value &receiver, const FVM_Value &key,
                                    size_t count, const FVM_Value *args, FVM_Value &out)
 {
+    if (air51_collection_key(key))
+    {
+        return air51_collection(receiver, key, count, args, out);
+    }
     const size_t edit = collection_edit_arity(key,
         native_api_level(script_.movie.swf_version, script_.movie.api_profile));
     if (edit != FVM_AVM2_NO_METHOD)

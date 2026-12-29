@@ -4,6 +4,10 @@
 
 [English](SWF13_3D_PROGRESS.md) · [Роадмап R01–R55](SWF13_3D_ROADMAP.ru.md)
 
+## 0.2870 — R53 · Запросы String, Array и Vector AIR 51
+
+[Запросы String, Array и Vector AIR 51](AIR_RUNTIME.ru.md#air51-sequences) — Шесть методов используют UTF-16, нестрогое равенство, лимиты работы и допуск вызывающего.
+
 ## 0.2868 — R54 · Событие AIR PermissionEvent
 
 [Событие AIR PermissionEvent](AIR_RUNTIME.ru.md#permission-event) — Типизированные синтетические события используют прежний механизм данных и доставки; разрешения ОС не выдаются.

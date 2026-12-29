@@ -64,7 +64,8 @@ FVM_Result Activation::call_core_member(const FVM_Value &receiver, const FVM_Val
     }
     if (receiver.type == FVM_VALUE_STRING)
     {
-        return call_string(receiver, key, count, args, out);
+        return air51_string_key(key) ? air51_string(receiver, key, count, args, out) :
+            call_string(receiver, key, count, args, out);
     }
     if (receiver.type == FVM_VALUE_NUMBER)
     {
@@ -97,6 +98,10 @@ FVM_Result Activation::call_core_member(const FVM_Value &receiver, const FVM_Val
     }
     if (VectorValue *vector = vector_value(script_.context, receiver))
     {
+        if (air51_collection_key(key))
+        {
+            return air51_collection(receiver, key, count, args, out);
+        }
         VectorOperation op(*this);
         const size_t edit = collection_edit_arity(key,
             native_api_level(script_.movie.swf_version, script_.movie.api_profile));

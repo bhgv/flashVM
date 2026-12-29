@@ -1,5 +1,7 @@
 # FlashVM C89/C++98 API index
 
+[R53: AIR 51 String, Array and Vector queries](AIR_RUNTIME.md#air51-sequences).
+
 [R54: AIR PermissionEvent](AIR_RUNTIME.md#permission-event).
 
 [R55: Negotiated local native table v3](AIR_RUNTIME.md#native-table-v3).

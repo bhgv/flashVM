@@ -2,6 +2,7 @@
  * [GC:] EN: Invoke AVM2 methods and constructors on rooted receivers within their lexical domain.
  * RU: Вызывать методы и конструкторы AVM2 на удерживаемых получателях в их лексическом домене.
  */
+#include "air51_sequences.hpp"
 #include "proxy.hpp"
 #include "library_values.hpp"
 #include "url_variables.hpp"
@@ -200,7 +201,7 @@ FVM_Result Activation::call_property(const Instruction &ins, const FVM_Value &re
              array_receiver(script_.context, receiver))
     {
         const FVM_Value name = core_member_key(script_.movie, binding);
-        if (array_member_arity(name, native_api_level(script_.movie.swf_version, script_.movie.api_profile)) != FVM_AVM2_NO_METHOD)
+        if (air51_collection_key(name) || array_member_arity(name, native_api_level(script_.movie.swf_version, script_.movie.api_profile)) != FVM_AVM2_NO_METHOD)
         {
             return visit_array(receiver, name, ins.arguments, args, value);
         }
@@ -330,7 +331,7 @@ FVM_Result Activation::call_property(const Instruction &ins, const FVM_Value &re
         else if (super && array_receiver(script_.context, receiver))
         {
             const FVM_Value key = core_member_key(script_.movie, binding);
-            return array_member_arity(key, native_api_level(script_.movie.swf_version, script_.movie.api_profile)) != FVM_AVM2_NO_METHOD ? visit_array(receiver, key, ins.arguments, args, value) :
+            return (air51_collection_key(key) || array_member_arity(key, native_api_level(script_.movie.swf_version, script_.movie.api_profile)) != FVM_AVM2_NO_METHOD) ? visit_array(receiver, key, ins.arguments, args, value) :
                 call_array_builtin(script_.context, receiver.object, key, ins.arguments, args, value);
         }
         else

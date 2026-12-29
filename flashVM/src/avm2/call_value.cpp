@@ -2,6 +2,7 @@
  * [GC:] EN: Call AVM2 values and dynamic data members in their lexical domain.
  * RU: Вызывать значения AVM2 и члены данных в их лексическом домене.
  */
+#include "air51_sequences.hpp"
 #include "native_library.hpp"
 #include "url_variables.hpp"
 #include "global_functions.hpp"
@@ -160,7 +161,8 @@ FVM_Result Activation::call_data(const FVM_Value &owner, const FVM_Value &receiv
         if (array_receiver(script_.context, owner))
         {
             const FVM_AVM2ApiProfile level = native_api_level(script_.movie.swf_version, script_.movie.api_profile);
-            if (array_member_arity(name, level) != FVM_AVM2_NO_METHOD)
+            if (array_member_arity(name, level) != FVM_AVM2_NO_METHOD ||
+                air51_sequence_arity(script_.context, name, false) != FVM_AVM2_NO_METHOD)
             {
                 return visit_array(owner, name, count, args, out);
             }

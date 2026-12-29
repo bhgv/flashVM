@@ -251,6 +251,32 @@ dispatcher.dispatchEvent(new PermissionEvent(PermissionEvent.PERMISSION_STATUS,
 
 В сборке Linux x86-64 minimal-JIT с CMake 3.10.3 успешно выполнены 14 из 16 выбранных тестов CTest, без ошибок. События жестов и StageVideo пропущены в этом профиле; физические устройства, Windows и Android не проверены.
 
+<a id="air51-sequences"></a>
+## v0.2870 — Запросы String, Array и Vector в AIR 51
+
+Справочники AIR 51: [String](https://airsdk.dev/reference/actionscript/3.0/String.html), [Array](https://airsdk.dev/reference/actionscript/3.0/Array.html), [Vector](https://airsdk.dev/reference/actionscript/3.0/Vector.html). Шесть новых методов:
+
+| Получатель | Член | Результат |
+| --- | --- | --- |
+| String | startsWith(other:String), endsWith(other:String) | Boolean; сравнение префикса/суффикса с учётом регистра, в том числе пустой строки. |
+| Array, Vector | includes(item:*) | Boolean по нестрогому равенству ActionScript (`==`), не по строгому равенству или SameValueZero из JavaScript. |
+| Array, Vector | isEmpty() | Boolean; нулевой должна быть длина, а не количество заполненных ячеек. |
+
+```actionscript
+trace("FlashVM".startsWith("Flash")); // true
+trace("FlashVM".endsWith("VM"));      // true
+trace([1, 2].includes("1"));          // true
+trace([].isEmpty());                 // true
+var v:Vector.<int> = new <int>[1, 2];
+trace(v.includes("2"));              // true
+```
+
+[Реализация](../src/avm2/air51_sequences.cpp) повторно использует преобразование UTF-16, сравнение AVM2, удерживаемые операнды и лимиты работы. Строки с известной длиной сохраняют нулевые байты и одиночные суррогаты. Обход коллекций ограничен исходной длиной и заново читает каждый элемент; у укороченного Vector прекращается на текущей длине. Сами методы не изменяют коллекции. Приведение аргумента использует действующие правила String. Неверная арность вызывает ArgumentError 1063. Методы доступны только из вызывающего домена SWF51; заимствование нативного замыкания не даёт доступ старому вызывающему. Авторские динамические свойства Array работают независимо от профиля.
+
+[Авторский тест ABC](../tests/avm2_air_sequences.cpp) проверяет прямые и динамические имена, арность, извлечение методов, GC, нестрогое равенство и изоляцию вызывающих профилей. Для точных правил AIR с null в String, разреженными/изменяющимися коллекциями, прототипами и каталога компилятора ещё нужны независимые тесты AIR SDK. Это частичный шаг R53, а не завершение библиотеки AIR 51.
+
+Проверка Linux x86-64 minimal-JIT, CMake 3.10.3: 15 из 16 выбранных регрессий прошли, одна пропущена; ошибок нет. Новый тест прошёл все шесть сочетаний SWF44/50/51 и интерпретатора/JIT без отката JIT. Независимый AIR SDK и другие платформы не проверены.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

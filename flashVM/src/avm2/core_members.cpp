@@ -2,6 +2,7 @@
  * EN: Resolve AVM2 intrinsic namespaces and read scalar constants.
  * RU: Разрешать пространства встроенных операций AVM2 и читать константы.
  */
+#include "air51_sequences.hpp"
 #include "standard_workers.hpp"
 #include "game_input.hpp"
 #include "audio_output.hpp"

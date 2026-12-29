@@ -2,6 +2,7 @@
  * [GC:] EN: Resolve public dynamic keys without exposing fixed slot storage.
  * RU: Разрешать публичные динамические ключи без доступа к фиксированному хранилищу.
  */
+#include "air51_sequences.hpp"
 #include "standard_workers.hpp"
 #include "game_input.hpp"
 #include "audio_output.hpp"
@@ -193,7 +194,8 @@ FVM_Result Activation::has_public_member(const FVM_Value &receiver, const FVM_Va
     if (receiver.type != FVM_VALUE_OBJECT || !receiver.object)
     {
         present = receiver.type == FVM_VALUE_STRING &&
-            (core_name(name, "length") || string_member_arity(name) != FVM_AVM2_NO_METHOD);
+            (core_name(name, "length") || string_member_arity(name) != FVM_AVM2_NO_METHOD ||
+                air51_sequence_arity(context, name, true) != FVM_AVM2_NO_METHOD);
         return FVM_OK;
     }
     const GlobalNative native = builtin_class_id(context, receiver);
@@ -355,7 +357,8 @@ FVM_Result Activation::has_public_member(const FVM_Value &receiver, const FVM_Va
         const bool clip = display_matches(receiver.object, MovieClipType);
         const bool display = loader_instance(context, DisplayObjectType, receiver);
         present = inherited_public_member(movie, target.index, public_key, AnyMember) ||
-            (array_receiver(context, receiver) && array_member_arity(name, native_api_level(script_.movie.swf_version, script_.movie.api_profile)) != FVM_AVM2_NO_METHOD) ||
+            (array_receiver(context, receiver) && (array_member_arity(name, native_api_level(script_.movie.swf_version, script_.movie.api_profile)) != FVM_AVM2_NO_METHOD ||
+                air51_sequence_arity(context, name, false) != FVM_AVM2_NO_METHOD)) ||
             event_native_member(event_native_receiver(context, receiver), name) ||
             (display && (has_display_property(receiver.object, name, clip, script_.movie.swf_version) || display_arity(receiver.object, name, script_.movie.swf_version) != FVM_AVM2_NO_METHOD));
         if (!present)
@@ -392,7 +395,8 @@ FVM_Result Activation::has_public_member(const FVM_Value &receiver, const FVM_Va
     }
     else if (const VectorValue *vector = vector_value(context, receiver))
     {
-        present = has_vector_member(*vector, name, native_api_level(script_.movie.swf_version, script_.movie.api_profile));
+        present = has_vector_member(*vector, name, native_api_level(script_.movie.swf_version, script_.movie.api_profile)) ||
+            air51_sequence_arity(context, name, false) != FVM_AVM2_NO_METHOD;
     }
     else if (const ByteArray *bytes = byte_array(context, receiver))
     {
@@ -412,7 +416,8 @@ FVM_Result Activation::has_public_member(const FVM_Value &receiver, const FVM_Va
         FVM_Value ignored;
         present = read_matrix(*matrix, name, ignored) == FVM_OK || matrix_arity(name) != FVM_AVM2_NO_METHOD;
     }
-    else if (array_receiver(context, receiver) && array_member_arity(name, native_api_level(script_.movie.swf_version, script_.movie.api_profile)) != FVM_AVM2_NO_METHOD)
+    else if (array_receiver(context, receiver) && (array_member_arity(name, native_api_level(script_.movie.swf_version, script_.movie.api_profile)) != FVM_AVM2_NO_METHOD ||
+                air51_sequence_arity(context, name, false) != FVM_AVM2_NO_METHOD))
     {
         present = 1;
     }
