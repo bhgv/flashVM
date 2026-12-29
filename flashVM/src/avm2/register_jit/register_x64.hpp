@@ -44,7 +44,12 @@ void dense_address(Bytes &bytes, size_t cell, bool integer, fvm_detail::vector<s
 
 /* EN: Transfer one checked Number between xmm0 and the element in rdx.
  * RU: Перенести проверенный Number между xmm0 и элементом по адресу в rdx. */
-void dense_number(Bytes &bytes, bool store);
+void slot_number(Bytes &bytes, bool store);
+
+
+/* EN: Load the field address from cell into rdx before a direct slot operation.
+ * RU: Загрузить адрес поля из cell в rdx перед прямым доступом к ячейке. */
+void field_address(Bytes &bytes, size_t cell);
 
 
 /* EN: Displacements emitted for a condition before its destinations are known.

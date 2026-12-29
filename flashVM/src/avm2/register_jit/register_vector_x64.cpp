@@ -53,16 +53,6 @@ void dense_address(Bytes &bytes, size_t cell, bool integer, fvm_detail::vector<s
     misses.push_back(conditional(bytes, 0x85));
 }
 
-
-/* [GC:] EN/RU: See register_x64.hpp. / См. register_x64.hpp. */
-void dense_number(Bytes &bytes, bool store)
-{
-    const unsigned char prefix[] = {0xf2, 0x0f}; /* movsd xmm0,[rdx+number] or reverse */
-    append(bytes, prefix);
-    bytes.push_back(store ? 0x11 : 0x10);
-    bytes.push_back(0x82);
-    word(bytes, offsetof(FVM_Value, number));
-}
 }
 }
 #endif

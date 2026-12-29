@@ -450,24 +450,49 @@ across the three modes. The first call compiles and warms the method.
 
 #### Instance fields and virtual calls
 
-The register compiler also handles mutable `Number`, `int` and `uint` fields
-of ordinary authored classes through positional slots and public names.
-It loads the live fields at loop entry, keeps them in the same register
-allocation as scalar locals and publishes the final values on exit. Each
-store still applies the declared field conversion. The compiler can inline a
-same-script virtual method with straight-line numeric operations and no
-observable side effects. The entry guard checks the exact receiver class,
-the captured scope and the available call frame. Subclasses, aliased fields
-through separate receivers, and traced or sampled calls use ordinary dispatch.
-The original bytecode and the inlined callee both count toward the guest work
-budget.
+The Linux AMD64 register compiler supports numeric fields of authored classes
+by positional slot and public name, and positional slots on Sprite and
+MovieClip. It binds live fields on entry, keeps unaliased fields in the
+scalar register allocation and publishes their final values on exit.
+When different locals can reach the same field, both operations address
+the live slot directly. Each write applies the declared Number, int or uint
+conversion. A field that still needs to be created uses ordinary dispatch
+on its first write. Straight-line regions can also load and store these
+fields outside loops. [Field lowering](../src/avm2/register_jit/register_objects.cpp) ·
+[Slot guards](../src/avm2/register_jit/register_members.cpp) ·
+[AMD64 field address and transfer](../src/avm2/register_jit/register_x64.cpp)
 
-Run `flashvm_tests_avm2_register_objects --benchmark` to compare all three
-modes on the same 30,001-iteration loop with both access forms. The check
-covers 930,050 guest instructions, the value 15002 and actual native entries
-per invocation. [Field and call lowering](../src/avm2/register_jit/register_objects.cpp) ·
-[Entry guards](../src/avm2/register_jit/register_loop_runtime.cpp) ·
-[Tests and benchmark](../tests/avm2_register_objects.cpp)
+A same-script virtual method can be inlined when it performs straight-line
+numeric work on its arguments and fields. This includes methods returning
+a value and calls made for their effects. Entry rechecks the declaring
+token, scope and frame budget. For a subclass it also verifies the resolved
+field or method. Overrides with a different target and calls under
+tracing or sampling go through ordinary dispatch. The guest work includes
+the original instructions of the caller and callee. Public name lookup
+remembers a successful read and write declaration for the last class at
+each linked public name, while field access still reads the current
+receiver's storage. [Name lookup](../src/avm2/class_layout.cpp) ·
+[One-shot regions](../src/avm2/register_jit/register_regions.cpp)
+
+Run `flashvm_tests_avm2_register_objects --benchmark-members` to repeat
+the comparison below. Each row measures 4,097 iterations per invocation
+on one Linux x86-64 CPU. The results are median milliseconds from eight
+invocations after one warmup on 29 December 2026, from v0.2865 to v0.2867.
+All modes agree on the output and instruction charges. Each row enters
+the register loop once per invocation in v0.2867.
+
+| Scenario | Interpreter | Legacy JIT | Register JIT |
+|---|---:|---:|---:|
+| Inherited method | 15.2122 → 13.9223 | 15.0171 → 14.0311 | 16.2942 → 0.0450 |
+| Two receivers sharing a field | 20.7605 → 17.0709 | 19.2270 → 21.4130 | 23.3264 → 0.0636 |
+| Method with a field result | 16.2907 → 14.6208 | 15.2046 → 15.1977 | 15.9313 → 0.0500 |
+| Void method updating a field | 15.1880 → 16.8414 | 15.6663 → 16.1465 | 15.7070 → 0.0453 |
+| Sprite slots | 2.0494 → 1.9639 | 1.7668 → 1.8417 | 1.7277 → 0.0431 |
+
+The same fixture verifies each instruction budget boundary on fixtures
+with aliased slots, inlined stores, display slots and forward regions.
+Its `--benchmark` mode also runs the prior 30,001-iteration positional,
+named and conditional cases. [SWF fixture and benchmark](../tests/avm2_register_objects.cpp)
 
 #### Branches inside register loops
 

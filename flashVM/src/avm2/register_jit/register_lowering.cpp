@@ -295,7 +295,11 @@ bool lower_register_scalar(RegisterLowering &state, const Instruction &ins)
     case GetLocal:
     {
         RegisterOperand operand;
-        if (!state.inline_locals && register_receiver_class(state.movie, state.method, ins.index) != FVM_AVM2_NO_CLASS)
+        if (state.inline_locals && !ins.index)
+        {
+            operand.receiver = state.inline_receiver;
+        }
+        else if (!state.inline_locals && register_receiver_class(state.movie, state.method, ins.index) != FVM_AVM2_NO_CLASS)
         {
             operand.receiver = ins.index;
         }
@@ -311,7 +315,7 @@ bool lower_register_scalar(RegisterLowering &state, const Instruction &ins)
         return true;
     }
     case SetLocal:
-        if (!register_scalar_operands(state, 1))
+        if ((state.inline_locals && !ins.index) || !register_scalar_operands(state, 1))
         {
             return false;
         }

@@ -11,6 +11,7 @@ namespace fvm_avm2
 {
 
 struct Instance;
+struct ClassMember;
 
 /* EN: An operand refers to an SSA value or an invariant receiver local.
  * RU: Операнд указывает на значение SSA или неизменяемого локального получателя. */
@@ -40,6 +41,11 @@ struct RegisterFieldKey
 /* EN: Hash the fixed field identity. / RU: Хешировать идентичность фиксированного поля. */
 unsigned long hash_key(const RegisterFieldKey &key);
 
+
+/* EN: Hash the verified access signature for a field guard.
+ * RU: Хешировать параметры доступа для проверки поля. */
+unsigned long hash_key(const RegisterFieldUse &use);
+
 /* EN: One candidate's symbolic operand stack and mutable compilation state.
  * RU: Символьный стек и рабочее состояние компиляции одного участка. */
 struct RegisterLowering
@@ -50,32 +56,46 @@ struct RegisterLowering
     fvm_detail::vector<size_t> &by_local;      /* Shared scratch lookup for scalar local homes. */
     size_t &scan_left;                        /* Existing method-wide speculative action budget. */
     fvm_detail::vector<RegisterOperand> stack; /* Symbolic operand suffix. */
+    fvm_detail::map<RegisterFieldUse, bool> used_fields; /* Deduplicated entry checks by operand. */
     fvm_detail::map<RegisterFieldKey, size_t> by_field; /* Canonical home by receiver and slot. */
     fvm_detail::map<size_t, size_t> by_length; /* UTF-16 length home for each invariant string local. */
     fvm_detail::map<size_t, size_t> by_text; /* ASCII argument record for each rooted string local. */
     fvm_detail::map<size_t, bool> changed; /* Locals assigned in an indexed loop. */
     size_t store_receiver; /* First instruction of a computed store loop, if any. */
     fvm_detail::vector<size_t> *inline_locals; /* Optional private SSA frame for an inlined callee. */
+    const Method *inline_method; /* Callee lexical owner during field resolution. */
+    size_t inline_receiver;      /* Rooted caller local acting as the callee's this. */
 
     /* EN: Start a candidate with reusable local lookup and analysis budget.
      * RU: Начать разбор участка с общим поиском локальных мест и бюджетом анализа. */
     RegisterLowering(const FVM_AVM2Movie &owner, const Method &caller, RegisterLoop &result,
                      fvm_detail::vector<size_t> &locals, size_t &budget)
         : movie(owner), method(caller), loop(result), by_local(locals), scan_left(budget),
-          store_receiver(NoRegisterValue), inline_locals(0) {}
+          store_receiver(NoRegisterValue), inline_locals(0), inline_method(0), inline_receiver(NoRegisterValue) {}
 };
 
 /* EN: Select the declared class of this or a typed formal receiver.
  * RU: Определить объявленный класс this либо типизированного формального параметра. */
 size_t register_receiver_class(const FVM_AVM2Movie &movie, const Method &method, size_t receiver);
 
-/* EN: Borrow an ordinary receiver only if it has exactly the predicted class.
- * RU: Заимствовать обычный экземпляр только при точном совпадении класса. */
+/* [GC:] EN: Borrow ordinary instance storage or verified display slot storage in this movie.
+ * RU: Заимствовать обычное хранилище экземпляра или проверенные ячейки объекта сцены этого фильма. */
 Instance register_instance(const FVM_AVM2Movie &movie, const FVM_Value &value, size_t klass);
 
 /* EN: Check whether this static binding can use same-domain ordinary member dispatch.
  * RU: Проверить возможность обычного доступа к члену текущего домена по статическому имени. */
 bool register_public_binding(const FVM_AVM2Movie &movie, const Property &binding);
+
+/* EN: Resolve an exact ordinary public declaration, with the original lexical context.
+ * RU: Найти точное открытое объявление с исходной лексической областью. */
+const ClassMember *register_public_member(const FVM_AVM2Movie &movie, size_t klass, size_t lexical,
+                                          size_t property, bool write);
+
+
+/* EN: Give possibly aliased field homes direct access to their common storage.
+ * RU: Дать полям с возможными совпадающими ссылками прямой доступ к общему хранилищу. */
+void prepare_register_fields(RegisterLoop &loop);
+
 
 /* EN: Define the current scalar word at a local or field home.
  * RU: Определить текущее скалярное значение локальной ячейки или поля. */
@@ -140,6 +160,22 @@ bool lower_register_operation(RegisterLowering &state, const Instruction &ins);
  * RU: Снять числовые операнды проверенного перехода с объединением сравнения, когда это возможно. */
 bool lower_register_block(RegisterLowering &state, const Instruction *operations, size_t first, size_t end,
                           bool branch, RegisterCondition &condition);
+
+/* EN: Check that the bound receivers and text inputs remain stable over the entire region.
+ * RU: Проверить неизменность получателей и строковых входов на всём участке. */
+bool stable_register_inputs(const RegisterLowering &state);
+
+
+/* EN: Clear only the local lookup entries used by loop before the next candidate.
+ * RU: Очистить использованные участком loop ячейки поиска перед следующим участком. */
+void reset_register_locals(const RegisterLoop &loop, fvm_detail::vector<size_t> &by_local);
+
+
+/* EN: Emit and own one checked native region, using the parent's remaining budgets.
+ * RU: Выпустить проверенный машинный участок в пределах оставшихся бюджетов родителя. */
+void emit_register_region(RegisterLoop &loop, FVM_JitCode &parent, RegisterLoopGate &gate,
+                          size_t first, size_t exit, size_t &available_actions, size_t &code_left);
+
 
 /* EN: Build a graph of forward blocks. All back edges return to the same loop header.
  * RU: Собрать граф прямых переходов с возвратами к общему заголовку цикла. */

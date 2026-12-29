@@ -177,6 +177,22 @@ void instruction(Bytes &bytes, const RegisterInstruction &ins, const MixedRegist
         }
         return;
     }
+    if ((ins.opcode == RegisterRead || ins.opcode == RegisterWrite) &&
+        loop.homes[ins.home].source == DirectFieldSource)
+    {
+        const bool store = ins.opcode == RegisterWrite;
+        if (store)
+        {
+            read_number(bytes, left, registers, ins.left);
+        }
+        field_address(bytes, ins.home + 1);
+        slot_number(bytes, store);
+        if (!store)
+        {
+            move(bytes, registers.values[ins.output], left);
+        }
+        return;
+    }
     if (ins.opcode == RegisterRead)
     {
         if (registers.word[ins.output])
@@ -217,10 +233,10 @@ void instruction(Bytes &bytes, const RegisterInstruction &ins, const MixedRegist
         if (ins.opcode == RegisterIndexWrite)
         {
             read_number(bytes, left, registers, ins.right);
-            dense_number(bytes, true);
+            slot_number(bytes, true);
             return;
         }
-        dense_number(bytes, false);
+        slot_number(bytes, false);
     }
     else if (ins.opcode == RegisterIndexRead || ins.opcode == RegisterIndexWrite)
     {

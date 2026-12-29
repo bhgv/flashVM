@@ -5,6 +5,7 @@
 #include "register_x64.hpp"
 #ifdef FVM_AVM2_NATIVE_REGISTER_LOOPS
 #include <algorithm>
+#include <cstddef>
 namespace fvm_avm2
 {
 namespace register_x64
@@ -183,7 +184,8 @@ void assign_mixed(const RegisterLoop &loop, MixedRegisters &registers, size_t &w
         Location &location = registers.homes[i];
         location.reg = NoMachineRegister;
         location.slot = i + 1;
-        if (loop.homes[i].source == DenseKeySource || loop.homes[i].source == DenseSizeSource)
+        if (loop.homes[i].source == DenseKeySource || loop.homes[i].source == DenseSizeSource ||
+            loop.homes[i].source == DirectFieldSource)
         {
             continue;
         }
@@ -211,6 +213,25 @@ void assign_mixed(const RegisterLoop &loop, MixedRegisters &registers, size_t &w
     const size_t words_available = sizeof(WordTemporaries) / sizeof(*WordTemporaries) - !loop.texts.empty();
     allocate(loop, WordTemporaries, words_available, registers.values,
              words, registers.word.begin(), 1);
+}
+
+/* [GC:] EN/RU: See register_x64.hpp. / См. register_x64.hpp. */
+void slot_number(Bytes &bytes, bool store)
+{
+    const unsigned char prefix[] = {0xf2, 0x0f}; /* movsd xmm0,[rdx+number] or reverse */
+    append(bytes, prefix);
+    bytes.push_back(store ? 0x11 : 0x10);
+    bytes.push_back(0x82);
+    word(bytes, offsetof(FVM_Value, number));
+}
+
+
+/* EN/RU: See register_x64.hpp. / См. register_x64.hpp. */
+void field_address(Bytes &bytes, size_t cell)
+{
+    const unsigned char address[] = {0x48, 0x8b, 0x97}; /* mov rdx,[rdi+disp32] */
+    append(bytes, address);
+    word(bytes, static_cast<uint32_t>(cell * sizeof(double)));
 }
 }
 }

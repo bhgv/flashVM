@@ -70,7 +70,8 @@ struct RegisterInstruction
 enum RegisterSource
 {
     LocalSource,      /* Ordinary local or the final stack output. */
-    FieldSource,      /* Numeric field of a guarded instance. */
+    FieldSource,      /* Numeric field with one working copy in the region. */
+    DirectFieldSource, /* Numeric field that can alias another receiver's field. */
     LengthSource,     /* UTF-16 length of an invariant string. */
     FixedKeySource,   /* Number looked up at loop entry. */
     MovingKeySource,  /* Rooted receiver passed to a typed lookup. */
@@ -113,7 +114,37 @@ struct RegisterField
     size_t receiver; /* Rooted local holding the invariant receiver. */
     size_t klass;    /* Class checked before the member can be borrowed. */
     size_t slot;     /* Verified ordinal in the per-movie field layout. */
-    size_t property; /* Public name needing the native member guard, or NoRegisterValue. */
+    size_t home;     /* Register home for the same field on this receiver. */
+};
+
+
+/* EN: One public-name or positional use validated against the actual class.
+ * RU: Именованный или позиционный доступ, проверяемый для фактического класса. */
+enum RegisterFieldAccess
+{
+    RegisterSlotAccess,  /* Operand holds the ABC slot ID. */
+    RegisterFieldRead,   /* Operand holds the property descriptor index. */
+    RegisterFieldWrite   /* Operand holds the property descriptor index. */
+};
+
+
+/* EN: Track a unique original access for its entry check.
+ * RU: Хранить уникальный исходный доступ для проверки на входе. */
+struct RegisterFieldUse
+{
+    size_t field;               /* Field descriptor index. */
+    size_t operand;             /* Slot ID or property index according to access. */
+    size_t lexical;             /* Class used for visibility and positional resolution. */
+    RegisterFieldAccess access; /* Original access form. */
+
+
+    /* EN: Share the same proof across repeated uses in one compiled region.
+     * RU: Использовать общую проверку для повторных обращений в одном участке. */
+    bool operator==(const RegisterFieldUse &other) const
+    {
+        return field == other.field && operand == other.operand && lexical == other.lexical &&
+            access == other.access;
+    }
 };
 
 /* EN: A virtual call whose scalar body is present in the register graph.
@@ -123,6 +154,8 @@ struct RegisterCall
     size_t receiver; /* Rooted local holding the receiver. */
     size_t klass;    /* Exact receiver class used to resolve dispatch. */
     size_t callee;   /* Expected invoked method. */
+    size_t property; /* Public property that resolved to this method. */
+    size_t lexical;  /* Caller's declaring scope. */
 };
 
 /* EN: A register region with dense virtual values and either bounded repetition or one passage.
@@ -131,7 +164,8 @@ struct RegisterLoop
 {
     fvm_detail::vector<RegisterInstruction> instructions;
     fvm_detail::vector<RegisterHome> homes;
-    fvm_detail::vector<RegisterField> fields;
+    fvm_detail::vector<RegisterField> fields; /* The field homes borrowed for this region. */
+    fvm_detail::vector<RegisterFieldUse> field_uses; /* Original access sites for inherited layouts. */
     fvm_detail::vector<RegisterCall> calls;
     fvm_detail::vector<RegisterBlock> blocks; /* Empty for the constant-work linear loop. */
     fvm_detail::vector<RegisterText> texts;   /* Invariant string locals passed as prepared views. */
@@ -164,8 +198,9 @@ struct RegisterLoopHeader
     size_t words;  /* Count of mode-specific transfer cells, including the completion flag. */
     size_t homes;
     bool binary64; /* Eight-byte Number cells instead of four-byte word cells. */
-    size_t fields;
-    size_t calls;
+    size_t fields;     /* Count of field records. */
+    size_t field_uses; /* Count of field access records following the field records. */
+    size_t calls;      /* Count of virtual method guards. */
     size_t inline_work;
     size_t inline_slots;
     bool branching; /* Native argument is a work budget rather than an iteration count. */

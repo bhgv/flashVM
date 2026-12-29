@@ -275,6 +275,30 @@ const ClassMember *qualified_class_member(const FVM_AVM2Movie &movie, size_t fir
 }
 
 
+namespace
+{
+
+
+/* EN: Cache only owner-local runtime accesses to an immutable linked QName.
+ * Copies used for qualified, lexical or static dispatch keep their own resolution.
+ * RU: Кэшировать только исполнение неизменяемого связанного имени в его домене.
+ * Временные копии для квалифицированного, лексического или статического доступа разрешаются отдельно. */
+PublicMemberCache *public_cache(const FVM_AVM2Movie &movie, const Property &name, const TraitKey &key,
+                                MemberAccess access, bool statics, const ExternalBase *protected_start)
+{
+    if (statics || protected_start || access == AnyMember || key.space != movie.public_namespace ||
+        name.runtime_name || name.runtime_namespace || !movie.resource)
+    {
+        return 0;
+    }
+    const uintptr_t start = reinterpret_cast<uintptr_t>(movie.properties.begin());
+    const uintptr_t at = reinterpret_cast<uintptr_t>(&name);
+    return at >= start && at - start < movie.properties.size() * sizeof(Property) ?
+        &name.public_cache : 0;
+}
+}
+
+
 /* EN/RU: See class_layout.hpp. / См. class_layout.hpp. */
 FVM_Result find_member(const FVM_AVM2Movie &movie, size_t first, size_t lexical, const Property &name,
                         MemberAccess access, const ClassMember *&out, bool statics, const ExternalBase *protected_start)
@@ -287,8 +311,28 @@ FVM_Result find_member(const FVM_AVM2Movie &movie, size_t first, size_t lexical,
     const TraitKey *keys = movie.member_names.begin() + name.names;
     if (name.name_count == 1)
     {
+        PublicMemberCache *const cache = public_cache(movie, name, keys[0], access, statics, protected_start);
+        if (cache && cache->klass == first)
+        {
+            out = access == ReadMember ? cache->read : cache->write;
+            if (out)
+            {
+                return FVM_OK;
+            }
+        }
         size_t distance = 0;
         out = qualified_class_member(movie, first, lexical, keys[0], access, statics, distance, protected_start);
+        if (cache && out && out->domain == &movie && out->visibility == PublicMember &&
+            movie.protected_spaces.find(keys[0].space) == movie.protected_spaces.end())
+        {
+            if (cache->klass != first)
+            {
+                cache->klass = first;
+                cache->read = 0;
+                cache->write = 0;
+            }
+            (access == ReadMember ? cache->read : cache->write) = out;
+        }
         return FVM_OK;
     }
 

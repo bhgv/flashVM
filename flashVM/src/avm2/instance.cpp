@@ -319,10 +319,6 @@ const FVM_Value *stored_field(const FVM_Object *storage, size_t slot)
 /* [GC:] EN/RU: See instance.hpp. / См. instance.hpp. */
 FVM_Value *stored_number_field(FVM_Object &storage, size_t slot)
 {
-    if (storage.resource_kind != FVM_RESOURCE_AVM2_INSTANCE)
-    {
-        return 0;
-    }
     const Slots::iterator match = storage.indexed.find(field_key(&storage, slot));
     if (match == storage.indexed.end() || match->second.type != FVM_VALUE_NUMBER || match->second.metatable)
     {
