@@ -63,8 +63,17 @@ FVM_Result fvm_textfield_preview_paths(FVM_Context *c, FVM_Object *object, FVM_P
     {
         return FVM_OK; /* The application replaced the text since publishing the preview. */
     }
+    FVM_Result result = display_byte(*field, anchor);
+    if (result == FVM_OK)
+    {
+        result = display_byte(*field, current);
+    }
+    if (result != FVM_OK)
+    {
+        return result;
+    }
     FVM_TextFieldScrollInfo view;
-    FVM_Result result = scroll_geometry(c, field, view);
+    result = scroll_geometry(c, field, view);
     if (result == FVM_OK)
     {
         result = fvm_path_create(selection);

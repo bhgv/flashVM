@@ -207,6 +207,22 @@ Paragraph leftMargin/rightMargin/blockIndent now accept bounded nonnegative inte
 First-line integer indent now affects each nonempty hard paragraph, intrinsic width, paths and fitting. Hanging values require SWF8 and sufficient left inset. [Contract and native API](TEXT_INDENT.md).
 
 Explicit tabStops Arrays now copy bounded increasing integer positions into current/future styles. Tabs retain real advances and empty outlines, work with wrapping/tracking/indent and transfer independently. Default stops now use four declared average font widths; see [default contract](TEXT_DEFAULT_TABS.md). Bidi tab paragraphs and wrapped justify remain unsupported. [Contract](TEXT_TABS.md).
+### Password geometry and Unicode (0.2792)
+
+Password layout contains one displayed ASCII mask glyph per original Unicode
+scalar, retaining CR/LF. Its byte offsets therefore differ from the original
+UTF-8 offsets. Pointer insertion positions and `getCaretX` (scalar indices),
+active preview and inactive retained selection now use the same display
+coordinate space. Logical selection and public AS3 indices still count UTF-16
+units; text is neither modified nor exposed by the preview. The regression
+compares mixed ASCII, Cyrillic, CJK, a supplementary symbol and CR/LF against a
+literal mask field, including pointer positions and actual path commands.
+
+This is a common native correction, not a version gate or complete historical
+Flash Player 13 supplementary-character parity. In particular, scalar-only
+editing boundaries inside a surrogate pair remain unsupported.
+[Regression source](../tests/textfield_password_unicode.cpp) ·
+[R24](SWF24_SUBSET.md).
 
 <!-- source-links:start -->
 ## Исходники / Source declarations
