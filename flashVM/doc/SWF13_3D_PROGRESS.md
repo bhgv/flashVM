@@ -4,6 +4,10 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2816 — R26 · Complete MRT fragment results
+
+[Complete MRT fragment results](GRAPHICS_AGAL2.md#mrt-results-02816) — AGAL2 oc0–3, complete explicit/bound results, native quad scratch, independent GLSL/ESSL framebuffer tests; multi-target submission remains open.
+
 ## 0.2815 — R26 · Programmable AGAL2 fragment depth
 
 [Programmable AGAL2 fragment depth](GRAPHICS_AGAL2.md#fragment-depth-02815) — Native scalar od.x, separate definite depth output, late D24/S8 after shader/discard; CPU and GLSL/ESSL comparisons without changing public output record sizes.

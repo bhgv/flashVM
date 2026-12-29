@@ -8,8 +8,17 @@
  * neighbor dependencies after KIL. The decoder owns the plan.
  * RU: Проверить полные выходы каждого пути и зависимости соседей после
  * KIL. План принадлежит декодеру. */
-static FVM_Result finish_plan(const AgalPlan *plan, unsigned int depth, unsigned int output)
+static FVM_Result finish_plan(const AgalPlan *plan, unsigned int depth, unsigned long output)
 {
+    unsigned long required = AGAL_ALL;
+    unsigned int color;
+    for (color = 1U; color < FVM_GRAPHICS_AGAL2_COLOR_OUTPUTS; ++color)
+    {
+        if (plan->color_mask & (1U << color))
+        {
+            required |= (unsigned long)AGAL_ALL << (4U * color);
+        }
+    }
     if (plan->derivatives)
     {
         unsigned int i;
@@ -29,5 +38,5 @@ static FVM_Result finish_plan(const AgalPlan *plan, unsigned int depth, unsigned
             }
         }
     }
-    return !depth && output == (AGAL_ALL | (plan->writes_depth ? AGAL_DEPTH_WRITTEN : 0U)) ? FVM_OK : FVM_INVALID_ARGUMENT;
+    return !depth && output == (required | (plan->writes_depth ? AGAL_DEPTH_WRITTEN : 0UL)) ? FVM_OK : FVM_INVALID_ARGUMENT;
 }

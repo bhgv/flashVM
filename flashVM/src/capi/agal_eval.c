@@ -220,13 +220,14 @@ static int scalar(unsigned int op, double a, double b, double *out)
 /* EN: Validate all written lanes before updating register scratch.
  * RU: Проверить все записываемые компоненты до записи регистра. */
 static FVM_Result store_value(const AgalInstruction *ins, float temps[AGAL_TEMPS][4],
-    FVM_GraphicsShaderOutputs2 *result, float *depth, const double *value)
+    FVM_GraphicsShaderOutputs2 *result, float *depth, float (*extra)[4], const double *value)
 {
     unsigned int i;
     float *dest;
     dest = ins->type == AGAL_TEMP ? temps[ins->reg] :
         (ins->type == AGAL_VARYING ? result->varyings[ins->reg] :
-         (ins->type == AGAL_DEPTH ? depth : result->output));
+         (ins->type == AGAL_DEPTH ? depth :
+          (ins->reg ? extra[ins->reg - 1U] : result->output)));
     for (i = 0; i < 4U; ++i)
     {
         if ((ins->mask & (1U << i)) && !finite_float(value[i]))
@@ -252,7 +253,7 @@ static FVM_Result store_value(const AgalInstruction *ins, float temps[AGAL_TEMPS
 static FVM_Result execute(FVM_GraphicsDevice *device, const AgalPlan *plan,
     const AgalInstruction *ins, const AgalInvocation *inputs,
     unsigned int limit,
-    const FVM_GraphicsSamplerState *states, float temps[AGAL_TEMPS][4], double lod, FVM_GraphicsShaderOutputs2 *result, float *depth)
+    const FVM_GraphicsSamplerState *states, float temps[AGAL_TEMPS][4], double lod, FVM_GraphicsShaderOutputs2 *result, float *depth, float (*extra)[4])
 {
     unsigned int op = ins->opcode;
     unsigned int mask = fvm_agal_read_mask(op, ins->mask);
@@ -345,7 +346,7 @@ static FVM_Result execute(FVM_GraphicsDevice *device, const AgalPlan *plan,
             break;
         }
     }
-    return store_value(ins, temps, result, depth, value);
+    return store_value(ins, temps, result, depth, extra, value);
 }
 
 
@@ -386,105 +387,4 @@ static FVM_Result texture_lod(FVM_GraphicsDevice *device, const AgalPlan *plan,
 }
 
 
-/* EN/RU: Contract/Договор — agal_private.h. */
-FVM_Result fvm_agal_evaluate_samples(FVM_GraphicsDevice *device, const AgalPlan *plan,
-    const AgalInvocation *inputs, unsigned int bank_count,
-    unsigned int valid, int bound, FVM_GraphicsShaderOutputs2 *out, float *depth_out)
-{
-    FVM_GraphicsShaderOutputs2 results[FVM_FRAGMENT_SAMPLES];
-    float depths[FVM_FRAGMENT_SAMPLES] = {0.0f, 0.0f, 0.0f};
-    float temps[FVM_FRAGMENT_SAMPLES][AGAL_TEMPS][4];
-    unsigned int i;
-    unsigned int lane;
-    unsigned int limit = plan->stage ? AGAL_PLAN_FRAGMENT_CONSTANTS(plan) : AGAL_PLAN_VERTEX_CONSTANTS(plan);
-    FVM_GraphicsSamplerState states[FVM_GRAPHICS_AGAL2_TEXTURE_SLOTS];
-    FVM_Result status;
-    if (plan->derivatives || (plan->writes_depth && !depth_out))
-    {
-        return FVM_UNSUPPORTED;
-    }
-    status = fvm_agal_sampler_preflight(device, plan, bound, states);
-    if (status != FVM_OK)
-    {
-        return status;
-    }
-    if (limit > bank_count)
-    {
-        limit = bank_count;
-    }
-    /* EN: Flow plans admit only non-mip texture state after preflight;
-     * helper lanes are unobservable and must not follow the center branch.
-     * RU: Для ветвления preflight допускает только выборку без mip;
-     * соседи не наблюдаемы и не должны повторять ветвь центра. */
-    if (plan->flow)
-    {
-        valid = FVM_FRAGMENT_CENTER;
-    }
-    memset(temps, 0, sizeof(temps));
-    memset(results, 0, sizeof(results));
-    results[0].struct_size = sizeof(results[0]);
-    for (i = 0; i < plan->count; ++i)
-    {
-        const AgalInstruction *ins = plan->code + i;
-        double lod = 0.0;
-        if (ins->opcode >= AGAL_IFE && ins->opcode <= AGAL_EIF)
-        {
-            status = flow_next(ins, inputs, temps[0], limit, &i);
-            if (status != FVM_OK)
-            {
-                return status;
-            }
-            continue;
-        }
-        if (ins->opcode == AGAL_TEX && valid != FVM_FRAGMENT_CENTER)
-        {
-            status = texture_lod(device, plan, ins, inputs, limit, states, temps, &valid, &lod);
-            if (status != FVM_OK)
-            {
-                return status;
-            }
-        }
-        status = execute(device, plan, ins, inputs, limit, states, temps[0], lod, results, depths);
-        if (status != FVM_OK)
-        {
-            return status;
-        }
-        if (results[0].discarded)
-        {
-            memset(results, 0, sizeof(results[0]));
-            results[0].struct_size = sizeof(results[0]);
-            results[0].discarded = 1;
-            break;
-        }
-        /* KIL affects actual coverage, not helper register evaluation.
-         * KIL влияет на покрытие, а не вычисление регистров соседей. */
-        if (ins->opcode == AGAL_KIL)
-        {
-            continue;
-        }
-        for (lane = 1; lane < FVM_FRAGMENT_SAMPLES; ++lane)
-        {
-            if (valid & (1U << lane))
-            {
-                status = execute(device, plan, ins, inputs + lane, limit, states, temps[lane], lod, results + lane, depths + lane);
-                if (status != FVM_OK)
-                {
-                    /* All sample coordinates were validated; TEX errors can
-                     * be provider failures and must roll back the draw.
-                     * Координаты tex проверены; ошибки провайдера не скрываем. */
-                    if (ins->opcode == AGAL_TEX)
-                    {
-                        return status;
-                    }
-                    valid &= ~(1U << lane);
-                }
-            }
-        }
-    }
-    *out = results[0];
-    if (depth_out)
-    {
-        *depth_out = results[0].discarded ? 0.0f : depths[0];
-    }
-    return FVM_OK;
-}
+#include "agal_eval_samples.inc"

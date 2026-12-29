@@ -242,6 +242,10 @@ FVM_Result fvm_graphics_program_draw_steps(FVM_GraphicsDevice *device, FVM_Graph
     {
         return FVM_ERROR;
     }
+    if (program->fragment.color_mask != 1U)
+    {
+        return FVM_UNSUPPORTED;
+    }
     extended = program->vertex.version == AGAL2_VERSION || program->fragment.version == AGAL2_VERSION;
     *vertex_steps = extended ? program->vertex.count : 0U;
     *fragment_steps = extended ? program->fragment.count : 0U;

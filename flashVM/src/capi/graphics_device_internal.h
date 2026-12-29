@@ -173,13 +173,13 @@ typedef struct FvmRasterInput
  * Публикуется только центр; valid — маска заполненных входов, включая бит 0.
  * depth_out получает od или ноль; для плана с od обязателен. */
 FVM_Result fvm_graphics_program_run_raster(FVM_GraphicsDevice *device,
-    const FvmRasterInput *inputs, unsigned int valid, FVM_GraphicsShaderOutputs2 *out, float *depth_out);
+    const FvmRasterInput *inputs, unsigned int valid, FVM_GraphicsShaderOutputs2 *out, float *depth_out, float (*extra_out)[4]);
 
 /* EN: Evaluate an aligned 2x2 raster quad with shared fragment constants;
  * depth_out follows run_raster.
  * RU: Вычислить выровненный квадрат 2x2 с общими константами фрагментов;
  * depth_out — как в run_raster. */
 FVM_Result fvm_graphics_program_run_quad(FVM_GraphicsDevice *device,
-    const FvmRasterInput *inputs, unsigned int center, FVM_GraphicsShaderOutputs2 *out, float *depth_out);
+    const FvmRasterInput *inputs, unsigned int center, FVM_GraphicsShaderOutputs2 *out, float *depth_out, float (*extra_out)[4]);
 
 #endif

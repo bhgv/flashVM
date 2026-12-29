@@ -19,8 +19,8 @@ varying. Обе версии формата выполняются общим п
 - `device`: живое устройство потока владельца.
 - `handle`: живая загруженная программа этого устройства.
 - `stage`: [FVM_GRAPHICS_SHADER_VERTEX](../include/flashvm/graphics_program.h#L27) либо [FVM_GRAPHICS_SHADER_FRAGMENT](../include/flashvm/graphics_program.h#L28).
-- `inputs`: заимствованная [FVM_GraphicsShaderInputs2](../include/flashvm/graphics_program2.h#L20); точный struct_size, строки float4 в порядке регистров. Во фрагменте доступно лишь 28/64 строки констант согласно версии. Конечны только фактически прочитанные компоненты.
-- `out`: записываемая [FVM_GraphicsShaderOutputs2](../include/flashvm/graphics_program2.h#L31) с точным struct_size. Вершина выдаёт clip-позицию и десять varying, фрагмент — цвет и флаг discard. Незадействованные компоненты нулевые.
+- `inputs`: заимствованная [FVM_GraphicsShaderInputs2](../include/flashvm/graphics_program2.h#L21); точный struct_size, строки float4 в порядке регистров. Во фрагменте доступно лишь 28/64 строки констант согласно версии. Конечны только фактически прочитанные компоненты.
+- `out`: записываемая [FVM_GraphicsShaderOutputs2](../include/flashvm/graphics_program2.h#L32) с точным struct_size. Вершина выдаёт clip-позицию и десять varying, фрагмент — цвет и флаг discard. Незадействованные компоненты нулевые.
 
 [FVM_OK](../include/flashvm/flashvm.h#L44) публикует полный выход. [FVM_INVALID_ARGUMENT](../include/flashvm/flashvm.h#L47) — null, неверный размер, старый токен, неверная стадия или неконечное чтение/ошибка арифметики. [FVM_ERROR](../include/flashvm/flashvm.h#L45) — недоступное либо неготовое состояние; ошибки семплеров и провайдера передаются. При любом отказе выход целиком неизменен. Эффективное состояние семплеров используется только для привязанной программы, иначе статическое декодированное. Явная выборка использует LOD ноль плюс bias, не соседей растра.
 
@@ -53,13 +53,13 @@ Source line links describe the current checkout, including in historical notes.
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
 | `FVM_ERROR` | enum constant | [include/flashvm/flashvm.h:45](../include/flashvm/flashvm.h#L45) |
-| `fvm_graphics_program_run2` | function | [include/flashvm/graphics_program2.h:46](../include/flashvm/graphics_program2.h#L46) |
+| `fvm_graphics_program_run2` | function | [include/flashvm/graphics_program2.h:47](../include/flashvm/graphics_program2.h#L47) |
 | `FVM_GRAPHICS_SHADER_FRAGMENT` | enum constant | [include/flashvm/graphics_program.h:28](../include/flashvm/graphics_program.h#L28) |
 | `FVM_GRAPHICS_SHADER_VERTEX` | enum constant | [include/flashvm/graphics_program.h:27](../include/flashvm/graphics_program.h#L27) |
 | `FVM_GraphicsDevice` | struct | [src/capi/graphics_device_internal.h:62](../src/capi/graphics_device_internal.h#L62) |
 | `FVM_GraphicsHandle` | struct | [include/flashvm/graphics_device.h:23](../include/flashvm/graphics_device.h#L23) |
-| `FVM_GraphicsShaderInputs2` | struct | [include/flashvm/graphics_program2.h:20](../include/flashvm/graphics_program2.h#L20) |
-| `FVM_GraphicsShaderOutputs2` | struct | [include/flashvm/graphics_program2.h:31](../include/flashvm/graphics_program2.h#L31) |
+| `FVM_GraphicsShaderInputs2` | struct | [include/flashvm/graphics_program2.h:21](../include/flashvm/graphics_program2.h#L21) |
+| `FVM_GraphicsShaderOutputs2` | struct | [include/flashvm/graphics_program2.h:32](../include/flashvm/graphics_program2.h#L32) |
 | `FVM_GraphicsShaderStage` | enum | [include/flashvm/graphics_program.h:25](../include/flashvm/graphics_program.h#L25) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |

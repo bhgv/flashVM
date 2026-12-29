@@ -8,7 +8,7 @@
  * RU: Снять все операнды до записи, в том числе при совпадении регистров. */
 static FVM_Result derivative(const AgalInstruction *ins, const AgalInvocation *inputs,
     float temps[FVM_DERIVATIVE_SAMPLES][AGAL_TEMPS][4], FVM_GraphicsShaderOutputs2 *results,
-    float *depths, unsigned int limit)
+    float *depths, float extra[FVM_DERIVATIVE_SAMPLES][FVM_GRAPHICS_AGAL2_COLOR_OUTPUTS - 1U][4], unsigned int limit)
 {
     double values[FVM_DERIVATIVE_SAMPLES][4];
     unsigned int axis = ins->opcode == AGAL_DDX ? 1U : 2U;
@@ -28,7 +28,7 @@ static FVM_Result derivative(const AgalInstruction *ins, const AgalInvocation *i
         {
             value[i] = values[lane | axis][i] - values[lane & ~axis][i];
         }
-        status = store_value(ins, temps[lane], results + lane, depths + lane, value);
+        status = store_value(ins, temps[lane], results + lane, depths + lane, extra[lane], value);
         if (status != FVM_OK)
         {
             return status;
@@ -83,17 +83,18 @@ static FVM_Result quad_lods(FVM_GraphicsDevice *device, const AgalPlan *plan,
 
 /* EN/RU: Contract/Договор — agal_private.h. */
 FVM_Result fvm_agal_evaluate_quad(FVM_GraphicsDevice *device, const AgalPlan *plan,
-    const AgalInvocation *inputs, unsigned int center, FVM_GraphicsShaderOutputs2 *out, float *depth_out)
+    const AgalInvocation *inputs, unsigned int center, FVM_GraphicsShaderOutputs2 *out, float *depth_out, float (*extra_out)[4])
 {
     float temps[FVM_DERIVATIVE_SAMPLES][AGAL_TEMPS][4];
     FVM_GraphicsShaderOutputs2 results[FVM_DERIVATIVE_SAMPLES];
     float depths[FVM_DERIVATIVE_SAMPLES] = {0.0f, 0.0f, 0.0f, 0.0f};
+    float extra[FVM_DERIVATIVE_SAMPLES][FVM_GRAPHICS_AGAL2_COLOR_OUTPUTS - 1U][4];
     unsigned int i, lane;
     unsigned int next[FVM_DERIVATIVE_SAMPLES] = {0U, 0U, 0U, 0U};
     const unsigned int limit = AGAL_PLAN_FRAGMENT_CONSTANTS(plan);
     FVM_GraphicsSamplerState states[FVM_GRAPHICS_AGAL2_TEXTURE_SLOTS];
     FVM_Result ready;
-    if (plan->writes_depth && !depth_out)
+    if ((plan->writes_depth && !depth_out) || (plan->color_mask > 1U && !extra_out))
     {
         return FVM_UNSUPPORTED;
     }
@@ -104,6 +105,7 @@ FVM_Result fvm_agal_evaluate_quad(FVM_GraphicsDevice *device, const AgalPlan *pl
     }
     memset(temps, 0, sizeof(temps));
     memset(results, 0, sizeof(results));
+    memset(extra, 0, sizeof(extra));
     for (i = 0; i < plan->count; ++i)
     {
         const AgalInstruction *ins = plan->code + i;
@@ -129,7 +131,7 @@ FVM_Result fvm_agal_evaluate_quad(FVM_GraphicsDevice *device, const AgalPlan *pl
                 }
                 ++next[lane];
             }
-            status = derivative(ins, inputs, temps, results, depths, limit);
+            status = derivative(ins, inputs, temps, results, depths, extra, limit);
             if (status != FVM_OK)
             {
                 return status;
@@ -149,7 +151,7 @@ FVM_Result fvm_agal_evaluate_quad(FVM_GraphicsDevice *device, const AgalPlan *pl
                 }
                 else
                 {
-                    status = execute(device, plan, ins, inputs + lane, limit, states, temps[lane], lods[lane], results + lane, depths + lane);
+                    status = execute(device, plan, ins, inputs + lane, limit, states, temps[lane], lods[lane], results + lane, depths + lane, extra[lane]);
                 }
                 ++next[lane];
                 if (status != FVM_OK)
@@ -173,6 +175,10 @@ FVM_Result fvm_agal_evaluate_quad(FVM_GraphicsDevice *device, const AgalPlan *pl
                         {
                             *depth_out = 0.0f;
                         }
+                        if (extra_out)
+                        {
+                            memset(extra_out, 0, sizeof(extra[center]));
+                        }
                         return FVM_OK;
                     }
                 }
@@ -184,6 +190,10 @@ FVM_Result fvm_agal_evaluate_quad(FVM_GraphicsDevice *device, const AgalPlan *pl
     if (depth_out)
     {
         *depth_out = depths[center];
+    }
+    if (extra_out)
+    {
+        memcpy(extra_out, extra[center], sizeof(extra[center]));
     }
     return FVM_OK;
 }

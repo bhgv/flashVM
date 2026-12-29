@@ -1,5 +1,7 @@
 # FlashVM C89/C++98 API index
 
+[R26: Complete MRT fragment results](GRAPHICS_AGAL2.md#mrt-results-02816).
+
 [R26: Programmable AGAL2 fragment depth](GRAPHICS_AGAL2.md#fragment-depth-02815).
 
 [R26: Discard after quad dependencies](GRAPHICS_AGAL2.md#derivative-kill-02814).
@@ -21,6 +23,7 @@
 [R26: AGAL2 sixteen fragment samplers](GRAPHICS_AGAL2.md#samplers-02806).
 
 [fvm_graphics_program_run2](FVM_GRAPHICS_PROGRAM_RUN2.md) · [fvm_graphics_program_run_bound2](FVM_GRAPHICS_PROGRAM_RUN_BOUND2.md) · [fvm_graphics_program_run_bound_vertex2](FVM_GRAPHICS_PROGRAM_RUN_BOUND_VERTEX2.md).
+[fvm_graphics_program_run_fragment2](FVM_GRAPHICS_PROGRAM_RUN_FRAGMENT2.md) · [fvm_graphics_program_run_bound_fragment2](FVM_GRAPHICS_PROGRAM_RUN_BOUND_FRAGMENT2.md).
 
 [R26: AGAL2 ten varying registers and full-record C ABI](GRAPHICS_AGAL2.md#varyings-02804).
 
@@ -479,19 +482,21 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_graphics_buffer_usage` | function | [include/flashvm/graphics_buffer.h:75](../include/flashvm/graphics_buffer.h#L75) |
 | `fvm_graphics_device_set_blend_factors` | function | [include/flashvm/graphics_device.h:385](../include/flashvm/graphics_device.h#L385) |
 | `fvm_graphics_program_get_sampler_state` | function | [include/flashvm/graphics_program.h:110](../include/flashvm/graphics_program.h#L110) |
-| `fvm_graphics_program_get_sampler_state2` | function | [include/flashvm/graphics_program2.h:112](../include/flashvm/graphics_program2.h#L112) |
-| `fvm_graphics_program_run2` | function | [include/flashvm/graphics_program2.h:46](../include/flashvm/graphics_program2.h#L46) |
-| `fvm_graphics_program_run_bound2` | function | [include/flashvm/graphics_program2.h:55](../include/flashvm/graphics_program2.h#L55) |
-| `fvm_graphics_program_run_bound_vertex2` | function | [include/flashvm/graphics_program2.h:66](../include/flashvm/graphics_program2.h#L66) |
-| `fvm_graphics_program_sampler2` | function | [include/flashvm/graphics_program2.h:87](../include/flashvm/graphics_program2.h#L87) |
-| `fvm_graphics_program_sampler_encoding2` | function | [include/flashvm/graphics_program2.h:94](../include/flashvm/graphics_program2.h#L94) |
+| `fvm_graphics_program_get_sampler_state2` | function | [include/flashvm/graphics_program2.h:149](../include/flashvm/graphics_program2.h#L149) |
+| `fvm_graphics_program_run2` | function | [include/flashvm/graphics_program2.h:47](../include/flashvm/graphics_program2.h#L47) |
+| `fvm_graphics_program_run_bound2` | function | [include/flashvm/graphics_program2.h:92](../include/flashvm/graphics_program2.h#L92) |
+| `fvm_graphics_program_run_bound_fragment2` | function | [include/flashvm/graphics_program2.h:84](../include/flashvm/graphics_program2.h#L84) |
+| `fvm_graphics_program_run_bound_vertex2` | function | [include/flashvm/graphics_program2.h:103](../include/flashvm/graphics_program2.h#L103) |
+| `fvm_graphics_program_run_fragment2` | function | [include/flashvm/graphics_program2.h:75](../include/flashvm/graphics_program2.h#L75) |
+| `fvm_graphics_program_sampler2` | function | [include/flashvm/graphics_program2.h:124](../include/flashvm/graphics_program2.h#L124) |
+| `fvm_graphics_program_sampler_encoding2` | function | [include/flashvm/graphics_program2.h:131](../include/flashvm/graphics_program2.h#L131) |
 | `fvm_graphics_program_set_sampler_state` | function | [include/flashvm/graphics_program.h:108](../include/flashvm/graphics_program.h#L108) |
-| `fvm_graphics_program_set_sampler_state2` | function | [include/flashvm/graphics_program2.h:104](../include/flashvm/graphics_program2.h#L104) |
+| `fvm_graphics_program_set_sampler_state2` | function | [include/flashvm/graphics_program2.h:141](../include/flashvm/graphics_program2.h#L141) |
 | `fvm_graphics_program_upload_options` | function | [include/flashvm/graphics_program.h:96](../include/flashvm/graphics_program.h#L96) |
-| `fvm_graphics_texture_bind2` | function | [include/flashvm/graphics_program2.h:73](../include/flashvm/graphics_program2.h#L73) |
+| `fvm_graphics_texture_bind2` | function | [include/flashvm/graphics_program2.h:110](../include/flashvm/graphics_program2.h#L110) |
 | `fvm_graphics_texture_create_extended` | function | [include/flashvm/graphics_texture.h:93](../include/flashvm/graphics_texture.h#L93) |
 | `fvm_graphics_texture_create_rectangle` | function | [include/flashvm/graphics_texture.h:168](../include/flashvm/graphics_texture.h#L168) |
-| `fvm_graphics_texture_get_bound2` | function | [include/flashvm/graphics_program2.h:79](../include/flashvm/graphics_program2.h#L79) |
+| `fvm_graphics_texture_get_bound2` | function | [include/flashvm/graphics_program2.h:116](../include/flashvm/graphics_program2.h#L116) |
 | `fvm_graphics_texture_is_rectangle` | function | [include/flashvm/graphics_texture.h:173](../include/flashvm/graphics_texture.h#L173) |
 | `fvm_graphics_texture_layout_extended` | function | [include/flashvm/graphics_texture.h:85](../include/flashvm/graphics_texture.h#L85) |
 | `fvm_graphics_texture_layout_rectangle` | function | [include/flashvm/graphics_texture.h:166](../include/flashvm/graphics_texture.h#L166) |

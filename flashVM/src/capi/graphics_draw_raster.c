@@ -299,8 +299,8 @@ static FVM_Result fragment(FvmDrawTarget *target, const ScreenVertex *v,
     {
         return result;
     }
-    result = target->derivative_quad ? fvm_graphics_program_run_quad(target->device, inputs, center, &output, &shader_depth) :
-        fvm_graphics_program_run_raster(target->device, inputs, valid, &output, &shader_depth);
+    result = target->derivative_quad ? fvm_graphics_program_run_quad(target->device, inputs, center, &output, &shader_depth, NULL) :
+        fvm_graphics_program_run_raster(target->device, inputs, valid, &output, &shader_depth, NULL);
     if (result == FVM_OK && !output.discarded)
     {
         if (depth_pixel && target->shader_depth)

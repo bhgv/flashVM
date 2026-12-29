@@ -196,7 +196,7 @@ static int destination(const unsigned char *p, AgalInstruction *ins, const AgalP
     unsigned int mask = p[2];
     if (p[1] || !mask || mask > AGAL_ALL ||
         !((type == AGAL_TEMP && reg < AGAL_PLAN_TEMPS(plan)) ||
-          (type == AGAL_OUTPUT && !reg) ||
+          (type == AGAL_OUTPUT && (!reg || (plan->stage && plan->version == AGAL2_VERSION && reg < FVM_GRAPHICS_AGAL2_COLOR_OUTPUTS))) ||
           (type == AGAL_DEPTH && plan->stage && plan->version == AGAL2_VERSION && !reg && mask == 1U) ||
           (type == AGAL_VARYING && !plan->stage && reg < AGAL_PLAN_VARYINGS(plan))))
     {
@@ -292,7 +292,7 @@ static FVM_Result flow_instruction(const unsigned char *p, AgalPlan *plan,
 /* EN: Decode one record and validate all sources before destination publication.
  * RU: Декодировать одну команду, проверяя источники до публикации назначения. */
 static FVM_Result instruction(const unsigned char *p, AgalPlan *plan,
-    AgalInstruction *ins, unsigned char *temps, unsigned int *output, unsigned int flags)
+    AgalInstruction *ins, unsigned char *temps, unsigned long *output, unsigned int flags)
 {
     unsigned long opcode = word(p);
     unsigned int arity = opcode <= AGAL_SNE ? fvm_agal_arity((unsigned int)opcode) : 0U;
@@ -395,7 +395,8 @@ static FVM_Result instruction(const unsigned char *p, AgalPlan *plan,
         }
         else
         {
-            *output |= ins->mask;
+            plan->color_mask |= 1U << ins->reg;
+            *output |= (unsigned long)ins->mask << (4U * ins->reg);
         }
     }
     return FVM_OK;
@@ -441,7 +442,7 @@ FVM_Result fvm_agal_decode(const void *data, size_t bytes, unsigned int stage, u
     const unsigned char *p = (const unsigned char *)data;
     unsigned char temps[AGAL_TEMPS];
     AgalFlowCheck flow;
-    unsigned int output = 0;
+    unsigned long output = 0UL;
     unsigned int i, count;
     FVM_Result result = fvm_agal_record_count(data, bytes, stage, flags, &count);
     if (result != FVM_OK)

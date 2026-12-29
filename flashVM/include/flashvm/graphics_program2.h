@@ -12,6 +12,7 @@ extern "C"
 #endif
 
 #define FVM_GRAPHICS_AGAL2_TEXTURE_SLOTS 16U /* Fragment sampler limit / Предел fs. */
+#define FVM_GRAPHICS_AGAL2_COLOR_OUTPUTS 4U /* Fragment color registers / Цветовые выходы. */
 #define FVM_GRAPHICS_AGAL2_VARYINGS 10U /* Inter-stage register limit / Предел varying. */
 
 
@@ -46,6 +47,42 @@ typedef struct FVM_GraphicsShaderOutputs2
 FVM_API FVM_Result fvm_graphics_program_run2(FVM_GraphicsDevice *device,
     FVM_GraphicsHandle handle, FVM_GraphicsShaderStage stage,
     const FVM_GraphicsShaderInputs2 *inputs, FVM_GraphicsShaderOutputs2 *out);
+
+
+/* EN: Complete fragment-only output; colors_written is a bit mask
+ * of definitely written color registers. Discard clears all values/masks.
+ * Depth is the finite raw od.x; raster conversion to D24 is separate.
+ * RU: Полные выходы фрагмента; colors_written — маска записанных цветовых
+ * регистров. Discard обнуляет значения и маски. Depth — конечный исходный
+ * od.x; преобразование в D24 производится отдельно. */
+typedef struct FVM_GraphicsShaderFragmentOutputs2
+{
+    size_t struct_size; /* Exact sizeof / Точный размер. */
+    int discarded; /* Kill flag / Флаг отбрасывания. */
+    unsigned int colors_written; /* oc0..oc3 bit mask / Маска oc0..oc3. */
+    unsigned int depth_written; /* Nonzero for od.x / Неноль для od.x. */
+    float colors[FVM_GRAPHICS_AGAL2_COLOR_OUTPUTS][4]; /* Color banks / Банки цвета. */
+    float depth; /* Raw od.x or zero / Исходный od.x либо ноль. */
+} FVM_GraphicsShaderFragmentOutputs2;
+
+
+/* EN: Run the uploaded fragment stage with the supplied full input record
+ * and report all color/depth outputs. Exact struct sizes, owner thread;
+ * unchanged out on failure. Derivative plans require raster context.
+ * RU: Исполнить фрагмент с переданными полными входами, выдать весь
+ * цвет/глубину. Точные размеры записей, поток владельца; при ошибке
+ * out неизменен. Производным нужен растровый контекст. */
+FVM_API FVM_Result fvm_graphics_program_run_fragment2(FVM_GraphicsDevice *device,
+    FVM_GraphicsHandle handle, const FVM_GraphicsShaderInputs2 *inputs,
+    FVM_GraphicsShaderFragmentOutputs2 *out);
+
+
+/* EN: Same fragment-only result using the bound program and device constant
+ * bank rather than inputs.constants. Owner thread; out unchanged on failure.
+ * RU: Тот же результат привязанной программы с константами устройства
+ * вместо inputs.constants. Поток владельца; при ошибке out неизменен. */
+FVM_API FVM_Result fvm_graphics_program_run_bound_fragment2(FVM_GraphicsDevice *device,
+    const FVM_GraphicsShaderInputs2 *inputs, FVM_GraphicsShaderFragmentOutputs2 *out);
 
 
 /* EN: Same full records for the bound plan; use device constants instead of

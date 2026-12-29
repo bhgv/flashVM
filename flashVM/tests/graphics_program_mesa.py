@@ -266,7 +266,7 @@ def fragment_depth_pixels(gl, program, es, library):
     print(f"{'ESSL100' if es else 'GLSL120'} AGAL2 fragment depth 32 pixels: PASS")
 
 
-def render(es, vertex, fragment, all_ops, relative=False, extended_fc=False, flow=False, samplers=False, flow_texture=False, derivatives=False, derivative_mip=False, derivative_kill=False, fragment_depth=False):
+def render(es, vertex, fragment, all_ops, relative=False, extended_fc=False, flow=False, samplers=False, flow_texture=False, derivatives=False, derivative_mip=False, derivative_kill=False, fragment_depth=False, fragment_mrt=False):
     p, i, u = C.c_void_p, C.c_int, C.c_uint
     pi = C.POINTER(i)
     egl = C.CDLL("libEGL.so.1")
@@ -324,13 +324,16 @@ def render(es, vertex, fragment, all_ops, relative=False, extended_fc=False, flo
             gl.program_log(program, len(log), None, log)
             raise RuntimeError(log.value.decode(errors="replace"))
         gl.use(program)
-        if flow or samplers or flow_texture or derivatives or fragment_depth:
+        if flow or samplers or flow_texture or derivatives or fragment_depth or fragment_mrt:
             if flow:
                 flow_pixels(gl, program, es)
             elif samplers:
                 sampler_pixels(gl, program, es)
             elif flow_texture:
                 flow_texture_pixels(gl, program, es)
+            elif fragment_mrt:
+                from graphics_program_mrt_mesa import mrt_pixels
+                mrt_pixels(gl, program, es, library, egl, bind, check)
             elif fragment_depth:
                 fragment_depth_pixels(gl, program, es, library)
             else:
@@ -408,8 +411,8 @@ def render(es, vertex, fragment, all_ops, relative=False, extended_fc=False, flo
 # EN: Require explicit fixture paths; force Mesa software/surfaceless only here.
 # RU: Требовать пути тестовых шейдеров; программная Mesa только для этого теста.
 def main():
-    if len(sys.argv) not in (7, 9, 13, 17, 21, 25, 29, 33, 37, 41, 45, 49, 53):
-        raise SystemExit("usage: graphics_program_mesa.py v120 f120 all120 v100 f100 all100 [rel120 rel100 [agal2v120 agal2f120 agal2v100 agal2f100 [flowv120 flowf120 flowv100 flowf100 [varyv120 varyf120 varyv100 varyf100 [samplerv120 samplerf120 samplerv100 samplerf100 [flowtexv120 flowtexf120 flowtexv100 flowtexf100 [derivv120 derivf120 derivv100 derivf100 [derivtexv120 derivtexf120 derivtexv100 derivtexf100 [derivmipv120 derivmipf120 derivmipv100 derivmipf100 [derivflowv120 derivflowf120 derivflowv100 derivflowf100 [derivkillv120 derivkillf120 derivkillv100 derivkillf100 [depthv120 depthf120 depthv100 depthf100]]]]]]]]]]]]")
+    if len(sys.argv) not in (7, 9, 13, 17, 21, 25, 29, 33, 37, 41, 45, 49, 53, 57):
+        raise SystemExit("usage: graphics_program_mesa.py v120 f120 all120 v100 f100 all100 [rel120 rel100 [agal2v120 agal2f120 agal2v100 agal2f100 [flowv120 flowf120 flowv100 flowf100 [varyv120 varyf120 varyv100 varyf100 [samplerv120 samplerf120 samplerv100 samplerf100 [flowtexv120 flowtexf120 flowtexv100 flowtexf100 [derivv120 derivf120 derivv100 derivf100 [derivtexv120 derivtexf120 derivtexv100 derivtexf100 [derivmipv120 derivmipf120 derivmipv100 derivmipf100 [derivflowv120 derivflowf120 derivflowv100 derivflowf100 [derivkillv120 derivkillf120 derivkillv100 derivkillf100 [depthv120 depthf120 depthv100 depthf100 [mrtv120 mrtf120 mrtv100 mrtf100]]]]]]]]]]]]]")
     os.environ["EGL_PLATFORM"] = "surfaceless"
     os.environ["LIBGL_ALWAYS_SOFTWARE"] = "1"
     render(False, *sys.argv[1:4])
@@ -453,9 +456,12 @@ def main():
         render(False, sys.argv[45], sys.argv[46], sys.argv[3], derivatives=True, derivative_kill=True)
         render(True, sys.argv[47], sys.argv[48], sys.argv[6], derivatives=True, derivative_kill=True)
 
-    if len(sys.argv) == 53:
+    if len(sys.argv) >= 53:
         render(False, sys.argv[49], sys.argv[50], sys.argv[3], fragment_depth=True)
         render(True, sys.argv[51], sys.argv[52], sys.argv[6], fragment_depth=True)
+    if len(sys.argv) == 57:
+        render(False, sys.argv[53], sys.argv[54], sys.argv[3], fragment_mrt=True)
+        render(True, sys.argv[55], sys.argv[56], sys.argv[6], fragment_mrt=True)
 
 
 if __name__ == "__main__":

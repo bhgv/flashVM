@@ -373,14 +373,14 @@ static int footprint(FVM_GraphicsDevice *d,FVM_GraphicsHandle h)
     }
     for (i=0;i<FVM_DERIVATIVE_SAMPLES;++i)
     {
-        CHECK(fvm_graphics_program_run_quad(d,input,i,&out,NULL)==FVM_OK);
+        CHECK(fvm_graphics_program_run_quad(d,input,i,&out,NULL,NULL)==FVM_OK);
         CHECK(out.output[0]==(i==0?1:0) && out.output[1]==0 && out.output[2]==(i==0?0:1));
         CHECK(out.output[3]==(i<2?0.125f:0.5f));
     }
     saved=out;
     input[0].varyings[8][0]=-FLT_MAX;
     input[1].varyings[8][0]=FLT_MAX;
-    CHECK(fvm_graphics_program_run_quad(d,input,3,&out,NULL)==FVM_INVALID_ARGUMENT);
+    CHECK(fvm_graphics_program_run_quad(d,input,3,&out,NULL,NULL)==FVM_INVALID_ARGUMENT);
     CHECK(!memcmp(&out,&saved,sizeof(out)));
     /* EN: A non-mip texture inside a divergent branch may feed a derivative
      * only after reconvergence. No unselected TEX coordinate is read.
@@ -405,7 +405,7 @@ static int footprint(FVM_GraphicsDevice *d,FVM_GraphicsHandle h)
     }
     for (i=0;i<FVM_DERIVATIVE_SAMPLES;++i)
     {
-        CHECK(fvm_graphics_program_run_quad(d,input,i,&out,NULL)==FVM_OK);
+        CHECK(fvm_graphics_program_run_quad(d,input,i,&out,NULL,NULL)==FVM_OK);
         CHECK(out.output[0]==(i<2?0:-0.5f) && out.output[1]==(i%2? -0.5f:0));
         CHECK(out.output[2]==0 && out.output[3]==1);
     }
@@ -413,7 +413,7 @@ static int footprint(FVM_GraphicsDevice *d,FVM_GraphicsHandle h)
     CHECK(fvm_graphics_sampler_init(&state)==FVM_OK);
     state.mip=FVM_GRAPHICS_MIP_NEAREST;
     CHECK(fvm_graphics_program_set_sampler_state2(d,15,&state)==FVM_OK);
-    CHECK(fvm_graphics_program_run_quad(d,input,3,&out,NULL)==FVM_UNSUPPORTED);
+    CHECK(fvm_graphics_program_run_quad(d,input,3,&out,NULL,NULL)==FVM_UNSUPPORTED);
     CHECK(!memcmp(&out,&saved,sizeof(out)));
     return 1;
 }

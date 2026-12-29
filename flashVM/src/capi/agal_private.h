@@ -35,7 +35,7 @@
 #define AGAL_NIBBLE 15U             /* Four-bit sampler field / Ниббл. */
 #define AGAL_BIAS_SCALE 8.0         /* Eight wire units per LOD / Единиц на LOD. */
 #define AGAL_XYZ 7U                /* Three spatial lanes / Три компоненты. */
-#define AGAL_DEPTH_WRITTEN 16U     /* Definite depth output / Запись глубины. */
+#define AGAL_DEPTH_WRITTEN 65536UL     /* Definite depth output / Запись глубины. */
 #define AGAL_ALL 15U               /* Four lanes / Четыре компоненты. */
 
 typedef enum AgalRegister
@@ -149,6 +149,7 @@ typedef struct AgalPlan
     unsigned int attributes; /* Used va slot mask / Маска используемых va. */
     unsigned int relative_constants; /* Full vertex bank needed / Нужен весь банк vc. */
     unsigned int derivatives; /* Needs a raster quad / Нужен квадрат проб. */
+    unsigned int color_mask; /* Any output color registers / Выходные регистры цвета. */
     unsigned int writes_depth; /* Fragment od is present / Есть выход od. */
     unsigned int flow; /* Structured flow present / Есть ветвление. */
     unsigned char may_write[FVM_GRAPHICS_AGAL2_VARYINGS]; /* Any vertex write / Любая запись. */
@@ -228,7 +229,7 @@ typedef struct AgalInvocation
  * depth_out получает od.x или ноль при отсутствии/отбрасывании; для od
  * обязателен. При ошибке оба выхода неизменны. */
 FVM_Result fvm_agal_evaluate_quad(FVM_GraphicsDevice *device, const AgalPlan *plan,
-    const AgalInvocation *inputs, unsigned int center, FVM_GraphicsShaderOutputs2 *out, float *depth_out);
+    const AgalInvocation *inputs, unsigned int center, FVM_GraphicsShaderOutputs2 *out, float *depth_out, float (*extra_out)[4]);
 
 
 /* EN: Execute center and optional helper fragments in instruction order.
@@ -240,7 +241,7 @@ FVM_Result fvm_agal_evaluate_quad(FVM_GraphicsDevice *device, const AgalPlan *pl
  * полный результат центра и только при успехе. depth_out — как в evaluate_quad. */
 FVM_Result fvm_agal_evaluate_samples(FVM_GraphicsDevice *device, const AgalPlan *plan,
     const AgalInvocation *inputs, unsigned int bank_count, unsigned int valid,
-    int bound, FVM_GraphicsShaderOutputs2 *out, float *depth_out);
+    int bound, FVM_GraphicsShaderOutputs2 *out, float *depth_out, float (*extra_out)[4]);
 
 
 /* EN: Verify all referenced fs tokens and dimensions before invocation/draw.

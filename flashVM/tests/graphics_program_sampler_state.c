@@ -89,7 +89,7 @@ static int run(void)
     raster[2]=raster[0];
     raster_out.struct_size=sizeof(raster_out);
     raster[1].varyings[0][0]+=1.0f;raster[2].varyings[0][1]+=1.0f;
-    CHECK(fvm_graphics_program_run_raster(device,raster,7U,&raster_out,NULL)==FVM_OK &&
+    CHECK(fvm_graphics_program_run_raster(device,raster,7U,&raster_out,NULL,NULL)==FVM_OK &&
         raster_out.output[0]==1 && raster_out.output[1]==1 && raster_out.output[2]==1);
     before=out;
     CHECK(fvm_graphics_texture_bind(device,0,rect)==FVM_OK);

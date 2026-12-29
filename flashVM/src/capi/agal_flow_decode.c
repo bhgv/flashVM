@@ -31,7 +31,7 @@ static void intersect(const unsigned char *saved, unsigned char *current, unsign
 
 /* EN/RU: Contract/Договор — agal_flow_decode.h. */
 FVM_Result fvm_agal_flow_step(AgalFlowCheck *check, AgalPlan *plan,
-    unsigned int index, unsigned char *temps, unsigned int *output)
+    unsigned int index, unsigned char *temps, unsigned long *output)
 {
     AgalFlowFrame *frame;
     unsigned int op = plan->code[index].opcode;
@@ -76,7 +76,7 @@ FVM_Result fvm_agal_flow_step(AgalFlowCheck *check, AgalPlan *plan,
     frame = check->frames + check->depth - 1U;
     if (op == AGAL_ELS)
     {
-        unsigned int saved = frame->output;
+        unsigned long saved = frame->output;
         if (frame->has_else)
         {
             return FVM_INVALID_ARGUMENT;

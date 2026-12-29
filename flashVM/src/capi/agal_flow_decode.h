@@ -12,7 +12,7 @@ typedef struct AgalFlowFrame
 {
     unsigned char temps[AGAL_TEMPS]; /* Incoming or then-arm masks / Вход или then. */
     unsigned char writes[FVM_GRAPHICS_AGAL2_VARYINGS]; /* Varying masks / Маски v. */
-    unsigned int output; /* Output mask / Маска выхода. */
+    unsigned long output; /* Output mask / Маска выхода. */
     unsigned int branch; /* Unresolved forward jump / Незакрытый переход. */
     int has_else; /* Else already seen / Уже был else. */
 } AgalFlowFrame;
@@ -29,6 +29,6 @@ typedef struct AgalFlowCheck
  * RU: Обновить гарантированные маски и цели. Не допускает смешивания
  * mip-выборок и ветвлений в одной стадии до поддержки расхождения соседей. */
 FVM_Result fvm_agal_flow_step(AgalFlowCheck *check, AgalPlan *plan,
-    unsigned int index, unsigned char *temps, unsigned int *output);
+    unsigned int index, unsigned char *temps, unsigned long *output);
 
 #endif

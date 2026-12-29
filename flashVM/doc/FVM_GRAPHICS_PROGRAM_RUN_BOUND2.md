@@ -16,8 +16,8 @@ The actual admitted version controls accessible registers.
 
 - `device`: live owner-thread device with an uploaded bound program.
 - `stage`: vertex or fragment enum from graphics_program.h.
-- `inputs`: borrowed exact-size [FVM_GraphicsShaderInputs2](../include/flashvm/graphics_program2.h#L20); attributes for vertex, varyings for fragment. Caller constants are ignored.
-- `out`: exact-size [FVM_GraphicsShaderOutputs2](../include/flashvm/graphics_program2.h#L31), written only on success.
+- `inputs`: borrowed exact-size [FVM_GraphicsShaderInputs2](../include/flashvm/graphics_program2.h#L21); attributes for vertex, varyings for fragment. Caller constants are ignored.
+- `out`: exact-size [FVM_GraphicsShaderOutputs2](../include/flashvm/graphics_program2.h#L32), written only on success.
 
 [FVM_OK](../include/flashvm/flashvm.h#L44) publishes a complete result; [FVM_NOT_FOUND](../include/flashvm/flashvm.h#L49) means no program selected, [FVM_ERROR](../include/flashvm/flashvm.h#L45) means lost/unready device or program. [FVM_INVALID_ARGUMENT](../include/flashvm/flashvm.h#L47) covers null, wrong-size records, stage or invalid shader inputs. Other sampler/provider statuses propagate. Uses effective sampler state. No rasterization, no GPU submission. Binding and constants are not changed.
 
@@ -50,11 +50,11 @@ Source line links describe the current checkout, including in historical notes.
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
 | `FVM_ERROR` | enum constant | [include/flashvm/flashvm.h:45](../include/flashvm/flashvm.h#L45) |
-| `fvm_graphics_program_run_bound2` | function | [include/flashvm/graphics_program2.h:55](../include/flashvm/graphics_program2.h#L55) |
+| `fvm_graphics_program_run_bound2` | function | [include/flashvm/graphics_program2.h:92](../include/flashvm/graphics_program2.h#L92) |
 | `FVM_GRAPHICS_SHADER_FRAGMENT` | enum constant | [include/flashvm/graphics_program.h:28](../include/flashvm/graphics_program.h#L28) |
 | `FVM_GraphicsDevice` | struct | [src/capi/graphics_device_internal.h:62](../src/capi/graphics_device_internal.h#L62) |
-| `FVM_GraphicsShaderInputs2` | struct | [include/flashvm/graphics_program2.h:20](../include/flashvm/graphics_program2.h#L20) |
-| `FVM_GraphicsShaderOutputs2` | struct | [include/flashvm/graphics_program2.h:31](../include/flashvm/graphics_program2.h#L31) |
+| `FVM_GraphicsShaderInputs2` | struct | [include/flashvm/graphics_program2.h:21](../include/flashvm/graphics_program2.h#L21) |
+| `FVM_GraphicsShaderOutputs2` | struct | [include/flashvm/graphics_program2.h:32](../include/flashvm/graphics_program2.h#L32) |
 | `FVM_GraphicsShaderStage` | enum | [include/flashvm/graphics_program.h:25](../include/flashvm/graphics_program.h#L25) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `FVM_NOT_FOUND` | enum constant | [include/flashvm/flashvm.h:49](../include/flashvm/flashvm.h#L49) |

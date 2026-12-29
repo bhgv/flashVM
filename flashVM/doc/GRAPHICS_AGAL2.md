@@ -191,8 +191,8 @@ but cannot satisfy an unconditional fragment read.
 The original [FVM_GraphicsShaderInputs](../include/flashvm/graphics_program.h#L34) and [FVM_GraphicsShaderOutputs](../include/flashvm/graphics_program.h#L45)
 records and eight-row macro are unchanged. The additive
 [graphics_program2.h](../include/flashvm/graphics_program2.h) contains
-[FVM_GRAPHICS_AGAL2_VARYINGS](../include/flashvm/graphics_program2.h#L15), [FVM_GraphicsShaderInputs2](../include/flashvm/graphics_program2.h#L20) (250 constants,
-8 attributes, 10 varyings) and [FVM_GraphicsShaderOutputs2](../include/flashvm/graphics_program2.h#L31) (10 varying
+[FVM_GRAPHICS_AGAL2_VARYINGS](../include/flashvm/graphics_program2.h#L16), [FVM_GraphicsShaderInputs2](../include/flashvm/graphics_program2.h#L21) (250 constants,
+8 attributes, 10 varyings) and [FVM_GraphicsShaderOutputs2](../include/flashvm/graphics_program2.h#L32) (10 varying
 outputs). Use [explicit run2](FVM_GRAPHICS_PROGRAM_RUN2.md),
 [bound run2](FVM_GRAPHICS_PROGRAM_RUN_BOUND2.md), or
 [bound vertex2](FVM_GRAPHICS_PROGRAM_RUN_BOUND_VERTEX2.md).
@@ -474,6 +474,29 @@ opposite interpolated/programmed depth decisions, exact RGBA/D24/S8,
 disabled depth writes, derivative/discard and failed arithmetic.
 Independent Mesa GLSL120/ESSL100 passed 32 pixels each.
 
+<a id="mrt-results-02816"></a>
+## v0.2816 — Four color outputs and complete fragment results
+
+AGAL2 fragment destination register type 3 admits indices 0–3. Vertex and
+AGAL1 still use only index 0. oc0 must be fully assigned; every other used
+output must be fully assigned on **every** static path. Sparse indices and
+complementary component masks are permitted. Outputs cannot be sources.
+The new [explicit](FVM_GRAPHICS_PROGRAM_RUN_FRAGMENT2.md) and
+[bound](FVM_GRAPHICS_PROGRAM_RUN_BOUND_FRAGMENT2.md) calls return color masks,
+four float4 values and optional raw od.x; discard clears the complete result.
+The previous single-color output APIs and single-target draws reject MRT
+without losing any output. Derivatives still need raster helpers. GLSL120
+uses gl_FragData; ESSL100 requires GL_EXT_draw_buffers (and GL_EXT_frag_depth
+when needed). CPU quad evaluation carries each selected lane's output.
+
+[Native regression](../tests/graphics_program_agal2_mrt.c) checks complete
+and sparse masks, branches, invalid upload and invocation rollback, discard,
+depth coexistence and selected quad lane. The optional
+[Mesa test](../tests/graphics_program_mrt_mesa.py) renders four actual RGBA8
+attachments and compares 64 pixels per dialect. Multi-attachment submission,
+guest Standard admission, floating targets and physical device acceptance
+remain open.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 
@@ -484,22 +507,22 @@ Source line links describe the current checkout, including in historical notes.
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
 | `FVM_GRAPHICS_AGAL2_MAX_SHADER_BYTES` | macro / define | [include/flashvm/graphics_program.h:21](../include/flashvm/graphics_program.h#L21) |
-| `FVM_GRAPHICS_AGAL2_VARYINGS` | macro / define | [include/flashvm/graphics_program2.h:15](../include/flashvm/graphics_program2.h#L15) |
+| `FVM_GRAPHICS_AGAL2_VARYINGS` | macro / define | [include/flashvm/graphics_program2.h:16](../include/flashvm/graphics_program2.h#L16) |
 | `FVM_GRAPHICS_AGAL_MAX_SHADER_BYTES` | macro / define | [include/flashvm/graphics_program.h:14](../include/flashvm/graphics_program.h#L14) |
 | `FVM_GRAPHICS_DRAW_MAX_AGAL2_STEPS` | macro / define | [include/flashvm/graphics_draw.h:18](../include/flashvm/graphics_draw.h#L18) |
 | `FVM_GRAPHICS_PROGRAM_AGAL2_SUBSET` | macro / define | [include/flashvm/graphics_program.h:87](../include/flashvm/graphics_program.h#L87) |
-| `fvm_graphics_program_get_sampler_state2` | function | [include/flashvm/graphics_program2.h:112](../include/flashvm/graphics_program2.h#L112) |
+| `fvm_graphics_program_get_sampler_state2` | function | [include/flashvm/graphics_program2.h:149](../include/flashvm/graphics_program2.h#L149) |
 | `fvm_graphics_program_run_extended` | function | [include/flashvm/graphics_program.h:142](../include/flashvm/graphics_program.h#L142) |
-| `fvm_graphics_program_sampler2` | function | [include/flashvm/graphics_program2.h:87](../include/flashvm/graphics_program2.h#L87) |
-| `fvm_graphics_program_sampler_encoding2` | function | [include/flashvm/graphics_program2.h:94](../include/flashvm/graphics_program2.h#L94) |
+| `fvm_graphics_program_sampler2` | function | [include/flashvm/graphics_program2.h:124](../include/flashvm/graphics_program2.h#L124) |
+| `fvm_graphics_program_sampler_encoding2` | function | [include/flashvm/graphics_program2.h:131](../include/flashvm/graphics_program2.h#L131) |
 | `fvm_graphics_program_set_constants_options` | function | [include/flashvm/graphics_program.h:190](../include/flashvm/graphics_program.h#L190) |
-| `fvm_graphics_program_set_sampler_state2` | function | [include/flashvm/graphics_program2.h:104](../include/flashvm/graphics_program2.h#L104) |
+| `fvm_graphics_program_set_sampler_state2` | function | [include/flashvm/graphics_program2.h:141](../include/flashvm/graphics_program2.h#L141) |
 | `fvm_graphics_program_upload_options` | function | [include/flashvm/graphics_program.h:96](../include/flashvm/graphics_program.h#L96) |
-| `fvm_graphics_texture_bind2` | function | [include/flashvm/graphics_program2.h:73](../include/flashvm/graphics_program2.h#L73) |
-| `fvm_graphics_texture_get_bound2` | function | [include/flashvm/graphics_program2.h:79](../include/flashvm/graphics_program2.h#L79) |
+| `fvm_graphics_texture_bind2` | function | [include/flashvm/graphics_program2.h:110](../include/flashvm/graphics_program2.h#L110) |
+| `fvm_graphics_texture_get_bound2` | function | [include/flashvm/graphics_program2.h:116](../include/flashvm/graphics_program2.h#L116) |
 | `FVM_GraphicsShaderConstantBank` | struct | [include/flashvm/graphics_program.h:129](../include/flashvm/graphics_program.h#L129) |
 | `FVM_GraphicsShaderInputs` | struct | [include/flashvm/graphics_program.h:34](../include/flashvm/graphics_program.h#L34) |
-| `FVM_GraphicsShaderInputs2` | struct | [include/flashvm/graphics_program2.h:20](../include/flashvm/graphics_program2.h#L20) |
+| `FVM_GraphicsShaderInputs2` | struct | [include/flashvm/graphics_program2.h:21](../include/flashvm/graphics_program2.h#L21) |
 | `FVM_GraphicsShaderOutputs` | struct | [include/flashvm/graphics_program.h:45](../include/flashvm/graphics_program.h#L45) |
-| `FVM_GraphicsShaderOutputs2` | struct | [include/flashvm/graphics_program2.h:31](../include/flashvm/graphics_program2.h#L31) |
+| `FVM_GraphicsShaderOutputs2` | struct | [include/flashvm/graphics_program2.h:32](../include/flashvm/graphics_program2.h#L32) |
 <!-- source-links:end -->

@@ -132,6 +132,10 @@ static void declarations(ShaderText *sink, const AgalPlan *plan, FVM_GraphicsSha
         {
             append(sink, "#extension GL_OES_standard_derivatives : require\n");
         }
+        if (plan->color_mask > 1U)
+        {
+            append(sink, "#extension GL_EXT_draw_buffers : require\n");
+        }
         if (plan->writes_depth)
         {
             append(sink, "#extension GL_EXT_frag_depth : require\n");
@@ -347,7 +351,15 @@ static void instruction(ShaderText *sink, const AgalInstruction *ins, const Agal
     }
     if (ins->type == AGAL_OUTPUT)
     {
-        append(sink, stage ? "gl_FragColor" : "gl_Position");
+        if (stage && plan->color_mask > 1U)
+        {
+            sprintf(dest, "gl_FragData[%u]", (unsigned int)ins->reg);
+            append(sink, dest);
+        }
+        else
+        {
+            append(sink, stage ? "gl_FragColor" : "gl_Position");
+        }
     }
     else
     {
