@@ -87,12 +87,12 @@ def replay(args, work, language, mode, saved=None):
         return
     if args.nested:
         first = 'trace("NESTED NEW");'
-        code = first + '\ntrace("NESTED END");\ntrace("SAVED WITH SVG");'
+        code = first + '\ntrace("NESTED DEBUG END");\ntrace("SAVED WITH SVG");'
         old_row = 'J|1|' + 'trace("NESTED OLD");'.encode().hex()
         new_row = 'J|1|' + code.encode().hex()
         markers = ("opened existing nested source in", "Test Movie presented the first nested scene frame in",
                    "Test Movie produced updated child output in", "Debug stopped in nested source in",
-                   "Debug stepped to the next nested source line", "saved only the nested source",
+                   "Debug stepped to the next nested source line of the edited draft", "saved only the nested source",
                    "independent panes and acknowledged shutdown")
         if process.returncode or any(marker not in report for marker in markers):
             raise RuntimeError(report)

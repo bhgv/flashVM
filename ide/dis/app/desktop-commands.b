@@ -414,7 +414,9 @@ applydesktopcommand(desktop: ref DesktopState, event: ref Uibridge->Message, com
         (command.action >= Idetools->RunBuffer && command.action <= Idetools->DebugBuffer) ||
         (command.action >= Idetools->BuildDiagnostic && command.action <= Idetools->BuildTerminal)) {
         source := desktop.buildsource;
-        if (shown[desktop.active - 1].kind == panes->Vector) {
+        if (command.buildtarget != 0) {
+            source = command.buildtarget;
+        } else if (shown[desktop.active - 1].kind == panes->Vector) {
             source = 0;
         } else if (objectdraft(desktop, desktop.active) != nil) {
             source = desktop.active;

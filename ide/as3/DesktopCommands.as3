@@ -236,6 +236,8 @@ package desktop {
                 if (point == "") {
                     return false;
                 }
+            } else if (code == "0000003e" || code == "00000040") {
+                point = sources.sourceTarget(slot);
             } else if (code == "00000002" || code == "0000001b") {
                 point = vectors.fileTarget(slot);
             }
@@ -491,10 +493,14 @@ package desktop {
         }
 
 
-        // EN: Obtain a current scene ticket after a write and before launching a program.
-        // RU: Получить актуальный билет сцены после записи и перед запуском программы.
+        // EN: Address a Run or Debug to the same source generation after its draft is flushed.
+        // RU: После передачи черновика адресовать запуск или отладку тому же поколению исходника.
         public function afterFlush(result:Number, ticket:String):String {
-            if (result == 2 || this.action == "0000003e" || this.action == "00000040") {
+            var launch:Boolean = this.action == "0000003e" || this.action == "00000040";
+            if (launch && this.point != "") {
+                return this.request(ticket);
+            }
+            if (result == 2 || launch) {
                 this.refresh = true;
                 return this.viewRequest();
             }

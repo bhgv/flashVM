@@ -1158,7 +1158,10 @@ package {
             var textDrag:* = this.textDrag;
             textDrag.cancel();
             this.redraw = sources.diagnosticPointer(pane, event.stageX, event.stageY) || this.redraw;
-            layout.pressTab(pane, this.terminal, sources, !this.redraw && !menu.expanded() && !removal.visible && !confirm.visible);
+            if (layout.pressTab(pane, this.terminal, sources,
+                !this.redraw && !menu.expanded() && !removal.visible && !confirm.visible)) {
+                return;
+            }
             if (this.fileTicket == "" && this.ticket != "" && !confirm.visible && !removal.visible) {
                 hit = this.windowAt(pane);
                 if (hit != null) {

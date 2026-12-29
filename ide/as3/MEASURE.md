@@ -151,6 +151,29 @@ over all 12 cycles. All values are in MiB.
 | AS2 control | Interpreter | 184.9 | 184.9 | 169.9 | 185.8 |
 | AS2 control | JIT | 202.6 | 203.0 | 188.4 | 204.6 |
 
+## Source tabs and first debugger stop
+
+On 29 December 2026, the native Linux x86-64 SDL dummy replays used the same
+player binary in both builds. DisVM used JIT for all three FlashVM modes.
+The [source tabs replay](../tests/check_as3_source_tabs.py) measured two
+consecutive clicks. The [nested debug replay](../tests/check_as3_bound_debug.py)
+measured F5 to the first visible stop after Test Movie. Each cell gives the
+median in milliseconds before and after the IDE change, from two and three
+runs per mode respectively.
+
+| FlashVM mode | First tab switch | Return tab switch | F5 to first stop |
+| --- | ---: | ---: | ---: |
+| Interpreter | 20.9 → 17.9 | 42.3 → 35.1 | 756 → 515 |
+| Legacy JIT | 21.8 → 20.1 | 37.3 → 35.7 | 644 → 517 |
+| Register JIT | 24.3 → 20.6 | 41.2 → 38.0 | 772 → 528 |
+
+Monotonic probes put F5 to the document owner's request at 204–283 ms before
+the change and 40–53 ms after it. Compilation of the linked scene took
+16–22 ms. The remaining time includes scene planning, returning and publishing
+the artifact, and presenting the stopped guest. A tab's retained pane patch
+took 6–9 ms by the mode medians. Most of the return click's time preceded
+selection of the tab body.
+
 ## Device checks
 
 In a graphical session without the probe, open the same SVG with

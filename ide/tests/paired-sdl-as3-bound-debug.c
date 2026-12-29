@@ -271,7 +271,7 @@ static int nested_saved(void)
         return 0;
     }
     const char *row = "J|1|747261636528224e4553544544204e455722293b"
-        "0a747261636528224e455354454420454e4422293b"
+        "0a747261636528224e455354454420444542554720454e4422293b"
         "0a74726163652822534156454420574954482053564722293b\n";
     char line[256];
     int found = 0;
@@ -361,6 +361,12 @@ static void advance_nested(SDL_Renderer *renderer, int pair)
     }
     else if (phase == 8 && pixel(renderer, 332, 385) == 0x2546d4)
     {
+        /* EN: Make Debug flush a newer draft than the one used by Test Movie.
+         * RU: Передать отладчику более свежий черновик, чем у тестового ролика. */
+        select_all();
+        type_text("trace(\"NESTED NEW\");");
+        chord(SDLK_RETURN, SDL_SCANCODE_RETURN, KMOD_NONE);
+        type_text("trace(\"NESTED DEBUG END\");");
         submitted = now;
         chord(SDLK_F5, SDL_SCANCODE_F5, KMOD_NONE);
     }
@@ -383,9 +389,9 @@ static void advance_nested(SDL_Renderer *renderer, int pair)
     {
         copy_line();
     }
-    else if (phase == 13 && copied("trace(\"NESTED END\");"))
+    else if (phase == 13 && copied("trace(\"NESTED DEBUG END\");"))
     {
-        puts("PASS Debug stepped to the next nested source line");
+        puts("PASS Debug stepped to the next nested source line of the edited draft");
         chord(SDLK_ESCAPE, SDL_SCANCODE_ESCAPE, KMOD_NONE);
         chord(SDLK_F5, SDL_SCANCODE_F5, KMOD_SHIFT);
     }
@@ -401,7 +407,7 @@ static void advance_nested(SDL_Renderer *renderer, int pair)
         select_all();
         copy_line();
     }
-    else if (phase == 16 && copied("trace(\"NESTED NEW\");\ntrace(\"NESTED END\");\ntrace(\"SAVED WITH SVG\");"))
+    else if (phase == 16 && copied("trace(\"NESTED NEW\");\ntrace(\"NESTED DEBUG END\");\ntrace(\"SAVED WITH SVG\");"))
     {
         click(33, 48);
     }

@@ -496,20 +496,23 @@ package desktop {
 
 
         // EN: A press on an idle sibling tab changes no desktop pixels.
-        // Leave selection on click and skip only the separate press publication.
+        // Leave selection on click and skip the generic gesture setup for this press.
         // RU: Нажатие на соседнюю вкладку не меняет пиксели стола.
-        // Выбор остаётся на щелчке. Пропускается только отдельный показ нажатия.
-        public function pressTab(target:*, port:*, sources:*, allowed:Boolean):void {
+        // Выбор остаётся на щелчке. Общая обработка жеста при нажатии не нужна.
+        public function pressTab(target:*, port:*, sources:*, allowed:Boolean):Boolean {
             var menusChanged:Boolean = this.dismissTabMenus(target);
             var slot:Number = this.shelfSlot(target);
             var tabs:* = this.tabs;
-            var request:* = {};
+            var request:* = null;
             if (allowed && !menusChanged && slot > 0 && tabs[slot] == target &&
                 sources.localTab(this.activeSlot) && sources.localTab(slot) &&
                 this.sameTabGroup(this.activeSlot, slot) && this.canDeferTabShelf(slot) && port.repaintCameraPane != null) {
+                request = {};
                 request.tabPointer = true;
                 this.tabPress = port.repaintCameraPane(request);
+                return this.tabPress;
             }
+            return false;
         }
 
 

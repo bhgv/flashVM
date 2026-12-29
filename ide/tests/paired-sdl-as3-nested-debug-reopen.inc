@@ -100,7 +100,7 @@ static void advance_nested_reopen(SDL_Renderer *renderer)
     {
         copy_line();
     }
-    else if (phase == 8 && copied("trace(\"NESTED END\");"))
+    else if (phase == 8 && copied("trace(\"NESTED DEBUG END\");"))
     {
         puts("PASS Debug stepped in the restored nested source");
         chord(SDLK_ESCAPE, SDL_SCANCODE_ESCAPE, KMOD_NONE);

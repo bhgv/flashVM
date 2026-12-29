@@ -199,6 +199,7 @@ DesktopCommand: adt
 {
     action: int;              # Admitted tool operation or zero / Принятая команда или ноль.
     filecommand: int;         # Document slot for this file operation / Номер окна для файловой операции.
+    buildtarget: int;         # Exact live editor for Run or Debug / Точный редактор для запуска или отладки.
     debugpoint: string;       # Explicit debug location, if provided / Явная позиция для отладчика, если указана.
     openedworkspace: string;  # Workspace path selected for opening / Путь в рабочей области для открытия.
     approved: int;            # Explicit discard on a dirty close / Явное подтверждение закрытия без сохранения.

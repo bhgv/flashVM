@@ -258,6 +258,17 @@ handledesktoprequest(desktop: ref DesktopState, event: ref Uibridge->Message, co
         } else if (event.second == desk->SaveFile || event.second == Idetools->SaveAs ||
             event.second == desk->CloseEditor) {
             stablefile = shelffiletarget(codec, event.text, windows, desktop.textids);
+        } else if ((event.second == Idetools->RunBuffer || event.second == Idetools->DebugBuffer) &&
+            desktop.snapshotmode == "paired-as3" && event.text != "" && !desktop.modal && !desktop.closing) {
+            # EN/RU: Revisions are read from this owner at build time / Ревизии читаются у этого владельца при сборке.
+            target := shelffiletarget(codec, event.text, windows, desktop.textids);
+            if (target != 0 && desktop.shown[target-1].kind == panes->Editor) {
+                command.buildtarget = target;
+            } else {
+                previewnotice(desktop, "The requested source editor was closed.", "Запрошенный редактор исходника закрыт.");
+                desktop.pointercredit = 1;
+                return 1;
+            }
         } else if (event.second == Idetools->DebugBreak || event.second == Idetools->DebugClear) {
             if (desktop.debugattached && len event.text > 5 && event.text[:5] == "line ") {
                 # EN: The source coordinate survives layout updates while a step is being acknowledged.
@@ -295,7 +306,7 @@ handledesktoprequest(desktop: ref DesktopState, event: ref Uibridge->Message, co
     # EN: Watch pages are correlated to a retained stop, independently of window layout.
     # RU: Страницы Watch привязаны к удерживаемой остановке независимо от раскладки окон.
     if (desktop.paired && event.kind == codec->Request && event.code == desk->ChromeEvent &&
-        (event.flags == desktop.view.ticket || stablefile != 0 || command.debugpoint != "" ||
+        (event.flags == desktop.view.ticket || stablefile != 0 || command.buildtarget != 0 || command.debugpoint != "" ||
             namedtask || namedframe || watchpage || watchedit) && (!desktop.modal || watchpage) && !desktop.closing) {
         if (event.first == desk->ChromeAppearance && event.text == "") {
             changeappearance(desktop, event.second);
@@ -426,6 +437,7 @@ handledesktoprequest(desktop: ref DesktopState, event: ref Uibridge->Message, co
         helpdraft := event.second == Idetools->OpenHelpExample && event.text != "" && len event.text <= 48;
         if (event.first == desk->ChromeTool &&
             (helpdraft || event.text == "" || namedfile || namedtask || namedframe || namedsymbols || watchpage || watchedit ||
+             command.buildtarget != 0 ||
              stablefile != 0 || command.debugpoint != "") &&
             ((event.second >= desk->OpenFile && event.second <= desk->MaxNorm) ||
              (event.second >= desk->CopySelection && event.second <= desk->DetachEditor) ||

@@ -75,6 +75,7 @@ run(paired: int)
         }
         command.action = 0;
         command.filecommand = desktop.active;
+        command.buildtarget = 0;
         command.debugpoint = "";
         command.openedworkspace = "";
         command.approved = 0;

@@ -178,6 +178,8 @@ project list stays on screen. The left shelf's card highlights are rasterized
 on a separate worker, with only the latest pending selection kept. SDL
 adopts the shelf strip after higher-priority editor work. Timing traces label
 these presentations `FVM_PAIRED_TAB_EDITOR` and `FVM_PAIRED_TAB_SHELF`.
+In that group a sibling tab handles its own pointer press. Selection still
+occurs on click, and dragging ordinary window titles keeps its usual path.
 
 The source editor colors Limbo and ActionScript with the toolchain's generated
 scanners. Each editor slot has an independent background analysis port for
@@ -348,6 +350,9 @@ or writing a value runs after the Watch reply and the completed layout.
 opens the transport report. Choose the same command again to refresh its
 window. Ctrl+C copies the current report when that pane is active.
 
+Run and Debug launched from an open source editor flush its draft and address
+the editor by slot and generation. The document service checks that the
+editor still exists before taking the build snapshot.
 With an ActionScript source active, **Build → Debug** or F5 builds the SWF
 and opens **Debug Movie**. The guest pauses at its first mapped source
 location. The header shows the current line and stop ID. With the guest window
