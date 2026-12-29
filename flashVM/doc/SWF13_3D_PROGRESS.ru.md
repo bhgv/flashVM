@@ -4,6 +4,10 @@
 
 [English](SWF13_3D_PROGRESS.md) · [Роадмап R01–R55](SWF13_3D_ROADMAP.ru.md)
 
+## 0.2838 — R29 · SWF28, FP17 и сравнение исторических SDK
+
+[SWF28, FP17 и сравнение исторических SDK](SWF28_SUBSET.ru.md#targets) — Точные цели SWF9–28, 17 600 проверок независимых планов, изменения публичных членов FP13–20 и явный отказ при запросе недоступного Standard Extended.
+
 ## 0.2837 — R28 · Standard Constrained на CPU
 
 [Standard Constrained на CPU](SWF27_SUBSET.ru.md#limited) — Согласование FP16, восемь сэмплеров и varying, один цветовой выход, без записи глубины из шейдера. Оба профиля Standard допускают RGBA8 шириной 4096.

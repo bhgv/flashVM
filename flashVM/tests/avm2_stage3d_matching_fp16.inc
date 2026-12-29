@@ -44,3 +44,41 @@ bool fp16_profiles(FVM_Object *clip,FVM_Object *plane,FVM_Value vector,
     handle=object(load_object(plane,PlaneContext));
     return call(clip,Profile,1,&handle,out)==FVM_OK && load_name(out,"standard");
 }
+
+
+/* [GC:] EN: FP17 exposes the declared name without manufacturing a device.
+ * Keep the previous Standard context through all three failure paths.
+ * RU: Имя из FP17 не создаёт фиктивного устройства. Сохранить прежний
+ * контекст Standard при всех трёх вариантах отказа. */
+bool fp17_requests(FVM_Object *clip,FVM_Object *plane,FVM_Value vector,Events &events)
+{
+    FVM_Context *context=plane->owner;
+    FVM_Object *current=load_object(plane,PlaneContext);
+    FVM_ObjectRootScope retained(context,current);
+    const Events before=events;
+    FVM_Value args[3],out;
+    args[0]=object(plane);
+    fvm_value_string(&args[2],"standardExtended");
+    for(unsigned int i=0;i<3;++i)
+    {
+        if(i==2)
+        {
+            args[1]=vector;
+            VectorValue *names=vector_value(context,vector);
+            CHECK(names && names->elements.size()==2);
+            names->elements[0]=args[2];
+            CHECK(call(clip,Match,2,args,out)==FVM_OK);
+        }
+        else
+        {
+            fvm_value_string(&args[1],i?"software":"auto");
+            CHECK(call(clip,Request,3,args,out)==FVM_OK);
+        }
+        CHECK(events.failed==before.failed+i && requests(*plane).count==1 &&
+            fvm_stage_prepare_render(context)==FVM_OK && !requests(*plane).count &&
+            events.failed==before.failed+i+1 && events.created==before.created &&
+            current==load_object(plane,PlaneContext) && context3d_live(*current));
+    }
+    FVM_Value handle=object(current);
+    return call(clip,Profile,1,&handle,out)==FVM_OK && load_name(out,"standard");
+}

@@ -6,6 +6,21 @@ set(FVM_SWF9_PLAYERGLOBAL "" CACHE FILEPATH "Player 9 playerglobal.swc for nativ
 set(FVM_SWF9_REFERENCE_FIXTURES "" CACHE PATH "Directory containing the pinned SWF 9 navigation fixtures")
 set(FVM_SWF9_SOURCE_REFERENCE_FIXTURES "" CACHE PATH "Pinned reference traces and PNGs with movies rebuilt as SWF 9")
 set(FVM_SWF9_MEDIA_REFERENCE_FIXTURES "" CACHE PATH "Pinned video color conversion movies adapted to SWF 9")
+# EN: Share the native ABC reader. The static audit needs no Flash runtime or mxmlc.
+# RU: Общий декодер ABC. Для статической сверки не нужны Flash Player и mxmlc.
+set(FVM_PLAYERGLOBAL_ROOT "" CACHE PATH "Local playerglobal SDKs in 13.0 through 20.0 subdirectories")
+if(FVM_BUILD_TESTS AND (FVM_SWF9_PLAYERGLOBAL OR FVM_PLAYERGLOBAL_ROOT) AND NOT CMAKE_CROSSCOMPILING)
+    add_executable(flashvm_player9_members "${PROJECT_SOURCE_DIR}/tests/reference/player9_members.cpp")
+    target_link_libraries(flashvm_player9_members PRIVATE flashvm)
+    if(FVM_PLAYERGLOBAL_ROOT)
+        if(NOT Python3_Interpreter_FOUND)
+            message(FATAL_ERROR "The FP13-20 SDK audit requires Python 3")
+        endif()
+        add_test(NAME flashvm_playerglobal_delta COMMAND "${Python3_EXECUTABLE}" -B
+            "${PROJECT_SOURCE_DIR}/scripts/check_playerglobal_delta.py"
+            --root "${FVM_PLAYERGLOBAL_ROOT}" --members "$<TARGET_FILE:flashvm_player9_members>")
+    endif()
+endif()
 if(FVM_BUILD_TESTS AND FVM_SWF9_PLAYERGLOBAL AND NOT CMAKE_CROSSCOMPILING)
     if(NOT TARGET flashvm_reference_swf OR NOT Python3_Interpreter_FOUND)
         message(FATAL_ERROR "The Player 9 catalogue check requires FVM_BUILD_REFERENCE_RUNNER and Python 3")
@@ -14,8 +29,6 @@ if(FVM_BUILD_TESTS AND FVM_SWF9_PLAYERGLOBAL AND NOT CMAKE_CROSSCOMPILING)
     if(NOT FVM_SWF9_MXMLC)
         message(FATAL_ERROR "Set FLEX_HOME or FVM_SWF9_MXMLC for the Player 9 catalogue check")
     endif()
-    add_executable(flashvm_player9_members "${PROJECT_SOURCE_DIR}/tests/reference/player9_members.cpp")
-    target_link_libraries(flashvm_player9_members PRIVATE flashvm)
     add_custom_target(flashvm_swf9_catalogue DEPENDS flashvm_reference_swf flashvm_tests_avm2_scalar_build
         flashvm_player9_members)
     add_test(NAME flashvm_swf9_player9_catalogue COMMAND "${Python3_EXECUTABLE}"

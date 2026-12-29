@@ -22,7 +22,7 @@ SWF 10 получает 10.1, SWF 12 — 10.3.
 Проверяются чтение и код допуска, затем контекст уничтожается. Фильм
 не исполняется и не отображается. См. [урок AS3](../../actionscript/swf10_api_profile/README.ru.md).
 
-API: [fvm_context_set_avm2_api_profile](../../../include/flashvm/avm2_api_profile.h#L47), [fvm_context_get_avm2_api_profile](../../../include/flashvm/avm2_api_profile.h#L53),
+API: [fvm_context_set_avm2_api_profile](../../../include/flashvm/avm2_api_profile.h#L48), [fvm_context_get_avm2_api_profile](../../../include/flashvm/avm2_api_profile.h#L54),
 [fvm_load_memory](../../../include/flashvm/flashvm.h#L90), создание и уничтожение контекста и runtime.
 [API встраивания](../../../doc/EMBEDDING_API.ru.md).
 
@@ -35,7 +35,7 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `fvm_context_get_avm2_api_profile` | function | [include/flashvm/avm2_api_profile.h:53](../../../include/flashvm/avm2_api_profile.h#L53) |
-| `fvm_context_set_avm2_api_profile` | function | [include/flashvm/avm2_api_profile.h:47](../../../include/flashvm/avm2_api_profile.h#L47) |
+| `fvm_context_get_avm2_api_profile` | function | [include/flashvm/avm2_api_profile.h:54](../../../include/flashvm/avm2_api_profile.h#L54) |
+| `fvm_context_set_avm2_api_profile` | function | [include/flashvm/avm2_api_profile.h:48](../../../include/flashvm/avm2_api_profile.h#L48) |
 | `fvm_load_memory` | function | [include/flashvm/flashvm.h:90](../../../include/flashvm/flashvm.h#L90) |
 <!-- source-links:end -->

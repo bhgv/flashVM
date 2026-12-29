@@ -44,29 +44,30 @@ const FVM_AVM2ApiProfile profiles[] = {FVM_AVM2_API_AUTO, FVM_AVM2_API_FP9,
     FVM_AVM2_API_FP11_0, FVM_AVM2_API_FP11_1, FVM_AVM2_API_FP11_2,
     FVM_AVM2_API_FP11_3, FVM_AVM2_API_FP11_4, FVM_AVM2_API_FP11_5,
     FVM_AVM2_API_FP11_6, FVM_AVM2_API_FP11_7, FVM_AVM2_API_FP11_8,
-    FVM_AVM2_API_FP11_9, FVM_AVM2_API_FP12, FVM_AVM2_API_FP13, FVM_AVM2_API_FP14, FVM_AVM2_API_FP15, FVM_AVM2_API_FP16};
-const unsigned int expected[21][19] = {
-    {900,1000,1002,1003,1100,1101,1102,1103,1104,1105,1106,1107,1108,1109,1200,1300,1400,1500,1600},
-    {900,900,900,900,900,900,900,900,900,900,900,900,900,900,900,900,900,900,900},
-    {900,1000,1000,1000,1000,1000,1000,1000,1000,1000,1000,1000,1000,1000,1000,1000,1000,1000,1000},
-    {900,1001,1001,1001,1001,1001,1001,1001,1001,1001,1001,1001,1001,1001,1001,1001,1001,1001,1001},
-    {900,1001,1002,1002,1002,1002,1002,1002,1002,1002,1002,1002,1002,1002,1002,1002,1002,1002,1002},
-    {900,1001,1002,1003,1003,1003,1003,1003,1003,1003,1003,1003,1003,1003,1003,1003,1003,1003,1003},
-    {900,1001,1002,1003,1100,1100,1100,1100,1100,1100,1100,1100,1100,1100,1100,1100,1100,1100,1100},
-    {900,1001,1002,1003,1100,1101,1101,1101,1101,1101,1101,1101,1101,1101,1101,1101,1101,1101,1101},
-    {900,1001,1002,1003,1100,1101,1102,1102,1102,1102,1102,1102,1102,1102,1102,1102,1102,1102,1102},
-    {900,1001,1002,1003,1100,1101,1102,1103,1103,1103,1103,1103,1103,1103,1103,1103,1103,1103,1103},
-    {900,1001,1002,1003,1100,1101,1102,1103,1104,1104,1104,1104,1104,1104,1104,1104,1104,1104,1104},
-    {900,1001,1002,1003,1100,1101,1102,1103,1104,1105,1105,1105,1105,1105,1105,1105,1105,1105,1105},
-    {900,1001,1002,1003,1100,1101,1102,1103,1104,1105,1106,1106,1106,1106,1106,1106,1106,1106,1106},
-    {900,1001,1002,1003,1100,1101,1102,1103,1104,1105,1106,1107,1107,1107,1107,1107,1107,1107,1107},
-    {900,1001,1002,1003,1100,1101,1102,1103,1104,1105,1106,1107,1108,1108,1108,1108,1108,1108,1108},
-    {900,1001,1002,1003,1100,1101,1102,1103,1104,1105,1106,1107,1108,1109,1109,1109,1109,1109,1109},
-    {900,1001,1002,1003,1100,1101,1102,1103,1104,1105,1106,1107,1108,1109,1200,1200,1200,1200,1200},
-    {900,1001,1002,1003,1100,1101,1102,1103,1104,1105,1106,1107,1108,1109,1200,1300,1300,1300,1300},
-    {900,1001,1002,1003,1100,1101,1102,1103,1104,1105,1106,1107,1108,1109,1200,1300,1400,1400,1400},
-    {900,1001,1002,1003,1100,1101,1102,1103,1104,1105,1106,1107,1108,1109,1200,1300,1400,1500,1500},
-    {900,1001,1002,1003,1100,1101,1102,1103,1104,1105,1106,1107,1108,1109,1200,1300,1400,1500,1600}
+    FVM_AVM2_API_FP11_9, FVM_AVM2_API_FP12, FVM_AVM2_API_FP13, FVM_AVM2_API_FP14, FVM_AVM2_API_FP15, FVM_AVM2_API_FP16, FVM_AVM2_API_FP17};
+const unsigned int expected[22][20] = {
+    {900,1000,1002,1003,1100,1101,1102,1103,1104,1105,1106,1107,1108,1109,1200,1300,1400,1500,1600,1700},
+    {900,900,900,900,900,900,900,900,900,900,900,900,900,900,900,900,900,900,900,900},
+    {900,1000,1000,1000,1000,1000,1000,1000,1000,1000,1000,1000,1000,1000,1000,1000,1000,1000,1000,1000},
+    {900,1001,1001,1001,1001,1001,1001,1001,1001,1001,1001,1001,1001,1001,1001,1001,1001,1001,1001,1001},
+    {900,1001,1002,1002,1002,1002,1002,1002,1002,1002,1002,1002,1002,1002,1002,1002,1002,1002,1002,1002},
+    {900,1001,1002,1003,1003,1003,1003,1003,1003,1003,1003,1003,1003,1003,1003,1003,1003,1003,1003,1003},
+    {900,1001,1002,1003,1100,1100,1100,1100,1100,1100,1100,1100,1100,1100,1100,1100,1100,1100,1100,1100},
+    {900,1001,1002,1003,1100,1101,1101,1101,1101,1101,1101,1101,1101,1101,1101,1101,1101,1101,1101,1101},
+    {900,1001,1002,1003,1100,1101,1102,1102,1102,1102,1102,1102,1102,1102,1102,1102,1102,1102,1102,1102},
+    {900,1001,1002,1003,1100,1101,1102,1103,1103,1103,1103,1103,1103,1103,1103,1103,1103,1103,1103,1103},
+    {900,1001,1002,1003,1100,1101,1102,1103,1104,1104,1104,1104,1104,1104,1104,1104,1104,1104,1104,1104},
+    {900,1001,1002,1003,1100,1101,1102,1103,1104,1105,1105,1105,1105,1105,1105,1105,1105,1105,1105,1105},
+    {900,1001,1002,1003,1100,1101,1102,1103,1104,1105,1106,1106,1106,1106,1106,1106,1106,1106,1106,1106},
+    {900,1001,1002,1003,1100,1101,1102,1103,1104,1105,1106,1107,1107,1107,1107,1107,1107,1107,1107,1107},
+    {900,1001,1002,1003,1100,1101,1102,1103,1104,1105,1106,1107,1108,1108,1108,1108,1108,1108,1108,1108},
+    {900,1001,1002,1003,1100,1101,1102,1103,1104,1105,1106,1107,1108,1109,1109,1109,1109,1109,1109,1109},
+    {900,1001,1002,1003,1100,1101,1102,1103,1104,1105,1106,1107,1108,1109,1200,1200,1200,1200,1200,1200},
+    {900,1001,1002,1003,1100,1101,1102,1103,1104,1105,1106,1107,1108,1109,1200,1300,1300,1300,1300,1300},
+    {900,1001,1002,1003,1100,1101,1102,1103,1104,1105,1106,1107,1108,1109,1200,1300,1400,1400,1400,1400},
+    {900,1001,1002,1003,1100,1101,1102,1103,1104,1105,1106,1107,1108,1109,1200,1300,1400,1500,1500,1500},
+    {900,1001,1002,1003,1100,1101,1102,1103,1104,1105,1106,1107,1108,1109,1200,1300,1400,1500,1600,1600},
+    {900,1001,1002,1003,1100,1101,1102,1103,1104,1105,1106,1107,1108,1109,1200,1300,1400,1500,1600,1700}
 };
 
 
@@ -76,8 +77,8 @@ const unsigned int expected[21][19] = {
  * Ни одна ошибка не должна подменять активный фильм или домен. */
 bool rejection(FVM_Context *context, FVM_Object *root)
 {
-    const Bytes future = image(28);
-    Bytes legacy = image(27);
+    const Bytes future = image(29);
+    Bytes legacy = image(28);
     legacy.resize(14);
     const unsigned char attributes[] = {0, 0, 0, 0};
     tag(legacy, 69, attributes, sizeof(attributes));
@@ -85,14 +86,14 @@ bool rejection(FVM_Context *context, FVM_Object *root)
     tag(legacy, 0);
     legacy[4] = static_cast<unsigned char>(legacy.size());
     legacy[5] = legacy[6] = legacy[7] = 0;
-    Bytes malformed = image(27);
+    Bytes malformed = image(28);
     malformed.pop_back(); // Counted body truncated / Усечённое тело.
-    Bytes unsupported = image(27);
+    Bytes unsupported = image(28);
     unsupported.resize(unsupported.size()-2);
     tag(unsupported, 1022);
     tag(unsupported, 0);
     unsupported[4] = static_cast<unsigned char>(unsupported.size());
-    Bytes new_abc = image(27);
+    Bytes new_abc = image(28);
     // Find the ABC version signature uniquely in this small fixture / Версия ABC.
     for (size_t i = 14; i+3 < new_abc.size(); ++i)
     {
@@ -129,7 +130,7 @@ bool run(FVM_Runtime *runtime, FVM_ExecutionMode mode, unsigned char first, unsi
     FVM_AVM2ApiProfile selected = FVM_AVM2_API_FP9;
     bool ok = fvm_context_create(runtime, &context) == FVM_OK &&
         fvm_context_get_avm2_api_profile(context, &selected) == FVM_OK && selected == FVM_AVM2_API_AUTO &&
-        fvm_context_set_avm2_api_profile(context, static_cast<FVM_AVM2ApiProfile>(1700)) == FVM_INVALID_ARGUMENT &&
+        fvm_context_set_avm2_api_profile(context, static_cast<FVM_AVM2ApiProfile>(1800)) == FVM_INVALID_ARGUMENT &&
         fvm_context_set_avm2_api_profile(context, static_cast<FVM_AVM2ApiProfile>(1110)) == FVM_INVALID_ARGUMENT &&
         fvm_context_get_avm2_api_profile(context, &selected) == FVM_OK && selected == FVM_AVM2_API_AUTO &&
         fvm_context_set_avm2_api_profile(context, profile) == FVM_OK &&
@@ -179,7 +180,7 @@ bool linked(FVM_Runtime *runtime, const Bytes &bytes, FVM_ExecutionMode mode)
     FVM_Object *root = 0;
     FVM_ExecutionStats stats;
     stats.struct_size = sizeof(stats);
-    bool ok = bytes.size() >= 8 && bytes[3] >= 9 && bytes[3] <= 27 &&
+    bool ok = bytes.size() >= 8 && bytes[3] >= 9 && bytes[3] <= 28 &&
         fvm_context_create(runtime, &context) == FVM_OK &&
         fvm_execution_set_mode(context, mode, 0) == FVM_OK &&
         fvm_load_memory(context, &bytes[0], bytes.size()) == FVM_OK &&
@@ -234,9 +235,9 @@ int main(int argc, char **argv)
     }
     for (size_t i = 0; i < sizeof(profiles) / sizeof(profiles[0]) && ok; ++i)
     {
-        for (unsigned char first = 9; first <= 27 && ok; ++first)
+        for (unsigned char first = 9; first <= 28 && ok; ++first)
         {
-            for (unsigned char second = 9; second <= 27 && ok; ++second)
+            for (unsigned char second = 9; second <= 28 && ok; ++second)
             {
                 ok = run(runtime, FVM_EXECUTION_INTERPRETER, first, second, i) &&
                     run(runtime, FVM_EXECUTION_JIT, first, second, i);
@@ -254,7 +255,7 @@ int main(int argc, char **argv)
         std::fputs("AVM2 declaring container version was not retained\n", stderr);
         return 1;
     }
-    std::puts("PASS 15162 SWF 9-27 independent-plan cases in interpreter and requested JIT");
+    std::puts("PASS 17600 SWF 9-28 independent-plan cases in interpreter and requested JIT");
     std::printf("Native JIT available: %d\n", fvm_jit_available() ? 1 : 0);
     return 0;
 }

@@ -13,6 +13,7 @@ chunk and viewport sizes.
 
 | Date | Change | Basis and verification |
 | --- | --- | --- |
+| 2026-12-29 | **0.2838:** SWF28/FP17 is the highest admitted ABC 46.16 target. Standard Extended has no device provider. Requests preserve the current generation on asynchronous refusal. |
 | 2026-12-29 | **0.2837:** FP16 Standard Constrained uses v0–7, fs0–7 and oc0, no od. Both Standard profiles accept uncompressed byte 2D/rectangle sides up to 4096 px, subject to VM and per-device budgets. |
 | 2026-12-29 | **0.2835:** ABC 46.16 targets extend to SWF27 (FP16, 1600). SWF28 and invalid headers are rejected without replacing the active movie. |
 | 2026-12-29 | **0.2834:** Stage transform requires positive logical/output pixel extents and finite positive scales. Invalid or degenerate results preserve the output. |

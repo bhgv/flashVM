@@ -87,22 +87,22 @@ def check(work, args, names):
 
 # EN: Extract the ABC tags from the supplied SDK movie without running it.
 # RU: Извлечь теги ABC из фильма SDK без выполнения кода.
-def catalogue_blocks(playerglobal):
+def catalogue_blocks(playerglobal, expected_version=9):
     with ZipFile(playerglobal) as library:
         movie = library.read("library.swf")
-    if len(movie) < 8 or movie[:3] not in (b"FWS", b"CWS") or movie[3] != 9:
-        raise ValueError("Expected a SWF 9 library in playerglobal.swc")
+    if len(movie) < 8 or movie[:3] not in (b"FWS", b"CWS") or movie[3] != expected_version:
+        raise ValueError(f"Expected a SWF {expected_version} library in playerglobal.swc")
     size = struct.unpack_from("<I", movie, 4)[0]
     if size < 9:
-        raise ValueError("Invalid Player 9 library size")
+        raise ValueError("Invalid playerglobal library size")
     payload = movie[8:]
     if movie[:3] == b"CWS":
         decoder = zlib.decompressobj()
         payload = decoder.decompress(payload, size - 7)
         if not decoder.eof or decoder.unused_data:
-            raise ValueError("Invalid compressed Player 9 library")
+            raise ValueError("Invalid compressed playerglobal library")
     if len(payload) != size - 8:
-        raise ValueError("Player 9 library length does not match the SWF header")
+        raise ValueError("playerglobal library length does not match the SWF header")
     offset = (5 + 4 * (payload[0] >> 3) + 7) // 8 + 4
     while offset + 2 <= len(payload):
         header = struct.unpack_from("<H", payload, offset)[0]
@@ -113,26 +113,26 @@ def catalogue_blocks(playerglobal):
             offset += 4
         end = offset + length
         if end > len(payload):
-            raise ValueError("Truncated Player 9 library tag")
+            raise ValueError("Truncated playerglobal library tag")
         if tag == 0 and not length and end == len(payload):
             return
         if tag in (72, 82):
             start = offset if tag == 72 else payload.index(b"\0", offset + 4, end) + 1
             yield payload[start:end]
         offset = end
-    raise ValueError("Player 9 library does not end with an End tag")
+    raise ValueError("playerglobal library does not end with an End tag")
 
 
 # EN: Read declarations and optional scalar values from the SDK's ABC tags.
 # RU: Прочитать объявления и доступные скаляры из тегов ABC в SDK.
-def read_members(work, args, definitions):
+def read_members(work, args, definitions, expected_version=9):
     files = []
-    for index, block in enumerate(catalogue_blocks(args.playerglobal)):
+    for index, block in enumerate(catalogue_blocks(args.playerglobal, expected_version)):
         name = f"{index}.abc"
         (work / name).write_bytes(block)
         files.append(name)
     if not files:
-        raise ValueError("Player 9 library contains no ABC tags")
+        raise ValueError("playerglobal library contains no ABC tags")
     output = subprocess.check_output((args.members, "--literals", *files), cwd=work, encoding="utf-8", timeout=30)
     declared = set(dict(definitions))
     rows = set()
@@ -140,7 +140,7 @@ def read_members(work, args, definitions):
     for line in output.splitlines():
         fields = tuple(line.split("\t"))
         if len(fields) not in (5, 7) or not fields[0] or not fields[3]:
-            raise ValueError(f"Invalid member record from the Player 9 library: {line!r}")
+            raise ValueError(f"Invalid member record from the playerglobal library: {line!r}")
         row = fields[:5]
         if row[0] not in declared:
             continue
@@ -150,7 +150,7 @@ def read_members(work, args, definitions):
                 raise ValueError(f"Conflicting SDK literals for {row}")
             literals[row] = fields[5:]
     if not rows:
-        raise ValueError("None of the Player 9 library members match the catalogue")
+        raise ValueError("None of the playerglobal library members match the catalogue")
     return rows, literals
 
 

@@ -22,7 +22,7 @@ Requesting 10.3 does not upgrade the movie: SWF 10 remains capped at
 It checks file reads and admission status, then destroys the context.
 It does not execute or display the movie. See [AS3 tutorial](../../actionscript/swf10_api_profile/README.md).
 
-APIs: [fvm_context_set_avm2_api_profile](../../../include/flashvm/avm2_api_profile.h#L47), [fvm_context_get_avm2_api_profile](../../../include/flashvm/avm2_api_profile.h#L53),
+APIs: [fvm_context_set_avm2_api_profile](../../../include/flashvm/avm2_api_profile.h#L48), [fvm_context_get_avm2_api_profile](../../../include/flashvm/avm2_api_profile.h#L54),
 [fvm_load_memory](../../../include/flashvm/flashvm.h#L90), context and runtime creation/destruction.
 [Embedding API](../../../doc/EMBEDDING_API.md).
 
@@ -35,7 +35,7 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `fvm_context_get_avm2_api_profile` | function | [include/flashvm/avm2_api_profile.h:53](../../../include/flashvm/avm2_api_profile.h#L53) |
-| `fvm_context_set_avm2_api_profile` | function | [include/flashvm/avm2_api_profile.h:47](../../../include/flashvm/avm2_api_profile.h#L47) |
+| `fvm_context_get_avm2_api_profile` | function | [include/flashvm/avm2_api_profile.h:54](../../../include/flashvm/avm2_api_profile.h#L54) |
+| `fvm_context_set_avm2_api_profile` | function | [include/flashvm/avm2_api_profile.h:48](../../../include/flashvm/avm2_api_profile.h#L48) |
 | `fvm_load_memory` | function | [include/flashvm/flashvm.h:90](../../../include/flashvm/flashvm.h#L90) |
 <!-- source-links:end -->

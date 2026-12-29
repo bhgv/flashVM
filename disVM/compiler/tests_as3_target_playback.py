@@ -46,7 +46,7 @@ def main():
         subprocess.run([str(args.compiler.resolve()), str(fixtures / "TargetDocument.as3"),
                         str(fixtures / "answer.as3"), str(fixtures / "TargetDocument.swlp"),
                         str(directory)], check=True, timeout=180)
-        for version in range(13, 28):
+        for version in range(13, 29):
             for scene in (False, True):
                 flags = ["--coco"] + (["--scene"] if scene else [])
                 for optimize in (0, 1):
@@ -59,7 +59,7 @@ def main():
                     huge = directory / "huge.swf"
                     huge.write_bytes(compressed[:4] + struct.pack("<I", 0x7fffffff) + compressed[8:])
                     future = directory / "future.swf"
-                    future.write_bytes(compressed[:3] + b"\x1c" + compressed[4:])
+                    future.write_bytes(compressed[:3] + b"\x1d" + compressed[4:])
                     subprocess.run([str(args.runner.resolve())] + flags + ["3", "1"] +
                                    [str(path) for path in paths + [malformed, huge, future]],
                                    check=True, timeout=90)

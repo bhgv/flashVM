@@ -254,7 +254,8 @@ enum Stage3DRequestKind
     RequestExtended,    /* Explicit reference opt-in / Явное включение. */
     RequestHardwareMatch, /* Requires GPU, no CPU fallback / Только GPU. */
     RequestStandard,      /* CPU reference opt-in / Явное включение CPU. */
-    RequestStandardConstrained /* FP16 single output / Один выход FP16. */
+    RequestStandardConstrained, /* FP16 single output / Один выход FP16. */
+    RequestStandardExtended /* FP17 declared, no provider / Объявлен FP17, нет провайдера. */
 };
 
 

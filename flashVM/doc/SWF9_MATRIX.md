@@ -243,6 +243,8 @@ Record differences by fixture, engine and profile. Add new evidence to the
 relevant inventory and update the
 [release checklist](SWF9_COMPLETION.md#remaining-work-in-order).
 
+[FP13–20 static SDK comparison](SWF28_SUBSET.md#targets) reuses the ABC reader. The SWF9 check still requires a SWF9 library.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

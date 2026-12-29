@@ -4,6 +4,10 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2838 — R29 · SWF28, FP17 and historical SDK comparison
+
+[SWF28, FP17 and historical SDK comparison](SWF28_SUBSET.md#targets) — SWF9–28 exact targets, 17,600 independent plan checks, FP13–20 public member deltas and explicit refusal of unsupported Standard Extended devices.
+
 ## 0.2837 — R28 · Standard Constrained on the CPU
 
 [Standard Constrained on the CPU](SWF27_SUBSET.md#limited) — FP16 profile negotiation, eight samplers and varyings, single output, no fragment depth. Both Standard profiles now admit 4096-wide RGBA8 textures.

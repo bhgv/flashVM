@@ -45,6 +45,10 @@ FVM_Result read_stage3d_profile(FVM_Context *context, const FVM_Value &name, FVM
     {
         return fvm_value_string(&out, "baselineExtended");
     }
+    if (caller_api_at_least(context, FVM_AVM2_API_FP17) && core_name(name, "STANDARD_EXTENDED"))
+    {
+        return fvm_value_string(&out, "standardExtended");
+    }
     if (caller_api_at_least(context, FVM_AVM2_API_FP16) && core_name(name, "STANDARD_CONSTRAINED"))
     {
         return fvm_value_string(&out, "standardConstrained");
@@ -123,6 +127,11 @@ bool stage3d_decode_profile(FVM_Context *context, const FVM_Value &name, Stage3D
     if (caller_api_at_least(context, FVM_AVM2_API_FP11_8) && core_name(name, "baselineExtended"))
     {
         kind = RequestExtended;
+        return true;
+    }
+    if (caller_api_at_least(context, FVM_AVM2_API_FP17) && core_name(name, "standardExtended"))
+    {
+        kind = RequestStandardExtended;
         return true;
     }
     if (caller_api_at_least(context, FVM_AVM2_API_FP16) && core_name(name, "standardConstrained"))

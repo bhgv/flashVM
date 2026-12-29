@@ -1,6 +1,6 @@
 /* Copyright (c) 2026 bhgv
- * [GC:] EN: Original SWF20–27 profile metadata, matching and no-GPU failure tests.
- * RU: Авторские проверки профилей SWF20–27, согласования и отказа без GPU.
+ * [GC:] EN: Original SWF20–28 profile metadata, matching and no-GPU failure tests.
+ * RU: Авторские проверки профилей SWF20–28, согласования и отказа без GPU.
  */
 #include "avm2_fixture.hpp"
 #include "../src/avm2/bound_method.hpp"
@@ -41,6 +41,7 @@ enum Closure
     Listener,    /* Actual event callback / Обработчик. */
     Standard,    /* FP14 constant / Константа FP14. */
     Limited,     /* FP16 constant / Константа FP16. */
+    Future,      /* FP17 declaration / Объявление FP17. */
     End          /* Count / Число. */
 };
 
@@ -181,6 +182,7 @@ bool run(FVM_Context *context,unsigned char recent,bool modern_root,FVM_AVM2ApiP
     const bool matched = recent >= 23 && (selection == FVM_AVM2_API_AUTO ||
         selection >= FVM_AVM2_API_FP12);
     const bool standard = recent >= 25 && (selection == FVM_AVM2_API_AUTO || selection >= FVM_AVM2_API_FP14);
+    const bool future = recent >= 28 && (selection == FVM_AVM2_API_AUTO || selection >= FVM_AVM2_API_FP17);
     const bool limited = recent >= 27 && (selection == FVM_AVM2_API_AUTO || selection >= FVM_AVM2_API_FP16);
     FVM_Value klass,out,args[3];
     CHECK(call(modern,Resolve,0,0,klass) == FVM_OK && klass.type == FVM_VALUE_OBJECT);
@@ -194,6 +196,16 @@ bool run(FVM_Context *context,unsigned char recent,bool modern_root,FVM_AVM2ApiP
     else
     {
         CHECK(absent(context,call(modern,Extended,1,&klass,out)));
+    }
+    CHECK(gate(old,klass,"STANDARD_EXTENDED",false) &&
+        gate(modern,klass,"STANDARD_EXTENDED",future) && absent(context,call(old,Future,1,&klass,out)));
+    if (future)
+    {
+        CHECK(call(modern,Future,1,&klass,out) == FVM_OK && load_name(out,"standardExtended"));
+    }
+    else
+    {
+        CHECK(absent(context,call(modern,Future,1,&klass,out)));
     }
     CHECK(gate(old,klass,"STANDARD_CONSTRAINED",false) &&
         gate(modern,klass,"STANDARD_CONSTRAINED",limited) && absent(context,call(old,Limited,1,&klass,out)));
@@ -240,6 +252,11 @@ bool run(FVM_Context *context,unsigned char recent,bool modern_root,FVM_AVM2ApiP
     }
     args[0] = object(plane);
     fvm_value_string(&args[1],"auto");
+    fvm_value_string(&args[2],"standardExtended");
+    if (!future)
+    {
+        CHECK(fault(context,call(modern,Request,3,args,out),2008) && !requests(*plane).count);
+    }
     fvm_value_string(&args[2],"standardConstrained");
     if (!limited)
     {
@@ -282,7 +299,8 @@ bool run(FVM_Context *context,unsigned char recent,bool modern_root,FVM_AVM2ApiP
     fvm_value_string(&args[1],"baseline");
     CHECK(fault(context,call(modern,Match,2,args,out),1034));
     args[1] = vector;
-    fvm_value_string(&profiles->elements[1],limited ? "standardExtended" : standard ? "standardConstrained" : "standard");
+    fvm_value_string(&profiles->elements[1],future ? "StandardExtended" :
+        limited ? "standardExtended" : standard ? "standardConstrained" : "standard");
     CHECK(fault(context,call(modern,Match,2,args,out),2008) && requests(*plane).count == 0);
     profiles->elements.clear();
     CHECK(fault(context,call(modern,Match,2,args,out),2008) && requests(*plane).count == 0);
@@ -395,6 +413,10 @@ bool run(FVM_Context *context,unsigned char recent,bool modern_root,FVM_AVM2ApiP
         if (limited)
         {
             CHECK(fp16_profiles(modern,plane,vector,events,budget));
+            if (future)
+            {
+                CHECK(fp17_requests(modern,plane,vector,events));
+            }
         }
     }
     return fvm_avm1_set_trace_rooted(context,0,0,0) == FVM_OK;
@@ -402,8 +424,8 @@ bool run(FVM_Context *context,unsigned char recent,bool modern_root,FVM_AVM2ApiP
 }
 
 
-/* EN: Verify SWF21–27 with nine ceilings, two root orders and both engines.
- * RU: Проверить SWF21–27 с девятью пределами, двумя порядками и обоими движками. */
+/* EN: Verify SWF21–28 with ten ceilings, two root orders and both engines.
+ * RU: Проверить SWF21–28 с десятью пределами, двумя порядками и обоими движками. */
 int main()
 {
     FVM_Config config;
@@ -415,10 +437,10 @@ int main()
         return 1;
     }
     const FVM_AVM2ApiProfile caps[] = {FVM_AVM2_API_AUTO,FVM_AVM2_API_FP11_7,FVM_AVM2_API_FP11_8,
-        FVM_AVM2_API_FP11_9,FVM_AVM2_API_FP12,FVM_AVM2_API_FP13,FVM_AVM2_API_FP14,FVM_AVM2_API_FP15,FVM_AVM2_API_FP16};
+        FVM_AVM2_API_FP11_9,FVM_AVM2_API_FP12,FVM_AVM2_API_FP13,FVM_AVM2_API_FP14,FVM_AVM2_API_FP15,FVM_AVM2_API_FP16,FVM_AVM2_API_FP17};
     const FVM_ExecutionMode modes[] = {FVM_EXECUTION_INTERPRETER,FVM_EXECUTION_JIT};
     bool ok = true;
-    for (unsigned char v = 21; v <= 27; ++v)
+    for (unsigned char v = 21; v <= 28; ++v)
     {
         for (size_t p = 0; p < sizeof(caps)/sizeof(*caps); ++p)
         {

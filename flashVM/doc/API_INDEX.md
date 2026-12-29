@@ -1,5 +1,7 @@
 # FlashVM C89/C++98 API index
 
+[R29: SWF28, FP17 and historical SDK comparison](SWF28_SUBSET.md#targets).
+
 [R28: Standard Constrained on the CPU](SWF27_SUBSET.md#limited).
 
 [R28: SWF27 toolchain and FP16 ceiling](SWF27_SUBSET.md#targets).

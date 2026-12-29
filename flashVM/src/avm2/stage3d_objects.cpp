@@ -350,7 +350,10 @@ FVM_Result stage3d_render_event(FVM_Object &stage)
     const bool limited = kind == RequestStandardConstrained;
     const bool standard = limited || kind == RequestStandard;
     const unsigned long budget = standard ? host.standard_bytes : (extended ? host.extended_bytes : 0);
-    const bool unavailable = kind == RequestHardwareMatch || ((extended || standard) && !budget);
+    /* EN: FP17 declares the name. No provider implements the required AGAL3 features.
+     * RU: В FP17 имя объявлено. Провайдера с нужными возможностями AGAL3 пока нет. */
+    const bool unavailable = kind == RequestHardwareMatch || kind == RequestStandardExtended ||
+        ((extended || standard) && !budget);
     FVM_Result result = unavailable ? FVM_UNSUPPORTED :
         (lease && lease->constrained == constrained && lease->extended == extended &&
          lease->standard == standard && lease->device->standard_constrained == limited &&
@@ -362,6 +365,7 @@ FVM_Result stage3d_render_event(FVM_Object &stage)
     FVM_Value reason;
     result = fvm_value_string(&reason, kind == RequestHardwareMatch ? "No matching hardware Stage3D profile" :
         kind == RequestExtended ? "The extended Stage3D profile is unavailable" :
+        kind == RequestStandardExtended ? "The standardExtended Stage3D profile is unavailable" :
         limited ? "The standardConstrained Stage3D profile is unavailable" :
         kind == RequestStandard ? "The standard Stage3D profile is unavailable" :
         "Unable to initialize the FlashVM software graphics context");

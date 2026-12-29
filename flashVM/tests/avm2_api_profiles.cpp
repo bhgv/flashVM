@@ -112,8 +112,8 @@ static bool catalog_equivalent()
     unsigned int synchronization_cases = 0;
     const FVM_AVM2ApiProfile sync_profiles[] = {FVM_AVM2_API_AUTO, FVM_AVM2_API_FP9,
         FVM_AVM2_API_FP11_4, FVM_AVM2_API_FP11_5, FVM_AVM2_API_FP11_6, FVM_AVM2_API_FP11_7,
-        FVM_AVM2_API_FP11_8, FVM_AVM2_API_FP11_9, FVM_AVM2_API_FP12, FVM_AVM2_API_FP13, FVM_AVM2_API_FP14, FVM_AVM2_API_FP15, FVM_AVM2_API_FP16};
-    for (unsigned int version=16;version<=27;++version)
+        FVM_AVM2_API_FP11_8, FVM_AVM2_API_FP11_9, FVM_AVM2_API_FP12, FVM_AVM2_API_FP13, FVM_AVM2_API_FP14, FVM_AVM2_API_FP15, FVM_AVM2_API_FP16, FVM_AVM2_API_FP17};
+    for (unsigned int version=16;version<=28;++version)
     {
         for (size_t i=0;i<sizeof(sync_profiles)/sizeof(sync_profiles[0]);++i)
         {
@@ -130,7 +130,7 @@ static bool catalog_equivalent()
     }
     unsigned int stage3d_cases=0;
     unsigned int game_cases=0;
-    for (unsigned int version=16;version<=27;++version)
+    for (unsigned int version=16;version<=28;++version)
     {
         for (size_t i=0;i<sizeof(sync_profiles)/sizeof(sync_profiles[0]);++i)
         {
@@ -232,7 +232,7 @@ bool run(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes &film,
         if (ok)
         {
             Bytes future = film;
-            future[3] = 28;
+            future[3] = 29;
             FVM_Object *current = 0;
             ok = fvm_load_memory(context, &future[0], future.size()) == FVM_UNSUPPORTED &&
                 fvm_swf_root(context, &current) == FVM_OK && current == output.root;

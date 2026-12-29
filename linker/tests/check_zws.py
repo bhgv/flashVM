@@ -46,13 +46,13 @@ def main():
             verify(fws, first)
             subprocess.run([encoder, "zws", str(output), str(source)], check=True, timeout=30)
             assert output.read_bytes() == first and source.read_bytes() == fws
-        for version in range(14, 28):
+        for version in range(14, 29):
             later = fws[:3] + bytes((version,)) + fws[4:]
             source.write_bytes(later)
             subprocess.run([encoder, "zws", str(output), str(source)], check=True, timeout=30)
             verify(later, output.read_bytes())
         for invalid in (b"", b"FWS\x0d", b"C" + fws[1:],
-                        fws[:3] + b"\x0c" + fws[4:], fws[:3] + b"\x1c" + fws[4:], fws + b"x", fws[:-1]):
+                        fws[:3] + b"\x0c" + fws[4:], fws[:3] + b"\x1d" + fws[4:], fws + b"x", fws[:-1]):
             source.write_bytes(invalid)
             output.write_bytes(b"untouched")
             assert subprocess.run([encoder, "zws", str(output), str(source)],
@@ -64,7 +64,7 @@ def main():
         abc = bytes((16, 0, 46, 0, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0))
         source.write_bytes(abc)
         command = [encoder, "abc", str(output), str(source)]
-        for version in range(9, 28):
+        for version in range(9, 29):
             args = ["--swf-version", str(version)]
             subprocess.run(command + args + ["--uncompressed"], check=True, timeout=30)
             fws = output.read_bytes()
@@ -78,7 +78,7 @@ def main():
                 subprocess.run(command + ["--zws"] + args, check=True, timeout=30)
                 verify(fws, output.read_bytes())
         for args in (["--zws"], ["--swf-version", "12", "--zws"],
-                     ["--swf-version"], ["--swf-version", "28"], ["--swf-version", "020"],
+                     ["--swf-version"], ["--swf-version", "29"], ["--swf-version", "020"],
                      ["--swf-version", "99999999999999"], ["--swf-version", "-20"],
                      ["--swf-version", "13", "--swf-version", "13"],
                      ["--uncompressed", "--zws", "--swf-version", "13"],
@@ -87,7 +87,7 @@ def main():
             output.write_bytes(b"untouched")
             assert subprocess.run(command + args, timeout=30).returncode == 2
             assert output.read_bytes() == b"untouched" and source.read_bytes() == abc
-        print("SWL target CLI SWF9..27 FWS/CWS/ZWS raw round-trip: PASS")
+        print("SWL target CLI SWF9..28 FWS/CWS/ZWS raw round-trip: PASS")
 
         # EN: The explicit timeline target must not be upgraded silently.
         # RU: Явная версия таймлайна не повышается автоматически.
@@ -95,7 +95,7 @@ def main():
         scene.write_text("SWLP1 12 2 W 1 16711680 255 -1 -1 255 0 M 0 0 L 10 0 L 10 10 Z ; F F E\n",
                          encoding="ascii")
         options = ["--scene", str(scene)]
-        for version in range(10, 28):
+        for version in range(10, 29):
             args = ["--swf-version", str(version)] + options
             subprocess.run(command + args + ["--uncompressed"], check=True, timeout=30)
             fws = output.read_bytes()

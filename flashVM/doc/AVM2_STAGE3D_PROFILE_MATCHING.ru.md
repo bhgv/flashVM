@@ -14,6 +14,7 @@ FlashVM 0.2775 различает профиль, фактически созд�
 | `Context3DProfile.BASELINE_EXTENDED:String` | FP11.8 / SWF21 | Статическая константа только для чтения `"baselineExtended"`. Одиночный запрос распознаёт её; по умолчанию провайдер сообщает асинхронный отказ; есть [явное включение CPU](AVM2_STAGE3D_EXTENDED.ru.md). |
 | `Context3DProfile.STANDARD:String` | FP14 / SWF25 | По умолчанию асинхронный отказ. Прямой запрос после включения CPU через [fvm_stage3d_configure_standard_reference](FVM_STAGE3D_CONFIGURE_STANDARD_REFERENCE.ru.md). |
 | `Context3DProfile.STANDARD_CONSTRAINED:String` | FP16 / SWF27 | [`standardConstrained`](SWF27_SUBSET.ru.md#limited) |
+| `Context3DProfile.STANDARD_EXTENDED:String` | FP17 / SWF28 | [`standardExtended`](SWF28_SUBSET.ru.md#targets) — асинхронный отказ. |
 | `Context3D.profile:String` | FP12 / SWF23 | Профиль поколения — `baseline`, `baselineConstrained`, `baselineExtended`, `standard`, `standardConstrained`. |
 | `Stage3D.requestContext3DMatchingProfiles(profiles:Vector.<String>):void` | FP12 / SWF23 | Допускает непустой вектор точного типа и известных профилей; планирует согласование GPU без программной подмены. |
 

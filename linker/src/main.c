@@ -168,8 +168,8 @@ static int link_abc(int argc, char **argv)
 }
 
 
-/* EN: Compress a ready SWF13..27 without changing its tags or version.
- * RU: Сжать готовый SWF13..27 без изменения версии и тегов. */
+/* EN: Compress a ready SWF13..28 without changing its tags or version.
+ * RU: Сжать готовый SWF13..28 без изменения версии и тегов. */
 static int encode_zws(const char *output, const char *input)
 {
     size_t size = 0;
@@ -350,7 +350,7 @@ int main(int argc, char **argv)
     char error[256] = "read/allocation failure";
     if (argc == 2 && !strcmp(argv[1], "--version"))
     {
-        puts("swl 0.3.40 (SWO1/SWA1 to SWF 8, ABC to SWF 9..27, FWS13..27 to ZWS)");
+        puts("swl 0.3.41 (SWO1/SWA1 to SWF 8, ABC to SWF 9..28, FWS13..28 to ZWS)");
         return 0;
     }
     if (argc == 2 && !strcmp(argv[1], "--help"))

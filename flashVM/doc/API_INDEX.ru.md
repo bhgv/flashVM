@@ -1,5 +1,7 @@
 # Указатель C API FlashVM
 
+[R29: SWF28, FP17 и сравнение исторических SDK](SWF28_SUBSET.ru.md#targets).
+
 [R28: Standard Constrained на CPU](SWF27_SUBSET.ru.md#limited).
 
 [R28: Инструменты SWF27 и предел FP16](SWF27_SUBSET.ru.md#targets).
