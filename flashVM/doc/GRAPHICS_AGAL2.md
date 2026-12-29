@@ -4,7 +4,7 @@
 [SWF25](SWF25_SUBSET.md) · [Roadmap](SWF13_3D_ROADMAP.md)
 
 0.2796 introduced explicit opt-in via
-[`FVM_GRAPHICS_PROGRAM_AGAL2_SUBSET`](../include/flashvm/graphics_program.h#L86) in
+[`FVM_GRAPHICS_PROGRAM_AGAL2_SUBSET`](../include/flashvm/graphics_program.h#L87) in
 [fvm_graphics_program_upload_options](FVM_GRAPHICS_PROGRAM_UPLOAD_OPTIONS.md).
 The version-2 header is preserved in each stage's immutable checked IR.
 The [Adobe AGAL register table](https://help.adobe.com/en_US/as3/dev/as3_devguide.pdf#page=1152)
@@ -73,6 +73,32 @@ and physical GPUs remain open.
 
 Rebuilt on top of the independent 0.2798 register-JIT checkpoint: 1088 source files; Int32 loop test, SWF9–25 container matrix and the above graphics checks passed.
 
+## vc (0.2800)
+
+Native AGAL2 admits vc0…vc249; AGAL1 has vc0…vc127. The public legacy
+constants[128][4] record is unchanged; a direct or relative read outside
+its storage returns INVALID_ARGUMENT and preserves output. The new
+[fvm_graphics_program_run_extended](FVM_GRAPHICS_PROGRAM_RUN_EXTENDED.md)
+with [FVM_GraphicsShaderConstantBank](../include/flashvm/graphics_program.h#L129) supplies 250 float4 rows; exact
+wire-stage limits remain independently enforced. Four matrix rows
+starting at vc246 are legal, at vc247 they are not. Relative index
+truncation, signed offset and row addition precede range checks.
+GLSL/ESSL declare referenced direct constants or 128/250 vec4 in an
+indirect bank.
+
+AGAL2_SUBSET setter permits 250 device vc rows; the old setter retains
+128. Bound evaluation and indexed CPU drawing use the full bank without
+overflowing legacy records. Binding/reupload preserves and context loss
+clears it. The opaque device grows by another 1952 bytes.
+
+[Regression](../tests/graphics_program_agal2_vertex_constants.c): 502
+direct cases, 248 relative cases, record size, rollback, matrix rows,
+4×4 RGBA and context loss. The Mesa pair uses vc245 as index 246
+for four high matrix rows; CPU, GLSL120 and ESSL100 agree on the prior
+RGBA (17,19,23,255). Rechecked graphics and guest regressions and
+register-JIT loop test. Varying10, instructions/budgets, MRT, float
+textures, guest Standard, physical GPUs and R25 remain open.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 
@@ -82,7 +108,9 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `FVM_GRAPHICS_PROGRAM_AGAL2_SUBSET` | macro / define | [include/flashvm/graphics_program.h:86](../include/flashvm/graphics_program.h#L86) |
-| `fvm_graphics_program_set_constants_options` | function | [include/flashvm/graphics_program.h:168](../include/flashvm/graphics_program.h#L168) |
-| `fvm_graphics_program_upload_options` | function | [include/flashvm/graphics_program.h:95](../include/flashvm/graphics_program.h#L95) |
+| `FVM_GRAPHICS_PROGRAM_AGAL2_SUBSET` | macro / define | [include/flashvm/graphics_program.h:87](../include/flashvm/graphics_program.h#L87) |
+| `fvm_graphics_program_run_extended` | function | [include/flashvm/graphics_program.h:142](../include/flashvm/graphics_program.h#L142) |
+| `fvm_graphics_program_set_constants_options` | function | [include/flashvm/graphics_program.h:190](../include/flashvm/graphics_program.h#L190) |
+| `fvm_graphics_program_upload_options` | function | [include/flashvm/graphics_program.h:96](../include/flashvm/graphics_program.h#L96) |
+| `FVM_GraphicsShaderConstantBank` | struct | [include/flashvm/graphics_program.h:129](../include/flashvm/graphics_program.h#L129) |
 <!-- source-links:end -->

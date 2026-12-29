@@ -143,7 +143,8 @@ static FVM_Result source(const unsigned char *p, AgalSource *out, AgalPlan *plan
     {
         return relative_source(p, out, plan, temps, reg);
     }
-    if (p[2] || p[5] || p[6] || p[7] || reg > 127U || row > 127U - reg)
+    if (p[2] || p[5] || p[6] || p[7] || reg >= FVM_GRAPHICS_AGAL2_VERTEX_CONSTANTS ||
+        row >= FVM_GRAPHICS_AGAL2_VERTEX_CONSTANTS - reg)
     {
         return FVM_INVALID_ARGUMENT;
     }
@@ -158,7 +159,7 @@ static FVM_Result source(const unsigned char *p, AgalSource *out, AgalPlan *plan
         plan->attributes |= 1U << reg;
         break;
     case AGAL_CONSTANT:
-        if (reg >= (plan->stage ? AGAL_PLAN_FRAGMENT_CONSTANTS(plan) : FVM_GRAPHICS_AGAL_CONSTANTS))
+        if (reg >= (plan->stage ? AGAL_PLAN_FRAGMENT_CONSTANTS(plan) : AGAL_PLAN_VERTEX_CONSTANTS(plan)))
         {
             return FVM_INVALID_ARGUMENT;
         }

@@ -20,6 +20,8 @@
 #define AGAL1_TEMPS 8U             /* Legacy temporary registers / Временные AGAL1. */
 #define AGAL_TEMPS 26U             /* Largest temporary bank / Максимум временных. */
 #define AGAL_PLAN_TEMPS(plan) ((plan)->version == AGAL2_VERSION ? AGAL_TEMPS : AGAL1_TEMPS)
+#define AGAL_PLAN_VERTEX_CONSTANTS(plan) ((plan)->version == AGAL2_VERSION ? \
+    FVM_GRAPHICS_AGAL2_VERTEX_CONSTANTS : FVM_GRAPHICS_AGAL_CONSTANTS)
 #define AGAL_PLAN_FRAGMENT_CONSTANTS(plan) ((plan)->version == AGAL2_VERSION ? \
     FVM_GRAPHICS_AGAL2_FRAGMENT_CONSTANTS : FVM_GRAPHICS_AGAL_FRAGMENT_CONSTANTS)
 #define AGAL_XY 3U                 /* Two texture coordinates / Две координаты. */
@@ -180,7 +182,7 @@ unsigned int fvm_agal_arity(unsigned int opcode);
 /* EN: Evaluate one validated plan; no output publication on error.
  * RU: Вычислить один проверенный план; при ошибке результат не публикуется. */
 FVM_Result fvm_agal_evaluate(FVM_GraphicsDevice *device, const AgalPlan *plan, const FVM_GraphicsShaderInputs *inputs,
-    int bound, FVM_GraphicsShaderOutputs *out);
+    const float (*bank)[4], unsigned int bank_count, int bound, FVM_GraphicsShaderOutputs *out);
 
 
 /* EN: Execute center and optional x/y helper fragments in instruction order.

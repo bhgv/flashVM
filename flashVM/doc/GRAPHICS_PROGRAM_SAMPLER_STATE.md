@@ -5,13 +5,13 @@ without changing public struct layouts. Initial values are repeat on both
 axes, nearest, no mip. A normal shader bind copies its referenced fs state
 without modifying other slots. The AGAL ignoresampler bit (bit 2 in the
 special nibble) preserves the bank under the explicit
-[`FVM_GRAPHICS_PROGRAM_FP11_6_IGNORE`](../include/flashvm/graphics_program.h#L79) option; other special bits remain rejected.
+[`FVM_GRAPHICS_PROGRAM_FP11_6_IGNORE`](../include/flashvm/graphics_program.h#L80) option; other special bits remain rejected.
 A failed upload/bind leaves the bank unchanged. Successful reupload of the
 currently bound pair also applies its non-ignore state (explicit reference
 implementation contract).
 
-[`fvm_graphics_program_sampler`](../include/flashvm/graphics_program.h#L190) returns the **declared** program state;
-[`fvm_graphics_program_get_sampler_state`](../include/flashvm/graphics_program.h#L109) returns the **effective** context
+[`fvm_graphics_program_sampler`](../include/flashvm/graphics_program.h#L212) returns the **declared** program state;
+[`fvm_graphics_program_get_sampler_state`](../include/flashvm/graphics_program.h#L110) returns the **effective** context
 state. An explicit invocation of an unbound program uses its declared state
 (or the bank for ignoresampler). Null program binding does not reset the bank.
 Lost devices reject the API.
@@ -40,7 +40,7 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `FVM_GRAPHICS_PROGRAM_FP11_6_IGNORE` | macro / define | [include/flashvm/graphics_program.h:79](../include/flashvm/graphics_program.h#L79) |
-| `fvm_graphics_program_get_sampler_state` | function | [include/flashvm/graphics_program.h:109](../include/flashvm/graphics_program.h#L109) |
-| `fvm_graphics_program_sampler` | function | [include/flashvm/graphics_program.h:190](../include/flashvm/graphics_program.h#L190) |
+| `FVM_GRAPHICS_PROGRAM_FP11_6_IGNORE` | macro / define | [include/flashvm/graphics_program.h:80](../include/flashvm/graphics_program.h#L80) |
+| `fvm_graphics_program_get_sampler_state` | function | [include/flashvm/graphics_program.h:110](../include/flashvm/graphics_program.h#L110) |
+| `fvm_graphics_program_sampler` | function | [include/flashvm/graphics_program.h:212](../include/flashvm/graphics_program.h#L212) |
 <!-- source-links:end -->

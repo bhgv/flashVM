@@ -13,7 +13,8 @@ extern "C"
 
 #define FVM_GRAPHICS_AGAL_MAX_SHADER_BYTES 4807U /* 7 + 200*24 / Макс. размер AGAL1. */
 #define FVM_GRAPHICS_AGAL_ATTRIBUTES 8U  /* Vertex input registers / Атрибуты. */
-#define FVM_GRAPHICS_AGAL_CONSTANTS 128U /* Largest direct constant bank / Константы. */
+#define FVM_GRAPHICS_AGAL_CONSTANTS 128U /* Legacy vertex bank / Банк вершин AGAL1. */
+#define FVM_GRAPHICS_AGAL2_VERTEX_CONSTANTS 250U /* AGAL2 vertex bank / Банк вершин AGAL2. */
 #define FVM_GRAPHICS_AGAL_FRAGMENT_CONSTANTS 28U /* Baseline fragment bank / Константы фрагмента. */
 #define FVM_GRAPHICS_AGAL2_FRAGMENT_CONSTANTS 64U /* AGAL2 fragment bank / Константы AGAL2. */
 #define FVM_GRAPHICS_AGAL_VARYINGS 8U     /* Inter-stage registers / Между стадиями. */
@@ -79,9 +80,9 @@ FVM_API FVM_Result fvm_graphics_program_upload(FVM_GraphicsDevice *device,
 #define FVM_GRAPHICS_PROGRAM_FP11_6_IGNORE 2U /* AGAL ignoresampler / AGAL ignoresampler. */
 
 
-/* EN: Explicit native AGAL2 subset: 26 temporaries, 64 fc, legacy other limits.
+/* EN: Explicit native AGAL2 subset: 26 temporaries, 250 vc, 64 fc, legacy other limits.
  * Not a Standard profile capability. Refused on constrained devices.
- * RU: Явное нативное подмножество AGAL2: 26 временных, 64 fc, остальные пределы прежние.
+ * RU: Явное нативное подмножество AGAL2: 26 временных, 250 vc, 64 fc, остальные пределы прежние.
  * Не возможность профиля Standard. На constrained отклоняется. */
 #define FVM_GRAPHICS_PROGRAM_AGAL2_SUBSET 4U
 
@@ -123,6 +124,27 @@ FVM_API FVM_Result fvm_graphics_program_run(FVM_GraphicsDevice *device,
     const FVM_GraphicsShaderInputs *inputs, FVM_GraphicsShaderOutputs *out);
 
 
+/* EN: Full explicit constant bank for an extended invocation.
+ * RU: Полный явный банк констант расширенного вызова. */
+typedef struct FVM_GraphicsShaderConstantBank
+{
+    size_t struct_size; /* Exact sizeof / Точный размер. */
+    float rows[FVM_GRAPHICS_AGAL2_VERTEX_CONSTANTS][4]; /* vc or fc / vc или fc. */
+} FVM_GraphicsShaderConstantBank;
+
+
+/* EN: Same invocation, but use bank instead of inputs.constants. Borrow both
+ * records until return; only admitted/read lanes matter. Old stage limits
+ * remain enforced by the plan. Result unchanged on error; owner thread.
+ * RU: Тот же вызов, но банк bank вместо inputs.constants. Обе записи
+ * заимствуются до возврата; важны лишь допущенные читаемые компоненты.
+ * Пределы старой стадии сохраняются. Результат неизменен при ошибке. */
+FVM_API FVM_Result fvm_graphics_program_run_extended(FVM_GraphicsDevice *device,
+    FVM_GraphicsHandle handle, FVM_GraphicsShaderStage stage,
+    const FVM_GraphicsShaderInputs *inputs, const FVM_GraphicsShaderConstantBank *bank,
+    FVM_GraphicsShaderOutputs *out);
+
+
 /* EN: Release a live same-device program, invalidating its token.
  * RU: Освободить живую программу своего устройства, аннулировать токен. */
 FVM_API FVM_Result fvm_graphics_program_dispose(FVM_GraphicsDevice *device,
@@ -160,10 +182,10 @@ FVM_API FVM_Result fvm_graphics_program_set_constants(FVM_GraphicsDevice *device
 
 
 /* EN: Same transactional write; flags zero or AGAL2_SUBSET (fragment 0..63).
- * No current program is needed. The legacy vertex bank remains 128.
+ * No current program is needed. AGAL2_SUBSET also permits vc0..249.
  * AGAL2_SUBSET on a constrained device is unsupported.
  * RU: Та же транзакционная запись; flags ноль либо AGAL2_SUBSET (fc0..63).
- * Текущая программа не нужна. Банк вершины прежний (128).
+ * Текущая программа не нужна. AGAL2_SUBSET допускает vc0..249.
  * AGAL2_SUBSET на constrained не поддерживается. */
 FVM_API FVM_Result fvm_graphics_program_set_constants_options(FVM_GraphicsDevice *device,
     FVM_GraphicsShaderStage stage, unsigned int first, unsigned int count,

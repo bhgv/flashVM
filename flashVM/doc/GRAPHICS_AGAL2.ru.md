@@ -3,7 +3,7 @@
 [English](GRAPHICS_AGAL2.md) · [AGAL1](GRAPHICS_PROGRAM.ru.md) ·
 [SWF25](SWF25_SUBSET.ru.md) · [Роадмап](SWF13_3D_ROADMAP.ru.md)
 
-В 0.2796 введён явный флаг [`FVM_GRAPHICS_PROGRAM_AGAL2_SUBSET`](../include/flashvm/graphics_program.h#L86) в
+В 0.2796 введён явный флаг [`FVM_GRAPHICS_PROGRAM_AGAL2_SUBSET`](../include/flashvm/graphics_program.h#L87) в
 [fvm_graphics_program_upload_options](FVM_GRAPHICS_PROGRAM_UPLOAD_OPTIONS.ru.md).
 Версия 2 из заголовка сохраняется в неизменяемом проверенном IR каждой
 стадии. [Таблица регистров Adobe](https://help.adobe.com/en_US/as3/dev/as3_devguide.pdf#page=1152)
@@ -70,6 +70,33 @@ MRT, float-текстуры и физические GPU не завершены.
 
 Повторная сборка поверх независимого коммита 0.2798 с регистровым JIT: 1088 исходников; тест Int32-циклов, матрица SWF9–25 и перечисленные графические проверки прошли.
 
+## vc (0.2800)
+
+Нативный AGAL2 допускает vc0…vc249, AGAL1 ровно vc0…vc127.
+Старый публичный массив constants[128][4] не изменён; при прямом или
+косвенном обращении за его пределы старый run возвращает INVALID_ARGUMENT
+и сохраняет выход. Новый [fvm_graphics_program_run_extended](FVM_GRAPHICS_PROGRAM_RUN_EXTENDED.ru.md)
+совместно с [FVM_GraphicsShaderConstantBank](../include/flashvm/graphics_program.h#L129) предоставляет 250 float4;
+предел фактической версии стадии проверяется независимо от размера массива.
+Матрица на vc246 допустима, на vc247 с четырьмя строками нет. Косвенный
+индекс округляется к нулю, смещение и строка прибавляются до проверки.
+GLSL/ESSL объявляет только используемые прямые константы либо банк из
+128/250 vec4 для косвенного обращения.
+
+Setter с AGAL2_SUBSET расширяет банк устройства до 250 vc, старый
+setter ограничен 128. Привязанное исполнение и индексированный CPU
+draw используют полный банк без переполнения старых записей.
+Привязка/перезагрузка не стирают банк, потеря контекста очищает.
+Непрозрачное устройство увеличилось ещё на 1952 байта.
+
+[Тест](../tests/graphics_program_agal2_vertex_constants.c): 502 прямых
+комбинации, 248 косвенных, размеры записи, откат, строки матрицы,
+4×4 RGBA, потеря контекста. В тесте Mesa высокая vc245 содержит индекс
+246 четырёх строк vc246…249; CPU, GLSL120/ESSL100 дали прежний RGBA
+(17,19,23,255). Повторены графические и гостевые регрессии, тест
+регистрового JIT. Остались varying10, команды/пределы AGAL2, MRT,
+float-текстуры, гостевой Standard, реальные GPU и R25.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 
@@ -79,7 +106,9 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `FVM_GRAPHICS_PROGRAM_AGAL2_SUBSET` | macro / define | [include/flashvm/graphics_program.h:86](../include/flashvm/graphics_program.h#L86) |
-| `fvm_graphics_program_set_constants_options` | function | [include/flashvm/graphics_program.h:168](../include/flashvm/graphics_program.h#L168) |
-| `fvm_graphics_program_upload_options` | function | [include/flashvm/graphics_program.h:95](../include/flashvm/graphics_program.h#L95) |
+| `FVM_GRAPHICS_PROGRAM_AGAL2_SUBSET` | macro / define | [include/flashvm/graphics_program.h:87](../include/flashvm/graphics_program.h#L87) |
+| `fvm_graphics_program_run_extended` | function | [include/flashvm/graphics_program.h:142](../include/flashvm/graphics_program.h#L142) |
+| `fvm_graphics_program_set_constants_options` | function | [include/flashvm/graphics_program.h:190](../include/flashvm/graphics_program.h#L190) |
+| `fvm_graphics_program_upload_options` | function | [include/flashvm/graphics_program.h:96](../include/flashvm/graphics_program.h#L96) |
+| `FVM_GraphicsShaderConstantBank` | struct | [include/flashvm/graphics_program.h:129](../include/flashvm/graphics_program.h#L129) |
 <!-- source-links:end -->

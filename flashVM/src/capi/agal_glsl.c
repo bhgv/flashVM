@@ -21,7 +21,7 @@ typedef struct ShaderText
 typedef struct ShaderRegisters
 {
     unsigned char attributes[FVM_GRAPHICS_AGAL_ATTRIBUTES]; /* va / Атрибуты. */
-    unsigned char constants[FVM_GRAPHICS_AGAL_CONSTANTS];   /* vc/fc / Константы. */
+    unsigned char constants[FVM_GRAPHICS_AGAL2_VERTEX_CONSTANTS];   /* vc/fc / Константы. */
 } ShaderRegisters;
 
 
@@ -138,16 +138,16 @@ static void declarations(ShaderText *sink, const AgalPlan *plan, FVM_GraphicsSha
     if (plan->relative_constants)
     {
         char count[GLSL_NAME_BYTES];
-        sprintf(count, "uniform vec4 fvm_vc[%u];\n", FVM_GRAPHICS_AGAL_CONSTANTS);
+        sprintf(count, "uniform vec4 fvm_vc[%u];\n", AGAL_PLAN_VERTEX_CONSTANTS(plan));
         append(sink, count);
         append(sink, "vec4 fvm_read_vc(float index, int displacement) {\n"
             "    float address = (index < 0.0 ? ceil(index) : floor(index)) + float(displacement);\n");
         sprintf(count, "    if (!(address >= 0.0 && address < %u.0)) return vec4(0.0);\n",
-            FVM_GRAPHICS_AGAL_CONSTANTS);
+            AGAL_PLAN_VERTEX_CONSTANTS(plan));
         append(sink, count);
         append(sink, "    return fvm_vc[int(address)];\n}\n");
     }
-    for (i = 0; !plan->relative_constants && i < FVM_GRAPHICS_AGAL_CONSTANTS; ++i)
+    for (i = 0; !plan->relative_constants && i < (plan->stage ? AGAL_PLAN_FRAGMENT_CONSTANTS(plan) : AGAL_PLAN_VERTEX_CONSTANTS(plan)); ++i)
     {
         if (registers.constants[i])
         {

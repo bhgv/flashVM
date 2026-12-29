@@ -1,5 +1,7 @@
 # FlashVM C89/C++98 API index
 
+[R26: AGAL2 full vertex constant bank](GRAPHICS_AGAL2.md#vc-02800).
+
 [R26: AGAL2 extended fc bank](FVM_GRAPHICS_PROGRAM_SET_CONSTANTS_OPTIONS.md).
 
 [R16: AS3 vertex attribute binding](AVM2_CONTEXT3D_SET_VERTEX_BUFFER.md).
@@ -448,9 +450,9 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_graphics_buffer_create_typed_usage` | function | [include/flashvm/graphics_buffer.h:66](../include/flashvm/graphics_buffer.h#L66) |
 | `fvm_graphics_buffer_usage` | function | [include/flashvm/graphics_buffer.h:75](../include/flashvm/graphics_buffer.h#L75) |
 | `fvm_graphics_device_set_blend_factors` | function | [include/flashvm/graphics_device.h:385](../include/flashvm/graphics_device.h#L385) |
-| `fvm_graphics_program_get_sampler_state` | function | [include/flashvm/graphics_program.h:109](../include/flashvm/graphics_program.h#L109) |
-| `fvm_graphics_program_set_sampler_state` | function | [include/flashvm/graphics_program.h:107](../include/flashvm/graphics_program.h#L107) |
-| `fvm_graphics_program_upload_options` | function | [include/flashvm/graphics_program.h:95](../include/flashvm/graphics_program.h#L95) |
+| `fvm_graphics_program_get_sampler_state` | function | [include/flashvm/graphics_program.h:110](../include/flashvm/graphics_program.h#L110) |
+| `fvm_graphics_program_set_sampler_state` | function | [include/flashvm/graphics_program.h:108](../include/flashvm/graphics_program.h#L108) |
+| `fvm_graphics_program_upload_options` | function | [include/flashvm/graphics_program.h:96](../include/flashvm/graphics_program.h#L96) |
 | `fvm_graphics_texture_create_extended` | function | [include/flashvm/graphics_texture.h:93](../include/flashvm/graphics_texture.h#L93) |
 | `fvm_graphics_texture_create_rectangle` | function | [include/flashvm/graphics_texture.h:168](../include/flashvm/graphics_texture.h#L168) |
 | `fvm_graphics_texture_is_rectangle` | function | [include/flashvm/graphics_texture.h:173](../include/flashvm/graphics_texture.h#L173) |

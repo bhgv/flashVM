@@ -119,19 +119,20 @@ static int render_pair(FVM_GraphicsDevice *d, FVM_GraphicsHandle h, int argc, ch
 {
     static const Operand high = {2, 25, 228};
     static const Operand extended = {1, 63, 228};
+    static const Operand index = {1, 245, 228};
     Movie vertex, fragment, bad;
     FVM_GraphicsShaderInputs input;
     FVM_GraphicsShaderOutputs output;
+    FVM_GraphicsShaderConstantBank bank;
     FVM_GraphicsHandle texture;
     unsigned int mode, i;
     const unsigned char pixels[] = {17,19,23,255,64,96,128,255,31,37,41,255,43,47,53,255};
     begin(&vertex, 0);
     vertex.data[1] = 2;
-    emit(&vertex, 0, 2, 25, 8, va, zero);
+    emit(&vertex, 0, 2, 25, 8, index, zero);
     emit(&vertex, 24, 3, 0, 15, va, fc);
-    relative(&vertex, 1, 2, 25, 3, 3);
+    relative(&vertex, 1, 2, 25, 3, 0);
     emit(&vertex, 1, 4, 0, 15, fc, fc);
-    relative(&vertex, 0, 2, 25, 3, -1);
     /* Add vc1, which remains zero in both CPU and Mesa. */
     vertex.data[vertex.size - 8] = 1;
     begin(&fragment, 1);
@@ -157,11 +158,16 @@ static int render_pair(FVM_GraphicsDevice *d, FVM_GraphicsHandle h, int argc, ch
     input.constants[0][1] = 0.25f;
     input.constants[0][3] = 1;
     input.constants[63][0] = -0.5f;
+    memset(&bank, 0, sizeof(bank));
+    bank.struct_size = sizeof(bank);
+    memcpy(bank.rows[0], input.constants[0], sizeof(bank.rows[0]));
+    bank.rows[245][3] = 246;
     for (i = 0; i < 4; ++i)
     {
-        input.constants[4 + i][i] = 1;
+        bank.rows[246 + i][i] = 1;
     }
-    CHECK(fvm_graphics_program_run(d, h, FVM_GRAPHICS_SHADER_VERTEX, &input, &output) == FVM_OK);
+    CHECK(fvm_graphics_program_run(d, h, FVM_GRAPHICS_SHADER_VERTEX, &input, &output) == FVM_INVALID_ARGUMENT);
+    CHECK(fvm_graphics_program_run_extended(d, h, FVM_GRAPHICS_SHADER_VERTEX, &input, &bank, &output) == FVM_OK);
     CHECK(output.output[3] == 1);
     memcpy(input.varyings, output.varyings, sizeof(input.varyings));
     CHECK(fvm_graphics_program_run(d, h, FVM_GRAPHICS_SHADER_FRAGMENT, &input, &output) == FVM_OK);

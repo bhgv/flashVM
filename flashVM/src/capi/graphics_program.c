@@ -124,29 +124,6 @@ FVM_API FVM_Result fvm_graphics_program_upload_options(FVM_GraphicsDevice *devic
 }
 
 
-/* EN/RU: Contract/Договор — graphics_program.h. */
-FVM_API FVM_Result fvm_graphics_program_run(FVM_GraphicsDevice *device,
-    FVM_GraphicsHandle handle, FVM_GraphicsShaderStage stage,
-    const FVM_GraphicsShaderInputs *inputs, FVM_GraphicsShaderOutputs *out)
-{
-    DeviceBuffer *entry = fvm_graphics_program_entry(device, handle);
-    const GraphicsProgram *program;
-    if (!entry || !inputs || !out || inputs->struct_size != sizeof(*inputs) ||
-        out->struct_size != sizeof(*out) ||
-        (stage != FVM_GRAPHICS_SHADER_VERTEX && stage != FVM_GRAPHICS_SHADER_FRAGMENT))
-    {
-        return FVM_INVALID_ARGUMENT;
-    }
-    program = (const GraphicsProgram *)entry->local;
-    if (!program->ready)
-    {
-        return FVM_ERROR;
-    }
-    return fvm_agal_evaluate(device, stage == FVM_GRAPHICS_SHADER_VERTEX ?
-        &program->vertex : &program->fragment, inputs, device->bound_program == handle.token, out);
-}
-
-
 /* EN/RU: Contract/Договор — graphics_device_internal.h. */
 FVM_Result fvm_graphics_program_preflight_textures(FVM_GraphicsDevice *device,
     FVM_GraphicsHandle handle, unsigned long forbidden_texture, unsigned int *reads_per_fragment, unsigned int *helper_steps)
@@ -345,7 +322,8 @@ FVM_API FVM_Result fvm_graphics_program_set_constants_options(FVM_GraphicsDevice
     {
         return FVM_UNSUPPORTED;
     }
-    limit = stage == FVM_GRAPHICS_SHADER_VERTEX ? FVM_GRAPHICS_AGAL_CONSTANTS :
+    limit = stage == FVM_GRAPHICS_SHADER_VERTEX ?
+        (flags ? FVM_GRAPHICS_AGAL2_VERTEX_CONSTANTS : FVM_GRAPHICS_AGAL_CONSTANTS) :
         (flags ? FVM_GRAPHICS_AGAL2_FRAGMENT_CONSTANTS : FVM_GRAPHICS_AGAL_FRAGMENT_CONSTANTS);
     if (first > limit || count > limit - first ||
         value_count != (size_t)count * 4U || (count && !values))
@@ -366,107 +344,4 @@ FVM_API FVM_Result fvm_graphics_program_set_constants_options(FVM_GraphicsDevice
         memcpy(bank + first, values, value_count * sizeof(float));
     }
     return FVM_OK;
-}
-
-
-/* EN/RU: Contract/Договор — graphics_program.h. */
-FVM_API FVM_Result fvm_graphics_program_run_bound(FVM_GraphicsDevice *device,
-    FVM_GraphicsShaderStage stage, const FVM_GraphicsShaderInputs *inputs,
-    FVM_GraphicsShaderOutputs *out)
-{
-    FVM_GraphicsHandle handle;
-    FVM_GraphicsShaderInputs snapshot;
-    FVM_Result result;
-    if (!inputs || inputs->struct_size != sizeof(*inputs) ||
-        !out || out->struct_size != sizeof(*out) ||
-        (stage != FVM_GRAPHICS_SHADER_VERTEX && stage != FVM_GRAPHICS_SHADER_FRAGMENT))
-    {
-        return FVM_INVALID_ARGUMENT;
-    }
-    result = fvm_graphics_program_get_bound(device, &handle);
-    if (result != FVM_OK)
-    {
-        return result;
-    }
-    /* EN: Copy only caller lanes that are part of this interface.
-     * RU: Копировать только компоненты, входящие в этот интерфейс. */
-    memset(&snapshot, 0, sizeof(snapshot));
-    snapshot.struct_size = sizeof(snapshot);
-    if (stage == FVM_GRAPHICS_SHADER_VERTEX)
-    {
-        memcpy(snapshot.attributes, inputs->attributes, sizeof(snapshot.attributes));
-        memcpy(snapshot.constants, device->vertex_constants, sizeof(device->vertex_constants));
-    }
-    else
-    {
-        memcpy(snapshot.varyings, inputs->varyings, sizeof(snapshot.varyings));
-        memcpy(snapshot.constants, device->fragment_constants, sizeof(device->fragment_constants));
-    }
-    return fvm_graphics_program_run(device, handle, stage, &snapshot, out);
-}
-
-
-/* EN/RU: Contract/Договор — graphics_device_internal.h. */
-FVM_Result fvm_graphics_program_run_raster(FVM_GraphicsDevice *device,
-    FVM_GraphicsShaderInputs *inputs, unsigned int valid, FVM_GraphicsShaderOutputs *out)
-{
-    FVM_GraphicsHandle handle;
-    const DeviceBuffer *entry;
-    const GraphicsProgram *program;
-    unsigned int i;
-    FVM_Result result = fvm_graphics_program_get_bound(device, &handle);
-    if (result != FVM_OK)
-    {
-        return result;
-    }
-    entry = fvm_graphics_program_entry(device, handle);
-    if (!entry || !((const GraphicsProgram *)entry->local)->ready)
-    {
-        return FVM_ERROR;
-    }
-    program = (const GraphicsProgram *)entry->local;
-    for (i = 0; i < FVM_FRAGMENT_SAMPLES; ++i)
-    {
-        if (valid & (1U << i))
-        {
-            memcpy(inputs[i].constants, device->fragment_constants, sizeof(device->fragment_constants));
-        }
-    }
-    return fvm_agal_evaluate_raster(device, &program->fragment, inputs, valid, 1, out);
-}
-
-
-/* EN/RU: Contract/Договор — graphics_vertex.h. */
-FVM_API FVM_Result fvm_graphics_program_run_bound_vertex(FVM_GraphicsDevice *device,
-    size_t vertex, FVM_GraphicsShaderOutputs *out)
-{
-    FVM_GraphicsHandle handle;
-    const DeviceBuffer *entry;
-    const GraphicsProgram *program;
-    FVM_GraphicsShaderInputs input;
-    FVM_Result result;
-    if (!out || out->struct_size != sizeof(*out))
-    {
-        return FVM_INVALID_ARGUMENT;
-    }
-    result = fvm_graphics_program_get_bound(device, &handle);
-    if (result != FVM_OK)
-    {
-        return result;
-    }
-    entry = fvm_graphics_program_entry(device, handle);
-    if (!entry || !((const GraphicsProgram *)entry->local)->ready)
-    {
-        return FVM_ERROR;
-    }
-    program = (const GraphicsProgram *)entry->local;
-    memset(&input, 0, sizeof(input));
-    input.struct_size = sizeof(input);
-    result = fvm_graphics_vertex_read(device, vertex, program->vertex.attributes, &input);
-    if (result != FVM_OK)
-    {
-        return result;
-    }
-    memcpy(input.constants, device->vertex_constants, sizeof(device->vertex_constants));
-    return fvm_agal_evaluate(device, &program->vertex, &input, 1, out);
 }

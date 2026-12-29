@@ -149,8 +149,13 @@ def render(es, vertex, fragment, all_ops, relative=False, extended_fc=False):
         vertices = (C.c_float * 12)(-1, -1, 0, 1, 3, -1, 0, 1, -1, 3, 0, 1)
         gl.uniform4f(uniform, 0.75, 0.25, 0.0, 1.0)
         if relative:
+            base = 246 if extended_fc else 4
+            if extended_fc:
+                location = gl.uniform(program, b"fvm_vc[245]")
+                check(location >= 0, "extended vertex index constant")
+                gl.uniform4f(location, 0.0, 0.0, 0.0, 246.0)
             for row in range(4):
-                location = gl.uniform(program, f"fvm_vc[{4 + row}]".encode())
+                location = gl.uniform(program, f"fvm_vc[{base + row}]".encode())
                 check(location >= 0, "relative matrix uniform")
                 gl.uniform4f(location, *(float(col == row) for col in range(4)))
         if extended_fc:

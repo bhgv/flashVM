@@ -81,7 +81,7 @@ struct FVM_GraphicsDevice
     unsigned long texture_bindings[FVM_GRAPHICS_TEXTURE_SLOTS]; /* Weak fs tokens / Слабые fs. */
     FVM_GraphicsSamplerState sampler_states[FVM_GRAPHICS_TEXTURE_SLOTS]; /* Effective fs bank; zero size is initial / Банк fs, нулевой размер — начальный. */
     unsigned long bound_program; /* Live token or zero / Токен или ноль. */
-    float vertex_constants[FVM_GRAPHICS_AGAL_CONSTANTS][4]; /* vc bank / Банк vc. */
+    float vertex_constants[FVM_GRAPHICS_AGAL2_VERTEX_CONSTANTS][4]; /* vc bank / Банк vc. */
     float fragment_constants[FVM_GRAPHICS_AGAL2_FRAGMENT_CONSTANTS][4]; /* fc bank / Банк fc. */
     FVM_GraphicsReferenceDrawBackend draw; /* Optional surface copy / Копия поверхности. */
     FVM_GraphicsGeometryBackend geometry; /* Optional read extension / Расширение чтения. */

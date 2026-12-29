@@ -15,12 +15,12 @@ callers cannot upload the extended wire modes even on a borrowed Program3D.
 This extends AGAL1, not AGAL2. Nibbles 4..15, cube wrapping, RectangleTexture
 repeat, conflicting state within an fs slot and other reserved bits remain
 rejected. Failed upload keeps the previous pair; failed sample preflight
-keeps the output. CPU sampling and [`fvm_graphics_program_sampler`](../include/flashvm/graphics_program.h#L190) metadata
+keeps the output. CPU sampling and [`fvm_graphics_program_sampler`](../include/flashvm/graphics_program.h#L212) metadata
 share the same nibble conversion. GLSL lowering still delegates sampler state
 to the host.
 
 Native API: [fvm_graphics_program_upload_options](FVM_GRAPHICS_PROGRAM_UPLOAD_OPTIONS.md).
-The original [fvm_graphics_program_upload](../include/flashvm/graphics_program.h#L69) retains baseline admission.
+The original [fvm_graphics_program_upload](../include/flashvm/graphics_program.h#L70) retains baseline admission.
 Guest API is implemented in 0.2781; physical GPU comparison remains open.
 
 Verification: [C90](../tests/graphics_program_wrap.c) — asymmetric texture
@@ -43,7 +43,7 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `fvm_graphics_program_sampler` | function | [include/flashvm/graphics_program.h:190](../include/flashvm/graphics_program.h#L190) |
-| `fvm_graphics_program_upload` | function | [include/flashvm/graphics_program.h:69](../include/flashvm/graphics_program.h#L69) |
-| `fvm_graphics_program_upload_options` | function | [include/flashvm/graphics_program.h:95](../include/flashvm/graphics_program.h#L95) |
+| `fvm_graphics_program_sampler` | function | [include/flashvm/graphics_program.h:212](../include/flashvm/graphics_program.h#L212) |
+| `fvm_graphics_program_upload` | function | [include/flashvm/graphics_program.h:70](../include/flashvm/graphics_program.h#L70) |
+| `fvm_graphics_program_upload_options` | function | [include/flashvm/graphics_program.h:96](../include/flashvm/graphics_program.h#L96) |
 <!-- source-links:end -->
