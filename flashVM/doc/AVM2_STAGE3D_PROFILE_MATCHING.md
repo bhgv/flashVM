@@ -12,6 +12,7 @@ claim that the underlying device can provide the profile.
 | Member | Version | Contract in this implementation |
 | --- | --- | --- |
 | `Context3DProfile.BASELINE_EXTENDED:String` | FP11.8 / SWF21 | Read-only static constant `"baselineExtended"`. A single-profile request recognizes it; by default the provider reports asynchronous unavailability; [explicit CPU opt-in](AVM2_STAGE3D_EXTENDED.md) is available. |
+| `Context3DProfile.STANDARD:String` | FP14 / SWF25 | Read-only static constant; recognized request, asynchronous unavailability with the current provider. |
 | `Context3D.profile:String` | FP12 / SWF23 | Read-only actual profile of this generation: `"baseline"` or `"baselineConstrained"`. |
 | `Stage3D.requestContext3DMatchingProfiles(profiles:Vector.<String>):void` | FP12 / SWF23 | Admit a nonempty exact typed vector of known profiles; schedule hardware negotiation without software fallback. |
 
@@ -92,3 +93,22 @@ Historical references:
 [Stage3D matching](https://docs.ruffle.rs/en_US/FlashPlatform/reference/actionscript/3/flash/display/Stage3D.html#requestContext3DMatchingProfiles()) ·
 [Context3D.profile](https://docs.ruffle.rs/en_US/FlashPlatform/reference/actionscript/3/flash/display3D/Context3D.html#profile) ·
 [Context3DProfile](https://docs.ruffle.rs/en_US/FlashPlatform/reference/actionscript/3/flash/display3D/Context3DProfile.html).
+
+## Standard (0.2797)
+
+SWF25 with FP14 exposes the read-only `STANDARD` constant with value
+`standard` through access and reflection. A class borrowed from a newer
+movie cannot raise an older caller's cap. Explicit auto/software requests
+and matching vectors recognize the exact name; unknown future or
+differently cased names stay invalid. Without a complete Standard provider,
+auto/software requests dispatch ErrorEvent asynchronously and keep any
+live generation, including an opted-in baselineExtended context. Matching
+still requires hardware: no false CPU fallback. Standard actually requires
+MRT, float textures and AGAL2 (see [native subset](GRAPHICS_AGAL2.md)).
+Historical parity and successful ordered hardware negotiation remain open.
+
+The SWF21–25 regression now covers seven ceilings, both root orders and
+both engines (140 cases); STANDARD lookup, auto/software requests and
+matching refusal preserve a live generation even through GC. Rectangle,
+GameInput, BufferUsage, ATF v2, wrap, sampler state and catalogue
+regressions were also repeated.

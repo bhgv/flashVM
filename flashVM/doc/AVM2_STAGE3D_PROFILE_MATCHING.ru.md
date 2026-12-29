@@ -12,6 +12,7 @@ FlashVM 0.2775 различает профиль, фактически созд�
 | Член | Версия | Контракт данной реализации |
 | --- | --- | --- |
 | `Context3DProfile.BASELINE_EXTENDED:String` | FP11.8 / SWF21 | Статическая константа только для чтения `"baselineExtended"`. Одиночный запрос распознаёт её; по умолчанию провайдер сообщает асинхронный отказ; есть [явное включение CPU](AVM2_STAGE3D_EXTENDED.ru.md). |
+| `Context3DProfile.STANDARD:String` | FP14 / SWF25 | Статическая константа только для чтения; запрос распознаётся, но текущий провайдер сообщает асинхронный отказ. |
 | `Context3D.profile:String` | FP12 / SWF23 | Фактический профиль данного поколения только для чтения: `"baseline"` или `"baselineConstrained"`. |
 | `Stage3D.requestContext3DMatchingProfiles(profiles:Vector.<String>):void` | FP12 / SWF23 | Допускает непустой вектор точного типа и известных профилей; планирует согласование GPU без программной подмены. |
 
@@ -92,3 +93,24 @@ SWF21–24 ABC-замыкания рядом с SWF20, шесть потолко
 [Stage3D matching](https://docs.ruffle.rs/en_US/FlashPlatform/reference/actionscript/3/flash/display/Stage3D.html#requestContext3DMatchingProfiles()) ·
 [Context3D.profile](https://docs.ruffle.rs/en_US/FlashPlatform/reference/actionscript/3/flash/display3D/Context3D.html#profile) ·
 [Context3DProfile](https://docs.ruffle.rs/en_US/FlashPlatform/reference/actionscript/3/flash/display3D/Context3DProfile.html).
+
+## Standard (0.2797)
+
+В SWF25 с потолком FP14 доступна константа `STANDARD` со значением
+`standard` через чтение и рефлексию. Даже передача класса нового фильма
+старому не повышает потолок вызывающего. В явных запросах auto/software
+и списке matching имя распознаётся; любой другой регистр символов или
+неизвестный будущий профиль не допускается. В отсутствие полноценной
+реализации Standard запрос auto/software асинхронно доставляет ErrorEvent,
+не меняя существующий контекст, включая включённый baselineExtended.
+Список matching по-прежнему требует GPU: никакого ложного fallback на CPU.
+Для настоящего Standard необходимы MRT, float-текстуры и AGAL2
+(см. [нативное подмножество](GRAPHICS_AGAL2.ru.md)).
+Историческое поведение сверяется отдельно; успешный ordered-negotiation
+на реальном GPU ещё не реализован.
+
+Тест SWF21–25 с семью потолками, обоими порядками фильмов и обоими
+движками (140 вариантов) проверяет также допуски STANDARD, auto/software,
+отказ matching, неизменность поколения после GC, и отсутствие утечек
+в ранние версии. Повторены тесты RectangleTexture, GameInput, BufferUsage,
+ATF v2, wrap, динамического семплера и каталогов.

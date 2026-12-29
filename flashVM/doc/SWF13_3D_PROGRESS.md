@@ -4,6 +4,10 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2797 — R26 · Versioned Standard negotiation
+
+[Versioned Standard negotiation](AVM2_STAGE3D_PROFILE_MATCHING.md#standard-02797) — FP14/SWF25 STANDARD constant, reflection and exact requests; recognized profile without a provider fails asynchronously, retaining a live generation. 140 mixed guest cases. Actual Standard and GPU fallback remain open.
+
 ## 0.2796 — R26 · Native AGAL2 admission
 
 [Native AGAL2 admission](GRAPHICS_AGAL2.md) — Explicit native API flag, 26 temporaries, CPU and GLSL/ESSL; 162 version/index cases, 52 uninitialized-lane refusals, Mesa pixel oracle. Other limits and Standard unchanged.

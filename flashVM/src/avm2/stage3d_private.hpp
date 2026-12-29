@@ -243,7 +243,8 @@ enum Stage3DRequestKind
     RequestBaseline,    /* CPU baseline / CPU baseline. */
     RequestConstrained, /* CPU constrained / Ограниченный CPU. */
     RequestExtended,    /* Explicit reference opt-in / Явное включение. */
-    RequestHardwareMatch /* Requires GPU, no CPU fallback / Только GPU. */
+    RequestHardwareMatch, /* Requires GPU, no CPU fallback / Только GPU. */
+    RequestStandard       /* Recognized, unavailable / Известен, недоступен. */
 };
 
 

@@ -1,6 +1,6 @@
 /* Copyright (c) 2026 bhgv
- * [GC:] EN: Original SWF20–24 profile metadata, matching and no-GPU failure tests.
- * RU: Авторские проверки профилей SWF20–24, согласования и отказа без GPU.
+ * [GC:] EN: Original SWF20–25 profile metadata, matching and no-GPU failure tests.
+ * RU: Авторские проверки профилей SWF20–25, согласования и отказа без GPU.
  */
 #include "avm2_fixture.hpp"
 #include "../src/avm2/bound_method.hpp"
@@ -39,6 +39,7 @@ enum Closure
     Length,      /* Bound method length / Длина. */
     Write,       /* Read-only profile write / Запись профиля. */
     Listener,    /* Actual event callback / Обработчик. */
+    Standard,    /* FP14 constant / Константа FP14. */
     End          /* Count / Число. */
 };
 
@@ -49,22 +50,22 @@ Bytes film(unsigned char version)
 {
     const char *names[] = {"flash.display3D","Context3DProfile","BASELINE_EXTENDED","profile",
         "hasOwnProperty","requestContext3D","requestContext3DMatchingProfiles","length","trace","type",
-        "resolve","extended","readProfile","has","inMember","request","match","noArg","lengthOf","write","listener"};
-    const unsigned char prefix[] = {16,0,46,0,0,0,0,22};
+        "resolve","extended","readProfile","has","inMember","request","match","noArg","lengthOf","write","listener","standardConstant","STANDARD"};
+    const unsigned char prefix[] = {16,0,46,0,0,0,0,24};
     Bytes abc(prefix,prefix+sizeof(prefix));
     for (size_t i = 0; i < sizeof(names)/sizeof(*names); ++i)
     {
         string(abc,names[i]);
     }
-    const unsigned char namespaces[] = {3,0x16,0,0x16,1,0,22};
+    const unsigned char namespaces[] = {3,0x16,0,0x16,1,0,24};
     abc.insert(abc.end(),namespaces,namespaces+sizeof(namespaces));
-    for (unsigned char i = 1; i < 22; ++i)
+    for (unsigned char i = 1; i < 24; ++i)
     {
         const unsigned char name[] = {7,static_cast<unsigned char>(i == 2 ? 2 : 1),i};
         abc.insert(abc.end(),name,name+sizeof(name));
     }
     abc.push_back(End);
-    const unsigned char counts[] = {0,0,1,1,2,2,3,2,1,1,2,1};
+    const unsigned char counts[] = {0,0,1,1,2,2,3,2,1,1,2,1,1};
     for (size_t i = 0; i < End; ++i)
     {
         abc.push_back(counts[i]);
@@ -99,9 +100,10 @@ Bytes film(unsigned char version)
     const unsigned char length[] = {0xd1,0x66,7,0x66,8,0x48};
     const unsigned char write[] = {0xd1,0xd2,0x61,4,0x47};
     const unsigned char listener[] = {0x5d,9,0xd1,0x66,10,0x4f,9,1,0x47};
-    const unsigned char *code[] = {resolve,extended,profile,has,in,request,match,noarg,length,write,listener};
+    const unsigned char standard[] = {0xd1,0x66,23,0x48};
+    const unsigned char *code[] = {resolve,extended,profile,has,in,request,match,noarg,length,write,listener,standard};
     const size_t sizes[] = {sizeof(resolve),sizeof(extended),sizeof(profile),sizeof(has),sizeof(in),sizeof(request),
-        sizeof(match),sizeof(noarg),sizeof(length),sizeof(write),sizeof(listener)};
+        sizeof(match),sizeof(noarg),sizeof(length),sizeof(write),sizeof(listener),sizeof(standard)};
     for (unsigned char i = 1; i < End; ++i)
     {
         body(abc,i,4,counts[i]+1,1,1,code[i-1],sizes[i-1]);
@@ -240,7 +242,8 @@ bool run(FVM_Context *context,unsigned char recent,bool modern_root,FVM_AVM2ApiP
     FVM_Object *modern = modern_root ? root : child,*old = modern_root ? child : root;
     const bool extended = selection != FVM_AVM2_API_FP11_7;
     const bool matched = recent >= 23 && (selection == FVM_AVM2_API_AUTO ||
-        selection == FVM_AVM2_API_FP12 || selection == FVM_AVM2_API_FP13);
+        selection == FVM_AVM2_API_FP12 || selection == FVM_AVM2_API_FP13 || selection == FVM_AVM2_API_FP14);
+    const bool standard = recent == 25 && (selection == FVM_AVM2_API_AUTO || selection == FVM_AVM2_API_FP14);
     FVM_Value klass,out,args[3];
     CHECK(call(modern,Resolve,0,0,klass) == FVM_OK && klass.type == FVM_VALUE_OBJECT);
     FVM_ObjectRootScope klass_root(context,klass.object);
@@ -253,6 +256,16 @@ bool run(FVM_Context *context,unsigned char recent,bool modern_root,FVM_AVM2ApiP
     else
     {
         CHECK(absent(context,call(modern,Extended,1,&klass,out)));
+    }
+    CHECK(gate(old,klass,"STANDARD",false) &&
+        gate(modern,klass,"STANDARD",standard) && absent(context,call(old,Standard,1,&klass,out)));
+    if (standard)
+    {
+        CHECK(call(modern,Standard,1,&klass,out) == FVM_OK && load_name(out,"standard"));
+    }
+    else
+    {
+        CHECK(absent(context,call(modern,Standard,1,&klass,out)));
     }
     CHECK(gate(old,object(plane),"requestContext3DMatchingProfiles",false) &&
         gate(modern,object(plane),"requestContext3DMatchingProfiles",matched));
@@ -279,6 +292,12 @@ bool run(FVM_Context *context,unsigned char recent,bool modern_root,FVM_AVM2ApiP
     }
     args[0] = object(plane);
     fvm_value_string(&args[1],"auto");
+    fvm_value_string(&args[2],"standard");
+    CHECK(fault(context,call(old,Request,3,args,out),2008) && requests(*plane).count == 0);
+    if (!standard)
+    {
+        CHECK(fault(context,call(modern,Request,3,args,out),2008) && requests(*plane).count == 0);
+    }
     fvm_value_string(&args[2],"baselineExtended");
     CHECK(fault(context,call(old,Request,3,args,out),2008));
     if (extended)
@@ -310,7 +329,7 @@ bool run(FVM_Context *context,unsigned char recent,bool modern_root,FVM_AVM2ApiP
     fvm_value_string(&args[1],"baseline");
     CHECK(fault(context,call(modern,Match,2,args,out),1034));
     args[1] = vector;
-    fvm_value_string(&profiles->elements[1],"standard");
+    fvm_value_string(&profiles->elements[1],standard ? "standardConstrained" : "standard");
     CHECK(fault(context,call(modern,Match,2,args,out),2008) && requests(*plane).count == 0);
     profiles->elements.clear();
     CHECK(fault(context,call(modern,Match,2,args,out),2008) && requests(*plane).count == 0);
@@ -375,13 +394,38 @@ bool run(FVM_Context *context,unsigned char recent,bool modern_root,FVM_AVM2ApiP
         events.created == 6 && !context3d_live(*extended_handle));
     handle = object(load_object(plane,PlaneContext));
     CHECK(call(modern,Profile,1,&handle,out) == FVM_OK && load_name(out,"baselineExtended"));
+    if (standard)
+    {
+        FVM_Object *current = handle.object;
+        FVM_ObjectRootScope current_root(context,current);
+        const Events before = events;
+        args[0] = object(plane);
+        fvm_value_string(&args[2],"standard");
+        const char *modes[] = {"auto","software"};
+        for (size_t i = 0; i < 2; ++i)
+        {
+            fvm_value_string(&args[1],modes[i]);
+            CHECK(call(modern,Request,3,args,out) == FVM_OK && requests(*plane).count == 1 &&
+                fvm_stage_prepare_render(context) == FVM_OK && events.failed == before.failed + i + 1 &&
+                events.created == before.created && load_object(plane,PlaneContext) == current && context3d_live(*current));
+        }
+        args[1] = vector;
+        fvm_value_string(&profiles->elements[0],"standard");
+        fvm_value_string(&profiles->elements[1],"baseline");
+        CHECK(call(modern,Match,2,args,out) == FVM_OK && requests(*plane).count == 1);
+        fvm_value_string(&profiles->elements[0],"baselineExtended");
+        CHECK(fvm_gc_collect(context,0) == FVM_OK && fvm_stage_prepare_render(context) == FVM_OK &&
+            events.failed == before.failed + 3 && events.created == before.created &&
+            load_object(plane,PlaneContext) == current && context3d_live(*current));
+        CHECK(call(modern,Profile,1,&handle,out) == FVM_OK && load_name(out,"baselineExtended"));
+    }
     return fvm_avm1_set_trace_rooted(context,0,0,0) == FVM_OK;
 }
 }
 
 
-/* EN: Verify SWF21–24 with six ceilings, two root orders and both engines.
- * RU: Проверить SWF21–24 с шестью потолками, двумя порядками и обоими движками. */
+/* EN: Verify SWF21–25 with seven ceilings, two root orders and both engines.
+ * RU: Проверить SWF21–25 с семью потолками, двумя порядками и обоими движками. */
 int main()
 {
     FVM_Config config;
@@ -393,10 +437,10 @@ int main()
         return 1;
     }
     const FVM_AVM2ApiProfile caps[] = {FVM_AVM2_API_AUTO,FVM_AVM2_API_FP11_7,FVM_AVM2_API_FP11_8,
-        FVM_AVM2_API_FP11_9,FVM_AVM2_API_FP12,FVM_AVM2_API_FP13};
+        FVM_AVM2_API_FP11_9,FVM_AVM2_API_FP12,FVM_AVM2_API_FP13,FVM_AVM2_API_FP14};
     const FVM_ExecutionMode modes[] = {FVM_EXECUTION_INTERPRETER,FVM_EXECUTION_JIT};
     bool ok = true;
-    for (unsigned char v = 21; v <= 24; ++v)
+    for (unsigned char v = 21; v <= 25; ++v)
     {
         for (size_t p = 0; p < sizeof(caps)/sizeof(*caps); ++p)
         {
