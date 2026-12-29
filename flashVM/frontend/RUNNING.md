@@ -15,7 +15,9 @@ administrator installation or external Inferno emulator is required.
 The default demonstration animates graphics and handles mouse/keyboard input and
 sound. Its commented sources are installed alongside its SWF. Close the window
 to exit, or bound a diagnostic run with `--frames 120 --stats`. Use `--mute` to
-run without opening an audio device. `--no-jit` selects the interpreter.
+run without opening an audio device. `--jit` selects the default JIT, including
+register compilation for eligible AVM2 loops on Linux x86-64. `--legacy-jit`
+selects the original AVM2 JIT and `--no-jit` selects the interpreter.
 
 `out/run-checks.sh` checks the installed numeric console example;
 `out/run-checks.sh --window` starts the graphical example. Packages expose

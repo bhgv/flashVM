@@ -24,6 +24,7 @@ endif()
 option(FVM_BUILD_TESTS "Build regression tests" ON)
 option(FVM_BUILD_EXAMPLES "Build embedding and extension examples" ON)
 option(FVM_BUILD_REFERENCE_RUNNER "Build the SWF action/root-timeline trace comparison runner" OFF)
+option(FVM_EXPERIMENTAL_AVM2_REGISTER_LOOPS "Compile verified AVM2 Int32 loops to native registers" ON)
 include(cmake/BuildDefinitions.cmake)
 include(../external/Dependencies.cmake)
 # EN: Optional compile-only C99 admission; never link bgfx into the VM here.
@@ -71,6 +72,9 @@ add_library(flashvm STATIC ${FVM_PROTOCOL_SOURCES} ${FVM_CORE_SOURCES} src/stand
     ports/compute_opencl.cpp ports/compute_opencl_api.cpp
     ports/code_port.c ports/mac/code_arm64.cpp ports/file_port.c ports/${FVM_PORT}/filesystem.c ports/network/resolver.c ports/calendar_port.c ports/${FVM_PORT}/clock.c ports/${FVM_PORT}/monotonic.c ports/${FVM_PORT}/thread.c ports/${FVM_PORT}/channel_sync.c
     external/mini_regex/mini_regex.c)
+if(FVM_EXPERIMENTAL_AVM2_REGISTER_LOOPS)
+    target_compile_definitions(flashvm PRIVATE FVM_EXPERIMENTAL_AVM2_REGISTER_LOOPS=1)
+endif()
 target_include_directories(flashvm PUBLIC ${PROJECT_SOURCE_DIR}/include ${FVM_GENERATED_INCLUDE}
     PRIVATE ${PROJECT_SOURCE_DIR}/ports ${PROJECT_SOURCE_DIR}/external/mini_regex)
 target_compile_definitions(flashvm PUBLIC ${FVM_BUILD_KEYS})

@@ -39,9 +39,9 @@ Linux и Intel macOS сначала подготавливают RW-память
 
 ## Запуск интерпретации и JIT
 
-Передайте [`FVM_ExecutionOptions`](../include/flashvm/execution_mode.h#L23) в [`fvm_function_invoke_options`](../include/flashvm/execution_mode.h#L101) или
-[`fvm_avm1_execute_options`](../include/flashvm/execution_mode.h#L96). Инициализируйте структуру через
-[`fvm_execution_options_init`](../include/flashvm/execution_mode.h#L74). Поле `mode` принимает:
+Передайте [`FVM_ExecutionOptions`](../include/flashvm/execution_mode.h#L24) в [`fvm_function_invoke_options`](../include/flashvm/execution_mode.h#L102) или
+[`fvm_avm1_execute_options`](../include/flashvm/execution_mode.h#L97). Инициализируйте структуру через
+[`fvm_execution_options_init`](../include/flashvm/execution_mode.h#L75). Поле `mode` принимает:
 
 - [`FVM_EXECUTION_INTERPRETER`](../include/flashvm/execution_mode.h#L14): исполнять исходное тело интерпретатором;
 - [`FVM_EXECUTION_JIT`](../include/flashvm/execution_mode.h#L15): скомпилировать поддерживаемое тело и кешировать его
@@ -132,7 +132,7 @@ DEFS [`INTERPRETER`](../cmake/BuildDefinitions.cmake#L13) включает би�
 ## Исключение в JIT и диагностический повтор
 
 По умолчанию исключение просто передаётся вызывающему коду. Флаг
-[`FVM_EXEC_REPLAY_ON_EXCEPTION`](../include/flashvm/execution_mode.h#L18) явно разрешает повтор исходной функции через
+[`FVM_EXEC_REPLAY_ON_EXCEPTION`](../include/flashvm/execution_mode.h#L19) явно разрешает повтор исходной функции через
 интерпретатор с журналом и статистикой. Повтор получает свежую активацию,
 а после него наружу возвращается первоначальное исключение, даже если повтор
 завершился успешно. Побочные эффекты первого прохода не откатываются и могут
@@ -188,18 +188,18 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `fvm_avm1_execute_options` | function | [include/flashvm/execution_mode.h:96](../include/flashvm/execution_mode.h#L96) |
+| `fvm_avm1_execute_options` | function | [include/flashvm/execution_mode.h:97](../include/flashvm/execution_mode.h#L97) |
 | `fvm_debug_map_action` | function | [include/flashvm/debug.h:100](../include/flashvm/debug.h#L100) |
 | `fvm_debug_set_breakpoint` | function | [include/flashvm/debug.h:68](../include/flashvm/debug.h#L68) |
 | `fvm_debug_set_breakpoint_handler` | function | [include/flashvm/debug.h:73](../include/flashvm/debug.h#L73) |
-| `FVM_EXEC_REPLAY_ON_EXCEPTION` | macro / define | [include/flashvm/execution_mode.h:18](../include/flashvm/execution_mode.h#L18) |
+| `FVM_EXEC_REPLAY_ON_EXCEPTION` | macro / define | [include/flashvm/execution_mode.h:19](../include/flashvm/execution_mode.h#L19) |
 | `FVM_EXECUTION_INTERPRETER` | enum constant | [include/flashvm/execution_mode.h:14](../include/flashvm/execution_mode.h#L14) |
 | `FVM_EXECUTION_JIT` | enum constant | [include/flashvm/execution_mode.h:15](../include/flashvm/execution_mode.h#L15) |
 | `FVM_EXECUTION_MANUAL` | enum constant | [include/flashvm/execution_mode.h:13](../include/flashvm/execution_mode.h#L13) |
-| `fvm_execution_options_init` | function | [include/flashvm/execution_mode.h:74](../include/flashvm/execution_mode.h#L74) |
-| `fvm_execution_set_mode` | function | [include/flashvm/execution_mode.h:79](../include/flashvm/execution_mode.h#L79) |
-| `FVM_ExecutionOptions` | struct | [include/flashvm/execution_mode.h:23](../include/flashvm/execution_mode.h#L23) |
-| `fvm_function_invoke_options` | function | [include/flashvm/execution_mode.h:101](../include/flashvm/execution_mode.h#L101) |
+| `fvm_execution_options_init` | function | [include/flashvm/execution_mode.h:75](../include/flashvm/execution_mode.h#L75) |
+| `fvm_execution_set_mode` | function | [include/flashvm/execution_mode.h:80](../include/flashvm/execution_mode.h#L80) |
+| `FVM_ExecutionOptions` | struct | [include/flashvm/execution_mode.h:24](../include/flashvm/execution_mode.h#L24) |
+| `fvm_function_invoke_options` | function | [include/flashvm/execution_mode.h:102](../include/flashvm/execution_mode.h#L102) |
 | `fvm_jit_available` | function | [include/flashvm/jit.h:15](../include/flashvm/jit.h#L15) |
 | `fvm_jit_backend_name` | function | [include/flashvm/jit.h:19](../include/flashvm/jit.h#L19) |
 | `fvm_jit_body` | function | [include/flashvm/jit.h:32](../include/flashvm/jit.h#L32) |

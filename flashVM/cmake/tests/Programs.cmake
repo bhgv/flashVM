@@ -361,6 +361,11 @@ if(FVM_BUILD_TESTS)
     foreach(source ${FVM_TEST_SOURCES})
         fvm_add_program(${source})
     endforeach()
+    if(FVM_EXPERIMENTAL_AVM2_REGISTER_LOOPS AND CMAKE_SYSTEM_NAME STREQUAL "Linux" AND
+       CMAKE_SYSTEM_PROCESSOR MATCHES "^(x86_64|amd64|AMD64)$" AND CMAKE_SIZEOF_VOID_P EQUAL 8)
+        add_test(NAME flashvm_tests_avm2_register_loop_native
+                 COMMAND flashvm_tests_avm2_register_loop --require-register-loop)
+    endif()
 elseif(FVM_BUILD_DESKTOP_FRONTEND AND (FVM_ENABLE_AGG OR FVM_ENABLE_CAIRO))
     # EN/RU: Keep the installed-player replay available on demand / тест для установленного плеера по запросу.
     fvm_add_program("${PROJECT_SOURCE_DIR}/tests/movie_preview_layers.cpp")

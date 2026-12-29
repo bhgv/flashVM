@@ -12,7 +12,8 @@ typedef enum FVM_ExecutionMode
 {
     FVM_EXECUTION_MANUAL = 0,      /* Compatibility mode; initial policy in INTERPRETER builds. */
     FVM_EXECUTION_INTERPRETER = 1, /* Bypass JIT bodies and automatic compilation. */
-    FVM_EXECUTION_JIT = 2          /* Compile supported bodies; interpret unsupported ones. */
+    FVM_EXECUTION_JIT = 2,         /* Compile supported bodies using the default native tiers. */
+    FVM_EXECUTION_LEGACY_JIT = 3   /* Select the original AVM2 call-plan JIT for subsequent entries. */
 } FVM_ExecutionMode;
 
 #define FVM_EXEC_REPLAY_ON_EXCEPTION \

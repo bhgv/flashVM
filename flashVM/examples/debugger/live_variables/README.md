@@ -88,7 +88,7 @@ function links to its detailed reference or public ownership contract.
 | [`fvm_crash_set_detail`](../../../include/flashvm/crash.h#L72) | [DEBUG_API.md#fvm_crash_set_detail](../../../doc/DEBUG_API.md#fvm_crash_set_detail) — Параметры, статусы, время жизни и ограничения вызова. |
 | [`fvm_debug_frame_at`](../../../include/flashvm/debug.h#L38) | [DEBUG_API.md#fvm_debug_frame_at](../../../doc/DEBUG_API.md#fvm_debug_frame_at) — Параметры, статусы, время жизни и ограничения вызова. |
 | [`fvm_exception_clear`](../../../include/flashvm/exception.h#L74) | [STANDARD_ERROR.md](../../../doc/STANDARD_ERROR.md) — Ошибки и сохранение исходного исключения. |
-| [`fvm_execution_set_mode`](../../../include/flashvm/execution_mode.h#L79) | [DEBUG_API.md#fvm_execution_set_mode](../../../doc/DEBUG_API.md#fvm_execution_set_mode) — Параметры, статусы, время жизни и ограничения вызова. |
+| [`fvm_execution_set_mode`](../../../include/flashvm/execution_mode.h#L80) | [DEBUG_API.md#fvm_execution_set_mode](../../../doc/DEBUG_API.md#fvm_execution_set_mode) — Параметры, статусы, время жизни и ограничения вызова. |
 | [`fvm_function_create_avm1`](../../../include/flashvm/function.h#L62) | [AVM1_FUNCTIONS.md](../../../doc/AVM1_FUNCTIONS.md) — Создание функций, аргументы, вызов и receiver. |
 | [`fvm_function_invoke`](../../../include/flashvm/function.h#L79) | [AVM1_FUNCTIONS.md](../../../doc/AVM1_FUNCTIONS.md) — Создание функций, аргументы, вызов и receiver. |
 | [`fvm_value_number`](../../../include/flashvm/value.h#L50) | [API_INDEX.md#values-and-borrowed-views](../../../doc/API_INDEX.md#values-and-borrowed-views) — Типы значений, borrowed-данные и преобразования. |
@@ -113,7 +113,7 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_debug_frame_at` | function | [include/flashvm/debug.h:38](../../../include/flashvm/debug.h#L38) |
 | `fvm_exception_clear` | function | [include/flashvm/exception.h:74](../../../include/flashvm/exception.h#L74) |
 | `FVM_EXECUTION_JIT` | enum constant | [include/flashvm/execution_mode.h:15](../../../include/flashvm/execution_mode.h#L15) |
-| `fvm_execution_set_mode` | function | [include/flashvm/execution_mode.h:79](../../../include/flashvm/execution_mode.h#L79) |
+| `fvm_execution_set_mode` | function | [include/flashvm/execution_mode.h:80](../../../include/flashvm/execution_mode.h#L80) |
 | `fvm_function_create_avm1` | function | [include/flashvm/function.h:62](../../../include/flashvm/function.h#L62) |
 | `fvm_function_invoke` | function | [include/flashvm/function.h:79](../../../include/flashvm/function.h#L79) |
 | `fvm_value_number` | function | [include/flashvm/value.h:50](../../../include/flashvm/value.h#L50) |

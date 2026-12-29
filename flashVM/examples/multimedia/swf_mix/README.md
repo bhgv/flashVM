@@ -81,8 +81,8 @@ teardown закрывает такой ресурс. Runtime освобожда�
 - [`fvm_swf_sound_voice_open`](../../../include/flashvm/swf_sound.h#L99), [`fvm_swf_sound_voice_info`](../../../include/flashvm/swf_sound.h#L141),
   [`fvm_swf_sound_voice_read`](../../../include/flashvm/swf_sound.h#L157), [`fvm_swf_sound_voice_close`](../../../include/flashvm/swf_sound.h#L161) — ownership,
   progression, EOF and cleanup: [SWF_SOUND_VOICES.md](../../../doc/SWF_SOUND_VOICES.md).
-- [`fvm_jit_available`](../../../include/flashvm/jit.h#L15), [`fvm_execution_set_mode`](../../../include/flashvm/execution_mode.h#L79),
-  [`fvm_execution_get_stats`](../../../include/flashvm/execution_mode.h#L92), [`fvm_function_create_avm1`](../../../include/flashvm/function.h#L62), [`fvm_function_invoke`](../../../include/flashvm/function.h#L79) —
+- [`fvm_jit_available`](../../../include/flashvm/jit.h#L15), [`fvm_execution_set_mode`](../../../include/flashvm/execution_mode.h#L80),
+  [`fvm_execution_get_stats`](../../../include/flashvm/execution_mode.h#L93), [`fvm_function_create_avm1`](../../../include/flashvm/function.h#L62), [`fvm_function_invoke`](../../../include/flashvm/function.h#L79) —
   выбор interpreter/automatic JIT, обычная активация StopSounds и проверка
   фактического native entry: [JIT_SOUND.md](../../../doc/JIT_SOUND.md),
   [EXECUTION_MODES.md](../../../doc/EXECUTION_MODES.md).
@@ -109,7 +109,7 @@ The tutorial selects automatic JIT when [fvm_jit_available](../../../include/fla
 backend, otherwise interpreter mode. Pass `--interpreter` or `--jit` after the
 output path to select a specific path; unavailable JIT or an unknown switch is
 rejected before VM/file creation. A native run requires exactly one actual
-native entry from [fvm_execution_get_stats](../../../include/flashvm/execution_mode.h#L92); fallback fails the tutorial. Both
+native entry from [fvm_execution_get_stats](../../../include/flashvm/execution_mode.h#L93); fallback fails the tutorial. Both
 paths close the real FILE through the same guarded registered stop callback.
 Build with minimal-jit.defs and pass `--jit` to exercise native execution.
 An INTERPRETER build sets the initial policy; it need not disable explicit
@@ -155,8 +155,8 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_config_init` | function | [include/flashvm/flashvm.h:70](../../../include/flashvm/flashvm.h#L70) |
 | `fvm_context_create` | function | [include/flashvm/flashvm.h:82](../../../include/flashvm/flashvm.h#L82) |
 | `fvm_context_destroy` | function | [include/flashvm/flashvm.h:86](../../../include/flashvm/flashvm.h#L86) |
-| `fvm_execution_get_stats` | function | [include/flashvm/execution_mode.h:92](../../../include/flashvm/execution_mode.h#L92) |
-| `fvm_execution_set_mode` | function | [include/flashvm/execution_mode.h:79](../../../include/flashvm/execution_mode.h#L79) |
+| `fvm_execution_get_stats` | function | [include/flashvm/execution_mode.h:93](../../../include/flashvm/execution_mode.h#L93) |
+| `fvm_execution_set_mode` | function | [include/flashvm/execution_mode.h:80](../../../include/flashvm/execution_mode.h#L80) |
 | `fvm_function_create_avm1` | function | [include/flashvm/function.h:62](../../../include/flashvm/function.h#L62) |
 | `fvm_function_invoke` | function | [include/flashvm/function.h:79](../../../include/flashvm/function.h#L79) |
 | `fvm_jit_available` | function | [include/flashvm/jit.h:15](../../../include/flashvm/jit.h#L15) |

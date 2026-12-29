@@ -199,13 +199,13 @@ AS3 `Error` предоставляет `name`, `message`, `errorID` и `toString
 
 ### Исполнение и фоновый GC
 
-По [`fvm_execution_set_mode`](../include/flashvm/execution_mode.h#L79) методы AVM2 исполняются интерпретатором либо
+По [`fvm_execution_set_mode`](../include/flashvm/execution_mode.h#L80) методы AVM2 исполняются интерпретатором либо
 компилируются при первом вызове. Проверенные переходы и возвраты переносятся
 в общий JIT-генератор FlashVM. Оба режима используют одни C-обработчики для
 операций над значениями, классами и нативными объектами. Код принадлежит
 домену фильма и освобождается вместе с ним. При недоступном JIT
 автоматический режим выбирает интерпретатор до начала исполнения.
-[`fvm_execution_get_stats`](../include/flashvm/execution_mode.h#L92) показывает фактические входы в машинный код.
+[`fvm_execution_get_stats`](../include/flashvm/execution_mode.h#L93) показывает фактические входы в машинный код.
 
 Функции, созданные через `newfunction`, удерживают внешние области. Два
 замыкания из разных вызовов фабрики получают отдельные слоты `newactivation`.
@@ -433,12 +433,12 @@ The verifier checks protected ranges, branch targets and stack depths.
 
 #### Execution and background GC
 
-Use [`fvm_execution_set_mode`](../include/flashvm/execution_mode.h#L79) to select interpretation or compile AVM2 methods
+Use [`fvm_execution_set_mode`](../include/flashvm/execution_mode.h#L80) to select interpretation or compile AVM2 methods
 on first invocation. Verified branches and returns use the common native
 emitter. Both modes use the same C handlers for values, classes and native
 objects. Generated code lives with its movie domain and is released with it.
 When native code is unavailable, automatic mode selects the interpreter
-before execution. [`fvm_execution_get_stats`](../include/flashvm/execution_mode.h#L92) counts actual machine-code entries.
+before execution. [`fvm_execution_get_stats`](../include/flashvm/execution_mode.h#L93) counts actual machine-code entries.
 
 Functions created by `newfunction` retain their outer scopes. Closures from
 separate factory calls keep separate `newactivation` slots. A saved function
@@ -487,8 +487,8 @@ Source line links describe the current checkout, including in historical notes.
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
 | `fvm_exception_get` | function | [include/flashvm/exception.h:66](../include/flashvm/exception.h#L66) |
-| `fvm_execution_get_stats` | function | [include/flashvm/execution_mode.h:92](../include/flashvm/execution_mode.h#L92) |
-| `fvm_execution_set_mode` | function | [include/flashvm/execution_mode.h:79](../include/flashvm/execution_mode.h#L79) |
+| `fvm_execution_get_stats` | function | [include/flashvm/execution_mode.h:93](../include/flashvm/execution_mode.h#L93) |
+| `fvm_execution_set_mode` | function | [include/flashvm/execution_mode.h:80](../include/flashvm/execution_mode.h#L80) |
 | `fvm_movieclip_swf_document_info` | function | [include/flashvm/movieclip.h:42](../include/flashvm/movieclip.h#L42) |
 | `FVM_NOT_FOUND` | enum constant | [include/flashvm/flashvm.h:49](../include/flashvm/flashvm.h#L49) |
 <!-- source-links:end -->

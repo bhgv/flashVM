@@ -189,7 +189,7 @@ int fvm_desktop_options_validate(const FVM_DesktopOptions *options, const char *
         message = "null player options";
     }
     else if (options->mode != FVM_DESKTOP_MODE_AUTO && options->mode != FVM_EXECUTION_INTERPRETER &&
-             options->mode != FVM_EXECUTION_JIT)
+             options->mode != FVM_EXECUTION_JIT && options->mode != FVM_EXECUTION_LEGACY_JIT)
     {
         message = "invalid execution mode";
     }
@@ -281,12 +281,14 @@ int fvm_desktop_parse(int argc, char **argv, const char **files, FVM_DesktopOpti
             paths_only = 1;
             continue;
         }
-        if (!paths_only && (!strcmp(arg, "--jit") || !strcmp(arg, "--no-jit") || !strcmp(arg, "--interpreter")))
+        if (!paths_only && (!strcmp(arg, "--jit") || !strcmp(arg, "--legacy-jit") ||
+            !strcmp(arg, "--no-jit") || !strcmp(arg, "--interpreter")))
         {
-            FVM_ExecutionMode mode = !strcmp(arg, "--jit") ? FVM_EXECUTION_JIT : FVM_EXECUTION_INTERPRETER;
+            FVM_ExecutionMode mode = !strcmp(arg, "--jit") ? FVM_EXECUTION_JIT :
+                !strcmp(arg, "--legacy-jit") ? FVM_EXECUTION_LEGACY_JIT : FVM_EXECUTION_INTERPRETER;
             if (explicit_mode && mode != value.mode)
             {
-                message = "--jit conflicts with --no-jit/--interpreter";
+                message = "conflicting execution mode options";
                 goto failed;
             }
             value.mode = mode;
@@ -449,6 +451,7 @@ void fvm_desktop_help(const char *program)
     puts("  -h, --help              Show this help; no files/display are opened");
     puts("  --version               Show build metadata without opening files/devices");
     puts("  --jit                   Automatic JIT with per-body interpreter fallback");
+    puts("  --legacy-jit            Original AVM2 call-plan JIT");
     puts("  --no-jit, --interpreter  Force interpreter execution");
     puts("  --quality LEVEL         low | medium | high | best (default: high)");
     puts("  --fps N                 Absolute movie ticks/second, 0.1..1000");

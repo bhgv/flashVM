@@ -65,8 +65,8 @@ not converted to an unavailable-backend skip.
 | [`fvm_config_init`](../../../include/flashvm/flashvm.h#L70) | Инициализирует значения конфигурации и размер ABI перед созданием runtime. Подробнее: [API_INDEX.md#runtime-and-context](../../../doc/API_INDEX.md#runtime-and-context). |
 | [`fvm_context_create`](../../../include/flashvm/flashvm.h#L82) | Создаёт контекст с собственными managed-объектами, режимом исполнения и автоматическим JIT-кешем. Подробнее: [API_INDEX.md#runtime-and-context](../../../doc/API_INDEX.md#runtime-and-context). |
 | [`fvm_context_destroy`](../../../include/flashvm/flashvm.h#L86) | Уничтожает один контекст и его кеш; пример проверяет, что код другой VM продолжает исполняться. Подробнее: [API_INDEX.md#runtime-and-context](../../../doc/API_INDEX.md#runtime-and-context). |
-| [`fvm_execution_get_stats`](../../../include/flashvm/execution_mode.h#L92) | Читает счётчики реальных native/interpreter entries; перед вызовом задаётся struct_size. Подробнее: [DEBUG_API.md#fvm_execution_get_stats](../../../doc/DEBUG_API.md#fvm_execution_get_stats). |
-| [`fvm_execution_set_mode`](../../../include/flashvm/execution_mode.h#L79) | Задаёт политику данного контекста: interpreter или automatic JIT с возможным fallback. Подробнее: [DEBUG_API.md#fvm_execution_set_mode](../../../doc/DEBUG_API.md#fvm_execution_set_mode). |
+| [`fvm_execution_get_stats`](../../../include/flashvm/execution_mode.h#L93) | Читает счётчики реальных native/interpreter entries; перед вызовом задаётся struct_size. Подробнее: [DEBUG_API.md#fvm_execution_get_stats](../../../doc/DEBUG_API.md#fvm_execution_get_stats). |
+| [`fvm_execution_set_mode`](../../../include/flashvm/execution_mode.h#L80) | Задаёт политику данного контекста: interpreter или automatic JIT с возможным fallback. Подробнее: [DEBUG_API.md#fvm_execution_set_mode](../../../doc/DEBUG_API.md#fvm_execution_set_mode). |
 | [`fvm_function_create_avm1`](../../../include/flashvm/function.h#L62) | Создаёт принадлежащую этому контексту AVM1-функцию с параметром x и копией тела. Подробнее: [AVM1_FUNCTIONS.md](../../../doc/AVM1_FUNCTIONS.md). |
 | [`fvm_function_invoke`](../../../include/flashvm/function.h#L79) | Вызывает функцию в её контексте; результат сравнивается с 42 до и после уничтожения другой VM. Подробнее: [AVM1_FUNCTIONS.md](../../../doc/AVM1_FUNCTIONS.md). |
 | [`fvm_jit_available`](../../../include/flashvm/jit.h#L15) | Проверяет наличие backend и платформенной возможности JIT; разрешение подписи проверяется позднее при компиляции. Подробнее: [JIT.md](../../../doc/JIT.md#contract-and-supported-subset). |
@@ -90,8 +90,8 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_config_init` | function | [include/flashvm/flashvm.h:70](../../../include/flashvm/flashvm.h#L70) |
 | `fvm_context_create` | function | [include/flashvm/flashvm.h:82](../../../include/flashvm/flashvm.h#L82) |
 | `fvm_context_destroy` | function | [include/flashvm/flashvm.h:86](../../../include/flashvm/flashvm.h#L86) |
-| `fvm_execution_get_stats` | function | [include/flashvm/execution_mode.h:92](../../../include/flashvm/execution_mode.h#L92) |
-| `fvm_execution_set_mode` | function | [include/flashvm/execution_mode.h:79](../../../include/flashvm/execution_mode.h#L79) |
+| `fvm_execution_get_stats` | function | [include/flashvm/execution_mode.h:93](../../../include/flashvm/execution_mode.h#L93) |
+| `fvm_execution_set_mode` | function | [include/flashvm/execution_mode.h:80](../../../include/flashvm/execution_mode.h#L80) |
 | `fvm_function_create_avm1` | function | [include/flashvm/function.h:62](../../../include/flashvm/function.h#L62) |
 | `fvm_function_invoke` | function | [include/flashvm/function.h:79](../../../include/flashvm/function.h#L79) |
 | `fvm_jit_available` | function | [include/flashvm/jit.h:15](../../../include/flashvm/jit.h#L15) |

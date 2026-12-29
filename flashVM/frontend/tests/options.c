@@ -26,6 +26,8 @@ int main(void)
     char *help[] = {"player", "--help"};
     char *dash[] = {"player", "--", "--help"};
     char *conflict[] = {"player", "--jit", "--no-jit", "a.swf"};
+    char *legacy[] = {"player", "--legacy-jit", "a.swf"};
+    char *legacy_conflict[] = {"player", "--legacy-jit", "--jit", "a.swf"};
     char *both[] = {"player", "--fps", "30", "--speed", "100", "a.swf"};
     char *bad[] = {"player", "--fps", "nan", "a.swf"};
     char *quality[] = {"player", "--quality", "fake", "a.swf"};
@@ -136,6 +138,13 @@ int main(void)
     if (!(options.frames == 2 && fvm_desktop_rate(&options, 0, &rate) && rate == 30))
     {
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
+        exit(EXIT_FAILURE);
+    }
+    if (fvm_desktop_parse(3, legacy, files, &options, &error) != FVM_DESKTOP_PARSE_OK ||
+        options.mode != FVM_EXECUTION_LEGACY_JIT ||
+        fvm_desktop_parse(4, legacy_conflict, files, &options, &error) != FVM_DESKTOP_PARSE_ERROR)
+    {
+        fprintf(stderr, "%s:%d: legacy JIT selection failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);
     }
     if (!(fvm_desktop_parse(3, mute, files, &options, &error) == FVM_DESKTOP_PARSE_OK && options.mute))

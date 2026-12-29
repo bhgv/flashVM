@@ -21,6 +21,7 @@ struct Invocation; /* Shared interpreter and native instruction state. */
  * RU: Локальные ячейки и стеки метода удерживают значения между вызовами. */
 class Activation
 {
+    friend struct RegisterLoopFrame;             /* Publishes live Int32 locals at a native loop exit. */
     friend class ArrayOrder;                       /* Uses regular AVM2 coercion, calls and property access. */
     friend class GraphicsOperation;                /* Uses AS3 numeric and string coercion. */
     friend class DisplayOperation;                 /* Converts display-list operands before taking a snapshot. */

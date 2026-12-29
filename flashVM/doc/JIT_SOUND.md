@@ -60,7 +60,7 @@ VM thread, должен нормально вернуть C ABI status. Helper �
 [swf_mix](../examples/multimedia/swf_mix/README.md) prepares two independent
 snapshots, mixes blocks into a real stdio FILE and stops it with a normal AVM1
 function. The tutorial selects automatic JIT only if [fvm_jit_available](../include/flashvm/jit.h#L15) succeeds
-and requires exactly one actual native entry using [fvm_execution_get_stats](../include/flashvm/execution_mode.h#L92).
+and requires exactly one actual native entry using [fvm_execution_get_stats](../include/flashvm/execution_mode.h#L93).
 Otherwise it runs the same action in interpreter mode. Optional tutorial
 `--interpreter` / `--jit` arguments explicitly select the path; invalid or
 unavailable selections fail before VM/file creation. INTERPRETER profiles select
@@ -100,7 +100,7 @@ Source line links describe the current checkout, including in historical notes.
 | --- | --- | --- |
 | `fvm_audio_stop_all` | function | [include/flashvm/multimedia.h:120](../include/flashvm/multimedia.h#L120) |
 | `FVM_AudioCallbackGuard` | class | [src/multimedia/audio/channel.hpp:34](../src/multimedia/audio/channel.hpp#L34) |
-| `fvm_execution_get_stats` | function | [include/flashvm/execution_mode.h:92](../include/flashvm/execution_mode.h#L92) |
+| `fvm_execution_get_stats` | function | [include/flashvm/execution_mode.h:93](../include/flashvm/execution_mode.h#L93) |
 | `fvm_jit_available` | function | [include/flashvm/jit.h:15](../include/flashvm/jit.h#L15) |
 | `fvm_jit_decode` | function | [src/jit/decode.cpp:195](../src/jit/decode.cpp#L195) |
 | `fvm_jit_stop_sounds` | function | [src/jit/effects.cpp:9](../src/jit/effects.cpp#L9) |

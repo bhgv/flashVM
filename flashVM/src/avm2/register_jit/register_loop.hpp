@@ -1,0 +1,100 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Register IR and entry records for verified AVM2 integer loops.
+ * RU: Регистровое представление и точки входа проверенных целочисленных циклов AVM2.
+ */
+#ifndef FVM_AVM2_REGISTER_LOOP_HPP
+#define FVM_AVM2_REGISTER_LOOP_HPP
+#include "../handlers.hpp"
+#include <stdint.h>
+
+#if defined(FVM_EXPERIMENTAL_AVM2_REGISTER_LOOPS) && defined(__linux__) && defined(__x86_64__) && !defined(__ILP32__)
+#define FVM_AVM2_NATIVE_REGISTER_LOOPS 1 /* The current leaf uses the Linux AMD64 ABI. */
+
+namespace fvm_avm2
+{
+
+const size_t NoRegisterValue = static_cast<size_t>(-1);
+
+enum RegisterOpcode
+{
+    RegisterLiteral, RegisterRead, RegisterWrite,
+    RegisterAdd, RegisterSubtract, RegisterMultiply, RegisterAnd, RegisterOr, RegisterXor
+};
+
+enum RegisterPredicate
+{
+    RegisterNonzero, RegisterZero, RegisterLess, RegisterLessEqual, RegisterGreater, RegisterGreaterEqual,
+    RegisterEqual, RegisterNotEqual
+};
+
+/* EN: One operation with explicit virtual registers. Reads and writes also refer to a local home.
+ * RU: Операция с явными виртуальными регистрами. Чтение и запись также указывают слот локального значения. */
+struct RegisterInstruction
+{
+    RegisterOpcode opcode;
+    size_t output;
+    size_t left;
+    size_t right;
+    size_t home;
+    int32_t literal;
+};
+
+/* EN: Classify a local used by a loop so entry and exit need only transfer live words.
+ * RU: Описать локальное значение, чтобы при входе и выходе переносить только живые слова. */
+struct RegisterHome
+{
+    size_t slot;
+    bool read_before_write;
+    bool written;
+};
+
+/* EN: A closed loop. Values defined inside the body are numbered densely from zero.
+ * RU: Замкнутый цикл. Значения, определённые внутри тела, нумеруются подряд с нуля. */
+struct RegisterLoop
+{
+    fvm_detail::vector<RegisterInstruction> instructions;
+    fvm_detail::vector<RegisterHome> homes;
+    size_t values;
+    size_t left;
+    size_t right;
+    RegisterPredicate predicate;
+};
+
+/* EN: Metadata at one bytecode entry. A zero exit means ordinary native dispatch.
+ * RU: Метаданные точки входа байткода. Нулевой выход означает штатную диспетчеризацию. */
+struct RegisterLoopGate
+{
+    size_t exit;
+    size_t child;
+};
+
+/* EN: Serialized header owned by an executable child, followed by its local homes.
+ * RU: Заголовок машинного блока, за которым записаны слоты локальных значений. */
+struct RegisterLoopHeader
+{
+    size_t exit;
+    size_t work_per_iteration;
+    size_t words;
+    size_t homes;
+};
+
+/* EN: Generate a bounded AMD64 leaf. words includes the completion flag at index zero.
+ * RU: Сгенерировать ограниченный блок AMD64. words включает признак завершения в нулевой ячейке. */
+bool emit_register_loop(const RegisterLoop &loop, FVM_JitCode &child, size_t &words, size_t available_bytes);
+
+/* EN: Compile verified backwards branches and assign entry gates within existing JIT budgets.
+ * RU: Скомпилировать проверенные обратные переходы и назначить входы в пределах бюджетов JIT. */
+void compile_register_loops(const Method &method, const Instruction *operations, FVM_JitCode &parent,
+                            fvm_detail::vector<RegisterLoopGate> &gates, size_t available_actions);
+
+/* EN: Admit exactly representable Int32 inputs without dropping the sign of zero.
+ * RU: Допустить точно представимые значения Int32 с учётом знака нуля. */
+bool register_word(const FVM_Value &value, int32_t &word);
+
+/* EN: Try a register child and set the native branch predicate to skip its completed body.
+ * RU: Попробовать регистровый блок и установить признак перехода за его выполненное тело. */
+FVM_Result enter_register_loop(FVM_JitInvocation *frame, unsigned int child);
+
+}
+#endif
+#endif

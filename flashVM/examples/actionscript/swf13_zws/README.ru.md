@@ -21,7 +21,7 @@ SWF и ABC существуют только во временных тесто�
 
 AS3 API: Vector, Sprite и trace. C API:
 [`fvm_swf_inspect`](../../../include/flashvm/swf.h#L49), [`fvm_load_memory`](../../../include/flashvm/flashvm.h#L90), [`fvm_swf_info`](../../../include/flashvm/swf.h#L53), [`fvm_swf_stage_bounds`](../../../include/flashvm/swf.h#L45),
-[`fvm_swf_root`](../../../include/flashvm/swf.h#L146), [`fvm_execution_set_mode`](../../../include/flashvm/execution_mode.h#L79), [`fvm_execution_get_stats`](../../../include/flashvm/execution_mode.h#L92).
+[`fvm_swf_root`](../../../include/flashvm/swf.h#L146), [`fvm_execution_set_mode`](../../../include/flashvm/execution_mode.h#L80), [`fvm_execution_get_stats`](../../../include/flashvm/execution_mode.h#L93).
 См. [загрузку](../../../doc/SWF_LOADING.ru.md) и [каталог API](../../../doc/API_INDEX.ru.md).
 
 Для дополнительной проверки [кодировщика SWL](../../../../linker/swl_encode_zws.ru.md) соберите линкер и передайте `--encoder /путь/к/swl` скрипту `tests/fixtures/avm2/swf13/run_zws.py` вместе с раннером, ключом `--compiler /путь/к/native-as3-movie` и исходником. Его ZWS проверяется вместе с остальными корректными упаковками.
@@ -73,8 +73,8 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `fvm_execution_get_stats` | function | [include/flashvm/execution_mode.h:92](../../../include/flashvm/execution_mode.h#L92) |
-| `fvm_execution_set_mode` | function | [include/flashvm/execution_mode.h:79](../../../include/flashvm/execution_mode.h#L79) |
+| `fvm_execution_get_stats` | function | [include/flashvm/execution_mode.h:93](../../../include/flashvm/execution_mode.h#L93) |
+| `fvm_execution_set_mode` | function | [include/flashvm/execution_mode.h:80](../../../include/flashvm/execution_mode.h#L80) |
 | `fvm_load_memory` | function | [include/flashvm/flashvm.h:90](../../../include/flashvm/flashvm.h#L90) |
 | `fvm_swf_info` | function | [include/flashvm/swf.h:53](../../../include/flashvm/swf.h#L53) |
 | `fvm_swf_inspect` | function | [include/flashvm/swf.h:49](../../../include/flashvm/swf.h#L49) |

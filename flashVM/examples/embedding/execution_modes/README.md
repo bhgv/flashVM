@@ -33,11 +33,11 @@ cmake --build build-examples --target flashvm_examples_embedding_execution_modes
 | [`fvm_exception_clear`](../../../include/flashvm/exception.h#L74) | [STANDARD_ERROR.md](../../../doc/STANDARD_ERROR.md) — Ошибки и сохранение исходного исключения. |
 | [`fvm_exception_get`](../../../include/flashvm/exception.h#L66) | [STANDARD_ERROR.md](../../../doc/STANDARD_ERROR.md) — Ошибки и сохранение исходного исключения. |
 | [`fvm_exception_raise`](../../../include/flashvm/exception.h#L78) | [STANDARD_ERROR.md](../../../doc/STANDARD_ERROR.md) — Ошибки и сохранение исходного исключения. |
-| [`fvm_execution_get_stats`](../../../include/flashvm/execution_mode.h#L92) | [DEBUG_API.md#fvm_execution_get_stats](../../../doc/DEBUG_API.md#fvm_execution_get_stats) — Параметры, статусы, время жизни и ограничения вызова. |
-| [`fvm_execution_options_init`](../../../include/flashvm/execution_mode.h#L74) | [DEBUG_API.md#fvm_execution_options_init](../../../doc/DEBUG_API.md#fvm_execution_options_init) — Параметры, статусы, время жизни и ограничения вызова. |
-| [`fvm_execution_set_mode`](../../../include/flashvm/execution_mode.h#L79) | [DEBUG_API.md#fvm_execution_set_mode](../../../doc/DEBUG_API.md#fvm_execution_set_mode) — Параметры, статусы, время жизни и ограничения вызова. |
+| [`fvm_execution_get_stats`](../../../include/flashvm/execution_mode.h#L93) | [DEBUG_API.md#fvm_execution_get_stats](../../../doc/DEBUG_API.md#fvm_execution_get_stats) — Параметры, статусы, время жизни и ограничения вызова. |
+| [`fvm_execution_options_init`](../../../include/flashvm/execution_mode.h#L75) | [DEBUG_API.md#fvm_execution_options_init](../../../doc/DEBUG_API.md#fvm_execution_options_init) — Параметры, статусы, время жизни и ограничения вызова. |
+| [`fvm_execution_set_mode`](../../../include/flashvm/execution_mode.h#L80) | [DEBUG_API.md#fvm_execution_set_mode](../../../doc/DEBUG_API.md#fvm_execution_set_mode) — Параметры, статусы, время жизни и ограничения вызова. |
 | [`fvm_function_create_avm1`](../../../include/flashvm/function.h#L62) | [AVM1_FUNCTIONS.md](../../../doc/AVM1_FUNCTIONS.md) — Создание функций, аргументы, вызов и receiver. |
-| [`fvm_function_invoke_options`](../../../include/flashvm/execution_mode.h#L101) | [DEBUG_API.md#fvm_function_invoke_options](../../../doc/DEBUG_API.md#fvm_function_invoke_options) — Параметры, статусы, время жизни и ограничения вызова. |
+| [`fvm_function_invoke_options`](../../../include/flashvm/execution_mode.h#L102) | [DEBUG_API.md#fvm_function_invoke_options](../../../doc/DEBUG_API.md#fvm_function_invoke_options) — Параметры, статусы, время жизни и ограничения вызова. |
 | [`fvm_function_set_body`](../../../include/flashvm/function.h#L49) | [AVM1_FUNCTIONS.md](../../../doc/AVM1_FUNCTIONS.md) — Создание функций, аргументы, вызов и receiver. |
 | [`fvm_jit_available`](../../../include/flashvm/jit.h#L15) | [DEBUG_API.md#fvm_jit_available](../../../doc/DEBUG_API.md#fvm_jit_available) — Параметры, статусы, время жизни и ограничения вызова. |
 | [`fvm_jit_backend_name`](../../../include/flashvm/jit.h#L19) | [DEBUG_API.md#fvm_jit_backend_name](../../../doc/DEBUG_API.md#fvm_jit_backend_name) — Параметры, статусы, время жизни и ограничения вызова. |
@@ -67,11 +67,11 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_exception_clear` | function | [include/flashvm/exception.h:74](../../../include/flashvm/exception.h#L74) |
 | `fvm_exception_get` | function | [include/flashvm/exception.h:66](../../../include/flashvm/exception.h#L66) |
 | `fvm_exception_raise` | function | [include/flashvm/exception.h:78](../../../include/flashvm/exception.h#L78) |
-| `fvm_execution_get_stats` | function | [include/flashvm/execution_mode.h:92](../../../include/flashvm/execution_mode.h#L92) |
-| `fvm_execution_options_init` | function | [include/flashvm/execution_mode.h:74](../../../include/flashvm/execution_mode.h#L74) |
-| `fvm_execution_set_mode` | function | [include/flashvm/execution_mode.h:79](../../../include/flashvm/execution_mode.h#L79) |
+| `fvm_execution_get_stats` | function | [include/flashvm/execution_mode.h:93](../../../include/flashvm/execution_mode.h#L93) |
+| `fvm_execution_options_init` | function | [include/flashvm/execution_mode.h:75](../../../include/flashvm/execution_mode.h#L75) |
+| `fvm_execution_set_mode` | function | [include/flashvm/execution_mode.h:80](../../../include/flashvm/execution_mode.h#L80) |
 | `fvm_function_create_avm1` | function | [include/flashvm/function.h:62](../../../include/flashvm/function.h#L62) |
-| `fvm_function_invoke_options` | function | [include/flashvm/execution_mode.h:101](../../../include/flashvm/execution_mode.h#L101) |
+| `fvm_function_invoke_options` | function | [include/flashvm/execution_mode.h:102](../../../include/flashvm/execution_mode.h#L102) |
 | `fvm_function_set_body` | function | [include/flashvm/function.h:49](../../../include/flashvm/function.h#L49) |
 | `fvm_jit_available` | function | [include/flashvm/jit.h:15](../../../include/flashvm/jit.h#L15) |
 | `fvm_jit_backend_name` | function | [include/flashvm/jit.h:19](../../../include/flashvm/jit.h#L19) |

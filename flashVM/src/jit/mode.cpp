@@ -41,7 +41,7 @@ extern "C" FVM_Result fvm_execution_options_init(FVM_ExecutionOptions *out)
 /* Update subsequent entries without invalidating code that an active native frame still uses. */
 extern "C" FVM_Result fvm_execution_set_mode(FVM_Context *c, FVM_ExecutionMode mode, unsigned int flags)
 {
-    if (!c || c->destroying || c->gc_releasing || mode < FVM_EXECUTION_MANUAL || mode > FVM_EXECUTION_JIT ||
+    if (!c || c->destroying || c->gc_releasing || mode < FVM_EXECUTION_MANUAL || mode > FVM_EXECUTION_LEGACY_JIT ||
         (flags & ~FVM_EXEC_REPLAY_ON_EXCEPTION))
     {
         return FVM_INVALID_ARGUMENT;
@@ -295,7 +295,11 @@ extern "C" FVM_Result fvm_function_invoke_options(FVM_Context *c,
 /* Nested diagnostic calls stay interpreted even if a logger or script changes requested mode. */
 FVM_ExecutionMode fvm_execution_effective_mode(FVM_Context *c)
 {
-    return c->execution_mode.replay_depth ? FVM_EXECUTION_INTERPRETER : c->execution_mode.mode;
+    if (c->execution_mode.replay_depth)
+    {
+        return FVM_EXECUTION_INTERPRETER;
+    }
+    return c->execution_mode.mode == FVM_EXECUTION_LEGACY_JIT ? FVM_EXECUTION_JIT : c->execution_mode.mode;
 }
 
 

@@ -11,7 +11,7 @@ FVM_Result fvm_styxrpc_playback_create(const FVM_StyxRpcPlaybackSpec *spec, FVM_
     StyxRpcControlSpec control;
     if (!spec || !spec->runtime || !spec->upload_limit || !out ||
         (spec->mode != FVM_EXECUTION_MANUAL && spec->mode != FVM_EXECUTION_INTERPRETER &&
-         spec->mode != FVM_EXECUTION_JIT))
+         spec->mode != FVM_EXECUTION_JIT && spec->mode != FVM_EXECUTION_LEGACY_JIT))
     {
         return FVM_INVALID_ARGUMENT;
     }

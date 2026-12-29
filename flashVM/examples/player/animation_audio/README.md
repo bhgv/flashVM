@@ -143,8 +143,8 @@ these individual C APIs; ownership and error contracts are in the linked guides.
 | [`fvm_swf_sound_output_stop`](../../../include/flashvm/swf_sound_output.h#L184) | Удаляет очередь, pending и голоса перед закрытием; [stop](../../../doc/SWF_SOUND_OUTPUT.md#stop-and-close). |
 | [`fvm_audio_sdl_queue_open`](../../../include/flashvm/swf_sound_output.h#L210) | Открывает настоящий output; host владеет device, SDK failure передаётся наружу; [SDL](../../../doc/SWF_SOUND_OUTPUT.md#sdl2-native-bridge). |
 | [`fvm_audio_sdl_queue_close`](../../../include/flashvm/swf_sound_output.h#L232) | Закрывает device до SDL_Quit; [cleanup](../../../doc/SWF_SOUND_OUTPUT.md#sdl2-native-bridge). |
-| [`fvm_execution_set_mode`](../../../include/flashvm/execution_mode.h#L79) | Выбирает interpreter/automatic JIT с явной проверкой доступности; [execution](../../../doc/API_INDEX.md). |
-| [`fvm_execution_get_stats`](../../../include/flashvm/execution_mode.h#L92) | Возвращает фактические execution counters, не состояние CLI-флага; [API index](../../../doc/API_INDEX.md). |
+| [`fvm_execution_set_mode`](../../../include/flashvm/execution_mode.h#L80) | Выбирает interpreter/automatic JIT с явной проверкой доступности; [execution](../../../doc/API_INDEX.md). |
+| [`fvm_execution_get_stats`](../../../include/flashvm/execution_mode.h#L93) | Возвращает фактические execution counters, не состояние CLI-флага; [API index](../../../doc/API_INDEX.md). |
 | [`fvm_gc_pin`](../../../include/flashvm/gc.h#L60) / [`fvm_gc_unpin`](../../../include/flashvm/gc.h#L70) | Закрепляют/освобождают managed root и HostInput на срок host-владения; [GC](../../../doc/GC_NATIVE_ROOTS.md). |
 
 [Каталог](../../README.md#example-player-animation_audio).
@@ -182,8 +182,8 @@ Source line links describe the current checkout, including in historical notes.
 | --- | --- | --- |
 | `fvm_audio_sdl_queue_close` | function | [include/flashvm/swf_sound_output.h:232](../../../include/flashvm/swf_sound_output.h#L232) |
 | `fvm_audio_sdl_queue_open` | function | [include/flashvm/swf_sound_output.h:210](../../../include/flashvm/swf_sound_output.h#L210) |
-| `fvm_execution_get_stats` | function | [include/flashvm/execution_mode.h:92](../../../include/flashvm/execution_mode.h#L92) |
-| `fvm_execution_set_mode` | function | [include/flashvm/execution_mode.h:79](../../../include/flashvm/execution_mode.h#L79) |
+| `fvm_execution_get_stats` | function | [include/flashvm/execution_mode.h:93](../../../include/flashvm/execution_mode.h#L93) |
+| `fvm_execution_set_mode` | function | [include/flashvm/execution_mode.h:80](../../../include/flashvm/execution_mode.h#L80) |
 | `fvm_gc_pin` | function | [include/flashvm/gc.h:60](../../../include/flashvm/gc.h#L60) |
 | `fvm_gc_unpin` | function | [include/flashvm/gc.h:70](../../../include/flashvm/gc.h#L70) |
 | `fvm_input_set_pointer` | function | [include/flashvm/input.h:91](../../../include/flashvm/input.h#L91) |

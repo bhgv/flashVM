@@ -84,11 +84,13 @@ struct Method
     size_t required;       /* Arguments without a default. */
     Type result;           /* Resolved return type. */
     size_t result_class;   /* Authored class index or external type's Property index. */
-    FVM_JitCode *native;   /* Owned code, built on first JIT entry. */
+    FVM_JitCode *native;   /* Owned original call-plan code, built on first legacy entry. */
+    FVM_JitCode *register_native; /* Owned code with register entry gates, built independently. */
     bool arguments_object; /* Materialize actual arguments and arguments.callee. */
     bool sets_dxns;        /* The method may change its default XML namespace. */
     bool rest;             /* Collect surplus actual arguments in a new local Array. */
-    bool jit_attempted;    /* Positive or negative result cached by the movie. */
+    bool jit_attempted;   /* Positive or negative call-plan result cached by the movie. */
+    bool register_jit_attempted; /* Positive or negative register result cached by the movie. */
     bool static_member;    /* The receiver is the declaring class object. */
     unsigned long invocations; /* Saturating count of sampled entries for this method. */
 };

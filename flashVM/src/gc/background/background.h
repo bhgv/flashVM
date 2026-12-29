@@ -50,6 +50,11 @@ typedef struct FVM_GCBackgroundStats
 FVM_Result fvm_gc_background_step(FVM_Context *context, int *more);
 
 
+/* [GC:] EN: Report whether the owner has no pending or due GC work before an allocation-free region.
+ * RU: Проверить отсутствие ожидающей или назревшей работы GC перед участком без выделений памяти. */
+int fvm_gc_background_idle(FVM_Context *context);
+
+
 /* [GC:] EN: Set a nonblocking, native-only wake on a newly prepared context.
  * Borrow state until context teardown cancels any in-flight wake.
  * RU: Установить неблокирующий нативный сигнал у нового context. Заимствовать

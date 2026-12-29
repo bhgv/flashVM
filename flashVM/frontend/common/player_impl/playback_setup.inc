@@ -239,7 +239,7 @@
     {
         mode = fvm_jit_available() ? FVM_EXECUTION_JIT : FVM_EXECUTION_INTERPRETER;
     }
-    if (mode == FVM_EXECUTION_JIT && !fvm_jit_available())
+    if ((mode == FVM_EXECUTION_JIT || mode == FVM_EXECUTION_LEGACY_JIT) && !fvm_jit_available())
     {
         fprintf(stderr, "%s: requested JIT backend unavailable\n", path);
         goto cleanup;

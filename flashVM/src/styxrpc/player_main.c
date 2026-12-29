@@ -341,7 +341,7 @@ static int start_profiles(void)
  * RU: Проверить параметры и обслужить переданный поток или локальный сокет. */
 int main(int argc, char **argv)
 {
-    FVM_ExecutionMode mode = FVM_EXECUTION_INTERPRETER;
+    FVM_ExecutionMode mode = fvm_jit_available() ? FVM_EXECUTION_JIT : FVM_EXECUTION_INTERPRETER;
     FVM_PairedView *view = NULL;
     const char *capture = NULL;
     const char *movie = NULL;
@@ -359,7 +359,7 @@ int main(int argc, char **argv)
         puts("usage: flashvm_styx_player (--fd FD | --listen HOST PORT | --connect HOST PORT | --daemon SOCKET)\n"
              "       [--peer forward|reverse [--movie FILE]] [--symbols FILE.swd|FILE.sources]\n"
              "       [--symbols-for MOVIE.swf MOVIE.swd]...\n"
-             "       [--jit | --no-jit] [--window] [--capture PATH]");
+             "       [--jit | --legacy-jit | --no-jit] [--window] [--capture PATH]");
         return 0;
     }
     ide_native_report_start("FlashVM", IDE_REPORT_NATIVE_FLASH, IDE_REPORT_THREADS_FLASH);
@@ -373,17 +373,22 @@ int main(int argc, char **argv)
     }
     for (i = dial || listen_once ? 4 : 3; i < argc; ++i)
     {
-        if (!mode_seen && (!strcmp(argv[i], "--jit") || !strcmp(argv[i], "--no-jit")))
+        if (!mode_seen && (!strcmp(argv[i], "--jit") || !strcmp(argv[i], "--legacy-jit") ||
+            !strcmp(argv[i], "--no-jit")))
         {
             mode_seen = 1;
-            if (!strcmp(argv[i], "--jit"))
+            if (!strcmp(argv[i], "--no-jit"))
+            {
+                mode = FVM_EXECUTION_INTERPRETER;
+            }
+            else
             {
                 if (!fvm_jit_available())
                 {
                     fputs("flashvm_styx_player: JIT unavailable\n", stderr);
                     return 2;
                 }
-                mode = FVM_EXECUTION_JIT;
+                mode = !strcmp(argv[i], "--legacy-jit") ? FVM_EXECUTION_LEGACY_JIT : FVM_EXECUTION_JIT;
             }
         }
         else if (!windowed && !strcmp(argv[i], "--window"))

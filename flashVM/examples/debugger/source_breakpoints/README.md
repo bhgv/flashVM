@@ -89,7 +89,7 @@ function links to its detailed reference or public ownership contract.
 | [`fvm_debug_set_source_breakpoint`](../../../include/flashvm/source_debug.h#L58) | [DEBUG_API.md#fvm_debug_set_source_breakpoint](../../../doc/DEBUG_API.md#fvm_debug_set_source_breakpoint) — Ставит или снимает точку на строке. Точка принадлежит набору символов. |
 | [`fvm_debug_set_breakpoint_handler`](../../../include/flashvm/debug.h#L73) | [DEBUG_API.md#fvm_debug_set_breakpoint_handler](../../../doc/DEBUG_API.md#fvm_debug_set_breakpoint_handler) — Параметры, статусы, время жизни и ограничения вызова. |
 | [`fvm_exception_clear`](../../../include/flashvm/exception.h#L74) | [STANDARD_ERROR.md](../../../doc/STANDARD_ERROR.md) — Ошибки и сохранение исходного исключения. |
-| [`fvm_execution_set_mode`](../../../include/flashvm/execution_mode.h#L79) | [DEBUG_API.md#fvm_execution_set_mode](../../../doc/DEBUG_API.md#fvm_execution_set_mode) — Параметры, статусы, время жизни и ограничения вызова. |
+| [`fvm_execution_set_mode`](../../../include/flashvm/execution_mode.h#L80) | [DEBUG_API.md#fvm_execution_set_mode](../../../doc/DEBUG_API.md#fvm_execution_set_mode) — Параметры, статусы, время жизни и ограничения вызова. |
 
 [Описание в общем каталоге](../../README.md#example-debugger-source_breakpoints).
 <!-- example-catalog-api:end -->
@@ -110,5 +110,5 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_debug_set_breakpoint_handler` | function | [include/flashvm/debug.h:73](../../../include/flashvm/debug.h#L73) |
 | `fvm_debug_set_source_breakpoint` | function | [include/flashvm/source_debug.h:58](../../../include/flashvm/source_debug.h#L58) |
 | `fvm_exception_clear` | function | [include/flashvm/exception.h:74](../../../include/flashvm/exception.h#L74) |
-| `fvm_execution_set_mode` | function | [include/flashvm/execution_mode.h:79](../../../include/flashvm/execution_mode.h#L79) |
+| `fvm_execution_set_mode` | function | [include/flashvm/execution_mode.h:80](../../../include/flashvm/execution_mode.h#L80) |
 <!-- source-links:end -->

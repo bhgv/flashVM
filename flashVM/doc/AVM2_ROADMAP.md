@@ -413,6 +413,28 @@ guest mailbox for source stops. [ABC debugger](AVM2_SOURCE_DEBUG.md)
 
 ## 7. SWF 9 acceptance and performance
 
+### Integer loops in the register JIT
+
+On Linux x86-64, FlashVM's default JIT compiles verified stack-neutral Int32
+loops to native code. The compiler substitutes explicit virtual registers
+for the ABC operand stack. It allocates registers for live temporaries and
+keeps up to four locals in registers across the backward branch. Additional
+values spill to a growing word buffer. Each supported iteration uses the
+original instruction budget. The native loop writes the updated locals back
+before the original handlers run any partial iteration.
+
+The original AVM2 JIT remains selectable with `--legacy-jit` or
+[`FVM_EXECUTION_LEGACY_JIT`](../include/flashvm/execution_mode.h#L16). `--jit` selects the default JIT, and `--no-jit`
+selects the interpreter. Builds can use
+`-DFVM_EXPERIMENTAL_AVM2_REGISTER_LOOPS=OFF` to omit the register compiler.
+Other platforms, operations outside the supported numeric subset, workers,
+debugging and pending collector work use the original path.
+
+[Lowering](../src/avm2/register_jit/register_loop_compile.cpp) ·
+[AMD64 emission](../src/avm2/register_jit/register_loop_x64.cpp) ·
+[Frame and budget](../src/avm2/register_jit/register_loop_runtime.cpp) ·
+[Regression](../tests/avm2_register_loop.cpp)
+
 - Maintain a Flash Player 9 matrix of tags, opcodes and APIs with versions, tests and known discrepancies. Keep source and reproducible builds for external samples. Test real movies, playback and debugging, mixed movies and existing AVM1 regressions. Record results with and without StyxRPC and for each tested platform and graphics configuration.
 - Maintain native parity on x86, x86-64, ARMv7, ARM64, RV32 and RV64 as ABC coverage grows. Exercise branches, calls, exceptions, GC and debugger stops in both modes. Profile hot paths before optimizing.
 - **Release criterion.** Each claimed SWF 9 feature has a reproducible test and documented API boundaries. Claim full compatibility after closing the matrix and running an independent SWF corpus.
@@ -420,3 +442,15 @@ guest mailbox for source stops. [ABC debugger](AVM2_SOURCE_DEBUG.md)
 Next language work includes additional constructors, callable forms and enumeration receivers. The
 extension work continues with live variables and nested reference transfer. Scene events can use the existing
 dispatcher.
+
+<!-- source-links:start -->
+## Исходники / Source declarations
+
+Ссылки ведут к объявлениям/определениям в текущем дереве исходников;
+номера строк обновляются скриптом `scripts/link_documentation_sources.py`.
+Source line links describe the current checkout, including in historical notes.
+
+| Символ / Symbol | Вид / Kind | Исходник / Source |
+| --- | --- | --- |
+| `FVM_EXECUTION_LEGACY_JIT` | enum constant | [include/flashvm/execution_mode.h:16](../include/flashvm/execution_mode.h#L16) |
+<!-- source-links:end -->

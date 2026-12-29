@@ -227,6 +227,13 @@ extern "C" FVM_Result fvm_gc_collect_if_imminent(FVM_Context *context, double im
 
 
 /* [GC:] EN/RU: See background.h. / См. background.h. */
+extern "C" int fvm_gc_background_idle(FVM_Context *context)
+{
+    return !context->gc_background.graph && !due(context);
+}
+
+
+/* [GC:] EN/RU: See background.h. / См. background.h. */
 extern "C" FVM_Result fvm_gc_background_step(FVM_Context *context, int *more)
 {
     if (more)

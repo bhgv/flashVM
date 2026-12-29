@@ -4,6 +4,7 @@
  */
 #include "handlers.hpp"
 #include "debug_frame.hpp"
+#include "register_jit/register_loop.hpp"
 #include "../jit/mode_internal.hpp"
 #include <cstring>
 #include <new>
@@ -15,6 +16,7 @@ FVM_AVM2Movie::~FVM_AVM2Movie()
     for (size_t i = 0; i < methods.size(); ++i)
     {
         delete methods[i].native;
+        delete methods[i].register_native;
     }
 }
 
@@ -39,7 +41,7 @@ extern "C" FVM_Result fvm_abc_resume(FVM_JitInvocation *frame, unsigned int targ
 /* EN: Lower a verified method and its resume entries through the shared call-plan backend.
  * RU: Перенести проверенный метод и точки продолжения в общий нативный генератор. */
 FVM_Result lower_native(const FVM_AVM2Movie &movie, const Method &method,
-                         const Instruction *operations, FVM_JitCode &code)
+                         const Instruction *operations, FVM_JitCode &code, bool registers)
 {
     fvm_detail::vector<unsigned char> resume(method.length);
     for (size_t i = method.handlers; i < method.handlers + method.handler_count; ++i)
@@ -66,7 +68,27 @@ FVM_Result lower_native(const FVM_AVM2Movie &movie, const Method &method,
     {
         return FVM_UNSUPPORTED;
     }
-    code.actions.resize(prefix + method.length);
+    size_t actions = prefix + method.length;
+#ifdef FVM_AVM2_NATIVE_REGISTER_LOOPS
+    fvm_detail::vector<RegisterLoopGate> gates(registers ? method.length : 0);
+    if (registers)
+    {
+        compile_register_loops(method, operations, code, gates, FVM_JIT_MAX_ACTIONS - actions);
+        actions += code.blocks.size();
+    }
+#else
+    (void)registers;
+#endif
+    code.actions.resize(actions);
+    fvm_detail::vector<size_t> labels(method.length);
+    size_t body = prefix;
+    for (size_t i = 0; i < method.length; ++i)
+    {
+        labels[i] = body++;
+#ifdef FVM_AVM2_NATIVE_REGISTER_LOOPS
+        body += registers && gates[i].exit;
+#endif
+    }
     size_t next = 0;
     for (size_t i = 1; i < resume.size(); ++i)
     {
@@ -76,19 +98,30 @@ FVM_Result lower_native(const FVM_AVM2Movie &movie, const Method &method,
             action.offset = next++;
             action.calls.push_back(FVM_JitCall(fvm_abc_resume, static_cast<unsigned int>(i)));
             action.branch = FVM_JIT_CONDITIONAL;
-            action.target = prefix + i;
+            action.target = labels[i];
         }
     }
     for (size_t i = 0; i < method.length; ++i)
     {
         const Instruction &ins = operations[i];
-        FVM_JitAction &action = code.actions[prefix + i];
-        action.offset = prefix + i;
+        size_t index = labels[i];
+#ifdef FVM_AVM2_NATIVE_REGISTER_LOOPS
+        if (registers && gates[i].exit)
+        {
+            FVM_JitAction &gate = code.actions[index];
+            gate.offset = index++;
+            gate.calls.push_back(FVM_JitCall(fvm_jit_safe<enter_register_loop>, static_cast<unsigned int>(gates[i].child)));
+            gate.branch = FVM_JIT_CONDITIONAL;
+            gate.target = labels[gates[i].exit];
+        }
+#endif
+        FVM_JitAction &action = code.actions[index];
+        action.offset = index;
         action.calls.push_back(FVM_JitCall(instruction_handler(ins.opcode), static_cast<unsigned int>(i)));
         if (is_relative_branch(ins.opcode))
         {
             action.branch = ins.opcode == Jump ? FVM_JIT_JUMP : FVM_JIT_CONDITIONAL;
-            action.target = prefix + ins.index;
+            action.target = labels[ins.index];
         }
         else if (ins.opcode == ReturnVoid || ins.opcode == ReturnValue || ins.opcode == Throw ||
                  ins.opcode == LookUpSwitch)
@@ -102,10 +135,14 @@ FVM_Result lower_native(const FVM_AVM2Movie &movie, const Method &method,
 
 /* EN: Cache code for one method. A null result allows fallback before execution.
  * RU: Кэшировать код метода. Пустой результат разрешает интерпретацию до начала исполнения. */
-FVM_Result select_native(FVM_AVM2Movie &movie, Method &method, const Instruction *operations, FVM_Context *context)
+FVM_Result select_native(FVM_AVM2Movie &movie, Method &method, const Instruction *operations, FVM_Context *context,
+                         bool registers, FVM_JitCode *&out)
 {
     FVM_ExecutionStats &stats = context->execution_mode.stats;
-    if (method.jit_attempted)
+    FVM_JitCode *&cached = registers ? method.register_native : method.native;
+    bool &attempted = registers ? method.register_jit_attempted : method.jit_attempted;
+    out = cached;
+    if (attempted)
     {
         ++stats.cache_hits;
         return FVM_OK;
@@ -113,7 +150,7 @@ FVM_Result select_native(FVM_AVM2Movie &movie, Method &method, const Instruction
     if (!fvm_jit_available() || movie.native_methods >= FVM_JIT_CACHE_ENTRIES ||
         method.length > FVM_JIT_MAX_ACTIONS || movie.native_bytes >= FVM_JIT_CACHE_BYTES)
     {
-        method.jit_attempted = true;
+        attempted = true;
         return FVM_OK;
     }
     FVM_JitCode *code = 0;
@@ -121,7 +158,7 @@ FVM_Result select_native(FVM_AVM2Movie &movie, Method &method, const Instruction
     try
     {
         code = new FVM_JitCode;
-        result = lower_native(movie, method, operations, *code);
+        result = lower_native(movie, method, operations, *code, registers);
         if (result == FVM_OK)
         {
             result = fvm_jit_emit(*code);
@@ -137,12 +174,13 @@ FVM_Result select_native(FVM_AVM2Movie &movie, Method &method, const Instruction
         delete code;
         return FVM_ERROR;
     }
-    if (result == FVM_OK && code->bytes <= FVM_JIT_CACHE_BYTES - movie.native_bytes)
+    const size_t retained = result == FVM_OK ? fvm_jit_retained_bytes(code) : 0;
+    if (result == FVM_OK && retained <= FVM_JIT_MAX_CODE_BYTES && retained <= FVM_JIT_CACHE_BYTES - movie.native_bytes)
     {
         fvm_detail::vector<FVM_JitAction> empty;
         code->actions.swap(empty);
-        method.native = code;
-        movie.native_bytes += code->bytes;
+        out = cached = code;
+        movie.native_bytes += retained;
         ++movie.native_methods;
         ++stats.compiled_bodies;
     }
@@ -150,7 +188,7 @@ FVM_Result select_native(FVM_AVM2Movie &movie, Method &method, const Instruction
     {
         delete code;
     }
-    method.jit_attempted = result != FVM_OUT_OF_MEMORY;
+    attempted = result != FVM_OUT_OF_MEMORY;
     return result == FVM_OUT_OF_MEMORY ? result : FVM_OK;
 }
 
@@ -206,14 +244,22 @@ FVM_Result Activation::run(FVM_Value &out, unsigned int argc, const FVM_Value *a
     EntryPoint entry = 0;
     if (fvm_execution_effective_mode(context) == FVM_EXECUTION_JIT)
     {
-        const FVM_Result selected = select_native(script_.movie, method_, operations, context);
+        bool registers = false;
+#ifdef FVM_AVM2_NATIVE_REGISTER_LOOPS
+        registers = context->execution_mode.mode != FVM_EXECUTION_LEGACY_JIT;
+#endif
+        FVM_Result selected = select_native(script_.movie, method_, operations, context, registers, state.code);
+        if (selected == FVM_OK && registers && !state.code)
+        {
+            selected = select_native(script_.movie, method_, operations, context, false, state.code);
+        }
         if (selected != FVM_OK)
         {
             return selected;
         }
-        if (method_.native)
+        if (state.code)
         {
-            std::memcpy(&entry, &method_.native->memory, sizeof(entry));
+            std::memcpy(&entry, &state.code->memory, sizeof(entry));
         }
         else
         {
@@ -224,7 +270,7 @@ FVM_Result Activation::run(FVM_Value &out, unsigned int argc, const FVM_Value *a
     {
         return run_body(state, entry, out);
     }
-    DebugFrame diagnostic(context, script_.movie, method_, locals_.begin(), argc, argv, entry ? method_.native : 0);
+    DebugFrame diagnostic(context, script_.movie, method_, locals_.begin(), argc, argv, state.code);
     state.diagnostic = diagnostic.active() ? &diagnostic : 0;
     return run_body(state, entry, out);
 }

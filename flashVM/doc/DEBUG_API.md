@@ -811,7 +811,7 @@ Declaration / декларация: [`flashvm/jit.h`](../include/flashvm/jit.h).
 
 **Lifetime / время жизни.** No ownership transfer or allocation. Backend label is static process data.
 
-**Behavior / поведение.** Identifies the compiled ABI, including macos-arm64 for its enabled target. The label can exist even when the OS denies executable publication; it is not an execution counter. Use [fvm_execution_get_stats](../include/flashvm/execution_mode.h#L92) and native_entries to prove native execution. Имя backend не удостоверяет успешную компиляцию или нативный вызов; см. [JIT contracts](JIT.md).
+**Behavior / поведение.** Identifies the compiled ABI, including macos-arm64 for its enabled target. The label can exist even when the OS denies executable publication; it is not an execution counter. Use [fvm_execution_get_stats](../include/flashvm/execution_mode.h#L93) and native_entries to prove native execution. Имя backend не удостоверяет успешную компиляцию или нативный вызов; см. [JIT contracts](JIT.md).
 
 
 ## fvm_jit_code_size
@@ -981,7 +981,7 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `fvm_avm1_execute_options` | function | [include/flashvm/execution_mode.h:96](../include/flashvm/execution_mode.h#L96) |
+| `fvm_avm1_execute_options` | function | [include/flashvm/execution_mode.h:97](../include/flashvm/execution_mode.h#L97) |
 | `fvm_crash_argument` | function | [include/flashvm/crash.h:103](../include/flashvm/crash.h#L103) |
 | `fvm_crash_clear` | function | [include/flashvm/crash.h:76](../include/flashvm/crash.h#L76) |
 | `fvm_crash_configure` | function | [include/flashvm/crash.h:65](../include/flashvm/crash.h#L65) |
@@ -1042,12 +1042,12 @@ Source line links describe the current checkout, including in historical notes.
 | `FVM_ERROR` | enum constant | [include/flashvm/flashvm.h:45](../include/flashvm/flashvm.h#L45) |
 | `fvm_exception_clear` | function | [include/flashvm/exception.h:74](../include/flashvm/exception.h#L74) |
 | `FVM_ExceptionInfo` | struct | [include/flashvm/exception.h:43](../include/flashvm/exception.h#L43) |
-| `fvm_execution_get_options` | function | [include/flashvm/execution_mode.h:84](../include/flashvm/execution_mode.h#L84) |
-| `fvm_execution_get_stats` | function | [include/flashvm/execution_mode.h:92](../include/flashvm/execution_mode.h#L92) |
-| `fvm_execution_options_init` | function | [include/flashvm/execution_mode.h:74](../include/flashvm/execution_mode.h#L74) |
-| `fvm_execution_set_logger` | function | [include/flashvm/execution_mode.h:88](../include/flashvm/execution_mode.h#L88) |
-| `fvm_execution_set_mode` | function | [include/flashvm/execution_mode.h:79](../include/flashvm/execution_mode.h#L79) |
-| `fvm_function_invoke_options` | function | [include/flashvm/execution_mode.h:101](../include/flashvm/execution_mode.h#L101) |
+| `fvm_execution_get_options` | function | [include/flashvm/execution_mode.h:85](../include/flashvm/execution_mode.h#L85) |
+| `fvm_execution_get_stats` | function | [include/flashvm/execution_mode.h:93](../include/flashvm/execution_mode.h#L93) |
+| `fvm_execution_options_init` | function | [include/flashvm/execution_mode.h:75](../include/flashvm/execution_mode.h#L75) |
+| `fvm_execution_set_logger` | function | [include/flashvm/execution_mode.h:89](../include/flashvm/execution_mode.h#L89) |
+| `fvm_execution_set_mode` | function | [include/flashvm/execution_mode.h:80](../include/flashvm/execution_mode.h#L80) |
+| `fvm_function_invoke_options` | function | [include/flashvm/execution_mode.h:102](../include/flashvm/execution_mode.h#L102) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `fvm_jit_available` | function | [include/flashvm/jit.h:15](../include/flashvm/jit.h#L15) |
 | `fvm_jit_backend_name` | function | [include/flashvm/jit.h:19](../include/flashvm/jit.h#L19) |
