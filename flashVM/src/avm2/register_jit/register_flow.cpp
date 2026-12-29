@@ -1,0 +1,108 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Lower stack-neutral basic blocks and determine the maximum work on an AVM2 loop path.
+ * RU: Переводить базовые блоки с нейтральным стеком и считать максимальную работу на пути цикла AVM2.
+ */
+#include "register_lowering.hpp"
+#ifdef FVM_AVM2_NATIVE_REGISTER_LOOPS
+#include <algorithm>
+
+namespace fvm_avm2
+{
+namespace
+{
+/* EN: Identify block boundaries and reject edges that cannot resume at the common loop exit.
+ * RU: Найти границы блоков и отклонить переходы вне общего выхода цикла. */
+bool find_leaders(const Instruction *operations, size_t first, size_t limit,
+                  fvm_detail::vector<size_t> &labels, fvm_detail::vector<size_t> &leaders)
+{
+    labels[0] = 0;
+    labels[limit - first] = 0;
+    for (size_t i = first; i < limit; ++i)
+    {
+        const Instruction &ins = operations[i];
+        if (is_relative_branch(ins.opcode))
+        {
+            if (ins.index < first || ins.index > limit || (ins.index != first && ins.index <= i))
+            {
+                return false;
+            }
+            labels[ins.index - first] = 0;
+            labels[i + 1 - first] = 0;
+        }
+    }
+    for (size_t i = 0; i < labels.size(); ++i)
+    {
+        if (labels[i] != NoRegisterValue)
+        {
+            labels[i] = leaders.size();
+            leaders.push_back(first + i);
+        }
+    }
+    return true;
+}
+
+/* EN: Count the largest possible path until the next iteration or the exit.
+ * RU: Посчитать самый длинный путь до следующей итерации либо выхода. */
+size_t maximum_work(const fvm_detail::vector<RegisterBlock> &blocks)
+{
+    fvm_detail::vector<size_t> remaining(blocks.size() + 1);
+    for (size_t i = blocks.size(); i != 0; --i)
+    {
+        const RegisterBlock &block = blocks[i - 1];
+        const size_t taken = block.taken ? remaining[block.taken] : 0;
+        const size_t next = block.condition.left != NoRegisterValue && block.next ? remaining[block.next] : 0;
+        remaining[i - 1] = block.work + std::max(taken, next);
+    }
+    return remaining[0];
+}
+}
+
+/* EN/RU: See register_lowering.hpp. / См. register_lowering.hpp. */
+bool lower_register_flow(RegisterLowering &state, const Instruction *operations, size_t first, size_t limit)
+{
+    fvm_detail::vector<size_t> labels(limit - first + 1);
+    std::fill(labels.begin(), labels.end(), NoRegisterValue);
+    fvm_detail::vector<size_t> leaders;
+    if (!find_leaders(operations, first, limit, labels, leaders))
+    {
+        return false;
+    }
+    RegisterLoop &loop = state.loop;
+    const size_t count = leaders.size() - 1;
+    bool exits = false;
+    for (size_t i = 0; i < count; ++i)
+    {
+        const size_t end = leaders[i + 1] - 1;
+        const Instruction &last = operations[end];
+        const bool branches = is_relative_branch(last.opcode);
+        const bool conditional = branches && last.opcode != Jump;
+        RegisterBlock block = RegisterBlock();
+        const size_t before_calls = loop.inline_work;
+        if (!lower_register_block(state, operations, leaders[i], end + (branches ? 0 : 1),
+                                  conditional, block.condition))
+        {
+            return false;
+        }
+        block.end = loop.instructions.size();
+        block.taken = branches ? labels[last.index - first] : i + 1;
+        block.next = i + 1;
+        block.inline_work = loop.inline_work - before_calls;
+        block.work = end + 1 - leaders[i] + block.inline_work;
+        exits = exits || block.taken == count || (conditional && block.next == count);
+        loop.blocks.push_back(block);
+    }
+    if (!exits)
+    {
+        return false;
+    }
+    loop.maximum_work = maximum_work(loop.blocks);
+    // EN: A skipped store must leave the original value available through the join and exit.
+    // RU: Пропущенная запись должна сохранить исходное значение на слиянии ветвей и выходе.
+    for (size_t i = 0; i < loop.homes.size(); ++i)
+    {
+        loop.homes[i].read_before_write = true;
+    }
+    return true;
+}
+}
+#endif

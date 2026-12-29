@@ -86,6 +86,33 @@ void instruction(Bytes &bytes, const RegisterInstruction &ins, const fvm_detail:
     move(bytes, values[ins.output], accumulator);
 }
 
+/* EN: Emit an integer condition without binding its destinations.
+ * RU: Выпустить целочисленное условие без привязки адресов перехода. */
+PredicateJumps compare(Bytes &bytes, const RegisterCondition &condition, const fvm_detail::vector<Location> &values)
+{
+    if (condition.left == NoRegisterValue)
+    {
+        const PredicateJumps absent = {NoRegisterValue, NoRegisterValue};
+        return absent;
+    }
+    const Location accumulator = {Accumulator, 0}, right = {RightWord, 0};
+    move(bytes, accumulator, values[condition.left]);
+    if (condition.right == NoRegisterValue)
+    {
+        bytes.push_back(0x85); /* test eax,eax */
+        bytes.push_back(0xc0);
+    }
+    else
+    {
+        move(bytes, right, values[condition.right]);
+        bytes.push_back(0x39); /* cmp eax,ecx */
+        bytes.push_back(0xc8);
+    }
+    const unsigned char conditions[] = {0x85, 0x84, 0x8c, 0x8e, 0x8f, 0x8d, 0x84, 0x85};
+    const PredicateJumps jumps = {conditional(bytes, conditions[condition.predicate]), NoRegisterValue};
+    return jumps;
+}
+
 }
 
 /* EN/RU: See register_loop.hpp. / См. register_loop.hpp. */
@@ -104,41 +131,40 @@ bool emit_register_loop(const RegisterLoop &loop, FVM_JitCode &child, size_t &wo
         const Location memory = {NoMachineRegister, i + 1};
         move(bytes, home(i), memory);
     }
+    Flow flow(bytes, loop, words, sizeof(int32_t));
     const size_t start = bytes.size();
-    for (size_t i = 0; i < loop.instructions.size(); ++i)
+    size_t cursor = 0;
+    const bool branching = !loop.blocks.empty();
+    const size_t blocks = branching ? loop.blocks.size() : 1;
+    for (size_t i = 0; i < blocks; ++i)
     {
-        instruction(bytes, loop.instructions[i], values);
-        if (bytes.size() > available_bytes)
+        if (branching)
         {
-            return false;
+            flow.begin(i);
+        }
+        const size_t end = branching ? loop.blocks[i].end : loop.instructions.size();
+        for (; cursor < end; ++cursor)
+        {
+            instruction(bytes, loop.instructions[cursor], values);
+            if (bytes.size() > available_bytes)
+            {
+                return false;
+            }
+        }
+        if (branching)
+        {
+            flow.edge(i, compare(bytes, loop.blocks[i].condition, values));
+        }
+        else
+        {
+            debit_iteration(bytes);
+            linear_back_edge(bytes, loop.condition, compare(bytes, loop.condition, values), start);
         }
     }
-    const unsigned char decrement[] = {0x48, 0x83, 0xee, 0x01}; /* sub rsi,1 */
-    append(bytes, decrement);
-    const Location accumulator = {Accumulator, 0}, right = {RightWord, 0};
-    move(bytes, accumulator, values[loop.left]);
-    if (loop.right == NoRegisterValue)
+    if (branching)
     {
-        bytes.push_back(0x85); /* test eax,eax */
-        bytes.push_back(0xc0);
+        flow.finish();
     }
-    else
-    {
-        move(bytes, right, values[loop.right]);
-        bytes.push_back(0x39); /* cmp eax,ecx */
-        bytes.push_back(0xc8);
-    }
-    const unsigned char conditions[] = {0x85, 0x84, 0x8c, 0x8e, 0x8f, 0x8d, 0x84, 0x85};
-    const size_t continue_at = conditional(bytes, conditions[loop.predicate]);
-    bytes.push_back(0xc7); /* mov dword [rdi],1: ordinary exit */
-    bytes.push_back(0x07);
-    word(bytes, 1);
-    const size_t finish_at = jump(bytes);
-    relocate(bytes, continue_at, bytes.size());
-    const unsigned char test_budget[] = {0x48, 0x85, 0xf6, 0x0f, 0x85}; /* test rsi,rsi; jnz loop */
-    append(bytes, test_budget);
-    relocate(bytes, word(bytes), start);
-    relocate(bytes, finish_at, bytes.size());
     for (size_t i = 0; i < homes; ++i)
     {
         if (loop.homes[i].written)

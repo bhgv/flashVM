@@ -29,6 +29,28 @@ enum RegisterPredicate
     RegisterEqual, RegisterNotEqual
 };
 
+/* EN: A numeric branch, or an unconditional edge when left is absent.
+ * RU: Числовой переход либо безусловное ребро при отсутствии left. */
+struct RegisterCondition
+{
+    size_t left;               /* Tested scalar, or first comparison operand. */
+    size_t right;              /* Second comparison operand, or NoRegisterValue for a truth test. */
+    RegisterPredicate predicate;
+    bool unordered;           /* Take the branch when a Number comparison is unordered. */
+};
+
+/* EN: A stack-neutral basic block with explicit successors.
+ * RU: Базовый блок с нейтральным стеком и явными преемниками. */
+struct RegisterBlock
+{
+    size_t end;               /* Exclusive end of this block in the register instruction stream. */
+    RegisterCondition condition;
+    size_t taken;             /* Target block, zero for the next iteration, or block count for exit. */
+    size_t next;              /* Untaken target for a conditional branch. */
+    size_t work;              /* Original instructions on this path, including any inlined calls. */
+    size_t inline_work;       /* The call instructions charged to callee frames. */
+};
+
 /* EN: One operation with explicit virtual registers. Reads and writes also refer to a local home.
  * RU: Операция с явными виртуальными регистрами. Чтение и запись также указывают слот локального значения. */
 struct RegisterInstruction
@@ -79,14 +101,13 @@ struct RegisterLoop
     fvm_detail::vector<RegisterHome> homes;
     fvm_detail::vector<RegisterField> fields;
     fvm_detail::vector<RegisterCall> calls;
+    fvm_detail::vector<RegisterBlock> blocks; /* Empty for the constant-work linear loop. */
     size_t values;
-    size_t left;
-    size_t right;
-    RegisterPredicate predicate;
+    RegisterCondition condition; /* Back edge of the constant-work linear loop. */
     bool binary64;   /* Locals and virtual values use Number; word operations convert explicitly. */
-    bool unordered;  /* A NaN operand takes the back edge for this predicate. */
-    size_t inline_work;  /* Original callee instructions per iteration. */
+    size_t inline_work;  /* Original callee instructions summed over the IR. */
     size_t inline_slots; /* Largest logical callee frame. */
+    size_t maximum_work; /* Most guest instructions on any complete path through one iteration. */
 };
 
 /* EN: Metadata at one bytecode entry. A zero exit means ordinary native dispatch.
@@ -102,7 +123,7 @@ struct RegisterLoopGate
 struct RegisterLoopHeader
 {
     size_t exit;
-    size_t work_per_iteration;
+    size_t maximum_work;
     size_t words;  /* Count of mode-specific transfer cells, including the completion flag. */
     size_t homes;
     bool binary64; /* Eight-byte Number cells instead of four-byte word cells. */
@@ -110,6 +131,7 @@ struct RegisterLoopHeader
     size_t calls;
     size_t inline_work;
     size_t inline_slots;
+    bool branching; /* Native argument is a work budget rather than an iteration count. */
 };
 
 /* EN: Generate a bounded AMD64 leaf. words includes the completion flag at index zero.

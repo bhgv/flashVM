@@ -326,21 +326,24 @@ void instruction(Bytes &bytes, const RegisterInstruction &ins, const MixedRegist
     move(bytes, registers.values[ins.output], left);
 }
 
-/* EN: Emit the budget update, ordered or unordered back edge, and completion flag.
- * RU: Выпустить обновление бюджета, переход с учётом NaN и признак завершения. */
-void branch(Bytes &bytes, const RegisterLoop &loop, const MixedRegisters &registers, size_t start)
+/* EN: Emit a word or Number condition without binding its destinations.
+ * RU: Выпустить условие над словом или Number без привязки адресов перехода. */
+PredicateJumps compare(Bytes &bytes, const RegisterCondition &condition, const MixedRegisters &registers)
 {
-    const unsigned char decrement[] = {0x48, 0x83, 0xee, 0x01}; /* sub rsi,1 */
-    append(bytes, decrement);
-    const bool binary = loop.right != NoRegisterValue;
-    const bool words = registers.word[loop.left] && (!binary || registers.word[loop.right]);
+    if (condition.left == NoRegisterValue)
+    {
+        const PredicateJumps absent = {NoRegisterValue, NoRegisterValue};
+        return absent;
+    }
+    const bool binary = condition.right != NoRegisterValue;
+    const bool words = registers.word[condition.left] && (!binary || registers.word[condition.right]);
     size_t unordered = NoRegisterValue;
     if (words)
     {
-        read_word(bytes, LeftWord, registers, loop.left);
+        read_word(bytes, LeftWord, registers, condition.left);
         if (binary)
         {
-            read_word(bytes, AccumulatorWord, registers, loop.right);
+            read_word(bytes, AccumulatorWord, registers, condition.right);
             const unsigned char compare[] = {0x41, 0x39, 0xc2}; /* cmp r10d,eax */
             append(bytes, compare);
         }
@@ -353,10 +356,10 @@ void branch(Bytes &bytes, const RegisterLoop &loop, const MixedRegisters &regist
     else
     {
         const Location left = {LeftNumber, 0}, right = {RightNumber, 0};
-        read_number(bytes, left, registers, loop.left);
+        read_number(bytes, left, registers, condition.left);
         if (binary)
         {
-            read_number(bytes, right, registers, loop.right);
+            read_number(bytes, right, registers, condition.right);
         }
         else
         {
@@ -369,21 +372,11 @@ void branch(Bytes &bytes, const RegisterLoop &loop, const MixedRegisters &regist
     }
     const unsigned char word_conditions[] = {0x85, 0x84, 0x8c, 0x8e, 0x8f, 0x8d, 0x84, 0x85};
     const unsigned char number_conditions[] = {0x85, 0x84, 0x82, 0x86, 0x87, 0x83, 0x84, 0x85};
-    const size_t taken = conditional(bytes, words ? word_conditions[loop.predicate] : number_conditions[loop.predicate]);
-    const size_t fallthrough = bytes.size();
-    const unsigned char completed[] = {0xc7, 0x07, 1, 0, 0, 0}; /* mov dword [rdi],1 */
-    append(bytes, completed);
-    const size_t exit = jump(bytes);
-    const size_t repeat = bytes.size();
-    if (unordered != NoRegisterValue)
-    {
-        relocate(bytes, unordered, loop.unordered ? repeat : fallthrough);
-    }
-    relocate(bytes, taken, repeat);
-    const unsigned char remaining[] = {0x48, 0x85, 0xf6}; /* test rsi,rsi */
-    append(bytes, remaining);
-    relocate(bytes, conditional(bytes, 0x85), start);
-    relocate(bytes, exit, bytes.size());
+    const PredicateJumps jumps = {
+        conditional(bytes, words ? word_conditions[condition.predicate] : number_conditions[condition.predicate]),
+        unordered
+    };
+    return jumps;
 }
 }
 
@@ -412,16 +405,40 @@ bool emit_number_loop(const RegisterLoop &loop, FVM_JitCode &child, size_t &word
             }
         }
     }
+    Flow flow(bytes, loop, words, sizeof(double));
     const size_t start = bytes.size();
-    for (size_t i = 0; i < loop.instructions.size(); ++i)
+    size_t cursor = 0;
+    const bool branching = !loop.blocks.empty();
+    const size_t blocks = branching ? loop.blocks.size() : 1;
+    for (size_t i = 0; i < blocks; ++i)
     {
-        instruction(bytes, loop.instructions[i], registers, loop);
-        if (bytes.size() > available_bytes)
+        if (branching)
         {
-            return false;
+            flow.begin(i);
+        }
+        const size_t end = branching ? loop.blocks[i].end : loop.instructions.size();
+        for (; cursor < end; ++cursor)
+        {
+            instruction(bytes, loop.instructions[cursor], registers, loop);
+            if (bytes.size() > available_bytes)
+            {
+                return false;
+            }
+        }
+        if (branching)
+        {
+            flow.edge(i, compare(bytes, loop.blocks[i].condition, registers));
+        }
+        else
+        {
+            debit_iteration(bytes);
+            linear_back_edge(bytes, loop.condition, compare(bytes, loop.condition, registers), start);
         }
     }
-    branch(bytes, loop, registers, start);
+    if (branching)
+    {
+        flow.finish();
+    }
     for (size_t i = 0; i < loop.homes.size(); ++i)
     {
         const Location home = registers.homes[i];

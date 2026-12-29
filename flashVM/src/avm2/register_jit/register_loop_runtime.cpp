@@ -52,13 +52,13 @@ struct RegisterLoopFrame
      * RU: Выполнить целые итерации и опубликовать результат в локальных слотах. */
     template <class Cell>
     static void run(Invocation &state, const FVM_JitCode &child, const RegisterLoopHeader &header,
-                    unsigned long iterations);
+                    unsigned long budget);
 
     /* [GC:] EN: Execute complete iterations using a prepared cell buffer.
      * RU: Выполнить целые итерации с подготовленным буфером ячеек. */
     template <class Cell>
     static void execute(Invocation &state, const FVM_JitCode &child, const RegisterLoopHeader &header,
-                        Cell *words, FVM_Value *const *fields, unsigned long iterations);
+                        Cell *words, FVM_Value *const *fields, unsigned long budget);
 };
 
 /* EN/RU: See RegisterLoopFrame. / См. RegisterLoopFrame. */
@@ -136,7 +136,7 @@ bool RegisterLoopFrame::admit(Invocation &state, const FVM_JitCode &child, const
 /* EN/RU: See RegisterLoopFrame. / См. RegisterLoopFrame. */
 template <class Cell>
 void RegisterLoopFrame::execute(Invocation &state, const FVM_JitCode &child, const RegisterLoopHeader &header,
-                               Cell *words, FVM_Value *const *fields, unsigned long iterations)
+                               Cell *words, FVM_Value *const *fields, unsigned long budget)
 {
     fvm_detail::vector<FVM_Value> &locals = state.activation.locals_;
     const unsigned char *const homes = child.source.begin() + sizeof(header);
@@ -169,7 +169,7 @@ void RegisterLoopFrame::execute(Invocation &state, const FVM_JitCode &child, con
     LoopLeaf leaf;
     std::memcpy(&leaf, &child.memory, sizeof(leaf));
     words[0] = 0;
-    const unsigned long left = leaf(words, iterations);
+    const unsigned long left = leaf(words, budget);
     ++state.context->execution_mode.stats.native_entries;
     for (size_t i = 0; i < header.homes; ++i)
     {
@@ -190,9 +190,22 @@ void RegisterLoopFrame::execute(Invocation &state, const FVM_JitCode &child, con
             }
         }
     }
-    const unsigned long work = (iterations - left) * header.work_per_iteration;
+    const unsigned long consumed = budget - left;
+    const unsigned long work = header.branching ? consumed : consumed * header.maximum_work;
+    unsigned long inline_work = 0;
+    if (header.inline_work)
+    {
+        if (header.branching)
+        {
+            std::memcpy(&inline_work, words + header.words - sizeof(inline_work) / sizeof(*words), sizeof(inline_work));
+        }
+        else
+        {
+            inline_work = consumed * header.inline_work;
+        }
+    }
     state.context->avm1_steps += work;
-    state.steps += work - (iterations - left) * header.inline_work;
+    state.steps += work - inline_work;
     int32_t completed;
     std::memcpy(&completed, words, sizeof(completed)); /* Both leaves write the low 32 bits of cell zero. */
     state.condition = completed != 0;
@@ -205,7 +218,7 @@ void RegisterLoopFrame::execute(Invocation &state, const FVM_JitCode &child, con
 /* EN/RU: See RegisterLoopFrame. / См. RegisterLoopFrame. */
 template <class Cell>
 void RegisterLoopFrame::run(Invocation &state, const FVM_JitCode &child, const RegisterLoopHeader &header,
-                           unsigned long iterations)
+                           unsigned long budget)
 {
     Cell words[RegisterLoopInlineWords];
     FVM_Value *inline_fields[RegisterLoopInlineFields];
@@ -219,12 +232,12 @@ void RegisterLoopFrame::run(Invocation &state, const FVM_JitCode &child, const R
         }
         if (header.words <= sizeof(words) / sizeof(*words))
         {
-            execute(state, child, header, words, fields, iterations);
+            execute(state, child, header, words, fields, budget);
         }
         else
         {
             fvm_detail::vector<Cell> expanded(header.words);
-            execute(state, child, header, expanded.begin(), fields, iterations);
+            execute(state, child, header, expanded.begin(), fields, budget);
         }
     }
     catch (const std::bad_alloc &)
@@ -250,19 +263,19 @@ FVM_Result enter_register_loop(FVM_JitInvocation *frame, unsigned int child_inde
     std::memcpy(&header, child.source.begin(), sizeof(header));
     const unsigned long limit = context->runtime->config.instruction_limit;
     const unsigned long ceiling = limit ? limit : std::numeric_limits<unsigned long>::max();
-    const unsigned long iterations = context->avm1_steps < ceiling ?
-        (ceiling - context->avm1_steps) / header.work_per_iteration : 0;
-    if (!iterations)
+    const unsigned long remaining = context->avm1_steps < ceiling ? ceiling - context->avm1_steps : 0;
+    if (remaining < header.maximum_work)
     {
         return FVM_OK;
     }
+    const unsigned long budget = header.branching ? remaining : remaining / header.maximum_work;
     if (header.binary64)
     {
-        RegisterLoopFrame::run<double>(state, child, header, iterations);
+        RegisterLoopFrame::run<double>(state, child, header, budget);
     }
     else
     {
-        RegisterLoopFrame::run<int32_t>(state, child, header, iterations);
+        RegisterLoopFrame::run<int32_t>(state, child, header, budget);
     }
     return FVM_OK;
 }

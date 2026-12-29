@@ -48,7 +48,7 @@ namespace
 
 /* EN: Normalize either a comparison branch or a compare followed by Boolean branching.
  * RU: Свести переход по сравнению или отдельному булеву результату к условию цикла. */
-bool predicate(Opcode opcode, Opcode previous, RegisterLoop &loop, bool &fused)
+bool predicate(Opcode opcode, Opcode previous, RegisterCondition &condition, bool &fused)
 {
     fused = false;
     if (opcode == IfTrue || opcode == IfFalse)
@@ -57,8 +57,8 @@ bool predicate(Opcode opcode, Opcode previous, RegisterLoop &loop, bool &fused)
             previous == GreaterEqual || previous == Equals || previous == StrictEquals;
         if (!fused)
         {
-            loop.predicate = opcode == IfTrue ? RegisterNonzero : RegisterZero;
-            loop.unordered = opcode == IfFalse;
+            condition.predicate = opcode == IfTrue ? RegisterNonzero : RegisterZero;
+            condition.unordered = opcode == IfFalse;
             return true;
         }
         switch (previous)
@@ -70,9 +70,9 @@ bool predicate(Opcode opcode, Opcode previous, RegisterLoop &loop, bool &fused)
         default: opcode = opcode == IfTrue ? IfEqual : IfNotEqual; break;
         }
     }
-    loop.unordered = (opcode >= IfNotLessThan && opcode <= IfNotGreaterEqual) ||
+    condition.unordered = (opcode >= IfNotLessThan && opcode <= IfNotGreaterEqual) ||
         opcode == IfNotEqual || opcode == IfStrictNotEqual;
-    RegisterPredicate &kind = loop.predicate;
+    RegisterPredicate &kind = condition.predicate;
     switch (opcode)
     {
     case IfLessThan: case IfNotGreaterEqual: kind = RegisterLess; return true;
@@ -85,36 +85,67 @@ bool predicate(Opcode opcode, Opcode previous, RegisterLoop &loop, bool &fused)
     }
 }
 
-/* EN: Compile a stack-neutral loop over checked scalar locals and instance fields.
- * RU: Собрать цикл с нейтральным стеком над проверенными скалярными значениями и полями. */
-bool body(const Instruction *operations, size_t first, size_t branch, RegisterLowering &state)
+}
+
+/* EN/RU: See register_lowering.hpp. / См. register_lowering.hpp. */
+bool lower_register_operation(RegisterLowering &state, const Instruction &ins)
 {
-    RegisterLoop &loop = state.loop;
-    bool fused;
-    if (!predicate(operations[branch].opcode, operations[branch - 1].opcode, loop, fused))
+    switch (ins.opcode)
+    {
+    case GetSlot: case SetSlot: case GetProperty: case SetProperty:
+        return lower_register_field(state, ins);
+    case CallProperty:
+        return lower_register_call(state, ins);
+    default:
+        return lower_register_scalar(state, ins);
+    }
+}
+
+/* EN/RU: See register_lowering.hpp. / См. register_lowering.hpp. */
+bool lower_register_block(RegisterLowering &state, const Instruction *operations, size_t first, size_t end,
+                          bool branch, RegisterCondition &condition)
+{
+    bool fused = false;
+    condition.left = condition.right = NoRegisterValue;
+    if (branch && !predicate(operations[end].opcode, first < end ? operations[end - 1].opcode : Nop,
+                             condition, fused))
     {
         return false;
     }
-    const size_t end = branch - static_cast<size_t>(fused);
-    for (size_t i = first; i < end; ++i)
+    const size_t limit = end - static_cast<size_t>(fused);
+    for (size_t i = first; i < limit; ++i)
     {
-        const Instruction &op = operations[i];
-        const bool field = op.opcode == GetSlot || op.opcode == SetSlot ||
-            op.opcode == GetProperty || op.opcode == SetProperty;
-        if (!(field ? lower_register_field(state, op) : op.opcode == CallProperty ?
-            lower_register_call(state, op) : lower_register_scalar(state, op)))
+        if (!lower_register_operation(state, operations[i]))
         {
             return false;
         }
     }
-    const bool two = loop.predicate != RegisterNonzero && loop.predicate != RegisterZero;
-    if (state.stack.size() != (two ? 2u : 1u) || !register_scalar_operands(state, state.stack.size()) ||
-        loop.homes.empty())
+    if (!branch)
+    {
+        return state.stack.empty();
+    }
+    const size_t arity = condition.predicate == RegisterNonzero || condition.predicate == RegisterZero ? 1 : 2;
+    if (state.stack.size() != arity || !register_scalar_operands(state, arity))
     {
         return false;
     }
-    loop.right = two ? state.stack.back().word : NoRegisterValue;
-    loop.left = state.stack[0].word;
+    condition.left = state.stack[0].word;
+    if (arity == 2)
+    {
+        condition.right = state.stack.back().word;
+    }
+    state.stack.clear();
+    return true;
+}
+
+namespace
+{
+
+/* EN: Keep every guarded receiver invariant across the entire graph.
+ * RU: Сохранять неизменными всех проверенных получателей графа. */
+bool stable_receivers(const RegisterLowering &state)
+{
+    const RegisterLoop &loop = state.loop;
     for (size_t i = 0; i < loop.fields.size() + loop.calls.size(); ++i)
     {
         const size_t receiver = i < loop.fields.size() ? loop.fields[i].receiver :
@@ -126,6 +157,25 @@ bool body(const Instruction *operations, size_t first, size_t branch, RegisterLo
         }
     }
     return true;
+}
+
+/* EN: Select the original constant-work path for a linear body.
+ * RU: Для линейного тела выбрать прежний путь с постоянным числом команд. */
+bool body(const Instruction *operations, size_t first, size_t last, RegisterLowering &state)
+{
+    bool branching = operations[last].opcode == Jump;
+    for (size_t i = first; !branching && i < last; ++i)
+    {
+        branching = is_relative_branch(operations[i].opcode);
+    }
+    RegisterLoop &loop = state.loop;
+    const bool accepted = branching ? lower_register_flow(state, operations, first, last + 1) :
+        lower_register_block(state, operations, first, last, true, loop.condition);
+    if (!branching)
+    {
+        loop.maximum_work = last + 1 - first + loop.inline_work;
+    }
+    return accepted && !loop.homes.empty() && stable_receivers(state);
 }
 
 /* EN: Keep locals in the word lane when a word operator updates them and every store is Int32.
@@ -166,7 +216,7 @@ void compile_register_loops(const FVM_AVM2Movie &movie, const Method &method, co
                             FVM_JitCode &parent,
                             fvm_detail::vector<RegisterLoopGate> &gates, size_t available_actions)
 {
-    if (!available_actions)
+    if (!available_actions || method.length < 3)
     {
         return;
     }
@@ -174,11 +224,13 @@ void compile_register_loops(const FVM_AVM2Movie &movie, const Method &method, co
     size_t code_left = FVM_JIT_MAX_CODE_BYTES;
     fvm_detail::vector<size_t> by_local(method.locals);
     std::fill(by_local.begin(), by_local.end(), NoRegisterValue);
-    for (size_t branch = 1; branch + 1 < method.length && available_actions && scan_left; ++branch)
+    // EN: Prefer the whole loop over an earlier conditional continue to the same header.
+    // RU: Предпочесть целый цикл более раннему continue к тому же заголовку.
+    for (size_t branch = method.length - 2; branch && available_actions && scan_left; --branch)
     {
         const Instruction &end = operations[branch];
         const size_t first = end.index;
-        if (!is_relative_branch(end.opcode) || end.opcode == Jump || first >= branch || gates[first].exit)
+        if (!is_relative_branch(end.opcode) || first >= branch || gates[first].exit)
         {
             continue;
         }
@@ -210,8 +262,9 @@ void compile_register_loops(const FVM_AVM2Movie &movie, const Method &method, co
         parent.blocks.push_back(FVM_JitBlock(0, first));
         FVM_JitCode *child = new FVM_JitCode;
         parent.blocks.back().code = child;
-        RegisterLoopHeader header = {branch + 1, work + loop.inline_work, 0, loop.homes.size(), loop.binary64,
-                                     loop.fields.size(), loop.calls.size(), loop.inline_work, loop.inline_slots};
+        RegisterLoopHeader header = {branch + 1, loop.maximum_work, 0, loop.homes.size(), loop.binary64,
+                                     loop.fields.size(), loop.calls.size(), loop.inline_work, loop.inline_slots,
+                                     !loop.blocks.empty()};
         const bool emitted = loop.binary64 ? emit_number_loop(loop, *child, header.words, code_left) :
             emit_register_loop(loop, *child, header.words, code_left);
         if (!emitted)

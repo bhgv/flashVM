@@ -110,10 +110,25 @@ void allocate(const RegisterLoop &loop, const unsigned int *temporaries, size_t 
             last[ins.right] = i;
         }
     }
-    last[loop.left] = instructions;
-    if (loop.right != NoRegisterValue)
+    if (loop.blocks.empty())
     {
-        last[loop.right] = instructions;
+        last[loop.condition.left] = instructions;
+        if (loop.condition.right != NoRegisterValue)
+        {
+            last[loop.condition.right] = instructions;
+        }
+    }
+    for (size_t i = 0; i < loop.blocks.size(); ++i)
+    {
+        const RegisterBlock &block = loop.blocks[i];
+        if (block.condition.left != NoRegisterValue)
+        {
+            last[block.condition.left] = block.end;
+        }
+        if (block.condition.right != NoRegisterValue)
+        {
+            last[block.condition.right] = block.end;
+        }
     }
     fvm_detail::vector<size_t> owner(count);
     std::fill(owner.begin(), owner.end(), NoRegisterValue);

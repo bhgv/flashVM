@@ -99,6 +99,19 @@ bool lower_register_field(RegisterLowering &state, const Instruction &ins);
 /* EN: Inline an effect-free virtual callee in the register graph.
  * RU: Встроить виртуальный метод без эффектов в регистровый граф. */
 bool lower_register_call(RegisterLowering &state, const Instruction &ins);
+
+/* EN: Lower one ordinary statement or arithmetic instruction inside a loop.
+ * RU: Перевести оператор или арифметическую команду внутри цикла. */
+bool lower_register_operation(RegisterLowering &state, const Instruction &ins);
+
+/* EN: Consume the numeric inputs of a verified branch, including a fused comparison when possible.
+ * RU: Снять числовые операнды проверенного перехода с объединением сравнения, когда это возможно. */
+bool lower_register_block(RegisterLowering &state, const Instruction *operations, size_t first, size_t end,
+                          bool branch, RegisterCondition &condition);
+
+/* EN: Build a graph of forward blocks. All back edges return to the same loop header.
+ * RU: Собрать граф прямых переходов с возвратами к общему заголовку цикла. */
+bool lower_register_flow(RegisterLowering &state, const Instruction *operations, size_t first, size_t limit);
 }
 #endif
 #endif

@@ -469,6 +469,27 @@ per invocation. [Field and call lowering](../src/avm2/register_jit/register_obje
 [Entry guards](../src/avm2/register_jit/register_loop_runtime.cpp) ·
 [Tests and benchmark](../tests/avm2_register_objects.cpp)
 
+#### Branches inside register loops
+
+Numeric `if/else`, `break` and `continue` can run inside the same native loop
+as scalar arithmetic, fixed field accesses and inlined scalar calls. The
+compiler accepts an acyclic body with a common loop header and a common exit.
+Basic-block boundaries preserve the operand stack and join through live locals
+and fields. Values left untouched by a path retain their incoming values.
+The generated AMD64 code counts the guest instructions of each taken block,
+including only the calls on that path. Before starting another iteration it
+checks the cost of the longest path. At a budget boundary, ordinary dispatch
+resumes at the loop header with the current locals and fields. Loops carrying
+operand-stack values across block boundaries use ordinary dispatch.
+
+Run `flashvm_tests_avm2_register_flow --benchmark` to compare word and mixed
+Number/Int32 branching loops. `flashvm_tests_avm2_register_objects --benchmark`
+adds a case with a virtual method called only on one branch. Both compare the
+interpreter, legacy JIT and default register JIT on the same guest work.
+[Control-flow lowering](../src/avm2/register_jit/register_flow.cpp) ·
+[AMD64 branches](../src/avm2/register_jit/register_flow_x64.cpp) ·
+[Flow tests and benchmark](../tests/avm2_register_flow.cpp)
+
 - Maintain a Flash Player 9 matrix of tags, opcodes and APIs with versions, tests and known discrepancies. Keep source and reproducible builds for external samples. Test real movies, playback and debugging, mixed movies and existing AVM1 regressions. Record results with and without StyxRPC and for each tested platform and graphics configuration.
 - Maintain native parity on x86, x86-64, ARMv7, ARM64, RV32 and RV64 as ABC coverage grows. Exercise branches, calls, exceptions, GC and debugger stops in both modes. Profile hot paths before optimizing.
 - **Release criterion.** Each claimed SWF 9 feature has a reproducible test and documented API boundaries. Claim full compatibility after closing the matrix and running an independent SWF corpus.

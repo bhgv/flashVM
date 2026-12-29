@@ -57,7 +57,7 @@ void repeat(Bytes &code, size_t head)
 
 /* EN: Update the three numeric fields, optionally reading the same fields by slot number.
  * RU: Обновить три числовых поля, при необходимости читая их также по номеру слота. */
-Bytes loop(Access access)
+Bytes loop(Access access, bool branching)
 {
     const bool positional = access == Positional;
     const bool mixed = access == Mixed;
@@ -81,8 +81,14 @@ Bytes loop(Access access)
     append(code, marker);
     append(code, init);
     const size_t head = code.size();
+    const unsigned char update[] = {0xd0, 0x2a, get, total, 0xd0, 0x24, 1, 0x46, Scale, 1, 0xa0, set, total};
+    if (branching)
+    {
+        const unsigned char even[] = {0xd1, 0x24, 1, 0xa8, 0x12, sizeof(update), 0, 0}; /* Skip even i. */
+        append(code, even);
+    }
+    append(code, update);
     const unsigned char step[] = {
-        0xd0, 0x2a, get, total, 0xd0, 0x24, 1, 0x46, Scale, 1, 0xa0, set, total,
         0xd0, 0x2a, static_cast<unsigned char>(mixed ? 0x6c : get),
         static_cast<unsigned char>(mixed ? 2 : delta),
         0x24, 3, 0x24, 2, 0xa3, 0xa1, set, delta,
@@ -117,7 +123,7 @@ Bytes loop(Access access)
 
 /* EN: Emit an eager script with one base class, one override and one unchanged inherited method.
  * RU: Собрать сценарий с базовым классом, переопределением и обычным наследником. */
-Bytes image(Access access, bool measure)
+Bytes image(Access access, bool measure, bool branching)
 {
     const unsigned char header[] = {16, 0, 46, 0, 0, 0, 0};
     Bytes abc(header, header + sizeof(header));
@@ -222,7 +228,7 @@ Bytes image(Access access, bool measure)
         body(abc, CounterScale, 2, 2, 3, 3, base, sizeof(base));
     }
     body(abc, OverrideScale, 2, 2, 4, 4, override, sizeof(override));
-    const Bytes code = loop(access);
+    const Bytes code = loop(access, branching);
     body(abc, CounterRun, 4, access >= Aliased ? 3 : 2, 3, 3, &code[0], code.size());
     return movie(abc, 0);
 }
@@ -297,10 +303,12 @@ FVM_Result playback(const Bytes &swf, FVM_ExecutionMode mode, unsigned long limi
     return result;
 }
 
-bool verify(Access access, bool require, unsigned long limit)
+bool verify(Access access, bool require, unsigned long limit, bool branching = false)
 {
-    const Bytes swf = image(access, false);
+    const Bytes swf = image(access, false, branching);
     const char *expected[] = {"4", "-6", "3", "11.5", "-6", "3", "4", "-6", "3", "4", "-6", "3", "11.5", "-6", "3"};
+    const char *conditional[] = {"3", "-6", "3", "7.5", "-6", "3", "3", "-6", "3", "3", "-6", "3", "7.5", "-6", "3"};
+    const char *const *sequence = branching ? conditional : expected;
     const char *aliased[] = {"9", "-6", "3", "9"};
     const char *distinct[] = {"4", "-6", "3", "5"};
     Observation baseline;
@@ -313,11 +321,12 @@ bool verify(Access access, bool require, unsigned long limit)
         bool correct = limit ? observed.lines.empty() && observed.active && work == limit :
             access == Aliased ? observed.lines == std::vector<std::string>(aliased, aliased + 4) :
             access == Distinct ? observed.lines == std::vector<std::string>(distinct, distinct + 4) :
-            observed.lines == std::vector<std::string>(expected, expected + 15);
+            observed.lines == std::vector<std::string>(sequence, sequence + 15);
         correct = correct && (mode == 0 || (baseline.work == observed.work && baseline_work == work));
         if (require && !limit && mode == 2)
         {
-            const unsigned long legacy_iteration_fallback[] = {1, 5, 5, 1, 5};
+            const unsigned long fallback = branching ? 3 : 5;
+            const unsigned long legacy_iteration_fallback[] = {1, fallback, fallback, 1, fallback};
             correct = correct && (access >= Aliased ? observed.entries.size() == 1 &&
                 observed.entries[0] == (access == Aliased ? 5u : 1u) :
                 observed.entries == std::vector<unsigned long>(legacy_iteration_fallback, legacy_iteration_fallback + 5));
@@ -345,9 +354,12 @@ bool verify(Access access, bool require, unsigned long limit)
     return true;
 }
 
-bool benchmark(Access access)
+bool benchmark(Access access, bool branching = false)
 {
-    const Bytes swf = image(access, true);
+    const Bytes swf = image(access, true, branching);
+    const unsigned long expected_work = branching ? 870054 : 930050;
+    const unsigned long calls = branching ? (BenchmarkIterations + 1) / 2 : BenchmarkIterations;
+    const char *answer = branching ? "7502" : "15002";
     const char *names[] = {"interpreter", "legacy", "register"};
     Observation baseline;
     for (size_t mode = 0; mode < sizeof(Modes) / sizeof(*Modes); ++mode)
@@ -356,16 +368,16 @@ bool benchmark(Access access)
         unsigned long work;
         if (playback(swf, Modes[mode], 0, observation, work) != FVM_OK ||
             observation.samples.size() != BenchmarkCalls || observation.lines.size() != BenchmarkCalls * 3 ||
-            observation.work != std::vector<unsigned long>(BenchmarkCalls, 930050) ||
+            observation.work != std::vector<unsigned long>(BenchmarkCalls, expected_work) ||
             observation.entries != std::vector<unsigned long>(BenchmarkCalls,
-                mode == 0 ? 0 : mode == 1 ? BenchmarkIterations : 1) ||
+                mode == 0 ? 0 : mode == 1 ? calls : 1) ||
             (mode && (baseline.lines != observation.lines || baseline.work != observation.work)))
         {
             return false;
         }
         for (size_t i = 0; i < BenchmarkCalls; ++i)
         {
-            if (observation.lines[3 * i] != "15002")
+            if (observation.lines[3 * i] != answer)
             {
                 return false;
             }
@@ -376,7 +388,7 @@ bool benchmark(Access access)
         }
         std::sort(observation.samples.begin() + 1, observation.samples.end());
         std::printf("%s %s %.3f ms work=%lu result=%s native=%lu\n",
-            access == Named ? "named" : "positional", names[mode],
+            branching ? "named-branch" : access == Named ? "named" : "positional", names[mode],
             observation.samples[BenchmarkCalls / 2], observation.work.back(), observation.lines.front().c_str(),
             observation.entries.back());
     }
@@ -390,7 +402,7 @@ int main(int argc, char **argv)
     const bool require = argc == 2 && std::strcmp(argv[1], "--require-register-objects") == 0;
     if (measure)
     {
-        return fvm_jit_available() && benchmark(Positional) && benchmark(Named) ? 0 : 1;
+        return fvm_jit_available() && benchmark(Positional) && benchmark(Named) && benchmark(Named, true) ? 0 : 1;
     }
     for (int access = Named; access <= Distinct; ++access)
     {
@@ -399,7 +411,7 @@ int main(int argc, char **argv)
             return 1;
         }
     }
-    if (!verify(Named, require, 120))
+    if (!verify(Named, require, 120) || !verify(Named, require, 0, true) || !verify(Named, require, 120, true))
     {
         return 1;
     }
