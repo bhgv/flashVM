@@ -46,6 +46,8 @@ and [AS3 pan/zoom](AVM2_STAGE_VIDEO.md).
 
 [Header](../include/flashvm/stage_video.h) · [Implementation](../src/capi/stage_video_c.cpp).
 
+StageVideo orientation — [fvm_stage_video_set_rotation](FVM_STAGE_VIDEO_SET_ROTATION.md) · [fvm_stage_video_get_rotation](FVM_STAGE_VIDEO_GET_ROTATION.md).
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 
@@ -59,6 +61,8 @@ Source line links describe the current checkout, including in historical notes.
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
 | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |
-| `fvm_stage_video_set_sampling` | function | [include/flashvm/stage_video.h:116](../include/flashvm/stage_video.h#L116) |
+| `fvm_stage_video_get_rotation` | function | [include/flashvm/stage_video.h:120](../include/flashvm/stage_video.h#L120) |
+| `fvm_stage_video_set_rotation` | function | [include/flashvm/stage_video.h:113](../include/flashvm/stage_video.h#L113) |
+| `fvm_stage_video_set_sampling` | function | [include/flashvm/stage_video.h:136](../include/flashvm/stage_video.h#L136) |
 | `FVM_StageVideoSampling` | struct | [include/flashvm/stage_video.h:39](../include/flashvm/stage_video.h#L39) |
 <!-- source-links:end -->

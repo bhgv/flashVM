@@ -218,6 +218,20 @@ int main()
     CHECK(request.stream == stream && request.serial);
     Bytes flv;
     stage_video_fixture::header(flv);
+    /* EN: Exercise the FP20 decoder policy with the local AVM1 transport fixture.
+     * RU: Проверить политику FP20 декодера на локальной доставке AVM1. */
+    native->version = 31;
+    const unsigned char metadata[] = {2,0,10,'o','n','M','e','t','a','D','a','t','a',
+        3,0,8,'r','o','t','a','t','i','o','n',0,0x40,0x56,0x80,0,0,0,0,0,0,0,9};
+    flv.push_back(18);
+    stage_video_fixture::big(flv, sizeof(metadata), 3);
+    stage_video_fixture::big(flv, 0, 4);
+    stage_video_fixture::big(flv, 0, 3);
+    for (size_t i = 0; i < sizeof(metadata); ++i)
+    {
+        flv.push_back(metadata[i]);
+    }
+    stage_video_fixture::big(flv, 11 + sizeof(metadata), 4);
     CHECK(stage_video_fixture::frame(flv, 255, 0, 0, 100));
     const size_t split = flv.size();
     CHECK(stage_video_fixture::frame(flv, 0, 255, 0, 300));
@@ -227,6 +241,11 @@ int main()
     CHECK(fvm_avm1_data_update(context, stream, request.serial, FVM_AVM1_DATA_CHUNK, flv.begin(), split) == FVM_OK);
     stream_tick(context, 0);
     CHECK(fvm_stage_take_update(context, &redraw) == FVM_OK && redraw);
+    int configured = 0, angle = 0;
+    CHECK(fvm_stage_video_get_rotation(context, 0, &configured, &angle) == FVM_OK);
+    CHECK(configured == FVM_STAGE_VIDEO_ROTATION_AUTO && angle == 90);
+    CHECK(!native->metadata_sent && native->targets->properties.find("$metadata") != native->targets->properties.end());
+    CHECK(fvm_gc_collect(context, 0) == FVM_OK);
     const unsigned long red = check_color(context, 0, 255, 0, 0);
     check_color(context, 1, 255, 0, 0);
     CHECK(host.sources[host.planes[0].source].bytes == 4);
@@ -244,6 +263,8 @@ int main()
     stream_tick(context, 200);
     const unsigned long green = check_color(context, 0, 0, 255, 0);
     CHECK(green != red);
+    CHECK(native->metadata_sent && native->targets->properties.find("$metadata") == native->targets->properties.end());
+    CHECK(fvm_stage_video_get_rotation(context, 1, &configured, &angle) == FVM_OK && angle == 90);
     check_color(context, 1, 0, 255, 0);
     unsigned char sentinel[4] = {7, 7, 7, 7};
     CHECK(fvm_stage_video_copy(context, 0, red, sentinel, sizeof(sentinel)) == FVM_NOT_FOUND);
@@ -259,6 +280,7 @@ int main()
     CHECK(fvm_net::receive_track(*native, false, true, -1) == FVM_OK);
     check_color(context, 0, 0, 0, 255);
     call(context, stream, "close");
+    CHECK(fvm_stage_video_get_rotation(context, 0, &configured, &angle) == FVM_OK && angle == 0);
     CHECK(info(context, 0).attached && info(context, 0).frame_status == FVM_NOT_FOUND);
     CHECK(fvm_load_memory(context, swf.begin(), swf.size()) == FVM_OK);
     CHECK(fvm_stage_video_count(context, &count) == FVM_OK && count == 1);

@@ -13,6 +13,7 @@ chunk and viewport sizes.
 
 | Date | Change | Basis and verification |
 | --- | --- | --- |
+| 2026-12-29 | **0.2844:** SWF31 and per-plane CPU rotation. FLV rotation is a FlashVM extension. MP4 matrices, accelerator controls, historical comparison and G5 pending. |
 | 2026-12-29 | **0.2843:** SWF30/FP19, typed and sparse collection edits. Signed Array length ceiling 2,147,483,647. GPU error parity pending. |
 | 2026-12-29 | **0.2841:** Physical CPU storage changes as a group, logical dimensions stay fixed. No browser plug-in, automatic driver limits or native GPU scaling. |
 | 2026-12-29 | **0.2840:** SWF29/FP18, raw 2D ATF v3 on CPU, no extended cubes or GPU compressed transfers. |

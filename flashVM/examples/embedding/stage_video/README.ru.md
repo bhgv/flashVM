@@ -39,6 +39,10 @@ cleanup; генерируемое медиа и бинарники не комм
 
 Пример также проверяет, что композиция плоскости без кадра сохраняет цвет фона. Далее через публичный API хост разрешает синтетическую камеру, получает объект Camera.get, привязывает его, подаёт и копирует один RGBA-пиксель, выключает вывод и отзывает разрешение. Физическое устройство не открывается.
 
+Пример задаёт 90° по часовой стрелке, читает оба угла и восстанавливает AUTO перед привязкой камеры.
+
+[fvm_stage_video_set_rotation](../../../doc/FVM_STAGE_VIDEO_SET_ROTATION.ru.md) · [fvm_stage_video_get_rotation](../../../doc/FVM_STAGE_VIDEO_GET_ROTATION.ru.md).
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 
@@ -52,12 +56,14 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_avm1_set_camera_source` | function | [include/flashvm/avm1_camera.h:34](../../../include/flashvm/avm1_camera.h#L34) |
 | `fvm_stage_video_attach` | function | [include/flashvm/stage_video.h:82](../../../include/flashvm/stage_video.h#L82) |
 | `fvm_stage_video_attach_camera` | function | [include/flashvm/stage_video.h:93](../../../include/flashvm/stage_video.h#L93) |
-| `fvm_stage_video_composite` | function | [include/flashvm/stage_video.h:153](../../../include/flashvm/stage_video.h#L153) |
+| `fvm_stage_video_composite` | function | [include/flashvm/stage_video.h:173](../../../include/flashvm/stage_video.h#L173) |
 | `fvm_stage_video_configure` | function | [include/flashvm/stage_video.h:68](../../../include/flashvm/stage_video.h#L68) |
-| `fvm_stage_video_copy` | function | [include/flashvm/stage_video.h:135](../../../include/flashvm/stage_video.h#L135) |
+| `fvm_stage_video_copy` | function | [include/flashvm/stage_video.h:155](../../../include/flashvm/stage_video.h#L155) |
 | `fvm_stage_video_count` | function | [include/flashvm/stage_video.h:73](../../../include/flashvm/stage_video.h#L73) |
-| `fvm_stage_video_get_sampling` | function | [include/flashvm/stage_video.h:108](../../../include/flashvm/stage_video.h#L108) |
-| `fvm_stage_video_info` | function | [include/flashvm/stage_video.h:124](../../../include/flashvm/stage_video.h#L124) |
+| `fvm_stage_video_get_rotation` | function | [include/flashvm/stage_video.h:120](../../../include/flashvm/stage_video.h#L120) |
+| `fvm_stage_video_get_sampling` | function | [include/flashvm/stage_video.h:128](../../../include/flashvm/stage_video.h#L128) |
+| `fvm_stage_video_info` | function | [include/flashvm/stage_video.h:144](../../../include/flashvm/stage_video.h#L144) |
 | `fvm_stage_video_place` | function | [include/flashvm/stage_video.h:100](../../../include/flashvm/stage_video.h#L100) |
-| `fvm_stage_video_set_sampling` | function | [include/flashvm/stage_video.h:116](../../../include/flashvm/stage_video.h#L116) |
+| `fvm_stage_video_set_rotation` | function | [include/flashvm/stage_video.h:113](../../../include/flashvm/stage_video.h#L113) |
+| `fvm_stage_video_set_sampling` | function | [include/flashvm/stage_video.h:136](../../../include/flashvm/stage_video.h#L136) |
 <!-- source-links:end -->

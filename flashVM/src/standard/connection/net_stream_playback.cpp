@@ -130,7 +130,7 @@ FVM_Result apply_seek(FVM_Context *context, FVM_NetStreamState &stream, double n
         }
     }
     const bool rewind = stream.seek_time == 0;
-    stream.metadata_sent = !rewind || stream.version < FVM_NET_FILE_STATUS_VERSION;
+    reset_metadata(stream, !rewind || stream.version < FVM_NET_FILE_STATUS_VERSION);
     if (rewind)
     {
         stream.buffer_reported_full = false;
@@ -250,7 +250,7 @@ void close(FVM_NetStreamState &stream)
     stream.buffer_reported_full = stream.buffer_was_flushing = stream.ending = false;
     stream.buffering = FVM_NET_BUFFER_INITIAL;
     stream.buffer_notices = 0;
-    stream.metadata_sent = false;
+    reset_metadata(stream, false);
     stream.time = stream.sampled = stream.report_at = stream.seek_time = 0;
     stream.last_picture = -1;
     stream.picture_interval = 0;
@@ -403,9 +403,10 @@ FVM_Result poll(FVM_Context *context, int &pending)
                 continue;
             }
         }
-        if (!stream->paused && !stream->seeking)
+        if (stream->seeking || !stream->paused)
         {
-            result = refill(context, *stream, now, last);
+            result = stream->seeking ? send_metadata(context, *stream, true) :
+                refill(context, *stream, now, last);
             if (result != FVM_OK)
             {
                 return result;

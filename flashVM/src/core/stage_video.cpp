@@ -12,7 +12,7 @@
 
 /* EN/RU: See stage_video.hpp. / См. stage_video.hpp. */
 FVM_StageVideoSource::FVM_StageVideoSource()
-    : object(0), refs(0), pixels(0), bytes(0), width(0), height(0), status(FVM_NOT_FOUND)
+    : object(0), refs(0), pixels(0), bytes(0), width(0), height(0), rotation(0), status(FVM_NOT_FOUND)
 {
 }
 
@@ -32,12 +32,14 @@ void FVM_StageVideoSource::clear(FVM_Result result)
     bytes = 0;
     width = 0;
     height = 0;
+    rotation = 0;
     status = result;
 }
 
 
 /* EN/RU: See stage_video.hpp. / См. stage_video.hpp. */
-FVM_StageVideoPlane::FVM_StageVideoPlane() : placement(), sampling(), revision(0), source(-1)
+FVM_StageVideoPlane::FVM_StageVideoPlane() : placement(), sampling(), revision(0),
+    rotation(FVM_STAGE_VIDEO_ROTATION_AUTO), source(-1)
 {
     sampling.pan_x = FVM_STAGE_VIDEO_PAN_CENTER;
     sampling.pan_y = FVM_STAGE_VIDEO_PAN_CENTER;
@@ -49,6 +51,18 @@ FVM_StageVideoPlane::FVM_StageVideoPlane() : placement(), sampling(), revision(0
 /* EN/RU: See stage_video.hpp. / См. stage_video.hpp. */
 FVM_StageVideoHost::FVM_StageVideoHost() : count(0), sequence(0)
 {
+}
+
+
+/* EN/RU: See stage_video.hpp. / См. stage_video.hpp. */
+int FVM_StageVideoHost::angle(unsigned int index) const
+{
+    const FVM_StageVideoPlane &plane = planes[index];
+    if (plane.rotation != FVM_STAGE_VIDEO_ROTATION_AUTO)
+    {
+        return plane.rotation;
+    }
+    return plane.source < 0 ? 0 : static_cast<int>(sources[plane.source].rotation);
 }
 
 
@@ -176,13 +190,14 @@ void fvm_stage_video_present(FVM_Context *context, FVM_NetStreamState &stream)
 {
     const size_t count = stream.receive_video ? stream.media.pixels.size() : 0;
     fvm_stage_video_present_picture(context, stream.object, stream.media.width,
-        stream.media.height, count ? stream.media.pixels.begin() : 0, count);
+        stream.media.height, count ? stream.media.pixels.begin() : 0, count, stream.media.rotation);
 }
 
 
 /* EN/RU: See stage_video.hpp. / См. stage_video.hpp. */
 void fvm_stage_video_present_picture(FVM_Context *context, FVM_Object *object,
-    unsigned int width, unsigned int height, const unsigned char *pixels, size_t count)
+    unsigned int width, unsigned int height, const unsigned char *pixels, size_t count,
+    unsigned int rotation)
 {
     if (!object)
     {
@@ -194,6 +209,7 @@ void fvm_stage_video_present_picture(FVM_Context *context, FVM_Object *object,
         if (host.sources[i].object == object)
         {
             capture(context, i, width, height, pixels, count);
+            host.sources[i].rotation = host.sources[i].status == FVM_OK ? rotation : 0;
             wake(context, i);
             return;
         }

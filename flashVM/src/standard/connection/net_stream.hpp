@@ -134,9 +134,16 @@ FVM_Result received(FVM_Context *context, FVM_Object *target, const void *bytes,
 FVM_Result poll(FVM_Context *context, int &pending);
 
 
-/* [GC:] EN: Decode and deliver the stream's indexed metadata once on the owner.
- * RU: Декодировать и доставить метаданные потока один раз в потоке владельца. */
-FVM_Result send_metadata(FVM_Context *context, FVM_NetStreamState &stream);
+/* [GC:] EN: Release the owner's pending metadata and suppress delivery if skip.
+ * RU: Снять удержание метаданных владельца, при skip пропустить доставку. */
+void reset_metadata(FVM_NetStreamState &stream, bool skip);
+
+
+/* [GC:] EN: Decode metadata on the owner. Preview retains it for later delivery
+ * so early seek frames can use the angle without advancing the callback.
+ * RU: Декодировать метаданные у владельца. Для preview сохранить их до обычной
+ * доставки, чтобы показать ранний кадр с поворотом без преждевременного вызова. */
+FVM_Result send_metadata(FVM_Context *context, FVM_NetStreamState &stream, bool preview = false);
 
 /* [GC:] EN: Bind or detach a stream through the AVM1 Video prototype method.
  * RU: Связать или отвязать поток методом прототипа Video. */

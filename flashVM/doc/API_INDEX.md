@@ -1,5 +1,7 @@
 # FlashVM C89/C++98 API index
 
+[R32: SWF31, FP20 and StageVideo orientation](SWF31_SUBSET.md#targets).
+
 [R31: SWF30 and FP19 collection edits](SWF30_SUBSET.md#targets).
 
 [R30: Stage3D pixel density and browser zoom](SWF29_SUBSET.md#scale).
@@ -487,6 +489,8 @@ Resource dispatcher / Диспетчер: [EN](RESOURCE_DISPATCH.md) / [RU](RESO
 
 [fvm_stage_set_display_scale](FVM_STAGE_SET_DISPLAY_SCALE.md) · [Stage3D HiDPI / zoom](SWF29_SUBSET.md#scale).
 
+StageVideo orientation — [fvm_stage_video_set_rotation](FVM_STAGE_VIDEO_SET_ROTATION.md) · [fvm_stage_video_get_rotation](FVM_STAGE_VIDEO_GET_ROTATION.md).
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 
@@ -620,7 +624,9 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_stage_set_quality` | function | [include/flashvm/stage.h:77](../include/flashvm/stage.h#L77) |
 | `fvm_stage_take_update` | function | [include/flashvm/stage.h:121](../include/flashvm/stage.h#L121) |
 | `fvm_stage_toggle_quality` | function | [include/flashvm/stage.h:82](../include/flashvm/stage.h#L82) |
-| `fvm_stage_video_composite` | function | [include/flashvm/stage_video.h:153](../include/flashvm/stage_video.h#L153) |
+| `fvm_stage_video_composite` | function | [include/flashvm/stage_video.h:173](../include/flashvm/stage_video.h#L173) |
+| `fvm_stage_video_get_rotation` | function | [include/flashvm/stage_video.h:120](../include/flashvm/stage_video.h#L120) |
+| `fvm_stage_video_set_rotation` | function | [include/flashvm/stage_video.h:113](../include/flashvm/stage_video.h#L113) |
 | `fvm_standard_keyboard_install` | function | [include/flashvm/keyboard.h:127](../include/flashvm/keyboard.h#L127) |
 | `fvm_standard_selection_install` | function | [include/flashvm/keyboard.h:123](../include/flashvm/keyboard.h#L123) |
 | `fvm_swf_font4_open` | function | [include/flashvm/swf_font4.h:34](../include/flashvm/swf_font4.h#L34) |

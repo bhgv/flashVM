@@ -101,6 +101,26 @@ FVM_API FVM_Result fvm_stage_video_place(FVM_Context *context, unsigned int inde
     const FVM_StageVideoPlacement *placement);
 
 
+/* EN: Follow the published picture in AUTO, otherwise rotate clockwise in degrees.
+ * RU: AUTO следует за кадром, иначе задайте поворот по часовой стрелке в градусах. */
+#define FVM_STAGE_VIDEO_ROTATION_AUTO (-1)
+
+
+/* EN: Set AUTO, 0, 90, 180 or 270 for one active plane on its owner thread.
+ * A change requests redraw. Invalid input preserves placement and revision.
+ * RU: В потоке владельца задать AUTO, 0, 90, 180 или 270 для активной плоскости.
+ * При изменении запросить перерисовку. Ошибка сохраняет позицию и ревизию. */
+FVM_API FVM_Result fvm_stage_video_set_rotation(FVM_Context *context, unsigned int index, int degrees);
+
+
+/* EN: Read override and resulting clockwise angle into distinct non-null outputs.
+ * AUTO uses zero without a frame. Owner thread only. No mutation on error.
+ * RU: Прочитать настройку и итоговый угол по часовой стрелке в разные ненулевые
+ * адреса. AUTO без кадра даёт ноль. Только поток владельца. Ошибка сохраняет выходы. */
+FVM_API FVM_Result fvm_stage_video_get_rotation(FVM_Context *context, unsigned int index,
+    int *configured, int *effective);
+
+
 /* EN: Read source sampling for active plane index into out on owner thread.
  * Defaults pan=(0,0), zoom=(1,1). Invalid arguments preserve out.
  * RU: Прочитать выборку активной плоскости index в out в потоке владельца.

@@ -43,6 +43,6 @@ Source line links describe the current checkout, including in historical notes.
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
 | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |
-| `fvm_stage_video_get_sampling` | function | [include/flashvm/stage_video.h:108](../include/flashvm/stage_video.h#L108) |
+| `fvm_stage_video_get_sampling` | function | [include/flashvm/stage_video.h:128](../include/flashvm/stage_video.h#L128) |
 | `FVM_StageVideoSampling` | struct | [include/flashvm/stage_video.h:39](../include/flashvm/stage_video.h#L39) |
 <!-- source-links:end -->

@@ -6,6 +6,7 @@
 #include "../render/raster_blit.h"
 #include "flashvm/affine.h"
 #include <cfloat>
+#include <cstddef>
 #include <cmath>
 #include <cstdlib>
 #include "flashvm/stage3d.h"
@@ -22,6 +23,8 @@ namespace
 struct PlaneDraw
 {
     const unsigned char *pixels;         /* Borrowed immutable RGBA8 / Снимок. */
+    std::ptrdiff_t column_step;          /* Byte delta for +u / Шаг по столбцам. */
+    std::ptrdiff_t row_step;             /* Byte delta for +v / Шаг по строкам. */
     unsigned int source_width;           /* Source columns / Столбцы источника. */
     unsigned int source_height;          /* Source rows / Строки источника. */
     bool active;                         /* Nonempty covered bounds / Непустая область. */
@@ -173,8 +176,23 @@ FVM_Result plan_plane(const FVM_StageVideoHost &host, unsigned int index, const 
     }
     plan.opaque = false;
     plan.pixels = source.pixels;
-    plan.source_width = source.width;
-    plan.source_height = source.height;
+    /* EN: Rotate once by choosing the displayed origin and signed byte steps.
+     * RU: Задать поворот выбором начала и знаковых шагов один раз для кадра. */
+    const int angle = host.angle(index);
+    const bool sideways = angle == 90 || angle == 270;
+    const std::ptrdiff_t stride = source.width * 4U;
+    plan.source_width = sideways ? source.height : source.width;
+    plan.source_height = sideways ? source.width : source.height;
+    if (angle == 90 || angle == 180)
+    {
+        plan.pixels += (source.height - 1) * stride;
+    }
+    if (angle == 180 || angle == 270)
+    {
+        plan.pixels += stride - 4;
+    }
+    plan.column_step = sideways ? (angle == 90 ? -stride : stride) : (angle == 180 ? -4 : 4);
+    plan.row_step = sideways ? (angle == 90 ? 4 : -4) : (angle == 180 ? -stride : stride);
     /* EN: Crop a normalized source interval of width 1/zoom.
      * RU: Выбрать нормализованный интервал ширины 1/zoom. */
     plan.span_x = 1.0 / plane.sampling.zoom_x;
@@ -215,8 +233,9 @@ void paint_plane(const PlaneDraw &plan, const FVM_Affine &inverse, FVM_RasterSur
             {
                 const unsigned int u = sample_index(sx, p.x, p.width, plan.crop_x, plan.span_x, plan.source_width);
                 const unsigned int v = sample_index(sy, p.y, p.height, plan.crop_y, plan.span_y, plan.source_height);
-                const size_t offset = (static_cast<size_t>(v) * plan.source_width + u) * 4U;
-                const unsigned char *source = plan.pixels + offset;
+                const unsigned char *source = plan.pixels +
+                    static_cast<std::ptrdiff_t>(u) * plan.column_step +
+                    static_cast<std::ptrdiff_t>(v) * plan.row_step;
                 if (plan.opaque)
                 {
                     /* EN: Historical Stage3D rectangles occlude the layers behind them.
@@ -338,6 +357,8 @@ FVM_Result plan_stage3d(FVM_Context *context, unsigned int index, int alpha,
     {
         plan.opaque = alpha == 0;
         plan.pixels = snapshot;
+        plan.column_step = 4;
+        plan.row_step = info.width * 4U;
         plan.source_width = info.width;
         plan.source_height = info.height;
         plan.crop_x = 0;

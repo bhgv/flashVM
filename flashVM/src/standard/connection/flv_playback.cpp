@@ -125,7 +125,7 @@ void metadata(FVM_FLVPlayback &media, const unsigned char *body, size_t size)
 
 /* EN: Start without source or decoder. / RU: Начать без источника и декодера. */
 FVM_FLVPlayback::FVM_FLVPlayback() : decoder(0), next(0), decoded_frames(0), parsed(0), origin(0), codec(0), adjustment(0),
-    metadata_offset(0), metadata_size(0), width(0), height(0), clear_frame(false)
+    metadata_offset(0), oriented(false), rotation(0), metadata_size(0), width(0), height(0), clear_frame(false)
 {
 }
 
@@ -145,6 +145,8 @@ void FVM_FLVPlayback::reset()
     next = parsed = 0;
     decoded_frames = 0;
     origin = codec = adjustment = 0;
+    oriented = false;
+    rotation = 0;
     metadata_offset = metadata_size = 0;
     clear_frame = false;
     avc.reset();

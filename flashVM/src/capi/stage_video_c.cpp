@@ -232,6 +232,41 @@ extern "C" FVM_Result fvm_stage_video_set_sampling(FVM_Context *context, unsigne
 
 
 /* EN/RU: See flashvm/stage_video.h. / См. flashvm/stage_video.h. */
+extern "C" FVM_Result fvm_stage_video_set_rotation(FVM_Context *context, unsigned int index, int degrees)
+{
+    if (!usable(context) || index >= context->stage_video.count ||
+        (degrees != FVM_STAGE_VIDEO_ROTATION_AUTO && degrees != 0 && degrees != 90 &&
+         degrees != 180 && degrees != 270))
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    FVM_StageVideoHost &host = context->stage_video;
+    if (host.planes[index].rotation == degrees)
+    {
+        return FVM_OK;
+    }
+    host.planes[index].rotation = degrees;
+    host.changed(index);
+    return fvm_stage_request_update(context);
+}
+
+
+/* EN/RU: See flashvm/stage_video.h. / См. flashvm/stage_video.h. */
+extern "C" FVM_Result fvm_stage_video_get_rotation(FVM_Context *context, unsigned int index,
+    int *configured, int *effective)
+{
+    if (!usable(context) || index >= context->stage_video.count || !configured ||
+        !effective || configured == effective)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    *configured = context->stage_video.planes[index].rotation;
+    *effective = context->stage_video.angle(index);
+    return FVM_OK;
+}
+
+
+/* EN/RU: See flashvm/stage_video.h. / См. flashvm/stage_video.h. */
 extern "C" FVM_Result fvm_stage_video_info(FVM_Context *context, unsigned int index, FVM_StageVideoInfo *out)
 {
     if (!usable(context) || index >= context->stage_video.count || !out || out->struct_size != sizeof(*out))

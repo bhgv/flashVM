@@ -45,6 +45,8 @@ collection and resource release. None calls script or a platform renderer.
 | [fvm_stage_video_attach](FVM_STAGE_VIDEO_ATTACH.md) | Bind or detach a same-context stream. |
 | [fvm_stage_video_attach_camera](FVM_STAGE_VIDEO_ATTACH_CAMERA.md) | Bind an authorized camera or detach. |
 | [fvm_stage_video_place](FVM_STAGE_VIDEO_PLACE.md) | Set logical destination geometry. |
+| [fvm_stage_video_set_rotation](FVM_STAGE_VIDEO_SET_ROTATION.md) | Choose AUTO or an explicit clockwise rotation. |
+| [fvm_stage_video_get_rotation](FVM_STAGE_VIDEO_GET_ROTATION.md) | Read configured and effective rotation. |
 | [fvm_stage_video_get_sampling](FVM_STAGE_VIDEO_GET_SAMPLING.md) | Copy source pan/zoom. |
 | [fvm_stage_video_set_sampling](FVM_STAGE_VIDEO_SET_SAMPLING.md) | Set source crop independent of placement. |
 | [fvm_stage_video_info](FVM_STAGE_VIDEO_INFO.md) | Read a copied descriptor, including frame error and revision. |
@@ -115,12 +117,14 @@ Source line links describe the current checkout, including in historical notes.
 | `FVM_OUT_OF_MEMORY` | enum constant | [include/flashvm/flashvm.h:46](../include/flashvm/flashvm.h#L46) |
 | `fvm_stage_video_attach` | function | [include/flashvm/stage_video.h:82](../include/flashvm/stage_video.h#L82) |
 | `fvm_stage_video_attach_camera` | function | [include/flashvm/stage_video.h:93](../include/flashvm/stage_video.h#L93) |
-| `fvm_stage_video_composite` | function | [include/flashvm/stage_video.h:153](../include/flashvm/stage_video.h#L153) |
+| `fvm_stage_video_composite` | function | [include/flashvm/stage_video.h:173](../include/flashvm/stage_video.h#L173) |
 | `fvm_stage_video_configure` | function | [include/flashvm/stage_video.h:68](../include/flashvm/stage_video.h#L68) |
-| `fvm_stage_video_copy` | function | [include/flashvm/stage_video.h:135](../include/flashvm/stage_video.h#L135) |
+| `fvm_stage_video_copy` | function | [include/flashvm/stage_video.h:155](../include/flashvm/stage_video.h#L155) |
 | `fvm_stage_video_count` | function | [include/flashvm/stage_video.h:73](../include/flashvm/stage_video.h#L73) |
-| `fvm_stage_video_get_sampling` | function | [include/flashvm/stage_video.h:108](../include/flashvm/stage_video.h#L108) |
-| `fvm_stage_video_info` | function | [include/flashvm/stage_video.h:124](../include/flashvm/stage_video.h#L124) |
+| `fvm_stage_video_get_rotation` | function | [include/flashvm/stage_video.h:120](../include/flashvm/stage_video.h#L120) |
+| `fvm_stage_video_get_sampling` | function | [include/flashvm/stage_video.h:128](../include/flashvm/stage_video.h#L128) |
+| `fvm_stage_video_info` | function | [include/flashvm/stage_video.h:144](../include/flashvm/stage_video.h#L144) |
 | `fvm_stage_video_place` | function | [include/flashvm/stage_video.h:100](../include/flashvm/stage_video.h#L100) |
-| `fvm_stage_video_set_sampling` | function | [include/flashvm/stage_video.h:116](../include/flashvm/stage_video.h#L116) |
+| `fvm_stage_video_set_rotation` | function | [include/flashvm/stage_video.h:113](../include/flashvm/stage_video.h#L113) |
+| `fvm_stage_video_set_sampling` | function | [include/flashvm/stage_video.h:136](../include/flashvm/stage_video.h#L136) |
 <!-- source-links:end -->

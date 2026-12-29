@@ -1,5 +1,7 @@
 # Указатель C API FlashVM
 
+[R32: SWF31, FP20 и поворот StageVideo](SWF31_SUBSET.ru.md#targets).
+
 [R31: SWF30 и методы коллекций FP19](SWF30_SUBSET.ru.md#targets).
 
 [R30: Плотность пикселей Stage3D и масштаб браузера](SWF29_SUBSET.ru.md#scale).
@@ -282,6 +284,8 @@ Resource dispatcher / Диспетчер: [EN](RESOURCE_DISPATCH.md) / [RU](RESO
 
 [fvm_stage_set_display_scale](FVM_STAGE_SET_DISPLAY_SCALE.ru.md) · [Stage3D HiDPI / zoom](SWF29_SUBSET.ru.md#scale).
 
+Поворот StageVideo — [fvm_stage_video_set_rotation](FVM_STAGE_VIDEO_SET_ROTATION.ru.md) · [fvm_stage_video_get_rotation](FVM_STAGE_VIDEO_GET_ROTATION.ru.md).
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 
@@ -371,6 +375,8 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_stage3d_configure_standard_reference` | function | [include/flashvm/stage3d.h:90](../include/flashvm/stage3d.h#L90) |
 | `fvm_stage_get_frame_rate` | function | [include/flashvm/stage.h:61](../include/flashvm/stage.h#L61) |
 | `fvm_stage_set_display_scale` | function | [include/flashvm/stage.h:54](../include/flashvm/stage.h#L54) |
+| `fvm_stage_video_get_rotation` | function | [include/flashvm/stage_video.h:120](../include/flashvm/stage_video.h#L120) |
+| `fvm_stage_video_set_rotation` | function | [include/flashvm/stage_video.h:113](../include/flashvm/stage_video.h#L113) |
 | `fvm_standard_keyboard_install` | function | [include/flashvm/keyboard.h:127](../include/flashvm/keyboard.h#L127) |
 | `fvm_standard_selection_install` | function | [include/flashvm/keyboard.h:123](../include/flashvm/keyboard.h#L123) |
 | `fvm_swf_font4_open` | function | [include/flashvm/swf_font4.h:34](../include/flashvm/swf_font4.h#L34) |

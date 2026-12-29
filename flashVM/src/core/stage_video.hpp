@@ -19,6 +19,7 @@ struct FVM_StageVideoSource
     size_t bytes;           /* Allocated frame length / Объём кадра. */
     unsigned int width;     /* Published pixel width / Ширина кадра. */
     unsigned int height;    /* Published pixel height / Высота кадра. */
+    unsigned int rotation;  /* Coded to upright / Поворот для показа. */
     FVM_Result status;      /* Last publication result / Итог последней публикации. */
 
 
@@ -47,6 +48,7 @@ struct FVM_StageVideoPlane
     FVM_StageVideoPlacement placement; /* Native destination / Область показа. */
     FVM_StageVideoSampling sampling;   /* Native source crop / Область источника. */
     unsigned long revision;           /* Owner-local snapshot identity / Идентификатор. */
+    int rotation;                     /* AUTO or clockwise degrees / AUTO или градусы. */
     int source;                       /* -1 means detached / -1 без источника. */
 
 
@@ -66,6 +68,11 @@ struct FVM_StageVideoHost
 
     /* EN: Start with zero available planes. / RU: Начать без доступных плоскостей. */
     FVM_StageVideoHost();
+
+
+    /* EN: Resolve an active plane's override against its current snapshot.
+     * RU: Найти угол активной плоскости по настройке и текущему снимку. */
+    int angle(unsigned int index) const;
 
 
     /* EN: Give index a new revision, skipping zero on wrap. / RU: Новый revision index. */
@@ -90,7 +97,8 @@ void fvm_stage_video_present(FVM_Context *context, FVM_NetStreamState &stream);
  * RU: Скопировать готовый RGBA кадр владельца в привязанные плоскости.
  * Пустой кадр очищает вывод без отвязки; без скрипта и доступа к устройству. */
 void fvm_stage_video_present_picture(FVM_Context *context, FVM_Object *object,
-    unsigned int width, unsigned int height, const unsigned char *pixels, size_t count);
+    unsigned int width, unsigned int height, const unsigned char *pixels, size_t count,
+    unsigned int rotation = 0);
 
 
 /* [GC:] EN: Detach every plane referencing a revoked host source.

@@ -29,6 +29,8 @@ int main(void)
     FVM_StageVideoInfo info;                  /* Copied descriptor / Копия описателя. */
     unsigned int count;                      /* Host plane capacity / Число плоскостей. */
     int requested;                           /* Coalesced redraw flag / Флаг обновления. */
+    int configured;                          /* Rotation policy / Настройка поворота. */
+    int effective;                           /* Displayed degrees / Угол показа. */
     FVM_Value camera_class, camera;          /* Borrowed registered Camera / Зарегистрированная камера. */
     FVM_MediaFrame frame;                     /* Borrowed synthetic image / Синтетический кадр. */
     unsigned char captured[4] = {255, 0, 0, 255}; /* One pixel / Один пиксель. */
@@ -44,6 +46,10 @@ int main(void)
     CHECK(fvm_context_create(runtime, &context) == FVM_OK);               /* Allocate VM / Контекст. */
     CHECK(fvm_stage_video_count(context, &count) == FVM_OK && !count);    /* No implicit hardware / Нет HW. */
     CHECK(fvm_stage_video_configure(context, 2) == FVM_OK);               /* Host opts in / Подключить. */
+    CHECK(fvm_stage_video_set_rotation(context, 0, 90) == FVM_OK);       /* Turn clockwise / Поворот. */
+    CHECK(fvm_stage_video_get_rotation(context, 0, &configured, &effective) == FVM_OK);
+    CHECK(configured == 90 && effective == 90);                          /* Verify / Проверить. */
+    CHECK(fvm_stage_video_set_rotation(context, 0, FVM_STAGE_VIDEO_ROTATION_AUTO) == FVM_OK);
     CHECK(fvm_stage_video_attach_camera(context, 0, 0) == FVM_OK);    /* No implicit camera / Без камеры. */
     CHECK(fvm_stage_video_place(context, 0, &position) == FVM_OK);         /* Set viewport / Позиция. */
     CHECK(fvm_stage_video_set_sampling(context, 0, &sampling) == FVM_OK); /* Crop / Выборка. */

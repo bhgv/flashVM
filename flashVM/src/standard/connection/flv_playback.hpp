@@ -64,6 +64,8 @@ struct FVM_FLVPlayback
     unsigned codec;                          /* Selected FLV codec, zero before the first video tag. */
     unsigned adjustment;                     /* VP6 packed right/bottom crop from the first packet. */
     size_t metadata_offset;                   /* Payload offset of the first recognized onMetaData. */
+    bool oriented;                            /* AMF angle checked / Угол AMF уже проверен. */
+    unsigned int rotation;                    /* Clockwise degrees / Поворот по часовой стрелке. */
     size_t metadata_size;                     /* AMF0 value size, zero if absent. */
     FVM_FLVAVCState avc;                       /* Timed AVC decoder/index state. */
     FVM_FLVAudio audio;                        /* Rewindable audio buffer and playback identity. */

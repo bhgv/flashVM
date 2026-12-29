@@ -4,6 +4,10 @@
 
 [English](SWF13_3D_PROGRESS.md) · [Роадмап R01–R55](SWF13_3D_ROADMAP.ru.md)
 
+## 0.2844 — R32 · SWF31, FP20 и поворот StageVideo
+
+[SWF31, FP20 и поворот StageVideo](SWF31_SUBSET.ru.md#targets) — Точные цели SWF9–31, 26 450 проверок планов и поворот общего видеокадра отдельно для каждой плоскости с сохранением времени показа.
+
 ## 0.2843 — R31 · SWF30 и методы коллекций FP19
 
 [SWF30 и методы коллекций FP19](SWF30_SUBSET.ru.md#targets) — insertAt/removeAt для Array и Vector, разреженное хранение, приведение типов и ошибки fixed.

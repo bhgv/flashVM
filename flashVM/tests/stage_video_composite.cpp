@@ -79,6 +79,103 @@ FVM_Object *source(FVM_Context *context, FVM_Object *connection, unsigned int pl
 }
 
 
+/* [GC:] EN: Decode real AMF0 bytes and verify orientation of two views of a
+ * single non-square picture, including the native revision and coded copy.
+ * RU: Декодировать AMF0 и проверить поворот двух проекций прямоугольного
+ * кадра, включая ревизию и исходные байты. */
+void verify_rotation(FVM_Context *context, FVM_Object *stream)
+{
+    CHECK(fvm_stage_video_attach(context, 1, stream) == FVM_OK);
+    CHECK(fvm_stage_video_attach(context, 0, stream) == FVM_OK);
+    FVM_NetStreamState *native = fvm_net::state(context, stream);
+    CHECK(native);
+    const unsigned char amf[] = {3,0,8,'r','o','t','a','t','i','o','n',
+        0,0x40,0x56,0x80,0,0,0,0,0,0,0,9};
+    FVM_FLVPlayback &media = native->media;
+    media.metadata_offset = 0;
+    media.metadata_size = sizeof(amf);
+    media.bytes.resize(sizeof(amf));
+    std::memcpy(media.bytes.begin(), amf, sizeof(amf));
+    native->time = 1234.5;
+    native->last_picture = 1210;
+    const FVM_AVM2ApiProfile profile = context->avm2_api_profile;
+    const unsigned char heads[][3] = {
+        {0x40,0x56,0x80}, {0x40,0x56,0x80}, {0x40,0x46,0x80},
+        {0x7f,0xf8,0}, {0xc0,0x56,0x80}, {0x40,0x56,0x80}
+    };
+    const unsigned int expected[] = {0,0,0,0,270,90};
+    for (unsigned int i = 0; i < sizeof(expected) / sizeof(*expected); ++i)
+    {
+        native->version = i == 0 ? 30 : 31;
+        context->avm2_api_profile = i == 1 ? FVM_AVM2_API_FP19 : FVM_AVM2_API_FP20;
+        std::memcpy(media.bytes.begin() + 12, heads[i], 3);
+        native->metadata_sent = false;
+        CHECK(fvm_net::send_metadata(context, *native) == FVM_OK);
+        CHECK(native->metadata_sent && media.rotation == expected[i]);
+    }
+    context->avm2_api_profile = profile;
+    const unsigned char raw[] = {1,0,0,255,2,0,0,255,3,0,0,255,4,0,0,255,5,0,0,255,6,0,0,255};
+    media.width = 3;
+    media.height = 2;
+    media.pixels.resize(sizeof(raw));
+    std::memcpy(media.pixels.begin(), raw, sizeof(raw));
+    fvm_stage_video_present(context, *native);
+    const FVM_StageVideoPlacement left = {0, 0, 2, 3, 0};
+    CHECK(fvm_stage_video_place(context, 0, &left) == FVM_OK);
+    const FVM_StageVideoSampling full = {0, 0, 1, 1};
+    CHECK(fvm_stage_video_set_sampling(context, 0, &full) == FVM_OK);
+    const unsigned int order[][6] = {{1,2,3,4,5,6},{4,1,5,2,6,3},{6,5,4,3,2,1},{3,6,2,5,1,4}};
+    unsigned char pixels[Stride * Height], copy[sizeof(raw)];
+    FVM_RasterSurface target = {pixels, Width, Height, Stride};
+    const FVM_Affine view = {1, 0, 0, 1, 0, 0};
+    FVM_StageVideoInfo info;
+    info.struct_size = sizeof(info);
+    int configured = 0, effective = 0;
+    for (int i = 0; i < 4; ++i)
+    {
+        const unsigned int width = i % 2 ? 2 : 3;
+        const FVM_StageVideoPlacement right = {4, 0, double(width), double(6 / width), 1};
+        CHECK(fvm_stage_video_place(context, 1, &right) == FVM_OK);
+        CHECK(fvm_stage_video_set_rotation(context, 1, 90 * i) == FVM_OK);
+        CHECK(fvm_stage_video_get_rotation(context, 1, &configured, &effective) == FVM_OK);
+        CHECK(configured == 90 * i && effective == configured);
+        CHECK(fvm_stage_video_get_rotation(context, 0, &configured, &effective) == FVM_OK);
+        CHECK(configured == FVM_STAGE_VIDEO_ROTATION_AUTO && effective == 90);
+        prepare(pixels);
+        CHECK(fvm_stage_video_composite(context, &target, &view) == FVM_OK);
+        for (unsigned int k = 0; k < 6; ++k)
+        {
+            pixel(pixels, k % 2, k / 2, order[1][k], 0, 0);
+            pixel(pixels, 4 + k % width, k / width, order[i][k], 0, 0);
+        }
+        CHECK(fvm_stage_video_info(context, 1, &info) == FVM_OK);
+        CHECK(info.video_width == 3 && info.video_height == 2);
+        CHECK(fvm_stage_video_copy(context, 1, info.revision, copy, sizeof(copy)) == FVM_OK);
+        CHECK(!std::memcmp(copy, raw, sizeof(raw)));
+    }
+    const unsigned long revision = info.revision;
+    CHECK(fvm_stage_video_set_rotation(context, 1, 270) == FVM_OK);
+    CHECK(fvm_stage_video_set_rotation(context, 1, 45) == FVM_INVALID_ARGUMENT);
+    CHECK(fvm_stage_video_get_rotation(context, 1, &effective, &effective) == FVM_INVALID_ARGUMENT);
+    CHECK(fvm_stage_video_info(context, 1, &info) == FVM_OK && info.revision == revision);
+    const FVM_StageVideoSampling crop = {1,0,2,1};
+    CHECK(fvm_stage_video_set_sampling(context, 0, &crop) == FVM_OK);
+    const FVM_Affine clip = {1, 0, 0, 1, -1, -1};
+    prepare(pixels);
+    CHECK(fvm_stage_video_composite(context, &target, &clip) == FVM_OK);
+    pixel(pixels, 0, 0, 2, 0, 0);
+    pixel(pixels, 0, 1, 3, 0, 0);
+    CHECK(native->time == 1234.5 && native->last_picture == 1210);
+    fvm_stage_video_clear_stream(context, stream);
+    CHECK(fvm_stage_video_get_rotation(context, 0, &configured, &effective) == FVM_OK && effective == 0);
+    CHECK(fvm_stage_video_get_rotation(context, 1, &configured, &effective) == FVM_OK && effective == 270);
+    CHECK(fvm_stage_video_configure(context, 1) == FVM_OK);
+    CHECK(fvm_stage_video_configure(context, 2) == FVM_OK);
+    CHECK(fvm_stage_video_get_rotation(context, 1, &configured, &effective) == FVM_OK);
+    CHECK(configured == FVM_STAGE_VIDEO_ROTATION_AUTO && effective == 0);
+}
+
+
 /* EN: Ensure the same owner-local frame is sampled at a new host transform.
  * RU: Проверить выборку одного снимка при новом преобразовании хоста. */
 void verify_layers(FVM_Context *context)
@@ -340,6 +437,7 @@ int main()
     CHECK(fvm_gc_collect(context, 0) == FVM_OK);
     verify_layers(context);
     verify_sampling(context, front_stream);
+    verify_rotation(context, front_stream);
     CHECK(fvm_stage_video_configure(context, 0) == FVM_OK);
     unsigned char pixels[Stride * Height], before[sizeof(pixels)];
     prepare(pixels);
@@ -350,6 +448,6 @@ int main()
     CHECK(!std::memcmp(pixels, before, sizeof(pixels)));
     fvm_context_destroy(context);
     fvm_runtime_destroy(runtime);
-    std::puts("PASS StageVideo affine composition, alpha, depth, clipping, display order, pan/zoom and atomic rejection");
+    std::puts("PASS StageVideo affine composition, alpha, depth, clipping, display order, pan/zoom, FP20 rotation and atomic rejection");
     return EXIT_SUCCESS;
 }

@@ -106,6 +106,8 @@ videoWidth/videoHeight по-прежнему описывают весь кад�
 [интеграция Stage](../src/avm2/stage.cpp), [нативный API хоста](../src/capi/stage_video_c.cpp),
 [раннер ASC/хоста](../tests/avm2_stage_video_objects.cpp).
 
+Поворот StageVideo — [fvm_stage_video_set_rotation](FVM_STAGE_VIDEO_SET_ROTATION.ru.md) · [fvm_stage_video_get_rotation](FVM_STAGE_VIDEO_GET_ROTATION.ru.md).
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 
@@ -117,4 +119,6 @@ Source line links describe the current checkout, including in historical notes.
 | --- | --- | --- |
 | `fvm_stage_video_attach_camera` | function | [include/flashvm/stage_video.h:93](../include/flashvm/stage_video.h#L93) |
 | `fvm_stage_video_configure` | function | [include/flashvm/stage_video.h:68](../include/flashvm/stage_video.h#L68) |
+| `fvm_stage_video_get_rotation` | function | [include/flashvm/stage_video.h:120](../include/flashvm/stage_video.h#L120) |
+| `fvm_stage_video_set_rotation` | function | [include/flashvm/stage_video.h:113](../include/flashvm/stage_video.h#L113) |
 <!-- source-links:end -->

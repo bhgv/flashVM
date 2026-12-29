@@ -19,7 +19,7 @@ FVM_Result fvm_stage_video_composite(FVM_Context *context,
 | Аргумент | Контракт |
 | --- | --- |
 | context | Заимствованный живой контекст в потоке владельца вне GC и завершения. |
-| dst | Растр RGBA8 с прямой альфой, принадлежит вызывающему; pixels не null, обе стороны 1..[FVM_STAGE_VIDEO_MAX_RASTER_SIDE](../include/flashvm/stage_video.h#L138) (4096), stride ≥ width × 4 байт, stride × height помещается в size_t. Padding не записывается. Вызывающий обеспечивает память для каждой строки, без перекрытия с собственными буферами VM. |
+| dst | Растр RGBA8 с прямой альфой, принадлежит вызывающему; pixels не null, обе стороны 1..[FVM_STAGE_VIDEO_MAX_RASTER_SIDE](../include/flashvm/stage_video.h#L158) (4096), stride ≥ width × 4 байт, stride × height помещается в size_t. Padding не записывается. Вызывающий обеспечивает память для каждой строки, без перекрытия с собственными буферами VM. |
 | view | Заимствованная конечная обратимая аффинная матрица из логических пикселей сцены в пиксели растра; масштаб, перенос, поворот и скос. |
 
 ## Результаты и семантика
@@ -82,6 +82,6 @@ Source line links describe the current checkout, including in historical notes.
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
 | `FVM_RasterSurface` | struct | [include/flashvm/raster.h:16](../include/flashvm/raster.h#L16) |
 | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |
-| `fvm_stage_video_composite` | function | [include/flashvm/stage_video.h:153](../include/flashvm/stage_video.h#L153) |
-| `FVM_STAGE_VIDEO_MAX_RASTER_SIDE` | macro / define | [include/flashvm/stage_video.h:138](../include/flashvm/stage_video.h#L138) |
+| `fvm_stage_video_composite` | function | [include/flashvm/stage_video.h:173](../include/flashvm/stage_video.h#L173) |
+| `FVM_STAGE_VIDEO_MAX_RASTER_SIDE` | macro / define | [include/flashvm/stage_video.h:158](../include/flashvm/stage_video.h#L158) |
 <!-- source-links:end -->
