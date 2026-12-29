@@ -4,6 +4,10 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2835 — R28 · SWF27 toolchain and FP16 ceiling
+
+[SWF27 toolchain and FP16 ceiling](SWF27_SUBSET.md#targets) — Both engines ran 180 compiler movies and 15,162 independent plan checks across SWF9–27.
+
 ## 0.2834 — R27 · Stage zoom and device coordinates
 
 [Stage zoom and device coordinates](SWF26_SUBSET.md#zoom) — Shared host transform for SDL output and input, tested against fractional viewport scales and MovieClip hitTest.

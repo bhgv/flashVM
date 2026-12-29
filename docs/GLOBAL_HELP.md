@@ -119,6 +119,8 @@ also browse the original source paths.
 
 **0.2788:** [GameInput sampling](../flashVM/doc/AVM2_GAME_INPUT.md) — enabled sampleInterval int, bounded monotonic raw offers, latest frame sample at zero and rate-limited positive offers, unchanged direct publication; caching and OS ports remain open.
 
+**0.2835:** [SWF27 toolchain and FP16 ceiling](../flashVM/doc/SWF27_SUBSET.md#targets) — Both engines ran 180 compiler movies and 15,162 independent plan checks across SWF9–27.
+
 **0.2834:** [Stage zoom and device coordinates](../flashVM/doc/SWF26_SUBSET.md#zoom) — Shared host transform for SDL output and input, tested against fractional viewport scales and MovieClip hitTest.
 
 **0.2833:** [FP15 texture clear and D24S8 reuse](../flashVM/doc/SWF26_SUBSET.md#preserve) — Guest draws and capture may skip the first clear. Compatible texture switches reuse depth and stencil across RGBA8/16F at 1/2/4/8 samples.

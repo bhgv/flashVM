@@ -13,6 +13,7 @@ chunk and viewport sizes.
 
 | Date | Change | Basis and verification |
 | --- | --- | --- |
+| 2026-12-29 | **0.2835:** ABC 46.16 targets extend to SWF27 (FP16, 1600). SWF28 and invalid headers are rejected without replacing the active movie. |
 | 2026-12-29 | **0.2834:** Stage transform requires positive logical/output pixel extents and finite positive scales. Invalid or degenerate results preserve the output. |
 | 2026-12-29 | **0.2833:** FP15 CPU scopes transfer one D24S8 surface (4 bytes per sample) only at equal width, height and sample count with depth enabled. Failure preserves the prior scope. |
 | 2026-12-29 | **0.2832:** SWF26 (FP15, 1500) is the highest ABC 46.16 target in the VM, compiler and SWL. ZWS starts at 13. Reject later versions before publishing a movie. |
