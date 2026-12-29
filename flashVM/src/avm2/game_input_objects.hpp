@@ -21,6 +21,7 @@ enum GameInputSlot
     GameDeviceName = LibraryFourth, /* Copied managed name / Управляемое имя. */
     GameDeviceCount = LibraryFifth, /* Immutable control count / Число контролов. */
     GameDeviceControlFirst = LibrarySixth, /* Strong control edges / Ссылки на контролы. */
+    GameDeviceInterval = GameDeviceControlFirst + FVM_GAME_INPUT_MAX_CONTROLS, /* Requested ms / Интервал мс. */
     GameControlDevice = LibraryFirst, /* Strong parent edge / Ссылка на устройство. */
     GameControlIndex = LibrarySecond, /* Zero-based descriptor index / Индекс описания. */
     GameControlId = LibraryThird, /* Copied control ID / Копия ID. */

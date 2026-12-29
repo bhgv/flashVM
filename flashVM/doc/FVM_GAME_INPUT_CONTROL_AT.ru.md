@@ -37,7 +37,7 @@ Source line links describe the current checkout, including in historical notes.
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
 | `FVM_Context` | struct | [src/core/runtime.hpp:379](../src/core/runtime.hpp#L379) |
-| `fvm_game_input_control_at` | function | [include/flashvm/game_input.h:102](../include/flashvm/game_input.h#L102) |
-| `FVM_GameInputControlInfo` | struct | [include/flashvm/game_input.h:36](../include/flashvm/game_input.h#L36) |
+| `fvm_game_input_control_at` | function | [include/flashvm/game_input.h:103](../include/flashvm/game_input.h#L103) |
+| `FVM_GameInputControlInfo` | struct | [include/flashvm/game_input.h:37](../include/flashvm/game_input.h#L37) |
 | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |
 <!-- source-links:end -->

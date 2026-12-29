@@ -43,7 +43,8 @@ static int exercise(FVM_Context *a, FVM_Context *b)
     FVM_GameInputControlInfo controls[2], out;
     FVM_GameInputDeviceInfo info;
     FVM_GameInputHandle first = 999, second = 999, fresh = 999, bad = 999;
-    int available = 7;
+    int available = 7, enabled = 7;
+    unsigned long interval = 7;
     unsigned int count = 7;
     double samples[2];
     char id[] = "pad-a";
@@ -85,6 +86,13 @@ static int exercise(FVM_Context *a, FVM_Context *b)
     samples[1] = 1.0;
     CHECK(fvm_game_input_publish(a, first, 2, samples) == FVM_OK);
     CHECK(value_is(a, first, 0, "AXIS_0", 0.25) && value_is(a, first, 1, "BUTTON_0", 1.0));
+    CHECK(fvm_game_input_get_sampling(a, first, &enabled, &interval) == FVM_OK && !enabled && !interval &&
+        fvm_game_input_offer(a, first, 0, 2, samples) == FVM_UNSUPPORTED &&
+        fvm_game_input_offer(a, first, -1, 2, samples) == FVM_INVALID_ARGUMENT &&
+        fvm_game_input_offer(a, first, HUGE_VAL, 2, samples) == FVM_INVALID_ARGUMENT);
+    CHECK(
+        fvm_game_input_get_sampling(b, first, &enabled, &interval) == FVM_NOT_FOUND && !enabled && !interval &&
+        fvm_game_input_get_sampling(a, first, 0, &interval) == FVM_INVALID_ARGUMENT && !interval);
     CHECK(fvm_game_input_get_usable(a, first, &available) == FVM_OK && available == 1 &&
         fvm_game_input_set_usable(a, first, 2) == FVM_INVALID_ARGUMENT &&
         fvm_game_input_set_usable(a, first, 0) == FVM_OK &&

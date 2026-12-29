@@ -2,7 +2,7 @@
 
 [English](FVM_GAME_INPUT_PUBLISH.md) · [Обзор](GAME_INPUT_HOST.ru.md)
 
-Опубликовать полный согласованный снимок без входа в гостевой код.
+Опубликовать полный согласованный снимок без входа в гостевой код. Это немедленная публикация готовой выборки без расписания. Для сырых данных с ограничением частоты используйте [offer](FVM_GAME_INPUT_OFFER.ru.md).
 
 ## Синтаксис
 
@@ -37,6 +37,6 @@ Source line links describe the current checkout, including in historical notes.
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
 | `FVM_Context` | struct | [src/core/runtime.hpp:379](../src/core/runtime.hpp#L379) |
-| `fvm_game_input_publish` | function | [include/flashvm/game_input.h:112](../include/flashvm/game_input.h#L112) |
+| `fvm_game_input_publish` | function | [include/flashvm/game_input.h:115](../include/flashvm/game_input.h#L115) |
 | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |
 <!-- source-links:end -->

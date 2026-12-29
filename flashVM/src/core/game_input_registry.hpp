@@ -12,6 +12,18 @@
 void fvm_game_input_cleanup(FVM_Context *context);
 
 
+/* EN: Mirror guest enable request in native timing state, reset only on transition.
+ * RU: Отразить запрос enabled в состоянии времени, сброс только при переходе. */
+void fvm_game_input_set_enabled(FVM_Context *context, FVM_GameInputHandle handle, bool enabled);
+
+
+/* EN: Set a nonnegative guest int interval on a live effectively enabled token.
+ * Reset the offer clock anchor, not accepted values or captured events.
+ * RU: Задать неотрицательный int-интервал живого включённого маркера.
+ * Сбросить начало расписания, но не принятые значения и события. */
+FVM_Result fvm_game_input_set_interval(FVM_Context *context, FVM_GameInputHandle handle, unsigned long milliseconds);
+
+
 /* EN: Discard both queued and captured control changes on an enable transition.
  * RU: Сбросить ожидающие и снятые изменения при переходе enabled. */
 void fvm_game_input_clear_changes(FVM_Context *context, FVM_GameInputHandle handle);

@@ -102,6 +102,11 @@ FVM_Result read_control(FVM_Object &control, const FVM_Value &name, FVM_Value &o
  * RU: Прочитать флаг и неизменяемые поля без вызова скрипта. */
 FVM_Result read_device(FVM_Object &device, const FVM_Value &name, FVM_Value &out)
 {
+    if (core_name(name, "sampleInterval"))
+    {
+        out = load_slot(&device, GameDeviceInterval);
+        return FVM_OK;
+    }
     if (core_name(name, "enabled"))
     {
         fvm_value_boolean(&out, game_device_enabled(device));
@@ -148,7 +153,7 @@ bool game_input_member(GlobalNative id, bool instance, const FVM_Value &name)
     }
     if (id == NativeGameInputDevice)
     {
-        return core_name(name, "enabled") || core_name(name, "id") || core_name(name, "name") || core_name(name, "numControls");
+        return core_name(name, "sampleInterval") || core_name(name, "enabled") || core_name(name, "id") || core_name(name, "name") || core_name(name, "numControls");
     }
     return id == NativeGameInputControl && (core_name(name, "device") || core_name(name, "id") ||
         core_name(name, "minValue") || core_name(name, "maxValue") || core_name(name, "value"));
@@ -254,13 +259,35 @@ FVM_Result write_game_input(FVM_Context *context, const FVM_Value &receiver,
             info.struct_size = sizeof(info);
             const bool connected = fvm_game_input_device_info(context, game_device_handle(*receiver.object), &info) == FVM_OK;
             const bool enabled = connected && converted.boolean;
-            if (connected && enabled != load_slot(receiver.object, GameDeviceEnabled).boolean)
+            if (connected)
             {
-                fvm_game_input_clear_changes(context, info.handle);
+                fvm_game_input_set_enabled(context, info.handle, enabled);
             }
             fvm_value_boolean(&receiver.object->indexed[GameDeviceEnabled], enabled);
         }
         return result;
+    }
+    if (instance && id == NativeGameInputDevice && core_name(name, "sampleInterval"))
+    {
+        FVM_ObjectRootScope root(context, receiver.object);
+        FVM_Value converted = value;
+        const FVM_Result result = coerce(context, converted, IntType);
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+        if (converted.number < 0)
+        {
+            return bad_index(context);
+        }
+        if (!game_device_enabled(*receiver.object) ||
+            fvm_game_input_set_interval(context, game_device_handle(*receiver.object),
+                static_cast<unsigned long>(converted.number)) != FVM_OK)
+        {
+            return raise_error(context, NativeError, "GameInput sampleInterval requires an enabled device", 0);
+        }
+        receiver.object->indexed[GameDeviceInterval] = converted;
+        return FVM_OK;
     }
     return raise_error(context, NativeReferenceError, "GameInput trait is read-only", FVM_AVM2_READ_ONLY_ERROR);
 }

@@ -2,7 +2,7 @@
 
 [Русская версия](FVM_GAME_INPUT_PUBLISH.ru.md) · [Overview](GAME_INPUT_HOST.md)
 
-Publish a complete coherent device sample without entering guest execution.
+Publish a complete coherent device sample without entering guest execution. This function publishes an already sampled snapshot immediately, without time scheduling. Use [offer](FVM_GAME_INPUT_OFFER.md) for rate-limited raw input.
 
 ## Syntax
 
@@ -37,6 +37,6 @@ Source line links describe the current checkout, including in historical notes.
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
 | `FVM_Context` | struct | [src/core/runtime.hpp:379](../src/core/runtime.hpp#L379) |
-| `fvm_game_input_publish` | function | [include/flashvm/game_input.h:112](../include/flashvm/game_input.h#L112) |
+| `fvm_game_input_publish` | function | [include/flashvm/game_input.h:115](../include/flashvm/game_input.h#L115) |
 | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |
 <!-- source-links:end -->

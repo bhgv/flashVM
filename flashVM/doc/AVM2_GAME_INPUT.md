@@ -14,12 +14,12 @@ class, instance or bound method cannot bypass the caller's admission.
 | --- | --- | --- |
 | GameInput | static | isSupported, numDevices, getDeviceAt(index:int) |
 | GameInput | instance | constructor(), EventDispatcher base |
-| GameInputDevice | instance | id, name, numControls, enabled (read/write), getControlAt(index:int) |
+| GameInputDevice | instance | id, name, numControls, enabled and sampleInterval (read/write), getControlAt(index:int) |
 | GameInputControl | instance | id, device, minValue, maxValue, value, EventDispatcher base |
 
 Indices are zero-based. Out of range gives RangeError (reference error ID
 2006); direct construction of a device/control is rejected. Fixed traits are
-read-only except enabled. Invalid argument count raises ArgumentError.
+read-only except enabled and sampleInterval. Invalid argument count raises ArgumentError.
 The initial enabled flag is false, and value throws IOError on a disabled or
 disconnected parent. A disconnected device cannot be reenabled. Metadata
 and the descriptor/control references remain readable while a guest retains
@@ -29,7 +29,8 @@ objects do not store borrowed host pointers. Rooting of live devices both
 survives GC and ends on detach/disable; the collector can then reclaim
 unreferenced cycles. Strings are copied into the managed heap.
 
-The native host chooses the sampling rate and publishes complete snapshots.
+The host can publish complete already sampled snapshots, or supply raw
+controller offers to the VM scheduler described below.
 The polling path reads the most recently accepted host snapshot only when
 the device is enabled. Frame-coalesced CHANGE delivery is described below.
 
@@ -152,11 +153,49 @@ choices pending historical runtime comparison.
 [Implementation](../src/avm2/game_input_events.cpp) ·
 [Guest regression](../tests/avm2_game_input_unusable_test.inc).
 
+## Sampling interval and raw offers (0.2788)
+
+GameInputDevice.sampleInterval is a caller-admitted read/write int in
+milliseconds, default zero. Assignment coerces to int; a negative result
+raises RangeError and an effectively disabled device raises Error. The
+readable requested interval is retained with a disconnected guest object.
+The host can query effective enabled and interval through
+[fvm_game_input_get_sampling](FVM_GAME_INPUT_GET_SAMPLING.md).
+
+For VM-scheduled sampling, offer complete raw controller values with
+[fvm_game_input_offer](FVM_GAME_INPUT_OFFER.md). The host supplies a finite
+nonnegative monotonic timestamp in milliseconds, nondecreasing per token;
+errors leave all state unchanged. Zero interval keeps only the newest
+offer until an actual movieclip tick, just before change capture, not a
+zero-time service poll. Positive interval accepts the first offer and then
+one only when elapsed time since the last accepted offer reaches the
+interval. More than one accepted sample can occur per frame, but the
+existing CHANGE coalescing remains. The interval is anchored to actual
+accepted offers; missing polls do not synthesize samples.
+
+Changing the interval resets the acceptance anchor and discards any
+unsampled raw offer, without resetting captured CHANGE events. Reassigning
+the same interval does not reset timing. Actual enable/usability transitions
+also reset the anchor, pending raw values and changes, not the monotonic
+last-offer clock or the latest accepted value. A detached token loses all
+native state. The raw path requires effective enabled; direct
+[fvm_game_input_publish](FVM_GAME_INPUT_PUBLISH.md) remains an immediate
+already-sampled host API and does not obey the interval. Do not mix the
+two paths in a normal adapter; a direct publication replaces any pending
+raw frame offer.
+
+The scheduler does not open devices or start a native polling thread:
+the host must offer real values frequently enough. Zero interval samples
+only on frames with a fresh offer. The exact timing relative to historical
+frame script phases requires a reference runtime comparison.
+
+[Native scheduler](../src/multimedia/input/game_input_sampling.cpp) ·
+[ABC timing regression](../tests/avm2_game_input_sampling_test.inc).
+
 ## Not yet implemented
 
 Automatic OS/SDL gamepad adapters, exact historical connection and usability
-dispatch order, sampleInterval scheduling,
-sample caching to ByteArray, dynamic control extensions, and complete
+dispatch order, sample caching to ByteArray, dynamic control extensions, and complete
 historical exception-ID/driver comparison. The native registry limits are our
 bounded implementation choices, not Flash Player's hardware limits.
 
@@ -175,7 +214,8 @@ round-trip values, zero polls, GC, pause, listener removal, disable/re-enable
 from an AS3 callback, malformed snapshots, detach, and native capture isolation.
 0.2787 tests two subscribers (one only DEVICE_UNUSABLE), initial loss, repeated
 loss, recovery, effective enabled, unchanged identity, GC and pending CHANGE
-cancellation.
+cancellation. 0.2788 checks raw timing, frame coalescing, rate boundaries,
+invalid and reordered offers, caller admission, pause and transition reset.
 [Native host fixture](../tests/game_input.c) checks isolation and bounds;
 [API catalogue](../tests/avm2_api_profiles.cpp) adds 360 exact GameInput gates;
 [compiler](../../disVM/compiler/test_as3_target.c) verifies older imports are
@@ -197,5 +237,8 @@ Source line links describe the current checkout, including in historical notes.
 | --- | --- | --- |
 | `fvm_advance` | function | [include/flashvm/flashvm.h:97](../include/flashvm/flashvm.h#L97) |
 | `fvm_avm1_poll_connections` | function | [include/flashvm/avm1_connections.h:51](../include/flashvm/avm1_connections.h#L51) |
-| `fvm_game_input_set_usable` | function | [include/flashvm/game_input.h:80](../include/flashvm/game_input.h#L80) |
+| `fvm_game_input_get_sampling` | function | [include/flashvm/game_input.h:124](../include/flashvm/game_input.h#L124) |
+| `fvm_game_input_offer` | function | [include/flashvm/game_input.h:136](../include/flashvm/game_input.h#L136) |
+| `fvm_game_input_publish` | function | [include/flashvm/game_input.h:115](../include/flashvm/game_input.h#L115) |
+| `fvm_game_input_set_usable` | function | [include/flashvm/game_input.h:81](../include/flashvm/game_input.h#L81) |
 <!-- source-links:end -->

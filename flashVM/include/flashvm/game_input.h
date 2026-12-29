@@ -14,6 +14,7 @@ extern "C"
 #define FVM_GAME_INPUT_MAX_CONTROLS 64U /* Controls per device / Контролы устройства. */
 #define FVM_GAME_INPUT_ID_BYTES 64U /* UTF-8 bytes incl. NUL / Байты UTF-8 с NUL. */
 #define FVM_GAME_INPUT_NAME_BYTES 128U /* UTF-8 bytes incl. NUL / Байты UTF-8 с NUL. */
+#define FVM_GAME_INPUT_MAX_INTERVAL_MS 0x7fffffffUL /* AS3 int milliseconds / int мс AS3. */
 #define FVM_GAME_INPUT_MAX_HANDLE 0x7fffffffUL /* Never recycled in one context / Без повторного использования. */
 
 typedef unsigned long FVM_GameInputHandle; /* Context-local connection token, nonzero / Маркер подключения. */
@@ -105,12 +106,36 @@ FVM_API FVM_Result fvm_game_input_control_at(FVM_Context *context, FVM_GameInput
 
 /* EN: Publish a complete snapshot in descriptor order. All values are checked
  * before writing any; count must match, even for zero controls. Unusable devices
- * return UNSUPPORTED. No script runs.
+ * return UNSUPPORTED. This is an already sampled publication (not rate limited).
+ * Use offer for VM-scheduled raw values. No script runs.
  * RU: Опубликовать полный снимок в порядке описаний. Все значения проверяются
  * до записи; count должен совпасть, включая ноль. Недоступное устройство —
- * UNSUPPORTED. Скрипт не выполняется. */
+ * UNSUPPORTED. Это готовая выборка (без ограничения частоты). Для сырого
+ * значения с расписанием VM использовать offer. Скрипт не выполняется. */
 FVM_API FVM_Result fvm_game_input_publish(FVM_Context *context, FVM_GameInputHandle handle,
     unsigned int count, const double *values);
+
+/* EN: Read effective guest enabled (1/0) and requested interval in ms.
+ * Zero means frame sampling. A disconnected token is NOT_FOUND.
+ * Outputs are required and unchanged on error.
+ * RU: Прочитать действующий enabled гостя (1/0) и интервал в мс.
+ * Ноль — выборка по кадру. Отключённый маркер — NOT_FOUND.
+ * Оба выхода обязательны и не меняются при ошибке. */
+FVM_API FVM_Result fvm_game_input_get_sampling(FVM_Context *context, FVM_GameInputHandle handle,
+    int *enabled, unsigned long *interval);
+
+
+/* EN: Offer one complete raw snapshot at a nondecreasing monotonic host time
+ * (milliseconds). Requires effective enabled. Interval zero retains the latest
+ * offer until the next real frame; positive intervals accept the first offer
+ * and at most one every interval ms. No callbacks; no synthetic catch-up samples.
+ * RU: Предложить полный сырой снимок с неубывающим монотонным временем хоста
+ * (мс). Требует действующего enabled. При нуле хранится последнее предложение
+ * до реального кадра; положительный интервал принимает первое предложение
+ * и не чаще одного за интервал мс. Без callback и вымышленных выборок. */
+FVM_API FVM_Result fvm_game_input_offer(FVM_Context *context, FVM_GameInputHandle handle,
+    double milliseconds, unsigned int count, const double *values);
+
 
 /* EN: All calls are owner-thread only, outside collector/teardown; this API
  * opens no OS devices. Host is responsible for input permission and sampling.

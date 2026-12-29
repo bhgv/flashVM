@@ -97,6 +97,7 @@ FVM_Result game_device_value(FVM_Context *context, const FVM_GameInputDeviceInfo
     device.indexed[GameDeviceHandle] = number(info.handle);
     fvm_value_boolean(&device.indexed[GameDeviceEnabled], false);
     device.indexed[GameDeviceCount] = number(info.control_count);
+    device.indexed[GameDeviceInterval] = number(0);
     result = store_label(device, GameDeviceId, info.id);
     if (result == FVM_OK)
     {

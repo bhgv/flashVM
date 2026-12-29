@@ -6,44 +6,12 @@
 #include "../../core/game_input_registry.hpp"
 #include "flashvm/game_input.h"
 #include "flashvm/utf8.h"
+#include "game_input_storage.hpp"
 #include <cfloat>
 #include <cstring>
 #include <new>
 
-namespace
-{
-
-
-/* EN: Metadata and samples belong to one physical connection.
- * RU: Метаданные и выборки принадлежат одному подключению. */
-struct Device
-{
-    bool readable; /* Host can sample this connection / Хост может опрашивать подключение. */
-    FVM_GameInputDeviceInfo info; /* Copied identity / Копия ID. */
-    FVM_GameInputControlInfo controls[FVM_GAME_INPUT_MAX_CONTROLS]; /* Descriptors + values / Описания и значения. */
-    bool dirty[FVM_GAME_INPUT_MAX_CONTROLS]; /* Changed since capture / Изменения после снимка. */
-    bool pending[FVM_GAME_INPUT_MAX_CONTROLS]; /* Captured, not yet delivered / Снятые, ещё не доставлены. */
-};
-}
-
-
-/* EN: Bounded native storage, no GC edges and no borrowed host pointers.
- * RU: Ограниченное нативное хранилище, без ссылок GC и указателей хоста. */
-struct FVM_GameInputRegistry
-{
-    bool available; /* Host declaration / Декларация хоста. */
-    unsigned int count; /* Connected devices / Подключённые устройства. */
-    FVM_GameInputHandle last; /* Monotonic token, even across disabling / Монотонный маркер. */
-    Device devices[FVM_GAME_INPUT_MAX_DEVICES]; /* Compact connection order / Порядок подключения. */
-
-    /* EN: Initialize only live state; slots are written before count increases.
-     * RU: Инициализировать живое состояние; слоты записываются до роста count. */
-    FVM_GameInputRegistry() : available(false), count(0), last(0)
-    {
-    }
-};
-
-namespace
+namespace fvm_game_input
 {
 
 
@@ -53,6 +21,13 @@ bool usable(FVM_Context *context)
 {
     return context && !context->destroying && !context->gc_collecting && !context->gc_releasing;
 }
+
+
+}
+
+namespace
+{
+using namespace fvm_game_input;
 
 
 /* EN: Validate a bounded terminated scalar UTF-8 label without reading beyond
@@ -123,6 +98,12 @@ bool copy_controls(Device &candidate, unsigned int count, const FVM_GameInputCon
 }
 
 
+}
+
+namespace fvm_game_input
+{
+
+
 /* EN: Locate one still-connected token, not an enumeration index.
  * RU: Найти маркер живого подключения, а не индекс перечисления. */
 Device *find(FVM_GameInputRegistry *registry, FVM_GameInputHandle handle)
@@ -142,64 +123,14 @@ Device *find(FVM_GameInputRegistry *registry, FVM_GameInputHandle handle)
 }
 
 
+using namespace fvm_game_input;
+
+
 /* EN/RU: Contract/Договор — game_input_registry.hpp. */
 void fvm_game_input_cleanup(FVM_Context *context)
 {
     delete context->game_input_registry;
     context->game_input_registry = 0;
-}
-
-
-/* EN/RU: Contract/Договор — game_input_registry.hpp. */
-void fvm_game_input_clear_changes(FVM_Context *context, FVM_GameInputHandle handle)
-{
-    Device *device = find(context->game_input_registry, handle);
-    if (device)
-    {
-        std::memset(device->dirty, 0, sizeof(device->dirty));
-        std::memset(device->pending, 0, sizeof(device->pending));
-    }
-}
-
-
-/* EN/RU: Contract/Договор — game_input_registry.hpp. */
-unsigned int fvm_game_input_frame_changes(FVM_Context *context, FVM_GameInputHandle *handles)
-{
-    FVM_GameInputRegistry *registry = context->game_input_registry;
-    if (!registry || !registry->available)
-    {
-        return 0;
-    }
-    unsigned int count = 0;
-    for (unsigned int i = 0; i < registry->count; ++i)
-    {
-        Device &device = registry->devices[i];
-        bool any = false;
-        for (unsigned int j = 0; j < device.info.control_count; ++j)
-        {
-            device.pending[j] = device.pending[j] || device.dirty[j];
-            device.dirty[j] = false;
-            any = any || device.pending[j];
-        }
-        if (any)
-        {
-            handles[count++] = device.info.handle;
-        }
-    }
-    return count;
-}
-
-
-/* EN/RU: Contract/Договор — game_input_registry.hpp. */
-bool fvm_game_input_take_change(FVM_Context *context, FVM_GameInputHandle handle, unsigned int index)
-{
-    Device *device = find(context->game_input_registry, handle);
-    if (!device || index >= device->info.control_count || !device->pending[index])
-    {
-        return false;
-    }
-    device->pending[index] = false;
-    return true;
 }
 
 
@@ -337,7 +268,7 @@ extern "C" FVM_Result fvm_game_input_set_usable(FVM_Context *context, FVM_GameIn
     if (device->readable != (readable != 0))
     {
         device->readable = readable != 0;
-        fvm_game_input_clear_changes(context, handle);
+        reset_sampling(*device);
     }
     return FVM_OK;
 }
@@ -408,48 +339,5 @@ extern "C" FVM_Result fvm_game_input_control_at(FVM_Context *context, FVM_GameIn
         return FVM_NOT_FOUND;
     }
     *out = device->controls[index];
-    return FVM_OK;
-}
-
-
-/* EN/RU: Contract/Договор — game_input.h. */
-extern "C" FVM_Result fvm_game_input_publish(FVM_Context *context, FVM_GameInputHandle handle,
-    unsigned int count, const double *values)
-{
-    if (!usable(context) || !handle || (count && !values))
-    {
-        return FVM_INVALID_ARGUMENT;
-    }
-    Device *device = find(context->game_input_registry, handle);
-    if (!device)
-    {
-        return FVM_NOT_FOUND;
-    }
-    if (!device->readable)
-    {
-        return FVM_UNSUPPORTED;
-    }
-    if (count != device->info.control_count)
-    {
-        return FVM_INVALID_ARGUMENT;
-    }
-    for (unsigned int i = 0; i < count; ++i)
-    {
-        const FVM_GameInputControlInfo &control = device->controls[i];
-        if (!(values[i] >= control.minimum && values[i] <= control.maximum))
-        {
-            return FVM_INVALID_ARGUMENT;
-        }
-    }
-    for (unsigned int i = 0; i < count; ++i)
-    {
-        /* EN: Sticky even if a later sample returns to the original value.
-         * RU: Сохранять отметку даже при возврате к прежнему значению. */
-        if (device->controls[i].value != values[i])
-        {
-            device->dirty[i] = true;
-        }
-        device->controls[i].value = values[i];
-    }
     return FVM_OK;
 }
