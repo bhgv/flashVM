@@ -86,3 +86,5 @@ python3 disVM/compiler/tests_as3_target_playback.py --compiler PATH_TO_C_TEST --
 **0.2784:** [Типизированный GameInputEvent](AVM2_GAME_INPUT.ru.md) — четвёртый класс FP11.8/SWF21, device, три константы, clone, ручная доставка AS3 и GC; автоматическая доставка хоста, CHANGE, кэш и OS-порты открыты.
 
 **0.2785:** [Автоматические события GameInput](AVM2_GAME_INPUT.ru.md) — deviceAdded/deviceRemoved при опросе владельца, слабые источники, стабильная идентичность и схлопывание снимков; DEVICE_UNUSABLE, CHANGE, sampleInterval, кэш и OS-порты открыты.
+
+**0.2786:** [CHANGE контролов GameInput](AVM2_GAME_INPUT.ru.md) — одно событие на изменённый включённый контрол за тик, включая возврат к прежнему значению; новые выборки отложены, выключение сбрасывает отметки; DEVICE_UNUSABLE, sampleInterval, кэш и OS-порты открыты.

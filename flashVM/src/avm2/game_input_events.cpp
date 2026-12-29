@@ -9,6 +9,7 @@
 #include "loader_state.hpp"
 #include "service_events.hpp"
 #include "../core/execution_work_scope.hpp"
+#include "../core/game_input_registry.hpp"
 #include "../core/object_root_scope.hpp"
 #include "../core/value_vector_root_scope.hpp"
 #include "../gc/common/weak_object.hpp"
@@ -316,5 +317,50 @@ FVM_Result poll_game_input(FVM_Context *context, FVM_ExecutionWorkScope &work)
         result = reconcile(*sources[i - 1].object, devices, work);
     }
     return result;
+}
+
+
+/* [GC:] EN/RU: Contract/Договор — game_input_events.hpp. */
+FVM_Result frame_game_input_changes(FVM_Context *context, FVM_ExecutionWorkScope &work)
+{
+    if (!context->game_input_devices || context->player9_system_paused ||
+        context->avm2_running || context->avm2_loading)
+    {
+        return FVM_OK;
+    }
+    FVM_GameInputHandle handles[FVM_GAME_INPUT_MAX_DEVICES];
+    const unsigned int count = fvm_game_input_frame_changes(context, handles);
+    for (unsigned int i = 0; i < count && !context->player9_system_paused; ++i)
+    {
+        FVM_Object *device = load_object(context->game_input_devices, handles[i]);
+        if (!device || !game_device_enabled(*device))
+        {
+            fvm_game_input_clear_changes(context, handles[i]);
+            continue;
+        }
+        FVM_ObjectRootScope retained(context, device);
+        const unsigned int controls = static_cast<unsigned int>(load_slot(device, GameDeviceCount).number);
+        for (unsigned int j = 0; j < controls && !context->player9_system_paused &&
+            game_device_enabled(*device); ++j)
+        {
+            FVM_Result result = work.step();
+            if (result != FVM_OK)
+            {
+                return result;
+            }
+            if (fvm_game_input_take_change(context, handles[i], j))
+            {
+                /* [GC:] The rooted device owns the control throughout the call.
+                 * RU: Удерживаемое устройство владеет контролом во время вызова. */
+                FVM_Object *control = load_object(device, GameDeviceControlFirst + j);
+                result = service_event(*control, NativeEvent, "change");
+                if (result != FVM_OK)
+                {
+                    return result;
+                }
+            }
+        }
+    }
+    return FVM_OK;
 }
 }

@@ -84,3 +84,5 @@ python3 disVM/compiler/tests_as3_target_playback.py --compiler PATH_TO_C_TEST --
 **0.2784:** [Typed GameInputEvent](AVM2_GAME_INPUT.md) — fourth FP11.8/SWF21 class, device, three constants, clone, explicit AS3 dispatch and GC; automatic host delivery, CHANGE, caching and OS ports remain open.
 
 **0.2785:** [Automatic GameInput lifecycle](AVM2_GAME_INPUT.md) — owner-poll deviceAdded/deviceRemoved, weak sources, stable identity and coalesced snapshots; DEVICE_UNUSABLE, CHANGE, sampleInterval, caching and OS ports remain open.
+
+**0.2786:** [GameInput control CHANGE](AVM2_GAME_INPUT.md) — one event per changed enabled control per tick, including changes returning to the original value; fresh samples deferred, disable resets; DEVICE_UNUSABLE, sampleInterval, caching and OS ports remain open.

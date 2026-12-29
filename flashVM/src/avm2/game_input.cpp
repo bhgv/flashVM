@@ -12,6 +12,7 @@
 #include "abc_ids.h"
 #include "loader_state.hpp"
 #include "../core/object_root_scope.hpp"
+#include "../core/game_input_registry.hpp"
 #include "../standard/movieclip_storage.hpp"
 
 namespace fvm_avm2
@@ -252,7 +253,12 @@ FVM_Result write_game_input(FVM_Context *context, const FVM_Value &receiver,
             FVM_GameInputDeviceInfo info;
             info.struct_size = sizeof(info);
             const bool connected = fvm_game_input_device_info(context, game_device_handle(*receiver.object), &info) == FVM_OK;
-            fvm_value_boolean(&receiver.object->indexed[GameDeviceEnabled], connected && converted.boolean);
+            const bool enabled = connected && converted.boolean;
+            if (connected && enabled != load_slot(receiver.object, GameDeviceEnabled).boolean)
+            {
+                fvm_game_input_clear_changes(context, info.handle);
+            }
+            fvm_value_boolean(&receiver.object->indexed[GameDeviceEnabled], enabled);
         }
         return result;
     }

@@ -20,6 +20,8 @@ struct Device
 {
     FVM_GameInputDeviceInfo info; /* Copied identity / Копия ID. */
     FVM_GameInputControlInfo controls[FVM_GAME_INPUT_MAX_CONTROLS]; /* Descriptors + values / Описания и значения. */
+    bool dirty[FVM_GAME_INPUT_MAX_CONTROLS]; /* Changed since capture / Изменения после снимка. */
+    bool pending[FVM_GAME_INPUT_MAX_CONTROLS]; /* Captured, not yet delivered / Снятые, ещё не доставлены. */
 };
 }
 
@@ -144,6 +146,59 @@ void fvm_game_input_cleanup(FVM_Context *context)
 {
     delete context->game_input_registry;
     context->game_input_registry = 0;
+}
+
+
+/* EN/RU: Contract/Договор — game_input_registry.hpp. */
+void fvm_game_input_clear_changes(FVM_Context *context, FVM_GameInputHandle handle)
+{
+    Device *device = find(context->game_input_registry, handle);
+    if (device)
+    {
+        std::memset(device->dirty, 0, sizeof(device->dirty));
+        std::memset(device->pending, 0, sizeof(device->pending));
+    }
+}
+
+
+/* EN/RU: Contract/Договор — game_input_registry.hpp. */
+unsigned int fvm_game_input_frame_changes(FVM_Context *context, FVM_GameInputHandle *handles)
+{
+    FVM_GameInputRegistry *registry = context->game_input_registry;
+    if (!registry || !registry->available)
+    {
+        return 0;
+    }
+    unsigned int count = 0;
+    for (unsigned int i = 0; i < registry->count; ++i)
+    {
+        Device &device = registry->devices[i];
+        bool any = false;
+        for (unsigned int j = 0; j < device.info.control_count; ++j)
+        {
+            device.pending[j] = device.pending[j] || device.dirty[j];
+            device.dirty[j] = false;
+            any = any || device.pending[j];
+        }
+        if (any)
+        {
+            handles[count++] = device.info.handle;
+        }
+    }
+    return count;
+}
+
+
+/* EN/RU: Contract/Договор — game_input_registry.hpp. */
+bool fvm_game_input_take_change(FVM_Context *context, FVM_GameInputHandle handle, unsigned int index)
+{
+    Device *device = find(context->game_input_registry, handle);
+    if (!device || index >= device->info.control_count || !device->pending[index])
+    {
+        return false;
+    }
+    device->pending[index] = false;
+    return true;
 }
 
 
@@ -344,6 +399,12 @@ extern "C" FVM_Result fvm_game_input_publish(FVM_Context *context, FVM_GameInput
     }
     for (unsigned int i = 0; i < count; ++i)
     {
+        /* EN: Sticky even if a later sample returns to the original value.
+         * RU: Сохранять отметку даже при возврате к прежнему значению. */
+        if (device->controls[i].value != values[i])
+        {
+            device->dirty[i] = true;
+        }
         device->controls[i].value = values[i];
     }
     return FVM_OK;

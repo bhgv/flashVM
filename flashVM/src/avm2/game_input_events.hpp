@@ -26,5 +26,12 @@ FVM_Result observe_game_input(FVM_Object &source);
  * подписанного источника; учесть переход до вызова. Вызывающий владеет
  * защитой доставки и общим бюджетом. Не вызывает нативный драйвер. */
 FVM_Result poll_game_input(FVM_Context *context, FVM_ExecutionWorkScope &work);
+
+
+/* [GC:] EN: Deliver at most one CHANGE per enabled control at an actual
+ * movieclip tick. The caller roots the scene and owns the shared work budget.
+ * RU: Доставить максимум один CHANGE на включённый контрол за тик клипа.
+ * Вызывающий удерживает сцену и владеет общим бюджетом работы. */
+FVM_Result frame_game_input_changes(FVM_Context *context, FVM_ExecutionWorkScope &work);
 }
 #endif

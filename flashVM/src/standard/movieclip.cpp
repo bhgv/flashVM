@@ -80,6 +80,7 @@
 #include "../avm2/domain_resource.hpp"
 #include "../avm2/events.hpp"
 #include "../avm2/frame_phases.hpp"
+#include "../avm2/game_input_events.hpp"
 #include "../avm2/loader.hpp"
 #include "../avm2/scene.hpp"
 #include "../avm2/text_snapshot_metrics.hpp"
@@ -6258,6 +6259,13 @@ extern "C" FVM_Result fvm_movieclip_advance(FVM_Context *c, FVM_Object *o, unsig
             {
                 scene = fvm_avm2::presented_scene(c, o);
                 r = phases.finish(*scene, roots);
+                if (r == FVM_OK)
+                {
+                    /* [GC:] One controller event batch per tick, never on a load-only projection.
+                     * RU: Одна пачка событий контроллера за тик, не при одной лишь загрузке. */
+                    FVM_NativeCallGuard::RootedRegion rooted(guard);
+                    r = fvm_avm2::frame_game_input_changes(c, work);
+                }
             }
             fvm_async_tasks_exchange(c, false);
             /* [GC:] Выбираем безопасную ветку обработки состояния сборки или корней. */

@@ -31,7 +31,7 @@ unreferenced cycles. Strings are copied into the managed heap.
 
 The native host chooses the sampling rate and publishes complete snapshots.
 The polling path reads the most recently accepted host snapshot only when
-the device is enabled. No synthetic change event is generated yet.
+the device is enabled. Frame-coalesced CHANGE delivery is described below.
 
 ## Typical AS3 use
 
@@ -96,9 +96,35 @@ The native device limit is unchanged.
 [Implementation](../src/avm2/game_input_events.cpp) ·
 [automatic delivery regression](../tests/avm2_game_input_hotplug_test.inc).
 
+## Control CHANGE delivery (0.2786)
+
+Every accepted host publication marks the controls whose value changed, even
+if later samples return to the original value. A rejected or identical
+publication marks nothing. At the end of each actual movieclip tick, after
+ExitFrame and before connection-service polling, the owning VM delivers one
+non-bubbling, non-cancelable Event.CHANGE per changed enabled control, in
+connection order and then control index order. The target is the stable
+GameInputControl object; reading value in a listener obtains the latest
+accepted sample. Zero-duration service polls and load-only frame projections
+do not deliver CHANGE. A paused VM defers the batch.
+
+Native storage has two flags per control: changes since capture and captured
+changes not yet attempted. The boundary captures all live changes before
+calling any guest handler. A callback's new publications therefore cannot join
+the current batch. Undelivered marks after a paused or failed batch survive
+to the next tick. A disabled device's changes are ignored; transitioning
+enabled in either direction discards both flag sets, including a disable/enable
+cycle from a listener. Repeated enabled=true is not a transition. A detached
+token cannot deliver to its replacement. Without a listener the change is
+consumed without allocating an Event. No public host C ABI change.
+
+[Frame dispatch](../src/avm2/game_input_events.cpp) ·
+[native capture](../src/multimedia/input/game_input.cpp) ·
+[ABC and capture regression](../tests/avm2_game_input_changes_test.inc).
+
 ## Not yet implemented
 
-Automatic OS/SDL gamepad adapters and host-driven DEVICE_UNUSABLE and CHANGE delivery, historical attach/removal dispatch order, sampleInterval scheduling,
+Automatic OS/SDL gamepad adapters and host-driven DEVICE_UNUSABLE delivery, historical attach/removal dispatch order, sampleInterval scheduling,
 sample caching to ByteArray, dynamic control extensions, and complete
 historical exception-ID/driver comparison. The native registry limits are our
 bounded implementation choices, not Flash Player's hardware limits.
@@ -113,7 +139,9 @@ traced-string GC, including cache retention without local device roots. The 0.27
 cover admission, typed construction, clone, explicit AS3 listener dispatch
 and retention of a detached device through a live event. 0.2785 tests automatic
 notifications for two sources, weak source lifetime, resubscription, provider
-shutdown and coalescing of a transient connection.
+shutdown and coalescing of a transient connection. 0.2786 adds two-axis CHANGE,
+round-trip values, zero polls, GC, pause, listener removal, disable/re-enable
+from an AS3 callback, malformed snapshots, detach, and native capture isolation.
 [Native host fixture](../tests/game_input.c) checks isolation and bounds;
 [API catalogue](../tests/avm2_api_profiles.cpp) adds 360 exact GameInput gates;
 [compiler](../../disVM/compiler/test_as3_target.c) verifies older imports are
