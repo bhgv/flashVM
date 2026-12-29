@@ -63,6 +63,16 @@ FVM_Result fvm_draw_validate_indices(FVM_GraphicsDevice *device, FVM_GraphicsHan
 FVM_Result fvm_draw_prepare(FvmDrawTarget *target, FVM_GraphicsDevice *device, size_t count,
     unsigned long forbidden_texture, FVM_GraphicsDrawWork work, void *work_state)
 {
+    return fvm_draw_prepare_targets(target, device, count, &forbidden_texture,
+        forbidden_texture ? 1U : 0U, 1U, work, work_state);
+}
+
+
+/* EN/RU: Contract/Договор — graphics_draw_private.h. */
+FVM_Result fvm_draw_prepare_targets(FvmDrawTarget *target, FVM_GraphicsDevice *device, size_t count,
+    const unsigned long *tokens, unsigned int token_count, unsigned int color_mask,
+    FVM_GraphicsDrawWork work, void *work_state)
+{
     FVM_GraphicsHandle program;
     FVM_Result result;
     if (count > FVM_GRAPHICS_DRAW_MAX_TRIANGLES || !device->geometry.buffer_read)
@@ -74,17 +84,19 @@ FVM_Result fvm_draw_prepare(FvmDrawTarget *target, FVM_GraphicsDevice *device, s
     {
         return result;
     }
-    result = fvm_graphics_program_preflight_textures(device, program, forbidden_texture,
+    result = fvm_graphics_program_preflight_textures(device, program, tokens, token_count,
         &target->texture_reads_per_fragment, &target->helper_steps);
     if (result != FVM_OK)
     {
         return result;
     }
-    result = fvm_graphics_program_draw_steps(device, program, &target->vertex_steps, &target->fragment_steps, &target->derivative_quad, &target->shader_depth);
+    result = fvm_graphics_program_draw_steps(device, program, &target->vertex_steps, &target->fragment_steps, &target->derivative_quad, &target->shader_depth, color_mask);
     if (result != FVM_OK)
     {
         return result;
     }
+    memset(target->extra_pixels, 0, sizeof(target->extra_pixels));
+    target->color_mask = color_mask;
     target->shader_steps_left = FVM_GRAPHICS_DRAW_MAX_AGAL2_STEPS;
     target->device = device;
     target->sample_count = FVM_GRAPHICS_REFERENCE_SAMPLE_1;

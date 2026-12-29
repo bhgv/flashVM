@@ -79,7 +79,7 @@ static int run(void)
         actual.address_u==FVM_GRAPHICS_TEXTURE_REPEAT);
     state.filter=FVM_GRAPHICS_TEXTURE_LINEAR;state.mip=FVM_GRAPHICS_MIP_LINEAR;
     CHECK(fvm_graphics_program_set_sampler_state(device,0,&state)==FVM_OK);
-    CHECK(fvm_graphics_program_preflight_textures(device,program,0,&reads,&helpers)==FVM_OK &&
+    CHECK(fvm_graphics_program_preflight_textures(device,program,NULL,0,&reads,&helpers)==FVM_OK &&
         reads==24 && helpers==2);
     CHECK(fvm_graphics_program_run(device,program,FVM_GRAPHICS_SHADER_FRAGMENT,&input,&out)==FVM_OK &&
         out.output[0]==1 && out.output[1]==1 && out.output[2]==1);
@@ -95,11 +95,11 @@ static int run(void)
     CHECK(fvm_graphics_texture_bind(device,0,rect)==FVM_OK);
     CHECK(fvm_graphics_program_run(device,program,FVM_GRAPHICS_SHADER_FRAGMENT,&input,&out)==FVM_INVALID_ARGUMENT &&
         !memcmp(&out,&before,sizeof(out)));
-    CHECK(fvm_graphics_program_preflight_textures(device,program,0,&reads,&helpers)==FVM_INVALID_ARGUMENT);
+    CHECK(fvm_graphics_program_preflight_textures(device,program,NULL,0,&reads,&helpers)==FVM_INVALID_ARGUMENT);
     CHECK(fvm_graphics_program_bind(device,program)==FVM_OK);
     CHECK(fvm_graphics_program_run(device,program,FVM_GRAPHICS_SHADER_FRAGMENT,&input,&out)==FVM_OK &&
         out.output[0]==1 && out.output[1]==1 && out.output[2]==0);
-    CHECK(fvm_graphics_program_preflight_textures(device,program,0,&reads,&helpers)==FVM_OK &&
+    CHECK(fvm_graphics_program_preflight_textures(device,program,NULL,0,&reads,&helpers)==FVM_OK &&
         reads==1 && helpers==0);
     CHECK(fvm_graphics_program_set_sampler_state(device,0,&state)==FVM_OK);
     CHECK(upload(device,program,&vertex,&fragment)==FVM_OK);

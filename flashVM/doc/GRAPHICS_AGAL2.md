@@ -497,6 +497,33 @@ attachments and compares 64 pixels per dialect. Multi-attachment submission,
 guest Standard admission, floating targets and physical device acceptance
 remain open.
 
+<a id="mrt-draw-02817"></a>
+## v0.2817 — Atomic CPU multi-target raster
+
+[fvm_graphics_device_draw_triangles_mrt2](FVM_GRAPHICS_DEVICE_DRAW_TRIANGLES_MRT2.md)
+admits one to four distinct RGBA8 texture objects on the built-in reference
+CPU provider, at equal selected mip dimensions (2D or cube faces). The color
+attachment mask must exactly match the shader's output mask, including oc0.
+No texture object may be sampled by that draw, even through a different mip.
+All targets share one viewport, scissor, cull, color mask, blend and optional
+caller-owned D24S8; blend uses each destination's existing pixel. Each
+fragment runs once, with one depth/stencil decision and discard for every
+attachment. The shader may write od.x or compute derivatives.
+
+Validate all targets, state and indices before allocating copies. Charge
+copies per attachment and retain the established shader/texel/sample budgets.
+No callback occurs during final publication: after a complete successful
+draw, the built-in CPU buffers are copied and residency masks updated, then
+depth published. Failure preserves all targets, neighboring levels and depth.
+No backbuffer or present required; active texture scopes, custom providers,
+compressed/float targets, per-target blend, MSAA and guest MRT are not admitted
+by this operation. Existing single-target API rejects multi-output programs.
+
+[Regression](../tests/graphics_program_agal2_mrt_draw.c) exercises 64 target
+pixels, depth/stencil, sparse mip and cube targets, discard, derivative
+results, blend/write mask, feedback, invalid later triangle, late work refusal,
+scope/loss and incorrect selections.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 
@@ -509,6 +536,7 @@ Source line links describe the current checkout, including in historical notes.
 | `FVM_GRAPHICS_AGAL2_MAX_SHADER_BYTES` | macro / define | [include/flashvm/graphics_program.h:21](../include/flashvm/graphics_program.h#L21) |
 | `FVM_GRAPHICS_AGAL2_VARYINGS` | macro / define | [include/flashvm/graphics_program2.h:16](../include/flashvm/graphics_program2.h#L16) |
 | `FVM_GRAPHICS_AGAL_MAX_SHADER_BYTES` | macro / define | [include/flashvm/graphics_program.h:14](../include/flashvm/graphics_program.h#L14) |
+| `fvm_graphics_device_draw_triangles_mrt2` | function | [include/flashvm/graphics_render_mrt.h:57](../include/flashvm/graphics_render_mrt.h#L57) |
 | `FVM_GRAPHICS_DRAW_MAX_AGAL2_STEPS` | macro / define | [include/flashvm/graphics_draw.h:18](../include/flashvm/graphics_draw.h#L18) |
 | `FVM_GRAPHICS_PROGRAM_AGAL2_SUBSET` | macro / define | [include/flashvm/graphics_program.h:87](../include/flashvm/graphics_program.h#L87) |
 | `fvm_graphics_program_get_sampler_state2` | function | [include/flashvm/graphics_program2.h:149](../include/flashvm/graphics_program2.h#L149) |

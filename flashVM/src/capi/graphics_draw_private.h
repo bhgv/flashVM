@@ -27,10 +27,12 @@ typedef struct FvmDrawTarget
 {
     FVM_GraphicsDevice *device;      /* Borrowed owner device / Заимствованное устройство. */
     unsigned char *depth; /* Optional private D24S8 copy / Закрытая копия D24S8. */
+    unsigned char *extra_pixels[FVM_GRAPHICS_AGAL2_COLOR_OUTPUTS - 1U]; /* Private MRT colors / Закрытые цели MRT. */
     unsigned char *pixels;           /* Private RGBA8 copy / Закрытая копия RGBA8. */
     FVM_GraphicsStencilState stencil; /* Fixed S8 state / Состояние S8. */
     FVM_GraphicsPipelineState state; /* Fixed draw state / Состояние вызова. */
     unsigned int height; /* Full target height / Высота цели. */
+    unsigned int color_mask; /* Exact attached/output masks / Точная маска целей/выходов. */
     unsigned int shader_depth; /* Late depth test for od / Поздняя проверка od. */
     unsigned int derivative_quad; /* True for screen derivatives / Экранные производные. */
     unsigned int width;              /* Full backbuffer width / Ширина back. */
@@ -59,6 +61,13 @@ FVM_Result fvm_draw_validate_indices(FVM_GraphicsDevice *device, FVM_GraphicsHan
  * forbidden token отключает запрет обратной связи. */
 FVM_Result fvm_draw_prepare(FvmDrawTarget *target, FVM_GraphicsDevice *device, size_t count,
     unsigned long forbidden_texture, FVM_GraphicsDrawWork work, void *work_state);
+
+
+/* EN: Same preflight with exact output mask and all attached object tokens.
+ * RU: Та же проверка с точной маской выходов и токенами всех целей. */
+FVM_Result fvm_draw_prepare_targets(FvmDrawTarget *target, FVM_GraphicsDevice *device, size_t count,
+    const unsigned long *tokens, unsigned int token_count, unsigned int color_mask,
+    FVM_GraphicsDrawWork work, void *work_state);
 
 
 /* EN: Account for reading and final publication of private packed copies.

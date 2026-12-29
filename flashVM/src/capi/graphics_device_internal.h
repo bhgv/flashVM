@@ -131,7 +131,8 @@ void fvm_graphics_device_release_storage(FVM_GraphicsDevice *device, DeviceBuffe
 /* EN: Validate all static fragment texture bindings of the selected program.
  * RU: Проверить все статические текстурные привязки выбранной программы. */
 FVM_Result fvm_graphics_program_preflight_textures(FVM_GraphicsDevice *device, FVM_GraphicsHandle program,
-    unsigned long forbidden_texture, unsigned int *reads_per_fragment, unsigned int *helper_steps);
+    const unsigned long *forbidden_textures, unsigned int forbidden_count,
+    unsigned int *reads_per_fragment, unsigned int *helper_steps);
 
 
 /* EN: Report static stage counts for a ready pair containing AGAL2,
@@ -139,7 +140,8 @@ FVM_Result fvm_graphics_program_preflight_textures(FVM_GraphicsDevice *device, F
  * RU: Выдать числа команд готовой пары с AGAL2 или нули для чистой AGAL1;
  * также флаги quad и записи глубины; при ошибке выходы неизменны. */
 FVM_Result fvm_graphics_program_draw_steps(FVM_GraphicsDevice *device, FVM_GraphicsHandle program,
-    unsigned int *vertex_steps, unsigned int *fragment_steps, unsigned int *quad, unsigned int *depth);
+    unsigned int *vertex_steps, unsigned int *fragment_steps, unsigned int *quad, unsigned int *depth,
+    unsigned int color_mask);
 
 
 /* EN: Validate a pipeline snapshot against explicit target dimensions.

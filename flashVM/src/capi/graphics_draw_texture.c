@@ -294,3 +294,5 @@ FVM_Result fvm_draw_multisample_texture(FVM_GraphicsDevice *device,
     free(target.pixels);
     return result;
 }
+
+#include "graphics_draw_mrt.inc"

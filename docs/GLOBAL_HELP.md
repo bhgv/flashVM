@@ -119,6 +119,8 @@ also browse the original source paths.
 
 **0.2788:** [GameInput sampling](../flashVM/doc/AVM2_GAME_INPUT.md) — enabled sampleInterval int, bounded monotonic raw offers, latest frame sample at zero and rate-limited positive offers, unchanged direct publication; caching and OS ports remain open.
 
+**0.2817:** [Atomic CPU multi-target raster](../flashVM/doc/GRAPHICS_AGAL2.md#mrt-draw-02817) — Up to four RGBA8 levels with one fragment evaluation, shared late D24/S8, per-destination blending, exact feedback/output-mask guards and atomic rollback.
+
 **0.2816:** [Complete MRT fragment results](../flashVM/doc/GRAPHICS_AGAL2.md#mrt-results-02816) — AGAL2 oc0–3, complete explicit/bound results, native quad scratch, independent GLSL/ESSL framebuffer tests; multi-target submission remains open.
 
 **0.2815:** [Programmable AGAL2 fragment depth](../flashVM/doc/GRAPHICS_AGAL2.md#fragment-depth-02815) — Native scalar od.x, separate definite depth output, late D24/S8 after shader/discard; CPU and GLSL/ESSL comparisons without changing public output record sizes.

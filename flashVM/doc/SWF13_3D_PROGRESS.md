@@ -4,6 +4,10 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2817 — R26 · Atomic CPU multi-target raster
+
+[Atomic CPU multi-target raster](GRAPHICS_AGAL2.md#mrt-draw-02817) — Up to four RGBA8 levels with one fragment evaluation, shared late D24/S8, per-destination blending, exact feedback/output-mask guards and atomic rollback.
+
 ## 0.2816 — R26 · Complete MRT fragment results
 
 [Complete MRT fragment results](GRAPHICS_AGAL2.md#mrt-results-02816) — AGAL2 oc0–3, complete explicit/bound results, native quad scratch, independent GLSL/ESSL framebuffer tests; multi-target submission remains open.

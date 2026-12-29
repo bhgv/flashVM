@@ -247,6 +247,8 @@ static FVM_Result fragment(FvmDrawTarget *target, const ScreenVertex *v,
 {
     unsigned long depth = 0UL;
     float shader_depth = 0.0f;
+    float extra[FVM_GRAPHICS_AGAL2_COLOR_OUTPUTS - 1U][4];
+    float (*extra_out)[4] = target->color_mask != 1U ? extra : NULL;
     unsigned char *depth_pixel = NULL;
     FVM_GraphicsStencilAction stencil_action = FVM_GRAPHICS_STENCIL_KEEP;
     int pass = 1;
@@ -299,8 +301,8 @@ static FVM_Result fragment(FvmDrawTarget *target, const ScreenVertex *v,
     {
         return result;
     }
-    result = target->derivative_quad ? fvm_graphics_program_run_quad(target->device, inputs, center, &output, &shader_depth, NULL) :
-        fvm_graphics_program_run_raster(target->device, inputs, valid, &output, &shader_depth, NULL);
+    result = target->derivative_quad ? fvm_graphics_program_run_quad(target->device, inputs, center, &output, &shader_depth, extra_out) :
+        fvm_graphics_program_run_raster(target->device, inputs, valid, &output, &shader_depth, extra_out);
     if (result == FVM_OK && !output.discarded)
     {
         if (depth_pixel && target->shader_depth)
@@ -315,6 +317,14 @@ static FVM_Result fragment(FvmDrawTarget *target, const ScreenVertex *v,
         if (pass)
         {
             write_color(&target->state, output.output, target->pixels + sample_index * FVM_REFERENCE_RGBA_BYTES);
+            for (i = 1U; i < FVM_GRAPHICS_AGAL2_COLOR_OUTPUTS; ++i)
+            {
+                if (target->extra_pixels[i - 1U])
+                {
+                    write_color(&target->state, extra[i - 1U],
+                        target->extra_pixels[i - 1U] + sample_index * FVM_REFERENCE_RGBA_BYTES);
+                }
+            }
             if (depth_pixel && target->state.depth_write)
             {
                 fvm_draw_depth_write(depth_pixel, depth);

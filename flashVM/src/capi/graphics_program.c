@@ -156,7 +156,8 @@ FVM_API FVM_Result fvm_graphics_program_upload_options(FVM_GraphicsDevice *devic
 
 /* EN/RU: Contract/Договор — graphics_device_internal.h. */
 FVM_Result fvm_graphics_program_preflight_textures(FVM_GraphicsDevice *device,
-    FVM_GraphicsHandle handle, unsigned long forbidden_texture, unsigned int *reads_per_fragment, unsigned int *helper_steps)
+    FVM_GraphicsHandle handle, const unsigned long *forbidden_textures, unsigned int forbidden_count,
+    unsigned int *reads_per_fragment, unsigned int *helper_steps)
 {
     const DeviceBuffer *entry = fvm_graphics_program_entry(device, handle);
     const GraphicsProgram *program;
@@ -183,13 +184,18 @@ FVM_Result fvm_graphics_program_preflight_textures(FVM_GraphicsDevice *device,
      * even if its other mip or face could be read by a shader.
      * RU: Запретить обратную связь через используемый слот целевой текстуры,
      * даже если шейдер мог читать другие mip или грань. */
-    if (forbidden_texture)
+    if (forbidden_count)
     {
         for (i = 0; i < FVM_GRAPHICS_AGAL2_TEXTURE_SLOTS; ++i)
         {
-            if (program->fragment.samplers[i].faces && device->texture_bindings[i] == forbidden_texture)
+            unsigned int j;
+            for (j = 0; j < forbidden_count; ++j)
             {
-                return FVM_INVALID_ARGUMENT;
+                if (forbidden_textures[j] && program->fragment.samplers[i].faces &&
+                    device->texture_bindings[i] == forbidden_textures[j])
+                {
+                    return FVM_INVALID_ARGUMENT;
+                }
             }
         }
     }
@@ -227,7 +233,8 @@ FVM_Result fvm_graphics_program_preflight_textures(FVM_GraphicsDevice *device,
 
 /* EN/RU: Contract/Договор — graphics_device_internal.h. */
 FVM_Result fvm_graphics_program_draw_steps(FVM_GraphicsDevice *device, FVM_GraphicsHandle handle,
-    unsigned int *vertex_steps, unsigned int *fragment_steps, unsigned int *quad, unsigned int *depth)
+    unsigned int *vertex_steps, unsigned int *fragment_steps, unsigned int *quad, unsigned int *depth,
+    unsigned int color_mask)
 {
     const DeviceBuffer *entry = fvm_graphics_program_entry(device, handle);
     const GraphicsProgram *program;
@@ -242,7 +249,7 @@ FVM_Result fvm_graphics_program_draw_steps(FVM_GraphicsDevice *device, FVM_Graph
     {
         return FVM_ERROR;
     }
-    if (program->fragment.color_mask != 1U)
+    if (program->fragment.color_mask != color_mask)
     {
         return FVM_UNSUPPORTED;
     }

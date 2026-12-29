@@ -1,5 +1,7 @@
 # FlashVM C89/C++98 API index
 
+[R26: Atomic CPU multi-target raster](GRAPHICS_AGAL2.md#mrt-draw-02817).
+
 [R26: Complete MRT fragment results](GRAPHICS_AGAL2.md#mrt-results-02816).
 
 [R26: Programmable AGAL2 fragment depth](GRAPHICS_AGAL2.md#fragment-depth-02815).
@@ -24,6 +26,7 @@
 
 [fvm_graphics_program_run2](FVM_GRAPHICS_PROGRAM_RUN2.md) · [fvm_graphics_program_run_bound2](FVM_GRAPHICS_PROGRAM_RUN_BOUND2.md) · [fvm_graphics_program_run_bound_vertex2](FVM_GRAPHICS_PROGRAM_RUN_BOUND_VERTEX2.md).
 [fvm_graphics_program_run_fragment2](FVM_GRAPHICS_PROGRAM_RUN_FRAGMENT2.md) · [fvm_graphics_program_run_bound_fragment2](FVM_GRAPHICS_PROGRAM_RUN_BOUND_FRAGMENT2.md).
+[fvm_graphics_device_draw_triangles_mrt2](FVM_GRAPHICS_DEVICE_DRAW_TRIANGLES_MRT2.md).
 
 [R26: AGAL2 ten varying registers and full-record C ABI](GRAPHICS_AGAL2.md#varyings-02804).
 
@@ -480,6 +483,7 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_context_destroy` | function | [include/flashvm/flashvm.h:86](../include/flashvm/flashvm.h#L86) |
 | `fvm_graphics_buffer_create_typed_usage` | function | [include/flashvm/graphics_buffer.h:66](../include/flashvm/graphics_buffer.h#L66) |
 | `fvm_graphics_buffer_usage` | function | [include/flashvm/graphics_buffer.h:75](../include/flashvm/graphics_buffer.h#L75) |
+| `fvm_graphics_device_draw_triangles_mrt2` | function | [include/flashvm/graphics_render_mrt.h:57](../include/flashvm/graphics_render_mrt.h#L57) |
 | `fvm_graphics_device_set_blend_factors` | function | [include/flashvm/graphics_device.h:385](../include/flashvm/graphics_device.h#L385) |
 | `fvm_graphics_program_get_sampler_state` | function | [include/flashvm/graphics_program.h:110](../include/flashvm/graphics_program.h#L110) |
 | `fvm_graphics_program_get_sampler_state2` | function | [include/flashvm/graphics_program2.h:149](../include/flashvm/graphics_program2.h#L149) |

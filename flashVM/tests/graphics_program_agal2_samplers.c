@@ -169,8 +169,8 @@ static int states(FVM_GraphicsDevice *d,FVM_GraphicsHandle h)
     saved=actual;
     CHECK(fvm_graphics_program_get_sampler_state(d,15,&actual)==FVM_INVALID_ARGUMENT &&
         !memcmp(&saved,&actual,sizeof(actual)));
-    CHECK(fvm_graphics_program_preflight_textures(d,h,0,&reads,&helpers)==FVM_OK && reads==24 && helpers==2);
-    CHECK(fvm_graphics_program_preflight_textures(d,h,tex.token,&reads,&helpers)==FVM_INVALID_ARGUMENT);
+    CHECK(fvm_graphics_program_preflight_textures(d,h,NULL,0,&reads,&helpers)==FVM_OK && reads==24 && helpers==2);
+    CHECK(fvm_graphics_program_preflight_textures(d,h,&tex.token,1,&reads,&helpers)==FVM_INVALID_ARGUMENT);
     CHECK(fvm_graphics_program_run_bound(d,FVM_GRAPHICS_SHADER_FRAGMENT,&input,&output)==FVM_OK);
     previous=output;
     CHECK(fvm_graphics_texture_create(d,1,1,FVM_GRAPHICS_TEXTURE_CUBE,0,&cube)==FVM_OK);
@@ -235,7 +235,7 @@ static int draw(FVM_GraphicsDevice *d,FVM_GraphicsHandle h,
     {
         CHECK(fvm_graphics_texture_bind2(d,i,textures[i])==FVM_OK);
     }
-    CHECK(fvm_graphics_program_preflight_textures(d,h,0,&reads,&helpers)==FVM_OK && reads==16 && helpers==0);
+    CHECK(fvm_graphics_program_preflight_textures(d,h,NULL,0,&reads,&helpers)==FVM_OK && reads==16 && helpers==0);
     CHECK(fvm_graphics_program_set_constants(d,FVM_GRAPHICS_SHADER_VERTEX,0,1,constants,4)==FVM_OK);
     for (i=0;i<12;++i)
     {

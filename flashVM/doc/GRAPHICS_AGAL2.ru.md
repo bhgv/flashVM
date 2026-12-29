@@ -492,6 +492,32 @@ GLSL120 использует gl_FragData; ESSL100 требует GL_EXT_draw_buf
 RGBA8-цели и сравнивает 64 пикселя на диалект. Открыты отправка в несколько
 целей, допуск гостевого Standard, float-цели и физические устройства.
 
+<a id="mrt-draw-02817"></a>
+## v0.2817 — Атомарный CPU-растр нескольких целей
+
+[fvm_graphics_device_draw_triangles_mrt2](FVM_GRAPHICS_DEVICE_DRAW_TRIANGLES_MRT2.ru.md)
+допускает от одной до четырёх разных текстур RGBA8 встроенного CPU-провайдера
+с одинаковыми размерами выбранных mip (2D или грани куба). Маска целей
+точно совпадает с выходами шейдера, включая oc0. Ни одну целевую текстуру
+нельзя читать этим вызовом даже на другом mip. Общие viewport, scissor,
+cull, маска записи, blend и необязательная D24S8 вызывающего; blend использует
+прежний пиксель каждой цели. Фрагмент выполняется один раз, с общей проверкой
+depth/stencil и discard для всех целей. Допустимы od.x и производные.
+
+До выделения копий проверяются все цели, состояние и индексы. Копии
+учитываются отдельно для каждой цели, сохранены пределы команд, текселей
+и проб. При конечной публикации нет callback: после полного успеха
+копируются CPU-буферы, обновляются маски резидентности, затем публикуется
+глубина. При отказе цели, соседние уровни и глубина неизменны. Backbuffer
+и present не нужны; активная область текстуры, внешние провайдеры,
+сжатые/float-цели, отдельный blend, MSAA и гостевой MRT не допускаются.
+Старый одноцелевой API отклоняет многоцветные программы.
+
+[Регрессия](../tests/graphics_program_agal2_mrt_draw.c) проверяет 64 пикселя
+целей, depth/stencil, разреженные mip и грани куба, discard, производные,
+blend/маску записи, обратную связь, ошибочный поздний треугольник, поздний
+отказ бюджета, scope/loss и неверные привязки.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 
@@ -504,6 +530,7 @@ Source line links describe the current checkout, including in historical notes.
 | `FVM_GRAPHICS_AGAL2_MAX_SHADER_BYTES` | macro / define | [include/flashvm/graphics_program.h:21](../include/flashvm/graphics_program.h#L21) |
 | `FVM_GRAPHICS_AGAL2_VARYINGS` | macro / define | [include/flashvm/graphics_program2.h:16](../include/flashvm/graphics_program2.h#L16) |
 | `FVM_GRAPHICS_AGAL_MAX_SHADER_BYTES` | macro / define | [include/flashvm/graphics_program.h:14](../include/flashvm/graphics_program.h#L14) |
+| `fvm_graphics_device_draw_triangles_mrt2` | function | [include/flashvm/graphics_render_mrt.h:57](../include/flashvm/graphics_render_mrt.h#L57) |
 | `FVM_GRAPHICS_DRAW_MAX_AGAL2_STEPS` | macro / define | [include/flashvm/graphics_draw.h:18](../include/flashvm/graphics_draw.h#L18) |
 | `FVM_GRAPHICS_PROGRAM_AGAL2_SUBSET` | macro / define | [include/flashvm/graphics_program.h:87](../include/flashvm/graphics_program.h#L87) |
 | `fvm_graphics_program_get_sampler_state2` | function | [include/flashvm/graphics_program2.h:149](../include/flashvm/graphics_program2.h#L149) |
