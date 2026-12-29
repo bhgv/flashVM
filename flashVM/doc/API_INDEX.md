@@ -1,5 +1,7 @@
 # FlashVM C89/C++98 API index
 
+[GLB cameras and projection matrices](../../common/modelio/doc/modelio_gltf_decode_camera.md) · [modelio_gltf_camera_projection](../../common/modelio/doc/modelio_gltf_camera_projection.md).
+
 [Native module owner teardown](AIR_RUNTIME.md#native-module-owner-teardown).
 
 [R55: Local native C module loader](AIR_RUNTIME.md#native-module-loader).

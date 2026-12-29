@@ -55,9 +55,13 @@ typedef struct GltfBudget {
     jmp_buf *escape; /* Active vendor allocation boundary / Граница выделений библиотеки. */
 } GltfBudget;
 
+/* EN/RU: Additional metadata preflight / Проверка метаданных. */
+#define MODELIO_GLTF_CHECK_SCENE 1
+#define MODELIO_GLTF_CHECK_CAMERA 2
+
 /* EN/RU: Parse checked JSON with allocation budget / Разбор проверенного JSON с бюджетом.
  * budget: shared call budget / общий бюджет; json,size: GLB JSON / JSON GLB;
- * scene_checks: strict scene tokens / строгие токены сцены;
+ * scene_checks: strict scene or camera tokens / строгие токены сцены или камер;
  * out: owned cgltf metadata / владеющие метаданные.
  */
 modelio_glb_status modelio_gltf_parse(GltfBudget *budget, const char *json,

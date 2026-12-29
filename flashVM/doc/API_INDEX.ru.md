@@ -1,5 +1,7 @@
 # Указатель C API FlashVM
 
+[Камеры GLB и матрицы проекции](../../common/modelio/doc/modelio_gltf_decode_camera.ru.md) · [modelio_gltf_camera_projection](../../common/modelio/doc/modelio_gltf_camera_projection.ru.md).
+
 [Уничтожение владельца нативного модуля](AIR_RUNTIME.ru.md#native-module-owner-teardown).
 
 [R55: Локальный загрузчик нативных C-модулей](AIR_RUNTIME.ru.md#native-module-loader).

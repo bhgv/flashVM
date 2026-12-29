@@ -23,3 +23,7 @@ The C99 bridge compiles the vendored reader with prefixed symbols and no bgfx, C
 ## Export
 
 The [single-mesh writer](modelio_gltf_encode_mesh.md) creates one scene, identity node, packed accessors, POSITION min/max and smallest legal index width. It writes BIN directly into the final allocation; rejects material references. Caller supplies unit normals if present. BIN cap INT_MAX−1 bytes matches the reader, max_bytes bounds the full GLB length. This is not an arbitrary scene writer or cgltf_write. [Export tutorial](../examples/gltf_mesh_export/README.md) · [Separate cgltf validation path](../tests/gltf_validate_test.c).
+
+## GLB cameras
+
+[GLB cameras](modelio_gltf_decode_camera.md) copy a selected camera and [projection matrices](modelio_gltf_camera_projection.md) support finite/infinite perspective and orthographic projection without a GPU. Camera world-transform inversion and backend depth adaptation remain viewer tasks.

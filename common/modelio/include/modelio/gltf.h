@@ -107,6 +107,41 @@ modelio_glb_status modelio_gltf_decode_scene(const void *data, size_t size,
 /* EN: Release owned static scene or NULL. RU: Освободить сцену или NULL. */
 void modelio_gltf_scene_free(modelio_gltf_scene *scene);
 
+/* EN: Camera projection kind / RU: Вид проекции камеры. */
+typedef enum modelio_gltf_camera_kind {
+    MODELIO_GLTF_PERSPECTIVE = 1,
+    MODELIO_GLTF_ORTHOGRAPHIC = 2
+} modelio_gltf_camera_kind;
+
+typedef struct modelio_gltf_camera {
+    modelio_gltf_camera_kind kind; /* Projection / Проекция. */
+    unsigned has_aspect_ratio; /* Explicit aspect for perspective / Явное отношение сторон. */
+    unsigned has_zfar; /* Finite far plane / Конечная дальняя плоскость. */
+    float znear, zfar; /* Clipping distances / Расстояния плоскостей отсечения. */
+    float aspect_ratio, yfov; /* Perspective ratio and radians / Перспектива и радианы. */
+    float xmag, ymag; /* Orthographic half extents / Полуразмеры ортопроекции. */
+} modelio_gltf_camera;
+
+/* EN: Copy the selected camera from trusted GLB into caller storage; no
+ * retained metadata. All camera records pass strict field preflight.
+ * max_bytes bounds peak parser allocations; out unchanged on failure.
+ * RU: Скопировать выбранную камеру GLB в память вызывающего; без удержания
+ * метаданных. Все записи камер проходят строгую проверку полей.
+ * max_bytes ограничивает пик выделений парсера; при ошибке out неизменен. */
+modelio_glb_status modelio_gltf_decode_camera(const void *data, size_t size,
+    size_t camera_index, size_t max_bytes, modelio_gltf_camera *out);
+
+/* EN: Construct a column-major right-handed projection, clip depth [-1,+1],
+ * camera looks along -Z. Use viewport_aspect only if perspective has no
+ * explicit ratio. Requires a usable yfov < pi, checks finite float results.
+ * On failure leave all sixteen output elements unchanged.
+ * RU: Правосторонняя проекция по столбцам, глубина clip [-1,+1], взгляд -Z.
+ * viewport_aspect используется только без явного отношения сторон.
+ * Требуется yfov < pi, проверка конечности float. При отказе 16 элементов
+ * неизменны. */
+modelio_glb_status modelio_gltf_camera_projection(const modelio_gltf_camera *camera,
+    float viewport_aspect, float out[16]);
+
 #ifdef __cplusplus
 }
 #endif

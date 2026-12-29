@@ -303,7 +303,7 @@ modelio_glb_status modelio_gltf_decode_scene(const void *data, size_t size,
     memset(&budget,0,sizeof(budget));
     budget.limit = max_bytes;
     status = modelio_gltf_parse(&budget,(const char *)data+info.json_offset,
-        info.json_size,1,&doc);
+        info.json_size,MODELIO_GLTF_CHECK_SCENE,&doc);
     if (status == MODELIO_GLB_OK) {
         status = extract(doc,scene_index,budget.limit-budget.used,out);
     }

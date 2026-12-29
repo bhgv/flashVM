@@ -119,6 +119,8 @@ also browse the original source paths.
 
 **0.2788:** [GameInput sampling](../flashVM/doc/AVM2_GAME_INPUT.md) — enabled sampleInterval int, bounded monotonic raw offers, latest frame sample at zero and rate-limited positive offers, unchanged direct publication; caching and OS ports remain open.
 
+**0.2875:** [GLB cameras and projection matrices](../common/modelio/doc/modelio_gltf_decode_camera.md) — C99 camera extraction, finite/infinite perspective, orthographic projection and checked matrices independent of renderer; example and source-only regression. [modelio_gltf_camera_projection](../common/modelio/doc/modelio_gltf_camera_projection.md) · [C99 example](../common/modelio/examples/gltf_camera/README.md).
+
 **0.2874:** [Native module owner teardown](../flashVM/doc/AIR_RUNTIME.md#native-module-owner-teardown) — Detach host-owned handles after context cleanup; other contexts sharing the library remain operational and the host closes detached handles explicitly.
 
 **0.2872:** [Local native C module loader](../flashVM/doc/AIR_RUNTIME.md#native-module-loader) — Trusted module loading with C ABI v3, export introspection and group revocation before unload.
