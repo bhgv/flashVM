@@ -147,10 +147,6 @@ FVM_Result fvm_draw_triangles_scratch(FvmDrawTarget *target, FVM_GraphicsHandle 
 {
     size_t i;
     FVM_Result result = FVM_OK;
-    if (target->derivative_quad && target->sample_count != FVM_GRAPHICS_REFERENCE_SAMPLE_1)
-    {
-        return FVM_UNSUPPORTED;
-    }
     for (i = 0; result == FVM_OK && i < count; ++i)
     {
         result = target->work ? target->work(target->work_state, 1U) : FVM_OK;

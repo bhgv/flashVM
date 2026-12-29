@@ -4,6 +4,10 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2818 — R26 · Same-sample derivative quads with MSAA
+
+[Same-sample derivative quads with MSAA](GRAPHICS_AGAL2.md#derivative-msaa-02818) — Native single-color backbuffer and texture scopes at 2/4/8 samples, per-sample od/KIL, exact resolve and rollback; MRT MSAA and GPU conformance remain open.
+
 ## 0.2817 — R26 · Atomic CPU multi-target raster
 
 [Atomic CPU multi-target raster](GRAPHICS_AGAL2.md#mrt-draw-02817) — Up to four RGBA8 levels with one fragment evaluation, shared late D24/S8, per-destination blending, exact feedback/output-mask guards and atomic rollback.

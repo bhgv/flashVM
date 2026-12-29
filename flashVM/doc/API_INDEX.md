@@ -1,5 +1,7 @@
 # FlashVM C89/C++98 API index
 
+[R26: Same-sample derivative quads with MSAA](GRAPHICS_AGAL2.md#derivative-msaa-02818).
+
 [R26: Atomic CPU multi-target raster](GRAPHICS_AGAL2.md#mrt-draw-02817).
 
 [R26: Complete MRT fragment results](GRAPHICS_AGAL2.md#mrt-results-02816).

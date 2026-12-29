@@ -284,7 +284,7 @@ static FVM_Result fragment(FvmDrawTarget *target, const ScreenVertex *v,
             return FVM_OK;
         }
     }
-    valid = target->derivative_quad ? quad_inputs(target, v, edges, sample_index, inputs, &center) :
+    valid = target->derivative_quad ? quad_inputs(target, v, edges, sample_index / target->sample_count, inputs, &center) :
         fragment_inputs(target, v, edges, inputs);
     if (!valid)
     {

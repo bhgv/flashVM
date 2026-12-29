@@ -6,8 +6,11 @@
 
 /* EN: Align to even framebuffer x and bottom-origin y. Shift edge equations
  * for helpers outside coverage/scissor; all four extrapolations must be valid.
+ * The input pixel is independent of sample index; the edge shift preserves
+ * the same subpixel sample offset in all four neighboring pixels.
  * RU: Выровнять по чётным x и y от нижней границы цели. Сместить уравнения
- * рёбер для соседей вне покрытия/scissor; все четыре пробы должны быть допустимы. */
+ * рёбер для соседей вне покрытия/scissor; все четыре пробы должны быть допустимы.
+ * Пиксель независим от номера пробы; смещение сохраняется во всех четырёх. */
 static unsigned int quad_inputs(const FvmDrawTarget *target, const ScreenVertex *v,
     const double *edges, size_t pixel, FvmRasterInput *inputs, unsigned int *center)
 {

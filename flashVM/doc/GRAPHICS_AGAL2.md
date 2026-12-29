@@ -524,6 +524,33 @@ pixels, depth/stencil, sparse mip and cube targets, discard, derivative
 results, blend/write mask, feedback, invalid later triangle, late work refusal,
 scope/loss and incorrect selections.
 
+<a id="derivative-msaa-02818"></a>
+## v0.2818 — Reference derivatives with 2x/4x/8x MSAA
+
+The existing CPU reference backbuffer and scoped texture multisample paths
+now admit the AGAL2 derivative quad. For a covered sample, divide the packed
+sample index by the sample count before aligning the pixel into the 2x2
+bottom-origin quad. The center's subpixel offset is preserved in each of
+the four neighboring pixels. Thus implicit mip footprints (for previously
+admitted plans), ddx/ddy, reconverged branches and KIL after dependencies
+can run per sample, with the original helper interpolation and work limits.
+Coverage, discard, late od.x depth, stencil and blending act on only the
+real sample. Resolve averages independently quantized RGBA8 samples.
+No additional retained memory or API version is necessary.
+
+The earlier MSAA rejection in historical derivative sections is superseded
+for **single color targets** on the built-in CPU provider. Multiple
+simultaneous multisampled targets, nonuniform-flow mip, float targets and
+physical GPU sample-frequency equivalence remain open. This deterministic
+reference policy is not proof of hardware Stage3D conformance.
+
+[Regression](../tests/graphics_program_agal2_msaa.c) checks every individual
+sample and all 16 resolved pixels, exact D24/S8 with programmed od and
+sample-dependent KIL, both backbuffer and scoped texture, 2/4/8 samples,
+and rollback with a one-unit work shortfall. The
+[existing derivative suite](../tests/graphics_program_agal2_derivatives.c)
+also exercises ALU, TEX, mip, reconvergence and discard with 2 samples.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

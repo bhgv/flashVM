@@ -296,9 +296,13 @@ static int draw(FVM_GraphicsDevice *d,FVM_GraphicsHandle h,int textured,int argc
     CHECK(fvm_graphics_device_draw_triangles_counted(d,ib,0,1,charge,&budget)==FVM_OK && !budget);
     CHECK(fvm_graphics_device_configure_reference_multisample(d,4,4,2,0)==FVM_OK);
     CHECK(fvm_graphics_device_clear(d,black)==FVM_OK);
-    CHECK(fvm_graphics_device_draw_triangles(d,ib,0,1)==FVM_UNSUPPORTED);
+    CHECK(fvm_graphics_device_draw_triangles(d,ib,0,1)==FVM_OK);
     CHECK(fvm_graphics_device_present(d)==FVM_OK);
-    CHECK(fvm_graphics_device_readback(d,pixels,sizeof(pixels))==FVM_OK && !memcmp(saved,pixels,sizeof(saved)));
+    CHECK(fvm_graphics_device_readback(d,pixels,sizeof(pixels))==FVM_OK);
+    for (i=0;i<16;++i)
+    {
+        CHECK(pixels[i*4+3]==(textured==4 && i%4==0?0:255));
+    }
     for (i=0;argc==5 && i<4;++i)
     {
         char source[8192];
