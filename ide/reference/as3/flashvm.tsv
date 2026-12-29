@@ -422,3 +422,6 @@ flash.display3D.Context3D.createIndexBuffer	method	instance	createIndexBuffer(nu
 flash.display3D.Context3D.createRectangleTexture	method	instance	createRectangleTexture(width:int,height:int,format:String,optimizeForRenderToTexture:Boolean):RectangleTexture	AVM2_RECTANGLE_TEXTURE
 flash.display3D.textures.RectangleTexture.uploadFromBitmapData	method	instance	uploadFromBitmapData(source:BitmapData):void	AVM2_RECTANGLE_TEXTURE
 flash.display3D.textures.RectangleTexture.uploadFromByteArray	method	instance	uploadFromByteArray(data:ByteArray,byteArrayOffset:uint):void	AVM2_RECTANGLE_TEXTURE
+flash.events.GameInputEvent.DEVICE_ADDED	constant	static	DEVICE_ADDED:String = "deviceAdded"	AVM2_GAME_INPUT
+flash.events.GameInputEvent.DEVICE_REMOVED	constant	static	DEVICE_REMOVED:String = "deviceRemoved"	AVM2_GAME_INPUT
+flash.events.GameInputEvent.DEVICE_UNUSABLE	constant	static	DEVICE_UNUSABLE:String = "deviceUnusable"	AVM2_GAME_INPUT
