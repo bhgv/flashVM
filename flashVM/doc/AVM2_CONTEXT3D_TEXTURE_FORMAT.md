@@ -101,3 +101,5 @@ ctx.setTextureAt(15, t);
 [Context3DTextureFormat](https://airsdk.dev/reference/actionscript/3.0/flash/display3D/Context3DTextureFormat.html) ·
 [Texture](https://airsdk.dev/reference/actionscript/3.0/flash/display3D/textures/Texture.html) ·
 [ABC](../tests/avm2_stage3d_standard.cpp) · [CPU](../src/capi/graphics_half.c).
+
+[FP16 Standard Constrained](SWF27_SUBSET.md#limited) uses the same Standard host budget with an independent single-output profile. See the register and texture limits.

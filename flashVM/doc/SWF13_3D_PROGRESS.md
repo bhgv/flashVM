@@ -4,6 +4,10 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2837 — R28 · Standard Constrained on the CPU
+
+[Standard Constrained on the CPU](SWF27_SUBSET.md#limited) — FP16 profile negotiation, eight samplers and varyings, single output, no fragment depth. Both Standard profiles now admit 4096-wide RGBA8 textures.
+
 ## 0.2835 — R28 · SWF27 toolchain and FP16 ceiling
 
 [SWF27 toolchain and FP16 ceiling](SWF27_SUBSET.md#targets) — Both engines ran 180 compiler movies and 15,162 independent plan checks across SWF9–27.

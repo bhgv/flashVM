@@ -5,6 +5,7 @@
 #include "stage3d_private.hpp"
 #include "caller_api_level.hpp"
 #include "core_members.hpp"
+#include "../capi/graphics_device_internal.h"
 #include "../standard/stage_avm1.hpp"
 
 namespace fvm_avm2
@@ -12,7 +13,15 @@ namespace fvm_avm2
 /* EN/RU: See stage3d_private.hpp. / См. stage3d_private.hpp. */
 bool stage3d_standard_caller(FVM_Context *context, const Stage3DDeviceLease *lease)
 {
-    return lease && lease->standard && caller_api_at_least(context, FVM_AVM2_API_FP14);
+    return lease && lease->standard && lease->device && caller_api_at_least(context,
+        lease->device->standard_constrained ? FVM_AVM2_API_FP16 : FVM_AVM2_API_FP14);
+}
+
+
+/* EN/RU: Contract/Договор — stage3d_private.hpp. */
+bool stage3d_full_standard_caller(FVM_Context *context, const Stage3DDeviceLease *lease)
+{
+    return stage3d_standard_caller(context, lease) && !lease->device->standard_constrained;
 }
 
 
@@ -35,6 +44,10 @@ FVM_Result read_stage3d_profile(FVM_Context *context, const FVM_Value &name, FVM
     if (caller_api_at_least(context, FVM_AVM2_API_FP11_8) && core_name(name, "BASELINE_EXTENDED"))
     {
         return fvm_value_string(&out, "baselineExtended");
+    }
+    if (caller_api_at_least(context, FVM_AVM2_API_FP16) && core_name(name, "STANDARD_CONSTRAINED"))
+    {
+        return fvm_value_string(&out, "standardConstrained");
     }
     if (caller_api_at_least(context, FVM_AVM2_API_FP14) && core_name(name, "STANDARD"))
     {
@@ -110,6 +123,11 @@ bool stage3d_decode_profile(FVM_Context *context, const FVM_Value &name, Stage3D
     if (caller_api_at_least(context, FVM_AVM2_API_FP11_8) && core_name(name, "baselineExtended"))
     {
         kind = RequestExtended;
+        return true;
+    }
+    if (caller_api_at_least(context, FVM_AVM2_API_FP16) && core_name(name, "standardConstrained"))
+    {
+        kind = RequestStandardConstrained;
         return true;
     }
     if (caller_api_at_least(context, FVM_AVM2_API_FP14) && core_name(name, "standard"))

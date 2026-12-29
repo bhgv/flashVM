@@ -17,6 +17,8 @@ FVM_Result fvm_stage3d_configure_standard_reference(FVM_Context *context, unsign
 
 0.2831 · [Context3D.setRenderToTexture · MRT](AVM2_CONTEXT3D_SET_RENDER_TO_TEXTURE.ru.md#mrt)
 
+[FP16 Standard Constrained](SWF27_SUBSET.ru.md#limited) использует общий бюджет Standard с отдельным профилем одного выхода. По ссылке приведены пределы регистров и текстур.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

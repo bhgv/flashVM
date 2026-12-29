@@ -737,6 +737,8 @@ half-way rounding difference remains. No physical GPU or platform acceptance
 is implied. R25, full FP14 catalogue, hardware negotiation and the remaining
 R26 compatibility tests are open.
 
+[FP16 Standard Constrained](SWF27_SUBSET.md#limited) uses the same Standard host budget with an independent single-output profile. See the register and texture limits.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

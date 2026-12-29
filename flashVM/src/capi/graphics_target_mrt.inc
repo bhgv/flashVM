@@ -69,7 +69,7 @@ FVM_Result fvm_graphics_target_attach_color(FVM_GraphicsDevice *device,
     {
         return FVM_INVALID_ARGUMENT;
     }
-    if (!device->reference_multisample_cpu || device->constrained_profile)
+    if (!device->reference_multisample_cpu || device->constrained_profile || device->standard_constrained)
     {
         return FVM_UNSUPPORTED;
     }

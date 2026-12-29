@@ -80,3 +80,5 @@ front-плоскость. Прямой аппаратный backbuffer, обно
 [Время жизни](../src/avm2/stage3d_objects.cpp) ·
 [Нативные ограничения](../src/capi/agal_constrained.c) ·
 [Транзакционная загрузка программы](../src/capi/graphics_program.c).
+
+[FP16 Standard Constrained](SWF27_SUBSET.ru.md#limited) использует общий бюджет Standard с отдельным профилем одного выхода. По ссылке приведены пределы регистров и текстур.

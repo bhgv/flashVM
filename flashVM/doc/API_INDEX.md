@@ -1,5 +1,7 @@
 # FlashVM C89/C++98 API index
 
+[R28: Standard Constrained on the CPU](SWF27_SUBSET.md#limited).
+
 [R28: SWF27 toolchain and FP16 ceiling](SWF27_SUBSET.md#targets).
 
 [R27: Stage zoom and device coordinates](SWF26_SUBSET.md#zoom).

@@ -122,8 +122,9 @@ FVM_Result create(FVM_Object &context_handle, GlobalNative texture_id, fvm_detai
     {
         return context3d_result(context, FVM_UNSUPPORTED);
     }
-    const bool extended = lease->extended && !cube && encoding == FVM_GRAPHICS_TEXTURE_RGBA &&
-        caller_api_at_least(context, FVM_AVM2_API_FP11_8);
+    const bool extended = !cube && encoding == FVM_GRAPHICS_TEXTURE_RGBA &&
+        ((lease->extended && caller_api_at_least(context, FVM_AVM2_API_FP11_8)) ||
+            stage3d_standard_caller(context, lease));
     const unsigned int maximum = extended ? FVM_GRAPHICS_TEXTURE_EXTENDED_MAX_DIM : FVM_GRAPHICS_TEXTURE_MAX_DIM;
     const double height = cube ? values[0].number : values[1].number;
     if (values[0].number <= 0 || values[0].number > maximum ||
@@ -305,7 +306,7 @@ FVM_Result bind(FVM_Object &handle, fvm_detail::vector<FVM_Value> &values)
     {
         return context3d_result(context, FVM_NOT_FOUND);
     }
-    const bool standard = stage3d_standard_caller(context, lease);
+    const bool standard = stage3d_full_standard_caller(context, lease);
     const unsigned int slots = standard ? FVM_GRAPHICS_AGAL2_TEXTURE_SLOTS : FVM_GRAPHICS_TEXTURE_SLOTS;
     if (values[0].number < 0 || values[0].number >= slots)
     {

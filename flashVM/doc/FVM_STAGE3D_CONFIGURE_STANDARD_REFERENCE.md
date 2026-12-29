@@ -17,6 +17,8 @@ This switch is independent of baselineExtended. The request service checks the b
 
 0.2831 · [Context3D.setRenderToTexture · MRT](AVM2_CONTEXT3D_SET_RENDER_TO_TEXTURE.md#mrt)
 
+[FP16 Standard Constrained](SWF27_SUBSET.md#limited) uses the same Standard host budget with an independent single-output profile. See the register and texture limits.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

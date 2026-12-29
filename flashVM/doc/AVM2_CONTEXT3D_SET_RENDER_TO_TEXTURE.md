@@ -74,3 +74,5 @@ context.setRenderToBackBuffer();
 [AGAL2](GRAPHICS_AGAL2.md#guest-mrt-02831).
 
 [SWF26 / FP15](SWF26_SUBSET.md#preserve) allows drawing and capture without the first clear when both selection and use qualify. See the compatible D24S8 transfer rules.
+
+[FP16 Standard Constrained](SWF27_SUBSET.md#limited) uses the same Standard host budget with an independent single-output profile. See the register and texture limits.

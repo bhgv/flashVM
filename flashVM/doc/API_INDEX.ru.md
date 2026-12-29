@@ -1,5 +1,7 @@
 # Указатель C API FlashVM
 
+[R28: Standard Constrained на CPU](SWF27_SUBSET.ru.md#limited).
+
 [R28: Инструменты SWF27 и предел FP16](SWF27_SUBSET.ru.md#targets).
 
 [R27: Масштаб Stage и координаты устройства](SWF26_SUBSET.ru.md#zoom).

@@ -4,6 +4,10 @@
 
 [English](SWF13_3D_PROGRESS.md) · [Роадмап R01–R55](SWF13_3D_ROADMAP.ru.md)
 
+## 0.2837 — R28 · Standard Constrained на CPU
+
+[Standard Constrained на CPU](SWF27_SUBSET.ru.md#limited) — Согласование FP16, восемь сэмплеров и varying, один цветовой выход, без записи глубины из шейдера. Оба профиля Standard допускают RGBA8 шириной 4096.
+
 ## 0.2835 — R28 · Инструменты SWF27 и предел FP16
 
 [Инструменты SWF27 и предел FP16](SWF27_SUBSET.ru.md#targets) — Проверены 180 фильмов компилятора в обоих движках и 15 162 сочетания независимых планов SWF9–27.

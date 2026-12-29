@@ -66,6 +66,7 @@ enum Method
     Output,   /* Select color slot / Цветовой выход. */
     Masked,   /* Clear selected planes / Очистка отдельных плоскостей. */
     Capture,  /* Bitmap readback / Чтение в растр. */
+    Rectangle, /* Non-power-of-two target / Нестепенная цель. */
     Format,   /* Format read / Чтение формата. */
     Has,      /* Own-property check / Свойство. */
     In,       /* Membership / Наличие. */
@@ -85,12 +86,12 @@ avm2_test::Bytes film(unsigned char version)
         "createCubeTexture","uploadFromByteArray","uploadFromByteArray","uploadFromBitmapData",
         "setRenderToTexture","clear","setRenderToBackBuffer","configureBackBuffer",
         "createVertexBuffer","createIndexBuffer","uploadFromVector","setVertexBufferAt","drawTriangles",
-        "setRenderToTexture","clear","drawToBitmapData","RGBA_HALF_FLOAT","hasOwnProperty","in","write",
+        "setRenderToTexture","clear","drawToBitmapData","createRectangleTexture","RGBA_HALF_FLOAT","hasOwnProperty","in","write",
         "create","uploadPair","bind","request","constants","makeTexture","attach","sampler","release",
         "makeCube","bytes2d","bytesCube","bitmap","target","clearTarget","back",
-        "configure","vertex","index","fill","attribute","draw","selectOutput","masked","capture","readFormat","hasFormat",
+        "configure","vertex","index","fill","attribute","draw","selectOutput","masked","capture","makeRectangle","readFormat","hasFormat",
         "inFormat","writeFormat","flash.display3D","Context3DTextureFormat"};
-    const unsigned char counts[]={0,1,3,2,3,4,5,3,5,1,4,4,5,3,5,5,1,5,3,2,4,5,2,6,8,2,0,0,0,0};
+    const unsigned char counts[]={0,1,3,2,3,4,5,3,5,1,4,4,5,3,5,5,1,5,3,2,4,5,2,6,8,2,5,0,0,0,0};
     const unsigned char klass=2*End;
     const unsigned char prefix[]={16,0,46,0,0,0,0,klass+1};
     avm2_test::Bytes abc(prefix,prefix+sizeof(prefix));
@@ -138,7 +139,7 @@ avm2_test::Bytes film(unsigned char version)
             code.push_back(0x62);
             code.push_back(j);
         }
-        const bool returns=i==Create || i==Texture || i==Cube || i==Vertex || i==Index;
+        const bool returns=i==Create || i==Texture || i==Rectangle || i==Cube || i==Vertex || i==Index;
         code.push_back(returns?0x46:0x4f);
         code.push_back(i);
         code.push_back(counts[i]-1);
@@ -313,6 +314,7 @@ bool programs(FVM_Object *modern,FVM_Object *old,FVM_Object *handle,bool standar
 #include "avm2_stage3d_standard_half.inc"
 #include "avm2_stage3d_standard_mrt.inc"
 #include "avm2_stage3d_preserve.inc"
+#include "avm2_stage3d_standard_constrained.inc"
 
 
 /* [GC:] EN: Exercise both domain orders, host opt-in and device loss.
@@ -373,8 +375,14 @@ bool run(FVM_Context *context,unsigned char recent,bool modern_root,FVM_AVM2ApiP
         !handle->indexed[ContextRelaxedTarget].boolean);
     handle=load_object(plane,PlaneContext);
     CHECK(handle && !handle->indexed[ContextRelaxedTarget].boolean &&
-        !context3d_live(*handle)->target.depth && context3d_live_lease(*handle)->standard &&
-        fvm_stage3d_configure_standard_reference(context,0)==FVM_OK && context3d_live(*handle));
+        !context3d_live(*handle)->target.depth && context3d_live_lease(*handle)->standard);
+    const bool limited=recent>=27 && (profile==FVM_AVM2_API_AUTO || profile>=FVM_AVM2_API_FP16);
+    if(limited)
+    {
+        CHECK(constrained_guest(modern,previous,plane,handle));
+        handle=load_object(plane,PlaneContext);
+    }
+    CHECK(fvm_stage3d_configure_standard_reference(context,0)==FVM_OK && context3d_live(*handle));
     return true;
 }
 }
@@ -395,10 +403,10 @@ int main()
     {
         return 1;
     }
-    const FVM_AVM2ApiProfile profiles[]={FVM_AVM2_API_AUTO,FVM_AVM2_API_FP13,FVM_AVM2_API_FP14,FVM_AVM2_API_FP15};
+    const FVM_AVM2ApiProfile profiles[]={FVM_AVM2_API_AUTO,FVM_AVM2_API_FP13,FVM_AVM2_API_FP14,FVM_AVM2_API_FP15,FVM_AVM2_API_FP16};
     const FVM_ExecutionMode modes[]={FVM_EXECUTION_INTERPRETER,FVM_EXECUTION_JIT};
     bool ok=true;
-    for(unsigned char v=24;v<=26;++v)
+    for(unsigned char v=24;v<=27;++v)
     {
         for(size_t p=0;p<sizeof(profiles)/sizeof(*profiles);++p)
         {

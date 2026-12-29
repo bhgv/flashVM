@@ -57,11 +57,11 @@ bool triangle(FVM_Object *modern,FVM_Object *old,FVM_Object *handle,bool reject=
 }
 
 
-/* [GC:] EN: Select a 1x1 half texture in fs15 and a verified AGAL2 pair
- * using v9. Render into the currently cleared target and return success.
+/* [GC:] EN: Select fs7/v7 on Standard Constrained or fs15/v9 on Standard.
+ * Render a 1x1 half texture into the current target.
  * All resource creation and calls use the two movies' guest closures.
- * RU: Выбрать half-текстуру 1x1 в fs15 и пару AGAL2 с v9. Рисовать
- * в очищенную цель. Ресурсы и вызовы проходят через замыкания фильмов. */
+ * RU: Выбрать fs7/v7 в Standard Constrained либо fs15/v9 в Standard.
+ * Вывести half-текстуру 1x1. Ресурсы и вызовы проходят через замыкания фильмов. */
 bool sample_half(FVM_Object *modern,FVM_Object *old,FVM_Object *handle,unsigned int mask=1)
 {
     FVM_Context *context=handle->owner;
@@ -89,7 +89,9 @@ bool sample_half(FVM_Object *modern,FVM_Object *old,FVM_Object *handle,unsigned 
     args[3]=number(0);
     CHECK(call(modern,Bytes2D,4,args,out)==FVM_OK);
     args[0]=object(handle);
-    args[1]=number(15);
+    const bool limited=context3d_live(*handle)->standard_constrained!=0;
+    const unsigned int sampler=limited?7:15;
+    args[1]=number(sampler);
     args[2]=texture;
     CHECK(call(modern,Attach,3,args,out)==FVM_OK && call(modern,Create,1,args,program)==FVM_OK);
     FVM_ObjectRootScope shader(context,program.object);
@@ -98,16 +100,24 @@ bool sample_half(FVM_Object *modern,FVM_Object *old,FVM_Object *handle,unsigned 
     CHECK(new_byte_array(context,0,fragment)==FVM_OK);
     FVM_ObjectRootScope fs(context,fragment.object);
     const Operand va0={AGAL_ATTRIBUTE,0,IDENTITY},vc0={AGAL_CONSTANT,0,IDENTITY};
-    const Operand uv={AGAL_VARYING,9,IDENTITY},unused={0,0,0};
+    const Operand uv={AGAL_VARYING,static_cast<unsigned char>(limited?7:9),IDENTITY},unused={0,0,0};
     Movie v,f;
     begin(&v,0);
     begin(&f,1);
     v.data[1]=2;
     f.data[1]=2;
     emit(&v,AGAL_MOV,AGAL_OUTPUT,0,15,va0,unused);
-    emit(&v,AGAL_MOV,AGAL_VARYING,9,15,vc0,unused);
+    emit(&v,AGAL_MOV,AGAL_VARYING,uv.reg,15,vc0,unused);
     const Operand sample_color={AGAL_TEMP,0,IDENTITY},zero={AGAL_CONSTANT,0,IDENTITY};
-    emit_tex(&f,AGAL_TEMP,0,15,uv,15,0,0,0,0,0);
+    emit_tex(&f,AGAL_TEMP,0,15,uv,sampler,0,0,0,0,0);
+    if(limited)
+    {
+        const Operand scalar={AGAL_VARYING,7,0};
+        emit(&f,AGAL_DDX,AGAL_TEMP,25,15,uv,unused);
+        emit(&f,AGAL_IFE,0,0,0,scalar,scalar);
+        emit(&f,AGAL_MOV,AGAL_TEMP,24,15,sample_color,unused);
+        emit(&f,AGAL_EIF,0,0,0,unused,unused);
+    }
     for(unsigned int i=0;i<4;++i)
     {
         if(mask & (1U<<i))

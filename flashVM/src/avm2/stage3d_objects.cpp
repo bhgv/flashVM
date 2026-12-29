@@ -86,7 +86,8 @@ FVM_Result create_context(FVM_Object &plane, Stage3DRequestKind kind)
     FVM_Context *context = plane.owner;
     const bool constrained = kind == RequestConstrained;
     const bool extended = kind == RequestExtended;
-    const bool standard = kind == RequestStandard;
+    const bool limited = kind == RequestStandardConstrained;
+    const bool standard = limited || kind == RequestStandard;
     FVM_Object *old = load_object(&plane, PlaneContext);
     FVM_ObjectRootScope retained(context, old);
     if (constrained)
@@ -144,6 +145,7 @@ FVM_Result create_context(FVM_Object &plane, Stage3DRequestKind kind)
         return FVM_OUT_OF_MEMORY;
     }
     device->constrained_profile = constrained ? 1 : 0;
+    device->standard_constrained = limited ? 1 : 0;
     lease->constrained = constrained;
     lease->extended = extended;
     lease->standard = standard;
@@ -345,12 +347,14 @@ FVM_Result stage3d_render_event(FVM_Object &stage)
     FVM_Object *handle = load_object(plane, PlaneContext);
     Stage3DDeviceLease *lease = handle ? context3d_live_lease(*handle) : 0;
     const bool extended = kind == RequestExtended;
-    const bool standard = kind == RequestStandard;
+    const bool limited = kind == RequestStandardConstrained;
+    const bool standard = limited || kind == RequestStandard;
     const unsigned long budget = standard ? host.standard_bytes : (extended ? host.extended_bytes : 0);
     const bool unavailable = kind == RequestHardwareMatch || ((extended || standard) && !budget);
     FVM_Result result = unavailable ? FVM_UNSUPPORTED :
         (lease && lease->constrained == constrained && lease->extended == extended &&
-         lease->standard == standard && (!budget || lease->device->config.byte_limit == budget) ? FVM_OK : create_context(*plane, kind));
+         lease->standard == standard && lease->device->standard_constrained == limited &&
+         (!budget || lease->device->config.byte_limit == budget) ? FVM_OK : create_context(*plane, kind));
     if (result == FVM_OK)
     {
         return service_event(*plane, NativeEvent, "context3DCreate");
@@ -358,6 +362,7 @@ FVM_Result stage3d_render_event(FVM_Object &stage)
     FVM_Value reason;
     result = fvm_value_string(&reason, kind == RequestHardwareMatch ? "No matching hardware Stage3D profile" :
         kind == RequestExtended ? "The extended Stage3D profile is unavailable" :
+        limited ? "The standardConstrained Stage3D profile is unavailable" :
         kind == RequestStandard ? "The standard Stage3D profile is unavailable" :
         "Unable to initialize the FlashVM software graphics context");
     return result == FVM_OK ? service_event(*plane, NativeErrorEvent, "error", &reason) : result;
@@ -458,7 +463,8 @@ FVM_Result stage3d_host_lose(FVM_Context *context, unsigned int index)
         return result;
     }
     const Stage3DDeviceLease *lease = context3d_live_lease(*handle);
-    const Stage3DRequestKind kind = lease->standard ? RequestStandard : lease->extended ? RequestExtended :
+    const Stage3DRequestKind kind = device->standard_constrained ? RequestStandardConstrained :
+        lease->standard ? RequestStandard : lease->extended ? RequestExtended :
         (lease->constrained ? RequestConstrained : RequestBaseline);
     result = fvm_graphics_device_lose(device);
     if (result == FVM_OK)

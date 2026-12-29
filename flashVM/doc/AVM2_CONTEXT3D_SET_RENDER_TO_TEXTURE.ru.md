@@ -74,3 +74,5 @@ context.setRenderToBackBuffer();
 [AGAL2](GRAPHICS_AGAL2.ru.md#guest-mrt-02831).
 
 [SWF26 / FP15](SWF26_SUBSET.ru.md#preserve) допускает рисование и чтение без первой очистки при подходящем профиле выбора и вызова. Там же приведены условия переноса D24S8.
+
+[FP16 Standard Constrained](SWF27_SUBSET.ru.md#limited) использует общий бюджет Standard с отдельным профилем одного выхода. По ссылке приведены пределы регистров и текстур.

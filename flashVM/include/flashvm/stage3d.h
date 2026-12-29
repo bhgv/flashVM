@@ -81,11 +81,11 @@ FVM_API FVM_Result fvm_stage3d_get_config(FVM_Context *context, unsigned int *co
 FVM_API FVM_Result fvm_stage3d_configure_extended_reference(FVM_Context *context, unsigned long byte_limit);
 
 
-/* EN: Set the independent CPU Standard subset budget for future SWF25+
- * requests. Zero disables (default), otherwise 96..256 MiB in bytes within
+/* EN: Set the CPU budget for future Standard (SWF25+) and
+ * Standard Constrained (SWF27+) requests. Zero disables (default), otherwise 96..256 MiB in bytes within
  * the runtime limit. No hardware matching. Owner thread outside callbacks.
- * RU: Задать независимый бюджет подмножества Standard на CPU для будущих
- * запросов SWF25+. Ноль выключает (по умолчанию), иначе 96..256 МиБ в
+ * RU: Задать бюджет CPU для будущих запросов Standard (SWF25+)
+ * и Standard Constrained (SWF27+). Ноль выключает (по умолчанию), иначе 96..256 МиБ в
  * байтах в пределах лимита VM. Без GPU. Поток владельца вне callback. */
 FVM_API FVM_Result fvm_stage3d_configure_standard_reference(FVM_Context *context, unsigned long byte_limit);
 

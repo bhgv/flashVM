@@ -143,7 +143,7 @@ FVM_API FVM_Result fvm_graphics_program_set_sampler_state2(FVM_GraphicsDevice *d
     {
         return FVM_ERROR;
     }
-    if (slot >= FVM_GRAPHICS_TEXTURE_SLOTS && device->constrained_profile)
+    if (slot >= FVM_GRAPHICS_TEXTURE_SLOTS && (device->constrained_profile || device->standard_constrained))
     {
         return FVM_UNSUPPORTED;
     }
@@ -176,7 +176,7 @@ FVM_API FVM_Result fvm_graphics_program_get_sampler_state2(FVM_GraphicsDevice *d
     {
         return FVM_ERROR;
     }
-    if (slot >= FVM_GRAPHICS_TEXTURE_SLOTS && device->constrained_profile)
+    if (slot >= FVM_GRAPHICS_TEXTURE_SLOTS && (device->constrained_profile || device->standard_constrained))
     {
         return FVM_UNSUPPORTED;
     }

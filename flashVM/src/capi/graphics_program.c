@@ -62,6 +62,37 @@ FVM_API FVM_Result fvm_graphics_program_upload(FVM_GraphicsDevice *device,
 }
 
 
+/* EN: FP16 Standard Constrained permits eight varyings, eight samplers,
+ * oc0 and no od. Check all writes, even those on just one branch, before
+ * replacing the executable or applying its sampler state.
+ * RU: Standard Constrained FP16 допускает восемь varying, восемь сэмплеров,
+ * oc0 и запрещает od. Проверяем даже условные записи до замены программы
+ * или её состояния сэмплеров. */
+static FVM_Result standard_constrained_pair(const GraphicsProgram *pair)
+{
+    unsigned int i;
+    if (pair->fragment.writes_depth || (pair->fragment.color_mask & ~1U))
+    {
+        return FVM_UNSUPPORTED;
+    }
+    for (i = FVM_GRAPHICS_AGAL_VARYINGS; i < FVM_GRAPHICS_AGAL2_VARYINGS; ++i)
+    {
+        if (pair->vertex.may_write[i] || pair->fragment.reads[i])
+        {
+            return FVM_UNSUPPORTED;
+        }
+    }
+    for (i = FVM_GRAPHICS_TEXTURE_SLOTS; i < FVM_GRAPHICS_AGAL2_TEXTURE_SLOTS; ++i)
+    {
+        if (pair->fragment.samplers[i].faces)
+        {
+            return FVM_UNSUPPORTED;
+        }
+    }
+    return FVM_OK;
+}
+
+
 /* EN/RU: Contract/Договор — graphics_program.h. */
 FVM_API FVM_Result fvm_graphics_program_upload_options(FVM_GraphicsDevice *device,
     FVM_GraphicsHandle handle, const void *vertex, size_t vertex_bytes,
@@ -114,6 +145,10 @@ FVM_API FVM_Result fvm_graphics_program_upload_options(FVM_GraphicsDevice *devic
     {
         result = fvm_agal_decode(fragment, fragment_bytes, FVM_GRAPHICS_SHADER_FRAGMENT, flags,
             code + vc, fc, &scratch->fragment);
+    }
+    if (result == FVM_OK && device->standard_constrained)
+    {
+        result = standard_constrained_pair(scratch);
     }
     if (result == FVM_OK && device->constrained_profile)
     {

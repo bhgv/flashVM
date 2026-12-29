@@ -72,7 +72,7 @@ FVM_Result call_stage3d_target(FVM_Object &handle, const FVM_Value &name,
     }
     const double output = values.size() > 4 ? values[4].number : 0;
     if (output < 0 || output >= FVM_GRAPHICS_AGAL2_COLOR_OUTPUTS ||
-        (output && !stage3d_standard_caller(context, lease)))
+        (output && !stage3d_full_standard_caller(context, lease)))
     {
         return context3d_result(context, FVM_INVALID_ARGUMENT);
     }

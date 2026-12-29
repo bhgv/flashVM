@@ -142,7 +142,7 @@ FVM_Result call_stage3d_sampler(FVM_Object &handle, fvm_detail::vector<FVM_Value
     {
         return context3d_result(context, FVM_NOT_FOUND);
     }
-    const bool standard = stage3d_standard_caller(context, lease);
+    const bool standard = stage3d_full_standard_caller(context, lease);
     const unsigned int slots = standard ? FVM_GRAPHICS_AGAL2_TEXTURE_SLOTS : FVM_GRAPHICS_TEXTURE_SLOTS;
     if (values[0].number < 0 || values[0].number >= slots ||
         !decode_wrap(context, values[1], state) || !decode_filter(values[2], values[3], state))

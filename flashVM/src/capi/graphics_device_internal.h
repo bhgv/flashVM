@@ -89,6 +89,7 @@ struct FVM_GraphicsDevice
     unsigned char *reference_colors; /* Persistent RGBA8 samples, or NULL / Постоянные пробы. */
     unsigned long sample_color_bytes; /* Retained additional color bytes / Дополнительные байты. */
     unsigned int reference_sample_count; /* Configured count, 0 without surface / Число проб. */
+    int standard_constrained; /* FP16 AGAL2 subset / Подмножество AGAL2 FP16. */
     int constrained_profile; /* AGAL1 constrained admission / Ограниченный допуск AGAL1. */
     int reference_multisample_cpu; /* Built-in CPU provider admission / Допуск CPU-провайдера. */
     FVM_GraphicsPipelineBackend pipeline; /* Optional copied extension / Доп. таблица. */

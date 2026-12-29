@@ -1,6 +1,6 @@
 /* Copyright (c) 2026 bhgv
- * [GC:] EN: Original SWF20–25 profile metadata, matching and no-GPU failure tests.
- * RU: Авторские проверки профилей SWF20–25, согласования и отказа без GPU.
+ * [GC:] EN: Original SWF20–27 profile metadata, matching and no-GPU failure tests.
+ * RU: Авторские проверки профилей SWF20–27, согласования и отказа без GPU.
  */
 #include "avm2_fixture.hpp"
 #include "../src/avm2/bound_method.hpp"
@@ -40,77 +40,12 @@ enum Closure
     Write,       /* Read-only profile write / Запись профиля. */
     Listener,    /* Actual event callback / Обработчик. */
     Standard,    /* FP14 constant / Константа FP14. */
+    Limited,     /* FP16 constant / Константа FP16. */
     End          /* Count / Число. */
 };
 
 
-/* EN: Author fixed guest entry points and dynamic membership on the real SWF version.
- * RU: Авторские гостевые входы и динамическое наличие в реальной версии SWF. */
-Bytes film(unsigned char version)
-{
-    const char *names[] = {"flash.display3D","Context3DProfile","BASELINE_EXTENDED","profile",
-        "hasOwnProperty","requestContext3D","requestContext3DMatchingProfiles","length","trace","type",
-        "resolve","extended","readProfile","has","inMember","request","match","noArg","lengthOf","write","listener","standardConstant","STANDARD"};
-    const unsigned char prefix[] = {16,0,46,0,0,0,0,24};
-    Bytes abc(prefix,prefix+sizeof(prefix));
-    for (size_t i = 0; i < sizeof(names)/sizeof(*names); ++i)
-    {
-        string(abc,names[i]);
-    }
-    const unsigned char namespaces[] = {3,0x16,0,0x16,1,0,24};
-    abc.insert(abc.end(),namespaces,namespaces+sizeof(namespaces));
-    for (unsigned char i = 1; i < 24; ++i)
-    {
-        const unsigned char name[] = {7,static_cast<unsigned char>(i == 2 ? 2 : 1),i};
-        abc.insert(abc.end(),name,name+sizeof(name));
-    }
-    abc.push_back(End);
-    const unsigned char counts[] = {0,0,1,1,2,2,3,2,1,1,2,1,1};
-    for (size_t i = 0; i < End; ++i)
-    {
-        abc.push_back(counts[i]);
-        abc.insert(abc.end(),counts[i]+3,0);
-    }
-    const unsigned char script[] = {0,0,1,0,End-1};
-    abc.insert(abc.end(),script,script+sizeof(script));
-    for (unsigned char i = 1; i < End; ++i)
-    {
-        const unsigned char trait[] = {static_cast<unsigned char>(10+i),0,i,0,0};
-        abc.insert(abc.end(),trait,trait+sizeof(trait));
-    }
-    abc.push_back(End);
-    Bytes init;
-    init.push_back(0xd0);
-    init.push_back(0x30);
-    for (unsigned char i = 1; i < End; ++i)
-    {
-        const unsigned char code[] = {0xd0,0x40,i,0x6d,i};
-        init.insert(init.end(),code,code+sizeof(code));
-    }
-    init.push_back(0x47);
-    body(abc,0,2,1,0,1,&init[0],init.size());
-    const unsigned char resolve[] = {0x60,2,0x48};
-    const unsigned char extended[] = {0xd1,0x66,3,0x48};
-    const unsigned char profile[] = {0xd1,0x66,4,0x48};
-    const unsigned char has[] = {0xd1,0xd2,0x46,5,1,0x48};
-    const unsigned char in[] = {0xd2,0xd1,0xb4,0x48};
-    const unsigned char request[] = {0xd1,0xd2,0xd3,0x4f,6,2,0x47};
-    const unsigned char match[] = {0xd1,0xd2,0x4f,7,1,0x47};
-    const unsigned char noarg[] = {0xd1,0x4f,7,0,0x47};
-    const unsigned char length[] = {0xd1,0x66,7,0x66,8,0x48};
-    const unsigned char write[] = {0xd1,0xd2,0x61,4,0x47};
-    const unsigned char listener[] = {0x5d,9,0xd1,0x66,10,0x4f,9,1,0x47};
-    const unsigned char standard[] = {0xd1,0x66,23,0x48};
-    const unsigned char *code[] = {resolve,extended,profile,has,in,request,match,noarg,length,write,listener,standard};
-    const size_t sizes[] = {sizeof(resolve),sizeof(extended),sizeof(profile),sizeof(has),sizeof(in),sizeof(request),
-        sizeof(match),sizeof(noarg),sizeof(length),sizeof(write),sizeof(listener),sizeof(standard)};
-    for (unsigned char i = 1; i < End; ++i)
-    {
-        body(abc,i,4,counts[i]+1,1,1,code[i-1],sizes[i-1]);
-    }
-    return movie(abc,0,false,version);
-}
-
+#include "avm2_stage3d_matching_film.inc"
 
 /* [GC:] EN: Retrieve the owning movie's verified ABC plan from clip.
  * RU: Получить проверенный ABC-план фильма clip. */
@@ -223,6 +158,8 @@ FVM_Result observed(FVM_Context *,FVM_Object *,unsigned int count,const FVM_Valu
 }
 
 
+#include "avm2_stage3d_matching_fp16.inc"
+
 /* [GC:] EN: Validate mixed-domain feature gates and actual generation identity.
  * RU: Проверить допуски смешанных доменов и идентичность поколений. */
 bool run(FVM_Context *context,unsigned char recent,bool modern_root,FVM_AVM2ApiProfile selection)
@@ -242,8 +179,9 @@ bool run(FVM_Context *context,unsigned char recent,bool modern_root,FVM_AVM2ApiP
     FVM_Object *modern = modern_root ? root : child,*old = modern_root ? child : root;
     const bool extended = selection != FVM_AVM2_API_FP11_7;
     const bool matched = recent >= 23 && (selection == FVM_AVM2_API_AUTO ||
-        selection == FVM_AVM2_API_FP12 || selection == FVM_AVM2_API_FP13 || selection == FVM_AVM2_API_FP14);
-    const bool standard = recent == 25 && (selection == FVM_AVM2_API_AUTO || selection == FVM_AVM2_API_FP14);
+        selection >= FVM_AVM2_API_FP12);
+    const bool standard = recent >= 25 && (selection == FVM_AVM2_API_AUTO || selection >= FVM_AVM2_API_FP14);
+    const bool limited = recent >= 27 && (selection == FVM_AVM2_API_AUTO || selection >= FVM_AVM2_API_FP16);
     FVM_Value klass,out,args[3];
     CHECK(call(modern,Resolve,0,0,klass) == FVM_OK && klass.type == FVM_VALUE_OBJECT);
     FVM_ObjectRootScope klass_root(context,klass.object);
@@ -256,6 +194,16 @@ bool run(FVM_Context *context,unsigned char recent,bool modern_root,FVM_AVM2ApiP
     else
     {
         CHECK(absent(context,call(modern,Extended,1,&klass,out)));
+    }
+    CHECK(gate(old,klass,"STANDARD_CONSTRAINED",false) &&
+        gate(modern,klass,"STANDARD_CONSTRAINED",limited) && absent(context,call(old,Limited,1,&klass,out)));
+    if (limited)
+    {
+        CHECK(call(modern,Limited,1,&klass,out) == FVM_OK && load_name(out,"standardConstrained"));
+    }
+    else
+    {
+        CHECK(absent(context,call(modern,Limited,1,&klass,out)));
     }
     CHECK(gate(old,klass,"STANDARD",false) &&
         gate(modern,klass,"STANDARD",standard) && absent(context,call(old,Standard,1,&klass,out)));
@@ -292,6 +240,11 @@ bool run(FVM_Context *context,unsigned char recent,bool modern_root,FVM_AVM2ApiP
     }
     args[0] = object(plane);
     fvm_value_string(&args[1],"auto");
+    fvm_value_string(&args[2],"standardConstrained");
+    if (!limited)
+    {
+        CHECK(fault(context,call(modern,Request,3,args,out),2008) && !requests(*plane).count);
+    }
     fvm_value_string(&args[2],"standard");
     CHECK(fault(context,call(old,Request,3,args,out),2008) && requests(*plane).count == 0);
     if (!standard)
@@ -329,7 +282,7 @@ bool run(FVM_Context *context,unsigned char recent,bool modern_root,FVM_AVM2ApiP
     fvm_value_string(&args[1],"baseline");
     CHECK(fault(context,call(modern,Match,2,args,out),1034));
     args[1] = vector;
-    fvm_value_string(&profiles->elements[1],standard ? "standardConstrained" : "standard");
+    fvm_value_string(&profiles->elements[1],limited ? "standardExtended" : standard ? "standardConstrained" : "standard");
     CHECK(fault(context,call(modern,Match,2,args,out),2008) && requests(*plane).count == 0);
     profiles->elements.clear();
     CHECK(fault(context,call(modern,Match,2,args,out),2008) && requests(*plane).count == 0);
@@ -439,14 +392,18 @@ bool run(FVM_Context *context,unsigned char recent,bool modern_root,FVM_AVM2ApiP
             events.created == before.created + 4 && events.failed == before.failed + 4);
         handle = object(load_object(plane,PlaneContext));
         CHECK(call(modern,Profile,1,&handle,out) == FVM_OK && load_name(out,"standard"));
+        if (limited)
+        {
+            CHECK(fp16_profiles(modern,plane,vector,events,budget));
+        }
     }
     return fvm_avm1_set_trace_rooted(context,0,0,0) == FVM_OK;
 }
 }
 
 
-/* EN: Verify SWF21–25 with seven ceilings, two root orders and both engines.
- * RU: Проверить SWF21–25 с семью потолками, двумя порядками и обоими движками. */
+/* EN: Verify SWF21–27 with nine ceilings, two root orders and both engines.
+ * RU: Проверить SWF21–27 с девятью пределами, двумя порядками и обоими движками. */
 int main()
 {
     FVM_Config config;
@@ -458,10 +415,10 @@ int main()
         return 1;
     }
     const FVM_AVM2ApiProfile caps[] = {FVM_AVM2_API_AUTO,FVM_AVM2_API_FP11_7,FVM_AVM2_API_FP11_8,
-        FVM_AVM2_API_FP11_9,FVM_AVM2_API_FP12,FVM_AVM2_API_FP13,FVM_AVM2_API_FP14};
+        FVM_AVM2_API_FP11_9,FVM_AVM2_API_FP12,FVM_AVM2_API_FP13,FVM_AVM2_API_FP14,FVM_AVM2_API_FP15,FVM_AVM2_API_FP16};
     const FVM_ExecutionMode modes[] = {FVM_EXECUTION_INTERPRETER,FVM_EXECUTION_JIT};
     bool ok = true;
-    for (unsigned char v = 21; v <= 25; ++v)
+    for (unsigned char v = 21; v <= 27; ++v)
     {
         for (size_t p = 0; p < sizeof(caps)/sizeof(*caps); ++p)
         {

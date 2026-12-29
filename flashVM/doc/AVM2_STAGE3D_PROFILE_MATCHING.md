@@ -13,7 +13,8 @@ claim that the underlying device can provide the profile.
 | --- | --- | --- |
 | `Context3DProfile.BASELINE_EXTENDED:String` | FP11.8 / SWF21 | Read-only static constant `"baselineExtended"`. A single-profile request recognizes it; by default the provider reports asynchronous unavailability; [explicit CPU opt-in](AVM2_STAGE3D_EXTENDED.md) is available. |
 | `Context3DProfile.STANDARD:String` | FP14 / SWF25 | Asynchronous refusal by default. Enable direct CPU requests with [fvm_stage3d_configure_standard_reference](FVM_STAGE3D_CONFIGURE_STANDARD_REFERENCE.md). |
-| `Context3D.profile:String` | FP12 / SWF23 | Actual generation profile — `baseline`, `baselineConstrained`, `baselineExtended`, `standard`. |
+| `Context3DProfile.STANDARD_CONSTRAINED:String` | FP16 / SWF27 | [`standardConstrained`](SWF27_SUBSET.md#limited) |
+| `Context3D.profile:String` | FP12 / SWF23 | Actual generation profile — `baseline`, `baselineConstrained`, `baselineExtended`, `standard`, `standardConstrained`. |
 | `Stage3D.requestContext3DMatchingProfiles(profiles:Vector.<String>):void` | FP12 / SWF23 | Admit a nonempty exact typed vector of known profiles; schedule hardware negotiation without software fallback. |
 
 The gate uses the executing movie's SWF ceiling and configured API cap,

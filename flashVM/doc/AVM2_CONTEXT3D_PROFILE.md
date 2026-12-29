@@ -79,3 +79,5 @@ ALU, comparison expansion, four/five reads and retained previous pair.
 [Context lifetime](../src/avm2/stage3d_objects.cpp) ·
 [Native limits](../src/capi/agal_constrained.c) ·
 [Transactional program upload](../src/capi/graphics_program.c).
+
+[FP16 Standard Constrained](SWF27_SUBSET.md#limited) uses the same Standard host budget with an independent single-output profile. See the register and texture limits.

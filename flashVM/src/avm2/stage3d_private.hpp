@@ -30,13 +30,13 @@ const unsigned long ContextAtfFirst = ContextTargetNeedsClear + 1U; /* [GC:] EN:
 const unsigned int ContextAtfLimit = 32U; /* EN: Jobs per device. RU: Запросы на устройство. */
 const unsigned long ContextProfile = ContextAtfFirst + ContextAtfLimit; /* EN: Immutable selected profile. RU: Неизменяемый профиль. */
 const unsigned long ContextRelaxedTarget = ContextProfile + 1U; /* EN: FP15 texture scope. RU: Область цели FP15. */
+const unsigned long ContextPlane = LibraryFirst; /* EN: Context's owning plane. RU: Плоскость контекста. */
 
 
 /* [GC:] EN: Both target selection and use must allow skipping the first clear.
  * RU: Пропускать первую очистку должны разрешать и выбор цели, и вызывающий. */
 bool stage3d_target_needs_clear(FVM_Object &handle);
 
-const unsigned long ContextPlane = LibraryFirst; /* EN: Context's owning plane. RU: Плоскость контекста. */
 
 
 /* EN: Check the exact current managed Stage/plane identity.
@@ -253,13 +253,20 @@ enum Stage3DRequestKind
     RequestConstrained, /* CPU constrained / Ограниченный CPU. */
     RequestExtended,    /* Explicit reference opt-in / Явное включение. */
     RequestHardwareMatch, /* Requires GPU, no CPU fallback / Только GPU. */
-    RequestStandard       /* CPU reference opt-in / Явное включение CPU. */
+    RequestStandard,      /* CPU reference opt-in / Явное включение CPU. */
+    RequestStandardConstrained /* FP16 single output / Один выход FP16. */
 };
 
 
-/* EN: Require a Standard device and an effective FP14+ caller.
- * RU: Проверить устройство Standard и эффективный API FP14+ вызывающего. */
+/* EN: Require the selected Standard family level (FP14 or FP16).
+ * RU: Проверить уровень семейства Standard (FP14 либо FP16). */
 bool stage3d_standard_caller(FVM_Context *context, const Stage3DDeviceLease *lease);
+
+
+/* EN: Only full Standard admits MRT and the high sampler bank.
+ * RU: Только полный Standard допускает MRT и старшие сэмплеры. */
+bool stage3d_full_standard_caller(FVM_Context *context, const Stage3DDeviceLease *lease);
+
 
 /* EN: Decode exact profile string under the active API gate.
  * RU: Распознать точную строку профиля с допуском вызывающего API. */
