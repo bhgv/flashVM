@@ -1,0 +1,305 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Compare forward AVM2 regions, typed Math calls, coercion and work boundaries.
+ * RU: Сравнить прямые регистровые участки, вызовы Math, преобразования и границы работы.
+ */
+#include "avm2_fixture.hpp"
+#include "flashvm/execution_mode.h"
+#include "../ports/monotonic_port.h"
+#include "../src/core/runtime.hpp"
+#include <algorithm>
+#include <cstdio>
+
+namespace
+{
+using namespace avm2_test;
+enum Scenario { Scalar, Convert, Sqrt, Pow, SignedZero, WrongArity, OtherReceiver };
+const FVM_ExecutionMode Modes[] = {FVM_EXECUTION_INTERPRETER, FVM_EXECUTION_LEGACY_JIT, FVM_EXECUTION_JIT};
+
+template <size_t Size>
+void append(Bytes &bytes, const unsigned char (&op)[Size])
+{
+    bytes.insert(bytes.end(), op, op + Size);
+}
+
+Bytes program(Scenario scenario, unsigned long rounds = 0)
+{
+    const unsigned char pools[] = {16, 0, 46, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 128};
+    Bytes abc(pools, pools + sizeof(pools)); /* double #1 is -0. */
+    const char *names[] = {"trace", "Math", "sqrt", "pow", "10", "start"};
+    const size_t count = sizeof(names) / sizeof(*names);
+    u30(abc, count + 1);
+    for (size_t i = 0; i < count; ++i)
+    {
+        string(abc, names[i]);
+    }
+    const unsigned char spaces[] = {2, 0x16, 0, 0, 5};
+    append(abc, spaces);
+    for (unsigned char i = 1; i < 5; ++i)
+    {
+        const unsigned char name[] = {7, 1, i};
+        append(abc, name);
+    }
+    const unsigned char tables[] = {2, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 1, 0, 0, 2};
+    append(abc, tables);
+    Bytes entry;
+    const unsigned char start[] = {0xd0, 0x30}; /* global scope */
+    append(entry, start);
+    if (!rounds)
+    {
+        const unsigned char trace[] = {0x5d, 1};
+        append(entry, trace);
+    }
+    if (scenario == SignedZero)
+    {
+        const unsigned char one[] = {0x24, 1};
+        append(entry, one);
+    }
+    const unsigned char argument[] = {
+        0xd0,
+        static_cast<unsigned char>(scenario == SignedZero ? 0x2f : scenario == Convert ? 0x2c : 0x24),
+        static_cast<unsigned char>(scenario == SignedZero ? 1 : scenario == Convert ? 5 : scenario == Sqrt ? 18 : scenario == Pow ? 2 : 10),
+        0x44, 1, 1 /* callstatic method #1 with the one argument */
+    };
+    if (rounds)
+    {
+        append(entry, argument); /* Warm the selected method once before timing. */
+        const unsigned char marker[] = {0x29, 0x25};
+        append(entry, marker);
+        u30(entry, rounds);
+        const unsigned char begin[] = {0xd5, 0x5d, 1, 0x2c, 6, 0x4f, 1, 1};
+        append(entry, begin);
+    }
+    const size_t head = entry.size();
+    append(entry, argument);
+    if (rounds)
+    {
+        const unsigned char repeat[] = {0xd6, 0xc3, 1, 0xd1, 0x11}; /* Save result; --i; if i then head. */
+        append(entry, repeat);
+        const unsigned long distance = static_cast<unsigned long>(head) - (entry.size() + 3);
+        for (size_t i = 0; i < 3; ++i)
+        {
+            entry.push_back(static_cast<unsigned char>(distance >> (8 * i)));
+        }
+        const unsigned char trace[] = {0x5d, 1, 0xd2};
+        append(entry, trace);
+    }
+    if (scenario == SignedZero)
+    {
+        entry.push_back(0xa3); /* reciprocal preserves the sign of the kernel result */
+    }
+    const unsigned char finish[] = {0x4f, 1, 1, 0x47};
+    append(entry, finish);
+    body(abc, 0, 4, rounds ? 3 : 1, 0, 1, &entry[0], entry.size());
+
+    Bytes code;
+    if (scenario == Scalar || scenario == Convert)
+    {
+        const unsigned char formula[] = {0xd1, 0x24, 2, 0xa2, 0x24, 6, 0xa0, 0x24, 2, 0xa3};
+        append(code, formula);
+        if (rounds)
+        {
+            for (size_t term = 0; term < 32; ++term)
+            {
+                const unsigned char pair[] = {0x24, 1, 0xa0, 0x24, 1, 0xa1};
+                append(code, pair);
+            }
+        }
+        code.push_back(0x48);
+    }
+    else
+    {
+        if (scenario == OtherReceiver)
+        {
+            /* Branch to the numerical fragment with a different value in the receiver slot. */
+            const unsigned char shadow[] = {0x24, 7, 0x10, 2, 0, 0};
+            append(code, shadow);
+        }
+        const unsigned char receiver[] = {0x60, 2};
+        append(code, receiver);
+        const unsigned char argument_value[] = {0xd1, 0x24, 2, 0xa2};
+        append(code, argument_value);
+        const bool pair = scenario == Pow || scenario == WrongArity;
+        if (pair)
+        {
+            const unsigned char exponent[] = {0x24, 3};
+            append(code, exponent);
+        }
+        const unsigned char call[] = {0x46, static_cast<unsigned char>(scenario == Pow ? 4 : 3),
+            static_cast<unsigned char>(pair ? 2 : 1), 0x48};
+        append(code, call);
+    }
+    body(abc, 1, 3, 2, 0, 0, &code[0], code.size());
+    return movie(abc, 0);
+}
+
+struct Outcome
+{
+    FVM_Result status;
+    std::vector<std::string> lines;
+    unsigned long work;
+    unsigned long native;
+    double milliseconds;
+};
+
+/* EN: Stamp the warm interval while preserving the original fixture trace semantics.
+ * RU: Замерить прогретый участок, сохраняя исходные правила записи trace. */
+struct TimedTrace
+{
+    Trace trace;
+    double start;
+    double end;
+};
+
+FVM_Result observe(FVM_Context *context, FVM_Object *self, unsigned int count, const FVM_Value *args,
+                   FVM_Value *result, void *data)
+{
+    TimedTrace &timed = *static_cast<TimedTrace *>(data);
+    if (!fvm_port_monotonic_ms(&timed.end))
+    {
+        return FVM_ERROR;
+    }
+    const FVM_Result status = trace(context, self, count, args, result, &timed.trace);
+    if (status == FVM_OK && timed.trace.lines.back() == "start")
+    {
+        timed.start = timed.end;
+    }
+    return status;
+}
+
+Outcome play(const Bytes &swf, FVM_ExecutionMode mode, unsigned long limit)
+{
+    FVM_Config config;
+    FVM_Runtime *runtime = 0;
+    FVM_Context *context = 0;
+    Outcome out = Outcome();
+    out.status = fvm_config_init(&config);
+    if (out.status != FVM_OK)
+    {
+        return out;
+    }
+    config.instruction_limit = limit;
+    out.status = fvm_runtime_create(&config, &runtime);
+    if (out.status == FVM_OK)
+    {
+        out.status = fvm_context_create(runtime, &context);
+    }
+    if (out.status == FVM_OK)
+    {
+        out.status = fvm_execution_set_mode(context, mode, 0);
+        if (out.status == FVM_OK)
+        {
+            TimedTrace timed = TimedTrace();
+            timed.trace.image = &swf;
+            out.status = fvm_load_memory(context, &swf[0], swf.size());
+            if (out.status == FVM_OK)
+            {
+                out.status = fvm_standard_install(context);
+            }
+            if (out.status == FVM_OK)
+            {
+                out.status = fvm_swf_root(context, &timed.trace.root);
+            }
+            if (out.status == FVM_OK)
+            {
+                out.status = fvm_avm1_set_trace_rooted(context, observe, &timed, 0);
+            }
+            if (out.status == FVM_OK)
+            {
+                out.status = fvm_movieclip_advance(context, timed.trace.root, 1);
+            }
+            out.lines.swap(timed.trace.lines);
+            out.milliseconds = timed.end - timed.start;
+            out.work = context->avm1_steps;
+            out.native = context->execution_mode.stats.native_entries;
+        }
+        fvm_context_destroy(context);
+    }
+    if (runtime)
+    {
+        fvm_runtime_destroy(runtime);
+    }
+    return out;
+}
+
+bool check(Scenario scenario, const char *expected, bool require)
+{
+    const Bytes swf = program(scenario);
+    const Outcome base = play(swf, FVM_EXECUTION_INTERPRETER, 0);
+    const unsigned long full_work = base.work;
+    const FVM_Result status = expected ? FVM_OK : scenario == OtherReceiver ? FVM_ERROR : FVM_EXCEPTION;
+    const std::vector<std::string> lines = expected ? std::vector<std::string>(1, expected) : std::vector<std::string>();
+    if (base.status != status || base.lines != lines)
+    {
+        std::fprintf(stderr, "AVM2 region %d setup: status %d, work %lu\n", scenario, base.status, full_work);
+        return false;
+    }
+    for (unsigned long limit = 0; limit <= full_work; ++limit)
+    {
+        const Outcome interpreted = limit ? play(swf, Modes[0], limit) : base;
+        for (size_t mode = 1; mode < sizeof(Modes) / sizeof(*Modes); ++mode)
+        {
+            const Outcome out = play(swf, Modes[mode], limit);
+            const unsigned long native = mode == 2 && scenario != Convert && scenario != WrongArity &&
+                scenario != OtherReceiver ? 3 : 2;
+            if (out.status != interpreted.status || out.work != interpreted.work || out.lines != interpreted.lines ||
+                (!limit && require && out.native != native))
+            {
+                std::fprintf(stderr, "AVM2 region %d mode %d limit %lu: status %d/%d work %lu/%lu native %lu/%lu\n",
+                    scenario, Modes[mode], limit, out.status, interpreted.status, out.work, interpreted.work, out.native, native);
+                return false;
+            }
+        }
+    }
+    return true;
+}
+
+bool benchmark(Scenario scenario, const char *expected)
+{
+    const unsigned long rounds = 12000;
+    const size_t samples = 9;
+    const Bytes swf = program(scenario, rounds);
+    const char *names[] = {"interpreter", "legacy", "register"};
+    unsigned long work = 0;
+    for (size_t mode = 0; mode < sizeof(Modes) / sizeof(*Modes); ++mode)
+    {
+        std::vector<double> times;
+        unsigned long native = 0;
+        for (size_t i = 0; i < samples; ++i)
+        {
+            const Outcome out = play(swf, Modes[mode], 0);
+            if (out.status != FVM_OK || out.lines.size() != 2 || out.lines[0] != "start" || out.lines[1] != expected ||
+                (work && work != out.work) || !(out.milliseconds > 0) || (i && native != out.native))
+            {
+                std::fprintf(stderr, "AVM2 region benchmark %d mode %d status %d work %lu entries %lu\n",
+                    scenario, Modes[mode], out.status, out.work, out.native);
+                return false;
+            }
+            work = out.work;
+            native = out.native;
+            times.push_back(out.milliseconds);
+        }
+        std::sort(times.begin(), times.end());
+        std::printf("%s %s %.3f ms, %lu calls, %lu native entries\n",
+            scenario == Scalar ? "arithmetic" : "Math.pow", names[mode], times[samples / 2], rounds, native);
+    }
+    return true;
+}
+}
+
+int main(int argc, char **argv)
+{
+    if (argc == 2 && std::strcmp(argv[1], "--benchmark") == 0)
+    {
+        return benchmark(Scalar, "13") && benchmark(Pow, "64") ? 0 : 1;
+    }
+    const bool require = argc == 2 && std::strcmp(argv[1], "--require-register-regions") == 0;
+    const bool passed = check(Scalar, "13", require) && check(Convert, "13", require) &&
+        check(Sqrt, "6", require) && check(Pow, "64", require) &&
+        check(SignedZero, "-Infinity", require) && check(WrongArity, 0, require) &&
+        check(OtherReceiver, 0, require);
+    if (passed)
+    {
+        std::puts("PASS AVM2 forward register regions, typed Math, exact work and fallback");
+    }
+    return passed ? 0 : 1;
+}

@@ -27,6 +27,13 @@ void debit_iteration(Bytes &bytes)
 }
 
 /* EN/RU: See register_x64.hpp. / См. register_x64.hpp. */
+void complete_region(Bytes &bytes)
+{
+    debit_iteration(bytes);
+    complete(bytes);
+}
+
+/* EN/RU: See register_x64.hpp. / См. register_x64.hpp. */
 void linear_back_edge(Bytes &bytes, const RegisterCondition &condition, const PredicateJumps &jumps, size_t start)
 {
     const size_t fallthrough = bytes.size();

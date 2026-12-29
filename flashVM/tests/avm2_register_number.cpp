@@ -279,7 +279,7 @@ FVM_Result playback(const Bytes &swf, FVM_ExecutionMode mode, unsigned long limi
         fvm_avm1_set_trace_rooted(context, observe, &observation, 0) == FVM_OK;
     const FVM_Result result = ready ? fvm_movieclip_advance(context, root, 1) : FVM_INVALID_ARGUMENT;
     work = ready ? context->avm1_steps : 0;
-    entries = ready ? context->execution_mode.stats.native_entries : 0;
+    entries = ready ? context->execution_mode.stats.native_entries - context->execution_mode.abc_register_regions : 0;
     if (context)
     {
         fvm_context_destroy(context);

@@ -92,6 +92,10 @@ bool register_scalar_operands(const RegisterLowering &state, size_t count);
  * RU: Перевести одну скалярную команду без доступа к полям и вызова другого метода. */
 bool lower_register_scalar(RegisterLowering &state, const Instruction &ins);
 
+/* EN: Lower a counted call on one borrowed Math receiver and already numeric operands.
+ * RU: Перевести вызов Math с заимствованным получателем и готовыми числовыми аргументами. */
+bool lower_register_math(RegisterLowering &state, const Instruction &ins);
+
 /* EN: Resolve and lower a verified positional or named field access.
  * RU: Разрешить и перевести проверенный позиционный или именованный доступ к полю. */
 bool lower_register_field(RegisterLowering &state, const Instruction &ins);

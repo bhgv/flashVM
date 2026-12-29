@@ -258,7 +258,7 @@ FVM_Result observe(FVM_Context *context, FVM_Object *, unsigned int argc, const 
     if (text == "start")
     {
         observation.start_work = context->avm1_steps;
-        observation.start_entries = context->execution_mode.stats.native_entries;
+        observation.start_entries = context->execution_mode.stats.native_entries - context->execution_mode.abc_register_regions;
         observation.active = fvm_port_monotonic_ms(&observation.started);
         return observation.active ? FVM_OK : FVM_ERROR;
     }
@@ -266,7 +266,8 @@ FVM_Result observe(FVM_Context *context, FVM_Object *, unsigned int argc, const 
     {
         observation.samples.push_back(now - observation.started);
         observation.work.push_back(context->avm1_steps - observation.start_work);
-        observation.entries.push_back(context->execution_mode.stats.native_entries - observation.start_entries);
+        observation.entries.push_back(context->execution_mode.stats.native_entries -
+            context->execution_mode.abc_register_regions - observation.start_entries);
         observation.active = false;
     }
     observation.lines.push_back(text);

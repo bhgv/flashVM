@@ -45,16 +45,17 @@ void assign(const RegisterLoop &loop, MixedRegisters &registers, size_t &words)
     registers.values.resize(loop.values);
     registers.word.resize(loop.values);
     size_t number_home = 0, word_home = 0;
+    const bool calls = loop.unary || loop.binary;
     for (size_t i = 0; i < loop.homes.size(); ++i)
     {
         Location &location = registers.homes[i];
         location.reg = NoMachineRegister;
         location.slot = i + 1;
-        if (loop.homes[i].word && word_home < sizeof(WordHomes) / sizeof(*WordHomes))
+        if (!calls && loop.homes[i].word && word_home < sizeof(WordHomes) / sizeof(*WordHomes))
         {
             location.reg = WordHomes[word_home++];
         }
-        else if (!loop.homes[i].word && number_home < HomeCount)
+        else if (!calls && !loop.homes[i].word && number_home < HomeCount)
         {
             location.reg = FirstHome + static_cast<unsigned int>(number_home++);
         }
@@ -69,7 +70,7 @@ void assign(const RegisterLoop &loop, MixedRegisters &registers, size_t &words)
         }
     }
     words = loop.homes.size() + 1;
-    allocate(loop, Temporaries, sizeof(Temporaries) / sizeof(*Temporaries), registers.values,
+    allocate(loop, Temporaries, calls ? 0 : sizeof(Temporaries) / sizeof(*Temporaries), registers.values,
              words, registers.word.begin(), 0);
     allocate(loop, WordTemporaries, sizeof(WordTemporaries) / sizeof(*WordTemporaries), registers.values,
              words, registers.word.begin(), 1);
@@ -288,7 +289,35 @@ void instruction(Bytes &bytes, const RegisterInstruction &ins, const MixedRegist
         }
         return;
     }
-    if (ins.opcode == RegisterNumberNegate)
+    if (ins.opcode == RegisterMathCall)
+    {
+        read_number(bytes, left, registers, ins.left);
+        if (loop.binary)
+        {
+            read_number(bytes, right, registers, ins.right);
+        }
+        uint64_t address;
+        if (loop.binary)
+        {
+            std::memcpy(&address, &loop.binary, sizeof(address));
+        }
+        else
+        {
+            std::memcpy(&address, &loop.unary, sizeof(address));
+        }
+        /* EN: System V takes Number arguments in xmm0/xmm1 and returns in xmm0.
+         * Keep buffer and work registers across the call. The five entry pushes
+         * and these two saves preserve the ABI's 16-byte call alignment.
+         * RU: System V принимает Number в xmm0/xmm1 и возвращает в xmm0.
+         * Сохранить регистры буфера и бюджета, сохраняя выравнивание в 16 байт. */
+        const unsigned char save[] = {0x57, 0x56, 0x48, 0xb8}; /* push rdi,rsi; movabs rax,imm64 */
+        append(bytes, save);
+        word(bytes, static_cast<uint32_t>(address));
+        word(bytes, static_cast<uint32_t>(address >> 32));
+        const unsigned char invoke[] = {0xff, 0xd0, 0x5e, 0x5f}; /* call rax; pop rsi,rdi */
+        append(bytes, invoke);
+    }
+    else if (ins.opcode == RegisterNumberNegate)
     {
         read_number(bytes, left, registers, ins.left);
         literal(bytes, uint64_t(1) << 63, RightNumber);
@@ -428,6 +457,10 @@ bool emit_number_loop(const RegisterLoop &loop, FVM_JitCode &child, size_t &word
         if (branching)
         {
             flow.edge(i, compare(bytes, loop.blocks[i].condition, registers));
+        }
+        else if (loop.once)
+        {
+            complete_region(bytes);
         }
         else
         {

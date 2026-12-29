@@ -5,6 +5,7 @@
 #ifndef FVM_AVM2_REGISTER_LOOP_HPP
 #define FVM_AVM2_REGISTER_LOOP_HPP
 #include "../handlers.hpp"
+#include "../math_values.hpp"
 #include <stdint.h>
 
 #if defined(FVM_EXPERIMENTAL_AVM2_REGISTER_LOOPS) && defined(__linux__) && defined(__x86_64__) && !defined(__ILP32__)
@@ -20,7 +21,7 @@ enum RegisterOpcode
     RegisterLiteral, RegisterRead, RegisterWrite,
     RegisterAdd, RegisterSubtract, RegisterMultiply, RegisterAnd, RegisterOr, RegisterXor,
     RegisterSignedWord, RegisterUnsignedWord, RegisterNumberAdd, RegisterNumberSubtract,
-    RegisterNumberMultiply, RegisterNumberDivide, RegisterNumberNegate
+    RegisterNumberMultiply, RegisterNumberDivide, RegisterNumberNegate, RegisterMathCall
 };
 
 enum RegisterPredicate
@@ -67,7 +68,7 @@ struct RegisterInstruction
  * RU: Описать локальное значение, чтобы при входе и выходе переносить только живые слова. */
 struct RegisterHome
 {
-    size_t slot;  /* Local index, or field descriptor index. */
+    size_t slot;  /* Local index, field descriptor index, or NoRegisterValue for an operand result. */
     bool read_before_write;
     bool written;
     bool word; /* A checked Int32 retained in the mixed loop's word lane. */
@@ -93,8 +94,8 @@ struct RegisterCall
     size_t callee;   /* Expected invoked method. */
 };
 
-/* EN: A closed loop. Values defined inside the body are numbered densely from zero.
- * RU: Замкнутый цикл. Значения, определённые внутри тела, нумеруются подряд с нуля. */
+/* EN: A register region with dense virtual values and either bounded repetition or one passage.
+ * RU: Регистровый участок с плотной нумерацией значений, выполняемый циклически или однократно. */
 struct RegisterLoop
 {
     fvm_detail::vector<RegisterInstruction> instructions;
@@ -108,6 +109,9 @@ struct RegisterLoop
     size_t inline_work;  /* Original callee instructions summed over the IR. */
     size_t inline_slots; /* Largest logical callee frame. */
     size_t maximum_work; /* Most guest instructions on any complete path through one iteration. */
+    bool once;           /* A forward fragment without an internal back edge. */
+    MathUnary unary;     /* Optional pure C ABI Number kernel taking one argument. */
+    MathBinary binary;   /* Optional pure C ABI Number kernel taking two arguments. */
 };
 
 /* EN: Metadata at one bytecode entry. A zero exit means ordinary native dispatch.
@@ -132,6 +136,8 @@ struct RegisterLoopHeader
     size_t inline_work;
     size_t inline_slots;
     bool branching; /* Native argument is a work budget rather than an iteration count. */
+    bool once;      /* Execute only one forward passage. */
+    bool math;      /* Validate and consume the Math receiver at the top of the incoming stack. */
 };
 
 /* EN: Generate a bounded AMD64 leaf. words includes the completion flag at index zero.
@@ -147,6 +153,15 @@ bool emit_number_loop(const RegisterLoop &loop, FVM_JitCode &child, size_t &word
 void compile_register_loops(const FVM_AVM2Movie &movie, const Method &method, const Instruction *operations,
                             FVM_JitCode &parent,
                             fvm_detail::vector<RegisterLoopGate> &gates, size_t available_actions);
+
+/* EN: Compile forward scalar fragments between control entries and incompatible guest instructions.
+ * RU: Скомпилировать прямые скалярные участки между входами управления и неподдерживаемыми командами. */
+void compile_register_regions(const FVM_AVM2Movie &movie, const Method &method, const Instruction *operations,
+                              FVM_JitCode &parent, fvm_detail::vector<RegisterLoopGate> &gates, size_t available_actions);
+
+/* EN: Identify methods for which a forward region is worth looking for.
+ * RU: Определить методы, в которых может быть полезен прямой регистровый участок. */
+bool register_region_candidate(const FVM_AVM2Movie &movie, const Instruction &ins);
 
 /* EN: Admit exactly representable Int32 inputs without dropping the sign of zero.
  * RU: Допустить точно представимые значения Int32 с учётом знака нуля. */

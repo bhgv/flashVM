@@ -172,7 +172,7 @@ FVM_Result observe(FVM_Context *context, FVM_Object *, unsigned int argc, const 
     if (line == "start")
     {
         out.work_at_start = context->avm1_steps;
-        out.native_at_start = context->execution_mode.stats.native_entries;
+        out.native_at_start = context->execution_mode.stats.native_entries - context->execution_mode.abc_register_regions;
         out.started = fvm_port_monotonic_ms(&out.start);
         return out.started ? FVM_OK : FVM_ERROR;
     }
@@ -180,7 +180,8 @@ FVM_Result observe(FVM_Context *context, FVM_Object *, unsigned int argc, const 
     {
         out.milliseconds.push_back(now - out.start);
         out.work.push_back(context->avm1_steps - out.work_at_start);
-        out.native.push_back(context->execution_mode.stats.native_entries - out.native_at_start);
+        out.native.push_back(context->execution_mode.stats.native_entries -
+            context->execution_mode.abc_register_regions - out.native_at_start);
         out.started = false;
     }
     out.lines.push_back(line);
@@ -205,7 +206,7 @@ FVM_Result play(const Bytes &swf, FVM_ExecutionMode mode, unsigned long limit, R
         fvm_avm1_set_trace_rooted(context, observe, &out, 0) == FVM_OK;
     const FVM_Result status = ready ? fvm_movieclip_advance(context, root, 1) : FVM_INVALID_ARGUMENT;
     out.total_work = ready ? context->avm1_steps : 0;
-    out.total_native = ready ? context->execution_mode.stats.native_entries : 0;
+    out.total_native = ready ? context->execution_mode.stats.native_entries - context->execution_mode.abc_register_regions : 0;
     if (context)
     {
         fvm_context_destroy(context);

@@ -97,7 +97,8 @@ bool playback(const Bytes &swf, FVM_ExecutionMode mode, bool fractional, unsigne
         fvm_execution_set_mode(context, mode, 0) == FVM_OK;
     const FVM_Result result = ready ? first_frame(swf, output, context) : FVM_INVALID_ARGUMENT;
     work = ready ? context->avm1_steps : 0;
-    const unsigned long native = ready ? context->execution_mode.stats.native_entries : 0;
+    const unsigned long native = ready ? context->execution_mode.stats.native_entries -
+        context->execution_mode.abc_register_regions : 0;
     const char *expected = fractional ? "-1695608587" : "-1695548585";
     const bool output_matches = limit ? output.lines.empty() : output.lines.size() == 1 && output.lines[0] == expected;
     const bool machine_matches = mode == FVM_EXECUTION_LEGACY_JIT ? native == 1 :

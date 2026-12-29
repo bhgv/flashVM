@@ -46,6 +46,7 @@ FVM_Result lower_native(const FVM_AVM2Movie &movie, const Method &method,
     fvm_detail::vector<unsigned char> resume(method.length);
 #ifdef FVM_AVM2_NATIVE_REGISTER_LOOPS
     bool register_loops = false;
+    bool register_regions = false;
 #endif
     for (size_t i = method.handlers; i < method.handlers + method.handler_count; ++i)
     {
@@ -55,11 +56,10 @@ FVM_Result lower_native(const FVM_AVM2Movie &movie, const Method &method,
     {
         const Instruction &ins = operations[i];
 #ifdef FVM_AVM2_NATIVE_REGISTER_LOOPS
-        /* EN: A straight-line method needs neither a register gate table nor loop analysis.
-         * RU: Прямолинейный метод не требует таблицы входов в регистровые циклы или их анализа. */
-        if (registers && !register_loops && i && i + 1 < method.length && is_relative_branch(ins.opcode) && ins.index < i)
+        if (registers && i + 1 < method.length)
         {
-            register_loops = true;
+            register_loops = register_loops || (i && is_relative_branch(ins.opcode) && ins.index < i);
+            register_regions = register_regions || register_region_candidate(movie, ins);
         }
 #endif
         if (ins.opcode == LookUpSwitch)
@@ -81,12 +81,16 @@ FVM_Result lower_native(const FVM_AVM2Movie &movie, const Method &method,
     }
     size_t actions = prefix + method.length;
 #ifdef FVM_AVM2_NATIVE_REGISTER_LOOPS
-    fvm_detail::vector<RegisterLoopGate> gates(register_loops ? method.length : 0);
+    fvm_detail::vector<RegisterLoopGate> gates(register_loops || register_regions ? method.length : 0);
     if (register_loops)
     {
         compile_register_loops(movie, method, operations, code, gates, FVM_JIT_MAX_ACTIONS - actions);
-        actions += code.blocks.size();
     }
+    if (register_regions && code.blocks.size() < FVM_JIT_MAX_ACTIONS - actions)
+    {
+        compile_register_regions(movie, method, operations, code, gates, FVM_JIT_MAX_ACTIONS - actions - code.blocks.size());
+    }
+    actions += code.blocks.size();
 #else
     (void)registers;
 #endif
@@ -97,7 +101,7 @@ FVM_Result lower_native(const FVM_AVM2Movie &movie, const Method &method,
     {
         labels[i] = body++;
 #ifdef FVM_AVM2_NATIVE_REGISTER_LOOPS
-        body += register_loops && gates[i].exit;
+        body += !gates.empty() && gates[i].exit;
 #endif
     }
     size_t next = 0;
@@ -117,7 +121,7 @@ FVM_Result lower_native(const FVM_AVM2Movie &movie, const Method &method,
         const Instruction &ins = operations[i];
         size_t index = labels[i];
 #ifdef FVM_AVM2_NATIVE_REGISTER_LOOPS
-        if (register_loops && gates[i].exit)
+        if (!gates.empty() && gates[i].exit)
         {
             FVM_JitAction &gate = code.actions[index];
             gate.offset = index++;

@@ -4,9 +4,11 @@
  */
 #include "register_lowering.hpp"
 #ifdef FVM_AVM2_NATIVE_REGISTER_LOOPS
+#include "../core_members.hpp"
 #include "../debug_frame.hpp"
 #include "../host_bindings.hpp"
 #include "../instance.hpp"
+#include "../loader.hpp"
 #include "../../avm1/encoding_constants.h"
 #include "../../core/sampler_state.hpp"
 #include <algorithm>
@@ -139,7 +141,13 @@ void RegisterLoopFrame::execute(Invocation &state, const FVM_JitCode &child, con
                                Cell *words, FVM_Value *const *fields, unsigned long budget)
 {
     fvm_detail::vector<FVM_Value> &locals = state.activation.locals_;
+    fvm_detail::vector<FVM_Value> &stack = state.activation.stack_;
     const unsigned char *const homes = child.source.begin() + sizeof(header);
+    if (header.math && (stack.empty() || !intrinsic_receiver(state.context, stack.back()) ||
+        builtin_class_id(state.context, stack.back()) != NativeMath))
+    {
+        return;
+    }
     for (size_t i = 0; i < header.homes; ++i)
     {
         RegisterHome home;
@@ -170,14 +178,22 @@ void RegisterLoopFrame::execute(Invocation &state, const FVM_JitCode &child, con
     std::memcpy(&leaf, &child.memory, sizeof(leaf));
     words[0] = 0;
     const unsigned long left = leaf(words, budget);
-    ++state.context->execution_mode.stats.native_entries;
+    FVM_ExecutionModeState &mode = state.context->execution_mode;
+    ++mode.stats.native_entries;
+    mode.abc_register_regions += header.once;
+    int32_t completed;
+    std::memcpy(&completed, words, sizeof(completed)); /* Both leaves write the low 32 bits of cell zero. */
+    if (header.math && completed)
+    {
+        stack.pop_back();
+    }
     for (size_t i = 0; i < header.homes; ++i)
     {
         RegisterHome home;
         std::memcpy(&home, homes + i * sizeof(home), sizeof(home));
         if (home.written)
         {
-            FVM_Value &value = home.field ? *fields[home.slot] : locals[home.slot];
+            FVM_Value value;
             if (home.word)
             {
                 int32_t output;
@@ -187,6 +203,14 @@ void RegisterLoopFrame::execute(Invocation &state, const FVM_JitCode &child, con
             else
             {
                 fvm_value_number(&value, static_cast<double>(words[i + 1]));
+            }
+            if (home.slot == NoRegisterValue)
+            {
+                stack.push_back(value);
+            }
+            else
+            {
+                (home.field ? *fields[home.slot] : locals[home.slot]) = value;
             }
         }
     }
@@ -206,8 +230,6 @@ void RegisterLoopFrame::execute(Invocation &state, const FVM_JitCode &child, con
     }
     state.context->avm1_steps += work;
     state.steps += work - inline_work;
-    int32_t completed;
-    std::memcpy(&completed, words, sizeof(completed)); /* Both leaves write the low 32 bits of cell zero. */
     state.condition = completed != 0;
     if (state.condition)
     {
@@ -254,6 +276,7 @@ FVM_Result enter_register_loop(FVM_JitInvocation *frame, unsigned int child_inde
     FVM_Context *context = state.context;
     state.condition = false;
     if (state.diagnostic || DebugFrame::enabled(context) || context->execution_mode.breakpoint_probe ||
+        context->exception_pending || context->fault_pending ||
         context->worker || !fvm_gc_background_idle(context))
     {
         return FVM_OK;
@@ -268,7 +291,7 @@ FVM_Result enter_register_loop(FVM_JitInvocation *frame, unsigned int child_inde
     {
         return FVM_OK;
     }
-    const unsigned long budget = header.branching ? remaining : remaining / header.maximum_work;
+    const unsigned long budget = header.once ? 1 : header.branching ? remaining : remaining / header.maximum_work;
     if (header.binary64)
     {
         RegisterLoopFrame::run<double>(state, child, header, budget);

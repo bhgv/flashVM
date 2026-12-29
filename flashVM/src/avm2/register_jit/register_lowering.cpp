@@ -80,6 +80,40 @@ bool register_scalar_operands(const RegisterLowering &state, size_t count)
     return true;
 }
 
+/* EN/RU: See register_lowering.hpp. / См. register_lowering.hpp. */
+bool lower_register_math(RegisterLowering &state, const Instruction &ins)
+{
+    RegisterLoop &loop = state.loop;
+    const size_t count = ins.arguments;
+    if ((count != 1 && count != 2) || state.stack.size() != count + 1 ||
+        state.stack[0].word != NoRegisterValue || state.stack[0].receiver != NoRegisterValue ||
+        !register_scalar_operands(state, count))
+    {
+        return false;
+    }
+    const Property &binding = state.movie.properties[ins.index];
+    if (!register_public_binding(state.movie, binding))
+    {
+        return false;
+    }
+    loop.unary = count == 1 ? unary_math(binding.member) : 0;
+    loop.binary = count == 2 ? binary_math(binding.member) : 0;
+    if (!loop.unary && !loop.binary)
+    {
+        return false;
+    }
+    const size_t left = state.stack[1].word;
+    const size_t right = loop.binary ? state.stack[2].word : NoRegisterValue;
+    loop.binary64 = true;
+    state.stack.clear();
+    const size_t result = operation(loop, RegisterMathCall, left, right);
+    if (ins.opcode == CallProperty)
+    {
+        state.stack.push_back(result);
+    }
+    return true;
+}
+
 namespace
 {
 

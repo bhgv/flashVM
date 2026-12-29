@@ -65,17 +65,15 @@ double power_number(double base, double exponent)
 }
 
 
-typedef double (*Unary)(double);
-typedef double (*Binary)(double, double);
-
+}
 
 /* EN: Select a unary primitive by its counted method name.
  * RU: Выбрать унарную операцию по имени с заданной длиной. */
-Unary unary_math(const FVM_Value &key)
+MathUnary unary_math(const FVM_Value &key)
 {
     const char *const names[] = {"abs", "acos", "asin", "atan", "ceil", "cos", "exp", "floor",
         "log", "round", "sin", "sqrt", "tan"};
-    const Unary methods[] = {std::fabs, std::acos, std::asin, std::atan, std::ceil, std::cos,
+    const MathUnary methods[] = {std::fabs, std::acos, std::asin, std::atan, std::ceil, std::cos,
         std::exp, std::floor, std::log, round_number, std::sin, std::sqrt, std::tan};
     for (size_t i = 0; i < sizeof(names) / sizeof(*names); ++i)
     {
@@ -89,11 +87,10 @@ Unary unary_math(const FVM_Value &key)
 
 
 /* EN: Select a binary primitive by name. / RU: Выбрать бинарную операцию по имени. */
-Binary binary_math(const FVM_Value &key)
+MathBinary binary_math(const FVM_Value &key)
 {
     return core_name(key, "pow") ? power_number :
-        core_name(key, "atan2") ? static_cast<Binary>(std::atan2) : 0;
-}
+        core_name(key, "atan2") ? static_cast<MathBinary>(std::atan2) : 0;
 }
 
 
@@ -133,8 +130,8 @@ FVM_Result Activation::call_math(const FVM_Value &key, size_t count, const FVM_V
         fvm_value_number(&out, result);
         return FVM_OK;
     }
-    const Unary unary = unary_math(key);
-    const Binary binary = binary_math(key);
+    const MathUnary unary = unary_math(key);
+    const MathBinary binary = binary_math(key);
     const bool random = core_name(key, "random");
     if (!unary && !binary && !random)
     {

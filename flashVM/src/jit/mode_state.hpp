@@ -36,6 +36,7 @@ struct FVM_ExecutionModeState
     FVM_ExecutionLogger logger; /* Borrowed host callback, or null for stderr. */
     void *logger_data;          /* Borrowed host callback state. */
     FVM_ExecutionStats stats;   /* Lightweight counters; no per-instruction native logging. */
+    unsigned long abc_register_regions; /* Native AVM2 forward fragments included in stats.native_entries. */
     fvm_detail::map<fvm_detail::string, FVM_JitCode *> cache; /* Owned source keys and code/null negatives. */
     size_t cache_bytes;                                       /* Total emitted bytes owned by the automatic cache. */
     size_t cache_key_bytes;                                   /* Total copied key bytes, including terminators. */
@@ -52,7 +53,8 @@ struct FVM_ExecutionModeState
                                                                                  FVM_EXECUTION_MANUAL
 #endif
                                                                                  ),
-          flags(0), replay_depth(0), logger(0), logger_data(0), cache_bytes(0), cache_key_bytes(0), native_pool(0),
+          flags(0), replay_depth(0), logger(0), logger_data(0), abc_register_regions(0),
+          cache_bytes(0), cache_key_bytes(0), native_pool(0),
           native_origin(0)
     {
         std::memset(&stats, 0, sizeof(stats));

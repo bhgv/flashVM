@@ -4,6 +4,7 @@
  */
 #include "handlers.hpp"
 #include "debug_frame.hpp"
+#include "../core/worker_context.h"
 #include "../jit/mode_internal.hpp"
 #include <new>
 
@@ -36,7 +37,14 @@ FVM_Result operate(Invocation &state, const Instruction &ins)
  * RU: Обновить общие поля возврата, исключения или перехода текущего вызова. */
 FVM_Result control(Invocation &state, const Instruction &ins)
 {
-    return state.activation.control(ins, state);
+    const FVM_Result result = state.activation.control(ins, state);
+    /* EN: Worker control must be observed at a taken back edge and at function exit,
+     * even between periodic instruction polls.
+     * RU: Учитывать управление рабочим потоком на обратном переходе и при выходе
+     * из функции, даже между периодическими проверками команд. */
+    return result == FVM_OK && state.context->worker &&
+        (state.returned || state.next <= static_cast<size_t>(&ins - state.operations)) ?
+        fvm_worker_checkpoint(state.context, state.context->worker) : result;
 }
 
 

@@ -109,6 +109,10 @@ void linear_back_edge(Bytes &bytes, const RegisterCondition &condition, const Pr
  * RU: Вычесть одну итерацию из бюджета линейного цикла. */
 void debit_iteration(Bytes &bytes);
 
+/* EN: Finish a forward fragment and debit its only passage.
+ * RU: Завершить прямой участок и учесть единственный проход. */
+void complete_region(Bytes &bytes);
+
 /* EN: Move one machine word between registers or rdi-relative transfer cells.
  * RU: Перенести машинное слово между регистрами или ячейками относительно rdi. */
 void move_word(Bytes &bytes, Location target, Location source, size_t stride);

@@ -110,7 +110,7 @@ void allocate(const RegisterLoop &loop, const unsigned int *temporaries, size_t 
             last[ins.right] = i;
         }
     }
-    if (loop.blocks.empty())
+    if (!loop.once && loop.blocks.empty())
     {
         last[loop.condition.left] = instructions;
         if (loop.condition.right != NoRegisterValue)

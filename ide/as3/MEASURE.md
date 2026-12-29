@@ -403,6 +403,24 @@ On the same host, the `avm2_register_flow --benchmark` mixed Number/Int32
 loop took 7.212 ms in the interpreter, 8.234 ms in the legacy JIT and
 0.061 ms in the register JIT. Each mode executed 532,481 guest instructions.
 
+### Forward register regions
+
+A controlled native x86-64 comparison used the same DesktopView, DisVM JIT,
+and player sources. The control build disabled forward region admission in
+the default AVM2 JIT. Each cell gives the median of three interleaved runs
+in milliseconds from posting the click to observing the selected editor.
+
+| FlashVM mode | First switch, disabled → enabled | Return, disabled → enabled |
+| --- | ---: | ---: |
+| Interpreter | 8.6 → 9.2 | 6.2 → 7.4 |
+| Legacy JIT | 8.5 → 8.5 | 6.7 → 6.6 |
+| Register JIT | 8.4 → 8.2 | 6.2 → 6.1 |
+
+Forward regions are selected only by the default JIT. The changes in the
+two control modes show the run-to-run variation at this scale. The
+standalone [arithmetic and Math benchmarks](../../flashVM/doc/AVM2_ROADMAP.md#forward-register-regions-and-typed-math-calls)
+time the guest computation separately.
+
 ## Device checks
 
 In a graphical session without the probe, open the same SVG with

@@ -3293,7 +3293,7 @@ exact player/catalogue version distinctions are not yet established.
 The [scalar operation](../src/avm2/scalar.cpp) masks the low bits and
 computes the signed value using defined unsigned arithmetic. Primitive and
 authored-object coercion use the existing numeric path. Both execution
-engines dispatch through the same C ABI [`fvm_abc_numeric`](../src/avm2/handlers.cpp#L99) in
+engines dispatch through the same C ABI [`fvm_abc_numeric`](../src/avm2/handlers.cpp#L107) in
 [handlers.cpp](../src/avm2/handlers.cpp); JIT does not require separate
 instruction implementations per processor.
 
@@ -3438,7 +3438,7 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `fvm_abc_numeric` | function | [src/avm2/handlers.cpp:99](../src/avm2/handlers.cpp#L99) |
+| `fvm_abc_numeric` | function | [src/avm2/handlers.cpp:107](../src/avm2/handlers.cpp#L107) |
 | `fvm_fte_line_layout_dispose` | function | [src/avm2/fte_line_layout.h:102](../src/avm2/fte_line_layout.h#L102) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `FVM_NOT_FOUND` | enum constant | [include/flashvm/flashvm.h:49](../include/flashvm/flashvm.h#L49) |

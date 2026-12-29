@@ -490,6 +490,43 @@ interpreter, legacy JIT and default register JIT on the same guest work.
 [AMD64 branches](../src/avm2/register_jit/register_flow_x64.cpp) ·
 [Flow tests and benchmark](../tests/avm2_register_flow.cpp)
 
+#### Forward register regions and typed Math calls
+
+The Linux AMD64 register JIT also lowers straight-line arithmetic inside
+ordinary AVM2 methods. A region starts on a verified bytecode boundary
+and stops at alternate control entries. Its entry checks
+the exact numeric operands, pending exception and fault state, debugger
+and worker controls, GC state and remaining guest work. The native leaf
+publishes written locals and an optional scalar result before ordinary
+dispatch resumes. The bytecode return still handles the declared result
+conversion. Worker calls use the ordinary checked path, with control
+checks at entry, taken backward edges and return. The debugger attaches
+and detaches the existing named frame at method boundaries.
+
+The extension callback [`FVM_NativeFunction`](../include/flashvm/value.h#L41)
+consumes a counted array of rooted tagged [`FVM_Value`](../include/flashvm/value.h#L26) arguments and writes
+the tagged result through an output pointer. The AS3 `Math` adapter checks
+arity, performs guest coercion and calls the shared scalar kernel. A native
+region with an exact `Math` receiver and already numeric operands calls the
+same `double(double)` or `double(double, double)` kernel through the C ABI.
+Arguments and results travel through `xmm0` and `xmm1` at that boundary.
+Dynamic receivers, guest coercion, variadic extrema and stateful random
+calls use the ordinary path.
+
+Run `flashvm_tests_avm2_register_regions --benchmark` for two warmed
+12,000-call batches. On native Linux x86-64 on 29 December 2026, the
+median of nine batches took the following times in milliseconds.
+
+| Method | Interpreter | Legacy JIT | Register JIT |
+| --- | ---: | ---: | ---: |
+| Straight-line arithmetic | 23.192 | 24.202 | 3.397 |
+| Arithmetic with a typed `Math.pow` call | 21.913 | 22.031 | 13.742 |
+
+[Region lowering](../src/avm2/register_jit/register_loop_compile.cpp) ·
+[Typed kernels and the AS3 adapter](../src/avm2/math_members.cpp) ·
+[AMD64 C call](../src/avm2/register_jit/register_number_x64.cpp) ·
+[Budget, coercion and exception regression](../tests/avm2_register_regions.cpp)
+
 - Maintain a Flash Player 9 matrix of tags, opcodes and APIs with versions, tests and known discrepancies. Keep source and reproducible builds for external samples. Test real movies, playback and debugging, mixed movies and existing AVM1 regressions. Record results with and without StyxRPC and for each tested platform and graphics configuration.
 - Maintain native parity on x86, x86-64, ARMv7, ARM64, RV32 and RV64 as ABC coverage grows. Exercise branches, calls, exceptions, GC and debugger stops in both modes. Profile hot paths before optimizing.
 - **Release criterion.** Each claimed SWF 9 feature has a reproducible test and documented API boundaries. Claim full compatibility after closing the matrix and running an independent SWF corpus.
@@ -508,4 +545,6 @@ Source line links describe the current checkout, including in historical notes.
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
 | `FVM_EXECUTION_LEGACY_JIT` | enum constant | [include/flashvm/execution_mode.h:16](../include/flashvm/execution_mode.h#L16) |
+| `FVM_NativeFunction` | callback typedef | [include/flashvm/value.h:41](../include/flashvm/value.h#L41) |
+| `FVM_Value` | struct | [include/flashvm/value.h:26](../include/flashvm/value.h#L26) |
 <!-- source-links:end -->

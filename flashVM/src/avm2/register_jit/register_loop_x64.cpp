@@ -155,6 +155,10 @@ bool emit_register_loop(const RegisterLoop &loop, FVM_JitCode &child, size_t &wo
         {
             flow.edge(i, compare(bytes, loop.blocks[i].condition, values));
         }
+        else if (loop.once)
+        {
+            complete_region(bytes);
+        }
         else
         {
             debit_iteration(bytes);
