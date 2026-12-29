@@ -3,6 +3,7 @@
  * RU: Инициализировать нативные Event и EventDispatcher на готовом получателе.
  */
 #include "events.hpp"
+#include "game_input.hpp"
 #include "abc_ids.h"
 #include "activation.hpp"
 #include "host_bindings.hpp"
@@ -80,6 +81,10 @@ FVM_Result EventOperation::initialize(FVM_Object &receiver, GlobalNative id, siz
             receiver.indexed[EventDelegate] = delegate;
         }
         return FVM_OK;
+    }
+    if (id == NativeGameInputEvent && !game_input_admitted(context))
+    {
+        return raise_error(context, NativeReferenceError, "GameInputEvent requires FP11.8", FVM_AVM2_SEALED_READ_ERROR);
     }
     const bool payload = payload_event_class(id);
     const size_t maximum = event_constructor_arity(id);

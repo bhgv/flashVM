@@ -49,6 +49,7 @@ reconnection and token retirement. No physical device was tested.
 · [R24](SWF13_3D_ROADMAP.md).
 
 **0.2783:** [AVM2 GameInput polling](AVM2_GAME_INPUT.md) — FP11.8/SWF21, three classes, identity, enabled and samples; events, caching and OS ports remain open.
+**0.2784:** [Typed GameInputEvent](AVM2_GAME_INPUT.md) — fourth FP11.8/SWF21 class, device, three constants, clone, explicit AS3 dispatch and GC; automatic host delivery, CHANGE, caching and OS ports remain open.
 
 <!-- source-links:start -->
 ## Исходники / Source declarations

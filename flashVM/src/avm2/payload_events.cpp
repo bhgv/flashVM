@@ -6,6 +6,7 @@
 #include "abc_ids.h"
 #include "activation.hpp"
 #include "events.hpp"
+#include "game_input.hpp"
 #include "host_bindings.hpp"
 #include "input_event_fields.hpp"
 #include "input_events.hpp"
@@ -42,13 +43,14 @@ enum PayloadSlot
     VideoStatus,       /* EN: Nullable render status. RU: Статус вывода или null. */
     VideoColorSpace,   /* EN: Nullable color space. RU: Цветовое пространство или null. */
     OutputBytesPending, /* EN: Number, not uint. RU: Number, не uint. */
-    OutputBytesTotal    /* EN: Total output. RU: Общий объём вывода. */
+    OutputBytesTotal,   /* EN: Total output. RU: Общий объём вывода. */
+    InputDevicePayload /* [GC:] Retained gamepad / Удерживаемый контроллер. */
 
 };
 
 /* EN: Keep the old payload numbering disjoint from the appended touch range.
  * RU: Сохранить старые номера полей отдельно от нового диапазона касаний. */
-typedef char PayloadSlotsBeforeTouch[(OutputBytesTotal < static_cast<int>(InputTouchId)) ? 1 : -1];
+typedef char PayloadSlotsBeforeTouch[(InputDevicePayload < static_cast<int>(InputTouchId)) ? 1 : -1];
 
 struct Field
 {
@@ -83,6 +85,7 @@ const Field ChangeList = {"changeList", SyncChanges, ArrayType, true};
 const Field BytesLoaded = {"bytesLoaded", EventBytes, UIntType, true}; /* Player 9 loaded or received count. */
 const Field BytesTotal = {"bytesTotal", EventBytesTotal, UIntType, true}; /* Player 9 expected byte count. */
 
+const Field InputDevice = {"device", InputDevicePayload, GameInputDeviceType, false};
 const Field PendingOutput = {"bytesPending", OutputBytesPending, NumberType, true};
 const Field TotalOutput = {"bytesTotal", OutputBytesTotal, NumberType, true};
 
@@ -133,6 +136,9 @@ const PayloadClass VideoRenderPayload = {NativeStageVideoEvent, NativeEvent,
 const PayloadClass OutputPayload = {NativeOutputProgressEvent, NativeEvent,
     OutputProgressEventType, "flash.events::OutputProgressEvent", &PendingOutput, &TotalOutput, 0};
 
+const PayloadClass GameInputPayload = {NativeGameInputEvent, NativeEvent,
+    GameInputEventType, "flash.events::GameInputEvent", &InputDevice, 0, 0};
+
 struct EventConstant
 {
     GlobalNative owner; /* Declaring class. */
@@ -168,7 +174,10 @@ const EventConstant Constants[] = {
     {NativeStageVideoEvent, "RENDER_STATUS_ACCELERATED", "accelerated"},
     {NativeStageVideoEvent, "RENDER_STATUS_SOFTWARE", "software"},
     {NativeStageVideoEvent, "RENDER_STATUS_UNAVAILABLE", "unavailable"},
-    {NativeOutputProgressEvent, "OUTPUT_PROGRESS", "outputProgress"}
+    {NativeOutputProgressEvent, "OUTPUT_PROGRESS", "outputProgress"},
+    {NativeGameInputEvent, "DEVICE_ADDED", "deviceAdded"},
+    {NativeGameInputEvent, "DEVICE_REMOVED", "deviceRemoved"},
+    {NativeGameInputEvent, "DEVICE_UNUSABLE", "deviceUnusable"}
 };
 
 
@@ -179,6 +188,10 @@ const PayloadClass *payload_class(GlobalNative id)
     if (id == NativeIOErrorEvent)
     {
         return &Classes[sizeof(Classes) / sizeof(*Classes) - 1];
+    }
+    if (id == NativeGameInputEvent)
+    {
+        return &GameInputPayload;
     }
     if (id == NativeOutputProgressEvent)
     {
@@ -443,7 +456,7 @@ Type payload_event_field_type(GlobalNative id, const FVM_Value &name, bool &writ
 FVM_Result read_payload_event(FVM_Object &event, const FVM_Value &name, FVM_Value &out)
 {
     const Field *field = payload_field(payload_event_id(event), name);
-    if (!field)
+    if (!field || (field == &InputDevice && !game_input_admitted(event.owner)))
     {
         return FVM_NOT_FOUND;
     }
@@ -456,7 +469,7 @@ FVM_Result read_payload_event(FVM_Object &event, const FVM_Value &name, FVM_Valu
 FVM_Result write_payload_event(FVM_Object &event, const FVM_Value &name, const FVM_Value &value)
 {
     const Field *field = payload_field(payload_event_id(event), name);
-    if (!field)
+    if (!field || (field == &InputDevice && !game_input_admitted(event.owner)))
     {
         return FVM_NOT_FOUND;
     }

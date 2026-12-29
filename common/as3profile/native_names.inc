@@ -94,6 +94,7 @@ FVM_AS3_NATIVE_LEVEL(NativeTypographicCase, "flash.text.engine.TypographicCase",
 FVM_AS3_NATIVE_LEVEL(NativeGameInput, "flash.ui.GameInput", 1108)
 FVM_AS3_NATIVE_LEVEL(NativeGameInputDevice, "flash.ui.GameInputDevice", 1108)
 FVM_AS3_NATIVE_LEVEL(NativeGameInputControl, "flash.ui.GameInputControl", 1108)
+FVM_AS3_NATIVE_LEVEL(NativeGameInputEvent, "flash.events.GameInputEvent", 1108)
 FVM_AS3_NATIVE_LEVEL(NativeMouseCursor, "flash.ui.MouseCursor", 1000)
 FVM_AS3_NATIVE_LEVEL(NativeGestureEvent, "flash.events.GestureEvent", 1001)
 FVM_AS3_NATIVE_LEVEL(NativeGesturePhase, "flash.events.GesturePhase", 1001)

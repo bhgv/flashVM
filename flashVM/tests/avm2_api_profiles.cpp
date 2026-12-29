@@ -152,12 +152,13 @@ static bool catalog_equivalent()
             stage3d_cases+=6;
             if (native_version_allowed(NativeGameInput,version,cap)!=rectangle ||
                 native_version_allowed(NativeGameInputDevice,version,cap)!=rectangle ||
-                native_version_allowed(NativeGameInputControl,version,cap)!=rectangle)
+                native_version_allowed(NativeGameInputControl,version,cap)!=rectangle ||
+                native_version_allowed(NativeGameInputEvent,version,cap)!=rectangle)
             {
                 std::fprintf(stderr,"GameInput appended class gate failed\n");
                 return false;
             }
-            game_cases+=3;
+            game_cases+=4;
         }
     }
     std::printf("PASS shared native class catalogue %u exact historical gates, %u synchronization, %u Stage3D and %u GameInput gates\n",

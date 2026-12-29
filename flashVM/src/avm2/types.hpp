@@ -275,7 +275,8 @@ enum Type
     RectangleTextureType, /* Rectangle texture / Прямоугольная текстура. */
     GameInputType, /* Controller entry object / Объект входа контроллеров. */
     GameInputDeviceType, /* Controller device / Устройство. */
-    GameInputControlType /* Controller control / Контрол. */
+    GameInputControlType, /* Controller control / Контрол. */
+    GameInputEventType /* Controller device event / Событие контроллера. */
 };
 
 
@@ -292,7 +293,7 @@ inline bool is_error_type(Type type)
 inline bool appended_payload_event_type(Type type)
 {
     return type == StageVideoAvailabilityEventType || type == StageVideoEventType ||
-        type == OutputProgressEventType;
+        type == OutputProgressEventType || type == GameInputEventType;
 }
 
 

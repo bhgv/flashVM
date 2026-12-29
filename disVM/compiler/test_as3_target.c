@@ -203,7 +203,8 @@ static int verify_profile(void)
         {"flash.display3D.textures.RectangleTexture", 20, 1108},
         {"flash.ui.GameInput", 20, 1108},
         {"flash.ui.GameInputDevice", 20, 1108},
-        {"flash.ui.GameInputControl", 20, 1108}
+        {"flash.ui.GameInputControl", 20, 1108},
+        {"flash.events.GameInputEvent", 20, 1108}
     };
     for (size_t i = 0; i < sizeof(cases) / sizeof(cases[0]); ++i)
     {

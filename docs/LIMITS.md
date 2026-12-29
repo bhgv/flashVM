@@ -13,6 +13,7 @@ chunk and viewport sizes.
 
 | Date | Change | Basis and verification |
 | --- | --- | --- |
+| 2026-12-29 | **0.2784:** [Typed GameInputEvent](../flashVM/doc/AVM2_GAME_INPUT.md) — fourth FP11.8/SWF21 class, device, three constants, clone, explicit AS3 dispatch and GC; automatic host delivery, CHANGE, caching and OS ports remain open. One typed managed device reference or null per event; no new host event queue. | [ABC](../flashVM/tests/avm2_game_input_event_test.inc). |
 | 2026-12-29 | **0.2783:** [AVM2 GameInput polling](../flashVM/doc/AVM2_GAME_INPUT.md) — FP11.8/SWF21, three classes, identity, enabled and samples; events, caching and OS ports remain open. Identities by live token, retired values inaccessible; GC cache roots at most 16 devices × 64 controls. | [ABC](../flashVM/tests/avm2_game_input.cpp) · [C99](../disVM/compiler/test_as3_target.c). |
 | 2026-12-29 | **0.2782:** [Native GameInput](../flashVM/doc/GAME_INPUT_HOST.md) — context-owned registry, copied descriptors, connection tokens, atomic snapshots; AVM2 and OS adapters remain open. 16 devices × 64 controls; 63/127 byte IDs/name; non-recycled 31-bit token; entire malformed sample rejected. | [C90](../flashVM/tests/game_input.c). |
 | 2026-12-29 | **0.2781:** [Guest fs state](../flashVM/doc/AVM2_CONTEXT3D_SET_SAMPLER_STATE.md) — FP11.6/SWF19, three classes, method and AGAL ignoresampler; FP13/SWF24 axes, CPU subset, GPU remains open. | [ABC](../flashVM/tests/avm2_stage3d_sampler_state.cpp) · [C99](../disVM/compiler/test_as3_target.c). |

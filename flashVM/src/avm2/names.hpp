@@ -416,7 +416,8 @@ enum GlobalNative
     NativeContext3DMipFilter, /* EN: Mip filter constants. RU: Константы mip. */
     NativeGameInput, /* Controller entry class / Входной класс контроллеров. */
     NativeGameInputDevice, /* Connected device / Устройство. */
-    NativeGameInputControl /* Control descriptor and sample / Контрол и выборка. */
+    NativeGameInputControl, /* Control descriptor and sample / Контрол и выборка. */
+    NativeGameInputEvent /* Controller device event / Событие контроллера. */
 };
 
 

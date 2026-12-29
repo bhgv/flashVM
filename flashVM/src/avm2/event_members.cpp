@@ -5,6 +5,7 @@
 #include "event_members.hpp"
 #include "abc_ids.h"
 #include "events.hpp"
+#include "game_input.hpp"
 #include "input_events.hpp"
 #include "loader.hpp"
 #include "loader_state.hpp"
@@ -147,7 +148,8 @@ GlobalNative event_native_receiver(FVM_Context *context, const FVM_Value &receiv
         const FVM_Value id = load_slot(receiver.object, EventClass);
         if (id.type == FVM_VALUE_NUMBER)
         {
-            return static_cast<GlobalNative>(id.number);
+            return id.number == NativeGameInputEvent && !game_input_admitted(context) ?
+                NativeEvent : static_cast<GlobalNative>(id.number);
         }
         const GlobalNative payload = payload_event_id(*receiver.object);
         return payload == NoNative ? NativeEvent : payload;

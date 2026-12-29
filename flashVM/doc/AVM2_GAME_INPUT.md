@@ -54,10 +54,28 @@ This snippet requires a host that has declared support and attached a device.
 It illustrates the supported contract; the independent executable regression
 constructs original ABC without relying on an external AS3 SDK.
 
+## Event class (0.2784)
+
+GameInputEvent is a final Event subclass admitted at the same FP11.8/SWF21
+boundary. Its constructor takes type:String, optional bubbles=false,
+cancelable=false and device:GameInputDevice=null. The read-only device field
+rejects incompatible payloads with TypeError. DEVICE_ADDED, DEVICE_REMOVED
+and DEVICE_UNUSABLE are the strings deviceAdded, deviceRemoved and
+deviceUnusable respectively. Older callers cannot resolve or construct the
+class, or read its new field and constants through borrowed objects; base
+Event methods are preserved. The managed device reference survives detach;
+clone preserves the concrete type and reference. toString uses the shared
+event formatter; exact historical formatting remains unverified. Explicit
+dispatchEvent invokes AS3 handlers through the existing EventDispatcher.
+
+[GameInputEvent reference](https://airsdk.dev/reference/actionscript/3.0/flash/events/GameInputEvent.html)
+· [implementation](../src/avm2/payload_events.cpp) ·
+[event regression](../tests/avm2_game_input_event_test.inc).
+
 ## Not yet implemented
 
-Automatic OS/SDL gamepad adapters, GameInputEvent and controller CHANGE
-delivery, historical attach/removal dispatch order, sampleInterval scheduling,
+Automatic OS/SDL gamepad adapters and host-driven DEVICE_ADDED,
+DEVICE_REMOVED, DEVICE_UNUSABLE and CHANGE delivery, historical attach/removal dispatch order, sampleInterval scheduling,
 sample caching to ByteArray, dynamic control extensions, and complete
 historical exception-ID/driver comparison. The native registry limits are our
 bounded implementation choices, not Flash Player's hardware limits.
@@ -68,9 +86,11 @@ bounded implementation choices, not Flash Player's hardware limits.
 AUTO/FP11.7/FP11.8/FP13, two root orders and interpreter/native JIT.
 It checks class admission, reflection, borrowed calls, stable identities,
 range/type errors, enable, live snapshots, disconnect and reconnect, and
-traced-string GC, including cache retention without local device roots.
+traced-string GC, including cache retention without local device roots. The 0.2784 checks
+cover admission, typed construction, clone, explicit AS3 listener dispatch
+and retention of a detached device through a live event.
 [Native host fixture](../tests/game_input.c) checks isolation and bounds;
-[API catalogue](../tests/avm2_api_profiles.cpp) adds 270 exact GameInput gates;
+[API catalogue](../tests/avm2_api_profiles.cpp) adds 360 exact GameInput gates;
 [compiler](../../disVM/compiler/test_as3_target.c) verifies older imports are
 rejected with and without ZWS.
 

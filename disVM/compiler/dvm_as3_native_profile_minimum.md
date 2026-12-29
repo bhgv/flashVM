@@ -7,7 +7,7 @@ profile of an exact canonical dotted name, e.g. 1100 for flash.display.Stage3D.
 It returns zero for null or a name absent from the table. Zero is not evidence
 of support in Player 9, or in this compiler.
 
-The [common source table](../../common/as3profile/native_names.inc) records 130
+The [common source table](../../common/as3profile/native_names.inc) records 137
 existing native IDs and their minimum name profile. The exact SWF target
 compiler uses the same [AUTO and ceiling table](../../common/as3profile/swf_levels.inc)
 as the runtime. SWF 10 AUTO means FP10.0, not 10.1.
