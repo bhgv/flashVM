@@ -408,6 +408,38 @@ texture result across reconvergence, dynamic mip reject, derivative
 inside a condition rejected, full draw and exact budget rollback.
 Mesa GLSL120/ESSL100 agree on all 64 ALU/TEX/mip/flow pixels.
 
+## Discard after quad dependencies (v0.2814)
+
+<a id="derivative-kill-02814"></a>
+
+Derivative plans now admit KIL after the final statically present
+TEX/ddx/ddy. Any later TEX or derivative after a KIL in the stream is
+rejected conservatively, even if branches could be disjoint; this also
+prevents an effective mip override from requiring a killed helper.
+The four lanes retain their own discard state. A killed helper stops
+execution and never publishes, a killed center publishes only discard
+and zeroed output, and a surviving center still has the derivatives
+computed before discard. Later independent operations and conditions
+can execute on surviving lanes. No color, D24 or S8 is changed when
+the actual invocation discards. Static work charging is unchanged.
+
+[Regression](../tests/graphics_program_agal2_derivatives.c): one
+column discarded and the neighbor in the same quad survives; exact
+RGBA8, D24 and S8 values, rejection of KIL followed by derivative or
+TEX, counted rollback and MSAA refusal. Mesa GLSL120/ESSL100 agree on
+all 80 pixels across ALU, non-mip/mip TEX, flow and KIL fixtures.
+
+### Remaining R26 work
+
+Keep native fragment depth output, float textures/render targets, MRT,
+derivatives and mip operations inside divergent conditions, MSAA
+derivative semantics and less restrictive discard placement open.
+Standard guest negotiation/profile validation and real GL/GLES/GPU
+provider acceptance remain separate; R25 cumulative acceptance is also
+not closed. The [cross-stage deferred list](SWF13_3D_ROADMAP.md#cross-stage-deferred-and-follow-up-work)
+and [AIR R49–R55](AIR_COMPATIBILITY_ROADMAP.md) remain in force:
+this checkpoint changes neither their scope nor their acceptance gates.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

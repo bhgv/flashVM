@@ -4,6 +4,8 @@
  */
 #include "graphics_tex_wire_fixture.h"
 #include "flashvm/graphics_multisample.h"
+#include "flashvm/graphics_depth.h"
+#include "flashvm/graphics_stencil.h"
 #include <stdlib.h>
 #include <float.h>
 
@@ -12,6 +14,7 @@ static const Operand c0x={1,0,0}; /* Positive threshold / Положительн
 static const Operand c1x={1,1,0}; /* Negative threshold / Отрицательный порог. */
 static const Operand one={1,0,255}; /* One / Единица. */
 static const Operand nil={1,0,170}; /* Zero / Ноль. */
+static const Operand t3x={2,3,0}; /* Kill value / Значение kill. */
 static const Operand t2x={2,2,0}; /* Branch-only temp / Temp ветви. */
 static const Operand zero={0,0,0}; /* Empty operand / Пустой операнд. */
 static const Operand va={0,0,228}; /* Position / Позиция. */
@@ -50,7 +53,7 @@ static void pair(Movie *v,Movie *f,int textured,unsigned int mip)
         emit(f,33,0,0,0,zero,zero);
         emit(f,3,2,0,2,uv,uv);
     }
-    else if (textured)
+    else if (textured==1 || textured==2)
     {
         emit(f,3,2,1,3,uv,fc);
         emit(f,1,2,1,3,coord,fc);
@@ -62,6 +65,11 @@ static void pair(Movie *v,Movie *f,int textured,unsigned int mip)
     }
     emit(f,26,2,0,1,tx,zero);
     emit(f,27,2,0,2,ty,zero);
+    if (textured==4)
+    {
+        emit(f,2,2,3,1,uvx,c1x);
+        emit(f,39,0,0,0,t3x,zero);
+    }
     emit(f,1,3,0,3,t,fc);
     emit(f,0,3,0,12,fc,zero);
 }
@@ -109,6 +117,11 @@ static int guards(FVM_GraphicsDevice *d,FVM_GraphicsHandle h)
     CHECK(admit(d,h,&v,&bad)==FVM_UNSUPPORTED);
     bad=f;
     emit(&bad,39,0,0,0,fc,zero);
+    emit(&bad,26,2,0,1,tx,zero);
+    CHECK(admit(d,h,&v,&bad)==FVM_UNSUPPORTED);
+    bad=f;
+    emit(&bad,39,0,0,0,fc,zero);
+    emit_tex(&bad,2,1,15,uv,0,0,0,0,0,0);
     CHECK(admit(d,h,&v,&bad)==FVM_UNSUPPORTED);
     bad=f;
     emit(&bad,28,0,0,0,tx,tx);
@@ -167,7 +180,8 @@ static int draw(FVM_GraphicsDevice *d,FVM_GraphicsHandle h,int textured,int argc
             wire[i*4+b]=(unsigned char)(words[i]>>(8*b));
         }
     }
-    CHECK(fvm_graphics_device_configure(d,4,4)==FVM_OK);
+    CHECK((textured==4?fvm_graphics_device_configure_reference_depth(d,4,4):
+        fvm_graphics_device_configure(d,4,4))==FVM_OK);
     if (sampled)
     {
         for (i=0;i<16;++i)
@@ -198,16 +212,28 @@ static int draw(FVM_GraphicsDevice *d,FVM_GraphicsHandle h,int textured,int argc
     CHECK(fvm_graphics_buffer_create_typed(d,FVM_GRAPHICS_BUFFER_INDEX_U16,3,1,&ib)==FVM_OK);
     CHECK(fvm_graphics_buffer_upload_elements(d,vb,0,3,wire,sizeof(wire))==FVM_OK);
     CHECK(fvm_graphics_buffer_upload_elements(d,ib,0,3,indices,sizeof(indices))==FVM_OK);
-    if (textured==3)
+    if (textured>=3)
     {
-        pair(&v,&f,3,0);
+        pair(&v,&f,textured,0);
         CHECK(admit(d,h,&v,&f)==FVM_OK && fvm_graphics_program_bind(d,h)==FVM_OK);
         CHECK(fvm_graphics_program_preflight_textures(d,h,0,&reads,&helpers)==FVM_OK);
-        CHECK(reads==0 && helpers==45);
+        CHECK(reads==0 && helpers==(textured==3?45U:21U));
     }
     CHECK(fvm_graphics_vertex_bind(d,0,vb,0,FVM_GRAPHICS_VERTEX_FLOAT_4)==FVM_OK);
     CHECK(fvm_graphics_program_set_constants(d,FVM_GRAPHICS_SHADER_FRAGMENT,0,2,constants,8)==FVM_OK);
-    CHECK(fvm_graphics_device_clear(d,black)==FVM_OK);
+    if (textured==4)
+    {
+        CHECK(fvm_graphics_device_set_depth_state(d,1,1,FVM_GRAPHICS_COMPARE_ALWAYS)==FVM_OK);
+        CHECK(fvm_graphics_device_set_stencil_reference(d,42,255,255)==FVM_OK);
+        CHECK(fvm_graphics_device_set_stencil_actions(d,FVM_GRAPHICS_CULL_FRONT_AND_BACK,
+            FVM_GRAPHICS_COMPARE_ALWAYS,FVM_GRAPHICS_STENCIL_SET,
+            FVM_GRAPHICS_STENCIL_KEEP,FVM_GRAPHICS_STENCIL_KEEP)==FVM_OK);
+        CHECK(fvm_graphics_device_clear_reference(d,FVM_GRAPHICS_REFERENCE_CLEAR_ALL,black,1.0,7)==FVM_OK);
+    }
+    else
+    {
+        CHECK(fvm_graphics_device_clear(d,black)==FVM_OK);
+    }
     if (sampled)
     {
         CHECK(fvm_graphics_device_copy_render_target(d,saved,4,4,16,64,0)==FVM_OK);
@@ -241,14 +267,23 @@ static int draw(FVM_GraphicsDevice *d,FVM_GraphicsHandle h,int textured,int argc
     }
     CHECK(fvm_graphics_device_draw_triangles_counted(d,ib,0,1,charge,&budget)==FVM_OK);
     used=10000-budget;
-    CHECK(used>=16U*(textured?32U:20U));
+    CHECK(used>=16U*(sampled?32U:20U));
     CHECK(fvm_graphics_device_present(d)==FVM_OK);
     CHECK(fvm_graphics_device_readback(d,pixels,sizeof(pixels))==FVM_OK);
     for (i=0;i<16;++i)
     {
         CHECK(pixels[i*4]==(i%4<2 ? 0 : 255));
-        CHECK(pixels[i*4+1]==(i/4<2 ? 255 : 0));
-        CHECK(pixels[i*4+2]==0 && pixels[i*4+3]==255);
+        CHECK(pixels[i*4+1]==(i/4<2 && !(textured==4 && i%4==0) ? 255 : 0));
+        CHECK(pixels[i*4+2]==0 && pixels[i*4+3]==(textured==4 && i%4==0?0:255));
+    }
+    if (textured==4)
+    {
+        CHECK(fvm_graphics_device_read_reference_depth(d,saved,sizeof(saved))==FVM_OK);
+        for (i=0;i<16;++i)
+        {
+            CHECK(saved[4*i]==(i%4==0?255:0) && saved[4*i+1]==(i%4==0?255:0) &&
+                saved[4*i+2]==(i%4==0?255:0) && saved[4*i+3]==(i%4==0?7:42));
+        }
     }
     CHECK(fvm_graphics_device_clear(d,black)==FVM_OK);
     CHECK(fvm_graphics_device_present(d)==FVM_OK);
@@ -397,10 +432,11 @@ static int test(int argc,char **argv)
     CHECK(guards(d,h) && draw(d,h,0,argc>=5?5:1,argv));
     CHECK(draw(d,h,1,argc>=9?5:1,argc>=9?argv+4:argv));
     CHECK(draw(d,h,2,argc>=13?5:1,argc>=13?argv+8:argv));
-    CHECK(draw(d,h,3,argc==17?5:1,argc==17?argv+12:argv));
+    CHECK(draw(d,h,3,argc>=17?5:1,argc>=17?argv+12:argv));
+    CHECK(draw(d,h,4,argc==21?5:1,argc==21?argv+16:argv));
     CHECK(footprint(d,h));
     fvm_graphics_device_destroy(d);
-    puts("PASS AGAL2 arithmetic/texture/mip/reconverged derivatives, 64 pixels, state guards and exact work rollback");
+    puts("PASS AGAL2 arithmetic/texture/mip/reconverged/kill derivatives, 80 pixels, state guards and exact work rollback");
     return 1;
 }
 
@@ -409,5 +445,5 @@ static int test(int argc,char **argv)
  * RU: По желанию вывести две пары GLSL/ESSL. */
 int main(int argc,char **argv)
 {
-    return (argc==1 || argc==5 || argc==9 || argc==13 || argc==17) && test(argc,argv) ? EXIT_SUCCESS : EXIT_FAILURE;
+    return (argc==1 || argc==5 || argc==9 || argc==13 || argc==17 || argc==21) && test(argc,argv) ? EXIT_SUCCESS : EXIT_FAILURE;
 }

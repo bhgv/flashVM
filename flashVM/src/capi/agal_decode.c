@@ -471,9 +471,17 @@ FVM_Result fvm_agal_decode(const void *data, size_t bytes, unsigned int stage, u
     }
     if (plan->derivatives)
     {
+        int killed = 0;
         for (i = 0; i < plan->count; ++i)
         {
-            if (plan->code[i].opcode == AGAL_KIL)
+            const unsigned int op = plan->code[i].opcode;
+            /* EN: A killed helper must not be required by later TEX or derivative.
+             * RU: Отброшенный сосед не должен требоваться последующим TEX/производной. */
+            if (op == AGAL_KIL)
+            {
+                killed = 1;
+            }
+            else if (killed && (op == AGAL_TEX || op == AGAL_DDX || op == AGAL_DDY))
             {
                 return FVM_UNSUPPORTED;
             }

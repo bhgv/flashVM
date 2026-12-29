@@ -150,6 +150,22 @@ FVM_Result fvm_agal_evaluate_quad(FVM_GraphicsDevice *device, const AgalPlan *pl
                 {
                     return status;
                 }
+                if (results[lane].discarded)
+                {
+                    /* EN: No subsequent cross-lane operation is admissible.
+                     * Only the real center can publish a discard.
+                     * RU: Последующих межпробных операций нет.
+                     * Только реальный центр публикует discard. */
+                    next[lane] = plan->count;
+                    if (lane == center)
+                    {
+                        memset(results + center, 0, sizeof(results[center]));
+                        results[center].discarded = 1;
+                        results[center].struct_size = sizeof(results[center]);
+                        *out = results[center];
+                        return FVM_OK;
+                    }
+                }
             }
         }
     }
