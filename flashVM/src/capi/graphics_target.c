@@ -101,6 +101,15 @@ FVM_API FVM_Result fvm_graphics_device_set_render_texture_multisample(
     FVM_GraphicsDevice *device, FVM_GraphicsHandle texture, unsigned int face,
     unsigned int samples, int with_depth)
 {
+    return fvm_graphics_target_select(device, texture, face, samples, with_depth, 0);
+}
+
+
+/* EN/RU: Contract/Договор — graphics_target_private.h. */
+FVM_Result fvm_graphics_target_select(FVM_GraphicsDevice *device,
+    FVM_GraphicsHandle texture, unsigned int face, unsigned int samples,
+    int with_depth, int preserve_depth)
+{
     FvmTextureTarget next;
     FVM_GraphicsTextureEncoding encoding;
     FVM_GraphicsPipelineState previous;
@@ -183,7 +192,19 @@ FVM_API FVM_Result fvm_graphics_device_set_render_texture_multisample(
             return FVM_OUT_OF_MEMORY;
         }
     }
-    if (next.depth_bytes)
+    if (preserve_depth && next.depth_bytes && device->target.depth &&
+        device->target.span.width == next.span.width && device->target.span.height == next.span.height &&
+        device->target.sample_count == samples)
+    {
+        /* EN: No fallible steps remain. Transfer ownership but leave the
+         * byte count for drop to debit before charging the new scope.
+         * RU: Все проверки завершены. Передать владение, оставив число
+         * байт для списания до учёта новой области. */
+        next.stencil = device->target.stencil;
+        next.depth = device->target.depth;
+        device->target.depth = NULL;
+    }
+    else if (next.depth_bytes)
     {
         next.depth = (unsigned char *)malloc(next.depth_bytes);
         if (!next.depth)

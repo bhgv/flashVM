@@ -35,7 +35,7 @@ FVM_Result call_stage3d_readback(FVM_Object &handle, const FVM_Value &value,
     {
         return context3d_result(context, FVM_INVALID_ARGUMENT);
     }
-    if (handle.indexed[ContextTargetNeedsClear].boolean)
+    if (stage3d_target_needs_clear(handle))
     {
         return raise_error(context, NativeError, "Texture target requires clear before readback", 0);
     }

@@ -119,6 +119,8 @@ also browse the original source paths.
 
 **0.2788:** [GameInput sampling](../flashVM/doc/AVM2_GAME_INPUT.md) — enabled sampleInterval int, bounded monotonic raw offers, latest frame sample at zero and rate-limited positive offers, unchanged direct publication; caching and OS ports remain open.
 
+**0.2833:** [FP15 texture clear and D24S8 reuse](../flashVM/doc/SWF26_SUBSET.md#preserve) — Guest draws and capture may skip the first clear. Compatible texture switches reuse depth and stencil across RGBA8/16F at 1/2/4/8 samples.
+
 **0.2832:** [SWF26 targets and FP15 caller profiles](../flashVM/doc/SWF26_SUBSET.md#targets) — Exact SWF9–26 FWS/CWS and SWF13–26 ZWS. Both engines ran 168 compiler movies and 12,960 independent plan checks.
 
 **0.2831:** [SWF25 Standard multiple render targets](../flashVM/doc/GRAPHICS_AGAL2.md#guest-mrt-02831) — The fifth setRenderToTexture argument selects oc0–oc3. Shared depth, sparse outputs, mixed formats and retained MSAA are tested through guest ABC.

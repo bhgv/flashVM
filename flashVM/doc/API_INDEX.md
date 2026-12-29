@@ -1,5 +1,7 @@
 # FlashVM C89/C++98 API index
 
+[R27: FP15 texture clear and D24S8 reuse](SWF26_SUBSET.md#preserve).
+
 [R27: SWF26 targets and FP15 caller profiles](SWF26_SUBSET.md#targets).
 
 [R26: SWF25 Standard multiple render targets](GRAPHICS_AGAL2.md#guest-mrt-02831).

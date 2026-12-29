@@ -29,6 +29,13 @@ const unsigned long ContextTargetNeedsClear = ContextRenderTarget + FVM_GRAPHICS
 const unsigned long ContextAtfFirst = ContextTargetNeedsClear + 1U; /* [GC:] EN: Pending ATF texture roots. RU: Ссылки ожидающих ATF. */
 const unsigned int ContextAtfLimit = 32U; /* EN: Jobs per device. RU: Запросы на устройство. */
 const unsigned long ContextProfile = ContextAtfFirst + ContextAtfLimit; /* EN: Immutable selected profile. RU: Неизменяемый профиль. */
+const unsigned long ContextRelaxedTarget = ContextProfile + 1U; /* EN: FP15 texture scope. RU: Область цели FP15. */
+
+
+/* [GC:] EN: Both target selection and use must allow skipping the first clear.
+ * RU: Пропускать первую очистку должны разрешать и выбор цели, и вызывающий. */
+bool stage3d_target_needs_clear(FVM_Object &handle);
+
 const unsigned long ContextPlane = LibraryFirst; /* EN: Context's owning plane. RU: Плоскость контекста. */
 
 

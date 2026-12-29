@@ -76,7 +76,7 @@ FVM_Result call_stage3d_draw(FVM_Object &handle, fvm_detail::vector<FVM_Value> &
     const size_t offset = static_cast<size_t>(first);
     const size_t count = triangles == -1 ? (info.elements - offset) / 3U :
         static_cast<size_t>(triangles);
-    if (count && handle.indexed[ContextTargetNeedsClear].boolean)
+    if (count && stage3d_target_needs_clear(handle))
     {
         return raise_error(context, NativeError, "Texture target requires clear before draw", 0);
     }

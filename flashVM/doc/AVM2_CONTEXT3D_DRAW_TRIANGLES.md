@@ -22,6 +22,8 @@ requires a successful nonzero clear before nonempty draws. This checkpoint suppo
 
 [AS3 color pipeline edits](AVM2_CONTEXT3D_PIPELINE.md).
 
+[SWF26 / FP15](SWF26_SUBSET.md#preserve) allows drawing and capture without the first clear when both selection and use qualify. See the compatible D24S8 transfer rules.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

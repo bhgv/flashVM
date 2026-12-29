@@ -20,3 +20,5 @@ context.present();
 ```
 
 Assume a configured and cleared target, valid bound program and indices. The [complete source fixture](../examples/actionscript/swf13_stage3d_draw/Stage3DDrawMovie.as) exercises texture and back capture, clipping and rejected destinations. [Managed adapter](../src/avm2/stage3d_readback.cpp) · [Native contract](FVM_GRAPHICS_DEVICE_COPY_RENDER_TARGET.md).
+
+[SWF26 / FP15](SWF26_SUBSET.md#preserve) allows drawing and capture without the first clear when both selection and use qualify. See the compatible D24S8 transfer rules.

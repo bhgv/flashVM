@@ -33,7 +33,7 @@ context.setTextureAt(0, result);
 
 Предполагаются уже привязанные геометрия и программа, не читающая result при записи. Программу выборки привязать только для следующего прохода. Полный [SWF из исходника](../examples/actionscript/swf13_stage3d_draw/Stage3DDrawMovie.as) проверяет ошибки выбора, два прохода и GC.
 
-[Общий C-вход](FVM_GRAPHICS_DEVICE_SET_RENDER_TEXTURE_MULTISAMPLE.ru.md) реализует выбор; [управляемый адаптер](../src/avm2/stage3d_render_target.cpp) выполняет приведение аргументов, GC-связи и учёт бюджета для интерпретатора и JIT. [Возврат в back](AVM2_CONTEXT3D_SET_RENDER_TO_BACK_BUFFER.ru.md). [Договор MSAA](GRAPHICS_MULTISAMPLE.ru.md) · [Пример MSAA](../examples/actionscript/swf13_stage3d_multisample/README.ru.md). Автоматические mip, поздние правила clear/сохранения depth (R27), точное историческое глобальное состояние pipeline и физический GPU остаются открытыми. Совпадение с Adobe не заявлено.
+[Общий C-вход](FVM_GRAPHICS_DEVICE_SET_RENDER_TEXTURE_MULTISAMPLE.ru.md) реализует выбор; [управляемый адаптер](../src/avm2/stage3d_render_target.cpp) выполняет приведение аргументов, GC-связи и учёт бюджета для интерпретатора и JIT. [Возврат в back](AVM2_CONTEXT3D_SET_RENDER_TO_BACK_BUFFER.ru.md). [Договор MSAA](GRAPHICS_MULTISAMPLE.ru.md) · [Пример MSAA](../examples/actionscript/swf13_stage3d_multisample/README.ru.md). Автоматические mip, точное историческое глобальное состояние pipeline и физический GPU остаются открытыми. Совпадение с Adobe не заявлено.
 
 <a id="mrt"></a>
 ## SWF25 · Standard MRT
@@ -72,3 +72,5 @@ context.setRenderToBackBuffer();
 [Context3D](https://airsdk.dev/reference/actionscript/3.0/flash/display3D/Context3D.html#setRenderToTexture()) ·
 [ABC](../tests/avm2_stage3d_standard_mrt.inc) · [CPU](../src/capi/graphics_target_mrt.inc) ·
 [AGAL2](GRAPHICS_AGAL2.ru.md#guest-mrt-02831).
+
+[SWF26 / FP15](SWF26_SUBSET.ru.md#preserve) допускает рисование и чтение без первой очистки при подходящем профиле выбора и вызова. Там же приведены условия переноса D24S8.

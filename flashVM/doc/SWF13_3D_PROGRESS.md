@@ -4,6 +4,10 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2833 — R27 · FP15 texture clear and D24S8 reuse
+
+[FP15 texture clear and D24S8 reuse](SWF26_SUBSET.md#preserve) — Guest draws and capture may skip the first clear. Compatible texture switches reuse depth and stencil across RGBA8/16F at 1/2/4/8 samples.
+
 ## 0.2832 — R27 · SWF26 targets and FP15 caller profiles
 
 [SWF26 targets and FP15 caller profiles](SWF26_SUBSET.md#targets) — Exact SWF9–26 FWS/CWS and SWF13–26 ZWS. Both engines ran 168 compiler movies and 12,960 independent plan checks.

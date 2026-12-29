@@ -22,6 +22,7 @@
 #include "flashvm/stage.h"
 #include "flashvm/stage3d.h"
 #include "flashvm/graphics_texture_half.h"
+#include "flashvm/graphics_depth.h"
 #include "../src/standard/bitmap_state.hpp"
 #include "../src/avm2/vector_value.hpp"
 #include "graphics_tex_wire_fixture.h"
@@ -63,6 +64,8 @@ enum Method
     Attribute, /* Vertex binding / Привязка атрибута. */
     Draw,      /* Triangle draw / Рисование треугольника. */
     Output,   /* Select color slot / Цветовой выход. */
+    Masked,   /* Clear selected planes / Очистка отдельных плоскостей. */
+    Capture,  /* Bitmap readback / Чтение в растр. */
     Format,   /* Format read / Чтение формата. */
     Has,      /* Own-property check / Свойство. */
     In,       /* Membership / Наличие. */
@@ -82,12 +85,12 @@ avm2_test::Bytes film(unsigned char version)
         "createCubeTexture","uploadFromByteArray","uploadFromByteArray","uploadFromBitmapData",
         "setRenderToTexture","clear","setRenderToBackBuffer","configureBackBuffer",
         "createVertexBuffer","createIndexBuffer","uploadFromVector","setVertexBufferAt","drawTriangles",
-        "setRenderToTexture","RGBA_HALF_FLOAT","hasOwnProperty","in","write",
+        "setRenderToTexture","clear","drawToBitmapData","RGBA_HALF_FLOAT","hasOwnProperty","in","write",
         "create","uploadPair","bind","request","constants","makeTexture","attach","sampler","release",
         "makeCube","bytes2d","bytesCube","bitmap","target","clearTarget","back",
-        "configure","vertex","index","fill","attribute","draw","selectOutput","readFormat","hasFormat",
+        "configure","vertex","index","fill","attribute","draw","selectOutput","masked","capture","readFormat","hasFormat",
         "inFormat","writeFormat","flash.display3D","Context3DTextureFormat"};
-    const unsigned char counts[]={0,1,3,2,3,4,5,3,5,1,4,4,5,3,5,5,1,5,3,2,4,5,2,6,0,0,0,0};
+    const unsigned char counts[]={0,1,3,2,3,4,5,3,5,1,4,4,5,3,5,5,1,5,3,2,4,5,2,6,8,2,0,0,0,0};
     const unsigned char klass=2*End;
     const unsigned char prefix[]={16,0,46,0,0,0,0,klass+1};
     avm2_test::Bytes abc(prefix,prefix+sizeof(prefix));
@@ -309,6 +312,7 @@ bool programs(FVM_Object *modern,FVM_Object *old,FVM_Object *handle,bool standar
 #include "avm2_stage3d_standard_draw.inc"
 #include "avm2_stage3d_standard_half.inc"
 #include "avm2_stage3d_standard_mrt.inc"
+#include "avm2_stage3d_preserve.inc"
 
 
 /* [GC:] EN: Exercise both domain orders, host opt-in and device loss.
@@ -353,14 +357,23 @@ bool run(FVM_Context *context,unsigned char recent,bool modern_root,FVM_AVM2ApiP
     CHECK(handle && context3d_live_lease(*handle)->standard && programs(modern,old,handle,true) &&
         slots(modern,old,handle) && no_half(old,handle) &&
         half_texture(modern,old,handle,false) && half_texture(modern,old,handle,true));
+    const avm2_test::Bytes legacy=film(25);
+    FVM_Object *previous=0;
+    CHECK(fvm_movieclip_load_swf(context,&legacy[0],legacy.size(),"previous",&previous)==FVM_OK);
+    FVM_ObjectRootScope retained(context,previous);
+    CHECK(fvm_movieclip_advance(context,previous,1)==FVM_OK);
+    const bool relaxed=recent>=26 && profile!=FVM_AVM2_API_FP14;
     for(unsigned int samples=1;samples<=8;samples*=2)
     {
         CHECK(multiple_targets(modern,old,handle,samples));
+        CHECK(preserve_targets(modern,previous,old,handle,samples,relaxed));
     }
     CHECK(fvm_stage3d_lose(context,0)==FVM_OK && fvm_stage_prepare_render(context)==FVM_OK &&
-        !context3d_live(*handle));
+        !context3d_live(*handle) && !load_object(handle,ContextRenderTarget) &&
+        !handle->indexed[ContextRelaxedTarget].boolean);
     handle=load_object(plane,PlaneContext);
-    CHECK(handle && context3d_live_lease(*handle)->standard &&
+    CHECK(handle && !handle->indexed[ContextRelaxedTarget].boolean &&
+        !context3d_live(*handle)->target.depth && context3d_live_lease(*handle)->standard &&
         fvm_stage3d_configure_standard_reference(context,0)==FVM_OK && context3d_live(*handle));
     return true;
 }
@@ -382,10 +395,10 @@ int main()
     {
         return 1;
     }
-    const FVM_AVM2ApiProfile profiles[]={FVM_AVM2_API_AUTO,FVM_AVM2_API_FP13,FVM_AVM2_API_FP14};
+    const FVM_AVM2ApiProfile profiles[]={FVM_AVM2_API_AUTO,FVM_AVM2_API_FP13,FVM_AVM2_API_FP14,FVM_AVM2_API_FP15};
     const FVM_ExecutionMode modes[]={FVM_EXECUTION_INTERPRETER,FVM_EXECUTION_JIT};
     bool ok=true;
-    for(unsigned char v=24;v<=25;++v)
+    for(unsigned char v=24;v<=26;++v)
     {
         for(size_t p=0;p<sizeof(profiles)/sizeof(*profiles);++p)
         {

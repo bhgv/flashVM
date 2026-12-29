@@ -28,6 +28,30 @@ runs 50 files with ZWS and 36 without. [Compiler playback](../../disVM/compiler/
 checks 14 versions × two scene modes × two optimization modes × three formats,
 including independent decompression and rejected replacements.
 
+<a id="preserve"></a>
+## v0.2833 — FP15 texture clear and D24S8 reuse
+
+FP15 must be effective both when selecting a texture and when drawing
+or calling `drawToBitmapData`. Older callers still require a nonempty clear.
+An older caller attaching an MRT output restores that requirement for the scope.
+Feedback, format restrictions, upper bounds and work charges still apply.
+The public C render-target functions retain their original fresh-depth semantics.
+
+For example, after `setRenderToTexture(a, true)`, call
+`clear(1, 0, 0, 1, 0, 173, 7)`, then `setRenderToTexture(b, true)`.
+When both selections qualify and dimensions and actual sample counts match,
+the CPU device transfers the same D24S8 allocation. The color of b is its own.
+A mask of 1 clears only color, 2 only depth, 4 only stencil. Explicitly clear
+whenever the content of an attachment is unknown. A depth-disabled target,
+size/sample change, backbuffer transition, reconfiguration, disposal or loss
+ends reuse. New D24S8 starts at depth 1 and stencil 0. No cache survives a gap.
+
+The [guest regression](../tests/avm2_stage3d_preserve.inc) checks SWF25 and
+SWF26 closures sharing a device, every depth/stencil sample, RGBA8 and RGBA16F,
+rejected faces, memory exhaustion, independent masks, readback, draw and loss.
+[Selection](../src/avm2/stage3d_render_target.cpp) · [CPU attachment](../src/capi/graphics_target.c).
+Hardware drivers and AIR/mobile policy require separate validation.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

@@ -33,7 +33,7 @@ context.setTextureAt(0, result);
 
 The example assumes valid bound geometry and a program that does not read result during the write pass. Bind a sampling program only for the next pass. The complete [source-built movie](../examples/actionscript/swf13_stage3d_draw/Stage3DDrawMovie.as) covers rejected selections, two-pass pixels and GC.
 
-The [common C entry](FVM_GRAPHICS_DEVICE_SET_RENDER_TEXTURE_MULTISAMPLE.md) owns native selection; [managed adapter](../src/avm2/stage3d_render_target.cpp) performs argument conversion, GC edges and budget checks for both interpreter and JIT. [Return to back](AVM2_CONTEXT3D_SET_RENDER_TO_BACK_BUFFER.md). [Multisample contract](GRAPHICS_MULTISAMPLE.md) · [MSAA example](../examples/actionscript/swf13_stage3d_multisample/README.md). Automatic mipmaps, later clear/depth-retention rules (R27), exact historical global pipeline state and physical GPU behavior remain open; the scoped CPU path does not claim Adobe equivalence.
+The [common C entry](FVM_GRAPHICS_DEVICE_SET_RENDER_TEXTURE_MULTISAMPLE.md) owns native selection; [managed adapter](../src/avm2/stage3d_render_target.cpp) performs argument conversion, GC edges and budget checks for both interpreter and JIT. [Return to back](AVM2_CONTEXT3D_SET_RENDER_TO_BACK_BUFFER.md). [Multisample contract](GRAPHICS_MULTISAMPLE.md) · [MSAA example](../examples/actionscript/swf13_stage3d_multisample/README.md). Automatic mipmaps, exact historical global pipeline state and physical GPU behavior remain open; the scoped CPU path does not claim Adobe equivalence.
 
 <a id="mrt"></a>
 ## SWF25 · Standard MRT
@@ -72,3 +72,5 @@ context.setRenderToBackBuffer();
 [Context3D](https://airsdk.dev/reference/actionscript/3.0/flash/display3D/Context3D.html#setRenderToTexture()) ·
 [ABC](../tests/avm2_stage3d_standard_mrt.inc) · [CPU](../src/capi/graphics_target_mrt.inc) ·
 [AGAL2](GRAPHICS_AGAL2.md#guest-mrt-02831).
+
+[SWF26 / FP15](SWF26_SUBSET.md#preserve) allows drawing and capture without the first clear when both selection and use qualify. See the compatible D24S8 transfer rules.

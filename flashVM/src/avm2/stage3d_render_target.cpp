@@ -4,6 +4,7 @@
  */
 #include "stage3d_private.hpp"
 #include "byte_array.hpp"
+#include "caller_api_level.hpp"
 #include "core_members.hpp"
 #include "host_bindings.hpp"
 #include "loader_state.hpp"
@@ -24,6 +25,16 @@ void stage3d_drop_target(FVM_Object &handle)
         handle.indexed[ContextRenderTarget + slot] = fvm_movieclip_storage::object(0);
     }
     fvm_value_boolean(&handle.indexed[ContextTargetNeedsClear], false);
+    fvm_value_boolean(&handle.indexed[ContextRelaxedTarget], false);
+}
+
+
+/* [GC:] EN/RU: Contract/Договор — stage3d_private.hpp. */
+bool stage3d_target_needs_clear(FVM_Object &handle)
+{
+    return handle.indexed[ContextTargetNeedsClear].boolean &&
+        (!handle.indexed[ContextRelaxedTarget].boolean ||
+            !caller_api_at_least(handle.owner, FVM_AVM2_API_FP15));
 }
 
 
@@ -66,6 +77,8 @@ FVM_Result call_stage3d_target(FVM_Object &handle, const FVM_Value &name,
         return context3d_result(context, FVM_INVALID_ARGUMENT);
     }
     const unsigned int slot = static_cast<unsigned int>(output);
+    const bool relaxed = caller_api_at_least(context, FVM_AVM2_API_FP15);
+    const bool compatible = relaxed && handle.indexed[ContextRelaxedTarget].boolean;
     const double anti_alias = values.size() > 2 ? values[2].number : 0;
     if ((anti_alias != 0 && anti_alias != 2 && anti_alias != 4 && anti_alias != 8) ||
         (values.size() > 3 && (values[3].number < 0 || values[3].number > 5)))
@@ -97,7 +110,7 @@ FVM_Result call_stage3d_target(FVM_Object &handle, const FVM_Value &name,
     if (result == FVM_OK)
     {
         result = slot ? fvm_graphics_target_attach_color(lease->device, slot, token, face, samples, depth ? 1 : 0) :
-            fvm_graphics_device_set_render_texture_multisample(lease->device, token, face, samples, depth ? 1 : 0);
+            fvm_graphics_target_select(lease->device, token, face, samples, depth ? 1 : 0, compatible ? 1 : 0);
     }
     if (result == FVM_OK)
     {
@@ -105,6 +118,7 @@ FVM_Result call_stage3d_target(FVM_Object &handle, const FVM_Value &name,
         {
             stage3d_drop_target(handle);
         }
+        fvm_value_boolean(&handle.indexed[ContextRelaxedTarget], slot ? compatible : relaxed);
         handle.indexed[ContextRenderTarget + slot] = values[0];
         fvm_value_boolean(&handle.indexed[ContextTargetNeedsClear], true);
     }

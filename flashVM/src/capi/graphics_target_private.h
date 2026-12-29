@@ -10,6 +10,17 @@
 extern "C" {
 #endif
 
+/* EN: Select mip zero. With preserve_depth, transfer compatible D24S8
+ * between consecutive texture scopes after successful validation only.
+ * Owner thread, no callbacks. Failure leaves all attachments intact.
+ * RU: Выбор mip 0. При preserve_depth передать совместимую D24S8 соседней
+ * цели только после проверок. Поток владельца, без callback. Отказ
+ * сохраняет все прежние вложения. */
+FVM_Result fvm_graphics_target_select(FVM_GraphicsDevice *device,
+    FVM_GraphicsHandle texture, unsigned int face, unsigned int samples,
+    int with_depth, int preserve_depth);
+
+
 /* EN: Add or replace oc1..3 in a live CPU scope at mip zero. Require a
  * distinct texture, equal dimensions, sample count and depth choice.
  * The old slot is preserved on failure. No callbacks, owner thread.
