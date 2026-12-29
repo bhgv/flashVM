@@ -22,8 +22,10 @@ def main():
     parser.add_argument("--builder", required=True, type=Path)
     args = parser.parse_args()
     with ZipFile(args.help / "catalog.zip") as catalog, ZipFile(args.help / "as3.zip") as volume:
-        lookup = {row[0]: row[1:] for row in
-                  (line.split("\t") for line in catalog.read("examples/as3.tsv").decode().splitlines())}
+        # EN: A populated movie path identifies a compiled example.
+        # RU: Путь к фильму указывает на скомпилированный пример.
+        rows = (line.split("\t") for line in catalog.read("examples/as3.tsv").decode().splitlines())
+        lookup = {symbol: (movie, draft) for symbol, movie, draft in rows if movie}
         if set(lookup) != set(EXAMPLES):
             raise RuntimeError("The installed runnable example list differs from the checked source list")
         packaged = {}
