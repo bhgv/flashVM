@@ -22,7 +22,7 @@ function verifyPairedPalette() {
             if (desktopFront._paletteProbe * shownPalette.getChildDepthAtPoint(811, 100)) {
                 desktopPhase = 10;
                 desktopOutgoing = "fvd1:000000010000000100010024" + desktopFrontTicket
-                    + "000003a100000044000000010000000e00000040ffffffff";
+                    + "000003a100000014000000010000000e00000040ffffffff";
             }
         }
         if (!(palettePhase - 10)) {
@@ -31,7 +31,7 @@ function verifyPairedPalette() {
             if (desktopFront._paletteProbe * !shownPalette.getChildDepthAtPoint(811, 100)) {
                 desktopPhase = 11;
                 desktopOutgoing = "fvd1:000000010000000100010024" + desktopFrontTicket
-                    + "000003a100000044000000010000000e00000040ffffffff";
+                    + "000003a100000014000000010000000e00000040ffffffff";
             }
         }
         if (!(palettePhase - 12) * desktopFront._paletteProbe) {

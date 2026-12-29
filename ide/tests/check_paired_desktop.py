@@ -51,7 +51,9 @@ def seed_vector(path, merge=False, dense=False, named=False):
 # RU: Собрать тест AS тем же трактом AS2, FIR и SWL, что используется для ресурсов IDE.
 def compile_movie(args, directory):
     observer = Path(__file__).resolve().with_name("paired-desktop.as")
-    scripts = () if args.native_events else (observer.with_name("paired-palette.as"), observer, observer.with_name("paired-desktop-file.as"))
+    scripts = () if args.native_events else (
+        observer.with_name("paired-palette.as"), observer.with_name("paired-desktop-panes.as"),
+        observer, observer.with_name("paired-desktop-file.as"))
     if args.mdi:
         scripts = (observer.with_name("paired-mdi.as"),)
     if args.stage_resize:
@@ -141,6 +143,10 @@ def check(args, directory, movie, mode):
 
     def desktop(connection):
         document = ["--document", "/paired-local.b"] if args.editor else []
+        if not args.native_events and not args.profile:
+            # EN: Open both editor slots. An empty path starts the welcome page.
+            # RU: Открыть оба редактора. Пустой путь запускает приветственную страницу.
+            document = ["--new", "/Editor 1.txt"]
         if args.installed_document:
             document = ["--document", "/source Я.b"]
         if args.merge or args.curves or args.long_brush:
@@ -310,7 +316,7 @@ def check(args, directory, movie, mode):
             return verify_mdi(capture)
         if args.native_events:
             return verify_selection(capture)
-        return verify_pixels(capture, args.text)
+        return verify_pixels(capture, args.text, args.window)
 
 
 # EN: Exercise the worker through the packaged Dis VFS and real credited fragments.

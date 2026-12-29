@@ -4,7 +4,7 @@
 
 # EN: Check the composed 960 × 640 desktop rather than just the protocol output.
 # RU: Проверить собранный растр desktop 960 × 640 вместе с обменом по протоколу.
-def verify_pixels(path, text):
+def verify_pixels(path, text, window=False):
     header = b"P6\n960 640\n255\n"
     data = path.read_bytes()
     if not data.startswith(header) or len(data) != len(header) + 960 * 640 * 3:
@@ -13,19 +13,23 @@ def verify_pixels(path, text):
         offset = len(header) + (960 * y + x) * 3
         return data[offset:offset + 3]
 
-    expected = ((5, 400, "636c6f"), (858, 400, "494f51"), (954, 400, "ffffff"),
-                (90, 52, "535a5c"), (200, 78, "9bc1d3"), (200, 110, "f2f3f1"),
-                (200, 370, "6ba3be"), (200, 400, "f2f3f1"))
+    # EN: Sample both shelves, active border, title bars and all four pane bodies.
+    # RU: Проверить обе полки, активную рамку, заголовки и фон всех четырёх панелей.
+    expected = ((5, 400, "484e50"), (858, 400, "676e70"), (954, 400, "494f51"),
+                (90, 52, "535a5c"), (100, 254, "2885d9"), (300, 20, "6ba3be"),
+                (300, 284, "6ba3be"), (200, 110, "f2f3f1"), (200, 400, "f2f3f1"),
+                (500, 100, "f2f3f1"), (800, 400, "f2f3f1"))
     for x, y, color in expected:
         actual = pixel(x, y).hex()
         if actual != color:
             raise RuntimeError(f"desktop raster at {x},{y}: expected {color}, received {actual}")
     print("PASS desktop raster: restored stage, translucent rails and original window chrome")
     if text:
-        caption = sum(pixel(x, y)[0] > 170 for y in range(76, 93) for x in range(102, 195))
-        first_letter = sum(pixel(x, y)[0] < 150 for y in range(100, 117) for x in range(102, 108))
-        edit = sum(pixel(x, y)[0] < 150 for y in range(100, 117) for x in range(108, 149))
-        console = sum(pixel(x, y)[0] < 150 for y in range(395, 420) for x in range(102, 220))
+        start = 138 if window else 102  # EN/RU: Windowed line-number gutter / Поле номеров строк в окне.
+        caption = sum(pixel(x, y)[0] > 170 for y in range(15, 27) for x in range(102, 217))
+        first_letter = sum(pixel(x, y)[0] < 150 for y in range(37, 52) for x in range(start, start + 7))
+        edit = sum(pixel(x, y)[0] < 150 for y in range(37, 52) for x in range(start + 7, start + 46))
+        console = sum(pixel(x, y)[0] < 150 for y in range(300, 318) for x in range(102, 222))
         if caption < 40 or first_letter < 8 or edit < 40 or console < 40:
             raise RuntimeError(f"missing desktop text pixels: {caption=}, {first_letter=}, {edit=}, {console=}")
         print("PASS TextField ink: editor caption, Unicode edit and console")

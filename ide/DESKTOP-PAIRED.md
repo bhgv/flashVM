@@ -406,11 +406,18 @@ exercises the two native TCP commands on loopback. See the
 [player reference](../flashVM/doc/STYX_RPC_PLAYER.md#start-over-tcp) for the
 transport contract.
 
-The AS acceptance movie reads the scene with two editors, a build console
-and Help. It requests a ticket-bound resize from 960 to 860 pixels, so
-the Limbo layout switches to one column. It inserts `Яpaired` into the first editor, waits for the next
-view to contain it, drives the Save As dialog and enters `paired-output.txt`.
-It waits for the saved document's caption and requests ordinary Quit.
+The acceptance test passes `--new "/Editor 1.txt"` to open a fresh document
+and both editor slots. Without a document the application opens its welcome
+page. The [observer](tests/paired-desktop-panes.as) checks individual and
+batched items for both editors, the console and Help. It exercises the Files
+palette, rejects one update, verifies recovery and resizes from 960 × 640
+to 860 × 620 using the current scene ticket.
+
+The test inserts `Яpaired`, waits for the text in the first editor and sends
+Ctrl+Shift+S. Each modifier advances on an input acknowledgement for the
+displayed view. In headless mode the observer binds the same file picker
+that the window normally binds. It saves `paired-output.txt`, waits for the
+new caption and restores the 960 × 640 layout before ordinary Quit.
 The check requires the original desktop's acknowledged shutdown and checks the
 exact bytes on disk from a fresh working directory. It runs with both
 interpreter and JIT on the SDK-enabled executables.
@@ -433,7 +440,8 @@ modules and the SWF.
 The headless observer uses a one-frame-per-second movie and posts shutdown
 through `Async.post`. With `--text`, a second fixture publishes fragmented
 cubic geometry through the packaged Dis mount across 48 views. It reads
-FlashVM's native and interpreter entry counts from `/rpc/.state` before shutdown.
+FlashVM's native and interpreter entry counts, [background GC](../flashVM/doc/GC_BACKGROUND.md)
+progress and owner capture and acceptance times from `/rpc/.state` before shutdown.
 
 ## Paired graphical desktop
 
