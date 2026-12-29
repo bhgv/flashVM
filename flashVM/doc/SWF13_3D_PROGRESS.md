@@ -4,6 +4,10 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2795 — R26 · SWF25 version admission
+
+[SWF25 version admission](SWF25_SUBSET.md) — FWS/CWS/ZWS and exact C99 compiler/linker target, shared FP14 ceiling, independent plans; fix Dis IDE Exact decoding. 10,982 container cases and 312 Coco/R movie executions; Dis execution, AGAL2 and Standard remain open.
+
 ## 0.2794 — R24 · Masked Unicode range contours
 
 [Masked ranges and underline](TEXT_COLOR_RANGES.md#masked-unicode-ranges-02794) — translate retained logical source spans to display-mask offsets in one scan, without changing text or style; compare detached contours and invalid boundaries.

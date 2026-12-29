@@ -12,8 +12,8 @@ rewrite a header after assembly.
 | Argument | Meaning |
 | --- | --- |
 | sources/count, optimize/debug | Same source snapshots, optimizer and debugger index as before. |
-| swf_version | 9 through 20 inclusive. Zero is invalid. |
-| encoding | DVM_AS3_FWS, DVM_AS3_CWS, DVM_AS3_ZWS (SWF13–24 with encoder only). |
+| swf_version | 9 through 25 inclusive. Zero is invalid. |
+| encoding | DVM_AS3_FWS, DVM_AS3_CWS, DVM_AS3_ZWS (SWF13–25 with encoder only). |
 | resolve/user | Only for sources_ex: original source provider contract. |
 | output | Owns movie and index bytes; release with dvm_compile_dispose. |
 
@@ -48,3 +48,5 @@ rollback. Full Dis worker execution is still required on the target SDK.
 In 0.2764 the same C99 tests passed with and without the encoder, and 96 Coco/R-authored SWF13–20 movies were checked by independent Python zlib/lzma and both AVM2 engines (192 executions). Historical catalogue and full Dis worker acceptance remain open.
 
 In 0.2772 the C99 tests with and without the encoder and 144 Coco/R-authored SWF13–24 movies passed; 288 executions. See [container admission](../../flashVM/doc/SWF24_SUBSET.md). Full Dis worker acceptance remains open.
+
+In 0.2795: 156 Coco/R-authored SWF13–25 movies, 312 executions; see [SWF25](../../flashVM/doc/SWF25_SUBSET.md).

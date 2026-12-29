@@ -85,20 +85,22 @@ project(native: Fircompiler, optimize, debug: int, source: array of byte, path: 
 
 # EN: Reserve a disjoint range, preserving the original Request layout.
 # RU: Использовать отдельный диапазон без изменения структуры Request.
-ExactBase: con 100;
-ExactStride: con 12;
-ExactEnd: con ExactBase + 9*ExactStride;
+ExactBase: con 100; # EN: First exact request / RU: Первый точный запрос.
+ExactStride: con 12; # EN: Three encodings times four debug modes / RU: Три формата по четыре режима.
+ExactMinVersion: con 9; # EN: First ABC container / RU: Первый ABC-контейнер.
+ExactMaxVersion: con 25; # EN: Last admitted ABC container / RU: Последний допущенный.
+ExactEnd: con ExactBase + (ExactMaxVersion-ExactMinVersion+1)*ExactStride; # EN: Exclusive end / RU: Исключающая граница.
 
 # EN: Encode a validated version/encoding/debug tuple in an existing Request cell.
 # RU: Упаковать проверенную версию, формат и отладку в существующую ячейку Request.
 as3target(swfversion, encoding, debug: int): int
 {
-    if (swfversion < 9 || swfversion > 24 || encoding < Fircompiler->Fws ||
+    if (swfversion < ExactMinVersion || swfversion > ExactMaxVersion || encoding < Fircompiler->Fws ||
         encoding > Fircompiler->Zws || (encoding == Fircompiler->Zws && swfversion < 13) ||
         debug < 0 || debug > Fircompiler->ListSources) {
         return -1;
     }
-    return ExactBase + (swfversion-9)*ExactStride + encoding*4 + debug;
+    return ExactBase + (swfversion-ExactMinVersion)*ExactStride + encoding*4 + debug;
 }
 
 
@@ -110,7 +112,7 @@ decodeexact(target: int): (int, int, int)
         return (0, 0, 0);
     }
     value := target - ExactBase;
-    version := 9 + value/ExactStride;
+    version := ExactMinVersion + value/ExactStride;
     encoding := (value%ExactStride)/4;
     debug := value%4;
     if (as3target(version, encoding, debug) != target) {
