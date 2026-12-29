@@ -41,6 +41,11 @@ FVM_Result read_display_member(Script &script, const FVM_Value &receiver, const 
         {
             return result;
         }
+        if (load_name(name, "contentsScaleFactor") || load_name(name, "browserZoomFactor"))
+        {
+            return raise_error(script.context, NativeReferenceError, "Stage scale is unavailable",
+                FVM_AVM2_SEALED_READ_ERROR);
+        }
         if (stage_document(*receiver.object) &&
             (spatial_display_property(name, script.movie.swf_version) ||
              display_property(name, false) != FVM_AVM1_PROPERTY_COUNT || load_name(name, "blendMode") ||

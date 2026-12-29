@@ -3,6 +3,7 @@
  * RU: Детерминированный графический провайдер в памяти без окна ОС и GL.
  */
 #include "graphics_device_internal.h"
+#include "graphics_surface_pending.h"
 #include <stdlib.h>
 #include <string.h>
 
@@ -271,4 +272,29 @@ FVM_API FVM_Result fvm_graphics_device_create_cpu(const FVM_GraphicsDeviceConfig
         (*out)->reference_multisample_cpu = 1;
     }
     return result;
+}
+
+
+/* EN/RU: Contract/Договор — graphics_surface_pending.h. */
+FVM_Result fvm_graphics_cpu_replacement(FVM_PendingSurface *pending)
+{
+    CpuDevice *cpu;
+    FVM_Result result;
+    if (pending->device->backend.configure != cpu_configure)
+    {
+        return FVM_UNSUPPORTED;
+    }
+    cpu = (CpuDevice *)calloc(1, sizeof(*cpu));
+    if (!cpu)
+    {
+        return FVM_OUT_OF_MEMORY;
+    }
+    result = cpu_configure(cpu, pending->width, pending->height);
+    if (result != FVM_OK)
+    {
+        free(cpu);
+        return result;
+    }
+    pending->state = cpu;
+    return FVM_OK;
 }

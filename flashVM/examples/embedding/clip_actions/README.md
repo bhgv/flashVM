@@ -73,7 +73,7 @@ redraw requests coalesce. [Method contract](../../../doc/CLIP_INPUT_METHODS.md).
 | [`fvm_input_set_pointer`](../../../include/flashvm/input.h#L91) | Publish coordinates synchronously; no event delivery or target selection. |
 | [`fvm_movieclip_dispatch_clip_input`](../../../include/flashvm/clip_actions.h#L76) | Traverse the retained tree for MouseMove records only; completed effects survive errors. |
 | [`fvm_movieclip_dispatch_input`](../../../include/flashvm/clip_actions.h#L93) | Use the same pinned root for records then optional method; errors skip the rest of the batch. |
-| [`fvm_stage_take_update`](../../../include/flashvm/stage.h#L111) | Consume one coalesced redraw flag without rendering or advancing timeline. |
+| [`fvm_stage_take_update`](../../../include/flashvm/stage.h#L121) | Consume one coalesced redraw flag without rendering or advancing timeline. |
 | [`fvm_object_define_method_rooted`](../../../include/flashvm/value.h#L171) | Register the native method on the borrowed actor; userdata/root are null, with no temporary capture. |
 | [`fvm_object_set`](../../../include/flashvm/value.h#L106) | Write the scalar marker synchronously; propagate errors without rolling back the preceding record. |
 | [`fvm_value_number`](../../../include/flashvm/value.h#L50) | Construct an unmanaged numeric scalar in the local [FVM_Value](../../../include/flashvm/value.h#L26). |
@@ -122,7 +122,7 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_object_set` | function | [include/flashvm/value.h:106](../../../include/flashvm/value.h#L106) |
 | `fvm_runtime_create` | function | [include/flashvm/flashvm.h:74](../../../include/flashvm/flashvm.h#L74) |
 | `fvm_runtime_destroy` | function | [include/flashvm/flashvm.h:78](../../../include/flashvm/flashvm.h#L78) |
-| `fvm_stage_take_update` | function | [include/flashvm/stage.h:111](../../../include/flashvm/stage.h#L111) |
+| `fvm_stage_take_update` | function | [include/flashvm/stage.h:121](../../../include/flashvm/stage.h#L121) |
 | `fvm_standard_install` | function | [include/flashvm/standard.h:23](../../../include/flashvm/standard.h#L23) |
 | `FVM_Value` | struct | [include/flashvm/value.h:26](../../../include/flashvm/value.h#L26) |
 | `fvm_value_number` | function | [include/flashvm/value.h:50](../../../include/flashvm/value.h#L50) |

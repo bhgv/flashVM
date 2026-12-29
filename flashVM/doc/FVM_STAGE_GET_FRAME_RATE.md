@@ -51,6 +51,6 @@ Source line links describe the current checkout, including in historical notes.
 | `FVM_NOT_FOUND` | enum constant | [include/flashvm/flashvm.h:49](../include/flashvm/flashvm.h#L49) |
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
 | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |
-| `fvm_stage_get_frame_rate` | function | [include/flashvm/stage.h:51](../include/flashvm/stage.h#L51) |
+| `fvm_stage_get_frame_rate` | function | [include/flashvm/stage.h:61](../include/flashvm/stage.h#L61) |
 | `fvm_swf_info` | function | [include/flashvm/swf.h:53](../include/flashvm/swf.h#L53) |
 <!-- source-links:end -->

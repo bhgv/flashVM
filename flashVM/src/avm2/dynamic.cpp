@@ -196,6 +196,14 @@ FVM_Result Activation::has_public_member(const FVM_Value &receiver, const FVM_Va
     const GlobalNative library = library_value_id(context, receiver);
     /* EN: Recognize the same StageVideo traits used by runtime dispatch.
      * RU: Распознавать те же трейты StageVideo, что и при исполнении. */
+    if (native == NativeEvent)
+    {
+        FVM_Value constant;
+        present = read_core_member(context, receiver, name, constant, script_.movie.swf_version,
+            script_.movie.api_profile) == FVM_OK || object_property_arity(name) != FVM_AVM2_NO_METHOD ||
+            core_name(name, "constructor");
+        return FVM_OK;
+    }
     if (enhanced_microphone_trait(library, native, name))
     {
         present = enhanced_microphone_admitted(context);

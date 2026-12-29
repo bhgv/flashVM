@@ -1,5 +1,7 @@
 # FlashVM C89/C++98 API index
 
+[R30: Stage3D pixel density and browser zoom](SWF29_SUBSET.md#scale).
+
 [R30: SWF29 and raw ATF v3](SWF29_SUBSET.md#targets).
 
 [R29: SWF28, FP17 and historical SDK comparison](SWF28_SUBSET.md#targets).
@@ -224,8 +226,8 @@
 - `include/flashvm/function.h`: first-class native/AVM1 functions, invoke/construct.
 - `include/flashvm/avm1.h`: actions, rooted trace/URL sinks and borrowed active-target introspection.
 - [avm1_data.h](../include/flashvm/avm1_data.h) defines the [GET request sink](FVM_AVM1_SET_DATA_REQUEST.md) and [owner-thread delivery](FVM_AVM1_DATA_UPDATE.md) for XML and LoadVars.
-- [stage.h](../include/flashvm/stage.h): host background/quality plus [fvm_stage_request_update](../include/flashvm/stage.h#L100), [fvm_stage_get_update](../include/flashvm/stage.h#L105) and [fvm_stage_take_update](../include/flashvm/stage.h#L111) ([EN](UPDATE_AFTER_EVENT.md) / [RU](UPDATE_AFTER_EVENT.ru.md)).
-- [`fvm_stage_prepare_render`](../include/flashvm/stage.h#L118) delivers pending AS3 render events before a fresh stage capture ([EN](FVM_STAGE_PREPARE_RENDER.md) / [RU](FVM_STAGE_PREPARE_RENDER.ru.md)).
+- [stage.h](../include/flashvm/stage.h): host background/quality plus [fvm_stage_request_update](../include/flashvm/stage.h#L110), [fvm_stage_get_update](../include/flashvm/stage.h#L115) and [fvm_stage_take_update](../include/flashvm/stage.h#L121) ([EN](UPDATE_AFTER_EVENT.md) / [RU](UPDATE_AFTER_EVENT.ru.md)).
+- [`fvm_stage_prepare_render`](../include/flashvm/stage.h#L128) delivers pending AS3 render events before a fresh stage capture ([EN](FVM_STAGE_PREPARE_RENDER.md) / [RU](FVM_STAGE_PREPARE_RENDER.ru.md)).
 - [`fvm_stage_get_frame_rate`](FVM_STAGE_GET_FRAME_RATE.md) reads the effective playback clock in frames per second. [Русский](FVM_STAGE_GET_FRAME_RATE.ru.md)
 - [StageVideo objects, viewport, NetStream and Camera](AVM2_STAGE_VIDEO.md) ([Русский](AVM2_STAGE_VIDEO.ru.md)).
 - [StageVideo source crop: read](FVM_STAGE_VIDEO_GET_SAMPLING.md) · [set](FVM_STAGE_VIDEO_SET_SAMPLING.md) · [Camera attachment](FVM_STAGE_VIDEO_ATTACH_CAMERA.md).
@@ -296,7 +298,7 @@ implicit AVM1 closure dispatch. See [meta_call.h](../include/flashvm/meta_call.h
 одного соглашения на другое. Stack callbacks описаны отдельно в [STACK_API.md](STACK_API.md).
 Documentation maintenance / Ведение документации: [rules and workflow](DOCUMENTATION_GUIDELINES.md).
 
-Stage policy: [`fvm_stage_get_quality`](../include/flashvm/stage.h#L62), [`fvm_stage_set_quality`](../include/flashvm/stage.h#L67), [`fvm_stage_toggle_quality`](../include/flashvm/stage.h#L72)
+Stage policy: [`fvm_stage_get_quality`](../include/flashvm/stage.h#L72), [`fvm_stage_set_quality`](../include/flashvm/stage.h#L77), [`fvm_stage_toggle_quality`](../include/flashvm/stage.h#L82)
 — [STAGE_QUALITY.md](STAGE_QUALITY.md), including parameters, statuses, lifetime,
 ToggleQuality transitions and renderer limits.
 ## Multimedia and devices / Мультимедиа и устройства
@@ -481,6 +483,8 @@ Resource dispatcher / Диспетчер: [EN](RESOURCE_DISPATCH.md) / [RU](RESO
 
 [fvm_host_stage_transform](FVM_HOST_STAGE_TRANSFORM.md) · [Stage](SWF26_SUBSET.md#zoom).
 
+[fvm_stage_set_display_scale](FVM_STAGE_SET_DISPLAY_SCALE.md) · [Stage3D HiDPI / zoom](SWF29_SUBSET.md#scale).
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 
@@ -605,14 +609,15 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_sound_sample_data_pcm` | function | [include/flashvm/sound_sample_data.h:39](../include/flashvm/sound_sample_data.h#L39) |
 | `fvm_stage3d_configure_extended_reference` | function | [include/flashvm/stage3d.h:81](../include/flashvm/stage3d.h#L81) |
 | `fvm_stage3d_configure_standard_reference` | function | [include/flashvm/stage3d.h:90](../include/flashvm/stage3d.h#L90) |
-| `fvm_stage_get_frame_rate` | function | [include/flashvm/stage.h:51](../include/flashvm/stage.h#L51) |
-| `fvm_stage_get_quality` | function | [include/flashvm/stage.h:62](../include/flashvm/stage.h#L62) |
-| `fvm_stage_get_update` | function | [include/flashvm/stage.h:105](../include/flashvm/stage.h#L105) |
-| `fvm_stage_prepare_render` | function | [include/flashvm/stage.h:118](../include/flashvm/stage.h#L118) |
-| `fvm_stage_request_update` | function | [include/flashvm/stage.h:100](../include/flashvm/stage.h#L100) |
-| `fvm_stage_set_quality` | function | [include/flashvm/stage.h:67](../include/flashvm/stage.h#L67) |
-| `fvm_stage_take_update` | function | [include/flashvm/stage.h:111](../include/flashvm/stage.h#L111) |
-| `fvm_stage_toggle_quality` | function | [include/flashvm/stage.h:72](../include/flashvm/stage.h#L72) |
+| `fvm_stage_get_frame_rate` | function | [include/flashvm/stage.h:61](../include/flashvm/stage.h#L61) |
+| `fvm_stage_get_quality` | function | [include/flashvm/stage.h:72](../include/flashvm/stage.h#L72) |
+| `fvm_stage_get_update` | function | [include/flashvm/stage.h:115](../include/flashvm/stage.h#L115) |
+| `fvm_stage_prepare_render` | function | [include/flashvm/stage.h:128](../include/flashvm/stage.h#L128) |
+| `fvm_stage_request_update` | function | [include/flashvm/stage.h:110](../include/flashvm/stage.h#L110) |
+| `fvm_stage_set_display_scale` | function | [include/flashvm/stage.h:54](../include/flashvm/stage.h#L54) |
+| `fvm_stage_set_quality` | function | [include/flashvm/stage.h:77](../include/flashvm/stage.h#L77) |
+| `fvm_stage_take_update` | function | [include/flashvm/stage.h:121](../include/flashvm/stage.h#L121) |
+| `fvm_stage_toggle_quality` | function | [include/flashvm/stage.h:82](../include/flashvm/stage.h#L82) |
 | `fvm_stage_video_composite` | function | [include/flashvm/stage_video.h:153](../include/flashvm/stage_video.h#L153) |
 | `fvm_standard_keyboard_install` | function | [include/flashvm/keyboard.h:127](../include/flashvm/keyboard.h#L127) |
 | `fvm_standard_selection_install` | function | [include/flashvm/keyboard.h:123](../include/flashvm/keyboard.h#L123) |

@@ -44,9 +44,9 @@ It requires no renderer and never claims a display was updated.
 | [fvm_call](../../../include/flashvm/value.h#L204) | Synchronously register/cancel via setInterval/clearInterval; may allocate/coerce, but does not wait for due time. |
 | [fvm_timers_next_delay](../../../include/flashvm/timers.h#L34) | Read an allocation-free capped wakeup hint without callbacks; preserve both outputs on errors and return the host ceiling for an empty queue. |
 | [fvm_timers_poll](../../../include/flashvm/timers.h#L22) | Attempt the due snapshot synchronously; may call user code/allocate and returns attempted count, including a failing delivery. |
-| [fvm_stage_request_update](../../../include/flashvm/stage.h#L100) | Coalesce an explicit host redraw independent of script-event eligibility; allocate/call/render nothing. |
-| [fvm_stage_get_update](../../../include/flashvm/stage.h#L105) | Read the pending plain flag without clearing it; owner-thread and lifecycle restrictions apply. |
-| [fvm_stage_take_update](../../../include/flashvm/stage.h#L111) | Read and clear before host drawing, preserving later requests; request again if a failed presentation is retried. |
+| [fvm_stage_request_update](../../../include/flashvm/stage.h#L110) | Coalesce an explicit host redraw independent of script-event eligibility; allocate/call/render nothing. |
+| [fvm_stage_get_update](../../../include/flashvm/stage.h#L115) | Read the pending plain flag without clearing it; owner-thread and lifecycle restrictions apply. |
+| [fvm_stage_take_update](../../../include/flashvm/stage.h#L121) | Read and clear before host drawing, preserving later requests; request again if a failed presentation is retried. |
 | [fvm_context_destroy](../../../include/flashvm/flashvm.h#L86) | Drop pending roots and free the heap before host callback counters leave scope. |
 | [fvm_runtime_destroy](../../../include/flashvm/flashvm.h#L78) | Release the outer owner after all contexts have been destroyed. |
 
@@ -74,9 +74,9 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_function_create_native` | function | [include/flashvm/function.h:57](../../../include/flashvm/function.h#L57) |
 | `fvm_runtime_create` | function | [include/flashvm/flashvm.h:74](../../../include/flashvm/flashvm.h#L74) |
 | `fvm_runtime_destroy` | function | [include/flashvm/flashvm.h:78](../../../include/flashvm/flashvm.h#L78) |
-| `fvm_stage_get_update` | function | [include/flashvm/stage.h:105](../../../include/flashvm/stage.h#L105) |
-| `fvm_stage_request_update` | function | [include/flashvm/stage.h:100](../../../include/flashvm/stage.h#L100) |
-| `fvm_stage_take_update` | function | [include/flashvm/stage.h:111](../../../include/flashvm/stage.h#L111) |
+| `fvm_stage_get_update` | function | [include/flashvm/stage.h:115](../../../include/flashvm/stage.h#L115) |
+| `fvm_stage_request_update` | function | [include/flashvm/stage.h:110](../../../include/flashvm/stage.h#L110) |
+| `fvm_stage_take_update` | function | [include/flashvm/stage.h:121](../../../include/flashvm/stage.h#L121) |
 | `fvm_standard_install` | function | [include/flashvm/standard.h:23](../../../include/flashvm/standard.h#L23) |
 | `fvm_timers_next_delay` | function | [include/flashvm/timers.h:34](../../../include/flashvm/timers.h#L34) |
 | `fvm_timers_poll` | function | [include/flashvm/timers.h:22](../../../include/flashvm/timers.h#L22) |

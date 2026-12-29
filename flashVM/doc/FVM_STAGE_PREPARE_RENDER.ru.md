@@ -82,6 +82,6 @@ Source line links describe the current checkout, including in historical notes.
 | `FVM_OUT_OF_MEMORY` | enum constant | [include/flashvm/flashvm.h:46](../include/flashvm/flashvm.h#L46) |
 | `FVM_RasterSurface` | struct | [include/flashvm/raster.h:16](../include/flashvm/raster.h#L16) |
 | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |
-| `fvm_stage_prepare_render` | function | [include/flashvm/stage.h:118](../include/flashvm/stage.h#L118) |
-| `fvm_stage_take_update` | function | [include/flashvm/stage.h:111](../include/flashvm/stage.h#L111) |
+| `fvm_stage_prepare_render` | function | [include/flashvm/stage.h:128](../include/flashvm/stage.h#L128) |
+| `fvm_stage_take_update` | function | [include/flashvm/stage.h:121](../include/flashvm/stage.h#L121) |
 <!-- source-links:end -->

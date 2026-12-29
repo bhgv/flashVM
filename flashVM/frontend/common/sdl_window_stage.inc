@@ -55,7 +55,7 @@ FVM_Result fvm_desktop_window_sync_stage(FVM_DesktopWindow *view, FVM_Context *c
     FVM_StageLayout next;
     FVM_StageFullscreenView fullscreen;
     FVM_Result result;
-    int width, height, changed, mode_changed;
+    int width, height, output_width, output_height, changed, mode_changed;
     if (!view || !context)
     {
         return FVM_INVALID_ARGUMENT;
@@ -91,6 +91,20 @@ FVM_Result fvm_desktop_window_sync_stage(FVM_DesktopWindow *view, FVM_Context *c
     if (width <= 0 || height <= 0)
     {
         return FVM_OK;
+    }
+    /* EN: Estimate density on the longer axis to reduce pixel rounding error.
+     * SDL desktop has no browser zoom. Keep viewport and input in window units.
+     * RU: Считать плотность по длинной стороне для уменьшения ошибки округления.
+     * В настольном SDL нет масштаба браузера. Ввод остаётся в единицах окна. */
+    if (view->renderer && SDL_GetRendererOutputSize(view->renderer, &output_width, &output_height) == 0 &&
+        output_width > 0 && output_height > 0)
+    {
+        const double density = width >= height ? (double)output_width / width : (double)output_height / height;
+        result = fvm_stage_set_display_scale(context, density, 1.0);
+        if (result != FVM_OK)
+        {
+            return result;
+        }
     }
     result = fullscreen.cropped ? FVM_OK : fvm_stage_set_viewport(context, (unsigned int)width, (unsigned int)height);
     if (result != FVM_OK)

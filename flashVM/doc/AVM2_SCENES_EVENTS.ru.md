@@ -88,7 +88,7 @@ FlashVM читает корневой тег `DefineSceneAndFrameLabelData` (86)
 и неотменяемое событие, включая удерживаемые объекты вне дерева сцены.
 Повторный запрос из обработчика относится к следующему выводу.
 
-Хост вызывает [`fvm_stage_prepare_render`](../include/flashvm/stage.h#L118) перед отрисовкой или получением
+Хост вызывает [`fvm_stage_prepare_render`](../include/flashvm/stage.h#L128) перед отрисовкой или получением
 снимка действующей Stage, после обработчиков кадра и ввода. Хост может
 сдвигать готовые пиксели без запуска AS3. Нативная проверка Build и Debug
 использует `stage` в классе сцены с авторским предком.
@@ -306,5 +306,5 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `fvm_stage_prepare_render` | function | [include/flashvm/stage.h:118](../include/flashvm/stage.h#L118) |
+| `fvm_stage_prepare_render` | function | [include/flashvm/stage.h:128](../include/flashvm/stage.h#L128) |
 <!-- source-links:end -->

@@ -40,7 +40,7 @@ are introduced.
 | `Event.CONTEXT3D_CREATE` | String context3DCreate, delivered on the plane after a context exists. |
 | `ErrorEvent.ERROR` | Delivered on the plane on device-creation failure. |
 | `Context3D.driverInfo:String` | "Software (FlashVM CPU RGBA8)" for a live CPU device; "Disposed" for a retired handle. |
-| `Context3D.configureBackBuffer(width:int,height:int,antiAlias:int,enableDepthAndStencil:Boolean = true):void` | Positive pixels ≤ 4096 and within the device's 32 MiB logical budget. [antiAlias](AVM2_CONTEXT3D_CONFIGURE_BACK_BUFFER.md) accepts 0, 2, 4 or 8; true (default) allocates D24S8 per sample, false allocates color only; other counts raise Error. Prior surfaces survive refused configuration. |
+| [Context3D.configureBackBuffer](AVM2_CONTEXT3D_CONFIGURE_BACK_BUFFER.md) · [fvm_stage_set_display_scale](FVM_STAGE_SET_DISPLAY_SCALE.md) | Positive pixels ≤ 4096 and within the device's 32 MiB logical budget. [antiAlias](AVM2_CONTEXT3D_CONFIGURE_BACK_BUFFER.md) accepts 0, 2, 4 or 8; true (default) allocates D24S8 per sample, false allocates color only; other counts raise Error. Prior surfaces survive refused configuration. |
 | `Context3D.clear(red:Number=0,green:Number=0,blue:Number=0,alpha:Number=1,depth:Number=1,stencil:uint=0,mask:uint=0xffffffff):void` | Fill the active render target; components clamp to [0,1] and round to RGBA8, NaN to zero. Mask bits 0/1/2 select color/depth/stencil. Absent attachments have no effect. Requires configured surface. |
 | `Context3D.present():void` | Copy back to front, end a selected texture scope and advance the native presentation serial. Request a host redraw. |
 | `Context3D.dispose(recreate:Boolean=true):void` | Release surfaces and handles immediately. If recreate is true, queue a new context at the next owner boundary; false leaves null. Disposal cancels queued requests. Old references remain disposed. |
@@ -110,5 +110,6 @@ Source line links describe the current checkout, including in historical notes.
 | --- | --- | --- |
 | `fvm_stage3d_info` | function | [include/flashvm/stage3d.h:20](../include/flashvm/stage3d.h#L20) |
 | `fvm_stage3d_readback` | function | [include/flashvm/stage3d.h:27](../include/flashvm/stage3d.h#L27) |
-| `fvm_stage_prepare_render` | function | [include/flashvm/stage.h:118](../include/flashvm/stage.h#L118) |
+| `fvm_stage_prepare_render` | function | [include/flashvm/stage.h:128](../include/flashvm/stage.h#L128) |
+| `fvm_stage_set_display_scale` | function | [include/flashvm/stage.h:54](../include/flashvm/stage.h#L54) |
 <!-- source-links:end -->

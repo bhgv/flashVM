@@ -91,7 +91,7 @@ nonbubbling, noncancelable event, including retained objects outside the
 display tree. If a listener invalidates the Stage again, the next
 presentation handles that request.
 
-The host calls [`fvm_stage_prepare_render`](../include/flashvm/stage.h#L118) before it draws or captures the
+The host calls [`fvm_stage_prepare_render`](../include/flashvm/stage.h#L128) before it draws or captures the
 live Stage. Frame and input callbacks have finished by that point. A
 presenter can move cached pixels without running AS3. The native Build
 and Debug check resolves `stage` on an authored display subclass.
@@ -304,6 +304,6 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `fvm_stage_prepare_render` | function | [include/flashvm/stage.h:118](../include/flashvm/stage.h#L118) |
-| `fvm_stage_set_quality` | function | [include/flashvm/stage.h:67](../include/flashvm/stage.h#L67) |
+| `fvm_stage_prepare_render` | function | [include/flashvm/stage.h:128](../include/flashvm/stage.h#L128) |
+| `fvm_stage_set_quality` | function | [include/flashvm/stage.h:77](../include/flashvm/stage.h#L77) |
 <!-- source-links:end -->

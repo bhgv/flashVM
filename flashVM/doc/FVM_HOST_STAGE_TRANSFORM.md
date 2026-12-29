@@ -15,7 +15,7 @@ or implicit changes to the Stage. Safe on any thread with stable inputs.
 
 | Parameter | Meaning |
 | --- | --- |
-| layout | Borrowed result of [fvm_stage_get_layout](../include/flashvm/stage.h#L58), with offsets in logical pixels and positive scales. |
+| layout | Borrowed result of [fvm_stage_get_layout](../include/flashvm/stage.h#L68), with offsets in logical pixels and positive scales. |
 | origin_x, origin_y | Finite authored world coordinates at the content origin, including a crop if applicable. |
 | logical_width, logical_height | Positive logical viewport dimensions used for layout. |
 | output_width, output_height | Positive measured extents in the destination coordinate space. |
@@ -44,6 +44,8 @@ if (fvm_host_stage_transform(&layout, 0, 0, 320, 200, 400, 250, &map) == FVM_OK)
 [Stage](../include/flashvm/stage.h) · [C89](../examples/frontends/headless/README.md) ·
 [SWF26](SWF26_SUBSET.md#zoom)
 
+[fvm_stage_set_display_scale](FVM_STAGE_SET_DISPLAY_SCALE.md) · [Stage3D HiDPI / zoom](SWF29_SUBSET.md#scale).
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 
@@ -59,7 +61,8 @@ Source line links describe the current checkout, including in historical notes.
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
 | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |
-| `fvm_stage_get_layout` | function | [include/flashvm/stage.h:58](../include/flashvm/stage.h#L58) |
+| `fvm_stage_get_layout` | function | [include/flashvm/stage.h:68](../include/flashvm/stage.h#L68) |
+| `fvm_stage_set_display_scale` | function | [include/flashvm/stage.h:54](../include/flashvm/stage.h#L54) |
 | `FVM_STAGE_SHOW_ALL` | enum constant | [include/flashvm/stage.h:23](../include/flashvm/stage.h#L23) |
 | `FVM_StageLayout` | struct | [include/flashvm/stage.h:29](../include/flashvm/stage.h#L29) |
 <!-- source-links:end -->

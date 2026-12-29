@@ -44,6 +44,8 @@ bool property(GlobalNative id, const FVM_Value &name, FVM_Context *context)
 {
     return id == NativeStage3D ? mutable_slot(name) != 0 || core_name(name, "context3D") :
         id == NativeContext3D && (core_name(name, "driverInfo") ||
+            (caller_api_at_least(context, FVM_AVM2_API_FP15) &&
+                (core_name(name, "backBufferWidth") || core_name(name, "backBufferHeight"))) ||
             (caller_api_at_least(context, FVM_AVM2_API_FP12) && core_name(name, "profile")));
 }
 }
@@ -68,7 +70,8 @@ size_t stage3d_arity(GlobalNative id, const FVM_Value &name, FVM_Context *contex
         }
         if (core_name(name, "configureBackBuffer"))
         {
-            return 4;
+            return caller_api_at_least(context, FVM_AVM2_API_FP15) ? 6 :
+                caller_api_at_least(context, FVM_AVM2_API_FP11_4) ? 5 : 4;
         }
         if (core_name(name, "drawTriangles"))
         {
@@ -122,6 +125,19 @@ FVM_Result read_stage3d(FVM_Object &handle, GlobalNative id, const FVM_Value &na
     }
     if (id == NativeContext3D)
     {
+        if (core_name(name, "backBufferWidth") || core_name(name, "backBufferHeight"))
+        {
+            FVM_GraphicsDevice *device = context3d_live(handle);
+            FVM_GraphicsDeviceInfo info;
+            info.struct_size = sizeof(info);
+            const FVM_Result status = device ? fvm_graphics_device_info(device, &info) : FVM_NOT_FOUND;
+            if (status != FVM_OK)
+            {
+                return context3d_result(handle.owner, status);
+            }
+            out = number(core_name(name, "backBufferWidth") ? info.width : info.height);
+            return FVM_OK;
+        }
         if (core_name(name, "profile"))
         {
             const FVM_Value selected = load_slot(&handle, ContextProfile);
@@ -187,7 +203,8 @@ FVM_Result write_stage3d(FVM_Object &handle, GlobalNative id, const FVM_Value &n
         }
         const double x = slot == PlaneX ? converted.number : load_slot(&handle, PlaneX).number;
         const double y = slot == PlaneY ? converted.number : load_slot(&handle, PlaneY).number;
-        if (info.width && info.height && !stage3d_fits(handle, x, y, info.width, info.height))
+        if (info.width && info.height && !stage3d_fits(handle, x, y,
+            lease->width ? lease->width : info.width, lease->height ? lease->height : info.height))
         {
             return context3d_result(context, FVM_INVALID_ARGUMENT);
         }

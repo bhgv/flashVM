@@ -3,6 +3,7 @@
  * RU: Общая эталонная поверхность и транзакционная настройка.
  */
 #include "graphics_device_internal.h"
+#include "graphics_surface_pending.h"
 #include "flashvm/graphics_multisample.h"
 #include "graphics_depth_private.h"
 #include "graphics_multisample_private.h"
@@ -60,8 +61,8 @@ int fvm_draw_depth_compare(FVM_GraphicsCompare compare, unsigned long incoming, 
  * and budget; old color samples and D24S8 survive any earlier error.
  * RU: Выделить всё общее состояние до callback configure. Только успех
  * провайдера публикует размеры, поверхность и бюджет; старое сохраняется. */
-static FVM_Result configure(FVM_GraphicsDevice *device, unsigned int width,
-    unsigned int height, unsigned int samples, int with_depth)
+static FVM_Result prepare(FVM_GraphicsDevice *device, unsigned int width,
+    unsigned int height, unsigned int samples, int with_depth, FVM_PendingSurface *pending)
 {
     unsigned long color;
     unsigned long depth;
@@ -69,7 +70,6 @@ static FVM_Result configure(FVM_GraphicsDevice *device, unsigned int width,
     unsigned long retained;
     unsigned char *attachment = NULL;
     unsigned char *sample_pixels = NULL;
-    FVM_Result result;
     if (!device || !width || !height || width > FVM_GRAPHICS_DEVICE_MAX_DIM ||
         height > FVM_GRAPHICS_DEVICE_MAX_DIM ||
         !fvm_graphics_multisample_valid(samples) || (with_depth != 0 && with_depth != 1))
@@ -118,28 +118,97 @@ static FVM_Result configure(FVM_GraphicsDevice *device, unsigned int width,
             attachment[i + FVM_DRAW_STENCIL_OFFSET] = 0;
         }
     }
+    pending->device = device;
+    pending->state = NULL;
+    pending->depth = attachment;
+    pending->colors = sample_pixels;
+    pending->depth_bytes = depth;
+    pending->sample_bytes = sample_color;
+    pending->surface_bytes = color;
+    pending->used_bytes = retained + color + depth + sample_color;
+    pending->width = width;
+    pending->height = height;
+    pending->samples = samples;
+    return FVM_OK;
+}
+
+
+/* EN/RU: Contract/Договор — graphics_surface_pending.h. */
+void fvm_graphics_surface_cancel(FVM_PendingSurface *pending)
+{
+    if (pending->state)
+    {
+        pending->device->backend.drop(pending->state);
+        pending->device->backend.dispose(pending->state);
+    }
+    free(pending->depth);
+    free(pending->colors);
+}
+
+
+/* EN/RU: Contract/Договор — graphics_surface_pending.h. */
+void fvm_graphics_surface_commit(FVM_PendingSurface *pending)
+{
+    FVM_GraphicsDevice *device = pending->device;
+    if (pending->state)
+    {
+        device->backend.drop(device->state);
+        device->backend.dispose(device->state);
+        device->state = pending->state;
+    }
+    fvm_graphics_target_drop(device);
+    free(device->reference_depth);
+    device->reference_depth = pending->depth;
+    device->depth_bytes = pending->depth_bytes;
+    free(device->reference_colors);
+    device->reference_colors = pending->colors;
+    device->sample_color_bytes = pending->sample_bytes;
+    device->reference_sample_count = pending->samples;
+    device->pipeline_valid = 0;
+    fvm_draw_stencil_reset(&device->stencil_state);
+    device->info.width = pending->width;
+    device->info.height = pending->height;
+    device->surface_bytes = pending->surface_bytes;
+    device->info.used_bytes = pending->used_bytes;
+}
+
+
+/* EN/RU: Contract/Договор — graphics_surface_pending.h. */
+FVM_Result fvm_graphics_surface_prepare(FVM_GraphicsDevice *device, unsigned int width,
+    unsigned int height, unsigned int samples, int depth, FVM_PendingSurface *pending)
+{
+    FVM_Result result = prepare(device, width, height, samples, depth, pending);
+    if (result == FVM_OK)
+    {
+        result = fvm_graphics_cpu_replacement(pending);
+        if (result != FVM_OK)
+        {
+            fvm_graphics_surface_cancel(pending);
+        }
+    }
+    return result;
+}
+
+
+/* EN: Ordinary configure retains the provider and its transactional callback.
+ * RU: При обычной настройке сохраняем провайдера и его транзакционный вызов. */
+static FVM_Result configure(FVM_GraphicsDevice *device, unsigned int width,
+    unsigned int height, unsigned int samples, int with_depth)
+{
+    FVM_PendingSurface pending;
+    FVM_Result result = prepare(device, width, height, samples, with_depth, &pending);
+    if (result != FVM_OK)
+    {
+        return result;
+    }
     result = device->backend.configure(device->state, width, height);
     if (result == FVM_OK)
     {
-        fvm_graphics_target_drop(device);
-        free(device->reference_depth);
-        device->reference_depth = attachment;
-        device->depth_bytes = depth;
-        free(device->reference_colors);
-        device->reference_colors = sample_pixels;
-        device->sample_color_bytes = sample_color;
-        device->reference_sample_count = samples;
-        device->pipeline_valid = 0;
-        fvm_draw_stencil_reset(&device->stencil_state);
-        device->info.width = width;
-        device->info.height = height;
-        device->surface_bytes = color;
-        device->info.used_bytes = retained + color + depth + sample_color;
+        fvm_graphics_surface_commit(&pending);
     }
     else
     {
-        free(attachment);
-        free(sample_pixels);
+        fvm_graphics_surface_cancel(&pending);
     }
     return result;
 }

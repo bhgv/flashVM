@@ -15,7 +15,7 @@ FVM_Result fvm_host_stage_transform(const FVM_StageLayout *layout,
 
 | Аргумент | Назначение |
 | --- | --- |
-| layout | Заимствованный результат [fvm_stage_get_layout](../include/flashvm/stage.h#L58) со смещениями в логических пикселях и положительными масштабами. |
+| layout | Заимствованный результат [fvm_stage_get_layout](../include/flashvm/stage.h#L68) со смещениями в логических пикселях и положительными масштабами. |
 | origin_x, origin_y | Конечные авторские координаты начала области с учётом обрезки. |
 | logical_width, logical_height | Положительные логические размеры окна для размещения. |
 | output_width, output_height | Положительные фактические размеры в нужных единицах вывода. |
@@ -44,6 +44,8 @@ if (fvm_host_stage_transform(&layout, 0, 0, 320, 200, 400, 250, &map) == FVM_OK)
 [Stage](../include/flashvm/stage.h) · [C89](../examples/frontends/headless/README.md) ·
 [SWF26](SWF26_SUBSET.ru.md#zoom)
 
+[fvm_stage_set_display_scale](FVM_STAGE_SET_DISPLAY_SCALE.ru.md) · [Stage3D HiDPI / zoom](SWF29_SUBSET.ru.md#scale).
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 
@@ -59,7 +61,8 @@ Source line links describe the current checkout, including in historical notes.
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
 | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |
-| `fvm_stage_get_layout` | function | [include/flashvm/stage.h:58](../include/flashvm/stage.h#L58) |
+| `fvm_stage_get_layout` | function | [include/flashvm/stage.h:68](../include/flashvm/stage.h#L68) |
+| `fvm_stage_set_display_scale` | function | [include/flashvm/stage.h:54](../include/flashvm/stage.h#L54) |
 | `FVM_STAGE_SHOW_ALL` | enum constant | [include/flashvm/stage.h:23](../include/flashvm/stage.h#L23) |
 | `FVM_StageLayout` | struct | [include/flashvm/stage.h:29](../include/flashvm/stage.h#L29) |
 <!-- source-links:end -->

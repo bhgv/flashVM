@@ -11,6 +11,10 @@ FVM_Result write_stage(FVM_Object &stage, FVM_Object *caller, const FVM_Value &n
     FVM_Context *context = stage.owner;
     if (current_stage(stage))
     {
+        if (stage_scale_property(&stage, name, version))
+        {
+            return raise_error(context, NativeReferenceError, "Stage scale is read-only", FVM_AVM2_READ_ONLY_ERROR);
+        }
         const FVM_Result fullscreen = write_fullscreen(stage, caller, name, value);
         if (fullscreen != FVM_NOT_FOUND)
         {

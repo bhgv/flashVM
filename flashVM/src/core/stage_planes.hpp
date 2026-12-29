@@ -16,12 +16,15 @@ struct FVM_Stage3DHostState
     unsigned int next;  /* EN: Round-robin render request cursor / RU: Курсор очереди. */
     unsigned long standard_bytes; /* CPU Standard budget / Бюджет Standard на CPU. */
     unsigned long extended_bytes; /* Explicit reference budget / Явный бюджет. */
+    double density;     /* Host pixels per logical unit / Плотность пикселей. */
+    double zoom;        /* Independent browser zoom / Масштаб браузера. */
     int alpha;          /* EN: 0 opaque, 1 source-over / RU: Режим альфы. */
 
 
     /* EN: One lazy software plane and historical opaque presentation.
      * RU: Один ленивый программный слой и непрозрачный исторический вывод. */
-    FVM_Stage3DHostState() : count(FVM_STAGE3D_DEFAULT_PLANES), next(0), standard_bytes(0), extended_bytes(0), alpha(0)
+    FVM_Stage3DHostState() : count(FVM_STAGE3D_DEFAULT_PLANES), next(0), standard_bytes(0), extended_bytes(0),
+        density(1), zoom(1), alpha(0)
     {
     }
 };

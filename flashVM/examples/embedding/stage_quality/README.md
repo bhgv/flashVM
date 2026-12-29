@@ -49,7 +49,7 @@ JIT-helper; этот пример по-прежнему вызывает root [f
 - [`fvm_object_set`](../../../include/flashvm/value.h#L106), [`fvm_object_get`](../../../include/flashvm/value.h#L102) — запись `_quality` и чтение `_highquality`: [свойства и преобразования](../../../doc/STAGE_QUALITY.md#script-quality-properties).
 
 
-- [`fvm_stage_set_quality`](../../../include/flashvm/stage.h#L67), [`fvm_stage_get_quality`](../../../include/flashvm/stage.h#L62) — настройка и чтение политики: [STAGE_QUALITY.md](../../../doc/STAGE_QUALITY.md#fvm_stage_set_quality), [getter](../../../doc/STAGE_QUALITY.md#fvm_stage_get_quality).
+- [`fvm_stage_set_quality`](../../../include/flashvm/stage.h#L77), [`fvm_stage_get_quality`](../../../include/flashvm/stage.h#L72) — настройка и чтение политики: [STAGE_QUALITY.md](../../../doc/STAGE_QUALITY.md#fvm_stage_set_quality), [getter](../../../doc/STAGE_QUALITY.md#fvm_stage_get_quality).
 - [`fvm_avm1_execute`](../../../include/flashvm/avm1.h#L46) — настоящий ToggleQuality и переход к LOW: [контракт действия](../../../doc/STAGE_QUALITY.md#contract).
 - [`fvm_movieclip_create`](../../../include/flashvm/movieclip.h#L121), [`fvm_movieclip_render`](../../../include/flashvm/movieclip.h#L183) — host clip и RGBA-рендер: [renderer integration](../../../doc/STAGE_QUALITY.md#renderer-integration-and-limits).
 - [`fvm_standard_install`](../../../include/flashvm/standard.h#L23), [`fvm_object_call`](../../../include/flashvm/value.h#L184), [`fvm_value_number`](../../../include/flashvm/value.h#L50) — drawing API через обычные native-методы: [STANDARD_OBJECTS.md](../../../doc/STANDARD_OBJECTS.md#movieclip-model).
@@ -93,8 +93,8 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_object_set` | function | [include/flashvm/value.h:106](../../../include/flashvm/value.h#L106) |
 | `fvm_runtime_create` | function | [include/flashvm/flashvm.h:74](../../../include/flashvm/flashvm.h#L74) |
 | `fvm_runtime_destroy` | function | [include/flashvm/flashvm.h:78](../../../include/flashvm/flashvm.h#L78) |
-| `fvm_stage_get_quality` | function | [include/flashvm/stage.h:62](../../../include/flashvm/stage.h#L62) |
-| `fvm_stage_set_quality` | function | [include/flashvm/stage.h:67](../../../include/flashvm/stage.h#L67) |
+| `fvm_stage_get_quality` | function | [include/flashvm/stage.h:72](../../../include/flashvm/stage.h#L72) |
+| `fvm_stage_set_quality` | function | [include/flashvm/stage.h:77](../../../include/flashvm/stage.h#L77) |
 | `fvm_standard_install` | function | [include/flashvm/standard.h:23](../../../include/flashvm/standard.h#L23) |
 | `fvm_value_number` | function | [include/flashvm/value.h:50](../../../include/flashvm/value.h#L50) |
 | `fvm_value_string` | function | [include/flashvm/value.h:58](../../../include/flashvm/value.h#L58) |

@@ -130,7 +130,8 @@ Type accessibility_field(FVM_Object *clip, const FVM_Value &name, const char *&k
 bool has_display_property(FVM_Object *clip, const FVM_Value &name, bool movieclip, unsigned int version)
 {
     const char *accessibility = 0;
-    return fte_line_property(clip, name) || spatial_display_property(name, version) || load_name(name, "parent") || load_name(name, "root") || load_name(name, "stage") ||
+    return stage_scale_property(clip, name, version) ||
+        fte_line_property(clip, name) || spatial_display_property(name, version) || load_name(name, "parent") || load_name(name, "root") || load_name(name, "stage") ||
         load_name(name, "numChildren") || load_name(name, "loaderInfo") || load_name(name, "mask") ||
         (load_name(name, "textSnapshot") && (!clip || display_matches(clip, DisplayContainerType))) ||
         load_name(name, "filters") || load_name(name, "cacheAsBitmap") || load_name(name, "blendMode") ||

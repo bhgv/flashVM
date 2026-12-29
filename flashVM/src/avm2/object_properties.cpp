@@ -9,6 +9,7 @@
 #include "library_gc_hint.hpp"
 #include "stage_video_objects.hpp"
 #include "stage3d_objects.hpp"
+#include "stage.hpp"
 #include "socket.hpp"
 #include "fte_line_display.hpp"
 #include "object_properties.hpp"
@@ -77,7 +78,7 @@ FVM_Result read_object_property(Script &script, const FVM_Value &receiver, const
     const bool static_option = stage3d_versioned_constant_class(id) || ((swf10_option_class(id) || id == NativeContext3DTextureFormat) &&
         native_version_allowed(id, script.movie.swf_version, script.movie.api_profile));
     const GlobalNative library = library_value_id(script.context, receiver);
-    if (!game_input_class(id) && !game_input_class(library) && !standard_worker_class(id) && !standard_worker_class(library) && !target.storage && !array && !byte_array(script.context, receiver) && id != NativeFontType && !static_option && !graphics_data_object(library) &&
+    if (!game_input_class(id) && !game_input_class(library) && !standard_worker_class(id) && !standard_worker_class(library) && !target.storage && !array && !byte_array(script.context, receiver) && id != NativeFontType && id != NativeEvent && !static_option && !graphics_data_object(library) &&
         !fte_style_class(library) && !fte_config_class(id) && !content_element_class(library) && !content_element_class(id) && library != NativeFileReference && library != NativeStageVideo && !stage3d_class(library) &&
         library != NativeMicrophone && library != NativeMicrophoneEnhancedOptions && library != NativeSocket &&
         library != NativeNetStream && id != NativeSystem &&
@@ -341,7 +342,10 @@ FVM_Result ObjectPropertyOperation::call(const FVM_Value &receiver, const FVM_Va
         read_option_constant(id, key, option, caller_api_level(context, frame_.script_.movie.swf_version)) == FVM_OK;
     const bool texture_option = id == NativeContext3DTextureFormat &&
         read_stage3d_texture_format(context, key, option) == FVM_OK;
-    bool fixed = (id == NativeFontType && text_constant(context, id, key, option) == FVM_OK) ||
+    bool fixed = stage_scale_property(object, key, frame_.script_.movie.swf_version) ||
+        (id == NativeEvent && read_core_member(context, receiver, key, option, frame_.script_.movie.swf_version,
+            frame_.script_.movie.api_profile) == FVM_OK) ||
+        (id == NativeFontType && text_constant(context, id, key, option) == FVM_OK) ||
         static_option || texture_option || (stage3d_versioned_constant_class(id) && read_stage3d_versioned_constant(context, id, key, option) == FVM_OK) || (id == NativeTextLine && core_name(key, "MAX_LINE_WIDTH")) ||
         fte_line_property(object, key) || (array && core_name(key, "length")) ||
         (loader_instance(context, DisplayObjectType, receiver) &&

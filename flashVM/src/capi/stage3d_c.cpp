@@ -3,7 +3,13 @@
  * RU: Политика и доступ хоста к устройствам Stage3D вне исполнения гостя.
  */
 #include "flashvm/stage3d.h"
-#include "../avm2/stage3d_objects.hpp"
+#include "../avm2/stage3d_private.hpp"
+#include "../avm2/stage.hpp"
+#include "../avm2/service_events.hpp"
+#include "../avm2/loader_state.hpp"
+#include "graphics_surface_pending.h"
+#include <cfloat>
+#include <new>
 #include "../avm2/byte_array.hpp"
 #include "../core/runtime.hpp"
 #include "flashvm/stage.h"
@@ -130,4 +136,128 @@ extern "C" FVM_Result fvm_stage3d_configure_standard_reference(FVM_Context *cont
     }
     context->stage3d_host.standard_bytes = byte_limit;
     return FVM_OK;
+}
+
+
+/* EN/RU: Contract/Договор — stage3d_private.hpp. */
+bool fvm_avm2::stage3d_pixels(unsigned int logical, double density, double zoom, unsigned int &pixels)
+{
+    if (density > 1 && zoom > DBL_MAX / density)
+    {
+        return false;
+    }
+    const double factor = density * zoom;
+    if (!logical || !(factor > 0 && factor < (FVM_GRAPHICS_DEVICE_MAX_DIM + 0.5) / logical))
+    {
+        return false;
+    }
+    const unsigned int rounded = static_cast<unsigned int>(logical * factor + 0.5);
+    pixels = rounded ? rounded : 1U;
+    return pixels <= FVM_GRAPHICS_DEVICE_MAX_DIM;
+}
+
+
+namespace
+{
+/* EN: Reserve replacements for changed extents only. No callbacks or GC until
+ * every old texture binding and every pending allocation has been resolved.
+ * RU: Резервировать только изменённые размеры. До разрешения всех привязок
+ * и подготовленных буферов не вызываются пользовательские функции и GC. */
+FVM_Result resize_planes(FVM_Object &stage, double density, double zoom)
+{
+    using namespace fvm_avm2;
+    FVM_PendingSurface pending[FVM_STAGE3D_MAX_PLANES];
+    FVM_Object *handles[FVM_STAGE3D_MAX_PLANES];
+    unsigned int count = 0;
+    FVM_Result result = FVM_OK;
+    for (unsigned int i = 0; i < stage.owner->stage3d_host.count; ++i)
+    {
+        FVM_Object *plane = load_object(&stage, Stage3DPlaneSlot + i);
+        FVM_Object *handle = plane ? load_object(plane, PlaneContext) : 0;
+        Stage3DDeviceLease *lease = handle ? context3d_live_lease(*handle) : 0;
+        if (!lease || !lease->width || (!lease->hidpi && !lease->zoom))
+        {
+            continue;
+        }
+        const double scale = lease->hidpi ? density : 1;
+        const double factor = lease->zoom ? zoom : 1;
+        unsigned int width, height;
+        if (!stage3d_pixels(lease->width, scale, factor, width) ||
+            !stage3d_pixels(lease->height, scale, factor, height))
+        {
+            result = FVM_INVALID_ARGUMENT;
+            break;
+        }
+        FVM_GraphicsDeviceInfo info;
+        info.struct_size = sizeof(info);
+        result = fvm_graphics_device_info(lease->device, &info);
+        if (result != FVM_OK)
+        {
+            break;
+        }
+        if (info.width == width && info.height == height)
+        {
+            continue;
+        }
+        result = fvm_graphics_surface_prepare(lease->device, width, height,
+            lease->samples, lease->depth ? 1 : 0, pending + count);
+        if (result != FVM_OK)
+        {
+            break;
+        }
+        handles[count++] = handle;
+    }
+    for (unsigned int i = 0; i < count; ++i)
+    {
+        if (result == FVM_OK)
+        {
+            fvm_graphics_surface_commit(pending + i);
+            stage3d_drop_target(*handles[i]);
+        }
+        else
+        {
+            fvm_graphics_surface_cancel(pending + i);
+        }
+    }
+    return result;
+}
+}
+
+
+/* [GC:] EN/RU: Contract/Договор — flashvm/stage.h. */
+extern "C" FVM_Result fvm_stage_set_display_scale(FVM_Context *context, double density, double zoom)
+{
+    using namespace fvm_avm2;
+    if (!usable(context) || !(density > 0 && density <= DBL_MAX && zoom > 0 && zoom <= DBL_MAX))
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    FVM_Stage3DHostState &host = context->stage3d_host;
+    const bool notify = host.zoom != zoom;
+    if (!notify && host.density == density)
+    {
+        return FVM_OK;
+    }
+    try
+    {
+        FVM_Object *stage = 0;
+        FVM_Result result = context->swf_root ? main_stage(context, false, stage) : FVM_OK;
+        if (result == FVM_OK && stage)
+        {
+            result = resize_planes(*stage, density, zoom);
+        }
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+        host.density = density;
+        host.zoom = zoom;
+        result = fvm_stage_request_update(context);
+        return result == FVM_OK && notify && stage ?
+            service_event(*stage, NativeEvent, "browserZoomChange") : result;
+    }
+    catch (const std::bad_alloc &)
+    {
+        return FVM_OUT_OF_MEMORY;
+    }
 }

@@ -44,6 +44,16 @@ typedef struct FVM_StageLayout
 FVM_API FVM_Result fvm_stage_set_viewport(FVM_Context *, unsigned int width, unsigned int height);
 
 
+/* [GC:] EN: On the idle owner thread publish independent positive finite pixel
+ * density and browser zoom (default 1 each). Resize opted-in CPU planes as a
+ * group before notifying Stage. A listener error does not undo publication.
+ * RU: Вне исполнения гостя на потоке владельца задать независимые конечные
+ * положительные плотность и масштаб браузера (по умолчанию 1). Изменить
+ * размеры выбранных слоёв CPU вместе до события Stage. Ошибка слушателя
+ * не отменяет публикацию. */
+FVM_API FVM_Result fvm_stage_set_display_scale(FVM_Context *context, double density, double zoom);
+
+
 /* EN: Read the current stage clock rate in frames per second. Owner thread only.
  * Until a SWF is loaded, return FVM_NOT_FOUND. Leave out unchanged on error.
  * RU: Прочитать текущую частоту Stage в кадрах в секунду в потоке владельца.

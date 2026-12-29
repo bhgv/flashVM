@@ -56,7 +56,7 @@ Hardware drivers and AIR/mobile policy require separate validation.
 ## v0.2834 — Stage zoom and device coordinates
 
 Publish the logical viewport with [`fvm_stage_set_viewport`](../include/flashvm/stage.h#L44). Compute its
-layout with [`fvm_stage_get_layout`](../include/flashvm/stage.h#L58), then use [fvm_host_stage_transform](FVM_HOST_STAGE_TRANSFORM.md)
+layout with [`fvm_stage_get_layout`](../include/flashvm/stage.h#L68), then use [fvm_host_stage_transform](FVM_HOST_STAGE_TRANSFORM.md)
 with the actual output size. Physical-only zoom must not synthesize a logical
 resize. Events in window units use the same logical extents for both pairs.
 
@@ -66,6 +66,8 @@ The [SDL presentation path](../frontend/common/sdl_window_stage.inc) and
 independent rounding. [MovieClip tests](../tests/host_layers.c) check hits and
 misses at 100%, 125%, 150% and 175%. The host supplies the extents. Browser
 integration and AIR-specific density flags are outside this helper.
+
+[fvm_stage_set_display_scale](FVM_STAGE_SET_DISPLAY_SCALE.md) · [Stage3D HiDPI / zoom](SWF29_SUBSET.md#scale).
 
 <!-- source-links:start -->
 ## Исходники / Source declarations
@@ -78,6 +80,7 @@ Source line links describe the current checkout, including in historical notes.
 | --- | --- | --- |
 | `FVM_AVM2_API_FP15` | enum constant | [include/flashvm/avm2_api_profile.h:35](../include/flashvm/avm2_api_profile.h#L35) |
 | `fvm_host_stage_transform` | function | [include/flashvm/host.h:38](../include/flashvm/host.h#L38) |
-| `fvm_stage_get_layout` | function | [include/flashvm/stage.h:58](../include/flashvm/stage.h#L58) |
+| `fvm_stage_get_layout` | function | [include/flashvm/stage.h:68](../include/flashvm/stage.h#L68) |
+| `fvm_stage_set_display_scale` | function | [include/flashvm/stage.h:54](../include/flashvm/stage.h#L54) |
 | `fvm_stage_set_viewport` | function | [include/flashvm/stage.h:44](../include/flashvm/stage.h#L44) |
 <!-- source-links:end -->

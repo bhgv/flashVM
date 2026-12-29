@@ -19,7 +19,7 @@ The function returns [`FVM_OK`](../include/flashvm/flashvm.h#L44), [`FVM_INVALID
 arguments, unsafe call timing or malformed callback data, or
 [`FVM_OUT_OF_MEMORY`](../include/flashvm/flashvm.h#L46) if allocation fails. Other query failures are
 returned to the caller. A changed native mode schedules an update.
-[`fvm_stage_prepare_render`](../include/flashvm/stage.h#L118) delivers the pending FullScreenEvent before
+[`fvm_stage_prepare_render`](../include/flashvm/stage.h#L128) delivers the pending FullScreenEvent before
 render listeners, using the last confirmed state.
 
 ```c
@@ -46,7 +46,7 @@ Source line links describe the current checkout, including in historical notes.
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
 | `FVM_OUT_OF_MEMORY` | enum constant | [include/flashvm/flashvm.h:46](../include/flashvm/flashvm.h#L46) |
-| `fvm_stage_prepare_render` | function | [include/flashvm/stage.h:118](../include/flashvm/stage.h#L118) |
+| `fvm_stage_prepare_render` | function | [include/flashvm/stage.h:128](../include/flashvm/stage.h#L128) |
 | `fvm_stage_sync_fullscreen` | function | [include/flashvm/stage_fullscreen.h:64](../include/flashvm/stage_fullscreen.h#L64) |
 | `FVM_StageFullscreenView` | struct | [include/flashvm/stage_fullscreen.h:30](../include/flashvm/stage_fullscreen.h#L30) |
 <!-- source-links:end -->

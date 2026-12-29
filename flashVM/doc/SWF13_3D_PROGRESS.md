@@ -4,6 +4,10 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2841 — R30 · Stage3D pixel density and browser zoom
+
+[Stage3D pixel density and browser zoom](SWF29_SUBSET.md#scale) — Logical placement, caller-gated physical resolution and atomic multi-plane resize.
+
 ## 0.2840 — R30 · SWF29 and raw ATF v3
 
 [SWF29 and raw ATF v3](SWF29_SUBSET.md#targets) — FP18 caller gating, synchronous and queued ETC2/EAC uploads, exact compiler and linker targets.

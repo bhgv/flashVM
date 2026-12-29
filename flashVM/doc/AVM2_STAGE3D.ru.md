@@ -39,7 +39,7 @@ VM сохраняет их идентичность при GC; Context3D вла�
 | `Event.CONTEXT3D_CREATE` | Строка context3DCreate, событие плоскости после создания контекста. |
 | `ErrorEvent.ERROR` | Событие плоскости при отказе создания устройства. |
 | `Context3D.driverInfo:String` | "Software (FlashVM CPU RGBA8)" для живого CPU-устройства; "Disposed" для удалённого. |
-| `Context3D.configureBackBuffer(width:int,height:int,antiAlias:int,enableDepthAndStencil:Boolean = true):void` | Положительные размеры ≤ 4096 пикселей и в пределах логического бюджета 32 МиБ. [antiAlias](AVM2_CONTEXT3D_CONFIGURE_BACK_BUFFER.ru.md) принимает 0, 2, 4 или 8; true (по умолчанию) выделяет D24S8 на пробу, false — только цвет; другие значения вызывают Error. При отказе прежние поверхности сохраняются. |
+| [Context3D.configureBackBuffer](AVM2_CONTEXT3D_CONFIGURE_BACK_BUFFER.ru.md) · [fvm_stage_set_display_scale](FVM_STAGE_SET_DISPLAY_SCALE.ru.md) | Положительные размеры ≤ 4096 пикселей и в пределах логического бюджета 32 МиБ. [antiAlias](AVM2_CONTEXT3D_CONFIGURE_BACK_BUFFER.ru.md) принимает 0, 2, 4 или 8; true (по умолчанию) выделяет D24S8 на пробу, false — только цвет; другие значения вызывают Error. При отказе прежние поверхности сохраняются. |
 | `Context3D.clear(red:Number=0,green:Number=0,blue:Number=0,alpha:Number=1,depth:Number=1,stencil:uint=0,mask:uint=0xffffffff):void` | Заполнить активную цель; компоненты ограничены [0,1] с округлением в RGBA8, NaN в ноль. Биты 0/1/2 mask выбирают цвет/глубину/stencil; отсутствующие attachments не меняются. Нужна настроенная поверхность. |
 | `Context3D.present():void` | Копировать back во front, завершить область текстуры и увеличить номер показа. Запросить перерисовку у хоста. |
 | `Context3D.dispose(recreate:Boolean=true):void` | Немедленно освободить поверхности и буферы. true планирует новый контекст при следующем выводе, false оставляет null. Dispose отменяет ожидающие запросы. Старые ссылки остаются удалёнными. |
@@ -113,5 +113,6 @@ Source line links describe the current checkout, including in historical notes.
 | --- | --- | --- |
 | `fvm_stage3d_info` | function | [include/flashvm/stage3d.h:20](../include/flashvm/stage3d.h#L20) |
 | `fvm_stage3d_readback` | function | [include/flashvm/stage3d.h:27](../include/flashvm/stage3d.h#L27) |
-| `fvm_stage_prepare_render` | function | [include/flashvm/stage.h:118](../include/flashvm/stage.h#L118) |
+| `fvm_stage_prepare_render` | function | [include/flashvm/stage.h:128](../include/flashvm/stage.h#L128) |
+| `fvm_stage_set_display_scale` | function | [include/flashvm/stage.h:54](../include/flashvm/stage.h#L54) |
 <!-- source-links:end -->

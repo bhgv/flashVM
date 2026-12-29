@@ -70,7 +70,7 @@ listeners/drag policy, интеграция должна также вызват
 | [`fvm_input_set_pointer`](../../../include/flashvm/input.h#L91) | Синхронно опубликовать координаты; не рассылает события и не выбирает цель. |
 | [`fvm_movieclip_dispatch_clip_input`](../../../include/flashvm/clip_actions.h#L76) | Обойти удерживаемое дерево и вызвать только записи MouseMove; частичные эффекты не откатываются. |
 | [`fvm_movieclip_dispatch_input`](../../../include/flashvm/clip_actions.h#L93) | С тем же pinned root вызвать записи и затем optional method; ошибки прекращают остаток batch. |
-| [`fvm_stage_take_update`](../../../include/flashvm/stage.h#L111) | Снять объединённый redraw flag; не рисует и не продвигает timeline. |
+| [`fvm_stage_take_update`](../../../include/flashvm/stage.h#L121) | Снять объединённый redraw flag; не рисует и не продвигает timeline. |
 | [`fvm_object_define_method_rooted`](../../../include/flashvm/value.h#L171) | Зарегистрировать native method на borrowed actor; здесь userdata/root равны нулю, временного capture нет. |
 | [`fvm_object_set`](../../../include/flashvm/value.h#L106) | Синхронно записать scalar marker; вернуть ошибку в наружную доставку, не откатывая предыдущую запись. |
 | [`fvm_value_number`](../../../include/flashvm/value.h#L50) | Создать неменеджерный числовой scalar в локальном [FVM_Value](../../../include/flashvm/value.h#L26). |
@@ -119,7 +119,7 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_object_set` | function | [include/flashvm/value.h:106](../../../include/flashvm/value.h#L106) |
 | `fvm_runtime_create` | function | [include/flashvm/flashvm.h:74](../../../include/flashvm/flashvm.h#L74) |
 | `fvm_runtime_destroy` | function | [include/flashvm/flashvm.h:78](../../../include/flashvm/flashvm.h#L78) |
-| `fvm_stage_take_update` | function | [include/flashvm/stage.h:111](../../../include/flashvm/stage.h#L111) |
+| `fvm_stage_take_update` | function | [include/flashvm/stage.h:121](../../../include/flashvm/stage.h#L121) |
 | `fvm_standard_install` | function | [include/flashvm/standard.h:23](../../../include/flashvm/standard.h#L23) |
 | `FVM_Value` | struct | [include/flashvm/value.h:26](../../../include/flashvm/value.h#L26) |
 | `fvm_value_number` | function | [include/flashvm/value.h:50](../../../include/flashvm/value.h#L50) |

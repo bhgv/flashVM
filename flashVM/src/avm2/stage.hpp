@@ -17,6 +17,11 @@ namespace fvm_avm2
 bool is_stage(FVM_Context *context, const FVM_Value &value);
 
 
+/* EN: Match scale properties of the current Stage in the calling profile.
+ * RU: Сопоставить свойства масштаба текущей Stage с профилем вызывающего. */
+bool stage_scale_property(FVM_Object *clip, const FVM_Value &name, unsigned int version);
+
+
 /* EN: Borrow the active Stage's original document, or null after replacement.
  * RU: Заимствовать исходный документ активной Stage либо вернуть ноль после замены. */
 FVM_Object *stage_document(FVM_Object &stage);

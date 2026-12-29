@@ -1,5 +1,7 @@
 # Указатель C API FlashVM
 
+[R30: Плотность пикселей Stage3D и масштаб браузера](SWF29_SUBSET.ru.md#scale).
+
 [R30: SWF29 и raw ATF v3](SWF29_SUBSET.ru.md#targets).
 
 [R29: SWF28, FP17 и сравнение исторических SDK](SWF28_SUBSET.ru.md#targets).
@@ -276,6 +278,8 @@ Resource dispatcher / Диспетчер: [EN](RESOURCE_DISPATCH.md) / [RU](RESO
 
 [fvm_host_stage_transform](FVM_HOST_STAGE_TRANSFORM.ru.md) · [Stage](SWF26_SUBSET.ru.md#zoom).
 
+[fvm_stage_set_display_scale](FVM_STAGE_SET_DISPLAY_SCALE.ru.md) · [Stage3D HiDPI / zoom](SWF29_SUBSET.ru.md#scale).
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 
@@ -363,7 +367,8 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_sound_sample_data_pcm` | function | [include/flashvm/sound_sample_data.h:39](../include/flashvm/sound_sample_data.h#L39) |
 | `fvm_stage3d_configure_extended_reference` | function | [include/flashvm/stage3d.h:81](../include/flashvm/stage3d.h#L81) |
 | `fvm_stage3d_configure_standard_reference` | function | [include/flashvm/stage3d.h:90](../include/flashvm/stage3d.h#L90) |
-| `fvm_stage_get_frame_rate` | function | [include/flashvm/stage.h:51](../include/flashvm/stage.h#L51) |
+| `fvm_stage_get_frame_rate` | function | [include/flashvm/stage.h:61](../include/flashvm/stage.h#L61) |
+| `fvm_stage_set_display_scale` | function | [include/flashvm/stage.h:54](../include/flashvm/stage.h#L54) |
 | `fvm_standard_keyboard_install` | function | [include/flashvm/keyboard.h:127](../include/flashvm/keyboard.h#L127) |
 | `fvm_standard_selection_install` | function | [include/flashvm/keyboard.h:123](../include/flashvm/keyboard.h#L123) |
 | `fvm_swf_font4_open` | function | [include/flashvm/swf_font4.h:34](../include/flashvm/swf_font4.h#L34) |

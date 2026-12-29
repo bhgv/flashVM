@@ -3,6 +3,7 @@
  * RU: Удерживать постоянный Stage фильма контекста с нативной политикой размещения.
  */
 #include "stage.hpp"
+#include "caller_api_level.hpp"
 #include "stage_fullscreen.hpp"
 #include "stage_video_objects.hpp"
 #include "stage3d_objects.hpp"
@@ -126,6 +127,15 @@ bool is_stage(FVM_Context *context, const FVM_Value &value)
 {
     return value.type == FVM_VALUE_OBJECT && value.object && value.object->owner == context &&
         value.object->resource_kind == FVM_RESOURCE_AVM2_STAGE;
+}
+
+
+/* EN/RU: See stage.hpp. / См. stage.hpp. */
+bool stage_scale_property(FVM_Object *clip, const FVM_Value &name, unsigned int version)
+{
+    return clip && clip->resource_kind == FVM_RESOURCE_AVM2_STAGE && current_stage(*clip) &&
+        ((load_name(name, "contentsScaleFactor") && caller_api_at_least(clip->owner, FVM_AVM2_API_FP11_4, version)) ||
+         (load_name(name, "browserZoomFactor") && caller_api_at_least(clip->owner, FVM_AVM2_API_FP15, version)));
 }
 
 
@@ -341,6 +351,11 @@ FVM_Result read_stage(FVM_Object &stage, FVM_Object *caller, const FVM_Value &na
     if (!current_stage(stage))
     {
         return FVM_NOT_FOUND;
+    }
+    if (stage_scale_property(&stage, name, 0))
+    {
+        out = number(load_name(name, "contentsScaleFactor") ? context->stage3d_host.density : context->stage3d_host.zoom);
+        return FVM_OK;
     }
     if (load_name(name, "stage3Ds") && stage3d_visible(stage, caller))
     {

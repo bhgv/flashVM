@@ -146,6 +146,9 @@ FVM_Result create_context(FVM_Object &plane, Stage3DRequestKind kind)
     }
     device->constrained_profile = constrained ? 1 : 0;
     device->standard_constrained = limited ? 1 : 0;
+    lease->width = lease->height = 0;
+    lease->samples = 1;
+    lease->depth = lease->hidpi = lease->zoom = false;
     lease->constrained = constrained;
     lease->extended = extended;
     lease->standard = standard;
@@ -418,7 +421,8 @@ FVM_GraphicsDevice *stage3d_device(FVM_Context *context, unsigned int index)
 
 
 /* EN/RU: Contract/Договор — stage3d_objects.hpp. */
-bool stage3d_placement(FVM_Context *context, unsigned int index, double &x, double &y, bool &visible)
+bool stage3d_placement(FVM_Context *context, unsigned int index, double &x, double &y, bool &visible,
+    double &width, double &height)
 {
     FVM_Object *stage = 0;
     if (index >= context->stage3d_host.count || main_stage(context, false, stage) != FVM_OK || !stage)
@@ -429,6 +433,13 @@ bool stage3d_placement(FVM_Context *context, unsigned int index, double &x, doub
     if (!plane || !stage3d_live(*plane))
     {
         return false;
+    }
+    FVM_Object *handle = load_object(plane, PlaneContext);
+    const Stage3DDeviceLease *lease = handle ? context3d_live_lease(*handle) : 0;
+    if (lease && lease->width)
+    {
+        width = lease->width;
+        height = lease->height;
     }
     x = load_slot(plane, PlaneX).number;
     y = load_slot(plane, PlaneY).number;

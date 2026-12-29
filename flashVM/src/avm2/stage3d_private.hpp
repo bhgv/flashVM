@@ -52,6 +52,12 @@ struct Stage3DAtfJobs; /* EN: Private native job table. RU: Закрытая т�
 
 struct Stage3DDeviceLease
 {
+    unsigned int width;  /* Requested logical width / Логическая ширина. */
+    unsigned int height; /* Requested logical height / Логическая высота. */
+    unsigned int samples; /* Backbuffer samples / Выборок на пиксель. */
+    bool depth;          /* Backbuffer D24S8 / Буфер D24S8. */
+    bool hidpi;          /* Track host density / Следить за плотностью. */
+    bool zoom;           /* Track browser zoom / Следить за масштабом. */
     FVM_GraphicsDevice *device; /* Owned until context disposal / Устройство контекста. */
     Stage3DAtfJobs *atf; /* Native-only queue / Нативная очередь. */
     size_t owners; /* Context and buffer wrappers / Контекст и обёртки. */
@@ -59,6 +65,11 @@ struct Stage3DDeviceLease
     bool extended; /* Explicit reference profile / Явный эталонный профиль. */
     bool constrained; /* Immutable profile / Неизменяемый профиль. */
 };
+
+
+/* EN: Convert logical extents to bounded backbuffer pixels, rounding once.
+ * RU: Перевести логические размеры в допустимые пиксели с одним округлением. */
+bool stage3d_pixels(unsigned int logical, double density, double zoom, unsigned int &pixels);
 
 
 /* EN: Drop one native lease reference; no managed-heap access.

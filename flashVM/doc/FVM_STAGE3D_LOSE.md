@@ -66,5 +66,5 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_stage3d_info` | function | [include/flashvm/stage3d.h:20](../include/flashvm/stage3d.h#L20) |
 | `fvm_stage3d_lose` | function | [include/flashvm/stage3d.h:103](../include/flashvm/stage3d.h#L103) |
 | `fvm_stage3d_readback` | function | [include/flashvm/stage3d.h:27](../include/flashvm/stage3d.h#L27) |
-| `fvm_stage_prepare_render` | function | [include/flashvm/stage.h:118](../include/flashvm/stage.h#L118) |
+| `fvm_stage_prepare_render` | function | [include/flashvm/stage.h:128](../include/flashvm/stage.h#L128) |
 <!-- source-links:end -->

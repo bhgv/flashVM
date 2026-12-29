@@ -41,9 +41,9 @@ Function использует текущую цепочку получателя
 
 | API | Контракт |
 | --- | --- |
-| [fvm_stage_request_update](../include/flashvm/stage.h#L100) | Отметить объединяемый запрос host независимо от script-события; timeline/render/device не выполняются. |
-| [fvm_stage_get_update](../include/flashvm/stage.h#L105) | Прочитать 0/1 в обязательный `int *` без потребления и передачи владения. |
-| [fvm_stage_take_update](../include/flashvm/stage.h#L111) | Прочитать и снять флаг в обязательный `int *` до отрисовки: новый запрос тогда сохраняется. При повторе неудачной презентации снова вызвать request. |
+| [fvm_stage_request_update](../include/flashvm/stage.h#L110) | Отметить объединяемый запрос host независимо от script-события; timeline/render/device не выполняются. |
+| [fvm_stage_get_update](../include/flashvm/stage.h#L115) | Прочитать 0/1 в обязательный `int *` без потребления и передачи владения. |
+| [fvm_stage_take_update](../include/flashvm/stage.h#L121) | Прочитать и снять флаг в обязательный `int *` до отрисовки: новый запрос тогда сохраняется. При повторе неудачной презентации снова вызвать request. |
 
 Renderer владеет презентацией и обработкой её ошибок. Чтение/потребление флага
 не доказывает показ пикселей в окне. Самостоятельный host может использовать свой
@@ -115,9 +115,9 @@ Source line links describe the current checkout, including in historical notes.
 | --- | --- | --- |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `fvm_movieclip_render_view` | function | [include/flashvm/movieclip.h:189](../include/flashvm/movieclip.h#L189) |
-| `fvm_stage_get_update` | function | [include/flashvm/stage.h:105](../include/flashvm/stage.h#L105) |
-| `fvm_stage_request_update` | function | [include/flashvm/stage.h:100](../include/flashvm/stage.h#L100) |
-| `fvm_stage_take_update` | function | [include/flashvm/stage.h:111](../include/flashvm/stage.h#L111) |
+| `fvm_stage_get_update` | function | [include/flashvm/stage.h:115](../include/flashvm/stage.h#L115) |
+| `fvm_stage_request_update` | function | [include/flashvm/stage.h:110](../include/flashvm/stage.h#L110) |
+| `fvm_stage_take_update` | function | [include/flashvm/stage.h:121](../include/flashvm/stage.h#L121) |
 | `FVM_STAGE_UPDATE_CALLBACK` | macro / define | [src/standard/stage_update_constants.h:5](../src/standard/stage_update_constants.h#L5) |
 | `FVM_StageUpdateEventScope` | class | [src/standard/stage_update.hpp:12](../src/standard/stage_update.hpp#L12) |
 | `fvm_standard_install` | function | [include/flashvm/standard.h:23](../include/flashvm/standard.h#L23) |

@@ -6575,7 +6575,7 @@ unregistered snapshots, add codecs or certify physical/foreign-OS playback.
 ### v0.557 — native ToggleQuality with shared stage policy
 
 Implemented / реализовано: ToggleQuality lowers through [fvm_jit_toggle_quality](../src/jit/display.cpp#L9)
-to the existing allocation-free [fvm_stage_toggle_quality](../include/flashvm/stage.h#L72) service. It preserves
+to the existing allocation-free [fvm_stage_toggle_quality](../include/flashvm/stage.h#L82) service. It preserves
 stack operands, context isolation and the remembered BEST/reset policy. Normal
 source checkpoints still gate delivery and later failures do not roll back the
 scalar transition. Unknown-record rejection and independent nested fallback
@@ -7237,7 +7237,7 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_jit_toggle_quality` | function | [src/jit/display.cpp:9](../src/jit/display.cpp#L9) |
 | `FVM_NOT_FOUND` | enum constant | [include/flashvm/flashvm.h:49](../include/flashvm/flashvm.h#L49) |
 | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |
-| `fvm_stage_toggle_quality` | function | [include/flashvm/stage.h:72](../include/flashvm/stage.h#L72) |
+| `fvm_stage_toggle_quality` | function | [include/flashvm/stage.h:82](../include/flashvm/stage.h#L82) |
 | `fvm_swf_sound_event_submit` | function | [include/flashvm/swf_sound.h:195](../include/flashvm/swf_sound.h#L195) |
 | `FVM_Value` | struct | [include/flashvm/value.h:26](../include/flashvm/value.h#L26) |
 | `FVM_WatchWriteScope` | class | [src/core/watch_write_scope.hpp:9](../src/core/watch_write_scope.hpp#L9) |

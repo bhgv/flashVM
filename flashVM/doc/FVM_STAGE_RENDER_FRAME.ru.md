@@ -21,7 +21,7 @@ FVM_Result fvm_stage_render_frame(FVM_Context *context, FVM_Object *clip,
 - clip: текущий корень SWF именно этого контекста. Изолированный клип рисовать через [`fvm_movieclip_render_view`](../include/flashvm/movieclip.h#L189), без глобальных видео/3D-плоскостей. Хост отвечает за время жизни корня.
 - dst: записываемый RGBA8 straight-alpha растр хоста, от 1 до 4096 пикселей на сторону, stride не менее width × 4, выделено не менее stride × height байт. Padding строк не очищается.
 - view: конечная обратимая affine из логических пикселей Stage в пиксели назначения. Все слои используют одно преобразование.
-- fallback: копируемый RGBA8 цвет при отсутствии фона Stage. Явная настройка или SWF background имеет приоритет; см. [`fvm_stage_get_background`](../include/flashvm/stage.h#L77) и [`fvm_stage_set_background`](../include/flashvm/stage.h#L82).
+- fallback: копируемый RGBA8 цвет при отсутствии фона Stage. Явная настройка или SWF background имеет приоритет; см. [`fvm_stage_get_background`](../include/flashvm/stage.h#L87) и [`fvm_stage_set_background`](../include/flashvm/stage.h#L92).
 
 Указатели не удерживаются. Функция очищает растр, накладывает video, затем [Stage3D](FVM_STAGE3D_COMPOSITE.ru.md), затем обычную сцену через существующий 2D-рендерер. Она не продвигает таймлайн, не снимает флаг redraw и не вызывает prepare_render вместо хоста. Обход 2D может вызывать существующие getter/callback и возвращать их ошибки. Не вызывать из таких callback.
 
@@ -69,10 +69,10 @@ Source line links describe the current checkout, including in historical notes.
 | `FVM_RasterColor` | struct | [include/flashvm/raster.h:33](../include/flashvm/raster.h#L33) |
 | `FVM_RasterSurface` | struct | [include/flashvm/raster.h:16](../include/flashvm/raster.h#L16) |
 | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |
-| `fvm_stage_get_background` | function | [include/flashvm/stage.h:77](../include/flashvm/stage.h#L77) |
-| `fvm_stage_prepare_render` | function | [include/flashvm/stage.h:118](../include/flashvm/stage.h#L118) |
-| `fvm_stage_render_frame` | function | [include/flashvm/stage.h:134](../include/flashvm/stage.h#L134) |
-| `fvm_stage_set_background` | function | [include/flashvm/stage.h:82](../include/flashvm/stage.h#L82) |
+| `fvm_stage_get_background` | function | [include/flashvm/stage.h:87](../include/flashvm/stage.h#L87) |
+| `fvm_stage_prepare_render` | function | [include/flashvm/stage.h:128](../include/flashvm/stage.h#L128) |
+| `fvm_stage_render_frame` | function | [include/flashvm/stage.h:144](../include/flashvm/stage.h#L144) |
+| `fvm_stage_set_background` | function | [include/flashvm/stage.h:92](../include/flashvm/stage.h#L92) |
 | `fvm_stage_set_viewport` | function | [include/flashvm/stage.h:44](../include/flashvm/stage.h#L44) |
 | `FVM_UNSUPPORTED` | enum constant | [include/flashvm/flashvm.h:48](../include/flashvm/flashvm.h#L48) |
 <!-- source-links:end -->

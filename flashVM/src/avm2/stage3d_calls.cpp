@@ -144,7 +144,7 @@ FVM_Result matching(FVM_Object &plane, const FVM_Value &value, FVM_ExecutionWork
  * D24S8. Учесть каждый постоянный байт до настройки. */
 FVM_Result configure(FVM_Object &handle, fvm_detail::vector<FVM_Value> &values, FVM_ExecutionWorkScope &work)
 {
-    const Type types[] = {IntType, IntType, IntType, BooleanType};
+    const Type types[] = {IntType, IntType, IntType, BooleanType, BooleanType, BooleanType};
     FVM_Result result = convert(handle.owner, values, types);
     if (result != FVM_OK)
     {
@@ -166,13 +166,24 @@ FVM_Result configure(FVM_Object &handle, fvm_detail::vector<FVM_Value> &values, 
     }
     const unsigned int samples = values[2].number == 0 ? 1U : static_cast<unsigned int>(values[2].number);
     const bool depth = values.size() == 3 || values[3].boolean;
-    const unsigned int width = static_cast<unsigned int>(values[0].number);
-    const unsigned int height = static_cast<unsigned int>(values[1].number);
+    const unsigned int logical_width = static_cast<unsigned int>(values[0].number);
+    const unsigned int logical_height = static_cast<unsigned int>(values[1].number);
+    const bool hidpi = values.size() > 4 && values[4].boolean;
+    const bool zoom = values.size() > 5 && values[5].boolean;
+    const double density = hidpi ? handle.owner->stage3d_host.density : 1;
+    const double factor = zoom ? handle.owner->stage3d_host.zoom : 1;
+    unsigned int width, height;
+    if (!stage3d_pixels(logical_width, density, factor, width) ||
+        !stage3d_pixels(logical_height, density, factor, height))
+    {
+        return context3d_result(handle.owner, FVM_INVALID_ARGUMENT);
+    }
     Stage3DDeviceLease *lease = context3d_live_lease(handle);
     if (lease->constrained)
     {
         FVM_Object *plane = load_object(&handle, ContextPlane);
-        if (!stage3d_fits(*plane, load_slot(plane, PlaneX).number, load_slot(plane, PlaneY).number, width, height))
+        if (!stage3d_fits(*plane, load_slot(plane, PlaneX).number, load_slot(plane, PlaneY).number,
+            logical_width, logical_height))
         {
             return context3d_result(handle.owner, FVM_INVALID_ARGUMENT);
         }
@@ -185,6 +196,12 @@ FVM_Result configure(FVM_Object &handle, fvm_detail::vector<FVM_Value> &values, 
         result = fvm_graphics_device_configure_reference_multisample(device, width, height, samples, depth ? 1 : 0);
         if (result == FVM_OK)
         {
+            lease->width = logical_width;
+            lease->height = logical_height;
+            lease->samples = samples;
+            lease->depth = depth;
+            lease->hidpi = hidpi;
+            lease->zoom = zoom;
             stage3d_drop_target(handle);
         }
     }
@@ -393,7 +410,8 @@ FVM_Result call_stage3d(FVM_Object &handle, GlobalNative id, const FVM_Value &na
             return context3d_result(handle.owner, status);
         }
         FVM_Object *plane = load_object(&handle, ContextPlane);
-        if (!stage3d_fits(*plane, load_slot(plane, PlaneX).number, load_slot(plane, PlaneY).number, info.width, info.height))
+        if (!stage3d_fits(*plane, load_slot(plane, PlaneX).number, load_slot(plane, PlaneY).number,
+            lease->width ? lease->width : info.width, lease->height ? lease->height : info.height))
         {
             return context3d_result(handle.owner, FVM_INVALID_ARGUMENT);
         }

@@ -311,13 +311,14 @@ FVM_Result plan_stage3d(FVM_Context *context, unsigned int index, int alpha,
     }
     bool visible = false;
     FVM_StageVideoPlacement position;
-    if (!fvm_avm2::stage3d_placement(context, index, position.x, position.y, visible) ||
+    position.width = info.width;
+    position.height = info.height;
+    if (!fvm_avm2::stage3d_placement(context, index, position.x, position.y, visible,
+        position.width, position.height) ||
         !visible || !finite_number(position.x) || !finite_number(position.y))
     {
         return FVM_OK;
     }
-    position.width = info.width;
-    position.height = info.height;
     position.depth = static_cast<int>(index);
     result = plan_geometry(position, view, dst, plan);
     if (result != FVM_OK || !plan.active)

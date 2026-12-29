@@ -55,7 +55,7 @@ SWF25 и SWF26, все пробы D24S8, RGBA8 и RGBA16F, неверную гр
 ## v0.2834 — Масштаб Stage и координаты устройства
 
 Передайте логический размер окна в [`fvm_stage_set_viewport`](../include/flashvm/stage.h#L44), получите размещение
-через [`fvm_stage_get_layout`](../include/flashvm/stage.h#L58), затем вызовите [fvm_host_stage_transform](FVM_HOST_STAGE_TRANSFORM.ru.md)
+через [`fvm_stage_get_layout`](../include/flashvm/stage.h#L68), затем вызовите [fvm_host_stage_transform](FVM_HOST_STAGE_TRANSFORM.ru.md)
 с фактическим размером вывода. Изменение только физического масштаба не создаёт
 событие изменения логического размера. Для событий окна используйте логические
 размеры в обеих парах аргументов.
@@ -65,6 +65,8 @@ SWF25 и SWF26, все пробы D24S8, RGBA8 и RGBA16F, неверную гр
 смещения и раздельное округление осей. [Тесты MovieClip](../tests/host_layers.c)
 проверяют попадание и промах при 100%, 125%, 150% и 175%. Размеры задаёт хост.
 Интеграция браузера и флаги плотности AIR выходят за пределы функции.
+
+[fvm_stage_set_display_scale](FVM_STAGE_SET_DISPLAY_SCALE.ru.md) · [Stage3D HiDPI / zoom](SWF29_SUBSET.ru.md#scale).
 
 <!-- source-links:start -->
 ## Исходники / Source declarations
@@ -77,6 +79,7 @@ Source line links describe the current checkout, including in historical notes.
 | --- | --- | --- |
 | `FVM_AVM2_API_FP15` | enum constant | [include/flashvm/avm2_api_profile.h:35](../include/flashvm/avm2_api_profile.h#L35) |
 | `fvm_host_stage_transform` | function | [include/flashvm/host.h:38](../include/flashvm/host.h#L38) |
-| `fvm_stage_get_layout` | function | [include/flashvm/stage.h:58](../include/flashvm/stage.h#L58) |
+| `fvm_stage_get_layout` | function | [include/flashvm/stage.h:68](../include/flashvm/stage.h#L68) |
+| `fvm_stage_set_display_scale` | function | [include/flashvm/stage.h:54](../include/flashvm/stage.h#L54) |
 | `fvm_stage_set_viewport` | function | [include/flashvm/stage.h:44](../include/flashvm/stage.h#L44) |
 <!-- source-links:end -->

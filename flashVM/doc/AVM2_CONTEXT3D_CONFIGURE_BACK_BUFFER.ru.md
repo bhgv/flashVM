@@ -6,7 +6,9 @@
 
 ```actionscript
 context.configureBackBuffer(width:int, height:int, antiAlias:int,
-                            enableDepthAndStencil:Boolean = true):void
+                            enableDepthAndStencil:Boolean = true,
+                            wantsBestResolution:Boolean = false,
+                            wantsBestResolutionOnBrowserZoom:Boolean = false):void
 ```
 
 | Аргумент | Эталонная реализация |
@@ -14,6 +16,10 @@ context.configureBackBuffer(width:int, height:int, antiAlias:int,
 | width, height | Положительные размеры до 4096 пикселей, дополнительно ограниченные логическим бюджетом устройства 32 МиБ вместе с ресурсами. |
 | antiAlias | 0 — обычная одна проба; 2, 4 или 8 — независимые пробы цвета, глубины и stencil. Другие значения вызывают Error, включая 1 и 16. |
 | enableDepthAndStencil | True (по умолчанию) выделяет D24S8 на пробу, false — только цвет. |
+| wantsBestResolution | FP11.4 / SWF17. Учитывать Stage.contentsScaleFactor. |
+| wantsBestResolutionOnBrowserZoom | FP15 / SWF26. Следить за Stage.browserZoomFactor до следующей успешной настройки. |
+
+Число аргументов до FP11.4 равно 3–4, затем до FP14 включительно 3–5, с FP15 допускается 3–6. С FP15 свойства только для чтения Context3D.backBufferWidth и backBufferHeight сообщают физические размеры в пикселях, изначально нулевые, в том числе при выбранной текстуре. Event.BROWSER_ZOOM_CHANGE содержит строку browserZoomChange. См. [fvm_stage_set_display_scale](FVM_STAGE_SET_DISPLAY_SCALE.ru.md).
 
 Вызывать в потоке владельца живого Context3D. Успешная настройка заменяет
 back и front, сбрасывает pipeline и завершает активную текстурную область.
@@ -38,6 +44,8 @@ Clear, drawTriangles, drawToBitmapData и present сохраняют прежн�
 Гостевой путь и runner проверены синтаксически как C++98; исполнение
 SWF13 из исходников на интерпретаторе/JIT требует ASC и пока не выполнено.
 
+[AIR SDK](https://airsdk.dev/reference/actionscript/3.0/flash/display3D/Context3D.html#configureBackBuffer()) · [Stage](https://airsdk.dev/reference/actionscript/3.0/flash/display/Stage.html) · [SDK ABC](https://github.com/nexussays/playerglobal) — FP11.3 4/1, FP11.4–14 5/2, FP15–20 6/3 (параметры/необязательные).
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 
@@ -50,4 +58,5 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_graphics_device_configure_reference_multisample` | function | [include/flashvm/graphics_multisample.h:31](../include/flashvm/graphics_multisample.h#L31) |
 | `fvm_graphics_device_read_reference_depth` | function | [include/flashvm/graphics_depth.h:54](../include/flashvm/graphics_depth.h#L54) |
 | `fvm_graphics_device_reference_samples` | function | [include/flashvm/graphics_multisample.h:59](../include/flashvm/graphics_multisample.h#L59) |
+| `fvm_stage_set_display_scale` | function | [include/flashvm/stage.h:54](../include/flashvm/stage.h#L54) |
 <!-- source-links:end -->

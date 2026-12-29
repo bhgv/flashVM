@@ -21,6 +21,13 @@ FVM_Result Activation::read_core_property(const FVM_Value &receiver, const FVM_V
     {
         return read;
     }
+    if ((library_value_id(script_.context, receiver) == NativeContext3D &&
+         (core_name(key, "backBufferWidth") || core_name(key, "backBufferHeight"))) ||
+        (builtin_class_id(script_.context, receiver) == NativeEvent && core_name(key, "BROWSER_ZOOM_CHANGE")))
+    {
+        return raise_error(script_.context, NativeReferenceError, "Display scale member requires FP15",
+            FVM_AVM2_SEALED_READ_ERROR);
+    }
     if (library_value_id(script_.context, receiver) == NativeStageVideo &&
         stage_video_camera_denied(script_.context, key))
     {
@@ -61,7 +68,8 @@ FVM_Result Activation::read_core_property(const FVM_Value &receiver, const FVM_V
     {
         return raise_error(script_.context, NativeReferenceError, "FontType.EMBEDDED_CFF requires SWF 10", FVM_AVM2_SEALED_READ_ERROR);
     }
-    if (game_input_class(library_value_id(script_.context, receiver)) || game_input_class(builtin_class_id(script_.context, receiver)) ||
+    if (builtin_class_id(script_.context, receiver) == NativeEvent ||
+        game_input_class(library_value_id(script_.context, receiver)) || game_input_class(builtin_class_id(script_.context, receiver)) ||
         standard_worker_class(library_value_id(script_.context, receiver)) || standard_worker_class(builtin_class_id(script_.context, receiver)) ||
         byte_array(script_.context, receiver) || font_type || texture_format || stage_profile || shader_class(library_value_id(script_.context, receiver)) || swf10_option_class(builtin_class_id(script_.context, receiver)) ||
         graphics_data_object(library_value_id(script_.context, receiver)) ||

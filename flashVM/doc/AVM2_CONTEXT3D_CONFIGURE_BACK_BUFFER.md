@@ -6,7 +6,9 @@
 
 ```actionscript
 context.configureBackBuffer(width:int, height:int, antiAlias:int,
-                            enableDepthAndStencil:Boolean = true):void
+                            enableDepthAndStencil:Boolean = true,
+                            wantsBestResolution:Boolean = false,
+                            wantsBestResolutionOnBrowserZoom:Boolean = false):void
 ```
 
 | Argument | Reference implementation |
@@ -14,6 +16,10 @@ context.configureBackBuffer(width:int, height:int, antiAlias:int,
 | width, height | Positive dimensions up to 4096 pixels, additionally bounded by the 32 MiB logical device budget, including resources. |
 | antiAlias | 0 = ordinary single sample; 2, 4 or 8 = independent sample-rate color, depth and stencil. Other values raise Error, including 1 and 16. |
 | enableDepthAndStencil | True (default) allocates D24S8 per sample. False allocates only color. |
+| wantsBestResolution | FP11.4 / SWF17. Use Stage.contentsScaleFactor. |
+| wantsBestResolutionOnBrowserZoom | FP15 / SWF26. Track Stage.browserZoomFactor until the next successful configuration. |
+
+The supported argument count is 3–4 before FP11.4, 3–5 through FP14 and 3–6 from FP15. At FP15, read-only Context3D.backBufferWidth and backBufferHeight report physical pixels, initially zero, even when a texture is selected. Event.BROWSER_ZOOM_CHANGE is the string browserZoomChange. See [fvm_stage_set_display_scale](FVM_STAGE_SET_DISPLAY_SCALE.md).
 
 Call from the owner thread on a live Context3D. A successful configuration
 replaces back and front, resets the pipeline and ends any active texture
@@ -38,6 +44,8 @@ Implementation: [guest adapter](../src/avm2/stage3d_calls.cpp),
 The guest path and C++98 runner are syntax-checked; execution of the
 source-built SWF13 on interpreter/JIT requires ASC and remains pending.
 
+[AIR SDK](https://airsdk.dev/reference/actionscript/3.0/flash/display3D/Context3D.html#configureBackBuffer()) · [Stage](https://airsdk.dev/reference/actionscript/3.0/flash/display/Stage.html) · [SDK ABC](https://github.com/nexussays/playerglobal) — FP11.3 4/1, FP11.4–14 5/2, FP15–20 6/3 (parameters/optional).
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 
@@ -50,4 +58,5 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_graphics_device_configure_reference_multisample` | function | [include/flashvm/graphics_multisample.h:31](../include/flashvm/graphics_multisample.h#L31) |
 | `fvm_graphics_device_read_reference_depth` | function | [include/flashvm/graphics_depth.h:54](../include/flashvm/graphics_depth.h#L54) |
 | `fvm_graphics_device_reference_samples` | function | [include/flashvm/graphics_multisample.h:59](../include/flashvm/graphics_multisample.h#L59) |
+| `fvm_stage_set_display_scale` | function | [include/flashvm/stage.h:54](../include/flashvm/stage.h#L54) |
 <!-- source-links:end -->
