@@ -11,6 +11,7 @@
 #include "../capi/table_index_binding.hpp"
 #include "../core/runtime.hpp"
 #include "../jit/internal.hpp"
+#include "../jit/mode_internal.hpp"
 #include <cstdio>
 
 namespace fvm_avm2
@@ -156,6 +157,47 @@ void DebugFrame::locate(const Instruction &ins)
             context_->debug_source = fvm_detail::string();
         }
         file_ = path;
+    }
+}
+
+
+/* EN/RU: See debug_frame.hpp. / См. debug_frame.hpp. */
+bool DebugFrame::has_line_stop(unsigned int first, unsigned int last) const
+{
+    const FVM_AbcDebugPoints &points = context_->execution_mode.abc_source_points;
+    if (!first || points.empty())
+    {
+        return false;
+    }
+    const char *path = 0;
+    FVM_AbcDebugPoints::const_iterator file = points.end();
+    try
+    {
+        for (size_t i = first - 1; i < last; ++i)
+        {
+            const SourceLocation &mark = movie_.source_locations[i];
+            if (path != mark.file.string)
+            {
+                path = mark.file.string;
+                file = path == file_ ? points.find(context_->debug_source) :
+                    points.find(fvm_detail::string(path, fvm_value_string_size(&mark.file)));
+            }
+            if (file != points.end())
+            {
+                const FVM_AbcDebugLines::const_iterator line = file->second.find(mark.line);
+                if (line != file->second.end() && !line->second.at_return)
+                {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+    catch (const std::bad_alloc &)
+    {
+        /* EN: Leave the original instruction handlers in charge on lookup failure.
+         * RU: При нехватке памяти оставить выполнение штатным обработчикам команд. */
+        return true;
     }
 }
 

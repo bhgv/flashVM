@@ -638,6 +638,32 @@ including warmup. Times are medians in milliseconds.
 [Pause and cancellation replay](../tests/avm2_register_checkpoints.cpp) ·
 [Benchmark](../tests/avm2_register_callee_bounds.cpp)
 
+#### Source stops outside a register region
+
+The compiler records only the range of actual ABC line marks covered by
+each loop or forward region. On entry and after a debugger poll, the owner
+checks the current breakpoints by exact file and line. A stop in another
+file or at the continuation leaves the loop eligible. A conditional stop
+inside it returns control to the instruction handlers before the marked
+line. Return conditions stay on the original return instruction.
+
+Run `flashvm_tests_avm2_register_callee_bounds --benchmark-source` with
+the debugger attached and a stop on an unexecuted line in the same file.
+Five warm Linux x86-64 runs pinned to one CPU returned 1,048,576 visits
+and charged 21,041,350 operations including warmup and ABC line markers.
+
+| Mode | Before, ms | After, ms |
+| --- | ---: | ---: |
+| Interpreter | 1152.9612 | 1217.3922 |
+| Legacy JIT | 1176.4898 | 1243.8075 |
+| Register JIT | 1192.2831 | 9.7081 |
+
+These are medians for the guest loop. They exclude editor input and
+presentation. The [debugger test](../tests/avm2_register_checkpoints.cpp)
+also installs a conditional stop between slices, checks a field and
+local at the first matching instruction and stops again at the exit.
+[Source mark lookup](../src/avm2/debug_frame.cpp)
+
 #### Branches inside register loops
 
 Numeric `if/else`, `break` and `continue` can run inside the same native loop

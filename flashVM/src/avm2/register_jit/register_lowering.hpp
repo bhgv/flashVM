@@ -236,7 +236,7 @@ void reset_register_locals(const RegisterLoop &loop, fvm_detail::vector<size_t> 
 
 /* EN: Emit and own one checked native region, using the parent's remaining budgets.
  * RU: Выпустить проверенный машинный участок в пределах оставшихся бюджетов родителя. */
-void emit_register_region(RegisterLoop &loop, FVM_JitCode &parent, RegisterLoopGate &gate,
+void emit_register_region(RegisterLowering &state, FVM_JitCode &parent, RegisterLoopGate &gate,
                           size_t first, size_t exit, size_t &available_actions, size_t &code_left);
 
 

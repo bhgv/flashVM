@@ -251,6 +251,8 @@ struct RegisterLoopHeader
     bool inline_cycles; /* A whole iteration can contain a repeated inlined body. */
     size_t count_ranges; /* Number of dynamic count ranges following the text descriptors. */
     size_t work_expressions; /* Number of reservation expressions following the ranges. */
+    unsigned int first_mark; /* First one-based debugline index in the region, zero if absent. */
+    unsigned int last_mark;  /* Inclusive final mark, excluding the continuation. */
 };
 
 /* EN: Generate a bounded AMD64 leaf. words includes the completion flag at index zero.

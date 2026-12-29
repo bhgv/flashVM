@@ -56,6 +56,11 @@ class DebugFrame
     /* EN: Publish the position before running a verified instruction.
      * RU: Записать позицию перед выполнением проверенной инструкции. */
     void locate(const Instruction &ins);
+
+
+    /* EN: Check inclusive, one-based source mark indices against the current owner's line stops.
+     * RU: Сверить включительный диапазон меток от единицы с точками строк текущего владельца. */
+    bool has_line_stop(unsigned int first, unsigned int last) const;
 };
 }
 #endif

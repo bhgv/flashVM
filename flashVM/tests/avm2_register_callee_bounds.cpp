@@ -4,6 +4,7 @@
  */
 #include "avm2_register_callee_fixture.hpp"
 #include "../src/jit/mode_internal.hpp"
+#include "flashvm/source_debug.h"
 #include <limits>
 
 namespace
@@ -57,13 +58,30 @@ FVM_Result install_idle_probe(FVM_Context *context, void *)
 }
 
 
+/* EN: Treat any stop on the unexecuted line as a failed timing run.
+ * RU: Считать остановку на неисполняемой строке ошибкой замера. */
+FVM_Result unexpected_stop(FVM_Context *, const FVM_DebugBreakpoint *, void *)
+{
+    return FVM_ERROR;
+}
+
+
+/* EN: Keep the real debugger attached with one unrelated point in the active file.
+ * RU: Подключить настоящий отладчик с одной посторонней точкой в текущем файле. */
+FVM_Result install_source_probe(FVM_Context *context, void *)
+{
+    const FVM_Result ready = fvm_debug_set_breakpoint_handler(context, unexpected_stop, 0);
+    return ready == FVM_OK ? fvm_debug_set_abc_source_breakpoint(context, "Counter.as", 44, 1) : ready;
+}
+
+
 /* EN: Time one million visits per sample and compare the total charged work in all three modes.
  * RU: Измерить миллион проходов на замер и сверить полную учтённую работу трёх режимов. */
 bool benchmark(PlaybackSetup setup)
 {
     const size_t samples = 5;
     const char *names[] = {"interpreter", "legacy", "register"};
-    const Bytes swf = program(Nested, 0, 512, 4, 1);
+    const Bytes swf = program(Nested, 0, 512, 4, 1, setup == install_source_probe);
     unsigned long work = 0;
     for (size_t mode = 0; mode < sizeof(Modes) / sizeof(*Modes); ++mode)
     {
@@ -100,6 +118,10 @@ int main(int argc, char **argv)
     if (argc == 2 && std::strcmp(argv[1], "--benchmark-observed") == 0)
     {
         return benchmark(install_idle_probe) ? 0 : 1;
+    }
+    if (argc == 2 && std::strcmp(argv[1], "--benchmark-source") == 0)
+    {
+        return benchmark(install_source_probe) ? 0 : 1;
     }
     if (!verify(Down, 0, 8, "24", require, false) || !verify(Up, -3, 4, "21", require, false) ||
         !verify(Up, 3, 2, "3", require, false) || !verify(Top, -3, 4, "21", require, false) ||

@@ -3,6 +3,7 @@
  * RU: Проверить паузу, шаг, точную остановку и отмену в наблюдаемом длинном цикле.
  */
 #include "avm2_register_callee_fixture.hpp"
+#include "flashvm/source_debug.h"
 #include "../src/avm2/debug_values.hpp"
 #include "../src/jit/mode_internal.hpp"
 #include "../src/avm2/register_jit/register_checkpoint.hpp"
@@ -27,7 +28,7 @@ struct Observation
     unsigned long stops;                  /* Number of delivered debugger stops. */
     double visits;                         /* Field value copied at Pause. */
     double counter;                       /* Live countdown local observed at Pause. */
-    bool offset_only;                     /* Exercise an exact offset instead of mailbox Pause. */
+    bool static_point;                     /* Arm the selected stop before execution instead of inside a probe. */
 };
 
 
@@ -68,7 +69,7 @@ FVM_Result stop(FVM_Context *context, const FVM_DebugBreakpoint *point, void *st
         return FVM_ERROR;
     }
     ++probe.stops;
-    if (probe.offset_only)
+    if (probe.static_point)
     {
         return probe.stops == 1 && point->offset == DoseUpdate && field.number == 1 &&
             counter.number == DoseBound ? fvm_debug_set_breakpoint(context, point->function, DoseUpdate, 0) : FVM_ERROR;
@@ -97,7 +98,7 @@ FVM_Result install_debugger(FVM_Context *context, void *state)
     {
         return result;
     }
-    if (probe.offset_only)
+    if (probe.static_point)
     {
         result = fvm_debug_set_breakpoint(context, "abc#3", 99, 1);
         return result == FVM_OK ? fvm_debug_set_breakpoint(context, "abc#3", DoseUpdate, 1) : result;
@@ -133,6 +134,107 @@ FVM_Result install_cancel(FVM_Context *context, void *state)
 }
 
 
+/* EN: Attach a line stop from the owner probe after an actual slice of work.
+ * RU: Установить точку строки из опроса владельца после реальной порции работы. */
+FVM_Result arm_inner_line(void *state, bool &)
+{
+    Observation &probe = *static_cast<Observation *>(state);
+    FVM_Context *context = probe.context;
+    if (probe.requested_at || context->debug_line != 41 || context->debug_offset != DoseHeader + 4)
+    {
+        return FVM_OK;
+    }
+    if (!probe.first_native)
+    {
+        probe.first_native = context->execution_mode.stats.native_entries;
+    }
+    if (context->avm1_steps < TriggerWork)
+    {
+        return FVM_OK;
+    }
+    probe.requested_at = context->avm1_steps;
+    probe.stopped_native = context->execution_mode.stats.native_entries;
+    const char condition[] = "this.value > 0";
+    return fvm_debug_set_abc_source_condition(context, "Counter.as", 42, condition, sizeof(condition) - 1);
+}
+
+
+/* EN: Require an exact first stop after the write, followed by one at the continuation.
+ * RU: Проверить точную остановку после записи и следующую у продолжения цикла. */
+FVM_Result line_stop(FVM_Context *context, const FVM_DebugBreakpoint *point, void *state)
+{
+    Observation &probe = *static_cast<Observation *>(state);
+    FVM_Value receiver, counter, field;
+    if (std::strcmp(point->source, "Counter.as") || std::strcmp(point->function, "abc#3") ||
+        fvm_crash_register(context, 0, 0, &receiver) != FVM_OK || receiver.type != FVM_VALUE_OBJECT ||
+        fvm_crash_register(context, 0, 2, &counter) != FVM_OK || counter.type != FVM_VALUE_NUMBER ||
+        fvm_avm2::debug_declared_field(*receiver.object, "value", 5, field) != FVM_OK ||
+        field.type != FVM_VALUE_NUMBER)
+    {
+        return FVM_ERROR;
+    }
+    ++probe.stops;
+    if (probe.stops == 1 && point->line == 42 && point->offset == DoseUpdate + 4 &&
+        field.number + counter.number == DoseBound + 1 && counter.number > 0 &&
+        (probe.static_point ? field.number == 1 : field.number > 1))
+    {
+        return fvm_debug_set_abc_source_breakpoint(context, point->source, point->line, 0);
+    }
+    if (probe.stops == 2 && point->line == 43 && counter.number == 0 && field.number == DoseBound)
+    {
+        return fvm_debug_set_abc_source_breakpoint(context, point->source, point->line, 0);
+    }
+    return FVM_ERROR;
+}
+
+
+/* EN: Arm a namesake in another file, a stop at the exit and a static or delayed inner stop.
+ * RU: Задать одноимённую строку в другом файле, выход и немедленную либо отложенную точку внутри. */
+FVM_Result install_lines(FVM_Context *context, void *state)
+{
+    Observation &probe = *static_cast<Observation *>(state);
+    probe.context = context;
+    if (fvm_debug_set_breakpoint_handler(context, line_stop, &probe) != FVM_OK ||
+        fvm_debug_set_abc_source_breakpoint(context, "Other.as", 42, 1) != FVM_OK ||
+        fvm_debug_set_abc_source_breakpoint(context, "Counter.as", 43, 1) != FVM_OK)
+    {
+        return FVM_ERROR;
+    }
+    if (probe.static_point)
+    {
+        return fvm_debug_set_abc_source_breakpoint(context, "Counter.as", 42, 1);
+    }
+    fvm_debug_set_checkpoint_probe(context, arm_inner_line, &probe);
+    return FVM_OK;
+}
+
+
+/* EN: Compare mapped runs to the unobserved interpreter and prove native work before rearming.
+ * RU: Сверить размеченные запуски с интерпретатором и проверить машинную работу до смены точек. */
+bool verify_lines(bool require)
+{
+    const Bytes swf = program(Nested, 0, DoseBound, 1, 0, true);
+    const Outcome base = play(swf, Modes[0], 0);
+    for (size_t i = 0; i < sizeof(Modes) / sizeof(*Modes); ++i)
+    {
+        for (unsigned delayed = 0; delayed < 2; ++delayed)
+        {
+            Observation probe = Observation();
+            probe.static_point = !delayed;
+            const Outcome out = play(swf, Modes[i], 0, install_lines, &probe);
+            if (out.status != FVM_OK || base.status != FVM_OK || out.lines != base.lines || out.work != base.work ||
+                probe.stops != 2 || (delayed && require && i == 2 && probe.stopped_native <= probe.first_native))
+            {
+                std::fprintf(stderr, "mode %d delayed %u status %d stops %lu work %lu/%lu native %lu/%lu\n",
+                    Modes[i], delayed, out.status, probe.stops, out.work, base.work, probe.stopped_native, probe.first_native);
+                return false;
+            }
+        }
+    }
+    return true;
+}
+
+
 /* EN: Check Pause and step at a published header, byte-offset precision and exact final work.
  * RU: Проверить паузу и шаг на опубликованном заголовке, точную остановку и итоговый учёт работы. */
 bool verify(bool require)
@@ -155,7 +257,7 @@ bool verify(bool require)
             return false;
         }
         Observation point = Observation();
-        point.offset_only = true;
+        point.static_point = true;
         const Outcome with_point = play(swf, Modes[i], 0, install_debugger, &point);
         if (with_point.status != base.status || with_point.lines != base.lines || with_point.work != base.work ||
             point.stops != 1)
@@ -185,10 +287,10 @@ bool verify(bool require)
 int main(int argc, char **argv)
 {
     const bool require = argc == 2 && std::strcmp(argv[1], "--require-register-checkpoints") == 0;
-    if (!verify(require))
+    if (!verify_lines(require) || !verify(require))
     {
         return 1;
     }
-    std::puts("PASS AVM2 bounded native checkpoints, pause with live fields, step, exact offset and cancellation");
+    std::puts("PASS AVM2 bounded native checkpoints, pause with live fields, step, source lines, exact offset and cancellation");
     return 0;
 }

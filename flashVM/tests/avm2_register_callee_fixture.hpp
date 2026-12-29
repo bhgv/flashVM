@@ -111,16 +111,33 @@ Bytes count_body(Shape shape)
 }
 
 
-/* EN: Build the inner decrement-to-zero loop called by the Nested shape.
- * RU: Собрать внутренний отсчёт до нуля, вызываемый в Nested. */
-Bytes dose_body()
+/* EN: Build the inner decrement-to-zero loop with optional line marks for Nested.
+ * RU: Собрать внутренний отсчёт до нуля, с необязательными метками строк для Nested. */
+Bytes dose_body(bool mapped)
 {
     const unsigned char init[] = {0xd1, 0xd6};
-    Bytes code(init, init + sizeof(init));
+    Bytes code;
+    if (mapped)
+    {
+        const unsigned char start[] = {0xf1, 10, 0xf0, 41};
+        append(code, start);
+    }
+    append(code, init);
+    const size_t header = code.size();
     add_visit(code);
+    if (mapped)
+    {
+        const unsigned char inner[] = {0xf0, 42};
+        append(code, inner);
+    }
     const unsigned char step[] = {0xc3, 2, 0xd2};
     append(code, step);
-    link(code, branch(code, 0x11), sizeof(init));
+    link(code, branch(code, 0x11), header);
+    if (mapped)
+    {
+        const unsigned char exit[] = {0xf0, 43};
+        append(code, exit);
+    }
     code.push_back(0x47);
     return code;
 }
@@ -161,15 +178,15 @@ void number(Bytes &abc, double value)
 }
 
 
-/* EN: Assemble, warm and sample a Counter movie using real invocation arguments.
- * RU: Собрать, прогреть и замерить фильм Counter с настоящими аргументами вызова. */
-Bytes program(Shape shape, double initial, double limit, unsigned long outer, size_t batches)
+/* EN: Assemble, warm and sample a Counter movie with actual arguments and optional source marks.
+ * RU: Собрать, прогреть и замерить фильм Counter с настоящими аргументами и необязательной разметкой строк. */
+Bytes program(Shape shape, double initial, double limit, unsigned long outer, size_t batches, bool mapped = false)
 {
     const unsigned char pools[] = {16, 0, 46, 0, 0, 0, 3};
     Bytes abc(pools, pools + sizeof(pools));
     number(abc, initial);
     number(abc, limit);
-    const char *names[] = {"Object", "Counter", "trace", "Number", "value", "dose", "count", "run", "start"};
+    const char *names[] = {"Object", "Counter", "trace", "Number", "value", "dose", "count", "run", "start", "Counter.as"};
     u30(abc, sizeof(names) / sizeof(*names) + 1);
     for (size_t i = 0; i < sizeof(names) / sizeof(*names); ++i)
     {
@@ -221,7 +238,7 @@ Bytes program(Shape shape, double initial, double limit, unsigned long outer, si
     const unsigned char ctor[] = {0xd0, 0x49, 0, 0x47};
     body(abc, 1, 0, 1, 2, 2, empty, sizeof(empty));
     body(abc, 2, 1, 1, 3, 3, ctor, sizeof(ctor));
-    const Bytes dose = dose_body();
+    const Bytes dose = dose_body(mapped);
     const Bytes count = count_body(shape);
     const Bytes run = run_body(shape, outer);
     body(abc, 3, 3, 3, 3, 3, &dose[0], dose.size());

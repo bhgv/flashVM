@@ -306,9 +306,10 @@ void assign_word_homes(RegisterLoop &loop)
 
 /* EN: Own one emitted region and store the data needed by its guarded entry.
  * RU: Удержать выпущенный участок и записать данные, необходимые для проверок на входе. */
-void emit_register_region(RegisterLoop &loop, FVM_JitCode &parent, RegisterLoopGate &gate,
+void emit_register_region(RegisterLowering &state, FVM_JitCode &parent, RegisterLoopGate &gate,
                  size_t first, size_t exit, size_t &available_actions, size_t &code_left)
 {
+    RegisterLoop &loop = state.loop;
     prepare_register_fields(loop);
     if (loop.binary64)
     {
@@ -322,7 +323,23 @@ void emit_register_region(RegisterLoop &loop, FVM_JitCode &parent, RegisterLoopG
                                  loop.fields.size(), loop.field_uses.size(), loop.calls.size(), loop.inline_labels ? 1 : loop.inline_work,
                                  loop.inline_bytes, loop.inline_depth, loop.borrows.size(),
                                  !loop.blocks.empty(), loop.once, loop.unary || loop.binary, loop.texts.size(),
-                                 !loop.inline_cycles.empty(), loop.count_ranges.size(), loop.work_expressions.size()};
+                                 !loop.inline_cycles.empty(), loop.count_ranges.size(), loop.work_expressions.size(), 0, 0};
+    /* EN: Verification appends marks in body order. An inherited line has no stop
+     * at this opcode. A debugfile change may clear the source before the region ends.
+     * RU: Верификатор добавляет метки по порядку тела. Наследование строки не создаёт
+     * точки остановки на команде. Смена файла может обнулить источник до конца участка. */
+    for (size_t pc = first; pc < exit; ++pc)
+    {
+        const Instruction &ins = state.movie.instructions[state.method.first + pc];
+        if (ins.source && state.movie.source_locations[ins.source - 1].offset == ins.offset)
+        {
+            if (!header.first_mark)
+            {
+                header.first_mark = ins.source;
+            }
+            header.last_mark = ins.source;
+        }
+    }
     const bool emitted = loop.binary64 ? emit_number_loop(loop, *child, header.words, code_left) :
         emit_register_loop(loop, *child, header.words, code_left);
     if (!emitted)
@@ -429,7 +446,7 @@ void compile_register_loops(const FVM_AVM2Movie &movie, const Method &method, co
         reset_register_locals(loop, by_local);
         if (accepted)
         {
-            emit_register_region(loop, parent, gates[first], first, branch + 1, available_actions, code_left);
+            emit_register_region(state, parent, gates[first], first, branch + 1, available_actions, code_left);
         }
     }
 }

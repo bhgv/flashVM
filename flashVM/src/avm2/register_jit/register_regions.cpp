@@ -159,7 +159,7 @@ void compile_register_regions(const FVM_AVM2Movie &movie, const Method &method, 
                 register_write(state, loop.homes.size() - 1, state.stack.back().word);
             }
             loop.maximum_work.fixed = end - first;
-            emit_register_region(loop, parent, gates[first], first, end, available_actions, code_left);
+            emit_register_region(state, parent, gates[first], first, end, available_actions, code_left);
         }
         first = end > first ? end : first + 1;
     }

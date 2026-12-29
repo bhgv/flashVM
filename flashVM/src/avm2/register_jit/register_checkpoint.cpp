@@ -54,7 +54,8 @@ bool register_slice_allowed(const Invocation &state, const RegisterLoopHeader &h
     if (state.diagnostic)
     {
         return !header.calls && (!mode.breakpoint_handler ||
-            (mode.abc_source_points.empty() && !has_offset_point(state, first, header.exit)));
+            (!has_offset_point(state, first, header.exit) &&
+             !state.diagnostic->has_line_stop(header.first_mark, header.last_mark)));
     }
     return !DebugFrame::enabled(state.context);
 }
@@ -62,6 +63,7 @@ bool register_slice_allowed(const Invocation &state, const RegisterLoopHeader &h
 
 /* EN/RU: See register_checkpoint.hpp. / См. register_checkpoint.hpp. */
 FVM_Result register_slice_checkpoint(Invocation &state, size_t next)
+try
 {
     FVM_Context *context = state.context;
     state.next = next;
@@ -87,6 +89,16 @@ FVM_Result register_slice_checkpoint(Invocation &state, size_t next)
         }
     }
     return result;
+}
+catch (const std::bad_alloc &)
+{
+    return FVM_OUT_OF_MEMORY;
+}
+catch (...)
+{
+    /* EN: The generated caller has no unwind metadata for host callbacks.
+     * RU: Машинный код вызова не содержит данных раскрутки стека для обработчиков хоста. */
+    return FVM_ERROR;
 }
 }
 #endif
