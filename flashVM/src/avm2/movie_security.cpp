@@ -3,6 +3,8 @@
  * RU: Хранить и проверять разрешения Player 9 на доступ к отдельным фильмам.
  */
 #include "movie_security.hpp"
+#include "../swf/format_constants.h"
+#include <cstring>
 #include "activation.hpp"
 #include "core_members.hpp"
 #include "domain_resource.hpp"
@@ -15,6 +17,105 @@
 
 namespace fvm_avm2
 {
+namespace
+{
+
+
+/* [GC:] EN: Treat an unreadable origin or an unknown URI scheme as remote.
+ * A local VFS path or an explicit file URL stays local.
+ * RU: Неизвестная схема или недоступный источник считаются удалёнными.
+ * Путь VFS и явный адрес file остаются локальными. */
+bool remote_source(FVM_Context *context, FVM_Object *domain)
+{
+    FVM_Value source;
+    const FVM_Result result = domain ? read_load_origin(domain, source) :
+        read_movie_origin(context, context->swf_root, source);
+    if (result != FVM_OK)
+    {
+        return true;
+    }
+    if (source.type != FVM_VALUE_STRING || !source.string)
+    {
+        return false;
+    }
+    const size_t size = fvm_value_string_size(&source);
+    if (std::memchr(source.string, 0, size) || std::memchr(source.string, '\\', size) ||
+        (size >= 2 && source.string[0] == '/' && source.string[1] == '/'))
+    {
+        return true;
+    }
+    if (!std::memchr(source.string, ':', size))
+    {
+        return false;
+    }
+    /* EN: A nonempty authority is never a local file grant.
+     * RU: Непустой адрес сервера не даёт разрешения локального файла. */
+    return size < 6 || std::memcmp(source.string, "file:/", 6) ||
+        (size > 6 && source.string[6] == '/' && (size < 8 || source.string[7] != '/'));
+}
+}
+
+
+/* [GC:] EN/RU: See movie_security.hpp. / См. movie_security.hpp. */
+MovieSandbox movie_sandbox(FVM_Context *context)
+{
+    const FVM_AVM2Movie *caller = fvm_avm2_domain_plan(context->avm2_calling_movie);
+    const bool modern = context->avm2_api_profile >= FVM_AVM2_API_FP23 ||
+        (context->swf_loaded && context->swf_info.version >= FVM_SWF_VERSION_34) ||
+        (caller && caller->swf_version >= FVM_SWF_VERSION_34);
+    if (!modern && context->avm2_local_sandbox == FVM_AVM2_LOCAL_AUTO)
+    {
+        return fvm_connections::origin(context).remote ? LegacyRemote : LegacyLocal;
+    }
+    if (!context->swf_root || remote_source(context, 0) ||
+        (caller && remote_source(context, context->avm2_calling_movie)))
+    {
+        return RemoteMovie;
+    }
+    if (context->avm2_local_sandbox == FVM_AVM2_LOCAL_FILE)
+    {
+        return LocalFile;
+    }
+    return context->avm2_local_sandbox == FVM_AVM2_LOCAL_TRUSTED ? LocalTrusted : LocalNetwork;
+}
+
+
+/* [GC:] EN/RU: See movie_security.hpp. / См. movie_security.hpp. */
+FVM_Result check_movie_access(FVM_Context *context, bool file)
+{
+    const MovieSandbox sandbox = movie_sandbox(context);
+    if (file ? (sandbox == LocalNetwork || sandbox == RemoteMovie) : sandbox == LocalFile)
+    {
+        return raise_error(context, NativeSecurityError, "Movie sandbox denies this request", 2148);
+    }
+    return FVM_OK;
+}
+
+
+/* [GC:] EN/RU: See movie_security.hpp. / См. movie_security.hpp. */
+FVM_Result check_movie_url(FVM_Context *context, const FVM_Value &url)
+{
+    const MovieSandbox sandbox = movie_sandbox(context);
+    if (sandbox == LegacyLocal || sandbox == LegacyRemote || sandbox == LocalTrusted)
+    {
+        return FVM_OK;
+    }
+    if (url.type != FVM_VALUE_STRING || !url.string)
+    {
+        return raise_error(context, NativeSecurityError, "Unclassified movie request", 2148);
+    }
+    const size_t size = fvm_value_string_size(&url);
+    const bool web = fvm_connections::origin(url, 0).remote;
+    const bool relative = size && url.string[0] != '/' && !std::memchr(url.string, ':', size);
+    if (std::memchr(url.string, 0, size) || std::memchr(url.string, '\\', size) ||
+        (sandbox == LocalFile ? !relative : !web))
+    {
+        return raise_error(context, NativeSecurityError, "Movie sandbox denies this URL", 2148);
+    }
+    return FVM_OK;
+}
+
+
 namespace
 {
 using namespace fvm_movieclip_storage;

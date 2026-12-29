@@ -2,6 +2,7 @@
  * [GC:] EN: Isolated SWF worker launch, cooperative owner-independent execution.
  * RU: Запуск изолированного SWF worker, кооперативное исполнение без кучи владельца.
  */
+#include "movie_security.hpp"
 #include "standard_worker_state.hpp"
 #include "byte_array_shared.hpp"
 #include "caller_api_level.hpp"
@@ -40,6 +41,10 @@ static FVM_Result run_standard_worker(FVM_Context *context, const FVM_Value *, F
         {
             context->standard_workers = new StandardWorkers(record.group, record.index);
             result = fvm_context_set_avm2_api_profile(context, record.profile);
+            if (result == FVM_OK)
+            {
+                result = fvm_context_set_avm2_local_sandbox(context, record.sandbox);
+            }
             if (result == FVM_OK)
             {
                 result = fvm_execution_set_mode(context, record.execution, 0);
@@ -167,6 +172,15 @@ FVM_Result standard_worker_create(Script &script, StandardWorkers &session, cons
     record->config = context->runtime->config;
     record->config.userdata = 0;
     record->profile = caller_api_level(context);
+    /* EN: Carry restrictions into the isolated context without granting host
+     * trust to an arbitrary worker byte image or copying any host callbacks.
+     * RU: Перенести ограничения в отдельный контекст без доверия произвольным
+     * байтам worker и без копирования обратных вызовов хоста. */
+    const MovieSandbox sandbox = movie_sandbox(context);
+    if (sandbox != LegacyLocal && sandbox != LegacyRemote)
+    {
+        record->sandbox = sandbox == LocalFile ? FVM_AVM2_LOCAL_FILE : FVM_AVM2_LOCAL_NETWORK;
+    }
     FVM_ExecutionOptions options;
     options.struct_size = sizeof(options);
     status = fvm_execution_get_options(context, &options);

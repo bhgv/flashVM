@@ -2,6 +2,7 @@
  * [GC:] EN: Run deferred AS3 loads from VFS or memory and publish their lifecycle.
  * RU: Исполнять отложенные загрузки AS3 из VFS или памяти и доставлять их события.
  */
+#include "movie_security.hpp"
 #include "loader.hpp"
 #include "loader_security.hpp"
 #include "loader_info.hpp"
@@ -82,6 +83,18 @@ void prune(LoadQueue &queue)
 FVM_Result enqueue_load(Script &script, FVM_Object *info, const FVM_Value &input, FVM_Object *target,
                        LoadKind kind)
 {
+    /* EN: A byte snapshot or unload does not open a file. Check URL jobs
+     * before changing the queue, detaching content or invoking a provider.
+     * RU: Снимок байтов и выгрузка не открывают файл. Проверить URL до
+     * изменения очереди, отсоединения содержимого и вызова провайдера. */
+    if (input.type == FVM_VALUE_STRING)
+    {
+        const FVM_Result access = check_movie_access(script.context, true);
+        if (access != FVM_OK)
+        {
+            return access;
+        }
+    }
     LoadQueue &queue = script.context->avm2_loads;
     prune(queue);
     if (!loader_scope_active(script.movie.resource))

@@ -21,6 +21,7 @@
 #include "loader_state.hpp"
 #include "loader_security.hpp"
 #include "movie_security.hpp"
+#include "../avm1/target_scope.hpp"
 #include "../standard/connection/connections.hpp"
 #include "../standard/xml/xml_internal.hpp"
 #include "../core/object_root_scope.hpp"
@@ -144,7 +145,10 @@ FVM_Result security_property(FVM_Context *context, const FVM_Value &name, FVM_Va
     }
     if (core_name(name, "sandboxType"))
     {
-        return fvm_value_string(&out, fvm_connections::origin(context).remote ? "remote" : "localWithFile");
+        const MovieSandbox mode = movie_sandbox(context);
+        const char *type = mode == RemoteMovie || mode == LegacyRemote ? "remote" :
+            mode == LocalNetwork ? "localWithNetwork" : mode == LocalTrusted ? "localTrusted" : "localWithFile";
+        return fvm_value_string(&out, type);
     }
     const char *const keys[] = {"REMOTE", "LOCAL_WITH_FILE", "LOCAL_WITH_NETWORK", "LOCAL_TRUSTED"};
     const char *const values[] = {"remote", "localWithFile", "localWithNetwork", "localTrusted"};
@@ -242,6 +246,11 @@ FVM_Result read_service_member(FVM_Context *context, const FVM_Value &receiver, 
     if (id == NativeObjectInput || id == NativeObjectOutput)
     {
         return read_amf_stream(*receiver.object, id, name, out);
+    }
+    if (klass == NativeExternalInterface && core_name(name, "available") && movie_sandbox(context) == LocalFile)
+    {
+        fvm_value_boolean(&out, false);
+        return FVM_OK;
     }
     if (klass == NativeSecurity)
     {

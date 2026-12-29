@@ -35,7 +35,9 @@ FVM_Result ServiceOperation::legacy_construct(GlobalNative id, size_t count, con
     if (id == NativeXmlSocket && count == 2 && args[0].type != FVM_VALUE_NULL)
     {
         FVM_Value ignored;
-        return fvm_object_call(context, instance, "connect", 2, args, &ignored);
+        FVM_AVM1TargetScope origin(context, frame_.script_.root, false);
+        const FVM_Result access = check_movie_access(context, false);
+        return access == FVM_OK ? fvm_object_call(context, instance, "connect", 2, args, &ignored) : access;
     }
     return FVM_OK;
 }

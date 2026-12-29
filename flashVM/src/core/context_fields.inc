@@ -126,6 +126,7 @@
     FVM_Object *avm2_pending;                    /* [GC:] Canonical AVM2 domain until the root is imported. */
     FVM_Object *avm2_font_registry;              /* [GC:] Explicitly registered outlines for this owner. */
     size_t avm2_domains;                         /* Live native domains in this heap. */
+    FVM_AVM2LocalSandbox avm2_local_sandbox;     /* Host selection / Выбор хоста. */
     FVM_AVM2ApiProfile avm2_api_profile;          /* EN: Requested selection. RU: Запрошенный профиль. */
     fvm_avm2::FramePhases *avm2_frame_phases;      /* Borrowed owner-thread tick coordinator, or null. */
     fvm_avm2::FrameSubscription *avm2_frame_subscriptions; /* Owner-thread list of frame subscriptions. */

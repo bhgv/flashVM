@@ -79,6 +79,7 @@ struct StandardWorkerRecord
     FVM_Worker *handle;             /* Owned by primordial context / Владеет первичный контекст. */
     Bytes image;                    /* Canonical copied FWS before load / Копия FWS до загрузки. */
     FVM_Config config;              /* Copied launch limits, no userdata / Копия лимитов, без userdata. */
+    FVM_AVM2LocalSandbox sandbox;  /* Inherited restriction / Ограничение запускающего. */
     FVM_AVM2ApiProfile profile;      /* Launcher's admitted ceiling / Верхний профиль запускающего. */
     FVM_ExecutionMode execution;    /* Requested engine / Выбранный движок. */
     FVM_ExecutionStats stats;       /* Child final counters, published under lock / Итоговые счётчики под lock. */

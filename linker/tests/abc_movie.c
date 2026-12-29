@@ -322,7 +322,7 @@ static int scene_targets(const SwlAbcBlock *block)
             return 0;
         }
         const SwlAbcProject project = {block, 1, NULL, 0, "a.Entry", plan, size};
-        for (unsigned version = 9; version <= 33; ++version)
+        for (unsigned version = 9; version <= 34; ++version)
         {
             for (int format = SWL_ABC_FWS; format <= SWL_ABC_ZWS; ++format)
             {
@@ -357,7 +357,7 @@ static int scene_targets(const SwlAbcBlock *block)
         SceneMovie rejected = {{0}, 0, 0};
         if (swl_link_abc_scene_ex(plan, size, block, 1, "a.Entry", 0, SWL_ABC_FWS,
                 capture_scene, &rejected, error, sizeof(error)) ||
-            swl_link_swc_project_ex(NULL, &project, 34, SWL_ABC_FWS,
+            swl_link_swc_project_ex(NULL, &project, 35, SWL_ABC_FWS,
                 capture_scene, &rejected, error, sizeof(error)) ||
             swl_link_swc_reachable_ex(NULL, &project, 13, (SwlAbcEncoding)3,
                 capture_scene, &rejected, error, sizeof(error)) || rejected.calls)
@@ -388,7 +388,7 @@ static int inspect_zws(void *user, const unsigned char *data, size_t size)
 static int target_versions(const SwlOptions *stage, const SwlAbcBlock *blocks)
 {
     char error[128] = {0};
-    for (unsigned version = 9; version <= 33; ++version)
+    for (unsigned version = 9; version <= 34; ++version)
     {
         for (int encoding = SWL_ABC_FWS; encoding <= SWL_ABC_CWS; ++encoding)
         {
@@ -403,7 +403,7 @@ static int target_versions(const SwlOptions *stage, const SwlAbcBlock *blocks)
     }
     Output output = {0, 0, 0, 13};
     if (swl_link_abc_movie_ex(stage, blocks, 2, "demo.Entry", 8, SWL_ABC_FWS, inspect, &output, error, sizeof(error)) ||
-        swl_link_abc_movie_ex(stage, blocks, 2, "demo.Entry", 34, SWL_ABC_CWS, inspect, &output, error, sizeof(error)) ||
+        swl_link_abc_movie_ex(stage, blocks, 2, "demo.Entry", 35, SWL_ABC_CWS, inspect, &output, error, sizeof(error)) ||
         swl_link_abc_movie_ex(stage, blocks, 2, "demo.Entry", 12, SWL_ABC_ZWS, inspect, &output, error, sizeof(error)) ||
         swl_link_abc_movie_ex(stage, blocks, 2, "demo.Entry", 13, (SwlAbcEncoding)3, inspect, &output, error, sizeof(error)) ||
         output.calls)
@@ -426,7 +426,7 @@ static int target_versions(const SwlOptions *stage, const SwlAbcBlock *blocks)
             return 0;
         }
     }
-    puts("SWL explicit SWF 9..33 FWS/CWS and optional ZWS: PASS");
+    puts("SWL explicit SWF 9..34 FWS/CWS and optional ZWS: PASS");
     return 1;
 }
 

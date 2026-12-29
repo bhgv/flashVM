@@ -2,6 +2,8 @@
  * [GC:] EN: Maintain independent Socket receive and flush buffers on the context owner.
  * RU: Хранить отдельные буферы чтения и отправки Socket в потоке-владельце.
  */
+#include "movie_security.hpp"
+#include "../avm1/target_scope.hpp"
 #include "socket.hpp"
 #include "activation.hpp"
 #include "amf3.hpp"
@@ -273,6 +275,12 @@ FVM_Result SocketOperation::connect(FVM_Object &socket, const FVM_Value &host, c
     {
         return status;
     }
+    status = check_movie_access(socket.owner, false);
+    if (status != FVM_OK)
+    {
+        return status;
+    }
+    FVM_AVM1TargetScope origin(socket.owner, frame_.script_.root, false);
     status = fvm_connections::connect_binary_socket(socket, values[0], static_cast<int>(number.number));
     if (status == FVM_INVALID_ARGUMENT)
     {

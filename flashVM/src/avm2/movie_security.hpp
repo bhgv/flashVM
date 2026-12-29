@@ -13,6 +13,37 @@
 namespace fvm_avm2
 {
 
+
+/* EN: Classify the caller and its root conservatively. AUTO denotes legacy
+ * routing. A remote source cannot inherit a local trusted grant.
+ * RU: Определить режим вызывающего и корня. AUTO означает прежние правила.
+ * Удалённый источник не наследует локальное доверие. */
+enum MovieSandbox
+{
+    LegacyLocal,    /* Historical local access / Прежний локальный режим. */
+    LegacyRemote,   /* Historical remote access / Прежний удалённый режим. */
+    LocalFile,      /* VFS / Файлы. */
+    LocalNetwork,   /* Network / Сеть. */
+    LocalTrusted,   /* Explicit local host trust / Доверие хоста. */
+    RemoteMovie     /* Remote, no local file grant / Удалённый без доступа к VFS. */
+};
+
+
+/* [GC:] EN: Resolve the active owner's sandbox from native source metadata.
+ * RU: Получить режим активного владельца по нативным метаданным источника. */
+MovieSandbox movie_sandbox(FVM_Context *context);
+
+
+/* [GC:] EN: Reject a mounted file read or a network bridge before dispatch.
+ * RU: Проверить чтение VFS или сетевой мост до передачи запроса. */
+FVM_Result check_movie_access(FVM_Context *context, bool file);
+
+
+/* [GC:] EN: Classify a borrowed URL before dispatch to a data provider.
+ * RU: Определить тип заимствованного URL перед запросом к провайдеру. */
+FVM_Result check_movie_url(FVM_Context *context, const FVM_Value &url);
+
+
 /* [GC:] EN: Hold the domain during an interpreted or native ABC activation.
  * RU: Удерживать домен при исполнении ABC интерпретатором или нативным кодом. */
 class MovieSecurityScope

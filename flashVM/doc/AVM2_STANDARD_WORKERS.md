@@ -95,3 +95,17 @@ AIR sandbox privileges and the AIR runtime itself are not implied.
 
 Compare the historical public contract: [Worker](https://airsdk.dev/reference/actionscript/3.0/flash/system/Worker.html),
 [WorkerDomain](https://airsdk.dev/reference/actionscript/3.0/flash/system/WorkerDomain.html).
+
+Local AVM2 policy — [fvm_context_set_avm2_local_sandbox](FVM_CONTEXT_SET_AVM2_LOCAL_SANDBOX.md).
+
+<!-- source-links:start -->
+## Исходники / Source declarations
+
+Ссылки ведут к объявлениям/определениям в текущем дереве исходников;
+номера строк обновляются скриптом `scripts/link_documentation_sources.py`.
+Source line links describe the current checkout, including in historical notes.
+
+| Символ / Symbol | Вид / Kind | Исходник / Source |
+| --- | --- | --- |
+| `fvm_context_set_avm2_local_sandbox` | function | [include/flashvm/avm2_api_profile.h:62](../include/flashvm/avm2_api_profile.h#L62) |
+<!-- source-links:end -->

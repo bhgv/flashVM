@@ -1,14 +1,18 @@
-/* FlashVM: allocation-free stored-name selection for versioned property queries. */
+/* Copyright (c) 2026 bhgv
+ * EN: Resolve stored names and version flags without allocating or calling script.
+ * RU: Выбирать имена и флаги версий без выделения памяти и вызова скрипта.
+ */
 #ifndef FVM_CORE_PROPERTY_LOOKUP_HPP
 #define FVM_CORE_PROPERTY_LOOKUP_HPP /* Guard for the private property-name selector. */
 #include "../avm1/scope_keywords.hpp"
 #include "property_version_constants.h"
 
-/* Select exact spelling first; loaded SWF4–6 also use Flash UTF-16 lowercase
- * equivalence. Host/SWF7 and later retain exact names. No value/getter is evaluated. */
+
+/* EN: Find name in entries for context, falling back to Flash case folding
+ * only for SWF4–6. Return the borrowed iterator or end.
+ * RU: Найти name в entries контекста с учётом свёртки регистра лишь для
+ * SWF4–6. Вернуть заимствованный итератор либо end. */
 template <class Entries>
-
-
 typename Entries::iterator fvm_property_find(FVM_Context *context, Entries &entries, const fvm_detail::string &name)
 {
     typename Entries::iterator found = entries.find(name);
@@ -27,12 +31,19 @@ typename Entries::iterator fvm_property_find(FVM_Context *context, Entries &entr
 }
 
 
-/* Select the current SWF exclusion mask; unloaded embedding has no version restrictions. */
+/* EN: Select the loaded context's AVM1 exclusion mask. AVM2 services use the
+ * last AVM1 generation even when a newer container calls the native bridge.
+ * RU: Выбрать маску AVM1 загруженного контекста. Для сервисов AVM2 действует
+ * последнее поколение AVM1, включая вызовы из новых версий контейнера. */
 inline unsigned int fvm_property_visibility_mask(FVM_Context *context)
 {
     if (!context->swf_loaded)
     {
         return 0;
+    }
+    if (context->swf_info.version >= FVM_SWF_VERSION_8)
+    {
+        return FVM_PROPERTY_HIDE_SWF8;
     }
     unsigned int mask = FVM_PROPERTY_HIDE_SWF4;
     switch (context->swf_info.version)
@@ -46,10 +57,6 @@ inline unsigned int fvm_property_visibility_mask(FVM_Context *context)
     case FVM_SWF_VERSION_7:
         mask = FVM_PROPERTY_HIDE_SWF7;
         break;
-    case FVM_SWF_VERSION_8:
-    case FVM_SWF_VERSION_9:
-        mask = FVM_PROPERTY_HIDE_SWF8;
-        break;
     default:
         break;
     }
@@ -57,7 +64,8 @@ inline unsigned int fvm_property_visibility_mask(FVM_Context *context)
 }
 
 
-/* Check read/getter visibility, leaving own membership and raw-data enumeration intact. */
+/* EN: Check read/getter visibility, leaving own membership and raw-data enumeration intact.
+ * RU: Проверить видимость имени объекта при чтении, сохранив перечисление. */
 inline bool fvm_property_available(FVM_Context *context, FVM_Object *object, const fvm_detail::string &name)
 {
     const unsigned int mask = fvm_property_visibility_mask(context);
@@ -71,7 +79,8 @@ inline bool fvm_property_available(FVM_Context *context, FVM_Object *object, con
 }
 
 
-/* Numeric index keys are exact ASCII and need no allocating string conversion. */
+/* EN: Numeric index keys are exact ASCII and need no allocating string conversion.
+ * RU: Сверить числовой ключ объекта в ASCII без выделения памяти. */
 inline bool fvm_property_available(FVM_Context *context, FVM_Object *object, const char *name)
 {
     const unsigned int mask = fvm_property_visibility_mask(context);
@@ -93,7 +102,8 @@ inline bool fvm_property_available(FVM_Context *context, FVM_Object *object, con
 }
 
 
-/* Clear version bits only after writable own data has been successfully committed. */
+/* EN: Clear version bits only after writable own data has been successfully committed.
+ * RU: Снять биты версии имени объекта только после успешной записи. */
 inline void fvm_property_clear_versions(FVM_Context *context, FVM_Object *object, const fvm_detail::string &name)
 {
     if (!context->swf_loaded)
@@ -113,7 +123,8 @@ inline void fvm_property_clear_versions(FVM_Context *context, FVM_Object *object
 }
 
 
-/* Exact native keys clear version bits after a commit without allocating temporary names. */
+/* EN: Exact native keys clear version bits after a commit without allocating temporary names.
+ * RU: Для точного ключа объекта снять биты версии без временных строк. */
 inline void fvm_property_clear_versions(FVM_Context *context, FVM_Object *object, const char *name)
 {
     if (!context->swf_loaded)
@@ -138,8 +149,10 @@ inline void fvm_property_clear_versions(FVM_Context *context, FVM_Object *object
 }
 
 
-/* Preserve the stored own spelling before a mutating operation can invalidate
- * table iterators. The caller owns name and handles a possible copy failure. */
+/* EN: Preserve the stored own spelling before mutation invalidates iterators.
+ * Return true for a match. The caller owns name and handles copy failure.
+ * RU: Сохранить исходное имя до изменения объекта. Вернуть true при совпадении.
+ * Вызывающий владеет name и обрабатывает ошибку копирования. */
 inline bool fvm_property_select_own_name(FVM_Context *context, FVM_Object *object, fvm_detail::string &name)
 {
     if (!context->swf_loaded || context->swf_info.version >= FVM_SWF_VERSION_7)

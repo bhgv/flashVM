@@ -44,6 +44,10 @@ static FVM_Result load(FVM_Context *context, const char *path)
 }
 
 
+/* EN: Select an optional profile and load argv[2] under the default local policy.
+ * Return failure on invalid arguments, configuration or load errors.
+ * RU: Выбрать профиль и загрузить argv[2] со стандартной локальной политикой.
+ * Вернуть ошибку при неверных аргументах, настройках или сбое загрузки. */
 int main(int argc, char **argv)
 {
     FVM_Config config;
@@ -55,7 +59,7 @@ int main(int argc, char **argv)
 
     if (argc != 1 && argc != 3)
     {
-        fprintf(stderr, "usage: %s [auto|9|10.0|10.1|10.2|10.3|11.0 movie.swf]\n", argv[0]);
+        fprintf(stderr, "usage: %s [auto|9|10.0|10.1|10.2|10.3|11.0|23 movie.swf]\n", argv[0]);
         return EXIT_FAILURE;
     }
     if (argc == 3)
@@ -86,6 +90,10 @@ int main(int argc, char **argv)
         {
             profile = FVM_AVM2_API_FP11_0;
         }
+        else if (!strcmp(argv[1], "23"))
+        {
+            profile = FVM_AVM2_API_FP23;
+        }
         else if (strcmp(argv[1], "10.1"))
         {
             return EXIT_FAILURE;
@@ -103,6 +111,10 @@ int main(int argc, char **argv)
 
     /* EN: Configure the opaque context; do not modify the ABI 4 config.
      * RU: Настроить непрозрачный контекст, не меняя конфигурацию ABI 4. */
+    if (result == FVM_OK)
+    {
+        result = fvm_context_set_avm2_local_sandbox(context, FVM_AVM2_LOCAL_AUTO);
+    }
     if (result == FVM_OK)
     {
         result = fvm_context_set_avm2_api_profile(context, profile);

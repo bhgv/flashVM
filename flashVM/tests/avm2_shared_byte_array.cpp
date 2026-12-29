@@ -220,6 +220,8 @@ bool retire(FVM_Object *root,const FVM_Value &worker,FVM_ExecutionMode mode)
             StandardWorkerLock lock(*record->group);
             if (standard_worker_phase(*record)==StandardTerminated)
             {
+                CHECK(record->sandbox == (mode == FVM_EXECUTION_JIT ?
+                    FVM_AVM2_LOCAL_NETWORK : FVM_AVM2_LOCAL_FILE));
                 CHECK(mode==FVM_EXECUTION_JIT ? record->stats.native_entries && !record->stats.fallbacks :
                     record->stats.interpreter_entries && !record->stats.native_entries);
                 return true;
@@ -454,7 +456,12 @@ int main()
             break;
         }
         FVM_Context *c=0;
-        ok=fvm_context_create(runtime,&c)==FVM_OK && fvm_execution_set_mode(c,modes[i],0)==FVM_OK && run(c,modes[i]);
+        /* EN: Worker bytes inherit a file restriction, never the trusted host grant.
+         * RU: Байты worker наследуют ограничение файлов, но не доверие хоста. */
+        const FVM_AVM2LocalSandbox policy = i ? FVM_AVM2_LOCAL_TRUSTED : FVM_AVM2_LOCAL_FILE;
+        ok = fvm_context_create(runtime, &c) == FVM_OK &&
+            fvm_context_set_avm2_local_sandbox(c, policy) == FVM_OK &&
+            fvm_execution_set_mode(c, modes[i], 0) == FVM_OK && run(c, modes[i]);
         const unsigned char versions[] = {18, 31, 32, 33};
         for (size_t v = 0; v < sizeof(versions) && ok; ++v)
         {

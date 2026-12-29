@@ -306,3 +306,17 @@ Loader получает шесть ответов по 333 байта и оди�
 с позицией в конце, сразу меняет его и проверяет отложенную загрузку.
 Тест также проверяет пустой буфер, отмену, повреждённый SWF, пиксели PNG и
 запуск первого кадра. [Исходники тестов](../tests/fixtures/avm2/README.ru.md#loader-из-памяти-и-отладка-исходников)
+
+Политика локального AVM2 — [fvm_context_set_avm2_local_sandbox](FVM_CONTEXT_SET_AVM2_LOCAL_SANDBOX.ru.md).
+
+<!-- source-links:start -->
+## Исходники / Source declarations
+
+Ссылки ведут к объявлениям/определениям в текущем дереве исходников;
+номера строк обновляются скриптом `scripts/link_documentation_sources.py`.
+Source line links describe the current checkout, including in historical notes.
+
+| Символ / Symbol | Вид / Kind | Исходник / Source |
+| --- | --- | --- |
+| `fvm_context_set_avm2_local_sandbox` | function | [include/flashvm/avm2_api_profile.h:62](../include/flashvm/avm2_api_profile.h#L62) |
+<!-- source-links:end -->

@@ -2,6 +2,7 @@
  * [GC:] EN: Bind class aliases, reflection and response-free URL requests in the active owner.
  * RU: Псевдонимы классов, рефлексия и запросы URL без результата в текущем владельце.
  */
+#include "movie_security.hpp"
 #include "activation.hpp"
 #include "abc_ids.h"
 #include "host_bindings.hpp"
@@ -175,6 +176,10 @@ FVM_Result ServiceOperation::global(GlobalNative id, size_t count, const FVM_Val
         }
         FVM_Value url, ignored;
         FVM_Result result = url_request_vfs_path(*args[0].object, url);
+        if (result == FVM_OK)
+        {
+            result = check_movie_url(context, url);
+        }
         FVM_Object *target = 0;
         if (result == FVM_OK)
         {

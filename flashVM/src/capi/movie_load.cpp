@@ -33,14 +33,38 @@
 #include "../standard/linked_sound_completion.hpp"
 #include "../standard/movieclip_legacy_options_constants.h"
 
+/* EN: Freeze host policy before the first movie, worker or script callback.
+ * RU: Фиксировать политику до первого фильма, worker или вызова скрипта. */
+static bool can_select_profile(const FVM_Context *context)
+{
+    return context && !context->swf_loaded && !context->avm2_domains && !context->swf_importing &&
+        !context->swf_advancing && !context->avm2_running && !context->avm2_loading &&
+        !context->destroying && !context->gc_collecting && !context->gc_releasing &&
+        !context->gc_native_depth && !context->async_tasks;
+}
+
+
 extern "C"
 {
 
 
 /* EN/RU: See flashvm/avm2_api_profile.h. / См. flashvm/avm2_api_profile.h. */
+FVM_Result fvm_context_set_avm2_local_sandbox(FVM_Context *context, FVM_AVM2LocalSandbox mode)
+{
+    if (!can_select_profile(context) || (mode != FVM_AVM2_LOCAL_AUTO && mode != FVM_AVM2_LOCAL_FILE &&
+        mode != FVM_AVM2_LOCAL_NETWORK && mode != FVM_AVM2_LOCAL_TRUSTED))
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    context->avm2_local_sandbox = mode;
+    return FVM_OK;
+}
+
+
+/* EN/RU: See flashvm/avm2_api_profile.h. / См. flashvm/avm2_api_profile.h. */
 FVM_Result fvm_context_set_avm2_api_profile(FVM_Context *context, FVM_AVM2ApiProfile profile)
 {
-    if (!context || (profile != FVM_AVM2_API_AUTO && profile != FVM_AVM2_API_FP9 &&
+    if (!can_select_profile(context) || (profile != FVM_AVM2_API_AUTO && profile != FVM_AVM2_API_FP9 &&
         profile != FVM_AVM2_API_FP10_0 && profile != FVM_AVM2_API_FP10_1 &&
         profile != FVM_AVM2_API_FP10_2 && profile != FVM_AVM2_API_FP10_3 &&
         profile != FVM_AVM2_API_FP11_0 && profile != FVM_AVM2_API_FP11_1 &&
@@ -53,14 +77,7 @@ FVM_Result fvm_context_set_avm2_api_profile(FVM_Context *context, FVM_AVM2ApiPro
         profile != FVM_AVM2_API_FP16 && profile != FVM_AVM2_API_FP17 &&
         profile != FVM_AVM2_API_FP18 && profile != FVM_AVM2_API_FP19 &&
         profile != FVM_AVM2_API_FP20 && profile != FVM_AVM2_API_FP21 &&
-        profile != FVM_AVM2_API_FP22))
-    {
-        return FVM_INVALID_ARGUMENT;
-    }
-    if (context->swf_loaded || context->avm2_domains || context->swf_importing ||
-        context->swf_advancing || context->avm2_running || context->avm2_loading ||
-        context->destroying || context->gc_collecting || context->gc_releasing ||
-        context->gc_native_depth || context->async_tasks)
+        profile != FVM_AVM2_API_FP22 && profile != FVM_AVM2_API_FP23))
     {
         return FVM_INVALID_ARGUMENT;
     }

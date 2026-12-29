@@ -22,7 +22,7 @@ namespace fvm_avm2
 /* EN/RU: See standard_worker_state.hpp. / См. standard_worker_state.hpp. */
 StandardWorkerRecord::StandardWorkerRecord(StandardWorkerGroup *owner, size_t id)
     : group(owner), index(id), phase(id ? StandardNew : StandardRunning), stop_requested(false),
-      handle(0), config(), profile(FVM_AVM2_API_AUTO), execution(FVM_EXECUTION_MANUAL), stats()
+      handle(0), config(), sandbox(FVM_AVM2_LOCAL_AUTO), profile(FVM_AVM2_API_AUTO), execution(FVM_EXECUTION_MANUAL), stats()
 {
     stats.struct_size = sizeof(stats);
 }

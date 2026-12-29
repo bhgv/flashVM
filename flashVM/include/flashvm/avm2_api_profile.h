@@ -39,8 +39,27 @@ typedef enum FVM_AVM2ApiProfile
     FVM_AVM2_API_FP19 = 1900,    /* SWF30 ceiling / Предел SWF30. */
     FVM_AVM2_API_FP20 = 2000,    /* SWF31 ceiling / Предел SWF31. */
     FVM_AVM2_API_FP21 = 2100,    /* SWF32 ceiling / Предел SWF32. */
-    FVM_AVM2_API_FP22 = 2200     /* SWF33 ceiling / Предел SWF33. */
+    FVM_AVM2_API_FP22 = 2200,    /* SWF33 ceiling / Предел SWF33. */
+    FVM_AVM2_API_FP23 = 2300     /* SWF34 ceiling / Предел SWF34. */
 } FVM_AVM2ApiProfile;
+
+
+/* EN: Host policy for local AVM2 content. No mode opens a provider by itself.
+ * RU: Политика хоста для локального AVM2. Сама по себе не открывает провайдер. */
+typedef enum FVM_AVM2LocalSandbox
+{
+    FVM_AVM2_LOCAL_AUTO = 0,    /* Legacy or network by generation / По поколению. */
+    FVM_AVM2_LOCAL_FILE = 1,    /* Mounted files only / Только смонтированные файлы. */
+    FVM_AVM2_LOCAL_NETWORK = 2, /* No local VFS reads / Без чтения локальной VFS. */
+    FVM_AVM2_LOCAL_TRUSTED = 3  /* Both with host grants / Оба при допуске хоста. */
+} FVM_AVM2LocalSandbox;
+
+
+/* EN: Select local policy for an idle context before loading on its owner.
+ * An invalid mode or active context returns INVALID_ARGUMENT without change.
+ * RU: Выбрать режим локального контента до загрузки у владельца контекста.
+ * Неверный режим или активный контекст дают INVALID_ARGUMENT без изменений. */
+FVM_API FVM_Result fvm_context_set_avm2_local_sandbox(FVM_Context *context, FVM_AVM2LocalSandbox mode);
 
 /* EN: Set the requested native-name profile on the owning thread before a
  * canonical movie or retained AVM2 domain exists. AUTO is the default.

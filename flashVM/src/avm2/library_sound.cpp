@@ -2,6 +2,7 @@
  * [GC:] EN: Adapt streamed Sound sources and independent SoundChannel voices to Player 9.
  * RU: Подключить источники Sound и независимые голоса SoundChannel к API Player 9.
  */
+#include "movie_security.hpp"
 #include "activation.hpp"
 #include "abc_ids.h"
 #include "core_members.hpp"
@@ -290,6 +291,10 @@ FVM_Result ServiceOperation::call_sound(const FVM_Value &receiver, GlobalNative 
         }
         FVM_Value url;
         FVM_Result result = url_request_vfs_path(*args[0].object, url);
+        if (result == FVM_OK)
+        {
+            result = check_movie_url(context, url);
+        }
         if (result == FVM_OK)
         {
             result = reset_sound_id3(*native, frame_.script_.root);

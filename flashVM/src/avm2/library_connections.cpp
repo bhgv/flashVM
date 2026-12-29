@@ -2,6 +2,7 @@
  * [GC:] EN: Keep callback clients and host-name permissions on typed connection objects.
  * RU: Хранить клиентов обработчиков и разрешения доменов на типизированных соединениях.
  */
+#include "movie_security.hpp"
 #include "library_connections.hpp"
 #include "builtin_version.hpp"
 #include "domain_resource.hpp"
@@ -27,6 +28,7 @@
 #include "../standard/connection/local_connection.hpp"
 #include "../standard/connection/binary_socket.hpp"
 #include "../standard/connection/net_stream.hpp"
+#include "../standard/connection/net_remoting.hpp"
 #include "../standard/camera.hpp"
 #include "../standard/microphone.hpp"
 #include "../standard/movieclip_storage.hpp"
@@ -274,6 +276,17 @@ FVM_Result ServiceOperation::invoke_legacy(FVM_Object &target, const FVM_Value &
     FVM_Context *context = target.owner;
     const ServiceEventFrame delivery(context, frame_.available_, frame_.depth_ + 1);
     FVM_AVM1TargetScope origin(context, frame_.script_.root, false);
+    if (id == NativeExternalInterface || (id == NativeSecurity && core_name(name, "loadPolicyFile")) ||
+        (id == NativeXmlSocket && core_name(name, "connect")) ||
+        (id == NativeNetConnection && core_name(name, "connect") && count && args[0].type != FVM_VALUE_NULL) ||
+        (id == NativeFileReference && (core_name(name, "download") || core_name(name, "upload"))))
+    {
+        const FVM_Result access = check_movie_access(context, false);
+        if (access != FVM_OK)
+        {
+            return access;
+        }
+    }
     if (id == NativeSecurity && core_name(name, "loadPolicyFile"))
     {
         FVM_Value url = args[0];
@@ -341,6 +354,17 @@ FVM_Result ServiceOperation::invoke_legacy(FVM_Object &target, const FVM_Value &
         if (shared != FVM_NOT_FOUND)
         {
             return shared;
+        }
+    }
+    if (id == NativeNetStream && core_name(name, "play") && count)
+    {
+        const FVM_NetStreamState *stream = fvm_net::state(context, &target);
+        const fvm_net::Connection *remote = stream ? fvm_net::connection(context, stream->connection) : 0;
+        const FVM_Result access = remote && remote->rtmp ?
+            check_movie_access(context, false) : check_movie_url(context, args[0]);
+        if (access != FVM_OK)
+        {
+            return access;
         }
     }
     if (id == NativeNetStream && core_name(name, "dispose"))

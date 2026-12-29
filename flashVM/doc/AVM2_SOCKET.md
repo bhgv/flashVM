@@ -32,3 +32,17 @@ and peer close. Another run verifies the host policy veto.
 [Fixture and test command](../tests/fixtures/avm2/README.md#player-9-proxy-socket-and-weak-listeners) ·
 [Binary method binding](../src/avm2/socket.cpp) ·
 [Transport and policy](../src/standard/connection/xml_socket.cpp)
+
+Local AVM2 policy — [fvm_context_set_avm2_local_sandbox](FVM_CONTEXT_SET_AVM2_LOCAL_SANDBOX.md).
+
+<!-- source-links:start -->
+## Исходники / Source declarations
+
+Ссылки ведут к объявлениям/определениям в текущем дереве исходников;
+номера строк обновляются скриптом `scripts/link_documentation_sources.py`.
+Source line links describe the current checkout, including in historical notes.
+
+| Символ / Symbol | Вид / Kind | Исходник / Source |
+| --- | --- | --- |
+| `fvm_context_set_avm2_local_sandbox` | function | [include/flashvm/avm2_api_profile.h:62](../include/flashvm/avm2_api_profile.h#L62) |
+<!-- source-links:end -->
