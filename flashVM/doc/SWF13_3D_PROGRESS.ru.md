@@ -4,6 +4,10 @@
 
 [English](SWF13_3D_PROGRESS.md) · [Роадмап R01–R55](SWF13_3D_ROADMAP.ru.md)
 
+## 0.2883 — R55 · Таймеры AS3 с нативными lease-функциями
+
+[Таймеры AS3 с нативными lease-функциями](AIR_RUNTIME.ru.md#native-module-timers).
+
 ## 0.2882 — R55 · Доставка событий AVM2 нативным lease-функциям
 
 [Доставка событий AVM2 нативным lease-функциям](AIR_RUNTIME.ru.md#native-module-events).

@@ -118,6 +118,8 @@ python3 ide/tests/check_global_help.py out/global-help
 
 **0.2788:** [Выборки GameInput](../flashVM/doc/AVM2_GAME_INPUT.ru.md) — sampleInterval int, ограниченные сырые предложения с монотонным временем, последняя выборка кадра при нуле и ограничение частоты при положительном интервале, прежняя прямая публикация; кэш и OS-порты открыты.
 
+**0.2883:** [Таймеры AS3 с нативными lease-функциями](../flashVM/doc/AIR_RUNTIME.ru.md#native-module-timers).
+
 **0.2882:** [Доставка событий AVM2 нативным lease-функциям](../flashVM/doc/AIR_RUNTIME.ru.md#native-module-events).
 
 **0.2880:** [Нативные lease-callbacks Array и Vector](../flashVM/doc/AIR_RUNTIME.ru.md#native-module-collections).

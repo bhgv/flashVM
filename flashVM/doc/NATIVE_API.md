@@ -86,6 +86,8 @@ The [v2 table](AIR_RUNTIME.md#native-leases) preserves v1 and adds per-registrat
 
 0.2882: [AVM2 event delivery to native lease Functions](AIR_RUNTIME.md#native-module-events).
 
+0.2883: [AS3 timers with native lease Functions](AIR_RUNTIME.md#native-module-timers).
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

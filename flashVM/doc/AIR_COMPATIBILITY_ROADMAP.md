@@ -77,6 +77,8 @@ The initial local [function table v1](NATIVE_API.md) reuses existing C API addre
 
 0.2882: [AVM2 event delivery to native lease Functions](AIR_RUNTIME.md#native-module-events).
 
+0.2883: [AS3 timers with native lease Functions](AIR_RUNTIME.md#native-module-timers).
+
 ### Existing foundation (reuse, not replacement)
 
 - [C callback API](EXTENDING_API.md), [value.h](../include/flashvm/value.h), [embedding API](EMBEDDING_API.md): [FVM_NativeFunction](../include/flashvm/value.h#L41), [FVM_Context](../src/core/runtime.hpp#L380), [FVM_Value](../include/flashvm/value.h#L26), [fvm_register_function](../include/flashvm/value.h#L153), rooted registration and [fvm_call](../include/flashvm/value.h#L204). Audit current code/tests rather than treating older prototype prose as the entire implementation.

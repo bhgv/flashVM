@@ -6,6 +6,7 @@
 #include "activation.hpp"
 #include "bound_method.hpp"
 #include "host_bindings.hpp"
+#include "native_lease_call.hpp"
 #include "loader_state.hpp"
 #include "../core/value_vector_root_scope.hpp"
 #include "../standard/timer_constants.h"
@@ -80,9 +81,16 @@ FVM_Result schedule_timer(FVM_Object &target, double delay, bool repeat, size_t 
     FVM_Result result = fvm_timer_snapshot(context, record, object(&target), work);
     if (result == FVM_OK)
     {
-        FVM_Value unused;
-        fvm_value_undefined(&unused);
-        result = fvm_timer_snapshot(context, record, unused, work);
+        FVM_Value dispatch;
+        if (fvm_native_lease_function(&target))
+        {
+            fvm_value_boolean(&dispatch, 1);
+        }
+        else
+        {
+            fvm_value_undefined(&dispatch);
+        }
+        result = fvm_timer_snapshot(context, record, dispatch, work);
     }
     for (size_t i = 0; result == FVM_OK && i < count; ++i)
     {
@@ -124,7 +132,8 @@ FVM_Result TimerOperation::utility(GlobalNative id, size_t count, const FVM_Valu
         const unsigned long registration = static_cast<unsigned long>(key.number);
         FVM_ScheduledCall *record = fvm_timer_pending(context, registration);
         return record && !record->posted && !record->method &&
-            record->values[0].object->resource_kind == FVM_RESOURCE_AVM2_FUNCTION ?
+            (record->values[0].object->resource_kind == FVM_RESOURCE_AVM2_FUNCTION ||
+                fvm_timer_is_avm2_lease(*record)) ?
             fvm_timer_cancel(context, registration, work) : FVM_OK;
     }
     FVM_Value callback = args[0], delay = args[1];

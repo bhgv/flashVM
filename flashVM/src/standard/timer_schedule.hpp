@@ -17,6 +17,20 @@ inline bool fvm_timer_owner(const FVM_Context *context)
 }
 
 
+/* EN: The second retained slot is an optional dispatch tag for non-method
+ * AS3 lease calls: Boolean true, instead of undefined. No public argument
+ * occupies this slot. Legacy AVM1 callbacks and posts keep undefined.
+ * RU: Второй удерживаемый слот — метка вызова lease из AS3 без метода:
+ * Boolean true вместо undefined. Это не аргумент пользователя; AVM1
+ * и posts сохраняют undefined. */
+bool fvm_timer_is_avm2_lease(const FVM_ScheduledCall &record);
+
+
+/* EN: Check a tagged lease for revocation without calling extension code.
+ * RU: Проверить отзыв помеченного lease без вызова кода расширения. */
+bool fvm_timer_revoked_lease(const FVM_ScheduledCall &record);
+
+
 /* [GC:] EN: Copy value into the caller-rooted record under work, retaining strings on success.
  * RU: Скопировать value в удерживаемую запись record с бюджетом work и сохранить строки. */
 FVM_Result fvm_timer_snapshot(FVM_Context *context, FVM_ScheduledCall &record, const FVM_Value &value,

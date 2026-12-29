@@ -7,6 +7,7 @@
 #endif
 #include "contract.h"
 #include "event_callbacks.hpp"
+#include "timer_callbacks.hpp"
 #include "../avm2_fixture.hpp"
 #include "../../src/avm2/bound_method.hpp"
 #include "../../src/avm2/domain_resource.hpp"
@@ -141,6 +142,19 @@ FVM_Result guest_one(FVM_Object *root, const FVM_Value *args, FVM_Value &out)
 FVM_Result guest_two(FVM_Object *root, const FVM_Value *args, FVM_Value &out)
 {
     return guest(root,LateCall,args,out);
+}
+
+
+/* EN: Invoke timer intrinsics as Functions from ABC. RU: Вызвать утилиты таймеров из ABC. */
+FVM_Result guest_direct(FVM_Object *root, const FVM_Value *args, FVM_Value &out)
+{
+    return guest(root,Direct,args,out);
+}
+
+
+FVM_Result guest_apply(FVM_Object *root, const FVM_Value *args, FVM_Value &out)
+{
+    return guest(root,StaticApply,args,out);
 }
 
 
@@ -387,6 +401,7 @@ bool run(FVM_Context *context, const char *path, unsigned char version, State &s
         CHECK(collections(root,state,receiver,function,predicate,true));
     }
     CHECK(event_callbacks(root,state,predicate,guest_one,guest_two));
+    CHECK(timer_callbacks(root,state,function,guest_direct,guest_apply));
     const unsigned int completed=state.calls;
     CHECK(fvm_native_module_close(state.module)==FVM_OK);
     state.module=0;
@@ -400,6 +415,7 @@ bool run(FVM_Context *context, const char *path, unsigned char version, State &s
     const FVM_Value revoked_map[]={object(array),text("map"),function,object(receiver)};
     CHECK(guest(root,LateCall,revoked_map,out)==FVM_NOT_FOUND && state.calls==completed);
     CHECK(revoked_event_callback(root,state,predicate,guest_two));
+    CHECK(revoked_timer_callbacks(root,state));
     return true;
 }
 }

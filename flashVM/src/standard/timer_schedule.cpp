@@ -4,10 +4,26 @@
  */
 #include "timer_schedule.hpp"
 #include "timer_constants.h"
+#include "../core/native_lease_internal.hpp"
 #include "../core/string_internal.hpp"
 #include "../core/execution_work_scope.hpp"
 #include "flashvm/execution.h"
 #include <limits>
+
+
+/* EN/RU: See timer_schedule.hpp. / См. timer_schedule.hpp. */
+bool fvm_timer_is_avm2_lease(const FVM_ScheduledCall &record)
+{
+    return !record.posted && !record.method && record.values.size() >= FVM_TIMERS_ARGUMENT_OFFSET &&
+        record.values[1].type == FVM_VALUE_BOOLEAN && record.values[1].boolean;
+}
+
+
+/* EN/RU: See timer_schedule.hpp. / См. timer_schedule.hpp. */
+bool fvm_timer_revoked_lease(const FVM_ScheduledCall &record)
+{
+    return fvm_timer_is_avm2_lease(record) && !fvm_native_lease_active(record.values[0].object);
+}
 
 
 /* [GC:] EN/RU: See timer_schedule.hpp. / См. timer_schedule.hpp. */

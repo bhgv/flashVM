@@ -101,7 +101,7 @@ fvm_timers_next_delay(FVM_Context *c, unsigned long max_wait_ms, unsigned long *
             {
                 return result;
             }
-            double remaining = it->second->deadline - c->timer_elapsed_ms;
+            double remaining = fvm_timer_revoked_lease(*it->second) ? 0 : it->second->deadline - c->timer_elapsed_ms;
             if (remaining < nearest)
             {
                 nearest = remaining;
@@ -178,7 +178,7 @@ extern "C" FVM_Result fvm_timers_poll(FVM_Context *c, unsigned int *delivered)
             {
                 return result;
             }
-            if (it->second->deadline <= now)
+            if (it->second->deadline <= now || fvm_timer_revoked_lease(*it->second))
             {
                 due.push_back(it->first);
             }
@@ -195,7 +195,7 @@ extern "C" FVM_Result fvm_timers_poll(FVM_Context *c, unsigned int *delivered)
         for (size_t i = 0; i < due.size() && !c->player9_system_paused; ++i)
         {
             fvm_detail::map<unsigned long, FVM_ScheduledCall *>::iterator found = c->scheduled_calls.find(due[i]);
-            if (found == c->scheduled_calls.end() || found->second->deadline > now)
+            if (found == c->scheduled_calls.end())
             {
                 continue;
             }
@@ -203,6 +203,23 @@ extern "C" FVM_Result fvm_timers_poll(FVM_Context *c, unsigned int *delivered)
             if (result != FVM_OK)
             {
                 return result;
+            }
+            /* EN: A revoked AS3 lease is no longer scheduled, even if its old
+             * deadline has not arrived. Cancel with the same queue budget.
+             * RU: Отозванный lease AS3 больше не планируется даже до срока;
+             * отменить с тем же бюджетом очереди. */
+            if (fvm_timer_revoked_lease(*found->second))
+            {
+                result = fvm_timer_cancel(c, due[i], work);
+                if (result != FVM_OK)
+                {
+                    return result;
+                }
+                continue;
+            }
+            if (found->second->deadline > now)
+            {
+                continue;
             }
             /* Precharge the bounded active snapshot before any consumption or rearming. */
             for (size_t j = 0;
@@ -247,7 +264,8 @@ extern "C" FVM_Result fvm_timers_poll(FVM_Context *c, unsigned int *delivered)
             {
                 result = fvm_exec_call_method(c, 0, &active.values[0], &active.values[1], 0, argc, argv, &ignored);
             }
-            else if (active.values[0].object->resource_kind == FVM_RESOURCE_AVM2_FUNCTION)
+            else if (active.values[0].object->resource_kind == FVM_RESOURCE_AVM2_FUNCTION ||
+                fvm_timer_is_avm2_lease(active))
             {
                 result = fvm_avm2::deliver_function(active.values[0].object, argc, argv, work);
             }

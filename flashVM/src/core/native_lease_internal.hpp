@@ -14,4 +14,10 @@ struct FVM_Object;
  * Истина и после отзыва, пока Function удерживается. Без поиска глобального
  * имени и исполнения модуля; только поток владельца. */
 bool fvm_native_lease_function(const FVM_Object *function);
+
+
+/* EN: Recognize a live lease without invoking it. Use only a rooted Function
+ * on its owner thread. RU: Проверить живой lease без вызова; только
+ * удерживаемая Function в потоке владельца. */
+bool fvm_native_lease_active(const FVM_Object *function);
 #endif

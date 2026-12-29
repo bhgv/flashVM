@@ -119,6 +119,14 @@ bool fvm_native_lease_function(const FVM_Object *function)
 }
 
 
+/* EN/RU: See native_lease_internal.hpp. / См. native_lease_internal.hpp. */
+bool fvm_native_lease_active(const FVM_Object *function)
+{
+    return fvm_native_lease_function(function) &&
+        static_cast<const Binding *>(function->invocable.root->resource)->call != 0;
+}
+
+
 /* [GC:] EN/RU: See flashvm/native_lease.h / См. flashvm/native_lease.h. */
 extern "C" FVM_Result fvm_native_lease_register(FVM_Context *context, const char *name, size_t length,
     FVM_NativeFunction callback, void *userdata, FVM_Object *capture, FVM_NativeLease *out)

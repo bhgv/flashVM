@@ -401,6 +401,34 @@ G8, remote execution and ANE/FRE remain open.
 Linux x86-64, CMake 3.10.3: 9 selected regressions passed, 2 skipped
 (no Flex mxmlc for independent gesture and StageVideo movies).
 
+<a id="native-module-timers"></a>
+## v0.2883 — AS3 timers with native lease Functions (R55)
+
+The existing owner queue and argument snapshot now explicitly identify a
+same-context lease scheduled through flash.utils setTimeout/setInterval.
+Delivery uses the [common AVM2 entry](#native-module-events), including its
+budget and reentry guard. clearTimeout/clearInterval recognize such records
+without cancelling a legacy AVM1 timer for the same Function. The shared
+registration ID and scheduler limits are unchanged.
+
+When a lease is revoked, its next-delay hint becomes zero and the next
+owner poll cancels its scheduled calls even before their original deadlines.
+Cancellation charges ordinary queue work and does not increase the delivered
+count. NOT_FOUND returned by a live callback still propagates. Legacy AVM1
+timers and Async.post keep their existing behavior; no C ABI change.
+
+[AS3 utilities](../src/avm2/timer_utility.cpp) ·
+[Poll](../src/standard/timer_poll.cpp) ·
+[Regression](../tests/native_module/timer_callbacks.cpp).
+Original ABC calls the bound flash.utils utilities directly and with
+Function.apply. Checks include one-shot and periodic deliveries, both clear
+utilities, GC, AVM1 isolation, a live callback error and cleanup of two
+long-delay registrations after real DSO unload. SWF9, SWF10 and AIR SWF51,
+interpreter and actual JIT: 198 DSO entries and 198 active-close refusals
+across six runs of the complete regression fixture. Linux x86-64, CMake
+3.10.3: all 16 selected regressions passed, including timer budgets, GC,
+worker cancellation and register-JIT checkpoints. G8 remains open.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 
