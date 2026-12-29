@@ -10,6 +10,8 @@
 #include "../instance.hpp"
 #include "../loader.hpp"
 #include "../dictionary_index.hpp"
+#include "../numeric_index.hpp"
+#include "../vector_value.hpp"
 #include "../../avm1/encoding_constants.h"
 #include "../../core/sampler_state.hpp"
 #include "../../core/string_internal.hpp"
@@ -207,28 +209,55 @@ void RegisterLoopFrame::execute(Invocation &state, const FVM_JitCode &child, con
         {
             continue;
         }
-        if (home.source == FixedKeySource || home.source == MovingKeySource)
+        if (home.source == DenseKeySource)
         {
-            const Instruction *read = state.operations + home.slot;
-            const FVM_Value &receiver = locals[read[0].index];
-            if (!dictionary_value(state.context, receiver) || receiver.metatable || receiver.object->metatable)
+            const FVM_Value &receiver = locals[home.slot];
+            VectorValue *vector = vector_value(state.context, receiver);
+            if (!vector || vector->type != VectorNumberType || receiver.metatable || receiver.object->metatable ||
+                sizeof(Cell) != sizeof(FVM_Value *) || sizeof(Cell) != sizeof(size_t))
             {
                 return;
             }
-            if (home.source == MovingKeySource)
+            FVM_Value *base = vector->elements.begin();
+            const size_t count = vector->elements.size();
+            std::memcpy(words + i + 1, &base, sizeof(base));
+            std::memcpy(words + i + 2, &count, sizeof(count));
+            ++i; /* DenseSizeSource is paired with this pointer. */
+            continue;
+        }
+        if (home.source == MovingKeySource || home.source == StoreKeySource)
+        {
+            const FVM_Value &receiver = locals[home.slot];
+            if (sizeof(Cell) != sizeof(receiver.object) ||
+                (!numeric_sequence(state.context, receiver) &&
+                 (home.source == StoreKeySource || !dictionary_value(state.context, receiver) ||
+                  receiver.metatable || receiver.object->metatable || !DictionaryIndex::get(*receiver.object, true))))
             {
-                if (sizeof(Cell) != sizeof(receiver.object) || !DictionaryIndex::get(*receiver.object, true))
+                return;
+            }
+            std::memcpy(words + i + 1, &receiver.object, sizeof(receiver.object));
+            continue;
+        }
+        if (home.source == FixedKeySource)
+        {
+            const Instruction *read = state.operations + home.slot;
+            const FVM_Value &receiver = locals[read[0].index];
+            const FVM_Value &key = read[1].opcode == GetLocal ? locals[read[1].index] : read[1].literal;
+            if (numeric_sequence(state.context, receiver) && key.type == FVM_VALUE_NUMBER && !key.metatable)
+            {
+                const double *number = sequence_read(receiver.object, key.number);
+                if (!number || sizeof(Cell) != sizeof(*number))
                 {
                     return;
                 }
-                std::memcpy(words + i + 1, &receiver.object, sizeof(receiver.object));
+                std::memcpy(words + i + 1, number, sizeof(*number));
             }
             else
             {
-                const FVM_Value &key = read[1].opcode == GetLocal ? locals[read[1].index] : read[1].literal;
                 FVM_Value result;
                 bool present = false;
-                if (dictionary_read(*receiver.object, key, result, present) != FVM_OK || !present ||
+                if (!dictionary_value(state.context, receiver) || receiver.metatable || receiver.object->metatable ||
+                    dictionary_read(*receiver.object, key, result, present) != FVM_OK || !present ||
                     !capture_number(result, words[i + 1]))
                 {
                     return;

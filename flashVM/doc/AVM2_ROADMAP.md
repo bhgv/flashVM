@@ -594,6 +594,50 @@ Hits went from 19.7149 to 0.1694 ms and misses from 38.7373 to 0.0859 ms.
 These microbenchmarks isolate [Dictionary](AVM2_SWF10_CONTAINERS.md#dictionary)
 access and the surrounding loop. They do not measure IDE response time.
 
+<a id="sequence-indexing"></a>
+#### Numeric Array and Vector indexing
+
+In v0.2864 the interpreter and both JITs [share numeric access](../src/avm2/numeric_index.cpp)
+to existing plain Number elements. An integral index no longer needs a temporary
+property name. Array uses its own indexed table. Vector uses contiguous storage
+and applies the usual signed or unsigned conversion on integer writes. A hole,
+a length change, a reference or a nonstandard descriptor returns to
+[ordinary dispatch](../src/avm2/dynamic_access.inc) before changing any value.
+
+The Linux AMD64 register JIT [checks the receiver on entry](../src/avm2/register_jit/register_loop_runtime.cpp).
+For a `Vector.<Number>` parameter, [generated loads and stores](../src/avm2/register_jit/register_vector_x64.cpp)
+check the index, tag and metadata directly and keep live values in registers.
+Other numeric sequences use a [typed call](../src/avm2/register_jit/register_dictionary_x64.cpp)
+with the index in xmm0 and the value to store in xmm1. The activation roots
+the container until the loop exits. A linear loop can read several elements
+before its first write. A store can start with a local receiver at the loop
+head. No further fallible probe may follow it. Even a constant index is read
+again on each iteration when a second local can alias the destination.
+A failed guard resumes at the first uncharged iteration.
+
+Run the [SWF test](../tests/avm2_register_containers.cpp) with
+`--require-register-containers` to check native entries, aliases, exceptions,
+traces and instruction budgets. The [slot tests](../tests/avm2_numeric_index.cpp)
+also cover watch and read-only flags, holes and non-finite indices.
+With `--benchmark`, each sample times eight calls over 1,024 elements after
+one warmup. Reads sum all indices. Updates add one to each element through
+two aliases and return the last value. Both Vector cases use the same
+Number storage. Only the parameter declarations differ.
+
+Median milliseconds over seven runs on one Linux x86-64 CPU on 29 December
+2026, v0.2863 → v0.2864. Work including setup and warmup stayed at 100,468
+for Array reads and 118,936 for updates. Both Vector variants used 100,485
+and 118,953 respectively. These timings cover the guest loops only.
+
+| Operation | Interpreter | Legacy JIT | Register JIT |
+|---|---:|---:|---:|
+| Array, read | 15.2870 → 1.3213 | 15.6221 → 1.1806 | 14.6392 → 0.0574 |
+| Array, update | 24.0252 → 1.8223 | 23.4118 → 1.6520 | 23.5762 → 0.0553 |
+| Vector, wildcard parameter, read | 4.1361 → 1.1990 | 3.7017 → 1.0465 | 4.1507 → 0.0585 |
+| Vector, wildcard parameter, update | 6.5664 → 1.4975 | 6.7518 → 1.3128 | 6.1885 → 0.0450 |
+| Vector, typed parameter, read | 4.2739 → 1.1584 | 3.7931 → 1.0209 | 4.4231 → 0.0240 |
+| Vector, typed parameter, update | 6.7637 → 1.5112 | 6.4412 → 1.3500 | 8.2277 → 0.0182 |
+
 - Maintain a Flash Player 9 matrix of tags, opcodes and APIs with versions, tests and known discrepancies. Keep source and reproducible builds for external samples. Test real movies, playback and debugging, mixed movies and existing AVM1 regressions. Record results with and without StyxRPC and for each tested platform and graphics configuration.
 - Maintain native parity on x86, x86-64, ARMv7, ARM64, RV32 and RV64 as ABC coverage grows. Exercise branches, calls, exceptions, GC and debugger stops in both modes. Profile hot paths before optimizing.
 - **Release criterion.** Each claimed SWF 9 feature has a reproducible test and documented API boundaries. Claim full compatibility after closing the matrix and running an independent SWF corpus.

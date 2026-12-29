@@ -22,6 +22,7 @@
 #include "native_library.hpp"
 #include "native_prototypes.hpp"
 #include "library_dictionary.hpp"
+#include "numeric_index.hpp"
 #include "url_variables.hpp"
 #include "slot_records.hpp"
 #include "activation.hpp"

@@ -111,7 +111,10 @@ bool verify(FVM_Runtime *runtime, FVM_ExecutionMode mode, const char *name, cons
         !(native ? stats.interpreter_entries : stats.native_entries) && trace.lines.size() == count;
     if (ok)
     {
-        const unsigned long actual = native ? stats.native_entries : stats.interpreter_entries;
+        /* EN: A straight-line register region inside a callback is not another visitor call.
+         * RU: Прямой регистровый участок внутри обработчика не добавляет вызовов обхода. */
+        const unsigned long actual = native ? stats.native_entries - context->execution_mode.abc_register_regions :
+            stats.interpreter_entries;
         ok = entries ? actual == entries : actual > 1 && actual < 2048;
     }
     for (size_t i = 0; ok && i < count; ++i)

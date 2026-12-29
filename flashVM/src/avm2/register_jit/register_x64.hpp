@@ -22,6 +22,31 @@ struct Location
     size_t slot;      /* Scratch cell for spilled values. */
 };
 
+
+/* EN: Track physical locations and lane membership for mixed scalar values.
+ * RU: Хранить размещение и принадлежность к числовому пути для смешанных скаляров. */
+struct MixedRegisters
+{
+    fvm_detail::vector<Location> homes;  /* Local homes in GPRs, XMM registers or memory. */
+    fvm_detail::vector<Location> values; /* Compiler virtual values in the two register banks. */
+    fvm_detail::vector<unsigned char> word; /* Set for virtual values whose payload is Int32. */
+};
+
+/* EN: Allocate mixed values and keep live registers across direct Vector accesses.
+ * RU: Разместить смешанные значения и сохранить регистры при прямом доступе к Vector. */
+void assign_mixed(const RegisterLoop &loop, MixedRegisters &registers, size_t &words);
+
+
+/* EN: Check an index in eax or xmm0 and put its guarded element address in rdx.
+ * RU: Проверить индекс из eax или xmm0 и поместить адрес элемента в rdx. */
+void dense_address(Bytes &bytes, size_t cell, bool integer, fvm_detail::vector<size_t> &misses);
+
+
+/* EN: Transfer one checked Number between xmm0 and the element in rdx.
+ * RU: Перенести проверенный Number между xmm0 и элементом по адресу в rdx. */
+void dense_number(Bytes &bytes, bool store);
+
+
 /* EN: Displacements emitted for a condition before its destinations are known.
  * RU: Смещения переходов до определения адресов назначения. */
 struct PredicateJumps
@@ -91,9 +116,9 @@ void to_word(Bytes &bytes, unsigned int xmm);
 void word_arithmetic(Bytes &bytes, RegisterOpcode opcode);
 
 
-/* EN: Emit an unboxed Number probe for the Dictionary in cell. Return the miss branch offset.
- * RU: Выпустить запрос Number к Dictionary в cell. Вернуть смещение перехода при промахе. */
-size_t dictionary_read_number(Bytes &bytes, size_t cell);
+/* EN: Read or write an indexed Number in cell. Return the guard failure offset.
+ * RU: Выпустить чтение или запись Number по индексу в cell. Вернуть смещение отказа. */
+size_t indexed_number(Bytes &bytes, size_t cell, bool store);
 
 
 /* EN: Emit an imm32 and return its offset for optional relocation.

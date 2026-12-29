@@ -15,6 +15,21 @@ FVM_Result Activation::access_late(const FVM_Value &receiver, const FVM_Value &k
     }
     const FVM_AVM2Movie &movie = script_.movie;
     FVM_Context *context = script_.context;
+    if (key.type == FVM_VALUE_NUMBER && !key.metatable &&
+        (!assigned || (assigned->type == FVM_VALUE_NUMBER && !assigned->metatable)) &&
+        numeric_sequence(context, receiver))
+    {
+        const double *slot = assigned ? sequence_write(receiver.object, key.number, assigned->number) :
+            sequence_read(receiver.object, key.number);
+        if (slot)
+        {
+            if (!assigned)
+            {
+                fvm_value_number(&out, *slot);
+            }
+            return FVM_OK;
+        }
+    }
     if (VectorValue *vector = vector_value(context, receiver))
     {
         FVM_Value name = key;

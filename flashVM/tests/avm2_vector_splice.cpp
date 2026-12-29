@@ -61,7 +61,8 @@ bool entered(FVM_Context *context, FVM_ExecutionMode mode, unsigned long entries
     stats.struct_size = sizeof(stats);
     const bool native = mode == FVM_EXECUTION_JIT && fvm_jit_available();
     return fvm_execution_get_stats(context, &stats) == FVM_OK && !stats.fallbacks &&
-        stats.native_entries == (native ? entries : 0U) && stats.interpreter_entries == (native ? 0U : entries);
+        stats.native_entries == (native ? entries + context->execution_mode.abc_register_regions : 0U) &&
+        stats.interpreter_entries == (native ? 0U : entries);
 }
 
 

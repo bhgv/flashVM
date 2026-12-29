@@ -11,6 +11,13 @@ namespace register_x64
 {
 namespace
 {
+const unsigned int FirstHome = 8;     /* xmm8 through xmm15 hold loop-carried Number values. */
+const size_t HomeCount = 8;           /* Number of XMM homes crossing the back edge. */
+const unsigned int Temporaries[] = {2, 3, 4, 5, 6, 7};
+const unsigned int WordHomes[] = {8, 9, 11}; /* r8d, r9d, r11d retain signed locals. */
+const unsigned int WordTemporaries[] = {3, 12, 13, 14, 15}; /* Callee-saved word temporaries. */
+
+
 /* EN: Write a little-endian 32-bit operand at the reserved byte offset.
  * RU: Записать 32-битный операнд в порядке little-endian по зарезервированному смещению. */
 void immediate(Bytes &bytes, size_t at, uint32_t data)
@@ -155,6 +162,55 @@ void allocate(const RegisterLoop &loop, const unsigned int *temporaries, size_t 
             location.slot = words++;
         }
     }
+}
+
+
+/* EN: Assign local homes and allocate independent GPR and XMM intervals.
+ * RU: Назначить локальные места и независимо разместить интервалы GPR и XMM. */
+void assign_mixed(const RegisterLoop &loop, MixedRegisters &registers, size_t &words)
+{
+    registers.homes.resize(loop.homes.size());
+    registers.values.resize(loop.values);
+    registers.word.resize(loop.values);
+    size_t number_home = 0, word_home = 0;
+    bool calls = loop.unary || loop.binary;
+    for (size_t i = 0; !calls && i < loop.homes.size(); ++i)
+    {
+        calls = loop.homes[i].source == MovingKeySource || loop.homes[i].source == StoreKeySource;
+    }
+    for (size_t i = 0; i < loop.homes.size(); ++i)
+    {
+        Location &location = registers.homes[i];
+        location.reg = NoMachineRegister;
+        location.slot = i + 1;
+        if (loop.homes[i].source == DenseKeySource || loop.homes[i].source == DenseSizeSource)
+        {
+            continue;
+        }
+        if (!calls && loop.homes[i].word && word_home < sizeof(WordHomes) / sizeof(*WordHomes))
+        {
+            location.reg = WordHomes[word_home++];
+        }
+        else if (!calls && !loop.homes[i].word && number_home < HomeCount)
+        {
+            location.reg = FirstHome + static_cast<unsigned int>(number_home++);
+        }
+    }
+    for (size_t i = 0; i < loop.instructions.size(); ++i)
+    {
+        const RegisterInstruction &ins = loop.instructions[i];
+        if (ins.output != NoRegisterValue)
+        {
+            registers.word[ins.output] = register_word_result(ins) ||
+                (ins.opcode == RegisterRead && loop.homes[ins.home].word);
+        }
+    }
+    words = loop.homes.size() + 1;
+    allocate(loop, Temporaries, calls ? 0 : sizeof(Temporaries) / sizeof(*Temporaries), registers.values,
+             words, registers.word.begin(), 0);
+    const size_t words_available = sizeof(WordTemporaries) / sizeof(*WordTemporaries) - !loop.texts.empty();
+    allocate(loop, WordTemporaries, words_available, registers.values,
+             words, registers.word.begin(), 1);
 }
 }
 }

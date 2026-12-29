@@ -17,61 +17,9 @@ using namespace register_x64;
 const unsigned int LeftNumber = 0;    /* xmm0, arithmetic input and result. */
 const unsigned int RightNumber = 1;   /* xmm1, arithmetic input or sign mask. */
 const unsigned int FrameWords = 7;    /* rdi, address of the transfer buffer. */
-const unsigned int FirstHome = 8;     /* xmm8 through xmm15 hold loop-carried Number values. */
-const size_t HomeCount = 8;           /* Number of XMM homes crossing the back edge. */
-const unsigned int Temporaries[] = {2, 3, 4, 5, 6, 7};
-const unsigned int WordHomes[] = {8, 9, 11}; /* r8d, r9d, r11d retain signed locals. */
-const unsigned int WordTemporaries[] = {3, 12, 13, 14, 15}; /* Callee-saved word temporaries. */
 const Location AccumulatorWord = {0, 0}; /* eax, word conversion input and result. */
 const Location LeftWord = {10, 0};      /* r10d, left input across a second conversion. */
-/* EN: Track physical locations and lane membership for mixed scalar values.
- * RU: Хранить размещение и принадлежность к числовому пути для смешанных скаляров. */
-struct MixedRegisters
-{
-    fvm_detail::vector<Location> homes;  /* Local homes in GPRs, XMM registers or memory. */
-    fvm_detail::vector<Location> values; /* Compiler virtual values in the two register banks. */
-    fvm_detail::vector<unsigned char> word; /* Set for virtual values whose payload is Int32. */
-};
 
-/* EN: Assign local homes and allocate independent GPR and XMM intervals.
- * RU: Назначить локальные места и независимо разместить интервалы GPR и XMM. */
-void assign(const RegisterLoop &loop, MixedRegisters &registers, size_t &words)
-{
-    registers.homes.resize(loop.homes.size());
-    registers.values.resize(loop.values);
-    registers.word.resize(loop.values);
-    size_t number_home = 0, word_home = 0;
-    const bool calls = loop.unary || loop.binary || loop.indexed;
-    for (size_t i = 0; i < loop.homes.size(); ++i)
-    {
-        Location &location = registers.homes[i];
-        location.reg = NoMachineRegister;
-        location.slot = i + 1;
-        if (!calls && loop.homes[i].word && word_home < sizeof(WordHomes) / sizeof(*WordHomes))
-        {
-            location.reg = WordHomes[word_home++];
-        }
-        else if (!calls && !loop.homes[i].word && number_home < HomeCount)
-        {
-            location.reg = FirstHome + static_cast<unsigned int>(number_home++);
-        }
-    }
-    for (size_t i = 0; i < loop.instructions.size(); ++i)
-    {
-        const RegisterInstruction &ins = loop.instructions[i];
-        if (ins.output != NoRegisterValue)
-        {
-            registers.word[ins.output] = register_word_result(ins) ||
-                (ins.opcode == RegisterRead && loop.homes[ins.home].word);
-        }
-    }
-    words = loop.homes.size() + 1;
-    allocate(loop, Temporaries, calls ? 0 : sizeof(Temporaries) / sizeof(*Temporaries), registers.values,
-             words, registers.word.begin(), 0);
-    const size_t words_available = sizeof(WordTemporaries) / sizeof(*WordTemporaries) - !loop.texts.empty();
-    allocate(loop, WordTemporaries, words_available, registers.values,
-             words, registers.word.begin(), 1);
-}
 
 /* EN: Emit a scalar move with at least one XMM operand.
  * RU: Выпустить перенос скаляра с хотя бы одним операндом XMM. */
@@ -253,10 +201,37 @@ void instruction(Bytes &bytes, const RegisterInstruction &ins, const MixedRegist
         }
         return;
     }
-    if (ins.opcode == RegisterDictionaryRead)
+    if ((ins.opcode == RegisterIndexRead || ins.opcode == RegisterIndexWrite) &&
+        loop.homes[ins.home].source == DenseKeySource)
+    {
+        const bool word = registers.word[ins.left] != 0;
+        if (word)
+        {
+            read_word(bytes, AccumulatorWord, registers, ins.left);
+        }
+        else
+        {
+            read_number(bytes, left, registers, ins.left);
+        }
+        dense_address(bytes, ins.home + 1, word, misses);
+        if (ins.opcode == RegisterIndexWrite)
+        {
+            read_number(bytes, left, registers, ins.right);
+            dense_number(bytes, true);
+            return;
+        }
+        dense_number(bytes, false);
+    }
+    else if (ins.opcode == RegisterIndexRead || ins.opcode == RegisterIndexWrite)
     {
         read_number(bytes, left, registers, ins.left);
-        misses.push_back(dictionary_read_number(bytes, ins.home + 1));
+        if (ins.opcode == RegisterIndexWrite)
+        {
+            read_number(bytes, right, registers, ins.right);
+            misses.push_back(indexed_number(bytes, ins.home + 1, true));
+            return;
+        }
+        misses.push_back(indexed_number(bytes, ins.home + 1, false));
     }
     else if (ins.opcode == RegisterAsciiChar)
     {
@@ -387,7 +362,7 @@ PredicateJumps compare(Bytes &bytes, const RegisterCondition &condition, const M
 bool emit_number_loop(const RegisterLoop &loop, FVM_JitCode &child, size_t &words, size_t available_bytes)
 {
     MixedRegisters registers;
-    assign(loop, registers, words);
+    assign_mixed(loop, registers, words);
     Bytes bytes;
     const unsigned char entry[] = {FVM_JIT_ENDBR_0, FVM_JIT_ENDBR_1, FVM_JIT_ENDBR_2, FVM_JIT_ENDBR_3,
         0x53, 0x41, 0x54, 0x41, 0x55, 0x41, 0x56, 0x41, 0x57}; /* push rbx,r12,r13,r14,r15 */

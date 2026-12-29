@@ -116,8 +116,8 @@ bool lower_register_block(RegisterLowering &state, const Instruction *operations
     const size_t limit = end - static_cast<size_t>(fused);
     for (size_t i = first; i < limit;)
     {
-        const size_t consumed = limit - i >= 3 && operations[i + 2].opcode == GetPublicLate &&
-            lower_register_dictionary(state, operations, i) ? 3 : lower_register_text(state, operations + i, limit - i);
+        const size_t indexed = lower_register_index(state, operations, i, limit);
+        const size_t consumed = indexed ? indexed : lower_register_text(state, operations + i, limit - i);
         if (!consumed && !lower_register_operation(state, operations[i]))
         {
             return false;
@@ -183,7 +183,7 @@ bool stable_inputs(const RegisterLowering &state)
  * RU: Для линейного тела выбрать прежний путь с постоянным числом команд. */
 bool body(const Instruction *operations, size_t first, size_t last, RegisterLowering &state)
 {
-    register_dictionary_inputs(state, operations, first, last);
+    register_index_inputs(state, operations, first, last);
     bool branching = operations[last].opcode == Jump;
     for (size_t i = first; !branching && i < last; ++i)
     {
@@ -197,7 +197,7 @@ bool body(const Instruction *operations, size_t first, size_t last, RegisterLowe
         loop.maximum_work = last + 1 - first + loop.inline_work;
     }
     return accepted && (!branching || loop.texts.empty()) && !loop.homes.empty() &&
-        register_dictionary_exits(loop) && stable_inputs(state);
+        register_index_exits(loop) && stable_inputs(state);
 }
 
 /* EN: Keep locals in the word lane when a word operator updates them and every store is Int32.
@@ -220,7 +220,7 @@ void assign_word_homes(RegisterLoop &loop)
             home.word = home.word && is_word[ins.left];
             word_update[ins.home] = word_update[ins.home] || word_operator[ins.left];
         }
-        else
+        else if (ins.output != NoRegisterValue)
         {
             is_word[ins.output] = register_word_result(ins);
             word_operator[ins.output] = ins.opcode >= RegisterAdd && ins.opcode <= RegisterSignedWord;

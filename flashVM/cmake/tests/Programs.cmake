@@ -388,6 +388,8 @@ if(FVM_BUILD_TESTS)
                  COMMAND flashvm_tests_avm2_register_regions --require-register-regions)
         add_test(NAME flashvm_tests_avm2_register_dictionary_native
                  COMMAND flashvm_tests_avm2_register_dictionary --require-register-dictionary)
+        add_test(NAME flashvm_tests_avm2_register_containers_native
+                 COMMAND flashvm_tests_avm2_register_containers --require-register-containers)
         add_test(NAME flashvm_tests_avm2_register_strings_native
                  COMMAND flashvm_tests_avm2_register_strings --require-register-strings)
     endif()
