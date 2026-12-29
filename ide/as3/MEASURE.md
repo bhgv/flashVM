@@ -523,6 +523,28 @@ Adding `sdl_ms` would count part of the interval twice. Outliers remain.
 Interpreter p95 rose and one legacy JIT selection took 60.238 ms. This
 local run excludes physical display latency.
 
+### GC and input latency
+
+The same installed test compared automatic GC scheduling before and after
+[deferring work during input](../../flashVM/doc/GC_BACKGROUND.md).
+The baseline was v0.2891. Run order was baseline, changed, changed, baseline
+on Linux x86-64, CPUs 3–6, SDL dummy. These figures in ms pool both tab
+directions, 64 warm selections per mode and variant.
+
+| FlashVM | Median | p95 | Maximum |
+| --- | ---: | ---: | ---: |
+| Interpreter | 2.592 → 2.520 | 4.152 → 3.570 | 10.301 → 4.233 |
+| Legacy JIT | 2.672 → 2.690 | 6.059 → 3.921 | 22.225 → 8.294 |
+| Register JIT | 2.632 → 2.587 | 4.400 → 3.895 | 13.609 → 4.683 |
+
+On the changed build, all six sessions reported GC acceptance elsewhere
+and zero acceptance samples between presentations 2 and 34. This interval
+includes idle turns between selections. The replay prints `unobserved` if
+the player supplies no acceptance samples anywhere. The largest dispatch
+sample outside the interval was 17.038 ms. Input arriving during validation
+can still wait. The legacy JIT median increased slightly. The replay does
+not isolate other causes of latency or establish a worst-case bound.
+
 ### Grouped source scrolling
 
 The `text-scroll-mdi` replay injects 32 fractional diagonal events with Dis

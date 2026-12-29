@@ -22,7 +22,30 @@ than that entry limit is left for owner validation. The final turn also copies
 the current roots. The worker traces the copied indices while ActionScript
 can keep running. A paired player wakes when the candidate list is ready.
 
-At the next safe point the context owner checks the current roots and
+### Input and presentation
+
+For contexts with a native wake, [AVM checkpoints](../src/gc/background/interactive.h)
+defer automatic capture and acceptance while a script is running. An
+allocation-free register loop can continue during deferred GC. The
+[paired player](../src/styxrpc/player_loop.c) also defers on turns that
+run a terminal handler, have queued input or await raster or drag results.
+After presentation it requests a follow-up turn if necessary. Outstanding
+renderer work already has a wake. Script checkpoints read owner state
+without querying the worker queue.
+
+Continuous allocations can still force a safe point. Before a snapshot
+starts the fallback threshold is twice the current automatic threshold.
+Once capture starts, one additional threshold of allocations above the
+recorded debt permits mandatory progress. The limit counts allocations,
+not bytes. Hosts without a wake retain their ordinary checkpoint policy.
+With `FVM_PAIRED_FRAME_TIMING=1`, `FVM_PAIRED_GC_ACCEPT` reports the increase
+in owner acceptance time since the preceding dispatch sample. The flags
+describe the dispatch and view at sampling time. The first sample includes
+work since movie creation.
+
+### Acceptance
+
+At an eligible safe point the context owner checks the current roots and
 references from all objects outside the candidate set, including objects
 created since capture started. This keeps late pins and writes valid and
 recovers reachable candidates behind omitted rows. The worker returns

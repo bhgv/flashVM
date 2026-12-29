@@ -102,3 +102,25 @@ int fvm_paired_view_wait(FVM_PairedView *view, int wait_ms)
 #endif
     return 2;
 }
+
+
+/* [GC:] EN/RU: See player_view.h. / См. player_view.h. */
+int fvm_paired_view_busy(const FVM_PairedView *view)
+{
+#ifdef FVM_STYXRPC_WINDOW
+    if (view && view->window)
+    {
+#ifdef FVM_STYXRPC_ASYNC_RASTER
+        if (view->raster_pending || view->drag_pending || view->drag_event_pending)
+        {
+            return 1;
+        }
+#endif
+        return fvm_desktop_window_has_input(view->window) ||
+            SDL_HasEvents(SDL_KEYDOWN, SDL_MOUSEWHEEL) || SDL_HasEvents(SDL_FINGERDOWN, SDL_FINGERMOTION);
+    }
+#else
+    (void)view;
+#endif
+    return 0;
+}

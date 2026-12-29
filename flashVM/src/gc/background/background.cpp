@@ -3,12 +3,14 @@
  * RU: Копирование порций кучи и принятие результатов GC в безопасных точках.
  */
 #include "state.hpp"
+#include "interactive.h"
 #include "workers.hpp"
 #include "../common/edges.hpp"
 #include "../mark_sweep/collect.hpp"
 #include "../../core/runtime.hpp"
 #include "../../../ports/monotonic_port.h"
 #include "flashvm/gc.h"
+#include <limits.h>
 
 
 /* [GC:] EN: Record time only for a turn that actually does GC work.
@@ -254,6 +256,54 @@ extern "C" FVM_Result fvm_gc_collect_if_imminent(FVM_Context *context, double im
 extern "C" int fvm_gc_background_idle(FVM_Context *context)
 {
     return !context->gc_background.graph && !due(context);
+}
+
+
+/* [GC:] EN: Leave an event-driven owner one additional allocation budget
+ * from the start of capture. Saturation and unhosted scripts must progress
+ * even if they never return to a host. Only read owner-local state.
+ * RU: Дать оконному скрипту ещё один бюджет выделений с начала копирования.
+ * При насыщении счётчика и без сигнала сборка продвигается даже без возврата
+ * к хосту. Читать только состояние владельца. */
+static bool can_defer(FVM_Context *context)
+{
+    const FVM_GCBackground &background = context->gc_background;
+    if (!background.wake || context->gc_allocations == ULONG_MAX || context->gc_mode == FVM_GC_SUSPENDED)
+    {
+        return false;
+    }
+    const unsigned long threshold = allocation_threshold(context);
+    const unsigned long start = background.graph ? background.graph->debt : threshold;
+    return context->gc_allocations < start || context->gc_allocations - start < threshold;
+}
+
+
+/* [GC:] EN/RU: See interactive.h. / См. interactive.h. */
+extern "C" double fvm_gc_background_accept_ms(const FVM_Context *context)
+{
+    return context->gc_background.stats.commit.total_ms;
+}
+
+
+/* [GC:] EN/RU: See interactive.h. / См. interactive.h. */
+extern "C" int fvm_gc_background_slice_allowed(FVM_Context *context)
+{
+    return fvm_gc_background_idle(context) || can_defer(context);
+}
+
+
+/* [GC:] EN/RU: See interactive.h. / См. interactive.h. */
+extern "C" FVM_Result fvm_gc_background_interactive(FVM_Context *context, int *more)
+{
+    if (context && can_defer(context))
+    {
+        if (more)
+        {
+            *more = !fvm_gc_background_idle(context);
+        }
+        return FVM_OK;
+    }
+    return fvm_gc_background_step(context, more);
 }
 
 

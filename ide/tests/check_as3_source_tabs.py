@@ -19,6 +19,16 @@ from check_as3_library import prepare_model
 # EN: Validate the worker handoff and aggregate warm clicks separately for each file.
 # RU: Проверить передачу задания и собрать прогретые замеры отдельно по каждому файлу.
 def measure_switches(report, mode):
+    # EN: Count dispatch samples between presentations, including idle turns.
+    # RU: Учесть и свободные проходы между показами вкладок.
+    warm = report.split("Project tab selection 2 ", 1)[1].split("Project tab selection 34 ", 1)[0]
+    accepts = re.findall(r"^FVM_PAIRED_GC_ACCEPT ms=([\d.]+) handled=([01]) busy=([01])$", warm, re.MULTILINE)
+    if "FVM_PAIRED_GC_ACCEPT " in report:
+        active = sum(handled == "1" or busy == "1" for _, handled, busy in accepts)
+        elapsed = sum(float(ms) for ms, _, _ in accepts)
+        print(f"{mode} warm_gc_turns={len(accepts)} active_gc_turns={active} accept_ms={elapsed:.3f}", flush=True)
+    else:
+        print(f"{mode} warm_gc_turns=unobserved", flush=True)
     samples = {"short": [], "long": []}
     for frame in report.split("FVM_PROJECT_PRESENT\n")[1:]:
         marker = re.search(r"^Project tab selection (\d+) ([\d.]+) ms with the same file rows$", frame, re.MULTILINE)

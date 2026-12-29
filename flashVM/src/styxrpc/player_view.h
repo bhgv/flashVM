@@ -23,6 +23,14 @@ FVM_Result fvm_paired_view_install_input(FVM_PairedView *, FVM_Context *, struct
  * RU: Прочитать номер новых событий ввода или показанного дерева попаданий. */
 unsigned long fvm_paired_view_activity(const FVM_PairedView *);
 
+
+/* [GC:] EN: On the window owner, report queued input or a pending presentation
+ * that should run before heap maintenance. A null or headless view is idle.
+ * RU: На владельце окна проверить ввод и показ, имеющие приоритет над GC.
+ * При отсутствии окна вернуть ноль. */
+int fvm_paired_view_busy(const FVM_PairedView *view);
+
+
 /* EN: Mark non-versioned presentation dirty after an owner callback changes the display.
  * RU: Отметить показ без номера ревизии для перерисовки после изменения сцены. */
 void fvm_paired_view_invalidate(FVM_PairedView *);

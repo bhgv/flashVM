@@ -10,7 +10,7 @@
 #include "flashvm/value.h"
 #include "../ports/channel_sync.h"
 #include "../ports/thread_port.h"
-#include "../src/gc/background/background.h"
+#include "../src/gc/background/interactive.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -215,6 +215,15 @@ static void exercise(Probe *probe)
     fill(context);
     submit(context, 0);
     await_trace(probe);
+    for (turn = 0; turn < 32; ++turn)
+    {
+        int followup = 0;
+        REQUIRE(fvm_gc_background_slice_allowed(context));
+        REQUIRE(fvm_gc_background_interactive(context, NULL) == FVM_OK);
+        REQUIRE(fvm_gc_background_interactive(context, &followup) == FVM_OK && followup);
+    }
+    fvm_gc_background_stats(context, &stats);
+    REQUIRE(!stats.completed && stats.pending && !probe->finalized && !probe->released);
     edge(context, probe->anchor, "late_head", head);
     REQUIRE(fvm_gc_pin(context, pinned) == FVM_OK);
     fresh = object(context);
@@ -330,6 +339,40 @@ static void cancel_jobs(FVM_Context *context)
 }
 
 
+/* [GC:] EN: Keep the hosted owner busy after submission. New allocations
+ * force progress even without an idle turn. The next cycle must collect the
+ * tail retained during the first pass. The caller owns probe and its heap.
+ * RU: После отправки снимка не давать владельцу свободного прохода.
+ * Новые выделения должны продвинуть сборку. Следующий цикл освобождает
+ * сохранённый хвост. Вызывающий владеет probe и кучей. */
+static void pressure(Probe *probe)
+{
+    FVM_Context *context = probe->context;
+    FVM_GCBackgroundStats stats;
+    unsigned int turn;
+    fill(context);
+    submit(context, 0);
+    await_trace(probe);
+    fill(context);
+    fill(context);
+    fill(context);
+    REQUIRE(!fvm_gc_background_slice_allowed(context));
+    REQUIRE(fvm_gc_background_interactive(context, NULL) == FVM_OK);
+    fvm_gc_background_stats(context, &stats);
+    REQUIRE(stats.completed == 1 && stats.detached == 320 && !stats.pending);
+    for (turn = 0; turn < 3000 && stats.completed == 1; ++turn)
+    {
+        REQUIRE(fvm_gc_background_step(context, NULL) == FVM_OK);
+        fvm_gc_background_stats(context, &stats);
+        if (stats.completed == 1)
+        {
+            fvm_port_thread_sleep_us(1000);
+        }
+    }
+    REQUIRE(stats.completed == 2 && stats.detached == 1280);
+}
+
+
 /* [GC:] EN: Run one heap on its own OS thread and retire it before returning.
  * RU: Обслужить одну кучу в её потоке ОС и завершить перед выходом. */
 static void run_owner(void *state)
@@ -347,6 +390,12 @@ static void run_owner(void *state)
     fvm_gc_background_notify(probe->context, wake, probe);
     exercise(probe);
     cancel_jobs(probe->context);
+    fvm_context_destroy(probe->context);
+    probe->wakes = 0;
+    REQUIRE(fvm_context_create(probe->runtime, &probe->context) == FVM_OK);
+    REQUIRE(fvm_gc_mode(probe->context, 100) == FVM_OK);
+    fvm_gc_background_notify(probe->context, wake, probe);
+    pressure(probe);
     fvm_context_destroy(probe->context);
 }
 

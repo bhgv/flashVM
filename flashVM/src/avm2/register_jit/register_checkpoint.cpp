@@ -6,7 +6,7 @@
 #ifdef FVM_AVM2_NATIVE_REGISTER_LOOPS
 #include "../debug_frame.hpp"
 #include "../../core/worker_context.h"
-#include "../../gc/background/background.h"
+#include "../../gc/background/interactive.h"
 #include "../../jit/mode_internal.hpp"
 
 namespace fvm_avm2
@@ -47,7 +47,7 @@ bool register_slice_allowed(const Invocation &state, const RegisterLoopHeader &h
     const FVM_Context &context = *state.context;
     const FVM_ExecutionModeState &mode = context.execution_mode;
     if (context.exception_pending || context.fault_pending || mode.breakpoint_busy || mode.replay_depth ||
-        mode.breakpoint_step || context.crash.source_step.armed || !fvm_gc_background_idle(state.context))
+        mode.breakpoint_step || context.crash.source_step.armed || !fvm_gc_background_slice_allowed(state.context))
     {
         return false;
     }
@@ -74,7 +74,7 @@ try
     FVM_Result result = context->worker ? fvm_worker_checkpoint(context, context->worker) : FVM_OK;
     if (result == FVM_OK)
     {
-        result = fvm_gc_background_step(context, 0);
+        result = fvm_gc_background_interactive(context, 0);
     }
     FVM_ExecutionModeState &mode = context->execution_mode;
     if (result == FVM_OK && mode.breakpoint_probe)

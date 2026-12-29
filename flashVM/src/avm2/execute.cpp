@@ -19,7 +19,7 @@
 #include "flashvm/exception.h"
 #include "../avm1/encoding_constants.h"
 #include "../core/worker_context.h"
-#include "../gc/background/background.h"
+#include "../gc/background/interactive.h"
 
 namespace fvm_avm2
 {
@@ -216,7 +216,7 @@ FVM_Result Activation::checkpoint(bool poll)
     {
         result = fvm_worker_checkpoint(script_.context, script_.context->worker);
     }
-    return result == FVM_OK && poll ? fvm_gc_background_step(script_.context, 0) : result;
+    return result == FVM_OK && poll ? fvm_gc_background_interactive(script_.context, 0) : result;
 }
 
 

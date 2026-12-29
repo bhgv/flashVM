@@ -8,7 +8,7 @@
 #include "flashvm/gc.h"
 #include "flashvm/crash.h"
 #include "flashvm/timers.h"
-#include "../gc/background/background.h"
+#include "../gc/background/interactive.h"
 #include "../standard/async_worker.h"
 #include "../../ports/monotonic_port.h"
 #include <limits.h>
@@ -34,6 +34,8 @@ typedef struct PlayerEvents
     size_t incoming;             /* Last observed pending frame size after the script ran. */
     int writable;                /* Last observed send credit after the script ran. */
     int trace_frames;            /* Print the string policy alongside frame measurements. */
+    int gc_followup;             /* [GC:] Revisit automatic GC once input and display work drain. */
+    double gc_commit_ms;         /* [GC:] Last sampled owner total for this movie. */
     double due;                  /* AS deadline, or negative until new work arrives. */
 } PlayerEvents;
 
@@ -107,6 +109,7 @@ static FVM_Result dispatch(FVM_Context *context, FVM_Object *root, void *state)
     unsigned long wait;
     int timers_pending;
     int gc_more;
+    int handled = 0;
     double now;
     unsigned long activity;
     unsigned long publications;
@@ -121,6 +124,7 @@ static FVM_Result dispatch(FVM_Context *context, FVM_Object *root, void *state)
     }
     if (events->movie != events->schedule)
     {
+        events->gc_commit_ms = 0;
         result = enable_owner_strings(context, events->trace_frames);
         if (result != FVM_OK)
         {
@@ -149,6 +153,7 @@ static FVM_Result dispatch(FVM_Context *context, FVM_Object *root, void *state)
         events->writable != terminal->writable || (events->due >= 0 && events->due <= now))
     {
         int avm2;
+        handled = 1;
         result = fvm_styxrpc_player_terminal_event(context, root, &work, &avm2);
         if (result != FVM_OK || !fvm_port_monotonic_ms(&now))
         {
@@ -181,7 +186,25 @@ static FVM_Result dispatch(FVM_Context *context, FVM_Object *root, void *state)
     {
         limit_wait(wait_ms, events->due - now);
     }
-    result = fvm_gc_background_step(context, &gc_more);
+    if (handled || fvm_paired_view_busy(events->view))
+    {
+        result = fvm_gc_background_interactive(context, &events->gc_followup);
+        gc_more = 0;
+    }
+    else
+    {
+        result = fvm_gc_background_step(context, &gc_more);
+    }
+    if (events->trace_frames)
+    {
+        double total = fvm_gc_background_accept_ms(context);
+        if (total > events->gc_commit_ms)
+        {
+            fprintf(stderr, "FVM_PAIRED_GC_ACCEPT ms=%.3f handled=%d busy=%d\n",
+                total - events->gc_commit_ms, handled, fvm_paired_view_busy(events->view));
+            events->gc_commit_ms = total;
+        }
+    }
     if (result != FVM_OK)
     {
         return result;
@@ -306,6 +329,7 @@ int fvm_styxrpc_player_loop(StyxRpcServer *server, FVM_StyxRpcPlayback *playback
         }
         fvm_styxrpc_playback_clock(playback, &period, &events.schedule);
         events.wait = &wait_ms;
+        events.gc_followup = 0;
         if (fvm_styxrpc_playback_scene(playback, &context, &root))
         {
             fvm_crash_clear(context);
@@ -325,6 +349,14 @@ int fvm_styxrpc_player_loop(StyxRpcServer *server, FVM_StyxRpcPlayback *playback
         }
         if (fvm_styxrpc_playback_clock(playback, &current_period, &current_schedule) &&
             (current_period != period || current_schedule != events.schedule))
+        {
+            wait_ms = 0;
+        }
+        /* [GC:] EN: A pending renderer or input source will wake the owner.
+         * Recheck after present so a completed render cannot lose the idle turn.
+         * RU: Ожидаемый показ или ввод разбудит владельца. Проверить после
+         * показа, чтобы при его завершении не потерять свободный проход. */
+        if (events.gc_followup && !fvm_paired_view_busy(view))
         {
             wait_ms = 0;
         }
