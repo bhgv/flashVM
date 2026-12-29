@@ -3,6 +3,7 @@
  * RU: Инициализировать нативные Event и EventDispatcher на готовом получателе.
  */
 #include "events.hpp"
+#include "air_permissions.hpp"
 #include "game_input.hpp"
 #include "audio_output.hpp"
 #include "abc_ids.h"
@@ -82,6 +83,10 @@ FVM_Result EventOperation::initialize(FVM_Object &receiver, GlobalNative id, siz
             receiver.indexed[EventDelegate] = delegate;
         }
         return FVM_OK;
+    }
+    if (id == NativePermissionEvent && !air_permissions_admitted(context))
+    {
+        return raise_error(context, NativeReferenceError, "PermissionEvent requires AIR", FVM_AVM2_SEALED_READ_ERROR);
     }
     if (id == NativeAudioOutputChangeEvent && !audio_output_admitted(context))
     {

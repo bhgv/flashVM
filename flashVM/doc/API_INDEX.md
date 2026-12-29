@@ -1,5 +1,7 @@
 # FlashVM C89/C++98 API index
 
+[R54: AIR PermissionEvent](AIR_RUNTIME.md#permission-event).
+
 [R55: Negotiated local native table v3](AIR_RUNTIME.md#native-table-v3).
 
 [R55: Module lifetime across worker contexts](AIR_RUNTIME.md#native-workers).

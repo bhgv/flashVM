@@ -355,6 +355,7 @@ void builtins(const FVM_Value &text, unsigned int packages, Name &out)
         {EventsPackage, "StageVideoAvailabilityEvent", NativeStageVideoAvailabilityEvent, StageVideoAvailabilityEventType},
         {EventsPackage, "StageVideoEvent", NativeStageVideoEvent, StageVideoEventType},
         {EventsPackage, "AudioOutputChangeEvent", NativeAudioOutputChangeEvent, AudioOutputChangeEventType},
+        {EventsPackage, "PermissionEvent", NativePermissionEvent, PermissionEventType},
         {EventsPackage, "GameInputEvent", NativeGameInputEvent, GameInputEventType},
         {EventsPackage, "MouseEvent", NativeMouseEvent, MouseEventType},
         {EventsPackage, "TouchEvent", NativeTouchEvent, TouchEventType},

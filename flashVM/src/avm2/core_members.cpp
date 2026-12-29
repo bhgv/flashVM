@@ -182,7 +182,7 @@ static FVM_Result read_gesture_phase(const FVM_Value &key, FVM_Value &out)
 bool intrinsic_receiver(FVM_Context *context, const FVM_Value &receiver)
 {
     const GlobalNative id = builtin_class_id(context, receiver);
-    return id == NativePermissionStatus || id == NativeByteArray || id == NativeEvent || id == NativeGesturePhase || id == NativeTextLine || swf10_option_class(id) || id == NativeFontType || id == NativeFont || id == NativeXml || id == NativeRef || id == NativeError || library_class(id) ||
+    return id == NativePermissionStatus || id == NativePermissionEvent || id == NativeByteArray || id == NativeEvent || id == NativeGesturePhase || id == NativeTextLine || swf10_option_class(id) || id == NativeFontType || id == NativeFont || id == NativeXml || id == NativeRef || id == NativeError || library_class(id) ||
         library_value_id(context, receiver) != NoNative ||
         record_value_id(context, receiver) != NoNative || url_variables(context, receiver) ||
         receiver.type == FVM_VALUE_STRING || receiver.type == FVM_VALUE_NUMBER || receiver.type == FVM_VALUE_BOOLEAN ||
@@ -222,7 +222,8 @@ static FVM_Result read_event_constant(FVM_Context *context, const FVM_Value &rec
         return caller_fp11(context) ? fvm_value_string(&out, "textureReady") : FVM_NOT_FOUND;
     }
     if ((id == NativeGameInputEvent && !game_input_admitted(context)) ||
-        (id == NativeAudioOutputChangeEvent && !audio_output_admitted(context)))
+        (id == NativeAudioOutputChangeEvent && !audio_output_admitted(context)) ||
+        (id == NativePermissionEvent && !air_permissions_admitted(context)))
     {
         return FVM_NOT_FOUND;
     }
@@ -264,9 +265,10 @@ FVM_Result protect_core_constant(FVM_Context *context, const FVM_Value &receiver
 {
     const GlobalNative id = builtin_class_id(context, receiver);
     FVM_Value constant;
-    if (id == NativePermissionStatus && permission_status_constant(key))
+    if ((id == NativePermissionStatus && permission_status_constant(key)) ||
+        (id == NativePermissionEvent && core_name(key, "PERMISSION_STATUS")))
     {
-        return raise_error(context, NativeReferenceError, "PermissionStatus constant is sealed",
+        return raise_error(context, NativeReferenceError, "AIR permission constant is sealed",
             air_permissions_admitted(context) ? FVM_AVM2_READ_ONLY_ERROR : FVM_AVM2_SEALED_WRITE_ERROR);
     }
     if ((id == NativeTextLine && core_name(key, "MAX_LINE_WIDTH")) ||

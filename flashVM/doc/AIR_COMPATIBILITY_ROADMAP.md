@@ -49,6 +49,8 @@ For every feature record introduced/deprecated/removed status and source, exact 
 
 ## R54: system and multimedia adapters
 
+0.2868 · [AIR PermissionEvent](AIR_RUNTIME.md#permission-event).
+
 [Effective camera and microphone access](AIR_RUNTIME.md#capture-access) · [Permission constants and trait visibility](AIR_RUNTIME.md#permission-traits).
 
 | Area | Reuse / planned compatibility |

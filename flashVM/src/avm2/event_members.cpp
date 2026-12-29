@@ -3,6 +3,7 @@
  * RU: Проверять и разрешать нативные сигнатуры, наследуемые авторскими событиями.
  */
 #include "event_members.hpp"
+#include "air_permissions.hpp"
 #include "abc_ids.h"
 #include "events.hpp"
 #include "game_input.hpp"
@@ -150,7 +151,8 @@ GlobalNative event_native_receiver(FVM_Context *context, const FVM_Value &receiv
         if (id.type == FVM_VALUE_NUMBER)
         {
             return (id.number == NativeGameInputEvent && !game_input_admitted(context)) ||
-                (id.number == NativeAudioOutputChangeEvent && !audio_output_admitted(context)) ?
+                (id.number == NativeAudioOutputChangeEvent && !audio_output_admitted(context)) ||
+                (id.number == NativePermissionEvent && !air_permissions_admitted(context)) ?
                 NativeEvent : static_cast<GlobalNative>(id.number);
         }
         const GlobalNative payload = payload_event_id(*receiver.object);

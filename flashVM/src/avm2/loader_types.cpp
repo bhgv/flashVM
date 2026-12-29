@@ -173,6 +173,7 @@ bool loader_instance(FVM_Context *context, Type type, const FVM_Value &value)
     case OutputProgressEventType:
     case GameInputEventType:
     case AudioOutputChangeEventType:
+    case PermissionEventType:
         return payload_event_matches(*object, type);
     default:
         return false;

@@ -200,7 +200,7 @@ FVM_Result Activation::has_public_member(const FVM_Value &receiver, const FVM_Va
     const GlobalNative library = library_value_id(context, receiver);
     /* EN: Recognize the same StageVideo traits used by runtime dispatch.
      * RU: Распознавать те же трейты StageVideo, что и при исполнении. */
-    if (air_permission_trait(native, name))
+    if (air_permission_member(native, receiver, name))
     {
         present = air_permissions_admitted(context);
         return FVM_OK;

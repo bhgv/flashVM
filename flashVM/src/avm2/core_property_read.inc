@@ -72,10 +72,10 @@ FVM_Result Activation::read_core_property(const FVM_Value &receiver, const FVM_V
         return raise_error(script_.context, NativeReferenceError, "LZMA requires FP11.4",
             FVM_AVM2_SEALED_READ_ERROR);
     }
-    if (builtin_class_id(script_.context, receiver) == NativePermissionStatus &&
-        permission_status_constant(key))
+    if ((builtin_class_id(script_.context, receiver) == NativePermissionStatus && permission_status_constant(key)) ||
+        (builtin_class_id(script_.context, receiver) == NativePermissionEvent && core_name(key, "PERMISSION_STATUS")))
     {
-        return raise_error(script_.context, NativeReferenceError, "PermissionStatus requires AIR",
+        return raise_error(script_.context, NativeReferenceError, "Permission constant requires AIR",
             FVM_AVM2_SEALED_READ_ERROR);
     }
     const bool texture_format = builtin_class_id(script_.context, receiver) == NativeContext3DTextureFormat;
@@ -91,6 +91,7 @@ FVM_Result Activation::read_core_property(const FVM_Value &receiver, const FVM_V
         return raise_error(script_.context, NativeReferenceError, "FontType.EMBEDDED_CFF requires SWF 10", FVM_AVM2_SEALED_READ_ERROR);
     }
     if (factory || builtin_class_id(script_.context, receiver) == NativePermissionStatus ||
+        builtin_class_id(script_.context, receiver) == NativePermissionEvent || air_permission_event_value(receiver) ||
         builtin_class_id(script_.context, receiver) == NativeCamera || audio_output_class(library_value_id(script_.context, receiver)) ||
         audio_output_class(builtin_class_id(script_.context, receiver)) ||
         builtin_class_id(script_.context, receiver) == NativeEvent ||

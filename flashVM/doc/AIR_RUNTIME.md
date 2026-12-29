@@ -189,7 +189,7 @@ if (Camera.permissionStatus == PermissionStatus.GRANTED) {
 
 The [shared caller check](../src/avm2/air_permissions.hpp) drives static and reflective class lookup, capture member lookup and own-property/membership probes. A Player movie cannot obtain the AIR class by name or read its constants through a borrowed class object. A present permission trait reports true for hasOwnProperty and in, false for propertyIsEnumerable. A hidden trait reports false for all three probes, without raising an exception or touching hardware. Reads of hidden traits give ReferenceError 1069 and assignment 1056; assigning a present constant or capture status gives 1074.
 
-The two capture properties continue to report only granted or denied from the existing host decision. The other constants are values for future APIs, not evidence of an OS permission request, foreground tracking or device access. PermissionEvent, PermissionManager, requestPermission, physical devices, compiler AIR-target catalogue and independent AIR SDK comparison remain open.
+The two capture properties continue to report only granted or denied from the existing host decision. The other constants are values for future APIs, not evidence of an OS permission request, foreground tracking or device access. PermissionManager, requestPermission, physical devices, compiler AIR-target catalogue and independent AIR SDK comparison remain open.
 
 Run `ctest -R '^flashvm_tests_avm2_air_permissions$' --output-on-failure` in the FlashVM test build. The [original ABC fixture](../tests/avm2_air_permissions.cpp) checks class lookup, borrowed-class access, trait probes, errors, GC, and independent source grant/revocation with all three AIR headers in both engines.
 
@@ -217,6 +217,39 @@ status = api.lease_revoke_many(context, leases, count);
 The example assumes an existing owner `context`, a borrowed array of `count` registered tokens and a result variable `status`. Query checks exact size, version and core ABI; errors leave the output unchanged. An older host must not silently run an extension requiring v3 with v2. The batch follows [the existing contract](#native-group), including rejection of active callbacks. No code unload follows automatically, and none of these addresses can cross a process or network boundary.
 
 The [C89 negotiation test](../tests/native_lease.c) checks too-short and too-long tables, null output, version/ABI mismatch, surrounding guards and v1/v2 entry identity. The [Linux module](../tests/native_unload/module.c) now consumes only the negotiated v3 table, checks its nested shape and ABI and refuses an absent batch pointer. The [host](../tests/native_unload/host.c) and [workers](../tests/native_unload/workers.c) use that same entry for transactional rollback, revocation and saved-function tests across 32 actual library reloads, 64 active workers and 32 cancellations, including the native JIT. This remains a host-directed trusted module example; a generic loader, ANE/FRE, another OS and independent-machine validation remain open.
+
+<a id="permission-event"></a>
+## v0.2868 — AIR PermissionEvent
+
+In admitted AIR SWF44/50/51 code, the [AIR 24 PermissionEvent reference](https://airsdk.dev/reference/actionscript/3.0/flash/events/PermissionEvent.html) defines a final Event subclass in flash.events. It inherits the event system and has one read-only String payload. FlashVM reuses the [native payload table](../src/avm2/payload_events.cpp) and existing dispatcher; the class is not a request for a system permission.
+
+| Member | Contract |
+| --- | --- |
+| PERMISSION_STATUS | Static immutable String: permissionStatus. |
+| PermissionEvent(type, bubbles, cancelable, status) | Type required; defaults false, false, denied. |
+| status | Read-only String; retained by clone. |
+| clone() | New PermissionEvent with matching flags, type and status, independent dispatch state. |
+| toString() | Portable Event formatting with status; exact vendor formatting remains to be compared. |
+
+Example of an explicit synthetic notification (not a platform grant):
+
+```actionscript
+import flash.events.EventDispatcher;
+import flash.events.PermissionEvent;
+import flash.permissions.PermissionStatus;
+
+var dispatcher:EventDispatcher = new EventDispatcher();
+dispatcher.addEventListener(PermissionEvent.PERMISSION_STATUS,
+    function(event:PermissionEvent):void { trace(event.status); });
+dispatcher.dispatchEvent(new PermissionEvent(PermissionEvent.PERMISSION_STATUS,
+    false, false, PermissionStatus.DENIED));
+```
+
+The [shared caller check](../src/avm2/air_permissions.hpp) admits the class by static QName and reflective lookup only in AIR. Borrowed classes cannot be constructed by a Player caller and their constant is hidden. A borrowed instance still has its base Event state, but status is hidden: membership is false and read/write raise 1069/1056. In AIR the constant and status are non-enumerable and assignment raises 1074. Formatting a borrowed event in a Player caller omits its status. The native hierarchy rejects authored subclasses of the final class.
+
+The [original ABC test](../tests/avm2_air_permissions.cpp) checks direct and dynamic class resolution, default and explicit data, class identity and base type, clone and GC, event dispatch and cancellation by an AIR listener, and cross-domain access. Both execution modes use all three admitted AIR headers and an ordinary SWF43 child. No host permission changes or notifications are generated by creating these events. Automatic platform delivery, PermissionManager, requestPermission, compiler AIR-target catalogue and vendor/physical device validation remain open.
+
+The Linux x86-64 minimal-JIT build with CMake 3.10.3 ran 14 of 16 selected CTest entries successfully, with no failures. Gesture and StageVideo events were skipped in that build; real devices, Windows and Android remain unverified.
 
 <!-- source-links:start -->
 ## Исходники / Source declarations

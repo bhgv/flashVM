@@ -3,6 +3,7 @@
  * RU: Связать данные событий Player 9/10 с управляемыми полями нативных событий.
  */
 #include "payload_events.hpp"
+#include "air_permissions.hpp"
 #include "abc_ids.h"
 #include "activation.hpp"
 #include "events.hpp"
@@ -46,13 +47,14 @@ enum PayloadSlot
     OutputBytesPending, /* EN: Number, not uint. RU: Number, не uint. */
     OutputBytesTotal,   /* EN: Total output. RU: Общий объём вывода. */
     InputDevicePayload, /* [GC:] Retained gamepad / Удерживаемый контроллер. */
-    AudioReasonPayload /* Nullable change reason / Причина изменения или null. */
+    AudioReasonPayload, /* Nullable change reason / Причина изменения или null. */
+    PermissionStatusPayload /* Immutable permission status / Неизменяемое состояние разрешения. */
 
 };
 
 /* EN: Keep the old payload numbering disjoint from the appended touch range.
  * RU: Сохранить старые номера полей отдельно от нового диапазона касаний. */
-typedef char PayloadSlotsBeforeTouch[(AudioReasonPayload < static_cast<int>(InputTouchId)) ? 1 : -1];
+typedef char PayloadSlotsBeforeTouch[(PermissionStatusPayload < static_cast<int>(InputTouchId)) ? 1 : -1];
 
 struct Field
 {
@@ -87,6 +89,7 @@ const Field ChangeList = {"changeList", SyncChanges, ArrayType, true};
 const Field BytesLoaded = {"bytesLoaded", EventBytes, UIntType, true}; /* Player 9 loaded or received count. */
 const Field BytesTotal = {"bytesTotal", EventBytesTotal, UIntType, true}; /* Player 9 expected byte count. */
 
+const Field PermissionStatus = {"status", PermissionStatusPayload, StringType, false};
 const Field AudioReason = {"reason", AudioReasonPayload, StringType, false};
 const Field InputDevice = {"device", InputDevicePayload, GameInputDeviceType, false};
 const Field PendingOutput = {"bytesPending", OutputBytesPending, NumberType, true};
@@ -145,6 +148,9 @@ const PayloadClass AudioPayload = {NativeAudioOutputChangeEvent, NativeEvent,
 const PayloadClass GameInputPayload = {NativeGameInputEvent, NativeEvent,
     GameInputEventType, "flash.events::GameInputEvent", &InputDevice, 0, 0};
 
+const PayloadClass PermissionPayload = {NativePermissionEvent, NativeEvent,
+    PermissionEventType, "flash.events::PermissionEvent", &PermissionStatus, 0, 0};
+
 struct EventConstant
 {
     GlobalNative owner; /* Declaring class. */
@@ -182,6 +188,7 @@ const EventConstant Constants[] = {
     {NativeStageVideoEvent, "RENDER_STATUS_UNAVAILABLE", "unavailable"},
     {NativeOutputProgressEvent, "OUTPUT_PROGRESS", "outputProgress"},
     {NativeAudioOutputChangeEvent, "AUDIO_OUTPUT_CHANGE", "audioOutputChange"},
+    {NativePermissionEvent, "PERMISSION_STATUS", "permissionStatus"},
     {NativeGameInputEvent, "DEVICE_ADDED", "deviceAdded"},
     {NativeGameInputEvent, "DEVICE_REMOVED", "deviceRemoved"},
     {NativeGameInputEvent, "DEVICE_UNUSABLE", "deviceUnusable"}
@@ -195,6 +202,10 @@ const PayloadClass *payload_class(GlobalNative id)
     if (id == NativeIOErrorEvent)
     {
         return &Classes[sizeof(Classes) / sizeof(*Classes) - 1];
+    }
+    if (id == NativePermissionEvent)
+    {
+        return &PermissionPayload;
     }
     if (id == NativeAudioOutputChangeEvent)
     {
@@ -265,7 +276,11 @@ FVM_Value field_value(const FVM_Object &event, const Field &field)
         return stored->second;
     }
     FVM_Value value;
-    if (field.type == StringType && field.slot != AudioReasonPayload && field.slot != VideoAvailability &&
+    if (field.slot == PermissionStatusPayload)
+    {
+        fvm_value_string(&value, "denied");
+    }
+    else if (field.type == StringType && field.slot != AudioReasonPayload && field.slot != VideoAvailability &&
         field.slot != VideoStatus && field.slot != VideoColorSpace)
     {
         fvm_value_string(&value, "");
@@ -467,6 +482,11 @@ Type payload_event_field_type(GlobalNative id, const FVM_Value &name, bool &writ
 FVM_Result read_payload_event(FVM_Object &event, const FVM_Value &name, FVM_Value &out)
 {
     const Field *field = payload_field(payload_event_id(event), name);
+    if (field == &PermissionStatus && !air_permissions_admitted(event.owner))
+    {
+        return raise_error(event.owner, NativeReferenceError, "PermissionEvent.status requires AIR",
+            FVM_AVM2_SEALED_READ_ERROR);
+    }
     if (!field || (field == &AudioReason && !audio_output_admitted(event.owner)) || (field == &InputDevice && !game_input_admitted(event.owner)))
     {
         return FVM_NOT_FOUND;
@@ -480,6 +500,11 @@ FVM_Result read_payload_event(FVM_Object &event, const FVM_Value &name, FVM_Valu
 FVM_Result write_payload_event(FVM_Object &event, const FVM_Value &name, const FVM_Value &value)
 {
     const Field *field = payload_field(payload_event_id(event), name);
+    if (field == &PermissionStatus && !air_permissions_admitted(event.owner))
+    {
+        return raise_error(event.owner, NativeReferenceError, "PermissionEvent.status requires AIR",
+            FVM_AVM2_SEALED_WRITE_ERROR);
+    }
     if (!field || (field == &AudioReason && !audio_output_admitted(event.owner)) || (field == &InputDevice && !game_input_admitted(event.owner)))
     {
         return FVM_NOT_FOUND;

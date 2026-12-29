@@ -280,7 +280,8 @@ enum Type
     AudioDeviceManagerType,
     AudioOutputChangeReasonType,
     AudioOutputChangeEventType, /* FP27 audio output / Аудиовыход FP27. */
-    PermissionStatusType /* AIR permission status / Состояние разрешения AIR. */
+    PermissionStatusType, /* AIR permission status / Состояние разрешения AIR. */
+    PermissionEventType /* AIR permission event / Событие разрешений AIR. */
 };
 
 
@@ -297,7 +298,8 @@ inline bool is_error_type(Type type)
 inline bool appended_payload_event_type(Type type)
 {
     return type == StageVideoAvailabilityEventType || type == StageVideoEventType ||
-        type == OutputProgressEventType || type == GameInputEventType || type == AudioOutputChangeEventType;
+        type == OutputProgressEventType || type == GameInputEventType || type == AudioOutputChangeEventType ||
+        type == PermissionEventType;
 }
 
 

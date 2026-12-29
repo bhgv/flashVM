@@ -49,6 +49,8 @@ R53 · [C89](BINARY_TEXT.ru.md) · [AIR 51 ByteArray](AIR_RUNTIME.ru.md#binary-t
 
 ## R54: системные и мультимедийные адаптеры
 
+0.2868 · [Событие AIR PermissionEvent](AIR_RUNTIME.ru.md#permission-event).
+
 [Фактический доступ к камере и микрофону](AIR_RUNTIME.ru.md#capture-access) · [Константы разрешений и видимость свойств](AIR_RUNTIME.ru.md#permission-traits).
 
 | Область | Повторное использование / планируемая совместимость |

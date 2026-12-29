@@ -80,7 +80,7 @@ FVM_Result read_object_property(Script &script, const FVM_Value &receiver, const
     const bool static_option = stage3d_versioned_constant_class(id) || ((swf10_option_class(id) || id == NativeContext3DTextureFormat) &&
         native_version_allowed(id, script.movie.swf_version, script.movie.api_profile));
     const GlobalNative library = library_value_id(script.context, receiver);
-    if (id != NativeByteArray && id != NativePermissionStatus && id != NativeCamera && !audio_output_class(id) && !audio_output_class(library) && !game_input_class(id) && !game_input_class(library) && !standard_worker_class(id) && !standard_worker_class(library) && !target.storage && !array && !byte_array(script.context, receiver) && id != NativeFontType && id != NativeEvent && !static_option && !graphics_data_object(library) &&
+    if (id != NativeByteArray && id != NativePermissionStatus && id != NativePermissionEvent && !air_permission_event_value(receiver) && id != NativeCamera && !audio_output_class(id) && !audio_output_class(library) && !game_input_class(id) && !game_input_class(library) && !standard_worker_class(id) && !standard_worker_class(library) && !target.storage && !array && !byte_array(script.context, receiver) && id != NativeFontType && id != NativeEvent && !static_option && !graphics_data_object(library) &&
         !fte_style_class(library) && !fte_config_class(id) && !content_element_class(library) && !content_element_class(id) && library != NativeFileReference && library != NativeStageVideo && !stage3d_class(library) &&
         library != NativeMicrophone && library != NativeMicrophoneEnhancedOptions && library != NativeSocket &&
         library != NativeNetStream && id != NativeSystem &&
@@ -124,7 +124,7 @@ FVM_Result ObjectPropertyOperation::call(const FVM_Value &receiver, const FVM_Va
     {
         return result;
     }
-    if (air_permission_trait(builtin_class_id(context, receiver), key))
+    if (air_permission_member(builtin_class_id(context, receiver), receiver, key))
     {
         const bool present = air_permissions_admitted(context);
         if (write)

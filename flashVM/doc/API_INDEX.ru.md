@@ -1,5 +1,7 @@
 # Указатель C API FlashVM
 
+[R54: Событие AIR PermissionEvent](AIR_RUNTIME.ru.md#permission-event).
+
 [R55: Согласуемая локальная таблица v3](AIR_RUNTIME.ru.md#native-table-v3).
 
 [R55: Время жизни модуля в рабочих контекстах](AIR_RUNTIME.ru.md#native-workers).

@@ -6,6 +6,7 @@
 #define FVM_AVM2_AIR_PERMISSIONS_HPP /* Include guard / Защита заголовка. */
 #include "caller_api_level.hpp"
 #include "core_members.hpp"
+#include "payload_events.hpp"
 
 namespace fvm_avm2
 {
@@ -49,7 +50,26 @@ inline const char *permission_status_constant(const FVM_Value &key)
 inline bool air_permission_trait(GlobalNative id, const FVM_Value &key)
 {
     return capture_permission_trait(id, key) ||
-        (id == NativePermissionStatus && permission_status_constant(key));
+        (id == NativePermissionStatus && permission_status_constant(key)) ||
+        (id == NativePermissionEvent && core_name(key, "PERMISSION_STATUS"));
+}
+
+
+/* EN: Identify the added read-only payload without resolving the caller's class.
+ * RU: Определить добавленное поле только для чтения без поиска класса вызывающего. */
+inline bool air_permission_event_value(const FVM_Value &value)
+{
+    return value.type == FVM_VALUE_OBJECT && value.object &&
+        payload_event_id(*value.object) == NativePermissionEvent;
+}
+
+
+/* EN: Identify both static and instance permission traits for membership.
+ * RU: Определить статические и экземплярные трейты разрешений для проверки наличия. */
+inline bool air_permission_member(GlobalNative id, const FVM_Value &value, const FVM_Value &key)
+{
+    return air_permission_trait(id, key) ||
+        (air_permission_event_value(value) && core_name(key, "status"));
 }
 }
 #endif

@@ -76,7 +76,9 @@ const InputFormat &input_format(const FVM_Object &event)
 /* [GC:] EN/RU: See events.hpp. / См. events.hpp. */
 FVM_Result EventOperation::format(FVM_Object &event, FVM_Value &out)
 {
-    const PayloadClass *entry = payload_class(payload_event_id(event));
+    const GlobalNative id = payload_event_id(event);
+    const PayloadClass *entry = id == NativePermissionEvent && !air_permissions_admitted(event.owner) ?
+        0 : payload_class(id);
     const InputFormat &input = input_format(event);
     FVM_Context *context = event.owner;
     /* EN: NetFilterEvent used this historical display name in the original player.

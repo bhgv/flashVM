@@ -421,7 +421,8 @@ enum GlobalNative
     NativeAudioDeviceManager,
     NativeAudioOutputChangeReason,
     NativeAudioOutputChangeEvent, /* FP27 audio output / Аудиовыход FP27. */
-    NativePermissionStatus /* AIR status constants / Константы состояния AIR. */
+    NativePermissionStatus, /* AIR status constants / Константы состояния AIR. */
+    NativePermissionEvent /* AIR permission event / Событие разрешений AIR. */
 };
 
 
