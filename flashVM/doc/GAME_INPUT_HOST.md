@@ -10,8 +10,8 @@ are not recycled. A retired token cannot affect a newly connected device.
 Support defaults to false even if physical hardware is present.
 
 This is the host foundation for GameInput (FP11.8/SWF21), not the
-ActionScript API or a specific OS driver. Guest events, enable, sample
-caching and hardware adapters remain open.
+ActionScript API or a specific OS driver. Guest polling and the lifecycle
+bridge are described below; sample caching and hardware adapters remain open.
 All operations run on the owner thread, without GC edges or callbacks.
 One lazily allocated bounded registry: 16 connected devices × 64 controls.
 IDs up to 63 bytes and names up to 127 bytes of UTF-8 excluding NUL. Tokens
@@ -50,6 +50,8 @@ reconnection and token retirement. No physical device was tested.
 
 **0.2783:** [AVM2 GameInput polling](AVM2_GAME_INPUT.md) — FP11.8/SWF21, three classes, identity, enabled and samples; events, caching and OS ports remain open.
 **0.2784:** [Typed GameInputEvent](AVM2_GAME_INPUT.md) — fourth FP11.8/SWF21 class, device, three constants, clone, explicit AS3 dispatch and GC; automatic host delivery, CHANGE, caching and OS ports remain open.
+
+**0.2785:** [Automatic GameInput lifecycle](AVM2_GAME_INPUT.md) — owner-poll deviceAdded/deviceRemoved, weak sources, stable identity and coalesced snapshots; DEVICE_UNUSABLE, CHANGE, sampleInterval, caching and OS ports remain open.
 
 <!-- source-links:start -->
 ## Исходники / Source declarations

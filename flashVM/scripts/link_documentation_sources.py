@@ -58,7 +58,11 @@ def index_sources():
         for m in re.finditer(r"^\s*#\s*define\s+([A-Za-z_]\w*)", text, re.M):
             if SYMBOL.fullmatch(m[1]):
                 add(m[1], m.start(1), "macro / define", 0 if public else 3)
-        for m in re.finditer(r"\b(struct|class|enum)\s+(FVM_\w+)\b\s*([{:;])", text):
+        # A qualified nested definition (class FVM_Context::Nested) is not
+        # a definition of FVM_Context. A single colon denotes inheritance.
+        # RU: Вложенный тип не является определением внешнего; одиночное
+        # двоеточие обозначает наследование.
+        for m in re.finditer(r"\b(struct|class|enum)\s+(FVM_\w+)\b\s*([{;]|:(?!:))", text):
             complete = m[3] in "{:"
             rank = (0 if public else 1) if complete else (4 if public else 5)
             add(m[2], m.start(2), m[1] if complete else "opaque type", rank)

@@ -72,10 +72,33 @@ dispatchEvent invokes AS3 handlers through the existing EventDispatcher.
 · [implementation](../src/avm2/payload_events.cpp) ·
 [event regression](../tests/avm2_game_input_event_test.inc).
 
+## Automatic connection events (0.2785)
+
+After registering deviceAdded/deviceRemoved listeners, the normal owner
+loop ([`fvm_advance`](../include/flashvm/flashvm.h#L97), including a zero-duration advance, or direct service
+poll [`fvm_avm1_poll_connections`](../include/flashvm/avm1_connections.h#L51)) compares a live connection snapshot with
+each GameInput's previously reported state. Host attach/detach never enter
+guest code. The first subscribed poll announces already connected devices;
+repeat unchanged snapshots emit nothing. Removals precede additions, in
+token and enumeration order respectively; sources run oldest first.
+A transition is recorded before its listener starts. Host changes from a
+callback are visible at the next poll. VM pause defers delivery.
+
+The native observer is weak; each source owns a private managed snapshot of
+at most 16 devices. A removed device preserves its metadata, not live samples,
+and the event carries the identity returned by getDeviceAt before removal.
+Provider shutdown reports removals. A poll without listeners drops the
+source's reported state. Unreachable sources can be collected even with
+registered listeners. Connections wholly between polls coalesce away:
+this is snapshot reconciliation, not a complete historical hotplug journal.
+The native device limit is unchanged.
+
+[Implementation](../src/avm2/game_input_events.cpp) ·
+[automatic delivery regression](../tests/avm2_game_input_hotplug_test.inc).
+
 ## Not yet implemented
 
-Automatic OS/SDL gamepad adapters and host-driven DEVICE_ADDED,
-DEVICE_REMOVED, DEVICE_UNUSABLE and CHANGE delivery, historical attach/removal dispatch order, sampleInterval scheduling,
+Automatic OS/SDL gamepad adapters and host-driven DEVICE_UNUSABLE and CHANGE delivery, historical attach/removal dispatch order, sampleInterval scheduling,
 sample caching to ByteArray, dynamic control extensions, and complete
 historical exception-ID/driver comparison. The native registry limits are our
 bounded implementation choices, not Flash Player's hardware limits.
@@ -88,7 +111,9 @@ It checks class admission, reflection, borrowed calls, stable identities,
 range/type errors, enable, live snapshots, disconnect and reconnect, and
 traced-string GC, including cache retention without local device roots. The 0.2784 checks
 cover admission, typed construction, clone, explicit AS3 listener dispatch
-and retention of a detached device through a live event.
+and retention of a detached device through a live event. 0.2785 tests automatic
+notifications for two sources, weak source lifetime, resubscription, provider
+shutdown and coalescing of a transient connection.
 [Native host fixture](../tests/game_input.c) checks isolation and bounds;
 [API catalogue](../tests/avm2_api_profiles.cpp) adds 360 exact GameInput gates;
 [compiler](../../disVM/compiler/test_as3_target.c) verifies older imports are
@@ -98,3 +123,16 @@ Historical [FP11.8 announcement](https://community.adobe.com/questions-638/7-9-2
 · [GameInput](https://airsdk.dev/reference/actionscript/3.0/flash/ui/GameInput.html)
 · [device](https://airsdk.dev/reference/actionscript/3.0/flash/ui/GameInputDevice.html)
 · [control](https://airsdk.dev/reference/actionscript/3.0/flash/ui/GameInputControl.html).
+
+<!-- source-links:start -->
+## Исходники / Source declarations
+
+Ссылки ведут к объявлениям/определениям в текущем дереве исходников;
+номера строк обновляются скриптом `scripts/link_documentation_sources.py`.
+Source line links describe the current checkout, including in historical notes.
+
+| Символ / Symbol | Вид / Kind | Исходник / Source |
+| --- | --- | --- |
+| `fvm_advance` | function | [include/flashvm/flashvm.h:97](../include/flashvm/flashvm.h#L97) |
+| `fvm_avm1_poll_connections` | function | [include/flashvm/avm1_connections.h:51](../include/flashvm/avm1_connections.h#L51) |
+<!-- source-links:end -->

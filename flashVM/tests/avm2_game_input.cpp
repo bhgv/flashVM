@@ -9,6 +9,8 @@
 #include "../src/avm2/domain_resource.hpp"
 #include "../src/avm2/host_bindings.hpp"
 #include "../src/core/object_root_scope.hpp"
+#include "../src/core/value_vector_root_scope.hpp"
+#include "../src/gc/common/weak_object.hpp"
 #include "../src/core/execution_work_scope.hpp"
 #include "../src/standard/movieclip_storage.hpp"
 #include "flashvm/game_input.h"
@@ -36,13 +38,13 @@ enum Method
     Resolve=1, Has, In, Supported, NumDevices, DeviceAt, ControlAt,
     ReadId, ReadName, NumControls, Enabled, SetEnabled, Value, Parent,
     Minimum, Maximum, Bound, Invoke, Length, Construct, IsType, WriteId, ReadAdded, ReadRemoved, ReadUnusable, MakeEvent,
-    MakeDefault, CloneEvent, StringEvent, WriteDevice, Dispatch, EventTarget, ListenEvent, ObserveEvent, End
+    MakeDefault, CloneEvent, StringEvent, WriteDevice, Dispatch, EventTarget, ListenEvent, ObserveEvent, UnlistenEvent, RecordEvent, EventCount, LastEvent, End
 };
 enum Name
 {
     FlashUtils=1, GetDefinition, HasOwn, IsSupported, Devices, GetDeviceAt,
     GetControlAt, Id, DeviceName, Controls, EnabledName, ControlValue,
-    Device, MinValue, MaxValue, FunctionLength, Added, Removed, Unusable, Clone, ToString, DispatchEvent, Target, AddListener, FirstTrait
+    Device, MinValue, MaxValue, FunctionLength, Added, Removed, Unusable, Clone, ToString, DispatchEvent, Target, AddListener, RemoveListener, FirstTrait
 };
 
 
@@ -53,11 +55,11 @@ Bytes film(unsigned char version)
     const char *names[] = {"flash.utils","getDefinitionByName","hasOwnProperty","isSupported",
         "numDevices","getDeviceAt","getControlAt","id","name","numControls","enabled",
         "value","device","minValue","maxValue","length","DEVICE_ADDED","DEVICE_REMOVED","DEVICE_UNUSABLE",
-        "clone","toString","dispatchEvent","target","addEventListener","resolve","has","inMember",
+        "clone","toString","dispatchEvent","target","addEventListener","removeEventListener","resolve","has","inMember",
         "supported","numDevicesValue","deviceAt","controlAt","readId","readName",
         "numControlsValue","enabledValue","setEnabled","controlValue","parent",
         "minimum","maximum","bound","invoke","lengthOf","construct","isType","writeId","readAdded","readRemoved","readUnusable","makeEvent",
-        "makeDefault","cloneEvent","stringEvent","writeDevice","dispatch","eventTarget","listenEvent","observeEvent"};
+        "makeDefault","cloneEvent","stringEvent","writeDevice","dispatch","eventTarget","listenEvent","observeEvent","unlistenEvent","recordEvent","eventCount","lastEvent"};
     const unsigned char pool=FirstTrait+End-1;
     const unsigned char prefix[]={16,0,46,0,0,0,0,pool};
     Bytes abc(prefix,prefix+sizeof(prefix));
@@ -74,7 +76,7 @@ Bytes film(unsigned char version)
     }
     abc.push_back(End);
     const unsigned char counts[]={0,1,2,2,1,1,2,2,1,1,1,1,2,1,1,1,1,1,2,1,1,2,2,
-        1,1,1,3,2,1,1,2,2,1,3,1};
+        1,1,1,3,2,1,1,2,2,1,3,1,3,1,0,0};
     for(size_t i=0;i<End;++i)
     {
         abc.push_back(counts[i]);
@@ -123,14 +125,17 @@ Bytes film(unsigned char version)
     const unsigned char dispatch[]={0xd1,0xd2,0x46,DispatchEvent,1,0x48},target[]={0xd1,0x66,Target,0x48};
     const unsigned char listen[]={0xd1,0xd2,0xd3,0x4f,AddListener,2,0x47};
     const unsigned char observe[]={0xd1,0x66,Device,0x26,0x61,EnabledName,0x47};
+    const unsigned char unlisten[]={0xd1,0xd2,0xd3,0x4f,RemoveListener,2,0x47};
+    const unsigned char record[]={0x64,0x2a,0x6c,EventCount,0x91,0x6d,EventCount,0x64,0xd1,0x6d,LastEvent,0x47};
+    const unsigned char empty[]={0x47};
     const unsigned char *code[]={resolve,has,in,supported,devices,device_at,control_at,id,name,controls,
         enabled,set_enabled,value,parent,minimum,maximum,bound,invoke,length,construct,is_type,write_id,
-        added,removed,unusable,make,make_default,clone,str,write_device,dispatch,target,listen,observe};
+        added,removed,unusable,make,make_default,clone,str,write_device,dispatch,target,listen,observe,unlisten,record,empty,empty};
     const size_t sizes[]={sizeof(resolve),sizeof(has),sizeof(in),sizeof(supported),sizeof(devices),
         sizeof(device_at),sizeof(control_at),sizeof(id),sizeof(name),sizeof(controls),sizeof(enabled),
         sizeof(set_enabled),sizeof(value),sizeof(parent),sizeof(minimum),sizeof(maximum),sizeof(bound),
         sizeof(invoke),sizeof(length),sizeof(construct),sizeof(is_type),sizeof(write_id),sizeof(added),
-        sizeof(removed),sizeof(unusable),sizeof(make),sizeof(make_default),sizeof(clone),sizeof(str),sizeof(write_device),sizeof(dispatch),sizeof(target),sizeof(listen),sizeof(observe)};
+        sizeof(removed),sizeof(unusable),sizeof(make),sizeof(make_default),sizeof(clone),sizeof(str),sizeof(write_device),sizeof(dispatch),sizeof(target),sizeof(listen),sizeof(observe),sizeof(unlisten),sizeof(record),sizeof(empty),sizeof(empty)};
     for(unsigned char i=1;i<End;++i)
     {
         body(abc,i,5,counts[i]+1,1,1,code[i-1],sizes[i-1]);
@@ -389,6 +394,7 @@ bool disconnected(FVM_Object *modern,const FVM_Value &klass,const FVM_Value &dev
 
 
 #include "avm2_game_input_event_test.inc"
+#include "avm2_game_input_hotplug_test.inc"
 
 /* [GC:] EN: Create independent older/newer movie plans with the chosen ceiling.
  * RU: Создать независимые старый/новый планы с выбранным потолком API. */
@@ -421,7 +427,7 @@ bool run(FVM_Context *context,unsigned char recent,bool modern_root,FVM_AVM2ApiP
         at(modern,ControlAt,retained_device,0,retained_control)==FVM_OK && retained_control.object==control.object);
     FVM_ObjectRootScope device_root(context,device.object);
     FVM_ObjectRootScope control_root(context,control.object);
-    CHECK(disconnected(modern,klass,device,control,first,second));
+    CHECK(disconnected(modern,klass,device,control,first,second) && hotplug(modern,klass));
     return true;
 }
 }

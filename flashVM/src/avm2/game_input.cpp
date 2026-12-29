@@ -3,6 +3,7 @@
  * RU: Опрос GameInput FP11.8, фиксированные трейты и допуск вызывающего.
  */
 #include "game_input.hpp"
+#include "game_input_events.hpp"
 #include "game_input_ids.h"
 #include "game_input_objects.hpp"
 #include "caller_api_level.hpp"
@@ -182,7 +183,13 @@ FVM_Result construct_game_input(FVM_Context *context, GlobalNative id, size_t co
     {
         return raise_error(context, NativeArgumentError, "GameInput takes no arguments", FVM_AVM2_ARGUMENT_COUNT_ERROR);
     }
-    return new_library_value(context, id, out);
+    const FVM_Result result = new_library_value(context, id, out);
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    FVM_ObjectRootScope root(context, out.object);
+    return observe_game_input(*out.object);
 }
 
 

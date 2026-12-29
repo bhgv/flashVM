@@ -3,6 +3,7 @@
  * RU: Устанавливать классы соединений AVM1 и доставлять события в безопасных точках владельца.
  */
 #include "../../avm2/standard_workers.hpp"
+#include "../../avm2/game_input_events.hpp"
 #include "connections.hpp"
 #include "../host_services.hpp"
 #include "net_stream.hpp"
@@ -123,7 +124,7 @@ extern "C" FVM_Result fvm_avm1_poll_connections(FVM_Context *context, int *pendi
     }
     if (context->avm1_connections_dispatching || context->avm1_target_active || context->script_depth ||
         (!context->xml_sockets && !context->local_connections && !context->net_streams && !context->remoting_head &&
-         !context->avm1_data.connections && !context->standard_workers))
+         !context->avm1_data.connections && !context->standard_workers && !context->game_input_observers))
     {
         return FVM_OK;
     }
@@ -153,6 +154,10 @@ extern "C" FVM_Result fvm_avm1_poll_connections(FVM_Context *context, int *pendi
         if (result == FVM_OK && context->standard_workers)
         {
             result = fvm_avm2::poll_standard_workers(context, active);
+        }
+        if (result == FVM_OK && !context->player9_system_paused)
+        {
+            result = fvm_avm2::poll_game_input(context, work);
         }
         if (pending)
         {
