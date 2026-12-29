@@ -94,3 +94,5 @@ python3 disVM/compiler/tests_as3_target_playback.py --compiler PATH_TO_C_TEST --
 **0.2789:** [GameInput caching](AVM2_GAME_INPUT.md) — start/stop/get, up to 32000 bytes per token, selected IDs, binary64/NaN, endian/append, transactional draining; physical adapters and exact historical comparison remain open.
 
 **0.2790:** [SDL2 GameInput host](GAME_INPUT_SDL.md) — visible standalone player, raw axes/buttons/hats, hotplug, owner sampling and balanced SDL ownership; virtual joystick test, physical devices and other hosts remain open.
+
+**0.2791:** [SDL2 guest integration](GAME_INPUT_SDL.md#end-to-end-guest-check-02791) — lock coherent discovery/sample reads; virtual SDL to real ABC lifecycle, CHANGE, frame/interval sampling, ByteArray cache, GC and reconnect in SWF21/24 and both engines.

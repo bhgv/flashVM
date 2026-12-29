@@ -87,3 +87,33 @@ checked with the pinned SDL 2.32.10 headers and the installed 2.32.4 runtime.
 The actual player coordinator was compiled with the adapter enabled.
 The test does not constitute a physical device, visible-window, packaged
 Windows/macOS/Android, or historical Flash Player acceptance result.
+
+
+## End-to-end guest check (0.2791)
+
+The adapter refreshes SDL outside the joystick lock (the update can deliver SDL
+events), then holds SDL's joystick lock over discovery, retirement and coherent
+read/offer. The owner releases it on every exit, including a rejected VM
+publication. No guest code executes under this lock. A negative test offers stale time, then a different SDL thread acquires
+and releases the lock, exercising the failed-publication exit. The VM's own owner-thread
+contract is unchanged; this also serializes joystick enumeration and sampling
+against a different SDL host thread.
+
+The optional `flashvm_frontend_sdl_avm2_game_input` test uses the same original
+ABC fixture as [the headless matrix](../tests/avm2_game_input.cpp). After the
+48 core combinations, the [SDL guest cases](../tests/avm2_game_input_sdl_test.inc)
+run SWF21 and SWF24, each in interpreter and JIT, with traced strings. They
+attach virtual SDL joysticks, enable via actual ABC, observe typed device
+events, coalesced CHANGE, frame and positive interval samples, and decode the
+cached rows and NaNs from the guest ByteArray. They also verify GC, stale
+identity, detach and reconnect. The virtual SDL test checks actual JIT entries
+without fallback when native JIT is available.
+
+```sh
+ctest --output-on-failure -R flashvm_frontend_sdl_.*game_input
+```
+
+Linux x86-64 manual source build: 48 headless combinations and four additional
+SDL/ABC combinations passed with the same pinned header/system-runtime pairing.
+The controller is virtual, not physical; no packaged or other-platform
+acceptance is claimed.

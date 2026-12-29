@@ -265,22 +265,17 @@ static FVM_Result offer(FVM_SdlGameInput *provider, unsigned int index, double m
 }
 
 
-/* EN/RU: Contract / договор — sdl_game_input.h. */
-FVM_Result fvm_sdl_game_input_poll(FVM_SdlGameInput *provider, double milliseconds)
+/* EN: Reconcile and read under the SDL joystick lock. This prevents a
+ * different SDL host thread from changing enumeration or the sampled controls
+ * midway through one snapshot. No guest code or SDL event pump here.
+ * RU: Сверка и чтение под блокировкой джойстиков SDL. Другой поток SDL
+ * не меняет перечисление или значения посреди снимка. Без выполнения гостя
+ * и без прокачки событий SDL. */
+static FVM_Result poll_locked(FVM_SdlGameInput *provider, double milliseconds)
 {
     unsigned int i;
     int index, total;
     FVM_Result result;
-    if (!provider)
-    {
-        return FVM_OK;
-    }
-    if (!(milliseconds >= 0.0 && milliseconds <= DBL_MAX))
-    {
-        return FVM_INVALID_ARGUMENT;
-    }
-    provider->wait_ms = FVM_SDL_GAME_INPUT_WAIT_MS;
-    SDL_JoystickUpdate();
     i = 0;
     while (i < provider->count)
     {
@@ -321,6 +316,29 @@ FVM_Result fvm_sdl_game_input_poll(FVM_SdlGameInput *provider, double millisecon
         }
     }
     return FVM_OK;
+}
+
+
+/* EN/RU: Contract / договор — sdl_game_input.h. */
+FVM_Result fvm_sdl_game_input_poll(FVM_SdlGameInput *provider, double milliseconds)
+{
+    FVM_Result result;
+    if (!provider)
+    {
+        return FVM_OK;
+    }
+    if (!(milliseconds >= 0.0 && milliseconds <= DBL_MAX))
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    provider->wait_ms = FVM_SDL_GAME_INPUT_WAIT_MS;
+    /* EN: Refresh before locking: the update may publish SDL events.
+     * RU: Обновить до блокировки: update может доставить события SDL. */
+    SDL_JoystickUpdate();
+    SDL_LockJoysticks();
+    result = poll_locked(provider, milliseconds);
+    SDL_UnlockJoysticks();
+    return result;
 }
 
 

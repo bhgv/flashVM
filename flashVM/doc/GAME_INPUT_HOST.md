@@ -68,6 +68,8 @@ reconnection and token retirement. No physical device was tested.
 
 **0.2790:** [SDL2 GameInput host](GAME_INPUT_SDL.md) — visible standalone player, raw axes/buttons/hats, hotplug, owner sampling and balanced SDL ownership; virtual joystick test, physical devices and other hosts remain open.
 
+**0.2791:** [SDL2 guest integration](GAME_INPUT_SDL.md#end-to-end-guest-check-02791) — lock coherent discovery/sample reads; virtual SDL to real ABC lifecycle, CHANGE, frame/interval sampling, ByteArray cache, GC and reconnect in SWF21/24 and both engines.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

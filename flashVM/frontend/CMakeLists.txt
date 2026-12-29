@@ -109,6 +109,14 @@ if(FVM_BUILD_TESTS AND NOT ANDROID AND NOT CMAKE_CROSSCOMPILING)
   target_link_libraries(flashvm_frontend_sdl_game_input PRIVATE flashvm SDL2::SDL2)
   add_test(NAME flashvm_frontend_sdl_game_input COMMAND flashvm_frontend_sdl_game_input)
   set_tests_properties(flashvm_frontend_sdl_game_input PROPERTIES TIMEOUT 20 SKIP_RETURN_CODE 77)
+  add_executable(flashvm_frontend_sdl_avm2_game_input
+    ${PROJECT_SOURCE_DIR}/tests/avm2_game_input.cpp
+    ${PROJECT_SOURCE_DIR}/src/multimedia/input/sdl_game_input.c)
+  target_compile_definitions(flashvm_frontend_sdl_avm2_game_input PRIVATE FVM_TEST_SDL_GAME_INPUT)
+  target_link_libraries(flashvm_frontend_sdl_avm2_game_input PRIVATE flashvm SDL2::SDL2)
+  add_test(NAME flashvm_frontend_sdl_avm2_game_input COMMAND flashvm_frontend_sdl_avm2_game_input)
+  set_tests_properties(flashvm_frontend_sdl_avm2_game_input PROPERTIES TIMEOUT 30 SKIP_RETURN_CODE 77)
+
 endif()
 
 if(TARGET flashvm_styxrpc AND UNIX AND NOT ANDROID AND FVM_ENABLE_OS_PORTS)

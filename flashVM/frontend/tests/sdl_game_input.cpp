@@ -68,6 +68,32 @@ bool value_is(FVM_Context *context, FVM_GameInputHandle handle, unsigned int ind
 }
 
 
+/* EN: A separate SDL thread must be able to acquire the joystick lock
+ * after the owner has returned from a failed publication.
+ * RU: Отдельный поток SDL обязан получить блокировку джойстиков после
+ * возврата владельца из неуспешной публикации. */
+int SDLCALL take_sdl_lock(void *unused)
+{
+    (void)unused;
+    SDL_LockJoysticks();
+    SDL_UnlockJoysticks();
+    return 0;
+}
+
+
+/* EN: Join the lock probe; the CTest timeout detects a retained owner lock.
+ * RU: Дождаться пробного потока; тайм-аут CTest обнаружит удержание блокировки. */
+bool lock_released()
+{
+    SDL_Thread *thread = SDL_CreateThread(take_sdl_lock, "GameInput lock test", 0);
+    CHECK(thread);
+    int status = -1;
+    SDL_WaitThread(thread, &status);
+    CHECK(status == 0);
+    return true;
+}
+
+
 /* EN: Exercise initial discovery, normalization, frame and positive interval
  * sampling, hotplug, retirement and subsystem ownership. The caller cleans
  * up the context, provider and virtual handles even on failure.
@@ -128,6 +154,8 @@ bool exercise(FVM_Context *context, FVM_SdlGameInput *&provider, SDL_Joystick *&
     CHECK(value_is(context, token, 2, "BUTTON_0", 0, 0));
     CHECK(value_is(context, token, 4, "HAT_0_X", -1, -1));
     CHECK(value_is(context, token, 5, "HAT_0_Y", -1, 1));
+    CHECK(fvm_sdl_game_input_poll(provider, 14.0) == FVM_INVALID_ARGUMENT && lock_released());
+    CHECK(value_is(context, token, 0, "AXIS_0", -1, 0));
 
     index = SDL_JoystickAttachVirtual(SDL_JOYSTICK_TYPE_GAMECONTROLLER, FVM_GAME_INPUT_MAX_CONTROLS - 2U, 0, 1);
     CHECK(index >= 0);
