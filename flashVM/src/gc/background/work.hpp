@@ -4,7 +4,7 @@
  */
 #ifndef FVM_GC_BACKGROUND_WORK_HPP
 #define FVM_GC_BACKGROUND_WORK_HPP /* Private trace and retirement messages. */
-#include "../../details/vector.hpp"
+#include "../common/string_ranges.hpp"
 #include "flashvm/flashvm.h"
 
 
@@ -18,7 +18,9 @@ struct FVM_GCGraph
     fvm_detail::vector<size_t> edges;        /* Contiguous adjacency lists. */
     fvm_detail::vector<size_t> roots;        /* Copied root indices. */
     fvm_detail::vector<size_t> candidates;   /* Unmarked slots in heap order for owner validation. */
+    FVM_StringGCRanges ranges;             /* [GC:] Numeric offsets sorted by the tracing worker. */
     size_t count;                           /* Stable prefix until cancellation or commit. */
+    size_t string_count;                    /* [GC:] Traced descriptor prefix at capture start. */
     unsigned long debt;                     /* Allocation debt at capture start. */
     FVM_GCGraph *next;                       /* Queue linkage under the worker mutex. */
     void (*wake)(void *);                     /* Native-only callback, borrowed until cancel. */
@@ -31,8 +33,8 @@ struct FVM_GCGraph
 
     /* [GC:] EN: Start an empty draft for the given prefix and allocation debt.
      * RU: Начать пустой снимок заданного префикса и долга выделений. */
-    FVM_GCGraph(size_t count, unsigned long debt)
-        : count(count), debt(debt), next(0), wake(0), wake_state(0), submitted(false),
+    FVM_GCGraph(size_t count, size_t strings, unsigned long debt)
+        : count(count), string_count(strings), debt(debt), next(0), wake(0), wake_state(0), submitted(false),
           done(false), abandoned(false), result(FVM_OK)
     {
     }

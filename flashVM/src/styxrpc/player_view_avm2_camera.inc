@@ -197,6 +197,19 @@ static FVM_Result repaint_stage_pane(FVM_Context *c, FVM_Object *receiver, unsig
             view->painted_revision < view->damage[0].serial);
         return FVM_OK;
     }
+    /* EN: Acknowledge a bounded scroll before secondary editor changes can
+     * widen its damage. A clipped patch may remain queued after presentation.
+     * RU: Показать прокрутку до расширения области вторичными изменениями.
+     * Частично видимая область может оставаться в очереди после показа. */
+    if (fvm_object_get(c, args[0].object, "viewportPending", &editor) == FVM_OK &&
+        editor.type == FVM_VALUE_BOOLEAN && editor.boolean)
+    {
+        FVM_PairedView *view = state;
+        fvm_value_boolean(out, priority_editor_pending(view) && view->damage[0].bounded &&
+            view->damage[0].editor_input == PAIRED_PANE_VIEWPORT &&
+            view->painted_revision < view->damage[0].serial && view->damage[0].painted != view->damage[0].serial);
+        return FVM_OK;
+    }
     if (fvm_object_get(c, args[0].object, "tabPointer", &editor) == FVM_OK && editor.type == FVM_VALUE_BOOLEAN &&
         editor.boolean)
     {

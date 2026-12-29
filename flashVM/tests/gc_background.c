@@ -3,6 +3,7 @@
  * RU: Проверить разных владельцев, поздние корни, колбэки и отмену заданий.
  */
 #include "flashvm/gc.h"
+#include "flashvm/gc_roots.h"
 #include "flashvm/metamethod.h"
 #include "flashvm/table.h"
 #include "flashvm/userdata.h"
@@ -246,7 +247,9 @@ static void no_object_candidates(FVM_Runtime *runtime, int string_mode)
 {
     FVM_Context *context;
     FVM_Object *previous = NULL, *last = NULL;
-    FVM_Value text;
+    FVM_Value text, prefix, tail, terminator;
+    FVM_GCRootScope *roots;
+    unsigned short payload[3] = {'A', 0, 'B'};
     FVM_GCBackgroundStats stats;
     FVM_GCStringStats strings;
     unsigned int i;
@@ -265,7 +268,22 @@ static void no_object_candidates(FVM_Runtime *runtime, int string_mode)
     REQUIRE(fvm_object_set(context, last, "text", &text) == FVM_OK);
     REQUIRE(fvm_value_string(&text, "live string") == FVM_OK);
     REQUIRE(fvm_object_set(context, last, "text", &text) == FVM_OK);
+    /* [GC:] EN: Keep interior views across the worker/owner split. Leave an
+     * unrelated allocation unmarked on each side.
+     * RU: Сохранить срезы по обе стороны разделения между потоками.
+     * С каждой стороны оставить также недостижимый буфер. */
+    REQUIRE(fvm_gc_roots_begin(context, &roots) == FVM_OK);
+    REQUIRE(fvm_value_string_utf16(context, payload, 3, &text) == FVM_OK);
+    REQUIRE(fvm_value_string_bytes(&prefix, text.string + 1, 2) == FVM_OK);
+    REQUIRE(fvm_gc_roots_add(roots, &prefix) == FVM_OK);
     submit(context, 0);
+    REQUIRE(fvm_value_string_utf16(context, payload, 3, &text) == FVM_OK);
+    REQUIRE(fvm_value_string_utf16(context, payload, 3, &text) == FVM_OK);
+    REQUIRE(fvm_value_string_bytes(&tail, text.string + 2, 1) == FVM_OK);
+    REQUIRE(fvm_gc_roots_add(roots, &tail) == FVM_OK);
+    REQUIRE(fvm_value_string_utf16(context, payload, 3, &text) == FVM_OK);
+    REQUIRE(fvm_value_string_bytes(&terminator, text.string + 3, 0) == FVM_OK);
+    REQUIRE(fvm_gc_roots_add(roots, &terminator) == FVM_OK);
     for (i = 0; i < 3000; ++i)
     {
         REQUIRE(fvm_gc_background_step(context, NULL) == FVM_OK);
@@ -281,8 +299,11 @@ static void no_object_candidates(FVM_Runtime *runtime, int string_mode)
     REQUIRE(fvm_gc_string_stats(context, &strings) == FVM_OK);
     if (string_mode == FVM_GC_STRINGS_TRACED)
     {
-        REQUIRE(strings.buffers == 320);
+        REQUIRE(strings.buffers == 323);
     }
+    REQUIRE(prefix.string[0] == 0 && prefix.string[1] == 'B' && tail.string[0] == 'B');
+    REQUIRE(terminator.string[0] == 0);
+    fvm_gc_roots_end(roots);
     fvm_context_destroy(context);
 }
 

@@ -10,9 +10,19 @@
 /* [GC:] Compare flat allocation addresses without subtraction overflow or pointer ordering UB. */
 static int compare_string_ranges(const void *left, const void *right)
 { /* [GC:] Read only copied allocation metadata; no callbacks or string bytes are accessed. */
-    size_t a = ((const FVM_StringGCRange *)left)->address;
-    size_t b = ((const FVM_StringGCRange *)right)->address;
+    size_t a = ((const FVM_StringGCRange *)left)->offset;
+    size_t b = ((const FVM_StringGCRange *)right)->offset;
     return a < b ? -1 : a > b ? 1 : 0;
+}
+
+
+/* [GC:] EN/RU: See string_ranges.hpp. / См. string_ranges.hpp. */
+void fvm_gc_sort_ranges(FVM_StringGCRanges &ranges)
+{
+    if (ranges.size() > 1)
+    {
+        std::qsort(ranges.begin(), ranges.size(), sizeof(FVM_StringGCRange), compare_string_ranges);
+    }
 }
 
 
@@ -46,32 +56,29 @@ extern "C" FVM_Result fvm_gc_string_state(FVM_Context *c, int *out)
 }
 
 
-/* [GC:] Allocate all range/mark storage before any finalizer or resource release can run. */
-FVM_StringGCPlan::FVM_StringGCPlan(FVM_Context *c) : context_(c), enabled_(c->gc_strings_traced)
+/* [GC:] EN: Reuse the worker's immutable prefix. Explicit collections and
+ * tracing enabled after submission build the missing index on the owner.
+ * RU: Использовать неизменяемое начало из фонового потока. При явной сборке
+ * и позднем включении учёта владелец строит недостающую часть индекса. */
+FVM_StringGCPlan::FVM_StringGCPlan(FVM_Context *c, const FVM_StringGCRanges *prefix)
+    : context_(c), enabled_(c->gc_strings_traced), origin_(0), prefix_(prefix)
 {
-    /* [GC:] Legacy arena mode introduces no new collection allocations or string lifetime changes.
-     */
-    if (!enabled_)
+    if (!enabled_ || c->strings.empty())
     {
         return;
     }
-    /* [GC:] Existing descriptors retain stable indexes even if finalizers append new allocations.
-     */
-    size_t count = c->strings.size();
-    ranges_.resize(count);
+    const size_t count = c->strings.size();
+    origin_ = reinterpret_cast<size_t>(c->strings[0].data);
+    const size_t first = prefix_ ? prefix_->size() : 0;
     live_.resize(count);
-    /* [GC:] Copy POD metadata rather than retaining pointers into the movable descriptor vector. */
-    for (size_t i = 0; i < count; ++i)
+    tail_.reserve(count - first);
+    for (size_t i = first; i < count; ++i)
     {
-        ranges_[i].address = reinterpret_cast<size_t>(c->strings[i].data);
-        ranges_[i].length = c->strings[i].length;
-        ranges_[i].index = i;
+        const FVM_ContextString &item = c->strings[i];
+        const FVM_StringGCRange range = {reinterpret_cast<size_t>(item.data) - origin_, item.length, i};
+        tail_.push_back(range);
     }
-    /* [GC:] Sorting enables logarithmic lookup of exact and interior borrowed views. */
-    if (count)
-    {
-        std::qsort(ranges_.begin(), count, sizeof(FVM_StringGCRange), compare_string_ranges);
-    }
+    fvm_gc_sort_ranges(tail_);
 }
 
 
@@ -85,19 +92,17 @@ void FVM_StringGCPlan::reset()
 }
 
 
-/* [GC:] Mark a registered buffer without dereferencing borrowed or external string pointers. */
-void FVM_StringGCPlan::mark(const char *text)
-{ /* [GC:] External strings are not owned by this collector; empty legacy plans do no work. */
-    if (!enabled_ || !text || ranges_.empty())
-    {
-        return;
-    }
-    /* [GC:] Find the last allocation whose start does not exceed the reachable view address. */
-    size_t address = reinterpret_cast<size_t>(text), low = 0, high = ranges_.size();
+/* [GC:] EN: Find an exact or interior view including the trailing NUL,
+ * without dereferencing any string. Search each disjoint index separately.
+ * RU: Найти начало строки или часть вплоть до завершающего нуля, не читая
+ * саму строку. Поиск выполняется отдельно в двух частях индекса. */
+static bool mark_view(const FVM_StringGCRanges &ranges, size_t offset, fvm_detail::vector<unsigned char> &live)
+{
+    size_t low = 0, high = ranges.size();
     while (low < high)
     {
-        size_t middle = low + (high - low) / 2;
-        if (ranges_[middle].address <= address)
+        const size_t middle = low + (high - low) / 2;
+        if (ranges[middle].offset <= offset)
         {
             low = middle + 1;
         }
@@ -106,17 +111,26 @@ void FVM_StringGCPlan::mark(const char *text)
             high = middle;
         }
     }
-    /* [GC:] A pointer preceding every registered allocation cannot own one of these buffers. */
-    if (!low)
+    if (low && offset - ranges[low - 1].offset <= ranges[low - 1].length)
+    {
+        live[ranges[low - 1].index] = 1;
+        return true;
+    }
+    return false;
+}
+
+
+/* [GC:] EN/RU: See strings.hpp. / См. strings.hpp. */
+void FVM_StringGCPlan::mark(const char *text)
+{
+    if (!text || live_.empty())
     {
         return;
     }
-    const FVM_StringGCRange &range = ranges_[low - 1];
-    /* [GC:] Include a view of the final terminator; subtraction avoids address-plus-length
-     * overflow. */
-    if (address - range.address <= range.length)
+    const size_t offset = reinterpret_cast<size_t>(text) - origin_;
+    if (!prefix_ || !mark_view(*prefix_, offset, live_))
     {
-        live_[range.index] = 1;
+        mark_view(tail_, offset, live_);
     }
 }
 

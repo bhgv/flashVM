@@ -42,7 +42,7 @@ static void retire_damage(FVM_PairedView *view, FVM_Context *context, FVM_Object
     damage_property(name, view->damage[at].slot);
     fvm_value_undefined(&empty);
     (void)fvm_object_set(context, host, name, &empty);
-    if (view->damage[at].editor_input == PAIRED_PANE_TAB)
+    if (view->damage[at].editor_input != PAIRED_PANE_PREVIEW)
     {
         ++view->activity;
     }

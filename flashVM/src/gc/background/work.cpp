@@ -23,6 +23,7 @@ void fvm_gc_trace_snapshot(FVM_GCGraph &graph)
 {
     try
     {
+        fvm_gc_sort_ranges(graph.ranges);
         fvm_detail::vector<size_t> pending;
         fvm_detail::vector<unsigned char> live;
         live.resize(graph.count);

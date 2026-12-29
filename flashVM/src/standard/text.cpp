@@ -3194,6 +3194,13 @@ bool fvm_textfield_upgrade_filters(FVM_Context *context, FVM_Object *object, con
 }
 
 
+/* [GC:] EN/RU: See text_state.hpp. / См. text_state.hpp. */
+bool fvm_textfield_leaf_release(const FVM_Object &object)
+{
+    return object.resource_kind == TEXT_FIELD && object.release_resource == release_field;
+}
+
+
 /* [GC:] Retain native TextField text only when its owning managed object is reachable. */
 const char *fvm_textfield_string_root(const FVM_Object *object)
 { /* [GC:] Other native kinds and released fields do not own context text buffers. */

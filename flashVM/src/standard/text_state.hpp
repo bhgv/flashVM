@@ -105,6 +105,11 @@ const char *fvm_text_callback_selector(FVM_NativeFunction, void *);
 void *fvm_text_callback_userdata(unsigned long, const char *);
 
 
+/* [GC:] EN: Identify the built-in destructor that only retires field storage.
+ * RU: Опознать встроенный деструктор, освобождающий только память поля. */
+bool fvm_textfield_leaf_release(const FVM_Object &);
+
+
 /* [GC:] Expose the native text buffer as an implicit root of a reachable TextField. */
 const char *fvm_textfield_string_root(const FVM_Object *);
 #endif

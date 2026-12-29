@@ -67,12 +67,36 @@ static void copy_slot(void *state, FVM_Object *object)
 }
 
 
+/* [GC:] EN: Copy at most one slice of stable string descriptors per object
+ * slice. Later appends stay in the owner tail. Any rollback cancels the draft.
+ * RU: За одну порцию объектов скопировать не больше одной порции описаний
+ * строк. Остаток обработает владелец. Откат отменяет снимок. */
+static void copy_ranges(const FVM_Context &context, FVM_GCGraph &graph)
+{
+    FVM_StringGCRanges &ranges = graph.ranges;
+    if (ranges.size() == graph.string_count)
+    {
+        return;
+    }
+    const size_t origin = reinterpret_cast<size_t>(context.strings[0].data);
+    const size_t count = graph.string_count;
+    size_t left = FVM_GC_CAPTURE_ENTRY_LIMIT;
+    for (size_t i = ranges.size(); i < count && left; ++i, --left)
+    {
+        const FVM_ContextString &item = context.strings[i];
+        const FVM_StringGCRange range = {reinterpret_cast<size_t>(item.data) - origin, item.length, i};
+        ranges.push_back(range);
+    }
+}
+
+
 /* [GC:] EN: Extend the owner-local draft. Set more when another safe point
  * can advance it. The last slice also publishes copied activation roots.
  * RU: Дополнить черновик владельца. Установить more, когда нужна следующая
  * безопасная точка. Последняя порция копирует и корни вызовов. */
 static void copy_slice(FVM_Context *context, FVM_GCGraph &graph, int *more)
 {
+    copy_ranges(*context, graph);
     CopyEdges copy = {context, graph.count, &graph.edges};
     const FVM_GCVisitor visitor = {&copy, copy_slot, 0};
     const size_t first = graph.ends.size();
@@ -106,7 +130,7 @@ static void copy_slice(FVM_Context *context, FVM_GCGraph &graph, int *more)
             graph.roots.push_back(i);
         }
     }
-    if (graph.ends.size() == graph.count)
+    if (graph.ends.size() == graph.count && graph.ranges.size() == graph.string_count)
     {
         copy.output = &graph.roots;
         fvm_gc_visit_roots(context, visitor);
@@ -276,12 +300,14 @@ extern "C" FVM_Result fvm_gc_background_step(FVM_Context *context, int *more)
     {
         if (!background.graph)
         {
-            background.graph = new FVM_GCGraph(context->objects.size(), context->gc_allocations);
+            background.graph = new FVM_GCGraph(context->objects.size(),
+                context->gc_strings_traced ? context->strings.size() : 0, context->gc_allocations);
+            background.graph->ranges.reserve(background.graph->string_count);
             background.graph->ends.reserve(background.graph->count);
         }
         FVM_GCGraph &graph = *background.graph;
         copy_slice(context, graph, more);
-        if (graph.ends.size() != graph.count)
+        if (graph.ends.size() != graph.count || graph.ranges.size() != graph.string_count)
         {
             return FVM_OK;
         }

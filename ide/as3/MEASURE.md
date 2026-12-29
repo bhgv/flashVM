@@ -523,6 +523,15 @@ Adding `sdl_ms` would count part of the interval twice. Outliers remain.
 Interpreter p95 rose and one legacy JIT selection took 60.238 ms. This
 local run excludes physical display latency.
 
+### Grouped source scrolling
+
+The `text-scroll-mdi` replay injects 32 fractional diagonal events with Dis
+paused. A secondary editor refresh could widen the scroll rectangle to the
+entire group before submission. The view defers secondary updates until
+the visible scroll patch is presented or discarded. The host then wakes the
+owner. The replay verifies both changed pixels and the bounds recorded by
+the player in both modes.
+
 ## Device checks
 
 In a graphical session without the probe, open the same SVG with

@@ -835,6 +835,16 @@ package desktop {
         // для обычной отрисовки полки, если не удалось запустить её поток.
         public function serviceTabPaint(port:*):Number {
             var request:* = {};
+            // EN: Defer secondary editor updates while the first wheel patch
+            // is pending. The host wakes the view on presentation or discard.
+            // RU: Отложить вторичные обновления редактора до показа прокрутки.
+            // Хост разбудит представление после показа или отмены.
+            if (!this.tabPainting && !this.tabPress && port.repaintCameraPane != null) {
+                request.viewportPending = true;
+                if (port.repaintCameraPane(request)) {
+                    return -1;
+                }
+            }
             if (this.syncShelfSelection()) {
                 request.shelfCards = this.cardLayer;
                 this.shelfRecovery = !port.repaintCameraPane(request);

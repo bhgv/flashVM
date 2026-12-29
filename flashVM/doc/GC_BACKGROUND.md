@@ -33,6 +33,21 @@ checks reachability again when callbacks can change it. Then it removes
 dead entries from the heap and gives their storage to the retirement thread.
 Validation still scales with the current live graph.
 
+The owner freezes the traced string count when capture starts. Each slice
+copies up to 2048 numeric string descriptors in addition to the object
+entries. The [trace worker](../src/gc/background/work.cpp) sorts offsets,
+lengths and indices. The origin and string bytes stay with the owner.
+[Lookup](../src/gc/mark_sweep/strings.cpp) handles interior views and the
+terminating NUL in that index and a separate index for allocations after
+capture started. Import rollback cancels capture before shrinking the table.
+Explicit synchronous collection builds the entire index on the owner.
+
+The built-in path hull and TextField destructors only release private
+storage. The collector identifies their exact release callbacks and skips
+the additional trace after these releases. One other callback in the batch
+preserves the full additional trace for new references. Tests include mixed
+batches, late roots and string views on both sides of the snapshot boundary.
+
 An explicit `gc.collect()`, `gc.step()` above the threshold, or
 [`FVM_GC_FULL`](../include/flashvm/gc.h#L26) runs one synchronous owner pass.
 Suspension, a synchronous collection, context shutdown and a rolled-back

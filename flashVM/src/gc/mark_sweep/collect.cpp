@@ -5,6 +5,8 @@
 #include "../../core/sampler_state.hpp"
 #include "collect.hpp"
 #include "strings.hpp"
+#include "../../standard/movieclip_path_hull.hpp"
+#include "../../standard/text_state.hpp"
 #include "../background/work.hpp"
 #include "../common/edges.hpp"
 #include "../common/weak_object.hpp"
@@ -157,8 +159,7 @@ static FVM_Result collect(FVM_Context *context, const FVM_GCGraph *graph, FVM_GC
         return FVM_OK;
     }
     const size_t slots = graph ? graph->candidates.size() : original_count;
-    FVM_StringGCPlan strings(context);
-    strings.reset();
+    FVM_StringGCPlan strings(context, graph ? &graph->ranges : 0);
     mark_live(context, strings, original_count, graph, false);
     if (retired)
     {
@@ -195,7 +196,7 @@ static FVM_Result collect(FVM_Context *context, const FVM_GCGraph *graph, FVM_GC
         mark_live(context, strings, original_count, 0, graph != 0);
     }
 
-    bool released_resources = false;
+    bool release_can_publish = false;
     size_t first_dead = context->objects.size();
     for (size_t i = 0; i < (graph ? slots : context->objects.size()); ++i)
     {
@@ -207,7 +208,17 @@ static FVM_Result collect(FVM_Context *context, const FVM_GCGraph *graph, FVM_GC
             {
                 first_dead = slot;
             }
-            released_resources = released_resources || object->release_resource;
+            /* [GC:] EN: Only exact built-in destructors for private geometry
+             * and text storage cannot publish references. Keep the extra trace
+             * for arbitrary callbacks, including mixed retirement batches.
+             * RU: Только известные деструкторы внутренних границ и текстовых
+             * полей не публикуют ссылок. Сохранить повторный обход для прочих
+             * обработчиков, включая смешанные пакеты. */
+            if (object->release_resource && !release_can_publish &&
+                !fvm_movieclip_path::retained_hull(*object) && !fvm_textfield_leaf_release(*object))
+            {
+                release_can_publish = true;
+            }
             FVM_Result result = fvm_release_object_resource(context, object);
             if (status == FVM_OK)
             {
@@ -215,7 +226,7 @@ static FVM_Result collect(FVM_Context *context, const FVM_GCGraph *graph, FVM_GC
             }
         }
     }
-    if (released_resources)
+    if (release_can_publish)
     {
         /* [GC:] Resource callbacks can publish new edges to released shells. */
         mark_live(context, strings, original_count, 0, true);
