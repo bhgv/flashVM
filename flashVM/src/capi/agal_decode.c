@@ -35,14 +35,14 @@ static int zero_bytes(const unsigned char *p, unsigned int count)
  * RU: Вернуть число источников; ноль для неизвестной или неподдержанной команды. */
 unsigned int fvm_agal_arity(unsigned int op)
 {
-    if (op <= AGAL_M34 || (op >= AGAL_IFE && op <= AGAL_IFL) || op == AGAL_KIL || op == AGAL_TEX || (op >= AGAL_SGE && op <= AGAL_SNE))
+    if (op <= AGAL_DDY || (op >= AGAL_IFE && op <= AGAL_IFL) || op == AGAL_KIL || op == AGAL_TEX || (op >= AGAL_SGE && op <= AGAL_SNE))
     {
         switch (op)
         {
         case AGAL_MOV: case AGAL_RCP: case AGAL_FRC: case AGAL_SQT:
         case AGAL_RSQ: case AGAL_LOG: case AGAL_EXP: case AGAL_NRM:
         case AGAL_SIN: case AGAL_COS: case AGAL_ABS: case AGAL_NEG:
-        case AGAL_SAT: case AGAL_KIL: case AGAL_SGN:
+        case AGAL_SAT: case AGAL_KIL: case AGAL_SGN: case AGAL_DDX: case AGAL_DDY:
             return 1U;
         default:
             return 2U;
@@ -307,6 +307,14 @@ static FVM_Result instruction(const unsigned char *p, AgalPlan *plan,
         return FVM_UNSUPPORTED;
     }
     ins->opcode = (unsigned char)opcode;
+    if (opcode == AGAL_DDX || opcode == AGAL_DDY)
+    {
+        if (!plan->stage || plan->version != AGAL2_VERSION)
+        {
+            return FVM_UNSUPPORTED;
+        }
+        plan->derivatives = 1U;
+    }
     if (opcode == AGAL_KIL)
     {
         if (!plan->stage || !zero_bytes(p + 4, 4))
@@ -454,6 +462,16 @@ FVM_Result fvm_agal_decode(const void *data, size_t bytes, unsigned int stage, u
         if (result != FVM_OK)
         {
             return result;
+        }
+    }
+    if (plan->derivatives)
+    {
+        for (i = 0; i < plan->count; ++i)
+        {
+            if (plan->flow || plan->code[i].opcode == AGAL_TEX || plan->code[i].opcode == AGAL_KIL)
+            {
+                return FVM_UNSUPPORTED;
+            }
         }
     }
     return !flow.depth && output == AGAL_ALL ? FVM_OK : FVM_INVALID_ARGUMENT;

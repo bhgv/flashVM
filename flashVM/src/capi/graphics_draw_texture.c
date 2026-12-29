@@ -110,6 +110,7 @@ static FVM_Result render_texture(FVM_GraphicsDevice *device,
         return result;
     }
     target.width = span.width;
+    target.height = span.height;
     target.depth = NULL;
     if (stencil)
     {
@@ -215,6 +216,7 @@ FVM_Result fvm_draw_multisample_texture(FVM_GraphicsDevice *device,
         return result;
     }
     target.width = selected->span.width;
+    target.height = selected->span.height;
     target.sample_count = selected->sample_count;
     target.state = selected->pipeline;
     target.stencil = selected->stencil;

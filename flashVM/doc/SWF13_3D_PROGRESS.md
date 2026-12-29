@@ -4,6 +4,10 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2810 — R26 · Aligned fragment derivatives
+
+[Aligned fragment derivatives](GRAPHICS_AGAL2.md#derivatives-02810) — Native AGAL2 ddx/ddy on complete aligned 2x2 CPU quads; GLSL120/ESSL100 independently tested; straight-line only, without TEX/KIL/MSAA.
+
 ## 0.2808 — R26 · Non-mip TEX in AGAL2 structured flow
 
 [Non-mip TEX in AGAL2 structured flow](GRAPHICS_AGAL2.md#flow-tex-02808) — Native non-mip sampling on divergent paths; static and effective mip states still rejected before execution.

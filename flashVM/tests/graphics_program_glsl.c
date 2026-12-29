@@ -118,7 +118,7 @@ static int test(int argc, char **argv)
             emit_tex(&fragment, AGAL_TEMP, 0, AGAL_ALL, FC0, 0, -4, 0, 0, 1, 1);
             emit_tex(&fragment, AGAL_TEMP, 0, AGAL_ALL, FC1, 1, 0, 1, 0, 0, 0);
         }
-        else if ((op < AGAL_IFE || op > AGAL_EIF) && fvm_agal_arity(op))
+        else if ((op < AGAL_DDX || op > AGAL_EIF) && fvm_agal_arity(op))
         {
             mask = op == AGAL_NRM || op == AGAL_CRS || op == AGAL_M33 || op == AGAL_M34 ?
                 AGAL_XYZ : AGAL_ALL;

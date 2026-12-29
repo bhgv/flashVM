@@ -217,6 +217,33 @@ static int scalar(unsigned int op, double a, double b, double *out)
 }
 
 
+/* EN: Validate all written lanes before updating register scratch.
+ * RU: Проверить все записываемые компоненты до записи регистра. */
+static FVM_Result store_value(const AgalInstruction *ins, float temps[AGAL_TEMPS][4],
+    FVM_GraphicsShaderOutputs2 *result, const double *value)
+{
+    unsigned int i;
+    float *dest;
+    dest = ins->type == AGAL_TEMP ? temps[ins->reg] :
+        (ins->type == AGAL_VARYING ? result->varyings[ins->reg] : result->output);
+    for (i = 0; i < 4U; ++i)
+    {
+        if ((ins->mask & (1U << i)) && !finite_float(value[i]))
+        {
+            return FVM_INVALID_ARGUMENT;
+        }
+    }
+    for (i = 0; i < 4U; ++i)
+    {
+        if (ins->mask & (1U << i))
+        {
+            dest[i] = (float)value[i];
+        }
+    }
+    return FVM_OK;
+}
+
+
 /* EN: Evaluate an instruction into an independent result, then publish only
  * its selected lanes, preserving source aliasing. Set discard on kill.
  * RU: Вычислить команду независимо, затем записать только выбранные компоненты,
@@ -233,7 +260,6 @@ static FVM_Result execute(FVM_GraphicsDevice *device, const AgalPlan *plan,
     double b[4] = {0.0, 0.0, 0.0, 0.0};
     double value[4] = {0.0, 0.0, 0.0, 0.0};
     double length;
-    float *dest;
     if (op == AGAL_TEX)
     {
         mask = plan->samplers[ins->b.reg].faces == FVM_GRAPHICS_TEXTURE_CUBE ? AGAL_XYZ : AGAL_XY;
@@ -318,24 +344,11 @@ static FVM_Result execute(FVM_GraphicsDevice *device, const AgalPlan *plan,
             break;
         }
     }
-    dest = ins->type == AGAL_TEMP ? temps[ins->reg] :
-        (ins->type == AGAL_VARYING ? result->varyings[ins->reg] : result->output);
-    for (i = 0; i < 4U; ++i)
-    {
-        if ((ins->mask & (1U << i)) && !finite_float(value[i]))
-        {
-            return FVM_INVALID_ARGUMENT;
-        }
-    }
-    for (i = 0; i < 4U; ++i)
-    {
-        if (ins->mask & (1U << i))
-        {
-            dest[i] = (float)value[i];
-        }
-    }
-    return FVM_OK;
+    return store_value(ins, temps, result, value);
 }
+
+
+#include "agal_eval_derivative.inc"
 
 
 /* EN: Evaluate source coordinates before executing tex in any lane. Invalid
@@ -383,7 +396,12 @@ FVM_Result fvm_agal_evaluate_samples(FVM_GraphicsDevice *device, const AgalPlan 
     unsigned int lane;
     unsigned int limit = plan->stage ? AGAL_PLAN_FRAGMENT_CONSTANTS(plan) : AGAL_PLAN_VERTEX_CONSTANTS(plan);
     FVM_GraphicsSamplerState states[FVM_GRAPHICS_AGAL2_TEXTURE_SLOTS];
-    FVM_Result status = fvm_agal_sampler_preflight(device, plan, bound, states);
+    FVM_Result status;
+    if (plan->derivatives)
+    {
+        return FVM_UNSUPPORTED;
+    }
+    status = fvm_agal_sampler_preflight(device, plan, bound, states);
     if (status != FVM_OK)
     {
         return status;

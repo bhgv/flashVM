@@ -77,6 +77,8 @@ typedef enum AgalOpcode
     AGAL_M33 = 23, /* Matrix 3x3 / Матрица 3x3. */
     AGAL_M44 = 24, /* Matrix 4x4 / Матрица 4x4. */
     AGAL_M34 = 25, /* Matrix 3x4 / Матрица 3x4. */
+    AGAL_DDX = 26, /* Screen x derivative / Производная x. */
+    AGAL_DDY = 27, /* Screen y derivative / Производная y. */
     AGAL_IFE = 28, /* Scalar equal / Равны. */
     AGAL_INE = 29, /* Scalar not equal / Не равны. */
     AGAL_IFG = 30, /* Scalar greater or equal / Не меньше. */
@@ -144,6 +146,7 @@ typedef struct AgalPlan
     unsigned int stage;    /* 0 vertex or 1 fragment / Стадия. */
     unsigned int attributes; /* Used va slot mask / Маска используемых va. */
     unsigned int relative_constants; /* Full vertex bank needed / Нужен весь банк vc. */
+    unsigned int derivatives; /* Needs a raster quad / Нужен квадрат проб. */
     unsigned int flow; /* Structured flow present / Есть ветвление. */
     unsigned char may_write[FVM_GRAPHICS_AGAL2_VARYINGS]; /* Any vertex write / Любая запись. */
     unsigned char reads[FVM_GRAPHICS_AGAL2_VARYINGS];  /* Fragment read lanes / Чтение. */
@@ -211,6 +214,14 @@ typedef struct AgalInvocation
     const float (*constants)[4]; /* Stage constant storage / Банк стадии. */
     const float (*varyings)[4]; /* v, fragment only / Только фрагмент. */
 } AgalInvocation;
+
+
+/* EN: Execute a complete aligned fragment quad, ordered bottom-left,
+ * bottom-right, top-left, top-right. Publish only the selected real lane.
+ * RU: Исполнить выровненный квадрат фрагментов: нижний левый, нижний
+ * правый, верхний левый, верхний правый. Публикуется выбранная проба. */
+FVM_Result fvm_agal_evaluate_quad(FVM_GraphicsDevice *device, const AgalPlan *plan,
+    const AgalInvocation *inputs, unsigned int center, FVM_GraphicsShaderOutputs2 *out);
 
 
 /* EN: Execute center and optional helper fragments in instruction order.

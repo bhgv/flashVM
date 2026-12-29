@@ -139,7 +139,7 @@ FVM_Result fvm_graphics_program_preflight_textures(FVM_GraphicsDevice *device, F
  * RU: Выдать числа команд готовой пары с AGAL2 или нули для чистой AGAL1;
  * при ошибке выходы неизменны. */
 FVM_Result fvm_graphics_program_draw_steps(FVM_GraphicsDevice *device, FVM_GraphicsHandle program,
-    unsigned int *vertex_steps, unsigned int *fragment_steps);
+    unsigned int *vertex_steps, unsigned int *fragment_steps, unsigned int *quad);
 
 
 /* EN: Validate a pipeline snapshot against explicit target dimensions.
@@ -153,6 +153,7 @@ int fvm_graphics_pipeline_valid(unsigned int width, unsigned int height,
 FVM_Result fvm_graphics_device_ready_surface(const FVM_GraphicsDevice *device);
 
 #define FVM_FRAGMENT_SAMPLES 3U /* Center, x+1, y+1 / Центр и два соседа. */
+#define FVM_DERIVATIVE_SAMPLES 4U /* Aligned 2x2 quad / Квадрат 2x2. */
 #define FVM_FRAGMENT_CENTER 1U /* Valid center bit / Бит действительного центра. */
 
 
@@ -171,5 +172,10 @@ typedef struct FvmRasterInput
  * Публикуется только центр; valid — маска заполненных входов, включая бит 0. */
 FVM_Result fvm_graphics_program_run_raster(FVM_GraphicsDevice *device,
     const FvmRasterInput *inputs, unsigned int valid, FVM_GraphicsShaderOutputs2 *out);
+
+/* EN: Evaluate an aligned 2x2 raster quad with shared fragment constants.
+ * RU: Вычислить выровненный квадрат 2x2 с общими константами фрагментов. */
+FVM_Result fvm_graphics_program_run_quad(FVM_GraphicsDevice *device,
+    const FvmRasterInput *inputs, unsigned int center, FVM_GraphicsShaderOutputs2 *out);
 
 #endif

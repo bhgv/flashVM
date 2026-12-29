@@ -1,0 +1,207 @@
+/* Copyright (c) 2026 bhgv
+ * EN: AGAL2 derivatives, real quads, stage/operation guards and accounting.
+ * RU: Производные AGAL2, реальные квадраты, проверки стадий и учёт работы.
+ */
+#include "graphics_tex_wire_fixture.h"
+#include "flashvm/graphics_multisample.h"
+#include <stdlib.h>
+#include <float.h>
+
+static const Operand zero={0,0,0}; /* Empty operand / Пустой операнд. */
+static const Operand va={0,0,228}; /* Position / Позиция. */
+static const Operand uv={4,8,228}; /* Varying / Межстадийный. */
+static const Operand t={2,0,228}; /* Temp / Временный. */
+static const Operand tx={2,0,0}; /* X broadcast / X во всех компонентах. */
+static const Operand ty={2,0,85}; /* Y broadcast / Y во всех компонентах. */
+static const Operand fc={1,0,228}; /* Bias/color / Смещение/цвет. */
+
+
+/* EN: Make a nonlinear coordinate shader with in-place derivative writes.
+ * RU: Нелинейные координаты с производными в том же регистре. */
+static void pair(Movie *v,Movie *f)
+{
+    begin(v,0);
+    begin(f,1);
+    v->data[1]=2;
+    f->data[1]=2;
+    emit(v,0,3,0,15,va,zero);
+    emit(v,0,4,8,15,va,zero);
+    emit(f,3,2,0,3,uv,uv);
+    emit(f,26,2,0,1,tx,zero);
+    emit(f,27,2,0,2,ty,zero);
+    emit(f,1,3,0,3,t,fc);
+    emit(f,0,3,0,12,fc,zero);
+}
+
+
+/* EN: Native-only opt-in, no guest profile changes.
+ * RU: Только нативный допуск, без изменения гостевого профиля. */
+static FVM_Result admit(FVM_GraphicsDevice *d,FVM_GraphicsHandle h,const Movie *v,const Movie *f)
+{
+    return fvm_graphics_program_upload_options(d,h,v->data,v->size,f->data,f->size,
+        FVM_GRAPHICS_PROGRAM_AGAL2_SUBSET);
+}
+
+
+/* EN: Reject unsupported combinations, reserved operands and uninitialized
+ * lanes without replacing the existing valid pair.
+ * RU: Отклонить сочетания, зарезервированные поля и непрочитанные компоненты
+ * без замены прежней допустимой пары. */
+static int guards(FVM_GraphicsDevice *d,FVM_GraphicsHandle h)
+{
+    Movie v,f,bad;
+    unsigned int reads,helpers;
+    FVM_GraphicsShaderInputs2 in;
+    FVM_GraphicsShaderOutputs2 out,saved;
+    pair(&v,&f);
+    CHECK(admit(d,h,&v,&f)==FVM_OK && fvm_graphics_program_bind(d,h)==FVM_OK);
+    CHECK(fvm_graphics_program_preflight_textures(d,h,0,&reads,&helpers)==FVM_OK);
+    CHECK(reads==0 && helpers==15);
+    bad=f;
+    bad.data[1]=1;
+    bad.data[AGAL_HEADER_BYTES+8]=0;
+    bad.data[AGAL_HEADER_BYTES+16]=0;
+    CHECK(admit(d,h,&v,&bad)==FVM_UNSUPPORTED);
+    bad=v;
+    emit(&bad,26,2,0,15,va,zero);
+    CHECK(admit(d,h,&bad,&f)==FVM_UNSUPPORTED);
+    bad=f;
+    bad.data[AGAL_HEADER_BYTES+AGAL_RECORD_BYTES+16]=1;
+    CHECK(admit(d,h,&v,&bad)==FVM_INVALID_ARGUMENT);
+    bad=f;
+    bad.data[AGAL_HEADER_BYTES+AGAL_RECORD_BYTES+11]=255;
+    CHECK(admit(d,h,&v,&bad)==FVM_INVALID_ARGUMENT);
+    bad=f;
+    emit_tex(&bad,2,1,15,uv,0,0,0,0,0,0);
+    CHECK(admit(d,h,&v,&bad)==FVM_UNSUPPORTED);
+    bad=f;
+    emit(&bad,39,0,0,0,fc,zero);
+    CHECK(admit(d,h,&v,&bad)==FVM_UNSUPPORTED);
+    bad=f;
+    emit(&bad,28,0,0,0,tx,tx);
+    emit(&bad,33,0,0,0,zero,zero);
+    CHECK(admit(d,h,&v,&bad)==FVM_UNSUPPORTED);
+    memset(&in,0,sizeof(in));
+    memset(&out,0x55,sizeof(out));
+    in.struct_size=sizeof(in);
+    out.struct_size=sizeof(out);
+    saved=out;
+    CHECK(fvm_graphics_program_run2(d,h,FVM_GRAPHICS_SHADER_FRAGMENT,&in,&out)==FVM_UNSUPPORTED);
+    CHECK(fvm_graphics_program_run_bound2(d,FVM_GRAPHICS_SHADER_FRAGMENT,&in,&out)==FVM_UNSUPPORTED);
+    CHECK(!memcmp(&out,&saved,sizeof(out)));
+    return 1;
+}
+
+
+/* EN: Refuse more units than available.
+ * RU: Отказать при превышении доступной работы. */
+static FVM_Result charge(void *state,size_t units)
+{
+    size_t *left=(size_t *)state;
+    if (units>*left)
+    {
+        return FVM_ERROR;
+    }
+    *left-=units;
+    return FVM_OK;
+}
+
+
+/* EN: Run a clipped oversized triangle on a 4x4 target. Squared coordinates
+ * distinguish an aligned quad from a forward difference at every odd pixel.
+ * RU: Большой отсечённый треугольник на цели 4x4. Квадраты координат
+ * отличают выровненные группы от разности вперёд на нечётных пикселях. */
+static int draw(FVM_GraphicsDevice *d,FVM_GraphicsHandle h,int argc,char **argv)
+{
+    const unsigned long words[]={0xbf800000UL,0xbf800000UL,0,0x3f800000UL,
+        0x40400000UL,0xbf800000UL,0,0x3f800000UL,0xbf800000UL,0x40400000UL,0,0x3f800000UL};
+    const unsigned char indices[]={0,0,1,0,2,0};
+    const float constants[]={0.5f,0.5f,0,1};
+    unsigned char wire[48],pixels[64],saved[64];
+    FVM_GraphicsHandle vb,ib;
+    FVM_RasterColor black={0,0,0,0};
+    unsigned int i,b;
+    size_t budget=10000,used;
+    for (i=0;i<12;++i)
+    {
+        for (b=0;b<4;++b)
+        {
+            wire[i*4+b]=(unsigned char)(words[i]>>(8*b));
+        }
+    }
+    CHECK(fvm_graphics_device_configure(d,4,4)==FVM_OK);
+    CHECK(fvm_graphics_buffer_create_typed(d,FVM_GRAPHICS_BUFFER_VERTEX_F32,3,4,&vb)==FVM_OK);
+    CHECK(fvm_graphics_buffer_create_typed(d,FVM_GRAPHICS_BUFFER_INDEX_U16,3,1,&ib)==FVM_OK);
+    CHECK(fvm_graphics_buffer_upload_elements(d,vb,0,3,wire,sizeof(wire))==FVM_OK);
+    CHECK(fvm_graphics_buffer_upload_elements(d,ib,0,3,indices,sizeof(indices))==FVM_OK);
+    CHECK(fvm_graphics_vertex_bind(d,0,vb,0,FVM_GRAPHICS_VERTEX_FLOAT_4)==FVM_OK);
+    CHECK(fvm_graphics_program_set_constants(d,FVM_GRAPHICS_SHADER_FRAGMENT,0,1,constants,4)==FVM_OK);
+    CHECK(fvm_graphics_device_clear(d,black)==FVM_OK);
+    CHECK(fvm_graphics_device_draw_triangles_counted(d,ib,0,1,charge,&budget)==FVM_OK);
+    used=10000-budget;
+    CHECK(used>=16U*20U);
+    CHECK(fvm_graphics_device_present(d)==FVM_OK);
+    CHECK(fvm_graphics_device_readback(d,pixels,sizeof(pixels))==FVM_OK);
+    for (i=0;i<16;++i)
+    {
+        CHECK(pixels[i*4]==(i%4<2 ? 0 : 255));
+        CHECK(pixels[i*4+1]==(i/4<2 ? 255 : 0));
+        CHECK(pixels[i*4+2]==0 && pixels[i*4+3]==255);
+    }
+    CHECK(fvm_graphics_device_clear(d,black)==FVM_OK);
+    CHECK(fvm_graphics_device_present(d)==FVM_OK);
+    CHECK(fvm_graphics_device_readback(d,saved,sizeof(saved))==FVM_OK);
+    budget=used-1;
+    CHECK(fvm_graphics_device_draw_triangles_counted(d,ib,0,1,charge,&budget)==FVM_ERROR);
+    CHECK(fvm_graphics_device_present(d)==FVM_OK);
+    CHECK(fvm_graphics_device_readback(d,pixels,sizeof(pixels))==FVM_OK && !memcmp(saved,pixels,sizeof(saved)));
+    budget=used;
+    CHECK(fvm_graphics_device_draw_triangles_counted(d,ib,0,1,charge,&budget)==FVM_OK && !budget);
+    CHECK(fvm_graphics_device_configure_reference_multisample(d,4,4,2,0)==FVM_OK);
+    CHECK(fvm_graphics_device_clear(d,black)==FVM_OK);
+    CHECK(fvm_graphics_device_draw_triangles(d,ib,0,1)==FVM_UNSUPPORTED);
+    CHECK(fvm_graphics_device_present(d)==FVM_OK);
+    CHECK(fvm_graphics_device_readback(d,pixels,sizeof(pixels))==FVM_OK && !memcmp(saved,pixels,sizeof(saved)));
+    for (i=0;argc==5 && i<4;++i)
+    {
+        char source[8192];
+        size_t bytes;
+        FILE *file;
+        CHECK(fvm_graphics_program_glsl(d,h,(i%2)?FVM_GRAPHICS_SHADER_FRAGMENT:FVM_GRAPHICS_SHADER_VERTEX,
+            i>=2?FVM_GRAPHICS_ESSL_100:FVM_GRAPHICS_GLSL_120,source,sizeof(source),&bytes)==FVM_OK);
+        if (i%2)
+        {
+            CHECK(strstr(source,"dFdx(") && strstr(source,"dFdy("));
+            CHECK((strstr(source,"GL_OES_standard_derivatives")!=NULL)==(i>=2));
+        }
+        file=fopen(argv[i+1],"wb");
+        CHECK(file && fwrite(source,1,bytes-1,file)==bytes-1);
+        CHECK(fclose(file)==0);
+    }
+    return 1;
+}
+
+
+/* EN: Test guard and actual raster on one reference device.
+ * RU: Проверить ограничения и растр на эталонном устройстве. */
+static int test(int argc,char **argv)
+{
+    FVM_GraphicsDeviceConfig config;
+    FVM_GraphicsDevice *d=NULL;
+    FVM_GraphicsHandle h;
+    CHECK(fvm_graphics_device_config_init(&config)==FVM_OK);
+    CHECK(fvm_graphics_device_create_cpu(&config,&d)==FVM_OK);
+    CHECK(fvm_graphics_program_create(d,&h)==FVM_OK);
+    CHECK(guards(d,h) && draw(d,h,argc,argv));
+    fvm_graphics_device_destroy(d);
+    puts("PASS AGAL2 aligned derivatives, 16 pixels, stage guards, exact work rollback and MSAA refusal");
+    return 1;
+}
+
+
+/* EN: Optionally emit two GLSL/ESSL shader pairs.
+ * RU: По желанию вывести две пары GLSL/ESSL. */
+int main(int argc,char **argv)
+{
+    return (argc==1 || argc==5) && test(argc,argv) ? EXIT_SUCCESS : EXIT_FAILURE;
+}

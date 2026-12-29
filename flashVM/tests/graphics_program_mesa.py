@@ -178,7 +178,32 @@ def flow_texture_pixels(gl, program, es):
 
 # EN: Create one surfaceless pbuffer and test an independently compiled pair.
 # RU: Создать один surfaceless pbuffer и проверить независимо скомпилированную пару.
-def render(es, vertex, fragment, all_ops, relative=False, extended_fc=False, flow=False, samplers=False, flow_texture=False):
+def derivative_pixels(gl, program, es):
+    # EN: Match CPU squared varying coordinates; GL readback is bottom-up.
+    # RU: Квадраты координат как на CPU; GL readback снизу вверх.
+    attr = gl.attrib(program, b"fvm_va0")
+    uniform = gl.uniform(program, b"fvm_fc0")
+    check(attr >= 0 and uniform >= 0, "derivative registers")
+    vertices = (C.c_float * 12)(-1, -1, 0, 1, 3, -1, 0, 1, -1, 3, 0, 1)
+    gl.uniform4f(uniform, 0.5, 0.5, 0.0, 1.0)
+    gl.viewport(0, 0, 4, 4)
+    gl.disable(0x0BD0)
+    gl.enable_attrib(attr)
+    gl.attrib_pointer(attr, 4, 0x1406, 0, 0, C.cast(vertices, C.c_void_p))
+    gl.draw(0x0004, 0, 3)
+    gl.finish()
+    pixels = (C.c_ubyte * 64)()
+    gl.read(0, 0, 4, 4, 0x1908, 0x1401, pixels)
+    for y in range(4):
+        for x in range(4):
+            i = (4*y+x)*4
+            expected = (0 if x < 2 else 255, 0 if y < 2 else 255, 0, 255)
+            check(tuple(pixels[i:i+4]) == expected, f"derivative {x},{y}: {tuple(pixels[i:i+4])}")
+    check(gl.error() == 0, "derivative GL error")
+    print(f"{'ESSL100' if es else 'GLSL120'} AGAL2 derivatives all 16 pixels: PASS")
+
+
+def render(es, vertex, fragment, all_ops, relative=False, extended_fc=False, flow=False, samplers=False, flow_texture=False, derivatives=False):
     p, i, u = C.c_void_p, C.c_int, C.c_uint
     pi = C.POINTER(i)
     egl = C.CDLL("libEGL.so.1")
@@ -231,13 +256,15 @@ def render(es, vertex, fragment, all_ops, relative=False, extended_fc=False, flo
             gl.program_log(program, len(log), None, log)
             raise RuntimeError(log.value.decode(errors="replace"))
         gl.use(program)
-        if flow or samplers or flow_texture:
+        if flow or samplers or flow_texture or derivatives:
             if flow:
                 flow_pixels(gl, program, es)
             elif samplers:
                 sampler_pixels(gl, program, es)
-            else:
+            elif flow_texture:
                 flow_texture_pixels(gl, program, es)
+            else:
+                derivative_pixels(gl, program, es)
             gl.delete_program(program)
             for shader in (vs, fs, corpus):
                 gl.delete_shader(shader)
@@ -311,8 +338,8 @@ def render(es, vertex, fragment, all_ops, relative=False, extended_fc=False, flo
 # EN: Require explicit fixture paths; force Mesa software/surfaceless only here.
 # RU: Требовать пути тестовых шейдеров; программная Mesa только для этого теста.
 def main():
-    if len(sys.argv) not in (7, 9, 13, 17, 21, 25, 29):
-        raise SystemExit("usage: graphics_program_mesa.py v120 f120 all120 v100 f100 all100 [rel120 rel100 [agal2v120 agal2f120 agal2v100 agal2f100 [flowv120 flowf120 flowv100 flowf100 [varyv120 varyf120 varyv100 varyf100 [samplerv120 samplerf120 samplerv100 samplerf100 [flowtexv120 flowtexf120 flowtexv100 flowtexf100]]]]]]")
+    if len(sys.argv) not in (7, 9, 13, 17, 21, 25, 29, 33):
+        raise SystemExit("usage: graphics_program_mesa.py v120 f120 all120 v100 f100 all100 [rel120 rel100 [agal2v120 agal2f120 agal2v100 agal2f100 [flowv120 flowf120 flowv100 flowf100 [varyv120 varyf120 varyv100 varyf100 [samplerv120 samplerf120 samplerv100 samplerf100 [flowtexv120 flowtexf120 flowtexv100 flowtexf100 [derivv120 derivf120 derivv100 derivf100]]]]]]]")
     os.environ["EGL_PLATFORM"] = "surfaceless"
     os.environ["LIBGL_ALWAYS_SOFTWARE"] = "1"
     render(False, *sys.argv[1:4])
@@ -332,9 +359,13 @@ def main():
     if len(sys.argv) >= 25:
         render(False, sys.argv[21], sys.argv[22], sys.argv[3], samplers=True)
         render(True, sys.argv[23], sys.argv[24], sys.argv[6], samplers=True)
-    if len(sys.argv) == 29:
+    if len(sys.argv) >= 29:
         render(False, sys.argv[25], sys.argv[26], sys.argv[3], flow_texture=True)
         render(True, sys.argv[27], sys.argv[28], sys.argv[6], flow_texture=True)
+
+    if len(sys.argv) == 33:
+        render(False, sys.argv[29], sys.argv[30], sys.argv[3], derivatives=True)
+        render(True, sys.argv[31], sys.argv[32], sys.argv[6], derivatives=True)
 
 
 if __name__ == "__main__":

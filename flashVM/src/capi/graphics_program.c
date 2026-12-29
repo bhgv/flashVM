@@ -215,6 +215,10 @@ FVM_Result fvm_graphics_program_preflight_textures(FVM_GraphicsDevice *device,
      * all helper reads and instructions, including earlier non-mip samples.
      * RU: Mip-выборка может зависеть от прошлых tex; учесть все чтения и
      * команды соседей, включая ранние выборки без mip. */
+    if (program->fragment.derivatives)
+    {
+        helpers = FVM_DERIVATIVE_SAMPLES - 1U;
+    }
     *reads_per_fragment = reads * (1U + helpers);
     *helper_steps = helpers * program->fragment.count;
     return FVM_OK;
@@ -223,12 +227,12 @@ FVM_Result fvm_graphics_program_preflight_textures(FVM_GraphicsDevice *device,
 
 /* EN/RU: Contract/Договор — graphics_device_internal.h. */
 FVM_Result fvm_graphics_program_draw_steps(FVM_GraphicsDevice *device, FVM_GraphicsHandle handle,
-    unsigned int *vertex_steps, unsigned int *fragment_steps)
+    unsigned int *vertex_steps, unsigned int *fragment_steps, unsigned int *quad)
 {
     const DeviceBuffer *entry = fvm_graphics_program_entry(device, handle);
     const GraphicsProgram *program;
     int extended;
-    if (!entry || !vertex_steps || !fragment_steps || vertex_steps == fragment_steps)
+    if (!entry || !vertex_steps || !fragment_steps || !quad || vertex_steps == fragment_steps || quad == vertex_steps || quad == fragment_steps)
     {
         return FVM_INVALID_ARGUMENT;
     }
@@ -240,6 +244,7 @@ FVM_Result fvm_graphics_program_draw_steps(FVM_GraphicsDevice *device, FVM_Graph
     extended = program->vertex.version == AGAL2_VERSION || program->fragment.version == AGAL2_VERSION;
     *vertex_steps = extended ? program->vertex.count : 0U;
     *fragment_steps = extended ? program->fragment.count : 0U;
+    *quad = program->fragment.derivatives;
     return FVM_OK;
 }
 

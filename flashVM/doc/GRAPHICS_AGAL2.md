@@ -311,6 +311,35 @@ missing skipped-slot resource, dynamic mip rejection with output and target
 unchanged, and full indexed draw. Mesa GLSL120/ESSL100 independently
 produced the exact red/green split at all 16 pixels.
 
+## Aligned screen derivatives (v0.2810)
+
+<a id="derivatives-02810"></a>
+
+Native AGAL2 fragment opcodes 26 (ddx) and 27 (ddy) accept the unary
+wire form, ordinary swizzles and destination masks. AGAL1 and vertex
+derivatives remain unsupported. The CPU reference runs a complete 2x2
+quad aligned to even framebuffer x and bottom-origin y. Neighbor
+varyings use the same clipped triangle's perspective interpolation even
+outside coverage/scissor; ddx is right minus left, ddy upper minus lower.
+Every source is snapshotted across four lanes before writing any
+destination, preserving masked and in-place operations. Failure to
+interpolate or evaluate a helper rolls back the complete draw.
+
+The subset admits straight-line single-sample rendering (backbuffer or
+RTT); TEX, KIL, structured flow and MSAA combinations are unsupported.
+Standalone calls without raster context return UNSUPPORTED without
+publishing results. Static draw accounting charges four fragment
+instruction visits per covered invocation. GLSL120 emits dFdx/dFdy,
+ESSL100 explicitly requires GL_OES_standard_derivatives. Consumers must
+provide the extension and honor the subset; higher-order derivatives
+are not portable GPU behavior. No guest Standard, physical GPU,
+derivative-in-divergent-flow or float/MRT acceptance is claimed.
+
+[Regression](../tests/graphics_program_agal2_derivatives.c): stage/version
+and operand validation, preserved pair/output, nonlinear high-varying
+quad split at all 16 pixels, exact budget and MSAA rollback. Independent
+Mesa GLSL120/ESSL100 produced the same 16 pixel colors.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

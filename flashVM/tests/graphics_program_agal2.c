@@ -151,7 +151,7 @@ static int render_pair(FVM_GraphicsDevice *d, FVM_GraphicsHandle h, int argc, ch
     bad.data[7 + 24 + 16] = 26;
     CHECK(admit(d, h, &bad, &fragment) == FVM_INVALID_ARGUMENT);
     bad = fragment;
-    bad.data[7 + 24] = 26; /* ddx not implemented yet / ddx пока нет. */
+    bad.data[7 + 24] = 34; /* Reserved opcode / Зарезервированный код. */
     CHECK(admit(d, h, &vertex, &bad) == FVM_UNSUPPORTED);
     CHECK(fvm_graphics_texture_create(d, 2, 2, 1, 1, &texture) == FVM_OK);
     CHECK(fvm_graphics_texture_upload(d, texture, 0, 0, pixels, sizeof(pixels)) == FVM_OK);

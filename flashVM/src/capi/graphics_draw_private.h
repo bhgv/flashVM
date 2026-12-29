@@ -30,6 +30,8 @@ typedef struct FvmDrawTarget
     unsigned char *pixels;           /* Private RGBA8 copy / Закрытая копия RGBA8. */
     FVM_GraphicsStencilState stencil; /* Fixed S8 state / Состояние S8. */
     FVM_GraphicsPipelineState state; /* Fixed draw state / Состояние вызова. */
+    unsigned int height; /* Full target height / Высота цели. */
+    unsigned int derivative_quad; /* True for screen derivatives / Экранные производные. */
     unsigned int width;              /* Full backbuffer width / Ширина back. */
     unsigned int sample_count;       /* Color/depth samples per pixel / Пробы пикселя. */
     FVM_GraphicsDrawWork work; /* Optional accounting / Учёт работы. */

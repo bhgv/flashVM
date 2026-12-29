@@ -249,6 +249,37 @@ FVM_Result fvm_graphics_program_run_raster(FVM_GraphicsDevice *device,
 }
 
 
+/* EN/RU: Contract/Договор — graphics_device_internal.h. */
+FVM_Result fvm_graphics_program_run_quad(FVM_GraphicsDevice *device,
+    const FvmRasterInput *inputs, unsigned int center, FVM_GraphicsShaderOutputs2 *out)
+{
+    FVM_GraphicsHandle handle;
+    const AgalPlan *plan;
+    AgalInvocation views[FVM_DERIVATIVE_SAMPLES];
+    unsigned int i;
+    FVM_Result result = fvm_graphics_program_get_bound(device, &handle);
+    if (result == FVM_OK)
+    {
+        result = select_plan(device, handle, FVM_GRAPHICS_SHADER_FRAGMENT, &plan);
+    }
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    if (!inputs || !out || center >= FVM_DERIVATIVE_SAMPLES || !plan->derivatives)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    for (i = 0; i < FVM_DERIVATIVE_SAMPLES; ++i)
+    {
+        views[i].attributes = NULL;
+        views[i].constants = (const float (*)[4])device->fragment_constants;
+        views[i].varyings = inputs[i].varyings;
+    }
+    return fvm_agal_evaluate_quad(device, plan, views, center, out);
+}
+
+
 /* EN: Borrow the bound vertex plan. Old output callers must reject a high
  * varying before fetching geometry (provider reads).
  * RU: Заимствовать вершинный план. Старый выход должен отклонить высокий

@@ -1,5 +1,7 @@
 # Указатель C API FlashVM
 
+[R26: Выровненные производные фрагментов](GRAPHICS_AGAL2.ru.md#derivatives-02810).
+
 [R26: Выборка TEX без mip в ветвлениях AGAL2](GRAPHICS_AGAL2.ru.md#flow-tex-02808).
 
 [R26: Ограничение работы CPU-шейдеров AGAL2](GRAPHICS_AGAL2.ru.md#draw-work-02807).
