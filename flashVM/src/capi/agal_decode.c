@@ -468,8 +468,7 @@ FVM_Result fvm_agal_decode(const void *data, size_t bytes, unsigned int stage, u
     {
         for (i = 0; i < plan->count; ++i)
         {
-            if (plan->flow || plan->code[i].opcode == AGAL_KIL ||
-                (plan->code[i].opcode == AGAL_TEX && plan->samplers[plan->code[i].b.reg].mip != FVM_GRAPHICS_MIP_NONE))
+            if (plan->flow || plan->code[i].opcode == AGAL_KIL)
             {
                 return FVM_UNSUPPORTED;
             }

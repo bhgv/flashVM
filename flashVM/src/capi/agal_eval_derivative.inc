@@ -38,6 +38,49 @@ static FVM_Result derivative(const AgalInstruction *ins, const AgalInvocation *i
 }
 
 
+/* EN: Snapshot every TEX coordinate before the first lane samples. Use
+ * each lane's adjacent x/y partners in the same aligned quad for the
+ * implicit footprint, including dependent coordinates from earlier TEX.
+ * RU: Снять координаты TEX до первой выборки. Неявный footprint каждой
+ * пробы использует соседей x/y того же квадрата, включая зависимые координаты. */
+static FVM_Result quad_lods(FVM_GraphicsDevice *device, const AgalPlan *plan,
+    const AgalInstruction *ins, const AgalInvocation *inputs, unsigned int limit,
+    const FVM_GraphicsSamplerState *states, float temps[FVM_DERIVATIVE_SAMPLES][AGAL_TEMPS][4],
+    double *lods)
+{
+    double coords[FVM_DERIVATIVE_SAMPLES][4];
+    const AgalSampler *sampler = plan->samplers + ins->b.reg;
+    const FVM_GraphicsSamplerState *state = states + ins->b.reg;
+    const unsigned int mask = sampler->faces == FVM_GRAPHICS_TEXTURE_CUBE ? AGAL_XYZ : AGAL_XY;
+    unsigned int lane;
+    if (state->mip == FVM_GRAPHICS_MIP_NONE)
+    {
+        return FVM_OK;
+    }
+    for (lane = 0; lane < FVM_DERIVATIVE_SAMPLES; ++lane)
+    {
+        if (!load_source(&ins->a, 0, inputs + lane, temps[lane], limit, mask, coords[lane]))
+        {
+            return FVM_INVALID_ARGUMENT;
+        }
+    }
+    for (lane = 0; lane < FVM_DERIVATIVE_SAMPLES; ++lane)
+    {
+        double local[FVM_FRAGMENT_SAMPLES][4];
+        FVM_Result status;
+        memcpy(local[0], coords[lane], sizeof(local[0]));
+        memcpy(local[1], coords[lane ^ 1U], sizeof(local[1]));
+        memcpy(local[2], coords[lane ^ 2U], sizeof(local[2]));
+        status = fvm_agal_lod(device, sampler, state, ins->b.reg, local, 7U, lods + lane);
+        if (status != FVM_OK)
+        {
+            return status;
+        }
+    }
+    return FVM_OK;
+}
+
+
 /* EN/RU: Contract/Договор — agal_private.h. */
 FVM_Result fvm_agal_evaluate_quad(FVM_GraphicsDevice *device, const AgalPlan *plan,
     const AgalInvocation *inputs, unsigned int center, FVM_GraphicsShaderOutputs2 *out)
@@ -58,6 +101,15 @@ FVM_Result fvm_agal_evaluate_quad(FVM_GraphicsDevice *device, const AgalPlan *pl
     {
         const AgalInstruction *ins = plan->code + i;
         FVM_Result status;
+        double lods[FVM_DERIVATIVE_SAMPLES] = {0.0, 0.0, 0.0, 0.0};
+        if (ins->opcode == AGAL_TEX)
+        {
+            status = quad_lods(device, plan, ins, inputs, limit, states, temps, lods);
+            if (status != FVM_OK)
+            {
+                return status;
+            }
+        }
         if (ins->opcode == AGAL_DDX || ins->opcode == AGAL_DDY)
         {
             status = derivative(ins, inputs, temps, results, limit);
@@ -70,7 +122,7 @@ FVM_Result fvm_agal_evaluate_quad(FVM_GraphicsDevice *device, const AgalPlan *pl
         {
             for (lane = 0; lane < FVM_DERIVATIVE_SAMPLES; ++lane)
             {
-                status = execute(device, plan, ins, inputs + lane, limit, states, temps[lane], 0.0, results + lane);
+                status = execute(device, plan, ins, inputs + lane, limit, states, temps[lane], lods[lane], results + lane);
                 if (status != FVM_OK)
                 {
                     return status;

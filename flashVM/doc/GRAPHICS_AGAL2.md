@@ -362,6 +362,30 @@ rollback. Independent GLSL120/ESSL100 Mesa comparisons agree at all
 32 ALU/TEX pixels. Implicit mip in derivative plans, KIL, flow and
 MSAA remain deferred; guest Standard is not enabled.
 
+## Implicit mip in derivative quads (v0.2812)
+
+<a id="derivative-mip-02812"></a>
+
+Straight-line AGAL2 derivative plans now use the existing implicit
+footprint and signed bias calculation for mipnearest/miplinear.
+Snapshot all four TEX coordinates before sampling, then calculate each
+lane's LOD against its actual x/y partner in the aligned quad rather
+than copying center LOD. Coordinates may depend on earlier texture
+results. Respect bound sampler overrides and ignoresampler as before.
+Non-mip sampling is unchanged. For nearest/bilinear the draw estimate
+charges 4/16 reads per covered fragment with one mip level, or 8/32
+with linear mip filtering. Missing resources or invalid helper input
+still roll back the entire draw. Explicit single invocation, KIL,
+structured flow involving derivatives, nonuniform-flow mip and MSAA
+remain outside this native subset.
+
+[Regression](../tests/graphics_program_agal2_derivatives.c): 8x8 texture
+with different mip contents, 4x4 level-one pattern only, nearest and
+linear mip states, exact work limits, missing resource rollback,
+different LODs in one quad and helper overflow with unchanged output.
+Independent Mesa GLSL120/ESSL100 match CPU on 48 ALU/TEX/mip pixels.
+This is not device or guest Standard certification.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

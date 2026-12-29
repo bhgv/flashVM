@@ -82,7 +82,7 @@ static int guards(FVM_GraphicsDevice *d,FVM_GraphicsHandle h)
     bad.data[AGAL_HEADER_BYTES+AGAL_RECORD_BYTES+11]=255;
     CHECK(admit(d,h,&v,&bad)==FVM_INVALID_ARGUMENT);
     bad=f;
-    emit_tex(&bad,2,1,15,uv,0,0,0,0,1,0);
+    emit_tex(&bad,2,1,15,uv,0,0,0,0,3,0);
     CHECK(admit(d,h,&v,&bad)==FVM_UNSUPPORTED);
     bad=f;
     emit(&bad,39,0,0,0,fc,zero);
@@ -127,8 +127,8 @@ static int draw(FVM_GraphicsDevice *d,FVM_GraphicsHandle h,int textured,int argc
         0x40400000UL,0xbf800000UL,0,0x3f800000UL,0xbf800000UL,0x40400000UL,0,0x3f800000UL};
     const unsigned char indices[]={0,0,1,0,2,0};
     const float constants[]={0.5f,0.5f,0,1};
-    unsigned char wire[48],pixels[64],saved[64];
-    FVM_GraphicsHandle vb,ib,texture;
+    unsigned char wire[48],pixels[64],saved[64],base[256],small[16]={0};
+    FVM_GraphicsHandle vb,ib,texture,empty={NULL,0};
     Movie v,f;
     FVM_GraphicsSamplerState state;
     unsigned int reads,helpers;
@@ -152,12 +152,19 @@ static int draw(FVM_GraphicsDevice *d,FVM_GraphicsHandle h,int textured,int argc
             pixels[4*i+2]=0;
             pixels[4*i+3]=255;
         }
-        CHECK(fvm_graphics_texture_create(d,4,4,1,1,&texture)==FVM_OK);
-        CHECK(fvm_graphics_texture_upload(d,texture,0,0,pixels,sizeof(pixels))==FVM_OK);
+        CHECK(fvm_graphics_texture_create(d,textured==2?8:4,textured==2?8:4,1,textured==2?4:1,&texture)==FVM_OK);
+        if (textured==2)
+        {
+            /* Distinct levels: the 8x8 base and small mips give zero derivatives.
+             * Различные mip: база 8x8 и малые уровни дают нулевые производные. */
+            memset(base,0,sizeof(base));
+            CHECK(fvm_graphics_texture_upload(d,texture,0,0,base,sizeof(base))==FVM_OK);
+            CHECK(fvm_graphics_texture_upload(d,texture,0,2,small,sizeof(small))==FVM_OK);
+            CHECK(fvm_graphics_texture_upload(d,texture,0,3,small,4)==FVM_OK);
+        }
+        CHECK(fvm_graphics_texture_upload(d,texture,0,textured==2?1:0,pixels,sizeof(pixels))==FVM_OK);
         CHECK(fvm_graphics_texture_bind2(d,15,texture)==FVM_OK);
-        pair(&v,&f,1,1);
-        CHECK(admit(d,h,&v,&f)==FVM_UNSUPPORTED);
-        pair(&v,&f,1,0);
+        pair(&v,&f,1,textured==2?1:0);
         CHECK(admit(d,h,&v,&f)==FVM_OK && fvm_graphics_program_bind(d,h)==FVM_OK);
         CHECK(fvm_graphics_program_preflight_textures(d,h,0,&reads,&helpers)==FVM_OK);
         CHECK(reads==4 && helpers==21);
@@ -175,9 +182,24 @@ static int draw(FVM_GraphicsDevice *d,FVM_GraphicsHandle h,int textured,int argc
         CHECK(fvm_graphics_sampler_init(&state)==FVM_OK);
         state.mip=FVM_GRAPHICS_MIP_LINEAR;
         CHECK(fvm_graphics_program_set_sampler_state2(d,15,&state)==FVM_OK);
-        CHECK(fvm_graphics_device_draw_triangles(d,ib,0,1)==FVM_UNSUPPORTED);
+        CHECK(fvm_graphics_program_preflight_textures(d,h,0,&reads,&helpers)==FVM_OK && reads==8 && helpers==21);
+        state.filter=FVM_GRAPHICS_TEXTURE_LINEAR;
+        CHECK(fvm_graphics_program_set_sampler_state2(d,15,&state)==FVM_OK);
+        CHECK(fvm_graphics_program_preflight_textures(d,h,0,&reads,&helpers)==FVM_OK && reads==32 && helpers==21);
+        state.filter=FVM_GRAPHICS_TEXTURE_NEAREST;
+        CHECK(fvm_graphics_program_set_sampler_state2(d,15,&state)==FVM_OK);
+        CHECK(fvm_graphics_texture_bind2(d,15,empty)==FVM_OK);
+        CHECK(fvm_graphics_device_draw_triangles(d,ib,0,1)==FVM_NOT_FOUND);
         CHECK(fvm_graphics_device_copy_render_target(d,pixels,4,4,16,64,0)==FVM_OK);
         CHECK(!memcmp(saved,pixels,64));
+        CHECK(fvm_graphics_texture_bind2(d,15,texture)==FVM_OK);
+        CHECK(fvm_graphics_device_draw_triangles(d,ib,0,1)==FVM_OK);
+        CHECK(fvm_graphics_device_copy_render_target(d,pixels,4,4,16,64,0)==FVM_OK);
+        for (i=0;i<16;++i)
+        {
+            CHECK(pixels[i*4]==(i%4<2 ? 0 : 255) && pixels[i*4+1]==(i/4<2 ? 255 : 0));
+        }
+        CHECK(fvm_graphics_device_clear(d,black)==FVM_OK);
         CHECK(fvm_graphics_program_bind(d,h)==FVM_OK);
         state.mip=FVM_GRAPHICS_MIP_NONE;
         state.filter=FVM_GRAPHICS_TEXTURE_LINEAR;
@@ -230,6 +252,71 @@ static int draw(FVM_GraphicsDevice *d,FVM_GraphicsHandle h,int textured,int argc
 }
 
 
+/* EN: Nonuniform quad footprint: one lane sees one texel, the other
+ * three see at least three. Verify each center's own selected mip, not
+ * a single LOD copied from the first lane. A helper overflow must not publish.
+ * RU: Неоднородный footprint: одна проба видит один тексель, остальные
+ * не менее трёх. Проверить собственный mip каждой пробы, а не LOD первой.
+ * Переполнение соседа не публикует результат. */
+static int footprint(FVM_GraphicsDevice *d,FVM_GraphicsHandle h)
+{
+    const float x[4]={0.125f,0.25f,0.125f,0.625f};
+    unsigned char base[256],middle[64],small[16],last[4]={0,0,0,255};
+    FVM_GraphicsHandle texture;
+    FvmRasterInput input[FVM_DERIVATIVE_SAMPLES];
+    FVM_GraphicsShaderOutputs2 out,saved;
+    Movie v,f;
+    unsigned int i;
+    memset(base,0,sizeof(base));
+    memset(middle,0,sizeof(middle));
+    memset(small,0,sizeof(small));
+    for (i=0;i<64;++i)
+    {
+        base[i*4]=255;
+    }
+    for (i=0;i<16;++i)
+    {
+        middle[i*4+1]=255;
+    }
+    for (i=0;i<4;++i)
+    {
+        small[i*4+2]=255;
+    }
+    CHECK(fvm_graphics_texture_create(d,8,8,1,4,&texture)==FVM_OK);
+    CHECK(fvm_graphics_texture_upload(d,texture,0,0,base,sizeof(base))==FVM_OK);
+    CHECK(fvm_graphics_texture_upload(d,texture,0,1,middle,sizeof(middle))==FVM_OK);
+    CHECK(fvm_graphics_texture_upload(d,texture,0,2,small,sizeof(small))==FVM_OK);
+    CHECK(fvm_graphics_texture_upload(d,texture,0,3,last,sizeof(last))==FVM_OK);
+    CHECK(fvm_graphics_texture_bind2(d,15,texture)==FVM_OK);
+    pair(&v,&f,0,0);
+    begin(&f,1);
+    f.data[1]=2;
+    emit_tex(&f,3,0,7,uv,15,0,0,0,1,0);
+    emit(&f,26,3,0,8,uv,zero);
+    /* SWZ xxxx for the derivative's alpha component / SWZ xxxx для alpha. */
+    f.data[f.size-AGAL_RECORD_BYTES+11]=0;
+    CHECK(admit(d,h,&v,&f)==FVM_OK && fvm_graphics_program_bind(d,h)==FVM_OK);
+    memset(input,0,sizeof(input));
+    for (i=0;i<FVM_DERIVATIVE_SAMPLES;++i)
+    {
+        input[i].varyings[8][0]=x[i];
+        input[i].varyings[8][1]=0.25f;
+    }
+    for (i=0;i<FVM_DERIVATIVE_SAMPLES;++i)
+    {
+        CHECK(fvm_graphics_program_run_quad(d,input,i,&out)==FVM_OK);
+        CHECK(out.output[0]==(i==0?1:0) && out.output[1]==0 && out.output[2]==(i==0?0:1));
+        CHECK(out.output[3]==(i<2?0.125f:0.5f));
+    }
+    saved=out;
+    input[0].varyings[8][0]=-FLT_MAX;
+    input[1].varyings[8][0]=FLT_MAX;
+    CHECK(fvm_graphics_program_run_quad(d,input,3,&out)==FVM_INVALID_ARGUMENT);
+    CHECK(!memcmp(&out,&saved,sizeof(out)));
+    return 1;
+}
+
+
 /* EN: Test guard and actual raster on one reference device.
  * RU: Проверить ограничения и растр на эталонном устройстве. */
 static int test(int argc,char **argv)
@@ -240,10 +327,12 @@ static int test(int argc,char **argv)
     CHECK(fvm_graphics_device_config_init(&config)==FVM_OK);
     CHECK(fvm_graphics_device_create_cpu(&config,&d)==FVM_OK);
     CHECK(fvm_graphics_program_create(d,&h)==FVM_OK);
-    CHECK(guards(d,h) && draw(d,h,0,argc==9?5:argc,argv));
-    CHECK(draw(d,h,1,argc==9?5:1,argc==9?argv+4:argv));
+    CHECK(guards(d,h) && draw(d,h,0,argc>=5?5:1,argv));
+    CHECK(draw(d,h,1,argc>=9?5:1,argc>=9?argv+4:argv));
+    CHECK(draw(d,h,2,argc==13?5:1,argc==13?argv+8:argv));
+    CHECK(footprint(d,h));
     fvm_graphics_device_destroy(d);
-    puts("PASS AGAL2 arithmetic/texture derivatives, 32 pixels, state guards and exact work rollback");
+    puts("PASS AGAL2 arithmetic/texture/mip derivatives, 48 pixels, nearest/linear mip, state guards and exact work rollback");
     return 1;
 }
 
@@ -252,5 +341,5 @@ static int test(int argc,char **argv)
  * RU: По желанию вывести две пары GLSL/ESSL. */
 int main(int argc,char **argv)
 {
-    return (argc==1 || argc==5 || argc==9) && test(argc,argv) ? EXIT_SUCCESS : EXIT_FAILURE;
+    return (argc==1 || argc==5 || argc==9 || argc==13) && test(argc,argv) ? EXIT_SUCCESS : EXIT_FAILURE;
 }

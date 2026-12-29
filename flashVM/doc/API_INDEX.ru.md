@@ -1,5 +1,7 @@
 # Указатель C API FlashVM
 
+[R26: Выровненный неявный mip в квадратах производных](GRAPHICS_AGAL2.ru.md#derivative-mip-02812).
+
 [R26: Производные текстур без mip](GRAPHICS_AGAL2.ru.md#derivative-textures-02811).
 
 [R26: Выровненные производные фрагментов](GRAPHICS_AGAL2.ru.md#derivatives-02810).

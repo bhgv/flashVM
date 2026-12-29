@@ -178,7 +178,7 @@ def flow_texture_pixels(gl, program, es):
 
 # EN: Create one surfaceless pbuffer and test an independently compiled pair.
 # RU: Создать один surfaceless pbuffer и проверить независимо скомпилированную пару.
-def derivative_pixels(gl, program, es):
+def derivative_pixels(gl, program, es, mip=False):
     # EN: Match CPU squared varying coordinates; GL readback is bottom-up.
     # RU: Квадраты координат как на CPU; GL readback снизу вверх.
     attr = gl.attrib(program, b"fvm_va0")
@@ -191,13 +191,17 @@ def derivative_pixels(gl, program, es):
     if sampler >= 0:
         gl.gen_textures(1, C.byref(texture))
         gl.bind_texture(0x0DE1, texture)
-        for parameter, setting in ((0x2800,0x2600), (0x2801,0x2600),
+        for parameter, setting in ((0x2800,0x2600), (0x2801,0x2700 if mip else 0x2600),
                                    (0x2802,0x812F), (0x2803,0x812F)):
             gl.tex_parameter(0x0DE1, parameter, setting)
         raw = [value for y in range(4) for x in range(4)
                for value in (255 if x in (0,3) else 0, 255 if y in (0,3) else 0, 0, 255)]
         pixels = (C.c_ubyte * 64)(*raw)
-        gl.tex_image(0x0DE1, 0, 0x1908, 4, 4, 0, 0x1908, 0x1401, pixels)
+        if mip:
+            for level, size in ((0,8), (2,2), (3,1)):
+                empty = (C.c_ubyte * (size*size*4))()
+                gl.tex_image(0x0DE1, level, 0x1908, size, size, 0, 0x1908, 0x1401, empty)
+        gl.tex_image(0x0DE1, 1 if mip else 0, 0x1908, 4, 4, 0, 0x1908, 0x1401, pixels)
         gl.uniform1i(sampler, 0)
     gl.viewport(0, 0, 4, 4)
     gl.disable(0x0BD0)
@@ -215,10 +219,10 @@ def derivative_pixels(gl, program, es):
     check(gl.error() == 0, "derivative GL error")
     if sampler >= 0:
         gl.delete_textures(1, C.byref(texture))
-    print(f"{'ESSL100' if es else 'GLSL120'} AGAL2 {'TEX' if sampler >= 0 else 'ALU'} derivatives all 16 pixels: PASS")
+    print(f"{'ESSL100' if es else 'GLSL120'} AGAL2 {'mip TEX' if mip else 'TEX' if sampler >= 0 else 'ALU'} derivatives all 16 pixels: PASS")
 
 
-def render(es, vertex, fragment, all_ops, relative=False, extended_fc=False, flow=False, samplers=False, flow_texture=False, derivatives=False):
+def render(es, vertex, fragment, all_ops, relative=False, extended_fc=False, flow=False, samplers=False, flow_texture=False, derivatives=False, derivative_mip=False):
     p, i, u = C.c_void_p, C.c_int, C.c_uint
     pi = C.POINTER(i)
     egl = C.CDLL("libEGL.so.1")
@@ -279,7 +283,7 @@ def render(es, vertex, fragment, all_ops, relative=False, extended_fc=False, flo
             elif flow_texture:
                 flow_texture_pixels(gl, program, es)
             else:
-                derivative_pixels(gl, program, es)
+                derivative_pixels(gl, program, es, derivative_mip)
             gl.delete_program(program)
             for shader in (vs, fs, corpus):
                 gl.delete_shader(shader)
@@ -353,8 +357,8 @@ def render(es, vertex, fragment, all_ops, relative=False, extended_fc=False, flo
 # EN: Require explicit fixture paths; force Mesa software/surfaceless only here.
 # RU: Требовать пути тестовых шейдеров; программная Mesa только для этого теста.
 def main():
-    if len(sys.argv) not in (7, 9, 13, 17, 21, 25, 29, 33, 37):
-        raise SystemExit("usage: graphics_program_mesa.py v120 f120 all120 v100 f100 all100 [rel120 rel100 [agal2v120 agal2f120 agal2v100 agal2f100 [flowv120 flowf120 flowv100 flowf100 [varyv120 varyf120 varyv100 varyf100 [samplerv120 samplerf120 samplerv100 samplerf100 [flowtexv120 flowtexf120 flowtexv100 flowtexf100 [derivv120 derivf120 derivv100 derivf100 [derivtexv120 derivtexf120 derivtexv100 derivtexf100]]]]]]]]")
+    if len(sys.argv) not in (7, 9, 13, 17, 21, 25, 29, 33, 37, 41):
+        raise SystemExit("usage: graphics_program_mesa.py v120 f120 all120 v100 f100 all100 [rel120 rel100 [agal2v120 agal2f120 agal2v100 agal2f100 [flowv120 flowf120 flowv100 flowf100 [varyv120 varyf120 varyv100 varyf100 [samplerv120 samplerf120 samplerv100 samplerf100 [flowtexv120 flowtexf120 flowtexv100 flowtexf100 [derivv120 derivf120 derivv100 derivf100 [derivtexv120 derivtexf120 derivtexv100 derivtexf100 [derivmipv120 derivmipf120 derivmipv100 derivmipf100]]]]]]]]]")
     os.environ["EGL_PLATFORM"] = "surfaceless"
     os.environ["LIBGL_ALWAYS_SOFTWARE"] = "1"
     render(False, *sys.argv[1:4])
@@ -382,9 +386,13 @@ def main():
         render(False, sys.argv[29], sys.argv[30], sys.argv[3], derivatives=True)
         render(True, sys.argv[31], sys.argv[32], sys.argv[6], derivatives=True)
 
-    if len(sys.argv) == 37:
+    if len(sys.argv) >= 37:
         render(False, sys.argv[33], sys.argv[34], sys.argv[3], derivatives=True)
         render(True, sys.argv[35], sys.argv[36], sys.argv[6], derivatives=True)
+
+    if len(sys.argv) == 41:
+        render(False, sys.argv[37], sys.argv[38], sys.argv[3], derivatives=True, derivative_mip=True)
+        render(True, sys.argv[39], sys.argv[40], sys.argv[6], derivatives=True, derivative_mip=True)
 
 
 if __name__ == "__main__":

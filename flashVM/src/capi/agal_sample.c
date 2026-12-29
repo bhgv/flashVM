@@ -50,10 +50,10 @@ FVM_Result fvm_agal_sampler_preflight(FVM_GraphicsDevice *device, const AgalPlan
              * RU: Отклонить несовместимый семплер до выполнения шейдера. */
             fvm_agal_effective_sampler_state(device, plan, slot, bound, states + slot);
             /* EN: A bound/ignored sampler can change after upload. Never
-             * run flow/explicit derivative plans with implicit mip state.
+             * run a flow plan with derivative-dependent mip state.
              * RU: Привязанное/ignored состояние может измениться после upload.
-             * Не исполнять ветвления/производные с неявным mip. */
-            if ((plan->flow || plan->derivatives) && states[slot].mip != FVM_GRAPHICS_MIP_NONE)
+             * Не исполнять ветвление с mip, зависящим от производных. */
+            if (plan->flow && states[slot].mip != FVM_GRAPHICS_MIP_NONE)
             {
                 return FVM_UNSUPPORTED;
             }

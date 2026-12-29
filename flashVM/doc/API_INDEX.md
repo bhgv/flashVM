@@ -1,5 +1,7 @@
 # FlashVM C89/C++98 API index
 
+[R26: Aligned implicit mip in derivative quads](GRAPHICS_AGAL2.md#derivative-mip-02812).
+
 [R26: Non-mip texture derivatives](GRAPHICS_AGAL2.md#derivative-textures-02811).
 
 [R26: Aligned fragment derivatives](GRAPHICS_AGAL2.md#derivatives-02810).
