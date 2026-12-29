@@ -111,8 +111,17 @@ FVM_Result fvm_agal_evaluate_quad(FVM_GraphicsDevice *device, const AgalPlan *pl
         const AgalInstruction *ins = plan->code + i;
         FVM_Result status;
         double lods[FVM_DERIVATIVE_SAMPLES] = {0.0, 0.0, 0.0, 0.0};
-        if (ins->opcode == AGAL_TEX)
+        if (ins->opcode == AGAL_TEX && states[ins->b.reg].mip != FVM_GRAPHICS_MIP_NONE)
         {
+            /* EN: Mip is admissible only at a completely converged instruction.
+             * RU: Mip допустим только на полностью сошедшейся команде. */
+            for (lane = 0; lane < FVM_DERIVATIVE_SAMPLES; ++lane)
+            {
+                if (next[lane] != i)
+                {
+                    return FVM_ERROR;
+                }
+            }
             status = quad_lods(device, plan, ins, inputs, limit, states, temps, lods);
             if (status != FVM_OK)
             {

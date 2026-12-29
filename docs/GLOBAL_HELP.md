@@ -119,6 +119,8 @@ also browse the original source paths.
 
 **0.2788:** [GameInput sampling](../flashVM/doc/AVM2_GAME_INPUT.md) — enabled sampleInterval int, bounded monotonic raw offers, latest frame sample at zero and rate-limited positive offers, unchanged direct publication; caching and OS ports remain open.
 
+**0.2821:** [Converged flow mip sampling](../flashVM/doc/GRAPHICS_AGAL2.md#converged-flow-mip-02821) — AGAL2 mip before/after divergent control flow with independently advancing quad PCs and effective-state guards; inside-branch mip remains open.
+
 **0.2818:** [Same-sample derivative quads with MSAA](../flashVM/doc/GRAPHICS_AGAL2.md#derivative-msaa-02818) — Native single-color backbuffer and texture scopes at 2/4/8 samples, per-sample od/KIL, exact resolve and rollback; MRT MSAA and GPU conformance remain open.
 
 **0.2817:** [Atomic CPU multi-target raster](../flashVM/doc/GRAPHICS_AGAL2.md#mrt-draw-02817) — Up to four RGBA8 levels with one fragment evaluation, shared late D24/S8, per-destination blending, exact feedback/output-mask guards and atomic rollback.

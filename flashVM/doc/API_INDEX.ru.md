@@ -1,5 +1,7 @@
 # Указатель C API FlashVM
 
+[R26: Mip после слияния ветвей](GRAPHICS_AGAL2.ru.md#converged-flow-mip-02821).
+
 [R26: Квадраты производных на одинаковых пробах MSAA](GRAPHICS_AGAL2.ru.md#derivative-msaa-02818).
 
 [R26: Атомарный CPU-растр нескольких целей](GRAPHICS_AGAL2.ru.md#mrt-draw-02817).

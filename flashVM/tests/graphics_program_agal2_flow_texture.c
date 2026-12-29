@@ -93,14 +93,14 @@ static int direct(FVM_GraphicsDevice *d,FVM_GraphicsHandle h,FVM_GraphicsHandle 
     CHECK(!memcmp(&saved,&out,sizeof(out)));
     CHECK(fvm_graphics_texture_bind2(d,8,red)==FVM_OK);
     CHECK(fvm_graphics_program_bind(d,h)==FVM_OK);
-    CHECK(fvm_graphics_program_preflight_textures(d,h,NULL,0,&reads,&helpers)==FVM_OK && reads==2 && !helpers);
+    CHECK(fvm_graphics_program_preflight_textures(d,h,NULL,0,&reads,&helpers,NULL)==FVM_OK && reads==2 && !helpers);
     CHECK(fvm_graphics_sampler_init(&state)==FVM_OK);
     state.mip=FVM_GRAPHICS_MIP_LINEAR;
     CHECK(fvm_graphics_program_set_sampler_state2(d,8,&state)==FVM_OK);
     CHECK(fvm_graphics_program_run_bound2(d,FVM_GRAPHICS_SHADER_FRAGMENT,&in,&out)==FVM_UNSUPPORTED);
     CHECK(!memcmp(&saved,&out,sizeof(out)));
     reads=99;helpers=99;
-    CHECK(fvm_graphics_program_preflight_textures(d,h,NULL,0,&reads,&helpers)==FVM_UNSUPPORTED && reads==99 && helpers==99);
+    CHECK(fvm_graphics_program_preflight_textures(d,h,NULL,0,&reads,&helpers,NULL)==FVM_UNSUPPORTED && reads==99 && helpers==99);
     CHECK(fvm_graphics_program_bind(d,empty)==FVM_OK);
     CHECK(fvm_graphics_program_run2(d,h,FVM_GRAPHICS_SHADER_FRAGMENT,&in,&out)==FVM_OK);
     CHECK(!memcmp(&saved,&out,sizeof(out)));

@@ -128,19 +128,23 @@ void fvm_graphics_device_publish_storage(FVM_GraphicsDevice *device,
 void fvm_graphics_device_release_storage(FVM_GraphicsDevice *device, DeviceBuffer *entry);
 
 
-/* EN: Validate all static fragment texture bindings of the selected program.
- * RU: Проверить все статические текстурные привязки выбранной программы. */
+/* EN: Validate bindings and effective state; estimate total texel reads and
+ * helper record visits. Optional quad receives aligned-quad admission flag.
+ * All outputs unchanged on failure; no provider data access.
+ * RU: Проверить привязки и эффективное состояние; оценить чтения текселей
+ * и команды соседей. Необязательный quad — флаг выровненного квадрата.
+ * При ошибке выходы неизменны; без чтения данных провайдера. */
 FVM_Result fvm_graphics_program_preflight_textures(FVM_GraphicsDevice *device, FVM_GraphicsHandle program,
     const unsigned long *forbidden_textures, unsigned int forbidden_count,
-    unsigned int *reads_per_fragment, unsigned int *helper_steps);
+    unsigned int *reads_per_fragment, unsigned int *helper_steps, unsigned int *quad);
 
 
 /* EN: Report static stage counts for a ready pair containing AGAL2,
- * or zero/zero for AGAL1-only, plus quad and depth-writing flags; outputs unchanged on error.
+ * or zero/zero for AGAL1-only, plus depth-writing flag; outputs unchanged on error.
  * RU: Выдать числа команд готовой пары с AGAL2 или нули для чистой AGAL1;
- * также флаги quad и записи глубины; при ошибке выходы неизменны. */
+ * также флаг записи глубины; при ошибке выходы неизменны. */
 FVM_Result fvm_graphics_program_draw_steps(FVM_GraphicsDevice *device, FVM_GraphicsHandle program,
-    unsigned int *vertex_steps, unsigned int *fragment_steps, unsigned int *quad, unsigned int *depth,
+    unsigned int *vertex_steps, unsigned int *fragment_steps, unsigned int *depth,
     unsigned int color_mask);
 
 

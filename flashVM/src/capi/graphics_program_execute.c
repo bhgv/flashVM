@@ -269,7 +269,7 @@ FVM_Result fvm_graphics_program_run_quad(FVM_GraphicsDevice *device,
     {
         return result;
     }
-    if (!inputs || !out || center >= FVM_DERIVATIVE_SAMPLES || !plan->derivatives)
+    if (!inputs || !out || center >= FVM_DERIVATIVE_SAMPLES || (!plan->derivatives && !plan->flow))
     {
         return FVM_INVALID_ARGUMENT;
     }

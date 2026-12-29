@@ -152,6 +152,7 @@ typedef struct AgalPlan
     unsigned int color_mask; /* Any output color registers / Выходные регистры цвета. */
     unsigned int writes_depth; /* Fragment od is present / Есть выход od. */
     unsigned int flow; /* Structured flow present / Есть ветвление. */
+    unsigned int unsafe_flow_mips; /* fs inside branch or after KIL / fs в ветви или после KIL. */
     unsigned char may_write[FVM_GRAPHICS_AGAL2_VARYINGS]; /* Any vertex write / Любая запись. */
     unsigned char reads[FVM_GRAPHICS_AGAL2_VARYINGS];  /* Fragment read lanes / Чтение. */
     unsigned char writes[FVM_GRAPHICS_AGAL2_VARYINGS]; /* Definitely written vertex lanes / Гарантированная запись. */

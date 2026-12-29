@@ -551,6 +551,32 @@ and rollback with a one-unit work shortfall. The
 [existing derivative suite](../tests/graphics_program_agal2_derivatives.c)
 also exercises ALU, TEX, mip, reconvergence and discard with 2 samples.
 
+<a id="converged-flow-mip-02821"></a>
+## v0.2821 — Implicit mip before and after reconverged flow
+
+AGAL2 structured flow admits mipmapped TEX at lexically converged instructions,
+before the first condition, after EIF, or between closed conditions. The
+decoder records each sampler used inside a condition or following any lexical
+KIL. With flow, declared and effective mip on those slots remain unsupported,
+including ignored sampler state; a slot used in both safe and unsafe locations
+must stay non-mip. Previous non-flow behavior is unchanged.
+
+At raster preflight any effective mip in a flow plan selects the aligned 2x2
+quad, even without explicit ddx/ddy. The four independent forward PCs converge
+at each mip instruction, before snapshotting coordinates and evaluating the
+per-lane implicit footprint. Prior non-mip branch samples can feed the
+coordinates. Explicit fragment invocations retain LOD zero plus bias; they
+do not synthesize raster neighbors. Static preflight still requires all used
+textures, including untaken branches. Work charges reserve four conservative
+visits for every instruction and texture read; failure preserves all targets.
+
+[Native regression](../tests/graphics_program_agal2_flow_mip.c) checks texture
+samples both before and after a divergent branch, declared and ignored state,
+mip-nearest selection, exact helper budget, reject inside branch or after KIL,
+and both single and 4x sample drawing. [Mesa regression](../tests/graphics_program_flow_mip_mesa.py)
+compares all 16 resolved pixels for GLSL120/ESSL100. Mip inside nonuniform flow
+remains deliberately unsupported, not a claim of full shader compatibility.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

@@ -157,7 +157,7 @@ FVM_API FVM_Result fvm_graphics_program_upload_options(FVM_GraphicsDevice *devic
 /* EN/RU: Contract/Договор — graphics_device_internal.h. */
 FVM_Result fvm_graphics_program_preflight_textures(FVM_GraphicsDevice *device,
     FVM_GraphicsHandle handle, const unsigned long *forbidden_textures, unsigned int forbidden_count,
-    unsigned int *reads_per_fragment, unsigned int *helper_steps)
+    unsigned int *reads_per_fragment, unsigned int *helper_steps, unsigned int *quad)
 {
     const DeviceBuffer *entry = fvm_graphics_program_entry(device, handle);
     const GraphicsProgram *program;
@@ -221,26 +221,30 @@ FVM_Result fvm_graphics_program_preflight_textures(FVM_GraphicsDevice *device,
      * all helper reads and instructions, including earlier non-mip samples.
      * RU: Mip-выборка может зависеть от прошлых tex; учесть все чтения и
      * команды соседей, включая ранние выборки без mip. */
-    if (program->fragment.derivatives)
+    if (program->fragment.derivatives || (program->fragment.flow && helpers))
     {
         helpers = FVM_DERIVATIVE_SAMPLES - 1U;
     }
     *reads_per_fragment = reads * (1U + helpers);
     *helper_steps = helpers * program->fragment.count;
+    if (quad)
+    {
+        *quad = helpers == FVM_DERIVATIVE_SAMPLES - 1U;
+    }
     return FVM_OK;
 }
 
 
 /* EN/RU: Contract/Договор — graphics_device_internal.h. */
 FVM_Result fvm_graphics_program_draw_steps(FVM_GraphicsDevice *device, FVM_GraphicsHandle handle,
-    unsigned int *vertex_steps, unsigned int *fragment_steps, unsigned int *quad, unsigned int *depth,
+    unsigned int *vertex_steps, unsigned int *fragment_steps, unsigned int *depth,
     unsigned int color_mask)
 {
     const DeviceBuffer *entry = fvm_graphics_program_entry(device, handle);
     const GraphicsProgram *program;
     int extended;
-    if (!entry || !vertex_steps || !fragment_steps || !quad || !depth || vertex_steps == fragment_steps ||
-        quad == vertex_steps || quad == fragment_steps || depth == quad || depth == vertex_steps || depth == fragment_steps)
+    if (!entry || !vertex_steps || !fragment_steps || !depth || vertex_steps == fragment_steps ||
+        depth == vertex_steps || depth == fragment_steps)
     {
         return FVM_INVALID_ARGUMENT;
     }
@@ -256,7 +260,6 @@ FVM_Result fvm_graphics_program_draw_steps(FVM_GraphicsDevice *device, FVM_Graph
     extended = program->vertex.version == AGAL2_VERSION || program->fragment.version == AGAL2_VERSION;
     *vertex_steps = extended ? program->vertex.count : 0U;
     *fragment_steps = extended ? program->fragment.count : 0U;
-    *quad = program->fragment.derivatives;
     *depth = program->fragment.writes_depth;
     return FVM_OK;
 }

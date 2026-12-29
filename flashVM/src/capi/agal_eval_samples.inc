@@ -30,10 +30,10 @@ FVM_Result fvm_agal_evaluate_samples(FVM_GraphicsDevice *device, const AgalPlan 
     {
         limit = bank_count;
     }
-    /* EN: Flow plans admit only non-mip texture state after preflight;
-     * helper lanes are unobservable and must not follow the center branch.
-     * RU: Для ветвления preflight допускает только выборку без mip;
-     * соседи не наблюдаемы и не должны повторять ветвь центра. */
+    /* EN: Raster flow with effective mip uses the separate aligned quad path.
+     * Explicit invocations use LOD zero plus bias; non-mip flow needs no helpers.
+     * RU: Растровое ветвление с эффективным mip использует квадрат проб.
+     * Явный вызов использует LOD 0 плюс bias; без mip соседи не нужны. */
     if (plan->flow)
     {
         valid = FVM_FRAGMENT_CENTER;

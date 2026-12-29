@@ -19,6 +19,18 @@ static FVM_Result finish_plan(const AgalPlan *plan, unsigned int depth, unsigned
             required |= (unsigned long)AGAL_ALL << (4U * color);
         }
     }
+    if (plan->flow)
+    {
+        unsigned int slot;
+        for (slot = 0; slot < FVM_GRAPHICS_AGAL2_TEXTURE_SLOTS; ++slot)
+        {
+            if ((plan->unsafe_flow_mips & (1U << slot)) &&
+                plan->samplers[slot].mip != FVM_GRAPHICS_MIP_NONE)
+            {
+                return FVM_UNSUPPORTED;
+            }
+        }
+    }
     if (plan->derivatives)
     {
         unsigned int i;

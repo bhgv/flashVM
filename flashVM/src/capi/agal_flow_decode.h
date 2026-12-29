@@ -21,13 +21,13 @@ typedef struct AgalFlowCheck
 {
     AgalFlowFrame frames[AGAL_FLOW_MAX_DEPTH]; /* Lexical block stack / Стек блоков. */
     unsigned int depth; /* Active nesting / Глубина. */
-    int mip_texture; /* Declared mip sampling seen / Была mip-выборка. */
+    int killed; /* Earlier lexical KIL / Предшествующий KIL. */
 } AgalFlowCheck;
 
-/* EN: Update definite masks and resolve forward targets. Never admits
- * mixed mip sampling and flow in one stage until divergent helper evaluation exists.
- * RU: Обновить гарантированные маски и цели. Не допускает смешивания
- * mip-выборок и ветвлений в одной стадии до поддержки расхождения соседей. */
+/* EN: Update definite masks and resolve forward targets; record samplers
+ * whose mip footprints would require divergent or killed helper lanes.
+ * RU: Обновить гарантированные маски и цели; отметить семплеры, mip которых
+ * требует расходящихся или отброшенных соседей. */
 FVM_Result fvm_agal_flow_step(AgalFlowCheck *check, AgalPlan *plan,
     unsigned int index, unsigned char *temps, unsigned long *output);
 

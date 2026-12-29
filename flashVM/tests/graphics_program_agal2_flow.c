@@ -194,10 +194,15 @@ static int validation(FVM_GraphicsDevice *d, FVM_GraphicsHandle h)
     cond(&bad, 28, cx, cy);
     marker(&bad, 33);
     emit_tex(&bad,3,0,15,first,0,0,0,0,1,0);
-    CHECK(admit(d,h,&v,&bad) == FVM_UNSUPPORTED);
+    CHECK(admit(d,h,&v,&bad) == FVM_OK);
     start(&bad, 1);
     emit_tex(&bad,3,0,15,first,0,0,0,0,1,0);
     cond(&bad, 28, cx, cy);
+    marker(&bad, 33);
+    CHECK(admit(d,h,&v,&bad) == FVM_OK);
+    bad = f;
+    cond(&bad, 28, cx, cy);
+    emit_tex(&bad,3,0,15,first,0,0,0,0,1,0);
     marker(&bad, 33);
     CHECK(admit(d,h,&v,&bad) == FVM_UNSUPPORTED);
     for (i = AGAL_FLOW_MAX_DEPTH; i <= AGAL_FLOW_MAX_DEPTH + 1; ++i)

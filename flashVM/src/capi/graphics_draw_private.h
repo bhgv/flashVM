@@ -34,7 +34,7 @@ typedef struct FvmDrawTarget
     unsigned int height; /* Full target height / Высота цели. */
     unsigned int color_mask; /* Exact attached/output masks / Точная маска целей/выходов. */
     unsigned int shader_depth; /* Late depth test for od / Поздняя проверка od. */
-    unsigned int derivative_quad; /* True for screen derivatives / Экранные производные. */
+    unsigned int derivative_quad; /* Aligned quad for derivatives or converged mip / Квадрат производных или mip. */
     unsigned int width;              /* Full backbuffer width / Ширина back. */
     unsigned int sample_count;       /* Color/depth samples per pixel / Пробы пикселя. */
     FVM_GraphicsDrawWork work; /* Optional accounting / Учёт работы. */

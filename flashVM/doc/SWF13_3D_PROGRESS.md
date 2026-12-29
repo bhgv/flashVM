@@ -4,6 +4,10 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2821 — R26 · Converged flow mip sampling
+
+[Converged flow mip sampling](GRAPHICS_AGAL2.md#converged-flow-mip-02821) — AGAL2 mip before/after divergent control flow with independently advancing quad PCs and effective-state guards; inside-branch mip remains open.
+
 ## 0.2818 — R26 · Same-sample derivative quads with MSAA
 
 [Same-sample derivative quads with MSAA](GRAPHICS_AGAL2.md#derivative-msaa-02818) — Native single-color backbuffer and texture scopes at 2/4/8 samples, per-sample od/KIL, exact resolve and rollback; MRT MSAA and GPU conformance remain open.

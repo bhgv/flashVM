@@ -96,7 +96,7 @@ static int guards(FVM_GraphicsDevice *d,FVM_GraphicsHandle h)
     FVM_GraphicsShaderOutputs2 out,saved;
     pair(&v,&f,0,0);
     CHECK(admit(d,h,&v,&f)==FVM_OK && fvm_graphics_program_bind(d,h)==FVM_OK);
-    CHECK(fvm_graphics_program_preflight_textures(d,h,NULL,0,&reads,&helpers)==FVM_OK);
+    CHECK(fvm_graphics_program_preflight_textures(d,h,NULL,0,&reads,&helpers,NULL)==FVM_OK);
     CHECK(reads==0 && helpers==15);
     bad=f;
     bad.data[1]=1;
@@ -205,7 +205,7 @@ static int draw(FVM_GraphicsDevice *d,FVM_GraphicsHandle h,int textured,int argc
         CHECK(fvm_graphics_texture_bind2(d,15,texture)==FVM_OK);
         pair(&v,&f,1,textured==2?1:0);
         CHECK(admit(d,h,&v,&f)==FVM_OK && fvm_graphics_program_bind(d,h)==FVM_OK);
-        CHECK(fvm_graphics_program_preflight_textures(d,h,NULL,0,&reads,&helpers)==FVM_OK);
+        CHECK(fvm_graphics_program_preflight_textures(d,h,NULL,0,&reads,&helpers,NULL)==FVM_OK);
         CHECK(reads==4 && helpers==21);
     }
     CHECK(fvm_graphics_buffer_create_typed(d,FVM_GRAPHICS_BUFFER_VERTEX_F32,3,4,&vb)==FVM_OK);
@@ -216,7 +216,7 @@ static int draw(FVM_GraphicsDevice *d,FVM_GraphicsHandle h,int textured,int argc
     {
         pair(&v,&f,textured,0);
         CHECK(admit(d,h,&v,&f)==FVM_OK && fvm_graphics_program_bind(d,h)==FVM_OK);
-        CHECK(fvm_graphics_program_preflight_textures(d,h,NULL,0,&reads,&helpers)==FVM_OK);
+        CHECK(fvm_graphics_program_preflight_textures(d,h,NULL,0,&reads,&helpers,NULL)==FVM_OK);
         CHECK(reads==0 && helpers==(textured==3?45U:21U));
     }
     CHECK(fvm_graphics_vertex_bind(d,0,vb,0,FVM_GRAPHICS_VERTEX_FLOAT_4)==FVM_OK);
@@ -240,10 +240,10 @@ static int draw(FVM_GraphicsDevice *d,FVM_GraphicsHandle h,int textured,int argc
         CHECK(fvm_graphics_sampler_init(&state)==FVM_OK);
         state.mip=FVM_GRAPHICS_MIP_LINEAR;
         CHECK(fvm_graphics_program_set_sampler_state2(d,15,&state)==FVM_OK);
-        CHECK(fvm_graphics_program_preflight_textures(d,h,NULL,0,&reads,&helpers)==FVM_OK && reads==8 && helpers==21);
+        CHECK(fvm_graphics_program_preflight_textures(d,h,NULL,0,&reads,&helpers,NULL)==FVM_OK && reads==8 && helpers==21);
         state.filter=FVM_GRAPHICS_TEXTURE_LINEAR;
         CHECK(fvm_graphics_program_set_sampler_state2(d,15,&state)==FVM_OK);
-        CHECK(fvm_graphics_program_preflight_textures(d,h,NULL,0,&reads,&helpers)==FVM_OK && reads==32 && helpers==21);
+        CHECK(fvm_graphics_program_preflight_textures(d,h,NULL,0,&reads,&helpers,NULL)==FVM_OK && reads==32 && helpers==21);
         state.filter=FVM_GRAPHICS_TEXTURE_NEAREST;
         CHECK(fvm_graphics_program_set_sampler_state2(d,15,&state)==FVM_OK);
         CHECK(fvm_graphics_texture_bind2(d,15,empty)==FVM_OK);
@@ -262,7 +262,7 @@ static int draw(FVM_GraphicsDevice *d,FVM_GraphicsHandle h,int textured,int argc
         state.mip=FVM_GRAPHICS_MIP_NONE;
         state.filter=FVM_GRAPHICS_TEXTURE_LINEAR;
         CHECK(fvm_graphics_program_set_sampler_state2(d,15,&state)==FVM_OK);
-        CHECK(fvm_graphics_program_preflight_textures(d,h,NULL,0,&reads,&helpers)==FVM_OK && reads==16 && helpers==21);
+        CHECK(fvm_graphics_program_preflight_textures(d,h,NULL,0,&reads,&helpers,NULL)==FVM_OK && reads==16 && helpers==21);
         CHECK(fvm_graphics_program_bind(d,h)==FVM_OK);
     }
     CHECK(fvm_graphics_device_draw_triangles_counted(d,ib,0,1,charge,&budget)==FVM_OK);
@@ -402,7 +402,7 @@ static int footprint(FVM_GraphicsDevice *d,FVM_GraphicsHandle h)
     emit(&f,0,3,0,12,fc,zero);
     CHECK(admit(d,h,&v,&f)==FVM_OK && fvm_graphics_program_bind(d,h)==FVM_OK);
     CHECK(fvm_graphics_program_set_constants(d,FVM_GRAPHICS_SHADER_FRAGMENT,0,1,constants,4)==FVM_OK);
-    CHECK(fvm_graphics_program_preflight_textures(d,h,NULL,0,&reads,&helpers)==FVM_OK && reads==4 && helpers==24);
+    CHECK(fvm_graphics_program_preflight_textures(d,h,NULL,0,&reads,&helpers,NULL)==FVM_OK && reads==4 && helpers==24);
     for (i=0;i<FVM_DERIVATIVE_SAMPLES;++i)
     {
         input[i].varyings[8][0]=x[i];

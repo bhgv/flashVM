@@ -85,12 +85,12 @@ FVM_Result fvm_draw_prepare_targets(FvmDrawTarget *target, FVM_GraphicsDevice *d
         return result;
     }
     result = fvm_graphics_program_preflight_textures(device, program, tokens, token_count,
-        &target->texture_reads_per_fragment, &target->helper_steps);
+        &target->texture_reads_per_fragment, &target->helper_steps, &target->derivative_quad);
     if (result != FVM_OK)
     {
         return result;
     }
-    result = fvm_graphics_program_draw_steps(device, program, &target->vertex_steps, &target->fragment_steps, &target->derivative_quad, &target->shader_depth, color_mask);
+    result = fvm_graphics_program_draw_steps(device, program, &target->vertex_steps, &target->fragment_steps, &target->shader_depth, color_mask);
     if (result != FVM_OK)
     {
         return result;

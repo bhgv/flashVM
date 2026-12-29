@@ -35,24 +35,21 @@ FVM_Result fvm_agal_flow_step(AgalFlowCheck *check, AgalPlan *plan,
 {
     AgalFlowFrame *frame;
     unsigned int op = plan->code[index].opcode;
-    if (op == AGAL_TEX)
+    if (op == AGAL_KIL)
     {
-        /* EN: Non-mip samples have no derivative-dependent level.
-         * RU: Выборка без mip не зависит от производных для уровня. */
-        if (plan->samplers[plan->code[index].b.reg].mip != FVM_GRAPHICS_MIP_NONE)
-        {
-            check->mip_texture = 1;
-            return plan->flow ? FVM_UNSUPPORTED : FVM_OK;
-        }
-        return FVM_OK;
+        check->killed = 1;
+    }
+    if (op == AGAL_TEX && (check->depth || check->killed))
+    {
+        /* EN: A mip lookup needs all four lanes at the instruction; record
+         * every slot that cannot guarantee this. Effective state may change.
+         * RU: Mip требует четыре пробы на команде; отметить все слоты без
+         * такой гарантии. Эффективное состояние может измениться. */
+        plan->unsafe_flow_mips |= 1U << plan->code[index].b.reg;
     }
     if (op < AGAL_IFE || op > AGAL_EIF)
     {
         return FVM_OK;
-    }
-    if (check->mip_texture)
-    {
-        return FVM_UNSUPPORTED;
     }
     plan->flow = 1U;
     if (op <= AGAL_IFL)
