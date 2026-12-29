@@ -19,6 +19,8 @@
 #include "flashvm/gc.h"
 #include "flashvm/stage.h"
 #include "flashvm/stage3d.h"
+#include "flashvm/graphics_texture_half.h"
+#include "../src/standard/bitmap_state.hpp"
 #include "../src/avm2/vector_value.hpp"
 #include "graphics_tex_wire_fixture.h"
 #undef CHECK
@@ -30,7 +32,40 @@ using namespace avm2_test;
 using namespace fvm_avm2;
 using fvm_movieclip_storage::object;
 using fvm_movieclip_storage::number;
-enum Method { Create=1, Upload, Bind, Request, Constants, Texture, Attach, Sampler, Dispose, End };
+
+
+/* EN: Source-built ABC slots, ordered exactly like film's method names.
+ * RU: Слоты ABC из исходников в порядке имён методов film. */
+enum Method
+{
+    Create=1, /* Program factory / Фабрика программ. */
+    Upload,   /* Program bytes / Байты программы. */
+    Bind,     /* Program selection / Выбор программы. */
+    Request,  /* Profile selection / Выбор профиля. */
+    Constants, /* Constant vector / Вектор констант. */
+    Texture,  /* 2D factory / Фабрика 2D. */
+    Attach,   /* Texture binding / Привязка текстуры. */
+    Sampler,  /* Sampler state / Состояние сэмплера. */
+    Dispose,  /* Resource release / Удаление ресурса. */
+    Cube,     /* Cube factory / Фабрика куба. */
+    Bytes2D,  /* Float upload / Загрузка float. */
+    BytesCube, /* Cube upload / Загрузка куба. */
+    Bitmap,   /* Bitmap upload / Загрузка растра. */
+    Target,   /* Target selection / Выбор цели. */
+    Clear,    /* Clear color / Очистка цвета. */
+    Back,     /* Restore backbuffer / Вернуть буфер. */
+    Configure, /* Configure surface / Настройка поверхности. */
+    Vertex,    /* Vertex buffer / Вершины. */
+    Index,     /* Index buffer / Индексы. */
+    Fill,      /* Vector upload / Загрузка вектора. */
+    Attribute, /* Vertex binding / Привязка атрибута. */
+    Draw,      /* Triangle draw / Рисование треугольника. */
+    Format,   /* Format read / Чтение формата. */
+    Has,      /* Own-property check / Свойство. */
+    In,       /* Membership / Наличие. */
+    Write,    /* Read-only check / Запрет записи. */
+    End       /* Count / Число слотов. */
+};
 
 
 /* EN: Emit public ABC closures. First argument is the receiver, followed by
@@ -41,19 +76,27 @@ avm2_test::Bytes film(unsigned char version)
 {
     const char *names[]={"createProgram","upload","setProgram","requestContext3D",
         "setProgramConstantsFromVector","createTexture","setTextureAt","setSamplerStateAt","dispose",
-        "create","uploadPair","bind","request","constants","makeTexture","attach","sampler","release"};
-    const unsigned char counts[]={0,1,3,2,3,4,5,3,5,1};
-    const unsigned char prefix[]={16,0,46,0,0,0,0,2*End-1};
+        "createCubeTexture","uploadFromByteArray","uploadFromByteArray","uploadFromBitmapData",
+        "setRenderToTexture","clear","setRenderToBackBuffer","configureBackBuffer",
+        "createVertexBuffer","createIndexBuffer","uploadFromVector","setVertexBufferAt","drawTriangles",
+        "RGBA_HALF_FLOAT","hasOwnProperty","in","write",
+        "create","uploadPair","bind","request","constants","makeTexture","attach","sampler","release",
+        "makeCube","bytes2d","bytesCube","bitmap","target","clearTarget","back",
+        "configure","vertex","index","fill","attribute","draw","readFormat","hasFormat",
+        "inFormat","writeFormat","flash.display3D","Context3DTextureFormat"};
+    const unsigned char counts[]={0,1,3,2,3,4,5,3,5,1,4,4,5,3,5,5,1,5,3,2,4,5,2,0,0,0,0};
+    const unsigned char klass=2*End;
+    const unsigned char prefix[]={16,0,46,0,0,0,0,klass+1};
     avm2_test::Bytes abc(prefix,prefix+sizeof(prefix));
     for(unsigned int i=0;i<sizeof(names)/sizeof(*names);++i)
     {
         string(abc,names[i]);
     }
-    const unsigned char ns[]={2,0x16,0,0,2*End-1};
+    const unsigned char ns[]={3,0x16,0,0x16,klass-1,0,klass+1};
     abc.insert(abc.end(),ns,ns+sizeof(ns));
-    for(unsigned char i=1;i<2*End-1;++i)
+    for(unsigned char i=1;i<=klass;++i)
     {
-        const unsigned char name[]={7,1,i};
+        const unsigned char name[]={7,static_cast<unsigned char>(i==klass?2:1),i};
         abc.insert(abc.end(),name,name+sizeof(name));
     }
     abc.push_back(End);
@@ -77,7 +120,11 @@ avm2_test::Bytes film(unsigned char version)
     init.push_back(0x47);
     abc.push_back(End);
     body(abc,0,2,1,0,1,&init[0],init.size());
-    for(unsigned char i=1;i<End;++i)
+    const unsigned char read[]={0x60,klass,0x66,Format,0x48};
+    const unsigned char has[]={0x60,klass,0x2c,Format,0x46,Has,1,0x48};
+    const unsigned char in[]={0x2c,Format,0x60,klass,0xb4,0x48};
+    const unsigned char write[]={0x60,klass,0x2c,Format,0x61,Format,0x47};
+    for(unsigned char i=1;i<Format;++i)
     {
         avm2_test::Bytes code;
         for(unsigned char j=1;j<=counts[i];++j)
@@ -85,13 +132,17 @@ avm2_test::Bytes film(unsigned char version)
             code.push_back(0x62);
             code.push_back(j);
         }
-        const bool returns=i==Create || i==Texture;
+        const bool returns=i==Create || i==Texture || i==Cube || i==Vertex || i==Index;
         code.push_back(returns?0x46:0x4f);
         code.push_back(i);
         code.push_back(counts[i]-1);
         code.push_back(returns?0x48:0x47);
         body(abc,i,counts[i],counts[i]+1,1,1,&code[0],code.size());
     }
+    body(abc,Format,1,1,1,1,read,sizeof(read));
+    body(abc,Has,2,1,1,1,has,sizeof(has));
+    body(abc,In,2,1,1,1,in,sizeof(in));
+    body(abc,Write,2,1,1,1,write,sizeof(write));
     return movie(abc,0,false,version);
 }
 
@@ -105,7 +156,8 @@ FVM_Result call(FVM_Object *clip,Method method,size_t count,const FVM_Value *arg
     {
         return FVM_ERROR;
     }
-    FVM_Value receiver;fvm_value_undefined(&receiver);
+    FVM_Value receiver;
+    fvm_value_undefined(&receiver);
     FVM_ExecutionWorkScope work(clip->owner);
     return invoke_function(clip->owner,p->entries[0].state.values[method].object,receiver,
         count,args,1024*1024,0,work,out);
@@ -251,6 +303,10 @@ bool programs(FVM_Object *modern,FVM_Object *old,FVM_Object *handle,bool standar
 }
 
 
+#include "avm2_stage3d_standard_draw.inc"
+#include "avm2_stage3d_standard_half.inc"
+
+
 /* [GC:] EN: Exercise both domain orders, host opt-in and device loss.
  * RU: Проверить оба порядка доменов, включение хостом и потерю устройства. */
 bool run(FVM_Context *context,unsigned char recent,bool modern_root,FVM_AVM2ApiProfile profile)
@@ -274,7 +330,8 @@ bool run(FVM_Context *context,unsigned char recent,bool modern_root,FVM_AVM2ApiP
     CHECK(fvm_stage3d_configure_standard_reference(context,budget-1)==FVM_INVALID_ARGUMENT &&
         fvm_stage3d_configure_standard_reference(context,budget)==FVM_OK &&
         fvm_stage3d_configure_standard_reference(context,129UL*1024UL*1024UL)==FVM_INVALID_ARGUMENT);
-    CHECK(programs(modern,old,handle,false));
+    CHECK(programs(modern,old,handle,false) && format_gate(old,false) &&
+        format_gate(modern,recent>=25 && profile!=FVM_AVM2_API_FP13) && no_half(modern,handle));
     FVM_ObjectRootScope baseline(context,handle);
     FVM_Value args[3],out;
     args[0]=object(plane);
@@ -290,7 +347,8 @@ bool run(FVM_Context *context,unsigned char recent,bool modern_root,FVM_AVM2ApiP
     handle=load_object(plane,PlaneContext);
     FVM_ObjectRootScope held(context,handle);
     CHECK(handle && context3d_live_lease(*handle)->standard && programs(modern,old,handle,true) &&
-        slots(modern,old,handle));
+        slots(modern,old,handle) && no_half(old,handle) &&
+        half_texture(modern,old,handle,false) && half_texture(modern,old,handle,true));
     CHECK(fvm_stage3d_lose(context,0)==FVM_OK && fvm_stage_prepare_render(context)==FVM_OK &&
         !context3d_live(*handle));
     handle=load_object(plane,PlaneContext);
@@ -305,7 +363,8 @@ bool run(FVM_Context *context,unsigned char recent,bool modern_root,FVM_AVM2ApiP
  * RU: Проверить оба движка и потолки API без отката из JIT. */
 int main()
 {
-    FVM_Config config;FVM_Runtime *runtime=0;
+    FVM_Config config;
+    FVM_Runtime *runtime=0;
     if(fvm_config_init(&config)!=FVM_OK)
     {
         return 1;
@@ -319,19 +378,28 @@ int main()
     const FVM_ExecutionMode modes[]={FVM_EXECUTION_INTERPRETER,FVM_EXECUTION_JIT};
     bool ok=true;
     for(unsigned char v=24;v<=25;++v)
-    for(size_t p=0;p<sizeof(profiles)/sizeof(*profiles);++p)
-    for(size_t m=0;m<sizeof(modes)/sizeof(*modes);++m)
-    for(unsigned int order=0;order<2;++order)
     {
-        FVM_Context *context=0;
-        FVM_ExecutionStats stats;stats.struct_size=sizeof(stats);
-        const bool pass=fvm_context_create(runtime,&context)==FVM_OK &&
-            fvm_execution_set_mode(context,modes[m],0)==FVM_OK && fvm_gc_string_mode(context,FVM_GC_STRINGS_TRACED)==FVM_OK &&
-            run(context,v,order!=0,profiles[p]) && fvm_gc_collect(context,0)==FVM_OK &&
-            fvm_execution_get_stats(context,&stats)==FVM_OK && (modes[m]==FVM_EXECUTION_JIT && fvm_jit_available()?
-                stats.native_entries && !stats.fallbacks:stats.interpreter_entries && !stats.native_entries);
-        std::printf("Standard SWF%u profile=%d mode=%d modernRoot=%u %s\n",v,profiles[p],modes[m],order,pass?"PASS":"FAIL");
-        ok=ok&&pass;fvm_context_destroy(context);
+        for(size_t p=0;p<sizeof(profiles)/sizeof(*profiles);++p)
+        {
+            for(size_t m=0;m<sizeof(modes)/sizeof(*modes);++m)
+            {
+                for(unsigned int order=0;order<2;++order)
+                {
+                    FVM_Context *context=0;
+                    FVM_ExecutionStats stats;
+                    stats.struct_size=sizeof(stats);
+                    const bool pass=fvm_context_create(runtime,&context)==FVM_OK &&
+                        fvm_execution_set_mode(context,modes[m],0)==FVM_OK && fvm_gc_string_mode(context,FVM_GC_STRINGS_TRACED)==FVM_OK &&
+                        run(context,v,order!=0,profiles[p]) && fvm_gc_collect(context,0)==FVM_OK &&
+                        fvm_execution_get_stats(context,&stats)==FVM_OK && (modes[m]==FVM_EXECUTION_JIT && fvm_jit_available()?
+                            stats.native_entries && !stats.fallbacks:stats.interpreter_entries && !stats.native_entries);
+                    std::printf("Standard SWF%u profile=%d mode=%d modernRoot=%u %s\n",v,profiles[p],modes[m],order,pass?"PASS":"FAIL");
+                    ok=ok&&pass;
+                    fvm_context_destroy(context);
+                }
+            }
+        }
     }
-    fvm_runtime_destroy(runtime);return ok?0:1;
+    fvm_runtime_destroy(runtime);
+    return ok?0:1;
 }

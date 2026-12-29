@@ -1,5 +1,7 @@
 # Context3D.setRenderToTexture
 
+**0.2829 · SWF25 Standard** — [RGBA_HALF_FLOAT](AVM2_CONTEXT3D_TEXTURE_FORMAT.md#half) in slots fs0–15 and as a 2D or cube target. The following reference describes baseline.
+
 [Русский](AVM2_CONTEXT3D_SET_RENDER_TO_TEXTURE.ru.md) · [Stage3D](AVM2_STAGE3D.md) · [Native target scope](GRAPHICS_RENDER_TARGET.md) · [Runnable AS3 tutorial](../examples/actionscript/swf13_stage3d_draw/README.md)
 
 ## Syntax

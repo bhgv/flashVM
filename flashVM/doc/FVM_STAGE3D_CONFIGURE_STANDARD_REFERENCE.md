@@ -13,6 +13,8 @@ This switch is independent of baselineExtended. The request service checks the b
 
 [Stage3D](AVM2_STAGE3D_PROFILE_MATCHING.md) · [ABC](../tests/avm2_stage3d_standard.cpp) · [C++](../src/capi/stage3d_c.cpp)
 
+0.2829 · [RGBA_HALF_FLOAT](AVM2_CONTEXT3D_TEXTURE_FORMAT.md#half) · [AGAL2](GRAPHICS_AGAL2.md#guest-half-02829)
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

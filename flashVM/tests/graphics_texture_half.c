@@ -3,6 +3,7 @@
  * RU: Плотное конечное RGBA16F, точная выборка и интеграция AGAL2.
  */
 #include "flashvm/graphics_texture_half.h"
+#include "../src/capi/graphics_half_private.h"
 #include "flashvm/graphics_atf.h"
 #include "flashvm/graphics_target.h"
 #include "graphics_tex_wire_fixture.h"
@@ -30,6 +31,85 @@ static void words(unsigned char *bytes,const unsigned int *value,unsigned int co
         bytes[2*i]=(unsigned char)value[i];
         bytes[2*i+1]=(unsigned char)(value[i]>>8);
     }
+}
+
+
+/* EN: Expand every finite half by integer field manipulation and ask the
+ * guest converter to recover the original words. Check adjacent midpoints,
+ * signed underflow and late malformed lanes independently of the VM decoder.
+ * RU: Развернуть каждый конечный half через целые поля и проверить обратное
+ * преобразование гостя. Отдельно проверить середины интервалов, знак
+ * малых чисел и отказ на последней компоненте без декодера VM. */
+static int guest_words(void)
+{
+    unsigned char scratch[16];
+    unsigned int lane,byte;
+    unsigned long sign,word;
+    const unsigned long edge[]={0x3f801000UL,0x3f803000UL,0x33000000UL,0x80000001UL};
+    const unsigned long bad[]={0x477fe001UL,0xc77fe001UL,0x7f800000UL,0xff800000UL,0x7fc00000UL};
+    const unsigned char expected[]={0,60,2,60,0,0,0,128};
+    CHECK(fvm_graphics_half_pack_floats(NULL,16)==FVM_INVALID_ARGUMENT &&
+        fvm_graphics_half_pack_floats(scratch,0)==FVM_INVALID_ARGUMENT &&
+        fvm_graphics_half_pack_floats(scratch,15)==FVM_INVALID_ARGUMENT);
+    for (sign=0;sign<=1;++sign)
+    {
+        for (word=0;word<0x7c00UL;word+=4)
+        {
+            for (lane=0;lane<4;++lane)
+            {
+                unsigned long magnitude=word+lane;
+                unsigned long exponent=magnitude>>10;
+                unsigned long mantissa=magnitude&1023UL;
+                unsigned long expanded=sign<<31;
+                if (magnitude)
+                {
+                    if (!exponent)
+                    {
+                        exponent=113;
+                        while (mantissa<1024UL)
+                        {
+                            mantissa<<=1;
+                            --exponent;
+                        }
+                        mantissa-=1024UL;
+                    }
+                    else
+                    {
+                        exponent+=112;
+                    }
+                    expanded|=(exponent<<23)|(mantissa<<13);
+                }
+                for (byte=0;byte<4;++byte)
+                {
+                    scratch[4*lane+byte]=(unsigned char)(expanded>>(8*byte));
+                }
+            }
+            CHECK(fvm_graphics_half_pack_floats(scratch,16)==FVM_OK);
+            for (lane=0;lane<4;++lane)
+            {
+                CHECK(scratch[2*lane]==(unsigned char)(word+lane) &&
+                    scratch[2*lane+1]==(unsigned char)((word>>8)|(sign<<7)));
+            }
+        }
+    }
+    for (lane=0;lane<4;++lane)
+    {
+        for (byte=0;byte<4;++byte)
+        {
+            scratch[4*lane+byte]=(unsigned char)(edge[lane]>>(8*byte));
+        }
+    }
+    CHECK(fvm_graphics_half_pack_floats(scratch,16)==FVM_OK && !memcmp(scratch,expected,8));
+    for (lane=0;lane<sizeof(bad)/sizeof(*bad);++lane)
+    {
+        memset(scratch,0,12);
+        for (byte=0;byte<4;++byte)
+        {
+            scratch[12+byte]=(unsigned char)(bad[lane]>>(8*byte));
+        }
+        CHECK(fvm_graphics_half_pack_floats(scratch,16)==FVM_INVALID_ARGUMENT);
+    }
+    return 1;
 }
 
 
@@ -242,7 +322,7 @@ static int test(int argc,char **argv)
     FVM_GraphicsDeviceConfig config;
     FVM_GraphicsDevice *d=NULL;
     FVM_GraphicsHandle t;
-    CHECK(layout_tests());
+    CHECK(guest_words() && layout_tests());
     CHECK(fvm_graphics_device_config_init(&config)==FVM_OK);
     CHECK(fvm_graphics_device_create_cpu(&config,&d)==FVM_OK);
     CHECK(sample_tests(d,&t) && shaders(d,t,argc,argv));

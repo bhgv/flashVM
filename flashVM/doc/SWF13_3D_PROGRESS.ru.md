@@ -4,6 +4,10 @@
 
 [English](SWF13_3D_PROGRESS.md) · [Роадмап R01–R55](SWF13_3D_ROADMAP.ru.md)
 
+## 0.2829 — R26 · Гостевые текстуры RGBA16F и отрисовка SWF25
+
+[Гостевые текстуры RGBA16F и отрисовка SWF25](GRAPHICS_AGAL2.ru.md#guest-half-02829) — Stage3D загружает RGBA32F little-endian и BitmapData в конечные half-текстуры 2D и куба. ABC рисует через fs15 и v9 в цели с 4× MSAA.
+
 ## 0.2828 — R26 · Явное включение Standard на CPU и гостевой AGAL2 в SWF25
 
 [Явное включение Standard на CPU и гостевой AGAL2 в SWF25](GRAPHICS_AGAL2.ru.md#guest-standard-02828) — Отдельный бюджет хоста, проверка FP14 вызывающего и полные банки шейдеров гостя. Аппаратное согласование на CPU недоступно.

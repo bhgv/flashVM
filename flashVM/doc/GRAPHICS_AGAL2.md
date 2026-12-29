@@ -699,6 +699,23 @@ cover refusal, reuse and budget changes. This checkpoint exposes single-target
 drawing. Guest MRT and float textures, full FP14 behavior and physical GPU
 acceptance remain separate work.
 
+<a id="guest-half-02829"></a>
+## v0.2829 — Guest RGBA16F textures and SWF25 draw
+
+[Texture format and upload](AVM2_CONTEXT3D_TEXTURE_FORMAT.md#half) ·
+[Host policy](FVM_STAGE3D_CONFIGURE_STANDARD_REFERENCE.md).
+
+On opted-in Standard the guest can create, sample and render to RGBA16F
+textures. [ABC draw](../tests/avm2_stage3d_standard_draw.inc) submits
+geometry with a full-screen triangle, AGAL2, v9 and fs15. A 2D and a cube
+target preserve signed and above-one colors after 4× MSAA and D24S8.
+[Guest tests](../tests/avm2_stage3d_standard_half.inc) check reflection,
+legacy callers, visible byte ranges, failed replacement, BitmapData and GC.
+[Native checks](../tests/graphics_texture_half.c) expand all 63,488 finite
+binary16 patterns independently, then verify packing, ties and rejection.
+The tests use CPU and original generated ABC. Physical GPU parity, guest MRT,
+FP14 catalogue completion and R25 acceptance are open.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

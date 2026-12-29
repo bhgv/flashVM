@@ -340,7 +340,7 @@ FVM_Result ObjectPropertyOperation::call(const FVM_Value &receiver, const FVM_Va
     const bool static_option = swf10_option_class(id) && native_version_allowed(id, frame_.script_.movie.swf_version, frame_.script_.movie.api_profile) &&
         read_option_constant(id, key, option, caller_api_level(context, frame_.script_.movie.swf_version)) == FVM_OK;
     const bool texture_option = id == NativeContext3DTextureFormat &&
-        read_stage3d_texture_format(key, option, caller_api_at_least(context, FVM_AVM2_API_FP11_4)) == FVM_OK;
+        read_stage3d_texture_format(context, key, option) == FVM_OK;
     bool fixed = (id == NativeFontType && text_constant(context, id, key, option) == FVM_OK) ||
         static_option || texture_option || (stage3d_versioned_constant_class(id) && read_stage3d_versioned_constant(context, id, key, option) == FVM_OK) || (id == NativeTextLine && core_name(key, "MAX_LINE_WIDTH")) ||
         fte_line_property(object, key) || (array && core_name(key, "length")) ||

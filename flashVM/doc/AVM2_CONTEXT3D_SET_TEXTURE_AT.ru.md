@@ -1,5 +1,7 @@
 # Context3D.setTextureAt
 
+**0.2829 · SWF25 Standard** — [RGBA_HALF_FLOAT](AVM2_CONTEXT3D_TEXTURE_FORMAT.ru.md#half) в слотах fs0–15 и в качестве цели 2D или куба. Ниже описан базовый профиль.
+
 [English](AVM2_CONTEXT3D_SET_TEXTURE_AT.md) · [Текстуры](AVM2_STAGE3D_TEXTURES.ru.md) · [AGAL tex](GRAPHICS_AGAL_TEXTURE.ru.md) · [Урок](../examples/actionscript/swf13_stage3d_draw/README.ru.md)
 
 ```actionscript

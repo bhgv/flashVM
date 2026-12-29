@@ -4,6 +4,10 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2829 — R26 · Guest RGBA16F textures and SWF25 draw
+
+[Guest RGBA16F textures and SWF25 draw](GRAPHICS_AGAL2.md#guest-half-02829) — Stage3D uploads little-endian RGBA32F and BitmapData into finite 2D and cube half storage. ABC draws through fs15 and v9 into 4× MSAA targets.
+
 ## 0.2828 — R26 · SWF25 Standard CPU opt-in and guest AGAL2
 
 [SWF25 Standard CPU opt-in and guest AGAL2](GRAPHICS_AGAL2.md#guest-standard-02828) — Independent host budget, FP14 caller checks and full guest shader banks. Hardware matching remains unavailable on CPU.

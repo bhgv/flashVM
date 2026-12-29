@@ -1,5 +1,7 @@
 # Context3D.setTextureAt
 
+**0.2829 · SWF25 Standard** — [RGBA_HALF_FLOAT](AVM2_CONTEXT3D_TEXTURE_FORMAT.md#half) in slots fs0–15 and as a 2D or cube target. The following reference describes baseline.
+
 [Русский](AVM2_CONTEXT3D_SET_TEXTURE_AT.ru.md) · [Textures](AVM2_STAGE3D_TEXTURES.md) · [AGAL tex](GRAPHICS_AGAL_TEXTURE.md) · [Tutorial](../examples/actionscript/swf13_stage3d_draw/README.md)
 
 ```actionscript

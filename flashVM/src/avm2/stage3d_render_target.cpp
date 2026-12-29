@@ -76,8 +76,11 @@ FVM_Result call_stage3d_target(FVM_Object &handle, const FVM_Value &name,
     result = fvm_graphics_texture_level(lease->device, token, face, 0, &layout);
     if (result == FVM_OK)
     {
-        const size_t bytes = layout.bytes * samples *
-            ((depth ? 1U : 0U) + (samples > FVM_GRAPHICS_REFERENCE_SAMPLE_1 ? 1U : 0U));
+        /* EN: D24S8 always uses four bytes, including for half-float targets.
+         * RU: Для D24S8 всегда четыре байта, включая цели RGBA16F. */
+        const size_t depth_bytes = depth ? static_cast<size_t>(layout.width) * layout.height * 4U : 0U;
+        const size_t bytes = samples * (depth_bytes +
+            (samples > FVM_GRAPHICS_REFERENCE_SAMPLE_1 ? layout.bytes : 0U));
         result = charge_byte_array(work, bytes);
     }
     if (result == FVM_OK)

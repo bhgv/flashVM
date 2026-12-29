@@ -1,5 +1,7 @@
 # Stage3D textures (SWF13+ / FP11.0+ staging)
 
+**0.2829 · SWF25 Standard** — [RGBA_HALF_FLOAT](AVM2_CONTEXT3D_TEXTURE_FORMAT.md#half) in slots fs0–15 and as a 2D or cube target. The following reference describes baseline.
+
 [Русский](AVM2_STAGE3D_TEXTURES.ru.md) · [Stage3D lifecycle](AVM2_STAGE3D.md) ·
 [Native layout and storage](GRAPHICS_TEXTURE.md) ·
 [Source-built tutorial](../examples/actionscript/swf13_stage3d/README.md)

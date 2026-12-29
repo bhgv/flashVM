@@ -1,5 +1,7 @@
 # Текстуры Stage3D (SWF13+ / FP11.0+, staging)
 
+**0.2829 · SWF25 Standard** — [RGBA_HALF_FLOAT](AVM2_CONTEXT3D_TEXTURE_FORMAT.ru.md#half) в слотах fs0–15 и в качестве цели 2D или куба. Ниже описан базовый профиль.
+
 [English](AVM2_STAGE3D_TEXTURES.md) · [Жизненный цикл Stage3D](AVM2_STAGE3D.ru.md) ·
 [Нативная разметка и хранилище](GRAPHICS_TEXTURE.ru.md) ·
 [Учебный пример из исходников](../examples/actionscript/swf13_stage3d/README.ru.md)

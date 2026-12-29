@@ -102,11 +102,11 @@ FVM_Result read_stage3d_versioned_constant(FVM_Context *context, GlobalNative id
     const FVM_Value &name, FVM_Value &out);
 
 
-/* EN: Read BGRA/COMPRESSED and, when admitted by the caller, COMPRESSED_ALPHA.
+/* EN: Read texture constants in the current movie, including FP14 RGBA_HALF_FLOAT.
  * Return NOT_FOUND without modifying out for other names.
- * RU: Читать BGRA/COMPRESSED и COMPRESSED_ALPHA при допуске вызывающего.
+ * RU: Читать константы текстур для текущего фильма, включая RGBA_HALF_FLOAT FP14.
  * Для других имён NOT_FOUND без изменения out. */
-FVM_Result read_stage3d_texture_format(const FVM_Value &name, FVM_Value &out, bool alpha);
+FVM_Result read_stage3d_texture_format(FVM_Context *context, const FVM_Value &name, FVM_Value &out);
 
 
 /* EN: Read historical compare strings and clear bit constants.

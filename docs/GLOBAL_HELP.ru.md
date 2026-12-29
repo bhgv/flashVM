@@ -118,6 +118,8 @@ python3 ide/tests/check_global_help.py out/global-help
 
 **0.2788:** [Выборки GameInput](../flashVM/doc/AVM2_GAME_INPUT.ru.md) — sampleInterval int, ограниченные сырые предложения с монотонным временем, последняя выборка кадра при нуле и ограничение частоты при положительном интервале, прежняя прямая публикация; кэш и OS-порты открыты.
 
+**0.2829:** [Гостевые текстуры RGBA16F и отрисовка SWF25](../flashVM/doc/GRAPHICS_AGAL2.ru.md#guest-half-02829) — Stage3D загружает RGBA32F little-endian и BitmapData в конечные half-текстуры 2D и куба. ABC рисует через fs15 и v9 в цели с 4× MSAA.
+
 **0.2828:** [Явное включение Standard на CPU и гостевой AGAL2 в SWF25](../flashVM/doc/GRAPHICS_AGAL2.ru.md#guest-standard-02828) — Отдельный бюджет хоста, проверка FP14 вызывающего и полные банки шейдеров гостя. Аппаратное согласование на CPU недоступно.
 
 **0.2827:** [MSAA для MRT и смешивание по выходам](../flashVM/doc/GRAPHICS_AGAL2.ru.md#mrt-msaa-02827) — Сохранение отдельных проб CPU, независимые маски цвета и смешивание для каждой цели.

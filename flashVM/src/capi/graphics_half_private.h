@@ -15,6 +15,16 @@
 #define FVM_HALF_EXP_BIAS 15 /* Binary16 bias / Смещение порядка. */
 #define FVM_HALF_FRACTION_SCALE 1024U /* Implicit normal leading bit / Скрытый старший бит. */
 
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+/* EN: Compact a private scratch buffer of complete little-endian RGBA32F
+ * texels to RGBA16F in place. Discard scratch on error, possibly partial.
+ * RU: Сжать целые тексели RGBA32F little-endian в RGBA16F на месте.
+ * При ошибке отбросить весь рабочий буфер, возможна частичная запись. */
+FVM_Result fvm_graphics_half_pack_floats(unsigned char *scratch,size_t bytes);
+
 /* EN: Verify all counted little-endian binary16 words are finite; even
  * byte count is required, borrowed storage is read only. No allocation.
  * RU: Проверить конечность всех little-endian binary16; требуется чётное
@@ -37,4 +47,7 @@ FVM_Result fvm_graphics_half_texel(const unsigned char *data,double *out);
  * dst. Точный вычисленный ноль — +0; маскированные слова неизменны. */
 FVM_Result fvm_graphics_half_write(unsigned char *dst,const double *source,unsigned int mask);
 
+#ifdef __cplusplus
+}
+#endif
 #endif

@@ -13,6 +13,8 @@ FVM_Result fvm_stage3d_configure_standard_reference(FVM_Context *context, unsign
 
 [Stage3D](AVM2_STAGE3D_PROFILE_MATCHING.ru.md) · [ABC](../tests/avm2_stage3d_standard.cpp) · [C++](../src/capi/stage3d_c.cpp)
 
+0.2829 · [RGBA_HALF_FLOAT](AVM2_CONTEXT3D_TEXTURE_FORMAT.ru.md#half) · [AGAL2](GRAPHICS_AGAL2.ru.md#guest-half-02829)
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

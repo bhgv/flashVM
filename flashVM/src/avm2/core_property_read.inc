@@ -51,9 +51,9 @@ FVM_Result Activation::read_core_property(const FVM_Value &receiver, const FVM_V
     }
     const bool texture_format = builtin_class_id(script_.context, receiver) == NativeContext3DTextureFormat;
     const bool stage_profile = stage3d_versioned_constant_class(builtin_class_id(script_.context, receiver));
-    if (texture_format && core_name(key, "COMPRESSED_ALPHA"))
+    if (texture_format && (core_name(key, "COMPRESSED_ALPHA") || core_name(key, "RGBA_HALF_FLOAT")))
     {
-        return raise_error(script_.context, NativeReferenceError, "Texture alpha format requires FP11.4",
+        return raise_error(script_.context, NativeReferenceError, "Texture format unavailable at this API level",
             FVM_AVM2_SEALED_READ_ERROR);
     }
     const bool font_type = builtin_class_id(script_.context, receiver) == NativeFontType;

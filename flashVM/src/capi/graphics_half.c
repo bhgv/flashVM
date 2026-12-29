@@ -128,3 +128,38 @@ FVM_Result fvm_graphics_half_write(unsigned char *dst,const double *source,unsig
     memcpy(dst,result,sizeof(result));
     return FVM_OK;
 }
+
+
+/* EN/RU: Contract/Договор — graphics_half_private.h. */
+FVM_Result fvm_graphics_half_pack_floats(unsigned char *scratch,size_t bytes)
+{
+    size_t i;
+    if (!scratch || !bytes || bytes % (2U * FVM_GRAPHICS_RGBA16F_BYTES))
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    for (i = 0; i < bytes; i += 4U)
+    {
+        /* EN: Decode the magnitude as integers. 0x477fe000 is exactly
+         * 65504. It also excludes both infinities and all NaNs. Reuse
+         * ties-to-even conversion and reapply sign, including negative zero.
+         * RU: Извлечь модуль целыми полями. Порог 0x477fe000 равен 65504,
+         * исключает бесконечности и NaN. Округлить к ближайшему чётному
+         * и восстановить знак, включая отрицательный ноль. */
+        const unsigned long bits = half_word(scratch + i) |
+            ((unsigned long)half_word(scratch + i + 2U) << 16);
+        const unsigned long magnitude = bits & 0x7fffffffUL;
+        const int exponent = (int)(magnitude >> 23);
+        const unsigned long fraction = magnitude & 0x7fffffUL;
+        unsigned int word;
+        if (magnitude > 0x477fe000UL)
+        {
+            return FVM_INVALID_ARGUMENT;
+        }
+        word = exponent ? half_encode(ldexp((double)(fraction | 0x800000UL),exponent - 150)) : 0U;
+        word |= (unsigned int)((bits >> 16) & FVM_HALF_SIGN_MASK);
+        scratch[i / 2U] = (unsigned char)word;
+        scratch[i / 2U + 1U] = (unsigned char)(word >> 8);
+    }
+    return FVM_OK;
+}

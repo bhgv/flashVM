@@ -11,7 +11,7 @@ namespace fvm_avm2
 {
 
 /* EN/RU: Contract/Договор — stage3d_objects.hpp. */
-FVM_Result read_stage3d_texture_format(const FVM_Value &name, FVM_Value &out, bool alpha)
+FVM_Result read_stage3d_texture_format(FVM_Context *context, const FVM_Value &name, FVM_Value &out)
 {
     if (core_name(name, "BGRA"))
     {
@@ -21,7 +21,11 @@ FVM_Result read_stage3d_texture_format(const FVM_Value &name, FVM_Value &out, bo
     {
         return fvm_value_string(&out, "compressed");
     }
-    if (alpha && core_name(name, "COMPRESSED_ALPHA"))
+    if (core_name(name, "RGBA_HALF_FLOAT") && caller_api_at_least(context, FVM_AVM2_API_FP14))
+    {
+        return fvm_value_string(&out, "rgbaHalfFloat");
+    }
+    if (core_name(name, "COMPRESSED_ALPHA") && caller_api_at_least(context, FVM_AVM2_API_FP11_4))
     {
         return fvm_value_string(&out, "compressedAlpha");
     }

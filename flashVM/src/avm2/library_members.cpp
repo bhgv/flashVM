@@ -233,7 +233,7 @@ FVM_Result read_library_member(FVM_Context *context, const FVM_Value &receiver, 
     }
     if (klass == NativeContext3DTextureFormat)
     {
-        return read_stage3d_texture_format(name, out, caller_api_at_least(context, FVM_AVM2_API_FP11_4));
+        return read_stage3d_texture_format(context, name, out);
     }
     if (id == NativeStageVideo)
     {
@@ -363,10 +363,11 @@ FVM_Result write_library_member(FVM_Context *context, const FVM_Value &receiver,
             read_stage3d_triangle_face(name, ignored) : klass == NativeContext3DBlendFactor ?
             read_stage3d_blend_factor(name, ignored) : klass == NativeContext3DStencilAction ?
             read_stage3d_stencil_action(name, ignored) : klass == NativeContext3DCompareMode || klass == NativeContext3DClearMask ?
-            read_stage3d_depth_constant(klass, name, ignored) : read_stage3d_texture_format(name, ignored, caller_api_at_least(context, FVM_AVM2_API_FP11_4));
-        if (result == FVM_NOT_FOUND && klass == NativeContext3DTextureFormat && core_name(name, "COMPRESSED_ALPHA"))
+            read_stage3d_depth_constant(klass, name, ignored) : read_stage3d_texture_format(context, name, ignored);
+        if (result == FVM_NOT_FOUND && klass == NativeContext3DTextureFormat &&
+            (core_name(name, "COMPRESSED_ALPHA") || core_name(name, "RGBA_HALF_FLOAT")))
         {
-            return raise_error(context, NativeReferenceError, "Texture alpha format requires FP11.4",
+            return raise_error(context, NativeReferenceError, "Texture format unavailable at this API level",
                 FVM_AVM2_SEALED_WRITE_ERROR);
         }
         if (stage3d_versioned_constant_class(klass) && result == FVM_NOT_FOUND)

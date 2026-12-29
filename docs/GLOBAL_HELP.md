@@ -119,6 +119,8 @@ also browse the original source paths.
 
 **0.2788:** [GameInput sampling](../flashVM/doc/AVM2_GAME_INPUT.md) — enabled sampleInterval int, bounded monotonic raw offers, latest frame sample at zero and rate-limited positive offers, unchanged direct publication; caching and OS ports remain open.
 
+**0.2829:** [Guest RGBA16F textures and SWF25 draw](../flashVM/doc/GRAPHICS_AGAL2.md#guest-half-02829) — Stage3D uploads little-endian RGBA32F and BitmapData into finite 2D and cube half storage. ABC draws through fs15 and v9 into 4× MSAA targets.
+
 **0.2828:** [SWF25 Standard CPU opt-in and guest AGAL2](../flashVM/doc/GRAPHICS_AGAL2.md#guest-standard-02828) — Independent host budget, FP14 caller checks and full guest shader banks. Hardware matching remains unavailable on CPU.
 
 **0.2827:** [Multisampled MRT and per-output blending](../flashVM/doc/GRAPHICS_AGAL2.md#mrt-msaa-02827) — Retain individual CPU samples and configure each color mask and blend independently.

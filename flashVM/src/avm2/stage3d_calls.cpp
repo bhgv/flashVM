@@ -8,6 +8,8 @@
 #include "abc_ids.h"
 #include "byte_array.hpp"
 #include "flashvm/graphics_target.h"
+#include "flashvm/graphics_texture_half.h"
+#include "../capi/graphics_device_internal.h"
 #include "flashvm/graphics_multisample.h"
 #include "core_members.hpp"
 #include "host_bindings.hpp"
@@ -222,7 +224,12 @@ FVM_Result clear(FVM_Object &handle, fvm_detail::vector<FVM_Value> &values, FVM_
     }
     const size_t pixels = static_cast<size_t>(width) * height;
     const unsigned int samples = fvm_graphics_device_reference_samples(device);
-    const unsigned int color_bytes = 4U * (samples > 1U ? samples + 1U : 1U);
+    if (device->target.half_color && !stage3d_standard_caller(handle.owner, context3d_live_lease(handle)))
+    {
+        return context3d_result(handle.owner, FVM_UNSUPPORTED);
+    }
+    const unsigned int stride = device->target.half_color ? FVM_GRAPHICS_RGBA16F_BYTES : 4U;
+    const unsigned int color_bytes = stride * (samples > 1U ? samples + 1U : 1U);
     const size_t bytes = pixels * ((mask & FVM_GRAPHICS_REFERENCE_CLEAR_COLOR ? color_bytes : 0U) +
         (mask & (FVM_GRAPHICS_REFERENCE_CLEAR_DEPTH | FVM_GRAPHICS_REFERENCE_CLEAR_STENCIL) ? 4U * samples : 0U));
     result = charge_byte_array(work, bytes);

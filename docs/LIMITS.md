@@ -13,6 +13,7 @@ chunk and viewport sizes.
 
 | Date | Change | Basis and verification |
 | --- | --- | --- |
+| 2026-12-29 | **0.2829:** SWF25 [half textures](../flashVM/doc/AVM2_CONTEXT3D_TEXTURE_FORMAT.md#half) | CPU Standard only. POT 1–2048, 8 bytes/texel stored, 16 input, finite ±65504. No half rectangle, ATF or streaming. |
 | 2026-12-29 | **0.2828:** SWF25 Standard CPU subset | [Host opt-in](../flashVM/doc/FVM_STAGE3D_CONFIGURE_STANDARD_REFERENCE.md), 96–256 MiB per device within the VM limit. Default off. Direct requests only, no hardware matching. |
 | 2026-12-29 | **0.2827:** Extended MRT, 1/2/4/8 samples, one mask and blend per color. [MSAA preflight](../flashVM/src/capi/graphics_mrt_samples.inc). | 256 MiB temporary cap on aggregate MSAA samples, resolved colors and optional D24S8. Larger draws return OUT_OF_MEMORY before import. [Tests](../flashVM/tests/graphics_half_mrt_msaa.inc). |
 | 2026-12-29 | **0.2826:** CPU [half scope](../flashVM/src/capi/graphics_target.c), 1/2/4/8 samples, 8 bytes per retained half color sample, 4 per optional D24S8. | Exact retained cap before allocation. Failure preserves the previous scope. [Tests](../flashVM/tests/graphics_half_scope.inc). |

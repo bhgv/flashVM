@@ -18,6 +18,7 @@
 #include "../standard/movieclip_storage.hpp"
 #include "../standard/bitmap_state.hpp"
 #include "flashvm/graphics_texture.h"
+#include "../capi/graphics_half_private.h"
 #include <new>
 
 namespace fvm_avm2
@@ -32,13 +33,14 @@ struct TextureResource
 {
     Stage3DDeviceLease *lease; /* Retained lease / Удерживаемая запись. */
     FVM_GraphicsHandle handle; /* Same-device token / Токен устройства. */
+    bool half; /* RGBA16F storage / Хранилище RGBA16F. */
     bool large; /* Extended API admission / Допуск расширенного API. */
     FVM_WeakObjectRef context; /* [GC:] Explicit-dispose observer / Наблюдатель dispose. */
 
 
     /* [GC:] EN: Observe a rooted creator; token installed after allocation.
      * RU: Наблюдать удерживаемого создателя; токен устанавливается после выделения. */
-    explicit TextureResource(FVM_Object &owner) : lease(0), handle(), large(false), context(owner)
+    explicit TextureResource(FVM_Object &owner) : lease(0), handle(), half(false), large(false), context(owner)
     {
     }
 };
@@ -92,6 +94,7 @@ FVM_Result create(FVM_Object &context_handle, GlobalNative texture_id, fvm_detai
         }
     }
     FVM_GraphicsTextureEncoding encoding = FVM_GRAPHICS_TEXTURE_RGBA;
+    const bool half = core_name(values[format_index], "rgbaHalfFloat");
     const bool alpha = core_name(values[format_index], "compressedAlpha");
     if (alpha || core_name(values[format_index], "compressed"))
     {
@@ -102,6 +105,10 @@ FVM_Result create(FVM_Object &context_handle, GlobalNative texture_id, fvm_detai
         }
         encoding = alpha ? FVM_GRAPHICS_TEXTURE_DXT5 : FVM_GRAPHICS_TEXTURE_DXT1;
     }
+    else if (half)
+    {
+        encoding = FVM_GRAPHICS_TEXTURE_RGBA16F;
+    }
     else if (!core_name(values[format_index], "bgra"))
     {
         return context3d_result(context, FVM_UNSUPPORTED);
@@ -111,7 +118,7 @@ FVM_Result create(FVM_Object &context_handle, GlobalNative texture_id, fvm_detai
     {
         return context3d_result(context, FVM_NOT_FOUND);
     }
-    if (rectangle && lease->constrained)
+    if ((rectangle && lease->constrained) || (half && (rectangle || !stage3d_standard_caller(context, lease))))
     {
         return context3d_result(context, FVM_UNSUPPORTED);
     }
@@ -134,14 +141,15 @@ FVM_Result create(FVM_Object &context_handle, GlobalNative texture_id, fvm_detai
     {
         ++max_stream;
     }
-    if (stream < 0 || stream > max_stream || (stream > 0 && values[format_index + 1U].boolean))
+    if (stream < 0 || stream > max_stream || (stream > 0 && (half || values[format_index + 1U].boolean)))
     {
         return context3d_result(context, FVM_INVALID_ARGUMENT);
     }
     FVM_GraphicsTextureInfo layout;
     layout.struct_size = sizeof(layout);
     const bool large = w > FVM_GRAPHICS_TEXTURE_MAX_DIM || h > FVM_GRAPHICS_TEXTURE_MAX_DIM;
-    FVM_Result result = large ? fvm_graphics_texture_layout_extended(w, h, rectangle ? 1U : 0U, rectangle, &layout) :
+    FVM_Result result = half ? fvm_graphics_texture_layout_half(w, h, faces, 0, &layout) :
+        large ? fvm_graphics_texture_layout_extended(w, h, rectangle ? 1U : 0U, rectangle, &layout) :
         (rectangle ? fvm_graphics_texture_layout_rectangle(w, h, &layout) :
          fvm_graphics_texture_layout(w, h, faces, 0, &layout));
     if (result != FVM_OK || layout.bytes > byte_array_limit(context))
@@ -184,6 +192,7 @@ FVM_Result create(FVM_Object &context_handle, GlobalNative texture_id, fvm_detai
             return context3d_result(context, result);
         }
     }
+    texture->half = half;
     texture->large = large;
     texture->lease = lease;
     ++lease->owners;
@@ -194,74 +203,7 @@ FVM_Result create(FVM_Object &context_handle, GlobalNative texture_id, fvm_detai
 }
 
 
-/* [GC:] EN: Upload one matching mip rectangle from a rooted live BitmapData.
- * FlashVM's writable BitmapData storage already uses straight RGBA8. Copy
- * that exact representation through the C API; the provider never retains it.
- * RU: Загрузить совпадающий уровень из удерживаемого живого BitmapData.
- * Изменяемое BitmapData FlashVM уже содержит straight RGBA8. Копировать
- * именно эти байты через C API; провайдер не удерживает указатель. */
-FVM_Result upload_bitmap(FVM_Context *context, TextureResource &texture,
-    const FVM_Value &source, unsigned int face, unsigned int mip,
-    const FVM_GraphicsTextureLevel &level, FVM_ExecutionWorkScope &work)
-{
-    const FVM_BitmapState *bitmap = source.type == FVM_VALUE_OBJECT && source.object &&
-        source.object->owner == context ? fvm_bitmap_pixels(source.object) : 0;
-    if (!bitmap)
-    {
-        return raise_error(context, NativeTypeError, "Texture upload requires BitmapData", 1034);
-    }
-    if (bitmap->disposed || bitmap->deferred)
-    {
-        return context3d_result(context, FVM_INVALID_ARGUMENT);
-    }
-    if (bitmap->width != level.width || bitmap->height != level.height ||
-        bitmap->pixels.size() != level.bytes)
-    {
-        return range_error(context);
-    }
-    const FVM_Result result = charge_byte_array(work, level.bytes);
-    if (result != FVM_OK)
-    {
-        return result;
-    }
-    return context3d_result(context, fvm_graphics_texture_upload(texture.lease->device,
-        texture.handle, face, mip, &bitmap->pixels[0], level.bytes));
-}
-
-
-/* [GC:] EN: Snapshot complete packed BGRA bytes at an absolute source offset,
- * convert to native RGBA8, and upload. No ByteArray position/endian changes.
- * RU: Скопировать все плотные BGRA-байты с абсолютного смещения,
- * преобразовать в нативный RGBA8 и загрузить. Не менять position/endian. */
-FVM_Result upload_bytes(FVM_Context *context, TextureResource &texture,
-    const FVM_Value &source, size_t offset, unsigned int face, unsigned int mip,
-    const FVM_GraphicsTextureLevel &level, FVM_ExecutionWorkScope &work)
-{
-    const ByteArray *bytes = byte_array(context, source);
-    if (!bytes)
-    {
-        return raise_error(context, NativeTypeError, "Texture upload requires ByteArray", 1034);
-    }
-    Bytes rgba;
-    const FVM_Result result = snapshot_visible_byte_range(*bytes, work, offset, level.bytes,
-        byte_array_limit(context), rgba);
-    if (result == FVM_INVALID_ARGUMENT)
-    {
-        return range_error(context);
-    }
-    if (result != FVM_OK)
-    {
-        return result;
-    }
-    for (size_t i = 0; i < rgba.size(); i += 4)
-    {
-        const unsigned char blue = rgba[i];
-        rgba[i] = rgba[i + 2];
-        rgba[i + 2] = blue;
-    }
-    return context3d_result(context, fvm_graphics_texture_upload(texture.lease->device,
-        texture.handle, face, mip, &rgba[0], level.bytes));
-}
+#include "stage3d_texture_upload.inc"
 
 
 /* [GC:] EN: Coerce all numeric args before borrowing the resource; reentrant
@@ -285,7 +227,8 @@ FVM_Result upload(FVM_Object &handle, bool cube, bool bytes,
     {
         return context3d_result(context, FVM_NOT_FOUND);
     }
-    if (texture->large && !caller_api_at_least(context, FVM_AVM2_API_FP11_8))
+    if ((texture->large && !caller_api_at_least(context, FVM_AVM2_API_FP11_8)) ||
+        (texture->half && !stage3d_standard_caller(context, texture->lease)))
     {
         return context3d_result(context, FVM_UNSUPPORTED);
     }
@@ -329,6 +272,10 @@ FVM_Result upload_compressed(FVM_Object &handle, fvm_detail::vector<FVM_Value> &
     if (!texture || !texture->lease->device)
     {
         return context3d_result(context, FVM_NOT_FOUND);
+    }
+    if (texture->half)
+    {
+        return context3d_result(context, FVM_UNSUPPORTED);
     }
     FVM_Object *owner = texture->context.get();
     FVM_ObjectRootScope root(context, owner);
@@ -442,7 +389,8 @@ FVM_Result stage3d_texture_handle(FVM_Context *context, Stage3DDeviceLease *leas
     {
         return context3d_result(context, FVM_INVALID_ARGUMENT);
     }
-    if (texture->large && !caller_api_at_least(context, FVM_AVM2_API_FP11_8))
+    if ((texture->large && !caller_api_at_least(context, FVM_AVM2_API_FP11_8)) ||
+        (texture->half && !stage3d_standard_caller(context, texture->lease)))
     {
         return context3d_result(context, FVM_UNSUPPORTED);
     }
