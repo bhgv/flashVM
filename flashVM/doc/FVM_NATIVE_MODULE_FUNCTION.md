@@ -25,6 +25,8 @@ output. Closing a busy module fails atomically. After close, calls through a
 saved Function return [FVM_NOT_FOUND](../include/flashvm/flashvm.h#L49). Keep host userdata alive until close.
 Requires the local loader on a supported host. The exercised backend is Linux x64.
 
+[One AS3 button with interchangeable C and DisVM handlers](../examples/embedding/lease_button/README.md).
+
 ## Example
 
 For the fixture opened with its State, export 1 adds 40. Invoke immediately in ctx, inspect value (42), then close module in the caller on either path.

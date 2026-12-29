@@ -29,6 +29,8 @@ typed adapter, which may wait for the configured deadline. Conversion and remote
 errors propagate without automatic retry. Revoke one token with [fvm_native_lease_revoke](../include/flashvm/native_lease.h#L48)
 or unload the whole proxy. Saved revoked Functions return [FVM_NOT_FOUND](../include/flashvm/flashvm.h#L49) locally.
 
+[One AS3 button with interchangeable C and DisVM handlers](../examples/embedding/lease_button/README.md).
+
 ## Example
 
 Use the rooted limbo.dis proxy from the integration example in ctx. The immediate call returns 42 in value. Revoking this token leaves the proxy usable.

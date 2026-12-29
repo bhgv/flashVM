@@ -7,6 +7,7 @@
 set(FVM_RUFFLE_ASC_ROOT "" CACHE PATH "Existing pinned ASC checkout (optional offline SDK)")
 find_program(FVM_TEST_FFMPEG ffmpeg) # EN: Fixture encoder only. RU: Только кодировщик теста.
 include(cmake/tests/NativeAs3.cmake)
+include(cmake/tests/LeaseButton.cmake)
 include(cmake/tests/ZwsMarkerless.cmake)
 
 # EN: Register one source as a linked program, excluding unavailable SDK profiles.
@@ -15,6 +16,9 @@ function(fvm_add_program source)
     file(RELATIVE_PATH relative ${PROJECT_SOURCE_DIR} ${source})
     if(relative STREQUAL "examples/embedding/media_parts/main.c" OR relative STREQUAL "examples/embedding/srecords/main.c" OR relative STREQUAL "examples/embedding/resource_events/main.c" OR relative STREQUAL "examples/embedding/hybrid_heartbeat/main.c" OR relative STREQUAL "examples/embedding/resource_files/main.c" OR relative STREQUAL "examples/embedding/resource_9p/main.c")
         return() # The protocol tutorial deliberately links only the standalone C codec.
+    endif()
+    if(relative STREQUAL "examples/embedding/lease_button/main.c")
+        return() # The native AS3 tutorial has its own source-built targets.
     endif()
     if(relative STREQUAL "tests/styxrpc_host.c")
         return() # The bridge host is driven by the separate DisVM integration tests.

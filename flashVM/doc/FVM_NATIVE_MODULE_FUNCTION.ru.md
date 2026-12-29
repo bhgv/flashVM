@@ -26,6 +26,8 @@ FVM_Result fvm_native_module_function(FVM_NativeModule *module, size_t export_in
 После закрытия сохранённая функция возвращает [FVM_NOT_FOUND](../include/flashvm/flashvm.h#L49). Храните данные
 хоста до закрытия. Требуется локальный загрузчик. Проверено на Linux x64.
 
+[Одна кнопка AS3 со сменными обработчиками C и DisVM](../examples/embedding/lease_button/README.ru.md).
+
 ## Пример
 
 Для тестового модуля с настроенным State экспорт 1 прибавляет 40. Сразу вызовите его в ctx, проверьте value (42) и закройте module снаружи при любом исходе.

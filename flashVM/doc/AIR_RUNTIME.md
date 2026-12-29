@@ -475,6 +475,16 @@ in its StyxRPC build. Linux x64 passed with SWF9 and AIR51, interpreter and
 native JIT, over local sockets and TCP loopback. These runs do not establish
 two-machine behavior, ANE/FRE support or G8 completion.
 
+<a id="lease-button"></a>
+## v0.2895 — Tutorial button with two interchangeable handlers (R55)
+
+[One AS3 button with interchangeable C and DisVM handlers](../examples/embedding/lease_button/README.md) — real AS3 source compiled with the native compiler.
+One Sprite receives a private Function from the C module, then one from the checked DisVM proxy.
+Mouse-event delivery produces 141, then 42; a disconnected click preserves 42.
+Unloaded providers leave rooted saved Functions returning [FVM_NOT_FOUND](../include/flashvm/flashvm.h#L49) through the C ABI.
+Paired CTest covers UNIX and TCP loopback with interpreter and native JIT, headless and on one machine.
+The tutorial does not close G8, ANE/FRE or hardware platform acceptance.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

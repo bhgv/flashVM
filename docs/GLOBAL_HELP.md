@@ -121,6 +121,8 @@ also browse the original source paths.
 
 **0.2788:** [GameInput sampling](../flashVM/doc/AVM2_GAME_INPUT.md) — enabled sampleInterval int, bounded monotonic raw offers, latest frame sample at zero and rate-limited positive offers, unchanged direct publication; caching and OS ports remain open.
 
+**0.2895** [One AS3 button with interchangeable C and DisVM handlers](../flashVM/examples/embedding/lease_button/README.md) — Source-built SWF, real DSO, DisVM, handler replacement and revocation: a click-driven lesson in both VM modes.
+
 **0.2889** [Private Functions from local and DisVM modules](../flashVM/doc/AIR_RUNTIME.md#native-private).
 
 **0.2885:** [Native lease callbacks for String.replace](../flashVM/doc/AIR_RUNTIME.md#native-module-replace).

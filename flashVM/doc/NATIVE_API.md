@@ -90,6 +90,8 @@ The [v2 table](AIR_RUNTIME.md#native-leases) preserves v1 and adds per-registrat
 
 0.2885: [Native lease callbacks for String.replace](AIR_RUNTIME.md#native-module-replace).
 
+0.2895 — [One AS3 button with interchangeable C and DisVM handlers](../examples/embedding/lease_button/README.md). Source-built SWF, real DSO, DisVM, handler replacement and revocation: a click-driven lesson in both VM modes.
+
 0.2889 — [Private Functions from local and DisVM modules](AIR_RUNTIME.md#native-private).
 
 <!-- source-links:start -->

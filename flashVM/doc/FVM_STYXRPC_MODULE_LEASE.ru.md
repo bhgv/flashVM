@@ -30,6 +30,8 @@ FVM_Result fvm_styxrpc_module_lease(FVM_Context *context, FVM_Object *proxy,
 через [fvm_native_lease_revoke](../include/flashvm/native_lease.h#L48) или выгрузите прокси целиком. Отозванная функция
 возвращает [FVM_NOT_FOUND](../include/flashvm/flashvm.h#L49) локально.
 
+[Одна кнопка AS3 со сменными обработчиками C и DisVM](../examples/embedding/lease_button/README.ru.md).
+
 ## Пример
 
 Используйте закреплённый прокси limbo.dis из сквозного примера в ctx. Немедленный вызов вернёт 42 в value. После отзыва номера прокси остаётся доступен.

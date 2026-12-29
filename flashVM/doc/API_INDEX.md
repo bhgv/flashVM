@@ -1,5 +1,7 @@
 # FlashVM C89/C++98 API index
 
+[One AS3 button with interchangeable C and DisVM handlers](../examples/embedding/lease_button/README.md) — Source-built SWF, real DSO, DisVM, handler replacement and revocation: a click-driven lesson in both VM modes.
+
 [Borrowed embedded GLB image bytes](../../common/modelio/doc/modelio_gltf_view_image.md) — PNG/JPEG declared type and bounded BIN range; no URI resolution or pixel decoding.
 
 [Private Functions from local and DisVM modules](AIR_RUNTIME.md#native-private)

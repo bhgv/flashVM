@@ -110,6 +110,7 @@
     - [resource_debugger](#example-debugger-resource_debugger) — <small><em>Два наблюдателя, claim и продолжение через очередь</em></small>
     - [source_breakpoints](#example-debugger-source_breakpoints) — <small><em>SWF/SWD, breakpoint и строка исходника</em></small>
 - [embedding](#group-embedding)
+  - [lease_button](#example-embedding-lease_button) — <small><em>Одна кнопка AS3, обработчики C и DisVM / One button, C and DisVM handlers</em></small>
   - [avm2_api_profile](#example-embedding-avm2_api_profile) — <small><em>Профили API до FP24 / API profile through FP24</em></small>
   - [compute_acceleration](#example-embedding-compute_acceleration) — <small><em>Выбор CPU FFT и безопасная копия / CPU FFT and byte transfer</em></small>
   - [cursor_image](#example-embedding-cursor_image) — <small><em>Снимки собственных курсоров / Custom cursor snapshots</em></small>
@@ -1455,6 +1456,11 @@ listener и 9P. [main.c](debugger/resource_debugger/main.c), [контракт](
 
 <a id="group-embedding"></a>
 ## embedding
+
+<a id="example-embedding-lease_button"></a>
+### lease_button
+
+[RU — Туториал](embedding/lease_button/README.ru.md) · [EN — Tutorial](embedding/lease_button/README.md) · [AS3](embedding/lease_button/LeaseButtonMovie.as) · [C module](embedding/lease_button/module.c) · [Host](embedding/lease_button/lesson.c). Сборка SWF из исходника, реальные локальный и удалённый обработчики, доставка клика и отзыв ссылок.
 
 <a id="example-embedding-avm2_api_profile"></a>
 ### avm2_api_profile

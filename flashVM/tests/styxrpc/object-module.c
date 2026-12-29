@@ -4,6 +4,9 @@
  */
 #include "object-module.h"
 #include "module-lease.h"
+#ifdef FVM_LEASE_BUTTON_MOVIE
+#include "../../examples/embedding/lease_button/lesson.h"
+#endif
 #include "managed-test.h"
 #include "channel-test.h"
 #include "flashvm/execution.h"
@@ -190,11 +193,18 @@ int test_object_module_call(FVM_Context *context, StyxClient *session)
         return 0;
     }
     fvm_value_number(args, -12.5);
-    return fvm_value_string(args + 1, "native") == FVM_OK &&
+    int ok = fvm_value_string(args + 1, "native") == FVM_OK &&
         fvm_object_call(context, module.object, "number", 2, args, &result) == FVM_OK &&
         result.type == FVM_VALUE_OBJECT && fvm_object_get(context, result.object, "0", &value) == FVM_OK &&
         value.type == FVM_VALUE_NUMBER && value.number == -12.5 &&
         fvm_object_get(context, result.object, "1", &value) == FVM_OK &&
         value.type == FVM_VALUE_STRING && !strcmp(value.string, "native") &&
         test_module_leases(&spec, module.object);
+#ifdef FVM_LEASE_BUTTON_MOVIE
+    if (ok)
+    {
+        ok = lease_button_lesson(FVM_LEASE_BUTTON_MOVIE, FVM_LEASE_BUTTON_MODULE, &spec);
+    }
+#endif
+    return ok;
 }

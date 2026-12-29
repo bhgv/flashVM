@@ -1,5 +1,7 @@
 # Указатель C API FlashVM
 
+[Одна кнопка AS3 со сменными обработчиками C и DisVM](../examples/embedding/lease_button/README.ru.md) — Исходник SWF, настоящая DSO, DisVM, переключение и отзыв функций: урок с кликами и двумя режимами VM.
+
 [Заимствованный срез встроенного изображения GLB](../../common/modelio/doc/modelio_gltf_view_image.ru.md) — Объявленный тип PNG/JPEG и ограниченный диапазон BIN, без открытия URI и декодирования пикселей.
 
 [Передача функций локальных модулей и DisVM без глобальных имён](AIR_RUNTIME.ru.md#native-private)

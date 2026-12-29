@@ -81,6 +81,8 @@ The initial local [function table v1](NATIVE_API.md) reuses existing C API addre
 
 0.2885: [Native lease callbacks for String.replace](AIR_RUNTIME.md#native-module-replace).
 
+0.2895 — [One AS3 button with interchangeable C and DisVM handlers](../examples/embedding/lease_button/README.md). Source-built SWF, real DSO, DisVM, handler replacement and revocation: a click-driven lesson in both VM modes.
+
 0.2889 — [Private Functions from local and DisVM modules](AIR_RUNTIME.md#native-private).
 
 ### Existing foundation (reuse, not replacement)

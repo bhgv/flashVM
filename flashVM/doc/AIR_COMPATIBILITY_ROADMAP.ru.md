@@ -80,6 +80,8 @@ R53 · [C89](BINARY_TEXT.ru.md) · [AIR 51 ByteArray](AIR_RUNTIME.ru.md#binary-t
 
 0.2885: [Нативные lease-callbacks String.replace](AIR_RUNTIME.ru.md#native-module-replace).
 
+0.2895 — [Одна кнопка AS3 со сменными обработчиками C и DisVM](../examples/embedding/lease_button/README.ru.md). Исходник SWF, настоящая DSO, DisVM, переключение и отзыв функций: урок с кликами и двумя режимами VM.
+
 0.2889 — [Передача функций локальных модулей и DisVM без глобальных имён](AIR_RUNTIME.ru.md#native-private).
 
 ### Существующая основа (повторное использование, не замена)
