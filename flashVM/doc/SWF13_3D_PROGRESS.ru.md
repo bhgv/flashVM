@@ -4,6 +4,10 @@
 
 [English](SWF13_3D_PROGRESS.md) · [Роадмап R01–R55](SWF13_3D_ROADMAP.ru.md)
 
+## 0.2885 — R55 · Нативные lease-callbacks String.replace
+
+[Нативные lease-callbacks String.replace](AIR_RUNTIME.ru.md#native-module-replace).
+
 ## 0.2884 — ModelIO / CAD · Метаданные текстур и sampler GLB
 
 [Метаданные текстур и sampler GLB](../../common/modelio/doc/modelio_gltf_decode_texture.ru.md) — Индексы изображения и sampler, точные фильтры и повтор U/V, без загрузки ресурсов.

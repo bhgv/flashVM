@@ -14,6 +14,7 @@ typedef struct State
     unsigned int blocked;   /* Refused active closes / Запрещённые активные close. */
     FVM_Object *collection; /* Expected collection argument / Ожидаемая коллекция. */
     FVM_Object *receiver;   /* Expected callback self / Ожидаемый self. */
+    unsigned int text_calls; /* Ordered replacement entries / Порядок замен. */
     unsigned int released;  /* Collected captures / Собранные capture. */
 } State;
 #endif

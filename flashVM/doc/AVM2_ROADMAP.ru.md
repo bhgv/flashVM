@@ -217,6 +217,8 @@ Loader также принимает SWF и изображения через `l
 [Исходники PCRE2](../external/pcre2/README.md) ·
 [Тесты RegExp](../tests/fixtures/avm2/README.ru.md#сборка-тестов-regexp)
 
+0.2885: [Нативные lease-callbacks String.replace](AIR_RUNTIME.ru.md#native-module-replace).
+
 **В v0.2113** [`ByteArray`](../src/avm2/byte_array.hpp) реализует двоичный
 ввод-вывод SWF 9. Доступны числовые поля обоих порядков байтов, индексный
 доступ, курсор, копирование диапазонов с перекрытием, UTF и zlib.

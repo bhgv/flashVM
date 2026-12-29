@@ -211,6 +211,8 @@ The bundled PCRE2-16 build charges matching work to the VM budget.
 [PCRE2 source](../external/pcre2/README.md) ·
 [RegExp tests](../tests/fixtures/avm2/README.md#build-regexp-tests)
 
+0.2885: [Native lease callbacks for String.replace](AIR_RUNTIME.md#native-module-replace).
+
 **In v0.2113**, [`ByteArray`](../src/avm2/byte_array.hpp) provides SWF 9 binary
 I/O. It supports numeric fields in both byte orders, indexed access, the
 cursor, overlapping range copies, UTF and zlib. `ByteArray` methods can be

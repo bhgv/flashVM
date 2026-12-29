@@ -4,6 +4,7 @@
  */
 #include "activation.hpp"
 #include "regexp.hpp"
+#include "native_lease_call.hpp"
 
 namespace fvm_avm2
 {
@@ -140,7 +141,9 @@ FVM_Result RegexOperation::replace(const Units &units, const FVM_Value &input, c
 {
     Script &script = frame_.script_;
     const bool callable = replacement.type == FVM_VALUE_OBJECT && replacement.object &&
-        replacement.object->resource_kind == FVM_RESOURCE_AVM2_FUNCTION;
+        replacement.object->owner == script.context &&
+        (replacement.object->resource_kind == FVM_RESOURCE_AVM2_FUNCTION ||
+            fvm_native_lease_function(replacement.object));
     const size_t limit = frame_.available_ / sizeof(unsigned int);
     Units template_units, result;
     fvm_detail::vector<FVM_Value> roots(1);

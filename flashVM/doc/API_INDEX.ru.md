@@ -1,5 +1,7 @@
 # Указатель C API FlashVM
 
+[Нативные lease-callbacks String.replace](AIR_RUNTIME.ru.md#native-module-replace).
+
 [Метаданные текстур и sampler GLB](../../common/modelio/doc/modelio_gltf_decode_texture.ru.md).
 
 [Таймеры AS3 с нативными lease-функциями](AIR_RUNTIME.ru.md#native-module-timers).

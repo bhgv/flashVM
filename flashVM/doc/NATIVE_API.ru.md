@@ -90,6 +90,8 @@ sizeof([FVM_NativeApiV1](../include/flashvm/native_api.h#L26)). При несо�
 
 0.2883: [Таймеры AS3 с нативными lease-функциями](AIR_RUNTIME.ru.md#native-module-timers).
 
+0.2885: [Нативные lease-callbacks String.replace](AIR_RUNTIME.ru.md#native-module-replace).
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

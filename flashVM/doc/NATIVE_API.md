@@ -88,6 +88,8 @@ The [v2 table](AIR_RUNTIME.md#native-leases) preserves v1 and adds per-registrat
 
 0.2883: [AS3 timers with native lease Functions](AIR_RUNTIME.md#native-module-timers).
 
+0.2885: [Native lease callbacks for String.replace](AIR_RUNTIME.md#native-module-replace).
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

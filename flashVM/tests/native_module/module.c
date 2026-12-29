@@ -3,6 +3,7 @@
  * RU: Экспорты модуля без линковки, только через переданную таблицу ABI.
  */
 #include "contract.h"
+#include <string.h>
 
 
 /* [GC:] EN: Exercise both guest call and attempted self-unload.
@@ -29,6 +30,17 @@ static FVM_Result add(FVM_Context *context, FVM_Object *receiver, unsigned int a
 }
 
 
+/* EN: Match counted or legacy text without reading beyond its byte length.
+ * RU: Сравнить строку с длиной либо legacy без чтения за границей. */
+static int equal_text(const FVM_Value *value,const char *expected)
+{
+    size_t length = strlen(expected);
+    return value->type == FVM_VALUE_STRING && value->string &&
+        (value->string_size == length || (value->string_size == (size_t)-1 &&
+            strlen(value->string) == length)) && !memcmp(value->string,expected,length);
+}
+
+
 /* EN: Second entry proves active-close rollback preserves the whole group.
  * RU: Вторая точка показывает сохранение всей группы при отказе close. */
 static FVM_Result second(FVM_Context *context, FVM_Object *receiver, unsigned int argc,
@@ -45,6 +57,20 @@ static FVM_Result second(FVM_Context *context, FVM_Object *receiver, unsigned in
         ++state->blocked;
         call->api->v2.v1.value_undefined(out);
         return FVM_OK;
+    }
+    if ((argc == 3 || argc == 5) && receiver == state->receiver &&
+        equal_text(argv,"ba") && equal_text(argv+argc-1,"ababa") &&
+        argv[argc-2].type == FVM_VALUE_NUMBER &&
+        ((argc == 3 && state->text_calls == 0 && argv[argc-2].number == 1) ||
+         (argc == 5 && state->text_calls > 0 && state->text_calls < 3 &&
+            argv[argc-2].number == (state->text_calls == 1 ? 1 : 3) &&
+            equal_text(argv+1,"b") && argv[2].type == FVM_VALUE_UNDEFINED)) &&
+        state->close(state->module) == FVM_INVALID_ARGUMENT)
+    {
+        ++state->calls;
+        ++state->blocked;
+        ++state->text_calls;
+        return call->api->v2.v1.value_string_bytes(out,"$&\0",3);
     }
     if (argc == 3 && receiver == state->receiver && argv[0].type == FVM_VALUE_NUMBER &&
         argv[1].type == FVM_VALUE_NUMBER && argv[2].type == FVM_VALUE_OBJECT &&

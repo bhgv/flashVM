@@ -429,6 +429,31 @@ across six runs of the complete regression fixture. Linux x86-64, CMake
 3.10.3: all 16 selected regressions passed, including timer budgets, GC,
 worker cancellation and register-JIT checkpoints. G8 remains open.
 
+<a id="native-module-replace"></a>
+## v0.2885 — Native lease callbacks for String.replace (R55)
+
+Explicitly passed owner-local leased Functions are now recognized as
+replacement callbacks in both literal and RegExp matches. The existing
+String.replace PCRE2-16 path and shared AVM2 lease gate are used, with no
+new registration mechanism or ABI. Ordinary replacement templates and
+ABC callbacks retain their behavior. The callback receives the match,
+captures (undefined for nonparticipating groups), UTF-16 offset and input.
+Its result is coerced to String and inserted as counted literal data,
+not as replacement template tokens.
+
+A saved revoked callback returns [FVM_NOT_FOUND](../include/flashvm/flashvm.h#L49) on a matching attempt
+without entering the DSO. A missing match does not invoke the callback
+and preserves the input. Existing result, memory and work limits remain.
+[Replacement](../src/avm2/regexp_replace.cpp) ·
+[Regression](../tests/native_module/text_callbacks.cpp).
+Original ABC checks literal/global RegExp replacement, two ordered offsets,
+nonparticipating capture, NUL-containing result, GC, active-close refusal,
+revocation and non-matching input after unload. SWF9, SWF10 and AIR SWF51,
+interpreter and actual JIT: 216 DSO entries and 216 active-close refusals
+across six runs of the complete regression fixture. Linux x86-64,
+CMake 3.10.3: 12 regressions passed, 1 (String/Vector source-built SWF)
+skipped without Flex SDK. Remote contexts, ANE/FRE and G8 remain open.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 
