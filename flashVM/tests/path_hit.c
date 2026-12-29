@@ -22,6 +22,27 @@ static void hit(FVM_Path *p, double x, double y, double width, int rule, int exp
 }
 
 
+/* EN: Put curved sides on both sides of the ray origin and retain endpoint contact.
+ * RU: Разместить кривые по обе стороны от начала луча и сохранить касание вершины. */
+static void curved_ray(FVM_Path *p)
+{
+    unsigned pass;
+    for (pass = 0; pass < 2; ++pass)
+    {
+        add(p, FVM_PATH_MOVE, 10, 0, 0, 0, 0, 0);
+        add(p, FVM_PATH_CUBIC, 20, 0, 20, 20, 10, 20);
+        add(p, FVM_PATH_QUADRATIC, 0, 10, 10, 0, 0, 0);
+        add(p, FVM_PATH_CLOSE, 0, 0, 0, 0, 0, 0);
+        hit(p, 8, 10, 0, 0, 1);
+        hit(p, 8, 10, 0, 1, pass == 0);
+        hit(p, -1, 10, 0, 0, 0);
+        hit(p, 21, 10, 0, 1, 0);
+        hit(p, 10, -0.0000005, 0, 0, 1);
+        hit(p, 10, -0.000002, 0, 0, 0);
+    }
+}
+
+
 int main(void)
 {
     FVM_Path *p = 0;
@@ -66,6 +87,12 @@ int main(void)
     hit(p, 5, 5, 0, 0, 1);
     hit(p, 5, 8, 0, 0, 0);
     hit(p, 5, 7.5, 1, 0, 1);
+    fvm_path_destroy(p);
+    if (!(fvm_path_create(&p) == FVM_OK))
+    {
+        return EXIT_FAILURE;
+    }
+    curved_ray(p);
     fvm_path_destroy(p);
     if (!(fvm_path_create(&p) == FVM_OK))
     {

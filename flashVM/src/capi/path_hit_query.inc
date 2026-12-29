@@ -2,8 +2,12 @@
  * EN: Track contour geometry for backend-independent stroke bounds and shape hits.
  * RU: Анализ контуров для вычисления границ и попаданий без растеризации.
  */
+#include <algorithm>
+
 namespace
 { /* Ray-crossing and distance state for one query across all path contours. */
+
+const double FillEdgeTolerance = 0.000001; /* Distance that counts as a fill boundary hit. */
 
 
 struct Query
@@ -372,7 +376,7 @@ struct Query
             t = 1;
         }
         double ex = x - ax - t * dx, ey = y - ay - t * dy;
-        double limit = radius ? radius : 0.000001;
+        double limit = radius ? radius : FillEdgeTolerance;
         if (ex * ex + ey * ey <= limit * limit)
         {
             edge = true;
@@ -411,6 +415,35 @@ double distance(double x, double y, double ax, double ay, double bx, double by)
 /* Subdivide quadratic/cubic Beziers until their chord error is bounded or depth reaches 20. */
 void curve(Query &query, const double *x, const double *y, unsigned degree, unsigned depth)
 {
+    if (!query.radius && !query.tracking)
+    {
+        double left = x[0], right = x[0], top = y[0], bottom = y[0];
+        for (unsigned i = 1; i <= degree; ++i)
+        {
+            left = std::min(left, x[i]);
+            right = std::max(right, x[i]);
+            top = std::min(top, y[i]);
+            bottom = std::max(bottom, y[i]);
+        }
+        /* EN: The control hull contains every chord used by the fill test.
+         * Keep the boundary tolerance, and reject hulls clear of the rightward ray.
+         * RU: Выпуклая оболочка контрольных точек содержит все хорды заливки.
+         * Учесть допуск границы и отсеять оболочки вне луча вправо. */
+        if (query.y < top - FillEdgeTolerance || query.y > bottom + FillEdgeTolerance ||
+            query.x > right + FillEdgeTolerance)
+        {
+            return;
+        }
+        if (query.x < left - FillEdgeTolerance)
+        {
+            /* EN: Every crossing lies on the ray. Opposite crossings cancel
+             * under both fill rules, leaving the half-open crossing of the endpoints.
+             * RU: Все пересечения лежат на луче. В обоих правилах заливки
+             * встречные пересечения сокращаются до полуоткрытого пересечения концов. */
+            query.winding += (y[degree] > query.y ? 1 : 0) - (y[0] > query.y ? 1 : 0);
+            return;
+        }
+    }
     bool flat = true;
     for (unsigned i = 1; i < degree; ++i)
     {

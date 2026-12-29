@@ -203,6 +203,30 @@ reattaches its source and focus, and presents the affected rectangle. The
 file service receives the selection and the shelf publishes its own update
 separately.
 
+### Rejecting curve misses before subdivision
+
+The picker visits siblings from front to back and stops at the first target.
+The expensive part of the trace was inside the native shape checks. Each
+pick rebuilt 113–125 paths from managed drawing commands. With tracing
+enabled, path construction took 0.6–1.0 ms per pick, and testing their fills
+and strokes took 2.3–2.9 ms. The fill test now uses Bézier control bounds
+before subdivision. If the whole curve is to the right of the query point,
+the endpoints determine its net ray crossings.
+
+The same instrumented replay spent 1.3–1.4 ms per pick testing fills and
+strokes after this change. The number of visited display nodes was unchanged.
+In three uninstrumented runs per mode, the medians moved from the SDL
+scheduling fix alone to the combined changes as follows, in milliseconds.
+
+| FlashVM mode | First switch | Immediate return |
+| --- | ---: | ---: |
+| Interpreter | 20.5 → 17.6 | 21.0 → 13.2 |
+| Legacy JIT | 20.4 → 17.8 | 17.0 → 15.3 |
+| Register JIT | 19.3 → 17.7 | 16.3 → 14.7 |
+
+A separate differential test matched all 57,600 results across both fill
+rules, including open contours, endpoint probes and translated curves.
+
 ## Device checks
 
 In a graphical session without the probe, open the same SVG with
